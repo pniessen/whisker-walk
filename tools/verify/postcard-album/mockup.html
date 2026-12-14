@@ -1,0 +1,127 @@
+<!doctype html>
+<!-- Postcard Album: flat picture mock-ups (design only; no game code). docs/superpowers/specs/2026-12-10-postcard-album-design.md.
+     Views: album-1280x800, album-390x844, postcard, stamp, empty-390x844 (?view=<name> to open one by hand).
+     The place pictures are the shipped map thumbs. Render commands are in the design doc (the PNGs are gitignored).
+     The facts shown are NOT yet verified against a source. -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Postcard Album mock-ups</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 16px/1.35 system-ui, sans-serif; background: linear-gradient(#2a3550, #1c2431) fixed; color: #fff; }
+  section { display: none; }
+  section.on { display: block; }
+  .sheet { max-width: 1000px; margin: 0 auto; padding: 18px 14px; }
+  h2 { font-size: 18px; margin: 0 0 8px; color: #a8c0e0; }
+  h4 { font-size: 13px; margin: 12px 0 6px; color: #f1e0c2; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 8px; }
+  details { border: 2px dashed #f2c14e; background: rgba(242,193,78,.08); border-radius: 14px; }
+  details:not([open]):nth-child(odd) { transform: rotate(-1.5deg); }
+  details:not([open]):nth-child(even) { transform: rotate(1.5deg); }
+  details[open] { grid-column: 1 / -1; border: 0; background: none; }
+  summary { list-style: none; min-height: 44px; padding: 10px 6px; text-align: center; font-size: 13px; font-weight: 700; cursor: pointer; }
+  summary::-webkit-details-marker { display: none; }
+  summary span { display: block; font-size: 26px; }
+  details[open] summary { text-align: left; padding: 4px 2px; }
+  details[open] summary span { display: inline; font-size: 18px; margin-right: 6px; }
+  .card { position: relative; background: #fdf3df; color: #3a2a10; border: 1px solid #d8bd8f; border-radius: 10px; padding: 10px; max-width: 760px;
+    box-shadow: 0 6px 16px rgba(0,0,0,.3); display: grid; gap: 10px; }
+  .card img { width: 100%; max-width: 400px; aspect-ratio: 16 / 9; display: block; border-radius: 4px; background: #8aa6c8; }
+  .card h3 { margin: 0 0 6px; font-size: 20px; }
+  .card b { display: block; font-size: 12px; text-transform: uppercase; letter-spacing: .08em; color: #8a5a1a; margin-top: 8px; }
+  .card p { margin: 2px 0 0; }
+  .mark { position: absolute; right: 8px; bottom: 8px; width: 74px; height: 74px; opacity: .75; }
+  @media (min-width: 700px) { .card { grid-template-columns: 400px 1fr; align-items: start; } }
+  .big { height: 100vh; display: flex; align-items: center; justify-content: center; padding: 20px; flex-direction: column; gap: 14px; }
+  .big .card { width: 760px; max-width: 100%; }
+  .stampbig { width: 340px; height: 340px; }
+  .blank { width: 200px; height: 130px; border: 3px dashed #f1e0c2; border-radius: 10px; margin: 18px auto 10px; position: relative; opacity: .8; }
+  .blank::after { content: ""; position: absolute; right: 10px; top: 10px; width: 34px; height: 40px; border: 2px dashed #f1e0c2; }
+  .empty { text-align: center; color: #f1e0c2; }
+  .note { font-size: 12px; color: #a8c0e0; margin-top: 16px; }
+</style>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="postmark" viewBox="0 0 100 100">
+    <g fill="none" stroke="#a8462a" stroke-width="3"><circle cx="50" cy="50" r="44"/><circle cx="50" cy="50" r="33"/>
+      <path d="M2 36 q12 -7 24 0 t24 0 t24 0 t24 0 M2 66 q12 -7 24 0 t24 0 t24 0 t24 0" opacity=".5"/></g>
+    <g fill="#a8462a"><ellipse cx="50" cy="58" rx="11" ry="9"/><circle cx="36" cy="46" r="5"/><circle cx="45" cy="39" r="5"/><circle cx="55" cy="39" r="5"/><circle cx="64" cy="46" r="5"/></g>
+  </symbol>
+</svg>
+
+<section id="album-1280x800"><div class="sheet">
+  <h2>Passport 🧳</h2>
+  <h4>By the shore</h4>
+  <div class="grid">
+    <details><summary><span aria-hidden="true">⚓</span>The Old Docks</summary></details>
+    <details><summary><span aria-hidden="true">🏖️</span>Seaside</summary></details>
+    <details open><summary><span aria-hidden="true">🗼</span>Lighthouse Point</summary>
+      <div class="card">
+        <img src="../../../public/places/thumb/lighthouse.webp" alt="A picture of Lighthouse Point">
+        <div><h3>Lighthouse Point</h3>
+          <b>Did you know?</b><p>Many lighthouses flash in their own pattern, so sailors can tell them apart.</p>
+          <b>Look for this</b><p>Look for the red and white tower.</p></div>
+        <svg class="mark" aria-hidden="true"><use href="#postmark"/></svg>
+      </div></details>
+  </div>
+  <h4>Town</h4>
+  <div class="grid">
+    <details><summary><span aria-hidden="true">🏠</span>Cozy Neighborhood</summary></details>
+    <details><summary><span aria-hidden="true">⛲</span>City Park</summary></details>
+    <details><summary><span aria-hidden="true">🧺</span>The Market Square</summary></details>
+  </div>
+</div></section>
+
+<section id="album-390x844"><div class="sheet">
+  <h2>Passport 🧳</h2>
+  <h4>Town</h4>
+  <div class="grid">
+    <details><summary><span aria-hidden="true">🏠</span>Cozy Neighborhood</summary></details>
+    <details><summary><span aria-hidden="true">⛲</span>City Park</summary></details>
+  </div>
+  <h4>By the shore</h4>
+  <div class="grid">
+    <details><summary><span aria-hidden="true">⚓</span>The Old Docks</summary></details>
+    <details><summary><span aria-hidden="true">🏖️</span>Seaside</summary></details>
+    <details open><summary><span aria-hidden="true">🗼</span>Lighthouse Point</summary>
+      <div class="card">
+        <img src="../../../public/places/thumb/lighthouse.webp" alt="A picture of Lighthouse Point">
+        <div style="padding-bottom:60px"><h3>Lighthouse Point</h3>
+          <b>Did you know?</b><p>Many lighthouses flash in their own pattern, so sailors can tell them apart.</p>
+          <b>Look for this</b><p>Look for the red and white tower.</p></div>
+        <svg class="mark" aria-hidden="true"><use href="#postmark"/></svg>
+      </div></details>
+  </div>
+</div></section>
+
+<section id="postcard"><div class="big">
+  <div class="card">
+    <img src="../../../public/places/thumb/moon.webp" alt="A picture of the Moon">
+    <div><h3>The Moon</h3>
+      <b>Did you know?</b><p>The Moon has no wind, so footprints there can last a very long time.</p>
+      <b>Look for this</b><p>Look up and find Earth in the sky.</p></div>
+    <svg class="mark" aria-hidden="true"><use href="#postmark"/></svg>
+  </div>
+  <div class="card">
+    <img src="../../../public/places/thumb/neighborhood.webp" alt="A picture of Cozy Neighborhood">
+    <div><h3>Cozy Neighborhood</h3><b>Look for this</b><p>Look for the house with the red door.</p></div>
+    <svg class="mark" aria-hidden="true"><use href="#postmark"/></svg>
+  </div>
+</div></section>
+
+<section id="stamp"><div class="big">
+  <svg class="stampbig" style="background:#fdf3df;border-radius:50%" aria-hidden="true"><use href="#postmark"/></svg>
+  <div>The postmark: drawn in code, one for every place, no words on it.</div>
+</div></section>
+
+<section id="empty-390x844"><div class="sheet">
+  <h2>Passport 🧳</h2>
+  <div class="empty"><div class="blank" aria-hidden="true"></div><p>Every place you walk in gets a stamp here.</p></div>
+</div></section>
+
+<script>
+  const show = (n) => document.querySelectorAll('section').forEach((s) => s.classList.toggle('on', s.id === n));
+  show(new URLSearchParams(location.search).get('view') || 'album-1280x800');
+  window.__shot = (n) => { show(n); return n; };
+  window.__ready = true;
+</script>

@@ -39,7 +39,7 @@ const STYLE = {
   // Siamese is the slim oriental: big ears, a narrower body and longer legs.
   // The Persian has small, wide-set-looking ears in her round fluffy head.
   siamese:   { base: 0xe8dcc8, belly: 0xf2ead9, accent: 0x4a3b32, scale: 0.95, points: true, ears: 1.2, body: [0.86, 1, 1], legLen: 1.1 },
-  persian:   { base: 0xcfcfd4, belly: 0xe8e8ec, accent: 0xb5b5bc, scale: 1.05, fluffy: true, tailPlume: 1, ears: 0.75 },
+  persian:   { base: 0xcfcfd4, belly: 0xe8e8ec, accent: 0xb5b5bc, scale: 1.05, fluffy: true, tailPlume: 1, ears: 0.85, earSet: { at: [0.155, 0.18, 0.005], lean: 0.2 } }, // small ears set low and wide, base ON the skull (cathead.js)
   black:     { base: 0x2a2a30, belly: 0x3a3a42, accent: 0x1c1c22, scale: 1.0 },
   calico:    { base: 0xf0ead8, belly: 0xf8f4e8, accent: 0xd88030, scale: 1.0, patches: true, calicoMore: true, patch2: 0x2e2a2a },
   mainecoon: { base: 0x7a5b3a, belly: 0xb99a72, accent: 0x5a4028, scale: 1.3, fluffy: true, tufts: true, tailPlume: 1 },

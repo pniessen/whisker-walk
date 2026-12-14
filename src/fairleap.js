@@ -31,7 +31,7 @@ export function createFairLeap({ gy, reducedMotion }) {
       const landed = leap.step(dt, aim(e.rec, to), gy, out);
       cat.position.set(out.x, out.y, out.z);
       player.perchY = Math.max(0, out.y - gy(out.x, out.z));
-      if (!landed) { cat.rotation.y = leap.yaw; return null; }
+      if (!landed) { if (leap.turns) cat.rotation.y = leap.yaw; return null; }
       end = null;
       return e;
     },

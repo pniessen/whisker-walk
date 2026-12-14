@@ -23,6 +23,8 @@ const { createRideLive } = await import('../src/world/reefridelive.js');
 const { createSealRide } = await import('../src/world/reefsealride.js');
 const { createRide: createPunt } = await import('../src/placestory/docks/punt.js');
 const { loadSeat } = await import('../src/coop/seats.js');
+const { createFairLeap } = await import('../src/fairleap.js');
+const { createRides } = await import('../src/coop/rides.js');
 await import('../src/world/moonwords.js'); // Dot's prompt lines
 const SledPlan = await import('../src/world/snowvillesledplan.js');
 const SkiPlan = await import('../src/world/snowvilleskisplan.js');
@@ -338,4 +340,48 @@ describe('the adapter itself', () => {
     expect([leap.on, landed, aborted]).toEqual([false, false, true]);
     expect(w.session.perched).toEqual({ other: true });
   });
+});
+
+describe("the Fairground's leaps: which way the cat faces in the air (code review 2026-12-09)", () => {
+  const FACING = 1.2; // the way she looks at take-off
+  const UP = { x: 0.02, z: 0.01, y: 1.2 }; // straight up: under 0.05 m along the ground
+  const OVER = { x: 2, z: 0, y: 1.2 };
+  const toward = (rec) => Math.atan2(rec.x, rec.z) + Math.PI; // her nose is -z
+
+  /** Every frame's facing from take-off through the landing frame. */
+  const catOne = (rec) => {
+    const leap = createFairLeap({ gy: flat, reducedMotion: false });
+    const cat = new THREE.Group(), player = fakePlayer();
+    cat.rotation.y = FACING;
+    leap.begin('perch', rec, cat, player, {});
+    const seen = [];
+    for (let n = 0; leap.on && n < 60; n++) { leap.step(DT, cat, player); seen.push(cat.rotation.y); }
+    expect(leap.on).toBe(false);
+    return seen;
+  };
+  const catTwo = (rec) => {
+    const rides = createRides();
+    const body = new THREE.Group(), player = fakePlayer();
+    body.rotation.y = FACING;
+    const s = { ground: { flat: true }, fair: { sim: { jumpTarget: () => ({ type: 'static', perch: rec }) } } };
+    const mover = { body, player };
+    expect(rides.jump(s, mover)).toBe(true);
+    const seen = [];
+    for (let n = 0; rides.leaping && n < 60; n++) { rides.frame(DT, s, mover); seen.push(body.rotation.y); }
+    expect(rides.leaping).toBe(false);
+    return seen;
+  };
+
+  for (const [who, run] of [['cat one', catOne], ['cat two', catTwo]]) {
+    it(`${who}: a straight-up leap keeps her facing from take-off through landing`, () => {
+      const seen = run(UP);
+      expect(seen.length).toBeGreaterThan(2);
+      for (const yaw of seen) expect(yaw).toBe(FACING);
+    });
+    it(`${who}: an ordinary leap still turns her toward where she is going`, () => {
+      const seen = run(OVER);
+      expect(seen.length).toBeGreaterThan(2);
+      for (const yaw of seen) expect(yaw).toBeCloseTo(toward(OVER), 6);
+    });
+  }
 });

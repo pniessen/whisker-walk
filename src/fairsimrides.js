@@ -177,7 +177,7 @@ export function buildSlide(area, areaPerch) {
   mat.x = end.x; mat.y = end.y; mat.z = end.z; mat.yaw = Math.atan2(dx, dz) + Math.PI;
   const low = pts.filter((q) => q.y < 2.2);
   const A = area.anchors.helterSkelter;
-  return { path, len, length: len[len.length - 1], chute, mat, low, top: areaPerch(g.top), cx: A.x, cz: A.z, t0: /** @type {number | null} */ (null), sliding: false, done: false };
+  return { path, len, length: len[len.length - 1], chute, mat, low, top: areaPerch(g.top), cx: A.x, cz: A.z, t0: /** @type {number | null} */ (null), claimed: false /* a cat is in the air on the way to the chute */, sliding: false, done: false };
 }
 
 // How far down the slide she is, 0 to 1, `u` of the way through its time: a

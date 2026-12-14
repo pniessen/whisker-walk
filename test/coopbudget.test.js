@@ -1,3 +1,4 @@
+import { eachRow } from './helpers/eachrow.js';
 import { describe, it, expect } from 'vitest';
 import * as THREE from 'three';
 import { stubCanvasDocument } from './helpers/canvas.js';
@@ -35,6 +36,8 @@ await (await import('../src/world/reefstages.js')).loadReefStages();
 const { build: buildReef } = await import('../src/world/reef.js');
 const { build: buildLighthouse } = await import('../src/world/lighthouse.js');
 const { build: buildDen } = await import('../src/world/den.js');
+await (await import('../src/world/venicestages.js')).loadVeniceStages();
+const { build: buildVenice } = await import('../src/world/venice.js');
 const { buildCat } = await import('../src/cat/model.js');
 const { CATALOG } = await import('../src/progression.js');
 const { castsFromBox, isTransparentMat } = await import('../src/render/rig.js');
@@ -134,7 +137,7 @@ const SCENES = [
   ['roofs', buildRoofs, 67900, 238, 183], // ceiling 67,250 -> 67,900 for ROF-4's string lights (+616 triangles, +1 mesh, 67,773 measured now; still under the place's own 70,000); 64,019 / 226 / 174 measured earlier: the whole scene (no zone culling) with both dressed cats, under the 70,000 of the place alone,
   ['house', buildHouse, 102100, 514, 382], // the whole scene, every level's detail and stand-in at once: the worst spot (drawn set) is test/coopm5house.test.js's,
   ['lighthouse', buildLighthouse, 81500, 172, 125], // 80,912 / 168 / 121 measured: the whole scene with both dressed cats
-  ['park', buildPark, 62200, 296, 247], // raised on purpose from 60,560 / 295 for the PRK-2 leaf-light dapples (parkdapple.js: one flat noCast mesh of ~120 small fans of eight, ~1,000 triangles, no caster): about 62,100 / 296 measured; 60,553 / 295 with the Sure Claws drey (trials-rewards: one merged mesh, +48 triangles over main's 60,505); 60,505 / 294 / 247 with the squirrels' drey in the oak (skill trials slice 2: its bowl and glint are two more meshes); 60,450 / 293 / 246 before; 60,387 since the Sure Claws seat wall (skill trials slice 1); 60,211 (54,898 before the Park beauty round) / 288 / 241 measured: the whole scene with both dressed cats
+  ['park', buildPark, 62200, 297, 247], // 296 -> 297 meshes on purpose for the PRK-3 water glints (parkglint.js: one merged additive noCast mesh of 50 two-triangle diamonds, +100 triangles, no caster; no honest fold: the dapple mesh is still and absent on the low tier, both pinned by tests, while the glints twinkle on every tier); before that raised on purpose from 60,560 / 295 for the PRK-2 leaf-light dapples (parkdapple.js: one flat noCast mesh of ~120 small fans of eight, ~1,000 triangles, no caster): about 62,100 / 296 measured; 60,553 / 295 with the Sure Claws drey (trials-rewards: one merged mesh, +48 triangles over main's 60,505); 60,505 / 294 / 247 with the squirrels' drey in the oak (skill trials slice 2: its bowl and glint are two more meshes); 60,450 / 293 / 246 before; 60,387 since the Sure Claws seat wall (skill trials slice 1); 60,211 (54,898 before the Park beauty round) / 288 / 241 measured: the whole scene with both dressed cats
   ['seaside', buildSeaside, 60900, 185, 141], // 60,841 (57,777 before the Seaside beauty round) / 181 / 137 measured: the whole scene with both dressed cats
   ['greenhouse', buildGreenhouse, 86600, 187, 117], // 86,538 / 183 / 113 measured: the whole scene with both dressed cats; beauty pass 2 (2026-11-28) raised the row on purpose from 85,350 (was 85,267 measured): +1,271 for flower beds on both paths, big blooms in the pots, kitchen bed, hedge borders and hall, motes in the shafts, drip rings and lamp halos, paid in part by dropping the unseen end faces of the glass house's ribs (-1,740)
   ['treehouse', buildTreehouse, 85110, 119, 111], // 85,063 / 115 / 107 measured: the whole scene with both dressed cats (beauty round four 2026-11-28: +1,778 for hoods, boxes, bridge wear, rugs, cushions, plates, chimes, moss; was 83,450 / 83,285 measured)
@@ -143,6 +146,7 @@ const SCENES = [
   ['crystal', buildCrystal, 46850, 126, 111], // 46,782 / 122 / 107 measured: the whole scene with both dressed cats
   ['reef', buildReef, 72557, 136, 111], // 72,507 / 132 / 107 measured: the whole scene (all three lazy stages loaded) with both dressed cats; over the 70,000 soft couch line by 2,507 (place alone 45,823)
   ['moon', buildMoon, 66700, 141, 118], // 63,500 / 134 / 112 measured: the whole scene (all stages loaded) with both dressed cats, under the 70,000 of the place alone
+  ['venice', buildVenice, 81000, 140, 123], // 80,936 / 136 / 119 measured: the whole scene with both dressed cats (the gondola is the place's life, not counted here)
 ];
 
 const markScene = (withPuff = false) => {
@@ -179,8 +183,7 @@ describe('couch play: place + full cat + simple cat, heaviest outfits', () => {
     expect(triangles(buildCat('d2', undefined, { simple: true }))).toBeLessThanOrEqual(5500);
   });
 
-  for (const [name, build, triCeil, meshCeil, casterCeil] of SCENES) {
-    it(`${name}: place + both cats stays under ${triCeil} triangles, ${meshCeil} meshes, ${casterCeil} casters`, () => {
+  it(`every scene: place + both cats stays under its triangles, meshes and casters ceilings`, () => eachRow(SCENES, (r) => r[0], ([name, build, triCeil, meshCeil, casterCeil]) => {
       const scene = new THREE.Scene();
       build(scene);
       const place = stats(scene);
@@ -190,6 +193,5 @@ describe('couch play: place + full cat + simple cat, heaviest outfits', () => {
       expect(total.triangles).toBeLessThanOrEqual(triCeil);
       expect(total.meshes).toBeLessThanOrEqual(meshCeil);
       expect(total.casters).toBeLessThanOrEqual(casterCeil);
-    });
-  }
+    }), 120000);
 });

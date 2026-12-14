@@ -40,22 +40,22 @@ import { moorBeautyParts } from './moorbeauty.js';
 // =============================================================================
 
 const BOUNDS = { minX: -50, maxX: 50, minZ: -50, maxZ: 50 };
-const inBounds = (x, z) => x >= BOUNDS.minX && x <= BOUNDS.maxX && z >= BOUNDS.minZ && z <= BOUNDS.maxZ;
+const inBounds = (/** @type {number} */ x, /** @type {number} */ z) => x >= BOUNDS.minX && x <= BOUNDS.maxX && z >= BOUNDS.minZ && z <= BOUNDS.maxZ;
 // How far (x, z) is from the nearest water's edge, decks ignored (negative
 // inside the water).
-const waterDist = (x, z) => {
+const waterDist = (/** @type {number} */ x, /** @type {number} */ z) => {
   let m = Infinity;
   for (const w of MOOR_WATERS) m = Math.min(m, waterGap(w, x, z));
   return m;
 };
-const nearest = (list, x, z) => {
+const nearest = (/** @type {readonly { x: number, z: number }[]} */ list, /** @type {number} */ x, /** @type {number} */ z) => {
   let m = Infinity;
   for (const p of list) m = Math.min(m, Math.hypot(x - p.x, z - p.z));
   return m;
 };
 
 // The nearest distance from (x, z) to any of the polylines (lists of [x, z]).
-const nearestLine = (lines, x, z) => {
+const nearestLine = (/** @type {readonly (readonly (readonly number[])[])[]} */ lines, /** @type {number} */ x, /** @type {number} */ z) => {
   let m = Infinity;
   for (const pts of lines) {
     for (let i = 0; i < pts.length - 1; i++) m = Math.min(m, segDist(x, z, pts[i][0], pts[i][1], pts[i + 1][0], pts[i + 1][1]));
@@ -84,15 +84,15 @@ export const MOOR_RULES = Object.freeze({
   grass: Object.freeze({ water: 0.4, deck: 2, path: 1.9, trail: 1.4, clear: 1.5, spawn: 3, tor: 0.2, trunk: 0.6, camp: 0 }),
 });
 
-export function fitsMoor(x, z, rule) {
+export function fitsMoor(/** @type {number} */ x, /** @type {number} */ z, /** @type {Record<string, number>} */ rule) {
   if (!inBounds(x, z)) return false;
   if (waterDist(x, z) < rule.water) return false;
   if (MOOR_DECKS.some((d) => rectDist(d, x, z) < rule.deck)) return false;
   if (MOOR_PATHS.some((s) => segDist(x, z, ...s) < rule.path)) return false;
-  if (TRAILS().some((s) => segDist(x, z, ...s) < rule.trail)) return false;
+  if (TRAILS().some((/** @type {readonly number[]} */ s) => segDist(x, z, ...(/** @type {[number, number, number, number]} */ (s))) < rule.trail)) return false;
   if (MOOR_KEEP_CLEAR.some(([px, pz]) => Math.hypot(x - px, z - pz) < rule.clear)) return false;
   if (Math.hypot(x - SPAWN.x, z - SPAWN.z) < rule.spawn) return false;
-  if (rockList().some((t) => Math.hypot(x - t.x, z - t.z) < t.r + rule.tor)) return false;
+  if (rockList().some((/** @type {{ x: number, z: number, r: number }} */ t) => Math.hypot(x - t.x, z - t.z) < t.r + rule.tor)) return false;
   const disc = DISCS.moor;
   if (Math.hypot(x - disc.cx, z - disc.cz) < disc.r + rule.camp) return false;
   return moorTrunks().every((t) => Math.hypot(x - t.x, z - t.z) >= rule.trunk * t.scale);
@@ -110,15 +110,15 @@ export const SHEEP_PATHS = Object.freeze([
 
 // A uniform Catmull-Rom spline through `pts` (the ends doubled), sampled about
 // every `step` metres, through every waypoint, rounded to the centimetre.
-function catmullRom(pts, step) {
+function catmullRom(/** @type {readonly (readonly number[])[]} */ pts, /** @type {number} */ step) {
   const out = [];
-  const P = (i) => pts[Math.max(0, Math.min(pts.length - 1, i))];
+  const P = (/** @type {number} */ i) => pts[Math.max(0, Math.min(pts.length - 1, i))];
   for (let s = 0; s < pts.length - 1; s++) {
     const [p0, p1, p2, p3] = [P(s - 1), P(s), P(s + 1), P(s + 2)];
     const n = Math.max(1, Math.round(Math.hypot(p2[0] - p1[0], p2[1] - p1[1]) / step));
     for (let j = 0; j < n; j++) {
       const t = j / n, t2 = t * t, t3 = t2 * t;
-      const f = (k) => 0.5 * ((2 * p1[k]) + (-p0[k] + p2[k]) * t
+      const f = (/** @type {number} */ k) => 0.5 * ((2 * p1[k]) + (-p0[k] + p2[k]) * t
         + (2 * p0[k] - 5 * p1[k] + 4 * p2[k] - p3[k]) * t2 + (-p0[k] + 3 * p1[k] - 3 * p2[k] + p3[k]) * t3);
       out.push(Object.freeze([r2(f(0)), r2(f(1))]));
     }
@@ -127,7 +127,7 @@ function catmullRom(pts, step) {
   return Object.freeze(out);
 }
 export const sheepPathLines = once(() => Object.freeze(SHEEP_PATHS.map((line) => catmullRom(line, 0.8))));
-const sheepDist = (x, z) => {
+const sheepDist = (/** @type {number} */ x, /** @type {number} */ z) => {
   let m = Infinity;
   for (const line of sheepPathLines()) {
     for (let i = 0; i < line.length - 1; i++) m = Math.min(m, segDist(x, z, ...line[i], ...line[i + 1]));
@@ -143,7 +143,7 @@ const sheepDist = (x, z) => {
 // stays open.
 // Clitter keeps off every find (the High Tor's own perch and golden mouse,
 // on its pillar, excepted), the decks, the camp and the spawn.
-const clitterClear = (x, z) => {
+const clitterClear = (/** @type {number} */ x, /** @type {number} */ z) => {
   if (MOOR_KEEP_CLEAR.some(([px, pz]) => Math.hypot(px - HIGH_TOR.x, pz - HIGH_TOR.z) > HIGH_TOR.r
     && Math.hypot(x - px, z - pz) < 1.5)) return false;
   if (MOOR_DECKS.some((d) => rectDist(d, x, z) < 3)) return false;
@@ -152,14 +152,14 @@ const clitterClear = (x, z) => {
   return Math.hypot(x - SPAWN.x, z - SPAWN.z) >= 5;
 };
 export const moorClitter = once(() => {
-  const out = [];
+  /** @type {{ x: number, z: number, r: number, h: number }[]} */ const out = [];
   const paths = MOOR_PATHS, trails = TRAILS();
-  torList().forEach((t, ti) => {
+  torList().forEach((/** @type {{ x: number, z: number, r: number }} */ t, /** @type {number} */ ti) => {
     const want = 6 + Math.floor(hash01(t.x, t.z, 901) * 4);
     const SLOTS = 40;
     const slots = Array.from({ length: SLOTS }, (_, k) => k)
       .sort((a, b) => hash01(a, ti, 915) - hash01(b, ti, 915));
-    const mine = [];
+    /** @type {{ x: number, z: number, r: number, h: number }[]} */ const mine = [];
     for (const k of slots) {
       if (mine.length >= want) break;
       const a = ((k + hash01(k, ti, 929) * 0.6) / SLOTS) * Math.PI * 2;
@@ -169,7 +169,7 @@ export const moorClitter = once(() => {
       const dd = Math.hypot(x - t.x, z - t.z);
       if (dd < t.r * 0.7 || dd > t.r * 1.05) continue;
       if (paths.some((s) => segDist(x, z, ...s) - 1.5 < 1.2)) continue;
-      if (trails.some((s) => segDist(x, z, ...s) - 1 < 1.2)) continue;
+      if (trails.some((/** @type {readonly number[]} */ s) => segDist(x, z, ...(/** @type {[number, number, number, number]} */ (s))) - 1 < 1.2)) continue;
       if (MOOR_CHAIN_ROCKS.some((c) => Math.hypot(x - c.x, z - c.z) < 1.2)) continue;
       if (waterDist(x, z) < 1) continue;
       if (!clitterClear(x, z)) continue;
@@ -189,7 +189,7 @@ export const moorClitter = once(() => {
 // moor, a big one with smaller ones leaning on it, off the heather and gorse
 // and off the sheep paths.
 export const MAX_BOULDERS = 30;
-const boulderOk = (x, z, r) => fitsMoor(x, z, MOOR_RULES.boulder)
+const boulderOk = (/** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ r) => fitsMoor(x, z, MOOR_RULES.boulder)
   && sheepDist(x, z) >= r + 0.6
   && nearest(heather(), x, z) >= 1.1 + r && nearest(gorse(), x, z) >= 1.6 + r
   && nearest(reeds(), x, z) >= 1.2;
@@ -204,7 +204,7 @@ export const moorBoulders = once(() => {
     }
   }
   cands.sort((a, b) => a.order - b.order);
-  const out = [];
+  /** @type {{ x: number, z: number, r: number, h: number }[]} */ const out = [];
   for (const c of cands) {
     if (out.length >= MAX_BOULDERS - 1) break;
     const lead = { x: r2(c.x), z: r2(c.z), r: r2(0.42 + 0.18 * hash01(c.x, c.z, 1043)) };
@@ -232,9 +232,9 @@ export const moorBoulders = once(() => {
 // the roll (the same field the ground tint lifts) and round the tors, few in
 // the hollows. Straw, olive or rusty (rust on the bracken patches).
 export const MAX_GRASS = 450;
-const ROLL = (x, z) => smoothField(x, z, 41, 34);
-const BRACKEN = (x, z) => smoothField(x, z, 7, 18);
-const grassOk = (x, z) => fitsMoor(x, z, MOOR_RULES.grass)
+const ROLL = (/** @type {number} */ x, /** @type {number} */ z) => smoothField(x, z, 41, 34);
+const BRACKEN = (/** @type {number} */ x, /** @type {number} */ z) => smoothField(x, z, 7, 18);
+const grassOk = (/** @type {number} */ x, /** @type {number} */ z) => fitsMoor(x, z, MOOR_RULES.grass)
   && sheepDist(x, z) >= 0.5
   && nearest(heather(), x, z) >= 0.95 && nearest(gorse(), x, z) >= 1.5
   && nearest(reeds(), x, z) >= 0.8;
@@ -246,13 +246,13 @@ export const moorGrass = once(() => {
       const x = gx + (hash01(gx, gz, 1201) * 2 - 1) * 1;
       const z = gz + (hash01(gx, gz, 1215) * 2 - 1) * 1;
       const crest = smoothstep(-0.15, 0.55, ROLL(x, z));
-      const tor = torList().some((t) => Math.hypot(x - t.x, z - t.z) < t.r + 4) ? 0.6 : 0;
+      const tor = torList().some((/** @type {{ x: number, z: number, r: number }} */ t) => Math.hypot(x - t.x, z - t.z) < t.r + 4) ? 0.6 : 0;
       const w = 0.02 + 0.3 * crest + tor;
       if (hash01(gx, gz, 1229) < w) cands.push({ x, z, order: hash01(gx, gz, 1243) });
     }
   }
   cands.sort((a, b) => a.order - b.order);
-  const out = [];
+  /** @type {{ x: number, z: number, h: number, tone: string }[]} */ const out = [];
   for (const c of cands) {
     if (out.length >= MAX_GRASS) break;
     const n = 3 + Math.floor(hash01(c.x, c.z, 1257) * 3);
@@ -292,7 +292,7 @@ export const moorShoreStones = once(() => {
     line.push({ x, z: L.minZ, nx: 0, nz: -1, tx: 1, tz: 0 });
   }
   for (let z = L.minZ + STEP; z <= BOUNDS.maxZ; z += STEP) line.push({ x: L.maxX, z, nx: 1, nz: 0, tx: 0, tz: 1 });
-  const cands = [];
+  /** @type {{ x: number, z: number, order: number }[]} */ const cands = [];
   for (const c of line) {
     // in clumps where the shore is open; between the reed clumps every gap
     // that has room keeps a stone
@@ -307,7 +307,7 @@ export const moorShoreStones = once(() => {
     });
   }
   cands.sort((a, b) => a.order - b.order);
-  const out = [];
+  /** @type {{ x: number, z: number, r: number, h: number }[]} */ const out = [];
   for (const { x, z } of cands) {
     if (out.length >= MAX_SHORE_STONES) break;
     if (!inBounds(x, z)) continue;
@@ -350,13 +350,13 @@ const CREST = [1.05, 1.03, 0.86];
 const HOLLOW = [0.76, 0.85, 0.74];
 const BRACKEN_TINT = [1.06, 0.82, 0.64];
 const WET = [0.9, 0.98, 0.88];
-const HEATH = (x, z) => smoothField(x, z, 59, 12);
+const HEATH = (/** @type {number} */ x, /** @type {number} */ z) => smoothField(x, z, 59, 12);
 const PEAT = [0.98, 0.8, 0.66];
 const MOSS = [0.82, 0.98, 0.8];
 const MOTTLE = 0.85; // how far a patch's heart goes toward PEAT or MOSS
 const SUN = (() => { const l = Math.hypot(-36, -24); return [-36 / l, -24 / l]; })();
 const SLOPE_LIGHT = 0.8;
-export function moorGroundTint(x, z) {
+export function moorGroundTint(/** @type {number} */ x, /** @type {number} */ z) {
   const u = ROLL(x, z);
   let m = lerp3([1, 1, 1], CREST, smoothstep(0, 0.6, u));
   m = lerp3(m, HOLLOW, smoothstep(0, 0.6, -u));
@@ -392,7 +392,7 @@ export function moorGroundTint(x, z) {
 const HEATHER_PURPLE = [0.84, 0.68, 1.2];
 const HEATHER_PINK = [1.18, 0.7, 1.02];
 const GORSE_TINT = [1.2, 1.14, 0.58];
-function driftTint(x, z) {
+function driftTint(/** @type {number} */ x, /** @type {number} */ z) {
   const wob = smoothField(x, z, 91, 6) * 0.18;
   const h = smoothField(x, z, 83, 44) * 0.5 + smoothField(x, z, 100, 38) * 0.5 + smoothField(x, z, 86, 20) * 0.15 + wob;
   const g = smoothField(x, z, 94, 30) * 0.5 + smoothField(x, z, 103, 26) * 0.5 + smoothField(x, z, 97, 14) * 0.15 + wob;
@@ -408,9 +408,9 @@ function driftTint(x, z) {
 // Four single-triangle blades per tuft, broadside to the wind and leaning
 // 25-40 degrees along it, a little fanned; dark at the root, pale at the tip.
 const TONES = { straw: lin(0xc8b878), olive: lin(0x8a9550), rust: lin(0xa06a40) };
-function addGrass(tris) {
+function addGrass(/** @type {Tris} */ tris) {
   for (const g of moorGrass()) {
-    const base = TONES[g.tone];
+    const base = /** @type {Record<string, number[]>} */ (TONES)[g.tone];
     // darker than the tones' own hex: the blades face the sun, and at full
     // strength they read as pale flames on the lawn
     const tone = 0.62 + 0.16 * hash01(g.x, g.z, 1501);
@@ -447,7 +447,7 @@ function addGrass(tris) {
 const GRANITE = [lin(0x8e8c88), lin(0x9a968e), lin(0x7f7d78)];
 const LICHEN = lin(0xb8b48a);
 const ICO_TOP = 0.8507; // IcosahedronGeometry(1, 0)'s highest vertex
-function rockPart(x, z, r, h, salt, /** @type {{ wet?: boolean, buried?: number, y0?: number, shade?: number }} */ { wet = false, buried = 0.5, y0 = 0, shade = 1 } = {}) {
+function rockPart(/** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ r, /** @type {number} */ h, /** @type {number} */ salt, /** @type {{ wet?: boolean, buried?: number, y0?: number, shade?: number }} */ { wet = false, buried = 0.5, y0 = 0, shade = 1 } = {}) {
   const g = new THREE.IcosahedronGeometry(1, 0);
   const sy = ((1 + buried) * h) / (2 * ICO_TOP);
   g.scale(r, sy, r * 0.85);
@@ -455,7 +455,7 @@ function rockPart(x, z, r, h, salt, /** @type {{ wet?: boolean, buried?: number,
   g.translate(x, y0 + h - ICO_TOP * sy, z);
   const grey = GRANITE[Math.floor(hash01(z, x, salt + 1) * 3)];
   const lichen = hash01(x, z, salt + 2) < 0.2;
-  return colorParts(g, (vx, vy, vz) => {
+  return colorParts(g, (/** @type {number} */ vx, /** @type {number} */ vy, /** @type {number} */ vz) => {
     const up = clamp01((vy - y0) / h);
     const k = (0.78 + 0.32 * up) * (0.94 + 0.12 * hash01(Math.round(vx * 50), Math.round(vz * 50), salt + 3));
     let c = scale3(grey, shade * k * (wet ? 0.8 + 0.2 * up : 1));
@@ -480,7 +480,7 @@ function rockParts() {
 // drifting a little off the one below, and two fallen rocks round it (all
 // past the bounds).
 function farTorParts() {
-  const parts = [];
+  /** @type {ReturnType<typeof colorParts>[]} */ const parts = [];
   // [radius share, foot share of h, height share of h, drift in r]
   const blocks = [[1, 0, 0.46, 0], [0.72, 0.36, 0.38, 0.14], [0.48, 0.66, 0.34, 0.12]];
   FAR_TORS.forEach((t, i) => {
@@ -513,9 +513,9 @@ const TRACK_B = lin(0x8f8660);
 const SHINGLE_A = lin(0xa89e88);
 const SHINGLE_B = lin(0x9a927e);
 const MOOR_TURF = lin(0x7f8a52); // about the lawn's own colour
-const mottled = (a, b, salt, cell = 1.6) => (x, y, z) => lerp3(a, b, hash01(Math.round(x * cell), Math.round(z * cell), salt));
-function offsetLine(pts, d) {
-  return pts.map((p, i) => {
+const mottled = (/** @type {number[]} */ a, /** @type {number[]} */ b, /** @type {number} */ salt, cell = 1.6) => (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z) => lerp3(a, b, hash01(Math.round(x * cell), Math.round(z * cell), salt));
+function offsetLine(/** @type {readonly (readonly number[])[]} */ pts, /** @type {number} */ d) {
+  return pts.map((/** @type {readonly number[]} */ p, /** @type {number} */ i) => {
     const a = pts[Math.max(0, i - 1)], c = pts[Math.min(pts.length - 1, i + 1)];
     const dx = c[0] - a[0], dz = c[1] - a[1];
     const l = Math.hypot(dx, dz) || 1;
@@ -525,7 +525,7 @@ function offsetLine(pts, d) {
 function paintParts() {
   const parts = [];
   const lines = sheepPathLines();
-  lines.forEach((pts, i) => {
+  lines.forEach((/** @type {number[][]} */ pts, /** @type {number} */ i) => {
     parts.push(colorParts(ribbon(pts, 0.38, { salt: 1901 + i, wobble: 0.3, step: 0.8 }), mottled(TRACK_A, TRACK_B, 1911 + i)));
   });
   // the rut 0.7 m off, unwobbled: the track's edge wobbles out to 0.49 m and
@@ -545,7 +545,7 @@ function paintParts() {
   for (const [k, line] of [west, eastNorth].entries()) {
     const stones = mottled(SHINGLE_A, SHINGLE_B, 1951 + k, 2.5);
     // its landward edge fades part-way into the grass, so it is a beach, not a strip
-    const shingle = (x, y, z) => lerp3(stones(x, y, z), MOOR_TURF, 0.55 * smoothstep(0.9, 1.75, waterDist(x, z)));
+    const shingle = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z) => lerp3(stones(x, y, z), MOOR_TURF, 0.55 * smoothstep(0.9, 1.75, waterDist(x, z)));
     parts.push(colorParts(ribbon(line, 0.8, { salt: 1941 + k, wobble: 0.25, step: 0.5 }), shingle));
   }
   return parts;
@@ -554,12 +554,12 @@ function paintParts() {
 // Builds the two meshes and adds them to the scene. The caller wraps this in
 // withLocalUuids('moor-dressing', ...): every Three object made here draws
 // Math.random for its uuid.
-export function addMoorDressing(scene) {
+export function addMoorDressing(/** @type {THREE.Scene} */ scene) {
   const tris = new Tris();
   addGrass(tris);
   // the beauty round (moorbeauty.js) is folded into these same two meshes
   const beauty = moorBeautyParts({
-    fits: fitsMoor, waterDist, nearest, nearestLine,
+    fits: fitsMoor, waterDist, nearest: /** @type {(list: unknown[], x: number, z: number) => number} */ (/** @type {unknown} */ (nearest)), nearestLine,
     heather: heather(), gorse: gorse(), reeds: reeds(), boulders: moorBoulders(), sheepLines: sheepPathLines(),
   });
   const dressing = dressMesh([tris.geometry(), ...rockParts(), ...farTorParts(), ...beauty.dress], { name: 'dressing', side: THREE.DoubleSide });

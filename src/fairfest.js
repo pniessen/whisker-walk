@@ -192,7 +192,7 @@ export function createFairFest({ scene, area = null, ground = FLAT_GROUND, reduc
   for (let i = 0; i < FEST.bell.n; i++) bellAt.push({ t0: -1e9, x: 0, y: 0, z: 0 });
   let pendingNote = false; let pendingBell = -1; let bx = 0; let bz = 0; let poppedHour = -1; let busy = true; let lastT = 0;
   const NOTE_HEX = [0xffd75a, 0xff9ac0, 0x9ad0ff, 0xb8f0a0];
-  const noteHex = NOTE_HEX.map(decoHex), cue = cuesOn();
+  const noteHex = NOTE_HEX.map(decoHex), cue = cuesOn(), ringHex = deco(0xfff0c0, 0xffffff);
 
   const state = { stills, recolored, season, fest, palette, show: /** @type {ReturnType<typeof showAt> | null} */ (null), counts: { note: 0, bell: 0, pop: 0 } };
 
@@ -224,7 +224,7 @@ export function createFairFest({ scene, area = null, ground = FLAT_GROUND, reduc
         if (a < 0 || a > BE.life) { if (pos[ob * 3 + 1] !== -999) { pos[ob * 3 + 1] = pos[orr * 3 + 1] = -999; alp[ob] = alp[orr] = 0; busy = true; } continue; }
         const u = a / BE.life; live = true;
         put(ob, q.x + Math.sin(u * 24) * 0.04 * (1 - u), q.y + 0.1 * u, q.z, 0xffd75a, BE.size, K.bell, Math.min(1, u * 10) * (1 - u * u * u));
-        put(orr, q.x, q.y + 0.04, q.z, deco(0xfff0c0, 0xffffff), 0.2 + BE.ring * u, K.ring, 0.9 * (1 - u) ** 1.5);
+        put(orr, q.x, q.y + 0.04, q.z, ringHex, 0.2 + BE.ring * u, K.ring, 0.9 * (1 - u) ** 1.5);
       }
       for (let i = 0; i < nSteam; i++) { // cocoa steam over the counter's mugs
         const u = (T / FEST.steam.life + i / nSteam + hash(i, 5)) % 1; const o = iSteam + i;

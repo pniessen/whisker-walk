@@ -28,7 +28,7 @@ describe('the words', () => {
     const w = gatheringWords();
     return [w.truce('woods'), w.how(), w.lay(), ...[0, 1, 2, 3, 4].map((i) => w.clue(i)), w.beavers(), w.go(), w.wait()];
   };
-  it('are short enough for a 9-year-old and in the set in use', () => {
+  it('are short enough for a young reader and in the set in use', () => {
     const said = all();
     for (const line of said) {
       expect(line.length, line).toBeLessThanOrEqual(90);

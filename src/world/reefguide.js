@@ -14,7 +14,7 @@ import { phrase } from '../clanphrases.js';
 import { REEF_SPAWN } from './reefplan.js';
 export { ARRIVED, SCREEN_EDGE, round5, makeView, viewOf, makeArrow, arrowFor, edgePoint, projectPoint, chipSpot } from './guidegeo.js';
 import { round5 } from './guidegeo.js';
-import { nowWords } from '../reefpages.js';
+import { nowWords } from './guidegeo.js';
 export { nowWords };
 
 // without her position (a test, a first frame) a place is said from the spawn, facing north

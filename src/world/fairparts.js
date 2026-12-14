@@ -1,8 +1,9 @@
 import * as THREE from 'three';
 import {
   hash01, box, cyl, ball, sheet, stripes, stripedSlab, bunting, bulb, bulbString, meshOf, canvasOf, glowMesh, recentre,
-  BULB_COLORS, BUNTING_COLORS, seasonLook, lampLit, lampMaterial, LAMP_LOOK,
+  BULB_COLORS, BUNTING_COLORS, seasonLook, lampLit, lampMaterial, LAMP_LOOK, FAIR_CLOCK,
 } from './fairkit.js';
+import { tieOn, balloonSway } from './fairballoonsway.js';
 
 // =============================================================================
 // THE FAIRGROUND'S MODELS, everything but the five rides (world/fairrides.js):
@@ -96,8 +97,8 @@ export function balloonBunch(/** @type {import('../types/fairparts.js').Kit} */ 
     const up = 1.0 + 0.5 * hash01(salt, i, 7) + (i === 0 ? 0.35 : 0);
     const bx = x + Math.cos(a) * lean;
     const bz = z + Math.sin(a) * lean;
-    blob(K.balloons, 0.22, bx, y + up, bz, (seasonLook().bunting)[(i + salt) % 6], { detail: 1, sy: 1.25 });
-    sheet(K.flags, [[x - 0.008, y, z], [x + 0.008, y, z], [bx + 0.008, y + up - 0.26, bz], [bx - 0.008, y + up - 0.26, bz]], 0xe8e2d6);
+    tieOn(blob(K.balloons, 0.22, bx, y + up, bz, (seasonLook().bunting)[(i + salt) % 6], { detail: 1, sy: 1.25 }), y, salt);
+    tieOn(sheet(K.flags, [[x - 0.008, y, z], [x + 0.008, y, z], [bx + 0.008, y + up - 0.26, bz], [bx - 0.008, y + up - 0.26, bz]], 0xe8e2d6), y, salt);
   }
 }
 
@@ -934,7 +935,6 @@ export function signPost(/** @type {import('../types/fairparts.js').Kit} */ K) {
 }
 
 export { bunting, bulbString };
-
 // ---- turning the lists into meshes -------------------------------------------------------------------------------------------
 export function meshesOf(/** @type {import('../types/fairparts.js').Kit} */ K, /** @type {THREE.Material} */ glow, prefix = 'fair') {
   const out = [];
@@ -954,7 +954,7 @@ export function meshesOf(/** @type {import('../types/fairparts.js').Kit} */ K, /
     lit.receiveShadow = true;
     out.push(lit);
   }
-  if (K.balloons.length) out.push(meshOf(K.balloons, prefix + 'Balloons', { roughness: 0.25, noCast: true }));
+  if (K.balloons.length) out.push(balloonSway(meshOf(K.balloons, prefix + 'Balloons', { roughness: 0.25, noCast: true }), FAIR_CLOCK.flutterOn));
   if (K.fence.length) out.push(canvasOf(K.fence, prefix + 'Fence', { noCast: true }));
   return out;
 }

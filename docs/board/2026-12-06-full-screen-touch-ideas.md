@@ -43,7 +43,7 @@ Shared prerequisite for 1.1 to 1.3: a `screenToGround(x, y)` helper (ray against
 
 ### 1.2 "Tap to walk there" [M]
 - **Child does:** taps a spot; a paw print blooms and the cat walks the route to it and stops, with a little head-turn on arrival. Tapping a far place plans around fences and water using the path grid.
-- **Why better on a table:** one touch with no holding is much easier for a 9-year-old across the table, and for a younger visitor; it suits a screen that people lean over and talk across ("go to the pond!").
+- **Why better on a table:** one touch with no holding is much easier for a young reader across the table, and for a younger visitor; it suits a screen that people lean over and talk across ("go to the pond!").
 - **Touches:** the new `screenToGround`; `src/pathfind.js` (`findPath` at a coarse cell, `pointAlong` to steer); a "route follower" that feeds `setTouchMove` (copy the guide's leader code in `src/game/guidewalk.js` and `src/leadwait.js`); `touchui.js` (the quick-tap case that today means `tapWorld`; photo mode keeps its meaning). Also walkability across elevation changes and rooms (`isWalkableAt`).
 - **Risks:** this is the riskiest of the pointing ideas: some places have levels, ladders, cliffs (Gorge), water (Reef), caves; a tapped point may be unwalkable or on another level. Start with a straight-line-plus-slide walk for open ground and say "can't reach" with a paw shrug and a sound otherwise, never silence. Cancels at once on any other input (joystick, finger-leads, pounce).
 - **Fit:** pairs with 1.1: a tap goes there, a hold leads.
@@ -166,7 +166,7 @@ Hard fact: fingers have no identity, so "player" must mean a *seat region* (the 
 - **Child does:** puts any piece down on the glass and a toy (a feather, a ball) appears under it; the cat notices and chases it, and the piece can be slid to lead the cat around; lifting it drops the toy.
 - **Why better:** a real object steering a real cat. Needs no identity, so flicker cannot hurt it; it is the same machinery as "tap to walk" with the target being the piece's position, and its `isTouched` flag can mean "the toy is being wiggled" (the cat pounces faster).
 - **Touches:** `Board.input` piece contacts (not the finger replay: `touchBridge` ignores pieces by design), `screenToGround`, the cat's route follower; `src/board/pieces.js` (new, debounce and a small id table copied from Holdfast's `pieces.ts`).
-- **Risks:** a piece sits on top of the thing it points at (the plastic hides the ground under it; show the toy slightly *beyond* the piece, or ring it); screen position to a point in a 3D third-person scene is only as good as `screenToGround`; hand weight and piece sliding on glass should be tested on the real console with the 9-year-old (Board says do not test only in a simulator).
+- **Risks:** a piece sits on top of the thing it points at (the plastic hides the ground under it; show the toy slightly *beyond* the piece, or ring it); screen position to a point in a 3D third-person scene is only as good as `screenToGround`; hand weight and piece sliding on glass should be tested on the real console with the younger child (Board says do not test only in a simulator).
 
 ### 4.2 A coloured piece per child: "this is me" [M]
 - **Child does:** puts their colour (yellow, blue, orange, red robots and ships; each child picks one) on the glass; the nearest edge of the screen becomes their seat and opens their tray turned to face them (the rotation comes from *where the piece is*, not its orientation); their own cat (one of the household's cats, as the profile switcher does today) is the one they steer when it is their turn.
@@ -246,7 +246,7 @@ Everything else is built on those four.
 | 2 | **1.2 Tap to walk there** (open ground first, "can't reach" shrug elsewhere) | M | The "tap anywhere" the owner asked about; builds the shared helpers |
 | 3 | **2.1 / 2.2 Tap a critter to stalk, tap a cat or person to greet** (+ 1.6 long-press ping) | M | The world becomes touchable; same hit test; helps a younger child most |
 | 4 | **5.1 Big edge tray** (and a mirrored copy on the far edge) | S to M | Removes the small-button problem now; first step toward seats |
-| 5 | **4.1 Cat toy piece** (any piece on the glass, behind "pieces detected") | M | One cheap, optional piece idea using the owner's Arcade set, reusing 1.2; tested on the console with the 9-year-old |
+| 5 | **4.1 Cat toy piece** (any piece on the glass, behind "pieces detected") | M | One cheap, optional piece idea using the owner's Arcade set, reusing 1.2; tested on the console with the younger child |
 
 Add **3.2 "One steers, one helps"** as the sixth item if the children like 1.1 and 2.x: it costs little because it is the same pings and hit test with a second finger, and needs one cat only. Also include 1.4 (two fingers anywhere zoom/turn, edge drag orbit) because finger-leads takes over the one-finger drag.
 

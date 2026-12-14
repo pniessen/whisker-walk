@@ -1,6 +1,8 @@
 import './helpers/jobtools.js';
 // Place jobs, seams S2: the hooks the place writers need (heights, step effects, endings, actors, adopt, seeded recipes, the dev recipe).
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { setCuesForced } from '../src/cues.js';
+beforeEach(() => setCuesForced(false)); // the off path: these tests are about ?cues=0
 import * as THREE from 'three';
 import { makeDom, makeRig } from './helpers/joblive.js';
 import { checkRecipeHooks } from './helpers/recipehooks.js';

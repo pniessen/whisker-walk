@@ -2,7 +2,7 @@
 // a small flat roof in the terrace's slates at the east end, with a washing line to it from the roof terrace that only a cat with
 // Tightrope Tail will step onto (the crossing's `requires`, src/traversal.js). A kitten's lost toy is pegged there, with a golden mouse
 // and a view. Plain data with no imports, so roofsplan.js can take it without a cycle; the drawing is src/world/roofsnook.js.
-// test/trials.rewards.test.js holds the numbers to the plan: the line's ends are on the roof terrace (x 14.3..20) and on the nook.
+// test/trials.contract.test.js holds the numbers to the plan: the line's ends are on the roof terrace (x 14.3..20) and on the nook.
 
 const FLAT = 6.6; // roofsplan.js LEVELS.FLAT
 const P = (x, z, y) => ({ x, z, y });

@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><title>Map list-first: before and after</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+body{margin:0;background:#10151f;font-family:system-ui,sans-serif;color:#f1e0c2;display:flex;gap:24px;padding:16px;width:fit-content}
+figure{margin:0}figcaption{margin:0 0 8px;font-weight:700}
+.phone{position:relative;width:390px;height:620px;background:#2b3a52;border-radius:18px;padding:10px;box-sizing:border-box;display:flex;flex-direction:column}
+.sky{flex:1;position:relative}.wwm{height:100%}
+</style>
+</head>
+<body>
+<script type="module">
+// Change place, before (the List button opened) and after (?maplist=first): the real list, bar and css over a plain stand-in for the 3-D picture.
+// Needs `npm run dev`. Pictures: node scripts/record-page.mjs --url http://localhost:5173/tools/verify/map-list-first.html --size 860x680 --shots sheet
+await import('/src/worldwalk/worldwalk.css');
+await import('/src/worldwalk/card.css');
+const { CATALOG } = await import('/src/progression.js');
+const { walkMapModel } = await import('/src/worldwalk/model.js');
+const { listHtml, barHtml } = await import('/src/worldwalk/views.js');
+const state = { edition: 'canon', points: 40, area: 'park', walks: { neighborhood: 6, park: 3, docks: 1 }, unlocked: { cats: ['tabby'], accessories: [], areas: ['neighborhood', 'park', 'docks'] }, equipped: { cat: 'tabby' } };
+const model = walkMapModel(state, CATALOG);
+for (const [title, first] of [['Before: tap List', false], ['After: ?maplist=first', true]]) {
+  const f = document.createElement('figure');
+  f.innerHTML = `<figcaption>${title}</figcaption><div class="phone"><div class="wwm"><div class="sky">${listHtml(model, { first })}</div><div class="wwm-bar">${barHtml({ listOpen: true, hasScene: true, listFirst: first })}</div></div></div>`;
+  document.body.appendChild(f);
+}
+window.__ready = true;
+window.__shot = (name) => name;
+</script>
+</body></html>

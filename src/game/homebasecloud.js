@@ -8,11 +8,11 @@
 // 2026-11-17 that is "a walking name is saved" (togetherAllowed), because
 // everything here is about other players.
 
-export function createHomebaseCloud({ MP, pid, getCloud, getPsecret, onlineAllowed, pushProfileNow, blockList }) {
+export function createHomebaseCloud(/** @type {import('../types/gamenet.js').HomebaseCloudDeps} */ { MP, pid, getCloud, getPsecret, onlineAllowed, pushProfileNow, blockList }) {
   return {
     available: MP,
     myId: pid,
-    fetchFriendships(id) {
+    fetchFriendships(/** @type {string} */ id) {
       // No walking name yet (2026-11-16, tightened 2026-11-17): a device with
       // no profile has no friend links, so the list is empty without asking
       // the database. A linked cloud save alone does not change that.
@@ -20,7 +20,7 @@ export function createHomebaseCloud({ MP, pid, getCloud, getPsecret, onlineAllow
       const cloud = getCloud();
       return cloud ? cloud.fetchFriendships(id) : Promise.reject(new Error('cloud unavailable'));
     },
-    fetchProfiles(ids) {
+    fetchProfiles(/** @type {string[]} */ ids) {
       const cloud = getCloud();
       return cloud ? cloud.fetchProfiles(ids) : Promise.reject(new Error('cloud unavailable'));
     },
@@ -28,11 +28,11 @@ export function createHomebaseCloud({ MP, pid, getCloud, getPsecret, onlineAllow
     // passes back only the raw prefix (findByFriendCode) or the resolved
     // other-player id (addFriendByCode), same "thin adapter" boundary Task
     // 3 established for fetchFriendships/fetchProfiles above.
-    findByFriendCode(prefix) {
+    findByFriendCode(/** @type {string} */ prefix) {
       const cloud = getCloud();
       return cloud ? cloud.findByFriendCode(prefix) : Promise.reject(new Error('cloud unavailable'));
     },
-    addFriendByCode(otherId) {
+    addFriendByCode(/** @type {string} */ otherId) {
       const cloud = getCloud();
       if (!cloud) return Promise.reject(new Error('cloud unavailable'));
       // record_friend_greet (called inside cloud.addFriendByCode) validates
@@ -53,14 +53,14 @@ export function createHomebaseCloud({ MP, pid, getCloud, getPsecret, onlineAllow
     // (see docs/superpowers/specs/2026-08-01-whisker-walk-v7-online.md's
     // "Known limitation" note) — homebase's roster Hide button and spawnGhosts
     // both consult it.
-    isBlocked(otherId) {
+    isBlocked(/** @type {string} */ otherId) {
       return blockList.has(otherId);
     },
-    blockPlayer(otherId) {
+    blockPlayer(/** @type {string} */ otherId) {
       blockList.add(otherId);
     },
     // Player pets' "Show again": hiding is never for good.
-    unblockPlayer(otherId) {
+    unblockPlayer(/** @type {string} */ otherId) {
       blockList.remove(otherId);
     },
     blockedPlayers() {

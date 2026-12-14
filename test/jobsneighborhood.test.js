@@ -28,6 +28,9 @@ const { phrase } = await import('../src/clanphrases.js');
 const { JOB_PLACES, jobsApply, setJobsForced } = await import('../src/jobs/jobflag.js');
 const { PLACE_LOADERS } = await import('../src/jobs/places/registry.js');
 const { followMover } = await import('../src/jobs/movers.js');
+const { GRANDPA_DRESS, BOY_DRESS } = await import('../src/jobs/places/neighborhood.js');
+const { createPeopleKit } = await import('../src/people/index.js');
+const { pose, applyPose } = await import('../src/people/pose.js');
 
 const area = build(new THREE.Scene());
 const walkable = (x, z) => isWalkableAt(area, x, z);
@@ -364,6 +367,46 @@ describe('the feeder and the squirrel', () => {
     r.frames(14, 0.1);
     expect(mesh.visible).toBe(true);
     r.job.dispose();
+  });
+});
+
+describe('the Neighbourhood job: Grandpa\'s dress (the people pass)', () => {
+  it('GRANDPA_DRESS is frozen, keeps glasses: false and hat: null, and differs from BOY_DRESS in top and bottom colour', () => {
+    expect(Object.isFrozen(GRANDPA_DRESS)).toBe(true);
+    expect(GRANDPA_DRESS.glasses).toBe(false);
+    expect(GRANDPA_DRESS.hat).toBeNull();
+    expect(GRANDPA_DRESS.top.color).not.toBe(BOY_DRESS.top.color);
+    expect(GRANDPA_DRESS.bottom.color).not.toBe(BOY_DRESS.bottom.color);
+  });
+  it('every field in GRANDPA_DRESS is one the people builder accepts', async () => {
+    const scene = new THREE.Scene();
+    const kit = await createPeopleKit({ scene });
+    const grandpa = kit.buildSpot({ ...GRANDPA_DRESS, x: 0, z: 0, kind: 'older' });
+    expect(grandpa.people.length).toBeGreaterThan(0);
+    grandpa.people[0].dispose();
+    kit.dispose();
+  });
+  it('two builds with GRANDPA_DRESS compare equal (deterministic)', async () => {
+    const scene = new THREE.Scene();
+    const kit = await createPeopleKit({ scene });
+    const a = kit.buildSpot({ ...GRANDPA_DRESS, x: 15.5, z: -22, kind: 'older' });
+    const b = kit.buildSpot({ ...GRANDPA_DRESS, x: 15.5, z: -22, kind: 'older' });
+    expect(a.people[0].look).toEqual(b.people[0].look);
+    a.people[0].dispose();
+    b.people[0].dispose();
+    kit.dispose();
+  });
+  it('under reduced motion with GRANDPA_DRESS, the person holds still (no breathing or weight shift)', async () => {
+    const scene = new THREE.Scene();
+    const kit = await createPeopleKit({ scene });
+    const grandpa = kit.buildSpot({ ...GRANDPA_DRESS, x: 0, z: 0, kind: 'older' });
+    const person = grandpa.people[0];
+    const spec = { mode: 'stand', t: 0, walked: 0, reducedMotion: true };
+    pose(person, spec);
+    // under reduced motion, there should be no weight shift (pelvis x should be 0)
+    expect(person.target.pelvis[0]).toBe(0);
+    grandpa.people[0].dispose();
+    kit.dispose();
   });
 });
 

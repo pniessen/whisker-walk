@@ -3,6 +3,8 @@ import './helpers/jobtools.js';
 // (a) no job file but the finish and the glimpse may call a text surface; (b) every recipe, run through to the end with scripted facts, makes
 // the HUD say nothing until the finish; (c) with sound off every test recipe still completes.
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { setCuesForced } from '../src/cues.js';
+beforeEach(() => setCuesForced(false)); // the off path: these tests are about ?cues=0
 import * as THREE from 'three';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';

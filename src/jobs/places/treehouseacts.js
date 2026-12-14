@@ -11,14 +11,22 @@
 // =============================================================================
 import { registerActor, registerStepFx } from '../kindslive.js';
 import { registerEnding } from '../shared.js';
+import { stayWith } from '../stay.js';
 import { createPersonActor } from '../actors.js';
 import { buildItemMesh, boxGeo } from '../itemmeshes.js';
 import { THREE } from '../tools.js';
 import { KITE_AT, KID_FOOT, KID_PERCH, ROUTE_DOWN, KID_LEAD, OWL_AT, OWL_REST_YAW, CROWN_Y, STAIR_TOP } from './treehousedata.js';
+/** @typedef {import('../../types/jobs.js').JobKit} JobKit */
+/** @typedef {import('../../types/jobs.js').PlaceActorOpts} PlaceOpts */
+/** @typedef {import('../../types/jobs.js').WalkTarget} WalkTarget */
+/** @typedef {import('../../types/jobs.js').JobActorCtx} JobActorCtx */
+/** @typedef {import('../../types/jobs.js').JobPoint} JobPoint */
+/** @typedef {import('../../types/jobs.js').StepHandle} StepHandle */
+/** @typedef {import('../../types/jobs.js').EndingCtx} EndingCtx */
 
-const wrap = (a) => { a = (a + Math.PI) % (2 * Math.PI); if (a < 0) a += 2 * Math.PI; return a - Math.PI; };
-const groundAt = (k, x, z) => (k?.groundY ? k.groundY(x, z) : 0);
-const flagsOf = (k) => k?.session?.areaData?.jobFlags ?? null;
+const wrap = (/** @type {number} */ a) => { a = (a + Math.PI) % (2 * Math.PI); if (a < 0) a += 2 * Math.PI; return a - Math.PI; };
+const groundAt = (/** @type {JobKit} */ k, /** @type {number} */ x, /** @type {number} */ z) => (k?.groundY ? k.groundY(x, z) : 0);
+const flagsOf = (/** @type {JobKit} */ k) => k?.session?.areaData?.jobFlags ?? null;
 const KITE_LOOK = Object.freeze({ x: KITE_AT.x, y: CROWN_Y + 0.8, z: KITE_AT.z }); // where she points: at the kite
 
 // ---- the kid ----------------------------------------------------------------------------------------------------------------
@@ -27,12 +35,12 @@ const SHOW_GAP = 4.5; // from the stair's foot she points again this often while
 // (clarity, 2026-12-09) once the cat is up the stairs she follows behind as far as the Bookshop deck, so she is there, waving, when the kite is taken (sent up only at the grab, she was still on the way)
 const UP_ON = 2.5; // metres: the cat is up the Bakery's stairs, on the landing or higher
 const UP_SPEED = 3.5; // m/s up to the Bookshop deck, the pace of a cat walking up ahead of her (at 3 she was still on the branch walk when a quick cat took the kite)
-function makeKid(actorCtx, opts, k) {
+function makeKid(/** @type {JobActorCtx} */ actorCtx, /** @type {PlaceOpts} */ opts, /** @type {JobKit} */ k) {
   const inner = createPersonActor(actorCtx, { kind: 'child', at: opts.at, yaw: opts.yaw ?? 0, scale: opts.scale ?? 1.5, dress: opts.dress });
   const home = { x: opts.at.x, z: opts.at.z }, out = opts.out ?? home;
   let mode = 'idle', timer = 0;
   const foot = opts.foot ?? home;
-  let up = /** @type {{ x: number, z: number }[]} */ ([]), leg = 0, lead = /** @type {{ x: number, z: number }[]} */ ([]), paused = false, sent = false; // sent: the kite is being taken, so she may lead the cat down
+  let up = /** @type {import('../../types/jobs.js').XZ[]} */ ([]), leg = 0, lead = /** @type {import('../../types/jobs.js').XZ[]} */ ([]), paused = false, sent = false; // sent: the kite is being taken, so she may lead the cat down
   // walks a list of points one after the other; true when the last is reached
   const legs = (list = up, speed = 3) => {
     const p = list[leg];
@@ -47,12 +55,12 @@ function makeKid(actorCtx, opts, k) {
   const actor = {
     get group() { return inner.group; },
     voice: 'call', person: inner.person,
-    lookAt(p) { inner.lookAt(p); },
-    faceTo(p) { inner.faceTo(p); },
+    lookAt(/** @type {JobPoint} */ p) { inner.lookAt(p); },
+    faceTo(/** @type {JobPoint} */ p) { inner.faceTo(p); },
     sit() { mode = 'idle'; inner.sit(); },
     call() { inner.call(); },
-    act(a) { inner.act(a); },
-    walkTo(to, speed = 1.4) {
+    act(/** @type {string} */ a) { inner.act(a); },
+    walkTo(/** @type {WalkTarget} */ to, speed = 1.4) {
       const r = to?.route;
       timer = 0;
       if (r === 'beckon') { mode = 'out'; inner.walkTo(out, 3); inner.lookAt(catAt()); } // she runs toward the cat
@@ -60,7 +68,7 @@ function makeKid(actorCtx, opts, k) {
       else if (r === 'climb' || r === 'greet') { sent = true; if (!['climb', 'perch', 'lead2', 'greet'].includes(mode)) startClimb(); } // the cat has the kite: up to the first deck on her way down, then ahead of her
       else { mode = 'idle'; inner.walkTo({ x: to.x, z: to.z }, speed); }
     },
-    update(dt) {
+    update(/** @type {number} */ dt) {
       if (mode === 'out' && Math.hypot(out.x - g.x, out.z - g.z) < 0.15) { mode = 'point'; timer = POINT_SECONDS; point(); }
       else if (mode === 'point') { timer -= dt; if (timer <= 0) { mode = 'lead'; inner.lookAt(null); inner.walkTo(foot, 3); } }
       else if (mode === 'lead' && Math.hypot(foot.x - g.x, foot.z - g.z) < 0.15) { mode = 'show'; timer = 0.4; }
@@ -90,7 +98,7 @@ function makeKid(actorCtx, opts, k) {
 // The watcher aims the marker (lookAt a point along its yaw, the height rising with the tell) and it eases the world owl's yaw and alertness: asleep and facing the way she always does, then turned and
 // puffed up. The marker group sits on her ledge so everything that reads the actor's position finds her there.
 const TURN_RATE = 9; // 1/s: how fast she follows the watcher's own (already eased) turn
-function makeOwl(actorCtx, opts, k) {
+function makeOwl(/** @type {JobActorCtx} */ actorCtx, /** @type {PlaceOpts} */ opts, /** @type {JobKit} */ k) {
   let own = /** @type {{ on: boolean, yaw: number, up: number } | null} */ (null);
   const flagsNow = () => flagsOf(k)?.owl ?? (own ??= { on: false, yaw: OWL_REST_YAW, up: 0 }); // (a walk with no village flags: nothing to drive)
   const root = new THREE.Group();
@@ -101,10 +109,10 @@ function makeOwl(actorCtx, opts, k) {
   let target = /** @type {{ x: number, y: number, z: number } | null} */ (null), startle = 0, disposed = false, yaw = OWL_REST_YAW, up = 0;
   const actor = {
     group: root, voice: 'call',
-    lookAt(p) { target = p ? { x: p.x, y: p.y, z: p.z } : null; },
+    lookAt(/** @type {JobPoint} */ p) { target = p ? { x: p.x, y: /** @type {number} */ (p.y), z: p.z } : null; },
     faceTo() {}, sit() {}, walkTo() {}, call() { startle = 0.9; },
-    act(a) { if (a === 'shoo' || a === 'call' || a === 'hop') startle = 0.9; },
-    update(dt) {
+    act(/** @type {string} */ a) { if (a === 'shoo' || a === 'call' || a === 'hop') startle = 0.9; },
+    update(/** @type {number} */ dt) {
       if (disposed) return;
       const f = flagsNow();
       if (!f.on) { f.on = true; yaw = OWL_REST_YAW; up = 0; f.yaw = yaw; f.up = 0; } // taken over on the first frame, from where she is
@@ -125,12 +133,12 @@ function makeOwl(actorCtx, opts, k) {
   return actor;
 }
 // The sneak step's watcher is a step actor and step actors are freed with the step; the owl lives in the cast. So the watcher gets a stand-in that hands everything to the cast's owl.
-function makeWard(actorCtx, opts, k) {
-  const base = k?.cast?.actors?.get(opts.of);
+function makeWard(/** @type {JobActorCtx} */ actorCtx, /** @type {PlaceOpts} */ opts, /** @type {JobKit} */ k) {
+  const base = k?.cast?.actors?.get(/** @type {string} */ (opts.of));
   if (!base) return null;
   return {
     group: base.group, voice: 'call',
-    lookAt: (q) => base.lookAt?.(q), faceTo: () => {}, walkTo: () => {}, sit: () => {}, call: () => base.call?.(), act: (a) => base.act?.(a),
+    lookAt: (/** @type {JobPoint} */ q) => base.lookAt?.(q), faceTo: () => {}, walkTo: () => {}, sit: () => {}, call: () => base.call?.(), act: (/** @type {string} */ a) => base.act?.(a),
     update() {}, dispose() { base.lookAt?.(null); }, // the step is over: she settles back
   };
 }
@@ -138,18 +146,18 @@ function makeWard(actorCtx, opts, k) {
 // ---- the kite ---------------------------------------------------------------------------------------------------------------
 // The kite item's own mesh with a ribbon of bows behind it, drawn big enough to see from the roots. update(t) lets the ribbon flutter and rocks the kite a little.
 const RIBBON = 9;
-function makeKite(scale, still) {
+function makeKite(/** @type {number} */ scale, /** @type {boolean} */ still) {
   const group = new THREE.Group();
   group.name = 'tree-kite';
   group.userData.noMerge = true;
   const body = /** @type {import('three').Group} */ (buildItemMesh('kite'));
   body.scale.multiplyScalar(scale);
   group.add(body);
-  const bows = [];
+  const bows = /** @type {import('three').Object3D[]} */ ([]);
   const mat = [new THREE.MeshBasicMaterial({ color: 0xe03c3c, fog: false }), new THREE.MeshBasicMaterial({ color: 0x2a6fe0, fog: false })];
   const geo = boxGeo(0.16, 0.05, 0.025);
   for (let i = 0; i < RIBBON; i++) { const m = new THREE.Mesh(geo, mat[i % 2]); m.castShadow = false; m.userData.noCast = true; group.add(m); bows.push(m); }
-  const update = (t) => {
+  const update = (/** @type {number} */ t) => {
     const sway = still ? 0 : Math.sin(t * 2.3);
     body.rotation.z = 0.12 * sway;
     for (let i = 0; i < RIBBON; i++) {
@@ -163,27 +171,26 @@ function makeKite(scale, still) {
 }
 const KITE_SCALE = 1; // (the item's own mesh is already drawn big, itemmeshes.js)
 registerStepFx('tree-kite', {
-  enter(k) {
+  enter(/** @type {JobKit} */ k) {
     const kite = makeKite(KITE_SCALE, !!k.reduced);
     kite.group.position.set(KITE_AT.x, groundAt(k, KITE_AT.x, KITE_AT.z) + 0.55, KITE_AT.z);
     kite.group.rotation.set(-0.35, 0.5, 0.25); // propped against the rail, leaning
     k.scene.add(kite.group);
     return { kite, t: 0 };
   },
-  update(h, dt) { h.t += dt; h.kite.update(h.t); },
-  exit(h) { h.kite.dispose(); },
+  update(/** @type {{ t: number, kite: ReturnType<typeof makeKite> }} */ h, /** @type {number} */ dt) { h.t += dt; h.kite.update(h.t); },
+  exit(/** @type {{ kite: ReturnType<typeof makeKite> }} */ h) { h.kite.dispose(); },
 });
 
 // The kite to pick up (step fx 'tree-kite-lies', clarity 2026-12-09): the item itself, drawn as big as showcues.js's 'big' draws a lying item, its tail on the deck, leaning back
 // against the rail with its sail turned to the stairs she comes up by, so its orange shows over her back from the camera behind her. In her mouth: its own size (carryfit.js draws it there).
 export const KITE_LIE = Object.freeze({ big: 2.4, lean: -0.3, bob: 0.08, face: STAIR_TOP });
-/** @typedef {{ id: string, mesh?: import('three').Object3D, holder?: unknown, lift?: number }} LyingItem */
-/** @typedef {{ k: { session: { carry?: { items?: { list?: LyingItem[] } } }, reduced?: boolean, groundY?: (x: number, z: number) => number }, id: string, mesh: import('three').Object3D | null, base: number, t: number }} KiteLie */
+/** @typedef {{ k: import('../../types/jobs.js').JobKit, id: string | undefined, mesh: import('three').Object3D | null, base: number, t: number }} KiteLie */
 registerStepFx('tree-kite-lies', {
-  enter(/** @type {KiteLie['k']} */ k, /** @type {{ item: string }} */ step) { return /** @type {KiteLie} */ ({ k, id: step.item, mesh: null, base: 1, t: 0 }); },
+  enter(/** @type {JobKit} */ k, /** @type {import('../../types/jobs.js').JobStep} */ step) { return /** @type {KiteLie} */ ({ k, id: step.item, mesh: null, base: 1, t: 0 }); },
   update(/** @type {KiteLie} */ f, /** @type {number} */ dt) {
     f.t += dt;
-    const it = f.k.session.carry?.items?.list?.find?.((/** @type {LyingItem} */ i) => i.id === f.id);
+    const it = f.k.session.carry?.items?.list?.find?.((/** @type {import('../../types/jobs.js').JobItem} */ i) => i.id === f.id);
     if (!it?.mesh) return;
     if (!f.mesh) { f.mesh = it.mesh; f.base = it.mesh.scale.x; }
     if (it.holder) { f.mesh.scale.setScalar(f.base); return; }
@@ -198,11 +205,11 @@ registerStepFx('tree-kite-lies', {
 // ---- the finish scene -------------------------------------------------------------------------------------------------------
 // The kite (the one she carried, put down at the child's feet) is let up on its string: it rises over the open ground and flutters there; the kid waves; a soft chime. The painted kids come back with the scene's end.
 const FLY = Object.freeze({ up: 2.2, high: 6.2, along: { x: 2.4, z: -1.8 }, seconds: 2.6 });
-function flyEnding(ctx) {
+function flyEnding(/** @type {EndingCtx} */ ctx) {
   const { reduced, session, cues, cast, sparkle, scene } = ctx;
   const flags = session.areaData?.jobFlags ?? null;
   const kid = cast?.adopt?.('kid') ?? null;
-  const hand = { x: KID_FOOT.x + 0.3, y: groundAt(ctx, KID_FOOT.x, KID_FOOT.z) + 1.15, z: KID_FOOT.z };
+  const hand = { x: KID_FOOT.x + 0.3, y: groundAt(/** @type {import('../../types/jobs.js').JobKit} */ (/** @type {unknown} */ (ctx)), KID_FOOT.x, KID_FOOT.z) + 1.15, z: KID_FOOT.z };
   session.carry?.items?.take?.('treehouse-kite'); // the delivered one makes way for the flying one
   const kite = makeKite(1.7, !!reduced);
   scene.add(kite.group);
@@ -227,7 +234,12 @@ function flyEnding(ctx) {
   };
   place();
   return {
-    update(dt) {
+    // the child flies the kite for the rest of the walk, waving now and then
+    stay: stayWith(ctx, {
+      at: { x: hand.x, y: hand.y - 1.15, z: hand.z }, actors: [kid], tick: (dt) => { t += dt; place(); }, hold: () => { if (flags) /** @type {Record<string, unknown>} */ (flags).kids = true; },
+      settle: () => { sparkle?.hide?.('tree-fly'); if (flags) flags.owl.on = false; }, voice: 'chime', every: 6, lift: 1.7, dist: 6.5, height: 2,
+    }),
+    update(/** @type {number} */ dt) {
       t += dt;
       kid?.update?.(dt);
       place();
@@ -240,7 +252,7 @@ function flyEnding(ctx) {
       kite.dispose();
       scene.remove(stringLine); stringGeo.dispose(); stringLine.material.dispose();
       session.carry?.items?.take?.('treehouse-kite');
-      if (flags) { flags.kids = false; flags.owl.on = false; } // the painted kids are back at the swings, the owl is her own again
+      if (flags) { /** @type {Record<string, unknown>} */ (flags).kids = false; flags.owl.on = false; } // the painted kids are back at the swings, the owl is her own again
     },
   };
 }

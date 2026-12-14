@@ -14,11 +14,13 @@ import { paint, placed, slab, beam, M4 } from './shapekit.js';
 export { paint, placed, slab, beam, M4 };
 
 const L = P.TREE_LOOK;
+/** @typedef {ReturnType<typeof createKit>} Kit */
+/** @typedef {ReturnType<typeof treehouseMaterials>} Mats */
 
-export function createKit(prefix) {
+export function createKit(/** @type {string} */ prefix) {
   const buckets = new Map();
   return {
-    put(key, mat, geo, /** @type {{ noCast?: boolean }} */ { noCast = false } = {}) {
+    put(/** @type {string} */ key, /** @type {THREE.Material} */ mat, /** @type {THREE.BufferGeometry} */ geo, /** @type {{ noCast?: boolean }} */ { noCast = false } = {}) {
       let k = buckets.get(key);
       if (!k) buckets.set(key, (k = { key, mat, noCast, geos: [] }));
       k.geos.push(geo);
@@ -48,18 +50,18 @@ export function treehouseMaterials() {
 
 // ---- small shapes, placed and painted (each returns a geometry in world space) ----------------------------------------------
 // A flat pad, n sides, lying face up at the origin: a ground slab needs no walls or underside (the closed cylinder it replaces cost 4n triangles, a pad costs n).
-export const pad = (n) => new THREE.CircleGeometry(1, n).rotateX(-Math.PI / 2);
+export const pad = (/** @type {number} */ n) => new THREE.CircleGeometry(1, n).rotateX(-Math.PI / 2);
 // A cylinder standing from y0 to y1.
 // (Beauty pass 4: the underside cap is never seen, a post stands on something or hangs thin, so the index stops after the top cap: `sides` fewer triangles each.)
-export function postGeo(r0, r1, h, sides) {
+export function postGeo(/** @type {number} */ r0, /** @type {number} */ r1, /** @type {number} */ h, /** @type {number} */ sides) {
   const g = new THREE.CylinderGeometry(r1, r0, h, sides);
   const keep = g.groups[1].start + g.groups[1].count; // the torso, then the top cap; the bottom cap is the last group
   g.setIndex(Array.from(/** @type {THREE.BufferAttribute} */ (g.index).array).slice(0, keep));
   g.clearGroups();
   return g;
 }
-export const post = (x, z, y0, y1, r0, r1, hex, sides = 8, jitter = 0) => paint(placed(postGeo(r0, r1, y1 - y0, sides), x, (y0 + y1) / 2, z), hex, jitter);
-export const blob = (x, y, z, s, hex, jitter, detail = 1, squash = 0.78) => paint(placed(new THREE.IcosahedronGeometry(1, detail), x, y, z, { sx: s, sy: s * squash, sz: s, yaw: (x * 7 + z * 3) % 6.28 }), hex, jitter);
+export const post = (/** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ y0, /** @type {number} */ y1, /** @type {number} */ r0, /** @type {number} */ r1, /** @type {number} */ hex, sides = 8, jitter = 0) => paint(placed(postGeo(r0, r1, y1 - y0, sides), x, (y0 + y1) / 2, z), hex, jitter);
+export const blob = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number} */ s, /** @type {number} */ hex, /** @type {number} */ jitter, detail = 1, squash = 0.78) => paint(placed(new THREE.IcosahedronGeometry(1, detail), x, y, z, { sx: s, sy: s * squash, sz: s, yaw: (x * 7 + z * 3) % 6.28 }), hex, jitter);
 
 // ---- the floor ------------------------------------------------------------------------------------------------------
 export function drawGround() {
@@ -67,13 +69,13 @@ export function drawGround() {
   g.name = 'treehouse:ground';
   return g;
 }
-export function drawLitter(kit, M) {
+export function drawLitter(/** @type {Kit} */ kit, /** @type {Mats} */ M) {
   for (const k of P.scatterLitter()) {
     const g = paint(placed(new THREE.CylinderGeometry(k.s, k.s, 0.02, 7), k.x, 0.012, k.z), k.hue < 0.5 ? L.floorLeaf : 0x6f8a3c, k.hue * 6);
     kit.put('paint', M.paint, g, { noCast: false });
   }
 }
-export function drawFerns(kit, M) {
+export function drawFerns(/** @type {Kit} */ kit, /** @type {Mats} */ M) {
   for (const f of P.scatterFerns()) {
     for (let i = 0; i < 4; i++) {
       const a = (i / 4) * Math.PI * 2 + f.x;
@@ -83,7 +85,7 @@ export function drawFerns(kit, M) {
 }
 
 // ---- the great oak ------------------------------------------------------------------------------------------------------
-export function drawOak(kit, M) {
+export function drawOak(/** @type {Kit} */ kit, /** @type {Mats} */ M) {
   const O = P.OAK;
   kit.put('paint', M.paint, post(O.x, O.z, 0, O.h, O.r, O.r * 0.62, L.trunk, 14, 1));
   for (let i = 0; i < 8; i++) { // the roots' flare: wedges that run out from the foot
@@ -98,7 +100,7 @@ export function drawOak(kit, M) {
 }
 
 // ---- the decks, their stilts, railings and lanterns -----------------------------------------------------------------------
-function rail(kit, M, x0, z0, x1, z1, y) {
+function rail(/** @type {Kit} */ kit, /** @type {Mats} */ M, /** @type {number} */ x0, /** @type {number} */ z0, /** @type {number} */ x1, /** @type {number} */ z1, /** @type {number} */ y) {
   const len = Math.hypot(x1 - x0, z1 - z0);
   const n = Math.max(1, Math.round(len / 1.4));
   for (let i = 0; i <= n; i++) kit.put('paint', M.paint, post(x0 + ((x1 - x0) * i) / n, z0 + ((z1 - z0) * i) / n, y, y + P.RAIL_H, 0.05, 0.05, L.plankDark, 5));
@@ -106,26 +108,26 @@ function rail(kit, M, x0, z0, x1, z1, y) {
   kit.put('paint', M.paint, beam(x0, y + P.RAIL_H * 0.5, z0, x1, y + P.RAIL_H * 0.5, z1, 0.04, L.rope));
 }
 // A rail along one deck edge with openings (where a flight or a bridge meets it): `opens` are centres along the edge, each 1.3 m wide.
-function railOpen(kit, M, x0, z0, x1, z1, y, opens = []) {
+function railOpen(/** @type {Kit} */ kit, /** @type {Mats} */ M, /** @type {number} */ x0, /** @type {number} */ z0, /** @type {number} */ x1, /** @type {number} */ z1, /** @type {number} */ y, /** @type {number[]} */ opens = []) {
   const alongX = z0 === z1;
   const a = alongX ? x0 : z0; const e = alongX ? x1 : z1;
   const cuts = [...opens].sort((p, q) => p - q);
   let from = a;
-  const put = (u, v) => { if (v - u > 0.05) rail(kit, M, alongX ? u : x0, alongX ? z0 : u, alongX ? v : x0, alongX ? z0 : v, y); };
+  const put = (/** @type {number} */ u, /** @type {number} */ v) => { if (v - u > 0.05) rail(kit, M, alongX ? u : x0, alongX ? z0 : u, alongX ? v : x0, alongX ? z0 : v, y); };
   for (const c of cuts) { put(from, c - 0.65); from = c + 0.65; }
   put(from, e);
 }
 // Where each deck's edges open for a flight or a bridge (the south edge keeps its own 2.4 m gap): n is the north edge (z0), w the west (x0), e the east (x1).
-const EDGE_OPENS = Object.freeze({
+const EDGE_OPENS = Object.freeze(/** @type {Record<string, { n?: number[], w?: number[], e?: number[] }>} */ ({
   bakery: { e: [8.2] },
   books: { n: [7.7], w: [1.1] },
   far: { w: [-7.6] },
-});
-export function lantern(kit, M, x, y, z) {
+}));
+export function lantern(/** @type {Kit} */ kit, /** @type {Mats} */ M, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z) {
   kit.put('glow', M.glow, paint(placed(new THREE.SphereGeometry(0.13, 6, 5), x, y, z), L.glow), { noCast: true });
   kit.put('paint', M.paint, beam(x, y + 0.13, z, x, y + 0.55, z, 0.025, L.trunkDark));
 }
-export function drawDecks(kit, M) {
+export function drawDecks(/** @type {Kit} */ kit, /** @type {Mats} */ M) {
   for (const k of P.DECKS) {
     const x0 = k.x - k.w / 2; const x1 = k.x + k.w / 2; const z0 = k.z - k.d / 2; const z1 = k.z + k.d / 2;
     kit.put('paint', M.paint, slab(k.x, k.y - P.DECK_THICK / 2, k.z, k.w, P.DECK_THICK, k.d, L.plank, { jitter: 1 }));
@@ -145,8 +147,8 @@ export function drawDecks(kit, M) {
   }
 }
 
-function drawHut(kit, M, deck) {
-  const h = deck.hut;
+function drawHut(/** @type {Kit} */ kit, /** @type {Mats} */ M, /** @type {(typeof P.DECKS)[number]} */ deck) {
+  const h = /** @type {NonNullable<(typeof P.DECKS)[number]['hut']>} */ (deck.hut);
   const y = deck.y;
   if (h.roof === 'bell') { // the Bell Tower: a square tower with a pointed roof and a bell
     kit.put('paint', M.paint, slab(h.x, y + h.h / 2, h.z, h.r * 1.9, h.h, h.r * 1.9, L.wall, { jitter: 1 }));
@@ -165,7 +167,7 @@ function drawHut(kit, M, deck) {
 // ---- stairs and ladders, and the rope bridges --------------------------------------------------------------------------------
 // A flight: treads that follow the ground's ramp (treehouseplan.js STAIRS, the strip she walks up): each tread's top is the ramp's height at its middle, so her paws rest on it, with a
 // stringer under each side and a handrail over it (the strip's rim is the wall, so the rail is only for the eye).
-function stairs(kit, M, k) {
+function stairs(/** @type {Kit} */ kit, /** @type {Mats} */ M, /** @type {(typeof P.STAIRS)[number]} */ k) {
   const { x0, z0, y0, x1, z1, y1, w } = k;
   const rise = y1 - y0;
   const n = Math.max(2, Math.ceil(rise / 0.25));
@@ -175,7 +177,7 @@ function stairs(kit, M, k) {
     const t = (i + 0.5) / n;
     kit.put('paint', M.paint, slab(x0 + (x1 - x0) * t, y0 + rise * t - 0.1 + 0.03, z0 + (z1 - z0) * t, w, 0.2, (len / n) * 1.04, L.plank, { yaw, jitter: i }));
   }
-  const side = (s) => {
+  const side = (/** @type {number} */ s) => {
     const ox = Math.cos(yaw) * (w / 2) * s; const oz = -Math.sin(yaw) * (w / 2) * s;
     kit.put('paint', M.paint, beam(x0 + ox, y0 - 0.1, z0 + oz, x1 + ox, y1 - 0.1, z1 + oz, 0.1, L.trunkDark));
     kit.put('paint', M.paint, beam(x0 + ox, y0 + 0.85, z0 + oz, x1 + ox, y1 + 0.85, z1 + oz, 0.05, L.plank));
@@ -183,7 +185,7 @@ function stairs(kit, M, k) {
   };
   side(1); side(-1);
 }
-function bridge(kit, M, line) {
+function bridge(/** @type {Kit} */ kit, /** @type {Mats} */ M, /** @type {readonly { x: number, y: number, z: number }[]} */ line) {
   const w = 1.2;
   for (let i = 0; i + 1 < line.length; i++) {
     const a = line[i]; const c = line[i + 1];
@@ -197,11 +199,11 @@ function bridge(kit, M, line) {
       kit.put('paint', M.paint, post(a.x + ox, a.z + oz, a.y, a.y + P.RAIL_H, 0.045, 0.045, L.plankDark, 5));
     }
   }
-  const last = line.at(-1);
+  const last = /** @type {{ x: number, y: number, z: number }} */ (line.at(-1));
   for (const s of [1, -1]) kit.put('paint', M.paint, post(last.x + 0.6 * s, last.z, last.y, last.y + P.RAIL_H, 0.045, 0.045, L.plankDark, 5));
-  for (const p of [line[0], last]) lantern(kit, M, p.x, p.y + P.RAIL_H + 0.8, p.z);
+  for (const p of [/** @type {{ x: number, y: number, z: number }} */ (line[0]), last]) lantern(kit, M, p.x, p.y + P.RAIL_H + 0.8, p.z);
 }
-export function drawWalks(kit, M) {
+export function drawWalks(/** @type {Kit} */ kit, /** @type {Mats} */ M) {
   const [A, B] = P.BRIDGE_LINES;
   bridge(kit, M, A);
   bridge(kit, M, B);
@@ -216,7 +218,7 @@ export function drawWalks(kit, M) {
 const BRIDGE_ROPES = Object.freeze([{ x: 1.475, y: 3.7, z: 4.75 }, { x: 3.8, y: 5.1, z: -9.6 }]);
 
 // ---- the post box at the roots (T2's Nutmeg stands beside it) -------------------------------------------------------------------
-export function drawPostBox(kit, M) {
+export function drawPostBox(/** @type {Kit} */ kit, /** @type {Mats} */ M) {
   const a = P.ANCHORS.postBox;
   kit.put('paint', M.paint, post(a.x, a.z, 0, 1.0, 0.07, 0.07, L.trunkDark, 6));
   kit.put('paint', M.paint, slab(a.x, 1.18, a.z, 0.5, 0.36, 0.34, 0xc8483a));
@@ -224,14 +226,14 @@ export function drawPostBox(kit, M) {
 }
 
 // ---- the forest rim and the leaf canopy ---------------------------------------------------------------------------------
-export function drawRim(kit, M) {
+export function drawRim(/** @type {Kit} */ kit, /** @type {Mats} */ M) {
   for (const t of P.scatterRim()) {
     kit.put('paint', M.paint, post(t.x, t.z, 0, 4.2 * t.s, 0.45 * t.s, 0.3 * t.s, L.trunk, 7, t.yaw));
     kit.put('leaves', M.leaves, blob(t.x, 5 * t.s, t.z, 2.4 * t.s, t.kind ? L.leafLight : L.leaf, t.yaw, 1), { noCast: true });
     kit.put('leaves', M.leaves, blob(t.x + 0.8 * t.s, 6.6 * t.s, t.z - 0.5 * t.s, 1.7 * t.s, L.leafDark, t.yaw + 1, 1), { noCast: true });
   }
 }
-export function drawCanopy(kit, M) {
+export function drawCanopy(/** @type {Kit} */ kit, /** @type {Mats} */ M) {
   for (const c of P.scatterCanopy()) kit.put('leaves', M.leaves, blob(c.x, c.y, c.z, c.s, c.hue < 0.33 ? L.leafDark : c.hue < 0.7 ? L.leaf : L.leafLight, c.hue * 5, 1, 0.55), { noCast: true });
 }
 

@@ -3,7 +3,7 @@
 // Read with src/world/greenhouseplan.js (the court, the fountain, the potting bench, the shed and its roof stack, the Palm House, the fern island) and test/jobsgreenhouse.test.js, which
 // holds every number here equal to the world's own and walks every point. The whole garden is flat (y 0) but the shed roof, the bench, the hedge and the palm the bird perches on.
 // =============================================================================
-const P = (x, z) => Object.freeze({ x, z });
+const P = (/** @type {number} */ x, /** @type {number} */ z) => Object.freeze({ x, z });
 
 export const SPAWN = P(0, 30); // the court, facing north to the Palm House
 
@@ -49,9 +49,12 @@ export const BIRD_END = BIRD_PATH[BIRD_PATH.length - 1];
 export const FOLLOW_WHERE = Object.freeze({ x: BIRD_END.x, z: BIRD_END.z, r: 2 });
 export const FOLLOW_RETRY = P(24.4, 23.4);
 export const HAT_AT = P(0, -6.5); // where the hat falls: in the open, in front of the island's south side (the palms and tree ferns are clear of it)
+// The look when the flight ends (greenhouseacts.js landLook): from the open floor west of the island, between its palm and the monstera, one view of the hat landing by the island's
+// south side with the bird on the ring (and the cat, come in from the east palm, beyond them) and, to the left, the gardener waving in the south door, where the hat goes next.
+export const LAND_VIEW = Object.freeze({ x: -4, y: 2.6, z: -7.2, lookX: 1.6, lookY: 0.4, lookZ: -3.3 });
 
 // How high the bird flies at (x, z): along the path, a blend of the two stops either side, with a little arc on a long leg. Pure.
-export function heightAt(x, z, path = BIRD_PATH) {
+export function heightAt(/** @type {number} */ x, /** @type {number} */ z, path = BIRD_PATH) {
   let best = { d: Infinity, y: path[0].y };
   for (let i = 0; i + 1 < path.length; i++) {
     const a = path[i], b = path[i + 1], dx = b.x - a.x, dz = b.z - a.z, len2 = dx * dx + dz * dz || 1;

@@ -40,6 +40,11 @@ import { litMaterial } from '../render/materials.js';
 import { mulberry32, seedFromCode } from '../rng.js';
 import { addDenDetail } from './dendetail.js';
 
+/** @typedef {{ u0: number, u1: number, y0: number, y1: number }} PaperSkip */
+/** @typedef {{ id: string, u0: number, u1: number, n: number[], at: (u: number, y: number, off: number) => number[], paperSkips: PaperSkip[], dadoSkips: { u0: number, u1: number }[] }} Wall */
+/** @typedef {ReturnType<typeof sink>} Sink */
+/** @typedef {{ wallX: number, wallZ: number, wallH: number, winHalf: number, sillY: number, winTop: number }} ShellOpts */
+
 export const DEN_DOOR = Object.freeze({ x: -7.3, w: 0.95, h: 2.1 });
 export const RAG_RUG = Object.freeze({ x: -7.3, z: -7.55, rx: 0.75, rz: 0.48 });
 export const BEAM_Z = Object.freeze([-6, -2.4]);
@@ -84,15 +89,15 @@ const DOOR_FACE = 8.76;   // |z| of the door's front face
 // A tiny accumulator: positions, normals, linear colours, indices.
 // ---------------------------------------------------------------------------
 function sink() {
-  const pos = [];
-  const nor = [];
-  const col = [];
-  const idx = [];
+  const pos = /** @type {number[]} */ ([]);
+  const nor = /** @type {number[]} */ ([]);
+  const col = /** @type {number[]} */ ([]);
+  const idx = /** @type {number[]} */ ([]);
   const c = new THREE.Color();
   const tmpA = new THREE.Vector3();
   const tmpB = new THREE.Vector3();
   const tmpN = new THREE.Vector3();
-  function vert(p, n, hex, shade = 1) {
+  function vert(/** @type {number[]} */ p, /** @type {number[]} */ n, /** @type {number} */ hex, shade = 1) {
     c.setHex(hex);
     pos.push(p[0], p[1], p[2]);
     nor.push(n[0], n[1], n[2]);
@@ -101,7 +106,7 @@ function sink() {
   }
   return {
     // A planar quad a-b-c-d (in order round its edge), wound to face `n`.
-    quad(a, b, cc, d, n, hex, shade = 1) {
+    quad(/** @type {number[]} */ a, /** @type {number[]} */ b, /** @type {number[]} */ cc, /** @type {number[]} */ d, /** @type {number[]} */ n, /** @type {number} */ hex, shade = 1) {
       tmpA.set(b[0] - a[0], b[1] - a[1], b[2] - a[2]);
       tmpB.set(cc[0] - a[0], cc[1] - a[1], cc[2] - a[2]);
       tmpN.crossVectors(tmpA, tmpB);
@@ -114,7 +119,7 @@ function sink() {
       else idx.push(i0, i1, i2, i0, i2, i3);
     },
     // A triangle a-b-c, wound to face `n`.
-    tri(a, b, cc, n, hex, shade = 1) {
+    tri(/** @type {number[]} */ a, /** @type {number[]} */ b, /** @type {number[]} */ cc, /** @type {number[]} */ n, /** @type {number} */ hex, shade = 1) {
       tmpA.set(b[0] - a[0], b[1] - a[1], b[2] - a[2]);
       tmpB.set(cc[0] - a[0], cc[1] - a[1], cc[2] - a[2]);
       tmpN.crossVectors(tmpA, tmpB);
@@ -127,8 +132,8 @@ function sink() {
     },
     // An axis-aligned box from min to max corners; `skip` names faces left
     // out ('-x', '+y', ...) because they are buried in a wall or a beam.
-    box(x0, y0, z0, x1, y1, z1, hex, skip = '', shade = 1) {
-      const f = (name, a, b, cc, d, n) => { if (!skip.includes(name)) this.quad(a, b, cc, d, n, hex, shade); };
+    box(/** @type {number} */ x0, /** @type {number} */ y0, /** @type {number} */ z0, /** @type {number} */ x1, /** @type {number} */ y1, /** @type {number} */ z1, /** @type {number} */ hex, skip = '', shade = 1) {
+      const f = (/** @type {string} */ name, /** @type {number[]} */ a, /** @type {number[]} */ b, /** @type {number[]} */ cc, /** @type {number[]} */ d, /** @type {number[]} */ n) => { if (!skip.includes(name)) this.quad(a, b, cc, d, n, hex, shade); };
       f('-x', [x0, y0, z0], [x0, y1, z0], [x0, y1, z1], [x0, y0, z1], [-1, 0, 0]);
       f('+x', [x1, y0, z0], [x1, y1, z0], [x1, y1, z1], [x1, y0, z1], [1, 0, 0]);
       f('-y', [x0, y0, z0], [x1, y0, z0], [x1, y0, z1], [x0, y0, z1], [0, -1, 0]);
@@ -138,7 +143,7 @@ function sink() {
     },
     // A THREE primitive, transformed by `matrix`, in one colour. `flip`
     // reverses its winding and normals (the inside of the lamp shade).
-    geometry(geo, matrix, hex, flip = false) {
+    geometry(/** @type {import('three').BufferGeometry} */ geo, /** @type {import('three').Matrix4} */ matrix, /** @type {number} */ hex, flip = false) {
       geo.applyMatrix4(matrix);
       const p = geo.attributes.position;
       const n = geo.attributes.normal;
@@ -175,7 +180,7 @@ function sink() {
 // The three dressed walls, each as a 2-D frame (u along the wall, y up) and a
 // map from (u, y, offset-into-room) to world space.
 // ---------------------------------------------------------------------------
-function walls({ wallX, wallZ, winHalf, sillY, winTop }) {
+function walls(/** @type {ShellOpts} */ { wallX, wallZ, winHalf, sillY, winTop }) {
   const ix = wallX - 0.1; // inner faces: the wall boxes are 0.2 thick
   const iz = wallZ - 0.1;
   const doorHalf = DEN_DOOR.w / 2 - 0.01 + ARCH_W; // architrave's outer edge
@@ -183,7 +188,7 @@ function walls({ wallX, wallZ, winHalf, sillY, winTop }) {
   return [
     {
       id: 'north', u0: -ix, u1: ix, n: [0, 0, 1],
-      at: (u, y, off) => [u, y, -iz + off],
+      at: (/** @type {number} */ u, /** @type {number} */ y, /** @type {number} */ off) => [u, y, -iz + off],
       // The window opening (+0.15 margin past its jambs) and the door.
       paperSkips: [
         { u0: -winHalf - 0.15, u1: winHalf + 0.15, y0: sillY, y1: winTop },
@@ -197,7 +202,7 @@ function walls({ wallX, wallZ, winHalf, sillY, winTop }) {
     },
     {
       id: 'west', u0: -iz, u1: iz, n: [1, 0, 0],
-      at: (u, y, off) => [-ix + off, y, u],
+      at: (/** @type {number} */ u, /** @type {number} */ y, /** @type {number} */ off) => [-ix + off, y, u],
       // The bookcase (den.js DEN_FIXTURES: z -3.4, 1.8 wide, 1.9 tall) keeps
       // its own wooden back rather than showing wallpaper through its shelves.
       paperSkips: [{ u0: -4.3, u1: -2.5, y0: 0, y1: 1.9 }],
@@ -205,7 +210,7 @@ function walls({ wallX, wallZ, winHalf, sillY, winTop }) {
     },
     {
       id: 'east', u0: -iz, u1: iz, n: [-1, 0, 0],
-      at: (u, y, off) => [ix - off, y, u],
+      at: (/** @type {number} */ u, /** @type {number} */ y, /** @type {number} */ off) => [ix - off, y, u],
       paperSkips: [],
       dadoSkips: [],
     },
@@ -213,10 +218,10 @@ function walls({ wallX, wallZ, winHalf, sillY, winTop }) {
 }
 
 // Clip [a, b] against a list of {u0, u1} holes; returns the pieces left.
-function clip(a, b, holes) {
-  let pieces = [[a, b]];
+function clip(/** @type {number} */ a, /** @type {number} */ b, /** @type {{ u0: number, u1: number }[]} */ holes) {
+  let pieces = /** @type {number[][]} */ ([[a, b]]);
   for (const h of holes) {
-    const next = [];
+    const next = /** @type {number[][]} */ ([]);
     for (const [p, q] of pieces) {
       if (h.u1 <= p || h.u0 >= q) { next.push([p, q]); continue; }
       if (h.u0 > p) next.push([p, h.u0]);
@@ -230,7 +235,7 @@ function clip(a, b, holes) {
 // A horizontal band [y0, y1] of a wall, split into sub-bands at every skip's
 // top and bottom so each sub-band clips against exactly the skips covering it.
 // `runs` is the band's colour pattern along u as [u0, u1, hex] runs.
-function band(s, wall, y0, y1, runs) {
+function band(/** @type {Sink} */ s, /** @type {Wall} */ wall, /** @type {number} */ y0, /** @type {number} */ y1, /** @type {number[][]} */ runs) {
   const cuts = new Set([y0, y1]);
   for (const k of wall.paperSkips) {
     if (k.y0 > y0 && k.y0 < y1) cuts.add(k.y0);
@@ -240,7 +245,7 @@ function band(s, wall, y0, y1, runs) {
   for (let i = 0; i < ys.length - 1; i++) {
     const ya = ys[i];
     const yb = ys[i + 1];
-    const holes = wall.paperSkips.filter((k) => k.y0 <= ya && k.y1 >= yb);
+    const holes = wall.paperSkips.filter((/** @type {PaperSkip} */ k) => k.y0 <= ya && k.y1 >= yb);
     for (const [ra, rb, hex] of runs) {
       for (const [p, q] of clip(ra, rb, holes)) {
         s.quad(wall.at(p, ya, PAPER_OFF), wall.at(q, ya, PAPER_OFF),
@@ -250,11 +255,11 @@ function band(s, wall, y0, y1, runs) {
   }
 }
 
-function inSkip(wall, u, y, margin) {
-  return wall.paperSkips.some((k) => u > k.u0 - margin && u < k.u1 + margin && y > k.y0 - margin && y < k.y1 + margin);
+function inSkip(/** @type {Wall} */ wall, /** @type {number} */ u, /** @type {number} */ y, /** @type {number} */ margin) {
+  return wall.paperSkips.some((/** @type {PaperSkip} */ k) => u > k.u0 - margin && u < k.u1 + margin && y > k.y0 - margin && y < k.y1 + margin);
 }
 
-function wallpaper(opts, rnd) {
+function wallpaper(/** @type {ShellOpts} */ opts, /** @type {() => number} */ rnd) {
   const s = sink();
   for (const wall of walls(opts)) {
     // Sage wainscot, plain, skirting to dado.
@@ -292,14 +297,14 @@ function wallpaper(opts, rnd) {
 }
 
 // A wall-local box: u along the wall, y up, `off` out from the wall face.
-function wallBox(s, wall, ua, ub, ya, yb, offA, offB, hex, shade = 1) {
+function wallBox(/** @type {Sink} */ s, /** @type {Wall} */ wall, /** @type {number} */ ua, /** @type {number} */ ub, /** @type {number} */ ya, /** @type {number} */ yb, /** @type {number} */ offA, /** @type {number} */ offB, /** @type {number} */ hex, shade = 1) {
   const p = wall.at(ua, ya, offA);
   const q = wall.at(ub, yb, offB);
   s.box(Math.min(p[0], q[0]), Math.min(p[1], q[1]), Math.min(p[2], q[2]),
     Math.max(p[0], q[0]), Math.max(p[1], q[1]), Math.max(p[2], q[2]), hex, '', shade);
 }
 
-function woodwork(opts, rnd) {
+function woodwork(/** @type {ShellOpts} */ opts, /** @type {() => number} */ rnd) {
   const { wallX, wallH, winHalf, winTop } = opts;
   const s = sink();
   const all = walls(opts);
@@ -394,12 +399,12 @@ function woodwork(opts, rnd) {
 
 // Six concentric braided rings, 28 segments; every other segment a shade
 // darker so each ring reads as a braid rather than a band.
-function ragRug(rnd) {
+function ragRug(/** @type {() => number} */ rnd) {
   const s = sink();
   const SEG = 28;
   const y = 0.012;
   const up = [0, 1, 0];
-  const pt = (f, i) => {
+  const pt = (/** @type {number} */ f, /** @type {number} */ i) => {
     const a = (i / SEG) * Math.PI * 2;
     return [RAG_RUG.x + Math.cos(a) * RAG_RUG.rx * f, y, RAG_RUG.z + Math.sin(a) * RAG_RUG.rz * f];
   };
@@ -430,7 +435,7 @@ function lampGlow() {
   return geo;
 }
 
-function meshOf(geometry, material, name, { noCast }) {
+function meshOf(/** @type {import('three').BufferGeometry} */ geometry, /** @type {import('three').Material} */ material, /** @type {string} */ name, /** @type {{ noCast: boolean }} */ { noCast }) {
   const mesh = new THREE.Mesh(geometry, material);
   mesh.name = name;
   mesh.userData.noMerge = true;

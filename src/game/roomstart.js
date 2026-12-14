@@ -8,9 +8,9 @@ import { phrase } from '../clanphrases.js';
 import { decideLobbyEvent, unknownPlaceFrom, pickRoomStart, walkersIn, START_GATHER_MS, MEMBER_GATHER_MS } from './lobby.js';
 
 /** @typedef {{ net: ReturnType<typeof import('../net.js').createNet>, code: string, roster: { playerId?: string, petName?: string }[], pair: boolean, lastStateAt: Record<string, number>, hosted?: boolean, toldOlder?: boolean }} PendingRoom */
-/** @typedef {{ room: PendingRoom | null, proposals: Parameters<typeof pickRoomStart>[0], timer: ReturnType<typeof setTimeout> }} Gathering */
+/** @typedef {{ room: PendingRoom | null, proposals: NonNullable<Parameters<typeof pickRoomStart>[0]>, timer: ReturnType<typeof setTimeout> }} Gathering */
 
-/** @param {{ pid: string, progression: ReturnType<typeof import('../progression.js').createProgression>, startWalk: (opts: object) => unknown, prefetchArea: (a: string) => void, getSession: () => unknown, toast?: (t: string) => void, getIsTouch: () => boolean, say: (t: string) => void, notifyRoomChange: () => void, getPendingRoom: () => PendingRoom | null, getGathering: () => Gathering | null, setGathering: (g: Gathering | null) => void, getStartingWalk: () => PendingRoom | null, setStartingWalk: (r: PendingRoom | null) => void }} env */
+/** @param {{ pid: string, progression: ReturnType<typeof import('../progression.js').createProgression>, startWalk: (opts: import('../types/gamenet.js').RoomWalkOpts) => unknown, prefetchArea: (a: string) => void, getSession: () => unknown, toast?: (t: string) => void, getIsTouch: () => boolean, say: (t: string) => void, notifyRoomChange: () => void, getPendingRoom: () => PendingRoom | null, getGathering: () => Gathering | null, setGathering: (g: Gathering | null) => void, getStartingWalk: () => PendingRoom | null, setStartingWalk: (r: PendingRoom | null) => void }} env */
 export function createRoomStart(env) {
   const { pid, progression, startWalk, prefetchArea, getSession, toast, getIsTouch, say, notifyRoomChange } = env;
   const starting = () => env.getStartingWalk() !== null && env.getStartingWalk() === env.getPendingRoom();
@@ -64,7 +64,7 @@ export function createRoomStart(env) {
 
   // Collect `proposal`, opening the gather window if none is open. When the
   // window closes, every device in the room starts the same proposal.
-  /** @param {Parameters<typeof pickRoomStart>[0][number]} proposal */
+  /** @param {NonNullable<Parameters<typeof pickRoomStart>[0]>[number]} proposal */
   function gather(proposal) {
     prefetchArea(proposal.area);
     const open = env.getGathering();
@@ -145,7 +145,7 @@ export function createRoomStart(env) {
       if (unknownPlaceFrom(ev, ctx)) say(phrase('coop.partnerNoPlace'));
       return;
     }
-    if (d.kind === 'propose') gather({ from: d.from, area: d.area, dusk: d.dusk, seed: d.seed });
+    if (d.kind === 'propose') gather(/** @type {import('../types/gamenet.js').Proposal} */ ({ from: d.from, area: d.area, dusk: d.dusk, seed: d.seed }));
     // A previous-version member asks the host instead of proposing.
     else if (d.kind === 'config') startRoomTogether(d);
   }

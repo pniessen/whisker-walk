@@ -47,7 +47,7 @@ export function createSystems(d) {
   const { snapPhoto } = createPhotoMode({
     renderer, camera, player, album, hud, log, audio,
     renderFrame: () => renderFrame(),
-    noteGoal: (/** @type {never} */ type) => noteGoal(type),
+    noteGoal: (/** @type {string} */ type) => noteGoal(type),
   });
 
   // The shared colony's sync (src/game/colonysync.js). Created here, ABOVE
@@ -60,7 +60,7 @@ export function createSystems(d) {
   // A solo player has a clan name too: minted from their own id (spec 6.6).
   progression.ensureClanName(pid);
   const colonySync = createColonySync({
-    MP, pid, getCloud, getPsecret, progression,
+    MP, pid, getCloud, getPsecret: /** @type {() => string} */ (/** @type {unknown} */ (getPsecret)), progression,
     pushProfileNow: () => pushProfileNow(),
     onChange: () => getHomebase().refresh(),
     // Each applied swap is announced here, once (colonysync reports it once,
@@ -77,7 +77,7 @@ export function createSystems(d) {
 
   // Interactions/prompts + the shared action helpers (src/game/interactions.js).
   const {
-    doMeow, doPounceOrClimb, doCameraToggle, handleTouchAction,
+    doMeow, doPounceOrClimb, doCameraToggle, doHopIfAny, handleTouchAction,
     updateInteractions, awardStrayGreet, handleInteract, tickCarryRain, endClanPatrol, canFeedStray,
   } = createInteractions({
     MP, pid, getCloud, getPsecret,
@@ -96,7 +96,7 @@ export function createSystems(d) {
   // Per-frame avatar/moment updates (src/game/avatar.js).
   const { updateAvatar, updateMoments } = createAvatarUpdater({
     player, progression, settings, log, hud, audio,
-    petNameFor, completeTag, noteBat,
+    petNameFor: /** @type {never} */ (petNameFor), completeTag: /** @type {never} */ (completeTag), noteBat: /** @type {never} */ (noteBat),
   });
 
   // F6: the place loader (game/areaload.js). Made before the rooms, which
@@ -118,8 +118,8 @@ export function createSystems(d) {
     progression, getCloud, getPsecret, colonySync, onlineAllowed: togetherAllowed,
     getIsTouch,
     getSession: sessionStore.get,
-    startWalk: (/** @type {never} */ opts) => startWalkWhenReady(opts),
-    prefetchArea: (/** @type {never} */ id) => areas.prefetch(id),
+    startWalk: (/** @type {import('../types/gamenet.js').RoomWalkOpts} */ opts) => startWalkWhenReady(opts),
+    prefetchArea: (/** @type {string} */ id) => areas.prefetch(id),
     toast: cloudToast,
   });
   // Nearby one-tap joining (src/game/nearby.js): in the app, the shell finds
@@ -151,7 +151,7 @@ export function createSystems(d) {
   });
   return {
     petNameFor, completeBoop, completeTag, noteBat, applyRemoteEvent, snapPhoto, colonySync,
-    doMeow, doPounceOrClimb, doCameraToggle, handleTouchAction, updateInteractions, awardStrayGreet, handleInteract, tickCarryRain, endClanPatrol, canFeedStray,
+    doMeow, doPounceOrClimb, doCameraToggle, doHopIfAny, handleTouchAction, updateInteractions, awardStrayGreet, handleInteract, tickCarryRain, endClanPatrol, canFeedStray,
     updateAvatar, updateMoments, areas, rooms, pushProfileNow, getPendingRoom, clearPendingRoom, startRoomTogether, nearby, denShop,
   };
 }

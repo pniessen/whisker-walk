@@ -1,6 +1,8 @@
 // AN ERRAND THAT CANNOT START ANSWERS IN THE WORLD (2026-12-04): a place job was running, she touched the race flag and nothing at all happened. Each errand now answers a touch it
 // cannot take: its flag (or mark, or marker) shakes, a low "not now" sounds and a little hourglass floats up. Once a visit, never a word on the HUD, and nothing else changes.
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { setCuesForced } from '../src/cues.js';
+beforeEach(() => setCuesForced(false)); // the off path: these tests are about ?cues=0
 import * as THREE from 'three';
 import { stubCanvasDocument } from './helpers/canvas.js';
 

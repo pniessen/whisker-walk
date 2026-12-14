@@ -21,8 +21,8 @@ import { ORCHID_ROOM } from './greenhouserooms.js';
 
 const SALT = GH_STORY_SALT + 140;
 const TAU = Math.PI * 2;
-const sst = (u) => { const x = u < 0 ? 0 : u > 1 ? 1 : u; return x * x * (3 - 2 * x); };
-const win = (h, a, b, r = 0.5) => sst((h - a) / r) * sst((b - h) / r); // 1 inside [a, b], easing over r hours at each edge
+const sst = (/** @type {number} */ u) => { const x = u < 0 ? 0 : u > 1 ? 1 : u; return x * x * (3 - 2 * x); };
+const win = (/** @type {number} */ h, /** @type {number} */ a, /** @type {number} */ b, r = 0.5) => sst((h - a) / r) * sst((b - h) / r); // 1 inside [a, b], easing over r hours at each edge
 
 export const GARDEN_COUNT = 80;
 export const ROLL_FROG = 0.3, ROLL_ORCHID = 0.35;
@@ -36,15 +36,15 @@ const SPOT = Object.freeze({ x: P.POTTING.x + 0.4, z: P.POTTING.z + 1.2 }); // w
 const PARK = Object.freeze({ x: 23.6, z: 18.8 }); // the barrow parked by the shed
 
 /** which part of his day it is, 0..1 each, and how lit the lamps are (a pure function of the hour; reduced motion is one still picture) */
-export function phaseOf(hour, /** @type {{ dusk?: boolean, reducedMotion?: boolean }} */ { dusk = false, reducedMotion = false } = {}) {
+export function phaseOf(/** @type {number} */ hour, /** @type {{ dusk?: boolean, reducedMotion?: boolean }} */ { dusk = false, reducedMotion = false } = {}) {
   if (reducedMotion) return { water: 0, barrow: 0, radio: 0, lamps: 0.5, still: 1 };
   const h = Number.isFinite(hour) ? ((hour % 24) + 24) % 24 : 12;
   const night = h >= 17 ? sst((h - 17) / 2) : h < 6 ? 1 : 1 - sst((h - 6) / 1.5);
-  return { water: win(h, ...DAY.water), barrow: win(h, ...DAY.barrow), radio: win(h, ...DAY.radio), lamps: dusk ? 1 : night, still: 0 };
+  return { water: win(h, DAY.water[0], DAY.water[1]), barrow: win(h, DAY.barrow[0], DAY.barrow[1]), radio: win(h, DAY.radio[0], DAY.radio[1]), lamps: dusk ? 1 : night, still: 0 };
 }
 
 /** where the wheelbarrow is on its loop after s metres: { x, z, fx, fz } (fx, fz the way it faces) */
-export function barrowAt(s) {
+export function barrowAt(/** @type {number} */ s) {
   const { x0, x1, z0, z1 } = BARROW, a = z1 - z0, b = x1 - x0, per = 2 * (a + b);
   let d = ((s % per) + per) % per;
   if (d < a) return { x: x1, z: z1 - d, fx: 0, fz: -1 }; // north along the east side
@@ -58,9 +58,9 @@ export function barrowAt(s) {
 export const barrowSpeedTotal = () => 2 * ((BARROW.z1 - BARROW.z0) + (BARROW.x1 - BARROW.x0));
 
 /** the frog's place after `clock` seconds: hops of about a metre, a short rest between (a pure function) */
-export function frogAt(clock, still = false) {
+export function frogAt(/** @type {number} */ clock, still = false) {
   const R = FROG_ROUTE, n = R.length;
-  const seg = [], total = R.reduce((t, p, i) => { const q = R[(i + 1) % n], l = Math.hypot(q[0] - p[0], q[1] - p[1]); seg.push(l); return t + l; }, 0);
+  /** @type {number[]} */ const seg = [], total = R.reduce((t, p, i) => { const q = R[(i + 1) % n], l = Math.hypot(q[0] - p[0], q[1] - p[1]); seg.push(l); return t + l; }, 0);
   const HOP = 0.95, CYCLE = 2.1, AIR = 0.7;
   const k = still ? 1 : Math.floor(clock / CYCLE), f = still ? 0 : (clock - k * CYCLE) / AIR; // f: 0..1 in the air, above 1 at rest
   const air = f > 0 && f < 1;
@@ -85,7 +85,7 @@ export function createGardener({ reducedMotion = false, lite = false, hour = 12,
   const lamps = [...P.COURT_LAMPS.map((l) => [l.x, 2.62, l.z]), [P.SHED.door.x - 0.3, 1.3, P.SHED.door.z - 1.4]];
 
   let lastClock = 0;
-  function dots({ put, hide, j0, clock, cat = /** @type {{ x: number, z: number } | null} */ (null) }) {
+  function dots(/** @type {{ put: (j: number, x: number, y: number, z: number, rgb: number[], a: number, s: number) => void, hide: (j: number) => void, j0: number, clock: number, cat?: { x: number, z: number } | null }} */ { put, hide, j0, clock, cat = null }) {
     let j = j0;
     const dt = Math.min(0.25, Math.max(0, clock - lastClock)); lastClock = clock;
     const still = reducedMotion, mv = still ? 0 : 1;
@@ -105,7 +105,7 @@ export function createGardener({ reducedMotion = false, lite = false, hour = 12,
     // the gardener: hat, face, apron, legs (four round dots stacked, the way a little round person reads from the play camera)
     const gb = (still ? 0.0 : 0.04 * Math.sin(clock * 5.7)) * (ab > 0.5 ? 1 : 0) + (J && J.walking && !still ? 0.05 * Math.abs(Math.sin(clock * 9)) : 0); // (a job's walk hops a little)
     const sit = !still && ar >= aw && ar >= ab && ar > 0 ? 0.28 : 0;
-    const part = (x, y, z, rgb, al, sz) => { put(j++, x, y, z, INK, 0.7 * al, sz * 1.2); put(j++, x, y, z, rgb, al, sz); }; // a dark rim under each colour keeps the round figure crisp
+    const part = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number[]} */ rgb, /** @type {number} */ al, /** @type {number} */ sz) => { put(j++, x, y, z, INK, 0.7 * al, sz * 1.2); put(j++, x, y, z, rgb, al, sz); }; // a dark rim under each colour keeps the round figure crisp
     part(gx + sway, 0.32 - sit * 0.2, gz, LEGS, 0.97 * here, 0.9);
     part(gx + sway, 0.98 - sit * 0.7 + gb, gz, APRON, 0.97 * here, 1.8);
     part(gx + sway - fx * 0.02, 1.5 - sit + gb, gz - fz * 0.02, FACE, 0.97 * here, 0.72);
@@ -132,7 +132,7 @@ export function createGardener({ reducedMotion = false, lite = false, hour = 12,
     {
       const b = ab > 0.02 && !still ? barrowAt(BARROW.start + clock * BARROW.speed) : { x: PARK.x, z: PARK.z, fx: 1, fz: 0 };
       const rx = -b.fz, rz = b.fx; // to her right
-      const at = (f, side, y) => [b.x + b.fx * f + rx * side, y, b.z + b.fz * f + rz * side];
+      const at = (/** @type {number} */ f, /** @type {number} */ side, /** @type {number} */ y) => [b.x + b.fx * f + rx * side, y, b.z + b.fz * f + rz * side];
       const aB = 0.97;
       let p = at(0.0, 0, 0.5); put(j++, p[0], p[1], p[2], [0.62, 0.45, 0.28], aB, 1.15);
       p = at(0.25, 0, 0.52); put(j++, p[0], p[1], p[2], [0.7, 0.52, 0.32], aB, 0.9);
@@ -218,4 +218,4 @@ export function createGardener({ reducedMotion = false, lite = false, hour = 12,
   return { state: st, dots, count: GARDEN_COUNT };
 }
 
-function topFlower(clock) { return [0.95, 0.55 + 0.15 * Math.sin(clock * 0.3), 0.7]; } // the pink flower on the barrow's top pot
+function topFlower(/** @type {number} */ clock) { return [0.95, 0.55 + 0.15 * Math.sin(clock * 0.3), 0.7]; } // the pink flower on the barrow's top pot

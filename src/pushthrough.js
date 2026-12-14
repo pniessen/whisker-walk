@@ -65,14 +65,14 @@ const SPRIGS = 5;
 const PLANTER_H = 0.3;    // m: the planter boxes along a gate's wings (they show 5 cm above the pier deck)
 const PLANTER_D = 0.56;   // m: their depth, inside the colliders' 0.6
 
-function mesh(geo, mat, x = 0, y = 0, z = 0) {
+function mesh(/** @type {THREE.BufferGeometry} */ geo, /** @type {THREE.Material} */ mat, x = 0, y = 0, z = 0) {
   const m = new THREE.Mesh(geo, mat);
   m.position.set(x, y, z);
   return m;
 }
 
 // A box `w` along x, from y0 up to y1, `d` across, centred on x.
-function slab(w, y0, y1, d, mat, x = 0, z = 0) {
+function slab(/** @type {number} */ w, /** @type {number} */ y0, /** @type {number} */ y1, /** @type {number} */ d, /** @type {THREE.Material} */ mat, x = 0, z = 0) {
   return mesh(new THREE.BoxGeometry(w, y1 - y0, d), mat, x, (y0 + y1) / 2, z);
 }
 
@@ -82,7 +82,7 @@ function slab(w, y0, y1, d, mat, x = 0, z = 0) {
 // above it, and the flap leaf (wood, a shade lighter than the palings, with a
 // dark hinge bar along its top) hanging from the lintel on its hinge
 // (`swinger`, rotation.x).
-function buildGate(group, half, end) {
+function buildGate(/** @type {THREE.Group} */ group, /** @type {number} */ half, /** @type {number} */ end) {
   const wood = litMaterial(0xa9845a);
   const post = litMaterial(0x6e5235);
   const leafMat = litMaterial(0xc29d70); // a shade lighter than the palings
@@ -134,7 +134,7 @@ function buildGate(group, half, end) {
 // own `hedge` group, pivoting at its foot so it can lean), leaves grown over
 // the gap, and sprigs hanging in it (`sprig`, rotation.x) that a cat brushes
 // through. Each sprig's lean and flutter differ a little, fixed by the id.
-function buildHedge(group, half, end, id) {
+function buildHedge(/** @type {THREE.Group} */ group, /** @type {number} */ half, /** @type {number} */ end, /** @type {string} */ id) {
   const leafy = litMaterial(0x4a7f3a);
   const light = litMaterial(0x5f9a48);
   const len = end - half;
@@ -186,12 +186,12 @@ function buildHedge(group, half, end, id) {
 // cat did), but it then comes to rest instead of swaying for good: the same
 // rule wind.js applies to the foliage.
 // Gorge part 1: each gate or hedge gap stands on `ground` (FLAT_GROUND: y 0).
-export function createPushThroughs(scene, flaps, { reducedMotion = false, ground = FLAT_GROUND } = /** @type {any} */ ({})) {
-  const items = [];
-  const rigs = new Map(); // entry → its geometry and its pieces, kept off the public shape
+export function createPushThroughs(/** @type {THREE.Object3D} */ scene, /** @type {readonly import('./types/pushthrough.js').PushFlap[] | null | undefined} */ flaps, { reducedMotion = false, ground = FLAT_GROUND } = /** @type {any} */ ({})) {
+  /** @type {import('./types/pushthrough.js').PushEntry[]} */ const items = [];
+  /** @type {Map<import('./types/pushthrough.js').PushEntry, import('./types/pushthrough.js').PushRig>} */ const rigs = new Map();// entry → its geometry and its pieces, kept off the public shape
   const colliders = [];
-  const pushes = [];
-  const seen = new Map(); // mover → { x, z, frame, sides } (last definite side per entry)
+  /** @type {import('./types/pushthrough.js').PushEvent[]} */ const pushes = [];
+  /** @type {Map<{ x: number, z: number }, import('./types/pushthrough.js').PushMoverRecord>} */ const seen = new Map();// mover → { x, z, frame, sides } (last definite side per entry)
   let frame = 0;
   let clock = 0; // s: this walk's push-through time, for the sound cooldown
   let disposed = false;
@@ -220,8 +220,8 @@ export function createPushThroughs(scene, flaps, { reducedMotion = false, ground
     });
   }
 
-  function pose(entry) {
-    const r = rigs.get(entry);
+  function pose(/** @type {import('./types/pushthrough.js').PushEntry} */ entry) {
+    const r = /** @type {import('./types/pushthrough.js').PushRig} */ (rigs.get(entry));
     if (entry.kind === 'flap') {
       // hinged at its top: a positive rotation.x swings the bottom toward -z
       r.swingers[0].rotation.x = -entry.swing;
@@ -235,7 +235,7 @@ export function createPushThroughs(scene, flaps, { reducedMotion = false, ground
     for (const h of r.hedges) h.rotation.x = entry.swing * HEDGE_SWAY;
   }
 
-  function step(entry, h) {
+  function step(/** @type {import('./types/pushthrough.js').PushEntry} */ entry, /** @type {number} */ h) {
     entry.vel += (-OMEGA * OMEGA * entry.swing - DAMPING * entry.vel) * h;
     entry.swing += entry.vel * h;
     if (Math.abs(entry.swing) > MAX_SWING) {
@@ -256,7 +256,7 @@ export function createPushThroughs(scene, flaps, { reducedMotion = false, ground
   // side of each panel's line is remembered only once it is clearly off the
   // line, so a cat that creeps across, a frame at a time, still counts, and
   // one walking along the line never does.
-  function detect(movers) {
+  function detect(/** @type {readonly ({ x: number, z: number } | null | undefined)[]} */ movers) {
     frame++;
     movers.forEach((m, by) => {
       if (!m || !Number.isFinite(m.x) || !Number.isFinite(m.z)) return;
@@ -270,7 +270,7 @@ export function createPushThroughs(scene, flaps, { reducedMotion = false, ground
       rec.z = m.z;
       rec.frame = frame;
       items.forEach((e, i) => {
-        const r = rigs.get(e);
+        const r = /** @type {import('./types/pushthrough.js').PushRig} */ (rigs.get(e));
         const dx = m.x - r.x;
         const dz = m.z - r.z;
         const n = dx * r.nx + dz * r.nz;
@@ -293,7 +293,7 @@ export function createPushThroughs(scene, flaps, { reducedMotion = false, ground
   return {
     list: items,
     colliders,
-    update(dt, movers) {
+    update(/** @type {number} */ dt, /** @type {readonly ({ x: number, z: number } | null | undefined)[] | null | undefined} */ movers) {
       pushes.length = 0;
       if (disposed || !(dt > 0)) return pushes;
       const left = Math.min(dt, MAX_DT);

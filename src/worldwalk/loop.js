@@ -12,10 +12,11 @@ import { animateCat } from '../cat/animator.js';
  *   reduced: () => boolean,
  *   hand: (dt: number) => void,
  *   drawBar: () => void, barStale: () => boolean,
+ *   sync?: () => void,
  *   positionStops: () => void,
  *   onFirstRender?: () => void }} o
  */
-export function createMapLoop({ raf, caf, getScene, walker, features, reduced, hand, drawBar, barStale, positionStops, onFirstRender }) {
+export function createMapLoop({ raf, caf, getScene, walker, features, reduced, hand, drawBar, barStale, sync, positionStops, onFirstRender }) {
   let rafId = 0, last = 0, running = false;
   let dirty = true;
   let wasBusy = false; // something moved last frame: its resting place still has to be drawn
@@ -42,7 +43,8 @@ export function createMapLoop({ raf, caf, getScene, walker, features, reduced, h
         try { animateCat(cat, walker.moving ? 'follow' : 'requestPet', ts / 1000, walker.moving ? 4 : 0, reduced()); } catch { /* a cat that cannot pose still stands */ }
       }
       const moved = scene.step(dt);
-      if (barStale()) drawBar(); // the whole-map and back-to-cat buttons follow the camera
+      if (barStale()) drawBar(); // the whole-map button follows the camera
+      sync?.(); // (and the round buttons on the map)
       const busy = moved || walker.moving;
       const dirtyNow = dirty, changed = busy || wasBusy || dirtyNow;
       wasBusy = busy;

@@ -6,6 +6,8 @@ import { ownStream, GHOST_WANDER_SALT } from './walkconsts.js';
 import { metOnly, deviceMetPlayers } from '../metplayers.js';
 import { note } from '../diagnostics.js';
 
+/** @typedef {import('../types/net.js').StrayCats} Strays */
+/** @typedef {{ getCloud: () => ReturnType<typeof import('../cloud.js').createCloud> | null | undefined, pid: string, sessionStore: { isCurrent(s: unknown): boolean }, blockList: { has(id: string): boolean }, rollGhosts: typeof import('../ghosts.js').rollGhosts, createGhosts: typeof import('../ghosts.js').createGhosts }} GhostDeps */
 // Ghost visits (Task 4): fetch this player's cross-walk friendships +
 // their public profiles, roll which (if any) show up via rollGhosts, and
 // spawn them into `mySession`'s scene. Called fire-and-forget from
@@ -14,6 +16,7 @@ import { note } from '../diagnostics.js';
 // time) so a slow response can't attach ghosts to a scene that's since
 // been torn down (endWalk) or replaced by a different walk; every await
 // re-checks `session === mySession` before touching anything.
+/** @param {GhostDeps} deps @param {import('../types/session.js').WalkSession} mySession */
 export async function spawnGhosts({ getCloud, pid, sessionStore, blockList, rollGhosts, createGhosts }, mySession) {
   const cloud = getCloud();
   if (!cloud) return;
@@ -48,9 +51,9 @@ export async function spawnGhosts({ getCloud, pid, sessionStore, blockList, roll
     // describing, and a stray is only the offline stand-in. The hand-over
     // clears the stray so exactly one holder exists; even if it did not,
     // progression.claimGift is the single gate on the payout.
-    const handover = mySession.strayCats.strays.find((s) => s.foundGift)?.foundGift ?? null;
+    const handover = /** @type {Strays} */ (mySession.strayCats).strays.find((s) => s.foundGift)?.foundGift ?? null;
     if (handover) {
-      for (const s of mySession.strayCats.strays) s.foundGift = null;
+      for (const s of /** @type {Strays} */ (mySession.strayCats).strays) s.foundGift = null;
     }
     mySession.ghosts = createGhosts(
       mySession.scene,
@@ -80,7 +83,7 @@ export async function spawnGhosts({ getCloud, pid, sessionStore, blockList, roll
     // that ceiling is a silent no-op, so this cannot fail a walk. The
     // sessionStore.get() guard above is what keeps a slow fetch from registering
     // into a rig endWalk has already disposed.
-    for (const ghost of mySession.ghosts.list) mySession.decals.follow(ghost.group);
+    for (const ghost of /** @type {ReturnType<typeof import('../ghosts.js').createGhosts>} */ (mySession.ghosts).list) /** @type {{ follow(o: unknown): void }} */ (/** @type {unknown} */ (mySession.decals)).follow(ghost.group);
   } catch (err) {
     console.warn('Whisker Walk: ghost spawn failed', err);
     note('room', err);

@@ -20,6 +20,8 @@ export const MOMENTS = Object.freeze({
   'farm-kitten': { kind: 'push', step: 1, hold: 1, marks: [{ x: 9.6, z: -22.9 }, { x: 11.4, z: -22.9 }], at: { x: 10.5, z: -24.2 } },
   'docks-kitten': { kind: 'gate', step: 3, hold: 0.4, marks: [{ x: 3.7, z: 9 }, { x: 0, z: 4, lift: 0.16 }], at: { x: 0, z: 7 } },
   'park-feathers': { kind: 'calm', step: 2, hold: 1, marks: [{ x: 4.8, z: 18.8 }, { x: 3.6, z: 25 }], at: { x: 2.8, z: 22.2 } },
+  'venice-parcel': { kind: 'gate', step: 2, hold: 0.4, marks: [{ x: -20, z: 16.5 }, { x: -20, z: 11 }], at: { x: -20, z: 14 } }, // the bar across the west lane, before the small bridge
+  'venice-lamp': { kind: 'calm', step: 2, hold: 1, marks: [{ x: 5, z: 1.4 }, { x: 11, z: 1.4 }], at: { x: 8, z: 4.6 } }, // a stone each side of the lamp's water
 });
 
 /** @typedef {{ x: number, y: number, z: number }} Cat */
@@ -28,17 +30,25 @@ const on = (/** @type {Cat} */ c, /** @type {Pt} */ m, /** @type {(x: number, z:
 /**
  * One moment's rule. step(dt, cats) takes every cat in the walk (mine and the friends') and answers
  * { taken: [boolean, boolean], done, gaveUp }. `done`: two different cats held both marks for `hold` seconds.
+ * It is asked every frame, so the answer is one object, good until the next step. `taken` is a new array only when it changes, so it may be kept.
  */
 export function createTwoRule(/** @type {Moment} */ m, /** @type {(x: number, z: number) => number} */ groundY = () => 0) {
   let held = 0, waited = 0;
+  const answer = { taken: [false, false], done: false, gaveUp: false };
   return {
     step(/** @type {number} */ dt, /** @type {readonly Cat[]} */ cats) {
-      const who = m.marks.map((mark) => cats.map((c, i) => (on(c, mark, groundY) ? i : -1)).filter((i) => i >= 0));
-      const taken = who.map((w) => w.length > 0);
-      const pair = who[0].some((i) => who[1].some((j) => i !== j));
+      let onA = 0, onB = 0, lastA = -1, lastB = -1; // how many cats on each mark, and which was the last
+      for (let i = 0; i < cats.length; i++) {
+        if (on(cats[i], m.marks[0], groundY)) { onA++; lastA = i; }
+        if (on(cats[i], m.marks[1], groundY)) { onB++; lastB = i; }
+      }
+      const pair = onA > 0 && onB > 0 && (onA > 1 || onB > 1 || lastA !== lastB); // not one cat alone on both
       held = pair ? held + dt : 0;
       waited += dt;
-      return { taken, done: held >= m.hold, gaveUp: waited >= TWO_GIVE_UP };
+      if ((onA > 0) !== answer.taken[0] || (onB > 0) !== answer.taken[1]) answer.taken = [onA > 0, onB > 0];
+      answer.done = held >= m.hold;
+      answer.gaveUp = waited >= TWO_GIVE_UP;
+      return answer;
     },
   };
 }

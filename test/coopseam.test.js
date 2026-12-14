@@ -81,7 +81,7 @@ describe('the seam is identity when couch play is off', () => {
   });
 
   it('every slot starts empty: with no chunk the pad glue gets null and reads its own pad, as today', () => {
-    expect(coop).toEqual({ two: false, poll: null, pad: null, frame: null, late: null });
+    expect(coop).toEqual({ two: false, mate: false, poll: null, pad: null, frame: null, late: null });
   });
 
   it('the seam file imports nothing and stays tiny', () => {
@@ -101,7 +101,7 @@ describe('the per-place ready table', () => {
   it('has a row for every place the game can walk in, and only the Neighborhood and the open places (M3) are ready', () => {
     const ids = new Set([...Object.keys(CATALOG.areas), ...Object.keys(AREA_LOADERS)]);
     for (const id of ids) expect(Object.keys(COOP_READY), `${id} has no couch row`).toContain(id);
-    expect(Object.entries(COOP_READY).filter(([, v]) => v).map(([k]) => k).sort()).toEqual(['crystal', 'den', 'docks', 'fair', 'farm', 'gorge', 'greenhouse', 'house', 'jungle', 'lighthouse', 'market', 'moon', 'moor', 'neighborhood', 'park', 'pines', 'reef', 'river', 'roofs', 'seaside', 'snowville', 'treehouse', 'woods']); // M3 opened the open places
+    expect(Object.entries(COOP_READY).filter(([, v]) => v).map(([k]) => k).sort()).toEqual(['crystal', 'den', 'docks', 'fair', 'farm', 'gorge', 'greenhouse', 'house', 'jungle', 'lighthouse', 'market', 'moon', 'moor', 'neighborhood', 'park', 'pines', 'reef', 'river', 'roofs', 'seaside', 'snowville', 'treehouse', 'venice', 'woods']); // M3 opened the open places
     expect(coopReady('neighborhood')).toBe(true);
     expect(coopReady('fair')).toBe(true);
     expect(coopReady('nowhere')).toBe(false);

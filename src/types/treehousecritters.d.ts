@@ -8,7 +8,7 @@ export interface LeafPoint { u: number; x: number; y: number; z: number }
 /** A leaf thrown up by a landing: a place and how much of it is left. */
 export interface BurstPoint { x: number; y: number; z: number; fade: number; glow: number }
 /** The one scratch object the surprise's poses are written into (lantern, heart, owl): every field any of them sets. */
-export interface SurprisePoint { x: number; y: number; z: number; hue: number[]; fade: number; glow: number; pitch: number; yaw: number; bank: number; spread: number }
+export interface SurprisePoint { x: number; y: number; z: number; hue: number[]; fade: number; glow: number; pitch: number; yaw: number; bank: number; spread: number; away: boolean }
 /** What the sound functions read of the audio module. */
 export interface CritterAudio { getContext?: () => AudioContext | null; getMaster?: () => AudioNode; isMuted?: () => boolean }
 /** walk.js's life context, as the Treehouse critters read it. */

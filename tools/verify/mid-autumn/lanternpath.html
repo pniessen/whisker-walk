@@ -1,0 +1,23 @@
+<!doctype html><meta charset="utf-8"><title>Mid-Autumn: the lantern path (mock-up)</title>
+<body style="margin:0;background:#0d1430"><div id="o"></div><script src="common.js"></script><script>
+const W = 1280, H = 800;
+let g = '', pools = '';
+for (let i = 0; i < 7; i++) {
+  const x = 140 + i * 165, y = 300 + Math.sin(i * 0.9) * 28;
+  g += '<line x1="' + x + '" y1="' + y + '" x2="' + x + '" y2="560" stroke="#3b2c1c" stroke-width="5"/>' + lantern(x, y + 20, 1.5);
+  pools += '<ellipse cx="' + x + '" cy="' + (610 + Math.sin(i * 0.9) * 8) + '" rx="60" ry="9" fill="#f2a93b"/>';
+}
+let treats = '';
+[-26, -8, 10, 28].forEach((x) => { treats += '<circle cx="' + x + '" cy="-17" r="9" fill="#e9c27a"/><circle cx="' + x + '" cy="-17" r="16" fill="url(#halo)"/>'; });
+o.innerHTML = '<svg width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '" font-family="system-ui,sans-serif">' + defs +
+'<linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0d1430"/><stop offset="1" stop-color="#34437a"/></linearGradient>' +
+'<rect width="' + W + '" height="520" fill="url(#sky)"/>' + stars(60, W, 520, 11) +
+'<circle cx="1060" cy="120" r="200" fill="url(#halo)"/><circle cx="1060" cy="120" r="72" fill="#fff6dc"/>' +
+'<rect y="520" width="' + W + '" height="280" fill="#27402f"/>' +
+'<path d="M0 640 Q400 560 800 600 T1280 590 V700 Q800 710 400 690 T0 740Z" fill="#6b5a3f"/>' +
+g + '<g opacity=".35">' + pools + '</g>' + cat(560, 650, 1.1, false) +
+'<g transform="translate(980 585)"><ellipse cx="0" cy="22" rx="60" ry="10" fill="#00000055"/><rect x="-54" y="-6" width="108" height="26" rx="8" fill="#6b4a2a"/><ellipse cx="0" cy="-8" rx="46" ry="9" fill="#efe3c8"/>' + treats + '</g>' +
+'<text x="900" y="545" fill="#fff6dc" font-size="17">a plate of round treats (to look at)</text>' +
+'<rect x="40" y="40" width="760" height="76" rx="12" fill="#00000066"/><text x="60" y="72" fill="#fff6dc" font-size="22">The lantern path: one string of paper lanterns on seven posts, steady glow.</text><text x="60" y="100" fill="#d8c9a0" font-size="17">Glows are flat pools on the ground. Nothing flickers; nothing to catch or knock over. Mock-up.</text>' +
+'</svg>';
+</script>

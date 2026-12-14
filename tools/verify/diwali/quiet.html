@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Diwali: quality rungs and reduced motion (flat)</title>
+<!-- Diwali design D10 (docs/superpowers/specs/2026-12-10-diwali-design.md): one Market corner on the high rung, the low rung, reduced motion, bare. -->
+<style>
+html, body { margin: 0; min-height: 100%; background: #24122a; color: #fff3d6; font: 14px/1.4 system-ui, sans-serif; }
+.grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; padding: 14px; }
+@media (max-width: 700px) { .grid { grid-template-columns: 1fr; gap: 8px; padding: 8px; } }
+.panel { background: #1a0d1e; border-radius: 12px; padding: 8px 10px 10px; }
+.panel svg { width: 100%; height: auto; display: block; border-radius: 8px; }
+.panel b { color: #ffd27a; }
+.panel p { margin: 6px 2px 0; font-size: 12.5px; color: #e9d9c0; }
+</style></head>
+<body><div class="grid" id="g"></div>
+<script type="module">
+import { DEFS, diya, rangoli, lights, cat, ready } from './common.js';
+const scene = ({ flat = false, half = false, bare = false, midway = false } = {}) => {
+  let s = `<svg viewBox="0 0 400 210">${DEFS}<rect width="400" height="90" fill="#4a2244"/><rect y="90" width="400" height="120" fill="#5b4a44"/>`;
+  s += '<rect x="30" y="30" width="150" height="62" fill="#8a6a50"/><path d="M22 32 h166 l-10 -22 h-146z" fill="#b3405e"/>';
+  if (!bare) {
+    s += lights(20, 14, 190, 14, 9, 4, flat);
+    s += rangoli(280, 150, 52);
+    for (let i = 0; i < 10; i++) { if (half && i % 2) continue; s += diya(30 + i * 22, 118, 1.1, { flat, lit: !midway || i < 6 }); }
+  }
+  return s + cat(330, 200, 1.0) + '</svg>';
+};
+const panels = [
+  ['High rung', 'All ten lamps with their round glow sprites; lit one by one, once (here caught mid-way: four still dark).', scene({ midway: true })],
+  ['Reduced motion', 'The same lamps, all lit at once: no one-by-one, no bob on worn pieces, the find lights without a fade.', scene()],
+  ['Low rung', 'Every other lamp, and each glow is one flat warm dot on the bowl (no sprite, one draw fewer). The rangoli stays: flat colour is cheap.', scene({ flat: true, half: true })],
+  ['Bare rung', 'No decor at all, as today; the finds, the shelf and the greeting still work.', scene({ bare: true })],
+];
+document.getElementById('g').innerHTML = panels.map(([t, p, s]) => `<div class="panel">${s}<p><b>${t}.</b> ${p}</p></div>`).join('');
+ready();
+</script></body></html>

@@ -1,5 +1,5 @@
 import { describe, it, expect, afterEach, vi } from 'vitest';
-import { extractAssets, hasAppRoot, contentTypeOk, commitMatches, parseArgs, precacheProblems, runChecks } from '../scripts/smoke.mjs';
+import { extractAssets, hasAppRoot, contentTypeOk, commitMatches, parseArgs, precacheProblems, runChecks, wholeStub } from '../scripts/smoke.mjs';
 import { buildInfo } from '../scripts/buildjson.mjs';
 
 const BASE = 'https://example.github.io/whisker-walk/';
@@ -49,6 +49,12 @@ describe('smoke: small checks', () => {
     expect(commitMatches(full, '0a2')).toBe(false);
     expect(commitMatches('', full)).toBe(false);
     expect(commitMatches(undefined, undefined)).toBe(false);
+  });
+  it('tells a whole tiny stub module from a cut-off script', () => {
+    expect(wholeStub('function e(e){return{}}export{e as createTable};')).toBe(true);
+    expect(wholeStub('function e(e){return{}}export{e as cre')).toBe(false);
+    expect(wholeStub('')).toBe(false);
+    expect(wholeStub('<!doctype html>')).toBe(false);
   });
   it('parses arguments and adds the trailing slash', () => {
     expect(parseArgs(['http://x/y', '--commit', 'abc1234', '--retry-seconds', '0'])).toMatchObject({

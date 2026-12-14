@@ -12,7 +12,7 @@ import { registerJobText } from '../jobtext.js';
 import { phrase } from '../tools.js';
 import { registerHouseActs } from './houseacts.js';
 import {
-  KITTEN_HOME, STAIR_FOOT, LANDING, LANDING_WHERE, ATTIC_WHERE, ATTIC_RETRY, MOCHI_ATTIC, MOUSE_AT, MOCHI_REST, DOG_AT, DOG_YAW, DOG_YAWS, SNEAK_WHERE, SNEAK_RETRY, DELIVER, LEVEL_Y,
+  KITTEN_HOME, STAIR_FOOT, LANDING, LANDING_WHERE, ROUTE_UP, ATTIC_WHERE, ATTIC_RETRY, MOCHI_ATTIC, MOUSE_AT, MOCHI_REST, DOG_AT, DOG_YAW, DOG_YAWS, SNEAK_WHERE, SNEAK_RETRY, DELIVER, LEVEL_Y,
   ROBIN_AT, ROBIN_WAY, ROBIN_LISTEN, ROBIN_LANDING, ROBIN_HOME, ROBIN_TABLE, ROBIN_RETRY, ROBIN_SILL, ROBIN_LEAD,
   HOLE, MOCHI_KITCHEN, CHEESE_LISTEN, STAIR_TOP, CELLAR_FOOT, CELLAR_RETRY, MOUSE_SPOTS, MOUSE_RETRY, CHEESE_DELIVER, CHEESE_ID, MOUSE_SPEED, ROBIN_OUT, } from './housedata.js';
 
@@ -28,40 +28,44 @@ registerHouseActs();
 
 const at2 = (/** @type {{ x: number, z: number }} */ p) => ({ x: p.x, z: p.z });
 const at3 = (/** @type {{ x: number, z: number }} */ p, /** @type {number} */ y) => ({ x: p.x, y, z: p.z });
-const mochi = () => ({ type: 'house-mochi', who: 'mochi', at: at2(KITTEN_HOME), yaw: 0 }); // she is already in the hall: the walk's own kitten is found and used (houseacts.js)
+const mochi = () => ({ type: 'house-mochi', who: 'mochi', at: at2(KITTEN_HOME), yaw: 0, meet: at2(STAIR_FOOT) }); // she is already in the hall: the walk's own kitten is found and used (houseacts.js), and trots in front of the cat
+// the marks of the way up (clarity check 2026-12-09): a column on the landing, motes up the stair and on toward the bedroom, then across it to the back stair
+const UP_LANDING = at3(LANDING, LEVEL_Y.upstairs);
+const UP_WAY = Object.freeze([at2(STAIR_FOOT), at2(LANDING), at2(ROUTE_UP[0]), at2(ROUTE_UP[1])]);
+const ACROSS = Object.freeze([at2(LANDING), ...ROUTE_UP.map(at2)]);
 const dog = () => ({ type: 'house-dog', who: 'dog', at: at2(DOG_AT), yaw: DOG_YAW });
 
 const JOB = Object.freeze({
   id: 'house-toymouse', place: 'house', icon: 'mouse', noticeR: 1.4, noticeStill: 1, premise: 'house.job.toymouse.premise', finish: 'house.job.toymouse.finish', ending: 'house-nap',
   cast: [mochi(), dog()], // Mochi and the old dog, from the glimpse to the ending
-  // the hall with the stairs, then the parlour rug where it ends (the attic is two floors up: the house draws only the floors near her)
+  // the hall with the stairs, then from high over the front lawn, over the hall's south wall, onto the parlour rug where it ends, Mochi in the hall below (the attic is two floors up: the house draws only the floors near her)
   glimpse: [
     { x: 2.8, y: 2.3, z: 10.9, lookX: 0, lookY: 0.9, lookZ: 3.2 },
-    { x: 5.2, y: 1.9, z: 11.3, lookX: 9.4, lookY: 0.3, lookZ: 8.4 },
+    { x: -2.4, y: 8.5, z: 16.4, lookX: 9, lookY: 0.3, lookZ: 7.6 },
   ],
   steps: [
     { // 1. Mochi mews, looks up the stairs, trots to their foot and runs up to the landing; a squeak toy sounds somewhere above
       kind: 'listen', where: { ...LANDING_WHERE },
       handoff: { sight: 'Mochi the kitten stands in the hall and mews, looking up the stairs, pale rings spreading from her', at: at2(KITTEN_HOME), sound: 'mew', actor: { who: 'mochi', act: 'call' } },
-      beacon: { sight: 'Mochi trots to the foot of the stairs and runs up them, looking back, with a faint squeak from far above', at: at3(STAIR_FOOT, LEVEL_Y.ground), sound: 'squeak', actor: { who: 'mochi', act: 'walkTo', to: { ...at2(LANDING), route: 'stair' } } },
+      beacon: { sight: 'Mochi trots to the foot of the stairs and runs up them, looking back, with a faint squeak from far above', at: at3(STAIR_FOOT, LEVEL_Y.ground), sound: 'squeak', actor: { who: 'mochi', act: 'walkTo', to: { ...at2(LANDING), route: 'stair' } }, spot: [{ ...UP_LANDING, h: 5 }], path: UP_WAY },
       notice: { x: STAIR_FOOT.x, y: 0.6, z: STAIR_FOOT.z }, state: 'she is at the top of the stairs, with Mochi', stamp: '👂',
-      kidSays: 'The kitten is mewing at the stairs, and something squeaks way up high! She runs up, so I run up after her.',
-      fx: ['callring'],
+      kidSays: 'Go up the stairs after the kitten.',
+      fx: ['callring', 'spot', 'wisp'], // (spot: a column on the landing, seen from the stair foot; wisp: motes up the stair and on toward the bedroom)
     },
     { // 2. across the bedroom and up the back stair; Mochi runs ahead, waits when she falls behind, and sits by the old toys in the attic; the squeak is louder there
       kind: 'reach', where: { ...ATTIC_WHERE }, retry: at2(ATTIC_RETRY),
       handoff: { sight: 'Mochi mews on the landing, looks across the bedroom and runs off, looking back at her', at: at3(LANDING, LEVEL_Y.upstairs), sound: 'mew', actor: { who: 'mochi', act: 'walkTo', to: { ...at2(MOCHI_ATTIC), route: 'up' } } },
-      beacon: { sight: 'a squeak toy squeaking in the attic, and Mochi running ahead up the back stair', at: at3(MOUSE_AT, LEVEL_Y.attic), sound: 'squeak', actor: { who: 'mochi', act: 'look' } },
+      beacon: { sight: 'a squeak toy squeaking in the attic, and Mochi running ahead up the back stair', at: at3(MOUSE_AT, LEVEL_Y.attic), sound: 'squeak', actor: { who: 'mochi', act: 'look' }, path: ACROSS },
       notice: { x: MOCHI_ATTIC.x, y: LEVEL_Y.attic + 0.4, z: MOCHI_ATTIC.z }, state: 'she is up in the attic, by the old toys', stamp: '🧗',
-      kidSays: 'Mochi runs through the bedroom and up the little stairs to the attic, and I hear the squeak getting louder!',
-      fx: ['callring'],
+      kidSays: 'Go up to the attic. {Act} to climb.',
+      fx: ['callring', 'wisp'], // (wisp: motes from the landing across the bedroom to the back stair, in view the moment step 1 ends)
     },
     { // 3. the toy mouse lies among the old toys, glinting and squeaking; pick it up
       kind: 'carry', item: 'house-toymouse', itemKind: 'toymouse', itemAt: at2(MOUSE_AT), grab: true, where: { x: MOUSE_AT.x, z: MOUSE_AT.z, r: 1.4 },
       handoff: { sight: 'Mochi sits by the old toys in the attic and mews at a little toy mouse lying there', at: at3(MOCHI_ATTIC, LEVEL_Y.attic), sound: 'mew', actor: { who: 'mochi', act: 'call' } },
       beacon: { sight: 'a sparkle on the toy mouse among the old toys, squeaking, and Mochi looking at it', at: at3(MOUSE_AT, LEVEL_Y.attic), sound: 'squeak', actor: { who: 'mochi', act: 'look' } },
       notice: { x: MOUSE_AT.x, y: LEVEL_Y.attic + 0.2, z: MOUSE_AT.z }, state: 'the toy mouse is in her mouth', stamp: '🐭',
-      kidSays: 'There is the toy mouse, squeaking by the old toys! I pick it up in my mouth.',
+      kidSays: 'Go to the toy mouse and {act} to pick it up.',
       fx: ['callring'],
     },
     { // 4. Mochi runs off down both stairs, through the hall and into the parlour, and lies on the rug by the old dog; he watches the way to her, and she creeps up when he looks away
@@ -70,7 +74,7 @@ const JOB = Object.freeze({
       handoff: { sight: 'Mochi mews, with the mouse squeaking in her mouth, and runs off down the back stair, looking back', at: at3(MOCHI_ATTIC, LEVEL_Y.attic), sound: 'mew', actor: { who: 'mochi', act: 'walkTo', to: { ...at2(MOCHI_REST), route: 'down' } } },
       beacon: { sight: 'Mochi lying on the parlour rug mewing, beside the old dog, who lifts his chin and turns his head; a pale cone on the floor shows where he looks', at: at3(MOCHI_REST, LEVEL_Y.ground), sound: 'mew' },
       notice: { x: DOG_AT.x, y: 0.5, z: DOG_AT.z }, state: 'she is by Mochi and the old dog never saw her', stamp: '🤫',
-      kidSays: 'Mochi is waiting on the rug by the big old dog! He looks my way now and then, so I creep up when he looks away.',
+      kidSays: 'Creep to Mochi while the dog looks away.',
       fx: ['callring'],
     },
     { // 5. the mouse in her mouth to Mochi, who has not been able to sleep without it
@@ -78,7 +82,7 @@ const JOB = Object.freeze({
       handoff: { sight: 'Mochi sits up on the rug and mews, looking at the mouse in her mouth, pale rings spreading from her', at: at3(MOCHI_REST, LEVEL_Y.ground), sound: 'mew', actor: { who: 'mochi', act: 'call' } },
       beacon: { sight: 'Mochi on the rug, mewing and looking at her', at: at3(MOCHI_REST, LEVEL_Y.ground), actor: { who: 'mochi', act: 'look' } },
       notice: { x: MOCHI_REST.x, y: 0.4, z: MOCHI_REST.z }, state: 'the toy mouse is at Mochi\'s paws', stamp: '💤',
-      kidSays: 'Mochi wants her mouse! I bring it to her on the rug.',
+      kidSays: 'Carry the mouse to Mochi on the rug.',
       fx: ['callring'],
     },
   ],
@@ -107,7 +111,7 @@ const ROBIN = Object.freeze({
       handoff: { sight: 'A small bright bird flaps on the landing at the top of the stair and chirps', at: ROBIN_UP, sound: 'call', actor: { who: 'robin', act: 'call' } },
       beacon: { sight: 'a big bird fluttering at the top of the stairs with a large picture of a robin over it, golden motes streaming up the stairs to it, and a thin chirp from up there', at: ROBIN_UP, path: ROBIN_CLIMB, thought: { who: 'robin', picture: 'bird' }, spotHeight: 1.8, sound: 'call', actor: { who: 'robin', act: 'call' } },
       notice: { x: ROBIN_AT.x, y: LEVEL_Y.upstairs + 0.6, z: ROBIN_AT.z }, state: 'she is on the stair, and the bird is up on the landing', stamp: '👂',
-      kidSays: 'Something is chirping up at the top of the stairs. A little bird! I go up.',
+      kidSays: 'Go up the stairs to the chirping bird.',
       fx: ['spot', 'callring', 'wisp', 'house-robinbig', 'thought'],
     },
     { // 2. up the main stair to the landing
@@ -115,7 +119,7 @@ const ROBIN = Object.freeze({
       handoff: { sight: 'The bird hops along the banister and looks down the stair at her', at: ROBIN_UP, sound: 'call', actor: { who: 'robin', act: 'look' } },
       beacon: { sight: 'a glint on the big bird at the top of the stair under its picture, hopping and looking down at her, motes streaming up to it', at: ROBIN_UP, path: ROBIN_CLIMB, thought: { who: 'robin', picture: 'bird' }, spotHeight: 1.8, actor: { who: 'robin', act: 'call' } },
       notice: { x: ROBIN_AT.x, y: LEVEL_Y.upstairs + 0.6, z: ROBIN_AT.z }, state: 'she is on the landing by the bird', stamp: '🧗',
-      kidSays: 'The little bird is at the top, hopping on the banister. I climb the stairs up to it.',
+      kidSays: 'The bird is on the banister. {Act} to climb up.',
       fx: ['spot', 'wisp', 'house-robinbig', 'thought'],
     },
     { // 3. the bird hops after her, a step behind, down the stair and across the hall; it sits and waits when she runs ahead
@@ -124,7 +128,7 @@ const ROBIN = Object.freeze({
       handoff: { sight: 'The bird flutters down onto the banister next to her and chirps, looking at the stairs down', at: ROBIN_UP, sound: 'call', actor: { who: 'robin', act: 'call' } },
       beacon: { sight: 'the bird hopping after her a step behind, a thought over it showing a window and an arrow down, golden motes running down the stairs', at: ROBIN_UP, path: ROBIN_DOWN, thought: { who: 'robin', picture: 'window' }, spotHeight: 1.8, sound: 'call', actor: { who: 'robin', act: 'look' } },
       notice: { x: ROBIN_HOME.x, y: 0.5, z: ROBIN_HOME.z }, state: 'she has led the bird down to the hall', stamp: '🐦',
-      kidSays: 'The bird hops after me down the stairs! If I run it waits, so I go slowly, and it keeps coming.',
+      kidSays: 'Walk slowly down the stairs. The bird follows.',
       fx: ['spot', 'wisp', 'thought'],
     },
     { // 4. to the lamp table under the hall window; the bird hops to the sill and flies out
@@ -132,7 +136,7 @@ const ROBIN = Object.freeze({
       handoff: { sight: 'The window above the lamp table glows, the bird looking at it and chirping', at: ROBIN_SILL, sound: 'call', actor: { who: 'robin', act: 'call' } },
       beacon: { sight: 'a glint on the window sill by the lamp table, and the bird hopping toward it', at: ROBIN_SILL, path: ROBIN_OUTWAY, spot: [{ x: ROBIN_SILL.x, y: ROBIN_SILL.y, z: ROBIN_SILL.z, h: 1.6 }], pools: [{ x: ROBIN_TABLE.x, z: ROBIN_TABLE.z, r: 1.1 }], actor: { who: 'robin', act: 'call' } },
       notice: { x: ROBIN_SILL.x, y: ROBIN_SILL.y, z: ROBIN_SILL.z }, state: 'she is at the window, and the bird is almost out', stamp: '🪟',
-      kidSays: 'The window is shining over the little table! I walk up to it, and the bird hops up and flies out.',
+      kidSays: 'Walk to the shining window.',
       fx: ['spot', 'wisp', 'lightpool'],
     },
   ],
@@ -157,7 +161,7 @@ const CHEESE = Object.freeze({
       handoff: { sight: 'In the kitchen a mouse darts out of its hole with a cheese wedge and runs for the cellar stair, and Mochi crouches by the table, staring after it', at: MOCHI_AT, sound: 'squeak', actor: { who: 'mouse', act: 'flee', to: at2(STAIR_TOP) } },
       beacon: { sight: 'Mochi by the table under a column of light, a thought over her head showing a wedge of cheese and an arrow down, calling her over again and again with pale rings', at: MOCHI_AT, sound: 'mew', actor: { who: 'mochi', act: 'look' }, thought: { who: 'mochi', picture: 'cheese' } },
       notice: { x: MOCHI_KITCHEN.x, y: 0.5, z: MOCHI_KITCHEN.z }, state: 'she is in the kitchen with Mochi, who is staring at the cellar stair', stamp: '👀',
-      kidSays: 'A mouse ran off with the cheese, and Mochi is too scared to chase it! It ran toward the stairs down.',
+      kidSays: 'Go after the mouse to the stairs down.',
       fx: ['beckon', 'thought'],
     },
     { // 2. down the cellar stair into the dark; a warm glow at the foot of it
@@ -165,7 +169,7 @@ const CHEESE = Object.freeze({
       handoff: { sight: 'The mouse scampers down the cellar stair, and a warm glow shows at the foot of it', at: at3(STAIR_TOP, 0), sound: 'squeak', actor: { who: 'mouse', act: 'flee', to: at2(MOUSE_SPOTS[0]) } },
       beacon: { sight: 'a warm glow at the foot of the cellar stair, and a squeak from below', at: { x: CELLAR_FOOT.x, y: CELLAR_FOOT.y + 0.6, z: CELLAR_FOOT.z }, sound: 'squeak' },
       notice: { x: CELLAR_FOOT.x, y: CELLAR_FOOT.y + 0.5, z: CELLAR_FOOT.z }, state: 'she is down in the cellar, and the mouse is running between the crates', stamp: '🕯️',
-      kidSays: 'The mouse ran down the stairs into the cellar. There is a warm light down there, so I go down.',
+      kidSays: 'Go down to the warm light in the cellar.',
       fx: ['house-cellarlights'],
     },
     { // 3. the mouse runs between the barrels and crates when she rushes; stalk and pounce, and it drops the cheese (never hurt)
@@ -174,7 +178,7 @@ const CHEESE = Object.freeze({
       handoff: { sight: 'The mouse sits by a barrel in the lamplight with the cheese on its back, and squeaks at her', at: at3(MOUSE_SPOTS[0], -1.5), sound: 'squeak', actor: { who: 'mouse', act: 'call' } },
       beacon: { sight: 'a sparkle on the mouse, whisking its tail between the crates in the lamp light', at: at3(MOUSE_SPOTS[0], -1.4), actor: { who: 'mouse', act: 'call' } },
       notice: { x: MOUSE_SPOTS[0].x, y: -1.5, z: MOUSE_SPOTS[0].z }, state: 'she has pounced on the mouse; it drops the cheese and bolts, unhurt', stamp: '🐾',
-      kidSays: 'The mouse runs between the crates when I rush! I creep up low and pounce, and it drops the cheese and scampers off.',
+      kidSays: 'Creep up slowly, then {act} to catch the mouse.',
       fx: ['house-cellarlights', 'house-mousefx'],
     },
     { // 4. the cheese up the stair and across the kitchen to Mochi, who creeps out to meet her
@@ -182,7 +186,7 @@ const CHEESE = Object.freeze({
       handoff: { sight: 'The mouse drops the cheese and bolts away into the dark corner, unhurt', at: at3(MOUSE_SPOTS[0], -1.8 + 0.3), sound: 'squeak', actor: { who: 'mochi', act: 'look' } },
       beacon: { sight: 'a sparkle on the cheese wedge lying where the mouse dropped it, and far above Mochi mewing, looking down the stair', at: at3(MOUSE_SPOTS[0], -1.8 + 0.3), sound: 'mew', soundAt: at2(MOCHI_KITCHEN), actor: { who: 'mochi', act: 'look' } },
       notice: { x: CHEESE_DELIVER.x, y: 0.5, z: CHEESE_DELIVER.z }, state: 'the cheese is back with Mochi', stamp: '🧀',
-      kidSays: 'I have the cheese! I carry it back up the stairs to Mochi in the kitchen.',
+      kidSays: 'Carry the cheese upstairs to Mochi.',
       fx: ['house-cellarlights', 'house-cheesedrop'],
     },
   ],

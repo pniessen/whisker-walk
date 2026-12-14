@@ -65,7 +65,7 @@ function blendLeg(leg, e) {
   const P = geo.attributes.position, N = geo.attributes.normal;
   for (let i = 0; i < P.array.length; i++) P.array[i] = st.pos[i] + (bw.pos[i] - st.pos[i]) * e;
   for (let i = 0; i < N.array.length; i += 3) {
-    const x = st.nor[i] + (bw.nor[i] - st.nor[i]) * e, y = st.nor[i + 1] + (bw.nor[i + 1] - st.nor[i + 1]) * e, z = st.nor[i + 2] + (bw.nor[i + 2] - st.nor[i + 2]) * e, L = Math.hypot(x, y, z) || 1;
+    const x = st.nor[i] + (bw.nor[i] - st.nor[i]) * e, y = st.nor[i + 1] + (bw.nor[i + 1] - st.nor[i + 1]) * e, z = st.nor[i + 2] + (bw.nor[i + 2] - st.nor[i + 2]) * e, L = Math.sqrt(x * x + y * y + z * z) || 1;
     N.array[i] = x / L; N.array[i + 1] = y / L; N.array[i + 2] = z / L;
   }
   P.needsUpdate = N.needsUpdate = true;

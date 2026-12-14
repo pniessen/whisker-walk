@@ -1,3 +1,4 @@
+import { eachRow } from './helpers/eachrow.js';
 import { describe, it, expect } from 'vitest';
 import * as THREE from 'three';
 import { COURSES } from '../src/trials/courses.js';
@@ -14,9 +15,9 @@ const near = (spec) => ({ x: spec.at.x, y: spec.at.y, z: spec.at.z });
 const far = { x: 500, y: 0, z: 500 };
 const holdsFor = (spec) => spec.kind === 'washing' ? [{ id: spec.gap, s: 0.5 }, null, 'x'] : spec.kind === 'wave' ? [{ id: spec.gap, s: 0.6 }, null, 'x'] : spec.kind === 'wind' ? [null, spec.crossing, 'x'] : [null, null, 'x'];
 
-describe.each(specs)('hazard $spec.id ($spec.kind)', ({ course, spec }) => {
+describe('every hazard', () => {
   for (const rm of [false, true]) {
-    it(`hits only in its active window and under its condition (reduced motion ${rm})`, () => {
+    it(`every hazard: hits only in its active window and under its condition (reduced motion ${rm})`, () => eachRow(specs, (r) => r.spec.id, ({ course, spec }) => {
       const scene = new THREE.Group();
       const hz = createHazards({ ...course, hazards: [spec] }, { scene, reducedMotion: rm });
       const [hop, crossing] = holdsFor(spec);
@@ -32,15 +33,15 @@ describe.each(specs)('hazard $spec.id ($spec.kind)', ({ course, spec }) => {
       // not under another condition
       expect(hz.hits(far, null, null, 0)).toBeNull();
       hz.dispose();
-    });
+    }));
   }
-  it('dispose removes every mesh it added', () => {
+  it('every hazard: dispose removes every mesh it added', () => eachRow(specs, (r) => r.spec.id, ({ course, spec }) => {
     const scene = new THREE.Group();
     const hz = createHazards({ ...course, hazards: [spec] }, { scene });
     expect(scene.children.length).toBe(1);
     hz.dispose();
     expect(scene.children.length).toBe(0);
-  });
+  }));
 });
 
 describe('the tumble', () => {

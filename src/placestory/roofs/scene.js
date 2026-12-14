@@ -4,9 +4,10 @@ import * as THREE from 'three';
 import { withLocalUuids } from '../../world/localuuids.js';
 import * as T from './things.js';
 import { createMagpie } from './magpie.js';
+import { pillar } from '../../cuesigns.js';
 import { FLAG, MOUTH } from './rules.js';
 import { NAMES } from './words.js';
-import { NEST, PILE, FOIL_AT, FOIL_SPOTS, SUN, BELL_HUNG, RING_AT, SPIKE_AT } from './spots.js';
+import { NEST, PILE, FOIL_AT, FOIL_SPOTS, SUN, BELL_HUNG, HIGH_Y, RING_AT, SPIKE_AT } from './spots.js';
 
 /** @typedef {import('../../types/placestory.js').StoryHost} StoryHost */
 /** @typedef {import('./rules.js').MagpieState} MagpieState */
@@ -15,6 +16,8 @@ import { NEST, PILE, FOIL_AT, FOIL_SPOTS, SUN, BELL_HUNG, RING_AT, SPIKE_AT } fr
 const GLINTS = 3;
 const GLINT_R = 45; // a clue glints from this far: the roofs are wide
 const FALL_S = 1;
+const RING_S = 1.2; // the hung bell swings this long when it is hung
+const LOFT_MARK = Object.freeze({ x: -33, y: HIGH_Y, z: -43.4 }); // the loft's door: where the bell is hung (index.js deliver)
 const ITEMS = MOUTH.slice(1);
 const BEAK = Object.freeze({ y: 0.24, z: -0.33 }); // on the bird
 
@@ -42,6 +45,12 @@ export function createMagpieScene(host) {
   const patches = FOIL_SPOTS.map((p, i) => put(`patch${i}`, () => T.patch(i === SUN), p));
   const lure = put('lure', T.foil, { ...FOIL_SPOTS[SUN], y: FOIL_SPOTS[SUN].y + 0.07 });
   const hung = put('hung', T.bell, BELL_HUNG);
+  // the shared Pillar (cuemarks.js) on the loft while she carries the bell: the one mark in view (with ?cues=1 the cue engine draws its own)
+  const loft = pillar(LOFT_MARK);
+  loft.obj.name = 'magpieStory:loftMark';
+  loft.obj.visible = false;
+  host.add(loft.obj);
+  let swing = 0;
   const ring = put('ring', T.ring, RING_AT);
   const fitted = put('fitted', T.eyepiece, RING_AT);
   fitted.lookAt(RING_AT.x + 0.35, RING_AT.y + 0.62, RING_AT.z - 0.7);
@@ -137,7 +146,20 @@ export function createMagpieScene(host) {
     bird, sync, glint, wheel,
     carry(/** @type {'bell' | 'foil' | null} */ what) { beak.bell.visible = what === 'bell'; beak.foil.visible = what === 'foil'; },
     tip() { falling = FALL_S; },
-    update(/** @type {number} */ dt) { fall(dt); },
+    update(/** @type {number} */ dt) {
+      fall(dt);
+      if (swing > 0) {
+        swing = Math.max(0, swing - dt);
+        hung.rotation.z = host.reducedMotion ? 0 : Math.sin((RING_S - swing) * 16) * 0.3 * (swing / RING_S); // (reduced motion: it hangs still)
+      }
+    },
+    /** the loft's Pillar: on while she carries the bell, fading as she nears it */
+    loftMark(/** @type {boolean} */ on, /** @type {number} */ dt, /** @type {At} */ cat) {
+      loft.obj.visible = on;
+      if (on) loft.update(dt, cat);
+    },
+    /** the bell has just been hung: it swings once */
+    ring() { swing = RING_S; },
     sun(/** @type {number} */ t) { lure.rotation.y = host.reducedMotion ? 0 : t * 1.5; lure.scale.setScalar(host.reducedMotion ? 1.2 : 1.2 + Math.max(0, Math.sin(t * 4)) * 0.35); },
   };
 }
