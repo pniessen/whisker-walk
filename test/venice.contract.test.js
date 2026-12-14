@@ -172,17 +172,34 @@ describe('Venice: the seams', () => {
       expect(search('?venice=0')).toBeNull();
     } finally { delete (/** @type {any} */ (globalThis)).location; }
   });
-  it('has no catalog row and no story record; the save counts its walks (the manifest row says so)', () => {
+  it('has a catalog row behind its own switch and no story record; the save counts its walks (the manifest row says so)', () => {
     const row = JSON.parse(readSource('features/worlds.json')).worlds.find((/** @type {{ id: string }} */ r) => r.id === 'venice');
-    expect(row).toMatchObject({ budget: 'staged', gate: null, flag: null, storyPlace: false, storyRecord: null, walksKey: 'venice', map: null });
+    expect(row).toMatchObject({ budget: 'staged', gate: 'tele', flag: 'venice', storyPlace: false, storyRecord: null, walksKey: 'venice', map: { node: 'venice', table: 'GATE_PLACES' } });
   });
 });
 
 describe('Venice: today\'s errands', () => {
-  it('offers only errands that can be finished here (no scenics, yarn ball, finds, boxes or villagers yet)', () => {
+  it('offers errands including play (yarn) for the job spots once S2 lands', () => {
     const area = build(new THREE.Scene());
-    expect(GOAL_POOL.filter((g) => goalFits(g, area)).map((g) => g.type).sort()).toEqual(['friend', 'photo', 'treasure']);
+    expect(GOAL_POOL.filter((g) => goalFits(g, area)).map((g) => g.type).sort()).toEqual(['friend', 'photo', 'play', 'treasure']);
     for (const r of [0, 0.3, 0.6, 0.99]) expect(createGoals(() => r, area).goals).toHaveLength(3);
+  });
+});
+
+describe('Venice: S2 jobs', () => {
+  it('has three jobs: lamp, parcel, pigeons, with daily variation', async () => {
+    const { RECIPES_BY_PLACE, loadPlace } = await import('../src/jobs/places/registry.js');
+    const loaded = await loadPlace('venice');
+    expect(loaded).toBe(true);
+    const recipes = RECIPES_BY_PLACE.venice;
+    expect(recipes).toBeDefined();
+    expect(recipes.map((r) => r.id).sort()).toEqual(['venice-lamp', 'venice-parcel', 'venice-pigeons']);
+    for (const r of recipes) {
+      const seed = 12345;
+      const resolved = r.resolve ? r.resolve(seed) : r;
+      expect(resolved.steps).toBeDefined();
+      expect(resolved.steps.length).toBeGreaterThan(0);
+    }
   });
 });
 

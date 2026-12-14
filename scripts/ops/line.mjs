@@ -11,6 +11,7 @@ import { homedir, cpus } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { siteData } from './linesites.mjs';
+import { problems, readProblemInputs } from './problems.mjs';
 
 const HOME = homedir();
 const REPO = join(fileURLToPath(import.meta.url), '../../..');
@@ -332,6 +333,7 @@ export function gather(env = process.env) {
     backlog: depts,
     held: lanes.held.map((h) => h.replace(/^HELD:?\s*/i, '')),
     macs,
+    problems: problems(readProblemInputs(env, { macs, prs: merged.prs, done, unknown: merged.unknown, now }), now),
     merges: merged,
     hardware: hardwareAll(files, now, [cpus().length, +(env.WW_BOX_CORES || 10)], mergedMap, sites.sums),
     ...ship,
@@ -367,6 +369,11 @@ export function panel(all, { color = false, width = process.stdout.columns || 10
   const o = [`${paint('1', 'PRODUCTION LINE')}   ${dim('updated ' + new Date(all.asOf).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }))}`, ''];
   o.push(paint('1', `  ${f.merged24h ?? '?'} landed in 24 h   ${all.merges.unknown ? '?' : (f.waiting ?? prs.length)} waiting   ${f.mergedPerHour ?? '?'} per hour   ${building} being built`));
   if (all.paused) o.push(paint('33', '  New builds are paused until the waiting list shrinks. Your requests still get built.'));
+
+  if (all.problems?.length) {
+    o.push('', head('NEEDS ATTENTION'));
+    for (const p of all.problems) { o.push(cut(`  ${paint({ red: '31', amber: '33', info: '2' }[p.level], pad(p.level.toUpperCase(), 6))} ${p.site}: ${p.what}`)); if (p.level !== 'info') o.push(dim(cut(`         fix: ${p.fix}`))); }
+  }
 
   const yours = prs.filter((p) => /OWNER APPROVAL/.test(p.title));
   o.push('', head('WAITING FOR YOU'));

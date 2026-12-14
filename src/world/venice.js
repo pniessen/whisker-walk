@@ -51,7 +51,7 @@ export function build(/** @type {import('three').Scene} */ scene, { water = {} }
       pois: P.VENICE_POIS.map((p) => ({ ...p })),
       collectibles: [],
       scenics: [],
-      goalTypes: Object.freeze(['photo', 'treasure', 'friend']), // only the errands that can be finished here (goals.js): no 'critter' until the life slice brings pigeons
+      goalTypes: Object.freeze(['photo', 'treasure', 'friend', 'play']), // 'play' for yarn spots added in jobs slice
       tippables: [],
       boxes: [],
       critterSpawns: [],
