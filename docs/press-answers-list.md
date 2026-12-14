@@ -5,8 +5,8 @@ Design: `docs/superpowers/specs/2026-12-12-every-press-answers-design.md`.
 
 ## Summary (slice 2)
 
-- **77 press acts** in 16 doors (the walk's own E prompts, the star press, the errands, and each place story's file).
-- **54 without an answer** (the report). **23 answered**.
+- **82 press acts** in 17 doors (the walk's own E prompts, the star press, the errands, and each place story's file; main's Venice story is one of the new ones).
+- **59 without an answer** (the report). **23 answered**.
 - The allowlist (`test/answers.allow.json`) is still empty: no act is excused yet.
 
 The scan was widened in slice 2 (it now also reads `text: <expression>` prompt lines, not only literal `'E — …'` ones, and skips comments),
@@ -51,7 +51,7 @@ no prompt is offered. If the owner wants the flag prompt shown before the key (w
   which has no picture because the flag cannot be pressed before the key (see above). Seen in them: a discovery toast can sit under a
   line at the bottom (the Fairground, reduced motion); the toasts are the game's own.
 
-## The offender list (54)
+## The offender list (59)
 
 - src/game/interacthandle.js:188 bday-candles
 - src/game/interacthandle.js:190 carry
@@ -107,3 +107,8 @@ no prompt is offered. If the owner wants the flag prompt shown before the key (w
 - src/placestory/roofs/index.js:184 phrase(mine ? 'magpie.swap' : 'magpie.take'
 - src/placestory/seaside/index.js:94 'E — dig the sand away'
 - src/placestory/seaside/index.js:98 'E — lay the plank on the raft'
+- src/placestory/venice/index.js:47 {Act
+- src/placestory/venice/index.js:70 {Act
+- src/placestory/venice/index.js:90 {Act
+- src/placestory/venice/index.js:110 {Act
+- src/placestory/venice/index.js:134 {Act
