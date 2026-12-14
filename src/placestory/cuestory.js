@@ -20,6 +20,7 @@ import { trailRoute } from '../trailroute.js';
 import { Raycaster, Vector3 } from 'three';
 import { frameBeat } from '../cuebeat.js';
 import { createGlimpseLive } from '../jobs/glimpselive.js';
+import { GLANCE_HOLD } from '../jobs/glimpse.js';
 import { cardsNow } from './cards.js';
 
 /** @typedef {{ x: number, z: number, level?: number, id?: string, up?: number }} Pt */
@@ -121,7 +122,7 @@ export function createStoryCues(host) {
     const cards = cardsNow();
     const card = cards[host.place];
     const titleText = typeof card?.title === 'function' ? card.title() : (card?.title ?? null);
-    beat = createGlimpseLive({ camera: cam, stops: [stop], reduced, session: /** @type {never} */ (ses), caption: false, title: titleText ?? undefined, skipHint: true });
+    beat = createGlimpseLive({ camera: cam, stops: [stop], reduced, hold: GLANCE_HOLD, session: /** @type {never} */ (ses), caption: false, title: titleText ?? undefined, skipHint: true });
   }
 
   function open(/** @type {Cue} */ c, /** @type {Pt} */ cat) {
