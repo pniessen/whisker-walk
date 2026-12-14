@@ -73,6 +73,13 @@ import { buildDressingModel, placeWhyLine, renderPlacesSheetHtml } from '../src/
 import { PHRASES } from '../src/chat.js';
 import { PERSONALITY_KEYS, replyFor } from '../src/catreplies.js';
 import { PHRASE_IDS, phrase } from '../src/clanphrases.js';
+// The cut scenes' captions (cutscenes design, slice 3) join the phrase table when their chunk arrives (addPhrases), so they are
+// recorded here with the table's own lines, in both word sets.
+import { LINES as CUT_MARKET } from '../src/placestory/market/scenes.js';
+import { LINES as CUT_DOCKS } from '../src/placestory/docks/scenes.js';
+import { LINES as CUT_FARM } from '../src/placestory/farm/scenes.js';
+import { LINES as CUT_PARK } from '../src/placestory/park/scenes.js';
+const SCENE_IDS = [...Object.keys(CUT_MARKET), ...Object.keys(CUT_DOCKS), ...Object.keys(CUT_FARM), ...Object.keys(CUT_PARK)];
 import { checkAgainstFixture, htmlText, sorted, uniq, sortKeys, seriesFilter } from './helpers/serieswords.js';
 import { withStandInWords, leaksIn, standInCount } from './helpers/standinwords.js';
 import { memoryStorage as memStorage } from './helpers/storage.js';
@@ -618,7 +625,7 @@ function phraseSamples() {
 }
 function phrases() {
   const samples = phraseSamples();
-  return Object.fromEntries(PHRASE_IDS.map((id) => [id, phrase(id, ...(samples[id] ?? []))]));
+  return Object.fromEntries([...PHRASE_IDS, ...SCENE_IDS].map((id) => [id, phrase(id, ...(samples[id] ?? []))]));
 }
 
 // Strings in the snapshot that this file writes itself, not the game: they
@@ -663,8 +670,8 @@ describe('series words: today\'s game, pinned', () => {
 
   it('records every phrase of the phrase table, each with every value filled in', () => {
     const said = phrases();
-    expect(Object.keys(said)).toEqual([...PHRASE_IDS]);
-    for (const id of PHRASE_IDS) {
+    expect(Object.keys(said)).toEqual([...PHRASE_IDS, ...SCENE_IDS]);
+    for (const id of [...PHRASE_IDS, ...SCENE_IDS]) {
       expect(typeof said[id], id).toBe('string');
       expect(said[id].length, id).toBeGreaterThan(0);
       expect(said[id], id).not.toMatch(/undefined|null|NaN|\[object/);
