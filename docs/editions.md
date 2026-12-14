@@ -10,12 +10,12 @@ Status: on | off | flag (off by default, behind a switch; ios/android have no ad
 
 | Edition | missing | flag-only | differs |
 |---|---|---|---|
-| web | 0 | 32 | 0 |
-| ios | 0 | 30 | 0 |
-| android | 0 | 30 | 0 |
-| board | 0 | 30 | 0 |
-| family | 0 | 32 | 0 |
-| swift | 52 | 0 | 4 |
+| web | 0 | 33 | 0 |
+| ios | 0 | 31 | 0 |
+| android | 0 | 31 | 0 |
+| board | 0 | 31 | 0 |
+| family | 0 | 33 | 0 |
+| swift | 53 | 0 | 4 |
 
 ## All entries
 
@@ -72,6 +72,7 @@ Status: on | off | flag (off by default, behind a switch; ios/android have no ad
 | secret-tunnels | ?tunnels (off) | flag | flag | flag | flag | flag | missing |
 | loading-screen-choice | ?splash (off; today's splash) | flag | flag | flag | flag | flag | na |
 | splash-3d | ?splash (off) | flag | flag | flag | flag | flag | na |
+| feature-scenes | ?scenes (off; ?scenes=1 turns it on) | flag | flag | flag | flag | flag | missing |
 | monthly-events | ?monthly (off; ?monthly=1 turns it on, ?monthly=2027-02 pins a month) | flag | flag | flag | flag | flag | missing |
 | park-nestday | ?nestday (off; builders and playtests only) | flag | flag | flag | flag | flag | na |
 | map-list-first | ?maplist (off; ?maplist=first turns it on for that page) | flag | flag | flag | flag | flag | missing |

@@ -3,6 +3,20 @@
 // clanwords.js. What each phrase SAYS is recorded in the series-words snapshot
 // (test/serieswords.test.js, "phrases"); this file checks the table's rules,
 // and pins by hand the eleven lines that used to be built inside closures.
+// The cut scenes' captions join the table when their chunk arrives (addPhrases): load them so the scan sees their ids.
+import '../src/placestory/market/scenes.js';
+import '../src/placestory/docks/scenes.js';
+import '../src/placestory/farm/scenes.js';
+import '../src/placestory/park/scenes.js';
+import '../src/placestory/neighborhood/scenes.js';
+import '../src/placestory/fair/scenes.js';
+import '../src/placestory/house/scenes.js';
+import '../src/placestory/roofs/scenes.js';
+import '../src/placestory/seaside/scenes.js';
+import '../src/placestory/snowville/scenes.js';
+import '../src/placestory/greenhouse/scenes.js';
+import '../src/placestory/lighthouse/scenes.js';
+import '../src/placestory/venice/scenes.js';
 import { describe, it, expect } from 'vitest';
 import { readFileSync, globSync } from 'node:fs';
 import { PHRASE_IDS, LATER_PHRASE_IDS, phrase, hasPhrase, addPhrases } from '../src/clanphrases.js';

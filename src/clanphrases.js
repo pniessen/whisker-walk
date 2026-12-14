@@ -155,6 +155,7 @@ const TABLE = Object.freeze({
 
   // ---- story and job preview frame -----------------------------------------------
   'frame.skipHint': 'tap to skip',
+
 });
 
 // ---- lines added on 2026-11-18, for a set that says them differently ---------

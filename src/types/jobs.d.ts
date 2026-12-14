@@ -251,7 +251,7 @@ export interface JobKit {
   seed: number;
   saved: () => { found?: number[]; at?: number };
   resumed?: boolean;
-  glance?: (stops: JobRecipe['glimpse']) => boolean;
+  glance?: (stops: JobRecipe['glimpse'], back?: NonNullable<JobRecipe['glimpse']>[number]) => boolean;
   cast?: JobCast;
 }
 

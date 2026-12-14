@@ -21,6 +21,7 @@ import * as L from './layout.js';
 import { callVoice } from '../../catvoice.js';
 import { coop } from '../../coopseam.js';
 import { claimOwn, releaseOwn } from '../../jobgate.js';
+import { answer } from '../../answers/index.js';
 
 /** @typedef {import('./types.js').StoryHost} StoryHost */
 /** @typedef {import('./types.js').At} At */
@@ -100,6 +101,12 @@ export function start(host) {
     c.read();
     voice();
     contest.showHow();
+    // every press answers: he straightens up to her, a ring at him, the trill and "Challenge accepted!"
+    answer('accept', { x: rival.position.x, z: rival.position.z }, {
+      session, audio: c.audio, scene: host.scene, ground: host.ground, reduced: !!host.reducedMotion,
+      lineId: 'answer.accept.challenge',
+      pose: () => rival.rest('perch', session.cat.position), // (he turns to her when he is idle: a rest, so the show steps just queued are not dropped)
+    });
   }
   /** What interact does where she stands, and its prompt line; the show waits while a job runs. */
   function act(/** @type {At} */ p) {
@@ -112,7 +119,10 @@ export function start(host) {
     const flag = c.saved().step >= 1 && toFlag < L.R.flag;
     if (his && (!flag || toRival <= toFlag)) return { text: rivalLine(), run: meet };
     if (!flag) return null;
-    return { text: contest.practice ? 'E — stop the star hop' : 'E — practise the star hop', run: () => contest.setPractice(!contest.practice) };
+    return { text: contest.practice ? 'E — stop the star hop' : 'E — practise the star hop', run: () => {
+      contest.setPractice(!contest.practice);
+      answer('use', { x: L.FLAG.x, z: L.FLAG.z }, { session, audio: c.audio, scene: host.scene, ground: host.ground, reduced: !!host.reducedMotion, lineId: contest.practice ? 'answer.use.practiceon' : 'answer.use.practiceoff' });
+    } };
   }
   function dress(/** @type {number} */ dt) {
     const phase = contest.show?.phase;
