@@ -38,7 +38,7 @@ export function createScenePlayer(/** @type {{ scene: any, world: any, host: any
     lookZ: shot.cam.lookZ,
     dur: shot.dur,
   }));
-  const totalTime = glimpseStops.reduce((sum, s) => sum + (s.dur ?? 1), 0);
+  const totalTime = glimpseStops.reduce((/** @type {number} */ sum, /** @type {{ dur?: number }} */ s) => sum + (s.dur ?? 1), 0);
   const path = glimpseStops.length > 0 ? createGlimpse(glimpseStops, {
     reduced,
     total: totalTime,
@@ -138,8 +138,8 @@ export function createScenePlayer(/** @type {{ scene: any, world: any, host: any
     }
 
     // Update caption from current shot
-    const currentShot = scene.shots.find((/** @type {any} */ s, /** @type {number} */ i) => {
-      const shotStart = scene.shots.slice(0, i).reduce((sum, shot) => sum + (shot.dur ?? 1), 0);
+    const currentShot = scene.shots.find((/** @type {{ dur?: number, caption?: string }} */ s, /** @type {number} */ i) => {
+      const shotStart = scene.shots.slice(0, i).reduce((/** @type {number} */ sum, /** @type {{ dur?: number }} */ shot) => sum + (shot.dur ?? 1), 0);
       const shotEnd = shotStart + (s.dur ?? 1);
       return elapsed >= shotStart && elapsed < shotEnd;
     });
