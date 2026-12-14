@@ -80,7 +80,7 @@ describe('the channel salts (src/cat/salts.js)', () => {
       listenPaw: 322,
       sleepNod: 326, // added with the sleepy nod
       headBunt: 325, // added with the head-bunt
-      swimBob: 329, // added with the swimmer's head bob (323 went to trotSkip)
+      swimBob: 330, // added with the swimmer's head bob (323 went to trotSkip)
       lick: 333, // added with the lip-lick
       stairHop: 360, // added with the stair descent
     });

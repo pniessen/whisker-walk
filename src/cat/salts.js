@@ -20,7 +20,7 @@
 //   310, 311   round 8 as revised (open PR), paw-bat
 //   310        stair-descent design: clashed with the paw-bat, so it was built on 360 (stairHop)
 // Taken since: 190 (rest, the shared rest event, built with the sploot), 300, 301 (sploot, splootDrift), 322 (listenPaw), 323 (trotSkip), 325 (headBunt),
-// 326 (sleepNod, the sleepy nod before the nap, built), 328 (airSniff, round 10, built: 271 clashes with a drift channel), 329 (swimBob, round 2's swim bob, built:
+// 326 (sleepNod, the sleepy nod before the nap, built), 328 (airSniff, round 10, built: 271 clashes with a drift channel), 330 (swimBob, round 2's swim bob, built:
 // 323 went to trotSkip on main), 340 (napEar, round 3's sleep swivel, built). Any new design takes a free number above that (other queued jobs claim 342 and 355 among others: read the open briefs first).
 export const SALTS = Object.freeze({
   // idlelife.js
@@ -47,8 +47,8 @@ export const SALTS = Object.freeze({
   tailWrap: 170,
   // watchtip.js: which glances swing the tail's tip, and the drift of the swing's size
   watchTip: 320, watchTipDrift: 321,
-  // swimpose.js: the size of a cat's own swimming head bob (329: 323 went to trotskip on main)
-  swimBob: 329,
+  // swimpose.js: the size of a cat's own swimming head bob (330: 323 went to trotskip on main; 329 failed the seed-spread pin)
+  swimBob: 330,
   // airsniff.js (slotted in idlelife.js): 328, as the cat-motion renumber plan says (322 is listenPaw's)
   airSniff: 328,
   // sploot.js: the shared rest event (round 7's slot, built here first), the sploot's own look, and the drift of its hind legs
