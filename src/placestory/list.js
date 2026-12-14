@@ -108,6 +108,12 @@ export const PLACE_STORIES = {
     module: 'src/placestory/venice/index.js',
     load: () => import('./venice/index.js'),
     scenes: () => import('./venice/scenes.js'), // (cut scenes: ?scenes=1 only; src/scenes/run.js)
+    // S5's keepsakes, registered at format 15 (keeps bit 0 is the story told; docs/save-format.md has the bit map). Nothing awards them yet.
+    wear: [
+      { id: 'tideboots', name: 'High-water Boots', slot: 'feet', bit: 1 }, { id: 'goldmask', name: 'Gold Carnival Mask', slot: 'face', bit: 2 },
+      { id: 'moonmask', name: 'Moon Carnival Mask', slot: 'face', bit: 3 }, { id: 'foxmask', name: 'Fox Carnival Mask', slot: 'face', bit: 4 },
+      { id: 'glassbell', name: 'Glass Bell', slot: 'collar', bit: 5 }, { id: 'bellribbon', name: 'Baffo’s Bell-ribbon', slot: 'neck', bit: 6 },
+    ],
     journal: { emoji: '🔔', title: 'The Bell Before Carnival', line: (rec) => (rec.done ? 'The glass bell rings across the lagoon, and the lamps light up at dusk.' : rec.step ? 'An old grey cat waits by an empty bell hook.' : null) },
   },
   woods: {
