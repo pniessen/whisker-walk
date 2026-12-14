@@ -1,5 +1,5 @@
 import { describe, it, expect, afterEach } from 'vitest';
-import { rig, pad, set, find, reset, PAD_BUTTONS } from './helpers/couchrig.js';
+import { rig, pad, set, plugTo, find, reset, PAD_BUTTONS } from './helpers/couchrig.js';
 import { createBackWiring } from '../src/boot/backwiring.js';
 
 afterEach(reset);
@@ -83,7 +83,7 @@ function lostRig(gone) {
   r = menuRig('walk', { padBack });
   const card = () => find(r.doc, 'coop-lost');
   let here = [1 - gone];
-  const send = (down = []) => { set(r, ...here.map((i, n) => pad(i, n === 0 ? down : []))); r.tick(2); };
+  const send = (down = []) => { plugTo(r, ...here.map((i, n) => pad(i, n === 0 ? down : []))); r.tick(2); }; // a pad that sleeps fires its disconnect, as a browser does
   r.press = (b) => { send([b]); send(); };
   r.choose = (i) => { card().children[0].children[2].children[i].click(); r.tick(2); };
   r.wake = () => { here = [gone, 1 - gone]; r.press(X); };
