@@ -32,6 +32,35 @@ export function detectTouch() {
   }
 }
 
+// Add multi-touch safe listeners to action buttons. Touch: fire on touchstart
+// (since click won't fire while another touch is down); click: fire only if not from touch.
+/** @param {HTMLElement[] | NodeListOf<HTMLElement>} buttons @param {Set<number>} firedButtonTouches @param {(name: string) => unknown} onAction */
+function attachButtonListeners(buttons, firedButtonTouches, onAction) {
+  for (const btn of buttons) {
+    const btnEl = /** @type {HTMLElement} */ (btn);
+    const action = /** @type {string} */ (btnEl.dataset.action);
+    btnEl.addEventListener('touchstart', (/** @type {TouchEvent} */ e) => {
+      e.preventDefault();
+      for (const t of e.changedTouches) {
+        firedButtonTouches.add(t.identifier);
+        onAction(action);
+      }
+    }, { passive: false });
+    btnEl.addEventListener('touchend', (/** @type {TouchEvent} */ e) => {
+      for (const t of e.changedTouches) firedButtonTouches.delete(t.identifier);
+    });
+    btnEl.addEventListener('click', (/** @type {PointerEvent} */ e) => {
+      let isTouchClick = false;
+      try {
+        isTouchClick = (/** @type {{ sourceCapabilities?: { firesTouchEvents?: boolean } }} */ (e).sourceCapabilities?.firesTouchEvents) ?? false;
+      } catch {
+        // sourceCapabilities is not always available; allow the click.
+      }
+      if (!isTouchClick) onAction(action);
+    });
+  }
+}
+
 // Some hybrid devices (touchscreen laptops, some tablets in desktop mode)
 // report `pointer: fine` from matchMedia yet still send real touch events.
 // Callers wire this up once at boot; the first touchstart anywhere upgrades
@@ -278,13 +307,10 @@ export function createTouchUI(root, callbacks, opts = /** @type {{ leftHanded?: 
     root.addEventListener(type, (e) => e.preventDefault(), { passive: false });
   }
 
-  for (const btn of wrap.querySelectorAll('.tui-btn')) {
-    btn.addEventListener('click', () => onAction(btn.dataset.action));
-  }
+  const firedButtonTouches = new Set();
+  attachButtonListeners(wrap.querySelectorAll('.tui-btn'), firedButtonTouches, onAction);
   /** @type {HTMLElement} */ (wrap.querySelector('#tui-pause')).addEventListener('click', () => onAction('pause'));
-  for (const btn of wrap.querySelectorAll('.tui-zoom-btn')) {
-    btn.addEventListener('click', () => onAction(btn.dataset.action));
-  }
+  attachButtonListeners(wrap.querySelectorAll('.tui-zoom-btn'), firedButtonTouches, onAction);
 
   return {
     setVisible(v) {

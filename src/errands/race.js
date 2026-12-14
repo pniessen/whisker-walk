@@ -6,7 +6,8 @@
 import { createRace } from '../race.js';
 import { AWARDS } from '../discoveries.js';
 import { payErrand } from './pay.js';
-import { createAnswer } from './answer.js';
+import { createAnswer, errandReact } from './answer.js';
+import { clearRings } from '../answers/index.js';
 import { cuesOn } from '../cues.js';
 import { phrase } from '../clanphrases.js';
 
@@ -28,6 +29,7 @@ export function createRaceErrand(/** @type {RaceCtx} */ ctx) {
   let leg = 0; // the hoop she is heading for
   let legFrom = 0; // how far from it she was when she set out
   const answer = createAnswer(ctx, () => race.group.getObjectByName('racePennant'));
+  const running = () => race.state === 'running';
   const startMarks = cuesOn() ? { flag: /** @type {import('three').Object3D} */ (race.group.getObjectByName('racePennant')), pad: /** @type {import('three').Object3D} */ (race.group.children.find((o) => o.userData.racePad)) } : null;
 
   const toRing = (/** @type {Pt} */ cat) => {
@@ -74,8 +76,8 @@ export function createRaceErrand(/** @type {RaceCtx} */ ctx) {
         if (d > REARM_R) answer.away();
         if (!armed) armed = d > REARM_R;
         else if (d < TOUCH_R && !hidden && ground.sameLevel(cat.x, cat.z, spot.x, spot.z)) {
-          if (blocked()) answer.no({ x: spot.x, y: ground.y(spot.x, spot.z), z: spot.z });
-          else self.begin();
+          if (blocked()) answer.no({ x: spot.x, y: ground.y(spot.x, spot.z), z: spot.z }, phrase('errand.press.later'));
+          else { self.begin(); if (running()) errandReact(ctx, 'accept', { x: spot.x, z: spot.z }, 'answer.accept.race'); }
         }
       } else if (race.state === 'running') {
         const d = toRing(cat);
@@ -92,7 +94,7 @@ export function createRaceErrand(/** @type {RaceCtx} */ ctx) {
       if (startMarks) { startMarks.pad.visible = false; if (race.state === 'idle') startMarks.flag.visible = false; } // ?cues=1: no start mark of its own, the Pillar shows the way
       return race.state;
     },
-    dispose() { race.dispose(); },
+    dispose() { race.dispose(); clearRings(scene); },
   };
   return self;
 }

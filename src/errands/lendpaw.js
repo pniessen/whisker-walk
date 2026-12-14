@@ -12,7 +12,8 @@ import { villagerPos, questMarkerY } from '../critters.js';
 import { placeInMouth, leaveMouth } from '../carrylook.js';
 import { markerMesh, itemMesh, catMesh, drop } from './lendprops.js';
 import { payErrand } from './pay.js';
-import { createAnswer } from './answer.js';
+import { createAnswer, errandReact } from './answer.js';
+import { clearRings } from '../answers/index.js';
 import { cuesOn } from '../cues.js';
 import { phrase } from '../clanphrases.js';
 
@@ -214,8 +215,8 @@ export function createLendErrand(/** @type {LendCtx} */ ctx) {
       else if (stage === 'idle') {
         // (not with something already in her mouth: one thing at a time there)
         if (armed && touching(startAt, deed === 'fetch' ? PERSON_R : TOUCH_R)) {
-          if (blocked() || mouthFull()) answer.no(startAt);
-          else self.start();
+          if (blocked() || mouthFull()) answer.no(startAt, phrase(blocked() ? 'errand.press.later' : 'errand.press.full'));
+          else { self.start(); if (stage !== 'idle') errandReact(ctx, 'accept', { x: startAt.x, z: startAt.z }, 'answer.accept.errand'); }
         }
       } else if (stage === 'seek') {
         if (touching(spot, TOUCH_R)) { quest.accept(); leave('carry', whereFriend(0)); }
@@ -242,7 +243,7 @@ export function createLendErrand(/** @type {LendCtx} */ ctx) {
       }
       return self.state;
     },
-    dispose() { for (const o of made.splice(0)) drop(scene, o); },
+    dispose() { for (const o of made.splice(0)) drop(scene, o); clearRings(scene); },
   };
   return self;
 }

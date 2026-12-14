@@ -13,9 +13,12 @@ import { addTrails } from './pathribbon.js';
 import { tintGround, smoothstep, lerp3, lin } from './dressing.js';
 import * as P from './lakefenplan.js';
 import * as K from './lakefenkit.js';
+import { tread } from './water.js';
 import { ST } from './lakefenstages.js'; // the stage's slot (filled by its chunk, loaded with this one: areas.js)
 
 export { LAKEFEN_NAME, LAKEFEN_BOUNDS, LAKEFEN_SPAWN } from './lakefenplan.js';
+
+tread(P.JETTY, 0.105); // its planks' tops: she walks on them
 
 const SKY = Object.freeze({ top: P.LOOK.top, horizon: P.LOOK.horizon });
 const LIGHT = Object.freeze({
