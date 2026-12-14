@@ -26,6 +26,7 @@ import { stubMesh } from '../src/placestory/neighborhood/props.js';
 import { SAY, story as hoodStory } from '../src/placestory/neighborhood/index.js';
 import { withOffWords, bannedIn } from './helpers/offwords.js';
 import { readSource } from './helpers/readsrc.js';
+import * as ANS from '../src/answers/index.js';
 import { stubCanvasDocument } from './helpers/canvas.js';
 
 const DT = 1 / 20;
@@ -670,4 +671,22 @@ describe('the toast when the mystery is solved', () => {
     const { AWARD } = await import('../src/placestory/neighborhood/index.js');
     expect(discoveryText({ type: 'quest', label: AWARD })).toBe('You solved The Odd Sock Mystery');
   });
+});
+
+// Every press answers (docs/superpowers/specs/2026-12-12-every-press-answers-design.md, slice 3): the two clues she sniffs answer
+// look, with a line near the action (src/answers/index.js, the ledger). A real walk, as the rows above.
+describe('every press answers: the Odd Sock Mystery', () => {
+  it('sniffing the thread on the peg and the line in the dirt answers look, each with its own line', () => {
+    const b = bot(atHome());
+    for (const [spot, text, line] of [[L.PEG, 'E — sniff the thread on the peg', 'A loose strand of wool.'], [L.DRAG_FROM, 'E — sniff the line in the dirt', 'A line dragged through the dirt.']]) {
+      b.go({ x: spot.x - 0.5, z: spot.z + 0.2 });
+      const before = ANS.getLedger()?.count ?? 0;
+      b.press(text);
+      // the sniff answers look with its line; a step that then ends is answered by the cue story's own success (cuestory.js) too
+      expect(ANS.getLedger()?.count).toBeGreaterThan(before);
+      expect(ANS.getLedger()?.recent).toContain('look');
+      expect(ANS.getLedger()?.lastLine).toBe(line);
+    }
+    b.end();
+  }, 90_000);
 });

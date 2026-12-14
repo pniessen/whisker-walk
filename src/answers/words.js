@@ -29,6 +29,15 @@ export const ANSWER_WORDS = Object.freeze({
   'answer.success.sail': 'Off it sails!',
   'answer.notyet.boatkey': 'Not yet: the boat needs its key first.',
   'answer.notyet.key': 'Not that key: try the other one.',
+  // slice 3: the other stories (Neighborhood, Roofs, Seaside, Venice)
+  'answer.take.thing': 'Got it.',
+  'answer.give.back': 'Back where it was.',
+  'answer.give.nest': 'The nest gets a soft new thing.',
+  'answer.give.show': 'The mouse has a good look.',
+  'answer.notyet.wet': 'Too wet, or too big: it comes straight back.',
+  'answer.use.tug': 'The sock shivers.',
+  'answer.look.thread': 'A loose strand of wool.',
+  'answer.look.drag': 'A line dragged through the dirt.',
 });
 
 addPhrases(ANSWER_WORDS);
