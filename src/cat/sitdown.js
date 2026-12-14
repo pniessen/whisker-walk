@@ -24,6 +24,7 @@
 import * as THREE from 'three';
 import { NECK, TAIL } from './torso.js';
 import { placePaw } from './limbs.js';
+import { stretchTail } from './taillay.js';
 import { flutterWings, WING_FLUTTER } from './animator.js';
 import { holdTail } from './taillife.js';
 import { idleClock } from './idlelife.js';
@@ -71,7 +72,7 @@ function targets(out, state) {
 
 // ---- the channels: every number of the pose the move draws part-way ----
 const _inv = new THREE.Matrix4(), _v = new THREE.Vector3();
-const FIXED = 15 + 6 + 4 * 6 + 11 + 3; // body 9, head 6, underside 6, legs 24, tail's turns 11, tail's root 3
+const FIXED = 15 + 6 + 4 * 6 + 11 + 3 + 1; // body 9, head 6, underside 6, legs 24, tail's turns 11, tail's root 3, its links' length 1
 
 /** @param {Obj} cat @returns {number[]} the group of each channel */
 function groupsOf(cat) {
@@ -82,6 +83,7 @@ function groupsOf(cat) {
   g.push(TAIL_LIE); // the tail: its root's lift, then each link's bend and turn
   for (let i = 0; i < 5; i++) g.push(TAIL_LIE, TAIL_ROUND);
   g.push(DROP, DROP, DROP); // the root rides the rump
+  g.push(TAIL_ROUND); // the links' length: a tail wrapped round the paws is longer (tailwrap.js)
   for (let i = 0; i < itemsOf(cat).length; i++) g.push(DROP);
   return g;
 }
@@ -111,6 +113,7 @@ function read(cat, r, a) {
   for (let i = 0; i < 5; i++) { a[n++] = tailPivots[i].rotation.x; a[n++] = tailPivots[i].rotation.y; }
   body.updateMatrix(); // the tail's root, in the body's own frame
   n = get3(a, n, _v.copy(tail.position).applyMatrix4(_inv.copy(body.matrix).invert()));
+  a[n++] = tail.userData.stretch || 1;
   for (let i = 0; i < r.items.length; i++) a[n++] = r.items[i].position.y;
 }
 
@@ -133,6 +136,7 @@ function write(cat, r, a) {
   body.updateMatrix();
   tail.position.copy(_v.set(a[n], a[n + 1], a[n + 2]).applyMatrix4(body.matrix));
   n += 3;
+  stretchTail(tail, tailPivots, a[n++]);
   for (let i = 0; i < r.items.length; i++) r.items[i].position.y = a[n++];
 }
 
@@ -150,7 +154,7 @@ function overGround(cat) {
     const p = tailPivots[i];
     p.updateMatrix();
     _a.setFromMatrixPosition(p.matrix).applyMatrix4(_m); // the link's near end, cat frame
-    _b.set(0, 0, TAIL.LINK).applyMatrix4(p.matrix).applyMatrix4(_m); // and its far end
+    _b.set(0, 0, TAIL.LINK * (tail.userData.stretch || 1)).applyMatrix4(p.matrix).applyMatrix4(_m); // and its far end
     const low = floor - _b.y;
     if (low > 0) {
       _b.sub(_a);

@@ -194,7 +194,7 @@ export function createJobSet(/** @type {SetCtx} */ ctx, /** @type {readonly Reci
     lift(/** @type {Pt} */ cat) {
       if (cur) return cur.lift?.(cat) ?? null;
       const t = troubles.find((x) => dist2d(cat, x.cue.anchor ?? troubleAnchor(x.recipe) ?? cat) <= START_R);
-      return t && !jobBusy(session) ? { line: 'E — help here', then: () => { begin(t.recipe); } } : null;
+      return t && !jobBusy(session) ? { line: 'E — help here', ans: 'help', then: () => { begin(t.recipe); } } : null;
     },
     // a running job answers for itself; else any trouble waiting close by
     hush(/** @type {Pt} */ cat) { return cur ? !!cur.hush?.(cat) : troubles.some((t) => dist2d(cat, troubleAnchor(t.recipe) ?? cat) <= HUSH); },
