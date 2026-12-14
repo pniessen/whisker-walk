@@ -12,8 +12,18 @@ import { createWater } from '../render/water.js';
 import { createGround } from '../ground.js';
 import * as P from './veniceplan.js';
 import { ST } from './venicestages.js'; // the stage's slot (filled by its chunk, loaded with this one: areas.js)
+import { veniceLabels } from './venicewords.js'; // S4: the special places' and finds' names (phrase ids, both word sets)
 
 export { VENICE_NAME, VENICE_BOUNDS, VENICE_SPAWN } from './veniceplan.js';
+
+/** S4: the four special places and the three finds, with their shown names (veniceplan.js SCENICS, FINDS). */
+function s4Things() {
+  const names = veniceLabels();
+  return {
+    scenics: P.SCENICS.map(/** @type {(s: { id: string, x: number, z: number }) => { id: string, x: number, z: number, label: string }} */ ((s) => ({ id: s.id, x: s.x, z: s.z, label: names[s.id] }))),
+    collectibles: P.FINDS.map(/** @type {(c: { id: string, x: number, z: number }) => { id: string, x: number, z: number, label: string }} */ ((c) => ({ id: c.id, x: c.x, z: c.z, label: names[c.id] }))),
+  };
+}
 
 export function build(/** @type {import('three').Scene} */ scene, { water = {} } = /** @type {{ water?: { quality?: string | { name?: string }, reducedMotion?: boolean } }} */ ({})) {
   return withLocalUuids('venice-build', () => {
@@ -49,9 +59,8 @@ export function build(/** @type {import('three').Scene} */ scene, { water = {} }
       waterFx,
       perches: [],
       pois: P.VENICE_POIS.map((p) => ({ ...p })),
-      collectibles: [],
-      scenics: [],
-      goalTypes: Object.freeze(['photo', 'treasure', 'friend', 'play']), // 'play' for yarn spots added in jobs slice
+      ...s4Things(),
+      goalTypes: Object.freeze(['photo', 'treasure', 'friend', 'play', 'scenic', 'collectible']), // 'play' for yarn spots added in jobs slice; S4: the special places and the finds
       tippables: [],
       boxes: [],
       critterSpawns: [],
