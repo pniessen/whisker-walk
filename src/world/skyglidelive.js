@@ -22,8 +22,8 @@ import './skyglidewords.js';
 /** @typedef {{ cat?: CatLike, traversal?: unknown, hopLift?: number, idleTime?: number, perched?: unknown, fight?: unknown }} SessionLike */
 /** @typedef {{ update: (dt: number, t: number, ctx: unknown) => void, jump: (ctx: unknown) => boolean, late: (dt: number, t: number, ctx: unknown) => void, busy: boolean, speed: number | null }} Traversal */
 
-/** @param {{ player?: { pitchMax: number, addOrbit?: (dx: number, dy: number) => void } | null, reducedMotion?: boolean, ground?: { y?: (x: number, z: number) => number } | null }} [ctx] */
-export function createGlideLive({ player = null, reducedMotion = false, ground = null } = {}) {
+/** @param {{ player?: { pitchMax: number, carried?: boolean, addOrbit?: (dx: number, dy: number) => void } | null, reducedMotion?: boolean, ground?: { y?: (x: number, z: number) => number } | null, onJump?: () => void }} [ctx] */
+export function createGlideLive({ player = null, reducedMotion = false, ground = null, onJump } = {}) {
   const gy = (/** @type {number} */ x, /** @type {number} */ z) => (ground?.y ? ground.y(x, z) : 0);
   if (player) { player.pitchMax = GLIDE.pitchMax; player.addOrbit?.(0, 0); } // the cap, and the pitch brought inside it now
   let st = /** @type {ReturnType<typeof startGlide> | null} */ (null);
@@ -43,6 +43,7 @@ export function createGlideLive({ player = null, reducedMotion = false, ground =
     pl.speedFactor = 0;
     session.idleTime = 0;
     if (g.phase === 'done') st = null; // placed on the landing spot: she is standing there
+    if (player) player.carried = !!st; // the arc crosses both rims: the walk's collider push must not drag her off it
   }
 
   const hook = {
@@ -52,7 +53,7 @@ export function createGlideLive({ player = null, reducedMotion = false, ground =
       if (st && ctx?.cat && ctx.player && ctx.session) carry(ctx.cat, ctx.player, ctx.session, dt);
     },
     /** @param {unknown} ctx */
-    jump(ctx) { return st ? true : hookOrig.jump(ctx); }, // a press while she is in the air is swallowed: it can never take a perch
+    jump(ctx) { if (st) return true; onJump?.(); return hookOrig.jump(ctx); }, // a press while she is in the air is swallowed: it can never take a perch (on the ground the place hears it: a hop rings the bell)
     /** @param {number} dt @param {number} t @param {unknown} ctx */
     late(dt, t, ctx) { hookOrig.late(dt, t, ctx); },
   };
@@ -111,6 +112,7 @@ export function createGlideLive({ player = null, reducedMotion = false, ground =
         hookSession.cat.position.set(st.tx, gy(st.tx, st.tz), st.tz);
         st = null;
       }
+      if (player) player.carried = false;
       if (installed && hookSession && hookSession.traversal !== undefined) hookSession.traversal = hookOrig;
       if (hookSession) hookSession.hopLift = 0;
       installed = false;

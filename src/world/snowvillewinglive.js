@@ -55,7 +55,7 @@ const glowSprite = (/** @type {THREE.Texture} */ map, /** @type {number} */ colo
 
 // createWing(ctx) -> { promptAt, interact, credit, update, start, showOn, state, dispose }
 // ctx: { scene, tilly (world/snowvillelife.js's), progression, log, audio, tier, reducedMotion, send (tells the room a show began) }
-/** @param {{ scene: THREE.Object3D, tilly: ReturnType<typeof import('./snowvillelife.js').createTilly>, progression?: ReturnType<typeof import('../progression.js').createProgression> | null, log?: { awardOnce: (id: string, key: string, label: string) => unknown, count?: (key: string) => number, mark?: (key: string) => unknown } | null, audio?: { chime?: () => void } | null, tier?: { shadows?: boolean, name?: string } | null, reducedMotion?: boolean, send?: (ev: { kind: string, elapsed: number }) => void }} ctx */
+/** @param {{ scene: THREE.Object3D, tilly: ReturnType<typeof import('./snowvillelife.js').createTilly>, progression?: ReturnType<typeof import('../progression.js').createProgression> | null, log?: { awardOnce: (id: string, key: string, label: string) => unknown, count?: (key: string) => number, mark?: (key: string) => unknown } | null, audio?: { chime?: () => void } | null, tier?: { shadows?: boolean, name?: string } | null, reducedMotion?: boolean, send?: (ev: { kind: string, elapsed: number }) => void, marksLost?: () => boolean }} ctx */
 export function createWing(ctx) {
   const { scene, tilly, reducedMotion = false } = ctx;
   const progression = ctx.progression ?? null;
@@ -66,7 +66,7 @@ export function createWing(ctx) {
   const rec = () => M.normalize(progression?.state?.snowville);
   const tex = dotTexture();
   const light = /** @type {THREE.PointLight | null} */ (scene.getObjectByName?.('snowville:light') ?? null);
-  const cued = cuesOn(); // ?cues=1: the Pillar marks the village fir, not the glint on top of it
+  const on = cuesOn(), cued = () => on && !ctx.marksLost?.(); // the Pillar marks the village fir, not the glint on top of it (unless the marks never came)
 
   let clock = 0;
   let disposed = false;
@@ -268,7 +268,7 @@ export function createWing(ctx) {
       const flare = now === M.STEP.third ? 1 : 0; // the fire flares up while it is the next thing to do
       flame.material.opacity = (reducedMotion ? 0.55 : 0.5 + 0.12 * Math.sin(t * 9.1) + 0.06 * Math.sin(t * 15.7 + 1)) + 0.25 * flare;
       flame.scale.setScalar((reducedMotion ? 2.4 : 2.4 + 0.25 * Math.sin(t * 7.3)) + flare * (reducedMotion ? 1.4 : 1.4 + 0.6 * Math.sin(t * 3)));
-      beckon.visible = !cued && !par &&(now === M.STEP.warm || now === M.STEP.glow);
+      beckon.visible = !cued() && !par &&(now === M.STEP.warm || now === M.STEP.glow);
       if (beckon.visible) beckon.material.opacity = reducedMotion ? 0.8 : 0.55 + 0.35 * Math.sin(t * 3.1);
       placeShow(k, t, step);
     },

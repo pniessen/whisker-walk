@@ -59,8 +59,8 @@ export function createMarketCues(/** @type {{ scene: THREE.Scene, area?: { keepe
   const under = (/** @type {{ x: number, y: number, z: number }} */ out, /** @type {THREE.Sprite} */ s, /** @type {number} */ drop) => { out.x = s.position.x; out.y = s.position.y - drop; out.z = s.position.z; return out; };
   const asTake = (/** @type {number} */ dt, /** @type {{ x: number, z: number }} */ catPos) => {
     if (!takes) return;
-    takes.set('glove', glove.visible ? under(gloveAt, glove, found?.onGround ? 0.35 : 0.9) : null);
-    takes.set('bell', bell.visible ? under(bellAt, bell, 0.35) : null);
+    takes.set('glove', glove.visible ? under(gloveAt, glove, found?.onGround ? 0.35 : 0.9) : null, { cls: 2, task: 'errand:glove' });
+    takes.set('bell', bell.visible ? under(bellAt, bell, 0.35) : null, { cls: 2, task: 'errand:bell' });
     glove.visible = bell.visible = false;
     takes.update(dt, catPos);
   };
