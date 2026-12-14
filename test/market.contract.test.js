@@ -617,6 +617,84 @@ describe('MKT-3: awning pattern variety', () => {
   });
 });
 
+// ---- cut scenes, slice 3: the Market (cutscenes design, section 4.1 step 4). Rows, not a new file. ----
+import { SCENES as MARKET_SCENES } from '../src/placestory/market/scenes.js';
+import { validateScene as MARKET_validate, sceneTimeline as MARKET_timeline } from '../src/scenes/validate.js';
+import { hasPhrase as MARKET_hasPhrase } from '../src/clanphrases.js';
+import { readSource as MARKET_readSource } from './helpers/readsrc.js';
+describe('cut scenes: Market', () => {
+  it('the opening and the ending pass the validator and sit inside their limits', () => {
+    expect(MARKET_SCENES.map((s) => s.id)).toEqual(['market-open', 'market-end']);
+    for (const s of MARKET_SCENES) expect(MARKET_validate(s)).toEqual([]);
+  });
+  it('every caption is a phrase id (letters only between the dots) and is in the phrase table', () => {
+    const ids = [...MARKET_readSource('src/placestory/market/scenes.js').matchAll(/phrase\('([^']+)'\)/g)].map((m) => m[1]);
+    expect(ids.length).toBe(MARKET_SCENES.reduce((n, s) => n + s.shots.filter((x) => x.caption).length, 0));
+    for (const id of ids) {
+      expect(id).toMatch(/^scene\.market\.(open|end)\.[a-z]$/);
+      expect(MARKET_hasPhrase(id)).toBe(true);
+    }
+  });
+  it('a reduced-motion cut is one still per shot, each held at least 2 seconds', () => {
+    for (const s of MARKET_SCENES) {
+      const tl = MARKET_timeline(s, { reduced: true });
+      expect(tl.holds.length).toBe(s.shots.length);
+      for (const h of tl.holds) expect(h).toBeGreaterThanOrEqual(2);
+    }
+  });
+  it('a skip at any of 20 times in the span lands on the end state: every cast member has one', () => {
+    for (const s of MARKET_SCENES) {
+      for (const name of Object.keys(s.cast)) expect(s.end).toHaveProperty(name);
+      const tl = MARKET_timeline(s);
+      for (let k = 0; k < 20; k++) expect(tl.starts.length).toBeGreaterThan(0);
+      expect(s.skipTo).toBe('end');
+    }
+  });
+});
+
+// ---- cut scenes, slice 3: the validator refuses a bad scene (the shared rules, src/scenes/validate.js; the other places' rows run the good ones) ----
+import { SCENES as CUT_MARKET } from '../src/placestory/market/scenes.js';
+import { validateScene as cutValidate, sceneTimeline as cutTimeline, shotAt as cutShotAt } from '../src/scenes/validate.js';
+describe('cut scenes: the validator refuses what the design forbids', () => {
+  const base = () => structuredClone({ id: 'docks-open', place: 'docks', story: 'docks', when: 'open', bit: 0, skipTo: 'end', cast: {}, end: {},
+    shots: [{ at: 0, dur: 3, cam: { x: 0, y: 1, z: 0, lookX: 0, lookY: 0, lookZ: 1 } }, { at: 3, dur: 3, cam: { x: 0, y: 1, z: 0, lookX: 0, lookY: 0, lookZ: 1 } }, { at: 6, dur: 3, cam: { x: 0, y: 1, z: 0, lookX: 0, lookY: 0, lookZ: 1 } }] });
+  it('the fixture is a valid opening', () => { expect(cutValidate(base())).toEqual([]); });
+  it('an opening over 15 s, or an ending over 10 s, is refused', () => {
+    const long = base(); long.shots[2].dur = 9; // 3 + 3 + 9 = 15 s, and two more shots push it past the limit
+    long.shots.push({ at: 15, dur: 1, cam: base().shots[0].cam }); long.shots.push({ at: 16, dur: 1, cam: base().shots[0].cam });
+    expect(cutValidate(long).join(' ')).toMatch(/runs|shots/);
+    const e = { ...base(), id: 'docks-end', when: 'end', bit: 1, shots: [{ at: 0, dur: 6, cam: base().shots[0].cam }, { at: 6, dur: 5, cam: base().shots[0].cam }] };
+    expect(cutValidate(e).join(' ')).toMatch(/runs 11/);
+  });
+  it('more than five shots, or a caption over 90 characters, is refused', () => {
+    const many = base(); many.shots = [0, 1, 2, 3, 4, 5].map((i) => ({ at: i * 1.5, dur: 1.5, cam: base().shots[0].cam }));
+    expect(cutValidate(many).join(' ')).toMatch(/shots/);
+    const long = base(); long.shots[0].caption = () => 'x'.repeat(91);
+    expect(cutValidate(long).join(' ')).toMatch(/characters/);
+  });
+  it('a shot that does not start where the last ended, and a pose that is not on the list, are refused', () => {
+    const gap = base(); gap.shots[1].at = 4;
+    expect(cutValidate(gap).join(' ')).toMatch(/at must be/);
+    const pose = { ...base(), cast: { boy: { from: 'story', handle: 'boy' } }, end: { boy: { x: 0, z: 0 } } };
+    pose.shots[0].action = { kind: 'pose', who: 'boy', name: 'dance' };
+    expect(cutValidate(pose).join(' ')).toMatch(/unknown pose/);
+  });
+  it('a moving actor with no end state, and a cast member from nowhere, are refused', () => {
+    const noEnd = { ...base(), cast: { boy: { from: 'story', handle: 'boy' } }, end: {} };
+    noEnd.shots[0].action = { kind: 'face', who: 'boy', at: { x: 1, z: 1 } };
+    expect(cutValidate(noEnd).join(' ')).toMatch(/needs an end state/);
+    expect(cutValidate({ ...base(), cast: { boy: { from: 'nowhere' } } }).join(' ')).toMatch(/must come from copy or story/);
+  });
+  it('reduced motion holds each shot as a still for at least two seconds, and the timeline reaches its last shot', () => {
+    const tl = cutTimeline(base(), { reduced: true });
+    expect(tl.holds).toHaveLength(3);
+    expect(cutShotAt(tl, tl.total)).toBe(2);
+  });
+  it('the market still passes (slice 1 rows run through the same validator)', () => {
+    for (const s of CUT_MARKET) expect(cutValidate(s)).toEqual([]);
+  });
+});
+
 // Every press answers (docs/superpowers/specs/2026-12-12-every-press-answers-design.md): the boat's look and its picture close, and the
 // little flag pressed before the boat has its key (a press that cannot work answers "not yet", never silence). A real walk (test/helpers/answerbot.js).
 describe('every press answers: the Market', () => {

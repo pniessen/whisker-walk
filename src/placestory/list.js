@@ -44,6 +44,7 @@ export const PLACE_STORIES = {
   docks: {
     module: 'src/placestory/docks/index.js',
     load: () => import('./docks/index.js'),
+    scenes: () => import('./docks/scenes.js'), // (cut scenes: ?scenes=1 only; src/scenes/run.js)
     wear: [{ id: 'sailorneckscarf', name: 'Sailor’s Neck Scarf', slot: 'neck', bit: 0 }],
     journal: { emoji: '🛶', title: 'Where Does the Supper Go?', line: (rec) => (rec.done ? 'The supper was for the old cat by the upturned boat. Her punt is yours.' : rec.step ? 'Someone quiet takes the supper to the far end of the docks.' : null) },
   },
@@ -55,6 +56,7 @@ export const PLACE_STORIES = {
   park: {
     module: 'src/placestory/park/index.js',
     load: () => import('./park/index.js'),
+    scenes: () => import('./park/scenes.js'), // (cut scenes: ?scenes=1 only; src/scenes/run.js)
     wear: [{ id: 'blackbirdfeather', name: 'Blackbird Feather', slot: 'collar', bit: 0 }],
     journal: { emoji: '🐦', title: 'The Blackbirds’ Tree', line: (rec) => (rec.done ? 'The chicks flew. You kept the nest safe all season.' : rec.step ? 'Two blackbirds are nesting in the oak.' : null) },
   },
@@ -75,6 +77,7 @@ export const PLACE_STORIES = {
   farm: {
     module: 'src/placestory/farm/index.js',
     load: () => import('./farm/index.js'),
+    scenes: () => import('./farm/scenes.js'), // (cut scenes: ?scenes=1 only; src/scenes/run.js)
     wear: [{ id: 'shepherdsbell', name: 'Shepherd’s Bell', slot: 'collar', bit: 0 }],
     journal: { emoji: '🐕', title: 'Gaffer’s Round-up', book: { where: 'The Farm', days: 4, keep: 'Shepherd’s Bell', keepEmoji: '🔔', colour: '#b9823a' }, line: (rec) => (rec.done ? 'All five hens are home. Gaffer gave you his bell.' : rec.step ? `The hens keep getting out. Days of the round-up done: ${rec.step}.` : null) },
   },
@@ -88,6 +91,7 @@ export const PLACE_STORIES = {
   market: {
     module: 'src/placestory/market/index.js',
     load: () => import('./market/index.js'),
+    scenes: () => import('./market/scenes.js'), // (cut scenes: ?scenes=1 only; src/scenes/run.js)
     quiet: ['market-cheese'],
     wear: [{ id: 'brassbuttoncollar', name: 'Brass-button Collar', slot: 'collar', bit: 0 }],
     journal: { emoji: '⛵', title: 'A Button for a Key', line: (rec) => (rec.done ? 'The boy’s boat sails round the fountain with its flag again.' : rec.step ? 'A boy by the fountain is waiting for his boat.' : null) },

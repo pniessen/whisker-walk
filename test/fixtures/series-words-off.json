@@ -6113,6 +6113,21 @@
   "scene.market.open.b": "A boy is waiting for his toy boat.",
   "scene.market.open.c": "He has lost the key. Maybe the stalls can help.",
   "scene.market.end.a": "The boy jumps for joy.",
-  "scene.market.end.b": "The little boat sails, flag up."
+  "scene.market.end.b": "The little boat sails, flag up.",
+  "scene.docks.open.a": "Scraps are left on a plate by the last stall.",
+  "scene.docks.open.b": "A thin grey cat takes a piece and slips away.",
+  "scene.docks.open.c": "Where does the supper go?",
+  "scene.docks.end.a": "The supper is fished out of the canal.",
+  "scene.docks.end.b": "Three cats share it by the old boat. The punt is hers.",
+  "scene.farm.open.a": "The hens are out of their run.",
+  "scene.farm.open.b": "Gaffer is too old to run after them.",
+  "scene.farm.open.c": "Four hens to herd home, and one on the hay stack.",
+  "scene.farm.end.a": "All the hens are home.",
+  "scene.farm.end.b": "Gaffer wags his tail. The round-up is done.",
+  "scene.park.open.a": "A tall oak stands by the fountain.",
+  "scene.park.open.b": "A pair of blackbirds is building a nest in it.",
+  "scene.park.open.c": "She keeps the nest safe, one day at a time.",
+  "scene.park.end.a": "The little ones make their first flight.",
+  "scene.park.end.b": "The blackbirds are the Park’s guides now."
  }
 }

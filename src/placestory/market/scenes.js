@@ -1,7 +1,19 @@
 // Market story scenes: "A Button for a Key" opening and ending.
 // Data only: validated by test, executed by src/scenes/player.js.
 
-import { phrase } from '../../jobs/tools.js';
+import { addPhrases, phrase } from '../../clanphrases.js';
+
+// The captions: the phrase table's lines for these scenes. They join the table when this chunk arrives (addPhrases), so the
+// start-up download does not carry them (cutscenes design, section 4.3). Same text in both word sets: none has a series word.
+export const LINES = Object.freeze({
+  'scene.market.open.a': 'A busy little square.',
+  'scene.market.open.b': 'A boy is waiting for his toy boat.',
+  'scene.market.open.c': 'He has lost the key. Maybe the stalls can help.',
+  'scene.market.end.a': 'The boy jumps for joy.',
+  'scene.market.end.b': 'The little boat sails, flag up.',
+});
+addPhrases(LINES);
+
 
 /** @type {import('../../types/placestory.d.ts').Scene[]} */
 export const SCENES = [
