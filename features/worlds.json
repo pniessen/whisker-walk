@@ -596,8 +596,8 @@
       ],
       "nameKey": "CATALOG.areas.venice.name",
       "region": "other",
-      "storyPlace": false,
-      "storyRecord": null,
+      "storyPlace": true,
+      "storyRecord": "venice",
       "walksKey": "venice"
     },
 
