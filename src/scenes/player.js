@@ -5,11 +5,10 @@
 
 import { createGlimpse } from '../jobs/glimpse.js';
 import { createStoryFrame } from '../placestory/storyframe.js';
-import { phrase } from '../jobs/tools.js';
 import { clearToasts } from '../world/guideroom.js';
 
-/** @type {(opts: { scene: any, world: any, host: any, hudRoot: HTMLElement, onDone?: () => void }) => { update: (dt: number) => void, skip: () => void, dispose: () => void, active: boolean } | null} */
-export function createScenePlayer(/** @type {{ scene: any, world: any, host: any, hudRoot: HTMLElement, onDone?: () => void }} */ opts) {
+/** @type {(opts: { scene: import('../types/placestory.d.ts').Scene, world: import('../types/placestory.d.ts').ScenePlayerWorld, host: import('../types/placestory.d.ts').ScenePlayerHost, hudRoot: HTMLElement, onDone?: () => void }) => { update: (dt: number) => void, skip: () => void, dispose: () => void, active: boolean } | null} */
+export function createScenePlayer(/** @type {{ scene: import('../types/placestory.d.ts').Scene, world: import('../types/placestory.d.ts').ScenePlayerWorld, host: import('../types/placestory.d.ts').ScenePlayerHost, hudRoot: HTMLElement, onDone?: () => void }} */ opts) {
   const { scene, world, host, hudRoot, onDone } = opts;
   if (!scene || !world || !host || !hudRoot) return null;
 
@@ -29,7 +28,7 @@ export function createScenePlayer(/** @type {{ scene: any, world: any, host: any
   }
 
   // Create glimpse for camera with per-stop durations
-  const glimpseStops = scene.shots.map((/** @type {any} */ shot) => ({
+  const glimpseStops = scene.shots.map((/** @type {import('../types/placestory.d.ts').SceneShot} */ shot) => ({
     x: shot.cam.x,
     y: shot.cam.y,
     z: shot.cam.z,
@@ -138,13 +137,13 @@ export function createScenePlayer(/** @type {{ scene: any, world: any, host: any
     }
 
     // Update caption from current shot
-    const currentShot = scene.shots.find((/** @type {{ dur?: number, caption?: string }} */ s, /** @type {number} */ i) => {
+    const currentShot = scene.shots.find((/** @type {{ dur?: number, caption?: () => string }} */ s, /** @type {number} */ i) => {
       const shotStart = scene.shots.slice(0, i).reduce((/** @type {number} */ sum, /** @type {{ dur?: number }} */ shot) => sum + (shot.dur ?? 1), 0);
       const shotEnd = shotStart + (s.dur ?? 1);
       return elapsed >= shotStart && elapsed < shotEnd;
     });
     if (currentShot?.caption) {
-      frame?.caption?.(phrase(currentShot.caption));
+      frame?.caption?.(currentShot.caption());
     } else {
       frame?.caption?.('');
     }
