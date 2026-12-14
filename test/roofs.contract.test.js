@@ -2,7 +2,7 @@
 // Each block below was a test file of its own; a new pass adds rows to a block here (or a new block at the end), not a new file.
 // Counts are CEILINGS: lower them when a pass saves something, never raise them without the reason in the commit.
 // Not here: files that replace src/world/roofs.js with vi.mock (roofsload, roofslifectx) cannot share a file with tests of the real one.
-import { describe, it, expect, vi, beforeAll, afterAll } from 'vitest';
+import { describe, it, expect, vi, beforeAll, afterAll, beforeEach, afterEach } from 'vitest';
 import * as THREE from 'three';
 import { stubCanvasDocument } from './helpers/canvas.js';
 
@@ -1139,5 +1139,94 @@ sharedScene.updateMatrixWorld(true);
       expect(phases.size).toBeGreaterThan(strings.reduce((n, s) => n + s.n, 0) * 0.9);
       setLights(mesh, { evening: 0, walk: 0, still: false, wiresOnly: false });
     });
+  });
+}
+
+// ================= every press answers: the magpie's things (slice 3 of docs/superpowers/specs/2026-12-12-every-press-answers-design.md) =================
+// A real walk on the Rooftops, driven as test/magpiestory.test.js drives it (its bot, shortened): the foil put in the shade answers not
+// yet and keeps the foil, in the sun it answers give; the nest tipped over answers success. The ledger is src/answers/index.js.
+{
+  const { walkHarness, areas, fakeDocument } = await import('./helpers/walkharness.js');
+  const { loadPlaceStory } = await import('../src/placestory/hook.js');
+  const { createInteractions } = await import('../src/game/interactions.js');
+  const { createInteractActions } = await import('../src/game/interactactions.js');
+  const { phrase } = await import('../src/clanphrases.js');
+  const ANS = await import('../src/answers/index.js');
+  const S = await import('../src/placestory/roofs/spots.js');
+  const { THEFT_S } = await import('../src/placestory/roofs/index.js');
+  const DT = 1 / 20;
+  describe('every press answers: the Rooftops', () => {
+    beforeAll(async () => { await areas.ensureAll(['roofs']); await loadPlaceStory('roofs', false); });
+    beforeEach(() => { globalThis.document = fakeDocument(); });
+    afterEach(() => { delete globalThis.document; });
+    const bot = () => {
+      const h = walkHarness({ save: (p) => {
+        p.state.jobs = { last: {}, done: { 'roofs-long-leap': 1 }, album: {} };
+        p.setTutorialFirst('done'); p.state.unlocked.areas.push('roofs'); p.setArea('roofs'); p.state.trialRule = 1;
+        p.state.catStats.tabby = { grow: { speed: 0, agility: 1.5, stealth: 0, senses: 0, courage: 0, heart: 0 }, skills: ['long-leap'] }; // (held: the foil is hers to carry)
+      } });
+      h.w.startWalk({ areaOverride: 'roofs' });
+      const session = h.getSession();
+      const prompts = [];
+      const player = {
+        speed: 0, stalking: false, zooming: false, inWater: false, swimming: false, perchY: 0, inputActive: false, canFloat: false,
+        forward: () => new THREE.Vector3(0, 0, -1), halt() {}, pounce() {},
+      };
+      const common = {
+        player, progression: h.progression, log: { awardOnce: () => 0, award: () => 0, count: () => 0 },
+        hud: { setPrompt: (t) => prompts.push(t), toast() {}, setObjective() {}, setBadges() {}, setCamera() {} },
+        audio: { trill() {}, pounceWhoosh() {}, landThump() {}, chime() {}, whiskerPing() {} }, catVoice() {}, petNameFor: () => 'x',
+      };
+      const api = createInteractions({ MP: false, pid: 'me', getCloud: () => null, getPsecret: () => null, getSession: () => session, getIsTouch: () => false, snapPhoto() {}, completeBoop() {}, ...common });
+      createInteractActions({ getSession: () => session, ...common });
+      if (session.strayCats) session.strayCats.nearest = () => null;
+      session.critters.list.length = 0;
+      session.secrets.list.length = 0;
+      let t = 0;
+      const frames = (seconds = DT) => {
+        for (let s = 0; s < seconds - 1e-9; s += DT) {
+          t += DT;
+          session.story?.update(DT, t, session.cat.position);
+          session.carry.items.update(DT);
+        }
+      };
+      const go = (p) => { session.perched = null; player.perchY = 0; session.cat.position.set(p.x, p.y ?? session.ground.y(p.x, p.z), p.z); frames(); };
+      const press = (expected) => {
+        api.updateInteractions(session);
+        expect(session.prompt?.kind === 'story' ? prompts.at(-1) : null).toBe(expected);
+        api.handleInteract(session);
+        frames();
+      };
+      // the magpie's theft comes first (the story offers nothing until it is over, as magpiestory.test.js's theft() waits)
+      go({ x: 0, y: S.WAREHOUSE_Y, z: -30 });
+      frames(THEFT_S + 6);
+      return { h, go, press, end: () => h.w.endWalk() };
+    };
+
+    it('the foil put in the shade answers not yet (the foil stays in her mouth); the foil put in the sun answers give', () => {
+      const b = bot();
+      b.go(S.FOIL_AT);
+      // (a press may also be followed by the cue story's own success when its step ends: so the press's kind is in the recent kinds, not last)
+      b.press(phrase('magpie.take', phrase('magpie.foil')));
+      expect(ANS.getLedger()?.recent).toContain('take');
+      b.go(S.FOIL_SPOTS[1]);
+      b.press(phrase('magpie.foil.put'));
+      expect(ANS.getLedger()?.recent).toContain('notyet');
+      expect(ANS.getLedger()?.lastLine).toBe('Not in the shade: find a bright spot.');
+      b.go(S.FOIL_SPOTS[S.SUN]);
+      b.press(phrase('magpie.foil.put'));
+      expect(ANS.getLedger()?.recent).toContain('give');
+      expect(ANS.getLedger()?.lastLine).toBe('The foil flashes in the light.');
+      b.end();
+    }, 90_000);
+
+    it('tipping the nest over answers success, with its line', () => {
+      const b = bot();
+      b.go({ x: S.NEST.x - 0.9, y: S.HIGH_Y, z: S.NEST.z });
+      b.press(phrase('magpie.tip'));
+      expect(ANS.getLedger()?.lastKind).toBe('success');
+      expect(ANS.getLedger()?.lastLine).toBe('Over it goes!');
+      b.end();
+    }, 90_000);
   });
 }
