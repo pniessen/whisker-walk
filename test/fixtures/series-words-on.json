@@ -6040,6 +6040,11 @@
   "bday.wish": "Make a wish! 🎂",
   "bday.photo": "My birthday 2026",
   "bday.photoSaved": "📸 Saved to your Album!",
-  "frame.skipHint": "tap to skip"
+  "frame.skipHint": "tap to skip",
+  "scene.market.open.a": "A busy little square.",
+  "scene.market.open.b": "A boy is waiting for his toy boat.",
+  "scene.market.open.c": "He has lost the key. Maybe the stalls can help.",
+  "scene.market.end.a": "The boy jumps for joy.",
+  "scene.market.end.b": "The little boat sails, flag up."
  }
 }
