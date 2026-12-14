@@ -9,12 +9,17 @@ import { makeDom, makeRig } from './helpers/joblive.js';
 stubCanvasDocument();
 const { MOMENTS, TWO_GIVE_UP, createTwoRule } = await import('../src/jobs/needstwo.js');
 const { needsTwoOn, needsTwoField, needsTwoAgreed, setNeedsTwoForced } = await import('../src/jobs/needstwoflag.js');
-const { loadTwo, jobTwoKit, RECIPES_BY_PLACE } = await import('../src/jobs/places/registry.js');
+const { loadTwo, loadPlace, jobTwoKit, RECIPES_BY_PLACE } = await import('../src/jobs/places/registry.js');
 const { startJob } = await import('../src/jobs/live.js');
 const { createJobSet } = await import('../src/jobs/notice.js');
 const { isWalkableAt } = await import('../src/player.js');
 const places = { farm: await import('../src/world/farm.js'), docks: await import('../src/world/docks.js'), park: await import('../src/world/park.js') };
+// Venice (S4): its two-cat moments, its recipes and its stage (the place is built only after its stage loads)
+const { loadVeniceStages } = await import('../src/world/venicestages.js');
+await loadVeniceStages();
+places.venice = await import('../src/world/venice.js');
 await loadTwo();
+await loadPlace('venice');
 
 const recipeOf = (id) => { const r = RECIPES_BY_PLACE[id.split('-')[0]].find((x) => x.id === id); return typeof r.resolve === 'function' ? r.resolve(1) : r; };
 const at = (p) => ({ x: p.x, y: 0, z: p.z });
@@ -63,9 +68,9 @@ describe('the rule', () => {
 });
 
 describe('the three places', () => {
-  it('are three jobs in three places, never at the first step, with the marks within couch reach (under the 8 m follow)', () => {
+  it('are one job in each of four places (Docks, Farm, Park, Venice), never at the first step, with the marks within couch reach (under the 8 m follow)', () => {
     const ids = Object.keys(MOMENTS);
-    expect(new Set(ids.map((i) => i.split('-')[0])).size).toBe(3);
+    expect(new Set(ids.map((i) => i.split('-')[0])).size).toBe(4);
     for (const id of ids) {
       const m = MOMENTS[id];
       expect(m.step).toBeGreaterThan(0);
