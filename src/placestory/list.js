@@ -42,6 +42,7 @@ export const PLACE_STORIES = {
   lighthouse: {
     module: 'src/placestory/lighthouse/index.js',
     load: () => import('./lighthouse/index.js'),
+    scenes: () => import('./lighthouse/scenes.js'), // (cut scenes: ?scenes=1 only; src/scenes/run.js)
     journal: { emoji: '🧺', title: 'Gull Rock', line: (rec) => (rec.done ? 'Pebble rode home in the basket.' : null) },
   },
   docks: {
@@ -54,6 +55,7 @@ export const PLACE_STORIES = {
   roofs: {
     module: 'src/placestory/roofs/index.js',
     load: () => import('./roofs/index.js'),
+    scenes: () => import('./roofs/scenes.js'), // (cut scenes: ?scenes=1 only; src/scenes/run.js)
     journal: { emoji: '🔔', title: 'The Magpie’s Stash', line: (rec) => (rec.done ? 'The bell is home and the weathercock is back on the tower.' : rec.step ? 'A magpie stole the pigeons’ bell.' : null) },
   },
   park: {
@@ -67,6 +69,7 @@ export const PLACE_STORIES = {
   greenhouse: {
     module: 'src/placestory/greenhouse/index.js',
     load: () => import('./greenhouse/index.js'),
+    scenes: () => import('./greenhouse/scenes.js'), // (cut scenes: ?scenes=1 only; src/scenes/run.js)
     wear: [{ id: 'bloompin', name: 'Moonflower Pin', slot: 'collar', bit: 0 }],
     journal: { emoji: '🦔', title: 'The Moonflower', line: (rec) => (rec.done ? '● ● ● ● The flower opened, and Teasel is your friend. Keepsake: a Moonflower Pin 🌸 (to wear)' : rec.step ? `${Array.from({ length: 4 }, (_, i) => (i < rec.step ? '●' : '○')).join(' ')} A hedgehog is waiting for a flower that has never opened.` : null) },
   },
@@ -74,6 +77,7 @@ export const PLACE_STORIES = {
   seaside: {
     module: 'src/placestory/seaside/index.js',
     load: () => import('./seaside/index.js'),
+    scenes: () => import('./seaside/scenes.js'), // (cut scenes: ?scenes=1 only; src/scenes/run.js)
     journal: { emoji: '🪵', title: 'The Driftwood Raft', line: (rec) => (rec.step >= 2 ? 'The planks are on your raft.' : rec.step ? 'You dug an old raft out of the sand.' : null) },
   },
   // Gaffer's Round-up (the Farm's bonus episode): only with ?roundup=1 (hook.js storyRow; src/roundupflag.js). The Farm's own record.
@@ -88,6 +92,7 @@ export const PLACE_STORIES = {
   snowville: {
     module: 'src/placestory/snowville/index.js',
     load: () => import('./snowville/index.js'),
+    scenes: () => import('./snowville/scenes.js'), // (cut scenes: ?scenes=1 only; src/scenes/run.js)
     wear: [{ id: 'haresscarf', name: 'Hare’s Scarf', slot: 'neck', bit: 0 }],
     journal: { emoji: '🐇', title: 'Pocket and the Snow', book: { where: 'Snowville', days: 5, keep: 'Hare’s Scarf', keepEmoji: '🧣', colour: '#5b86b0' }, line: (rec) => (rec.done ? 'Pocket and the little fox found you. She gave you her scarf.' : rec.step ? `A shy hare keeps hiding. Days of the game done: ${rec.step}.` : null) },
   },
@@ -102,6 +107,7 @@ export const PLACE_STORIES = {
   venice: {
     module: 'src/placestory/venice/index.js',
     load: () => import('./venice/index.js'),
+    scenes: () => import('./venice/scenes.js'), // (cut scenes: ?scenes=1 only; src/scenes/run.js)
     journal: { emoji: '🔔', title: 'The Bell Before Carnival', line: (rec) => (rec.done ? 'The glass bell rings across the lagoon, and the lamps light up at dusk.' : rec.step ? 'An old grey cat waits by an empty bell hook.' : null) },
   },
   woods: {
