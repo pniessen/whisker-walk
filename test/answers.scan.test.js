@@ -9,8 +9,8 @@ import { readSource } from './helpers/readsrc.js';
 // or a prompt line (`text: 'E — …'`). An act answers when its block (up to the next act, at most 40 lines; a named `run:` one level into its
 // function) calls answer() or a function marked /** @answers */.
 //
-// SLICE 2: still REPORT-ONLY. The offender count is printed and written to docs/press-answers-list.md by hand; this test does not fail on
-// an offender. A stale allowlist entry (test/answers.allow.json) does fail: the list only shrinks.
+// SLICE 3: still REPORT-ONLY (slice 4 flips it). The offender count is printed and written to docs/press-answers-list.md by hand; this test
+// does not fail on an offender. Slice 3 did not change the scan itself; docs/press-answers-list.md lists what it cannot see. A stale allowlist entry (test/answers.allow.json) does fail: the list only shrinks.
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const allow = JSON.parse(readFileSync(join(root, 'test/answers.allow.json'), 'utf8'));
 
@@ -63,7 +63,7 @@ describe('every-press-answers scan', () => {
     expect(acts.length).toBeGreaterThan(0);
   });
 
-  it('report: prints the offenders (slice 2, report-only: this does not fail on one)', () => {
+  it('report: prints the offenders (slice 3, report-only: this does not fail on one)', () => {
     console.info(`press answers: ${acts.length} acts in ${doorFiles().length} doors, ${offenders.length} without an answer`);
     for (const o of offenders) console.info(`  ${o.file}:${o.line} ${o.act}`);
     expect(offenders).toBeDefined();
