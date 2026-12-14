@@ -3,14 +3,15 @@ import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { readSource } from './helpers/readsrc.js';
+import { WALK_KINDS } from '../src/answers/walkkinds.js';
 
 // Every-press-answers scan (docs/superpowers/specs/2026-12-12-every-press-answers-design.md, section 3.2 (b)). It reads the doors a press
 // goes through (the walk's own E prompts, the starred errands, the place stories) and finds each act by its shape: a prompt kind branch,
 // or a prompt line (`text: 'E — …'`). An act answers when its block (up to the next act, at most 40 lines; a named `run:` one level into its
 // function) calls answer() or a function marked /** @answers */.
 //
-// SLICE 2: still REPORT-ONLY. The offender count is printed and written to docs/press-answers-list.md by hand; this test does not fail on
-// an offender. A stale allowlist entry (test/answers.allow.json) does fail: the list only shrinks.
+// SLICE 4: FAIL MODE. An act with no answer fails unless test/answers.allow.json names it, with a written reason. The runtime net (src/answers,
+// answerWalk) stays on in play as a safety net. docs/press-answers-list.md lists what the scan can and cannot see. A stale allowlist entry fails (the list only shrinks).
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const allow = JSON.parse(readFileSync(join(root, 'test/answers.allow.json'), 'utf8'));
 
@@ -63,10 +64,27 @@ describe('every-press-answers scan', () => {
     expect(acts.length).toBeGreaterThan(0);
   });
 
-  it('report: prints the offenders (slice 2, report-only: this does not fail on one)', () => {
-    console.info(`press answers: ${acts.length} acts in ${doorFiles().length} doors, ${offenders.length} without an answer`);
-    for (const o of offenders) console.info(`  ${o.file}:${o.line} ${o.act}`);
-    expect(offenders).toBeDefined();
+  it('fails on an act with no answer that the allowlist does not excuse (slice 4: fail mode)', () => {
+    const groups = Array.isArray(allow.groups) ? allow.groups : [];
+    const excused = (/** @type {{ file: string, line: number }} */ o) => groups.some((g) => g.file === o.file && Object.keys(g.items ?? {}).some((loc) => String(o.line) === loc.split(':').pop()));
+    const bad = offenders.filter((o) => !excused(o)).map((o) => `${o.file}:${o.line} ${o.act}`);
+    expect(bad, 'every press answers, or is excused in test/answers.allow.json with a reason').toEqual([]);
+  });
+
+  it('every prompt kind the walk\'s own E reads is either a row in src/answers/walkkinds.js or answered where it is handled', () => {
+    const handled = new Set(['tip', 'tip-gnome', 'quest-accept', 'quest-complete', 'clan-patrol', 'clan-bye', 'kitten', 'boop', 'star', 'story']); // answered in the branch by say(), or by the star press
+    const kinds = scanFile('src/game/interacthandle.js').map((a) => a.act).filter((k) => !handled.has(k));
+    const missing = kinds.filter((k) => !(k in WALK_KINDS));
+    expect(missing, 'a new prompt kind needs a row in walkkinds.js').toEqual([]);
+  });
+
+  it('the errand starts and the job prompts answer: the touch start, the not-now, the job tags', () => {
+    expect(readSource('src/errands/markerrand.js')).toMatch(/errandReact\(ctx, 'accept'/);
+    expect(readSource('src/errands/race.js')).toMatch(/errandReact\(ctx, 'accept', \{ x: spot.x/);
+    expect(readSource('src/errands/lendpaw.js')).toMatch(/errandReact\(ctx, 'accept'/);
+    expect(readSource('src/errands/answer.js')).toMatch(/errandReact\(ctx, 'notyet'/);
+    expect(readSource('src/jobs/lift.js')).toMatch(/ans: 'catch'/);
+    expect(readSource('src/jobs/notice.js')).toMatch(/ans: 'help'/);
   });
 
   it('a stale allowlist entry fails (the list only shrinks)', () => {

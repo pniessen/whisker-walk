@@ -7,6 +7,8 @@ import { payErrand } from './pay.js';
 import { createAnswer } from './answer.js';
 import { cuesOn } from '../cues.js';
 import { phrase } from '../clanphrases.js';
+import { errandReact } from './answer.js';
+import { clearRings } from '../answers/index.js';
 
 export const TOUCH_R = 1.2; // metres: she is at the mark
 export const REARM_R = 2.5; // she must leave it this far before touching it starts another
@@ -55,6 +57,7 @@ export function createMarkErrand(
     mark.visible = false;
     ctx.audio?.trill?.(0.4, 1.7);
   }
+  const running = () => state === 'running';
   function finish() {
     state = 'done';
     rest = 0;
@@ -86,8 +89,8 @@ export function createMarkErrand(
         if (d > REARM_R) answer.away();
         if (!armed) armed = d > REARM_R;
         else if (d < TOUCH_R && ground.sameLevel(cat.position.x, cat.position.z, spot.x, spot.z)) {
-          if (blocked()) answer.no(mark.position);
-          else start();
+          if (blocked()) answer.no({ x: mark.position.x, z: mark.position.z }, phrase('errand.press.later'));
+          else { start(); if (running()) errandReact(ctx, 'accept', { x: mark.position.x, z: mark.position.z }, 'answer.accept.errand'); }
         }
       } else if (state === 'running') {
         const r = parts.run(dt);
@@ -102,6 +105,7 @@ export function createMarkErrand(
     },
     dispose() {
       drop(scene, mark);
+      clearRings(scene);
       parts.dispose?.();
     },
   };

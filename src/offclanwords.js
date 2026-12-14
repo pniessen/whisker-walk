@@ -258,12 +258,7 @@ export const PHRASES = Object.freeze({
 
   // ---- cut scenes: story openings and endings (slice 1) ----
   // Market: "A Button for a Key" opening
-  'scene.market.open.a': 'A busy little square.',
-  'scene.market.open.b': 'A boy is waiting for his toy boat.',
-  'scene.market.open.c': 'He has lost the key. Maybe the stalls can help.',
   // Market: "A Button for a Key" ending
-  'scene.market.end.a': 'The boy jumps for joy.',
-  'scene.market.end.b': 'The little boat sails, flag up.',
 });
 
 // Entries for tutorialwords.js ids (the guided walk, the hints, the home

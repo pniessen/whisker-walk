@@ -664,3 +664,92 @@ describe('Venice S4: things to do between jobs', () => {
     expect(createTwoRule(calm).step(1.2, [on(calm.marks[0])]).done).toBe(false);
   });
 });
+
+// Every press answers (docs/superpowers/specs/2026-12-12-every-press-answers-design.md, slice 3): the story's lamp answers success and the
+// cord answers take, each at the thing with its line (src/answers/index.js, the ledger). A fake host: the story's own prompt() and interact().
+describe('every press answers: the Venice story', () => {
+  // The story's rules (src/placestory/venice/rules.js) take a press only at the step before its day's (lightLamp wants step 0, pickUpCord
+  // step 1 ...), so on the days the prompt shows, the press is refused and nothing changes. Each refused press answers "not yet" (a press
+  // is never silent); the off-by-one is the owner's to decide (docs/superpowers/specs/2026-12-12-every-press-answers-design.md, slice 3).
+  const host = (step) => {
+    const rec = { step, done: 0, flags: 0, keeps: 0, best: [0, 0, 0, 0], time: [0, 0, 0, 0], slot: [0, 0, 0, 0, 0, 0, 0, 0] };
+    const audio = { trill() {}, chime() {}, tick() {}, peep() {}, findChime() {}, landThump() {} };
+    return {
+      rec,
+      record: () => rec,
+      setFlags: (f) => { rec.flags = f; },
+      advance: (s) => { rec.step = s; return true; },
+      setSlot: (i, v) => { rec.slot[i] = v; return true; },
+      finish: () => true,
+      keep: () => true,
+      session: { cat: { position: new THREE.Vector3() }, fx: { burst() {} } },
+      scene: new THREE.Scene(),
+      ground: { y: () => 0 },
+      reducedMotion: false,
+      walk: { audio },
+    };
+  };
+  it('a lamp press on day one is offered, refused by the rules, and answered not yet; the story does not move', async () => {
+    const { story } = await import('../src/placestory/venice/index.js');
+    const L = await import('../src/placestory/venice/layout.js');
+    const ANS = await import('../src/answers/index.js');
+    const h = host(1);
+    const s = story.start(h);
+    expect(s.prompt(L.LAMPS[0])).toMatch(/to light the lamp/);
+    s.interact();
+    expect(ANS.getLedger()?.lastKind).toBe('notyet');
+    expect(ANS.getLedger()?.lastLine).toBe('Not yet: try something else.');
+    expect(h.rec.step).toBe(1);
+  });
+  it('a cord press on day two is offered, refused by the rules, and answered not yet; the story does not move', async () => {
+    const { story } = await import('../src/placestory/venice/index.js');
+    const L = await import('../src/placestory/venice/layout.js');
+    const ANS = await import('../src/answers/index.js');
+    const h = host(2);
+    const s = story.start(h);
+    expect(s.prompt(L.WELL)).toMatch(/to pick up the cord/);
+    s.interact();
+    expect(ANS.getLedger()?.lastKind).toBe('notyet');
+    expect(h.rec.step).toBe(2);
+  });
+});
+
+// ---- cut scenes, slice 4b: Venice (cutscenes design, section 4.1 step 4). Rows, not a new file. ----
+import { SCENES as CUTS_VENICE_SCENES } from '../src/placestory/venice/scenes.js';
+import { validateScene as CUTS_VENICE_validate, sceneTimeline as CUTS_VENICE_timeline, shotAt as CUTS_VENICE_shotAt } from '../src/scenes/validate.js';
+import { hasPhrase as CUTS_VENICE_hasPhrase } from '../src/clanphrases.js';
+import { readSource as CUTS_VENICE_read } from './helpers/readsrc.js';
+describe('cut scenes: Venice', () => {
+  it('the scenes pass the validator and sit inside their limits', () => {
+    expect(CUTS_VENICE_SCENES.map((s) => s.id)).toEqual(["venice-open","venice-end"]);
+    for (const s of CUTS_VENICE_SCENES) expect(CUTS_VENICE_validate(s)).toEqual([]);
+  });
+  it('every caption is a phrase id (letters only between the dots) and is in the phrase table', () => {
+    const found = [...CUTS_VENICE_read('src/placestory/venice/scenes.js').matchAll(/phrase\('([^']+)'\)/g)].map((m) => m[1]);
+    expect(found.length).toBe(CUTS_VENICE_SCENES.reduce((n, s) => n + s.shots.filter((x) => x.caption).length, 0));
+    for (const id of found) {
+      expect(id).toMatch(/^scene\.venice\.(open|end)\.[a-z]$/);
+      expect(CUTS_VENICE_hasPhrase(id)).toBe(true);
+    }
+  });
+  it('a reduced-motion cut is one still per shot, each held at least 2 seconds', () => {
+    for (const s of CUTS_VENICE_SCENES) {
+      const tl = CUTS_VENICE_timeline(s, { reduced: true });
+      expect(tl.holds.length).toBe(s.shots.length);
+      for (const h of tl.holds) expect(h).toBeGreaterThanOrEqual(2);
+    }
+  });
+  it('a skip at any of 20 times in the span lands on the end state: the last shot is where it goes', () => {
+    for (const s of CUTS_VENICE_SCENES) {
+      for (const name of Object.keys(s.cast)) expect(s.end).toHaveProperty(name);
+      const tl = CUTS_VENICE_timeline(s);
+      expect(tl.starts.length).toBe(s.shots.length);
+      // 21 times across the span: the shot on screen starts at the first and ends on the last, and never goes back
+      const seen = Array.from({ length: 21 }, (_, k) => CUTS_VENICE_shotAt(tl, (tl.total * k) / 20));
+      expect(seen[0]).toBe(0);
+      expect(seen[20]).toBe(s.shots.length - 1);
+      expect(seen).toEqual([...seen].sort((a, b) => a - b));
+      expect(s.skipTo).toBe('end');
+    }
+  });
+});

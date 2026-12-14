@@ -36,6 +36,8 @@ import { memoryStorage as fakeStorage } from './helpers/storage.js';
 import { GATE_REACH, GATE_PREFETCH_REACH } from '../src/gateways.js';
 import { discoveryText } from '../src/ui/hud.js';
 import { readSource } from './helpers/readsrc.js';
+import * as ANS from '../src/answers/index.js';
+import { walkRow } from '../src/answers/walkkinds.js';
 
 // src/game/* had no test coverage at all before this file — the module carve-
 // out out of main.js was verified by mechanical diff and a browser smoke run.
@@ -4847,5 +4849,79 @@ describe('every press answers: the walk\'s own prompts', () => {
 
   it('without an answer function a press still does its work (the walk before the chunk arrives)', () => {
     expect(() => press(base('quest-accept', {}, { quest: { accept() {}, texts: { offer: 'o', objective: 'x' } }, questGiver: {}, questObject: null }), { answer: undefined })).not.toThrow();
+  });
+});
+
+// Every press answers, slice 4 (docs/superpowers/specs/2026-12-12-every-press-answers-design.md): the walk's own prompts that the slice had
+// not answered (dig, find, rest, the job lifts, drop and the rest) go through answerWalk (src/answers/index.js, the table in walkkinds.js).
+// The outcome is the answer: a dig with nothing buried, a rest already on and a full mouth answer not yet; a job's lift answers by its tag.
+describe('every press answers: the walk\'s own presses, slice 4', () => {
+  const pressWalk = (/** @type {Record<string, unknown>} */ s, /** @type {Record<string, unknown>} */ extra = {}) => {
+    const answerWalk = vi.fn();
+    const d = { log: { awardOnce: () => 1, award: () => 1 }, hud: { toast() {}, setObjective() {}, setPoints() {} }, audio: {}, catVoice() {}, progression: { setKittenStage() {} }, doPounce: vi.fn(), answerWalk, ...extra };
+    handleInteract(/** @type {never} */ (s), /** @type {never} */ (d));
+    return { answerWalk, d };
+  };
+  const cat = { x: 1, y: 0, z: 2 };
+  const base = (/** @type {string} */ kind, /** @type {unknown} */ data = {}, /** @type {Record<string, unknown>} */ more = {}) => ({
+    prompt: { kind, data }, fight: false, rest: null, cat: { position: cat }, critters: { dismayNear() {} }, net: null, playerId: 'me', scene: null, fx: { burst() {} }, ...more,
+  });
+
+  it('dig: a treasure answers take (leaving the mark); nothing buried answers not yet', () => {
+    const found = pressWalk(base('dig', {}, { scent: { digAt: () => ({ id: 't1', x: 1, z: 2 }) } }), { leaveMark: vi.fn(() => true) });
+    expect(found.answerWalk).toHaveBeenCalledWith(expect.objectContaining({ prompt: expect.objectContaining({ kind: 'dig' }) }));
+    const empty = pressWalk(base('dig', {}, { scent: { digAt: () => null } }));
+    expect(empty.answerWalk).toHaveBeenCalledWith(expect.anything(), false);
+  });
+
+  it('collect: a find the paws can hold answers take; full paws answer not yet and take nothing', () => {
+    const meshes = new Map([['c1', { position: cat }]]);
+    const full = pressWalk(base('collect', { id: 'c1', label: 'a shell' }, { walk: { carried: 2, carryCap: 2 }, collectibleMeshes: meshes, scene: { remove() {} } }));
+    expect(full.answerWalk).toHaveBeenCalledWith(expect.anything(), false);
+    expect(meshes.has('c1')).toBe(true);
+    const got = pressWalk(base('collect', { id: 'c1', label: 'a shell' }, { walk: { carried: 0, carryCap: 2 }, collectibleMeshes: new Map([['c1', { position: cat }]]), scene: { remove() {} } }));
+    expect(got.answerWalk).toHaveBeenCalledWith(expect.anything());
+  });
+
+  it('rest: a rest already on answers not yet and starts nothing', () => {
+    const r = pressWalk(base('rest', { kind: 'nap' }, { rest: { kind: 'drink' } }));
+    expect(r.answerWalk).toHaveBeenCalledWith(expect.anything(), false);
+  });
+
+  it('drop and the job\'s lift: the walk answers, and a lift answers by the job\'s own tag (its family)', () => {
+    const putDownCarried = vi.fn();
+    const drop = pressWalk(base('drop'), { putDownCarried });
+    expect(putDownCarried).toHaveBeenCalled();
+    expect(drop.answerWalk).toHaveBeenCalledWith(expect.anything());
+    const doLift = vi.fn();
+    const lift = pressWalk(base('lift', { ans: 'help' }), { doLift });
+    expect(doLift).toHaveBeenCalled();
+    expect(lift.answerWalk).toHaveBeenCalledWith(expect.anything());
+  });
+
+  it('the table: a success and its not-yet are the family, the line and whether the press has its own sound', () => {
+    expect(walkRow('lift', { ans: 'catch' }, true)).toEqual({ family: 'success', lineId: 'answer.success.catch', own: false });
+    expect(walkRow('lift', { ans: 'help' }, true)).toEqual({ family: 'accept', lineId: 'answer.accept.help', own: false });
+    expect(walkRow('farm', { kind: 'milk' }, true)?.lineId).toBe('answer.use.milk');
+    expect(walkRow('drop', {}, false)).toEqual({ family: 'notyet', lineId: 'answer.notyet.else', own: false });
+    expect(walkRow('scratch', {}, true)?.own).toBe(true);
+    expect(walkRow('no-such-kind', {}, true)).toBeNull();
+  });
+
+  it('answerWalk moves the ledger: the give family plays its chime at the press and its line; a refusal plays the not-yet at the cat', () => {
+    const before = ANS.getLedger()?.count ?? 0;
+    const burst = vi.fn();
+    const audio = { chime: vi.fn(), peep: vi.fn(), playTune: vi.fn() };
+    const session = { prompt: { kind: 'drop', data: {} }, cat: { position: cat }, fx: { burst }, scene: { add() {}, remove() {} }, ground: null, reducedMotion: false };
+    ANS.answerWalk(/** @type {never} */ (session), true, audio);
+    expect(ANS.getLedger()?.count).toBe(before + 1);
+    expect(ANS.getLedger()?.lastKind).toBe('give');
+    expect(ANS.getLedger()?.lastLine).toBe('Put down.');
+    expect(audio.chime).toHaveBeenCalledTimes(1);
+    expect(audio.peep).not.toHaveBeenCalled();
+    expect(burst).toHaveBeenCalled();
+    ANS.answerWalk(/** @type {never} */ (session), false, audio);
+    expect(ANS.getLedger()?.lastKind).toBe('notyet');
+    expect(audio.playTune).toHaveBeenCalledTimes(1);
   });
 });

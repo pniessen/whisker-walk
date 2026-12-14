@@ -1,5 +1,6 @@
 // Venice S3: "The Bell Before Carnival" (the place story, four days). Read the design spec section 3.
 import { venetiaCue } from './cue.js';
+import { storyAnswers } from '../../answers/index.js';
 import { readState, slotsOf, dayOf, lampsLitCount, lightLamp, pickUpCord, takeBell, hangBell, finishStory, FLAG } from './rules.js';
 import { LAMPS, LAMP_LISTEN, LAMP_LISTEN_R, LAMP_R, WELL, WELL_R, GLASS_BELL_SPOT, WORKSHOP_R, BELL_HOOK, BELL_HOOK_R, GONDOLA_START, GONDOLA_START_R, BAFFO_SPOT_D1, BAFFO_R } from './layout.js';
 
@@ -16,6 +17,8 @@ export function start(host) {
   let st = readState(host.record());
   const { session } = host;
   const walk = /** @type {{ audio?: { trill?: (v: number) => void, chime?: () => void, tick?: (v: number) => void } }} */ (/** @type {unknown} */ (host.walk));
+  const sayWords = storyAnswers(host, walk); // every press answers (src/answers/index.js): the reaction, its sound, its line
+  const say = (/** @type {import('../../answers/index.js').Kind} */ kind, /** @type {At} */ at, /** @type {string} */ lineId) => sayWords(kind, at, { lineId });
 
   function save() {
     host.setFlags(st.flags);
@@ -54,12 +57,11 @@ export function start(host) {
         const next = lightLamp(st, lit);
         if (next) {
           apply(next);
-          walk.audio?.chime?.();
-          session.fx?.burst({ x: nextLamp.x, y: 1.5, z: nextLamp.z }, 0xffd700, 8);
+          say('success', { x: nextLamp.x, y: 1.5, z: nextLamp.z }, 'answer.success.lamp');
           if (lampsLitCount(next) === 3) {
             walk.audio?.trill?.(1);
           }
-        }
+        } else say('notyet', { x: nextLamp.x, y: 1.5, z: nextLamp.z }, 'answer.notyet.venice'); // (a press the rules refuse is answered too)
       },
     };
   }
@@ -77,9 +79,8 @@ export function start(host) {
         const next = pickUpCord(st);
         if (next) {
           apply(next);
-          walk.audio?.trill?.(0.9);
-          session.fx?.burst({ x: WELL.x, y: 1.3, z: WELL.z }, 0xc0a080, 10);
-        }
+          say('take', { x: WELL.x, y: 1.3, z: WELL.z }, 'answer.take.cord');
+        } else say('notyet', { x: WELL.x, y: 1.3, z: WELL.z }, 'answer.notyet.venice');
       },
     };
   }
@@ -97,9 +98,8 @@ export function start(host) {
         const next = takeBell(st);
         if (next) {
           apply(next);
-          walk.audio?.trill?.(0.8);
-          session.fx?.burst({ x: GLASS_BELL_SPOT.x, y: 1.6, z: GLASS_BELL_SPOT.z }, 0x87ceeb, 12);
-        }
+          say('take', { x: GLASS_BELL_SPOT.x, y: 1.6, z: GLASS_BELL_SPOT.z }, 'answer.take.bell');
+        } else say('notyet', { x: GLASS_BELL_SPOT.x, y: 1.6, z: GLASS_BELL_SPOT.z }, 'answer.notyet.venice');
       },
     };
   }
@@ -117,9 +117,8 @@ export function start(host) {
         const next = hangBell(st);
         if (next) {
           apply(next);
-          walk.audio?.chime?.();
-          session.fx?.burst({ x: BELL_HOOK.x, y: 1.5, z: BELL_HOOK.z }, 0xffd700, 16);
-        }
+          say('give', { x: BELL_HOOK.x, y: 1.5, z: BELL_HOOK.z }, 'answer.give.bellhang');
+        } else say('notyet', { x: BELL_HOOK.x, y: 1.5, z: BELL_HOOK.z }, 'answer.notyet.venice');
       },
     };
   }
@@ -142,8 +141,8 @@ export function start(host) {
         const next = finishStory(st);
         if (next) {
           apply(next);
-          walk.audio?.trill?.(1);
-        }
+          say('use', { x: GONDOLA_START.x, y: 1.5, z: GONDOLA_START.z }, 'answer.use.gondola');
+        } else say('notyet', { x: GONDOLA_START.x, y: 1.5, z: GONDOLA_START.z }, 'answer.notyet.venice');
       },
     };
   }

@@ -54,6 +54,8 @@ export interface StoryRow {
   /** the story's module, for the build's lazy-chunk check: 'src/placestory/<place>/index.js' */
   module: string;
   load: () => Promise<{ story: PlaceStory }>;
+  /** the place's cut scenes (cutscenes design): ?scenes=1 only, its own lazy file (src/placestory/<place>/scenes.js) */
+  scenes?: () => Promise<{ SCENES: Scene[] }>;
   /** the saved record this row reads and writes, when it is not the place's own (the Long Dry's five rows share 'longdry') */
   record?: string;
   /** ids of place jobs that stay quiet until this story is done (they borrow its character or prop) */
@@ -210,7 +212,7 @@ export interface Scene {
 /** One shot of a cut scene: its camera stop, an action or two, and an optional caption. */
 export interface SceneShot {
   at: number;
-  dur?: number;
+  dur: number;
   cam: { x: number; y: number; z: number; lookX: number; lookY: number; lookZ: number };
   action?: unknown;
   caption?: () => string;

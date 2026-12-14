@@ -119,7 +119,10 @@ export function start(host) {
     const flag = c.saved().step >= 1 && toFlag < L.R.flag;
     if (his && (!flag || toRival <= toFlag)) return { text: rivalLine(), run: meet };
     if (!flag) return null;
-    return { text: contest.practice ? 'E — stop the star hop' : 'E — practise the star hop', run: () => contest.setPractice(!contest.practice) };
+    return { text: contest.practice ? 'E — stop the star hop' : 'E — practise the star hop', run: () => {
+      contest.setPractice(!contest.practice);
+      answer('use', { x: L.FLAG.x, z: L.FLAG.z }, { session, audio: c.audio, scene: host.scene, ground: host.ground, reduced: !!host.reducedMotion, lineId: contest.practice ? 'answer.use.practiceon' : 'answer.use.practiceoff' });
+    } };
   }
   function dress(/** @type {number} */ dt) {
     const phase = contest.show?.phase;
