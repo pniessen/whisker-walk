@@ -132,4 +132,4 @@ export function joined(opts) {
   return r;
 }
 export const find = (doc, cls) => doc.body.children.find((c) => c.className === cls);
-export const reset = () => { coop.poll = null; coop.two = false; coop.pad = null; coop.lost = false; coop.frame = null; coop.late = null; };
+export const reset = () => { coop.poll = null; coop.two = false; coop.shared = false; coop.lost = false; coop.pad = null; coop.frame = null; coop.late = null; };

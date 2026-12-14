@@ -8,8 +8,9 @@
 import { registerActor, registerStepFx, REPEAT } from '../kindslive.js';
 import { birdVariant } from '../props.js';
 import { buildRings } from '../fx.js';
-import { boxTris, fanTris, glowMesh, freeProp } from './docksprops.js';
+import { boxTris, fanTris, glowMesh, freeProp, prismTris } from './docksprops.js';
 import { registerEnding } from '../shared.js';
+import { stayWith } from '../stay.js';
 import { buildItemMesh, geometry } from '../itemmeshes.js';
 import { THREE, litMaterial } from '../tools.js';
 import { SPOTS, PADDLE_TO, wetAt, WATER_Y, BANK_GAZE, duckAt, FISHER_PERCH, DIVE, WARM_ROCK, FLY_STONES } from './riverdata.js';
@@ -303,8 +304,17 @@ function paddleEnding(/** @type {EndingCtx} */ ctx) {
   const duckling = ctx.cast?.adopt?.('duckling') ?? makeDuckling(actorCtx, { at: ctx.session.cat.position }, /** @type {import('../../types/jobs.js').JobKit} */ (/** @type {unknown} */ (k)));
   duckling.show?.();
   if (reduced) { mum.placeAt(PADDLE_TO.mother); duckling.placeAt(PADDLE_TO.duckling); mum.faceTo(BANK_GAZE); duckling.faceTo(BANK_GAZE); } else { mum.walkTo(PADDLE_TO.mother, 1.4); duckling.walkTo(PADDLE_TO.duckling, 2.6); }
-  let t = 0, quacked = false;
+  let t = 0, quacked = false, leg = 0, wait = 3;
+  // the two paddle round together for the rest of the walk
+  const paddle = (/** @type {number} */ dt) => {
+    wait -= dt;
+    if (reduced || wait > 0) return;
+    wait = 3.5; leg += 1;
+    const a = leg * 1.7, x = Math.cos(a) * 0.7, z = Math.sin(a) * 0.5;
+    mum.walkTo({ x: PADDLE_TO.mother.x + x, z: PADDLE_TO.mother.z + z }, 0.6); duckling.walkTo({ x: PADDLE_TO.duckling.x + x, z: PADDLE_TO.duckling.z + z }, 0.8);
+  };
   return {
+    stay: stayWith(ctx, { at: PADDLE_TO.mother, actors: [mum, duckling], tick: paddle, voice: 'call', every: 5, lift: 0.8, dist: 3.4, height: 1.4 }),
     update(/** @type {number} */ dt) {
       t += dt;
       mum.update(dt);
@@ -388,6 +398,17 @@ function makeFisher(/** @type {JobActorCtx} */ actorCtx, /** @type {PlaceOpts} *
 // A cloud of seven big dragonflies round a centre that walkTo moves. perch(i, point | null) pins fly i down on a stone; scatter() flings them all wide for a moment.
 // (The marsh's own dragonflies are one shader mesh the world owns and hides at dusk and in rain: the job draws its own, so it shows on any walk.)
 const FLY_HUES = [0x3de0d0, 0xffd23d, 0xff5fa8];
+// One dragonfly, head toward -z: a round head and thorax, a long tapering tail, and two pairs of rounded see-through wings paler than the body.
+function flyMesh(/** @type {number} */ hue) {
+  const along = (/** @type {number} */ r0, /** @type {number} */ r1, /** @type {number} */ z0, /** @type {number} */ len) => prismTris(8, r0, len, r1).map((t) => t.map(([x, y, z]) => [x, -z, y + z0]));
+  const mesh = glowMesh([...along(0.04, 0.065, -0.2, 0.09), ...along(0.075, 0.06, -0.11, 0.13), ...along(0.04, 0.014, 0.02, 0.38)], hue, 0.95);
+  const wing = (/** @type {number} */ side, /** @type {number} */ z, /** @type {number} */ span) => fanTris(Array.from({ length: 10 }, (_, i) => {
+    const a = (i / 10) * Math.PI * 2, out = span * (0.55 + 0.45 * Math.cos(a)); // from the root at the thorax out to a rounded tip, swept a little back
+    return [side * (0.04 + out), z + out * 0.22 + 0.07 * Math.sin(a)];
+  })).map((t) => t.map(([x, y]) => [x, 0.03, y]));
+  mesh.add(glowMesh([-1, 1].flatMap((side) => [...wing(side, -0.1, 0.46), ...wing(side, 0.01, 0.38)]), new THREE.Color(hue).lerp(new THREE.Color(0xffffff), 0.6).getHex(), 0.7));
+  return mesh;
+}
 function makeFlies(/** @type {JobActorCtx} */ actorCtx, /** @type {PlaceOpts} */ opts, /** @type {JobKit} */ k) {
   const at = opts.at ?? { x: 0, z: 0 };
   const group = new THREE.Group();
@@ -395,7 +416,7 @@ function makeFlies(/** @type {JobActorCtx} */ actorCtx, /** @type {PlaceOpts} */
   group.userData.noMerge = true;
   group.userData.jobWho = 'cloud';
   const flies = Array.from({ length: 7 }, (_, i) => {
-    const mesh = glowMesh([...boxTris(0.07, 0.07, 0.5), ...boxTris(0.6, 0.012, 0.1), ...boxTris(0.46, 0.012, 0.08).map((t) => t.map(([x, y, z]) => [x, y, z + 0.08]))], FLY_HUES[i % 3], 0.95);
+    const mesh = flyMesh(FLY_HUES[i % 3]);
     mesh.position.set(Math.cos(i) * 0.7, 0.9, Math.sin(i) * 0.7);
     group.add(mesh);
     return { mesh, phase: i * 0.9, pin: /** @type {{ x: number, y: number, z: number } | null} */ (null) };
@@ -514,6 +535,8 @@ function fisherEnding(/** @type {EndingCtx} */ ctx) {
   if (ctx.reduced) bird.placeAt(FISHER_PERCH); else { bird.placeAt(DIVE, 0.1); bird.walkTo(FISHER_PERCH, 2); }
   let t = 0, sung = false;
   return {
+    // it keeps its fish and its perch, and sings
+    stay: stayWith(ctx, { at: FISHER_PERCH, actors: [bird], voice: 'chime', every: 5, lift: 0.6, dist: 3, height: 0.8 }),
     update(/** @type {number} */ dt) {
       t += dt;
       bird.update(dt);
@@ -535,11 +558,14 @@ function spiralEnding(/** @type {EndingCtx} */ ctx) {
   cloud.walkTo({ x: WARM_ROCK.x, z: WARM_ROCK.z, lift: ctx.reduced ? 2 : 4 });
   cloud.call();
   let t = 0;
+  const shine = (/** @type {number} */ s) => { if (!ctx.reduced) glint.material.opacity = 0.45 + 0.4 * Math.sin(s * 5); };
   return {
+    // the cloud goes on dancing over the warm rock
+    stay: stayWith(ctx, { at: WARM_ROCK, actors: [cloud], tick: (_, s) => shine(s), voice: 'chime', every: 5, lift: 1.4, dist: 4, height: 1.6 }),
     update(/** @type {number} */ dt) {
       t += dt;
       cloud.update(dt);
-      if (!ctx.reduced) glint.material.opacity = 0.45 + 0.4 * Math.sin(t * 5);
+      shine(t);
       return t >= 2.8;
     },
     dispose() { cloud.dispose(); freeProp(glint); },

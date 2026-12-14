@@ -53,7 +53,7 @@ export function createFindCues({ scene, ground = { y: () => 0 }, quality = 'high
     mesh.geometry.dispose();
     mesh.geometry = geos.length ? mergeGeometries(geos) : new THREE.BufferGeometry();
     mesh.visible = !takes && geos.length > 0;
-    for (const id of all) cuePoints(id).forEach((/** @type {{ x: number, z: number }} */ p, /** @type {number} */ i) => takes?.set(`${id}:${i}`, done.has(id) ? null : { x: p.x, y: ground.y(p.x, p.z), z: p.z }));
+    for (const id of all) cuePoints(id).forEach((/** @type {{ x: number, z: number }} */ p, /** @type {number} */ i) => takes?.set(`${id}:${i}`, done.has(id) ? null : { x: p.x, y: ground.y(p.x, p.z), z: p.z }, { cls: 3 }));
   };
   rebuild();
   scene?.add(mesh);

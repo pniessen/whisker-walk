@@ -8,6 +8,7 @@
 // =============================================================================
 import { registerActor, registerStepFx, atGround } from '../kindslive.js';
 import { registerEnding } from '../shared.js';
+import { stayWith } from '../stay.js';
 import { createAdoptActor, createPersonActor } from '../actors.js';
 import { buildItemMesh } from '../itemmeshes.js';
 import { THREE, litMaterial } from '../tools.js';
@@ -351,6 +352,7 @@ function purrEnding(/** @type {EndingCtx} */ ctx) {
       b?.update?.(dt);
       return t >= (reduced ? 1.4 : 3);
     },
+    stay: stayWith(ctx, { at: KEEPER_AT, actors: [keeper, b], cheer: () => { keeper.call(); b?.sit?.(); }, purr: true, lift: 1.7, dist: 3.4, height: 1.6 }),
     dispose() { sparkle?.hide?.('light-end'); freeProp(pair); keeper.dispose(); b?.dispose?.(); },
   };
 }

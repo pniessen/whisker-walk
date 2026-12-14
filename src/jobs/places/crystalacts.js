@@ -1,5 +1,7 @@
 // =============================================================================
 // PLACE JOBS, THE CRYSTAL CAVE: ACTORS, STEP EFFECT AND THE FINISH SCENE (lazy jobs chunk only). registerCrystalActs() is called once, from crystal.js.
+// WHAT SHE SEES CHANGE: while step 1 is open the drift rests low and Lumi glows softly; when she reaches the hall's mouth the drift lifts off and Lumi flares. The pup is drawn bigger while it clings
+// (and in a deep violet, to part from the pink crystals). While it follows her, the cue language's pillar stands under the arch (off with ?cues=0).
 // THE BATS (type 'crystal-bat', roles mother and pup): two small bats of the job's own, each ONE body and two wings (three draws), no shadow. The mother HANGS head down under the return arch's lintel, belly and wings to the court,
 // and spreads them wider to squeak; the pup PERCHES on the forge's stone shelf and, once she leads it, FLUTTERS about a metre over the floor after the cat. THE DRIFT (type 'crystal-bugs'): ten of the cave's OWN glow-bugs are
 // drawn where the job says (world/crystalcritters.js, jobFlags.bugs), a loose ring that drifts, waits and flares; a bare scene gets a stand-in glow of the job's own. LUMI (type 'crystal-lumi'): the cave's own glow-worm,
@@ -8,10 +10,12 @@
 // =============================================================================
 import { registerActor, registerStepFx } from '../kindslive.js';
 import { registerEnding } from '../shared.js';
+import { stayWith } from '../stay.js';
 import { THREE, litMaterial } from '../tools.js';
 import { bake, boxTris, prismTris, freeProp, glowMesh } from './docksprops.js';
+import { pillar } from '../../cuesigns.js';
 import {
-  MOTHER_AT, PUP_AT, BUG_START, BUG_COUNT, BUG_RING, BUG_HEIGHT, HALL_LOOK, LUMI_PAUSE, PUP_HOVER, MOTHER_SCALE, PUP_SCALE, LUMI_HOLD, LUMI_WAIT, PUP_HOME,
+  MOTHER_AT, PUP_AT, BUG_START, BUG_COUNT, BUG_RING, BUG_HEIGHT, BUG_REST, HALL_LOOK, LUMI_PAUSE, PUP_HOVER, MOTHER_SCALE, PUP_SCALE, PUP_PERCH_SCALE, LUMI_HOLD, LUMI_WAIT, LUMI_SOFT, LUMI_FLARE, ARCH_MARK_HEIGHT, PUP_HOME,
 } from './crystaldata.js';
 /** @typedef {import('../../types/jobs.js').XZ} XZ */
 /** @typedef {import('../../types/jobs.js').PlaceActorOpts} PlaceOpts */
@@ -60,19 +64,19 @@ function buildBat(/** @type {{ body: number, wing: number, ear: number }} */ { b
   });
   return { group: g, right: wings[0], left: wings[1] };
 }
-const COLOURS = { mother: { body: 0x5a4075, wing: 0x8a68b4, ear: 0x4a3566 }, pup: { body: 0x9a74c8, wing: 0xc49cf0, ear: 0x7a58a8 } };
+const COLOURS = { mother: { body: 0x5a4075, wing: 0x8a68b4, ear: 0x4a3566 }, pup: { body: 0x4b2a86, wing: 0x7440c4, ear: 0x35195f } };
 
 // opts: { role: 'mother' | 'pup', at {x, z, y?}, mode: 'hang' | 'perch' | 'fly' }. API: walkTo(p, speed) (flies, a metre or so over the floor), flyTo(p, speed) (p.y too), orbit(cx, cy, cz, r, rate) / unorbit(), call(),
 // lookAt(p), placeAt(p), hang(p), perch(p), sit().
 function makeBat(/** @type {JobActorCtx} */ actorCtx, /** @type {PlaceOpts} */ opts) {
   const role = opts.role === 'pup' ? 'pup' : 'mother';
   const scale = opts.scale ?? (role === 'pup' ? PUP_SCALE : MOTHER_SCALE);
+  const perched = opts.scale ?? (role === 'pup' ? PUP_PERCH_SCALE : MOTHER_SCALE);
   const { group: rig, right, left } = buildBat(COLOURS[role]);
   rig.rotation.order = 'YXZ';
   const group = new THREE.Group(); // the place and the size; the body inside it bobs, rolls and turns
   group.name = `crystal-${role}`;
   group.userData.noMerge = true;
-  group.scale.setScalar(scale);
   group.add(rig);
   const at = opts.at ?? (role === 'pup' ? PUP_AT : MOTHER_AT);
   group.position.set(at.x, at.y ?? gy(actorCtx, at.x, at.z) + PUP_HOVER, at.z);
@@ -80,6 +84,7 @@ function makeBat(/** @type {JobActorCtx} */ actorCtx, /** @type {PlaceOpts} */ o
   const reduced = !!actorCtx?.reducedMotion;
   const p = group.position;
   let mode = opts.mode ?? (role === 'pup' ? 'perch' : 'hang');
+  group.scale.setScalar(mode === 'perch' ? perched : scale);
   const hold = { x: p.x, y: p.y, z: p.z }; // where it hangs or perches
   let dest = /** @type {{ x: number, y?: number, z: number } | null} */ (null), speed = 2, orb = /** @type {{ cx: number, cy: number, cz: number, r: number, rate: number, a: number } | null} */ (null), heading = opts.yaw ?? (role === 'mother' ? 0 : Math.PI), t = 0, callT = 0, moving = false, open = 0, disposed = false;
   const yawOf = (/** @type {number} */ h) => h - Math.PI / 2; // the model faces +x
@@ -121,6 +126,8 @@ function makeBat(/** @type {JobActorCtx} */ actorCtx, /** @type {PlaceOpts} */ o
       if (mode !== 'fly') p.set(hold.x, hold.y, hold.z); // (hung or perched: the place it holds, whatever moved the group)
       const wantOpen = mode === 'fly' || callT > 0 ? 1 : mode === 'hang' ? 0.75 : mode === 'perch' ? 0.75 : 0; // (a hanging bat keeps its wings open to the room: a shape a child knows)
       open += (wantOpen - open) * (reduced ? 1 : Math.min(1, 9 * dt));
+      const size = mode === 'perch' ? perched : scale;
+      group.scale.setScalar(group.scale.x + (size - group.scale.x) * (reduced ? 1 : Math.min(1, 3 * dt)));
       if (orb) {
         if (!reduced) orb.a += orb.rate * dt;
         const k2 = reduced ? 1 : Math.min(1, 6 * dt);
@@ -166,8 +173,9 @@ function makeBugs(/** @type {JobActorCtx} */ actorCtx, /** @type {PlaceOpts} */ 
   const p = group.position;
   p.set(at.x, gy(actorCtx, at.x, at.z), at.z);
   let dest = /** @type {{ x: number, z: number } | null} */ (null), speed = 1.7, t = 0, flareT = 0, moving = false, hoverY = /** @type {number | null} */ (null), disposed = false;
+  let resting = false, lift = 1; // 0 low over the floor, 1 at its flying height
   const write = () => {
-    const base = hoverY ?? p.y + BUG_HEIGHT;
+    const base = hoverY ?? p.y + BUG_REST + (BUG_HEIGHT - BUG_REST) * lift;
     const spread = flareT > 0 ? 1 + 0.9 * Math.sin((1 - flareT / 0.9) * Math.PI) : 1;
     if (stand) { group.rotation.y = reduced ? 0 : t * 0.7; stand.position.y = base - p.y; stand.scale.setScalar(spread); return; }
     /** @type {NonNullable<typeof flag>} */ (flag).on = group.visible !== false;
@@ -187,12 +195,14 @@ function makeBugs(/** @type {JobActorCtx} */ actorCtx, /** @type {PlaceOpts} */ 
     hoverAt(/** @type {JobPoint} */ q) { dest = null; p.x = q.x; p.z = q.z; hoverY = q.y ?? null; },
     sit() { dest = null; },
     call() { flareT = 0.9; },
+    rest(/** @type {boolean} */ on) { resting = on; if (on || reduced) lift = on ? 0 : 1; write(); },
     act(/** @type {string} */ a) { if (a === 'call' || a === 'hop') actor.call(); },
     placeAt(/** @type {JobPoint} */ q) { p.set(q.x, gy(actorCtx, q.x, q.z), q.z); dest = null; hoverY = q.y ?? null; write(); },
     update(/** @type {number} */ dt) {
       if (disposed) return;
       t += dt;
       flareT = Math.max(0, flareT - dt);
+      if (!resting) lift = Math.min(1, lift + dt / 0.9);
       moving = false;
       if (dest) {
         const d = Math.hypot(dest.x - p.x, dest.z - p.z), most = speed * dt;
@@ -218,7 +228,8 @@ function makeLumi(/** @type {JobActorCtx} */ actorCtx, /** @type {PlaceOpts} */ 
   group.userData.noMerge = true;
   let look = /** @type {{ x: number, z: number } | null} */ (null), held = 0, t = 0, yaw = /** @type {number | null} */ (null), disposed = false;
   let age = 0;
-  const release = () => { if (flag) { flag.on = false; flag.glow = 0; flag.to = null; } held = 0; look = null; yaw = null; age = 0; };
+  let soft = false, flareT = 0;
+  const release = () => { if (flag) { flag.on = false; flag.glow = 0; flag.to = null; } held = 0; look = null; yaw = null; age = 0; flareT = 0; };
   const start = () => { if (held <= 0) { held = LUMI_HOLD; age = 0; } };
   const actor = {
     group, voice: 'chime', type: 'lumi',
@@ -227,12 +238,14 @@ function makeLumi(/** @type {JobActorCtx} */ actorCtx, /** @type {PlaceOpts} */ 
     faceTo(/** @type {JobPoint} */ q) { if (q) look = { x: q.x, z: q.z }; start(); },
     walkTo() {}, sit() {}, call() { start(); }, act(/** @type {string} */ a) { if (a === 'call' || a === 'show') actor.call(); },
     goTo(/** @type {JobPoint} */ q) { start(); held = Math.max(held, LUMI_WAIT); if (flag) flag.to = q ? { x: q.x, z: q.z } : null; }, // drifts ahead to q and waits there glowing (the world's Lumi walks; a bare scene has none)
+    soften() { soft = true; },
+    shine() { soft = false; start(); held = Math.max(held, LUMI_HOLD); age = Math.max(age, 0.8); flareT = 3; }, // she brightens: the cat has got there
     placeAt() {}, release,
     update(/** @type {number} */ dt) {
       if (disposed || !flag) return;
       t += dt;
       if (held <= 0) { if (flag.on) release(); return; }
-      held -= dt; age += dt;
+      held -= dt; age += dt; flareT = Math.max(0, flareT - dt);
       group.position.set(flag.x, gy(actorCtx, flag.x, flag.z), flag.z);
       flag.on = true;
       if (look) {
@@ -243,7 +256,7 @@ function makeLumi(/** @type {JobActorCtx} */ actorCtx, /** @type {PlaceOpts} */ 
         flag.yaw = yaw;
       } else flag.yaw = flag.yawNow;
       const up = Math.min(1, age / 0.8), down = Math.min(1, held / 0.8);
-      flag.glow = Math.min(up, down) * (reduced ? 1 : 0.85 + 0.15 * Math.sin(t * 4));
+      flag.glow = Math.min(up, down) * (flareT > 0 ? LUMI_FLARE : (soft ? LUMI_SOFT : 1) * (reduced ? 1 : 0.85 + 0.15 * Math.sin(t * 4)));
     },
     dispose() { if (disposed) return; disposed = true; release(); },
   };
@@ -252,12 +265,12 @@ function makeLumi(/** @type {JobActorCtx} */ actorCtx, /** @type {PlaceOpts} */ 
 
 // ---- the choreography, step by step (the step effect 'crystal-moves') -----------------------------------------------------------------------------------
 // 0: the mother squeaks under the arch (wings out); Lumi turns toward the dark hall and glows; the drift gathers at the hall's mouth; the pup peeps far off.
-// 1: the drift leads west (the follow mover drives it); the pup peeps from the shelf.   2: the drift settles over the pup, who peeps.   3: the pup flutters after her (the lead mover drives it), the drift round it; the mother squeaks.
+// 1: Lumi flares and the drift lifts off and leads west (the follow mover drives it); the pup peeps from the shelf.   2: the drift settles over the pup, who peeps.   3: the pup flutters after her (the lead mover drives it), the drift round it; the mother squeaks.
 // A resumed walk starts at any step: everyone is put where that step needs them.
 /** @template {string} K */
 const every = (/** @type {Partial<Record<K, number>>} */ f, /** @type {K} */ key, /** @type {number} */ dt, /** @type {number} */ gap, first = 0.6) => { f[key] = (f[key] ?? first) - dt; if (/** @type {number} */ (f[key]) > 0) return false; f[key] = gap; return true; };
 function enterMoves(/** @type {JobKit} */ k, /** @type {JobStep} */ step, /** @type {StepHandle} */ h) {
-  const f = { k, h, mother: castOf(k, 'mother'), pup: castOf(k, 'pup'), bugs: castOf(k, 'bugs'), lumi: castOf(k, 'lumi'), hold: 0 };
+  const f = { k, h, mother: castOf(k, 'mother'), pup: castOf(k, 'pup'), bugs: castOf(k, 'bugs'), lumi: castOf(k, 'lumi'), hold: 0, mark: /** @type {ReturnType<typeof pillar> | null} */ (null) };
   const i = h.i;
   if (f.mother && f.mother.mode !== 'hang') f.mother.hang(MOTHER_AT);
   if (f.pup && f.pup.mode !== 'perch' && !f.pup.flying) f.pup.perch(PUP_AT);
@@ -265,13 +278,17 @@ function enterMoves(/** @type {JobKit} */ k, /** @type {JobStep} */ step, /** @t
     if (i === 0) f.bugs.placeAt(BUG_START);
     if (i === 2) f.bugs.placeAt({ x: PUP_AT.x, z: PUP_AT.z, y: PUP_AT.y + 1.7 });
   }
-  if (i === 0) { f.lumi?.faceTo(HALL_LOOK); f.lumi?.goTo(LUMI_PAUSE); }
+  f.bugs?.rest(i === 0);
+  if (i === 0) { f.lumi?.faceTo(HALL_LOOK); f.lumi?.goTo(LUMI_PAUSE); f.lumi?.soften(); }
+  if (i === 1) { f.lumi?.faceTo(HALL_LOOK); f.lumi?.shine(); f.bugs?.call(); }
+  if (i === 3 && k.cue) { f.mark = pillar({ x: MOTHER_AT.x, y: gy(k, MOTHER_AT.x, MOTHER_AT.z), z: MOTHER_AT.z }, { height: ARCH_MARK_HEIGHT }); k.scene.add(f.mark.obj); } // the way back: seen from the shelf, gone as she gets there
   return f;
 }
 /** @typedef {ReturnType<typeof enterMoves> & { mc?: number; pc?: number; bc?: number }} MovesState */
-function updateMoves(/** @type {MovesState} */ f, /** @type {number} */ dt) {
-  const { h, mother, pup, bugs } = f;
+function updateMoves(/** @type {MovesState} */ f, /** @type {number} */ dt, /** @type {XZ} */ cat) {
+  const { h, mother, pup, bugs, mark } = f;
   const i = h.i;
+  mark?.update(dt, cat);
   if (i > 0 && every(f, 'mc', dt, 3.2) && mother) mother.call(); // (she hangs quiet while the first step leads into the hall: her spread wings under the arch would pull the eye there)
   if (i <= 2 && every(f, 'pc', dt, 2.4, 1.4) && pup) pup.call();
   if (i === 3 && every(f, 'pc', dt, 1.6, 1.2) && pup) pup.call();
@@ -290,15 +307,16 @@ function reunionEnding(/** @type {EndingCtx} */ ctx) {
   const c = { x: PUP_HOME.x, y: 2.4, z: PUP_HOME.z - 0.6 };
   const here = { x: c.x, y: c.y, z: c.z };
   lumi?.faceTo({ x: c.x, z: c.z });
-  let t = 0, notes = 0, off = false;
+  let t = 0, notes = 0, circling = false;
   sparkle?.show?.('crystal-end', here);
   if (reduced) { mother?.placeAt({ x: c.x - 0.7, y: c.y, z: c.z }); pup?.placeAt({ x: c.x + 0.5, y: c.y - 0.2, z: c.z }); mother?.unorbit(); pup?.unorbit(); }
   else { mother?.flyTo({ x: c.x - 0.8, y: c.y + 0.2, z: c.z }, 3); pup?.flyTo({ x: c.x + 0.6, y: c.y - 0.1, z: c.z }, 3); }
   return {
+    // mother and pup stay, circling together over the court, the bugs under them and Lumi watching
+    stay: stayWith(ctx, { at: here, actors: [mother, pup, bugs, lumi], tick: () => bugs?.hoverAt({ x: c.x, z: c.z, y: c.y + 0.2 }), voice: 'chime', every: 4, lift: 0.8, dist: 4, height: 0.4 }),
     update(/** @type {number} */ dt) {
       t += dt;
-      if (!reduced && t > 0.9 && !off && mother && pup) { mother.orbit(c.x, c.y + 0.1, c.z, 1.0, 1.7); pup.orbit(c.x, c.y - 0.1, c.z, 0.55, -2.2); }
-      if (!off && t > 2.6 && !reduced) { off = true; mother?.flyTo({ x: c.x - 9, y: 4.6, z: c.z - 4 }, 6); pup?.flyTo({ x: c.x - 9.6, y: 4.2, z: c.z - 3.4 }, 6); }
+      if (!reduced && t > 0.9 && !circling && mother && pup) { circling = true; mother.orbit(c.x, c.y + 0.1, c.z, 1.0, 1.7); pup.orbit(c.x, c.y - 0.1, c.z, 0.55, -2.2); }
       if (notes < 3 && t > 0.5 + notes * 0.6) { notes++; cues?.play('chime', here, { loop: false, volume: 0.7 }); (notes % 2 ? mother : pup)?.call(); bugs?.call(); }
       if (bugs) bugs.hoverAt({ x: c.x, z: c.z, y: c.y + 0.2 });
       mother?.update?.(dt); pup?.update?.(dt); bugs?.update?.(dt); lumi?.update?.(dt);
@@ -319,6 +337,6 @@ export function registerCrystalActs() {
   registerActor('crystal-bat', makeBat);
   registerActor('crystal-bugs', makeBugs);
   registerActor('crystal-lumi', makeLumi);
-  registerStepFx('crystal-moves', { enter: enterMoves, update: updateMoves, exit() {} });
+  registerStepFx('crystal-moves', { enter: enterMoves, update: updateMoves, exit(/** @type {MovesState} */ f) { f.mark?.dispose(); } });
   registerEnding('crystal-reunion', reunionEnding);
 }

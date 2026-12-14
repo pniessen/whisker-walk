@@ -1,4 +1,4 @@
-// Injected by vite.config.js (`define`); absent under Vitest and bare node,
-// where a plain 'dev' keeps the settings sheet rendering.
-// @ts-ignore -- build-time define, declared nowhere
-export const BUILD_STAMP = typeof __BUILD_STAMP__ === 'string' ? __BUILD_STAMP__ : 'dev';
+// vite.config.js writes the stamp into the page (<meta name="build-stamp">), never into the code, so that a
+// deploy renames only the files whose source changed. Without that page (Vitest, bare node) it is a plain
+// 'dev', which keeps the settings sheet rendering.
+export const BUILD_STAMP = globalThis.document?.querySelector?.('meta[name="build-stamp"]')?.getAttribute?.('content') || 'dev';

@@ -97,6 +97,8 @@ export interface CoopSeam {
   mate: boolean;
   /** The "controller went to sleep" card is up: no pad's B or Start walks on from under it. */
   lost: boolean;
+  /** Both cats are in one picture, and couch play's camera frames it (not split). */
+  shared?: boolean;
   poll: ((dt: number) => void) | null;
   pad: PadSnapshot | null | undefined;
   frame: ((dt: number) => void) | null;
@@ -171,6 +173,8 @@ export type SeatSource = { forCats: 'two'; promptAt: (pos?: XYZ | null) => strin
 export type Seat = {
   sources: SeatSource[];
   riding?: () => boolean;
+  /** On a skateboard, or in the hop onto or off it. */
+  onBoard?: boolean;
   /** A seat that takes her buttons (the skateboard's tricks), draws her its own way, or claims the action button over a find. */
   press?: (action: string) => boolean;
   stance?: string | null;
