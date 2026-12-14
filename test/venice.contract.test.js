@@ -1,6 +1,6 @@
 // The Venice contract: every pass's guarantees in one file (docs/test-diet.md). A NEW PASS ADDS ROWS HERE, not a new test file.
 // Slice 1 (the place): the plan's numbers, that the cat's arrival is on a path, that the paths are dry and clear, and that the built place is what the plan says.
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, afterEach } from 'vitest';
 import * as THREE from 'three';
 import { stubCanvasDocument } from './helpers/canvas.js';
 import { readSource } from './helpers/readsrc.js';
@@ -16,6 +16,12 @@ const { devWorldShortcut } = await import('../src/devworlds.js');
 const { createGoals, GOAL_POOL, goalFits } = await import('../src/goals.js');
 const { isWalkableAt } = await import('../src/player.js');
 const { endStyle } = await import('../src/world/waterends.js');
+const { veniceOn, setVenice } = await import('../src/venflag.js');
+const { setTele } = await import('../src/teleflag.js');
+const { areaShown } = await import('../src/edition.js');
+const { CATALOG } = await import('../src/progression.js');
+const { teleKit } = await import('./helpers/tele.js');
+const T = await teleKit();
 
 const B = P.VENICE_BOUNDS;
 const inside = (x, z, m = 0) => x >= B.minX + m && x <= B.maxX - m && z >= B.minZ + m && z <= B.maxZ - m;
@@ -158,6 +164,31 @@ describe('Venice: beauty pass 1 (the water and the buildings along it)', () => {
       expect(inWater(p.x, p.z), `pole ${p.x},${p.z}`).toBe(true);
       expect(Object.values(P.DECKS).some((d) => p.x > d.minX && p.x < d.maxX && p.z > d.minZ && p.z < d.maxZ), `pole ${p.x},${p.z}`).toBe(false);
     }
+  });
+});
+
+describe('Venice: the switch (on for everyone; ?venice=0 turns it off)', () => {
+  const at = (/** @type {string} */ search) => { globalThis.location = /** @type {Location} */ (/** @type {unknown} */ ({ search })); };
+  afterEach(() => { delete (/** @type {any} */ (globalThis)).location; setVenice(null); setTele(null); });
+  it('on by default in a browser-like address; ?venice=0 turns it off; no address bar (node) stays off', () => {
+    at(''); expect(veniceOn()).toBe(true);
+    at('?venice=1'); expect(veniceOn()).toBe(true);
+    at('?venice=0'); expect(veniceOn()).toBe(false);
+    delete (/** @type {any} */ (globalThis)).location; expect(veniceOn()).toBe(false);
+  });
+  it('a forced value (setVenice) wins over the address bar, both ways', () => {
+    at(''); setVenice(false); expect(veniceOn()).toBe(false);
+    at('?venice=0'); setVenice(true); expect(veniceOn()).toBe(true);
+  });
+  it('the catalog row follows the switch (its gate needs the gates switch on)', () => {
+    setTele(true);
+    setVenice(true); expect(areaShown(CATALOG.areas.venice)).toBe(true);
+    setVenice(false); expect(areaShown(CATALOG.areas.venice)).toBe(false);
+  });
+  it('the Docks\' Venice gate follows the switch', () => {
+    setTele(true);
+    setVenice(true); expect(T.liveTeleEnds('docks', CATALOG).map((/** @type {{ id: string }} */ e) => e.id)).toContain('docks-venice');
+    setVenice(false); expect(T.liveTeleEnds('docks', CATALOG).map((/** @type {{ id: string }} */ e) => e.id)).not.toContain('docks-venice');
   });
 });
 

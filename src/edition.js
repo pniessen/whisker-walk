@@ -46,7 +46,7 @@ export function areaShown(entry) {
   if (entry && entry.gate === 'tele' && !teleOn()) return false;
   if (entry && entry.flag === 'treehouse' && !treehouseOn()) return false; // the Treehouse village: behind its own switch until its release pass
   if (entry && entry.flag === 'jungle' && !jungleOn()) return false; // the Jungle lodge: behind its own switch until its release pass
-  if (entry && entry.flag === 'venice' && !veniceOn()) return false; // Venice: behind its own switch until S3 lands
+  if (entry && entry.flag === 'venice' && !veniceOn()) return false; // Venice: on for everyone; ?venice=0 turns it off (src/venflag.js)
   return true;
 }
 
