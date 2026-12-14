@@ -1,0 +1,34 @@
+// The short lines a press answers with (docs/superpowers/specs/2026-12-12-every-press-answers-design.md, section 2.1). They join the
+// phrase table (src/clanphrases.js, addPhrases) when the answers chunk arrives, so start-up does not carry them, and they go through
+// phrase() like every line, so a word set's own PHRASES still overrides one. They are not in the table's main list: the series-words
+// snapshot records that list, and these are our own everyday words (no family word; test/bundlewords.test.js reads them).
+// Ids are letters between dots only.
+import { addPhrases } from '../clanphrases.js';
+
+export const ANSWER_WORDS = Object.freeze({
+  'answer.accept.quest': 'Quest taken.',
+  'answer.success.quest': 'Quest done!',
+  'answer.notyet.quest': 'Not yet: keep looking.',
+  'answer.accept.patrol': 'Off together!',
+  'answer.notyet.patrol': 'Not yet: one walk at a time.',
+  'answer.success.bye': 'Bye for now.',
+  'answer.notyet.bye': 'Not with this one.',
+  'answer.success.tip': 'Over it goes!',
+  'answer.notyet.tip': 'Already down.',
+  'answer.success.gnome': 'The gnome is down!',
+  'answer.use.boop': 'Waiting for a boop back.',
+  'answer.success.boop': 'A boop!',
+  'answer.look.kitten': 'A tiny mew… nothing here.',
+  'answer.success.kitten': 'The kitten trusts you!',
+  'answer.success.nuzzle': 'A nuzzle!',
+  'answer.use.pounce': 'Pounce!',
+  'answer.accept.errand': 'Off we go!',
+  'answer.accept.challenge': 'Challenge accepted!',
+  'answer.look.boat': 'The boat wants the right key.',
+  'answer.look.away': 'Put away.',
+  'answer.success.sail': 'Off it sails!',
+  'answer.notyet.boatkey': 'Not yet: the boat needs its key first.',
+  'answer.notyet.key': 'Not that key: try the other one.',
+});
+
+addPhrases(ANSWER_WORDS);

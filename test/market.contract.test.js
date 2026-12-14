@@ -1,7 +1,12 @@
 // The Market's beauty contract (docs/test-diet.md, step 3): the Market's beauty passes 12 and 13 in one file.
 // New Market beauty passes add rows here, not a new test file.
 import { dadShowBuild } from './helpers/dadshow.js';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import * as WH from './helpers/walkharness.js';
+import { pressBot } from './helpers/answerbot.js';
+import { loadPlaceStory } from '../src/placestory/hook.js';
+import * as MLAY from '../src/placestory/market/layout.js';
+import * as ANS from '../src/answers/index.js';
 import * as __s0 from 'three';
 import * as __s1 from './helpers/canvas.js';
 import * as __s2 from './helpers/readsrc.js';
@@ -688,4 +693,43 @@ describe('cut scenes: the validator refuses what the design forbids', () => {
   it('the market still passes (slice 1 rows run through the same validator)', () => {
     for (const s of CUT_MARKET) expect(cutValidate(s)).toEqual([]);
   });
+});
+
+// Every press answers (docs/superpowers/specs/2026-12-12-every-press-answers-design.md): the boat's look and its picture close, and the
+// little flag pressed before the boat has its key (a press that cannot work answers "not yet", never silence). A real walk (test/helpers/answerbot.js).
+describe('every press answers: the Market', () => {
+  let prevDoc;
+  beforeAll(async () => { await WH.areas.ensureAll(['market']); await loadPlaceStory('market', false); });
+  beforeEach(() => { prevDoc = globalThis.document; globalThis.document = WH.fakeDocument(); });
+  afterEach(() => { globalThis.document = prevDoc; });
+  const bot = () => pressBot(WH.walkHarness({ save: (p) => { p.addPoints(9999); p.state.unlocked.areas.push('market'); p.setArea('market'); } }), 'market');
+
+  it('look at the boat answers look (the ring, the peep, the line), and close the picture answers look again', () => {
+    const b = bot();
+    const before = ANS.getLedger()?.count ?? 0;
+    b.go({ x: MLAY.BOY.x + 0.5, z: MLAY.BOY.z + 0.3 });
+    b.press('E — look at the boat');
+    expect(ANS.getLedger()?.count).toBe(before + 1);
+    expect(ANS.getLedger()?.lastKind).toBe('look');
+    expect(ANS.getLedger()?.lastLine).toBe('The boat wants the right key.');
+    b.press('E — close the picture');
+    expect(ANS.getLedger()?.count).toBe(before + 2);
+    expect(ANS.getLedger()?.lastKind).toBe('look');
+    expect(ANS.getLedger()?.lastLine).toBe('Put away.');
+    b.end();
+  }, 90_000);
+
+  it('before the key is fitted the little flag is not offered on the balcony: no prompt, so nothing to press and nothing answered', () => {
+    const b = bot();
+    // (the flag is gone until the key is fitted, rules.js alive(): the balcony route opens after the key, so this stands her there)
+    b.frames(40); // the boat sails and the wind takes the flag up to the balcony (the walk's own route takes this long too)
+    b.go({ x: MLAY.BALCONY.x, z: MLAY.BALCONY.z }, MLAY.BALCONY.y);
+    b.session.perched = { x: MLAY.BALCONY.x, y: MLAY.BALCONY.y, z: MLAY.BALCONY.z };
+    b.player.perchY = MLAY.BALCONY.y;
+    b.frames(0.2);
+    const before = ANS.getLedger()?.count ?? 0;
+    expect(b.line()).toBeNull();
+    expect(ANS.getLedger()?.count ?? 0).toBe(before);
+    b.end();
+  }, 90_000);
 });

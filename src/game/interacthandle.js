@@ -21,7 +21,7 @@ import { TREAT_COST } from './interactprompts.js';
 /** @typedef {ReturnType<typeof JSON.parse>} Loose the session and the context are loose by nature (JSON.parse is typed to give back the any type), as they were in the closure */
 
 // The tip prompt: Big Swat's cascade, each prop that goes over paying its own award.
-/** @param {Loose} s @param {Loose} d */
+/** @param {Loose} s @param {Loose} d @returns {boolean} the prop went over now */
 function tipProp(s, d) {
   const { log } = d;
   const target = s.prompt.data;
@@ -54,7 +54,9 @@ function tipProp(s, d) {
     }
     s.critters.dismayNear(target.group.position, 8);
     if (s.net) s.net.sendEvent({ v: 1, id: s.playerId, type: 'tip', tipId: target.id });
+    return true;
   }
+  return false; // (already down: a co-walker or a cascade got there first)
 }
 
 // The farm prompt: a Farm job taken on, its saucer lapped, its hat handed in, or the scarecrow's hat tried on.
@@ -180,6 +182,10 @@ export function handleInteract(s, d) {
     askCrossing, askGate, askGateBuy,
   } = d;
   if (!s.prompt || s.fight) return;
+  // Every press answers (src/answers/index.js, d.answer): the reaction at the thing, its sound and a line near the action. The HUD toast stays.
+  const at = (/** @type {{ x: number, z: number }} */ q) => ({ x: q.x, z: q.z });
+  const say = (/** @type {string} */ kind, /** @type {{ x: number, z: number }} */ where, /** @type {Record<string, unknown>} */ opts = {}) =>
+    d.answer?.(kind, at(where), { fx: s.fx, audio, ground: s.ground, scene: s.scene, reduced: !!s.reducedMotion, ...opts });
   // v21 3b Task 15 — any other E action gets the cat up: pressing E to pet a
   // den cat or greet a stray beside the cushion ends the nap (or the sip)
   // first, so nothing is done by a cat still drawn asleep. The 'rest' prompt
@@ -203,7 +209,9 @@ export function handleInteract(s, d) {
     bus.emit('guide:did', { what: 'collect' }); // the guided walk's step 4
     if (s.net) s.net.sendEvent({ v: 1, id: s.playerId, type: 'collect', collectibleId: c.id });
   } else if (s.prompt.kind === 'tip') {
-    tipProp(s, d);
+    const target = s.prompt.data;
+    const went = tipProp(s, d);
+    say(went ? 'success' : 'notyet', target.group.position, { lineId: went ? 'answer.success.tip' : 'answer.notyet.tip' });
   } else if (s.prompt.kind === 'knock') {
     // v21 3b Task 10. Pays exactly what a tip pays (ruling P1): the shipped
     // mischief award, once per thing per walk, and its feat through pay() —
@@ -224,6 +232,7 @@ export function handleInteract(s, d) {
     gnome.group.userData.tipped = true;
     log.awardOnce('mischief', 'tip-gnome', 'a gnome bowled over 🧙');
     if (s.net) s.net.sendEvent({ v: 1, id: s.playerId, type: 'tip-gnome' });
+    say('success', gnome.group.position, { lineId: 'answer.success.gnome' });
   } else if (s.prompt.kind === 'farm') {
     farmAct(s);
   } else if (s.prompt.kind === 'fair') {
@@ -247,11 +256,15 @@ export function handleInteract(s, d) {
     hud.setObjective(s.quest.texts.objective);
     if (s.questObject) s.questObject.visible = true;
     if (s.questGiver.marker) s.questGiver.marker.visible = false;
+    say('accept', s.cat.position, { lineId: 'answer.accept.quest' });
   } else if (s.prompt.kind === 'quest-complete') {
     if (s.quest.tryComplete(s.cat.position)) {
       log.award('quest', 'quest', s.quest.texts.done);
       hud.setObjective(null);
       if (s.questObject) s.questObject.visible = false;
+      say('success', s.cat.position, { lineId: 'answer.success.quest' });
+    } else {
+      say('notyet', s.cat.position, { lineId: 'answer.notyet.quest' });
     }
   } else if (s.prompt.kind === 'stray') {
     awardStrayGreet(s, s.prompt.data);
@@ -278,16 +291,18 @@ export function handleInteract(s, d) {
   } else if (s.prompt.kind === 'clan-patrol') {
     // Task 6: no award here; endClanPatrol pays at the end, if long enough.
     const cat = s.prompt.data;
-    if (s.clanBuddy || cat.patrolled || !s.clanCats.startBuddy(cat, s.cat)) return;
+    if (s.clanBuddy || cat.patrolled || !s.clanCats.startBuddy(cat, s.cat)) { say('notyet', s.cat.position, { lineId: 'answer.notyet.patrol' }); return; }
     cat.patrolled = true;
     s.clanBuddy = cat;
     hud.toast(phrase('patrol.start', cat.name));
     if (s.net) s.net.sendEvent({ v: 1, id: s.playerId, type: 'clan-buddy', catId: cat.id, on: true });
+    say('accept', s.cat.position, { lineId: 'answer.accept.patrol' });
   } else if (s.prompt.kind === 'clan-bye') {
     const cat = s.prompt.data;
-    if (s.clanBuddy !== cat) return;
+    if (s.clanBuddy !== cat) { say('notyet', s.cat.position, { lineId: 'answer.notyet.bye' }); return; }
     const { seconds } = s.clanCats.endBuddy(cat);
     endClanPatrol(s, cat, 'bye', seconds);
+    say('success', s.cat.position, { lineId: 'answer.success.bye' });
   } else if (s.prompt.kind === 'ghost') {
     ghostGreet(s, d);
   } else if (s.prompt.kind === 'kitten') {
@@ -299,12 +314,15 @@ export function handleInteract(s, d) {
       progression.setKittenStage(1);
       hud.toast('A tiny mew… but nothing here. Maybe next time. 🐾');
       log.award('quest', 'kitten-trail', 'you followed the tiny paw prints');
+      say('look', s.cat.position, { lineId: 'answer.look.kitten' });
     } else if (s.kittenPlanKind === 'meet') {
       progression.setKittenStage(2);
       hud.toast('The kitten trusts you! She follows close. 🐱');
       log.award('quest', 'kitten-meet', 'a lost kitten befriended');
+      say('success', s.cat.position, { lineId: 'answer.success.kitten' });
     } else {
       log.awardOnce('pet', 'kitten-nuzzle', 'a nuzzle from Mochi');
+      say('success', s.cat.position, { lineId: 'answer.success.nuzzle' });
     }
   } else if (s.prompt.kind === 'area-life' || s.prompt.kind === 'story') {
     (s.prompt.data ?? s.areaLife).interact?.(); // (a story's prompt carries the story itself)
@@ -391,7 +409,8 @@ export function handleInteract(s, d) {
     hud.toast(/** @type {Loose} */ (REST_TOASTS)[rest.kind]);
     if (rest.kind === 'nap') { audio.purr?.(NAP_PURR_LEN); bus.emit('purr', { seconds: NAP_PURR_LEN }); }
   } else if (s.prompt.kind === 'star') {
-    if (!s.prompt.data.run) d.doPounce();
+    // (an errand's start answers itself, errands/index.js press(): accept, or not yet with its line; a pounce answers here)
+    if (!s.prompt.data.run) { d.doPounce(); say('use', s.cat.position, { lineId: 'answer.use.pounce' }); }
     else { const why = s.prompt.data.run(); if (why) hud.toast(why); }
   } else if (s.prompt.kind === 'scratch') {
     s.prompt.data.scratched = true;
@@ -409,10 +428,12 @@ export function handleInteract(s, d) {
     // starting a fresh wait.
     if (s.incomingBoop && s.incomingBoop.fromId === remote.playerId && nowSec() <= s.incomingBoop.until) {
       completeBoop(s, remote.playerId);
+      say('success', s.cat.position, { lineId: 'answer.success.boop' });
     } else {
       s.pendingBoop = { withId: remote.playerId, until: nowSec() + 4 };
       if (s.net) s.net.sendEvent({ v: 1, id: s.playerId, type: 'boop-request', toId: remote.playerId });
       hud.toast('waiting for a boop back… 💕');
+      say('use', s.cat.position, { lineId: 'answer.use.boop' });
     }
   }
 }

@@ -29,9 +29,14 @@ import { build as buildPark } from '/src/world/park.js';
 const q = new URLSearchParams(location.search);
 const [W, H] = (q.get('size') ?? '1280x800').split('x').map(Number);
 const reduced = q.get('reduced') === '1';
-const place = q.get('place') ?? 'docks';
-const SCENE_SETS = { docks: DOCKS, farm: FARM, park: PARK };
-const BUILD = { docks: buildDocks, farm: buildFarm, park: buildPark };
+// the place comes from the URL: it is looked up in this fixed allow-list only (an unknown name stops the page)
+const PLACES = new Map([
+  ['docks', { scenes: DOCKS, build: buildDocks }],
+  ['farm', { scenes: FARM, build: buildFarm }],
+  ['park', { scenes: PARK, build: buildPark }],
+]);
+const chosen = PLACES.get(q.get('place') ?? 'docks');
+if (!chosen) throw new Error('unknown place');
 
 const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
 renderer.setSize(W, H); renderer.setPixelRatio(1);
@@ -42,7 +47,7 @@ setTextureTier({ name: 'high', envIntensity: 0.45 });
 const scene = new THREE.Scene();
 scene.environment = buildEnvMap(renderer); scene.environmentIntensity = 0.45;
 const sun = createSun(); scene.add(sun);
-const area = BUILD[place](scene);
+const area = chosen.build(scene);
 scene.add(createFill(area.groundBounce));
 const camera = new THREE.PerspectiveCamera(W < H ? 70 : 60, W / H, 0.05, 300);
 const shadows = createShadowFit(sun, camera, { radius: 36, mapSize: 2048 });
@@ -55,7 +60,7 @@ const frame = createStoryFrame(hud, { tv: false, reduced });
 
 const frameEl = () => document.getElementById('hud-story-frame');
 const SHOTS = {};
-for (const s of SCENE_SETS[place]) {
+for (const s of chosen.scenes) {
   s.shots.forEach((shot, i) => {
     const cam = shot.cam;
     // the shot on screen: its stop, its caption and the frame ("after"); or the same stop with no frame ("before", the frame hidden)
