@@ -27,6 +27,7 @@ import { stretchTail } from './taillay.js';
 import { slotEvent, eventValues, drift, idleClock } from './idlelife.js';
 import { watchStep, watchStop, watchTip, watchLay } from './watchtip.js';
 import { SALTS } from './salts.js';
+import { RUB } from './flankrub.js';
 
 export const TAIL_LIFE = Object.freeze({
   // each link's lift above level (rad), root to tip
@@ -123,6 +124,11 @@ function mood(cat, r, state, t, reducedMotion) {
     for (let i = 0; i < N; i++) v[PY + i] += L.amp * s * L.share[i];
     v[PX] += L.dip * s;
   }
+  const rub = cat.userData.flankRub; // the flank rub's curl round a friend (cat/flankrub.js; its share already holds reduced motion)
+  if (rub?.tail > 0 && (state === 'follow' || state === 'perch')) {
+    v[ROOT] -= RUB.tail.lift * rub.tail;
+    for (let i = 0; i < N; i++) v[PY + i] -= rub.side * RUB.tail.curl[i] * rub.tail;
+  }
 }
 
 // The lazy swish of a sitting or lying tail. Each link turns about the UPRIGHT (not its own tilted axis, which would
@@ -153,6 +159,12 @@ export function holdTail(cat) {
   read(cat, r.last);
 }
 
+/** The tail was drawn again over the mood (cat/tailwrap.js): a change of pose is carried on from there. @param {import('three').Object3D} cat */
+export function drawnTail(cat) {
+  const r = /** @type {TailRecord | undefined} */ (cat.userData.tailLife);
+  if (r) read(cat, r.last);
+}
+
 /** The tail's mood, after pose() and its fits. @param {import('three').Object3D} cat @param {string} state @param {number} t @param {number} moveSpeed @param {boolean} reducedMotion */
 export function tailLife(cat, state, t, moveSpeed, reducedMotion) {
   const ud = cat.userData, parts = ud.parts;
@@ -180,7 +192,7 @@ export function tailLife(cat, state, t, moveSpeed, reducedMotion) {
   }
   // a carriage belongs to the follow: leaving it, the blend below carries the tail on from where it was drawn
   if (state !== 'follow') { r.stream = 0; r.greet = 0; }
-  if (jumped || reducedMotion || !WATCHES.has(state) || moveSpeed > 0.1) watchStop(r);
+  if (jumped || reducedMotion || !WATCHES.has(state) || moveSpeed > 0.1 || ud.tailWrap?.p > 0) watchStop(r); // (nor while her tail lies over her paws: tailwrap.js)
   else watchStep(r, ud.watching, ud.idleSeed ?? 0, t, dt);
   r.t = t;
   r.key = key;

@@ -1,4 +1,4 @@
-import * as b from './builder.js';
+import * as b from './builder.js'; import { tread } from './water.js';
 import { solidWalls } from './solidwalls.js';
 import { createWater, PARK_POND_LOOK } from '../render/water.js';
 import { addTrails } from './pathribbon.js';
@@ -14,6 +14,7 @@ import { farmBeautyParts } from './farmbeauty.js';
 import { addSteps, addNest } from './trialsteps.js';
 import { addDadShow } from './dadshow.js';
 import { createFarmSmoke } from './farmsmoke.js';
+import { createFarmVane } from './farmvane.js';
 
 // =============================================================================
 // Appletree Farm (docs/superpowers/specs/2026-11-18-farm-design.md), step 1:
@@ -69,7 +70,7 @@ const rect = (minX, maxX, minZ, maxZ) => Object.freeze({ minX, maxX, minZ, maxZ 
 const pt = (x, z, more) => Object.freeze({ x, z, ...more });
 
 // The jetty, as data, and the pond that carries it.
-export const JETTY = rect(-26.5, -21.2, 31.3, 32.7);
+export const JETTY = rect(-26.5, -21.2, 31.3, 32.7); tread(JETTY, 0.12); // its boards' tops
 export const POND = Object.freeze({ id: 'pond', kind: 'circle', x: -29, z: 32, r: 7, shallow: 1.5, decks: Object.freeze([JETTY]) });
 
 // Where things stand. Buildings are [centre x, centre z, yaw]; a yaw of
@@ -622,9 +623,10 @@ export const FARMHOUSE_SMOKE_AT = Object.freeze({ ...world(FARMHOUSE_AT, EAST, C
 /** @param {{ quiet: boolean, nest: boolean }} jobFlags @param {{ scene?: import('three').Scene, reducedMotion?: boolean, dusk?: boolean, tier?: import('./farmsmoke.js').Tier | null }} [walk] */
 function farmLife(jobFlags, { scene, reducedMotion, dusk, tier } = {}) {
   const smoke = scene ? createFarmSmoke(scene, FARMHOUSE_SMOKE_AT, { reducedMotion, dusk, tier }) : null;
+  const vane = scene ? createFarmVane(scene, BARN_AT, { reducedMotion, tier }) : null;
   return {
-    update(/** @type {number} */ _dt, /** @type {number} */ t) { smoke?.update(t); },
-    dispose() { smoke?.dispose(); },
+    update(/** @type {number} */ _dt, /** @type {number} */ t) { smoke?.update(t); vane?.update(t); },
+    dispose() { smoke?.dispose(); vane?.dispose(); },
     jobQuiet(/** @type {boolean} */ on) { jobFlags.quiet = on; jobFlags.nest = on; },
   };
 }

@@ -1,7 +1,12 @@
 // The Fairground's beauty passes 5-9 as one contract (test-diet step 4, docs/test-diet.md): one describe per former pass file, same rows.
 // New Fair beauty passes add rows here, not a new test file. Exact pinned counts are ceilings at their measured value.
 import { dadShowBuild } from './helpers/dadshow.js';
-import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
+import { describe, it, expect, vi, afterEach, beforeAll, beforeEach } from 'vitest';
+import * as WH from './helpers/walkharness.js';
+import { pressBot } from './helpers/answerbot.js';
+import { loadPlaceStory } from '../src/placestory/hook.js';
+import * as FLAY from '../src/placestory/fair/layout.js';
+import * as ANS from '../src/answers/index.js';
 import * as THREE from 'three';
 import { SPOTS, WIND, BEAT, PALS, bedWeights, createFairPals, syncToBeat } from '../src/fairpals.js';
 import { BALE_SEATS, MGR_AT, GATE_AT, GATE_HALF, STALLS, FERRIS_AT, TEACUPS_AT, HELTER_AT, BOAT_AT, STATION_DECK, FAIR_BOUNDS, COASTER_TRACK } from '../src/world/fair.js';
@@ -650,4 +655,27 @@ describe('the Fairground rides keep to their own ground (was fairfootprints.test
       expect(r[3], n).toBeLessThanOrEqual(B.maxZ);
     }
   });
+});
+
+// Every press answers (docs/superpowers/specs/2026-12-12-every-press-answers-design.md): "take up his challenge" answers accept, with a ring
+// at him, the trill and the line "Challenge accepted!", and his straightening (the rival's own hook). A real walk (test/helpers/answerbot.js).
+describe('every press answers: the Fairground', () => {
+  let prevDoc;
+  beforeAll(async () => { await WH.areas.ensureAll(['fair']); await loadPlaceStory('fair', false); });
+  beforeEach(() => { prevDoc = globalThis.document; globalThis.document = WH.fakeDocument(); });
+  afterEach(() => { globalThis.document = prevDoc; });
+
+  it('take up his challenge answers accept, and the first show is then the next press', () => {
+    const player = WH.anything({ speed: 0, speedFactor: 1, stalking: false, zooming: false, inWater: false, swimming: false, perchY: 0, inputActive: false, canFloat: false });
+    const b = pressBot(WH.walkHarness({ player, save: (p) => { p.addPoints(9999); p.state.unlocked.areas.push('fair'); p.setArea('fair'); } }), 'fair', player);
+    const before = ANS.getLedger()?.count ?? 0;
+    b.go({ x: FLAY.HOME.x + 0.2, z: FLAY.HOME.z + 1.1 });
+    b.press('E — take up his challenge');
+    // (the step it opens is over at once, and the cue ladder answers that with its own success: so the count may move twice)
+    expect(ANS.getLedger()?.count).toBeGreaterThanOrEqual(before + 1);
+    expect(ANS.getLedger()?.recent).toContain('accept');
+    expect(ANS.getLedger()?.recent.indexOf('accept')).toBeGreaterThanOrEqual(0);
+    expect(ANS.getLedger()?.lastLine).toBe('Challenge accepted!');
+    b.end();
+  }, 90_000);
 });

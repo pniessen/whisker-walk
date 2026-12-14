@@ -11,6 +11,7 @@ import { kittenCoat, CREAM_KIT, isDark } from '../src/splash/kitcoat.js';
 import { coatFromState, syncSplashCoat, installSplashCoat } from '../src/splash/coatof.js';
 import { bootSplash } from '../src/splash/boot.js';
 import { sanitizeSave } from '../src/progression.js';
+import { createSettings } from '../src/settings.js';
 
 const store = (seed = {}) => {
   const m = new Map(Object.entries(seed));
@@ -47,6 +48,8 @@ function fakePage({ reduced = false, readyState = 'complete' } = {}) {
   const doc = { readyState, getElementById: (id) => (id === 'splash' ? host : null) };
   return { win, doc, host, classes, stageAttrs, stageStyle, on, hostOn, timers };
 }
+/** A promise a test settles by hand. */
+const deferred = () => { let ok = () => {}; const p = new Promise((r) => { ok = () => r(undefined); }); return { p, ok }; };
 /** A renderer whose "show" is ended by hand. */
 const manual = () => {
   const r = { name: 'flat', onDone: null, started: null, skipped: 0, start(h, o) { r.started = o; }, skip() { r.skipped++; } };
@@ -159,6 +162,36 @@ describe('runShow', () => {
     expect(r.started.reducedMotion).toBe(true);
     expect(readSplash(s).next).toBe(3);
   });
+  // The game's own Settings switch, written by the real settings module so a renamed key or field shows up here.
+  const launch = (s, { reduced = false, name = 'flat' } = {}) => {
+    const r = manual(); r.name = name;
+    runShow({ ...fakePage({ reduced }), storage: s, renderer: r, hide: vi.fn() });
+    return r.started;
+  };
+  const seeded = () => store({ [SPLASH_KEY]: JSON.stringify({ next: 3, coat: COAT }) });
+  it.each(['flat', '3d'])('the game\'s Reduced motion switch sits her too, and takes no ending (%s)', (name) => {
+    const s = seeded();
+    createSettings(s, { quiet: false }).set('reducedMotion', true);
+    expect(launch(s, { name }).reducedMotion).toBe(true);
+    expect(readSplash(s).next).toBe(3);
+  });
+  it.each(['flat', '3d'])('with the switch off the device setting alone still sits her, and otherwise the show plays (%s)', (name) => {
+    const s = seeded();
+    createSettings(s, { quiet: false }).set('reducedMotion', false);
+    expect(launch(s, { name, reduced: true }).reducedMotion).toBe(true);
+    expect(readSplash(s).next).toBe(3);
+    expect(launch(s, { name }).reducedMotion).toBe(false);
+    expect(readSplash(s).next).toBe(4);
+  });
+  it.each([['not json', '{{'], ['a null', 'null'], ['a number', '7'], ['a string', '"reducedMotion"'], ['the word true', JSON.stringify({ reducedMotion: 'true' })], ['a one', JSON.stringify({ reducedMotion: 1 })]])('junk in the settings (%s) neither throws nor turns it on', (_n, raw) => {
+    const s = seeded();
+    s.setItem('whisker-walk-settings', raw);
+    expect(launch(s).reducedMotion).toBe(false);
+  });
+  it('a store that will not be read, or none at all, plays the show', () => {
+    expect(launch({ getItem: () => { throw new Error('blocked'); }, setItem: () => {} }).reducedMotion).toBe(false);
+    expect(launch(null).reducedMotion).toBe(false);
+  });
 });
 
 describe('the flat renderer', () => {
@@ -212,6 +245,14 @@ describe('boot (the switch)', () => {
     bootSplash({ win: win('?splash=flat', { __splashHide: hide }), doc: {}, load: () => Promise.reject(new Error('offline')) });
     await new Promise((r) => setTimeout(r, 0));
     expect(hide).toHaveBeenCalledTimes(1);
+  });
+  it('a drawn chunk that fails keeps the old logo (never hidden) and still ends the splash', async () => {
+    const pg = fakePage(); pg.win.__splashHide = vi.fn();
+    const p = bootSplash({ win: { ...pg.win, location: { search: '?splash=flat' } }, doc: pg.doc, storage: store(), load: () => Promise.reject(new Error('offline')) });
+    pg.timers[0].f();
+    await p;
+    expect(pg.classes.has('flat-pending')).toBe(false);
+    expect(pg.win.__splashHide).toHaveBeenCalledTimes(1);
   });
   it('in the iOS app the show starts a moment after the cover, not at once', () => {
     const delays = [];
@@ -390,10 +431,20 @@ describe('the edition line and the pounce on the 2 (flat)', () => {
     for (const e of [1, 2, 3, 4]) expect(css).toContain(`#splash-stage[data-e="${e}"] `);
     expect(css).toContain('#splash-stage.rm #kwalker'); // reduced motion: it sits beside her
   });
-  it('boot hides the old logo at once so the drawn one replaces it without a jump', () => {
-    const cls = new Set(); const doc = { getElementById: () => ({ classList: { add: (c) => cls.add(c) } }) };
-    bootSplash({ win: { location: { search: '?splash=flat' }, setTimeout: () => 1 }, doc, load: () => new Promise(() => {}) });
-    expect(cls.has('flat-pending')).toBe(true);
+  // Changed 2026-12-12 (splash-wait-keeps-logo): the old logo used to be hidden as the chunk was requested, leaving bare navy until it
+  // arrived. It now stays up while the chunk loads and is hidden in the same task that starts the drawn show (see the boot rows above).
+  it('boot keeps the old logo up while the drawn screen loads, and hides it once the show starts', async () => {
+    const pg = fakePage(); const rend = manual();
+    const ready = deferred();
+    const w = { ...pg.win, location: { search: '?splash=flat' } };
+    const p = bootSplash({ win: w, doc: pg.doc, storage: store(), load: () => ready.p.then(() => ({ createFlatRenderer: () => rend })) });
+    pg.timers[0].f(); // the splash's start: the chunk is asked for
+    expect(pg.classes.has('flat-pending')).toBe(false);
+    expect(rend.started).toBeNull();
+    ready.ok();
+    await p;
+    expect(pg.classes.has('flat-pending')).toBe(true);
+    expect(rend.started).not.toBeNull();
   });
 });
 

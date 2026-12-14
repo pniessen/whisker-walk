@@ -52,7 +52,7 @@ export function scanSwitches(read, files) {
     for (const n of urlSwitchesIn(read(f))) if (!out.has('?' + n)) out.set('?' + n, f);
   }
   for (const m of read('src/types/buildflags.d.ts').matchAll(/declare const (__[A-Z_]+__)\s*:/g)) {
-    if (m[1] !== '__BUILD_STAMP__') out.set('build:' + m[1], 'src/types/buildflags.d.ts');
+    out.set('build:' + m[1], 'src/types/buildflags.d.ts');
   }
   return out;
 }

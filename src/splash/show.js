@@ -14,6 +14,11 @@ import { swallowClick, swallowKey } from './swallow.js';
 export const MAX_MS = 12000;
 export const DISPOSE_MS = 700;
 
+/** The game's own Settings "Reduced motion" switch, read raw (settings.js's key; importing that module would pull it in here). Missing or junk: off. @param {Pick<Storage, 'getItem'> | null} storage */
+const switchedStill = (storage) => {
+  try { return JSON.parse(storage?.getItem('whisker-walk-settings') ?? 'null')?.reducedMotion === true; } catch { return false; }
+};
+
 /**
  * @param {{ win: Window, doc: Document, storage: Pick<Storage, 'getItem' | 'setItem'> | null, renderer: SplashRenderer, hide: () => void, maxMs?: number, record?: import('./store.js').SplashRecord }} o
  * @returns {{ finish(): void } | null}
@@ -22,7 +27,7 @@ export function runShow({ win, doc, storage, renderer, hide, maxMs = MAX_MS, rec
   const host = doc.getElementById('splash');
   if (!host) { hide(); return null; }
   const rec = record ?? readSplash(storage); // boot.js reads it before the game can rewrite the coat
-  const reducedMotion = !!win.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
+  const reducedMotion = !!win.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches || switchedStill(storage);
   let finished = false;
   let showOver = false;
   let loaded = doc.readyState === 'complete';

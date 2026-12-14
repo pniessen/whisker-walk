@@ -39,6 +39,7 @@ import * as __s33 from '../src/world/lighthousedetail34.js';
 import * as __s34 from '../src/world/lighthousedetail35.js';
 import * as __s35 from '../src/world/lighthousedetail36.js';
 import * as __s36 from '../src/world/lighthousedetail37.js';
+import * as __s37_detail38 from '../src/world/lighthousedetail38.js';
 import * as __s37 from '../src/world/lighthousethrift.js';
 import * as __s38 from '../src/world/lighthouse.js';
 import * as __s39 from '../src/render/wind.js';
@@ -1965,6 +1966,47 @@ describe('still, bounded and freed', () => {
 });
 });
 
+// Lighthouse Point, beauty pass 38 (LGT-3): dust motes drifting through the lamp's beam on clear nights. Pooled points only, fixed slots.
+// Every case names its own hour; nothing reads the real clock, so it holds at any hour, on any date and under TZ=UTC.
+describe("pass 38", () => {
+const THREE = __s0;
+const { createLighthouseTide, slots } = __s2;
+const { drawDetail38, D38 } = __s37_detail38;
+const { KIND } = __s9;
+
+const CALM = { storm: 0, fog: 0, stars: 0 };
+const STORMY = { storm: 0.9, fog: 0, stars: 0 };
+const FOGGY = { storm: 0, fog: 0.9, stars: 0 };
+const make = (o = {}) => { const scene = new THREE.Scene(); return { scene, s: createLighthouseTide({ scene, clock: 'off', hour: 22, ground: { y: () => 6 }, wx: CALM, tide: 0, ...o }) }; };
+const nd = (s) => Array.from(s.solid.geometry.attributes.aSize.array).filter((x) => x > 0).length;
+const snap = (s) => JSON.stringify([Array.from(s.solid.geometry.attributes.position.array), Array.from(s.solid.geometry.attributes.aSize.array)]);
+
+describe('the pure rules', () => {
+  it('the mote count is fixed', () => {
+    expect(D38.motes).toBe(12); expect(D38.solid).toBe(12);
+  });
+});
+
+describe('the dust motes', () => {
+  it('appear on a clear night with the lamp lit, not in lite, storm, fog or day', () => {
+    const at = (o, t = 10) => { const m = make({ clock: null, ...o }); m.s.update(0.03, t, { lit: 1, beam: 0.6 }); return m.s; };
+    const night = at({ hour: 22, dust: 'now' }); const day = at({ hour: 12, dust: 'now' }); const liteNight = at({ hour: 22, dust: 'now', lite: true }); const stormy = at({ hour: 22, dust: 'now', wx: STORMY }); const foggy = at({ hour: 22, dust: 'now', wx: FOGGY });
+    expect(nd(night)).toBeGreaterThan(nd(day)); expect(nd(night)).toBeGreaterThan(nd(liteNight)); expect(nd(night)).toBeGreaterThan(nd(stormy)); expect(nd(night)).toBeGreaterThan(nd(foggy));
+  });
+});
+
+describe('still, bounded and freed', () => {
+  it('a still walk is the same at any system time', () => {
+    const o = { hour: 22, dust: 'now', reducedMotion: true }; const ref = make(o); ref.s.update(0.03, 5); const a = snap(ref.s);
+    for (const h of [0, 12, 22]) { vi.useFakeTimers(); vi.setSystemTime(new Date(2026, 11, 24, h, 0)); const m = make(o); m.s.update(0.03, 5); expect(snap(m.s)).toBe(a); vi.useRealTimers(); }
+  });
+  EVERY_PASS.slots.push(['pass 38', () => {
+    for (const lite of [false, true]) for (const hour of [3, 22]) for (const storm of [0, 0.9]) for (const fog of [0, 0.9]) { const m = make({ hour, lite, dust: 'now', clock: null, wx: { storm, fog, stars: 0 } }); for (let t = 0; t < 100; t += 3.5) m.s.update(0.5, t); expect(m.s.solid.geometry.attributes.position.count).toBe(slots(lite).solid); m.s.dispose(); expect(m.scene.children.length).toBe(0); }
+    const { scene, s } = make({ hour: 22, clock: null, dust: 'now' }); const pos = s.solid.geometry.attributes.position.array; for (let t = 0; t < 100; t += 0.5) s.update(0.5, t); expect(s.solid.geometry.attributes.position.array).toBe(pos); expect(scene.children.length).toBeLessThanOrEqual(2); s.dispose(); expect(scene.children.length).toBe(0);
+  }]);
+});
+});
+
 
 // Step 11: caps
 describe("step 11: caps", () => {
@@ -2587,4 +2629,44 @@ describe('every pass', () => {
   it('a still walk is the same at any system time (named hour)', () => eachRow(EVERY_PASS.still, (r) => r[0], (r) => { r[1](); }, { after: () => { vi.useRealTimers(); } }), 600_000);
   it('every pool stays inside its slots in every rung, hour and weather, rare ones forced; never grows; frees its points', () => eachRow(EVERY_PASS.pools, (r) => r[0], (r) => { r[1](); }, { after: () => { vi.useRealTimers(); } }), 600_000);
   it('stays inside its slots in every rung and frees its points', () => eachRow(EVERY_PASS.slots, (r) => r[0], (r) => { r[1](); }, { after: () => { vi.useRealTimers(); } }), 600_000);
+});
+
+// ---- cut scenes, slice 4b: the Lighthouse (cutscenes design, section 4.1 step 4). Rows, not a new file. ----
+import { SCENES as CUTS_LIGHTHOUSE_SCENES } from '../src/placestory/lighthouse/scenes.js';
+import { validateScene as CUTS_LIGHTHOUSE_validate, sceneTimeline as CUTS_LIGHTHOUSE_timeline, shotAt as CUTS_LIGHTHOUSE_shotAt } from '../src/scenes/validate.js';
+import { hasPhrase as CUTS_LIGHTHOUSE_hasPhrase } from '../src/clanphrases.js';
+import { readSource as CUTS_LIGHTHOUSE_read } from './helpers/readsrc.js';
+describe('cut scenes: the Lighthouse', () => {
+  it('the scenes pass the validator and sit inside their limits', () => {
+    expect(CUTS_LIGHTHOUSE_SCENES.map((s) => s.id)).toEqual(["lighthouse-open","lighthouse-end"]);
+    for (const s of CUTS_LIGHTHOUSE_SCENES) expect(CUTS_LIGHTHOUSE_validate(s)).toEqual([]);
+  });
+  it('every caption is a phrase id (letters only between the dots) and is in the phrase table', () => {
+    const found = [...CUTS_LIGHTHOUSE_read('src/placestory/lighthouse/scenes.js').matchAll(/phrase\('([^']+)'\)/g)].map((m) => m[1]);
+    expect(found.length).toBe(CUTS_LIGHTHOUSE_SCENES.reduce((n, s) => n + s.shots.filter((x) => x.caption).length, 0));
+    for (const id of found) {
+      expect(id).toMatch(/^scene\.lighthouse\.(open|end)\.[a-z]$/);
+      expect(CUTS_LIGHTHOUSE_hasPhrase(id)).toBe(true);
+    }
+  });
+  it('a reduced-motion cut is one still per shot, each held at least 2 seconds', () => {
+    for (const s of CUTS_LIGHTHOUSE_SCENES) {
+      const tl = CUTS_LIGHTHOUSE_timeline(s, { reduced: true });
+      expect(tl.holds.length).toBe(s.shots.length);
+      for (const h of tl.holds) expect(h).toBeGreaterThanOrEqual(2);
+    }
+  });
+  it('a skip at any of 20 times in the span lands on the end state: the last shot is where it goes', () => {
+    for (const s of CUTS_LIGHTHOUSE_SCENES) {
+      for (const name of Object.keys(s.cast)) expect(s.end).toHaveProperty(name);
+      const tl = CUTS_LIGHTHOUSE_timeline(s);
+      expect(tl.starts.length).toBe(s.shots.length);
+      // 21 times across the span: the shot on screen starts at the first and ends on the last, and never goes back
+      const seen = Array.from({ length: 21 }, (_, k) => CUTS_LIGHTHOUSE_shotAt(tl, (tl.total * k) / 20));
+      expect(seen[0]).toBe(0);
+      expect(seen[20]).toBe(s.shots.length - 1);
+      expect(seen).toEqual([...seen].sort((a, b) => a - b));
+      expect(s.skipTo).toBe('end');
+    }
+  });
 });
