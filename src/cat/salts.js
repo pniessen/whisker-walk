@@ -12,14 +12,13 @@
 //   190-192    round 8 (knead, paw-bat, sploot): moved: free numbers start at 300 (the knead is built, and takes no salt; the sploot's 300, 301 are built)
 //   190-192    kitten design (open PR): clashes with round 7's 190 and 191, so it must move too
 //   195        elder-cat design (open PR)
-//   200, 201   round 7, tail-up approach
 //   240        round 6, chatter
 //   251        round 9, tail tap (250 is built: tailTap; 251 only if a second coin is needed)
 //   270, 280   snow paws design (open PR), cold paw and shiver (a drift channel would be the next number up)
 //   271        round 10 design (open PR): a drift channel for the cold paw would clash with it
 //   310, 311   round 8 as revised (open PR), paw-bat
 //   310        stair-descent design: clashed with the paw-bat, so it was built on 360 (stairHop)
-// Taken since: 190 (rest, the shared rest event, built with the sploot), 300, 301 (sploot, splootDrift), 322 (listenPaw), 323 (trotSkip), 325 (headBunt),
+// Taken since: 190 (rest, the shared rest event, built with the sploot), 300, 301 (sploot, splootDrift), 322 (listenPaw), 323 (trotSkip), 324 (tailUp, the tail-up approach, built), 325 (headBunt),
 // 326 (sleepNod, the sleepy nod before the nap, built), 328 (airSniff, round 10, built: 271 clashes with a drift channel), 340 (napEar, round 3's sleep swivel, built).
 // No number named: round 2's swim bob. It, and any new design, take one from 329 up (other queued jobs claim 342 and 355 among others: read the open briefs first).
 export const SALTS = Object.freeze({
@@ -49,6 +48,8 @@ export const SALTS = Object.freeze({
   tailWrap: 170,
   // watchtip.js: which glances swing the tail's tip, and the drift of the swing's size
   watchTip: 320, watchTipDrift: 321,
+  // headlife.js: which approaches to a friend are made tail up (324: 323 is trotSkip's on main, per the cat-motion renumber review)
+  tailUp: 324,
   // airsniff.js (slotted in idlelife.js): 328, as the cat-motion renumber plan says (322 is listenPaw's)
   airSniff: 328,
   // sploot.js: the shared rest event (round 7's slot, built here first), the sploot's own look, and the drift of its hind legs
