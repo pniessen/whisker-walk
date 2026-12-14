@@ -35,8 +35,8 @@ describe('what it switches on', () => {
   it('every place: has at least three jobs in the registry', () => eachRow(JOB_PLACES, String, (place) => {
     expect(jobsFor(place).length).toBeGreaterThanOrEqual(3);
   }), 120000);
-  it('the registry names all 22 places and no other', () => {
-    expect(JOB_PLACES).toHaveLength(22);
+  it('the registry names all 23 places and no other', () => {
+    expect(JOB_PLACES).toHaveLength(23);
     expect([...new Set(JOB_SET.map((r) => r.place))].sort()).toEqual([...JOB_PLACES].sort());
   });
 });

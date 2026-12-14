@@ -15,7 +15,8 @@ export function cuesOn() {
 // Twinkles for the place chunks (finds, story items): the builders are handed in by cuetakes.js (a walk chunk), so no place's download carries them.
 /** @typedef {{ x: number, y?: number, z: number }} CuePt */
 /** @typedef {{ add(o: unknown): void }} CueScene */
-/** @typedef {{ set(id: string, at: CuePt | null | undefined): void, update(dt: number, cat: { x: number, z: number } | null | undefined): void, dispose(): void }} TakeMarks */
+/** @typedef {{ cls?: 0|1|2|3|4, task?: string, next?: boolean, reach?: number }} HintTag */
+/** @typedef {{ set(id: string, at: CuePt | null | undefined, tag?: HintTag): void, update(dt: number, cat: { x: number, z: number } | null | undefined): void, dispose(): void }} TakeMarks */
 /** What a place tells about its finds: found (this walk's), the walk's log and the log's key for an id; y(x, z) its ground.
  * @typedef {{ reduced?: boolean, found: { has(id: string): boolean }, log?: { count(key: string): number } | null, key: (id: string) => string, y?: (x: number, z: number) => number }} FindOpts */
 /** @type {{ takes?: (scene: CueScene, o: { reduced?: boolean }) => TakeMarks, finds?: (scene: CueScene, spots: Record<string, CuePt>, o: FindOpts) => { update(dt: number, cat: { x: number, z: number } | null | undefined): void, dispose(): void } | null }} */

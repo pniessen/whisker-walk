@@ -321,7 +321,8 @@ export const JOBS_CUES_GZIP_CEILING_KB = 5;
 // The job runner (src/jobs/live.js and what only it uses: the steps, the help ladder, the glimpse, the job box, the finish): a chunk of its own,
 // fetched with a place's recipes and not with the core. Counted apart from the core and from every place (a dynamic import from the registry).
 export const JOBS_RUN_ENTRY_MODULES = { jobsrun: ['src/jobs/live.js'] };
-export const JOBS_RUN_GZIP_CEILING_KB = 15;
+// Raised from 15 to 16 kB on 2026-12-12 for scene player support: per-stop durations in glimpse.js
+export const JOBS_RUN_GZIP_CEILING_KB = 16;
 // The finish scene (src/jobs/scenekit.js: whoever was helped stays; the held shot, the hearts, a mother with her little one): its own chunk too, fetched with a place.
 export const JOBS_SCENE_ENTRY_MODULES = { jobsscene: ['src/jobs/scenekit.js'] };
 export const JOBS_SCENE_GZIP_CEILING_KB = 6;

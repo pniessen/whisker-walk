@@ -1,0 +1,4 @@
+{
+  "_doc": "Acts that do not call answer() and their reasons, as per docs/superpowers/specs/2026-12-12-every-press-answers-design.md, section 4 (the scan). Each entry: file, why (required), items {\"location\": \"reason\"}. The list only shrinks (stale entries fail).",
+  "groups": []
+}

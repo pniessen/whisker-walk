@@ -3,7 +3,7 @@
 // Each builder returns { obj, update(dt, cat?), dispose() }: geometries and textures are shared, nothing is allocated per frame,
 // and `reduced` (reduced motion) holds the motion still. Not start-up code: the lazy chunks that draw marks import it (the jobs kit, later the stories).
 import { Box3, CanvasTexture, DoubleSide, Group, Mesh, MeshBasicMaterial, PlaneGeometry, SRGBColorSpace, Sprite, SpriteMaterial, Vector3 } from 'three';
-import { CUE, cueCss } from './cues.js';
+import { CUE, cueCss, cuesOn } from './cues.js';
 import { stillMotion } from './reducedmotion.js';
 
 // ---- shared pieces, made on first use ----------------------------------------------------------------------------------------
@@ -28,7 +28,8 @@ export const free = (/** @type {import('three').Object3D} */ o, /** @type {impor
 export const STARS = 2, STAR_RANGE = 8, RING_RANGE = 15; // (metres)
 export const RING_FAINT = 0.4; // the most a call ring is ever opaque
 export const STAR_SIZE = 0.5, STAR_LIFT = 0.9; // metres: a star is about the size of what lies under it, STAR_LIFT above its foot, and does not grow with distance
-/** @typedef {{ obj: import('three').Object3D, mats: import('three').Material[], rings: boolean, job: boolean, cat: { x: number, z: number } | null, d: number }} Mark */
+/** @typedef {{ cls?: 0|1|2|3|4, task?: string, next?: boolean, reach?: number }} HintTag */
+/** @typedef {{ obj: import('three').Object3D, mats: import('three').Material[], rings: boolean, job: boolean, cat: { x: number, z: number } | null, d: number, tag?: HintTag, tier?: number }} Mark */
 /** @type {Set<Mark>} */ const marks = new Set();
 const CARDS = '#overlay:not(.hidden) .pause-card, [data-story-card], [role="dialog"], [role="alertdialog"]';
 const CARD_LOOK = 250; // ms: the page is asked no more often
@@ -52,19 +53,34 @@ function inView(/** @type {import('three').Object3D} */ o, /** @type {import('th
 }
 const shows = (/** @type {Mark} */ m, /** @type {boolean} */ on) => { for (let i = 0; i < m.mats.length; i++) m.mats[i].visible = on; };
 const better = (/** @type {Mark} */ a, /** @type {Mark | null} */ b) => !b || (a.job !== b.job ? a.job : a.d < b.d);
+/** @type {Function | null} */ let decideTierFn = null;
+/** @type {Promise<unknown> | null} */ let tierImportPromise = null;
 /** Which marks of `scene` show in the frame `camera` is about to draw. */
 export function limitMarks(/** @type {import('three').Object3D} */ scene, /** @type {import('three').Camera} */ camera) {
   let cat = /** @type {{ x: number, z: number } | null} */ (null);
   for (const m of marks) if (m.cat) { let o = m.obj; while (o.parent) o = o.parent; if (o === scene) { cat = m.cat; break; } }
   const at = cat ?? camera.position, card = cardUp();
-  let first = /** @type {Mark | null} */ (null), second = /** @type {Mark | null} */ (null), ring = /** @type {Mark | null} */ (null);
+
+  // Compute distances for all marks in this scene
+  const sceneMarks = /** @type {Mark[]} */ ([]);
   for (const m of marks) {
     let o = m.obj, seen = true;
     for (; o.parent; o = o.parent) seen &&= o.visible;
-    if (o !== scene) continue;
-    shows(m, false);
-    if (!seen) continue;
+    if (o !== scene || !seen) continue;
     m.d = Math.hypot(at.x - m.obj.position.x, at.z - m.obj.position.z);
+    sceneMarks.push(m);
+  }
+
+  // Decide tiers if cues are on (cuetier is imported lazily only when first needed)
+  if (cuesOn()) {
+    if (decideTierFn) decideTierFn(sceneMarks, cat, camera);
+    else if (!tierImportPromise) tierImportPromise = import('./cuetier.js').then((mod) => { decideTierFn = mod.decide; if (decideTierFn) decideTierFn(sceneMarks, cat, camera); return mod; });
+  }
+
+  // Show/hide based on tier
+  let first = /** @type {Mark | null} */ (null), second = /** @type {Mark | null} */ (null), ring = /** @type {Mark | null} */ (null);
+  for (const m of sceneMarks) {
+    shows(m, false);
     if (m.rings) { if (!card && m.d <= RING_RANGE && better(m, ring)) ring = m; continue; }
     if (m.d > STAR_RANGE || !inView(m.obj, camera)) continue;
     if (better(m, first)) { second = first; first = m; } else if (better(m, second)) second = m;
@@ -90,7 +106,7 @@ export function watch(/** @type {Mark} */ m) {
 
 // Twinkle: "you can take or use this". One four-point warm-gold star, upright to the camera, swelling a little and slowly. `job`: the current job's or story's
 // own thing (it is kept before a lying collectible when more than two are near).
-export function twinkle(/** @type {{ x: number, y?: number, z: number }} */ at, { size = STAR_SIZE, reduced = false, job = false } = {}) {
+export function twinkle(/** @type {{ x: number, y?: number, z: number }} */ at, /** @type {{ size?: number, reduced?: boolean, job?: boolean, tag?: HintTag }} */ { size = STAR_SIZE, reduced = false, job = false, tag } = {}) {
   S.star ??= new SpriteMaterial({ map: tex(128, (g) => {
     const h = g.createRadialGradient(64, 64, 0, 64, 64, 60);
     h.addColorStop(0, 'rgba(255,214,110,.55)'); h.addColorStop(1, 'rgba(255,200,60,0)');
@@ -102,7 +118,7 @@ export function twinkle(/** @type {{ x: number, y?: number, z: number }} */ at, 
   }), transparent: true, depthWrite: false, fog: false });
   const s = flag(new Sprite(S.star.clone()));
   s.name = 'cue:twinkle'; s.position.set(at.x, (at.y ?? 0) + STAR_LIFT, at.z); s.scale.setScalar(size); s.renderOrder = 5;
-  /** @type {Mark} */ const mark = { obj: s, mats: [s.material], rings: false, job, cat: null, d: 0 };
+  /** @type {Mark} */ const mark = { obj: s, mats: [s.material], rings: false, job, cat: null, d: 0, tag: tag ?? (job ? { cls: 1, next: true } : { cls: 3 }) };
   watch(mark);
   reduced = stillMotion(reduced);
   let t = at.x * 7 + at.z * 3; // each star starts at its own point of the swell
