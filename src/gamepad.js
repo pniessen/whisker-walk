@@ -9,6 +9,7 @@
 import { createPadState, stepPad, applyDeadZone, isPressed, PAD_BUTTONS } from './gamepadinput.js';
 import { repeatGate } from './gamepadnavcore.js';
 import { line } from './tutorialwords.js';
+import { coop } from './coopseam.js';
 
 const DPAD = /** @type {Record<string, string>} */ ({ 12: 'up', 13: 'down', 14: 'left', 15: 'right' });
 const STICK_NAV = 0.5; // a menu step needs a firm push
@@ -93,6 +94,9 @@ export function createGamepad({
     return getEngaged?.() ? 'walk' : 'menu';
   };
 
+  // Couch play's lost-controller card is over the pause card: nothing walks on from under it.
+  const mayResume = () => !coop.lost && canResume?.();
+
   // One frame in menu mode. `down` = the pad's buttons as booleans, armed ones only.
   /** @param {import('./types/coop.js').PadSnapshot} pad @param {boolean[]} down @param {number} dt */
   function menuFrame(pad, down, dt) {
@@ -123,7 +127,7 @@ export function createGamepad({
     if ((sx || sy) && !spun) menuNav.scroll(sx, sy);
     if (edge(PAD_BUTTONS.A)) {
       // Keep exploring needs pointer lock, which a pad press cannot ask for: resume like Start does.
-      if (doc?.activeElement?.id === 'btn-resume' && canResume?.()) onResume?.();
+      if (doc?.activeElement?.id === 'btn-resume' && mayResume()) onResume?.();
       else menuNav.press();
     }
     if (edge(PAD_BUTTONS.B)) padBack?.();
@@ -133,7 +137,7 @@ export function createGamepad({
     taken(PAD_BUTTONS.Y); // on a den walk's pause card, Y opens the den panel here too
     if (edge(PAD_BUTTONS.L1) && !taken(PAD_BUTTONS.L1)) menuNav.zoom?.('out');
     if (edge(PAD_BUTTONS.R1) && !taken(PAD_BUTTONS.R1)) menuNav.zoom?.('in');
-    if (edge(PAD_BUTTONS.START) && !taken(PAD_BUTTONS.START) && canResume?.()) onResume?.();
+    if (edge(PAD_BUTTONS.START) && !taken(PAD_BUTTONS.START) && mayResume()) onResume?.();
     // A card or screen that opened while the pad is the active input starts ringed.
     if (doc?.body?.classList?.contains?.('pad-focus')) menuNav.settle?.();
   }
@@ -190,7 +194,7 @@ export function createGamepad({
       if (r.orbit) onOrbit?.(r.orbit.dx, r.orbit.dy);
       if (r.kick !== undefined) onKick?.(r.kick);
       for (const name of r.actions) {
-        if (name === 'pause' && !engaged) { if (canResume?.()) onResume?.(); }
+        if (name === 'pause' && !engaged) { if (mayResume()) onResume?.(); }
         else onAction?.(name);
       }
     },
