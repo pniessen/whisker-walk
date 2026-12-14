@@ -19,6 +19,7 @@ import { raftOn, setRaftForced } from '../src/raftflag.js';
 import { setJobsForced, JOB_PLACES } from '../src/jobs/jobflag.js';
 import { dayCode } from '../src/placestory/seaside/index.js';
 import * as L from '../src/placestory/seaside/layout.js';
+import * as ANS from '../src/answers/index.js';
 
 const DT = 1 / 20;
 const FAR = { x: -30, z: 30 };
@@ -220,4 +221,32 @@ describe('The Driftwood Raft, slice 1, played through', () => {
     expect(dayCode(new Date(2026, 11, 7))).toBe(86);
     expect(dayCode(new Date(2026, 0, 1))).toBe(1);
   });
+});
+
+// Every press answers (docs/superpowers/specs/2026-12-12-every-press-answers-design.md, slice 3): a dug heap answers take, a plank
+// laid on the raft answers give, and the last one answers success (src/answers/index.js, the ledger). A real walk, as the rows above.
+describe('every press answers: the Driftwood Raft', () => {
+  it('digging a heap answers take, with its line', async () => {
+    const b = await bot(atHome());
+    b.go(L.DIGS[0]);
+    b.press('E — dig the sand away');
+    expect(ANS.getLedger()?.lastKind).toBe('take');
+    expect(ANS.getLedger()?.lastLine).toBe('The sand is cleared away.');
+    b.end();
+  }, 90_000);
+
+  it('laying a plank on the raft answers give, and the last plank answers success', async () => {
+    const b = await bot(atHome());
+    digAll(b);
+    for (let i = 0; i < 400 && b.session.glimpseHold; i++) b.frames(); // (the look out to the sandbar, once the last heap is dug, is over first)
+    for (let i = 0; i < L.PLANKS.length; i++) {
+      carry(b, i);
+      b.go(L.SLOTS[i]);
+      b.press('E — lay the plank on the raft');
+      const last = i === L.PLANKS.length - 1;
+      expect(ANS.getLedger()?.lastKind).toBe(last ? 'success' : 'give');
+      expect(ANS.getLedger()?.lastLine).toBe(last ? 'The raft is ready!' : 'The plank is on the raft.');
+    }
+    b.end();
+  }, 90_000);
 });

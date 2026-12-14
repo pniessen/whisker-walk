@@ -142,6 +142,15 @@ export function answer(kind, at, opts = {}) {
   return ley;
 }
 
+/**
+ * A story's say(kind, at, words): answer() with the story's own session, scene, ground and reduced motion, and the walk's audio read at each press.
+ * @param {{ session?: unknown, scene?: unknown, ground?: unknown, reducedMotion?: boolean }} host @param {{ audio?: unknown }} walk
+ */
+export function storyAnswers(host, walk) {
+  return (/** @type {Kind} */ kind, /** @type {At} */ at, /** @type {{ lineId?: string, line?: string, pose?: (() => void) | null }} */ words = {}) =>
+    answer(kind, at, { session: host.session, audio: walk.audio, scene: host.scene, ground: host.ground, reduced: !!host.reducedMotion, ...words });
+}
+
 export function getLedger() {
   return ledger;
 }
