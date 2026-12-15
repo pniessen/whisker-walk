@@ -16,6 +16,7 @@ import { registerStepFx, registerActor, REPEAT } from './kindslive.js';
 import { buildShaft, buildRings } from './fx.js';
 import { THREE } from './tools.js';
 import { CUE, cuesOn } from '../cues.js';
+import { stillMotion } from '../reducedmotion.js';
 export { cardFor } from './card.js'; // the welcome card's job line rides in this chunk (card.js)
 /** @typedef {import('../types/jobs.js').JobKit} JobKit */
 /** @typedef {import('../types/jobs.js').PlaceActorOpts} PlaceOpts */
@@ -58,7 +59,7 @@ function ball(/** @type {number} */ r, sides = 7, rows = 4) {
 export const SPOT = Object.freeze({ height: 6, scale: 0.28, boost: 3 });
 /** @type {(k: JobKit, p: JobPoint, h?: number) => ReturnType<typeof buildShaft>} */
 const slim = (k, p, h) => {
-  const s = buildShaft({ x: p.x, y: p.y ?? gy(k, p.x, p.z), z: p.z }, { reduced: k.reduced, scale: SPOT.scale, boost: SPOT.boost, height: h ?? SPOT.height });
+  const s = buildShaft({ x: p.x, y: p.y ?? gy(k, p.x, p.z), z: p.z }, { reduced: k.reduced, scale: SPOT.scale, boost: SPOT.boost, height: h ?? SPOT.height, cued: k.cue });
   k.scene.add(s.group);
   return s;
 };
@@ -110,15 +111,16 @@ registerStepFx('beckon', {
 
 export const BIG = 2.4;
 registerStepFx('big', {
-  enter(/** @type {JobKit} */ k, /** @type {JobStep} */ step) { return { k, id: step.item ?? step.holding, mesh: /** @type {import('three').Object3D | null} */ (null), base: 1, y: 0, t: 0 }; },
+  enter(/** @type {JobKit} */ k, /** @type {JobStep} */ step) { return { k, still: stillMotion(k.reduced), id: step.item ?? step.holding, mesh: /** @type {import('three').Object3D | null} */ (null), base: 1, y: /** @type {number | null} */ (0), t: 0 }; },
   update(f, /** @type {number} */ dt) {
     f.t += dt;
     const it = f.k.session.carry?.items?.list?.find?.((/** @type {import('../types/jobs.js').JobItem} */ i) => i.id === f.id);
     if (!it?.mesh) return;
     if (!f.mesh) { f.mesh = it.mesh; f.base = it.mesh.scale.x; f.y = it.mesh.position.y; }
-    if (it.holder) { f.mesh.scale.setScalar(f.base); return; } // in her mouth: its own size
+    if (it.holder) { f.mesh.scale.setScalar(f.base); f.y = null; return; } // in her mouth: its own size
+    f.y ??= /** @type {number} */ (f.mesh.position.y); // (put down again: the height of where it lies now)
     f.mesh.scale.setScalar(f.base * BIG);
-    f.mesh.position.y = f.y + (f.k.reduced ? 0.15 : 0.15 + 0.1 * Math.sin(f.t * 3));
+    f.mesh.position.y = /** @type {number} */ (f.y) + (f.still ? 0.15 : 0.15 + 0.1 * Math.sin(f.t * 3));
   },
   exit(f) {
     if (!f.mesh) return;
@@ -160,7 +162,7 @@ registerStepFx('wisp', {
       k.scene.add(m);
       return m;
     });
-    return { k, path: step.beacon?.path ?? [], motes, t: 0 };
+    return { k, still: stillMotion(k.reduced), path: step.beacon?.path ?? [], motes, t: 0 };
   },
   update(f, /** @type {number} */ dt, /** @type {JobPoint} */ cat) {
     f.t += dt;
@@ -168,9 +170,9 @@ registerStepFx('wisp', {
     const { at, length } = nearestAlong(f.path, cat.x, cat.z);
     const span = WISP.gap * WISP.motes;
     f.motes.forEach((m, /** @type {number} */ i) => {
-      const u = (f.k.reduced ? i * WISP.gap : (f.t * WISP.speed + i * WISP.gap) % span) + WISP.lead;
+      const u = (f.still ? i * WISP.gap : (f.t * WISP.speed + i * WISP.gap) % span) + WISP.lead;
       const p = pointAlong(f.path, Math.min(length, at + u));
-      m.position.set(p.x, (p.y ?? gy(f.k, p.x, p.z)) + WISP.up + (f.k.reduced ? 0 : 0.12 * Math.sin(f.t * 5 + i)), p.z);
+      m.position.set(p.x, (p.y ?? gy(f.k, p.x, p.z)) + WISP.up + (f.still ? 0 : 0.12 * Math.sin(f.t * 5 + i)), p.z);
       m.visible = at + u <= length + 0.1;
       m.scale.setScalar(0.5 + 0.9 * (u / (span + WISP.lead))); // bigger toward the front: it reads as going away from her
     });
@@ -257,7 +259,7 @@ function thought(/** @type {import('three').Scene} */ scene, /** @type {string} 
   return g;
 }
 registerStepFx('thought', {
-  enter(/** @type {JobKit} */ k, /** @type {JobStep} */ step) { const { who, picture } = /** @type {{ who: string, picture: string }} */ (step.beacon.thought); return { k, who, g: thought(k.scene, picture), t: 0 }; },
+  enter(/** @type {JobKit} */ k, /** @type {JobStep} */ step) { const { who, picture } = /** @type {{ who: string, picture: string }} */ (step.beacon.thought); return { k, still: stillMotion(k.reduced), who, g: thought(k.scene, picture), t: 0 }; },
   update(f, /** @type {number} */ dt) {
     f.t += dt;
     const body = f.k.cast?.actors?.get(f.who)?.group, head = body?.parent ? body.position : null, eye = f.k.camera?.position; // (not before Mochi is found: she has no place yet)
@@ -265,7 +267,7 @@ registerStepFx('thought', {
     if (!head) return;
     const grow = eye ? Math.min(1.6, Math.max(1, Math.hypot(eye.x - head.x, eye.z - head.z) / 6)) : 1;
     f.g.scale.setScalar(grow);
-    f.g.position.set(head.x, head.y + 0.3 + 0.62 * grow + (f.k.reduced ? 0 : 0.05 * Math.sin(f.t * 2.5)), head.z);
+    f.g.position.set(head.x, head.y + 0.3 + 0.62 * grow + (f.still ? 0 : 0.05 * Math.sin(f.t * 2.5)), head.z);
     if (eye) f.g.lookAt(eye.x, eye.y, eye.z);
   },
   exit(f) { for (const m of f.g.children.slice()) free(m); f.g.parent?.remove(f.g); },
@@ -308,7 +310,7 @@ registerStepFx('repeatshow', {
       for (const m of [col, ring, orb]) k.scene.add(m);
       return { col, ring, orb, y, height, state: '' };
     });
-    return { k, h, step, list, t: 0 };
+    return { k, still: stillMotion(k.reduced), h, step, list, t: 0 };
   },
   update(f, /** @type {number} */ dt) {
     const r = f.h.r;
@@ -317,7 +319,7 @@ registerStepFx('repeatshow', {
     f.list.forEach((e, /** @type {number} */ i) => {
       const s = showState(r, f.step.order, i);
       e.state = s;
-      const tall = s === 'lit' ? 1 : s === 'got' ? 0.7 : s === 'off' ? 0.12 : SHOW.low + (s === 'turn' && !f.k.reduced ? 0.06 * Math.sin(f.t * 4) : 0);
+      const tall = s === 'lit' ? 1 : s === 'got' ? 0.7 : s === 'off' ? 0.12 : SHOW.low + (s === 'turn' && !f.still ? 0.06 * Math.sin(f.t * 4) : 0);
       e.col.scale.set(s === 'lit' ? 1.5 : 1, tall, s === 'lit' ? 1.5 : 1);
       e.col.material.opacity = s === 'lit' ? SHOW.lit : s === 'got' ? 0.7 : s === 'off' ? 0.1 : s === 'turn' ? SHOW.wait : SHOW.dim;
       e.orb.position.y = e.y + e.height * tall;

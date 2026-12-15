@@ -5,6 +5,7 @@
 // =============================================================================
 import { registerActor, registerStepFx } from '../kindslive.js';
 import { registerEnding } from '../shared.js';
+import { stayWith } from '../stay.js';
 import { createPersonActor } from '../actors.js';
 import { buildRings } from '../fx.js';
 import { crystalBall, colourPosts } from '../props.js';
@@ -270,6 +271,7 @@ function fortuneEnding(/** @type {EndingCtx} */ ctx) {
       if (t > 1 && !again) { again = true; cues?.play('call', TELLER, { loop: false, volume: 0.6 }); }
       return t >= 2.5;
     },
+    stay: stayWith(ctx, { at: TELLER, actors: [teller], tick: () => teller.showBall(), lift: 1.7, dist: 3.4, height: 1.6 }),
     dispose() { teller.dispose(); },
   };
 }
@@ -282,6 +284,8 @@ function tuneEnding(/** @type {EndingCtx} */ ctx) {
   const all = new Set(posts.map((_, i) => i));
   if (reduced) lightOnly(posts, all);
   return {
+    // the mended tune plays on round the posts now and then
+    stay: stayWith(ctx, { at: POSTS[TUNE_ORDER[0]], tick: (_, s) => { const k = Math.floor((s % 9) / 0.4); lightOnly(posts, !reduced && k < TUNE_ORDER.length ? new Set([TUNE_ORDER[k]]) : all); }, voice: 'chime', every: 9, lift: 2, dist: 6, height: 2.4 }),
     update(/** @type {number} */ dt) {
       t += dt;
       if (n < TUNE_ORDER.length && t >= n * 0.4) { cues?.play('chime', POSTS[TUNE_ORDER[n]], { loop: false }); if (!reduced) lightOnly(posts, new Set([TUNE_ORDER[n]])); n++; }

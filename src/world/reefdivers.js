@@ -13,16 +13,19 @@
 const SURFACE_Y = 9; // reefplan.js SURFACE_Y
 const REEF_BOUNDS = Object.freeze({ minX: -48, maxX: 48, minZ: -42, maxZ: 42 }); // reefplan.js REEF_BOUNDS
 const TAU = Math.PI * 2;
+/** @param {number} u */
 const smooth = (u) => (u <= 0 ? 0 : u >= 1 ? 1 : u * u * (3 - 2 * u));
 import { hash01 } from './reefhash.js';
 export { hash01 };
 let reefY = /** @type {(x: number, z: number) => number} */ (() => 0);
-/** The life hands in the seabed's height (reefplan.js reefY). */
+/** The life hands in the seabed's height (reefplan.js reefY). @param {(x: number, z: number) => number} fn */
 export const useGround = (fn) => { reefY = fn; };
 export const GROUND_NUMBERS = Object.freeze({ SURFACE_Y, REEF_BOUNDS });
 
 export const DIVER_SALT = 0x64697665; // 'dive': one salt, different from every other creature's (test/reefdivers.test.js)
+/** @param {number} a */
 const wrap = (a) => { const r = (a + Math.PI) % TAU; return (r < 0 ? r + TAU : r) - Math.PI; };
+/** @param {number} from @param {number} to @param {number} k */
 const turnToward = (from, to, k) => from + wrap(to - from) * k;
 
 // ---- the ship ---------------------------------------------------------------------------------------------------------------------
@@ -48,8 +51,12 @@ export const DIVERS = Object.freeze([
 ].map((d) => Object.freeze(d)));
 export const DIVER_COUNT = Object.freeze({ high: 3, low: 2, lite: 2 });
 
+/** @typedef {{ x: number, y: number, z: number, yaw: number, pitch: number, wave: number, kick: number, beat: number, look: (typeof LOOKS)[number] }} DiverPoseOut */
 // diverPose(d, t, cat, out): { x, y, z, yaw, pitch, wave (0 to 1), kick (rad), beat (rad), look }. `cat` is { x, z } or null.
-export function diverPose(d, t, cat = /** @type {{ x: number, z: number } | null} */ (null), out = {}) {
+/** @typedef {{ id: number, kind: string, cx: number, cz: number, a: number, b: number, rot: number, w: number, dir: number, level: number, phase: number, x: number, z: number, y: number, face: number }} Diver */
+/** @param {Partial<Diver> & { id: number, kind: string }} dIn @param {number} t @param {{ x: number, z: number } | null} [cat] @param {Partial<DiverPoseOut> & Record<string, unknown>} [out] */
+export function diverPose(dIn, t, cat = null, out = {}) {
+  const d = /** @type {Diver} */ (dIn);
   const T = Math.max(0, t);
   const ph = hash01(d.id, DIVER_SALT) * TAU;
   let x; let z; let heading;
@@ -91,7 +98,9 @@ export function diverPose(d, t, cat = /** @type {{ x: number, z: number } | null
 export const SHARK = Object.freeze({ cx: 14, cz: -62, a: 38, b: 10, secs: 150, level: 4.0, size: 1.6, range: 34 });
 export const SHARK_KEEP = 8;
 export const SHARK_STILL = SHARK.secs * 0.2; // the picture reduced motion keeps: in the north-east, in view from the edge
+/** @typedef {{ x: number, y: number, z: number, yaw: number, pitch: number, roll: number, beat: number, size: number }} SharkPoseOut */
 // sharkPose(t, out): { x, y, z, yaw, pitch, roll, beat (the tail's swish), size }
+/** @param {number} t @param {Partial<SharkPoseOut>} [out] */
 export function sharkPose(t, out = {}) {
   const T = Math.max(0, t);
   const th = TAU * (T / SHARK.secs);
@@ -105,4 +114,5 @@ export function sharkPose(t, out = {}) {
   return out;
 }
 /** The shortest distance from a point to the walkable rectangle (0 inside it). */
+/** @param {number} x @param {number} z */
 export const outsideBounds = (x, z) => Math.hypot(Math.max(REEF_BOUNDS.minX - x, 0, x - REEF_BOUNDS.maxX), Math.max(REEF_BOUNDS.minZ - z, 0, z - REEF_BOUNDS.maxZ));

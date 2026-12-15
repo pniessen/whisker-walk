@@ -1,0 +1,79 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Alpine village mock-ups (flat paintings, not the game's renderer)</title>
+<style>
+  html,body{margin:0;background:#fff}
+  .s{display:none;width:960px;height:540px;position:relative;overflow:hidden;font-family:system-ui,sans-serif}
+  .s.on{display:block}
+  .cap{position:absolute;left:10px;bottom:8px;background:#fffc;padding:3px 8px;border-radius:6px;font-size:13px;color:#233}
+</style>
+<body>
+<div class="s" id="plan"></div>
+<div class="s" id="meadow"></div>
+<div class="s" id="bells"></div>
+<div class="s" id="cable"></div>
+<div class="s" id="phone"></div>
+<script>
+const svg = (b) => `<svg width="960" height="540" viewBox="0 0 960 540">${b}</svg>`;
+const cap = (t) => `<div class="cap">${t}</div>`;
+const T = (x, y, t, s = 12, c = '#243') => `<text x="${x}" y="${y}" font-size="${s}" fill="${c}" font-family="system-ui">${t}</text>`;
+let skyN = 0;
+const sky = (a, b) => { const id = 'sg' + (skyN++); return `<defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient></defs><rect width="960" height="540" fill="url(#${id})"/>`; };
+const peaks = '<polygon points="0,260 120,120 200,210 330,70 470,230 600,110 720,220 850,90 960,200 960,300 0,300" fill="#cfd9e6"/><polygon points="330,70 300,120 330,110 350,135 372,108" fill="#fff"/><polygon points="850,90 820,135 850,125 872,145 892,120" fill="#fff"/><polygon points="120,120 95,160 120,150 145,170 160,140" fill="#fff"/>';
+const hills = '<path d="M0 300Q200 250 400 300T960 280V540H0Z" fill="#7cb85c"/><path d="M0 380Q300 330 600 390T960 370V540H0Z" fill="#8fc272"/>';
+const flowers = (n, seed) => { let s = '', r = seed; for (let i = 0; i < n; i++) { r = (r * 9301 + 49297) % 233280; const x = r / 233280 * 960; r = (r * 9301 + 49297) % 233280; const y = 400 + r / 233280 * 140; s += `<circle cx="${x | 0}" cy="${y | 0}" r="3" fill="${['#fff', '#f4d03f', '#e86a9a', '#7a6be0'][i % 4]}"/>`; } return s; };
+const chalet = (x, y, k = 1) => `<g transform="translate(${x},${y}) scale(${k})"><rect width="120" height="70" fill="#a8703c" stroke="#5a3a1a" stroke-width="2"/><polygon points="-12,2 60,-40 132,2" fill="#6e4a2b"/><rect x="14" y="16" width="26" height="24" fill="#bfe3f5" stroke="#5a3a1a"/><rect x="80" y="16" width="26" height="24" fill="#bfe3f5" stroke="#5a3a1a"/><rect x="10" y="40" width="34" height="8" fill="#6b4423"/><circle cx="16" cy="38" r="3" fill="#e0457b"/><circle cx="27" cy="37" r="3" fill="#f4d03f"/><circle cx="38" cy="38" r="3" fill="#e0457b"/><rect x="76" y="40" width="34" height="8" fill="#6b4423"/><circle cx="82" cy="38" r="3" fill="#e0457b"/><circle cx="93" cy="37" r="3" fill="#fff"/><circle cx="104" cy="38" r="3" fill="#e0457b"/><rect x="52" y="30" width="18" height="40" fill="#7a4d27"/></g>`;
+const hay = (x, y) => `<g transform="translate(${x},${y})"><polygon points="0,50 35,0 70,50" fill="#e4bb4e" stroke="#a07a20"/><rect x="-4" y="48" width="78" height="6" fill="#8a5a2b"/></g>`;
+const cow = (x, y, k = 1) => `<g transform="translate(${x},${y}) scale(${k})"><rect width="60" height="30" rx="10" fill="#fff" stroke="#444"/><rect x="10" y="4" width="14" height="12" fill="#6a4a3a"/><rect x="36" y="14" width="14" height="10" fill="#6a4a3a"/><rect x="54" y="-6" width="22" height="20" rx="6" fill="#fff" stroke="#444"/><rect x="70" y="2" width="8" height="8" fill="#f2b8b0"/><rect x="6" y="28" width="6" height="18" fill="#fff" stroke="#444"/><rect x="46" y="28" width="6" height="18" fill="#fff" stroke="#444"/><polygon points="55,34 67,34 70,46 52,46" fill="#e8b830" stroke="#8a6a10"/></g>`;
+const goat = (x, y, k = 1) => `<g transform="translate(${x},${y}) scale(${k})"><rect width="44" height="22" rx="8" fill="#efe8d8" stroke="#555"/><rect x="38" y="-8" width="16" height="16" rx="5" fill="#efe8d8" stroke="#555"/><polygon points="44,-8 48,-18 50,-8" fill="#777"/><rect x="4" y="20" width="5" height="16" fill="#efe8d8" stroke="#555"/><rect x="34" y="20" width="5" height="16" fill="#efe8d8" stroke="#555"/><polygon points="40,10 48,10 50,20 38,20" fill="#e8b830" stroke="#8a6a10"/></g>`;
+const cat = (x, y, k = 1) => `<g transform="translate(${x},${y}) scale(${k})"><ellipse rx="22" ry="13" fill="#d98c3a"/><circle cx="22" cy="-8" r="11" fill="#d98c3a"/><polygon points="14,-17 18,-28 23,-18" fill="#d98c3a"/><polygon points="25,-18 31,-27 32,-15" fill="#d98c3a"/><path d="M-22 0q-22 -6 -18 -26" stroke="#d98c3a" stroke-width="5" fill="none"/></g>`;
+const fountain = (x, y) => `<g transform="translate(${x},${y})"><ellipse cy="40" rx="60" ry="14" fill="#9aa" stroke="#566"/><ellipse cy="34" rx="52" ry="10" fill="#7cc4e6"/><rect x="-26" y="-10" width="52" height="46" fill="#8b6b4a" stroke="#4a3520" rx="4"/><rect x="-6" y="0" width="12" height="6" fill="#444"/><path d="M0 6q4 14 0 28" stroke="#bfe9ff" stroke-width="4" fill="none"/></g>`;
+const wave = (x, y) => `<g fill="none" stroke="#fffd" stroke-width="2.5" stroke-linecap="round"><path d="M${x} ${y}q8 -10 0 -20"/><path d="M${x + 12} ${y + 6}q12 -16 0 -32"/><path d="M${x + 26} ${y + 10}q16 -22 0 -44"/></g>`;
+const card = (x, y, w, a, b) => `<g transform="translate(${x},${y})"><rect width="${w}" height="70" rx="12" fill="#fff" opacity=".92"/>${T(14, 30, a, 16, '#234')}${T(14, 54, b, 13, '#456')}</g>`;
+
+// 1. plan, 8 px per metre, 96 x 84 m
+document.getElementById('plan').innerHTML = svg(
+  '<rect width="960" height="540" fill="#e9efe0"/><g transform="translate(96,0)">' +
+  '<rect width="768" height="540" rx="14" fill="#8fc272" stroke="#4d6b3a" stroke-width="3"/>' +
+  '<path d="M0 0H768V70Q640 100 512 78T256 90T0 70Z" fill="#f2f6fa"/>' + T(300, 40, 'snowy peaks (backdrop and rock wall, not walkable)', 14, '#567') +
+  '<ellipse cx="640" cy="170" rx="95" ry="55" fill="#a6d27f"/><rect x="620" y="150" width="40" height="30" fill="#b57b4a"/>' + T(570, 215, 'viewing hut (top station)') +
+  '<line x1="150" y1="440" x2="640" y2="170" stroke="#555" stroke-width="2" stroke-dasharray="8 5"/><rect x="125" y="428" width="50" height="30" fill="#c44"/>' + T(70, 478, 'valley station (start)') +
+  '<rect x="388" y="298" width="16" height="12" fill="#e8c24a"/>' + T(330, 290, 'slow cabin', 11) +
+  '<rect x="200" y="320" width="300" height="130" rx="30" fill="#c9d9a0" opacity=".7"/>' +
+  '<g fill="#b57b4a" stroke="#6b4423"><rect x="230" y="345" width="40" height="30"/><rect x="300" y="365" width="44" height="32"/><rect x="380" y="340" width="40" height="30"/><rect x="430" y="385" width="36" height="28"/><rect x="250" y="400" width="34" height="26"/></g>' + T(260, 440, 'chalets with window boxes') +
+  '<circle cx="350" cy="330" r="14" fill="#7cc4e6" stroke="#456" stroke-width="2"/>' + T(310, 312, 'spring fountain', 11) +
+  '<rect x="450" y="320" width="50" height="28" fill="#f4e4a0" stroke="#a82"/>' + T(446, 362, 'cheese dairy', 11) +
+  '<g fill="#e1b84a" stroke="#a07a20"><polygon points="90,230 110,200 130,230"/><polygon points="540,260 560,230 580,260"/><polygon points="40,330 60,300 80,330"/><polygon points="660,330 680,300 700,330"/></g>' + T(30, 350, 'hay huts', 11) +
+  '<ellipse cx="110" cy="150" rx="70" ry="45" fill="#b9dc90"/><ellipse cx="400" cy="160" rx="75" ry="45" fill="#b9dc90"/><ellipse cx="640" cy="360" rx="70" ry="50" fill="#b9dc90"/>' +
+  T(60, 108, 'West meadow: cow') + T(350, 112, 'Mid meadow: goat') + T(590, 425, 'East meadow: cow') +
+  '<circle cx="110" cy="150" r="7" fill="#fff" stroke="#333"/><circle cx="400" cy="160" r="7" fill="#fff" stroke="#333"/><circle cx="640" cy="360" r="7" fill="#fff" stroke="#333"/>' +
+  '<ellipse cx="250" cy="260" rx="55" ry="26" fill="#cbe6a0" stroke="#5a8a3a" stroke-dasharray="4 3"/>' + T(205, 264, 'home pasture', 11) +
+  '<path d="M350 345C250 300 150 220 110 160M110 160C200 120 300 110 400 160M400 160C500 200 600 300 640 360M640 360C560 420 420 430 350 345M400 160C500 160 580 170 630 170" fill="none" stroke="#c9a66b" stroke-width="7" stroke-linecap="round" opacity=".85"/>' +
+  '<rect x="3" y="3" width="762" height="534" rx="12" fill="none" stroke="#6b8e3a" stroke-width="9" stroke-dasharray="3 5"/>' + T(12, 528, 'hedge, rail or bank all round: no edge to fall off') +
+  '</g><rect x="96" y="510" width="160" height="5" fill="#222"/>' + T(100, 504, '20 m')
+) + cap('1. Layout, top-down, 96 x 84 m, north up. Judge: is the loop readable, and is the cable car the finish?');
+
+// 2. meadow at cat height
+document.getElementById('meadow').innerHTML = svg(sky('#9fd4f2', '#eaf6ff') + peaks + hills + chalet(60, 250, 1.2) + chalet(760, 262, 1) + hay(430, 330) + hay(520, 340) + fountain(330, 330) + flowers(70, 3) + cow(620, 410, 1.3) + cat(160, 470, 1.4)) +
+  cap('2. The village at cat height: chalets with window boxes, hay huts, fountain, snowy pass behind. Judge: warm, green, calm?');
+
+// 3. follow the bells
+document.getElementById('bells').innerHTML = svg(sky('#a9daf6', '#f4fbff') + peaks + hills + hay(160, 340) + goat(640, 368, 1.2) + cat(240, 470, 1.5) + wave(330, 430) + wave(420, 430) + T(520, 350, '♪ clank-clonk ♪', 16, '#fff') + flowers(80, 11) + card(700, 60, 220, 'Follow the bells', 'Heidi the goat wandered up here.')) +
+  cap('3. Follow the bells: the sound leads the cat (no arrows); words say "wandered", never "lost". Judge: does the bell wave read as a trail?');
+
+// 4. cable car
+const wire = '<line x1="0" y1="500" x2="960" y2="70" stroke="#444" stroke-width="3"/><line x1="0" y1="512" x2="960" y2="82" stroke="#444" stroke-width="2"/>';
+const cabin = '<g transform="translate(470,280) rotate(-24)"><line x1="40" y1="-20" x2="40" y2="0" stroke="#444" stroke-width="4"/><rect width="80" height="58" rx="10" fill="#d9483b" stroke="#6a1d17" stroke-width="2"/><rect x="8" y="10" width="64" height="28" rx="6" fill="#cdeefc"/><ellipse cx="40" cy="30" rx="14" ry="8" fill="#d98c3a"/><circle cx="52" cy="26" r="6" fill="#d98c3a"/><rect y="44" width="80" height="14" rx="4" fill="#fff" opacity=".8"/></g>';
+document.getElementById('cable').innerHTML = svg(sky('#8ccbf0', '#e7f5ff') + peaks + hills + wire + cabin + cat(120, 470, 1.4) + '<rect x="780" y="40" width="150" height="80" fill="#a8703c" stroke="#5a3a1a" stroke-width="3"/><polygon points="770,42 855,0 940,42" fill="#6e4a2b"/>' + T(790, 140, 'viewing hut', 14, '#fff') + card(40, 40, 280, 'Cable car: press to hop in', 'closed cabin, slow; hop off at the top')) +
+  cap('4. The cable car: a closed cabin on a slow wire up to the viewing hut. Judge: gentle, safe-looking, peaks as the reward?');
+
+// 5. phone, two screens 390 x 844 shown at 250 x 540
+const ph = (k, body, label, btn) => `<svg width="250" height="540" viewBox="0 0 390 844" style="background:#fff;border:3px solid #333;border-radius:18px"><rect width="390" height="844" fill="#bfe3f5"/><polygon points="0,260 80,150 140,220 220,110 300,230 390,160 390,330 0,330" fill="#cfd9e6"/><path d="M0 330Q150 290 390 340V844H0Z" fill="#7cb85c"/>${body}<circle cx="70" cy="790" r="42" fill="#0003"/><rect x="290" y="760" width="80" height="60" rx="30" fill="#e8b830"/>${T(304, 797, btn, 18, '#432')}${T(24, 40, label, 16, '#234')}</svg>`;
+document.getElementById('phone').innerHTML = '<div style="width:960px;height:540px;background:#dde7d4;display:flex;align-items:center;justify-content:center;gap:40px">' +
+  ph('A', cow(60, 430, 1.3) + cat(200, 620, 1.8) + wave(250, 600) + T(30, 400, '♪ clonk ♪', 16, '#fff'), 'Follow the bells', 'Call') +
+  ph('B', '<line x1="0" y1="640" x2="390" y2="330" stroke="#444" stroke-width="3"/><g transform="translate(150,500) rotate(-38)"><rect width="80" height="58" rx="10" fill="#d9483b"/><rect x="8" y="10" width="64" height="28" rx="6" fill="#cdeefc"/><ellipse cx="40" cy="30" rx="14" ry="8" fill="#d98c3a"/></g>' + cat(100, 700, 1.8), 'Cable car', 'Hop') +
+  '</div>' + cap('5. Phone 390 x 844: one thumb stick, one button. Judge: is the cat big enough, is nothing at the edge?');
+
+window.__shot = (n) => { document.querySelectorAll('.s').forEach((e) => e.classList.toggle('on', e.id === n)); return n; };
+window.__ready = true;
+</script>

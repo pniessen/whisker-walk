@@ -251,15 +251,28 @@ function enterItem(/** @type {JobKit} */ k, /** @type {JobStep} */ step, /** @ty
   const mesh = exists ? undefined : buildItemMesh(step.itemKind);
   const made = items.addHidden({ id, kind: step.itemKind, x: at.x, z: at.z, label: itemLabel(step.itemKind), mesh });
   if (mesh && made && made.mesh !== mesh) freeMesh(mesh); // built but not used
-  if (!heldNow(k, id)) items.placeAt?.(id, at.x, at.z);
+  if (!heldNow(k, id)) items.placeAt?.(id, at.x, at.z, step.itemY); // (itemY: it lies up there, on a ridge, never inside the roof under it)
 }
+// A job item she put down: where it lies (-> facts.dropped, y = hers as she put it down), with a mark on it; the E prompt there picks it up again.
+function lying(/** @type {JobKit} */ k, /** @type {StepHandle} */ h, /** @type {JobCat} */ c) {
+  if (!h.itemId) return null;
+  const held = heldNow(k, h.itemId);
+  const it = !held && h.had ? k.session.carry?.items?.list?.find((e) => e.id === h.itemId) : null;
+  const at = it?.onGround ? it.mesh?.position : null;
+  if (held) h.had = true;
+  if (!at) { if (h.lies) dropMarkOff(k, h); return null; }
+  if (!h.lies) { h.lies = { x: at.x, y: c.y, z: at.z }; k.session.jobLies = { x: at.x, z: at.z }; k.sparkle.show('jobdrop', { x: at.x, y: at.y + 0.2, z: at.z }); }
+  return h.lies;
+}
+function dropMarkOff(/** @type {JobKit} */ k, /** @type {StepHandle} */ h) { h.lies = null; k.session.jobLies = null; k.sparkle.hide('jobdrop'); }
 function freeMesh(/** @type {import('three').Object3D} */ root) {
   root.traverse((/** @type {JobNode} */ o) => { o.geometry?.dispose?.(); for (const m of o.material ? /** @type {{ dispose?: () => void }[]} */ ([]).concat(o.material) : []) m.dispose?.(); });
 }
 /** @type {KindLive} */ const carry = {
   enter(/** @type {JobKit} */ k, /** @type {JobStep} */ step, /** @type {number} */ i, /** @type {StepHandle} */ h) { enterItem(k, step, h, step.item); },
-  update() { return null; },
+  update(/** @type {StepHandle} */ h, dt, c, facts, /** @type {JobKit} */ k) { const put = lying(k, h, c); return put ? { dropped: put } : null; },
   exit(/** @type {StepHandle} */ h, reason, /** @type {JobKit} */ k) {
+    dropMarkOff(k, h);
     const items = k.session.carry?.items, mouth = k.session.carry?.mouth;
     if (!items || !h.itemId) return;
     if (reason === 'done') {
@@ -273,8 +286,9 @@ function freeMesh(/** @type {import('three').Object3D} */ root) {
 // A reach with `holding` is a reach with the item in her mouth: the item is set up like a carry's, and left alone when the step ends.
 /** @type {KindLive} */ const reach = {
   enter(/** @type {JobKit} */ k, /** @type {JobStep} */ step, /** @type {number} */ i, /** @type {StepHandle} */ h) { if (step.holding) enterItem(k, step, h, step.holding); },
-  update() { return null; },
+  update(/** @type {StepHandle} */ h, dt, c, facts, /** @type {JobKit} */ k) { lying(k, h, c); return null; },
   exit(/** @type {StepHandle} */ h, reason, /** @type {JobKit} */ k) {
+    dropMarkOff(k, h);
     const items = k.session.carry?.items, mouth = k.session.carry?.mouth;
     if (reason !== 'done' && h.itemId && items && mouth?.held?.id !== h.itemId) items.take?.(h.itemId);
   },

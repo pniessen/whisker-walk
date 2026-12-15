@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { withLocalUuids } from '../../world/localuuids.js';
 import * as T from './things.js';
 import { createMagpie } from './magpie.js';
-import { pillar } from '../../cuemarks.js';
+import { pillar } from '../../cuesigns.js';
 import { FLAG, MOUTH } from './rules.js';
 import { NAMES } from './words.js';
 import { NEST, PILE, FOIL_AT, FOIL_SPOTS, SUN, BELL_HUNG, HIGH_Y, RING_AT, SPIKE_AT } from './spots.js';

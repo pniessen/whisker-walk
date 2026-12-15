@@ -109,15 +109,18 @@ let notUnder = 0;
 // Lifted tops (actions mode) a tree still hides in the chosen view, and the
 // views with one: soft (a controller ruling on Task 5), so counted, not failed.
 let brushedTops = 0, brushedViews = 0;
+// check() runs for every view of every route, millions of points: each expect()
+// is made only once its condition has already failed (the same condition, the same
+// matcher and message), since a passing expect() was most of this suite's time.
 function check(view, subj, w, frame, at) {
   const left = w.occluders.filter((o) => !view.blockers.includes(o));
   // every point that exists today (paws, body, head; the run) stays hard
   for (const p of subjectPoints(subj, true, false)) {
     const hit = firstBlocker(view.pos, p, left);
-    expect(hit, `${at}: a tree at ${hit?.x.toFixed(1)},${hit?.z.toFixed(1)} hides ${p.x.toFixed(2)},${p.y},${p.z.toFixed(2)}`).toBe(null);
+    if (hit !== null) expect(hit, `${at}: a tree at ${hit?.x.toFixed(1)},${hit?.z.toFixed(1)} hides ${p.x.toFixed(2)},${p.y},${p.z.toFixed(2)}`).toBe(null);
   }
   const brushed = liftedPoints(subj).filter((p) => firstBlocker(view.pos, p, left)).length;
-  expect(view.brushed ?? 0, `${at}: the view's own count of hidden lifted tops`).toBe(brushed);
+  if ((view.brushed ?? 0) !== brushed) expect(view.brushed ?? 0, `${at}: the view's own count of hidden lifted tops`).toBe(brushed);
   brushedTops += brushed;
   if (brushed > 0) brushedViews++;
   // The last resort hides only a tree that can be hidden on its own, nearly
@@ -125,17 +128,22 @@ function check(view, subj, w, frame, at) {
   // padded solid), so no view can see past it. The few others are counted.
   let under = true;
   for (const b of view.blockers) {
-    expect(b.obj, `${at}: a blocker that cannot be hidden`).not.toBe(null);
+    if (b.obj === null) expect(b.obj, `${at}: a blocker that cannot be hidden`).not.toBe(null);
     under &&= subjectPoints(subj, true).some((p) => firstBlocker(p, { x: p.x + 1e-4, y: p.y, z: p.z }, [b]));
   }
   if (!under) notUnder++;
   for (const p of framePoints(subj)) {
     const q = projectPoint(view, p, frame.aspect, frame.fovY);
-    expect(Math.abs(q.x) <= FIGHT_FRAME.x && q.y >= FIGHT_FRAME.bottom && q.y <= FIGHT_FRAME.top, `${at}: out of frame`).toBe(true);
+    const framed = Math.abs(q.x) <= FIGHT_FRAME.x && q.y >= FIGHT_FRAME.bottom && q.y <= FIGHT_FRAME.top;
+    if (!framed) expect(framed, `${at}: out of frame`).toBe(true);
   }
   const b = w.area.bounds;
-  expect(view.pos.x > b.minX && view.pos.x < b.maxX && view.pos.z > b.minZ && view.pos.z < b.maxZ, `${at}: off the map`).toBe(true);
-  for (const c of w.area.colliders) expect(Math.hypot(view.pos.x - c.x, view.pos.z - c.z), `${at}: in a collider`).toBeGreaterThan(c.r);
+  const onMap = view.pos.x > b.minX && view.pos.x < b.maxX && view.pos.z > b.minZ && view.pos.z < b.maxZ;
+  if (!onMap) expect(onMap, `${at}: off the map`).toBe(true);
+  for (const c of w.area.colliders) {
+    const d = Math.hypot(view.pos.x - c.x, view.pos.z - c.z);
+    if (!(d > c.r)) expect(d, `${at}: in a collider`).toBeGreaterThan(c.r);
+  }
 }
 
 // The areas that run from their own file (fightcamworld.<file>.test.js).
@@ -186,8 +194,8 @@ export function fightCameraSuite(areas) {
                 fights++;
                 for (const b of [...v1.blockers, ...v2.blockers]) hidden.add(b);
                 hidViews += (v1.blockers.length ? 1 : 0) + (v2.blockers.length ? 1 : 0);
-                expect(v1.unhidden ?? 0, `${at}: a stand pine left in the way`).toBe(0);
-                expect(v2.unhidden ?? 0, `${at}: a stand pine left in the way`).toBe(0);
+                if ((v1.unhidden ?? 0) !== 0) expect(v1.unhidden, `${at}: a stand pine left in the way`).toBe(0);
+                if ((v2.unhidden ?? 0) !== 0) expect(v2.unhidden, `${at}: a stand pine left in the way`).toBe(0);
               }
             }
           }

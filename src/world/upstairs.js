@@ -58,7 +58,7 @@ const SKY_DUSK = { top: 0x2a3a5e, horizon: 0x6a5a7e };
 const DOOR_COLOURS = Object.freeze([0x4f8ac8, 0xe0a040, 0x6a5a9a]); // bright blue (the Playroom), sun yellow, dusk violet
 
 /** The landing's life: the jars and signs follow her purse, the doors take her through, the first door can be bought. */
-/** @param {{ doors: ReturnType<typeof door>[], signs: ReturnType<typeof jarSign>[], progression?: { state: UpState, buyDenItem: (id: string) => boolean }, audio?: { findChime?: () => void }, hop?: (o: { via: string, hopPlan: object }) => unknown }} ctx */
+/** @param {{ doors: ReturnType<typeof door>[], signs: ReturnType<typeof jarSign>[], progression?: { state: UpState, buyDenItem: (id: string) => boolean }, audio?: { findChime?: () => void }, hop?: (o: { via: string, hopPlan: object }) => unknown, bought?: () => void }} ctx */
 export function createLandingLife(ctx) {
   const prog = ctx.progression;
   let gone = false;
@@ -80,6 +80,7 @@ export function createLandingLife(ctx) {
   };
   const buy = () => {
     if (!prog || !prog.buyDenItem('room1')) return;
+    ctx.bought?.();
     refresh();
     ctx.audio?.findChime?.();
   };

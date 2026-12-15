@@ -50,7 +50,7 @@ describe('the heavy list', () => {
   });
 
   it('counts a file it does not list as a light file', () => {
-    expect(costOf('/x/test/gorge.test.js')).toBe(82); // the measured cost in test/heavy.js (docs/ci-timing.md)
+    expect(costOf('/x/test/gorge.test.js')).toBe(31); // the measured cost in test/heavy.js (docs/ci-timing.md)
     expect(costOf('/x/test/somethingnew.test.js')).toBe(LIGHT_COST);
   });
 });

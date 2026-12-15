@@ -1,0 +1,92 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Railway Halt mock-ups (flat paintings, not the game's renderer)</title>
+<style>
+  html,body{margin:0;background:#fff}
+  .s{display:none;width:960px;height:540px;position:relative;overflow:hidden;font-family:system-ui,sans-serif}
+  .s.on{display:block}
+  .cap{position:absolute;left:10px;bottom:8px;right:10px;background:#fffc;padding:3px 8px;border-radius:6px;font-size:13px;color:#233}
+</style>
+<body>
+<div class="s" id="plan"></div>
+<div class="s" id="platform"></div>
+<div class="s" id="board"></div>
+<div class="s" id="crossing"></div>
+<div class="s" id="phone"></div>
+<script>
+const svg = (b) => `<svg width="960" height="540" viewBox="0 0 960 540">${b}</svg>`;
+const cap = (t) => `<div class="cap">${t}</div>`;
+const T = (x, y, t, s = 12, c = '#243', a = 'start') => `<text x="${x}" y="${y}" font-size="${s}" fill="${c}" text-anchor="${a}" font-family="system-ui">${t}</text>`;
+let g = 0;
+const sky = (a, b) => { const id = 'sg' + g++; return `<defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient></defs><rect width="960" height="540" fill="url(#${id})"/>`; };
+const cat = (x, y, k = 1) => `<g transform="translate(${x},${y}) scale(${k})"><ellipse rx="22" ry="13" fill="#d98c3a"/><circle cx="22" cy="-8" r="11" fill="#d98c3a"/><polygon points="14,-17 18,-28 23,-18" fill="#d98c3a"/><polygon points="25,-18 31,-27 32,-15" fill="#d98c3a"/><path d="M-22 0q-22 -6 -18 -26" stroke="#d98c3a" stroke-width="5" fill="none"/></g>`;
+const tree = (x, y, k = 1) => `<g transform="translate(${x},${y}) scale(${k})"><rect x="-4" y="0" width="8" height="26" fill="#6b4423"/><circle cy="-8" r="28" fill="#5f9e4a"/><circle cx="-14" cy="4" r="18" fill="#6fb057"/></g>`;
+const clock = (x, y, r, h, m) => { const a = (v, l) => `<line x1="${x}" y1="${y}" x2="${x + Math.sin(v) * l}" y2="${y - Math.cos(v) * l}" stroke="#222" stroke-width="${l > r * 0.6 ? 3 : 5}" stroke-linecap="round"/>`; return `<circle cx="${x}" cy="${y}" r="${r}" fill="#fffbe8" stroke="#333" stroke-width="3"/>${a(h * Math.PI / 6, r * 0.5)}${a(m * Math.PI / 30, r * 0.8)}`; };
+const loco = (x, y, k = 1) => `<g transform="translate(${x},${y}) scale(${k})"><rect x="0" y="20" width="120" height="50" rx="6" fill="#2f6d8f"/><rect x="90" y="0" width="50" height="70" rx="6" fill="#2f6d8f"/><rect x="98" y="10" width="34" height="24" rx="4" fill="#cdeefc"/><rect x="10" y="6" width="22" height="22" fill="#444"/><rect x="6" y="-4" width="30" height="8" fill="#333"/><circle cx="24" cy="76" r="14" fill="#333"/><circle cx="64" cy="76" r="14" fill="#333"/><circle cx="108" cy="76" r="14" fill="#333"/><circle cx="24" cy="76" r="5" fill="#bbb"/><circle cx="64" cy="76" r="5" fill="#bbb"/><circle cx="108" cy="76" r="5" fill="#bbb"/></g>`;
+const coach = (x, y, k = 1) => `<g transform="translate(${x},${y}) scale(${k})"><rect width="190" height="64" rx="6" fill="#e8c24a"/><rect x="0" y="40" width="190" height="8" fill="#2f6d8f"/><rect x="14" y="10" width="34" height="24" fill="#cdeefc"/><rect x="64" y="10" width="34" height="24" fill="#cdeefc"/><rect x="142" y="10" width="34" height="24" fill="#cdeefc"/><rect x="108" y="8" width="26" height="56" fill="#7a4d27"/><circle cx="34" cy="70" r="12" fill="#333"/><circle cx="156" cy="70" r="12" fill="#333"/></g>`;
+const sleepers = (x0, x1, y) => { let s = `<rect x="${x0}" y="${y}" width="${x1 - x0}" height="5" fill="#777"/><rect x="${x0}" y="${y + 14}" width="${x1 - x0}" height="5" fill="#777"/>`; for (let x = x0; x < x1; x += 18) s += `<rect x="${x}" y="${y - 3}" width="8" height="25" fill="#6b4a2a"/>`; return s; };
+
+// 1. plan, 10 px per metre, 80 x 48 m shown at 800 x 480
+document.getElementById('plan').innerHTML = svg(
+  '<rect width="960" height="540" fill="#e9efe0"/><g transform="translate(80,40)">' +
+  '<rect width="800" height="480" rx="12" fill="#9fcf7a" stroke="#4d6b3a" stroke-width="3"/>' +
+  '<rect x="0" y="236" width="800" height="22" fill="#8a8579"/>' + sleepers(0, 800, 241) +
+  T(10, 276, 'the line: one track, a buffer at each end', 11, '#334') +
+  '<rect x="150" y="196" width="300" height="38" fill="#d8d2c0" stroke="#776"/>' + T(160, 190, '1 platform (30 m) with its shelter', 12) +
+  '<rect x="205" y="130" width="46" height="36" fill="#a8703c" stroke="#5a3a1a"/><polygon points="198,130 228,106 258,130" fill="#6e4a2b"/>' + T(130, 104, 'stationmaster’s office + luggage', 11) +
+  '<rect x="360" y="150" width="60" height="40" fill="#b9392f" stroke="#622"/><rect x="370" y="138" width="40" height="14" fill="#fff" stroke="#622"/>' + T(366, 128, 'signal box', 11) +
+  '<rect x="470" y="140" width="40" height="52" fill="#2f4f6f"/>' + T(466, 132, 'timetable board', 11) +
+  '<rect x="590" y="140" width="26" height="150" fill="#cdbfa0"/>' + T(632, 284, 'level crossing (a lane)', 11) +
+  '<path d="M603 290Q603 380 520 440" stroke="#cdbfa0" stroke-width="22" fill="none"/><path d="M603 140Q603 60 680 0" stroke="#cdbfa0" stroke-width="22" fill="none"/>' +
+  '<rect x="700" y="212" width="90" height="22" fill="#d8d2c0" stroke="#776"/>' + T(690, 206, 'far end: tiny platform + pond', 11) + '<ellipse cx="745" cy="320" rx="42" ry="22" fill="#7cc4e6"/>' +
+  '<g fill="#5f9e4a">' + [[60, 120], [110, 90], [40, 340], [120, 380], [260, 420], [330, 350], [700, 420], [760, 120], [640, 90]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="22"/>`).join('') + '</g>' +
+  '<g fill="#e8d36a">' + [[200, 330, 60], [380, 390, 80], [160, 60, 70]].map(([x, y, w]) => `<ellipse cx="${x}" cy="${y}" rx="${w}" ry="26" opacity=".6"/>`).join('') + '</g>' + T(150, 336, 'meadow with sheep (look only)', 11) +
+  '<circle cx="330" cy="205" r="8" fill="#fff" stroke="#333" stroke-width="2"/>' + T(300, 266, 'spawn', 11) + '</g>' +
+  T(480, 24, 'Railway Halt, 80 x 48 m (flat sketch: layout and sizes, not final art)', 14, '#233', 'middle') +
+  cap('1. Plan. One track, one platform, one lane over the line. Judge: is the train the middle of it, with room round it to wander?'));
+
+// 2. platform: the train in, the cat about to board
+document.getElementById('platform').innerHTML = svg(
+  sky('#bfe3f5', '#f4f1d8') + '<path d="M0 300Q240 250 480 300T960 280V540H0Z" fill="#8fc272"/><path d="M0 330Q300 300 600 335T960 320V540H0Z" fill="#9fcf7a"/>' +
+  tree(60, 280, 1.2) + tree(130, 300) + tree(880, 290, 1.3) +
+  '<rect x="0" y="372" width="960" height="30" fill="#8a8579"/>' + sleepers(0, 960, 372) +
+  loco(40, 292, 1.1) + coach(190, 306, 1.1) + coach(400, 306, 1.1) +
+  '<rect x="0" y="420" width="960" height="120" fill="#d8d2c0"/><rect x="0" y="412" width="960" height="10" fill="#f2efe2"/><rect x="0" y="412" width="960" height="4" fill="#f4d03f"/>' +
+  '<g transform="translate(700,250)"><rect x="0" y="40" width="200" height="8" fill="#6e4a2b"/><rect x="10" y="48" width="8" height="120" fill="#6e4a2b"/><rect x="182" y="48" width="8" height="120" fill="#6e4a2b"/><rect x="40" y="90" width="120" height="18" fill="#a8703c"/></g>' +
+  '<g transform="translate(655,360)"><rect width="46" height="34" fill="#9a6a3a" stroke="#5a3a1a"/><rect x="6" y="-12" width="34" height="14" fill="#7a5028" stroke="#5a3a1a"/></g>' +
+  '<g transform="translate(560,400)"><rect x="-10" y="-30" width="32" height="46" rx="4" fill="#2f4f6f"/><circle cx="6" cy="-46" r="12" fill="#f0c8a0"/><rect x="-10" y="-62" width="32" height="10" rx="3" fill="#2f4f6f"/><rect x="26" y="-30" width="3" height="50" fill="#555"/><rect x="29" y="-30" width="18" height="12" fill="#4caf50"/></g>' +
+  cat(320, 470, 2.3) +
+  '<g transform="translate(400,360)"><rect width="126" height="40" rx="12" fill="#fffd"/>' + T(63, 27, 'Hop on!', 20, '#243', 'middle') + '</g>' +
+  cap('2. The platform. The train has come in on the timetable and stands with a door open; the stationmaster’s green flag is up. Judge: do you want to hop in?'));
+
+// 3. board close-up: a picture timetable (no reading needed)
+const row = (y, hh, mm, label, col) => `<g transform="translate(0,${y})"><rect x="60" width="500" height="86" rx="10" fill="#27415a"/>${clock(112, 43, 30, hh, mm)}<rect x="160" y="18" width="70" height="50" rx="6" fill="${col}"/><circle cx="195" cy="43" r="10" fill="#fff"/>${T(250, 54, label, 24, '#fff')}</g>`;
+document.getElementById('board').innerHTML = svg(
+  sky('#bfe3f5', '#f4f1d8') + '<rect x="0" y="440" width="960" height="100" fill="#d8d2c0"/><rect x="620" y="60" width="16" height="400" fill="#555"/><rect x="40" y="30" width="580" height="400" rx="16" fill="#1c2f42" stroke="#888" stroke-width="6"/>' +
+  T(330, 80, 'TRAINS', 30, '#f4d03f', 'middle') + row(100, 9, 0, 'to Far End', '#2f6d8f') + row(200, 9, 15, 'back again', '#c44') + row(300, 9, 30, 'to Far End', '#2f6d8f') +
+  '<g transform="translate(60,100)"><rect x="504" y="0" width="0" height="0"/></g>' +
+  '<g transform="translate(680,110)"><rect width="240" height="170" rx="14" fill="#fffd"/>' + clock(74, 80, 50, 9, 12) + '<rect x="140" y="50" width="86" height="60" rx="8" fill="#e8c24a"/>' + T(183, 88, 'soon', 22, '#243', 'middle') + '</g>' +
+  cat(780, 430, 2) +
+  cap('3. The timetable board, close up. Pictures and clock faces, no numbers to read; a card says “soon”, never a countdown. Judge: can a young reader work it out?'));
+
+// 4. crossing
+document.getElementById('crossing').innerHTML = svg(
+  sky('#bfe3f5', '#f4f1d8') + '<path d="M0 280Q240 240 480 280T960 270V540H0Z" fill="#8fc272"/>' +
+  '<path d="M300 540L450 300H510L700 540Z" fill="#cdbfa0"/><rect x="0" y="380" width="960" height="26" fill="#8a8579"/>' + sleepers(0, 960, 384) +
+  '<rect x="300" y="372" width="400" height="48" fill="#8a8579" opacity=".9"/>' +
+  '<g><rect x="250" y="250" width="12" height="160" fill="#eee" stroke="#c33"/><rect x="262" y="262" width="150" height="10" fill="#fff" stroke="#c33" transform="rotate(-8 262 267)"/><circle cx="256" cy="244" r="12" fill="#e33"/></g>' +
+  '<g><rect x="720" y="250" width="12" height="160" fill="#eee" stroke="#c33"/><rect x="560" y="262" width="160" height="10" fill="#fff" stroke="#c33" transform="rotate(8 720 267)"/><circle cx="726" cy="244" r="12" fill="#f4d03f"/></g>' +
+  '<g transform="translate(60,200)"><rect width="140" height="130" fill="#b9392f" stroke="#622"/><rect x="-10" y="-16" width="160" height="22" fill="#fff" stroke="#622"/><rect x="20" y="30" width="40" height="30" fill="#cdeefc"/><rect x="80" y="30" width="40" height="30" fill="#cdeefc"/><rect x="50" y="80" width="40" height="50" fill="#6b4423"/></g>' +
+  tree(860, 250, 1.4) + cat(480, 480, 2) + T(480, 340, 'ding ding', 22, '#243', 'middle') +
+  cap('4. The level crossing (the signal box on the left). Barriers dip while the bell rings; the cat can wait or step back. Judge: friendly, not scary?'));
+
+// 5. phone, 390 x 844 at 250 x 540, two screens
+const ph = (body) => `<svg width="250" height="540" viewBox="0 0 390 844" style="background:#fff;border:3px solid #333;border-radius:18px"><rect width="390" height="844" fill="#bfe3f5"/><path d="M0 460Q100 420 200 460T390 450V844H0Z" fill="#8fc272"/>${body}</svg>`;
+document.getElementById('phone').innerHTML = '<div style="width:960px;height:540px;background:#dde7d4;display:flex;align-items:center;justify-content:center;gap:40px">' +
+  ph('<rect x="0" y="560" width="390" height="30" fill="#8a8579"/><rect x="0" y="600" width="390" height="244" fill="#d8d2c0"/>' + loco(10, 470, 0.9) + coach(150, 480, 0.9) + cat(130, 720, 2.4) + '<rect x="210" y="640" width="150" height="56" rx="16" fill="#fffd"/>' + T(285, 676, 'Hop on!', 22, '#243', 'middle') + '<circle cx="320" cy="780" r="40" fill="#fff6"/>') +
+  ph('<rect x="0" y="600" width="390" height="244" fill="#d8d2c0"/><rect x="0" y="400" width="390" height="40" fill="#8a8579"/><rect x="40" y="300" width="300" height="100" rx="12" fill="#e8c24a"/><rect x="60" y="320" width="60" height="40" fill="#cdeefc"/><rect x="230" y="320" width="60" height="40" fill="#cdeefc"/>' + cat(175, 372, 1.3) + '<rect x="40" y="40" width="310" height="70" rx="14" fill="#fffd"/>' + T(195, 86, 'Next stop: Far End', 22, '#243', 'middle') + '<rect x="110" y="720" width="170" height="60" rx="30" fill="#e8c24a"/>' + T(195, 760, 'Hop off', 24, '#243', 'middle')) +
+  '</div>' + cap('5. Phone, 390 x 844. Left: boarding, one thumb button. Right: riding, “Hop off” always on screen. Judge: is the cat big enough, is nothing at the edge?');
+
+window.__shot = (n) => { document.querySelectorAll('.s').forEach((e) => e.classList.toggle('on', e.id === n)); return n; };
+window.__ready = true;
+</script>

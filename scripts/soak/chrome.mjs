@@ -1,10 +1,11 @@
 // Chrome for the soak: where it lives, how it is started (low priority, one at a
 // time, a throwaway profile) and one DevTools session with events.
 import { spawn } from 'node:child_process';
-import { existsSync, mkdtempSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { readPort } from '../record-page.mjs';
+import { trackBrowser } from '../browserclose.mjs';
 
 export const CHROME_PATHS = Object.freeze({
   darwin: '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
@@ -94,27 +95,19 @@ export async function launchChrome({ chrome, headed, gpu, angle, audio, plant, w
   const profile = mkdtempSync(join(tmpdir(), 'soak-chrome-'));
   const { cmd, args } = launchCommand(chrome, chromeArgs({ profile, headed, gpu, angle, audio, plant, w, h, memCap }), process.platform, memCap);
   const child = spawn(cmd, args, { stdio: 'ignore', detached: process.platform !== 'win32', env: { ...process.env, ...launchEnv({ gpu }) } });
-  const killGroup = () => {
-    try { if (process.platform !== 'win32') process.kill(-child.pid, 'SIGKILL'); else child.kill('SIGKILL'); } catch { try { child.kill('SIGKILL'); } catch { /* gone */ } }
+  const killGroup = (/** @type {NodeJS.Signals} */ signal) => {
+    try { if (process.platform !== 'win32') process.kill(-child.pid, signal); else child.kill(signal); } catch { try { child.kill(signal); } catch { /* gone */ } }
   };
+  // also closes it on a signal, an uncaught exception or process.exit (scripts/browserclose.mjs)
+  const browser = trackBrowser(child, { profile, kill: killGroup });
   let port;
   try {
     port = await readPort(profile);
   } catch (e) {
-    killGroup();
-    rmSync(profile, { recursive: true, force: true });
+    await browser.close();
     throw e;
   }
-  return {
-    port,
-    pid: child.pid,
-    profile,
-    async stop() {
-      killGroup();
-      await new Promise((r) => setTimeout(r, 300));
-      rmSync(profile, { recursive: true, force: true });
-    },
-  };
+  return { port, pid: child.pid, profile, stop: () => browser.close() };
 }
 
 // One tab: { send, on(method, fn), close }.

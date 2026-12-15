@@ -9,6 +9,7 @@ import { sanitizeMarks, MARK_AREAS } from '../src/marks.js';
 import { CUSTOM_IDS, CUSTOM_BASE, CUSTOM_MAX } from '../src/customcats.js';
 import { OUTFIT_IDS, sameWear } from '../src/outfits.js';
 import { sanitizeEdition } from '../src/edition.js';
+import { RESERVED_PLACE_IDS } from '../src/reservedplaces.js';
 
 // Legacy Edition is retired (docs/superpowers/specs/2026-11-28-legacy-retirement-design.md).
 // test/fixtures/saves/save-legacy-2026-11-28.json is a real Legacy save written through the public API by the build
@@ -53,7 +54,9 @@ describe('the frozen Legacy save', () => {
     expect(p.state.movedFromLegacy).toBe(true);
     expect(missingLeaves(withoutEdition(FIXTURE), plain(p.state))).toEqual([]);
     for (const key of ['points', 'lifetimePoints', 'golden', 'journal', 'outfits', 'customCats', 'unlocked', 'walks', 'colony', 'area', 'equipped', 'streak', 'keptOffers']) {
-      expect(plain(p.state)[key], key).toEqual(FIXTURE[key]);
+      // (`walks` also gains the ladder's reserved ids at 0, save format 13)
+      const want = key === 'walks' ? { ...Object.fromEntries(RESERVED_PLACE_IDS.map((id) => [id, 0])), ...FIXTURE.walks } : FIXTURE[key];
+      expect(plain(p.state)[key], key).toEqual(want);
     }
   });
 

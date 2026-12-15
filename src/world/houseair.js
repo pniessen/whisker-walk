@@ -12,15 +12,20 @@ import { hash01 } from './builder.js';
 export const SUNBEAM = Object.freeze({ length: 3.2, drop: 1.6, width: 1.2, opacity: 0.3, motes: 22 });
 const IN = 0.1; // the beam starts this far inside the wall
 const AMP = 0.12; // a mote's drift, m
+/** @typedef {import('../types/houseplan.js').Win} Win */
+/** @typedef {{ level: string, w: Win, at: (s: number, v: number) => number[], min: number[], max: number[] }} Beam */
+/** @typedef {{ level: string, mesh: THREE.Mesh, points: THREE.Points, base: Float32Array, phase: Float32Array, rate: Float32Array, mp: Float32Array, n: number, placed: boolean, gold?: number }} Layer */
+/** @typedef {{ windows: readonly Win[], rooms: readonly import('../types/houseplan.js').Room[], levels: readonly { id: string, y: number }[], dusk?: boolean, reducedMotion?: boolean, mood?: { sun: number, flash: number, motes: number } | null }} AirOptions */
+/** @type {Record<string, number[]>} */
 const SIDE = { n: [0, 1], s: [0, -1], w: [1, 0], e: [-1, 0] }; // inward (x, z)
 
-export function createHouseAir(scene, { windows, rooms, levels, dusk = false, reducedMotion = false, mood = /** @type {{ sun: number, flash: number, motes: number } | null} */ (null) }) {
-  const beams = [];
-  const layers = [];
+export function createHouseAir(/** @type {THREE.Scene} */ scene, /** @type {AirOptions} */ { windows, rooms, levels, dusk = false, reducedMotion = false, mood = /** @type {{ sun: number, flash: number, motes: number } | null} */ (null) }) {
+  const beams = /** @type {Beam[]} */ ([]);
+  const layers = /** @type {Layer[]} */ ([]);
   if (dusk) return { beams, update() {}, dispose() {} };
 
   const levelY = new Map(levels.map((l) => [l.id, l.y]));
-  const byLevel = new Map();
+  const byLevel = /** @type {Map<string, Beam[]>} */ (new Map());
   for (const w of windows) {
     const room = rooms.find((r) => r.id === w.room);
     if (!room || room.level === 'cellar') continue;
@@ -28,14 +33,14 @@ export function createHouseAir(scene, { windows, rooms, levels, dusk = false, re
     const alongX = iz !== 0; // a north or south wall runs along x
     const edge = w.side === 'n' ? room.minZ : w.side === 's' ? room.maxZ : w.side === 'w' ? room.minX : room.maxX;
     const zone = room.zone ?? room.level; // the wing's rooms are drawn with their zone
-    const ly = levelY.get(room.level);
+    const ly = /** @type {number} */ (levelY.get(room.level));
     const y0 = ly + (w.sill + w.head) / 2;
     const y1 = Math.max(ly + 0.03, y0 - SUNBEAM.drop);
     const hw = Math.min(SUNBEAM.width, w.width) / 2;
     const a = IN; // near end, from the wall
     const b = IN + SUNBEAM.length;
     // a point of the beam: distance s from the wall, lateral v in [-1, 1]
-    const at = (s, v) => {
+    const at = (/** @type {number} */ s, /** @type {number} */ v) => {
       const k = (s - a) / (b - a);
       const along = w.at + v * hw;
       const into = edge + (alongX ? iz : ix) * s;
@@ -49,10 +54,10 @@ export function createHouseAir(scene, { windows, rooms, levels, dusk = false, re
     };
     beams.push(box);
     if (!byLevel.has(zone)) byLevel.set(zone, []);
-    byLevel.get(zone).push(box);
+    /** @type {Beam[]} */ (byLevel.get(zone)).push(box);
   }
 
-  const tag = (o, level) => {
+  const tag = (/** @type {THREE.Object3D} */ o, /** @type {string} */ level) => {
     o.userData.noCast = true;
     o.userData.noMerge = true;
     o.userData.houseDetail = true;
@@ -84,8 +89,8 @@ export function createHouseAir(scene, { windows, rooms, levels, dusk = false, re
     // the beams: six corners each (a bright middle fading to the sides and the far end)
     const pos = new Float32Array(list.length * 18);
     const col = new Float32Array(list.length * 18);
-    const idx = [];
-    list.forEach((bx, i) => {
+    const idx = /** @type {number[]} */ ([]);
+    list.forEach((/** @type {Beam} */ bx, /** @type {number} */ i) => {
       const verts = [bx.at(IN, -1), bx.at(IN, 0), bx.at(IN, 1), bx.at(IN + SUNBEAM.length, -1), bx.at(IN + SUNBEAM.length, 0), bx.at(IN + SUNBEAM.length, 1)];
       const shade = [0.3, 1, 0.3, 0, 0, 0];
       verts.forEach((v, k) => {
@@ -109,7 +114,7 @@ export function createHouseAir(scene, { windows, rooms, levels, dusk = false, re
     const base = new Float32Array(n * 3);
     const phase = new Float32Array(n * 3);
     const rate = new Float32Array(n * 3);
-    list.forEach((bx, i) => {
+    list.forEach((/** @type {Beam} */ bx, /** @type {number} */ i) => {
       for (let m = 0; m < SUNBEAM.motes; m++) {
         const j = i * SUNBEAM.motes + m;
         const sx = bx.w.at, sz = bx.min[0] + bx.min[2];
@@ -136,7 +141,7 @@ export function createHouseAir(scene, { windows, rooms, levels, dusk = false, re
   // beauty pass 3: a mote near the cat is swept round her as she walks (cat { x, y, z }, energy 0..1; none when she is still or motion is reduced)
   let cx = 0, cy = 0, cz = 0, ce = 0, tone = 1, amp = AMP;
   let gold = 0, gx = 0, gy = 0, gz = 0, goldLow = false; // beauty pass 7 (housevista.js): the golden moment gathers the motes round a focal point
-  function place(L, t) {
+  function place(/** @type {Layer} */ L, /** @type {number} */ t) {
     const { base, phase, rate, mp, n } = L;
     for (let j = 0; j < n * 3; j++) mp[j] = base[j] + amp * Math.sin(t * rate[j] + phase[j]);
     if (ce > 0.02) {
@@ -170,11 +175,11 @@ export function createHouseAir(scene, { windows, rooms, levels, dusk = false, re
   let lost = 0;
   return {
     beams,
-    setCalm(on) { calm = !!on; },
-    setGold(g, x, y, z, low = false) { gold = g; gx = x; gy = y; gz = z; goldLow = low; },
+    setCalm(/** @type {boolean} */ on) { calm = !!on; },
+    setGold(/** @type {number} */ g, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, low = false) { gold = g; gx = x; gy = y; gz = z; goldLow = low; },
     // the day's light (houseglow.js dayPart): the shafts and motes take its sun colour and strength
-    setTone(rgb, k) { beamMat.color.setRGB(rgb[0], rgb[1], rgb[2]); moteMat.color.setRGB(1.0 * (0.4 + 0.6 * rgb[0]), 0.94 * (0.4 + 0.6 * rgb[1]), 0.78 * (0.4 + 0.6 * rgb[2])); tone = k; },
-    update(dt, t0, full, cat = /** @type {{ x: number, y: number, z: number } | null} */ (null), energy = 0) {
+    setTone(/** @type {readonly number[]} */ rgb, /** @type {number} */ k) { beamMat.color.setRGB(rgb[0], rgb[1], rgb[2]); moteMat.color.setRGB(1.0 * (0.4 + 0.6 * rgb[0]), 0.94 * (0.4 + 0.6 * rgb[1]), 0.78 * (0.4 + 0.6 * rgb[2])); tone = k; },
+    update(/** @type {number} */ dt, /** @type {number} */ t0, /** @type {{ has: (level: string) => boolean }} */ full, cat = /** @type {{ x: number, y: number, z: number } | null} */ (null), energy = 0) {
       if (cat) { cx = cat.x; cy = cat.y; cz = cat.z; ce = reducedMotion ? 0 : energy; } else ce = 0;
       if (calm && !reducedMotion) lost += dt * 0.5;
       const t = t0 - lost;

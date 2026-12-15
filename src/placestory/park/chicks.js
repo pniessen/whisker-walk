@@ -3,6 +3,7 @@
 // tell). Seen, and the parent hovers and scolds and the chicks duck down until she is back on the ground. Then a close view.
 import { MOVING } from './rules.js';
 import { OAK, NEST } from './spots.js';
+import { NO_MARKS } from './stage.js';
 
 /** @typedef {import('./stage.js').Ctx} Ctx */
 const dist = (/** @type {{ x: number, z: number }} */ a, /** @type {{ x: number, z: number }} */ b) => Math.hypot(a.x - b.x, a.z - b.z);
@@ -27,7 +28,7 @@ export function createChicks(c) {
   let cyc = CYCLE - 0.001, seen = false, view = 0, closeUp = 0, peep = 0, onT = 0; // (the first frame sends the cock out)
   S.nest.chicks.forEach((m) => { m.visible = false; });
   return {
-    targets: () => [],
+    targets: () => NO_MARKS,
     get cycle() { return cyc; },
     get seen() { return seen; },
     update(/** @type {number} */ dt, /** @type {{ x: number, y: number, z: number }} */ p, /** @type {number} */ sp) {

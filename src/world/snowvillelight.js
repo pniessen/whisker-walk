@@ -26,15 +26,19 @@ if (import.meta.env?.VITEST) await loadSnowvilleStoryStage();
 export const FLAKE_LOOK = Object.freeze({ size: 0.14, opacity: 0.9, sway: 0.5 });
 export const GLINT_LOOK = Object.freeze({ size: 0.1, opacity: 0.85, wobble: 0.4, rate: 1.7 });
 export const CHEEK_PINK = 0xff8fa8;
+/** @param {number} n @param {number} s */
 const hash = (n, s) => { let h = (Math.imul(n | 0, 0x9e3779b1) ^ Math.imul(s | 0, 0x85ebca6b)) | 0; h ^= h >>> 15; h = Math.imul(h, 0x2c1b3c6d); h ^= h >>> 13; return (h >>> 0) / 4294967296; };
+/** @param {string} key @param {string} label */
 const say = (key, label) => bus.emit('discovery', { type: 'greenhousenote', key, label, points: 0, repeat: false });
 
 // Each flake also has its own size of sway (the big slow ones drift wide, the small quick ones fall straighter), which is how the one dot size reads as two sorts of flake.
 
 // The flake `i` at time t over a cat at (cx, cz): wrapped into a box round her so there are always flakes near her, however far she walks. Pure.
+/** @param {number} i @param {number} t @param {number} cx @param {number} cz @param {{ x: number, y: number, z: number }} out */
 export function flakeAt(i, t, cx, cz, out = { x: 0, y: 0, z: 0 }) {
   const B = P.FLAKES.box;
   const hx = hash(i, 1) * 2 * B; const hz = hash(i, 2) * 2 * B;
+  /** @param {number} v @param {number} c */
   const wrap = (v, c) => ((((v - c) % (2 * B)) + 2 * B) % (2 * B)) - B + c;
   const fall = (0.6 + 0.8 * hash(i, 3)) * P.FLAKES.fall * (hash(i, 5) < 0.3 ? 0.7 : 1);
   const y = P.FLAKES.top - ((hash(i, 4) * P.FLAKES.top + t * fall) % P.FLAKES.top);
@@ -49,11 +53,13 @@ export function flakeAt(i, t, cx, cz, out = { x: 0, y: 0, z: 0 }) {
 // ---- BEAUTY PASS 2: the halos. Every lit thing (eave bulbs, fir lights, garland, lamp globes, windows, the star) gets a soft additive sprite in its own colour, twinkling on its own phase; one Points for the
 // small bulbs and one for the big glows (windows, lamps), and one more for the cocoa stall's steam. A pure function of the time: the low rungs keep every second bulb; reduced motion holds them lit and still. ---
 export const HALO = Object.freeze({ bulb: 0.55, big: 2.7, steam: 0.42, bulbRate: 1.6, flicker: 0.07 });
+/** @param {number} ph @param {number} t */
 export const twinkle = (ph, t) => 0.62 + 0.38 * Math.sin(t * (1.4 + ph * 1.9) + ph * 61); // 0.24 .. 1
 export const STEAM_MUGS = Object.freeze([0, 1, 2, 3].map((i) => { // the four mugs on the stall's counter (snowvilleparts.js drawSquare: local x -1 + 0.6 i, y 1.1, z d / 2 - 0.35), turned by its yaw
   const S = P.STALL; const lx = -1 + i * 0.6; const lz = S.d / 2 - 0.35; const sn = Math.sin(S.yaw); const co = Math.cos(S.yaw);
   return Object.freeze({ x: S.x + lx * co + lz * sn, z: S.z - lx * sn + lz * co });
 }));
+/** @param {number} mug @param {number} j @param {number} t @param {{ x: number, y: number, z: number, u: number }} out */
 export const steamAt = (mug, j, t, out = { x: 0, y: 0, z: 0, u: 0 }) => { // puff j of a mug's three: up from the rim, thinning as it goes
   const u = (t * 0.36 + j / 3 + mug * 0.23) % 1;
   out.u = u; out.x = STEAM_MUGS[mug].x + 0.07 * Math.sin(u * 6 + mug * 2 + j); out.z = STEAM_MUGS[mug].z + 0.05 * Math.cos(u * 5 + j);
@@ -61,15 +67,19 @@ export const steamAt = (mug, j, t, out = { x: 0, y: 0, z: 0, u: 0 }) => { // puf
 };
 
 // The cat's cheeks: the face's own cheek pads (userData.cheek, src/cat/model.js), found on the session's cat and tinted toward pink by `k` (0 puts them back exactly).
+/** @typedef {THREE.Object3D & { material: { color: THREE.Color } }} CheekMesh */
+/** @typedef {{ traverse?(fn: (o: CheekMesh) => void): void }} Traversable */
 function createCheeks() {
-  let pads = [];
+  let pads = /** @type {{ o: CheekMesh, base: THREE.Color }[]} */ ([]);
   let last = -1;
+  /** @param {Traversable | null | undefined} cat */
   const find = (cat) => {
     pads = [];
     cat?.traverse?.((o) => { if (o.userData?.cheek && o.material?.color) pads.push({ o, base: o.material.color.clone() }); });
   };
   return {
     get count() { return pads.length; },
+    /** @param {Traversable | null | undefined} cat @param {number} k */
     set(cat, k) {
       if (!cat) return;
       if (!pads.length || pads.some((p) => !p.o.parent)) find(cat);
@@ -84,6 +94,7 @@ const _pink = new THREE.Color(CHEEK_PINK);
 const _fw = new THREE.Vector3();
 
 // createSnowvilleLight({ scene, tier, reducedMotion }) -> { flakes, glints, light, cold, update(dt, t, catPos, camera, session), dispose() }
+/** @param {{ scene: THREE.Scene, tier?: { shadows?: boolean, name?: string, rung?: number } | null, reducedMotion?: boolean, audio?: unknown, season?: unknown, sun?: unknown, fill?: unknown, now?: unknown, force?: boolean, holidayDecor?: string, jobFlags?: { glow?: number } | null }} opts */
 export function createSnowvilleLight({ scene, tier = /** @type {{ shadows?: boolean, name?: string, rung?: number } | null} */ (null), reducedMotion = false, audio = null, season = null, sun = null, fill = null, now = null, force = false, holidayDecor = 'auto', jobFlags = /** @type {{ glow?: number } | null} */ (null) }) {
   const { createWonder, createLiving, createWeather, createVista, createReactions, createFestival, createCoherence, createMarks, createNight, createAlive, waveAt, chase, glowNear, SHARED } = ST.story;
   const low = isLowTier(tier);
@@ -118,6 +129,8 @@ export function createSnowvilleLight({ scene, tier = /** @type {{ shadows?: bool
   // the halos
   const litAll = litSpots().filter((s, i) => !low || s.big || i % 2 === 0);
   const smalls = litAll.filter((s) => !s.big); const bigs = litAll.filter((s) => s.big);
+  /** @typedef {{ x: number, y: number, z: number, hex: number, ph: number, big?: boolean }} Lit */
+  /** @param {Lit[]} list @param {number} size @param {string} name */
   const haloLayer = (list, size, name) => {
     const pos = new Float32Array(list.length * 3); const col = new Float32Array(list.length * 3);
     list.forEach((s, i) => { pos[i * 3] = s.x; pos[i * 3 + 1] = s.y; pos[i * 3 + 2] = s.z; });
@@ -131,6 +144,7 @@ export function createSnowvilleLight({ scene, tier = /** @type {{ shadows?: bool
   };
   const _h = new THREE.Color();
   let nearX = 1e9; let nearZ = 1e9; // her place (windows and lamps wake as she comes near; the bulbs' twinkle chases along their strings)
+  /** @param {ReturnType<typeof haloLayer>} L @param {number} t @param {number} level */
   const paintHalos = (L, t, level) => {
     L.list.forEach((s, i) => {
       const k = level * weather.glow * (reducedMotion ? 0.8 : SHARED.breath * (L === smallL ? twinkle(s.ph, t) * chase(i, t) : (1 + HALO.flicker * Math.sin(t * 1.1 + s.ph * 40)) * glowNear(Math.hypot(s.x - nearX, s.z - nearZ)) * living.wakeAt(s.x, s.z, t) * rx.boost(s.x, s.z, t)));
@@ -146,6 +160,7 @@ export function createSnowvilleLight({ scene, tier = /** @type {{ shadows?: bool
   const marks = createMarks({ scene, audio, rung: (tier?.rung ?? 0) >= 3 ? 'lite' : low ? 'low' : 'high', motion: !reducedMotion, weather }); // beauty pass 11: her pawprints, spray, breath, whisker snow, the kids' snowman, icicle tings, window light on the snow
   const night = createNight({ scene, audio, rung: (tier?.rung ?? 0) >= 3 ? 'lite' : low ? 'low' : 'high', motion: !reducedMotion, weather, rich: !!festival.active, holidayDecor, now }); // beauty pass 12: night life and the town's warmth (family silhouettes, curling smoke, lamps and lanterns, the lamplighter, the skating moment, moonlight, an owl and far bells)
   const living = createLiving({ scene, tier, reducedMotion, audio, low, sun }); // beauty pass 5: creatures, the arrival, the shared breath, hour and wind
+  const fauna = ST.c?.fauna?.({ scene, night, marks, living }); // the animals as small 3D shapes when she is near (their flat sprites are hidden then)
   const smallL = haloLayer(smalls, HALO.bulb, 'snowville:halos');
   const bigL = haloLayer(bigs, HALO.big, 'snowville:glows');
   paintHalos(smallL, 0, 0.9); paintHalos(bigL, 0, 0.5);
@@ -158,6 +173,7 @@ export function createSnowvilleLight({ scene, tier = /** @type {{ shadows?: bool
   Object.assign(steam.userData, { noCast: true, noContactShadow: true, noMerge: true });
   scene.add(steam);
   const stA = new THREE.Color(0xfffaf0); const stB = new THREE.Color(P.SNOW_LOOK.horizon); const sTmp = { x: 0, y: 0, z: 0, u: 0 };
+  /** @param {number} t */
   function placeSteam(t) {
     let n = 0;
     for (let m = 0; m < STEAM_MUGS.length; m++) for (let j = 0; j < nSteam / STEAM_MUGS.length; j++) {
@@ -173,13 +189,14 @@ export function createSnowvilleLight({ scene, tier = /** @type {{ shadows?: bool
   const wonder = createWonder({ scene, tier, reducedMotion, audio, low, season }); // beauty pass 4: the season's tint, thaw drips, and the rare surprises
   const coherence = createCoherence({ weather, vista, rx, festival, wonder, night, halos: [smallL.pts, bigL.pts] }); // beauty pass 10: one glow budget, one event rule
   weather.state.skipThaw = !!wonder.look.drips; // (the thaw season already has its own drips and puddles)
-  const light = scene.getObjectByName('snowville:light') ?? null;
+  const light = /** @type {THREE.Light | null} */ (scene.getObjectByName('snowville:light') ?? null);
   const cheeks = createCheeks();
   let auroraAt = 25;
   const talk = { said: false };
   let cold = 0;
   const tmp = { x: 0, y: 0, z: 0 };
 
+  /** @param {number} t @param {number} cx @param {number} cz */
   function place(t, cx, cz) {
     const tt = reducedMotion ? 0 : t; // standing still in reduced motion: the same flakes round her, each at a fixed offset, none falling
     for (let i = 0; i < nFlakes; i++) { flakeAt(i, tt, cx, cz, tmp); fPos[i * 3] = tmp.x; fPos[i * 3 + 1] = tmp.y; fPos[i * 3 + 2] = tmp.z; }
@@ -203,6 +220,7 @@ export function createSnowvilleLight({ scene, tier = /** @type {{ shadows?: bool
     marks,
     night,
     festival,
+    /** @param {number} dt @param {number} t @param {{ x: number, y?: number, z: number } | null | undefined} catPos @param {THREE.Camera | null | undefined} _camera @param {{ cat?: Traversable | null } | null | undefined} session */
     update(dt, t, catPos, _camera, session) {
       const cx = catPos?.x ?? P.SNOWVILLE_SPAWN.x;
       const cz = catPos?.z ?? P.SNOWVILLE_SPAWN.z;
@@ -213,7 +231,7 @@ export function createSnowvilleLight({ scene, tier = /** @type {{ shadows?: bool
       weather.update(dt, t, catPos, _camera);
       const at = catPos ?? { x: cx, y: P.snowY(cx, cz), z: cz };
       if (_camera?.getWorldDirection) { _camera.getWorldDirection(_fw); rx.step(dt, t, at, session, _fw); marks.step(dt, t, at, session, _fw, _camera.position); } else { rx.step(dt, t, at, session); marks.step(dt, t, at, session); }
-      night.step(dt, t, at, _camera?.getWorldDirection ? _fw : null);
+      night.step(dt, t, at, _camera?.getWorldDirection ? _fw : null); fauna?.step(at);
       festival.step(dt, t, catPos ?? { x: cx, y: P.snowY(cx, cz), z: cz });
       vista.update(dt, t, catPos, _camera, session); // (after the weather: it sets the fog and the fill each frame, the vista's grade goes on top)
       wonder.update(dt, t, catPos, _camera);
@@ -240,7 +258,7 @@ export function createSnowvilleLight({ scene, tier = /** @type {{ shadows?: bool
       vista.dispose();
       rx.dispose();
       marks.dispose();
-      night.dispose();
+      night.dispose(); fauna?.dispose();
       festival.dispose();
       scene.remove(flakes, glints, smallL.pts, bigL.pts, steam);
       for (const L of [smallL, bigL]) { L.g.dispose(); L.pts.material.dispose(); }

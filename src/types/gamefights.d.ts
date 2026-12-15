@@ -71,7 +71,7 @@ export interface TipsSession {
   areaData: { bounds?: unknown; perches?: unknown[]; boxes?: XZ[] };
   cat: THREE.Object3D;
   traversal?: { update?: unknown; busy?: boolean; pressKind?(ctx: object): string | null } | null;
-  fair?: { update?: unknown; pawKind?(cat: THREE.Object3D, player: unknown, session: unknown): string | null } | null;
+  fair?: { update?: unknown; hopOff?: unknown; pawKind?(cat: THREE.Object3D, player: unknown, session: unknown): string | null } | null;
   story?: { paw?(): string | null | undefined; noClimb?(): unknown; busy?(): unknown } | null;
   chasing?: unknown;
   ground?: unknown;

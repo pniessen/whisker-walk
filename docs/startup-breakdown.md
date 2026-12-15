@@ -1,5 +1,9 @@
 # Start-up size, module by module (2026-12-06, review E)
 
+**Today** (2026-12-11, `main` at `e46d267fc`): start-up builds at **612.9 kB gzipped** of the 720 kB ceiling; the record in
+`test/fixtures/startup-kb.json` is 612.92, and `test/lazybuild.test.js` fails a build more than 0.5 kB above it. Everything below
+is a dated snapshot: each section's figures are as measured then, not today.
+
 Start-up is one chunk (`assets/index-*.js`, the entry and everything it imports statically). At `84d0fe41` it was
 **702.15 kB gzipped** of the 720 kB ceiling. After the claw-back below it is **690.99 kB** (11.16 kB less).
 
@@ -10,7 +14,9 @@ its source-map segment points at, and each file's share of the chunk's gzip size
 It is an estimate (gzip shares are not additive), good to about 0.1 kB per module, and the totals add up to the chunk's
 real gzip size. To repeat it: build with `--sourcemap`, decode `mappings`, sum segment lengths per source.
 
-## Top 40 before the move (gzip kB)
+## Top 40 before the move (gzip kB, snapshot of 2026-12-06 at `84d0fe41`)
+
+Many of these have since left start-up or been split (see the diets below).
 
 "First frame" = needed to draw the launch screen; "first walk" = needed when Start is pressed (the place's own chunk is
 fetched then, but anything the walk machinery imports statically is already in start-up).
@@ -58,9 +64,9 @@ fetched then, but anything the walk machinery imports statically is already in s
 | 39 | 3.0 | src/ui/hud.js | walk HUD | first walk |
 | 40 | 3.0 | src/treefade.js | tree fade | first walk |
 
-Three.js is 167 kB of the 702 (24%); the repo's own code is the rest, spread over about 430 modules.
+Three.js was 167 kB of the 702 (24%); the repo's own code was the rest, spread over about 430 modules.
 
-## What moved (all behind `src/ui/sheetseam.js`, one lazy chunk `sheetkit`, 8.7 kB gzipped)
+## What moved (all behind `src/ui/sheetseam.js`, one lazy chunk `sheetkit`, 8.7 kB gzipped on 2026-12-06; more sheets have joined it since)
 
 Only home sheets that are one tap away from the Menu and are drawn only while open:
 
@@ -73,20 +79,20 @@ Only home sheets that are one tap away from the Menu and are drawn only while op
 
 Start-up fell from 702.15 to 690.99 kB. A player can notice one thing: the first time the Journal, the Gift code or the
 map's pan is used the chunk may still be arriving, so the Journal and Gift code sheets show "Opening..." for a moment and
-the map pans a moment after it appears. The kit is fetched as soon as the Menu, For grown-ups or Change place is shown, so
-on any real connection it is already there when a tile is tapped.
+the map pans a moment after it appears. The kit is fetched as soon as the Menu, For grown-ups or Change place is shown (and
+once when the browser is idle after home is first shown), so on any real connection it is already there when a tile is tapped.
 
-## Next candidates (not done; each is a real change, not a free move)
+## Next candidates (as listed on 2026-12-06; each is a real change, not a free move)
 
-- `src/ui/colonypanel.js` (3.7): `renderColonyHtml`, `renderPairingHtml` and `renderTradesHtml` are the My clan sheet only
-  (about 2.5 kB), but they share helpers with the news and start-button code, and 15 tests import them from this file.
+- Done since: the My clan sheet's drawing (`renderColonyHtml`, `renderPairingHtml`, `renderTradesHtml`, then in
+  `src/ui/colonypanel.js`) is now in `src/ui/colonysheet.js`, in the `sheetkit` chunk.
 - `src/ui/catbuilder.js` (1.7) and `src/ui/visitcelebration.js` (2.2): called synchronously from the dressing room and the
   visit flow.
 - `src/cat/hats.js`, `foundneck.js`, `backitems.js` (about 25 kB together): needed only on a cat that wears them, but
   `buildCat` is synchronous and used everywhere, so lazy loading needs an "accessories arrived, rebuild" seam. The largest
   prize left, and the riskiest.
-- The walk engine (`game/walk.js`, `interactions.js`, `session.js`, `fightcam.js`, `builder.js` and friends, about 90 kB) is
-  imported statically by `main.js`; moving it behind the Start button is a project of its own.
+- Mostly done since (diets 3 to 6): the walk engine (`game/walk.js`, `interactions.js`, `session.js`, `fightcam.js`,
+  `builder.js` and friends, about 90 kB then). `walk.js` itself is still a static import of `main.js`.
 
 ## Diet 3 (2026-12-06): the world kit and the perf readout
 
@@ -117,7 +123,7 @@ Start-up went from **645.83 kB to 622.02 kB** (23.8 kB less; 98 kB under the 720
 
 **The record had been stale.** `test/fixtures/startup-kb.json` still said 693.97 kB although `main` built at about 646 kB: diet 3's
 lower figure was lost in a merge, and diet 2 then recorded its saving against the old number. The test allows anything under the
-record plus 0.5 kB, so for that time it could not have caught about 48 kB of growth. It now says 622.02. **After a merge, compare the
+record plus 0.5 kB, so for that time it could not have caught about 48 kB of growth. This diet set it to 622.02. **After a merge, compare the
 record with what `npm run build` prints.**
 
 | Moved out of start-up | How |
@@ -145,5 +151,19 @@ Start-up went from **624.5 kB to 607.61 kB** (16.9 kB less; 112 kB under the 720
 queen's deeds); `rolequest/seniordeeds.js` is the deputy's and leader's deeds and the intruder routes only they read (14.4 kB beyond
 the runner, which `storyDownloads` in `scripts/buildjson.mjs` subtracts). Both are fetched together before the controller is built.
 
-The tightest ceiling after this is the new `walkrival.js` chunk: 28.5 kB of 30.
+The tightest ceiling after this was the new `walkrival.js` chunk: 28.5 kB of 30.
 
+
+## Diet 6 (2026-12-10): what startWalk builds with, and the session field notes
+
+Start-up went from **623.8 kB to 608.7 kB** as built (15.1 kB less); the record in `test/fixtures/startup-kb.json` was 625.93.
+
+| Moved out of start-up | How |
+|---|---|
+| startWalk's own blocks (the cat, look, cast, props, encounters, finish, ghosts), the teardown, the shadow fit, the dusk look, sky and what only they import | `game/walkcore.js`, an eighth walk chunk beside the place's; `walk.js` makes the teardown at the first walk's start |
+| the one-line descriptions of the 210 walk session fields (about 5.5 kB of text no player reads) | strings in `game/session.js` became comments |
+| the critters, quest and secrets | from `walkscenery.js` to `walksocial.js`, for the scenery chunk's 30 kB ceiling |
+
+**Left in start-up on purpose:** `walksession.js` (water surfaces), `walkareas.js` (traversal rules) and `walkbuild.js` (wind).
+Moving them out took 11 kB more, but places count those as their own download once they leave start-up, and the Greenhouse,
+the Old House and the Crystal Cave are at their ceilings. The next diet has to make room there first.

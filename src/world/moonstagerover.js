@@ -2,12 +2,15 @@
 import { ST } from './moonstages.js';
 import './moondecorbase.js';
 import { drawRoverCourse } from './moonroverparts.js';
+import { drawRoverTracks } from './moonrovertracks.js';
 import { drawMassif, drawCave, drawFill, drawLavaKit } from './moonlavaparts.js';
 import { createRoverLive } from './moonroverlive.js';
 import { createJobLive } from './moonjoblive.js';
 
+// (beauty MON-2) the course, then Dot's wheel tracks and the depot's wear into the same floor bucket
+const drawCourse = (/** @type {Parameters<typeof drawRoverCourse>} */ ...a) => { const T = drawRoverCourse(...a); drawRoverTracks(a[0], a[1]); return T; };
 
-Object.assign(ST, { drawRoverCourse, drawMassif, drawCave, drawFill, drawLavaKit, createRoverLive, createJobLive });
+Object.assign(ST, { drawRoverCourse: drawCourse, drawMassif, drawCave, drawFill, drawLavaKit, createRoverLive, createJobLive });
 
 const D = (/** @type {number} */ a) => (a * Math.PI) / 180;
 

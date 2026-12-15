@@ -19,6 +19,12 @@ import * as T from './crystaldeeptink.js';
 import * as D from './crystaldeepplan.js';
 import './crystaldeeptinkwords.js';
 
+/** @typedef {{ x: number, z: number }} Cat */
+/** @typedef {{ g?: { kind: string } }} Goal */
+/** @typedef {{ state?: { crystal?: Record<string, unknown>, unlocked?: { accessories?: string[] }, equipped?: { neck?: string | null } }, recordSighting?: (id: string) => void, addPoints?: (n: number) => void }} Progress */
+/** @typedef {(ev: unknown) => void} Sender */
+/** @typedef {{ scene: import('three').Object3D, reducedMotion?: boolean, progression?: Progress | null, audio?: { chime?: () => void } | null, log?: { awardOnce?: (a: string, b: string, c: string) => void } | null, send?: Sender, sendEvent?: Sender }} Ctx */
+/** @typedef {{ update(dt: number, t: number, catPos: Cat | null): void, dispose(): void }} Rig */
 export const CHARM_ID = 'prismcharm';
 export const HOME_CAT = 2.8; // m: she is "at the nook" within this of it
 export const HOME_TINK = T.TINK.far + 0.5; // m: and he is with her (within this of her: his own following distance and a little over)
@@ -27,10 +33,13 @@ export const REST = Object.freeze({ x: -31.35, z: -28.35, y: D.NEST.h + 0.14 });
 export const HANG = Object.freeze({ x: D.NOOK.x, z: D.NOOK.z, y: 1.55 }); // under the lintel, among the hanging crystals
 export const THANKS = Object.freeze([0, 0.45, 0.9]); // the three thank-you chimes, in walk seconds after he is home
 
+/** @param {string} key @param {string} label */
 const say = (key, label) => bus.emit('discovery', { type: 'greenhousenote', key, label, points: 0, repeat: false });
+/** @param {{ x: number, z: number }} a @param {{ x: number, z: number }} b */
 const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 
 // ---- Tink: one merged mesh (about 150 triangles), soft lavender with a pale belly and rose ears and wing tips ------------------------------
+/** @param {import('three').BufferGeometry} geo @param {number} hex */
 const paint = (geo, hex) => {
   const g = geo.index ? geo.toNonIndexed() : geo;
   const c = new THREE.Color(hex);
@@ -41,6 +50,7 @@ const paint = (geo, hex) => {
   g.deleteAttribute('uv'); g.deleteAttribute('normal');
   return g;
 };
+/** @param {number[]} pts @param {number} hex */
 const tri = (pts, hex) => paint(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(pts, 3)), hex);
 export function tinkGeometry() {
   const parts = [
@@ -63,13 +73,14 @@ export function tinkGeometry() {
 // the slot the cave reads (crystal.js: ST.deep.promptAt, interact, credit, goalFor); it asks whichever walk is current
 let current = /** @type {ReturnType<typeof createTinkLive> | null} */ (null);
 export const LIVING_SLOT = Object.freeze({
-  promptAt: (p) => current?.promptAt(p) ?? null,
+  promptAt: (/** @type {Cat} */ p) => current?.promptAt(p) ?? null,
   interact: () => current?.interact() ?? null,
-  credit: (ev) => current?.credit(ev) ?? null,
-  goalFor: (prev, errand) => current?.goalFor(prev, errand) ?? prev,
+  credit: (/** @type {unknown} */ ev) => current?.credit(ev) ?? null,
+  goalFor: (/** @type {Goal | null} */ prev, /** @type {{ eligible?: boolean, done?: boolean } | null} */ errand) => current?.goalFor(prev, errand) ?? prev,
 });
 
 // createTinkLive(ctx) -> { promptAt, interact, credit, goalFor, update, state, dispose }; ctx: { scene, progression, audio, log, reducedMotion, send | sendEvent }
+/** @param {Ctx} ctx */
 export function createTinkLive(ctx) {
   const { scene, reducedMotion = false, progression = null, audio = null, log = null } = ctx;
   const send = ctx.send ?? ctx.sendEvent;
@@ -82,20 +93,20 @@ export function createTinkLive(ctx) {
   let following = false; // NEVER saved
   let mesh = /** @type {THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial> | null} */ (null);
   let target = /** @type {string | null} */ (null);
-  let chimes = []; // walk seconds of the chimes still to sound
+  let chimes = /** @type {number[]} */ ([]); // walk seconds of the chimes still to sound
   let placed = false;
 
   const here = () => M.deepBits(rec());
   const present = () => M.unlocked(rec()) && (here() & M.PRISMS) !== 0;
   const resting = () => (here() & M.HOME ? HANG : REST);
-  const sight = (id) => { try { progression?.recordSighting?.(id); } catch { /* a stand-in save */ } };
-  function commit(deep) {
+  const sight = (/** @type {string} */ id) => { try { progression?.recordSighting?.(id); } catch { /* a stand-in save */ } };
+  function commit(/** @type {number} */ deep) {
     const pr = progression;
     if (!pr?.state) return;
     pr.state.crystal = { ...(pr.state.crystal ?? {}), deep };
     pr.addPoints?.(0); // the save persists now: it adds nothing
   }
-  function perform(step, remote = false) {
+  function perform(/** @type {{ kind: string }} */ step, remote = false) {
     const r = remote ? M.credit(rec(), step) : M.apply(rec(), step);
     if (!r.changed) return null;
     commit(r.crystal.deep);
@@ -127,10 +138,10 @@ export function createTinkLive(ctx) {
     return mesh;
   }
 
-  const canGreet = (cat) => !disposed && !!cat && present() && !(here() & M.HOME) && !following && dist(cat, m) < T.TINK.reach;
+  const canGreet = (/** @type {Cat | null} */ cat) => !disposed && !!cat && present() && !(here() & M.HOME) && !following && dist(cat, m) < T.TINK.reach;
 
   // the goal for the guide (the forge kind of goal: line, chip, icon): Lumi first, then the errand of the day, then Tink
-  function goalFor(prev, errand = /** @type {{ eligible?: boolean, done?: boolean } | null} */ (null)) {
+  function goalFor(/** @type {Goal | null} */ prev, errand = /** @type {{ eligible?: boolean, done?: boolean } | null} */ (null)) {
     if (disposed || (prev?.g && prev.g.kind !== 'rest')) return prev;
     if (errand?.eligible && !errand.done) return prev;
     const g = M.nextGoal(rec(), following);
@@ -141,7 +152,7 @@ export function createTinkLive(ctx) {
     return { g: { kind: 'forge', icon: 'spark', line, chip }, x: p.x, z: p.z, y: crystalY(p.x, p.z) + 0.5 };
   }
 
-  function put(t, step, cat) {
+  function put(/** @type {number} */ t, /** @type {number} */ step, /** @type {Cat | null} */ cat) {
     const bob = reducedMotion ? 0 : 0.08 * Math.sin(t * 2.1);
     const goal = following ? crystalY(m.x, m.z) + 0.55 + bob : crystalY(resting().x, resting().z) + resting().y + bob * 0.4;
     y = reducedMotion || !placed ? goal : y + (goal - y) * Math.min(1, step * 4);
@@ -160,7 +171,7 @@ export function createTinkLive(ctx) {
     get state() { return { clock, following, record: rec(), present: present(), x: m.x, z: m.z, y, goal: M.nextGoal(rec(), following) }; },
     get mesh() { return mesh; },
     goalFor,
-    promptAt(cat) {
+    promptAt(/** @type {Cat} */ cat) {
       target = canGreet(cat) ? 'greet' : null;
       return target ? phrase('crystal.deep.tink.hello') : null;
     },
@@ -178,7 +189,7 @@ export function createTinkLive(ctx) {
       return 'greet';
     },
     // a step done by anyone in the room (a wd- event); anything else (and the errand wd-errand, C6) is nothing here
-    credit(ev) {
+    credit(/** @type {unknown} */ ev) {
       const step = M.toStep(ev);
       if (!step || disposed) return null;
       const effect = perform(step, true);
@@ -186,7 +197,7 @@ export function createTinkLive(ctx) {
       if (effect === 'home') celebrate();
       return effect;
     },
-    update(dt, t, cat = null) {
+    update(/** @type {number} */ dt, /** @type {number} */ t, /** @type {Cat | null} */ cat = null) {
       if (disposed) return;
       const step = dt > 0 ? Math.min(dt, 0.5) : 0;
       clock += step;
@@ -218,12 +229,13 @@ export function createTinkLive(ctx) {
 }
 
 // one walk: makes Tink, registers him for the slot and hands the hall life one object that updates and disposes both
+/** @param {Ctx} ctx @param {Rig} base */
 export function withLiving(ctx, base) {
   const tink = createTinkLive(ctx);
   current = tink;
   return Object.create(base, {
     tink: { value: tink },
-    update: { value: (dt, t, catPos) => { base.update(dt, t, catPos); tink.update(dt, t, catPos); } },
+    update: { value: (/** @type {number} */ dt, /** @type {number} */ t, /** @type {Cat | null} */ catPos) => { base.update(dt, t, catPos); tink.update(dt, t, catPos); } },
     dispose: { value: () => { tink.dispose(); base.dispose(); } },
   });
 }

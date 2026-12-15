@@ -9,6 +9,7 @@ on:
   push:
     branches: [main]
   pull_request:
+  merge_group: # the merge queue needs CodeQL on the queued result too
   schedule:
     - cron: '23 4 * * 3' # weekly, Wednesday 04:23 UTC: new queries arrive without a code change
 

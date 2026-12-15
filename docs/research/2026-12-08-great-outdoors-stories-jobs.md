@@ -2,7 +2,7 @@
 
 Status: design research, 2026-12-08. Docs only: no code changed, nothing built or watched in play. Companion to
 `docs/research/2026-12-08-world-pack-ideas.md` (which proposes the pack: Harvest Hollow, Firefly Fen, Lantern Lake Campground,
-Bonebrook Valley). Players: aged 9 and 11. Builder-day figures are estimates, not measurements.
+Bonebrook Valley). Players: two children. Builder-day figures are estimates, not measurements.
 
 ## 1. How the game really tells stories and sets jobs (what this design stands on)
 
@@ -63,8 +63,8 @@ Stat tags (job-set model): H1 Agility; H2 Stealth; H3 Agility; H4 Courage/Senses
 ### 3.3 First visit, and what each player gets
 
 - **How the world leads her (no arrows):** she arrives by the farm trail; the glimpse sweeps past a single red tree with an empty cart under it, then settles behind her. Leaves fall *toward* the orchard; Burdock's hum is louder from that side (a positional cue). Burdock looks at the cat, then up at the tree, then at the cart (stage 1's want is acted out). If she stalls: her cat's ears turn to the tree (rung 1), after 90 s the cat trots toward it (rung 2); asking (sniff/meow) draws a trail of paw prints in warm white.
-- **The 9-year-old gets:** leaping into leaf piles, shaking apples, climbing a haystack; short, physical, silly.
-- **The 11-year-old gets:** a small caring story with a sad-sweet end, a decorating payoff (the acorn shelf), and a quiet, pretty place for photos.
+- **The younger child gets:** leaping into leaf piles, shaking apples, climbing a haystack; short, physical, silly.
+- **The older child gets:** a small caring story with a sad-sweet end, a decorating payoff (the acorn shelf), and a quiet, pretty place for photos.
 - **Wider players:** the lowest-risk, most replayable place of the pack; the first calm autumn place.
 
 ### 3.4 Reuse, new, effort, save
@@ -86,7 +86,7 @@ Glim is a very young firefly whose lantern has gone out; she cannot glow. Nothin
 | 5 | The Lantern Walk | Glim glows for the first time as the cat leads her through every lit lantern; the whole fen lights in turn (a pure function of one start time, 20 s, like `crystalshow`). Glim's firefly-patch is the keepsake. | Pride, a held breath |
 
 **Ending:** the Fen stays lit forever after (night mood intact), and a **Firefly Patch** plus a **glow-jar** (a den item that glows softly) are kept. **Tie to the pack:** the Fen's lanterns match Burdock's and the camp's; Glim visits the Lake campfire in the last Lake stage, flying over the water.
-**Safety rule for the 9-year-old and others:** no jump-scares, no creature chases; the heron is tall and slow; reduced motion and "gentle glow" settings supported; the Fen never goes darker than a readable brightness floor.
+**Safety rule for the younger child and others:** no jump-scares, no creature chases; the heron is tall and slow; reduced motion and "gentle glow" settings supported; the Fen never goes darker than a readable brightness floor.
 
 ### 4.2 Jobs
 
@@ -103,8 +103,8 @@ Stat tags: F1 Heart; F2 Senses; F3 Stealth; F4 Agility; F5 Heart.
 ### 4.3 First visit and what each player gets
 
 - **How the world leads her:** she arrives at dusk by a lantern-lined jetty from the Lake; the glimpse ends on one dark paper lantern with a dim firefly beside it. A single spark flickers on and off across the reeds, then moves; Glim's tiny chime is louder toward it; the lantern the cat lights lights the next path (the finished step points at the next). If stalled, her cat's ears turn to the spark; asking draws a warm-white trail. A "gentle glow" setting always keeps the path readable.
-- **9-year-old:** lily-pad hopping, sneaking past the heron, a satisfying "light the whole fen" ending.
-- **11-year-old:** the most atmospheric, quiet story of the pack; a listening puzzle (frog choir); photo hunt for the album.
+- **Younger child:** lily-pad hopping, sneaking past the heron, a satisfying "light the whole fen" ending.
+- **Older child:** the most atmospheric, quiet story of the pack; a listening puzzle (frog choir); photo hunt for the album.
 - **Wider players:** a calm, wonder-first place, good for bedtime play.
 
 ### 4.4 Reuse, new, effort, save
@@ -143,8 +143,8 @@ Stat tags: L1 Agility/Heart; L2 Speed/Heart; L3 Courage; L4 Heart; L5 Senses/Hea
 ### 5.3 First visit and what each player gets
 
 - **How the world leads her:** a glimpse over the jetty, the cold fire pit and a half-pitched tent, ending on Marn waving by the pit. The camp lanterns are unlit; a trail of fallen sticks runs to the fire pit; Marn looks at the sticks, then at the pit. Asking draws a trail; the first fire lights up the entire camp (the finished step points to the next: the canoe).
-- **9-year-old:** canoe rides, a big log push with a friend, rescuing a floating lantern; the Lake's islands feel like a small adventure.
-- **11-year-old:** the nightly storytelling ritual, an emotional "tell it back" ending, and a camp she can decorate (the story blanket and cap). A family can play the evening together.
+- **Younger child:** canoe rides, a big log push with a friend, rescuing a floating lantern; the Lake's islands feel like a small adventure.
+- **Older child:** the nightly storytelling ritual, an emotional "tell it back" ending, and a camp she can decorate (the story blanket and cap). A family can play the evening together.
 - **Wider players:** the pack's hub and the best fit for **co-walk**, and an easy way for a parent to join in (seated at the fire).
 
 ### 5.4 Reuse, new, effort, save
@@ -183,8 +183,8 @@ Stat tags: V1 Senses/Heart; V2 Senses; V3 Agility/Heart; V4 Stealth/Heart; V5 Co
 ### 6.3 First visit and what each player gets
 
 - **How the world leads her:** she arrives by the lakeside trail; the glimpse swoops over a tall cliff of pale stone with a bone glint, then settles on the tent and Digby, his goggles on his forehead, looking at a map and then at the cliff. A deep, low footfall sound is louder toward Dottie's tracks; the first bone clicks and a glow rolls along the frame. Stalled: her cat sniffs at the cliff (rung 1), trots to it (rung 2).
-- **9-year-old:** dinosaurs and digging, a museum he builds himself, and a collection that grows each day; physical and visual.
-- **11-year-old:** the tender "lost child finds her family" story, a detective job (whose footprints?), and photos.
+- **Younger child:** dinosaurs and digging, a museum he builds himself, and a collection that grows each day; physical and visual.
+- **Older child:** the tender "lost child finds her family" story, a detective job (whose footprints?), and photos.
 - **Wider players:** the pack's "wow" place and a strong share-with-a-parent moment.
 
 ### 6.4 Reuse, new, effort, save
@@ -215,7 +215,7 @@ These add about 61 builder-days on top of the world builds in the companion doc 
 
 ## 9. Playtest and decisions to take to the owner
 
-1. The five stages a day may feel slow to a 9-year-old: offer a "next stage today" test switch for the owner and playtests only, not a child-facing skip.
+1. The five stages a day may feel slow to a young reader: offer a "next stage today" test switch for the owner and playtests only, not a child-facing skip.
 2. Whether a story that ends with a sad-sweet goodbye (Burdock sleeps) is wanted; the alternative is a spring return as a small later update.
 3. Whether the Lake's final stage should show friends only when their stories are done (recommended: yes, additive only).
 4. The three save changes (the four records, the gallery, nothing else) as one request.

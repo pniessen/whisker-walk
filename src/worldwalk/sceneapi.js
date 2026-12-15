@@ -29,6 +29,7 @@
  *   anchorOf(stopId: string): Anchor | null,
  *   readonly coast: number[][] | null,
  *   playGate(node: GateNode): void,
+ *   refit(): void,
  *   readonly cam: ReturnType<typeof import('./camera.js').createCameraRig> }} WorldSceneApi
  *
  * style     the map style under the picture, or null (today's look)
@@ -40,6 +41,7 @@
  * anchorOf  a place's spot, or null for a place the map does not show
  * coast     the land's outline ([x, z] pairs), or null where there is no coast to draw foam along
  * playGate  a gate swings open at this node and fades (the same one a newly opened place plays)
+ * refit     frame the whole map again (after a held tilt changed: a style frames its picture along the tilt)
  * cam       camera.js's rig: zoomT, lookAtPoint, lockTilt, backToCat
  */
 

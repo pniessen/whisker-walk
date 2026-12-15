@@ -45,7 +45,7 @@ Copied verbatim from the spec's "Constraints" and "Anti-goals":
 - "**Performance (my call, after the builder check):** the street places have their own lower ceilings in `test/budget.test.js` (Park 210/170/40,000, Farm 280/210/62,000, Fairground 250/180/75,000 provisional). The Market takes the Farm's: **280 meshes, 210 shadow casters and 62,000 triangles**. Stalls share geometry and one awning and produce atlas. Stallholders reuse the villager figure from `src/critters.js`."
 - "**Determinism for two players:** stall cycles and treat placement are data or seeded on their own salted streams. `test/fixtures/flat-trace.gameplay.json` doesn't move."
 - "**Offline-first:** nothing contacts the database."
-- "**Text** is pitched for a 9-year-old and goes through the word tables for both word sets. No series words go in string literals outside them."
+- "**Text** is pitched for a young reader and goes through the word tables for both word sets. No series words go in string literals outside them."
 - "**Download size:** the main script is near the 900 KB ceiling, so this waits for lazy area loading (F6), or ships as its own lazy chunk."
 - "**Merge and push** need the owner's yes. Each build step ends with the full suite green and pictures for the owner."
 - "**Telling off a child.** Shoos are playful: a laugh in the voice, a broom waved in the air. Nobody chases her far or traps her, and the broom never hits her."
