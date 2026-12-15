@@ -9,7 +9,9 @@ import { CUE, setCuesForced, deco, decoHex, decoRgb, isCueGold, rgbHex } from '.
 import { createFx } from '../src/fx.js';
 import { planShow } from '../src/world/birthdaygathering.js';
 import { goalPillar } from '../src/cuegoal.js';
+import { GOAL_TAG } from '../src/cuegoallive.js';
 import { createRace } from '../src/race.js';
+import { readdirSync } from 'node:fs';
 
 afterEach(() => setCuesForced(null));
 
@@ -139,6 +141,9 @@ describe("the goal places' Pillar", () => {
   it('is nothing with the flag off', () => {
     expect(goalPillar(new Scene())).toBe(null);
   });
+  it('is tagged as a go mark of its own task: errand-level, the next target', () => {
+    expect(GOAL_TAG).toEqual({ cls: 2, task: 'goal', next: true });
+  });
   it('at most one is in view; a higher rank takes it over, and it is handed back', async () => {
     setCuesForced(true);
     const scene = new Scene();
@@ -185,5 +190,29 @@ describe("the goal places' Pillar", () => {
     expect(await run()).toEqual({ before: 0, at: [] });
     setCuesForced(true);
     expect(await run()).toEqual({ before: 0, at: [10] });
+  });
+});
+
+// THE ONE FOUR-POINT STAR (docs/superpowers/specs/2026-12-12-quiet-hints-design.md, the decoration rule and slice 4): a four-point star is eight vertices at quarter
+// turns, the radii alternating. The mark files may build one (the Twinkle is in cuemarks.js). Anything else that does is an exception with a written reason, and
+// the list may only shrink: a new four-point star in any other module fails here. Exception: the job sparkle, kept until slice 3 moves the job beacons onto cuemarks.js.
+const STAR_OWNERS = ['cuemarks.js', 'cuesigns.js', 'cuetier.js'];
+const STAR_EXCEPTIONS = ['jobs/sparkle.js'];
+// (a loop of eight steps of a quarter turn whose radius alternates on i % 2: a wheel of eight posts or eight headings does not alternate)
+const buildsFourPointStar = (/** @type {string} */ text) => [...text.matchAll(/for \(let i = 0; i < 8; i\+\+\)/g)].some((m) => {
+  const body = text.slice(m.index, m.index + 300);
+  return /\(i \* Math\.PI\) \/ 4/.test(body) && /i % 2/.test(body);
+});
+describe('the one four-point star', () => {
+  const sources = readdirSync(new URL('../src/', import.meta.url), { recursive: true }).filter((f) => f.endsWith('.js')).sort();
+  const builders = sources.filter((f) => buildsFourPointStar(readSource(`src/${f}`)));
+  it('the Twinkle is still found by the check (so it cannot pass by matching nothing)', () => {
+    expect(builders).toContain('cuemarks.js');
+  });
+  it('no module outside the mark files builds one, except a listed exception', () => {
+    expect(builders.filter((f) => !STAR_OWNERS.includes(f) && !STAR_EXCEPTIONS.includes(f))).toEqual([]);
+  });
+  it('an exception still builds one (the list only shrinks)', () => {
+    expect(STAR_EXCEPTIONS.filter((f) => !builders.includes(f))).toEqual([]);
   });
 });
