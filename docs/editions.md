@@ -15,7 +15,7 @@ Status: on | off | flag (off by default, behind a switch; ios/android have no ad
 | android | 0 | 29 | 0 |
 | board | 0 | 29 | 0 |
 | family | 0 | 32 | 0 |
-| swift | 54 | 0 | 4 |
+| swift | 55 | 0 | 4 |
 
 ## All entries
 
