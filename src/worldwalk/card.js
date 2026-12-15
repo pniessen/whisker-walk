@@ -26,23 +26,6 @@ export function arrange(/** @type {Parameters<typeof import('./names.js').arrang
   manners?.arrange(...args);
 }
 
-/** @typedef {ReturnType<typeof import('./model.js').walkMapModel>} Model */
-/** @typedef {import('../types/save.js').State} State */
-
-/**
- * What a place's flag and card say besides open or shut: 'done' (its story told and its jobs done), 'new' (the next one to
- * open, or an open one she has not walked), or ''.
- * @param {import('../types/save.js').State} state @param {{ id: string, open: boolean, next?: boolean }} stop
- */
-export function newsOf(state, stop, catalog = CATALOG) {
-  if (!Object.hasOwn(catalog.areas, stop.id)) return '';
-  if (stop.next) return 'new';
-  if (!stop.open) return '';
-  const status = placeStatus(state, catalog, stop);
-  if (status.complete) return 'done';
-  return status.walked ? '' : 'new';
-}
-
 // ---- the locked-place look trial (?maplocks=next or hidden). It lives in this chunk so the map's own stays under its ceiling:
 // until this has arrived the flags are today's.
 
@@ -105,6 +88,24 @@ export function keepFocus(/** @type {HTMLElement} */ stopsEl, /** @type {Documen
   } catch { /* a nicety */ }
   stopsEl.removeEventListener('focusin', hush);
 }
+
+/** @typedef {ReturnType<typeof import('./model.js').walkMapModel>} Model */
+/** @typedef {import('../types/save.js').State} State */
+
+/**
+ * What a place's flag and card say besides open or shut: 'done' (its story told and its jobs done), 'new' (the next one to
+ * open, or an open one she has not walked), or ''.
+ * @param {import('../types/save.js').State} state @param {{ id: string, open: boolean, next?: boolean }} stop
+ */
+export function newsOf(state, stop, catalog = CATALOG) {
+  if (!Object.hasOwn(catalog.areas, stop.id)) return '';
+  if (stop.next) return 'new';
+  if (!stop.open) return '';
+  const status = placeStatus(state, catalog, stop);
+  if (status.complete) return 'done';
+  return status.walked ? '' : 'new';
+}
+
 
 /** Put what is known now on the flags already drawn (in place, so the focus stays where it is). */
 export function dressStops(/** @type {Element} */ stopsEl, /** @type {Model} */ model, /** @type {State} */ state, catalog = CATALOG, locks = 'all', at = { x: 0, z: 0 }, scene = /** @type {Parameters<typeof lockFlags>[4]} */ (null)) {

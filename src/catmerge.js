@@ -77,9 +77,23 @@ const perKey = (l, c, f) => {
 // (where a thing can also be had free) whether a side paid for it. A new purchase kind gets its line here
 // (test/catmerge.paws.test.js finds every `points -=` in src/).
 /** @type {ReadonlyArray<{ key: string, owned: (s: Record<string, unknown>) => unknown, price: (id: string) => unknown, paid?: (s: Record<string, unknown>, id: string) => boolean }>} */
+/** Get price for a den item, checking pack items if main ones don't have it */
+function denItemPrice(id) {
+  const item = own(DEN_ITEMS, id);
+  if (item) return item.price;
+  // Check den pack items (lazy load, but only when needed for merge)
+  if (typeof __dirname !== 'undefined') { // Node environment only
+    try {
+      const pack = require('./denpacksdata.js');
+      return own(pack.DENPACK_ITEMS, id)?.price;
+    } catch {}
+  }
+  return undefined;
+}
+
 const PAID = Object.freeze([
   .../** @type {const} */ (['accessories', 'cats', 'areas']).map((list) => ({ key: 'unlocked', owned: (/** @type {Record<string, unknown>} */ s) => own(s.unlocked, list), price: (/** @type {string} */ id) => own(CATALOG[list], id)?.price })),
-  { key: 'den', owned: (s) => own(s.den, 'owned'), price: (id) => own(DEN_ITEMS, id)?.price }, // furniture, cart pieces, the Upstairs
+  { key: 'den', owned: (s) => own(s.den, 'owned'), price: denItemPrice }, // furniture, cart pieces, den packs, the Upstairs
   { key: 'moreCatSlots', owned: (s) => (s.moreCatSlots === true ? ['slots'] : []), price: () => MORE_SLOTS_PRICE },
   // a move is earned free at its earnAt fights won: only one a side holds below that was bought there
   { key: 'fightMoves', owned: (s) => s.fightMoves, price: (id) => FIGHT_MOVES.find((m) => m.id === id)?.price, paid: (s, id) => num(s.fightsWon) < (FIGHT_MOVES.find((m) => m.id === id)?.earnAt ?? 0) },
