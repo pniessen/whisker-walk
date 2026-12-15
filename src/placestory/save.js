@@ -10,6 +10,7 @@
 //   keeps  30 bits keepsakes she has; only turn on (list.js `wear` says which of them are things to wear)
 //   best   4 numbers, 0..999999, larger is better
 //   time   4 numbers, milliseconds, smaller is better, 0 = none yet
+//   seen   30 bits (optional, written only when non-zero) cut scenes watched; only turn on (docs/save-format.md has the bit map)
 //   slot   8 numbers, 0..255, the story's own place-marker (what she holds, which drawing, lost shows). May go either way.
 //
 // No text is saved. A save without the key reads as {}.
@@ -31,12 +32,16 @@ const plain = (/** @type {unknown} */ v) => /** @type {Record<string, unknown>} 
 /** @param {unknown} v @returns {PlaceStoryRecord} */
 export function cleanRecord(v) {
   const r = plain(v);
+  const seen = bits(r.seen);
   return {
     step: whole(r.step, LIMITS.step), done: r.done === 1 ? 1 : 0, flags: bits(r.flags), keeps: bits(r.keeps),
     best: numbers(r.best, LIMITS.bests, LIMITS.best), time: numbers(r.time, LIMITS.bests, LIMITS.time), slot: numbers(r.slot, LIMITS.slots, LIMITS.slot),
+    ...(seen ? { seen } : {}),
   };
 }
-const blank = (/** @type {PlaceStoryRecord} */ r) => !(r.step || r.done || r.flags || r.keeps) && [...r.best, ...r.time, ...r.slot].every((n) => n === 0);
+// A story she has really begun: a record holding only `seen` (a cut scene watched) is not one.
+export const storyBegun = (/** @type {PlaceStoryRecord | undefined} */ r) => !!(r && (r.step || r.done || r.flags || r.keeps));
+const blank = (/** @type {PlaceStoryRecord} */ r) => !(r.step || r.done || r.flags || r.keeps || r.seen) && [...r.best, ...r.time, ...r.slot].every((n) => n === 0);
 
 // An untrusted save's records: the known places only, in a fixed order, a blank record left out.
 /** @param {unknown} v @returns {PlaceStories} */
