@@ -115,7 +115,8 @@
   "gorgeMeadow": 177,
   "highlandsFloor": 83,
   "fallenPine": 69,
-  "gorgeRock>lips": 539
+  "gorgeRock>lips": 539,
+  "gorgeBridge": 27
  },
  "farm": {
   "BufferGeometry#689349": 78,
@@ -167,7 +168,7 @@
   "roofsMoves>crossing:gutter-2": 364,
   "roofsNorth>roofsNorth:wood": 91,
   "roofsNorth>roofsNorth:paint": 75,
-  "roofsNorth>roofsNorth:stone": 80
+  "roofsNorth>roofsNorth:stone": 116
  },
  "market": {
   "marketStall:toys>marketStall:toys:paint": 16,
