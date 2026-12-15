@@ -488,6 +488,39 @@ describe('the locked-place look trial (?maplocks=)', () => {
   });
 });
 
+// The walk-around map's place names (worldwalk.css .wwm-name, the pill behind each name): dark words on a near-opaque cream pill
+// (shut places: a grey pill with dark grey words), WCAG AA 4.5:1 over the ground, the sand and the sea (look change: docs/pin-tests.md).
+describe('place names read on the walk-around map (worldwalk.css)', () => {
+  const css = readSource('src/worldwalk/worldwalk.css');
+  const rule = (sel) => {
+    const m = css.match(new RegExp(`\\n${sel.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')} \\{([^}]*)\\}`));
+    expect(m, sel).not.toBeNull();
+    return m[1];
+  };
+  const hex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+  const lin = (v) => (v /= 255) <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+  const lum = (c) => 0.2126 * lin(c[0]) + 0.7152 * lin(c[1]) + 0.0722 * lin(c[2]);
+  const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
+  const GROUND = [hex('#d4e3b1'), hex('#cbbfa6'), hex('#a9d3e3')]; // the meadow, the sand and the sea a name can sit on
+  // the pill's colour over one of those, at its own alpha
+  const pillOver = (sel, under) => {
+    const [r, g, b, a] = rule(sel).match(/background: rgba\(([^)]+)\)/)[1].split(',').map(Number);
+    return [r, g, b].map((v, i) => a * v + (1 - a) * under[i]);
+  };
+  const wordsOf = (sel) => hex(rule(sel).match(/color: (#[0-9a-f]{6})/)[1]);
+  it('the words of a place she can walk to read on the pill over every ground: 4.5:1 or more', () => {
+    for (const g of GROUND) expect(ratio(wordsOf('.wwm-name'), pillOver('.wwm-name', g))).toBeGreaterThanOrEqual(4.5);
+  });
+  it('a shut place keeps its own grey pill, and its words still read on it: 4.5:1 or more', () => {
+    for (const g of GROUND) expect(ratio(wordsOf('.wwm-stop.shut .wwm-name'), pillOver('.wwm-stop.shut .wwm-name', g))).toBeGreaterThanOrEqual(4.5);
+    expect(rule('.wwm-stop.shut .wwm-name')).not.toEqual(rule('.wwm-name'));
+  });
+  it('the pill is near-opaque (0.92 or more) and keeps a thin dark edge so it reads on pale ground', () => {
+    expect(Number(rule('.wwm-name').match(/background: rgba\([^)]*, ([\d.]+)\)/)[1])).toBeGreaterThanOrEqual(0.92);
+    expect(rule('.wwm-name')).toMatch(/box-shadow: 0 0 0 1px rgba\(/);
+  });
+});
+
 describe('readable on a phone held upright (names.js)', () => {
   const phone = { w: 374, h: 690 };
   const overlap = (a, b) => Math.abs(a.x - b.x) * 2 < a.w + b.w && Math.abs(a.y - b.y) * 2 < a.h + b.h;

@@ -20,6 +20,7 @@ export const RESET_KEYS = Object.freeze([
   'whisker-walk-bday-candles', 'whisker-walk-bday-song', 'whisker-walk-den-day', // once-a-day things
   'whisker-walk-race-week', // her best race times this week, and whether the week's prize is paid (src/raceweek.js)
   'whisker-walk-roofs-guide', 'whisker-walk-buttons', // first-time guides, and which button words she has learned
+  'whisker-walk-map-open', // the places the world map has already shown open, for its gate reveal (src/worldwalk/life/opened.js): per device, not in the save
 ]);
 /** Reset too, named from the word set the page was built with (src/ui/clanpicker.js): the first-time clan card. */
 export const RESET_PATTERNS = Object.freeze([/^whisker-walk-[a-z]+-moment-seen$/]);

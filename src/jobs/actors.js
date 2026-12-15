@@ -48,6 +48,7 @@ function groundAt(/** @type {JobActorCtx} */ ctx, /** @type {number} */ x, /** @
 // An actor placed at `at.y` stays at that height until it walks. `keep`: the group is somebody else's and is not moved to `at` on entry.
 function makeMotion(/** @type {JobActorCtx} */ ctx, /** @type {import('three').Object3D} */ group, /** @type {{ x?: number, y?: number, z?: number } | null | undefined} */ at, keep = false) {
   const m = /** @type {Motion} */ ({ dest: null, speed: 1.5, moved: 0, speedNow: 0, yawGoal: null });
+  let arrived = /** @type {(() => void) | null} */ (null);
   if (!keep) group.position.set(at?.x ?? 0, at?.y ?? groundAt(ctx, at?.x ?? 0, at?.z ?? 0), at?.z ?? 0);
   m.step = (/** @type {number} */ dt) => {
     m.speedNow = 0;
@@ -56,7 +57,11 @@ function makeMotion(/** @type {JobActorCtx} */ ctx, /** @type {import('three').O
       const d = Math.hypot(m.dest.x - p.x, m.dest.z - p.z);
       const most = m.speed * dt;
       const goalY = m.dest.y;
-      if (d <= most || d < 1e-6) { p.x = m.dest.x; p.z = m.dest.z; if (goalY !== undefined) p.y = goalY; m.dest = null; }
+      if (d <= most || d < 1e-6) {
+        p.x = m.dest.x; p.z = m.dest.z; if (goalY !== undefined) p.y = goalY;
+        const cb = arrived; m.dest = null; arrived = null;
+        cb?.();
+      }
       else {
         if (goalY !== undefined) p.y += (goalY - p.y) * (most / d);
         p.x += ((m.dest.x - p.x) / d) * most; p.z += ((m.dest.z - p.z) / d) * most;
@@ -76,6 +81,11 @@ function makeMotion(/** @type {JobActorCtx} */ ctx, /** @type {import('three').O
     m.yawGoal = yawTo(group.position.x, group.position.z, x, z);
     if (ctx?.reducedMotion) { group.rotation.y = m.yawGoal; m.yawGoal = null; }
   };
+  // onArrive: a callback when the actor reaches its destination
+  Object.defineProperty(m, 'onArrive', {
+    set(/** @type {(() => void) | null} */ fn) { arrived = fn; },
+    get() { return arrived; },
+  });
   return m;
 }
 

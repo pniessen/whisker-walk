@@ -184,7 +184,7 @@ export function createCueJob(/** @type {{ scene: SceneLike, reduced?: boolean }}
     const drawTakes = (/** @type {number} */ dt, /** @type {Pt} */ cat) => {
       for (let n = 0; n < now.take.length; n++) {
         const p = now.take[n];
-        if (!stars[n]) { stars[n] = twinkle(p, { reduced, job: true }); k.scene.add(stars[n].obj); }
+        if (!stars[n]) { stars[n] = twinkle(p, { reduced, job: true, tag: { cls: 1, task: recipe.id, next: n === 0 } }); k.scene.add(stars[n].obj); }
         stars[n].obj.position.set(p.x, (p.y ?? 0) + STAR_LIFT, p.z);
         stars[n].update(dt, cat);
       }
@@ -198,7 +198,7 @@ export function createCueJob(/** @type {{ scene: SceneLike, reduced?: boolean }}
         head: () => { k.session.notice = { at: { x: now.goal.x, y: (now.goal.y ?? 0) + 0.5, z: now.goal.z }, until: k.now() + HEAD_SECONDS, kind: 'perk' }; },
         pillar: (on) => {
           col?.dispose(); col = null;
-          if (on) { col = pillar(now.goal); k.scene.add(col.obj); col.update(0, k.session.cat.position); }
+          if (on) { col = pillar(now.goal, { tag: { cls: 1, next: true } }); k.scene.add(col.obj); col.update(0, k.session.cat.position); }
         },
         trail: () => {
           dropTrail();
@@ -275,7 +275,7 @@ export function createTroubleRings(/** @type {{ scene: SceneLike, reduced?: bool
     show(/** @type {string} */ id, /** @type {Pt} */ at) {
       drop(id);
       const p = { x: at.x, y: at.y ?? groundY?.(at.x, at.z) ?? 0, z: at.z };
-      const r = callRings(() => p, { reduced, soft: id.startsWith('river-') });
+      const r = callRings(() => p, { reduced, soft: id.startsWith('river-'), tag: { cls: 4 } });
       scene.add(r.obj);
       shown.set(id, r);
     },

@@ -9,11 +9,11 @@
 // A half-done stage starts again on the next walk. The story says nothing in toasts.
 import * as P from './props.js';
 import { createGlimpseLive } from '../../jobs/glimpselive.js';
+import { storyAnswers } from '../../answers/index.js';
 import { RAFT, DIGS, PLANKS, SLOTS, SANDBAR, R, GLIMPSE } from './layout.js';
 
 /** @typedef {import('../../types/placestory.js').StoryHost} StoryHost */
 
-const SAND = 0xdcc28e;
 const BURIED = -0.12; // how far down the frame lies before it is dug free
 const dist = (/** @type {{ x: number, z: number }} */ a, /** @type {{ x: number, z: number }} */ b) => Math.hypot(a.x - b.x, a.z - b.z);
 
@@ -25,6 +25,7 @@ export function start(host) {
   const walk = /** @type {{ camera?: import('three').Camera, audio?: { landThump?(): void, chime?(): void, creak?(v: number): void } }} */ (/** @type {unknown} */ (host.walk));
   const session = /** @type {{ glimpseHold?: boolean, fx?: { burst?(at: object, color: number, count: number): void } }} */ (/** @type {unknown} */ (host.session));
   const gy = (/** @type {number} */ x, /** @type {number} */ z) => host.ground.y(x, z);
+  const say = storyAnswers(host, walk); // every press answers (src/answers/index.js): the reaction at `at`, its sound, its line
   const put = (/** @type {import('three').Mesh} */ o, /** @type {number} */ x, /** @type {number} */ z, lift = 0) => {
     o.position.set(x, gy(x, z) + lift, z);
     host.add(o);
@@ -68,8 +69,6 @@ export function start(host) {
 
   function dig(/** @type {number} */ i) {
     dug[i] = true;
-    session.fx?.burst?.({ x: DIGS[i].x, y: gy(DIGS[i].x, DIGS[i].z) + 0.25, z: DIGS[i].z }, SAND, 14);
-    walk.audio?.landThump?.();
     if (!dug.every(Boolean)) return;
     host.advance(1);
     addPlanks();
@@ -84,7 +83,6 @@ export function start(host) {
     if (laid < SLOTS.length) return;
     host.advance(2);
     host.setSlot(0, dayCode());
-    walk.audio?.chime?.();
   }
 
   let lastPrompt = /** @type {{ text: string, run: () => void } | null} */ (null);
@@ -93,11 +91,13 @@ export function start(host) {
     if (glimpse?.active) return null;
     if (host.step() === 0) {
       const i = DIGS.findIndex((d, k) => !dug[k] && dist(p, d) <= R.dig);
-      return i < 0 ? null : { text: 'E — dig the sand away', run: () => dig(i) };
+      return i < 0 ? null : { text: 'E — dig the sand away', run: () => { dig(i); say('take', DIGS[i], { lineId: 'answer.take.sand' }); } };
     }
     const id = host.holding();
     if (id === null || laid >= SLOTS.length || dist(p, SLOTS[laid]) > R.lay) return null;
-    return { text: 'E — lay the plank on the raft', run: () => lay(id) };
+    // the last plank makes the raft: a success, not a plain put-down
+    const at = SLOTS[laid], last = laid + 1 >= SLOTS.length;
+    return { text: 'E — lay the plank on the raft', run: () => { lay(id); say(last ? 'success' : 'give', at, { lineId: last ? 'answer.success.raft' : 'answer.give.plank' }); } };
   }
 
   const stopLooking = () => { glimpse?.dispose(); glimpse = null; };

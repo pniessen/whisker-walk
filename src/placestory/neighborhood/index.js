@@ -8,6 +8,7 @@ import { createMouse, stepMouse, HEAR_R } from './mouse.js';
 import { createAnswers, createLooseSocks } from './answers.js';
 import { sockCue, SOFT_BIT } from './cue.js';
 import { cuesOn } from '../../cues.js';
+import { storyAnswers } from '../../answers/index.js';
 import { FLAG, CLUES, HOOKS, SOCKS_HOME, SOCK_FLAGS, HOOK_OF, STUB_OF, LABELS, codeOf, readState, stepOf, show } from './rules.js';
 import {
   WOMAN, LINE_Y, PEG, DRAG_FROM, TRAIL_END, WRONG_TRAILS, SUSPECTS, PATCHES, AWAY_R, AWAY_S, PORCH, NEST, CRACK, HOLLOW, SOFT, SHELLS, LAWN, R,
@@ -87,7 +88,7 @@ export function start(host) {
   }
   const set = (/** @type {number} */ bits) => apply({ flags: st.flags | bits });
 
-  const answers = createAnswers(host, scene);
+  const answers = createAnswers(host, scene), say = storyAnswers(host, walk); // say: every press answers (src/answers/index.js), at the thing, with its sound and line
   // she sniffs a clue: the answer in the world, then what she has learnt
   const sniff = (/** @type {{ x: number, z: number }} */ at, /** @type {number} */ h, /** @type {number} */ bit) => { answers.sniff(at, h); set(bit); };
   const { hide: hideLoose, show: showLoose } = createLooseSocks(session, () => done());
@@ -145,14 +146,14 @@ export function start(host) {
     if (!mine()) return null;
     const id = nearThing(p), held = st.mouth;
     if (!id || (id === 'button' && !onRoof(p))) return null;
-    if (!held) return { text: id.startsWith('sock') ? 'E — take a sock' : `E — pick up the ${label(id)}`, run: () => apply({ mouth: id }) };
-    return family(id) === family(held) && (family(id) === 'stub' || family(id) === 'soft') ? { text: `E — take this ${label(id)} instead`, run: () => apply({ mouth: id }) } : null;
+    if (!held) return { text: id.startsWith('sock') ? 'E — take a sock' : `E — pick up the ${label(id)}`, run: () => { apply({ mouth: id }); say('take', homeOf(id), { lineId: 'answer.take.thing' }); } };
+    return family(id) === family(held) && (family(id) === 'stub' || family(id) === 'soft') ? { text: `E — take this ${label(id)} instead`, run: () => { apply({ mouth: id }); say('take', homeOf(id), { lineId: 'answer.take.thing' }); } } : null;
   }
   /** @returns {Act | null} */
   function putBackAct(/** @type {At} */ p) {
     const held = st.mouth;
     if (!['stub', 'soft'].includes(family(held)) || dist(p, homeOf(held)) > R.patch) return null;
-    return { text: 'E — put it back', run: () => apply({ mouth: '' }) };
+    return { text: 'E — put it back', run: () => { apply({ mouth: '' }); say('give', homeOf(held), { lineId: 'answer.give.back' }); } };
   }
   /** @returns {Act | null} */
   function hookAct(/** @type {At} */ p) {
@@ -181,16 +182,16 @@ export function start(host) {
         run() {
           if (held === 'pompom') {
             apply({ mouth: '', flags: st.flags | FLAG.NEST | FLAG.WARM });
-            walk.audio?.trill?.(0.9, 1.6);
+            walk.audio?.trill?.(0.9, 1.6); say('give', NEST, { lineId: 'answer.give.nest' });
           } else { // too wet, or too big: it comes straight back out
             apply({ mouth: '' });
             refused |= SOFT_BIT[/** @type {keyof typeof SOFT_BIT} */ (held)]; push = { id: held, t: 0 };
-            squeak();
+            squeak(); say('notyet', NEST, { lineId: 'answer.notyet.wet' });
           }
         },
       };
     }
-    return held ? null : { text: 'E — tug a sock', run: () => { shiver = SHIVER_S; squeak(); } };
+    return held ? null : { text: 'E — tug a sock', run: () => { shiver = SHIVER_S; squeak(); say('use', NEST, { lineId: 'answer.use.tug' }); } };
   }
   /** The mouse at the porch roof's crack, or at the oak: the squirrel's case. @returns {Act | null} */
   function caseAct(/** @type {At} */ p) {
@@ -199,7 +200,7 @@ export function start(host) {
     const hollow = !session.perched && dist(p, HOLLOW) <= R.hollow;
     if (!crack && !hollow) return null;
     if (mouse.mode === 'follow' && Math.hypot(mouse.x - p.x, mouse.z - p.z) < 2.2) {
-      return { text: 'E — show the mouse', run: () => { mouse.mode = 'squeeze'; mouse.t = 0; mouse.at = crack ? 'crack' : 'hollow'; squeak(); } };
+      return { text: 'E — show the mouse', run: () => { mouse.mode = 'squeeze'; mouse.t = 0; mouse.at = crack ? 'crack' : 'hollow'; squeak(); say('give', { x: mouse.x, z: mouse.z }, { lineId: 'answer.give.show' }); } };
     }
     return crack && mouse.mode !== 'squeeze' ? { text: 'E — peek into the crack', run: () => host.say(SAY.crack) } : null;
   }
@@ -212,8 +213,8 @@ export function start(host) {
     if (has(FLAG.NAMED)) {
       return nestAct(p) ?? thingAct(p) ?? putBackAct(p) ?? caseAct(p);
     }
-    if (!(st.flags & FLAG.THREAD) && dist(p, PEG) <= R.clue) return { text: 'E — sniff the thread on the peg', run: () => sniff(PEG, LINE_Y, FLAG.THREAD) };
-    if (!(st.flags & FLAG.DRAG) && dist(p, DRAG_FROM) <= R.clue) return { text: 'E — sniff the line in the dirt', run: () => sniff(DRAG_FROM, 0.15, FLAG.DRAG) };
+    if (!(st.flags & FLAG.THREAD) && dist(p, PEG) <= R.clue) return { text: 'E — sniff the thread on the peg', run: () => { sniff(PEG, LINE_Y, FLAG.THREAD); say('look', PEG, { lineId: 'answer.look.thread' }); } };
+    if (!(st.flags & FLAG.DRAG) && dist(p, DRAG_FROM) <= R.clue) return { text: 'E — sniff the line in the dirt', run: () => { sniff(DRAG_FROM, 0.15, FLAG.DRAG); say('look', DRAG_FROM, { lineId: 'answer.look.drag' }); } };
     return thingAct(p) ?? hookAct(p) ?? putBackAct(p);
   }
 
