@@ -1,0 +1,29 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Cut scenes, slice 2: the journal's story pages, with and without Watch again (?scenes=1)</title>
+<link rel="stylesheet" href="/src/style.css">
+<style>html,body{margin:0;background:#2a2622;color:#fff;font:15px Avenir,sans-serif}
+#frame{padding:18px;max-width:900px}
+h2{font:600 18px Avenir,sans-serif;margin:0 0 10px}
+</style>
+<div id="frame"><h2 id="label">Journal</h2><section class="journal-section" id="journal"></section></div>
+<script type="module">
+// The journal's story pages (src/placestory/journalpage.js) for three records, drawn by the real code. Without ?scenes=1 the page is
+// what the game shows today; with ?scenes=1 each seen scene gets its "Watch again" button (cut scenes, slice 2).
+// Records (invented, no child's name): a Market story under way whose opening is watched, a Venice story told and both scenes
+// watched, a Neighbourhood story under way (its opening is seen by its step, derived, design 3.3).
+// Driven by scripts/record-page.mjs: --shots before (no ?scenes) and --shots after (?scenes=1).
+import { storyPagesHtml } from '/src/placestory/journalpage.js';
+import { cleanRecord } from '/src/placestory/save.js';
+
+const q = new URLSearchParams(location.search);
+const stories = {
+  market: cleanRecord({ step: 3, done: 0, flags: 6, seen: 1 }),
+  venice: cleanRecord({ step: 3, done: 1, keeps: 1, seen: 3 }),
+  neighborhood: cleanRecord({ step: 2, done: 0, flags: 1 }),
+};
+document.getElementById('journal').innerHTML = storyPagesHtml(stories);
+document.getElementById('label').textContent = q.get('scenes') === '1' ? 'After: ?scenes=1 (Watch again on each seen scene)' : 'Before: the journal as it is today';
+window.__shot = (name) => name; // (scripts/record-page.mjs: the answer must be the shot's own name)
+window.__ready = true;
+</script>
