@@ -925,3 +925,17 @@ describe('the festival sparkles pick their colours once', () => {
   });
 });
 }
+
+// Quiet hints, slice 4a: the meow's goal is the one shared Pillar (cuegoal.js), so the Cave adds no sparkle ring of its own (a row here, not a new file).
+const { createLumi: makeLumi } = await import('../src/world/crystallife.js');
+describe('the meow has no ring of its own', () => {
+  it('the Cave adds no Points and no meowRing: the goal is the shared Pillar, drawn elsewhere', () => {
+    const scene = new THREE.Scene();
+    const lum = makeLumi({ scene, progression: null, reducedMotion: false });
+    const points = [];
+    scene.traverse((o) => { if (o.isPoints) points.push(o.name); });
+    expect(points).toEqual([]);
+    expect(scene.getObjectByName('crystal:meowRing')).toBeUndefined();
+    lum.dispose();
+  });
+});
