@@ -34,6 +34,7 @@ const IN_SCRIPT = {
   'src/placestory/market/view.js': /pointer-events:auto;z-index:3;/,
   'src/placestory/mochi/hayloft.js': /z-index:40;pointer-events:auto/, // on document.body
   'src/ui/homestory.js': /zIndex: '60', pointerEvents: 'auto'/,
+  'src/splash/swallow.js': /host\.style\.pointerEvents = 'auto'/, // the splash itself: position fixed, z-index 50 (style.css), above the layer (1)
   'src/ui/storycard.js': /pointerEvents: 'none', zIndex: '2'/, // the card ranks; its OK turns taps on
   'src/ui/minimap.js': /canvas\.style\.pointerEvents = 'auto'/, // inside .hud-map
   'src/trials/ui.js': /zIndex: '3', padding: '0.6em 0.9em', borderRadius: '1em', pointerEvents: 'none'/, // the card ranks; its buttons turn taps on
