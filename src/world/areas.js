@@ -87,7 +87,7 @@ const loaders = {
   lakefen: () => Promise.all([import('./lakefen.js'), import('./lakefenstages.js').then((s) => s.loadLakefenStages())]).then(([w]) => own('lakefen', w)),
   // Aurora Ice Bay (?aurora=1 only: no catalog row, no gate, no walks key; src/world/aurorastages.js).
   aurora: () => Promise.all([import('./aurora.js'), import('./aurorastages.js').then((s) => s.loadAuroraStages())]).then(([w]) => own('aurora', w)),
-  // Venice (?venice=1 only: no catalog row, no gate, no walks key; src/world/venicestages.js).
+  // Venice (its catalog row, gate and map circle follow the switch, ?venice=0 turns it off: src/venflag.js; src/world/venicestages.js).
   venice: () => Promise.all([import('./venice.js'), import('./venicestages.js').then((s) => s.loadVeniceStages())]).then(([w]) => own('venice', w)),
   // Bonebrook Valley (?bonebrook=1 only: no catalog row, no gate, no walks key; src/world/bonebrookstages.js).
   bonebrook: () => Promise.all([import('./bonebrook.js'), import('./bonebrookstages.js').then((s) => s.loadBonebrookStages())]).then(([w]) => own('bonebrook', w)),

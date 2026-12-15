@@ -14,8 +14,9 @@ export const ERRAND_LINES = Object.freeze({
   // the E button by a star (a start she can take): what it offers, and why not just now
   'errand.press.parcel': 'E — pick up the parcel',
   'errand.press.grass': 'E — creep after it',
-  'errand.press.later': 'After the job you are doing. ⏳',
-  'errand.press.full': 'Put down what you are carrying first. ⏳',
+  'errand.press.item': 'E — pick it up',
+  'errand.press.later': 'Finish your job first, then come back for this',
+  'errand.press.full': 'Put down what you are carrying first',
   'errand.race.paid':'Zoomies race done! 🏁',
   'errand.race.climb': 'You raced to the clifftop! 🏁',
   'errand.lend.neighbor': 'Your neighbor is so glad! 💗',

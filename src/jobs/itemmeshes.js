@@ -33,6 +33,8 @@ const LABELS = {
   batpup: () => phrase('job.item.batpup'),
   duckling: () => phrase('job.item.duckling'),
   frog: () => phrase('job.item.frog'),
+  lamp: () => phrase('job.item.lamp'),
+  parcel: () => phrase('job.item.parcel'),
 };
 export const itemLabel = (/** @type {string} */ kind) => LABELS[/** @type {keyof typeof LABELS} */ (kind)]?.() ?? '';
 
@@ -239,6 +241,19 @@ const BUILDERS = {
       part(g, boxGeo(0.012, 0.012, 0.012), 0x111111, { at: [x, 0.025, 0.044] }); // pupils on the front of each bump
     }
     for (const x of [-0.07, 0.07]) part(g, boxGeo(0.04, 0.02, 0.05), 0x3d9a42, { at: [x, -0.015, 0.04] }); // legs
+  },
+  lamp(/** @type {Group} */ g) {
+    g.scale.setScalar(2.2); // (a child must spot it floating on the water)
+    part(g, prismGeo(8, 0.03, 0.012), 0x6b4a2a, { at: [0, -0.04, 0] }); // base
+    part(g, prismGeo(8, 0.028, 0.06), 0xffd870); // glowing glass, y -0.03..0.03
+    part(g, prismGeo(8, 0.032, 0.01), 0x6b4a2a, { at: [0, 0.035, 0] }); // cap
+    part(g, boxGeo(0.006, 0.03, 0.006), 0x6b4a2a, { at: [0, 0.06, 0] }); // hanging loop post
+  },
+  parcel(/** @type {Group} */ g) {
+    g.scale.setScalar(2.2);
+    part(g, boxGeo(0.09, 0.06, 0.07), 0xc9a06a); // brown paper box
+    part(g, boxGeo(0.092, 0.062, 0.012), 0xd23c3c); // ribbon round it
+    part(g, boxGeo(0.012, 0.062, 0.072), 0xd23c3c); // ribbon the other way
   },
   sardine(/** @type {Group} */ g) {
     part(g, spindleGeo(0.16, 0.02, 0.03), 0xa9bccb);

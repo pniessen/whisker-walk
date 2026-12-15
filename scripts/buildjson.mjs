@@ -276,6 +276,9 @@ export const MAPTABLE_GZIP_CEILING_KB = 8;
 // map's own stays under its ceiling. About 4 kB: the card and its stylesheet (2 kB) and the list of jobs it reads "all done" from (2 kB).
 export const MAPCARD_ENTRY_MODULES = { mapcard: ['src/worldwalk/card.js'] };
 export const MAPCARD_GZIP_CEILING_KB = 6;
+// The round buttons on the map (src/worldwalk/controls.js and its stylesheet): asked for with the card, its own lazy chunk for the same reason.
+export const MAPCONTROLS_ENTRY_MODULES = { mapcontrols: ['src/worldwalk/controls.js'] };
+export const MAPCONTROLS_GZIP_CEILING_KB = 3;
 
 /** The files an extra of the world map downloads on top of start-up and the map's chunk (and of `has`): scripts and stylesheet. */
 export function mapExtraDownloads(manifest, entryModules, has = []) {
@@ -318,7 +321,8 @@ export const JOBS_CUES_GZIP_CEILING_KB = 5;
 // The job runner (src/jobs/live.js and what only it uses: the steps, the help ladder, the glimpse, the job box, the finish): a chunk of its own,
 // fetched with a place's recipes and not with the core. Counted apart from the core and from every place (a dynamic import from the registry).
 export const JOBS_RUN_ENTRY_MODULES = { jobsrun: ['src/jobs/live.js'] };
-export const JOBS_RUN_GZIP_CEILING_KB = 15;
+// Raised from 15 to 16 kB on 2026-12-12 for scene player support: per-stop durations in glimpse.js
+export const JOBS_RUN_GZIP_CEILING_KB = 16;
 // The finish scene (src/jobs/scenekit.js: whoever was helped stays; the held shot, the hearts, a mother with her little one): its own chunk too, fetched with a place.
 export const JOBS_SCENE_ENTRY_MODULES = { jobsscene: ['src/jobs/scenekit.js'] };
 export const JOBS_SCENE_GZIP_CEILING_KB = 6;
@@ -378,7 +382,7 @@ if (process.argv[1] && import.meta.url === new URL(`file://${process.argv[1]}`).
   writeFileSync(join(dir, 'build.json'), JSON.stringify(buildInfo()) + '\n');
   console.log(`wrote ${dir}/build.json`);
   const manifest = JSON.parse(readFileSync(join(dir, '.vite', 'manifest.json'), 'utf8'));
-  const problems = [...lazyProblems(manifest), ...lazyProblems(manifest, TV_ENTRY_MODULES), ...lazyProblems(manifest, WALKMAP_ENTRY_MODULES), ...lazyProblems(manifest, MAPLIFE_ENTRY_MODULES), ...lazyProblems(manifest, MAPCARD_ENTRY_MODULES), ...lazyProblems(manifest, MAPLANDMARK_ENTRY_MODULES), ...lazyProblems(manifest, MAPREVEAL_ENTRY_MODULES), ...lazyProblems(manifest, MAPTABLE_ENTRY_MODULES), ...lazyProblems(manifest, CAT_ENTRY_MODULES), ...lazyProblems(manifest, FRESH_ENTRY_MODULES), ...lazyProblems(manifest, COOP_ENTRY_MODULES), ...lazyProblems(manifest, JOBS_ENTRY_MODULES), ...lazyProblems(manifest, JOBS_PLACE_ENTRY_MODULES), ...lazyProblems(manifest, JOBS_CUES_ENTRY_MODULES), ...lazyProblems(manifest, JOBS_RUN_ENTRY_MODULES), ...lazyProblems(manifest, WALK_ENTRY_MODULES), ...lazyProblems(manifest, TELE_ENTRY_MODULES), ...lazyProblems(manifest, TRIAL_ENTRY_MODULES), ...lazyProblems(manifest, STORY_ENTRY_MODULES)];
+  const problems = [...lazyProblems(manifest), ...lazyProblems(manifest, TV_ENTRY_MODULES), ...lazyProblems(manifest, WALKMAP_ENTRY_MODULES), ...lazyProblems(manifest, MAPLIFE_ENTRY_MODULES), ...lazyProblems(manifest, MAPCARD_ENTRY_MODULES), ...lazyProblems(manifest, MAPCONTROLS_ENTRY_MODULES), ...lazyProblems(manifest, MAPLANDMARK_ENTRY_MODULES), ...lazyProblems(manifest, MAPREVEAL_ENTRY_MODULES), ...lazyProblems(manifest, MAPTABLE_ENTRY_MODULES), ...lazyProblems(manifest, CAT_ENTRY_MODULES), ...lazyProblems(manifest, FRESH_ENTRY_MODULES), ...lazyProblems(manifest, COOP_ENTRY_MODULES), ...lazyProblems(manifest, JOBS_ENTRY_MODULES), ...lazyProblems(manifest, JOBS_PLACE_ENTRY_MODULES), ...lazyProblems(manifest, JOBS_CUES_ENTRY_MODULES), ...lazyProblems(manifest, JOBS_RUN_ENTRY_MODULES), ...lazyProblems(manifest, WALK_ENTRY_MODULES), ...lazyProblems(manifest, TELE_ENTRY_MODULES), ...lazyProblems(manifest, TRIAL_ENTRY_MODULES), ...lazyProblems(manifest, STORY_ENTRY_MODULES)];
   problems.push(...wordProblems(dir));
   const start = startupFiles(manifest);
   const startBytes = start.reduce((n, f) => n + gzipOf(dir, f), 0);
@@ -422,6 +426,7 @@ if (process.argv[1] && import.meta.url === new URL(`file://${process.argv[1]}`).
     ['map table', mapExtraDownloads(manifest, MAPTABLE_ENTRY_MODULES), MAPTABLE_GZIP_CEILING_KB],
     ['map places', mapExtraDownloads(manifest, MAPLANDMARK_ENTRY_MODULES), MAPLANDMARK_GZIP_CEILING_KB],
     ['map card', mapExtraDownloads(manifest, MAPCARD_ENTRY_MODULES), MAPCARD_GZIP_CEILING_KB],
+    ['map buttons', mapExtraDownloads(manifest, MAPCONTROLS_ENTRY_MODULES), MAPCONTROLS_GZIP_CEILING_KB],
   ])) {
     const v = files.reduce((n, f) => n + gzipOf(dir, f), 0) / 1000;
     problems.push(...areaSizeProblems({ [label]: v }, ceiling));

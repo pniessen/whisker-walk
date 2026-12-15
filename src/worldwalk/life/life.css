@@ -1,3 +1,36 @@
-/* The living map's own styles (life/index.js's chunk). Nothing yet. */
+/* The living map's own styles (life/index.js's chunk). */
+
+/* Zoom levels (regions.js sets data-zoom): far out, the places are dots (still 44 px to hit) and the regions are chips. */
+.wwm-regions { position: absolute; inset: 0; display: none; pointer-events: none; z-index: 1; }
+.wwm[data-zoom="far"] .wwm-regions { display: block; }
+.wwm-region { position: absolute; left: 0; top: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; min-width: 64px; min-height: 44px; padding: 3px 10px;
+  border: 2px solid #5b6c88; border-radius: 14px; background: rgba(28, 36, 49, .92); color: #f1e0c2; font: inherit; font-size: 13px; font-weight: 800; line-height: 1.2; white-space: nowrap;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, .4); cursor: pointer; pointer-events: auto; visibility: hidden; }
+.wwm-region[hidden] { display: none; }
+.wwm-region small { font-size: 11px; font-weight: 700; color: #f2c230; }
+.wwm-region:focus-visible, body.pad-focus .wwm-region:focus { outline: 3px solid #fff; outline-offset: 2px; }
+.wwm[data-zoom="far"] .wwm-stop { justify-content: center; }
+/* (her place, the next one and a focused one keep their names; the dot's rules say everything, so any flag shape becomes one) */
+.wwm[data-zoom="far"] .wwm-stop:not(.here, .next, :focus) .wwm-name { display: none; }
+.wwm:not(.wwm-board)[data-zoom="far"] .wwm-stop .wwm-pin { box-sizing: border-box; width: 16px; height: 16px; margin: 0; padding: 0; border: 2px solid #fff; border-radius: 50%; background: var(--wwm-flag, rgba(42, 33, 24, .55)); filter: none; box-shadow: 0 1px 4px rgba(0, 0, 0, .35); color: #fff; font-size: 9px; }
+.wwm:not(.wwm-board)[data-zoom="far"] .wwm-stop .wwm-pin::before, .wwm:not(.wwm-board)[data-zoom="far"] .wwm-stop .wwm-pin::after { content: none; }
+.wwm:not(.wwm-board)[data-zoom="far"] .wwm-stop.shut .wwm-pin { background: #6b6b78; }
+.wwm:not(.wwm-board)[data-zoom="far"] .wwm-stop:is(.here, .next) .wwm-pin { background: #f2c230; border-color: #7a4a2a; }
+.wwm-board[data-zoom="far"] .wwm-stop .wwm-pin { width: 16px; height: 16px; margin: 0; font-size: 9px; }
+/* on a TV the dot is big enough for the TV's text floor (tv/fonts.css) */
+html.tv .wwm[data-zoom="far"] .wwm-stop .wwm-pin { width: 34px; height: 34px; }
+.wwm-board .wwm-region { border: 2.5px solid #2a1a10; background: #fffbe9; color: #2a1a10; box-shadow: 0 3px 0 #2a1a10; }
+.wwm-board .wwm-region small { color: #8a4b12; }
+.wwm-board[data-zoom="far"] .wwm-stop .wwm-pin:empty { display: flex; width: 14px; height: 14px; border-width: 2px; box-shadow: 0 2px 0 #2a1a10; }
+@media (max-width: 560px) { .wwm-region { min-width: 52px; padding: 2px 6px; font-size: 11px; } .wwm-region small { font-size: 10px; } }
+
+/* The gate reveal (reveal.js): its words over the picture, and the newly opened place's mark popping. */
+.wwm-reveal { position: absolute; left: 50%; top: 10px; transform: translateX(-50%); z-index: 2; width: max-content; max-width: calc(100% - 20px); margin: 0; padding: 6px 16px; border-radius: 999px;
+  background: rgba(28, 36, 49, .94); color: #f1e0c2; font-weight: 800; text-align: center; pointer-events: none; box-shadow: 0 2px 10px rgba(0, 0, 0, .4); }
+.wwm-reveal:empty { display: none; }
+.wwm-stop.wwm-pop > :first-child { animation: wwm-pop .5s ease-out; }
+@keyframes wwm-pop { 0% { transform: scale(1); } 45% { transform: scale(1.9); } 100% { transform: scale(1); } }
+@media (prefers-reduced-motion: reduce) { .wwm-stop.wwm-pop > :first-child { animation: none; } }
+
 /* names by zoom (root data-zoom): zoomed far out only her place, the next one and a focused one keep theirs; the button stays */
 .wwm:not(.wwm-board)[data-zoom="far"] .wwm-stop:not(.here, .next, :focus) .wwm-name { visibility: hidden; }

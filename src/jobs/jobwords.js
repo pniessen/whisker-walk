@@ -31,6 +31,8 @@ export const LINES = Object.freeze({
   'job.item.batpup': 'bat pup',
   'job.item.duckling': 'duckling',
   'job.item.frog': 'frog',
+  'job.item.lamp': 'lamp',
+  'job.item.parcel': 'parcel',
   // The Docks' three jobs (src/jobs/places/docks.js): one premise on the Ready card, one finish line.
   'docks.job.sardine.premise': 'Old Salty is hungry, and the fish market is full of sardines.',
   'docks.job.sardine.finish': "Old Salty purrs. He'll remember that.",
@@ -93,6 +95,8 @@ export const LINES = Object.freeze({
   // The Moon's job (src/jobs/places/moon.js). No clan or series word.
   'moon.job.moonling.premise': 'A little moonling bounced away, and its mum is calling from the crater.',
   'moon.job.moonling.finish': 'Home! The moonlings glow brighter, just for you.',
+  // A trouble she noticed while a hand-built job or an errand of the day is held (jobs/notice.js).
+  'job.wait': 'Finish what you are doing first. ⏳',
   // Snowville's job (src/jobs/places/snowville.js). No clan or series word.
   'snowville.job.ginger.premise': "The baker's gingerbread went missing, and there are crumbs in the snow.",
   'snowville.job.ginger.finish': 'The gingerbread is back. The baker gives you a warm crumb!',
@@ -108,6 +112,13 @@ export const LINES = Object.freeze({
   // The Pines' job (src/jobs/places/pines.js). No clan or series word.
   'pines.job.egg.premise': 'A duck egg rolled into the lake, and the ducks are worried.',
   'pines.job.egg.finish': 'The egg is safe in the nest. Soon it will hatch!',
+  // Venice's three jobs (src/jobs/places/venice.js). No clan or series word.
+  'venice.job.lamp.premise': 'A lamp drifts by the quay, and the ducks know where it goes.',
+  'venice.job.lamp.finish': 'The lamp hangs lit, and the whole square gleams in the evening!',
+  'venice.job.parcel.premise': 'A baker has a parcel that needs delivering across the bridges.',
+  'venice.job.parcel.finish': 'The delivery is done! The baker nods their thanks.',
+  'venice.job.pigeons.premise': 'The pigeons scatter across the square. Follow them to the well and sit.',
+  'venice.job.pigeons.finish': 'The pigeons settle round the well, and you sit and watch them coo.',
   // The job set's names (src/jobs/jobset.js nameKey): a short noun phrase each, read by the welcome card's job line. No clan or series word in any.
   'job.name.docks.sardine': "Old Salty's sardines", 'job.name.docks.key': 'the stolen barge key', 'job.name.docks.kitten': 'the kitten up high',
   'job.name.woods.kitten': 'the wandering kitten', 'job.name.woods.border': 'the strange smell on the path', 'job.name.woods.elders': 'the hungry old cats',
@@ -118,6 +129,7 @@ export const LINES = Object.freeze({
   'job.name.moor.lost': 'the lost young cat',
   'job.name.pines.egg': 'the runaway egg',
   'job.name.gorge.echo': 'the echo in the caves',
+  'job.name.venice.lamp': 'the lost lamp', 'job.name.venice.parcel': 'the parcel to deliver', 'job.name.venice.pigeons': 'the pigeon flock',
   'job.name.fair.juggler': "the juggler's pins",
   'job.name.roofs.pigeon': 'the lost pigeon',
   'job.name.house.toymouse': "Mochi's toy mouse",
@@ -161,7 +173,7 @@ export const LINES = Object.freeze({
   // The River's kingfisher and dragonflies, the Moor's skylark and warren. No clan or series word; never the family word (so "baby rabbits").
   'river.job.kingfisher.premise': 'A kingfisher flashes between the willows. Follow it to its fishing spot!',
   'river.job.kingfisher.finish': 'Splash! The kingfisher caught a fish. What a clever bird!',
-  'river.job.dragonfly.premise': 'Dragonflies are dancing over the stepping stones. Hop along in their order!',
+  'river.job.dragonfly.premise': 'Watch which stones the dragonflies land on. Then hop on them in the same order!',
   'river.job.dragonfly.finish': 'Up they spiral! You danced just like a dragonfly.',
   'moor.job.skylark.premise': 'A skylark is singing over the heath. Run with it across the stones to the lake!',
   'moor.job.skylark.finish': 'Up, up goes the skylark, singing just for you!',

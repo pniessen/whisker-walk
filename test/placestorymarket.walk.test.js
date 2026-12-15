@@ -394,6 +394,14 @@ describe('the story, played through', () => {
     b.end();
   }, 90_000);
 
+  it('the prompt does not disappear when the press handler is called', () => {
+    const b = bot(atMarket());
+    b.go({ x: BOY.x + 0.5, z: BOY.z + 0.3 });
+    b.press('E — look at the boat');
+    expect(b.line()).toBe('E — close the picture');
+    b.end();
+  }, 90_000);
+
   it('quiets the runaway cheese job until it is done', () => {
     expect(PLACE_STORIES.market.quiet).toEqual(['market-cheese']);
   });
