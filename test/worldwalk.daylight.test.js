@@ -8,6 +8,7 @@ import { buildTerrain, createWorldScene, Soup } from '../src/worldwalk/scene.js'
 import { boardScene } from '../src/worldwalk/boardstyle.js';
 import { createDaylight, dayPhase, sunTimes, starSpots, LOOKS, STARS, BLEND_S } from '../src/worldwalk/life/daylight.js';
 import { inside } from '../src/worldwalk/camera.js';
+import { drawLandmark } from '../src/worldwalk/places.js'; // (the miniatures: handed in, as index.js does once their chunk loads)
 import { COAST } from '../src/worldwalk/terrain.js';
 import { setTele } from '../src/teleflag.js';
 import { setTreehouse } from '../src/treehouseflag.js';
@@ -26,7 +27,7 @@ const flags = (on) => { setTele(on); setTreehouse(on); setJungle(on); };
 
 /** The real scene with day and night on it, the clock in the test's hand. */
 function rig({ hour = 12, reduced = false, make = createWorldScene } = {}) {
-  const scene = make({ createRenderer: () => /** @type {any} */ (fake()) });
+  const scene = make({ landmarks: drawLandmark, createRenderer: () => /** @type {any} */ (fake()) });
   scene.resize(800, 450);
   const model = walkMapModel(full(), CATALOG);
   scene.setModel(model);
