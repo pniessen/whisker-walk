@@ -13,7 +13,7 @@ const { isWadeableAt, isWalkableAt } = await import('../src/player.js');
 
 // The hand-built worlds from before the generator. Never add a new world here: give its big props colliders.
 const OLDER = ['neighborhood', 'park', 'seaside', 'den', 'garden', 'upstairs', 'playroom', 'docks', 'woods', 'river', 'moor', 'pines', 'gorge', 'farm', 'fair', 'roofs',
-  'market', 'house', 'family', 'lighthouse', 'greenhouse', 'moon', 'reef', 'crystal', 'treehouse', 'jungle', 'snowville'];
+  'market', 'house', 'family', 'lighthouse', 'greenhouse', 'moon', 'reef', 'crystal', 'treehouse', 'jungle', 'snowville', 'venice', 'bonebrook'];
 const WORLDS = Object.keys(AREA_LOADERS).filter((id) => !OLDER.includes(id));
 
 const LOW = 0.45; // a piece whose underside is higher than this passes over the cat
