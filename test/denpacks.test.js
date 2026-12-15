@@ -77,13 +77,7 @@ describe('the save', () => {
     expect(ALL_DEN_SPOT_IDS.has(STYLE_WALL) && ALL_DEN_SPOT_IDS.has(STYLE_FLOOR)).toBe(true);
     expect(DEN_SPOTS.some((s) => s.id.startsWith('style-'))).toBe(false); // no walking anchor
   });
-  it('the merge refunds a pack row both devices bought since the base, once', () => {
-    // At 0 paws on every side, the merged paws are the refund alone (catmerge.js's PAID list covers every den item).
-    const side = (owned) => sanitizeSave({ den: { owned, placed: {} } });
-    const refund = (had, l, c) => mergeSaves({ local: side(l), cloud: side(c), base: side(had) }).save.points;
-    expect(refund([], ['cabwall', 'seashell'], ['cabwall'])).toBe(60);
-    expect(refund(['cabwall'], ['cabwall'], ['cabwall'])).toBe(0);
-  });
+  // (the merge's refund of a pack row both devices bought: test/catmerge.paws.test.js, the den line of catmerge.js PAID)
 });
 
 describe('the switch hides, it never deletes', () => {

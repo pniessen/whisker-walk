@@ -254,7 +254,7 @@ function inSkip(/** @type {Wall} */ wall, /** @type {number} */ u, /** @type {nu
 }
 
 // `pal` is a den style's palette (src/world/denstyles.js); the default is the shipped sage and cream.
-function wallpaper(/** @type {ShellOpts} */ opts, /** @type {() => number} */ rnd, pal = SHIPPED_PAPER) {
+function wallpaper(/** @type {ShellOpts} */ opts, /** @type {() => number} */ rnd, /** @type {import('./denstyles.js').Paper} */ pal = SHIPPED_PAPER) {
   const { stripeW: STRIPE_W, pitch: STRIPE_PITCH } = pal;
   const s = sink();
   for (const wall of walls(opts)) {

@@ -39,4 +39,4 @@ export function sanitizeDen(v) {
   }
   return { owned, placed };
 }
-// (The merge's refund for a den piece both devices bought, rooms included, is catmerge.js's PAID list.)
+// (The merge's refund for a den piece both devices bought, rooms and style packs included, is catmerge.js's PAID list.)

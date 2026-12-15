@@ -123,8 +123,8 @@ describe('every light of a job step points where the pin does', () => {
 });
 
 // ---- one job at a time: a job that blocks another says so ------------------------------------------------------------------------------------
-// The places where a hand-built job (or an errand of the day) she has begun keeps the place's own Big Job from starting, and nothing says why.
-const KNOWN_SILENT = ['farm', 'market', 'lighthouse', 'greenhouse', 'moon', 'reef', 'crystal', 'treehouse', 'jungle', 'snowville'];
+// In these places a hand-built job (or an errand of the day) she has begun keeps the place's own Big Job from starting: the walk says why.
+const KNOWN_SILENT = []; // places where a noticed trouble stays shut and nothing says why
 const SHARED = JOB_PLACES.filter((p) => JOB_SET.some((j) => j.place === p && j.source === 'recipe') && JOB_SET.some((j) => j.place === p && j.source !== 'recipe'));
 
 describe('a job that blocks another job', () => {
@@ -136,8 +136,8 @@ describe('a job that blocks another job', () => {
       const [recipe] = RECIPES_BY_PLACE[place];
       let said = 0, started = 0;
       const spy = new Proxy({}, { get: () => () => { said++; } });
-      const session = { cat: { position: new THREE.Vector3() }, areaData: {}, hud: spy };
-      const set = createJobSet({ session, scene: new THREE.Scene(), hud: spy, audio: spy, note: (_, e) => { throw e; } },
+      const session = { cat: { position: new THREE.Vector3() }, areaData: {} };
+      const set = createJobSet({ session, scene: new THREE.Scene(), audio: spy, note: (_, e) => { throw e; }, onBlockedTrouble: () => { said++; } },
         [recipe], () => { started++; return null; }, null, () => ({ update: () => 'noticed', dispose() {} }));
       session.job = set;
       expect(set.claim(own.id), place).toBe(true);
@@ -201,7 +201,7 @@ describe('every errand, following only what its cue marks', () => {
     errands.dispose();
     onlyKnown(done ? [] : [`${place} ${kind}`], KNOWN_ENDLESS);
   });
-  it('an E offered by an errand start begins it or says why not', () => {
+  it('an E offered by an errand start begins it, or its line says why not', () => {
     let offered = 0;
     for (const [place, kind] of ERRANDS.filter(([, k]) => k === 'lend' || k === 'stalk')) {
       for (const busy of [false, true]) {
@@ -209,12 +209,12 @@ describe('every errand, following only what its cue marks', () => {
         const spot = ERRAND_SPOTS[place][kind];
         cat.position.set(spot.x + 2, 0, spot.z);
         if (busy) session.job = { active: true };
-        const offer = errands[kind].press();
+        const offer = errands[kind].offer();
         if (offer) {
           offered++;
-          const why = offer.run();
-          if (why === null) expect(errands[kind].state, `${place} ${kind}`).toBe('running');
-          else expect(why.length, `${place} ${kind}`).toBeGreaterThan(0);
+          expect(offer.line.length, `${place} ${kind}`).toBeGreaterThan(0);
+          if (offer.run) { offer.run(); expect(errands[kind].state, `${place} ${kind}`).toBe('running'); expect(busy, `${place} ${kind}`).toBe(false); } // (E begins it)
+          else { expect(busy, `${place} ${kind}`).toBe(true); expect(offer.note, `${place} ${kind}`).toBe(true); } // (or its line says why not)
         }
         errands.dispose();
       }

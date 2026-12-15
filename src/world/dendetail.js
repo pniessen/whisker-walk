@@ -44,8 +44,7 @@ function onFloor(hex, floor) {
   return out;
 }
 
-/** @param {import('../types/den.js').DenSink} s @param {() => number} rnd @param {number} floor */
-function floorBoards(s, rnd, floor) {
+function floorBoards(/** @type {import('../types/den.js').DenSink} */ s, /** @type {() => number} */ rnd, /** @type {number} */ floor) {
   const y = 0.009;
   const n = 30;
   for (let i = 0; i < n; i++) {
@@ -213,7 +212,7 @@ function scratches(/** @type {import('../types/den.js').DenSink} */ s, /** @type
 }
 
 // `floor` is a den style's board colour (src/world/denstyles.js); the default is the shipped oak.
-export function addDenDetail(/** @type {import('../types/den.js').DenSink} */ s, floor = FLOOR) {
+export function addDenDetail(/** @type {import('../types/den.js').DenSink} */ s, /** @type {number} */ floor = FLOOR) {
   const rnd = mulberry32(seedFromCode('DENDETAIL'));
   floorBoards(s, rnd, floor);
   // the pools, widest and dimmest underneath
