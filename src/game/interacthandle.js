@@ -446,9 +446,11 @@ export function handleInteract(s, d) {
     if (rest.kind === 'nap') { audio.purr?.(NAP_PURR_LEN); bus.emit('purr', { seconds: NAP_PURR_LEN }); }
     answerWalk?.(s);
   } else if (s.prompt.kind === 'star') {
-    // (an errand's start answers itself, errands/index.js press(): accept, or not yet with its line; a pounce answers here)
-    if (!s.prompt.data.run) { d.doPounce(); say('use', s.cat.position, { lineId: 'answer.use.pounce' }); }
-    else { const why = s.prompt.data.run(); if (why) hud.toast(why); }
+    // (an errand's start answers itself, errands/index.js offer(): accept, or not yet with its line; a pounce answers here)
+    const star = s.prompt.data;
+    if (star.run) { const why = star.run(); if (why) hud.toast(why); }
+    else if (star.pounce || !star.again) { d.doPounce(); say('use', s.cat.position, { lineId: 'answer.use.pounce' }); } // no run and no again: a pounce (the hunt's star)
+    else star.again?.(); // a line only: it cannot be taken now, its line is on the screen, and it answers again
   } else if (s.prompt.kind === 'scratch') {
     s.prompt.data.scratched = true;
     s.critters.scratchHello?.(s.prompt.data); // they kneel for it (lifelike people)
