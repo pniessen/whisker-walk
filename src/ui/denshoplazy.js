@@ -21,8 +21,7 @@ export function createLazyDenShop(opts = {}, load = defaultLoad) {
     if (!loading) {
       loading = Promise.resolve()
         .then(load)
-        .then(async (mod) => {
-          await mod.ensurePacksLoaded?.();
+        .then((mod) => {
           view = mod.createDenShopView(opts);
           return view;
         })

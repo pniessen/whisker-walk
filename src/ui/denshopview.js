@@ -15,9 +15,9 @@
 // progression.placeDenItem(spotId, itemId | null) — which moves a piece that
 // stood elsewhere. Every spot that changed is re-placed in the running den at
 // once (game/denlive.js), without restarting the walk.
-import { DEN_ITEMS, getItemSync } from '../den.js';
+import { DEN_ITEMS } from '../den.js';
 import { createStyleAction } from './denstyleact.js';
-import { shopFor, ensurePacksLoaded } from './denroomshop.js'; // the den's spots, or the Playroom's when she stands in it
+import { shopFor } from './denroomshop.js'; // the den's spots, or the Playroom's when she stands in it
 import { renderDenShopHtml, changedSpots, SPOT_LABEL } from './denshop.js';
 import { createConfirmCard, spendAsk } from './confirmcard.js';
 import { tvState, padHtml, onTv } from '../tvseam.js';
@@ -28,9 +28,6 @@ import { renderWishesHtml } from './denwishes.js';
 import { createWishActions } from './denwishact.js';
 import { renderCartHtml } from './dencart.js';
 import { createCartActions } from './dencartact.js';
-
-// Re-export for denshoplazy.js
-export { ensurePacksLoaded };
 
 /** The button on the HUD, the sheet and the hint line under the pause card, mounted and ready. */
 function buildShopDom(/** @type {Document} */ doc, /** @type {Element} */ hudRoot, /** @type {Element} */ mountRoot) {
@@ -162,7 +159,7 @@ export function createDenShopView({
   }
 
   function askBuy(id) {
-    const item = getItemSync(id);
+    const item = DEN_ITEMS[id];
     const points = progression.state?.points;
     if (!item || progression.state?.den?.owned?.includes?.(id) || !(points >= item.price)) return;
     confirm.ask({

@@ -8,7 +8,7 @@
 import { CART_DEN_ITEMS } from './cart.js';
 import { ROOM_ITEMS, PLAYROOM_ITEMS, ROOM_OF_SPOT } from './denrooms.js';
 import { upstairsOn } from './upstairsflag.js';
-import { STYLE_SPOT, STYLE_SPOT_IDS, isPackItemId } from './denpacks.js';
+import { DENPACK_ITEMS, STYLE_SPOT, STYLE_SPOT_IDS } from './denpacks.js';
 import { denPacksOn } from './denpackflag.js';
 /** @typedef {import('./types/save.js').DenItem} DenItem */
 /** @typedef {import('./types/save.js').DenSpot} DenSpot */
@@ -46,49 +46,9 @@ export const DEN_ITEMS = {
   // --- the Upstairs (src/denrooms.js): room 1 itself (owned, never placed) and its six pieces (only on its own spots). ---
   ...ROOM_ITEMS,
   ...PLAYROOM_ITEMS,
+  // --- the den style packs (src/denpacks.js): four themed sets, each with a paper and a floor; sold only with ?denpacks=1. ---
+  ...DENPACK_ITEMS,
 };
-
-/** Lazy: returns DEN_ITEMS plus den style packs (src/denpacksdata.js): only called when den packs may be shown. */
-export async function getAllDenItems() {
-  const { DENPACK_ITEMS } = await import('./denpacksdata.js');
-  return { ...DEN_ITEMS, ...DENPACK_ITEMS };
-}
-
-/** Is this ID a den pack item (startup-safe check using prefix pattern)? */
-function isPackItem(/** @type {string} */ id) {
-  return isPackItemId(id);
-}
-
-/** Cached lazy-loaded pack items */
-/** @type {Record<string, DenItem> | null} */ let cachedDenPackItems = null;
-
-/** Load and cache pack items (called by denroomshop.ensurePacksLoaded). */
-export async function loadPackItems() {
-  if (!cachedDenPackItems) {
-    const { DENPACK_ITEMS } = await import('./denpacksdata.js');
-    cachedDenPackItems = DENPACK_ITEMS;
-  }
-  return cachedDenPackItems;
-}
-
-/** Get item data (pack items must be pre-loaded via loadPackItems). */
-export function getItemSync(/** @type {string} */ id) {
-  if (Object.hasOwn(DEN_ITEMS, id)) return DEN_ITEMS[id];
-  if (isPackItem(id) && cachedDenPackItems && Object.hasOwn(cachedDenPackItems, id)) {
-    return cachedDenPackItems[id];
-  }
-  return null;
-}
-
-/** Get item data (pack items loaded lazily when first accessed). Don't use at module init time. */
-export async function getDenItem(/** @type {string} */ id) {
-  if (Object.hasOwn(DEN_ITEMS, id)) return DEN_ITEMS[id];
-  if (isPackItem(id)) {
-    if (!cachedDenPackItems) await loadPackItems();
-    return cachedDenPackItems?.[id];
-  }
-  return null;
-}
 
 // May this piece stand on this spot, for a save that owns `owned`? A room is never placed. A room's piece stands only on
 // its own room's spots; a den spot takes everything else. A room spot also takes the Travelling Cart's pieces, and only
@@ -96,18 +56,9 @@ export async function getDenItem(/** @type {string} */ id) {
 /** @param {string} spotId @param {string} itemId @param {readonly string[]} owned */
 export function canPlaceDen(spotId, itemId, owned) {
   const item = Object.hasOwn(DEN_ITEMS, itemId) ? DEN_ITEMS[itemId] : null;
-  if (!owned.includes(itemId)) return false;
-  // pack items can be placed if packs are on and the item is a valid pack ID and is owned
-  if (isPackItem(itemId)) {
-    // a style's paper and floor stand only on their own pseudo-spot
-    if (itemId.endsWith('wall')) return STYLE_SPOT_IDS.includes(spotId) && spotId === STYLE_SPOT.wall;
-    if (itemId.endsWith('floor')) return STYLE_SPOT_IDS.includes(spotId) && spotId === STYLE_SPOT.floor;
-    // other pack pieces are in the den if packs are on
-    return denPacksOn() && STYLE_SPOT_IDS.every(id => spotId !== id);
-  }
-  if (!item || item.room) return false;
+  if (!item || item.room || !owned.includes(itemId)) return false;
   // a style's paper and floor stand only on their own pseudo-spot, and nothing else stands there
-  if (STYLE_SPOT_IDS.includes(spotId)) return false;
+  if (item.surface || STYLE_SPOT_IDS.includes(spotId)) return !!item.surface && STYLE_SPOT[item.surface] === spotId;
   const room = Object.hasOwn(ROOM_OF_SPOT, spotId) ? ROOM_OF_SPOT[spotId] : null;
   if (!room) return !item.forRoom;
   return owned.includes(room) && (item.forRoom === room || typeof item.cart === 'number');
@@ -117,10 +68,9 @@ export function canPlaceDen(spotId, itemId, owned) {
 // and a room's pieces only once the room is hers. Everything else as before.
 /** @param {string} id @param {readonly string[]} owned */
 export function denForSale(id, owned) {
-  // pack items are for sale only when den packs are on
-  if (isPackItem(id)) return denPacksOn();
   const item = Object.hasOwn(DEN_ITEMS, id) ? DEN_ITEMS[id] : null;
   if (!item) return false;
+  if (item.pack) return denPacksOn();
   if (!item.room && !item.forRoom) return true;
   return upstairsOn() && (!item.forRoom || owned.includes(item.forRoom));
 }
