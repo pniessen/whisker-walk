@@ -2,6 +2,7 @@
 // One continent: her six places and the street places are patches of it, all the same size; the Moon is up in the sky and
 // the Reef is the one place at sea. Ids, unlock order and roads are as before.
 import { describe, it, expect, afterEach } from 'vitest';
+import { readSource } from './helpers/readsrc.js';
 import { setTele } from '../src/teleflag.js';
 import { setTreehouse } from '../src/treehouseflag.js';
 import { setJungle } from '../src/jungleflag.js';
@@ -88,6 +89,39 @@ function rowsOf(html, id) {
 }
 const gap = (a, b) => Math.max(b.x0 - a.x1, a.x0 - b.x1, b.y0 - a.y1, a.y0 - b.y1);
 const near = (q, x, y) => dist(Math.max(q.x0, Math.min(x, q.x1)), Math.max(q.y0, Math.min(y, q.y1)), x, y);
+
+// The territory map's place labels (style.css .tm-label, worldmap.css far labels): the words must read on the cream halo they sit in
+// (WCAG AA, 4.5:1), and a far place's words must not fade below 0.85 (the look change, docs/pin-tests.md: class B).
+describe('place labels read on the territory map (style.css, worldmap.css)', () => {
+  const css = readSource('src/style.css');
+  const wm = readSource('src/ui/worldmap.css');
+  const rule = (src, sel) => {
+    const m = src.match(new RegExp(`\\n${sel.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')} \\{([^}]*)\\}`));
+    expect(m, sel).not.toBeNull();
+    return m[1];
+  };
+  const hex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+  const lum = (c) => 0.2126 * lin(c[0]) + 0.7152 * lin(c[1]) + 0.0722 * lin(c[2]);
+  const lin = (v) => (v /= 255) <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+  const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
+  const PAPER = hex('#d4e3b1'); // the meadow under the labels (style.css .world-map .tm-paper)
+  const halo = (alpha) => [0, 1, 2].map((i) => alpha * hex('#f3e4c4')[i] + (1 - alpha) * PAPER[i]); // the cream halo, over the meadow
+  const fillOf = (sel) => hex(rule(css, sel).match(/fill: (#[0-9a-f]{6})/)[1]);
+  it('every label fill reads on the halo: 4.5:1 or more (the place, a soon place, a later place, the selected line)', () => {
+    const haloAt = halo(Number(rule(css, '.territory-map .tm-label').match(/stroke-opacity: ([\d.]+)/)[1]));
+    expect(ratio(fillOf('.territory-map .tm-label'), haloAt)).toBeGreaterThanOrEqual(4.5);
+    expect(ratio(fillOf('.territory-map .soon .tm-label'), haloAt)).toBeGreaterThanOrEqual(4.5);
+    expect(ratio(fillOf('.territory-map .later .tm-label'), haloAt)).toBeGreaterThanOrEqual(4.5);
+    expect(ratio(fillOf('.territory-map .sel .tm-line'), haloAt)).toBeGreaterThanOrEqual(4.5);
+  });
+  it('the halo is near-opaque (0.92 or more), so the words sit on cream, not on the terrain', () => {
+    expect(Number(rule(css, '.territory-map .tm-label').match(/stroke-opacity: ([\d.]+)/)[1])).toBeGreaterThanOrEqual(0.92);
+  });
+  it('a far place keeps its words at 0.85 or more (raised from 0.55), and a later place stays italic', () => {
+    expect(Number(rule(wm, '.world-map .tm-region[data-far] .wm-words').match(/opacity: ([\d.]+)/)[1])).toBeGreaterThanOrEqual(0.85);
+    expect(rule(css, '.territory-map .later .tm-label')).toMatch(/font-style: italic/);
+  });
+});
 
 describe('world map: the world as data', () => {
   it('her board is kept as she drew it: her river, lake, island, paths and bridge, her six places in her order', () => {
