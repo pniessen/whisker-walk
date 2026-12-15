@@ -418,7 +418,7 @@ export function build(scene, { water = {} } = /** @type {any} */ ({})) {
     [-25.5, -19.5, 0x6a5a4a], [30.5, -14.5, 0x4a6a5a], [-33.0, 12.0, 0x4a5a6a]]) {
     scene.add(b.barrel(x, z, c)); if (x !== 11.5) addC(x, z, BARREL_R); // (11.5, -6.2 is a walk-up hide: src/propsets.js)
   }
-  for (const [x, z] of [[-31, -26], [29, -31], [-32, 27], [24, 34], [8, -30], [-8, 32]]) { scene.add(b.rock(x, z)); addC(x, z, ROCK_R); }
+  for (const [x, z] of [[-31, -26], [29, -31], [-32, 27], [24, 34], [8, -26], [-8, 32]]) { scene.add(b.rock(x, z)); addC(x, z, ROCK_R); } // (the rock was at 8,-30: it shut the gap the sardine job's first goal is walked up through, src/jobs/places/docks.js)
   colliders.push(...yardSolids()); // the dressing's lobster pots, fish boxes and net heaps in the open yards
   // The two quay benches, one a side. Scenery until CF-9b, and the only
   // gated perches on the north bank — without them a Sure Claws cat would

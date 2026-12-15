@@ -45,8 +45,7 @@ export function floorAt(/** @type {readonly Floor[]} */ floors, /** @type {numbe
   return best;
 }
 
-// The walk's ground with the area's floors on it, as `lift(x, z)`. A ground without floors is returned as it was.
-export function withFloors(/** @type {import('./types/gameplay.js').Ground} */ ground, /** @type {readonly Floor[] | undefined} */ floors) {
-  if (!floors?.length) return ground;
-  return Object.freeze({ ...ground, lift: (/** @type {number} */ x, /** @type {number} */ z) => floorAt(floors, x, z) });
+// The lift for an area, as its ground's `lift(x, z)`: the floors on its record (or, for the pinned areas, FLOORS_BY_AREA's by its id).
+export function liftFor(/** @type {{ floors?: readonly Floor[] }} */ area, /** @type {string} */ id) {
+  return (/** @type {number} */ x, /** @type {number} */ z) => floorAt(area.floors ?? FLOORS_BY_AREA[id], x, z);
 }
