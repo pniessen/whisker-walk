@@ -14,61 +14,20 @@ export const STYLE_FLOOR = 'style-floor';
 export const STYLE_SPOT = Object.freeze({ wall: STYLE_WALL, floor: STYLE_FLOOR });
 export const STYLE_SPOT_IDS = Object.freeze([STYLE_WALL, STYLE_FLOOR]);
 
-/** @param {string} name @param {number} price @param {'cabin'|'sea'|'star'|'tea'} pack @param {'wall'|'floor'} [surface] @returns {DenItem} */
-const row = (name, price, pack, surface) => Object.freeze(surface ? { name, price, pack, surface } : { name, price, pack });
+// Every style has the same twelve prices, in this order: ten pieces, then its paper and its floor.
+const PRICES = [15, 15, 20, 20, 25, 30, 35, 40, 50, 55, 60, 40];
+// pack, id prefix, then the twelve names and the twelve id endings
+/** @type {[NonNullable<DenItem['pack']>, string, string, string][]} */
+const SETS = [
+  ['cabin', 'cab', 'Log Basket|Lantern Jar|Pine Cone Bowl|Patchwork Quilt|Whittled Stool|Braided Hearth Rug|Mug Shelf|Rocking Chair|Little Stove|Bunk Nest|Cabin wallpaper|Cabin floor', 'logs jar cones quilt stool rug shelf chair stove bunk wall floor'],
+  ['sea', 'sea', 'Shell Dish|Sea-glass Jar|Net Basket|Little Buoy|Driftwood Bench|Blue Stripe Rug|Lobster-pot Table|Deck Chair|Lighthouse Lamp|Dinghy Bed|Seaside wallpaper|Seaside floor', 'shell jar net buoy bench rug pot deck light boat wall floor'],
+  ['star', 'star', 'Paper Star String|Glow Jar|Comet Pouf|Sky Atlas Stack|Midnight Side Table|Night Sky Rug|Canopy Cot|Moon Chair|Telescope|Crescent Moon Bed|Star Nook wallpaper|Star Nook floor', 'string jar pouf atlas table rug cot chair telescope moon wall floor'],
+  ['tea', 'tea', 'Tea Tin Stack|Teacup Bowl|Blossom Vase|Fern Pot|Cushion Seat|Bamboo Mat|Low Tea Table|Paper Screen|Stone Fountain|Little Bonsai Tree|Tea Garden wallpaper|Tea Garden floor', 'tins cup bloom fern seat mat table screen fountain tree wall floor'],
+];
 
 /** @type {Record<string, DenItem>} */
-export const DENPACK_ITEMS = Object.freeze({
-  // --- Cabin ---
-  cablogs: row('Log Basket', 15, 'cabin'),
-  cabjar: row('Lantern Jar', 15, 'cabin'),
-  cabcones: row('Pine Cone Bowl', 20, 'cabin'),
-  cabquilt: row('Patchwork Quilt', 20, 'cabin'),
-  cabstool: row('Whittled Stool', 25, 'cabin'),
-  cabrug: row('Braided Hearth Rug', 30, 'cabin'),
-  cabshelf: row('Mug Shelf', 35, 'cabin'),
-  cabchair: row('Rocking Chair', 40, 'cabin'),
-  cabstove: row('Little Stove', 50, 'cabin'),
-  cabbunk: row('Bunk Nest', 55, 'cabin'),
-  cabwall: row('Cabin wallpaper', 60, 'cabin', 'wall'),
-  cabfloor: row('Cabin floor', 40, 'cabin', 'floor'),
-  // --- Seaside ---
-  seashell: row('Shell Dish', 15, 'sea'),
-  seajar: row('Sea-glass Jar', 15, 'sea'),
-  seanet: row('Net Basket', 20, 'sea'),
-  seabuoy: row('Little Buoy', 20, 'sea'),
-  seabench: row('Driftwood Bench', 25, 'sea'),
-  searug: row('Blue Stripe Rug', 30, 'sea'),
-  seapot: row('Lobster-pot Table', 35, 'sea'),
-  seadeck: row('Deck Chair', 40, 'sea'),
-  sealight: row('Lighthouse Lamp', 50, 'sea'),
-  seaboat: row('Dinghy Bed', 55, 'sea'),
-  seawall: row('Seaside wallpaper', 60, 'sea', 'wall'),
-  seafloor: row('Seaside floor', 40, 'sea', 'floor'),
-  // --- Star Nook ---
-  starstring: row('Paper Star String', 15, 'star'),
-  starjar: row('Glow Jar', 15, 'star'),
-  starpouf: row('Comet Pouf', 20, 'star'),
-  staratlas: row('Sky Atlas Stack', 20, 'star'),
-  startable: row('Midnight Side Table', 25, 'star'),
-  starrug: row('Night Sky Rug', 30, 'star'),
-  starcot: row('Canopy Cot', 35, 'star'),
-  starchair: row('Moon Chair', 40, 'star'),
-  startelescope: row('Telescope', 50, 'star'),
-  starmoon: row('Crescent Moon Bed', 55, 'star'),
-  starwall: row('Star Nook wallpaper', 60, 'star', 'wall'),
-  starfloor: row('Star Nook floor', 40, 'star', 'floor'),
-  // --- Tea Garden ---
-  teatins: row('Tea Tin Stack', 15, 'tea'),
-  teacup: row('Teacup Bowl', 15, 'tea'),
-  teabloom: row('Blossom Vase', 20, 'tea'),
-  teafern: row('Fern Pot', 20, 'tea'),
-  teaseat: row('Cushion Seat', 25, 'tea'),
-  teamat: row('Bamboo Mat', 30, 'tea'),
-  teatable: row('Low Tea Table', 35, 'tea'),
-  teascreen: row('Paper Screen', 40, 'tea'),
-  teafountain: row('Stone Fountain', 50, 'tea'),
-  teatree: row('Little Bonsai Tree', 55, 'tea'),
-  teawall: row('Tea Garden wallpaper', 60, 'tea', 'wall'),
-  teafloor: row('Tea Garden floor', 40, 'tea', 'floor'),
-});
+export const DENPACK_ITEMS = Object.freeze(Object.fromEntries(SETS.flatMap(([pack, pre, names, ids]) => {
+  const n = names.split('|');
+  return ids.split(' ').map((end, i) => [pre + end, Object.freeze(i > 9 ? { name: n[i], price: PRICES[i], pack, surface: i > 10 ? 'floor' : 'wall' } : { name: n[i], price: PRICES[i], pack })]);
+})));
+
