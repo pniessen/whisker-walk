@@ -50,7 +50,7 @@ final class LaunchCover: UIView {
         cat.translatesAutoresizingMaskIntoConstraints = false
         addSubview(cat)
 
-        word.text = "Whisker Walk 2"
+        word.text = "Whisker Walk"
         word.textColor = UIColor(red: 0.945, green: 0.878, blue: 0.761, alpha: 1) // #f1e0c2
         word.font = UIFont(name: "Avenir-Heavy", size: 27) ?? .systemFont(ofSize: 27, weight: .bold)
         word.textAlignment = .center

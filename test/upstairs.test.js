@@ -13,7 +13,7 @@ import { OUTFIT_IDS, sameWear } from '../src/outfits.js';
 import { memoryStorage } from './helpers/storage.js';
 import { DEN_ITEMS, DEN_SPOTS, canPlaceDen, denForSale } from '../src/den.js';
 import { PLAYROOM_SPOTS, PLAYROOM_ITEMS, ROOM_ITEMS, ROOM_PRICES } from '../src/denrooms.js';
-import { sanitizeDen, denRefund, DEN_OWNED_MAX } from '../src/denrecord.js';
+import { sanitizeDen, DEN_OWNED_MAX } from '../src/denrecord.js';
 import { setUpstairsForced, upstairsOn, UPSTAIRS_DEFAULT_ON } from '../src/upstairsflag.js';
 import { CART_DEN_ITEMS } from '../src/cart.js';
 import { shopFor } from '../src/ui/denroomshop.js';
@@ -153,10 +153,13 @@ describe('the merge', () => {
     expect(m.points).toBe(200);
     expect(m.den.owned).toEqual(['room1']);
   });
+  // (the refund is catmerge.js's PAID list now, for every den piece: test/catmerge.paws.test.js)
   it('refunds pieces too, never a thing the base already had', () => {
-    expect(denRefund({ owned: [] }, { owned: ['room1', 'ballpit'] }, { owned: ['room1', 'ballpit'] })).toBe(960);
-    expect(denRefund({ owned: ['room1'] }, { owned: ['room1', 'ballpit'] }, { owned: ['room1'] })).toBe(0);
-    expect(denRefund(null, { owned: ['rug'] }, { owned: ['rug'] })).toBe(0); // the den's own pieces keep their old merge
+    // At 0 paws on every side, the merged paws are the refund alone.
+    const refund = (had, l, c) => mergeSaves({ local: sanitizeSave({ den: { owned: l, placed: {} } }), cloud: sanitizeSave({ den: { owned: c, placed: {} } }), base: sanitizeSave({ den: { owned: had, placed: {} } }) }).save.points;
+    expect(refund([], ['room1', 'ballpit'], ['room1', 'ballpit'])).toBe(960);
+    expect(refund(['room1'], ['room1', 'ballpit'], ['room1'])).toBe(0);
+    expect(refund([], ['rug'], ['rug'])).toBe(DEN_ITEMS.rug.price); // the den's own pieces too, now (Opus audit 2026-12-09)
   });
   it('the placed pieces upstairs come through the merge', () => {
     const local = bought({ den: { owned: ['room1', 'ballpit'], placed: { 'p1-a': 'ballpit' } } });

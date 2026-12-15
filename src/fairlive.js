@@ -252,7 +252,7 @@ export function createFairLive(scene, area, { camera = null, reducedMotion = fal
       if (t.type === 'slide') {
         // off the gallery and down the helter-skelter: she leaps onto the chute, and landLeap starts the slide
         lastSeat = null;
-        noteBoardSide(sim.slide.cx, sim.slide.cz);
+        noteBoardSide(sim.slide.cx, sim.slide.cz); sim.slide.claimed = true; // the chute is hers from take-off (cat two checks it: coop/rides.js)
         beginLeap('slide', /** @type {Parameters<typeof leap.begin>[1]} */ (t.seat), cat, player, session);
         return true;
       }

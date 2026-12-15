@@ -6,11 +6,13 @@ import { PLACE_STORIES } from './list.js';
 import { pick as pickUp } from '../carry.js';
 import { nearAny } from '../game/stepnear.js';
 import { coop } from '../coopseam.js';
+import { cuesOn } from '../cues.js';
 import { raiseRank } from '../catranks.js';
 import { walkedCatId } from '../walkedcat.js';
 import { refreshOwnTag } from '../game/owntag.js';
 import { mulberry32 } from '../rng.js';
 import { track } from '../diagnostics.js';
+import { createSceneRun } from '../scenes/run.js';
 
 /** @typedef {import('../types/placestory.js').StoryHost} StoryHost */
 /** @typedef {import('../types/placestory.js').PlaceStoryChange} PlaceStoryChange */
@@ -35,8 +37,8 @@ function freeObject(/** @type {import('three').Object3D} */ object) {
   });
 }
 
-/** @param {import('../types/placestory.js').PlaceStory} story @param {Start} start */
-export function createPlaceStory(story, { place, session, resumed, note, walk, cues: cueMod }) {
+/** @param {import('../types/placestory.js').PlaceStory} story @param {Start & { scenes?: import('../types/placestory.d.ts').Scene[] | null }} start */
+export function createPlaceStory(story, { place, session, resumed, note, walk, cues: cueMod, scenes }) {
   const w = /** @type {Walk} */ (/** @type {unknown} */ (walk));
   const added = /** @type {import('three').Object3D[]} */ ([]);
   const pushed = /** @type {[object[], object][]} */ ([]);
@@ -72,6 +74,7 @@ export function createPlaceStory(story, { place, session, resumed, note, walk, c
     place, resumed, session, rng, walk,
     scene: w.scene, areaData: w.areaData, ground: w.ground, progression: w.progression, reducedMotion: w.reducedMotion,
     get cat() { return session.cat; },
+    get marks() { return !!cues; }, // (the new cue marks are really here: only then does a story put its old glints away)
     record: rec,
     step: () => rec().step,
     isDone: () => rec().done === 1,
@@ -82,6 +85,7 @@ export function createPlaceStory(story, { place, session, resumed, note, walk, c
       if (!write({ done: true })) return false;
       track('story', { id: place, step: rec().step, out: 'done' });
       pay(label);
+      run?.ended(); // (its ending scene, if the place has one, plays from the next frame: after the reward is saved)
       return true;
     },
     // One part of a story told in parts (a Long Dry chapter): its bit saved and paid once ever, the story NOT done.
@@ -144,6 +148,7 @@ export function createPlaceStory(story, { place, session, resumed, note, walk, c
 
   globalThis.addEventListener?.('pagehide', onHide);
   let live = /** @type {import('../types/placestory.js').StoryLive | null} */ (null);
+  let run = /** @type {ReturnType<typeof createSceneRun> | null} */ (null); // the place's cut scenes (?scenes=1 only; src/scenes/run.js)
   /** @type {{ update(dt: number, cat: { x: number, z: number }, live: unknown): void, afterCamera(dt: number): void, dispose(): void, open: string | null } | null} */ let cues = null;
   let gone = false;
   function dispose() {
@@ -155,6 +160,7 @@ export function createPlaceStory(story, { place, session, resumed, note, walk, c
     goalsChip(false);
     w.hud.setToastHold?.(false);
     try { cues?.dispose(); } catch (err) { note('area', err); }
+    run?.dispose();
     try { live?.dispose?.(); } catch (err) { note('area', err); }
     for (const id of items) drop(String(id));
     for (const [from, thing] of pushed) { const i = from.indexOf(thing); if (i >= 0) from.splice(i, 1); }
@@ -169,16 +175,21 @@ export function createPlaceStory(story, { place, session, resumed, note, walk, c
   // A second cat joining on this screen pauses the story; what it has put in the world stays.
   const on = () => !coop.two;
 
-  cues = cueMod?.createStoryCues(host) ?? null; // ?cues=1: the shared marks and help ladder for the open step (cuestory.js; hook.js fetched it)
+  // The shared marks and help ladder for the open step (cuestory.js; hook.js fetched it, null with ?cues=0). Without them the story keeps its old glints (host.marks).
+  try { cues = (cuesOn() ? cueMod?.createStoryCues(host) : null) ?? null; } catch (err) { note('area', err); }
   live = safe(() => story.start(host), null);
   if (!live) { dispose(); return null; }
+  // Cut scenes: only with ?scenes=1 and the place's scene data (hook.js loads it then). Nothing here runs without them.
+  if (scenes?.length) run = createSceneRun({ scenes, place, session: /** @type {Record<string, unknown>} */ (/** @type {unknown} */ (session)), reducedMotion: !!w.reducedMotion, camera: /** @type {{ camera?: unknown }} */ (/** @type {unknown} */ (w)).camera });
 
   let offeredBefore = false;
   const api = {
     host,
     update(/** @type {number} */ dt, /** @type {number} */ t, /** @type {import('three').Vector3} */ catPos) {
+      if (run && !on()) run.dispose(); // a second cat on this screen ends a scene at once (its end path)
       safe(() => (on() ? live?.update?.(dt, t, catPos) : live?.paused?.()), undefined);
       safe(() => cues?.update(dt, catPos, on() ? /** @type {never} */ (live) : null), undefined);
+      if (run && on()) { try { run.update(dt, t, rec()); } catch (err) { note('scene', err); run.dispose(); } }
       if (key === 'longdry') { const busy = api.busy(); goalsChip(busy); w.hud.setToastHold?.(busy); }
     },
     // The interact line, offered over whatever else was chosen (game/interactions.js): a story speaks only by its own things.
@@ -202,7 +213,8 @@ export function createPlaceStory(story, { place, session, resumed, note, walk, c
       setPrompt(line);
     },
     // After player.update has placed the follow camera: a story's cut sequence writes the camera last (the apprentice ceremony).
-    afterCamera(/** @type {number} */ dt) { if (on()) safe(() => { live?.afterCamera?.(dt); cues?.afterCamera(dt); }, undefined); },
+    // (while a cut scene plays the camera is the scene's: the story's own camera writes wait for it)
+    afterCamera(/** @type {number} */ dt) { if (on()) safe(() => { if (run?.busy) run.afterCamera(dt); else live?.afterCamera?.(dt); cues?.afterCamera(dt); }, undefined); },
     // The walk has settled its view (walk.js, before the Ready and "Welcome back!" cards, which run no update).
     settled() { if (on()) safe(() => live?.settled?.(), undefined); },
     interact() { if (on()) safe(() => live?.interact?.(), undefined); },

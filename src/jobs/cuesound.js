@@ -8,13 +8,17 @@
 // Yaw convention (the game's camera yaw, see src/catcam.js): at yaw the view
 // faces (-sin yaw, -cos yaw) in (x, z); the view's right is (cos yaw, -sin yaw).
 // So a cue to the left of the screen has a negative pan.
+/** @typedef {import('../types/jobs.js').JobPoint} JobPoint */
+/** @typedef {import('../types/jobs.js').JobKit} JobKit */
 
 export const CUE_VOICES = ['mew', 'rattle', 'gull', 'bubble', 'squeak', 'call', 'chime', 'thump', 'snore'];
 
-const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+/** @typedef {(node: AudioNode) => void} Track */
+/** @typedef {{ ac: AudioContext, voice: string, pitch: number, at: { x: number, z: number }, loop: boolean, every: number, volume: number, loud: number, pan: StereoPannerNode, gain: GainNode, shots: { nodes: AudioNode[], end: number }[], nextAt: number, pending: boolean, dead: boolean }} Cue */
+const clamp = (/** @type {number} */ v, /** @type {number} */ lo, /** @type {number} */ hi) => Math.min(hi, Math.max(lo, v));
 
 // -1 hard left .. +1 hard right, 0 straight ahead or behind (or on top of us).
-export function panFor(listener, yaw, at) {
+export function panFor(/** @type {{ x: number, z: number }} */ listener, /** @type {number} */ yaw, /** @type {JobPoint} */ at) {
   const dx = at.x - listener.x;
   const dz = at.z - listener.z;
   const d = Math.hypot(dx, dz);
@@ -25,7 +29,7 @@ export function panFor(listener, yaw, at) {
 }
 
 // 1 inside `near`, 0 beyond `far`, a smooth fall between.
-export function gainFor(dist, near = 3, far = 45) {
+export function gainFor(/** @type {number} */ dist, near = 3, far = 45) {
   if (!(dist > near)) return 1;
   if (dist >= far) return 0;
   const t = (dist - near) / (far - near);
@@ -35,7 +39,7 @@ export function gainFor(dist, near = 3, far = 45) {
 const VOICE_LEN = 0.8; // seconds, the longest any voice runs
 
 // Each voice builder gets (ac, out, t0, track) and returns its length in seconds.
-function env(ac, out, t0, peak, dur, attack = 0.02) {
+function env(/** @type {AudioContext} */ ac, /** @type {AudioNode} */ out, /** @type {number} */ t0, /** @type {number} */ peak, /** @type {number} */ dur, attack = 0.02) {
   const g = ac.createGain();
   g.gain.setValueAtTime(0.0001, t0);
   g.gain.exponentialRampToValueAtTime(Math.max(peak, 0.0002), t0 + attack);
@@ -44,7 +48,7 @@ function env(ac, out, t0, peak, dur, attack = 0.02) {
   return g;
 }
 
-function osc(ac, track, type, f0, f1, t0, dur, dest) {
+function osc(/** @type {AudioContext} */ ac, /** @type {Track} */ track, /** @type {OscillatorType} */ type, /** @type {number} */ f0, /** @type {number | null} */ f1, /** @type {number} */ t0, /** @type {number} */ dur, /** @type {AudioNode} */ dest) {
   const o = ac.createOscillator();
   o.type = type;
   o.frequency.setValueAtTime(f0, t0);
@@ -56,7 +60,7 @@ function osc(ac, track, type, f0, f1, t0, dur, dest) {
   return o;
 }
 
-function noise(ac, track, t0, dur, dest) {
+function noise(/** @type {AudioContext} */ ac, /** @type {Track} */ track, /** @type {number} */ t0, /** @type {number} */ dur, /** @type {AudioNode} */ dest) {
   const len = Math.max(1, Math.floor(ac.sampleRate * dur));
   const buf = ac.createBuffer(1, len, ac.sampleRate);
   const data = buf.getChannelData(0);
@@ -70,7 +74,7 @@ function noise(ac, track, t0, dur, dest) {
   return src;
 }
 
-function band(ac, track, type, freq, q, dest) {
+function band(/** @type {AudioContext} */ ac, /** @type {Track} */ track, /** @type {BiquadFilterType} */ type, /** @type {number} */ freq, /** @type {number} */ q, /** @type {AudioNode} */ dest) {
   const f = ac.createBiquadFilter();
   f.type = type;
   f.frequency.value = freq;
@@ -81,7 +85,7 @@ function band(ac, track, type, freq, q, dest) {
 }
 
 // A vowel-ish animal note: saw -> bandpass -> envelope.
-function vocal(ac, out, t0, track, { f0, f1, f2, filt0, filt1, dur, amp, q = 4 }) {
+function vocal(/** @type {AudioContext} */ ac, /** @type {AudioNode} */ out, /** @type {number} */ t0, /** @type {Track} */ track, /** @type {{ f0: number, f1: number, f2: number, filt0: number, filt1: number, dur: number, amp: number, q?: number }} */ { f0, f1, f2, filt0, filt1, dur, amp, q = 4 }) {
   const g = env(ac, out, t0, amp, dur, 0.04);
   track(g);
   const bp = band(ac, track, 'bandpass', filt0, q, g);
@@ -93,13 +97,14 @@ function vocal(ac, out, t0, track, { f0, f1, f2, filt0, filt1, dur, amp, q = 4 }
   return dur;
 }
 
+/** @type {Record<string, (ac: AudioContext, out: AudioNode, t0: number, track: Track, pitch?: number) => number>} */
 const VOICES = {
   // a small kitten: high and thin, short
-  mew: (ac, out, t0, track) => vocal(ac, out, t0, track, { f0: 760, f1: 1250, f2: 900, filt0: 1500, filt1: 2800, dur: 0.38, amp: 0.2, q: 5 }),
+  mew: (/** @type {AudioContext} */ ac, /** @type {AudioNode} */ out, /** @type {number} */ t0, /** @type {Track} */ track) => vocal(ac, out, t0, track, { f0: 760, f1: 1250, f2: 900, filt0: 1500, filt1: 2800, dur: 0.38, amp: 0.2, q: 5 }),
   // an adult cat calling: lower, longer
-  call: (ac, out, t0, track) => vocal(ac, out, t0, track, { f0: 380, f1: 560, f2: 330, filt0: 800, filt1: 1500, dur: 0.7, amp: 0.22 }),
+  call: (/** @type {AudioContext} */ ac, /** @type {AudioNode} */ out, /** @type {number} */ t0, /** @type {Track} */ track) => vocal(ac, out, t0, track, { f0: 380, f1: 560, f2: 330, filt0: 800, filt1: 1500, dur: 0.7, amp: 0.22 }),
   // a tin rattle: a quick burst of bright filtered noise, three shakes
-  rattle: (ac, out, t0, track) => {
+  rattle: (/** @type {AudioContext} */ ac, /** @type {AudioNode} */ out, /** @type {number} */ t0, /** @type {Track} */ track) => {
     for (let i = 0; i < 4; i++) {
       const s = t0 + i * 0.09;
       const g = env(ac, out, s, 0.16, 0.07, 0.005);
@@ -110,14 +115,14 @@ const VOICES = {
     return 0.4;
   },
   // a gull: a rising then falling harsh cry, twice
-  gull: (ac, out, t0, track) => {
+  gull: (/** @type {AudioContext} */ ac, /** @type {AudioNode} */ out, /** @type {number} */ t0, /** @type {Track} */ track) => {
     for (let i = 0; i < 2; i++) {
       vocal(ac, out, t0 + i * 0.3, track, { f0: 900, f1: 1500, f2: 1000, filt0: 1800, filt1: 2600, dur: 0.26, amp: 0.13, q: 2 });
     }
     return 0.6;
   },
   // an underwater bubble-chime: soft sine blips swooping up
-  bubble: (ac, out, t0, track) => {
+  bubble: (/** @type {AudioContext} */ ac, /** @type {AudioNode} */ out, /** @type {number} */ t0, /** @type {Track} */ track) => {
     [0, 0.14, 0.28].forEach((d, i) => {
       const dur = 0.16;
       const g = env(ac, out, t0 + d, 0.12, dur, 0.01);
@@ -127,7 +132,7 @@ const VOICES = {
     return 0.5;
   },
   // a mouse squeak: very high, very short, twice
-  squeak: (ac, out, t0, track) => {
+  squeak: (/** @type {AudioContext} */ ac, /** @type {AudioNode} */ out, /** @type {number} */ t0, /** @type {Track} */ track) => {
     [0, 0.16].forEach((d) => {
       const dur = 0.09;
       const g = env(ac, out, t0 + d, 0.1, dur, 0.01);
@@ -137,7 +142,7 @@ const VOICES = {
     return 0.3;
   },
   // a sleeping animal's slow breath: a soft low swell of breathy noise over a faint rumble, one breath
-  snore: (ac, out, t0, track) => {
+  snore: (/** @type {AudioContext} */ ac, /** @type {AudioNode} */ out, /** @type {number} */ t0, /** @type {Track} */ track) => {
     const dur = 0.78;
     const g = env(ac, out, t0, 0.2, dur, 0.3);
     track(g);
@@ -148,7 +153,7 @@ const VOICES = {
     return dur;
   },
   // a tail thump: two soft low taps on a rug (a dog's tail, half asleep)
-  thump: (ac, out, t0, track) => {
+  thump: (/** @type {AudioContext} */ ac, /** @type {AudioNode} */ out, /** @type {number} */ t0, /** @type {Track} */ track) => {
     [0, 0.2].forEach((d) => {
       const dur = 0.12;
       const g = env(ac, out, t0 + d, 0.16, dur, 0.008);
@@ -158,7 +163,7 @@ const VOICES = {
     return 0.35;
   },
   // a soft bell: a sine with a quiet octave-and-a-bit over it, long decay
-  chime: (ac, out, t0, track, p = 1) => {
+  chime: (/** @type {AudioContext} */ ac, /** @type {AudioNode} */ out, /** @type {number} */ t0, /** @type {Track} */ track, p = 1) => {
     const dur = 0.75;
     const g = env(ac, out, t0, 0.14, dur, 0.008);
     track(g);
@@ -173,12 +178,12 @@ const VOICES = {
 const NOOP_HANDLE = Object.freeze({ stop() {}, setLoud() {} });
 const SMOOTH = 0.05; // seconds, time constant for pan/gain changes
 
-function disconnectQuietly(n) {
+function disconnectQuietly(/** @type {AudioNode} */ n) {
   try { n.disconnect(); } catch { /* already gone */ }
 }
 
-export function createCueSounds(audio) {
-  const cues = new Set();
+export function createCueSounds(/** @type {{ getContext?: () => AudioContext | null, getMaster?: () => AudioNode | null, isMuted?: () => boolean } | null | undefined} */ audio) {
+  /** @type {Set<Cue>} */ const cues = new Set();
   let last = /** @type {{ pos: { x: number, z: number }, yaw: number } | null} */ (null); // { pos, yaw } from the latest update()
   let disposed = false;
 
@@ -191,7 +196,7 @@ export function createCueSounds(audio) {
     return { ac, master };
   }
 
-  function aim(cue, instant) {
+  function aim(/** @type {Cue} */ cue, /** @type {boolean} */ instant) {
     if (!last) return;
     const { ac } = cue;
     const dx = cue.at.x - last.pos.x;
@@ -208,18 +213,18 @@ export function createCueSounds(audio) {
     }
   }
 
-  function trigger(cue) {
+  function trigger(/** @type {Cue} */ cue) {
     const t0 = cue.ac.currentTime;
-    const nodes = [];
-    const track = (n) => { nodes.push(n); };
+    /** @type {AudioNode[]} */ const nodes = [];
+    const track = (/** @type {AudioNode} */ n) => { nodes.push(n); };
     const len = Math.min(VOICES[cue.voice](cue.ac, cue.gain, t0, track, cue.pitch), VOICE_LEN);
     cue.shots.push({ nodes, end: t0 + len + 0.1 });
   }
 
-  function reap(cue, now, all) {
+  function reap(/** @type {Cue} */ cue, /** @type {number} */ now, /** @type {boolean} */ all) {
     cue.shots = cue.shots.filter((s) => {
       if (!all && s.end > now) return true;
-      s.nodes.forEach((n) => {
+      s.nodes.forEach((/** @type {AudioNode & { stop?: () => void }} */ n) => {
         if (all && typeof n.stop === 'function') { try { n.stop(); } catch { /* not started */ } }
         disconnectQuietly(n);
       });
@@ -227,7 +232,7 @@ export function createCueSounds(audio) {
     });
   }
 
-  function kill(cue) {
+  function kill(/** @type {Cue} */ cue) {
     if (cue.dead) return;
     cue.dead = true;
     reap(cue, 0, true);
@@ -237,7 +242,7 @@ export function createCueSounds(audio) {
   }
 
   return {
-    play(voice, at, { loop = false, every = 2.5, volume = 1, pitch = 1 } = {}) { // pitch: only the chime has one
+    play(/** @type {string} */ voice, /** @type {JobPoint} */ at, { loop = false, every = 2.5, volume = 1, pitch = 1 } = {}) { // pitch: only the chime has one
       if (!VOICES[voice] || !at) return NOOP_HANDLE;
       const u = usable();
       if (!u) return NOOP_HANDLE;
@@ -258,11 +263,11 @@ export function createCueSounds(audio) {
       }
       return {
         stop() { kill(cue); },
-        setLoud(k) { cue.loud = Math.max(0, Number(k) || 0); aim(cue, false); },
+        setLoud(/** @type {number} */ k) { cue.loud = Math.max(0, Number(k) || 0); aim(cue, false); },
       };
     },
 
-    update(listenerPos, yaw) {
+    update(/** @type {{ x: number, z: number }} */ listenerPos, /** @type {number} */ yaw) {
       if (disposed || !listenerPos) return;
       last = { pos: { x: listenerPos.x, z: listenerPos.z }, yaw: yaw || 0 };
       const muted = audio && audio.isMuted && audio.isMuted();

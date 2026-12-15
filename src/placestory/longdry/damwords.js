@@ -1,4 +1,4 @@
-// The dam walk's lines (dam.js) and the lodge's (pines.js). Short, one toast each, for a 9-year-old, the same in both word sets
+// The dam walk's lines (dam.js) and the lodge's (pines.js). Short, one toast each, for a young reader, the same in both word sets
 // but for the group word.
 import { addPhrases, phrase } from '../../clanphrases.js';
 import { words } from '../../wordset.js';

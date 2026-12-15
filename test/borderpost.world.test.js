@@ -1,3 +1,4 @@
+import { eachRow } from './helpers/eachrow.js';
 import { describe, it, expect } from 'vitest';
 import * as THREE from 'three';
 import { stubCanvasDocument } from './helpers/canvas.js';
@@ -32,14 +33,17 @@ describe('LAND', () => {
 });
 
 describe('addBorderDressing', () => {
-  for (const [id, build] of Object.entries(MAPS)) {
-    describe(id, () => {
-      const scene = new THREE.Scene();
-      const area = build(scene);
-      const before = JSON.stringify(area.colliders);
-      const res = addBorderDressing(scene, id);
+  const made = {};
+  const make = (id) => (made[id] ??= (() => {
+    const scene = new THREE.Scene();
+    const area = MAPS[id](scene);
+    const before = JSON.stringify(area.colliders);
+    const res = addBorderDressing(scene, id);
+    return { scene, area, before, res };
+  })());
 
-      it('adds one named group per post at its spot, with one collider each', () => {
+  it('every map: adds one named group per post at its spot, with one collider each', () => eachRow(Object.keys(MAPS), String, (id) => {
+    const { scene, area, before, res } = make(id);
         const list = postsFor(id);
         expect(posts(scene)).toHaveLength(list.length);
         for (const p of list) {
@@ -49,13 +53,15 @@ describe('addBorderDressing', () => {
         }
         expect(res.colliders).toEqual(list.map((p) => ({ x: p.x, z: p.z, r: POST_R })));
         expect(POST_R).toBe(0.2);
-      });
+  }), 120000);
 
-      it('leaves area.colliders as the build made it', () => {
+  it('every map: leaves area.colliders as the build made it', () => eachRow(Object.keys(MAPS), String, (id) => {
+    const { scene, area, before, res } = make(id);
         expect(JSON.stringify(area.colliders)).toBe(before);
-      });
+  }), 120000);
 
-      it('has one wood, one cloth in the neighbour colour and one stone material; 1.15 m tall; arrow points out', () => {
+  it('every map: has one wood, one cloth in the neighbour colour and one stone material; 1.15 m tall; arrow points out', () => eachRow(Object.keys(MAPS), String, (id) => {
+    const { scene, area, before, res } = make(id);
         for (const p of postsFor(id)) {
           const g = posts(scene).find((x) => x.userData.postId === p.id);
           const meshes = [];
@@ -83,18 +89,17 @@ describe('addBorderDressing', () => {
           expect(size.y).toBeCloseTo(0.224, 2);
           expect(along).toBeGreaterThan(0.15);
         }
-      });
+  }), 120000);
 
-      it('merges to at most 3 meshes per post', () => {
+  it('every map: merges to at most 3 meshes per post', () => eachRow(Object.keys(MAPS), String, (id) => {
+    const { scene, area, before, res } = make(id);
         mergeStaticProps(scene);
         for (const g of posts(scene)) {
           let n = 0;
           g.traverse((o) => { if (o.isMesh) n++; });
           expect(n).toBeLessThanOrEqual(3);
         }
-      });
-    });
-  }
+  }), 120000);
 
   it('two dressings give identical colliders', () => {
     const a = addBorderDressing(new THREE.Scene(), 'moor');

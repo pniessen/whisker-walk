@@ -1,6 +1,6 @@
 // The Ginger Show-off, the Fairground story (docs/story-drafts/fairground.md): the numbers, pure. No THREE, no DOM, no save.
 // Two tricks, each 0 to 3 ribbons. Nothing here is taken from the Fair's own modules (they live in the place's chunk);
-// test/placestoryfair.rules.test.js holds the copies equal.
+// test/placestoryfair.contract.test.js ("rules") holds the copies equal.
 
 /** The stall game's own reach of its pad (fairgames.js GAME.PAD_R): a pounce this near has hit it. */
 export const HIT_R = 1.0;

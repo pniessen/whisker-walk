@@ -21,7 +21,7 @@
 /**
  * What a feature is given. `scene` is the only way to the picture (sceneapi.js). `reduced` is reduced motion (read it each
  * time), `lite` a slow device (render/adaptive.js's lite rung or below), `now` the clock (a test or a picture page gives its
- * own), `redraw` asks for one render after a change made outside tick.
+ * own), `redraw` asks for one render after a change made outside tick, `sound` plays one of the game's own (main.js onMapSound).
  * @typedef {{
  *   scene: import('./sceneapi.js').WorldSceneApi,
  *   root: HTMLElement, view: HTMLElement, stopsEl: HTMLElement,
@@ -33,7 +33,8 @@
  *   storage: Storage,
  *   visit: (id: string) => void,
  *   showCard: (id: string) => void,
- *   redraw: () => void }} FeatureCtx
+ *   redraw: () => void,
+ *   sound?: (kind: string) => void }} FeatureCtx
  */
 /** @typedef {() => Promise<(ctx: FeatureCtx) => Feature>} FeatureLoader */
 

@@ -6,17 +6,18 @@
 // buildX() -> a Group (userData.noMerge) the caller adds to the scene and frees with freeProp().
 // =============================================================================
 import { THREE, litMaterial } from '../tools.js';
+/** @typedef {import('../../types/jobs.js').JobNode} JobNode */
 
 // ---- triangle lists -----------------------------------------------------------------------
 // A part = { tris: [[a, b, c], ...] (each a point [x, y, z]), color, at, rot: [rx, ry, rz], flat?: true } (flat = a single sheet: no outward flip)
-const centre = (tris) => {
+const centre = (/** @type {number[][][]} */ tris) => {
   const c = [0, 0, 0];
   let n = 0;
   for (const t of tris) for (const p of t) { c[0] += p[0]; c[1] += p[1]; c[2] += p[2]; n++; }
   return n ? c.map((v) => v / n) : c;
 };
 
-export function boxTris(w, h, d) {
+export function boxTris(/** @type {number} */ w, /** @type {number} */ h, /** @type {number} */ d) {
   const x = w / 2, y = h / 2, z = d / 2;
   const v = [[-x, -y, -z], [x, -y, -z], [x, y, -z], [-x, y, -z], [-x, -y, z], [x, -y, z], [x, y, z], [-x, y, z]];
   const f = [[0, 2, 1], [0, 3, 2], [4, 5, 6], [4, 6, 7], [0, 1, 5], [0, 5, 4], [3, 6, 2], [3, 7, 6], [0, 4, 7], [0, 7, 3], [1, 2, 6], [1, 6, 5]];
@@ -24,9 +25,9 @@ export function boxTris(w, h, d) {
 }
 
 // A cylinder standing on y (a cone when rTop differs), `sides` round, capped.
-export function prismTris(sides, r, h, rTop = r) {
+export function prismTris(/** @type {number} */ sides, /** @type {number} */ r, /** @type {number} */ h, rTop = r) {
   const tris = [];
-  const ring = (rad, y) => Array.from({ length: sides }, (_, i) => { const a = (i / sides) * Math.PI * 2; return [Math.cos(a) * rad, y, Math.sin(a) * rad]; });
+  const ring = (/** @type {number} */ rad, /** @type {number} */ y) => Array.from({ length: sides }, (_, i) => { const a = (i / sides) * Math.PI * 2; return [Math.cos(a) * rad, y, Math.sin(a) * rad]; });
   const lo = ring(r, -h / 2), hi = ring(rTop, h / 2);
   for (let i = 0; i < sides; i++) {
     const j = (i + 1) % sides;
@@ -36,14 +37,14 @@ export function prismTris(sides, r, h, rTop = r) {
 }
 
 // A flat fan: the points of a polygon in the x-y plane (facing +z), one sheet.
-export function fanTris(pts) {
+export function fanTris(/** @type {number[][]} */ pts) {
   const out = [];
   for (let i = 1; i < pts.length - 1; i++) out.push([[...pts[0], 0], [...pts[i], 0], [...pts[i + 1], 0]]);
   return out;
 }
 
 // Roll about z first, then pitch about x, then yaw about y (a fish lies down, then turns on the spot).
-const rotate = (p, [rx, ry, rz]) => {
+const rotate = (/** @type {number[]} */ p, /** @type {number[]} */ [rx, ry, rz]) => {
   let [x, y, z] = p;
   if (rz) { const c = Math.cos(rz), s = Math.sin(rz); [x, y] = [x * c - y * s, x * s + y * c]; }
   if (rx) { const c = Math.cos(rx), s = Math.sin(rx); [y, z] = [y * c - z * s, y * s + z * c]; }
@@ -52,7 +53,7 @@ const rotate = (p, [rx, ry, rz]) => {
 };
 
 // Bake parts into one geometry with a flat normal and a vertex colour per triangle.
-export function bake(parts) {
+export function bake(/** @type {import('../../types/jobs.js').MeshPart[]} */ parts) {
   const pos = [], nor = [], col = [];
   const color = new THREE.Color();
   for (const part of parts) {
@@ -60,7 +61,7 @@ export function bake(parts) {
     const c0 = centre(part.tris);
     color.set(part.color ?? 0xffffff);
     for (const t of part.tris) {
-      let [a, b, c] = t.map((p) => p.map((v, i) => v * sc[i]));
+      let [a, b, c] = t.map((/** @type {number[]} */ p) => p.map((/** @type {number} */ v, /** @type {number} */ i) => v * sc[i]));
       const ctr = [(a[0] + b[0] + c[0]) / 3 - c0[0] * sc[0], (a[1] + b[1] + c[1]) / 3 - c0[1] * sc[1], (a[2] + b[2] + c[2]) / 3 - c0[2] * sc[2]];
       let n = [(b[1] - a[1]) * (c[2] - a[2]) - (b[2] - a[2]) * (c[1] - a[1]), (b[2] - a[2]) * (c[0] - a[0]) - (b[0] - a[0]) * (c[2] - a[2]), (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])];
       if (!part.flat && n[0] * ctr[0] + n[1] * ctr[1] + n[2] * ctr[2] < 0) { [b, c] = [c, b]; n = n.map((v) => -v); }
@@ -81,7 +82,7 @@ export function bake(parts) {
   return g;
 }
 
-function solid(parts, name) {
+function solid(/** @type {import('../../types/jobs.js').MeshPart[]} */ parts, /** @type {string} */ name) {
   const mesh = new THREE.Mesh(bake(parts), litMaterial(0xffffff, { vertexColors: true, side: THREE.DoubleSide }));
   mesh.castShadow = false;
   mesh.userData.noCast = true;
@@ -92,7 +93,7 @@ function solid(parts, name) {
   return g;
 }
 // A glow or a puff: unlit, soft, see-through.
-export function glowMesh(tris, color, opacity) {
+export function glowMesh(/** @type {number[][][]} */ tris, /** @type {number} */ color, /** @type {number} */ opacity) {
   const g = new THREE.BufferGeometry();
   const pos = [];
   for (const t of tris) for (const p of t) pos.push(...p);
@@ -105,19 +106,19 @@ export function glowMesh(tris, color, opacity) {
 }
 
 // Free everything a prop group made (geometry and materials are its own).
-export function freeProp(root) {
+export function freeProp(/** @type {import('three').Object3D} */ root) {
   if (!root) return;
   root.parent?.remove(root);
   const seen = new Set();
-  root.traverse((o) => {
+  root.traverse((/** @type {JobNode} */ o) => {
     if (o.geometry && !seen.has(o.geometry)) { seen.add(o.geometry); o.geometry.dispose?.(); }
     for (const m of o.material ? /** @type {import('three').Material[]} */ ([]).concat(o.material) : []) if (!seen.has(m)) { seen.add(m); m.dispose?.(); }
   });
 }
 
-export const triangleCount = (root) => {
+export const triangleCount = (/** @type {import('three').Object3D} */ root) => {
   let n = 0;
-  root.traverse((o) => { if (o.isMesh && o.geometry) n += (o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count) / 3; });
+  root.traverse((/** @type {JobNode} */ o) => { if (o.isMesh && o.geometry) n += (o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count) / 3; });
   return n;
 };
 
@@ -126,7 +127,7 @@ const WOOD = 0xa5804e, WOOD_DARK = 0x7c5c38, STRAP = 0x46382a, TIN = 0xa9b4bd;
 // ---- the fish market's yard ----------------------------------------------------------------------
 // A stack of three crates (a hide): two below, one on top, 1.3 m high, about 1.5 m wide.
 export function buildCrateStack() {
-  const crate = (at, rot, c = WOOD) => [
+  const crate = (/** @type {number[]} */ at, /** @type {number} */ rot, c = WOOD) => [
     { tris: boxTris(0.74, 0.62, 0.74), color: c, at, rot: [0, rot, 0] },
     { tris: boxTris(0.78, 0.06, 0.78), color: STRAP, at: [at[0], at[1] + 0.2, at[2]], rot: [0, rot, 0] },
   ];
@@ -148,13 +149,13 @@ export function buildBarrow() {
 
 // The sardine crate: an open tray heaped with silver fish (the target of the sneak).
 export function buildSardineCrate() {
-  const parts = [
+  const parts = /** @type {import('../../types/jobs.js').MeshPart[]} */ ([
     { tris: boxTris(0.8, 0.05, 0.5), color: WOOD, at: [0, 0.03, 0] },
     { tris: boxTris(0.8, 0.26, 0.04), color: WOOD, at: [0, 0.16, 0.25] },
     { tris: boxTris(0.8, 0.26, 0.04), color: WOOD, at: [0, 0.16, -0.25] },
     { tris: boxTris(0.04, 0.26, 0.5), color: WOOD_DARK, at: [0.4, 0.16, 0] },
     { tris: boxTris(0.04, 0.26, 0.5), color: WOOD_DARK, at: [-0.4, 0.16, 0] },
-  ];
+  ]);
   // sixteen sardines, low-poly spindles lying every which way
   for (let i = 0; i < 16; i++) {
     const x = -0.28 + (i % 4) * 0.19, z = -0.15 + Math.floor(i / 4) * 0.1, a = ((i * 37) % 11) / 11 * Math.PI;
@@ -203,7 +204,7 @@ export function buildGull() {
     { tris: boxTris(0.14, 0.012, 0.1), color: 0xb8bcc2, at: [-0.2, 0, 0] },
   ], 'docks-gull-body');
   g.add(body);
-  const wing = (sign) => {
+  const wing = (/** @type {number} */ sign) => {
     const w = solid([{ tris: [[[0, 0, 0], [0.12, 0, sign * 0.5], [-0.14, 0, sign * 0.4]], [[0.12, 0, sign * 0.5], [-0.14, 0, sign * 0.4], [-0.02, 0, sign * 0.62]]], color: 0xdcdcd8, flat: true }], 'docks-gull-wing');
     g.add(w);
     return w;

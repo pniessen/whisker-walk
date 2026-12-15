@@ -13,6 +13,8 @@ import { registerPinesActs, EGG_ID, FEATHER_ID } from './pinesacts.js';
 import { MUM_AT, STOP_A, SHORE, MUM_SHORE, DUCK2_AT, DUCK3_AT, EGG, EGG_R, NEST, NEST_R, NEST_MUM, BRIDGE_FOOT,
   OWL_TROUBLE, OWL_AT, OWL_LISTEN, OWL_RETRY, OWL_HIDES, OWL_YAWS, BRANCH_H, FEATHER, FEATHER_R, STONES_SPOT, STONES_R,
   FROG_SPOTS, FROG_LISTEN, FROG_HUNT, FROG_RETRY, STONE_PERCH, STONE_TOP, STONE_RETRY } from './pinesdata.js';
+/** @typedef {import('../../types/jobs.js').XZ} XZ */
+/** @typedef {import('../../types/jobs.js').JobPoint} JobPoint */
 
 registerJobText({
   'pines.job.egg.premise': () => phrase('pines.job.egg.premise'),
@@ -24,9 +26,9 @@ registerJobText({
 });
 registerPinesActs();
 
-const at2 = (p) => ({ x: p.x, z: p.z });
-const yawFacing = (from, to) => Math.atan2(to.x - from.x, to.z - from.z) + Math.PI; // the critter models face -z
-const duck = (who, at, to, scale, extra = {}) => ({ type: 'pines-duck', who, at: at2(at), yaw: yawFacing(at, to), scale, ...extra });
+const at2 = (/** @type {XZ} */ p) => ({ x: p.x, z: p.z });
+const yawFacing = (/** @type {XZ} */ from, /** @type {XZ} */ to) => Math.atan2(to.x - from.x, to.z - from.z) + Math.PI; // the critter models face -z
+const duck = (/** @type {string} */ who, /** @type {JobPoint} */ at, /** @type {JobPoint} */ to, /** @type {number} */ scale, extra = {}) => ({ type: 'pines-duck', who, at: at2(at), yaw: yawFacing(at, to), scale, ...extra });
 const FX = ['callring', 'pines-hush', 'clearzone'];
 
 const EGG_JOB = Object.freeze({
@@ -49,7 +51,7 @@ const EGG_JOB = Object.freeze({
       handoff: { sight: 'A big duck on the path just ahead stands up and quacks at her, rings spreading from her', at: at2(MUM_AT), sound: 'call', actor: { who: 'mum', act: 'call' } },
       beacon: { sight: 'the duck waddles away up the path and waits at the bend, looking back at her, rings spreading from her as she quacks', at: at2(STOP_A), sound: 'call', actor: { who: 'mum', act: 'flee', to: at2(STOP_A) } },
       notice: { x: MUM_AT.x, y: 0.5, z: MUM_AT.z }, state: 'she is beside the duck at the bend of the path', stamp: '👂',
-      kidSays: 'A big duck is quacking at me and waddling up the path, and she keeps looking back. I follow her!',
+      kidSays: 'Follow the duck up the path.',
       fx: FX,
     },
     { // 2. she waddles on to the bank of the bay, and waits there, quacking, by the egg
@@ -57,7 +59,7 @@ const EGG_JOB = Object.freeze({
       handoff: { sight: 'The duck quacks again and waddles on across the grass to the water, past a pale egg floating in the shallows', at: at2(STOP_A), sound: 'call', actor: { who: 'mum', act: 'flee', to: at2(MUM_SHORE) } },
       beacon: { sight: 'a twinkle on a pale egg bobbing in the shallows of the bay, two ducks paddling round it and the big duck quacking on the bank', at: at2(EGG), sound: 'bubble', actor: { who: 'mum', act: 'call' } },
       notice: { x: STOP_A.x, y: 0.5, z: STOP_A.z }, state: 'she is on the bank, by the duck and the egg', stamp: '👂',
-      kidSays: 'The duck runs down to the water, and there is an egg floating there with two ducks fussing round it!',
+      kidSays: 'Go to the water where the ducks are fussing.',
       fx: FX,
     },
     { // 3. the egg bobs in the shallow band, a paw-deep wade from the bank
@@ -65,7 +67,7 @@ const EGG_JOB = Object.freeze({
       handoff: { sight: 'The big duck stands at the water and quacks at the egg, turning her head toward it', at: at2(MUM_SHORE), sound: 'call', actor: { who: 'mum', act: 'show', to: at2(EGG) } },
       beacon: { sight: 'a twinkle on the egg bobbing in the shallows, ripples round it and two ducks paddling', at: at2(EGG), sound: 'bubble' },
       notice: { x: MUM_SHORE.x, y: 0.5, z: MUM_SHORE.z }, state: 'she is splashing in the shallows beside the egg', stamp: '💧',
-      kidSays: 'The egg is out in the shallow water. I paddle in, just a little, to get it!',
+      kidSays: 'Paddle into the water to the egg.',
       fx: FX,
     },
     { // 4. the egg in her mouth, gently
@@ -73,7 +75,7 @@ const EGG_JOB = Object.freeze({
       handoff: { sight: 'The big duck quacks and hops beside the egg bobbing at her paws', at: at2(EGG), sound: 'chime', actor: { who: 'mum', act: 'call' } },
       beacon: { sight: 'a twinkle on the egg in the water by her paws', at: at2(EGG), sound: 'bubble' },
       notice: { x: EGG.x, y: 0.3, z: EGG.z }, state: 'the egg is in her mouth', stamp: '🥚',
-      kidSays: 'The egg is right there, bobbing by my paws. I pick it up gently in my mouth!',
+      kidSays: 'Go to the egg and {act} to pick it up.',
       fx: FX,
     },
     { // 5. across the bridge to the island: the mother swims over, sits at the nest and calls; the egg goes down in front of her
@@ -81,7 +83,7 @@ const EGG_JOB = Object.freeze({
       handoff: { sight: 'The big duck swims away across the bay to the island, past the long plank bridge, and sits down by a bare patch of grass, quacking', at: at2(MUM_SHORE), sound: 'call', actor: { who: 'mum', act: 'flee', to: at2(NEST_MUM) } },
       beacon: { sight: 'a twinkle on the grass by the big duck sitting on the island, rings spreading from her as she quacks, the plank bridge running to it from the bank', at: at2(NEST), sound: 'call', actor: { who: 'mum', act: 'call' } },
       notice: { x: BRIDGE_FOOT.x, y: 0.5, z: BRIDGE_FOOT.z }, state: 'the egg lies on the grass at the duck\'s feet', stamp: '🪺',
-      kidSays: 'The mother duck swam over to the island and is waiting there. I carry the egg over the bridge to her!',
+      kidSays: 'Carry the egg over the bridge to the duck.',
       fx: FX,
     },
   ],
@@ -108,7 +110,7 @@ const OWL_JOB = Object.freeze({
       handoff: { sight: 'A soft hoot comes from the east pines, where a pale round bird on a low branch turns its head toward her', at: at2(OWL_TROUBLE), sound: 'call', actor: { who: 'owl', act: 'call' } },
       beacon: { sight: 'a column of light on a pale round owl on a branch under a big pine, rings spreading below each hoot', at: OWL_PERCH, path: OWL_WAY, spot: [{ x: OWL_AT.x, z: OWL_AT.z, h: 7 }], sound: 'call', actor: { who: 'owl', act: 'look' } },
       notice: { x: OWL_AT.x, y: BRANCH_H, z: OWL_AT.z }, state: 'she is under the pines, in sight of the owl', stamp: '🦉',
-      kidSays: 'Something is saying hoo-hoo in the pines, and a pale round bird on a branch is looking at me. I go closer!',
+      kidSays: 'Go closer to the owl in the pines.',
       fx: [...OWL_FX, 'callring', 'spot', 'wisp'],
     },
     { // 2. the owl's slow head swings, with a chin lift first; the trunks are cover
@@ -116,7 +118,7 @@ const OWL_JOB = Object.freeze({
       handoff: { sight: 'The owl blinks slowly, lifts its chin and turns its head the other way; a pale cone on the needles shows where it looks', at: at2(OWL_AT), sound: 'call', actor: { who: 'owl', act: 'call' } },
       beacon: { sight: 'a twinkle on a pale feather lying on the dark needles under the owl\'s branch', at: at2(FEATHER), path: OWL_WAY, spot: [{ ...at2(FEATHER), h: 3.5 }] },
       notice: { x: OWL_AT.x, y: BRANCH_H, z: OWL_AT.z }, state: 'she is beside the feather and the owl never saw her', stamp: '🤫',
-      kidSays: 'The owl turns its head one way and then the other. When it looks away I creep from tree to tree to the feather.',
+      kidSays: 'Creep to the feather while the owl looks away.',
       fx: [...OWL_FX, 'spot', 'wisp'],
     },
     { // 3. the feather in her mouth, to the standing stones
@@ -124,7 +126,7 @@ const OWL_JOB = Object.freeze({
       handoff: { sight: 'The owl hoots gently down at the feather by her paws, then turns its head toward the two standing stones', at: at2(OWL_AT), sound: 'call', actor: { who: 'owl', act: 'show', to: at2(STONES_SPOT) } },
       beacon: { sight: 'a bright pool of light and twinkles between the two tall standing stones by the water', at: at2(STONES_SPOT), spot: [{ ...at2(STONES_SPOT), h: 6 }], sound: 'chime' },
       notice: { x: FEATHER.x, y: 0.3, z: FEATHER.z }, state: 'the feather lies between the standing stones', stamp: '🪶',
-      kidSays: 'I pick up the feather and carry it to the two big stones where the light is.',
+      kidSays: '{Act} to pick up the feather. Take it to the stones.',
       fx: [...OWL_FX, 'lightpool', 'spot'],
     },
   ],
@@ -146,7 +148,7 @@ const FROG_JOB = Object.freeze({
       handoff: { sight: 'A big green frog on a dry tussock by the bog croaks, rings spreading from it, and hops up and down', at: at2(FROG_SPOTS[0]), sound: 'bubble', actor: { who: 'frog', act: 'call' } },
       beacon: { sight: 'twinkles on the green frog squatting by the bog, rings spreading from it', at: at2(FROG_SPOTS[0]), sound: 'bubble', actor: { who: 'frog', act: 'look' } },
       notice: { x: FROG_SPOTS[0].x, y: 0.3, z: FROG_SPOTS[0].z }, state: 'she is by the bog, watching the frog', stamp: '👂',
-      kidSays: 'A big frog is croaking by the muddy pool. I go over to see it!',
+      kidSays: 'Go to the frog by the muddy pool.',
       fx: [...FROG_FX, 'spot'],
     },
     { // 2. it hops between dry spots: creeping gets close, rushing sends it off, a pounce pins it gently
@@ -155,7 +157,7 @@ const FROG_JOB = Object.freeze({
       handoff: { sight: 'The frog squats, watches her and gives a little hop, ready to leap away', at: at2(FROG_SPOTS[0]), sound: 'bubble', actor: { who: 'frog', act: 'peek' } },
       beacon: { sight: 'rings spreading from the frog on its dry tussock by the bog', at: at2(FROG_HUNT), sound: 'bubble' },
       notice: { x: FROG_SPOTS[0].x, y: 0.3, z: FROG_SPOTS[0].z }, state: 'the frog is under her paws, wriggling', stamp: '🐸',
-      kidSays: 'The frog hops away if I run at it. I creep up slowly and then I pounce!',
+      kidSays: 'Creep up slowly, then {act} to catch the frog.',
       fx: [...FROG_FX, 'spot'],
     },
     { // 3. it wriggles free and leaps for the Frog Stones; she hops up beside it
@@ -163,7 +165,7 @@ const FROG_JOB = Object.freeze({
       handoff: { sight: 'The frog wriggles free with a croak and leaps away along the bog toward the mossy stones, looking back', at: STONE_HIGH, sound: 'bubble', actor: { who: 'frog', act: 'call' } },
       beacon: { sight: 'a twinkle on the low mossy stone, other frogs answering from the reeds beyond it', at: STONE_HIGH, sound: 'squeak' },
       notice: { x: STONE_PERCH.x, y: 1, z: STONE_PERCH.z }, state: 'she is up on the low stone beside the frog', stamp: '🪨',
-      kidSays: 'The frog is hopping off to the big stones and waiting for me. I follow it and jump up next to it!',
+      kidSays: 'Follow the frog to the stones. {Act} to hop up.',
       fx: [...FROG_FX, 'pines-frog-leap', 'spot'],
     },
   ],

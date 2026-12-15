@@ -43,14 +43,33 @@ export function createGapWork(c) {
   const { S, host } = c;
   const items = () => host.session.carry?.items;
   const full = (/** @type {number} */ i) => `story-farm-tuft${i}`;
-  const lying = TUFTS.map((p) => ({ ...p }));
-  const laid = () => TUFT.map((_, i) => i).filter((i) => !(host.record().flags & TUFT[i]));
-  const heldIndex = () => laid().find((i) => host.holding() === `tuft${i}`) ?? -1;
-  const show = () => { for (const i of laid()) if (host.holding() !== `tuft${i}`) items()?.showAt(full(i), lying[i].x, lying[i].z); };
+  // (read every frame: the lists and their marks are made once. Each read of the record is a fresh copy, so the tufts already set are
+  // kept here; only this stage sets them.)
+  const lying = TUFTS.map((p) => ({ ...p, h: 0.5 }));
+  const names = TUFT.map((_, i) => `tuft${i}`);
+  let set = host.record().flags;
+  const isLaid = (/** @type {number} */ i) => !(set & TUFT[i]);
+  const heldIndex = () => {
+    const held = host.holding();
+    for (let i = 0; i < TUFT.length; i++) if (held === names[i] && isLaid(i)) return i;
+    return -1;
+  };
+  const show = () => { for (let i = 0; i < TUFT.length; i++) if (isLaid(i) && host.holding() !== names[i]) items()?.showAt(full(i), lying[i].x, lying[i].z); };
   show();
-  const lyingNear = (/** @type {At} */ p) => laid().find((i) => host.holding() !== `tuft${i}` && dist(p, lying[i]) <= REACH) ?? -1;
+  const lyingNear = (/** @type {At} */ p) => {
+    for (let i = 0; i < TUFT.length; i++) if (isLaid(i) && host.holding() !== names[i] && dist(p, lying[i]) <= REACH) return i;
+    return -1;
+  };
+  const toGap = [{ x: GAP.x, z: GAP.z, h: 0.9 }];
+  /** @type {typeof lying} */ const marks = [];
   return {
-    targets: () => (host.holding() ? [{ x: GAP.x, z: GAP.z, h: 0.9 }] : laid().map((i) => ({ ...lying[i], h: 0.5 }))),
+    targets() {
+      if (host.holding()) return toGap;
+      let n = 0;
+      for (let i = 0; i < TUFT.length; i++) if (isLaid(i)) marks[n++] = lying[i];
+      marks.length = n;
+      return marks;
+    },
     prompt(/** @type {At} */ p) {
       if (host.session.carry?.mouth.held) return null;
       return lyingNear(p) >= 0 ? 'E — pick up the straw' : null;
@@ -68,6 +87,7 @@ export function createGapWork(c) {
       host.removeItem(`tuft${i}`);
       const flags = host.record().flags | TUFT[i];
       host.setFlags(flags);
+      set = flags;
       S.plugs[i].visible = true;
       S.pop(S.plugs[i], 1);
       S.sparkle({ x: GAP.x + (i - 1) * 0.55, y: 0.5, z: GAP.z });
@@ -84,7 +104,7 @@ export function createGapWork(c) {
  */
 export function createRound(c, { day, from, hens: ids, stack = false }) {
   const { S, host } = c;
-  const hs = ids.map((id, k) => ({ h: S.hens[id], pos: { ...from[k] }, pause: 0, state: /** @type {'loose' | 'gate' | 'in'} */ ('loose'), spot: RUN_SPOTS[id] }));
+  const hs = ids.map((id, k) => ({ h: S.hens[id], pos: { ...from[k] }, pause: 0, state: /** @type {'loose' | 'gate' | 'in'} */ ('loose'), spot: RUN_SPOTS[id], mark: { x: 0, z: 0, h: 0.5 } }));
   let perched = stack;
   let best = Infinity, idle = 0, help = false, clucks = 3, meowed = 0;
   for (const e of hs) {
@@ -94,7 +114,8 @@ export function createRound(c, { day, from, hens: ids, stack = false }) {
     S.sparkle({ x: e.pos.x, y: 0.5, z: e.pos.z });
   }
   if (stack) { hs[0].pos = { x: STACK.x, z: STACK.z }; hs[0].h.place(STACK, STACK.y); }
-  const total = () => hs.reduce((n, e) => n + dist(e.pos, GATE), 0);
+  // (these run every frame: plain loops, and one list of marks, each hen's own)
+  const total = () => { let n = 0; for (const e of hs) n += dist(e.pos, GATE); return n; };
   best = total();
   const goHome = (/** @type {typeof hs[number]} */ e) => { // through the gateway and to its place in the run
     e.state = 'gate';
@@ -106,17 +127,36 @@ export function createRound(c, { day, from, hens: ids, stack = false }) {
     const to = hopTo(e.pos, { x: (GATE.x - e.pos.x) / d, z: (GATE.z - e.pos.z) / d }, HOP);
     if (to) { e.h.hop({ ...to }, 0.45, 0.3); e.pos = to; }
   };
-  const loose = () => hs.filter((e) => e.state === 'loose');
+  /** The loose hen nearest `p` (the first of them on a tie). */
+  const nearest = (/** @type {At} */ p) => {
+    let found = /** @type {typeof hs[number] | null} */ (null);
+    for (const e of hs) if (e.state === 'loose' && (!found || dist(e.pos, p) < dist(found.pos, p))) found = e;
+    return found;
+  };
+  const allIn = () => { for (const e of hs) if (e.state !== 'in' || e.h.flying) return false; return true; };
+  const onStack = [{ x: STACK.x, z: STACK.z, h: STACK.y + 0.3 }];
+  /** @type {typeof hs[number]['mark'][]} */ const marks = [];
   return {
     get hens() { return hs; },
     get perched() { return perched; },
-    get remaining() { return loose().length + hs.filter((e) => e.state === 'gate').length; },
-    get position() { const n = loose()[0]; return n ? n.pos : GATE; },
-    targets: () => (perched ? [{ x: STACK.x, z: STACK.z, h: STACK.y + 0.3 }] : loose().map((e) => ({ x: e.pos.x, z: e.pos.z, h: 0.5 }))),
+    get remaining() { let n = 0; for (const e of hs) if (e.state !== 'in') n++; return n; },
+    get position() { for (const e of hs) if (e.state === 'loose') return e.pos; return GATE; },
+    /** The same list and marks at every call: read them at once. */
+    targets() {
+      if (perched) return onStack;
+      let n = 0;
+      for (const e of hs) {
+        if (e.state !== 'loose') continue;
+        e.mark.x = e.pos.x; e.mark.z = e.pos.z;
+        marks[n++] = e.mark;
+      }
+      marks.length = n;
+      return marks;
+    },
     /** Asking: Gaffer barks, and the nearest loose hen turns toward the gate and hops. */
     meow(/** @type {At} */ p) {
       S.voice.bark(dist(p, { x: -13.7, z: 13.2 }));
-      const n = loose().sort((a, b) => dist(a.pos, p) - dist(b.pos, p))[0];
+      const n = nearest(p);
       if (n && !perched && ++meowed <= 3) nudge(n);
     },
     update(/** @type {number} */ dt, /** @type {At} */ p, /** @type {number} */ sp) {
@@ -143,9 +183,8 @@ export function createRound(c, { day, from, hens: ids, stack = false }) {
         const toG = dist(e.pos, GATE);
         if (toG <= IN_R) { goHome(e); idle = 0; continue; }
         if (e.pause > 0) continue;
-        const toward = { x: (GATE.x - e.pos.x) / (toG || 1), z: (GATE.z - e.pos.z) / (toG || 1) };
-        if (help && (day === 4 || e === loose().sort((a, b) => dist(a.pos, p) - dist(b.pos, p))[0])) { // the silent help
-          const to = hopTo(e.pos, toward, HOP);
+        if (help && (day === 4 || e === nearest(p))) { // the silent help
+          const to = hopTo(e.pos, { x: (GATE.x - e.pos.x) / (toG || 1), z: (GATE.z - e.pos.z) / (toG || 1) }, HOP);
           if (to) { e.h.hop({ ...to }, 0.45, 0.3); e.pos = to; }
           e.pause = 1.3;
           continue;
@@ -155,6 +194,7 @@ export function createRound(c, { day, from, hens: ids, stack = false }) {
         const soft = softly(sp, c.stalking());
         let dir, len;
         if (soft) {
+          const toward = { x: (GATE.x - e.pos.x) / (toG || 1), z: (GATE.z - e.pos.z) / (toG || 1) };
           const away = { x: (e.pos.x - p.x) / (d || 1), z: (e.pos.z - p.z) / (d || 1) };
           const x = away.x + toward.x * 0.9, z = away.z + toward.z * 0.9, m = Math.hypot(x, z) || 1;
           dir = { x: x / m, z: z / m }; len = HOP;
@@ -168,7 +208,7 @@ export function createRound(c, { day, from, hens: ids, stack = false }) {
         if (to) { e.h.hop({ ...to }, soft ? 0.45 : 0.7, soft ? 0.3 : 0.8); e.pos = to; }
         e.pause = soft ? 0.8 : 1.4;
       }
-      if (hs.every((e) => e.state === 'in') && !hs.some((e) => e.h.flying)) c.complete();
+      if (allIn()) c.complete();
     },
   };
 }

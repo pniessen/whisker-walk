@@ -9,7 +9,7 @@ things to finish) in a place that looks and plays nothing like a farm. Like
 every street area it is in both editions and reads the same under both word
 sets.
 
-Players: a girl of 11 and a boy of 9, and soon the public.
+Players: two children, and soon the public.
 
 ## Owner decisions (2026-11-18)
 
@@ -32,7 +32,7 @@ Players: a girl of 11 and a boy of 9, and soon the public.
 
 - Name "The Fairground", id `fair`.
 - 75 coins, requires 2 walks in the Park (same as the Farm). The Park's home
-  line then has three places to name; word it for a 9-year-old ("One more walk
+  line then has three places to name; word it for a young reader ("One more walk
   here opens three new places!" or list them) and record the change.
 - Not in `COLONY_AREAS` at first: no database change needed to ship.
 - Three golden mice like every area (totals rise by 3 in each edition).
@@ -144,7 +144,7 @@ both add rows to the same lists.
   shadows. Older iPads matter.
 - A riding cat is carried by a moving perch, as on the Farm's cow; reuse that
   machinery (`src/farmanimals.js`) rather than inventing a second one.
-- Text for a 9-year-old; no series words; borrowed-word tests untouched.
+- Text for a young reader; no series words; borrowed-word tests untouched.
 - Offline-first: nothing here contacts the database.
 - Two players: rides are simulated per device as the Farm's animals are,
   unless a shared ride clock is cheap (rides are deterministic in time, so

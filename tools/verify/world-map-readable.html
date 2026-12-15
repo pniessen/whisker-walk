@@ -1,0 +1,37 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Walk-around map: readable on a phone</title>
+<style>html,body{margin:0;background:#1c2431;font:16px system-ui;color:#f1e0c2}#host{position:fixed;inset:48px 8px 8px}h1{margin:0;padding:12px;font-size:18px}</style>
+<h1>Change place</h1>
+<div id="host" class="wm-frame wwm-host" data-wwm-host></div>
+<script>window.addEventListener('error', (e) => { document.body.insertAdjacentHTML('beforeend', '<pre style="color:#f88;white-space:pre-wrap">' + String(e.message) + '</pre>'); window.__ready = true; });</script>
+<script type="module">
+// The real walk-around map filling the screen, for pictures at a phone's, an iPad's and a desktop's size:
+//   node scripts/record-page.mjs --url "http://localhost:5199/tools/verify/world-map-readable.html?save=nine" --size 390x844 --out tools/verify/map-readable/x --shots rest,whole,point
+//   &save=fresh|nine (about nine places open, one more she can afford)  &style=board
+import { CATALOG } from '/src/progression.js';
+import { buildCat } from '/src/cat/model.js';
+import { createWalkMap } from '/src/worldwalk/index.js';
+
+const q = new URLSearchParams(location.search);
+const nine = q.get('save') === 'nine';
+const state = {
+  edition: 'canon', points: nine ? 160 : 0, area: nine ? 'park' : 'neighborhood',
+  walks: nine ? { neighborhood: 6, park: 3, docks: 1, fair: 2, farm: 1, seaside: 1, lighthouse: 1 } : {},
+  unlocked: { cats: ['tabby'], accessories: [], areas: nine ? ['neighborhood', 'park', 'fair', 'farm', 'docks', 'seaside', 'lighthouse'] : ['neighborhood'] },
+  equipped: { cat: 'tabby' }, jobs: { done: {}, last: {}, album: {} }, placeStories: {},
+};
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+const createScene = q.get('style') === 'board' ? (await import('/src/worldwalk/boardstyle.js')).boardScene() : undefined;
+const map = createWalkMap({ state, catalog: CATALOG, createScene, getIsTouch: () => innerWidth < 1100, makeCat: () => buildCat('tabby', {}), picture: (id) => `/places/${id}.jpg` });
+map.attach(document.getElementById('host'));
+window.__map = map;
+wait(2000).then(() => { window.__ready = true; });
+const click = (sel) => document.querySelector(sel)?.click();
+window.__shot = async (name) => {
+  if (name === 'whole') { click('[data-wwm-whole]'); await wait(2500); }
+  if (name === 'point') { document.querySelector('[data-wwm-stop="woods"]')?.focus(); await wait(500); }
+  return name;
+};
+</script>

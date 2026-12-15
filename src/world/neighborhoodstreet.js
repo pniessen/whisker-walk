@@ -17,6 +17,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { mulberry32 } from '../rng.js';
 import { withLocalUuids } from './localuuids.js';
 
+/** @typedef {ReturnType<typeof acc>} Acc */ /** @typedef {(hex: number, s?: number) => THREE.Color} ColourMaker */
 const TAU = Math.PI * 2;
 const ROAD_HALF = 2.5; // the gravel roads are 5 m wide
 const PAVE_EDGE = 2.6; // the roadside edge of a pavement (3.2 less half of 1.2)
@@ -33,9 +34,9 @@ const LEAF_TONES = Object.freeze([0xb89a4a, 0x9a8a3a, 0xc8a456, 0x8a6a34]);
 
 // ---- a small accumulator of indexed triangles with position, normal, uv and colour ----
 function acc() {
-  const pos = []; const nor = []; const uv = []; const col = []; const idx = [];
-  const v = (p, n, u, c) => { pos.push(p[0], p[1], p[2]); nor.push(n[0], n[1], n[2]); uv.push(u[0], u[1]); col.push(c.r, c.g, c.b); return pos.length / 3 - 1; };
-  const faceNormal = (a, b, c) => {
+  const pos = /** @type {number[]} */ ([]); const nor = /** @type {number[]} */ ([]); const uv = /** @type {number[]} */ ([]); const col = /** @type {number[]} */ ([]); const idx = /** @type {number[]} */ ([]);
+  const v = (/** @type {number[]} */ p, /** @type {number[]} */ n, /** @type {number[]} */ u, /** @type {THREE.Color} */ c) => { pos.push(p[0], p[1], p[2]); nor.push(n[0], n[1], n[2]); uv.push(u[0], u[1]); col.push(c.r, c.g, c.b); return pos.length / 3 - 1; };
+  const faceNormal = (/** @type {number[]} */ a, /** @type {number[]} */ b, /** @type {number[]} */ c) => {
     const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], wx = c[0] - a[0], wy = c[1] - a[1], wz = c[2] - a[2];
     const x = uy * wz - uz * wy, y = uz * wx - ux * wz, z = ux * wy - uy * wx; const l = Math.hypot(x, y, z) || 1;
     return [x / l, y / l, z / l];
@@ -43,7 +44,7 @@ function acc() {
   return {
     // One triangle. `face` is the way it should face: the winding is turned to match it, and the lighting normal is
     // `n` (default the face itself). `cs` three colours, `uvs` three [u, v].
-    tri(a, b, c, cs, face, uvs = [[0, 0], [1, 0], [0, 1]], n = /** @type {number[] | null} */ (null)) {
+    tri(/** @type {number[]} */ a, /** @type {number[]} */ b, /** @type {number[]} */ c, /** @type {THREE.Color[]} */ cs, /** @type {number[] | null | undefined} */ face, uvs = [[0, 0], [1, 0], [0, 1]], n = /** @type {number[] | null} */ (null)) {
       const f = faceNormal(a, b, c);
       if (face && f[0] * face[0] + f[1] * face[1] + f[2] * face[2] < 0) {
         const nn = n ?? [-f[0], -f[1], -f[2]];
@@ -68,25 +69,25 @@ function acc() {
 
 const UP = [0, 1, 0];
 const WHITE = new THREE.Color(1, 1, 1);
-const rgb = (hex, k = 1) => new THREE.Color().setHex(hex).multiplyScalar(k);
-const grey = (k) => new THREE.Color(k, k, k);
+const rgb = (/** @type {number} */ hex, k = 1) => new THREE.Color().setHex(hex).multiplyScalar(k);
+const grey = (/** @type {number} */ k) => new THREE.Color(k, k, k);
 const UV0 = [[0, 0], [0, 0], [0, 0]];
 
 // Append `extra` (world space, indexed, position/normal/uv/color) to a mesh own geometry in place, so the geometry
 // object, its `parameters` and everything reading them (grass footprints, paw prints) are the ones they were.
-function appendWorld(mesh, extra) {
+function appendWorld(/** @type {THREE.Mesh} */ mesh, /** @type {THREE.BufferGeometry} */ extra) {
   mesh.updateMatrix();
   extra.applyMatrix4(mesh.matrix.clone().invert());
   const g = mesh.geometry;
   const base = g.attributes.position.count;
-  const join = (name, size) => {
+  const join = (/** @type {string} */ name, /** @type {number} */ size) => {
     const a = g.attributes[name]; const b = extra.attributes[name];
     const out = new Float32Array(a.array.length + b.array.length);
     out.set(a.array); out.set(b.array, a.array.length);
     g.setAttribute(name, new THREE.BufferAttribute(out, size));
   };
   join('position', 3); join('normal', 3); join('uv', 2); join('color', 3);
-  const oi = g.index.array; const ei = extra.index.array;
+  const oi = /** @type {THREE.BufferAttribute} */ (g.index).array; const ei = /** @type {THREE.BufferAttribute} */ (extra.index).array;
   const ni = new Uint32Array(oi.length + ei.length);
   ni.set(oi); for (let i = 0; i < ei.length; i++) ni[oi.length + i] = ei[i] + base;
   g.setIndex(new THREE.BufferAttribute(ni, 1));
@@ -104,11 +105,11 @@ export function edgeRuns() {
   return runs;
 }
 // world point on a street: `across` from its centre line, `along` it, height y
-const worldAt = (axis) => (axis === 'z' ? (c, l, y) => [c, y, l] : (c, l, y) => [l, y, c]);
+const worldAt = (/** @type {string} */ axis) => (axis === 'z' ? (/** @type {number} */ c, /** @type {number} */ l, /** @type {number} */ y) => [c, y, l] : (/** @type {number} */ c, /** @type {number} */ l, /** @type {number} */ y) => [l, y, c]);
 
 // Kerb stones along the roadside edge of each pavement (into the pavement meshes, keyed `${axis}${s}`, inside their own
 // width), and the gutter strip between road and stones (into the lawn).
-function drawKerbs(accs, lawnAcc, plinth) {
+function drawKerbs(/** @type {(axis: string, s: number) => Acc} */ accs, /** @type {Acc} */ lawnAcc, /** @type {THREE.Color} */ plinth) {
   const rng = mulberry32(0x6b657262); // 'kerb'
   let n = 0;
   for (const r of edgeRuns()) {
@@ -140,7 +141,7 @@ function drawKerbs(accs, lawnAcc, plinth) {
 
 // Grass blades and a few daisies along the pavement outer edges (into the lawn). `k` turns a wanted colour into the
 // vertex colour that makes it under the lawn own material colour and tile.
-function drawFringe(a, k) {
+function drawFringe(/** @type {Acc} */ a, /** @type {ColourMaker} */ k) {
   const rng = mulberry32(0x66726e67); // 'frng'
   const cars = [[4, -35], [-4, 20]];
   let tufts = 0;
@@ -179,7 +180,7 @@ function drawFringe(a, k) {
 }
 
 // A soil bed with edging stones under each flower patch (into the lawn).
-function drawBeds(a, k, spots) {
+function drawBeds(/** @type {Acc} */ a, /** @type {ColourMaker} */ k, /** @type {{ x: number, z: number }[]} */ spots) {
   const rng = mulberry32(0x62656473); // 'beds'
   for (const { x, z } of spots) {
     const r = 0.82 + rng() * 0.12;
@@ -209,7 +210,7 @@ function drawBeds(a, k, spots) {
 }
 
 // Worn earth and fallen leaves at the street trees (into the lawn).
-function drawTreeFeet(a, k, trees) {
+function drawTreeFeet(/** @type {Acc} */ a, /** @type {ColourMaker} */ k, /** @type {number[][]} */ trees) {
   const rng = mulberry32(0x74726565); // 'tree'
   for (const [x, z] of trees) {
     const earth = k(0x7a6a3c), earthDark = k(0x6a5a34);
@@ -223,7 +224,7 @@ function drawTreeFeet(a, k, trees) {
       const lx = x + Math.cos(ang) * d, lz = z + Math.sin(ang) * d, y = 0.017 + (i % 3) * 0.001;
       const yaw = rng() * TAU, s = 0.07 + rng() * 0.05;
       const c = k(LEAF_TONES[Math.floor(rng() * LEAF_TONES.length)], 0.9 + rng() * 0.2);
-      const p = (aa, rr) => [lx + Math.cos(yaw + aa) * rr, y, lz + Math.sin(yaw + aa) * rr];
+      const p = (/** @type {number} */ aa, /** @type {number} */ rr) => [lx + Math.cos(yaw + aa) * rr, y, lz + Math.sin(yaw + aa) * rr];
       a.tri(p(0, s), p(2.4, s * 0.7), p(-2.4, s * 0.7), [c, c, c], UP, UV0, UP);
     }
   }
@@ -236,9 +237,9 @@ const bakeMatrix = new THREE.Matrix4();
 const bakeQuat = new THREE.Quaternion();
 const bakeEuler = new THREE.Euler();
 // The own geometry of the mesh (at its own position, rotation and scale) plus `more`: [{ geo, pos, rot, scale }] in the group space.
-function bake(mesh, more, own = true) {
-  const list = [];
-  const put = (geo, pos, rot, scale) => {
+function bake(/** @type {THREE.Mesh} */ mesh, /** @type {{ geo: THREE.BufferGeometry, pos: number[], rot?: number[], scale?: number[] }[]} */ more, own = true) {
+  const list = /** @type {THREE.BufferGeometry[]} */ ([]);
+  const put = (/** @type {THREE.BufferGeometry} */ geo, /** @type {number[]} */ pos, /** @type {number[]} */ rot, /** @type {number[]} */ scale) => {
     let g = geo.clone();
     if (g.index) g = g.toNonIndexed(); // one layout for every piece, so they merge
     bakeMatrix.compose(new THREE.Vector3(.../** @type {[number, number, number]} */ (pos)), bakeQuat.setFromEuler(bakeEuler.set(.../** @type {[number, number, number]} */ (rot))), new THREE.Vector3(.../** @type {[number, number, number]} */ (scale)));
@@ -250,7 +251,7 @@ function bake(mesh, more, own = true) {
   for (const m of more) put(m.geo, m.pos, m.rot ?? [0, 0, 0], m.scale ?? [1, 1, 1]);
   return mergeGeometries(list, false);
 }
-function settle(mesh, geo) {
+function settle(/** @type {THREE.Mesh} */ mesh, /** @type {THREE.BufferGeometry} */ geo) {
   mesh.geometry.dispose();
   mesh.geometry = geo;
   mesh.position.set(0, 0, 0); mesh.rotation.set(0, 0, 0); mesh.scale.set(1, 1, 1);
@@ -261,13 +262,13 @@ function settle(mesh, geo) {
 // each of the four that stand wide apart, the stalks differ in height, and a ring of leaf blades sits at the foot. The twelve meshes of a
 // patch (six blooms, six stems) become five: one per colour, and the stems with the leaves.
 let bloomGeo = /** @type {THREE.IcosahedronGeometry | null} */ (null);
-function dressFlowers(g, rng) {
+function dressFlowers(/** @type {THREE.Group} */ g, /** @type {() => number} */ rng) {
   if (g.children.length !== 12) return;
-  const kids = g.children.slice();
+  const kids = /** @type {THREE.Mesh[]} */ (g.children).slice();
   const colourMeshes = [kids[0], kids[2], kids[4], kids[6]];
   const stemMesh = kids[1];
   bloomGeo ??= new THREE.IcosahedronGeometry(0.075, 0);
-  const bloomsOf = colourMeshes.map(() => /** @type {{ geo: THREE.BufferGeometry | null, pos: number[], rot: number[], scale: number[] }[]} */ ([]));
+  const bloomsOf = colourMeshes.map(() => /** @type {{ geo: THREE.BufferGeometry, pos: number[], rot: number[], scale: number[] }[]} */ ([]));
   for (let i = 0; i < 6; i++) { // the six that were there, in their places
     const m = kids[i * 2];
     bloomsOf[i % 4].push({ geo: bloomGeo, pos: m.position.toArray(), rot: [i, i * 2, 0], scale: [1, 1, 1] });
@@ -308,10 +309,10 @@ function dressFlowers(g, rng) {
 }
 
 // Mailbox: a footing block at the post foot, a cap, a flag arm and flag on the side of the box (its own blue), a lip along its front.
-function dressMailbox(g) {
+function dressMailbox(/** @type {THREE.Group} */ g) {
   if (g.children.length !== 2) return;
-  const [post, box] = g.children;
-  const b = (w, h, d) => new THREE.BoxGeometry(w, h, d);
+  const [post, box] = /** @type {THREE.Mesh[]} */ (g.children);
+  const b = (/** @type {number} */ w, /** @type {number} */ h, /** @type {number} */ d) => new THREE.BoxGeometry(w, h, d);
   const postGeo = bake(post, [{ geo: b(0.17, 0.1, 0.17), pos: [0, 0.05, 0] }, { geo: b(0.13, 0.05, 0.13), pos: [0, 0.97, 0] }]);
   const boxGeo = bake(box, [
     { geo: b(0.022, 0.13, 0.07), pos: [0.162, 1.2, 0.1] }, { geo: b(0.022, 0.03, 0.1), pos: [0.162, 1.14, 0.1] },
@@ -322,10 +323,10 @@ function dressMailbox(g) {
 
 // Lamp post: a cast base that flares to the ground, a cap under the globe, a finial over it; the globe takes fewer
 // segments (it was 288 triangles) and stays its own mesh with its own glow.
-function dressLamp(g) {
+function dressLamp(/** @type {THREE.Group} */ g) {
   if (g.children.length !== 2) return;
-  const [pole, globe] = g.children;
-  const lathe = (pts, segs) => new THREE.LatheGeometry(pts.map(([r, y]) => new THREE.Vector2(r, y)), segs);
+  const [pole, globe] = /** @type {THREE.Mesh[]} */ (g.children);
+  const lathe = (/** @type {number[][]} */ pts, /** @type {number} */ segs) => new THREE.LatheGeometry(pts.map(([r, y]) => new THREE.Vector2(r, y)), segs);
   const geo = bake(pole, [
     { geo: lathe([[0.17, 0], [0.17, 0.05], [0.115, 0.14], [0.092, 0.3], [0.115, 0.32], [0.115, 0.37], [0.07, 0.38]], 8), pos: [0, 0, 0] },
     { geo: lathe([[0.07, 0], [0.13, 0.03], [0.14, 0.07], [0.09, 0.1]], 8), pos: [0, 3.02, 0] },
@@ -337,12 +338,12 @@ function dressLamp(g) {
 }
 
 // What to dress: the refs neighborhood.js built. `lawn` is the ground mesh, `pavements` keyed by axis ('z', 'x') and side.
-export function dressStreet({ lawn, pavements, flowers, mailboxes, lamps, trees }) {
+export function dressStreet(/** @type {{ lawn: THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial>, pavements: Record<string, THREE.Mesh>, flowers: THREE.Group[], mailboxes: THREE.Group[], lamps: THREE.Group[], trees: number[][] }} */ { lawn, pavements, flowers, mailboxes, lamps, trees }) {
   return withLocalUuids('neighborhood-street-uuids', () => {
-    const kerbAcc = new Map();
-    const getKerb = (axis, s) => { const key = axis + s; if (!kerbAcc.has(key)) kerbAcc.set(key, acc()); return kerbAcc.get(key); };
+    const kerbAcc = /** @type {Map<string, Acc>} */ (new Map());
+    const getKerb = (/** @type {string} */ axis, /** @type {number} */ s) => { const key = axis + s; if (!kerbAcc.has(key)) kerbAcc.set(key, acc()); return /** @type {Acc} */ (kerbAcc.get(key)); };
     const lc = lawn.material.color;
-    const k = (hex, s = 1) => { const c = new THREE.Color().setHex(hex); return new THREE.Color(c.r * s / (lc.r * 0.955), c.g * s / (lc.g * 0.955), c.b * s / (lc.b * 0.955)); };
+    const k = (/** @type {number} */ hex, s = 1) => { const c = new THREE.Color().setHex(hex); return new THREE.Color(c.r * s / (lc.r * 0.955), c.g * s / (lc.g * 0.955), c.b * s / (lc.b * 0.955)); };
     const la = acc();
     drawKerbs(getKerb, la, k(0x95917f));
     for (const [key, a] of kerbAcc) appendWorld(pavements[key], a.geometry());

@@ -90,41 +90,41 @@ const GLOW_DECAY = 2;
 export const CAVE_SHOW_R = 12;
 export const CAVE_SHOW_DY = 3;
 
-const rectDist = (r, x, z) => Math.hypot(Math.max(r.minX - x, 0, x - r.maxX), Math.max(r.minZ - z, 0, z - r.maxZ));
+const rectDist = (/** @type {{ minX: number, maxX: number, minZ: number, maxZ: number }} */ r, /** @type {number} */ x, /** @type {number} */ z) => Math.hypot(Math.max(r.minX - x, 0, x - r.maxX), Math.max(r.minZ - z, 0, z - r.maxZ));
 
 // Whether a cave's insides are drawn with her cat at (x, z) on ground groundY.
-export function interiorShown(cave, x, z, groundY) {
+export function interiorShown(/** @type {import('./types/festivalfinds.js').CaveRecord} */ cave, /** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ groundY) {
   if (Math.abs(groundY - cave.y) > CAVE_SHOW_DY) return false;
   for (const r of cave.rects) if (rectDist(r, x, z) <= CAVE_SHOW_R) return true;
   return false;
 }
 
 // The light factor at a depth: 1 outside, DARK_FLOOR at the far end.
-export function darkFor(depth) {
+export function darkFor(/** @type {number} */ depth) {
   return 1 - (1 - DARK_FLOOR) * depth;
 }
 
 // The depth a light factor stands for (darkFor's inverse).
-const depthFor = (dark) => (1 - dark) / (1 - DARK_FLOOR);
+const depthFor = (/** @type {number} */ dark) => (1 - dark) / (1 - DARK_FLOOR);
 
 // The image-based light's factor at a depth: 1 outside, ENV_DARK_FLOOR at the far end.
-const envFor = (depth) => 1 - (1 - ENV_DARK_FLOOR) * depth;
+const envFor = (/** @type {number} */ depth) => 1 - (1 - ENV_DARK_FLOOR) * depth;
 
 // `value` moved toward `target` by at most `up` (rising) or `down` (falling).
-function approach(value, target, up, down) {
+function approach(/** @type {number} */ value, /** @type {number} */ target, /** @type {number} */ up, /** @type {number} */ down) {
   if (target > value) return Math.min(target, value + up);
   return Math.max(target, value - down);
 }
 
-function smoothstep(e0, e1, x) {
+function smoothstep(/** @type {number} */ e0, /** @type {number} */ e1, /** @type {number} */ x) {
   const k = Math.min(1, Math.max(0, (x - e0) / (e1 - e0)));
   return k * k * (3 - 2 * k);
 }
 
 // 0 on the floor, 1 from y 10: how high she is, for shade and the ambience.
-const highFor = (groundY) => smoothstep(SHADE_LOW, SHADE_HIGH, groundY);
+const highFor = (/** @type {number} */ groundY) => smoothstep(SHADE_LOW, SHADE_HIGH, groundY);
 
-export function shadeFor(groundY, dusk = false) {
+export function shadeFor(/** @type {number} */ groundY, dusk = false) {
   const floor = dusk ? SHADE_FLOOR_DUSK : SHADE_FLOOR;
   return floor + (1 - floor) * highFor(groundY);
 }
@@ -132,13 +132,13 @@ export function shadeFor(groundY, dusk = false) {
 // Scales a light that someone else may also write. `state` is
 // { base, written }: if the light no longer holds what we last wrote, someone
 // else (weather's rainbow, dusk) set it, and that value is the new base.
-export function composeIntensity(state, light, factor) {
+export function composeIntensity(/** @type {{ base: number, written: number }} */ state, /** @type {{ intensity: number }} */ light, /** @type {number} */ factor) {
   if (light.intensity !== state.written) state.base = light.intensity;
   light.intensity = state.base * factor;
   state.written = light.intensity;
 }
 
-const lightState = (light) => ({ base: light.intensity, written: light.intensity });
+const lightState = (/** @type {{ intensity: number }} */ light) => ({ base: light.intensity, written: light.intensity });
 
 // --- Birds ------------------------------------------------------------------
 // Each bird circles a centre over the gorge at radius r (9-14 m), turning at w
@@ -167,7 +167,7 @@ function birdGeometry() {
   return g;
 }
 
-function createBirds(scene) {
+function createBirds(/** @type {THREE.Scene} */ scene) {
   const mesh = new THREE.InstancedMesh(birdGeometry(), litMaterial(0x3a3028, { side: THREE.DoubleSide }), BIRDS.length);
   mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
   mesh.castShadow = false;
@@ -177,7 +177,7 @@ function createBirds(scene) {
   mesh.name = 'gorgeBirds';
   const dummy = new THREE.Object3D();
 
-  function place(t) {
+  function place(/** @type {number} */ t) {
     BIRDS.forEach((b, i) => {
       const a = b.phase + b.dir * b.w * t;
       dummy.position.set(b.cx + b.r * Math.cos(a), GORGE_BIRD_Y + BIRD_BOB * Math.sin(0.4 * t + b.phase), b.cz + b.r * Math.sin(a));
@@ -204,7 +204,7 @@ function createBirds(scene) {
 
 // The warm glow round her cat (C3). Never a shadow: castShadow stays false,
 // and the caster sweep (render/rig.js) only ever touches meshes.
-function createGlow(scene) {
+function createGlow(/** @type {THREE.Scene} */ scene) {
   const glow = new THREE.PointLight(0xffd9a8, 0, GLOW_DISTANCE, GLOW_DECAY);
   glow.castShadow = false;
   glow.name = 'caveGlow';
@@ -221,7 +221,7 @@ function createGlow(scene) {
 // the walk's weather (setSheltered); without it the shelter is skipped.
 // `interiors` are the caves' inside groups, each with userData.caveId.
 // update(dt, t, catPos, camera, session): `camera` (its position) for the shelter; the session for couch play's second cat.
-export function createGorgeLife({ scene, sun, fill, ground, reducedMotion = false, audio = /** @type {{ setAmbientMix: (mix: { high: number, cave: number }) => void } | null} */ (null), caves = /** @type {{ id: string }[] | null} */ (null), weather = /** @type {{ setSheltered: (on: boolean) => void } | null} */ (null), interiors = [], dusk = false }) {
+export function createGorgeLife(/** @type {{ scene: THREE.Scene, sun: THREE.Light, fill: THREE.Light, ground: import('./types/festivalfinds.js').GorgeGround, reducedMotion?: boolean, audio?: import('./types/festivalfinds.js').GorgeFriend | null, caves?: import('./types/festivalfinds.js').CaveRecord[] | null, weather?: import('./types/festivalfinds.js').GorgeWeather | null, interiors?: THREE.Object3D[], dusk?: boolean }} */ { scene, sun, fill, ground, reducedMotion = false, audio = /** @type {{ setAmbientMix: (mix: { high: number, cave: number }) => void } | null} */ (null), caves = /** @type {import('./types/festivalfinds.js').CaveRecord[] | null} */ (null), weather = /** @type {{ setSheltered: (on: boolean) => void } | null} */ (null), interiors = /** @type {THREE.Object3D[]} */ ([]), dusk = false }) {
   const sunState = lightState(sun);
   const fillState = lightState(fill);
   // scene.environmentIntensity as a light, so composeIntensity can scale it.
@@ -240,9 +240,9 @@ export function createGorgeLife({ scene, sun, fill, ground, reducedMotion = fals
   let started = false;
   let mixTimer = 0;
   // Each inside with its cave record.
-  const insides = interiors
-    .map((group) => ({ group, cave: (caves ?? []).find((c) => c.id === group.userData.caveId) }))
-    .filter((p) => p.cave);
+  const insides = /** @type {{ group: THREE.Object3D, cave: import('./types/festivalfinds.js').CaveRecord }[]} */ (interiors
+    .map((group) => ({ group, cave: (caves ?? []).find((/** @type {{ id: string }} */ c) => c.id === group.userData.caveId) }))
+    .filter((p) => p.cave));
 
   function light() {
     composeIntensity(sunState, sun, shade * dark);
@@ -254,7 +254,7 @@ export function createGorgeLife({ scene, sun, fill, ground, reducedMotion = fals
     get shade() { return shade; },
     // How deep she is, eased: the depth the light factor stands for.
     get depth() { return depthFor(dark); },
-    update(dt, t, one, camera, session) {
+    update(/** @type {number} */ dt, /** @type {number} */ t, /** @type {import('./types/festivalfinds.js').PointXYZ} */ one, /** @type {{ position: import('./types/festivalfinds.js').PointXYZ } | null | undefined} */ camera, /** @type {import('./types/festivalfinds.js').GorgeSession | null | undefined} */ session) {
       // couch play: the light, the glow and the crystals follow whichever of the two cats is deeper in a cave (a partner marked `local`, src/coop/second.js)
       let catPos = one;
       const list = session?.remotes?.list;

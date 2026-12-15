@@ -2,7 +2,8 @@
 // good cloud save.
 //   1. A device that starts fresh (its save failed to load, a newer version's save it must keep, or
 //      another tab took over) neither catches up nor pushes, and a failed load forgets the sync base
-//      so the next page load merges the cloud in rather than writing over it.
+//      so the next page load merges the cloud in rather than writing over it. The same for a linked
+//      device whose save key has vanished.
 //   2. A save newer only by its format number is kept untouched on the device (played in memory,
 //      never written), and nothing is pushed while this device holds a save of a higher format.
 // A fake cloud with revisions, real progressions over fake storage. Nothing here reaches a network.
@@ -114,6 +115,60 @@ describe('a device that starts fresh never pushes over the cloud', () => {
     const r = await everySync(dev);
     expect(r.ok).toBe(true);
     expect(srv.payload.save.lifetimePoints).toBe(503);
+  });
+});
+
+describe('a linked device whose save key has vanished', () => {
+  it('plays fresh and held: no catch-up, no push, the cloud keeps the good save', async () => {
+    const srv = server();
+    const st = storageWith(null);
+    const dev = device(srv, st);
+    dev.progression.addPoints(3); // writes the fresh save: the hold stays for this page
+    const r = await everySync(dev);
+    expect(srv.writes).toBe(0);
+    expect(srv.payload.save.lifetimePoints).toBe(500);
+    expect(r.ok).toBe(false);
+    expect(readBase(st).rev).toBe(null);
+  });
+  it.each([['after play', 3], ['with no play at all', 0]])('the next page load merges the cloud in, %s', async (_when, paws) => {
+    const srv = server();
+    const st = storageWith(null);
+    const first = device(srv, st);
+    if (paws) first.progression.addPoints(paws);
+    const next = device(srv, st);
+    expect(next.progression.syncHeld).toBe(false);
+    expect(await next.sync.catchUp()).toBe('caught');
+    for (const save of [next.progression.state, JSON.parse(st.getItem(KEY)), srv.payload.save]) {
+      expect(save.petName).toBe('Pickle');
+      expect(save.lifetimePoints).toBe(500);
+    }
+  });
+  it('the next page load takes the cloud\'s choices, not the fresh save\'s defaults', async () => {
+    const srv = server();
+    const chosen = {
+      equipped: { cat: 'black', collar: 'bell' }, area: 'park', den: { owned: ['rug'], placed: { 'rug-spot': 'rug' } },
+      mapMode: 'turn', wordSet: 'on',
+    };
+    srv.payload.save = JSON.parse(JSON.stringify(sanitizeSave({
+      ...GOOD(), ...chosen, changedAt: Date.now() - 1000,
+      unlocked: { cats: ['tabby', 'black'], accessories: ['bell'], areas: ['park'] },
+    })));
+    const st = storageWith(null);
+    device(srv, st); // held: the fresh save is written, nothing is sent
+    const next = device(srv, st);
+    expect(next.progression.state.changedAt).toBe(0);
+    expect(await next.sync.catchUp()).toBe('caught');
+    for (const save of [next.progression.state, JSON.parse(st.getItem(KEY)), srv.payload.save]) {
+      expect(save).toMatchObject({ ...chosen, points: 120, lifetimePoints: 500 });
+    }
+  });
+  it('a device with no link and no base is not held and saves as before', () => {
+    const st = memoryStorage({}, { removeItem: true });
+    const p = createProgression(st);
+    expect(p.syncHeld).toBe(false);
+    expect(st.getItem(KEY)).toBe(null); // nothing is written until she plays
+    p.addPoints(3);
+    expect(JSON.parse(st.getItem(KEY)).lifetimePoints).toBe(3);
   });
 });
 

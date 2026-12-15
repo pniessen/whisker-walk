@@ -9,12 +9,17 @@ import { makeDom, makeRig } from './helpers/joblive.js';
 stubCanvasDocument();
 const { MOMENTS, TWO_GIVE_UP, createTwoRule } = await import('../src/jobs/needstwo.js');
 const { needsTwoOn, needsTwoField, needsTwoAgreed, setNeedsTwoForced } = await import('../src/jobs/needstwoflag.js');
-const { loadTwo, jobTwoKit, RECIPES_BY_PLACE } = await import('../src/jobs/places/registry.js');
+const { loadTwo, loadPlace, jobTwoKit, RECIPES_BY_PLACE } = await import('../src/jobs/places/registry.js');
 const { startJob } = await import('../src/jobs/live.js');
 const { createJobSet } = await import('../src/jobs/notice.js');
 const { isWalkableAt } = await import('../src/player.js');
 const places = { farm: await import('../src/world/farm.js'), docks: await import('../src/world/docks.js'), park: await import('../src/world/park.js') };
+// Venice (S4): its two-cat moments, its recipes and its stage (the place is built only after its stage loads)
+const { loadVeniceStages } = await import('../src/world/venicestages.js');
+await loadVeniceStages();
+places.venice = await import('../src/world/venice.js');
 await loadTwo();
+await loadPlace('venice');
 
 const recipeOf = (id) => { const r = RECIPES_BY_PLACE[id.split('-')[0]].find((x) => x.id === id); return typeof r.resolve === 'function' ? r.resolve(1) : r; };
 const at = (p) => ({ x: p.x, y: 0, z: p.z });
@@ -38,12 +43,34 @@ describe('the rule', () => {
     expect(rule.step(0.6, [a, b]).done).toBe(false);
   });
   it('gives up in the end', () => { expect(run([], TWO_GIVE_UP + 1).gaveUp).toBe(true); });
+  it('answers, step for step, as the plain rule does over a few hundred steps of cats coming and going', () => {
+    const rule = createTwoRule(m);
+    const spots = [...m.marks.map(at), { ...at(m.marks[A]), y: 3 }, { x: 0, y: 0, z: 0 }];
+    let n = 7, held = 0, waited = 0, cats = [], kept = rule.step(0, []).taken, solved = 0;
+    const roll = (k) => { n = (n * 48271) % 2147483647; return n % k; };
+    for (let step = 0; step < 600; step++) {
+      if (step % 15 === 0) cats = Array.from({ length: roll(4) }, () => spots[roll(spots.length)]);
+      const on = (c, p) => Math.hypot(c.x - p.x, c.z - p.z) <= 0.9 && c.y <= 1; // the rule as it was first written
+      const who = m.marks.map((p) => cats.map((c, i) => (on(c, p) ? i : -1)).filter((i) => i >= 0));
+      held = who[0].some((i) => who[1].some((j) => i !== j)) ? held + 0.2 : 0;
+      waited += 0.2;
+      const before = kept, was = [...before];
+      const r = rule.step(0.2, cats);
+      expect(r, `step ${step}`).toEqual({ taken: who.map((w) => w.length > 0), done: held >= m.hold, gaveUp: waited >= TWO_GIVE_UP });
+      expect(before, 'a kept answer is never changed under the keeper').toEqual(was);
+      if (r.taken[0] === was[0] && r.taken[1] === was[1]) expect(r.taken).toBe(before);
+      kept = r.taken;
+      if (r.done) solved += 1;
+    }
+    expect(solved).toBeGreaterThan(0);
+    expect(waited).toBeGreaterThan(TWO_GIVE_UP);
+  });
 });
 
 describe('the three places', () => {
-  it('are three jobs in three places, never at the first step, with the marks within couch reach (under the 8 m follow)', () => {
+  it('are one job in each of four places (Docks, Farm, Park, Venice), never at the first step, with the marks within couch reach (under the 8 m follow)', () => {
     const ids = Object.keys(MOMENTS);
-    expect(new Set(ids.map((i) => i.split('-')[0])).size).toBe(3);
+    expect(new Set(ids.map((i) => i.split('-')[0])).size).toBe(4);
     for (const id of ids) {
       const m = MOMENTS[id];
       expect(m.step).toBeGreaterThan(0);

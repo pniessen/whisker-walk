@@ -6,17 +6,39 @@ import { BUD, BY_BUD, CAN_AT } from './spots.js';
 /** @typedef {import('../cuestory.js').Cue} Cue */
 const d2 = (/** @type {Pt} */ a, /** @type {Pt} */ b) => Math.hypot(a.x - b.x, a.z - b.z);
 
+// Asked every frame, so one cue of each kind (and its take points) is made once and filled in. A goal is a point that does not move,
+// or Teasel herself (the engine keeps it past this frame); a `take` list is read at once.
+const FOLLOW = { key: 'follow', goal: /** @type {Pt} */ (BY_BUD), n: 0 };
+const WATER = { key: '', goal: BUD, n: 0 };
+const CAN = { key: '', goal: CAN_AT, take: [CAN_AT], n: 0 };
+const FLUFF = { key: '', goal: /** @type {Pt} */ (BY_BUD), take: /** @type {{ x: number, z: number, up: number }[]} */ ([]), n: 0 };
+const SIT = { key: 'sit', goal: BY_BUD, beat: false };
+/** @type {typeof FLUFF.take} */
+const points = [];
+
 /**
  * @param {{ no: number, teasel: Pt, ahead: Pt, held: boolean, high: { x: number, z: number, y: number }[], trips: number }} n @param {Pt} cat
- * @returns {Cue | null}
+ * @returns {Cue | null} the same object for the same kind of step: read it at once
  */
 export function bloomCue({ no, teasel, ahead, held, high, trips }, cat) {
-  if (no === 0) return { key: 'follow', goal: { x: ahead.x, z: ahead.z }, n: Math.round(d2(ahead, BY_BUD)) };
-  if (no === 1) return held ? { key: `water-${trips}`, goal: { x: BUD.x, z: BUD.z }, n: trips } : { key: `can-${trips}`, goal: { x: CAN_AT.x, z: CAN_AT.z }, take: [{ x: CAN_AT.x, z: CAN_AT.z }], n: trips };
-  if (no === 2) {
-    const sorted = [...high].sort((a, b) => d2(a, cat) - d2(b, cat));
-    return { key: `fluffs-${high.length}`, goal: sorted[0] ? { x: sorted[0].x, z: sorted[0].z } : { x: teasel.x, z: teasel.z }, take: high.map((f) => ({ x: f.x, z: f.z, up: f.y })), n: 3 - high.length };
+  if (no === 0) { FOLLOW.goal = ahead; FOLLOW.n = Math.round(d2(ahead, BY_BUD)); return FOLLOW; }
+  if (no === 1) {
+    const c = held ? WATER : CAN;
+    c.key = held ? `water-${trips}` : `can-${trips}`; c.n = trips;
+    return c;
   }
-  if (no === 3) return { key: 'sit', goal: { x: BY_BUD.x, z: BY_BUD.z }, beat: false };
+  if (no === 2) {
+    let near = /** @type {Pt | null} */ (null), i = 0;
+    for (const f of high) {
+      if (!near || d2(f, cat) < d2(near, cat)) near = f;
+      const p = (points[i] ??= { x: 0, z: 0, up: 0 });
+      p.x = f.x; p.z = f.z; p.up = f.y;
+      FLUFF.take[i++] = p;
+    }
+    FLUFF.take.length = i;
+    FLUFF.key = `fluffs-${high.length}`; FLUFF.goal = near ?? teasel; FLUFF.n = 3 - high.length;
+    return FLUFF;
+  }
+  if (no === 3) return SIT;
   return null;
 }

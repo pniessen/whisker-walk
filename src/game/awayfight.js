@@ -45,8 +45,8 @@ const GLANCE_LOOK = 0.9;     // s a cat that lets her pass looks at her
 const GLANCE_TURN = 0.8;     // s it then turns (and, wary, steps) away
 const WARY_SPEED = 1.2;      // m/s of a wary cat's steps back
 
-const smooth = (u) => u * u * (3 - 2 * u);
-const yawToward = (x, z, tx, tz) => Math.atan2(tx - x, tz - z) + Math.PI;
+const smooth = (/** @type {number} */ u) => u * u * (3 - 2 * u);
+const yawToward = (/** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ tx, /** @type {number} */ tz) => Math.atan2(tx - x, tz - z) + Math.PI;
 
 // opts:
 //   clanCats      the walk's clan cats (clancats.js): list, setLead.
@@ -69,21 +69,22 @@ export function createAwayFoes({
   measure = () => null, setScars = () => {},
 }) {
   const T = terrain && !terrain.flat ? terrain : null;
-  const groundY = (x, z) => (typeof terrain?.y === 'function' ? terrain.y(x, z) : 0);
-  let active = /** @type {{ id: string, name: string, clan: string, group: { position: { x: number, y: number, z: number } } } | null} */ (null);        // the challenger, or null
+  const groundY = (/** @type {number} */ x, /** @type {number} */ z) => (typeof terrain?.y === 'function' ? terrain.y(x, z) : 0);
+  let active = /** @type {import('../types/gamefights.js').AwayCat | null} */ (null);        // the challenger, or null
   let mode = 'idle';        // 'idle' | 'ask' | 'fight' | 'after' | 'scamper'
   let face = /** @type {{ x: number, z: number } | null} */ (null);          // who a fighting cat faces
   let stage = /** @type {{ pose: string, x: number, z: number, y: number, pitch: number, roll: number } | null} */ (null);         // the fight's staging of it
   let pendingChase = false; // chaseNow(): the chase-off on the next update
   let idleT = 0;            // s the challenger has stood with no offer up
   let sc = /** @type {{ fx: number, fz: number, tx: number, tz: number, t: number, dur: number } | null} */ (null);            // the scamper
-  let lastCat = null;
+  let lastCat = /** @type {import('../types/render.js').XZ | null} */ (null);
   const glances = new Map(); // cat -> { t, wary, done }
   const out = { pose: 'follow', speed: 0, lift: 0, staged: false };
   const spot = { x: 0, z: 0 };
-  const byId = (id) => clanCats.list.find((c) => c.id === id) ?? null;
+  const byId = (/** @type {string} */ id) => clanCats.list.find((/** @type {import('../types/gamefights.js').AwayCat} */ c) => c.id === id) ?? null;
 
   // A led cat's step toward (or, sign -1, away from) a point, on clan ground.
+  /** @param {import('../types/gamefights.js').AwayCat} c @param {import('../types/gamefights.js').HoldStep} holdStep @param {number} ux @param {number} uz @param {number} len */
   function stepBy(c, holdStep, ux, uz, len) {
     const p = c.group.position;
     spot.x = p.x + ux * len;
@@ -96,6 +97,7 @@ export function createAwayFoes({
   }
 
   // The challenger, each frame (clancats.js calls this for a led cat).
+  /** @param {import('../types/gamefights.js').AwayCat} c @param {number} dt @param {import('../types/render.js').XZ | null | undefined} catPos @param {import('../types/gamefights.js').HoldStep} holdStep */
   function lead(c, dt, catPos, holdStep) {
     const g = c.group;
     const p = g.position;
@@ -138,10 +140,10 @@ export function createAwayFoes({
 
   // A cat that lets her pass: it looks at her, then turns away (a wary one,
   // after she has won a fight, flinches and steps back), and walks home.
-  function startGlance(c, wary) {
+  function startGlance(/** @type {import('../types/gamefights.js').AwayCat} */ c, /** @type {boolean} */ wary) {
     const gl = { t: 0, wary, done: false };
     const res = { pose: 'follow', speed: 0, lift: 0, staged: false };
-    const fn = (cat, dt, catPos, holdStep) => {
+    const fn = (/** @type {import('../types/gamefights.js').AwayCat} */ cat, /** @type {number} */ dt, /** @type {import('../types/render.js').XZ | null | undefined} */ catPos, /** @type {import('../types/gamefights.js').HoldStep} */ holdStep) => {
       if (dt > 0) gl.t += dt;
       const g = cat.group;
       const p = g.position;
@@ -166,7 +168,7 @@ export function createAwayFoes({
     if (clanCats.setLead(c, fn)) glances.set(c, gl);
   }
 
-  function level(c) {
+  function level(/** @type {import('../types/gamefights.js').AwayCat} */ c) {
     c.group.rotation.x = 0;
     c.group.rotation.z = 0;
   }
@@ -188,10 +190,10 @@ export function createAwayFoes({
     ledger.startCooldown();
   }
 
-  function startScamper(s) {
+  function startScamper(/** @type {import('../types/gamefights.js').AwaySession} */ s) {
     const p = s.cat.position;
     const fp = /** @type {NonNullable<typeof active>} */ (active).group.position;
-    const land = awayLanding(p, fp, (x, z) => landingOk(p, x, z) === true);
+    const land = awayLanding(p, fp, (/** @type {number} */ x, /** @type {number} */ z) => landingOk(p, x, z) === true);
     if (!land) return false;
     mode = 'scamper';
     sc = { fx: p.x, fz: p.z, tx: land.x, tz: land.z, t: 0, dur: reducedMotion ? SCAMPER_TIME_REDUCED : SCAMPER_TIME };
@@ -200,7 +202,7 @@ export function createAwayFoes({
   }
 
   // The patrol's scamper (rivalcats.js), to this chase's own landing.
-  function runScamper(dt, s) {
+  function runScamper(/** @type {number} */ dt, /** @type {import('../types/gamefights.js').AwaySession} */ s) {
     const p = s.cat.position;
     const k = /** @type {NonNullable<typeof sc>} */ (sc); k.t += dt;
     const u = Math.min(1, k.t / k.dur);
@@ -219,7 +221,7 @@ export function createAwayFoes({
     end();
   }
 
-  function update(dt, s) {
+  function update(/** @type {number} */ dt, /** @type {import('../types/gamefights.js').AwaySession | null | undefined} */ s) {
     if (!s?.cat || !(dt >= 0)) return;
     ledger.tick(dt);
     lastCat = s.cat.position;
@@ -277,7 +279,7 @@ export function createAwayFoes({
   // The fight's `intruders` interface (game/clanfight.js). A visit is the
   // challenger's cast id. current() is one snapshot object, rewritten.
   const snap = { visit: /** @type {string | null} */ (null), clan: /** @type {string | null} */ (null), member: { id: /** @type {string | null} */ (null), name: '' }, pos: { x: 0, z: 0 }, state: 'resting' };
-  const mine = (v) => active !== null && v === active.id;
+  const mine = (/** @type {unknown} */ v) => active !== null && v === active.id;
   const foe = {
     current() {
       if (!active) return null;
@@ -291,45 +293,45 @@ export function createAwayFoes({
       snap.state = mode === 'fight' ? 'held' : mode === 'ask' && !pendingChase ? 'walking' : 'resting';
       return snap;
     },
-    hold(v, holderId, facePos) {
+    hold(/** @type {string} */ v, /** @type {unknown} */ holderId, /** @type {import('../types/render.js').XZ | null | undefined} */ facePos) {
       if (!mine(v) || (mode !== 'ask' && mode !== 'fight')) return;
       mode = 'fight';
       if (facePos && Number.isFinite(facePos.x) && Number.isFinite(facePos.z)) face = { x: facePos.x, z: facePos.z };
     },
-    release(v) {
+    release(/** @type {string} */ v) {
       if (!mine(v) || mode !== 'fight') return;
       mode = 'after';
       stage = null;
-      level(active);
+      level(/** @type {import('../types/gamefights.js').AwayCat} */ (active));
     },
     dropHolder() {},
-    holders(v) { return mine(v) && mode === 'fight' ? ['me'] : []; },
-    stage(v, st) {
+    holders(/** @type {string} */ v) { return mine(v) && mode === 'fight' ? ['me'] : []; },
+    stage(/** @type {string} */ v, /** @type {(import('../types/intruders.js').IntruderStage & { face?: import('../types/render.js').XZ | null }) | null} */ st) {
       if (!mine(v) || mode !== 'fight') return;
       if (st === null) { stage = null; return; }
       if (!st || typeof st.pose !== 'string' || !Number.isFinite(st.x) || !Number.isFinite(st.z)) return;
-      const fin = (n) => (Number.isFinite(n) ? n : 0);
+      const fin = (/** @type {number} */ n) => (Number.isFinite(n) ? n : 0);
       const to = stage ??= { pose: 'cross', x: 0, z: 0, y: 0, pitch: 0, roll: 0 };
       to.pose = st.pose; to.x = st.x; to.z = st.z; to.y = fin(st.y); to.pitch = fin(st.pitch); to.roll = fin(st.roll);
       if (st.face && Number.isFinite(st.face.x) && Number.isFinite(st.face.z)) {
         if (face) { face.x = st.face.x; face.z = st.face.z; } else face = { x: st.face.x, z: st.face.z };
       }
     },
-    measure(v) {
+    measure(/** @type {string} */ v) {
       const c = byId(v);
       return c ? measure(c.group) : null;
     },
-    setScars(v, scars) {
+    setScars(/** @type {string} */ v, /** @type {unknown} */ scars) {
       const c = byId(v);
       if (c) setScars(c.group, Array.isArray(scars) ? scars : []);
     },
     // A win: it backs down and leaves her alone for the rest of the walk.
-    flee(v) {
+    flee(/** @type {string} */ v) {
       if (!mine(v)) return;
       ledger.addWin(v);
       end();
     },
-    isFled(v) { return ledger.isBeaten(v); },
+    isFled(/** @type {string} */ v) { return ledger.isBeaten(v); },
   };
 
   return {
@@ -361,7 +363,7 @@ export function createAwayFight({ foes, areaId, onLost = () => {}, ...rest }) {
     challengeWords: BORDER_ASK,
     words: borderWords(areaId),
     sendEvent: () => {},
-    onLost: (r) => { onLost(r); foes.chaseNow(); },
+    onLost: (/** @type {{ site: string | null }} */ r) => { onLost(r); foes.chaseNow(); },
   });
 }
 
@@ -369,24 +371,26 @@ export function createAwayFight({ foes, areaId, onLost = () => {}, ...rest }) {
 // patrol's fight and the roaming cats', never both up. Frame order: the foes
 // (notice, approach, chase-off), then whichever fight is up, else both (the
 // patrol's first; while a roaming cat is busy the patrol's offer waits).
+/** @param {ReturnType<typeof createClanFight>} border @param {ReturnType<typeof createClanFight>} away @param {ReturnType<typeof createAwayFoes>} foes */
 export function joinFights(border, away, foes) {
   const on = () => (away.uiShowing !== null ? away : border);
   return {
     get uiShowing() { return away.uiShowing ?? border.uiShowing; },
-    key: (k) => on().key(k),
+    key: (/** @type {string} */ k) => on().key(k),
     startFight: () => on().startFight(),
     backOff: () => on().backOff(),
-    answer: (m) => on().answer(m),
-    update(dt, s) {
+    answer: (/** @type {string} */ m) => on().answer(m),
+    afterCamera: () => on().afterCamera(),
+    update(/** @type {number} */ dt, /** @type {import('../types/clanfight.js').FightSession} */ s) {
       foes.update(dt, s);
       if (border.uiShowing !== null) { border.update(dt, s); return; }
       away.update(dt, s);
       if (away.uiShowing === null && !foes.busy) border.update(dt, s);
     },
-    hideChallengeFor: (v) => border.hideChallengeFor(v) || away.hideChallengeFor(v),
-    wouldChallenge: (s) => !foes.busy && border.wouldChallenge(s),
+    hideChallengeFor: (/** @type {string} */ v) => border.hideChallengeFor(v) || away.hideChallengeFor(v),
+    wouldChallenge: (/** @type {import('../types/clanfight.js').FightSession} */ s) => !foes.busy && border.wouldChallenge(s),
     get engagedVisit() { return on().engagedVisit; },
-    chasedOffTogether: (v, petName) => border.chasedOffTogether(v, petName),
+    chasedOffTogether: (/** @type {string} */ v, /** @type {string} */ petName) => border.chasedOffTogether(v, petName),
     abort() { border.abort(); away.abort(); },
     get cameraSubject() { return on().cameraSubject; },
   };

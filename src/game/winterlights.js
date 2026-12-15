@@ -15,7 +15,7 @@ import { litThirds, sparkKind, SPARK_KINDS, SPARKS_A_WALK } from '../holidayligh
 const SPARK = 'winter-spark-';
 const START = 'winter-start-';
 // The six places with a story whose saved `step` counts as a spark when it moves on in a walk.
-const STORY_PLACES = Object.freeze(['reef', 'moon', 'crystal', 'snowville', 'treehouse', 'jungle']);
+const STORY_PLACES = Object.freeze(/** @type {const} */ (['reef', 'moon', 'crystal', 'snowville', 'treehouse', 'jungle']));
 const MAX_STEP = 9;
 
 /** The discovery bus handler's call: a counted award marks its kind on this walk's log. @param {{ mark(key: string): void }} log @param {{ type?: string, key?: string, repeat?: boolean }} e */

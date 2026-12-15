@@ -35,10 +35,10 @@ const SLOTS = ['collar', 'head', 'face', 'neck', 'body', 'back', 'feet'];
 // tier it was built at (s.tier), or the rung adaptive Auto has stepped down
 // to since (game/adaptquality.js status.rung; rung 4 trims live), whichever
 // trims more. A rung past the ladder (the 30 fps cap) is the floor rung.
-export function shadowMinPartNow(tier, rung) {
+export function shadowMinPartNow(/** @type {{ name?: string, shadowMinPart?: number } | null | undefined} */ tier, /** @type {number | null | undefined} */ rung) {
   const built = tier?.shadowMinPart ?? 0;
-  if (!Number.isInteger(rung) || rung < 0) return built;
-  const live = LADDER[Math.min(rung, LADDER.length - 1)]?.shadowMinPart ?? 0;
+  if (!Number.isInteger(rung) || /** @type {number} */ (rung) < 0) return built;
+  const live = LADDER[Math.min(/** @type {number} */ (rung), LADDER.length - 1)]?.shadowMinPart ?? 0;
   return Math.max(built, live);
 }
 
@@ -54,15 +54,15 @@ export function shadowMinPartNow(tier, rung) {
 // geometry and material are never freed, and put back on the same part of the
 // new build where it was. Her own hat under it stays hidden as long as she
 // wears his (farmanimals.js poseJobs sees the new head and hides it).
-export function redressSessionCat(s, progression, /** @type {{ minPart?: number }} */ { minPart = 0 } = {}) {
+export function redressSessionCat(/** @type {{ cat?: import('three').Object3D | null } | null | undefined} */ s, /** @type {ReturnType<typeof import('../progression.js').createProgression>} */ progression, /** @type {{ minPart?: number }} */ { minPart = 0 } = {}) {
   const cat = s?.cat;
   if (!cat) return null;
   const state = progression.state;
   const a = activeCat(state);
   const borrowed = liftBorrowed(cat);
   const eq = state.equipped ?? {};
-  const accessories = {};
-  for (const slot of SLOTS) accessories[slot] = eq[slot] ?? null;
+  const accessories = /** @type {Record<string, string | null>} */ ({});
+  for (const slot of SLOTS) accessories[slot] = eq[/** @type {keyof typeof eq} */ (slot)] ?? null;
   redressCat(cat, a.breed, accessories, { look: a.look, scars: progression.catScars(scarKey(state)) });
   for (const { obj, part } of borrowed) (cat.userData.parts?.[/** @type {string} */ (part)] ?? cat).add(obj);
   assignShadowCastersFor(cat);
@@ -72,12 +72,12 @@ export function redressSessionCat(s, progression, /** @type {{ minPart?: number 
 
 // Every borrowed thing on the cat, taken off, with the name of the part
 // (cat.userData.parts) it was on, or null for the cat itself.
-function liftBorrowed(cat) {
-  const found = [];
-  cat.traverse((o) => { if (o !== cat && o.userData?.borrowed) found.push(o); });
+function liftBorrowed(/** @type {import('three').Object3D} */ cat) {
+  const found = /** @type {import('three').Object3D[]} */ ([]);
+  cat.traverse((/** @type {import('three').Object3D} */ o) => { if (o !== cat && o.userData?.borrowed) found.push(o); });
   const parts = cat.userData?.parts ?? {};
   return found.map((obj) => {
-    const parent = obj.parent;
+    const parent = /** @type {import('three').Object3D} */ (obj.parent);
     const part = Object.keys(parts).find((k) => parts[k] === parent) ?? null;
     parent.remove(obj);
     return { obj, part };
@@ -86,8 +86,8 @@ function liftBorrowed(cat) {
 
 // trimShadowCasters works over a scene's top-level children; this is a scene
 // of one, her cat, whose world matrices come from the real scene.
-function oneChild(cat) {
-  return { children: [cat], updateMatrixWorld: (force) => cat.updateMatrixWorld(force) };
+function oneChild(/** @type {import('three').Object3D} */ cat) {
+  return { children: [cat], updateMatrixWorld: (/** @type {boolean} */ force) => cat.updateMatrixWorld(force) };
 }
 
 // createFindCard(...) -> { show(s, id), wear(), later(), onLockChange(locked) }.
@@ -96,6 +96,7 @@ function oneChild(cat) {
 //   onLookChanged   after Wear it: her new look to the room and the cloud
 //   shadowMinPart   (s) -> the trim the walk is on now (shadowMinPartNow)
 //   getSound        the pause card's Sound and Music switches, as crossing.js
+/** @param {{ getSession: () => import('../types/session.js').WalkSession | null, overlay: HTMLElement, releaseControl: () => void, resumeWalk: () => void, progression: ReturnType<typeof import('../progression.js').createProgression>, getIsTouch: () => boolean, onLookChanged?: () => void, portrait?: typeof herCatPortrait, shadowMinPart?: (s: import('../types/session.js').WalkSession) => number, redress?: (s: import('../types/session.js').WalkSession, p: ReturnType<typeof import('../progression.js').createProgression>) => unknown, catalog?: typeof CATALOG, getSound?: () => { sound: boolean, music: boolean, zoom: unknown } | null }} deps */
 export function createFindCard({
   getSession, overlay, releaseControl, resumeWalk, progression, getIsTouch,
   onLookChanged = () => {}, portrait = herCatPortrait,
@@ -103,20 +104,20 @@ export function createFindCard({
   redress = (s, p) => redressSessionCat(s, p, { minPart: shadowMinPart(s) }),
   catalog = CATALOG, getSound = /** @type {() => { sound: boolean, music: boolean, zoom: unknown } | null} */ (() => null),
 }) {
-  function close(s) {
+  function close(/** @type {import('../types/session.js').WalkSession} */ s) {
     overlay.innerHTML = pauseCardFor(s, getIsTouch(), getSound());
     s.findCard = null;
   }
 
-  function show(s, id) {
+  function show(/** @type {{ findCard?: unknown, cat?: unknown } | null | undefined} */ s, /** @type {string} */ id) {
     if (!s || s.findCard) return;
     crumb('card:find');
-    const item = catalog.accessories?.[id];
+    const item = catalog.accessories?.[/** @type {keyof typeof CATALOG.accessories} */ (id)];
     if (!item) return;
     const state = progression.state;
     const a = activeCat(state);
     const canWear = canWearNow(a.breed, item.slot);
-    const catName = a.custom ? a.name : (CATALOG.cats[a.breed]?.name ?? a.name);
+    const catName = a.custom ? a.name : (CATALOG.cats[/** @type {keyof typeof CATALOG.cats} */ (a.breed)]?.name ?? a.name);
     s.findCard = { id };
     overlay.innerHTML = findCardHtml({
       title: phrase('wear.card.title'),
@@ -133,7 +134,7 @@ export function createFindCard({
   function wear() {
     const s = getSession();
     if (!s?.findCard) return;
-    const id = s.findCard.id;
+    const id = /** @type {{ id: string }} */ (s.findCard).id;
     const item = catalog.accessories?.[id];
     if (!item || !canWearNow(activeCat(progression.state).breed, item.slot)) return;
     progression.equipAccessory(id);
@@ -152,7 +153,7 @@ export function createFindCard({
     bus.emit('tip', { id: 'find-kept' });
   }
 
-  function onLockChange(locked) {
+  function onLockChange(/** @type {boolean} */ locked) {
     const s = getSession();
     if (locked && s?.findCard) {
       close(s);

@@ -304,7 +304,7 @@ function tickMap(session) {
     mapFrame.visitedScenics = session.scenicsVisited;
     mapFrame.camp = session.campMarker;
     mapFrame.posts = session.postMarkers;
-    mapFrame.cuePin = session.cuePin ?? null; mapFrame.ladder = session.areaId === 'reef'; mapFrame.guide = session.lesson?.open && session.lesson.tutorial?.step === 4 ? session.lesson.stray?.group.position ?? null : null; // the guided first walk's follow step (STEP.follow): the guide's dot
+    mapFrame.cuePin = session.cuePin ?? null; mapFrame.ladder = session.areaId === 'reef'; mapFrame.guide = session.lesson?.open && session.lesson.tutorial?.step === 4 ? session.lesson.stray?.group.position ?? null : session.greetCue?.dot ?? null; // the guided walk's follow step: the guide's dot; else the greet cue's cat
     mapRemotes.length = 0;
     // a co-walker's dot from its first state, as its cat is drawn (remotecats.js)
     for (const r of session.remotes.placed) {
@@ -481,7 +481,7 @@ function walkFrame() {
       subject: session.clanFight.cameraSubject, cameraMode: session.cameraMode, camera, cat: session.cat.position,
       sheetTop: session.clanFight.cameraSubject ? sheetTopFrom(parseFloat(/** @type {string} */ (hudEl?.style.getPropertyValue('--fight-sheet-h'))), window.innerHeight) : null,
     });
-    session.job?.afterCamera(dt); session.story?.afterCamera(dt); // the job's opening glimpse, and a story's cut sequence, write the camera last
+    session.job?.afterCamera(dt); session.story?.afterCamera(dt); session.clanFight.afterCamera?.(); // a job's glimpse or a story's cut writes the camera last; then the fight's icon
     // The tree fade, over the camera's final place this frame: a tree between
     // it and the cat (at CAT_LOOK_Y, the fight camera's look) turns
     // see-through. Materials only; the den's list is empty.

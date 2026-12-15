@@ -14,6 +14,8 @@ import { moveAbilities } from '../traversal.js';
 import { bus } from '../events.js';
 
 // The Farm's animals, the Fairground's rides and show, the Market's stallholders and the traversal: the live places each area brings, built after every prop's collider is in.
+/** @typedef {import('../types/gamewalkparts.js').WalkArgs} W */
+/** @param {W['NO_TRAVERSAL']} NO_TRAVERSAL @param {W['active']} active @param {W['areaData']} areaData @param {W['areaId']} areaId @param {W['audio']} audio @param {W['camera']} camera @param {W['carry']} carry @param {W['cat']} cat @param {W['celebrateNewSkills']} celebrateNewSkills @param {W['createFairLive']} createFairLive @param {W['createFairShow']} createFairShow @param {W['createFarmAnimals']} createFarmAnimals @param {W['createMarketLive']} createMarketLive @param {W['createPeopleKit']} createPeopleKit @param {W['createTraversalLive']} createTraversalLive @param {W['critters']} critters @param {W['getSession']} getSession @param {W['ground']} ground @param {W['hud']} hud @param {W['lodNearFor']} lodNearFor @param {W['log']} log @param {W['progression']} progression @param {W['qualityAdapter']} qualityAdapter @param {W['reducedMotion']} reducedMotion @param {W['roomSeed']} roomSeed @param {W['scene']} scene @param {W['settings']} settings @param {W['soloSeed']} soloSeed @param {W['tier']} tier @param {W['traversalEventEffects']} traversalEventEffects @param {W['traversalTally']} traversalTally @param {W['weather']} weather @returns {[W['fairShow'], W['fairLive'], W['farm'], W['market'], W['traversalLive']]} */
 export function setupAreaLive(NO_TRAVERSAL, active, areaData, areaId, audio, camera, carry, cat, celebrateNewSkills, createFairLive, createFairShow, createFarmAnimals, createMarketLive, createPeopleKit, createTraversalLive, critters, getSession, ground, hud, lodNearFor, log, progression, qualityAdapter, reducedMotion, roomSeed, scene, settings, soloSeed, tier, traversalEventEffects, traversalTally, weather,) {
   // Appletree Farm's animals (farmanimals.js): cows, goats, hens and chicks,
   // the sheepdog and the ducklings. Built here, after every prop's collider
@@ -27,20 +29,20 @@ export function setupAreaLive(NO_TRAVERSAL, active, areaData, areaId, audio, cam
   const farm = areaId !== 'farm' ? NO_FARM : createFarmAnimals(scene, areaData, {
     reducedMotion,
     ground,
-    isFree: (x, z) => isWalkableAt(areaData, x, z),
+    isFree: (/** @type {number} */ x, /** @type {number} */ z) => isWalkableAt(areaData, x, z),
     ducks: () => critters.list.filter((c) => c.type === 'duck').map((c) => c.group.position),
     // What each event pays, says and sounds like is game/farmplay.js (the
     // lines themselves are in the phrase table, by way of src/farmwords.js).
-    onEvent: (e) => {
+    onEvent: (/** @type {Parameters<typeof handleFarmEvent>[0]} */ e) => {
       farmToasted ??= new Set();
-      const seen = /** @type {Set<string>} */ (farmToasted); const once = (key, text) => { if (!seen.has(key)) { seen.add(key); hud.toast(text); } };
+      const seen = /** @type {Set<string>} */ (farmToasted); const once = (/** @type {string} */ key, /** @type {string} */ text) => { if (!seen.has(key)) { seen.add(key); hud.toast(text); } };
       handleFarmEvent(e, { hud, audio, log, progression, session: getSession(), once });
     },
   });
   for (const p of farm.perches) areaData.perches.push(p);
   // The farmer's straw hat (the goat job): a thing to carry, out of sight
   // until the goat drops it.
-  if (farm.jobs) addFarmHat(carry, areaData);
+  if (farm.jobs) addFarmHat(carry, /** @type {Parameters<typeof addFarmHat>[1]} */ (/** @type {unknown} */ (areaData)));
 
   // The Fairground's rides (fairlive.js): the models world/fair.js built,
   // moved by a clock, and the cat's ride on them. Nothing is added to the
@@ -56,7 +58,7 @@ export function setupAreaLive(NO_TRAVERSAL, active, areaData, areaId, audio, cam
     ground,
     weather,
     fest: { pick: settings.get('holidayDecor') }, // the date's holiday and the Settings choice, as every other place's decor (fairfest.js)
-    onEvent: (e) => handleFairEvent(e, { hud, audio, log, progression, session: getSession(), once: fairOnce }),
+    onEvent: (/** @type {Parameters<typeof handleFairEvent>[0]} */ e) => handleFairEvent(e, { hud, audio, log, progression, session: getSession(), once: fairOnce }),
   });
   // Step 3: its three games, its six things to find and its visitors
   // (fairshow.js), run by the rides once a frame. Per device and seeded with
@@ -66,25 +68,25 @@ export function setupAreaLive(NO_TRAVERSAL, active, areaData, areaId, audio, cam
   // contact shadow and cast no other. The runaway balloon's ribbon is a
   // thing to carry, out of sight until she catches the balloon.
   let fairToasted = /** @type {Set<string> | null} */ (null);
-  function fairOnce(key, text) {
+  function fairOnce(/** @type {string} */ key, /** @type {string} */ text) {
     fairToasted ??= new Set();
     if (!fairToasted.has(key)) { fairToasted.add(key); hud.toast(text); }
   }
   const fairShow = areaId !== 'fair' ? null : createFairShow(scene, areaData, {
     people: createPeopleKit,
     lodNear: () => lodNearFor(qualityAdapter.status?.rung), // the live rung's switch
-    swept: fairLive.sim.swept,
+    swept: /** @type {NonNullable<ReturnType<W['createFairLive']>['sim']>} */ (fairLive.sim).swept,
     strays: tier.strays,
     camera,
     reducedMotion,
     ground,
     coat: coatColor(active.breed, active.look),
     portrait: () => herCatPortrait(progression.state),
-    onEvent: (e) => handleFairEvent(e, { hud, audio, log, progression, session: getSession(), once: fairOnce }),
+    onEvent: (/** @type {Parameters<typeof handleFairEvent>[0]} */ e) => handleFairEvent(e, { hud, audio, log, progression, session: getSession(), once: fairOnce }),
   });
   if (fairShow) {
-    fairLive.attach(fairShow);
-    addBalloonRibbon(carry, areaData);
+    /** @type {ReturnType<W['createFairLive']>} */ (fairLive).attach(fairShow);
+    addBalloonRibbon(carry, /** @type {Parameters<typeof addBalloonRibbon>[1]} */ (/** @type {unknown} */ (areaData)));
   }
   // The Market Square's stallholders and treats (marketlive.js), per device on
   // the walk's seed and the time of day; a partner's grab comes over the
@@ -92,10 +94,10 @@ export function setupAreaLive(NO_TRAVERSAL, active, areaData, areaId, audio, cam
   // game/marketplay.js. NO_MARKET everywhere else.
   const marketToasts = areaId === 'market' ? createMarketToasts({ hud, now: nowSec }) : null;
   const market = areaId !== 'market' ? NO_MARKET : createMarketLive(scene, areaData, {
-    seed: roomSeed ?? soloSeed, reducedMotion, ground, isFree: (x, z) => isWalkableAt(areaData, x, z),
+    seed: roomSeed ?? soloSeed, reducedMotion, ground, isFree: (/** @type {number} */ x, /** @type {number} */ z) => isWalkableAt(areaData, x, z),
     people: createPeopleKit, // the stallholders, from the pack's people kit
     lodNear: () => lodNearFor(qualityAdapter.status?.rung), // near or far by her distance, on the live rung's switch
-    onEvent: (e) => handleMarketEvent(e, { hud, audio, log, session: getSession(), ...marketToasts }),
+    onEvent: (/** @type {Parameters<typeof handleMarketEvent>[0]} */ e) => handleMarketEvent(e, { hud, audio, log, session: getSession(), ...marketToasts }),
   });
   // The balance walk, leaps, drops and climb-ups (traversallive.js) of an
   // area that returns `traversal`; NO_TRAVERSAL everywhere else (today,
@@ -105,6 +107,6 @@ export function setupAreaLive(NO_TRAVERSAL, active, areaData, areaId, audio, cam
   // The abilities are read live off the save at each use, like the climb
   // budget. `session.fx` is read when an event fires, after `session` exists.
   const tallyTraversal = traversalTally(progression, () => { celebrateNewSkills(); getSession().trialWake?.(); }); // a leap that fills a trial skill's bar loads its trial (game/trialhook.js)
-  const traversalLive = areaData.traversal ? createTraversalLive(areaData.traversal, { ground, reducedMotion, abilities: () => moveAbilities(progression.state), onEvent: (e) => traversalEventEffects(e, { audio, fx: getSession().fx, cat, bus, tally: tallyTraversal }) }) : NO_TRAVERSAL;
+  const traversalLive = areaData.traversal ? createTraversalLive(areaData.traversal, { ground, reducedMotion, abilities: () => moveAbilities(progression.state), onEvent: (/** @type {Parameters<typeof traversalEventEffects>[0]} */ e) => traversalEventEffects(e, { audio, fx: getSession().fx, cat, bus, tally: tallyTraversal }) }) : NO_TRAVERSAL;
   return [fairShow, fairLive, farm, market, traversalLive];
 }

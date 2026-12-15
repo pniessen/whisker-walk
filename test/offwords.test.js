@@ -21,6 +21,22 @@ import {
   inEachWordSet, SERIES_ON, TABLES, RANK_KEYS,
 } from '../src/wordset.js';
 import { phrase, hasPhrase, PHRASE_IDS, LATER_PHRASE_IDS } from '../src/clanphrases.js';
+// The cut scenes' captions (cutscenes design, slice 3) join the phrase table when their chunk arrives (addPhrases), so they are
+// recorded here with the table's own lines, in both word sets.
+import { LINES as CUT_MARKET } from '../src/placestory/market/scenes.js';
+import { LINES as CUT_DOCKS } from '../src/placestory/docks/scenes.js';
+import { LINES as CUT_FARM } from '../src/placestory/farm/scenes.js';
+import { LINES as CUT_PARK } from '../src/placestory/park/scenes.js';
+import { LINES as CUT_NEIGHBOURHOOD } from '../src/placestory/neighborhood/scenes.js';
+import { LINES as CUT_FAIR } from '../src/placestory/fair/scenes.js';
+import { LINES as CUT_HOUSE } from '../src/placestory/house/scenes.js';
+import { LINES as CUT_ROOFS } from '../src/placestory/roofs/scenes.js';
+import { LINES as CUT_SEASIDE } from '../src/placestory/seaside/scenes.js';
+import { LINES as CUT_SNOWVILLE } from '../src/placestory/snowville/scenes.js';
+import { LINES as CUT_GREENHOUSE } from '../src/placestory/greenhouse/scenes.js';
+import { LINES as CUT_LIGHTHOUSE } from '../src/placestory/lighthouse/scenes.js';
+import { LINES as CUT_VENICE } from '../src/placestory/venice/scenes.js';
+const SCENE_IDS = [...Object.keys(CUT_MARKET), ...Object.keys(CUT_DOCKS), ...Object.keys(CUT_FARM), ...Object.keys(CUT_PARK), ...Object.keys(CUT_NEIGHBOURHOOD), ...Object.keys(CUT_FAIR), ...Object.keys(CUT_HOUSE), ...Object.keys(CUT_ROOFS), ...Object.keys(CUT_SEASIDE), ...Object.keys(CUT_SNOWVILLE), ...Object.keys(CUT_GREENHOUSE), ...Object.keys(CUT_LIGHTHOUSE), ...Object.keys(CUT_VENICE)];
 import { WORDS as TUTORIAL, line as tutorialLine, hasLine } from '../src/tutorialwords.js';
 import { addPhrases } from '../src/clanphrases.js';
 import { LINES as TELE_LINES } from '../src/teleui.js';
@@ -124,7 +140,7 @@ describe('the everyday set is whole, and is in every build', () => {
       expect(phrase('landmark.island.ring')).toBe('the stone ring under the old ash');
       expect(ISLAND.name).toBe('The Still Island');
       expect({ ...words().BADGE_WORDS }).toEqual({ woods: 'oak leaf', moor: 'heather sprig', river: 'reed', pines: 'pine cone', gorge: 'crag' });
-      expect(gameTitle('canon')).toBe('Whisker Walk 2');
+      expect(gameTitle('canon')).toBe('Whisker Walk');
     });
   });
 
@@ -180,7 +196,7 @@ describe('nothing in the everyday set is a word of the family\'s set', () => {
     withOffWords(() => {
       const group = clanName('woods');
       const cat = clanCast('woods')[4].name;
-      const said = Object.fromEntries([...PHRASE_IDS, ...LATER_PHRASE_IDS].map((id) => [id, phrase(id, cat, group, phrase('fight.homeAsk'))]));
+      const said = Object.fromEntries([...PHRASE_IDS, ...SCENE_IDS, ...LATER_PHRASE_IDS].map((id) => [id, phrase(id, cat, group, phrase('fight.homeAsk'))]));
       said['house.arrival'] = phrase('house.arrival', KITTYPET_NAMES[0], words().OUTSIDE_WORDS.house, words().PLACE_WORDS.town);
       said['tag.rankOfGroup'] = Object.values(RANK_KEYS).map((k) => phrase('tag.rankOfGroup', rankWord(k), group)).join(' | ');
       said['outside.the'] = ['met', 'grudge', 'house'].map((k) => phrase('outside.the', words().OUTSIDE_WORDS[k])).join(' | ');
@@ -725,6 +741,6 @@ describe('with the family\'s words in use, none of this is there', () => {
     for (const w of [...Object.values(on.RANK_WORDS), 'a · b', '']) expect(phrase('colony.rankAfterName', w)).toBe(w);
     // nothing of the first table moved into the later one, or out of it
     expect(PHRASE_IDS.filter((id) => LATER_PHRASE_IDS.includes(id))).toEqual([]);
-    expect(PHRASE_IDS.length).toBe(Object.keys(readFixture('series-words-on.json').phrases).length);
+    expect(PHRASE_IDS.length + SCENE_IDS.length).toBe(Object.keys(readFixture('series-words-on.json').phrases).length);
   });
 });

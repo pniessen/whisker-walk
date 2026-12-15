@@ -16,60 +16,61 @@ import { FLAT_GROUND } from './ground.js';
 // the numbers of the pass (a gust: every 330 s, 40% of them, 42 s long; a finale: every 540 s, 30%, 11 s, a burst each 0.55 s living 1.9 s)
 const RAIN_LIT = 0.5; const RAIN_UP = 6; const RAIN_DOWN = 25; const GOLD_TO = 0.95; const GOLD_FROM = 20; const GOLD_LEN = 260; const SHINE = 0.75;
 const GUST_EVERY = 330; const GUST_LEN = 42; const FIN_EVERY = 540; const FIN_LEN = 11; const FIN_STEP = 0.55; const FIN_LIFE = 1.9; const THUNDER_EVERY = 43; const DRUM_EVERY = 1.1; const RAINBOW_BACK = 6;
-const hash = (n, s) => { let h = (Math.imul(n | 0, 0x9e3779b1) ^ Math.imul(s | 0, 0x85ebca6b)) | 0; h ^= h >>> 15; h = Math.imul(h, 0x2c1b3c6d); h ^= h >>> 13; return (h >>> 0) / 4294967296; };
-const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
-const frac = (x) => x - Math.floor(x);
+const hash = (/** @type {number} */ n, /** @type {number} */ s) => { let h = (Math.imul(n | 0, 0x9e3779b1) ^ Math.imul(s | 0, 0x85ebca6b)) | 0; h ^= h >>> 15; h = Math.imul(h, 0x2c1b3c6d); h ^= h >>> 13; return (h >>> 0) / 4294967296; };
+const smooth = (/** @type {number} */ a, /** @type {number} */ b, /** @type {number} */ x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+const frac = (/** @type {number} */ x) => x - Math.floor(x);
 
 /** How hard a rare gust of wind blows at time-of-day T: 0 (none) to 1, easing in and out over its 42 s. */
-export function gustAt(T) {
+export function gustAt(/** @type {number} */ T) {
   const n = Math.floor(T / GUST_EVERY); const l = T - n * GUST_EVERY;
   return hash(n, 101) < 0.4 && l < GUST_LEN ? Math.sin(Math.PI * l / GUST_LEN) ** 0.6 : 0;
 }
 /** Seconds into the firework finale (a rare 11 s barrage at dusk), or -1. */
-export function finaleAt(T) { const n = Math.floor(T / FIN_EVERY); const l = T - n * FIN_EVERY; return hash(n, 111) < 0.3 && l < FIN_LEN ? l : -1; }
+export function finaleAt(/** @type {number} */ T) { const n = Math.floor(T / FIN_EVERY); const l = T - n * FIN_EVERY; return hash(n, 111) < 0.3 && l < FIN_LEN ? l : -1; }
 /** Which burst of the finale `fin` seconds in is each lane (4 lanes) showing: { k, local } or null. */
-export function finaleLane(fin, lane) {
+export function finaleLane(/** @type {number} */ fin, /** @type {number} */ lane) {
   const top = Math.floor(fin / FIN_STEP); const k = top - (((top - lane) % 4) + 4) % 4;
   if (k < 0) return null;
   const local = fin - k * FIN_STEP;
   return local < FIN_LIFE ? { k, local } : null;
 }
 /** The lamps' level a walk wants: a golden-hour walk climbs to night; rain brings the lights up. */
-export function wantedLit(base, condition, walkT) {
+export function wantedLit(/** @type {number} */ base, /** @type {string} */ condition, /** @type {number} */ walkT) {
   return condition === 'sunset' ? base + (GOLD_TO - base) * smooth(GOLD_FROM, GOLD_FROM + GOLD_LEN, walkT) : base;
 }
 
 /** How many slots each pool gives this pass: { glow, bits, fire } (nothing with reduced motion, fewer when lite). */
-export function wxCounts(k, reducedMotion) {
+export function wxCounts(/** @type {number} */ k, /** @type {boolean} */ reducedMotion) {
   if (reducedMotion) return { glow: 0, bits: 0, fire: 0 };
   const lite = k < 0.5;
   return { glow: 10 + 16 + 10 + 10 + 10 + 8 + 8, bits: lite ? 6 : 30 + 18, fire: lite ? 0 : 24 }; // (lite: no kites, no finale)
 }
 
 /** createFairWx({ scene, area, k, onEvent, weather, hub, mgr, calli, bulbs, glow, bits, fire }) -> { update(dt, T, me, lit, dim) } (the pools: { pos, col, siz, at } each) */
-/** @param {any} opts */
+/** @typedef {{ pos: Float32Array, col: Float32Array, siz: Float32Array, at: number }} PointPool */
+/** @param {{ scene: import('three').Scene, area?: { glow?: { material?: { emissiveIntensity: number }, lamps?: { emissiveIntensity: number }[], level?: number }, rides?: object, anchors?: object } | null, k?: number, onEvent?: (e: { type: string, bed?: string, volume?: number, n?: number }) => void, weather?: { condition?: string, isRaining?: () => boolean, rainbowVisible?: boolean, rainbowPos?: { x: number, z: number } | null } | null, ground?: typeof FLAT_GROUND, hub: import('three').Vector3, mgr: { x: number, z: number }, calli: import('three').Vector3, bulbs: readonly (readonly number[])[], glow: PointPool, bits: PointPool, fire: PointPool & { n: number } }} opts */
 export function createFairWx({ scene, area, k = 1, onEvent = () => {}, weather = null, ground = FLAT_GROUND, hub, mgr, calli, bulbs, glow, bits, fire }) {
   const lite = k < 0.5; let base = -1; let walkT = 0; let rl = 0; let rw = 0; let cw = 0; let applied = -1;
   let lastThunder = -1; let nextDrum = 0; let gustN = -1; let lastK = -1; let wet = /** @type {{ m: import('three').MeshStandardMaterial, r: number }[] | null} */ (null); let rainbow = /** @type {import('three').Object3D | null | undefined} */ (null);
-  const lam = (a) => { FAIR_CLOCK.lit.value = a; const g = area?.glow; if (!g?.material) return; g.material.emissiveIntensity = GLOW_MAX * a; for (const m of g.lamps ?? []) m.emissiveIntensity = LAMP_LOOK.max * a; g.level = a; };
-  const put = (p, i, x, y, z, r, g, b, s) => { const o = (p.at + i) * 3; p.pos[o] = x; p.pos[o + 1] = y; p.pos[o + 2] = z; p.col[o] = r; p.col[o + 1] = g; p.col[o + 2] = b; if (s) p.siz[p.at + i] = s; };
+  const lam = (/** @type {number} */ a) => { FAIR_CLOCK.lit.value = a; const g = area?.glow; if (!g?.material) return; g.material.emissiveIntensity = GLOW_MAX * a; for (const m of g.lamps ?? []) m.emissiveIntensity = LAMP_LOOK.max * a; g.level = a; };
+  const put = (/** @type {PointPool} */ p, /** @type {number} */ i, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number} */ r, /** @type {number} */ g, /** @type {number} */ b, /** @type {number} */ s) => { const o = (p.at + i) * 3; p.pos[o] = x; p.pos[o + 1] = y; p.pos[o + 2] = z; p.col[o] = r; p.col[o + 1] = g; p.col[o + 2] = b; if (s) p.siz[p.at + i] = s; };
   const flyRgb = deco([1.1, 1.3, 0.4], [1.0, 1.2, 1.35]), emberRgb = deco([1, 0.62, 0.22], [1, 0.75, 0.95]), litterHex = [0xe8403a, 0xf7c93b, 0x3b8de0, 0xc8782a, 0x7a9a3a, 0xffffff].map(decoHex);
-  const off = (p, i) => { p.col[(p.at + i) * 3] = p.col[(p.at + i) * 3 + 1] = p.col[(p.at + i) * 3 + 2] = 0; p.pos[(p.at + i) * 3 + 1] = -999; };
+  const off = (/** @type {PointPool} */ p, /** @type {number} */ i) => { p.col[(p.at + i) * 3] = p.col[(p.at + i) * 3 + 1] = p.col[(p.at + i) * 3 + 2] = 0; p.pos[(p.at + i) * 3 + 1] = -999; };
 
-  function shine(w) { // wet midway: the sawdust path's gloss, put back as it dries
-    if (!wet) { if (w < 0.01) return; wet = scene.children.filter((c) => c.isMesh && c.name === 'path' && c.material && 'roughness' in c.material).map((m) => ({ m: m.material, r: m.material.roughness })); }
+  function shine(/** @type {number} */ w) { // wet midway: the sawdust path's gloss, put back as it dries
+    if (!wet) { if (w < 0.01) return; wet = /** @type {import('three').Mesh<import('three').BufferGeometry, import('three').MeshStandardMaterial>[]} */ (scene.children).filter((c) => c.isMesh && c.name === 'path' && c.material && 'roughness' in c.material).map((m) => ({ m: m.material, r: m.material.roughness })); }
     for (const q of /** @type {{ m: import('three').MeshStandardMaterial, r: number }[]} */ (wet)) q.m.roughness = q.r * (1 - SHINE * w);
   }
   function arc() { // the rainbow stands over the big wheel (the weather's own arc, moved; its award reads the same spot)
     if (rainbow || !weather?.rainbowVisible) return;
-    rainbow = scene.children.find((o) => o.isGroup && o.children[0]?.geometry?.type === 'TorusGeometry');
+    rainbow = /** @type {(import('three').Group & { children: import('three').Mesh[] })[]} */ (scene.children).find((o) => o.isGroup && o.children[0]?.geometry?.type === 'TorusGeometry');
     if (!rainbow) return;
     rainbow.position.set(hub.x, ground.y(hub.x, hub.z - RAINBOW_BACK), hub.z - RAINBOW_BACK); rainbow.rotation.y = 0;
     if (weather.rainbowPos) { weather.rainbowPos.x = hub.x; weather.rainbowPos.z = hub.z - RAINBOW_BACK; }
   }
 
   return {
-    update(dt, T, me, lit, dim = 1) {
+    update(/** @type {number} */ dt, /** @type {number} */ T, /** @type {{ x: number, z: number } | null | undefined} */ me, /** @type {number} */ lit, dim = 1) {
       walkT += dt; if (base < 0) base = lit;
       const raining = !!weather?.isRaining?.(); const clearing = !raining && !!weather?.rainbowVisible;
       const cond = weather?.condition ?? 'clear';

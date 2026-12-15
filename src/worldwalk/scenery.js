@@ -8,6 +8,7 @@
 import { groundH, slopeAt, landColor, noise, hash, lineDist, RIVER, SEA_Y } from './terrain.js';
 import { drape } from './graph.js';
 import { landmarkKit } from './landmarkkit.js';
+import { shade as dim } from './soup.js';
 
 export const ROAD_CLEAR = 3.2; // from a road's middle to anything that stands up: farther than a 4-unit tree can hide her
 export const PLAZA_CLEAR = 7.5; // from a place's middle: past its plaza and its landmark
@@ -151,8 +152,6 @@ function fieldsAndPonds(clear, free, put, near, farmAt) {
 
 /** @type {(hex: number) => number[]} */
 const rgb = (hex) => [((hex >> 16) & 255) / 255, ((hex >> 8) & 255) / 255, (hex & 255) / 255];
-/** @type {(c: number[], k: number) => number[]} */
-const dim = (c, k) => c.map((v) => Math.min(1, v * k));
 const LEAF = [0x4e9a46, 0x5eae52, 0x6cba5a, 0x4a8f4e].map(rgb), FIR = [0x3f7a58, 0x356b4e, 0x4a8664].map(rgb);
 const CROPS = [[0xe3c25a, 0xd4ae48], [0x8cc265, 0x79b055], [0xa8794e, 0x956a43], [0xc8d86a, 0xb5c85c]].map((p) => p.map(rgb));
 const WALLS = [0xf3e3c3, 0xe9c9a0, 0xdfe6ee, 0xf1d7a6, 0xcfe0c8], ROOFS = [0xb5533c, 0x8a4a3a, 0x4a6a8a, 0x6b4a3a];

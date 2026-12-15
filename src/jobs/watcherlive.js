@@ -2,12 +2,16 @@
 // `group` and `lookAt(point)`; `act(name)` and `voice` are used when present.
 import { THREE } from './tools.js';
 
+/** @typedef {{ voice?: string, lookAt?: (p: XYZ) => void, faceTo?: (p: XYZ) => void, act?: (name: string) => void }} WatchActor */
+/** @typedef {import('../types/jobs.js').XZ} XZ */
+/** @typedef {import('../types/jobs.js').XYZ} XYZ */
+/** @typedef {import('../types/jobs.js').JobKit} JobKit */
 const NEAR = 8, FAN_ALPHA = 0.26, FADE_RATE = 6, HEAD_Y = 1, LOOK_AHEAD = 5, CHIN_LIFT = 1.2, TELL_RATE = 8;
 
 const FAN_LIFT = 0.04; // metres above the ground the fan lies
-const LIFTED = (groundY, x, z) => (groundY ? groundY(x, z) : 0) + FAN_LIFT;
+const LIFTED = (/** @type {((x: number, z: number) => number) | null} */ groundY, /** @type {number} */ x, /** @type {number} */ z) => (groundY ? groundY(x, z) : 0) + FAN_LIFT;
 
-export function createWatcherLive({ scene, watcher, actor, reduced = false, cues, groundY = null }) {
+export function createWatcherLive(/** @type {{ scene: import('three').Scene, watcher: ReturnType<typeof import('./watcher.js').createWatcher>, actor: WatchActor, reduced?: boolean, cues?: JobKit['cues'], groundY?: ((x: number, z: number) => number) | null }} */ { scene, watcher, actor, reduced = false, cues, groundY = null }) {
   const SEG = 14, r = watcher.depth, h = watcher.half;
   const pos = [0, 0, 0], idxs = [];
   for (let i = 0; i <= SEG; i++) {
@@ -35,7 +39,7 @@ export function createWatcherLive({ scene, watcher, actor, reduced = false, cues
   const target = new THREE.Vector3();
   const cat = { x: 0, z: 0, high: false, stalking: false }; // scratch, reused every frame
 
-  function update(dt, catPos, catState = {}) {
+  function update(/** @type {number} */ dt, /** @type {XZ} */ catPos, /** @type {{ high?: boolean, stalking?: boolean }} */ catState = {}) {
     const { yaw, telling } = watcher.tick(dt);
     // head: look along the current yaw; the chin lift is a raised look target (a pose when reduced)
     const goal = telling ? 1 : 0;

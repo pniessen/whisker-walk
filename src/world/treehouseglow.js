@@ -59,7 +59,7 @@ uniform vec4 uWx;
 varying vec3 vTw;
 varying vec3 vNw;
 varying float vGf;`;
-const BEGIN_VERT = (leaves) => `#include <begin_vertex>
+const BEGIN_VERT = (/** @type {boolean} */ leaves) => `#include <begin_vertex>
 {
   vec3 w0 = (modelMatrix * vec4(transformed, 1.0)).xyz;
   vNw = normalize(mat3(modelMatrix) * normal);
@@ -220,7 +220,7 @@ varying vec3 vTw;
 varying vec3 vNw;
 varying float vGf;
 ${TALE_FUNCS}`;
-const EMISSIVE_FRAG = (leaves) => `#include <emissivemap_fragment>
+const EMISSIVE_FRAG = (/** @type {boolean} */ leaves) => `#include <emissivemap_fragment>
 {
   vec3 base = diffuseColor.rgb;
   float pool = 0.0;
@@ -256,7 +256,7 @@ const EMISSIVE_FRAG = (leaves) => `#include <emissivemap_fragment>
     totalEmissiveRadiance += thue((1.0 - rt) * 0.78) * inb * uRain * ${leaves ? '0.85' : '0.6'} * (0.75 + 0.25 * sin(uTime * 1.3 + ang * 2.0));
   }
 }`;
-const COLOR_FRAG = (leaves) => `#include <color_fragment>
+const COLOR_FRAG = (/** @type {boolean} */ leaves) => `#include <color_fragment>
 float talGlow = 0.0;
 {
   diffuseColor.rgb *= mix(vec3(1.0), vec3(${leaves ? '1.12, 1.0, 0.8' : '1.08, 1.0, 0.86'}), 0.55);
@@ -313,8 +313,8 @@ float talGlow = 0.0;
 }`;
 
 // patch(material, leaves) -> { uTime, uSway, uLamp } uniforms. The two materials share one uniform set (the same objects), so one update drives both.
-function patch(material, uniforms, leaves) {
-  material.onBeforeCompile = (shader) => {
+function patch(/** @type {import('three').Material} */ material, /** @type {Record<string, { value: unknown }>} */ uniforms, /** @type {boolean} */ leaves) {
+  material.onBeforeCompile = (/** @type {import('three').WebGLProgramParametersWithUniforms} */ shader) => {
     Object.assign(shader.uniforms, uniforms);
     shader.vertexShader = shader.vertexShader.replace('#include <common>', COMMON_VERT).replace('#include <begin_vertex>', BEGIN_VERT(leaves));
     shader.fragmentShader = shader.fragmentShader.replace('#include <common>', COMMON_FRAG).replace('#include <color_fragment>', COLOR_FRAG(leaves)).replace('#include <emissivemap_fragment>', EMISSIVE_FRAG(leaves));
@@ -322,8 +322,8 @@ function patch(material, uniforms, leaves) {
   material.customProgramCacheKey = () => (leaves ? 'treehouse-sky-leaves-v6' : 'treehouse-sky-paint-v6');
 }
 // The lit windows (the glow material, unlit): only the tales are painted on them.
-function patchGlow(material, uniforms) {
-  material.onBeforeCompile = (shader) => {
+function patchGlow(/** @type {import('three').Material} */ material, /** @type {Record<string, { value: unknown }>} */ uniforms) {
+  material.onBeforeCompile = (/** @type {import('three').WebGLProgramParametersWithUniforms} */ shader) => {
     Object.assign(shader.uniforms, uniforms);
     shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vTw;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvTw = (modelMatrix * vec4(transformed, 1.0)).xyz;');
     shader.fragmentShader = shader.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vTw;\n${TALE_FUNCS}`).replace('#include <color_fragment>', '#include <color_fragment>\n{ float tg = 0.0; if (uTale > 0.5) { vec4 tl = tale(vTw, tg); diffuseColor.rgb = mix(diffuseColor.rgb, tl.rgb, tl.a); } }');
@@ -333,7 +333,7 @@ function patchGlow(material, uniforms) {
 export const RAIN_DIR = Object.freeze({ x: 0.08, y: -0.26, z: -0.96 }); // where the rainbow's ring is centred (a point low in the north)
 
 // skyPatch(M) patches M.paint and M.leaves and leaves `userData.sky = { update(t, cat, still, rung) }` on each. The lamp vec4s are pre-made (no allocation per frame).
-export function skyPatch(M) {
+export function skyPatch(/** @type {Record<string, import('three').Material>} */ M) {
   const decals = talesPlan();
   const decA = Array.from({ length: TALE_SLOTS }, (_, i) => { const d = decals[i]; return d ? new THREE.Vector4(d.x, d.y, d.z, d.yaw) : new THREE.Vector4(0, -100, 0, 0); });
   const decB = Array.from({ length: TALE_SLOTS }, (_, i) => { const d = decals[i]; return d ? new THREE.Vector4(d.hw, d.hh, d.kind, d.tol) : new THREE.Vector4(0, 0, 0, 0); });
@@ -353,18 +353,18 @@ export function skyPatch(M) {
     uniforms,
     reaction,
     // the year's four weights [spring, summer, autumn, winter] (treehouseseason.js), and the rainbow's strength 0..1 (rare, raised by the life)
-    setSeason(w) { uniforms.uSeason.value.set(w[0], w[1], w[2], w[3]); sky.season = w; },
-    setRain(k) { sky.rk = k; uniforms.uRain.value = Math.max(k, sky.bow); },
+    setSeason(/** @type {number[]} */ w) { uniforms.uSeason.value.set(w[0], w[1], w[2], w[3]); sky.season = w; },
+    setRain(/** @type {number} */ k) { sky.rk = k; uniforms.uRain.value = Math.max(k, sky.bow); },
     // the weather's own state (treehouseweather.js): rain, mist, golden hour, storm wind, steam, a flash, and the rainbow it leaves behind
-    setWx(rain, mist, gold, storm, steam, flash, bow) { uniforms.uWx.value.set(rain, mist, gold, storm); uniforms.uWx2.value.set(steam, flash); sky.storm = storm; sky.bow = bow; uniforms.uRain.value = Math.max(sky.rk, bow); },
+    setWx(/** @type {number} */ rain, /** @type {number} */ mist, /** @type {number} */ gold, /** @type {number} */ storm, /** @type {number} */ steam, /** @type {number} */ flash, /** @type {number} */ bow) { uniforms.uWx.value.set(rain, mist, gold, storm); uniforms.uWx2.value.set(steam, flash); sky.storm = storm; sky.bow = bow; uniforms.uRain.value = Math.max(sky.rk, bow); },
     // the vista's look (treehousevista.js): the focal point (x, y, z), the grade and haze, the edge dimming, the focal glow (0 = off)
-    setVista(fx, fy, fz, grade, edge, focal) { uniforms.uVz.value.set(0, fx, fy, fz); uniforms.uVz2.value.set(grade, edge, focal, 0); },
-    setNight(k) { uniforms.uNt.value = k; }, // the real clock's night, 0..1 (treehouseliving.js)
+    setVista(/** @type {number} */ fx, /** @type {number} */ fy, /** @type {number} */ fz, /** @type {number} */ grade, /** @type {number} */ edge, /** @type {number} */ focal) { uniforms.uVz.value.set(0, fx, fy, fz); uniforms.uVz2.value.set(grade, edge, focal, 0); },
+    setNight(/** @type {number} */ k) { uniforms.uNt.value = k; }, // the real clock's night, 0..1 (treehouseliving.js)
     rk: 0, bow: 0, storm: 0,
     fx: { flare: 0, sway: 0, flex: 0, shake: 0 }, lampList: lamps, // beauty pass 8: her voice and moves (treehousereact.js) set the lamps' flare and sway, the planks' flex and the canopy's shiver
     season: [0, 0, 1, 0],
     // Watches her speed and her falls: a drop of LAND.minFall m/s or more that ends is a landing (the strength grows to LAND.fullFall). Never allocates.
-    react(t, cat, still, rung) {
+    react(/** @type {number} */ t, /** @type {{ x: number, y: number, z: number } | null} */ cat, /** @type {boolean} */ still, /** @type {string} */ rung) {
       const dt = t - lastT; lastT = t;
       const r = reaction;
       if (!cat || !(dt > 0) || dt > 0.5 || !Number.isFinite(cat.y)) { have = false; fall = 0; if (cat) { lx = cat.x; ly = cat.y; lz = cat.z; have = Number.isFinite(cat.y); } }
@@ -388,7 +388,7 @@ export function skyPatch(M) {
       if (cat) uniforms.uCat.value.set(cat.x, cat.y, cat.z, 1); else uniforms.uCat.value.set(0, -100, 0, 0);
     },
     // t: the walk's time; cat: { x, y, z } or null; still: reduced motion; rung: 'high' | 'low' | 'lite'
-    update(t, cat, still, rung) {
+    update(/** @type {number} */ t, /** @type {{ x: number, y: number, z: number } | null} */ cat, /** @type {boolean} */ still, /** @type {keyof typeof LIVE} */ rung) {
       uniforms.uTime.value = still ? 0 : t;
       sky.react(t, cat, still, rung);
       uniforms.uSway.value = still || rung === 'lite' ? 0 : 1;
@@ -406,7 +406,7 @@ export function skyPatch(M) {
         const near = cat ? Math.max(0, 1 - Math.hypot(l.x - cat.x, l.z - cat.z) / 3.2) : 0; // a lantern she passes close to swings, and its pool with it
         swing[best] = still || rung === 'lite' ? 0 : Math.max(swing[best] * 0.985, near * (0.5 + reaction.moving * 0.5), sky.storm * 0.85, sky.fx.sway);
         const sw = swing[best] * 0.55 * (1 + sky.storm * 1.5) * Math.sin(t * 2.6 + best * 1.7);
-        slot.set(l.x + sw, l.y - Math.abs(sw) * 0.1, l.z + sw * 0.6, l.w * (sky.lampK ?? 1) * (1 + 1.2 * sky.fx.flare) * (still ? 1 : 0.9 + 0.1 * Math.sin(t * 3.1 + best * 2.3) * Math.sin(t * 1.3 + best)));
+        slot.set(l.x + sw, l.y - Math.abs(sw) * 0.1, l.z + sw * 0.6, l.w * (/** @type {{ lampK?: number }} */ (sky).lampK ?? 1) * (1 + 1.2 * sky.fx.flare) * (still ? 1 : 0.9 + 0.1 * Math.sin(t * 3.1 + best * 2.3) * Math.sin(t * 1.3 + best)));
       }
     },
   };

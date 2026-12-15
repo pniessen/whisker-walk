@@ -1,5 +1,5 @@
 // The words of the role quests (docs/superpowers/specs/2026-12-06-role-quests-design.md, section 5.1: the medicine cat). Our own
-// words, short, one toast each, for a 9-year-old. Every role word is rankWord(id) (the set in use says it) and the group's name is
+// words, short, one toast each, for a young reader. Every role word is rankWord(id) (the set in use says it) and the group's name is
 // clanName(), so no line names the series: the family's own wording, where it needs one, goes in the sealed vault (seriesvault.js).
 // Lazy, with the role quests' chunk. The ids are built here, so the scan that wants a literal id at every phrase( call
 // (test/clanphrases.test.js) does not apply (phrase() under another name, as rolelines.js does); test/rolequest.words.test.js checks each.

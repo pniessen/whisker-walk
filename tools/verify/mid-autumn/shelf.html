@@ -1,0 +1,16 @@
+<!doctype html><meta charset="utf-8"><title>Mid-Autumn: the three keepsakes (mock-up)</title>
+<body style="margin:0;background:#16213f"><div id="o"></div><script src="common.js"></script><script>
+const W = 1280, H = 640;
+const card = (x, name, how, art) => '<g transform="translate(' + x + ' 130)"><rect width="370" height="400" rx="20" fill="#232f5a" stroke="#fff6dc44"/><g transform="translate(185 150)">' + art + '</g>' +
+  '<text x="185" y="290" text-anchor="middle" fill="#fff6dc" font-size="24" font-weight="700">' + name + '</text>' +
+  '<text x="185" y="322" text-anchor="middle" fill="#d8c9a0" font-size="16">' + how[0] + '</text><text x="185" y="344" text-anchor="middle" fill="#d8c9a0" font-size="16">' + how[1] + '</text>' +
+  '<text x="185" y="378" text-anchor="middle" fill="#9fb0e0" font-size="14">earned, never sold</text></g>';
+const clip = '<circle r="62" fill="url(#halo)"/><circle r="30" fill="#fff6dc"/><circle cx="-8" cy="-6" r="6" fill="#e9dcae" opacity=".6"/><circle cx="9" cy="8" r="9" fill="#e9dcae" opacity=".5"/><rect x="-34" y="26" width="68" height="8" rx="4" fill="#b5532a"/>';
+let dots = '';
+for (let i = 0; i < 6; i++) dots += '<circle cx="' + (Math.cos(i * 1.047) * 10) + '" cy="' + (Math.sin(i * 1.047) * 10) + '" r="2.6"/>';
+const charm = '<line x1="0" y1="-60" x2="0" y2="-34" stroke="#b5532a" stroke-width="5"/><circle r="32" fill="#e9c27a"/><circle r="52" fill="url(#halo)"/><circle r="20" fill="none" stroke="#b5832a" stroke-width="3"/><g fill="#b5832a">' + dots + '</g>';
+const knit = '<path d="M-52 -40 h104 l14 100 h-132 z" fill="#2c3f7a"/><path d="M-52 -40 h104 l14 100 h-132 z" fill="none" stroke="#fff6dc55" stroke-dasharray="4 5"/><circle cx="12" cy="-6" r="16" fill="#fff6dc"/><g fill="#fff6dc"><circle cx="-26" cy="14" r="3"/><circle cx="-14" cy="38" r="2.4"/><circle cx="34" cy="34" r="3"/><circle cx="-30" cy="-18" r="2.4"/></g>';
+o.innerHTML = '<svg width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '" font-family="system-ui,sans-serif">' + defs + '<rect width="' + W + '" height="' + H + '" fill="#16213f"/>' +
+'<text x="40" y="70" fill="#fff6dc" font-size="32" font-weight="700">Mid-Autumn: three keepsakes</text><text x="40" y="102" fill="#d8c9a0" font-size="18">Moon Clip (head), Round Treat Charm (collar), Moonlit Knit (body). No shop shelf; each is earned by one quiet deed.</text>' +
+card(40, 'Moon Clip', ['Sit and look up at the', 'pond moon for a while.'], clip) + card(455, 'Round Treat Charm', ['Sit beside the plate of', 'round treats.'], charm) + card(870, 'Moonlit Knit', ['Walk the whole', 'lantern path.'], knit) + '</svg>';
+</script>

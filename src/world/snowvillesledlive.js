@@ -143,7 +143,7 @@ export function createSledLive(/** @type {SledCtx} */ ctx) {
   }
 
   // one step: her stick while she rides; while it slides home the sled goes back up the run by itself and settles at the top
-  function advance(/** @type {number} */ dt, /** @type {unknown} */ input, /** @type {THREE.Object3D} */ cat, /** @type {SledPlayer} */ player, /** @type {SledSession} */ session) {
+  function advance(/** @type {number} */ dt, /** @type {import('./pathride.js').PathInput} */ input, /** @type {THREE.Object3D} */ cat, /** @type {SledPlayer} */ player, /** @type {SledSession} */ session) {
     if (mode === 'riding') {
       ride = stepPath(ride, input, dt, /** @type {any} */ (S.RUN_SPEC), S.RUN_PATH);
       if (ride.s >= S.RUN_LEN - S.FINISH && cat) getOut(cat, player, session, S.HOP_SPOTS, true); // the run's end: set down at the landing, with a cheer

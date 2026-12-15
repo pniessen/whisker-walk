@@ -1,6 +1,6 @@
 // The shared foundation of the new place stories (docs/story-host.md): the saved record, its merge, the host, the jobs and
 // card rules, and a tiny test-only story (test/helpers/teststory.js) run through a real walk.
-import { describe, it, expect, beforeAll, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, beforeAll, beforeEach, afterEach, vi } from 'vitest';
 import { readFileSync, existsSync } from 'node:fs';
 import { readSource, readHome } from './helpers/readsrc.js';
 import { walkHarness, areas, fakeDocument } from './helpers/walkharness.js';
@@ -8,10 +8,10 @@ import { memoryStorage } from './helpers/storage.js';
 import { withOffWords, bannedIn } from './helpers/offwords.js';
 import * as TEST from './helpers/teststory.js';
 import { PLACE_STORIES } from '../src/placestory/list.js';
-import { STORY_PLACE_IDS, LIMITS, cleanRecord, cleanPlaceStories, storyAccessories } from '../src/placestory/save.js';
+import { STORY_PLACE_IDS, LIMITS, cleanRecord, cleanPlaceStories, storyAccessories, storyBegun } from '../src/placestory/save.js';
 import { writePlaceStory, storyRecord } from '../src/placestory/change.js';
 import { mergePlaceStories } from '../src/placestory/merge.js';
-import { STORY_CARDS, placeStoryCard, cardsNow } from '../src/placestory/cards.js';
+import { STORY_CARDS, placeStoryCard, placeTeaser, cardsNow } from '../src/placestory/cards.js';
 import { setRaftForced } from '../src/raftflag.js';
 import { setTeaselForced } from '../src/teaselflag.js';
 import { setRoundupForced } from '../src/roundupflag.js';
@@ -27,6 +27,7 @@ import { sanitizeMarks, MARK_AREAS } from '../src/marks.js';
 import { CUSTOM_IDS, CUSTOM_BASE, CUSTOM_MAX } from '../src/customcats.js';
 import { OUTFIT_IDS, sameWear } from '../src/outfits.js';
 import { createInteractions } from '../src/game/interactions.js';
+import { storyLine } from '../src/ui/storyline.js';
 import { cardText, wantsAuto } from '../src/ui/storycard.js';
 import { STORY_TEXT, JOB_CARD_TEXT } from '../src/ui/storycardwords.js';
 import { storyDone, STORY_DONE_STEP, JOB_PLACES } from '../src/jobs/jobflag.js';
@@ -379,9 +380,99 @@ describe('the hooks the walk keeps (a lost line here turns every story off)', ()
     expect(src('game/walk.js')).toContain('quietStoryJobs(areaId, state, roomSeed, jobs.pick(');
     expect(src('game/walk.js')).toContain('withPlaceStory(areaId, inRoom, loadHolidayDecor())');
   });
+  // (a second copy of the modules: cuestory.js is mocked as a chunk that did not come)
+  it('a story cue chunk that does not come: the story still registers, with no marks, and it is noted', async () => {
+    vi.resetModules();
+    vi.doMock('../src/placestory/cuestory.js', () => { throw new Error('offline'); });
+    const cues = await import('../src/cues.js');
+    try {
+      const hook = await import('../src/placestory/hook.js');
+      const { diagnostics } = await import('../src/diagnostics.js');
+      cues.setCuesForced(true);
+      diagnostics.clear();
+      await hook.loadPlaceStory('market', false);
+      expect(diagnostics.entries().filter((e) => e.kind === 'area').map((e) => e.count)).toEqual([1]);
+      expect(hook.loadPlaceStory('market', false)).not.toBeNull(); // registered without its marks: a later visit tries for them again
+      const walk = { progression: createProgression(memoryStorage()), scene: { add() {}, remove() {} }, areaData: {}, ground: { y: () => 0 }, hud: { toast() {} }, log: {}, reducedMotion: false };
+      const session = { cat: {}, carry: null };
+      hook.startPlaceStory(session, { sessionStore: { isCurrent: () => true }, areaId: 'market', note: () => {}, walk });
+      expect(session.story).toBeTruthy();
+      expect(hook.placeStoryHere('market')).toBe(true);
+      // the story's own chunk failing still leaves no story, and a later walk tries again
+      const { PLACE_STORIES: rows } = await import('../src/placestory/list.js');
+      const row = rows.house, load = row.load, notes = [];
+      row.load = async () => { throw new Error('offline'); };
+      try {
+        await hook.loadPlaceStory('house', false, (where) => notes.push(where));
+        expect(notes).toEqual(['area']);
+        expect(hook.loadPlaceStory('house', false)).not.toBeNull();
+      } finally { row.load = load; }
+    } finally { cues.setCuesForced(null); vi.doUnmock('../src/placestory/cuestory.js'); vi.resetModules(); }
+  });
   it('the story host and the cards stay out of start-up', () => {
     for (const f of ['placestory/hook.js', 'placestory/save.js', 'placestory/list.js', 'placestory/journalpage.js']) {
       expect(src(f)).not.toMatch(/from '\.\/(host|cards)\.js'/);
     }
+  });
+});
+
+describe('format 15: the story `seen` bits', () => {
+  const state = (stories) => ({ placeStories: stories });
+  it('keeps seen to 30 bits and reads garbage as none; an old record has no seen key', () => {
+    expect(cleanRecord({ seen: 3 }).seen).toBe(3);
+    expect(cleanRecord({ seen: 2 ** 40 + 5 }).seen).toBe(5);
+    for (const bad of [-1, 1.5, '3', null, 0, 2 ** 60]) expect(cleanRecord({ seen: bad }), String(bad)).not.toHaveProperty('seen');
+    expect(Object.keys(cleanRecord({ step: 2 }))).toEqual(['step', 'done', 'flags', 'keeps', 'best', 'time', 'slot']);
+  });
+  it('a seen-only record is kept; a blank one is not', () => {
+    expect(cleanPlaceStories({ venice: { seen: 1 } })).toEqual({ venice: expect.objectContaining({ step: 0, done: 0, seen: 1 }) });
+    expect(cleanPlaceStories({ venice: { seen: 0 } })).toEqual({});
+  });
+  it('merge ORs the two devices’ bits and loses none; a change ORs too', () => {
+    const merged = mergePlaceStories({ venice: rec({ seen: 1 }) }, { venice: rec({ seen: 2, step: 1 }) }, undefined, true);
+    expect(merged.venice.seen).toBe(3);
+    expect(mergePlaceStories({ venice: rec({ step: 1 }) }, {}, undefined, true).venice).not.toHaveProperty('seen');
+    const s = state({});
+    expect(writePlaceStory(s, 'venice', { seen: 1 })).toBe(true);
+    expect(writePlaceStory(s, 'venice', { seen: 2 })).toBe(true);
+    expect(writePlaceStory(s, 'venice', { seen: 2 })).toBe(false);
+    expect(s.placeStories.venice.seen).toBe(3);
+  });
+  it('the trap check: a { seen: 1 } record behaves as no record, for every story row', () => {
+    const lonely = { seen: 1, step: 0, done: 0 };
+    setRaftForced(true); setTeaselForced(true); setRoundupForced(true); setPocketForced(true);
+    try {
+      for (const [place, row] of Object.entries(PLACE_STORIES)) {
+        const key = row.record ?? place;
+        const withIt = { placeStories: { [key]: lonely } };
+        const without = { placeStories: {} };
+        expect(storyPagesHtml(withIt.placeStories), `${place} journal`).toBe(storyPagesHtml(without.placeStories));
+        expect(placeStoryCard(place, withIt, true), `${place} card`).toEqual(placeStoryCard(place, without, true));
+        expect(placeTeaser(place, withIt), `${place} teaser`).toEqual(placeTeaser(place, without));
+        expect(storyLine(place, withIt), `${place} line`).toEqual(storyLine(place, without));
+        expect(storyBegun(cleanRecord(lonely)), place).toBe(false);
+      }
+    } finally { setRaftForced(null); setTeaselForced(null); setRoundupForced(null); setPocketForced(null); }
+  });
+  it('a format-14 save loads unchanged (no seen), says 15, and round-trips', () => {
+    const old = JSON.parse(readFileSync(new URL('./fixtures/saves/save-format14-2026-12-14.json', import.meta.url), 'utf8'));
+    const once = sanitizeSave(old);
+    expect(once.format).toBe(15);
+    expect(once.placeStories).toEqual(old.placeStories);
+    for (const r of Object.values(once.placeStories)) expect(r).not.toHaveProperty('seen');
+    expect(once.unlocked.accessories.filter((a) => ['tideboots', 'goldmask', 'moonmask', 'foxmask', 'glassbell', 'bellribbon'].includes(a))).toEqual([]);
+    const twice = sanitizeSave(JSON.parse(JSON.stringify(once)));
+    expect(twice).toEqual(once);
+  });
+  it('the six Venice things to wear are catalogue prizes owned by their keeps bits only', () => {
+    const rows = { tideboots: ['feet', 1], goldmask: ['face', 2], moonmask: ['face', 3], foxmask: ['face', 4], glassbell: ['collar', 5], bellribbon: ['neck', 6] };
+    for (const [id, [slot, bit]] of Object.entries(rows)) {
+      expect(CATALOG.accessories[id], id).toMatchObject({ slot, story: 'venice', prize: true, price: 0 });
+      const owned = sanitizeSave({ version: 4, placeStories: { venice: { keeps: 1 << bit } } }).unlocked.accessories;
+      expect(owned.filter((a) => Object.hasOwn(rows, a))).toEqual([id]);
+    }
+    expect(sanitizeSave({ version: 4, placeStories: { venice: { keeps: 1 } } }).unlocked.accessories.filter((a) => Object.hasOwn(rows, a))).toEqual([]);
+    const flags = (1 << 4) | (1 << 5) | (1 << 6) | (1 << 7);
+    expect(sanitizeSave({ version: 4, placeStories: { venice: { flags, time: [41000, 0, 0, 0] } } }).placeStories.venice).toMatchObject({ flags, time: [41000, 0, 0, 0] });
   });
 });

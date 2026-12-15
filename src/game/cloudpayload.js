@@ -1,5 +1,5 @@
 // What goes up to the cloud and what a confirmed Load from cloud writes, lifted out of createCloudSync (cloudsync.js).
-import { snapshotKeyState, applyKeyState, backUpCatKey, catKeyFromPayload, forgetSyncBase } from '../catkey.js';
+import { snapshotKeyState, applyKeyState, backUpCatKey, forgetSyncBase } from '../catkey.js';
 import { isPlayerId } from '../colony.js';
 import { note } from '../diagnostics.js';
 
@@ -44,17 +44,15 @@ export function composePayload({ progression, album, pid, met, blocked }, { albu
 
 // "Load from cloud" step 2 (after user confirms the overwrite): the
 // returned row secret — NOT psecret — is what future saveToCloud
-// calls from this device must use. -> { ok, error?, keptKey?, reload? }; on
+// calls from this device must use. -> { ok, error?, keptKey? }; on
 // ok the caller drops its cached secret and its denied notice.
 /** @param {{ code: string, secret: string, payload: { save: unknown, album?: unknown, social?: { met?: unknown, blocked?: unknown } } } | null | undefined} preview @param {{ storage: Storage, progression: Progression, album: Album, met: IdList | null, blocked: IdList | null }} to */
 export function applyCloudLoad(preview, { storage, progression, album, met, blocked }) {
   if (!preview) return { ok: false, error: 'Nothing to load.' };
   const FAILED = { ok: false, error: 'That didn’t work, so nothing was changed.' };
-  // The cat that comes with the save (src/catkey.js): its id and the row
-  // secret become this device's key, so the profile, friends, colony and
-  // group name are the same cat here. Null: an older save, which keeps this
-  // device's own key as before.
-  const newKey = catKeyFromPayload(preview.payload, preview.secret);
+  // The save's cat id and the row secret never become this device's key (2026-12-09): anyone with
+  // the code is handed the row secret, and must not get the profile, friends, colony or
+  // delete_player with it. The device keeps its own id and secret; only the link changes.
   /** @type {KeyState} */
   let before;
   try { before = /** @type {KeyState} */ (snapshotKeyState(storage)); } catch { return FAILED; }
@@ -65,7 +63,6 @@ export function applyCloudLoad(preview, { storage, progression, album, met, bloc
   if (!backUpCatKey(storage, first?.restorable ? first.at : null)) return FAILED;
   /** @type {KeyState} */
   const next = { ...before, code: preview.code, linkSecret: preview.secret };
-  if (newKey) { next.id = newKey.id; next.secret = newKey.secret; }
   if (!applyKeyState(storage, next)) return FAILED;
   let replaced = false;
   try { replaced = progression.replaceFromPayload(preview.payload.save) !== false; } catch (err) { note('cloud', err); }
@@ -80,7 +77,43 @@ export function applyCloudLoad(preview, { storage, progression, album, met, bloc
   // The friends the cat had met, and the visitors it hid, join this device's.
   addIds(met, preview.payload.social?.met);
   addIds(blocked, preview.payload.social?.blocked);
-  if (!newKey) return { ok: true, keptKey: true };
-  // The page reads the id once, at boot: a different cat needs a reload.
-  return newKey.id !== before.id || newKey.secret !== before.secret ? { ok: true, reload: true } : { ok: true };
+  // The device's own secret was the old link's (a row made before 2026-12-09, or a code changed here)
+  // and the code is another one now: the server did not move this device's profile with it.
+  const oldKeyOpen = !!before.secret && before.secret === before.linkSecret && preview.secret !== before.linkSecret;
+  return { ok: true, keptKey: true, ...(oldKeyOpen ? { oldKeyOpen } : {}) }; // the key is the device's own, so no reload is needed
+}
+
+// "Change my cat code": rotate_cat_code moves the profile of ONE cat, the one the cloud row names
+// (payload.cat.id, whichever device pushed last). A row made before 2026-12-09 shares its secret with
+// the first device's profile, so the row must name the device that changes the code: moving the other
+// device's profile would lock it out. push() sends this device's save (a first try may only merge).
+/** @typedef {{ loadFromCloud(code: string): Promise<{ payload?: { cat?: { id?: unknown } } } | null> }} RowReader */
+/** @param {RowReader} cloud @param {string} code @param {string | null} pid @param {() => Promise<unknown>} push @returns {Promise<'ok' | 'failed' | 'offline'>} */
+export async function nameThisCat(cloud, code, pid, push) {
+  if (!isPlayerId(pid)) return 'ok'; // no cat id to name (the game always has one)
+  try {
+    for (let tries = 0; ; tries++) {
+      const row = await cloud.loadFromCloud(code);
+      if (!row) return 'failed';
+      if (row.payload?.cat?.id === pid) return 'ok';
+      if (tries === 2) return 'failed';
+      await push();
+    }
+  } catch (err) {
+    note('cloud', err);
+    return 'offline';
+  }
+}
+// Asked of the new row after the change (a copy of what the server moved): did another device push in
+// between? No answer: believe what nameThisCat saw.
+/** @param {RowReader} cloud @param {string} code @param {string | null} pid @returns {Promise<boolean>} */
+export async function movedThisCat(cloud, code, pid) {
+  if (!isPlayerId(pid)) return true;
+  try {
+    const row = await cloud.loadFromCloud(code);
+    return !row || row.payload?.cat?.id === pid;
+  } catch (err) {
+    note('cloud', err);
+    return true;
+  }
 }

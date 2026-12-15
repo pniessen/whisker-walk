@@ -43,8 +43,12 @@ const _dir = new THREE.Vector3();
 const _qArm = new THREE.Quaternion();
 const _qW = new THREE.Quaternion();
 const _slab = { in: 0, out: Infinity };
+/** @typedef {{ x: number, z: number }} Spot */
+/** @typedef {{ id: Parameters<typeof stallPhase>[0], look: { facing: number, phase: string, k: number, watching: boolean, bubble: boolean }, cooing: unknown, shooT: number, phase: string, watching: boolean, bubble: boolean, facing: number }} StallState */
+/** @typedef {{ k: { arm: THREE.Object3D }, rest: number, phi: number }} ServeRow */
+/** @typedef {{ st: StallState, k: { group: THREE.Object3D, arm: THREE.Object3D }, yaw: number, chasing: boolean, held: number, shownYaw: number, bubble: THREE.Object3D, base: number, phi: number, rest: number, armR: number, backT: number, cooRec: Spot | null | undefined, plan: { face: Spot, at: Spot, w: number, d: number }, broomLen: number, offset: number, serveS: number }} MarketRow */
 // narrows _slab to where g + s*u stays within [lo, hi] (one axis of a box)
-function slab(g, u, lo, hi) {
+function slab(/** @type {number} */ g, /** @type {number} */ u, /** @type {number} */ lo, /** @type {number} */ hi) {
   if (Math.abs(u) < 1e-9) { if (g < lo || g > hi) _slab.in = Infinity; return; }
   let a = (lo - g) / u;
   let b = (hi - g) / u;
@@ -52,19 +56,19 @@ function slab(g, u, lo, hi) {
   if (a > _slab.in) _slab.in = a;
   if (b < _slab.out) _slab.out = b;
 }
-const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
+const wrap = (/** @type {number} */ a) => Math.atan2(Math.sin(a), Math.cos(a));
 
-const smooth = (k) => { const c = Math.min(1, Math.max(0, k)); return c * c * (3 - 2 * c); };
+const smooth = (/** @type {number} */ k) => { const c = Math.min(1, Math.max(0, k)); return c * c * (3 - 2 * c); };
 
 /**
  * The stalls' look: show (one guarded stall's frame) and rhythm (every arm's sway).
  */
-export function createShow(E, parts) {
+export function createShow(/** @type {{ reducedMotion: boolean }} */ E, /** @type {{ keepers: Record<string, { broom: THREE.Object3D }>, treatRows: MarketRow[], serveRows: ServeRow[] }} */ parts) {
   const { reducedMotion } = E;
   const { keepers, treatRows, serveRows } = parts;
 
   // ---- What the stall shows: the figure's yaw, the bubble, the arm, the broom.
-  function show(row, dt, clock) {
+  function show(/** @type {MarketRow} */ row, /** @type {number} */ dt, /** @type {number} */ clock) {
     const st = row.st;
     const look = st.look;
     const k = row.k;
@@ -109,7 +113,7 @@ export function createShow(E, parts) {
   }
 
   // the coo's yaw: from the stallholder's spot to the cat, at most 60° off front
-  function cooYaw(row) {
+  function cooYaw(/** @type {MarketRow} */ row) {
     const rec = row.cooRec;
     if (!rec) return row.yaw;
     const a = Math.atan2(rec.x - row.k.group.position.x, rec.z - row.k.group.position.z);
@@ -119,7 +123,7 @@ export function createShow(E, parts) {
   // The broom, held at the hand, points its head up and over the counter: the
   // tip is kept inside the stall's footprint (BROOM_BOX), above the counters
   // and the cobbles, so it never reaches a cat in front.
-  function aimBroom(row, broom, age, wave) {
+  function aimBroom(/** @type {MarketRow} */ row, /** @type {THREE.Object3D} */ broom, /** @type {number} */ age, /** @type {number} */ wave) {
     const plan = row.plan;
     const fx = plan.face.x, fz = plan.face.z;
     const L = row.broomLen;
@@ -154,11 +158,11 @@ export function createShow(E, parts) {
   }
 
   // ---- The rhythm (Task 11): each guarded stall's phase and its arm's sway. ----
-  function rhythm(clock) {
+  function rhythm(/** @type {number} */ clock) {
     for (let i = 0; i < treatRows.length; i++) {
       const r = treatRows[i];
       const st = r.st;
-      const look = stallPhase(st.id, r.offset, clock, st.look);
+      const look = /** @type {{ phase: string, k: number }} */ (stallPhase(st.id, r.offset, clock, st.look));
       // serving and busy sway, each grown in from rest and back to it inside its
       // phase, so no phase change makes the arm jump; still through the turns
       let swing = 0;

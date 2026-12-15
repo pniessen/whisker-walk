@@ -20,7 +20,7 @@ describe('createSettings', () => {
       haptics: true,
       showTips: true, // 2026-11-15, guided-first-walk design: the "Show tips" switch, on by default
       zoomButtons: false, // 2026-11-19, controls review: the + and − pair on screen, off by default
-      walkMap: false, mapStyle: 'diorama',
+      fightButtons: false, walkMap: true, walkMapChosen: false, mapStyle: 'diorama', mapLocks: 'all',
       tvMode: false, // 2026-11-22, TV mode: off until a grown-up turns it on
       tvOfferDeclined: false,
       holidayDecor: 'auto',
@@ -61,7 +61,7 @@ describe('createSettings', () => {
       haptics: true,
       showTips: true, // 2026-11-15, guided-first-walk design: the "Show tips" switch, on by default
       zoomButtons: false, // 2026-11-19, controls review: the + and − pair on screen, off by default
-      walkMap: false, mapStyle: 'diorama',
+      fightButtons: false, walkMap: true, walkMapChosen: false, mapStyle: 'diorama', mapLocks: 'all',
       tvMode: false, // 2026-11-22, TV mode: off until a grown-up turns it on
       tvOfferDeclined: false,
       holidayDecor: 'auto', couchMode: false, splitScreen: true, legacyMoveWalks: null, crashUpload: true,
@@ -85,7 +85,7 @@ describe('createSettings', () => {
       haptics: true,
       showTips: true, // 2026-11-15, guided-first-walk design: the "Show tips" switch, on by default
       zoomButtons: false, // 2026-11-19, controls review: the + and − pair on screen, off by default
-      walkMap: false, mapStyle: 'diorama',
+      fightButtons: false, walkMap: true, walkMapChosen: false, mapStyle: 'diorama', mapLocks: 'all',
       tvMode: false, // 2026-11-22, TV mode: off until a grown-up turns it on
       tvOfferDeclined: false,
       holidayDecor: 'auto', couchMode: false, splitScreen: true, legacyMoveWalks: null, crashUpload: true,
@@ -260,5 +260,16 @@ describe('crashUpload: the one "Send play and speed reports" switch (owner, 2026
     const storage = fakeStorage();
     createSettings(storage).set('crashUpload', false);
     expect(createSettings(storage).get('crashUpload')).toBe(false);
+  });
+});
+
+describe('"Fights: Dance / Buttons"', () => {
+  it('Dance by default; only a true boolean keeps the buttons; kept per device', () => {
+    const storage = fakeStorage();
+    const settings = createSettings(storage);
+    expect(settings.get('fightButtons')).toBe(false);
+    settings.set('fightButtons', true);
+    expect(createSettings(storage).get('fightButtons')).toBe(true);
+    expect(createSettings(fakeStorage({ 'whisker-walk-settings': JSON.stringify({ fightButtons: 'yes' }) })).get('fightButtons')).toBe(false);
   });
 });

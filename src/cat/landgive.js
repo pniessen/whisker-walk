@@ -58,7 +58,7 @@ export function giveLeg(leg, hind, g, w) {
   for (let i = 0; i < P.length; i++) P[i] = a[i] + (b[i] - a[i]) * w + (c[i] - a[i]) * g;
   for (let i = 0; i < N.length; i += 3) {
     const x = na[i] + (nb[i] - na[i]) * w + (nc[i] - na[i]) * g, y = na[i + 1] + (nb[i + 1] - na[i + 1]) * w + (nc[i + 1] - na[i + 1]) * g;
-    const z = na[i + 2] + (nb[i + 2] - na[i + 2]) * w + (nc[i + 2] - na[i + 2]) * g, L = Math.hypot(x, y, z) || 1;
+    const z = na[i + 2] + (nb[i + 2] - na[i + 2]) * w + (nc[i + 2] - na[i + 2]) * g, L = Math.sqrt(x * x + y * y + z * z) || 1;
     N[i] = x / L; N[i + 1] = y / L; N[i + 2] = z / L;
   }
   geo.attributes.position.needsUpdate = true;

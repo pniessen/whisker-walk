@@ -1,12 +1,13 @@
-// "Log in to my cat", milestone 1: the cat key travels with a cloud load.
+// "Log in to my cat", milestone 1, as changed on 2026-12-09: the save and the friends lists travel
+// with a cloud load; the player id and secret never do (a shared save code must not hand them over).
 // Fake storage and a fake cloud; nothing here can reach a network.
 import { describe, it, expect } from 'vitest';
 import { createCloudSync } from '../src/game/cloudsync.js';
-import { createProgression } from '../src/progression.js';
+import { createProgression, BACKUP_KEYS } from '../src/progression.js';
 import { createMetPlayers } from '../src/metplayers.js';
 import { createBlockList } from '../src/blocklist.js';
 import { getOrCreateSecret } from '../src/cloud.js';
-import { readCatKey, catKeyFromPayload, KEY_BACKUP_KEY } from '../src/catkey.js';
+import { readCatKey, KEY_BACKUP_KEY } from '../src/catkey.js';
 import { memoryStorage } from './helpers/storage.js';
 
 const ID_A = 'aaaaaaaa-0000-4000-8000-00000000000a'; // the cat that is brought
@@ -28,7 +29,7 @@ function flaky(storage, fail) {
 }
 
 // One device. `own` is its own cat (id, secret, optional cloud link).
-function device({ own = { id: ID_B, secret: SECRET_B }, link = null, met = [], blocked = [], petName = 'Pickle', loadAnswer = null } = {}) {
+function device({ own = { id: ID_B, secret: SECRET_B }, link = null, met = [], blocked = [], petName = 'Pickle', loadAnswer = null, cloud = null } = {}) {
   const raw = memoryStorage({}, { removeItem: true });
   raw.setItem('whisker-walk-player', own.id);
   raw.setItem('whisker-walk-secret', own.secret);
@@ -47,7 +48,7 @@ function device({ own = { id: ID_B, secret: SECRET_B }, link = null, met = [], b
   const sync = createCloudSync({
     MP: true, supabaseUrl: 'u', supabaseAnonKey: 'k', storage, progression, album,
     cloudToast: () => {}, pid: own.id, met: metList, blocked: blockList,
-    makeCloud: () => ({
+    makeCloud: () => cloud ?? ({
       saveToCloud: async (code, secret, payload) => { sent.push({ code, secret, payload }); return 'created'; },
       loadFromCloud: async () => loadAnswer,
     }),
@@ -121,40 +122,81 @@ describe('the cloud payload names the cat', () => {
   });
 });
 
-describe('catKeyFromPayload', () => {
-  it('reads a real id and the row secret', () => {
-    expect(catKeyFromPayload({ cat: { id: ID_A } }, SECRET_A)).toEqual({ id: ID_A, secret: SECRET_A });
+describe('a save code shares the cat, not the player secret (owner 2026-12-09)', () => {
+  it('Load from cloud keeps the device\'s own id and player secret, whatever the payload names', async () => {
+    const d = deviceFor(cloudAnswer());
+    const res = await load(d);
+    expect(res).toEqual({ ok: true, keptKey: true });
+    expect(d.raw.getItem('whisker-walk-player')).toBe(ID_B);
+    expect(d.raw.getItem('whisker-walk-secret')).toBe(SECRET_B);
+    expect(d.raw.getItem('whisker-walk-cloudcode')).toBe(CODE);
+    expect(d.raw.getItem('whisker-walk-cloudsecret')).toBe(SECRET_A); // the row secret belongs to the link only
+    expect(d.progression.state.petName).toBe('Mittens');
+    // a fresh boot of this device still speaks as its own cat
+    expect(readCatKey(d.raw)).toEqual({ id: ID_B, secret: SECRET_B });
+    expect(getOrCreateSecret(d.raw)).toBe(SECRET_B);
+    expect(d.getPsecret()).toBe(SECRET_B);
   });
-  it('ignores an id that is not a player id, a missing id and a missing secret', () => {
-    expect(catKeyFromPayload({ cat: { id: 'x' } }, SECRET_A)).toBe(null);
-    expect(catKeyFromPayload({ cat: { id: '<script>alert(1)</script>-----' } }, SECRET_A)).toBe(null);
-    expect(catKeyFromPayload({ cat: { id: 42 } }, SECRET_A)).toBe(null);
-    expect(catKeyFromPayload({}, SECRET_A)).toBe(null);
-    expect(catKeyFromPayload(null, SECRET_A)).toBe(null);
-    expect(catKeyFromPayload({ cat: { id: ID_A } }, '')).toBe(null);
+
+  it('a device with no player secret yet does not take the row secret as one', async () => {
+    const d = deviceFor(cloudAnswer());
+    d.raw.removeItem('whisker-walk-secret');
+    await load(d);
+    expect(d.raw.getItem('whisker-walk-secret')).toBe(null);
+    expect(getOrCreateSecret(d.raw)).not.toBe(SECRET_A);
+  });
+
+  it('the same cat again changes no key', async () => {
+    const d = deviceFor(cloudAnswer({ id: ID_B, secret: SECRET_B }));
+    const res = await load(d);
+    expect(res).toEqual({ ok: true, keptKey: true });
+    expect(readCatKey(d.raw)).toEqual({ id: ID_B, secret: SECRET_B });
+  });
+
+  it('Save to cloud gives the new row its own fresh secret, never the player secret', async () => {
+    const d = device();
+    const res = await d.sync.saveToCloud();
+    expect(res.ok).toBe(true);
+    const rowSecret = d.sent[0].secret;
+    expect(typeof rowSecret).toBe('string');
+    expect(rowSecret.length).toBeGreaterThanOrEqual(16); // the server's floor (upsert_save)
+    expect(rowSecret.length).toBeLessThanOrEqual(128); // and its ceiling
+    expect(rowSecret).not.toBe(SECRET_B);
+    expect(d.raw.getItem('whisker-walk-cloudsecret')).toBe(rowSecret);
+    expect(d.raw.getItem('whisker-walk-secret')).toBe(SECRET_B); // the player secret is untouched
+    expect(JSON.stringify(d.sent[0].payload)).not.toContain(SECRET_B);
+  });
+
+  it('two Save to cloud taps make two different row secrets', async () => {
+    const a = device();
+    const b = device();
+    await a.sync.saveToCloud();
+    await b.sync.saveToCloud();
+    expect(a.sent[0].secret).not.toBe(b.sent[0].secret);
+  });
+
+  it('a device that never had a player secret makes none by saving to the cloud', async () => {
+    const d = device();
+    d.raw.removeItem('whisker-walk-secret');
+    await d.sync.saveToCloud();
+    expect(d.raw.getItem('whisker-walk-secret')).toBe(null);
+  });
+
+  it('the shared code, loaded on a second device, does not hand over the first device\'s secret', async () => {
+    const first = device({ own: { id: ID_A, secret: SECRET_A } });
+    await first.sync.saveToCloud();
+    const row = { payload: first.sent[0].payload, secret: first.sent[0].secret };
+    const second = deviceFor(row);
+    await load(second);
+    for (const k of ['whisker-walk-player', 'whisker-walk-secret', 'whisker-walk-cloudcode', 'whisker-walk-cloudsecret']) {
+      expect(second.raw.getItem(k), k).not.toBe(SECRET_A);
+    }
+    expect(second.raw.getItem('whisker-walk-player')).toBe(ID_B);
+    expect(second.raw.getItem('whisker-walk-secret')).toBe(SECRET_B);
   });
 });
 
-describe('Load from cloud brings the key', () => {
-  it('adopts the payload cat id and the row secret as the device key', async () => {
-    const d = deviceFor(cloudAnswer());
-    const res = await load(d);
-    expect(res).toEqual({ ok: true, reload: true });
-    expect(d.raw.getItem('whisker-walk-player')).toBe(ID_A);
-    expect(d.raw.getItem('whisker-walk-secret')).toBe(SECRET_A);
-    expect(d.raw.getItem('whisker-walk-cloudcode')).toBe(CODE);
-    expect(d.raw.getItem('whisker-walk-cloudsecret')).toBe(SECRET_A);
-    expect(d.progression.state.petName).toBe('Mittens');
-    // a fresh boot of this device now speaks as that cat
-    expect(readCatKey(d.raw).id).toBe(ID_A);
-    expect(getOrCreateSecret(d.raw)).toBe(SECRET_A);
-  });
-
-  it('the same key again asks for no reload', async () => {
-    const d = deviceFor(cloudAnswer({ id: ID_B, secret: SECRET_B }));
-    const res = await load(d);
-    expect(res).toEqual({ ok: true });
-  });
+describe('Load from cloud and Undo', () => {
 
   it('keeps the old key with the before-cloud copy', async () => {
     const d = deviceFor(cloudAnswer(), { link: { code: CODE_B, secret: 'old-link' } });
@@ -177,6 +219,18 @@ describe('Load from cloud brings the key', () => {
     expect(d.raw.getItem('whisker-walk-cloudcode')).toBe(CODE_B);
     expect(d.raw.getItem('whisker-walk-cloudsecret')).toBe('old-link');
     expect(d.raw.getItem(KEY_BACKUP_KEY)).toBe(null);
+    expect(d.progression.takeKeyChanged()).toBe(false); // the load never changed the key
+  });
+
+  it('Undo of a load an older build made, which took the key, still puts the old key back', async () => {
+    const d = deviceFor(cloudAnswer(), { link: { code: CODE_B, secret: 'old-link' } });
+    await load(d);
+    // what an older build left behind: the brought cat's key on the device
+    d.raw.setItem('whisker-walk-player', ID_A);
+    d.raw.setItem('whisker-walk-secret', SECRET_A);
+    expect(d.progression.restoreBackup('cloud')).toBe(true);
+    expect(d.raw.getItem('whisker-walk-player')).toBe(ID_B);
+    expect(d.raw.getItem('whisker-walk-secret')).toBe(SECRET_B);
     expect(d.progression.takeKeyChanged()).toBe(true);
     expect(d.progression.takeKeyChanged()).toBe(false);
   });
@@ -231,12 +285,12 @@ describe('Load from cloud brings the key', () => {
 });
 
 describe('the friends come too, and the colony stays paired', () => {
-  it('a fresh boot after the load pulls the colony as the loaded cat', async () => {
+  it('a fresh boot after the load still speaks to the colony as this device\'s own cat', async () => {
     const d = deviceFor(cloudAnswer());
     await load(d);
     // main.js on the next boot: the id from readCatKey, the secret from getOrCreateSecret
     const boot = { id: readCatKey(d.raw).id, secret: getOrCreateSecret(d.raw) };
-    expect(boot).toEqual({ id: ID_A, secret: SECRET_A });
+    expect(boot).toEqual({ id: ID_B, secret: SECRET_B });
   });
 
   it('the loaded cat\'s met ids are added to this device\'s, never fewer', async () => {
@@ -266,5 +320,106 @@ describe('the friends come too, and the colony stays paired', () => {
     await load(d);
     expect(d.metList.all()).toEqual([uuid(1)]);
     expect(d.blockList.all()).toEqual([uuid(2)]);
+  });
+});
+
+// Review 2026-12-10, finding 2: a kept copy belongs to the cat that was linked when it was kept. Bringing one back
+// on a device linked to another cat must not write over that cat's cloud row.
+describe('a kept copy of one cat, brought back on a device linked to another', () => {
+  const LINK_CODE = 'whisker-walk-cloudcode';
+  const LINK_SECRET = 'whisker-walk-cloudsecret';
+  const SAVE = 'whisker-walk-save';
+  // A cloud that answers every call and records the code it was called with, so a push is seen.
+  function recording(loadAnswer = null) {
+    const calls = [];
+    const rec = (fn, answer) => async (code) => { calls.push({ fn, code }); return answer; };
+    return {
+      calls,
+      cloud: {
+        peekSave: rec('peekSave', { status: 'ok', rev: 0, lifetime: 0 }),
+        syncSave: rec('syncSave', { status: 'ok', rev: 1 }),
+        saveToCloud: rec('saveToCloud', 'updated'),
+        loadFromCloud: rec('loadFromCloud', loadAnswer),
+      },
+    };
+  }
+  // A real save as this build writes it, with a name and some paws (the raw text of a kept copy).
+  function savedRaw(name, points) {
+    const s = memoryStorage({}, { removeItem: true });
+    const p = createProgression(s);
+    p.setPetName(name);
+    p.addPoints(points);
+    return s.getItem(SAVE);
+  }
+  // The device is linked to cat X (CODE_B). Start over keeps a copy of X's save; then it loads cat Y (CODE).
+  async function startOverThenLoadOther() {
+    const rec = recording(cloudAnswer({ name: 'Mo', points: 40 }));
+    const d = device({ link: { code: CODE_B, secret: 'x-secret' }, cloud: rec.cloud });
+    d.progression.addPoints(30);
+    d.progression.reset();
+    const res = await d.sync.previewLoad(CODE);
+    expect((await d.sync.confirmLoad(res.preview)).ok).toBe(true);
+    return { d, rec };
+  }
+
+  it('bringing back X\'s copy after loading Y takes the link off, and nothing is ever sent to Y', async () => {
+    const { d, rec } = await startOverThenLoadOther();
+    expect(d.raw.getItem(LINK_CODE)).toBe(CODE);
+    expect(d.progression.restoreBackup('reset')).toBe(true);
+    expect(d.progression.state.petName).toBe('Pickle');
+    expect(d.raw.getItem(LINK_CODE)).toBe(null);
+    expect(d.raw.getItem(LINK_SECRET)).toBe(null);
+    expect(d.raw.getItem('whisker-walk-player')).toBe(ID_B);
+    expect(d.raw.getItem('whisker-walk-secret')).toBe(SECRET_B);
+    rec.calls.length = 0;
+    await d.sync.syncNow();
+    expect(rec.calls.filter((c) => c.code === CODE)).toEqual([]);
+  });
+
+  it('the save it brings back is the copy\'s own, and the unlinked device keeps it', async () => {
+    const { d } = await startOverThenLoadOther();
+    expect(d.progression.restoreBackup('reset')).toBe(true);
+    expect(JSON.parse(d.raw.getItem(SAVE)).petName).toBe('Pickle');
+    expect(d.raw.getItem(BACKUP_KEYS.reset)).toBe(null);
+  });
+
+  it('restoring a copy of the same cat keeps the link and still talks to that cat', async () => {
+    const rec = recording();
+    const d = device({ link: { code: CODE_B, secret: 'x-secret' }, cloud: rec.cloud });
+    d.progression.reset();
+    expect(d.progression.restoreBackup('reset')).toBe(true);
+    expect(d.raw.getItem(LINK_CODE)).toBe(CODE_B);
+    expect(d.raw.getItem(LINK_SECRET)).toBe('x-secret');
+    await d.sync.syncNow();
+    expect(rec.calls.some((c) => c.code === CODE_B)).toBe(true);
+  });
+
+  it('an older copy with no cat recorded still restores, and takes a linked device\'s link off', () => {
+    const rec = recording();
+    const d = device({ link: { code: CODE_B, secret: 'x-secret' }, cloud: rec.cloud });
+    d.raw.setItem(BACKUP_KEYS.reset, JSON.stringify({ at: 1, raw: savedRaw('Pickle', 50) }));
+    expect(d.progression.restoreBackup('reset')).toBe(true);
+    expect(d.progression.state.petName).toBe('Pickle');
+    expect(d.raw.getItem(LINK_CODE)).toBe(null);
+    expect(d.raw.getItem(LINK_SECRET)).toBe(null);
+  });
+
+  it('an older copy with no cat recorded restores on a device with no link, which stays unlinked', () => {
+    const d = device({ link: null });
+    d.raw.setItem(BACKUP_KEYS.reset, JSON.stringify({ at: 1, raw: savedRaw('Pickle', 50) }));
+    expect(d.progression.restoreBackup('reset')).toBe(true);
+    expect(d.raw.getItem(LINK_CODE)).toBe(null);
+  });
+
+  it('the copy a Load from cloud keeps belongs to the cat it replaced, not the one loaded', async () => {
+    const d = device({ link: { code: CODE_B, secret: 'x-secret' }, cloud: recording(cloudAnswer({ name: 'Mo' })).cloud });
+    expect((await d.sync.confirmLoad((await d.sync.previewLoad(CODE)).preview)).ok).toBe(true);
+    expect(d.raw.getItem(LINK_CODE)).toBe(CODE);
+    expect(JSON.parse(d.raw.getItem(BACKUP_KEYS.cloud)).code).toBe(CODE_B);
+  });
+  it('an unreadable save is kept with the cat it was linked to', () => {
+    const s = memoryStorage({ [SAVE]: '{not json', [LINK_CODE]: CODE_B, [LINK_SECRET]: 'x-secret' }, { removeItem: true });
+    createProgression(s);
+    expect(JSON.parse(s.getItem(BACKUP_KEYS.unreadable)).code).toBe(CODE_B);
   });
 });

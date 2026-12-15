@@ -124,14 +124,15 @@ export function createFarmScene(host) {
     later(/** @type {number} */ secs, /** @type {() => void} */ fn) { later.push({ t: secs, fn }); },
     /** the glints: what is worth a look now */
     glint(/** @type {{ x: number, z: number, h?: number }[]} */ targets, /** @type {{ x: number, z: number }} */ cat) {
-      const nearBy = targets.filter((p) => Math.hypot(p.x - cat.x, p.z - cat.z) < 16);
-      glints.forEach((g, i) => {
-        const p = nearBy[i];
+      let at = 0; // (every frame: the next near target for each glint, no list made)
+      for (let i = 0; i < glints.length; i++) {
+        while (at < targets.length && Math.hypot(targets[at].x - cat.x, targets[at].z - cat.z) >= 16) at++;
+        const g = glints[i], p = targets[at++];
         g.visible = !!p;
-        if (!p) return;
+        if (!p) continue;
         g.position.set(p.x, y(p) + (p.h ?? 0.5) + (host.reducedMotion ? 0 : Math.sin(t * 3 + i) * 0.05), p.z);
         g.rotation.y = host.reducedMotion ? 0 : t * 2;
-      });
+      }
     },
     update(/** @type {number} */ dt) {
       t += dt;
