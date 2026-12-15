@@ -10,11 +10,11 @@ Status: on | off | flag (off by default, behind a switch; ios/android have no ad
 
 | Edition | missing | flag-only | differs |
 |---|---|---|---|
-| web | 0 | 33 | 0 |
-| ios | 0 | 30 | 0 |
-| android | 0 | 30 | 0 |
-| board | 0 | 30 | 0 |
-| family | 0 | 33 | 0 |
+| web | 0 | 32 | 0 |
+| ios | 0 | 29 | 0 |
+| android | 0 | 29 | 0 |
+| board | 0 | 29 | 0 |
+| family | 0 | 32 | 0 |
 | swift | 54 | 0 | 4 |
 
 ## All entries
@@ -78,6 +78,7 @@ Status: on | off | flag (off by default, behind a switch; ios/android have no ad
 | park-nestday | ?nestday (off; builders and playtests only) | flag | flag | flag | flag | flag | na |
 | map-list-first | ?maplist (off; ?maplist=first turns it on for that page) | flag | flag | flag | flag | flag | missing |
 | map-style | ?mapstyle (diorama; the Settings row "Map style" or ?mapstyle=board picks the board style) | on | on | on | on | on | missing |
+| map-daynight | ?hour (the real clock; ?hour=21.5 shows another hour; off under the board map style) | on | on | on | on | on | missing |
 | map-locks | ?maplocks (all; ?maplocks=next or ?maplocks=hidden tries the others (remembered per device)) | flag | flag | flag | flag | flag | missing |
 | secret-garden |  | on | on | on | on | on | missing |
 | world-lakefen | ?lakefen (off; ?lakefen=1 starts a solo walk there (a dev switch, not in the menu)) | flag | flag | flag | flag | flag | missing |
@@ -85,7 +86,6 @@ Status: on | off | flag (off by default, behind a switch; ios/android have no ad
 | world-venice | ?venice (on for everyone (on the map); ?venice=0 turns it off; ?venice=1 still starts a solo walk there) | on | on | on | on | on | missing |
 | world-bonebrook | ?bonebrook (off; ?bonebrook=1 starts a solo walk there (a dev switch, not in the menu)) | flag | flag | flag | flag | flag | missing |
 | den-upstairs | ?upstairs (off; ?upstairs=1 turns it on) | flag | flag | flag | flag | flag | missing |
-| den-style-packs | ?denpacks (off; ?denpacks=1 turns it on) | flag | flag | flag | flag | flag | missing |
 | place-skyreach | ?skyreach (off; ?skyreach=1 turns it on (?skyreach=b arrives on ledge B)) | flag | flag | flag | flag | flag | missing |
 | bonus-moonflower | ?teasel ?moonday (off) | flag | flag | flag | flag | flag | missing |
 | bonus-roundup | ?roundup ?roundupday (off; ?roundup=1 turns it on; ?roundupday=1 makes every Farm walk a new day (builders and playtests only)) | flag | flag | flag | flag | flag | missing |
