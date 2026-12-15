@@ -1,10 +1,12 @@
 // The Board's table map: straight down like a board on a table, the names turned to whoever pressed last (seat.js), the other
 // children's cats as tokens (tokens.js), and Go held for a moment (hold.js). Its own lazy chunk, fetched on the Board console
 // builds (or ?table=1). It adds no triangles: the tokens and the ring are page elements.
+// The elevation buttons: the table starts flat and may be tilted down to TABLE_LOW (a low look at the board) and back. The
+// whole table is framed again at each new angle, so its far edge stays in view.
 import { addPhrases, phrase } from '../../clanphrases.js';
 import { RAW_STORAGE } from '../../playerboot.js';
 import { CATALOG, SAVE_KEY } from '../../progression.js';
-import { TILT_MAX } from '../camera.js';
+import { TILT_MAX, TILT_MIN } from '../camera.js';
 import { seatAt, turnNames } from './seat.js';
 import { otherPlayers, drawTokens, clearTokens } from './tokens.js';
 import { createHoldToGo } from './hold.js';
@@ -14,7 +16,8 @@ import './table.css';
 addPhrases(TABLE_LINES);
 
 /** Presses on these say nothing about the seat: they stand where the seat put them (or where they always are). */
-const SEAT_DEAF = '.wwm-card, .wwm-list, .wwm-bar';
+const SEAT_DEAF = '.wwm-card, .wwm-list, .wwm-bar, .wwm-ctl';
+export const TABLE_LOW = (50 * Math.PI) / 180; // the lowest look at the table (the elevation buttons grey out there)
 
 /**
  * @param {import('../features.js').FeatureCtx} ctx
@@ -51,11 +54,20 @@ export function createTable(ctx, { raw = RAW_STORAGE, saveKey = SAVE_KEY, now } 
 
   const hint = () => { const el = root.querySelector('.wwm-hint'); if (el) el.textContent = phrase('wwm.table.hint'); };
   root.classList.add('wwm-table', `wwm-seat-${seat}`);
-  scene.cam.lockTilt(TILT_MAX); // straight down; the rig then drops every tilt gesture
+  scene.cam.setTilting({ floor: TABLE_LOW, free: true, start: TILT_MAX }); // straight down to begin with
   scene.refit();
   hint();
+  let framed = scene.cam.wantTilt; // the angle the whole table was last framed at
 
   return {
+    /** A new angle (a button or a hand): the whole table is framed again at it, once. */
+    tick() {
+      const t = scene.cam.wantTilt;
+      if (Math.abs(t - framed) < 1e-6) return false;
+      framed = t;
+      scene.refit();
+      return true;
+    },
     update() { drawTokens(stopsEl, otherPlayers(raw, { saveKey, nameOf: (id) => CATALOG.cats[/** @type {keyof typeof CATALOG.cats} */ (id)]?.name ?? null })); },
     placed() { turnNames(stopsEl, seat); },
     attach: hint,
@@ -66,7 +78,7 @@ export function createTable(ctx, { raw = RAW_STORAGE, saveKey = SAVE_KEY, now } 
       clearTokens(stopsEl);
       sit('bottom');
       root.classList.remove('wwm-table', 'wwm-seat-bottom');
-      scene.cam.lockTilt(null);
+      scene.cam.setTilting({ floor: TILT_MIN, free: false });
       scene.refit();
     },
   };
