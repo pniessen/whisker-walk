@@ -83,6 +83,7 @@ export interface PlaceActorOpts extends JobActorOpts {
   meet?: XZ;
   find?: (k: JobKit | undefined) => THREE.Object3D | null | undefined;
   adopt?: boolean;
+  duck?: 'drake' | 'hen' | 'duckling';
   aura?: number;
   bag?: boolean;
   breed?: string;
