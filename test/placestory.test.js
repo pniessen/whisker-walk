@@ -369,8 +369,8 @@ describe('a story on a real walk', () => {
 describe('the hooks the walk keeps (a lost line here turns every story off)', () => {
   const src = (f) => (f === 'game/walk.js' ? readSource('src/game/walk.js') : readFileSync(`src/${f}`, 'utf8'));
   it('shows the story pages on the journal screen', () => {
-    expect(readHome()).toContain('${k.storyPagesBelowHtml(s.placeStories)}');
-    expect(readHome()).toContain('${k.storyPagesAboveHtml(s.placeStories, s.clanPick?.mine)}');
+    expect(readHome()).toContain('${k.storyPagesBelowHtml(s.placeStories, reach)}');
+    expect(readHome()).toContain('${k.storyPagesAboveHtml(s.placeStories, s.clanPick?.mine, reach)}');
   });
   it('updates, hears the meow and the jump, and is torn down', () => {
     expect(src('boot/walkframe.js')).toContain('session.story?.update(dt, t, session.cat.position)');
