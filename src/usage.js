@@ -14,6 +14,7 @@
 // the one verb (noteUse).
 
 import { phrase } from './clanphrases.js';
+import { escapeHtml } from './escapehtml.js';
 /** @typedef {import('./types/save.js').Usage} Usage */
 
 // Every home sheet, plus the two parts of the dressing room that are not
@@ -90,7 +91,7 @@ export function usageRows(usage) {
 export function usageHtml(usage, { visits = 0, walks = 0 } = /** @type {{ visits?: number, walks?: number }} */ ({})) {
   const v = whole(visits);
   const rows = usageRows(usage).map((r) => `
-            <tr${r.n === 0 ? ' class="never"' : ''}><th scope="row">${r.name}</th><td>${r.n}</td><td>${r.n === 0 ? 'never' : r.last > 0 ? `visit ${r.last}` : '–'}</td></tr>`).join('');
+            <tr${r.n === 0 ? ' class="never"' : ''}><th scope="row">${escapeHtml(r.name)}</th><td>${r.n}</td><td>${r.n === 0 ? 'never' : r.last > 0 ? `visit ${r.last}` : '–'}</td></tr>`).join('');
   return `
         <details class="hb-usage" id="hb-usage">
           <summary>What gets used</summary>

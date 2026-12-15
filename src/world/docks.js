@@ -4,6 +4,9 @@ import { litMaterial } from '../render/materials.js';
 import { createWater } from '../render/water.js';
 import { SURE_CLAWS_ID } from '../climbing.js';
 import { dressDocks } from './docksdressing.js';
+import { skateRecord } from '../skateflag.js';
+import { addDadShow } from './dadshow.js';
+import { solidWalls } from './solidwalls.js';
 
 const mat = (color) => litMaterial(color);
 
@@ -173,13 +176,24 @@ export function build(scene, { water = {} } = /** @type {any} */ ({})) {
   // that read as cardboard) so the far blocks sit with the warm brick of the
   // dressing's warehouse and crane skyline standing in front of them
   // (docksdressing.js SKYLINE). Same lightness, less blue.
-  scene.add(b.horizonBand({
+  //
+  // The distant band (56-112m out) does not cast shadows: it is far enough that
+  // shadows from it are barely visible (beyond the shadow frustum's 40m extent),
+  // and marking it noCast reduces shadow caster work so lower-tier phones keep
+  // MSAA on when rendering the Docks.
+  const band = b.horizonBand({
     kind: 'skyline', inner: 56, outer: 112, height: 9,
     wavelength: 46, blocks: 52, color: 0x6a6870, salt: 41,
-  }));
+  });
+  band.userData.noCast = true;
+  band.traverse((m) => { if (m.isMesh) m.castShadow = false; });
+  scene.add(band);
 
   const colliders = [];
   const addC = (x, z, r) => colliders.push({ x, z, r });
+  // No building here is entered: each one's drawn footprint (its trim 8 cm proud) keeps the whole cat out, corners and all.
+  const walls = /** @type {import('./solidwalls.js').Box[]} */ ([]);
+  const solidAt = (/** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ w, /** @type {number} */ d, /** @type {number} */ h) => walls.push({ x0: x - w / 2 - 0.08, x1: x + w / 2 + 0.08, z0: z - d / 2 - 0.08, z1: z + d / 2 + 0.08, y1: h });
 
   // v18 CF-9b — Sure Claws' gated perches (see the same block in
   // neighborhood.js for why they carry no label and no vantage).
@@ -209,6 +223,7 @@ export function build(scene, { water = {} } = /** @type {any} */ ({})) {
     scene.add(b.warehouse(x, z, w, d, h, bodyColor, roofColor, bodySurface, look));
     addC(x - spread, z, r);
     addC(x + spread, z, r);
+    solidAt(x, z, w, d, h);
   };
 
   // --- the canal ------------------------------------------------------------
@@ -289,6 +304,7 @@ export function build(scene, { water = {} } = /** @type {any} */ ({})) {
   scene.add(b.platform(16.2, 9.2, 1.15, 0, 1.1, undefined, { surface: 'wood' }));
   scene.add(b.platform(16.2, 9.2, 2.4, 1.15, 0.9, undefined, { surface: 'wood' }));
   addC(16.2, 9.2, 0.6);
+  addDadShow(scene, 'sticker', [15.642, 0.18, 9.2, -Math.PI / 2]); // a sticker low on the bottom crate's west side, under its stencil
   // fire escape hung off W1's south wall (the wall is at z 12; this stands
   // 1.6 clear of it so a grounded cat can get directly underneath — W1's
   // nearest collider centre is 5.66 away, well past its 4.2 + 0.35 stop).
@@ -347,6 +363,7 @@ export function build(scene, { water = {} } = /** @type {any} */ ({})) {
   scene.add(b.warehouse(6.5, -23.5, 6, 5, 1.8, 0x7a6a5a, 0x44404a, 'siding',
     { clear: [{ x: 5.2, z: -21.1 }, { x: 4.0, z: -20.2 }] }));
   addC(6.5, -23.5, 3.2);
+  solidAt(6.5, -23.5, 6, 5, 1.8);
   scene.add(b.platform(4.0, -20.2, 1.1, 0, 1.0, undefined, { surface: 'wood' }));
   addC(4.0, -20.2, 0.55);
 
@@ -412,7 +429,7 @@ export function build(scene, { water = {} } = /** @type {any} */ ({})) {
 
   const area = {
     name: 'The Old Docks',
-    colliders,
+    colliders: solidWalls(colliders, walls),
     // The most compact walk area in the game (76 x 80). That is the whole
     // reason the district reads as a colony: walk.js spawns the same 22
     // strays here as everywhere else, over roughly half the neighborhood's
@@ -578,5 +595,5 @@ export function build(scene, { water = {} } = /** @type {any} */ ({})) {
   // lobster pots, on their own local uuid stream and adding no record. Last,
   // so its meshes are the scene's last children. See world/docksdressing.js.
   dressDocks(scene, area, { reducedMotion: water.reducedMotion ?? false, quality: water.quality });
-  return area;
+  return skateRecord('docks', area); // the found boards (skateflag.js)
 }

@@ -1,6 +1,6 @@
 # The Den shop on a phone, one thing at a time (design)
 
-Status: DESIGN ONLY, 2026-12-10. Nothing in `src/`, `test/` or `features/` changes; no save change; no new key. Lane L6 (phone and UX). Players: a girl of 11 and a boy of 9.
+Status: DESIGN ONLY, 2026-12-10. Nothing in `src/`, `test/` or `features/` changes; no save change; no new key. Lane L6 (phone and UX). Players: two children.
 
 The playtesters' asks (`test/fixtures/ops/lanes.md`, L6): **one thing on the screen at a time, bigger tap targets, messages at most a quarter of the screen.** The den shop is where this will matter most, because two designs already decided to put *more* in it: rooms' pieces "under a heading for each room" (`2026-12-07-bigger-den-design.md`, section 4: "No new shop screen") and four style packs (`2026-12-09-den-style-packs-design.md`, section 5: a style strip, paper and floor cards, a "Dress the den" button). Nobody has drawn how that fits on a 390 px phone. This page does.
 
@@ -21,7 +21,7 @@ What a child meets on a 390 x 844 phone (read from the code and measured on the 
 | The sheet is `max-height: 52dvh` (439 px of 844) and holds title, paws, Done, **four tabs** (Shop, My things, Cart, Wishes; the last two only when they apply), a note, the box after a buy, and the list. | `src/style.css:2256-2264`; tabs `src/ui/denshop.js:172-174` | Heading and tabs take about 40 % of the sheet. **Six of the twelve pieces show**, in two columns; after a buy, a row and a half. |
 | "My things" **wraps to two lines** in its tab on 390 px. | `.ds-tab` flex 1 of four, `style.css:2288` | The tab strip is already full; a fifth section (the packs doc wants a style strip) has nowhere to go. |
 | A Shop card is **a name and a price. No picture.** Only the Cart's cards have an emoji. | `itemCard`, `denshop.js:66-84`; `dencart.js:15` | A child who cannot read "Crinkle Tunnel" at once has nothing to look at. (The packs design says cards show "its picture before buying, as `itemCard` does" (section 7): today they do not. That sentence is wrong and this design makes it true.) |
-| The spots plan is five columns; each cell is about **60 x 56 px**, its label **0.7 rem = 11 px**. | `.dp-plan`, `.dp-label`, `style.css:2295`, `:2303` | Tap size is fine (44 px or more), the words are not: "Right of the middle" at 11 px is hard for a 9-year-old. |
+| The spots plan is five columns; each cell is about **60 x 56 px**, its label **0.7 rem = 11 px**. | `.dp-plan`, `.dp-label`, `style.css:2295`, `:2303` | Tap size is fine (44 px or more), the words are not: "Right of the middle" at 11 px is hard for a young reader. |
 | After a buy, a gold box ("X is yours!" + "Place it now" + "Later") **pushes the list down**; "Place it now" then jumps to *another tab* (My things). | `denshop.js:140-146` and `denshopview.js` (`stage`) | Buying and placing are two screens glued together. The box is about 110 px (13 % of the screen): inside the quarter rule, but it is one more thing on a crowded sheet. |
 | Messages: a one-line note, the box above, a hand bar when a piece is in hand. | `denshop.js:137-160` | Each is fine alone; they stack on a 439 px sheet. Nothing today stops two stacking to over a quarter. |
 | Wide screen: a 380 px panel down the right, 12 cards visible. | `style.css:2265-2268`, `den-shop-today-1280.png` | **Fine. This design keeps it**; the same screens simply fill the same 380 px column. |
@@ -30,7 +30,7 @@ Tap targets today are already 44 px or more (tabs, Buy, Done, chips 48 px, spots
 
 ## 2. Three options for the phone
 
-Rules every option keeps (the brief's and the owner's): tap targets **at least 44 px** (the mock-ups use 48 to 56); a message **never over a quarter of the screen height** (211 px of 844; every message below is one bar of 44 to 60 px); **one decision per screen**; text a child of 9 reads (15 px or more, short words, no code names); anything from a save goes through `escapeHtml` (`src/escapehtml.js`); **no new save key** (see section 6).
+Rules every option keeps (the brief's and the owner's): tap targets **at least 44 px** (the mock-ups use 48 to 56); a message **never over a quarter of the screen height** (211 px of 844; every message below is one bar of 44 to 60 px); **one decision per screen**; text a young reader reads (15 px or more, short words, no code names); anything from a save goes through `escapeHtml` (`src/escapehtml.js`); **no new save key** (see section 6).
 
 ### Option A: the same shop, tidied
 
@@ -125,7 +125,7 @@ The panel stays a plain list of buttons, so the geometric d-pad navigation and T
 
 Not decided, and the three questions for the owner (each has a default the build will use unless told otherwise):
 
-1. **Should the shop always open on the five pictures, even for a child who only wants to buy?** Default: yes. The alternative is opening on *Furniture* and leaving the hub one tap away (faster for the 9-year-old who knows what he wants; the others lose the "what can I do?" view).
+1. **Should the shop always open on the five pictures, even for a child who only wants to buy?** Default: yes. The alternative is opening on *Furniture* and leaving the hub one tap away (faster for the younger child who knows what he wants; the others lose the "what can I do?" view).
 2. **Do Cat wishes and The Cart stay as pictures in the den shop?** Default: yes, unchanged inside. The other way is to leave them out of the shop: wishes live on the cats' thought bubbles already, and the cart is on the home screen once a week (paw-sink design). That makes the hub three pictures, but it moves two things the owner chose to put here.
 3. **After a buy, should "Where should it go?" always come next, with "Later" small?** Default: yes. Today the child chooses "Place it now" or "Later" with equal buttons; this makes placing the normal path and putting it off the exception.
 

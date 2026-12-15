@@ -164,7 +164,7 @@ export function deviceGuideStore() {
   };
   return {
     get: () => storage().getItem(GUIDE_KEY),
-    set: (v) => storage().setItem(GUIDE_KEY, v),
+    set: (/** @type {string} */ v) => storage().setItem(GUIDE_KEY, v),
   };
 }
 
@@ -178,7 +178,7 @@ export function resetGuidePage() {
 // The flights between the perches, made once per built place (11-26 ms on a
 // laptop, more on an iPad) and shared by its walks: keyed by its perches.
 const graphs = new WeakMap();
-function graphOf(perches) {
+function graphOf(/** @type {readonly import('../types/roofsflock.js').Perch[]} */ perches) {
   let g = graphs.get(perches);
   if (!g) {
     g = flightGraph(perches, ROOFS_TRAVERSAL);
@@ -194,7 +194,7 @@ const SALT = Object.freeze({ rest: 41, look: 43, lookAt: 47, peck: 53, wing: 59,
 // facing +z, its left to +x.
 
 // A piece's vertices in one colour (multiplied by the instance's).
-function shade(g, k) {
+function shade(/** @type {THREE.BufferGeometry} */ g, /** @type {number} */ k) {
   const n = g.attributes.position.count;
   const c = new Float32Array(n * 3).fill(k);
   g.setAttribute('color', new THREE.BufferAttribute(c, 3));
@@ -202,7 +202,7 @@ function shade(g, k) {
   return g.index ? g.toNonIndexed() : g;
 }
 
-function quad(a, b, c, d) {
+function quad(/** @type {number[]} */ a, /** @type {number[]} */ b, /** @type {number[]} */ c, /** @type {number[]} */ d) {
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute([...a, ...b, ...c, ...a, ...c, ...d], 3));
   g.setAttribute('uv', new THREE.Float32BufferAttribute(new Array(12).fill(0), 2));
@@ -254,12 +254,12 @@ function foldMatrices() {
 
 // ---------------------------------------------------------------------------
 
-const lerp = (a, b, k) => a + (b - a) * k;
-const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
+const lerp = (/** @type {number} */ a, /** @type {number} */ b, /** @type {number} */ k) => a + (b - a) * k;
+const wrap = (/** @type {number} */ a) => Math.atan2(Math.sin(a), Math.cos(a));
 
 // The guide's memory, read: { readable, crossed }. A store that throws, or
 // none, cannot be read.
-function readGuide(store) {
+function readGuide(/** @type {{ get(): string | null } | null} */ store) {
   try {
     if (!store) return { readable: false, crossed: false };
     return { readable: true, crossed: store.get() === GUIDE_CROSSED };
@@ -272,7 +272,7 @@ function readGuide(store) {
 // -> { birds, meshes, update(dt, catPos, camera), dispose() }. `critters` is
 // the walk's (critters.js), or null; `visits` her walks here before this one;
 // `guideStore` as above (default deviceGuideStore()).
-export function createRoofsBirds(area, { scene, critters = null, visits = 0, reducedMotion = false, guideStore = deviceGuideStore() } = /** @type {any} */ ({})) {
+export function createRoofsBirds(/** @type {{ birdPerches: readonly import('../types/roofsflock.js').Perch[] }} */ area, { scene, critters = null, visits = 0, reducedMotion = false, guideStore = deviceGuideStore() } = /** @type {any} */ ({})) {
   const index = perchIndex(area.birdPerches);
   const memory = readGuide(guideStore);
   const guideWaits = !crossedThisPage && (memory.readable ? !memory.crossed : visits === 0);
@@ -296,7 +296,7 @@ export function createRoofsBirds(area, { scene, critters = null, visits = 0, red
   const idle = birds.map((b, i) => {
     const rest = hash01(i, 1, SALT.rest) * Math.PI * 2;
     return {
-      scale: BIRD_KINDS[b.kind].scale, rest, yaw: rest, look: 0, lookK: 0, lookAt: lookTime(i, 0), peckK: 0, peckAt: peckTime(i, 0, 0), pitch: 0,
+      scale: BIRD_KINDS[/** @type {keyof typeof BIRD_KINDS} */ (b.kind)].scale, rest, yaw: rest, look: 0, lookK: 0, lookAt: lookTime(i, 0), peckK: 0, peckAt: peckTime(i, 0, 0), pitch: 0,
       wing: hash01(i, 2, SALT.wing) * Math.PI * 2, bob: hash01(i, 3, SALT.bob) * GUIDE_BOB.every, lift: 0, flight: /** @type {ReturnType<typeof flightPlan> | null} */ (null), from: /** @type {{ x: number, y: number, z: number } | null} */ (null), dest: /** @type {{ x: number, y: number, z: number } | null} */ (null), s: 0, flutterT: 0, restT: 0,
       owed: false, ask: { index: i, kind: b.kind, at: b.at, flights: 0, guideStep: -1 },
       // its flight's plan (filled again on each take-off) and its guideStep on landing
@@ -306,12 +306,12 @@ export function createRoofsBirds(area, { scene, critters = null, visits = 0, red
 
   // The walk's critters that are these birds, by bird.
   const byId = new Map(birds.map((b, i) => [b.id, i]));
-  const proxies = /** @type {({ group: import('three').Object3D, fleeing?: boolean, cooldown?: number } | null)[]} */ (birds.map(() => null));
+  const proxies = /** @type {({ group: import('three').Object3D, anchor: import('three').Vector3, anchorHome: import('three').Vector3, fleeing?: boolean, cooldown?: number } | null)[]} */ (birds.map(() => null));
   for (const c of critters?.list ?? []) {
     const i = byId.get(c.def?.roofBird);
     if (i === undefined) continue;
     proxies[i] = c;
-    c.group.traverse((o) => { if (o !== c.group) o.visible = false; });
+    c.group.traverse((/** @type {THREE.Object3D} */ o) => { if (o !== c.group) o.visible = false; });
     settle(c, index.get(birds[i].at));
   }
   // the flights between the perches, only where a bird can be flushed
@@ -319,7 +319,7 @@ export function createRoofsBirds(area, { scene, critters = null, visits = 0, red
 
   const { flock, wings } = withLocalUuids('roofs-birds', () => {
     const mat = () => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, metalness: 0, flatShading: true, side: THREE.DoubleSide });
-    const make = (name, geo, count) => {
+    const make = (/** @type {string} */ name, /** @type {THREE.BufferGeometry} */ geo, /** @type {number} */ count) => {
       const m = new THREE.InstancedMesh(geo, mat(), count);
       m.name = name;
       m.castShadow = false;
@@ -333,7 +333,7 @@ export function createRoofsBirds(area, { scene, critters = null, visits = 0, red
     const w = make('roofsFlockWings', wingGeometry(), birds.length * 2);
     const c = new THREE.Color();
     birds.forEach((b, i) => {
-      const look = b.id === GUIDE.bird ? GUIDE_LOOK : BIRD_LOOK[b.kind];
+      const look = b.id === GUIDE.bird ? GUIDE_LOOK : BIRD_LOOK[/** @type {keyof typeof BIRD_LOOK} */ (b.kind)];
       f.setColorAt(i, c.setHex(look.body));
       w.setColorAt(2 * i, c.setHex(look.wing));
       w.setColorAt(2 * i + 1, c);
@@ -355,7 +355,7 @@ export function createRoofsBirds(area, { scene, critters = null, visits = 0, red
   const size = new THREE.Vector3();
   let walk = 0;
 
-  function draw(i) {
+  function draw(/** @type {number} */ i) {
     const b = birds[i];
     const s = idle[i];
     at.set(b.pos.x, b.pos.y + (b.flying ? 0 : s.lift), b.pos.z);
@@ -379,7 +379,7 @@ export function createRoofsBirds(area, { scene, critters = null, visits = 0, red
 
   // A flying bird's wing angle (rad, up from spread): the beat, or held for
   // the glide over a flight's last share.
-  function wingAngle(i) {
+  function wingAngle(/** @type {number} */ i) {
     const s = idle[i];
     if (s.flight && s.s > 1 - WINGBEAT.glide) return WINGBEAT.glideAngle;
     const k = reducedMotion ? WINGBEAT.reduced : WINGBEAT;
@@ -388,7 +388,7 @@ export function createRoofsBirds(area, { scene, critters = null, visits = 0, red
 
   // The perches other birds are on, or flying to (bird i aside).
   const taken = new Set();
-  function takenBy(i) {
+  function takenBy(/** @type {number} */ i) {
     taken.clear();
     for (let j = 0; j < birds.length; j++) {
       if (j !== i) taken.add(birds[j].flying ? birds[j].to : birds[j].at);
@@ -398,7 +398,7 @@ export function createRoofsBirds(area, { scene, critters = null, visits = 0, red
 
   // Where chooseFlight sends bird i from its perch, her at `cat`, or null.
   // Allocates nothing unless it finds one.
-  function choose(i, cat) {
+  function choose(/** @type {number} */ i, /** @type {{ x: number, y: number, z: number }} */ cat) {
     const b = birds[i];
     const q = idle[i].ask;
     q.at = b.at;
@@ -408,7 +408,7 @@ export function createRoofsBirds(area, { scene, critters = null, visits = 0, red
   }
 
   // Where chooseFollow sends the follower i from its perch, or null.
-  function chooseNext(i, cat) {
+  function chooseNext(/** @type {number} */ i, /** @type {{ x: number, y: number, z: number }} */ cat) {
     const b = birds[i];
     const q = idle[i].ask;
     q.at = b.at;
@@ -421,7 +421,7 @@ export function createRoofsBirds(area, { scene, critters = null, visits = 0, red
   // at most FOLLOW_TOP: where the follower expects her when it lands.
   const herVel = { x: 0, y: 0, z: 0 };
   const herLast = { x: 0, y: 0, z: 0, set: false };
-  function pace(dt, cat) {
+  function pace(/** @type {number} */ dt, /** @type {{ x: number, y: number, z: number } | null} */ cat) {
     if (!cat || !(dt > 0)) return;
     if (herLast.set) {
       const k = Math.min(1, dt / FOLLOW_SMOOTH);
@@ -442,7 +442,7 @@ export function createRoofsBirds(area, { scene, critters = null, visits = 0, red
   }
 
   // The follower gives up: time, flights, or she is out of its reach.
-  function followOn(dt, cat) {
+  function followOn(/** @type {number} */ dt, /** @type {{ x: number, y: number, z: number } | null} */ cat) {
     if (followI < 0) return;
     const b = birds[followI];
     followT += dt > 0 ? dt : 0;
@@ -450,7 +450,7 @@ export function createRoofsBirds(area, { scene, critters = null, visits = 0, red
   }
 
   // Off on flight f (chooseFlight's).
-  function takeOff(i, f) {
+  function takeOff(/** @type {number} */ i, /** @type {NonNullable<ReturnType<typeof chooseFlight>>} */ f) {
     const b = birds[i];
     const s = idle[i];
     const from = index.get(b.at);
@@ -460,7 +460,7 @@ export function createRoofsBirds(area, { scene, critters = null, visits = 0, red
     s.pitch = 0;
     b.flying = true;
     s.dest = /** @type {{ x: number, y: number, z: number }} */ (index.get(f.to));
-    s.flight = flightPlan(from, s.dest, f.shape, s.plan);
+    s.flight = flightPlan(from, s.dest, /** @type {string} */ (f.shape), s.plan);
     s.nextStep = f.guideStep ?? b.guideStep;
     s.s = 0;
     b.to = f.to;
@@ -469,7 +469,7 @@ export function createRoofsBirds(area, { scene, critters = null, visits = 0, red
 
   // Flushed: off on the flight chooseFlight gives it; with none, a flutter
   // where it is, and it is owed a flight (FLUSH OWED, update()).
-  function flush(i, cat) {
+  function flush(/** @type {number} */ i, /** @type {{ x: number, y: number, z: number } | null} */ cat) {
     const f = cat ? choose(i, cat) : null;
     if (f) return takeOff(i, f);
     const b = birds[i];
@@ -486,7 +486,7 @@ export function createRoofsBirds(area, { scene, critters = null, visits = 0, red
   }
 
   // On its perch: the critter told so, its anchors there.
-  function land(i) {
+  function land(/** @type {number} */ i) {
     const b = birds[i];
     const s = idle[i];
     const p = /** @type {{ x: number, y: number, z: number }} */ (s.dest);
@@ -513,7 +513,7 @@ export function createRoofsBirds(area, { scene, critters = null, visits = 0, red
   }
 
   // One frame of a flight or a flutter.
-  function fly(i, dt) {
+  function fly(/** @type {number} */ i, /** @type {number} */ dt) {
     const b = birds[i];
     const s = idle[i];
     if (s.flight) {
@@ -538,11 +538,11 @@ export function createRoofsBirds(area, { scene, critters = null, visits = 0, red
   const frustum = new THREE.Frustum();
   const view = new THREE.Matrix4();
   const sphere = new THREE.Sphere(new THREE.Vector3(), SEEN_R);
-  const seen = (p) => {
+  const seen = (/** @type {{ x: number, y: number, z: number }} */ p) => {
     sphere.center.set(p.x, p.y, p.z);
     return frustum.intersectsSphere(sphere);
   };
-  function rest(i, dt, cat, camera) {
+  function rest(/** @type {number} */ i, /** @type {number} */ dt, /** @type {{ x: number, y: number, z: number } | null} */ cat, /** @type {THREE.Camera | null} */ camera) {
     const b = birds[i];
     const s = idle[i];
     const here = index.get(b.at);
@@ -570,11 +570,11 @@ export function createRoofsBirds(area, { scene, critters = null, visits = 0, red
   }
 
   // Walked plank-3 end to end: the guide's memory, written once.
-  const plank = railOf(ROOFS_TRAVERSAL.crossings.find((c) => c.id === GUIDE_CROSSING.id));
+  const plank = railOf(ROOFS_TRAVERSAL.crossings.find((/** @type {{ id: string }} */ c) => c.id === GUIDE_CROSSING.id));
   const onPlank = { u: 0, lateral: 0, y: 0 };
   let plankEnd = -1; // the end she was last at, staying on the plank since; -1 off it
   let crossed = memory.crossed;
-  function track(cat) {
+  function track(/** @type {{ x: number, y: number, z: number }} */ cat) {
     if (crossed) return;
     plank.nearest(cat.x, cat.z, onPlank);
     if (onPlank.lateral > GUIDE_CROSSING.lateral || Math.abs(cat.y - onPlank.y) > GUIDE_CROSSING.height) {
@@ -594,7 +594,7 @@ export function createRoofsBirds(area, { scene, critters = null, visits = 0, red
     plankEnd = end;
   }
 
-  function perch(i, dt, cat) {
+  function perch(/** @type {number} */ i, /** @type {number} */ dt, /** @type {{ x: number, y: number, z: number } | null} */ cat) {
     const b = birds[i];
     const s = idle[i];
     const p = b.pos;
@@ -607,7 +607,7 @@ export function createRoofsBirds(area, { scene, critters = null, visits = 0, red
     }
     const up = !near && b.kind === 'pigeon' ? gaze : null; // a job's cue: a pigeon turns to it, nose up (PLACE JOBS, gazeAt)
     const pecks = !near && !up && PECK.kinds.includes(b.kind) && index.get(b.at)?.kind === 'roof';
-    const want = near || up ? Math.atan2((near ? cat : up).x - p.x, (near ? cat : up).z - p.z) : pecks ? s.rest : s.rest + s.look;
+    const want = near || up ? Math.atan2(/** @type {{ x: number, y: number, z: number }} */ (near ? cat : up).x - p.x, /** @type {{ x: number, y: number, z: number }} */ (near ? cat : up).z - p.z) : pecks ? s.rest : s.rest + s.look;
     const off = wrap(want - s.yaw);
     const step = LOOK.turn * dt;
     s.yaw = wrap(Math.abs(off) <= step ? want : s.yaw + Math.sign(off) * step);
@@ -640,10 +640,10 @@ export function createRoofsBirds(area, { scene, critters = null, visits = 0, red
     birds,
     meshes,
     // PLACE JOBS: the job's own white pigeon stands in for the guide on a job walk (no two guides): hold(id, true) hides that bird, hold(id, false) brings it back.
-    hold(id, on) {
+    hold(/** @type {string} */ id, /** @type {boolean} */ on) {
       const i = byId.get(id);
       if (i === undefined) return;
-      idle[i].scale = on ? 1e-4 : BIRD_KINDS[birds[i].kind].scale;
+      idle[i].scale = on ? 1e-4 : BIRD_KINDS[/** @type {keyof typeof BIRD_KINDS} */ (birds[i].kind)].scale;
       if (proxies[i]) {
         if (on) { if (!held.has(i)) held.set(i, proxies[i].group.visible); proxies[i].group.visible = false; } // remember what it was (the LOD may have hidden it)
         else if (held.has(i)) { proxies[i].group.visible = /** @type {boolean} */ (held.get(i)); held.delete(i); }
@@ -659,10 +659,10 @@ export function createRoofsBirds(area, { scene, critters = null, visits = 0, red
     // (she flushed them on her way up), the perched pigeon nearest her within
     // FOLLOW_FALLBACK, never the guide (fix wave, M2); null if none (or no
     // critters: nothing flies). One at a time: while one follows, its id.
-    follow(catPos) {
+    follow(/** @type {{ x: number, y: number, z: number } | null} */ catPos) {
       if (followI >= 0) return birds[followI].id;
       if (!graph || !catPos) return null;
-      const nearest = (onLoft) => {
+      const nearest = (/** @type {boolean} */ onLoft) => {
         let best = -1;
         let bestD = Infinity;
         for (let i = 0; i < birds.length; i++) {
@@ -683,7 +683,7 @@ export function createRoofsBirds(area, { scene, critters = null, visits = 0, red
       followFlights = birds[best].flights;
       return birds[best].id;
     },
-    update(dt, catPos = null, camera = null) {
+    update(/** @type {number} */ dt, catPos = null, camera = null) {
       walk += dt;
       if (catPos) track(catPos);
       followOn(dt, catPos);
@@ -743,11 +743,11 @@ export function createRoofsBirds(area, { scene, critters = null, visits = 0, red
 // big a bird is to the camera's view (m).
 const SPREAD = Object.freeze({ x: 0.05, y: 0.13, z: 0.03 });
 const SEEN_R = 0.5;
-const dist3 = (a, b) => Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
+const dist3 = (/** @type {{ x: number, y: number, z: number }} */ a, /** @type {{ x: number, y: number, z: number }} */ b) => Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
 
 // A critter on perch p: there, its anchors (critters.js's, on the ground's
 // plane) with it.
-function settle(c, p) {
+function settle(/** @type {{ group: THREE.Object3D, anchor: THREE.Vector3, anchorHome: THREE.Vector3 }} */ c, /** @type {{ x: number, y: number, z: number }} */ p) {
   c.group.position.set(p.x, p.y, p.z);
   c.anchor.set(p.x, 0, p.z);
   c.anchorHome.set(p.x, 0, p.z);
@@ -756,16 +756,16 @@ function settle(c, p) {
 // A crossing's rail, seen from above: nearest(x, z, out) gives the share of
 // its length `u` of the rail's nearest point, how far off it (x, z) is
 // (`lateral`) and the rail's height there (`y`).
-function railOf(crossing) {
+function railOf(/** @type {{ points: { x: number, y: number, z: number }[] }} */ crossing) {
   const pts = crossing.points;
-  const lens = [];
+  const lens = /** @type {number[]} */ ([]);
   let total = 0;
   for (let k = 1; k < pts.length; k++) {
     lens.push(Math.hypot(pts[k].x - pts[k - 1].x, pts[k].z - pts[k - 1].z));
     total += lens[k - 1];
   }
   return {
-    nearest(x, z, out) {
+    nearest(/** @type {number} */ x, /** @type {number} */ z, /** @type {{ u: number, lateral: number, y: number }} */ out) {
       let best = Infinity;
       let along = 0;
       for (let k = 1; k < pts.length; k++) {
@@ -789,10 +789,10 @@ function railOf(crossing) {
 
 // When bird i's look k ends (s after the last), and when its peck k starts:
 // the first within the first interval, then every PECK.every apart.
-function lookTime(i, k) {
+function lookTime(/** @type {number} */ i, /** @type {number} */ k) {
   return lerp(LOOK.every[0], LOOK.every[1], hash01(i, k, SALT.lookAt));
 }
-function peckTime(i, k, last) {
+function peckTime(/** @type {number} */ i, /** @type {number} */ k, /** @type {number} */ last) {
   const gap = lerp(PECK.every[0], PECK.every[1], hash01(i, k, SALT.peck));
   return k === 0 ? gap * hash01(i, 0.5, SALT.peck) : last + gap;
 }

@@ -8,6 +8,7 @@ import { waterClearance, nearestDry, shallowExcess, nearestShallow } from './wor
 // state it works on; nothing here holds state of its own except the bump scratch below.
 
 export const CAT_RADIUS = 0.35;
+export const SOLIDS = new WeakMap(); // a place's colliders -> keeps the whole cat out of its drawn walls (world/solidwalls.js)
 
 // ---- her points for the soft bumps (rulings R28-R30) --------------------------
 // The bumps keep four points of her out of each circle, each pushed as a
@@ -128,14 +129,18 @@ export function waterSets(waters) {
 // Her middle out of each collider in turn, to c.r + CAT_RADIUS from it (a
 // slide, never a shove).
 function pushOutOfColliders(pos, colliders) {
-  for (const c of colliders) {
-    const dx = pos.x - c.x;
-    const dz = pos.z - c.z, min = c.r + CAT_RADIUS;
-    if (dx >= min || dx <= -min || dz >= min || dz <= -min) continue; // hypot(dx, dz) >= max(|dx|, |dz|) >= min: out of reach, no square root
+  let x = pos.x, z = pos.z; // read once, not per collider (the Old House has 2,000)
+  for (let i = 0; i < colliders.length; i++) {
+    const c = colliders[i];
+    // hypot(dx, dz) >= max(|dx|, |dz|) >= min: out of reach, no square root (most are out on x alone: z is not even read)
+    const min = c.r + CAT_RADIUS, dx = x - c.x;
+    if (dx >= min || dx <= -min) continue;
+    const dz = z - c.z;
+    if (dz >= min || dz <= -min) continue;
     const d = Math.hypot(dx, dz);
     if (d < min && d > 0.0001) {
-      pos.x = c.x + (dx / d) * min;
-      pos.z = c.z + (dz / d) * min;
+      pos.x = x = c.x + (dx / d) * min;
+      pos.z = z = c.z + (dz / d) * min;
     }
   }
 }
@@ -249,6 +254,7 @@ export function collidePass(avatar, velocity, perchY, colliders, bounds, waters,
       // bump moved her is as it was.)
       if (avatar.position.x !== bx0 || avatar.position.z !== bz0) pushOutOfColliders(avatar.position, colliders);
     }
+    SOLIDS.get(colliders)?.(avatar, velocity); // walls: her nose and tail too
   }
   // The water pass. AFTER the collider push, so a cat shoved off a crate
   // into the pond by a collider is pulled straight back out on the same

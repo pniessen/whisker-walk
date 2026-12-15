@@ -452,12 +452,12 @@ describe('the words', () => {
 });
 
 describe('the row', () => {
-  it('the machine is the one new mesh of the walk\'s life: build 6 meshes / 2 casters, whole frame 37 / 3, under the ring\'s bound', () => {
+  it('the machine is the one new mesh of the walk\'s life: build 6 meshes / 2 casters, whole frame 32 / 3, under the ring\'s bound', () => {
     const r = measureWithLife(build);
     expect(r.build.meshes).toBe(6);
     expect(r.build.casters).toBe(2);
-    expect(r.life.meshes).toBe(31);
-    expect(r.whole.meshes).toBe(37);
+    expect(r.life.meshes).toBe(26); // (the three square lanterns' wood is one mesh each, 6 fewer; one more mesh holds the animals drawn as shapes near her: snowvillefaunalive.js)
+    expect(r.whole.meshes).toBe(32);
     expect(r.whole.casters).toBe(3);
     expect(r.whole.triangles).toBeLessThanOrEqual(51800);
     expect(r.build.triangles).toBeLessThanOrEqual(47400);

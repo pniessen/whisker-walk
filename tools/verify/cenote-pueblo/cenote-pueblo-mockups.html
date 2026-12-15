@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Cenote Pueblo mock-ups</title>
+<style>
+  body { margin: 0; background: #f4ead6; font: 14px/1.3 system-ui, sans-serif; }
+  .view { display: none; width: 960px; height: 540px; position: relative; overflow: hidden; }
+  .view.on { display: block; }
+  .cap { position: absolute; left: 10px; bottom: 8px; background: #fffdf6cc; padding: 3px 8px; border-radius: 4px; color: #3a2e22; }
+  svg { display: block; }
+</style></head><body>
+<!-- Flat mock-ups for docs/superpowers/specs/2026-12-10-cenote-pueblo-design.md: composition and sizes only, not the game's renderer or final art.
+     window.__ready, window.__shot(name) with name in layout | lane | cenote. -->
+
+<div class="view" id="layout">
+<svg width="960" height="540" viewBox="0 0 960 540">
+  <rect width="960" height="540" fill="#e9d9b4"/>
+  <!-- walkable box 90 x 100 m: 1 m = 5 px, origin (30,20); x -45..45 -> 30..480, z -50..50 (north up) -> 20..520 -->
+  <rect x="30" y="20" width="450" height="500" fill="#efe2c0" stroke="#8a6f4a" stroke-width="2"/>
+  <g fill="none" stroke="#c9b48a" stroke-width="1.5" stroke-dasharray="6 5">
+    <path d="M30 150 Q200 120 480 160"/><path d="M30 260 Q250 230 480 270"/><path d="M30 380 Q250 350 480 390"/>
+  </g>
+  <g stroke="#6b5538" stroke-width="1.2">
+    <rect x="70" y="60" width="50" height="38" fill="#fff"/><rect x="70" y="52" width="50" height="10" fill="#c4623b"/>
+    <rect x="320" y="60" width="60" height="40" fill="#fff"/><rect x="320" y="52" width="60" height="10" fill="#c4623b"/>
+    <rect x="75" y="175" width="45" height="40" fill="#fbe9a8"/><rect x="75" y="167" width="45" height="10" fill="#c4623b"/>
+    <rect x="330" y="180" width="50" height="38" fill="#f7c6c0"/><rect x="330" y="172" width="50" height="10" fill="#b8553a"/>
+    <rect x="70" y="290" width="55" height="38" fill="#fff"/><rect x="70" y="282" width="55" height="10" fill="#c4623b"/>
+    <rect x="335" y="295" width="45" height="40" fill="#bfe0e6"/><rect x="335" y="287" width="45" height="10" fill="#c4623b"/>
+  </g>
+  <path d="M255 440 L255 400 Q255 380 190 372 L190 335 Q190 318 270 310 L270 268 Q270 250 180 244 L180 215 Q180 200 270 192 L270 150 Q270 135 255 120 L255 100"
+        fill="none" stroke="#d9a441" stroke-width="16" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M255 440 L255 400 Q255 380 190 372 L190 335 Q190 318 270 310 L270 268 Q270 250 180 244 L180 215 Q180 200 270 192 L270 150 Q270 135 255 120 L255 100"
+        fill="none" stroke="#f1d58a" stroke-width="10" stroke-linejoin="round" stroke-linecap="round"/>
+  <rect x="195" y="48" width="120" height="58" rx="8" fill="#f6efe0" stroke="#8a6f4a"/>
+  <circle cx="255" cy="76" r="9" fill="#d8d0c0" stroke="#6b5538"/><rect x="251" y="58" width="8" height="10" fill="#b58b2a"/>
+  <text x="255" y="40" text-anchor="middle" fill="#3a2e22">1  plaza + well-bell (the end)</text>
+  <rect x="380" y="228" width="80" height="12" fill="#d8c9a6" stroke="#6b5538"/><circle cx="410" cy="226" r="4" fill="#5b8a3c"/><circle cx="440" cy="226" r="4" fill="#5b8a3c"/>
+  <text x="420" y="256" text-anchor="middle" fill="#3a2e22">3  iguana wall</text>
+  <rect x="124" y="190" width="10" height="16" fill="#7a5a3a"/><text x="100" y="236" fill="#3a2e22">2  dog's doorway</text>
+  <path d="M130 420 Q150 392 255 388 Q360 392 380 430 Q392 490 330 508 Q255 520 170 504 Q120 480 130 420Z" fill="#a89878" stroke="#6b5538" stroke-width="2"/>
+  <circle cx="255" cy="455" r="45" fill="#cfc3a2"/>
+  <circle cx="255" cy="455" r="40" fill="#6fcab4"/>
+  <circle cx="255" cy="455" r="25" fill="#2f9a9a"/>
+  <g fill="#4f7a3a"><circle cx="205" cy="425" r="5"/><circle cx="305" cy="425" r="5"/><circle cx="215" cy="492" r="5"/><circle cx="298" cy="490" r="5"/></g>
+  <text x="255" y="458" text-anchor="middle" fill="#fff" font-weight="bold">cenote</text>
+  <text x="255" y="534" text-anchor="middle" fill="#3a2e22">4  the cenote (swim: centre only)</text>
+  <circle cx="255" cy="400" r="5" fill="#e0553a"/><text x="268" y="396" fill="#3a2e22">spawn</text>
+  <g transform="translate(520,40)" fill="#3a2e22">
+    <text font-weight="bold" font-size="18">Cenote Pueblo: top-down (90 x 100 m, 5 px = 1 m)</text>
+    <text y="34">Lane (yellow): ~150 m switchback, rise 14 m, max 10 deg.</text>
+    <text y="58">Cenote (south) to plaza (north), 3 flat landings.</text>
+    <text y="92" font-weight="bold">Water rings</text>
+    <rect y="104" width="22" height="14" fill="#cfc3a2"/><text x="32" y="116">stone apron, 1.2 m, all round the water</text>
+    <rect y="128" width="22" height="14" fill="#6fcab4"/><text x="32" y="140">wade band 3 m (everyone)</text>
+    <rect y="152" width="22" height="14" fill="#2f9a9a"/><text x="32" y="164">deep centre r 5 m (swim: Sea Legs only)</text>
+    <rect y="176" width="22" height="14" fill="#4f7a3a"/><text x="32" y="188">4 root stairs out (every 90 degrees)</text>
+    <text y="226" font-weight="bold">The story, in order</text>
+    <text y="248">a. cord by the sleeping dog   (2)</text>
+    <text y="268">b. wooden handle in the wade band   (4)</text>
+    <text y="288">c. iron hook on the iguanas' wall   (3)</text>
+    <text y="308">d. carry each up to the bell   (1): it rings</text>
+    <text y="350" font-weight="bold">Spots worth walking to</text>
+    <text y="372">plaza and bell, iguana wall, dog's doorway, cenote</text>
+  </g>
+</svg><div class="cap" style="left:520px;bottom:40px;width:400px">layout.png: judge the size, the climb order (water, dog, wall, bell) and whether four spots read at a glance</div></div>
+
+<div class="view" id="lane">
+<svg width="960" height="540" viewBox="0 0 960 540">
+  <defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6cc3ec"/><stop offset="1" stop-color="#d6f1fb"/></linearGradient></defs>
+  <rect width="960" height="540" fill="url(#sky)"/>
+  <circle cx="800" cy="70" r="34" fill="#fff6c2"/>
+  <g stroke="#7a6a52" stroke-width="1">
+    <rect x="560" y="210" width="90" height="70" fill="#fff"/><polygon points="552,210 658,210 640,188 570,188" fill="#c4623b"/>
+    <rect x="700" y="190" width="80" height="80" fill="#fbe9a8"/><polygon points="692,190 788,190 770,166 710,166" fill="#b8553a"/>
+    <rect x="820" y="225" width="90" height="60" fill="#bfe0e6"/><polygon points="812,225 918,225 900,205 830,205" fill="#c4623b"/>
+  </g>
+  <rect x="0" y="150" width="440" height="270" fill="#fff" stroke="#bdb09a"/>
+  <polygon points="0,130 450,130 450,160 0,160" fill="#c4623b"/>
+  <rect x="40" y="230" width="90" height="120" rx="45" fill="#2d7fb5"/>
+  <rect x="60" y="340" width="50" height="20" fill="#7a5a3a"/>
+  <ellipse cx="85" cy="352" rx="26" ry="9" fill="#b9854e"/><circle cx="62" cy="344" r="7" fill="#b9854e"/>
+  <rect x="200" y="215" width="70" height="80" fill="#f2b84b"/><rect x="214" y="229" width="42" height="52" fill="#9bd0e4"/>
+  <g fill="#d03a7c"><circle cx="330" cy="170" r="16"/><circle cx="355" cy="182" r="14"/><circle cx="310" cy="190" r="13"/><circle cx="378" cy="165" r="12"/></g>
+  <g><rect x="150" y="372" width="34" height="34" fill="#c4623b"/><circle cx="167" cy="364" r="16" fill="#e45a7a"/>
+     <rect x="300" y="372" width="34" height="34" fill="#c4623b"/><circle cx="317" cy="364" r="16" fill="#f7b32b"/></g>
+  <rect x="470" y="300" width="490" height="60" fill="#e8d8b8" stroke="#bdb09a"/>
+  <ellipse cx="620" cy="294" rx="28" ry="8" fill="#6d9a45"/><circle cx="650" cy="290" r="6" fill="#6d9a45"/>
+  <ellipse cx="780" cy="294" rx="22" ry="7" fill="#7aa850"/><circle cx="803" cy="291" r="5" fill="#7aa850"/>
+  <rect x="880" y="215" width="8" height="85" fill="#7a5a3a"/>
+  <ellipse cx="884" cy="204" rx="11" ry="14" fill="#2fa6a0"/><circle cx="884" cy="188" r="7" fill="#a85a2a"/>
+  <polygon points="380,540 600,540 700,420 430,420" fill="#e0b25a"/>
+  <polygon points="430,420 700,420 760,360 480,360" fill="#d9a441"/>
+  <g stroke="#b88530" stroke-width="2"><line x1="470" y1="440" x2="530" y2="440"/><line x1="560" y1="470" x2="640" y2="470"/><line x1="500" y1="500" x2="580" y2="500"/></g>
+  <g transform="translate(510,470)"><ellipse cx="0" cy="0" rx="30" ry="18" fill="#d98c3a"/><circle cx="28" cy="-12" r="14" fill="#d98c3a"/>
+    <polygon points="20,-24 26,-38 32,-24" fill="#d98c3a"/><polygon points="32,-24 40,-36 42,-22" fill="#d98c3a"/>
+    <path d="M-30 -6 q-30 -20 -10 -40" fill="none" stroke="#d98c3a" stroke-width="8" stroke-linecap="round"/></g>
+</svg><div class="cap">lane.png: judge the noon colour (white, terracotta, ochre, one bright blue), the sleeping dog, the iguanas and whether it reads as warm, not busy</div></div>
+
+<div class="view" id="cenote">
+<svg width="960" height="540" viewBox="0 0 960 540">
+  <rect width="960" height="540" fill="#b9d8c0"/>
+  <path d="M0 0 H960 V150 Q700 110 480 118 Q260 110 0 150Z" fill="#8bb06a"/>
+  <path d="M0 150 Q260 110 480 118 Q700 110 960 150 V250 Q700 215 480 222 Q260 215 0 250Z" fill="#d6c8a4"/>
+  <path d="M0 250 Q260 215 480 222 Q700 215 960 250 V540 H0Z" fill="#cdbd96"/>
+  <ellipse cx="480" cy="405" rx="400" ry="108" fill="#cfc3a2"/>
+  <ellipse cx="480" cy="405" rx="370" ry="95" fill="#7fd6c0"/>
+  <ellipse cx="480" cy="410" rx="230" ry="58" fill="#2f9a9a"/>
+  <polygon points="360,0 470,0 600,330 470,330" fill="#fffbd0" opacity="0.35"/>
+  <g stroke="#6a4a2c" stroke-width="5" fill="none"><path d="M200 130 Q190 200 205 290"/><path d="M280 126 Q295 190 280 270"/><path d="M700 126 Q690 200 710 280"/><path d="M780 132 Q790 200 775 300"/></g>
+  <g stroke="#3f8a3a" stroke-width="4" fill="none"><path d="M360 120 Q350 180 365 230"/><path d="M560 120 Q575 190 560 240"/><path d="M880 140 Q870 200 885 260"/></g>
+  <g fill="#8a6a44"><rect x="95" y="330" width="60" height="12" rx="6"/><rect x="85" y="352" width="80" height="12" rx="6"/><rect x="75" y="374" width="100" height="12" rx="6"/></g>
+  <rect x="640" y="372" width="46" height="8" rx="4" fill="#a2682c" transform="rotate(-12 663 376)"/>
+  <circle cx="663" cy="376" r="22" fill="none" stroke="#fff6c2" stroke-width="3" stroke-dasharray="5 5"/>
+  <g fill="#2c3b66"><path d="M420 70 q10 -12 20 0 q-10 -4 -20 0z"/><path d="M520 50 q10 -12 20 0 q-10 -4 -20 0z"/></g>
+  <g transform="translate(170,405)"><ellipse cx="0" cy="0" rx="34" ry="16" fill="#d98c3a"/><circle cx="30" cy="-10" r="14" fill="#d98c3a"/>
+    <polygon points="22,-22 28,-36 34,-22" fill="#d98c3a"/><polygon points="34,-22 42,-34 44,-20" fill="#d98c3a"/></g>
+  <text x="480" y="414" text-anchor="middle" fill="#e8fffa" font-weight="bold">deep centre: swim (Sea Legs)</text>
+  <text x="140" y="320" fill="#3a2e22">root stairs</text>
+  <text x="620" y="440" fill="#1b5f5f">wade band: everyone</text>
+</svg><div class="cap">cenote.png: judge the reward moment: bright shaft, cool green, hanging roots, the wade band wide enough that a non-swimmer still gets water</div></div>
+
+<script>
+  window.__ready = true;
+  window.__shot = (name) => {
+    for (const v of document.querySelectorAll('.view')) v.classList.toggle('on', v.id === name);
+    return name;
+  };
+  window.__shot('layout');
+</script>
+</body></html>

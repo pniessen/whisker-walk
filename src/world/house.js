@@ -41,10 +41,10 @@ import './housewingwords.js';
 import { houseMovesArea, bareMovesArea } from './housemoves.js'; import { houseCameraGround } from './housecamera.js';
 import {
   HOUSE_ATLAS_CELLS as CELL, cellUV, createHouseAtlas, houseMaterial, sectionMesh, paneMesh, floorMesh, stairMesh,
-  skirtMesh, lampGroup, partsKit, kitBox, kitFace, kitMesh, FRONT_DOOR_W, furnitureMesh, flatsMesh, standInMesh,
-  cellarLidMeshes, secretBookcaseGroup, plankMesh, pawMarksMesh, findParts, houseSconceSpots,
-} from './houseparts.js';
-import { fullLevels } from '../houselevels.js';
+  skirtMesh, lampGroup, partsKit, kitBox, kitFace, kitMesh, FRONT_DOOR_W, standInMesh,
+  cellarLidMeshes, plankMesh, pawMarksMesh, houseSconceSpots,
+} from './houseparts.js'; import { furnitureMesh, flatsMesh } from './housefurniture.js'; import { secretBookcaseGroup, findParts } from './housefindparts.js';
+import { fullLevels } from '../houselevels.js'; import { addDadShow } from './dadshow.js';
 import { createHouseLife } from './houselife.js';
 import {
   HOUSE_KNOCKABLES, HOUSE_HIDES, HOUSE_MICE, HOUSE_YARN_SPOTS, HOUSE_SCENICS, HOUSE_FINDS,
@@ -406,7 +406,7 @@ function houseWords() {
   };
 }
 
-// The rooms furnished (houseplan.js HOUSE_FURNITURE, houseparts.js draws each piece).
+// The rooms furnished (houseplan.js HOUSE_FURNITURE, housefurniture.js draws each piece).
 // A piece that fades (houseplan.js fades: every tall piece, TALL_H and up, ruling H8, and
 // the low ledge pieces the camera can come down inside, ruling S2-4) is a top-level group
 // of its own at its spot, turned by rotY, with a fadeOccluder cylinder round its
@@ -419,7 +419,7 @@ function houseWords() {
 // Every one is tagged houseDetail with its level, for the level drawing (H6); each
 // level also has one plain stand-in (houseSimple) shown when it is far. The drawing
 // starts as on the ground level; house life (Task 6) keeps it up from there.
-// Step 2 (Task 6): a find's moving parts (houseparts.js findParts: the clock's pendulum,
+// Step 2 (Task 6): a find's moving parts (housefindparts.js findParts: the clock's pendulum,
 // the piano's keys, the toy box's lid and toys) stand with their piece, kept out of the
 // prop merge; furnish hands them back by name for house life. Task 10: it hands back
 // the fading pieces too, each group with its box, for house life's fade hold.
@@ -692,7 +692,7 @@ function buildPlan(/** @type {THREE.Scene} */ scene, /** @type {ReturnType<typeo
       }
       scene.add(g);
     });
-    const { parts, fading } = furnish(scene, material, START_LEVEL, plan.traversal);
+    const { parts, fading } = furnish(scene, material, START_LEVEL, plan.traversal); if (old) addDadShow(scene, 'tv', [25.4, levelY('cellar') + 0.95, -0.52, Math.PI], null, 'cellar'); // a little TV on the cellar's barrels
     // the front door's two leaves, each a pivot at its hinge (west, east), or null when shut for good
     const pivots = [...sectionMeshes.values()].map((m) => m.userData.doorPivot).filter(Boolean)
       .sort((a, b) => a.position.x - b.position.x);

@@ -22,6 +22,7 @@
 // chunk does not split the plan off the Reef's chunk; the live passes the plan's own in env.bounds)
 export const REEF_BOUNDS = Object.freeze({ minX: -48, maxX: 48, minZ: -42, maxZ: 42 });
 
+/** @param {import('../types/reefride.js').RideSpec} o */
 const spec = (o) => Object.freeze({ ...o, seatsAt: Object.freeze(o.seatsAt.map((s) => Object.freeze(s))) });
 // seatsAt: where each rider sits relative to the mount's middle, in the mount's frame (x right, y up from the mount's y, z forward).
 export const RIDES = Object.freeze({
@@ -44,17 +45,21 @@ export const RIDE = Object.freeze({
 });
 
 const TAU = Math.PI * 2;
+/** @param {number} a */
 const wrap = (a) => ((((a + Math.PI) % TAU) + TAU) % TAU) - Math.PI;
+/** @param {number} v @param {number} lo @param {number} hi */
 const clamp = (v, lo, hi) => (v < lo ? lo : v > hi ? hi : v);
 const flatY = () => 0;
 
+/** @param {string} kindId @param {number} x @param {number} z */
 export function createRide(kindId, x, z, heading = 0, seabedY = 0) {
-  const k = RIDES[kindId] ?? RIDES.scooter;
+  const k = /** @type {Record<string, import('../types/reefride.js').RideSpec>} */ (/** @type {unknown} */ (RIDES))[kindId] ?? RIDES.scooter;
   return { kind: k.id, x, z, yaw: heading, speed: 0, touch: false, hold: k.seatY, y: seabedY + k.seatY };
 }
 
 // Is a point of this radius clear of every collider and keepOut rectangle, and inside the bounds?
-export function isFree(x, z, env = {}, radius = RIDES.scooter.radius, inset = /** @type {number} */ (RIDE.inset)) {
+/** @param {number} x @param {number} z */
+export function isFree(x, z, env = /** @type {import('../types/reefride.js').RideEnv} */ ({}), radius = RIDES.scooter.radius, inset = /** @type {number} */ (RIDE.inset)) {
   const b = env.bounds ?? REEF_BOUNDS;
   if (x < b.minX + inset - 1e-6 || x > b.maxX - inset + 1e-6 || z < b.minZ + inset - 1e-6 || z > b.maxZ - inset + 1e-6) return false;
   const cs = env.colliders ?? [];
@@ -78,6 +83,7 @@ export function isFree(x, z, env = {}, radius = RIDES.scooter.radius, inset = /*
 
 // Push p out of the colliders, keepOut rectangles and into the bounds, three passes. Returns { moved, nx, nz } (the last push direction).
 const push = { moved: false, nx: 0, nz: 0 };
+/** @param {{ x: number, z: number }} p @param {import('../types/reefride.js').RideEnv} env @param {number} radius @param {number} inset */
 function pushOut(p, env, radius, inset) {
   const cs = env.colliders ?? [];
   const ks = env.keepOut ?? [];
@@ -85,6 +91,7 @@ function pushOut(p, env, radius, inset) {
   push.moved = false;
   push.nx = 0;
   push.nz = 0;
+  /** @param {number} ux @param {number} uz */
   const done = (ux, uz) => { push.moved = true; push.nx = ux; push.nz = uz; };
   for (let pass = 0; pass < 3; pass++) {
     for (let i = 0; i < cs.length; i++) {
@@ -133,6 +140,7 @@ function pushOut(p, env, radius, inset) {
   return push;
 }
 
+/** @param {import('../types/reefride.js').RideState} s @param {import('../types/reefride.js').RideSpec} k @param {import('../types/reefride.js').RideInput} input @param {number} h @param {import('../types/reefride.js').RideEnv} env */
 function sub(s, k, input, h, env) {
   const bounds = env.bounds ?? REEF_BOUNDS;
   const e = env.bounds ? env : { ...env, bounds };
@@ -173,9 +181,9 @@ function sub(s, k, input, h, env) {
   if (n.moved) s.speed *= 1 - 0.9 * Math.max(0, -(fx * n.nx + fz * n.nz));
   // forbidden ground (a raised deck, the Sealab footprint): the step is not taken (a slide along one axis first), the speed lost
   const cs = env.ground && env.ground.canStep;
-  if (cs && !env.ground.canStep(px, pz, p.x, p.z)) {
-    if (env.ground.canStep(px, pz, p.x, pz)) p.z = pz;
-    else if (env.ground.canStep(px, pz, px, p.z)) p.x = px;
+  if (cs && !/** @type {import("../types/reefride.js").RideGround} */ (env.ground).canStep(px, pz, p.x, p.z)) {
+    if (/** @type {import("../types/reefride.js").RideGround} */ (env.ground).canStep(px, pz, p.x, pz)) p.z = pz;
+    else if (/** @type {import("../types/reefride.js").RideGround} */ (env.ground).canStep(px, pz, px, p.z)) p.x = px;
     else { p.x = px; p.z = pz; }
     s.speed *= 0.3;
     s.touch = true;
@@ -195,9 +203,11 @@ function sub(s, k, input, h, env) {
 }
 
 // stepRide(ride, input, dt, env): moves the ride in place, deterministic for a given stream. Returns the new y.
-export function stepRide(s, input, dt, env = {}) {
+/** @param {import('../types/reefride.js').RideState} s @param {import('../types/reefride.js').RideInput | null | undefined} input @param {number} dt @param {object} [envIn] */
+export function stepRide(s, input, dt, envIn = {}) {
+  const env = /** @type {import('../types/reefride.js').RideEnv} */ (envIn);
   if (!(dt > 0)) return s.y;
-  const k = RIDES[s.kind] ?? RIDES.scooter;
+  const k = /** @type {Record<string, import('../types/reefride.js').RideSpec>} */ (/** @type {unknown} */ (RIDES))[s.kind] ?? RIDES.scooter;
   const n = Math.max(1, Math.ceil(dt / RIDE.sub - 1e-9));
   const h = dt / n;
   const stick = input ?? { x: 0, z: 0, lift: 0 };
@@ -208,8 +218,10 @@ export function stepRide(s, input, dt, env = {}) {
 // Where the cat hops off: free ground beside the mount (her stick's way first, else the mount's right), clear of every collider and keepOut by the
 // cat's margin, inside the bounds, outside the mount's circle, on ground the walk can step to when there is any. Always answers; ONE reused object.
 const spot = { x: 0, z: 0, ok: false };
-export function dismountSpot(s, env = {}, toward = /** @type {{ x: number, z: number } | null} */ (null)) {
-  const k = RIDES[s.kind] ?? RIDES.scooter;
+/** @param {import('../types/reefride.js').RideState} s @param {object} [envIn] */
+export function dismountSpot(s, envIn = {}, toward = /** @type {{ x: number, z: number } | null} */ (null)) {
+  const env = /** @type {import('../types/reefride.js').RideEnv} */ (envIn);
+  const k = /** @type {Record<string, import('../types/reefride.js').RideSpec>} */ (/** @type {unknown} */ (RIDES))[s.kind] ?? RIDES.scooter;
   const e = env.bounds ? env : { ...env, bounds: REEF_BOUNDS };
   const base = toward && Math.hypot(toward.x, toward.z) > 0.2 ? Math.atan2(toward.x, toward.z) : s.yaw + Math.PI / 2;
   const cs = env.ground && env.ground.canStep;
@@ -220,7 +232,7 @@ export function dismountSpot(s, env = {}, toward = /** @type {{ x: number, z: nu
         const x = s.x + Math.sin(a) * r;
         const z = s.z + Math.cos(a) * r;
         if (!isFree(x, z, e, RIDE.catPad, 0.3)) continue;
-        if (pass === 0 && !env.ground.canStep(s.x, s.z, x, z)) continue;
+        if (pass === 0 && !/** @type {import("../types/reefride.js").RideGround} */ (env.ground).canStep(s.x, s.z, x, z)) continue;
         spot.x = x; spot.z = z; spot.ok = true;
         return spot;
       }

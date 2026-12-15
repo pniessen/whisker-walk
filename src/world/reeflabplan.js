@@ -21,22 +21,29 @@ export const LAB_DOME_CEIL = 7; // the dome's
 export const WALL_R = 0.35; // a wall collider's radius; the chain is one every WALL_STEP metres (a gap of that size cannot be walked through)
 export const WALL_STEP = 0.9;
 
-const R = (id, minX, maxX, minZ, maxZ) => Object.freeze({ id, kind: 'rect', minX, maxX, minZ, maxZ });
+/** @typedef {{ id: string, kind: 'rect', minX: number, maxX: number, minZ: number, maxZ: number }} RectRoom */
+/** @typedef {{ id: string, kind: 'circle', x: number, z: number, r: number }} CircleRoom */
+/** @param {string} id @param {number} minX @param {number} maxX @param {number} minZ @param {number} maxZ */
+const R = (id, minX, maxX, minZ, maxZ) => Object.freeze(/** @type {RectRoom} */ ({ id, kind: 'rect', minX, maxX, minZ, maxZ }));
 export const ROOMS = Object.freeze({
   control: R('control', -0.2, 10.2, -35.0, -29.8),
   bunk: R('bunk', -0.2, 7.4, -39.2, -35.0),
   aquarium: R('aquarium', 8.8, 18.2, -39.2, -35.0),
-  dome: Object.freeze({ id: 'dome', kind: 'circle', x: 15.6, z: -32.4, r: 2.6 }),
+  dome: Object.freeze(/** @type {CircleRoom} */ ({ id: 'dome', kind: 'circle', x: 15.6, z: -32.4, r: 2.6 })),
   hall1: R('hall1', 10.2, 13.3, -33.6, -31.2), // the control room to the dome
   hall2: R('hall2', 7.4, 8.8, -38.2, -36.0), // the bunk room to the aquarium hall
 });
-export const ROOM_IDS = Object.freeze(Object.keys(ROOMS)); // also the wall mesh's material order
+export const ROOM_IDS = Object.freeze(/** @type {(keyof typeof ROOMS)[]} */ (Object.keys(ROOMS))); // also the wall mesh's material order
+/** @param {RectRoom | CircleRoom} r @param {number} x @param {number} z @param {number} [m] */
 const inRoom = (r, x, z, m = 0) => (r.kind === 'circle' ? Math.hypot(x - r.x, z - r.z) <= r.r + m : x >= r.minX - m && x <= r.maxX + m && z >= r.minZ - m && z <= r.maxZ + m);
 // The room a point is in (the rooms' wall lines belong to both sides; the first found), or null.
+/** @param {number} x @param {number} z @param {number} [m] */
 export const roomAt = (x, z, m = 0) => ROOM_IDS.find((id) => inRoom(ROOMS[id], x, z, m)) ?? null;
+/** @param {number} x @param {number} z @param {number} [m] */
 export const insideLab = (x, z, m = 0) => roomAt(x, z, m) !== null;
 // The ceiling over a point (its height over the seabed's zero, as ground.ceil is): LAB_CEIL over the floor in the rooms, LAB_DOME_CEIL in the dome, Infinity elsewhere. The margin takes in the walls' thickness, so a
 // camera just behind a wall is still pulled under the roof.
+/** @param {number} x @param {number} z */
 export const labCeilAt = (x, z) => (inRoom(ROOMS.dome, x, z, 0.4) ? LAB_FLOOR_Y + LAB_DOME_CEIL : insideLab(x, z, 0.4) ? LAB_FLOOR_Y + LAB_CEIL : Infinity);
 
 // ---- the doorways (a gap in a wall line: the wall's chain stops at its edges) ---------------------------------------------------------------
@@ -52,8 +59,9 @@ export const DOORS = Object.freeze([
 
 // ---- the walls: straight pieces [x0, z0, x1, z1, room id(s) whose face it is, doors] ------------------------------------------------------
 // The face of a piece looks toward the room it is listed for (the drawing works the side out from the room's middle). A wall between two rooms lists both.
+/** @param {string} axis @param {number} line @param {number} x0 @param {number} z0 @param {number} x1 @param {number} z1 */
 const doorSpans = (axis, line, x0, z0, x1, z1) => DOORS.filter((d) => (d.axis === axis) && (axis === 'x' ? d.z === line && d.x >= Math.min(x0, x1) && d.x <= Math.max(x0, x1) : d.x === line && d.z >= Math.min(z0, z1) && d.z <= Math.max(z0, z1)));
-export const WALL_PIECES = Object.freeze([
+export const WALL_PIECES = Object.freeze(/** @type {[number, number, number, number, string[]][]} */ ([
   // the control room
   [-0.2, -29.8, 10.2, -29.8, ['control']], [-0.2, -35.0, -0.2, -29.8, ['control']],
   [10.2, -35.0, 10.2, -29.8, ['control']],
@@ -66,11 +74,12 @@ export const WALL_PIECES = Object.freeze([
   // the two halls
   [10.2, -33.6, 13.3, -33.6, ['hall1']], [10.2, -31.2, 13.3, -31.2, ['hall1']],
   [7.4, -38.2, 8.8, -38.2, ['hall2']], [7.4, -36.0, 8.8, -36.0, ['hall2']],
-].map((p) => Object.freeze(p)));
+]).map((p) => Object.freeze(p)));
 // The outer wall, closed (no doors): the colliders keep her out of the filling between the rooms when she is outside.
 const PERIMETER = Object.freeze([[-0.2, -39.2, 18.2, -39.2], [18.2, -39.2, 18.2, -29.8], [-0.2, -29.8, 18.2, -29.8], [-0.2, -39.2, -0.2, -29.8]]);
 
 // A line of colliders from (x0, z0) to (x1, z1): both ends and one every WALL_STEP or less, skipping the doorways' gaps.
+/** @param {number} x0 @param {number} z0 @param {number} x1 @param {number} z1 @param {{ x: number, z: number, w: number, axis: string }[]} [gaps] */
 function chain(x0, z0, x1, z1, gaps = []) {
   const len = Math.hypot(x1 - x0, z1 - z0);
   const n = Math.max(1, Math.ceil(len / WALL_STEP - 1e-9));
@@ -85,6 +94,7 @@ function chain(x0, z0, x1, z1, gaps = []) {
   return out;
 }
 // Split a wall line at its doorways: pieces that END at the door edges exactly (so a door is exactly its width, never wider).
+/** @param {number} x0 @param {number} z0 @param {number} x1 @param {number} z1 @param {readonly { x: number, z: number, w: number }[]} doors */
 function pieces(x0, z0, x1, z1, doors) {
   const horizontal = z0 === z1;
   const a = horizontal ? x0 : z0;
@@ -98,14 +108,17 @@ function pieces(x0, z0, x1, z1, doors) {
   if (hi > from) out.push([from, hi]);
   return out.map(([s, e]) => (horizontal ? [s, z0, e, z0] : [x0, s, x0, e]));
 }
+/** @param {number} x0 @param {number} z0 @param {number} x1 @param {number} z1 */
 const doorsOn = (x0, z0, x1, z1) => (z0 === z1 ? doorSpans('x', z0, x0, z0, x1, z1) : doorSpans('z', x0, x0, z0, x1, z1));
 
+/** @param {number[]} c */
 const key = (c) => `${c[0]},${c[1]}`;
 // The dome's wall: a circle of colliders, open where the doorways meet it (north to the aquarium hall, west to the hall).
 const DOME_DOORS = Object.freeze([{ x: 15.6, z: -35.0, w: 2.4, axis: 'x', top: true }, { x: 13.3, z: -32.4, w: 2.4, axis: 'z', west: true }]);
 export function domeChain() {
   const d = ROOMS.dome;
   const n = Math.ceil((2 * Math.PI * d.r) / WALL_STEP);
+  /** @type {number[][]} */
   const out = [];
   for (let i = 0; i < n; i++) {
     const a = (i / n) * Math.PI * 2;
@@ -123,7 +136,9 @@ export function domeChain() {
 // Every wall collider (the rooms' walls, the outer wall and the dome's ring), each a circle of WALL_R; deduplicated.
 export function wallColliders() {
   const seen = new Set();
+  /** @type {Readonly<{ x: number, z: number, r: number }>[]} */
   const out = [];
+  /** @param {number[]} c */
   const add = (c) => { const k = key(c); if (!seen.has(k)) { seen.add(k); out.push(Object.freeze({ x: c[0], z: c[1], r: WALL_R })); } };
   for (const [x0, z0, x1, z1] of PERIMETER) for (const c of chain(x0, z0, x1, z1)) add(c);
   for (const [x0, z0, x1, z1] of WALL_PIECES) for (const [a, b, c, d] of pieces(x0, z0, x1, z1, doorsOn(x0, z0, x1, z1))) for (const q of chain(a, b, c, d)) add(q);
@@ -133,6 +148,7 @@ export function wallColliders() {
 
 // ---- the furniture (every one small circles; the same list the drawing reads) ----------------------------------------------------------------------
 // [x, z, r]. The control room's chart table, the bunk room's bunks, counter, table and record-player cabinet, the aquarium hall's three tanks.
+/** @param {number[][]} list */
 const CIRCLES = (list) => list.map(([x, z, r]) => Object.freeze({ x, z, r }));
 export const PROP_COLLIDERS = Object.freeze(CIRCLES([
   [3.8, -32.6, 0.55], [4.6, -32.6, 0.55], [5.4, -32.6, 0.55], // the big chart table
@@ -178,7 +194,9 @@ export const PANEL = Object.freeze({ x: 7.3, z: -31.4, reach: 2.2 }); // where s
 
 // ---- the aquarium's fish (a pure pose for fish i of a tank at time t: a slow glide back and forth, turning at the ends) ---------------------------------
 export const FISH_PER_TANK = 3;
+/** @param {number} v */
 const fract = (v) => v - Math.floor(v);
+/** @param {{ id: number, x: number, z: number, w: number }} tank @param {number} i @param {number} t @param {{ x?: number, y?: number, z?: number, dir?: number }} [out] */
 export function fishAt(tank, i, t, out = {}) {
   const k = tank.id * FISH_PER_TANK + i;
   const speed = 0.28 + 0.07 * (k % 4);
@@ -197,8 +215,10 @@ export function fishAt(tank, i, t, out = {}) {
 // by up to SHY.push metres and it rises a little. It is never fast and never turns on her.
 export const SHARK = Object.freeze({ cx: 26, cz: -31, rx: 5, rz: 7, y: 2.3, period: 80, spots: 7 });
 export const SHY = Object.freeze({ r: 9, ease: 4, push: 6, rise: 0.9, minX: 21.5 });
+/** @param {number} v */
 const smooth01 = (v) => { const t = Math.min(1, Math.max(0, v)); return t * t * (3 - 2 * t); };
-export function sharkAt(t, cat = /** @type {{ x: number, z: number } | null} */ (null), out = {}) {
+/** @param {number} t */
+export function sharkAt(t, cat = /** @type {{ x: number, z: number } | null} */ (null), out = /** @type {{ x?: number, y?: number, z?: number, yaw?: number }} */ ({})) {
   const a = (t * Math.PI * 2) / SHARK.period;
   let x = SHARK.cx + SHARK.rx * Math.cos(a);
   let z = SHARK.cz + SHARK.rz * Math.sin(a);
@@ -220,8 +240,10 @@ export function sharkAt(t, cat = /** @type {{ x: number, z: number } | null} */ 
 
 // What each room shows of itself: the rooms whose wall faces are drawn while she stands at (x, z): her own, plus any room whose doorway is within 1.8 m
 // (so the room beyond a doorway shows when she is in it). The camera sits behind her; a neighbouring room's faces would stand between it and her.
+/** @param {number} x @param {number} z */
 export function visibleRooms(x, z) {
   const here = roomAt(x, z);
+  /** @type {Set<string>} */
   const out = new Set(here ? [here] : []);
   for (const d of DOORS) {
     if (Math.hypot(x - d.x, z - d.z) > 1.8) continue;
@@ -238,9 +260,10 @@ export const wallLines = () => WALL_PIECES.flatMap(([x0, z0, x1, z1, rooms]) => 
 // ---- what the Reef's plan is told: the flat floor, the plants taken away, the roof ---------------------------------------------------------------------
 export const labFlat = () => ({ ...LAB_FOOT, apron: LAB_APRON, y: LAB_FLOOR_Y });
 export const labClears = () => [{ ...LAB_FOOT }, { minX: HATCH.outside.x - 1.8, maxX: HATCH.outside.x + 1.8, minZ: HATCH.outside.z - 1.8, maxZ: HATCH.outside.z + 1.8 }];
-export const labCeilRegion = () => ({ contains: (x, z) => labCeilAt(x, z) !== Infinity, ceil: labCeilAt });
+export const labCeilRegion = () => ({ contains: /** @param {number} x @param {number} z */ (x, z) => labCeilAt(x, z) !== Infinity, ceil: labCeilAt });
 
 // ---- the lights (the glow mesh's blinking cells on the panel wall; a pure level for each, 0.2 to 1) -------------------------------------------------------
 export const PANEL_LIGHTS = Object.freeze(Array.from({ length: 24 }, (_, i) => Object.freeze({ x: 4.4 + (i % 8) * 0.62, y: [1.12, 1.62, 2.0][Math.floor(i / 8)], z: -30.12 })));
 // Whether blink cell i is up at time t (seconds): each its own rate and offset; every eighth cell is steady, so the panel is never all dark.
+/** @param {number} i @param {number} t */
 export const blinkLevel = (i, t) => (i % 8 === 0 || Math.sin(t * (0.9 + 0.31 * (i % 7)) + i * 1.7) > -0.15 ? 1 : 0.25);

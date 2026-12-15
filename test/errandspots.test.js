@@ -3,6 +3,7 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 import * as THREE from 'three';
 import { stubCanvasDocument } from './helpers/canvas.js';
+import { describeRows } from './helpers/table.js';
 
 stubCanvasDocument({ measureText: 10 });
 
@@ -23,11 +24,11 @@ const { groundOf } = await import('../src/ground.js');
 const TABLE = {
   neighborhood: 'RHSBL', park: 'RHSNL', seaside: 'RHSNBL', docks: 'RHSNBL', woods: 'RHSNBL', river: 'RHSNBL', moor: 'RHSNL', pines: 'RHSNBL', gorge: 'RHSNBL',
   farm: 'RHSNBL', fair: 'RHSNBL', roofs: 'RHSNL', market: 'RHSNL', house: 'RHSNBL', lighthouse: 'RHNB', greenhouse: 'RHN', moon: 'RHNBL', reef: 'RHNBL',
-  crystal: 'RHNBL', treehouse: 'RHNL', jungle: 'RHNBL', snowville: 'RHNBL',
+  crystal: 'RHNBL', treehouse: 'RHNL', jungle: 'RHNBL', snowville: 'RHNBL', venice: 'RHNL',
 };
 const LETTER = { race: 'R', hop: 'H', stalk: 'S', sniff: 'N', brave: 'B', lend: 'L' };
 describe('the errands that fit each place', () => {
-  it('there is a row for each of the 22 places and no other', () => {
+  it('there is a row for each of the 23 places and no other', () => {
     expect(Object.keys(ERRAND_SPOTS).sort()).toEqual([...JOB_PLACES].sort());
   });
   it('matches the spec table, with at least 3 in every place', () => {
@@ -48,7 +49,7 @@ describe('the errands that fit each place', () => {
   it('nowhere unknown has errands', () => { expect(errandsFor('den')).toEqual([]); expect(errandsFor('toString')).toEqual([]); });
 });
 
-describe.each(JOB_PLACES)('the spots of %s', (place) => {
+describeRows('the spots of every place', JOB_PLACES, ({ it, beforeAll }, place) => {
   /** @type {any} */ let area;
   /** @type {(x: number, z: number, r?: number) => boolean} */ let reaches;
   beforeAll(async () => {

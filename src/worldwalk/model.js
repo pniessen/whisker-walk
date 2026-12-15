@@ -42,7 +42,7 @@ export function walkMapModel(/** @type {import('../types/save.js').State | null 
     id: r.areaId, regionId: r.id, name: r.name, kind: r.kind,
     x: r.x * SCALE, z: r.y * SCALE, h: r.id === 'moon' ? MOON_H : r.afar ? 0 : groundH(r.x * SCALE, r.y * SCALE), // (on its terrace)
     afar: !!r.afar, owned: !!r.owned, selected: !!r.selected, locked: !!r.locked, canOpen: !!r.canOpen, price: r.price, status: r.status,
-    line: r.line, mapLine: r.mapLine, next: !!r.next, upNext: !!r.next, // (both: the place markNext picked)
+    line: r.line, mapLine: r.mapLine, next: !!r.next, upNext: !!r.next, // markNext marks the region itself (wm.next is that region, not an id), so read the mark
     color: LANDS[r.id] ?? '#b9dc8f',
     open: isOpen(r),
   }));

@@ -16,6 +16,7 @@ export const PLACE_STORIES = {
   neighborhood: {
     module: 'src/placestory/neighborhood/index.js',
     load: () => import('./neighborhood/index.js'),
+    scenes: () => import('./neighborhood/scenes.js'), // (cut scenes: ?scenes=1 only; src/scenes/run.js)
     quiet: ['neighborhood-glasses'], // (it borrows the yard dog)
     wear: [{ id: 'detectivecap', name: 'Detective Cap', slot: 'head', bit: 0 }],
     journal: { emoji: '🧦', title: 'The Odd Sock Mystery', line: (rec) => (rec.done ? 'The mouse under the porch is your friend now.' : rec.step ? 'Socks keep vanishing from a washing line.' : null) },
@@ -23,12 +24,14 @@ export const PLACE_STORIES = {
   fair: {
     module: 'src/placestory/fair/index.js',
     load: () => import('./fair/index.js'),
+    scenes: () => import('./fair/scenes.js'), // (cut scenes: ?scenes=1 only; src/scenes/run.js)
     wear: [{ id: 'spangledcollar', name: 'Spangled Show Collar', slot: 'collar', bit: 0 }],
     journal: { emoji: '🎪', title: 'The Ginger Show-off', line: (rec) => (rec.done ? `Marmalade is your friend. Your best ribbons: bell ${rec.best[0]}, star ${rec.best[1]}.` : rec.step ? 'A ginger cat at the fair wants a show against you.' : null) },
   },
   house: {
     module: 'src/placestory/house/index.js',
     load: () => import('./house/index.js'),
+    scenes: () => import('./house/scenes.js'), // (cut scenes: ?scenes=1 only; src/scenes/run.js)
     wear: [{ id: 'blueribbon', name: 'Blue Ribbon', slot: 'collar', bit: 0 }],
     journal: {
       emoji: '🖍️',
@@ -39,22 +42,26 @@ export const PLACE_STORIES = {
   lighthouse: {
     module: 'src/placestory/lighthouse/index.js',
     load: () => import('./lighthouse/index.js'),
+    scenes: () => import('./lighthouse/scenes.js'), // (cut scenes: ?scenes=1 only; src/scenes/run.js)
     journal: { emoji: '🧺', title: 'Gull Rock', line: (rec) => (rec.done ? 'Pebble rode home in the basket.' : null) },
   },
   docks: {
     module: 'src/placestory/docks/index.js',
     load: () => import('./docks/index.js'),
+    scenes: () => import('./docks/scenes.js'), // (cut scenes: ?scenes=1 only; src/scenes/run.js)
     wear: [{ id: 'sailorneckscarf', name: 'Sailor’s Neck Scarf', slot: 'neck', bit: 0 }],
     journal: { emoji: '🛶', title: 'Where Does the Supper Go?', line: (rec) => (rec.done ? 'The supper was for the old cat by the upturned boat. Her punt is yours.' : rec.step ? 'Someone quiet takes the supper to the far end of the docks.' : null) },
   },
   roofs: {
     module: 'src/placestory/roofs/index.js',
     load: () => import('./roofs/index.js'),
+    scenes: () => import('./roofs/scenes.js'), // (cut scenes: ?scenes=1 only; src/scenes/run.js)
     journal: { emoji: '🔔', title: 'The Magpie’s Stash', line: (rec) => (rec.done ? 'The bell is home and the weathercock is back on the tower.' : rec.step ? 'A magpie stole the pigeons’ bell.' : null) },
   },
   park: {
     module: 'src/placestory/park/index.js',
     load: () => import('./park/index.js'),
+    scenes: () => import('./park/scenes.js'), // (cut scenes: ?scenes=1 only; src/scenes/run.js)
     wear: [{ id: 'blackbirdfeather', name: 'Blackbird Feather', slot: 'collar', bit: 0 }],
     journal: { emoji: '🐦', title: 'The Blackbirds’ Tree', line: (rec) => (rec.done ? 'The chicks flew. You kept the nest safe all season.' : rec.step ? 'Two blackbirds are nesting in the oak.' : null) },
   },
@@ -62,6 +69,7 @@ export const PLACE_STORIES = {
   greenhouse: {
     module: 'src/placestory/greenhouse/index.js',
     load: () => import('./greenhouse/index.js'),
+    scenes: () => import('./greenhouse/scenes.js'), // (cut scenes: ?scenes=1 only; src/scenes/run.js)
     wear: [{ id: 'bloompin', name: 'Moonflower Pin', slot: 'collar', bit: 0 }],
     journal: { emoji: '🦔', title: 'The Moonflower', line: (rec) => (rec.done ? '● ● ● ● The flower opened, and Teasel is your friend. Keepsake: a Moonflower Pin 🌸 (to wear)' : rec.step ? `${Array.from({ length: 4 }, (_, i) => (i < rec.step ? '●' : '○')).join(' ')} A hedgehog is waiting for a flower that has never opened.` : null) },
   },
@@ -69,12 +77,14 @@ export const PLACE_STORIES = {
   seaside: {
     module: 'src/placestory/seaside/index.js',
     load: () => import('./seaside/index.js'),
+    scenes: () => import('./seaside/scenes.js'), // (cut scenes: ?scenes=1 only; src/scenes/run.js)
     journal: { emoji: '🪵', title: 'The Driftwood Raft', line: (rec) => (rec.step >= 2 ? 'The planks are on your raft.' : rec.step ? 'You dug an old raft out of the sand.' : null) },
   },
   // Gaffer's Round-up (the Farm's bonus episode): only with ?roundup=1 (hook.js storyRow; src/roundupflag.js). The Farm's own record.
   farm: {
     module: 'src/placestory/farm/index.js',
     load: () => import('./farm/index.js'),
+    scenes: () => import('./farm/scenes.js'), // (cut scenes: ?scenes=1 only; src/scenes/run.js)
     wear: [{ id: 'shepherdsbell', name: 'Shepherd’s Bell', slot: 'collar', bit: 0 }],
     journal: { emoji: '🐕', title: 'Gaffer’s Round-up', book: { where: 'The Farm', days: 4, keep: 'Shepherd’s Bell', keepEmoji: '🔔', colour: '#b9823a' }, line: (rec) => (rec.done ? 'All five hens are home. Gaffer gave you his bell.' : rec.step ? `The hens keep getting out. Days of the round-up done: ${rec.step}.` : null) },
   },
@@ -82,15 +92,29 @@ export const PLACE_STORIES = {
   snowville: {
     module: 'src/placestory/snowville/index.js',
     load: () => import('./snowville/index.js'),
+    scenes: () => import('./snowville/scenes.js'), // (cut scenes: ?scenes=1 only; src/scenes/run.js)
     wear: [{ id: 'haresscarf', name: 'Hare’s Scarf', slot: 'neck', bit: 0 }],
     journal: { emoji: '🐇', title: 'Pocket and the Snow', book: { where: 'Snowville', days: 5, keep: 'Hare’s Scarf', keepEmoji: '🧣', colour: '#5b86b0' }, line: (rec) => (rec.done ? 'Pocket and the little fox found you. She gave you her scarf.' : rec.step ? `A shy hare keeps hiding. Days of the game done: ${rec.step}.` : null) },
   },
   market: {
     module: 'src/placestory/market/index.js',
     load: () => import('./market/index.js'),
+    scenes: () => import('./market/scenes.js'), // (cut scenes: ?scenes=1 only; src/scenes/run.js)
     quiet: ['market-cheese'],
     wear: [{ id: 'brassbuttoncollar', name: 'Brass-button Collar', slot: 'collar', bit: 0 }],
     journal: { emoji: '⛵', title: 'A Button for a Key', line: (rec) => (rec.done ? 'The boy’s boat sails round the fountain with its flag again.' : rec.step ? 'A boy by the fountain is waiting for his boat.' : null) },
+  },
+  venice: {
+    module: 'src/placestory/venice/index.js',
+    load: () => import('./venice/index.js'),
+    scenes: () => import('./venice/scenes.js'), // (cut scenes: ?scenes=1 only; src/scenes/run.js)
+    // S5's keepsakes, registered at format 15 (keeps bit 0 is the story told; docs/save-format.md has the bit map). Nothing awards them yet.
+    wear: [
+      { id: 'tideboots', name: 'High-water Boots', slot: 'feet', bit: 1 }, { id: 'goldmask', name: 'Gold Carnival Mask', slot: 'face', bit: 2 },
+      { id: 'moonmask', name: 'Moon Carnival Mask', slot: 'face', bit: 3 }, { id: 'foxmask', name: 'Fox Carnival Mask', slot: 'face', bit: 4 },
+      { id: 'glassbell', name: 'Glass Bell', slot: 'collar', bit: 5 }, { id: 'bellribbon', name: 'Baffo’s Bell-ribbon', slot: 'neck', bit: 6 },
+    ],
+    journal: { emoji: '🔔', title: 'The Bell Before Carnival', line: (rec) => (rec.done ? 'The glass bell rings across the lagoon, and the lamps light up at dusk.' : rec.step ? 'An old grey cat waits by an empty bell hook.' : null) },
   },
   woods: {
     ...longDry('woods', () => import('./longdry/woods.js')),

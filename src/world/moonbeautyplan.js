@@ -21,11 +21,11 @@ const hyp = Math.hypot;
 const L = P.JUMP_LANE;
 // the mice the scatter keeps clear of: the original three, by name (a later mouse never reshuffles the beauty scatter; test/moonx0.test.js)
 export const SCATTER_MICE = Object.freeze(['gm-moon-1', 'gm-moon-2', 'gm-moon-3']);
-const props = [...P.MOON_COLLIDERS, ...P.MOON_PERCHES, ...P.MOON_POIS, ...P.PEBBLES, ...P.MOON_MICE.filter((m) => SCATTER_MICE.includes(m.id)), ...P.JOB_POINTS, ...P.POLES, P.FLAG, P.PIT_ROCK, P.CHEESE, P.ECHO];
+const props = /** @type {{ x: number, z: number, r?: number }[]} */ ([...P.MOON_COLLIDERS, ...P.MOON_PERCHES, ...P.MOON_POIS, ...P.PEBBLES, ...P.MOON_MICE.filter((m) => SCATTER_MICE.includes(m.id)), ...P.JOB_POINTS, ...P.POLES, P.FLAG, P.PIT_ROCK, P.CHEESE, P.ECHO]);
 
 // Is a disc of radius r at (x, z) clear of everything a child plays with? (`gap` is the margin over each prop's own radius; `ks` the share of the plan's keep-out
 // circles kept clear: half for a flat decal, all of it for a standing rock; `trackGap` the room kept round the rover's track: the mini-rovers' line passes it.)
-export function clear(x, z, r, gap = 0.7, ks = 0.5, trackGap = 2.2) {
+export function clear(/** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ r, gap = 0.7, ks = 0.5, trackGap = 2.2) {
   if (Math.abs(x) > REACH - r || Math.abs(z) > REACH - r) return false;
   if (hyp(x - P.DOME.x, z - P.DOME.z) < P.DOME.r + 1 + r) return false;
   for (const [kx, kz, kr] of P.ROCK_KEEP_OUT) if (hyp(x - kx, z - kz) < kr * ks + r) return false;
@@ -41,6 +41,7 @@ export function clear(x, z, r, gap = 0.7, ks = 0.5, trackGap = 2.2) {
 export function smallCraters(lite = false) {
   const rng = mulberry32(0x5ca7e12);
   const want = lite ? 120 : 240;
+  /** @type {{ x: number, z: number, r: number, fresh: boolean }[]} */
   const out = [];
   for (let tries = 0; out.length < want && tries < 9000; tries++) {
     const r = 0.7 + 4.2 * rng() ** 3;
@@ -61,6 +62,7 @@ export function craterlets(lite = false) {
   const rng = mulberry32(0x1e75a);
   const want = lite ? 200 : 520;
   const big = smallCraters(lite);
+  /** @type {{ x: number, z: number, r: number, fresh: boolean }[]} */
   const out = [];
   for (let tries = 0; out.length < want && tries < 12000; tries++) {
     const r = 0.25 + 0.5 * rng() ** 2;
@@ -98,8 +100,9 @@ export function rimDebris(lite = false) {
 // (beauty round 5) Where the buildings meet the dust: soft dark contact smudges (a little longer away from the sun) at the feet of the dome, tunnel, rocket stand, gantry, tanks,
 // desk, dish, ridge pillars, gate stones and lander legs, and pale blown-dust aprons round the pad and the lander. Painted only: { x, z, r, a (alpha), pale }.
 export function footprints() {
+  /** @type {{ x: number, z: number, r: number, a: number, pale: boolean }[]} */
   const out = [];
-  const put = (x, z, r, a, pale = false) => out.push({ x, z, r, a, pale });
+  const put = (/** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ r, /** @type {number} */ a, pale = false) => out.push({ x, z, r, a, pale });
   put(P.DOME.x, P.DOME.z, P.DOME.wall + 2.6, 0.5);
   put((P.AIRLOCK.x0 + P.AIRLOCK.x1) / 2, P.AIRLOCK.z, 3.6, 0.45);
   put(P.PAD.x, P.PAD.z, P.PAD.r + 4.5, 0.4, true);
@@ -121,8 +124,9 @@ export function footprints() {
 // { x, z, a (the heading), from, len, w, k (strength 0..1), dark }.
 export function rays(lite = false) {
   const rng = mulberry32(0x7a95);
+  /** @type {{ x: number, z: number, a: number, from: number, len: number, w: number, k: number, dark: boolean }[]} */
   const out = [];
-  const burst = (x, z, n, from, lo, hi, w, k, dark = false) => {
+  const burst = (/** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ n, /** @type {number} */ from, /** @type {number} */ lo, /** @type {number} */ hi, /** @type {number} */ w, /** @type {number} */ k, dark = false) => {
     for (let i = 0; i < n; i++) out.push({ x, z, a: ((i + rng() * 0.8) / n) * Math.PI * 2, from, len: lo + (hi - lo) * rng(), w: w * (0.5 + rng()), k: k * (0.55 + 0.45 * rng()), dark });
   };
   const G = /** @type {(typeof P.CRATERS)[number]} */ (P.CRATERS.find((c) => c.id === 'great'));
@@ -148,8 +152,9 @@ export function patches(lite = false) {
 export function pebbles(lite = false) {
   if (lite) return [];
   const rng = mulberry32(0x3e8b1e);
+  /** @type {{ x: number, z: number, s: number, yaw: number, tilt: number }[]} */
   const out = [];
-  const put = (x, z, s) => { if (clear(x, z, s, 0.3, 1)) out.push({ x, z, s, yaw: rng() * Math.PI * 2, tilt: (rng() - 0.5) * 0.9 }); };
+  const put = (/** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ s) => { if (clear(x, z, s, 0.3, 1)) out.push({ x, z, s, yaw: rng() * Math.PI * 2, tilt: (rng() - 0.5) * 0.9 }); };
   for (let f = 0; f < 16; f++) {
     const cx = (rng() * 2 - 1) * 56;
     const cz = (rng() * 2 - 1) * 56;

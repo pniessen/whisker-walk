@@ -1,5 +1,5 @@
 {
- "#homebase .hb-menu h2, #homebase .hb-places h2": [
+ "#homebase .hb-menu h2": [
   "@media (orientation: landscape) and (min-width: 601px) and (max-height: 500px) | font-size: 1.25rem;margin-bottom: 4px"
  ],
  "#hud #hud-toasts, #hud.fight-asking #hud-toasts, #hud.fighting #hud-toasts": [
@@ -107,6 +107,11 @@
   "@media (orientation: landscape) and (min-width: 601px) and (max-height: 500px) | flex: 0 0 56px;width: 56px;padding: 0;border-radius: 50%;font-size: 22px",
   "@media (max-width: 600px) and (max-height: 430px), (max-width: 260px) | flex-basis: 48px;width: 48px"
  ],
+ ".dr .dr-logo": [
+  "height: 48px;width: auto;max-width: 100%;min-width: 0;object-fit: contain;margin: -2px 0",
+  "@media (max-width: 600px) | height: 40px;margin: 0",
+  "@media (orientation: landscape) and (min-width: 601px) and (max-height: 500px) | height: 40px;margin: 0"
+ ],
  ".dr .dr-outfit-wear": [
   "flex: 1;min-width: 0;min-height: 48px;background: var(--panel);border-radius: 10px;display: flex;align-items: center;gap: 10px;padding: 5px 10px;font-size: 13px;text-align: left",
   "@media (max-width: 260px) | flex-wrap: wrap;gap: 4px 10px"
@@ -185,6 +190,11 @@
   "@media (max-width: 600px), (orientation: portrait) and (max-width: 1100px) | display: block;font-weight: 400;font-size: 12px;opacity: .75",
   "@media (orientation: landscape) and (min-width: 601px) and (max-height: 500px) | display: block;font-weight: 400;font-size: 12px;opacity: .75"
  ],
+ ".dr-edition": [
+  "color: var(--gold);font-weight: 700",
+  "@media (max-width: 600px) | position: absolute;width: 1px;height: 1px;margin: -1px;padding: 0;overflow: hidden;clip: rect(0 0 0 0);clip-path: inset(50%);border: 0;white-space: nowrap",
+  "@media (orientation: landscape) and (min-width: 601px) and (max-height: 500px) | position: absolute;width: 1px;height: 1px;margin: -1px;padding: 0;overflow: hidden;clip: rect(0 0 0 0);clip-path: inset(50%);border: 0;white-space: nowrap"
+ ],
  ".dr-hero-blurb": [
   "font-size: 14px;opacity: .8",
   "@media (max-width: 600px) | font-size: 13px"
@@ -241,11 +251,6 @@
   "display: flex;flex-wrap: nowrap;gap: 8px;margin-top: 10px;padding: 4px 3px 6px;overflow-x: auto;overscroll-behavior-x: contain;scrollbar-width: thin;flex: none",
   "@media (max-width: 600px), (orientation: portrait) and (max-width: 1100px) | margin-top: 8px",
   "@media (orientation: landscape) and (min-width: 601px) and (max-height: 500px) | margin-top: 6px"
- ],
- ".dr-title": [
-  "font-weight: 700;font-size: 16px;opacity: .8;margin-right: 6px;white-space: nowrap",
-  "@media (max-width: 600px) | position: absolute;width: 1px;height: 1px;margin: -1px;padding: 0;overflow: hidden;clip: rect(0 0 0 0);clip-path: inset(50%);border: 0;white-space: nowrap",
-  "@media (orientation: landscape) and (min-width: 601px) and (max-height: 500px) | position: absolute;width: 1px;height: 1px;margin: -1px;padding: 0;overflow: hidden;clip: rect(0 0 0 0);clip-path: inset(50%);border: 0;white-space: nowrap"
  ],
  ".dr-today": [
   "grid-area: today",
@@ -419,22 +424,6 @@
   "flex: 1 1 100%;display: flex;gap: 6px;align-items: center;font-size: 13px;opacity: .8",
   "@media (orientation: landscape) and (min-width: 601px) and (max-height: 500px) | flex: 0 1 auto;min-width: 0"
  ],
- ".hb-sheet-map #hb-places-title": [
-  "@media (orientation: landscape) and (min-width: 601px) and (max-height: 500px) | position: absolute;width: 1px;height: 1px;margin: -1px;padding: 0;overflow: hidden;clip: rect(0 0 0 0);clip-path: inset(50%);border: 0;white-space: nowrap"
- ],
- ".hb-sheet-map .hb-dusk, .hb-sheet-map .hb-pick-line, .hb-sheet-map .hb-pick-choose": [
-  "@media (orientation: landscape) and (min-width: 601px) and (max-height: 500px) | margin: 0"
- ],
- ".hb-sheet-map .hb-places": [
-  "@media (orientation: landscape) and (min-width: 601px) and (max-height: 500px) | display: grid;grid-template-columns: auto minmax(0, 1fr);grid-template-rows: auto minmax(0, 1fr);column-gap: 12px;row-gap: 8px"
- ],
- ".hb-sheet-map .hb-places > .dr-where": [
-  "@media (orientation: landscape) and (min-width: 601px) and (max-height: 500px) | display: contents"
- ],
- ".hb-sheet-map .wm-frame": [
-  "flex: 1 1 auto;min-height: 260px;margin: 0",
-  "@media (orientation: landscape) and (min-width: 601px) and (max-height: 500px) | grid-column: 1 / -1"
- ],
  ".hb-sheet:is([data-sheet=\"colony\"], [data-sheet=\"album\"]) .empty-state svg, .hb-sheet[data-sheet=\"colony\"] .friends-section .empty-state svg": [
   "@media (min-width: 1000px) | width: 160px"
  ],
@@ -493,10 +482,6 @@
   "max-width: 900px;margin: 0 auto;padding: 32px 20px 60px",
   "@media (max-width: 480px) | padding: 20px 14px 44px",
   "@media (orientation: landscape) and (min-width: 601px) and (max-height: 500px) | padding: 12px max(20px, env(safe-area-inset-right)) 24px max(20px, env(safe-area-inset-left))"
- ],
- ".homebase-scroll.hb-sheet-map": [
-  "height: 100%",
-  "@media (orientation: landscape) and (min-width: 601px) and (max-height: 500px) | padding-bottom: max(8px, env(safe-area-inset-bottom))"
  ],
  ".homebase-scroll.hb-sheet:is([data-sheet=\"settings\"], [data-sheet=\"controls\"], [data-sheet=\"grownups\"])": [
   "@media (min-width: 1000px) | max-width: 760px"
@@ -568,7 +553,7 @@
   "@media (min-height: 501px) and (max-height: 760px) | min-height: 0"
  ],
  ".hud-goals": [
-  "position: absolute;top: calc(max(16px, env(safe-area-inset-top)) + 48px);left: max(16px, env(safe-area-inset-left));background: rgba(20,26,38,0.7);border-radius: 10px;padding: 8px 12px;font-size: 14px;display: flex;flex-direction: column;gap: 3px;max-width: 300px;text-shadow: 0 1px 1px rgba(0,0,0,0.6)",
+  "position: absolute;z-index: 2;top: calc(max(16px, env(safe-area-inset-top)) + 48px);left: max(16px, env(safe-area-inset-left));background: rgba(20,26,38,0.7);border-radius: 10px;padding: 8px 12px;font-size: 14px;display: flex;flex-direction: column;gap: 3px;max-width: 300px;text-shadow: 0 1px 1px rgba(0,0,0,0.6)",
   "@media (pointer: coarse) and (max-height: 500px) | max-width: 220px",
   "@media (max-width: 480px) | font-size: 14px;line-height: 1.2;padding: 6px 9px;gap: 2px;max-width: calc(100vw - max(16px, env(safe-area-inset-left)) - max(16px, env(safe-area-inset-right)) - var(--map-size) - 12px)"
  ],
@@ -593,7 +578,7 @@
   "@media (max-width: 480px) | font-size: 0.68rem;padding: 2px 8px"
  ],
  ".hud-toasts": [
-  "position: absolute;bottom: 146px;left: 50%;transform: translateX(-50%);display: flex;flex-direction: column;align-items: center;gap: 6px",
+  "position: absolute;bottom: 146px;z-index: 2;left: 50%;transform: translateX(-50%);display: flex;flex-direction: column;align-items: center;gap: 6px",
   "@media (pointer: coarse) | bottom: calc(292px + env(safe-area-inset-bottom));width: max-content;max-width: calc(100vw - 32px)",
   "@media (pointer: coarse) and (max-height: 500px) | bottom: calc(165px + env(safe-area-inset-bottom))",
   "@media (max-width: 599px), (pointer: coarse) and (max-height: 500px) | gap: 3px;max-height: 14vh"
@@ -698,31 +683,25 @@
  ".skill-unlock": [
   "position: fixed;top: 18%;left: 50%;transform: translateX(-50%);z-index: 12;pointer-events: none;opacity: 1;transition: opacity 0.7s",
   "@media (min-width: 600px) and (min-height: 700px) and (orientation: portrait) | top: max(18%, 232px)",
-  "@media (max-width: 480px) | top: 26%"
- ],
- ".skill-unlock-effect": [
-  "font-size: 0.92rem;color: #c0ccdd;margin-top: 6px",
-  "@media (max-width: 480px) | font-size: 0.82rem"
+  "@media (max-width: 480px) | left: 4px;right: 4px;transform: none;display: flex;justify-content: center"
  ],
  ".skill-unlock-inner": [
   "background: rgba(20, 26, 38, 0.92);border: 2px solid #f2c14e;border-radius: 14px;padding: 14px 26px;text-align: center;max-width: min(88vw, 420px);box-shadow: 0 0 28px rgba(242, 193, 78, 0.45);animation: skill-unlock-pop 0.45s ease-out",
   "@media (prefers-reduced-motion: reduce) | animation: none",
-  "@media (max-width: 480px) | padding: 12px 18px"
+  "@media (max-width: 480px) | border-width: 1px;line-height: 1.15;max-width: 100%;font-size: 14px"
  ],
- ".skill-unlock-kicker": [
-  "font-size: 0.72rem;letter-spacing: 0.16em;font-weight: 700;color: #f2c14e",
-  "@media (max-width: 480px) | font-size: 0.64rem;letter-spacing: 0.1em"
+ ".skill-unlock-name .paw": [
+  "@media (max-width: 480px) | font-size: 14px;line-height: 1;vertical-align: top"
  ],
- ".skill-unlock-name": [
-  "font-size: 1.5rem;font-weight: 700;color: #fff;margin-top: 4px",
-  "@media (max-width: 480px) | font-size: 1.2rem"
+ ".skill-unlock-name, .skill-unlock-effect": [
+  "@media (max-width: 480px) | display: inline;font-size: 14px"
  ],
  ".summary-card": [
   "display: grid;place-items: center;align-content: center;gap: 14px;position: relative;height: 100%;background: rgba(20, 26, 38, 0.55);text-align: center",
-  "@media (max-width: 480px) | padding: 16px 4vw;overflow-y: auto;gap: 10px"
+  "@media (max-width: 480px) | padding: 16px 4vw;gap: 10px"
  ],
  ".summary-card .primary": [
-  "background: #e7a9a0;color: #1c2431;border: 0;border-radius: 999px;font: inherit;font-weight: 700;font-size: 1.1rem;padding: 12px 36px;min-height: 48px;min-width: 200px;cursor: pointer;position: sticky;bottom: 12px;box-shadow: 0 0 0 10px #223047;/* stays in view when a long summary scrolls */",
+  "background: #e7a9a0;color: #1c2431;border: 0;border-radius: 999px;font: inherit;font-weight: 700;font-size: 1.1rem;padding: 12px 36px;min-height: 48px;min-width: 200px;cursor: pointer;/* in its own row under the words: ui/summarycard.css */",
   "@media (max-height: 500px) | padding: 8px 30px"
  ],
  ".summary-card h1": [
@@ -965,6 +944,18 @@
  "body:not(.zoom-buttons) .chat-wheel": [
   "@media (pointer: coarse) | right: max(88px, calc(72px + env(safe-area-inset-right)))"
  ],
+ "html:not(.phone) .skill-unlock": [
+  "@media (max-width: 480px) | top: 26%"
+ ],
+ "html:not(.phone) .skill-unlock-inner": [
+  "@media (max-width: 480px) | padding: 2px 5px;border-radius: 10px;box-shadow: none"
+ ],
+ "html:not(.phone) .skill-unlock-kicker, html:not(.phone) .skill-unlock-feat": [
+  "@media (max-width: 480px) | display: none"
+ ],
+ "html:not(.phone) .skill-unlock-name, html:not(.phone) .skill-unlock-effect": [
+  "@media (max-width: 480px) | margin: 0"
+ ],
  "html:not(.tv) body.touch-mode .settings-section input[type=\"range\"]": [
   "height: 44px"
  ],
@@ -979,13 +970,13 @@
   "html.phone body.touch-mode .hud-map | width: auto;align-items: flex-end",
   "html.phone body.touch-mode .hud-area | font-size: 0.74rem;padding: 1px 7px",
   "html.phone .toast | padding: 4px 12px;position: relative",
-  "html.phone .toast::before | content: \"\";position: absolute;inset: -8px 0",
+  "html.phone .toast | border-block: 10px solid transparent;margin-block: -10px;background-clip: padding-box;border-radius: 10px / 20px",
   "html.phone .toast[data-more]:not([data-more=\"\"])::after | content: \"+\" attr(data-more);margin-left: 8px;padding: 0 6px;border-radius: 999px;background: rgba(255,255,255,0.22);font-size: 0.8em;font-weight: 700",
   "html.phone body.touch-mode .hud-objective | padding: 3px 12px",
   "html.phone #hud:not(.lesson-on) .hud-hint:not(.chip) | font-size: 15px;line-height: 1.2;padding: 4px 10px;gap: 8px;border-radius: 14px",
   "html.phone #hud:not(.lesson-on) .hud-hint:not(.chip) .hud-hint-pic | font-size: 18px",
   "html.phone #hud:not(.lesson-on) .hud-goals | pointer-events: auto;cursor: pointer;outline: none;padding: 4px 10px",
-  "html.phone #hud:not(.lesson-on) .hud-goals:not(:focus)::before | content: \"\";position: absolute;inset: -8px",
+  "html.phone #hud:not(.lesson-on) .hud-goals:not(:focus)::before | content: \"\";position: absolute;inset: -10px -8px -8px",
   "html.phone #hud:not(.lesson-on) .hud-goals:not(:focus) .goal-how | display: none",
   "html.phone #hud:not(.lesson-on) .hud-goals:not(:focus):has(.goal.next) .goal:not(.next) | display: none",
   "html.phone #hud:not(.lesson-on) .hud-goals:not(:focus) .goal.next::after | content: \" \\25BE\";opacity: 0.7",

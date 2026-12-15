@@ -241,7 +241,7 @@ export function ownRole(state) {
   }
   const { cat, stored, step } = rec;
   const role = effectiveRole(roleOn(state, cat.id), step);
-  return { id: cat.id, role, scale: roleScale(role), name: shownName(ownTagName(state), role, stored.stem), stem: stored.stem };
+  return { id: cat.id, role, scale: roleScale(role), name: shownName(/** @type {string} */ (ownTagName(state)), role, stored.stem), stem: stored.stem };
 }
 
 // The earned step whose card she has not seen: { id, step } (step 1 apprentice, 2 warrior) or null.

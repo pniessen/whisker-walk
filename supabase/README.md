@@ -1,9 +1,12 @@
 # Whisker Walk backend (Supabase): schema and security rules
 
-This directory makes the database reviewable and reproducible. It is **text
-only**: nothing here is run by CI, by the game or by any tool. The owner runs
+This directory makes the database reviewable and reproducible. Nothing here is
+ever run against the live project by CI, the game or any tool: the owner runs
 SQL by hand in the Supabase SQL editor. The test `test/supabase-schema.test.js`
-checks these files without a database.
+checks these files as text. `test/cloudsave.sql.test.js` applies every migration,
+in order, to a throwaway in-process Postgres (PGlite, no server, no network) and
+calls `peek_save`, `sync_save` and `upsert_save`; the other functions
+(`rotate_cat_code`, hops, rooms, reports) are not called by it.
 
 The files in `migrations/` and `history/` are **copies** of `docs/supabase-*.sql`.
 The originals stay where they are (code comments and `.github/workflows/keepalive.yml`

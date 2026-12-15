@@ -25,7 +25,7 @@
 - **Deterministic for two players:** no `Math.random`, no `walkRng`, no `Date.now`/`performance.now` in `src/foundwear/` or `src/game/findcard.js`. Task 9 adds a source-scan test for this.
 - **No per-frame allocation:** `createFind().update` and `tickFindNose` allocate nothing. They use closure scratch and return `null` or one reused arrival object.
 - **Reduced motion** (`session.reducedMotion`, read once per walk): the twinkle is steady (no pulse, no spin) and still shows from the same range. The chime, the card and the trail behave the same.
-- **Text:** every player-facing line is a `phrase()` id in the later table of `src/clanphrases.js` (Task 2 adds them all). The words are short and plain, for a 9-year-old. No series word. Outfit names are read through `phrase()` when shown, never fixed at load.
+- **Text:** every player-facing line is a `phrase()` id in the later table of `src/clanphrases.js` (Task 2 adds them all). The words are short and plain, for a young reader. No series word. Outfit names are read through `phrase()` when shown, never fixed at load.
 - **Spec values, verbatim:**
   - "twinkles from about 20 m"; "a soft chime when she is within about 6 m"; "standing still near it draws the buried-treasure paw prints to it"; "No marker on the map, no arrow, no prompt."
   - "the same pick-up distance as a golden mouse" (`goldmice.js` `checkFind`: under 1.0 m sideways and 0.9 m up or down).

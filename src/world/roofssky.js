@@ -29,16 +29,16 @@ const W = 512;
 const H = 256;
 const DEG = Math.PI / 180;
 
-const rgb = (hex) => [(hex >> 16) & 255, (hex >> 8) & 255, hex & 255];
-const mix = (a, b, k) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k];
-const css = (c, a = 1) => `rgba(${c[0] | 0},${c[1] | 0},${c[2] | 0},${a})`;
-const yOf = (el) => (H * (0.5 - el / 180)); // canvas row of an elevation (degrees)
+const rgb = (/** @type {number} */ hex) => [(hex >> 16) & 255, (hex >> 8) & 255, hex & 255];
+const mix = (/** @type {number[]} */ a, /** @type {number[]} */ b, /** @type {number} */ k) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k];
+const css = (/** @type {number[]} */ c, a = 1) => `rgba(${c[0] | 0},${c[1] | 0},${c[2] | 0},${a})`;
+const yOf = (/** @type {number} */ el) => (H * (0.5 - el / 180)); // canvas row of an elevation (degrees)
 
 // The sun's azimuth as an equirect column (three's equirectUv: atan(z, x) / 2pi + 0.5).
 const SUN_U = Math.atan2(SUN_POSITION[2], SUN_POSITION[0]) / (2 * Math.PI) + 0.5;
 
 // The background for a (top, horizon) pair at evening `e`; null where there is no canvas.
-export function roofsSkyTexture(top, horizon, e = 1) {
+export function roofsSkyTexture(/** @type {number} */ top, /** @type {number} */ horizon, e = 1) {
   if (typeof document === 'undefined') return null;
   const canvas = document.createElement('canvas');
   canvas.width = W;
@@ -49,7 +49,7 @@ export function roofsSkyTexture(top, horizon, e = 1) {
   const h = rgb(horizon);
   const zen = mix(t, [8, 10, 30], 0.35);
   const g = ctx.createLinearGradient(0, 0, 0, H);
-  const stop = (el, c) => g.addColorStop(Math.min(1, Math.max(0, yOf(el) / H)), css(c));
+  const stop = (/** @type {number} */ el, /** @type {number[]} */ c) => g.addColorStop(Math.min(1, Math.max(0, yOf(el) / H)), css(c));
   stop(90, zen);
   stop(62, mix(zen, t, 0.6));
   stop(40, t);
@@ -124,7 +124,7 @@ function moonTexture() {
   face.addColorStop(1, '#dcc58f');
   ctx.fillStyle = face;
   ctx.fillRect(0, 0, 256, 256);
-  const blot = (x, y, rr, a) => {
+  const blot = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ rr, /** @type {number} */ a) => {
     const b = ctx.createRadialGradient(x, y, 0, x, y, rr);
     b.addColorStop(0, `rgba(160,140,110,${a})`);
     b.addColorStop(1, 'rgba(160,140,110,0)');
@@ -272,8 +272,8 @@ export function createRoofsSkyDress(/** @type {{ reducedMotion?: boolean }} */ {
   const side = new THREE.Vector3();
   const cTop = [0, 0, 0];
 
-  function find(scene) {
-    const s = scene.getObjectByName?.('stars');
+  function find(/** @type {THREE.Scene} */ scene) {
+    const s = /** @type {THREE.Points | undefined} */ (scene.getObjectByName?.('stars'));
     if (!s || !s.isPoints) return;
     stars = s;
     oldStars = { geometry: s.geometry, material: s.material };
@@ -289,7 +289,7 @@ export function createRoofsSkyDress(/** @type {{ reducedMotion?: boolean }} */ {
     });
     s.geometry = starGeo;
     s.material = starMat;
-    s.onBeforeRender = (renderer) => { /** @type {THREE.ShaderMaterial} */ (starMat).uniforms.uPixelRatio.value = renderer.getPixelRatio(); };
+    s.onBeforeRender = (/** @type {THREE.WebGLRenderer} */ renderer) => { /** @type {THREE.ShaderMaterial} */ (starMat).uniforms.uPixelRatio.value = renderer.getPixelRatio(); };
     moon = /** @type {THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial> | null} */ (scene.getObjectByName('moon') ?? null);
     if (moon?.material?.map) {
       moonMap = moonTexture();
@@ -305,11 +305,11 @@ export function createRoofsSkyDress(/** @type {{ reducedMotion?: boolean }} */ {
         };
       }
     }
-    const c = scene.getObjectByName('clouds');
+    const c = /** @type {THREE.InstancedMesh | undefined} */ (scene.getObjectByName('clouds'));
     if (c?.isInstancedMesh) {
       clouds = c;
-      c.onBeforeRender = (renderer, _s, _cam, _g, material) => {
-        const u = renderer.properties.get(material).uniforms;
+      c.onBeforeRender = (/** @type {THREE.WebGLRenderer} */ renderer, /** @type {THREE.Scene} */ _s, /** @type {THREE.Camera} */ _cam, /** @type {THREE.BufferGeometry} */ _g, /** @type {THREE.Material} */ material) => {
+        const u = /** @type {{ uniforms?: Record<string, THREE.IUniform> }} */ (renderer.properties.get(material)).uniforms;
         if (!u?.uTop) return;
         const e = evening;
         for (let i = 0; i < 3; i++) cTop[i] = CLOUD.topA[i] + (CLOUD.topB[i] - CLOUD.topA[i]) * e;
@@ -322,7 +322,7 @@ export function createRoofsSkyDress(/** @type {{ reducedMotion?: boolean }} */ {
   }
 
   // The shooting star starts a little up and to one side of where the camera looks.
-  function launch(camera, n) {
+  function launch(/** @type {THREE.Camera} */ camera, /** @type {number} */ n) {
     camera.getWorldDirection(fwd);
     fwd.y = Math.max(fwd.y, 0);
     fwd.normalize();
@@ -339,7 +339,7 @@ export function createRoofsSkyDress(/** @type {{ reducedMotion?: boolean }} */ {
   let shots = 0;
   return {
     skyTexture: roofsSkyTexture,
-    update(dt, walk, e, camera, scene) {
+    update(/** @type {number} */ dt, /** @type {number} */ walk, /** @type {number} */ e, /** @type {THREE.Camera | null | undefined} */ camera, /** @type {THREE.Scene | null | undefined} */ scene) {
       evening = e;
       if (!starMat) {
         // top-level children, a few times a second until the clouds' rig has put them there

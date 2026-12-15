@@ -3,7 +3,7 @@
 Status: DESIGN ONLY, 2026-12-07. No game code. The third of the three paw sinks the owner ordered on 2026-12-06:
 C, den cats' wishes (PR #303, built), then A, the Travelling Cart (built, not yet pushed), then B, this one. The
 numbers on income and the shop come from the paw-sink design (PR #291, `docs/superpowers/specs/2026-12-07-paw-sink-design.md`).
-Players: a girl of 11 who loves Warrior Cats, and a boy of 9.
+Players: two children.
 
 Same anti-goals as #291: no real money, no random paid draws, no timers, nothing lost for a missed day, nothing that
 sets the siblings against each other. The old shop keeps its prices.
@@ -42,8 +42,8 @@ only when she has bought them.
 | 2 | the Nursery | the Sun Porch | warm, glass roof, plants, soft light | hammock, basking shelf, moss bed, wind chimes, lemon tree, sun cushion |
 | 3 | the Elders' Den | the Loft | beams, a round window, stars | star telescope, story chair, quilt nest, old trunk, lantern string, rooftop perch |
 
-The order is the owner's to pick (decision 3); the playroom first gives the 9-year-old the quickest climb, the elders'
-den last makes the 11-year-old's favourite the big finish.
+The order is the owner's to pick (decision 3); the playroom first gives the younger child the quickest climb, the elders'
+den last makes the older child's favourite the big finish.
 
 **Things to place.** Each room's six pieces go only on that room's six spots, through the den shop that already
 exists (`src/ui/denshopview.js`), which gains the room's spots when she stands in it. **The cart's den pieces can go
@@ -70,7 +70,7 @@ small framed picture of her cat appears on the landing beside that door. Nothing
 
 Why this shape:
 - **The first room is near.** 800 is two good walks for a daily player and about a week for a slower one; the
-  9-year-old sees the door open before he loses interest.
+  the younger child sees the door open before he loses interest.
 - **Each room doubles the wait, not the walk.** Each step is one more week of the same play. No step needs anything new
   to be done: no grind, no extra goal.
 - **The jar on the door.** The progress is shown where the goal is, not in a menu, and it only ever fills: buying a
@@ -186,7 +186,7 @@ and the children have walked up once (the owner's look).
    (b) #291's first guess, 600 / 900 / 1,200 (about one week in all: too quick next to the income); (c) 1,000 / 2,000 /
    3,000 (better for a daily player, long for a weekend one).
 3. **Which room first?** (a) the Playroom / Apprentices' Den, then the Sun Porch / Nursery, then the Loft / Elders' Den
-   (**my pick**: the 9-year-old's room is the quickest, the 11-year-old's the big finish); (b) the Elders' Den first,
+   (**my pick**: the younger child's room is the quickest, the older child's the big finish); (b) the Elders' Den first,
    for the Warrior Cats pull; (c) let the child choose which door to buy first (fairer, but three goals at once, and
    the prices then cannot climb).
 4. **Ask the children first?** Before rooms 2 and 3 are built, ask them "If your den had a secret upstairs room, what

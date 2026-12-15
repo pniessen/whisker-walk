@@ -45,6 +45,10 @@ const DAY = 24 * 60 * 60 * 1000;
 // Local midnight at the start of the calendar day y/m(1-12)/d; d may run over the month (Date rolls it).
 const at = (y, m, d) => new Date(y, m - 1, d, 0, 0, 0, 0).getTime();
 
+// The save's `holidays` record keeps window years 2000 to 2099 only (withHolidayBit), so a window of any other year is closed:
+// nothing is promised that cannot be kept. The 1999 window (1 Jan 2000) is closed; the 2099 one still runs to 6 Jan 2100.
+const keepable = (/** @type {number} */ year) => year >= 2000 && year <= 2099;
+
 function asTime(now) {
   const t = now instanceof Date ? now.getTime() : Number(now);
   return Number.isFinite(t) ? t : NaN;
@@ -62,6 +66,22 @@ export function holidayWindow(id, y) {
     return { from: at(y, f.month, f.day), to: at(y, f.month, f.day + f.days) };
   }
   return null;
+}
+
+// The day each holiday is "on" for the home flair's nearer-holiday rule (spec 2026-12-10-holiday-calendar-design.md, D1): [month, day].
+// Data for ids that may not be listed yet; Winter Lights has none. Lunar's and Diwali's days move: their builds add a row to OWN_DAY_MOVING
+// beside their own date tables (Hanukkah's is its first night).
+export const OWN_DAY_FIXED = Object.freeze({
+  christmas: Object.freeze([12, 25]), valentine: Object.freeze([2, 14]), spring: Object.freeze([3, 20]), summer: Object.freeze([6, 21]),
+  catday: Object.freeze([8, 8]), harvest: Object.freeze([9, 22]), masquerade: Object.freeze([10, 31]), kwanzaa: Object.freeze([12, 26]),
+});
+/** @type {Readonly<Record<string, (y: number) => readonly number[]>>} */
+export const OWN_DAY_MOVING = Object.freeze({ hanukkah: (y) => hanukkahFirstNight(y).slice(1) });
+// Local midnight of the holiday's own day in calendar year `y`, or null when it has none (or is unknown).
+/** @type {(id: string, y: number, moving?: Readonly<Record<string, (y: number) => readonly number[]>>, fixed?: Readonly<Record<string, readonly number[]>>) => number | null} */
+export function holidayOwnDay(id, y, moving = OWN_DAY_MOVING, fixed = OWN_DAY_FIXED) {
+  const row = Object.hasOwn(fixed, id) ? fixed[id] : Object.hasOwn(moving, id) ? moving[id](y) : null;
+  return row ? at(y, row[0], row[1]) : null;
 }
 
 // The first night's [year, month, day] for a calendar year (the table, or the fallback's start).
@@ -106,6 +126,7 @@ export function holidayOn(id, now = new Date(), { lead = 0, override = currentOv
   if (Number.isNaN(t)) return false;
   const y = new Date(t).getFullYear();
   for (const year of [y - 1, y, y + 1]) {
+    if (!keepable(year)) continue;
     const w = /** @type {NonNullable<ReturnType<typeof holidayWindow>>} */ (holidayWindow(id, year));
     const from = new Date(w.from); from.setDate(from.getDate() - lead);
     if (t >= from.getTime() && t < w.to) return true;
@@ -127,8 +148,9 @@ export function holidayYear(id, now = new Date(), { override = currentOverride()
   const t = asTime(now);
   if (Number.isNaN(t) || !HOLIDAY_IDS.includes(id)) return null;
   const y = new Date(t).getFullYear();
-  if (override?.holiday) return override.holiday === id ? y : null;
+  if (override?.holiday) return override.holiday === id && keepable(y) ? y : null;
   for (const year of [y - 1, y]) {
+    if (!keepable(year)) continue;
     const w = /** @type {NonNullable<ReturnType<typeof holidayWindow>>} */ (holidayWindow(id, year));
     if (t >= w.from && t < w.to) return year;
   }
@@ -144,6 +166,7 @@ export function nightOf(now = new Date(), { override = currentOverride() } = /**
   if (Number.isNaN(t)) return 0;
   const y = new Date(t).getFullYear();
   for (const year of [y - 1, y]) {
+    if (!keepable(year)) continue;
     const w = /** @type {NonNullable<ReturnType<typeof holidayWindow>>} */ (holidayWindow('hanukkah', year));
     if (t >= w.from && t < w.to) {
       const days = Math.round((at(new Date(t).getFullYear(), new Date(t).getMonth() + 1, new Date(t).getDate()) - w.from) / DAY);

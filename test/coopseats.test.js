@@ -32,7 +32,7 @@ describe('the registry', () => {
     expect(m.DOT_SEATS).toEqual(DOT_SEATS);
   });
   it('has rows for the places with a seat for cat two only; a place with no row has none', async () => {
-    expect(Object.keys(SEATS).sort()).toEqual(['crystal', 'greenhouse', 'jungle', 'lighthouse', 'moon', 'reef', 'snowville', 'treehouse']);
+    expect(Object.keys(SEATS).sort()).toEqual(['crystal', 'greenhouse', 'jungle', 'lighthouse', 'moon', 'reef', 'snowville', 'treehouse', 'venice']);
     expect(await loadSeat('farm', {})).toBeNull();
   });
 });

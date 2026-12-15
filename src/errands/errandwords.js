@@ -11,7 +11,12 @@ export const ERRAND_LINES = Object.freeze({
   'errand.row.sniff': 'Sniff it out',
   'errand.row.stalk': 'Stalk quietly',
   'errand.row.brave': 'Be brave',
-  'errand.race.paid': 'Zoomies race done! 🏁',
+  // the E button by a star (a start she can take): what it offers, and why not just now
+  'errand.press.parcel': 'E — pick up the parcel',
+  'errand.press.grass': 'E — creep after it',
+  'errand.press.later': 'After the job you are doing. ⏳',
+  'errand.press.full': 'Put down what you are carrying first. ⏳',
+  'errand.race.paid':'Zoomies race done! 🏁',
   'errand.race.climb': 'You raced to the clifftop! 🏁',
   'errand.lend.neighbor': 'Your neighbor is so glad! 💗',
   'errand.lend.found': 'Back where it belongs. So glad! 💗',
