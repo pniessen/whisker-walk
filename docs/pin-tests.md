@@ -155,6 +155,7 @@ Every raw `readFileSync(<literal src/...js path>, 'utf8')` (plain path, `new URL
 | crystalwing.test.js | climbing.js, crystalmission.js, events.js, goldmice.js ...(+8) | forbidden text / purity | B | 0 | 3 | 0 | 2 |  |
 | crystalworld.test.js | camzoom.js, gateways.js, goldmice.js, ground.js ...(+9) + computed | forbidden text / purity | C | 0 | 2 | 0 | 2 |  |
 | crystalx0.test.js | catmerge.js, clanphrases.js, colony.js, crystalpages.js ...(+13) | exact text/shape of code; forbidden text / purity | A (candidate) | 0 | 1 | 3 | 3 |  |
+| cuedeco.test.js | secrets.js, fairpals.js ...(+25) + every src module (scan) | exact text/shape of code; forbidden text / purity | B | 3 | 0 | 2 | 0 | the four-point star scan (slice 4a, class B): no module outside cuemarks/cuesigns/cuetier builds an eight-step quarter-turn star, except the listed `jobs/sparkle.js` (ratchet: the list may only shrink) |
 | customcats.test.js | cat/brain.js, customcats.js, progression.js, ui/dressingroom.js + computed | forbidden text / purity | B | 0 | 1 | 0 | 1 |  |
 | daylight.test.js | game/composer.js, game/walk.js, ground.js, weather.js ...(+1) | exact text/shape of code | C | 1 | 0 | 1 | 0 |  |
 | dencats.test.js | cat/model.js, den.js, dencats.js | text facts | B | 0 | 1 | 0 | 0 |  |
