@@ -16,6 +16,7 @@
 // stood elsewhere. Every spot that changed is re-placed in the running den at
 // once (game/denlive.js), without restarting the walk.
 import { DEN_ITEMS } from '../den.js';
+import { createStyleAction } from './denstyleact.js';
 import { shopFor } from './denroomshop.js'; // the den's spots, or the Playroom's when she stands in it
 import { renderDenShopHtml, changedSpots, SPOT_LABEL } from './denshop.js';
 import { createConfirmCard, spendAsk } from './confirmcard.js';
