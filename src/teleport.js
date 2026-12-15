@@ -13,6 +13,7 @@
 import { gatewayEnd, endById, arrivalFor, GATE_REACH, GATE_PREFETCH_REACH } from './gateways.js';
 import { phrase } from './clanphrases.js';
 import { jungleOn } from './jungleflag.js'; // (a tiny start-up module already: edition.js reads it)
+import { veniceOn } from './venflag.js'; // (the Docks' Venice gate follows its switch, as the Jungle's does)
 import { suitKit } from './cat/model.js'; // (through model.js, so the build adds no shared chunk to start-up)
 import * as ui from './teleui.js';
 import { addTeleGates, discTint } from './world/telegate.js';
@@ -176,7 +177,7 @@ export const teleName = (to, edition, catalog) => H.placeName(to, edition, catal
 // good (as liveEndsFor); a 'canon' row only in the main edition, an 'all' row in both.
 export function liveTeleEnds(areaId, catalog, /** @type {{ clan?: boolean }} */ { clan = true } = {}) {
   if (!H.teleOn()) return [];
-  return teleEnds(areaId).filter((e) => placeLive(e.to, catalog) && (e.edition === 'all' || clan) && !(e.to === 'jungle' && !jungleOn()));
+  return teleEnds(areaId).filter((e) => placeLive(e.to, catalog) && (e.edition === 'all' || clan) && !(e.to === 'jungle' && !jungleOn()) && !(e.to === 'venice' && !veniceOn()));
 }
 
 export function teleNear(areaId, x, z, catalog, { clan = true, reach = GATE_REACH } = /** @type {any} */ ({})) {
