@@ -19,13 +19,11 @@
 //   310, 311   round 8 as revised (open PR), paw-bat
 //   310        stair-descent design: clashed with the paw-bat, so it was built on 360 (stairHop)
 // Taken since: 190 (rest, the shared rest event, built with the sploot), 300, 301 (sploot, splootDrift), 322 (listenPaw), 323 (trotSkip), 324 (tailUp, the tail-up approach, built), 325 (headBunt),
-// 326 (sleepNod, the sleepy nod before the nap, built), 328 (airSniff, round 10, built: 271 clashes with a drift channel), 340 (napEar, round 3's sleep swivel, built).
-// No number named: round 2's swim bob. It, and any new design, take one from 329 up (other queued jobs claim 342 and 355 among others: read the open briefs first).
+// 326 (sleepNod, the sleepy nod before the nap, built), 328 (airSniff, round 10, built: 271 clashes with a drift channel), 330 (swimBob, round 2's swim bob, built:
+// 323 went to trotSkip on main), 340 (napEar, round 3's sleep swivel, built). Any new design takes a free number above that (other queued jobs claim 342 and 355 among others: read the open briefs first).
 export const SALTS = Object.freeze({
   // idlelife.js
   breath: 11, blink: 23, earL: 37, earR: 41, glance: 53, curl: 67, root: 71, twitch: 83, shift: 97, rate: 101, sneeze: 109, scratch: 150, napEar: 340,
-  // stairclimb.js: the coin for the hop off the last step of a descent (and her strength, on another index)
-  stairHop: 360,
   // askpet.js
   askTilt: 131, askPaw: 137,
   // taillife.js: the swish's drift, and the stalk flick
@@ -48,6 +46,8 @@ export const SALTS = Object.freeze({
   tailWrap: 170,
   // watchtip.js: which glances swing the tail's tip, and the drift of the swing's size
   watchTip: 320, watchTipDrift: 321,
+  // swimpose.js: the size of a cat's own swimming head bob (330: 323 went to trotskip on main; 329 failed the seed-spread pin)
+  swimBob: 330,
   // headlife.js: which approaches to a friend are made tail up (324: 323 is trotSkip's on main, per the cat-motion renumber review)
   tailUp: 324,
   // airsniff.js (slotted in idlelife.js): 328, as the cat-motion renumber plan says (322 is listenPaw's)
@@ -62,4 +62,6 @@ export const SALTS = Object.freeze({
   headBunt: 325,
   // liplick.js: the coin for a meal's lick
   lick: 333,
+  // stairclimb.js: the coin for the hop off the last step of a descent (and her strength, on another index)
+  stairHop: 360,
 });
