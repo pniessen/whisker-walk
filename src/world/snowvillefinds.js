@@ -7,6 +7,7 @@ import { createFindGlow } from './snowvilleparts.js';
 import { SNOWVILLE_PAGES } from '../snowvillepages.js';
 import { SNOWVILLE_FIND_ZONES, SNOWVILLE_FIND_IDS, SNOWVILLE_COLLECTIBLES, SNOWVILLE_FIND_MARKS, SNOWVILLE_SCENICS } from './snowvillefindsplan.js';
 import './snowvillefindwords.js';
+import { findMarks } from '../cues.js';
 
 export { SNOWVILLE_FIND_IDS };
 
@@ -62,6 +63,7 @@ export function createSnowvilleFindsLife({ scene, reducedMotion = false, log, pr
   const spot = { x: 0, z: 0, still: 0 };
   const rest = { x: 0, z: 0, set: false };
   let glowLeft = 0;
+  const marks = findMarks(scene, SNOWVILLE_FIND_MARKS, { reduced: reducedMotion, found, log, key: snowvilleFindKey });
   return {
     update(dt, t, catPos) {
       const d = dt > 0 ? dt : 0;
@@ -89,9 +91,11 @@ export function createSnowvilleFindsLife({ scene, reducedMotion = false, log, pr
         glow.material.opacity = 0.4 * k;
         if (glowLeft <= 0) glow.visible = false;
       }
+      marks?.update(d, catPos);
       void t;
     },
     dispose() {
+      marks?.dispose();
       scene.remove(glow);
       glow.geometry.dispose(); glow.material.dispose();
     },
