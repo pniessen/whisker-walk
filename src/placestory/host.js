@@ -37,8 +37,8 @@ function freeObject(/** @type {import('three').Object3D} */ object) {
   });
 }
 
-/** @param {import('../types/placestory.js').PlaceStory} story @param {Start & { scenes?: import('../types/placestory.d.ts').Scene[] | null }} start */
-export function createPlaceStory(story, { place, session, resumed, note, walk, cues: cueMod, scenes }) {
+/** @param {import('../types/placestory.js').PlaceStory} story @param {Start & { scenes?: import('../types/placestory.d.ts').Scene[] | null, replay?: string | null }} start */
+export function createPlaceStory(story, { place, session, resumed, note, walk, cues: cueMod, scenes, replay = null }) {
   const w = /** @type {Walk} */ (/** @type {unknown} */ (walk));
   const added = /** @type {import('three').Object3D[]} */ ([]);
   const pushed = /** @type {[object[], object][]} */ ([]);
@@ -180,7 +180,7 @@ export function createPlaceStory(story, { place, session, resumed, note, walk, c
   live = safe(() => story.start(host), null);
   if (!live) { dispose(); return null; }
   // Cut scenes: only with ?scenes=1 and the place's scene data (hook.js loads it then). Nothing here runs without them.
-  if (scenes?.length) run = createSceneRun({ scenes, place, session: /** @type {Record<string, unknown>} */ (/** @type {unknown} */ (session)), reducedMotion: !!w.reducedMotion, camera: /** @type {{ camera?: unknown }} */ (/** @type {unknown} */ (w)).camera });
+  if (scenes?.length) run = createSceneRun({ scenes, place, session: /** @type {Record<string, unknown>} */ (/** @type {unknown} */ (session)), reducedMotion: !!w.reducedMotion, camera: /** @type {{ camera?: unknown }} */ (/** @type {unknown} */ (w)).camera, replay, onSeen: (scene) => { write({ seen: 1 << scene.bit }); } });
 
   let offeredBefore = false;
   const api = {

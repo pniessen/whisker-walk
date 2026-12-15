@@ -490,9 +490,9 @@ function stepPlayer(/** @type {import('./types/playerstep.js').PlayerStepApi} */
   // (metres above that ground), plus the hop. On flat maps this is
   // exactly the old `api.perchY + lift`; on a bridge, stone or jetty, up on its drawn top (deckRise).
   if (ground.flat) {
-    avatar.position.y = api.perchY + lift + (watered ? deckRise(waters, avatar.position.x, avatar.position.z, st.mode !== 'dry') : 0);
+    avatar.position.y = Math.max(api.perchY + (watered ? deckRise(waters, avatar.position.x, avatar.position.z, st.mode !== 'dry') : 0), ground.lift?.(avatar.position.x, avatar.position.z) ?? 0) + lift; // (src/floors.js; deckRise: a water deck's top)
   } else {
-    avatar.position.y = walkOn(ground, s, px, pz, avatar.position) + api.perchY + lift + (watered ? deckRise(waters, avatar.position.x, avatar.position.z, st.mode !== 'dry') : 0); // the edge slide, then the ground under her, noted as her floor on a stacked one (ground.js); on a bridge, stone or jetty, up on its drawn top (deckRise)
+    avatar.position.y = walkOn(ground, s, px, pz, avatar.position) + Math.max(api.perchY + (watered ? deckRise(waters, avatar.position.x, avatar.position.z, st.mode !== 'dry') : 0), ground.lift?.(avatar.position.x, avatar.position.z) ?? 0) + lift; // the edge slide, then the ground under her, noted as her floor on a stacked one (ground.js); a drawn floor under her paws (src/floors.js); a water deck's top (deckRise). The higher of the two, never both.
   }
   if (velocity.length() > 0.15) {
     avatar.rotation.y = Math.atan2(velocity.x, velocity.z) + Math.PI;
