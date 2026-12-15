@@ -92,4 +92,16 @@ export const FOUND_FEET = Object.freeze({
       leg.add(m);
     }
   },
+  // High-water Boots (Venice S5a): a silver-blue band round each paw. The paw is the plain paw; nothing reaches the ground.
+  tideboots(/** @type {THREE.Object3D[]} */ legs, /** @type {FeetKit} */ { plainPaw, PAW_Y, mat }) {
+    const BOOT_COLOR = 0x8bb5d9;
+    for (const leg of legs) {
+      const paw = plainPaw(leg);
+      const band = new THREE.CylinderGeometry(0.038, 0.038, 0.012, 6, 1, true).translate(0, 0.025, 0).toNonIndexed();
+      band.deleteAttribute('uv');
+      const m = new THREE.Mesh(band, mat(BOOT_COLOR));
+      m.position.set(paw.position.x, PAW_Y, paw.position.z);
+      leg.add(m);
+    }
+  },
 });
