@@ -201,7 +201,7 @@ describe('every errand, following only what its cue marks', () => {
     errands.dispose();
     onlyKnown(done ? [] : [`${place} ${kind}`], KNOWN_ENDLESS);
   });
-  it('an E offered by an errand start begins it or says why not', () => {
+  it('an E offered by an errand start begins it, or its line says why not', () => {
     let offered = 0;
     for (const [place, kind] of ERRANDS.filter(([, k]) => k === 'lend' || k === 'stalk')) {
       for (const busy of [false, true]) {
@@ -209,12 +209,12 @@ describe('every errand, following only what its cue marks', () => {
         const spot = ERRAND_SPOTS[place][kind];
         cat.position.set(spot.x + 2, 0, spot.z);
         if (busy) session.job = { active: true };
-        const offer = errands[kind].press();
+        const offer = errands[kind].offer();
         if (offer) {
           offered++;
-          const why = offer.run();
-          if (why === null) expect(errands[kind].state, `${place} ${kind}`).toBe('running');
-          else expect(why.length, `${place} ${kind}`).toBeGreaterThan(0);
+          expect(offer.line.length, `${place} ${kind}`).toBeGreaterThan(0);
+          if (offer.run) { offer.run(); expect(errands[kind].state, `${place} ${kind}`).toBe('running'); expect(busy, `${place} ${kind}`).toBe(false); } // (E begins it)
+          else { expect(busy, `${place} ${kind}`).toBe(true); expect(offer.note, `${place} ${kind}`).toBe(true); } // (or its line says why not)
         }
         errands.dispose();
       }
