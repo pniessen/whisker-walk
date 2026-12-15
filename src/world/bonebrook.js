@@ -63,8 +63,8 @@ function drawCliffs(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M) {
       kit.put('cliffs', M.paint, K.paint(K.place(prism(c.w, h, c.d - k * 0.25, c.alongX, turn), c.x, bands[k] + h / 2, c.z), P.LOOK.stone[k], c.tone - 0.5));
     }
     kit.put('caps', M.paint, K.paint(K.place(prism(c.w, 0.28, c.d - 0.45, c.alongX, turn), c.x, c.h + 0.14, c.z), 0x8da64e, c.tone * 2 - 1));
-    if (i % 2 === 0) kit.put('rubble', M.paint, K.paint(K.blob(c.x + w.nx * (c.d / 2 + 0.2), 0.1, c.z + w.nz * (c.d / 2 + 0.2), 0.35 + c.tone * 0.35, i, { detail: 0 }), 0xb89a72, c.tone - 0.5));
   });
+  for (const p of P.rubblePiles()) kit.put('rubble', M.paint, K.paint(K.blob(p.x, 0.1, p.z, p.r, p.seed, { detail: 0 }), 0xb89a72, p.tone - 0.5));
   for (const [x, z, w, h] of [[16, -58, 20, 12], [-14, -52, 14, 16], [40, -48, 16, 13], [-46, -40, 12, 11]]) { // the valley goes on, through the pass
     kit.put('mesas', M.paint, K.paint(K.place(new THREE.CylinderGeometry(w * 0.34, w * 0.5, h, 9), x, h / 2, z), 0xd5b78e, 0), { noCast: true });
     kit.put('mesas', M.paint, K.paint(K.place(new THREE.CylinderGeometry(w * 0.35, w * 0.35, 0.7, 9), x, h + 0.3, z), 0x93a85a, 0), { noCast: true });
