@@ -26,7 +26,7 @@ const ELSEWHERE = {
   '.flow-mates .flow-key': 'its own full-screen box, checked below',
   '.style-c .visit-cel-side': 'home screen', '.dr .dr-hero-buy': 'home screen', '.dr .dr-pose': 'home screen', '.dr .dr-hero-edit': 'home screen',
   '.visit-cel-dim': 'home screen (document.body)', '.style-c .visit-cel-gift': 'home screen',
-  '.style-c .visit-cel-bubble': 'home screen', '.visit-cel-card': 'home screen', '.wwm-stop': 'the world map, a page of its own',
+  '.style-c .visit-cel-bubble': 'home screen', '.visit-cel-card': 'home screen', '.wwm-stop': 'the world map, a page of its own', '.wwm-region': 'the world map, a page of its own (the far zoom\'s region chips)',
 };
 // Script that turns taps on by itself: the z-index it writes beside them (or why none is needed)
 const IN_SCRIPT = {
