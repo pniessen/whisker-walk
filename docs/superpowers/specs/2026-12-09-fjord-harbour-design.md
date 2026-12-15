@@ -1,232 +1,300 @@
-# Fjord Harbour: a ferry-and-fish-racks world, and whether to build it (design only, 2026-12-09)
+# Fjord Harbour: a rowing world between rock walls (design only, 2026-12-09, revised 2026-12-10)
 
-Lane E7 (future world planning), job `world-plan-fjord-harbour`. Docs only: nothing in `src/`, `test/`, `features/` or `scripts/` changes. Source idea: `docs/research/2026-12-08-world-landmarks-pack.md:119` (### 2.10 Fjord and northern lights: a ferry along a fjord, a fishing village, the aurora; a village cat and a reindeer as leads; jobs: carry fish crates to the drying racks, the ferry ride, light the harbour lamps, needs-two row a boat together; Distinct 2, Effort M about 11 days, Value 3), ranked **10 of 10, "Low: overlaps Snowville"** (`landmarks-pack.md:147`). It is the last landmark candidate with no design. Players: a girl of 11 and a boy of 9; gentle, no fail screen, no way to be stuck. Tags: **[E]** read in code or a spec this session (file:line named), **[J]** my judgment, **(est.)** an estimate to be measured. Same format as `docs/superpowers/specs/2026-12-08-aurora-bay-design.md`, whose section 1 is the model for the verdict below.
+**Revised 2026-12-10.** The first version (PR #690) recommended **not** building a world (drying racks as a fourth Docks job, rowing handed to the Lantern Canals). The owner then put the Fjord Harbour on the new-world build ladder, after Tulip Polder, and asked for the reviewer's objections to be answered. This version designs the world (the old option A). The old options B to D are in git history.
 
-Pictures (flat 2D paintings of composition and sizes, not the game's renderer or final art): `docs/superpowers/specs/img/fjord-harbour/verdict.png`, `layout.png`, `view.png`. The page that paints them is `tools/verify/fjord-mockups/fjord-mockups.html`, rendered with `scripts/record-page.mjs` and the headless shell.
+Lane E7 (future world planning). Docs and mock-ups only: nothing in `src/`, `features/`, `test/` or `scripts/` changes. Source idea: `docs/research/2026-12-08-world-landmarks-pack.md:119`. Players: two children; gentle, no fail screen, no way to be stuck. Tags: **[E]** read in code or a doc this session (file:line named), **[J]** my judgment, **(est.)** an estimate to be measured.
 
-**Building waits.** `test/fixtures/ops/lanes.md:6` lists "new worlds or places" under "never start these (owner)". This doc recommends **no** new world, so that line is not in the way of the recommended option, but nothing here is built until the owner says so. `lanes.md` has no weight numbers (six lines, no shares), so "weights" below are builder-days and the research's S/M/L bands, as the Andean doc did (`2026-12-09-andean-terraces-design.md:5`).
+Pictures (flat shapes showing composition and sizes, not the game's renderer): `docs/superpowers/specs/img/fjord-harbour/` (listed in section 15).
 
-## 1. Comparison with Snowville, Aurora Ice Bay, the Docks (and Lighthouse Point), and the verdict
+**The owner has now said build.** The world goes on the ladder after Tulip Polder; the build starts when its turn comes and the world generator (PR #560) has merged. The owner approved in principle the new world's area id, story record and save keys (2026-12-09). Anything beyond those is marked **"save change: the owner's yes"** below.
 
-The research says the fjord overlaps Snowville. Checking the code, it overlaps **four** places, and the one it overlaps most is not Snowville but **Lighthouse Point**, which the research did not name. Every noun in the pitch is already somewhere a child can walk today:
+## 0. Should we build it? Verdict: **build with changes**
 
-| The pitch says | What exists today | Evidence |
+**Build it as the place where two cats row.** The first review was right that the pitch's nouns all exist; the answer is to stop selling the nouns. What no place in the game has: a boat that goes **because paws pull oars**, in turn, along a route; water between walls with falls coming down; a path that goes behind one; a cove only a boat reaches.
+
+The changes against the research pitch:
+
+- **Added:** rowing as the world's signature verb, built here (4.4).
+- **Dropped:** the aurora, the reindeer, lamp lighting and the scenery ferry.
+- **Kept:** the drying racks, as the village's job.
+
+**One condition [J]:** the second slice starts with a one-day rowing-feel build that a child tries. If pulling the oar is not fun, this is a pretty walk with a boat in it, and the owner should be told that before the story is built.
+
+## 1. The objections, answered
+
+| # | Objection | Answer | Where |
+|---|---|---|---|
+| 1 | Every noun already exists | The identity is rowing together plus the fjord as a place to do things. Lamps, scenery ferry, aurora and reindeer are gone | 1.1, 3, 4.4 |
+| 2 | An aurora world is a night world | **The aurora is dropped.** The sky is a fixed blue hour at every clock time | 1.2 |
+| 3 | No arrival | A boat from Lighthouse Point; she arrives rowing | 3.2 |
+| 4 | Sámi respect | Reindeer stays dropped; made-up, animals-only village | 2 |
+| 5 | Crowds the cosy-harbour slot | Table against Snowville, Lighthouse and the Docks | 1.3 |
+| 6 | Fun on the fifth visit? | The tide changes the route; raids and finds vary. Honest: still the weakest point | 5.3, 12 |
+| 7 | A world is 25-40k triangles | Budget by part, lazy, with the iPad 7 check | 7 |
+
+### 1.1 The fjord is a place to do things
+
+| Thing to do | What she does | What exists today (and the difference) |
 |---|---|---|
-| The aurora | **Snowville has one**: a 60 s show of green, teal and violet ribbons, fired on a clear night every ~200 s; **Lighthouse Point has a rare one too** (1 walk in 6, low over the north sea). Aurora Ice Bay (spec, not built) proposes a third, held at a lookout | **[E]** `src/world/snowvillewonder.js:38-39` (`WONDER`, `DUR.aurora 60`), `:49` (`auroraAt`); `src/world/snowvillelight.js:221` (`weather.night > 0.8`); `src/world/lighthousedetail21.js:5`; `aurora-bay-design.md:59` |
-| A reindeer | **Snowville has one**: a rare visitor that walks the east treeline once a walk on some days, breathing little clouds | **[E]** `src/world/snowvillesmall.js:7`, `:29`, `:40` |
-| A ferry | **Lighthouse Point has a far ferry**: it crosses the east sea on a slow loop, lit at dusk, with one soft horn; and **a postal boat** that comes into the strand on a rare walk | **[E]** `src/world/lighthousetide.js:8`, `:50` (`TD.ferryEvery 330`), `:68` (`ferryAt`); `lighthousedetail21.js:4` |
-| A boat ride | **The Docks' own story has one**: the punt, which "glides straight across" the canal between two sets of steps; after the story "the punt is hers". The Crystal Cave has a boat ride on a closed path (`pathride.js` spec `boat`) | **[E]** `src/placestory/docks/index.js:2-4`, `:8`; `src/placestory/docks/layout.js:27-37` (`STEPS_X 28.3`, `PUNT.speed 1.4`); `src/placestory/docks/punt.js:1-4`; `src/world/pathride.js:21`; `src/world/crystalriverplan.js:2-3` |
-| A village cat | **The Docks' story has an old cat by an upturned rowboat** at the east end of the quay, plus Old Salty on the crane | **[E]** `src/placestory/docks/layout.js:21-23` (`OLD`, `ROWBOAT`); `src/jobs/places/docksdata.js:7-10` |
-| A fishing harbour: fish crates, a fish market, gulls | **The Docks**: the fish-market shed, the fishmonger, dripping fish crates, gulls on the bollards, moored coloured boats, two barges | **[E]** `src/jobs/places/docksdata.js:14-18` (`SHED`, `MONGER`, `SARDINE_CRATE`); `src/world/docksharbour.js:5-7`; `src/world/docks.js:379-383`, `:453-454` |
-| Carry fish crates | **Docks job D1** is "carry a sardine from the fishmonger's crate up the crane to Old Salty" | **[E]** `src/jobs/places/docks.js:3`, `:37` |
-| Drying racks | **Lighthouse Point has the keeper's drying rack** (silver fish, one smoked red one, two socks) and a second one hung with a net and two fish; the Jungle lodge has one too | **[E]** `src/world/lighthousestory.js:7`, `:79-87`; `src/world/lighthousebeauty.js:585`; `src/world/junglestageb.js:34` |
-| Light the harbour lamps | **Lighthouse Point's story is the lamp**; Snowville's Lantern Night lights three lanterns in turn; the approved "Light the Lights" season lights each place's strings; the Lantern Canals plan has "Light the lamps" as job C5 | **[E]** `features/editions.json:12` ("Lighthouse Point (lamp, ...)"); `src/world/snowshow.js:2`; `docs/superpowers/specs/2026-12-03-light-the-lights-design.md:3`; `landmarks-pack.md:256` |
-| Needs two: row a boat together | **Not built anywhere.** The needs-two moments are three kinds (`push`, `gate`, `calm`); none moves both cats. The Docks already has one (`docks-kitten`, a `gate`) | **[E]** `src/jobs/needstwo.js:12-17`, `:19-23` |
-| A fjord: steep walls, deep water, a long thin view | Nothing of this shape. But at cat scale (80 m across, `snowvilleplan.js:12`) a fjord is a canal with cliffs, and cliffs a cat cannot climb are walls; the Gorge already owns "high rock" | **[J]** |
+| **Row** | pulls an oar, alone with a friend's help or with a second cat in turn | The Docks punt takes one cat straight across a canal after its story **[E]** `src/placestory/docks/punt.js:1-5`, `layout.js:27-37`. The Crystal Cave's river boat is one seat and moves by itself on a closed loop, past a 4.8 m fall **[E]** `src/world/crystalriverplan.js:29`, `crystalriverlive.js:2-9`, `pathride.js:21`. In couch play cat two can ride on the back, without steering **[E]** `src/coop/seatpillion.js:1-3`. **No ride is powered by the player's strokes** (I read these ride files; I did not read every ride) |
+| **Go behind a waterfall** | climbs the shelf path to Curtain Ledge | The cave's fall is looked at from 12 m beyond the walkable edge **[E]** `crystalriverplan.js:29-30` |
+| **Hear it answer** | a meow in Echo Narrows comes back twice from the far wall, with rings on the rock | The Crystal Cave's "echo" is a crystal humming after she leaves **[E]** `src/world/crystalecho.js:6`; the Gorge's Echo Cave is a name on a cave **[E]** `src/world/gorgeshape.js:161`. Meow stays "asking for help" (cue language): the echo is a side effect, never a step |
+| **Find the cove** | rows behind a rock tooth; no path goes there | The jungle, reef and cave have hidden corners reached on foot or by swimming **[J]** |
+| **Watch the view open** | the walls part as she rows north and the Great Fall appears | The long view is low rock and water; fog caps it at 85 m on the bare rung **[E]** `src/render/quality.js:295`, so the far card carries it there |
 
-What is **actually new** after that check: (1) **rowing together** (a needs-two that carries both cats), (2) **fish racks as a thing to fill** rather than dressing, and (3) a **Norway-inspired look** (painted wooden houses, a steep wall of rock over still water). Of those, only (1) is something a child would call "a new thing to do"; (2) is a carry job with a new destination; (3) is a reskin of the Docks or Lighthouse with a different palette.
+**Versus the Gorge.** The Gorge is high rock you **climb**: the goal is up, the floor is where you start. The fjord is water you **travel** between walls: the goal is along, the walls are scenery, sound and falls, and only one shelf path goes up, 5 m.
 
-And there is a second problem, the same one the Aurora Bay doc found (`aurora-bay-design.md:19`): **an aurora world is a night world**, and both auroras in the game fire only at night by the clock (`snowvillelight.js:221`). A fjord world sold on "the northern lights" would either break its promise to a child who plays at 4 pm or need an always-dusk sky, which is the Docks' own trick (its sky is near-black on purpose, `src/world/docks.js:24`).
+### 1.2 The sky: a fixed blue hour, and no aurora
 
-### Four options
+**Decision: drop the aurora entirely.** Two places already have one (Snowville `src/world/snowvillelight.js:221`; Lighthouse, 1 walk in 6 and only from 21:00 to 04:00 `src/world/lighthousedetail21.js:19`, `:25`) and Aurora Ice Bay specifies a third. A fjord aurora on real night walks only is the broken promise the objection names: a child at 4 pm would never see it.
 
-| | A. Build Fjord Harbour as its own world | **B. Fold the racks into the Docks; hand "row together" to the Lantern Canals (recommended)** | C. Fold everything into the Lantern Canals | D. Do not build anything |
+**The promise it keeps instead: it is always blue hour.** A low rose band under deep blue, warm windows in the houses. This is a shipped switch, not new tech: an area with `evening: true` gets its own dusk look on every walk and no weather rolls **[E]** `src/game/walklook.js:17-26`, `:65`, `src/game/session.js:278-281`. Lighthouse Point uses it for a golden evening (`src/world/lighthouse.js:6-7`, `:150`), Snowville for bright snow (`snowville.js:28`, `:80`). The fjord's is cool blue, so the two do not read alike **[J]**. It counts as a dusk walk only with the Glow Collar, as for those places (`session.js:278-281`), so no save effect.
+
+**A correction to the first version:** it said the Docks' sky is near-black and called that their trick. The Docks' near-black `skyDusk` (`src/world/docks.js:483`) is used on dusk walks; by day they are overcast (`docks.js:128-131`). The always-dusk trick is `evening: true`.
+
+### 1.3 The three nearest places (picture: `compare.png`)
+
+| | Snowville | Lighthouse Point | Old Docks | **Fjord Harbour** |
 |---|---|---|---|---|
-| What the child gets | An 11-day world (research estimate): a new map circle, a gate, a price | At the Docks, a fourth job: **"Mind the racks"**, fill the fishmonger's drying racks and keep the gulls off them (with a needs-two moment that already exists in kind). For the Canals, a written design of the `row` moment, built only with the Canals | The racks, a ferry, lamps and rowing, all in a world that is not built and whose build the owner holds (`lanes.md:6`) | Nothing new |
-| New tables | worlds.json row, the hand tables of `docs/new-world.md`, a thumbnail, a story record (save change) | One job recipe, one `MOMENTS` row, one editions line, a `JOBS_KEY` bump. No manifest row | None now | None |
-| Triangle cost | A whole row, 25-40k (est., the Aurora doc's figure for a world) | about 900 in the Docks' merged dressing, +0 meshes, +0 casters, +0 draws (est.) | n/a until the Canals | 0 |
-| Distinct | "2": every noun exists (table above) | Honest: a Docks job, sold as one | The Canals already plan a water bus and lamps (`landmarks-pack.md:222`, `:256`): only the racks and rowing are added | n/a |
-| Risk | Competes with Snowville, Lighthouse and the Docks for the same "cosy harbour at night" slot; a reindeer brings a Sámi-respect question for little gain (section 2) | A job whose step kinds are D1's, with the same fishmonger (attack 1) | Waits on an unstarted world, possibly for months | Loses rowing together, the one new idea |
-| Builder days | about 11 + review | **about 4** (racks and job) **+ 0 now** for rowing (design only) | 0 now | 0 |
+| Look | snow village, firs, far ridge | headland, striped tower, rock pools | brick warehouses, a 7 m canal | **water between rock walls, falls** |
+| Verb | walk, sled, ski | climb the tower | roof climbing, tipping things over | **row** |
+| Time of day | always bright snow | always golden evening | overcast; dark on dusk walks | **always blue hour** |
+| Ride | sled, skis, snowmobile | none (the far ferry is scenery) | punt, one cat, straight across | **rowboat, two cats, about 100 m** |
 
-**Recommendation: B. Do not build the Fjord Harbour as a world. Fold its two ideas that are not already shipped into the places where they fit:**
+**Why a child would call it new [J]:** "it is the place where *we* row". The nearest competitor for that sentence is not one of these three but **Lantern Lake's planned canoe** (attack 11).
 
-1. **The drying racks go to the Old Docks**, as dressing on the quay *and* as a small fourth Docks job, "Mind the racks", whose verb is **guarding** (sneak up on the gulls that land on the racks; they flap off, unhurt), not only carrying. The Docks is the right home: it has the fishmonger, the crates, the gulls, the night and the canal **[E, table above]**; Lighthouse Point already has its rack, and Snowville has no sea.
-2. **"Row a boat together" goes to the Lantern Canals' boat work**, as a written design for a fourth needs-two kind (`row`, section 4.4), built only when the Canals are. It is not built at the Docks, because the Docks' only rideable boat (the punt) belongs to the story, which runs alone (`landmarks-pack.md:246`: "stories never run in a room") and is "hers" only after the story (`src/placestory/docks/rules.js:9`, `FLAG.PUNT`), while the Docks' jobs do **not** wait for the story (`src/jobs/jobflag.js:48`: `docks` is not in `STORY_DONE_STEP`). Two cats in a room would see different punts. A Docks rowboat of its own would be a second boat ride across the same 7 m canal, a few metres from the punt's steps (`layout.js:27-29`: x 28.3 is "the one stretch free of the moored boats on BOTH banks").
-3. **Drop the rest**, plainly: the ferry (Lighthouse's far ferry and the Docks' punt exist; the Canals plan a water bus), the harbour lamps (four lamp features exist or are approved), the aurora (two exist, a third is specified), the reindeer (Snowville has one), and the fjord itself (a palette, not a place to do things).
+## 2. Respect
 
-Reasons **[J, on the evidence above]**: a world is bought for something a child cannot get elsewhere; here that is one needs-two moment, and a needs-two moment is a job-sized thing, not a world-sized one. The racks are a pleasant picture and a fair job, but they are worth about four builder-days, not eleven.
+The village is **"Norway-inspired"** and made up: painted wooden houses, a boathouse, drying racks, steep rock. **The cast is animals only** (rule 8, `landmarks-pack.md:194`).
 
-**Honest fallback: D.** If the owner thinks the Docks already has enough jobs (three, `src/jobs/places/docks.js:2-5`) or that "Mind the racks" is still a carry job (attack 1), choose D for the job and keep only the racks as a one-day beauty pass on the Docks' beauty backlog (a row in its contract test, no switch, no job). I would still build B, narrowly: its step kinds are D1's (attack 1), but it turns D1 inside out (in D1 she sneaks *past* the fishmonger to take a sardine; here she guards *his* fish), which gives the Docks a small two-job story for free (4.3), and the `calm` needs-two kind it reuses is otherwise used once, in the Park (`needstwo.js:22`). It is a close call; D is a respectable answer.
+- **No Sámi content at all:** no symbols, dress, songs, sacred things, flag or stories.
+- **No reindeer.** Reindeer herding is a Sámi livelihood, so a herder's reindeer would bring the culture in by the back door. (My recollection; check with a Sámi reader before any such wording reaches a player.) Snowville's rare wild reindeer is not touched.
+- No real village, no real fjord's name, no flags, no church copy. Real-world words appear only on the postcard, flagged (section 10).
+- The research points to a "Sámi note in section 5" (`landmarks-pack.md:121`); section 5 has general rules only (`:185-195`), which this section applies.
 
-The rest of this doc pins **option B** so it is build-ready. "If A" notes say what a world would change.
+## 3. Layout and arrival (pictures: `layout.png`, `view.png`, `shelf.png`)
 
-## 2. Respect: the Sámi note, and why the reindeer is dropped
+### 3.1 The plan (start values, north is -z)
 
-The research's 2.10 says "see the Sámi note in section 5" (`landmarks-pack.md:121`). **Section 5 has no Sámi-specific note** (`landmarks-pack.md:185-195`: its rules are general: no caricature, no costume-party clothes, sacred things are not props, animals-only casts where possible). I apply those rules here and state them for the Sámi case, so the next reader does not have to:
+**Walkable box 70 x 140 m** (x -35..35, z -70..70) (est.). For scale: Tulip Polder plans 120 x 100 (`2026-12-10-tulip-polder-design.md` 3.1) and the Docks are 76 x 80 (`docks.js:420`). The water runs north, 8 to 30 m wide.
 
-- **No Sámi dress, symbols or sacred things as props.** No gákti (the traditional clothing) on any figure or in the shop, no drum or drum figures, no joik (the traditional song) as a game sound, no sacred stones or sites, no Sámi flag or its colours as decoration. (Words and their meanings: my recollection; **check with a Sámi reader before any of this goes into a doc a player sees**.)
-- **Reindeer herding is a Sámi livelihood**, so a reindeer "with a herder" would bring the culture in by the back door. Option B has **no reindeer at all**: the Docks are a made-up canal town, and Snowville's rare reindeer (`snowvillesmall.js:7`) is a wild-looking animal with no herder, harness or bell-collar of a culture; it stays as it is.
-- **If A were ever chosen**, the fjord village would be a made-up place with ordinary painted houses and an animals-only cast (rule 8, `landmarks-pack.md:194`); any Sámi content at all would wait for a Sámi reviewer, as the research asks for the Kyoto and Giza places.
-
-Option B has no real-world culture in it: it is the Docks' fishmonger, gulls and racks. The one real-world fact is on the postcard (section 10), flagged.
-
-## 3. Layout: where the racks go on the Docks
-
-Facts **[E]**: the Docks are 76 x 80 m (`src/world/docks.js:420`, bounds x -38..38, z -40..40). The canal runs east-west at |z| <= 3.5 (`docks.js:59-60`, `:71`); the warehouse row is on the +z quay ("north" in `docks.js`), the night market, fish shed and crane yard on the -z quay. Two dry crossings (`docks.js:45-46`: the main bridge at x 0, the plank bridge at x -24). The fishmonger works at (9.6, -29.2) by the shed at (6.5, -23.5) (`docksdata.js:14-17`). Gulls stand at (8, 6.8), (-20, 7.2), (24, -6.8), (30, 12) (`docks.js:453-454`). The story's path starts at the supper plate on the -z quay (22.3, -10.9), crosses the main bridge, runs along the +z quay at z about 6 from x 6 to 31 and ends at the old cat's rowboat at (34.1, 7.9) (`src/placestory/docks/layout.js:7-12`, `:21-23`).
-
-**The racks** (picture: `layout.png`, `view.png`):
-
-- **Three A-frame racks in a row**, each about 2.4 m long and 1.3 m high (a cat stands under the rail; the fish hang at cat-head height), with a low collider per post (circles, as the Docks' crane legs have, `src/world/docks.js:353-354`), never a wall: a cat walks between and under them.
-- **Where: the -z quay, east of the last market stall**, about x 25 to 34, z -12 to -18 (est.), by the barrel at (30.5, -14.5) (`src/world/docks.js:384-386`). Why there and not the warehouse side: the fishmonger, the crates and the shed are all on the -z quay, so the job never needs the bridge (no crossing, no canal); and the +z quay east of x 6 is the story's path and hiding cover (`layout.js:9-19`), which the racks must not crowd. The exact spot is **pinned by slice 1's plan test**, which keeps every post clear of: the colliders and perches (`docks.js` records), the canal footprint and its five-metre rule for perches (`docks.js:187-192`), the story's path and covers (`layout.js:9-19`), the three existing jobs' notice zones (`test/jobsnoticezones.test.js`), the rope coils (`docksharbour.js:25-29`) and the eight market stalls, each with a 1.2 m collider (`src/world/docks.js:118`, `:324-328`; the nearest is at (20.4, -9.6)), and the story's supper plate at (22.3, -10.9) (`layout.js:7`). If no spot fits there, the fallback is the +z quay west of the main bridge.
-- **What is on them**: a few fish always (so they read as racks from far), and three empty hooks that the job fills. Fish are silver; one smoked red one is the Lighthouse's joke (`lighthousestory.js:7`) and is **not** repeated.
-- **No collider on the canal side, nothing in the water** (`docks.js:240-242`, the canal rule). No perch on the racks (a perch would need a reach report and changes the Docks' climbing chains).
-
-## 4. The four jobs from the pitch, and what B does with each
-
-| Pitch job | B does | Why |
+| Spot | Where (x, z) | What is there |
 |---|---|---|
-| 1. Carry fish crates to the drying racks | **Built, as "Mind the racks"** (4.1): carry is one step of three; the goal is guarding | The racks' reason to exist |
-| 2. The ferry ride | **Not built.** The punt is the Docks' boat ride (story); a ferry is the Canals' water bus (`landmarks-pack.md:222`) | Exists |
-| 3. Light the harbour lamps | **Not built.** The job's ending lights one lantern over the racks (a beat, not a job: 4.1 step 4) | Four lamp features exist |
-| 4. Needs two: row a boat together | **Designed for the Canals** (4.4), not built here; the Docks job uses `calm` (4.2) | Section 1, item 2 |
+| **1. The village** | south shore, z 42..68 | jetty (arrival) at (0, 45), four painted houses, boathouse, three drying racks at (15..25, 49..57), the morning boat's fish |
+| **2. Echo Narrows** | z -4 | the walls pinch to 8 m of water; a meow comes back twice |
+| **3. Curtain Ledge** | (-16, -26), 5 m up | the end of the shelf path, behind Curtain Fall |
+| **4. Float Cove** | (21, -38) | behind a rock tooth, boat only: a small beach, an arch, glass net floats washed up |
 
-### 4.1 "Mind the racks" (job id `docks-racks`, place job D4)
+- **Falls:** three. Thread Fall (east, z 17, thin), Curtain Fall (west, z -24), the Great Fall at the head (z -63). Sheets with moving stripes and pooled spray, the cave's way (`crystalriverparts.js`).
+- **Paths:** the village meadow and shore (flat); the **shelf path** up the west wall, about 85 m, 1 in 3 or less, with two or three hops of at most 1.4 m (the no-skill budget is 1.6 up, 2.6 across, `src/climbing.js:28-31`) and a stone lip of 0.3 m or more on the water side, so she never falls.
+- **Edges:** rock walls 18 to 24 m east and west (drawn past the walkable line); the Great Fall and fog north; south, a drystone wall, then a flat far card of open sea.
+- **Deep water:** a shore chain of rock colliders (the cave's bank pattern, `crystalriverplan.js:19`) keeps a swimmer in the shallows. Beyond it is boat water.
+- **The horizon:** two flat blue ridge layers beyond the Great Fall, in fog.
 
-In the game's own step kinds (`src/jobs/recipe.js:8`: `listen, reach, sneak, follow, lead, carry, search, repeat, hunt, wade`). Every step is found by sight (`src/jobs/places/docks.js:6-7`, the Docks' rule):
+### 3.2 Arrival, and the first two minutes
 
-1. **listen**: a squabble of gulls (sound is an extra; the sight is three gulls landing on the racks and tugging at a fish).
-2. **sneak**: she creeps up on the racks; when she is close and low, the gulls flap off to the bollards, unhurt, with one indignant cry. A retry spot if she is seen (sneak is a retry kind, `recipe.js:10`); being seen only means the gulls hop to the next rack, never a fail.
-3. **carry**, three times: the fishmonger (D1's figure, who never speaks: a nod) has a crate by the shed; she carries one fish at a time from it to an empty hook. The rack fills where she can see it.
-4. **The ending**: the fishmonger lights the small lantern over the racks; the gulls settle on the bollards and watch; she gets a sprat (the Docks' own ending style, `src/jobs/places/docks.js:37`, `ending: 'docks-eats'`). One soft chime.
+**The door is Lighthouse Point.** A jetty on its strand, where a postal boat already comes in on some walks (`lighthousedetail21.js:5`), gets a small rowboat with a boarding prompt. The Docks were the other choice; they already have the punt and the grotto gate to the Crystal Cave **[E]** `src/teleport.js:123-126`. It is a gate pair like the existing ones (`TELE_ENDS`, `teleport.js:94`), with a new `jetty` look, opening after a couple of Lighthouse walks (est.).
 
-Stat tag: Senses (sneak) / Heart (the fishmonger). Variation by day (save-free): which rack the gulls raid, and which crate side the fish come from, from the walk's seeded choice as the other jobs do.
+| Time (est.) | What she sees and does | Cue |
+|---|---|---|
+| 0:00 | Already **in the boat**, 40 m out, the otter at one oar. Walls on both sides, the village windows ahead | camera beat on the village |
+| 0:05 | The other oar lifts and glints. The action button pulls it; the boat surges. Doing nothing is fine, the boat drifts in | Twinkle on the oar |
+| 0:30 | Bump at the jetty. Hop off. The otter ties up | Call rings from the otter |
+| 0:45 | The racks: gulls sitting, three empty hooks, fish in a crate | Map pin once the first story step opens |
+| 1:30 | Up the meadow she can see the shelf path and, behind Curtain Fall, a gleam | none: curiosity |
+| 2:00 | The boat is waiting at the jetty, pointing north | the Pillar only if she asks |
 
-Repetition check against the three Docks jobs (`src/jobs/places/docks.js:2-5`): D1 carries a sardine **up the crane**, D2 follows a rat and carries a key **to the barge**, D3 carries a kitten **across the bridge**. D4 carries fish **to a rack on the same quay**. **But its step kinds are exactly D1's**: D1 is "listen, sneak, carry (pick up), carry (up the crane)" (`src/jobs/places/docks.js:3`), and its sneak is past this same fishmonger, whose chin-lift is the tell (`src/jobs/places/docksacts.js:272-275`). What differs is who she sneaks up on (gulls, not him) and why (to help him, not to take from him). Honest rating: **repetition medium-high** (attack 1).
+On this first row an untouched boat drifts at 1 m/s, so the 40 m ends by itself in under 45 s. A later visit can skip it with "Hop off".
 
-### 4.2 Its needs-two moment (co-walk, `?needstwo=1`)
+## 4. What she does there
 
-A `calm` moment (the kind that exists, `needstwo.js:15`, `:22`: "a stone each side of the fountain: with both taken, the spray over the feather drops"): **two marks, one at each end of the rack row**; with two cats on them for one second, the gulls give up and settle on the bollards, and step 2 ends for both. `MOMENTS` gains one row, `'docks-racks': { kind: 'calm', step: 2, hold: 1, marks: [...], at: {...} }`. Solo walks never see it; a friend who leaves, or 90 s, lets the job go on (`needstwo.js:4-5`, `:10`). No new kind, no new code path.
+Place jobs use the game's own step kinds (`src/jobs/recipe.js:8`: `listen, reach, sneak, follow, lead, carry, search, repeat, hunt, wade`). Rowing is a **ride**, not a step kind: a job reaches a boat-only spot with `reach`.
 
-### 4.3 The arc hook
+### 4.1 Job 1, "Fill the racks" (`fjord-racks`) (picture: `village.png`)
 
-"**Making it up to the fishmonger.**" In D1 she sneaks a sardine from under his nose. In D4 the gulls are doing the same to his drying racks, and he cannot be at the shed and the racks at once, so the cat becomes the racks' guard and he lights the lantern for her. A child who has done both gets a tiny two-job story (thief, then friend) with no new character. The gulls have learned that the racks are a free supper; that is the premise. One line, told by the job's premise and finish (both word sets), **walk-scoped**: each walk the racks start with their three empty hooks. If the story has been told, the old cat watches from the +z quay (read-only of `state.placeStories.docks.step`, `src/placestory/docks/index.js:6-7`; nothing is written). That is the whole arc: no new character, no story record.
+1. **carry**, three times: a fish from the morning boat's crate to an empty hook. The rack fills where she can see it.
+2. **listen**: three gulls land on a rack and tug (the sight is the cue; the squawk is extra).
+3. **sneak**: she creeps up; close and low, they flap off to the roof ridge, unhurt, with one indignant cry. Being seen only hops them to the next rack.
+4. **Ending:** the otter shares a sprat; the gulls settle and watch.
 
-### 4.4 For the Lantern Canals: the `row` moment (design only, not built by B)
+**Gull rules (kept):** they leave unhurt, she never touches one, there is **no `hunt` step**. Which rack is raided and which side the crate is on vary by the walk's seed.
 
-The one new idea from the fjord, written down so the Canals can pick it up (`landmarks-pack.md:252-256` already plans `gate`, `push` and `calm` moments for the Canals; this would be its fourth). Picture: none (the old `row.png` sketch was dropped with the Docks ferry; see section 15).
+### 4.2 Job 2, "The glass floats" (`fjord-floats`)
 
-- **What:** a moored rowing boat with **two seat marks**; two different cats sitting on them for one second make the boat row itself along a fixed path (a `pathride.js` `boat` spec, `pathride.js:21`, with stops) to the next landing. Both cats ride; either cat, either seat (`needstwo.js:3-4`).
-- **What is new:** (1) a fourth kind in the `Moment` type (`needstwo.js:17`), (2) **two riders on one ride**: every ride today has one seat and sets `session.fair.riding` for one cat (`src/world/snowvillesledlive.js:10`, `:126`), (3) seat marks closer than `TWO_RADIUS` allows: two seats about 1.6 m apart would overlap with 0.9 m marks (`needstwo.js:8`), so `row` needs its own radius (about 0.6 m) or a longer boat.
-- **Never stuck:** solo walks never see it; a friend who leaves, or 90 s, and the boat rows with one cat (or the landing's bridge is the way). "Hop off" anywhere, as every path ride. A ride that ends for any reason sets both cats on the landing's dry spot, as the punt does (`punt.js:4`).
-- **Cost (est.):** 2-3 builder-days on top of the Canals' own boat ride (V2 in `landmarks-pack.md:276`), most of it the two-rider co-walk test.
+1. **reach** Float Cove (row there; section 4.4).
+2. **search**: three glass floats on the beach and in the arch, glinting.
+3. **reach** the jetty again (row home); the floats go on the boathouse rail.
 
-## 5. The lead: no new character
+### 4.3 Job 3, "The dipper behind the fall" (`fjord-dipper`)
 
-The pitch's "village cat" is the Docks' **fishmonger** for the job (a figure the Docks already draws for D1, `docksdata.js:16-17`), and, after the story, the old cat as a watcher. **No reindeer** (section 2). No new name is needed, so no name check; if the owner wants a named cat for the racks, it must not be any existing name (Old Salty, the old cat, Tilly, Marlo, Mochi, Pia, Lumi, Mossy, Fizz, Baffo, Pebble) and must be checked with a grep of `src`, `docs` and `features` first.
+1. **follow**: a small brown bird bobs from rock to rock up the shelf path, waiting when she is far.
+2. **reach** Curtain Ledge; the bird flies out through the water and she sees the view from behind it.
 
-## 6. The switch, the editions line, the manifest (drafts; not added by this PR)
+### 4.4 Rowing together: the `row` kind (picture: `rowing.png`)
 
-**Switch: `?racks=1`, not `?fjord=1`.** The brief asked for a `?fjord=1` switch; under option B nothing fjord-shaped ships, and a `fjord` flag that turns on a Docks job would mislead the next reader. `src/docksracksflag.js`, the same shape as `src/jungleflag.js:1-5` (`racksOn()`, `setRacks()`): default **off** for the first PRs (`?racks=1` turns it on), and the release pass flips it to "on, `?racks=0` turns it off". The flag gates the job's recipe (the jobs list) and the racks' dressing together, so a flag-off Docks is today's Docks byte for byte.
+**One boat, two thwarts, two oars.** Both cats sit; each pulls **their own oar in turn**.
 
-**Editions line** (`features/editions.json`; a new feature needs its line or `test/editions.test.js` fails). Shaped like its neighbours at `features/editions.json:29` (a feature with a switch) and `:57` (needs-two, a flag on every edition):
+- **Controls.** The action button pulls. The oar whose turn it is lifts and glints; a pull out of turn only splashes. **Holding the button** rows every one of her turns, so nobody needs timing. No stick steering: the boat follows its route.
+- **Speed (est.):** two cats in rhythm 1.8 m/s; one cat pulling in a two-cat boat 1.2; nobody pulling 0.4 (a drift: **never stopped**).
+- **Solo:** the otter takes the second oar. She still pulls hers. 1.2 m/s, slower than two cats.
+- **The boat:** a new open-path row in `src/world/pathride.js` (`SPECS.row`, no loop, stops at the landings); stroke timing is a small pure function beside it (est. `fjordrow.js`, no THREE, no clock), tested alone.
+- **Getting off:** "Hop off" sets both cats on the nearest landing; a walk that ends mid-ride sets her down there, as the punt does (`punt.js:4`).
+- **Needs-two moment** (`?needstwo=1`): a fourth `Moment` kind, `row`, beside `push`, `gate` and `calm` (`src/jobs/needstwo.js:12-17`). In job 2, on a two-cat walk, six alternating strokes through the tide race at the cove's mouth shoot the boat through with a splash. Its test is "both seated, strokes alternating", not ground marks, so the 0.9 m mark radius (`needstwo.js:8`) does not apply. Solo walks never see it; 90 s and the boat goes through anyway (`needstwo.js:10`).
+- **Couch co-op:** one client holds the boat and both cats, in a seat file like `src/coop/seatpillion.js` (here cat two has a paw in the ride, which pillion does not).
+- **Online, not verified:** the first cat aboard owns the boat; the second sits at an offset from that cat's broadcast position and sends each stroke as a small `oar` event (event types are open strings, `src/net.js:203-212`). A spike in slice 2 proves it. If it will not feel right, online friends ride and row without turns (each stroke just adds speed).
 
-```json
-{"id":"docks-racks","kind":"feature","desc":"Old Docks: the fish drying racks and the job \"Mind the racks\"","switches":["?racks"],"default":"off until the owner has seen the pictures; then on; ?racks=0 turns it off","status":{"web":"flag","ios":"flag","android":"flag","board":"flag","family":"flag","swift":"missing"},"note":"swift: not started (needs the job recipe and the racks dressing)"}
+## 5. The lead, the arc and coming back
+
+### 5.1 The lead: Tangle, an otter
+
+**Tangle**, our own invention: a broad, slow-spoken otter with a red neckerchief who rows the village boat and says little. Not a cat, so no clan word or rank arises. Name check: `grep -niw tangle src docs features` finds only the ordinary noun in comments (2026-12-10) **[E]**. An otter can plausibly pull an oar, which a gull or a seal cannot. (Lighthouse has a rare passing otter and Snowville skating otters; neither is a character.)
+
+### 5.2 The arc: "The Drying Day" (four stages, one a day)
+
+Cues follow `2026-12-08-cue-language-design.md` for **stories**: camera beat on every step, head turn after 10 s, Pillar after 20 s or on meow, Map pin while a step is open, Tangle's one line on the second ask.
+
+| Stage | Child-sized steps | Marks |
+|---|---|---|
+| **1. The Second Oar** | (a) go to Tangle at the jetty (b) hop in (c) pull until the boat reaches Echo Narrows; meow and hear it answer (optional) | Call rings; Twinkle on the oar; Pillar on the narrows |
+| **2. Fill Before the Frost** | (a) carry three fish to the hooks (b) shoo the gulls (job 1's steps, told as a story) | Twinkle on a fish; Pillar on the empty hook |
+| **3. The Floats Are Gone** | (a) row to Float Cove (b) find three floats (c) row home | Pillar on the cove's mouth; Twinkle on each float |
+| **4. The View From Behind the Water** | (a) climb the shelf path behind the dipper (b) sit on the ledge; below, Tangle rows out and slaps the water, and the walls answer | Pillar on the ledge; Celebration (never gold stars) |
+
+Nothing fails; hopping off or leaving just leaves the step waiting. Words in both word sets; no series words; no player text in HTML.
+
+### 5.3 A reason to come back
+
+- **The tide changes the route** to the same cove: low tide straight through the arch; high tide round behind the rock tooth; mist by way of the bell buoy. Chosen by the **walk's seed** (as `lighthousedetail21.js:16-19` picks its rare walks), never the clock, so friends agree and a child cannot miss one by playing at the wrong hour. **The cove is open in all three.**
+- Which rack the gulls raid, where the floats lie and their colours, and a rare seal on a skerry also vary by the seed.
+- Two cats in rhythm is a thing to get better at, with no score.
+
+## 6. Switch, manifest and editions (drafts; not added by this PR)
+
+**Made with the generator** (`scripts/newworld.mjs`, which arrives with PR #560; read on branch `new-world-hollow-layout`, `docs/new-world.md` there):
+
+```
+node scripts/newworld.mjs --id fjord --name "Fjord Harbour" --desc "Fjord Harbour (a rowing world between rock walls)"
 ```
 
-(And, when it ships, the `place-docks` desc at `features/editions.json:20` becomes "Old Docks (jobs, finds, gulls, fish racks)".)
+It writes a world reached only with `?fjord=1` (`src/devworlds.js`), with no catalog row, map place or save change. `features/worlds.json` row, as it writes it:
 
-**Manifest: no row.** No world is added, so `features/worlds.json` is unchanged (`docs/new-world.md`: "one row per world"); the Docks keep their modules (`src/world/areas.js:49`, `:101`). No `STAGED_AREAS` line: the Docks are an ordinary area, not staged.
+```json
+{"budget":"staged","flag":null,"gate":null,"id":"fjord","jobs":null,"map":null,"modules":["src/world/fjord.js"],"nameKey":null,"region":null,"storyPlace":false,"storyRecord":null,"walksKey":null}
+```
 
-**Jobs tables** (not the manifest's): a fourth recipe in `src/jobs/places/docks.js` with its data in `docksdata.js` and props in `docksprops.js`, and a **`JOBS_KEY` bump** (`src/jobs/jobflag.js:28-31`, "bump it whenever the recipe list changes; `test/jobskey.test.js` enforces that"). Note: `docks.js` (196 lines) and `docksdata.js` (85) are far from the 800-line rule; `docksdressing.js` is 1,185 lines and **held** in `scripts/filesize-baseline.json:22`, so the racks' drawing goes in a **new** file (`src/world/docksracks.js`), joined to the dressing by a line-neutral edit as `docksharbour.js` is (`docksdressing.js:5`, `:224`, `:1160`).
+`features/editions.json` line:
 
-If A: a world needs the whole of `docs/new-world.md` (a manifest row, the twelve hand tables, a map circle, a gateway, a thumbnail), a `?fjord=1` flag, `place-fjord` in editions, and a story record (a save change).
+```json
+{"id":"world-fjord","kind":"feature","desc":"Fjord Harbour (a rowing world between rock walls)","switches":["?fjord"],"default":"off; ?fjord=1 starts a solo walk there (a dev switch, not in the menu)","status":{"web":"flag","ios":"flag","android":"flag","board":"flag","family":"flag","swift":"missing"},"note":"swift: not built"}
+```
 
-## 7. Size, triangles and the iPad 7
+Three things the generator's defaults do not cover: its bounds are 60 x 60 (slice 1 sets 70 x 140); it marks the place solo in `src/coop/table.js` (slice 2 turns couch co-op on); the story and map rows are slice 3's. At release the manifest row becomes `jobs: "src/jobs/places/fjord.js"`, a map node, `storyRecord: "fjord"`, `walksKey: "fjord"`.
 
-The iPad 7 is the weakest target and is graphics-bound (`docs/VISUAL-PASS.md:896`; how it is measured, `:1073`). The Docks are already the **densest street area**: 527 of 600 meshes and 76.9k of 90k triangles when last recorded, about 12.7k triangles per 1,000 m2 (`docs/beauty-backlog.md:170-171`; re-measure in slice 1, the backlog figure predates DCK-3 and DCK-4). The row's ceiling is 600 / 500 / 90,000 (`test/fixtures/area-budgets.json:19-23`), and a tighter, test-enforced cap holds the built Docks under **64,334 + 19,250 = 83,584 triangles** (`test/warehouselook.test.js:49`, `:184-191`). So the racks must be **cheap and merged**:
+## 7. Size, triangles, start-up and the iPad 7
 
-| Thing | Cost (est.) | How |
+A **whole world, lazily loaded**. New row in `test/fixtures/area-budgets.json` (read by `test/budget.test.js`), set from the measured build plus 12%, never over 40,000 triangles, and no other place's row raised.
+
+| Part | Triangles (est.) | How |
 |---|---|---|
-| Three A-frame racks (posts, rail, braces) | about 400 triangles | the Docks' merged dressing, the way `docksharbour.js` adds its parts: "No mesh of its own: dressDocks folds these parts into the docksDressing mesh" (`docksharbour.js:8-9`) |
-| The always-there fish (about 12) | about 300 | same merged dressing, flat double-sided strips |
-| The job's three hung fish, the crate, the lantern | about 200 | the job's own props (the lazy jobs chunk), shown only during the job |
-| Gulls | 0 | the Docks' gulls are already drawn (`docks.js:453-454`); the job moves them, as D1's props do |
-| **Total** | **about 900 triangles, +0 meshes, +0 casters, +0 draws** | `noCast` on everything (`docksharbour.js` style); the fish drip and flutter, if any, in the dressing's vertex shader, still in reduced motion |
+| Rock walls, both sides | 11,000 | faceted, vertex-coloured, merged; no casters |
+| Village (houses, boathouse, jetty, wall) | 6,000 | merged by material |
+| Shelf path, ledges, cove, rock tooth | 4,500 | ground strips plus merged rock |
+| Water and shore | 2,500 | `waters` footprints, no reflections |
+| Racks and fish | 1,500 | merged; the job's fish are job props |
+| Boat, oars, Tangle, gulls, dipper | 2,500 | a few small groups |
+| Plants | 2,000 | instanced, off on LOW and LITE |
+| Falls, far ridges and cards | 1,000 | flat sheets and cards |
+| **Total** | **about 31,000** (ceiling about 35,000) | about 14 meshes, 4 casters (est.) |
 
-Frame cost on the iPad 7: no new draw and no new light, so the only cost is the ~900 vertices, which is under 2% of the Docks' row **[J]**. Check on the iPad 7 harness after slice 1 anyway (`VISUAL-PASS.md:1073`), because the Docks have the least headroom of any street area.
+**Chunks:** stage A `fjord.js` (walls, water, village) and stages in `STAGED_AREAS` (`scripts/buildjson.mjs`): b (boat, rowing, life) and story; 65 kB per stage, 150 in all. Estimate **55 to 70 kB gz** [J]. **Start-up:** the loader and switch lines only, about 0.1 kB (est.), under the 0.5 kB slack (`test/fixtures/startup-kb.json`, 625.93 recorded; ceiling 720). **World map:** the walk-around map chunk was 32.3 of 34 kB when the build ladder measured it (PR #751, not merged), so a new map circle needs room made first (slice 3 measures).
 
-**Download.** The Docks' chunk was 35.6 kB gz of its 110 kB area ceiling (`beauty-backlog.md:170`; `scripts/buildjson.mjs:54`, `AREA_GZIP_CEILING_KB = 110`); the racks add about 1 kB (est.) to it, the job about 2 kB to the lazy jobs chunk. **Start-up: +0** for the racks and the job; the flag file is imported where the other flags are, about 0.2 kB (est.), under the 0.5 kB slack in `test/fixtures/startup-kb.json` (625.93 kB recorded, ceiling 720, `buildjson.mjs:38`). Measure with `npm run build && npm run headroom` in each slice.
+**iPad 7** (graphics-bound; the method is `docs/VISUAL-PASS.md`, "Measuring the iPad 7th generation": rungs 3 to 6 with the readout on). Measure from the jetty looking north (the long view), at Curtain Ledge (spray) and in the boat; compare with the Docks. **The likely cost is fill-rate, not triangles [J]:** water covers much of the screen and falls are see-through. So: opaque water, one see-through layer per fall, half the spray on LOW, none on LITE.
 
-If A: a new row, 25-40k triangles (est.) and its own 110 kB chunk.
+## 8. Save
 
-## 8. Save: none expected
+| Item | Status |
+|---|---|
+| Area id `fjord`, its catalog row and `walks.fjord` | approved in principle (owner, 2026-12-09) |
+| Story record `fjord` in `STORY_PLACE_IDS` (four stages) | approved in principle |
+| Job ids in `jobs.done` / `jobs.last.fjord` once `fjord` is in `JOB_PLACES` | **save change: the owner's yes**, unless HQ rules it part of the area's step (`src/jobs/jobsave.js:1`, `:7`) |
+| Journal pages, finds, a keepsake float, a Winter Lights third (`winter2026.fjord`) | **save change: the owner's yes**; none is designed |
+| Tide, floats, racks, rowing | walk-scoped; nothing stored |
 
-- The job writes only what every place job already writes: its id in `jobs.done` and `jobs.last.docks`. The sanitizer accepts **any** id that matches `JOB_ID_RE` (`src/jobs/jobsave.js:16-26`, `src/jobs/jobid.js:2`: `/^[a-z]+-[a-z0-9-]{1,20}$/`; `docks-racks` matches), so the save's **shape does not change** and `docs/save-format.md`'s number stays. `MAX_DONE` is 64 ids (`jobsave.js:9`); count the shipped ids in slice 2 to be sure there is room.
-- **The one thing to check:** the Docks has a job album (`jobsave.js:8`, `ALBUM_PLACES = ['docks', 'woods']`, a 12-bit field, `ALBUM_MAX = 4095`). If the fourth job's album page takes a bit that is already inside the 12, it is not a save change; if it would need a 13th, that **is** one and waits for the owner. Slice 2 checks this first.
-- The racks' fill, the gulls, the lantern and the arc are walk-scoped; nothing new is stored.
-- The flat-trace fixtures (`test/fixtures/flat-trace.*.json`) stay byte-identical: the flag is off by default and nothing in the save changes.
-
-**Stop-at-the-owner's-yes list** (none is in this plan): a durable "the racks stay full" or "the winter store grows" state; a find or a thing to wear from the racks; a named character with a story record; the `row` moment in a world that saves a story.
+Slices 1 and 2 change no save (dev switch). The save step is slice 3's and takes the next free `SAVE_FORMAT` when it merges (`docs/save-format.md`). The flat-trace fixtures stay byte-identical.
 
 ## 9. Test plan
 
-All pure Node unless marked; the models are the Docks' and the jobs' existing tests.
+New rows go in `test/fjord.contract.test.js` (the generator writes it), not new files for beauty passes.
 
-1. **Plan:** a pure `docksracksplan.js` (posts, rail, hooks, the job's spots); a test that every post and spot is inside the bounds, clear of colliders, perches, the canal footprint (`docks.js:187-192`), the story's path and covers (`src/placestory/docks/layout.js:9-19`) and the coils (`docksharbour.js:25-29`).
-2. **Never stuck:** a flood from spawn reaches every job spot on foot with no skills (the model: `test/water.test.js`'s dry-land flood, named at `docks.js:47-49`), and the racks do not split the quay (the flood's component count is unchanged with the flag on).
-3. **The recipe:** the jobs' recipe validator accepts `docks-racks` (kinds from `recipe.js:8`; the sneak has a retry spot, `recipe.js:10`); `test/jobsnoticezones.test.js` with the new zone; `test/jobskey.test.js` (the key is bumped).
-4. **Needs two:** the `calm` row: a unit test like the Park's (two different cats for 1 s opens step 2; one cat on both never does; the 90 s give-up).
-5. **Budget:** `test/budget.test.js` and `test/warehouselook.test.js` (f) with the flag on; the row stays under its ceiling, meshes unchanged.
-6. **Flag off is today's Docks:** with `?racks` off, the Docks' built scene has the same triangle and mesh count as before (a pin in the Docks' contract test; **new rows go in the existing Docks contract test, not a new file**, `CLAUDE.md`).
-7. **Words:** premise and finish in both word sets; the words lint (no series words in the everyday set).
-8. **Editions:** `test/editions.test.js` with the new line.
-9. **Reduced motion:** gulls stand still, the fish hang still, the lantern does not flicker; the job still completes.
-10. **Co-walk:** with two cats in a room (both on `JOBS_KEY`), both see the same job and the same rack; the `calm` moment opens for both.
-11. **Pictures (browser):** a `tools/verify` page that builds the real Docks with the flag on, from the fishmonger, the racks at cat height and the racks at night from the bridge; the owner reviews these before the flag turns on.
+1. **Plan (pure):** bounds, houses, racks, falls, landings, shelf path; every job spot free of colliders.
+2. **Never stuck:** a flood from spawn reaches every foot spot with no skills; the cove is reached only by the boat's stops; every stop has a dry landing; the shore chain is closed.
+3. **Shelf path:** walked up and down (grade, lips, hops within the budget).
+4. **Rowing (pure):** the same strokes give the same ride; speeds clamp; no input still arrives; hold equals perfect taps; solo with the otter finishes; hop off anywhere is a dry spot.
+5. **Tide routes:** all three reach the cove for every seed; two clients with one seed agree.
+6. **Needs-two `row`:** two cats open it; one cat never does; 90 s gives up.
+7. **Jobs and words:** recipe validator, notice zones, jobs key, both word sets.
+8. **Budgets and size:** `test/budget.test.js`, `npm run build`, `npm run headroom`.
+9. **Reduced motion and lite:** no bob or spray motion; falls hold still; the ride still moves.
+10. **Pictures and a child:** `tools/verify` page at 960 x 540 and 390 x 844; the rowing-feel try.
 
 ## 10. The postcard (flagged)
 
-The Docks' job album has a page per job; this one's "look for this" line and fact, **to check against a reliable source before use**:
+Both lines are my recollection; **check against a reliable source before use**:
 
-> Fish can be kept for a very long time by drying it in cold, windy air on wooden racks. In the far north of Norway, cod has been dried this way, outdoors in winter, for hundreds of years, and the dried fish was traded far away. Look for this: the racks by the fish shed.
+> A fjord is a long, deep arm of the sea between steep sides, shaped by ice long ago. People near some of them have dried fish on wooden racks in the cold wind. Look for this: the racks by the jetty.
 
-(My recollection of stockfish; not checked this session. The research's own fjord fact, "the aurora is made when particles from the sun meet the air high above the poles" (`landmarks-pack.md:126`), belongs to the places that have an aurora, not to this job.)
+## 11. Slices (lane L8 d: one job each)
 
-## 11. Slices, with weights
+Weights are builder-days (est.), about **15**; the research said 11 (`landmarks-pack.md:124`) without a player-powered boat.
 
-Each slice is one pull request, behind `?racks=1` (default off), and ends with a picture sheet for the owner. Weights are builder-days in the research's bands (S up to 8 days total, `docs/research/2026-12-08-world-pack-ideas.md:61`); the whole of B is **S, about 4 days**. All three are Sonnet-sized.
-
-| Slice | What | Weight |
-|---|---|---|
-| **1. The racks** | `docksracksplan.js` (pure) and its plan and flood tests (tests 1, 2); `docksracks.js` (the drawing, merged into the dressing by a line-neutral hook); the flag file and the editions line; the budget re-measured (tests 5, 6); the picture page. No job yet. | **1.5 days** |
-| **2. The job** | The `docks-racks` recipe, data and props; premise and finish in both word sets; the gull flap-off; the lantern ending; `JOBS_KEY` bump; the album-bit check (section 8) **before anything else**; tests 3, 7, 8, 9. | **2 days** |
-| **3. Needs two and polish** | The `calm` `MOMENTS` row (test 4), the co-walk check (test 10), the iPad 7 harness run, the pictures for the owner (test 11). | **0.5 days** |
-
-**Not in any slice:** the `row` moment (section 4.4) waits for the Lantern Canals' boat ride, and is that world's slice, not this one's.
+| Slice | What | Weight | Done when |
+|---|---|---|---|
+| **1. Layout** | the generator run (after #560 merges); the plan file; walls, water, falls, village, shelf path, cove, blue hour; tests 1 to 3 and 9; the budget row; pictures | **4** | she can walk the shore and ledge with `?fjord=1`; flood green |
+| **2. Life** | **first the rowing-feel build**; the boat, otter, solo and couch rowing, then the online spike; tide routes; gulls, dipper, echo; the three jobs and `row` moment (behind the dev switch, not in `JOB_PLACES` until the save yes); tests 4 to 7; iPad 7 run | **7** | a child rows to the cove and back, alone and in two |
+| **3. Story** | Tangle and "The Drying Day"; the Lighthouse jetty and arrival row; map circle, catalog row, walks key, story record (the save step); postcard; words | **4** | a child gets there from the map and finishes stage 4 |
 
 ## 12. Attacks and answers
 
-1. **"Mind the racks is D1 again."** [E] D1, D2 and D3 all end in a carry (`src/jobs/places/docks.js:3-5`), and D4's kinds (listen, sneak, carry) are D1's in the same order, with the same fishmonger. Answer: only the intent is new (guarding his fish instead of taking one), and that inversion is the arc (4.3). If the owner sees D1 again, choose D and keep the racks as a beauty-pass picture (section 1, fallback). Rating: **medium-high**, the strongest attack and the main reason D is close.
-2. **"Shooing gulls is harming animals."** [J] The gulls flap off unhurt to the bollards and settle to watch; she never touches one and there is no `hunt` step (the `hunt` kind exists, `recipe.js:8`, and is not used). The research's own Canal rule ("pigeons here are friends: cats do not hunt them", `landmarks-pack.md:224`) is kept.
-3. **"The fjord was the point; this throws it away."** [J] The fjord's *nouns* are all built already (section 1 table); what is thrown away is a palette. If the owner wants a cold-harbour look, the honest home is a Lighthouse Point season (it has the sea, the rack, the ferry and an aurora), not a new world; that would be its own design.
-4. **"The racks crowd the densest area in the game."** [E] The Docks have the least headroom per area (`beauty-backlog.md:170-171`), and the warehouse test pins the triangles (`warehouselook.test.js:191`). Answer: +900 triangles, +0 meshes, +0 draws; slice 1 measures before anything else is built; if the measure is over, the always-there fish go first (cosmetic).
-5. **"A rack on the -z quay may crowd the market or a job's notice zone."** [E] Possible: D1's spots are around (7.5..11, -28..-31) (`docksdata.js:16-18`), the nearest stall is at (20.4, -9.6) (`src/world/docks.js:326-327`) and the story's plate at (22.3, -10.9); the racks' guess is about (25..34, -12..-18). The plan test (test 1) and `test/jobsnoticezones.test.js` decide; the fallback spot is the +z quay west of the bridge.
-6. **"Fun on the fifth visit?"** [J] Low, like every job: the racks are a small daily chore with a different raided rack and a sprat. The honest value is the first two visits and the co-walk moment.
-7. **"Why not build the row-together now, at the Docks?"** [E] Section 1, item 2: the only Docks boat is the story's punt, the story runs alone and the punt is per-save, while jobs run in rooms; two cats would see different boats. A second Docks boat would cross the same canal a few metres from the punt's steps (`layout.js:27-29`). The Canals, where boats are the streets, are where two cats rowing together belong.
-8. **"Is the aurora really night-only?"** [E] Snowville: `weather.night > 0.8` (`snowvillelight.js:221`). Lighthouse: "on a rare clear night (1 in 6)" (`lighthousedetail21.js:5`). Yes; that is the Aurora Bay doc's finding too (`aurora-bay-design.md:19`).
-9. **"Privacy and security."** No player text, no network, no HTML interpolation, no new storage, nothing touches Supabase.
-10. **"Did you verify the claims?"** The files named above were read this session. **Not verified:** the Docks' current triangle and mesh counts (the backlog figure is older than DCK-3/DCK-4), the Docks' chunk size today, whether a free rack spot exists on the -z quay, and how many job ids are in `jobs.done` today. Slices 1 and 2 measure each before building on it.
+1. **"Mind the racks is D1 again"** (old). Partly answered: the racks are now one of three jobs, not the reason to exist. Its carry-and-sneak shape is still D1's. **Still open, low weight.**
+2. **"Shooing gulls is harming animals"** (old). Answered: they flap off unhurt; no `hunt`.
+3. **"The fjord's nouns are built; this throws the fjord away"** (old, reversed). Answered by 1.1: rowing, behind the fall, the echo, the cove. A player could still say "pretty walls"; the rowing carries the world.
+4. **"The racks crowd the Docks"** (old). Moot: nothing goes in the Docks.
+5. **"A rack may crowd the market"** (old). Moot.
+6. **"Fun on the fifth visit?"** Tides, varied raids and floats, getting in rhythm. **Still open** until children play it.
+7. **"Why not row at the Docks?"** (old). Answered: its own world has its own boat, with no story punt to clash with.
+8. **"The aurora is night-only."** Answered: dropped.
+9. **"Privacy and security."** No player text, no new storage in slices 1 and 2, no Supabase; the `oar` event carries no words.
+10. **"Did you verify the claims?"** Files named were read this session. **Not verified:** online two-cat rowing, chunk and triangle sizes, iPad 7 cost, whether rowing is fun, every real-world fact.
+11. **"Lantern Lake has two cats in a canoe first."** The strongest attack now. The research plans a two-seat canoe there (`2026-12-08-great-outdoors-stories-jobs.md:136`); its review cut it to the punt pattern with no steering and the two cats as an optional picture (`great-outdoors-adversarial-review.md:144`, `:166`), and the Lake is ahead on the ladder. **Answer:** the Lake's canoe is a way to an island; the fjord's boat is the toy itself (turns, rhythm, routes). If the Lake ships stroke-powered rowing for two first, the Fjord loses its headline and the owner should look again. **Still open:** a decision (D4).
+12. **"Turn-taking on a young reader's patience."** One cat idle never stops the boat (0.4 to 1.2 m/s); holding the button needs no timing.
+13. **"Cramped between walls: camera and height."** The shelf path is 5 m with a lip; the narrows are 8 m wide. The camera inside the narrows is unproven; slice 1 pictures it.
+14. **"Salt water, cats and swimming."** The shore chain keeps swimmers in the shallows, so nobody is lost in deep water.
 
-## 13. Decisions for the owner (the three likeliest to change are first)
+## 13. Decisions for the owner (likeliest to change first)
 
-- **D1. B over A, C or D.** Default: B (the racks and one Docks job, about 4 days; no world). The likeliest change is **D** (do nothing, or the racks as a picture only) if the Docks' jobs feel full.
-- **D2. The switch name: `?racks=1`, not the brief's `?fjord=1`.** A one-word change if the owner prefers the brief's name.
-- **D3. Where the racks stand:** the -z quay east of the market (default) or the +z quay west of the main bridge.
-- **D4.** Whether the `row` moment is written into the Lantern Canals' plan now (default: yes, as section 4.4, built only with the Canals).
-- **D5.** Whether the racks should stay full between walks (a save change: default no).
+Settled: a world, not a Docks job; build it; area id, story record and save keys in principle.
 
-## 14. What B does not do
+- **D1. The names:** "Fjord Harbour" on the map, and Tangle the otter.
+- **D2. Online friends:** must turn-by-turn rowing work online at release, or is couch rowing with simple online rowing enough (default: the latter if the spike is hard)?
+- **D3. Job ids in the save:** list `fjord` in `JOB_PLACES` with the world's save step (default: ask at slice 3).
+- **D4. Lantern Lake's canoe:** keep it a simple paddle so the rowing stays the fjord's (default), or build rowing first at the Lake and let the fjord reuse it.
+- **D5. The door:** Lighthouse Point (default) or the Docks.
+- **D6. World map room:** raise the walk-around map chunk's ceiling or slim it first (same question as the ladder's).
 
-No new world, place, map circle, gate, catalog row, story record, character name, save key, Supabase change, privacy or legal wording, or start-up growth over 0.5 kB. No fjord, cliffs, aurora, reindeer, ferry or harbour-lamp job.
+## 14. What this design does not do
+
+No aurora, reindeer, lamp lighting, scenery ferry, human figures, real place names, scores, timers, fishing for sport, or anything that can strand a child. No code, no save change and no `features/` line in this PR.
 
 ## 15. The pictures
 
-Rendered 2026-12-09 from `tools/verify/fjord-mockups/fjord-mockups.html` with `node scripts/record-page.mjs --url file://.../fjord-mockups.html --out docs/superpowers/specs/img/fjord-harbour --shots verdict,layout,view` (the headless shell, `scripts/chromepath.mjs`):
+Rendered 2026-12-10 from `tools/verify/fjord-mockups/fjord-mockups.html` with `scripts/record-page.mjs` and the headless shell (960 x 540; `layout` 960 x 1040; `phone` 390 x 844).
 
-- `docs/superpowers/specs/img/fjord-harbour/verdict.png`: the pitch's nouns against where each already lives (section 1), and the four options.
-- `docs/superpowers/specs/img/fjord-harbour/layout.png`: the Docks from above, with the existing fishmonger, shed, punt steps, rowboat, gulls and the racks' proposed spot.
-- `docs/superpowers/specs/img/fjord-harbour/view.png`: the racks at night at cat height, gulls on the rail, the lantern lit (the job's ending).
-
-A first draft of this page painted a Docks ferry loop and a two-seat rowing boat; reading the Docks' story (`src/placestory/docks/`) showed the punt already crosses there, so those pictures were dropped with that option.
+| Picture | What to judge |
+|---|---|
+| `compare.png` | does "the place where we row" stand apart from its three neighbours? |
+| `layout.png` | the size, the four spots, the shelf path and the three tide routes |
+| `view.png` | the blue-hour sky and the long view from the jetty |
+| `village.png` | the painted village and the rack job |
+| `rowing.png` | two cats, two oars: is whose turn it is clear? |
+| `shelf.png` | the path behind the waterfall (walked), against the water (rowed) |
+| `phone.png` | 390 x 844: the walls, the boat and a "Row!" button under a thumb |

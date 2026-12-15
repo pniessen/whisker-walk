@@ -1,4 +1,4 @@
-// Her 11th birthday (2026-11-21): the clans' birthday Gathering on the island
+// A birthday (2026-11-21): the clans' birthday Gathering on the island
 // in the Pines' lake. This is the start-up half, kept small and pure: when the
 // event is on, which walk the home line's Explore starts, whose birthday it
 // is and whether she has blown the candles out today. The Gathering itself

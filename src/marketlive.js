@@ -207,11 +207,14 @@ import { endRemoteMunch, stepRemoteMunch, freeMeshes } from './marketlivemouth.j
 
 export { MARKET_LOOK };
 
+/** @typedef {{ seed?: number, now?: () => number, reducedMotion?: boolean, ground?: typeof FLAT_GROUND, isFree?: (x: number, z: number) => boolean, onEvent?: (e: never) => void, figure?: typeof marketFigure, people?: unknown, lodNear?: unknown }} MarketLiveOpts */
+/** @param {THREE.Object3D} scene @param {unknown} area @param {MarketLiveOpts} [opts] */
 export function createMarketLive(scene, area, opts = {}) {
   const {
     seed = 0, now = () => Date.now() / 1000, reducedMotion = false, ground = FLAT_GROUND,
     isFree = () => true, onEvent = () => {}, figure = marketFigure, people, lodNear,
   } = opts;
+  /** @param {number} x @param {number} z */
   const gy = (x, z) => (ground.flat ? 0 : ground.y(x, z));
   // the walk's cat, player and session as the last update saw them
   const seen = { cat: /** @type {THREE.Object3D | null} */ (null), player: /** @type {import('./types/walkdeps.js').LivePlayer | null} */ (null), session: /** @type {import('./types/walkdeps.js').LiveSession | null} */ (null) };
@@ -221,13 +224,14 @@ export function createMarketLive(scene, area, opts = {}) {
   const { keepers, groups, owned, treatRows, stalls, stallLive, plans, rowById, freeAll } = P;
   const N = treatRows.length;
   const { show, rhythm } = createShow(E, P);
-  const cats = createCats(E, treatRows, (rec) => dropRemote(rec));
+  const cats = createCats(E, treatRows, (/** @type {Parameters<typeof freeMeshes>[0]} */ rec) => dropRemote(rec));
   const { me, remoteRecs } = cats;
   const sneak = createSneak(E, treatRows, cats);
   const { endCoo } = sneak;
   const treats = createTreats(E, { stalls, plans, stallLive, rowById, cats, shoo: sneak.shoo, onEat: () => { live.treats += 1; } });
   const { munch, shownTreat } = treats;
 
+  /** @param {Parameters<typeof freeMeshes>[0]} rec */
   function dropRemote(rec) {
     rec.present = false;
     for (let i = 0; i < N; i++) if (treatRows[i].cooRec === rec) endCoo(treatRows[i]);
@@ -246,6 +250,7 @@ export function createMarketLive(scene, area, opts = {}) {
     }
   }
 
+  /** @param {number} dt @param {number} clock */
   function frame(dt, clock) {
     rhythm(clock);
     cats.readCats(dt);
@@ -276,10 +281,14 @@ export function createMarketLive(scene, area, opts = {}) {
     keepers,
     groups,
     treats: 0,
+    /** @param {import('./types/walkdeps.js').LiveSession | null} s */
     actionFor(s) { return disposed ? null : treats.actionFor(s); },
+    /** @param {{ kind?: string, stall?: unknown } | null} action @param {import('./types/walkdeps.js').LiveSession | null} s @param {{ dropHeld?: () => void }} [opts] */
     act(action, s, opts) { return disposed ? false : treats.act(action, s, opts); },
+    /** @param {import('./types/walkdeps.js').LiveRemote} remote @param {string} itemId */
     remotePick(remote, itemId) { return disposed ? false : treats.remotePick(remote, itemId); },
     // a walk picked up again: the tally is the treats this walk already paid for
+    /** @param {{ entries?: () => unknown } | null | undefined} log */
     restore(log) {
       let n = 0;
       const got = typeof log?.entries === 'function' ? log.entries() : null;
@@ -289,6 +298,7 @@ export function createMarketLive(scene, area, opts = {}) {
       }
       live.treats = n;
     },
+    /** @param {number} dt @param {number} t @param {{ cat?: THREE.Object3D | null, player?: import('./types/walkdeps.js').LivePlayer | null, session?: import('./types/walkdeps.js').LiveSession | null } | null} [ctx] */
     update(dt, t, ctx) { // eslint-disable-line no-unused-vars
       if (disposed) return;
       seen.cat = ctx?.cat ?? null;

@@ -8,6 +8,8 @@ import { safeRemoteName } from './net.js';
 import { keepOutPoint } from './keepout.js';
 import { groundOf, leanOnGround } from './ground.js';
 
+/** @typedef {{ playerId?: string, petName: string, breed: string, group: THREE.Group, tag: ReturnType<typeof makeNameTag>, home: THREE.Vector3, target: THREE.Vector3 | null, state: string, pose: string, timer: number, greeted: boolean, hasGift: boolean, foundGift: { x: number, z: number } | null }} Ghost */
+
 const WANDER_SPEED = 1.1; // ghosts amble slower than strays — they're just visiting
 
 /**
@@ -21,10 +23,12 @@ const WANDER_SPEED = 1.1; // ghosts amble slower than strays — they're just vi
  * have been chosen no further rolls happen (remaining friends are simply
  * never visited that walk, not "rolled and rejected").
  */
+/** @template {{ greets?: number }} F @param {() => number} rng @param {F[]} friends @returns {F[]} */
 export function rollGhosts(rng, friends) {
+  /** @type {typeof friends} */
   const chosen = [];
   for (const friend of friends) {
-    if (!friend || !(friend.greets >= 1)) continue;
+    if (!friend || !((friend.greets ?? 0) >= 1)) continue;
     if (rng() < 1 / 3) {
       chosen.push(friend);
       if (chosen.length >= 4) break;
@@ -40,11 +44,12 @@ export function rollGhosts(rng, friends) {
 // unrecognized breed falls back to 'tabby' rather than handing buildCat a
 // key it doesn't know (which throws), and petName is whitelisted the same
 // way remote co-walk names are (net.js's safeRemoteName).
+/** @param {{ breed: string, petName: string, accessories?: object, greets?: number, playerId: string }} raw */
 function sanitizeGhostProfile(raw) {
   const breed = Object.prototype.hasOwnProperty.call(PERSONALITIES, raw?.breed) ? raw.breed : 'tabby';
   const petName = safeRemoteName(raw?.petName);
   const accessories = raw?.accessories && typeof raw.accessories === 'object' ? raw.accessories : {};
-  const greets = Number.isFinite(raw?.greets) ? raw.greets : 0;
+  const greets = Number.isFinite(raw?.greets) ? /** @type {number} */ (raw.greets) : 0;
   return { playerId: raw?.playerId, petName, breed, accessories, look: wireLook(accessories), greets };
 }
 
@@ -58,9 +63,11 @@ function sanitizeGhostProfile(raw) {
  * ghosts don't react to the player's toy/speed/stalking the way strays do,
  * they're atmosphere until you walk up and greet them).
  */
+/** @param {THREE.Scene} scene @param {Parameters<typeof groundOf>[0]} area @param {Parameters<typeof sanitizeGhostProfile>[0][]} profiles @param {() => number} [rng] @param {{ ground?: ReturnType<typeof groundOf>, wanderRng?: () => number, gift?: { x: number, z: number } | null }} [opts] */
 export function createGhosts(scene, area, profiles, rng = Math.random, opts = {}) {
   // Bigger areas: ghosts are placed and wander on the frozen core.
   const b = area.core ?? area.bounds;
+  /** @type {Ghost[]} */
   const ghosts = [];
   // Gorge part 1 (R9): ghosts stand on the walk's ground and stop at rims.
   const ground = opts?.ground ?? groundOf(area);
@@ -82,8 +89,9 @@ export function createGhosts(scene, area, profiles, rng = Math.random, opts = {}
   // is what these rolls used to be. Ghosts visit solo walks only, so there is
   // no co-walker to agree with.
   const wanderRng = typeof opts?.wanderRng === 'function' ? opts.wanderRng : Math.random;
-  const gift = opts?.gift && Number.isFinite(opts.gift.x) && Number.isFinite(opts.gift.z)
-    ? opts.gift
+  const optGift = opts?.gift;
+  const gift = optGift && Number.isFinite(optGift.x) && Number.isFinite(optGift.z)
+    ? optGift
     : null;
 
   for (const raw of profiles) {
@@ -107,10 +115,10 @@ export function createGhosts(scene, area, profiles, rng = Math.random, opts = {}
     // never change how the remaining ghosts are placed.
     const rx = THREE.MathUtils.lerp(b.minX * 0.7, b.maxX * 0.7, rng());
     const rz = THREE.MathUtils.lerp(b.minZ * 0.7, b.maxZ * 0.7, rng());
-    const carriesGift = gift && ghosts.length === 0;
+    const carriesGift = gift && ghosts.length === 0 ? gift : null;
     // Kept out of the area's keep-out (keepout.js), the gift spot included;
     // it draws nothing, so the other ghosts land where they always did.
-    const { x, z } = keepOutPoint(area, carriesGift ? gift.x : rx, carriesGift ? gift.z : rz);
+    const { x, z } = keepOutPoint(area, carriesGift ? carriesGift.x : rx, carriesGift ? carriesGift.z : rz);
     group.position.set(x, ground.y(x, z), z);
     group.rotation.y = rng() * Math.PI * 2;
 
@@ -152,7 +160,7 @@ export function createGhosts(scene, area, profiles, rng = Math.random, opts = {}
       hasGift: profile.greets >= 6 && rng() < 0.3,
       // v18 Gift Paws — the gift THIS player left, which this ghost found.
       // Cleared by game/interactions.js the moment it is handed over.
-      foundGift: carriesGift ? gift : null,
+      foundGift: carriesGift,
     });
   }
 
@@ -160,7 +168,9 @@ export function createGhosts(scene, area, profiles, rng = Math.random, opts = {}
     get list() {
       return ghosts;
     },
+    /** @param {THREE.Vector3} pos @param {number} maxDist */
     nearest(pos, maxDist) {
+      /** @type {Ghost | null} */
       let best = null;
       let bestD = maxDist;
       for (const g of ghosts) {
@@ -173,6 +183,7 @@ export function createGhosts(scene, area, profiles, rng = Math.random, opts = {}
       }
       return best;
     },
+    /** @param {Ghost} ghost @param {{ x: number, z: number }} fromPos */
     greet(ghost, fromPos) {
       ghost.state = 'greet';
       ghost.timer = 3;
@@ -183,6 +194,7 @@ export function createGhosts(scene, area, profiles, rng = Math.random, opts = {}
     dispose() {
       for (const g of ghosts) scene.remove(g.group);
     },
+    /** @param {number} dt @param {number} t */
     update(dt, t) {
       for (const g of ghosts) {
         if (g.state === 'greet') {

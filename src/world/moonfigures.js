@@ -15,23 +15,25 @@ const _t2 = new THREE.Vector3();
 
 // A builder of quads. line(p, q, n, width) and dot(p, n, size) push into the arrays; part(key) marks where a named range starts and ends.
 function createQuads() {
+  /** @type {number[]} */
   const pos = [];
+  /** @type {Record<string, number[]>} */
   const ranges = {};
   const stars = new Set(); // the indices of the quads that are stars (lit a little brighter than the lines)
   let open = /** @type {{ key: string, at: number } | null} */ (null);
-  const quad = (p0, p1, p2, p3, star = false) => { if (star) stars.add(pos.length / 18); for (const p of [p0, p1, p2, p0, p2, p3]) pos.push(p.x, p.y, p.z); };
+  const quad = (/** @type {THREE.Vector3} */ p0, /** @type {THREE.Vector3} */ p1, /** @type {THREE.Vector3} */ p2, /** @type {THREE.Vector3} */ p3, star = false) => { if (star) stars.add(pos.length / 18); for (const p of [p0, p1, p2, p0, p2, p3]) pos.push(p.x, p.y, p.z); };
   return {
-    part(key) {
+    part(/** @type {string | null} */ key) {
       if (open) ranges[open.key] = [open.at, pos.length / 3 - open.at];
       open = key ? { key, at: pos.length / 3 } : null;
     },
-    line(p, q, n, width) {
+    line(/** @type {THREE.Vector3} */ p, /** @type {THREE.Vector3} */ q, /** @type {THREE.Vector3} */ n, /** @type {number} */ width) {
       _s.subVectors(q, p).cross(n);
       if (_s.lengthSq() < 1e-12) return;
       _s.normalize().multiplyScalar(width / 2);
       quad(p.clone().sub(_s), p.clone().add(_s), q.clone().add(_s), q.clone().sub(_s));
     },
-    dot(p, n, size) {
+    dot(/** @type {THREE.Vector3} */ p, /** @type {THREE.Vector3} */ n, /** @type {number} */ size) {
       _t1.set(0, 1, 0);
       if (Math.abs(n.y) > 0.95) _t1.set(1, 0, 0);
       _t1.cross(n).normalize().multiplyScalar(size / 2);
@@ -53,6 +55,8 @@ function createQuads() {
 
 // The quad triangles of one segment are 6 vertices; a star is 6 vertices; ranges say which vertices belong to which picture and which are
 // stars (the second list: a star's vertices are lit brighter than a line's).
+/** @typedef {ReturnType<typeof createQuads>} Quads */
+/** @param {Quads} Q @param {THREE.Vector3[]} pts @param {(p: THREE.Vector3) => THREE.Vector3} n @param {number} width @param {number} size */
 function chain(Q, pts, n, width, size, closed = false) {
   for (let i = 0; i + 1 < pts.length; i++) Q.line(pts[i], pts[i + 1], n(pts[i]), width);
   if (closed && pts.length > 2) Q.line(pts[pts.length - 1], pts[0], n(pts[0]), width);
@@ -64,8 +68,8 @@ function chain(Q, pts, n, width, size, closed = false) {
 export function skyFigureGeometry(radius = 280, lineW = 1.1, starS = 3.2) {
   const Q = createQuads();
   const dir = { x: 0, y: 0, z: 0 };
-  const at = (s) => { skyDir(s.b, s.e, dir); return new THREE.Vector3(dir.x, dir.y, dir.z).multiplyScalar(radius); };
-  const facing = (p) => p.clone().normalize().negate();
+  const at = (/** @type {{ b: number, e: number }} */ s) => { skyDir(s.b, s.e, dir); return new THREE.Vector3(dir.x, dir.y, dir.z).multiplyScalar(radius); };
+  const facing = (/** @type {THREE.Vector3} */ p) => p.clone().normalize().negate();
   CONSTELLATIONS.forEach((c, k) => {
     Q.part(`c${k}`);
     chain(Q, c.pts.map((_, i) => at(starSky(c, i))), facing, lineW, starS);
@@ -104,7 +108,7 @@ export function ceilingFigureGeometry(R = 4.0, m = 1.05, lineW = 0.05, starS = 0
     const py = Math.sqrt(Math.max(0.01, R * R - px * px - pz * pz));
     return new THREE.Vector3(px, py, pz);
   };
-  const facing = (p) => p.clone().normalize().negate();
+  const facing = (/** @type {THREE.Vector3} */ p) => p.clone().normalize().negate();
   chain(Q, GREAT_CAT.outline.map(onDome), facing, lineW, starS, true);
   chain(Q, GREAT_CAT.tail.map(onDome), facing, lineW, starS);
   for (const e of GREAT_CAT.eyes) { const p = onDome(/** @type {any} */ (e)); Q.dot(p, facing(p), starS * 1.5); }
@@ -112,8 +116,11 @@ export function ceilingFigureGeometry(R = 4.0, m = 1.05, lineW = 0.05, starS = 0
 }
 
 // Several figure geometries as ONE (one mesh, one draw): each part's ranges are kept under its prefix + its own key ('t' + 'c0' -> 'tc0').
+/** @param {[string, THREE.BufferGeometry][]} parts */
 export function mergeFigures(parts) {
+  /** @type {number[]} */
   const pos = [];
+  /** @type {Record<string, number[]>} */
   const ranges = {};
   const stars = new Set();
   let at = 0;
@@ -133,6 +140,7 @@ export function mergeFigures(parts) {
 }
 
 // setLevel(geo, key, k): light the figure's range to level k (0 dark, 1 full). Stars are lit a little brighter than their lines.
+/** @param {THREE.BufferGeometry} geo @param {string} key @param {number} k */
 export function setLevel(geo, key, k) {
   const r = geo.userData.ranges?.[key];
   if (!r) return;

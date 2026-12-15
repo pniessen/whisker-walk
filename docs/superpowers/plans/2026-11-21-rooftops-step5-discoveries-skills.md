@@ -49,7 +49,7 @@
   - "Still" means her spot moved less than 0.05 m that frame; a nap is still.
   - Why: each discovery is a place she gets to, and the trigger is being there the way the spec says (stands, sits, looks). The radii come from each roof's size.
   - Cost if wrong: one number to tune per row.
-- **R4. The words:** short, for a 9-year-old, the same in both word sets (no series words, and "someone", never a person word). Phrase ids `roofs.page.<id>.name`, `roofs.page.<id>.hint`, `roofs.find.<id>`:
+- **R4. The words:** short, for a young reader, the same in both word sets (no series words, and "someone", never a person word). Phrase ids `roofs.page.<id>.name`, `roofs.page.<id>.hint`, `roofs.find.<id>`:
 
   | id | page name | page hint (shown before it is found) | first-find line |
   |---|---|---|---|

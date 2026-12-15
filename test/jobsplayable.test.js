@@ -1,6 +1,7 @@
 // How many jobs a REAL walk offers in each place, with jobs on (job sets: every job is there to be noticed, one at a time). test/jobset.test.js counts the registry's rows; this counts
 // what a walk lays out: the troubles of the place's Big Jobs, the world's own jobs and today's errand (jobs/card.js offeredJobs). A world that sits one of them out for the whole
 // walk fails here.
+import { eachRow } from './helpers/eachrow.js';
 import { describe, it, expect, beforeAll, beforeEach, afterAll } from 'vitest';
 import { walkHarness, areas, fakeDocument } from './helpers/walkharness.js';
 import { JOB_PLACES, STORY_DONE_STEP } from '../src/jobs/jobflag.js';
@@ -26,7 +27,8 @@ beforeEach(() => { globalThis.document = fakeDocument(); });
 afterAll(() => { delete globalThis.location; });
 
 describe('the jobs a real walk offers', () => {
-  it.each(JOB_PLACES)('%s', async (place) => {
+  it('every place offers its jobs on a real walk', () => eachRow(JOB_PLACES, String, async (place) => {
+    globalThis.document = fakeDocument(); // (a fresh page for each place)
     const { w, getSession } = walkHarness({ save: storiesTold });
     await w.startWalkWhenReady({ areaOverride: place });
     const session = getSession();
@@ -40,7 +42,7 @@ describe('the jobs a real walk offers', () => {
     expect(errands).toEqual(['race', 'lend'].filter((k) => errandsFor(place).includes(k)).map((k) => `errand-${k}`));
     expect(ids.length + errands.length, [...ids, ...errands].join(', ')).toBeGreaterThanOrEqual(3);
     w.endWalk();
-  }, 60000);
+  }), 600000);
   // While the Odd Sock Mystery is under way the glasses job (it borrows the yard dog) sits out: the story, two jobs and the errands.
   it('the Neighbourhood during its story', async () => {
     const { w, getSession } = walkHarness({ save: (p) => { p.state.tutorial = { ...(p.state.tutorial ?? {}), first: 'done', camp: 'done' }; p.setArea('neighborhood'); } });

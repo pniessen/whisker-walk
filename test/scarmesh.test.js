@@ -445,7 +445,8 @@ describe('scar mesh', () => {
       flat.scale.setScalar(1);
       animateCat(flat, 'rearUp', 0.7, 0, false);
       flat.updateMatrixWorld(true);
-      const worst = pokes(flat).standing;
+      const { standing: worst, tested, hit } = pokes(flat);
+      expect(hit, `${name} ${simple} torso hits of ${tested}`).toBeGreaterThan(tested / 2);
       // Task 1's rearUp baseline (-0.0001 tabby, 0.0031 digit) + 0.002, floor 0.005.
       expect(worst, `${name} ${simple} back`).toBeLessThanOrEqual(0.005);
     }

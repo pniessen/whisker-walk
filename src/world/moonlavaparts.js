@@ -16,22 +16,24 @@ import * as L from './moonlava.js';
 import * as P from './moonplan.js';
 import { paint, at, box, cyl } from './moonparts.js';
 
+/** @typedef {{ W: number, H: number, R: number, Hc: number }} Section */
+/** @typedef {ReturnType<typeof import('./moonparts.js').createKit>} Kit */
 export const LAVA_COL = Object.freeze({ rock: 0x8d8894, rockHi: 0xa6a1ac, rim: 0x9b95a3, inner: 0x4b4562, floor: 0x6c6784, ped: 0x7d7894, ledge: 0x9b9899, ledgeTop: 0xb4b2b1, socket: 0xb690ff });
 const CRYSTAL_COL = Object.freeze([0x59f2e0, 0xa98bff, 0xe4fff8, 0x6fd0ff]);
 const SEG = 14; // arch segments (a half turn)
 const STEP = 0.6; // m between stations
 
-const smooth = (t) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t));
+const smooth = (/** @type {number} */ t) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t));
 const _c = new THREE.Color();
 
 // A station at arc length s: where it stands and which way the way runs (past the room's middle it runs straight west).
-export function station(s) {
+export function station(/** @type {number} */ s) {
   if (s <= L.S_CHAMBER) return L.pathAt(s);
   return { x: L.CHAMBER.x + (L.S_CHAMBER - s) * 1, z: L.CHAMBER.z, tx: -1, tz: 0 };
 }
 
 // The cross-section at s for a family (inner or outer): the tube's half width W and height H, the room's radius R and height Hc.
-export function profile(s, { W, H, R, Hc }) {
+export function profile(/** @type {number} */ s, /** @type {Section} */ { W, H, R, Hc }) {
   const u = (s - L.S_CHAMBER) / R;
   if (u >= 1) return { w: 0, h: 0 };
   const circ = R * Math.sqrt(Math.max(0, 1 - u * u));
@@ -43,22 +45,22 @@ export function profile(s, { W, H, R, Hc }) {
 export const INNER = Object.freeze({ W: L.TUBE.shellW, H: L.TUBE.shellH, R: L.CHAMBER.shellR, Hc: L.CHAMBER.shellH });
 export const OUTER = Object.freeze({ W: L.TUBE.outerW, H: L.TUBE.outerH, R: L.CHAMBER.outerR, Hc: L.CHAMBER.outerH });
 
-function stations(prof, end) {
+function stations(/** @type {Section | ((s: number) => { w: number, h: number })} */ prof, /** @type {number} */ end) {
   const list = [];
   for (let s = L.S_MOUTH; s < end - 1e-6; s += STEP) list.push(s);
   list.push(end);
-  const pf = typeof prof === 'function' ? prof : (s) => profile(s, prof);
+  const pf = typeof prof === 'function' ? prof : (/** @type {number} */ s) => profile(s, prof);
   return list.map((s) => ({ s, ...station(s), ...pf(s) }));
 }
 // The massif's own profile: the tube's rim at the mouth swelling to the hump (world/moonlava.js rockHalf), the room's dome beyond.
-export const outerProfile = (s) => {
+export const outerProfile = (/** @type {number} */ s) => {
   const p = profile(s, OUTER);
   if (s >= L.S_ROOM) return p;
   return { w: Math.min(p.w, L.rockHalf(s)), h: Math.min(p.h, L.rockHeight(s)) };
 };
 
 // One sweep: rows of cross-section points along the way. `col(x, y, z, a)` gives each vertex its colour; `lump` is a bump (metres) added to the outward direction.
-function sweep(prof, end, col, lump = 0) {
+function sweep(/** @type {Section | ((s: number) => { w: number, h: number })} */ prof, /** @type {number} */ end, /** @type {(x: number, y: number, z: number, a: number) => number[]} */ col, lump = 0) {
   const rows = stations(prof, end);
   const n = SEG + 1;
   const pos = new Float32Array(rows.length * n * 3);
@@ -104,12 +106,14 @@ function sweep(prof, end, col, lump = 0) {
 }
 
 // The mouth's face: the ring between the outer arch and the inner arch at the mouth's plane (it faces east, toward the plain).
-function mouthFace(outer, inner, hex) {
+function mouthFace(/** @type {{ pos: Float32Array }} */ outer, /** @type {{ pos: Float32Array }} */ inner, /** @type {number} */ hex) {
+  /** @type {number[]} */
   const pos = [];
+  /** @type {number[]} */
   const col = [];
   _c.setHex(hex);
-  const o = (j) => [outer.pos[j * 3], outer.pos[j * 3 + 1], outer.pos[j * 3 + 2]];
-  const q = (j) => [inner.pos[j * 3], inner.pos[j * 3 + 1], inner.pos[j * 3 + 2]];
+  const o = (/** @type {number} */ j) => [outer.pos[j * 3], outer.pos[j * 3 + 1], outer.pos[j * 3 + 2]];
+  const q = (/** @type {number} */ j) => [inner.pos[j * 3], inner.pos[j * 3 + 1], inner.pos[j * 3 + 2]];
   for (let j = 0; j < SEG; j++) {
     const quad = [o(j), q(j), o(j + 1), q(j + 1)];
     for (const v of [quad[0], quad[2], quad[1], quad[1], quad[2], quad[3]]) { pos.push(...v); col.push(_c.r, _c.g, _c.b); }
@@ -128,11 +132,11 @@ function mouthFace(outer, inner, hex) {
   return g;
 }
 
-const flat = (hex, k = 1) => { _c.setHex(hex); return [_c.r * k, _c.g * k, _c.b * k]; };
+const flat = (/** @type {number} */ hex, k = 1) => { _c.setHex(hex); return [_c.r * k, _c.g * k, _c.b * k]; };
 
 // drawMassif() -> Mesh (lit stone). A hump with a lighter crown and darker foot; the mouth's face is a paler rim.
 export function massifGeometry() {
-  const noise = (x, z) => 0.5 + 0.5 * Math.sin(x * 0.7 + z * 1.3) * Math.cos(z * 0.9 - x * 0.4);
+  const noise = (/** @type {number} */ x, /** @type {number} */ z) => 0.5 + 0.5 * Math.sin(x * 0.7 + z * 1.3) * Math.cos(z * 0.9 - x * 0.4);
   const sw = sweep(outerProfile, L.S_CHAMBER + L.CHAMBER.outerR, (x, y, z) => {
     const top = Math.min(1, y / 4.6);
     const strata = 1 + 0.07 * Math.sin(y * 5.5 + noise(x, z) * 3); // (beauty round 6) layered bands up the hump, and the dust drifted round its foot
@@ -146,7 +150,7 @@ export function massifGeometry() {
   return g;
 }
 
-export function drawMassif(materials) {
+export function drawMassif(/** @type {{ stone: THREE.Material }} */ materials) {
   const m = new THREE.Mesh(massifGeometry(), materials.stone);
   m.name = 'moon:massif';
   // (a caster would cost a draw in the shadow pass wherever it is near the camera: the Moon's frame has none to spare; the massif's east face is in its own shade and the sun is in the south-west)
@@ -180,9 +184,11 @@ export function drawCave() {
 function floorGeometry() {
   const rows = stations(INNER, L.S_CHAMBER + L.CHAMBER.shellR - 0.1);
   const cols = 6;
+  /** @type {number[]} */
   const pos = [];
+  /** @type {number[]} */
   const col = [];
-  const pt = (r, c) => {
+  const pt = (/** @type {{ w: number, x: number, z: number, tx: number, tz: number }} */ r, /** @type {number} */ c) => {
     const lat = (c / cols - 0.5) * 2 * Math.max(r.w, 0.01);
     const x = r.x - r.tz * lat;
     const z = r.z + r.tx * lat;
@@ -212,9 +218,10 @@ function floorGeometry() {
 }
 
 // One cluster: three tapering six-sided prisms leaning out a little, dark at the foot and bright at the tip (a glow without a light).
-function clusterGeometry(q) {
+function clusterGeometry(/** @type {(typeof L.CRYSTALS)[number]} */ q) {
+  /** @type {THREE.BufferGeometry[]} */
   const parts = [];
-  const prism = (dx, dz, h, r, tilt, hex) => {
+  const prism = (/** @type {number} */ dx, /** @type {number} */ dz, /** @type {number} */ h, /** @type {number} */ r, /** @type {number} */ tilt, /** @type {number} */ hex) => {
     const g = new THREE.CylinderGeometry(0.015, r, h, 6, 1, true);
     g.translate(0, h / 2, 0);
     g.rotateZ(tilt);
@@ -266,7 +273,7 @@ export function drawFill() {
 
 // ---- stone in the Moon's kit: the Old Dish's ledge and the Core's third socket --------------------------------------------------
 
-export function drawLavaKit(kit, M, B) {
+export function drawLavaKit(/** @type {Kit} */ kit, /** @type {{ stone: THREE.Material, glow: THREE.Material, paint: THREE.Material }} */ M, /** @type {{ coreglow: THREE.Material }} */ B) {
   const D = P.DISH_LEDGE;
   const g = P.moonY(D.x, D.z);
   kit.put('stone', M.stone, paint(new THREE.CylinderGeometry(D.r * 0.88, D.r * 1.12, D.y + 0.6, 9).translate(D.x, g + (D.y - 0.6) / 2, D.z), LAVA_COL.ledge));

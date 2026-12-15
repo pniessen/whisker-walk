@@ -55,7 +55,7 @@ const FLAG = Object.freeze({
       handoff: { sight: 'A boy on the beach points up toward the pier and calls, pale rings spreading from him', at: at2(KID_START), sound: 'call', actor: { who: 'kid', act: 'show', to: at2(PIER_FOOT) } },
       beacon: { sight: 'the boy runs a few steps up the sand toward the pier, and far off on the pier a gull cries, a red flag glinting in its beak', at: FLAG_AT, sound: 'gull', actor: { who: 'kid', act: 'walkTo', to: at2(KID_RUN) } },
       notice: { x: KID_START.x, y: 1, z: KID_START.z }, state: 'she is at the foot of the pier, and the gull is on its post up ahead', stamp: '🏖️',
-      kidSays: 'A boy is pointing at the pier, and a gull is crying out there with a red flag in its beak! I go to the pier.',
+      kidSays: 'Go to the gull out on the pier.',
       fx: ['callring', 'seaside-crates'],
     },
     { // 2. the gull sits on its post and turns its head, slowly: down the deck at her, then out to sea. Fish crates on the deck to hide behind.
@@ -64,7 +64,7 @@ const FLAG = Object.freeze({
       handoff: { sight: 'The gull on the post has the flag in its beak and slowly turns its head; a pale cone on the deck shows where it looks', at: GULL_AT, sound: 'gull', actor: { who: 'eyes', act: 'call' } },
       beacon: { sight: 'a glint on the red flag in the gull\'s beak, and a stack of fish crates on the deck to creep behind', at: FLAG_AT },
       notice: { x: POST.x, y: POST.y + 0.4, z: POST.z }, state: 'she is right under the gull and it never saw her', stamp: '🤫',
-      kidSays: 'The gull is watching the pier. I creep behind the crates when it looks away, then sneak up close!',
+      kidSays: 'Creep up while the gull looks away.',
       fx: ['seaside-crates'],
     },
     { // 3. it hops down from the post and bolts along the deck with the flag; stalk and pounce, and it lets go (never hurt)
@@ -73,7 +73,7 @@ const FLAG = Object.freeze({
       handoff: { sight: 'The gull flaps down from the post onto the deck with the flag in its beak and squawks at her', at: { x: HUNT[0].x, y: DECK_Y, z: HUNT[0].z }, sound: 'gull', actor: { who: 'gull', act: 'call' } },
       beacon: { sight: 'a sparkle on the gull with the flag, which bolts along the deck whenever she comes near; far off on the beach the boy runs up toward the pier', at: { x: HUNT[0].x, y: DECK_Y + 0.7, z: HUNT[0].z } },
       notice: { x: HUNT[0].x, y: DECK_Y + 0.3, z: HUNT[0].z }, state: 'she has caught the gull; it lets go of the flag and flies off', stamp: '🐾',
-      kidSays: 'The gull ran along the pier with the flag! I sneak up and pounce, and it lets go and flies away.',
+      kidSays: 'Creep close, then {act} to catch the gull.',
       fx: ['seaside-crates', 'seaside-chase', 'seaside-boy'],
     },
     { // 4. the flag in her mouth, back along the pier and up the beach to the mound; the boy jumps and waves
@@ -81,7 +81,7 @@ const FLAG = Object.freeze({
       handoff: { sight: 'The gull drops the flag on the deck and flaps away over the sea; the boy at the pier\'s landward end jumps up and down and waves', at: at2(KID_WAVE), sound: 'call', actor: { who: 'kid', act: 'call' } },
       beacon: { sight: 'a sparkle on the flag lying on the deck, and the boy waving to her, pale rings spreading from him; once she has the flag he trots back up the beach to his sand mound, waiting when she falls back', at: { x: HUNT[0].x, y: DECK_Y + 0.3, z: HUNT[0].z }, sound: 'call', soundAt: at2(KID_WAVE), actor: { who: 'kid', act: 'call' } }, // (his call sounds from where he stands, the pier's landward end, not from the flag)
       notice: { x: CASTLE.x, y: 0.6, z: CASTLE.z }, state: 'the flag is back at the sand castle', stamp: '🚩',
-      kidSays: 'The flag is on the pier, and the boy is waving! I pick it up and follow him back to his sand castle.',
+      kidSays: '{Act} to pick up the flag. Follow the boy back.',
       fx: ['seaside-crates', 'seaside-drop', 'callring'],
     },
   ],
@@ -111,7 +111,7 @@ const LUNCH = Object.freeze({
       handoff: { sight: 'The fisherman at the pier\'s far end points out at the water, and gulls turn in the air over one spot', at: FISHER_AT, sound: 'gull', actor: { who: 'fisher', act: 'show', to: at2(LUNCH_BAG) } },
       beacon: { sight: 'gulls wheeling over a small bag on the waves, a glint on it, and the fisherman still pointing', at: BAG_SPARK, spot: BAG_LIGHT, sound: 'gull', actor: { who: 'fisher', act: 'call' } },
       notice: { x: FISHER.x, y: DECK_Y + 1.2, z: FISHER.z }, state: 'she is on the pier by the fisherman, and he is pointing at the water', stamp: '🎣',
-      kidSays: 'The fisherman is pointing at the sea, and the gulls are all circling one spot! I look where he points.',
+      kidSays: 'Go where the fisherman points, by the gulls.',
       fx: ['seaside-bag', 'spot'],
     },
     { // 2. out into the shallows (paws wet) to the floating bag
@@ -119,7 +119,7 @@ const LUNCH = Object.freeze({
       handoff: { sight: 'A small bag bobs on the waves in the shallows, bright, and the gulls wheel over it', at: BAG_SPARK, sound: 'gull', actor: { who: 'fisher', act: 'call' } },
       beacon: { sight: 'a glint on the bobbing bag, the gulls circling, and the shallows leading out to it', at: BAG_SPARK, spot: BAG_LIGHT, actor: { who: 'fisher', act: 'call' } },
       notice: { x: LUNCH_BAG.x, y: 0.5, z: LUNCH_BAG.z }, state: 'she is wading in the shallows by the bag', stamp: '💦',
-      kidSays: 'The bag is bobbing in the shallow water, with the gulls over it. I wade in after it, paws wet!',
+      kidSays: 'Wade into the water to the bag.',
       fx: ['seaside-bag', 'spot'],
     },
     { // 3. take the bag
@@ -127,7 +127,7 @@ const LUNCH = Object.freeze({
       handoff: { sight: 'The lunch bag bobs right in front of her, a bright glint on it', at: BAG_SPARK, sound: 'gull', actor: { who: 'fisher', act: 'call' } },
       beacon: { sight: 'a sparkle on the bag, bobbing on the waves under the circling gulls', at: BAG_SPARK, spot: BAG_LIGHT, actor: { who: 'fisher', act: 'call' } },
       notice: { x: LUNCH_BAG.x, y: 0.4, z: LUNCH_BAG.z }, state: 'the lunch bag is in her mouth', stamp: '🥪',
-      kidSays: 'There is the lunch bag! I pick it up in my mouth.',
+      kidSays: 'Go to the lunch bag and {act} to pick it up.',
       fx: ['seaside-bag', 'spot'],
     },
     { // 4. back to the beach, up the boardwalk and along the pier to the fisherman, hands out
@@ -135,7 +135,7 @@ const LUNCH = Object.freeze({
       handoff: { sight: 'The fisherman waves both arms at the rail, and the planks of the pier run straight out to him from the sand', at: FISHER_AT, sound: 'call', actor: { who: 'fisher', act: 'call' } },
       beacon: { sight: 'the fisherman at the rail with his hands out, waving her on, and a sparkle on him', at: FISHER_AT, sound: 'call', actor: { who: 'fisher', act: 'call' } },
       notice: { x: FISHER.x, y: DECK_Y + 1.2, z: FISHER.z }, state: 'the lunch is back with the fisherman', stamp: '👏',
-      kidSays: 'I have the lunch! I carry it up the pier to the fisherman, who is waving.',
+      kidSays: 'Carry the lunch up the pier to the fisherman.',
     },
   ],
 });
@@ -165,7 +165,7 @@ const BALL = Object.freeze({
       handoff: { sight: 'Two kids who were tossing a ball wave and point down the beach, and the ball bounces away from them', at: KIDS_AT, sound: 'call', actor: { who: 'adult', act: 'show', to: at2(BALL_SNAGS[0]) } },
       beacon: { sight: 'the kids\' arms pointing after a big striped ball that bounces off down the sand, with a little spray of sand', at: ballSpot(BALL_START), sound: 'rattle', actor: { who: 'ball', act: 'walkTo', to: at2(BALL_SNAGS[0]) } },
       notice: { x: KIDS_AT.x, y: 1.2, z: KIDS_AT.z }, state: 'she is by the two kids, and the ball is bouncing away', stamp: '👀',
-      kidSays: 'The kids are pointing, and their big ball is bouncing away down the beach! I run after it.',
+      kidSays: 'Run after the big ball down the beach.',
       fx: ['callring'],
     },
     { // 2. the ball skips to the next snag whenever she rushes; stalked, it wobbles and sits still, and a pounce stops it
@@ -174,7 +174,7 @@ const BALL = Object.freeze({
       handoff: { sight: 'The ball sits against the sand castle, wobbling', at: ballSpot(BALL_SNAGS[0]), sound: 'rattle', actor: { who: 'ball', act: 'call' } },
       beacon: { sight: 'a sparkle on the ball, which skips away down the beach whenever she runs at it, and sits and wobbles when she creeps', at: ballSpot(BALL_SNAGS[0]), actor: { who: 'ball', act: 'call' } },
       notice: { x: BALL_SNAGS[0].x, y: 0.6, z: BALL_SNAGS[0].z }, state: 'she has pounced on the ball and it sits still', stamp: '🐾',
-      kidSays: 'The ball skips away when I run at it! I creep up on it, low, and pounce, and it sits still.',
+      kidSays: 'Creep up low, then {act} to catch the ball.',
       fx: ['seaside-ballfx'],
     },
     { // 3. a gust takes it on to the towels; the kids run down the sand; she follows to the towels, where it stays
@@ -182,7 +182,7 @@ const BALL = Object.freeze({
       handoff: { sight: 'A gust skips the ball on down the beach to the towels, and the kids start running after it', at: ballSpot(BALL_REST), sound: 'rattle', actor: { who: 'adult', act: 'call' } },
       beacon: { sight: 'the ball resting against the towels and the kids running down the sand toward it, waving', at: ballSpot(BALL_REST), sound: 'call', soundAt: at2(BALL_REST), actor: { who: 'kid', act: 'call' } },
       notice: { x: BALL_REST.x, y: 0.6, z: BALL_REST.z }, state: 'she is at the towels, and the kids are running to the ball', stamp: '🏐',
-      kidSays: 'A gust blew the ball to the towels, and the kids are running to it! I go there too.',
+      kidSays: 'Go to the ball by the towels.',
       fx: ['seaside-gust'],
     },
   ],

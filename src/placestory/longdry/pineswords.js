@@ -1,4 +1,4 @@
-// The Pines chapter's lines (pines.js; lazy with it). Short, one toast each, for a 9-year-old. Group, rank and clan words come
+// The Pines chapter's lines (pines.js; lazy with it). Short, one toast each, for a young reader. Group, rank and clan words come
 // from the set in use, so no line here names the series. The start card's "where to go" line is in words.js.
 import { addPhrases, phrase } from '../../clanphrases.js';
 import { rankWord, RANK_KEYS } from '../../wordset.js';

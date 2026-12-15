@@ -12,12 +12,12 @@
 import { phrase } from '../clanphrases.js';
 export { ARRIVED, SCREEN_EDGE, round5, makeView, viewOf, makeArrow, arrowFor, edgePoint, projectPoint, chipSpot } from './guidegeo.js';
 import { round5 } from './guidegeo.js';
-import { nowWords } from '../reefpages.js';
+import { nowWords } from './guidegeo.js';
 export { nowWords };
 
 export const ARCH = Object.freeze({ x: 0, z: 24.5 });
 export const NEAR = 5; // m: within this the carry line says "Give ..."
-// A place is said from where she stands now (ahead / to your left / to your right / behind you, about N m: nowWords in the start-up file reefpages.js); without her position (a test, a first frame) from the arch, facing north.
+// A place is said from where she stands now (ahead / to your left / to your right / behind you, about N m: nowWords in world/guidegeo.js); without her position (a test, a first frame) from the arch, facing north.
 const placeWords = (i, g) => nowWords(g.x, g.z, i.cat ?? ARCH, i.fx ?? 0, i.fz ?? -1);
 
 // What the goal line says. info: { goal: { g: { kind, stone? }, x, z } (lumi.goalNow()), metres: how far the goal is (deliver, heart), step: the saved step, errand: today's errand waits }.

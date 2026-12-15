@@ -12,25 +12,25 @@ const NEAR = 2.6; // farther than this from every road she is on no road: no hop
  * @param {HopRoad[]} roads @param {number} x @param {number} z @param {number} [amp]
  */
 export function hopHeight(roads, x, z, amp = HOP_H) {
-  /** @type {{ road: HopRoad, d: number } | null} */ let best = null;
-  let bd = NEAR;
-  for (const road of roads) {
-    const { pts, cum } = road;
+  /** @type {HopRoad | null} */ let best = null;
+  let at = 0, bd = NEAR; // (how far along the nearest road she is, and how far off it)
+  for (let r = 0; r < roads.length; r++) { // (indexed, no unpacking: this runs every frame and makes no garbage)
+    const road = roads[r], { pts, cum } = road;
     for (let i = 1; i < pts.length; i++) {
-      const [ax, az] = pts[i - 1], [bx, bz] = pts[i];
+      const ax = pts[i - 1][0], az = pts[i - 1][1], bx = pts[i][0], bz = pts[i][1];
       const vx = bx - ax, vz = bz - az, l2 = vx * vx + vz * vz || 1;
       const t = Math.min(1, Math.max(0, ((x - ax) * vx + (z - az) * vz) / l2));
       const dd = Math.hypot(x - (ax + vx * t), z - (az + vz * t));
-      if (dd < bd) { bd = dd; best = { road, d: cum[i - 1] + t * (cum[i] - cum[i - 1]) }; }
+      if (dd < bd) { bd = dd; best = road; at = cum[i - 1] + t * (cum[i] - cum[i - 1]); }
     }
   }
   if (!best) return 0;
-  const ds = best.road.ds;
+  const ds = best.ds;
   let j = 1;
-  while (j < ds.length - 1 && ds[j] < best.d) j++;
+  while (j < ds.length - 1 && ds[j] < at) j++;
   const a = ds[j - 1], b = ds[j];
   if (!(b > a)) return 0;
-  const t = Math.min(1, Math.max(0, (best.d - a) / (b - a)));
+  const t = Math.min(1, Math.max(0, (at - a) / (b - a)));
   return amp * 4 * t * (1 - t);
 }
 
@@ -41,15 +41,15 @@ export function hopHeight(roads, x, z, amp = HOP_H) {
  */
 export function createHopper({ reduced = false } = {}) {
   /** @type {HopRoad[]} */ let roads = [];
-  /** @type {number[] | null} */ let last = null;
+  let lastX = NaN, lastZ = NaN; // where she stood the frame before (nowhere yet: NaN is never "moved")
   let still = 1, k = 0;
   return {
     /** @param {HopRoad[]} r */
     setRoads(r) { roads = r; },
     /** The lift at this spot (call each frame with where she stands). */
     lift(/** @type {number} */ x, /** @type {number} */ z) {
-      if (last && Math.hypot(x - last[0], z - last[1]) > 1e-4) still = 0;
-      last = [x, z];
+      if (Math.hypot(x - lastX, z - lastZ) > 1e-4) still = 0;
+      lastX = x; lastZ = z;
       return reduced ? 0 : hopHeight(roads, x, z) * k;
     },
     /** Time passes; true while the hop is still easing in or out. */

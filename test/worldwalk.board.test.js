@@ -7,6 +7,7 @@ import { CATALOG } from '../src/progression.js';
 import { walkMapModel } from '../src/worldwalk/model.js';
 import { PLAZA_R } from '../src/worldwalk/graph.js';
 import { buildTerrain, createWorldScene, Soup } from '../src/worldwalk/scene.js';
+import { drawLandmark } from '../src/worldwalk/places.js';
 import { buildBoard, spaceDistances, drawPawnBase, freeAngle, segDist, SPACE_STEP, SPACE_TOP } from '../src/worldwalk/board.js';
 import { hopHeight, createHopper, HOP_H } from '../src/worldwalk/boardhop.js';
 import { createDice, dieSoup, topFace } from '../src/worldwalk/boarddice.js';
@@ -38,7 +39,7 @@ describe('the board style\'s budget', () => {
       const m = walkMapModel(save, CATALOG);
       const pawn = new Soup(); drawPawnBase(pawn);
       const total = tris(buildBoard(m).soup) + tris(pawn) + 2 * tris(dieSoup());
-      const today = buildTerrain(m).attributes.position.count / 3;
+      const today = buildTerrain(m, null, null, drawLandmark).attributes.position.count / 3;
       expect(total).toBeLessThanOrEqual(BOARD_TRIANGLES);
       expect(total / today).toBeLessThan(2.25);
     }
@@ -112,7 +113,7 @@ describe('the hop', () => {
     /** @type {import('three').Object3D | null} */ let rig = null;
     const setup = style.setup?.bind(style);
     style.setup = (o) => { rig = o.rig; setup?.(o); };
-    const sc = createWorldScene({ style, createRenderer: () => /** @type {any} */ (fake()) });
+    const sc = createWorldScene({ landmarks: drawLandmark, style, createRenderer: () => /** @type {any} */ (fake()) });
     sc.resize(1280, 720);
     const model = walkMapModel(full(), CATALOG);
     sc.setModel(model);
@@ -132,7 +133,7 @@ describe('the hop', () => {
   });
   it('lifts the cat onto the spaces and her base in the scene', () => {
     const style = createBoardStyle();
-    const sc = createWorldScene({ style, createRenderer: () => /** @type {any} */ (fake()) });
+    const sc = createWorldScene({ landmarks: drawLandmark, style, createRenderer: () => /** @type {any} */ (fake()) });
     sc.setModel(walkMapModel(full(), CATALOG));
     expect(style.catLift).toBeGreaterThan(0);
     const s = sc.style;
@@ -212,7 +213,7 @@ describe('the board in the scene', () => {
     }
   });
   it('today\'s look has no style: no anchors, no taps', () => {
-    const sc = createWorldScene({ createRenderer: () => /** @type {any} */ (fake()) });
+    const sc = createWorldScene({ landmarks: drawLandmark, createRenderer: () => /** @type {any} */ (fake()) });
     sc.setModel(walkMapModel(full(), CATALOG));
     expect(sc.style).toBeNull();
     expect(sc.anchor({ id: 'park' })).toBeNull();

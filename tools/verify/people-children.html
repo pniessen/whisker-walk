@@ -1,0 +1,287 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>How children move and play: mock-up strips</title>
+<!-- THROWAWAY mock-up for docs/superpowers/specs/2026-12-10-people-children-design.md. Not game code.
+     Real figures from the kit (src/people/index.js), dressed from the real spots (the Park's villager at (-8,-22), a
+     Fairground visitor), the real stand/walk/wave poses and the real gaze, and the real cat. The NEW joint numbers
+     (hand-holding, squat, child's wave, skip, run) are set HERE; src/people/pose.js has none of them.
+     Pictures: node scripts/record-page.mjs --url http://localhost:5433/tools/verify/people-children.html
+       --out tools/verify/people-children-pics --shots hold,squat,wave,skip,run --size 1450x520 -->
+<style>
+  html, body { margin: 0; background: #cfd6dc; overflow: hidden; font: 13px/1.3 system-ui, sans-serif; color: #222; }
+  canvas { display: block; }
+  #labels { position: fixed; inset: 0; pointer-events: none; }
+  #labels span { position: absolute; transform: translate(-50%, 0); background: rgba(255,255,255,.92); padding: 2px 6px; border-radius: 4px; text-align: center; font-size: 13px; line-height: 1.25; }
+  #title { position: absolute; left: 10px; top: 8px; font-size: 15px; font-weight: 600; }
+</style>
+</head>
+<body>
+<div id="labels"></div>
+<script type="module">
+  import * as THREE from 'three';
+  import { createPeopleKit, pose, applyPose, createGaze, stepGaze } from '/src/people/index.js';
+  import { buildCat } from '/src/cat/model.js';
+  import { animateCat } from '/src/cat/animator.js';
+
+  const [W, H] = [innerWidth, innerHeight];
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  renderer.setSize(W, H); renderer.setPixelRatio(1);
+  renderer.shadowMap.enabled = true;
+  document.body.prepend(renderer.domElement);
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0xdfe9ee);
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x8a9a70, 1.5));
+  const sun = new THREE.DirectionalLight(0xfff2dc, 2.3);
+  sun.position.set(-4, 8, 6); sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  Object.assign(sun.shadow.camera, { left: -9, right: 9, top: 5, bottom: -5, near: 1, far: 30 });
+  scene.add(sun);
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(60, 40), new THREE.MeshStandardMaterial({ color: 0x8fb065, roughness: 0.95 }));
+  ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
+  const camera = new THREE.PerspectiveCamera(28, W / H, 0.1, 100);
+  const kit = createPeopleKit({ camera });
+
+  // ---- helpers ------------------------------------------------------------
+  const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
+  const rot = (p, n) => p.bones[n].rotation;
+  const sync = (p) => p.figure.updateMatrixWorld(true);
+  function posed(p, mode, o = {}) { pose(p, { mode, t: o.t ?? 0, walked: o.walked ?? 0, reducedMotion: o.still ?? true }); applyPose(p, 1, 0); sync(p); }
+  const SPOTS = { park: { x: -8, z: -22 }, fair: { x: 100 + 3 * 7.3, z: 200 + 3 * 3.1 } };
+
+  // Two-bone arm reach: the middle of hand `L`/`R` to a world point. The elbow bends the way the forearm already does.
+  function reach(p, L, target) {
+    sync(p);
+    const d = p.look.dims, l1 = d.upperArm, l2 = d.forearm + 0.46 * d.hand;
+    const sh = p.bones['upperArm' + L];
+    const t = sh.parent.worldToLocal(target.clone()).sub(sh.position);
+    const dist = Math.min(l1 + l2 - 1e-3, Math.max(Math.abs(l1 - l2) + 1e-3, t.length()));
+    const bend = Math.acos(Math.min(1, Math.max(-1, (dist * dist - l1 * l1 - l2 * l2) / (2 * l1 * l2))));
+    const end = V(0, -l2, 0).applyAxisAngle(V(1, 0, 0), bend).add(V(0, -l1, 0)).normalize();
+    sh.quaternion.setFromUnitVectors(end, t.clone().normalize());
+    rot(p, 'forearm' + L).set(bend, 0, 0);
+    rot(p, 'hand' + L).set(0, 0, 0);
+    sync(p);
+    return Math.max(0, t.length() - (l1 + l2)); // how far short the hand falls
+  }
+  const handPoint = (p, L) => p.bones['hand' + L].localToWorld(V(0, -0.46 * p.look.dims.hand, 0));
+
+  // A pair as the game places it: side by side, 0.65 m middle to middle, facing the same way.
+  function pair(spot, g, side = 1) {
+    const [adult, child] = kit.buildSpot({ ...spot, kind: 'child' }).people;
+    adult.figure.position.set(0, 0, 0); child.figure.position.set(side * 0.65, 0, 0);
+    for (const p of [adult, child]) { p.mesh.castShadow = true; g.add(p.figure); }
+    return { adult, child, side };
+  }
+  const LOG = {};
+  function holdHands({ adult, child, side }, name) {
+    sync(adult); sync(child);
+    const aL = side > 0 ? 'R' : 'L', cL = side > 0 ? 'L' : 'R';
+    const a = adult.bones['upperArm' + aL].getWorldPosition(V()), c = child.bones['upperArm' + cL].getWorldPosition(V());
+    const meet = a.clone().lerp(c, 0.55); meet.y = 0.62 * child.look.height;
+    const sa = reach(adult, aL, meet), sc = reach(child, cL, meet);
+    LOG[name] = { adultShort: sa, childShort: sc, gap: handPoint(adult, aL).distanceTo(handPoint(child, cL)) };
+  }
+
+  // squat, 0..1: both feet stay where they stand, hips down and back, hands to the knees
+  function squat(p, k) {
+    const d = p.look.dims, Lt = d.hipY - d.kneeY, Ls = d.kneeY - d.ankleY, leg = Lt + Ls;
+    posed(p, 'stand');
+    if (k <= 0) return;
+    const h = leg * (1 - 0.6 * k), back = leg * 0.2 * k;
+    const dist = Math.min(leg - 1e-4, Math.hypot(h, back));
+    const thigh = Math.atan2(back, h) + Math.acos(Math.min(1, (Lt * Lt + dist * dist - Ls * Ls) / (2 * Lt * dist)));
+    const knee = Math.PI - Math.acos(Math.max(-1, (Lt * Lt + Ls * Ls - dist * dist) / (2 * Lt * Ls)));
+    for (const L of ['L', 'R']) {
+      const sd = L === 'L' ? -1 : 1;
+      rot(p, 'thigh' + L).set(thigh, 0, sd * 0.12 * k);
+      rot(p, 'shin' + L).set(-knee, 0, 0);
+      rot(p, 'foot' + L).set(knee - thigh, 0, -sd * 0.12 * k);
+    }
+    p.bones.pelvis.position.y -= leg - h;
+    p.bones.pelvis.position.z += back;
+    rot(p, 'chest').x = -0.32 * k; rot(p, 'neck').x = 0.14 * k; rot(p, 'head').x = 0.1 * k;
+    sync(p);
+    if (k >= 0.7) for (const L of ['L', 'R']) {
+      const knee3 = p.bones['shin' + L].getWorldPosition(V()); knee3.y += d.shR[0] + 0.02;
+      reach(p, L, knee3);
+    }
+  }
+
+  // the child's wave: the arm high and swinging whole, up on the toes (hand `R`, or `L` when the right is held)
+  function childWave(p, s, hand = 'R') {
+    const sd = hand === 'R' ? 1 : -1;
+    posed(p, 'stand');
+    rot(p, 'upperArm' + hand).set(0.15, 0, sd * (2.55 + 0.32 * s));
+    rot(p, 'forearm' + hand).set(0, 0, sd * (0.35 + 0.3 * s));
+    rot(p, 'hand' + hand).set(0, -sd * Math.PI / 2, 0);
+    rot(p, 'head').z = -0.1 * sd;
+    const up = 0.022 * (1 - Math.abs(s) * 0.5);
+    p.bones.pelvis.position.y += up;
+    for (const L of ['L', 'R']) rot(p, 'foot' + L).x -= 0.3;
+    sync(p);
+  }
+
+  // skip: the walk's shoulders, with a step then a hop on the same foot, the other knee up. air in metres.
+  function skip(p, lead, hop) {
+    posed(p, 'stand');
+    const up = lead, down = lead === 'L' ? 'R' : 'L';
+    const set = (j, x, z = 0) => rot(p, j).set(x, 0, z);
+    set('thigh' + up, hop ? 1.15 : 0.55); set('shin' + up, hop ? -1.5 : -0.35); set('foot' + up, hop ? 0.1 : 0.3);
+    set('thigh' + down, hop ? -0.12 : -0.45); set('shin' + down, hop ? -0.12 : -0.55); set('foot' + down, hop ? -0.35 : 0.2);
+    set('upperArm' + up, -0.65, up === 'L' ? -0.18 : 0.18); set('upperArm' + down, 0.85, down === 'L' ? -0.18 : 0.18);
+    set('forearm' + up, 0.35); set('forearm' + down, 0.75);
+    rot(p, 'chest').set(-0.06, 0, 0);
+    if (hop) p.bones.pelvis.position.y += 0.09;
+    sync(p);
+  }
+
+  // run: leant forward, elbows bent, a flight between steps
+  function run(p, lead, flight) {
+    posed(p, 'stand');
+    const a = lead, b = lead === 'L' ? 'R' : 'L';
+    const set = (j, x, z = 0) => rot(p, j).set(x, 0, z);
+    set('thigh' + a, flight ? 0.95 : 0.5); set('shin' + a, flight ? -1.0 : -0.4); set('foot' + a, 0.15);
+    set('thigh' + b, flight ? -0.5 : -0.15); set('shin' + b, flight ? -1.15 : -1.35); set('foot' + b, 0.3);
+    set('upperArm' + a, -0.55, a === 'L' ? -0.12 : 0.12); set('upperArm' + b, 0.75, b === 'L' ? -0.12 : 0.12);
+    set('forearmL', 1.45); set('forearmR', 1.45);
+    rot(p, 'chest').set(-0.22, 0, 0); rot(p, 'head').set(0.14, 0, 0);
+    sync(p);
+    if (flight) p.bones.pelvis.position.y += 0.05; else p.bones.pelvis.position.y -= 0.03;
+    sync(p);
+  }
+
+  function cat(parent, x, z, yaw, mode = 'sit') {
+    const c = buildCat('tabby', {});
+    c.position.set(x, 0, z); c.rotation.y = yaw; parent.add(c);
+    animateCat(c, mode, 0.2, 0, true);
+    c.traverse((o) => { if (o.isMesh) o.castShadow = true; });
+    c.updateMatrixWorld(true);
+    return c;
+  }
+  function look(p, target, near = true) {
+    const gz = createGaze(p.look);
+    for (let i = 0; i < 60; i++) stepGaze(p, gz, 0.05, 0.9, { target, near });
+    sync(p);
+  }
+  const catHead = (c) => c.userData.parts.head.getWorldPosition(V());
+
+  // ---- strips ---------------------------------------------------------------
+  let root = null;
+  function begin(title) {
+    if (root) scene.remove(root);
+    root = new THREE.Group(); scene.add(root);
+    const l = document.getElementById('labels'); l.innerHTML = '';
+    const t = document.createElement('div'); t.id = 'title'; t.textContent = title; l.appendChild(t);
+  }
+  function slot(x, yaw) { const g = new THREE.Group(); g.position.x = x; g.rotation.y = yaw; root.add(g); return g; }
+  function finish(labels, cam, at) {
+    camera.position.set(...cam); camera.lookAt(...at); camera.updateMatrixWorld();
+    renderer.render(scene, camera);
+    const l = document.getElementById('labels');
+    for (const [x, text, width] of labels) {
+      const v = V(x, 0, 0.6).project(camera);
+      const s = document.createElement('span');
+      s.innerHTML = text; s.style.left = `${(v.x * 0.5 + 0.5) * W}px`; s.style.bottom = '10px'; s.style.width = `${width}px`;
+      l.appendChild(s);
+    }
+  }
+
+  const FRONT = Math.PI - 0.3; // the figure faces -z: turned to face the camera, a little to one side
+  const SIDE = -Math.PI / 2;   // faces screen-right
+
+  const STRIPS = {
+    hold() {
+      begin('Holding hands: the pair as the game places it today (0.65 m apart)');
+      const labels = [];
+      const items = [
+        ['today: standing', (g) => { const q = pair(SPOTS.park, g); posed(q.adult, 'stand'); posed(q.child, 'stand'); }, FRONT],
+        ['hand in hand, standing', (g) => { const q = pair(SPOTS.park, g); posed(q.adult, 'stand'); posed(q.child, 'stand'); holdHands(q, 'stand'); }, FRONT],
+        ['hand in hand, walking (a)', (g) => { const q = pair(SPOTS.fair, g); posed(q.adult, 'walk', { walked: 0.05 }); posed(q.child, 'walk', { walked: 0.05 }); holdHands(q, 'walkA'); }, FRONT],
+        ['hand in hand, walking (b)', (g) => { const q = pair(SPOTS.fair, g); posed(q.adult, 'walk', { walked: 0.55 }); posed(q.child, 'walk', { walked: 0.55 }); holdHands(q, 'walkB'); }, FRONT],
+        ['a hello: lets go, waves with the free arm', (g) => { const q = pair(SPOTS.park, g); posed(q.adult, 'wave'); childWave(q.child, 0.6, 'R'); holdHands(q, 'wave'); childWave(q.child, 0.6, 'R'); holdHands(q, 'wave'); }, FRONT],
+      ];
+      items.forEach(([text, make, yaw], i) => {
+        const x = (i - 2) * 1.75;
+        const g = slot(x, yaw); const inner = new THREE.Group(); inner.position.x = -0.32; g.add(inner); make(inner);
+        const m = LOG[['', 'stand', 'walkA', 'walkB', 'wave'][i]]; labels.push([x, text + (m ? `<br>hands ${Math.round(m.gap * 100)} cm apart` : ''), 215]);
+      });
+      finish(labels, [0, 1.35, 8.1], [0, 0.82, 0]);
+    },
+    squat() {
+      begin('Squatting down to look at her (a new pose; the grown-up keeps today’s stand or kneel)');
+      const labels = [];
+      const frames = [['today: stands and looks', 0], ['0.25 s: knees bend', 0.45], ['0.5 s: hands to knees', 0.75], ['held: head turned to her', 1], ['with the grown-up kneeling', 1, true]];
+      frames.forEach(([text, k, kneel], i) => {
+        const x = (i - 2) * 2.15;
+        const g = slot(x, SIDE + 0.35);
+        const q = pair(SPOTS.park, g, -1);
+        q.child.figure.position.set(0, 0, 0); q.adult.figure.position.set(-0.8, 0, 0.55);
+        const c = cat(g, 0, -1.05, 0);
+        c.rotation.y = Math.PI;
+        c.updateMatrixWorld(true);
+        const head = catHead(c);
+        squat(q.child, k); look(q.child, head);
+        posed(q.adult, kneel ? 'kneel' : 'stand'); look(q.adult, head);
+        labels.push([x, text, 205]);
+      });
+      finish(labels, [0, 1.5, 9.4], [0, 0.72, 0]);
+    },
+    wave() {
+      begin('The child’s own wave');
+      const labels = [];
+      const frames = [['today: the grown-up’s wave, smaller', null], ['new: arm high, left of the swing', -1], ['new: middle, up on toes', 0], ['new: right of the swing', 1]];
+      frames.forEach(([text, s], i) => {
+        const x = (i - 1.5) * 1.35;
+        const g = slot(x, FRONT + 0.3);
+        const q = pair(SPOTS.park, g); q.adult.figure.visible = false; q.child.figure.position.set(0, 0, 0);
+        if (s === null) posed(q.child, 'wave'); else childWave(q.child, s);
+        labels.push([x, text, 190]);
+      });
+      finish(labels, [0, 1.1, 5.2], [0, 0.7, 0]);
+    },
+    skip() {
+      begin('Skipping (side view): step, hop on the same foot, step, hop on the other');
+      const labels = [];
+      const frames = [['today: the walk', null], ['step (left)', ['L', false]], ['hop (left), right foot behind', ['L', true]], ['step (right)', ['R', false]], ['hop (right)', ['R', true]]];
+      frames.forEach(([text, f], i) => {
+        const x = (i - 2) * 1.35;
+        const g = slot(x, SIDE);
+        const q = pair(SPOTS.park, g); q.adult.figure.visible = false; q.child.figure.position.set(0, 0, 0);
+        if (!f) posed(q.child, 'walk', { walked: 0.02 }); else skip(q.child, f[0], f[1]);
+        labels.push([x, text, 200]);
+      });
+      finish(labels, [0, 0.95, 6.6], [0, 0.66, 0]);
+    },
+    run() {
+      begin('Running to say hello: only when she sits still; it stops 1.4 m short, then squats');
+      const labels = [];
+      const c = cat(root, 4.9, 0, 0);
+      c.rotation.y = Math.PI / 2; c.updateMatrixWorld(true);
+      const g0 = slot(-4.6, SIDE + 0.35);
+      const home = pair(SPOTS.park, g0); posed(home.adult, 'stand'); look(home.adult, catHead(c)); home.child.figure.visible = false;
+      const frames = [[-3.7, 'sets off from the grown-up’s side', () => 0], [-2.0, 'run: both feet off', 1], [-0.3, 'run: lands', 2], [1.4, 'slows to a walk', 3], [3.5, 'stops 1.4 m short and squats', 4]];
+      for (const [x, text, kind] of frames) {
+        const g = slot(x, SIDE);
+        const q = pair(SPOTS.park, g); q.adult.figure.visible = false; q.child.figure.position.set(0, 0, 0);
+        if (kind === 1) run(q.child, 'L', true);
+        else if (kind === 2) run(q.child, 'R', false);
+        else if (kind === 3) posed(q.child, 'walk', { walked: 0.05 });
+        else if (kind === 4) { squat(q.child, 1); look(q.child, catHead(c)); }
+        else posed(q.child, 'stand');
+        labels.push([x, text, 165]);
+      }
+      finish(labels, [0.1, 1.4, 10.6], [0.1, 0.68, 0]);
+    },
+  };
+
+  window.__log = LOG;
+  // The name can come from the address: only a strip of our own is ever called.
+  const show = (name) => { if (Object.hasOwn(STRIPS, name) && typeof STRIPS[name] === 'function') STRIPS[name](); };
+  window.__shot = (name) => { show(name); return name; };
+  show(new URLSearchParams(location.search).get('strip'));
+  window.__ready = true;
+</script>
+</body>
+</html>

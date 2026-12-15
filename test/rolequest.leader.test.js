@@ -1,6 +1,7 @@
 // The leader's quest (src/rolequest/leaderdeeds.js, anchors.js rockFoot/oldLeaderSeat, borderspots.js peaceOf, aside.js, words.js, index.js): the three
 // deeds as machines on a stand-in host, the whole quest through the controller (rock, neighbour, Pines island, then the ceremony and the role), her
 // duty (call the clan, send a patrol), the old leader stepping aside to the elders and back, stand your ground, the card's gate, and the words.
+import { eachRow } from './helpers/eachrow.js';
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import * as THREE from 'three';
 import { stubCanvasDocument } from './helpers/canvas.js';
@@ -51,8 +52,8 @@ function escort(at, to, tick, followers, steps = 9000, stop = () => false) {
   }
 }
 
-describe.each(A.CLAN_PLACES)('the leader deeds in %s', (place) => {
-  it('speak from the rock: at its foot she meows, the clan sits round her, then goes back', () => {
+describe('the leader deeds', () => {
+  it('every place: speak from the rock: at its foot she meows, the clan sits round her, then goes back', () => eachRow(A.CLAN_PLACES, String, (place) => {
     const { host, tools, scene } = stage();
     const real = new THREE.Group(); scene.add(real);
     host.session.clanCats = { list: [{ id: 'x', rank: 'leader', group: real }] };
@@ -75,8 +76,8 @@ describe.each(A.CLAN_PLACES)('the leader deeds in %s', (place) => {
     d.dispose();
     expect(real.visible).toBe(true);
     expect(scene.children.filter((c) => c !== real).length).toBe(0);
-  });
-  it('speak from the rock: standing still at the foot calls the clan too', () => {
+  }, { after: () => setRoleQuestsForced(null) }), 600000);
+  it('every place: speak from the rock: standing still at the foot calls the clan too', () => eachRow(A.CLAN_PLACES, String, (place) => {
     const { host, tools } = stage();
     const foot = A.rockFoot(place);
     const d = L.rockDeed(host, place, tools);
@@ -84,8 +85,8 @@ describe.each(A.CLAN_PLACES)('the leader deeds in %s', (place) => {
     for (let i = 0; i < 300 && r !== 'done'; i++) r = d.update(0.1, foot) ?? r;
     expect(r).toBe('done');
     d.dispose();
-  });
-  it('peace with a neighbour: the neighbour clan\'s leader comes to the border post and touches noses once she stands still beside her', () => {
+  }, { after: () => setRoleQuestsForced(null) }), 600000);
+  it('every place: peace with a neighbour: the neighbour clan\'s leader comes to the border post and touches noses once she stands still beside her', () => eachRow(A.CLAN_PLACES, String, (place) => {
     const { host, tools, scene } = stage();
     const p = B.peaceOf(place);
     expect(p.clan).not.toBe(place);
@@ -106,8 +107,8 @@ describe.each(A.CLAN_PLACES)('the leader deeds in %s', (place) => {
     expect(r).toBe('done');
     d.dispose();
     expect(who()).toBeUndefined();
-  });
-  it('peace: walking about next to her does not count; only standing still does', () => {
+  }, { after: () => setRoleQuestsForced(null) }), 600000);
+  it('every place: peace: walking about next to her does not count; only standing still does', () => eachRow(A.CLAN_PLACES, String, (place) => {
     const { host, tools } = stage();
     const p = B.peaceOf(place);
     const d = L.peaceDeed(host, place, tools);
@@ -116,8 +117,8 @@ describe.each(A.CLAN_PLACES)('the leader deeds in %s', (place) => {
     for (let i = 0; i < 400; i++) r = d.update(0.1, { x: p.meet.x + 0.9 + Math.sin(t += 1) * 0.6, z: p.meet.z }) ?? r;
     expect(r).toBeNull();
     d.dispose();
-  });
-  it('her duty: call from the rock, then send a patrol that comes back', () => {
+  }, { after: () => setRoleQuestsForced(null) }), 600000);
+  it('every place: her duty: call from the rock, then send a patrol that comes back', () => eachRow(A.CLAN_PLACES, String, (place) => {
     const { host, tools, scene } = stage();
     const foot = A.rockFoot(place), marks = B.dutyMarks(place);
     const d = L.callDeed(host, place, tools);
@@ -131,7 +132,7 @@ describe.each(A.CLAN_PLACES)('the leader deeds in %s', (place) => {
     expect(r).toBe('done');
     d.dispose();
     expect(scene.children.length).toBe(0);
-  }, 60_000);
+  }, { after: () => setRoleQuestsForced(null) }), 600000);
 });
 
 describe('the island deed', () => {

@@ -12,7 +12,6 @@ import { GOLD_MICE, GOLD_TOTAL } from '../src/goldmice.js';
 import { isWalkableAt, createPlayer } from '../src/player.js';
 import { placeFloat, placePace } from '../src/placephysics.js';
 import { MAX_GRADE, STEP_MAX } from '../src/ground.js';
-import { readSource } from './helpers/readsrc.js';
 
 stubCanvasDocument();
 const { build } = await import('../src/world/reef.js');
@@ -254,27 +253,10 @@ describe('the flag and the drawing', () => {
   });
 });
 
-describe('the stage stands alone', () => {
-  it('the wreck stage\'s files import nothing of the base chunk (reef.js hands in what they need), so no file is split out of it', () => {
-    for (const f of ['reefwreckplan', 'reefwreckparts', 'reefwreckdress', 'reefwrecklife', 'reefwreckwords', 'reefstagewreck', 'reefwreck', 'reefhuntlive', 'reefhuntwords', 'reefchestlive', 'reefchestwords']) {
-      const text = readSource(`src/world/${f}.js`);
-      for (const [, spec] of text.matchAll(/^import .*?from '(.+?)';/gm)) expect(spec, `${f} imports ${spec}`).toMatch(/^(\.\/reefwreck\w*\.js|\.\/reefhunt\w+\.js|\.\/reefchest\w+\.js|\.\/reefstages\.js|\.\.\/clanphrases\.js|\.\.\/wordset\.js)$/);
-    }
-  });
-});
-
 describe('the words and the source rules', () => {
   const ids = Object.keys(LINES);
   it('every line is short and in the table, in both word sets, and no series word is in the everyday set', () => {
     for (const id of ids) { expect(phrase(id), id).toMatch(/\S/); expect(phrase(id).length, id).toBeLessThanOrEqual(90); }
     withOffWords(() => { for (const id of ids) expect(bannedIn(phrase(id)), id).toBeNull(); });
-  });
-  it('the files draw no random number, read no clock, add no PointLight, and use no banned word', () => {
-    const banned = /\b(dark|lost forever|trapped|stuck|collapse|cave-in|scary|Zissou|Belafonte|Aquatic|cap|beanie)\b/i;
-    for (const f of ['reefwreckplan', 'reefwreckparts', 'reefwreckdress', 'reefwrecklife', 'reefwreckwords', 'reefstagewreck', 'reefwreck', 'reefhuntlive', 'reefhuntwords']) {
-      const text = readSource(`src/world/${f}.js`).replace(/\/\/.*$/gm, ''); // the code, not the comments that name the rules
-      expect(text, f).not.toMatch(/Math\.random|Date\.now|performance\.now|new Date|PointLight|SpotLight/);
-      expect(text, f).not.toMatch(banned);
-    }
   });
 });

@@ -25,13 +25,14 @@ export const WATCH_MS = 900; // ms without a frame (the walk is paused) before t
 const GOLD = '#ffd45a';
 const INK = 'rgba(20,26,38,.86)';
 
+/** @param {import('../types/moonguide.js').GuideCtx} ctx */
 export function createGuideLive(ctx) {
   const { doc, win, base, job, launch, star, deep, rover, progression } = ctx;
   const live = { text: '', lineOn: false, arrowOn: false, rel: 0, metres: 0, x: 0, y: 0, chip: '', chipOn: false, quiet: false, hidden: false, font: 0 };
   const els = { root: null, line: null, arrow: null, disc: null, tri: null, label: null, chip: null };
   if (!doc?.body || typeof doc.createElement !== 'function' || !base) return { state: live, els, update() {}, dispose() {}, look() {} };
 
-  const make = (css) => { const e = doc.createElement('div'); Object.assign(e.style, css); return e; };
+  const make = (/** @type {Record<string, string>} */ css) => { const e = doc.createElement('div'); Object.assign(e.style, css); return e; };
   const host = doc.getElementById?.('hud') ?? doc.body;
   const root = make({ position: 'absolute', left: '0', top: '0', right: '0', bottom: '0', overflow: 'hidden', pointerEvents: 'none', zIndex: '1', display: 'none' });
   root.setAttribute?.('data-moon-guide', '1');
@@ -65,17 +66,17 @@ export function createGuideLive(ctx) {
   const rec = () => M.normalize(progression?.state?.moon);
   const sc = { v: tvScale(doc, win) };
   let size = { W: win?.innerWidth || 960, H: win?.innerHeight || 540 };
-  let U = { D: 44, tri: 11, font: 16, label: 14, chip: 17, top: 64, side: 16, edge: 28, mapW: 150 };
+  let U = /** @type {import('../types/moonguide.js').GuideSizes} */ ({ D: 44, tri: 11, font: 16, label: 14, chip: 17, top: 64, side: 16, edge: 28, mapW: 150 });
   let acc = LOOK_EVERY;
   let lastAt = Date.now();
   let quiet = false;
-  let cat = null;
-  let lastCam = null;
+  let cat = /** @type {import('../types/moonguide.js').GuidePoint | null} */ (null);
+  let lastCam = /** @type {import('../types/moonguide.js').GuideCamera | null} */ (null);
   let shown = false;
   let disposed = false;
   let lineH = 0;
   let movedTo = /** @type {number | null} */ (null); // where the line stands now, if not in its own place (guideroom.js)
-  let badgeTop = null;
+  let badgeTop = /** @type {string | null} */ (null);
   const last = { deg: 1e9, x: 0, y: 0, m: 0, cx: 1e9, cy: 0, flip: 0, a: 0, text: '' }; // what the arrow and the chip were last drawn at: nothing is built while they stand still
 
   // ---- sizes: phone, laptop, TV --------------------------------------------------------------------------------------------------------
@@ -121,6 +122,7 @@ export function createGuideLive(ctx) {
     } catch { /* no badges */ }
   }
 
+  /** @param {boolean} on */
   function show(on) {
     if (on === shown) return;
     shown = on;
@@ -159,6 +161,9 @@ export function createGuideLive(ctx) {
   }
 
   // ---- the arrow and the chip (each frame) ---------------------------------------------------------------------------------------------
+  /** @overload @param {false} on @returns {void} */
+  /** @overload @param {true} on @param {number} rel @param {number} x @param {number} y @param {number} metres @returns {void} */
+  /** @param {boolean} on @param {number} rel @param {number} x @param {number} y @param {number} metres */
   function paintArrow(on, rel, x, y, metres) {
     if (!on) { if (live.arrowOn) { arrow.style.display = 'none'; live.arrowOn = false; } return; }
     live.rel = rel;
@@ -186,6 +191,7 @@ export function createGuideLive(ctx) {
     rect.b = bottom;
     return rect;
   }
+  /** @param {import('../types/moonguide.js').GuidePoint | null | undefined} catPos @param {import('../types/moonguide.js').GuideCamera | null | undefined} camera @param {import('../types/moonguide.js').GuideGoalPoint | null} gp */
   function frameArrow(catPos, camera, gp) {
     if (!gp || !base.beacon || !catPos || !camera) return paintArrow(false); // the arrow is shown exactly when the light column is
     viewOf(camera, view);
@@ -199,6 +205,7 @@ export function createGuideLive(ctx) {
     if (eOut.x > size.W - U.edge - U.mapW - U.D && eOut.y < mapB) eOut.y = mapB;
     return paintArrow(true, aOut.rel, eOut.x, eOut.y, Math.max(5, round5(aOut.dist)));
   }
+  /** @param {import('../types/moonguide.js').GuideCamera | null | undefined} camera */
   function frameChip(camera) {
     const b = base.bubble;
     if (!b.on || !camera || quiet) { if (live.chipOn) { chip.style.display = 'none'; live.chipOn = false; live.chip = ''; last.cx = 1e9; } return; }
@@ -229,6 +236,7 @@ export function createGuideLive(ctx) {
     state: live,
     els,
     look,
+    /** @param {number} dt @param {number} t @param {import('../types/moonguide.js').GuidePoint | null | undefined} catPos @param {import('../types/moonguide.js').GuideCamera | null | undefined} camera @param {unknown[]} _rest */
     update(dt, t, catPos, camera, ..._rest) {
       if (disposed) return;
       lastAt = Date.now();

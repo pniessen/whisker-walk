@@ -1,0 +1,131 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Cut scenes, slice 4a: the Neighbourhood, Fair and Old House (stills, one per shot)</title>
+<style>html,body{margin:0;height:100%;background:#1b1a18;overflow:hidden}#hud{position:fixed;inset:0;pointer-events:none;font:12px Avenir,sans-serif}
+/* stills: the frame's fades are off, so each picture shows the frame whole */
+#hud-story-frame *{animation:none!important;opacity:1!important}</style>
+<div id="hud"></div>
+<script type="module">
+// Pictures of the cut scenes of slice 4a (src/placestory/{neighborhood,fair,house}/scenes.js), one still per shot, in the REAL place: each
+// place's own build() (src/world/<place>.js) and the scene's camera stops, with the story frame (src/placestory/storyframe.js, bars and caption)
+// from the player. Shots: `<place>-<open|end>-<n>` = the frame and caption of shot n; `<same>-b` = the same camera with no frame (the "before").
+// `<place>-<open|end>-skip` = the picture a skip leaves: the last stop with the frame released (the scene ends at its end state).
+// URL: ?place=neighborhood|fair|house&size=WxH (1280x800 desktop, 390x844 phone)&reduced=0|1 (reduced: the frame is shown with no motion).
+// No actors are moved by these scenes yet (the player runs camera and caption only): the picture shows the place as the scene frames it.
+import * as THREE from 'three';
+import { buildEnvMap } from '/src/render/materials.js';
+import { setTextureTier } from '/src/render/textures.js';
+import { createSun, createFill, SUN_BIAS, assignShadowCasters } from '/src/render/rig.js';
+import { createShadowFit } from '/src/render/shadowfit.js';
+import { createStoryFrame } from '/src/placestory/storyframe.js';
+import { phrase } from '/src/clanphrases.js';
+import { SCENES as NEIGHBOURHOOD } from '/src/placestory/neighborhood/scenes.js';
+import { SCENES as FAIR } from '/src/placestory/fair/scenes.js';
+import { SCENES as HOUSE } from '/src/placestory/house/scenes.js';
+import { build as buildNeighbourhood } from '/src/world/neighborhood.js';
+import { build as buildFair } from '/src/world/fair.js';
+import { build as buildHouse } from '/src/world/house.js';
+import { createSockScene } from '/src/placestory/neighborhood/scene.js';
+import { readState, SOCKS_HOME } from '/src/placestory/neighborhood/rules.js';
+import { buildFairCast } from '/src/placestory/fair/things.js';
+import { buildHouseThings } from '/src/placestory/house/things.js';
+import { HOME as FAIR_HOME } from '/src/placestory/fair/layout.js';
+import { createPeopleKit } from '/src/people/index.js';
+
+const q = new URLSearchParams(location.search);
+const [W, H] = (q.get('size') ?? '1280x800').split('x').map(Number);
+const reduced = q.get('reduced') === '1';
+// the place comes from the URL: it is looked up in this fixed allow-list only (an unknown name stops the page)
+const PLACES = new Map([
+  ['neighborhood', { scenes: NEIGHBOURHOOD, build: buildNeighbourhood }],
+  ['fair', { scenes: FAIR, build: buildFair }],
+  ['house', { scenes: HOUSE, build: buildHouse }],
+]);
+const chosen = PLACES.get(q.get('place') ?? 'neighborhood');
+if (!chosen) throw new Error('unknown place');
+
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+renderer.setSize(W, H); renderer.setPixelRatio(1);
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.1;
+document.body.appendChild(renderer.domElement);
+setTextureTier({ name: 'high', envIntensity: 0.45 });
+const scene = new THREE.Scene();
+scene.environment = buildEnvMap(renderer); scene.environmentIntensity = 0.45;
+const sun = createSun(); scene.add(sun);
+// the Old House's wing stage is a lazy chunk: it is in before its build (as src/world/areas.js does)
+if (q.get('place') === 'house') await (await import('/src/world/housestages.js')).loadHouseStages();
+const area = chosen.build(scene);
+scene.add(createFill(area.groundBounce));
+const camera = new THREE.PerspectiveCamera(W < H ? 70 : 60, W / H, 0.05, 300);
+const shadows = createShadowFit(sun, camera, { radius: 36, mapSize: 2048 });
+sun.shadow.bias = SUN_BIAS;
+assignShadowCasters(scene);
+
+const hud = document.getElementById('hud');
+if (W < H) document.documentElement.classList.add('phone');
+const frame = createStoryFrame(hud, { tv: false, reduced });
+
+const frameEl = () => document.getElementById('hud-story-frame');
+
+// The story's own things (its scene.js / things.js builders, the same calls its start(host) makes), added through a stub host.
+// The state is the scene's: 'end' for an ending. Rebuilt only when the state changes.
+const propsRoot = new THREE.Group(); scene.add(propsRoot);
+let propsState = null;
+const stubHost = () => ({
+  session: {}, walk: { people: () => createPeopleKit({ camera, reducedMotion: reduced }) },
+  add: (o) => { propsRoot.add(o); return o; }, ground: { y: () => 0 },
+  addCollider() {}, addPerch() {}, addItem() {}, removeItem() {}, hold() {}, holding: () => null, reducedMotion: reduced,
+});
+function propsFor(place, which) {
+  const key = `${place}-${which}`;
+  if (propsState === key) return;
+  propsState = key;
+  propsRoot.clear();
+  if (place === 'neighborhood') {
+    const sock = createSockScene(stubHost());
+    sock.sync(readState({ flags: which === 'end' ? SOCKS_HOME : 0, slot: [0, 0, 0] }), false);
+  } else if (place === 'fair') {
+    const cast = buildFairCast({ y: () => 0 });
+    cast.rival.position.set(FAIR_HOME.x, 0, FAIR_HOME.z); // the story places him at his spot (rival.place)
+    for (const o of cast.all) propsRoot.add(o);
+  } else if (place === 'house') {
+    const things = buildHouseThings(() => 0);
+    for (const o of things.all) propsRoot.add(o);
+  }
+}
+const SHOTS = new Map(); // a Map, not an object: a shot name from the URL or the harness is only ever looked up, never called as a property
+for (const s of chosen.scenes) {
+  s.shots.forEach((shot, i) => {
+    const cam = shot.cam;
+    // the shot on screen: its stop, its caption and the frame ("after"); or the same stop with no frame ("before", the frame hidden)
+    const aim = (/** @type {boolean} */ framed) => {
+      propsFor(s.place, s.when);
+      camera.position.set(cam.x, cam.y, cam.z);
+      camera.lookAt(cam.lookX, cam.lookY, cam.lookZ);
+      frame.caption(framed && shot.caption ? shot.caption() : '');
+      frame.hint(framed ? phrase('frame.skipHint') : '');
+      if (frameEl()) frameEl().style.display = framed ? '' : 'none';
+    };
+    SHOTS.set(`${s.id}-${i + 1}`, () => aim(true));
+    SHOTS.set(`${s.id}-${i + 1}-b`, () => aim(false));
+  });
+  // a skip lands on the scene's end state: the last stop, the frame released (the picture the walk gives back to the follow camera)
+  const last = s.shots[s.shots.length - 1].cam;
+  SHOTS.set(`${s.id}-skip`, () => {
+    propsFor(s.place, s.when);
+    camera.position.set(last.x, last.y, last.z); camera.lookAt(last.lookX, last.lookY, last.lookZ);
+    frame.caption(''); if (frameEl()) frameEl().style.display = 'none';
+  });
+}
+
+window.__shot = (name) => {
+  const shot = SHOTS.get(name);
+  if (!shot) throw new Error(`no shot ${name}`);
+  shot();
+  shadows.update();
+  renderer.render(scene, camera);
+  return name;
+};
+window.__ready = true;
+</script>

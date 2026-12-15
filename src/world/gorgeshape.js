@@ -59,13 +59,14 @@ export const DEN_HEADROOM = 1.8;
 // clearance right on its edges). The drawn caps use the full rectangles.
 const CEIL_INSET = 0.001;
 
+/** @typedef {{ minX: number, maxX: number, minZ: number, maxZ: number, y0: number, y1: number, along: string | null, tag: string, kind: string }} GorgeRect */
 // A flat rectangle at height y.
-export function rect(minX, maxX, minZ, maxZ, y, tag, kind = 'walk') {
+export function rect(/** @type {number} */ minX, /** @type {number} */ maxX, /** @type {number} */ minZ, /** @type {number} */ maxZ, /** @type {number} */ y, /** @type {string} */ tag, kind = 'walk') {
   return Object.freeze({ minX, maxX, minZ, maxZ, y0: y, y1: y, along: null, tag, kind });
 }
 
 // A ramp along z: yA at zA, yB at zB. y0 is the height at minZ, y1 at maxZ.
-export function rampZ(minX, maxX, zA, yA, zB, yB, tag, kind = 'walk') {
+export function rampZ(/** @type {number} */ minX, /** @type {number} */ maxX, /** @type {number} */ zA, /** @type {number} */ yA, /** @type {number} */ zB, /** @type {number} */ yB, /** @type {string} */ tag, kind = 'walk') {
   const lowFirst = zA <= zB;
   return Object.freeze({
     minX, maxX,
@@ -79,7 +80,7 @@ export function rampZ(minX, maxX, zA, yA, zB, yB, tag, kind = 'walk') {
 
 // A part-1 strip: a centreline along z for a ramp, along x for a flat rect,
 // with the width of the cross span.
-export function toStrip(s) {
+export function toStrip(/** @type {GorgeRect} */ s) {
   if (s.along === 'z') {
     const x = (s.minX + s.maxX) / 2;
     return { x0: x, z0: s.minZ, x1: x, z1: s.maxZ, width: s.maxX - s.minX, y0: s.y0, y1: s.y1 };
@@ -90,10 +91,10 @@ export function toStrip(s) {
 
 // The rectangles left of r once every hole is cut out. Each piece keeps r's
 // other fields. Holes that only touch r cut nothing.
-export function subtractRects(r, holes) {
+export function subtractRects(/** @type {GorgeRect} */ r, /** @type {readonly GorgeRect[]} */ holes) {
   let pieces = [r];
   for (const h of holes) {
-    const next = [];
+    const next = /** @type {GorgeRect[]} */ ([]);
     for (const p of pieces) {
       const x0 = Math.max(p.minX, h.minX);
       const x1 = Math.min(p.maxX, h.maxX);
@@ -103,7 +104,7 @@ export function subtractRects(r, holes) {
         next.push(p);
         continue;
       }
-      const part = (minX, maxX, minZ, maxZ) => {
+      const part = (/** @type {number} */ minX, /** @type {number} */ maxX, /** @type {number} */ minZ, /** @type {number} */ maxZ) => {
         if (maxX > minX && maxZ > minZ) next.push(Object.freeze({ ...p, minX, maxX, minZ, maxZ }));
       };
       part(p.minX, x0, p.minZ, p.maxZ); // west of the hole
@@ -119,7 +120,7 @@ export function subtractRects(r, holes) {
 // Leg C's height: 8 at z 32, rising to 12 at z -18.
 const C_SOUTH = 32;
 const C_NORTH = -18;
-export function cY(z) {
+export function cY(/** @type {number} */ z) {
   return WIDE_LEDGE + ((C_SOUTH - z) / (C_SOUTH - C_NORTH)) * (CLIFFTOP - WIDE_LEDGE);
 }
 export const SNUG_Y = cY(20.2); // 8.944: the Snug Cave stop meets leg C within a step
@@ -134,7 +135,7 @@ const LEG_C = rampZ(9.2, 12.2, C_SOUTH, WIDE_LEDGE, C_NORTH, CLIFFTOP, 'legC');
 const CLIFF = rect(2.4, 34, -40, -18, CLIFFTOP, 'clifftop');
 const SNUG_STOP = rect(12.2, 15, 18.7, 21.7, SNUG_Y, 'snugStop');
 
-// The Pine Highlands (gorgehighlands.js): the west top walked, the scramble up to it and the fallen pine across.
+// The Pine Highlands (gorgehighlands.js): the west top walked, the scramble up to it and the hanging bridge across.
 export const HIGHLANDS = highlandsRecords({ rect, rampZ, WEST_TOP, CLIFFTOP, LIP_H });
 
 export const WALK_SHAPES = Object.freeze([
@@ -150,7 +151,7 @@ export const WALK_SHAPES = Object.freeze([
 
 // ---- Caves (walked in part 3) and dens. Each cave's rects run mouth to
 // chamber: corridor, bend, chamber. ----
-const caveRects = (id, y, corridor, bend, chamber) => Object.freeze([
+const caveRects = (/** @type {string} */ id, /** @type {number} */ y, /** @type {[number, number, number, number]} */ corridor, /** @type {[number, number, number, number]} */ bend, /** @type {[number, number, number, number]} */ chamber) => Object.freeze([
   rect(...corridor, y, `${id}-corridor`, 'cave'),
   rect(...bend, y, `${id}-bend`, 'cave'),
   rect(...chamber, y, `${id}-chamber`, 'cave'),
@@ -177,7 +178,7 @@ export const GORGE_CAVES = Object.freeze([
   }),
 ]);
 
-const den = (tag, minX, maxX, minZ, maxZ, y, mouth) =>
+const den = (/** @type {string} */ tag, /** @type {number} */ minX, /** @type {number} */ maxX, /** @type {number} */ minZ, /** @type {number} */ maxZ, /** @type {number} */ y, /** @type {{ x: number, z: number }} */ mouth) =>
   Object.freeze({ ...rect(minX, maxX, minZ, maxZ, y, tag, 'den'), id: tag, mouth: Object.freeze(mouth) });
 
 // Shallow dens, each with the centre of its open edge as `mouth`.
@@ -220,7 +221,7 @@ export const MASSES = Object.freeze([...MASSES_UNCUT.flatMap((m) => subtractRect
 
 // ---- Ceilings: one cap over every cave and den rectangle, full size ----
 export const CEILINGS = Object.freeze([
-  ...GORGE_CAVES.flatMap((c) => c.rects.map((r) => {
+  ...GORGE_CAVES.flatMap((c) => c.rects.map((/** @type {GorgeRect} */ r) => {
     const headroom = r.tag.endsWith('-chamber') ? CHAMBER_HEADROOM : CORRIDOR_HEADROOM;
     return Object.freeze({ ...r, y0: r.y0 + headroom, y1: r.y0 + headroom });
   })),
@@ -233,8 +234,8 @@ export const CEILINGS = Object.freeze([
 // inset leaves no gap inside a cave.
 function groundCeilings() {
   const out = [];
-  const inset = (r) => ({ ...r, minX: r.minX + CEIL_INSET, maxX: r.maxX - CEIL_INSET, minZ: r.minZ + CEIL_INSET, maxZ: r.maxZ - CEIL_INSET });
-  const asCeiling = (r) => {
+  const inset = (/** @type {GorgeRect} */ r) => ({ ...r, minX: r.minX + CEIL_INSET, maxX: r.maxX - CEIL_INSET, minZ: r.minZ + CEIL_INSET, maxZ: r.maxZ - CEIL_INSET });
+  const asCeiling = (/** @type {GorgeRect} */ r) => {
     const s = toStrip(r);
     return { x0: s.x0, z0: s.z0, x1: s.x1, z1: s.z1, width: s.width, y: r.y0 };
   };
@@ -252,14 +253,14 @@ function groundCeilings() {
       if (x1 < x0 || z1 < z0 || (x1 === x0 && z1 === z0)) continue; // apart, or touching at a corner
       if (x1 > x0 && z1 > z0) continue; // they overlap: the insets already cover the join
       const seamAlongZ = x1 === x0;
-      out.push(asCeiling({
+      out.push(asCeiling(/** @type {GorgeRect} */ ({
         minX: seamAlongZ ? x0 - CEIL_INSET : x0 + CEIL_INSET,
         maxX: seamAlongZ ? x1 + CEIL_INSET : x1 - CEIL_INSET,
         minZ: seamAlongZ ? z0 + CEIL_INSET : z0 - CEIL_INSET,
         maxZ: seamAlongZ ? z1 - CEIL_INSET : z1 + CEIL_INSET,
         y0: Math.min(a.y0, b.y0),
         along: null,
-      }));
+      })));
     }
   }
   return out.map((o) => Object.freeze(o));
@@ -293,40 +294,40 @@ export const CLAN_STAND_ON = Object.freeze([
 
 export const GORGE_GROUND_SPEC = Object.freeze({
   base: FLOOR,
-  strips: Object.freeze([...[...WALK_SHAPES, ...CAVE_RECTS, ...GORGE_DENS, CAMP_DEN, ...MASSES].map((s) => Object.freeze({ ...toStrip(s), terrain: true })), ...HIGHLANDS.logStrips]),
+  strips: Object.freeze([...[...WALK_SHAPES, ...CAVE_RECTS, ...GORGE_DENS, CAMP_DEN, ...MASSES].map((s) => Object.freeze({ ...toStrip(s), terrain: true })), ...HIGHLANDS.bridgeStrips]),
   discs: Object.freeze([]),
   ceilings: Object.freeze(groundCeilings()),
   maxGrade: SCRAMBLE_GRADE, // the Highlands' scramble climbs at 1 in 2; every other strip is held to 1 in 3 by test/gorgeshape.test.js
 });
 
-// The ground is STACKED (ground.js): the fallen pine lies over the floor, so a spot can hold two floors. Every strip but
-// the log's is `terrain` (the plain highest-wins rule, exactly as before); the log's deck, rails and the floor under
-// them are floors. Her cell starts on the floor (a reader that never moves it sees the floor under the log); the walk's
-// standOn() sets it to her own floor each frame, and then she reads the floor under her feet (the floor under the log, or the log itself).
-const groundOf = (strips, stack) => createGround(/** @type {any} */ ({ ...GORGE_GROUND_SPEC, strips, ...(stack ? { stack } : {}) }));
+// The ground is STACKED (ground.js): the hanging bridge is over the floor, so a spot can hold two floors. Every strip but
+// the bridge's is `terrain` (the plain highest-wins rule, exactly as before); the bridge's deck, sides and the floor under
+// them are floors. Her cell starts on the floor (a reader that never moves it sees the floor under the bridge); the walk's
+// standOn() sets it to her own floor each frame, and then she reads the floor under her feet (the floor under the bridge, or the deck itself).
+const groundOf = (/** @type {readonly object[]} */ strips, /** @type {object | null} */ stack) => createGround(/** @type {any} */ ({ ...GORGE_GROUND_SPEC, strips, ...(stack ? { stack } : {}) }));
 export function gorgeGround() {
-  return groundOf(GORGE_GROUND_SPEC.strips, { cell: { y: FLOOR, x: 0, z: 0, under: false } });
+  return groundOf(GORGE_GROUND_SPEC.strips, { cell: { y: FLOOR, x: 0, z: 0, under: false }, walkers: true });
 }
 
-// The Gorge's ground as it was before the Highlands' log: not stacked, no log. A stacked ground reads a strip's edge a
+// The Gorge's ground as it was before the Highlands' bridge: not stacked, no bridge. A stacked ground reads a strip's edge a
 // micrometre wide (so nobody drops through a seam between floors), and that flips the rock-or-opening answer at the exact
 // seams the Gorge's caves are dressed by (caveroom.js: rockAt, wallHolds): the caves are read off this one, so their
 // chambers stay exactly as recorded (test/gorge5.test.js).
 export function gorgeBareGround() {
-  const log = new Set(/** @type {object[]} */ (HIGHLANDS.logStrips));
-  return groundOf(GORGE_GROUND_SPEC.strips.filter((s) => !log.has(s)), null);
+  const bridge = new Set(/** @type {object[]} */ (HIGHLANDS.bridgeStrips));
+  return groundOf(GORGE_GROUND_SPEC.strips.filter((s) => !bridge.has(s)), null);
 }
 
 // For the corner map: the rock (masses, lips, and the roofed caves and dens)
 // and the raised ledges, as plain rectangles.
 export function mapShapes() {
-  const box = (s, tone) => ({ minX: s.minX, maxX: s.maxX, minZ: s.minZ, maxZ: s.maxZ, tone });
+  const box = (/** @type {GorgeRect} */ s, /** @type {string} */ tone) => ({ minX: s.minX, maxX: s.maxX, minZ: s.minZ, maxZ: s.maxZ, tone });
   return [
     ...MASSES.map((s) => box(s, 'rock')),
     ...CAVE_RECTS.map((s) => box(s, 'rock')),
     ...GORGE_DENS.map((s) => box(s, 'rock')),
     box(CAMP_DEN, 'rock'),
     ...WALK_SHAPES.map((s) => box(s, s.kind === 'lip' ? 'rock' : 'ledge')),
-    HIGHLANDS.logBox, // the fallen pine
+    HIGHLANDS.bridgeBox, // the hanging bridge
   ];
 }

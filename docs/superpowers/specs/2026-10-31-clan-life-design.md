@@ -367,7 +367,7 @@ Plan: `docs/superpowers/plans/2026-11-04-border-patrol-fight.md`.
 
 ## Amendment (2026-11-19): away fights with the roaming cats, per cat, 50%
 
-Playtester request (the 11-year-old): "When a clan cat is not in its home
+Playtester request (the older child): "When a clan cat is not in its home
 territory, there should be a 50% chance that another clan cat wants to fight
 it. Example: if I'm in ShadowClan, when walking in RiverClan's territory there
 should be a fight." The owner chose **per cat, a 50% fight chance**: each cat

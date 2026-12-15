@@ -243,11 +243,11 @@ describe('B4, the eyes', () => {
     expect(eyesOf(buildCat('black')).eyes[0].material.onBeforeCompile.toString()).not.toContain('totalEmissiveRadiance');
   });
 
-  // The glasses' own test (glasses.test.js), for each eye option: along each
+  // The glasses' own test (catmodel.test.js), for each eye option: along each
   // rim's facing, the lens is beyond the eye's front, pupil and shine included.
   it.each(EVERY_ROWS.map((o) => [name(o), o]))('%s: glasses clear the eyes', (_, o) => {
     pick(o);
-    for (const breed of PRESETS) for (const kind of ['glasses']) { // as glasses.test.js: the clear lens
+    for (const breed of PRESETS) for (const kind of ['glasses']) { // as catmodel.test.js: the clear lens
       const cat = buildCat(breed, { face: kind }); cat.updateMatrixWorld(true);
       const head = cat.userData.parts.head, set = eyesOf(cat), yaw = GLASSES.cat.yaw;
       const lenses = head.children.filter((m) => m.userData.glassesPart === 'lenses');

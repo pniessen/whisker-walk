@@ -130,16 +130,17 @@ export function shadeGrass(material) {
  * lake's update (walk.js drives it with the area's other water).
  * @param {import('three').Mesh} mesh the ground plane
  * @param {{ update(dt?: number): void } | undefined} clock a createWater handle
- * @param {{ quality?: string | { name?: string }, reducedMotion?: boolean }} opts
+ * @param {{ quality?: string | { name?: string }, reducedMotion?: boolean, salt?: number }} opts salt: another area's own field seed (the Moor's grass hook is then left alone)
  */
-export function addCloudShade(mesh, clock, { quality = 'high', reducedMotion = false } = {}) {
+export function addCloudShade(mesh, clock, { quality = 'high', reducedMotion = false, salt = SHADE_SALT } = {}) {
   const low = (typeof quality === 'string' ? quality : quality?.name) === 'low';
-  current = null;
+  const moor = salt === SHADE_SALT;
+  if (moor) current = null;
   if (low) return;
   // x travelled downwind, y where the field starts (seeded), z depth
-  const shade = { value: new THREE.Vector3(0, hash01(SHADE_SALT, 1, 1) * 40, reducedMotion ? SHADE_DEPTH_STILL : SHADE_DEPTH) };
+  const shade = { value: new THREE.Vector3(0, hash01(salt, 1, 1) * 40, reducedMotion ? SHADE_DEPTH_STILL : SHADE_DEPTH) };
   shadeMaterial(/** @type {import('three').MeshStandardMaterial} */ (mesh.material), shade);
-  current = shade;
+  if (moor) current = shade;
   mesh.userData.cloudShade = shade.value;
   mesh.userData.cloudShadeUniform = shade;
   if (reducedMotion || !clock) return;

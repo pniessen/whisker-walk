@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { ready } from './bvh.js';
 
 // 'Nothing pokes out of the back' (body refinement Task 1's method,
 // baseline.md): each limb vertex with |x| <= its leg's hip |x|, lowered onto
@@ -12,6 +13,11 @@ const _o = new THREE.Vector3();
 // The worst poke of the cat's legs, split by `isFolded(legIndex)` into
 // { folded, standing } (-Infinity where no vertex qualifies). The cat's
 // matrices are updated here.
+// Also { tested, hit }: the vertices a ray was cast down from, and those whose
+// ray met the torso. A ray that misses measures nothing, so every caller
+// asserts hit > tested / 2 (else a broken raycast passes every ceiling). The
+// misses of a working one are the corners of the torso's bounding box: at
+// least 0.62 of the tested vertices hit at every call (2026-12-11).
 //
 // `reach` (default 0, Task 1's measure exactly): measure each vertex against
 // the highest torso point within `reach` of it (four more rays, +-x and +-z),
@@ -25,7 +31,8 @@ const REACH = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 export function pokes(cat, isFolded = () => false, { reach = 0 } = {}) {
   cat.updateMatrixWorld(true);
   const { body, legs } = cat.userData.parts;
-  const out = { folded: -Infinity, standing: -Infinity };
+  ready(body); // the same hits as three's own raycast (test/bvhraycast.test.js), far fewer triangles tried
+  const out = { folded: -Infinity, standing: -Infinity, tested: 0, hit: 0 };
   // Only a vertex over the torso's footprint, and above its lowest point, can
   // poke out of its top (a shortcut: the rays are the cost).
   const torso = new THREE.Box3().setFromObject(body, true);
@@ -38,9 +45,11 @@ export function pokes(cat, isFolded = () => false, { reach = 0 } = {}) {
       _v.fromBufferAttribute(pos, k).applyMatrix4(limb.matrixWorld);
       if (Math.abs(_v.x) > hipX + 1e-9) continue;
       if (_v.y < torso.min.y || _v.z < torso.min.z || _v.z > torso.max.z || Math.abs(_v.x) > Math.max(-torso.min.x, torso.max.x)) continue;
+      out.tested++;
       ray.set(_o.set(_v.x, 5, _v.z), DOWN);
       const hit = ray.intersectObject(body, false)[0];
       if (!hit) continue;
+      out.hit++;
       let top = hit.point.y;
       // Only a vertex that could set a new worst needs its neighbours.
       if (reach && _v.y - top > out[key]) for (const [dx, dz] of REACH) {

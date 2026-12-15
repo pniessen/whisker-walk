@@ -10,6 +10,7 @@ import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { connect, evaluate, readPort } from '../../scripts/record-page.mjs';
 import { APP_CHROME, pickChrome } from '../../scripts/chromepath.mjs';
+import { trackBrowser } from '../../scripts/browserclose.mjs';
 import { JOB_SET } from '../../src/jobs/jobset.js';
 
 const arg = (name, fallback) => { const i = process.argv.indexOf(name); return i > 0 ? process.argv[i + 1] : fallback; };
@@ -29,6 +30,7 @@ async function withChrome(url, size, fn) {
   const chrome = spawn(CHROME, ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${profile}`, `--window-size=${size.w},${size.h}`,
     '--ignore-gpu-blocklist', '--use-angle=metal', '--enable-gpu', // (without these it draws in software at ~3 fps and the game's clock runs several times slow)
     '--mute-audio', '--no-first-run', '--no-default-browser-check', '--allow-file-access-from-files', 'about:blank'], { stdio: 'ignore' });
+  const browser = trackBrowser(chrome, { profile });
   let cdp = null;
   try {
     const port = await readPort(profile);
@@ -42,9 +44,7 @@ async function withChrome(url, size, fn) {
     return await fn(cdp);
   } finally {
     cdp?.close();
-    chrome.kill('SIGKILL');
-    await sleep(300);
-    rmSync(profile, { recursive: true, force: true });
+    await browser.close();
   }
 }
 const png = async (cdp, file, size) => writeFileSync(file, Buffer.from((await cdp.send('Page.captureScreenshot', { format: 'png', captureBeyondViewport: true, clip: { x: 0, y: 0, width: size.w, height: size.h, scale: 1 } })).data, 'base64'));

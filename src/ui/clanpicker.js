@@ -98,8 +98,8 @@ export function renderClanPickerHtml(model, partnerName) {
 // Woods opens (its gate in CATALOG.areas.woods.requires, or she already owns
 // it) for a Clan Edition player with no pick of her own, a card says the
 // clans have noticed her and shows the five cards once. After that the pick
-// changes only from Change place's clan line, which opens the same cards
-// (Settings has no clan select: a stray tap there changed it with no card).
+// changes only from Settings' clan line, which opens the same cards
+// (never a bare select: a stray tap there changed it with no card).
 // Nothing new is saved: the pick is still the id.
 export const MOMENT_SEEN_KEY = `whisker-walk-${clanWord}-moment-seen`;
 export const MOMENT_ATTR = `data-${clanWord}-moment-open`;
@@ -123,7 +123,7 @@ export function clanMomentDue(state, catalog) {
 }
 
 
-// The same card opened again from Change place once she has a clan: the
+// The same card opened again from Settings once she has a clan: the
 // cards are the same, the words say she is changing, and "Not yet" keeps hers.
 // The words are read from the phrase table when the card is drawn.
 
@@ -138,11 +138,11 @@ export function renderClanMomentHtml(model, partnerName, /** @type {{ touch?: bo
     + renderClanPickerHtml(model, partnerName)
     + (change ? '' : '<div class="join-moment-help"></div>') // pickhelp.js (lazy) fills it
     + `<div class="join-moment-foot"><button type="button" class="join-moment-later" data-${clanWord}-later>${escapeHtml(change ? phrase('pick.keep') : 'Not yet')}</button>`
-    + '<p class="join-moment-note">You can change it later in 🗺️ Change place.</p></div>'
+    + '<p class="join-moment-note">You can change it later in ⚙️ Settings.</p></div>'
     + '</div>';
 }
 
-// Change place's one line about her clan: who she is (and who her sibling is),
+// Settings' one line about her clan: who she is (and who her sibling is),
 // or, before a pick, a way back to the moment once the Woods is open. Either
 // way it is the one door to the clan cards, so a picked line is a button too.
 export function clanLineHtml(model, partnerName, /** @type {{ canChoose?: boolean }} */ { canChoose = false } = {}) {
