@@ -10,19 +10,21 @@ import { createCritterActor } from './actors.js';
 import { buildActor } from './kindslive.js';
 import { claimOwn, releaseOwn } from '../jobgate.js';
 import { HUSH } from './shared.js';
+import { phrase } from './tools.js';
 
 /** @typedef {{ x: number, z: number }} Pt */
 /** @typedef {{ id: string, icon?: string, noticeR?: number, noticeAt?: Pt, noticeY?: number, noticeStill?: number, also?: { type: string, at?: Pt }, trouble?: { type: string, at?: Pt }, signal?: Record<string, unknown>, signalWhen?: string, steps?: readonly { where?: Pt, handoff?: { at?: Pt, sound?: string }, beacon?: { sound?: string } }[] }} RecipeLike */
 /** @typedef {{ active: boolean, done: boolean, over: boolean, rung?: number, recipe: RecipeLike, run?: unknown, premiseText?: string | null, update: (dt: number, t: number, cat: Pt, camera: unknown, session?: unknown) => void, afterCamera: (dt: number) => void, ask: (clueOnly?: boolean) => void, lift?: (cat: Pt) => object | null, hush?: (cat: Pt) => boolean, near?: (cat: Pt) => boolean, credit?: (ev: object) => void, snapshot: () => object | null, dispose: () => void, keep?: () => { update(dt: number, cat: Pt): void, dispose(): void } | null }} LiveJob */
 /** @typedef {{ id?: string, anchor?: Pt, update: (dt: number, cat: Pt) => string, dispose: () => void }} Cue */
 /** @typedef {{ job?: { active?: boolean, busyOwn?: boolean, claim?: (id: string) => boolean, release?: (id: string) => void } | null, areaData?: { jobFlags?: Record<string, unknown> } | null }} GateSession */
-/** @typedef {{ session: GateSession, scene: import('three').Scene, audio?: Parameters<typeof createCueSounds>[0], reducedMotion?: boolean, ground?: { y?: (x: number, z: number) => number } | null, note?: (kind: string, err: unknown) => void, los?: (cat: Pt, at: Pt) => boolean }} SetCtx */
+/** @typedef {{ session: GateSession, scene: import('three').Scene, audio?: Parameters<typeof createCueSounds>[0], reducedMotion?: boolean, hud?: { toast?: (text: string) => void } | null, ground?: { y?: (x: number, z: number) => number } | null, note?: (kind: string, err: unknown) => void, los?: (cat: Pt, at: Pt) => boolean }} SetCtx */
 /** @typedef {{ sparkle?: { show?: (id: string, at: Pt) => void, hide?: (id: string) => void }, cues?: { play?: (voice: string, at: Pt, o: object) => { stop?: () => void } | null }, voice?: string, makeActor?: (at: Pt) => { update?: (dt: number) => void, act?: (a: string) => void, light?: (on: boolean) => void, dispose?: () => void } | null, los?: (cat: Pt, at: Pt) => boolean }} CueDeps */
 
 export const NOTICE_R = 6; // metres at which a trouble is noticed (a recipe's own `noticeR` is shorter: gorge-echo waits beside the spawn, so she has to walk up to it)
 export const START_R = 4; // m from the rings: E starts the job
 const CUE_EVERY = 6;// seconds between the trouble's calls
 const CUE_VOLUME = 0.7;
+const AWAY_R = 2; // m beyond a trouble's notice zone: she has left it, and coming back is a new approach
 const dist2d = (/** @type {Pt} */ a, /** @type {Pt} */ b) => Math.hypot(a.x - b.x, a.z - b.z);
 
 // Where a recipe's trouble waits, and the voice it calls with: its first step's handoff (what the child first sees or hears), else where that step is.
@@ -90,7 +92,7 @@ export const OWN_IDLE = 90; // seconds a job's own claim holds without progress:
 // ---- the set on a walk ------------------------------------------------------------------------------------------------------
 const CRITTER_VOICES = ['mew', 'rattle', 'gull', 'bubble', 'squeak', 'call', 'chime', 'thump', 'snore'];
 /**
- * What session.job is on a walk that has a job set. ctx: { session, scene, audio, reducedMotion, ground, note, los? }.
+ * What session.job is on a walk that has a job set. ctx: { session, scene, audio, reducedMotion, hud, ground, note, los? }.
  * recipes: the recipes she may notice (already filtered). startRecipe(recipe, saved) -> a live job (jobs/live.js) or null.
  * resume: the saved walk's job ({ id, done?, ... }) or null: a saved job in progress picks up at once (no glimpse), a finished one stays quiet.
  * makeCue(recipe, anchor) is for tests; the default builds the real cue.
@@ -105,6 +107,7 @@ export function createJobSet(/** @type {SetCtx} */ ctx, /** @type {readonly Reci
   /** @type {ReturnType<typeof marks> | null} */ let sparkle = null;
   /** @type {ReturnType<typeof createCueSounds> | null} */ let cues = null;
   let disposed = false;
+  const told = new Set(/** @type {string[]} */ ([])); // troubles she noticed while a job's own claim kept them shut, and has not left since
   /** @type {{ update(dt: number, cat: Pt): void, dispose(): void }[]} */ const stayers = []; // the helped ones of finished jobs: in the world until the walk ends (staylive.js)
   /** @type {Pt | null} */ let dir = null; // a Vector3 borrowed from the camera on first use (the cue sounds want its heading)
 
@@ -151,6 +154,7 @@ export function createJobSet(/** @type {SetCtx} */ ctx, /** @type {readonly Reci
   function clearTroubles() {
     for (const t of troubles) { try { t.cue.dispose(); } catch (err) { ctx.note?.('job', err); } }
     troubles = [];
+    told.clear();
     try { sparkle?.dispose?.(); } catch { /* ignore */ }
     try { cues?.dispose?.(); } catch { /* ignore */ }
     sparkle = null; cues = null;
@@ -167,6 +171,19 @@ export function createJobSet(/** @type {SetCtx} */ ctx, /** @type {readonly Reci
     if (job?.over) { lastDone = job.recipe.id; quiet.add(job.recipe.id); } else if (job?.recipe) quiet.add(job.recipe.id); // a job that crashed is not started again at once
     try { const kept = job?.keep?.(); if (kept) stayers.push(kept); job?.dispose(); } catch (err) { ctx.note?.('job', err); }
     if (!disposed) layTroubles();
+  }
+
+  // A trouble she noticed that a job's own claim keeps shut says why, once an approach (never a silent nothing). It starts as ever once the claim goes.
+  function rearm(/** @type {Pt} */ cat) {
+    for (const { id, recipe } of troubles) {
+      const from = told.has(id) ? recipe.noticeAt ?? troubleAnchor(recipe) : null;
+      if (from && dist2d(cat, from) > (recipe.noticeR ?? NOTICE_R) + AWAY_R) told.delete(id);
+    }
+  }
+  function sayWait(/** @type {string} */ id) {
+    if (!own.size || told.has(id)) return; // (no claim held: it failed to start for another reason)
+    if (!told.size) ctx.hud?.toast?.(phrase('job.wait')); // (two troubles side by side: one line)
+    told.add(id);
   }
 
   if (resume && typeof resume.id === 'string') {
@@ -220,8 +237,11 @@ export function createJobSet(/** @type {SetCtx} */ ctx, /** @type {readonly Reci
       if (!catPos) return;
       if (cues) cues.update(catPos, camera?.getWorldDirection ? ((dir ??= camera.position.clone()), camera.getWorldDirection(dir), Math.atan2(-dir.x, -dir.z)) : 0);
       sparkle?.update?.(dt);
+      rearm(catPos);
       for (const tr of troubles.slice()) {
-        if (tr.cue.update(dt, catPos) === 'noticed' && begin(tr.recipe)) return;
+        if (tr.cue.update(dt, catPos) !== 'noticed') continue;
+        if (begin(tr.recipe)) return;
+        sayWait(tr.id);
       }
     },
     dispose() {

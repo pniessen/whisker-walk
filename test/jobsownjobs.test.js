@@ -19,7 +19,7 @@ bus.on('job:finished', (e) => finished.push([e.place, e.id, e.source])); // (the
 const { setJobsForced } = await import('../src/jobs/jobflag.js');
 const { noteFinish, freshJobs } = await import('../src/jobs/jobsave.js');
 const { payFarmJob } = await import('../src/game/farmplay.js');
-const { createJobSet, OWN_IDLE } = await import('../src/jobs/notice.js');
+const { createJobSet, OWN_IDLE, NOTICE_R } =await import('../src/jobs/notice.js');
 const { createProgression } = await import('../src/progression.js');
 const { createDiscoveryLog } = await import('../src/discoveries.js');
 const { lightRig, mem } = await import('./helpers/lighthouselife.js');
@@ -49,6 +49,50 @@ const TE = await import('../src/world/treehousejob.js');
 const { build: buildMoon } = await import('../src/world/moon.js');
 const MP = await import('../src/world/moonplan.js');
 const MJ = await import('../src/world/moonjob.js');
+
+describe('a noticed trouble that has to wait says so', () => {
+  // the real cue, at the origin; the claim stands for any hand-built job's
+  function rig(ids = ['r']) {
+    const session = {}, toast = vi.fn(), started = [];
+    const set = createJobSet({ session, scene: new THREE.Scene(), hud: { toast } }, ids.map((id) => ({ id, steps: [{ where: { x: 0, z: 0 } }] })), (recipe) => {
+      started.push(recipe.id);
+      return { active: true, done: false, over: false, recipe, update() {}, afterCamera() {}, ask() {}, snapshot: () => null, dispose() {} };
+    });
+    session.job = set;
+    const at = (x, frames = 20) => { for (let i = 0; i < frames; i++) set.update(0.1, 0, new THREE.Vector3(x, 0, 0), null); };
+    return { set, toast, started, at };
+  }
+  it('says one line an approach, again only after she has left, and starts the job once the claim goes', () => {
+    const r = rig();
+    expect(r.set.claim('lighthouse-kitten')).toBe(true);
+    r.at(20);
+    expect(r.toast).not.toHaveBeenCalled();
+    r.at(3);
+    expect(r.toast.mock.calls).toEqual([['Finish what you are doing first. ⏳']]);
+    r.at(NOTICE_R + 1); r.at(3); // (a step outside the zone's edge is still the same approach)
+    expect(r.toast).toHaveBeenCalledTimes(1);
+    r.at(20); r.at(3);
+    expect(r.toast).toHaveBeenCalledTimes(2);
+    expect(r.started).toEqual([]);
+    r.set.release('lighthouse-kitten');
+    r.at(3, 1);
+    expect(r.started).toEqual(['r']);
+    expect(r.toast).toHaveBeenCalledTimes(2);
+    r.set.dispose();
+  });
+  it('two troubles side by side are one line, and a job that starts says nothing', () => {
+    const two = rig(['a', 'b']);
+    two.set.claim('x');
+    two.at(3);
+    expect(two.toast).toHaveBeenCalledTimes(1);
+    two.set.dispose();
+    const free = rig();
+    free.at(3);
+    expect(free.started).toEqual(['r']);
+    expect(free.toast).not.toHaveBeenCalled();
+    free.set.dispose();
+  });
+});
 
 // the walk's job set with one recipe, noticed only when the test says so; `session` is what the walk hands every job each frame
 function walkSet() {
