@@ -784,3 +784,14 @@ describe('cut scenes: Venice', () => {
     }
   });
 });
+
+describe('Venice save bit map (format 15; docs/save-format.md)', () => {
+  it('the six wear rows take keeps bits 1 to 6, distinct, and the story’s own flags stay below bit 4', async () => {
+    const { PLACE_STORIES } = await import('../src/placestory/list.js');
+    const { FLAG } = await import('../src/placestory/venice/rules.js');
+    const wear = PLACE_STORIES.venice.wear ?? [];
+    expect(wear.map((w) => [w.id, w.bit])).toEqual([['tideboots', 1], ['goldmask', 2], ['moonmask', 3], ['foxmask', 4], ['glassbell', 5], ['bellribbon', 6]]);
+    for (const f of Object.values(FLAG)) expect(f < 16, 'S5 owns flags bits 4 to 7').toBe(true);
+    expect(wear.some((w) => w.bit === 0)).toBe(false); // keeps bit 0 is the story told
+  });
+});
