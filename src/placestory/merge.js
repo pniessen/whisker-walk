@@ -23,7 +23,7 @@ export function mergePlaceStories(local, cloud, base, cloudNewer) {
     const slot = d > 0 ? l.slot : d < 0 ? c.slot : was && same(l.slot, was.slot) ? c.slot : was && same(c.slot, was.slot) ? l.slot : cloudNewer ? c.slot : l.slot;
     out[id] = {
       step: Math.max(l.step, c.step), done: Math.max(l.done, c.done), flags: l.flags | c.flags, keeps: l.keeps | c.keeps,
-      best: l.best.map((n, i) => Math.max(n, c.best[i])), time: l.time.map((n, i) => faster(n, c.time[i])), slot,
+      best: l.best.map((n, i) => Math.max(n, c.best[i])), time: l.time.map((n, i) => faster(n, c.time[i])), slot, seen: (l.seen ?? 0) | (c.seen ?? 0),
     };
   }
   return cleanPlaceStories(out);

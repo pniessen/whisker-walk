@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Crystal Cave meow: before and after, one sheet</title>
+<!-- A contact sheet of the pictures cues-crystal-meow.html takes (the pictures themselves stay on disk, gitignored).
+       node scripts/record-page.mjs --url "http://localhost:5247/tools/verify/cues-crystal-meow-sheet.html?set=desktop" --size 1400x1000 --out tools/verify/cues-crystal-meow-pics/sheet-desktop --shots sheet -->
+<style>
+  body { margin: 0; background: #1d1620; color: #f7eef6; font: 15px/1.35 system-ui, sans-serif; padding: 18px; }
+  h1 { font-size: 19px; margin: 0 0 4px; } p { margin: 0 0 12px; color: #cdbfd0; }
+  .row { display: grid; grid-template-columns: 110px 1fr 1fr; gap: 10px; align-items: start; margin-bottom: 10px; }
+  .lab { padding-top: 8px; font-weight: 600; }
+  figure { margin: 0; } figcaption { font-size: 13px; color: #cdbfd0; padding: 3px 0; }
+  img { width: 100%; display: block; border-radius: 6px; }
+  .phone img { width: auto; max-height: 560px; }
+</style>
+</head>
+<body>
+<h1 id="title"></h1>
+<p id="note"></p>
+<div id="grid"></div>
+<script type="module">
+  const set = new URLSearchParams(location.search).get('set') === 'phone' ? 'phone' : (new URLSearchParams(location.search).get('set') === 'cues0' ? 'cues0' : 'desktop');
+  const base = '/tools/verify/cues-crystal-meow-pics/';
+  const rows = {
+    desktop: { title: 'Crystal Cave, the meow at step 1 (desktop, 1280 x 800)', note: 'Before = origin/main (the old sparkle ring). After = this pull request (the shared Pillar). "Alone" = the errand\'s ask switched off for the picture; the errand of the day otherwise answers the meow itself (its own trail and Pillar, as played).',
+      cols: [['alone', 'the cat 9 m from the stone, meow alone'], ['alonefar', 'the cat 22 m from the stone, meow alone']],
+      pairs: [['before-desktop', 'BEFORE (origin/main, cues on)'], ['after-desktop', 'AFTER (this PR, cues on)']] },
+    phone: { title: 'Crystal Cave, the meow at step 1 (phone, 390 x 844)', note: 'Before = origin/main. After = this pull request. Errand switched off for the picture, as on the desktop sheet.',
+      cols: [['alone', 'the cat 9 m from the stone, meow alone'], ['alonefar', 'the cat 22 m from the stone, meow alone']],
+      pairs: [['before-phone', 'BEFORE (origin/main, cues on)'], ['after-phone', 'AFTER (this PR, cues on)']] },
+    cues0: { title: 'Crystal Cave, the switch off (?cues=0), 1280 x 800', note: 'The old looks. Before: the sparkle ring. After: no ring at all (the meow still shows its picture and chime; the Pillar is a cues-on mark).',
+      cols: [['near', 'the cat 9 m from the stone, after the meow (errand as played)']],
+      pairs: [['before-desktop-cues0', 'BEFORE (origin/main, ?cues=0)'], ['after-desktop-cues0', 'AFTER (this PR, ?cues=0)']] },
+  };
+  const R = rows[set];
+  document.getElementById('title').textContent = R.title;
+  document.getElementById('note').textContent = R.note;
+  const grid = document.getElementById('grid');
+  const pending = [];
+  for (const [dir, label] of R.pairs) {
+    const row = document.createElement('div'); row.className = 'row' + (set === 'phone' ? ' phone' : '');
+    const lab = document.createElement('div'); lab.className = 'lab'; lab.textContent = label; row.append(lab);
+    for (const [shot, what] of R.cols) {
+      const f = document.createElement('figure');
+      const img = new Image(); img.src = `${base}${dir}/${shot}.png`;
+      pending.push(new Promise((r) => { img.onload = r; img.onerror = r; }));
+      const cap = document.createElement('figcaption'); cap.textContent = what;
+      f.append(img, cap); row.append(f);
+    }
+    grid.append(row);
+  }
+  window.__ready = false;
+  Promise.all(pending).then(() => { window.__ready = true; });
+  window.__shot = async () => 'sheet';
+</script>
+</body>
+</html>

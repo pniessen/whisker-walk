@@ -5,6 +5,10 @@ import { pillar } from './cuesigns.js';
 
 /** @typedef {import('./cuegoal.js').GoalScene} GoalScene @typedef {import('./cuegoal.js').GoalMark} GoalMark */
 const OWN = 'goal';
+// The tier tag (cuetier.js): a goal's "go here" is errand-level (class 2, the same as a running race's), the one next target (so it keeps full strength
+// when it wins), and its own task, so an errand's or a job's take marks never share its slot.
+/** @type {import('./cuemarks.js').HintTag} */
+export const GOAL_TAG = Object.freeze({ cls: 2, task: 'goal', next: true });
 /** @type {{ rank: number, scene: unknown } | null} */ let holder = null;
 
 /** @param {GoalScene} scene @param {number} rank @returns {GoalMark} */
@@ -20,7 +24,7 @@ export function goalMarkNow(scene, rank) {
       if (!at || busy || other()) return release();
       if (!holder || holder.scene !== scene || rank > holder.rank) holder = me;
       if (holder !== me) return release();
-      if (!mark) { mark = pillar(at); mark.obj.userData.cueOwner = OWN; scene.add(mark.obj); }
+      if (!mark) { mark = pillar(at, { tag: GOAL_TAG }); mark.obj.userData.cueOwner = OWN; scene.add(mark.obj); }
       mark.obj.position.set(at.x, at.y ?? 0, at.z);
       mark.update(dt, cat ?? at);
     },

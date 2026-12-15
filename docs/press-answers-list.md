@@ -66,7 +66,7 @@ Start-up: the stories are lazy, and `storyAnswers` is in the answers chunk, so n
 prompt shows on day one (`dayOf` = step 1); `pickUpCord` wants step 1 on day two; `takeBell` step 2 on day three; `hangBell` step 3 on day
 four. Only the gondola (step 4) lines up. So on days one to four the story **does not move**: the press is refused. This slice makes each
 refused press answer "Not yet: try something else." (so it is never silent) and leaves the story's behaviour as it is, because changing
-the step checks changes the story. Venice is behind `?venice=1` (`src/venflag.js`), so no player reaches it yet. Also seen in the pictures:
+the step checks changes the story. Venice is on for everyone since 2026-12-14 (`src/venflag.js`; `?venice=0` turns it off). Also seen in the pictures:
 the lamp's prompt shows the literal text `{Act} to light the lamp.` (the `{Act}` is not filled in: this is the story's own prompt, not new).
 
 ## Not yet seen by the scan (the honest gap)

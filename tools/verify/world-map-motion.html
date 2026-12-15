@@ -1,0 +1,21 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>World map: the movements (wave 2, S1)</title>
+<style>html,body{margin:0;background:#1c2431;font:15px system-ui;color:#f1e0c2}#host{position:relative;width:1280px;height:720px;padding:8px;box-sizing:border-box}*,*::before,*::after{animation:none!important;transition:none!important}</style>
+<div id="host" class="wm-frame wwm-host" data-wwm-host></div>
+<script>window.addEventListener('error', (e) => { document.body.insertAdjacentHTML('beforeend', '<pre style="color:#f88">' + String(e.message) + '</pre>'); window.__ready = true; });</script>
+<script type="module">
+// The picture kit (world-map-kit.js), waiting for the living map's lazy chunk before the first shot, so things are moving in it.
+// Shots: close, mid, whole (as the kit's), and "later": the same view three seconds on. The address takes the kit's switches.
+//   node scripts/record-page.mjs --url 'http://localhost:5231/tools/verify/world-map-motion.html?state=full' \
+//     --out tools/verify/world-map-motion/after --size 1280x720 --shots close,mid,whole,later
+import { startKit } from '/tools/verify/world-map-kit.js';
+const kit = startKit();
+let waited = false;
+window.__shot = async (name) => {
+  if (!waited) { waited = true; kit.step(1); await kit.wait(2500); }
+  if (name !== 'later') return kit.shot(name);
+  kit.step(180); kit.still(); await kit.wait(250); kit.still();
+  return name;
+};
+</script>
