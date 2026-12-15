@@ -11,7 +11,7 @@ stubCanvasDocument({ measureText: 10 });
 const { setCuesForced } = await import('../src/cues.js');
 const { createWalkErrands } = await import('../src/errands/index.js');
 const { ERRAND_SPOTS } = await import('../src/errands/spots.js');
-const { createCueCollectibles } = await import('../src/cuetakes.js');
+const { createCueCollectibles } = await import('../src/cuecollectibles.js');
 const { createFindCues } = await import('../src/world/greenhousecues.js');
 const { createGoldMice } = await import('../src/goldmice.js');
 const { FLAT_GROUND } = await import('../src/ground.js');
