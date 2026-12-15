@@ -17,7 +17,7 @@ import { phrase } from './tools.js';
 /** @typedef {{ active: boolean, done: boolean, over: boolean, rung?: number, recipe: RecipeLike, run?: unknown, premiseText?: string | null, update: (dt: number, t: number, cat: Pt, camera: unknown, session?: unknown) => void, afterCamera: (dt: number) => void, ask: (clueOnly?: boolean) => void, lift?: (cat: Pt) => object | null, hush?: (cat: Pt) => boolean, near?: (cat: Pt) => boolean, credit?: (ev: object) => void, snapshot: () => object | null, dispose: () => void, keep?: () => { update(dt: number, cat: Pt): void, dispose(): void } | null }} LiveJob */
 /** @typedef {{ id?: string, anchor?: Pt, update: (dt: number, cat: Pt) => string, dispose: () => void }} Cue */
 /** @typedef {{ job?: { active?: boolean, busyOwn?: boolean, claim?: (id: string) => boolean, release?: (id: string) => void } | null, areaData?: { jobFlags?: Record<string, unknown> } | null }} GateSession */
-/** @typedef {{ session: GateSession, scene: import('three').Scene, audio?: Parameters<typeof createCueSounds>[0], reducedMotion?: boolean, hud?: { toast?: (text: string) => void } | null, ground?: { y?: (x: number, z: number) => number } | null, note?: (kind: string, err: unknown) => void, los?: (cat: Pt, at: Pt) => boolean }} SetCtx */
+/** @typedef {{ session: GateSession, scene: import('three').Scene, audio?: Parameters<typeof createCueSounds>[0], reducedMotion?: boolean, ground?: { y?: (x: number, z: number) => number } | null, note?: (kind: string, err: unknown) => void, los?: (cat: Pt, at: Pt) => boolean, onBlockedTrouble?: (text: string) => void }} SetCtx */
 /** @typedef {{ sparkle?: { show?: (id: string, at: Pt) => void, hide?: (id: string) => void }, cues?: { play?: (voice: string, at: Pt, o: object) => { stop?: () => void } | null }, voice?: string, makeActor?: (at: Pt) => { update?: (dt: number) => void, act?: (a: string) => void, light?: (on: boolean) => void, dispose?: () => void } | null, los?: (cat: Pt, at: Pt) => boolean }} CueDeps */
 
 export const NOTICE_R = 6; // metres at which a trouble is noticed (a recipe's own `noticeR` is shorter: gorge-echo waits beside the spawn, so she has to walk up to it)
@@ -92,7 +92,7 @@ export const OWN_IDLE = 90; // seconds a job's own claim holds without progress:
 // ---- the set on a walk ------------------------------------------------------------------------------------------------------
 const CRITTER_VOICES = ['mew', 'rattle', 'gull', 'bubble', 'squeak', 'call', 'chime', 'thump', 'snore'];
 /**
- * What session.job is on a walk that has a job set. ctx: { session, scene, audio, reducedMotion, hud, ground, note, los? }.
+ * What session.job is on a walk that has a job set. ctx: { session, scene, audio, reducedMotion, ground, note, los?, onBlockedTrouble? }.
  * recipes: the recipes she may notice (already filtered). startRecipe(recipe, saved) -> a live job (jobs/live.js) or null.
  * resume: the saved walk's job ({ id, done?, ... }) or null: a saved job in progress picks up at once (no glimpse), a finished one stays quiet.
  * makeCue(recipe, anchor) is for tests; the default builds the real cue.
@@ -182,7 +182,7 @@ export function createJobSet(/** @type {SetCtx} */ ctx, /** @type {readonly Reci
   }
   function sayWait(/** @type {string} */ id) {
     if (!own.size || told.has(id)) return; // (no claim held: it failed to start for another reason)
-    if (!told.size) ctx.hud?.toast?.(phrase('job.wait')); // (two troubles side by side: one line)
+    if (!told.size) ctx.onBlockedTrouble?.(phrase('job.wait')); // (two troubles side by side: one line)
     told.add(id);
   }
 

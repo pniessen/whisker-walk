@@ -137,7 +137,7 @@ describe('a job that blocks another job', () => {
       let said = 0, started = 0;
       const spy = new Proxy({}, { get: () => () => { said++; } });
       const session = { cat: { position: new THREE.Vector3() }, areaData: {} };
-      const set = createJobSet({ session, scene: new THREE.Scene(), hud: spy, audio: spy, note: (_, e) => { throw e; } },
+      const set = createJobSet({ session, scene: new THREE.Scene(), audio: spy, note: (_, e) => { throw e; }, onBlockedTrouble: () => { said++; } },
         [recipe], () => { started++; return null; }, null, () => ({ update: () => 'noticed', dispose() {} }));
       session.job = set;
       expect(set.claim(own.id), place).toBe(true);

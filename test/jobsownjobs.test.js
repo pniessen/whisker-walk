@@ -54,7 +54,7 @@ describe('a noticed trouble that has to wait says so', () => {
   // the real cue, at the origin; the claim stands for any hand-built job's
   function rig(ids = ['r']) {
     const session = {}, toast = vi.fn(), started = [];
-    const set = createJobSet({ session, scene: new THREE.Scene(), hud: { toast } }, ids.map((id) => ({ id, steps: [{ where: { x: 0, z: 0 } }] })), (recipe) => {
+    const set = createJobSet({ session, scene: new THREE.Scene(), onBlockedTrouble: toast }, ids.map((id) => ({ id, steps: [{ where: { x: 0, z: 0 } }] })), (recipe) => {
       started.push(recipe.id);
       return { active: true, done: false, over: false, recipe, update() {}, afterCamera() {}, ask() {}, snapshot: () => null, dispose() {} };
     });
