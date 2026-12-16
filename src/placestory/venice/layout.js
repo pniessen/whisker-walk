@@ -41,3 +41,19 @@ export const STORY_BEAT_VIEWS = freeze([
   // Day 4: Lamp Boats
   { x: 10, y: 2, z: 5, lookX: 5, lookY: 0.8, lookZ: 10 },
 ]);
+
+// S5a: High water (the tide moment, board laying, boots keepsake)
+export const BAFFO_SPOT_S5A = pt(-10.5, -15); // by the tower's foot
+export const BAFFO_S5A_R = 1.6;
+export const BOARD_HEAP = pt(-10.5, -15); // by Baffo
+export const BOARD_HEAP_R = 2;
+// Three board gaps along the mirror path (tower to well, two toward café)
+export const BOARD_GAPS = freeze([
+  pt(-8, -15), // gap 1: tower to well
+  pt(-5, -15), // gap 2: toward café
+  pt(-2, -15), // gap 3: toward café
+]);
+export const BOARD_GAP_R = 1;
+export const BOOT_BOX = pt(0, -26); // café step
+export const BOOT_BOX_R = 1.6;
+export const MIRROR_LOOK = pt(0, -15); // the mirror itself
