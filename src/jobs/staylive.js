@@ -121,7 +121,7 @@ export function stayWith(/** @type {EndingCtx} */ ctx, /** @type {StayOpts} */ o
     // glimpse: createGlimpseLive, handed in by the job runner so this chunk does not pull its own.
     hold(/** @type {{ camera?: import('three').Camera | null, hudRoot?: HTMLElement, split?: boolean, skipGlimpse?: boolean }} */ job, /** @type {{ glimpseHold?: boolean }} */ session, /** @type {typeof import('./glimpselive.js').createGlimpseLive} */ glimpse, /** @type {() => void} */ onDone) {
       if (job.split || job.skipGlimpse || !job.camera || !job.hudRoot) return null;
-      return glimpse({ camera: job.camera, hudRoot: job.hudRoot, caption: false, stops: [shot, shot, shot, shot], reduced, total: api.seconds, still: api.seconds, grace: SHOT_GRACE, session, onDone });
+      return glimpse({ camera: job.camera, hudRoot: job.hudRoot, caption: false, stops: [shot, shot, shot, shot], reduced, total: api.seconds, still: api.seconds, hold: 0, grace: SHOT_GRACE, session, onDone }); // (hold 0: the shot lasts the scene's own seconds, as on main)
     },
     // The job's last step is over: settle, then everyone is carried (ticking) until the walk ends. held: what the ending adopted, moved out of the job's cast.
     carry(/** @type {{ dispose?: () => void }} */ ending, /** @type {{ dispose?: () => void }[]} */ held, /** @type {unknown} */ eye, /** @type {((where: string, err: unknown) => void) | undefined} */ note) {
