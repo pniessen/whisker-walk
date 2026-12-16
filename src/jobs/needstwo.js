@@ -20,6 +20,8 @@ export const MOMENTS = Object.freeze({
   'farm-kitten': { kind: 'push', step: 1, hold: 1, marks: [{ x: 9.6, z: -22.9 }, { x: 11.4, z: -22.9 }], at: { x: 10.5, z: -24.2 } },
   'docks-kitten': { kind: 'gate', step: 3, hold: 0.4, marks: [{ x: 3.7, z: 9 }, { x: 0, z: 4, lift: 0.16 }], at: { x: 0, z: 7 } },
   'park-feathers': { kind: 'calm', step: 2, hold: 1, marks: [{ x: 4.8, z: 18.8 }, { x: 3.6, z: 25 }], at: { x: 2.8, z: 22.2 } },
+  'venice-parcel': { kind: 'gate', step: 2, hold: 0.4, marks: [{ x: -20, z: 16.5 }, { x: -20, z: 11 }], at: { x: -20, z: 14 } }, // the bar across the west lane, before the small bridge
+  'venice-lamp': { kind: 'calm', step: 2, hold: 1, marks: [{ x: 5, z: 1.4 }, { x: 11, z: 1.4 }], at: { x: 8, z: 4.6 } }, // a stone each side of the lamp's water
 });
 
 /** @typedef {{ x: number, y: number, z: number }} Cat */

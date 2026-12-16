@@ -93,6 +93,13 @@ export function createCameraRig({ land = [], groundAt = () => 0, reduced = false
     get whole() { return along(want.dist) >= WHOLE_AT; },
     /** Looked away from the cat: the "back to cat" button shows then. */
     get panned() { return Math.hypot(want.px, want.pz) > PAN_SHOWN; },
+    /** The zoom and tilt it is heading for are at an end (the map's buttons grey out). */
+    get atNear() { return want.dist <= near + 1e-6; },
+    get atFar() { return want.dist >= far - 1e-6; },
+    get atLow() { return want.tilt <= TILT_MIN + 1e-6; },
+    get atHigh() { return want.tilt >= TILT_MAX - 1e-6; },
+    /** No hand may tilt it (a style's frame, or an angle held). */
+    get tiltLocked() { return frameLock || heldTilt !== null; },
     setReduced(/** @type {unknown} */ on) { reduced = !!on; },
     /** The zoom's two ends; the far one follows the screen's shape. Zoomed all the way out stays all the way out. */
     setRange(/** @type {number} */ n, /** @type {number} */ f) {
@@ -136,7 +143,7 @@ export function createCameraRig({ land = [], groundAt = () => 0, reduced = false
     },
     /** Hold the tilt at this angle (a glide; no hand tilts it meanwhile), or null to let it go. */
     lockTilt(/** @type {number | null} */ a) {
-      heldTilt = a === null || !Number.isFinite(a) ? null : clamp(a, TILT_MIN, TILT_MAX);
+      heldTilt = Number.isFinite(a) ? clamp(/** @type {number} */ (a), TILT_MIN, TILT_MAX) : null;
       const to = heldTilt ?? (frameLock ? TILT_START : null);
       if (to === null) return;
       want.tilt = to;
@@ -145,7 +152,7 @@ export function createCameraRig({ land = [], groundAt = () => 0, reduced = false
     /** Look at a point of the map, at a distance if given: a glide. It is a pan, so "back to cat" lets it go. */
     lookAtPoint(/** @type {number} */ x, /** @type {number} */ z, /** @type {number | undefined} */ dist = undefined) {
       if (!Number.isFinite(x) || !Number.isFinite(z)) return;
-      if (dist !== undefined && Number.isFinite(dist)) want.dist = clamp(dist, near, far);
+      if (Number.isFinite(dist)) want.dist = clamp(/** @type {number} */ (dist), near, far);
       const l = lookOf(want);
       want.px = x - l.bx; want.pz = z - l.bz;
       keepOnLand();

@@ -8,6 +8,7 @@ import { buildCat } from '../../src/cat/model.js';
 import { animateCat } from '../../src/cat/animator.js';
 import { aimHead } from '../../src/cat/headaim.js';
 import { buildCritter } from '../../src/critters.js';
+import '../../src/duckmodel.js'; // the walk brings the duck model (game/walkextras.js)
 import { litMaterial } from '../../src/render/materials.js';
 import { recordJobDone } from '../../src/jobs/jobsave.js';
 
@@ -25,6 +26,9 @@ export function installJobTools() {
   useJobTools({ THREE, phrase, addPhrases, buildCat, animateCat, aimHead, buildCritter, litMaterial, recordJobDone });
 }
 installJobTools();
+
+// The 'duck-follow' step effect loads with the jobs core (src/jobs/index.js), so a test that reaches the runner directly needs it too.
+import '../../src/jobs/duckfollow.js';
 
 // The places are lazy chunks in the game (src/jobs/places/registry.js); the tests that deal real recipes want them in, once the tools are.
 import { loadPlace } from '../../src/jobs/places/registry.js';
