@@ -20,6 +20,7 @@ const { veniceOn, setVenice } = await import('../src/venflag.js');
 const { setTele } = await import('../src/teleflag.js');
 const { areaShown } = await import('../src/edition.js');
 const { CATALOG } = await import('../src/progression.js');
+const { PLACE_STORIES } = await import('../src/placestory/list.js');
 const { teleKit } = await import('./helpers/tele.js');
 const T = await teleKit();
 
@@ -232,6 +233,28 @@ describe('Venice: S2 jobs', () => {
       expect(resolved.steps).toBeDefined();
       expect(resolved.steps.length).toBeGreaterThan(0);
     }
+  });
+});
+
+describe('Venice: S5a high water (behind ?carnival=1)', () => {
+  it('determines tide days deterministically from the day string', async () => {
+    const { isTideDay } = await import('../src/placestory/venice/s5a.js');
+    const tideDays = [];
+    for (let i = 0; i < 30; i++) {
+      const d = new Date(2026, 0, 1 + i);
+      const dayStr = d.toISOString().slice(0, 10);
+      if (isTideDay(dayStr)) tideDays.push(i);
+    }
+    expect(tideDays.length).toBeGreaterThan(0);
+    expect(tideDays.length).toBeLessThanOrEqual(10); // roughly 1 in 3
+    // tide days should be consistent
+    expect(isTideDay('2026-01-05')).toBe(isTideDay('2026-01-05'));
+  });
+  it('has tideboots keepsake in Venice story wear', () => {
+    const row = PLACE_STORIES.venice;
+    expect(row.wear).toBeDefined();
+    const tideboots = row.wear.find((w) => w.id === 'tideboots');
+    expect(tideboots).toMatchObject({ id: 'tideboots', slot: 'feet', bit: 1 });
   });
 });
 

@@ -10,12 +10,12 @@ Status: on | off | flag (off by default, behind a switch; ios/android have no ad
 
 | Edition | missing | flag-only | differs |
 |---|---|---|---|
-| web | 0 | 33 | 0 |
-| ios | 0 | 30 | 0 |
-| android | 0 | 30 | 0 |
-| board | 0 | 30 | 0 |
-| family | 0 | 33 | 0 |
-| swift | 55 | 0 | 4 |
+| web | 0 | 34 | 0 |
+| ios | 0 | 31 | 0 |
+| android | 0 | 31 | 0 |
+| board | 0 | 31 | 0 |
+| family | 0 | 34 | 0 |
+| swift | 56 | 0 | 4 |
 
 ## All entries
 
@@ -41,6 +41,7 @@ Status: on | off | flag (off by default, behind a switch; ios/android have no ad
 | place-jungle | ?jungle (on; ?jungle=0 turns it off) | on | on | on | on | on | on |
 | jungle-swing |  (on) | on | on | on | on | on | missing |
 | place-venice | ?venice (on for everyone; ?venice=0 turns it off) | on | on | on | on | on | missing |
+| feature-carnival | ?carnival (off; ?carnival=1 turns it on) | flag | flag | flag | flag | flag | missing |
 | place-docks |  | on | on | on | on | on | on |
 | place-woods |  | on | on | on | on | on | on |
 | place-river |  | on | on | on | on | on | on |
