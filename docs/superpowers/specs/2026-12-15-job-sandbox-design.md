@@ -138,10 +138,24 @@ Note: the signal test (step 2) was run here with `sleep` processes (sections 2 a
 2. **Mini, one day:** signal and secret-read rules enforced; write rule enforced only if the canary passed; denial logs read at the end of the day.
 3. **Laptop, after a clean mini day:** the same profile, with the laptop's paths (`~/tripq-laptop/`, `~/agents-laptop/`).
 
-## 7. Open questions for the owner
+## 7. Review fixes
 
-1. **The API key in the environment.** A same-user job can read it from another process's environment, and Seatbelt cannot stop that. Accept
-   this risk for now, or move the credit key out of the environment (for example a separate user, or short-lived keys with a spend cap)?
+**Issue 1: One complete real job end-to-end test.**
+Before any rollout, run ONE complete real job under the profile end to end. The job must include: login refresh (`claude -p`), git fetch and push over ssh, `gh pr create`, `npm ci`, `vitest`, and a small `claude` API call (not a dry run, so it spends actual credit). List every denial that occurs. For each, explain how it is allowed by the profile or what must be added. Watch for denials in ssh (`.ssh/known_hosts`, `.ssh/config`), the gh config folder (`~/.config/gh`), and the system keychain.
+
+**Issue 2: Honesty about the credit key in the environment.**
+Section 2 notes that a same-user job can read the API key from another process's environment and Seatbelt cannot block it. Be plain: blocking reads of the key FILE helps little unless the key is handed over another way. Name the options: (a) accept the risk for now (easy, leaves a gap if one job is rogue); (b) separate user for jobs (Seatbelt can deny across-user reads); (c) short-lived keys with a spend cap issued per job (need API changes, reduces total damage); (d) pass the key only when the job needs it, not in the environment (need wrapper changes). Do not overstate what the sandbox provides.
+
+**Issue 3: Reads and network are wide open.**
+Section 2 leaves network open (by default). Reads are allowed for the owner's main checkout and many of their own files. Add deny rules for sensitive reads: `.ssh/` (private keys), `.config/gh/` (tokens), `~/.aws/` or `~/.gcloud/` (cloud credentials) if they exist. OR, plainly state: "Exfiltration of credentials outside the sandbox is not covered by this design. Jobs can still read the main checkout, the owner's config, and cloud credentials. Mitigation: (a) run jobs on a separate user, (b) keep those files outside the owner's home." Make section 5's checklist match: if exfiltration is not covered, say so in the rollout notes.
+
+**Issue 4: Platform and deprecation fallback.**
+The profile covers only macOS and uses `sandbox-exec`, which Apple marked deprecated. If a macOS update removes or breaks `sandbox-exec`, the job wrapper must fail closed (not start the job). This must be checked after every macOS update. Add a one-line note: "If `sandbox-exec` is unavailable, the wrapper falls back to running without it only if a flag file exists (e.g., `~/.claude/sandbox-disabled`, owner-set only)."
+
+## 8. Open questions for the owner
+
+1. **The API key in the environment.** Which of the options in Issue 2 (accept risk, separate user, short-lived keys, hand-pass only) fits your risk model?
 2. **Temp and cache folders.** Allow all of `/private/var/folders` (what this design does, because tools need it), or a per-job temp only,
    which needs more testing?
 3. **Where the profile lives.** Beside `box.sh` outside the public repo (as proposed), or in the repo with the paths passed in only?
+4. **Cloud credentials.** Do you use `~/.aws/`, `~/.gcloud/`, or other cloud credential folders on these Macs? Should they be in the deny list?

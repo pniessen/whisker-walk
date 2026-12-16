@@ -1,6 +1,6 @@
 // The Venice contract: every pass's guarantees in one file (docs/test-diet.md). A NEW PASS ADDS ROWS HERE, not a new test file.
 // Slice 1 (the place): the plan's numbers, that the cat's arrival is on a path, that the paths are dry and clear, and that the built place is what the plan says.
-import { describe, it, expect, afterEach } from 'vitest';
+import { describe, it, expect, afterEach, vi } from 'vitest';
 import * as THREE from 'three';
 import { stubCanvasDocument } from './helpers/canvas.js';
 import { readSource } from './helpers/readsrc.js';
@@ -816,5 +816,135 @@ describe('Venice save bit map (format 15; docs/save-format.md)', () => {
     expect(wear.map((w) => [w.id, w.bit])).toEqual([['tideboots', 1], ['goldmask', 2], ['moonmask', 3], ['foxmask', 4], ['glassbell', 5], ['bellribbon', 6]]);
     for (const f of Object.values(FLAG)) expect(f < 16, 'S5 owns flags bits 4 to 7').toBe(true);
     expect(wear.some((w) => w.bit === 0)).toBe(false); // keeps bit 0 is the story told
+  });
+});
+
+// ---- cut scenes, slice 2: watch again from the journal, the seen bit, a seen-only record (cutscenes design, sections 3.1 to 3.3). Rows, not a new file. ----
+// The player is replaced by a stand-in that records what it was asked to play: the run's rules are what these rows test.
+const CUTS2 = vi.hoisted(() => ({ opened: [] }));
+vi.mock('../src/scenes/player.js', () => ({
+  createScenePlayer: (/** @type {any} */ opts) => { CUTS2.opened.push(opts); return { update() {}, afterCamera() {}, dispose() {}, get active() { return true; } }; },
+}));
+const { createSceneRun: CUTS2_run } = await import('../src/scenes/run.js');
+const { isSeen: CUTS2_isSeen } = await import('../src/scenes/seen.js');
+const { requestReplay: CUTS2_request, takeReplay: CUTS2_take, setScenes: CUTS2_setScenes } = await import('../src/scenesflag.js');
+const { storyPagesHtml: CUTS2_pages } = await import('../src/placestory/journalpage.js');
+const { placeStoryCard: CUTS2_card, placeTeaser: CUTS2_teaser } = await import('../src/placestory/cards.js');
+const { cleanRecord: CUTS2_clean, storyBegun: CUTS2_begun } = await import('../src/placestory/save.js');
+const { writePlaceStory: CUTS2_write } = await import('../src/placestory/change.js');
+const CUTS2_flush = () => new Promise((r) => setTimeout(r, 0));
+const CUTS2_runOf = (extra = {}) => CUTS2_run({ scenes: CUTS_VENICE_SCENES, place: 'venice', session: {}, reducedMotion: false, camera: {}, hudRoot: {}, ...extra });
+
+describe('cut scenes, slice 2: the seen bit and a replay', () => {
+  it('a record with the opening bit set does not play the opening again', async () => {
+    CUTS2.opened.length = 0;
+    const run = CUTS2_runOf();
+    run.update(0.1, 2.1, { step: 0, done: 0, seen: 1 });
+    await CUTS2_flush();
+    expect(CUTS2.opened).toHaveLength(0);
+    run.dispose();
+  });
+  it('an opening plays once the walk has run 2 s, and finishing it hands its bit to the save', async () => {
+    CUTS2.opened.length = 0;
+    const onSeen = vi.fn();
+    const run = CUTS2_runOf({ onSeen });
+    run.update(0.1, 2.1, { step: 0, done: 0 });
+    await CUTS2_flush();
+    expect(CUTS2.opened.map((o) => o.scene.id)).toEqual(['venice-open']);
+    CUTS2.opened[0].onDone();
+    expect(onSeen).toHaveBeenCalledWith(expect.objectContaining({ id: 'venice-open', bit: 0 }));
+    run.dispose();
+  });
+  it('a replay plays its scene once, marks nothing and writes nothing', async () => {
+    CUTS2.opened.length = 0;
+    const onSeen = vi.fn();
+    const run = CUTS2_runOf({ replay: 'venice-end', onSeen });
+    run.update(0.1, 2.1, { step: 3, done: 1 });
+    await CUTS2_flush();
+    expect(CUTS2.opened.map((o) => o.scene.id)).toEqual(['venice-end']);
+    CUTS2.opened[0].onDone();
+    expect(onSeen).not.toHaveBeenCalled();
+    expect(CUTS2_isSeen('venice-end')).toBe(false);
+    run.update(0.1, 9, { step: 3, done: 1 }); // and it does not come round again on this walk
+    await CUTS2_flush();
+    expect(CUTS2.opened).toHaveLength(1);
+    run.dispose();
+  });
+  it('the ending waits for its bit: a finished story whose ending bit is set plays nothing', async () => {
+    CUTS2.opened.length = 0;
+    const run = CUTS2_runOf();
+    run.ended();
+    run.update(0.1, 0, { step: 3, done: 1, seen: 2 });
+    await CUTS2_flush();
+    expect(CUTS2.opened).toHaveLength(0);
+    run.dispose();
+  });
+  it('a request is one-shot: the next walk start takes it, for its own place only', () => {
+    CUTS2_request('venice', 'venice-end');
+    expect(CUTS2_take('market')).toBeNull(); // another place's walk: it is taken all the same
+    expect(CUTS2_take('venice')).toBeNull(); // and gone
+    CUTS2_request('venice', 'venice-end');
+    expect(CUTS2_take('venice')).toBe('venice-end');
+    expect(CUTS2_take('venice')).toBeNull();
+  });
+  it('the seen bits only turn on: a scene writes its bit once, and a watched scene alone is no story begun', () => {
+    const state = /** @type {any} */ ({ placeStories: {} });
+    expect(CUTS2_write(state, 'venice', { seen: 1 << 1 })).toBe(true);
+    expect(state.placeStories.venice.seen).toBe(2);
+    expect(CUTS2_write(state, 'venice', { seen: 1 << 1 })).toBe(false);
+    expect(CUTS2_write(state, 'venice', { seen: 1 << 0 })).toBe(true);
+    expect(state.placeStories.venice.seen).toBe(3);
+    expect(CUTS2_begun(state.placeStories.venice)).toBe(false);
+  });
+});
+
+describe('cut scenes, slice 2: the journal Watch again buttons, and a seen-only record', () => {
+  it('a seen-only record reads as no record: the same journal page and story card as none', () => {
+    const only = CUTS2_clean({ seen: 3 });
+    expect(only.seen).toBe(3);
+    expect(CUTS2_pages({ venice: only })).toBe(CUTS2_pages({}));
+    expect(CUTS2_card('venice', { placeStories: { venice: only } }, true)).toEqual(CUTS2_card('venice', { placeStories: {} }, true));
+    expect(CUTS2_teaser('venice', { placeStories: { venice: only } })).toEqual(CUTS2_teaser('venice', { placeStories: {} }));
+  });
+  it('a Watch again button per seen scene, only with ?scenes=1, and only where the place can be reached', () => {
+    const rec = { venice: CUTS2_clean({ step: 2, seen: 1 }) };
+    try {
+      CUTS2_setScenes(true);
+      const on = CUTS2_pages(rec);
+      expect(on).toContain('data-scene-watch="venice-open"');
+      expect(on).not.toContain('data-scene-watch="venice-end"'); // not seen yet
+      expect(on).toContain('Watch again: the beginning');
+      expect(CUTS2_pages(rec, undefined, null, () => false)).not.toContain('data-scene-watch');
+      CUTS2_setScenes(false);
+      expect(CUTS2_pages(rec)).not.toContain('data-scene-watch');
+    } finally { CUTS2_setScenes(null); }
+  });
+  it('a finished story has both buttons: its opening and its ending are seen (derived, design 3.3)', () => {
+    try {
+      CUTS2_setScenes(true);
+      const html = CUTS2_pages({ venice: CUTS2_clean({ step: 3, done: 1 }) });
+      expect(html).toContain('data-scene-watch="venice-open"');
+      expect(html).toContain('data-scene-watch="venice-end"');
+    } finally { CUTS2_setScenes(null); }
+  });
+  it('every journal row names exactly the scenes its scene file has, with the bit the file gives', async () => {
+    const { PLACE_STORIES } = await import('../src/placestory/list.js');
+    const { WATCHABLE } = await import('../src/placestory/journalpage.js');
+    let checked = 0;
+    for (const [place, row] of Object.entries(PLACE_STORIES)) {
+      const listed = (WATCHABLE[place] ?? []).map((w) => `${place}-${w}`).sort();
+      if (!row.scenes) { expect(listed, place).toEqual([]); continue; }
+      const { SCENES } = await row.scenes();
+      expect(SCENES.map((s) => s.id).sort(), place).toEqual(listed);
+      for (const s of SCENES) { expect(s.place, s.id).toBe(place); expect(s.bit, s.id).toBe(s.when === 'open' ? 0 : 1); }
+      checked += SCENES.length;
+    }
+    expect(checked).toBeGreaterThan(20);
+  });
+  it('the press reaches the walk: the journal button, the click, the E key, and main.js route it to its place', () => {
+    expect(readSource('src/placestory/journalpage.js')).toContain('data-scene-watch=');
+    expect(readSource('src/ui/homebaseclick.js')).toContain('onStartWalk({ duskMode: false, watch:');
+    expect(readSource('src/main.js')).toContain('requestReplay(place, opts.watch)');
+    expect(readSource('src/ui/homebase.js')).toContain("e.code === 'KeyE'");
   });
 });
