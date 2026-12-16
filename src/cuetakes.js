@@ -35,9 +35,9 @@ export function createTakeMarks(/** @type {SceneLike} */ scene, { reduced = fals
   };
 }
 
-/** The finds of a place that are found by being there (Reef, Crystal Cave, Market): a Twinkle on each not yet found on this walk. null with ?cues=0. */
-export function createFindMarks(/** @type {SceneLike} */ scene, /** @type {Record<string, Pt>} */ spots, /** @type {import('./cues.js').FindOpts} */ { reduced = false, found, log, key, y }) {
-  if (!cuesOn()) return null;
+/** The finds of a place that are found by being there (Reef, Crystal Cave, Market): a Twinkle on each not yet found on this walk. null with ?cues=0 or when marks are lost. */
+export function createFindMarks(/** @type {SceneLike} */ scene, /** @type {Record<string, Pt>} */ spots, /** @type {import('./cues.js').FindOpts} */ { reduced = false, found, log, key, y, marksLost }) {
+  if (!cuesOn() || marksLost?.()) return null;
   const takes = createTakeMarks(scene, { reduced });
   const rows = Object.entries(spots).map(([id, p]) => /** @type {[string, Pt]} */ ([id, y ? { x: p.x, y: y(p.x, p.z), z: p.z } : p]));
   return {

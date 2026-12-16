@@ -98,7 +98,7 @@ export function build(scene, opts = {}) {
         const skis = ST.b?.skis?.({ scene: ctx.scene, reducedMotion: ctx.reducedMotion, tier: ctx.tier, audio: ctx.audio, progression: ctx.progression }); // the ski slope on the hill's west flank (round three, stage b)
         const mobile = ST.c?.mobile?.({ scene: ctx.scene, reducedMotion: ctx.reducedMotion, tier: ctx.tier, audio: ctx.audio, progression: ctx.progression }); // the snowmobile by the garage (round four, stage c)
         const prompts = createSnowvillePrompts(tilly, wing, { promptAt: (p) => errand?.promptAt(p) ?? null, interact: () => errand?.interact() ?? null }, sled, skis, mobile);
-        const finds = ST.b?.finds?.life(ctx); // the six discoveries (milestone V3)
+        const finds = ST.b?.finds?.life({ ...ctx, marksLost: lost }); // the six discoveries (milestone V3)
         const strayNotes = ST.b?.strayNotes?.(); // a line the first time she meets each of the four friendly strays (round two); not said while a place job runs
         let hush = false;
         let cues = /** @type {import('../placestory/areacues.js').AreaCues | null} */ (null), gone = false; // Lantern Night's cue marks (snowvillecue.js), not fetched with ?cues=0
