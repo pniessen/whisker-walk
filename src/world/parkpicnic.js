@@ -22,6 +22,7 @@ const TONES = {
   kiteTail: 0xffe66d,
 };
 
+/** @return {{ parts: THREE.BufferGeometry[], add: (geo: THREE.BufferGeometry, color: number, x: number, y: number, z: number, opts?: { yaw?: number, sx?: number, sy?: number, sz?: number, rx?: number, rz?: number }) => void }} */
 function kit() {
   /** @type {THREE.BufferGeometry[]} */
   const parts = [];
@@ -39,6 +40,8 @@ function kit() {
   };
 }
 
+/** @param {ReturnType<typeof kit>} k
+ * @param {() => number} rnd */
 function blanket(k, rnd) {
   // A checked blanket on the ground: alternating squares in two colors
   const size = 1.2;
@@ -62,6 +65,7 @@ function blanket(k, rnd) {
   }
 }
 
+/** @param {ReturnType<typeof kit>} k */
 function basket(k) {
   // A woven basket: very flat disc (barely above ground)
   const basketR = 0.28;
@@ -84,6 +88,7 @@ function basket(k) {
   );
 }
 
+/** @param {ReturnType<typeof kit>} k */
 function drinks(k) {
   // A thermos: very low disc
   k.add(
@@ -113,6 +118,8 @@ function drinks(k) {
   );
 }
 
+/** @param {ReturnType<typeof kit>} k
+ * @param {() => number} rnd */
 function kite(k, rnd) {
   // A kite lying folded on the grass with tail curled
   // Main kite diamond: a plane on the ground
@@ -141,8 +148,10 @@ function kite(k, rnd) {
   }
 }
 
+/** @param {THREE.Scene} scene */
 export function addParkPicnic(scene, /** @type {{ name?: string } | undefined} */ tier) {
   const isHighTier = tier?.name !== 'low';
+  /** @type {ReturnType<typeof kit>} */
   const k = kit();
   const rnd = mulberry32(seedFromCode('park-picnic'));
   const mesh = withLocalUuids('park-picnic', () => {
