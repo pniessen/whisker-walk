@@ -11,7 +11,7 @@ import { createSettingsClicks } from './homesettingsclick.js';
 import { CONTINUE } from './homeclicksig.js';
 
 export function createHomeHandlers(ctx) {
-  const { progression, album, onStartWalk, sync, cloud, colonySync, reload, S, root, bringHere, kitNow, openFresh, switchPlayerTo, runPairing, runTrade, showNotice, confirmCard, needName, showClanMoment, openDen, haveCat, setSheet, sheetBack, render, ownTap, dropStoryCard, pickClan, back } = ctx;
+  const { progression, album, onStartWalk, sync, cloud, colonySync, reload, S, root, bringHere, kitNow, openFresh, switchPlayerTo, runPairing, runTrade, showNotice, confirmCard, needName, showClanMoment, openDen, haveCat, setSheet, sheetBack, render, ownTap, dropStoryCard, pickClan, back, onMapSound } = ctx;
 
   const { clickTogether } = createTogetherClicks(ctx);
   const settingsClicks = createSettingsClicks(ctx);
@@ -133,6 +133,10 @@ export function createHomeHandlers(ctx) {
       })();
     }
     const cTile = e.target.closest?.('[data-colony-open],[data-colony-close]'); if (cTile) { S.colonyOpenCat = cTile.dataset.colonyOpen || null; render(); return; }
+    // Watch again (the journal, cut scenes slice 2): a solo walk to the scene's place, which plays that scene once. The chime is the reaction
+    // at the press; the walk's own load is the rest. The button is drawn only where she can walk to the place (journalpage.js reach).
+    const watch = e.target.closest?.('[data-scene-watch]');
+    if (watch) { onMapSound?.('chime'); onStartWalk({ duskMode: false, watch: String(watch.dataset.sceneWatch) }); return; }
     if (e.target.id === 'btn-start') {
       if (S.dressing && !S.dressing.startAllowed({ detail: e.detail })) return; // the tail of a double-tap on Done
       const dusk = root.querySelector('#dusk-toggle');

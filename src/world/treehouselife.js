@@ -185,8 +185,7 @@ export function createNutmeg(/** @type {NutmegCtx} */ ctx) {
   const bubble = makeBubble();
   const ring = sparkles(RING.points, 0.2, 0xfff0d0, 0.9, tex);
   ring.name = 'treehouse:meowRing';
-  const goalMark = goalPillar(scene); // ?cues=1: the one Pillar stands for the ring and its column; the trail of motes stays
-  if (goalMark) ring.geometry.setDrawRange(20, RING.points - 20);
+  const goalMark = goalPillar(scene, { onUp: () => ring.geometry.setDrawRange(20, RING.points - 20) }); // ?cues=1: the one Pillar stands for the ring and its column; the trail of motes stays
   const objects = [group, ...letters, ...glints, ...halos, bubble.sprite, ring];
   for (const o of objects) scene.add(o);
 
