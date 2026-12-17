@@ -2,10 +2,16 @@
 // the words, the badges (nine lights, no six-pointed star), reduced motion, the Settings choice, and what is built where.
 import { describe, it, expect } from 'vitest';
 import { pickHoliday, greeting, menorahSvg, mountFlair, FLAIR_CSS } from '../src/ui/holidayflair.js';
-import { setHolidayOverride, hanukkahFirstNight, holidayOn, holidayWindow, holidayOwnDay, OWN_DAY_MOVING } from '../src/holidays.js';
+import { HOLIDAY_IDS, setHolidayOverride, hanukkahFirstNight, holidayOn, holidayWindow, holidayOwnDay, OWN_DAY_MOVING } from '../src/holidays.js';
 import { createSettings } from '../src/settings.js';
 import { memoryStorage } from './helpers/storage.js';
-import { bannedIn } from './helpers/offwords.js';
+import { bannedIn, withOffWords } from './helpers/offwords.js';
+import { HOLIDAY_BANNED_WORDS, holidayBannedIn } from './helpers/holidaywords.js';
+import { HOLIDAY_FIND_LINES } from '../src/world/holidayfindwords.js';
+import { HOLIDAY_FIND_KINDS } from '../src/world/holidayfinds.js';
+import { BLING_KINDS } from '../src/world/holidaybling.js';
+import { HOLIDAY_WEAR } from '../src/foundwear/holidaywear.js';
+import { phrase } from '../src/clanphrases.js';
 
 const at = (m, d, y = 2026) => new Date(y, m - 1, d, 12);
 const pick = (p, now) => { setHolidayOverride(null); return pickHoliday(p, now); };
@@ -79,6 +85,35 @@ describe('the words and the pictures', () => {
     expect(FLAIR_CSS).toMatch(/html\.phone \.hf-badge \{ height: 28px/);
     expect(FLAIR_CSS).toMatch(/html\.tv \.hf-badge/);
     expect(FLAIR_CSS).toMatch(/\.dr-stage\.party-on \.hf-greet \{ display: none/);
+  });
+});
+
+describe('the one banned-word list (spec D9): every greeting and find name', () => {
+  // Every holiday string of the live holidays, labelled. A new holiday, find line or piece joins by being listed in the source.
+  const strings = () => {
+    const out = [];
+    for (const id of HOLIDAY_IDS) for (let night = 0; night <= 8; night++) out.push([`greeting ${id} ${night}`, greeting(id, night)]);
+    const names = HOLIDAY_WEAR.map((r) => r.name());
+    HOLIDAY_WEAR.forEach((r, i) => out.push([`piece ${r.id}`, names[i]]));
+    for (const key of Object.keys(HOLIDAY_FIND_LINES)) {
+      if (key === 'holiday.find.partner') out.push([key, phrase(key, 'Biscuit')]);
+      else if (key.startsWith('holiday.find.done.')) for (const n of names) out.push([`${key} ${n}`, phrase(key, n)]);
+      else for (let n = 1; n <= 3; n++) out.push([`${key} ${n}`, phrase(key, n, names[0])]);
+    }
+    // holidayfinds.js and holidaybling.js name their things by kind only
+    for (const kind of [...Object.keys(HOLIDAY_FIND_KINDS), ...Object.keys(BLING_KINDS)]) out.push([`kind ${kind}`, kind]);
+    return out;
+  };
+  const failing = () => strings().filter(([, s]) => holidayBannedIn(s)).map(([label, s]) => `${label}: ${s}`);
+
+  it('the list finds each of its words, with an ending too, and not inside another word', () => {
+    for (const w of HOLIDAY_BANNED_WORDS) expect(holidayBannedIn(`A ${w.toUpperCase()} thing`), w).toBe(w.toUpperCase());
+    for (const s of ['darkness', 'it hurts', 'fighting', 'a graveyard']) expect(holidayBannedIn(s), s).not.toBe(null);
+    for (const s of ['gravel', 'deadline', 'Merry Christmas!']) expect(holidayBannedIn(s), s).toBe(null);
+  });
+  it('nothing in either word set uses one', () => {
+    expect(failing()).toEqual([]);
+    withOffWords(() => expect(failing()).toEqual([]));
   });
 });
 

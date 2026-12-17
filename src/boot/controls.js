@@ -7,7 +7,7 @@ import { createTouchUI } from '../ui/touchui.js';
 import { createGamepad } from '../gamepad.js';
 import { yOpensDen } from '../gamepadinput.js';
 import { answerChallenge, flowFighting, flowPress } from '../ui/fightanswer.js';
-import { createNav } from '../gamepadnav.js';
+import { createNav, walkMapIsTop } from '../gamepadnav.js';
 import { tvHooks } from '../tvseam.js';
 
 /** @typedef {import('../types/bootdeps.js').ControlsDeps} Deps */
@@ -56,6 +56,7 @@ export function createControls(d) {
     // (padBack, below), never a fake Escape. A walk keeps the pad otherwise.
     menuNavFactory: () => createNav({ doc: document }),
     padBack: () => padBack(),
+    stickWalks: () => walkMapIsTop(document),
     canResume: () => !!getSession() && !getSession()?.walkingOn && !!overlay.querySelector('#btn-resume'),
     onMove: (v) => player.setTouchMove(v),
     onOrbit: (/** @type {number} */ dx, /** @type {number} */ dy) => player.addOrbit(dx, dy),

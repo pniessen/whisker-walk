@@ -60,8 +60,8 @@ import { createLevelDrawing } from '../houselevels.js';
 import { CAT_LOOK_Y } from '../cat/model.js';
 import { createHouseFinds, HOLD_PAD } from './housefinds.js';
 import { ST } from './housestages.js'; // the wing's discoveries' life and the sun's colours (the lazy wing stage, housestagewing.js), and the glow, sound, air and stories (the lazy story stage, housestagestory.js)
-import { segmentHitsBox } from '../treefade.js';
-import { toyStop, HOUSE_FINDS } from './housethings.js';
+import { HOUSE_TAG_ORDER, HOLD_SHY, segmentNearRect, createNameTags, createFadeHold, createBallKeeper, createSectionWriter } from './houselifeparts.js';
+import { HOUSE_FINDS } from './housethings.js';
 import { OLD_HOUSE_PLAN, SECRET_WARDROBE } from './houseplan.js';
 import { hash01 } from './builder.js';
 import { createLedgeGuards, catScale } from './houseguards.js';
@@ -70,25 +70,7 @@ import { createStackColliders } from './housestack.js';
 const NO_PANES = Object.freeze(/** @type {never[]} */ ([]));
 const NO_FADING = Object.freeze(/** @type {never[]} */ ([]));
 const NONE = Object.freeze(/** @type {{ local?: boolean, group: { position: { x: number, z: number } }, tag?: { material: { depthTest: boolean }, renderOrder: number } | null }[]} */ ([]));
-// A partner's name tag: drawn after everything see-through in the house (panes and faded
-// furniture 0, dust 2, slash 5), over its walls, but before chat bubbles (order 10):
-// fitBubbleOnRender (nametag.js) reads the tag's matrixWorld, so the tag must draw first.
-export const HOUSE_TAG_ORDER = 9;
-export const HOLD_SHY = 0.3; // m: the line stops this short of her middle (her body), toward the camera
-
-// Whether the segment a-b, seen from above, meets the rectangle grown by pad (slab clipping).
-export function segmentNearRect(/** @type {number} */ ax, /** @type {number} */ az, /** @type {number} */ bx, /** @type {number} */ bz, /** @type {{ minX: number, maxX: number, minZ: number, maxZ: number }} */ r, /** @type {number} */ pad) {
-  let t0 = 0, t1 = 1;
-  const dx = bx - ax, dz = bz - az;
-  const clip = (/** @type {number} */ p, /** @type {number} */ q) => {
-    if (Math.abs(p) < 1e-12) return q >= 0;
-    const k = q / p;
-    if (p < 0) { if (k > t1) return false; if (k > t0) t0 = k; } else { if (k < t0) return false; if (k < t1) t1 = k; }
-    return true;
-  };
-  return clip(-dx, ax - (r.minX - pad)) && clip(dx, r.maxX + pad - ax)
-    && clip(-dz, az - (r.minZ - pad)) && clip(dz, r.maxZ + pad - az) && t0 <= t1;
-}
+export { HOUSE_TAG_ORDER, HOLD_SHY, segmentNearRect };
 export const FRONT_DOOR_NEAR = 2.4; // m from the door: it opens
 export const FRONT_DOOR_FAR = 2.9; // m: it shuts once she is further
 export const FRONT_DOOR_OPEN = 1.2; // rad each leaf turns, out onto the lawn
@@ -129,9 +111,6 @@ function createFrontDoor(/** @type {{ left: THREE.Object3D, right: THREE.Object3
     dispose() { k = 0; turn(); },
   };
 }
-const TELEPORT = 25; // m/s: no ball rolls this fast
-// which of the two secret doors stand open (the library's bookcase, the kids' wardrobe), as toyStop reads them
-const DOORS = [false, true].map((a) => [false, true].map((b) => Object.freeze({ secretOpen: a, wardrobeOpen: b })));
 
 export function createHouseLife(/** @type {THREE.Object3D} */ sceneArg, /** @type {object} */ houseArg, {
   reducedMotion = false, log = null, audio = null, toy = null, colliders = [], now, dusk = false, tier = null, rain = null, sun = null, fill = null, mood: moodForce = null, holidayDecor = 'auto', jobActive = false, jobFlags = null,
@@ -149,11 +128,6 @@ export function createHouseLife(/** @type {THREE.Object3D} */ sceneArg, /** @typ
   const floor = house.floor;
   const floorY = (/** @type {{ x: number, z: number }} */ p) => floor.y(p.x, p.z);
   const ids = sections.map((/** @type {{ id: string, base: number }} */ s) => s.id);
-  const meshes = ids.map((/** @type {string} */ id) => sectionMeshes.get(id) ?? null);
-  const paneLists = ids.map((/** @type {string} */ id) => panes.get(id) ?? NO_PANES);
-  const bases = sections.map((/** @type {{ base: number }} */ s) => s.base);
-  const paneRest = paneLists.map((/** @type {readonly THREE.Object3D[]} */ list) => list.map((/** @type {THREE.Object3D} */ p) => p.position.y)); // each pane's standing height
-  const paneZone = paneLists.map((/** @type {readonly THREE.Object3D[]} */ list) => list.map((/** @type {THREE.Object3D} */ p) => p.userData.paneZone ?? null)); // a wing pane is shown with its zone
   const view = {};
   const view2 = {}, pos2 = { x: 0, y: 0, z: 0 }; // couch play's second cat: its own view of the same camera, and its floor
   const second = (/** @type {typeof NONE} */ partners) => { for (let i = 0; i < partners.length; i++) if (partners[i].local && partners[i].group) return partners[i].group.position; return null; };
@@ -254,74 +228,13 @@ export function createHouseLife(/** @type {THREE.Object3D} */ sceneArg, /** @typ
     if (!sized) { sized = true; guards.scale(catScale(scene, catPos)); }
     guards.update(catPos);
   }
-  let ballX = 0, ballZ = 0, ballSeen = false;
-  // the partners' name tags, over the walls; what each had first, for dispose
-  const tagRest = new Map();
-  let tagList = NONE;
-  function tags(/** @type {typeof NONE} */ list) {
-    if (list !== tagList) {
-      tagList = list;
-      for (const e of list) if (e.tag && !tagRest.has(e.tag)) tagRest.set(e.tag, [e.tag.material.depthTest, e.tag.renderOrder]);
-    }
-    for (let i = 0; i < list.length; i++) {
-      const g = list[i].tag;
-      if (g) { g.material.depthTest = false; g.renderOrder = HOUSE_TAG_ORDER; }
-    }
-  }
+  const nameTags = createNameTags(NONE); // the partners' name tags, over the walls
   const fading = house.fading ?? NO_FADING;
-
-  // Each fading piece held solid unless it stands in the camera's line to her (see the top).
-  const look = { x: 0, y: 0, z: 0 };
-  function holdFades(/** @type {{ x: number, y: number, z: number }} */ catPos, /** @type {{ x: number, y: number, z: number }} */ cam) {
-    look.x = catPos.x;
-    look.y = catPos.y + CAT_LOOK_Y;
-    look.z = catPos.z;
-    const d = Math.hypot(cam.x - catPos.x, cam.z - catPos.z);
-    const k = d > HOLD_SHY ? HOLD_SHY / d : 0;
-    const ex = catPos.x + (cam.x - catPos.x) * k;
-    const ez = catPos.z + (cam.z - catPos.z) * k;
-    for (let i = 0; i < fading.length; i++) {
-      const p = fading[i];
-      p.obj.userData.fadeHold = !(segmentHitsBox(cam, look, p) || segmentNearRect(cam.x, cam.z, ex, ez, p, HOLD_PAD));
-    }
-  }
-
-  // The yarn ball, after toy.update (main.js): stopped at a wall it rolled into since last frame.
-  function keepBall(/** @type {number} */ dt) {
-    if (!toy?.active || toy.held) { ballSeen = false; return; }
-    const p = toy.mesh.position;
-    if (ballSeen && Math.hypot(p.x - ballX, p.z - ballZ) <= TELEPORT * Math.max(dt, 1 / 60)) {
-      const stop = /** @type {{ x: number, y?: number, z: number } | null} */ (toyStop(ballX, ballZ, p.x, p.z, DOORS[finds.open ? 1 : 0][wingFinds.open ? 1 : 0]));
-      // set down on the floor under the stop (toy.setPosition lifts it onto any ledge): the
-      // cellar and its stair are below the lawn, so a height of 0 had it fall from up there
-      if (stop) { stop.y = floorY(stop); toy.setPosition(stop); }
-    }
-    ballSeen = true;
-    ballX = p.x;
-    ballZ = p.z;
-  }
+  const fadeHold = createFadeHold(fading);
+  const keepBall = createBallKeeper(toy, () => [finds.open, wingFinds.open], floorY);
 
   const at2 = (/** @type {{ x: number, z: number }} */ p) => { pos2.x = p.x; pos2.y = floorY(p); pos2.z = p.z; return pos2; };
-  // The meshes and the panes, as the sink stands now.
-  function write() {
-    for (let i = 0; i < ids.length; i++) {
-      const f = sink.fraction(ids[i]);
-      const m = meshes[i];
-      if (m) {
-        m.scale.y = f;
-        m.visible = f > 0;
-        if (m.userData.decoMat) m.userData.decoMat.visible = f > 0.95; // pictures and curtains would squash to strips
-      }
-      const list = paneLists[i];
-      for (let k = 0; k < list.length; k++) {
-        const p = list[k];
-        p.visible = f >= SINK.paneHide && (paneZone[i][k] === null || /** @type {Set<string>} */ (drawing.full).has(paneZone[i][k]));
-        p.scale.y = f;
-        p.position.y = bases[i] + (paneRest[i][k] - bases[i]) * f;
-      }
-    }
-    for (let i = 0; i < lidMeshes.length; i++) lidMeshes[i].visible = /** @type {NonNullable<typeof lid>} */ (lid).shown;
-  }
+  const { write, restore } = createSectionWriter({ sections, sectionMeshes, panes, sink, drawing, lid, lidMeshes, none: NO_PANES });
 
   function settle(/** @type {{ x: number, y: number, z: number }} */ catPos, /** @type {{ position: THREE.Vector3 }} */ camera, two = /** @type {{ x: number, y?: number, z: number } | null} */ (null)) {
     settled = true;
@@ -339,7 +252,7 @@ export function createHouseLife(/** @type {THREE.Object3D} */ sceneArg, /** @typ
     wonder?.update(0, catPos);
     nooks?.update(0, catPos);
     glow?.update(0, catPos, glowOpts);
-    holdFades(catPos, camera.position);
+    fadeHold.update(catPos, camera.position);
     guard(catPos);
     const arriving = glowLive && Math.hypot(catPos.x - P.frontDoor.arrive.x, catPos.z - P.frontDoor.arrive.z) < 0.6;
     frontDoor.settle(catPos, arriving);
@@ -363,7 +276,7 @@ export function createHouseLife(/** @type {THREE.Object3D} */ sceneArg, /** @typ
     get pace() { return wingFinds.pace; },
     update(/** @type {number} */ dt, /** @type {number} */ t, /** @type {{ x: number, y: number, z: number }} */ catPos, /** @type {{ position: THREE.Vector3 }} */ camera, /** @type {{ remotes?: { list?: typeof NONE } } | null | undefined} */ session) {
       const partners = session?.remotes?.list ?? NONE;
-      tags(partners);
+      nameTags.update(partners);
       const two = second(partners);
       if (!settled) { settle(catPos, camera, two); return; }
       makeView(catPos, camera.position, CAT_LOOK_Y, view);
@@ -401,7 +314,7 @@ export function createHouseLife(/** @type {THREE.Object3D} */ sceneArg, /** @typ
       if (lightUnder) lightUnder.visible = dusk && !wingFinds.open && /** @type {Set<string>} */ (drawing.full).has('kids') && Math.hypot(catPos.x - SECRET_WARDROBE.x, catPos.z - SECRET_WARDROBE.z) < 12; // the faint light under the shut wardrobe's doors
       air.setCalm?.(wingFinds.calm);
       paintSun(t);
-      holdFades(catPos, camera.position);
+      fadeHold.update(catPos, camera.position);
       sound.update(dt, t, catPos, wingFinds.calm, frontDoor.open);
       keepBall(dt);
       guard(catPos);
@@ -417,7 +330,7 @@ export function createHouseLife(/** @type {THREE.Object3D} */ sceneArg, /** @typ
     wonder, // beauty pass 12: the picture page sends the sunbeam and the spider through it
     beds, // beauty pass 12
     dispose() {
-      tagRest.forEach((r, g) => { g.material.depthTest = r[0]; g.renderOrder = r[1]; });
+      nameTags.dispose();
       dress?.dispose?.();
       stack?.dispose();
       frontDoor.dispose();
@@ -433,19 +346,9 @@ export function createHouseLife(/** @type {THREE.Object3D} */ sceneArg, /** @typ
       surprises?.dispose();
       creatures?.dispose();
       air.dispose();
-      for (const p of fading) p.obj.userData.fadeHold = false;
-      for (const m of lidMeshes) m.visible = true;
+      fadeHold.dispose();
       if (lightUnder) lightUnder.visible = false;
-      for (const m of meshes) {
-        if (!m) continue;
-        m.scale.y = 1;
-        m.visible = true;
-      }
-      paneLists.forEach((/** @type {readonly THREE.Object3D[]} */ list, /** @type {number} */ i) => list.forEach((/** @type {THREE.Object3D} */ p, /** @type {number} */ k) => {
-        p.visible = true;
-        p.scale.y = 1;
-        p.position.y = paneRest[i][k];
-      }));
+      restore();
       scene.traverse((/** @type {THREE.Object3D} */ o) => {
         if (o.userData.houseDetail || o.userData.houseSimple) o.visible = true;
       });

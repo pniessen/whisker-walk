@@ -36,6 +36,8 @@ planned. Everything below assumes it's landed.
 
 ## v12 — "Juice & Polish" (quick wins, ~days)
 
+> Status 2026-12-11: built (merge `168a5806e`); nothing open.
+
 Small, mostly-independent changes with outsized impact. Theme: every action
 the player takes gets a satisfying visual + audible response, and the whole
 game gets brighter.
@@ -70,6 +72,8 @@ game gets brighter.
 
 ## v13 — "Alive World" (visual + ambient wave)
 
+> Status 2026-12-11: built (merge `184cb3a0d`); open: a distant dog and soft thunder; the dusk owl lives only in the Greenhouse; ambient one-shots still use `setInterval`.
+
 Theme: the world stops being a flat green void. Pure content density plus
 atmosphere; no new mechanics.
 
@@ -93,6 +97,8 @@ atmosphere; no new mechanics.
 ---
 
 ## v14 — "Cat Athletics" (movement + animation wave)
+
+> Status 2026-12-11: built (merge `b5fd2138e`) and since extended by the Rooftops place and the cat-motion work.
 
 Theme: moving *is* the toy. This is the wave the kids will feel most.
 Depends on v13's denser world (parkour needs fences/roofs worth reaching).
@@ -122,6 +128,8 @@ Depends on v13's denser world (parkour needs fences/roofs worth reaching).
 
 ## v15 — "Collector's Journal" (collection + story wave)
 
+> Status 2026-12-11: built (merge `bff99885e`); photo stickers were not found as a separate feature (frames are built).
+
 Theme: reasons to come back, things to complete. Points the v14 parkour at
 destinations.
 
@@ -137,6 +145,8 @@ destinations.
 ---
 
 ## v16 — "Together" (partner/multiplayer wave)
+
+> Status 2026-12-11: built (merge `0239450ef`) except a shared best-time board; sampled voices are supported but no clips are shipped; recording the real pets is open (the owner's).
 
 Theme: playing *with* each other, not just near each other. The killer wave
 for a two-kid household.
@@ -159,6 +169,8 @@ for a two-kid household.
 
 ## v17 — "Cozy Den" (home + music wave)
 
+> Status 2026-12-11: built (merge `0a92a5add`); the den has since grown (wishes, shop, style packs) and the music was rebuilt as `music2`.
+
 Theme: a place of your own; the point-sink becomes visible.
 
 - **Home interior decoration** — a cat den furnished with whisker points
@@ -173,6 +185,8 @@ Theme: a place of your own; the point-sink becomes visible.
 
 ## Infrastructure thread (slot when convenient, before the game spreads
 beyond the family)
+
+> Status 2026-12-11: Finder duplicates gone; identity replaced by cat login; open: server-side moderation of `record_friend_greet` (owner, live database) and a PNG `apple-touch-icon`.
 
 - **Server-side moderation + rate-limiting of `record_friend_greet`** —
   closes the unilateral-friendship hole properly (currently client-side

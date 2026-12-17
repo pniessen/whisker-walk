@@ -11,7 +11,7 @@ const CSS = `
   font-size: 14px; max-width: 300px; text-shadow: 0 1px 1px rgba(0,0,0,0.6);
 }
 .hud-job.hidden { display: none; }
-.hud-job.tap { pointer-events: auto; cursor: pointer; touch-action: manipulation; }
+.hud-job.tap { pointer-events: auto; z-index: 2; cursor: pointer; touch-action: manipulation; }
 #hud.job-on #hud-goals { display: none; }
 #hud.job-glimpse .hud-job { visibility: hidden; } /* the caption says the same words, and on a phone it would sit over the box */
 .hud-job .job-head { font-weight: 700; margin-bottom: 4px; overflow-wrap: anywhere; }
