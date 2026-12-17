@@ -456,7 +456,8 @@ describe('fair pass 9', () => {
   });
 
   describe('the festival colours are picked once, when built', () => {
-    afterEach(() => { setCuesForced(null); vi.unstubAllGlobals(); });
+    const RealParams = URLSearchParams; // restored alone: vi.unstubAllGlobals would also drop the document stub the later blocks rely on
+    afterEach(() => { setCuesForced(null); vi.stubGlobal('URLSearchParams', RealParams); });
     /** From here on, how often the page address is asked. */
     const addressReads = () => { let n = 0; const Real = URLSearchParams; vi.stubGlobal('URLSearchParams', class extends Real { constructor(q) { super(q); n++; } }); return () => n; };
     const hexAt = (pts, i) => new THREE.Color().fromArray(pts.geometry.attributes.color.array, i * 3).getHex();

@@ -99,7 +99,8 @@ describe("pass 8: the house answers her voice and moves", () => {
     expect(V.VX.n.lite).toBeLessThan(V.VX.n.low); expect(V.VX.n.low).toBeLessThan(V.VX.n.high);
   });
   describe('the gold specks pick their colour once, when the voice is built', () => {
-    afterEach(() => { setCuesForced(null); vi.unstubAllGlobals(); });
+    const RealParams = URLSearchParams; // restored alone: vi.unstubAllGlobals would also drop the document stub the later blocks rely on
+    afterEach(() => { setCuesForced(null); vi.stubGlobal('URLSearchParams', RealParams); });
     it('100 frames of glints never read the page address', () => {
       setCuesForced(null);
       const { v } = mk(); let reads = 0; const Real = URLSearchParams;

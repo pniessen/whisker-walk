@@ -596,7 +596,8 @@ describe('snowville beauty pass 9: the winter lantern festival', () => {
     const m = mk({ audio: { ...fakeAudio(), isMuted: () => true } }); run(m.f, 1, 70, cat(-4, 12)); m.f.dispose();
   });
   describe('the tree burst picks its gold once, when built', () => {
-    afterEach(() => { setCuesForced(null); vi.unstubAllGlobals(); });
+    const RealParams = URLSearchParams; // restored alone: vi.unstubAllGlobals would also drop the document stub the later blocks rely on
+    afterEach(() => { setCuesForced(null); vi.stubGlobal('URLSearchParams', RealParams); });
     it('100 frames of the burst never read the page address', () => {
       setCuesForced(null);
       const { f } = mk(); run(f, 10, 17, cat(0, 44)); let reads = 0; const Real = URLSearchParams;
