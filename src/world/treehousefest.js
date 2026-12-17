@@ -21,10 +21,12 @@
 import * as THREE from 'three'; import { deco, decoRgb } from '../cues.js';
 import * as P from './treehouseplan.js';
 import { rhythm, hourOf } from './treehouseliving.js';
+import { HALO, onShow, capPointSize } from './treehousehalos.js';
 import { takeVoice, gate } from './treehousecaps.js';
 import { planProps } from './treehouseprops.js';
 import { planEve, createEve, eveFestival, NIGHT_BELL_GAP } from './treehouseeve.js';
 import { planFolk, createFolk } from './treehousefolk.js';
+import { createVillagers } from './treehousevillagers.js';
 import { planNook, createNook } from './treehousenook.js';
 
 const TAU = Math.PI * 2;
@@ -130,24 +132,7 @@ function paintNest(/** @type {CanvasRenderingContext2D} */ g) {
   g.fillStyle = '#8f5a2c'; g.beginPath(); g.ellipse(64, 100, 56, 20, 0, 0, Math.PI); g.fill(); // the cup's front rim
   g.strokeStyle = '#5a3418'; g.lineWidth = 3; for (let i = 0; i < 7; i++) { g.beginPath(); g.moveTo(14 + i * 16, 96); g.lineTo(22 + i * 16, 114); g.stroke(); } // twigs
 }
-function paintFolk(/** @type {CanvasRenderingContext2D} */ g) { // a villager (pass 14): a ginger cat in a blue coat and a cream apron, outlined so it reads against pale walls; vertex colours tint it a little (the kids are pink and green)
-  g.clearRect(0, 0, 128, 128); g.lineJoin = 'round'; g.strokeStyle = '#3a2418'; g.lineWidth = 3.5;
-  const blob = (/** @type {() => void} */ fn, /** @type {string} */ fill) => { g.beginPath(); fn(); g.fillStyle = fill; g.fill(); g.stroke(); };
-  g.beginPath(); g.lineWidth = 8; g.strokeStyle = '#e59a50'; g.moveTo(88, 112); g.quadraticCurveTo(116, 108, 108, 80); g.stroke(); g.lineWidth = 3.5; g.strokeStyle = '#3a2418'; // the tail
-  blob(() => g.ellipse(64, 94, 29, 33, 0, 0, TAU), '#4f86d6'); // the coat
-  blob(() => g.ellipse(64, 102, 15, 22, 0, 0, TAU), '#fff4de'); // the apron
-  blob(() => g.ellipse(33, 94, 8, 18, 0.1, 0, TAU), '#4f86d6'); blob(() => g.ellipse(95, 94, 8, 18, -0.1, 0, TAU), '#4f86d6'); // the arms
-  blob(() => g.ellipse(32, 113, 7, 6, 0, 0, TAU), '#f2ad61'); blob(() => g.ellipse(96, 113, 7, 6, 0, 0, TAU), '#f2ad61'); // paws
-  blob(() => g.ellipse(50, 125, 10, 5, 0, 0, TAU), '#f2ad61'); blob(() => g.ellipse(78, 125, 10, 5, 0, 0, TAU), '#f2ad61'); // feet
-  blob(() => { g.moveTo(40, 36); g.lineTo(44, 8); g.lineTo(62, 22); g.closePath(); }, '#f2ad61'); blob(() => { g.moveTo(88, 36); g.lineTo(84, 8); g.lineTo(66, 22); g.closePath(); }, '#f2ad61'); // ears
-  blob(() => g.arc(64, 46, 26, 0, TAU), '#f2ad61'); // the head
-  g.fillStyle = '#e58a8a'; g.beginPath(); g.moveTo(46, 28); g.lineTo(47, 16); g.lineTo(56, 24); g.fill(); g.beginPath(); g.moveTo(82, 28); g.lineTo(81, 16); g.lineTo(72, 24); g.fill(); // inner ears
-  g.fillStyle = '#fff0d6'; g.beginPath(); g.ellipse(64, 57, 12, 8, 0, 0, TAU); g.fill(); // the muzzle
-  g.fillStyle = '#2a1a14'; g.beginPath(); g.ellipse(54, 44, 3.2, 4.6, 0, 0, TAU); g.fill(); g.beginPath(); g.ellipse(74, 44, 3.2, 4.6, 0, 0, TAU); g.fill(); // eyes
-  g.fillStyle = '#c0607a'; g.beginPath(); g.moveTo(61, 52); g.lineTo(67, 52); g.lineTo(64, 56); g.fill(); // the nose
-  g.strokeStyle = '#d8822f'; g.lineWidth = 3; for (const x of [58, 64, 70]) { g.beginPath(); g.moveTo(x, 22); g.lineTo(x, 29); g.stroke(); } // forehead stripes
-}
-function paintArt(/** @type {CanvasRenderingContext2D} */ g) { // pass 18: one atlas of twelve 128 px cells (the nook's painted lives): 0 flying squirrel, 1 butterfly open, 2 butterfly folded, 3 hummingbird, 4 caterpillar arched, 5 caterpillar flat, 6 straw hive, 7 bee, 8 jay, 9 envelope, 10 hedgehog walking, 11 hedgehog curled; pass 20: 12 jar by day, 13 jar lit with fireflies, 14 squirrel upright with an acorn, 15 squirrel digging, 16 snail, 17 earth mound; pass 21: 18 dragonfly, 19 tree frog sitting, 20 tree frog with its throat swollen; pass 22: 21 pale moth, wings spread; pass 24: 25 a chickadee, 26 two mice at a stump table with acorn-cap cups, 27 a leaf (pale, tinted by its point), 28 the leaf turned edge-on; pass 25: 29 a cocoa mug with marshmallows on a ledge, 30 a dewy spiderweb, 31 a hooded night walker holding a lantern; pass 26 (row two): 32 a hawk's shadow, 33 and 34 a berry bush (summer, autumn), 35 a twig nest; pass 27: 37 tandem dragonflies, 38 an owlet, 39 the owlet with wings spread; pass 29: 43 a snowflake, 44 a glowing toadstool; pass 30: 45 a rabbit sitting up, 46 nibbling, 47 mid-leap; pass 28: 40 a far hot-air balloon, 41 and 42 a cardinal (perched, wings up), 36 a bluebird with a twig; pass 23: 22 and 23 a pinwheel on a stake (two turns, a half-step apart), 24 a woodpecker chick in its hole with its beak wide
+function paintArt(/** @type {CanvasRenderingContext2D} */ g) { // pass 18: one atlas of twelve 128 px cells (the nook's painted lives): 0 flying squirrel, 1 butterfly open, 2 butterfly folded, 3 hummingbird, 4 caterpillar arched, 5 caterpillar flat, 6 straw hive, 7 bee, 8 jay, 9 envelope, 10 hedgehog walking, 11 hedgehog curled; pass 20: 12 jar by day, 13 jar lit with fireflies, 14 squirrel upright with an acorn, 15 squirrel digging, 16 snail, 17 earth mound; pass 21: 18 dragonfly, 19 tree frog sitting, 20 tree frog with its throat swollen; pass 22: 21 pale moth, wings spread; pass 24: 25 a chickadee, 26 two mice at a stump table with acorn-cap cups, 27 a leaf (pale, tinted by its point), 28 the leaf turned edge-on; pass 25: 29 a cocoa mug with marshmallows on a ledge, 30 a dewy spiderweb, 31 (free: the firefly keeper is in the round now); pass 26 (row two): 32 a hawk's shadow, 33 and 34 a berry bush (summer, autumn), 35 a twig nest; pass 27: 37 tandem dragonflies, 38 an owlet, 39 the owlet with wings spread; pass 29: 43 a snowflake, 44 a glowing toadstool; pass 30: 45 a rabbit sitting up, 46 nibbling, 47 mid-leap; pass 28: 40 a far hot-air balloon, 41 and 42 a cardinal (perched, wings up), 36 a bluebird with a twig; pass 23: 22 and 23 a pinwheel on a stake (two turns, a half-step apart), 24 a woodpecker chick in its hole with its beak wide
   g.clearRect(0, 0, 4096, 256); g.lineJoin = 'round'; g.lineCap = 'round';
   const at = (/** @type {number} */ c, /** @type {() => void} */ fn) => { g.save(); g.translate((c % 32) * 128, (c >> 5) * 128); fn(); g.restore(); };
   const dot = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ r, /** @type {string} */ c) => { g.fillStyle = c; g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill(); };
@@ -264,11 +249,6 @@ function paintArt(/** @type {CanvasRenderingContext2D} */ g) { // pass 18: one a
       for (const r of [14, 26, 38, 50]) for (let k = 0; k <= 9; k++) { const q = pt(k * TAU / 9 + 0.2, r * (1 - 0.04 * (k % 2))); if (k) g.lineTo(q[0], q[1]); else g.moveTo(q[0], q[1]); } g.stroke(); }; // a dewy orb web: spokes and rings, a dark underlay for bright backgrounds, then silver, then beads of dew
     web('rgba(70,78,96,0.6)', 5); web('#eef2fa', 2.6); g.strokeStyle = '#8a94a8'; g.lineWidth = 2; g.beginPath(); g.moveTo(C[0], C[1]); g.lineTo(14, 6); g.moveTo(C[0], C[1]); g.lineTo(118, 10); g.stroke();
     for (const [a, r] of [[0.2, 26], [1.6, 38], [2.9, 26], [4.1, 50], [5.2, 38], [0.9, 50], [3.6, 14], [5.9, 14]]) { const q = pt(a, r); dot(q[0], q[1], 4.2, '#7a8ca8'); dot(q[0], q[1], 3.2, '#f4f8ff'); dot(q[0] - 1, q[1] - 1, 1.2, '#fff'); } });
-  at(31, () => { blob(() => { g.moveTo(64, 12); g.quadraticCurveTo(88, 20, 90, 50); g.lineTo(100, 112); g.lineTo(28, 112); g.lineTo(38, 50); g.quadraticCurveTo(40, 20, 64, 12); g.closePath(); }, '#2e4a5a', '#101c24', 2.8); // a firefly keeper: a hooded night walker in a teal cloak, a pale face, a long arm holding a lantern out
-    blob(() => g.ellipse(64, 40, 12, 14, 0, 0, TAU), '#e8d4b8', '#4a3a2a', 2); dot(59, 40, 1.8, '#10100e'); dot(69, 40, 1.8, '#10100e'); g.strokeStyle = '#a0605a'; g.lineWidth = 1.6; g.beginPath(); g.arc(64, 46, 3.5, 0.2, 2.9); g.stroke();
-    blob(() => { g.moveTo(40, 100); g.lineTo(64, 90); g.lineTo(88, 100); g.lineTo(88, 108); g.lineTo(40, 108); g.closePath(); }, '#3e6a7a', '#101c24', 2); ln('#101c24', 3.2, 86, 70, 100, 66);
-    ln('#4a3a2a', 2, 104, 60, 104, 66); blob(() => { g.rect(97, 66, 14, 18); }, '#ffe08a', '#4a3018', 2.2); dot(104, 75, 4, '#fff8d0');
-    blob(() => { g.moveTo(98, 66); g.lineTo(104, 60); g.lineTo(110, 66); g.closePath(); }, '#4a3018', '#2a1a10', 1.4); });
   at(32, () => { g.translate(64, 64); g.scale(1, 0.55); const R = [[0, -24], [10, -18], [26, -14], [60, -6], [56, 2], [46, 0], [44, 8], [34, 6], [30, 14], [16, 12], [10, 40]]; // a hawk's shadow from above, squashed so it lies on the ground: wings out, fanned tail
     for (const [w, a] of [[10, 0.2], [5, 0.35], [0, 1]]) { g.beginPath(); R.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); [...R].reverse().forEach(([x, y]) => g.lineTo(-x, y)); g.closePath(); g.fillStyle = `rgba(20,20,30,${a})`; g.fill(); if (w) { g.strokeStyle = `rgba(20,20,30,${a})`; g.lineWidth = w; g.stroke(); } } });
   for (const [c, ripe] of [[33, 0], [34, 1]]) at(c, () => { for (const [x, y, r] of [[40, 92, 24], [90, 94, 22], [66, 84, 28], [56, 68, 20], [80, 66, 20]]) { dot(x, y, r + 2, '#24501f'); dot(x, y, r, '#3f7a3a'); } for (const [x, y] of [[50, 62], [84, 60], [66, 76]]) dot(x, y, 9, '#58a04c'); // a leafy bush; the berries redden as the year goes (a mix in summer, all deep red in autumn)
@@ -412,7 +392,7 @@ export function createFest(/** @type {FestCtx} */ ctx, /** @type {FestEnv} */ en
   o.strG = A('g', L.strG); o.trunkG = A('g', L.trunkG); o.winN = A('g', L.winN); o.mistG = A('g', L.mistG); o.sqG = A('g', 2);
   // pass 14 (treehousefolk.js): the baker, the kids on their swings, the lantern-lighter, a hedgehog, a paper balloon, the knothole post office (some walks), the windows' bright panes
   const FK = /** @type {Record<string, number>} */ (/** @type {unknown} */ (planFolk({ n, post: ctx.post !== undefined ? !!ctx.post : hx(ctx.roomSeed ?? 0, 910) < 0.35 }))); o.fS = A('s', FK.s); o.fM = A('m', FK.m); o.fG = A('g', FK.g);
-  const NK = /** @type {{ s: number, m: number, g: number, art: number, lite?: boolean }} */ (/** @type {unknown} */ (planNook({ n }))); o.nS = A('s', NK.s); o.nM = A('m', NK.m); o.nG = A('g', NK.g); // pass 15 (treehousenook.js): the napping cat, the chime, the ladybird, the mouse, the moth, the dew, the shooting star
+  const NK = /** @type {{ s: number, m: number, g: number, art: number, lite?: boolean, iJarG?: number }} */ (/** @type {unknown} */ (planNook({ n }))); o.nS = A('s', NK.s); o.nM = A('m', NK.m); o.nG = A('g', NK.g); // pass 15 (treehousenook.js): the napping cat, the chime, the ladybird, the mouse, the moth, the dew, the shooting star
 
   const mk = (/** @type {number} */ count, /** @type {string} */ name, /** @type {number} */ size, /** @type {THREE.Texture | null} */ map, opacity = 1, cut = 0.02, fog = true) => {
     const pos = new Float32Array(count * 3); const col = new Float32Array(count * 4);
@@ -424,12 +404,13 @@ export function createFest(/** @type {FestCtx} */ ctx, /** @type {FestEnv} */ en
   };
   const dot = env.dotTexture();
   const S = mk(Math.max(1, cnt.s), 'treehouse:festsparks', 0.55, dot); const M = mk(Math.max(1, cnt.m), 'treehouse:festfriends', 1.1, dot, 0.95, 0.02, false); const G = mk(Math.max(1, cnt.g), 'treehouse:festglow', 2.4, dot, 0.8, 0.02, false);
+  const glowDots = G; capPointSize(M.pts.material); capPointSize(G.pts.material); // a big soft dot never fills the picture when the camera comes close
   // the tea party's two little Points (a painted table, painted chairs; billboards that always face her), made only on the rare walks that have it
   const doc = ctx.doc ?? (typeof document !== 'undefined' ? document : null);
   const paint = (/** @type {number} */ w, /** @type {number} */ h, /** @type {(g: CanvasRenderingContext2D) => void} */ fn) => { if (!doc) return dot; const cv = doc.createElement('canvas'); cv.width = w; cv.height = h; const g = /** @type {CanvasRenderingContext2D} */ (cv.getContext('2d')); fn(g); const tx = new THREE.CanvasTexture(cv); tx.colorSpace = THREE.SRGBColorSpace; return tx; };
   const TT = tea ? mk(1, 'treehouse:teatable', TEA_PLAN.table.size, paint(128, 128, paintTable), 1, 0.3) : null; const TC = tea ? mk(3, 'treehouse:teachairs', TEA_PLAN.chairs[0].size, paint(96, 96, paintChair), 1, 0.3) : null;
   const NST = sd === 0 ? mk(nNest, 'treehouse:nests', 1.3, paint(128, 128, paintNest), 1, 0.3) : null; // (spring walks only)
-  const FP = mk(FK.p, 'treehouse:folk', 1.35, paint(128, 128, paintFolk), 1, 0.3); // the painted villagers (pass 14): the baker, two kids on swings, the lantern-lighter
+  const VIL = createVillagers(scene); // the four villagers in the round (pass 14; treehousevillagers.js): one mesh
   // pass 18: the nook's painted lives (the flying squirrel, butterflies, a hummingbird, a caterpillar): ONE tiny Points over a six-cell atlas; each point's own cell is a vertex attribute the shader reads. Not made without a canvas.
   const ART = doc ? mk(NK.art, 'treehouse:nookart', 1.1, paint(4096, 256, paintArt), 1, 0.3) : null;
   if (ART) {
@@ -443,8 +424,9 @@ export function createFest(/** @type {FestCtx} */ ctx, /** @type {FestEnv} */ en
     ART.pts.material.customProgramCacheKey = () => 'nookart2row-clamp';
   }
   NK.lite = rung === 'lite';
-  const PTS = [S, M, G, FP]; if (ART) PTS.push(ART); if (NST) PTS.push(NST); if (tea) PTS.push(/** @type {typeof S} */ (TT), /** @type {typeof S} */ (TC));
-  const put = (/** @type {PtsBuf} */ G, /** @type {number} */ i, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number} */ r, /** @type {number} */ g, /** @type {number} */ b, /** @type {number | boolean} */ a = 1) => { G.pos[i * 3] = x; G.pos[i * 3 + 1] = y; G.pos[i * 3 + 2] = z; G.col[i * 4] = r; G.col[i * 4 + 1] = g; G.col[i * 4 + 2] = b; G.col[i * 4 + 3] = /** @type {number} */ (a); };
+  const PTS = [S, M, G]; if (ART) PTS.push(ART); if (NST) PTS.push(NST); if (tea) PTS.push(/** @type {typeof S} */ (TT), /** @type {typeof S} */ (TC));
+  const soft = (/** @type {PtsBuf} */ P, /** @type {number} */ i, /** @type {number} */ a) => (P === glowDots && !(L.band && i >= o.band && i < o.band + 4 * L.band) && !(i >= o.nG + (NK.iJarG ?? 0) && i < o.nG + (NK.iJarG ?? 0) + 4) ? Math.min(HALO.alpha, a) : a); // no warm halo covers more than HALO.alpha (the rainbow is not a halo; the two firefly jars' little glows are the point of the jars)
+  const put = (/** @type {PtsBuf} */ G, /** @type {number} */ i, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number} */ r, /** @type {number} */ g, /** @type {number} */ b, /** @type {number | boolean} */ a = 1) => { G.pos[i * 3] = x; G.pos[i * 3 + 1] = y; G.pos[i * 3 + 2] = z; G.col[i * 4] = r; G.col[i * 4 + 1] = g; G.col[i * 4 + 2] = b; G.col[i * 4 + 3] = soft(G, i, /** @type {number} */ (a)); };
   const away = (/** @type {PtsBuf} */ G, /** @type {number} */ i) => { G.pos[i * 3 + 1] = -200; G.col[i * 4 + 3] = 0; };
   const awayRange = (/** @type {PtsBuf} */ G, /** @type {number} */ i0, /** @type {number} */ c) => { for (let i = i0; i < i0 + c; i++) away(G, i); };
 
@@ -520,7 +502,7 @@ export function createFest(/** @type {FestCtx} */ ctx, /** @type {FestEnv} */ en
         const f = FROST[i]; const tw = still ? 0.8 : 0.3 + 0.7 * Math.max(0, Math.sin(t * 0.8 + hx(i, 4) * TAU)) ** 2;
         put(S, o.frost + i, f.x, f.y + 0.02, f.z, 0.88, 0.95, 1, alive(i, 15) ? Math.max(tw, 0.95 * EV.out.winter) : 0);
       }
-      for (let w = 0; w < 3; w++) { const q = WINDOWS[w]; put(G, o.win + w, q.x, q.y, q.z, 1, 0.72, 0.35, alive(w, 16) ? Math.min(0.95, 0.28 + 0.6 * (rh.gold + rh.night)) * (still ? 1 : 0.93 + 0.07 * Math.sin(t * 1.7 + w)) : 0); }
+      for (let w = 0; w < 3; w++) { const q = WINDOWS[w]; put(G, o.win + w, q.x, q.y, q.z, 1, 0.72, 0.35, alive(w, 16) ? onShow(q) * HALO.window * (0.4 + 0.6 * Math.min(1, rh.gold + rh.night)) * (still ? 1 : 0.93 + 0.07 * Math.sin(t * 1.7 + w)) : 0); }
     }
     for (let i = 0; i < lanCount; i++) { // hanging lanterns: the cord and the paper body; she lands and they swing (more of them in autumn)
       const L = LANTERNS[i]; railAt(L.li, L.p, L.off, live); const sw = swayAt(t) * Math.sin(5 * t + i * 1.7) * 0.32 + (still ? 0 : 0.03 * Math.sin(t * 0.9 + i));
@@ -675,9 +657,9 @@ export function createFest(/** @type {FestCtx} */ ctx, /** @type {FestEnv} */ en
     }
   }
   const EV = createEve({ S, M, G, put, o, L, still, sd, fest: festival, ground: ctx.ground, railAt, trees: [TREES[0], TREES[7], TREES[8]], windows: WINDOWS, decks: P.DECKS, seed: ctx.roomSeed ?? 0, forced: ctx.eve ?? null });
-  const FOLK = createFolk({ S, M, G, P: FP, put, base: { s: o.fS, m: o.fM, g: o.fG }, L: FK, still, railAt, ground: ctx.ground, windows: WINDOWS, jobFlags: ctx.jobFlags });
-  const NOOK = createNook(/** @type {Parameters<typeof createNook>[0]} */ (/** @type {unknown} */ ({ S, M, G, A: ART, sd, put, base: { s: o.nS, m: o.nM, g: o.nG }, L: NK, still, railAt, ground: ctx.ground, windows: WINDOWS, voice, bridgeAt: bridgeParam })));
-  const drawFolk = (/** @type {number} */ t) => { ef.dusk = dusk; FOLK.draw(t, ef, gate, cat); NOOK.draw(t, ef, gate, cat); };
+  const FOLK = createFolk({ S, M, G, V: VIL, put, base: { s: o.fS, m: o.fM, g: o.fG }, L: FK, still, railAt, ground: ctx.ground, windows: WINDOWS, jobFlags: ctx.jobFlags });
+  const NOOK = createNook(/** @type {Parameters<typeof createNook>[0]} */ (/** @type {unknown} */ ({ S, M, G, V: VIL, A: ART, sd, put, base: { s: o.nS, m: o.nM, g: o.nG }, L: NK, still, railAt, ground: ctx.ground, windows: WINDOWS, voice, bridgeAt: bridgeParam })));
+  const drawFolk = (/** @type {number} */ t) => { ef.dusk = dusk; FOLK.draw(t, ef, gate, cat); NOOK.draw(t, ef, gate, cat); VIL.commit(); };
   const drawEve = (/** @type {number} */ t) => { ef.dusk = dusk; ef.dim = dim; ef.night = nightK; ef.sway = swayAt(t); ef.pulse = still ? 0 : pulseAt(t); EV.draw(t, ef, gate.eve, cat); };
   let nextNightBell = 20;
   clock(0); drawFolk(0); drawEve(0); drawSeason(0); drawEvent(0); drawProps(0); drawSquirrel(0, 0); drawBell(0); drawPeek(0); drawBursts(0); drawPop(0); drawTea(0); for (const Gx of PTS) { Gx.geo.attributes.position.needsUpdate = true; Gx.geo.attributes.color.needsUpdate = true; if (Gx.cell) Gx.geo.attributes.aCell.needsUpdate = true; }
@@ -712,6 +694,6 @@ export function createFest(/** @type {FestCtx} */ ctx, /** @type {FestEnv} */ en
       const k = sm(1 - d / 15); if (k <= 0.05) return;
       swingT = t; swingK = Math.max(0.35, k); if (voice) voice.chime(70, 1.8);
     },
-    dispose() { for (const Gx of PTS) scene.remove(Gx.pts); for (const Gx of PTS) { Gx.geo.dispose(); if (Gx.pts.material.map && Gx.pts.material.map !== dot) Gx.pts.material.map.dispose(); Gx.pts.material.dispose(); } },
+    dispose() { VIL.dispose(); for (const Gx of PTS) scene.remove(Gx.pts); for (const Gx of PTS) { Gx.geo.dispose(); if (Gx.pts.material.map && Gx.pts.material.map !== dot) Gx.pts.material.map.dispose(); Gx.pts.material.dispose(); } },
   };
 }

@@ -1,0 +1,12 @@
+{
+ "version": 2,
+ "points": 145,
+ "walks": { "neighborhood": 6, "park": 3 },
+ "unlocked": {
+  "cats": ["tabby", "siamese", "persian", "black"],
+  "accessories": ["bell", "bandana", "crown"],
+  "areas": ["neighborhood", "park"]
+ },
+ "equipped": { "cat": "black", "collar": "bell", "outfit": "crown" },
+ "area": "park"
+}

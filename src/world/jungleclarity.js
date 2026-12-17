@@ -20,7 +20,7 @@ export function createIntroMarks(scene, { reduced = false } = {}) {
       else (col ??= goalMarkNow(scene, 0)).update(dt, mossyAt, cat ?? { x: mossyAt.x + 99, z: mossyAt.z }, busy); // the goal places' Pillar: the meow ring's own rule
       if (!mangoAt) star = drop(star);
       else {
-        if (!star) { star = twinkle(mangoAt, { reduced, job: true }); scene.add(star.obj); } else star.move(mangoAt);
+        if (!star) { star = twinkle(mangoAt, { reduced, tag: { cls: 0, next: true } }); scene.add(star.obj); } else star.move(mangoAt);
         star.obj.visible = !!cat && Math.hypot(cat.x - mangoAt.x, cat.z - mangoAt.z) <= STAR_RANGE;
         if (star.obj.visible) star.update(dt, cat);
       }

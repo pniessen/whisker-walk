@@ -22,6 +22,7 @@ import { createFest, FEST } from './treehousefest.js';
 import { createReact, chirp, RX as RX_SLOTS } from './treehousereact.js';
 import { bus } from '../events.js';
 import { capGlow, setEvents, takeVoice, gate } from './treehousecaps.js';
+import { setWindowView } from './treehousehalos.js';
 import { tapNote, tokNote, rustleNote, ropeNote, glowNote } from './treehousenooksound.js';
 
 export const TAU = Math.PI * 2;
@@ -105,7 +106,7 @@ export function moteAt(/** @type {number} */ k, /** @type {number} */ t, out = /
 
 // ---- drawing: each creature is one vertex-coloured mesh -------------------------------------------------------------------------------------
 const B = (/** @type {number} */ r, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number} */ sx, /** @type {number} */ sy, /** @type {number} */ sz, /** @type {number} */ hex, seg = 7) => paint(new THREE.SphereGeometry(r, seg, seg - 2).scale(sx, sy, sz).translate(x, y, z), hex);
-const COL = Object.freeze({ bird: 0x6d8fb8, wing: 0x4f6f98, breast: 0xf0c27a, beak: 0xe8a23a, dark: 0x2c2a38, owl: 0xa88460, owlLight: 0xeadcb4, tuft: 0x6e5238, ledge: 0x8a6240, leaf: 0xd8b25a, leaf2: 0x7cbc54, leaf3: 0xc9803a, fly: 0xf4f0a0 });
+const COL = Object.freeze({ bird: 0x6d8fb8, wing: 0x4f6f98, breast: 0xf0c27a, beak: 0xe8a23a, dark: 0x2c2a38, owl: 0xa88460, owlLight: 0xeadcb4, tuft: 0x6e5238, leaf: 0xd8b25a, leaf2: 0x7cbc54, leaf3: 0xc9803a, fly: 0xf4f0a0 });
 
 export function birdGeometry() {
   return mergeGeometries([
@@ -140,6 +141,7 @@ const dotTexture = (() => {
       data[k] = data[k + 1] = data[k + 2] = 255; data[k + 3] = Math.round(255 * (r >= 1 ? 0 : (1 - r) ** 1.4));
     }
     tex = new THREE.DataTexture(data, n, n, THREE.RGBAFormat);
+    tex.magFilter = tex.minFilter = THREE.LinearFilter; // (the default is nearest: a dot seen close was a stack of hard squares)
     tex.needsUpdate = true;
     return tex;
   };
@@ -244,8 +246,6 @@ export function createTreehouseCritters(/** @type {import('../types/treehousecri
   const make = (/** @type {string} */ name, /** @type {THREE.BufferGeometry} */ geo) => { const m = mark(new THREE.Mesh(geo, lit)); m.name = `treehouse:${name}`; scene.add(m); return m; };
   const birds = Array.from({ length: N.birds }, (_, i) => make(`bird${i}`, geos.bird));
   const owl = make('owl', geos.owl);
-  const ledge = make('ledge', paint(new THREE.BoxGeometry(0.7, 0.07, 0.34), COL.ledge));
-  ledge.position.set(OWL.x, OWL.ledgeY, OWL.z - 0.02);
 
   // the fireflies (additive glow, black when dim) and the falling leaves (plain, in their own gold and green): one Points each
   const points = (/** @type {number} */ n, /** @type {string} */ name, /** @type {THREE.Material} */ mat) => {
@@ -428,7 +428,7 @@ export function createTreehouseCritters(/** @type {import('../types/treehousecri
   return {
     rung,
     spottable,
-    counts: { rung, ...N, meshes: birds.length + 2 },
+    counts: { rung, ...N, meshes: birds.length + 1 },
     update(/** @type {number} */ dt, /** @type {number} */ t, /** @type {{ x: number, y: number, z: number } | null | undefined} */ catPos, /** @type {THREE.Camera | null | undefined} */ camera, session = null) {
       const d = dt > 0 ? Math.min(dt, 1) : 0; _dt = d;
       if (!reducedMotion && catPos) { // the owl turns her head to her after a meow, and eases back
@@ -448,6 +448,7 @@ export function createTreehouseCritters(/** @type {import('../types/treehousecri
       }
       if (burst && t - showerAt <= BURST.life + 0.1) shower(t);
       runSurprise(t, catPos, camera);
+      setWindowView(camera?.position, catPos); // window light shows only where the window does (treehousehalos.js)
       living.update(dt, t, catPos);
       vista.update(t, catPos, camera);
       fest?.update(t, dt, /** @type {{ x: number, y: number, z: number }} */ (catPos), session);
@@ -473,10 +474,10 @@ export function createTreehouseCritters(/** @type {import('../types/treehousecri
       }
     },
     dispose() {
-      offRx.forEach((f) => f()); vista.dispose(); fest?.dispose(); living.dispose(); sky?.setRain(0);
-      scene.remove(...birds, owl, ledge, F.o, L.o, LP.o);
+      setWindowView(); offRx.forEach((f) => f()); vista.dispose(); fest?.dispose(); living.dispose(); sky?.setRain(0);
+      scene.remove(...birds, owl, F.o, L.o, LP.o);
       for (const g of Object.values(geos)) g.dispose();
-      ledge.geometry.dispose(); lit.dispose(); F.g.dispose(); F.o.material.dispose(); L.g.dispose(); L.o.material.dispose(); LP.g.dispose(); LP.o.material.dispose();
+      lit.dispose(); F.g.dispose(); F.o.material.dispose(); L.g.dispose(); L.o.material.dispose(); LP.g.dispose(); LP.o.material.dispose();
     },
   };
 }

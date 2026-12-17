@@ -54,7 +54,7 @@ import { deviceStill } from '../reducedmotion.js';
 // ground term.
 /** @param {Ground | null | undefined} ground @param {THREE.Object3D} cat @param {Player} player @param {{ fight?: unknown, fightLift?: number, hopLift?: number }} s */
 export function avatarBaseY(ground, cat, player, s) {
-  const rel = player.perchY + player.hopY + (player.floatY || 0) + (s.fight ? (s.fightLift ?? 0) : 0) + (s.hopLift || 0);
+  const rel = Math.max(player.perchY, ground?.lift?.(cat.position.x, cat.position.z) ?? 0) + player.hopY + (player.floatY || 0) + (s.fight ? (s.fightLift ?? 0) : 0) + (s.hopLift || 0);
   if (!ground || ground.flat) return rel;
   return ground.y(cat.position.x, cat.position.z) + rel;
 }
@@ -67,7 +67,8 @@ export function avatarBaseY(ground, cat, player, s) {
 const slopeTarget = { pitch: 0, roll: 0 };
 /** @param {Parameters<typeof groundTilt>[0] | null | undefined} ground @param {THREE.Object3D} cat @param {Player} player @param {{ slopeTilt?: { pitch: number, roll: number }, rideTilt?: { pitch: number, roll: number } | null }} s @param {number} dt */
 export function avatarSlopeTilt(ground, cat, player, s, dt) {
-  if (!ground || ground.flat || s.rideTilt) return s.rideTilt ?? null; // the skateboard leans her with its deck (src/skate/)
+  if (!ground || ground.flat) return s.rideTilt ?? null;
+  if (s.rideTilt) { s.slopeTilt = Object.assign(s.slopeTilt ?? {}, s.rideTilt); return s.rideTilt; } // the skateboard leans her with its deck (src/skate/); the slope's lean then eases on from there
   if (player.perchY !== 0) {
     slopeTarget.pitch = 0;
     slopeTarget.roll = 0;
@@ -540,7 +541,7 @@ export function createAvatarUpdater({
       sm.swimStep(swim, floating, player.floatY, dt, reducedMotion);
       cat.userData.swimDo ??= (/** @type {THREE.Object3D} */ c, /** @type {number} */ tt) => sm.swimDo(c, swim, tt);
     }
-    markRest(cat, s, pose); const drawn = waterPose(pose, floating ? FLOAT_STATE : ws, { hagrid: cat.userData.breed === 'hagrid', reducedMotion }); cat.userData.walkOf = (s.ofWalk ??= () => s); // her own cat glances about (cat/headlife.js); at water or food the sniff wears its own look (cat/restlook.js)
+    markRest(cat, s, pose); cat.userData.napIn = pose === 'requestPet' && !(s.boxTime > 1) ? napAt - s.idleTime : -1; const drawn = waterPose(pose, floating ? FLOAT_STATE : ws, { hagrid: cat.userData.breed === 'hagrid', reducedMotion }); cat.userData.walkOf = (s.ofWalk ??= () => s); // her own cat glances about (cat/headlife.js); at water or food the sniff wears its own look (cat/restlook.js); napIn: s to an idle sit's nap (cat/sleepnod.js)
     // Hagrid draws a fight's states as his hen ones (cat/henfight.js); the wire
     // pose above is untouched, so every other build sees the usual fight states.
     animateCat(cat, s.fight && cat.userData.breed === 'hagrid' ? henFightState(drawn) : drawn, t, speed, reducedMotion, amount, jumpProgress(cat, s, drawn, dt, player));

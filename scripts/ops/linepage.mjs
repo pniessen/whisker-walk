@@ -27,6 +27,9 @@ const CSS = `.bar{background:#ddd;border-radius:5px;height:10px;margin:3px 0}.ba
 const NAMES = { laptop: 'Laptop', mini: 'Mac mini', gcp: 'Google cloud machines', cloud: 'Claude cloud' };
 const PR_URL = 'https://github.com/pniessen/whisker-walk/pull/';
 const prItem = (p) => { const [cls, label] = CHIP[p.state] || ['x', p.state]; return `<li><span class="chip ${cls}">${esc(label)}</span><a href="${PR_URL}${esc(p.number)}">#${esc(p.number)}</a> ${esc(p.title)}</li>`; };
+const LEVEL_CHIP = { red: 'r', amber: 'a', info: 'x' };
+/** One problem: a coloured chip, where, what; the fix folded away so the list stays short. */
+const problemItem = (p) => `<li><span class="chip ${LEVEL_CHIP[p.level] || 'x'}">${esc(p.level)}</span><b>${esc(p.site)}</b>: ${esc(p.what)}${p.fix ? `<details><summary class="n">What to do</summary><div class="n">${esc(p.fix)}</div></details>` : ''}</li>`;
 const tile = (n, what) => `<div class="card tile"><b>${esc(n)}</b><div class="n">${esc(what)}</div></div>`;
 const fold = (summary, body) => `<details><summary>${summary}</summary>${body}</details>`;
 
@@ -67,6 +70,8 @@ export function renderPage(all) {
   const prs = all.merges.prs, f = all.flow || {}, building = all.macs.reduce((n, m) => n + m.running.length, 0);
   h.push(`<div class="tiles">${tile(f.merged24h ?? '?', 'landed in 24 hours')}${tile(all.merges.unknown ? '?' : (f.waiting ?? prs.length), 'waiting to land')}${tile(f.mergedPerHour ?? '?', 'landing per hour')}${tile(building, 'being built now')}</div>`);
   if (all.paused) h.push('<p class="card">New builds are paused until the waiting list shrinks. Your requests still get built.</p>');
+
+  if (all.problems) h.push(`<h2>Needs attention</h2><div class="card">${all.problems.length ? `<ul>${all.problems.map(problemItem).join('')}</ul>` : 'Nothing.'}</div>`);
 
   const yours = prs.filter((p) => /OWNER APPROVAL/.test(p.title));
   h.push(`<h2>Waiting for you</h2><div class="card">${yours.length ? `<ul>${yours.map(prItem).join('')}</ul>` : all.merges.unknown ? 'GitHub did not answer just now.' : 'Nothing.'}</div>`);
