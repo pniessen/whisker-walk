@@ -53,6 +53,11 @@ describe('the end-of-walk card: nothing is ever under Continue', () => {
     expect(rule(css, '.summary-card')).toContain('env(safe-area-inset-bottom)');
   });
 
+  it('the scrollable body has padding at the bottom so the last line does not hide under the button', () => {
+    const css = CSS();
+    expect(rule(css, '.summary-body')).toMatch(/padding-bottom:\s*80px/);
+  });
+
   it('a phone gets a smaller portrait and the tiles in one row', () => {
     const css = CSS();
     const at = css.indexOf('@media (max-width: 480px)');
