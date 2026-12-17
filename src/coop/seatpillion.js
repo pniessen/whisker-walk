@@ -1,11 +1,11 @@
-// Cat two on the back of cat one's ride (Crystal's boat and cart, Snowville's sled, skis and snowmobile, the Moon's sled). Those rides are one seat each and run on cat one's player,
+// Cat two on the back of cat one's ride (Crystal's boat and cart, Snowville's sled, skis and snowmobile, the Moon's sled, Venice's gondola). Those rides are one seat each and run on cat one's player,
 // so cat two does not steer them or take their paws: it hops on beside cat one while she rides, is carried at her seat, and is set down beside her the moment her ride ends (she hops off,
 // the run finishes, the walk or the place changes), never left sitting on a ride that has stopped. What the ride pays is cat one's own award, once, to the household save.
 import { phrase } from '../clanphrases.js';
 import './words.js';
 import { createRideLeap } from '../game/rideleap.js';
 
-export const PILLION_RIDES = Object.freeze(['crystal-boat', 'crystal-cart', 'snow-sled', 'snow-skis', 'snow-mobile', 'moon-sled']);
+export const PILLION_RIDES = Object.freeze(['crystal-boat', 'crystal-cart', 'snow-sled', 'snow-skis', 'snow-mobile', 'moon-sled', 'venice-gondola']);
 export const PILLION = Object.freeze({ reach: 3.2, side: 0.45, setDown: 0.9 });
 
 export function createSeat(/** @type {import('../types/coop.js').SeatHost} */ host) {
@@ -25,7 +25,8 @@ export function createSeat(/** @type {import('../types/coop.js').SeatHost} */ ho
     rec = null; ride = null;
     const c = sess()?.cat?.position;
     if (body && player && c) { // a jump down beside her (game/rideleap.js)
-      const yaw = /** @type {import('../types/coop.js').CoopSession} */ (sess()).cat.rotation.y; const x = c.x + Math.cos(yaw) * PILLION.setDown, z = c.z - Math.sin(yaw) * PILLION.setDown;
+      const yaw = /** @type {import('../types/coop.js').CoopSession} */ (sess()).cat.rotation.y; const dry = /** @type {{ setDown?: () => { x: number, z: number } | null } | null | undefined} */ (sess()?.fair)?.setDown?.(); // (a ride over water names a dry spot)
+      const x = dry?.x ?? c.x + Math.cos(yaw) * PILLION.setDown, z = dry?.z ?? c.z - Math.sin(yaw) * PILLION.setDown;
       const land = { x, y: gy(x, z) + 0.05, z };
       leap.begin({ cat: body, player }, { to: () => land }, true);
     } else if (player) { player.perchY = 0; player.halt?.(); }
@@ -70,7 +71,7 @@ export function createSeat(/** @type {import('../types/coop.js').SeatHost} */ ho
       const to = beside();
       body.position.set(to.x, to.y, to.z);
       body.rotation.y = s.cat.rotation.y;
-      player.perchY = Math.max(0.05, rec.y);
+      player.perchY = s.fair?.riding?.id === 'venice-gondola' ? to.y - gy(to.x, to.z) || 1e-6 : Math.max(0.05, rec.y); // (the gondola goes UNDER bridges: her height is the boat's, not the deck's above)
       player.halt?.();
       return true;
     },

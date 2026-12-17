@@ -7,6 +7,7 @@
 // =============================================================================
 import { registerActor, registerStepFx } from '../kindslive.js';
 import { registerEnding } from '../shared.js';
+import { stayWith } from '../stay.js';
 import { buildItemMesh } from '../itemmeshes.js';
 import { THREE, buildCritter, litMaterial } from '../tools.js';
 import { bake, boxTris, prismTris, freeProp } from './docksprops.js';
@@ -232,7 +233,7 @@ function updateMoves(/** @type {MovesState} */ f, /** @type {number} */ dt) {
 function nestEnding(/** @type {EndingCtx} */ ctx) {
   const { reduced, session, cues, cast, sparkle } = ctx;
   const g = cast?.adopt?.('guide') ?? null, m = cast?.adopt?.('mum') ?? null, c = cast?.adopt?.('chick') ?? null, sib = cast?.adopt?.('sibling') ?? null;
-  cast?.adopt?.('nest');
+  const nest = cast?.adopt?.('nest') ?? null;
   session.carry?.items?.take?.('jungle-chick'); // the chick she carried is in the nest now (the actor, not the item)
   const here = { x: NEST_AT.x, y: NEST_AT.y + 0.6, z: NEST_AT.z };
   if (sib) { sib.group.visible = true; sib.setHeight(SIBLING_AT.y); sib.lookAt({ x: session.cat.position.x, z: session.cat.position.z }); }
@@ -243,6 +244,8 @@ function nestEnding(/** @type {EndingCtx} */ ctx) {
   sparkle?.show?.('jungle-end', here);
   if (reduced) { g?.placeAt({ x: NEST_AT.x - 1, y: NEST_AT.y + 1.3, z: NEST_AT.z }); m?.placeAt({ x: NEST_AT.x + 1, y: NEST_AT.y + 1.3, z: NEST_AT.z }); g?.unorbit(); m?.unorbit(); }
   return {
+    // the family stays at the nest: the parents wheel over the two young ones, calling
+    stay: stayWith(ctx, { at: here, actors: [g, m, c, sib], settle: () => sparkle?.hide?.('jungle-end'), voice: 'call', every: 4, lift: 0.8, dist: 4.2, height: 0.8 }),
     update(/** @type {number} */ dt) {
       t += dt;
       if (calls < 3 && t > 0.3 + calls * 0.7) { calls++; (calls % 2 ? g : m)?.call(); c?.call(); sib?.call(); cues?.play('call', here, { loop: false, volume: 0.7 }); }
@@ -253,7 +256,7 @@ function nestEnding(/** @type {EndingCtx} */ ctx) {
     dispose() {
       sparkle?.hide?.('jungle-end');
       g?.dispose?.(); m?.dispose?.(); c?.dispose?.(); sib?.dispose?.();
-      const nest = cast?.get?.('nest'); nest?.dispose?.(); // (the nest goes with the job, as the Docks' props do)
+      nest?.dispose?.(); // (the nest goes with the job, as the Docks' props do)
     },
   };
 }

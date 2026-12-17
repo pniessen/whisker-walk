@@ -22,7 +22,7 @@ const PROMPT_RANGE = 2;
 // it isn't accidentally gated behind the neighborhood-only check below.
 // Stages 0/1 (trail/meet) are neighborhood-only: a lost kitten's trail
 // wouldn't plausibly show up across town in the park.
-export function kittenPlan(stage, areaId) {
+export function kittenPlan(/** @type {number} */ stage, /** @type {string} */ areaId) {
   if (stage >= 2) return { kind: 'home' };
   if (areaId !== 'neighborhood') return null;
   if (stage === 0) return { kind: 'trail' };
@@ -30,8 +30,9 @@ export function kittenPlan(stage, areaId) {
   return null;
 }
 
-function disposeGroup(group) {
-  group.traverse((o) => {
+function disposeGroup(/** @type {THREE.Object3D} */ group) {
+  group.traverse((node) => {
+    const o = /** @type {THREE.Mesh} */ (node);
     o.geometry?.dispose();
     if (o.material) {
       for (const m of Array.isArray(o.material) ? o.material : [o.material]) m.dispose();
@@ -43,7 +44,7 @@ function disposeGroup(group) {
 // by side) walking from the crossroads toward KITTEN_SPOT. Purely visual —
 // no kitten mesh yet, matching scent.js's flat-decal idiom (CircleGeometry,
 // rotated flat, MeshBasicMaterial).
-function createTrail(scene, ground) {
+function createTrail(/** @type {THREE.Scene} */ scene, /** @type {ReturnType<typeof import('./ground.js').createGround>} */ ground) {
   const group = new THREE.Group();
   const dx = KITTEN_SPOT.x - CROSSROADS.x;
   const dz = KITTEN_SPOT.z - CROSSROADS.z;
@@ -80,7 +81,7 @@ function createTrail(scene, ground) {
   return {
     group,
     update() {},
-    promptAt(catPos) {
+    promptAt(/** @type {{ x: number, z: number }} */ catPos) {
       if (advanced) return null;
       return Math.hypot(catPos.x - KITTEN_SPOT.x, catPos.z - KITTEN_SPOT.z) < PROMPT_RANGE
         && ground.sameLevel(catPos.x, catPos.z, KITTEN_SPOT.x, KITTEN_SPOT.z)
@@ -105,7 +106,7 @@ function createTrail(scene, ground) {
 // nothing, so no accessory fit is at stake; the animator never writes the
 // head's or the tail's scale.
 export const KITTEN_LOOK = Object.freeze({ size: 0.5, head: 1.28, tail: 0.75 });
-export function kittenProportions(group) {
+export function kittenProportions(/** @type {THREE.Group} */ group) {
   group.scale.multiplyScalar(KITTEN_LOOK.size);
   const { head, tail } = group.userData.parts;
   head.scale.multiplyScalar(KITTEN_LOOK.head);
@@ -118,7 +119,7 @@ export function kittenProportions(group) {
 // follows the cat, lerping in at FOLLOW_SPEED and stopping at
 // FOLLOW_STOP_DIST, facing her movement direction the same way strays.js
 // faces theirs (atan2 + PI).
-function createMeet(scene, onMew, ground) {
+function createMeet(/** @type {THREE.Scene} */ scene, /** @type {(() => void) | undefined} */ onMew, /** @type {ReturnType<typeof import('./ground.js').createGround>} */ ground) {
   const group = kittenProportions(buildCat('calico', undefined, { kitten: true }));
   group.position.set(KITTEN_SPOT.x, ground.y(KITTEN_SPOT.x, KITTEN_SPOT.z), KITTEN_SPOT.z);
   scene.add(group);
@@ -128,7 +129,7 @@ function createMeet(scene, onMew, ground) {
 
   return {
     group,
-    update(dt, catPos) {
+    update(/** @type {number} */ dt, /** @type {{ x: number, z: number }} */ catPos) {
       if (!following) {
         mewTimer -= dt;
         if (mewTimer <= 0) {
@@ -156,7 +157,7 @@ function createMeet(scene, onMew, ground) {
         leanOnGround(group, ground); // R7: into the slope; flat ground writes nothing
       }
     },
-    promptAt(catPos) {
+    promptAt(/** @type {{ x: number, z: number }} */ catPos) {
       if (following) return null;
       return Math.hypot(catPos.x - group.position.x, catPos.z - group.position.z) < PROMPT_RANGE
         && ground.sameLevel(catPos.x, catPos.z, group.position.x, group.position.z)
@@ -178,7 +179,7 @@ function createMeet(scene, onMew, ground) {
 // home: Mochi lives at home base now — she wanders a gentle, bounded circle
 // (radius WANDER_RADIUS, comfortably inside the brief's 4-unit cap) around
 // the area's spawn point.
-function createHome(scene, spawn, ground) {
+function createHome(/** @type {THREE.Scene} */ scene, /** @type {{ x: number, z: number }} */ spawn, /** @type {ReturnType<typeof import('./ground.js').createGround>} */ ground) {
   const group = kittenProportions(buildCat('calico', undefined, { kitten: true }));
   group.position.set(spawn.x, ground.y(spawn.x, spawn.z), spawn.z);
   scene.add(group);
@@ -187,7 +188,7 @@ function createHome(scene, spawn, ground) {
 
   return {
     group,
-    update(dt) {
+    update(/** @type {number} */ dt) {
       if (group.userData.jobHeld) return; // a place job (src/jobs/places/house.js) has adopted her: it walks and turns her, and she goes on from where her circle is when it lets go
       t += dt;
       const ang = t * 0.25;
@@ -202,7 +203,7 @@ function createHome(scene, spawn, ground) {
       group.rotation.y = ang + Math.PI / 2;
       leanOnGround(group, ground); // R7: into the slope; flat ground writes nothing
     },
-    promptAt(catPos) {
+    promptAt(/** @type {{ x: number, z: number }} */ catPos) {
       return !group.userData.noNuzzle && Math.hypot(catPos.x - group.position.x, catPos.z - group.position.z) < PROMPT_RANGE
         && ground.sameLevel(catPos.x, catPos.z, group.position.x, group.position.z)
         ? 'E — nuzzle Mochi'
@@ -223,7 +224,7 @@ function createHome(scene, spawn, ground) {
 // null, mirroring goldMice's own no-op-stub-otherwise pattern). `ground` is
 // the walk's (src/ground.js): Mochi and her trail stand on it, she stops at
 // rims, and her prompt is only offered on her own level (R9, R10).
-export function createKittenEncounter(scene, plan, spawn, { onMew, ground = FLAT_GROUND } = /** @type {any} */ ({})) {
+export function createKittenEncounter(/** @type {THREE.Scene} */ scene, /** @type {{ kind: string }} */ plan, /** @type {{ x: number, z: number }} */ spawn, { onMew, ground = FLAT_GROUND } = /** @type {any} */ ({})) {
   if (plan.kind === 'trail') return createTrail(scene, ground);
   if (plan.kind === 'meet') return createMeet(scene, onMew, ground);
   return createHome(scene, spawn, ground);

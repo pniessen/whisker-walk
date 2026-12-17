@@ -369,10 +369,12 @@ export function personParts(/** @type {import('../types/people.js').PersonLook} 
     }
     add(limbGeo(d.forearm, d.faR[0], d.faR[1], { segs: S.limb, rings: S.ring, capN: S.cap, bulge: 0.006 * d.s, bulgeAt: 0.25 })
       .translate(x, elbowY, 0), longSleeve ? sleeve(sd) : skin, `forearm${L}`, 'arm');
-    // a mitten hand, palm to the thigh, and a thumb forward
-    add(ellipsoid(hr * 0.36, hr, hr * 0.62, ...S.hand).translate(x + sd * 0.004, wristY - hr * 0.92, 0), skin, `hand${L}`, 'hand');
+    // a mitten hand, palm to the thigh, and a thumb forward (winter: a real mitten, fatter, in its own colour)
+    const mitt = look.mittens ?? skin;
+    const fat = look.mittens === undefined ? 1 : 1.35;
+    add(ellipsoid(hr * 0.36 * fat, hr, hr * 0.62 * fat, ...S.hand).translate(x + sd * 0.004, wristY - hr * 0.92, 0), mitt, `hand${L}`, 'hand');
     if (near) {
-      add(ellipsoid(hr * 0.2, hr * 0.42, hr * 0.2, 4, 3).rotateX(0.5).translate(x - sd * hr * 0.12, wristY - hr * 0.5, -hr * 0.45), skin, `hand${L}`, 'thumb');
+      add(ellipsoid(hr * 0.2 * fat, hr * 0.42, hr * 0.2 * fat, 4, 3).rotateX(0.5).translate(x - sd * hr * 0.12, wristY - hr * 0.5, -hr * 0.45 * fat), mitt, `hand${L}`, 'thumb');
     }
   }
 
@@ -394,6 +396,15 @@ export function personParts(/** @type {import('../types/people.js').PersonLook} 
     .rotateX(Math.PI).rotateX(-d.neckLean).translate(0, d.neckY - collarH * 0.7, collarZ);
   if (motley) add(ruffGeo(d, near).rotateX(-d.neckLean).translate(0, d.neckY - collarH * 0.2, collarZ), RUFF, 'chest', 'collar');
   else add(dipNeckline(collar, d), top.color, 'chest', 'collar');
+
+  // ---- a winter scarf: a thick wrap round the neck's root and one end down the front ----
+  if (look.scarf !== undefined) {
+    const wrap = new THREE.TorusGeometry(d.neckR * 1.3, d.neckR * 0.48, near ? 6 : 4, near ? 10 : 6)
+      .rotateX(Math.PI / 2 - d.neckLean).translate(0, d.neckY + 0.012 * d.s, collarZ);
+    add(wrap, look.scarf, 'chest', 'scarf');
+    add(new THREE.BoxGeometry(0.075 * d.s, 0.24 * d.s, 0.02 * d.s).rotateZ(-0.1).translate(0.05 * d.s, d.neckY - 0.125 * d.s, -d.chestR * d.torsoZ - 0.018 * d.s),
+      look.scarf, 'chest', 'scarf');
+  }
 
   // ---- the head, built round its own middle, then set forward on the neck ----
   const headStart = out.length;

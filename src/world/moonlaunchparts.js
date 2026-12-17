@@ -15,6 +15,7 @@ import { dustGeometry, machineTone } from './moonbeauty.js';
 import * as P from './moonplan.js';
 import { COL, paint, at, box, cyl } from './moonparts.js';
 import { smokeCount } from './moonlaunch.js';
+import { sootPad, sootTank } from './moonlaunchscorch.js';
 
 export const LAUNCH_COL = Object.freeze({
   white: 0xf1f3f8, red: 0xd8503c, yellow: 0xf0c43c, steel: 0x7d848f, dark: 0x2a2f3a, pad: 0xb9bec9, teal: 0x3a9aa8, cream: 0xe8dcc0,
@@ -27,7 +28,7 @@ const L = LAUNCH_COL;
 export function drawLaunchStanding(kit, M) {
   const { PAD, GANTRY, TANKS, LAUNCH_DESK, BENCHES, MESSAGE_DESK, BINOCULARS } = P;
   // the pad: a flat disc, a hazard ring near its edge and a dark blast disc under the rocket
-  kit.put('floor', M.paint, paint(at(new THREE.CircleGeometry(PAD.r, 36).rotateX(-Math.PI / 2), PAD.x, PAD.z, 0.045), L.pad), { noCast: true });
+  kit.put('floor', M.paint, sootPad(paint(at(new THREE.CircleGeometry(PAD.r, 36).rotateX(-Math.PI / 2), PAD.x, PAD.z, 0.045), L.pad)), { noCast: true });
   // (beauty round 6) the pad's slabs: a darker inner ring of worn concrete and four dark seams across it
   kit.put('floor', M.paint, paint(at(new THREE.RingGeometry(2.85, PAD.r - 1.3, 36).rotateX(-Math.PI / 2), PAD.x, PAD.z, 0.052), 0xa3a9b6), { noCast: true });
   for (let i = 0; i < 4; i++) kit.put('floor', M.paint, paint(at(new THREE.PlaneGeometry(PAD.r * 2 - 1.4, 0.07).rotateX(-Math.PI / 2).rotateY((i * Math.PI) / 4), PAD.x, PAD.z, 0.058), 0x7d8390), { noCast: true });
@@ -64,21 +65,21 @@ export function drawLaunchStanding(kit, M) {
   kit.put('glow', M.glow, paint(at(new THREE.SphereGeometry(0.22, 8, 6), g.x, g.z, g.h + 0.6), 0xff6a4a), { noCast: true });
   void GANTRY;
 
-  // two fuel spheres on short legs, joined by a pipe
+  // two fuel spheres on short legs, joined by a pipe (open ends where a cap would be buried in a sphere or flat on the ground)
   for (const t of TANKS) {
-    kit.put('paint', M.paint, paint(at(new THREE.SphereGeometry(t.r, 12, 9), t.x, t.z, t.r + 0.5), L.white));
+    kit.put('paint', M.paint, sootTank(paint(at(new THREE.SphereGeometry(t.r, 12, 9), t.x, t.z, t.r + 0.5), L.white), t));
     kit.put('paint', M.paint, paint(at(cyl(t.r + 0.03, t.r + 0.03, 0.2, 12), t.x, t.z, t.r + 0.5), L.yellow));
     kit.put('paint', M.paint, paint(at(cyl(t.r + 0.02, t.r + 0.02, 0.07, 12), t.x, t.z, t.r + 1.0), 0x8a93a3)); // (buildings beauty) a seam, a red band and a gauge glow, and the dust apron at its feet
-    kit.put('paint', M.paint, paint(at(cyl(t.r * 0.86, t.r * 0.86, 0.16, 12), t.x, t.z, t.r + 1.2), L.red));
+    kit.put('paint', M.paint, paint(at(cyl(t.r * 0.86, t.r * 0.86, 0.16, 12, true), t.x, t.z, t.r + 1.2), L.red));
     kit.put('glow', M.glow, paint(at(new THREE.OctahedronGeometry(0.1, 0), t.x + t.r * 0.97, t.z, t.r + 0.5), 0x8affc0), { noCast: true });
     kit.put('floor', M.paint, paint(at(new THREE.CircleGeometry(t.r + 0.9, 14).rotateX(-Math.PI / 2), t.x, t.z, 0.04), 0x8a8780), { noCast: true });
     for (let i = 0; i < 3; i++) {
       const a = (i / 3) * Math.PI * 2 + 0.5;
-      kit.put('paint', M.paint, paint(at(cyl(0.1, 0.1, t.r * 0.9, 5), t.x + Math.cos(a) * t.r * 0.8, t.z + Math.sin(a) * t.r * 0.8, (t.r * 0.9) / 2 + 0.05), L.steel));
+      kit.put('paint', M.paint, paint(at(cyl(0.1, 0.1, t.r * 0.9, 5, true), t.x + Math.cos(a) * t.r * 0.8, t.z + Math.sin(a) * t.r * 0.8, (t.r * 0.9) / 2 + 0.05), L.steel));
     }
   }
   { const a = TANKS[0]; const b = TANKS[1]; const mx = (a.x + b.x) / 2; const mz = (a.z + b.z) / 2; const len = Math.hypot(b.x - a.x, b.z - a.z); const yaw = -Math.atan2(b.z - a.z, b.x - a.x);
-    kit.put('paint', M.paint, paint(at(cyl(0.14, 0.14, len, 6).rotateZ(Math.PI / 2), mx, mz, 0.9, yaw), L.steel)); }
+    kit.put('paint', M.paint, paint(at(cyl(0.14, 0.14, len, 6, true).rotateZ(Math.PI / 2), mx, mz, 0.9, yaw), L.steel)); }
   // a pipe from the tanks to the rocket's foot, low along the ground
   { const a = TANKS[0]; const dx = P.ROCKET.x - a.x; const dz = P.ROCKET.z - a.z; const len = Math.hypot(dx, dz) - 3.2; const yaw = -Math.atan2(dz, dx);
     kit.put('paint', M.paint, paint(at(cyl(0.12, 0.12, len, 6).rotateZ(Math.PI / 2), a.x + (dx / Math.hypot(dx, dz)) * (len / 2 + 1.9), a.z + (dz / Math.hypot(dx, dz)) * (len / 2 + 1.9), 0.18, yaw), L.steel)); }

@@ -244,7 +244,7 @@ export function createHousewarming(ctx) {
       // the column and the floor ring: strong once lit, a softer breathing one on the lantern she is to touch next, none on a lantern still waiting its turn
       const beamLevel = o.level * (0.55 + 0.25 * slow) + (next ? 0.22 + 0.2 * pulse : 0) + flash * 0.25 + o.pop * 0.35;
       o.beam.material.opacity = Math.min(0.42, beamLevel * 0.55);
-      o.beam.visible = o.beam.material.opacity > 0.01 && !goalMark;
+      o.beam.visible = o.beam.material.opacity > 0.01 && !goalMark?.up;
       if (next) nextAt = o.beam.position;
     }
     primed = true;

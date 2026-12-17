@@ -10,6 +10,7 @@ import './longdry/words.js';
 import { longDryNext } from './longdry/nextwords.js';
 import { soFarNow } from './longdry/sofar.js';
 import { PLACE_STORIES } from './list.js';
+import { begunOrNone } from './begun.js';
 import { raftOn } from '../raftflag.js';
 import { teaselOn } from '../teaselflag.js';
 import { roundupOn } from '../roundupflag.js';
@@ -101,6 +102,16 @@ export const STORY_CARDS = {
       ...(rec.flags & 6 ? ['A board is up over the stalls.'] : []),
       ...(rec.flags & 16 ? ['The flag is back on the boat.'] : rec.flags & 1 ? ['Its little flag blew up to a high balcony.'] : []),
     ],
+  },
+  venice: {
+    title: 'The Bell Before Carnival',
+    preview: 'An old grey cat waits by an empty bell hook on a bridge over the lagoon.',
+    soFar: (rec) => [
+      'An old grey cat waits by an empty bell hook on a bridge over the lagoon.',
+      ...(rec.step >= 1 ? ['The bell is in the bell tower. It has not rung for forty years.'] : []),
+      ...(rec.step >= 2 ? ['The carnival lights are hung. You rang the bell at dusk.'] : []),
+    ],
+    done: ['The glass bell rings across the lagoon, and the lamps light up at dusk.'],
   },
 };
 
@@ -204,7 +215,7 @@ const say = (/** @type {import('../types/placestory.js').StoryText} */ t) => (ty
 export function placeTeaser(place, state, cards = cardsNow()) {
   const card = Object.hasOwn(cards, place) ? cards[place] : null;
   if (!card) return null;
-  const rec = state?.placeStories?.[PLACE_STORIES[place]?.record ?? place];
+  const rec = begunOrNone(state?.placeStories?.[PLACE_STORIES[place]?.record ?? place]); // (a record of only a watched scene is no record)
   if (card.lines && !card.lines(rec, state)) return null;
   return { title: say(card.title), line: rec?.done ? null : say(card.preview), finished: !!rec?.done };
 }
@@ -213,7 +224,7 @@ export function placeTeaser(place, state, cards = cardsNow()) {
 export function placeStoryCard(place, state, on, cards = cardsNow()) {
   const card = on && Object.hasOwn(cards, place) ? cards[place] : null;
   if (!card) return null;
-  const rec = state?.placeStories?.[PLACE_STORIES[place]?.record ?? place];
+  const rec = begunOrNone(state?.placeStories?.[PLACE_STORIES[place]?.record ?? place]);
   const lines = card.lines ? card.lines(rec, state) : rec?.done ? card.done : rec && (rec.step || rec.flags) ? card.soFar?.(rec) ?? [card.preview] : [card.preview];
   return lines ? { title: say(card.title), lines: lines.slice(0, 4).map(say), finished: !!rec?.done } : null;
 }
