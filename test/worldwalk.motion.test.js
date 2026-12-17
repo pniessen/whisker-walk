@@ -30,15 +30,26 @@ beforeAll(() => { setTele(true); setTreehouse(true); setJungle(true); });
 afterAll(() => { setTele(null); setTreehouse(null); setJungle(null); });
 
 const fake = () => ({ domElement: {}, setPixelRatio() {}, setSize() {}, render() {}, dispose() {} });
+/** A stand-in element for the parts of the living map that make page boxes (regions.js): enough DOM for a build, no more. */
+function stubEl() {
+  const kids = [];
+  return {
+    className: '', style: {}, dataset: {}, textContent: '', hidden: false, type: '',
+    classList: { add() {}, remove() {}, contains: () => false },
+    setAttribute() {}, getAttribute: () => null, addEventListener() {}, removeEventListener() {}, remove() {},
+    appendChild: (c) => { kids.push(c); return c; },
+    get lastChild() { return kids[kids.length - 1]; },
+  };
+}
 function makeRoot() {
   const attrs = new Set(), heard = new Map(), docHeard = new Map();
   const on = (map) => (type, fn) => map.set(type, fn);
   const off = (map) => (type) => map.delete(type);
   return {
-    attrs, heard, docHeard,
+    attrs, heard, docHeard, dataset: {},
     setAttribute: (k) => attrs.add(k), removeAttribute: (k) => attrs.delete(k), hasAttribute: (k) => attrs.has(k),
     addEventListener: on(heard), removeEventListener: off(heard),
-    ownerDocument: { addEventListener: on(docHeard), removeEventListener: off(docHeard) },
+    ownerDocument: { addEventListener: on(docHeard), removeEventListener: off(docHeard), createElement: () => stubEl() },
   };
 }
 /** The real scene with the motion on it, stepped by hand at `hz` frames a second. */
@@ -130,7 +141,8 @@ describe('what moves', () => {
   });
   it('comes with the living map', () => {
     const r = rig();
-    const life = createLife(/** @type {any} */ ({ scene: r.api, root: makeRoot(), lite: false, reduced: () => false }));
+    const view = { appendChild: (c) => c, clientWidth: 800, clientHeight: 450 };
+    const life = createLife(/** @type {any} */ ({ scene: r.api, root: makeRoot(), view, getModel: () => r.model, redraw: () => {}, lite: false, reduced: () => false }));
     life.update(r.model, /** @type {any} */ (full()));
     expect(life.tick(1 / 60, 1)).toBe(true);
     life.dispose();
