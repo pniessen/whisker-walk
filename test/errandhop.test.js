@@ -278,6 +278,6 @@ describe('every press answers: the course, a touch start', () => {
     expect(r.e.state).toBe('idle');
     expect(ANS.getLedger()?.count).toBe(before + 1);
     expect(ANS.getLedger()?.lastKind).toBe('notyet');
-    expect(ANS.getLedger()?.lastLine).toMatch(/^After the job you are doing/);
+    expect(ANS.getLedger()?.lastLine).toBe('Finish your job first, then come back for this');
   });
 });

@@ -2,6 +2,8 @@ import * as THREE from 'three';
 import { litMaterial } from './render/materials.js';
 import { FLAT_GROUND } from './ground.js';
 
+export const MOUSE_REACH = 3; // metres: E by a golden mouse answers this near (catching it by walking in is 1.0; cuetakes.js offer)
+
 // Forty-two hidden golden mice: three in each of thirteen areas, and three more on
 // the island in the Pines' lake, which is part of the Pines walk. Placed at parkour
 // destinations using the perch coordinates that actually ship in
@@ -335,7 +337,7 @@ function disposeMouse(mo) {
 // walk passes a per-walk stream of the gold mice's own (game/walk.js), never
 // walkRng; the bob is personal and local, so co-walkers need not agree on it.
 export function createGoldMice(scene, areaId, foundIds, { ground = FLAT_GROUND, rng = Math.random } = /** @type {any} */ ({})) {
-  const list = [];
+  const list = /** @type {(ReturnType<typeof buildMouse> & { id: string, x: number, y: number, z: number, worldY: number, phase: number, called?: boolean })[]} */ ([]);
   for (const m of GOLD_MICE[areaId] ?? []) {
     if (foundIds.has(m.id)) continue;
     const { group, material } = buildMouse();
@@ -374,6 +376,8 @@ export function createGoldMice(scene, areaId, foundIds, { ground = FLAT_GROUND, 
       for (const mo of list) {
         const h = Math.hypot(mo.x - catPos.x, mo.z - catPos.z);
         if (h < 1.0 && Math.abs(pawsWorldY - mo.worldY) < 0.9) return mo;
+        if (mo.called && h < MOUSE_REACH && Math.abs(pawsWorldY - mo.worldY) < 0.9) return mo; // E by it, a step away (cuetakes.js offer)
+        mo.called = false;
       }
       return null;
     },
@@ -395,7 +399,7 @@ export function createGoldMice(scene, areaId, foundIds, { ground = FLAT_GROUND, 
     // mouse on a rooftop still pings from the pavement below it, which is
     // precisely the hint the player needs to know there is something up there.
     nearestUnfound(pos, maxDist, foundIds) {
-      let best = null;
+      /** @type {(typeof list)[number] | null} */ let best = null;
       let bestD = maxDist;
       for (const mo of list) {
         if (foundIds && typeof foundIds.has === 'function' && foundIds.has(mo.id)) continue;

@@ -1,5 +1,6 @@
-// Session-only scene "seen" tracker: a Set of scene ids that have played in this session.
-// Nothing is saved. Slice 2 will add a save field when format changes are approved.
+// Session-only scene 'seen' set: the scene ids that have finished in this page load. It backs the save's seen bits (the story record's
+// `seen` field, format 15, docs/save-format.md) for a scene that has just played, so a second play in the same page never
+// starts again even if the save write is late. Nothing here is saved by itself: the record's bit is the save (scenes/run.js, host.js).
 
 const seen = new Set();
 
