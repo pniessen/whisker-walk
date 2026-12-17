@@ -796,6 +796,5 @@ export function rippleStep(/** @type {import('three').Mesh} */ mesh, /** @type {
   for (; state.shown < want; state.shown++) writeRange(mesh, order[state.shown], true);
   return state.shown;
 }
-
 // What the finds module (holidayfinds.js, the same chunk) draws with.
 export const KIT = { makeKit, ornament, dreidel, gelt, meshesOf, withLocalUuids, mulberry32, seedFromCode, three: () => THREE, RED, GOLD, BLUE, SILVER, WHITE, GREEN };
