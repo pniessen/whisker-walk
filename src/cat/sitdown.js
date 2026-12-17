@@ -28,6 +28,8 @@ import { stretchTail } from './taillay.js';
 import { flutterWings, WING_FLUTTER } from './animator.js';
 import { holdTail } from './taillife.js';
 import { idleClock } from './idlelife.js';
+import { OLD } from './oldcat.js';
+import { oldCatOn } from '../oldcatflag.js';
 
 // The groups of parts, each with its own window [from, to] of the move (shares of its time).
 const HIND = 0, PITCH = 1, DROP = 2, CHEST = 3, HEAD = 4, FRONT_L = 5, FRONT_R = 6, TAIL_LIE = 7, TAIL_ROUND = 8;
@@ -57,6 +59,15 @@ const clamp01 = (x) => (x <= 0 ? 0 : x >= 1 ? 1 : x);
 const smooth = (x) => x * x * (3 - 2 * x);
 /** @param {readonly number[]} w @param {number} u */
 const part = (w, u) => smooth(clamp01((u - w[0]) / (w[1] - w[0])));
+/** warp elapsed time to include a held pause @param {number} el @param {number} dur */
+function warpElapsed(el, dur) {
+  const pauseStart = dur * OLD.pauseAt;
+  const pauseDuration = dur * OLD.pauseShare;
+  if (el < pauseStart) return el;
+  if (el < pauseStart + pauseDuration) return pauseStart;
+  const after = el - pauseStart - pauseDuration;
+  return pauseStart + (after / (dur - pauseStart - pauseDuration)) * (dur - pauseStart);
+}
 
 /** @typedef {import('three').Object3D} Obj */
 /** @typedef {{ t: number, sit: boolean, family: boolean, on: boolean, el: number, dur: number, plain: boolean, from: Float64Array, drawn: Float64Array, to: Float64Array,
@@ -402,14 +413,20 @@ export function sitMove(cat, state, t, moveSpeed, reducedMotion) {
       r.on = true;
       r.el = 0;
       r.plain = reducedMotion;
-      r.dur = reducedMotion ? SIT_MOVE.soft : sit ? SIT_MOVE.down : SIT_MOVE.up * Math.max(SIT_MOVE.upLeast, r.amt[A_PITCH]);
+      const elder = ud.elder === true && oldCatOn();
+      r.dur = reducedMotion ? SIT_MOVE.soft : sit ? (elder ? OLD.sitDown : SIT_MOVE.down) : (elder && r.amt[A_PITCH] > 0 ? OLD.sitUp : SIT_MOVE.up * Math.max(SIT_MOVE.upLeast, r.amt[A_PITCH]));
     } else end(cat, r);
   }
   r.sit = sit;
   r.family = family;
   if (r.on) {
     r.el += dt;
-    if (r.el < r.dur) { draw(cat, r, r.el / r.dur, t, reducedMotion); return; }
+    if (r.el < r.dur) {
+      const elder = ud.elder === true && oldCatOn() && !r.plain;
+      const warpedEl = elder ? warpElapsed(r.el, r.dur) : r.el;
+      draw(cat, r, warpedEl / r.dur, t, reducedMotion);
+      return;
+    }
     end(cat, r);
   }
   targets(r.amt, state);
