@@ -243,7 +243,7 @@ export function drawRiver(soup, links, camps = []) {
   const third = Math.floor(pts.length / 3);
   [[0, third + 1, 1.6], [third, 2 * third + 1, 2], [2 * third, pts.length, 2.4]].forEach(([a, b, w]) => soup.band(pts.slice(a, b), w, 0.16, WATER, groundH, normalAt)); // (over the grid's folds, under the roads)
   drawLake(soup, LAKE_Y, groundH(POND.x, POND.z));
-  for (const c of camps) { const y = groundH(c.x, c.z); shadow(soup, c.x, c.z, CAMP_R * 1.2, 0.5); drawCamp(soup, c, c.x, y, c.z, rgb(parseInt(c.color.slice(1), 16))); }
+  for (const c of camps) { const y = groundH(c.x, c.z); shadow(soup, c.x, c.z, CAMP_R * 1.2, 0.5); drawCamp(soup, c, c.x, y, c.z, rgb(parseInt(c.color.slice(1), 16)), true); } // (the lite marker, as on the board: five full camps took 325 triangles the map's ceiling does not have)
   for (const l of links) {
     if (l.kind !== 'road') continue;
     const d = l.pts.map(([x, z]) => lineDist(RIVER, x, z));

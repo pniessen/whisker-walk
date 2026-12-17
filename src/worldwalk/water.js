@@ -58,7 +58,7 @@ export function drawLake(soup, y, pondY, at = asItLies) {
  * A clan's camp: a small dome with a dark door in the clan's colour on a light round base, as the paper map marks it
  * (mine gets a gold ring, the sibling's a white one).
  * @param {Soup} soup @param {Camp} camp @param {number} x @param {number} y @param {number} z @param {number[]} col
- * @param {boolean} [lite] the board's: a pointed den on a flat base, no sides (its triangle budget is tight)
+ * @param {boolean} [lite] the board's and the 3D map's: a pointed den on a flat base, no sides (their triangle budget is tight)
  */
 export function drawCamp(soup, camp, x, y, z, col, lite = false) {
   if (lite) soup.disc(x, y + 0.2, z, 2, BADGE, 8); else soup.drum(x, y - 0.3, y + 0.2, z, 2, BADGE, BADGE, 12);
