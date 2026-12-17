@@ -115,7 +115,7 @@ describe('the title names the edition', () => {
 
   it('the title is a heading with no switch label for a screen reader to announce', () => {
     setup();
-    expect(doc.root.innerHTML).toMatch(/<h1 class="dr-title"><img class="dr-logo" src="[^"]*logo-header\.svg" alt="Whisker Walk"[^>]*> <span class="dr-edition">/);
+    expect(doc.root.innerHTML).toMatch(/<h1 class="dr-title"><img class="dr-logo" src="[^"]*logo-header\.svg[^"]*" alt="Whisker Walk"[^>]*> <span class="dr-edition">/);
     expect(doc.root.innerHTML).not.toContain('Switch game edition');
   });
 

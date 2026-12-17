@@ -6,7 +6,7 @@ import { bus } from '../events.js';
 import { RESERVED_PLACE_IDS } from '../reservedplaces.js';
 
 export const JOB_PLACES = Object.freeze(['docks', 'reef', 'woods']); // the places a fresh save lists in last (the shape of 2026-11); `last` may now name any job place (S1)
-const LAST_PLACES = Object.freeze([...new Set([...ALL_PLACES, ...RESERVED_PLACE_IDS])]); // a reserved place's `last` survives too (save format 13)
+const LAST_PLACES = Object.freeze([...new Set([...ALL_PLACES, ...RESERVED_PLACE_IDS])]); // the places `last` is read, written and merged for (reserved ones too)
 const ALBUM_PLACES = ['docks', 'woods']; // the Reef's job pays into the Reef's own album (state.reef.album)
 const MAX_DONE = 64, MAX_COUNT = 999, ALBUM_MAX = 4095;
 
@@ -55,7 +55,7 @@ export function recordJobDone(/** @type {Progression} */ progression, /** @type 
   const jobs = sanitizeJobs(s.jobs);
   const first = !Object.hasOwn(jobs.done, jobId);
   jobs.done[jobId] = Math.min(MAX_COUNT, (jobs.done[jobId] ?? 0) + 1);
-  if (ALL_PLACES.includes(place)) jobs.last[place] = jobId; // S1: every place, not just three
+  if (LAST_PLACES.includes(place)) jobs.last[place] = jobId; // S1: every place, not just three
   if (place === 'reef') s.reef = { ...(s.reef ?? {}), album: lowestUnset(s.reef?.album ?? 0) };
   else if (ALBUM_PLACES.includes(place)) jobs.album[place] = lowestUnset(jobs.album[place]);
   s.jobs = sanitizeJobs(jobs);
@@ -66,7 +66,7 @@ export function recordJobDone(/** @type {Progression} */ progression, /** @type 
 // A job that runs from its own code (the farm, market, lighthouse and greenhouse jobs, an errand of the day) was finished: it only becomes the place's `last`
 // (the no-repeat rule reads it for every source). Its counts stay in the journal it already has, so nothing is added to `done`. S1.
 export function recordFinish(/** @type {Progression['state']} */ state, /** @type {string} */ place, /** @type {string} */ jobId, /** @type {string} */ source) {
-  if (!ALL_PLACES.includes(place) || typeof jobId !== 'string' || !JOB_ID_RE.test(jobId) || !source) return;
+  if (!LAST_PLACES.includes(place) || typeof jobId !== 'string' || !JOB_ID_RE.test(jobId) || !source) return;
   const jobs = sanitizeJobs(state.jobs);
   jobs.last[place] = jobId;
   state.jobs = sanitizeJobs(jobs);

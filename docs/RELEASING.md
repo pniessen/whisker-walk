@@ -4,8 +4,8 @@
 
 There are two separate things, and only one of them is a release.
 
-- **Deploying** happens on its own. Every push to `main` runs `.github/workflows/deploy.yml`: static gate, four test
-  shards, build, deploy to GitHub Pages, then a smoke check of the live site. Nobody has to do anything for the
+- **Deploying** happens on its own. Every push to `main` runs `.github/workflows/deploy.yml`: a stale-run gate, the
+  static gate, all the test shards (unless already proven, below), build, deploy to GitHub Pages, then a smoke check of the live site. Nobody has to do anything for the
   website to update. Do not look to a tag for deploys: a tag does not deploy anything.
 - **A release** is a tag on a commit of `main` that is known to be good (the deploy and its smoke check passed). The
   tag is a bookmark: it names a state you can find again, roll back to, and describe in `CHANGELOG.md`. Pushing it runs
@@ -13,6 +13,22 @@ There are two separate things, and only one of them is a release.
   changelog section and a `dist.tar.gz` of the build. It never deploys.
 
 The release workflow only ever creates a **draft**. Nothing is public until you press "Publish release".
+
+## When a deploy skips the tests
+
+The pull request's CI has usually just run the whole suite on the very code being deployed, so the deploy does not run
+it again (owner, 2026-12-10). The `proof` job (`scripts/deploy-proof.mjs`) skips **only the test job**, and only when
+all of these hold:
+
+- the run is a push to `main`, and the pushed commit is a merge commit with two parents;
+- `HEAD^1` (main before the merge) is an ancestor of `HEAD^2` (the pull request head contained main);
+- `HEAD` and `HEAD^2` have the same tree;
+- `static`, `test (1)` to `test (8)` and `build` all concluded success on `HEAD^2` (read with `gh api`).
+
+Anything else runs the tests: a direct push (a revert pushed straight to `main` included), a squash or rebase merge, a pull
+request that was behind `main` when merged, a missing, skipped, red or unfinished check, any error, and every manual
+("Run workflow") run. Static checks, build, headroom and the smoke check are unchanged. The `proof` job's log says
+which it was and why. The check list lives in the script: if the shard count changes, change `SHARDS` there too.
 
 ## Version convention
 
@@ -34,16 +50,23 @@ The workflow triggers on any tag starting `v`, so a semver tag would also work m
 
        npm ci
        npm run typecheck
+       npm run typecheck:nia
        npm run lint
        npm run anycheck
+       npm run filesize
+       npm run cycles
+       npm run fnlength
        npm test
        npm run build
-       npm run headroom       # size headroom after the build, optional but cheap
+       npm run headroom       # size headroom after the build
+
+   `release.yml` itself runs only `typecheck`, `lint`, `anycheck`, `npm test` and the build; the other gates are
+   the ones `deploy.yml` already passed for the commit you picked.
 
 3. **Update `CHANGELOG.md`.** Rename `## [Unreleased]` to `## [2026.11.29] - 2026-11-29` (the tag without `v`, then the
    date), and put a fresh empty `## [Unreleased]` above it. Mention anything a player would notice, especially a
    behavior change (like the Reef weather schedule shift) and anything that needs an owner action (SQL to run by hand).
-   Commit this on `main` and let its deploy finish. The release workflow fails if the section for the tag is missing
+   Land this on `main` through a pull request (`main` takes pull requests only) and let its deploy finish. The release workflow fails if the section for the tag is missing
    or empty.
 4. **Tag that commit and push the tag:**
 
@@ -62,8 +85,9 @@ The workflow triggers on any tag starting `v`, so a semver tag would also work m
 `deploy.yml` has a `workflow_dispatch` trigger and deploys the commit of the ref it is run on, so there are two ways
 back. Prefer the first.
 
-1. **Revert on main.** `git revert <bad commit>` (or the merge), push to `main`. The normal deploy runs, the tests gate
-   it, the smoke check confirms the live site. Slow (a full CI run, roughly 10 to 15 minutes, see `docs/ci-timing.md`)
+1. **Revert on main.** `git revert -m 1 <merge commit>` (or `git revert <bad commit>`) on a branch, open a revert pull
+   request and merge it on green with **Create a merge commit** (`CLAUDE.md`, "Pull requests and merging"; `main` takes
+   pull requests only). The normal deploy runs, the tests gate it (they are skipped only if the revert pull request's own CI passed on this exact tree, see above), the smoke check confirms the live site. Slow (a full CI run, roughly 10 to 15 minutes, see `docs/ci-timing.md`)
    but it leaves `main` honest: what is on the site is what is on `main`.
 2. **Re-run the deploy on an older commit.** In Actions, "Deploy to GitHub Pages", "Run workflow", and choose a branch or
    tag; or from a terminal `gh workflow run deploy.yml --ref v2026.11.28` (a tag is accepted by `--ref`).
@@ -96,7 +120,7 @@ CI runs it for you at the end of every deploy (the `smoke` job). To run it by ha
     node scripts/smoke.mjs https://pniessen.github.io/whisker-walk/ --commit "$(git rev-parse HEAD)" --retry-seconds 180
 
 It only sends GET requests. It checks that the page serves, that every script, stylesheet and preload it names exists,
-that every file in `precache.json` exists, that `sw.js` and the manifest are served, and with `--commit` that
+that every file in `precache.json` exists, that `sw.js` and the manifest are served, that the page, scripts, styles and manifest say nothing only the family's sealed word set may say (`scripts/bundlewords.mjs`), and with `--commit` that
 `build.json` names that commit (it retries, because the Pages CDN can lag). `npm run smoke` is the same script.
 Then take two minutes to play: open the site, start a walk, walk to another place.
 

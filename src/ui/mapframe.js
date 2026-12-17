@@ -17,8 +17,27 @@ export function clampView(view, world) {
   return { x: clampAxis(view.x, view.w, world.x ?? 0, world.w), y: clampAxis(view.y, view.h, world.y ?? 0, world.h), w: view.w, h: view.h };
 }
 
-// The view a map opens with: the zoom-out floor, centred on `focus` (today's place) as far as the world's edges allow.
-export function startView(world, box, focus, minScale) {
+const SKY_Y = -45; // the sky's lower edge (ui/territorymap.js)
+
+/** @typedef {{ x: number, y: number, far?: boolean }} FrameTarget */
+// A phone held upright: no empty sky, and her places (all but the far, unexplored ones) in the middle, today's always in view.
+function phoneView(/** @type {{ x?: number, y?: number, w: number, h: number }} */ world, /** @type {{ w: number, h: number }} */ box, /** @type {number[]} */ focus, /** @type {number} */ minScale, /** @type {FrameTarget[]} */ targets) {
+  const mine = targets.filter((/** @type {FrameTarget} */ t) => t.far === false && t.y > 0);
+  if (!(box.w < 600 && box.h > box.w) || !mine.length || focus[1] <= 0) return null;
+  const bottom = (world.y ?? 0) + world.h;
+  const scale = Math.max(floorScale(world, box, minScale), box.h / (bottom - SKY_Y));
+  const w = box.w / scale;
+  const h = box.h / scale;
+  const mid = (/** @type {'x' | 'y'} */ k) => (Math.min(...mine.map((/** @type {FrameTarget} */ t) => t[k])) + Math.max(...mine.map((/** @type {FrameTarget} */ t) => t[k]))) / 2;
+  const reach = Math.max(0, w / 2 - 130); // half a name's width
+  return clampView({ x: clamp(mid('x'), focus[0] - reach, focus[0] + reach) - w / 2, y: clamp(mid('y') - h / 2, SKY_Y, Math.max(SKY_Y, bottom - h)), w, h }, world);
+}
+
+// The view a map opens with: the zoom-out floor, centred on `focus` (today's place) as far as the world's edges allow
+// (an upright phone frames her places instead).
+export function startView(world, box, focus, minScale, targets = /** @type {FrameTarget[]} */ ([])) {
+  const phone = phoneView(world, box, focus, minScale, targets);
+  if (phone) return phone;
   const scale = floorScale(world, box, minScale);
   const w = box.w / scale;
   const h = box.h / scale;
@@ -35,7 +54,7 @@ export function frameMap(frame, world, targets, focus, view) {
   const svg = frame?.querySelector('svg.world-map');
   const r = svg?.getBoundingClientRect();
   if (!(r?.width > 0 && r.height > 0)) return null;
-  const v = view ?? startView(world, { w: r.width, h: r.height }, focus, minScaleFor(targets));
+  const v = view ?? startView(world, { w: r.width, h: r.height }, focus, minScaleFor(targets), targets);
   svg.setAttribute('viewBox', viewBoxAttr(v));
   return v;
 }

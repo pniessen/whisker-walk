@@ -9,6 +9,8 @@
 //     the fight sheet is up; the other pad is ignored by it. The pill (Fight! / Back off)
 //     answers to the challenger's Square and Circle only.
 //   * THE OTHER CAT SITS AND CHEERS: it is held still (index.js) and sits.
+//   * NO FIGHT ON A SKATEBOARD: nothing challenges cat two while it is on one (its stage says it is perched), so its
+//     buttons stay the board's. In cat one's fight cat two gets off (src/skate/boardsecond.js).
 //   * THE RECORD IS THE CHALLENGER'S: a scar from a lost fight is written under that cat's
 //     key (cat two is a cat of the same save), and shown on that cat. A win counts for the
 //     household, as ever. Nothing else is written.
@@ -81,12 +83,13 @@ export function createFights(/** @type {{ ctx: { progression?: import('../types/
     get twoFights() { return state.fighter === 1 && (cf?.uiShowing ?? null) === 'fight'; },
     /** Where the fight last put cat two (written each frame it runs; coop.late puts the picture back there after the remote draw). */
     spot,
-    attach(/** @type {import('../types/coop.js').CoopSession | null | undefined} */ s, /** @type {{ drawn: typeof getDrawn, key: typeof getKey, joined: () => boolean }} */ { drawn, key, joined }) {
+    attach(/** @type {import('../types/coop.js').CoopSession | null | undefined} */ s, /** @type {{ drawn: typeof getDrawn, key: typeof getKey, joined: () => boolean, onBoard?: () => boolean }} */ { drawn, key, joined, onBoard }) {
       this.detach();
       const f = s?.clanFight;
       if (!f || Object.isFrozen(f) || typeof f.update !== 'function') return false;
       cf = f; orig = f.update; getDrawn = drawn; getKey = key; isOn = joined;
-      stage = Object.create(s, { cat: { get: () => getDrawn() } });
+      // `perched` on the session is cat one's; for cat two a skateboard counts as one too (clanfight.js canStand)
+      stage = Object.create(s, { cat: { get: () => getDrawn() }, perched: { get: () => (onBoard?.() ? true : /** @type {{ perched?: unknown }} */ (s).perched) } });
       quiet = 0; state.fighter = 0; ownCan = null;
       f.update = function update(/** @type {number} */ dt, /** @type {unknown} */ sess) {
         if (sess !== s || !isOn() || !getDrawn()) { state.fighter = 0; return /** @type {NonNullable<typeof orig>} */ (orig).call(f, dt, sess); }

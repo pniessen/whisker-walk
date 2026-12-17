@@ -29,7 +29,7 @@ export function toggleMuted(/** @type {Pick<import('../types/walkkeys.js').WalkK
 /** @param {import('../types/walkkeys.js').WalkKeysDeps} deps */
 export function createWalkKeys({
   sessionStore, player, hud, settings, progression, homebase, overlay,
-  applySettings, handleInteract, doMeow, doPounceOrClimb, doCameraToggle, zoomBy,
+  applySettings, handleInteract, doMeow, doPounceOrClimb, doCameraToggle, doHopIfAny, zoomBy,
   doc = document, // the page; a test hands its own
 }) {
   hud.onSoundTap(() => toggleMuted({ settings, applySettings, homebase, hud, overlay })); // the HUD's speaker button: the M key's own flip
@@ -62,7 +62,7 @@ export function createWalkKeys({
     if (e.code === 'KeyE' && session && player.engaged && !e.repeat) {
       if (session.prompt) handleInteract(session);
       else {
-        keySniff(session, (/** @type {string} */ m) => hud.toast(m));
+        keySniff(session, (/** @type {string} */ m) => hud.toast(m), doHopIfAny);
       }
     }
     if (e.code === 'KeyV' && session && player.engaged && !e.repeat) {

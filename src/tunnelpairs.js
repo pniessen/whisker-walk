@@ -7,9 +7,3 @@ export const TUNNEL_PAIRS = Object.freeze([
   Object.freeze({ id: 'tnmoorlight', a: 'moor', b: 'lighthouse' }),
   Object.freeze({ id: 'tngorgepark', a: 'gorge', b: 'park' }),
 ]);
-export const TUNNEL_IDS = Object.freeze(TUNNEL_PAIRS.map((p) => p.id));
-/** How many of the four she has found (a trip made through each). @param {unknown} journal */
-export function tunnelsFound(journal) {
-  const j = /** @type {Record<string, unknown>} */ (journal && typeof journal === 'object' ? journal : {});
-  return TUNNEL_IDS.filter((id) => Number(j[id]) > 0).length;
-}

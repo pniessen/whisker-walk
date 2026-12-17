@@ -323,22 +323,29 @@ export function route(g, from, to) {
   return { pts, len: measure(pts).len };
 }
 
+const AHEAD = 10; // how far along a road its way is judged (its first short step alone can mislead where it bends)
+const LEAST = 0.2; // a road this little the way of the push is taken when none is nearer it (over walker.js's 0.15 stop)
+
+/** How well a push matches the way a road heads from its end (fwd: from a): the cosine, 1 straight on. */
+export function headingCos(/** @type {Graph['edges'][number]} */ e, /** @type {boolean} */ fwd, /** @type {number} */ dx, /** @type {number} */ dz) {
+  const far = Math.min(AHEAD, e.len);
+  const here = pointAt(e.pts, e.cum, fwd ? 0 : e.len), out = pointAt(e.pts, e.cum, fwd ? far : e.len - far);
+  const vx = out.x - here.x, vz = out.z - here.z;
+  return (vx * dx + vz * dz) / ((Math.hypot(vx, vz) || 1) * (Math.hypot(dx, dz) || 1));
+}
+
 /**
- * The road out of a node that lies best the way the stick points (dx east, dz south, in scene axes): { edge, fwd, to } (fwd: the
- * walk goes from the edge's a to its b), or null when nothing lies that way.
+ * The road out of a node that lies best the way the stick points (dx east, dz south, in scene axes): { edge, fwd, to, c } (fwd:
+ * the walk goes from the edge's a to its b), or null when nothing lies that way.
  * @param {Graph} g
  */
 export function stepEdge(g, /** @type {string} */ nodeId, /** @type {number} */ dx, /** @type {number} */ dz) {
   /** @type {{ c: number, edge: Graph['edges'][number], fwd: boolean, to: string } | null} */ let best = null;
-  const n = Math.hypot(dx, dz) || 1;
   for (const e of g.adj.get(nodeId) ?? []) {
     if (!e.open) continue;
     const fwd = e.a === nodeId;
-    const out = fwd ? e.pts[1] : e.pts[e.pts.length - 2];
-    const here = fwd ? e.pts[0] : e.pts[e.pts.length - 1];
-    const vx = out[0] - here[0], vz = out[1] - here[1];
-    const c = (vx * dx + vz * dz) / ((Math.hypot(vx, vz) || 1) * n);
-    if (c > 0.35 && (!best || c > best.c)) best = { c, edge: e, fwd, to: fwd ? e.b : e.a };
+    const c = headingCos(e, fwd, dx, dz);
+    if (c > LEAST && (!best || c > best.c)) best = { c, edge: e, fwd, to: fwd ? e.b : e.a };
   }
   return best;
 }

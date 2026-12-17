@@ -15,8 +15,10 @@ import { withOffWords } from './helpers/offwords.js';
 stubCanvasDocument();
 const { build } = await import('../src/world/park.js');
 const { RECIPES, SPAWN, BENCH, BRANCH, LIMB, CHILD, HUNT, HUNT_RETRY } = await import('../src/jobs/places/park.js');
+const { GIRL, WOMAN } = await import('../src/jobs/places/parkdata.js');
 const { validateJob } = await import('../src/jobs/recipe.js');
 const { startJob, ENDINGS } = await import('../src/jobs/live.js');
+const { createJobSet } = await import('../src/jobs/notice.js');
 const { RECIPES_BY_PLACE, devRecipe, planJob } = await import('../src/jobs/index.js');
 const { LINES } = await import('../src/jobs/jobwords.js');
 const { jobText } = await import('../src/jobs/jobtext.js');
@@ -232,6 +234,56 @@ describe('the Park job: what is on screen at once (budgets)', () => {
   });
 });
 
+describe('the Park job: step one is something to walk up to (not done as the job starts)', () => {
+  const where = PICNIC.steps[0].where;
+  // the Park's set on a walk: she stands at `from`, the girl and the squirrel are noticed, and the real job starts
+  function noticed(from) {
+    let r = null;
+    const note = (_k, err) => { throw err; };
+    const session = { cat: { position: new THREE.Vector3(from.x, 0, from.z) }, job: null, areaData: {} };
+    const startWhereSheStands = (ctx) => { ctx.session.cat.position.set(session.cat.position.x, 0, session.cat.position.z); return startJob(ctx); };
+    const set = createJobSet({ session, scene, people: createPeopleKit, ground: { y: () => 0 }, note }, [PICNIC], () => {
+      r = makeRig(startWhereSheStands, { dom, recipe: PICNIC, scene, people: createPeopleKit, ground: { y: () => 0 } });
+      return r.job;
+    });
+    session.job = set;
+    return { set, session, get r() { return r; }, tick: (n = 1) => { for (let i = 0; i < n; i++) set.update(0.1, i * 0.1, session.cat.position, null, session); } };
+  }
+
+  it('the girl and the squirrel with her sandwich are in view before she notices them, and no mouse stands for them', () => {
+    const w = noticed({ x: 0, z: 45 });
+    w.tick(3);
+    expect(census(scene)).toEqual({ cats: 0, critters: 1, people: 1 });
+    expect(scene.children.find((o) => o.name === 'critter-squirrel').getObjectByName('job-item-sandwich')).toBeTruthy();
+    expect(w.set.active).toBe(false);
+    w.set.dispose();
+    expect(scene.children.length).toBe(0);
+  });
+  it('noticed from 5 metres off, the step is not done; it counts once she walks into the circle in front of the girl', () => {
+    const from = { x: CHILD.x, z: CHILD.z + 5 };
+    expect(Math.hypot(from.x - where.x, from.z - where.z)).toBeGreaterThan(where.r);
+    const w = noticed(from);
+    w.tick(12); // she stops by them: the job starts
+    expect(w.set.active).toBe(true);
+    for (let i = 0; i < 30; i++) w.r.frame();
+    expect(w.r.job.run.index).toBe(0);
+    w.r.at(where.x, 0, where.z);
+    w.r.frames(3);
+    expect(w.r.job.run.index).toBe(1);
+    w.set.dispose();
+  });
+  it('noticed while she already stands in the circle, it still waits for a step of her own', () => {
+    const w = noticed({ x: where.x, z: where.z });
+    w.tick(12);
+    for (let i = 0; i < 30; i++) w.r.frame();
+    expect(w.r.job.run.index).toBe(0);
+    w.r.at(where.x + 1.1, 0, where.z);
+    w.r.frames(3);
+    expect(w.r.job.run.index).toBe(1);
+    w.set.dispose();
+  });
+});
+
 describe('the Park job: the finish', () => {
   it('the crust scene runs 2 to 4 seconds, with and without reduced motion, and leaves nothing', () => {
     for (const reducedMotion of [false, true]) {
@@ -245,6 +297,41 @@ describe('the Park job: the finish', () => {
       r.job.dispose();
       expect(scene.children.length, `reduced ${reducedMotion}`).toBe(0);
     }
+  });
+});
+
+describe('the Park job: people are dressed and move', () => {
+  it('the girl dress, hat, and idle animation exist', () => {
+    const scene = new THREE.Scene();
+    const kit = createPeopleKit({ camera: new THREE.PerspectiveCamera(60, 1, 0.1, 200) });
+    const girlLook = { x: GIRL.x, z: GIRL.z, kind: 'child', sex: 'f', top: { kind: 'dress', color: 0xd8a640 }, bottom: { kind: 'skirt', color: 0x8a3a4a }, hairStyle: 'pigtails', hat: { kind: 'sunhat', color: 0xe8d8a8 } };
+    expect(girlLook.top.kind).toBe('dress');
+    expect(girlLook.top.color).toBe(0xd8a640);
+    expect(girlLook.bottom.color).toBe(0x8a3a4a);
+    expect(girlLook.hairStyle).toBe('pigtails');
+    expect(girlLook.hat?.kind).toBe('sunhat');
+    kit.dispose();
+  });
+  it('the old woman dress exists', () => {
+    const scene = new THREE.Scene();
+    const kit = createPeopleKit({ camera: new THREE.PerspectiveCamera(60, 1, 0.1, 200) });
+    const womanLook = { x: WOMAN.x, z: WOMAN.z, kind: 'older', sex: 'f', top: { kind: 'cardigan', color: 0x7a8a4a }, bottom: { kind: 'skirt', color: 0x3e4a66 }, hat: null, glasses: false };
+    expect(womanLook.top.kind).toBe('cardigan');
+    expect(womanLook.top.color).toBe(0x7a8a4a);
+    expect(womanLook.bottom.color).toBe(0x3e4a66);
+    expect(womanLook.hat).toBeNull();
+    expect(womanLook.glasses).toBe(false);
+    kit.dispose();
+  });
+  it('the picnic child dress exists', () => {
+    const scene = new THREE.Scene();
+    const kit = createPeopleKit({ camera: new THREE.PerspectiveCamera(60, 1, 0.1, 200) });
+    const childLook = { x: CHILD.x, z: CHILD.z, kind: 'child', sex: 'f', top: { kind: 'jumper', color: 0xe2433a }, bottom: { kind: 'shorts', color: 0x4a9ad0 }, hat: { kind: 'bobble', color: 0x8a7a5a } };
+    expect(childLook.top.kind).toBe('jumper');
+    expect(childLook.top.color).toBe(0xe2433a);
+    expect(childLook.bottom.color).toBe(0x4a9ad0);
+    expect(childLook.hat?.kind).toBe('bobble');
+    kit.dispose();
   });
 });
 

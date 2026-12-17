@@ -146,9 +146,18 @@ function buildPeopleVillager(g, def, kit, area) {
   g.userData.people = people;
 }
 
+let duckMaker = /** @type {((g: THREE.Group, def: object) => unknown) | null} */ (null);
+export const useDuckMaker = (/** @type {NonNullable<typeof duckMaker>} */ make) => { duckMaker = make; };
+
+// The walk's rounded animals (src/crittermodels.js) ride in its lazy chunk, which hands them over here and so replaces
+// the plain shapes below for those kinds (a Node test that never loads the chunk still gets the plain ones).
+/** @type {Record<string, (g: THREE.Group) => void>} */ let models = {};
+export function useCritterModels(/** @type {typeof models} */ m) { models = m; }
+
 export function buildCritter(type, def = {}, kit = null, area = null) {
   const g = new THREE.Group();
-  if (type === 'bird' || type === 'seagull') {
+  if (models[type]) models[type](g);
+  else if (type === 'bird' || type === 'seagull') {
     const s = type === 'seagull' ? 1.6 : 1;
     const body = new THREE.Mesh(new THREE.SphereGeometry(0.09 * s, 6, 6), mat(type === 'seagull' ? 0xf0f0f0 : 0x8a5a3a));
     body.position.y = 0.09 * s;
@@ -255,12 +264,7 @@ export function buildCritter(type, def = {}, kit = null, area = null) {
       g.add(glow);
     }
   } else if (type === 'duck') {
-    const body = new THREE.Mesh(new THREE.SphereGeometry(0.16, 6, 6), mat(0x6a9a4a));
-    body.position.y = 0.1;
-    g.add(body);
-    const head = new THREE.Mesh(new THREE.SphereGeometry(0.09, 6, 6), mat(0x3a7a3a));
-    head.position.set(0, 0.28, -0.1);
-    g.add(head);
+    g.userData.decalRadius = 0.2592; duckMaker?.(g, def); // the duck model (duckmodel.js) comes with the walk; its ground shadow stays the size it always was
   } else if (type === 'crab') {
     const body = box(0.2, 0.08, 0.14, 0xe06848);
     body.position.y = 0.06;
@@ -657,7 +661,9 @@ export function createCritters(scene, spawns, opts = {}) {
       }
       lastT = t;
       for (let i = 0; i < list.length; i++) { // no copy a frame: only a finished dash is removed, itself (i-- below)
-        if (stepCritter(cx, list[i], dt, t, playerPos, catPos, quiet, herHead, cat)) i--;
+        const c = list[i], { x, z } = c.group.position;
+        if (stepCritter(cx, c, dt, t, playerPos, catPos, quiet, herHead, cat)) i--;
+        else c.group.userData.walk?.(c.group.position.x - x, c.group.position.z - z, dt, t); // it faces where it goes
       }
     },
   };

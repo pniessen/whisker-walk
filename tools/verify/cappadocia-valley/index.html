@@ -1,0 +1,190 @@
+<!doctype html>
+<!-- Mock-ups for docs/superpowers/specs/2026-12-10-cappadocia-valley-design.md.
+     Flat 2-D paintings of composition and sizes, NOT the game's renderer or final art.
+     Re-make the pictures (they are gitignored):
+       node scripts/record-page.mjs --url file://$PWD/tools/verify/cappadocia-valley/index.html \
+         --out tools/verify/cappadocia-valley --shots plan,morning,lane,tie,ride --size 960x540 -->
+<html lang="en"><head><meta charset="utf-8"><title>Chimney Valley mock-ups</title>
+<style>
+  html,body{margin:0;background:#2a2230;font-family:Georgia,serif}
+  .v{display:none;width:960px;height:540px;position:relative;overflow:hidden}
+  .v.on{display:block}
+  svg{display:block}
+  .cap{position:absolute;left:10px;bottom:8px;font:13px/1.3 Georgia,serif;color:#fff;background:rgba(40,28,40,.62);padding:4px 9px;border-radius:6px;max-width:700px}
+</style></head><body>
+
+<!-- 1. PLAN: top down, 96 x 84 m, north up. 1 m = 8 px. Origin of the walkable box at (96,48). -->
+<div class="v" id="plan"><svg width="960" height="540" viewBox="0 0 960 540">
+  <rect width="960" height="540" fill="#3b3040"/>
+  <rect x="96" y="48" width="768" height="448" rx="14" fill="#ead9b0" stroke="#b79a64" stroke-width="3"/>
+  <!-- valley floor swells -->
+  <path d="M96 400 C250 360 330 440 500 410 C640 384 740 430 864 392 L864 496 L96 496Z" fill="#e0c995"/>
+  <!-- winding path -->
+  <path id="pth" d="M130 470 C220 440 250 380 330 360 S470 380 520 320 S640 250 700 230 S790 170 760 110" fill="none" stroke="#f4ead0" stroke-width="22" stroke-linecap="round"/>
+  <path d="M130 470 C220 440 250 380 330 360 S470 380 520 320 S640 250 700 230 S790 170 760 110" fill="none" stroke="#caa86a" stroke-width="2" stroke-dasharray="6 8"/>
+  <!-- west pigeon-house cliff wall -->
+  <path d="M96 120 C150 110 200 150 190 230 C180 300 120 330 96 340Z" fill="#c9a77c" stroke="#9a7a52" stroke-width="2"/>
+  <g fill="#6b4f3a"><rect x="128" y="160" width="9" height="9" rx="2"/><rect x="146" y="176" width="9" height="9" rx="2"/><rect x="132" y="198" width="9" height="9" rx="2"/><rect x="156" y="214" width="9" height="9" rx="2"/><rect x="118" y="236" width="9" height="9" rx="2"/><rect x="148" y="252" width="9" height="9" rx="2"/><rect x="124" y="274" width="9" height="9" rx="2"/></g>
+  <!-- chimney cones (circle = base, small dot = tip) -->
+  <g fill="#d8b98c" stroke="#9a7a52" stroke-width="2">
+    <circle cx="300" cy="180" r="26"/><circle cx="352" cy="214" r="20"/><circle cx="266" cy="238" r="17"/>
+    <circle cx="420" cy="150" r="30"/><circle cx="470" cy="206" r="18"/><circle cx="388" cy="252" r="16"/>
+    <circle cx="580" cy="140" r="24"/><circle cx="640" cy="176" r="19"/><circle cx="560" cy="226" r="15"/>
+    <circle cx="690" cy="304" r="22"/><circle cx="640" cy="352" r="17"/><circle cx="760" cy="350" r="20"/>
+  </g>
+  <g fill="#6b4f3a"><circle cx="300" cy="180" r="3"/><circle cx="420" cy="150" r="3"/><circle cx="580" cy="140" r="3"/><circle cx="690" cy="304" r="3"/></g>
+  <!-- bakery (cave house with chimney) and pottery yard -->
+  <rect x="236" y="334" width="46" height="30" rx="8" fill="#e8c9a0" stroke="#9a7a52" stroke-width="2"/>
+  <text x="259" y="355" font-size="11" text-anchor="middle" fill="#5a3f2a">bakery</text>
+  <rect x="420" y="376" width="76" height="46" rx="10" fill="#e9d2a6" stroke="#9a7a52" stroke-width="2" stroke-dasharray="5 4"/>
+  <g fill="#b8683a"><circle cx="438" cy="396" r="7"/><circle cx="458" cy="404" r="6"/><circle cx="476" cy="394" r="8"/><circle cx="450" cy="412" r="5"/></g>
+  <text x="458" y="436" font-size="11" text-anchor="middle" fill="#5a3f2a">pottery yard</text>
+  <!-- launch field, NE -->
+  <ellipse cx="740" cy="118" rx="96" ry="52" fill="#f7efd2" stroke="#c9b27a" stroke-width="2"/>
+  <text x="740" y="64" font-size="12" text-anchor="middle" fill="#fff">launch field (26 x 14 m)</text>
+  <!-- six basket rings -->
+  <g stroke="#7a5a3a" stroke-width="2" fill="#f1c36a">
+    <circle cx="672" cy="112" r="9"/><circle cx="708" cy="94" r="9"/><circle cx="748" cy="86" r="9"/><circle cx="786" cy="98" r="9"/><circle cx="820" cy="120" r="9"/>
+  </g>
+  <circle cx="780" cy="146" r="9" fill="#f4a8a0" stroke="#7a5a3a" stroke-width="2"/>
+  <g stroke="#e0463a" stroke-width="2"><path d="M780 146 l-22 14 M780 146 l24 12 M780 146 l2 -26" /></g>
+  <text x="760" y="190" font-size="11" text-anchor="middle" fill="#5a3f2a">loose basket (seeded)</text>
+  <!-- keeper hut -->
+  <rect x="826" y="156" width="26" height="20" rx="5" fill="#e8c9a0" stroke="#9a7a52" stroke-width="2"/>
+  <!-- ride tether loop (above the field) -->
+  <ellipse cx="740" cy="118" rx="62" ry="30" fill="none" stroke="#e0463a" stroke-width="2" stroke-dasharray="3 6"/>
+  <!-- spawn / lookout / well -->
+  <circle cx="130" cy="470" r="10" fill="#7bb36b"/><text x="148" y="474" font-size="12" fill="#2a4a22">arrive</text>
+  <circle cx="540" cy="300" r="9" fill="#8fc2d8"/><text x="556" y="304" font-size="11" fill="#2a4a5a">well</text>
+  <!-- scale bar and north -->
+  <rect x="104" y="22" width="160" height="6" fill="#fff"/><text x="272" y="30" font-size="12" fill="#fff">20 m</text>
+  <text x="880" y="70" font-size="14" fill="#fff">N ↑</text>
+  <text x="500" y="38" font-size="14" text-anchor="middle" fill="#fff">Chimney Valley: 96 x 84 m (the Reef's size). 12 chimneys, 1 pigeon-house cliff, 1 launch field.</text>
+</svg><div class="cap">Plan. Brown squares on the west wall = pigeon-house holes (decoration, nothing flies out of reach). Dashed oval = the ride's low tether loop. No edge anywhere.</div></div>
+
+<!-- 2. MORNING: ground-level, dawn, balloons rising one by one -->
+<div class="v" id="morning"><svg width="960" height="540" viewBox="0 0 960 540">
+  <defs><linearGradient id="dawn" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6e5a9c"/><stop offset=".45" stop-color="#e98f8a"/><stop offset=".72" stop-color="#ffd9a0"/><stop offset="1" stop-color="#ffeec8"/></linearGradient></defs>
+  <rect width="960" height="540" fill="url(#dawn)"/>
+  <circle cx="780" cy="330" r="46" fill="#fff3c4" opacity=".9"/>
+  <!-- far chimneys -->
+  <g fill="#d6a98a"><path d="M60 400 L90 250 L120 400Z"/><path d="M180 400 L205 290 L232 400Z"/><path d="M330 400 L368 210 L406 400Z"/><path d="M560 400 L584 280 L610 400Z"/><path d="M880 400 L915 240 L950 400Z"/></g>
+  <path d="M0 400 C120 360 240 410 400 385 C560 360 700 410 960 380 L960 540 L0 540Z" fill="#e6c590"/>
+  <!-- balloons at three heights -->
+  <g>
+    <g transform="translate(250 130)"><ellipse rx="42" ry="52" fill="#e0463a"/><path d="M-42 0 Q0 30 42 0" fill="none" stroke="#fff" stroke-width="5"/><rect x="-10" y="64" width="20" height="14" fill="#8a5a2a"/><path d="M-26 40 L-9 64 M26 40 L9 64" stroke="#5a3a1a" stroke-width="2"/></g>
+    <g transform="translate(470 82)"><ellipse rx="38" ry="48" fill="#f1b53a"/><path d="M-38 -6 Q0 22 38 -6" fill="none" stroke="#fff" stroke-width="5"/><rect x="-9" y="58" width="18" height="13" fill="#8a5a2a"/><path d="M-24 36 L-8 58 M24 36 L8 58" stroke="#5a3a1a" stroke-width="2"/></g>
+    <g transform="translate(640 190)"><ellipse rx="34" ry="43" fill="#3a9bb5"/><path d="M-34 -4 Q0 22 34 -4" fill="none" stroke="#fff" stroke-width="5"/><rect x="-8" y="52" width="16" height="12" fill="#8a5a2a"/></g>
+    <g transform="translate(120 230)" opacity=".85"><ellipse rx="26" ry="33" fill="#9b6ac4"/><rect x="-6" y="40" width="12" height="9" fill="#8a5a2a"/></g>
+    <g transform="translate(860 120)" opacity=".8"><ellipse rx="22" ry="28" fill="#7bb36b"/><rect x="-5" y="34" width="10" height="8" fill="#8a5a2a"/></g>
+  </g>
+  <!-- launch field with balloons still on the ground, one rising low -->
+  <ellipse cx="560" cy="450" rx="300" ry="50" fill="#f7efd2"/>
+  <g transform="translate(400 372)"><ellipse rx="52" ry="64" fill="#f26b8a"/><path d="M-52 4 Q0 34 52 4" fill="none" stroke="#fff" stroke-width="6"/><rect x="-12" y="78" width="24" height="18" fill="#8a5a2a"/><path d="M-30 50 L-11 78 M30 50 L11 78" stroke="#5a3a1a" stroke-width="3"/></g>
+  <!-- loose basket: deflated, a red tether end fluttering -->
+  <g transform="translate(700 440)"><path d="M-60 0 Q-20 -46 20 -30 Q60 -10 40 18 Q0 30 -60 0Z" fill="#f4a8a0"/><rect x="-6" y="6" width="22" height="16" fill="#8a5a2a"/><path d="M16 12 Q60 8 78 -6 L86 -14" stroke="#e0463a" stroke-width="4" fill="none"/><circle cx="88" cy="-16" r="7" fill="none" stroke="#ffd23a" stroke-width="3"/></g>
+  <!-- the cat, small, on the path -->
+  <g transform="translate(250 480)"><ellipse rx="18" ry="8" cy="12" fill="#00000030"/><ellipse rx="16" ry="11" fill="#d8863a"/><circle cx="14" cy="-8" r="9" fill="#d8863a"/><path d="M8 -15 L10 -24 L15 -16Z M16 -16 L21 -23 L22 -13Z" fill="#d8863a"/><path d="M-16 0 Q-34 -14 -28 -28" stroke="#d8863a" stroke-width="5" fill="none"/></g>
+  <!-- the keeper -->
+  <g transform="translate(560 410)"><rect x="-8" y="-30" width="16" height="30" rx="5" fill="#4a7a9a"/><circle cy="-38" r="8" fill="#e8b890"/><path d="M-10 -44 h20 l-3 -8 h-14z" fill="#8a3a2a"/></g>
+  <text x="480" y="36" font-size="16" text-anchor="middle" fill="#fff" font-style="italic">the balloon morning: five have risen, one still waits</text>
+
+</svg><div class="cap">Ground level, first light. Balloons lift one by one, each a few seconds after the last (the walk's own second, no clock). The pink-red one on the right is the loose basket: a red line end flutters and glows softly. Warm fog does the haze, 0 triangles.</div></div>
+
+<!-- 3. LANE: path between pigeon-house cliffs, cave doors, bakery -->
+<div class="v" id="lane"><svg width="960" height="540" viewBox="0 0 960 540">
+  <defs><linearGradient id="sk2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9cc9e8"/><stop offset="1" stop-color="#fbe6c0"/></linearGradient></defs>
+  <rect width="960" height="540" fill="url(#sk2)"/>
+  <!-- left cliff with pigeon holes -->
+  <path d="M0 0 L300 0 C320 120 300 280 260 400 L0 460Z" fill="#cba57a"/>
+  <g fill="#6b4f3a"><rect x="40" y="70" width="14" height="16" rx="4"/><rect x="90" y="110" width="14" height="16" rx="4"/><rect x="60" y="160" width="14" height="16" rx="4"/><rect x="130" y="190" width="14" height="16" rx="4"/><rect x="100" y="250" width="14" height="16" rx="4"/><rect x="180" y="150" width="14" height="16" rx="4"/><rect x="200" y="260" width="14" height="16" rx="4"/><rect x="230" y="200" width="14" height="16" rx="4"/></g>
+  <g fill="#fff" opacity=".9"><ellipse cx="97" cy="104" rx="7" ry="4"/><ellipse cx="203" cy="253" rx="7" ry="4"/></g>
+  <!-- right: chimney with a cave door and window, steps -->
+  <path d="M560 460 L660 90 L700 40 L740 90 L850 460Z" fill="#dcb890"/>
+  <path d="M700 40 L740 90 L700 120Z" fill="#c4966a"/>
+  <path d="M640 460 C640 380 700 380 700 460Z" fill="#5a3f2a"/><path d="M640 460 L700 460 L700 440 L640 440Z" fill="#d8b890"/>
+  <circle cx="760" cy="300" r="14" fill="#5a3f2a"/><rect x="745" y="250" width="30" height="8" fill="#a8764a"/>
+  <path d="M560 460 L520 480 L880 480 L850 460Z" fill="#cfa876"/>
+  <!-- middle chimney, small, with a rounded door -->
+  <path d="M380 440 L420 230 L440 200 L460 230 L500 440Z" fill="#e3c19a"/>
+  <path d="M420 440 C420 390 460 390 460 440Z" fill="#6b4a36"/><rect x="436" y="352" width="8" height="22" fill="#ffd27a"/>
+  <!-- bakery cave house on far left of lane, smoke -->
+  <rect x="300" y="360" width="90" height="80" rx="18" fill="#e8c9a0"/>
+  <path d="M318 440 C318 392 348 392 348 440Z" fill="#7a4a2a"/>
+  <rect x="360" y="380" width="22" height="22" rx="4" fill="#ffe2a0"/>
+  <path d="M360 330 q-14 -20 4 -36 q14 -14 -2 -34" stroke="#fff" stroke-width="8" fill="none" opacity=".7" stroke-linecap="round"/>
+  <ellipse cx="338" cy="452" rx="26" ry="6" fill="#f0c066"/>
+  <!-- path -->
+  <path d="M0 540 L0 470 C220 440 340 470 520 470 C700 470 840 490 960 520 L960 540Z" fill="#f4ead0"/>
+  <path d="M0 540 L0 500 C220 470 400 500 540 500 C720 500 860 520 960 540Z" fill="#e7d6ac"/>
+  <!-- balloons far, small, in the sky -->
+  <g opacity=".95"><ellipse cx="560" cy="86" rx="18" ry="23" fill="#e0463a"/><ellipse cx="620" cy="60" rx="14" ry="18" fill="#f1b53a"/><ellipse cx="500" cy="48" rx="12" ry="15" fill="#3a9bb5"/></g>
+  <!-- cat and potter -->
+  <g transform="translate(180 490)"><ellipse rx="22" ry="9" cy="14" fill="#00000030"/><ellipse rx="20" ry="13" fill="#d8863a"/><circle cx="17" cy="-10" r="11" fill="#d8863a"/><path d="M10 -19 L12 -30 L18 -20Z M19 -20 L25 -29 L26 -17Z" fill="#d8863a"/><path d="M-20 0 Q-42 -18 -34 -34" stroke="#d8863a" stroke-width="6" fill="none"/></g>
+  <g transform="translate(300 490)"><rect x="-9" y="-34" width="18" height="34" rx="6" fill="#a8663a"/><circle cy="-43" r="9" fill="#e8b890"/><rect x="-10" y="-54" width="20" height="6" rx="3" fill="#6a4a8a"/></g>
+  <text x="480" y="30" font-size="16" text-anchor="middle" fill="#3a2a1a" font-style="italic">the lane between the chimneys</text>
+</svg><div class="cap">Ground level, mid-morning. Doors are shallow cut-in arches (a decal-depth step, not a room): a cat never walks inside, so there is nothing to be stuck in. The west cliff's pigeon holes are painted squares and a few drawn doves.</div></div>
+
+<!-- 4. TIE: the tap-and-carry loop at the loose basket -->
+<div class="v" id="tie"><svg width="960" height="540" viewBox="0 0 960 540">
+  <defs><linearGradient id="sk3" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffcf9a"/><stop offset="1" stop-color="#fff2d4"/></linearGradient></defs>
+  <rect width="960" height="540" fill="url(#sk3)"/>
+  <path d="M0 360 C200 330 360 380 560 350 C760 320 860 360 960 340 L960 540 L0 540Z" fill="#efe0b4"/>
+  <!-- a balloon half-inflated, leaning -->
+  <g transform="translate(470 220)"><path d="M-110 90 C-130 -30 -50 -110 40 -100 C130 -90 150 20 100 90Z" fill="#f4a8a0"/><path d="M-90 40 Q0 70 100 40" stroke="#fff" stroke-width="7" fill="none"/><rect x="-30" y="94" width="76" height="54" fill="#8a5a2a"/><path d="M-30 100 h76 M-30 118 h76" stroke="#6a421a" stroke-width="3"/></g>
+  <!-- three stakes, three lines -->
+  <g stroke="#e0463a" stroke-width="5" fill="none" stroke-linecap="round">
+    <path d="M440 330 Q330 380 250 410"/>
+    <path d="M500 335 Q640 390 740 400" stroke-dasharray="1 0"/>
+    <path d="M470 345 Q470 410 470 450" stroke-dasharray="14 10"/>
+  </g>
+  <g fill="#6a421a"><rect x="240" y="404" width="16" height="30" rx="4"/><rect x="732" y="394" width="16" height="30" rx="4"/><rect x="462" y="440" width="16" height="30" rx="4"/></g>
+  <!-- tied bow on the west stake -->
+  <path d="M236 408 q-14 -14 -2 -22 q12 8 10 20 q16 -10 22 -2 q-6 12 -22 6Z" fill="#ffd23a" stroke="#c89a1a" stroke-width="2"/>
+  <!-- east: line carried in the mouth by the cat -->
+  <g transform="translate(640 420)"><ellipse rx="26" ry="10" cy="16" fill="#00000030"/><ellipse rx="24" ry="15" fill="#d8863a"/><circle cx="-22" cy="-12" r="12" fill="#d8863a"/><path d="M-30 -22 L-33 -34 L-24 -24Z M-20 -24 L-14 -34 L-12 -20Z" fill="#d8863a"/><path d="M24 0 Q48 -16 40 -38" stroke="#d8863a" stroke-width="7" fill="none"/></g>
+  <path d="M-12 0" /><path d="M620 410 Q560 380 500 335" stroke="#e0463a" stroke-width="5" fill="none"/>
+  <!-- prompts -->
+  <g font-size="15" font-family="Georgia,serif">
+    <rect x="196" y="446" width="130" height="30" rx="15" fill="#fff" opacity=".9"/><text x="261" y="466" text-anchor="middle" fill="#3a2a1a">1 of 3  ✓ tied</text>
+    <rect x="640" y="340" width="160" height="30" rx="15" fill="#fff" opacity=".9"/><text x="720" y="360" text-anchor="middle" fill="#3a2a1a">carry to the stake</text>
+    <rect x="415" y="478" width="110" height="30" rx="15" fill="#fff" opacity=".9"/><text x="470" y="498" text-anchor="middle" fill="#3a2a1a">tap the line</text>
+  </g>
+  <text x="480" y="36" font-size="16" text-anchor="middle" fill="#5a3a2a" font-style="italic">tap a line end, carry it to its stake, tap: three little ties</text>
+  <g transform="translate(850 220)"><rect x="-8" y="-30" width="16" height="30" rx="5" fill="#4a7a9a"/><circle cy="-38" r="8" fill="#e8b890"/><path d="M-10 -44 h20 l-3 -8 h-14z" fill="#8a3a2a"/><path d="M-70 -30 q-14 -14 -30 -4" stroke="#fff" stroke-width="3" fill="none"/></g>
+</svg><div class="cap">The signature loop. Three loose lines, three stakes, three taps. A line set down stays where it was left; the basket just waits (no timer, no gust, nothing lifts away). The keeper stands by and cheers each tie.</div></div>
+
+<!-- 5. RIDE: low hover, fenced basket, seen from beside -->
+<div class="v" id="ride"><svg width="960" height="540" viewBox="0 0 960 540">
+  <defs><linearGradient id="sk4" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9ccbea"/><stop offset=".6" stop-color="#ffe1b0"/><stop offset="1" stop-color="#fff0d0"/></linearGradient></defs>
+  <rect width="960" height="540" fill="url(#sk4)"/>
+  <!-- valley floor: soft, pale, never a deep look-down: camera looks level, mist below -->
+  <path d="M0 360 C150 340 260 380 420 350 C600 320 760 370 960 340 L960 540 L0 540Z" fill="#ecd8a8"/>
+  <g fill="#d6a98a"><path d="M60 360 L90 270 L120 362Z"/><path d="M170 370 L196 280 L224 368Z"/><path d="M780 360 L812 260 L846 360Z"/><path d="M880 352 L906 290 L930 350Z"/><path d="M330 355 L360 300 L388 352Z"/></g>
+  <rect y="400" width="960" height="140" fill="#fff6e0" opacity=".55"/>
+  <!-- other balloons -->
+  <g opacity=".95"><ellipse cx="170" cy="150" rx="40" ry="50" fill="#f1b53a"/><ellipse cx="780" cy="110" rx="34" ry="43" fill="#3a9bb5"/><ellipse cx="860" cy="200" rx="26" ry="33" fill="#9b6ac4"/></g>
+  <!-- our balloon, tethered: three ropes down to ground, a height marker -->
+  <g transform="translate(480 120)">
+    <ellipse rx="130" ry="150" fill="#e0463a"/><path d="M-128 -10 Q0 60 128 -10" stroke="#fff" stroke-width="12" fill="none"/>
+    <path d="M-80 120 L-48 205 M80 120 L48 205 M0 148 L0 205" stroke="#5a3a1a" stroke-width="4"/>
+    <!-- basket: wide, fenced, high sides -->
+    <rect x="-70" y="205" width="140" height="64" rx="8" fill="#a8764a"/><path d="M-70 224 h140 M-70 244 h140" stroke="#7a4a22" stroke-width="3"/>
+    <rect x="-70" y="196" width="140" height="10" rx="4" fill="#c89a62"/>
+    <!-- cat standing in it -->
+    <ellipse cx="-14" cy="190" rx="20" ry="13" fill="#d8863a"/><circle cx="6" cy="176" r="11" fill="#d8863a"/><path d="M-2 168 L0 156 L7 166Z M9 166 L16 156 L17 169Z" fill="#d8863a"/><path d="M-34 188 Q-52 176 -46 160" stroke="#d8863a" stroke-width="6" fill="none"/>
+  </g>
+  <g stroke="#e0463a" stroke-width="3" fill="none"><path d="M430 389 L360 470"/><path d="M530 389 L590 470"/><path d="M480 389 L480 480"/></g>
+  <g fill="#6a421a"><rect x="350" y="466" width="14" height="22" rx="3"/><rect x="584" y="466" width="14" height="22" rx="3"/><rect x="473" y="478" width="14" height="22" rx="3"/></g>
+  <!-- height ruler -->
+  <g font-size="13" fill="#3a2a1a"><path d="M900 480 V380" stroke="#3a2a1a" stroke-width="2"/><path d="M892 380 h16 M892 480 h16" stroke="#3a2a1a" stroke-width="2"/><text x="840" y="432">about 5 m</text></g>
+  <g font-size="15"><rect x="372" y="500" width="216" height="30" rx="15" fill="#fff" opacity=".9"/><text x="480" y="520" text-anchor="middle" fill="#3a2a1a">Come down (always here)</text></g>
+  <text x="480" y="32" font-size="16" text-anchor="middle" fill="#3a2a1a" font-style="italic">the low hover: a slow lap above the field, three ropes to the ground</text>
+</svg><div class="cap">Side view for the plan only: the real camera stays level or looks slightly up, never straight down; a pale morning mist and the basket's own high rim fill the lower frame. Top height about 5 m, a slow 50 s lap; "Come down" is on screen the whole time.</div></div>
+
+<script>
+  const ids = ['plan','morning','lane','tie','ride'];
+  window.__shot = (n) => { ids.forEach((i) => document.getElementById(i).classList.toggle('on', i === n)); return n; };
+  window.__shot('plan');
+  window.__ready = true;
+</script></body></html>

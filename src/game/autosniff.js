@@ -41,11 +41,12 @@ export function tickAutoSniff(session, dt) {
 }
 
 // The E-key sniff. During a place job it is the job's quiet ask (pose only, no words, no trail of its own); otherwise today's: nose down, the trail, a toast.
-export function keySniff(session, toast) {
+export function keySniff(session, toast, hop = () => false) {
   session.sniffTime = 1;
-  if (session.job?.active) { session.job.ask(); return null; }
+  if (session.job?.active) { if (session.job.near?.(session.cat.position) || !hop()) session.job.ask(); return null; }
   if (session.stepNear) return null; // by an open step's target: the nose goes down, no trail of another thing
   const found = session.scent.sniff(session.cat.position, sniffRange(session.cat.userData.breed, session.cat.userData.stars));
-  toast(found ? 'You smell something… follow the paw prints! 👃' : 'Nothing on the breeze.');
+  if (found) toast('You smell something… follow the paw prints! 👃');
+  else if (!hop()) toast('Nothing on the breeze.'); // (something to get up on beside her is never "nothing": E gets up on it)
   return found;
 }

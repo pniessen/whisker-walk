@@ -1,6 +1,6 @@
 // What a carried thing looks like, the half that comes with the walk (carrylook.js is the start-up half). The follow camera is behind her, so a
 // small thing is hidden by her own head: it is laid crosswise (its longest side across her face) and drawn big enough to stick out both sides.
-// It bobs as she walks. Only this sizes what she holds: `mesh.userData.heldBoost` (the job cue's, jobs/cuejob.js) is a factor it applies. Importing this file puts it to work.
+// A small thing that must stay small says so (userData.carrySpan: the egg). It bobs as she walks. Only this sizes what she holds: `mesh.userData.heldBoost` (the job cue's, jobs/cuejob.js) is a factor it applies. Importing this file puts it to work.
 import * as THREE from 'three';
 import { carryLook } from './carrylook.js';
 
@@ -15,7 +15,7 @@ const QUARTER = Math.PI / 2;
 
 // Its own size and middle as it stands (a halo or a glint is not the thing), and how to lay it crosswise (a creature stays upright).
 function measure(/** @type {THREE.Object3D} */ mesh) {
-  const m = { base: mesh.scale.clone(), set: new THREE.Vector3(), lay: new THREE.Quaternion(), mid: new THREE.Vector3(), off: new THREE.Vector3(), big: Infinity, boost: NaN, x: NaN, z: 0, walked: 0 };
+  const m = { span: /** @type {number} */ (mesh.userData.carrySpan ?? CARRY_SPAN), base: mesh.scale.clone(), set: new THREE.Vector3(), lay: new THREE.Quaternion(), mid: new THREE.Vector3(), off: new THREE.Vector3(), big: Infinity, boost: NaN, x: NaN, z: 0, walked: 0 };
   const at = mesh.position.clone(), was = mesh.quaternion.clone();
   mesh.position.setScalar(0);
   mesh.quaternion.identity();
@@ -42,7 +42,7 @@ function measure(/** @type {THREE.Object3D} */ mesh) {
 
 // The size it is drawn at, and its middle at that size: the boost first, then up to CARRY_SPAN if it is still smaller than that.
 function size(/** @type {ReturnType<typeof measure>} */ m, /** @type {number} */ boost) {
-  const k = boost * Math.min(MAX_GROW, Math.max(1, CARRY_SPAN / (m.big * boost)));
+  const k = boost * Math.min(MAX_GROW, Math.max(1, m.span / (m.big * boost)));
   m.boost = boost;
   m.set.copy(m.base).multiplyScalar(k);
   m.off.copy(m.mid).multiplyScalar(k);
@@ -51,6 +51,7 @@ function size(/** @type {ReturnType<typeof measure>} */ m, /** @type {number} */
 
 // After placeInMouth has put it at her mouth: its size, its lie across her face, its middle on the spot, and the bob.
 function fit(/** @type {THREE.Object3D} */ mesh, /** @type {THREE.Object3D} */ holder) {
+  if (mesh.userData.ownFit) return; // its owner lays and sizes it (the Woods' kitten, by the scruff)
   let m = mesh.userData.inMouth;
   // Measured when new in her mouth, or when its owner drew it anew at another size (its own size given back is not that); its turn is read as it lay.
   if (!m || !(mesh.scale.equals(m.set) || mesh.scale.equals(m.base))) m = mesh.userData.inMouth = measure(mesh);

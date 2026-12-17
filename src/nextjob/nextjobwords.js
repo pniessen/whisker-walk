@@ -24,6 +24,7 @@ export const STORY_HOOKS = Object.freeze({
   moon: 'Pip needs your help',
   crystal: 'Lumi needs a little light',
   snowville: 'lanterns to light',
+  venice: 'three lamps by the quay are dark',
 });
 
 export const NEXT_TIME = 'Next time';

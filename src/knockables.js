@@ -41,10 +41,10 @@ const DECAL_SPREAD = 1.3; // decal radius over the landed thing's half-width
 
 // How far over it ends up, about its own local x axis (so its top swings
 // toward fallTo). A book lying flat lands face down; everything else on its side.
-const TIP = { book: Math.PI };
+const TIP = /** @type {Record<string, number>} */ ({ book: Math.PI });
 const SIDE = Math.PI / 2;
 
-function mesh(geo, mat, x = 0, y = 0, z = 0) {
+function mesh(/** @type {THREE.BufferGeometry} */ geo, /** @type {THREE.Material} */ mat, x = 0, y = 0, z = 0) {
   const m = new THREE.Mesh(geo, mat);
   m.position.set(x, y, z);
   return m;
@@ -52,9 +52,9 @@ function mesh(geo, mat, x = 0, y = 0, z = 0) {
 
 // buildKnockMesh(kind) → a small Group with its base near y 0 (the exact rest
 // height is measured, not assumed). Unknown kinds become a small grey sphere.
-export function buildKnockMesh(kind) {
+export function buildKnockMesh(/** @type {string} */ kind) {
   const g = new THREE.Group();
-  const lit = (c) => litMaterial(c);
+  const lit = (/** @type {number} */ c) => litMaterial(c);
   switch (kind) {
     case 'cup': {
       const china = lit(0xf2efe8);
@@ -93,7 +93,7 @@ export function buildKnockMesh(kind) {
 
 // How far the group must be lifted for its lowest point to sit at y 0, in a
 // given pose. Measured with the group at the origin, before it joins a scene.
-function liftFor(group, yaw, tip) {
+function liftFor(/** @type {THREE.Object3D} */ group, /** @type {number} */ yaw, /** @type {number} */ tip) {
   group.position.set(0, 0, 0);
   group.rotation.set(tip, yaw, 0, 'YXZ');
   group.updateMatrixWorld(true);
@@ -103,13 +103,13 @@ function liftFor(group, yaw, tip) {
 
 // Where it lands: on the ground (y 0) unless the curated fallTo names the
 // height of the deck or kerb it lands on.
-const groundY = (fallTo) => (Number.isFinite(fallTo.y) ? fallTo.y : 0);
+const groundY = (/** @type {{ y?: number }} */ fallTo) => (Number.isFinite(fallTo.y) ? fallTo.y : 0);
 
 // A small dark disc lying flat, darkest at its centre and clear at its rim
 // (per-vertex alpha on a CircleGeometry fan: vertex 0 is the centre). Hidden
 // until the thing lands. userData.contactDecal keeps walk.js's shadow pass off
 // it, as render/contactshadows.js does for its own decals.
-function buildDecal(radius) {
+function buildDecal(/** @type {number} */ radius) {
   const geo = new THREE.CircleGeometry(radius, 16);
   const rgba = new Float32Array(geo.attributes.position.count * 4); // black, clear
   rgba[3] = DECAL_ALPHA;
@@ -125,8 +125,9 @@ function buildDecal(radius) {
 }
 
 // Every distinct geometry / material under an object, so each is freed once.
-function collect(root, geos, mats) {
-  root.traverse((o) => {
+function collect(/** @type {THREE.Object3D} */ root, /** @type {Set<THREE.BufferGeometry>} */ geos, /** @type {Set<THREE.Material>} */ mats) {
+  root.traverse((ob) => {
+    const o = /** @type {{ geometry?: THREE.BufferGeometry, material?: THREE.Material | THREE.Material[] }} */ (ob);
     if (o.geometry) geos.add(o.geometry);
     if (o.material) {
       for (const m of Array.isArray(o.material) ? o.material : [o.material]) mats.add(m);
@@ -143,12 +144,12 @@ function collect(root, geos, mats) {
 // Gorge part 1: `ground` (FLAT_GROUND by default). A ledge's y and a fallTo's
 // y are metres above the ground at their own x, z; on flat ground every
 // number is exactly the one that shipped.
-export function createKnockables(scene, list, { ground = FLAT_GROUND } = /** @type {any} */ ({})) {
-  const items = [];
-  const motion = new Map(); // entry → its curated fall, kept off the public shape
+export function createKnockables(/** @type {THREE.Object3D} */ scene, /** @type {readonly unknown[] | null | undefined} */ list, { ground = FLAT_GROUND } = /** @type {any} */ ({})) {
+  const items = /** @type {import('./types/knockables').KnockEntry[]} */ ([]);
+  const motion = /** @type {Map<import('./types/knockables').KnockEntry, import('./types/knockables').KnockMotion>} */ (new Map()); // entry → its curated fall, kept off the public shape
   let disposed = false;
 
-  for (const k of list ?? []) {
+  for (const k of /** @type {readonly import('./types/knockables').KnockSpec[]} */ (list ?? [])) {
     const group = buildKnockMesh(k.kind);
     const dx = k.fallTo.x - k.x;
     const dz = k.fallTo.z - k.z;
@@ -184,8 +185,8 @@ export function createKnockables(scene, list, { ground = FLAT_GROUND } = /** @ty
 
   // The pose `t` seconds after the knock. t >= DURATION is the resting pose,
   // set exactly, so every device ends on the same numbers.
-  function pose(entry, t) {
-    const m = motion.get(entry);
+  function pose(/** @type {import('./types/knockables').KnockEntry} */ entry, /** @type {number} */ t) {
+    const m = /** @type {import('./types/knockables').KnockMotion} */ (motion.get(entry));
     const g = entry.group;
     entry.decal.visible = t >= FALL; // touched down: the settle and after
     if (t >= DURATION) {
@@ -209,7 +210,7 @@ export function createKnockables(scene, list, { ground = FLAT_GROUND } = /** @ty
     g.rotation.set(m.tip, m.yaw, 0, 'YXZ');
   }
 
-  function knockEntry(entry) {
+  function knockEntry(/** @type {import('./types/knockables').KnockEntry | undefined} */ entry) {
     if (!entry || entry.down || !motion.has(entry)) return false;
     entry.down = true;
     entry.anim = DURATION;
@@ -221,12 +222,12 @@ export function createKnockables(scene, list, { ground = FLAT_GROUND } = /** @ty
     // The nearest item still standing on a ledge at the cat's perch height
     // (|worldY - its ledge's world y| < 0.3), within maxDist horizontally, or
     // null. worldY is the perch's world height (its relative y on flat ground).
-    nearest(pos, worldY, maxDist) {
-      let best = null;
+    nearest(/** @type {{ x: number, z: number }} */ pos, /** @type {number} */ worldY, /** @type {number} */ maxDist) {
+      let best = /** @type {import('./types/knockables').KnockEntry | null} */ (null);
       let bestD = maxDist;
       for (const e of items) {
         if (e.down) continue;
-        const m = motion.get(e);
+        const m = /** @type {import('./types/knockables').KnockMotion} */ (motion.get(e));
         if (!(Math.abs(worldY - m.ledgeWorldY) < LEVEL)) continue;
         const d = Math.hypot(m.x - pos.x, m.z - pos.z);
         if (d <= bestD) {
@@ -238,16 +239,16 @@ export function createKnockables(scene, list, { ground = FLAT_GROUND } = /** @ty
     },
     // Whether THIS knock sent it over: false for anything already down, or
     // not one of this walk's entries.
-    knock(entry) {
+    knock(/** @type {import('./types/knockables').KnockEntry} */ entry) {
       return knockEntry(entry);
     },
     // A co-walker's knock, by id. Found with list.find, so an unknown,
     // non-string or '__proto__' id is simply not found.
-    knockById(id) {
+    knockById(/** @type {unknown} */ id) {
       if (typeof id !== 'string') return false;
       return knockEntry(items.find((e) => e.id === id));
     },
-    update(dt) {
+    update(/** @type {number} */ dt) {
       if (!(dt > 0)) return;
       for (const e of items) {
         if (!e.down || e.anim <= 0) continue;
@@ -258,8 +259,8 @@ export function createKnockables(scene, list, { ground = FLAT_GROUND } = /** @ty
     dispose() {
       if (disposed) return;
       disposed = true;
-      const geos = new Set();
-      const mats = new Set();
+      const geos = /** @type {Set<THREE.BufferGeometry>} */ (new Set());
+      const mats = /** @type {Set<THREE.Material>} */ (new Set());
       for (const e of items) {
         scene.remove(e.group);
         scene.remove(e.decal);

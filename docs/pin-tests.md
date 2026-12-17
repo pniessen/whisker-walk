@@ -71,14 +71,14 @@ Looked at and left as B (A1): catcodes, chickenvoice, perfupload, traversalyard 
 
 ## Left as text pins on purpose (examples)
 
-- Import-boundary and purity guards (B): awayfights.test.js, borderfight.test.js, clancast.test.js, clancats.test.js, fightmoves.test.js, markcontest.test.js, intruders.test.js, buildsize.test.js, fight.test.js ("imports nothing"), cavelife.test.js, crystaldecor.test.js ("no Math.random / Date.now").
-- Wiring in walk.js / main.js / interactions.js / homebase.js (C): adaptquality, dusk, cowalkstreams, foundwiring, haptics, farmjobs (interactions `sendEvent` lines), groundsystems, diagnostics.sites ... kept, on `readSource`.
+- Import-boundary and purity guards (B): awayfights.test.js, borderfight.test.js, clancast.test.js, clancats.test.js, fightmoves.test.js, markcontest.test.js, intruders.test.js, buildsize.test.js, fight.test.js ("imports nothing"), crystal.contract.test.js (the cave life), crystaldecor.test.js ("no Math.random / Date.now").
+- Wiring in walk.js / main.js / interactions.js / homebase.js (C): adaptquality, dusk, cowalkstreams, foundwiring, haptics, farmjobs (interactions `sendEvent` lines), groundsystems, diagnostics.sites ... kept, mostly on `readSource` (farmjobs and diagnostics.sites read through `neutralise(readFileSync(...))` instead, which does not append `src/boot/` to main.js).
 - Slice-and-scan pins (clanfight.test.js `// LOST:` / `// WON:` blocks, intruders `stage` allocation): the property (no allocation per call, no `onWon(` in the lost branch) is not observable without instrumenting internals.
 - `greenhouse.contract.test.js` `canHome: !held` / `canHome: o.canHome !== false`: needs a full greenhouse area to observe; left.
 
 ## walk.js is read as it was before its split (engineering review F, 2026-12-06)
 
-`startWalk`'s blocks live in `game/walk{areas,build,cast,chat,critters,dress,encounters,look,props,rival,self,session,start}.js`, each an `export function name({ ...what it reads })` lifted out unchanged and called from walk.js where the block stood. `readSource('src/game/walk.js')` puts every call back as the function's body (`inlineWalkParts` in `test/helpers/readsrc.js`, list `WALK_PARTS`), so a pin on walk.js, including slice-and-scan pins that depend on the order of two lines, runs against the same text it always did. Tests that read walk.js with their own `readFileSync` helper call `inlineWalkParts` themselves. A pin on code in a function that stays a declaration (`spawnGhosts`, now `game/walkghosts.js`) or on an import that moved was repointed to the new file. A new module cut out of startWalk goes in `WALK_PARTS`.
+`startWalk`'s blocks live in `game/walk{areas,build,cast,chat,critters,dress,encounters,look,props,rival,self,session,start}.js`, each an `export function name({ ...what it reads })` lifted out unchanged and called from walk.js where the block stood. `readSource('src/game/walk.js')` puts every call back as the function's body (`inlineWalkParts` in `test/helpers/readsrc.js`, list `WALK_PARTS`), so a pin on walk.js, including slice-and-scan pins that depend on the order of two lines, runs against the same text it always did. A test that reads walk.js with its own `readFileSync` does not get this unless it calls `inlineWalkParts` itself (some do, many do not: `docs/reviews/2026-12-10-pin-tests-doc.md`). A pin on code in a function that stays a declaration (`spawnGhosts`, now `game/walkghosts.js`) or on an import that moved was repointed to the new file. A new module cut out of startWalk goes in `WALK_PARTS`.
 
 ## Step 3: raw reads moved onto readSource
 
@@ -155,6 +155,7 @@ Every raw `readFileSync(<literal src/...js path>, 'utf8')` (plain path, `new URL
 | crystalwing.test.js | climbing.js, crystalmission.js, events.js, goldmice.js ...(+8) | forbidden text / purity | B | 0 | 3 | 0 | 2 |  |
 | crystalworld.test.js | camzoom.js, gateways.js, goldmice.js, ground.js ...(+9) + computed | forbidden text / purity | C | 0 | 2 | 0 | 2 |  |
 | crystalx0.test.js | catmerge.js, clanphrases.js, colony.js, crystalpages.js ...(+13) | exact text/shape of code; forbidden text / purity | A (candidate) | 0 | 1 | 3 | 3 |  |
+| cuedeco.test.js | secrets.js, fairpals.js ...(+25) + every src module (scan) | exact text/shape of code; forbidden text / purity | B | 3 | 0 | 2 | 0 | the four-point star scan (slice 4a, class B): no module outside cuemarks/cuesigns/cuetier builds an eight-step quarter-turn star, except the listed `jobs/sparkle.js` (ratchet: the list may only shrink) |
 | customcats.test.js | cat/brain.js, customcats.js, progression.js, ui/dressingroom.js + computed | forbidden text / purity | B | 0 | 1 | 0 | 1 |  |
 | daylight.test.js | game/composer.js, game/walk.js, ground.js, weather.js ...(+1) | exact text/shape of code | C | 1 | 0 | 1 | 0 |  |
 | dencats.test.js | cat/model.js, den.js, dencats.js | text facts | B | 0 | 1 | 0 | 0 |  |

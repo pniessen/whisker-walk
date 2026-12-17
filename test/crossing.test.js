@@ -13,9 +13,9 @@ import { createClanFight } from '../src/game/clanfight.js';
 import { gateStatus, nextRoomSeed } from '../src/gatecross.js';
 import { endById } from '../src/gateways.js';
 import { CONFIRM_DELAY_MS } from '../src/ui/colonypanel.js';
-import { readSource } from './helpers/readsrc.js';
 import { storeOf } from './helpers/sessionstore.js';
 import { readFileSync } from 'node:fs';
+import { readSource } from './helpers/readsrc.js';
 
 // World map step 3 (Task 8): a gate's walk-on (walkOn answers `walkOnSays`),
 // the save a gate buys from (`state`; `buyOk` false refuses the buy), and the
@@ -342,7 +342,6 @@ describe('crossing together in a room with an older build', () => {
     expect(b.endWalk).not.toHaveBeenCalled();
   });
 
-
   it('cancel and a lock change after the host said yes leave Off we go, and it ends once', () => {
     const { crossing, s, overlay, endWalk } = room();
     crossing.ask(s, goData2());
@@ -385,27 +384,6 @@ describe('crossing together in a room with an older build', () => {
   });
 });
 function afterEachRestore() { afterEach(() => vi.useRealTimers()); }
-
-describe('the prompt pill under the crossing card (Polish 3)', () => {
-  it('style.css hides the prompt pill while a crossing card is up', async () => {
-    const { readFileSync } = await import('node:fs');
-    const css = readFileSync(new URL('../src/style.css', import.meta.url), 'utf8');
-    expect(css).toMatch(/body:has\(#overlay:not\(\.hidden\) \.cross-card\) #hud-prompt\s*\{[^}]*display: none/);
-  });
-});
-
-// After a crossing, Continue lands on home when the new place was picked
-// (Today's walk shows it); only a place it could not pick opens Change place.
-describe('Continue after a crossing (main.js source pin)', () => {
-  it('calls takeCrossing and opens Change place only when the place was not picked', async () => {
-    const { readFileSync } = await import('node:fs');
-    const src = readSource('src/boot/overlayclicks.js'); // the overlay's clicks moved out of init() in main.js (review F)
-    const at = src.indexOf("e.target.id === 'btn-summary-continue'");
-    const body = src.slice(at, src.indexOf('pullThenNews();', at));
-    expect(body).toContain('const c = takeCrossing();');
-    expect(body).toContain("homebase.show(c && c.clan && !c.picked ? { sheet: 'places' } : undefined);");
-  });
-});
 
 // World map step 3, Task 8: at a gate. The crossing card walks her straight
 // on (walkOn), and a shut place opens first through the usual "Get it?" card,

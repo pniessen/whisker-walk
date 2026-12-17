@@ -18,6 +18,7 @@ import { createCueErrands } from './cueerrands.js';
 import { cuesOn } from '../cues.js';
 import { ERRAND_REPEAT, AWARDS } from '../discoveries.js';
 import { phrase } from '../clanphrases.js';
+import { answer } from '../answers/index.js';
 
 export { ERRAND_SPOTS, errandsFor };
 import { errandKey } from './pay.js';
@@ -94,6 +95,19 @@ export function createWalkErrands(
   }));
   const brave = /** @type {ReturnType<typeof createBraveErrand> | null} */ (createErrand('brave', shared));
   const others = [lend, hop, sniff, stalk, brave];
+  // Every press answers: a start that works is an 'accept' at her (a ring, the trill, a line); one that cannot start is 'notyet' with its own words.
+  const answered = (/** @type {{ line: string, run?: () => string | null } | null} */ p) => {
+    if (!p?.run) return p;
+    const run = p.run;
+    return {
+      ...p,
+      run: () => {
+        const why = run();
+        answer(why ? 'notyet' : 'accept', { x: session.cat.position.x, z: session.cat.position.z }, { fx: session.fx, audio: o.audio, scene, ground, reduced: !!o.reducedMotion, line: why || null, lineId: why ? null : 'answer.accept.errand' });
+        return why;
+      },
+    };
+  };
   // Today's errands, the one list: an errand she starts gets a row (after the daily tallies), ticked when it is done; one she walks off from loses it.
   // A kind that runs again keeps its one row. The row is data on the session (o.rows); onRows() has the HUD draw it.
   const kinds = /** @type {const} */ ({ race, lend, hop, sniff, stalk, brave });
@@ -130,11 +144,13 @@ export function createWalkErrands(
     sniff,
     stalk,
     brave,
-    // an errand under way and what it is about in reach (game/stepnear.js); a race or a hop course is all one step
-    near(/** @type {{ x: number, z: number }} */ at) {
+    // what the button says by a start she is by (game/starpress.js), or null: { line, run } E takes it; { line, note, again } it cannot be taken now (and says why). A start that runs is answered by answered() (accept), as every press is.
+    offer: (/** @type {unknown} */ _at = undefined) => answered(lend?.offer() ?? stalk?.offer() ?? null),
+    // an errand under way and what it is about in reach (game/stepnear.js); a race or a hop course is all one step, but E does nothing in them (button)
+    near(/** @type {{ x: number, z: number }} */ at, button = false) {
       const on = (/** @type {{ state?: string } | null} */ e) => e?.state === 'running';
       const spots = ERRAND_SPOTS[place];
-      return on(race) || on(hop) || (on(lend) && nearAny(at, [lend?.point()])) || (on(sniff) && nearAny(at, [sniff?.target()]))
+      return (!button && (on(race) || on(hop))) || (on(lend) && nearAny(at, [lend?.point()])) || (on(sniff) && nearAny(at, [sniff?.target()]))
         || (on(stalk) && nearAny(at, [spots.stalk?.to ?? spots.stalk])) || (on(brave) && nearAny(at, [brave?.goal.position]));
     },
     update(/** @type {number} */ dt, /** @type {number | undefined} */ t = undefined) { for (const e of others) e?.update(dt); cue?.update(dt, t); syncRows(); },

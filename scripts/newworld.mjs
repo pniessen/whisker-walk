@@ -1,5 +1,5 @@
 // The world generator (docs/new-world.md): `node scripts/newworld.mjs --id hollow --name "Harvest Hollow" [--desc "..."] [--root DIR] [--dry | --write-golden]`.
-// It writes the steps that are the same for every new world, behind a dev switch (?<id>=1; no catalog row, no map place, no gate, no walks key, no save change):
+// It writes the steps that are the same for every new world, behind a dev switch (?<id>=1; no catalog row, no map place, no gate, no save change; a reserved id, src/reservedplaces.js, already has its walk count):
 //   edits:   src/world/areas.js (loader and entry modules), src/devworlds.js (the switch), scripts/buildjson.mjs (a STAGED_AREAS row), features/worlds.json (the row),
 //            features/editions.json (the line), test/worldmanifest.test.js (KNOWN_GAPS: the tables a dev-switch world has no line in), src/coop/table.js (a solo place),
 //            src/world/holidayspots.js (one string of Winter Lights). The tests that look at every area read features/worlds.json and the plans, so they are not edited.
@@ -55,7 +55,7 @@ export function generate({ id, name, desc = `${name} (a new world, behind a dev 
   const reserved = reservedIds(read).includes(id); // a reserved id is in the save already: its walk count is kept
   const edits = {};
   let s = read('src/world/areas.js');
-  s = insertInside(s, 'const loaders = {', '\n};', `\n  // ${name} (?${id}=1 only: no catalog row, no gate, no walks key; src/world/${id}stages.js).\n  ${id}: () => Promise.all([import('./${id}.js'), import('./${id}stages.js').then((s) => s.load${cap(id)}Stages())]).then(([w]) => own('${id}', w)),`, 'src/world/areas.js');
+  s = insertInside(s, 'const loaders = {', '\n};', `\n  // ${name} (?${id}=1 only: no catalog row, no gate${reserved ? '' : ', no walks key'}; src/world/${id}stages.js).\n  ${id}: () => Promise.all([import('./${id}.js'), import('./${id}stages.js').then((s) => s.load${cap(id)}Stages())]).then(([w]) => own('${id}', w)),`, 'src/world/areas.js');
   s = insertInside(s, 'const entryModules = {', '\n};', `\n  ${id}: Object.freeze(['src/world/${id}.js']), // stage A; the one stage is in STAGED_AREAS (scripts/buildjson.mjs), loaded with it by the loader above`, 'src/world/areas.js');
   edits['src/world/areas.js'] = s;
   edits['src/devworlds.js'] = insertInside(read('src/devworlds.js'), 'const SWITCHES = {', '\n};', `\n  ${id}: (/** @type {URLSearchParams} */ q) => q.get('${id}') === '1',`, 'src/devworlds.js');
@@ -209,7 +209,30 @@ export function apply({ edits, creates }, root) {
   }
 }
 
+const VALUE_OPTIONS = ['id', 'name', 'desc', 'root', 'promote', 'region', 'map', 'gate', 'icon', 'land'];
+const FLAG_OPTIONS = ['dry', 'write-golden'];
+const USAGE = 'usage: node scripts/newworld.mjs --id hollow --name "Harvest Hollow" [--desc "..."] [--root DIR] [--dry | --write-golden]\n'
+  + '       node scripts/newworld.mjs --promote <id> --region <r> --map <x,y> --gate <rule> [--icon E] [--land #rrggbb] [--root DIR] [--dry]';
+
+/** The command line's problem as a message, or null when every option is one the generator knows and each value is there.
+ *  A word that is no option, an unknown or mistyped option (--dry-run), and an option with no value (a value-less --root, or another option where a value goes) all stop it. */
+export function argProblem(argv) {
+  for (let i = 0; i < argv.length; i++) {
+    const a = argv[i];
+    if (!a.startsWith('--')) return `'${a}' is not an option (options start with --)`;
+    const k = a.slice(2);
+    if (FLAG_OPTIONS.includes(k)) continue;
+    if (!VALUE_OPTIONS.includes(k)) return `unknown option '${a}'`;
+    if (i + 1 >= argv.length || argv[i + 1].startsWith('--')) return `option '${a}' needs a value`;
+    i++;
+  }
+  return null;
+}
+
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  // checked first: nothing is read or written for a command line the generator does not know
+  const problem = argProblem(process.argv.slice(2));
+  if (problem) { console.error(`newworld: ${problem}\n${USAGE}`); process.exit(2); }
   const arg = (k) => { const i = process.argv.indexOf(`--${k}`); return i > 0 ? process.argv[i + 1] : undefined; };
   const root = resolve(arg('root') ?? fileURLToPath(new URL('..', import.meta.url)));
   const read = (p) => readFileSync(resolve(root, p), 'utf8');

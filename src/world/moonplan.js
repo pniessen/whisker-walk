@@ -287,7 +287,7 @@ export const RIFTS = Object.freeze(MOON_BOUND_ON ? RIFT_DEFS.map(([x0, z0, x1, z
 export const RIFT_LIP = 0.3; // m beyond a rift's half width inside which no landing stands: her body's 0.35 less the 0.05 the colliders' scallops dip
 // Five lit RING GATES in a row west to east along the park's south field (each a hoop of radius R standing in the north-south plane, its centre y metres over the
 // dust, on a short post at its south side): a ring lights when she bounds through it (the walk's own record of this walk, nothing is saved).
-const RING_DEFS = [[-14, -16, 1.6], [-7, -17.5, 1.8], [0, -17, 2.0], [7, -18, 2.25], [14, -17.5, 2.5]];
+const RING_DEFS = [[-14, -16, 1.44], [-7, -17.5, 1.56], [0, -17, 1.68], [7, -18, 1.83], [14, -17.5, 1.98]]; // heights matched to the 0.84 m hop
 export const RING_R = 1.2;
 export const RING_GATES = Object.freeze(MOON_BOUND_ON ? RING_DEFS.map(([x, z, y]) => Object.freeze({ x, z, y, r: RING_R, post: Object.freeze({ x, z: z + RING_R + 0.4 }) })) : []);
 const riftCircles = RIFTS.flatMap((f) => {

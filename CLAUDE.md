@@ -18,7 +18,7 @@ A new world starts with `node scripts/newworld.mjs` (`docs/new-world.md`).
 
 ## Before you push: the gates
 
-These run on every pull request (`.github/workflows/ci.yml`) and again after a push to `main`, where a red one **blocks the deploy**.
+These run on every pull request (`.github/workflows/ci.yml`) and again after a push to `main`, where a red one **blocks the deploy** (the tests are skipped there only on proof that the exact tree already passed, `scripts/deploy-proof.mjs`).
 Run them yourself first:
 
 | Command | What fails it | The fix |
