@@ -29,7 +29,10 @@ export function stretchEase(cat, state, bt, reducedMotion) {
   const T = cat.userData.stretchT;
   const { body, head, tail, legs } = cat.userData.parts;
   if (state !== 'stretch' || T === undefined || !legs[0].userData.folds) return;
-  const { reach, letGo, quiver, shake } = STRETCH_EASE, e = stretchShare(T), base = cat.userData.base;
+  const { reach, letGo, quiver, shake } = STRETCH_EASE;
+  let e = stretchShare(T);
+  if (cat.userData.elder) e *= 0.55; // elders do a half bow
+  const base = cat.userData.base;
   if (e < 1) {
     const [hx, hy, hz] = base.headPos, frontZ = legs[0].userData.hipZ, hindZ = legs[2].userData.hipZ, span = hindZ - frontZ;
     const p = -body.rotation.x * e, cp = Math.cos(p), sp = Math.sin(p), hy0 = base.hipY - base.bodyY;
@@ -47,12 +50,14 @@ export function stretchEase(cat, state, bt, reducedMotion) {
     for (let i = 0; i < 2; i++) blendLeg(legs[i], e);
   }
   if (reducedMotion) return;
-  // the quiver of the hold, and the shoulder shake as she rises: both nothing at their ends (and at the middle)
-  const held = T > reach && T < letGo ? Math.sin(Math.PI * (T - reach) / (letGo - reach)) * Math.sin(2 * Math.PI * quiver * (T - 0.5)) : 0;
-  body.rotation.x += held * 0.012;
-  head.rotation.x += held * 0.02;
-  tail.rotation.x += held * 0.04;
-  if (T > letGo && T < 1) head.rotation.z += Math.sin(Math.PI * (T - letGo) / (1 - letGo)) * Math.sin(2 * Math.PI * shake * (T - letGo) / (1 - letGo)) * 0.06;
+  if (!cat.userData.elder) {
+    // the quiver of the hold, and the shoulder shake as she rises: both nothing at their ends (and at the middle)
+    const held = T > reach && T < letGo ? Math.sin(Math.PI * (T - reach) / (letGo - reach)) * Math.sin(2 * Math.PI * quiver * (T - 0.5)) : 0;
+    body.rotation.x += held * 0.012;
+    head.rotation.x += held * 0.02;
+    tail.rotation.x += held * 0.04;
+    if (T > letGo && T < 1) head.rotation.z += Math.sin(Math.PI * (T - letGo) / (1 - letGo)) * Math.sin(2 * Math.PI * shake * (T - letGo) / (1 - letGo)) * 0.06;
+  }
 }
 
 // A front leg part-way from standing to the bow: its limb's own vertices, as landgive.js writes a give. The paw (and what

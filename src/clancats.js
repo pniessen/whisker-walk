@@ -87,6 +87,7 @@ function buildClanCat(member, seat, { scene, G, cx, cz, scarsFor, showNames, wan
   const scars = scarsFor(member.id);
   const group = buildCat(member.breed, undefined, { simple: true, style: member.style, scars: Array.isArray(scars) ? scars : [] });
   group.userData.blinkSeed = [...String(member.id)].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) % 997, 7) / 997; // cat-beauty A1
+  if (member.rank === K.elder) group.userData.elder = true;
   group.scale.multiplyScalar(scale);
   // A seat's y (the leader's rock) is metres above the ground under it (R4).
   const seatY = G ? G.y(seat.x, seat.z) + seat.y : seat.y;
@@ -119,6 +120,7 @@ function buildClanCat(member, seat, { scene, G, cx, cz, scarsFor, showNames, wan
   const wanderRng = mulberry32(((wanderBase + seedFromCode(member.id)) ^ CLAN_WANDER_SALT) >>> 0);
   const isKit = member.rank === K.kit;
   const kitSeat = isKit ? rankIndex(member.slot, member.rank) : -1;
+  const elder = member.rank === K.elder;
   return {
     id: member.id,
     name: member.name,
@@ -152,6 +154,7 @@ function buildClanCat(member, seat, { scene, G, cx, cz, scarsFor, showNames, wan
     lost: false,      // its last try for home gave up; it tries again after a leg
     lostLeg: false,
     homeTries: 0,
+    elder,            // camp elders get slowdowns and idle touches
   };
 }
 
