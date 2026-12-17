@@ -168,6 +168,19 @@ export function arcadeColumns() {
   const n = Math.floor((ARCADE.maxZ - ARCADE.minZ) / ARCADE.bay);
   return Array.from({ length: n + 1 }, (_, i) => freeze({ x: ARCADE.x, z: round2(ARCADE.minZ + i * ARCADE.bay) }));
 }
+/** The bridges' parapets as lines of small circles down both sides of each (the jetty has none): she crosses a bridge, never through its side.
+ *  They stop a metre short of each end, where she hops off onto the bank (the hop-off spots need clear ground beside them). */
+function parapetColliders() {
+  const bridges = /** @type {const} */ ([[DECKS.hump, 'z'], [DECKS.small, 'z'], [DECKS.rio, 'x']]);
+  return bridges.flatMap(([k, axis]) => {
+    const [a0, a1, c0, c1] = axis === 'z' ? [k.minZ + 1, k.maxZ - 1, k.minX, k.maxX] : [k.minX + 1, k.maxX - 1, k.minZ, k.maxZ];
+    const n = Math.ceil((a1 - a0) / 0.5);
+    return [c0 + 0.1, c1 - 0.1].flatMap((v) => Array.from({ length: n + 1 }, (_, i) => {
+      const u = round2(a0 + ((a1 - a0) * i) / n);
+      return axis === 'z' ? { x: round2(v), z: u, r: 0.12 } : { x: u, z: round2(v), r: 0.12 };
+    }));
+  });
+}
 export function veniceColliders() {
   return [
     ...HOUSES.flatMap((h) => boxColliders(h.x, h.z, h.w, h.d)),
@@ -182,6 +195,7 @@ export function veniceColliders() {
     ...MASTS.map((m) => ({ x: m.x, z: m.z, r: 0.3 })),
     ...CAFES.map((c) => ({ x: c.x, z: c.z, r: 0.85 })),
     ...LAMPS.map((l) => ({ x: l.x, z: l.z, r: 0.22 })),
+    ...parapetColliders(),
   ];
 }
 

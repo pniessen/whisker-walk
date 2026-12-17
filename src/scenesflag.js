@@ -17,3 +17,15 @@ export function scenesOn() {
 export function setScenes(/** @type {unknown} */ value) {
   forced = value === null || value === undefined ? null : !!value;
 }
+
+// "Watch again" from the journal (home base, homebaseclick.js): a one-shot request, in memory and never saved. The next walk
+// start takes it (placestory/hook.js startPlaceStory), whatever place that walk is in, so a request never waits for a later walk.
+/** @type {{ place: string, id: string } | null} */ let replay = null;
+/** @param {string} place @param {string} id */
+export function requestReplay(place, id) { replay = { place, id }; }
+/** @param {string} place @returns {string | null} the scene id to watch in this walk, or null */
+export function takeReplay(place) {
+  const r = replay;
+  replay = null;
+  return r && r.place === place ? r.id : null;
+}

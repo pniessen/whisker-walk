@@ -69,7 +69,29 @@ A job is a candidate when all of these hold:
 2. Day two, if the dry-run decisions were right: resume for real on the laptop only (Haiku jobs first), then on the mini.
 3. Keep `park-partial.sh` and `requeue-dead.sh` unchanged throughout. They are the fallback.
 
-## 8. Open questions for the owner
+## 8. Review fixes
+
+**Issue 1: Deliberate stops.**
+Today the hub stops jobs with a plain kill of the process id and writes no marker. Exit 143 (SIGTERM) or no exit file also means "stopped on purpose" only if a marker exists. Fix: every stop path (hub, owner scripts, pause script) must write a `stopped` marker in the agent folder **before** it kills the process. Resume must skip any job with that marker, whatever the exit code. Create one small stop helper so all paths use it.
+
+**Issue 2: Wrong session.**
+Section 3 says "take the session id from the newest `.jsonl` in the project folder." This can pick the wrong transcript after a restart or if another job wrote there. Fix: at job start, `box.sh` records the session id (or the transcript file name), the process start time and the git HEAD in the agent folder (a file like `session.txt`, `start-time`, `HEAD`). Resume reads only those recorded values, not the newest file.
+
+**Issue 3: Worktree changed by hand.**
+Section 6 describes recording `git status` and `HEAD`, but does not say when or what happens if they differ at resume time. Fix: `box.sh` records those values when the job starts (write time = death time is the check: if the job was running, its start files are not newer than death). If the worktree differs at resume time, skip resume and fall back to park-and-restart.
+
+**Issue 4: Same wrapper for resumed jobs.**
+Resumed jobs must go through the same wrapper as new jobs so the credit-limit check (`escalate.sh`) and sandbox (if added) apply. The resume flow must not bypass `box.sh`.
+
+**Issue 5: Exit codes and stopped marker.**
+Section 2 lists exit codes (137, 143 as resumable; 130 as not). But what if the process was killed from outside (exit 137/143, no marker)? Clarify: the `stopped` marker decides; if present, never resume. Without it, exit 137 or 143 may be resumed once. Exit 130 (Ctrl-C) is never resumed.
+
+**Issue 6: Missing test cases.**
+Add two tests to the rollout:
+- Stop a job the way the hub does (kill by pid, no `stopped` marker). Confirm it is NOT resumed, and falls back to park-and-restart.
+- Simulate a reboot kill (exit 137, no marker from the job's own `box.sh`; the wrapper will have created one). Confirm it IS resumed.
+
+## 9. Open questions for the owner
 
 1. Is a resume of a Sonnet build worth it when the transcript is near 3 MB, or should the size cap be lower for Sonnet?
 2. Should the 3-hour age limit count from the last transcript write or from the time of death?

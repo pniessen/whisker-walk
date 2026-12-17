@@ -87,10 +87,22 @@ export function wallColumns() {
     });
   });
 }
+/** The little heaps of rubble at the foot of every other column (the drawn blobs' spots, radii and seeds): solid (0.4 to 0.6 tall). */
+export function rubblePiles() {
+  return wallColumns().flatMap((c, i) => {
+    const w = WALLS.find((q) => q.id === c.wall) ?? WALLS[0];
+    return i % 2 === 0 ? [Object.freeze({ x: c.x + w.nx * (c.d / 2 + 0.2), z: c.z + w.nz * (c.d / 2 + 0.2), r: 0.35 + c.tone * 0.35, seed: i, tone: c.tone })] : [];
+  });
+}
 function wallColliders() {
   return WALLS.flatMap((w) => {
     const len = Math.hypot(w.x2 - w.x1, w.z2 - w.z1), n = Math.ceil(len / 1.8);
-    return Array.from({ length: n + 1 }, (_, i) => ({ x: round2(w.x1 + ((w.x2 - w.x1) * i) / n - w.nx), z: round2(w.z1 + ((w.z2 - w.z1) * i) / n - w.nz), r: 1.3 }));
+    const line = (/** @type {number} */ out, /** @type {number} */ r) => Array.from({ length: n + 1 }, (_, i) => ({ x: round2(w.x1 + ((w.x2 - w.x1) * i) / n - w.nx * out), z: round2(w.z1 + ((w.z2 - w.z1) * i) / n - w.nz * out), r }));
+    // The rock is w.depth deep behind the face (wallColumns): a second line through its middle, so she cannot walk into the cliff from behind.
+    // The north and dig walls' ends at the pass stay open (no circle inside the gap).
+    const inPass = (/** @type {{ x: number, z: number }} */ p) => w.z1 === -27 && w.z2 === -27 && p.x >= PASS.minX && p.x <= PASS.maxX;
+    const body = line(w.depth / 2, w.depth / 2).filter((p) => !inPass(p));
+    return [...line(1, 1.3), ...body];
   });
 }
 
@@ -154,6 +166,7 @@ export const FOOTPRINTS = Object.freeze([[3.8, -4.9], [4.2, -7.8], [7.2, -9], [7
 export function bonebrookColliders() {
   return [
     ...wallColliders(),
+    ...rubblePiles().map((p) => ({ x: round2(p.x), z: round2(p.z), r: round2(p.r) })),
     ...treeFerns().map((t) => ({ x: t.x, z: t.z, r: round2(0.3 * t.s) })),
     ...[[-0.4, -1.8, 0.7], [-0.4, 1.8, 0.7], [0.8, -1.3, 1], [0.8, 1.3, 1], [1.5, 0, 1.2]].map(([dx, dz, r]) => ({ x: round2(TENT.x + dx), z: round2(TENT.z + dz), r })),
     ...[-1.4, 0, 1.4].map((dx) => ({ x: round2(FRAME.x + dx), z: FRAME.z, r: 1.1 })),
