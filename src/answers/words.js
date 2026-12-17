@@ -105,6 +105,13 @@ export const ANSWER_WORDS = Object.freeze({
   'answer.give.stall': 'Offered at the stall.',
   'answer.use.practiceon': 'Practice on: the star hops now.',
   'answer.use.practiceoff': 'Practice off.',
+  // S5a: High water (Venice, after the story is told; behind ?carnival=1)
+  'answer.take.board.s5a': 'A board.',
+  'answer.give.board.s5a': 'The board lies on the stones.',
+  'answer.accept.boots.s5a': 'You have High-water Boots!',
+  'answer.notyet.board.s5a': 'The boards go on the lit stones.',
+  'answer.notyet.s5a': 'Fetch a board from the heap.',
+  'answer.look.mirror.s5a': 'The square is a mirror tonight.',
 });
 
 addPhrases(ANSWER_WORDS);
