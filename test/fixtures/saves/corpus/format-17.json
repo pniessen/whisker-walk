@@ -26,7 +26,9 @@
   "crystal": 3,
   "snowville": 2,
   "treehouse": 1,
-  "jungle": 1
+  "jungle": 1,
+  "granite": 0,
+  "redrock": 0
  },
  "unlocked": {
   "cats": [
