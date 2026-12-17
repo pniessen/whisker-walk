@@ -57,7 +57,10 @@ export function clampToLand(/** @type {number[][] | undefined} */ poly, /** @typ
  */
 export function createCameraRig({ land = [], groundAt = () => 0, reduced = false, fov = 38 } = {}) {
   let near = NEAR, far = NEAR * 2, frameLock = false;
-  let heldTilt = /** @type {number | null} */ (null); // an angle held by lockTilt (the Board's table: straight down)
+  let heldTilt = /** @type {number | null} */ (null); // an angle held by lockTilt (a style that holds one)
+  let tiltLow = TILT_MIN; // the lowest look a hand or a button may ask for (the Board's table stops higher up: setTilting)
+  let tiltFree = false; // a table lets its own frame's tilt go (the buttons and hands move it); the frame's lock is then ignored
+  const tiltHeld = () => (frameLock && !tiltFree) || heldTilt !== null;
   const CENTRE = { ...CENTRE_LAND }; // the overview's point; a style with its own picture (the board) moves it with setFrame
   const want = { dist: NEAR, tilt: TILT_START, px: 0, pz: 0, bx: CENTRE.x, by: 0, bz: CENTRE.z };
   const cur = { ...want };
@@ -93,6 +96,13 @@ export function createCameraRig({ land = [], groundAt = () => 0, reduced = false
     get whole() { return along(want.dist) >= WHOLE_AT; },
     /** Looked away from the cat: the "back to cat" button shows then. */
     get panned() { return Math.hypot(want.px, want.pz) > PAN_SHOWN; },
+    /** The zoom and tilt it is heading for are at an end (the map's buttons grey out). */
+    get atNear() { return want.dist <= near + 1e-6; },
+    get atFar() { return want.dist >= far - 1e-6; },
+    get atLow() { return want.tilt <= tiltLow + 1e-6; },
+    get atHigh() { return want.tilt >= TILT_MAX - 1e-6; },
+    /** No hand may tilt it (a style's frame, or an angle held). */
+    get tiltLocked() { return tiltHeld(); },
     setReduced(/** @type {unknown} */ on) { reduced = !!on; },
     /** The zoom's two ends; the far one follows the screen's shape. Zoomed all the way out stays all the way out. */
     setRange(/** @type {number} */ n, /** @type {number} */ f) {
@@ -107,8 +117,19 @@ export function createCameraRig({ land = [], groundAt = () => 0, reduced = false
       CENTRE.x = f.centre.x; CENTRE.z = f.centre.z;
       if (f.land) land = f.land;
       frameLock = !!f.lockTilt;
-      if (frameLock && heldTilt === null) { want.tilt = TILT_START; cur.tilt = TILT_START; }
+      if (tiltHeld() && heldTilt === null) { want.tilt = TILT_START; cur.tilt = TILT_START; }
       keepOnLand();
+    },
+    /**
+     * The table's tilt: `free` lets the buttons and hands tilt it again (the frame's lock is ignored), `floor` is the lowest look,
+     * and `start` (when given) is where it begins, a glide. Without `free`, the frame's own lock comes back as it was.
+     */
+    setTilting(/** @type {{ floor?: number, free?: boolean, start?: number }} */ o = {}) {
+      tiltLow = clamp(o.floor ?? TILT_MIN, TILT_MIN, TILT_MAX);
+      tiltFree = !!o.free;
+      if (!tiltFree && frameLock && heldTilt === null) want.tilt = TILT_START;
+      if (Number.isFinite(o.start)) want.tilt = clamp(/** @type {number} */ (o.start), tiltLow, TILT_MAX);
+      if (reduced) snapTo(['tilt']);
     },
     /** Where the cat is (map units, plaza height). */
     follow(/** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ h = 0) {
@@ -130,14 +151,14 @@ export function createCameraRig({ land = [], groundAt = () => 0, reduced = false
     },
     /** Tilt by an angle (positive: more steeply down). */
     tiltBy(/** @type {number} */ a, snap = false) {
-      if (frameLock || heldTilt !== null || !Number.isFinite(a)) return;
-      want.tilt = clamp(want.tilt + a, TILT_MIN, TILT_MAX);
+      if (tiltHeld() || !Number.isFinite(a)) return;
+      want.tilt = clamp(want.tilt + a, tiltLow, TILT_MAX);
       if (snap || reduced) snapTo(['tilt']);
     },
     /** Hold the tilt at this angle (a glide; no hand tilts it meanwhile), or null to let it go. */
     lockTilt(/** @type {number | null} */ a) {
-      heldTilt = a === null || !Number.isFinite(a) ? null : clamp(a, TILT_MIN, TILT_MAX);
-      const to = heldTilt ?? (frameLock ? TILT_START : null);
+      heldTilt = Number.isFinite(a) ? clamp(/** @type {number} */ (a), TILT_MIN, TILT_MAX) : null;
+      const to = heldTilt ?? (frameLock && !tiltFree ? TILT_START : null);
       if (to === null) return;
       want.tilt = to;
       if (reduced) snapTo(['tilt']);
@@ -145,7 +166,7 @@ export function createCameraRig({ land = [], groundAt = () => 0, reduced = false
     /** Look at a point of the map, at a distance if given: a glide. It is a pan, so "back to cat" lets it go. */
     lookAtPoint(/** @type {number} */ x, /** @type {number} */ z, /** @type {number | undefined} */ dist = undefined) {
       if (!Number.isFinite(x) || !Number.isFinite(z)) return;
-      if (dist !== undefined && Number.isFinite(dist)) want.dist = clamp(dist, near, far);
+      if (Number.isFinite(dist)) want.dist = clamp(/** @type {number} */ (dist), near, far);
       const l = lookOf(want);
       want.px = x - l.bx; want.pz = z - l.bz;
       keepOnLand();

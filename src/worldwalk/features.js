@@ -21,7 +21,7 @@
 /**
  * What a feature is given. `scene` is the only way to the picture (sceneapi.js). `reduced` is reduced motion (read it each
  * time), `lite` a slow device (render/adaptive.js's lite rung or below), `now` the clock (a test or a picture page gives its
- * own), `redraw` asks for one render after a change made outside tick.
+ * own), `redraw` asks for one render after a change made outside tick, `sound` plays one of the game's own (main.js onMapSound).
  * @typedef {{
  *   scene: import('./sceneapi.js').WorldSceneApi,
  *   root: HTMLElement, view: HTMLElement, stopsEl: HTMLElement,
@@ -33,11 +33,12 @@
  *   storage: Storage,
  *   visit: (id: string) => void,
  *   showCard: (id: string) => void,
- *   redraw: () => void }} FeatureCtx
+ *   redraw: () => void,
+ *   sound?: (kind: string) => void }} FeatureCtx
  */
 /** @typedef {() => Promise<(ctx: FeatureCtx) => Feature>} FeatureLoader */
 
-const warn = (/** @type {string} */ what, /** @type {unknown} */ err) => console.warn(`Whisker Walk: a world map extra ${what}`, err);
+const warn = (/** @type {unknown} */ err) => console.warn('Whisker Walk: map extra failed', err);
 
 /** Many features as one. A feature that throws is dropped, so one broken extra never stops the map. @param {Feature[]} list */
 export function composeFeatures(list) {
@@ -46,7 +47,7 @@ export function composeFeatures(list) {
   const each = (call) => {
     for (const f of [...live]) {
       try { call(f); } catch (err) {
-        warn('failed and was switched off', err);
+        warn(err);
         live.splice(live.indexOf(f), 1);
         try { f.dispose?.(); } catch { /* gone */ }
       }
@@ -109,11 +110,10 @@ export function createFeatureHost({ loaders = featureLoaders(), idle = whenIdle,
       if (!one.size) return;
       all.push(f);
       ctx.redraw();
-    } catch (err) { warn('could not start', err); }
+    } catch (err) { warn(err); }
   };
   return {
     get size() { return all.size; },
-    get started() { return started; },
     /** @param {FeatureCtx} ctx */
     start(ctx) {
       if (started || disposed) return;
@@ -126,6 +126,6 @@ export function createFeatureHost({ loaders = featureLoaders(), idle = whenIdle,
     intents: all.intents,
     attach() { attached = true; all.attach(); },
     detach() { attached = false; all.detach(); },
-    dispose() { disposed = true; attached = false; all.dispose(); },
+    dispose() { disposed = true; all.dispose(); },
   };
 }
