@@ -1,0 +1,10 @@
+/* The round buttons on the world map (controls.js): bottom left, because the place card stands at the right (card.css). */
+.wwm-ctl { position: absolute; left: 8px; bottom: 8px; z-index: 2; display: grid; grid-template-areas: 'back .' 'in higher' 'out lower'; gap: 6px; }
+.wwm-round { display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; padding: 0; border-radius: 50%; border: 1.5px solid #5b6c88; background: rgba(28, 36, 49, .85); color: #f1e0c2;
+  font: inherit; font-size: 22px; font-weight: 700; line-height: 1; box-shadow: 0 2px 6px rgba(0, 0, 0, .35); cursor: pointer; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.wwm-round:hover { background: rgba(28, 36, 49, .95); }
+.wwm-round[aria-disabled='true'] { opacity: .4; cursor: default; }
+.wwm-round:focus-visible, body.pad-focus .wwm-round:focus { outline: 3px solid #fff; outline-offset: 2px; }
+.wwm-ctl[hidden], .wwm-round[hidden] { display: none; }
+/* a narrow screen: the card spans the bottom, so the buttons step up to the top while it is open */
+@media (max-width: 759px) { .wwm.has-card .wwm-ctl { top: 8px; bottom: auto; } }

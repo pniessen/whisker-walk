@@ -262,7 +262,7 @@ function landLook(/** @type {JobKit} */ k) {
   if (!cam || !k.glance) return;
   if (k.reduced) { k.glance([LAND_VIEW]); return; }
   const d = cam.getWorldDirection ? cam.getWorldDirection(new THREE.Vector3()) : { x: 0, y: 0, z: -1 };
-  k.glance([LAND_VIEW, LAND_VIEW, LAND_VIEW, { x: cam.position.x, y: cam.position.y, z: cam.position.z, lookX: cam.position.x + d.x * 8, lookY: cam.position.y + d.y * 8, lookZ: cam.position.z + d.z * 8 }]);
+  k.glance([LAND_VIEW, LAND_VIEW, LAND_VIEW], { x: cam.position.x, y: cam.position.y, z: cam.position.z, lookX: cam.position.x + d.x * 8, lookY: cam.position.y + d.y * 8, lookZ: cam.position.z + d.z * 8 });
 }
 function updateMoves(/** @type {MovesState} */ f, /** @type {number} */ dt) {
   const { k, h, g, b } = f;

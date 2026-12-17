@@ -283,7 +283,7 @@ export function createGreenhouseLife(ctx) {
   let canOffered = false;
   let arrivedSaid = false;
   let allWatered = false;
-  let target = /** @type {{ kind: string, line: string, pot?: (typeof pots)[number] } | null} */ (null); // what the action button would do now: { kind, pot? }
+  let target = /** @type {{ kind: string, line: string, pot?: (typeof pots)[number], run?: () => unknown } | null} */ (null); // what the action button would do now: { kind, pot? }
 
   // a job done: pays AWARDS.greenhousejob once a walk (the walk's own once-a-walk rule: a resumed walk keeps it), counts its journal page when paid, and its line is the toast
   function jobDone(job, page, key, label) {
@@ -295,19 +295,26 @@ export function createGreenhouseLife(ctx) {
   const wateredCount = () => pots.filter((p) => p.watered).length;
   const thirstyNear = (pos) => pots.find((p) => !p.watered && dist(pos, p.sp) < POT_R);
 
+  function makeFind(/** @type {string | null} */ here, /** @type {{ x: number, y: number, z: number } | null} */ catPos) { // a find made: by standing still in its zone (update), or by E at its star (cues.offer)
+    if (!here || disposed || found.has(here)) return;
+    found.add(here); withLocalUuids('greenhouse-cues', () => cues.setFound([here]));
+    if (log && progression) noteGreenhouseFind(here, { log, progression });
+    if (here === 'butterfly') butterflies?.land(catPos); else if (pops[here]?.mesh) { pops[here].at = clock; pops[here].mesh.visible = true; }
+  }
   function decide(catPos) {
-    if (disposed || !catPos || quiet) return null;
+    if (disposed || !catPos) return null;
+    const star = cues.offer(catPos), look = star ? { kind: 'look', line: star.line, run: star.run } : null; // E by a find's star says what it does, when the jobs here have nothing for the button
+    if (quiet) return look;
     if (gates.seeds.free() && seedState === 'looking' && seeds >= SEEDS && dist(catPos, P.POTTING.tray) < TRAY_R) return { kind: 'sow', line: phrase('greenhouse.seed.prompt') };
-    if (!gates.water.free()) return null;
-    if (held) {
-      const p = thirstyNear(catPos);
-      if (p) return { kind: 'water', pot: p, line: phrase('greenhouse.water.prompt') };
-    } else if (!allWatered && dist(catPos, can.position) < CAN_R) return { kind: 'can', line: phrase('greenhouse.can.prompt') };
-    return null;
+    if (!gates.water.free()) return look;
+    const p = held ? thirstyNear(catPos) : null;
+    if (p) return { kind: 'water', pot: p, line: phrase('greenhouse.water.prompt') };
+    if (!held && !allWatered && dist(catPos, can.position) < CAN_R) return { kind: 'can', line: phrase('greenhouse.can.prompt') };
+    return look;
   }
 
   // the finds' on-ground cue: gold motes at each find not yet made (this walk's, or any earlier walk's)
-  const cues = withLocalUuids('greenhouse-cues', () => createFindCues({ scene, ground, quality: ctx.quality, reducedMotion }));
+  const cues = withLocalUuids('greenhouse-cues', () => createFindCues({ scene, ground, quality: ctx.quality, reducedMotion, look: (/** @type {string} */ id) => makeFind(id, spot) }));
   const alreadyFound = () => Object.keys(P.GREENHOUSE_FIND_ZONES).filter((id) => log?.count?.(greenhouseFindKey(id)) > 0);
   withLocalUuids('greenhouse-cues', () => cues.setFound(alreadyFound()));
 
@@ -343,6 +350,7 @@ export function createGreenhouseLife(ctx) {
       if (!target || disposed) return null;
       const t = target;
       target = null;
+      if (t.kind === 'look') { t.run?.(); return t.kind; }
       if (!(t.kind === 'sow' ? gates.seeds : gates.water).take()) return null;
       if (t.kind === 'sow') {
         seedState = 'sown';
@@ -407,14 +415,7 @@ export function createGreenhouseLife(ctx) {
         restAt.was = resting;
         spot.x = catPos.x; spot.y = catPos.y; spot.z = catPos.z;
         spot.rest = session?.rest ?? null;
-        const here = findAt(spot);
-        if (here && !found.has(here)) {
-          found.add(here);
-          withLocalUuids('greenhouse-cues', () => cues.setFound([here]));
-          if (log && progression) noteGreenhouseFind(here, { log, progression });
-          if (here === 'butterfly') butterflies?.land(catPos);
-          else if (pops[here]?.mesh) { pops[here].at = clock; pops[here].mesh.visible = true; }
-        }
+        makeFind(findAt(spot), catPos);
         // the packets: walking to one picks it
         for (let i = 0; i < packets.length; i++) {
           const m = packets[i];
