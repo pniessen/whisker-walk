@@ -19,6 +19,7 @@ const { AREA_LOADERS } = await import('../src/world/areas.js');
 const { JOB_PLACES } = await import('../src/jobs/jobflag.js');
 const { flood } = await import('./helpers/errandflood.js');
 const { memStorage } = await import('./helpers/walkharness.js');
+const { createCueErrands } = await import('../src/errands/cueerrands.js');
 const { buildCat } = await import('../src/cat/model.js');
 const { animateCat } = await import('../src/cat/animator.js');
 const { ROLE_RULES } = await import('../src/catrole.js');
@@ -214,5 +215,62 @@ describe.each(Object.keys(PREY))('the patch of %s', (place) => {
       expect(isWadeableAt(area, x, z), `the way at ${x.toFixed(1)}, ${z.toFixed(1)}`).toBe(true);
     }
     expect(ground.sameLevel(spot.x, spot.z, spot.to.x, spot.to.z)).toBe(true);
+  });
+});
+
+// The "take me" star says taking it starts something new on this walk (clarity review of 2026-12-10, finding 6).
+describe('the "take me" star on the grass, with the cue language on', () => {
+  function cued() {
+    setCuesForced(true);
+    const scene = new THREE.Scene();
+    const log = createDiscoveryLog(createProgression(memStorage()));
+    const cat = new THREE.Object3D();
+    cat.position.set(-5, 0, 0);
+    const session = { cat, job: { active: false, busyOwn: false }, glimpseHold: false };
+    const state = { stalking: true };
+    const e = S.createStalkErrand({ scene, spot: SPOT, ground: FLAT_GROUND, area: AREA, cat, log, blocked: () => session.job.active || session.job.busyOwn, player: () => state });
+    const cue = createCueErrands(session, { stalk: e }, { scene, ground: FLAT_GROUND, log });
+    const step = (x, dt = 0.1) => { cat.position.set(x, 0, 0); e.update(dt); cue.update(dt); };
+    const stars = () => scene.children.filter((o) => o.name === 'cue:twinkle').length;
+    const finish = () => {
+      step(0); step(0);
+      for (let x = 0; x <= 7 && e.state !== 'done'; x += 0.16) step(x);
+    };
+    return { e, session, step, stars, finish, dispose: () => { cue.dispose(); e.dispose(); } };
+  }
+
+  it('is gone once the stalk is done and has rested back to idle; the stalk can still be done again', () => {
+    const r = cued();
+    r.step(-5);
+    expect(r.stars()).toBe(1);
+    r.finish();
+    expect(r.e.state).toBe('done');
+    r.step(-5, REST_S + 0.1);
+    r.step(-5);
+    expect(r.e.state).toBe('idle');
+    expect(r.stars()).toBe(0);
+    r.step(0); // touching the grass again starts it as before
+    expect(r.e.state).toBe('running');
+    r.dispose();
+  });
+
+  it.each(['active', 'busyOwn'])('is hidden during a job (%s) and is back when the job ends', (flag) => {
+    const r = cued();
+    r.step(-5);
+    r.session.job[flag] = true;
+    r.step(-5);
+    expect(r.stars()).toBe(0);
+    r.session.job[flag] = false;
+    r.step(-5);
+    expect(r.stars()).toBe(1);
+    r.dispose();
+  });
+
+  it("is hidden during a job's opening glimpse too", () => {
+    const r = cued();
+    r.session.glimpseHold = true;
+    r.step(-5);
+    expect(r.stars()).toBe(0);
+    r.dispose();
   });
 });

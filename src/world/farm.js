@@ -1,4 +1,4 @@
-import * as b from './builder.js';
+import * as b from './builder.js'; import { tread } from './water.js';
 import { solidWalls } from './solidwalls.js';
 import { createWater, PARK_POND_LOOK } from '../render/water.js';
 import { addTrails } from './pathribbon.js';
@@ -14,6 +14,7 @@ import { farmBeautyParts } from './farmbeauty.js';
 import { addSteps, addNest } from './trialsteps.js';
 import { addDadShow } from './dadshow.js';
 import { createFarmSmoke } from './farmsmoke.js';
+import { createFarmVane } from './farmvane.js';
 
 // =============================================================================
 // Appletree Farm (docs/superpowers/specs/2026-11-18-farm-design.md), step 1:
@@ -69,7 +70,7 @@ const rect = (minX, maxX, minZ, maxZ) => Object.freeze({ minX, maxX, minZ, maxZ 
 const pt = (x, z, more) => Object.freeze({ x, z, ...more });
 
 // The jetty, as data, and the pond that carries it.
-export const JETTY = rect(-26.5, -21.2, 31.3, 32.7);
+export const JETTY = rect(-26.5, -21.2, 31.3, 32.7); tread(JETTY, 0.12); // its boards' tops
 export const POND = Object.freeze({ id: 'pond', kind: 'circle', x: -29, z: 32, r: 7, shallow: 1.5, decks: Object.freeze([JETTY]) });
 
 // Where things stand. Buildings are [centre x, centre z, yaw]; a yaw of
@@ -403,7 +404,7 @@ export function build(scene, { water = {}, wind, gateEnds = [] } = /** @type {an
   addDadShow(scene, 'painted', [GOAT_STAND_AT.x, 0.85, GOAT_STAND_AT.z + 0.79, 0]); // a painted board on the goats' stand
 
   // --- the goat paddock's rocks ------------------------------------------------------------
-  for (const [x, z] of [[GOAT_ROCK_AT.x, GOAT_ROCK_AT.z], [-34.2, -25.4], [-33.6, -28.6], [-27.2, -31.5]]) scene.add(b.rock(x, z));
+  for (const [x, z] of [[GOAT_ROCK_AT.x, GOAT_ROCK_AT.z], [-34.2, -25.4], [-33.6, -28.6], [-27.2, -31.5]]) { scene.add(b.rock(x, z)); colliders.push({ x, z, r: 0.45, rock: true }); }
 
   // --- the paddock fence run (the Fence Runner trial, src/trials/courses/farm.js) --------------------------------------
   // Four posts along the paddock's outer north fence a stride apart, all 1.2 m up, and a fifth 5 m on past the last, level with it, with an egg on it:
@@ -445,7 +446,7 @@ export function build(scene, { water = {}, wind, gateEnds = [] } = /** @type {an
   for (const [x, z] of [[-22.8, 12.6], [-16.8, 0.6], [5, 43.2], [-5, 43.2], [-13, 13.6], [23.4, 19], [31, 10.5], [38.5, -22]]) {
     scene.add(b.flowerPatch(x, z, { wind }));
   }
-  for (const [x, z] of [[-40, 36], [41, -38], [-21, -38.5], [23.6, -9.5]]) scene.add(b.rock(x, z));
+  for (const [x, z] of [[-40, 36], [41, -38], [-21, -38.5], [23.6, -9.5]]) { scene.add(b.rock(x, z)); colliders.push({ x, z, r: 0.45, rock: true }); }
 
   // Fence tops for a Sure Claws cat: one on each field fence and the front fence.
   clawPerches.push(
@@ -472,6 +473,7 @@ export function build(scene, { water = {}, wind, gateEnds = [] } = /** @type {an
       { x0: shedFront, x1: 20.5, z0: 0.5, z1: 6.5, y1: 2 },
       { x0: shedFront, x1: 20.5, z0: 9.5, z1: 15.5, y1: 2 },
     ]),
+    floors: [{ x0: JETTY.minX, x1: JETTY.maxX, z0: JETTY.minZ, z1: JETTY.maxZ, top: parts.JETTY_Y }], // her paws on the jetty's boards (src/floors.js)
     bounds: { ...FARM_BOUNDS },
     spawn: { x: SPAWN.x, z: SPAWN.z },
     boxes,
@@ -622,9 +624,10 @@ export const FARMHOUSE_SMOKE_AT = Object.freeze({ ...world(FARMHOUSE_AT, EAST, C
 /** @param {{ quiet: boolean, nest: boolean }} jobFlags @param {{ scene?: import('three').Scene, reducedMotion?: boolean, dusk?: boolean, tier?: import('./farmsmoke.js').Tier | null }} [walk] */
 function farmLife(jobFlags, { scene, reducedMotion, dusk, tier } = {}) {
   const smoke = scene ? createFarmSmoke(scene, FARMHOUSE_SMOKE_AT, { reducedMotion, dusk, tier }) : null;
+  const vane = scene ? createFarmVane(scene, BARN_AT, { reducedMotion, tier }) : null;
   return {
-    update(/** @type {number} */ _dt, /** @type {number} */ t) { smoke?.update(t); },
-    dispose() { smoke?.dispose(); },
+    update(/** @type {number} */ _dt, /** @type {number} */ t) { smoke?.update(t); vane?.update(t); },
+    dispose() { smoke?.dispose(); vane?.dispose(); },
     jobQuiet(/** @type {boolean} */ on) { jobFlags.quiet = on; jobFlags.nest = on; },
   };
 }

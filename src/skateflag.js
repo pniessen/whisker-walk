@@ -1,12 +1,12 @@
-// The skateboard's switch: ?skate=1 (or a test's setSkate(true)). OFF by default. Read at call time, never at import. With it off nothing of src/skate/ is ever fetched.
+// The skateboard's switch. ON for everyone (the owner's yes, 2026-12-10); ?skate=0 (or a test's setSkate(false)) turns it off for one page load. Read at call time,
+// never at import. With it off nothing of src/skate/ is ever fetched.
 /** @type {boolean | null} */ let forced = null;
 export function skateOn() {
   if (forced !== null) return forced;
   try {
-    const search = globalThis.location?.search;
-    return typeof search === 'string' && new URLSearchParams(search).get('skate') === '1';
+    return new URLSearchParams(globalThis.location?.search ?? '').get('skate') !== '0';
   } catch {
-    return false;
+    return true;
   }
 }
 /** For tests and harness pages: true or false forces it, null goes back to the address bar. */

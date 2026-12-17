@@ -29,6 +29,7 @@ const TRAIL_SECONDS = 10;
 const HEAD_SECONDS = 1.5;
 const NEAR_ITEM = 2.5; // metres past a step's zone at which the next step's item counts as lying "there"
 const RECEIVER = 3; // metres past the delivery zone to look for whoever receives
+const GLINTS = Object.freeze({ 'key-glint': undefined, 'glasses-glint': 0.8 }); // a step effect's own glints, and their size (none: a Twinkle's own)
 const REACT = 12; // metres: how far a character may be and still answer a finished step
 const HELD_SIZE = 0.9; // metres: a carried object is drawn at least this big (less is hidden behind her head)
 const HELD_MOST = 2.4; // times its own size, at most
@@ -122,17 +123,17 @@ function nearestActor(/** @type {Map<string, Actor> | undefined} */ actors, /** 
 const hasRings = (/** @type {Step} */ s) => [...(s.fx ?? []), ...(s.beacon.fx ?? [])].some((n) => n === 'callring' || n === 'beckon');
 
 // The stand-in for the job sparkle: every mark of the cue language is drawn here, from the step's state, and an ending's celebration is never a gold star.
-// One thing is the step effect's to say: the glint that rides on a carried thing ('key-glint', docksacts.js: it shows from behind her) is a small Twinkle.
+// One thing is the step effect's to say: the glint that rides on a carried thing ('key-glint', docksacts.js: it shows from behind her; 'glasses-glint', larger, lighthouseacts.js) is a Twinkle.
 /** @returns {ReturnType<typeof import('./sparkle.js').createSparkle>} the same shape, so live.js takes either */
 function quietSparkle(/** @type {SceneLike} */ scene, /** @type {boolean} */ reduced) {
   let star = /** @type {ReturnType<typeof twinkle> | null} */ (null);
   const drop = () => { star?.dispose(); star = null; };
   return {
     show(id, at) {
-      if (id !== 'key-glint') return;
-      if (!star) { star = twinkle(at, { reduced, job: true }); scene.add(star.obj); } else star.move(at);
+      if (!(id in GLINTS)) return;
+      if (!star) { star = twinkle(at, { reduced, job: true, size: GLINTS[/** @type {keyof typeof GLINTS} */ (id)] }); scene.add(star.obj); } else star.move(at);
     },
-    hide(id) { if (id === 'key-glint') drop(); },
+    hide(id) { if (id && id in GLINTS) drop(); },
     pulse() {},
     update(dt) { star?.update(dt); },
     dispose: drop,
@@ -176,14 +177,14 @@ export function createCueJob(/** @type {{ scene: SceneLike, reduced?: boolean }}
     const caller = () => (step.kind === 'hunt' ? null : callerOf(k, step, handle));
     const watching = handle?.actors.get(step.watcher?.actor?.who ?? '');
     const ringAt = () => { const a = caller(), g = a?.group; return g && a !== watching && g.visible !== false && flat(g.position, now.goal) <= RING_NEAR ? g.position : null; };
-    const rings = hasRings(step) ? null : callRings(ringAt, { reduced, job: true });
+    const rings = hasRings(step) ? null : callRings(ringAt, { reduced, job: true, soft: recipe.place === 'river' });
     if (rings) k.scene.add(rings.obj);
     const dropTrail = () => { trail?.dispose(); trail = null; };
     const ev = { event: false, paused: false }; // what h.update is told each frame
     const drawTakes = (/** @type {number} */ dt, /** @type {Pt} */ cat) => {
       for (let n = 0; n < now.take.length; n++) {
         const p = now.take[n];
-        if (!stars[n]) { stars[n] = twinkle(p, { reduced, job: true }); k.scene.add(stars[n].obj); }
+        if (!stars[n]) { stars[n] = twinkle(p, { reduced, job: true, tag: { cls: 1, task: recipe.id, next: n === 0 } }); k.scene.add(stars[n].obj); }
         stars[n].obj.position.set(p.x, (p.y ?? 0) + STAR_LIFT, p.z);
         stars[n].update(dt, cat);
       }
@@ -197,7 +198,7 @@ export function createCueJob(/** @type {{ scene: SceneLike, reduced?: boolean }}
         head: () => { k.session.notice = { at: { x: now.goal.x, y: (now.goal.y ?? 0) + 0.5, z: now.goal.z }, until: k.now() + HEAD_SECONDS, kind: 'perk' }; },
         pillar: (on) => {
           col?.dispose(); col = null;
-          if (on) { col = pillar(now.goal); k.scene.add(col.obj); col.update(0, k.session.cat.position); }
+          if (on) { col = pillar(now.goal, { tag: { cls: 1, next: true } }); k.scene.add(col.obj); col.update(0, k.session.cat.position); }
         },
         trail: () => {
           dropTrail();
@@ -274,7 +275,7 @@ export function createTroubleRings(/** @type {{ scene: SceneLike, reduced?: bool
     show(/** @type {string} */ id, /** @type {Pt} */ at) {
       drop(id);
       const p = { x: at.x, y: at.y ?? groundY?.(at.x, at.z) ?? 0, z: at.z };
-      const r = callRings(() => p, { reduced });
+      const r = callRings(() => p, { reduced, soft: id.startsWith('river-'), tag: { cls: 4 } });
       scene.add(r.obj);
       shown.set(id, r);
     },

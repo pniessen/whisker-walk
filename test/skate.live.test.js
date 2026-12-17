@@ -1,6 +1,6 @@
 // The skateboard on a walk (src/skate/boardlive.js) over the real built Neighborhood, with a stand-in session, cat, player and camera: the prompts, getting on and off,
 // everything that sets her down, and "she can always get off" over every reachable cell of the rideable ground. The switch (src/skateflag.js) is checked here too.
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import * as THREE from 'three';
 import { canvasStub } from './helpers/growriver.js';
 import { floodFrom } from './helpers/flood.js';
@@ -22,6 +22,8 @@ const walkable = (x, z) => isWalkableAt(area, x, z);
 const spawnFlood = floodFrom(area, area.spawn, walkable);
 const onFoot = (p) => walkable(p.x, p.z) && spawnFlood.reachesWithin(p.x, p.z, 0.8);
 let live = null;
+// A phone has body.touch-mode (src/profile.js): the tricks line names the buttons on it, and the keys and the pad otherwise.
+const setPhone = (/** @type {boolean} */ on) => { document.body = { classList: { contains: (/** @type {string} */ c) => on && c === 'touch-mode' } }; };
 
 function rig({ people = [] } = {}) {
   const cat = new THREE.Object3D();
@@ -50,7 +52,7 @@ const offAndFree = (r) => {
   expect(onFoot(r.cat.position), JSON.stringify(r.cat.position)).toBe(true);
 };
 
-beforeEach(() => { live?.dispose(); live = null; });
+beforeEach(() => { live?.dispose(); live = null; setPhone(false); });
 
 describe('on and off', () => {
   it('offers the board near it only, and "Hop off" while riding', () => {
@@ -222,12 +224,17 @@ describe('on and off', () => {
 
 describe('the switch', () => {
   const life = { update() {}, dispose() {} };
-  it('off by default: the place\'s life is untouched', () => {
+  const at = (search, fn) => { vi.stubGlobal('location', { search }); try { setSkate(null); fn(); } finally { vi.unstubAllGlobals(); vi.stubGlobal('document', canvasStub); } };
+  it('on for everyone: with nothing in the address, with other switches, and with the old ?skate=1', () => {
+    for (const search of ['', '?x=1', '?skate=1']) at(search, () => expect(skateOn(), search).toBe(true));
     setSkate(null);
+    expect(skateOn()).toBe(true); // no address at all
+  });
+  it('?skate=0 turns it off: the place\'s life is untouched', () => at('?skate=0', () => {
     expect(skateOn()).toBe(false);
     expect(withSkate(life, { areaId: 'neighborhood', areaData: area, scene, player: {} })).toBe(life);
     expect(area.life({ scene: new THREE.Scene(), player: {} }).promptAt).toBeUndefined();
-  });
+  }));
   it('on: the Neighborhood\'s life offers the board once its lazy file has come, and takes it away at the end', async () => {
     setSkate(true);
     const cat = new THREE.Object3D();
@@ -243,6 +250,47 @@ describe('the switch', () => {
     place.dispose();
     expect(session.fair).toEqual({});
     setSkate(null);
+  });
+});
+
+// The touch buttons' words while she rides (touchui.js takes them off the bus as 'skate:buttons'): riding sends them, every way off sends null.
+describe('the touch buttons while she rides', () => {
+  let sent = /** @type {unknown[]} */ ([]);
+  let unsub = () => {};
+  beforeEach(() => { sent = []; unsub = bus.on('skate:buttons', (w) => sent.push(w)); });
+  afterEach(() => unsub());
+  it('riding sends the jump, kickflip and spin words from the phrase list; getting off sends null', () => {
+    const r = rig();
+    r.hopOn();
+    expect(sent).toEqual([{
+      pounce: { label: SKATE_LINES['skate.btn.jump'], name: SKATE_LINES['skate.name.jump'] },
+      meow: { label: SKATE_LINES['skate.btn.kickflip'], name: SKATE_LINES['skate.name.kickflip'] },
+      camera: { label: SKATE_LINES['skate.btn.spin'], name: SKATE_LINES['skate.name.spin'] },
+    }]);
+    expect(sent[0]).toMatchObject({ pounce: { label: 'jump', name: 'Jump' }, meow: { label: 'kickflip', name: 'Kickflip' }, camera: { label: 'spin', name: 'Spin' } });
+    expect(live.promptAt(r.cat.position)).toBe('Hop off');
+    live.interact();
+    expect(sent.at(-1)).toBe(null);
+    expect(sent).toHaveLength(2);
+  });
+  it('a fight takes her off and the walk\'s words come back', () => {
+    const r = rig();
+    r.hopOn();
+    r.session.fight = {};
+    r.tick();
+    offAndFree(r);
+    expect(sent.at(-1)).toBe(null);
+  });
+  it('a walk that ends while she rides gives the words back', () => {
+    const r = rig();
+    r.hopOn();
+    live.dispose();
+    live = null;
+    expect(sent.at(-1)).toBe(null);
+  });
+  it('a walk that never had her on a board sends nothing', () => {
+    rig();
+    expect(sent).toEqual([]);
   });
 });
 
@@ -263,11 +311,26 @@ describe('the tricks on a walk', () => {
     }
     return seen;
   }
+  it('on a phone the line names the buttons on screen; with keys or a pad it names those', () => {
+    const said = (/** @type {boolean} */ phone) => {
+      setPhone(phone);
+      const lines = [];
+      const off = bus.on('discovery', (e) => { if (e.key === 'skate-tricks') lines.push(e.label); });
+      rolling(rig());
+      off();
+      return lines;
+    };
+    expect(said(true)).toEqual([SKATE_LINES['skate.tricks']]);
+    expect(said(false)).toEqual([SKATE_LINES['skate.tricks.keys']]);
+    expect(SKATE_LINES['skate.tricks']).toMatch(/jump, kickflip and spin buttons/);
+    expect(SKATE_LINES['skate.tricks.keys']).toMatch(/Space or A jumps, V or B flips, C or Y spins/);
+  });
   it('the jump, meow and camera buttons are the ollie, the kickflip and the spin; she lands riding', () => {
     const lines = [];
     const off = bus.on('discovery', (e) => { if (e.key === 'skate-tricks') lines.push(e.label); });
     let landed = 0;
     const offLand = bus.on('pounce:land', () => { landed++; });
+    setPhone(true);
     const r = rig();
     rolling(r);
     expect(lines).toEqual([SKATE_LINES['skate.tricks']]);
@@ -328,5 +391,81 @@ describe('the tricks on a walk', () => {
     expect(seen.headings.every((h) => Math.abs(h - yaw) < 1e-9)).toBe(true);
     expect(Math.abs(r.cat.rotation.y - yaw)).toBeCloseTo(Math.PI, 5);
     expect(air(r, () => r.session.fair.trick('flip')).roll).toBe(0);
+  });
+});
+
+describe('every way off the board leaves no riding pose and no lean', () => {
+  const person = { x: 3, z: -2, r: 0.4 };
+  const until = (r) => { for (let i = 0; i < 300 && live.riding; i++) r.tick(); };
+  const press = (r) => { live.promptAt(r.cat.position); live.interact(); };
+  const flag = (key, value) => (r) => { r.session[key] = value; r.tick(); };
+  const EXITS = {
+    'the Hop off button': press,
+    'the edge of the hard ground': (r) => { r.push(1, 0); until(r); },
+    'a fight starting': flag('fight', {}),
+    'a chase': flag('chasing', {}),
+    'a scare': flag('freezeTime', 1),
+    'a crossing': flag('traversal', { busy: true }),
+    'a gate (walking on)': flag('walkingOn', {}),
+    'something else perching her': flag('perched', {}),
+    'something else moving her': (r) => { r.cat.position.set(20, 0, 20); r.tick(); },
+    'the walk ending, or leaving the place (dispose)': () => { live.dispose(); },
+  };
+  const gone = (r, deck) => {
+    expect(r.cat.userData.rideDo).toBeUndefined();
+    expect(r.session.rideTilt).toBe(null);
+    expect([r.cat.rotation.x, r.cat.rotation.z]).toEqual([0, 0]);
+    expect(Math.abs(deck.rotation.z)).toBe(0);
+  };
+  /** Riding, in a carve, with a tail stop's lift on her as the walk draws it. */
+  const leaning = () => {
+    const r = rig();
+    r.hopOn();
+    r.push(0, 1);
+    for (let i = 0; i < 20; i++) r.tick();
+    r.push(0.35, 0.94);
+    for (let i = 0; i < 6; i++) r.tick();
+    expect(Math.abs(r.cat.rotation.z)).toBeGreaterThan(0.01);
+    expect(typeof r.cat.userData.rideDo).toBe('function');
+    r.cat.rotation.x = 0.1;
+    return r;
+  };
+  it.each(Object.keys(EXITS))('%s', (name) => {
+    const r = leaning();
+    const deck = live.boards[0].mesh.group.children[0];
+    EXITS[name](r);
+    gone(r, deck);
+  });
+  it('a bump', () => {
+    const r = rig({ people: [person] });
+    r.hopOn();
+    r.push(0, 1);
+    const deck = live.boards[0].mesh.group.children[0];
+    until(r);
+    expect(live.riding).toBe(false);
+    gone(r, deck);
+  });
+});
+
+describe('off the board on a slope', () => {
+  it('the lean eases from the deck\'s to the slope\'s, it does not snap', () => {
+    const ground = { flat: false, y: () => 0, gradient: (x, z, out) => { out.x = 0; out.z = -0.4; return out; } };
+    const cat = new THREE.Object3D();
+    const player = { perchY: 0 };
+    const s = { slopeTilt: undefined, rideTilt: null };
+    const hill = avatarSlopeTilt(ground, cat, player, s, 1 / 30).pitch; // as she hops on
+    expect(Math.abs(hill)).toBeGreaterThan(0.3);
+    s.rideTilt = { pitch: 0, roll: 0.1 };
+    for (let i = 0; i < 30; i++) expect(avatarSlopeTilt(ground, cat, player, s, 1 / 30)).toBe(s.rideTilt);
+    s.rideTilt = null;
+    let was = { pitch: 0, roll: 0.1 };
+    for (let i = 0; i < 120; i++) {
+      const now = { ...avatarSlopeTilt(ground, cat, player, s, 1 / 30) };
+      expect(Math.abs(now.pitch - was.pitch), `frame ${i}`).toBeLessThan(0.1);
+      expect(Math.abs(now.roll - was.roll), `frame ${i}`).toBeLessThan(0.05);
+      was = now;
+    }
+    expect(was.pitch).toBeCloseTo(hill, 2);
+    expect(was.roll).toBeCloseTo(0, 2);
   });
 });

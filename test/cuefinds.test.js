@@ -8,7 +8,8 @@ import { stubCanvasDocument } from './helpers/canvas.js';
 stubCanvasDocument({ measureText: 10 });
 
 const { CUE, setCuesForced } = await import('../src/cues.js');
-const { createTakeMarks, createFindMarks, createCueCollectibles, TAKE_RANGE } = await import('../src/cuetakes.js');
+const { createTakeMarks, createFindMarks, TAKE_RANGE } = await import('../src/cuetakes.js');
+const { createCueCollectibles } = await import('../src/cuecollectibles.js');
 const { createCueErrands, forgetKnownErrands } = await import('../src/errands/cueerrands.js');
 const { createSniffErrand } = await import('../src/errands/sniff.js');
 const { createRaceErrand } = await import('../src/errands/race.js');

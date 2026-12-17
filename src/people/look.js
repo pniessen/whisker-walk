@@ -104,6 +104,9 @@ export function personFor(/** @type {import('../types/people.js').PersonDef} */ 
     carry: def.carry ?? null, // what the right hand holds (src/people/carry.js; only when dressed by hand)
     facePaint: def.facePaint ?? null, // a cheek mark's colour
     seed: u(14), // the idle's own phase (never a roll; a pair's child: salt 20 + 15, see pairFor)
+    // winter things, only when a spot asks for them (Snowville)
+    ...(def.scarf === undefined ? {} : { scarf: def.scarf }),
+    ...(def.mittens === undefined ? {} : { mittens: def.mittens }),
   });
   look.dims = bodyDims(look);
   return look;

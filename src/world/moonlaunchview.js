@@ -8,6 +8,7 @@ import { bus } from '../events.js';
 import * as P from './moonplan.js';
 import * as M from './moonmission.js';
 import * as L from './moonlaunch.js';
+import { shimmerPuffs } from './moonlaunchscorch.js';
 
 /** @typedef {{ t0: number, real: boolean, demo: boolean, second: boolean, reduced: boolean, cd: ReturnType<typeof L.createCountdown> }} LaunchFlight */
 /** @typedef {{ x: number, y: number, z: number }} Vec3 */
@@ -117,8 +118,8 @@ export function paintFlight(v, pose, catPos, camera, w, near) {
         const a = s.alive ? s.alpha : 0;
         col.setXYZ(i, 0.82 * a, 0.83 * a, 0.86 * a);
       }
-      pos.needsUpdate = true;
-      col.needsUpdate = true;
+      shimmerPuffs(pos, col, puffs, pose?.phase, e, baseY); // (beauty MON-4) the heat over the pad while the engine burns
+      pos.needsUpdate = true; col.needsUpdate = true;
     }
   }
   // the countdown board: while a count is on, within sight
