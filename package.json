@@ -57,7 +57,7 @@
     "prettier": "^3.10.2",
     "three-mesh-bvh": "^0.10.0",
     "typescript": "^7.0.2",
-    "vite": "^8.4.1",
+    "vite": "^8.4.2",
     "vitest": "^4.1.12"
   },
   "allowScripts": {
