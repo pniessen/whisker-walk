@@ -580,7 +580,12 @@ describe('City Park — dappled light under the trees (PRK-2)', async () => {
     expect(area.colliders).toEqual(bare.area.colliders);
     expect(area.perches).toEqual(bare.area.perches);
     // the PRK-3 glints are in both builds but half as many on low: measure the dapple mesh alone
-    const own = (s) => triCount(s) - s.children.filter((o) => o.name === 'parkGlint').reduce((n, o) => n + o.geometry.index.count / 3, 0);
+    // also exclude parkPicnic (PRK-4) and parkGlint which aren't part of dapple
+    const own = (s) => {
+      const glintTris = s.children.filter((o) => o.name === 'parkGlint').reduce((n, o) => n + o.geometry.index.count / 3, 0);
+      const picnicTris = s.children.filter((o) => o.name === 'parkPicnic').reduce((n, o) => n + (o.geometry.index ? o.geometry.index.count / 3 : o.geometry.attributes.position.count / 3), 0);
+      return triCount(s) - glintTris - picnicTris;
+    };
     expect(own(scene) - own(bare.scene)).toBe(dappleSpots(dappleTrees(scene)).length * DAPPLE_TRIS);
   });
 
