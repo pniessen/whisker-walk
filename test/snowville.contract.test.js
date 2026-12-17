@@ -2366,6 +2366,72 @@ describe('Pocket and the Snow', async () => {
   });
 });
 
+// Owner, 2026-12-10 (play test): the villagers are the game's jointed people, no flake or puff swells up against the lens, and Tilly never stands as a white wall in front of her.
+describe('snowville villagers: jointed people, small near flakes, a see-through Tilly', async () => {
+  const THREE = await import('three');
+  const V = await import('../src/world/snowvillepeople.js');
+  const Near = await import('../src/world/snowvillenear.js');
+  const Night = await import('../src/world/snowvillenight.js');
+  const cam = () => { const c = new THREE.PerspectiveCamera(70, 16 / 9, 0.1, 300); c.position.set(0, 3, 30); c.lookAt(0, 0.6, 18); c.updateMatrixWorld(); return c; };
+  const walk = async (hour, secs = 20) => {
+    const scene = new THREE.Scene(); const people = V.createSnowvillePeople({ scene }); const camera = cam();
+    const night = Night.createNight({ scene, people, weather: { state: { hour }, night: 0 }, now: new Date(2026, 0, 15, hour) });
+    const cat = { x: 0, y: 0, z: 25 };
+    people.step(0, 0, cat, 0, camera); await people.ready; // (the people code is fetched on the first frame with a camera)
+    for (let t = 0; t < secs; t += 1 / 15) { night.step(1 / 15, t, cat); people.step(1 / 15, t, cat, 0, camera); }
+    return { scene, people, night };
+  };
+
+  it('nothing is built without a camera: the passes keep their sprite slots', () => {
+    const scene = new THREE.Scene(); const people = V.createSnowvillePeople({ scene });
+    people.step(0.1, 1, { x: 0, z: 0 }, 0, null);
+    expect(people.on).toBe(false); expect(scene.children).toHaveLength(0);
+  });
+
+  it('every outdoor villager is a jointed figure in a coat, hat, scarf and mittens, and no sprite figure is left', async () => {
+    const { scene, people, night } = await walk(11);
+    expect(people.people).toHaveLength(Object.keys(V.VILLAGERS).length);
+    for (const p of people.people) { expect(p.stats.joints).toBe(20); expect(p.look.top.kind).toBe('coat'); expect(p.look.hat?.kind).toBe('bobble'); expect(p.look.scarf).toBeDefined(); expect(p.look.mittens).toBeDefined(); expect(p.stats.farTris).toBeLessThanOrEqual(600); expect(p.stats.nearTris).toBeLessThanOrEqual(2800); }
+    for (const id of ['postman', 'shoveller', 'kid0', 'kid1', 'lamper', 'roller']) expect(scene.getObjectByName('snowville:person:' + id).visible, id).toBe(true);
+    // the atlas's person cell is 1: none of those slots is drawn
+    const g = night.points.geometry.attributes; let sprites = 0; for (let i = 0; i < g.aS.count; i++) if (g.aK.array[i] === 1 && g.aS.array[i] > 0) sprites++;
+    expect(sprites).toBe(0);
+    people.dispose(); night.dispose(); expect(scene.children).toHaveLength(0);
+  });
+
+  it('the villagers cost at most ten figures and six props, and throw no shadows', async () => {
+    const { scene, people, night } = await walk(11, 1);
+    night.dispose();
+    let meshes = 0; let tris = 0;
+    scene.traverse((o) => { if (!o.isMesh) return; meshes++; const g = o.geometry; tris += (g.index ?? g.getAttribute('position')).count / 3; expect(o.castShadow, o.name).toBe(false); });
+    expect(meshes).toBeLessThanOrEqual(16);
+    expect(tris).toBeLessThanOrEqual(10 * 2800 + 800);
+    people.dispose();
+  });
+
+  it('they go home at night', async () => {
+    const { scene } = await walk(23, 5);
+    for (const id of ['postman', 'shoveller', 'kid0', 'kid1', 'skater0', 'lighter']) expect(scene.getObjectByName('snowville:person:' + id).visible, id).toBe(false);
+  });
+
+  it('a flake near the lens fades out; far ones are whole; the patch keys its own program', () => {
+    expect(Near.nearLeft(1)).toBe(0); expect(Near.nearLeft(2.5)).toBe(0); expect(Near.nearLeft(4.5)).toBeCloseTo(0.5, 5); expect(Near.nearLeft(12)).toBe(1);
+    const a = Near.fadeNear(new THREE.PointsMaterial()); const b = new THREE.PointsMaterial(); expect(a.customProgramCacheKey()).not.toBe(b.customProgramCacheKey());
+    const sh = { vertexShader: 'void main() {\n#include <fog_vertex>\n}', fragmentShader: 'void main() {\n#include <opaque_fragment>\n}' }; a.onBeforeCompile(sh);
+    expect(sh.vertexShader).toContain('gl_PointSize *='); expect(sh.fragmentShader).toContain('diffuseColor.a *= vNear');
+  });
+
+  it('Tilly turns see-through between the camera and the cat, and solid again beside her', () => {
+    const c = { x: 0, z: 0 }; const cat = { x: 0, z: -5 };
+    expect(Near.inTheWay(c, cat, { x: 0.3, z: -2.8 })).toBe(true); expect(Near.inTheWay(c, cat, { x: 1.5, z: -1 })).toBe(true);
+    expect(Near.inTheWay(c, cat, { x: 3.5, z: -5 })).toBe(false); expect(Near.inTheWay(c, cat, { x: 0, z: -7 })).toBe(false);
+    const m = new THREE.MeshLambertMaterial(); for (let i = 0; i < 30; i++) Near.clearView(m, true, 1 / 30);
+    expect(m.opacity).toBeCloseTo(Near.SEE_THROUGH, 5); expect(m.transparent).toBe(true);
+    for (let i = 0; i < 30; i++) Near.clearView(m, false, 1 / 30);
+    expect(m.opacity).toBe(1); expect(m.transparent).toBe(false); expect(m.depthWrite).toBe(true);
+  });
+});
+
 // The animals as small 3D shapes (snowvillefauna.js, snowvillefaunalive.js): near her cat the flat sprite is hidden and a shape stands in its place.
 describe('the animals near her are shapes, not flat pictures', () => {
   const night = () => { const scene = new THREE.Scene(); const n = __night.createNight({ scene, weather: { state: { hour: 13 }, night: 0 } }); return { scene, n, f: __fauna.createFauna({ scene, night: n }) }; };
