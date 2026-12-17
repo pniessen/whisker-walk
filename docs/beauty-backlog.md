@@ -59,26 +59,26 @@ Top entries by score; ties broken by lower budget risk. Each entry's full brief 
 | 4 | ~~MKT-2~~ | done | H/S | Done 2026-12-05: Market string bulbs and lantern light pools at dusk |
 | 5 | ~~LGT-1~~ | 3.0 | H/S | ~~Lighthouse sea sparkle path and whitecaps~~ Done: section 8 |
 | 6 | ~~SEA-1~~ | 3.0 | H/S | Seaside tide-foam lines and wet-sand sheen (done 2026-12-05, section 8) |
-| 7 | MOR-1 | 3.0 | H/S | Moor heather drifts and gorse patches (vertex colour only) |
+| 7 | MOR-1 | 3.0 | H/S | Moor heather drifts and gorse patches (vertex colour only). Conflict, see `docs/reviews/2026-12-11-beauty-backlog-doc.md` finding 1: the tint is in `moordress.js` since `6ba4ba3c9`, yet the owner parked heather |
 | 8 | ~~RIV-1~~ | 3.0 | H/S | ~~River sparkle and foam round the stepping stones~~ Done: `riverbeauty.js` |
 | 9 | ~~FRM-1~~ | 3.0 | H/S | ~~Farm crop-row colour variation and field-edge wildflowers~~ Done: `farmbeauty.js` |
 | 10 | ~~ROF-1~~ | done | H/S | Done 2026-12-05: Rooftops warm window flicker (the smoke was already in `roofsair.js`) |
 | 11 | ~~GRN-1~~ | 3.0 | H/S | ~~Greenhouse condensation drops on the glass (no mesh)~~ Done: section 8 |
 | 12 | ~~HSE-1~~ | 3.0 | H/S | ~~Old House dust motes in window shafts~~ Done: `houseair.js` |
 | 13 | ~~PIN-1~~ | 3.0 | H/S | ~~Pines needle-litter ground and sun shafts~~ Done: section 8 |
-| 14 | GRG-1 | 3.0 | H/S | Gorge strata bands and wet streaks on rock walls (vertex/shader) |
+| 14 | ~~GRG-1~~ | done | H/S | ~~Gorge strata bands and wet streaks on rock walls~~ Done 2026-12-05: section 8 |
 | 15 | CMP-1 | 3.0 | H/S | Clan camp fire glow pool and drifting sparks (shared camp code) |
 | 16 | ~~DCK-1~~ | 2.0 | M/S | ~~Docks water glints and lamp reflections~~ Done: `docksbeauty.js` |
 | 17 | ~~DCK-2~~ | 2.0 | M/S | ~~Docks lantern light pools on planks at dusk~~ Done: `docksbeauty.js` |
-| 18 | PRK-2 | 2.0 | M/S | Park dappled light pools under trees |
-| 19 | NBH-3 | 2.0 | M/S | Street pavement wear, leaf litter, puddle sheen |
-| 20 | MKT-1 | 2.0 | M/S | Market cobble variation, chalk marks, puddles |
-| 21 | MKT-3 | 2.0 | M/S | Market awning pattern variety and hand-painted sign boards |
-| 22 | LGT-2 | 2.0 | M/S | Lighthouse thrift clumps and wind-bent grass sway |
+| 18 | ~~PRK-2~~ | done | M/S | ~~Park dappled light pools under trees~~ Done 2026-12-09 (#470): section 8 |
+| 19 | ~~NBH-3~~ | done | M/S | ~~Street pavement wear, leaf litter, puddle sheen~~ Done 2026-12-09 (#526): section 8 |
+| 20 | ~~MKT-1~~ | done | M/S | ~~Market cobble variation, chalk marks, puddles~~ Done 2026-12-09 (#495): section 8 |
+| 21 | ~~MKT-3~~ | done | M/S | ~~Market awning pattern variety~~ Done 2026-12-11 (#1235, `marketawnings.js`): section 8; the hand-painted sign boards were not part of it |
+| 22 | ~~LGT-2~~ | done | M/S | ~~Lighthouse thrift clumps and wind-bent grass sway~~ Done 2026-12-09 (#620): section 8 |
 | 23 | FRM-2 | 2.0 | M/S | Farm dusk window glows and lantern pools |
-| 24 | ROF-2 | 2.0 | M/S | Rooftops rooftop gardens and pot-plant clumps |
-| 25 | ROF-3 | 2.0 | M/S | Rooftops rain-puddle sheen and lamp pools |
-| 26 | HSE-2 | 2.0 | M/S | Old House cat-toy and scratch-wear story props |
+| 24 | ~~ROF-2~~ | done | M/S | ~~Rooftops rooftop gardens and pot-plant clumps~~ Done 2026-11-27 (`92544c0e3`): section 8 |
+| 25 | ~~ROF-3~~ | done | M/S | ~~Rooftops rain-puddle sheen~~ Done 2026-12-09 (#481): section 8 (lamp pools not part of it) |
+| 26 | ~~HSE-2~~ | done | M/S | ~~Old House cat-toy and scratch-wear story props~~ Done 2026-12-09 (#650): section 8 |
 | 27 | RIV-2 | 2.0 | M/S | River bank reed and lily clumps |
 | 28 | ~~PIN-2~~ | 2.0 | M/S | ~~Pines frost-tint ground patches~~ Done: section 5 |
 | 29 | ~~GRN-2~~ | 2.0 | M/S | ~~Greenhouse bloom colour variety on beds~~ Done already: section 8 |
@@ -86,16 +86,16 @@ Top entries by score; ties broken by lower budget risk. Each entry's full brief 
 | 31 | ~~SEA-2~~ | done | M/S | ~~Seaside towels, buckets and kite props~~ Done: section 8 |
 | 32 | ~~SEA-3~~ | done | H/S | Done 2026-12-05: Seaside warm low-sun sky band at dusk (section 8) |
 | 33 | ~~WDS-1~~ | 3.0 | H/S | ~~Woods dapple and moss colour variance (vertex colour only, geometry-free so not blocked)~~ Done: `woodsbeauty.js` |
-| 34 | MOR-2 | 1.5 | H/M | Moor cloud shadows sliding over the ground |
-| 35 | G-1 | 1.5 | H/M | Shared water sparkle shader (all water areas; touches shared files) |
-| 36 | GRG-2 | 2.0 | M/S | Gorge hanging ferns and vines in crevices |
+| 34 | ~~MOR-2~~ | done | H/M | ~~Moor cloud shadows sliding over the ground~~ Done 2026-12-09 (#463): section 8 |
+| 35 | G-1 | 1.5 | H/M | Shared water sparkle shader (all water areas; touches shared files). Still open (2026-12-11 review) |
+| 36 | ~~GRG-2~~ | done | M/S | ~~Gorge hanging ferns and vines in crevices~~ Done 2026-12-09 (#520): section 8 |
 | 37 | ~~MOR-3~~ | done | M/S | Done 2026-12-09: Moor waymark cairns and a ring of low standing stones (`moorbeauty.js`, under the 0.35 m low-prop ceiling); MOR-1 (heather, parked by the owner) and MOR-2 (a shader, H/M) not done |
 | 38 | ~~MKT-4~~ | done | M/S | ~~Market pigeons and crumbs~~ Done already: section 8 |
 | 39 | ~~REF-3~~ | 2.0 | M/S | ~~Reef wreck dressing, in the wreck stage chunk~~ Done: section 8 |
-| 40 | REF-4 | 2.0 | M/S | Reef lab dressing, in the lab stage chunk |
+| 40 | ~~REF-4~~ | done | M/S | ~~Reef lab dressing, in the lab stage chunk~~ Done 2026-12-09 (`799e25141`): section 8 |
 | 41 | ~~MON-1~~ | 2.0 | M/S | Moon hill-wing dressing, in the hill stage chunk (done 2026-12-09) |
 | 42 | ~~MON-2~~ | 2.0 | M/S | Moon rover-wing track marks and wear, in the rover stage chunk (done 2026-12-11) |
-| 43 | CRY-1 | 2.0 | M/S | Crystal glint twinkle shader (no mesh) |
+| 43 | ~~CRY-1~~ | done | M/S | ~~Crystal glint twinkle shader (no mesh)~~ Done 2026-12-09 (#638, `crystalglint.js`): section 8 |
 | 44 | ~~DEN-2~~ | done | M/S | ~~Den hanging herbs and wall marks~~ Done: `dendetail.js` (02c70ad4) |
 
 (Entries not listed above are lower scoring or blocked; see each area in section 5 and the blocked list in section 4. WDS-1 uses colour only, so the Woods triangle row does not block it.)
@@ -103,6 +103,8 @@ Top entries by score; ties broken by lower budget risk. Each entry's full brief 
 Passes that are **BLOCKED** are listed in section 4 and ranked last. Re-rank after every wave (section 6).
 
 ## 4. Measured headroom (all areas) and the BLOCKED list
+
+**2026-12-11 note:** `npm run headroom` now reads start-up 614.4 of 720, Moon stage A 52.7 of 65, Reef stage A 46.8 of 65 and Fair 74.2 of 110, so the Moon, Reef and Fair BLOCKED entries below are no longer blocked by size; see `docs/reviews/2026-12-11-beauty-backlog-doc.md`. The table itself is still the 2026-11-26 figures.
 
 kB gzipped, from `npm run build` on main 1b51b9e2 (2026-11-26). Meshes, casters, triangles: each area built through the `test/budget.test.js` counting function (`meshes/ceiling`, `casters/ceiling`, `triangles/ceiling`), measured today with a one-off copy of the test. The ceilings in the test rows are "measured +12%" rules, so a row can be re-pinned on purpose when a pass needs it.
 
@@ -202,7 +204,7 @@ Sparseness columns are estimates: triangles and meshes per 1000 m2 from the tabl
   - **FRM-1** (H/S, 3.0): crop-row colour variation and field-edge wildflowers (vertex colour on the wheat mesh, 0 meshes; flower dots in one existing bucket).
   - **FRM-2** (M/S, 2.0): dusk window glows and lantern pools (1 shared material plus +1 noCast mesh).
   - **FRM-3** (M/S, 2.0): ground wear: tractor tracks, mud puddles and hay scatter as vertex colour (0 meshes).
-  - **FRM-4** (M/S, 2.0): chimney smoke puffs and a spinning weathervane (frozen under reduced motion). +1 mesh.
+  - **FRM-4** (M/S, 2.0): chimney smoke puffs (Done: `farmsmoke.js`) and a spinning weathervane (frozen under reduced motion; still to do).
 
 ### Fairground (BLOCKED until staged)
 - (a) Done: fair beauty round one `cf42c9e6`, `922b2e58`, round two `df315e4f`, `4fa2e3b9`, `1b9c6dce`, merge `add33075`; fair polish merge `7c4f291f`.
@@ -286,7 +288,7 @@ Sparseness columns are estimates: triangles and meshes per 1000 m2 from the tabl
   - ~~**MON-1**~~ (done 2026-12-09, `moonstagehill.js` rows + `moondecorparts.js` kinds `cairn` and `shade` + `moonrobots.js` dust; pictures `verify-moon-beauty5.html`): three cairns (one with a flag-stick), shadow patches under the flag, solar panels and dish (flat, noCast, in the existing floor bucket), six dust puffs by the lamps riding the moths' Points (high rung only, frozen under reduced motion). 0 new meshes; +about 215 triangles paid back by dropping the hidden bottom caps of ground-standing poles (the Moon sits inside its holiday ceiling of 41,400). Hill stage 36.3 of 65 kB, start-up unchanged (615.8 kB, under the recorded figure).
   - **MON-2** (M/S, 2.0): rover-wing track marks and wear in `moonstagerover.js`.
   - **MON-3** (M/S, BLOCKED): regolith colour variety in stage A.
-  - **MON-4** (M/S, 2.0): launch-pad scorch and heat haze in `moonstagelaunch.js`.
+  - ~~**MON-4**~~ (done 2026-12-11, `moonlaunchscorch.js`; picture page `verify-moon-launchscorch.html`): a scorch ring and nine blast streaks round the pad (flat, noCast, in the existing floor bucket), soot on the pad's edge and the nearest fuel sphere, and a heat shimmer during the count's burn (high rung only, none under reduced motion, riding 24 smoke Points idle at that time). 0 new meshes.
 
 ### Clan territories (Woods, River, Moor, Pines, Gorge, camps)
 - (a) Done: Woods `2026-11-04-polish-forestfloor.md`, `-polish-logs.md`, `-polish-brambles.md`, `-polish-canopies.md`; River/Moor `2026-11-03-polish-rivermoor.md`, `-polish-streams.md`, `-polish-pondrims.md`, `2026-11-09-polish-moorlook.md`; Pines `2026-11-06-polish-pines2.md`; Gorge `-gorge5..7`, `-gorgelight`, `-gorgewall`, `-gorgefloor`, `-gorgeday2`, `-gorgerock2`, `-gorgesky`; camps `2026-11-02-polish-camps.md` to `-camps6`, `2026-11-08-polish-campring.md`.
@@ -346,7 +348,6 @@ A screenshot from the owner helps most in these eight areas (noon walk, from the
 | 2026-12-05 | ~~SEA-1~~ (PRK-1 found already done) | see git log | seaside 46.4 -> 47.4 (gzip, ceiling 110); start-up 0 | Wet-sand sheen and two broken lines of left-behind foam as a fragment-shader patch on the existing wet-sand mesh (`seasidesheen.js`); 0 meshes, 0 triangles, 0 textures, no random draws, no limit raised; dusk and rain clones keep it; low tier and reduced motion still; seaside.js line-neutral; picture page verify-seaside-sheen.html |
 | 2026-12-05 | ~~LGT-1~~ | see git log | lighthouse 37.9 -> 39.5; start-up 0 | Sun path (follows the camera toward the low sun) and open-water whitecaps as a patch on the two seas' own material (`lighthouseshine.js`); 0 meshes, 0 triangles, no limit raised; still under reduced motion; low tier path only; storm and fog fade the path. Shore foam, glints and sheen already existed (pass 2). Shots `sunpath`, `sunpathair` (`?noshine=1` is before) in tools/verify/verify-lighthouse.html. Also struck in section 3 the entries found already in code |
 
-Past rounds before this file are listed under each area in section 5.
 | 2026-12-05 | ~~MKT-2~~ | see git log | market landing 69.2, story stage 62.8, all stages 139.2 of 150 (after merging main); start-up 691.7 | Dusk walks only: 93 small bulbs on the bunting strings between the pennants and 13 soft pools (every stall front and cafe table) in one additive noCast mesh (+1 draw, 1,368 triangles, in the story stage, not in the day build); static, so reduced motion is the same; none on the lite rung; hash01 salt 523, no random number drawn; picture page tools/verify/verify-market-beauty-mkt2.html. Subtle: the cafe tables and the lines of bulbs read at phone size, the stall-front pools only a little (lamp pools and lanterns already light them) |
 | 2026-12-05 | ~~GRG-1~~ | see git log | gorge 46.4 / 47.4; start-up unchanged (691.8) | Wet seep streaks on the Gorge rock walls, chained onto the rock's fragment shader (`rockwet.js` `wetRock`, in the Gorge chunk only); the strata bands the entry also names already existed. 0 meshes, 0 triangles, rows unchanged; low tiers none; still (no animation); own hash constants. Subtle from a distance. `verify-gorge-beauty.html` takes `?w=390&h=844&day=1&wet=0` for before/after |
 | 2026-12-05 | ~~ROF-1~~ | see git log | roofs area 61.1 -> 61.8 (gzip, ceiling 110); start-up 691.8 unchanged | The smoke already existed; added the window flicker (`roofsglow.js`): about half the warm windows waver like firelight (0.5 to 1.2 of built brightness, under 1.4 Hz) and the TV windows jump with the programme, a patch on the windows' one material plus a per-vertex `aFlick`; 0 meshes, 0 triangles, 0 textures, no random draws (hash01 salt 541), no limit raised; still under reduced motion and on low tiers; `tools/verify/verify-places.html?area=roofs&size=390x844` (`&noflick=1` is before). Moderate: nearby windows visibly waver, the far ones from the spawn only a little |
@@ -358,3 +359,23 @@ Past rounds before this file are listed under each area in section 5.
 | 2026-12-09 | ~~DCK-3~~, ~~DCK-4~~ | see git log | docks chunk, see PR; start-up +0 | Five rope coils, six painted shipping boards (fish shed and containers), picture stencils on the eight stall counters and three climbing crates, two dripping fish crates and three drifting gull feathers (`docksharbour.js`), all folded into the docksDressing mesh (0 new meshes, draws, casters or textures; drips and feathers move in the gull vertex shader, still under reduced motion; LOW draws fewer); no words, no colliders, own mulberry32 stream; dressing 30,199 -> 32,432 triangles of 32,756, place 77,351 -> 79,584 of 90,000, no limit raised; picture page tools/verify/verify-docks-harbour.html. Very noticeable at 390x844: boards, stencils and coils; the drip and the feathers are small |
 | 2026-12-09 | ~~MOR-2~~ | see git log | moor area chunk +~1 kB (ceiling 110); start-up unchanged | Cloud shadows: a fragment-shader patch on the Moor ground material (`moorshade.js`), drifting along the clouds' wind at 1.7 m/s (about a minute across the ground), clocked by the lake. 0 meshes, 0 draws, 0 triangles; absent on the low tier; still and fainter under reduced motion. |
 | 2026-12-11 | ~~MON-2~~ | see git log | Moon rover stage chunk, see PR; start-up unchanged | Dot's wheel tracks and the depot's wear (`moonrovertracks.js`): two ruts with tread bars from the charging pad beside the lit posts to the Far Beacon's pad, a spur to the shed's door, the scuffed swing round the pad, a darker parking patch and blown dust at the door; all flat in the existing floor bucket (0 new meshes, draws or casters, under 400 triangles); static, same on every tier; no words, no collider, no random draws; picture page tools/verify/verify-moon-rovertracks.html |
+
+Rows below were added on 2026-12-11 from the review `docs/reviews/2026-12-11-beauty-backlog-doc.md`, from git history only: the kB columns were not recorded by those passes (see each commit), and the notes are one line.
+
+| Date | Entry | Commit | Chunk kB before/after | Notes |
+|---|---|---|---|---|
+| 2026-11-27 | ~~RIV-1~~, ~~PIN-1~~, ~~PIN-2~~, ~~WDS-1~~ (WDS-3 part) | `d0ed95ae3`, `e0c37fad7`, `9334303c3`, `cadbe2b78` | see commits | River foam and ripples; Pines needle litter, shafts, frost, rings; Woods dapple, twigs, rings, anemones. All folded into existing meshes |
+| 2026-11-27 | ~~DEN-1~~, ~~DEN-2~~, ~~DCK-1~~, ~~DCK-2~~ | `02c70ad46`, `766a06d06` | den 6.5 -> 8.0; docks 35.6 -> 36.3 | Den floor, pools, nests, herbs, scratches; Docks canal glints and lamp reflections |
+| 2026-11-27 | ~~FRM-1~~, ~~FRM-3~~, ~~ROF-2~~, ~~GRG-2~~ (floor round), ~~MOR-1~~ | `85493a13f`, `92544c0e3`, `afe715e97`, `6ba4ba3c9` | farm 48.7 -> 53.9; roofs 57.9 -> 60.1; gorge 44.9 -> 46.6 | Farm crops and yard; Rooftops moss and pot plants; Gorge meadow dressing. MOR-1 heather tint is in `moordress.js` although heather was parked: see the review, finding 1 |
+| 2026-12-09 | ~~PRK-2~~, ~~PRK-3~~, ~~ROF-3~~, ~~MKT-1~~, ~~WDS-4~~ | #470, #626, #481, #495, #479 | see PRs | Park dapple and pond glints; Rooftop puddles; Market worn cobbles; Woods fireflies |
+| 2026-12-09 | ~~GRG-2~~ (ferns), ~~GRG-3~~, ~~MOR-3~~, ~~NBH-3~~, ~~REF-4~~ | #520, #773, #499, #526, `799e25141` | see PRs | Gorge hanging ferns and cave-mouth light pools; Moor cairns and stone ring; street wear and puddles; Reef lab glow |
+| 2026-12-09 | ~~MON-1~~, ~~RIV-3~~, ~~FRM-3~~ (yard), ~~LGT-2~~, ~~CRY-1~~, ~~ROF-4~~, ~~HSE-2~~, ~~DEN-3~~ | #595, #586, #613, #620, #638, #642, #650, #742 | see PRs | Star Hill cairns; stepping-stone moss; Farm tracks and hay; thrift and wind grass; crystal glints; string lights; cat toys; den dust |
+| 2026-12-10 | ~~SEA-2~~ (pier) | #1113 | see PR | Tide stains, salt-bleached boards, pail, lifebuoy, pennant; net zero triangles |
+| 2026-12-11 | ~~MKT-3~~ | #1235 (`a5f470d39`) | market, see PR | Awnings that are not all plain stripes (`marketawnings.js`), net zero triangles; hand-painted sign boards not part of it |
+| 2026-12-11 | ~~G-2~~ (River only) | #1215 (`03b23847d`) | river, see PR | Cloud shadows over the marsh ground; the other open areas still have none |
+| 2026-12-11 | ~~FRM-4~~ (smoke only) | #1300 (`8b9202c74`) | farm, see PR | Smoke curls from the farmhouse chimney (`farmsmoke.js`); the weathervane is still open |
+| 2026-12-11 | no id | #1304, #1288, #1143, #1170 | see PRs | Docks net and float colours; Fair balloon sway; Seaside rounded gull; Venice passes 1 to 3 |
+
+Open on 2026-12-11: MON-4 (#1270) and WDS-2 (#765) are open pull requests, not merged.
+
+Past rounds before this file are listed under each area in section 5.

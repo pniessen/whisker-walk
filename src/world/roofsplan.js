@@ -28,8 +28,7 @@
 // from stack to stack (over slates only: the flat house is crossed on foot,
 // below); the corner shop, the warehouse, the tank, the loft and
 // the tower's stages. Every climb is mirrored by a drop, except shed ->
-// garages (0.8, under the 0.9 a drop falls; the bin bags and the alley stair
-// come down from the garages).
+// garages (0.8, under the 0.9 a drop falls; the bin bags, the alley and the stair come down).
 //
 // WHY THE PITCHED ROOFS ARE VOID (ruling R4): ground holds one walkable height
 // per spot and no strip is steeper than 1 in 3, so a slate roof is no walkable
@@ -314,7 +313,8 @@ function upDown(/** @type {string} */ id, /** @type {{ x: number, z: number }} *
 // The alley: bin, shed, garages. Down by the bin bags, the shed's wall, the stair.
 upDown('bin', S(14.5, 36.6), S(14.5, 35.35), 'bin', 'wall', 'bin-1');
 upDown('shed', S(14.5, 35.0), S(14.5, 33.4), 'bin', 'wall', 'bin-1', 'shed');
-upDown('garages', S(13.2, 31.5), S(11.4, 31.5), 'crate', null, 'garages'); // 0.8: no drop mirrors it
+upDown('garages', S(13.2, 31.5), S(11.4, 31.5), 'crate', null, 'garages'); // 0.8: no drop mirrors it; the way down is off the back edge, below
+drops.push({ id: 'garages-alley', from: S(11.4, 32.39), to: S(11.4, 34.89), mark: 'wall', prop: 'garages' });
 drops.push({ id: 'shed-alley', from: S(16.6, 31.5), to: S(18.3, 31.5), mark: 'wall', prop: 'shed' });
 drops.push({ id: 'garages-bags', from: S(BIN_BAGS.x, 33.6), to: S(BIN_BAGS.x, BIN_BAGS.z), mark: 'bags', prop: 'binBags' });
 
@@ -530,10 +530,7 @@ export const ROOFS_DISCOVERIES = Object.freeze({
 // The wind tonight (Rooftops step 3): `from` is the heading it blows from
 // (radians, x = cos, z = sin), the one the weathervane's arrow points along.
 // The washing leans and the smoke drifts the other way (downwind).
-export const ROOFS_WIND = Object.freeze({ from: 0.6 });
-export function downwind() {
-  return [-Math.cos(ROOFS_WIND.from), -Math.sin(ROOFS_WIND.from)];
-}
+export { ROOFS_WIND, downwind } from './roofswind.js';
 // The three pots that smoke (roofs.js's drawn ids, roofsflock.js DRAWN_ID.pot):
 // the warm chimney's cowled pot (discovery F), and one on each of two other
 // stacks, on the yards' side (the alley sees them). No bird perches on them.
@@ -792,7 +789,7 @@ export const ROOFS_REGISTRATION = Object.freeze({
   pawprints: Object.freeze({ ground: null, path: 'gravel', strip: null }),
   // The measured counts test/budget.test.js and test/roofs.test.js pin:
   // [meshes, casters, triangles] built, [meshes, casters] merged
-  budget: Object.freeze({ built: Object.freeze([123, 70, 41185]), merged: Object.freeze([63, 31]) }),
+  budget: Object.freeze({ built: Object.freeze([123, 70, 41205]), merged: Object.freeze([63, 31]) }),
   // verify-places.html VIEWS.roofs and the card picture (public/places/roofs.jpg)
   view: ROOFS_SHOTS.card,
   // src/marks.js MARK_AREAS and emptyMarks(): add 'roofs'

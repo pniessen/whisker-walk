@@ -229,15 +229,15 @@ export function createStrayCare({ progression, hud, audio, log, pid, colonySync,
   // The friendship award was paid by the greet that unlocked this prompt.
   // -------------------------------------------------------------------
   function feedStray(/** @type {import('../types/gamefights.js').StraySession} */ s, /** @type {ReturnType<typeof import('../straycats.js').createStrayCats>['strays'][number]} */ stray) {
-    if (!isGrudgeableStray(s.strayCats, stray) || stray.cross || !stray.greeted) return;
-    if (progression.hasGrudge?.(stray.name) || !progression.feedColonyCat) return;
-    if (livesElsewhere(progression.state.colony, stray.name, s.areaId)) return;
+    if (!isGrudgeableStray(s.strayCats, stray) || stray.cross || !stray.greeted) return false;
+    if (progression.hasGrudge?.(stray.name) || !progression.feedColonyCat) return false;
+    if (livesElsewhere(progression.state.colony, stray.name, s.areaId)) return false;
     const name = stray.name;
     const wasColony = progression.state.colony.cats.some((c) => c.name === name);
     const r = progression.feedColonyCat({
       name, by: pid, walk: s.walkStamp, area: s.areaId, x: stray.home.x, z: stray.home.z,
     });
-    if (r.result !== 'ok') return;
+    if (r.result !== 'ok') return false;
 
     s.fx?.burst(stray.group.position, 0xf2c14e, 12);
     audio.trill(0.8);
@@ -280,6 +280,7 @@ export function createStrayCare({ progression, hud, audio, log, pid, colonySync,
         if (label) hud.toast(`🎁 New for your wardrobe: ${label}`);
       }
     }
+    return true;
   }
 
   // A queen's little one, fed in the den. The den is NOT a colony area, so the
@@ -293,14 +294,14 @@ export function createStrayCare({ progression, hud, audio, log, pid, colonySync,
   // visit and only drops a fed little one on the NEXT build, so it is hidden
   // here at once and flagged so the prompt scan never offers it again.
   function feedDenLittle(/** @type {import('../types/gamefights.js').StraySession} */ s, /** @type {{ name: string, queen?: string, fed?: boolean, group: import('three').Object3D }} */ little) {
-    if (!progression.feedColonyCat || little.fed) return;
+    if (!progression.feedColonyCat || little.fed) return false;
     const mother = progression.state.colony.cats.find((c) => c.name === little.queen);
-    if (!mother) return;
+    if (!mother) return false;
     const name = little.name;
     const r = progression.feedColonyCat({
       name, by: pid, walk: s.walkStamp, area: mother.area, x: mother.x, z: mother.z,
     });
-    if (r.result !== 'ok') return;
+    if (r.result !== 'ok') return false;
 
     little.fed = true;
     little.group.visible = false;
@@ -310,6 +311,7 @@ export function createStrayCare({ progression, hud, audio, log, pid, colonySync,
     hud.toast(`You fed ${name} 🐟 — ${have}/${need}`);
     colonySync?.pushFeed({ cat: name, walk: s.walkStamp });
     if (s.net && s.colonyWalk) s.net.sendEvent({ v: 1, id: s.playerId, type: 'colony-feed', cat: name });
+    return true;
   }
 
   return { spendablePoints, clanPay, endClanPatrol, awardStrayGreet, outsider, livesElsewhere, canFeedStray, feedStray, feedDenLittle };

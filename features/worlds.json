@@ -20,6 +20,23 @@
     {
       "budget": "staged",
       "flag": null,
+      "gate": null,
+      "id": "bonebrook",
+      "jobs": null,
+      "map": null,
+      "modules": [
+        "src/world/bonebrook.js"
+      ],
+      "nameKey": null,
+      "region": null,
+      "storyPlace": false,
+      "storyRecord": null,
+      "walksKey": "bonebrook"
+    },
+
+    {
+      "budget": "staged",
+      "flag": null,
       "gate": "tele",
       "id": "crystal",
       "jobs": "src/jobs/places/crystal.js",
@@ -566,18 +583,21 @@
 
     {
       "budget": "staged",
-      "flag": null,
-      "gate": null,
+      "flag": "venice",
+      "gate": "tele",
       "id": "venice",
-      "jobs": null,
-      "map": null,
+      "jobs": "src/jobs/places/venice.js",
+      "map": {
+        "node": "venice",
+        "table": "GATE_PLACES"
+      },
       "modules": [
         "src/world/venice.js"
       ],
-      "nameKey": null,
-      "region": null,
-      "storyPlace": false,
-      "storyRecord": null,
+      "nameKey": "CATALOG.areas.venice.name",
+      "region": "other",
+      "storyPlace": true,
+      "storyRecord": "venice",
       "walksKey": "venice"
     },
 

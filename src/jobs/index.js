@@ -2,6 +2,7 @@
 import { pickJob } from './pick.js';
 import { TEST_RECIPE, TEST_RECIPES } from './testrecipes.js';
 import './fx.js'; // the shared sight cues (shaft, callring)
+import './duckfollow.js'; // the 'duck-follow' step effect: in the core chunk, not the runner's (which is at its 15 kB)
 import { RECIPES_BY_PLACE, registerPlace, loadPlace, jobRunner } from './places/registry.js';
 // The running job (live.js: steps, help ladder, glimpse, job box, finish) is a later chunk, fetched by loadPlace: no job is dealt before it is in (null otherwise).
 export const startJob = (/** @type {Parameters<typeof import('./live.js').startJob>[0]} */ ctx) => jobRunner()?.startJob(ctx) ?? null;
@@ -11,6 +12,7 @@ export { registerActor, registerStepFx, atGround } from './kindslive.js';
 export { registerEnding } from './shared.js';
 export { createStepSay } from './say.js'; // (these two ride in the core chunk: the runner's own is at its 15 kB)
 export { liftFor } from './lift.js';
+export { createGreeter } from './greet.js'; // (in the core chunk too, for the same reason)
 export { createJobSet } from './notice.js';
 export { availableJobs, cardLine, promoteJob, jobsFor, JOB_SET } from './jobset.js';
 export { jobCardFor as cardFor, loadTwo, jobCueMissing } from './places/registry.js';

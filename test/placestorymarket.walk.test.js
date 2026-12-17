@@ -335,6 +335,40 @@ describe('the story, played through', () => {
     expect(swing({}, true)).toBeLessThan(0.3);
   }, 90_000);
 
+  it('the sellers\' nod and sigh swing an arm, and hold still under reduced motion (the in-game switch or the device)', () => {
+    const swings = (settingsValues, device) => {
+      if (device) vi.stubGlobal('matchMedia', (q) => ({ matches: q === '(prefers-reduced-motion: reduce)', addEventListener() {}, removeEventListener() {} }));
+      const b = bot(walkHarness({ settingsValues, save: (p) => { p.addPoints(9999); p.state.unlocked.areas.push('market'); p.setArea('market'); } }));
+      const most = (seconds, act) => {
+        const arms = Object.values(b.session.market.keepers).map((k) => k.arm).filter(Boolean);
+        const rest = arms.map((a) => a.rotation.z);
+        let far = 0;
+        const look = () => arms.forEach((a, i) => { far = Math.max(far, Math.abs(a.rotation.z - rest[i])); });
+        act?.(); look();
+        for (let i = 0; i < seconds / DT; i++) { b.frames(); look(); }
+        return far;
+      };
+      b.take('button', 'big red button');
+      b.go(offerSpot('toys'));
+      b.frames(0.5);
+      const nod = most(1.2, () => b.press('E — offer the big red button'));
+      b.go({ x: 0, z: 12 });
+      b.frames(1);
+      const sigh = most(STUCK_S + 4);
+      b.end();
+      vi.unstubAllGlobals();
+      globalThis.document = fakeDocument();
+      return { nod, sigh };
+    };
+    const moving = swings({}, false);
+    expect(moving.nod).toBeGreaterThan(1);
+    expect(moving.sigh).toBeGreaterThan(1);
+    for (const still of [swings({ reducedMotion: true }, false), swings({}, true)]) {
+      expect(still.nod).toBeLessThan(0.3);
+      expect(still.sigh).toBeLessThan(0.3);
+    }
+  }, 90_000);
+
   it('a seller she needs sighs over his broken thing when she is stuck, and says nothing', () => {
     const b = bot(atMarket());
     b.take('button', 'big red button');
@@ -357,6 +391,14 @@ describe('the story, played through', () => {
     expect(b.line()).toBe('E — close the picture');
     b.go({ x: 0, z: 15 });
     expect(b.line()).not.toBe('E — close the picture');
+    b.end();
+  }, 90_000);
+
+  it('the prompt does not disappear when the press handler is called', () => {
+    const b = bot(atMarket());
+    b.go({ x: BOY.x + 0.5, z: BOY.z + 0.3 });
+    b.press('E — look at the boat');
+    expect(b.line()).toBe('E — close the picture');
     b.end();
   }, 90_000);
 
