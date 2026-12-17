@@ -48,6 +48,7 @@ function groundAt(/** @type {JobActorCtx} */ ctx, /** @type {number} */ x, /** @
 // An actor placed at `at.y` stays at that height until it walks. `keep`: the group is somebody else's and is not moved to `at` on entry.
 function makeMotion(/** @type {JobActorCtx} */ ctx, /** @type {import('three').Object3D} */ group, /** @type {{ x?: number, y?: number, z?: number } | null | undefined} */ at, keep = false) {
   const m = /** @type {Motion} */ ({ dest: null, speed: 1.5, moved: 0, speedNow: 0, yawGoal: null });
+  let arrived = /** @type {(() => void) | null} */ (null);
   if (!keep) group.position.set(at?.x ?? 0, at?.y ?? groundAt(ctx, at?.x ?? 0, at?.z ?? 0), at?.z ?? 0);
   m.step = (/** @type {number} */ dt) => {
     m.speedNow = 0;
@@ -56,7 +57,11 @@ function makeMotion(/** @type {JobActorCtx} */ ctx, /** @type {import('three').O
       const d = Math.hypot(m.dest.x - p.x, m.dest.z - p.z);
       const most = m.speed * dt;
       const goalY = m.dest.y;
-      if (d <= most || d < 1e-6) { p.x = m.dest.x; p.z = m.dest.z; if (goalY !== undefined) p.y = goalY; m.dest = null; }
+      if (d <= most || d < 1e-6) {
+        p.x = m.dest.x; p.z = m.dest.z; if (goalY !== undefined) p.y = goalY;
+        const cb = arrived; m.dest = null; arrived = null;
+        cb?.();
+      }
       else {
         if (goalY !== undefined) p.y += (goalY - p.y) * (most / d);
         p.x += ((m.dest.x - p.x) / d) * most; p.z += ((m.dest.z - p.z) / d) * most;
@@ -76,6 +81,11 @@ function makeMotion(/** @type {JobActorCtx} */ ctx, /** @type {import('three').O
     m.yawGoal = yawTo(group.position.x, group.position.z, x, z);
     if (ctx?.reducedMotion) { group.rotation.y = m.yawGoal; m.yawGoal = null; }
   };
+  // onArrive: a callback when the actor reaches its destination
+  Object.defineProperty(m, 'onArrive', {
+    set(/** @type {(() => void) | null} */ fn) { arrived = fn; },
+    get() { return arrived; },
+  });
   return m;
 }
 
@@ -139,6 +149,13 @@ export function createCatActor(/** @type {JobActorCtx} */ ctx, /** @type {{ bree
 
 // ---- the person ---------------------------------------------------------------------
 let _look = /** @type {InstanceType<typeof THREE.Vector3> | null} */ (null); // made on first use: THREE is injected after this module loads (a top-level `new THREE.Vector3()` throws when the walk imports the chunk)
+let _idleTarget = /** @type {InstanceType<typeof THREE.Vector3> | null} */ (null); // scratch for idle gaze targets
+// derive a phase for idle animation from position (so different actors have different timing)
+function idlePhaseFor(/** @type {number} */ x, /** @type {number} */ z) {
+  const h = Math.imul(Math.round(x * 100) | 0, 0x27d4eb2d) ^ Math.imul(Math.round(z * 100) | 0, 0x165667b1) ^ 0x9e3779b1;
+  const h2 = Math.imul(h ^ (h >>> 15), 0x85ebca6b);
+  return (h2 >>> 0) / 4294967296;
+}
 export function createPersonActor(/** @type {JobActorCtx} */ ctx, /** @type {{ kind?: string, at?: { x?: number, y?: number, z?: number }, yaw?: number, scale?: number, dress?: object }} */ { kind = 'adult', at, yaw = 0, scale = 1, dress } = {}) {
   const crowd = typeof ctx?.people === 'function' ? (ctx.people = ctx.people()) : ctx?.people;
   if (!crowd?.buildSpot) throw new Error('createPersonActor needs ctx.people (the people factory)');
@@ -162,8 +179,33 @@ export function createPersonActor(/** @type {JobActorCtx} */ ctx, /** @type {{ k
   attach(ctx, group);
   const gaze = crowd.createGaze(person.look);
   const spec = { mode: 'stand', t: 0, walked: 0, reducedMotion: !!ctx?.reducedMotion };
-  const gazeOpts = { target: /** @type {InstanceType<typeof THREE.Vector3> | null} */ (null), near: null, turnBody: false, reducedMotion: !!ctx?.reducedMotion };
+  const gazeOpts = { target: /** @type {InstanceType<typeof THREE.Vector3> | null} */ (null), near: /** @type {boolean | null} */ (null), turnBody: false, reducedMotion: !!ctx?.reducedMotion };
   let t = 0, kneel = false, juggling = false, callT = 0, shooT = 0, look = /** @type {{ x: number, y?: number, z: number } | null} */ (null), disposed = false;
+  // idle gaze: look around when standing with no target, using position-derived phase for deterministic per-actor timing
+  const idlePhase = idlePhaseFor(x, z);
+  const IDLE_HOLD = 2; // seconds to hold each idle direction (long enough for gaze to ease toward it)
+  const IDLE_DIRECTIONS = 4; // number of directions to cycle through
+  const CYCLE_PERIOD = IDLE_HOLD * IDLE_DIRECTIONS; // total cycle length
+  const updateIdleGaze = (/** @type {number} */ dt) => {
+    if (spec.reducedMotion || look) return; // no idle gaze under reduced motion or with explicit target
+    const cyclePeriod = CYCLE_PERIOD;
+    // phase based on time and seed, so different positions have different timing
+    const phase = (t + idlePhase * 1000) % cyclePeriod;
+    const dirIndex = Math.floor(phase / IDLE_HOLD) % IDLE_DIRECTIONS;
+    // four directions: ahead, left, right, center (angles within GAZE.BEHIND limit of 110°/1.92 rad)
+    const angles = [0, 1.0, -1.0, 0];
+    const lookAngle = angles[dirIndex];
+    // set target within gaze NEAR range (4m) to trigger head turning
+    const dist = 3; // look distance
+    const height = person.look.height * 0.85; // slightly below natural eye height
+    (_idleTarget ??= new THREE.Vector3()).set(
+      group.position.x + Math.sin(lookAngle) * dist,
+      group.position.y + height,
+      group.position.z - Math.cos(lookAngle) * dist
+    );
+    gazeOpts.target = _idleTarget;
+    gazeOpts.near = true; // force gaze to look at idle targets
+  };
   const actor = {
     group, voice: 'call', person,
     lookAt(/** @type {JobPoint | null} */ p) { look = p ? { x: p.x, y: p.y, z: p.z } : null; },
@@ -191,7 +233,14 @@ export function createPersonActor(/** @type {JobActorCtx} */ ctx, /** @type {{ k
       crowd.applyPose(person, dt);
       // the stamp of a shoo: the figure drops a little, three times a second
       person.figure.position.y = shooT > 0 && !spec.reducedMotion ? -0.03 * Math.max(0, Math.sin(shooT * Math.PI * 6)) : 0;
-      gazeOpts.target = look ? (_look ??= new THREE.Vector3()).set(look.x, look.y ?? group.position.y + person.look.height * 0.9, look.z) : null;
+      // set gaze target: explicit target if lookAt was called, else idle gaze
+      gazeOpts.target = null;
+      gazeOpts.near = null; // reset flags
+      if (look) {
+        gazeOpts.target = (_look ??= new THREE.Vector3()).set(look.x, look.y ?? group.position.y + person.look.height * 0.9, look.z);
+      } else if (spec.mode === 'stand') {
+        updateIdleGaze(dt);
+      }
       crowd.stepGaze(person, gaze, dt, t, gazeOpts);
     },
     dispose() {
@@ -207,9 +256,9 @@ export function createPersonActor(/** @type {JobActorCtx} */ ctx, /** @type {{ k
 }
 
 // ---- the critter ----------------------------------------------------------------------
-const CRITTER_VOICE = { seagull: 'gull', bird: 'gull', duck: 'gull', mouse: 'squeak', rat: 'squeak', squirrel: 'squeak', rabbit: 'squeak' };
-export function createCritterActor(/** @type {JobActorCtx} */ ctx, /** @type {{ type?: string, at?: { x?: number, y?: number, z?: number }, yaw?: number }} */ { type = 'mouse', at, yaw = 0 } = {}) {
-  const group = buildCritter(type, { x: at?.x ?? 0, z: at?.z ?? 0 });
+const CRITTER_VOICE = { seagull: 'gull', bird: 'gull', duck: 'quack', mouse: 'squeak', rat: 'squeak', squirrel: 'squeak', rabbit: 'squeak' };
+export function createCritterActor(/** @type {JobActorCtx} */ ctx, /** @type {{ type?: string, at?: { x?: number, y?: number, z?: number }, yaw?: number, duck?: string }} */ { type = 'mouse', at, yaw = 0, duck } = {}) {
+  const group = buildCritter(type, { x: at?.x ?? 0, z: at?.z ?? 0, duck, parts: true }); // (parts: a duck that can waddle and quack)
   group.rotation.y = yaw;
   group.name = `critter-${type}`;
   prepare(group);
@@ -237,8 +286,10 @@ export function createCritterActor(/** @type {JobActorCtx} */ ctx, /** @type {{ 
       const hop = !reduced && hopT > 0 ? 0.12 * Math.sin((1 - hopT / 0.35) * Math.PI) : 0;
       const call = !reduced && callT > 0 ? 0.02 * Math.abs(Math.sin(t * 14)) : 0;
       group.userData.lift = bob + hop + call;
+      group.userData.pose?.(m.speedNow > 0, t); // a squirrel sits when it stops
       group.children.forEach((/** @type {import('three').Object3D} */ c) => { c.userData.baseY ??= c.position.y; c.position.y = c.userData.baseY + group.userData.lift; });
       group.position.y = gy;
+      group.userData.duck?.(t, m.speedNow, callT, reduced); // a duck waddles as it walks and opens its bill to quack
     },
     dispose() {
       if (disposed) return;

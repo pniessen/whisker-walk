@@ -17,7 +17,7 @@ Maps: `docs/SESSION-HANDOFF.md` (project), `docs/typing-plan.md` and `docs/stric
 
 ## Before you push: the gates
 
-These run on every pull request (`.github/workflows/ci.yml`) and again after a push to `main`, where a red one **blocks the deploy**.
+These run on every pull request (`.github/workflows/ci.yml`) and again after a push to `main`, where a red one **blocks the deploy** (the tests are skipped there only on proof that the exact tree already passed, `scripts/deploy-proof.mjs`).
 Run them yourself first:
 
 | Command | What fails it | The fix |
@@ -55,6 +55,7 @@ while the other is overloaded. Check both with `node scripts/macs.mjs --once` be
   annotations, so in files those tests read, annotate on one line, never with a multi-line block.
 - **Do not reformat whole files** (`npm run format` is opt-in and for files you touch; most of the repo does not match Prettier).
 - **A new feature, place, setting or `?switch` needs its line in `features/editions.json`** (status per edition; `test/editions.test.js` fails without it).
+- **Never write the children's ages, grades or names into the repo** (it is public): say "two children" or "a young reader". `test/noages.scan.test.js` fails on them.
 - **Never commit**: backups or dumps, `.env.local`, database passwords, a `service_role` key, pictures under `tools/verify/`
   (that folder's pictures are gitignored). The Supabase URL and the *anon* key are public by design.
 - **Never rewrite `main`'s history or force-push it.**

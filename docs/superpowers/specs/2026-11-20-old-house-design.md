@@ -4,7 +4,7 @@ Date: 2026-11-20. Status: drafted from the owner's answers on 2026-11-19 and 202
 
 ## Intent
 
-The owner asked for an area "inside a house": "Whole opportunity house is just to do same activity types (explore, etc) in an indoor setting." The players are his two children, a girl of 11 who loves Warrior Cats and a boy of 9. They have a dozen outdoor places. The house gives them the same kinds of fun they already know, indoors, in a setting that looks and feels unlike the streets and the territories.
+The owner asked for an area "inside a house": "Whole opportunity house is just to do same activity types (explore, etc) in an indoor setting." The players are his two children. They have a dozen outdoor places. The house gives them the same kinds of fun they already know, indoors, in a setting that looks and feels unlike the streets and the territories.
 
 ## What the owner decided
 
@@ -103,7 +103,7 @@ The same kinds of fun as the outdoor places, as the owner asked:
 - **Performance:** the street ceiling of 450 meshes, 380 shadow casters and 70,000 triangles, measured at the worst spot in the house: the most that is ever drawn at once, the way `test/helpers/growbudget.js` measures the grown areas (my call). `test/budget.test.js` counts a whole built scene, so step 1 adds this worst-spot measure. For scale, the den alone is 284 meshes, so seven furnished rooms need shared geometry (one wallpaper and wood atlas, merged furniture) and simple far levels. Older iPads matter most.
 - **Determinism for two players:** placements are data or seeded on their own salted streams.
 - **Offline-first:** nothing contacts the database.
-- **Text** is pitched for a 9-year-old and goes through the word tables. No series words in string literals outside them (`test/clanwords.test.js`).
+- **Text** is pitched for a young reader and goes through the word tables. No series words in string literals outside them (`test/clanwords.test.js`).
 - **Merge and push** need the owner's yes. Each build step ends with the full suite green and pictures for the owner.
 
 ## Build order (my proposal)

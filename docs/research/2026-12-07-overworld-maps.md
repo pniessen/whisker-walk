@@ -205,7 +205,7 @@ Each entry covers only what is known. Headings: **Progress** (what is done, new,
 - **[read]** A cozy open island of regions that open through quests; fast travel uses mailboxes you switch on by visiting
   them (about 19), with no cooldown; some regions are reached by hidden or climbing routes before the easy route opens.
   [GodIsAGeek](https://godisageek.com/2023/07/hello-kitty-island-adventure-how-to-unlock-fast-travel/), [GGRecon](https://ggrecon.com/guides/hello-kitty-island-adventure-fast-travel), [Nintendo Everything](https://nintendoeverything.com/hello-kitty-island-adventure-review-for-nintendo-switch/)
-- **Lesson:** a found "shortcut post" per place, and a secret early way in for the curious, suit 9 to 11 year olds.
+- **Lesson:** a found "shortcut post" per place, and a secret early way in for the curious, suit young readers.
 
 ### Toca Boca World and Sago Mini World — kids' apps
 - **Toca [read]:** a globe you swipe to spin, districts on it, tap a building to go in; a sun and moon toggle day and
@@ -266,7 +266,7 @@ calls; each mark is a few triangles (budget it against the terrain count; the bo
 ### 2. Living invitations instead of arrows — both, S to M
 At a place with something new or unfinished, something *alive* says so: a cat waiting on the plaza and waving its tail, a
 bird circling over the landmark, smoke from a chimney, a sparkle on a token, a parcel on the step. Finished places go
-calm. **Why:** this is "the world leading without arrows", the owner's stated aim, and a 9-year-old reads a waiting cat
+calm. **Why:** this is "the world leading without arrows", the owner's stated aim, and a young reader reads a waiting cat
 faster than a badge. **Note:** one small animated sprite or a few vertex-shader wiggles per place, paused when the map is
 still; follow reduced-motion (a still marker in its place).
 
@@ -300,13 +300,13 @@ anything from the cloud counts as a change to what is shared, so it needs the ow
 ### 7. Small secrets on the map itself — both, M
 A few things to find *on the map*, off the roads: a lost toy behind a hill, a mouse hole that only shows when you turn the
 camera, a picnic blanket on a far beach, a burrow (the tunnels already do this). Each gives a tiny reward (a sticker for
-the den, a found outfit hint). Never needed to progress. **Why:** a reason to wander rewards curiosity, the 11-year-old's
+the den, a found outfit hint). Never needed to progress. **Why:** a reason to wander rewards curiosity, the older child's
 style, and turning the camera to find something is play, not chore (Captain Toad). **Avoid** making them missable.
 
 ### 8. Postcards from each place — diorama, M
 Every place card becomes a postcard: the first visit stamps it; taking a picture in a place lets the child choose that
 picture as the card's front (kept on the device, never uploaded); the album shows which postcards are still blank.
-**Why:** collecting and choosing "my picture" is what 9 to 11 year olds do with cameras (Alba's album; the owner's
+**Why:** collecting and choosing "my picture" is what young readers do with cameras (Alba's album; the owner's
 "snapshot cards"). **Note:** pictures must stay small (a 256 px JPEG each); the card is HTML, so any text on it goes
 through `escapeHtml`.
 
@@ -360,7 +360,7 @@ shortcut something you *earn* on the map instead of a menu.
 - **Arrows and beacons everywhere:** the owner's aim is a world that leads without them; living cues do the job.
 - **One-seat screens on the Board:** text and buttons readable only from one edge leave the other child out.
 - **Strangers on the map:** presence is family only. Nothing new from the cloud without the owner's word.
-- **Missable or lost-forever things:** fine for adults, upsetting for a 9-year-old.
+- **Missable or lost-forever things:** fine for adults, upsetting for a young reader.
 - **A map that sells:** no shop on the map, no locked places shown as things to buy.
 - **Motion-only cues:** every living invitation has a still equivalent under reduced motion; colour is never the only cue.
 

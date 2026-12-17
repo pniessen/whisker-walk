@@ -148,17 +148,17 @@ export const JET_DROPS = 5;
 const RIM = { r: 0.90, y: 1.585, lift: 0.15, land: 1.6, landY: BASIN_WATER.top };
 const SPOUT = { r: 0.13, y: 1.89, lift: 0.75, land: 0.55, landY: UPPER_WATER.top };
 
-export const latheGeometry = (profile, segments = STONE_SEGMENTS) =>
+export const latheGeometry = (/** @type {readonly (readonly number[])[]} */ profile, segments = STONE_SEGMENTS) =>
   new THREE.LatheGeometry(profile.map(([r, y]) => new THREE.Vector2(r, y)), segments);
 
 // Deterministic 0..1 from an index.
-const hash = (n) => {
+const hash = (/** @type {number} */ n) => {
   const s = Math.sin(n * 127.1 + 311.7) * 43758.5453;
   return s - Math.floor(s);
 };
 
 // The flight time from (r0, y0) with upward speed vy to height y1.
-const flightTime = (y0, vy, y1) => (vy + Math.sqrt(vy * vy + 2 * G * (y0 - y1))) / G;
+const flightTime = (/** @type {number} */ y0, /** @type {number} */ vy, /** @type {number} */ y1) => (vy + Math.sqrt(vy * vy + 2 * G * (y0 - y1))) / G;
 
 // One arc per stream/jet: start (fountain-local), velocity, flight time.
 export function fountainArcs() {
@@ -189,7 +189,7 @@ const OCTA = (() => {
   return F.map((f) => f.map((k) => P[k]));
 })();
 
-function dropsGeometry(arcs) {
+function dropsGeometry(/** @type {ReturnType<typeof fountainArcs>} */ arcs) {
   let n = 0;
   for (const arc of arcs) n += arc.drops;
   const verts = n * 24;
@@ -241,12 +241,12 @@ function dropsGeometry(arcs) {
 
 // Replaces `anchor` in `src` with anchor + code; throws if the anchor is gone
 // (a three upgrade that renamed a chunk must fail loudly, not draw nothing).
-export function inject(src, anchor, code) {
+export function inject(/** @type {string} */ src, /** @type {string} */ anchor, /** @type {string} */ code) {
   if (!src.includes(anchor)) throw new Error(`fountain shader: anchor ${anchor} not found`);
   return src.replace(anchor, `${anchor}\n${code}`);
 }
 
-export function patchDropsShader(shader, uniforms) {
+export function patchDropsShader(/** @type {import('three').WebGLProgramParametersWithUniforms} */ shader, /** @type {Record<string, import('three').IUniform>} */ uniforms) {
   Object.assign(shader.uniforms, uniforms);
   shader.vertexShader = inject(shader.vertexShader, '#include <common>', `
 attribute vec3 aStart;
@@ -282,7 +282,7 @@ transformed = fdPos + fdBasis * transformed * fdSize;`);
   return shader;
 }
 
-export function patchRipplesShader(shader, uniforms) {
+export function patchRipplesShader(/** @type {import('three').WebGLProgramParametersWithUniforms} */ shader, /** @type {Record<string, import('three').IUniform>} */ uniforms) {
   Object.assign(shader.uniforms, uniforms);
   shader.vertexShader = inject(shader.vertexShader, '#include <common>', `
 attribute vec3 aRipple;
@@ -312,11 +312,11 @@ varying vec3 vRipple;`);
   return shader;
 }
 
-function ripplesGeometry(arcs) {
+function ripplesGeometry(/** @type {ReturnType<typeof fountainArcs>} */ arcs) {
   const quads = arcs.length;
   const pos = new Float32Array(quads * 4 * 3);
   const rip = new Float32Array(quads * 4 * 3);
-  const idx = [];
+  const idx = /** @type {number[]} */ ([]);
   const corners = [[-1, -1], [1, -1], [1, 1], [-1, 1]];
   arcs.forEach((arc, i) => {
     const x = Math.cos(arc.a) * arc.land, z = Math.sin(arc.a) * arc.land;
@@ -344,7 +344,7 @@ function ripplesGeometry(arcs) {
   return geo;
 }
 
-const quiet = (mesh, name, animated) => {
+const quiet = (/** @type {import('three').Mesh} */ mesh, /** @type {string} */ name, /** @type {boolean | undefined} */ animated) => {
   mesh.name = name;
   mesh.castShadow = false;
   mesh.receiveShadow = false;
@@ -356,7 +356,7 @@ const quiet = (mesh, name, animated) => {
 // Adds the upper water, drops and ripples to `fountain` (the group park.js
 // built), all under local uuids. Returns { upperWater, drops, ripples,
 // uniforms }.
-export function dressFountain(fountain, /** @type {{ reducedMotion?: boolean }} */ { reducedMotion = false } = {}) {
+export function dressFountain(/** @type {import('three').Object3D} */ fountain, /** @type {{ reducedMotion?: boolean }} */ { reducedMotion = false } = {}) {
   return withLocalUuids(FOUNTAIN_SEED, () => {
     const uniforms = { uFountainTime: { value: FROZEN_TIME } };
     const tick = reducedMotion

@@ -14,7 +14,7 @@ to look at the cat; walking people stride and swing their arms; a wave is a
 real wave. Each person is someone different: their spot in the world decides
 their age, height, clothes and hair.
 
-Players: a girl of 11 (she loves Warrior Cats) and a boy of 9, and soon the
+Players: two children, and soon the
 public. In the Clan Edition these people are "Twolegs"; this work is about
 looks and movement only and changes no words.
 
@@ -150,7 +150,7 @@ numbers, so this build does not move them.
   wide, with one small catchlight; soft brows whose outer ends dip a little; a
   closed smile. Eyes that follow her glance away and blink (decision 6), so
   they never stare. The far build drops everything but the eyes.
-- **Nothing that scares a 9-year-old.** No sudden moves, no fast turns of the
+- **Nothing that scares a young reader.** No sudden moves, no fast turns of the
   head (turns ease over about half a second), no looming: a person's body
   never leans over the cat. The one touch is the head scratch she asks for
   (decision 7): only the hand comes to her, slowly, from in front and above,

@@ -2,7 +2,7 @@
 
 Status: DESIGN for the owner; nothing built. Lane E7 (future world planning). Source: idea 6 of `docs/research/2026-12-08-world-pack-ideas.md`
 ("Tinytown (the train table)", scores Distinct 5, Value 4, Effort M). Written in the shape of `docs/superpowers/specs/2026-11-28-viking-boat-design.md`.
-Players: a girl of 11 and a boy of 9. Yardstick (owner): a game, not a toy box: things to do, problems, rewards, reasons to return.
+Players: two children. Yardstick (owner): a game, not a toy box: things to do, problems, rewards, reasons to return.
 
 **Tags.** A number is either read from a file (the file is named) or marked **(est.)**: my estimate, to be replaced by a measurement in the slice named.
 Two corrections to the research note, found while reading the code: (1) the Viking boat is a *pendulum* (`src/fairsim.js`), it does not follow a path;

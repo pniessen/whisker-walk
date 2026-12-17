@@ -51,6 +51,12 @@ const __d44 = await import('../src/world/snowvillesmall26.js');
 const __d45 = await import('../src/world/snowvillesmall27.js');
 const __d46 = await import('../src/world/snowvillesmall28.js');
 const __d47 = await import('../src/world/snowvillesmall29.js');
+const __night = await import('../src/world/snowvillenight.js');
+const __small = __d33;
+const THREE = await import('three');
+const __plan = await import('../src/world/snowvilleplan.js');
+const __fauna = await import('../src/world/snowvillefaunalive.js');
+const __shapes = await import('../src/world/snowvillefauna.js');
 
 describe("pass 1", () => {
 const { gustAt, flakeAt } = __s0;
@@ -2357,5 +2363,72 @@ describe('Pocket and the Snow', async () => {
     expect(pocketCue({ no: 3, stage: { met: true } })).toMatchObject({ key: 'cub-met', goal: P.HIDE_CUB });
     expect(pocketCue({ no: 4, stage: {} })).toMatchObject({ goal: P.FIR });
     expect(pocketCue({ no: -1, stage: null })).toBeNull();
+  });
+});
+
+// The animals as small 3D shapes (snowvillefauna.js, snowvillefaunalive.js): near her cat the flat sprite is hidden and a shape stands in its place.
+describe('the animals near her are shapes, not flat pictures', () => {
+  const night = () => { const scene = new THREE.Scene(); const n = __night.createNight({ scene, weather: { state: { hour: 13 }, night: 0 } }); return { scene, n, f: __fauna.createFauna({ scene, night: n }) }; };
+  const run = (r, cat, secs = 5) => { for (let t = 0; t < secs; t += 1 / 30) { r.n.step(1 / 30, t, cat); r.f.step(cat); } };
+  const hidden = (r, i) => r.n.points.geometry.attributes.aH.array[i];
+  it('the camp fox sits up where the dog sprite was, in one non-casting mesh, and the sprite goes; far away the mesh holds nothing of it', () => {
+    const r = night(); const D = __small.SMALL.dog; const dog = r.n.offsets.small + r.n.small.offsets.dog;
+    run(r, { x: D.x - 1.4, y: 0, z: D.z - 2.4 });
+    const m = r.scene.getObjectByName('snowville:fauna'); expect(m.userData.noCast).toBe(true); expect(m.castShadow).toBe(false);
+    expect(r.f.fauna.items.slice(0, r.f.fauna.count).map((i) => i.kind)).toContain('foxSit'); expect(hidden(r, dog + 1)).toBe(1); expect(hidden(r, dog + 2)).toBe(1);
+    run(r, { x: -40, y: 0, z: -40 }, 1); expect(hidden(r, dog + 2)).toBe(0); expect(r.f.fauna.items.slice(0, r.f.fauna.count).map((i) => i.kind)).not.toContain('foxSit');
+    r.f.dispose(); r.n.dispose(); expect(r.scene.children.filter((o) => o.isMesh)).toHaveLength(0);
+  });
+  it('the hearth: the snow bunny is one shape for its nine sprites, and the ice lanterns stand on the snow instead of floating', () => {
+    const r = night(); const B = __small.SMALL.bunny; run(r, { x: B.x + 2, y: 0, z: B.z + 2 });
+    const bunny = r.n.offsets.small + r.n.small.offsets.bunny; for (let i = 0; i < 9; i++) expect(hidden(r, bunny + i)).toBe(1);
+    const lamps = r.f.fauna.items.slice(0, r.f.fauna.count).filter((i) => i.kind === 'lantern'); expect(lamps.length).toBeGreaterThan(2);
+    for (const l of lamps) expect(l.y).toBeCloseTo(__plan.snowY(l.x, l.z), 5);
+    r.f.dispose(); r.n.dispose();
+  });
+  it('every shape is finite, stands on y 0 or just above, and is a few hundred triangles at most', () => {
+    for (const [name, make] of Object.entries(__shapes).filter(([k]) => k.endsWith('Geometry'))) {
+      const g = make(); g.computeBoundingBox(); expect(g.attributes.position.count / 3, name).toBeLessThanOrEqual(450); expect(g.boundingBox.min.y, name).toBeGreaterThan(-0.2); expect(Array.from(g.attributes.position.array).every(Number.isFinite), name).toBe(true); g.dispose();
+    }
+  });
+});
+
+// ---- cut scenes, slice 4b: Snowville (cutscenes design, section 4.1 step 4). Rows, not a new file. ----
+import { SCENES as CUTS_SNOWVILLE_SCENES } from '../src/placestory/snowville/scenes.js';
+import { validateScene as CUTS_SNOWVILLE_validate, sceneTimeline as CUTS_SNOWVILLE_timeline, shotAt as CUTS_SNOWVILLE_shotAt } from '../src/scenes/validate.js';
+import { hasPhrase as CUTS_SNOWVILLE_hasPhrase } from '../src/clanphrases.js';
+import { readSource as CUTS_SNOWVILLE_read } from './helpers/readsrc.js';
+describe('cut scenes: Snowville', () => {
+  it('the scenes pass the validator and sit inside their limits', () => {
+    expect(CUTS_SNOWVILLE_SCENES.map((s) => s.id)).toEqual(["snowville-open","snowville-end"]);
+    for (const s of CUTS_SNOWVILLE_SCENES) expect(CUTS_SNOWVILLE_validate(s)).toEqual([]);
+  });
+  it('every caption is a phrase id (letters only between the dots) and is in the phrase table', () => {
+    const found = [...CUTS_SNOWVILLE_read('src/placestory/snowville/scenes.js').matchAll(/phrase\('([^']+)'\)/g)].map((m) => m[1]);
+    expect(found.length).toBe(CUTS_SNOWVILLE_SCENES.reduce((n, s) => n + s.shots.filter((x) => x.caption).length, 0));
+    for (const id of found) {
+      expect(id).toMatch(/^scene\.snowville\.(open|end)\.[a-z]$/);
+      expect(CUTS_SNOWVILLE_hasPhrase(id)).toBe(true);
+    }
+  });
+  it('a reduced-motion cut is one still per shot, each held at least 2 seconds', () => {
+    for (const s of CUTS_SNOWVILLE_SCENES) {
+      const tl = CUTS_SNOWVILLE_timeline(s, { reduced: true });
+      expect(tl.holds.length).toBe(s.shots.length);
+      for (const h of tl.holds) expect(h).toBeGreaterThanOrEqual(2);
+    }
+  });
+  it('a skip at any of 20 times in the span lands on the end state: the last shot is where it goes', () => {
+    for (const s of CUTS_SNOWVILLE_SCENES) {
+      for (const name of Object.keys(s.cast)) expect(s.end).toHaveProperty(name);
+      const tl = CUTS_SNOWVILLE_timeline(s);
+      expect(tl.starts.length).toBe(s.shots.length);
+      // 21 times across the span: the shot on screen starts at the first and ends on the last, and never goes back
+      const seen = Array.from({ length: 21 }, (_, k) => CUTS_SNOWVILLE_shotAt(tl, (tl.total * k) / 20));
+      expect(seen[0]).toBe(0);
+      expect(seen[20]).toBe(s.shots.length - 1);
+      expect(seen).toEqual([...seen].sort((a, b) => a - b));
+      expect(s.skipTo).toBe('end');
+    }
   });
 });

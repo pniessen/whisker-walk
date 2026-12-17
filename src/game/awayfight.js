@@ -380,6 +380,7 @@ export function joinFights(border, away, foes) {
     startFight: () => on().startFight(),
     backOff: () => on().backOff(),
     answer: (/** @type {string} */ m) => on().answer(m),
+    afterCamera: () => on().afterCamera(),
     update(/** @type {number} */ dt, /** @type {import('../types/clanfight.js').FightSession} */ s) {
       foes.update(dt, s);
       if (border.uiShowing !== null) { border.update(dt, s); return; }

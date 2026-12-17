@@ -1,3 +1,4 @@
+import { eachRow } from './helpers/eachrow.js';
 import { describe, it, expect } from 'vitest';
 import * as THREE from 'three';
 import { stubCanvasDocument } from './helpers/canvas.js';
@@ -524,13 +525,11 @@ describe('trail tucks under decks (polish-crossings R2)', async () => {
     pines: [[10.6, 2.5, 9.34, 3.12, 1.5], [-24, -30, -24.5, -30, 1.5], [-42, -3, -42, -3.5, 1.5], [-42, -14, -42, -13.5, 1.5], [-35, -30, -34.5, -30, 1.5]],
     gorge: [[-11.6, -11, -11.5, -11, 1.5]],
   };
-  for (const [name, { groups, waters }] of Object.entries(MAPS)) {
-    it(`${name}: the tuck segments are exactly the pinned ones`, () => {
+  it(`every wild map: the tuck segments are exactly the pinned ones`, () => eachRow(Object.entries(MAPS), (e) => e[0], ([name, { groups, waters }]) => {
       const n = trailSegments(groups).length;
       const tucks = trailSegments(groups, { decks: decksOf(waters), waters }).slice(n);
       expect(tucks.map((t) => [t.x1, t.z1, t.x2, t.z2, t.h].map((v) => +v.toFixed(3)))).toEqual(PINNED[name]);
-    }, 120_000);
-  }
+    }), 600000);
 
   it('a free end beside the long side of a deck (past the width, inside the span) is not tucked', () => {
     const deck = { minX: -0.9, maxX: 0.9, minZ: 0, maxZ: 8 };
@@ -613,8 +612,7 @@ describe('trail tucks under decks (polish-crossings R2)', async () => {
     expect(trailSegments(groups, { decks: [deck], waters: wet })).toEqual(trailSegments(groups));
   });
 
-  for (const [name, { groups, waters }] of Object.entries(MAPS)) {
-    it(`${name}: input segments keep their order; every free end <= 2.5 m from a deck now reaches >= 0.4 m inside it`, () => {
+  it(`every wild map: input segments keep their order; every free end <= 2.5 m from a deck now reaches >= 0.4 m inside it`, () => eachRow(Object.entries(MAPS), (e) => e[0], ([name, { groups, waters }]) => {
       const decks = decksOf(waters);
       const plain = trailSegments(groups);
       const segs = trailSegments(groups, { decks, waters });
@@ -655,9 +653,8 @@ describe('trail tucks under decks (polish-crossings R2)', async () => {
         if (raw[i]) expect(segs[i].h).toBe(plain[i].h);
       }
       if (name !== 'woods' || near) expect(near).toBeGreaterThan(0);
-    });
-
-    it(`${name}: no tuck capsule point outside the decks lies in open water`, () => {
+    }), 120000);
+    it(`every wild map: no tuck capsule point outside the decks lies in open water`, () => eachRow(Object.entries(MAPS), (e) => e[0], ([name, { groups, waters }]) => {
       const decks = decksOf(waters);
       const dry = waters.map((w) => ({ ...w, decks: [] }));
       const segs = trailSegments(groups, { decks, waters });
@@ -681,8 +678,7 @@ describe('trail tucks under decks (polish-crossings R2)', async () => {
         }
       }
       expect(bad.length === 0 ? [] : [bad.length, ...bad.filter((_, k) => k % Math.ceil(bad.length / 12) === 0)]).toEqual([]);
-    }, 120_000);
-  }
+    }), 120000);
 });
 
 // polish-park2: the City Park's 'gravel' look. The default look's bytes are

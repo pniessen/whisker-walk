@@ -2,7 +2,7 @@
 
 Lane E7 (future world planning), job `world-plan-mongolian-steppe`. Docs only: nothing in `src/`, `features/`, `scripts/` or `test/` changes.
 No earlier design covers it (`grep -rli steppe docs src`, 2026-12-10: only unrelated hits). The place is our own invention, **inspired by** the
-grasslands of Mongolia and Central Asia in general; no real person, named place, brand or family is shown. Players: a girl of 11 and a boy of 9;
+grasslands of Mongolia and Central Asia in general; no real person, named place, brand or family is shown. Players: two children;
 gentle, no fail screen, no way to be stuck.
 
 Tags: **[E]** read in code or a doc this session (file:line named), **(est.)** my estimate, not measured, **[J]** my judgment.
@@ -40,7 +40,7 @@ Nothing here is built, and nothing should be until the owner has read these. One
    the sun. That is a different kind of play from climbing, riding or collecting, at the cost of very little art (section 7).
 2. **It is cheap for a world.** Grass, sky, sun, six or seven tents, one horse shape, one bird shape. About 14,000 triangles (est.), about
    14 builder-days (est.), no ride and no interior (section 7).
-3. **The goal fits the players.** A girl of 11 who loves long stories and a boy of 9 who likes a clear goal: "go there" is a goal a child can say
+3. **The goal fits the players.** An older child who loves long stories and a younger one who likes a clear goal: "go there" is a goal a child can say
    in one breath.
 
 **The changes** (what this verdict cuts or fences, and why):

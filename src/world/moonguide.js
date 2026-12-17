@@ -15,14 +15,14 @@
 import { phrase } from '../clanphrases.js';
 import * as P from './moonplan.js';
 import * as M from './moonmission.js';
-import { nowWords } from '../reefpages.js';
+import { nowWords } from './guidegeo.js';
 export { nowWords };
 export { ARRIVED, SCREEN_EDGE, round5, makeView, viewOf, makeArrow, arrowFor, edgePoint, projectPoint, chipSpot } from './guidegeo.js'; // the arrow's geometry is shared with the Reef's guide
 
 export const LANDER_AT = Object.freeze({ x: P.LANDER.x, z: P.LANDER.z });
 
 // ---- where: from where she stands now ---------------------------------------------------------------------------------------------------------
-// "about 25 m to your left" (nowWords, start-up file reefpages.js); info carries cat { x, z } and fx, fz (which way she faces). Without them (a test, a first frame): from the lander, facing north.
+// "about 25 m to your left" (nowWords, world/guidegeo.js); info carries cat { x, z } and fx, fz (which way she faces). Without them (a test, a first frame): from the lander, facing north.
 const placeWords = (i, g) => nowWords(g.x, g.z, i.cat ?? LANDER_AT, i.fx ?? 0, i.fz ?? -1);
 const fill = (text, n, at) => text.replace('{n}', String(n)).replace('{at}', at);
 

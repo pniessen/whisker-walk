@@ -22,7 +22,7 @@
 // RULES
 //   - An id never changes once it is used: ids are what a second table of
 //     words will be keyed by. Ids are our own words: none spells a word from
-//     clanwords.js (the scan in test/clanwords.test.js reads this file too).
+//     clanwords.js (the scan in test/serieswords.test.js reads this file too).
 //   - No borrowed word is typed here either. A phrase that needs one takes it
 //     from the word set in use (wordset.js), at the moment it is read.
 //   - Every entry is recorded, with its output, in the series-words snapshot
@@ -152,6 +152,10 @@ const TABLE = Object.freeze({
   // the photo the game takes for her Album after the candles, and its toast
   'bday.photo': 'My birthday 2026',
   'bday.photoSaved': '📸 Saved to your Album!',
+
+  // ---- story and job preview frame -----------------------------------------------
+  'frame.skipHint': 'tap to skip',
+
 });
 
 // ---- lines added on 2026-11-18, for a set that says them differently ---------

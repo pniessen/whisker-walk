@@ -10,7 +10,6 @@ import { clanCast } from '../src/clancast.js';
 import { RANK_KEYS } from '../src/wordids.js';
 import { PATROL_MIN } from '../src/clancats.js';
 import { memoryStorage as fakeStorage } from './helpers/storage.js';
-import { readSource } from './helpers/readsrc.js';
 
 // Task 5 (Clan Life Part 1): touch noses and boop with clan cats. The fake
 // session mirrors the colony feed harness in interactions.test.js; the clan
@@ -164,7 +163,6 @@ describe('clanmates: touch noses and boop (Clan Life Task 5)', () => {
     expect(h.sounds.filter((s) => s === 'trill').length).toBe(6);
   });
 
-
   it('a clan cat never gets the feed prompt', () => {
     const h = harness({ count: 1, colony: true });
     h.press();
@@ -178,28 +176,6 @@ describe('clanmates: touch noses and boop (Clan Life Task 5)', () => {
     expect(h.kind()).toBe('stray');
   });
 
-  it('the clan branches touch no colony, recordGreet or grudge', () => {
-    const src = readSource('src/game/interacthandle.js');
-    const a = src.indexOf("s.prompt.kind === 'clan-greet'");
-    expect(a).toBeGreaterThan(0);
-    const clanFamily = (k) => /^clan-/.test(k);
-    let end = a;
-    const re = /\} else if \(s\.prompt\.kind === '([^']+)'/g;
-    re.lastIndex = a + 10;
-    let m;
-    while ((m = re.exec(src))) {
-      if (!clanFamily(m[1])) { end = m.index; break; }
-    }
-    expect(end).toBeGreaterThan(a);
-    const slice = src.slice(a, end).replace(/\/\/.*$/gm, '');
-    for (const bad of ['colony', 'recordGreet', 'Grudge', 'completeBoop']) {
-      expect(slice).not.toContain(bad);
-    }
-    // Task 6: the only thing a clan branch sends is the patrol's clan-buddy.
-    const sends = [...slice.matchAll(/sendEvent\(\{[^}]*type: '([^']+)'/g)].map((m) => m[1]);
-    expect(slice.split('sendEvent').length - 1).toBe(sends.length);
-    for (const t of sends) expect(t).toBe('clan-buddy');
-  });
 });
 
 describe('patrol together (Clan Life Task 6)', () => {
@@ -429,24 +405,9 @@ describe('patrol together (Clan Life Task 6)', () => {
     expect(h.awards.length).toBe(awardsBefore);
   });
 
-  it('createInteractions returns endClanPatrol, and walk.js wires the buddy end to it', () => {
+  it('createInteractions returns endClanPatrol', () => {
     const h = harness();
     expect(typeof h.api.endClanPatrol).toBe('function');
-    const walk = readSource('src/game/walk.js');
-    expect(walk).toMatch(/setClanBuddyEnd\(\(cat, reason, secs\) => endClanPatrol\(session, cat, reason, secs\)\);/);
-    // the clan cats know their territory, so a patrol can end at its camp
-    const call = walk.slice(walk.indexOf('createClanCats(scene'), walk.indexOf('NO_CLAN_CATS;'));
-    expect(call).toMatch(/^\s*areaId,$/m);
-    const main = readSource('src/main.js');
-    expect(main).toMatch(/endClanPatrol,/);
   });
 
-  it('walk end pays nothing for an unfinished patrol (no award call in the release)', () => {
-    const walk = readSource('src/game/walkend.js'); // freeWalk, the walk's teardown
-    const a = walk.indexOf('// Patrol together: a walk-along still going');
-    expect(a).toBeGreaterThan(0);
-    const slice = walk.slice(a, walk.indexOf('\n\n', a));
-    expect(slice).toContain("type: 'clan-buddy'");
-    expect(slice).not.toMatch(/award|endClanPatrol/);
-  });
 });

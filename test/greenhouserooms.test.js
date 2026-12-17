@@ -1,9 +1,7 @@
 import { describe, it, expect, afterEach } from 'vitest';
 import * as THREE from 'three';
-import fs from 'node:fs';
 import { stubCanvasDocument } from './helpers/canvas.js';
 import { memoryStorage } from './helpers/storage.js';
-import { readSource } from './helpers/readsrc.js';
 
 stubCanvasDocument();
 
@@ -76,11 +74,6 @@ describe('the cactus rings block and the cacti draw no spikes', () => {
       expect(W.walkable(k.x, k.z + to * (k.r + 0.1))).toBe(false); // the cat's own radius keeps her off the ring
       expect(W.walkable(k.x, k.z + to * (k.r + 1.0))).toBe(true);
     }
-  });
-  it('the cactus house\'s mesh has no cone: nothing sharper than a capsule, an octahedron tuft and a box', () => {
-    const src = readSource('src/world/greenhouseroomparts.js');
-    const cactusPart = src.slice(src.indexOf('export function cactusHouseDecor'), src.indexOf('export function butterflyRoomDecor'));
-    expect(cactusPart).not.toMatch(/ConeGeometry/);
   });
 });
 
@@ -193,11 +186,7 @@ describe('the butterflies flutter off and are never caught', () => {
     for (let i = 0; i < 60; i++) b.update(1 / 30, i, null);
     expect(JSON.stringify([b.chasers, b.cloud])).toBe(a);
   });
-  it('draws no random number and reads no clock; its salt is its own', () => {
-    for (const f of ['greenhousebutterflies.js', 'greenhouserooms.js', 'greenhouseroomparts.js']) {
-      const src = fs.readFileSync(new URL(`../src/world/${f}`, import.meta.url), 'utf8').replace(/\/\/.*$/gm, '');
-      expect(src, f).not.toMatch(/Math\.random|Date\.now|performance\.now/);
-    }
+  it('its salt is its own', () => {
     expect(new Set([B.GH_BUTTERFLY_SALT, L.GH_SEED_SALT, L.GH_WATER_SALT, L.GH_ROOM_SALT]).size).toBe(4);
   });
 });

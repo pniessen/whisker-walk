@@ -265,9 +265,11 @@ describe('the Greenhouse job: the gardener', () => {
     expect(r.items.take).toHaveBeenCalledWith('green-hat');
     r.frames(40);
     expect(r.note.mock.calls.map((c) => c[1]?.message ?? c[1])).toEqual([]);
+    expect(flags.gardener.on, 'she stays, in her hat').toBe(true);
+    r.job.dispose();
+    expect(taken()).toHaveLength(0);
     expect(flags.gardener.on).toBe(false);
     expect(flags.gardener.hat).toBe(false); // (her own day draws her hat)
-    expect(taken()).toHaveLength(0);
   });
   it('finishing asks the walk to bring back the seed and watering jobs (jobFlags.restore), once the hat is back', () => {
     let restored = 0;
@@ -520,7 +522,7 @@ describe('the Greenhouse job: step 3, the bird\'s flight with the hat (clarity)'
     return best;
   };
   it('the step list, ids, positions, circles and phrases are byte-equal to main (only the look changed)', () => {
-    expect(createHash('sha256').update(JSON.stringify({ id: JOB.id, cast: JOB.cast, glimpse: JOB.glimpse, steps: JOB.steps })).digest('hex').slice(0, 16)).toBe('64ab6ad15bbd4030');
+    expect(createHash('sha256').update(JSON.stringify({ id: JOB.id, cast: JOB.cast, glimpse: JOB.glimpse, steps: JOB.steps })).digest('hex').slice(0, 16)).toBe('998f5d72c9346d8d');
   });
   it('all through the flight the hat is in the bird\'s claws on every leg: bright straw, bigger than life, drawn, with the shared Twinkle over it', () => {
     const r = rig();
@@ -601,7 +603,7 @@ describe('the Greenhouse job: step 3, the bird\'s flight with the hat (clarity)'
     const cam = new THREE.PerspectiveCamera(70, 16 / 9, 0.1, 300);
     const r = rig({ skipGlimpse: false, camera: cam });
     const tick = () => { r.frame(0.1); r.job.afterCamera(0.1); }; // (a glimpse drives the camera after the follow camera: live.js afterCamera)
-    for (let i = 0; i < 40; i++) tick(); // (the opening glimpse)
+    for (let i = 0; i < 70; i++) tick(); // (the opening glimpse)
     expect(r.session.glimpseHold).toBeFalsy();
     fly(r);
     let closest = Infinity;

@@ -6,6 +6,7 @@
 // =============================================================================
 import { registerActor, registerStepFx } from '../kindslive.js';
 import { registerEnding } from '../shared.js';
+import { stayWith } from '../stay.js';
 import { createCatActor, createPersonActor } from '../actors.js';
 import { buildItemMesh } from '../itemmeshes.js';
 import { THREE } from '../tools.js';
@@ -95,17 +96,18 @@ function makeCheese(/** @type {JobActorCtx} */ actorCtx, /** @type {PlaceOpts} *
 // A person who waves (and goes on waving every few seconds) when he is told to call or show. A walk to a point that carries a `route` is one of two: 'meet' trots the fixed way to the
 // cobbles north of the fountain; 'lead' waits there, waving, until she holds the cheese, then walks home ahead of her, stopping whenever she is more than LEAD_FAR behind.
 const WAVE_EVERY = 3.4, SELLER_SPEED = 1.7, LEAD_SPEED = 1.9, CHEESE_ITEM = 'market-cheese';
+const SELLER_DRESS = { sex: 'm', skin: 0xc99b7a, top: { kind: 'tshirt', color: 0x6b7a4a }, bottom: { kind: 'trousers', color: 0x3e4a66 }, shoes: 0x5a3a28, hat: { kind: 'cap', color: 0x8a7a5a } };
 function makeSeller(/** @type {JobActorCtx} */ actorCtx, /** @type {PlaceOpts} */ opts, /** @type {JobKit} */ k) {
-  const base = createPersonActor(actorCtx, { kind: 'adult', at: opts.at, yaw: opts.yaw ?? 0, scale: opts.scale ?? 1.4 });
-  const baseWalk = base.walkTo, baseCall = base.call, update = base.update;
+  const base = createPersonActor(actorCtx, { kind: 'adult', at: opts.at, yaw: opts.yaw ?? 0, scale: opts.scale ?? 1.4, dress: SELLER_DRESS });
+  const baseWalk = base.walkTo, baseCall = base.call, update = base.update, baseLookAt = base.lookAt;
   const pos = base.group.position;
   const catAt = () => k?.session?.cat?.position ?? null;
   const holding = () => k?.session?.carry?.mouth?.held?.id === CHEESE_ITEM;
-  let waving = false, since = 0, route = /** @type {ReadonlyArray<{ x: number, z: number }> | null} */ (null), leg = 0, lead = false, going = false, paused = false;
+  let waving = false, since = 0, route = /** @type {ReadonlyArray<{ x: number, z: number }> | null} */ (null), leg = 0, lead = false, going = false, paused = false, waiting = true;
   base.call = () => { waving = true; since = 0; baseCall(); };
   base.walkTo = (to, s) => {
-    route = null; lead = false; going = false; paused = false;
-    if (to?.route === 'meet') { waving = false; route = SELLER_MEET_ROUTE; leg = 0; baseWalk(route[0], SELLER_SPEED); } else if (to?.route === 'lead') { lead = true; waving = true; } else baseWalk(to, s);
+    route = null; lead = false; going = false; paused = false; waiting = false;
+    if (to?.route === 'meet') { waving = false; route = SELLER_MEET_ROUTE; leg = 0; baseWalk(route[0], SELLER_SPEED); } else if (to?.route === 'lead') { lead = true; waving = true; waiting = false; } else baseWalk(to, s);
   };
   base.update = (dt) => {
     update(dt);
@@ -121,6 +123,7 @@ function makeSeller(/** @type {JobActorCtx} */ actorCtx, /** @type {PlaceOpts} *
       else if (far > LEAD_FAR && !paused) { paused = true; baseWalk({ x: pos.x, z: pos.z }, 1); if (c) { base.faceTo(c); base.lookAt(c); } }
       else if (far < LEAD_NEAR && paused) { paused = false; base.lookAt(null); baseWalk(SELLER_HOME, LEAD_SPEED); }
     }
+    if (waiting && !going && !route) { const c = catAt(); baseLookAt(c); }
   };
   return base;
 }
@@ -163,7 +166,10 @@ function nibbleEnding(/** @type {EndingCtx} */ ctx) {
   seller?.faceTo?.(counter);
   seller?.call?.();
   let t = 0, glinted = false, chimed = false;
+  const open = () => { if (flags) /** @type {Record<string, unknown>} */ (flags).keeperAway = false; }; // the keeper is back behind the counter at once
   return {
+    // the seller stays out front, pleased, with the cheese back on the counter
+    stay: stayWith(ctx, { at: seller?.group?.position ?? counter, actors: [seller], settle: () => { open(); sparkle?.hide?.('market-nibble'); }, voice: 'chime', every: 5, lift: 1.8, dist: 3.6, height: 1.6 }),
     update(/** @type {number} */ dt) {
       t += dt;
       seller?.update?.(dt);
@@ -172,7 +178,7 @@ function nibbleEnding(/** @type {EndingCtx} */ ctx) {
       if (!chimed && t > 0.9) { chimed = true; cues?.play('chime', counter, { loop: false, volume: 0.6 }); }
       return t >= (reduced ? 1.4 : 2.4);
     },
-    dispose() { sparkle?.hide?.('market-nibble'); cheese.dispose(); if (flags) /** @type {Record<string, unknown>} */ (flags).keeperAway = false; },
+    dispose() { sparkle?.hide?.('market-nibble'); cheese.dispose(); open(); seller?.dispose?.(); },
   };
 }
 

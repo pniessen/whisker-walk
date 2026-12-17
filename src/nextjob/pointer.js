@@ -30,7 +30,7 @@ export { NEXT_TIME } from './nextjobwords.js';
 /** @typedef {{ place: string, story: { begun: boolean, along: number, gate: boolean } | null, open: string[], done: number }} PlaceNow */
 
 // A place story's number of steps (its rules file), for "furthest along". The old six use STORY_DONE_STEP.
-const STEPS = /** @type {Record<string, number>} */ ({ neighborhood: 5, fair: 2, house: 6, lighthouse: 3, docks: 4, roofs: 3, market: 5, seaside: 7, greenhouse: 4, farm: 4 });
+const STEPS = /** @type {Record<string, number>} */ ({ neighborhood: 5, fair: 2, house: 6, lighthouse: 3, docks: 4, roofs: 3, market: 5, seaside: 7, greenhouse: 4, farm: 4, venice: 5 });
 
 // One stage a calendar day: after today's, a walk there has no stage (each story's own rule and its new-day switch).
 const DAILY = /** @type {Record<string, (rec: Parameters<typeof roundupDue>[0]) => number>} */ ({ farm: (rec) => roundupDue(rec, dayStamp(), roundupDayAlways()), greenhouse: (rec) => moonDue(rec, dayStamp(), moonDayAlways()) });

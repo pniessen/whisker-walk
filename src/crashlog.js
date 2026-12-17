@@ -16,6 +16,7 @@
 // disabled localStorage just means nothing is kept, and a failed upload is
 // silent and is not retried.
 
+import { dropParserText } from './diagnostics.js';
 import { postReport, PRODUCT } from './logsend.js';
 
 export const CRASH_KEY = 'whisker-walk-crash-log';
@@ -25,16 +26,21 @@ export const CRASH_UPLOADS_PER_SESSION = 5;
 const CRUMB_SHOWN = 8;
 export const WRITE_GAP_MS = 2000;
 
+/** @typedef {{ id: string, t: number, kind: string, msg: string, file: string, line: number, place: string, build: string, tier: string, couch: boolean, room: boolean, count: number, crumbs: string[] }} CrashRecord */
+/** @typedef {{ kind?: unknown, message?: unknown, source?: unknown, line: number, count: number, time: number }} CrashEntry */
+/** @typedef {{ place?: unknown, build?: unknown, tier?: unknown, couch?: unknown, room?: unknown }} CrashContext */
+
 // ---- sanitising ---------------------------------------------------------
 
 // A message with anything that could carry a name or a code removed. Quoted
 // text goes (a pet name is nearly always quoted or follows name=), URLs go
 // whole, key=value pairs for the sensitive keys go, and so do emails, long
 // numbers, ids and words that look like a room code (4 to 8 capitals/digits).
+/** @param {unknown} text */
 export function sanitizeMessage(text) {
   let s;
   try { s = String(text ?? ''); } catch { return ''; }
-  s = s
+  s = dropParserText(s) // a record stored before this rule could still hold a parser's quote of the save
     .replace(/\b[a-z][a-z0-9+.-]*:\/\/\S*/gi, '<url>')
     .replace(/(['"`])(?:(?!\1).)*\1/g, "'…'")
     .replace(/\b(name|pet|cat|player|room|code|secret|id|token|key|email|user|owner|from|to)\s*[:=]\s*\S+/gi, '$1=…')
@@ -49,9 +55,10 @@ export function sanitizeMessage(text) {
   return s.length > CRASH_MESSAGE_MAX ? `${s.slice(0, CRASH_MESSAGE_MAX - 1)}…` : s;
 }
 
-const word = (v, max) => (typeof v === 'string' ? v.toLowerCase().replace(/[^a-z0-9._:/-]/g, '').slice(0, max) : '');
+const word = (/** @type {unknown} */ v, /** @type {number} */ max) => (typeof v === 'string' ? v.toLowerCase().replace(/[^a-z0-9._:/-]/g, '').slice(0, max) : '');
 
 // The file name only ("main-abc.js"), from a name or a URL.
+/** @param {unknown} v */
 function fileName(v) {
   if (typeof v !== 'string') return '';
   const path = v.split(/[?#]/)[0];
@@ -59,6 +66,7 @@ function fileName(v) {
 }
 
 // cyrb53-style hash of kind + message + file:line, as 14 hex characters.
+/** @param {string} kind @param {string} message @param {string} file @param {number} line */
 export function crashId(kind, message, file, line) {
   const str = `${kind}|${message}|${file}:${line}`;
   let h1 = 0xdeadbeef;
@@ -70,12 +78,13 @@ export function crashId(kind, message, file, line) {
   }
   h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
   h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
-  const hex = (n) => (n >>> 0).toString(16).padStart(8, '0');
+  const hex = (/** @type {number} */ n) => (n >>> 0).toString(16).padStart(8, '0');
   return (hex(h2) + hex(h1)).slice(0, 14);
 }
 
 // A diagnostics entry plus the context → the one shape that is stored,
 // copied and sent. Nothing else from the entry gets through.
+/** @param {CrashEntry} entry @param {CrashContext} [ctx] @param {unknown} [crumbs] @returns {CrashRecord} */
 export function toRecord(entry, ctx = {}, crumbs = []) {
   const kind = word(entry?.kind, 16) || 'error';
   const message = sanitizeMessage(entry?.message);
@@ -101,10 +110,11 @@ export function toRecord(entry, ctx = {}, crumbs = []) {
 }
 
 // A record read back from storage (which could hold anything) → a clean one, or null.
+/** @param {Partial<Record<keyof CrashRecord, unknown>> | null} r */
 function cleanStored(r) {
   if (!r || typeof r !== 'object') return null;
   const rec = toRecord(
-    { kind: r.kind, message: r.msg, source: r.file, line: r.line, count: r.count, time: r.t },
+    /** @type {CrashEntry} */ ({ kind: r.kind, message: r.msg, source: r.file, line: r.line, count: r.count, time: r.t }),
     { place: r.place, build: r.build, tier: r.tier, couch: r.couch, room: r.room },
     r.crumbs,
   );
@@ -113,13 +123,14 @@ function cleanStored(r) {
 
 // ---- storage ------------------------------------------------------------
 
+/** @param {Pick<Storage, 'getItem'> | null | undefined} storage @returns {CrashRecord[]} */
 export function loadRecords(storage) {
   try {
     const raw = storage?.getItem(CRASH_KEY);
     if (!raw) return [];
     const list = JSON.parse(raw);
     if (!Array.isArray(list)) return [];
-    return list.map(cleanStored).filter(Boolean).slice(-CRASH_CAPACITY);
+    return /** @type {CrashRecord[]} */ (list.map(cleanStored).filter(Boolean)).slice(-CRASH_CAPACITY);
   } catch {
     return [];
   }
@@ -127,6 +138,7 @@ export function loadRecords(storage) {
 
 // Adds (or, for the same failure, updates) one record and writes the list
 // back, newest last, at most CRASH_CAPACITY. Returns true if it was written.
+/** @param {Pick<Storage, 'getItem' | 'setItem'>} storage @param {CrashRecord} rec */
 export function saveRecord(storage, rec) {
   try {
     const list = loadRecords(storage);
@@ -143,11 +155,13 @@ export function saveRecord(storage, rec) {
 
 // ---- the report ---------------------------------------------------------
 
+/** @param {number} t */
 function stamp(t) {
   const d = new Date(t);
   return Number.isFinite(d.getTime()) ? d.toISOString().slice(0, 19).replace('T', ' ') : '?';
 }
 
+/** @param {CrashRecord[] | unknown} records @param {string} [build] */
 export function formatReport(records, build = '') {
   const list = (Array.isArray(records) ? records : []).slice(-CRASH_CAPACITY);
   const head = `Whisker Walk crash report · build ${word(build, 24) || '?'} · ${list.length} ${list.length === 1 ? 'entry' : 'entries'}`;
@@ -169,6 +183,7 @@ export function formatReport(records, build = '') {
 
 // The row the table takes (docs/supabase-v12-crash-reports.sql, product from v16): the record
 // without its time (the table stamps created_at itself), tagged with the product that sent it.
+/** @param {CrashRecord} rec @param {string} [product] */
 export function toRow(rec, product = PRODUCT) {
   return {
     id: rec.id, kind: rec.kind, message: rec.msg, file: rec.file, line: rec.line,
@@ -179,11 +194,12 @@ export function toRow(rec, product = PRODUCT) {
 
 // send(row) → Promise (rejections are swallowed). enabled() is read at the
 // moment of each crash, so switching the setting off stops everything at once.
+/** @param {{ enabled: () => boolean, send?: ((row: ReturnType<typeof toRow>) => unknown) | null, limit?: number }} opts */
 export function createUploader({ enabled, send, limit = CRASH_UPLOADS_PER_SESSION }) {
   const seen = new Set();
   let sentCount = 0;
   return {
-    offer(rec) {
+    offer(/** @type {CrashRecord} */ rec) {
       try {
         if (!enabled() || typeof send !== 'function') return false;
         if (seen.has(rec.id) || sentCount >= limit) return false;
@@ -205,7 +221,7 @@ export function createUploader({ enabled, send, limit = CRASH_UPLOADS_PER_SESSIO
 // the browser says it is offline.
 /** @param {{ url?: string, key?: string, nav?: { onLine?: boolean } | null, fetchFn?: typeof fetch }} opts */
 export function liveSender({ url, key, nav = globalThis.navigator, fetchFn }) {
-  return async (row) => { await postReport('crash_reports', row, { url, key, nav, fetchFn }); };
+  return async (/** @type {ReturnType<typeof toRow>} */ row) => { await postReport('crash_reports', row, { url, key, nav, fetchFn }); };
 }
 
 // ---- wiring -------------------------------------------------------------
@@ -220,7 +236,7 @@ export function startCrashLog({ diag, storage, settings, context, send, limit, n
     // A throw on every frame is the same failure again and again: it is
     // written at most once per WRITE_GAP_MS (its count catches up then).
     const lastWrite = new Map();
-    const keep = (entry) => {
+    const keep = (/** @type {CrashEntry} */ entry) => {
       try {
         const rec = toRecord(entry, safeContext(context), diag.crumbs());
         const at = now();
@@ -241,11 +257,13 @@ export function startCrashLog({ diag, storage, settings, context, send, limit, n
   }
 }
 
+/** @param {(() => CrashContext | null | undefined) | null | undefined} context @returns {CrashContext} */
 function safeContext(context) {
   try { return context?.() ?? {}; } catch { return {}; }
 }
 
 // What Settings' Copy report uses.
+/** @param {Pick<Storage, 'getItem'> | null | undefined} storage @param {string} [build] */
 export function reportText(storage, build) {
   return formatReport(loadRecords(storage), build);
 }

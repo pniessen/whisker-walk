@@ -599,7 +599,7 @@ export function cullGroundFaces(/** @type {THREE.Scene} */ scene, /** @type {rea
 // THE GROUND'S BEAUTY (world/fairground.js): where its scuffs may lie. Trodden grass (fairWear) that is open: off the sawdust, the rides' rings, the buildings, the big flat things
 // and the pool; none east of x = 20 (the coaster's side and the Viking boat's).
 import { groundPlan, drawGround } from './fairground.js';
-import { confettiPlan, drawConfetti, poleFinery } from './fairfinery.js';
+import { confettiPlan, drawConfetti, poleFinery } from './fairfinery.js'; import { skateRecord } from '../skateflag.js';
 function groundOpenCheck(/** @type {Parameters<typeof trailField>[0]} */ segs) {
   const circles = [...WAGONS, FORTUNE_AT, BANDSTAND_AT, MUSIC_BOX_AT, ...PICNIC_RUGS, DUCK_POOL].map((t) => [t.x, t.z, 3.5]); // the big and the flat: a tuft keeps 3.5 m off each
   const blocks = [...STALLS.map(stallRect), ...RIDGE_TENTS.map(tentRect), STATION_DECK];
@@ -857,7 +857,7 @@ export function build(/** @type {THREE.Scene} */ scene, { water = {}, wind, gate
   for (const [x, z] of [...FAIR_HIDES.map((h) => [h.x, h.z]), [40, -8], [-41, 24], [8, -41.5], [29.5, 14.5], [-9, 44], [36, 36]]) {
     scene.add(b.bush(x, z, { wind }));
   }
-  for (const [x, z] of [[41, 20], [-40, -37]]) scene.add(b.rock(x, z));
+  for (const [x, z] of [[41, 20], [-40, -37]]) { scene.add(b.rock(x, z)); addC(x, z, 0.45); }
 
   // Two puddles out on the lawn's edges, where the grass is longest and the
   // ground lowest; none on the midway or the plaza on a fair day.
@@ -875,7 +875,7 @@ export function build(/** @type {THREE.Scene} */ scene, { water = {}, wind, gate
   // goods, and the tins on their shelf): setFairGlow drives them all
   const lamps = [made.out.find((/** @type {THREE.Object3D} */ m) => m.name === 'fairProps')?.material, made.tins.userData.lamp].filter(Boolean);
   const glowState = { material: made.glow, lamps, level: 0 };
-  return {
+  return skateRecord('fair', {
     name: 'The Fairground',
     colliders,
     bounds: { ...FAIR_BOUNDS },
@@ -1048,7 +1048,7 @@ export function build(/** @type {THREE.Scene} */ scene, { water = {}, wind, gate
     },
     // The one material every bulb shares; setFairGlow(area, t) drives it.
     glow: glowState,
-  };
+  }); // (the found boards (skateflag.js))
 }
 
 // What the grass asks this area for (render/grass.js grassStyle, createGrass).

@@ -118,14 +118,17 @@ export function createParkScene(host) {
     },
     /** the glints: what is worth a look now */
     glint(/** @type {{ x: number, z: number, h?: number }[]} */ targets, /** @type {{ x: number, z: number }} */ cat) {
-      const near = targets.filter((p) => Math.hypot(p.x - cat.x, p.z - cat.z) < GLINT_R);
-      glints.forEach((g, i) => {
-        const p = near[i];
-        g.visible = !!p;
-        if (!p) return;
-        g.position.set(p.x, y(p) + (p.h ?? 0.5) + (host.reducedMotion ? 0 : Math.sin(t * 3 + i) * 0.05), p.z);
+      let n = 0; // (each frame: counted, not filtered into a new list)
+      for (let j = 0; j < targets.length && n < GLINTS; j++) {
+        const p = targets[j];
+        if (Math.hypot(p.x - cat.x, p.z - cat.z) >= GLINT_R) continue;
+        const g = glints[n];
+        g.visible = true;
+        g.position.set(p.x, y(p) + (p.h ?? 0.5) + (host.reducedMotion ? 0 : Math.sin(t * 3 + n) * 0.05), p.z);
         g.rotation.y = host.reducedMotion ? 0 : t * 2;
-      });
+        n++;
+      }
+      for (; n < GLINTS; n++) glints[n].visible = false;
     },
     /** Takes hold of a bird: nothing but the caller moves it until it is sent home. */
     update(/** @type {number} */ dt, /** @type {number} */ catDist) {

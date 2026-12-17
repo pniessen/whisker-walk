@@ -14,6 +14,7 @@ import { KIND } from './lighthousesprites.js';
 import { drawWhale16 } from './lighthousedetail16.js';
 
 import { sst, hash } from './lighthousemath.js';
+/** @type {(h: number, a: number, b: number, f: number) => number} */
 const band = (h, a, b, f) => sst((h - a) / f) * sst((b - h) / f);
 export const D15 = Object.freeze({ solid: 20, glow: 26, solidLite: 12, glowLite: 8, whaleAt: 55, whaleLen: 7, whaleEvery: 6 });
 /** The pass's bigger little things (the older sizes were 1.25, 1.7, 1.5, 0.62, 0.42, 0.62, 1.5): used by the tide and night modules. */
@@ -26,13 +27,19 @@ const DRIPS = Object.freeze({ x: -30.9, y: 8.4, z: -8.2 }); // the porch roof's 
 const JELLY = Object.freeze([[44, -14], [48, 3], [41, 18], [52, -2]]);
 
 /** Whether the hearth burns at `hour` (0..1): morning, and from the afternoon into the night. Pure. */
+/** @param {number} hour */
 export function hearthAt(hour) { const h = ((hour % 24) + 24) % 24; return Math.max(band(h, 5.4, 9.6, 0.6), band(h, 15, 24.6, 0.8), band(h + 24, 15, 24.6, 0.8), band(h, 0, 1.6, 0.6)); }
 /** Whether a walk in room `seed` sees the whale (1 in 6, rare). Pure. */
+/** @type {(seed: unknown) => boolean} */
 export const whaleWalk = (seed) => seed !== null && seed !== undefined && Math.floor(hash(Number(seed) * 7 + 23) * D15.whaleEvery) === 0;
 /** Bed ceiling: scales the list of bed gains down so they sum to at most `ceil` (never up). Pure. */
+/** @param {number[]} gains @param {number} ceil */
 export function capBeds(gains, ceil) { const s = gains.reduce((a, b) => a + b, 0); const k = s > ceil && s > 0 ? ceil / s : 1; return gains.map((g) => g * k); }
 
 /** One frame of pass 15. `put` is the tide module's; `st` its state (this pass keeps its bits on `st.d15`). Returns the glow weight. */
+/** @typedef {(add: number | boolean, x: number, y: number, z: number, s: number, r: number, g: number, b: number, kd?: number) => void} PutFn */
+/** @typedef {{ put: PutFn, st: { hour: number, hearth: number, whale: number, d15?: { sang: boolean }, counts: { whale: number } }, t: number, hour: number, motion: boolean, lite: boolean, wx: { storm: number, fog: number } | null, sound: { whale?: () => unknown } | null, seed: unknown, whale: unknown, nt: number, frozen: boolean }} Detail15Args */
+/** @param {Detail15Args} args */
 export function drawDetail15({ put, st, t, hour, motion, lite, wx, sound, seed, whale, nt, frozen }) {
   let gw = 0; const storm = wx ? wx.storm : 0; const fog = wx ? wx.fog : 0; const calm = 1 - 0.7 * Math.max(storm, fog); const h24 = ((hour % 24) + 24) % 24;
   const day = h24 >= 6.5 && h24 < 17.5 ? 1 : 0; const dusk = Math.max(sst((h24 - 16.8) / 1.2) * (h24 < 12 ? 0 : 1), nt, h24 < 6.5 && h24 >= 4.6 ? sst((6.5 - h24) / 1.5) : 0);

@@ -1,6 +1,6 @@
 # Sunreed: a Giza-inspired riverbank world, design and honest verdict (design only, 2026-12-09)
 
-Lane E7 (future world planning), job `world-plan-pyramids-2`. Docs only: nothing in `src/`, `test/` or `features/` changes. The owner asked on 2026-12-09 to consider a Pyramids world. Players: a girl of 11 and a boy of 9; gentle, no fail screen, no way to be stuck. Tags: **[E]** read in code or a doc this session (file named), **[J]** my judgment, **(est.)** an estimate with nothing measured behind it. Pictures: `tools/verify/pyramids-mockups/{plan,spot,lead,ride,grain,phone}.png` (not in git; the page is `tools/verify/verify-pyramids-mockups.html`). They are **flat primitive shapes**, composition and mood only, not the game's renderer or art.
+Lane E7 (future world planning), job `world-plan-pyramids-2`. Docs only: nothing in `src/`, `test/` or `features/` changes. The owner asked on 2026-12-09 to consider a Pyramids world. Players: two children; gentle, no fail screen, no way to be stuck. Tags: **[E]** read in code or a doc this session (file named), **[J]** my judgment, **(est.)** an estimate with nothing measured behind it. Pictures: `tools/verify/pyramids-mockups/{plan,spot,lead,ride,grain,phone}.png` (not in git; the page is `tools/verify/verify-pyramids-mockups.html`). They are **flat primitive shapes**, composition and mood only, not the game's renderer or art.
 
 **Names.** The in-game place is **Sunreed** (id `sunreed`), never "Giza": the real name lives on the postcard line only (`great-outdoors-adversarial-review.md`, section 15 (a), the Venice rule). The lead is **Mishmish**, a working name (I recall it is a common Egyptian Arabic word for apricot and a pet name: **check with an Egyptian reader**). `sunreed` and `mishmish` had no hit in `src`, `features`, `docs`, `test` on 2026-12-09 **[E]**.
 
@@ -15,7 +15,7 @@ Build it only with all four of these:
 3. **An Egyptian reader** checks the lead's name, the words, the dress of anything drawn and the postcard **before slice 3 ships any of them**, and a lawyer glances at image rules (section 2). **If no reader can be found, do not build it.**
 4. **After the World Tour has proven itself** (Venice's first slice, then probably London or the Great Wall). A felucca is close to Venice's boats; it should not be stop 2.
 
-**Why build at all [J]:** cats and Egypt is the one landmark story that is *about the player's animal*, a 9- and an 11-year-old both know the pyramids, and the cost is low (a seated boat ride that already exists in code, almost no new movement). **Why not:** it is a quiet place; its best moment is looking, which a child may do once. If the owner wants a desert for *play*, build Dune Oasis instead.
+**Why build at all [J]:** cats and Egypt is the one landmark story that is *about the player's animal*, a 9- and a young reader both know the pyramids, and the cost is low (a seated boat ride that already exists in code, almost no new movement). **Why not:** it is a quiet place; its best moment is looking, which a child may do once. If the owner wants a desert for *play*, build Dune Oasis instead.
 
 ## 1. The place card
 

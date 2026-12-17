@@ -20,6 +20,8 @@ import * as PR from './crystaldeepprism.js';
 import * as W from './crystaldeepwall.js';
 import './crystaldeepwallwords.js';
 
+/** @typedef {{ start: number, count: number, base: ArrayLike<number> }} Piece */
+/** @param {string} key @param {string} label */
 const say = (key, label) => bus.emit('discovery', { type: 'greenhousenote', key, label, points: 0, repeat: false });
 const THIRD = (Math.PI * 2) / 3;
 export const FLASH_HOLD = 0.9; // seconds a pad flash lasts
@@ -27,6 +29,7 @@ export const OPEN_SECS = 2.5; // the wall slides open over this long
 export const LEAVE_R = 8; // a tune in the middle of being played is let go beyond this far from the chamber middle
 
 /** One soft note on the walk audio context: a sine and a quiet octave, a short pluck. Asks for nothing when muted. */
+/** @param {import('../types/net.js').AudioApi | null | undefined} audio @param {number} freq @param {number} [vol] */
 export function tone(audio, freq, vol = 0.03) {
   if (!audio || typeof audio.getContext !== 'function' || audio.isMuted?.() || !(freq > 0)) return false;
   const ac = audio.getContext();
@@ -52,6 +55,7 @@ export function tone(audio, freq, vol = 0.03) {
 
 // createDeepSteps(ctx) -> { promptAt, interact, credit, update, state }
 // ctx: { dyn, stone, glow (the two meshes), progression, audio, reducedMotion, sendEvent, colliders }
+/** @param {{ dyn: ReturnType<typeof import('./crystaldeepparts.js').drawDeep>['dyn'], stone: import('three').Mesh, glow: import('three').Mesh, audio?: import('../types/net.js').AudioApi | null, reducedMotion?: boolean, progression?: ReturnType<typeof import('../progression.js').createProgression> | null, sendEvent?: ((e: unknown) => void) | null, colliders?: object[] | null }} ctx */
 export function createDeepSteps(ctx) {
   const { dyn, stone, glow, audio = null, reducedMotion = false, progression = null } = ctx;
   const colliders = Array.isArray(ctx.colliders) ? ctx.colliders : null;
@@ -74,22 +78,26 @@ export function createDeepSteps(ctx) {
   let wall = /** @type {ReturnType<typeof W.newWall> | null} */ (null); // the running welcome phrase, or null
   let lastPad = -1;
   let cat = /** @type {{ x: number, y: number, z: number } | null} */ (null);
-  let target = /** @type {ReturnType<typeof decide> | null} */ (null);
+  let target = /** @type {{ kind: string, line: string, stand?: number } | null} */ (null);
   let clock = 0;
   let solid = false;
 
+  /** @param {boolean} on */
   const setSolid = (on) => {
     if (!colliders || on === solid) return;
     for (const c of plug) { const i = colliders.indexOf(c); if (on && i < 0) colliders.push(c); else if (!on && i >= 0) colliders.splice(i, 1); }
     solid = on;
   };
+  /** @param {{ deep: number }} crystal */
   const commit = (crystal) => {
     const pr = progression;
     if (!pr?.state) return;
     pr.state.crystal = { ...(pr.state.crystal ?? {}), deep: crystal.deep };
     pr.addPoints?.(0); // the save own "persist now": it adds nothing
   };
+  /** @param {string} id */
   const sight = (id) => { try { progression?.recordSighting?.(id); } catch { /* a stand-in save */ } };
+  /** @param {{ kind: string }} step @param {boolean} remote */
   const perform = (step, remote) => {
     const r = remote ? M.credit(rec(), step) : M.apply(rec(), step);
     if (!r.changed) return null;
@@ -110,14 +118,16 @@ export function createDeepSteps(ctx) {
     tone(audio, D.PAD_FREQS[2], 0.03); tone(audio, D.PAD_FREQS[5], 0.025);
     say('crystal-deep-wall', phrase('crystal.deep.wall.open'));
   }
+  /** @param {{ k: string, pad?: number }[]} events */
   function handle(events) {
     for (const e of events) {
-      if (e.k === 'phrase') { flash[e.pad] = FLASH_HOLD; tone(audio, D.PAD_FREQS[e.pad], 0.026); }
-      else if (e.k === 'ok') { held[e.pad] = true; flash[e.pad] = FLASH_HOLD; }
+      if (e.k === 'phrase') { flash[/** @type {number} */ (e.pad)] = FLASH_HOLD; tone(audio, D.PAD_FREQS[/** @type {number} */ (e.pad)], 0.026); }
+      else if (e.k === 'ok') { held[/** @type {number} */ (e.pad)] = true; flash[/** @type {number} */ (e.pad)] = FLASH_HOLD; }
       else if (e.k === 'miss' || e.k === 'timeout' || e.k === 'replay') held.fill(false);
       else if (e.k === 'open') openWall();
     }
   }
+  /** @param {number} i */
   function turnStand(i) {
     const before = matched()[i];
     faces = PR.turn(faces, i);
@@ -133,12 +143,13 @@ export function createDeepSteps(ctx) {
 
   // ---- drawing: rewrite the vertex ranges that moved ------------------------------------------------------------------------------------
   const writeWall = () => {
-    const w = dyn.wall;
+    const w = /** @type {Piece} */ (dyn.wall);
     const p = stone.geometry.attributes.position;
     const dy = -wallK * (D.WALL.h + 0.3);
     for (let i = 0; i < w.count; i++) p.setXYZ(w.start + i, w.base[i * 3], w.base[i * 3 + 1] + dy, w.base[i * 3 + 2]);
     p.needsUpdate = true;
   };
+  /** @param {number} k */
   const writePrism = (k) => {
     const pc = dyn.prisms[k];
     const p = stone.geometry.attributes.position;
@@ -153,11 +164,13 @@ export function createDeepSteps(ctx) {
     }
     p.needsUpdate = true; n.needsUpdate = true;
   };
+  /** @param {Piece} piece @param {number} level */
   const writeGlow = (piece, level) => {
     const col = glow.geometry.attributes.color;
     for (let i = 0; i < piece.count; i++) col.setXYZ(piece.start + i, piece.base[i * 3] * level, piece.base[i * 3 + 1] * level, piece.base[i * 3 + 2] * level);
     col.needsUpdate = true;
   };
+  /** @param {number} v */
   const q = (v) => Math.round(v * 100) / 100;
   function paintAll() {
     if (wallShown !== q(wallK)) { wallShown = q(wallK); writeWall(); }
@@ -166,7 +179,7 @@ export function createDeepSteps(ctx) {
       if (flashShown[i] !== v) { flashShown[i] = v; writeGlow(dyn.pads[i], v); }
     }
     for (let i = 0; i < 3; i++) { const v = q(ring[i]); if (ringShown[i] !== v) { ringShown[i] = v; writeGlow(dyn.rings[i], v); } }
-    if (doorShown !== q(doorLevel)) { doorShown = q(doorLevel); writeGlow(dyn.door, doorShown); }
+    if (doorShown !== q(doorLevel)) { doorShown = q(doorLevel); writeGlow(/** @type {Piece} */ (dyn.door), doorShown); }
   }
   for (let k = 0; k < 3; k++) writePrism(k);
   setSolid(wallK < 1);
@@ -174,7 +187,9 @@ export function createDeepSteps(ctx) {
   doorLevel = PR.solved(faces) && (bits() & M.PRISMS) ? 1 : 0;
   paintAll();
 
+  /** @param {{ x: number, z: number } | null | undefined} p @param {number} x @param {number} z @param {number} r */
   const near = (p, x, z, r) => !!p && Math.hypot(p.x - x, p.z - z) <= r;
+  /** @param {{ x: number, z: number } | null} p @returns {{ kind: string, line: string, stand?: number } | null} */
   function decide(p) {
     if (!p || !M.unlocked(rec())) return null;
     const b = bits();
@@ -194,7 +209,9 @@ export function createDeepSteps(ctx) {
     get faces() { return [...faces]; },
     // the errand of the day (C6): the stands take the day faces for a while. begin(target) turns them on to the start faces; turn(i) turns one stand and answers true once they fit; end() lets them go back to the door pattern
     errand: {
+      /** @param {number[]} target */
       begin(target) { etarget = PR.clean(target); settle(PR.START.map((v, i) => (v === /** @type {number[]} */ (etarget)[i] ? (v + 1) % 3 : v))); },
+      /** @param {number} i */
       turn(i) {
         if (!etarget || PR.solved(faces, etarget)) return false;
         const before = matched()[i];
@@ -207,6 +224,7 @@ export function createDeepSteps(ctx) {
       end() { if (etarget) { etarget = null; settle(); } },
       get on() { return !!etarget; },
     },
+    /** @param {{ x: number, y: number, z: number } | null} p */
     promptAt(p) { if (p) cat = p; target = decide(p); return target ? target.line : null; },
     interact() {
       if (!target) return null;
@@ -217,10 +235,11 @@ export function createDeepSteps(ctx) {
         say('crystal-deep-listen', phrase('crystal.deep.wall.listen'));
         return 'hum';
       }
-      turnStand(t.stand);
+      turnStand(/** @type {number} */ (t.stand));
       return 'turn';
     },
     // a partner step (wd-wall, wd-prism) is taken here too; the steps of Tink are not this file
+    /** @param {unknown} ev */
     credit(ev) {
       const step = M.toStep(ev);
       if (!step || (step.kind !== 'wall' && step.kind !== 'prism')) return null;
@@ -231,6 +250,7 @@ export function createDeepSteps(ctx) {
       else say('crystal-deep-wall', phrase('crystal.deep.wall.partner'));
       return effect;
     },
+    /** @param {number} dt @param {number} t @param {{ x: number, y: number, z: number } | null} catPos */
     update(dt, t, catPos) {
       const d = dt > 0 ? Math.min(dt, 1) : 0;
       clock += d;
