@@ -1,7 +1,8 @@
 // The round buttons on the world map: zoom in and out, look from higher or lower, and back to the cat. Each press is the same
 // intent the keys send (gestures.js keyIntent), one step; held, it repeats. A button greys out (aria-disabled) at the
 // camera's limit; the tilt pair goes away where the style locks the tilt (the board). They stand inside the map's own box and
-// keep every pointer to themselves, so a press never walks the cat or taps the map.
+// keep every pointer to themselves, so a press never walks the cat or taps the map. A touch answers too (the Board's replayed
+// fingers send touch events, not pointer events), and `sound` (the Board's table) clicks on each step that moves.
 import { escapeHtml } from '../escapehtml.js';
 import { phrase } from '../clanphrases.js';
 import { keyIntent } from './gestures.js';
@@ -39,13 +40,14 @@ export function controlsHtml() {
 
 /**
  * @param {{ el: HTMLElement, getCam: () => Partial<ReturnType<typeof import('./camera.js').createCameraRig>> | null,
- *   act: (it: import('./gestures.js').Intent) => void }} o `getCam`: null hides the buttons (no picture, or the list is up)
+ *   act: (it: import('./gestures.js').Intent) => void, sound?: ((kind: string) => void) | null }} o `getCam`: null hides the buttons
+ *   (no picture, or the list is up); `sound`: a press that moves the view plays `click`
  */
-export function createMapControls({ el, getCam, act }) {
+export function createMapControls({ el, getCam, act, sound = null }) {
   el.innerHTML = controlsHtml();
   let timer = /** @type {ReturnType<typeof setTimeout> | 0} */ (0);
   let held = /** @type {string | null} */ (null); // the button a finger or a key is holding
-  let byPointer = false; // a pointer's press has already stepped, so its click must not
+  let pressedAt = -Infinity; // when a pointer or a touch last pressed a button: its click (that follows) must not step again
   let was = -1;
   const buttons = new Map(BUTTONS.map((b) => [b.name, /** @type {HTMLButtonElement | null} */ (el.querySelector(`[data-wwm-ctl="${b.name}"]`))]));
   for (const [name, b] of buttons) if (b) picture(b, name);
@@ -73,11 +75,13 @@ export function createMapControls({ el, getCam, act }) {
     const b = BUTTONS.find((x) => x.name === name), it = b && keyIntent(b.key);
     if (!it || off(name)) return;
     act(it);
+    sound?.('click');
     sync();
   }
   function release() { clearTimeout(timer); timer = 0; held = null; }
   /** One step now, and more while it is held. */
   function hold(/** @type {string} */ name) {
+    if (held === name) return; // (a touch's own events after its pointer's: already held)
     release();
     held = name;
     const again = (/** @type {number} */ ms) => { timer = setTimeout(() => { step(name); if (held === name) again(REPEAT_MS); }, ms); };
@@ -90,14 +94,23 @@ export function createMapControls({ el, getCam, act }) {
     const name = nameOf(ev);
     if (!name || ev.button > 0) return;
     ev.preventDefault(); // (no focus from a press, so Space still grabs the map)
-    byPointer = true;
+    pressedAt = Date.now();
     hold(name);
   });
-  for (const type of ['pointerup', 'pointercancel', 'pointerout', 'lostpointercapture']) el.addEventListener(type, () => release());
+  // A finger on the Board: the browser's own touch events, or the Board's replay of them (which have no pointer events).
+  el.addEventListener('touchstart', (ev) => {
+    ev.stopPropagation();
+    const name = nameOf(ev);
+    if (!name) return;
+    ev.preventDefault(); // (no mouse copy, and no click of the browser's: the step is here)
+    pressedAt = Date.now();
+    hold(name);
+  }, { passive: false });
+  for (const type of ['pointerup', 'pointercancel', 'pointerout', 'lostpointercapture', 'touchend', 'touchcancel']) el.addEventListener(type, () => release());
   el.addEventListener('click', (ev) => {
     const name = nameOf(ev);
-    const done = byPointer && /** @type {MouseEvent} */ (ev).detail > 0; // (a pad's click() and a screen reader's have no count)
-    byPointer = false;
+    const done = Date.now() - pressedAt < 1000; // (a press just now has stepped already; a pad's or a screen reader's click has not pressed)
+    pressedAt = -Infinity;
     if (name && !done) step(name);
   });
   el.addEventListener('keydown', (ev) => {
