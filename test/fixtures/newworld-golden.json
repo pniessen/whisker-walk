@@ -24,7 +24,6 @@
   "features/worlds.json": [
    "      \"id\": \"testmeadow\",",
    "        \"src/world/testmeadow.js\"",
-   "      \"budget\": \"staged\",",
    "      \"jobs\": null,",
    "      \"map\": null,",
    "      \"nameKey\": null,",
@@ -32,6 +31,7 @@
    "      \"storyPlace\": false,",
    "      \"storyRecord\": null,",
    "      \"walksKey\": null",
+   "      \"budget\": \"staged\",",
    "    },",
    "    {",
    "      \"flag\": null,",

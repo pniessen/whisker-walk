@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import * as THREE from 'three';
-import { createCatStage, fitFraming, defaultPoseCat, STAGE_POSE, BACK_TURN, normalizePose } from '../src/ui/catstage.js';
+import { createCatStage, fitFraming, measure,defaultPoseCat, STAGE_POSE, BACK_TURN, normalizePose } from '../src/ui/catstage.js';
 import { buildCat } from '../src/cat/model.js';
 import { SIT } from '../src/cat/torso.js';
 
@@ -262,6 +262,49 @@ describe('fitFraming', () => {
     expect(Number.isFinite(f.distance)).toBe(true);
     expect(Number.isFinite(f.targetY)).toBe(true);
   });
+});
+
+// The home panel is framed tight (owner, 2026-12-10): whatever the cat wears and however it is turned, every drawn point
+// of a real cat stays inside the picture, above the name, in a frame that is not loose.
+describe('the tight framing never crops a real cat', () => {
+  const OUTFITS = [{}, { head: 'tophat', back: 'wings' }, { head: 'wizard', back: 'balloonbunch', body: 'cape', feet: 'rainboots' }, { head: 'reindeerantlers', back: 'tailballoon' }];
+  const PANELS = [[540, 456], [362, 359], [740, 445], [435, 142], [347, 186]];
+  const elevation = Math.atan2(1.3 - 0.47, Math.hypot(1.85, -2.45)); // the stage's CAM_DIR over its CAM_TARGET
+  it.each(['tabby', 'mainecoon', 'hagrid'])('%s, sitting and standing, in every outfit and at every turn', (breed) => {
+    for (const acc of OUTFITS) {
+      for (const sit of [true, false]) {
+        const cat = buildCat(breed, acc);
+        if (sit) defaultPoseCat(cat);
+        const bounds = /** @type {NonNullable<ReturnType<typeof measure>>} */ (measure(cat));
+        for (const [w, h] of PANELS) {
+          const bottomFrac = 54 / h;
+          const { distance, targetY } = fitFraming(bounds, { aspect: w / h, bottomFrac, topFrac: 8 / h, low: true });
+          const camera = new THREE.PerspectiveCamera(30, w / h, 0.1, 50);
+          camera.position.set(0, targetY + distance * Math.sin(elevation), distance * Math.cos(elevation));
+          camera.lookAt(0, targetY, 0);
+          camera.updateMatrixWorld(true);
+          let top = -Infinity; let foot = Infinity; let side = 0;
+          const v = new THREE.Vector3();
+          for (let turn = 0; turn < 12; turn++) {
+            cat.rotation.y = (turn / 12) * Math.PI * 2;
+            cat.updateMatrixWorld(true);
+            cat.traverse((/** @type {any} */ o) => {
+              const pos = o.geometry?.attributes?.position;
+              for (let i = 0; pos && i < pos.count; i++) {
+                v.fromBufferAttribute(pos, i).applyMatrix4(o.matrixWorld).project(camera);
+                top = Math.max(top, v.y); foot = Math.min(foot, v.y); side = Math.max(side, Math.abs(v.x));
+              }
+            });
+          }
+          const where = `${JSON.stringify(acc)} ${sit ? 'sit' : 'stand'} ${w}x${h}`;
+          expect(top, where).toBeLessThanOrEqual(1);
+          expect(side, where).toBeLessThanOrEqual(1);
+          expect(foot, where).toBeGreaterThanOrEqual(-1 + 2 * bottomFrac);
+          expect(Math.max((top - foot) / (2 - 2 * bottomFrac), side), `${where} is loose`).toBeGreaterThan(0.8);
+        }
+      }
+    }
+  }, 120000);
 });
 
 // Fight moves and scars (Task 8): the dressing room shows her cat's scars.

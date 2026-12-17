@@ -4,18 +4,31 @@ import { createTouchUI, PINCH_PAIR_MS } from '../src/ui/touchui.js';
 // No DOM in this project's tests, so this is a small recording fake: just
 // enough element for createTouchUI to build itself, and a way to fire the
 // touch events it listens for on its layer.
-function fakeEl() {
+function fakeEl(isButton = false, action = '') {
   const listeners = {};
+  let closest = null;
+  const dataset = {};
+  if (isButton) {
+    dataset.action = action || 'pounce';
+    closest = (sel) => (sel.includes('.tui-btn')) ? true : null;
+  }
   return {
     listeners,
     style: {},
-    dataset: {},
+    dataset,
+    closest,
     classList: { add() {}, remove() {}, toggle() {}, contains: () => false },
     set innerHTML(_v) {},
     set className(_v) {},
     appendChild(c) { this.child = c; return c; },
-    querySelector: () => fakeEl(),
-    querySelectorAll: () => [],
+    querySelector(sel) {
+      if (sel === '.tui-btn[data-action="pounce"]') return fakeEl(true, 'pounce');
+      return fakeEl(false);
+    },
+    querySelectorAll(sel) {
+      if (sel === '.tui-btn') return [fakeEl(true, 'pounce'), fakeEl(true, 'meow'), fakeEl(true, 'camera')];
+      return [];
+    },
     addEventListener(type, fn) { (listeners[type] ||= []).push(fn); },
   };
 }
@@ -118,3 +131,4 @@ describe('touch pinch', () => {
     expect(e.preventDefault).toHaveBeenCalled();
   });
 });
+

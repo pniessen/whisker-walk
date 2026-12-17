@@ -15,34 +15,34 @@ import { TOWER, GALLERY_Y, PLATEAU_Y } from './lighthouseplan.js';
 import { SIZE } from './lighthousedetail15.js';
 
 const TAU = Math.PI * 2;
-const sst = (u) => { const x = u < 0 ? 0 : u > 1 ? 1 : u; return x * x * (3 - 2 * x); };
-const hash = (n) => { let h = (n * 374761393 + 668265263) | 0; h = (h ^ (h >>> 13)) * 1274126177; return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
-const band = (h, a, b, f) => sst((h - a) / f) * sst((b - h) / f);
+const sst = (/** @type {number} */ u) => { const x = u < 0 ? 0 : u > 1 ? 1 : u; return x * x * (3 - 2 * x); };
+const hash = (/** @type {number} */ n) => { let h = (n * 374761393 + 668265263) | 0; h = (h ^ (h >>> 13)) * 1274126177; return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+const band = (/** @type {number} */ h, /** @type {number} */ a, /** @type {number} */ b, /** @type {number} */ f) => sst((h - a) / f) * sst((b - h) / f);
 export const NT = Object.freeze({ solid: 8, glow: 50, solidLite: 6, glowLite: 22, shootAt: 40, shootLen: 1.6, shootEvery: 8, sweepEvery: 2 });
 const SLITS = Object.freeze([[110, 8.4], [200, 9.2], [290, 10.9], [20, 12.2]]); // the shaft's slit windows (lighthouseparts.js), lowest first: [degrees round the tower, y]
 const PORCH_MUG = Object.freeze({ x: -28.4, y: 6.36, z: -5.72 });
 const MOON = Object.freeze({ x: 100, y: 17, z: 10 });
 const SEAL = Object.freeze({ x: 44, z: 12, a: 4, b: 5 });
-const _d = (deg) => (deg * Math.PI) / 180;
-const wrap = (a) => { const x = (((a + Math.PI) % TAU) + TAU) % TAU; return x - Math.PI; };
+const _d = (/** @type {number} */ deg) => (deg * Math.PI) / 180;
+const wrap = (/** @type {number} */ a) => { const x = (((a + Math.PI) % TAU) + TAU) % TAU; return x - Math.PI; };
 
 /** The night, 0..1, from the hour (late evening to the small hours). Pure. */
-export function nightAt(hour) { const h = ((hour % 24) + 24) % 24; return Math.max(band(h, 19, 24.5, 0.9), band(h + 24, 19, 24.5, 0.9), band(h, 0, 5.6, 0.9)); }
+export function nightAt(/** @type {number} */ hour) { const h = ((hour % 24) + 24) % 24; return Math.max(band(h, 19, 24.5, 0.9), band(h + 24, 19, 24.5, 0.9), band(h, 0, 5.6, 0.9)); }
 /** Whether slit window `i` (0 lowest .. 3) is lit at `hour`: lit floor by floor from 17.2 h, out floor by floor from 5.8 h. Pure. */
-export function windowOn(hour, i) { const h = ((hour % 24) + 24) % 24; return h >= 12 ? sst((h - 17.2 - 0.4 * i) / 0.5) : 1 - sst((h - 5.8 - 0.3 * i) / 0.5); }
+export function windowOn(/** @type {number} */ hour, /** @type {number} */ i) { const h = ((hour % 24) + 24) % 24; return h >= 12 ? sst((h - 17.2 - 0.4 * i) / 0.5) : 1 - sst((h - 5.8 - 0.3 * i) / 0.5); }
 /** Where slit window `i` is, just outside the shaft: writes [x, y, z] into `out`. Pure. */
-export function slitAt(i, out = [0, 0, 0], off = 0.3) {
+export function slitAt(/** @type {number} */ i, out = /** @type {number[]} */ ([0, 0, 0]), off = 0.3) {
   const [deg, y] = SLITS[i]; const r = 3.4 - 0.5 * ((y - (PLATEAU_Y + 1.05)) / (GALLERY_Y - (PLATEAU_Y + 1.05))) + off;
   out[0] = TOWER.x + r * Math.cos(_d(deg)); out[1] = y; out[2] = TOWER.z + r * Math.sin(_d(deg)); return out;
 }
 /** Whether a night walk in room `seed` has a shooting star (very rare, 1 in 8). Pure. */
-export const shootWalk = (seed) => seed !== null && seed !== undefined && Math.floor(hash(Number(seed) * 5 + 41) * NT.shootEvery) === 0;
+export const shootWalk = (/** @type {unknown} */ seed) => seed !== null && seed !== undefined && Math.floor(hash(Number(seed) * 5 + 41) * NT.shootEvery) === 0;
 /** The keeper's place on the climb at walk second t: which window (0..3, 4 the lamp room) or -1 (resting below). Pure. */
-export const keeperAt = (t) => { const u = (t / 7) % 6; return u < 5 ? Math.floor(u) : -1; };
+export const keeperAt = (/** @type {number} */ t) => { const u = (t / 7) % 6; return u < 5 ? Math.floor(u) : -1; };
 
 const _p = [0, 0, 0];
 /** One frame of the night. `put(add, x, y, z, size, r, g, b, kind)` is the tide module's; `st` its state (night walks keep their own bits on it). Returns the glow weight. */
-export function drawNight({ put, st, t, hour, motion, lite, wx, view, sound, tideV, shoot, seed, frozen }) {
+export function drawNight(/** @type {{ put: (add: number, x: number, y: number, z: number, s: number, r: number, g: number, b: number, kd?: number) => void, st: { night: { d: number, pass: number, wished: boolean }, counts: { sweep: number, wish: number }, shoot: number }, t: number, hour: number, motion: boolean, lite: boolean, wx: { storm: number, fog: number, stars?: number } | null | undefined, view: { lit?: unknown, cam?: unknown } | null | undefined, sound: { sweep?: () => unknown, wish?: () => unknown } | null | undefined, tideV: number, shoot: unknown, seed: unknown, frozen: boolean }} */ { put, st, t, hour, motion, lite, wx, view, sound, tideV, shoot, seed, frozen }) {
   let gw = 0; const nt = nightAt(hour); const sea = nt * (wx ? 1 - 0.7 * Math.max(wx.storm, wx.fog) : 1)
   // ---- THE KEEPER'S EVENING: the slit windows, floor by floor
   let any = 0;
@@ -62,9 +62,10 @@ export function drawNight({ put, st, t, hour, motion, lite, wx, view, sound, tid
     for (let k = 0; k < 3; k++) { const u = motion ? ((t * 0.4 + k / 3) % 1) : (k + 0.5) / 3; put(0, PORCH_MUG.x + 0.05 * Math.sin(u * 6 + k), PORCH_MUG.y + 0.3 + 0.8 * u, PORCH_MUG.z, (0.4 + 0.45 * u) * eve * Math.sin(u * Math.PI), 0.98, 0.98, 0.99, KIND.wisp); }
   }
   // the lamp's sweep: the lens flashes as the beam turns toward her; one soft sound on every second pass
-  const lit = view?.lit ?? 0; const st2 = st.night;
+  const lit = /** @type {number} */ (view?.lit ?? 0); const st2 = st.night;
   if (lit > 0.05 && view?.cam) {
-    const ac = Math.atan2(view.cam.z - TOWER.z, view.cam.x - TOWER.x); const d = wrap(view.beam - ac);
+    const cam = /** @type {{ x: number, z: number }} */ (view.cam);
+    const ac = Math.atan2(cam.z - TOWER.z, cam.x - TOWER.x); const d = wrap(/** @type {{ beam: number }} */ (view).beam - ac);
     if (motion) {
       const fl = Math.max(0, Math.cos(d)) ** 14 * lit * (0.35 + 0.65 * Math.max(nt, windowOn(hour, 0)));
       if (fl > 0.02) { put(1, TOWER.x, GALLERY_Y + 1.4, TOWER.z, 3.2 * fl, 1, 0.9, 0.62); gw += 0.08 * fl; }

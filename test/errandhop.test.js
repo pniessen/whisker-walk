@@ -5,6 +5,7 @@ import { setCuesForced } from '../src/cues.js';
 beforeEach(() => setCuesForced(false)); // the off path: these tests are about ?cues=0
 import * as THREE from 'three';
 import { stubCanvasDocument } from './helpers/canvas.js';
+import { describeRows } from './helpers/table.js';
 
 stubCanvasDocument({ measureText: 10 });
 
@@ -24,6 +25,7 @@ const { BASE_ABILITIES } = await import('../src/traversal.js');
 const { memStorage } = await import('./helpers/walkharness.js');
 const { RECIPES_BY_PLACE, loadPlace } = await import('../src/jobs/places/registry.js');
 const { troubleAnchor, NOTICE_R } = await import('../src/jobs/notice.js');
+const ANS = await import('../src/answers/index.js');
 await import('./helpers/jobtools.js');
 
 const COURSE = [{ x: 5, z: 0, y: 0 }, { x: 9, z: 0, y: 0.6 }, { x: 10, z: 0, y: 1.9 }, { x: 14, z: 0, y: 0 }, { x: 18, z: 0, y: 0 }];
@@ -196,11 +198,12 @@ describe('the Rooftops\' course, move by move', () => {
   });
 });
 
-describe.each(JOB_PLACES)('the hoops of %s', (place) => {
+describeRows('the hoops of every place', JOB_PLACES, ({ it, beforeAll }, place) => {
   /** @type {any} */ let area;
   /** @type {any} */ let ground;
   /** @type {any} */ let walk;
   /** @type {any[]} */ let perches;
+  beforeAll(() => setCuesForced(false));
   beforeAll(async () => {
     const pack = await AREA_LOADERS[place]();
     area = pack.world.build(new THREE.Scene(), { wind: null, gateEnds: [] });
@@ -250,5 +253,31 @@ describe.each(JOB_PLACES)('the hoops of %s', (place) => {
       expect(d, `hoop ${i}`).toBeGreaterThan(1);
       expect(d, `hoop ${i}`).toBeLessThan(16);
     }
+  });
+});
+
+// Every press answers (slice 4): the mark is a touch press. A course that starts answers accept at the mark (a still ring and the line, the
+// trill is its own start's sound, so the count moves once and no burst is added); one that cannot start answers not yet, with the errand's words.
+describe('every press answers: the course, a touch start', () => {
+  it('touching the mark answers accept once, with its line, and no burst is added to the start', () => {
+    const r = rig();
+    const before = ANS.getLedger()?.count ?? 0;
+    const bursts = r.bursts.length;
+    r.step(0.3, 0);
+    expect(r.e.state).toBe('running');
+    expect(ANS.getLedger()?.count).toBe(before + 1);
+    expect(ANS.getLedger()?.lastKind).toBe('accept');
+    expect(ANS.getLedger()?.lastLine).toBe('Off we go!');
+    expect(r.bursts.length).toBe(bursts);
+  });
+
+  it('a touch while another errand or a job blocks it answers not yet, with the errand\'s own words, and starts nothing', () => {
+    const r = rig({ blocked: () => true });
+    const before = ANS.getLedger()?.count ?? 0;
+    r.step(0.3, 0);
+    expect(r.e.state).toBe('idle');
+    expect(ANS.getLedger()?.count).toBe(before + 1);
+    expect(ANS.getLedger()?.lastKind).toBe('notyet');
+    expect(ANS.getLedger()?.lastLine).toBe('Finish your job first, then come back for this');
   });
 });

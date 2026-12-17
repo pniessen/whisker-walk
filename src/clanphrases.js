@@ -152,6 +152,10 @@ const TABLE = Object.freeze({
   // the photo the game takes for her Album after the candles, and its toast
   'bday.photo': 'My birthday 2026',
   'bday.photoSaved': '📸 Saved to your Album!',
+
+  // ---- story and job preview frame -----------------------------------------------
+  'frame.skipHint': 'tap to skip',
+
 });
 
 // ---- lines added on 2026-11-18, for a set that says them differently ---------

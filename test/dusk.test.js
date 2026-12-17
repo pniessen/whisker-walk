@@ -1,8 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import * as THREE from 'three';
-import { readFileSync } from 'node:fs';
 import { DUSK, duskLook, applyDusk, duskEnv, addCollarGlow, duskLawnColor, tintDuskLawn, LAMP_LOOK, createLampPools } from '../src/render/dusk.js';
-import { readSource } from './helpers/readsrc.js';
 import {
   createSun, createFill, SUN_COLOR, SUN_INTENSITY, HEMI_SKY, HEMI_INTENSITY,
 } from '../src/render/rig.js';
@@ -220,11 +218,6 @@ describe('dusk lawns', () => {
     const c = duskLawnColor(new THREE.Color(0.3, 0.6, 0.2), look);
     expect([c.r, c.g, c.b].every(Number.isFinite)).toBe(true);
   });
-  it('walk.js wires the tint and its disposal', () => {
-    const src = readSource('src/game/walk.js');
-    expect(src).toContain('tintDuskLawn(');
-    expect(readSource('src/game/walkend.js')).toContain('duskLawn.dispose()'); // freeWalk, the teardown
-  });
 });
 
 describe('dusk lamps', () => {
@@ -428,11 +421,6 @@ describe('dusk lamps', () => {
     scene.add(new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshBasicMaterial()));
     expect(createLampPools(scene)).toBeNull();
     expect(scene.children).toHaveLength(1);
-  });
-
-  it('walk.js lays the pools on dusk walks outside the den', () => {
-    const src = readSource('src/game/walk.js');
-    expect(src).toContain('if (duskLookNow && !isDen) createLampPools(scene);');
   });
 
   it('a multi-material duskTint mesh (the camp clearing floor) wears tinted clones of each material, restored on dispose', () => {

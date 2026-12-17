@@ -1,8 +1,25 @@
 // The cat on the world map's roads: where she stands, the walk she is on, and when she arrives. Pure (no DOM, no THREE), so a
 // test can drive it a frame at a time. Time is the caller's: tick(dt) in seconds.
-import { atNode, nearest, pointAt, measure, walkSeconds, stepEdge } from './graph.js';
+import { atNode, nearest, pointAt, measure, walkSeconds, stepEdge, headingCos } from './graph.js';
 
 export const DRIVE_SPEED = 34; // scene units a second at a full push of the stick or a held arrow key
+const LEAVING = 5; // this near the place she just left (its plaza), a new push may still turn her onto another of its roads
+const BETTER = 0.15; // how much better (in cosine) that road has to match
+
+/**
+ * Just after leaving a place: which way along this road the push means. sign: +1 toward edge.b, -1 toward edge.a, 0 neither;
+ * back: it means another road of that place, so she walks back to it and on. null once she is well on her way.
+ * @param {import('./graph.js').Graph} g @param {{ node: string, edge: number } | null} left @param {number} edge @param {number} d
+ */
+function leaving(g, left, edge, d, /** @type {number} */ dx, /** @type {number} */ dz) {
+  if (!left || left.edge !== edge) return null;
+  const e = g.edges[edge], fwd = left.node === e.a, away = fwd ? 1 : -1;
+  if ((fwd ? d : e.len - d) >= Math.min(LEAVING, e.len / 2)) return null;
+  const here = headingCos(e, fwd, dx, dz);
+  const other = stepEdge(g, left.node, dx, dz);
+  if (other && other.edge !== e && other.c > here + BETTER) return { back: true, sign: -away };
+  return { back: false, sign: Math.abs(here) < 0.15 ? 0 : here > 0 ? away : -away };
+}
 
 const ease = (/** @type {number} */ t) => t * t * (3 - 2 * t);
 
@@ -19,6 +36,10 @@ export function createWalker({ model, reduced = false, onArrive = () => {} }) {
   let x = pos.x, z = pos.z, h = pos.h;
   let driven = false; // she was walked by the stick or the keys this frame
   let latch = false; // she stopped at a place: the push that brought her there must let go before she walks on
+  /** @type {{ node: string, edge: number } | null} */
+  let left = null; // the place she walked off by hand, and the road she took
+  /** @type {{ edge: number, sign: number, dx: number, dz: number } | null} */
+  let way = null; // which way she goes along her road, and the push that chose it
 
   const settle = (/** @type {number} */ px, /** @type {number} */ pz) => {
     const n = nearest(m.graph, px, pz);
@@ -55,7 +76,7 @@ export function createWalker({ model, reduced = false, onArrive = () => {} }) {
      */
     drive(/** @type {number} */ dx, /** @type {number} */ dz, /** @type {number} */ mag, /** @type {number} */ dt) {
       driven = false;
-      if (mag <= 0 || (!dx && !dz)) { latch = false; return false; }
+      if (mag <= 0 || (!dx && !dz)) { latch = false; way = null; return false; }
       if (latch) return false;
       if (trip) trip = null;
       const g = m.graph;
@@ -64,10 +85,19 @@ export function createWalker({ model, reduced = false, onArrive = () => {} }) {
       let d = pos.d;
       let sign = 1;
       for (let guard = 0; guard < 6 && budget > 1e-6; guard++) {
+        const turn = edge === null ? null : leaving(g, left, edge, d, dx, dz);
+        // the same push still held: she keeps her way, round any bend of the road
+        const kept = way !== null && way.edge === edge && way.dx * dx + way.dz * dz > 0.97 * Math.hypot(way.dx, way.dz) * Math.hypot(dx, dz);
         if (edge === null) {
           const pick = stepEdge(g, /** @type {string} */ (pos.node), dx, dz);
           if (!pick) break;
           edge = pick.edge.id; d = pick.fwd ? 0 : pick.edge.len; sign = pick.fwd ? 1 : -1;
+          left = { node: /** @type {string} */ (pos.node), edge };
+        } else if (turn) {
+          if (!turn.sign) break;
+          sign = turn.sign;
+        } else if (kept) {
+          sign = /** @type {{ sign: number }} */ (way).sign;
         } else {
           const e = g.edges[edge];
           const t = pointAt(e.pts, e.cum, d);
@@ -75,9 +105,13 @@ export function createWalker({ model, reduced = false, onArrive = () => {} }) {
           if (Math.abs(c) < 0.15 * Math.hypot(dx, dz)) break;
           sign = c > 0 ? 1 : -1;
         }
+        if (!kept) way = { edge, sign, dx, dz };
         const e = g.edges[edge];
         const room = sign > 0 ? e.len - d : d;
         if (budget < room) { d += sign * budget; budget = 0; break; }
+        // back at the place she just left, for another of its roads: on she goes, no stop
+        if (turn?.back) { pos = atNode(g, /** @type {{ node: string }} */ (left).node); edge = null; left = null; budget = Math.max(budget - room, 0.01); continue; }
+        left = null;
         // the end of the road: she stands at the place (or the gate) and waits for a new push
         budget = 0;
         const end = pointAt(e.pts, e.cum, sign > 0 ? e.len : 0);
@@ -121,6 +155,7 @@ export function createWalker({ model, reduced = false, onArrive = () => {} }) {
       const was = pos;
       m = next;
       if (trip) { trip = null; }
+      left = way = null; // (the roads are new ones)
       pos = was.node && m.graph.nodes.has(was.node) ? atNode(m.graph, was.node) : settle(x, z);
       x = pos.x; z = pos.z; h = pos.h;
     },

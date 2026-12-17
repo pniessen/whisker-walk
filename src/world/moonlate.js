@@ -4,7 +4,7 @@
 // its rings shut. Nothing here is on the landing's path. No random number, no clock of its own.
 // =============================================================================
 import * as THREE from 'three';
-import { addPhrases } from '../clanphrases.js';
+import { STAGE_LINES, STATION_GATE } from './moonshut.js';
 import * as K from './moonparts.js';
 import { ST, stageReady, stageEvent, HELD, STAGE_ORDER } from './moonstages.js';
 import { createFader, materialsOf } from './moonfade.js';
@@ -17,13 +17,11 @@ export { createFader };
 export { createGuideLive } from './moonguidelive.js';
 export { createFlowLive } from './moonflowlive.js';
 
-// the one line for a place whose stage is still arriving (or did not come): both word sets read the same (the base life says it: moonbaselive.js notice)
-export const STAGE_LINES = Object.freeze({ 'moon.stage.wait': 'The path ahead is still waking up.' });
-addPhrases(STAGE_LINES);
+export { STAGE_LINES };
 
 const IMPORTS = { hill: () => import('./moonstagehill.js'), launch: () => import('./moonstagelaunch.js'), rover: () => import('./moonstagerover.js'), station: () => import('./moonstagestation.js') };
 /** @type {Promise<unknown> | null} */ let started = null;
-async function fetchStage(id, imports) {
+/** @param {string} id @param {Record<string, () => Promise<unknown>>} imports */ async function fetchStage(id, imports) {
   for (let attempt = 0; attempt < 2; attempt++) { // one retry, then the area stays closed off (never an error screen)
     try { await imports[id](); stageEvent(id, true); return true; } catch { /* retry once */ }
   }
@@ -36,26 +34,26 @@ export function startMoonStages({ imports = IMPORTS } = /** @type {any} */ ({}))
   return started;
 }
 /** Test hook: lets a held stage in and says so. */
-export function arrive(id) { HELD.delete(id); stageEvent(id, true); }
+export function arrive(/** @type {string} */ id) { HELD.delete(id); stageEvent(id, true); }
 /** Test hook: forget the one-shot start. */
 export function resetMoonStages() { started = null; HELD.clear(); }
 
 /** closeRings(L): shuts the places of every stage not in yet with rings of invisible colliders. */
-export function closeRings(L) {
+export function closeRings(/** @type {import('../types/moonlife.js').MoonLateL} */ L) {
   for (const id of L.closed) {
-    const list = REGIONS[id].flatMap(ringFor);
+    const list = REGIONS[/** @type {keyof typeof REGIONS} */ (id)].flatMap(ringFor);
     L.rings.set(id, list);
     for (const c of list) L.colliders.push(c);
   }
 }
 /** openRegion(id, L): the stage is in (or the walk is over): its rings come out. */
-export function openRegion(id, L) {
+/** @param {string} id @param {import('../types/moonlife.js').MoonLateL} L */ export function openRegion(id, L) {
   L.closed.delete(id);
   for (const c of L.rings.get(id) ?? []) { const i = L.colliders.indexOf(c); if (i >= 0) L.colliders.splice(i, 1); }
   L.rings.delete(id);
 }
 /** waiting(L, catPos): a friendly line, once for each shut place a cat reaches (the same line for one still arriving and one that did not come). */
-export function waiting(L, catPos, dt = 0, t = 0) {
+/** @param {import('../types/moonlife.js').MoonLateL} L @param {import('../types/moonlife.js').MoonXZ | null | undefined} catPos */ export function waiting(L, catPos, dt = 0, t = 0) {
   const w = L.st; // the Old Relay Station: its fade, its blink and its zone, and the same line near its closed-off disc
   if (w) {
     w.fader?.update(dt);
@@ -68,9 +66,8 @@ export function waiting(L, catPos, dt = 0, t = 0) {
 }
 
 // ---- the Old Relay Station (wing E, milestone M1): not one of the three landing stages (no stand-in life, no part of the job's "all three"); its place is shut by a ring until it is in ----
-const STATION_GATE = Object.freeze({ x: 44, z: 36, r: 8.2 }); // equals world/moonstationplan.js GATE (the plan is in the stage, which is not in yet)
 /** stationBegin(L): called by the life when this file is in. In (a later walk): drawn at once. Not in: its place is shut and (outside tests) the fetch is started. */
-export function stationBegin(L) {
+export function stationBegin(/** @type {import('../types/moonlife.js').MoonLateL} */ L) {
   if (!L.stages || L.st) return;
   L.st = { rings: [], said: false, fader: null, live: null };
   if (stageReady('station')) { applyStation(L); return; }
@@ -79,18 +76,18 @@ export function stationBegin(L) {
   if (!import.meta.env?.VITEST) startMoonStages(); // (a test calls arrive() itself)
 }
 /** applyStation(L): the stage is in: the ring comes out and the station goes up (fading in; at once in reduced motion). */
-export function applyStation(L) {
+export function applyStation(/** @type {import('../types/moonlife.js').MoonLateL} */ L) {
   const w = L.st;
   if (!w || w.live || !ST.createStationLive) return;
   for (const c of w.rings) { const i = L.colliders.indexOf(c); if (i >= 0) L.colliders.splice(i, 1); }
   w.rings = [];
   const known = materialsOf(L.scene);
-  w.live = ST.createStationLive({ scene: L.scene, reducedMotion: L.reducedMotion, tier: L.tier, colliders: L.colliders, perches: L.perches, spot: L.spot, audio: L.audio, log: L.log, send: L.send });
-  if (!L.reducedMotion) { w.fader = createFader({ reducedMotion: false }); w.fader.add([w.live.group], known); }
+  const live = /** @type {NonNullable<import('../types/moonlife.js').MoonLateStation['live']>} */ (ST.createStationLive({ scene: L.scene, reducedMotion: L.reducedMotion, tier: L.tier, colliders: L.colliders, perches: L.perches, spot: L.spot, audio: L.audio, log: L.log, send: L.send })); w.live = live;
+  if (!L.reducedMotion) { w.fader = createFader({ reducedMotion: false }); w.fader.add([live.group], known); }
   L.base.refresh?.();
 }
 /** stationEnd(L): the walk is over: the fade is finished, the station taken down, its ring out. */
-export function stationEnd(L) {
+export function stationEnd(/** @type {import('../types/moonlife.js').MoonLateL} */ L) {
   const w = L.st;
   if (!w) return;
   w.fader?.flush();
@@ -100,7 +97,7 @@ export function stationEnd(L) {
 }
 
 /** drawLate(id, env) -> the group of what stage `id` brings (not yet in the scene). env: { B, wingOpts, decor } from build(). */
-export function drawLate(id, { B, wingOpts, decor }) {
+/** @param {string} id @param {import('../types/moonlife.js').MoonLateEnv} env */ export function drawLate(id, { B, wingOpts, decor }) {
   const g = new THREE.Group();
   g.name = `moonLate:${id}`;
   const k2 = K.createKit('moon');
@@ -131,12 +128,12 @@ export function drawLate(id, { B, wingOpts, decor }) {
 }
 
 /** applyStage(id, L): stage `id` is in. L is the life's own: { scene, stages, closed, slots, spottable, fader, mk, open, base, deep }. */
-export function applyStage(id, L) {
+/** @param {string} id @param {import('../types/moonlife.js').MoonLateL} L */ export function applyStage(id, L) {
   const { scene, slots, mk } = L;
   if (id === 'station') { applyStation(L); return; }
   if (!L.closed.has(id)) return;
   const known = materialsOf(scene);
-  const group = drawLate(id, L.stages.env);
+  const group = drawLate(id, /** @type {import('../types/moonlife.js').MoonLateEnv} */ (/** @type {NonNullable<typeof L.stages>} */ (L.stages).env));
   scene.add(group);
   const before = new Set(scene.children);
   if (id === 'hill') { slots.star.set(mk.star()); const r = mk.robots(); slots.robots.set(r); L.spottable.push(...r.spottable); }
@@ -151,12 +148,12 @@ export function applyStage(id, L) {
 
 export const IDLE_LOOK = 0.5; // s: the idle ring looks at the goal and what changed this often (not every frame)
 /** createIdle(life) -> step(dt, catPos, session): the idle ring's schedule (moved here from moonlife.js to keep the landing's chunk small). */
-export function createIdle({ base, launch, star, job, rover, jump, deep, progression, finale }) {
+export function createIdle(/** @type {import('../types/moonlife.js').MoonIdleParts} */ { base, launch, star, job, rover, jump, deep, progression, finale }) {
   // what moved her on since the last look (a mark that changes), the schedule's state, and the half-second the goal is looked at
   let idle = idleStart();
   /** @type {string | null} */ let idleMark = null;
   let idleAcc = 0;
-  return function idleStep(dt, catPos, session) {
+  return function idleStep(/** @type {number} */ dt, /** @type {import('../types/moonlife.js').MoonXZ | null | undefined} */ catPos, /** @type {{ collectibleMeshes?: Map<string, unknown> } | null | undefined} */ session) {
     idleAcc += dt;
     if (idleAcc < IDLE_LOOK) return;
     const span = Math.min(idleAcc, 1); // a stalled frame (a hidden tab) is not half a minute of idling

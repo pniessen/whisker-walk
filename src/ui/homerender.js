@@ -11,6 +11,8 @@ import { PAW } from './pawicon.js';
 import { note } from '../diagnostics.js';
 import { loadStoryLine } from './storylineseam.js';
 import { promptHtml, promptTap } from './homeprompt.js';
+// Imported, so it lands in assets/ and the service worker precaches it (public/ files are not). ?no-inline: never inside the start-up script.
+import logoUrl from './logo-header.svg?no-inline';
 
 
 
@@ -66,7 +68,7 @@ export function createHomeRender(ctx) {
     const glowReady = s.equipped.collar === 'glow';
     const roomState = rooms && rooms.available ? rooms.getState() : null;
     // Home's Today's walk card says when dusk is chosen: a small moon, status
-    // only (the choice itself is in Change place).
+    // only (the choice itself is in Settings).
     const duskBadge = glowReady && S.duskWanted ? '<span class="dr-dusk-badge" role="img" aria-label="Explore at dusk">🌙</span>' : '';
     if (S.openSheet) {
       // Ruling 10: every sheet keeps Start pinned at the bottom (the host-a-
@@ -81,7 +83,7 @@ export function createHomeRender(ctx) {
       // The dock by sheet: none on the doors or the grown-ups' sheets (no
       // "Explore" under "Start over"); the whole dock (Start and Play
       // together) on Play together, whose room starts from it; on the other
-      // sheets only where and Start. Dusk is chosen in Change place only; a
+      // sheets only where and Start. Dusk is chosen in Settings only; a
       // Start from any dock reads that choice (duskWanted).
       const dock = door || S.openSheet === 'grownups' || GROWNUP_SHEETS.includes(S.openSheet) || S.openSheet === 'sync' ? 'none' : S.openSheet === 'together' ? 'full' : 'slim';
       const back = S.backTo === 'menu' ? '← Back to the menu' : S.backTo === 'grownups' || S.backTo === 'settings' || S.backTo === 'controls' ? '← Back' : S.backTo === 'journal' ? '← Back to the journal' : '← Back to my cat';
@@ -89,12 +91,12 @@ export function createHomeRender(ctx) {
       // more: a cat face at the row's right goes straight there.
       const home = S.backTo
         ? '<button id="hb-home" class="hb-home" type="button" aria-label="Back to my cat"><span aria-hidden="true">🐱</span></button>' : '';
-      // Change place is the world map, which takes the height
-      // left on the screen (style.css, .hb-sheet-map).
+      // Change place is the world map, which takes the height left under one
+      // row, Back and the title (style.css, .hb-sheet-map).
       const worldMap = S.openSheet === 'places';
       root.innerHTML = `
       <div class="homebase-scroll hb-sheet${door ? ' hb-door' : ''}${worldMap ? ' hb-sheet-map' : ''}" data-sheet="${escapeHtml(S.openSheet)}">
-        <div class="hb-sheet-head"><button id="hb-back" class="hb-back">${back}</button>${home}</div>
+        <div class="hb-sheet-head"><button id="hb-back" class="hb-back">${back}</button>${worldMap ? '<h2 id="hb-places-title">Change place</h2>' : ''}${home}</div>
         ${H.renderSheetBody(S.openSheet, s, colonyStatus, roomState)}
         ${dock === 'none' ? '' : `<footer class="hb-sheet-dock">
           <div class="where"><img src="${escapeHtml(PLACE_PICTURE(areaId))}" alt="" data-remove-on-error>Going to <b>${escapeHtml(placeName(areaId, s.edition, CATALOG))}</b></div>
@@ -132,10 +134,10 @@ export function createHomeRender(ctx) {
       return;
     }
     const points = asFiniteNonNeg(s.points, 0);
-    // The top bar copies the walk HUD: the logo (public/logo-header.svg) and the edition (Launch A: the
+    // The top bar copies the walk HUD: the logo (src/ui/logo-header.svg) and the edition (Launch A: the
     // edition switch lives in Settings only), the points and rank pills, the
     // quiet visit pill and the Menu door.
-    const headerHtml = `<h1 class="dr-title"><img class="dr-logo" src="${escapeHtml(`${import.meta.env.BASE_URL}logo-header.svg`)}" alt="Whisker Walk" width="862" height="257"> <span class="dr-edition">${escapeHtml(editionTitle())}</span></h1>`
+    const headerHtml = `<h1 class="dr-title"><img class="dr-logo" src="${escapeHtml(logoUrl)}" alt="Whisker Walk" width="862" height="257"> <span class="dr-edition">${escapeHtml(editionTitle())}</span></h1>`
       + `<div class="hb-pill hb-points" role="img" aria-label="${points} paw points">${PAW} ${points}</div>`
       + '<button class="hb-menu-btn" data-dr-sheet="menu" aria-label="Menu"><span aria-hidden="true">☰</span><span class="hb-menu-word"> Menu</span></button>';
     const room = H.ensureDressing();

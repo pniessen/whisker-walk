@@ -4,8 +4,11 @@
 // starts; nothing else imports this file.
 export { rollWeather, createWeather, rainPuddleSpots } from '../weather.js';
 export { rollGhosts, createGhosts } from '../ghosts.js';
+export { buildDuck } from '../duckmodel.js'; // (importing it hands critters.js the duck)
 export { createYardDog } from '../yarddog.js';
 export { kittenPlan, createKittenEncounter } from '../kitten.js';
 export { raceCourse, createRace } from '../race.js';
 export { startGrowthWatch } from '../catstats/grow.js';
 export { growthCardHtml } from '../catstats/growcard.js';
+export { watchSummaryCard } from '../ui/summaryfit.js';
+import './walkreach.js';

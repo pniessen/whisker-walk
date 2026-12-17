@@ -11,6 +11,8 @@ import { phrase } from './clanphrases.js';
 import { teleOn } from './teleflag.js';
 import { treehouseOn } from './treehouseflag.js';
 import { jungleOn } from './jungleflag.js';
+import { veniceOn } from './venflag.js';
+import { RESERVED_PLACE_IDS } from './reservedplaces.js';
 
 export const DEFAULT_EDITION = 'canon';
 
@@ -44,6 +46,7 @@ export function areaShown(entry) {
   if (entry && entry.gate === 'tele' && !teleOn()) return false;
   if (entry && entry.flag === 'treehouse' && !treehouseOn()) return false; // the Treehouse village: behind its own switch until its release pass
   if (entry && entry.flag === 'jungle' && !jungleOn()) return false; // the Jungle lodge: behind its own switch until its release pass
+  if (entry && entry.flag === 'venice' && !veniceOn()) return false; // Venice: on for everyone; ?venice=0 turns it off (src/venflag.js)
   return true;
 }
 
@@ -61,10 +64,11 @@ export function placeName(areaId, edition, catalog) {
 }
 
 // Where a walk actually happens: a gate-only place with the gates off (or a place behind its own switch) walks the town,
-// state.area itself is left alone.
+// state.area itself is left alone. A reserved place with no catalog row yet (a newer build's world, src/reservedplaces.js) walks the town too.
 export function effectiveArea(state, catalog) {
   const area = state.area;
   const areas = catalog && catalog.areas;
+  if (areas && !Object.hasOwn(areas, area) && RESERVED_PLACE_IDS.includes(area)) return 'neighborhood';
   if (areas && Object.hasOwn(areas, area) && !areaShown(areas[area])) return 'neighborhood';
   return area;
 }
