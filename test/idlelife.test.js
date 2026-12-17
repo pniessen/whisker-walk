@@ -78,8 +78,10 @@ describe('the channel salts (src/cat/salts.js)', () => {
       rest: 190, sploot: 300, splootDrift: 301, // added with the sploot
       trotSkip: 323, // added with the happy trot-skip
       listenPaw: 322,
+      tailUp: 324, // added with the tail-up approach
       sleepNod: 326, // added with the sleepy nod
       headBunt: 325, // added with the head-bunt
+      swimBob: 330, // added with the swimmer's head bob (323 went to trotSkip)
       lick: 333, // added with the lip-lick
       stairHop: 360, // added with the stair descent
     });

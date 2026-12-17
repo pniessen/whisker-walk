@@ -9,15 +9,16 @@
 // placed in a room the save does not own is dropped, the same way an unowned piece always was.
 import { DEN_ITEMS, DEN_SPOTS, canPlaceDen } from './den.js';
 import { PLAYROOM_SPOTS } from './denrooms.js';
+import { STYLE_SPOT_IDS } from './denpacks.js';
 /** @typedef {import('./types/save.js').DenState} DenState */
 
 // Ceiling on den.owned's length. 12 den pieces + 16 of the Travelling Cart's (which still fitted under the old 32) +
 // room 1 and its six pieces is 35, so the Upstairs raises it to 64 (the design's number, room for rooms 2 and 3). Its
 // real job is capping the array so a hostile cloud payload cannot pad it past the localStorage quota.
-export const DEN_OWNED_MAX = 64;
+export const DEN_OWNED_MAX = 128; // 64 before the style packs (48 more ids; 83 at most today, room for rooms 2 and 3)
 const ITEM_IDS = new Set(Object.keys(DEN_ITEMS));
 // every spot den.placed may name: the den's own and the rooms'
-export const ALL_DEN_SPOT_IDS = new Set([...DEN_SPOTS, ...PLAYROOM_SPOTS].map((s) => s.id));
+export const ALL_DEN_SPOT_IDS = new Set([...DEN_SPOTS, ...PLAYROOM_SPOTS].map((s) => s.id).concat(STYLE_SPOT_IDS));
 
 const isPlainObject = (/** @type {unknown} */ v) => !!v && typeof v === 'object' && !Array.isArray(v) && Object.getPrototypeOf(v) === Object.prototype;
 
@@ -38,4 +39,4 @@ export function sanitizeDen(v) {
   }
   return { owned, placed };
 }
-// (The merge's refund for a den piece both devices bought, rooms included, is catmerge.js's PAID list.)
+// (The merge's refund for a den piece both devices bought, rooms and style packs included, is catmerge.js's PAID list.)

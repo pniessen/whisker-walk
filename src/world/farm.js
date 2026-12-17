@@ -404,7 +404,7 @@ export function build(scene, { water = {}, wind, gateEnds = [] } = /** @type {an
   addDadShow(scene, 'painted', [GOAT_STAND_AT.x, 0.85, GOAT_STAND_AT.z + 0.79, 0]); // a painted board on the goats' stand
 
   // --- the goat paddock's rocks ------------------------------------------------------------
-  for (const [x, z] of [[GOAT_ROCK_AT.x, GOAT_ROCK_AT.z], [-34.2, -25.4], [-33.6, -28.6], [-27.2, -31.5]]) scene.add(b.rock(x, z));
+  for (const [x, z] of [[GOAT_ROCK_AT.x, GOAT_ROCK_AT.z], [-34.2, -25.4], [-33.6, -28.6], [-27.2, -31.5]]) { scene.add(b.rock(x, z)); colliders.push({ x, z, r: 0.45, rock: true }); }
 
   // --- the paddock fence run (the Fence Runner trial, src/trials/courses/farm.js) --------------------------------------
   // Four posts along the paddock's outer north fence a stride apart, all 1.2 m up, and a fifth 5 m on past the last, level with it, with an egg on it:
@@ -446,7 +446,7 @@ export function build(scene, { water = {}, wind, gateEnds = [] } = /** @type {an
   for (const [x, z] of [[-22.8, 12.6], [-16.8, 0.6], [5, 43.2], [-5, 43.2], [-13, 13.6], [23.4, 19], [31, 10.5], [38.5, -22]]) {
     scene.add(b.flowerPatch(x, z, { wind }));
   }
-  for (const [x, z] of [[-40, 36], [41, -38], [-21, -38.5], [23.6, -9.5]]) scene.add(b.rock(x, z));
+  for (const [x, z] of [[-40, 36], [41, -38], [-21, -38.5], [23.6, -9.5]]) { scene.add(b.rock(x, z)); colliders.push({ x, z, r: 0.45, rock: true }); }
 
   // Fence tops for a Sure Claws cat: one on each field fence and the front fence.
   clawPerches.push(
@@ -473,6 +473,7 @@ export function build(scene, { water = {}, wind, gateEnds = [] } = /** @type {an
       { x0: shedFront, x1: 20.5, z0: 0.5, z1: 6.5, y1: 2 },
       { x0: shedFront, x1: 20.5, z0: 9.5, z1: 15.5, y1: 2 },
     ]),
+    floors: [{ x0: JETTY.minX, x1: JETTY.maxX, z0: JETTY.minZ, z1: JETTY.maxZ, top: parts.JETTY_Y }], // her paws on the jetty's boards (src/floors.js)
     bounds: { ...FARM_BOUNDS },
     spawn: { x: SPAWN.x, z: SPAWN.z },
     boxes,

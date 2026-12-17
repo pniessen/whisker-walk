@@ -11,6 +11,7 @@ import { areaOffer } from '../areaoffer.js';
 import { seriesMode, SERIES_OFF } from '../wordset.js';
 import { jobsOn, storyDone, JOB_PLACES } from '../jobs/jobflag.js';
 import { PLACE_STORIES } from '../placestory/list.js';
+import { storyBegun } from '../placestory/save.js';
 
 /** @type {boolean | null} */ let forced = null;
 export const setFirstWeekForced = (/** @type {boolean | null} */ v) => { forced = v; };
@@ -59,7 +60,7 @@ export function firstWeekNudge(s, catalog, here) {
   if (shown('market') && !walked('market')) return go('home.week.market', '🧀', 'market');
   if (!toldAStory(s)) {
     // A story she has begun, else the town's own (hers from the start).
-    const begun = Object.keys(s.placeStories ?? {}).find((p) => Object.hasOwn(PLACE_STORIES, p) && !PLACE_STORIES[p].record && owned.includes(p) && shown(p));
+    const begun = Object.keys(s.placeStories ?? {}).find((p) => Object.hasOwn(PLACE_STORIES, p) && storyBegun(s.placeStories?.[p]) && !PLACE_STORIES[p].record && owned.includes(p) && shown(p));
     return go('home.week.story', '📖', begun ?? 'neighborhood');
   }
   if (!s.foundWear?.length) return { id: 'home.week.find', pic: '✨', action: 'start' };
