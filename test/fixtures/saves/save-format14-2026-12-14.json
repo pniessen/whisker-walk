@@ -1,0 +1,10 @@
+{
+  "version": 4,
+  "format": 14,
+  "points": 120,
+  "unlocked": { "areas": ["neighborhood", "woods", "park", "venice"], "accessories": [] },
+  "placeStories": {
+    "park": { "step": 5, "done": 1, "flags": 3, "keeps": 1, "best": [0, 0, 0, 0], "time": [0, 0, 0, 0], "slot": [0, 0, 0, 0, 0, 0, 0, 0] },
+    "venice": { "step": 4, "done": 0, "flags": 15, "keeps": 1, "best": [0, 0, 0, 0], "time": [0, 0, 0, 0], "slot": [1, 0, 0, 0, 0, 0, 0, 0] }
+  }
+}

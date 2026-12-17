@@ -36,7 +36,7 @@ function handPush(/** @type {ReturnType<typeof createArrows>} */ arrows, /** @ty
 export function listenView(view, gestures, apply, canWheel, grabbing = () => false) {
   const point = (/** @type {PointerEvent} */ ev) => { const r = view.getBoundingClientRect(); return { id: ev.pointerId, x: ev.clientX - r.left, y: ev.clientY - r.top, type: ev.pointerType, button: ev.button, grab: grabbing() }; };
   let scrolledAt = -Infinity; // the last trackpad scroll (the events' own clock)
-  const onStop = (/** @type {Event} */ ev) => !!(/** @type {Element | null} */ (ev.target))?.closest?.('[data-wwm-stop]');
+  const onStop = (/** @type {Event} */ ev) => !!(/** @type {Element | null} */ (ev.target))?.closest?.('[data-wwm-stop], [data-wwm-region]');
   const capture = (/** @type {PointerEvent} */ ev) => { try { view.setPointerCapture?.(ev.pointerId); } catch { /* a nicety */ } };
   view.addEventListener('pointerdown', (ev) => {
     const p = point(ev);

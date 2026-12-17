@@ -62,6 +62,17 @@ import { createControls } from './boot/controls.js';
 import { createSystems } from './boot/systems.js';
 import { createLifecycle } from './boot/lifecycle.js';
 import { createGuidance } from './boot/guidance.js';
+import { requestReplay } from './scenesflag.js';
+
+// Start from home (cut scenes, slice 2): a plain Start walks as it always did; a 'Watch again' (the journal) asks for its scene once and
+// walks to that scene's place (the walk takes the request: placestory/hook.js startPlaceStory).
+/** @param {{ duskMode?: boolean, watch?: string } | undefined} opts @param {(o: { duskMode?: boolean }) => unknown} plain @param {(o: { duskMode: boolean, areaOverride: string }) => unknown} walk */
+const startFromHome = (opts, plain, walk) => {
+  if (!opts?.watch) return plain(opts ?? {});
+  const place = opts.watch.slice(0, opts.watch.lastIndexOf('-')); // the scene id is <place>-<open|end>
+  requestReplay(place, opts.watch);
+  return walk({ duskMode: false, areaOverride: place });
+};
 
 // Uncaught errors and rejections anywhere in the page go into the small
 // diagnostics record (src/diagnostics.js) the perf readout shows a grown-up.
@@ -350,7 +361,7 @@ function init() {
   const homebaseCloud = createHomebaseCloud({ MP, pid, getCloud, getPsecret, onlineAllowed: togetherAllowed, pushProfileNow, blockList });
   // "Delete my online data" on the Cloud save sheet (src/game/onlinedelete.js).
   const onlineDelete = createOnlineDelete({ MP, pid, getCloud: openCloud, getPsecret, sync, progression });
-  const homebase = createHomeBase({ players: PLAYER_BOOT.ok && RAW_STORAGE ? { raw: RAW_STORAGE, saveKey: SAVE_KEY } : null, progression, album, onStartWalk: beginWalkFromHomebase, rooms, sync, onlineDelete, cloud: homebaseCloud, settings, onSettingsChange: applySettings, onTvChange: (on) => tvLoader.apply(on), onVisitDen: beginDenWalk, onOpenDen: (o) => denShop.openHome(o), colonySync, myId: pid, toast: cloudToast, onCelebrate: () => { audio.unlockFanfare(); themeCue('hook'); }, onBirthdaySong: () => audio.playTune(birthdayTune(), settings.get('musicVolume')), onAudioWake: () => { const c = audio.getContext(); if (c.state === 'suspended') c.resume?.()?.catch?.(() => {}); themeCue('menu'); }, onCardsClosed: () => showColonyNews([]), onMapSound: (k) => { if (k === 'dice') { audio.tick(); for (const [ms, v] of [[110, 0.8], [230, 0.6]]) setTimeout(() => audio.tick(v), ms); setTimeout(() => audio.landThump(), 560); } }, haptics: haptics.available, nearby, getIsTouch: () => isTouch, family: { tryCode: tryFamilyCode }, onWordsChange: () => wordsChanged() });
+  const homebase = createHomeBase({ players: PLAYER_BOOT.ok && RAW_STORAGE ? { raw: RAW_STORAGE, saveKey: SAVE_KEY } : null, progression, album, onStartWalk: (/** @type {{ duskMode?: boolean, watch?: string } | undefined} */ opts) => startFromHome(opts, beginWalkFromHomebase, startWalkWhenReady), rooms, sync, onlineDelete, cloud: homebaseCloud, settings, onSettingsChange: applySettings, onTvChange: (on) => tvLoader.apply(on), onVisitDen: beginDenWalk, onOpenDen: (o) => denShop.openHome(o), colonySync, myId: pid, toast: cloudToast, onCelebrate: () => { audio.unlockFanfare(); themeCue('hook'); }, onBirthdaySong: () => audio.playTune(birthdayTune(), settings.get('musicVolume')), onAudioWake: () => { const c = audio.getContext(); if (c.state === 'suspended') c.resume?.()?.catch?.(() => {}); themeCue('menu'); }, onCardsClosed: () => showColonyNews([]), onMapSound: (k) => { if (k === 'dice') { audio.tick(); for (const [ms, v] of [[110, 0.8], [230, 0.6]]) setTimeout(() => audio.tick(v), ms); setTimeout(() => audio.landThump(), 560); } else if (k === 'chime') audio.chime(); }, haptics: haptics.available, nearby, getIsTouch: () => isTouch, family: { tryCode: tryFamilyCode }, onWordsChange: () => wordsChanged() });
   // Visit milestones: count this open before show(), so the header badge has
   // the number. A milestone's celebration comes before every other card; the
   // farewell and the news follow once it closes. A plain visit shows the

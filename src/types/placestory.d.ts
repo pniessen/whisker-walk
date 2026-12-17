@@ -11,6 +11,8 @@ export interface PlaceStoryRecord {
   best: number[];
   time: number[];
   slot: number[];
+  /** cut scenes watched, 30 bits; absent when none */
+  seen?: number;
 }
 export type PlaceStories = Record<string, PlaceStoryRecord>;
 
@@ -20,6 +22,7 @@ export interface PlaceStoryChange {
   done?: boolean;
   flags?: number;
   keeps?: number;
+  seen?: number;
   /** [index, score]: kept when higher */
   best?: [number, number];
   /** [index, milliseconds]: kept when faster */

@@ -1,12 +1,12 @@
-// The cue language's Twinkles for finds and collectibles (docs/superpowers/specs/2026-12-08-cue-language-design.md). Lazy chunks only; on by default, ?cues=0 turns it off.
+// The cue language's Twinkles for finds in places (docs/superpowers/specs/2026-12-08-cue-language-design.md). Lazy chunks only; on by default, ?cues=0 turns it off.
 // This file decides WHERE and WHEN a Twinkle is up; its look is cuemarks.js's alone. Nothing here pays, saves or sends anything.
+// (The walk's collectibles live in cuecollectibles.js to keep walklive.js's chunk size down.)
 import { cuesOn, takeKit } from './cues.js';
 import { STAR_RANGE, twinkle } from './cuemarks.js';
 
 export const TAKE_RANGE = STAR_RANGE; // metres: only what is close by; of those, the two nearest show (cuemarks.js)
 
 /** @typedef {{ x: number, y?: number, z: number }} Pt */
-/** @typedef {{ x: number, y: number, z: number }} At */
 /** @typedef {{ add(o: unknown): void }} SceneLike */
 
 /**
@@ -35,9 +35,9 @@ export function createTakeMarks(/** @type {SceneLike} */ scene, { reduced = fals
   };
 }
 
-/** The finds of a place that are found by being there (Reef, Crystal Cave, Market): a Twinkle on each not yet found on this walk. null with ?cues=0. */
-export function createFindMarks(/** @type {SceneLike} */ scene, /** @type {Record<string, Pt>} */ spots, /** @type {import('./cues.js').FindOpts} */ { reduced = false, found, log, key, y }) {
-  if (!cuesOn()) return null;
+/** The finds of a place that are found by being there (Reef, Crystal Cave, Market): a Twinkle on each not yet found on this walk. null with ?cues=0 or when marks are lost. */
+export function createFindMarks(/** @type {SceneLike} */ scene, /** @type {Record<string, Pt>} */ spots, /** @type {import('./cues.js').FindOpts} */ { reduced = false, found, log, key, y, marksLost }) {
+  if (!cuesOn() || marksLost?.()) return null;
   const takes = createTakeMarks(scene, { reduced });
   const rows = Object.entries(spots).map(([id, p]) => /** @type {[string, Pt]} */ ([id, y ? { x: p.x, y: y(p.x, p.z), z: p.z } : p]));
   return {
@@ -50,43 +50,3 @@ export function createFindMarks(/** @type {SceneLike} */ scene, /** @type {Recor
 }
 
 Object.assign(takeKit, { takes: createTakeMarks, finds: createFindMarks }); // (the place chunks ask cues.js)
-
-/** @typedef {{ material: { visible: boolean } }} OldStar */
-/**
- * The walk's collectibles: the little orbs, the golden mice, a found outfit and the holiday finds. Each wears the Twinkle while it lies there
- * (an orb only while her nose shows it, as before), and the outfit's and holiday finds' own glints stay hidden. null with ?cues=0.
- */
-export function createCueCollectibles(
-  /** @type {{ cat: { position: Pt }, collectibleMeshes?: Map<string, { visible: boolean, position: At }> | null, goldMice?: { list: { id: string, x: number, z: number, worldY: number }[] } | null,
-   *   find?: { taken: boolean, worldY: number, spot: Pt, group?: { getObjectByName(n: string): unknown } } | null,
-   *   holidayFinds?: { finds?: { id: string, x: number, z: number, worldY: number, taken: boolean, twinkle?: OldStar }[] } | null }} */ session,
-  /** @type {SceneLike} */ scene,
-  { reducedMotion = false } = {},
-) {
-  if (!cuesOn()) return null;
-  const takes = createTakeMarks(scene, { reduced: reducedMotion });
-  const seen = new Set();
-  const put = (/** @type {string} */ id, /** @type {Pt} */ at) => { seen.add(id); takes.set(id, at, { cls: 3 }); };
-  return {
-    takes,
-    update(/** @type {number} */ dt) {
-      seen.clear();
-      for (const [id, m] of session.collectibleMeshes ?? []) if (m.visible) put(`orb:${id}`, { x: m.position.x, y: m.position.y - 0.2, z: m.position.z });
-      for (const mo of session.goldMice?.list ?? []) put(`gold:${mo.id}`, { x: mo.x, y: mo.worldY, z: mo.z });
-      const f = session.find;
-      if (f && !f.taken) {
-        const old = /** @type {OldStar | undefined} */ (f.group?.getObjectByName('find:twinkle'));
-        if (old) old.material.visible = false;
-        put('outfit', { x: f.spot.x, y: f.worldY, z: f.spot.z });
-      }
-      for (const h of session.holidayFinds?.finds ?? []) {
-        if (h.taken) continue;
-        if (h.twinkle) h.twinkle.material.visible = false;
-        put(`holiday:${h.id}`, { x: h.x, y: h.worldY, z: h.z });
-      }
-      for (const id of takes.ids()) if (!seen.has(id)) takes.set(id, null); // taken
-      takes.update(dt, session.cat.position);
-    },
-    dispose: () => takes.dispose(),
-  };
-}
