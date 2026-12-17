@@ -36,6 +36,7 @@ export function createFinding({ scene, reducedMotion, log, progression, pigeons 
   let crateWas = /** @type {boolean | null} */ (null); // the crate's `tipped` last frame, once it is found
   let wentOver = false; // the crate went over this frame
   let up = /** @type {{ x: number, z: number } | null} */ (null); // a pigeon took off this frame
+  let hintsVisible = false; // whether any find marks are visible this frame
 
   function stillness(/** @type {number} */ dt, /** @type {Pos3} */ p, /** @type {boolean} */ resting) {
     const moved = !restAt.set || Math.hypot(p.x - restAt.x, p.y - restAt.y, p.z - restAt.z) >= STILL_EPS;
@@ -95,6 +96,7 @@ export function createFinding({ scene, reducedMotion, log, progression, pigeons 
     // the marks, and which find she is at
     update(/** @type {number} */ dt, /** @type {Pos3 | null} */ catPos, /** @type {LiveSession | null} */ session) {
       marks?.update(dt, catPos);
+      hintsVisible = !!scene?.children?.some((child) => child.name === 'cue:twinkle' && child.visible);
       if (!catPos) return;
       const resting = !!session?.rest;
       stillness(dt, catPos, resting);
@@ -113,6 +115,7 @@ export function createFinding({ scene, reducedMotion, log, progression, pigeons 
         if (log && progression) noteMarketFind(here, { log, progression });
       }
     },
+    get hintsVisible() { return hintsVisible; },
     dispose() {
       marks?.dispose();
       found.clear();

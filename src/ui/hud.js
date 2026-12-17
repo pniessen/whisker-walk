@@ -259,6 +259,8 @@ export function createHud() {
   let strip = /** @type {ReturnType<typeof import('./skillbadges.js').createBadgeStrip> | null} */ (null), stripLoad = /** @type {Promise<unknown> | null} */ (null);
   const withStrip = (fn) => (strip ? Promise.resolve(fn(strip)) : (stripLoad ??= import('./skillbadges.js').then((m) => (strip = m.createBadgeStrip({ root, hud: api }))).catch(() => { stripLoad = null; })).then((s) => s && fn(s)));
 
+  let lastLine = '', lastAt = 0; // the line shown last and when: the same one again while it is still up is not stacked (a button pressed twice says it once)
+
   const api = {
     // The Reef: the key strip says to hold Space to float (the walk calls it a few times a second; it repaints only on a change)
     setFloat(on) { if (!!on === floating) return; floating = !!on; paintStrip(); },
@@ -319,6 +321,7 @@ export function createHud() {
     // room, else queued.
     toast(text, points, opts = {}) {
       const key = opts.merge || null;
+      if (!key && !points) { if (text === lastLine && Date.now() - lastAt < toastLifeMs(text)) return; lastLine = text; lastAt = Date.now(); }
       // One toast reads its own words; a merged one is rebuilt from the count.
       const many = opts.mergeText || ((n, p) => withPoints(`${text} ×${n}`, p));
       const build = (n, p) => (n > 1 ? many(n, p) : withPoints(text, p));

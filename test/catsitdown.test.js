@@ -7,7 +7,11 @@ import { SIT_MOVE } from '../src/cat/sitdown.js';
 import { swimLook } from '../src/cat/swimpose.js';
 import { headLife } from '../src/cat/headlife.js';
 import { tailLife } from '../src/cat/taillife.js';
-import { askPet } from '../src/cat/askpet.js';
+import { askPet, ASK } from '../src/cat/askpet.js';
+import { armed, WRAP } from '../src/cat/tailwrap.js';
+import { SALTS } from '../src/cat/salts.js';
+import { SCRATCH } from '../src/cat/sitscratch.js';
+import { slotEvent, slotIndex } from '../src/cat/idlelife.js';
 
 // Sitting down and getting up (src/cat/sitdown.js): look only, installed with the tail's and the head's life
 // (catlife.js). Driven frame by frame, follow -> sit -> follow, against a twin posed without any layer.
@@ -368,5 +372,202 @@ describe('sitting down and getting up', () => {
       return out;
     };
     same(run(), run(), 'replay', 0);
+  });
+});
+
+// The sitting tail wrapped round the front paws (cat/tailwrap.js): her own cat only, in a seeded and rare window.
+describe('the tail wrapped round the front paws', () => {
+  const SEED = 7, FINE = 1 / 30;
+  /** The first moment after `from` at which a window opens. */
+  const opens = (from = 100) => { let t = from; while (armed(SEED, t)) t += 0.5; while (!armed(SEED, t)) t += 0.5; return t; };
+  /** Her own cat (marked by the walk) and a twin nobody marked, posed with every layer. */
+  function pair(breed = 'tabby', walk = {}) {
+    const cat = buildCat(breed), twin = buildCat(breed), s = { started: true, ...walk };
+    cat.userData.idleSeed = twin.userData.idleSeed = SEED;
+    cat.userData.walkOf = () => s;
+    return { cat, twin, step(state, t, { speed = 0, rm = false } = {}) { setBodyLook(bodyLook); animateCat(cat, state, t, speed, rm); animateCat(twin, state, t, speed, rm); } };
+  }
+  const links = (cat) => { const { tail, tailPivots } = cat.userData.parts; return [tail.position.toArray(), [tail.rotation.x, tail.userData.stretch || 1], ...tailPivots.map((p) => [p.rotation.x, p.rotation.y, p.rotation.z, p.position.z, p.children[0].scale.z])]; };
+  const apart = (a, b) => { const x = links(a).flat(), y = links(b).flat(); return Math.max(...x.map((n, i) => Math.abs(n - y[i]))); };
+  const p = (cat) => cat.userData.tailWrap?.p ?? 0;
+
+  /** How deep links 2 to 5 go into her (head, body, chest, legs), and any link under the ground (m). */
+  function sunk(cat) {
+    cat.updateMatrixWorld(true);
+    const { tailPivots, body, underside, head, legs } = cat.userData.parts;
+    const solid = [];
+    for (const part of [body, underside, head, ...legs]) part.traverse((o) => { if (o.isMesh) solid.push(o); });
+    const sides = solid.map((m) => { const side = m.material.side; m.material.side = THREE.DoubleSide; return side; });
+    const boxes = solid.map((m) => new THREE.Box3().setFromObject(m, true));
+    const ray = new THREE.Raycaster(), at = new THREE.Vector3(), skew = new THREE.Vector3(0.31, 0.87, 0.38).normalize();
+    const ways = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]].map((d) => new THREE.Vector3(...d));
+    const hits = (m, dir) => { ray.set(at, dir); const h = ray.intersectObject(m, false); return h.filter((x, j) => !j || x.distance - h[j - 1].distance > 1e-5); };
+    let deep = 0, ground = 0;
+    tailPivots.forEach((pivot, i) => {
+      for (const seg of pivot.children.filter((c) => c.isMesh)) {
+        const pos = seg.geometry.attributes.position;
+        for (let a = 0; a < pos.count; a += 2) {
+          at.fromBufferAttribute(pos, a).applyMatrix4(seg.matrixWorld);
+          ground = Math.max(ground, -at.y);
+          if (i === 0) continue; // the root link is sunk in the rump
+          solid.forEach((m, j) => {
+            if (!boxes[j].containsPoint(at) || hits(m, skew).length % 2 === 0) return;
+            const out = Math.min(...ways.map((d) => hits(m, d)[0]?.distance ?? 0)); // an open part: a way with no wall is outside
+            deep = Math.max(deep, out);
+          });
+        }
+      }
+    });
+    solid.forEach((m, j) => { m.material.side = sides[j]; });
+    return { body: deep, ground };
+  }
+
+  it('is exactly today\'s sit tail before and after, and lies over the front paws in between', () => {
+    for (const breed of ['tabby', 'persian', 'mainecoon', 'd2', 'digit']) {
+      const c = pair(breed), t0 = opens();
+      c.step('follow', t0 - FINE);
+      let t = t0, held = false;
+      for (; armed(SEED, t) || t < t0 + 2; t += FINE) {
+        c.step('requestPet', t);
+        if (c.cat.userData.sitMove.on) continue;
+        if (p(c.cat) === 0) expect(apart(c.cat, c.twin), `${breed} ${t - t0}`).toBeLessThan(1e-6);
+        expect(c.cat.userData.parts.tail.position.toArray(), 'the root never moves').toEqual(c.twin.userData.parts.tail.position.toArray());
+        if (p(c.cat) !== 1 || held) continue;
+        held = true;
+        c.cat.updateMatrixWorld(true);
+        const { tail, tailPivots, legs } = c.cat.userData.parts;
+        const tip = new THREE.Vector3(0, 0, 0.14 * tail.userData.stretch).applyMatrix4(tailPivots[4].matrixWorld);
+        const paw = new THREE.Box3().setFromObject(legs[1], true), k = c.cat.scale.x; // her right front leg and paw
+        expect(tip.z, `${breed}: the tip is over the toes`).toBeLessThan(paw.min.z + 0.12 * k);
+        expect(tip.x, `${breed}: across to the right paw`).toBeGreaterThan(paw.min.x - 0.03 * k);
+        expect(tip.y, `${breed}: and low on them`).toBeLessThan(0.18 * k);
+      }
+      expect(held, `${breed} wrapped`).toBe(true);
+      for (let k = 0; k < 30; k++, t += FINE) c.step('requestPet', t);
+      expect(p(c.cat)).toBe(0);
+      expect(apart(c.cat, c.twin), `${breed} after`).toBeLessThan(1e-6);
+    }
+  });
+
+  it('puts no tail link through her body, a leg or the ground: plain, plumed and long-haired coats', () => {
+    for (const breed of ['tabby', 'digit', 'persian', 'mainecoon', 'd2']) {
+      const c = pair(breed), t0 = opens();
+      c.step('requestPet', t0);
+      const today = sunk(c.cat); // today's own sit tail ends in the hind foot
+      let t = t0 + FINE, held = 0;
+      for (let n = 0; held < 2; t += FINE, n++) {
+        c.step('requestPet', t);
+        const at = p(c.cat), label = `${breed} at ${at.toFixed(2)}`;
+        if (at > 0 && at < 1 && n % 8 === 0) {
+          const now = sunk(c.cat);
+          expect(now.body, label).toBeLessThan(Math.max(today.body, 0.01) + 0.01);
+          expect(now.ground, label).toBeLessThan(0.012);
+        }
+        if (at === 1 && n % 30 === 0) {
+          held++;
+          const now = sunk(c.cat);
+          expect(now.body, `${breed} wrapped`).toBeLessThan(0.012);
+          expect(now.ground, `${breed} wrapped`).toBeLessThan(0.01);
+        }
+        expect(n, `${breed} never wrapped`).toBeLessThan(2000);
+      }
+    }
+  }, 60000);
+
+  it('is rare: once in a window at the most, and never within 2 s of sitting down or of a paw lift', () => {
+    const c = pair(), onsets = [];
+    const lifted = (t) => slotEvent(SEED, SALTS.askPaw, ASK.paw.every, ASK.paw.p, ASK.paw.dur, t) >= 0;
+    let on = false, sat = 0, rest = null;
+    for (let k = 0; k < 10000; k++) {
+      const t = 100 + k * 0.1;
+      const up = k % 900 >= 880; // she gets up now and then
+      c.step(up ? 'follow' : 'requestPet', t);
+      sat = up ? 0 : sat + 0.1;
+      const now = !!c.cat.userData.tailWrap.on;
+      if (now && !on) {
+        onsets.push(slotIndex(SEED, SALTS.tailWrap, WRAP.every, t));
+        expect(sat).toBeGreaterThanOrEqual(WRAP.wait[0] - 1e-9);
+        for (let back = 0; back <= 2; back += 0.5) expect(lifted(t - back), `paw ${t - back}`).toBe(false);
+        rest = [0, 1].map((i) => c.cat.userData.parts.legs[i].position.y);
+      }
+      on = now;
+      if (!up && p(c.cat) > 0.25) for (const i of [0, 1]) expect(c.cat.userData.parts.legs[i].position.y, 'no paw lifted from under the tail').toBeCloseTo(rest[i], 9);
+    }
+    expect(new Set(onsets).size).toBe(onsets.length);
+    expect(onsets.length).toBeGreaterThanOrEqual(6);
+    expect(onsets.length).toBeLessThanOrEqual(Math.ceil(1000 / WRAP.every) + 1);
+  });
+
+  it('never wraps while her tail tip swings at something she watches, and the two never overlap', () => {
+    const group = { position: new THREE.Vector3(0.3, 0.4, -1.5), visible: true, userData: {} };
+    const c = pair('tabby', { critters: { list: [{ type: 'butterfly', group }] } });
+    let watched = 0, wrapped = 0;
+    for (let k = 0; k < 6000; k++) {
+      group.position.x = 0.3 * Math.sin(k * 0.2);
+      c.step('requestPet', 100 + k / 20);
+      const watch = c.cat.userData.tailLife?.watch ?? 0;
+      if (watch > 0) watched++;
+      if (p(c.cat) > 0) wrapped++;
+      expect(watch > 0 && p(c.cat) > 0.05, `frame ${k}`).toBe(false);
+    }
+    expect(watched).toBeGreaterThan(0);
+    expect(wrapped).toBeGreaterThan(0);
+  });
+
+  it('is for her own floor sit only: no other cat, no Hagrid, no perch, seat, scratch, fuss or step', () => {
+    const t0 = opens();
+    const run = (c, state, o) => { for (let k = 0; k < 200; k++) c.step(state, t0 + k * FINE, o); return c; };
+    const own = run(pair(), 'requestPet');
+    expect(p(own.cat)).toBe(1);
+    expect(own.twin.userData.tailWrap).toBeUndefined();
+    expect(p(run(pair(), 'perch').cat)).toBe(0);
+    expect(p(run(pair('tabby', { perched: { ride: false } }), 'requestPet').cat)).toBe(0);
+    expect(p(run(pair('tabby', { critters: { list: [{ scratch: {} }] } }), 'requestPet').cat)).toBe(0);
+    expect(p(run(pair(), 'requestPet', { speed: 0.2 }).cat)).toBe(0);
+    expect(run(pair('hagrid'), 'requestPet').cat.userData.tailWrap).toBeUndefined();
+    // the scratch behind the ear: the tail is back before the hind leg lifts
+    let s = 100;
+    while (!(slotEvent(SEED, SALTS.scratch, SCRATCH.every, SCRATCH.p, [SCRATCH.dur, SCRATCH.dur], s) >= 0 && armed(SEED, s - 8) && armed(SEED, s + 5))) s += 0.2;
+    while (slotEvent(SEED, SALTS.scratch, SCRATCH.every, SCRATCH.p, [SCRATCH.dur, SCRATCH.dur], s - 0.05) >= 0) s -= 0.05;
+    const c = pair();
+    for (let t = s - 8; t < s + 1; t += FINE) { c.step('requestPet', t); if (t >= s) expect(p(c.cat)).toBe(0); }
+  });
+
+  it('gives way when she stands or naps, with no jump', () => {
+    for (const next of ['follow', 'nap']) {
+      const c = pair(), t0 = opens();
+      let t = t0;
+      for (let n = 0; p(c.cat) < 1 && n < 2000; n++, t += DT) c.step('requestPet', t);
+      let was = shot(c.cat), most = 0;
+      for (let k = 0; k < 90; k++, t += DT) {
+        c.step(next, t);
+        expect(p(c.cat)).toBe(0);
+        const now = shot(c.cat);
+        most = Math.max(most, jump(was, now, (m) => inTail(c.cat, m)));
+        was = now;
+      }
+      expect(most, `${next}: the furthest the tail moves in a frame`).toBeLessThan(0.2); // an eased sweep: the wrapped tip has over a metre to go in the 0.45 s of getting up
+      if (next === 'follow') expect(apart(c.cat, c.twin)).toBeLessThan(0.01);
+    }
+  });
+
+  it('reduced motion: a slower, smaller settle that lies still', () => {
+    expect(WRAP.soft.in).toBeGreaterThan(WRAP.in);
+    expect(WRAP.soft.most).toBeLessThan(1);
+    const c = pair(), t0 = opens();
+    let t = t0, was = 0;
+    for (; p(c.cat) < WRAP.soft.most && t < t0 + 20; t += FINE) {
+      c.step('requestPet', t, { rm: true });
+      expect(p(c.cat), 'only ever further round').toBeGreaterThanOrEqual(was);
+      was = p(c.cat);
+    }
+    expect(was).toBe(WRAP.soft.most);
+    const still = links(c.cat);
+    for (let k = 0; k < 150; k++, t += FINE) { c.step('requestPet', t, { rm: true }); links(c.cat).flat().forEach((n, i) => expect(n).toBeCloseTo(still.flat()[i], 9)); }
+  });
+
+  it('is the same every time', () => {
+    const run = () => { const c = pair(), t0 = opens(), out = []; for (let k = 0; k < 150; k++) { c.step('requestPet', t0 + k * FINE); out.push(links(c.cat)); } return out; };
+    expect(run()).toEqual(run());
   });
 });

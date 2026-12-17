@@ -431,9 +431,9 @@ export function createWalkLifecycle({
     // wind) wants the same answer, and the two new ones are on the 60Hz path —
     // re-querying a setting per frame is exactly what this snapshot exists to
     // prevent.
-    const reducedMotion = settings.get('reducedMotion');
+    const reducedMotion = prefersReducedMotion(settings); // the switch or the device's setting
     const tier = qualityAdapter.beginWalk({
-      reducedMotion,
+      reducedMotion: settings.get('reducedMotion'), // quality: the in-game switch only (the owner's to change)
       override: settings.get('quality'),
       nowMs: performance.now(), place: areaOverride ?? progression.state.area,
     });
@@ -647,7 +647,7 @@ export function createWalkLifecycle({
       traversalLive, walkStamp, waterDress, weather, wind, yarnSpot,
     );
     sessionStore.set(session);
-    session.jobsMod = jobs.mod; session.job = !jobPick ? null : jobs.start(jobPick, { session, hud, camera, scene, player, audio, log, progression, ground, reducedMotion, people: createPeopleKit, pace: placePace(pace, areaId), hudRoot: document.getElementById('hud'), split: !!globalThis.location?.search?.includes('split=1') || !!globalThis.document?.documentElement?.classList?.contains('coop-split'), roomSeed, note }, resume, areaLife); // the walk's place job (src/jobs/live.js), torn down in freeWalk
+    session.jobsMod = jobs.mod; session.job = !jobPick ? null : jobs.start(jobPick, { session, hud, camera, scene, player, audio, log, progression, ground, reducedMotion, people: createPeopleKit, pace: placePace(pace, areaId), hudRoot: document.getElementById('hud'), split: !!globalThis.location?.search?.includes('split=1') || !!globalThis.document?.documentElement?.classList?.contains('coop-split'), roomSeed, note, onBlockedTrouble: (/** @type {string} */ text) => hud.toast(text) }, resume, areaLife); // the walk's place job (src/jobs/live.js), torn down in freeWalk
     // The birthday Gathering, now that the walk's fx and HUD are here. A
     // birthday visit to a Pines she has not opened is not counted as a Pines
     // walk (endWalk), so her progress stays as it was.
@@ -948,7 +948,7 @@ export function createWalkLifecycle({
   function walkOn({ via, ledBy = null, guest = false, hopPlan = null } = {}) { // hopPlan: a flap's own plan (world/denflap.js DEN_HOP, world/garden.js GARDEN_HOP)
     const s = sessionStore.get();
     // A teleport gate (?gates=1, src/teleport.js) is planned by its own table; the map's gates and posts by the map's.
-    const tp = typeof via === 'string' && tele.kit ? tele.kit.walkOn(via, progression.state, !!settings.get('reducedMotion')) : null;
+    const tp = typeof via === 'string' && tele.kit ? tele.kit.walkOn(via, progression.state, prefersReducedMotion(settings)) : null;
     const plan = hopPlan ?? tp?.plan ?? (typeof via === 'string' ? viaPlan(via) : null);
     if (!s || s.walkingOn || !plan || plan.from !== s.areaId) return Promise.resolve('refused');
     const post = postById(via);

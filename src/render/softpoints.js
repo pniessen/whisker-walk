@@ -33,6 +33,7 @@ export function softLook(/** @type {number} */ want, /** @type {number} */ half,
 /** @typedef {{ vertexShader: string, fragmentShader: string, uniforms: Record<string, { value: number }> }} SoftShader */
 /** @param {SoftShader} shader @param {{ getPixelRatio(): number }} pr */
 export function softShader(shader, pr) {
+  if (!shader.uniforms) shader.uniforms = {};
   shader.uniforms.uSoftPr = { get value() { return pr.getPixelRatio(); } };
   shader.vertexShader = shader.vertexShader
     .replace('#include <common>', '#include <common>\nvarying float vSoft;uniform float uSoftPr;')

@@ -40,13 +40,13 @@ function freeTree(/** @type {import('three').Object3D} */ root) {
 const LAST = { sq: /** @type {{ x: number, z: number } | null} */ (null) };
 
 // ---- the squirrel -----------------------------------------------------------------------------------------------
-// opts: at (where it sits; y for the limb), yaw, sandwich (in its mouth), from ({ x, z }: it starts the step there and runs to its place, the jump down from the limb).
+// opts: at (where it sits; y for the limb), yaw, sandwich (in its mouth), bite (how big it is drawn), from ({ x, z }: it starts the step there and runs to its place, the jump down from the limb).
 function makeSquirrel(/** @type {JobActorCtx} */ actorCtx, /** @type {PlaceOpts} */ opts, /** @type {JobKit} */ k) {
   const base = createCritterActor(actorCtx, { type: 'squirrel', at: opts.at, yaw: opts.yaw ?? 0 });
   base.group.scale.setScalar(opts.scale ?? SQUIRREL_SCALE);
   if (opts.sandwich) {
     const bite = /** @type {import('three').Object3D} */ (buildItemMesh('sandwich'));
-    bite.scale.setScalar(0.5);
+    bite.scale.setScalar(opts.bite ?? 0.5);
     bite.position.set(...MOUTH);
     unlit(bite);
     base.group.add(bite);
@@ -133,7 +133,7 @@ const drop = {
 function crustEnding(/** @type {EndingCtx} */ ctx) {
   const { reduced, session, cues, scene } = ctx;
   const cat = session.cat.position;
-  const child = ctx.cast?.adopt?.('child') ?? createPersonActor(ctx.actorCtx, { kind: 'child', at: { x: cat.x - 1.2, z: cat.z + 0.8 }, yaw: 0 });
+  const child = ctx.cast?.adopt?.('child') ?? createPersonActor(ctx.actorCtx, { kind: 'child', at: { x: cat.x - 1.2, z: cat.z + 0.8 }, yaw: 0, dress: { sex: 'f', top: { kind: 'jumper', color: 0xe2433a }, bottom: { kind: 'shorts', color: 0x4a9ad0 }, hat: { kind: 'bobble', color: 0x8a7a5a } } });
   const from = { x: child.group.position.x, y: child.group.position.y, z: child.group.position.z };
   child.faceTo(cat);
   child.lookAt({ x: cat.x, y: cat.y + 0.3, z: cat.z });
@@ -206,11 +206,18 @@ function buildCrown(/** @type {number} */ filled) {
 
 // the girl: a child (the people kit's figure) holding her crown up in front of her; setFilled(n) puts n feathers in it
 function makeGirl(/** @type {JobActorCtx} */ actorCtx, /** @type {PlaceOpts} */ opts) {
-  const base = createPersonActor(actorCtx, { kind: 'child', at: opts.at, yaw: opts.yaw ?? 0, dress: { sex: 'f' } });
+  const base = createPersonActor(actorCtx, { kind: 'child', at: opts.at, yaw: opts.yaw ?? 0, dress: { sex: 'f', top: { kind: 'dress', color: 0xd8a640 }, bottom: { kind: 'skirt', color: 0x8a3a4a }, hairStyle: 'pigtails', hat: { kind: 'sunhat', color: 0xe8d8a8 } } });
   /** @type {import('three').Group | null} */ let crown = null;
   const mk = (/** @type {number} */ n) => { if (crown) freeProp(crown); crown = buildCrown(n); crown.position.fromArray(CROWN_HELD.at); crown.rotation.x = CROWN_HELD.tilt; base.group.add(crown); };
   mk(opts.filled ?? 2);
   const dispose = base.dispose;
+  let t = 0;
+  const update = base.update;
+  base.update = (dt) => {
+    t += dt;
+    if (crown) { const phase = base.person.look.seed * Math.PI * 2; crown.rotation.z = CROWN_HELD.tilt + 0.15 * Math.sin(t * 1.2 + phase); }
+    update(dt);
+  };
   base.dispose = () => { if (crown) freeProp(crown); crown = null; dispose(); };
   return Object.assign(base, { setFilled: mk });
 }
@@ -218,9 +225,9 @@ function makeGirl(/** @type {JobActorCtx} */ actorCtx, /** @type {PlaceOpts} */ 
 // the old woman: a person who walks a way of points (walkTo({ x, z, via: [...] })): the gravel to the meadow bench
 const WOMAN_ROOM = 1.5, WOMAN_WAITS = 1.2; // she never walks through the cat, and lets the butterfly get away first
 function makeWoman(/** @type {JobActorCtx} */ actorCtx, /** @type {PlaceOpts} */ opts, /** @type {JobKit} */ k) {
-  const base = createPersonActor(actorCtx, { kind: 'older', at: opts.at, yaw: opts.yaw ?? 0, dress: { sex: 'f', hat: null, glasses: false } });
+  const base = createPersonActor(actorCtx, { kind: 'older', at: opts.at, yaw: opts.yaw ?? 0, dress: { sex: 'f', top: { kind: 'cardigan', color: 0x7a8a4a }, bottom: { kind: 'skirt', color: 0x3e4a66 }, hat: null, glasses: false } });
   /** @type {{ x: number, z: number }[] | null} */ let route = null;
-  let leg = 0, wait = 0, halted = false;
+  let leg = 0, wait = 0, halted = false, t = 0;
   const WALK = 1.8; // (a touch brisker than before: she starts later)
   const rawWalk = base.walkTo;
   // is the cat just in front of her, on the way to the next point?
@@ -235,6 +242,7 @@ function makeWoman(/** @type {JobActorCtx} */ actorCtx, /** @type {PlaceOpts} */
   };
   const update = base.update;
   base.update = (dt) => {
+    t += dt;
     wait = Math.max(0, wait - dt);
     if (route) {
       const g = base.group.position;

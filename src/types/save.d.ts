@@ -173,6 +173,10 @@ export interface DenItem {
   room?: boolean;
   /** an Upstairs room's piece: placed only on that room's spots */
   forRoom?: string;
+  /** a den style pack's piece (src/denpacks.js) */
+  pack?: 'cabin' | 'sea' | 'star' | 'tea';
+  /** a style's paper or floor: stands only on the pseudo-spot style-wall / style-floor */
+  surface?: 'wall' | 'floor';
 }
 export interface DenSpot {
   id: string;
@@ -564,10 +568,11 @@ export interface LoadedState {
   failed?: boolean;
   keepMain?: boolean;
 }
-/** A copy of a raw save kept beside the save: { at, raw }. */
+/** A copy of a raw save kept beside the save: { at, raw, code }. `code` is the cloud code of the cat it belongs to (null: none). */
 export interface SaveBackup {
   at: number | null;
   raw: string;
+  code?: string | null;
 }
 export type BackupKind = 'unreadable' | 'reset' | 'cloud' | 'merge' | 'restore';
 export interface BackupInfo {
