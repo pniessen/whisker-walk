@@ -51,8 +51,8 @@ export const DIVERS = Object.freeze([
 ].map((d) => Object.freeze(d)));
 export const DIVER_COUNT = Object.freeze({ high: 3, low: 2, lite: 2 });
 
-/** @typedef {{ x: number, y: number, z: number, yaw: number, pitch: number, wave: number, kick: number, beat: number, look: (typeof LOOKS)[number] }} DiverPoseOut */
-// diverPose(d, t, cat, out): { x, y, z, yaw, pitch, wave (0 to 1), kick (rad), beat (rad), look }. `cat` is { x, z } or null.
+/** @typedef {{ x: number, y: number, z: number, yaw: number, pitch: number, roll: number, wave: number, kick: number, beat: number, grip: number, look: (typeof LOOKS)[number] }} DiverPoseOut */
+// diverPose(d, t, cat, out): { x, y, z, yaw, pitch, roll, wave (0 to 1), kick (rad), beat (rad), grip, look }. `cat` is { x, z } or null.
 /** @typedef {{ id: number, kind: string, cx: number, cz: number, a: number, b: number, rot: number, w: number, dir: number, level: number, phase: number, x: number, z: number, y: number, face: number }} Diver */
 /** @param {Partial<Diver> & { id: number, kind: string }} dIn @param {number} t @param {{ x: number, z: number } | null} [cat] @param {Partial<DiverPoseOut> & Record<string, unknown>} [out] */
 export function diverPose(dIn, t, cat = null, out = {}) {
@@ -89,6 +89,8 @@ export function diverPose(dIn, t, cat = null, out = {}) {
   out.x = x; out.z = z; out.yaw = heading;
   out.kick = 2.2 * T + ph;
   out.beat = 3.4 * T + ph;
+  out.roll = -0.08 * Math.sin(out.kick);
+  out.grip = d.kind === 'hover' ? 1 : 0;
   out.look = LOOKS[d.id % LOOKS.length];
   return out;
 }
