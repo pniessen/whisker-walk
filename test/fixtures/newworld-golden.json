@@ -52,19 +52,11 @@
    "    { points: [[-2.2, 2.6, 22], [2.2, 2.6, 22]], sag: 0.2 },",
    "  ]),"
   ],
-  "test/holidaylightsdecor.test.js": [
-   "const { TESTMEADOW_BOUNDS } = await import('../src/world/testmeadowplan.js');",
-   "      testmeadow: TESTMEADOW_BOUNDS,"
-  ],
   "test/worldmanifest.test.js": [
    "  testmeadow: { // (scripts/newworld.mjs writes this entry)",
    "    catalog: DEVSWITCH('testmeadow'), walks: DEVSWITCH('testmeadow'), region: DEVSWITCH('testmeadow'), map: DEVSWITCH('testmeadow'), layout: DEVSWITCH('testmeadow'), land: DEVSWITCH('testmeadow'),",
    "    icon: DEVSWITCH('testmeadow'), jobplaces: DEVSWITCH('testmeadow'), jobloader: DEVSWITCH('testmeadow'), picture: DEVSWITCH('testmeadow'), thumb: DEVSWITCH('testmeadow'),",
    "  },"
   ]
- },
- "inplace": {
-  "test/worldwalk.thumbs.test.js": 1,
-  "test/gorgelife.test.js": 2
  }
 }
