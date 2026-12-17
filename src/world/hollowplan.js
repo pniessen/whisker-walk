@@ -78,7 +78,7 @@ export function pumpkins() {
 // ---- Burdock's burrow under the great oak ---------------------------------------------------------------------------------------------
 export const BURROW = Object.freeze({ x: 0, z: -23.4, r: 2.3, doorR: 0.62 }); // a grassy mound, its round door facing south onto the north path
 export const GREAT_OAK = Object.freeze({ x: -5.2, z: -24.6, s: 2.5 });
-export const LEAF_PILES = Object.freeze([[-4, 8], [5.5, 9.5], [-6, -8], [8, -6], [-9.5, 17], [10, 17], [3.2, -16]].map(([x, z]) => Object.freeze({ x, z, r: 1.05 }))); // for the leaf-pile leap (a later slice); only to look at now
+export const LEAF_PILES = Object.freeze([[-4, 8], [5.5, 9.5], [-6, -8], [8, -6], [-9.5, 17], [10, 17], [3.2, -16]].map(([x, z]) => Object.freeze({ x, z, r: 1.05 }))); // for the leaf-pile leap (a later slice, which must let the leap land in one); solid now, being heaps taller than a cat
 
 // ---- the ring of trees: a square ring about 26.5 m out, thick, with an inner scatter; gaps for the lane, the paths and the burrow --------------
 export const RING = Object.freeze({ half: 26.5, count: 46, inner: 16, reds: Object.freeze([0xb8402c, 0xc84c30, 0xa8372b]), golds: Object.freeze([0xe0a830, 0xd69a2a, 0xeab640]), oranges: Object.freeze([0xd8782c, 0xcf6a2a]) });
@@ -117,14 +117,16 @@ export function ringTrees() {
 
 // ---- everything solid -----------------------------------------------------------------------------------------------------------------
 const round2 = (/** @type {number} */ v) => Math.round(v * 100) / 100;
-/** Trunks, the great oak, the burrow's mound and the scarecrow's post, as { x, z, r } circles (the walk's colliders). Pumpkins and apples are not solid. */
+/** Trunks, the great oak, the burrow's mound, the scarecrow's post, every pumpkin (the smallest is knee high on a cat) and the leaf piles, as { x, z, r } circles (the walk's colliders). Apples and litter are not solid. */
 export function hollowColliders() {
   return [
     ...ringTrees().map((t) => ({ x: t.x, z: t.z, r: round2(0.42 * t.s) })),
     ...orchardTrees().map((t) => ({ x: t.x, z: t.z, r: round2(0.4 * t.s) })),
     { x: GREAT_OAK.x, z: GREAT_OAK.z, r: round2(0.5 * GREAT_OAK.s) },
-    { x: BURROW.x, z: BURROW.z - 0.3, r: round2(BURROW.r - 0.4) },
+    { x: BURROW.x, z: BURROW.z, r: round2(BURROW.r - 0.2) }, // the mound, out to where it is ankle high
     { x: SCARECROW.x, z: SCARECROW.z, r: 0.35 },
+    ...pumpkins().map((p) => ({ x: p.x, z: p.z, r: p.r })),
+    ...LEAF_PILES.map((p) => ({ x: p.x, z: p.z, r: p.r })),
   ];
 }
 
@@ -135,4 +137,4 @@ export const LOOK = Object.freeze({
   sunColor: 0xffc884, sunIntensity: 0.95, hemiSky: 0xf2dcc0, hemiIntensity: 0.68, envScale: 0.55, fogNear: 30, fogFar: 135, // the low orange sun
   path: 0xb58b5a,
 });
-export const HOLLOW_POIS = Object.freeze([[0, 8], [-16, 0], [-16, 6], [17, 3], [17, -3], [0, -17], [-4, 18]].map(([x, z]) => Object.freeze({ x, z })));
+export const HOLLOW_POIS = Object.freeze([[0, 8], [-16, 0], [-16, 6], [17, 1.2], [17, -3], [0, -17], [-4, 18]].map(([x, z]) => Object.freeze({ x, z })));

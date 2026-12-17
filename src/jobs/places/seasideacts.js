@@ -7,7 +7,8 @@
 // at his mound and plants the flag. No text anywhere. Reduced motion: no flap or bob, the gull is simply gone after the pounce.
 // =============================================================================
 import { registerActor, registerStepFx, atGround } from '../kindslive.js';
-import { registerEnding } from '../shared.js';
+import { registerEnding, makeStandIn } from '../shared.js';
+import { stayWith } from '../stay.js';
 import { createPersonActor } from '../actors.js';
 import { buildItemMesh } from '../itemmeshes.js';
 import { buildRings } from '../fx.js';
@@ -188,17 +189,6 @@ function makeGull(/** @type {JobActorCtx} */ actorCtx, /** @type {PlaceOpts} */ 
   return actor;
 }
 
-// The sneak's watcher is a step actor, and step actors are freed when the step ends; the gull lives in the cast. So the watcher gets a stand-in that hands everything to the cast's gull and frees nothing.
-function makeWard(/** @type {JobActorCtx} */ actorCtx, /** @type {PlaceOpts} */ opts, /** @type {JobKit} */ k) {
-  const base = k?.cast?.actors?.get(/** @type {string} */ (opts.of));
-  if (!base) return null;
-  return {
-    group: base.group, voice: 'gull',
-    lookAt: (/** @type {JobPoint} */ q) => base.lookAt?.(q), faceTo: (/** @type {JobPoint} */ q) => base.faceTo?.(q), walkTo: (/** @type {WalkTarget} */ q, /** @type {number | undefined} */ s) => base.walkTo?.(q, s), sit: () => base.sit?.(), call: () => base.call?.(), act: (/** @type {string} */ a) => base.act?.(a),
-    update() {}, dispose() {},
-  };
-}
-
 // ---- step effects -------------------------------------------------------------------------------------------------
 // The fish crates on the deck: where the cat hides from the gull. Solid like the Docks' yard props (their footprints join the walk's colliders while the props are out).
 /** @typedef {{ list: (import('../../types/jobs.js').XZ & { r?: number; })[] | undefined; mine: { x: number; z: number; r: 0.45; }[]; prop: import('three').Group; }} CratesState */
@@ -320,6 +310,8 @@ function plantEnding(/** @type {EndingCtx} */ ctx) {
   put(reduced ? 1 : 0);
   let t = 0, waved = false, rang = false;
   return {
+    // he kneels on by his castle and its flag, and cheers now and then
+    stay: stayWith(ctx, { at: CASTLE, actors: [kid], folk: true, lift: 1.5 }),
     update(/** @type {number} */ dt) {
       t += dt;
       if (!reduced) {
@@ -499,6 +491,8 @@ function cheerEnding(/** @type {string[]} */ whos, /** @type {import('../../type
     for (const a of crew) /** @type {NonNullable<typeof a>} */ (a).call?.();
     let t = 0, glinted = false, chimed = false;
     return {
+      // they stay out, cheering
+      stay: stayWith(ctx, { at: where, actors: crew, folk: true, lift: 1.5, dist: 4.5, height: 2 }),
       update(/** @type {number} */ dt) {
         t += dt;
         for (const a of crew) /** @type {NonNullable<typeof a>} */ (a).update?.(dt);
@@ -519,7 +513,7 @@ export function registerSeasideActs() {
   if (registered) return;
   registered = true;
   registerActor('seaside-gull', makeGull);
-  registerActor('seaside-ward', makeWard);
+  registerActor('seaside-ward', makeStandIn); // the sneak's watcher: the cast's gull, handed to a step
   registerStepFx('seaside-crates', crates);
   registerStepFx('seaside-chase', chase);
   registerStepFx('seaside-drop', drop);

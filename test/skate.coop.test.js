@@ -1,6 +1,6 @@
 // The skateboard with two cats (design 2026-12-10, review focus 4). Co-walk: a partner who skates sends `seat: 'skate'`, and this device draws her board and riding pose
 // (src/skate/boardguests.js) at the speed she moves. Couch play: cat two hops on the other board with her own X and rides it with her own stick (boardsecond.js), at the
-// same time as cat one. Two cats on two boards never push each other. And the wrapper over the Fairground's rides keeps their getters. The real built Neighborhood, the
+// same time as cat one. Two cats on two boards never push each other, and no board goes through the other cat. And the wrapper over the Fairground's rides keeps their getters. The real built Neighborhood, the
 // real remote cats and the real couch rig with fake pads.
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { rig, pad, set, reset, newSession, createRemoteCats, PAD_BUTTONS, SECOND_ID, THREE, DT } from './helpers/couchrig.js';
@@ -13,6 +13,7 @@ const { createBoardLive } = await import('../src/skate/boardlive.js');
 const { DECK_TOP } = await import('../src/skate/boardmesh.js');
 const { SKATE_SPOTS } = await import('../src/skate/spots.js');
 const { SKATE_LINES } = await import('../src/skate/words.js');
+const { CAT_LOOK_Y } = await import('../src/cat/model.js');
 const { liftForState } = await import('../src/remotecats.js');
 const { createClanFight } = await import('../src/game/clanfight.js');
 
@@ -39,6 +40,54 @@ function solo() {
 }
 
 describe('co-walk', () => {
+  /** A partner standing at (x, z). */
+  function partner(r, x, z, extra = {}) {
+    r.session.remotes.upsert({ playerId: 'p2', breed: 'siamese', petName: 'Bo' });
+    r.session.remotes.applyState({ id: 'p2', pos: [x, z], yaw: 0, pose: 'follow', speed: 0, ...extra }, r.t.now);
+    r.tick();
+  }
+  /** Hop on the first board and push +z for a while; how near she came to (x, z). */
+  function rideAt(r, x, z) {
+    const board = live.boards[0];
+    r.session.cat.position.set(board.x, 0, board.z - 1);
+    r.session.cat.rotation.y = Math.PI;
+    live.promptAt(r.session.cat.position);
+    live.interact();
+    for (let i = 0; i < 60 && !live.riding; i++) r.tick();
+    r.player.inputActive = true;
+    r.player.dir = { x: 0, z: 1 };
+    let d = Infinity;
+    for (let i = 0; i < 120; i++) { r.tick(); d = Math.min(d, flat(r.session.cat.position, { x, z })); }
+    return d;
+  }
+
+  it('she does not ride through a partner ahead', () => {
+    const r = solo();
+    const { x, z } = live.boards[0];
+    partner(r, x, z + 4);
+    expect(rideAt(r, x, z + 4)).toBeGreaterThan(0.6);
+  });
+
+  it('a partner not yet placed, or high overhead, is not in the way', () => {
+    for (const extra of [null, { h: 12 }]) {
+      const r = solo();
+      const { x, z } = live.boards[0];
+      if (extra) partner(r, x, z + 4, extra);
+      else r.session.remotes.upsert({ playerId: 'p2', breed: 'siamese', petName: 'Bo' }).group.position.set(x, 0, z + 4);
+      expect(rideAt(r, x, z + 4)).toBeLessThan(0.3);
+      live.dispose();
+      live = null;
+    }
+  });
+
+  it('a hop-off does not set her down inside a partner', () => {
+    const r = solo();
+    const { x, z, heading } = live.boards[0];
+    const clear = live.offSpot({ x, z, heading });
+    partner(r, clear.x, clear.z);
+    expect(flat(live.offSpot({ x, z, heading }), clear)).toBeGreaterThan(0.6);
+  });
+
   it('what she sends while she rides names the skateboard and her height on the deck', () => {
     const r = solo();
     const board = live.boards[0];
@@ -232,23 +281,62 @@ describe('couch play: two kids at once', () => {
     expect(live.riding).toBe(true); // cat one rides on
   });
 
-  it('riding never pushes the other cat: each rides straight through where the other stands', async () => {
+  /** Rides on for `n` frames; how near the rider came to `other`. */
+  const nearest = (c, rider, other, n) => {
+    let d = Infinity;
+    for (let i = 0; i < n; i++) { c.tick(); d = Math.min(d, flat(rider, other)); }
+    return d;
+  };
+
+  it('cat two does not ride through cat one, and never pushes her; she is not blocked by herself', async () => {
     const c = await couch();
     const one = c.r.cat.position;
     const two = c.r.h.mover.body.position;
-    // cat two rides; cat one waits 3 m ahead of her
     c.hopTwoOn();
     c.stick(0, -1);
-    c.tick(30);
+    c.tick(15);
     const from = two.clone();
     c.tick(5);
+    expect(live.second().over).toBe(true); // her own cat among the co-walkers is not in her way
+    expect(flat(two, from)).toBeGreaterThan(0.1);
     const way = two.clone().sub(from).setY(0).normalize();
-    one.copy(two).addScaledVector(way, 2).setY(0);
+    one.copy(two).addScaledVector(way, 2.5).setY(0);
     const wait = one.clone();
-    c.tick(30);
+    expect(nearest(c, two, one, 120)).toBeGreaterThan(0.6);
     expect(flat(one, wait)).toBeLessThan(0.01);
-    expect(live.second(c.r).over).toBe(true); // no bump: she rode on
-    expect(two.clone().sub(wait).dot(way)).toBeGreaterThan(0.5);
+    c.stick(0, 0);
+    c.tick(40);
+    expect(flat(two, one)).toBeGreaterThan(0.6); // nor is she set down inside her
+  });
+
+  it('cat one does not ride through cat two standing ahead', async () => {
+    const c = await couch();
+    const one = c.r.cat.position;
+    const two = c.r.h.mover.body.position;
+    c.hopOneOn();
+    c.r.player.setTouchMove({ x: 0, z: -1, mag: 1 });
+    c.tick(15);
+    const from = one.clone();
+    c.tick(5);
+    const way = one.clone().sub(from).setY(0).normalize();
+    two.copy(one).addScaledVector(way, 2.5).setY(0);
+    const wait = two.clone();
+    expect(nearest(c, one, two, 120)).toBeGreaterThan(0.6);
+    expect(flat(two, wait)).toBeLessThan(0.01);
+  });
+
+  it('cat two hopping off is not set down inside cat one', async () => {
+    const c = await couch();
+    const one = c.r.cat.position;
+    const two = c.r.h.mover.body.position;
+    c.hopTwoOn();
+    const { x, z, heading } = live.boards[1];
+    one.set(x + Math.sin(heading + Math.PI / 2) * 0.7, 0, z + Math.cos(heading + Math.PI / 2) * 0.7); // where she would step to
+    c.tick(2);
+    c.tap(PAD_BUTTONS.X);
+    c.tick(60);
+    expect(live.second().riding()).toBe(false);
+    expect(flat(two, one)).toBeGreaterThan(0.6);
   });
 
   it('two cats on two boards cross each other\'s path and neither is moved by it', async () => {
@@ -293,6 +381,88 @@ describe('couch play: two kids at once', () => {
   });
 });
 
+describe('every way off for cat two, and for a partner\'s drawn board', () => {
+  const both = async () => {
+    const c = await couch();
+    c.hopOneOn();
+    c.hopTwoOn();
+    c.stick(0, -1);
+    c.tick(20);
+    const rider = live.second();
+    const drawn = c.s.remotes.list.find((e) => e.playerId === SECOND_ID).group;
+    expect(rider.riding()).toBe(true);
+    expect(typeof drawn.userData.rideDo).toBe('function');
+    drawn.rotation.z = 0.1; // leaning in a carve
+    return { c, rider, drawn };
+  };
+  const gone = ({ c, rider, drawn }) => {
+    expect(rider.riding()).toBe(false);
+    expect(drawn.userData.rideDo).toBeUndefined();
+    expect(drawn.rotation.z).toBe(0);
+    expect(c.r.h.mover.player.perchY).toBe(0);
+  };
+  const late = (c) => c.s.fair.late(DT, 0, { cat: c.r.cat, player: c.r.player, session: c.s });
+
+  it.each([
+    ['her own fight (the sheet is up; the walk\'s session has no fight of its own)', 'clanFight', { uiShowing: 'fight', update() {} }],
+    ['cat one\'s fight', 'fight', {}],
+  ])('%s puts cat two down before the frame is drawn', async (_name, key, value) => {
+    const b = await both();
+    const before = b.c.s[key];
+    b.c.s[key] = value;
+    late(b.c);
+    gone(b);
+    expect(live.boards[1].by).toBe(null);
+    b.c.s[key] = before;
+  });
+
+  it('a challenge pill alone leaves her riding', async () => {
+    const b = await both();
+    const before = b.c.s.clanFight;
+    b.c.s.clanFight = { uiShowing: 'challenge', update() {} };
+    late(b.c);
+    expect(b.rider.riding()).toBe(true);
+    b.c.s.clanFight = before;
+  });
+
+  it.each(['chasing', 'walkingOn'])('%s sets cat two down', async (key) => {
+    const b = await both();
+    b.c.s[key] = {};
+    b.rider.carry(DT, b.c.body, b.c.r.h.mover.player);
+    gone(b);
+    delete b.c.s[key];
+  });
+
+  it('cat two leaving takes the pose and the lean with her', async () => {
+    const b = await both();
+    b.rider.release();
+    gone(b);
+  });
+
+  it('the walk ending takes both cats\' pose and lean', async () => {
+    const b = await both();
+    b.c.s.areaLife.dispose();
+    live = null;
+    gone(b);
+    expect(b.c.r.cat.userData.rideDo).toBeUndefined();
+    expect(b.c.s.rideTilt).toBe(null);
+  });
+
+  it('a walk that ends while a partner rides takes their pose and lean away', () => {
+    const r = solo();
+    r.session.remotes.upsert({ playerId: 'p2', breed: 'siamese', petName: 'Bo' });
+    r.session.remotes.applyState({ id: 'p2', pos: [0, -2], yaw: 0, pose: 'follow', speed: 0, h: DECK_TOP, seat: 'skate' }, r.t.now);
+    r.tick();
+    const g = r.session.remotes.list[0].group;
+    expect(typeof g.userData.rideDo).toBe('function');
+    g.rotation.z = 0.1;
+    live.dispose();
+    live = null;
+    expect(g.userData.rideDo).toBeUndefined();
+    expect(g.rotation.z).toBe(0);
+  });
+});
+
 describe('over the Fairground\'s rides', () => {
   it('the fair\'s getters still answer, its own seat is what a partner is sent, and the walk gets its fair back', () => {
     const session = newSession('neighborhood');
@@ -312,6 +482,66 @@ describe('over the Fairground\'s rides', () => {
     live.dispose();
     live = null;
     expect(session.fair).toBe(fair);
+  });
+});
+
+describe('couch play: cat one rides, cat two stays in the picture', () => {
+  const seen = (c, o) => { const p = new THREE.Vector3(o.x, o.y + 0.3, o.z).project(c.r.camera); return Math.abs(p.x) < 1 && Math.abs(p.y) < 1 && p.z <= 1; };
+  /** Cat one on a board, cat two beside her, then 3 s of pushing the stick: every frame's picture. */
+  async function rideAway({ opts, push, ride = 180 } = {}) {
+    const c = await couch(opts);
+    const one = c.r.cat.position;
+    const two = c.body.position;
+    c.hopOneOn();
+    two.set(one.x + 1.6, 0, one.z);
+    c.tick(2);
+    const start = two.clone();
+    const lost = [];
+    c.r.player.setTouchMove({ x: 0, z: -1, mag: 1 });
+    if (push) c.stick(push[0], push[1]);
+    let far = 0;
+    for (let i = 0; i < ride; i++) {
+      c.r.camera.updateMatrixWorld(true);
+      c.tick();
+      c.r.camera.updateMatrixWorld(true);
+      far = Math.max(far, flat(one, SPOTS[0]));
+      if (live.riding && !(seen(c, one) && seen(c, two))) lost.push(i);
+    }
+    return { c, one, two, start, lost, far };
+  }
+
+  it('both cats stay in frame, and cat two comes along', async () => {
+    const { two, start, lost, far, one } = await rideAway();
+    expect(far).toBeGreaterThan(12); // a real ride
+    expect(lost).toEqual([]);
+    expect(flat(two, start)).toBeGreaterThan(5);
+    expect(flat(one, two)).toBeLessThan(20);
+  });
+
+  it('the shared camera looks at the middle of the two, not at cat one', async () => {
+    const { c, one, two } = await rideAway();
+    expect(live.riding).toBe(true);
+    const mid = one.clone().add(two).multiplyScalar(0.5);
+    const p = new THREE.Vector3(mid.x, mid.y + CAT_LOOK_Y, mid.z).project(c.r.camera);
+    expect(Math.hypot(p.x, p.y)).toBeLessThan(0.02);
+  });
+
+  it('cat two pushing the other way is still not left out of the picture', async () => {
+    const { lost, far } = await rideAway({ push: [0, 1] });
+    expect(far).toBeGreaterThan(12);
+    expect(lost).toEqual([]);
+  });
+
+  it('with reduced motion both stay in frame too', async () => {
+    const { lost, far } = await rideAway({ opts: { sessionExtra: { reducedMotion: true } } });
+    expect(far).toBeGreaterThan(12);
+    expect(lost).toEqual([]);
+  });
+
+  it('on the split screen the board still frames cat one, and cat two is not drawn along', async () => {
+    const { c, two, start } = await rideAway({ opts: { ctxExtra: { split: () => true } } });
+    expect(flat(two, start)).toBeLessThan(0.05);
+    expect(c.r.camera.position.distanceTo(c.r.cat.position)).toBeLessThan(10);
   });
 });
 

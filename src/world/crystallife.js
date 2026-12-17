@@ -1,13 +1,13 @@
 // =============================================================================
 // LUMI AND THE THREE SPARK STONES ON A WALK (milestone C2: chapter one; milestone C5: the sky and gold stones too). The baby glow-worm, the three spark stones, the
-// three great crystals' lights and the meow's ring of sparkles, all drawn here and run by the pure rules (src/crystalmission.js for the steps, world/crystalstory.js for the places and her moves).
+// three great crystals' lights and the meow's goal mark (the shared Pillar, cuegoal.js), all drawn here and run by the pure rules (src/crystalmission.js for the steps, world/crystalstory.js for the places and her moves).
 //   * LUMI waits just inside the entrance, her glow faint; the Interact button says hello (step 1). Then she follows at a shy distance and waits. Her talk is a
 //     picture over her head (a spark, a heart), never text; the words below are only the toast line beside it.
 //   * THE ROSE SPARK STONE lies behind a crystal cluster in the Rose hall, under a glint. Interact picks it up (in her mouth in front of her, like the Reef's
 //     shells; the story's own item, never the walk's mouth, so it never goes to the den); Interact beside the great Rose crystal sets it there. A carried stone
 //     is NEVER SAVED: however a walk ends (leaving, a teleport, a room, a reload) the next walk finds it at its own spot, and nothing is lost.
 //   * THE ROSE CRYSTAL LIGHTS: a soft halo, the cave's one light turned up, one soft note (silent when muted), and Lumi's tail glows pink.
-//   * THE MEOW calls her: she shows the next goal's picture and a ring of sparkles rises where it is (a column over the spot, a trail from her). No fail.
+//   * THE MEOW calls her: she shows the next goal's picture and the shared Pillar stands on the spot for a few seconds (cuegoal.js; no ring of its own). No fail.
 // Draws no random number and reads no clock of its own (the walk's dt only).
 // =============================================================================
 
@@ -20,8 +20,9 @@ import * as S from './crystalstory.js';
 import { crystalY, HUE_COLOURS } from './crystalplan.js';
 import { carryAt, leaveMouth } from '../carrylook.js';
 import { takeMarks } from '../cues.js';
+import { goalPillar } from '../cuegoal.js';
 
-export const RING = Object.freeze({ secs: 6, bubble: 4, points: 30 }); // how long the meow's ring and the picture stay
+export const RING = Object.freeze({ secs: 6, bubble: 4 }); // how long the meow's Pillar and the picture stay
 export const GLINT = Object.freeze({ color: 0xfff2c0, size: 0.6 });
 export const HALO = Object.freeze({ size: 9, high: 0.55, rise: 1.6, y: 2.4, light: 1.6 }); // a great crystal's glow once lit
 const COLORS = Object.freeze({ body: 0xe4d6ee, eye: 0x2c2234, faint: 0x9a8fa6, bright: 0xffe7a0, pink: 0xff6fa8 });
@@ -92,10 +93,7 @@ function makeLumi() {
   const tail = new THREE.Mesh(new THREE.SphereGeometry(0.125, 8, 6).scale(1, 0.95, 1.15), tailMat);
   tail.position.set(0, 0.12, -0.3);
   g.add(mark(tail));
-  g.userData.tail = tail;
-  g.userData.head = head;
-  g.userData.segs = segs;
-  g.userData.mats = [bodyMat, headMat, tailMat];
+  Object.assign(g.userData, { tail, head, segs, mats: [bodyMat, headMat, tailMat] });
   g.scale.setScalar(1.5);
   return g;
 }
@@ -104,7 +102,7 @@ function makeLumi() {
 function bobLumi(g, t, moving, still) {
   const amp = still ? 0 : moving ? 0.028 : 0.012;
   const sp = moving ? 9 : 2.2;
-  const { head, segs, tail } = { head: g.userData.head, segs: g.userData.segs, tail: g.userData.tail };
+  const { head, segs, tail } = g.userData;
   head.position.y = 0.16 + amp * Math.sin(t * sp);
   /** @type {THREE.Mesh[]} */ (segs).forEach((/** @type {THREE.Mesh} */ m, /** @type {number} */ i) => { m.position.y = SEGS[i][0] + amp * Math.sin(t * sp - (i + 1) * 0.9); });
   tail.position.y = 0.12 + amp * Math.sin(t * sp - 4 * 0.9);
@@ -153,17 +151,6 @@ function makeBubble() {
   };
 }
 
-/** @param {number} n @param {number} size @param {THREE.ColorRepresentation} color @param {number} opacity @param {THREE.Texture | null} map */
-function sparkles(n, size, color, opacity, map) {
-  const geo = new THREE.BufferGeometry();
-  geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3));
-  const mat = new THREE.PointsMaterial({ map, alphaTest: 0.02, size, sizeAttenuation: true, color, transparent: true, opacity, depthWrite: false, blending: THREE.AdditiveBlending, fog: true });
-  const p = mark(new THREE.Points(geo, mat));
-  p.frustumCulled = false;
-  p.visible = false;
-  return p;
-}
-
 // beauty pass 10: one polyphony limit for every cave voice (humNote here: chimes, songs, echoes, the voice's answers; the singing pads' own paced tone() is left alone): a note's loud body is 0.7 s, and when VOICES notes are already inside theirs a fifth is skipped, so quick successions never clip (a phrase's own 0.2 to 0.5 s steps pass)
 export const VOICES = 4;
 /** @type {number[][]} */
@@ -210,32 +197,6 @@ export function humNote(audio, stone = 0, ratio = 1, delay = 0, /** @type {{ lev
   return true;
 }
 
-/** The meow's ring of sparkles: a ring round the goal, a column over it and a trail from her (the cat, or Lumi) toward it. rk = seconds since the meow.
- * @param {ReturnType<typeof sparkles>} ring @param {{ x: number, y: number, z: number }} gp @param {number} rk @param {number} t @param {{ x: number, y: number, z: number } | null} catPos @param {{ x: number, z: number }} lumi @param {boolean} reducedMotion */
-function placeRingAt(ring, gp, rk, t, catPos, lumi, reducedMotion) {
-  const fade = smooth(rk / 0.4) * (1 - smooth((rk - (RING.secs - 1.2)) / 1.2));
-  ring.material.opacity = 0.9 * fade;
-  ring.visible = true;
-  const pos = ring.geometry.attributes.position;
-  let k = 0;
-  const bob = reducedMotion ? 0 : t * 1.4;
-  for (let i = 0; i < 12; i++, k++) { // a ring of sparkles round the goal
-    const a = (i / 12) * Math.PI * 2 + bob * 0.4;
-    pos.setXYZ(k, gp.x + Math.cos(a) * 0.9, gp.y + 0.35 + (reducedMotion ? 0 : 0.12 * Math.sin(bob * 2 + i)), gp.z + Math.sin(a) * 0.9);
-  }
-  for (let i = 0; i < 8; i++, k++) { // a column of them over it (so it shows from far)
-    const ph = reducedMotion ? i / 8 : ((bob * 0.25 + i / 8) % 1);
-    pos.setXYZ(k, gp.x + 0.1 * Math.sin(i * 2), gp.y + 0.3 + ph * 2.4, gp.z + 0.1 * Math.cos(i * 2));
-  }
-  const sx = catPos ? catPos.x : lumi.x; const sz = catPos ? catPos.z : lumi.z;
-  const dx = gp.x - sx; const dz = gp.z - sz;
-  const dd = Math.hypot(dx, dz) || 1;
-  for (let i = 0; k < RING.points; i++, k++) { // a trail from her toward it
-    const along = Math.min(dd, 1.6 + i * 1.3);
-    pos.setXYZ(k, sx + (dx / dd) * along, crystalY(sx + (dx / dd) * along, sz + (dz / dd) * along) + 0.5 + (reducedMotion ? 0 : 0.15 * Math.sin(bob * 2 + i)), sz + (dz / dd) * along);
-  }
-  pos.needsUpdate = true;
-}
 
 /** Her tail's colour from the saved step and each crystal's light (out), and the tail halo's look. @param {THREE.Color} out @param {number} step @param {number[]} glows @param {THREE.Color} want @param {THREE.Color} mix @param {THREE.Color} bright */
 function tailColourFor(out, step, glows, want, mix, bright) {
@@ -361,11 +322,10 @@ export function createLumi(ctx) {
     return h;
   });
   const bubble = makeBubble();
-  const ring = sparkles(RING.points, 0.2, 0xffe6ff, 0.9, tex);
-  ring.name = 'crystal:meowRing';
+  const goalMark = goalPillar(scene); // ?cues=1: the meow's goal is the one shared Pillar (cuegoal.js); nothing with ?cues=0
   const light = /** @type {THREE.PointLight | null} */ (scene.getObjectByName?.('crystal:light') ?? null);
   const lightHome = light ? { x: light.position.x, y: light.position.y, z: light.position.z, color: light.color.getHex() } : null;
-  const objects = [group, ...stones, ...glints, tailHalo, ...halos, bubble.sprite, ring];
+  const objects = [group, ...stones, ...glints, tailHalo, ...halos, bubble.sprite];
   const lightNow = { x: lightHome?.x ?? 0, y: lightHome?.y ?? 0, z: lightHome?.z ?? 0, color: new THREE.Color(lightHome?.color ?? 0xffc890), at: 0 };
   for (const o of objects) scene.add(o);
 
@@ -373,7 +333,7 @@ export function createLumi(ctx) {
   const stoneMode = (i) => (M.stoneBrought(progression?.state?.crystal, i) ? 'given' : carrying === i ? 'carried' : 'home');
   const wanted = () => M.wantedStone(progression?.state?.crystal);
 
-  // The goal now: where the meow's ring rises and which picture Lumi shows. { g: { kind, stone?, icon }, x, z, y }
+  // The goal now: where the meow's Pillar stands and which picture Lumi shows. { g: { kind, stone?, icon }, x, z, y }
   function goalPoint() {
     const g = M.nextGoal(progression?.state?.crystal, carrying);
     const s = g.stone !== undefined ? S.STONES[g.stone] : null;
@@ -458,11 +418,11 @@ export function createLumi(ctx) {
     if (takes) { const p = takeAt[i]; p.x = x; p.y = y; p.z = z; takes.set(`stone${i}`, gl.visible ? p : null); gl.visible = false; }
   }
 
-  /** @param {number} t @param {{ x: number, y: number, z: number } | null} catPos */
-  function placeRing(t, catPos) {
+  /** The meow's goal Pillar stands on the goal for RING.secs seconds after the meow (the shared mark; it steps aside on its own when another Pillar or a job is up).
+   * @param {number} dt @param {{ x: number, y: number, z: number } | null} catPos */
+  function placeRing(dt, catPos) {
     const rk = clock - ringT;
-    if (rk < 0 || rk >= RING.secs) { ring.visible = false; return; }
-    placeRingAt(ring, goal(), rk, t, catPos, lumi, reducedMotion);
+    goalMark?.update(dt, rk >= 0 && rk < RING.secs ? goal() : null, catPos);
   }
 
   // The great crystals' glow, the cave's one light and Lumi's tail, from the saved step: faint at first, brighter once met, then the colour of the last stone set.
@@ -596,13 +556,14 @@ export function createLumi(ctx) {
       // the picture over her head
       placeBubble(bubble, clock - bubbleT, lumi, t, reducedMotion);
 
-      placeRing(t, catPos);
+      placeRing(dt, catPos);
       if (clock - goalAt > 0.5) { goalCur = null; goalAt = clock; }
     },
     dispose() {
       if (disposed) return;
       disposed = true;
       offMeow?.();
+      goalMark?.dispose();
       carrying = null; // a stone in her mouth when the walk ends is not kept: the next walk finds it at its own spot
       if (light) restoreLight(light, /** @type {NonNullable<typeof lightHome>} */ (lightHome));
       bubble.dispose();
