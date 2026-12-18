@@ -42,8 +42,10 @@ suggest (now said plainly; the rule itself is unchanged).
 2. **Tests, static grep** (read-only): `it(`/`test(` calls at line start in `test/**/*.test.js`: about 24,200 (24,452 with `.each`/`.skip`/`.only`
    forms). This **undercounts** the real total: one `it.each` line makes many tests, and `rowsIt`/`describeRows` (100 call sites) and
    `grid()` samples change the count again.
-3. **Tests, vitest**: the full `npx vitest list` takes longer than a few minutes on a busy box, so no fresh number was taken from it.
-   The figure used (about 28,100) is the reconcile page's, which used `vitest list --json` and checked it against a real run.
+3. **Tests, a real run**: `npm run test:quick` (`WW_TEST_QUICK=1`, grids sampled) on this branch: **24,943 tests in 1,250 files, all passed**
+   (1951 s with `VITEST_MAX_WORKERS=3` on a busy box). This is the quick-mode count, so it is lower than a full-grid run.
+4. **Tests, `vitest list`**: the full `npx vitest list` did not finish in 400 s on a busy box, so no number came from it.
+   The full-grid figure (about 28,100) is the reconcile page's, which used `vitest list --json` and checked it against a real run.
 
 ## Not changed / follow-ups
 

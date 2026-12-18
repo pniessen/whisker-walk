@@ -3,7 +3,7 @@
 ## Why
 
 The suite had grown to about 30,000 tests in about 1,500 files (the baseline of 2026-12-08: 30,228 tests in 1,491 files; on
-2026-12-17 it was about 28,000 tests in 1,321 files, `docs/test-count-reconcile-2026-12.md`). CI ran `npx vitest run --shard=N/4` at 6-10 minutes a
+2026-12-17 it was about 28,000 tests in 1,321 files, 24,900 in the sampled quick run, `docs/test-count-reconcile-2026-12.md`). CI ran `npx vitest run --shard=N/4` at 6-10 minutes a
 shard (it is now 8 shards, `ci.yml`), and a full run on one busy Mac took 30-37 minutes. Most of the growth is beauty passes that each added a new
 test file pinning exact numbers. The goal: about 15-18k tests, a full single-Mac run of 10-12 minutes, CI at 5-6
 minutes, with no loss of protection.
