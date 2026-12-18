@@ -2,7 +2,8 @@
 
 ## Why
 
-The suite had grown to about 30,000 tests in about 1,500 files. CI ran `npx vitest run --shard=N/4` at 6-10 minutes a
+The suite had grown to about 30,000 tests in about 1,500 files (the baseline of 2026-12-08: 30,228 tests in 1,491 files; on
+2026-12-17 it was about 28,000 tests in 1,321 files, `docs/test-count-reconcile-2026-12.md`). CI ran `npx vitest run --shard=N/4` at 6-10 minutes a
 shard (it is now 8 shards, `ci.yml`), and a full run on one busy Mac took 30-37 minutes. Most of the growth is beauty passes that each added a new
 test file pinning exact numbers. The goal: about 15-18k tests, a full single-Mac run of 10-12 minutes, CI at 5-6
 minutes, with no loss of protection.
@@ -16,7 +17,9 @@ minutes, with no loss of protection.
 
 (b) untouched: flat-trace fixtures and `test/flattrace*.test.js`, every save-format/save-keys/sanitizer/catmerge/cloud
 test, the security scans (htmlsink, CSP, eval/inline checks), `scripts/smoke.mjs`, walk simulations
-(`*.walk.test.js`), size budgets (`budget*.test.js`, buildjson);
+(`*.walk.test.js`), size budgets (`budget*.test.js`, buildjson). The security checks live in `csp.test.js`,
+`htmlsink.scan.test.js` and the other scan tests (there is no file named for "sanitizer" or "eval"); `*.walk.test.js` matches 8 files and
+`budget*.test.js` one (`budget.test.js`);
 
 (c) nothing that guarded behaviour is lost: an exact pinned number may become a CEILING at today's value, a behaviour
 assertion is kept, moved into the consolidated test as a table row, or shown redundant (name the kept test that
@@ -26,7 +29,7 @@ asserts it);
 
 ## The protected list
 
-Exactly (b) above. A diet PR does not edit these files at all.
+Exactly (b) above, as patterns (it names no file list). A diet PR does not edit these files at all.
 
 ## Tools
 
