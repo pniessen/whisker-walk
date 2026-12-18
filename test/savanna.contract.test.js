@@ -97,6 +97,13 @@ describe('Sunset Savanna: the built place', () => {
     expect(area.perches[2]).toMatchObject({ x: P.KOPJE_TOP.x, z: P.KOPJE_TOP.z, vantage: true });
   });
 
+  it('climbs the kopje: an ordinary cat (one hop at most 1.4 m up, no skill) reaches all three rocks, the top last', async () => {
+    const { flood, reachablePerches } = await import('./helpers/errandflood.js');
+    const got = reachablePerches(area, flood(area).cells(), 'savanna');
+    expect(got.map((p) => p.y).sort()).toEqual([0.8, 1.6, 2.4]);
+    expect(got.find((p) => p.vantage)).toMatchObject({ x: P.KOPJE_TOP.x, z: P.KOPJE_TOP.z, y: 2.4 });
+  });
+
   it('draws what the plan says, in a handful of merged meshes', () => {
     const names = scene.children.map((c) => c.name);
     expect(names).toEqual(expect.arrayContaining(['mud', 'savanna:leaf', 'savanna:bark', 'savanna:rock', 'savanna:tuft', 'savanna:pole', 'savanna:den']));
