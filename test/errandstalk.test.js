@@ -136,7 +136,7 @@ describe('stalking', () => {
   });
 });
 
-const PREY = { neighborhood: 'mouse', park: 'mouse', seaside: 'crab', docks: 'rat', woods: 'mouse', river: 'mouse', moor: 'rabbit', pines: 'mouse', gorge: 'mouse', farm: 'mouse', fair: 'mouse', roofs: 'bird', market: 'bird', house: 'mouse' };
+const PREY = { neighborhood: 'mouse', park: 'mouse', seaside: 'crab', docks: 'rat', woods: 'mouse', river: 'mouse', moor: 'rabbit', pines: 'mouse', gorge: 'mouse', farm: 'mouse', fair: 'mouse', roofs: 'bird', market: 'bird', house: 'mouse', savanna: 'butterfly' };
 
 describe('where there is prey', () => {
   it('is exactly these places, each with its own', () => {

@@ -43,6 +43,18 @@ describe('foam only along real shore', () => {
     expect(inRiver).toBeLessThan(deepLum(0x5f98a8) + 25);
   });
 
+  it('the Woods river mouth paints no stripe where river-west runs into river-north', () => {
+    const riverWest = byId(WOODS_WATERS, 'river-west');
+    const fx = createWater(riverWest, { color: 0x5f98a8, waters: WOODS_WATERS });
+    // river-west (z -14..-9) runs north into river-north (x 18..23).
+    // At the mouth (x 18-23, z -14), river-west's minZ edge is inside river-north.
+    // The edge should show foam on grass (x 10, z -14) but not over open water (x 20, z -14).
+    const inRiverNorth = lum(texel(fx, riverWest, 20, -13.95));
+    const onGrass = lum(texel(fx, riverWest, 10, -13.95));
+    expect(inRiverNorth).toBeLessThan(onGrass - 20);
+    expect(inRiverNorth).toBeLessThan(deepLum(0x5f98a8) + 25);
+  });
+
   it('the Moor river mouth paints no side stripes where it runs into the lake', () => {
     const mouth = byId(MOOR_WATERS, 'river-mouth');
     const look = { color: 0x5f98a8, shores: ['minX', 'maxX'] };
