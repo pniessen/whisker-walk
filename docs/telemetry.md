@@ -82,7 +82,7 @@ Every `perf_reports` row has the same columns. A column that does not apply is e
 | `first_frame_s` | seconds to the first paint (session rows) |
 | `detail` | a flat JSON object, per kind below. Keys: lower case, digits, `_ : . -`, at most 40 characters. Values: numbers, true/false, or lower-case ids (no spaces, no capitals), at most 40 characters. At most 40 keys, 1 kB. The table refuses anything else. The web build stops at 560 characters of JSON and leaves out the rest. |
 | `time`, `first_walk_s`, `token` | used by the older `summary`/`rung` rows only. `token` is now always empty (no ids) |
-| `draws`, `triangles` | median draw calls and triangles per frame; for `walk` rows these are the median over the walk (also in `detail`); for older `summary` rows from the daily log, see `docs/reports.md` |
+| `draws`, `triangles` | median draw calls and triangles; for `walk` rows these are the median of one sample a second over the walk (also in `detail` as `draws_med`, `tris_med`), **read through the frame-gap tally, which stops at 101**: a value is the true figure plus about 0.5, and anything of 100 or more reads 101, so triangles read 101 on any real scene (finding 1 of `docs/reviews/2026-12-17-telemetry-doc.md`; trust draws only below 100). For older `summary` rows from the daily log, see `docs/reports.md` |
 
 ### `session`: one per start of the game
 
