@@ -6,6 +6,7 @@ import { lawnMottle } from './lawnmottle.js';
 import { buildOldHouseFront } from './oldhousefront.js';
 import { dressStreet } from './neighborhoodstreet.js';
 import { addPorchGlow } from './neighborhoodglow.js'; import { wearPavements, wetPavements, addPuddleSheen } from './neighborhoodwet.js';
+import { addLawnColourPatches, createFrontGardenFlowers } from './neighborhoodbeauty.js';
 import { withSkate } from '../skateflag.js';
 
 // The lawn (polish-sheen): 0x7cb860 read as flat lime under the Pass 8 day
@@ -366,6 +367,11 @@ export function build(scene, { water = {}, wind, gateEnds = [] } = /** @type {{ 
   // The street's beauty round (world/neighborhoodstreet.js): kerbs, verge blades, beds, tree feet, and the
   // flower patches, mailboxes and lamps dressed. No new mesh or draw.
   dressStreet({ lawn, pavements, flowers, mailboxes, lamps, trees: streetTrees });
+
+  // Front garden beauty (NBH-1): lawn colour patches and flower clumps per house.
+  addLawnColourPatches(lawn, lots);
+  const frontGardens = createFrontGardenFlowers(lots, { wind });
+  if (frontGardens.children.length > 0) scene.add(frontGardens);
 
   const raid = { id: 'feeder-raid', label: 'a squirrel raiding the bird feeder!', x: -12, z: 30, from: { x: -20, z: 22 } };
   const moments = [raid, { id: 'mail-nap', label: 'a delivery drone bothering the mailbox birds', x: 12, z: 32, from: { x: 6, z: 40 } }];
