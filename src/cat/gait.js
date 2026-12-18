@@ -9,6 +9,12 @@
 // wade, the swim, the fights and Hagrid keep today's.
 // The plan, and what waits for round 2: docs/superpowers/specs/2026-12-07-cat-gait-design.md.
 //
+// ELDER CAT WALK (2026-12-18, behind ?oldcat=1): An elder cat's walk is stiffer, with less knee bend,
+// no walking bob, and no trotting — she keeps the four-beat walk at all speeds.
+
+import { oldCatOn } from '../oldcatflag.js';
+import { OLD } from './oldcat.js';
+//
 //  * The footfalls. A walking cat sets her feet down left hind, left fore,
 //    right hind, right fore (a lateral sequence: walkGait's phases already
 //    do this). Trotting, she moves them in diagonal pairs: left fore with
@@ -58,29 +64,33 @@ const WALK_PHASE = [0, Math.PI, Math.PI * 0.5, Math.PI * 1.5];
 const smooth = (x) => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x));
 
 // How far the walk has turned into a trot at this speed, 0 .. 1.
-/** @param {number} speed */
-export function trotShare(speed) {
+/** @param {number} speed @param {boolean} [isElder] */
+export function trotShare(speed, isElder) {
+  if (isElder) return 0;
   return smooth((speed - GAIT.trotFrom) / (GAIT.trotTo - GAIT.trotFrom));
 }
 
 // The planted-paw stride at a ground speed (m/s): swing amplitude (rad), frequency (rad/s), share of the stride on the ground.
 // For a kitten, pass the cat as the first parameter; for paw prints, pass undefined or null.
 const _stride = { amp: 0, duty: 0, freq: 0 };
-/** @param {import('three').Object3D | number | undefined} catOrSpeed @param {number} [speed] @returns {{ amp: number, duty: number, freq: number }} one reused object, valid until the next call: read it at once, never keep it */
-export function strideFor(catOrSpeed, speed) {
+/** @param {import('three').Object3D | number | undefined} catOrSpeed @param {number | boolean} [speedOrIsElder] @returns {{ amp: number, duty: number, freq: number }} one reused object, valid until the next call: read it at once, never keep it */
+export function strideFor(catOrSpeed, speedOrIsElder) {
   // Support both old and new calling conventions
   let s;
+  let isElder = false;
   let leg = /** @type {number} */ (GAIT.leg);
   if (typeof catOrSpeed === 'number') {
     s = catOrSpeed;
+    isElder = typeof speedOrIsElder === 'boolean' ? speedOrIsElder : false;
   } else if (catOrSpeed && typeof catOrSpeed === 'object' && catOrSpeed.userData?.kitten) {
-    s = speed ?? 0;
+    s = typeof speedOrIsElder === 'number' ? speedOrIsElder : 0;
+    isElder = typeof speedOrIsElder === 'boolean' ? speedOrIsElder : false;
     leg = /** @type {number} */ (GAIT.kitLeg);
   } else {
-    s = speed ?? 0;
+    s = typeof speedOrIsElder === 'number' ? speedOrIsElder : 0;
+    isElder = typeof speedOrIsElder === 'boolean' ? speedOrIsElder : false;
   }
-  const duty = GAIT.duty[0] + (GAIT.duty[1] - GAIT.duty[0]) * trotShare(s);
-  // For kittens, use the same amplitude as adults (the leg length alone roughly doubles frequency)
+  const duty = GAIT.duty[0] + (GAIT.duty[1] - GAIT.duty[0]) * trotShare(s, isElder);
   const amp = Math.min(GAIT.ampMax, GAIT.ampMin + s * GAIT.ampRate);
   _stride.amp = amp;
   _stride.duty = duty;
@@ -100,11 +110,13 @@ function legPose(c, duty, out) {
 const _pose = [0, 0];
 
 // The back's height over its standing height at stride phase `ph` (radians, FL's).
-// Optional cat parameter for kitten bob boost.
-/** @param {number} ph @param {number} trot @param {import('three').Object3D} [cat] */
-export function gaitBob(ph, trot, cat) {
+// Optional cat parameter for kitten bob boost, or isElder boolean for elder cats (no bob).
+/** @param {number} ph @param {number} trot @param {import('three').Object3D | boolean} [catOrIsElder] */
+export function gaitBob(ph, trot, catOrIsElder) {
+  const isElder = typeof catOrIsElder === 'boolean' ? catOrIsElder : false;
+  if (isElder) return 0;
   const s = Math.abs(Math.sin(ph));
-  const trotBob = cat?.userData?.kitten ? GAIT.kitTrotBob : GAIT.trotBob;
+  const trotBob = (catOrIsElder && typeof catOrIsElder === 'object' && catOrIsElder.userData?.kitten) ? GAIT.kitTrotBob : GAIT.trotBob;
   return (1 - trot) * GAIT.walkBob * (1 - s) + trot * trotBob * s;
 }
 
@@ -113,6 +125,7 @@ export function gaitBob(ph, trot, cat) {
 // later, and leaned in. Returns the stride's phase (FL's, radians).
 /** @param {import('three').Object3D} cat @param {number} t @param {number} speed @param {number} trot */
 export function walkTrot(cat, t, speed, trot) {
+  const isElder = cat.userData.elder === true && oldCatOn();
   const { amp, duty, freq } = strideFor(cat, speed);
   const legs = cat.userData.parts.legs;
   const g = (cat.userData.gaitClock ??= { t: NaN, ph: 0, last: [0, 0, 0, 0] });
@@ -128,6 +141,7 @@ export function walkTrot(cat, t, speed, trot) {
     ud.gait = _pose[1];
     leg.rotation.x = g.last[i] = Math.asin(_pose[0] * Math.sin(amp));
     leg.rotation.z = (ud.hipX < 0 ? 1 : -1) * track[i];
+    if (isElder) ud.bendK = i < 2 ? OLD.bendForeLeg : OLD.bendHindLeg;
   }
   return g.ph;
 }

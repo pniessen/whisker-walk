@@ -1,6 +1,4 @@
 {
-  "src/game/walk.js::createWalkLifecycle": 941,
-  "src/game/walk.js::startWalk": 346,
   "src/world/greenhouseliving.js::createLiving": 1391,
   "src/world/greenhouseliving.js::dots": 1337
 }

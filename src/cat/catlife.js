@@ -13,6 +13,7 @@ import { flankRub } from './flankrub.js';
 import { tailLife } from './taillife.js';
 import { tailTap } from './tailtap.js';
 import { askPet } from './askpet.js';
+import { pawBat } from './pawbat.js';
 import { coldLife } from './coldlife.js';
 import { sleepNod } from './sleepnod.js';
 import { whiskerLife } from './whiskerlife.js';
@@ -25,6 +26,9 @@ import { trotSkip } from './trotskip.js';
 import { listenPaw } from './listenpaw.js';
 import { tuckLook } from './loaftuck.js';
 import { sploot } from './sploot.js';
+import { oldCatOn } from '../oldcatflag.js';
+import { OLD } from './oldcat.js';
+import { peekMotion } from './peekmotion.js';
 
 /** @param {import('three').Object3D} cat @param {string} state @param {number} t @param {number} moveSpeed @param {boolean} reducedMotion */
 export function bodyLook(cat, state, t, moveSpeed, reducedMotion) {
@@ -32,6 +36,7 @@ export function bodyLook(cat, state, t, moveSpeed, reducedMotion) {
   napRoot(cat, state); // the nap's settle: the tail's root, once the body has carried it (cat/napease.js)
   swimLook(cat, state, t, moveSpeed, reducedMotion); // before the tail's mood, which blends what it is given
   headLife(cat, state, t, moveSpeed, reducedMotion); // first: whom she looks at says whether the tail greets
+  peekMotion(cat, state, t, reducedMotion); // after glance is set up: the curious rise on hind legs
   headBunt(cat, state, t, reducedMotion); // greeting a cat close by, her head presses to it (cat/headbunt.js)
   flankRub(cat, state, t, moveSpeed, reducedMotion); // beside a still friend she rubs her cheek and flank along them; the tail's mood reads the curl (cat/flankrub.js)
   tailLife(cat, state, t, moveSpeed, reducedMotion);
@@ -39,6 +44,7 @@ export function bodyLook(cat, state, t, moveSpeed, reducedMotion) {
   tailTap(cat, state, t, moveSpeed, reducedMotion); // a cat that has waited a while taps the ground with her tail tip (cat/tailtap.js)
   trotSkip(cat, state, t, moveSpeed, reducedMotion); // the bounce in the first strides toward a friend (cat/trotskip.js)
   askPet(cat, state, t, reducedMotion); // the sitting cat that asks to be petted tilts her head and lifts a paw (cat/askpet.js)
+  pawBat(cat, state, t, reducedMotion); // in a requestPet sit near a dangler, she reaches up and bats at it (cat/pawbat.js)
   coldLife(cat, state, t, moveSpeed, reducedMotion); // in Snowville's cold, a standing cat lifts a fore paw off the snow (cat/coldlife.js)
   sleepNod(cat, state, reducedMotion); // the nod before the nap, taking her head over from the tilt (cat/sleepnod.js)
   whiskerLife(cat, state, t, reducedMotion); // the whiskers fan forward to sniff and stalk, lie back when scared (cat/whiskerlife.js)
@@ -47,6 +53,17 @@ export function bodyLook(cat, state, t, moveSpeed, reducedMotion) {
   tuckLook(cat, state, t, reducedMotion); // and a while later she draws her fore paws in under her chest (cat/loaftuck.js)
   sitMove(cat, state, t, moveSpeed, reducedMotion); // it draws the change between standing and sitting over the pose
   sploot(cat, state, t, moveSpeed, reducedMotion); // last: a still cat now and then lies flat on her belly, hind legs stretched out behind (cat/sploot.js)
+  elderWalk(cat, state, t, moveSpeed, reducedMotion);
+}
+
+/** @param {import('three').Object3D} cat @param {string} state @param {number} t @param {number} moveSpeed @param {boolean} reducedMotion */
+function elderWalk(cat, state, t, moveSpeed, reducedMotion) {
+  if (cat.userData.elder !== true || !oldCatOn()) return;
+  const { head, tail } = cat.userData.parts;
+  if (!cat.userData.headAim?.w && !cat.userData.noticeAim?.w) {
+    if (head) head.rotation.x += OLD.headTipX;
+  }
+  if (tail) tail.rotation.x -= OLD.tailLowerX;
 }
 
 export function installCatLife() {

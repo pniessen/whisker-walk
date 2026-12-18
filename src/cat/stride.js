@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import { LEGS, seamNormals, keepFacing } from './torso.js';
 import { LEG_SHAPE, LIMB_SEG, FOLD_BEND, tubeArrays, attachFolds, placePaw } from './limbs.js';
+import { oldCatOn } from '../oldcatflag.js';
+import { OLD } from './oldcat.js';
 
 // THE STRIDE (cat realism round 4, bending legs; 2026-12-06). A walking leg
 // swung stiff about its hip like a pendulum, its paw sweeping the ground at
@@ -138,6 +140,8 @@ export function setCrowdStride(/** @type {boolean} */ on) { crowdOn = !!on; }
   for (const leg of legs) {
     const ud = leg.userData, n = ud.stride?.steps;
     let w = n && !crowdOn ? 0 : ud.bend != null ? ud.bend : ud.gait == null ? 0 : strideLift(ud.gait, ud.gaitAmp);
+    const bendK = ud.bendK ?? 1;
+    w *= bendK;
     if (n) w = Math.round(w * n) / n;
     applyStride(leg, w);
     ud.gait = null;

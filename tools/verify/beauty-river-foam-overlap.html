@@ -1,0 +1,60 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>River beauty pass: shore foam at water overlaps</title>
+<style>body { margin: 0; background: #1c2431; } canvas { display: block; }</style>
+<script type="module">
+  // Before/after: shore foam no longer runs across open water where two waters overlap.
+  // Shows the bend (river-west and river-bend overlap) and the transition zone
+  // (river-bend and river-east overlap) from the chase camera.
+  import * as THREE from 'three';
+  import { buildEnvMap } from '/src/render/materials.js';
+  import { setTextureTier } from '/src/render/textures.js';
+  import { createWind } from '/src/render/wind.js';
+  import { createSun, createFill, assignShadowCasters } from '/src/render/rig.js';
+  import { createShadowFit } from '/src/render/shadowfit.js';
+  import { buildCat } from '/src/cat/model.js';
+  import * as river from '/src/world/river.js';
+
+  const q = new URLSearchParams(location.search);
+  const W = Number(q.get('w') || 1280), H = Number(q.get('h') || 800);
+  // [cat x, cat z, look-at x, look-at z, camera back, camera height]
+  const VIEWS = {
+    bend: [18, -32, 18, -27, 8, 2.5],
+    transition: [18, -12, 18, -11, 8, 2.5],
+  };
+  const view = q.get('view') || 'bend';
+  const [cx, cz, lx, lz, back, high] = VIEWS[view];
+
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  renderer.setSize(W, H);
+  renderer.shadowMap.enabled = true;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.1;
+  document.body.appendChild(renderer.domElement);
+  const tier = { name: 'high', envIntensity: 0.45 };
+  setTextureTier(tier);
+  const scene = new THREE.Scene();
+  scene.environment = buildEnvMap(renderer);
+  scene.environmentIntensity = tier.envIntensity;
+  const sun = createSun();
+  scene.add(sun);
+  const area = river.build(scene, { water: { quality: tier, reducedMotion: false }, wind: createWind({ reducedMotion: true }) });
+  scene.add(createFill(area.groundBounce));
+  assignShadowCasters(scene);
+  scene.background = new THREE.Color(0xbcd6ea);
+
+  const cat = buildCat('tabby');
+  const yaw = Math.atan2(lx - cx, lz - cz);
+  cat.position.set(cx, 0, cz);
+  cat.rotation.y = yaw + Math.PI;
+  scene.add(cat);
+  const camera = new THREE.PerspectiveCamera(60, W / H, 0.1, 300);
+  camera.position.set(cx - Math.sin(yaw) * back, high, cz - Math.cos(yaw) * back);
+  camera.lookAt(cx + Math.sin(yaw) * 6, 0.2, cz + Math.cos(yaw) * 6);
+  createShadowFit(sun, camera, { radius: 20, mapSize: 2048 }).update?.(cat.position);
+  renderer.render(scene, camera);
+  window.__shot = (name) => { renderer.render(scene, camera); return name; };
+  window.__ready = true;
+  document.title = 'ready';
+</script>
