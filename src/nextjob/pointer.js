@@ -24,6 +24,10 @@ import { STORY_HOOKS } from './nextjobwords.js';
 
 export { NEXT_TIME } from './nextjobwords.js';
 
+// Every place's job rows and names come in a lazy file of their own (a new place adds nothing here); ui/nextthing.js takes this chunk as ready once they are in.
+// (a promise, not a top-level await: the bundler pulls a chunk with one into start-up)
+export const rowsReady = import('../jobs/allrows.js').then((m) => m.loadAllRows(), () => {});
+
 /** @typedef {import('../types/save.js').State} State */
 /** @typedef {typeof import('../progression.js').CATALOG} Catalog */
 /** @typedef {{ place: string, kind: 'job' | 'story', id: string, pic: string, text: string }} Pointer */

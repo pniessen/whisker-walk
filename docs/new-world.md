@@ -125,6 +125,25 @@ Other tests catch some of these; the list is a reminder, not a promise that it i
 - Journal pages, finds and things to wear (`src/progcatalogue.js`).
 - Per-stage ceilings and any extra lazy chunk (`scripts/buildjson.mjs`).
 
+## Jobs and words: where a new world's lines go (so the shared chunks do not grow)
+
+Three shared lazy chunks sit at their size ceilings (`npm run headroom` prints them: **jobs core**, **map card**, **co-op chunk**, with their
+ceilings from `scripts/buildjson.mjs`; never raise one). A new world must add nothing to the shared files they are built from:
+
+- **Job rows and job words: one file per place, `src/jobs/places/<id>jobs.js`** (the generator does not write it; it is part of the world's jobs slice).
+  It exports `ROWS` (written with `R`, `H`, `E` from `src/jobs/rowkit.js`: `R(place, id, short, stats)` for a recipe, `E(place, short, stats)` for an
+  errand of the day) and `WORDS` (the place's `<id>.job.<short>.premise` and `.finish` lines and one `job.name.<id>.<short>` per row), and ends with
+  `registerJobPlace('<id>', ROWS, WORDS)`. Copy `src/jobs/places/venicejobs.js`. **Never add a row to `src/jobs/jobset.js` or a line to `src/jobs/jobwords.js`**
+  (`jobwords.js` keeps only the words no one place owns: `job.item.*`, `job.first`, `job.wait`).
+- **One line to wire it:** `<id>: () => import('./places/<id>jobs.js'),` in `src/jobs/allrows.js`, beside the usual `PLACE_LOADERS` and `JOB_PLACES` lines (table above). That one line is how a walk
+  there gets its rows and words (`loadPlace` fetches the file beside the recipes), and how the map card's flags and the next-job pointer see every place's jobs (`loadAllRows`).
+  `allrows.js` is its own lazy chunk, so its new line grows no ceilinged chunk. Do **not** import the jobs file from the recipes file `places/<id>.js`: that would count its bytes
+  against the place's own ceiling (`JOBS_PLACE_GZIP_CEILING_KB`), which Rooftops and the Seaside are already near. Tests get every place's rows and words through `test/setup/jobrows.js`.
+- **Bump `JOBS_KEY`** (`src/jobs/jobflag.js`) and the pinned hash in `test/jobskey.test.js` when a recipe changes, as before.
+- **The co-op table (`src/coop/table.js`) stays one line per world.** Each `COOP_READY` line costs about 10 bytes gzipped; the co-op chunk has 0.7 kB of room for
+  the 14 worlds still to come, so the table was not split. If `npm run headroom` ever shows it TIGHT (under 3 kB spare is `TIGHT`), tell the owner before adding a world.
+- Check the three rows of `npm run headroom` in the world's pull request text.
+
 ## `scripts/manifest-from-today.mjs`
 
 It made the first manifest from the tables. `node scripts/manifest-from-today.mjs` prints what the tables say today, which helps
