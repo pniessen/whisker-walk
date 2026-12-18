@@ -1,5 +1,7 @@
 # An "Around the World" pack: famous places as cat-scale worlds (design research)
 
+Status (2026-12-18): Venice is built and on for everyone; the Great Wall has its layout only (`?greatwall=1`); the Andean terraces, Pyramids, Easter Island, Paris and London are designs only. See `docs/reviews/2026-12-18-world-landmarks-pack.md`.
+
 Status: research and design proposal, 2026-12-08. Docs only: nothing built or watched in play. Companions:
 `docs/research/2026-12-08-world-pack-ideas.md` (the ten worlds and the Great Outdoors pack) and
 `docs/research/2026-12-08-great-outdoors-stories-jobs.md` (its stories and jobs). Players: two children. Builder-day figures are
