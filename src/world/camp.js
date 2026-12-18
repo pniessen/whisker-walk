@@ -21,21 +21,19 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { litMaterial, surfaceProps, repeatFor } from '../render/materials.js';
 import { DISCS } from '../rivalclans.js';
-import { campLayout, CAMP_TURN } from './camplayout.js'; import { fadeableDen } from './campdenfade.js';
+import { campLayout, CAMP_TURN } from './camplayout.js'; import { fadeableDen } from './campdenfade.js'; import { nestBeddingInto } from './campbedding.js';
 import { hash01 } from './campbake.js';
 import { highrockGeometry, highStoneGeometry, softNormals } from './camprock.js';
 import { seatOnGround } from '../ground.js';
 import { seedFromCode, mulberry32 } from '../rng.js';
 import { withLocalUuids as localUuids } from './localuuids.js';
 import { wordRule } from '../wordset.js';
-import { nestBeddingTris } from './campbedding.js';
 
 export { campLayout, campDiscs, CAMP_TURN, LEDGE_CAMPS } from './camplayout.js';
 export { HIGHROCK_BOULDER_TRIS, HIGHROCK_TRIS, HIGH_STONE_BOULDER_TRIS, HIGH_STONE_TRIS } from './camprock.js';
 
 const frozen = /** @type {<T>(o: T) => Readonly<T>} */ ((o) => Object.freeze(o));
 const withLocalUuids = /** @type {<T>(areaId: string, fn: () => T) => T} */ ((areaId, fn) => localUuids(`camp-uuids-${areaId}`, fn));
-
 
 // ---------------------------------------------------------------------------
 // The camp's dressing (polish-camps): a bramble wall round the camp with
@@ -1105,8 +1103,7 @@ function clearingMesh(/** @type {import('../types/camp.js').Disc} */ clearing, /
 }
 
 // The nests: a moss cup under each elder and kit (NEST), bracken fronds
-// round its rim, with optional bedding (feathers, pelt scraps or dry moss)
-// on top. One vertex-coloured mesh, out of the shadow pass.
+// round its rim, and the bedding on top (campbedding.js). One vertex-coloured mesh, out of the shadow pass.
 function nestsMesh(/** @type {import('../types/camp.js').Disc[]} */ nests, /** @type {ReturnType<typeof campLook>} */ look, groundY = /** @type {(x: number, z: number) => number} */ (() => 0), flat = 1, tone = /** @type {typeof NEST_TONE | null} */ (NEST_TONE), areaId = '') {
   const parts = [];
   // `flat` < 1 presses a nest down towards the ground under it (the ledge's:
@@ -1148,16 +1145,7 @@ function nestsMesh(/** @type {import('../types/camp.js').Disc[]} */ nests, /** @
       const t1 = at(r1, y1, F.halfTip);
       tris.push(b0, b1, t1, b0, t1, t0); // the upper face turned up
     }
-
-    // Add bedding (feathers, pelt scraps or dry moss) on top of the nest (CMP-2 beauty pass)
-    // TODO: Implement after debugging face winding issues
-    // if (areaId) {
-    //   const bedTris = nestBeddingTris(n, areaId);
-    //   for (const tri of bedTris) {
-    //     tris.push(tri[0], tri[1], tri[2]);
-    //   }
-    // }
-
+    nestBeddingInto(tris, n, areaId); // off until its winding is fixed (campbedding.js)
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.Float32BufferAttribute(tris.flat(), 3));
     // colour by vertex index so the cup and the fronds can differ, and by
@@ -1173,7 +1161,6 @@ function nestsMesh(/** @type {import('../types/camp.js').Disc[]} */ nests, /** @
       : moss.clone().lerp(bracken, NEST.hollowBrown).multiplyScalar(NEST.hollow);
     const straw = tone ? bracken.clone().lerp(new THREE.Color(tone.straw), tone.strawMix) : null;
     const band = /** @type {(r: number[], h: number) => number} */ (([lo, hi], h) => lo + (hi - lo) * h);
-
     for (let v = 0; v < tris.length; v++) {
       const [lx, ly, lz] = tris[v];
       if (v < bodyVerts) {
@@ -1207,9 +1194,6 @@ function nestsMesh(/** @type {import('../types/camp.js').Disc[]} */ nests, /** @
     geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
     const m = press(place(n.x, gy, n.z, 1, 1, 1, 0, 0), gy);
     geo.applyMatrix4(m);
-
-    // Compute normals for all vertices, using crease angle for flat shading
-    // Bedding vertices will get computed normals too, which is OK for flat shading
     geo.setAttribute('normal', new THREE.BufferAttribute(softNormals(geo.attributes.position.array, NEST.crease), 3));
     parts.push(geo);
   }

@@ -10,6 +10,22 @@ const BEDDING_FEATHERS = 0;
 const BEDDING_PELTS = 1;
 const BEDDING_MOSS = 2;
 
+// Off in this change: the bedding's faces wind the wrong way (the TODO that
+// was in camp.js). With it off, nestBeddingInto adds no triangles and the nest
+// mesh is byte-for-byte what it was.
+export const NEST_BEDDING_ON = false;
+
+/**
+ * nestBeddingInto(tris, nest, areaId) -> void
+ *
+ * Pushes the nest's bedding triangles (nestBeddingTris) onto the nest's
+ * triangle list in nestsMesh, when NEST_BEDDING_ON is set. Otherwise a no-op.
+ */
+export function nestBeddingInto(/** @type {number[][]} */ tris, /** @type {import('../types/camp.js').Disc} */ nest, /** @type {string} */ areaId) {
+  if (!NEST_BEDDING_ON || !areaId) return;
+  for (const tri of nestBeddingTris(nest, areaId)) tris.push(tri[0], tri[1], tri[2]);
+}
+
 /**
  * nestBeddingTris(nest, areaId) -> [{x, y, z}, {x, y, z}, {x, y, z}][]
  *
