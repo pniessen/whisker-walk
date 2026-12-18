@@ -60,7 +60,7 @@ const SARDINE = Object.freeze({
       handoff: { sight: 'The fishmonger stands guard over the open crate of sardines and slowly turns his head; a pale cone on the ground shows where he looks', at: at2(MONGER), sound: 'call', actor: { who: 'monger', act: 'call' } },
       beacon: { sight: 'a bright pool of light under the sardine crate and another behind the crate stack, the safe hiding place; a twinkle marks the sardine in the crate', at: at2(SARDINE_CRATE), pools: [{ x: SARDINE_CRATE.x, z: SARDINE_CRATE.z, r: 1.1 }, { x: SAFE_SPOT.x, z: SAFE_SPOT.z, r: 0.9 }], shaft: [{ x: SARDINE_CRATE.x, z: SARDINE_CRATE.z, height: 0.6, scale: 0.3 }] },
       notice: { x: MONGER.x, y: 1.6, z: MONGER.z }, state: 'she is at the sardine crate and he never saw her', stamp: '🤫',
-      kidSays: 'Creep to the crate while the man looks away. {E} to hide.',
+      kidSays: 'Creep to the crate while the man looks away. Press E to hide.',
       fx: ['docks-gulls', 'docks-yard', 'docks-tell', 'lightpool', 'shaft', 'docks-hush', 'clearzone'],
     },
     { // 3. the sardine in her mouth; Old Salty stands and calls from the crane
@@ -68,7 +68,7 @@ const SARDINE = Object.freeze({
       handoff: { sight: 'Old Salty stands up on the crane and calls to her', at: at2(SALTY), sound: 'call', actor: { who: 'salty', act: 'call' } },
       beacon: { sight: 'a sparkle on the sardine lying by the crate; Old Salty watches her from the crane', at: at2(SARDINE_ITEM), shaft: [{ x: CAB.x, z: CAB.z, height: 6.2, scale: 0.4 }], actor: { who: 'salty', act: 'look' } },
       notice: { x: SARDINE_ITEM.x, y: 0.2, z: SARDINE_ITEM.z }, state: 'the sardine is in her mouth', stamp: '🐟',
-      kidSays: 'Go to the sardine and {act} to pick it up.',
+      kidSays: 'Go to the sardine and press E to pick it up.',
       actors: [{ type: 'person', who: 'monger', kind: 'adult', scale: 1.7, at: at2(MONGER), yaw: MONGER_YAWS[1] }], fx: ['docks-yard', 'callring', 'shaft', 'docks-sardine-carried', 'docks-hush', 'clearzone'],
     },
     { // 4. up the crane: crate, container, deck, cab (chain C); the sardine goes down at his paws
@@ -76,7 +76,7 @@ const SARDINE = Object.freeze({
       handoff: { sight: 'Old Salty walks to the cab edge above the crates, stands there and calls, pale rings spreading from him', at: at2(SALTY), sound: 'call', actor: { who: 'salty', act: 'walkTo', to: SALTY_EDGE } },
       beacon: { sight: 'twinkles on the first crate of the climb, a column of light over the cab, Old Salty calling from its edge', at: at2(FIRST_CRATE), shaft: { x: CAB.x, y: 0, z: CAB.z }, stairs: D1_PATH.map((p) => ({ ...p })), ringAt: { x: CAB.x, y: 0, z: CAB.z }, actor: { who: 'salty', act: 'look' } },
       notice: { x: SALTY.x, y: SALTY.y + 0.5, z: SALTY.z }, state: 'the sardine lies at his paws', stamp: '🐱',
-      kidSays: 'Take it up the crane. {Act} to climb.',
+      kidSays: 'Take it up the crane. Press E to climb.',
       fx: ['docks-yard', 'callring', 'shaft', 'stairglow', 'docks-sardine-carried', 'docks-hush', 'clearzone'],
     },
   ],
