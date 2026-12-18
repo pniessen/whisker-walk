@@ -165,8 +165,9 @@ describe('with the switch on, the core did not move', () => {
     // -224 hidden stone bottoms; no mesh, no caster).
     // 2026-12-05, the bank clumps (RIV-2): 64,154 -> 64,126 (reeds, pads and lilies in
     // the dressing mesh, paid for by never-seen triangles in the same mesh).
-    expect(built.triangles).toBe(64126);
-    expect(off).toEqual({ meshes: 170, casters: 133, triangles: 64126 });
+    // 2026-12-18, the thicker west reedbed (REED_GRID 1.12, REED_KEEP 0.91): 64,126 -> 64,166.
+    expect(built.triangles).toBe(64166);
+    expect(off).toEqual({ meshes: 170, casters: 133, triangles: 64166 });
     expect(on.meshes).toBe(off.meshes);
     expect(on.casters).toBe(off.casters);
     // all of the difference in triangles is in the three objects that reach
