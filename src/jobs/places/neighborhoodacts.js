@@ -224,6 +224,25 @@ function makeSquirrel(/** @type {JobActorCtx} */ actorCtx, /** @type {PlaceOpts}
   return base;
 }
 
+// 'hood-mark' (step 2): a slim column rides on the squirrel as it runs, so she can see it wherever it goes.
+/** @typedef {{ k: import('../../types/jobs.js').JobKit; s: ReturnType<typeof buildShaft>; }} HoodMarkState */
+/** @type {import('../../types/jobs.js').StepFx<HoodMarkState>} */
+const hoodMark = {
+  enter(/** @type {JobKit} */ k) {
+    const s = buildShaft({ x: 0, y: 0, z: 0 }, { reduced: k.reduced, scale: 0.2, boost: 2.5, height: 2.2, cued: k.cue });
+    k.scene.add(s.group);
+    return { k, s };
+  },
+  update(f, /** @type {number} */ dt, c) {
+    const sq = f.k.session?.actors?.get?.('squirrel');
+    if (!sq?.group) { f.s.group.visible = false; return; }
+    const sqPos = sq.group.position;
+    f.s.group.position.set(sqPos.x, (f.k.groundY ? f.k.groundY(sqPos.x, sqPos.z) : 0) + 0.3, sqPos.z);
+    f.s.update(0, sqPos);
+  },
+  exit(f) { f.s.dispose(); },
+};
+
 // 'hood-toss' (step 4): the squirrel throws the bag down to where it lies; the real item stays out of sight until the thrown one lands.
 /** @typedef {{ k: import('../../types/jobs.js').JobKit; step: import('../../types/jobs.js').JobStep; h: import('../../types/jobs.js').StepHandle; started: boolean; }} TossState */
 /** @type {import('../../types/jobs.js').StepFx<TossState>} */
@@ -237,6 +256,28 @@ const toss = {
     if (!sq?.toss) return;
     if (it?.mesh) it.mesh.visible = false;
     sq.toss(f.step.itemAt, () => { if (it?.mesh && (it.onGround || it.holder)) it.mesh.visible = true; });
+  },
+  exit() {},
+};
+
+// 'hood-eat' (step 4): when the cat carries the bag to the feeder, the birds land and peck at the seed.
+/** @typedef {{ k: import('../../types/jobs.js').JobKit; h: import('../../types/jobs.js').StepHandle; active: boolean; wasVisible: boolean; }} HoodEatState */
+/** @type {import('../../types/jobs.js').StepFx<HoodEatState>} */
+const hoodEat = {
+  enter(/** @type {JobKit} */ k, /** @type {JobStep} */ step, /** @type {StepHandle} */ h) {
+    return { k, h, active: false, wasVisible: false };
+  },
+  update(f, /** @type {number} */ dt, c) {
+    if (f.active) return;
+    const feeder = f.h.actors.get('feeder');
+    const bag = f.k.session?.carry?.items?.list?.find?.((/** @type {import('../../types/jobs.js').JobItem} */ i) => i.id === 'hood-seedbag');
+    const isVisible = bag?.mesh?.visible ?? false;
+    if (isVisible && !f.wasVisible) { // the bag just became visible (landed)
+      f.active = true;
+      feeder?.fill?.();
+      feeder?.flock?.(c);
+    }
+    f.wasVisible = isVisible;
   },
   exit() {},
 };
@@ -491,7 +532,9 @@ const gateEnding = (/** @type {import('../../types/jobs.js').EndingCtx} */ ctx) 
 export function registerNeighborhoodActs() {
   registerActor('hood-feeder', makeFeeder);
   registerActor('hood-squirrel', makeSquirrel);
+  registerStepFx('hood-mark', hoodMark);
   registerStepFx('hood-toss', toss);
+  registerStepFx('hood-eat', hoodEat);
   registerEnding('hood-seed', seedEnding);
   registerActor('hood-dog', makeDog);
   registerActor('hood-ward', makeWard);
