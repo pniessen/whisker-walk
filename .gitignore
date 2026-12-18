@@ -25,6 +25,8 @@ verify-*.html
 !verify-park.html
 # Venice's beauty passes take their before and after pictures from the same spots (tools/verify/venice-beauty-shot.mjs drives it).
 !verify-venice-beauty.html
+# Granite Valley slice 1's pictures (tools/verify/granite-layout-shot.mjs drives it).
+!verify-granite-layout.html
 !verify-docks.html
 !verify-seaside.html
 !verify-neighborhood.html
