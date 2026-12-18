@@ -1,0 +1,42 @@
+// Photographs tools/verify/people-venice-baker.html (four views: close, front, side, pose) into
+// tools/verify/people-venice-baker-pics/ (gitignored). Two sizes: 1280x800 and 390x844.
+//   node node_modules/vite/bin/vite.js --port 5433 --strictPort      (first)
+//   node tools/verify/people-venice-baker-shot.mjs [--base http://localhost:5433]
+// Headless shell or $WW_CHROME only: never the installed Google Chrome.
+import { mkdirSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { APP_CHROME, pickChrome } from '../../scripts/chromepath.mjs';
+import { runBrowser } from '../../scripts/browserclose.mjs';
+
+const arg = (name, fallback) => { const i = process.argv.indexOf(name); return i > 0 ? process.argv[i + 1] : fallback; };
+const BASE = arg('--base', 'http://localhost:5433');
+const OUT = resolve('tools/verify/people-venice-baker-pics');
+const CHROME = pickChrome();
+if (CHROME === APP_CHROME) throw new Error('no headless shell: set WW_CHROME (the installed Google Chrome is not used here)');
+mkdirSync(OUT, { recursive: true });
+
+// Two sizes: desktop 1280x800, mobile 390x844
+const SIZES = [
+  { name: 'desktop', w: 1280, h: 800 },
+  { name: 'mobile', w: 390, h: 844 }
+];
+
+// Four views: close (portrait), front (default), side, and wave pose
+const VIEWS = [
+  { view: 'close', pose: 'idle', label: 'close-idle' },
+  { view: 'front', pose: 'idle', label: 'front-idle' },
+  { view: 'side', pose: 'idle', label: 'side-idle' },
+  { view: 'front', pose: 'wave', label: 'front-wave' }
+];
+
+const FLAGS = ['--headless', '--no-sandbox', '--use-gl=angle', '--use-angle=swiftswift', '--enable-unsafe-swiftshader', '--virtual-time-budget=20000'];
+
+for (const size of SIZES) {
+  for (const v of VIEWS) {
+    const url = `${BASE}/tools/verify/people-venice-baker.html?view=${v.view}&pose=${v.pose}&size=${size.w}x${size.h}&venice=1`;
+    const outName = `baker-${size.name}-${v.label}.png`;
+    const screenshot = `${OUT}/${outName}`;
+    await runBrowser(CHROME, [...FLAGS, `--window-size=${size.w},${size.h}`, `--screenshot=${screenshot}`, url], { stdio: 'inherit', timeout: 180000 });
+    console.log('wrote', screenshot);
+  }
+}

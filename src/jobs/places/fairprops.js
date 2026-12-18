@@ -41,7 +41,11 @@ export function looseBall(scale = 1) {
 }
 
 // ---- the fortune teller ----------------------------------------------------------------------------------------------------------
-const TELLER_DRESS = { sex: 'f', height: 1.75, top: { kind: 'tshirt', color: 0x7a3fb0 }, bottom: { kind: 'trousers', color: 0x2a2350 } };
+const TELLER_DRESS = {
+  sex: 'f', height: 1.75, hairStyle: 'long', hairColor: 'dark',
+  top: { kind: 'coat', color: 0x7a3fb0 }, bottom: { kind: 'skirt', color: 0x2a2350 },
+  hat: { kind: 'bobble', color: 0x8a4a9a },
+};
 // The world's crystal ball hides while she is in a job, so the stand is empty; the face the fair shows in it is moved to a layer no camera draws (the fair's own show would turn `visible` on again).
 function makeTeller(/** @type {JobActorCtx} */ actorCtx, opts = /** @type {import('../../types/jobs.js').PlaceActorOpts} */ ({})) {
   const base = createPersonActor(actorCtx, { kind: 'adult', at: opts.at, yaw: opts.yaw ?? 0, dress: TELLER_DRESS });
@@ -50,7 +54,7 @@ function makeTeller(/** @type {JobActorCtx} */ actorCtx, opts = /** @type {impor
   /** @type {import('three').Object3D | null} */ let ball = null;
   let ballWas = true;
   /** @type {import('three').Object3D | null} */ let face = null;
-  let t = 0, mode = opts.mode ?? 'peer', turn = 0, wave = 0;
+  let t = 0, mode = opts.mode ?? 'peer', turn = 0, wave = 0, reveal = 0;
   const hide = () => {
     if (!ball) { ball = scene?.getObjectByName?.('crystalBall') ?? null; if (ball) { ballWas = ball.visible; ball.visible = false; } }
     if (!face) { face = scene?.getObjectByName?.('fair-crystal-face') ?? null; face?.layers.set(31); }
@@ -65,11 +69,19 @@ function makeTeller(/** @type {JobActorCtx} */ actorCtx, opts = /** @type {impor
     ...base,
     group: base.group,
     showBall: show,
-    act(/** @type {string} */ a) { if (a === 'look') { mode = 'peer'; turn = 0; } else if (a === 'show' || a === 'call') { mode = 'wait'; wave = 0; } else base.act(a); },
-    lookAt(/** @type {JobPoint} */ p) { if (mode !== 'peer') base.lookAt(p); },
+    act(/** @type {string} */ a) {
+      if (a === 'look') { mode = 'peer'; turn = 0; reveal = 0; }
+      else if (a === 'show' || a === 'call') { mode = 'wait'; wave = 0; }
+      else if (a === 'reveal') { reveal = 1; base.call(); }
+      else base.act(a);
+    },
+    lookAt(/** @type {JobPoint} */ p) {
+      if (mode === 'peer') base.lookAt(p);
+    },
     call() { mode = 'wait'; wave = 0; },
     update(/** @type {number} */ dt) {
       t += dt;
+      reveal = Math.max(0, reveal - dt);
       base.update(dt);
       if (!ball || !face) hide();
       if (mode === 'peer') { // at the empty stand, then down the midway, and again
