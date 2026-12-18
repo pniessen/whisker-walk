@@ -7,6 +7,7 @@
 // Runs right after the pose is written, before anything rides the body. Allocates nothing.
 import * as THREE from 'three';
 import { placePaw } from './limbs.js';
+import { OLD_CAT_ON } from './oldcat.js';
 
 export const STRETCH_EASE = Object.freeze({ reach: 0.33, letGo: 0.68, quiver: 9, shake: 3 });
 const smooth = (/** @type {number} */ x) => x * x * (3 - 2 * x);
@@ -31,7 +32,8 @@ export function stretchEase(cat, state, bt, reducedMotion) {
   if (state !== 'stretch' || T === undefined || !legs[0].userData.folds) return;
   const { reach, letGo, quiver, shake } = STRETCH_EASE;
   let e = stretchShare(T);
-  if (cat.userData.elder) e *= 0.55; // elders do a half bow
+  const elder = OLD_CAT_ON && !!cat.userData.elder; // ?oldcat=1 only (oldcat.js)
+  if (elder) e *= 0.55; // elders do a half bow
   const base = cat.userData.base;
   if (e < 1) {
     const [hx, hy, hz] = base.headPos, frontZ = legs[0].userData.hipZ, hindZ = legs[2].userData.hipZ, span = hindZ - frontZ;
@@ -50,7 +52,7 @@ export function stretchEase(cat, state, bt, reducedMotion) {
     for (let i = 0; i < 2; i++) blendLeg(legs[i], e);
   }
   if (reducedMotion) return;
-  if (!cat.userData.elder) {
+  if (!elder) {
     // the quiver of the hold, and the shoulder shake as she rises: both nothing at their ends (and at the middle)
     const held = T > reach && T < letGo ? Math.sin(Math.PI * (T - reach) / (letGo - reach)) * Math.sin(2 * Math.PI * quiver * (T - 0.5)) : 0;
     body.rotation.x += held * 0.012;
