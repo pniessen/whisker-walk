@@ -1,5 +1,7 @@
 # Den style packs: four themed rooms (design)
 
+Status (checked 2026-12-18): slices 1 and 2 built (behind `?denpacks=1`, off by default; the save landed as format 16, now 17), slice 3 partly (the paper and floor cards only), slices 4 to 7 (the pieces) not built. See `docs/reviews/2026-12-18-den-style-packs-spec.md`.
+
 Status: DESIGN ONLY, 2026-12-09. No game code, no test, no save change in this pull request. Rank 5 of the ten bundle ideas
 (`docs/research/2026-12-08-world-pack-ideas.md:304`, scored S to M, 5 to 7 builder-days a pack). Players: two children, one who loves
 Warrior Cats.
