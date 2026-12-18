@@ -44,11 +44,15 @@ import { SWAY_TREE } from './world/hashmath.js';
 import { GUST_DEPTH, MAX_INTENSITY, SIDE_AMPLITUDE_FRACTION } from './render/wind.js';
 import { FLAT_GROUND } from './ground.js';
 import { CAM_ROCK_CLEAR, CAM_CEIL_CLEAR } from './camzoom.js';
+// The hidden-cat checks, the spot ranking and the view helpers they share: fightcamhidden.js.
 import {
-  ourCatHidden, intruderHidden, itNearer, candidates as findCandidates,
-  BEHIND_OURS, BEHIND_IT, CAT_HEIGHTS, RINGS,
+  candidates as findCandidates, CAT_HEIGHTS, RINGS, LOOK_Y, CAT_BODY,
+  viewFrom, projectPoint, frameClutter, nearDepthFor, frontOf,
 } from './fightcamhidden.js';
-export { ourCatHidden, intruderHidden, itNearer, BEHIND_OURS, BEHIND_IT, CAT_HEIGHTS, RINGS, projectPoint, viewFrom, frameClutter, nearDepthFor, frontOf } from './fightcamhidden.js';
+export {
+  ourCatHidden, intruderHidden, itNearer, BEHIND_OURS, BEHIND_IT, IT_BODY_R, CAT_HEIGHTS, RINGS,
+  AIM_Y, SIDE_COST, CLUTTER_COST, CAT_BODY, projectPoint, frameClutter,
+} from './fightcamhidden.js';
 
 // Every solid grows by this much, as a margin.
 export const OCCLUDER_PAD = 0.15;
@@ -66,11 +70,6 @@ export function maxLean(scale) {
 // fight sheet covers at most the lower 40% of the screen (to -0.2); the
 // bottom edge leaves a margin over it.
 export const FIGHT_FRAME = Object.freeze({ x: 0.85, top: 0.85, bottom: /** @type {number} */ (-0.08) });
-// Where the pair's middle (LOOK_Y up) sits on screen: just above the middle,
-// so the cats fill the open part over the sheet rather than its top third
-// (polish, camps Task 5: the survey's cats sat small under empty grass).
-export const AIM_Y = 0.12;
-const LOOK_Y = 0.3;
 
 // Polish, camps Task 5b: the real sheet. FIGHT_FRAME.bottom is the tallest
 // sheet; a phone held upright shows a shorter one, and the cats then sat over
@@ -96,17 +95,9 @@ export function frameBottomFor(sheetTop) {
 // The last resort's ring: the first wide ring (d 5.5 h 2.2), the one that
 // came first before the tight rings joined the list.
 const LAST_RESORT_RING = RINGS.findIndex((r) => r.d === 5.5 && r.h === 2.2);
-// Side-on is the fight's best angle (polish fightcam2): both cats in profile,
-// neither behind the other. A spot costs SIDE_COST x |cos| of its angle to the
-// line between the cats: 0 side-on, SIDE_COST looking straight down it. It
-// outweighs keeping the current angle (one cost per yaw step).
-export const SIDE_COST = 8;
-// A tree in front of the pair that fills the frame (a trunk beside the
-// camera, off every line to the cats) costs CLUTTER_COST x the share of the
-// open frame it covers (frameClutter), so the chooser steers round it...
-export const CLUTTER_COST = 20;
-// ...and one that still covers at least this share of the chosen view is
-// hidden for the fight, like a blocker (`clutter`), when it can be.
+// A tree in front of the pair that fills the frame costs CLUTTER_COST x its
+// share (fightcamhidden.js); one that still covers at least this share of the
+// chosen view is hidden for the fight, like a blocker (`clutter`), when it can be.
 export const CLUTTER_HIDE = 0.12;
 const COLLIDER_GAP = 0.3;           // m the camera keeps off a collider
 const BOUNDS_GAP = 0.5;             // m it keeps inside the map's edge
@@ -240,11 +231,6 @@ export function liftedPoints(subject, g0 = 0) {
 // g0: the ground under the pair's middle, 0 on flat ground.
 const fightGround = (subject, ground) => (ground.flat ? 0 : ground.y(subject.mid.x, subject.mid.z));
 
-// A cat is no point: from its middle its nose and its tail reach about this
-// far (the head sits 0.4 m forward, the tail as far back), whichever way it
-// faces. The frame holds that much round each spot, at body height.
-export const CAT_BODY = 0.55;
-
 // The points that must be on screen above the sheet: subjectPoints (no run),
 // plus each spot's body reach in the four directions at body height.
 export function framePoints(subject, g0 = 0) {
@@ -258,20 +244,6 @@ export function framePoints(subject, g0 = 0) {
 }
 
 // --- one view ----------------------------------------------------------------
-
-// The view from `pos` with the pair's middle (lookY up) AIM_Y up the screen.
-function viewFrom(pos, mid, fovY, lookY = LOOK_Y) {
-  const dx = mid.x - pos.x, dy = lookY - pos.y, dz = mid.z - pos.z;
-  const h = Math.hypot(dx, dz);
-  const dist = Math.hypot(h, dy);
-  const pitch = Math.atan2(dy, h) - Math.atan(AIM_Y * Math.tan((fovY * Math.PI) / 360));
-  const look = {
-    x: pos.x + (dx / h) * Math.cos(pitch) * dist,
-    y: pos.y + Math.sin(pitch) * dist,
-    z: pos.z + (dz / h) * Math.cos(pitch) * dist,
-  };
-  return { pos, look };
-}
 
 // The view from `pos` toward the pair's middle, pitched so the lowest of
 // `pts` lands at screen height `y`: null when the highest would then pass
@@ -320,87 +292,12 @@ function fitLow(pos, mid, fovY, lookY, pts, aspect, bottom) {
   return ok;
 }
 
-// Where world point p lands on screen (normalised device coordinates; z is
-// the depth in front of the camera), for a camera at view.pos looking at
-// view.look with no roll, as three.js's lookAt sets it.
-function projectPoint(view, p, aspect, fovY) {
-  const { pos, look } = view;
-  let fx = look.x - pos.x, fy = look.y - pos.y, fz = look.z - pos.z;
-  const fl = Math.hypot(fx, fy, fz);
-  fx /= fl; fy /= fl; fz /= fl;
-  // right = forward x up, up' = right x forward
-  let rx = -fz, rz = fx;
-  const rl = Math.hypot(rx, rz);
-  rx /= rl; rz /= rl;
-  const ux = -rz * fy, uy = rz * fx - rx * fz, uz = rx * fy;
-  const vx = p.x - pos.x, vy = p.y - pos.y, vz = p.z - pos.z;
-  const depth = vx * fx + vy * fy + vz * fz;
-  const tanV = Math.tan((fovY * Math.PI) / 360);
-  return {
-    x: (vx * rx + vz * rz) / (depth * tanV * aspect),
-    y: (vx * ux + vy * uy + vz * uz) / (depth * tanV),
-    z: depth,
-  };
-}
-
 function inFrame(view, pts, aspect, fovY, bottom = FIGHT_FRAME.bottom) {
   for (const p of pts) {
     const q = projectPoint(view, p, aspect, fovY);
     if (q.z < 0.5 || Math.abs(q.x) > FIGHT_FRAME.x || q.y > FIGHT_FRAME.top || q.y < bottom) return false;
   }
   return true;
-}
-
-// The share (0..1) of the open frame (the screen above `bottom`) a tree
-// covers in `view` (from `pos`), counting only its shapes nearer the camera
-// than `nearDepth` (in front of the pair: the trees behind it are only
-// backdrop). Each shape counts as its screen rectangle: a trunk (cylinder)
-// its radius wide and its height tall about its mid-height, a canopy
-// (ellipsoid) r wide and ry tall about its centre, at its centre's depth
-// (never under 0.3 m, so one at the lens is big, not infinite), clipped to
-// the open frame. Overlaps count twice; a sum over 1 is 1. Bare solids: the
-// pads are for lines of sight, not for what the screen shows.
-const CLUTTER_MIN_DEPTH = 0.3;
-const clutterCentre = { x: 0, y: 0, z: 0 };
-// (`pos` is view.pos; it is kept in the signature for the interface.)
-function frameClutter(pos, view, occluder, aspect, fovY, bottom, nearDepth) {
-  const tanV = Math.tan((fovY * Math.PI) / 360);
-  let sum = 0;
-  for (const s of occluder.shapes) {
-    const cyl = s.t === 'cyl';
-    clutterCentre.x = s.x; clutterCentre.z = s.z;
-    clutterCentre.y = cyl ? (s.y0 + s.y1) / 2 : s.y;
-    const q = projectPoint(view, clutterCentre, aspect, fovY);
-    if (q.z >= nearDepth || q.z <= -s.r) continue; // behind the pair, or wholly behind the lens
-    const z = Math.max(CLUTTER_MIN_DEPTH, q.z);
-    // the centre's screen spot at the clamped depth (projectPoint divides by the true one)
-    const cx = (q.x * q.z) / z, cy = (q.y * q.z) / z;
-    const hw = s.r / (z * tanV * aspect);
-    const hh = (cyl ? (s.y1 - s.y0) / 2 : s.ry) / (z * tanV);
-    const w = Math.min(1, cx + hw) - Math.max(-1, cx - hw);
-    const h = Math.min(1, cy + hh) - Math.max(bottom, cy - hh);
-    if (w > 0 && h > 0) sum += w * h;
-  }
-  return Math.min(1, sum / (2 * (1 - bottom)));
-}
-
-// The depth (in `view`) nearer than which a tree stands in front of the pair:
-// the nearer cat's anchor, less a body's reach.
-function nearDepthFor(view, subject, lookY, aspect, fovY) {
-  let d = Infinity;
-  for (const a of [subject.me[0], subject.it[0]]) {
-    d = Math.min(d, projectPoint(view, { x: a.x, y: lookY, z: a.z }, aspect, fovY).z);
-  }
-  return d - CAT_BODY;
-}
-
-// The trees (of `near`) in front of the pair in `pos`'s ground plan: nearer
-// pos than the pair's middle is. The rest stand behind it.
-function frontOf(pos, mid, near) {
-  const D = Math.hypot(pos.x - mid.x, pos.z - mid.z);
-  const out = [];
-  for (const o of near) if (Math.hypot(o.x - pos.x, o.z - pos.z) < D) out.push(o);
-  return out;
 }
 
 // Gorge part 1 (R8, R11): a camera spot is in rock when it is under the
@@ -420,7 +317,6 @@ function inRock(pos, mid, lookY, ground) {
   }
   return false;
 }
-
 
 // The fight view: { pos, look, yaw, ring, clear, blockers, brushed, clutter }. Every
 // point that is not a lifted top (subjectPoints(…, false)) is hard: a view
