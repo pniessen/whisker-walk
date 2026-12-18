@@ -11,9 +11,7 @@ import {
   crossingPoint, crossingToMount, balanceStep, spotFor, hopAt,
   stickToWorld, facingYaw, behindYaw, easeYawToward,
 } from './traversal.js';
-import { lookOverEdge, hopFall } from './cat/jumppose.js';
-import { rnd, seedOf } from './cat/idlelife.js';
-import { SALTS } from './cat/salts.js';
+import { jumpPoses } from './game/jumpclock.js'; // the look over the edge lives with the jump's lazy poses (cat/jumppose.js); until they load, and offline, no look
 
 // The climb's pose (cat/stairclimb.js), lazy: loaded on her first stair; until then, and offline, the plain gait.
 let climbMod = /** @type {null | typeof import('./cat/stairclimb.js')} */ (null), climbLoading = /** @type {Promise<unknown> | null} */ (null);
@@ -350,30 +348,10 @@ export function lateTouches(rt, dt, t, ctx) {
   if (rt.hop) {
     if (at.phase === 'crouch') {
       const tau = rt.elapsed / plan.crouch;
-      const hop = rt.hop;
-      const ud = cat.userData;
-      // On the first frame of a new crouch, decide if this drop shows a look
-      if (tau * plan.crouch < dt + 1e-6) {
-        ud.lookOverEdgeShow = false;
-        if (!reducedMotion && hop.kind === 'drop' && ud.walkOf && ud.breed !== 'hagrid') {
-          const fall = hopFall(/** @type {{ dy: number, apex?: number }} */ (/** @type {unknown} */ (hop)));
-          if (fall >= 0.6) {
-            const seed = (ud.idleSeed ??= seedOf(cat));
-            const dropCount = (ud.lookOverEdgeDropCount ?? 0) + 1;
-            ud.lookOverEdgeDropCount = dropCount;
-            if (rnd(seed, SALTS.lookOverEdge, (dropCount - 1) * 2) < 0.5) {
-              const now = t;
-              const lastTime = ud.lookOverEdgeLastTime ?? -Infinity;
-              if (now - lastTime >= 150) {
-                ud.lookOverEdgeShow = true;
-                ud.lookOverEdgeLastTime = now;
-              }
-            }
-          }
-        }
-      }
-      // The look over the edge (option A: within the crouch phase)
-      if (!reducedMotion) lookOverEdge(cat, tau, reducedMotion);
+      // The look over the edge (option A: within the crouch phase), decided on the crouch's first frame.
+      const edgeMod = jumpPoses();
+      if (edgeMod && rt.elapsed < dt + 1e-6) edgeMod.pickLookOverEdge(cat, /** @type {{ kind?: string, dy: number, apex?: number }} */ (/** @type {unknown} */ (rt.hop)), t, reducedMotion);
+      edgeMod?.lookOverEdge(cat, tau, reducedMotion);
       // The rump wiggle, late in the crouch (elapsed is the time into
       // it), under an envelope that starts and ends it at nothing.
       if (!reducedMotion && tau >= WIGGLE.from) {

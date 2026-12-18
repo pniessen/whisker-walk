@@ -24,7 +24,6 @@
 import { giveLeg, giveLift } from './landgive.js';
 import { rnd, seedOf } from './idlelife.js';
 import { SALTS } from './salts.js';
-import { placePaw } from './limbs.js';
 import { turnHeadInPlace, primeHeadMid } from './turn.js';
 
 export const AIR = Object.freeze({
@@ -405,12 +404,24 @@ export const EDGE = Object.freeze({
   tailLower: [[0, 0], [1, -0.15]],
 });
 
+/** On a crouch's first frame (traversalrun.js), decide whether this drop shows the look: half her drops of 0.6 m or more, seeded, at most once in 150 s. @param {import('three').Object3D} cat @param {{ kind?: string, dy: number, apex?: number }} hop @param {number} t @param {boolean} reducedMotion */
+export function pickLookOverEdge(cat, hop, t, reducedMotion) {
+  const ud = cat.userData;
+  ud.lookOverEdgeShow = false;
+  if (reducedMotion || hop.kind !== 'drop' || !ud.walkOf || ud.breed === 'hagrid' || hopFall(hop) < 0.6) return;
+  const seed = (ud.idleSeed ??= seedOf(cat));
+  const dropCount = (ud.lookOverEdgeDropCount ?? 0) + 1;
+  ud.lookOverEdgeDropCount = dropCount;
+  if (rnd(seed, SALTS.lookOverEdge, (dropCount - 1) * 2) >= 0.5 || t - (ud.lookOverEdgeLastTime ?? -Infinity) < 150) return;
+  ud.lookOverEdgeShow = true;
+  ud.lookOverEdgeLastTime = t;
+}
+
 /** Animate the look over edge during crouch (option A: 0.12s). @param {import('three').Object3D} cat @param {number} tau @param {boolean} reducedMotion */
 export function lookOverEdge(cat, tau, reducedMotion) {
   const ud = cat.userData, parts = ud.parts;
-  if (!ud.lookOverEdgeShow) return;
+  if (reducedMotion || !ud.lookOverEdgeShow) return;
   if (!parts?.legs?.[0]?.userData.folds) return;
-  const dur = 0.12;
   const env = Math.sin(Math.PI * tau);
   const headTip = -0.3 * env;
   const headOut = 0.04 * env;
