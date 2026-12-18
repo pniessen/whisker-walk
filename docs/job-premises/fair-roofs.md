@@ -1,5 +1,7 @@
 # Job premises: the Fairground and the Rooftops (draft, 2026-12-03)
 
+> **Status (2026-12-17): all 4 built** (the ids below exist in `src/jobs/jobset.js` and `src/jobs/places/`). Some details differ; see [the review](../reviews/2026-12-17-job-premises-clan-fair-doc.md).
+
 Two new jobs each, to bring `fair` and `roofs` to a set of 3 (`2026-12-03-job-sets-and-errands-design.md` §3). Premises only: no coordinates, no recipe code.
 Rules held by all four: one premise line (90 characters at most); no step text (the world guides); no failure and no timer (a `retry` only puts her back);
 3 to 5 existing step kinds (`src/jobs/recipe.js`); 1 or 2 stats; both word sets (plain words, no clan or series word, no names).
