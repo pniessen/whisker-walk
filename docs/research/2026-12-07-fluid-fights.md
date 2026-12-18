@@ -1,5 +1,7 @@
 # A more fluid cat fight: research and directions (2026-12-07)
 
+**Status (2026-12-18, see `docs/reviews/2026-12-18-fluid-fights-research.md`):** Direction A (the play-fight dance) is built and on for everyone (slices 1 to 3 and the switch-on; the old panel is the Settings choice "Fights: Buttons"), including the Board tag-team. Direction B was not started and C was dropped. Sparring and retiring the panel are not built. Section 1 below describes the panel as it was on 2026-12-07.
+
 Design research only. No code changed. The owner's words: the fight "is fine now but a bit clunky (pick move, watch what
 happens, pick another move). Is there a more fluid, natural way?" Sources are paraphrased and listed at the end
 (numbers in brackets). Where a game is named from general knowledge and not from a source, the text says so.
