@@ -2433,6 +2433,18 @@ describe('snowville villagers: jointed people, small near flakes, a see-through 
     for (const id of ['postman', 'shoveller', 'kid0', 'kid1', 'skater0', 'lighter']) expect(scene.getObjectByName('snowville:person:' + id).visible, id).toBe(false);
   });
 
+  it('the kids and postman are told apart by coat, hat and scarf colours', async () => {
+    const { people } = await walk(11);
+    const kid0 = people.people.find(p => p.look.kind === 'child' && p.look.sex === 'f');
+    const kid1 = people.people.find(p => p.look.kind === 'child' && p.look.sex === 'm');
+    const postman = people.people.find(p => p.look.kind === 'adult' && p.look.sex === 'f' && p.look.top.color === 0x33508f);
+    expect(kid0).toBeDefined(); expect(kid1).toBeDefined(); expect(postman).toBeDefined();
+    expect(kid0?.look.top.color).not.toBe(kid1?.look.top.color);
+    expect(kid0?.look.hat?.color).not.toBe(kid1?.look.hat?.color);
+    expect(kid0?.look.scarf).not.toBe(kid1?.look.scarf);
+    people.dispose();
+  });
+
   it('a flake near the lens fades out; far ones are whole; the patch keys its own program', () => {
     expect(Near.nearLeft(1)).toBe(0); expect(Near.nearLeft(2.5)).toBe(0); expect(Near.nearLeft(4.5)).toBeCloseTo(0.5, 5); expect(Near.nearLeft(12)).toBe(1);
     const a = Near.fadeNear(new THREE.PointsMaterial()); const b = new THREE.PointsMaterial(); expect(a.customProgramCacheKey()).not.toBe(b.customProgramCacheKey());

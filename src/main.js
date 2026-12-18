@@ -58,6 +58,7 @@ import { createTvWiring } from './boot/tvwiring.js';
 import { createCatVoice, attachResize, attachBusHaptics } from './boot/wiring.js';
 import { createFrameLoop } from './boot/frameloop.js';
 import { createSound } from './boot/sound.js';
+import { setupThemeStart, cancelThemeCue } from './boot/theme-start.js';
 import { createControls } from './boot/controls.js';
 import { createSystems } from './boot/systems.js';
 import { createLifecycle } from './boot/lifecycle.js';
@@ -68,6 +69,7 @@ import { requestReplay } from './scenesflag.js';
 // walks to that scene's place (the walk takes the request: placestory/hook.js startPlaceStory).
 /** @param {{ duskMode?: boolean, watch?: string } | undefined} opts @param {(o: { duskMode?: boolean }) => unknown} plain @param {(o: { duskMode: boolean, areaOverride: string }) => unknown} walk */
 const startFromHome = (opts, plain, walk) => {
+  cancelThemeCue();
   if (!opts?.watch) return plain(opts ?? {});
   const place = opts.watch.slice(0, opts.watch.lastIndexOf('-')); // the scene id is <place>-<open|end>
   requestReplay(place, opts.watch);
@@ -254,7 +256,8 @@ function init() {
   const hud = createHud();
   const audio = createAudio();
   // Generative lofi music and the sampled pet voices (src/boot/sound.js).
-  const { music, samples } = createSound({ audio });
+  const { music, samples } = createSound({ audio, initialMusicVolume: settings.get('musicVolume'), initialMuted: settings.get('muted') });
+  if (/[?&]theme=1/.test(location.search)) setupThemeStart({ audio });
   // Camera zoom, the touch buttons and the game controller (src/boot/controls.js).
   const { zoomBy, buttonUses, touchUI, gamepad } = createControls({
     settings, player, hud, storage, overlay, getSession: () => session, getDenShop: () => denShop, getHomebase: () => homebase,
