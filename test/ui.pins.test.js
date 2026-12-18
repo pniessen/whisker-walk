@@ -16,13 +16,16 @@ describe('screens and styles (source pins)', () => {
     ['no prompt pill under a crossing card', () => {
       expect(css()).toMatch(/body:has\(#overlay:not\(\.hidden\) \.cross-card\) #hud-prompt\s*\{[^}]*display: none/);
     }],
-    ["the summary's Continue sticks near the bottom of its scrolling panel (it used to sit below the fold)", () => {
+    // (It stuck to the bottom of the scrolling panel until 2026-12-10, over the last line: now it has a row of its own.)
+    ["the summary's Continue stays on screen under its scrolling words, never over them (it used to sit below the fold)", () => {
       const rule = /\.summary-card \.primary \{([^}]*)\}/.exec(css())?.[1] ?? '';
-      expect(rule).toMatch(/position:\s*sticky/);
-      expect(rule).toMatch(/bottom:\s*\d+px/);
+      expect(rule).not.toMatch(/position:/);
+      expect(readSource('src/ui/summarycard.css')).toMatch(/\.summary-body \{[^}]*overflow-y:\s*auto/);
+      expect(readSource('src/ui/summarycard.css')).toMatch(/\.summary-foot \{[^}]*flex:\s*none/);
       expect(css()).toMatch(/\.screen-panel \{[^}]*overflow-y:\s*auto/);
       const walk = readSource('src/game/walk.js');
-      expect(walk.indexOf('btn-summary-continue')).toBeGreaterThan(walk.indexOf('screen-panel summary-panel'));
+      expect(walk.indexOf('summary-foot')).toBeGreaterThan(walk.indexOf('summary-body'));
+      expect(walk.indexOf('btn-summary-continue')).toBeGreaterThan(walk.indexOf('summary-foot'));
     }],
     ['the light paw is drawn with a mask and keeps an emoji halo fallback', () => {
       expect(css()).toMatch(/@supports \(\(-webkit-mask-image/);

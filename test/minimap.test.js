@@ -23,6 +23,7 @@ class FakeEl {
     this.arcs = []; // [x, y, r] of every arc() call
     this.fills = []; // the fillStyle in force at each fill() / fillRect()
     this.ops = []; // every context call in order: { op, args, fillStyle }
+    this.focused = false;
     this.classList = {
       add: (c) => this.cls.add(c),
       remove: (c) => this.cls.delete(c),
@@ -379,8 +380,10 @@ describe('createMinimap', () => {
   it('createMinimap adds one canvas to the host and dispose removes it', () => {
     const { host, map, canvas } = makeMap();
     expect(host.children.filter((c) => c.tagName === 'CANVAS')).toHaveLength(1);
-    // A picture whose label says what a tap on it does.
-    expect(canvas.getAttribute('role')).toBe('img');
+    // A button whose label says what a tap or key press on it does.
+    expect(canvas.getAttribute('role')).toBe('button');
+    expect(canvas.getAttribute('tabindex')).toBe('0');
+    expect(canvas.getAttribute('aria-pressed')).toBe('false');
     expect(canvas.getAttribute('aria-label')).toBe('Map, north up. Click to make it turn with you.');
     expect(canvas.style.pointerEvents).toBe('auto');
     map.dispose();
@@ -407,6 +410,48 @@ describe('createMinimap', () => {
     map.setMode('turn');
     expect(canvas.getAttribute('aria-label')).toBe('Map, turns with you. Click to keep north up.');
     map.dispose();
+  });
+
+  it("aria-pressed tracks the map's mode (north=false, turn=true)", () => {
+    const { map, canvas } = makeMap({ mode: 'north' });
+    expect(canvas.getAttribute('aria-pressed')).toBe('false');
+    map.setMode('turn');
+    expect(canvas.getAttribute('aria-pressed')).toBe('true');
+    map.setMode('north');
+    expect(canvas.getAttribute('aria-pressed')).toBe('false');
+    map.dispose();
+  });
+
+  it('Enter key on the focused map calls onToggle once and does not propagate', () => {
+    const onToggle = vi.fn();
+    const { parent, canvas } = makeMap({ onToggle });
+    const spy = vi.fn();
+    parent.addEventListener('keydown', spy);
+    canvas.focused = true;
+    dispatch(canvas, 'keydown', { code: 'Enter' });
+    expect(onToggle).toHaveBeenCalledTimes(1);
+    expect(spy).not.toHaveBeenCalled();
+  });
+
+  it('Space key on the focused map calls onToggle once and does not propagate', () => {
+    const onToggle = vi.fn();
+    const { parent, canvas } = makeMap({ onToggle });
+    const spy = vi.fn();
+    parent.addEventListener('keydown', spy);
+    canvas.focused = true;
+    dispatch(canvas, 'keydown', { code: 'Space' });
+    expect(onToggle).toHaveBeenCalledTimes(1);
+    expect(spy).not.toHaveBeenCalled();
+  });
+
+  it('a tap still toggles the map once', () => {
+    const onToggle = vi.fn();
+    const now = vi.spyOn(performance, 'now').mockReturnValue(1000);
+    const { canvas } = makeMap({ onToggle });
+    dispatch(canvas, 'pointerdown', { clientX: 50, clientY: 50 });
+    now.mockReturnValue(1100);
+    dispatch(canvas, 'pointerup', { clientX: 50, clientY: 50 });
+    expect(onToggle).toHaveBeenCalledTimes(1);
   });
 
   it('sizes the canvas backing store for devicePixelRatio', () => {

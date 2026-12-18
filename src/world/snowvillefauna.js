@@ -12,7 +12,7 @@ export { foxCurlGeometry, snowHareGeometry };
 /** sitting up: the white bib, dark paws, the bushy tail swept round one side with its white tip (about 1 m) */
 export function foxSitGeometry() {
   return mergeGeometries([
-    E(0, 0.25, -0.1, 0.2, 0.25, 0.24, FOXC), E(0, 0.43, 0.07, 0.155, 0.27, 0.14, FOXC, 6, 3, 0.18), E(0, 0.42, 0.17, 0.11, 0.22, 0.075, WHITE, 6, 3, 0.18),
+    E(0, 0.25, -0.1, 0.2, 0.25, 0.24, FOXC), E(0, 0.43, 0.07, 0.155, 0.27, 0.14, FOXC, 5, 3, 0.18), E(0, 0.42, 0.17, 0.11, 0.22, 0.075, WHITE, 5, 3, 0.18),
     ...both((s) => [E(s * 0.085, 0.17, 0.19, 0.045, 0.18, 0.05, FOXC, 5, 3), E(s * 0.085, 0.04, 0.22, 0.06, 0.045, 0.085, DARK, 5, 3), E(s * 0.2, 0.05, 0.02, 0.07, 0.05, 0.14, DARK, 5, 3)]),
     ...foxHead(0, 0.74, 0.15),
     E(0.14, 0.11, -0.3, 0.1, 0.09, 0.19, FOXC, 6, 3), E(0.33, 0.12, -0.14, 0.12, 0.12, 0.2, FOXC), E(0.38, 0.12, 0.08, 0.11, 0.11, 0.16, FOXC), E(0.35, 0.11, 0.26, 0.08, 0.075, 0.11, WHITE),
@@ -35,7 +35,7 @@ export function foxDiveGeometry() { return foxStandGeometry(0).translate(0, -0.4
 /** the snow bunny the children made: two rounded snow heaps, long pink-lined ears, coal eyes, a carrot, a red scarf */
 export function snowBunnyGeometry() {
   return mergeGeometries([
-    E(0, 0.37, 0, 0.42, 0.39, 0.4, SNOW, 7, 3), E(0, 0.92, 0.07, 0.27, 0.25, 0.25, SNOW, 7, 3), E(0, 0.3, -0.42, 0.13, 0.13, 0.13, SNOW, 5, 3),
+    E(0, 0.37, 0, 0.42, 0.39, 0.4, SNOW, 6, 3), E(0, 0.92, 0.07, 0.27, 0.25, 0.25, SNOW, 6, 3), E(0, 0.3, -0.42, 0.13, 0.13, 0.13, SNOW, 5, 3),
     ...both((s) => [E(s * 0.15, 0.12, 0.36, 0.12, 0.09, 0.15, SNOW, 5, 3), E(s * 0.13, 1.33, 0.02, 0.085, 0.29, 0.07, SNOW, 6, 3, -0.1), E(s * 0.13, 1.33, 0.08, 0.045, 0.22, 0.025, PINK, 5, 3, -0.1), dot(s * 0.095, 0.99, 0.29, 0.035, COAL)]),
     C(0, 0.91, 0.39, 0.045, 0.2, CARROT, FWD, 0, 5), ring(0, 0.7, 0.04, 0.21, 0.055, RED, 0.12), box(0.14, 0.55, 0.27, 0.1, 0.28, 0.05, RED, -0.3, 0.2),
   ]);
@@ -43,7 +43,7 @@ export function snowBunnyGeometry() {
 /** the little snow cat, as far as she has built it: 0 the shape, 1 its face, 2 whiskers and a scarf, 3 a bell, 4 a snow mouse beside it */
 export function snowCatGeometry(stage = 0) {
   const parts = [
-    E(0, 0.42, -0.14, 0.36, 0.4, 0.46, SNOW, 7, 4), E(0, 0.98, 0.18, 0.3, 0.27, 0.27, SNOW, 7, 4), E(0.34, 0.14, -0.4, 0.12, 0.12, 0.22, SNOW), E(0.42, 0.16, -0.12, 0.11, 0.11, 0.18, SNOW), E(0.4, 0.2, 0.08, 0.09, 0.09, 0.1, SNOW, 5, 3),
+    E(0, 0.42, -0.14, 0.36, 0.4, 0.46, SNOW, 6, 4), E(0, 0.98, 0.18, 0.3, 0.27, 0.27, SNOW, 6, 4), E(0.34, 0.14, -0.4, 0.12, 0.12, 0.22, SNOW), E(0.42, 0.16, -0.12, 0.11, 0.11, 0.18, SNOW), E(0.4, 0.2, 0.08, 0.09, 0.09, 0.1, SNOW, 5, 3),
     ...both((s) => [C(s * 0.18, 1.3, 0.16, 0.12, 0.26, SNOW, 0, -s * 0.2), C(s * 0.18, 1.28, 0.22, 0.065, 0.16, PINK, 0, -s * 0.2), E(s * 0.14, 0.1, 0.27, 0.11, 0.1, 0.15, SNOW, 5, 3)]),
   ];
   if (stage >= 1) parts.push(dot(-0.11, 1.04, 0.43, 0.045, COAL), dot(0.11, 1.04, 0.43, 0.045, COAL), dot(0, 0.95, 0.46, 0.035, PINK));
@@ -57,7 +57,7 @@ export function snowCatGeometry(stage = 0) {
 export function owlGeometry() {
   const BROWN = 0x8a6844; const PALE = 0xe6d6b4;
   return mergeGeometries([
-    E(0, 0.3, 0, 0.21, 0.28, 0.18, BROWN, 7, 4), E(0, 0.27, 0.09, 0.15, 0.22, 0.11, PALE), E(0, 0.64, 0.01, 0.2, 0.18, 0.17, BROWN, 7, 4), C(0, 0.61, 0.2, 0.035, 0.09, AMBER, Math.PI * 0.8),
+    E(0, 0.3, 0, 0.21, 0.28, 0.18, BROWN, 6, 4), E(0, 0.27, 0.09, 0.15, 0.22, 0.11, PALE), E(0, 0.64, 0.01, 0.2, 0.18, 0.17, BROWN, 6, 4), C(0, 0.61, 0.2, 0.035, 0.09, AMBER, Math.PI * 0.8),
     ...both((s) => [E(s * 0.075, 0.65, 0.14, 0.085, 0.085, 0.045, PALE), dot(s * 0.075, 0.65, 0.18, 0.047, AMBER), dot(s * 0.075, 0.65, 0.222, 0.024, COAL), C(s * 0.13, 0.83, 0, 0.05, 0.13, BROWN, 0, -s * 0.45),
       E(s * 0.19, 0.3, -0.02, 0.05, 0.2, 0.12, 0x6d5136, 5, 3), E(s * 0.08, 0.025, 0.07, 0.04, 0.03, 0.07, CARROT, 4, 2)]),
   ]);
@@ -74,7 +74,7 @@ export function reindeerGeometry(stride = 0) {
   const HIDE = 0xa8774a; const LEG = 0x6e4a2e; const ANT = 0x5c4028;
   const leg = (/** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ k) => [box(x, 0.45, z + 0.09 * k, 0.1, 0.65, 0.1, LEG, -0.22 * k), box(x, 0.07, z + 0.17 * k, 0.11, 0.12, 0.13, DARK)];
   return mergeGeometries([
-    E(0, 0.92, -0.05, 0.28, 0.3, 0.56, HIDE, 7, 4), E(0, 1.0, 0.3, 0.2, 0.24, 0.24, WHITE), E(0, 1.28, 0.48, 0.13, 0.34, 0.14, HIDE, 6, 3, 0.5), E(0, 1.58, 0.68, 0.14, 0.13, 0.21, HIDE), dot(0, 1.55, 0.88, 0.055, DARK),
+    E(0, 0.92, -0.05, 0.28, 0.3, 0.56, HIDE, 6, 4), E(0, 1.0, 0.3, 0.2, 0.24, 0.24, WHITE), E(0, 1.28, 0.48, 0.13, 0.34, 0.14, HIDE, 6, 3, 0.5), E(0, 1.58, 0.68, 0.14, 0.13, 0.21, HIDE), dot(0, 1.55, 0.88, 0.055, DARK),
     E(0, 1.05, -0.58, 0.09, 0.1, 0.07, WHITE, 5, 3), ...leg(-0.15, 0.32, stride), ...leg(0.15, 0.32, -stride), ...leg(-0.15, -0.4, -stride), ...leg(0.15, -0.4, stride),
     ...both((s) => [dot(s * 0.11, 1.63, 0.76, 0.028, COAL), C(s * 0.16, 1.68, 0.56, 0.05, 0.17, HIDE, 0, -s * 0.9), box(s * 0.14, 1.9, 0.57, 0.04, 0.42, 0.04, ANT, -0.2, -s * 0.4), box(s * 0.29, 1.99, 0.53, 0.035, 0.22, 0.035, ANT, 0, -s * 1.2), box(s * 0.19, 1.93, 0.68, 0.03, 0.2, 0.03, ANT, 0.8)]),
   ]);

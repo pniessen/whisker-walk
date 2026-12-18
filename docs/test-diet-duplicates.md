@@ -19,6 +19,8 @@ The full measurement (every test file, 2026-12-10), and what was done with it. M
 - **Next job:** the rows marked "left for the next job". Several are covered only by a file about something else (move them to a better home, or leave them), some have a golden fixture or a named pin (`catgolden`, `profilepin`), and some are already in `test/heavy.js` (`stalktail`).
 - The table below is the measurement **before** the folds (the "also covered by" names are as measured).
 - Coverage after the folds (`node scripts/testdiet.mjs --check`): lines 97.51 % (baseline 97.37), branches 89.72 % (89.46).
+- **Checked again 2026-12-17** (`docs/reviews/2026-12-17-test-diet-duplicates-doc.md`): the 24 "folded" files are gone and their containers exist; every other file in the table still exists under its name (no test file was deleted or renamed since 2026-12-10), so each "left for the next job" and "kept" row still holds, and no further folds have landed. The tree now has 1306 `test/*.test.js` files (1313 with the `test/*/` folders), so the counts above are of 2026-12-10. The 97.51 % / 89.72 % figures are that day's measurement and were not re-run (it is a full coverage run); the baseline file (`test/fixtures/test-diet-baseline.json`, recorded 2026-12-08, not re-recorded) still reads lines 97.37, branches 89.46, as quoted.
+- In `test/heavy.js` today: `areas` (row 1) and `scarmesh` (the container of row 45) are in the heavy table; `platformaudit` (row 1's container) and `stalktail` (row 31) are in the mid table.
 
 ## Result
 

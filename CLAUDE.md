@@ -14,10 +14,11 @@ is on GitHub Pages and **`main` deploys itself**; there is an iOS wrapper app (`
 Maps: `docs/SESSION-HANDOFF.md` (project), `docs/typing-plan.md` and `docs/strictness-plan.md` (types), `docs/csp.md`,
 `docs/security-audit.md`, `docs/htmlsink-check.md` (security), `docs/RECOVERY.md`, `docs/save-format.md` (the save format number), `docs/RELEASING.md`,
 `docs/security-settings.md` (operations), `docs/pin-tests.md` (tests that read source as text), `docs/new-world.md` (adding a world).
+A new world starts with `node scripts/newworld.mjs` (`docs/new-world.md`).
 
 ## Before you push: the gates
 
-These run on every pull request (`.github/workflows/ci.yml`) and again after a push to `main`, where a red one **blocks the deploy**.
+These run on every pull request (`.github/workflows/ci.yml`) and again after a push to `main`, where a red one **blocks the deploy** (the tests are skipped there only on proof that the exact tree already passed, `scripts/deploy-proof.mjs`).
 Run them yourself first:
 
 | Command | What fails it | The fix |

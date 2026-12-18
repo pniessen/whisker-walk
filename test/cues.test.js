@@ -4,7 +4,7 @@ import { describe, it, expect, afterEach, vi } from 'vitest';
 import { Scene } from 'three';
 import { cuesOn, setCuesForced, CUE, cueCss } from '../src/cues.js';
 import { pillar, callRings, burst } from '../src/cuesigns.js';
-import { createCueCollectibles } from '../src/cuetakes.js';
+import { createCueCollectibles } from '../src/cuecollectibles.js';
 import { openStep } from '../src/cueladder.js';
 import { buildRings } from '../src/jobs/fx.js';
 

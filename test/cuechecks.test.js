@@ -24,7 +24,7 @@ const { FLAT_GROUND } = await import('../src/ground.js');
 const { memStorage } = await import('./helpers/walkharness.js');
 const { loadPlaceStory } = await import('../src/placestory/hook.js');
 const { createInteractions } = await import('../src/game/interactions.js');
-const { sockCue } = await import('../src/placestory/neighborhood/cue.js');
+const { sockCue, SOFT_BIT } = await import('../src/placestory/neighborhood/cue.js');
 const { FLAG } = await import('../src/placestory/neighborhood/rules.js');
 const NL = await import('../src/placestory/neighborhood/layout.js');
 
@@ -39,8 +39,8 @@ afterAll(() => setCuesForced(null));
 const KNOWN_STUCK_STEPS = []; // 'job-id step': the pin does not lead to a spot where the step completes
 const STRIDE = 0.25; // metres a frame
 const FRAMES = 900;
-// What a step's own parts throw while she plays it (an effect that never appears). reef-lanterns: JOB_THREE (game/walk.js) lacks OctahedronGeometry.
-const KNOWN_ERRORS = ['reef-lanterns: THREE.OctahedronGeometry is not a constructor'];
+// What a step's own parts throw while she plays it (an effect that never appears). None today.
+const KNOWN_ERRORS = [];
 
 // One frame of her: toward the pin; once there, doing what the step's kind asks (the verb is the player's, only the WHERE is under test).
 function actAt(r, step, walk, n) {
@@ -123,8 +123,8 @@ describe('every light of a job step points where the pin does', () => {
 });
 
 // ---- one job at a time: a job that blocks another says so ------------------------------------------------------------------------------------
-// The places where a hand-built job (or an errand of the day) she has begun keeps the place's own Big Job from starting, and nothing says why.
-const KNOWN_SILENT = ['farm', 'market', 'lighthouse', 'greenhouse', 'moon', 'reef', 'crystal', 'treehouse', 'jungle', 'snowville'];
+// In these places a hand-built job (or an errand of the day) she has begun keeps the place's own Big Job from starting: the walk says why.
+const KNOWN_SILENT = []; // places where a noticed trouble stays shut and nothing says why
 const SHARED = JOB_PLACES.filter((p) => JOB_SET.some((j) => j.place === p && j.source === 'recipe') && JOB_SET.some((j) => j.place === p && j.source !== 'recipe'));
 
 describe('a job that blocks another job', () => {
@@ -136,8 +136,8 @@ describe('a job that blocks another job', () => {
       const [recipe] = RECIPES_BY_PLACE[place];
       let said = 0, started = 0;
       const spy = new Proxy({}, { get: () => () => { said++; } });
-      const session = { cat: { position: new THREE.Vector3() }, areaData: {}, hud: spy };
-      const set = createJobSet({ session, scene: new THREE.Scene(), hud: spy, audio: spy, note: (_, e) => { throw e; } },
+      const session = { cat: { position: new THREE.Vector3() }, areaData: {} };
+      const set = createJobSet({ session, scene: new THREE.Scene(), audio: spy, note: (_, e) => { throw e; }, onBlockedTrouble: () => { said++; } },
         [recipe], () => { started++; return null; }, null, () => ({ update: () => 'noticed', dispose() {} }));
       session.job = set;
       expect(set.claim(own.id), place).toBe(true);
@@ -201,7 +201,7 @@ describe('every errand, following only what its cue marks', () => {
     errands.dispose();
     onlyKnown(done ? [] : [`${place} ${kind}`], KNOWN_ENDLESS);
   });
-  it('an E offered by an errand start begins it or says why not', () => {
+  it('an E offered by an errand start begins it, or its line says why not', () => {
     let offered = 0;
     for (const [place, kind] of ERRANDS.filter(([, k]) => k === 'lend' || k === 'stalk')) {
       for (const busy of [false, true]) {
@@ -209,12 +209,12 @@ describe('every errand, following only what its cue marks', () => {
         const spot = ERRAND_SPOTS[place][kind];
         cat.position.set(spot.x + 2, 0, spot.z);
         if (busy) session.job = { active: true };
-        const offer = errands[kind].press();
+        const offer = errands[kind].offer();
         if (offer) {
           offered++;
-          const why = offer.run();
-          if (why === null) expect(errands[kind].state, `${place} ${kind}`).toBe('running');
-          else expect(why.length, `${place} ${kind}`).toBeGreaterThan(0);
+          expect(offer.line.length, `${place} ${kind}`).toBeGreaterThan(0);
+          if (offer.run) { offer.run(); expect(errands[kind].state, `${place} ${kind}`).toBe('running'); expect(busy, `${place} ${kind}`).toBe(false); } // (E begins it)
+          else { expect(busy, `${place} ${kind}`).toBe(true); expect(offer.note, `${place} ${kind}`).toBe(true); } // (or its line says why not)
         }
         errands.dispose();
       }
@@ -268,11 +268,15 @@ describe('place stories, following only the pin and the E offers', () => {
   }, 60000);
 
   // The Neighbourhood nest: the mouse hands the big towel and the wet flannel straight back, and only the pompom warms it.
-  const KNOWN_LOOPS = ['towel']; // the soft thing the pin leads to, again and again, after the mouse refused it
+  const KNOWN_LOOPS = []; // the soft thing the pin leads to, again and again, after the mouse refused it
   it('after the mouse refuses a soft thing, the pin leads to another', () => {
     const st = { trail: 0, flags: FLAG.THREAD | FLAG.DRAG | FLAG.HOOK_DOG | FLAG.HOOK_SQUIRREL | FLAG.HOOK_MOUSE | FLAG.NAMED | FLAG.NEST, mouth: '', open: false };
-    const cue = sockCue({ st, lying: ['pompom', 'flannel', 'towel'], fetched: false, following: false, canOpen: false }, NL.NEST, { watching() {}, everybody() {} });
-    const loops = ['flannel', 'towel'].filter((id) => dist(cue.goal, NL.SOFT[id]) < 0.5);
+    // (from the nest the towel is nearest; then she has been refused the towel, then the flannel too)
+    const loops = [['towel'], ['towel', 'flannel']].flatMap((no) => {
+      const refused = no.reduce((bits, id) => bits | SOFT_BIT[id], 0);
+      const cue = sockCue({ st, lying: ['pompom', 'flannel', 'towel'], fetched: false, following: false, canOpen: false, refused }, NL.NEST, { watching() {}, everybody() {} });
+      return no.filter((id) => dist(cue.goal, NL.SOFT[id]) < 0.5);
+    });
     onlyKnown(loops, KNOWN_LOOPS);
   });
 });

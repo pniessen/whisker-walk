@@ -11,6 +11,7 @@ import { safeRemoteName } from './net.js';
 import { rankWord } from './wordset.js';
 import { RANK_KEYS } from './wordids.js';
 import { createWaterState, stepWaterState, shakeProgress } from './waterstate.js';
+import { deckRise } from './world/water.js';
 import { waterPose, applyWaterLook } from './cat/waterlook.js';
 import { FLAT_GROUND, groundTilt, easeTilt } from './ground.js';
 
@@ -311,6 +312,7 @@ export function createRemoteCats(/** @type {THREE.Scene} */ scene, { reducedMoti
       }
 
       const frac = entry.local ? 1 : THREE.MathUtils.clamp((now - entry.stateAt) / INTERP_WINDOW, 0, 1); // a local cat (couch play) is drawn where it is
+      const feet = entry.group.position.y - entry.h; // where her feet were drawn (the Gorge: the floor she reads is that one)
       // On a ride's seat: eased onto the seat where this device's ride has it
       // now, and from then on carried with it every frame.
       const seat = entry.seatId && rides?.seatById ? rides.seatById(entry.seatId) : null;
@@ -344,7 +346,9 @@ export function createRemoteCats(/** @type {THREE.Scene} */ scene, { reducedMoti
       const drawn = waterPose(jump.drawn, entry.water, { hagrid: entry.breed === 'hagrid', reducedMotion: rm });
       animateCat(entry.group, drawn, now, entry.speed, rm, amount, u);
       aimHead(entry.group, entry.lookAt, dt, drawn, entry.speed);
-      applyWaterLook(entry.group, entry.water, now, dt, rm, ground.y(x, z) + entry.h + jump.lift, amount, null, ground.flat || up ? null : leanOf(entry, x, z, dt));
+      const hers = ground.stand?.(feet);
+      applyWaterLook(entry.group, entry.water, now, dt, rm, ground.y(x, z) + Math.max(entry.h + (up ? 0 : deckRise(waters, x, z, entry.water.mode !== 'dry')), ground.lift?.(x, z) ?? 0) + jump.lift, amount, null, ground.flat || up ? null : leanOf(entry, x, z, dt));
+      if (hers !== undefined) ground.stand?.(hers);
     }
   }
 

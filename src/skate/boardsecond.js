@@ -105,7 +105,7 @@ export function createSecondRider(/** @type {SecondHost} */ host, /** @type {Sha
     const { body, player } = /** @type {NonNullable<typeof who>} */ (who);
     const walk = /** @type {{ fight?: unknown, chasing?: unknown, freezeTime?: number, walkingOn?: unknown, traversal?: { busy?: boolean } | null, fx?: { burst(at: unknown, colour: number, n: number): void } | null } | null} */ (/** @type {unknown} */ (host.session()));
     if (Math.hypot(body.position.x - placed.x, body.position.z - placed.z) > MOVED) { getOff({ moved: true }); return; }
-    if (walk?.chasing || (walk?.freezeTime ?? 0) > 0 || walk?.traversal?.busy || walk?.walkingOn) { getOff({ now: true }); return; }
+    if (walk?.fight || walk?.chasing || (walk?.freezeTime ?? 0) > 0 || walk?.traversal?.busy || walk?.walkingOn) { getOff({ now: true }); return; }
     const was = /** @type {NonNullable<typeof state>} */ (state);
     let input = boardInput(player, was.heading);
     if (pressed) { input = { ...input, [pressed]: true }; pressed = null; }
@@ -157,8 +157,11 @@ export function createSecondRider(/** @type {SecondHost} */ host, /** @type {Sha
       ride(dt);
       return true;
     },
-    /** After the co-walkers are placed: her drawn cat takes the riding pose and the deck's lean. */
+    /** After the co-walkers are placed: her drawn cat takes the riding pose and the deck's lean. A fight, hers or cat one's, puts her down first: this runs after the
+     * walk's fight has had its frame, and in her own fight `carry` is not called at all. */
     late() {
+      const walk = /** @type {{ fight?: unknown, clanFight?: { uiShowing?: string | null } | null } | null} */ (/** @type {unknown} */ (host.session()));
+      if ((state || leap.on) && (walk?.fight || walk?.clanFight?.uiShowing === 'fight')) this.release();
       const g = state && drawn();
       if (!g) return;
       g.userData.rideDo = rideDo;

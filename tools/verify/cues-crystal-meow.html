@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Crystal Cave meow: before (the sparkle ring, main) and after (the shared Pillar), from the cat's own camera</title>
+<!-- The REAL game in a full-page frame, the Crystal Cave at step 1 (Lumi asks for the first spark stone). The cat is placed, not walked, then calls
+     with the meow key (V) and the shot is taken a moment later. ?cues=1 is the switch on; ?cues=0 is the switch off.
+       npx vite --port 5247 --strictPort
+       node scripts/record-page.mjs --url "http://localhost:5247/tools/verify/cues-crystal-meow.html?cues=1" --size 1280x800 --out tools/verify/cues-crystal-meow-pics/after --shots near,far -->
+<style>html,body{margin:0;height:100%;background:#000;overflow:hidden}iframe{border:0;width:100vw;height:100vh;display:block}</style>
+</head>
+<body>
+<iframe id="g" title="the game"></iframe>
+<script type="module">
+  import { STONES } from '/src/world/crystalstory.js';
+  const here = new URLSearchParams(location.search);
+  const f = document.getElementById('g');
+  f.src = '/?cues=' + (here.get('cues') === '0' ? '0' : '1');
+  f.addEventListener('load', () => { const st = f.contentDocument.createElement('style'); st.textContent = '#hud-toasts{display:none !important}'; f.contentDocument.head.appendChild(st); });
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const win = () => f.contentWindow;
+  const doc = () => f.contentDocument;
+  const card = () => doc()?.querySelector('#overlay:not(.hidden) .pause-card');
+  const button = (re) => [...(doc()?.querySelectorAll('button') ?? [])].find((b) => re.test(b.textContent));
+  async function until(fn, what, ms = 40000) {
+    const end = Date.now() + ms;
+    for (;;) {
+      let v = null;
+      try { v = fn(); } catch { /* the frame is still loading */ }
+      if (v) return v;
+      if (Date.now() > end) throw new Error('timed out waiting for ' + what);
+      await sleep(100);
+    }
+  }
+  const S = () => win().__ww.session;
+  window.__ready = false;
+  (async () => {
+    await until(() => win().__ww?.progression && button(/Explore/), 'the home screen');
+    const p = win().__ww.progression;
+    if (!p.state.unlocked.areas.includes('crystal')) p.state.unlocked.areas.push('crystal');
+    p.state.tutorial = { ...(p.state.tutorial ?? {}), first: 'done' };
+    p.state.crystal = { ...(p.state.crystal ?? {}), step: 1, sparks: 0 };
+    p.setArea('crystal');
+    await sleep(500);
+    window.__ready = true;
+  })().catch((e) => { document.title = 'FAILED ' + e.message; throw e; });
+
+  let started = false;
+  async function dismiss() {
+    if (doc().body.textContent.includes('Press E or Esc to close')) { for (const t of [doc(), win()]) t.dispatchEvent(new (win().KeyboardEvent)('keydown', { key: 'Escape', code: 'Escape', bubbles: true })); await sleep(400); }
+    for (let i = 0; i < 8; i++) { const b = [...doc().querySelectorAll('button')].find((x) => /^\s*OK\s*$/.test(x.textContent) && x.offsetParent); if (!b) break; b.click(); await sleep(400); }
+  }
+  async function start() {
+    if (started) return;
+    started = true;
+    button(/Explore/).click();
+    await until(() => card() || S()?.cat, 'the walk to start', 90000);
+    await sleep(1500);
+    if (card()) {
+      (doc().getElementById('btn-resume') ?? button(/explore/i)).click();
+      await sleep(1200);
+      if (card()) win().__ww.player.setTouchEngaged(true);
+      await until(() => !card(), 'the walk to engage');
+    }
+    await sleep(2500);
+    await dismiss();
+  }
+  function stand(at, toward) {
+    const cat = S().cat;
+    cat.position.set(at.x, S().ground.y(at.x, at.z), at.z);
+    const dx = toward.x - at.x, dz = toward.z - at.z;
+    cat.rotation.y = Math.atan2(dx, dz) + Math.PI;
+    win().__ww.player.setViewYaw(Math.atan2(-dx, -dz));
+  }
+  // a spot `d` metres from `to`, on the side of the cave's middle
+  const back = (to, d) => { const l = Math.hypot(to.x, to.z) || 1; return { x: to.x - (to.x / l) * d, z: to.z - (to.z / l) * d }; };
+  // the meow key (V): the game's own doMeow, the same as a child pressing it
+  const meow = async () => { for (const t of [doc(), win()]) t.dispatchEvent(new (win().KeyboardEvent)('keydown', { key: 'v', code: 'KeyV', bubbles: true })); await sleep(300); };
+  const hold = async (at, toward, ms = 2500) => { stand(at, toward); await sleep(ms); await dismiss(); stand(at, toward); await sleep(ms); await dismiss(); await sleep(300); };
+  const stone = STONES[0];
+
+  // (the cat is set down and calls at once: standing still for a while starts the sniff errand, whose own Pillar and trail would answer the meow instead)
+  const shots = {
+    // the cat about 9 m off the stone: the meow has just been called, the goal shows
+    async near() { await start(); const from = back(stone, 9); stand(from, stone); await sleep(200); await dismiss(); await meow(); await sleep(1200); await dismiss(); },
+    // about 22 m off: the Pillar is wider from far off (the same look, seen across the cave)
+    async far() { await start(); const from = back(stone, 22); stand(from, stone); await sleep(200); await dismiss(); await meow(); await sleep(1200); await dismiss(); },
+    // the same calls with the errand's ask switched off for the picture (the errand of the day is open on this walk and answers the meow itself, as played):
+    // what the Crystal meow looks like alone, near and far
+    async alone() { await start(); stand(back(stone, 9), stone); await sleep(200); await dismiss(); S().cueAsk = null; await meow(); await sleep(1200); await dismiss(); },
+    async alonefar() { await start(); stand(back(stone, 22), stone); await sleep(200); await dismiss(); S().cueAsk = null; await meow(); await sleep(1200); await dismiss(); },
+  };
+  window.__shot = async (name) => { await shots[name](); return name; };
+</script>
+</body>
+</html>
