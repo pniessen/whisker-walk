@@ -78,7 +78,7 @@ const EGG_JOB = Object.freeze({
       beacon: { sight: 'a twinkle on the egg in the water by her paws', at: at2(EGG), sound: 'bubble' },
       notice: { x: EGG.x, y: 0.3, z: EGG.z }, state: 'the egg is in her mouth', stamp: '🥚',
       kidSays: 'Go to the egg and {act} to pick it up.',
-      fx: FX,
+      fx: [...FX, 'pines-egg-carry'],
     },
     { // 5. across the bridge to the island: the mother swims over, sits at the nest and calls; the egg goes down in front of her
       kind: 'carry', item: EGG_ID, itemKind: 'egg', itemAt: at2(EGG), autoDrop: true, where: { x: NEST.x, z: NEST.z, r: NEST_R },

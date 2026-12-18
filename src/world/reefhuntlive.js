@@ -8,7 +8,9 @@
 //   * THE CHEST pays once ever (the step 'chest' is taken once): AWARDS.reefwreck paws and the pirate bandana (a neckerchief, worn at once if her neck is bare).
 //     It gives no golden mouse. The map and the chest each count on their journal page (rfmap, rfcaptchest) the step they are found.
 // Draws no random number and reads no clock; no PointLight; nothing animates, so reduced motion and the lower rungs change nothing.
-// createReefHuntLife({ scene, THREE, progression, log, audio, say }) -> { update(dt, t, catPos), credit(ev), dispose(), state }
+// With the cue marks on (?cues=0 turns them off) a Twinkle stands on each step still to find (the map, then the clues once the map is in, then the chest once
+// the X shows) and the one Pillar on the next step. Their builders are handed in (`takes`, `goalMark`: reef.js makes them), so this stage imports nothing of the base chunk.
+// createReefHuntLife({ scene, THREE, progression, log, audio, say, send, takes, goalMark }) -> { update(dt, t, catPos), credit(ev), dispose(), state }
 // =============================================================================
 import { phrase } from '../clanphrases.js';
 import * as W from './reefwreckplan.js';
@@ -63,7 +65,7 @@ export const chestParts = () => [
   { w: 1.5, h: 0.14, d: 1.1, x: 0, y: 0.04, z: 0, ry: 0.3, hex: 0xd7c08a },
 ];
 
-export function createReefHuntLife({ scene, THREE, progression = /** @type {ReturnType<typeof import('../progression.js').createProgression> | null} */ (null), log = /** @type {{ awardOnce: (kind: string, id: string, line: string) => void } | null} */ (null), audio = /** @type {import('../types/net.js').AudioApi | null} */ (null), say = /** @type {((line: string) => void) | null} */ (null), send = /** @type {((ev: object) => void) | null} */ (null) }) {
+export function createReefHuntLife({ scene, THREE, progression = /** @type {ReturnType<typeof import('../progression.js').createProgression> | null} */ (null), log = /** @type {{ awardOnce: (kind: string, id: string, line: string) => void } | null} */ (null), audio = /** @type {import('../types/net.js').AudioApi | null} */ (null), say = /** @type {((line: string) => void) | null} */ (null), send = /** @type {((ev: object) => void) | null} */ (null), takes = /** @type {import('../cues.js').TakeMarks | null} */ (null), goalMark = /** @type {import('../cuegoal.js').GoalDoor | null} */ (null) }) {
   const at = (m, x, z) => { m.position.set(x, W.topY(x, z), z); scene.add(m); return m; };
   const mapMesh = at(boxesMesh(THREE, mapParts(), 'reef:torn-map'), W.MAP_SPOT.x, W.MAP_SPOT.z);
   const markMesh = at(boxesMesh(THREE, markParts(), 'reef:x-mark'), W.CHEST_SPOT.x, W.CHEST_SPOT.z);
@@ -71,7 +73,15 @@ export function createReefHuntLife({ scene, THREE, progression = /** @type {Retu
   const meshes = [mapMesh, markMesh, chestMesh];
   const rec = () => progression?.state?.reef;
   let seen = -1;
+  const spot = (/** @type {{ x: number, z: number }} */ p) => ({ x: p.x, y: W.topY(p.x, p.z), z: p.z });
 
+  function updateCueMarks() { // only when a step is taken (show() is gated), so nothing is made per frame
+    if (!takes) return;
+    const r = rec();
+    takes.set('map', H.hasMap(r) ? null : spot(W.MAP_SPOT));
+    W.WRECK_CLUES.forEach((c, i) => takes.set(`clue${i}`, H.hasMap(r) && i >= H.cluesFound(r) ? spot(c) : null));
+    takes.set('chest', H.xShown(r) && !H.chestFound(r) ? spot(W.CHEST_SPOT) : null);
+  }
   function show() {
     const r = rec();
     const w = H.normalize(r);
@@ -80,6 +90,7 @@ export function createReefHuntLife({ scene, THREE, progression = /** @type {Retu
     mapMesh.visible = !H.hasMap(r);
     markMesh.visible = H.xShown(r);
     chestMesh.visible = H.chestFound(r);
+    updateCueMarks();
   }
   function commit(next) {
     const pr = progression;
@@ -121,11 +132,14 @@ export function createReefHuntLife({ scene, THREE, progression = /** @type {Retu
         if (ev) perform(ev);
       }
       show();
-      void dt; void t;
+      takes?.update(dt, catPos);
+      if (goalMark) { const goal = H.nextGoal(rec()); goalMark.update(dt, goal.kind !== 'rest' ? { x: /** @type {number} */ (goal.x), z: /** @type {number} */ (goal.z) } : null, catPos); }
+      void t;
     },
     credit: (ev) => perform(ev, { remote: true }),
     dispose() {
       for (const m of meshes) { scene.remove(m); m.geometry.dispose(); m.material.dispose(); }
+      takes?.dispose(); goalMark?.dispose();
     },
   };
 }

@@ -15,7 +15,7 @@ import { installSuitKit } from '../cat/suitkit.js';
 import * as P from './reefplan.js';
 import * as K from './reefparts.js';
 import { storyColliders } from './reefstory.js';
-import { reefCollectibles, createReefFindsLife } from './reeffinds.js';
+import { reefCollectibles, createReefFindsLife, huntCueMarks } from './reeffinds.js';
 import { drawFindMarks, drawBubbleColumns } from './reeffindparts.js';
 import { drawCave, drawLanternStalks, drawWingClumps, drawSpires } from './reefwingparts.js';
 import { REEF_SCENICS } from './reeffindsplan.js';
@@ -131,7 +131,7 @@ export function build(scene, opts) {
         const guide = ST.story.createGuideLive({ doc: ctx.doc ?? globalThis.document, win: ctx.win ?? globalThis.window, marlo: base.marlo, errand: base.errand, progression: ctx.progression, lab: story }); // the written guide: goal line, arrow, chip, arrival card
         const ride = ST.ride.createRideLive(rideKit, ctx, area, base, P); // the two mounts (R12)
         const sealRide = ST.ride.createSealRide({ ride: sea.ride, reefY: P.reefY, player: ctx.player, say: base.say, log: ctx.log, progression: ctx.progression, sendEvent: ctx.sendEvent }); // a free ride on a swimming seal
-        const wreck = ST.wreck.life?.({ ...ctx, say: base.say, THREE }); // the galleon's flag, journal spot and soft lines (R16)
+        const wreck = ST.wreck.life?.({ ...ctx, say: base.say, THREE, huntCues: huntCueMarks(ctx.scene, ctx.reducedMotion) }); // the galleon's flag, journal spot and soft lines (R16); the hunt's Twinkles and Pillar (?cues=0: none)
         let replayWon = false; // the offer on the button is only "Watch the housewarming again": the walk lets a dig at her paws beat it
         const strong = { promptAt: (/** @type {unknown} */ c) => { const l = base.promptAt(c); return base.weak ? null : l; }, interact: () => base.interact() }; // Marlo's and the errand's real offers
         const replay = { promptAt: (/** @type {unknown} */ c) => { const l = base.promptAt(c); replayWon = !!l && base.weak; return replayWon ? l : null; }, interact: () => base.interact() }; // below the door, a chest and a fuse: Marlo walking beside her never hides a hatch
