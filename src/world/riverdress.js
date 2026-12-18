@@ -42,6 +42,7 @@ import { riverClumps, riverClumpParts, dropHidden, buried, facesDown } from './r
 /** @typedef {'lake' | 'lake-far' | 'river-west' | 'river-bend' | 'river-east'} ShoreId */
 /** @typedef {[ShoreId, string[]?]} WaterSel */
 /** @typedef {import('three').BufferGeometry} Geo */
+/** @typedef {({ id: string, kind: 'circle', x: number, z: number, r: number } | { id: string, kind: 'rect', minX: number, maxX: number, minZ: number, maxZ: number })} WaterT */
 const BOUNDS = { minX: -50, maxX: 50, minZ: -50, maxZ: 50 };
 const inBounds = (/** @type {number} */ x, /** @type {number} */ z) => x >= BOUNDS.minX && x <= BOUNDS.maxX && z >= BOUNDS.minZ && z <= BOUNDS.maxZ;
 // How far (x, z) is from the nearest water's edge, decks ignored (negative
@@ -51,7 +52,16 @@ const waterDist = (/** @type {number} */ x, /** @type {number} */ z) => {
   for (const w of RIVER_WATERS) m = Math.min(m, waterGap(w, x, z));
   return m;
 };
-const byId = (/** @type {string} */ id) => /** @type {any} */ (RIVER_WATERS.find((w) => w.id === id));
+const byId = (/** @type {string} */ id) => /** @type {WaterT} */ (RIVER_WATERS.find((w) => w.id === id));
+
+// Check if a point is inside a water's footprint, inset a little to avoid edge artifacts.
+function pointInWater(/** @type {number} */ x, /** @type {number} */ z, /** @type {WaterT} */ water) {
+  if (water.kind === 'circle') {
+    return Math.hypot(x - water.x, z - water.z) < water.r - 0.05;
+  }
+  const inset = 0.05;
+  return x > water.minX + inset && x < water.maxX - inset && z > water.minZ + inset && z < water.maxZ - inset;
+}
 
 const trunks = once(() => { const t = riverTrees(); return [...t.willows, ...t.alders, ...t.pines]; });
 const openWaters = once(() => RIVER_WATERS.map((w) => ({ ...w, decks: [] })));
@@ -87,12 +97,12 @@ export function fitsLow(/** @type {number} */ x, /** @type {number} */ z, /** @t
 function shoreSamples(/** @type {number} */ step, /** @type {WaterSel[]} */ waters) {
   const out = /** @type {{ id: string, edge: string, run: { x: number, z: number, nx: number, nz: number }[] }[]} */ ([]);
   for (const [id, only] of waters) {
-    const w = byId(id);
+    const w = /** @type {{ id: string, kind: 'rect', minX: number, maxX: number, minZ: number, maxZ: number }} */ (byId(id));
     for (const edge of only ?? WATER_LOOK[id].shores) {
       const alongX = edge === 'minZ' || edge === 'maxZ';
       const lo = alongX ? Math.max(w.minX, BOUNDS.minX) : Math.max(w.minZ, BOUNDS.minZ);
       const hi = alongX ? Math.min(w.maxX, BOUNDS.maxX) : Math.min(w.maxZ, BOUNDS.maxZ);
-      const fixed = w[edge];
+      const fixed = w[/** @type {'minX' | 'maxX' | 'minZ' | 'maxZ'} */ (edge)];
       const sign = edge.startsWith('max') ? 1 : -1;
       const run = /** @type {{ x: number, z: number, nx: number, nz: number }[]} */ ([]);
       const n = Math.max(1, Math.round((hi - lo) / step));
@@ -116,7 +126,7 @@ const ROUND_WATERS = ['pool-1', 'pool-2', 'pool-3', 'pond'];
 function ringSamples(/** @type {number} */ step, /** @type {number} */ off) {
   const out = /** @type {{ x: number, z: number, nx: number, nz: number }[]} */ ([]);
   for (const id of ROUND_WATERS) {
-    const c = byId(id);
+    const c = /** @type {{ id: string, kind: 'circle', x: number, z: number, r: number }} */ (byId(id));
     const from = id === 'pond' ? Math.PI / 2 : 0;
     const sweep = id === 'pond' ? Math.PI : Math.PI * 2;
     const r = c.r + off;
@@ -140,7 +150,7 @@ function tussockWeight(/** @type {number} */ x, /** @type {number} */ z) {
   const reed = rectDist(RIVER_REEDBED, x, z);
   if (reed < 5) return 0.95;
   for (const id of ['pool-1', 'pool-2', 'pool-3']) {
-    const p = byId(id);
+    const p = /** @type {{ id: string, kind: 'circle', x: number, z: number, r: number }} */ (byId(id));
     if (Math.hypot(x - p.x, z - p.z) < p.r + 6) return 0.95;
   }
   if (waterDist(x, z) < 4) return 0.7;
@@ -532,27 +542,35 @@ const peat = (/** @type {number} */ x, /** @type {number} */ y, /** @type {numbe
 function paintParts() {
   const parts = /** @type {Geo[]} */ ([]);
   let salt = 843;
-  const runs = shoreSamples(0.5, BANK_WATERS).map((s) => s.run);
+  const runs = shoreSamples(0.5, BANK_WATERS).map((s) => ({ ...s, isRound: false }));
   for (const id of ROUND_WATERS) {
-    const w = byId(id);
+    const w = /** @type {{ id: string, kind: 'circle', x: number, z: number, r: number }} */ (byId(id));
     const n = Math.round((Math.PI * 2 * w.r) / 0.5);
     const ring = /** @type {{ x: number, z: number, nx: number, nz: number }[]} */ ([]);
     for (let i = 0; i <= n; i++) {
       const a = (i / n) * Math.PI * 2;
       ring.push({ x: w.x + Math.cos(a) * w.r, z: w.z + Math.sin(a) * w.r, nx: Math.cos(a), nz: Math.sin(a) });
     }
-    runs.push(ring);
+    runs.push({ id, edge: '', run: ring, isRound: true });
   }
-  for (const run of runs) {
+  for (const r of runs) {
     let pts = /** @type {[number, number][]} */ ([]);
     const flush = () => {
       if (pts.length >= 2) parts.push(colorParts(ribbon(pts, 0.6, { salt: salt++, wobble: 0.35, step: 0.8 }), peat));
       pts = [];
     };
-    for (const p of run) {
+    for (const p of r.run) {
       const x = p.x + p.nx * 0.7, z = p.z + p.nz * 0.7;
-      const ok = inBounds(x, z) && waterDist(x, z) >= 0.45
+      let ok = inBounds(x, z) && waterDist(x, z) >= 0.45
         && RIVER_DECKS.every((d) => rectDist(d, x, z) >= 1.4);
+      if (ok && !r.isRound) {
+        for (const other of RIVER_WATERS) {
+          if (other.id !== r.id && pointInWater(x, z, other)) {
+            ok = false;
+            break;
+          }
+        }
+      }
       if (ok) pts.push([x, z]); else flush();
     }
     flush();
