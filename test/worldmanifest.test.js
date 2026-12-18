@@ -69,7 +69,7 @@ const KNOWN_GAPS = {
   },
   granite: { // (scripts/newworld.mjs writes this entry)
     catalog: DEVSWITCH('granite'), region: DEVSWITCH('granite'), map: DEVSWITCH('granite'), layout: DEVSWITCH('granite'), land: DEVSWITCH('granite'), icon: DEVSWITCH('granite'),
-    jobplaces: DEVSWITCH('granite'), jobloader: DEVSWITCH('granite'), picture: DEVSWITCH('granite'), thumb: DEVSWITCH('granite'),
+    picture: DEVSWITCH('granite'), thumb: DEVSWITCH('granite'),
   },
   aurora: { // (scripts/newworld.mjs writes this entry)
     catalog: DEVSWITCH('aurora'), walks: DEVSWITCH('aurora'), region: DEVSWITCH('aurora'), map: DEVSWITCH('aurora'), layout: DEVSWITCH('aurora'), land: DEVSWITCH('aurora'),

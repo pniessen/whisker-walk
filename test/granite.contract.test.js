@@ -169,10 +169,10 @@ describe('Granite Valley: the seams', () => {
       expect(search('?hollow=1')).toBe('hollow');
     } finally { delete (/** @type {any} */ (globalThis)).location; }
   });
-  it('has no catalog row, map place or story yet; its walk count is reserved (src/reservedplaces.js); and the save is untouched', async () => {
+  it('has no catalog row or map place; its walk count and story record are reserved (src/reservedplaces.js); and the save is untouched', async () => {
     const { readFileSync } = await import('node:fs');
     const row = JSON.parse(readFileSync(new URL('../features/worlds.json', import.meta.url), 'utf8')).worlds.find((/** @type {{ id: string }} */ r) => r.id === 'granite');
-    expect(row).toMatchObject({ budget: 'staged', gate: null, flag: null, storyPlace: false, storyRecord: null, walksKey: 'granite', map: null });
+    expect(row).toMatchObject({ budget: 'staged', gate: null, flag: null, storyPlace: true, storyRecord: 'granite', walksKey: 'granite', map: null, jobs: 'src/jobs/places/granite.js' });
   });
   it('uses only its own names: no real park, mark or show name in the place\'s files', () => {
     const banned = /yosemite|el capitan|half dome|grizzl|lemming|national park|\bnps\b|ranger/i;
@@ -529,13 +529,256 @@ describe('Granite Valley life: the whole frame, the clean-up and the rules of th
     for (const f of lifeFiles) { expect(lifeSrc(f), f).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(|localStorage|recordSighting|saveState|\.walks\b|STORY_PLACE/); }
     expect(lifeSrc('graniteliveplan')).toMatch(/PLATE_LINE/);
   });
-  it('is its own lazy stage under the same flag, with nothing new in the save, the map, the jobs or the words (slice 3)', async () => {
+  it('is its own lazy stage under the same flag, with nothing new in the save or the map (slice 3 adds the story and the jobs)', async () => {
     const { GRANITE_STAGE_MODULES } = await import('../src/world/granitestages.js');
     expect(GRANITE_STAGE_MODULES).toContain('src/world/granitestagelife.js');
     const { ST } = await import('../src/world/granitestages.js');
     expect(typeof ST.life.create).toBe('function');
     const { readFileSync } = await import('node:fs');
     const row = JSON.parse(readFileSync(new URL('../features/worlds.json', import.meta.url), 'utf8')).worlds.find((r) => r.id === 'granite');
-    expect(row).toMatchObject({ jobs: null, map: null, storyPlace: false, storyRecord: null });
+    expect(row).toMatchObject({ map: null, region: null, nameKey: null });
+  });
+});
+
+// ---- slice 3: the story (One Quiet Nap), the three jobs and the postcard ----------------------------------------------------------------------------------------------------------------
+const SL = await import('../src/placestory/granite/layout.js');
+const SR = await import('../src/placestory/granite/rules.js');
+const { graniteCue } = await import('../src/placestory/granite/cue.js');
+const { POSTCARD, POSTCARD_LINES } = await import('../src/placestory/granite/postcard.js');
+const story = await import('../src/placestory/granite/index.js');
+const { STORY_CARDS } = await import('../src/placestory/cards.js');
+const { PLACE_STORIES } = await import('../src/placestory/list.js');
+const JD = await import('../src/jobs/places/granitedata.js');
+const { WORDS: JOB_WORDS } = await import('../src/jobs/places/granitejobs.js');
+const { bannedLeaks, bannedIn, withOffWords } = await import('./helpers/offwords.js');
+const storySrc = (f) => readSource(`src/placestory/granite/${f}.js`);
+const jobSrc = (f) => readSource(`src/jobs/places/${f}.js`);
+const storyFiles = ['index', 'rules', 'cue', 'layout', 'props'];
+const jobFiles = ['granite', 'graniteacts', 'granitedata', 'granitejobs'];
+const near = (x, z, r = 0.7) => walked.some((c) => Math.hypot(c.x - x, c.z - z) <= r);
+
+describe('Granite Valley story: where things are (free ground, reached from the overlook)', () => {
+  it('has every story point on open ground a cat walks to, clear of the colliders', () => {
+    const pts = { ...Object.fromEntries(SL.HAY_SPOTS.map((p, i) => [`hay${i}`, p])), hayBox: SL.HAY_BOX, ...Object.fromEntries(SL.RIPPLES.map((p, i) => [`ripple${i}`, p])), basket: SL.BASKET_AT, supper: SL.SUPPER, rope: SL.ROPE };
+    for (const [name, p] of Object.entries(pts)) {
+      expect(inside(p.x, p.z, 1), name).toBe(true);
+      if (name !== 'hayBox' && name !== 'rope') expect(free(p, 0.3), name).toBe(true);
+      expect(near(p.x, p.z, name === 'hayBox' ? SL.HAY_REACH - 0.3 : 0.7), `${name} ${p.x},${p.z} is reached`).toBe(true);
+    }
+    expect(SL.HAY_BOX).toEqual({ x: L.HAY_BOX.x, z: L.HAY_BOX.z }); // the pikas' own box (drawn by the life)
+    expect(G.y(SL.LOOKOUT.x, SL.LOOKOUT.z)).toBe(7);
+    for (const p of [SL.CLOTH, L.PICNIC.bear, ...L.PICNIC.pikas, ...L.PICNIC.nap]) { expect(Math.hypot(p.x - P.LOOKOUT.x, p.z - P.LOOKOUT.z), `${p.x},${p.z}`).toBeLessThan(P.LOOKOUT.r - 0.2); expect(G.y(p.x, p.z)).toBe(7); }
+  });
+  it('has the three ripples inside the falls pool and the basket on its bank', () => {
+    for (const r of SL.RIPPLES) expect(Math.hypot(r.x - P.POOL.x, r.z - P.POOL.z)).toBeLessThan(P.POOL.r);
+    expect(Math.hypot(SL.BASKET_AT.x - P.POOL.x, SL.BASKET_AT.z - P.POOL.z)).toBeGreaterThan(P.POOL.r);
+  });
+  it('has the jobs\' places on open ground too (the listen spots, Wick\'s path, the jar, the six ripples, the basket, the supper place, the bundle, the sneak\'s retry)', () => {
+    const pts = { snackListen: JD.SNACK_LISTEN, jar: JD.JAR_SPOT, jarPut: JD.JAR_PUT, fishListen: JD.FISH_LISTEN, basket: JD.BASKET_SPOT, supper: JD.SUPPER_SPOT, hayListen: JD.HAY_LISTEN, bundle: JD.BUNDLE_AT, retry: JD.SNEAK_RETRY, ...Object.fromEntries(JD.SNACK_PATH.map((p, i) => [`path${i}`, p])), ...Object.fromEntries(JD.RIPPLE_SPOTS.map((p, i) => [`ripple${i}`, p])) };
+    for (const [name, p] of Object.entries(pts)) { expect(free(p, 0.3), name).toBe(true); expect(near(p.x, p.z), `${name} ${p.x},${p.z} is reached`).toBe(true); }
+    for (const r of JD.RIPPLE_SPOTS) expect(Math.hypot(r.x - P.POOL.x, r.z - P.POOL.z)).toBeLessThan(P.POOL.r);
+    expect(near(JD.HAY_BOX.x, JD.HAY_BOX.z, JD.HAY_DROP_R)).toBe(true);
+  });
+});
+
+describe('Granite Valley story: the words (the design\'s fixed rules)', () => {
+  it('uses none of the show\'s names or the real park\'s outside the postcard, in either word set', () => {
+    const banned = /yosemite|el capitan|half dome|grizzl|lemming|yummy|nutella|zenithal|national park|\bnps\b|ranger/i;
+    for (const f of storyFiles) expect(storySrc(f), f).not.toMatch(banned);
+    for (const f of jobFiles) expect(jobSrc(f), f).not.toMatch(banned);
+    expect(POSTCARD.fact).toMatch(/yosemite/i); // the one place the real park is named: a postcard says where its fact is from
+  });
+  it('has plain words, the same in both word sets, none of the series\' (the everyday set\'s banned list)', () => {
+    const texts = { lines: story.LINES, card: [STORY_CARDS.granite.title, STORY_CARDS.granite.preview], soFar: STORY_CARDS.granite.soFar({ step: 3, flags: 0, slot: [] }), done: STORY_CARDS.granite.done, jobs: JOB_WORDS, postcard: POSTCARD_LINES };
+    expect(bannedLeaks(texts)).toEqual([]);
+    expect(withOffWords(() => JSON.stringify(texts))).toBe(JSON.stringify(texts));
+    for (const f of storyFiles) for (const m of storySrc(f).matchAll(/'(E — [^']+)'|cueText: '([^']+)'/g)) expect(bannedIn(m[1] ?? m[2]), m[0]).toBeNull();
+  });
+  it('tells the wildlife rule honestly (on the locker\'s plate, on the postcard and in the card\'s end) and never feeds anyone or eats anything', () => {
+    expect(L.PLATE_LINE).toMatch(/never feed wild animals/i);
+    expect(POSTCARD.fact).toMatch(/never feed a wild animal/i);
+    expect(POSTCARD.sources.every((u) => /^https:\/\/www\.nps\.gov\//.test(u))).toBe(true);
+    expect(STORY_CARDS.granite.done.join(' ')).toMatch(/never feed a wild animal/i);
+    const code = (/** @type {string} */ s) => s.replace(/^\s*\/\/.*$/gm, '').replace(/\s\/\/ .*$/gm, ''); // (the files' own notes say "never eats": only what the files do and say counts)
+    for (const f of storyFiles) expect(code(storySrc(f)), f).not.toMatch(/\bfeed(s|ing)?\b|\bfed\b|\beats?\b|\beating\b|\bnibbl|\bswallow|\bdevour|\blick(s|ed|ing)?\b/i);
+    for (const f of jobFiles) expect(code(jobSrc(f)), f).not.toMatch(/\bfeed(s|ing)?\b|\bfed\b|\beats?\b|\beating\b|\bnibbl|\bswallow|\bdevour|\blick(s|ed|ing)?\b/i);
+  });
+  it('keeps the spread and the trout out of one scene: no jar among the story\'s things, no trout while the picnic is on, and the basket is gone before it is laid', () => {
+    const items = [...storySrc('index').matchAll(/addItem\(\{ id: `?'?([a-z$\{\}0-9]+)/g)].map((m) => m[1]);
+    expect(items.sort()).toEqual(['basket', 'hay${i}']);
+    const { life, scene } = makeLife({ dusk: false });
+    life.cast.gather('picnic');
+    let shown = false;
+    for (let i = 0; i < 30 * 40; i++) { life.update(FPS, i * FPS, { x: -3, z: -30 }, null, null); shown ||= life.cast.troutShown; }
+    expect(shown).toBe(false); // the trout rest the whole time the spread is out on the lookout
+    life.cast.gather(null);
+    for (let i = 0; i < 30 * 40; i++) { life.update(FPS, 40 + i * FPS, { x: -3, z: -30 }, null, null); shown ||= life.cast.troutShown; }
+    expect(shown).toBe(true); // and they leap again afterwards
+    life.dispose();
+    expect(scene.getObjectByName('granite:life')).toBeUndefined();
+  });
+  it('has the three pikas gather on and by Bramwell for the nap, and he lies still (pinned, calm), then goes back to his day', () => {
+    const { life } = makeLife();
+    life.cast.gather('nap');
+    for (let i = 0; i < 30; i++) life.update(FPS, i * FPS, { x: -3, z: -30 }, null, null);
+    expect(dist(life.cast.bear.state, L.PICNIC.bear)).toBeLessThan(0.01);
+    expect(life.cast.bear.state.pose).toBe('nap');
+    for (const [i, p] of life.cast.parts.pikas.entries()) expect(dist({ x: p.m.root.position.x, z: p.m.root.position.z }, L.PICNIC.nap[i])).toBeLessThan(0.01);
+    life.cast.gather(null);
+    life.update(FPS, 5, { x: -3, z: -30 }, null, null);
+    expect(life.cast.bear.state.pose).not.toBe('nap');
+    life.dispose();
+  });
+});
+
+// A bare-bones story host: a record in memory, items, toasts and a cat. The real host (src/placestory/host.js) has its own tests; this runs the story's own rules through a whole telling.
+function fakeHost({ rec = { step: 0, done: 0, flags: 0, keeps: 0, best: [0, 0, 0, 0], time: [0, 0, 0, 0], slot: [0, 0, 0, 0, 0, 0, 0, 0] }, life = null } = {}) {
+  const scene = new THREE.Scene();
+  const cat = new THREE.Object3D();
+  cat.position.set(P.GRANITE_SPAWN.x, 3, P.GRANITE_SPAWN.z);
+  const out = { toasts: [], items: new Map(), held: null, finished: 0 };
+  const host = {
+    scene, cat, ground: G, areaData: {}, reducedMotion: false, resumed: false,
+    session: { cat, areaLife: life, carry: null },
+    walk: { audio: { chime() {}, trill() {} } },
+    record: () => rec,
+    step: () => rec.step, isDone: () => !!rec.done,
+    advance: (n) => { rec.step = Math.max(rec.step, n); return true; },
+    finish: () => { rec.done = 1; out.finished += 1; return true; },
+    setFlags: (f) => { rec.flags |= f; return true; }, hasFlags: (f) => (rec.flags & f) === f,
+    setSlot: (i, v) => { rec.slot[i] = v; return true; }, slot: (i) => rec.slot[i] ?? 0,
+    keep: () => true, say: (t) => { out.toasts.push(t); },
+    add: (o) => { scene.add(o); return o; },
+    addItem: ({ id, x, z }) => { out.items.set(id, { x, z }); return true; },
+    removeItem: (id) => { out.items.delete(id); if (out.held === id) out.held = null; },
+    holding: () => out.held, hold: (id) => { out.held = id; return true; },
+    addPerch() {}, addCollider() {},
+  };
+  return { host, out, rec, cat, scene };
+}
+const standAt = (t, p) => t.cat.position.set(p.x, G.y(p.x, p.z), p.z);
+const take = (t, id) => { t.out.held = id; standAt(t, t.out.items.get(id)); };
+const press = (t, live, p) => { standAt(t, p); const line = live.prompt(t.cat.position); if (line) live.interact(); return line; };
+
+describe('Granite Valley story: a scripted run tells all four stages', () => {
+  it('finishes One Quiet Nap: the latch, the hay, the fish, the picnic; saved only as step, flags and slots, paid once', () => {
+    const { life } = makeLife();
+    const t = fakeHost({ life });
+    const live = story.story.start(t.host);
+    const tick = (secs) => { for (let i = 0; i < Math.round(secs / FPS); i++) { life.update(FPS, i * FPS, t.cat.position, null, null); live.update(FPS, i * FPS, t.cat.position); } };
+    // stage 1: she lifts the latch with the life's own button, and Nib runs off with the jar
+    expect(live.cue().key).toBe('1.latch');
+    standAt(t, { x: -20.4, z: 11.2 });
+    expect(life.promptAt(t.cat.position)).toBe('Lift the latch');
+    life.interact();
+    tick(4);
+    expect(t.rec.step).toBe(1);
+    expect(t.out.toasts.at(-1)).toMatch(/Nib runs off with the jar/);
+    // stage 2: three bundles from the nap rock to the pikas' own box
+    expect([...t.out.items.keys()].sort()).toEqual(['hay0', 'hay1', 'hay2']);
+    for (let i = 0; i < 3; i++) {
+      expect(live.cue().take.length).toBe(3 - i);
+      take(t, `hay${i}`);
+      expect(press(t, live, SL.HAY_BOX)).toBe('E — put the hay in the pikas\' box');
+    }
+    expect(t.rec.step).toBe(2);
+    expect(t.out.items.has('hay0')).toBe(false);
+    // stage 3: the ripples (each rise is answered), then the basket, then supper
+    expect(live.cue().key).toMatch(/^3\.ripples/);
+    for (const r of SL.RIPPLES) { standAt(t, r); live.update(FPS, 0, t.cat.position); }
+    expect(SR.rippleCount(live.state)).toBe(3);
+    expect(live.cue().key).toBe('3.basket');
+    expect(t.out.items.has('basket')).toBe(true);
+    take(t, 'basket');
+    expect(live.cue().key).toBe('3.supper');
+    expect(press(t, live, SL.SUPPER)).toBe('E — set the basket down for supper');
+    expect(t.rec.step).toBe(3);
+    expect(t.out.items.size).toBe(0);
+    // stage 4: the climb, the rope (it sticks once; she may tug it), the picnic with the glow, the nap, the postcard
+    expect(live.cue().key).toBe('4.climb');
+    t.cat.position.set(SL.LOOKOUT.x, 7, SL.LOOKOUT.z);
+    tick(1);
+    expect(live.cue().key).toBe('4.rope');
+    let tugged = false, glowCue = 0;
+    for (let i = 0; i < 30 * 40 && t.rec.step < 4; i++) {
+      life.update(FPS, i * FPS, t.cat.position, null, null); live.update(FPS, i * FPS, t.cat.position);
+      const line = live.prompt({ x: SL.ROPE.x, z: SL.ROPE.z });
+      if (line) { expect(line).toBe('E — give the rope a tug'); live.interact(); tugged = true; }
+      if (t.scene.getObjectByName('granite-story:picnic')) { glowCue += 1; expect(live.cue(), 'no Pillar while the glow plays').toBeNull(); }
+    }
+    expect(tugged).toBe(true);
+    expect(glowCue).toBeGreaterThan(30 * 8);
+    expect(t.rec.step).toBe(4);
+    expect(t.rec.done).toBe(1);
+    expect(t.out.finished).toBe(1);
+    expect(t.rec.flags).toBe(SR.FLAG.LATCH | SR.FLAG.HAY | SR.FLAG.SUPPER | SR.FLAG.PICNIC);
+    expect(t.out.toasts.slice(-2)).toEqual([...POSTCARD_LINES]);
+    expect(t.out.toasts.slice(0, -2).join(' ')).not.toMatch(/\b(eats?|ate|fed|feeds?)\b/i); // (the postcard's own last two lines say never to feed one)
+    expect(live.cue()).toBeNull(); // told: nothing more to ask
+    live.dispose();
+    life.dispose();
+  });
+  it('picks a half-told story up where it stood: bundles already in stay in, and a caught basket is laid again', () => {
+    const a = fakeHost({ rec: { step: 1, done: 0, flags: SR.FLAG.LATCH, keeps: 0, best: [0, 0, 0, 0], time: [0, 0, 0, 0], slot: [0b101, 0, 0, 0, 0, 0, 0, 0] } });
+    story.story.start(a.host);
+    expect([...a.out.items.keys()]).toEqual(['hay1']);
+    const b = fakeHost({ rec: { step: 2, done: 0, flags: 3, keeps: 0, best: [0, 0, 0, 0], time: [0, 0, 0, 0], slot: [0b111, 0b111, 1, 0, 0, 0, 0, 0] } });
+    story.story.start(b.host);
+    expect([...b.out.items.keys()]).toEqual(['basket']);
+  });
+  it('is never stuck: a rope never tugged still lets the picnic come', () => {
+    const { life } = makeLife();
+    const t = fakeHost({ rec: { step: 3, done: 0, flags: 7, keeps: 0, best: [0, 0, 0, 0], time: [0, 0, 0, 0], slot: [7, 7, 1, 0, 0, 0, 0, 0] }, life });
+    const live = story.story.start(t.host);
+    t.cat.position.set(SL.LOOKOUT.x, 7, SL.LOOKOUT.z);
+    for (let i = 0; i < 30 * 40 && t.rec.step < 4; i++) { life.update(FPS, i * FPS, t.cat.position, null, null); live.update(FPS, i * FPS, t.cat.position); }
+    expect(t.rec.step).toBe(4);
+    live.dispose(); life.dispose();
+  });
+  it('gives each stage a cue from the shared marks only (a place to reach, a caller, a Twinkle on each thing to take) and none once told or while the glow plays', () => {
+    const base = { holding: null, atLookout: false, rope: false, glow: false };
+    const st = (step, extra = {}) => ({ step, flags: 0, hay: 0, ripples: 0, caught: false, ...extra });
+    expect(graniteCue(st(0), base).goal).toEqual(SL.LATCH);
+    expect(graniteCue(st(1), base).take).toHaveLength(3);
+    expect(graniteCue(st(1, { hay: 1 }), base).take).toHaveLength(2);
+    expect(graniteCue(st(1), { ...base, holding: 'hay1' }).goal).toEqual(SL.HAY_BOX);
+    expect(graniteCue(st(2), base).goal).toEqual(SL.RIPPLES[0]);
+    expect(graniteCue(st(2, { ripples: 3, caught: true }), base).take[0].id).toBe('basket');
+    expect(graniteCue(st(3), base).goal).toEqual(SL.LOOKOUT);
+    expect(graniteCue(st(3), { ...base, atLookout: true }).goal).toEqual(SL.ROPE);
+    expect(graniteCue(st(3), { ...base, glow: true })).toBeNull();
+    expect(graniteCue(st(4), base)).toBeNull();
+    expect(storySrc('cue')).not.toMatch(/pillar\(|twinkle\(|callRings\(/); // the shared marks are cuestory.js's: this file only says what is wanted
+  });
+});
+
+describe('Granite Valley story: the seams (register, card, jobs, save)', () => {
+  it('is in the story register with no wear item and no new save key, and has a card with a title, a hook and an end', () => {
+    expect(PLACE_STORIES.granite.wear).toBeUndefined();
+    expect(PLACE_STORIES.granite.module).toBe('src/placestory/granite/index.js');
+    expect(PLACE_STORIES.granite.quiet).toEqual(['granite-hay']);
+    const c = STORY_CARDS.granite;
+    expect(c.title).toBe('One Quiet Nap');
+    expect(c.preview.length).toBeGreaterThan(20);
+    expect(c.soFar({ step: 3, flags: 0, slot: [] }).length).toBeLessThanOrEqual(3);
+    expect(c.done.length).toBeGreaterThanOrEqual(2);
+  });
+  it('reads and writes only step, flags and three slots (no new field, nothing but the host)', () => {
+    expect(SR.readState({ step: 9, flags: 99, slot: [255, 255, 7] })).toEqual({ step: 4, flags: 99, hay: 7, ripples: 7, caught: false });
+    expect(SR.slotsOf({ hay: 5, ripples: 2, caught: true })).toEqual([5, 2, 1]);
+    expect(storySrc('index')).not.toMatch(/localStorage|saveState|progression|\.walks\b|STORY_PLACE/);
+    expect(storySrc('rules')).not.toMatch(/from 'three'|Date\.now\(|performance\.now\(|Math\.random\(/);
+  });
+  it('has three jobs, one per design row (Snack Safe, Fish Supper, Hay Day), each 3 to 5 steps that validate, the ripples different on different days', async () => {
+    const { loadPlace, RECIPES_BY_PLACE } = await import('../src/jobs/places/registry.js');
+    const { validateJob } = await import('../src/jobs/recipe.js');
+    expect(await loadPlace('granite')).toBe(true);
+    const recipes = RECIPES_BY_PLACE.granite;
+    expect(recipes.map((r) => r.id)).toEqual(['granite-snack', 'granite-fish', 'granite-hay']);
+    for (const r of recipes) { expect(validateJob(r), r.id).toEqual([]); for (const sd of [0, 1, 2, 3, 99]) if (r.resolve) expect(validateJob(r.resolve(sd)), `${r.id} ${sd}`).toEqual([]); }
+    expect(recipes[0].steps.map((s) => s.kind)).toEqual(['listen', 'follow', 'carry', 'carry']);
+    expect(recipes[1].steps.map((s) => s.kind)).toEqual(['listen', 'search', 'carry', 'carry']);
+    expect(recipes[2].steps.map((s) => s.kind)).toEqual(['listen', 'sneak', 'carry', 'carry']);
+    expect(new Set([0, 1, 2, 3, 4, 5].map((sd) => JSON.stringify(recipes[1].resolve(sd).steps[1].items))).size).toBeGreaterThan(1);
   });
 });

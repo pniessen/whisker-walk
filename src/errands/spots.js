@@ -58,6 +58,8 @@ export const ERRAND_SPOTS = Object.freeze({
   snowville: { race: flag(-5.5, 7.5), hop: hop(15, -9, [[16.6, -12, 0], [19.2, -14, 0], [21.8, -16, 0], [24.4, -18, 0], [27, -20, 0]]), sniff: sniff(20, 14), brave: brave(-17, -6, -24, -9, 'edge'), lend: parcel(20, 20, 'snowville:tilly', -8, 20) },
   // Sunset Savanna (?savanna=1): the race flag on the open plain, the hop up the kopje's three rocks, and the butterfly in the tall grass (its prey is a butterfly)
   savanna: { race: flag(14, 28), hop: hop(-17, -15, [[-27.21, -23.79, 0.8], [-28, -26, 1.6], [-30.1, -25.4, 2.4], [-30, -20.5, 0], [-25, -19, 0]]), stalk: stalk(33, 33, 42, 34, 'butterfly') },
+  // Granite Valley (?granite=1): the race flag in the open meadow, the hop over two of the stones at the wall's foot, and the butterfly in the meadow flowers (its prey is a butterfly)
+  granite: { race: flag(2, 10), hop: hop(-20, -23, [[-12, -32.5, 1.2], [-3, -24, 0], [6, -31.5, 1.4], [12, -26, 0], [18, -21, 0]]), stalk: stalk(30, 10, 36, 5, 'butterfly') },
   venice: { race: flag(-28, 12.5), hop: hop(-15, 24, [[-10, 24, 0], [-5, 24, 0], [5, 24, 0], [15, 24, 0], [20, 24, 0]]), sniff: sniff(26, -8), lend: parcel(20, 12.5, 'baker', 16.9, -17) },
 });
 
