@@ -2,7 +2,7 @@
 // places (reachable, clear, inside the Reef), the walk's life (the steps in order, the bandana given once with the paws, every way a walk can end), the save
 // seams against hostile payloads (the sanitiser, the merge, the bandana's ownership) and the words in both sets. Both Reef stages (the Sealab and the galleon)
 // load together, so nothing here assumes the other stage's regions are absent.
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, beforeEach, afterAll } from 'vitest';
 import * as THREE from 'three';
 import { stubCanvasDocument } from './helpers/canvas.js';
 import { withOffWords, bannedIn } from './helpers/offwords.js';
@@ -18,6 +18,7 @@ import { OUTFIT_IDS, sameWear } from '../src/outfits.js';
 import { createDiscoveryLog, AWARDS } from '../src/discoveries.js';
 import { buildCat } from '../src/cat/model.js';
 import { readSource } from './helpers/readsrc.js';
+import { setCuesForced } from '../src/cues.js';
 
 stubCanvasDocument();
 useSaveTools({ CATALOG, sanitizeSave, mergeColony, mergeUsage, sanitizeMarks, MARK_AREAS, CUSTOM_IDS, CUSTOM_BASE, CUSTOM_MAX, OUTFIT_IDS, sameWear, mergeJobs });
@@ -296,6 +297,70 @@ describe('the save seams, hostile payloads', () => {
     cat.traverse((o) => { if (o.isMesh) a++; }); bare.traverse((o) => { if (o.isMesh) b++; });
     expect(a - b).toBe(2);
     expect(CATALOG.accessories.piratebandana.slot).not.toBe('head');
+  });
+});
+
+// ---- (f) cue marks (behind ?cues=1) -----------------------------------------------------------------------------------------------------------
+describe('(f) cue marks on the hunt (behind ?cues=1)', () => {
+  beforeEach(() => setCuesForced(true));
+  afterAll(() => setCuesForced(null));
+
+  it('the map has a Twinkle until taken', () => {
+    const w = walk(0);
+    let mark = w.scene.getObjectByName('cue:twinkle');
+    expect(mark, 'map mark at start').toBeTruthy();
+    expect([mark.position.x, mark.position.z]).toEqual([W.MAP_SPOT.x, W.MAP_SPOT.z]);
+    go(w, W.MAP_SPOT);
+    // Note: the mark is disposed but still in scene until cleanup; updateCueMarks() removes it on next call
+    w.at(W.MAP_SPOT.x, W.MAP_SPOT.z); // trigger another update to refresh marks
+    const marks = w.scene.children.filter((o) => o.name === 'cue:twinkle' && Math.hypot(o.position.x - W.MAP_SPOT.x, o.position.z - W.MAP_SPOT.z) < 0.1);
+    expect(marks.length, 'map mark gone after taking map').toBe(0);
+  });
+  it('each clue has a Twinkle until taken, in order', () => {
+    const w = walk(1); // map already taken
+    for (let i = 0; i < 3; i++) {
+      const c = W.WRECK_CLUES[i];
+      const mark = w.scene.children.find((o) => o.name === 'cue:twinkle' && Math.hypot(o.position.x - c.x, o.position.z - c.z) < 0.1);
+      expect(mark, `clue ${i} has a mark`).toBeTruthy();
+      go(w, c);
+    }
+    // Verify all clue marks are gone
+    w.at(W.WRECK_CLUES[0].x, W.WRECK_CLUES[0].z);
+    for (const c of W.WRECK_CLUES) {
+      const marks = w.scene.children.filter((o) => o.name === 'cue:twinkle' && Math.hypot(o.position.x - c.x, o.position.z - c.z) < 0.1);
+      expect(marks.length, `clue at ${c.id} mark gone`).toBe(0);
+    }
+  });
+  it('the chest has a Twinkle once the third clue is in', () => {
+    const w = walk(7); // first two clues in
+    let mark = w.scene.children.find((o) => o.name === 'cue:twinkle' && Math.hypot(o.position.x - W.CHEST_SPOT.x, o.position.z - W.CHEST_SPOT.z) < 0.1);
+    expect(mark, 'no chest mark before third clue').toBeUndefined();
+    go(w, W.WRECK_CLUES[2]);
+    w.at(W.WRECK_CLUES[2].x, W.WRECK_CLUES[2].z);
+    mark = w.scene.children.find((o) => o.name === 'cue:twinkle' && Math.hypot(o.position.x - W.CHEST_SPOT.x, o.position.z - W.CHEST_SPOT.z) < 0.1);
+    expect(mark, 'chest has a mark after third clue').toBeTruthy();
+    go(w, W.CHEST_SPOT);
+    w.at(W.CHEST_SPOT.x, W.CHEST_SPOT.z);
+    mark = w.scene.children.find((o) => o.name === 'cue:twinkle' && Math.hypot(o.position.x - W.CHEST_SPOT.x, o.position.z - W.CHEST_SPOT.z) < 0.1);
+    expect(mark, 'no twinkle after chest taken').toBeUndefined();
+  });
+  it('the goal Pillar points at the next step', () => {
+    const w = walk(0);
+    const mapGoal = H.nextGoal({ wreck: 0 });
+    let pillar = w.scene.getObjectByName('cue:pillar');
+    expect(pillar, 'map goal has a pillar').toBeTruthy();
+    expect([pillar.position.x, pillar.position.z]).toEqual([mapGoal.x, mapGoal.z]);
+    go(w, W.MAP_SPOT);
+    const clue0Goal = H.nextGoal({ wreck: 1 });
+    pillar = w.scene.getObjectByName('cue:pillar');
+    expect([pillar.position.x, pillar.position.z]).toEqual([clue0Goal.x, clue0Goal.z]);
+    for (let i = 0; i < 3; i++) go(w, W.WRECK_CLUES[i]);
+    const chestGoal = H.nextGoal({ wreck: 15 });
+    pillar = w.scene.getObjectByName('cue:pillar');
+    expect([pillar.position.x, pillar.position.z]).toEqual([chestGoal.x, chestGoal.z]);
+    go(w, W.CHEST_SPOT);
+    pillar = w.scene.getObjectByName('cue:pillar');
+    expect(pillar, 'no pillar at the end').toBeUndefined();
   });
 });
 
