@@ -101,7 +101,7 @@ export function createWalkMap(deps) {
   function fetchCards() {
     if (cards || fetching) return;
     fetching = true;
-    (deps.cards ?? (() => import('./card.js')))().then(
+    (deps.cards ?? (() => import('./card.js').then((m) => m.rowsReady.then(() => m))))().then(
       (m) => { cards = m; m.keepFocus(stopsEl, doc, dressStops); paintCard(); loop.invalidate(); },
       (err) => { console.warn('Whisker Walk: the map cards could not load', err); if (cardId) setList(true); },
     ).finally(() => { fetching = false; });

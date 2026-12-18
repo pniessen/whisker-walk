@@ -507,6 +507,23 @@
       "budget": "area",
       "flag": null,
       "gate": null,
+      "id": "savanna",
+      "jobs": null,
+      "map": null,
+      "modules": [
+        "src/world/savanna.js"
+      ],
+      "nameKey": null,
+      "region": null,
+      "storyPlace": false,
+      "storyRecord": null,
+      "walksKey": "savanna"
+    },
+
+    {
+      "budget": "area",
+      "flag": null,
+      "gate": null,
       "id": "seaside",
       "jobs": "src/jobs/places/seaside.js",
       "map": {

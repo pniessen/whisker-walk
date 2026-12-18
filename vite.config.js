@@ -182,7 +182,8 @@ export default defineConfig(({ command, mode }) => ({
     dir: '.',
     include: ['test/**/*.test.js', 'src/family/private/test/**/*.test.js'],
     // The tests that pin the family's game install the family's set first (test/setup/familywords.js).
-    setupFiles: ['./test/setup/familywords.js'],
+    // Every place's job rows and words are in before a test starts (test/setup/jobrows.js).
+    setupFiles: ['./test/setup/familywords.js', './test/setup/jobrows.js'],
     // Vitest's default is 5000ms per test, and the visual pass outgrew it.
     // Two files now do real work rather than arithmetic:
     //

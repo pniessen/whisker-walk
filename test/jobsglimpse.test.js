@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import './helpers/jobtools.js'; // the skip hint's words come through the jobs chunk's injected phrase()
 import { createGlimpse } from '../src/jobs/glimpse.js';
 import { createGlimpseLive } from '../src/jobs/glimpselive.js';
@@ -340,5 +340,30 @@ describe('the live glimpse', () => {
     expect(hud.querySelector('#hud-preview-frame')).toBeTruthy();
     g.update(2.0); // 5 s: done
     expect(hud.querySelector('#hud-preview-frame')).toBeNull();
+  });
+});
+
+describe('the preview frame chunk that fails to load', () => {
+  it('is noted and the glimpse runs on: no unhandled rejection, and the closer still runs', async () => {
+    vi.resetModules();
+    vi.doMock('../src/jobs/previewframe.js', () => { throw new Error('offline: the frame chunk did not load'); });
+    const { loadPreviewFrame } = await import('../src/jobs/jobtext.js');
+    const { diagnostics } = await import('../src/diagnostics.js');
+    const unhandled = [];
+    const onUnhandled = (reason) => { unhandled.push(reason); };
+    process.on('unhandledRejection', onUnhandled);
+    try {
+      const hud = new FakeEl('div');
+      const close = loadPreviewFrame(hud, 'Test Story', true, false);
+      await new Promise((r) => setTimeout(r, 20)); // let the failed import settle
+      expect(() => close()).not.toThrow();
+      expect(unhandled).toEqual([]);
+      expect(diagnostics.entries().some((e) => e.kind === 'ui')).toBe(true);
+      expect(hud.children.length).toBe(0); // no frame drawn
+    } finally {
+      process.off('unhandledRejection', onUnhandled);
+      vi.doUnmock('../src/jobs/previewframe.js');
+      vi.resetModules();
+    }
   });
 });
