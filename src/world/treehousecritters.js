@@ -18,7 +18,8 @@ import { seasonWeights } from './treehouseseason.js';
 import * as SU from './treehousesurprise.js';
 import { createLiving } from './treehouseliving.js';
 import { createVista } from './treehousevista.js';
-import { createFest, FEST } from './treehousefest.js';
+import { FEST } from './treehousefestflag.js'; // the switch only: the festival is made by the branches stage (ST.festival, treehousestagebranches.js)
+import { ST } from './treehousestages.js';
 import { createReact, chirp, RX as RX_SLOTS } from './treehousereact.js';
 import { bus } from '../events.js';
 import { capGlow, setEvents, takeVoice, gate } from './treehousecaps.js';
@@ -296,7 +297,7 @@ export function createTreehouseCritters(/** @type {import('../types/treehousecri
   const vista = createVista(ctx, { rung, reducedMotion, hash01, dotTexture, chime: (/** @type {number} */ i) => chimeNote(audio, 40 + i, living.pitch) }); // beauty pass 7: photogenic vistas and the golden moment (treehousevista.js)
 
   const hear = { owl: { hear: -1 } };
-  const fest = FEST.on && !tier?.bare ? createFest(ctx, { rung, reducedMotion, season, dotTexture, tea: ctx.tea ?? hash01(ctx.roomSeed ?? 0, 91) < 0.3, busy: () => sur.active, voice: { chime: (/** @type {number} */ k, /** @type {number} */ p) => chimeNote(audio, k, living.pitch * p), bird: (/** @type {number} */ k) => chirp(audio, 1900 + 140 * (k % 4), 3, 160, 0.08, 0.008), squirrel: (/** @type {number} */ k) => chirp(audio, 1300 - 60 * (k % 3), 4, -40, 0.045, 0.006), tap: (/** @type {number} */ k) => tapNote(audio, k), tok: (/** @type {number} */ k) => tokNote(audio, k), rustle: () => rustleNote(audio), rope: (/** @type {number} */ k) => ropeNote(audio, k), glow: (/** @type {number} */ k) => glowNote(audio, k) } }) : null; // beauty pass 11: the date's season and festivals, surprises and story props (treehousefest.js; nothing on the bare rung)
+  const fest = FEST.on && !tier?.bare ? (ST.festival?.create(ctx, { rung, reducedMotion, season, dotTexture, tea: ctx.tea ?? hash01(ctx.roomSeed ?? 0, 91) < 0.3, busy: () => sur.active, voice: { chime: (/** @type {number} */ k, /** @type {number} */ p) => chimeNote(audio, k, living.pitch * p), bird: (/** @type {number} */ k) => chirp(audio, 1900 + 140 * (k % 4), 3, 160, 0.08, 0.008), squirrel: (/** @type {number} */ k) => chirp(audio, 1300 - 60 * (k % 3), 4, -40, 0.045, 0.006), tap: (/** @type {number} */ k) => tapNote(audio, k), tok: (/** @type {number} */ k) => tokNote(audio, k), rustle: () => rustleNote(audio), rope: (/** @type {number} */ k) => ropeNote(audio, k), glow: (/** @type {number} */ k) => glowNote(audio, k) } }) ?? null) : null; // beauty pass 11: the date's season and festivals, surprises and story props (treehousefest.js; nothing on the bare rung)
   const react = createReact({ rung, motion: !reducedMotion, sky: scene.getObjectByName('treehouse:leaves')?.material?.userData?.sky ?? null, owl: hear.owl, squirrels: living.ears, nearBridge,
     voice: { chime: (k, p) => chimeNote(audio, k, living.pitch * p), bird: (k) => chirp(audio, 1900 + 140 * (k % 4), 3, 160, 0.08, 0.008), squirrel: (k) => chirp(audio, 1300 - 60 * (k % 3), 4, -40, 0.045, 0.006), tap: (k) => tapNote(audio, k), tok: (k) => tokNote(audio, k), rustle: () => rustleNote(audio), rope: (k) => ropeNote(audio, k) } });
   const offRx = [bus.on('tip:did', (/** @type {{ id?: string } | null | undefined} */ e) => { if (e && e.id === 'call') { react.meow(); fest?.meow(); } }), bus.on('pounce:land', () => react.land())];
