@@ -1,23 +1,27 @@
 import * as THREE from 'three';
-import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { colorParts, dressMesh } from './dressing.js';
+import { colorParts } from './dressing.js';
 import { withLocalUuids } from './localuuids.js';
-import { mulberry32, seedFromCode } from '../rng.js';
 
 // Park beauty pass PRK-4: a picnic blanket, basket, thermos, and kite on the
 // lawn near the bench (src/jobs/places/park.js BENCH, CHILD, LIMB points).
-// One merged noCast mesh (parkPicnic), positioned at (0, 0, 24), clear of
-// the picnic job's points by 1.2m+. The low tier drops the kite and cups.
+// The pieces are flat (they lie on the trail top), so they are returned as parts
+// for addParkBeauty() to merge into the existing parkBeauty mesh: no new mesh,
+// no new draw. The low tier drops the kite and the cups.
+// Triangle budget: 54 on the high tier, 40 on the low (the Park's triangle row was raised by 50 for it,
+// test/fixtures/area-budgets.json): blanket 18 (one base square plus eight dark checks lifted a hair above it),
+// basket 8, cloth 8, thermos 6, cups 10 (high tier), kite and tail 4 (high tier).
 
 export const PICNIC_X = 0;
 export const PICNIC_Z = 24;
+// The park's trail runs over the picnic spot at y 0.01 (pathribbon.js), so the pieces lie on it, not under it.
+const LIFT = 0.012;
 
 const TONES = {
   blanket1: 0xf5e6d3, blanket2: 0x9b6b2d, // checked pattern
   basket: 0xa0754e,
   cloth: 0xe8dcc8,
   thermos: 0xc41e3a,
-  cup1: 0xffffff, cup2: 0x4a7c59,
+  cup1: 0xffffff, cup2: 0x2f6fb3, // blue: a green cup vanished into the lawn
   kite: 0xff6b35,
   kiteTail: 0xffe66d,
 };
@@ -40,134 +44,78 @@ function kit() {
   };
 }
 
-/** @param {ReturnType<typeof kit>} k
- * @param {() => number} rnd */
-function blanket(k, rnd) {
-  // A checked blanket on the ground: alternating squares in two colors
+/** @param {ReturnType<typeof kit>} k */
+function blanket(k) {
+  // A 1.2 m checked blanket: one light base square, then the dark checks lifted just above it
   const size = 1.2;
-  const squareSize = 0.3;
-  const y = 0.0005; // just above ground
-  for (let i = 0; i < size / squareSize; i++) {
-    for (let j = 0; j < size / squareSize; j++) {
-      const isEven = (i + j) % 2 === 0;
-      const color = isEven ? TONES.blanket1 : TONES.blanket2;
-      const sx = i * squareSize - size / 2;
-      const sz = j * squareSize - size / 2;
-      k.add(
-        new THREE.PlaneGeometry(squareSize, squareSize),
-        color,
-        PICNIC_X + sx + squareSize / 2,
-        y,
-        PICNIC_Z + sz + squareSize / 2,
-        { rx: -Math.PI / 2 },
-      );
+  const check = 0.3;
+  const flat = { rx: -Math.PI / 2 };
+  k.add(new THREE.PlaneGeometry(size, size), TONES.blanket1, PICNIC_X, LIFT + 0.0005, PICNIC_Z, flat);
+  for (let i = 0; i < size / check; i++) {
+    for (let j = 0; j < size / check; j++) {
+      if ((i + j) % 2 === 0) continue;
+      const x = PICNIC_X + i * check - size / 2 + check / 2;
+      const z = PICNIC_Z + j * check - size / 2 + check / 2;
+      k.add(new THREE.PlaneGeometry(check, check), TONES.blanket2, x, LIFT + 0.0025, z, flat);
     }
   }
 }
 
 /** @param {ReturnType<typeof kit>} k */
 function basket(k) {
-  // A woven basket: very flat disc (barely above ground)
-  const basketR = 0.28;
-  const basketH = 0.015;
-  k.add(
-    new THREE.CylinderGeometry(basketR, basketR * 1.01, basketH, 8),
-    TONES.basket,
-    PICNIC_X + 0.3,
-    basketH / 2 + 0.0005,
-    PICNIC_Z - 0.3,
-  );
-
-  // Cloth draped over the basket: an even flatter disc
-  k.add(
-    new THREE.CylinderGeometry(basketR + 0.008, basketR + 0.005, 0.002, 8),
-    TONES.cloth,
-    PICNIC_X + 0.3,
-    basketH + 0.001,
-    PICNIC_Z - 0.3,
-  );
+  // A woven basket and its cloth: flat discs, barely above the ground
+  const flat = { rx: -Math.PI / 2 };
+  const x = PICNIC_X + 0.3, z = PICNIC_Z - 0.3;
+  k.add(new THREE.CircleGeometry(0.28, 8), TONES.basket, x, LIFT + 0.008, z, flat);
+  k.add(new THREE.CircleGeometry(0.288, 8), TONES.cloth, x, LIFT + 0.016, z, flat);
 }
 
 /** @param {ReturnType<typeof kit>} k */
 function drinks(k) {
-  // A thermos: very low disc
-  k.add(
-    new THREE.CylinderGeometry(0.06, 0.055, 0.025, 6),
-    TONES.thermos,
-    PICNIC_X - 0.25,
-    0.0125,
-    PICNIC_Z,
-  );
-
-  // A cup: smaller very low disc, placed nearby
-  k.add(
-    new THREE.CylinderGeometry(0.05, 0.05, 0.02, 5),
-    TONES.cup1,
-    PICNIC_X - 0.05,
-    0.01,
-    PICNIC_Z - 0.25,
-  );
-
-  // Another cup in a different color
-  k.add(
-    new THREE.CylinderGeometry(0.045, 0.05, 0.018, 5),
-    TONES.cup2,
-    PICNIC_X + 0.2,
-    0.009,
-    PICNIC_Z + 0.15,
-  );
+  // A thermos and two cups: very low flat discs
+  const flat = { rx: -Math.PI / 2 };
+  k.add(new THREE.CircleGeometry(0.06, 6), TONES.thermos, PICNIC_X - 0.25, LIFT + 0.013, PICNIC_Z, flat);
+  k.add(new THREE.CircleGeometry(0.05, 5), TONES.cup1, PICNIC_X - 0.05, LIFT + 0.01, PICNIC_Z - 0.25, flat);
+  k.add(new THREE.CircleGeometry(0.047, 5), TONES.cup2, PICNIC_X + 0.2, LIFT + 0.009, PICNIC_Z + 0.15, flat);
 }
 
-/** @param {ReturnType<typeof kit>} k
- * @param {() => number} rnd */
-function kite(k, rnd) {
-  // A kite lying folded on the grass with tail curled
-  // Main kite diamond: a plane on the ground
-  const kiteGeo = new THREE.PlaneGeometry(0.3, 0.4);
-  k.add(
-    kiteGeo,
-    TONES.kite,
-    PICNIC_X + 0.35,
-    0.004,
-    PICNIC_Z + 0.45,
-    { rx: -Math.PI / 2, rz: 0.15 }, // slightly tilted
-  );
-
-  // Kite tail: short segments that curve away
+/** @param {ReturnType<typeof kit>} k */
+function kite(k) {
+  // A kite lying folded on the grass, with two short tail pieces curling away
+  k.add(new THREE.PlaneGeometry(0.3, 0.4), TONES.kite, PICNIC_X + 0.35, LIFT + 0.004, PICNIC_Z + 0.45, { rx: -Math.PI / 2, rz: 0.15 });
   for (let i = 0; i < 2; i++) {
-    const tailLen = 0.08;
-    const tailWidth = 0.05;
     k.add(
-      new THREE.PlaneGeometry(tailWidth, tailLen),
+      new THREE.PlaneGeometry(0.05, 0.08),
       TONES.kiteTail,
       PICNIC_X + 0.35 + Math.cos(0.2 + i * 0.5) * (0.2 + i * 0.08),
-      0.003 + i * 0.0005,
+      LIFT + 0.003 + i * 0.0005,
       PICNIC_Z + 0.45 + 0.2 + Math.sin(0.2 + i * 0.5) * (i * 0.1),
       { rx: -Math.PI / 2, rz: i * 0.3 },
     );
   }
 }
 
-/** @param {THREE.Scene} scene */
-export function addParkPicnic(scene, /** @type {{ name?: string } | undefined} */ tier) {
-  const isHighTier = tier?.name !== 'low';
-  /** @type {ReturnType<typeof kit>} */
-  const k = kit();
-  const rnd = mulberry32(seedFromCode('park-picnic'));
-  const mesh = withLocalUuids('park-picnic', () => {
-    blanket(k, rnd);
+/** The picnic's coloured flat pieces for one water-quality tier, ready to merge into parkBeauty.
+ * @param {{ name?: string } | undefined} tier
+ * @return {THREE.BufferGeometry[]} */
+export function picnicParts(tier) {
+  // the geometries' uuids come from the local stream, so the area's Math.random draw count does not move
+  return withLocalUuids('park-picnic', () => {
+    const k = kit();
+    blanket(k);
     basket(k);
     drinks(k);
-    if (isHighTier) kite(k, rnd);
-    const m = dressMesh([mergeGeometries(k.parts, false)], {
-      name: 'parkPicnic',
-      side: THREE.FrontSide,
-      roughness: 0.85,
-    });
-    m.userData.noCast = true;
-    return m;
+    if (tier?.name !== 'low') kite(k);
+    return k.parts;
   });
-  for (const p of k.parts) p.dispose();
-  scene.add(mesh);
-  return mesh;
+}
+
+/** Triangles the picnic adds on a tier (a test helper, and the number the Park's pins are read against).
+ * @param {{ name?: string } | undefined} tier */
+export function picnicTriangles(tier) {
+  const parts = picnicParts(tier);
+  let n = 0;
+  for (const g of parts) n += g.attributes.position.count / 3;
+  for (const g of parts) g.dispose();
+  return n;
 }

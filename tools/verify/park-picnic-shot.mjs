@@ -1,8 +1,8 @@
 // Photographs the PRK-4 picnic scene, before and after, into tools/verify/park-picnic-pics/ (gitignored):
 // <size>-<noon|low>-<before|after>/{picnic,path}.png at 1280x800 and 390x844.
 //
-// For "before" shots: comment out addParkPicnic() in src/world/park.js line 433
-// For "after" shots: restore addParkPicnic() in src/world/park.js line 433
+// The picnic is folded into the parkBeauty mesh by park.js (picnicParts()): to take "before" shots,
+// check out the pre-fold commit (its picnic is its own mesh); "after" shots are the current tree.
 //
 //   node tools/verify/park-picnic-shot.mjs [--port 5438]
 import { spawn, spawnSync } from 'node:child_process';
