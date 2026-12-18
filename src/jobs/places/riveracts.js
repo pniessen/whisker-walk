@@ -161,7 +161,7 @@ function makeMother(/** @type {JobActorCtx} */ actorCtx, /** @type {PlaceOpts} *
 }
 
 // ---- the duckling -------------------------------------------------------------------------------------------------------
-// opts: { at, yaw, hidden (out of sight until it is shown: show / call / walkTo) }. It paddles when it moves (a quick bob and a tilt side to side) and bobs gently when it stops.
+// opts: { at, yaw, hidden (out of sight until it is shown: show / call / walkTo), wait (seconds to sit visible before moving) }. It paddles when it moves (a quick bob and a tilt side to side) and bobs gently when it stops.
 function makeDuckling(/** @type {JobActorCtx} */ actorCtx, /** @type {PlaceOpts} */ opts, /** @type {JobKit} */ k) {
   const at = opts.at ?? { x: 0, z: 0 };
   const group = new THREE.Group();
@@ -183,6 +183,7 @@ function makeDuckling(/** @type {JobActorCtx} */ actorCtx, /** @type {PlaceOpts}
   let shown = !opts.hidden, t = 0, callT = 0, disposed = false;
   group.visible = shown;
   const show = () => { shown = true; group.visible = true; };
+  let waiting = false, wait = Number(opts.wait) || 0; // `wait`: it sits in the reeds, seen, before it starts paddling
   const actor = {
     group, voice: 'squeak', type: 'duckling',
     get moving() { return m.moving; },
@@ -190,7 +191,7 @@ function makeDuckling(/** @type {JobActorCtx} */ actorCtx, /** @type {PlaceOpts}
     show,
     lookAt(/** @type {JobPoint} */ q) { if (q) m.faceTo(q); },
     faceTo(/** @type {JobPoint} */ q) { if (q) m.faceTo(q); },
-    walkTo(/** @type {WalkTarget} */ q, speed = 1.4) { show(); m.dest = { x: q.x, z: q.z }; m.speed = speed; },
+    walkTo(/** @type {WalkTarget} */ q, speed = 1.4) { if (wait > 0 && !waiting) { show(); waiting = true; return; } show(); m.dest = { x: q.x, z: q.z }; m.speed = speed; },
     sit() { m.dest = null; },
     call() { show(); callT = 0.6; k?.cues?.play('squeak', { x: p.x, z: p.z }, { loop: false, volume: 0.8 }); },
     act(/** @type {string} */ a) { if (a === 'call' || a === 'hop') actor.call(); },
@@ -199,6 +200,10 @@ function makeDuckling(/** @type {JobActorCtx} */ actorCtx, /** @type {PlaceOpts}
       if (disposed) return;
       t += dt;
       callT = Math.max(0, callT - dt);
+      if (waiting) {
+        if ((wait -= dt) > 0) return;
+        waiting = false;
+      }
       m.step(dt);
       if (reduced) { body.position.y = DUCKLING_LIFT; body.rotation.z = 0; return; }
       const swimming = wetAt(p.x, p.z);

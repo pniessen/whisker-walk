@@ -759,13 +759,13 @@ function buildPlan(/** @type {THREE.Scene} */ scene, /** @type {ReturnType<typeo
       boxes: T.boxes, // the blanket fort and the laundry basket she can sit in (the `sits` goal)
       perches: plan.perches.map((/** @type {object} */ p) => ({ ...p })), // the knock-over pieces' tops (step 2, D4)
       tippables: [],
+      danglers: [],
       groundBounce: HOUSE_GROUND_BOUNCE,
       skyDusk: HOUSE_SKY_DUSK,
       duskLight: HOUSE_DUSK_LIGHT,
       strays: !!P.strayHomes?.length, strayCap: P.strayHomes?.length ?? 0, strayHomes: P.strayHomes ?? [], // none indoors (U12), but a plan may home a few in its yard
       traversal: plan.traversal, // the climbs, drops, leaps and the plank up the furniture (step 2, D2)
-      // the camera keeps out of the floors, not the furniture tops (step 2, Task 3): a bookcase's
-      // end would snap the view in from metres out. Tall pieces fade; walls sink.
+      // the camera keeps out of the floors, not the furniture tops (step 2, Task 3): tall pieces fade; walls sink
       cameraGround: floor,
       house: {
         levels: plan.levels,

@@ -4,6 +4,8 @@ import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import * as THREE from 'three';
 import { nextStep, stepDue, walkStep, ROLE_GOAL, SAY_ROLES, shownName, PICK_ROLES } from '../src/catrole.js';
 import { setLongDryForced } from '../src/longdryflag.js';
+import { setRoleQuestsForced } from '../src/rolequestflag.js';
+import { earnRole } from '../src/catrolewrites.js';
 import { ownRoleStep, ownPickable, roleField, ownRole } from '../src/customcats.js';
 import { createProgression, sanitizeSave } from '../src/progression.js';
 import { rankWord, wordRule } from '../src/wordset.js';
@@ -113,6 +115,24 @@ describe('picking a role', () => {
     p.state.clanPick.mine = null;
     expect(ownRole(p.state).role).toBe('deputy');
     expect(setRole(p, p.state, id, 'deputy')).toBe(false); // no change
+  });
+  it('with role quests on, no walk-count pick is taken for any of the five, and a held role still switches', () => {
+    setRoleQuestsForced(true);
+    try {
+      const { p, id } = made(40, { clanPick: { mine: 'woods', partner: null, partnerId: null } });
+      p.state.clan.adopted = true; // every walk and group fact holds: the walk count alone would offer all five
+      expect(ownPickable(p.state)).toEqual([]);
+      for (const role of PICK_ROLES) expect(setRole(p, p.state, id, role)).toBe(false);
+      expect(ownRole(p.state).role).toBe('warrior');
+      // a role she holds from a finished quest (earnRole is what the quest's ceremony writes): worn, taken off, worn again
+      expect(earnRole(p.state, id, 'elder')).toBe(true);
+      expect(ownRole(p.state).role).toBe('elder');
+      expect(setRole(p, p.state, id, null)).toBe(true);
+      expect(ownRole(p.state).role).toBe('warrior');
+      expect(setRole(p, p.state, id, 'elder')).toBe(true);
+      expect(ownRole(p.state).role).toBe('elder');
+      expect(setRole(p, p.state, id, 'leader')).toBe(false); // not held, not offered
+    } finally { setRoleQuestsForced(null); }
   });
   it('a stem is a position in the closed list; junk is refused', () => {
     const { p, id } = made(0);

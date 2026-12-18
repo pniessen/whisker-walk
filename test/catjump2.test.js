@@ -2,7 +2,7 @@ import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import * as THREE from 'three';
 import { buildCat } from '../src/cat/model.js';
 import { animateCat, setJumpPose } from '../src/cat/animator.js';
-import { poseJump, AIR, LAND, HIGH, LONG, DROP, at, jumpKind, JUMP_KIND, PARTNER_JUMP } from '../src/cat/jumppose.js';
+import { poseJump, AIR, LAND, HIGH, LONG, DROP, EDGE, lookOverEdge, at, jumpKind, JUMP_KIND, PARTNER_JUMP } from '../src/cat/jumppose.js';
 import { jumpProgress, partnerJump, loadJumpPoses } from '../src/game/jumpclock.js';
 import { BASE_POUNCE_ARC, POUNCE_HOP_TIME, BASE_POUNCE_HOP } from '../src/player.js';
 import { climbArc } from '../src/climbarc.js';
@@ -269,5 +269,46 @@ describe("a partner's jump (co-walk, remote and couch cats: game/jumpclock.js pa
     const held = buildCat('calico');
     animateCat(held, 'pounce', 1.3, 0, false);
     expect(fingerprintCat(cat)).not.toEqual(fingerprintCat(held));
+  });
+});
+
+describe('the look over the edge (cat motion round 3, look only)', () => {
+  it('has valid curves for head, paw and tail changes', () => {
+    for (const [name, keys] of Object.entries(EDGE)) {
+      if (!Array.isArray(keys)) continue;
+      for (const [x, y] of keys) expect(at(keys, x), `EDGE.${name}`).toBeCloseTo(y, 12);
+      for (let i = 0; i + 1 < keys.length; i++) {
+        const lo = Math.min(keys[i][1], keys[i + 1][1]), hi = Math.max(keys[i][1], keys[i + 1][1]);
+        for (let s = 0; s <= 1; s += 0.1) {
+          const v = at(keys, keys[i][0] + s * (keys[i + 1][0] - keys[i][0]));
+          expect(v, `EDGE.${name}`).toBeGreaterThanOrEqual(lo - 1e-12);
+          expect(v, `EDGE.${name}`).toBeLessThanOrEqual(hi + 1e-12);
+        }
+      }
+    }
+  });
+  it('envelopes to zero at the start and end of the crouch', () => {
+    const cat = buildCat('tabby');
+    cat.userData.lookOverEdgeShow = true;
+    cat.userData.parts.head.updateMatrixWorld(true);
+    const headStart = new THREE.Vector3().copy(cat.userData.parts.head.position);
+    lookOverEdge(cat, 0, false);
+    expect(cat.userData.parts.head.position).toEqual(headStart);
+    cat.userData.parts.head.updateMatrixWorld(true);
+    const headEnd = new THREE.Vector3().copy(cat.userData.parts.head.position);
+    lookOverEdge(cat, 1, false);
+    expect(cat.userData.parts.head.position.x).toBeCloseTo(headEnd.x, 5);
+    expect(cat.userData.parts.head.position.y).toBeCloseTo(headEnd.y, 5);
+  });
+  it('does nothing without the look flag or when reduced motion', () => {
+    const cat = buildCat('tabby');
+    cat.userData.lookOverEdgeShow = false;
+    cat.userData.parts.head.updateMatrixWorld(true);
+    const headBefore = new THREE.Vector3().copy(cat.userData.parts.head.position);
+    lookOverEdge(cat, 0.5, false);
+    expect(cat.userData.parts.head.position).toEqual(headBefore);
+    cat.userData.lookOverEdgeShow = true;
+    lookOverEdge(cat, 0.5, true);
+    expect(cat.userData.parts.head.position).toEqual(headBefore);
   });
 });
