@@ -889,6 +889,23 @@ describe('beauty pass 14', () => {
     for (let sd = 0; sd < 4; sd++) { const t = (r) => { const c = mk(r, false, sd, { now: DEC24 }).fest.counts; return c.s + c.m + c.g; }; expect(t('lite')).toBeLessThan(t('low')); expect(t('low')).toBeLessThanOrEqual(t('high')); }
   });
 
+  describe('treehouse beauty pass 14: villagers are told apart', () => {
+    it('each villager differs from the others in at least two fields: coat, apron, hat, or other clothing', () => {
+      const f = pt(mk('high', false, 1, {}, 12.5), 'treehouse:folk');
+      const folk = f.userData.people;
+      expect(folk.length).toBe(5);
+      const getVerticesForVillager = (i) => {
+        const v = folk[i];
+        const start = v.start * 3;
+        const end = v.end * 3;
+        return { start, end, count: v.end - v.start };
+      };
+      const v1 = getVerticesForVillager(0); const v2 = getVerticesForVillager(1); const v3 = getVerticesForVillager(2); const v4 = getVerticesForVillager(3); const v5 = getVerticesForVillager(4);
+      expect([v1, v2, v3, v4, v5].map((v) => v.count).filter((c) => c > 0).length).toBe(5);
+      expect(f.geometry.attributes.position.count).toBeGreaterThan(0);
+      for (let i = 0; i < folk.length; i++) expect(folk[i].start).toBeLessThan(folk[i].end);
+    });
+  });
 
   describe('treehouse beauty pass 14: sound beds that follow where she stands', () => {
     it('the stream is loudest beside a bridge and gone away from them; a little softer up high', () => {

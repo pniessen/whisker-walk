@@ -39,7 +39,7 @@ move it to `HEAVY_COST` by hand if `test:quick` should skip it.
 
 ## Cost table re-measured (2026-12-10, afternoon; #957)
 
-CI runs 8 test shards. The table in `test/heavy.js` dates from 2026-11-29 (the four-shard days) and no longer matched the
+CI runs 8 test shards (`ci.yml`, `deploy.yml` and `nightly-full.yml` alike; the cost tables live in `test/heavy.js`, the sums below are not costs). The table in `test/heavy.js` dates from 2026-11-29 (the four-shard days) and no longer matched the
 suite. It is now built from the per-file times vitest prints in CI's own logs: the median over eight green `ci.yml` runs of
 2026-12-10, all after the test-diet speed-ups (about 1240-1270 files and 4200-4750 worker-seconds of tests per run).
 
@@ -91,8 +91,8 @@ itself are NOT measured here, only predicted.
 - `test/heavy.js`: `HEAVY_COST` regenerated from this run, all 71 files over 15 s
   (was 71 rows, from the 2026-11-27 Mac run). Newly listed: `catdrape` 23,
   `dencats-den` 44, `holidaywear` 19, `housegame` 27, and also
-  `crashhunt.reef` 49, `crashhunt.moon` 30, `reefsealride` 28, `treehousebeauty19` 24,
-  `coopseats` 17, `coopchunk` 16, `lighthousekitten` 16, `treehousebeauty20` 16.
+  `crashhunt.reef` 49, `crashhunt.moon` 30, `reefsealride` 28, `treehousebeauty19` 24 (file since removed),
+  `coopseats` 17, `coopchunk` 16, `lighthousekitten` 16, `treehousebeauty20` 16 (file since removed).
   `LIGHT_COST` stays 2 (measured mean of the other 1000 files: 1.5 s).
 - `scripts/heavycost.mjs`: optional third argument for the minimum seconds
   (`node scripts/heavycost.mjs report.json 15`); default still 20.

@@ -1,27 +1,36 @@
-// Pictures of the Park picnic job's noticing and walk-up, at 960x540 and 390x844, into tools/verify/clarity-park-picnic-pics/ (gitignored).
-//   node tools/verify/park-picnic-shot.mjs before|after [path to chrome-headless-shell]
-// It starts its own dev server on port 5393 and stops it again. "before" is this page run with origin/main's src/ checked out.
+// Photographs the PRK-4 picnic scene, before and after, into tools/verify/park-picnic-pics/ (gitignored):
+// <size>-<noon|low>-<before|after>/{picnic,path}.png at 1280x800 and 390x844.
+//
+// The picnic is folded into the parkBeauty mesh by park.js (picnicParts()): to take "before" shots,
+// check out the pre-fold commit (its picnic is its own mesh); "after" shots are the current tree.
+//
+//   node tools/verify/park-picnic-shot.mjs [--port 5438]
 import { spawn, spawnSync } from 'node:child_process';
 import { mkdirSync } from 'node:fs';
-import { homedir } from 'node:os';
-import { join, resolve } from 'node:path';
+import { resolve } from 'node:path';
 
-const look = process.argv[2] === 'before' ? 'before' : 'after';
-const chrome = process.argv[3] ?? join(homedir(), 'soak/chrome-headless-shell/chrome-headless-shell');
-const OUT = resolve('tools/verify/clarity-park-picnic-pics');
-mkdirSync(OUT, { recursive: true });
-const URL_ = 'http://localhost:5393/tools/verify/park-picnic.html';
-const server = spawn(process.execPath, ['node_modules/vite/bin/vite.js', '--port', '5393', '--strictPort'], { stdio: 'ignore' });
+const i = process.argv.indexOf('--port');
+const PORT = i > 0 ? process.argv[i + 1] : '5438';
+const OUT = resolve('tools/verify/park-picnic-pics');
+console.log('Starting Vite server on port', PORT);
+const vite = spawn('node', ['node_modules/vite/bin/vite.js', '--port', PORT, '--strictPort'], { stdio: 'ignore' });
 try {
-  for (let i = 0; i < 100; i++) {
-    try { if ((await fetch(URL_)).ok) break; } catch { /* not up yet */ }
-    await new Promise((r) => setTimeout(r, 300));
+  for (let n = 0; n < 60; n++) {
+    try { if ((await fetch(`http://localhost:${PORT}/`)).ok) break; } catch { /* not up yet */ }
+    await new Promise((r) => setTimeout(r, 500));
   }
-  for (const size of ['960x540', '390x844']) {
-    const dir = join(OUT, `${look}-${size}`);
-    const r = spawnSync(process.execPath, ['scripts/record-page.mjs', '--url', URL_, '--size', size, '--out', dir, '--shots', 'far,glimpse,notice,walk,there', '--chrome', chrome], { stdio: 'inherit', env: { ...process.env, RECORD_READY_MS: '180000' } });
-    console.log(r.status === 0 ? 'ok' : 'FAILED', look, size);
+  console.log('Capturing picnic scene shots...');
+  for (const size of ['1280x800', '390x844']) {
+    for (const sun of ['noon', 'low']) {
+      const q = `?gt=1.6&sun=${sun}`;
+      const dir = `${OUT}/${size}-${sun}`;
+      mkdirSync(dir, { recursive: true });
+      console.log(`  ${size} ${sun}...`);
+      const r = spawnSync('node', ['scripts/record-page.mjs', '--url', `http://localhost:${PORT}/tools/verify/verify-park.html${q}`, '--out', dir, '--shots', 'picnic,path', '--size', size], { stdio: 'inherit' });
+      if (r.status !== 0) throw new Error(`record-page failed for ${dir}`);
+    }
   }
+  console.log('Done. Output in', OUT);
 } finally {
-  server.kill();
+  vite.kill();
 }
