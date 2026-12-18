@@ -15,7 +15,7 @@ Status: on | off | flag (off by default, behind a switch; ios/android have no ad
 | android | 0 | 37 | 0 |
 | board | 0 | 37 | 0 |
 | family | 0 | 40 | 0 |
-| swift | 62 | 0 | 4 |
+| swift | 63 | 0 | 4 |
 
 ## All entries
 
@@ -69,13 +69,13 @@ Status: on | off | flag (off by default, behind a switch; ios/android have no ad
 | world-map |  | on | on | on | on | on | on |
 | world-map-table | ?table (on for the Board; ?table=1 elsewhere) | flag | flag | flag | on | flag | missing |
 | walk-around-map | ?map (on; ?map=old (or the Settings switch) gives the flat map, ?map=new turns it back on) | on | on | on | on | on | missing |
+| map-memory |  (on with the walk-around map; not drawn under the board map style) | on | on | on | on | on | missing |
 | teleport-gates | ?gates ?suit (on; ?gates=0 turns it off; ?suit=space|dive previews a gate suit) | on | on | on | on | on | differs (the teleport swirl is browser CSS; swift has its own gateways without it) |
 | loading-screen-flat | ?splash (off; today's splash) | flag | flag | flag | flag | flag | missing |
 | market-shops | ?shops (off) | flag | flag | flag | flag | flag | missing |
 | secret-tunnels | ?tunnels (off) | flag | flag | flag | flag | flag | missing |
 | loading-screen-choice | ?splash (off; today's splash) | flag | flag | flag | flag | flag | na |
 | splash-3d | ?splash (off) | flag | flag | flag | flag | flag | na |
-| holiday-kwanzaa | ?holiday (off outside the window) | flag | flag | flag | flag | flag | missing |
 | feature-scenes | ?scenes (off; ?scenes=1 turns it on) | flag | flag | flag | flag | flag | missing |
 | monthly-events | ?monthly (off; ?monthly=1 turns it on, ?monthly=2027-02 pins a month) | flag | flag | flag | flag | flag | missing |
 | park-nestday | ?nestday (off; builders and playtests only) | flag | flag | flag | flag | flag | na |
@@ -88,6 +88,7 @@ Status: on | off | flag (off by default, behind a switch; ios/android have no ad
 | world-aurora | ?aurora (off; ?aurora=1 starts a solo walk there (a dev switch, not in the menu)) | flag | flag | flag | flag | flag | missing |
 | world-venice | ?venice (on for everyone (on the map); ?venice=0 turns it off; ?venice=1 still starts a solo walk there) | on | on | on | on | on | missing |
 | world-bonebrook | ?bonebrook (off; ?bonebrook=1 starts a solo walk there (a dev switch, not in the menu)) | flag | flag | flag | flag | flag | missing |
+| world-dunes | ?dunes (off; ?dunes=1 starts a solo walk there (a dev switch, not in the menu)) | flag | flag | flag | flag | flag | missing |
 | world-granite | ?granite (off; ?granite=1 starts a solo walk there (a dev switch, not in the menu)) | flag | flag | flag | flag | flag | missing |
 | den-upstairs | ?upstairs (off; ?upstairs=1 turns it on) | flag | flag | flag | flag | flag | missing |
 | den-style-packs | ?denpacks (off; ?denpacks=1 turns it on) | flag | flag | flag | flag | flag | missing |

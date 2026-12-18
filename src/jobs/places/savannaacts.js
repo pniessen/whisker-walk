@@ -3,13 +3,14 @@
 // The lost calf (the wildebeest's own near body at calf size: world/savannaanimals.js), the twinkles over each herd's leader while she watches from the lookout, and the two finishes.
 // No text anywhere: every effect is a picture or a sound. Reduced motion: the calf walks without its hop, the twinkles hold steady.
 // =============================================================================
-import { registerActor, registerStepFx } from '../kindslive.js';
+import { registerActor, registerStepFx, registerMover } from '../kindslive.js';
+import { raceMover } from './savannarace.js';
 import { registerEnding } from '../shared.js';
 import { THREE, litMaterial } from '../tools.js';
 import { createCritterActor } from '../actors.js';
 import { nearGeometry, CALF_SCALE } from '../../world/savannaanimals.js';
 import { CALF_HOME } from '../../world/savannaherd.js';
-import { COUNT_TOP, BF_PATCH } from './savannadata.js';
+import { COUNT_TOP, BF_PATCH, RACE_FINISH } from './savannadata.js';
 /** @typedef {import('../../types/jobs.js').JobKit} JobKit */
 /** @typedef {import('../../types/jobs.js').PlaceActorOpts} PlaceOpts */
 /** @typedef {import('../../types/jobs.js').JobActorCtx} JobActorCtx */
@@ -21,12 +22,12 @@ const wrap = (/** @type {number} */ a) => { a = (a + Math.PI) % (2 * Math.PI); r
 
 // ---- the calf ------------------------------------------------------------------------------------------------------------------
 // A young wildebeest, one mesh: it stands where it is put, walks where it is told (the lead mover tells it every frame), turns to face the way it goes, and hops a little when it calls.
-function makeCalf(/** @type {JobActorCtx} */ ctx, /** @type {PlaceOpts} */ opts) {
-  const geo = nearGeometry('wildebeest'), mat = litMaterial(0xffffff, { vertexColors: true, roughness: 0.9 });
+function makeBody(/** @type {JobActorCtx} */ ctx, /** @type {PlaceOpts} */ opts, /** @type {'wildebeest' | 'gazelle'} */ species, /** @type {number} */ size, /** @type {string} */ name) {
+  const geo = nearGeometry(species), mat = litMaterial(0xffffff, { vertexColors: true, roughness: 0.9 });
   const mesh = new THREE.Mesh(geo, mat);
   const group = new THREE.Group();
-  group.name = 'savanna-calf';
-  mesh.scale.setScalar(CALF_SCALE);
+  group.name = name;
+  mesh.scale.setScalar(size);
   mesh.castShadow = false; mesh.userData.noCast = true;
   group.add(mesh);
   group.userData.noMerge = true;
@@ -72,6 +73,10 @@ function makeCalf(/** @type {JobActorCtx} */ ctx, /** @type {PlaceOpts} */ opts)
   };
   return actor;
 }
+
+const makeCalf = (/** @type {JobActorCtx} */ ctx, /** @type {PlaceOpts} */ opts) => makeBody(ctx, opts, 'wildebeest', CALF_SCALE, 'savanna-calf');
+// the racing gazelle: the herd's own gazelle body, a little bigger so a child sees her across the plain
+const makeGazelle = (/** @type {JobActorCtx} */ ctx, /** @type {PlaceOpts} */ opts) => makeBody(ctx, opts, 'gazelle', 1.3, 'savanna-gazelle');
 
 // ---- the butterfly ----------------------------------------------------------------------------------------------------------------
 // The critter set's butterfly, held a hand above the grass tops (it settles on a stalk, it does not lie on the ground). The flee mover walks it from stalk to stalk when she rushes; still under reduced motion.
@@ -134,6 +139,21 @@ function calfEnding(/** @type {EndingCtx} */ ctx) {
   };
 }
 
+// Race: both have won. The gazelle bounces by the ribbon, a twinkle over the finish, a chime. About 2.4 s.
+function raceEnding(/** @type {EndingCtx} */ ctx) {
+  const { cues, sparkle } = ctx;
+  let t = 0, sounded = false;
+  return {
+    update(/** @type {number} */ dt) {
+      t += dt;
+      sparkle.show('savanna-race-end', { x: RACE_FINISH.x, y: 1.4 + Math.sin(t * 6) * 0.15, z: RACE_FINISH.z });
+      if (!sounded && t > 0.3) { sounded = true; cues?.play('chime', RACE_FINISH, { loop: false, volume: 0.6 }); }
+      return t >= 2.4;
+    },
+    dispose() { sparkle.hide('savanna-race-end'); },
+  };
+}
+
 // Butterfly: it is let go, rises from the grass with a twinkle, and a soft chime. About 2 s.
 function butterflyEnding(/** @type {EndingCtx} */ ctx) {
   const { cues, sparkle } = ctx;
@@ -154,6 +174,9 @@ export function registerSavannaActs() {
   if (registered) return;
   registered = true;
   registerActor('savanna-calf', makeCalf);
+  registerActor('savanna-gazelle', makeGazelle);
+  registerMover('race', /** @type {never} */ (raceMover));
+  registerEnding('savanna-race', raceEnding);
   registerActor('savanna-butterfly', makeButterfly);
   registerStepFx('savanna-count', count);
   registerEnding('savanna-count', countEnding);
