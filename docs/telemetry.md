@@ -76,7 +76,7 @@ Every `perf_reports` row has the same columns. A column that does not apply is e
 | `memory_gb` | device memory: the app's figure, else the browser's rough `deviceMemory` |
 | `app` | true in the iPhone/iPad app |
 | `place` | the place id of the walk the row belongs to (empty at home) |
-| `rung`, `tier` | graphics rung (0-7) and tier word (`high`, `low`, ...) at the walk's end |
+| `rung`, `tier` | graphics rung (0-7) and tier word (`high`, `low`, ...) at the walk's end (at the moment the page was hidden, for a `cut` walk) |
 | `median_ms`, `p95_ms`, `slow_share` | frame gap median and 95th percentile (ms), share of frames over 40 ms |
 | `thermal`, `low_power` | the app's heat state (`nominal`...`critical`) and Low Power Mode |
 | `first_frame_s` | seconds to the first paint (session rows) |
@@ -112,10 +112,10 @@ off first (then it is removed).
 | `end` | `home` (ended normally), `other` (the walk went away without the normal end, e.g. a room closed), `cut` (never ended: see above) |
 | `secs` | length of the walk in seconds |
 | `load_ms` | from the tap on Start (or the gate) to the walk's first frame: the place's loading time |
-| `fps_min` | the slowest one-second stretch of the walk, frames per second |
+| `fps_min` | the slowest one-second stretch of the walk, frames per second (left out for a walk shorter than a second of frames) |
 | `fps_med`, `fps_low` | 1000 / median frame gap, 1000 / p95 frame gap |
 | `p99_ms` | 99th percentile frame gap in ms (tail latency) |
-| `hitches_pm` | number of frames over 100 ms per minute of walk |
+| `hitches_pm` | frames over 100 ms (and under one second: a longer gap is a hidden page, not counted) per minute of walk |
 | `frames` | frames measured |
 | `errors` | `frame`/`error`/`gl` failures during the walk |
 | `rung_from`, `rung_changes` | the graphics rung at the start, and how often it changed |
@@ -123,8 +123,8 @@ off first (then it is removed).
 | `rung_secs_0` ... `rung_secs_7` | seconds spent at each graphics rung (only included if > 0) |
 | `since_boot_s` | first walk of a session only: seconds from start-up to the walk's first frame |
 | `geo`, `tex`, `progs`, `heap_mb` | the renderer's geometry, texture and shader counts at the end; script memory where known |
-| `draws_med`, `draws_max` | median and highest draw calls per frame during the walk |
-| `tris_med`, `tris_max` | median and highest triangles per frame during the walk |
+| `draws_med`, `draws_max` | median and highest draw calls, sampled once a second during the walk. Capped: see the `draws` column note (anything of 100 or more reads 101) |
+| `tris_med`, `tris_max` | median and highest triangles, sampled once a second during the walk. Capped the same way, so they read 101 on any real scene |
 | `px_w`, `px_h` | drawing buffer width and height in pixels at the walk's end |
 | `scale` | render scale (pixel ratio) actually used, two decimals |
 
