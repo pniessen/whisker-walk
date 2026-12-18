@@ -166,10 +166,10 @@ export function createLive(getCtx, getMaster, st) {
 /**
  * Called once from main.js behind ?music2=1: puts the new engine in front of the game's music and sounds. The four composed
  * areas play through it, every other area keeps today's music, and the sounds in `audio` are swapped for the new ones.
- * @param {{ audio: Record<string, (...a: unknown[]) => unknown>, music: MusicLike, getCtx: () => AudioContext, getMaster: () => AudioNode, hooks: { cue?: (k: string) => void } }} d
+ * @param {{ audio: Record<string, (...a: unknown[]) => unknown>, music: MusicLike, getCtx: () => AudioContext, getMaster: () => AudioNode, hooks: { cue?: (k: string) => void }, vol?: number, mute?: boolean }} d
  */
-export function install({ audio, music, getCtx, getMaster, hooks }) {
-  let vol = 1, mute = false, pending = /** @type {{ seed: number, mood: string, area: string | null } | null} */ (null), on = false;
+export function install({ audio, music, getCtx, getMaster, hooks, vol: initVol = 1, mute: initMute = false }) {
+  let vol = initVol, mute = initMute, pending = /** @type {{ seed: number, mood: string, area: string | null } | null} */ (null), on = false;
   const live = createLive(getCtx, getMaster, () => [vol, mute, !!pending]);
   const mine = (/** @type {string | null} */ a) => !!a && live.areaIds.includes(a);
   const orig = { start: music.start, stop: music.stop, setVolume: music.setVolume, setMuted: music.setMuted, duck: music.duck };

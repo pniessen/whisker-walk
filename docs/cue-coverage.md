@@ -96,8 +96,6 @@ Converted to the one Pillar (`goalPillar`): `race.js:298`, `trials/hoops.js:28`,
 
 ## 5. Things that look wrong
 
-- `src/errands/brave.js:91`: while crossing out, the errand reports `take: goal.position`; the far mark is where she must **go**, not a thing she takes, so a Twinkle there is the wrong kind (it should be Pillar only; the floating thing in water stays itself).
-- `src/errands/stalk.js:111`: the prey is only a `to` (Pillar). A jobs `hunt` step puts a Twinkle on the hunted creature (`cuejob.js:91`). One of the two is out of step; the spec table says "take" for something she can take or use, so either is defensible, but they should agree.
 - Not wrong, only stale: about 107 comments say "?cues=1" as the switch, and 38 sites (23 files) keep an old look behind `!cuesOn()`.
 
 ## 6. The gaps, in order (at most 8; none is in `~/tripq-laptop/jobs.txt`)
@@ -110,7 +108,7 @@ Weight is the lane's 1-3 (1 small, 3 heavy). A look job renders before/after pic
 | B | `cue-reef-wreck-hunt` | Reef galleon hunt (map, three clues, the X, the chest): a Twinkle on each clue and the chest, Pillar on the next step; today `reefhuntlive.js` has no cue reference | `src/world/reefhuntlive.js`, `src/world/reefwrecklife.js`; test `test/reefcues.test.js` | 2 | a story-like chain with no mark at all |
 | C | `cue-world-map-pin` | the pin on the world map (Change place), larger, on the place where the open step waits (decision 3 bullet 5): `drawCuePin` takes `k` but nothing on the world map calls it; `session.cuePin` already carries `place` | `src/ui/mappin.js:12`, `src/ui/territorymap.js`, `src/worldwalk/scene.js` / `input.js`; test `test/cuepin.test.js`; pictures at phone size | 3 | the last item of the owner's pin decision |
 | D | `cue-finds-stage-places` | **DONE in slice 4b**: Twinkles on the six find spots of Jungle, Snowville and Treehouse, exactly as `reeffinds.js:70` does (a spot table plus one `findMarks` call; each has a `*findsplan.js`). Remaining: House, Farm, Fair, Lighthouse, Moon, Roofs (gap F) | Done. | 2 | same pattern as Reef and Crystal, three places in one pass |
-| E | `cue-errand-kinds-fix` | make brave and stalk follow the table: no Twinkle on the brave far mark (`brave.js:91`), and decide stalk's prey (`stalk.js:111`) to match jobs' hunt | `src/errands/brave.js`, `src/errands/stalk.js`, `test/` errand cue test | 1 | tiny, removes two wrong-kind marks |
+| E | `cue-errand-kinds-fix` | **DONE**: brave far mark is Pillar only; stalk prey is Pillar only (not Twinkle like hunt); tests added | `src/errands/brave.js`, `src/errands/stalk.js`, `test/errandbrave.test.js`, `test/errandstalk.test.js` | 1 | tiny, removes two wrong-kind marks |
 | F | `cue-finds-other-places` | Lighthouse, Moon and Roofs finds (they are found by standing still, like Reef's): decide, then Twinkle the spots. **Needs the owner's yes** because the spec lists only four places for finds | `src/world/lighthousefinds.js`, `moonfinds.js`, `roofsfinds.js`; House/Farm/Fair later | 2 | closes finds; hold until the owner says whether all finds are marked |
 | G | `cue-retire-old-looks` | after #573 merges and the owner is happy: delete the `!cuesOn()` branches and the "?cues=1" comments (38 sites in 23 files, about 107 comments), then drop the flag test seams | `grep -rn "!cuesOn()" src`, `src/cues.js`, `docs/*` | 3 | the spec says "the flag goes on and the old constants go"; do last, one file group at a time to avoid `src/world/` conflicts |
 
