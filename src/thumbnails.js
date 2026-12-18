@@ -12,11 +12,17 @@ import { shelfOpen } from './holidays.js';
 // once, results are cached as data URLs, then the context is released.
 
 const SIZE = 160;
+/** @typedef {{ cats: Record<string, string>, accessories: Record<string, string> }} MenuThumbs */
+/** @typedef {(cat: THREE.Object3D, camera: THREE.PerspectiveCamera) => void} CloseUpFn */
+/** @typedef {typeof CATALOG} ShopCatalog */
+/** @typedef {Parameters<typeof activeCat>[0]} PortraitState */
 let cache = /** @type {ReturnType<typeof renderAll> | null} */ (null);
 
 // Shared by the menu portraits and the custom-cat portraits: puts one cat in
 // the scene, frames it, renders, reads the data URL and frees the cat.
+/** @param {THREE.WebGLRenderer} renderer @param {THREE.Scene} scene @param {THREE.PerspectiveCamera} camera @param {HTMLCanvasElement} canvas */
 function makeSnapper(renderer, scene, camera, canvas) {
+  /** @param {THREE.Object3D} cat @param {boolean | CloseUpFn} closeUp @param {number} [rotY] */
   return function snap(cat, closeUp, rotY = -0.45) {
     scene.add(cat);
     // camera sits at bearing ≈ -0.67 rad from the model's -z facing axis;
@@ -34,10 +40,11 @@ function makeSnapper(renderer, scene, camera, canvas) {
     renderer.render(scene, camera);
     const url = canvas.toDataURL('image/png');
     scene.remove(cat);
-    cat.traverse((obj) => {
+    cat.traverse((node) => {
+      const obj = /** @type {THREE.Mesh} */ (node);
       if (obj.geometry) obj.geometry.dispose();
       if (obj.material) {
-        for (const m of Array.isArray(obj.material) ? obj.material : [obj.material]) {
+        for (const m of /** @type {THREE.MeshBasicMaterial[]} */ (Array.isArray(obj.material) ? obj.material : [obj.material])) {
           if (m.map) m.map.dispose();
           m.dispose();
         }
@@ -59,6 +66,7 @@ function makeSnapper(renderer, scene, camera, canvas) {
 // flat on the back so it gets a rear-quarter angle; wings/balloon read fine
 // from the front.
 const WHOLE_CAT_SLOTS = new Set(['feet', 'back', 'body']);
+/** @param {string} id */
 export function accessoryFraming(id) {
   const slot = CATALOG.accessories[id]?.slot;
   return { closeUp: !WHOLE_CAT_SLOTS.has(slot), rotY: isPack(id) && id !== 'wings' ? -2.4 : -0.45 };
@@ -79,13 +87,16 @@ function renderAll() {
 // drawn once she owns them.
 // The holiday outfits: an earned piece (`holiday`) is drawn once owned; a seasonal shop item (`season`) at once while its
 // shelf is open and once owned after that.
+/** @param {{ find?: unknown, code?: unknown, holiday?: unknown, cart?: unknown, season?: string } | undefined} a @param {Date} now */
 const drawnWhenOwned = (a, now) => !!(a?.find || a?.code || a?.holiday || typeof a?.cart === 'number' || (a?.season && !shelfOpen(a.season, now)));
+/** @param {ShopCatalog} catalog @param {Date} [now] */
 export function thumbnailIds(catalog, now = new Date()) {
   return Object.keys(catalog.accessories).filter((id) => !drawnWhenOwned(catalog.accessories[id], now));
 }
 
 // Owned found (or gift) outfits that have no picture yet and have not been
 // tried (a failed draw is not retried at every render).
+/** @param {{ accessories?: Record<string, string> } | null | undefined} thumbs @param {string[] | null | undefined} owned @param {ShopCatalog} catalog @param {Set<string>} [tried] */
 export function missingFoundThumbs(thumbs, owned, catalog, tried = new Set()) {
   return (owned || []).filter((id) => drawnWhenOwned(catalog.accessories[id], new Date()) && !thumbs?.accessories?.[id] && !tried.has(id));
 }
@@ -111,6 +122,7 @@ function makeStudio() {
   return { renderer, snap };
 }
 
+/** @param {ReturnType<typeof makeSnapper>} snap @param {string} id */
 function snapAccessory(snap, id) {
   const slot = CATALOG.accessories[id].slot;
   const worn = buildCat('tabby', /** @type {any} */ (slot === 'collar' ? { collar: id } : { [slot]: id }));
@@ -118,6 +130,7 @@ function snapAccessory(snap, id) {
   return snap(worn, closeUp, rotY);
 }
 
+/** @param {THREE.WebGLRenderer} renderer */
 function releaseStudio(renderer) {
   renderer.dispose();
   renderer.forceContextLoss(); // deterministically release the throwaway context
@@ -125,12 +138,12 @@ function releaseStudio(renderer) {
 
 function renderAllUnsafe() {
   const { renderer, snap } = makeStudio();
-  const cats = {};
+  const cats = /** @type {Record<string, string>} */ ({});
   for (const breed of Object.keys(CATALOG.cats)) {
     cats[breed] = snap(buildCat(breed), false);
   }
 
-  const accessories = {};
+  const accessories = /** @type {Record<string, string>} */ ({});
   for (const id of thumbnailIds(CATALOG)) accessories[id] = snapAccessory(snap, id);
 
   releaseStudio(renderer);
@@ -139,6 +152,7 @@ function renderAllUnsafe() {
 
 // Draws the owned found outfits the menu cache lacks, in one throwaway
 // renderer, into thumbs.accessories. Does nothing (no renderer) when none are missing.
+/** @param {{ accessories?: Record<string, string> }} thumbs @param {string[]} owned */
 export function fillFoundThumbs(thumbs, owned) {
   const missing = missingFoundThumbs(thumbs, owned, CATALOG, foundTried);
   if (!missing.length) return;
@@ -166,6 +180,7 @@ export function menuThumbnails() {
 const customCache = new Map();
 let customWarned = false;
 
+/** @param {{ key: string, breed: string, wear?: Record<string, string> | null, look?: unknown, closeUp?: boolean, rotY?: number }[]} entries */
 export function customThumbnails(entries) {
   const fresh = entries.filter((e) => !customCache.has(e.key));
   if (fresh.length) {
@@ -196,7 +211,7 @@ export function customThumbnails(entries) {
       if (renderer) { renderer.dispose(); renderer.forceContextLoss(); }
     }
   }
-  const out = {};
+  const out = /** @type {Record<string, string>} */ ({});
   for (const e of entries) if (customCache.has(e.key)) out[e.key] = customCache.get(e.key);
   return out;
 }
@@ -205,9 +220,10 @@ export function customThumbnails(entries) {
 // walks as (a custom cat's own look on its preset breed), wearing what she
 // wears, whole and three-quarter like the menu's cat pictures.
 // portraitEntry(state) -> { key, breed, look, wear }, pure.
+/** @param {PortraitState} state */
 export function portraitEntry(state) {
   const { breed, look } = activeCat(state);
-  const wear = {};
+  const wear = /** @type {Record<string, string>} */ ({});
   for (const [slot, id] of Object.entries(state?.equipped ?? {})) {
     if (slot === 'cat' || slot === 'custom' || id == null) continue;
     wear[slot] = id;
@@ -233,12 +249,14 @@ let portraitBroken = false;
 // only the distance and the aim point change, fitted to this cat.
 const PORTRAIT_DIR = new THREE.Vector3(1.35, 0.7, -1.7).normalize();
 const PORTRAIT_FILL = 0.92; // of the half-frame, so a soft margin all round
+/** @param {THREE.Object3D} cat @param {THREE.PerspectiveCamera} camera @param {number} [rotY] */
 export function portraitFraming(cat, camera, rotY = -0.45) {
   cat.rotation.y = rotY;
   cat.updateMatrixWorld(true);
-  const pts = [];
+  const pts = /** @type {THREE.Vector3[]} */ ([]);
   const p = new THREE.Vector3();
-  cat.traverse((o) => {
+  cat.traverse((node) => {
+    const o = /** @type {THREE.Mesh & { isSprite?: boolean }} */ (node);
     const pos = o.geometry?.attributes?.position;
     if (!pos || o.isSprite || o.visible === false) return;
     for (let i = 0; i < pos.count; i++) pts.push(p.fromBufferAttribute(pos, i).applyMatrix4(o.matrixWorld).clone());
@@ -276,6 +294,7 @@ export function portraitFraming(cat, camera, rotY = -0.45) {
   camera.updateMatrixWorld(true);
 }
 
+/** @param {PortraitState} state */
 export function herCatPortrait(state) {
   const e = portraitEntry(state);
   if (portraitCache.has(e.key)) return portraitCache.get(e.key);
