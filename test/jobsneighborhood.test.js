@@ -433,3 +433,18 @@ describe('the Neighbourhood has nothing for the job to quiet or wait for', () =>
     }
   });
 });
+
+describe('the Neighbourhood job: clarity fixes (steps 2, 3, 4)', () => {
+  it('step 2 (follow) has the hood-mark fx to show the squirrel while running', () => {
+    expect(R.steps[1].fx).toContain('hood-mark');
+  });
+  it('step 3 (reach) has a spot in the beacon to show the dropped bag', () => {
+    expect(R.steps[2].beacon.spot).toBeDefined();
+    expect(R.steps[2].beacon.spot.length).toBeGreaterThan(0);
+    expect(R.steps[2].beacon.spot[0].x).toBe(D.BAG_AT.x);
+    expect(R.steps[2].beacon.spot[0].z).toBe(D.BAG_AT.z);
+  });
+  it('step 4 (carry) has the hood-eat fx to show birds eating at the feeder', () => {
+    expect(R.steps[3].fx).toContain('hood-eat');
+  });
+});

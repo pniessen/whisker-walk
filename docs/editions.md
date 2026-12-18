@@ -10,12 +10,12 @@ Status: on | off | flag (off by default, behind a switch; ios/android have no ad
 
 | Edition | missing | flag-only | differs |
 |---|---|---|---|
-| web | 0 | 31 | 0 |
-| ios | 0 | 29 | 0 |
-| android | 0 | 29 | 0 |
-| board | 0 | 29 | 0 |
-| family | 0 | 31 | 0 |
-| swift | 48 | 0 | 4 |
+| web | 0 | 40 | 0 |
+| ios | 0 | 37 | 0 |
+| android | 0 | 37 | 0 |
+| board | 0 | 37 | 0 |
+| family | 0 | 40 | 0 |
+| swift | 63 | 0 | 4 |
 
 ## All entries
 
@@ -35,10 +35,14 @@ Status: on | off | flag (off by default, behind a switch; ios/android have no ad
 | place-reef | ?reef (on; ?reef=0 turns it off) | on | on | on | on | on | on |
 | place-moon | ?moon (on; ?moon=0 turns it off) | on | on | on | on | on | on |
 | place-crystal | ?crystal (on; ?crystal=0 turns it off) | on | on | on | on | on | on |
+| feature-tour-balloon | ?tour (off; ?tour=1 shows the balloon on the world map) | flag | flag | flag | flag | flag | missing |
 | world-hollow | ?hollow (off; ?hollow=1 starts a solo walk there (a dev switch, not in the menu)) | flag | flag | flag | flag | flag | missing |
+| world-savanna | ?savanna (off; ?savanna=1 starts a solo walk there (a dev switch, not in the menu)) | flag | flag | flag | flag | flag | missing |
 | place-snowville | ?snowville (on; ?snowville=0 turns it off) | on | on | on | on | on | on |
 | place-jungle | ?jungle (on; ?jungle=0 turns it off) | on | on | on | on | on | on |
 | jungle-swing |  (on) | on | on | on | on | on | missing |
+| place-venice | ?venice (on for everyone; ?venice=0 turns it off) | on | on | on | on | on | missing |
+| feature-carnival | ?carnival (off; ?carnival=1 turns it on) | flag | flag | flag | flag | flag | missing |
 | place-docks |  | on | on | on | on | on | on |
 | place-woods |  | on | on | on | on | on | on |
 | place-river |  | on | on | on | on | on | on |
@@ -50,6 +54,7 @@ Status: on | off | flag (off by default, behind a switch; ios/android have no ad
 | family-extra-place | build:__PRIVATE_FAMILY__ (off in every build but the family one) | na | na | na | na | on | na |
 | crystal-echo-deep | ?deep (on; ?deep=0 turns it off) | on | on | on | on | on | on |
 | board-build | build:__BOARD__ (off except vite --mode board / board-family) | na | na | na | on | na | na |
+| board-table-map | ?table (off) | flag | na | na | on | flag | na |
 | board-spotter | ?spotter (off) | na | na | na | flag | na | na |
 | board-piecelab | ?piecelab (off) | na | na | na | flag | na | na |
 | board-save-mirror |  | na | na | na | on | na | na |
@@ -64,30 +69,36 @@ Status: on | off | flag (off by default, behind a switch; ios/android have no ad
 | world-map |  | on | on | on | on | on | on |
 | world-map-table | ?table (on for the Board; ?table=1 elsewhere) | flag | flag | flag | on | flag | missing |
 | walk-around-map | ?map (on; ?map=old (or the Settings switch) gives the flat map, ?map=new turns it back on) | on | on | on | on | on | missing |
+| map-memory |  (on with the walk-around map; not drawn under the board map style) | on | on | on | on | on | missing |
 | teleport-gates | ?gates ?suit (on; ?gates=0 turns it off; ?suit=space|dive previews a gate suit) | on | on | on | on | on | differs (the teleport swirl is browser CSS; swift has its own gateways without it) |
 | loading-screen-flat | ?splash (off; today's splash) | flag | flag | flag | flag | flag | missing |
 | market-shops | ?shops (off) | flag | flag | flag | flag | flag | missing |
 | secret-tunnels | ?tunnels (off) | flag | flag | flag | flag | flag | missing |
 | loading-screen-choice | ?splash (off; today's splash) | flag | flag | flag | flag | flag | na |
 | splash-3d | ?splash (off) | flag | flag | flag | flag | flag | na |
+| feature-scenes | ?scenes (off; ?scenes=1 turns it on) | flag | flag | flag | flag | flag | missing |
 | monthly-events | ?monthly (off; ?monthly=1 turns it on, ?monthly=2027-02 pins a month) | flag | flag | flag | flag | flag | missing |
 | park-nestday | ?nestday (off; builders and playtests only) | flag | flag | flag | flag | flag | na |
 | map-list-first | ?maplist (off; ?maplist=first turns it on for that page) | flag | flag | flag | flag | flag | missing |
 | map-style | ?mapstyle (diorama; the Settings row "Map style" or ?mapstyle=board picks the board style) | on | on | on | on | on | missing |
+| map-daynight | ?hour (the real clock; ?hour=21.5 shows another hour; off under the board map style) | on | on | on | on | on | missing |
 | map-locks | ?maplocks (all; ?maplocks=next or ?maplocks=hidden tries the others (remembered per device)) | flag | flag | flag | flag | flag | missing |
 | secret-garden |  | on | on | on | on | on | missing |
 | world-lakefen | ?lakefen (off; ?lakefen=1 starts a solo walk there (a dev switch, not in the menu)) | flag | flag | flag | flag | flag | missing |
 | world-aurora | ?aurora (off; ?aurora=1 starts a solo walk there (a dev switch, not in the menu)) | flag | flag | flag | flag | flag | missing |
-| world-venice | ?venice (off; ?venice=1 starts a solo walk there (a dev switch, not in the menu)) | flag | flag | flag | flag | flag | missing |
+| world-venice | ?venice (on for everyone (on the map); ?venice=0 turns it off; ?venice=1 still starts a solo walk there) | on | on | on | on | on | missing |
 | world-bonebrook | ?bonebrook (off; ?bonebrook=1 starts a solo walk there (a dev switch, not in the menu)) | flag | flag | flag | flag | flag | missing |
+| world-dunes | ?dunes (off; ?dunes=1 starts a solo walk there (a dev switch, not in the menu)) | flag | flag | flag | flag | flag | missing |
+| world-granite | ?granite (off; ?granite=1 starts a solo walk there (a dev switch, not in the menu)) | flag | flag | flag | flag | flag | missing |
 | den-upstairs | ?upstairs (off; ?upstairs=1 turns it on) | flag | flag | flag | flag | flag | missing |
+| den-style-packs | ?denpacks (off; ?denpacks=1 turns it on) | flag | flag | flag | flag | flag | missing |
 | place-skyreach | ?skyreach (off; ?skyreach=1 turns it on (?skyreach=b arrives on ledge B)) | flag | flag | flag | flag | flag | missing |
 | bonus-moonflower | ?teasel ?moonday (off) | flag | flag | flag | flag | flag | missing |
 | bonus-roundup | ?roundup ?roundupday (off; ?roundup=1 turns it on; ?roundupday=1 makes every Farm walk a new day (builders and playtests only)) | flag | flag | flag | flag | flag | missing |
 | bonus-pocket | ?pocket ?pocketday (off; ?pocket=1 turns it on; ?pocketday=1 makes every Snowville walk a new day (builders and playtests only)) | flag | flag | flag | flag | flag | missing |
 | raft-arc | ?raft (off) | flag | flag | flag | flag | flag | missing |
 | long-dry | ?longdry (on; ?longdry=0 turns it off) | on | on | on | on | on | missing |
-| skateboard | ?skate (off; ?skate=1 turns it on) | flag | flag | flag | flag | flag | missing |
+| skateboard | ?skate (on; ?skate=0 turns it off) | on | on | on | on | on | missing |
 | mochi-arc | ?mochi (on; ?mochi=0 turns it off) | on | on | on | on | on | on |
 | role-quests | ?rolequests (off) | flag | flag | flag | flag | flag | missing |
 | jobs | ?jobs ?jobdev (on; ?jobs=0 turns them off; ?jobdev picks one for a test) | on | on | on | on | on | on |
@@ -116,12 +127,17 @@ Status: on | off | flag (off by default, behind a switch; ios/android have no ad
 | weather-time | ?holiday ?night (real calendar and clock; ?holiday and ?night pin them for a test) | on | on | on | on | on | on |
 | dadShowSigns | build:__DAD_SHOW_SIGNS__ (on; set an edition to off here to leave them out of its build) | on | on | on | on | on | missing |
 | music |  | on | on | on | on | on | on |
+| theme-start | ?theme (off) | flag | flag | flag | flag | flag | missing |
 | music-two | ?music2 (off) | flag | flag | flag | na | flag | na |
 | haptics |  | on | on | on | na | na | on |
 | controls |  | on | on | on | on | on | on |
 | cat-tail-head-life |  | on | on | on | on | on | missing |
+| cat-tail-chase |  | on | on | on | on | on | missing |
 | cat-stair-descent |  | on | on | on | on | on | missing |
 | cat-sit-move |  | on | on | on | on | on | missing |
+| cat-sleepy-nod |  | on | on | on | on | on | missing |
+| cat-motion-elder-settle | ?oldcat (off; ?oldcat=1 turns it on) | flag | flag | flag | flag | flag | missing |
+| cat-elder-motion | ?oldcat (off; ?oldcat=1 turns it on) | flag | flag | flag | flag | flag | missing |
 | accessibility |  | on | on | on | on | on | on |
 | tv-mode | ?tv ?profile (off; offered once on a TV-like device; ?tv=0 declines; ?profile forces a device profile) | on | on | on | on | on | on |
 | couch-play | ?coop (off; ?coop=1 / ?coop=0 override one page load) | on | on | on | on | on | on |

@@ -1,12 +1,12 @@
 // =============================================================================
 // THE CRYSTAL CAVE'S WRITTEN GUIDE ON A WALK (the Reef's way, world/reefguidelive.js). Made once a walk by world/crystal.js; update(dt, t, catPos, camera) every frame. Small pieces of
-// the page's own DOM (no mesh, no draw call, no texture), all reading ONE goal, lumi.goalNow() (the point the meow's ring and the stones' glints stand on), so the words, the
+// the page's own DOM (no mesh, no draw call, no texture), all reading ONE goal, lumi.goalNow() (the point the meow's Pillar and the stones' glints stand on), so the words, the
 // arrow and the beacon always agree:
 //   * THE GOAL LINE under the top row: what to do and where, in words (world/crystalguide.js goalWords). It changes the moment the goal does.
 //   * THE EDGE ARROW: a small arrow at the screen's edge turning toward the goal as she turns, with the metres to the nearest 5. Hidden when the goal is on screen or within 8 m.
 //     It only turns: nothing pulses, so reduced motion is the same.
 //   * THE WORDS BESIDE LUMI'S PICTURE: a small chip next to her bubble whenever it shows ("Lumi needs a spark stone").
-// The arrival card is world/crystalintro.js and the light column is the existing ring and glint: nothing is drawn twice. DOM only. Never saved, never sent, no random number.
+// The arrival card is world/crystalintro.js and the light column is the shared Pillar and the glint: nothing is drawn twice. DOM only. Never saved, never sent, no random number.
 // =============================================================================
 
 import { onTv } from '../tvseam.js';

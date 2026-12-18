@@ -388,7 +388,7 @@ const scruff = {
       if (cam && h.step.glance && k.glance) {
         const d = cam.getWorldDirection ? cam.getWorldDirection(new THREE.Vector3()) : { x: 0, y: 0, z: -1 };
         const back = { x: cam.position.x, y: cam.position.y, z: cam.position.z, lookX: cam.position.x + d.x * 8, lookY: cam.position.y + d.y * 8, lookZ: cam.position.z + d.z * 8 };
-        k.glance([...h.step.glance, back]);
+        k.glance(h.step.glance, back);
       }
       f.mew = 1.2;
     }

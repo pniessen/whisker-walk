@@ -48,7 +48,7 @@ export const LAYOUT = Object.freeze({
   roofs: [600, 330], gorge: [870, 330], fair: [1130, 310], farm: [1430, 330],
   river: [260, 500], woods: [570, 520], town: [860, 540], park: [1130, 530], lighthouse: [1450, 550],
   crystal: [300, 760], house: [590, 740], docks: [860, 780], market: [1130, 770], seaside: [1430, 770],
-  reef: [1710, 740], moon: [1280, -135],
+  reef: [1710, 740], moon: [1280, -135], venice: [100, 320],
   ...(IS_FAMILY ? { family: [1690, 345] } : {}), // the family build's own house (docs/family-private.md), on the east side by the Farm
 });
 const at = (id) => ({ x: LAYOUT[id][0], y: LAYOUT[id][1], r: PLACE_R });
@@ -80,8 +80,9 @@ export const GATE_PLACES = freezeAll([
   { id: 'moon', areaId: 'moon', ...at('moon') },
   { id: 'jungle', areaId: 'jungle', ...at('jungle') },
   { id: 'snowville', areaId: 'snowville', ...at('snowville') },
+  { id: 'venice', areaId: 'venice', ...at('venice') },
 ]);
-export const GATE_LAND = Object.freeze({ reef: '#7fc3cc', crystal: '#d9c4ec', moon: '#cfd3e6', jungle: '#72b86c', snowville: '#e4eef6' });
+export const GATE_LAND = Object.freeze({ reef: '#7fc3cc', crystal: '#d9c4ec', moon: '#cfd3e6', jungle: '#72b86c', snowville: '#e4eef6', venice: '#a8c8d9' });
 // The places not on the mainland: the Reef's patch of deep water, and the Moon's rock in the sky.
 export const AFAR_IDS = Object.freeze(['reef', 'moon']);
 

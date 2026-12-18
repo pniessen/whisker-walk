@@ -7,6 +7,7 @@
 // The show ends when the renderer is done AND the page has loaded (the cat stays in her last pose until then), or on
 // a tap, or after `maxMs`, whichever is first. Pure of the page: win, doc, storage and the timers are passed in.
 import { readSplash, writeSplash, followingEnding } from './store.js';
+import { swallowClick, swallowKey } from './swallow.js';
 
 /** @typedef {{ name: 'flat' | '3d', onDone: (() => void) | null, start(host: HTMLElement, opts: { ending: number, coat: import('./store.js').SplashCoat, reducedMotion: boolean }): void, skip(): void, dispose?(): void }} SplashRenderer */
 
@@ -38,19 +39,22 @@ export function runShow({ win, doc, storage, renderer, hide, maxMs = MAX_MS, rec
     win.clearTimeout(cap);
     win.removeEventListener('load', onLoad);
     host.removeEventListener('pointerdown', tap);
-    win.removeEventListener('keydown', tap);
+    win.removeEventListener('keydown', key, true);
     hide();
     // after the 650 ms fade: free what the renderer holds (the 3-D one closes its WebGL context, so the walk never inherits it)
     if (typeof renderer.dispose === 'function') win.setTimeout(() => { try { renderer.dispose?.(); } catch { /* gone anyway */ } }, DISPOSE_MS);
   };
   const tryFinish = () => { if (showOver && loaded) finish(); };
   const onLoad = () => { loaded = true; tryFinish(); };
-  const tap = () => { if (finished) return; try { renderer.skip(); } catch { /* the show is over anyway */ } finish(); };
+  const skip = () => { try { renderer.skip(); } catch { /* the show is over anyway */ } finish(); };
+  // A skip only skips: what is left of that touch or key never reaches the home screen (swallow.js).
+  const tap = () => { if (finished) return; swallowClick(win, host); skip(); };
+  const key = (/** @type {KeyboardEvent | undefined} */ e) => { if (finished) return; swallowKey(win, e); skip(); };
 
   renderer.onDone = () => { showOver = true; tryFinish(); };
   if (!loaded) win.addEventListener('load', onLoad);
   host.addEventListener('pointerdown', tap);
-  win.addEventListener('keydown', tap);
+  win.addEventListener('keydown', key, true); // capture: ahead of the page's own key handlers
   cap = win.setTimeout(finish, maxMs);
   // One ending per launch, in turn; a skipped show still counts. A reduced-motion launch plays none, so it takes none.
   // (`style` is the player's Settings choice: a show never writes it, so a forced ?splash= or a fallback leaves the choice alone.)

@@ -1,0 +1,30 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Cut scenes, slice 3: a contact sheet of the stills</title>
+<style>body{margin:0;background:#111;color:#eee;font:13px Avenir,sans-serif}h1{font-size:15px;margin:8px 10px}
+.grid{display:grid;grid-template-columns:repeat(var(--cols),1fr);gap:8px;padding:8px}figure{margin:0}img{width:100%;display:block;border:1px solid #333}
+figcaption{padding:3px 0}</style>
+<h1 id="t"></h1>
+<div class="grid" id="g"></div>
+<script>
+// A contact sheet of the stills one picture page wrote (tools/verify/cutscenes-s3.html): ?dir=<folder>&names=a,b,c&cols=4&title=...
+// The pictures are read from the folder, laid out in a grid and drawn for one capture (scripts/record-page.mjs). Nothing is sent anywhere.
+const q = new URLSearchParams(location.search);
+const dir = q.get('dir') ?? '';
+const names = (q.get('names') ?? '').split(',').filter(Boolean);
+document.documentElement.style.setProperty('--cols', q.get('cols') ?? '4');
+document.getElementById('t').textContent = q.get('title') ?? dir;
+const g = document.getElementById('g');
+const loads = names.map((n) => new Promise((res) => {
+  const f = document.createElement('figure');
+  const img = new Image();
+  img.onload = img.onerror = () => res();
+  img.src = `${dir}/${n}.png`;
+  const cap = document.createElement('figcaption');
+  cap.textContent = n;
+  f.append(img, cap);
+  g.append(f);
+}));
+window.__shot = (name) => name;
+Promise.all(loads).then(() => { window.__ready = true; });
+</script>
