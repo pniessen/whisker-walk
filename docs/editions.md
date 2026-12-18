@@ -10,11 +10,11 @@ Status: on | off | flag (off by default, behind a switch; ios/android have no ad
 
 | Edition | missing | flag-only | differs |
 |---|---|---|---|
-| web | 0 | 37 | 0 |
+| web | 0 | 38 | 0 |
 | ios | 0 | 34 | 0 |
 | android | 0 | 34 | 0 |
 | board | 0 | 34 | 0 |
-| family | 0 | 37 | 0 |
+| family | 0 | 38 | 0 |
 | swift | 65 | 0 | 4 |
 
 ## All entries
@@ -149,3 +149,4 @@ Status: on | off | flag (off by default, behind a switch; ios/android have no ad
 | render-resolution |  | on | on | on | on | on | differs (owner chose full 3x resolution on the native app) |
 | dev-quiet | ?mute ?sound (on for webdriver and the dev server) | flag | na | na | na | flag | na |
 | soak-seam | ?soak (off) | flag | na | na | na | flag | na |
+| playtest-seam | ?playtest (off) | flag | na | na | na | flag | na |
