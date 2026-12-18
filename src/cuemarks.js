@@ -5,6 +5,7 @@
 import { Box3, CanvasTexture, DoubleSide, Group, Mesh, MeshBasicMaterial, PlaneGeometry, SRGBColorSpace, Sprite, SpriteMaterial, Vector3 } from 'three';
 import { CUE, cueCss, cuesOn } from './cues.js';
 import { stillMotion } from './reducedmotion.js';
+import { note } from './diagnostics.js';
 
 // ---- shared pieces, made on first use ----------------------------------------------------------------------------------------
 /** @type {{ star?: SpriteMaterial, paw?: CanvasTexture, plane?: PlaneGeometry }} */ const S = {};
@@ -74,7 +75,7 @@ export function limitMarks(/** @type {import('three').Object3D} */ scene, /** @t
   // Decide tiers if cues are on (cuetier is imported lazily only when first needed)
   if (cuesOn()) {
     if (decideTierFn) decideTierFn(sceneMarks, cat, camera);
-    else if (!tierImportPromise) tierImportPromise = import('./cuetier.js').then((mod) => { decideTierFn = mod.decide; if (decideTierFn) decideTierFn(sceneMarks, cat, camera); return mod; });
+    else if (!tierImportPromise) tierImportPromise = import('./cuetier.js').then((mod) => { decideTierFn = mod.decide; if (decideTierFn) decideTierFn(sceneMarks, cat, camera); return mod; }).catch((err) => { note('area', err); return null; }); // no tier chunk: the marks keep their default tier (not retried: this runs every frame)
   }
 
   // Show/hide based on tier

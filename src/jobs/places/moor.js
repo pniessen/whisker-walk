@@ -5,7 +5,7 @@
 //   moor-apprentice  A young cat is lost on the heath   listen, listen (a GaleClan warrior leads the long way round the rivers), reach (High Tor), wade (the far bank), lead (home over the log bridge)
 // Where things are: moordata.js. What they look like: mooracts.js. Every step is found from where the last one ended by a CHARACTER: the warrior calls, trots off and waits, looking back; from the
 // top of the tor the lost young cat is seen calling across the river; the warrior stands calling at home. The cat is led over the log, never through the water. A sound is only an extra.
-// The premise names the young cat's rank through the word set in use (jobwords.js), the finish says "home": both read the same in every word set. No new static geometry; the clan's own cats are
+// The premise names the young cat's rank through the word set in use (moorjobs.js), the finish says "home": both read the same in every word set. No new static geometry; the clan's own cats are
 // left alone; the job ends just outside the camp disc, where the border patrol never turns a cat out.
 // =============================================================================
 import { registerJobText } from '../jobtext.js';
@@ -50,24 +50,24 @@ const APPRENTICE = Object.freeze({
     { // 1. a warrior ahead of her on the heath calls out, then trots up the heath and waits there, looking back
       kind: 'listen', where: { x: STOP_A.x, z: STOP_A.z, r: 3.2 },
       handoff: { sight: 'A pale cat on the heath just ahead stands up and calls out to her, rings spreading from her', at: at2(WARRIOR_AT), sound: 'call', actor: { who: 'guide', act: 'call' } },
-      beacon: { sight: 'the pale cat trots away up the heath and waits there, looking back at her, rings spreading from her as she calls', at: at2(STOP_A), sound: 'call', actor: { who: 'guide', act: 'flee', to: at2(STOP_A) } },
-      notice: { x: WARRIOR_AT.x, y: 0.7, z: WARRIOR_AT.z }, state: 'she is beside the pale cat, who has stopped to wait', stamp: '👂',
+      beacon: { sight: 'the pale cat trots away up the heath and waits there, looking back at her, rings spreading from her as she calls', at: at2(STOP_A), sound: 'call', actor: { who: 'guide', act: 'look' } },
+      notice: { x: STOP_A.x, y: 0.7, z: STOP_A.z }, state: 'she is beside the pale cat, who has stopped to wait', stamp: '👂',
       kidSays: 'Follow the big cat up the heath.',
       fx: [...AWAY, 'moor-clearway'],
     },
     { // 2. she trots on, round the end of the river, and waits again north of it
       kind: 'listen', where: { x: STOP_B.x, z: STOP_B.z, r: 3.2 },
       handoff: { sight: 'The pale cat calls again and trots on, round the end of the river, and waits there looking back at her', at: at2(STOP_B), sound: 'call', actor: { who: 'guide', act: 'flee', to: at2(STOP_B) } },
-      beacon: { sight: 'the pale cat waits on the far side of the river corner, her back turned, rings spreading from her as she calls', at: at2(STOP_B), sound: 'call', actor: { who: 'guide', act: 'stand' } }, // (she waits with her back to the cat, the way she ran: the river is not where she is looking)
-      notice: { x: STOP_A.x, y: 0.7, z: STOP_A.z }, state: 'she is beside the pale cat again, north of the river', stamp: '👂',
+      beacon: { sight: 'the pale cat waits on the far side of the river corner, her back turned, a tall rock glowing in the distance where she is looking, rings spreading from her as she calls', at: at2(STOP_B), sound: 'call', shaft: at2(TOR), shaftScale: 1.4, shaftBoost: 1.2, actor: { who: 'guide', act: 'stand' } }, // (she waits with her back to the cat, the way she ran: the river is not where she is looking)
+      notice: { x: STOP_B.x, y: 0.7, z: STOP_B.z }, state: 'she is beside the pale cat again, north of the river', stamp: '👂',
       kidSays: 'Keep following her past the river.',
       fx: [...AWAY, 'moor-clearway'],
     },
     { // 3. she trots to the foot of the tall grey rock and stares up at its top; a hop onto the low rock, then up to the top
       kind: 'reach', where: { x: TOR.x, z: TOR.z, y: TOR.y, r: 1.5 }, retry: at2(TOR_RETRY),
       handoff: { sight: 'The pale cat trots off across the heath to the foot of a tall grey rock and stands calling, her head tipped up toward its top', at: at2(TOR_FOOT), sound: 'call', actor: { who: 'guide', act: 'flee', to: at2(TOR_FOOT) } },
-      beacon: { sight: 'twinkles climb from the low grey rock to the top of the tall one above the pale cat, who keeps looking at her, rings spreading from her as she calls', at: { x: TOR.x, y: TOR.y, z: TOR.z }, stairs: [TOR_ROCK, TOR].map((p) => ({ x: p.x, y: p.y, z: p.z })), sound: 'call', actor: { who: 'guide', act: 'look' } },
-      notice: { x: TOR_FOOT.x, y: 0.7, z: TOR_FOOT.z }, state: 'she is on top of the tall grey rock', stamp: '🧗',
+      beacon: { sight: 'twinkles climb from the low grey rock to the top of the tall one above the pale cat, who keeps looking at her, rings spreading from her as she calls', at: { x: TOR.x, y: TOR.y, z: TOR.z }, stairs: [TOR_ROCK, TOR].map((p) => ({ x: p.x, y: p.y, z: p.z })), ringAt: { x: TOR.x, y: 0, z: TOR.z }, sound: 'call', actor: { who: 'guide', act: 'look' } },
+      notice: { x: TOR.x, y: 0.7, z: TOR.z }, state: 'she is on top of the tall grey rock', stamp: '🧗',
       kidSays: 'Go up the tall rock. {Act} to climb.',
       fx: [...AWAY, 'stairglow'],
     },
