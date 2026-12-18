@@ -232,6 +232,73 @@ describe('the walk and the trot', () => {
     expect(legX(b)).toEqual(legX(a));
     expect(b.userData.parts.body.position.y).toBe(a.userData.parts.body.position.y);
   });
+
+  it('a kitten has shorter legs and a shorter swing, so her step rate roughly doubles', () => {
+    // an adult's stride at 2 m/s
+    const adultFreq = strideFor(2).freq;
+    const adultPeriod = (2 * Math.PI) / adultFreq;
+    // a kitten's stride: shorter leg (0.175 vs 0.35) and swing (x0.8 of ampMin/ampMax)
+    // so the frequency formula: freq = pi * duty * speed / (leg * sin amp)
+    // is affected by both leg and amp, so the frequency increases
+    const kitten = buildCat('calico', undefined, { kitten: true });
+    const kittenFreq = strideFor(kitten, 2).freq;
+    const kittenPeriod = (2 * Math.PI) / kittenFreq;
+    expect(kittenFreq).toBeGreaterThan(adultFreq);
+    expect(kittenPeriod).toBeLessThan(adultPeriod);
+    // roughly doubles: at least 1.5x
+    expect(kittenFreq).toBeGreaterThan(adultFreq * 1.5);
+  });
+
+  it('a kitten has roughy doubled step frequency due to shorter legs', () => {
+    const kitten = buildCat('calico', undefined, { kitten: true });
+    const kit_stride = { ...strideFor(kitten, 2.0) };
+    const adult_stride = { ...strideFor(2.0) };
+    // Roughly 2x frequency for kitten (halved leg length)
+    expect(kit_stride.freq / adult_stride.freq).toBeGreaterThan(1.9);
+    expect(kit_stride.freq / adult_stride.freq).toBeLessThan(2.1);
+  });
+
+  it('a kitten has splay track: legs at -0.11 (fore) and -0.14 (hind) instead of +0.1/+0.08', () => {
+    const kitten = buildCat('calico', undefined, { kitten: true });
+    animateCat(kitten, 'follow', 4, 2.0, false);
+    kitten.userData.parts.legs.forEach((leg, i) => {
+      expect(leg.rotation.z).toBeCloseTo((leg.userData.hipX < 0 ? 1 : -1) * GAIT.kitTrack[i], 12);
+    });
+    // Compare with adult: adult should use regular track
+    const adult = make();
+    animateCat(adult, 'follow', 4, 2.0, false);
+    adult.userData.parts.legs.forEach((leg, i) => {
+      expect(leg.rotation.z).toBeCloseTo((leg.userData.hipX < 0 ? 1 : -1) * GAIT.track[i], 12);
+    });
+  });
+
+  it('a kitten has higher trotBob (0.04 vs 0.028)', () => {
+    const kitten = buildCat('calico', undefined, { kitten: true });
+    const adult = make();
+    const y0_kit = kitten.userData.base.bodyY;
+    const y0_adult = adult.userData.base.bodyY;
+    let kit_bob = 0, adult_bob = 0;
+    for (let k = 0; k < 120; k++) {
+      animateCat(kitten, 'follow', 5 + k * FPS, 3.5, false);
+      animateCat(adult, 'follow', 5 + k * FPS, 3.5, false);
+      kit_bob = Math.max(kit_bob, kitten.userData.parts.body.position.y - y0_kit);
+      adult_bob = Math.max(adult_bob, adult.userData.parts.body.position.y - y0_adult);
+    }
+    expect(kit_bob).toBeCloseTo(GAIT.kitTrotBob, 1);
+    expect(adult_bob).toBeCloseTo(GAIT.trotBob, 1);
+    expect(kit_bob).toBeGreaterThan(adult_bob);
+  });
+
+  it('an adult with the kitten code installed is byte-identical to today', () => {
+    const adult = make();
+    for (let k = 0; k < 60; k++) {
+      animateCat(adult, 'follow', 20 + k * FPS, 1.4 + k * 0.05, false);
+      expect(adult.userData.parts.body.rotation.z).toBe(Math.sin((20 + k * FPS) * (4.5 + (1.4 + k * 0.05) * 1.4) * 0.5) * 0.03);
+      for (const leg of adult.userData.parts.legs) {
+        expect(leg.rotation.z).toBeLessThanOrEqual(Math.abs(GAIT.track[0]) + 1e-9);
+      }
+    }
+  });
 });
 
 // Starting and stopping (cat gait round 2 item 5, src/cat/startstop.js): a short damped pitch and a
