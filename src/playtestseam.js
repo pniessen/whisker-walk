@@ -17,7 +17,7 @@ export const SOUND_WORDS = Object.freeze({
 });
 export const CUE_WORDS = Object.freeze({
   mew: 'a small mew', rattle: 'a rattling noise', gull: 'a gull crying', bubble: 'bubbles', squeak: 'a squeak', call: 'a cat calling',
-  chime: 'a soft chime', thump: 'a thump-thump', snore: 'snoring',
+  chime: 'a soft chime', thump: 'a thump-thump', snore: 'snoring', quack: 'a duck quacking',
 });
 
 /** The caption of a placed sound: only what stereo and loudness tell an ear. -> null when too quiet to hear. */
