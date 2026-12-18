@@ -45,4 +45,4 @@ none is failing. The doc now says so in one line.
 ## How it was checked
 
 A throwaway Node script (outside the repo) counted the files and the multi-line blocks; table rows were tallied with awk. No suite
-run is needed for a docs-only change, but the gates were run (see the pull request).
+run is needed for a docs-only change, only the age-scan test was run (docs only: no code, so the other gates cannot change).
