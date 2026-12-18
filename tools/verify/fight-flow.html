@@ -6,6 +6,7 @@
 <title>Fight flow (the play-fight dance)</title>
 <!-- The play-fight dance, one home fight: the real controller (game/clanfight.js), flow UI, touch buttons, cats, poses
      and fight camera, over a plain field with a stand-in intruder. Params: touch=0 (keyboard hints), reduced=1, couch=1 (a second cat: the tag-team), follow=1 (a follow camera moves first, as in the walk), board=1 (the Board's edge tray and far row), buttons=1 (Settings "Fights: Buttons", the panel).
+     split=1&who=1|2: the couch split screen (the real src/coop/splitview.js), cat one's or cat two's fight; use couch=1 too.
      More shots: team (one kid has guessed wrong), pulse ("Show buttons", the right button pulses).
      ?rank=warrior: the combo. Shots combo | combo-win | combo-miss (needs rank) and carry; --tour fight films a whole fight.
      window.__shot(name), taken in this order from one fight each time:
@@ -70,6 +71,24 @@
   const friend = buildCat('siamese');
   friend.position.set(1.5, 0, -0.9); friend.rotation.y = Math.PI / 2 + 0.3;
   if (coop.two) scene.add(friend);
+  const splitOn = q.get('split') === '1';
+  const who = q.get('who') === '2' ? 2 : 1;
+  const hero = who === 2 ? friend : mine, other = who === 2 ? mine : friend; // the cat that fights, and the one that watches
+  let split = null;
+  const cam2 = new THREE.PerspectiveCamera();
+  if (splitOn) {
+    const { createSplit } = await import('/src/coop/splitview.js');
+    split = createSplit({ renderer, camera, doc: null });
+    coop.second = () => cam2;
+    coop.fightHalf = () => who - 1;
+    coop.splitInfo = { gap: 40, maxSep: 40, top: true, sameLevel: true };
+    const line = document.body.appendChild(document.createElement('div'));
+    line.style.cssText = 'position:fixed;top:0;bottom:0;left:50%;width:4px;margin-left:-2px;background:#000;z-index:3';
+  }
+  function draw() {
+    if (!split) { renderer.render(scene, camera); return; }
+    split.draw({ scene, cat: mine, reducedMotion: true });
+  }
 
   let fled = false, fight = null, ui = null, s = null, cam = null, t = 0, staged = null, held = false;
   const intruders = {
@@ -83,10 +102,15 @@
   function reset() {
     fight?.abort();
     held = false; fled = false; staged = null; t = 0;
-    mine.position.set(1.6, 0, 0); mine.rotation.set(0, Math.PI / 2, 0);
+    hero.position.set(1.6, 0, 0); hero.rotation.set(0, Math.PI / 2, 0);
+    if (split) {
+      other.position.set(1.5, 0, -0.9); other.rotation.set(0, Math.PI / 2 + 0.3, 0);
+      cam2.position.set(...(who === 2 ? [3.6, 1.4, 1.2] : [3.4, 1.3, 0.6]));
+      cam2.lookAt(...(who === 2 ? [0.6, 0.35, 0] : [1.5, 0.35, -0.9]));
+    }
     theirs.position.set(0, 0, 0); theirs.rotation.set(0, -Math.PI / 2, 0);
     camera.position.set(1.4, 1.5, 3.4); camera.lookAt(0.8, 0.35, 0);
-    s = { cat: mine, reducedMotion, ground: null };
+    s = { cat: hero, reducedMotion, ground: null };
     cam = createFightCam({ reducedMotion, lookY: 0.45 });
     ui = createFightUiFor(hud, { buttons: q.get('buttons') === '1', onMove: (m) => fight.answer(m), onFight: () => fight.startFight(), player, camera, board });
     fight = createClanFight({
@@ -101,18 +125,18 @@
     // follow=1: as in the walk, the follow camera (here behind my cat) is set before the fight's update, the fight camera after.
     if (q.get('follow') === '1') { camera.position.set(mine.position.x + 2.6, 1.3, 0.9); camera.lookAt(mine.position.x, 0.35, 0); camera.updateMatrixWorld(); }
     fight.update(dt, s);
-    mine.rotation.order = theirs.rotation.order = 'YXZ';
+    hero.rotation.order = theirs.rotation.order = 'YXZ';
     if (s.fight) {
-      mine.position.y = s.fightLift || 0; mine.rotation.x = s.fightPitch || 0; mine.rotation.z = s.fightRoll || 0;
+      hero.position.y = s.fightLift || 0; hero.rotation.x = s.fightPitch || 0; hero.rotation.z = s.fightRoll || 0;
     }
     if (held && staged) {
       theirs.position.set(staged.x, staged.y || 0, staged.z);
       const yaw = staged.face ? Math.atan2(staged.face.x - staged.x, staged.face.z - staged.z) + Math.PI : theirs.rotation.y;
       theirs.rotation.set(staged.pitch || 0, yaw, staged.roll || 0);
     }
-    animateCat(mine, s.fight ? s.fightPose : 'cross', t, s.fightGait || 0, reducedMotion);
+    animateCat(hero, s.fight ? s.fightPose : 'cross', t, s.fightGait || 0, reducedMotion);
     animateCat(theirs, held && staged ? staged.pose : 'cross', t, 0, reducedMotion);
-    if (coop.two) animateCat(friend, 'requestPet', t, 0, reducedMotion);
+    if (coop.two) animateCat(other, 'requestPet', t, 0, reducedMotion);
     cam.update(dt, { subject: fight.cameraSubject, cameraMode: false, camera: camera, cat: mine.position, sheetTop: null });
     camera.updateMatrixWorld();
     fight.afterCamera?.();
@@ -125,7 +149,7 @@
   function toTell(move) {
     for (let tries = 0; tries < 12; tries++) {
       held = false; fled = false; s.fight = null; fight.abort();
-      mine.position.set(1.6, 0, 0); step(); fight.startFight();
+      hero.position.set(1.6, 0, 0); step(); fight.startFight();
       until(() => s.fight?.phase === 'clue');
       if (s.fight.move === move) { wait(0.9); return; }
     }
@@ -164,8 +188,9 @@
         else { until(() => s.fight.phase === 'beat'); step(); }
       }
     }
+    if (split) draw(); // as in the game: the icon is placed over the split the last frame drew
     step();
-    renderer.render(scene, camera);
+    draw();
     return name;
   };
   // The film: one whole fight, each tell answered rightly a second after it begins.

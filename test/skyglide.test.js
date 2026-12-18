@@ -13,7 +13,7 @@ const G = await import('../src/world/skyglide.js');
 const { createGlideLive } = await import('../src/world/skyglidelive.js');
 const { build } = await import('../src/world/skyreach.js');
 const { isWalkableAt, createPlayer, PITCH_MAX, DEFAULT_PITCH } = await import('../src/player.js');
-const { collidePass } = await import('../src/playermove.js');
+const { collidePass, CAT_RADIUS } = await import('../src/playermove.js');
 const { NO_TRAVERSAL } = await import('../src/traversallive.js');
 const { cameraOffset } = await import('../src/catcam.js');
 const { phrase } = await import('../src/clanphrases.js');
@@ -309,6 +309,85 @@ function sources(/** @type {string} */ dir = 'src') {
   }
   return out;
 }
+
+// ---- the real mover, not the miniature walk ---------------------------------------------------------------------------------------------------------------------------
+// The miniature walk above never runs createPlayer().update, so it cannot see the rim puffs push a held cat (review finding 1). These do: the real mover,
+// the area's own colliders, the hook's own frame order. The collider push is skipped only while the glide carries her (player.carried), never otherwise.
+
+/** one glide through the real mover, no steering, from a pad's centre: the worst gap (m) between her and the arc over every frame that the glide carried her */
+function realGlide(/** @type {{ x: number, z: number, id: string }} */ pad) {
+  const camera = new THREE.PerspectiveCamera();
+  const player = createPlayer(camera, null, { headless: true });
+  const cat = new THREE.Object3D();
+  cat.position.set(pad.x, 0, pad.z);
+  player.setAvatar(cat, 3);
+  player.setReducedMotion(false);
+  player.enable();
+  const session = { cat, traversal: NO_TRAVERSAL, hopLift: 0, idleTime: 1, perched: null, fight: null, areaData: area };
+  const life = createGlideLive({ player, reducedMotion: false, ground: null });
+  const ctx = { cat, player, session };
+  life.update(0, 0, cat.position, camera, session);
+  life.promptAt(cat.position);
+  life.interact(); // Glide: begins on this frame's update
+  const arc = G.startGlide({ x: pad.x, z: pad.z, pad: /** @type {any} */ (pad), reduced: false });
+  let t = 0;
+  let worst = 0;
+  let flown = 0;
+  for (let n = 0; n < 1000; n++) {
+    const flying = life.active; // the hook carries her this frame only if a glide was already running at its start
+    session.traversal.update(DT, t, ctx);
+    player.update(DT, area.colliders, area.bounds, [], []);
+    life.update(DT, t, cat.position, camera, session);
+    if (flying) {
+      G.stepGlide(arc, DT, 0); // the stick is not held: the same steer the live hook computes
+      worst = Math.max(worst, Math.hypot(cat.position.x - arc.x, cat.position.z - arc.z));
+      flown++;
+    }
+    t += DT;
+    if (!flying && !life.active) break;
+  }
+  return { worst, flown, landed: Math.hypot(cat.position.x - arc.tx, cat.position.z - arc.tz), stillFlying: life.active, pitchMax: player.pitchMax };
+}
+
+describe('the rim puffs do not push a gliding cat (review finding 1: the real mover, the area\'s colliders)', () => {
+  it('from either pad, every frame of the arc is within 5 cm of where the glide puts her, and the landing spot is exact', () => {
+    for (const pad of P.PADS) {
+      const r = realGlide(pad);
+      expect(r.flown, `a glide from ${pad.id} really ran`).toBeGreaterThan(300);
+      expect(r.worst, `from ${pad.id}: the worst gap between her and the arc`).toBeLessThan(0.05);
+      expect(r.landed, `from ${pad.id}: the landing spot`).toBeLessThan(0.05);
+      expect(r.stillFlying, `from ${pad.id}: the glide ended`).toBe(false);
+    }
+  });
+
+  it('walking is unchanged: a cat standing inside a puff is pushed out of it, to the puff\'s rim plus her radius, when nothing carries her', () => {
+    const camera = new THREE.PerspectiveCamera();
+    const player = createPlayer(camera, null, { headless: true });
+    player.enable(); // the mover does nothing until the player is enabled
+    for (const c of [RIM_A[0], RIM_B[0]]) {
+      const cat = new THREE.Object3D();
+      cat.position.set(c.x + c.r * 0.5, 0, c.z); // inside the puff
+      player.setAvatar(cat, 3);
+      player.carried = false;
+      player.update(DT, [c], area.bounds, [], []);
+      expect(Math.hypot(cat.position.x - c.x, cat.position.z - c.z), 'pushed out, not through').toBeGreaterThanOrEqual(c.r + CAT_RADIUS - 1e-6);
+    }
+  });
+
+  it('while carried, the same puff does not move her: the push is skipped for the glide only', () => {
+    const camera = new THREE.PerspectiveCamera();
+    const player = createPlayer(camera, null, { headless: true });
+    player.enable();
+    const c = RIM_A[0];
+    const cat = new THREE.Object3D();
+    cat.position.set(c.x + c.r * 0.5, 0, c.z);
+    player.setAvatar(cat, 3);
+    player.carried = true;
+    player.update(DT, [c], area.bounds, [], []);
+    expect(cat.position.x).toBeCloseTo(c.x + c.r * 0.5, 9);
+    expect(cat.position.z).toBeCloseTo(c.z, 9);
+  });
+});
 
 describe('no height leaks (spec section 10, test 4)', () => {
   const files = sources();

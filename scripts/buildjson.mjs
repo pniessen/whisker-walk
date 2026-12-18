@@ -137,7 +137,7 @@ export const STAGED_AREAS = Object.freeze([
     ['fairlive', 'live', ['src/fairlive.js']], // the rides' clock, the crowd and the beauty pass's small life: out of the landing (fairstages.js)
     ['fairshow', 'show', ['src/fairshow.js']], // the games, the visitors and the stall show
   ] },
-  { id: 'crystal', label: 'crystal stages ', stageCeiling: 65, totalCeiling: 122, stages: [ // 120 until the cat's leap onto the cart and the boat (game/leap.js, game/rideleap.js: 1.1 kB, in the background stages)
+  { id: 'crystal', label: 'crystal stages ', stageCeiling: 65, totalCeiling: 123, stages: [ // 122 until the deeper errand cues (Twinkles and Pillars for tuning errands); 120 before leap/rideleap
     ['crystalwingc', 'wingc', ['src/world/crystalstagewingc.js']],
     ['crystalplay', 'play', ['src/world/crystalstageplay.js']],
     ['crystaldeep', 'deep', ['src/world/crystalstagedeep.js']], // the second story (the Echo Deep): empty until C1 to C7
@@ -168,6 +168,9 @@ export const STAGED_AREAS = Object.freeze([
   { id: 'hollow', label: 'hollow stages ', stageCeiling: 65, totalCeiling: 150, stages: [
     ['hollowb', 'b', ['src/world/hollowstageb.js']], // the orchard, the pumpkin patch, the scarecrow and the burrow (the landing holds the ground, the paths and the tree ring)
   ] },
+  { id: 'savanna', label: 'savanna stages', stageCeiling: 65, totalCeiling: 150, stages: [
+    ['savannab', 'b', ['src/world/savannastageb.js']], // the herds: three species in three levels of detail, the drinkers, the butterflies (the landing holds the ground, the hole, the kopje and the trail)
+  ] },
   { id: 'lakefen', label: 'lakefen stages', stageCeiling: 65, totalCeiling: 150, stages: [
     ['lakefenb', 'b', ['src/world/lakefenstageb.js']], // the camp, the canoe and the fen's things (the landing holds the ground, the water, the paths, the jetty and the trees)
   ] },
@@ -179,6 +182,13 @@ export const STAGED_AREAS = Object.freeze([
   ] },
   { id: 'bonebrook', label: 'bonebrook stages', stageCeiling: 65, totalCeiling: 150, stages: [
     ['bonebrookb', 'b', ['src/world/bonebrookstageb.js']], // the drawn pieces: out of the landing
+  ] },
+  { id: 'dunes', label: 'dunes stages  ', stageCeiling: 65, totalCeiling: 150, stages: [
+    ['dunesb', 'b', ['src/world/dunesstageb.js']], // the drawn pieces: out of the landing
+  ] },
+  { id: 'granite', label: 'granite stages', stageCeiling: 65, totalCeiling: 150, stages: [
+    ['graniteb', 'b', ['src/world/granitestageb.js']], // the drawn pieces: out of the landing
+    ['granitelife', 'life', ['src/world/granitestagelife.js']], // the life (slice 2): the cast, the gags, the float
   ] },
 ]);
 /** A staged place's stage entry modules, { [stage name]: [files] }, in the shape areaDownloads and lazyProblems take. */
@@ -276,6 +286,9 @@ export const MAPTABLE_GZIP_CEILING_KB = 8;
 // map's own stays under its ceiling. About 4 kB: the card and its stylesheet (2 kB) and the list of jobs it reads "all done" from (2 kB).
 export const MAPCARD_ENTRY_MODULES = { mapcard: ['src/worldwalk/card.js'] };
 export const MAPCARD_GZIP_CEILING_KB = 6;
+// The round buttons on the map (src/worldwalk/controls.js and its stylesheet): asked for with the card, its own lazy chunk for the same reason.
+export const MAPCONTROLS_ENTRY_MODULES = { mapcontrols: ['src/worldwalk/controls.js'] };
+export const MAPCONTROLS_GZIP_CEILING_KB = 3;
 
 /** The files an extra of the world map downloads on top of start-up and the map's chunk (and of `has`): scripts and stylesheet. */
 export function mapExtraDownloads(manifest, entryModules, has = []) {
@@ -318,7 +331,8 @@ export const JOBS_CUES_GZIP_CEILING_KB = 5;
 // The job runner (src/jobs/live.js and what only it uses: the steps, the help ladder, the glimpse, the job box, the finish): a chunk of its own,
 // fetched with a place's recipes and not with the core. Counted apart from the core and from every place (a dynamic import from the registry).
 export const JOBS_RUN_ENTRY_MODULES = { jobsrun: ['src/jobs/live.js'] };
-export const JOBS_RUN_GZIP_CEILING_KB = 15;
+// Raised from 15 to 16 kB on 2026-12-12 for scene player support: per-stop durations in glimpse.js
+export const JOBS_RUN_GZIP_CEILING_KB = 16;
 // The finish scene (src/jobs/scenekit.js: whoever was helped stays; the held shot, the hearts, a mother with her little one): its own chunk too, fetched with a place.
 export const JOBS_SCENE_ENTRY_MODULES = { jobsscene: ['src/jobs/scenekit.js'] };
 export const JOBS_SCENE_GZIP_CEILING_KB = 6;
@@ -378,7 +392,7 @@ if (process.argv[1] && import.meta.url === new URL(`file://${process.argv[1]}`).
   writeFileSync(join(dir, 'build.json'), JSON.stringify(buildInfo()) + '\n');
   console.log(`wrote ${dir}/build.json`);
   const manifest = JSON.parse(readFileSync(join(dir, '.vite', 'manifest.json'), 'utf8'));
-  const problems = [...lazyProblems(manifest), ...lazyProblems(manifest, TV_ENTRY_MODULES), ...lazyProblems(manifest, WALKMAP_ENTRY_MODULES), ...lazyProblems(manifest, MAPLIFE_ENTRY_MODULES), ...lazyProblems(manifest, MAPCARD_ENTRY_MODULES), ...lazyProblems(manifest, MAPLANDMARK_ENTRY_MODULES), ...lazyProblems(manifest, MAPREVEAL_ENTRY_MODULES), ...lazyProblems(manifest, MAPTABLE_ENTRY_MODULES), ...lazyProblems(manifest, CAT_ENTRY_MODULES), ...lazyProblems(manifest, FRESH_ENTRY_MODULES), ...lazyProblems(manifest, COOP_ENTRY_MODULES), ...lazyProblems(manifest, JOBS_ENTRY_MODULES), ...lazyProblems(manifest, JOBS_PLACE_ENTRY_MODULES), ...lazyProblems(manifest, JOBS_CUES_ENTRY_MODULES), ...lazyProblems(manifest, JOBS_RUN_ENTRY_MODULES), ...lazyProblems(manifest, WALK_ENTRY_MODULES), ...lazyProblems(manifest, TELE_ENTRY_MODULES), ...lazyProblems(manifest, TRIAL_ENTRY_MODULES), ...lazyProblems(manifest, STORY_ENTRY_MODULES)];
+  const problems = [...lazyProblems(manifest), ...lazyProblems(manifest, TV_ENTRY_MODULES), ...lazyProblems(manifest, WALKMAP_ENTRY_MODULES), ...lazyProblems(manifest, MAPLIFE_ENTRY_MODULES), ...lazyProblems(manifest, MAPCARD_ENTRY_MODULES), ...lazyProblems(manifest, MAPCONTROLS_ENTRY_MODULES), ...lazyProblems(manifest, MAPLANDMARK_ENTRY_MODULES), ...lazyProblems(manifest, MAPREVEAL_ENTRY_MODULES), ...lazyProblems(manifest, MAPTABLE_ENTRY_MODULES), ...lazyProblems(manifest, CAT_ENTRY_MODULES), ...lazyProblems(manifest, FRESH_ENTRY_MODULES), ...lazyProblems(manifest, COOP_ENTRY_MODULES), ...lazyProblems(manifest, JOBS_ENTRY_MODULES), ...lazyProblems(manifest, JOBS_PLACE_ENTRY_MODULES), ...lazyProblems(manifest, JOBS_CUES_ENTRY_MODULES), ...lazyProblems(manifest, JOBS_RUN_ENTRY_MODULES), ...lazyProblems(manifest, WALK_ENTRY_MODULES), ...lazyProblems(manifest, TELE_ENTRY_MODULES), ...lazyProblems(manifest, TRIAL_ENTRY_MODULES), ...lazyProblems(manifest, STORY_ENTRY_MODULES)];
   problems.push(...wordProblems(dir));
   const start = startupFiles(manifest);
   const startBytes = start.reduce((n, f) => n + gzipOf(dir, f), 0);
@@ -422,6 +436,7 @@ if (process.argv[1] && import.meta.url === new URL(`file://${process.argv[1]}`).
     ['map table', mapExtraDownloads(manifest, MAPTABLE_ENTRY_MODULES), MAPTABLE_GZIP_CEILING_KB],
     ['map places', mapExtraDownloads(manifest, MAPLANDMARK_ENTRY_MODULES), MAPLANDMARK_GZIP_CEILING_KB],
     ['map card', mapExtraDownloads(manifest, MAPCARD_ENTRY_MODULES), MAPCARD_GZIP_CEILING_KB],
+    ['map buttons', mapExtraDownloads(manifest, MAPCONTROLS_ENTRY_MODULES), MAPCONTROLS_GZIP_CEILING_KB],
   ])) {
     const v = files.reduce((n, f) => n + gzipOf(dir, f), 0) / 1000;
     problems.push(...areaSizeProblems({ [label]: v }, ceiling));

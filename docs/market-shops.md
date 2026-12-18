@@ -6,6 +6,8 @@ Behind `?shops=1`, off for players until the owner has seen it. Three shops on t
 walks onto a doormat, is put down inside a small room, can walk about in it, and walks out again by the room's own door.
 No buying, no paws, **no save change**, nothing stored.
 
+_Checked against the code and `test/marketshops.test.js` on 2026-12-17: every sentence below still holds, except the co-walk line, which no code or test shows._
+
 ## Which shops, and why these
 
 | Shop | Door (x on the north row) | Why | What there is to do |

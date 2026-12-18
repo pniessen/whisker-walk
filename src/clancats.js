@@ -87,6 +87,7 @@ function buildClanCat(member, seat, { scene, G, cx, cz, scarsFor, showNames, wan
   const scars = scarsFor(member.id);
   const group = buildCat(member.breed, undefined, { simple: true, style: member.style, scars: Array.isArray(scars) ? scars : [] });
   group.userData.blinkSeed = [...String(member.id)].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) % 997, 7) / 997; // cat-beauty A1
+  group.userData.elder = member.rank === K.elder;
   group.scale.multiplyScalar(scale);
   // A seat's y (the leader's rock) is metres above the ground under it (R4).
   const seatY = G ? G.y(seat.x, seat.z) + seat.y : seat.y;
@@ -119,6 +120,7 @@ function buildClanCat(member, seat, { scene, G, cx, cz, scarsFor, showNames, wan
   const wanderRng = mulberry32(((wanderBase + seedFromCode(member.id)) ^ CLAN_WANDER_SALT) >>> 0);
   const isKit = member.rank === K.kit;
   const kitSeat = isKit ? rankIndex(member.slot, member.rank) : -1;
+  const elder = member.rank === K.elder;
   return {
     id: member.id,
     name: member.name,
@@ -152,6 +154,7 @@ function buildClanCat(member, seat, { scene, G, cx, cz, scarsFor, showNames, wan
     lost: false,      // its last try for home gave up; it tries again after a leg
     lostLeg: false,
     homeTries: 0,
+    elder,            // camp elders get slowdowns and idle touches
   };
 }
 
@@ -334,7 +337,7 @@ export function createClanCats(scene, area, cast, {
         // (userData.jobSpeed); this module only animates it. Never set without a job.
         if (c.group.userData.jobHeld) {
           const sp = c.group.userData.jobSpeed;
-          animateCat(c.group, sp ? 'follow' : 'requestPet', t, sp || 0);
+          animateCat(c.group, sp ? 'follow' : 'requestPet', t, sp || 0, reducedMotion);
           continue;
         }
         if (c.buddy) {
@@ -354,12 +357,12 @@ export function createClanCats(scene, area, cast, {
           c.staged = r?.staged === true;
           if (G) c.group.position.y = G.y(c.group.position.x, c.group.position.z) + (lift ?? 0);
           else if (lift !== null) c.group.position.y = c.home.y + lift;
-          animateCat(c.group, r?.pose ?? 'follow', t, r?.speed ?? 0);
+          animateCat(c.group, r?.pose ?? 'follow', t, r?.speed ?? 0, reducedMotion);
           continue;
         }
         if (c.state === 'greet') {
           c.hold -= dt;
-          animateCat(c.group, 'requestPet', t, 0);
+          animateCat(c.group, 'requestPet', t, 0, reducedMotion);
           if (c.hold <= 0) {
             c.state = c.resume ?? (c.camp ? 'post' : 'idle');
             c.resume = null;
@@ -378,7 +381,7 @@ export function createClanCats(scene, area, cast, {
             const phase = (seedFromCode(c.id) % 1000) / 1000 * Math.PI * 2;
             c.group.rotation.y = c.face + Math.sin(clock * DEPUTY_LOOK_RATE + phase) * DEPUTY_LOOK;
           }
-          animateCat(c.group, postPose(c), t, 0);
+          animateCat(c.group, postPose(c), t, 0, reducedMotion);
           continue;
         }
         if (c.state === 'home') {

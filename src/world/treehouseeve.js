@@ -7,6 +7,7 @@
 //     bulbs on the strings; Hanukkah blue and white ones; Winter Lights gold and ice white; and, in autumn on any other day, a harvest garland (orange, amber and rust, with leaf tassels). Off dresses nothing festive.
 // Pure numbers: the date and hour come in (ctx.now, ctx.hour, ctx.eve), no clock is read here.
 import { activeHolidays, nightOf } from '../holidays.js';
+import { HALO, onShow } from './treehousehalos.js';
 
 /** @typedef {{ kind: string, night: number } | null} Fest the festival the village wears (null: none) */
 /** @typedef {{ nb: number, lights: boolean, trunkN: number[], nTrunk: number, harvest: boolean, strM: number, strG: number, tail: number, trunkM: number, trunkG: number, winN: number, sil: number, wxKind: string, drops: number, splash: number, band: number, mistG: number, flakes: number, s: number, m: number, g: number }} EveLayout the plan's slot counts */
@@ -98,9 +99,9 @@ export function createEve(/** @type {EveHost} */ h) {
   function windowsAt(/** @type {number} */ t, /** @type {EveFrame} */ f) { // the windows glow warm at night with a figure that moves behind them now and then (pass 14: the glow thins while the figure shows, so the dark shape reads from the play camera)
     const glow = still ? 0.8 : sm((/** @type {DayHours} */ (f.rh).gold + /** @type {DayHours} */ (f.rh).night) * 1.2);
     for (let w = 0; w < 3; w++) {
-      const q = windows[w];
-      const u = still ? 0.3 : fr(t / 23 + w * 0.31); const show = glow * (still ? 1 : sm(u * 8) * (1 - sm((u - 0.55) / 0.1))) * (still ? 0.8 : 1);
-      if (L.winN) put(G, o.winN + w, q.x, q.y, q.z, 1, 0.74, 0.38, Math.min(0.95, 0.35 + 0.6 * glow) * (1 - 0.6 * show) * (still ? 1 : 0.94 + 0.06 * Math.sin(t * 1.9 + w)));
+      const q = windows[w]; const seen = onShow(q);
+      const u = still ? 0.3 : fr(t / 23 + w * 0.31); const show = seen * glow * (still ? 1 : sm(u * 8) * (1 - sm((u - 0.55) / 0.1))) * (still ? 0.8 : 1);
+      if (L.winN) put(G, o.winN + w, q.x, q.y, q.z, 1, 0.74, 0.38, seen * HALO.window * (0.4 + 0.6 * glow) * (1 - 0.6 * show) * (still ? 1 : 0.94 + 0.06 * Math.sin(t * 1.9 + w)));
       const dx = still ? 0 : 0.1 * Math.sin(t * 0.5 + w * 2);
       put(M, o.sil + w, q.x + dx, q.y - 0.12, q.z + 0.03, 0.08, 0.05, 0.04, show * 0.95); put(S, o.silH + w, q.x + dx, q.y + 0.1, q.z + 0.03, 0.08, 0.05, 0.04, show * 0.95);
     }

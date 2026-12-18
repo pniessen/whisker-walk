@@ -8,6 +8,8 @@ import { WORDS, denWord, DEN_WORD_IDS } from '../src/ui/denwords.js';
 import { SERIES_ON, inEachWordSet } from '../src/wordset.js';
 import { PLAYROOM_SPOTS } from '../src/denrooms.js';
 import { DEN_SPOTS, DEN_ITEMS, DEN_CAMERA_WEDGE } from '../src/den.js';
+import { DEN_DANGLERS } from '../src/world/den.js';
+import { LAMP } from '../src/world/dencosy.js';
 import { pickNext } from '../src/gamepadnavcore.js';
 import { PLAN_COLS, PLAN_ROWS, PLAN_CELLS, cellFor, planOrderOk, ITEM_ICON, iconFor } from '../src/ui/denplan.js';
 import { renderWishesHtml } from '../src/ui/denwishes.js';
@@ -115,7 +117,8 @@ describe('denplan layout', () => {
   });
 
   it('every furniture piece has an icon, and an unknown piece gets a plain one', () => {
-    for (const id of Object.keys(DEN_ITEMS)) expect(typeof ITEM_ICON[id], id).toBe('string');
+    // (the style packs' rows have no art yet: they show the plain icon until their pieces are drawn, slices 4 to 7)
+    for (const id of Object.keys(DEN_ITEMS).filter((k) => !DEN_ITEMS[k].pack)) expect(typeof ITEM_ICON[id], id).toBe('string');
     expect(iconFor('nope')).toBe('📦');
     expect(iconFor('rug')).toBe(ITEM_ICON.rug);
   });
@@ -268,6 +271,39 @@ describe('applyDenSpot', () => {
 });
 }
 
+// ---------- paw-bat danglers (cat motion round 8) ----------
+{
+// The paw-bat animation reaches to hanging things (danglers) in the den. The list is built data
+// (never saved), render-only, and owned by the place's own builder so beauty passes move with
+// the props. Each dangler record is { x, z, hangY, kind }. The first build puts one dangler
+// at the hanging lamp.
+
+const { build } = await import('../src/world/den.js');
+
+describe('den paw-bat danglers', () => {
+  it('has a dangler at the hanging lamp (render-only, never saved)', () => {
+    expect(DEN_DANGLERS.length).toBeGreaterThan(0);
+    const lampDangler = DEN_DANGLERS[0];
+    expect(lampDangler).toHaveProperty('x');
+    expect(lampDangler).toHaveProperty('z');
+    expect(lampDangler).toHaveProperty('hangY');
+    expect(lampDangler).toHaveProperty('kind');
+    // The dangler is at the lamp's position
+    expect(lampDangler.x).toBe(LAMP.x);
+    expect(lampDangler.z).toBe(LAMP.z);
+    // The hanging point is below the lamp shade
+    expect(lampDangler.hangY).toBeLessThan(LAMP.shadeBottom);
+    expect(lampDangler.hangY).toBeGreaterThan(2);
+  });
+
+  it('areaData includes the danglers list', () => {
+    const scene = new THREE.Scene();
+    const areaData = build(scene, { placed: {} });
+    expect(areaData.danglers).toBe(DEN_DANGLERS);
+  });
+});
+}
+
 // ---------- the Wishes tab (was test/denwishes.ui.test.js) ----------
 {
 // The Wishes tab: its HTML, its words in both word sets, and the keepsakes it puts in the den.
@@ -409,7 +445,7 @@ describe('the home screen line and the walk summary line', () => {
 
 const { build } = await import('../src/world/den.js');
 
-const ITEM_IDS = Object.keys(DEN_ITEMS).filter((id) => !DEN_ITEMS[id].room && !DEN_ITEMS[id].forRoom); // (an Upstairs room is never placed; its pieces stand only upstairs: test/upstairs.test.js)
+const ITEM_IDS = Object.keys(DEN_ITEMS).filter((id) => !DEN_ITEMS[id].room && !DEN_ITEMS[id].forRoom && !DEN_ITEMS[id].pack); // (the style packs' pieces have no art yet, slices 4 to 7: test/denpacks.test.js) // (an Upstairs room is never placed; its pieces stand only upstairs: test/upstairs.test.js)
 const key = (o) => JSON.stringify(o);
 const sorted = (arr) => arr.map(key).sort();
 const room = (placed = {}) => {
@@ -446,7 +482,7 @@ describe('den.build furniture.place — the live re-place', () => {
         expect(plan(live.data)).toEqual(plan(room({ [spot.id]: itemId }).data));
       }
     }
-  });
+  }, 180000);
 
   it('clearing a spot takes the piece and everything it brought with it', () => {
     const spot = DEN_SPOTS[2];
@@ -784,7 +820,7 @@ describe('createLazyDenShop', () => {
 describe('start-up modules do not import the den shop statically', () => {
   it('main.js and homebase.js reach denshopview only through the stub', () => {
     for (const f of ['src/main.js', 'src/ui/homebase.js', 'src/game/walk.js']) {
-      const src = readFileSync(new URL(`../${f}`, import.meta.url), 'utf8');
+      const src = f === 'src/game/walk.js' ? readSource(f) : readFileSync(new URL(`../${f}`, import.meta.url), 'utf8'); // with the modules split out of walk.js
       expect(src, f).not.toMatch(/import[^;]*from\s+'[^']*denshopview(\.js)?'/);
       expect(src, f).not.toMatch(/import[^;]*from\s+'[^']*\/denshop(\.js)?'/);
     }

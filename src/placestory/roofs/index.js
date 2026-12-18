@@ -9,6 +9,7 @@
 import { hasSkill } from '../../skills.js';
 import { phrase } from '../../clanphrases.js';
 import { cuesOn } from '../../cues.js';
+import { storyAnswers } from '../../answers/index.js';
 import { NAMES, PAID } from './words.js';
 import { LEAP, FLAG, MOUTH, WINDY_WALK, readState, released, storyDue, waitsOf, waitBits } from './rules.js';
 import { createMagpieScene, homeOf } from './scene.js';
@@ -40,6 +41,7 @@ const CRATE = Object.freeze({ x: 35.85, z: 8.15 }); // world/roofsplan.js TELESC
 const WHEEL_S = 30;
 
 const flat = (/** @type {{ x: number, z: number }} */ a, /** @type {{ x: number, z: number }} */ b) => Math.hypot(a.x - b.x, a.z - b.z);
+const LOFT_AT = { x: (LOFT.x0 + LOFT.x1) / 2, y: HIGH_Y, z: (LOFT.z0 + LOFT.z1) / 2 }; // (the middle of the loft, where the bell hangs)
 const near = (/** @type {At} */ p, /** @type {At} */ s, /** @type {number} */ r) => Math.abs(p.y - s.y) < 0.9 && flat(p, s) <= r;
 const inside = (/** @type {At} */ p, /** @type {{ x0: number, x1: number, z0: number, z1: number }} */ b, m = 0.3) => p.x > b.x0 - m && p.x < b.x1 + m && p.z > b.z0 - m && p.z < b.z1 + m;
 const onLantern = (/** @type {At} */ p) => p.y > HIGH_Y - 0.3 && p.y < HIGH_Y + 1 && inside(p, LANTERN);
@@ -71,6 +73,7 @@ export function start(host) {
   const session = /** @type {Sess} */ (/** @type {unknown} */ (host.session));
   const walk = /** @type {Walk} */ (host.walk);
   const sound = walk.audio;
+  const say = storyAnswers(host, walk); // every press answers (src/answers/index.js): the reaction at `at`, its sound, its line
   const state = () => host.progression.state;
   const rec = host.record();
   let st = readState(rec);
@@ -145,13 +148,13 @@ export function start(host) {
     scene.tip();
     bird.flap();
     sound?.creak?.(0.6);
-    sound?.bell?.();
+    sound?.bell?.(); say('success', NEST, { lineId: 'answer.success.tip' });
   }
   // At the take-off, with the magpie sitting on its nest, she will not leap at it.
   const guards = (/** @type {At} */ p) => !doneBefore && !theft && !has(FLAG.DOWN) && !has(FLAG.LURED) && st.step !== 0 && leaps()
     && !session.perched && !session.traversal?.busy && near(p, TAKEOFF, TAKEOFF_R);
   function setCock() {
-    home(FLAG.COCK, 'cock', { step: 3 });
+    home(FLAG.COCK, 'cock', { step: 3 }); say('success', SPIKE_AT, { lineId: 'answer.success.cock' });
     host.finish(phrase('magpie.award'));
     ending = WHEEL_S;
     const p = host.cat.position;
@@ -175,13 +178,16 @@ export function start(host) {
       const i = FOIL_SPOTS.findIndex((s) => near(p, s, TAKE_R));
       if (i < 0) return null;
       // in a shadow nothing flashes: she keeps hold of it
-      return { text: phrase('magpie.foil.put'), run: () => { if (i === SUN) { apply({ mouth: '', flags: st.flags | FLAG.LURED }); sound?.bell?.(); } } };
+      // (the shade shows nothing: the foil stays in her mouth, and only the sun makes it flash)
+      return { text: phrase('magpie.foil.put'), run: () => { if (i !== SUN) say('notyet', FOIL_SPOTS[i], { lineId: 'answer.notyet.foil' });
+        else { apply({ mouth: '', flags: st.flags | FLAG.LURED }); sound?.bell?.(); say('give', FOIL_SPOTS[i], { lineId: 'answer.give.foil' }); } } };
     }
-    if (st.mouth === 'bell' && p.y > HIGH_Y - 0.4 && inside(p, LOFT)) return { text: phrase('magpie.bell.hang'), run: () => { home(FLAG.BELL, 'bell'); scene.ring(); sound?.bell?.(); } };
-    if (st.mouth === 'eyepiece' && near(p, TELESCOPE_AT, TELESCOPE_R)) return { text: phrase('magpie.eyepiece.fit'), run: () => home(FLAG.EYE, 'eyepiece') };
+    if (st.mouth === 'bell' && p.y > HIGH_Y - 0.4 && inside(p, LOFT)) return { text: phrase('magpie.bell.hang'), run: () => { home(FLAG.BELL, 'bell'); scene.ring(); sound?.bell?.(); say('give', LOFT_AT, { lineId: 'answer.give.bell' }); } };
+    if (st.mouth === 'eyepiece' && near(p, TELESCOPE_AT, TELESCOPE_R)) return { text: phrase('magpie.eyepiece.fit'), run: () => { home(FLAG.EYE, 'eyepiece'); say('give', TELESCOPE_AT, { lineId: 'answer.give.eyepiece' }); } };
     if (st.mouth === 'cock' && near(p, SPIKE_AT, SPIKE_R)) return { text: phrase('magpie.cock.set'), run: setCock };
     return null;
   }
+  let lastPrompt = /** @type {{ text: string, run: () => void } | null} */ (null);
   /** @returns {Act | null} */
   function act(/** @type {At} */ p) {
     if (doneBefore || theft || session.perched || session.traversal?.busy) return null;
@@ -190,7 +196,7 @@ export function start(host) {
     if (there) return there;
     const mine = host.holding();
     const id = mine !== null || mouthFree() ? nearThing(p) : null;
-    return id ? { text: phrase(mine ? 'magpie.swap' : 'magpie.take', NAMES[id]()), run: () => { sneak.t = 0; sneak.moved = 0; apply({ mouth: id }); if (id === 'bell') { sneak.jingle = 0.6; sound?.bell?.(); } } } : null;
+    return id ? { text: phrase(mine ? 'magpie.swap' : 'magpie.take', NAMES[id]()), run: () => { sneak.t = 0; sneak.moved = 0; apply({ mouth: id }); if (id === 'bell') { sneak.jingle = 0.6; sound?.bell?.(); } say('take', homeOf(id), { lineId: mine ? 'answer.swap.thing' : 'answer.take.thing' }); } } : null;
   }
 
   // ---- the magpie ---------------------------------------------------------------
@@ -344,9 +350,9 @@ export function start(host) {
       scene.glint(cued || doneBefore || theft || host.isDone() ? [] : targetsOf(st, leaps), p, t, antics.pointing ? 2.6 : 1);
       last.x = p.x; last.y = p.y; last.z = p.z;
     },
-    prompt: (/** @type {At} */ p) => act(p)?.text ?? null,
+    prompt: (/** @type {At} */ p) => { lastPrompt = act(p); return lastPrompt?.text ?? null; },
     targets: () => (doneBefore || theft || host.isDone() ? [] : targetsOf(st, leaps)),
-    interact() { act(host.cat.position)?.run(); },
+    interact() { lastPrompt?.run?.(); },
     jump() {
       const p = host.cat.position;
       if (!guards(p)) return false;

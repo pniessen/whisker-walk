@@ -574,7 +574,7 @@
   "@media (pointer: coarse) and (max-height: 500px) | bottom: calc(96px + env(safe-area-inset-bottom))"
  ],
  ".hud-roster-chip": [
-  "background: rgba(20,26,38,0.55);padding: 3px 10px;border-radius: 999px;font-size: 0.8rem",
+  "background: rgba(20,26,38,0.7);padding: 3px 10px;border-radius: 999px;font-size: 0.8rem",
   "@media (max-width: 480px) | font-size: 0.68rem;padding: 2px 8px"
  ],
  ".hud-toasts": [

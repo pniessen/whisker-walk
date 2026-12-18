@@ -84,7 +84,7 @@ export function walkOn(/** @type {Parameters<typeof standOn>[0] & { slide: (px: 
 }
 
 export const FLAT_GROUND = Object.freeze({
-  flat: true,
+  flat: true, lift: /** @type {((x: number, z: number) => number) | undefined} */ (undefined), // drawn floors (src/floors.js)
   y: (x, z) => 0,
   ceil: (x, z) => Infinity,
   canStep: () => true,

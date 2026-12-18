@@ -1,5 +1,7 @@
 # Game strategy review, December 2026
 
+> **Status (2026-12-17):** what was acted on and what is still the owner's call is in `docs/reviews/2026-12-17-game-strategy-doc.md`.
+
 Date: 2026-12-06. Docs only: no game code was changed. This is a strategy for making Whisker Walk more of a game: things
 to do, problems to solve, rewards that matter and reasons to come back. It builds on the fun review of 3 December
 (`docs/fun-review-2026-12.md` on branch `fun-review-2026-12`, draft PR #65) and on the owner's decisions since then. It does
