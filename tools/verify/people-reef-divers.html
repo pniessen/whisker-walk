@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>People pass: the reef's three divers</title>
+<!-- The Reef divers with counter-roll, gripping hand, and trailing fins. URL params: size=WxH (default 1280x800).
+     window.__shot(name) with scripts/record-page.mjs. Shots: diver0-close diver0-side diver0-front diver1-close diver1-side diver1-front diver2-close diver2-side diver2-front diver2-grip. -->
+<style>html,body{margin:0;background:#0b2a3a;overflow:hidden}canvas{position:fixed;left:0;top:0;display:block}body>*:not(canvas){display:none!important}</style>
+</head>
+<body>
+<script type="module">
+  import * as THREE from 'three';
+  import { loadReefStages } from '/src/world/reefstages.js';
+  const params = new URLSearchParams(location.search);
+  const [W, H] = (params.get('size') || '1280x800').split('x').map(Number);
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  renderer.setSize(W, H); renderer.setPixelRatio(1);
+  document.body.prepend(renderer.domElement);
+  await loadReefStages();
+  const { build } = await import('/src/world/reef.js');
+  const P = await import('/src/world/reefplan.js');
+  const { createProgression } = await import('/src/progression.js');
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x1f6a80);
+  scene.fog = new THREE.Fog(0x3a88a8, 6, 40);
+  scene.add(new THREE.HemisphereLight(0xcdeeff, 0x2a5a60, 1.6));
+  const sun = new THREE.DirectionalLight(0xfff2d0, 2.4); sun.position.set(-30, 60, 20); scene.add(sun);
+  const area = build(scene);
+  const memory = { _m: {}, getItem(k) { return this._m[k] ?? null; }, setItem(k, v) { this._m[k] = String(v); }, removeItem(k) { delete this._m[k]; } };
+  const camera = new THREE.PerspectiveCamera(70, W / H, 0.1, 300);
+  const cat = new THREE.Group(); cat.position.set(24, P.reefY(24, 8), 8);
+  const player = { perchY: 0, floatY: 0, inputActive: false, kickHeld: false, dir: { x: 0, z: 0 }, halt() {}, clearFloat() {}, inputDirection() { return { x: 0, z: 0 }; } };
+  let life = null; let t = 0;
+  try { life = area.life({ scene, progression: createProgression(memory), player, reducedMotion: false, visits: 1, doc: null }); } catch (e) { console.warn('no life', e); }
+  const session = { cat, perched: null, perchHold: null, idleTime: 0 };
+  const step = (n) => { for (let i = 0; i < n; i++) { t += 1 / 30; life?.update(1 / 30, t, cat.position, camera, session); } };
+  const look = (pos, tgt, fov = 70) => { camera.fov = fov; camera.updateProjectionMatrix(); camera.position.set(...pos); camera.lookAt(...tgt); renderer.render(scene, camera); };
+  const Y = (x, z) => P.reefY(x, z);
+  const shots = {
+    // Diver 0 and 1 drift at x=24, z=8
+    'diver0-close': () => { step(60); look([24, Y(24, 8) + 2.5, 5], [24, Y(24, 8) + 1.5, 8], 70); },
+    'diver0-side': () => { step(60); look([27, Y(24, 8) + 1.5, 8], [24, Y(24, 8) + 1.0, 8], 55); },
+    'diver0-front': () => { step(60); look([24, Y(24, 8) + 1.5, 4], [24, Y(24, 8) + 1.0, 8], 55); },
+    'diver1-close': () => { step(60); look([24, Y(24, 8) + 3.0, 5], [24, Y(24, 8) + 2.0, 8], 70); },
+    'diver1-side': () => { step(60); look([27, Y(24, 8) + 2.0, 8], [24, Y(24, 8) + 1.5, 8], 55); },
+    'diver1-front': () => { step(60); look([24, Y(24, 8) + 2.0, 4], [24, Y(24, 8) + 1.5, 8], 55); },
+    // Diver 2 (ladder diver) at x≈21.5, z≈24.8
+    'diver2-close': () => { step(60); look([21.5, Y(21.5, 24.8) + 1.5, 22.8], [21.5, Y(21.5, 24.8) + 0.8, 24.8], 70); },
+    'diver2-side': () => { step(60); look([24, Y(21.5, 24.8) + 1.0, 24.8], [21.5, Y(21.5, 24.8) + 0.5, 24.8], 55); },
+    'diver2-front': () => { step(60); look([21.5, Y(21.5, 24.8) + 1.0, 22], [21.5, Y(21.5, 24.8) + 0.5, 24.8], 55); },
+    'diver2-grip': () => { step(60); look([21, Y(21.5, 24.8) + 1.2, 25.5], [21.5, Y(21.5, 24.8) + 0.6, 24.8], 65); },
+  };
+  window.__shot = (name) => { shots[name]?.(); return name; };
+  window.__scene = scene; window.__area = area; window.__life = life; window.__step = step;
+  window.__ready = true;
+</script>
+</body>
+</html>

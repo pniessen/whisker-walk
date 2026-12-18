@@ -95,6 +95,8 @@ export interface CoopSeam {
   two: boolean;
   /** Cat two is in the walk and its pad can answer now (not merely carried, not lost). */
   mate: boolean;
+  /** The "controller went to sleep" card is up: no pad's B or Start walks on from under it. */
+  lost: boolean;
   /** Both cats are in one picture, and couch play's camera frames it (not split). */
   shared?: boolean;
   poll: ((dt: number) => void) | null;

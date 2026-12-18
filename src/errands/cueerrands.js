@@ -108,7 +108,9 @@ export function createCueErrands(
   function markTakes(/** @type {boolean} */ held) {
     for (let n = 0; n < list.length; n++) {
       const { kind, e, paid } = list[n];
-      takes.set(kind, held || (e.state === 'idle' && log.count(paid) > 0) ? null : e.cue().take);
+      const take = held || (e.state === 'idle' && log.count(paid) > 0) ? null : e.cue().take;
+      /** @type {import('../cuemarks.js').HintTag | undefined} */ const tag = take ? { cls: /** @type {2} */ (2), task: `errand:${kind}`, next: true } : undefined;
+      takes.set(kind, take, tag);
     }
   }
 

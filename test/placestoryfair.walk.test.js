@@ -200,6 +200,13 @@ describe('the walk begins', () => {
   it('the card is the hook and no more', () => {
     expect(placeStoryCard('fair', {}, true)).toEqual({ title: 'The Ginger Show-off', lines: ['A ginger cat is showing off, and the crowd loves him. He looks as if he would like some competition.'], finished: false });
   });
+
+  it('the prompt does not disappear when the press handler is called', () => {
+    const b = bot(atFair());
+    b.accept();
+    expect(b.rec().step).toBe(1);
+    b.end();
+  }, 90_000);
 });
 
 describe('the challenge and the practice', () => {

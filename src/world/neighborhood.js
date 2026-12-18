@@ -292,7 +292,7 @@ export function build(scene, { water = {}, wind, gateEnds = [] } = /** @type {{ 
   addC(-14, 8, 0.5);
 
   // a couple more rocks scattered on the lawns
-  for (const [x, z] of [[6, -45], [-30, 20]]) scene.add(b.rock(x, z));
+  for (const [x, z] of [[6, -45], [-30, 20]]) { scene.add(b.rock(x, z)); addC(x, z, 0.45); }
   scene.add(b.car(4, -35, 0xd06048, 0));
   addC(4, -35, 1.8);
   scene.add(b.car(-4, 20, 0x4a6ea5, 0));
