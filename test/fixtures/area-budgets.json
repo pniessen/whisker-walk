@@ -190,6 +190,13 @@
       "casters": 3,
       "triangles": 20800,
       "note": "Granite Valley slice 1 (2026-12-17, the layout behind ?granite=1): measured 24 meshes (13 path segments and the trail strip, the water, the wall, the falls and mist, four merged stage buckets), 3 casters and 18,503 triangles built (wall 4,274, trees 5,154, rocks 1,600, camp 516, flora 1,040, far dome and ridges 713, water 476), +12%: 27 / 3 / 20,800. The design estimated about 39,000 triangles and 8 meshes (the paths are the generic one-mesh-a-segment ribbons the walk merges)."
+    },
+    {
+      "name": "greatwall",
+      "meshes": 26,
+      "casters": 25,
+      "triangles": 16700,
+      "note": "The Great Wall slice 1 (2026-12-18, the layout behind ?greatwall=1): measured 23 meshes (the hill, the wall's top and body as two InstancedMeshes, ten merged stage buckets, the far ridges, the far wall and six far towers as flat cut-outs), 22 casters and 14,876 triangles built, +12%: 26 / 25 / 16,700. The design estimated about 17,000 triangles (19,000 with the ruling) in about 12 meshes and 4 casters: the far cut-outs are one mesh each, and the two instanced strips count their one module geometry."
     }
   ]
 }
