@@ -54,7 +54,7 @@ const FLAG = Object.freeze({
       kind: 'listen', where: { x: PIER_FOOT.x, z: PIER_FOOT.z, r: PIER_FOOT.r },
       handoff: { sight: 'A boy on the beach points up toward the pier and calls, pale rings spreading from him', at: at2(KID_START), sound: 'call', actor: { who: 'kid', act: 'show', to: at2(PIER_FOOT) } },
       beacon: { sight: 'the boy runs a few steps up the sand toward the pier, and far off on the pier a gull cries, a red flag glinting in its beak', at: FLAG_AT, sound: 'gull', actor: { who: 'kid', act: 'walkTo', to: at2(KID_RUN) } },
-      notice: { x: KID_START.x, y: 1, z: KID_START.z }, state: 'she is at the foot of the pier, and the gull is on its post up ahead', stamp: '🏖️',
+      notice: { x: PIER_FOOT.x, y: PIER_FOOT.r + 0.5, z: PIER_FOOT.z }, state: 'she is at the foot of the pier, and the gull is on its post up ahead', stamp: '🏖️',
       kidSays: 'Go to the gull out on the pier.',
       fx: ['callring', 'seaside-crates'],
     },
@@ -82,7 +82,7 @@ const FLAG = Object.freeze({
       beacon: { sight: 'a sparkle on the flag lying on the deck, and the boy waving to her, pale rings spreading from him; once she has the flag he trots back up the beach to his sand mound, waiting when she falls back', at: { x: HUNT[0].x, y: DECK_Y + 0.3, z: HUNT[0].z }, sound: 'call', soundAt: at2(KID_WAVE), actor: { who: 'kid', act: 'call' } }, // (his call sounds from where he stands, the pier's landward end, not from the flag)
       notice: { x: CASTLE.x, y: 0.6, z: CASTLE.z }, state: 'the flag is back at the sand castle', stamp: '🚩',
       kidSays: '{Act} to pick up the flag. Follow the boy back.',
-      fx: ['seaside-crates', 'seaside-drop', 'callring'],
+      fx: ['seaside-crates', 'seaside-drop', 'callring', 'seaside-flag-carry'],
     },
   ],
 });

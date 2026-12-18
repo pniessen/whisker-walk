@@ -244,6 +244,24 @@ const boyRuns = {
   exit() {},
 };
 
+const _flagAt = new THREE.Vector3();
+const flagCarry = {
+  enter(/** @type {JobKit} */ k) { return { k, o: 0, c: false }; },
+  update(f) {
+    const it = f.k.session?.carry?.items?.list?.find?.((i) => i.id === 'seaside-flag') ?? null;
+    const h = !!it && f.k.session?.carry?.mouth?.held?.id === 'seaside-flag';
+    if (it?.mesh) f.o ||= it.mesh.scale.x;
+    if (it?.mesh && h) {
+      if (!f.c) it.mesh.scale.setScalar(f.o);
+      it.mesh.getWorldPosition(_flagAt);
+      f.k.sparkle.show('flag-glint', { x: _flagAt.x, y: _flagAt.y - 0.1, z: _flagAt.z });
+    }
+    if (h && !f.c) f.c = true;
+    if (!h && f.c) { f.c = false; f.k.sparkle.hide('flag-glint'); }
+  },
+  exit(f) { f.k.sparkle.hide('flag-glint'); },
+};
+
 // The flag falls where the gull was caught, and the gull flies off, unharmed. Until it is picked up the sparkle marks it; once it is in her mouth the sparkle goes to the boy.
 /** @typedef {{ k: import('../../types/jobs.js').JobKit; step: import('../../types/jobs.js').JobStep; h: import('../../types/jobs.js').StepHandle; at: { x: number; z: number; }; placed: boolean; carried: boolean; t: number; base: number | null; kid: import('../../types/jobs.js').PlacedActor | null; wave: number; trot: boolean; }} DropState */
 /** @type {import('../../types/jobs.js').StepFx<DropState>} */
@@ -525,6 +543,7 @@ export function registerSeasideActs() {
   registerStepFx('seaside-chase', chase);
   registerStepFx('seaside-drop', drop);
   registerStepFx('seaside-boy', boyRuns);
+  registerStepFx('seaside-flag-carry', flagCarry);
   registerEnding('seaside-plant', plantEnding);
   registerActor('seaside-glider', makeGlider);
   registerActor('seaside-kid', makeKid);
