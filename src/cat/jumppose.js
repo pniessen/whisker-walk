@@ -22,6 +22,9 @@
 // Signs: body pitch + lifts the nose; a leg's swing + is forward; head tip + is nose-down; the tail
 // root - lifts it, a tail link's + tips it down; bend 0 is the straight leg, 1 the stride's full bend.
 import { giveLeg, giveLift } from './landgive.js';
+import { rnd, seedOf } from './idlelife.js';
+import { SALTS } from './salts.js';
+import { turnHeadInPlace, primeHeadMid } from './turn.js';
 
 export const AIR = Object.freeze({
   rest: 0.3,
@@ -387,4 +390,47 @@ export function landGive(cat, state, reducedMotion) {
     leg.position.y -= g * lift;
     giveLeg(leg, hind, g, w);
   }
+}
+
+// THE LOOK OVER THE EDGE (cat motion round 3, look only). Before a drop from a roof (>= 0.6 m),
+// her head dips and slides out, one fore paw lifts and tests the air with a small wave, the tail
+// lowers, all during the crouch phase. The look is seeded and time-gated; reduced motion skips it.
+export const EDGE = Object.freeze({
+  headTip: [[0, 0], [1, -0.3]],
+  headOut: [[0, 0], [1, 0.04]],
+  pawLift: [[0, 0], [0.5, 0.04], [1, 0]],
+  pawSwing: [[0, 0], [1, 0.6]],
+  pawWave: [[0, 0], [0.3, 0.05], [0.7, -0.05], [1, 0]],
+  tailLower: [[0, 0], [1, -0.15]],
+});
+
+/** On a crouch's first frame (traversalrun.js), decide whether this drop shows the look: half her drops of 0.6 m or more, seeded, at most once in 150 s. @param {import('three').Object3D} cat @param {{ kind?: string, dy: number, apex?: number }} hop @param {number} t @param {boolean} reducedMotion */
+export function pickLookOverEdge(cat, hop, t, reducedMotion) {
+  const ud = cat.userData;
+  ud.lookOverEdgeShow = false;
+  if (reducedMotion || hop.kind !== 'drop' || !ud.walkOf || ud.breed === 'hagrid' || hopFall(hop) < 0.6) return;
+  const seed = (ud.idleSeed ??= seedOf(cat));
+  const dropCount = (ud.lookOverEdgeDropCount ?? 0) + 1;
+  ud.lookOverEdgeDropCount = dropCount;
+  if (rnd(seed, SALTS.lookOverEdge, (dropCount - 1) * 2) >= 0.5 || t - (ud.lookOverEdgeLastTime ?? -Infinity) < 150) return;
+  ud.lookOverEdgeShow = true;
+  ud.lookOverEdgeLastTime = t;
+}
+
+/** Animate the look over edge during crouch (option A: 0.12s). @param {import('three').Object3D} cat @param {number} tau @param {boolean} reducedMotion */
+export function lookOverEdge(cat, tau, reducedMotion) {
+  const ud = cat.userData, parts = ud.parts;
+  if (reducedMotion || !ud.lookOverEdgeShow) return;
+  if (!parts?.legs?.[0]?.userData.folds) return;
+  const env = Math.sin(Math.PI * tau);
+  const headTip = -0.3 * env;
+  const headOut = 0.04 * env;
+  primeHeadMid(cat, parts.head);
+  turnHeadInPlace(cat, parts.head, headTip, 0, 0);
+  parts.head.position.z += headOut;
+  const leg = parts.legs[0];
+  leg.position.y += at(EDGE.pawLift, tau);
+  const swing = at(EDGE.pawSwing, tau), wave = at(EDGE.pawWave, tau);
+  leg.rotation.x -= swing + wave * 0.1 * Math.sin(2 * Math.PI * 2 * tau);
+  parts.tail.rotation.x += at(EDGE.tailLower, tau);
 }

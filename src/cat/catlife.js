@@ -27,6 +27,8 @@ import { trotSkip } from './trotskip.js';
 import { listenPaw } from './listenpaw.js';
 import { tuckLook } from './loaftuck.js';
 import { sploot } from './sploot.js';
+import { oldCatOn } from '../oldcatflag.js';
+import { OLD } from './oldcat.js';
 import { peekMotion } from './peekmotion.js';
 
 /** @param {import('three').Object3D} cat @param {string} state @param {number} t @param {number} moveSpeed @param {boolean} reducedMotion */
@@ -53,6 +55,17 @@ export function bodyLook(cat, state, t, moveSpeed, reducedMotion) {
   tuckLook(cat, state, t, reducedMotion); // and a while later she draws her fore paws in under her chest (cat/loaftuck.js)
   sitMove(cat, state, t, moveSpeed, reducedMotion); // it draws the change between standing and sitting over the pose
   sploot(cat, state, t, moveSpeed, reducedMotion); // last: a still cat now and then lies flat on her belly, hind legs stretched out behind (cat/sploot.js)
+  elderWalk(cat, state, t, moveSpeed, reducedMotion);
+}
+
+/** @param {import('three').Object3D} cat @param {string} state @param {number} t @param {number} moveSpeed @param {boolean} reducedMotion */
+function elderWalk(cat, state, t, moveSpeed, reducedMotion) {
+  if (cat.userData.elder !== true || !oldCatOn()) return;
+  const { head, tail } = cat.userData.parts;
+  if (!cat.userData.headAim?.w && !cat.userData.noticeAim?.w) {
+    if (head) head.rotation.x += OLD.headTipX;
+  }
+  if (tail) tail.rotation.x -= OLD.tailLowerX;
 }
 
 export function installCatLife() {

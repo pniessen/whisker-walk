@@ -322,6 +322,28 @@ describe('River contract: riverdress.js bank clumps (RIV-2)', () => {
   });
 });
 
+describe('River contract: riverReeds (RIV-reedbed)', async () => {
+  const { riverReeds } = river;
+
+  it('the west reedbed is denser: 320+ clumps, deterministic, all off trails and POIs', () => {
+    const reeds = riverReeds();
+    expect(reeds.length).toBeGreaterThanOrEqual(320);
+    expect(reeds.length).toBeLessThanOrEqual(560);
+    for (const r of reeds) {
+      expect(r.x).toBeCloseTo(Math.round(r.x * 100) / 100, 2);
+      expect(r.z).toBeCloseTo(Math.round(r.z * 100) / 100, 2);
+      for (const s of RIVER_PATHS) expect(segDist(r.x, r.z, s), `${r.x},${r.z}`).toBeGreaterThanOrEqual(2.3);
+      for (const [px, pz] of RIVER_KEEP_CLEAR) expect(Math.hypot(r.x - px, r.z - pz), `${r.x},${r.z}`).toBeGreaterThanOrEqual(3);
+    }
+    const again = riverReeds();
+    expect(again.length).toBe(reeds.length);
+    for (let i = 0; i < reeds.length; i++) {
+      expect(again[i].x).toBe(reeds[i].x);
+      expect(again[i].z).toBe(reeds[i].z);
+    }
+  });
+});
+
 describe('River contract: riverbeauty.js stepping-stone weathering (RIV-3)', async () => {
   const B = await import('../src/world/builder.js');
   const { dropHiddenBottoms } = await import('../src/world/riverbeauty.js');

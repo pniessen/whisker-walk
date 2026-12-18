@@ -74,4 +74,6 @@ export const SALTS = Object.freeze({
   elderStretch: 195,
   // kitnap.js: the coin for the sleepy topple (kitten motion, round 7)
   kitNap: 362,
+  // jumppose.js: the look over edge's seed coin
+  lookOverEdge: 341,
 });
