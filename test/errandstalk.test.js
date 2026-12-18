@@ -274,3 +274,15 @@ describe('the "take me" star on the grass, with the cue language on', () => {
     r.dispose();
   });
 });
+
+describe('the prey as a cue mark', () => {
+  it('is a Pillar only (to), not a Twinkle (take)', () => {
+    const r = rig();
+    r.start();
+    expect(r.e.prey()).toBeTruthy();
+    const cue = r.e.cue?.();
+    expect(cue).toHaveProperty('to');
+    expect(cue.to).toEqual(r.e.prey().position);
+    expect(cue).not.toHaveProperty('take');
+  });
+});
