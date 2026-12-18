@@ -48,9 +48,7 @@ html.laptop { --pv-map: 150; --pv-toasts: 2; --pv-cap: 2; }
   border-radius: 50%; touch-action: none; cursor: pointer;
   box-shadow: 0 2px 8px rgba(0,0,0,0.35);
 }
-.hud-map-disc:focus {
-  outline: 3px solid #1f9e94; outline-offset: 2px;
-}
+.hud-map-disc:focus { outline: 3px solid #1f9e94; outline-offset: 2px; }
 /* The caption may run a little wider than a phone-sized disc ("Cozy
    Neighborhood"); centred, the overhang stays inside the side gutter. */
 .hud-area {
@@ -1553,7 +1551,6 @@ p.colony-empty, .colony-full { font-size: 0.9rem; color: #c0ccdd; margin: 8px 0;
 
 /* small caps label over a panel */
 .dr-label { font-size: 12px; letter-spacing: .09em; text-transform: uppercase; opacity: .65; margin: 0 0 6px; }
-
 /* Wearing: what she has on, and Dress up */
 .dr-wearing { grid-area: wearing; background: var(--frame); border-radius: 16px; padding: 12px 14px; }
 .dr-worn { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }

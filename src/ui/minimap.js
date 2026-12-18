@@ -212,7 +212,7 @@ export function createMinimap(hostEl, { areaId, layer, mode = 'north', onToggle,
     if (moved <= TAP_PX && quick) onToggle?.();
   };
   const onCancel = (e) => { e.stopPropagation(); down = null; };
-  const onKeyDown = (/** @type {any} */ e) => {
+  const onKeyDown = (/** @type {KeyboardEvent} */ e) => {
     // @ts-ignore canvas.focused is for tests (FakeEl.focused); in real browser, implicit
     if ((e.code === 'Space' || e.code === 'Enter') && (canvas.focused || canvas === document.activeElement)) {
       e.preventDefault();
