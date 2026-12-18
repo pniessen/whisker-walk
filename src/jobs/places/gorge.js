@@ -99,7 +99,7 @@ function glitterSteps(/** @type {readonly number[]} */ order) {
       beacon: { sight: 'a gold pool of light pulsing at the dark cave mouth high up, glowing pads lighting one after another up the climb to it', at: at2(GLITTER_MOUTH), sound: 'chime', pools: [{ x: GLITTER_MOUTH.x, z: GLITTER_MOUTH.z, r: 1.4 }, { x: GLITTER_DOOR.x, z: GLITTER_DOOR.z, r: 0.9 }], stairs: GLITTER_STAIRS.map((p) => ({ ...p })), path: [{ x: GLINT_BANK.x, y: 0, z: GLINT_BANK.z }, ...GLITTER_STAIRS], spot: [{ ...at2(GLITTER_MOUTH), h: 14 }, { ...at2(GLINT_BANK), h: 4 }] },
       notice: { x: MOUTH_AT.x, y: MOUTH_AT.y, z: MOUTH_AT.z }, state: 'she is inside the cave, in sight of three crystals', stamp: '👂',
       kidSays: 'Follow the little lights up to the cave.',
-      fx: [...GLITTER_FX, 'lightpool', 'stairglow', 'wisp', 'spot'],
+      fx: [...GLITTER_FX, 'lightpool', 'stairglow', 'wisp', 'spot', 'gorge-crystals-awake'],
     },
     { // 2. three crystals chime and glow in an order; she touches them in the same order
       kind: 'repeat', colors: CRYSTALS.map((c) => c.color), showHeight: 2.2, where: { x: GLITTER_DOOR.x, z: GLITTER_DOOR.z, r: 3 }, order: order.slice(), points: CRYSTALS.map(at2),
@@ -115,7 +115,7 @@ function glitterSteps(/** @type {readonly number[]} */ order) {
       beacon: { sight: 'a gold pool of light round the gold-flecked stone at the back of the cave', at: at2(GOLD_STONE), pools: [{ x: GOLD_STONE.x, z: GOLD_STONE.z, r: 1.1 }], spot: [{ ...at2(GOLD_STONE), h: 3 }] },
       notice: { x: GOLD_STONE.x, y: MOUTH_AT.y, z: GOLD_STONE.z }, state: 'she is by the gold-flecked stone', stamp: '✨',
       kidSays: 'Walk to the sparkle at the very back.',
-      fx: [...GLITTER_FX, 'gorge-all-lit', 'lightpool', 'spot'],
+      fx: [...GLITTER_FX, 'gorge-all-lit', 'lightpool', 'spot', 'gorge-gold-mark'],
     },
   ];
 }
