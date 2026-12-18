@@ -225,16 +225,16 @@ function makeSquirrel(/** @type {JobActorCtx} */ actorCtx, /** @type {PlaceOpts}
 }
 
 // 'hood-mark' (step 2): a slim column rides on the squirrel as it runs, so she can see it wherever it goes.
-/** @typedef {{ k: import('../../types/jobs.js').JobKit; s: ReturnType<typeof buildShaft>; }} HoodMarkState */
+/** @typedef {{ k: import('../../types/jobs.js').JobKit; h: import('../../types/jobs.js').StepHandle; s: ReturnType<typeof buildShaft>; }} HoodMarkState */
 /** @type {import('../../types/jobs.js').StepFx<HoodMarkState>} */
 const hoodMark = {
-  enter(/** @type {JobKit} */ k) {
+  enter(/** @type {JobKit} */ k, /** @type {import('../../types/jobs.js').JobStep} */ step, /** @type {import('../../types/jobs.js').StepHandle} */ h) {
     const s = buildShaft({ x: 0, y: 0, z: 0 }, { reduced: k.reduced, scale: 0.2, boost: 2.5, height: 2.2, cued: k.cue });
     k.scene.add(s.group);
-    return { k, s };
+    return { k, h, s };
   },
   update(f, /** @type {number} */ dt, c) {
-    const sq = f.k.session?.actors?.get?.('squirrel');
+    const sq = f.h.actors.get('squirrel');
     if (!sq?.group) { f.s.group.visible = false; return; }
     const sqPos = sq.group.position;
     f.s.group.position.set(sqPos.x, (f.k.groundY ? f.k.groundY(sqPos.x, sqPos.z) : 0) + 0.3, sqPos.z);
