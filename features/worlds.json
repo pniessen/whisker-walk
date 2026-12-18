@@ -172,6 +172,23 @@
     },
 
     {
+      "budget": "staged",
+      "flag": null,
+      "gate": null,
+      "id": "granite",
+      "jobs": null,
+      "map": null,
+      "modules": [
+        "src/world/granite.js"
+      ],
+      "nameKey": null,
+      "region": null,
+      "storyPlace": false,
+      "storyRecord": null,
+      "walksKey": "granite"
+    },
+
+    {
       "budget": "area",
       "flag": null,
       "gate": "tele",
