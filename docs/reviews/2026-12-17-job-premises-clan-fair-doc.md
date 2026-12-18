@@ -1,0 +1,47 @@
+# Review: which clan and fairground job premises were built, and do the docs say so?
+
+Checked on `main` at `49c98d035` (2026-12-17). Read only: nothing under `src/` or `test/` changed. Compared `docs/job-premises/clan.md`
+(8 premises) and `docs/job-premises/fair-roofs.md` (4 premises) with `src/jobs/jobset.js`, `src/jobs/recipe.js`, the recipe files in
+`src/jobs/places/` (`river.js`, `moor.js`, `pines.js`, `gorge.js`, `fair.js`, `roofs.js`) and their `*data.js` files, and the world files that
+the docs quote (`src/world/river.js`, `moor.js`, `pines.js`, `gorgecaves.js`, `fair.js`, `roofsplan.js`). The only change to the two docs is
+a one-line status note at the top of each.
+
+## Answer
+
+All 12 premises were built, under the ids the docs gave. Every one is a row in `JOB_SET` (`src/jobs/jobset.js:29-34` and `:51`) and a recipe
+in `src/jobs/places/`. Step kinds match for all 12. The stats match for all 12 (the tags live in `jobset.js`). The two docs still read as
+"for the owner to OK, before anything is built", which is no longer true. What is stale is mostly the detail: coordinates, line numbers and
+a few "Reuses" promises. One premise, `gorge-glitter`, was built with a different route and a climb the doc ruled out.
+
+## One row per premise
+
+Steps in the recipe, from the recipe file. "Stats" is the `JOB_SET` row.
+
+| Id | Built? | Recipe | Steps vs doc | Stats vs doc | Verdict |
+|---|---|---|---|---|---|
+| `river-kingfisher` | yes | `src/jobs/places/river.js:98` | match: listen, follow (`retry`), wade (`:107`, `:116`, `:125`) | senses, stealth: match (`jobset.js:29`) | built; **stale route**: the path runs from the willow at `(-8, 24)` to `(-13, -28)` and the wade is at `(-13, -29.7)` (`riverdata.js:40-47`). The doc says the path starts near `(-6, 22)` and ends at the willow `(-13.9, -21.9)`. |
+| `river-dragonfly` | yes | `river.js:135` | match: listen, repeat (3 stones, colours `:146`), reach (`retry`) | agility, senses: match (`jobset.js:29`) | built; matches. Stones at x 28 (`riverdata.js:50-54`), warm rock `(34, -26, 0.72)` (`:55`) as quoted. The order is fixed (`FLY_ORDER` `[2, 0, 1]`), the doc does not say. |
+| `moor-skylark` | yes | `src/jobs/places/moor.js:98` | match: listen, follow, follow, reach (4 steps, as the doc) | speed, senses: match (`jobset.js:31`) | built; matches. Ford is `(24.5, 30)`, pebble spot `(-6, 30)`, boulder `(-3.6, 36.6, 0.72)` (`moordata.js:65-72`). The doc's second quoted ford `(20, 30)` is only a path point. **Stale find:** `moor-find-2` "a skylark feather" is at `(-28, -26)` (`src/world/moor.js:225`), not on the lark's way as the doc says. |
+| `moor-warren` | yes | `moor.js:151` | match: listen, sneak (watcher, `retry`), reach | stealth, heart: match (`jobset.js:31`) | built; matches. Lookouts `(32, -30)` and `(36, -29)`, approach from `(27.4, -23.9)` (`moordata.js:75-83`). The reach spot `(30, -31.6)` is 3.2 m from the tumbling spot `(33.2, -32)`, not the doc's 4 m. |
+| `pines-owl` | yes | `src/jobs/places/pines.js:99` | match: listen, sneak (watcher, `retry`), carry (`itemKind: 'pin'`, `:130`) | courage, stealth: match (`jobset.js:32`) | built; **stale**: the owl is at `(15.35, -11)`, 8 m from the find, not "near `(24, -14)`" (`pinesdata.js:35-47`). The doc's "55 m from the camp" is about 74 m. The owl actor lives in `pinesprops.js:40` (built from the bird, pale, scale 2.6, as promised), not in `pinesacts.js`. The feather is the `pin` item with a custom mesh (`pinesacts.js:201`), not a new `feather` item kind. The feather goes to `(10.6, 3.2)` between the two stones (`pinesdata.js:43`). |
+| `pines-frog` | yes | `pines.js:140` | match: listen, hunt (`retry`), reach (`retry`) | speed, senses: match (`jobset.js:32`) | built; matches. Hide and dry spots near `(-35, 16)`, Frog Stone `(-37, -15, 0.72)` (`pinesdata.js:54-64`). Two answering frogs (`FROG_CHOIR`) are as the doc's finish. |
+| `gorge-glitter` | yes | `src/jobs/places/gorge.js:122` | kinds match: listen, repeat, reach (`retry`). **Not as described**: step 1 ends inside the cave and the cat is led there by lit pads up the legs (`:101-110`, `gorgedata.js:80-82`) | courage, senses: match (`jobset.js:33`) | built, **doc is wrong on three points**. (1) The doc says "floor only: nothing climbs" and "never above 4 m"; the cave mouth is about 12 m up (`MOUTH_Y.glitter` 12.7, `gorge.js:31`; the lit pads end at `{34, 12, -24.5}`, `gorgedata.js:80-82`) and the way up is the legs (the comment at `gorge.js:89` says "no climb above the floor and legs"). (2) The job starts at a gold glint on the stream bank `(-4.5, -12.8)` (`gorgedata.js:68`, handoff at `gorge.js:101`) that chimes and lights the pads; the cave mouth's chime is the beacon, 42 m off (`gorgedata.js:67`), and step 1 only ends inside the chamber (`GLITTER_DOOR`). The doc's start from the spawn and the 79 m walk do not apply. (3) The crystals are three single ones in rose, green and blue (`gorgedata.js:72-76`), not "clusters", and the order is picked by the job seed from six (`gorge.js:93`, `:133`). |
+| `gorge-toy` | yes | `gorge.js:139` | match: listen, follow (`retry`), wade, carry (`itemKind: 'toymouse'`, `grab: true`, `:156`) | agility, heart: match (`jobset.js:33`) | built; matches. Stream north reach `(-8.75, -40)` to the stones `(-8.75, -12.3)` (`gorgedata.js:84-93`). The drifting toy is a custom `gorge-toy` actor (`gorgeprops.js:85`) plus the shared follow mover, as the doc planned. The kit's paw is at `(6.1, 8.2, 37)` over the Wide Ledge (`PAW_AT`), a look only. |
+| `fair-fortune` | yes | `src/jobs/places/fair.js:114` | match: listen, hunt (`retry`), carry | speed, heart: match (`jobset.js:51`) | built; matches. Tent `(17.5, 31.5)`, drop spot `(16.7, 31.5)` (`fairdata.js:38-46`). The carried ball is the **`egg` stand-in** (`fair.js:106`, `itemKind: 'egg'`), the doc's first option; no `ball` item kind was added (`recipe.js:21`). |
+| `fair-tune` | yes | `fair.js:129` | match: listen, repeat (4 posts, order `[1, 0, 3]`, i.e. three of the four), sneak (`retry`) | senses, stealth: match (`jobset.js:51`) | built; matches. Merry-go-round `(0, 0)`, box `(0, -6.7)`, posts at `(±5.2..5.6, 4.4 / -3.6)` (`fairdata.js:53-66`). The "stutters if she runs up" cue is `HEAR_RUN` 4.5 m (`fairdata.js:60`). |
+| `roofs-kite` | yes | `src/jobs/places/roofs.js:95` | match: listen, reach (`below: 2.2`, `retry`), hunt (`retry`), carry (`itemKind: 'kite'`) | speed, courage: match (`jobset.js:51`) | built; matches. Kite on the stack at x 10, gusts run to x 5, eave `(2.5, 3.7, y 6.6)`, child on the pavement below (`roofsdata.js:64-77`). The child figure and the kite actor are built. |
+| `roofs-chimneys` | yes | `roofs.js:150` | match: listen, repeat (3 stacks, order `[1, 0, 2]`), follow (`retry`) | senses, agility: match (`jobset.js:51`) | built; **stale**: the stacks are `-30`, `-20` and `0` with the warm stack `-10` (`roofsdata.js:79-83`); the doc's "`STACK_XS` -30 to 29.4" is the world's whole list, not the job's. The warm stack and `z 7.5` as quoted. |
+
+## Stale general claims
+
+1. **Status.** `clan.md:3` says the premises are "for the owner to OK or change before anything is built". `fair-roofs.md:1` says "draft". All are built; the notes added at the top of the two docs say so.
+2. **"The existing four jobs carry no `stats` yet"** (`clan.md:8`). Stats exist for every job in `JOB_SET` (`jobset.js:29-34`; the four existing ones are `river-duckling`, `moor-apprentice`, `pines-egg`, `gorge-echo`). Only some recipes repeat them: `river-kingfisher`, `river-dragonfly`, `moor-skylark`, `moor-warren` carry a `stats` field (`river.js:99`, `:136`, `moor.js:99`, `:152`); the pines, gorge, fair and roofs recipes do not. The set row is the one source (`recipe.js` has no `stats` check).
+3. **"Premises only: no coordinates"** (`fair-roofs.md:3`) is true of the doc, but the doc then names coordinates and constants; the built values differ in places (rows above).
+4. **Roofs set size.** `fair-roofs.md:3` says the new jobs bring the Rooftops to 3. It now has four: `roofs-long-leap` was added (`roofs.js:194`, `jobset.js:51`, `needs: ['longleap']`). The "no Long Leap" rule still holds for kite and chimneys: only `roofs-long-leap` has `needs: ['longleap']` (`roofs.js:194`).
+5. **Line numbers have drifted.** Quoted `river.js` lines are off by 4 or more: `RIVER_STONES` is at `src/world/river.js:277` (doc `:273`), `river-find-2` at `:212` (doc `:207`), `river-find-5` at `:216` (doc `:212`). The same drift is likely in the other `world/*.js` line quotes in `clan.md` (`moor.js:273`, `pines.js:303`, `gorge.js:208`); the file and constant names still find them with a search. Not individually re-checked.
+6. **Step kinds.** `clan.md:6` says the ten kinds are in `recipe.js` `STEP_KINDS`: still true (`recipe.js:8`: listen, reach, sneak, follow, lead, carry, search, repeat, hunt, wade). `fair-roofs.md` says retry kinds are those that can fail: `RETRY_KINDS` (`recipe.js:10`) is reach, sneak, follow, hunt, and every built recipe above that uses one carries a `retry`.
+7. **"Reuses" promises that changed:** the owl actor file (`pinesprops.js`, not `pinesacts.js`); the owl's feather is a `pin` item re-skinned, not a new item kind; the Fair's ball is the `egg` stand-in; the glitter job's pad route up the legs was not in the doc.
+
+## Nothing here needs the owner
+
+No premise was dropped, so nothing in the docs asks for a decision. The docs are kept as written (history) with a status note; if the owner wants them corrected rather than flagged, the table above is the list.

@@ -47,7 +47,7 @@ export function createStartWhenReady(c) {
   // waiting path rejects it.
   let waiting = /** @type {number | null} */ (null); // the token of the start now waiting, else null
   let waitTokens = 0;
-  /** @param {{ duskMode?: boolean, areaOverride?: string, roomSeed?: number, birthday?: boolean }} [opts] */
+  /** @param {{ duskMode?: boolean, areaOverride?: string, roomSeed?: number, birthday?: boolean, arrive?: { x: number, z: number, yaw: number } | null }} [opts] */
   function startWalkWhenReady(opts = {}) {
     const areaId = opts.areaOverride ?? progression.state.area; crumb(`load:${areaId}`); // (the reports time the place's load from here: docs/telemetry.md)
     const inRoom = opts.roomSeed !== undefined;

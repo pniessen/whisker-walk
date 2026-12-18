@@ -94,10 +94,10 @@ export function createHarness(frame) {
   // ---- the cat -------------------------------------------------------------------------------------------------------
   function put(at, toward, view = true) {
     const cat = S().cat;
-    const y = at.y ?? 0;
+    const ground = S().ground.y(at.x, at.z);
     if (!at.y) S().perched = null;
-    ww().player.perchY = y;
-    cat.position.set(at.x, at.y ?? S().ground.y(at.x, at.z), at.z);
+    ww().player.perchY = at.y ? Math.max(0, at.y - ground) : 0; // above the ground there: a deck is ground, and `y` was added twice
+    cat.position.set(at.x, at.y ?? ground, at.z);
     if (!toward) return;
     const dx = toward.x - at.x, dz = toward.z - at.z;
     if (Math.hypot(dx, dz) < 0.05) return;

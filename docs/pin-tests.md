@@ -19,12 +19,10 @@ Counts are per test file; a file with several pins takes its dominant category. 
 
 ## Counts
 
-- (These counts are from the pass that wrote this page. On 2026-12-05 it was 299 files of 1,314 in test/; the categories below were not recounted.)
-- Test files that read source/doc text at all: **312** (of 1075 files in test/; 60 use `readSource`, 282 use raw `readFileSync`, 254 use only raw `readFileSync`)
-- **A (candidate)**: 62 files
-- **B** (static guard, keep): 92 files
-- **C** (wiring in big closures, keep on `readSource`): 146 files
-- other (CSS / HTML / SQL / docs text pins, not JS source): 12 files
+- (Re-measured 2026-12-17 on `main` at `674965124`, the way the section above describes: every `test/*.test.js` scanned for `readSource(`, `readHome(` and `readFileSync(`. `docs/reviews/2026-12-17-pin-tests-doc.md` has the method. The A/B/C split below is NOT re-measured: no script exists any more, it is the table's own tally, and the table is out of date.)
+- Test files that read source/doc text at all: **387** (of 1,308 files in test/; 186 use `readSource` or `readHome`, 256 use raw `readFileSync`, 201 use only raw `readFileSync`). The 2026-12-05 pass had 299 of 1,314; the 2026-12-10 review 385 of 1,246.
+- Per-file table, as last written (297 rows, 26 rows name files that no longer exist after folds): **A (candidate)** 62, **B** (static guard, keep) 77, **C** (wiring in big closures, keep on `readSource`) 146, other (CSS / HTML / SQL / docs text pins, not JS source) 12. The 2026-12-10 header said B 92 and a total of 312; the table itself never held that many. About 150 reading tests have no row.
+- Multi-line annotations (CLAUDE.md: annotate on one line): 217 of 2,185 `src/` files hold a multi-line tagged JSDoc block (`/**` newline `* @type`). `readSource` leaves such a block untouched, so a pin on text inside one is stable, not broken; no pin test is known to fail on one. Tests naming such a file: at most 121 (a path match, so an upper bound).
 - Pins converted to behaviour tests in this pass: **9** (plus 2 in the A1 batch) (details in the "Converted" section).
 
 ## Converted in P2-9
@@ -71,14 +69,14 @@ Looked at and left as B (A1): catcodes, chickenvoice, perfupload, traversalyard 
 
 ## Left as text pins on purpose (examples)
 
-- Import-boundary and purity guards (B): awayfights.test.js, borderfight.test.js, clancast.test.js, clancats.test.js, fightmoves.test.js, markcontest.test.js, intruders.test.js, buildsize.test.js, fight.test.js ("imports nothing"), cavelife.test.js, crystaldecor.test.js ("no Math.random / Date.now").
-- Wiring in walk.js / main.js / interactions.js / homebase.js (C): adaptquality, dusk, cowalkstreams, foundwiring, haptics, farmjobs (interactions `sendEvent` lines), groundsystems, diagnostics.sites ... kept, on `readSource`.
+- Import-boundary and purity guards (B): awayfights.test.js, borderfight.test.js, clancast.test.js, clancats.test.js, fightmoves.test.js, markcontest.test.js, intruders.test.js, buildsize.test.js, fight.test.js ("imports nothing"), crystal.contract.test.js (the cave life), crystaldecor.test.js ("no Math.random / Date.now").
+- Wiring in walk.js / main.js / interactions.js / homebase.js (C): adaptquality, dusk, cowalkstreams, foundwiring, haptics, farmjobs (interactions `sendEvent` lines), groundsystems, diagnostics.sites ... kept, mostly on `readSource` (farmjobs and diagnostics.sites read through `neutralise(readFileSync(...))` instead, which does not append `src/boot/` to main.js).
 - Slice-and-scan pins (clanfight.test.js `// LOST:` / `// WON:` blocks, intruders `stage` allocation): the property (no allocation per call, no `onWon(` in the lost branch) is not observable without instrumenting internals.
 - `greenhouse.contract.test.js` `canHome: !held` / `canHome: o.canHome !== false`: needs a full greenhouse area to observe; left.
 
 ## walk.js is read as it was before its split (engineering review F, 2026-12-06)
 
-`startWalk`'s blocks live in `game/walk{areas,build,cast,chat,critters,dress,encounters,look,props,rival,self,session,start}.js`, each an `export function name({ ...what it reads })` lifted out unchanged and called from walk.js where the block stood. `readSource('src/game/walk.js')` puts every call back as the function's body (`inlineWalkParts` in `test/helpers/readsrc.js`, list `WALK_PARTS`), so a pin on walk.js, including slice-and-scan pins that depend on the order of two lines, runs against the same text it always did. Tests that read walk.js with their own `readFileSync` helper call `inlineWalkParts` themselves. A pin on code in a function that stays a declaration (`spawnGhosts`, now `game/walkghosts.js`) or on an import that moved was repointed to the new file. A new module cut out of startWalk goes in `WALK_PARTS`.
+`startWalk`'s blocks live in `game/walk{areas,build,cast,chat,critters,dress,encounters,look,props,rival,self,session,start}.js`, each an `export function name({ ...what it reads })` lifted out unchanged and called from walk.js where the block stood. `readSource('src/game/walk.js')` puts every call back as the function's body (`inlineWalkParts` in `test/helpers/readsrc.js`, list `WALK_PARTS`), so a pin on walk.js, including slice-and-scan pins that depend on the order of two lines, runs against the same text it always did. A test that reads walk.js with its own `readFileSync` does not get this unless it calls `inlineWalkParts` itself (some do, many do not: `docs/reviews/2026-12-10-pin-tests-doc.md`). A pin on code in a function that stays a declaration (`spawnGhosts`, now `game/walkghosts.js`) or on an import that moved was repointed to the new file. A new module cut out of startWalk goes in `WALK_PARTS`.
 
 ## Step 3: raw reads moved onto readSource
 
@@ -118,7 +116,7 @@ Every raw `readFileSync(<literal src/...js path>, 'utf8')` (plain path, `new URL
 | clanmates.test.js | clancast.js, clancats.js, discoveries.js, enemies.js ...(+7) | forbidden text / purity | C | 3 | 1 | 0 | 5 |  |
 | clanphrases.test.js | clanphrases.js, clanwords.js, fightmoves.js, game/borderfight.js ...(+11) + computed | forbidden text / purity | C | 0 | 1 | 0 | 4 |  |
 | clanpicker.test.js | clanhomes.js, clanwords.js, progression.js, territories.js ...(+3) | exact text/shape of code; forbidden text / purity; css rules | A (candidate) | 0 | 4 | 32 | 18 |  |
-| clanwords.test.js | clanwords.js, colony.js, net.js, offclanwords.js ...(+3) + computed | exact text/shape of code; forbidden text / purity | A (candidate) | 0 | 1 | 9 | 1 |  |
+| serieswords.test.js | clanwords.js, colony.js, net.js, offclanwords.js ...(+3) + computed | exact text/shape of code; forbidden text / purity | A (candidate) | 0 | 1 | 9 | 1 |  |
 | climbarclogic.test.js | climbarc.js, discoveries.js, game/composer.js, game/interactions.js ...(+5) | forbidden text / purity | C | 1 | 1 | 0 | 2 |  |
 | clouds.test.js | render/clouds.js, render/contactshadows.js, render/grass.js, render/mergeprops.js ...(+18) | exact text/shape of code | C | 0 | 1 | 6 | 0 |  |
 | colony.test.js | colony.js, den.js, progression.js, straycats.js ...(+2) | exact text/shape of code; forbidden text / purity | A (candidate) | 0 | 1 | 13 | 1 |  |
@@ -133,7 +131,7 @@ Every raw `readFileSync(<literal src/...js path>, 'utf8')` (plain path, `new URL
 | cowalkstreams.test.js | game/walk.js, goals.js, rng.js, scent.js ...(+1) | forbidden text / purity | C | 1 | 0 | 0 | 1 |  |
 | critters.test.js | critters.js, game/labels.js, game/walk.js, ground.js ...(+5) | exact text/shape of code; forbidden text / purity | C | 1 | 0 | 6 | 1 |  |
 | crossing.test.js | bordercross.js, borderposts.js, clanphrases.js, clanwords.js ...(+12) | exact text/shape of code; forbidden text / purity; css rules | C | 1 | 1 | 31 | 9 |  |
-| crossinglock.test.js | bordercross.js, borderposts.js, game/crossing.js, main.js ...(+1) | exact text/shape of code | C | 1 | 0 | 2 | 0 |  |
+| crossing.test.js | bordercross.js, borderposts.js, game/crossing.js, main.js ...(+1) | exact text/shape of code | C | 1 | 0 | 2 | 0 |  |
 | crystalcart.test.js | clanphrases.js, crystalpages.js, progression.js, world/crystal.js ...(+16) + computed | forbidden text / purity | B | 0 | 1 | 0 | 4 |  |
 | crystalcues.test.js | clanphrases.js, crystalmission.js, crystalpages.js, discoveries.js ...(+8) + computed | exact text/shape of code; forbidden text / purity | A (candidate) | 0 | 2 | 5 | 2 |  |
 | crystaldecor.test.js | player.js, world/crystal.js, world/crystaldecor.js, world/crystaldecorparts.js ...(+4) + computed | forbidden text / purity | C | 0 | 2 | 0 | 2 |  |
@@ -155,6 +153,7 @@ Every raw `readFileSync(<literal src/...js path>, 'utf8')` (plain path, `new URL
 | crystalwing.test.js | climbing.js, crystalmission.js, events.js, goldmice.js ...(+8) | forbidden text / purity | B | 0 | 3 | 0 | 2 |  |
 | crystalworld.test.js | camzoom.js, gateways.js, goldmice.js, ground.js ...(+9) + computed | forbidden text / purity | C | 0 | 2 | 0 | 2 |  |
 | crystalx0.test.js | catmerge.js, clanphrases.js, colony.js, crystalpages.js ...(+13) | exact text/shape of code; forbidden text / purity | A (candidate) | 0 | 1 | 3 | 3 |  |
+| cuedeco.test.js | secrets.js, fairpals.js ...(+25) + every src module (scan) | exact text/shape of code; forbidden text / purity | B | 3 | 0 | 2 | 0 | the four-point star scan (slice 4a, class B): no module outside cuemarks/cuesigns/cuetier builds an eight-step quarter-turn star, except the listed `jobs/sparkle.js` (ratchet: the list may only shrink) |
 | customcats.test.js | cat/brain.js, customcats.js, progression.js, ui/dressingroom.js + computed | forbidden text / purity | B | 0 | 1 | 0 | 1 |  |
 | daylight.test.js | game/composer.js, game/walk.js, ground.js, weather.js ...(+1) | exact text/shape of code | C | 1 | 0 | 1 | 0 |  |
 | dencats.test.js | cat/model.js, den.js, dencats.js | text facts | B | 0 | 1 | 0 | 0 |  |
@@ -181,7 +180,7 @@ Every raw `readFileSync(<literal src/...js path>, 'utf8')` (plain path, `new URL
 | foundjournal.test.js | foundwear/index.js, foundwear/journal.js, foundwear/spots/index.js, progression.js ...(+2) | exact text/shape of code; forbidden text / purity; css rules | C | 1 | 1 | 14 | 7 |  |
 | foundwiring.test.js | cat/foundbody.js, cat/foundface.js, cat/foundfeet.js, cat/foundhead.js ...(+13) + computed | exact text/shape of code; forbidden text / purity | C | 1 | 0 | 15 | 1 |  |
 | freshcat.keys.test.js | birthday.js, catkey.js, game/catsync.js, game/nearby.js ...(+13) + computed | exact text/shape of code; forbidden text / purity | C | 0 | 1 | 3 | 1 |  |
-| freshcat.words.test.js | clanphrases.js, ui/freshcat.js, ui/freshcatwords.js, ui/homebase.js | exact text/shape of code; forbidden text / purity | C | 1 | 1 | 6 | 2 |  |
+| allwords.test.js | clanphrases.js, ui/freshcat.js, ui/freshcatwords.js, ui/homebase.js | exact text/shape of code; forbidden text / purity | C | 1 | 1 | 6 | 2 |  |
 | goalsarea.test.js | game/walk.js, goals.js, rng.js | exact text/shape of code | C | 1 | 0 | 1 | 0 |  |
 | gorge.test.js | camzoom.js, cat/model.js, catcam.js, clanwords.js ...(+29) | exact text/shape of code; forbidden text / purity | C | 4 | 1 | 4 | 5 |  |
 | gorgelife.test.js | game/walk.js, gorgelife.js, grow.js, world/areas.js ...(+1) | forbidden text / purity | C | 1 | 1 | 0 | 2 |  |
@@ -383,6 +382,6 @@ Every raw `readFileSync(<literal src/...js path>, 'utf8')` (plain path, `new URL
 | river.contract.test.js (was waterdress.test.js) | render/dusk.js, render/fishjump.js, render/quality.js, render/waterdress.js ...(+10) + computed | exact text/shape of code; forbidden text / purity | A (candidate) | 0 | 1 | 5 | 1 |  |
 | weather.test.js | game/walk.js, ground.js, render/sky.js, rng.js ...(+1) | exact text/shape of code | C | 1 | 0 | 7 | 0 |  |
 | woods.test.js | climbing.js, goldmice.js, player.js, race.js ...(+7) | forbidden text / purity | C | 0 | 1 | 0 | 1 |  |
-| wordids.test.js | clanwords.js, offclanwords.js, wordids.js, wordset.js + computed | exact text/shape of code | B | 0 | 1 | 1 | 0 |  |
+| wordset.test.js | clanwords.js, offclanwords.js, wordids.js, wordset.js + computed | exact text/shape of code | B | 0 | 1 | 1 | 0 |  |
 | wordset.test.js | clancast.js, clanhomes.js, clannames.js, clanphrases.js ...(+16) + computed | forbidden text / purity | C | 0 | 1 | 0 | 3 |  |
 | yarddog.test.js | dogs.js, game/photo.js, game/walk.js, journal.js ...(+3) + computed | exact text/shape of code; forbidden text / purity | C | 2 | 4 | 3 | 5 |  |

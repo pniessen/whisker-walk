@@ -19,9 +19,9 @@ export const JOB_ID_RE = /^[a-z]+-[a-z0-9-]{1,20}$/;
 
 // The things a carry step can carry (src/jobs/itemmeshes.js draws each and names it in jobwords).
 export const ITEM_KINDS = ['sardine', 'key', 'kitten', 'mouse', 'fish', 'sea-glass', 'camera',
-  'seedbag', 'sandwich', 'pin', 'chick', 'cheese', 'toymouse', 'flag', 'glasses', 'kite', 'hat', 'egg', 'gingerbread', 'parrotchick', 'batpup', 'duckling', 'frog'];
+  'seedbag', 'sandwich', 'pin', 'chick', 'cheese', 'toymouse', 'flag', 'glasses', 'kite', 'hat', 'egg', 'gingerbread', 'parrotchick', 'batpup', 'duckling', 'frog', 'lamp', 'parcel'];
 
-const ACTS = ['look', 'call', 'stand', 'pace', 'walkTo', 'peek', 'flee', 'show'];
+const ACTS = ['look', 'call', 'stand', 'pace', 'walkTo', 'peek', 'flee', 'show', 'sit'];
 
 /** @typedef {Record<string, unknown>} Loose */
 const num = /** @type {(n: unknown) => n is number} */ ((n) => typeof n === 'number' && Number.isFinite(n));

@@ -9,16 +9,15 @@ import { stopHtml, barHtml, listHtml } from './views.js';
 import { createWalker } from './walker.js';
 import { createMapInput } from './input.js';
 import { createMapLoop } from './loop.js';
-import { createFeatureHost } from './features.js';
+import { createFeatureHost, tableWanted } from './features.js';
 import { createSway } from './sway.js';
 import { createWorldScene } from './scene.js';
-import { safeStorage } from '../safestorage.js';
-import { readMemory } from '../render/adaptive.js';
 import { buildCat } from '../cat/model.js';
 import { CATALOG } from '../progression.js';
 import { buildDressingModel } from '../ui/dressingroom.js';
 import { thumbUrl } from './thumbs.js';
 import { themeCue } from '../music.js';
+import { note } from '../diagnostics.js';
 import './worldwalk.css';
 
 /** @typedef {import('../types/save.js').State} State */
@@ -26,8 +25,8 @@ import './worldwalk.css';
 const stopOfNode = (/** @type {string | null} */ node) => (node ? node.replace(/#gate$/, '') : null);
 
 /** Each place's name over the picture, where the scene shows it (its plaza, or the style's anchor); crowded ones sorted out. */
-function placeStops(/** @type {ReturnType<typeof createWorldScene>} */ scene, /** @type {ReturnType<typeof walkMapModel>['stops']} */ stops, /** @type {HTMLElement} */ stopsEl) {
-  const crowd = []; // (a style that sorts out crowded names: style.declutter, the board's)
+function placeStops(/** @type {ReturnType<typeof createWorldScene>} */ scene, /** @type {ReturnType<typeof walkMapModel>['stops']} */ stops, /** @type {HTMLElement} */ stopsEl, /** @type {(flags: import('./names.js').Flag[]) => void} */ arrange) {
+  const flags = [];
   for (const b of /** @type {NodeListOf<HTMLElement>} */ (stopsEl.querySelectorAll('[data-wwm-stop]'))) {
     const s = stops.find((x) => x.id === b.getAttribute('data-wwm-stop'));
     if (!s) continue;
@@ -35,15 +34,16 @@ function placeStops(/** @type {ReturnType<typeof createWorldScene>} */ scene, /*
     if (!p) { b.style.visibility = 'hidden'; continue; }
     b.style.visibility = 'visible';
     b.style.transform = `translate(${Math.round(p.x)}px, ${Math.round(p.y)}px) translate(-50%, -50%)`;
-    if (scene.style?.declutter) crowd.push({ el: b, s, x: p.x, y: p.y });
+    flags.push({ el: b, s, x: p.x, y: p.y });
   }
-  if (crowd.length) scene.style?.declutter?.(crowd);
+  arrange(flags);
+  scene.style?.declutter?.(flags); // (a style that sorts out crowded names: the board's)
 }
 
 /**
  * @param {{ state: any, catalog: any, getIsTouch?: () => boolean, reduced?: () => boolean, makeCat?: () => any, picture?: (id: string) => string, cards?: () => Promise<typeof import('./card.js')>,
- *   createScene?: typeof createWorldScene, listFirst?: boolean, raf?: (cb: (t: number) => void) => number, caf?: (id: number) => void, doc?: Document,
- *   now?: () => Date, locks?: () => string, features?: Parameters<typeof createFeatureHost>[0] }} deps
+ *   buttons?: () => Promise<typeof import('./controls.js')>, createScene?: typeof createWorldScene, landmarks?: import('./scene.js').Landmarks | null, listFirst?: boolean, raf?: (cb: (t: number) => void) => number, caf?: (id: number) => void, doc?: Document,
+ *   now?: () => Date, locks?: () => string, storage?: Storage, lite?: boolean, features?: Parameters<typeof createFeatureHost>[0], sound?: (kind: string) => void }} deps
  */
 export function createWalkMap(deps) {
   const doc = deps.doc ?? document;
@@ -70,18 +70,21 @@ export function createWalkMap(deps) {
   const lockMode = deps.locks?.(); // the ?maplocks= trial, read once for this map's life (card.js does the work)
   let cards = /** @type {typeof import('./card.js') | null} */ (null); // the picture card and what the flags learn (card.js)
   let fetching = false;
+  let controls = /** @type {ReturnType<typeof import('./controls.js').createMapControls> | null} */ (null); // the round buttons (controls.js)
+  let askedControls = false;
+  let disposed = false;
 
   const walker = createWalker({ model, reduced, onArrive: (node) => { loop.invalidate(); const id = wanted ? null : stopOfNode(node); wanted = null; if (id) showCard(id); } }); // (a place she was sent to has its card up already)
   /** ?maplocks=hidden: a shut place comes into view as she nears it (asked every frame, like every extra). */
-  const nearLocks = { tick: () => lockMode === 'hidden' && !!cards?.locksMoved(stopsEl, model, walker) && (drawStops(), true) };
-  const features = createFeatureHost({ own: [createSway({ scene: () => scene, reduced: () => reduced }), nearLocks], ...deps.features });
+  const nearLocks = { tick: () => lockMode === 'hidden' && !!cards?.locksMoved(stopsEl, model, walker, doc) &&(drawStops(), true) };
+  const features = createFeatureHost({ own: [createSway({ scene: () => scene, reduced: () => reduced, paced: () => !!root.hasAttribute?.('data-wwm-paced') }), nearLocks], ...deps.features });
 
   const root = doc.createElement('div');
   root.className = 'wwm';
   root.setAttribute('data-wwm', '');
   root.setAttribute('role', 'region');
   root.setAttribute('aria-label', phrase('wwm.title'));
-  root.innerHTML = '<div class="wwm-view"><div class="wwm-stops"></div></div>'
+  root.innerHTML = '<div class="wwm-view"><div class="wwm-stops"></div><div class="wwm-ctl" role="group"></div></div>'
     + '<div class="wwm-bar"></div><p class="wwm-hint"></p><div class="wwm-card-slot"></div><div class="wwm-list-slot"></div>';
   const view = /** @type {HTMLElement} */ (root.querySelector('.wwm-view'));
   const stopsEl = /** @type {HTMLElement} */ (root.querySelector('.wwm-stops'));
@@ -92,18 +95,31 @@ export function createWalkMap(deps) {
 
   // ---- the page's pieces (views.js draws them) ---------------------------------------------------------------------
   function dressStops() { cards?.dressStops(stopsEl, model, state, catalog, lockMode, walker, scene); }
-  function drawStops() { stopsEl.innerHTML = model.stops.map((s) => stopHtml(s)).join(''); dressStops(); loop.invalidate(); positionStops(); }
+  function drawStops() { const draw = () => { stopsEl.innerHTML = model.stops.map((s) => stopHtml(s)).join(''); dressStops(); }; if (cards) cards.keepFocus(stopsEl, doc, draw); else draw(); loop.invalidate(); positionStops(); }
   function paintCard() { cardSlot.innerHTML = cardId && cards ? cards.cardHtml(model, state, cardId, picture) : ''; }
   /** Fetch the card's chunk. Without it the list stands in for a card (it starts any open place). */
   function fetchCards() {
     if (cards || fetching) return;
     fetching = true;
-    (deps.cards ?? (() => import('./card.js')))().then(
-      (m) => { cards = m; dressStops(); paintCard(); loop.invalidate(); },
+    (deps.cards ?? (() => import('./card.js').then((m) => m.rowsReady.then(() => m))))().then(
+      (m) => { cards = m; m.keepFocus(stopsEl, doc, dressStops); paintCard(); loop.invalidate(); },
       (err) => { console.warn('Whisker Walk: the map cards could not load', err); if (cardId) setList(true); },
     ).finally(() => { fetching = false; });
   }
-  function drawBar() { barSig = `${!!scene?.overview}|${!!scene?.cam.panned}`; barEl.innerHTML = barHtml({ listOpen, whole: !!scene?.overview, hasScene: !!scene, back: !!scene?.cam.panned, listFirst }); }
+  /** Fetch the round buttons' chunk. Without it the map still works by hand and by key. */
+  function fetchControls() {
+    if (askedControls) return;
+    askedControls = true;
+    (deps.buttons ?? (() => import('./controls.js')))().then(
+      (m) => {
+        if (disposed) return;
+        controls = m.createMapControls({ el: /** @type {HTMLElement} */ (root.querySelector('.wwm-ctl')), getCam: () => (listOpen ? null : scene?.cam ?? null), act: (it) => input.act(it), sound: tableWanted() ? deps.sound ?? null : null }); // (a click on the Board's table only: the web map stays as it was)
+        controls.sync();
+      },
+      (err) => { askedControls = false; console.warn('Whisker Walk: the map buttons could not load', err); },
+    );
+  }
+  function drawBar() { barSig = `${!!scene?.overview}`; barEl.innerHTML = barHtml({ listOpen, whole: !!scene?.overview, hasScene: !!scene, listFirst }); controls?.sync(); }
   function drawHint() { hintEl.textContent = sceneFailed ? phrase('wwm.nopicture') : phrase(isTouch() ? 'wwm.hint.touch' : 'wwm.hint.keys'); }
   function paintLayers() {
     paintCard();
@@ -111,16 +127,24 @@ export function createWalkMap(deps) {
     root.classList.toggle('has-card', !!cardId);
     root.classList.toggle('has-list', listOpen);
     drawBar();
+    loop.invalidate(); // (the place with a card is named on the whole map)
   }
-  function showCard(/** @type {string} */ id) {
+  function showCard(/** @type {string} */ id, hop = false) {
     if (!model.stops.some((s) => s.id === id)) return;
     cardId = id;
     layers = layers.filter((l) => l !== 'card');
     layers.push('card');
     paintLayers();
     fetchCards();
+    hop || cards?.focusCardIn(root); // (the chunk is asked for as the map is first shown)
   }
-  function closeCard() { if (!cardId) return false; cardId = null; layers = layers.filter((l) => l !== 'card'); paintLayers(); return true; }
+  function closeCard() {
+    if (!cardId) return false;
+    const back = cards?.returnFocus(root, cardId);
+    cardId = null; layers = layers.filter((l) => l !== 'card'); paintLayers();
+    back?.(); // focus does not fall to the page
+    return true;
+  }
   function setList(/** @type {boolean} */ on) {
     if (on === listOpen) return;
     listOpen = on;
@@ -141,19 +165,19 @@ export function createWalkMap(deps) {
     loop.invalidate();
     return true;
   }
-  /** Walk to a place; its card is up at once, while she goes. */
-  function visit(/** @type {string} */ id) {
+  /** Walk to a place; its card is up at once, while she goes. `hop`: a Tab or pad hop, so the focus stays on the place. */
+  function visit(/** @type {string} */ id, hop = false) {
     walker.cancel();
     go(tripTo(model, walker.pos, id), id); // (no walk: she is there, or no road goes nearer)
-    showCard(id);
+    showCard(id, hop);
   }
 
   // ---- the picture --------------------------------------------------------------------------------------------------
-  function positionStops() { if (scene) { placeStops(scene, model.stops, stopsEl); features.placed(scene.project); } }
+  function positionStops() { if (scene) { const at = scene; placeStops(at, model.stops, stopsEl, (flags) => cards?.arrange(flags, at, walker, stopsEl)); features.placed(at.project); } }
   function makeScene() {
     if (scene || sceneFailed) return;
     try {
-      scene = (deps.createScene ?? createWorldScene)({ reduced });
+      scene = (deps.createScene ?? createWorldScene)({ reduced, landmarks: deps.landmarks });
       view.prepend(scene.canvas);
       scene.canvas.className = 'wwm-canvas';
       if (scene.style?.className) root.classList.add(scene.style.className);
@@ -192,8 +216,8 @@ export function createWalkMap(deps) {
   /** What the map's extras are given (features.js), once the first picture is up. */
   function startFeatures() {
     if (!scene?.api) return;
-    const storage = safeStorage();
-    features.start({ scene: scene.api, root, view, stopsEl, getModel: () => model, getState: () => state, reduced: () => reduced, now: deps.now ?? (() => new Date()), lite: readMemory(storage).rung >= 6, storage, visit, showCard, redraw: () => loop.invalidate() });
+    const storage = /** @type {Storage} */ (deps.storage ?? localStorage);
+    features.start({ scene: scene.api, root, view, stopsEl, getModel: () => model, getState: () => state, reduced: () => reduced, now: deps.now ?? (() => new Date()), lite: !!deps.lite, storage, visit, showCard, redraw: () => loop.invalidate(), sound: deps.sound });
   }
 
   // ---- the frame and the hands (loop.js, input.js) ------------------------------------------------------------------
@@ -203,7 +227,7 @@ export function createWalkMap(deps) {
   });
   const loop = createMapLoop({
     raf, caf, walker, features, getScene: () => scene, reduced: () => reduced, hand: input.frame, positionStops,
-    drawBar, barStale: () => `${!!scene?.overview}|${!!scene?.cam.panned}` !== barSig, onFirstRender: startFeatures,
+    drawBar, barStale: () => `${!!scene?.overview}` !== barSig, sync: () => controls?.sync(),onFirstRender: startFeatures,
   });
   root.addEventListener('click', (ev) => {
     const t = /** @type {Element | null} */ (ev.target)?.closest?.('button');
@@ -212,7 +236,6 @@ export function createWalkMap(deps) {
     if (t.hasAttribute('data-wwm-close')) { closeCard(); return; }
     if (t.hasAttribute('data-wwm-list')) { setList(!listOpen); return; }
     if (t.hasAttribute('data-wwm-list-close')) { setList(false); return; }
-    if (t.hasAttribute('data-wwm-back')) { scene?.cam.backToCat(); loop.invalidate(); return; }
     if (t.hasAttribute('data-wwm-whole')) { closeCard(); scene?.setOverview(!scene.overview); scene?.follow(walker.x, walker.z, walker.h); drawBar(); loop.invalidate(); return; }
     if (t.hasAttribute('data-wwm-show')) { const id = /** @type {string} */ (t.getAttribute('data-wwm-show')); setList(false); visit(id); }
   });
@@ -230,9 +253,9 @@ export function createWalkMap(deps) {
       reduced = reducedNow(); scene?.cam.setReduced(reduced);
       drawHint();
       fetchCards();
+      fetchControls();
       if (!stopsEl.childElementCount) drawStops();
       makeScene();
-      if (!scene && !sceneFailed) { /* no size yet */ }
       paintLayers();
       if (listFirst && !firstShown) { firstShown = true; setList(true); }
       resize();
@@ -244,7 +267,7 @@ export function createWalkMap(deps) {
       loop.start();
     },
     /** The sheet was drawn over: stop drawing, keep everything. */
-    detach() { attached = false; input.release(); loop.stop(); features.detach(); },
+    detach() { attached = false; controls?.release();input.release(); loop.stop(); features.detach(); },
     /** The save changed (a gate opened, paws were spent): draw it again, the cat where she was. */
     update(/** @type {State} */ next) {
       state = next;
@@ -268,6 +291,8 @@ export function createWalkMap(deps) {
     visit,
     dispose() {
       attached = false; loop.stop();
+      disposed = true;
+      controls?.dispose();
       input.dispose();
       ro?.disconnect(); ro = null;
       features.dispose();
@@ -289,27 +314,37 @@ export function heroCat(/** @type {State} */ state, /** @type {typeof CATALOG} *
  * The keeper for the life of the Change place sheet: the home screen draws its page again on every change, which drops the
  * frame the map stands in. The map is kept and put into the fresh frame (mount), and let go when the sheet is left (drop).
  * @param {{ root: ParentNode, getState: () => unknown, getIsTouch: () => boolean, reduced: () => boolean, live: () => boolean,
- *   style?: () => string, locks?: () => string, listFirst?: () => boolean, sound?: (kind: string) => void }} o the map's style ('board': board-game, else today's), how it shows shut places (?maplocks=) and a sound to play
+ *   style?: () => string, locks?: () => string, listFirst?: () => boolean, sound?: (kind: string) => void, storage?: Storage, lite?: boolean }} o the map's style ('board': board-game, else today's), how it shows shut places (?maplocks=) and a sound to play
  */
-export function createDoor({ root, getState, getIsTouch, reduced, live, style, locks, listFirst, sound }) {
+export function createDoor({ root, getState, getIsTouch, reduced, live, style, locks, listFirst, sound, storage, lite }) {
   /** @type {ReturnType<typeof createWalkMap> | null} */
   let map = null;
   let loading = false;
+  let madeBoard = false; // the style the kept map was made in
   const host = () => root.querySelector('[data-wwm-host]');
   return {
     mount() {
       const h = host();
       if (!h) return;
-      themeCue('quiet'); if (map) { map.update(/** @type {State} */ (getState())); map.attach(h); return; }
+      const want = style?.() === 'board';
+      themeCue('quiet');
+      if (map && madeBoard !== want) { map.dispose(); map = null; } // the Settings choice changed while the map was kept: make it again
+      if (map) { map.update(/** @type {State} */ (getState())); map.attach(h); return; }
       if (loading) return;
-      const make = (/** @type {typeof createWorldScene | undefined} */ createScene) => {
+      const make = (/** @type {import('./scene.js').Landmarks | null} */ landmarks, /** @type {typeof createWorldScene | undefined} */ createScene) => {
         loading = false; const at = host();
         if (map || !at) return;
-        map = createWalkMap({ state: getState(), catalog: CATALOG, getIsTouch, reduced, makeCat: () => heroCat(/** @type {State} */ (getState()), CATALOG), picture: thumbUrl, createScene, locks, listFirst: !!listFirst?.() });
+        madeBoard = !!createScene;
+        map = createWalkMap({ state: getState(), catalog: CATALOG, getIsTouch, reduced, makeCat: () => heroCat(/** @type {State} */ (getState()), CATALOG), picture: thumbUrl, createScene, landmarks, locks, listFirst: !!listFirst?.(), storage, lite, sound });
         map.attach(at);
       };
-      // the board-game style is its own lazy chunk, fetched only when it is chosen (a failed fetch: today's look)
-      if (style?.() === 'board') { loading = true; import('./boardstyle.js').then((m) => make(m.boardScene(sound)), () => make(undefined)); } else make(undefined);
+      // The places' miniatures are their own lazy chunk, waited for so the first picture has them (a failed fetch: bare plazas).
+      // The board-game style is another, fetched only when it is chosen (a failed fetch: today's look, and logged).
+      loading = true;
+      Promise.all([
+        import('./places.js').then((m) => m.drawLandmark, (err) => { console.warn('Whisker Walk: the map miniatures could not load', err); return null; }),
+        want ? import('./boardstyle.js').then((m) => m.boardScene(sound), (err) => { note('ui', err); return undefined; }) : undefined,
+      ]).then(([landmarks, createScene]) => make(landmarks, createScene));
     },
     /** The page is being drawn over: keep the map for the new frame, or (the sheet was left) let it go. */
     drop(/** @type {boolean} */ keep) { if (!map) return; if (!keep) themeCue('menu'); if (keep) map.detach(); else { map.dispose(); map = null; } },

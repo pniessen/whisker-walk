@@ -109,10 +109,10 @@ const HEAD_NECKWEAR = new Set(['swim']);
 // Poses are expressed as deltas/ratios from the model's declared base pose
 // (cat.userData.base) so differently proportioned avatars — like Hagrid the
 // chicken — animate without being squashed into cat proportions.
-// reducedMotion (settings.reducedMotion): only the player's own cat call
-// site (main.js) ever passes this — it skips the vertical body-bob + slight
-// roll below, which is what actually feeds into the camera (camera.position
-// follows avatar.position every frame), leaving the leg gait itself intact.
+// reducedMotion (the walk's value): pass it for every cat posed in a walk (her
+// own, co-walkers, strays, clan and ghost cats). It holds the body-bob, the
+// roll and the small motions still, leaving the leg gait itself intact.
+//
 // amount (0..1) scales the 'shake' only (the swimming shake's envelope);
 // every other state ignores it. jump (0..1): how far through the pounce's air or the landing (cat/jumppose.js).
 /** @param {THREE.Object3D} cat @param {string} state @param {number} t @param {number} moveSpeed */ export function animateCat(cat, state, t, moveSpeed, reducedMotion = false, amount = 1, jump = /** @type {number | undefined} */ (undefined)) {
@@ -179,7 +179,7 @@ const HEAD_NECKWEAR = new Set(['swim']);
     tail.position.y = _anchor.y;
     tail.position.z = _anchor.z;
   }
-  bodyLook?.(cat, state, t, moveSpeed, reducedMotion); cat.userData.swimDo?.(cat, t); fightTell?.(cat, state, t); // the head's and tail's life (cat/catlife.js); the Reef's swim pose, blended over this one (cat/reefswim.js; only her own cat afloat)
+  bodyLook?.(cat, state, t, moveSpeed, reducedMotion); cat.userData.swimDo?.(cat, t); cat.userData.rideDo?.(cat, t); fightTell?.(cat, state, t); // the head's and tail's life (cat/catlife.js); the Reef's swim pose, blended over this one (cat/reefswim.js; only her own cat afloat); the skateboard's (skate/boardpose.js)
   // Every state, once the body is where the pose fit left it.
   floatBalloons(cat);
   fitNeckSkin(cat, state);
@@ -216,7 +216,7 @@ const bump = (/** @type {number} */ x) => Math.sin(Math.PI * Math.min(1, Math.ma
   if (!set) return; // Hagrid
   const off = cat.userData.blinkSeed ?? 0; t = idleClock(cat, t); // 0..1, set by whoever places many cats (strays, clan cats)
   let open = 1;
-  if (state === 'nap') open = 0;
+  if (state === 'nap') open = cat.userData.knead?.lid ?? 0; // shut, but part way up while she kneads (cat/knead.js)
   else {
     const q = (t + off * BLINK.every) % BLINK.every;
     if (q < BLINK.quick) open = 1 - bump(q / BLINK.quick);
@@ -227,7 +227,7 @@ const bump = (/** @type {number} */ x) => Math.sin(Math.PI * Math.min(1, Math.ma
       if (r < BLINK.slow) open = Math.min(open, 1 - (1 - BLINK.slowLow) * Math.min(1, 1.6 * bump(r / BLINK.slow)));
     }
   }
-  const lid = Math.max(BLINK.shut, open);
+  const k = cat.userData.lidLift; if (k) { cat.userData.lidLift = 0; if (state !== 'nap') open = k > 0 ? open + (1 - open) * Math.min(1, k) : open * (1 + Math.max(-1, k)); } const lid = Math.max(BLINK.shut, open); // lidLift: a motion's one seam, +0..1 lifts toward open, -0..-1 lowers toward shut; read once, cleared, never in the nap
   const dilate = /** @type {Record<string, number | undefined>} */ (BLINK.pupil)[state] ?? 1;
   for (const e of set.eyes) { const b = lidBase(e); e.scale.set(b.x, b.y * lid, b.z); }
   for (const p of set.pupils) {
@@ -673,9 +673,9 @@ const _tieM = new THREE.Matrix4();
 // For a caller that moves the head or torso after animateCat (the tests' yawed
 // torso; the den's loaf nap, dencats.js sleepyLoaf): the chest, then the neck
 // and its pieces, then the cape's clasp and front bands, refit to where they are now.
-/** @param {THREE.Object3D} cat @param {string | undefined} state */ export function refitNeck(cat, state) {
+/** @param {THREE.Object3D} cat @param {string | undefined} state */ export function refitNeck(cat, state, chest = true) {
   const { body, underside } = cat.userData.parts;
-  if (underside) keepChestUnderHead(body, underside);
+  if (underside && chest) keepChestUnderHead(body, underside); // chest false: it stays as the caller has it (a breath)
   fitNeckSkin(cat, state);
   fitNeck(cat, state);
   tieCape(cat, state);
@@ -931,10 +931,10 @@ function stalkReach(/** @type {{ hipY?: number }} */ base) {
   tail.rotation.x = raisedTailX + Math.sin(bt * 2.1) * 0.08;
   // The cross lash. reducedMotion is honoured the same way the walk cycle
   // honours it — the exaggeration is dropped and the ordinary sway remains,
-  // so the pose still reads without a fast whipping element on screen. (In
-  // practice only main.js's own-cat call site ever passes reducedMotion;
-  // strays never do. This is here so the flag stays true for the player's
-  // cat if a future caller ever poses it 'cross'.)
+  // so the pose still reads without a fast whipping element on screen. This
+  // holds for her own cat and for the other cats in a walk alike (a cross
+  // stray is posed with the flag too).
+  //
   const lashing = (state === 'cross' || state === 'arch') && !reducedMotion;
   const lashFreq = lashing ? CROSS.lashFreq : 2.6;
   const lashSway = lashing ? sway * CROSS.lashScale : sway;

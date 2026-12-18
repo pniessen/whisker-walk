@@ -14,6 +14,10 @@ import { castFor, CLAN_COLOURS } from './clancast.js';
 import { picksOf, isClanId } from './clanhomes.js';
 import { areaOffer } from './areaoffer.js';
 
+/** @typedef {Partial<import('./types/save.js').State> | null | undefined} PlaceSave */
+/** @typedef {typeof import('./progcatalogue.js').CATALOG} Catalog */
+/** @typedef {{ id: string, areaId: string, name: string, status: string }} Place */
+
 // Land colours, one per territory: Twolegplace's rooftops, the Woods' green,
 // heather on the Moor, marsh, dark pines, grey rock for the Gorge. The home-screen
 // map paints them and a border post's cloth band wears the neighbour's.
@@ -21,6 +25,7 @@ export const LAND = Object.freeze({ town: '#d9a57e', woods: '#8fbf74', moor: '#c
 
 export const BOARD = Object.freeze({ w: 1000, h: 700 });
 
+/** @template T @param {T[]} list @returns {readonly Readonly<T>[]} */
 const freezeAll = (list) => Object.freeze(list.map((t) => Object.freeze(t)));
 
 // Twolegplace is the Neighborhood under its Clan Edition name; the name is
@@ -50,6 +55,7 @@ export const CAMP_AT = Object.freeze({
   gorge: Object.freeze([845, 405]),
 });
 
+/** @param {[number, number][]} list @returns {readonly (readonly [number, number])[]} */
 const pts = (list) => Object.freeze(list.map((p) => Object.freeze(p)));
 
 export const LAKE = pts([[397, 370], [402, 281], [405, 241], [416, 220], [431, 209], [452, 207], [472, 209], [495, 220], [507, 237], [522, 327], [517, 352], [469, 415], [450, 426], [429, 425], [400, 408]]);
@@ -71,11 +77,14 @@ export const PATHS = Object.freeze({
 });
 export const BRIDGE = pts([[395, 232], [444, 297]]);
 
+/** @param {unknown} obj @param {PropertyKey} k @returns {boolean} */
 const has = (obj, k) => !!obj && typeof obj === 'object' && Object.prototype.hasOwnProperty.call(obj, k);
-const count = (v) => (Number.isFinite(v) && v > 0 ? Math.floor(v) : 0);
+/** @param {unknown} v @returns {number} */
+const count = (v) => (typeof v === 'number' && Number.isFinite(v) && v > 0 ? Math.floor(v) : 0);
 
 // A leading "The " reads lower-case mid-sentence ("explore the Old Docks").
 // A name that starts a line or a card's title keeps its capital.
+/** @param {unknown} name @returns {string} */
 export function lower(name) {
   return typeof name === 'string' ? name.replace(/^The /, 'the ') : '';
 }
@@ -84,6 +93,7 @@ export function lower(name) {
 // ("opens after you explore the Woods 2 times · 1/2"; a border post puts
 // "🔒 The River and Marshes" in front of it). The world map, its pop-up card,
 // Legacy's picture cards and the border posts all use it, so they agree.
+/** @param {{ area: string, walks: number }} req @param {number} have @param {string | undefined} edition @param {Catalog} catalog @returns {string} */
 export function opensAfterLine(req, have, edition, catalog) {
   const times = req.walks === 1 ? 'once' : `${req.walks} times`;
   return `opens after you explore ${lower(placeName(req.area, edition, catalog) || req.area)} ${times} · ${have}/${req.walks}`;
@@ -91,17 +101,21 @@ export function opensAfterLine(req, have, edition, catalog) {
 
 // The same wait in one short line, for a label on the world map
 // ("explore Twolegplace 2 more times"); the pop-up card keeps the full line.
+/** @param {{ area: string, walks: number }} req @param {number} have @param {string | undefined} edition @param {Catalog} catalog @returns {string} */
 export function shortLockLine(req, have, edition, catalog) {
   const k = req.walks - have;
   const times = k === 1 ? 'once more' : `${k} more times`;
   return `explore ${lower(placeName(req.area, edition, catalog) || req.area)} ${times}`;
 }
 
+/** @type {Record<string, string> & { soon: string, later: string }} */
 const SOON_LINE = { soon: 'coming soon', later: 'unexplored' };
 
 // The line of a place she can go to, and of a free one that is open: a
 // touch screen says tap, a desktop click. Exported for Legacy's picture cards.
+/** @param {boolean} touch @returns {string} */
 export const goHereLine = (touch) => (touch ? 'tap to go here' : padText(padFix('click to go here')));
+/** @param {boolean} touch @returns {string} */
 const exploreLine = (touch) => (touch ? 'Tap to explore' : padText(padFix('Click to explore')));
 
 // What one place shows for this save, from its areaId: owned, selected
@@ -111,11 +125,12 @@ const exploreLine = (touch) => (touch ? 'Tap to explore' : padText(padFix('Click
 // the save only. An area the catalog does not have is 'coming soon'.
 // touch: the device is a touch screen (the caller's to know; this stays
 // device-free), for the words "tap" or "click".
+/** @param {PlaceSave} state @param {Catalog} catalog @param {string} areaId */
 export function placeState(state, catalog, areaId, /** @type {{ touch?: boolean }} */ { touch = false } = {}) {
   const offer = areaOffer(state, catalog, areaId);
   if (!offer) return { owned: false, selected: false, locked: false, canOpen: false, price: 0, line: SOON_LINE.soon, mapLine: SOON_LINE.soon };
   const areas = catalog.areas;
-  const unlocked = state?.unlocked && typeof state.unlocked === 'object' ? state.unlocked : {};
+  const unlocked = state?.unlocked && typeof state.unlocked === 'object' ? state.unlocked : /** @type {{ areas?: unknown }} */ ({});
   const ownedAreas = Array.isArray(unlocked.areas) ? unlocked.areas : [];
   const walks = state?.walks && typeof state.walks === 'object' ? state.walks : {};
   const area = typeof state?.area === 'string' && has(areas, state.area) ? state.area : Object.keys(areas)[0];
@@ -141,12 +156,14 @@ export function placeState(state, catalog, areaId, /** @type {{ touch?: boolean 
 
 // What the map shows for this save.
 // touch: as placeState's.
+/** @param {PlaceSave} state @param {Catalog} catalog */
 export function territoryMapModel(state, catalog, /** @type {{ touch?: boolean }} */ { touch = false } = {}) {
   const edition = state?.edition;
   const areas = catalog.areas;
 
   // A place's state, from its areaId. The island asks through its areaId, so
   // it carries the Pines' state.
+  /** @param {Place} t */
   const stateOf = (t) => {
     if (t.status !== 'built' || !has(areas, t.areaId)) {
       return { owned: false, selected: false, locked: false, canOpen: false, price: 0, line: SOON_LINE[t.status] ?? SOON_LINE.soon, mapLine: SOON_LINE[t.status] ?? SOON_LINE.soon };
@@ -158,12 +175,14 @@ export function territoryMapModel(state, catalog, /** @type {{ touch?: boolean }
   const picks = picksOf(state);
   // picksOf drops a missing own pick, so a partner-only save reads [partner]:
   // take "mine" from the pick itself, then the sibling's is the other one.
-  const mine = isClanId(state?.clanPick?.mine) ? state.clanPick.mine : null;
+  const mine = isClanId(state?.clanPick?.mine) ? state?.clanPick?.mine ?? null : null;
   const sibling = picks.find((p) => p !== mine) ?? null;
+  /** @param {Place} t */
   const campOf = (t) => {
+    const id = /** @type {keyof typeof CAMP_AT} */ (t.id); // (has() checks it below)
     if (!has(CAMP_AT, t.id) || !castFor(t.id).length) return null;
-    const [x, y] = CAMP_AT[t.id];
-    return { x, y, color: CLAN_COLOURS[t.id], mine: mine === t.id, ally: sibling === t.id && mine !== t.id };
+    const [x, y] = CAMP_AT[id];
+    return { x, y, color: CLAN_COLOURS[id], mine: mine === t.id, ally: sibling === t.id && mine !== t.id };
   };
 
   const regions = TERRITORIES.map((t) => {

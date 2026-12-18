@@ -1,5 +1,4 @@
 // startWalk (lifted out of walk.js's createWalkLifecycle): builds one walk. Its blocks that read only what they are handed are in walkstartextras.js.
-import { setupDecalsAndShadows, attachSessionExtras } from './walkstartextras.js';
 import * as THREE from 'three';
 import { CATALOG } from '../progression.js';
 import { buildPlace } from './walkbuild.js';
@@ -9,7 +8,6 @@ import { clearSpot } from '../world/spots.js';
 import { createRemoteCats } from '../remotecats.js';
 import { createSun } from '../render/rig.js';
 import { crumb, note } from '../diagnostics.js';
-import { finishStart } from './walkstart.js';
 import { homeWelcome } from '../clanhomes.js';
 import { isIndoor } from '../indoor.js';
 import { lessonFor } from './guidewalk.js';
@@ -17,27 +15,24 @@ import { mulberry32 } from '../rng.js';
 import { newClearSeed, newWalkSeed, resumeWelcome } from './walkresume.js';
 import { placeName } from '../edition.js';
 import { placePace } from '../placephysics.js';
+import { prefersReducedMotion } from '../reducedmotion.js';
 import { setBareGate } from '../render/baregate.js';
 import { setCrowdStride } from '../cat/stride.js';
 import { setTextureTier } from '../render/textures.js';
 import { setupAreaLive } from './walkareas.js';
-import { setupCast } from './walkcast.js';
-import { setupEncounters } from './walkencounters.js';
-import { setupGiftsAndDen, setupProps } from './walkprops.js';
-import { setupLook } from './walklook.js';
-import { setupSelf } from './walkself.js';
-import { spawnGhosts as spawnGhostsFor } from './walkghosts.js';
 import { takeRipple, winterLitFor } from './winterlights.js';
 
 
 export function createStartWalk(c) {
-  const { getCloud, pid, sessionStore, blockList, counters, areas, progression, settings, qualityAdapter, envMap, composerRig, decor, camera, player, hud, getPendingRoom, audio, celebrateNewSkills, log, jobs, walkOn, getIsTouch, onScarsChanged, renderer, endClanPatrol, applyRemoteEvent, awardStrayGreet, buttonUses, touchUI, MP, catVoice, celebration, denShop, getHomebase, music, overlay } = c;
+  const { getCloud, pid, sessionStore, blockList, counters, areas, progression, settings, qualityAdapter, envMap, composerRig, decor, camera, player, hud, getPendingRoom, audio, celebrateNewSkills, log, jobs, walkOn, getIsTouch, onScarsChanged, renderer, endClanPatrol, applyRemoteEvent, awardStrayGreet, buttonUses, touchUI, MP, catVoice, celebration, denShop, getHomebase, music, overlay, teardown, teardownDeps, bank, bankDeps } = c;
   // Set by startWalk from the place's pack (game/walkextras.js); every use is inside a walk.
-  let createWaterDressing, createContactShadows, createClouds, createStripTiles, createPawPrints, createPlayerMarks, buildMapLayer, createMinimap, createGreetCue, createTraversalLive, NO_TRAVERSAL, traversalEventEffects, traversalTally, createHomeCats, addGatewayDressing, NO_GATES, createSplash, createPartyBalloons, createPushThroughs, createKnockables, createTippables, createToy, buildYarnBall, createFx, createScent, createCueCollectibles, startGrowthWatch, growthCardHtml;
-  let rollWeather, createWeather, rainPuddleSpots, rollGhosts, createGhosts, createYardDog, kittenPlan, createKittenEncounter, raceCourse, createRace, createClanFight, setupPatrolFights, createFightUi, dressGround, setupGoalsAndLife, setupCritters, wireChat, setupRival, setupIntruders; // (the last six are startWalk's own blocks: game/walkscenery.js, walksocial.js, walkrival.js)
+  let createWaterDressing, createContactShadows, createClouds, createStripTiles, createPawPrints, createPlayerMarks, buildMapLayer, createMinimap, createGreetCue, createTraversalLive, NO_TRAVERSAL, traversalEventEffects, traversalTally, createHomeCats, addGatewayDressing, NO_GATES, createSplash, createPartyBalloons, createPushThroughs, createKnockables, createTippables, createToy, buildYarnBall, createFx, createScent, createCueCollectibles, startGrowthWatch, /** @type {typeof import('./walkextras.js').growthCardHtml} */ growthCardHtml, /** @type {typeof import('../ui/summaryfit.js').watchSummaryCard} */ watchSummaryCard;
+  let /** @type {typeof import('./walkextras.js').rollWeather} */ rollWeather, createWeather, rainPuddleSpots, /** @type {typeof import('./walkextras.js').rollGhosts} */ rollGhosts, /** @type {typeof import('./walkextras.js').createGhosts} */ createGhosts, createYardDog, kittenPlan, createKittenEncounter, raceCourse, createRace, createClanFight, setupPatrolFights, createFightUi, dressGround, setupGoalsAndLife, setupCritters, wireChat, setupRival, setupIntruders; // (the last six are startWalk's own blocks: game/walkscenery.js, walksocial.js, walkrival.js)
+  // The walk's own blocks come from the pack's life.walk (game/walkcore.js, start-up diet 6), read when a walk starts.
+  let /** @type {typeof import('./walkbank.js').createWalkBank} */ createWalkBank, /** @type {typeof import('./walkself.js').setupSelf} */ setupSelf, /** @type {typeof import('./walklook.js').setupLook} */ setupLook, /** @type {typeof import('./walkcast.js').setupCast} */ setupCast, /** @type {typeof import('./walkprops.js').setupGiftsAndDen} */ setupGiftsAndDen, /** @type {typeof import('./walkprops.js').setupProps} */ setupProps, /** @type {typeof import('./walkencounters.js').setupEncounters} */ setupEncounters, /** @type {typeof import('./walkstart.js').finishStart} */ finishStart, /** @type {typeof import('./walkend.js').createWalkTeardown} */ createWalkTeardown, /** @type {typeof import('./walkghosts.js').spawnGhosts} */ spawnGhostsFor, /** @type {typeof import('../render/shadowfit.js').createShadowFit} */ createShadowFit, /** @type {typeof import('../render/shadowfit.js').createNoShadows} */ createNoShadows, /** @type {typeof import('./walkstartextras.js').setupDecalsAndShadows} */ setupDecalsAndShadows, /** @type {typeof import('./walkstartextras.js').attachSessionExtras} */ attachSessionExtras;
   let decorDressed = /** @type {ReturnType<typeof import('../world/holidayfinds.js').dress> | null} */ (null); // this walk's dressed place, for setLit
   // spawnGhosts (game/walkghosts.js) reads the cloud, the player id, the session store, the block list and the pack's ghost factories as they stand when it runs.
-  const spawnGhosts = (mySession) => spawnGhostsFor({ getCloud, pid, sessionStore, blockList, rollGhosts, createGhosts }, mySession);
+  const spawnGhosts = (/** @type {Parameters<typeof spawnGhostsFor>[1]} */ mySession) => spawnGhostsFor({ getCloud, pid, sessionStore, blockList, rollGhosts, createGhosts }, mySession);
 
   // `resume` is a walk picked up again (walkresume.js's note, main.js's boot):
   // the same seed and stamp build the same walk, then the cat, the treasures,
@@ -60,7 +55,10 @@ export function createStartWalk(c) {
     // The Farm's animals and the Fair's rides and games come with their place.
     const { createFarmAnimals, createFairLive, createFairShow, createMarketLive, createPeopleKit, lodNearFor } = pack.life;
     // Weather, ghosts, the yard dog, the kitten and the race come beside the place (game/walkextras.js).
-    ({ rollWeather, createWeather, rainPuddleSpots, rollGhosts, createGhosts, createYardDog, kittenPlan, createKittenEncounter, raceCourse, createRace, startGrowthWatch, growthCardHtml } = pack.life.walk);
+    ({ rollWeather, createWeather, rainPuddleSpots, rollGhosts, createGhosts, createYardDog, kittenPlan, createKittenEncounter, raceCourse, createRace, startGrowthWatch, growthCardHtml, watchSummaryCard } = pack.life.walk);
+    ({ setupSelf, setupLook, setupCast, setupGiftsAndDen, setupProps, setupEncounters, finishStart, createWalkTeardown, spawnGhostsFor, createShadowFit, createNoShadows, setupDecalsAndShadows, attachSessionExtras, createWalkBank } = pack.life.walk);
+    if (!teardown.freeWalk) Object.assign(teardown, createWalkTeardown(teardownDeps)); // freeWalk and takeBirthdayPhoto: made by the first walk's start (game/walkend.js)
+    if (!bank.endWalk) Object.assign(bank, createWalkBank({ ...bankDeps, growthCardHtml: (/** @type {Parameters<typeof growthCardHtml>[0]} */ state) => growthCardHtml(state), watchSummaryCard: (/** @type {Parameters<typeof watchSummaryCard>[0]} */ root) => watchSummaryCard(root) })); // the walk's end (game/walkbank.js), made by the first walk's start
     ({ createWaterDressing, createContactShadows, createClouds, createStripTiles, createPawPrints, createPlayerMarks, buildMapLayer, createMinimap, createGreetCue, createTraversalLive, NO_TRAVERSAL, traversalEventEffects, traversalTally, createHomeCats, addGatewayDressing, NO_GATES, createSplash, createPartyBalloons, createPushThroughs, createKnockables, createTippables, createToy, buildYarnBall, createFx, createScent, createCueCollectibles, createClanFight, setupPatrolFights, createFightUi, dressGround, setupGoalsAndLife, setupCritters, wireChat, setupRival, setupIntruders } = pack.life.walk);
     // A visit prize held for the tap (styles A and C) goes on FIRST, before
     // anything below reads state.equipped (the avatar, the collar/crown
@@ -79,9 +77,9 @@ export function createStartWalk(c) {
     // wind) wants the same answer, and the two new ones are on the 60Hz path —
     // re-querying a setting per frame is exactly what this snapshot exists to
     // prevent.
-    const reducedMotion = settings.get('reducedMotion');
+    const reducedMotion = prefersReducedMotion(settings); // the switch or the device's setting
     const tier = qualityAdapter.beginWalk({
-      reducedMotion,
+      reducedMotion: settings.get('reducedMotion'), // quality: the in-game switch only (the owner's to change)
       override: settings.get('quality'),
       nowMs: performance.now(), place: areaOverride ?? progression.state.area,
     });
@@ -151,7 +149,7 @@ export function createStartWalk(c) {
     // (den.build(scene, { placed })) and a stack of walk-system guards below
     // — no weather/secrets/quest/strays/goals/race/goldMice/sky-life indoors,
     // but ghosts still visit and the kitten's home-stage still shows up.
-    const isDen = areaId === 'den' || areaId === 'garden' || areaId === 'upstairs' || areaId === 'playroom'; // the Secret Garden and the den's Upstairs are built like the den: a small place with no weather systems of the outdoor kind, no strays, goals or map
+    const isDen = areaId === 'den' || areaId === 'garden' || areaId === 'upstairs' || areaId === 'playroom' || areaId === 'skyreach'; // the Secret Garden and the den's Upstairs are built like the den: a small place with no weather systems of the outdoor kind, no strays, goals or map
     // Indoors (indoor.js: the den and the Old House): no weather, secrets,
     // strays, legend or sky birds. Daily goals and the corner map are the den's
     // own guards: the den has neither, the house has both (Old House D11, D12).
@@ -231,7 +229,7 @@ export function createStartWalk(c) {
       reducedMotion, roomSeed, scene, settings, soloSeed, tier, traversalEventEffects, traversalTally, weather,
     );
 
-    const shadows = setupDecalsAndShadows({ camera, cat, clanCats, critters, decals, denCats, fairShow, farm, market, scene, strayCats, sun, tier });
+    const shadows = setupDecalsAndShadows({ camera, cat, clanCats, critters, decals, denCats, fairShow, farm, market, scene, strayCats, sun, tier, createNoShadows, createShadowFit });
     const [ambient, balloons, duskLawn, fish, grass, paws, splash, waterDress] = dressGround(
       areaData, areaId, camera, cat, createPartyBalloons, createPawPrints, createSplash, createWaterDressing, duskGround, duskLookNow, eveningLook, ground,
       isDen, pack, progression, reducedMotion, scene, tier, weather, yarnSpot,
@@ -239,7 +237,7 @@ export function createStartWalk(c) {
 
     const [areaLife, goals, holdGoals, jobPick] = setupGoalsAndLife(
       areaData, areaId, audio, createPeopleKit, critters, decals, eveningLook, fill, ground, isDen, jobs, lesson, lodNearFor, log, player, progression,
-      qualityAdapter, reducedMotion, resume, roomAtStart, roomSeed, scene, sessionStore, settings, state, sun, tier, toy, walkRng, weather, yarnSpot, walkOn,
+      qualityAdapter, reducedMotion, resume, roomAtStart, roomSeed, scene, sessionStore, settings, state, sun, tier, toy, walkRng, weather, yarnSpot, walkOn, denShop,
     );
     crumb(`walk:${areaId}`);
     const [session] = buildSession(
@@ -250,7 +248,7 @@ export function createStartWalk(c) {
       traversalLive, walkStamp, waterDress, weather, wind, yarnSpot,
     );
     sessionStore.set(session);
-    session.jobsMod = jobs.mod; session.job = !jobPick ? null : jobs.start(jobPick, { session, hud, camera, scene, player, audio, log, progression, ground, reducedMotion, people: createPeopleKit, pace: placePace(pace, areaId), hudRoot: document.getElementById('hud'), split: !!globalThis.location?.search?.includes('split=1') || !!globalThis.document?.documentElement?.classList?.contains('coop-split'), roomSeed, note }, resume, areaLife); // the walk's place job (src/jobs/live.js), torn down in freeWalk
+    session.jobsMod = jobs.mod; session.job = !jobPick ? null : jobs.start(jobPick, { session, hud, camera, scene, player, audio, log, progression, ground, reducedMotion, people: createPeopleKit, pace: placePace(pace, areaId), hudRoot: document.getElementById('hud'), split: !!globalThis.location?.search?.includes('split=1') || !!globalThis.document?.documentElement?.classList?.contains('coop-split'), roomSeed, note, onBlockedTrouble: (/** @type {string} */ text) => hud.toast(text) }, resume, areaLife); // the walk's place job (src/jobs/live.js), torn down in freeWalk
     attachSessionExtras(c, { areaData, areaId, bdayLife, bdayOn, bdayPlan, birthday, createCueCollectibles, createPeopleKit, critters, ground, isDen, lessonPlan, reducedMotion, resume, roomAtStart, roomSeed, scene, session, soloSeed, state });
 
     session.fightButtons = settings.get('fightButtons'); // read by the fights built just below
@@ -298,5 +296,5 @@ export function createStartWalk(c) {
     );
   }
 
-  return { startWalk, growthCardHtml: (state) => growthCardHtml(state) };
+  return { startWalk, growthCardHtml: (/** @type {Parameters<typeof growthCardHtml>[0]} */ state) => growthCardHtml(state), watchSummaryCard: (/** @type {Parameters<typeof watchSummaryCard>[0]} */ root) => watchSummaryCard(root) };
 }

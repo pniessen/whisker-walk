@@ -1,0 +1,17 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Cat ski area: the contact sheet</title>
+<style>
+  html,body{margin:0;background:#fff;width:1440px}
+  .grid{display:grid;grid-template-columns:720px 720px;align-items:center}
+  img{width:716px;margin:2px;border:1px solid #ccd}
+</style>
+<body>
+<div class="grid"><img src="pics/plan.png"><img src="pics/hill.png"><img src="pics/lift.png"><img src="pics/trail.png"><img src="pics/phone.png"></div>
+<!-- Shoot after the five pictures: record-page.mjs --shots sheet --size 1440x1440 -->
+<script type="module">
+await Promise.all([...document.images].map((i) => i.decode()));
+window.__shot = (name) => name;
+window.__ready = true;
+</script>
+</body>

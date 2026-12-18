@@ -3,12 +3,12 @@ export interface MenuNav {
   alt: (d: string) => void; step: (d: string, clock: number) => void; scroll: (x: number, y: number) => void;
   press: () => void; zoom?: (d: string) => void; settle?: () => void; enter: () => void;
 }
-export interface PadInfo { id: string; vendor: string | null }
-// src/tvseam.js types its pad hooks as taking a number, while the glue hands them a { id, vendor } (see PadInfo): the type follows the hooks, the call site casts.
-export type PadHookArg = (info: number) => void;
+// `id` is optional because a PadSnapshot (src/types/coop.d.ts) may carry none; a browser's own Gamepad always has one.
+export interface PadInfo { id?: string; vendor: string | null }
+export type PadHookArg = (info: PadInfo) => void;
 export interface PadGlueOptions {
   win?: Window; nav?: Navigator;
-  getEngaged?: () => boolean; getCameraMode?: () => boolean; isFighting?: () => boolean; isWalkingOn?: () => boolean; canResume?: () => boolean;
+  getEngaged?: () => boolean; getCameraMode?: () => boolean; isFighting?: () => boolean; isWalkingOn?: () => boolean; canResume?: () => boolean; stickWalks?: () => boolean;
   onMove?: (v: { x: number; z: number; mag: number } | null) => void; onOrbit?: (dx: number, dy: number) => void; onAction?: (name: string) => void;
   onKick?: (k: boolean) => void; onResume?: () => void; toast?: (text: string) => void;
   onPadUse?: PadHookArg; onPadConnect?: PadHookArg; onPadDisconnect?: PadHookArg;

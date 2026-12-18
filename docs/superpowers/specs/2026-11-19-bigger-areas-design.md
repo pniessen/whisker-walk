@@ -144,7 +144,7 @@ calls at most 220 (276; 250), stream update at most 2.5 ms in a frame.
 - Older iPads matter most. No per-frame allocation in the tile loop.
 - Offline-first; no database changes (colony cats' stored spots stay in the
   core).
-- Text for a 9-year-old; any new label goes through the word tables for both
+- Text for a young reader; any new label goes through the word tables for both
   word sets.
 
 ## Non-goals (this design)

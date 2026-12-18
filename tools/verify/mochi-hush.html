@@ -1,0 +1,72 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Mochi Hush: the kitten stays in view, the next show is asked for</title>
+<style>body{margin:0;background:#7cb860;font:12px Avenir,sans-serif}#hud{position:fixed;bottom:8px;left:8px;color:#fff;background:rgba(0,0,0,.6);padding:6px 10px;border-radius:8px}</style>
+<div id="hud">loading…</div>
+<script type="module">
+// Pictures for the owner: the Hush lesson's second and third shows (the 'near' and 'win' tries) on the REAL Farm, the player's cat creeping on a prey
+// with the follow camera behind her and the kitten left a few metres off to the side. ?mode=before is the old try path (from where she stands);
+// ?mode=after is hushTryPath with createSight's view (drawn in toward the cat until the whole try is in the frame) and the Twinkle on the next prey.
+// ?show=2|3  ?w=960&h=540 (or 390x844).
+import * as THREE from 'three';
+import { buildEnvMap } from '/src/render/materials.js';
+import { setTextureTier } from '/src/render/textures.js';
+import { createSun, createFill, SUN_BIAS, assignShadowCasters } from '/src/render/rig.js';
+import { createShadowFit } from '/src/render/shadowfit.js';
+import { build as buildFarm } from '/src/world/farm.js';
+import { buildCat } from '/src/cat/model.js';
+import { animateCat } from '/src/cat/animator.js';
+import { kittenProportions } from '/src/kitten.js';
+import { createCollar } from '/src/placestory/mochi/look.js';
+import { createSight, hushTryPath } from '/src/placestory/mochi/slice2.js';
+import { twinkle } from '/src/cuemarks.js';
+import * as P from '/src/placestory/mochi/pose.js';
+
+const q = new URLSearchParams(location.search);
+const W = +(q.get('w') || 960), H = +(q.get('h') || 540);
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+renderer.setSize(W, H); renderer.setPixelRatio(1);
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.1;
+document.body.appendChild(renderer.domElement);
+setTextureTier({ name: 'high', envIntensity: 0.45 });
+const scene = new THREE.Scene();
+scene.environment = buildEnvMap(renderer); scene.environmentIntensity = 0.45;
+const sun = createSun(); scene.add(sun);
+const area = buildFarm(scene);
+scene.add(createFill(area.groundBounce));
+const camera = new THREE.PerspectiveCamera(60, W / H, 0.05, 300);
+const shadows = createShadowFit(sun, camera, { radius: 20, mapSize: 2048 }); sun.shadow.bias = SUN_BIAS; assignShadowCasters(scene);
+
+const cat = buildCat('tabby'); scene.add(cat);
+const kit = kittenProportions(buildCat('calico', undefined, { kitten: true })); scene.add(kit);
+const base = kit.scale.clone();
+createCollar(kit).set(1);
+const FACE = (dx, dz) => Math.atan2(dx, dz) + Math.PI;
+const put = (o, x, y, z, yaw, pitch = 0, roll = 0, squash = 1) => {
+  o.position.set(x, y, z); o.rotation.order = 'YXZ'; o.rotation.set(pitch, yaw, roll);
+  if (o === kit) o.scale.set(base.x, base.y * squash, base.z);
+};
+
+window.__shot = () => {
+  const mode = q.get('mode') || 'after'; const show = +(q.get('show') || 2);
+  const here = { x: 4.6, z: -8.0 }; const prey = { x: 4.6, z: -9.6 }; const kitAt = { x: 9.0, z: -3.4 }; // she was left to the side and behind
+  put(cat, here.x, 0, here.z, FACE(0, -1)); animateCat(cat, 'perch', 0.2, 0, true);
+  camera.position.set(here.x, 2.2, here.z + 3.6); camera.lookAt(here.x, 0.4, here.z - 1);
+  camera.updateMatrixWorld(); scene.updateMatrixWorld(true);
+  const sight = createSight({ camera }); sight.update();
+  const path = mode === 'after' ? hushTryPath(kitAt, prey, { view: sight.view, cat: here }) : hushTryPath(kitAt, prey);
+  const t = show === 2 ? 1.9 : 2.3; const kind = show === 2 ? 'near' : 'win';
+  const p = P.hushTry(kind, t);
+  const x = path.base.x + (path.land.x - path.base.x) * p.u; const z = path.base.z + (path.land.z - path.base.z) * p.u;
+  put(kit, x, p.y, z, FACE(prey.x - x, prey.z - z), p.pitch, p.roll, p.squash);
+  const mouse = new THREE.Mesh(new THREE.SphereGeometry(0.07, 12, 8), new THREE.MeshStandardMaterial({ color: 0xb8a58a })); mouse.position.set(prey.x, 0.07, prey.z); scene.add(mouse);
+  let seen = sight.view(x, 0, z);
+  if (mode === 'after') { const star = twinkle({ x: prey.x, y: 0.5, z: prey.z }, { reduced: true, job: true }); scene.add(star.obj); star.update(0.1, here); }
+  shadows.update(); renderer.render(scene, camera);
+  document.getElementById('hud').textContent = `${mode} show ${show}: kitten ${seen ? 'IN' : 'OUT OF'} the frame`;
+  return `${mode} ${show} ${seen}`;
+};
+window.__ready = true;
+if (q.get('go')) setTimeout(() => window.__shot(), 500);
+</script>

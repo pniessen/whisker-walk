@@ -147,6 +147,92 @@ describe('createUnlockCelebration', () => {
     expect(timers.count).toBe(0);
     expect(c.pending).toBe(0);
   });
+
+  describe('skill announcement to screen readers', () => {
+    // fakeHudRoot provides a minimal structure for testing aria-live regions
+    function fakeHudRoot() {
+      const created = [];
+      const doc = {
+        createElement(tag) {
+          const el = {
+            className: '', textContent: '', attrs: {}, removed: false,
+            setAttribute(k, v) { el.attrs[k] = v; },
+            remove() { el.removed = true; hudRoot.children = hudRoot.children.filter((c) => c !== el); },
+          };
+          created.push(el);
+          return el;
+        },
+      };
+      const hudRoot = {
+        ownerDocument: doc,
+        children: [],
+        created,
+        appendChild(el) { hudRoot.children.push(el); },
+      };
+      return hudRoot;
+    }
+
+    it('creates a live region before show() is called', () => {
+      const mount = fakeMount();
+      const hudRoot = fakeHudRoot();
+      const c = createUnlockCelebration(mount, { hudRoot });
+      expect(hudRoot.children).toHaveLength(1);
+      expect(hudRoot.children[0].className).toBe('skill-announce');
+      expect(hudRoot.children[0].attrs).toMatchObject({ role: 'status', 'aria-live': 'polite', 'aria-atomic': 'true' });
+    });
+
+    it('keeps the same live region node when showing skills', () => {
+      const mount = fakeMount();
+      const hudRoot = fakeHudRoot();
+      const c = createUnlockCelebration(mount, { hudRoot });
+      const announcementNode = hudRoot.children[0];
+      c.show(SKILL);
+      expect(hudRoot.children[0]).toBe(announcementNode);
+      expect(hudRoot.children).toHaveLength(1);
+    });
+
+    it('sets the announcement text to the skill name and effect', () => {
+      const mount = fakeMount();
+      const hudRoot = fakeHudRoot();
+      const c = createUnlockCelebration(mount, { hudRoot });
+      c.show(SKILL);
+      expect(hudRoot.children[0].textContent).toBe(`${SKILL.name}. ${SKILL.effect}`);
+    });
+
+    it('replaces the announcement text when showing a second skill', () => {
+      const mount = fakeMount();
+      const hudRoot = fakeHudRoot();
+      const timers = fakeTimers();
+      const c = createUnlockCelebration(mount, { hudRoot, ...timers });
+      const [a, b] = SKILLS;
+      c.show(a);
+      c.show(b);
+      expect(hudRoot.children[0].textContent).toBe(`${a.name}. ${a.effect}`);
+      timers.advance(4400);
+      expect(hudRoot.children[0].textContent).toBe(`${b.name}. ${b.effect}`);
+      expect(hudRoot.children).toHaveLength(1);
+    });
+
+    it('removes the live region when disposed', () => {
+      const mount = fakeMount();
+      const hudRoot = fakeHudRoot();
+      const c = createUnlockCelebration(mount, { hudRoot });
+      expect(hudRoot.children).toHaveLength(1);
+      c.dispose();
+      expect(hudRoot.children).toHaveLength(0);
+    });
+
+    it('leaves no dangling elements when a celebration is disposed mid-queue', () => {
+      const mount = fakeMount();
+      const hudRoot = fakeHudRoot();
+      const c = createUnlockCelebration(mount, { hudRoot });
+      c.show(SKILLS[0]);
+      c.show(SKILLS[1]);
+      c.dispose();
+      expect(mount.children).toHaveLength(0);
+      expect(hudRoot.children).toHaveLength(0);
+    });
+  });
 });
 
 // ===========================================================================
@@ -308,7 +394,7 @@ describe('the skill card on a phone (src/style.css)', () => {
     } else { base += css[i]; i++; }
   }
   const skillRules = (text) => text.split('\n').filter((l) => /\.skill-unlock/.test(l)).join('\n');
-  const phone = blocks.find((b) => b.query === '(max-width: 480px)' && b.body.includes('.skill-unlock-kicker, .skill-unlock-feat { display: none; }'));
+  const phone = blocks.find((b) => b.query === '(max-width: 480px)' && b.body.includes('html:not(.phone) .skill-unlock-kicker, html:not(.phone) .skill-unlock-feat { display: none; }'));
 
   it('keeps the base (desktop and iPad) rules as they were', () => {
     const rules = skillRules(base) + base.slice(base.indexOf('.skill-unlock {'), base.indexOf('@keyframes skill-unlock-pop'));
@@ -321,7 +407,17 @@ describe('the skill card on a phone (src/style.css)', () => {
 
   it('puts the small card inside the same max-width: 480px query as the old phone rules', () => {
     expect(phone).toBeTruthy();
-    expect(phone.body).toMatch(/\.skill-unlock \{ top: 26%; left: 4px; right: 4px; transform: none/);
+    expect(phone.body).toMatch(/\.skill-unlock \{ left: 4px; right: 4px; transform: none/);
+    expect(phone.body).toContain('html:not(.phone) .skill-unlock { top: 26%; }');
+  });
+
+  it('gives the numbers one owner: the narrow block sets top, padding, radius and margins only for html:not(.phone); the phone sheet sets them for html.phone', () => {
+    const shared = phone.body.replace(/html:not\(\.phone\)[^{]*\{[^}]*\}/g, '').slice(phone.body.indexOf('Playtester: messages'));
+    expect(shared).not.toMatch(/\btop:|padding:|border-radius:|box-shadow:|margin:|display: none/);
+    expect(phone.body.slice(phone.body.indexOf("*/")).match(/html:not\(\.phone\)[^{]*\{[^}]*\}/g).length).toBe(4);
+    const sheet = readSource('../src/ui/phonehud.css');
+    expect(sheet).toContain('html.phone .skill-unlock { top: 22% !important; }');
+    expect(sheet).toContain('padding: 5px 12px !important; border-radius: 14px !important;');
   });
 
   it('keeps the card text at 14 px or more and lets the effect wrap (never cut)', () => {

@@ -1,0 +1,100 @@
+/* The kitten of the flat loading screen (?splash=flat and the 3-D one's fallback): the cat's drawing at half size with a bigger
+   head, short legs and a stub of a tail (index.html #kwalker; src/splash/flat.js sets her coat as --kbase and friends), trotting in
+   a step behind her and joining each ending. The timelines are 4 s like hers (flat.css): the walk-in is 0.12 s to 1.6 s. */
+#splash-stage { --kbase: #f1e0c2; --kbelly: #f8f1de; --kstripe: #d8bd8f; --keye: #2c3e2c; }
+#kwalker { --base: var(--kbase); --belly: var(--kbelly); --stripe: var(--kstripe); --eye: var(--keye); --pat: 1; translate: -340px var(--ground); }
+#kitten .lay { display: none !important; } /* a tabby kitten whatever her coat is */
+#kjumper { transform-origin: 0 -35px; }
+#splash-stage[data-e] #kwalker { animation: k-walk 4s linear forwards; }
+@keyframes k-walk { 0%, 3% { translate: -340px var(--ground); animation-timing-function: cubic-bezier(.2, .5, .4, 1); } 40%, 100% { translate: calc(var(--stop) - 150px) var(--ground); } }
+#splash-stage[data-e] #kbob { animation: bob .15s ease-in-out .12s 10; }
+#splash-stage[data-e] .kstep-a { animation: swing .3s ease-in-out .12s 5; }
+#splash-stage[data-e] .kstep-b { animation: swing .3s ease-in-out -.03s 5.5; }
+#splash-stage[data-e] .k-tail { animation: tailwalk .5s ease-in-out .12s 3; }
+#splash-stage[data-e] .k-head { animation: headwalk .15s ease-in-out .12s 10; }
+#splash-stage[data-e] .k-blink { animation: blink 1.4s ease-in-out .7s; }
+
+/* ---- 1: she sits and waves; the kitten sits too and waves a beat late (a third of a second) ---- */
+#splash-stage[data-e="1"] .k-torso { animation: e1-torso 4s linear forwards; }
+#splash-stage[data-e="1"] .k-head { animation: e1-head 4s linear forwards; }
+#splash-stage[data-e="1"] .k-lb { animation: e1-lb 4s linear forwards; }
+#splash-stage[data-e="1"] .k-lff { animation: e1-lf 4s linear forwards; }
+#splash-stage[data-e="1"] .k-lfn { animation: k1-lfn 4s linear forwards; }
+#splash-stage[data-e="1"] .k-tail { animation: e1-tail 4s ease-in-out forwards; }
+#splash-stage[data-e="1"] .k-blink { animation: e1-blink 4s linear forwards; }
+@keyframes k1-lfn {
+  0%, 37.5% { transform: translate(0, 0) scale(1, 1) rotate(0deg); }
+  48%, 63% { transform: var(--sit-lf) rotate(0deg); }
+  69.5% { transform: translate(-34px, -29px) scale(1, 1) rotate(-108deg); }
+  75.5% { transform: translate(-34px, -29px) scale(1, 1) rotate(-138deg); }
+  81.5% { transform: translate(-34px, -29px) scale(1, 1) rotate(-108deg); }
+  87.5% { transform: translate(-34px, -29px) scale(1, 1) rotate(-138deg); }
+  93.5% { transform: translate(-34px, -29px) scale(1, 1) rotate(-108deg); }
+  99.5%, 100% { transform: var(--sit-lf) rotate(0deg); }
+}
+
+/* ---- 2: she bats the k; the kitten pounces on it after, topples over onto its back, and pops up ---- */
+#splash-stage[data-e="2"] #kjumper { animation: k2-jump 4s linear forwards; }
+#splash-stage[data-e="2"] .k-torso { animation: k2-torso 4s linear forwards; }
+#splash-stage[data-e="2"] .k-head { animation: k2-head 4s linear forwards; }
+#splash-stage[data-e="2"] .k-lfn { animation: k2-lfn 4s linear forwards; }
+#splash-stage[data-e="2"] .k-lb { animation: k2-lb 4s linear forwards; }
+#splash-stage[data-e="2"] #krear { animation: wiggle 4s linear forwards; }
+@keyframes k2-jump {
+  0%, 70% { transform: translate(0, 0) rotate(0deg); }
+  72.5% { transform: translate(0, 5px) rotate(0deg); }
+  77% { transform: translate(34px, -48px) rotate(-12deg); }
+  81% { transform: translate(66px, -30px) rotate(60deg); }
+  84% { transform: translate(84px, -8px) rotate(150deg); }
+  86% { transform: translate(90px, 0) rotate(190deg); }
+  91% { transform: translate(90px, 0) rotate(190deg); }
+  94% { transform: translate(90px, -14px) rotate(330deg); }
+  96.5%, 100% { transform: translate(90px, 0) rotate(360deg); }
+}
+@keyframes k2-torso { 0%, 62% { transform: none; } 70%, 72% { transform: translate(2px, 14px) rotate(8deg); } 78%, 92% { transform: none; } 97%, 100% { transform: var(--sit-torso); } }
+@keyframes k2-head { 0%, 62% { transform: translate(0, 0); } 70%, 72% { transform: translate(12px, 30px) rotate(-8deg); } 78% { transform: translate(-14px, -4px) rotate(-12deg); } 90% { transform: translate(0, 0); } 97%, 100% { transform: var(--sit-head); } }
+@keyframes k2-lb { 0%, 62% { transform: translate(0, 0) rotate(0deg); } 70%, 72% { transform: translate(-6px, 4px) rotate(14deg); } 78% { transform: rotate(-30deg); } 90% { transform: rotate(0deg); } 97%, 100% { transform: var(--sit-lb); } }
+@keyframes k2-lfn { 0%, 62% { transform: translate(0, 0) scale(1, 1) rotate(0deg); } 72% { transform: translate(8px, 20px) scale(1, .6) rotate(0deg); } 77% { transform: translate(8px, -6px) scale(1, 1.1) rotate(-150deg); } 82% { transform: rotate(-60deg); } 90% { transform: rotate(0deg); } 97%, 100% { transform: var(--sit-lf) rotate(0deg); } }
+
+/* ---- 3: she circles and curls up for her nap; the kitten shuffles up to her side and curls up against it ---- */
+#splash-stage[data-e="3"] #kwalker { animation: k3-walk 4s linear forwards; }
+@keyframes k3-walk { 0%, 3% { translate: -340px var(--ground); animation-timing-function: cubic-bezier(.2, .5, .4, 1); } 40%, 52% { translate: calc(var(--stop) - 150px) var(--ground); animation-timing-function: ease-in-out; } 74%, 100% { translate: 222px var(--ground); } } /* just outside her bed */
+#splash-stage[data-e="3"] .kstep-a { animation: swing .3s ease-in-out .12s 5, swing .3s ease-in-out 2.08s 2; }
+#splash-stage[data-e="3"] .kstep-b { animation: swing .3s ease-in-out -.03s 5.5, swing .3s ease-in-out 1.93s 2.5; }
+#splash-stage[data-e="3"] .k-torso { animation: e3-torso 4s linear forwards; }
+#splash-stage[data-e="3"] .k-head { animation: e3-head 4s linear forwards; }
+#splash-stage[data-e="3"] .k-lb, #splash-stage[data-e="3"] .k-lf { animation: e3-legs 4s linear forwards; }
+#splash-stage[data-e="3"] .k-blink { animation: e3-blink 4s linear forwards; }
+
+/* ---- 4: the butterfly: the kitten trots after it a few steps, turns round and comes back ---- */
+#splash-stage[data-e="4"] #kwalker { animation: k4-walk 4s linear forwards; }
+#splash-stage[data-e="4"] #kflipper { animation: k4-flip 4s linear forwards; }
+#splash-stage[data-e="4"] #kjumper { animation: k4-hop 4s linear forwards; }
+#splash-stage[data-e="4"] .kstep-a { animation: swing .3s ease-in-out .12s 5, swing .22s ease-in-out 2.48s 4, swing .22s ease-in-out 3.5s 3; }
+#splash-stage[data-e="4"] .kstep-b { animation: swing .3s ease-in-out -.03s 5.5, swing .22s ease-in-out 2.37s 4.5, swing .22s ease-in-out 3.39s 3.5; }
+@keyframes k4-walk {
+  0%, 3% { translate: -340px var(--ground); animation-timing-function: cubic-bezier(.2, .5, .4, 1); }
+  40%, 62% { translate: calc(var(--stop) - 150px) var(--ground); animation-timing-function: ease-in-out; }
+  80%, 85% { translate: calc(var(--stop) - 70px) var(--ground); animation-timing-function: ease-in-out; }
+  96%, 100% { translate: calc(var(--stop) - 138px) var(--ground); }
+}
+@keyframes k4-flip { 0%, 84% { transform: scale(1, 1); } 85% { transform: scale(0, 1.04); } 86%, 97% { transform: scale(-1, 1); } 98% { transform: scale(0, 1.04); } 99%, 100% { transform: scale(1, 1); } }
+@keyframes k4-hop { 0%, 72% { transform: translate(0, 0); } 75% { transform: translate(0, -24px); } 78% { transform: translate(0, 0); } 80% { transform: translate(0, -18px); } 83%, 100% { transform: translate(0, 0); } }
+
+/* ---- reduced motion: she sits under the logo and the kitten sits beside her ---- */
+#splash-stage.rm #kwalker { translate: calc(400px - 150px) var(--ground); }
+#splash-stage.rm .k-torso { transform: var(--sit-torso); } #splash-stage.rm .k-head { transform: var(--sit-head); }
+#splash-stage.rm .k-lb { transform: var(--sit-lb); } #splash-stage.rm .k-lf { transform: var(--sit-lf); } #splash-stage.rm .k-tail { transform: var(--sit-tail); }
+
+/* ---- 5: the chase: the kitten stops well back, out of the mouse's way, sits to watch, and hops when it reaches her head ---- */
+#splash-stage[data-e="5"] #kwalker { animation: k5-walk 4s linear forwards; }
+@keyframes k5-walk { 0%, 3% { translate: -340px var(--ground); animation-timing-function: cubic-bezier(.2, .5, .4, 1); } 40%, 100% { translate: 234px var(--ground); } }
+#splash-stage[data-e="5"] .k-torso { animation: e1-torso 4s linear forwards; }
+#splash-stage[data-e="5"] .k-head { animation: e1-head 4s linear forwards; }
+#splash-stage[data-e="5"] .k-lb { animation: e1-lb 4s linear forwards; }
+#splash-stage[data-e="5"] .k-lf { animation: e1-lf 4s linear forwards; }
+#splash-stage[data-e="5"] .k-tail { animation: e1-tail 4s ease-in-out forwards; }
+#splash-stage[data-e="5"] #kjumper { animation: k5-hop 4s ease-in-out forwards; }
+@keyframes k5-hop { 0%, 80% { transform: translate(0, 0); } 84% { transform: translate(0, -22px); } 88%, 100% { transform: translate(0, 0); } }
+/* reduced motion on a nap's turn: the kitten sits clear of her bed */
+#splash-stage.rm-nap #kwalker { translate: 222px var(--ground); }

@@ -95,6 +95,46 @@ describe('stepBoard', () => {
     }
     expect(seen).toEqual(['ride', 'wobble', 'off']);
   });
+  // review 2026-12-10, finding 1: the speed built up while a thing held her still, and one push more was a "bump"
+  it.each([
+    ['head on', 0, {}], ['a little off centre', 0.05, {}], ['after a hop', 0, { jump: true }],
+  ])('stick held against a collider, %s: she stays on the board', (_name, x, first) => {
+    const c = { x, z: 2, r: 0.5 };
+    const world = createBoardWorld({ area: area({ colliders: [c] }), strips: [STRIP] });
+    let s = stepBoard(fresh({ z: c.z - c.r - BOARD_RADIUS - 0.05 }), { ...PUSH, ...first }, 1 / 60, world);
+    for (const dt of [1 / 60, 0.1]) {
+      for (let i = 0; i < 5 / dt; i++) {
+        s = stepBoard(s, PUSH, dt, world);
+        expect(['ride', 'air']).toContain(s.mode);
+      }
+    }
+    expect(s.mode).toBe('ride');
+  });
+  it('held against the map edge, even on the slant: she slides on and stays on the board', () => {
+    const world = createBoardWorld({ area: area({ bounds: { minX: -5, maxX: 5, minZ: -50, maxZ: 2 } }), strips: [{ ...STRIP, halfW: 6 }] });
+    for (const heading of [0, 0.1, 0.5]) {
+      let s = fresh({ z: 1.95, heading });
+      for (let i = 0; i < 120; i++) {
+        s = stepBoard(s, PUSH, 1 / 60, world);
+        expect(s.mode, String(heading)).toBe('ride');
+      }
+    }
+  });
+  it('a glancing slide keeps rolling, and she picks up speed again once past', () => {
+    const c = { x: 0.6, z: 2, r: 0.5 };
+    const world = createBoardWorld({ area: area({ colliders: [c] }), strips: [STRIP] });
+    const gentle = { fwd: 0.4, side: 0 }; // under the bump speed all the way
+    let s = go(fresh({ z: -1 }), gentle, 0.1);
+    let touched = 0;
+    for (let i = 0; i < 180; i++) {
+      s = stepBoard(s, gentle, 1 / 60, world);
+      if (Math.hypot(s.x - c.x, s.z - c.z) < c.r + BOARD_RADIUS + 0.01) { touched++; expect(s.v).toBeGreaterThan(1); }
+    }
+    expect(touched).toBeGreaterThan(0);
+    expect(s.z).toBeGreaterThan(c.z + c.r);
+    expect(s.mode).toBe('ride');
+    expect(s.v).toBeCloseTo(TOP * 0.4, 5);
+  });
   it('slowly, she slides along a collider and never goes into it', () => {
     const c = { x: 0.2, z: 2, r: 0.5 };
     const world = createBoardWorld({ area: area({ colliders: [c] }), strips: [STRIP] });

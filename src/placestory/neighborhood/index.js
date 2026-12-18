@@ -6,8 +6,9 @@
 import { createSockScene, homeOf } from './scene.js';
 import { createMouse, stepMouse, HEAR_R } from './mouse.js';
 import { createAnswers, createLooseSocks } from './answers.js';
-import { sockCue } from './cue.js';
+import { sockCue, SOFT_BIT } from './cue.js';
 import { cuesOn } from '../../cues.js';
+import { storyAnswers } from '../../answers/index.js';
 import { FLAG, CLUES, HOOKS, SOCKS_HOME, SOCK_FLAGS, HOOK_OF, STUB_OF, LABELS, codeOf, readState, stepOf, show } from './rules.js';
 import {
   WOMAN, LINE_Y, PEG, DRAG_FROM, TRAIL_END, WRONG_TRAILS, SUSPECTS, PATCHES, AWAY_R, AWAY_S, PORCH, NEST, CRACK, HOLLOW, SOFT, SHELLS, LAWN, R,
@@ -37,6 +38,19 @@ const dist = (/** @type {{ x: number, z: number }} */ a, /** @type {{ x: number,
 const label = (/** @type {string} */ id) => LABELS[/** @type {keyof typeof LABELS} */ (id)];
 const family = (/** @type {string} */ id) => (id.startsWith('stub-') ? 'stub' : SOFT_IDS.includes(id) ? 'soft' : id);
 
+// (?cues=1) the wait is over: heard from where she waits, and a round burst where the wool changed
+function waitOver(/** @type {StoryHost} */ host, /** @type {{ chime?: () => void } | undefined} */ audio, /** @type {number} */ bits) {
+  audio?.chime?.();
+  for (const who of SUSPECTS) {
+    if (!(bits & STUB_OF[who])) continue;
+    const at = { x: PATCHES[who].x, y: host.ground.y(PATCHES[who].x, PATCHES[who].z) + 0.6, z: PATCHES[who].z };
+    host.session.fx?.burst?.(at, 0xffffff, 14);
+    host.session.fx?.burst?.(at, 0xff9fc8, 8);
+  }
+}
+
+let lastPrompt = /** @type {{ text: string, run: () => void } | null} */ (null);
+
 /** @param {StoryHost} host */
 export function start(host) {
   let st = readState(host.record());
@@ -47,7 +61,7 @@ export function start(host) {
   const away = /** @type {Record<string, number>} */ ({ dog: 0, squirrel: 0, mouse: 0 });
   const doneBefore = host.isDone(); // a new case opens on a later walk, not the one that finished the story
   let fetched = st.mouth === 'button';
-  let blocked = false, calm = 0, shiver = 0;
+  let blocked = false, calm = 0, shiver = 0, refused = 0; // (refused: SOFT_BIT, this walk only)
   let push = /** @type {{ id: string, t: number } | null} */ (null);
   const mouse = createMouse();
 
@@ -74,7 +88,7 @@ export function start(host) {
   }
   const set = (/** @type {number} */ bits) => apply({ flags: st.flags | bits });
 
-  const answers = createAnswers(host, scene);
+  const answers = createAnswers(host, scene), say = storyAnswers(host, walk); // say: every press answers (src/answers/index.js), at the thing, with its sound and line
   // she sniffs a clue: the answer in the world, then what she has learnt
   const sniff = (/** @type {{ x: number, z: number }} */ at, /** @type {number} */ h, /** @type {number} */ bit) => { answers.sniff(at, h); set(bit); };
   const { hide: hideLoose, show: showLoose } = createLooseSocks(session, () => done());
@@ -132,14 +146,14 @@ export function start(host) {
     if (!mine()) return null;
     const id = nearThing(p), held = st.mouth;
     if (!id || (id === 'button' && !onRoof(p))) return null;
-    if (!held) return { text: id.startsWith('sock') ? 'E — take a sock' : `E — pick up the ${label(id)}`, run: () => apply({ mouth: id }) };
-    return family(id) === family(held) && (family(id) === 'stub' || family(id) === 'soft') ? { text: `E — take this ${label(id)} instead`, run: () => apply({ mouth: id }) } : null;
+    if (!held) return { text: id.startsWith('sock') ? 'E — take a sock' : `E — pick up the ${label(id)}`, run: () => { apply({ mouth: id }); say('take', homeOf(id), { lineId: 'answer.take.thing' }); } };
+    return family(id) === family(held) && (family(id) === 'stub' || family(id) === 'soft') ? { text: `E — take this ${label(id)} instead`, run: () => { apply({ mouth: id }); say('take', homeOf(id), { lineId: 'answer.take.thing' }); } } : null;
   }
   /** @returns {Act | null} */
   function putBackAct(/** @type {At} */ p) {
     const held = st.mouth;
     if (!['stub', 'soft'].includes(family(held)) || dist(p, homeOf(held)) > R.patch) return null;
-    return { text: 'E — put it back', run: () => apply({ mouth: '' }) };
+    return { text: 'E — put it back', run: () => { apply({ mouth: '' }); say('give', homeOf(held), { lineId: 'answer.give.back' }); } };
   }
   /** @returns {Act | null} */
   function hookAct(/** @type {At} */ p) {
@@ -168,16 +182,16 @@ export function start(host) {
         run() {
           if (held === 'pompom') {
             apply({ mouth: '', flags: st.flags | FLAG.NEST | FLAG.WARM });
-            walk.audio?.trill?.(0.9, 1.6);
+            walk.audio?.trill?.(0.9, 1.6); say('give', NEST, { lineId: 'answer.give.nest' });
           } else { // too wet, or too big: it comes straight back out
             apply({ mouth: '' });
-            push = { id: held, t: 0 };
-            squeak();
+            refused |= SOFT_BIT[/** @type {keyof typeof SOFT_BIT} */ (held)]; push = { id: held, t: 0 };
+            squeak(); say('notyet', NEST, { lineId: 'answer.notyet.wet' });
           }
         },
       };
     }
-    return held ? null : { text: 'E — tug a sock', run: () => { shiver = SHIVER_S; squeak(); } };
+    return held ? null : { text: 'E — tug a sock', run: () => { shiver = SHIVER_S; squeak(); say('use', NEST, { lineId: 'answer.use.tug' }); } };
   }
   /** The mouse at the porch roof's crack, or at the oak: the squirrel's case. @returns {Act | null} */
   function caseAct(/** @type {At} */ p) {
@@ -186,7 +200,7 @@ export function start(host) {
     const hollow = !session.perched && dist(p, HOLLOW) <= R.hollow;
     if (!crack && !hollow) return null;
     if (mouse.mode === 'follow' && Math.hypot(mouse.x - p.x, mouse.z - p.z) < 2.2) {
-      return { text: 'E — show the mouse', run: () => { mouse.mode = 'squeeze'; mouse.t = 0; mouse.at = crack ? 'crack' : 'hollow'; squeak(); } };
+      return { text: 'E — show the mouse', run: () => { mouse.mode = 'squeeze'; mouse.t = 0; mouse.at = crack ? 'crack' : 'hollow'; squeak(); say('give', { x: mouse.x, z: mouse.z }, { lineId: 'answer.give.show' }); } };
     }
     return crack && mouse.mode !== 'squeeze' ? { text: 'E — peek into the crack', run: () => host.say(SAY.crack) } : null;
   }
@@ -199,8 +213,8 @@ export function start(host) {
     if (has(FLAG.NAMED)) {
       return nestAct(p) ?? thingAct(p) ?? putBackAct(p) ?? caseAct(p);
     }
-    if (!(st.flags & FLAG.THREAD) && dist(p, PEG) <= R.clue) return { text: 'E — sniff the thread on the peg', run: () => sniff(PEG, LINE_Y, FLAG.THREAD) };
-    if (!(st.flags & FLAG.DRAG) && dist(p, DRAG_FROM) <= R.clue) return { text: 'E — sniff the line in the dirt', run: () => sniff(DRAG_FROM, 0.15, FLAG.DRAG) };
+    if (!(st.flags & FLAG.THREAD) && dist(p, PEG) <= R.clue) return { text: 'E — sniff the thread on the peg', run: () => { sniff(PEG, LINE_Y, FLAG.THREAD); say('look', PEG, { lineId: 'answer.look.thread' }); } };
+    if (!(st.flags & FLAG.DRAG) && dist(p, DRAG_FROM) <= R.clue) return { text: 'E — sniff the line in the dirt', run: () => { sniff(DRAG_FROM, 0.15, FLAG.DRAG); say('look', DRAG_FROM, { lineId: 'answer.look.drag' }); } };
     return thingAct(p) ?? hookAct(p) ?? putBackAct(p);
   }
 
@@ -214,7 +228,9 @@ export function start(host) {
       away[who] = dist(p, PATCHES[who]) > AWAY_R ? away[who] + dt : 0;
       if (away[who] >= AWAY_S) bits |= STUB_OF[who];
     }
-    if (bits) { set(bits); if (cuesOn()) walk.audio?.chime?.(); } // (?cues=1: heard from where she waits)
+    if (!bits) return;
+    set(bits);
+    if (cuesOn()) waitOver(host, walk.audio, bits);
   }
   function follows(/** @type {At} */ p) {
     if (has(FLAG.DRAG) && !has(FLAG.TRAIL) && dist(p, TRAIL_END) <= R.end) set(FLAG.TRAIL);
@@ -287,7 +303,7 @@ export function start(host) {
   refresh();
 
   // sockCue's input and lines, reused each frame
-  const cueNow = { st, lying: scene.lying, fetched: false, following: false, canOpen: false };
+  const cueNow = { st, lying: scene.lying, fetched: false, following: false, canOpen: false, refused: 0 };
   const cueSay = { watching: () => host.say(SAY.watching), everybody: () => host.say(SAY.everybody) };
 
   return {
@@ -310,14 +326,14 @@ export function start(host) {
       scene.shiver(shiver);
       scene.seeThrough(!session.perched && Math.abs(p.x - PORCH.x) < PORCH.w / 2 + 0.2 && Math.abs(p.z - PORCH.z) < PORCH.d / 2 + 0.5, dt);
       scene.update(dt, p);
-      scene.glint(cuesOn() ? [] : targets(), p); // (?cues=1: the shared marks instead)
+      scene.glint(host.marks ? [] : targets(), p); // (the cue marks instead, when they are here)
     },
-    prompt: (/** @type {At} */ p) => act(p)?.text ?? null,
+    prompt: (/** @type {At} */ p) => { lastPrompt = act(p); return lastPrompt?.text ?? null; },
     cue() {
-      cueNow.st = st; cueNow.lying = scene.lying; cueNow.fetched = fetched; cueNow.following = mouse.mode === 'follow'; cueNow.canOpen = canOpenCase();
+      cueNow.st = st; cueNow.lying = scene.lying; cueNow.fetched = fetched; cueNow.following = mouse.mode === 'follow'; cueNow.canOpen = canOpenCase(); cueNow.refused = refused;
       return sockCue(cueNow, session.cat.position, cueSay);
     },
-    interact() { act(session.cat.position)?.run(); },
+    interact() { lastPrompt?.run?.(); },
     meow(/** @type {At} */ p) {
       if (!done() || mouse.mode === 'squeeze' || dist(p, NEST) > HEAR_R) return;
       mouse.mode = 'follow';

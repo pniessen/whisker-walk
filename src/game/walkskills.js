@@ -14,7 +14,7 @@ export function createSkillCelebration(c) {
   // main.js's init(), so this and the bus subscription below are created
   // once, not per walk.
   // ------------------------------------------------------------------
-  const celebration = createUnlockCelebration(document.body, { held: () => !!sessionStore.get()?.story?.busy() });
+  const celebration = createUnlockCelebration(document.body, { held: () => !!sessionStore.get()?.story?.busy(), hudRoot: document.getElementById('hud') });
 
   // celebrateNewSkills() → the ids celebrated just now.
   //

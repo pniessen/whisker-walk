@@ -221,7 +221,7 @@ html.tv .fresh-extra .sync-code-value{font-size:var(--tv-title)}
 .fresh-hold.holding{filter:brightness(1.1)}
 `;
 
-// A phrase by an id held in a variable (the ids are checked by test/freshcat.words.test.js, which reads every one in this file).
+// A phrase by an id held in a variable (the ids are checked by test/allwords.test.js, which reads every one in this file).
 const tell = (a, id, ...args) => a['phrase'](id, ...args);
 const alive = (el) => !!el && el.isConnected !== false && !el.removed;
 

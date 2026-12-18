@@ -18,7 +18,7 @@ import * as THREE from 'three';
 import { hash01 } from './warehouselook.js';
 
 export const VSALT = 311;
-const ss = (a, b, x) => { const k = Math.min(1, Math.max(0, (x - a) / (b - a))); return k * k * (3 - 2 * k); };
+const ss = /** @param {number} a @param {number} b @param {number} x */ (a, b, x) => { const k = Math.min(1, Math.max(0, (x - a) / (b - a))); return k * k * (3 - 2 * k); };
 
 // at: where she stands; r: how near counts; look: where she faces; focus: the focal point; warm: the extra golden weight;
 // tri: the colour triad (water/stone, the warm light, the awning accent)
@@ -34,10 +34,11 @@ export const VISTA_N = { spark: 30, haze: 12, frame: 14 };
 const MOMENT_LEN = 9.5;
 const STILL_FOR = 3;
 
-const lin = (n) => (n / 255) ** 2.2; // the pool's colours are in the working (linear) space, as THREE.Color holds a hex
-export const hexParts = (h) => [lin((h >> 16) & 255), lin((h >> 8) & 255), lin(h & 255)];
+const lin = /** @param {number} n */ (n) => (n / 255) ** 2.2; // the pool's colours are in the working (linear) space, as THREE.Color holds a hex
+export const hexParts = /** @param {number} h */ (h) => [lin((h >> 16) & 255), lin((h >> 8) & 255), lin(h & 255)];
 
 // the weights of a stand at (x,z) facing dir (dx,dz) for each vista: 1 on its spot facing it, 0 away or facing off
+/** @param {number} x @param {number} z @param {number} dx @param {number} dz @param {number[]} [out] */
 export function vistaTargets(x, z, dx, dz, out = []) {
   const l = Math.hypot(dx, dz) || 1;
   for (let i = 0; i < VISTAS.length; i++) {
@@ -51,23 +52,24 @@ export function vistaTargets(x, z, dx, dz, out = []) {
 }
 
 // the golden moment's envelope, s seconds after it began
-export const momentAt = (s) => (s < 0 ? 0 : ss(0, 0.6, s) * (1 - ss(MOMENT_LEN - 2.5, MOMENT_LEN, s)));
+export const momentAt = /** @param {number} s */ (s) => (s < 0 ? 0 : ss(0, 0.6, s) * (1 - ss(MOMENT_LEN - 2.5, MOMENT_LEN, s)));
 
-// createVista({ reducedMotion, force: golden moment at once for a picture }) -> { update(dt, t, cat, camera, sound), state, done }
+/** createVista({ reducedMotion, force: golden moment at once for a picture }) -> { update(dt, t, cat, camera, sound), state, done } @param {{ reducedMotion?: boolean, force?: boolean }} [ctx] */
 export function createVista(ctx = {}) {
   const reduced = !!ctx.reducedMotion;
   const ws = VISTAS.map(() => 0);
-  const tg = [];
+  const tg = /** @type {number[]} */ ([]);
   const done = new Set();
   const dir = new THREE.Vector3();
   const prev = { x: 0, z: 0, ok: false };
   let still = 0;
   let momentAt0 = -1;
   let momentId = /** @type {string | null} */ (null);
-  const state = { w: 0, i: -1, v: /** @type {(typeof VISTAS)[number] | null} */ (null), warm: 0, gold: 0, glow: 0, rim: 0, fx: 0, fy: 0, fz: 0 };
+  const state = { w: 0, i: -1, v: /** @type {(typeof VISTAS)[number] | null} */ (null), warm: 0, gold: 0, glow: 0, rim: 0, fx: 0, fy: 0, fz: 0, momentId: /** @type {string | null} */ (null) };
   return {
     state,
     done,
+    /** @param {number} dt @param {number} t @param {{ x: number, z: number } | null | undefined} cat @param {import('three').Camera | null | undefined} camera @param {{ vista?: () => void } | null | undefined} sound */
     update(dt, t, cat, camera, sound) {
       state.w = 0;
       state.i = -1;
@@ -111,6 +113,7 @@ export function createVista(ctx = {}) {
 }
 
 // ---- the weather's pool: the slots this claims (defined once at build; painted every frame)
+/** @param {(k: keyof typeof VISTA_N, i: number, kd: string, sz: number, h: number) => unknown} def */
 export function defVista(def) {
   const [a, b, c] = [0xfff2c8, 0xffd9a0, 0xcfe8ff];
   for (let i = 0; i < VISTA_N.spark; i++) def('spark', i, 'bulb', 0.2 + 0.12 * hash01(i, 1, VSALT), [a, b, c][i % 3]);
@@ -118,16 +121,19 @@ export function defVista(def) {
   for (let i = 0; i < VISTA_N.frame; i++) def('frame', i, 'pennant', 0.17, 0xf08aa0);
 }
 
+/** @typedef {ReturnType<typeof createVista>['state']} VistaState */
+/** @typedef {{ put: (j: number, x: number, y: number, z: number, a: number, r?: number) => void, I: Record<string, number>, alpha: Float32Array, size: Float32Array, colour: (j: number, c: ArrayLike<number>) => void }} VistaSlot */
 const A = { x: 0, y: 0, z: 0 };
 // paint the vista into the pool: slot = { put, I, alpha, colour } (marketweather.js), st = state, cam the camera, cat her paws
+/** @param {VistaSlot} slot @param {VistaState} st @param {number} t @param {import('three').PerspectiveCamera | null | undefined} camera @param {unknown} cat @param {object} [extra] */
 export function paintVista(slot, st, t, camera, cat, extra = {}) {
   const { put, I, alpha, colour, size } = slot;
   const on = st.w > 0.02 && camera?.matrixWorld;
   if (!on) {
-    for (const k of ['spark', 'haze', 'frame']) for (let i = 0; i < VISTA_N[k]; i++) alpha[I[k] + i] = 0;
+    for (const k of /** @type {const} */ (['spark', 'haze', 'frame'])) for (let i = 0; i < VISTA_N[k]; i++) alpha[I[k] + i] = 0;
     return;
   }
-  const v = st.v;
+  const v = /** @type {(typeof VISTAS)[number]} */ (st.v);
   const e = camera.matrixWorld.elements;
   const px = e[12]; const py = e[13]; const pz = e[14];
   const rx = e[0]; const ry = e[1]; const rz = e[2];

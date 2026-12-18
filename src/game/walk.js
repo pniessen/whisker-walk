@@ -23,7 +23,7 @@ import { houseOn } from '../houseflag.js';
 import { marketOn } from '../marketflag.js';
 import { lighthouseOn } from '../lighthouseflag.js';
 import { greenhouseShortcut } from '../greenhouseflag.js';
-import { moonShortcut } from '../moonflag.js';
+import { moonShortcut } from '../moonflag.js'; import { skyreachShortcut, skyreachArrive } from '../skyreachflag.js';
 import { reefShortcut } from '../reefflag.js';
 import { createWalkJobs } from './walkjobs.js';
 import { crystalShortcut } from '../crystalflag.js';
@@ -34,12 +34,11 @@ import { CATALOG } from '../progression.js';
 import { effectiveArea } from '../edition.js';
 import { note } from '../diagnostics.js';
 import { themeCue } from '../music.js';
-import { createWalkTeardown } from './walkend.js';
 import { createSkillCelebration } from './walkskills.js';
 import { createHolidayDecor } from './walkdecor.js';
 import { createStartWalk } from './walkstartfn.js';
-import { createWalkBank } from './walkbank.js';
 import { createWalkOn } from './walkon.js';
+import { startTrials } from './trialhook.js'; // (in start-up, as before: the trial hook is small and the walk starts it)
 import { createStartWhenReady } from './walkwait.js';
 
 // The recipe for a new area (builder, AREA_LOADERS line, catalog row) is in src/world/areas.js.
@@ -104,24 +103,32 @@ export function createWalkLifecycle({
   onWalkedOn = () => {},
   releaseControl = () => {},
 }) {
-  // freeWalk and takeBirthdayPhoto live in game/walkend.js; they take what the lifecycle was handed.
-  const { freeWalk, takeBirthdayPhoto } = createWalkTeardown({
-    renderer, camera, composerRig, player, hud, touchUI, audio, music, album, denShop, sessionStore,
-    clearPendingRoom,
-  });
+  // freeWalk and takeBirthdayPhoto live in game/walkend.js, which is in the pack's life.walk (game/walkcore.js, start-up diet 6):
+  // the first startWalk makes them into `teardown`, from what the lifecycle is handed here; these wrappers call through it.
+  const teardown = /** @type {ReturnType<typeof import('./walkend.js').createWalkTeardown>} */ ({});
+  const freeWalk = (/** @type {Parameters<typeof teardown.freeWalk>[0]} */ session, /** @type {Parameters<typeof teardown.freeWalk>[1]} */ opts) => teardown.freeWalk(session, opts);
+  const takeBirthdayPhoto = (/** @type {Parameters<typeof teardown.takeBirthdayPhoto>[0]} */ s) => teardown.takeBirthdayPhoto(s);
+  const teardownDeps = { renderer, camera, composerRig, player, hud, touchUI, audio, music, album, denShop, sessionStore, clearPendingRoom };
 
   // The skill-unlock celebration, the holiday decor, the place jobs and the walk itself are factories in game/walkskills.js, walkdecor.js,
   // walkjobs.js, walkstartfn.js (with walkstartextras.js), walkwait.js, walkbank.js and walkon.js; they share what is handed in here.
   const { celebration, celebrateNewSkills } = createSkillCelebration({ sessionStore, progression, audio, hud });
   const decor = createHolidayDecor({ settings });
   // The parts of three.js the jobs chunk draws with (handed in, not imported there; the whole namespace must not be passed or the bundler keeps all of three).
-  const JOB_THREE = { BufferAttribute: THREE.BufferAttribute, BufferGeometry: THREE.BufferGeometry, CanvasTexture: THREE.CanvasTexture, Color: THREE.Color, DoubleSide: THREE.DoubleSide, Group: THREE.Group, Mesh: THREE.Mesh, MeshBasicMaterial: THREE.MeshBasicMaterial, NormalBlending: THREE.NormalBlending, Points: THREE.Points, PointsMaterial: THREE.PointsMaterial, SRGBColorSpace: THREE.SRGBColorSpace, Sphere: THREE.Sphere, Vector3: THREE.Vector3 };
+  const JOB_THREE = { BufferAttribute: THREE.BufferAttribute, BufferGeometry: THREE.BufferGeometry, CanvasTexture: THREE.CanvasTexture, Color: THREE.Color, DoubleSide: THREE.DoubleSide, Group: THREE.Group, Mesh: THREE.Mesh, MeshBasicMaterial: THREE.MeshBasicMaterial, NormalBlending: THREE.NormalBlending, Points: THREE.Points, PointsMaterial: THREE.PointsMaterial, Raycaster: THREE.Raycaster, SRGBColorSpace: THREE.SRGBColorSpace, Sphere: THREE.Sphere, Vector3: THREE.Vector3 };
   const jobs = createWalkJobs({ jobThree: JOB_THREE, progression, pid, getPendingRoom, note }); // place jobs (src/jobs/, a lazy chunk), beside the place's own
   // Every startWalk counts itself, so a walk-on's moment can tell whether a walk began some other way while it showed; failures counts failed loads (startWalkWhenReady, walkOn).
   const counters = { walksStarted: 0, failures: 0 };
-  const start = createStartWalk({ getCloud, pid, sessionStore, blockList, counters, areas, progression, settings, qualityAdapter, envMap, composerRig, decor, camera, player, hud, getPendingRoom, audio, celebrateNewSkills, log, jobs, walkOn: (o) => walkOn(o), getIsTouch, onScarsChanged, renderer, endClanPatrol, applyRemoteEvent, awardStrayGreet, buttonUses, touchUI, MP, catVoice, celebration, denShop, getHomebase, music, overlay, takeBirthdayPhoto, haptics });
+  // The walk's end (game/walkbank.js: bankWalk, endWalk, takeCrossing, arrivalLines) is in the pack's life.walk (game/walkcore.js, start-up
+  // diet 6): the first startWalk makes it into `bank`. Before any walk there is no end to take and no crossing waits, as before.
+  const bank = /** @type {ReturnType<typeof import('./walkbank.js').createWalkBank>} */ ({});
+  const bankWalk = (/** @type {Parameters<typeof bank.bankWalk>[0]} */ session, /** @type {Parameters<typeof bank.bankWalk>[1]} */ opts) => bank.bankWalk(session, opts);
+  const arrivalLines = (/** @type {Parameters<typeof bank.arrivalLines>[0]} */ banked) => bank.arrivalLines(banked);
+  const endWalk = (/** @type {Parameters<typeof bank.endWalk>[0]} */ opts = undefined) => { if (bank.endWalk) bank.endWalk(opts); };
+  const takeCrossing = () => (bank.takeCrossing ? bank.takeCrossing() : null);
+  const bankDeps = { progression, onScarsChanged, getIsTouch, celebrateNewSkills, pushProfileNow, sessionStore, onWalkEnded, settings, overlay, freeWalk };
+  const start = createStartWalk({ getCloud, pid, sessionStore, blockList, counters, areas, progression, settings, qualityAdapter, envMap, composerRig, decor, camera, player, hud, getPendingRoom, audio, celebrateNewSkills, log, jobs, walkOn: (/** @type {Parameters<typeof walkOn>[0]} */ o) => walkOn(o), getIsTouch, onScarsChanged, renderer, endClanPatrol, applyRemoteEvent, awardStrayGreet, buttonUses, touchUI, MP, catVoice, celebration, denShop, getHomebase, music, overlay, takeBirthdayPhoto, haptics, teardown, teardownDeps, startTrials, bank, bankDeps });
   const { startWalk } = start;
-  const { bankWalk, endWalk, takeCrossing, arrivalLines } = createWalkBank({ progression, onScarsChanged, getIsTouch, celebrateNewSkills, pushProfileNow, sessionStore, onWalkEnded, settings, growthCardHtml: start.growthCardHtml, freeWalk, overlay });
   const { walkOn } = createWalkOn({ sessionStore, reloadPage, overlay, getHomebase, homeToast, isOnline, onWalkedOn, progression, settings, onWalkEnded, arrivalLines, bankWalk, freeWalk, jobs, counters, startWalk, areas, releaseControl, getIsTouch, hud });
   const startWalkWhenReady = createStartWhenReady({ progression, getPendingRoom, decor, jobs, areas, startWalk, counters, isOnline, reloadPage, audio, getHomebase, sessionStore, homeToast });
 
@@ -149,7 +156,7 @@ export function createWalkLifecycle({
   //
   // A solo start returns startWalkWhenReady's promise (it settles once the
   // walk has started, or not); a room start returns nothing.
-  function beginWalkFromHomebase({ duskMode }) { themeCue('quiet'); // the place loads: the theme sits quietly under it
+  function beginWalkFromHomebase({ duskMode } = /** @type {{ duskMode?: boolean }} */ ({})) { themeCue('quiet'); // the place loads: the theme sits quietly under it
     if (roofsOn() && !getPendingRoom()) return startWalkWhenReady({ duskMode, areaOverride: 'roofs' });
     // ?market=1: a solo Market walk in Clan Edition, never in a room (Market step 1).
     if (marketOn() && !getPendingRoom()) return startWalkWhenReady({ duskMode, areaOverride: 'market' });
@@ -157,7 +164,7 @@ export function createWalkLifecycle({
     // ?lighthouse=1: a solo Lighthouse Point walk, either edition, never in a room (Lighthouse milestone 1).
     if (lighthouseOn() && !getPendingRoom()) return startWalkWhenReady({ duskMode, areaOverride: 'lighthouse' });
     if (greenhouseShortcut() && !getPendingRoom()) return startWalkWhenReady({ duskMode, areaOverride: 'greenhouse' });
-    if (moonShortcut() && !getPendingRoom()) return startWalkWhenReady({ duskMode, areaOverride: 'moon' }); // ?moon=1: a solo walk on the Moon
+    if (moonShortcut() && !getPendingRoom()) return startWalkWhenReady({ duskMode, areaOverride: 'moon' }); if (skyreachShortcut() && !getPendingRoom()) return startWalkWhenReady({ duskMode, areaOverride: 'skyreach', arrive: skyreachArrive() }); // ?moon=1: a solo walk on the Moon; ?skyreach=1 (=b for ledge B): the glide prototype's two islands (off otherwise)
     if (crystalShortcut() && !getPendingRoom()) return startWalkWhenReady({ duskMode, areaOverride: 'crystal' }); // ?crystal=1: a solo walk in the Crystal Cave
     const devWorld = getPendingRoom() ? null : devWorldShortcut(); if (devWorld) return startWalkWhenReady({ duskMode, areaOverride: devWorld }); if (snowvilleShortcut() && !getPendingRoom()) return startWalkWhenReady({ duskMode, areaOverride: 'snowville' }); // ?snowville=1: a solo walk in Snowville; ?hollow=1 and the other dev-switch worlds (src/devworlds.js)
     if (jungleShortcut() && !getPendingRoom()) return startWalkWhenReady({ duskMode, areaOverride: 'jungle' }); // ?jungle=1: a solo walk in the Jungle lodge

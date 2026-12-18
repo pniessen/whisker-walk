@@ -5,18 +5,16 @@ import { GOLD_PHASE_SALT, NO_GOLD_MICE, ownStream } from './walkconsts.js';
 import { NO_FIND, createFind } from '../foundwear/live.js';
 import { SUN_BIAS, assignShadowCasters, trimShadowCasters } from '../render/rig.js';
 import { bdayCountsWalk, birthdayCatName, noteCandlesBlown } from '../birthday.js';
-import { createNoShadows, createShadowFit } from '../render/shadowfit.js';
 import { crystalDeepOn } from '../crystalflag.js';
 import { foundWearIn } from '../foundwear/index.js';
 import { note } from '../diagnostics.js';
 import { pickFindItem, planFind, roomFindRoster } from '../foundwear/rules.js';
 import { startPlaceStory } from '../placestory/hook.js';
 import { startStoryCard } from './walkcards.js';
-import { startTrials } from './trialhook.js';
 
 
 export function setupDecalsAndShadows(w) {
-  const { decals, cat, strayCats, clanCats, critters, farm, fairShow, market, denCats, tier, sun, scene, camera } = w;
+  const { decals, cat, strayCats, clanCats, critters, farm, fairShow, market, denCats, tier, sun, scene, camera, createNoShadows, createShadowFit } = w;
     // Live contact decals for everything that moves, registered now that the
     // movers exist. The cat first and by name: it is on screen 100% of the
     // time and VISUAL-PASS.md's Wave 6 note says out loud that a lot of what
@@ -67,7 +65,7 @@ export function setupDecalsAndShadows(w) {
 }
 
 export function attachSessionExtras(c, w) {
-  const { camera, hud, audio, takeBirthdayPhoto, renderer, progression, pid, sessionStore, getIsTouch, jobs, player, overlay, celebration, celebrateNewSkills, haptics, log, decor, settings } = c;
+  const { camera, hud, audio, takeBirthdayPhoto, renderer, progression, pid, sessionStore, getIsTouch, jobs, player, overlay, celebration, celebrateNewSkills, haptics, log, decor, settings, startTrials } = c;
   const { critters, scene, session, bdayPlan, bdayLife, state, reducedMotion, ground, birthday, bdayOn, areaId, isDen, lessonPlan, roomAtStart, createCueCollectibles, resume, areaData, createPeopleKit } = w;
     // The seeds (scenery, not secrets) have their own statement: CodeQL reads one destructure as one write, so beside
     // `birthday` (a private-sounding name) they were reported as insecure randomness.
@@ -123,7 +121,7 @@ export function attachSessionExtras(c, w) {
     // The story card (ui/storycard.js, a lazy chunk; game/walkcards.js): only in a place with a story; it shows by itself on the every arrival there and from the pause card's Story button.
     startStoryCard(session, areaId, sessionStore, note, () => ({ place: areaId, progression, visits: state.walks[areaId] ?? 0, lesson: session.lesson, deepOn: crystalDeepOn(), touch: getIsTouch(), jobCard: true, job: jobs.cardJob(areaId, state, roomSeed, session) }));
     // The skill trial (src/trials/, a lazy chunk; game/trialhook.js): session.trial on a solo walk in a course place once a trial skill's bar is full, or held (replay).
-    startTrials(session, { sessionStore, progression, areaId, roomSeed, hud, player, overlay, celebration, note, onPass: (id) => celebrateNewSkills([id]) });
+    startTrials(session, { sessionStore, progression, areaId, roomSeed, hud, player, overlay, celebration, note, onPass: (/** @type {string} */ id) => celebrateNewSkills([id]) });
     startPlaceStory(session, { sessionStore, areaId, roomSeed, resumed: !!resume, note, walk: { scene, areaData, ground, player, camera, hud, audio, haptics, log, critters, people: createPeopleKit, progression, reducedMotion, seed: roomSeed ?? soloSeed } }); // src/placestory/
     if (decor.mod) {
       try { session.holidayFinds = decor.mod.holidayFinds(scene, { areaId, pick: settings.get('holidayDecor'), seed: roomSeed ?? soloSeed, isDen, lessonKind: lessonPlan?.kind ?? null, ground, reducedMotion, onNear: () => audio.findChime?.(), owned: progression.state.unlocked.accessories, monthly: progression.state.monthly }); } catch (err) { note('area', err); }

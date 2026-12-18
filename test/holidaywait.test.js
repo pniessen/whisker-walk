@@ -44,6 +44,18 @@ describe('a decor chunk that hangs', () => {
     expect(await p).toBe('started');
     life.w.endWalk();
   });
+  // Any listed holiday can be the Settings pick (the list follows holidays.js): none but Off may keep the chunk away.
+  it('in a window, a pick of another holiday still loads the decor', async () => {
+    clock('2026-12-05T15:00:00');
+    const { areas } = controlledLoader();
+    await areas.ensure('seaside');
+    const life = lifecycle({ areas, settings: { holidayDecor: 'harvest' } });
+    const p = life.w.startWalkWhenReady({ areaOverride: 'seaside' });
+    expect(life.getSession()).toBe(null); // waiting for the chunk, as with Automatic
+    await vi.advanceTimersByTimeAsync(4100);
+    expect(await p).toBe('started');
+    life.w.endWalk();
+  });
   it('with the decor Off the walk never waits for it either', async () => {
     clock('2026-12-05T15:00:00');
     const { areas } = controlledLoader();

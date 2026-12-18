@@ -9,6 +9,7 @@ import { phrase } from '../clanphrases.js';
 import { placeName } from '../edition.js';
 import { postArrival, postById } from '../borderposts.js';
 import { tele } from '../telehook.js';
+import { prefersReducedMotion } from '../reducedmotion.js';
 
 
 export function createWalkOn(c) {
@@ -19,7 +20,7 @@ export function createWalkOn(c) {
   // walk just left is already banked, so the save still goes up); a walk
   // left half-built starts the page fresh, as a walk picked up again does
   // (walkresume.js pickUpWalk).
-  function cannotStart(err) {
+  function cannotStart(/** @type {unknown} */ err) {
     note('walk', err);
     console.warn('Whisker Walk: the walk-on could not start the next walk', err);
     if (sessionStore.get()) { reloadPage(); return; }
@@ -61,12 +62,12 @@ export function createWalkOn(c) {
   function walkOn({ via, ledBy = null, guest = false, hopPlan = null } = {}) { // hopPlan: a flap's own plan (world/denflap.js DEN_HOP, world/garden.js GARDEN_HOP)
     const s = sessionStore.get();
     // A teleport gate (?gates=1, src/teleport.js) is planned by its own table; the map's gates and posts by the map's.
-    const tp = typeof via === 'string' && tele.kit ? tele.kit.walkOn(via, progression.state, !!settings.get('reducedMotion')) : null;
+    const tp = typeof via === 'string' && tele.kit ? tele.kit.walkOn(via, progression.state, prefersReducedMotion(settings)) : null;
     const plan = hopPlan ?? tp?.plan ?? (typeof via === 'string' ? viaPlan(via) : null);
     if (!s || s.walkingOn || !plan || plan.from !== s.areaId) return Promise.resolve('refused');
     const post = postById(via);
     const { to, arrive } = plan;
-    const twin = tp ? tp.twin : post ? postArrival(via) : (endById(via)?.end.twin ?? null);
+    const twin = tp ? tp.twin : post ? postArrival(/** @type {string} */ (via)) : (endById(/** @type {string} */ (via))?.end.twin ?? null);
     const keepRoom = !!s.net;
     const roomSeed = keepRoom ? nextRoomSeed(s.roomSeed, /** @type {string} */ (via)) : undefined;
     const duskMode = s.duskMode;

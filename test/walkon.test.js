@@ -10,7 +10,7 @@ import { nowSec } from '../src/game/util.js';
 import { endById } from '../src/gateways.js';
 import { postsFor } from '../src/borderposts.js';
 import { postStatus } from '../src/bordercross.js';
-import { CATALOG } from '../src/progression.js';
+import { CATALOG, createProgression } from '../src/progression.js';
 import { openAngle, LEAF_OPEN, LEAF_R, LEAF_BLOCKS, NO_GATES } from '../src/world/gateway.js';
 import { phrase } from '../src/clanphrases.js';
 import { diagnostics } from '../src/diagnostics.js';
@@ -30,6 +30,8 @@ import { OLD_HOUSE_FRONT } from '../src/world/oldhousefront.js';
 import { gatewayNear } from '../src/gateways.js';
 import { clampZoomStep, maxZoomStep, zoomView } from '../src/camzoom.js';
 import { setJobsForced } from '../src/jobs/jobflag.js';
+import { bankedLines } from '../src/game/walkcards.js';
+import { readSource } from './helpers/readsrc.js';
 
 // These tests are about the walk without place jobs, so the jobs switch is off here (it is on by default, and a first walk in a place then waits for the jobs' own
 // download). The same walk machinery with jobs on: test/jobswalklife.test.js.
@@ -1259,3 +1261,36 @@ describe('walking on through a border post', () => {
     expect(Math.hypot(at.x - arrive.x, at.z - arrive.z)).toBeLessThan(Math.hypot(at.x - WOODS_SPAWN.x, at.z - WOODS_SPAWN.z));
   }, WALK_MS);
 });
+
+// ---- Folded from test/newbest.test.js (test diet step 5, docs/test-diet.md), whole. ----
+{
+const store = () => {
+  const m = new Map();
+  return { getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)) };
+};
+const lines = (isRecord) => bankedLines({ isRecord, streak: { bonus: 0, count: 0 }, mochiArrived: false, broughtHome: null });
+
+describe('NEW BEST is only for a walk that beats an earlier best', () => {
+  it('the first walk records its score but is not announced', () => {
+    const p = createProgression(store());
+    const isRecord = p.recordWalkScore(12);
+    expect(p.state.bestWalk).toBe(12);
+    expect(isRecord).toBe(false);
+    expect(lines(isRecord).best).toBeNull();
+  });
+  it('a later walk that beats a previous best is announced; a lower or equal one is not', () => {
+    const p = createProgression(store());
+    p.recordWalkScore(12);
+    expect(p.recordWalkScore(5)).toBe(false);
+    expect(p.recordWalkScore(12)).toBe(false);
+    const isRecord = p.recordWalkScore(20);
+    expect(isRecord).toBe(true);
+    expect(lines(isRecord).best).toBe('NEW BEST! 🏆');
+    expect(p.state.bestWalk).toBe(20);
+  });
+  it('the walk summary feeds the real recordWalkScore result to the card', () => {
+    const src = readSource('src/game/walk.js');
+    expect(src).toMatch(/const isRecord = progression\.recordWalkScore\(earned\)/);
+  });
+});
+}

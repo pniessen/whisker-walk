@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Stalk prey sizes</title>
+<!-- Stalk prey sizes: each kind of prey beside the cat (the real buildCat() and buildCritter()), before (3.5 times, every kind) and after
+     (src/errands/stalk.js PREY_SCALE / PREY_SCALES). Rows: before and after from the side, then after as seen from about 7 m (the start spot).
+     URL params: breed=tabby
+     window.__ready is true after the first draw; window.__shot(name) answers name.
+     Picture: node scripts/record-page.mjs --url <dev server>/tools/verify/stalk-size.html --out tools/verify/stalk-size-pics --shots sizes --size 1500x720 -->
+<style>html, body { margin: 0; background: #cfe3b8; overflow: hidden; } canvas { position: fixed; left: 0; top: 0; }</style>
+</head>
+<body>
+<script type="module">
+  import * as THREE from 'three';
+  import { buildCat } from '/src/cat/model.js';
+  import { animateCat } from '/src/cat/animator.js';
+  import { buildCritter } from '/src/critters.js';
+  import { PREY_SCALE, PREY_SCALES } from '/src/errands/stalk.js';
+
+  const breed = new URLSearchParams(location.search).get('breed') || 'tabby';
+  const kinds = ['mouse', 'rat', 'rabbit', 'crab', 'bird'];
+  const rows = [{ name: 'before, side', before: true, dist: 6.2, view: [1, 0.12, 0] }, { name: 'after, side', dist: 6.2, view: [1, 0.12, 0] }, { name: 'after, from 7 m', dist: 7, view: [0.35, 0.3, 1] }];
+  const CW = 280, CH = 220, HEAD = 26, LEFT = 100;
+  const W = LEFT + kinds.length * CW, H = HEAD + rows.length * CH;
+  const gl = document.createElement('canvas'), ov = document.createElement('canvas');
+  document.body.append(gl, ov);
+  gl.width = ov.width = W; gl.height = ov.height = H;
+  const renderer = new THREE.WebGLRenderer({ canvas: gl, antialias: true, preserveDrawingBuffer: true });
+  renderer.setPixelRatio(1); renderer.setSize(W, H, false); renderer.setScissorTest(true); renderer.outputColorSpace = THREE.SRGBColorSpace;
+  const scene = new THREE.Scene();
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x7a8f6a, 1.1));
+  const sun = new THREE.DirectionalLight(0xffffff, 1.6); sun.position.set(2, 4, 3); scene.add(sun);
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), new THREE.MeshBasicMaterial({ color: 0x8fbf6a })); ground.rotation.x = -Math.PI / 2; scene.add(ground);
+  const cat = buildCat(breed); animateCat(cat, 'follow', 0, 0, false); cat.position.set(0, 0, -0.75); scene.add(cat);
+  const prey = kinds.map((k) => { const p = buildCritter(k); p.position.set(0, 0, 1.1); p.visible = false; scene.add(p); return p; });
+  const camera = new THREE.PerspectiveCamera(26, CW / CH, 0.05, 60), target = new THREE.Vector3(0, 0.4, 0.2);
+
+  function draw() {
+    const ctx = ov.getContext('2d');
+    ctx.clearRect(0, 0, W, H); renderer.setViewport(0, 0, W, H); renderer.setScissor(0, 0, W, H); renderer.setClearColor(0xcfe3b8); renderer.clear();
+    ctx.fillStyle = '#111';
+    rows.forEach((row, ri) => kinds.forEach((kind, i) => {
+      const after = PREY_SCALES[kind] ?? PREY_SCALE, scale = row.before ? PREY_SCALE : after;
+      prey.forEach((p, j) => { p.visible = j === i; p.scale.setScalar(scale); });
+      camera.position.copy(target).addScaledVector(new THREE.Vector3(...row.view).normalize(), row.dist); camera.lookAt(target);
+      const x = LEFT + i * CW, yTop = HEAD + ri * CH, y = H - yTop - CH;
+      renderer.setViewport(x, y, CW, CH); renderer.setScissor(x, y, CW, CH); renderer.render(scene, camera);
+      ctx.font = '12px system-ui'; ctx.fillText(`${kind} × ${scale}`, x + 6, yTop + 14);
+    }));
+    ctx.font = 'bold 12px system-ui';
+    rows.forEach((row, ri) => ctx.fillText(row.name, 6, HEAD + ri * CH + CH / 2));
+    ctx.font = 'bold 14px system-ui'; ctx.fillText(`Stalk prey beside the ${breed} cat`, 6, 17);
+  }
+  draw();
+  window.__shot = (name) => { draw(); return name; };
+  window.__ready = true;
+</script>
+</body>
+</html>

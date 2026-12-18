@@ -1,7 +1,7 @@
 // The Long Dry, M7: the dam (src/placestory/longdry/dam.js) and the beavers (beavers.js). She finds the family on the Moor, leads
 // them to the Pines edge, the old dam opens and the water comes back; from then on their lodge sits in the Pines swamp.
 // docs/superpowers/plans/2026-12-05-long-dry.md.
-import { describe, it, expect, beforeAll, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, beforeAll, beforeEach, afterEach, vi } from 'vitest';
 import { setCuesForced } from '../src/cues.js';
 beforeEach(() => setCuesForced(false)); // the off path: these tests are about ?cues=0
 import { setLongDryForced } from '../src/longdryflag.js';
@@ -26,7 +26,7 @@ const at = (step, over = {}) => rec({ step, flags: ALL, slot: [1], ...over });
 const CAT_R = 0.35;
 
 describe('the words', () => {
-  it('are short enough for a 9-year-old and in the set in use', () => {
+  it('are short enough for a young reader and in the set in use', () => {
     const all = () => { const w = damWords(); return [...w.talk(), ...['look', 'listen', 'coming', 'arrived', 'sticks', 'back', 'watch', 'open', 'full', 'home', 'lodge'].map((k) => w[k]())]; };
     for (const line of all()) {
       expect(line.length, line).toBeLessThanOrEqual(90);
@@ -50,11 +50,11 @@ describe('the dam on real walks', () => {
   beforeEach(() => { globalThis.document = fakeDocument(); });
   afterEach(() => { delete globalThis.document; });
 
-  const walk = async ({ area = 'moor', mine = 'woods', record = at(2), on = true } = {}) => {
+  const walk = async ({ area = 'moor', mine = 'woods', record = at(2), on = true, settingsValues = {} } = {}) => {
     setGrow(true);
     setLongDryForced(on);
     await loadPlaceStory(area, false);
-    const h = walkHarness({ save: (p) => {
+    const h = walkHarness({ settingsValues, save: (p) => {
       p.setTutorialFirst('done'); p.state.unlocked.areas.push(area); p.setArea(area); p.state.clanPick.mine = mine; p.state.tutorial.camp = true;
       if (record) p.state.placeStories = { longdry: record };
     } });
@@ -147,6 +147,38 @@ describe('the dam on real walks', () => {
     w.h.w.endWalk();
     for (const name of ['longdry:beaver1', 'longdry:carrier1', 'longdry:dam']) expect(w.get(name), name).toBeFalsy();
   }, 120_000);
+
+  it('the beavers walk to the Pines either way; their waddle, bob and tail pat stop under reduced motion (the in-game switch or the device)', async () => {
+    const trip = async (settingsValues, device) => {
+      if (device) vi.stubGlobal('matchMedia', (q) => ({ matches: q === '(prefers-reduced-motion: reduce)', addEventListener() {}, removeEventListener() {} }));
+      const w = await walk({ settingsValues });
+      w.find(); w.talk();
+      const beaver = w.get('longdry:beaver1');
+      const body = beaver.children[0], tail = body.getObjectByName('tail');
+      const most = { waddle: 0, bob: 0, pat: 0 };
+      const update = w.session.story.update.bind(w.session.story);
+      w.session.story.update = (...args) => {
+        update(...args);
+        most.waddle = Math.max(most.waddle, Math.abs(body.rotation.z));
+        most.bob = Math.max(most.bob, Math.abs(body.position.y));
+        most.pat = Math.max(most.pat, Math.abs(tail.rotation.x));
+      };
+      w.lead();
+      const far = Math.hypot(beaver.position.x - EDGE.x, beaver.position.z - EDGE.z);
+      w.h.w.endWalk();
+      vi.unstubAllGlobals();
+      globalThis.document = fakeDocument();
+      return { ...most, far };
+    };
+    const moving = await trip({}, false);
+    expect(moving.waddle).toBeGreaterThan(0.08);
+    expect(moving.bob).toBeGreaterThan(0.02);
+    expect(moving.pat).toBeGreaterThan(0.1);
+    for (const still of [await trip({ reducedMotion: true }, false), await trip({}, true)]) {
+      expect(still).toMatchObject({ waddle: 0, bob: 0, pat: 0 });
+      expect(still.far).toBeLessThan(12);
+    }
+  }, 360_000);
 
   it('if she does not drag round, the view turns to the dam and its arrow, once', async () => {
     const w = await walk();

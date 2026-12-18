@@ -1,5 +1,6 @@
-// Where the board may roll in one built area: the flat strips on the ground (streets and pavements; the lawn is not one), never water or a puddle, never through a
-// collider, a person or another cat, never out of the map. Pure over the data it is given.
+// Where the board may roll in one built area, by its kind of ground (spots.js SKATE_GROUND): the flat strips (streets and pavements; the lawn is not one), the whole of it
+// (the Market's cobbles, the Docks' stone), or the trodden paths (the Fairground). Never water or a puddle, never through a collider, a person or another cat, never out of the
+// map. Pure over the data it is given.
 import { wetAt } from '../render/pawprints.js';
 
 // The pavements stand a hand's breadth off the streets (the kerb): that gap is hard ground too.
@@ -10,12 +11,28 @@ export const BOARD_RADIUS = 0.35;
 /** @typedef {{ x: number, z: number, ux: number, uz: number, halfW: number, halfL: number }} Strip as render/pawprints.js groundStrips reads them */
 /** @typedef {{ x: number, z: number, r: number }} Circle */
 /** @typedef {{ minX: number, maxX: number, minZ: number, maxZ: number }} Box */
-/** @typedef {{ colliders: Circle[], bounds: Box, waters?: import('../types/render.js').Water[], puddles?: import('../types/render.js').Disc[], ground?: unknown }} SkateArea */
+/** @typedef {{ x: number, z: number, rx: number, rz: number, yaw?: number }} Oval a puddle that is only drawn: radii along its own x and z, turned by `yaw` as world/marketcobbles.js cbLoc turns it */
+/** @typedef {{ colliders: Circle[], bounds: Box, boardWet?: readonly Oval[], waters?: import('../types/render.js').Water[], puddles?: import('../types/render.js').Disc[], ground?: unknown }} SkateArea */
 
 const onStrip = (/** @type {Strip} */ s, /** @type {number} */ x, /** @type {number} */ z) => {
   const dx = x - s.x;
   const dz = z - s.z;
   return Math.abs(dx * s.ux + dz * s.uz) <= s.halfL + KERB_GAP && Math.abs(-dx * s.uz + dz * s.ux) <= s.halfW + KERB_GAP;
+};
+
+const inOval = (/** @type {Oval} */ o, /** @type {number} */ x, /** @type {number} */ z) => {
+  const dx = x - o.x;
+  const dz = z - o.z;
+  const c = Math.cos(o.yaw ?? 0);
+  const s = Math.sin(o.yaw ?? 0);
+  return ((c * dx + s * dz) / o.rx) ** 2 + ((c * dz - s * dx) / o.rz) ** 2 < 1;
+};
+
+/** On a trodden path: within its half width of the segment, round at both ends, as it is drawn (world/trails.js), so the plaza (a short, very wide one) is a disc. */
+const onTrail = (/** @type {Strip} */ s, /** @type {number} */ x, /** @type {number} */ z) => {
+  const dx = x - s.x;
+  const dz = z - s.z;
+  return Math.hypot(Math.max(0, Math.abs(dx * s.ux + dz * s.uz) - s.halfL), -dx * s.uz + dz * s.ux) <= s.halfW;
 };
 
 /** The first time the move (x0, z0) -> (x1, z1) meets the circle of radius R: how far along it, or null. A move that starts inside is only blocked going further in. */
@@ -33,11 +50,13 @@ function meet(/** @type {number} */ x0, /** @type {number} */ z0, /** @type {num
   return t <= 1 ? Math.max(0, t) : null;
 }
 
-/** @param {{ area: SkateArea, strips: Strip[], circles?: () => Circle[], ground?: { gradient: (x: number, z: number, out: { x: number, z: number }) => unknown } }} o
+/** @param {{ area: SkateArea, strips: (Strip & { path?: boolean })[], kind?: import('./spots.js').SkateGround, circles?: () => Circle[], ground?: { gradient: (x: number, z: number, out: { x: number, z: number }) => unknown } }} o
  * `circles`: the movers right now (people, other cats) */
-export function createBoardWorld({ area, strips, circles = () => [], ground }) {
+export function createBoardWorld({ area, strips, kind = 'strips', circles = () => [], ground }) {
   const grad = { x: 0, z: 0 };
-  const rideable = (/** @type {number} */ x, /** @type {number} */ z) => strips.some((s) => onStrip(s, x, z)) && !wetAt(area, x, z);
+  const trails = kind === 'trails' ? strips.filter((s) => s.path) : [];
+  const hard = kind === 'open' ? () => true : kind === 'trails' ? (/** @type {number} */ x, /** @type {number} */ z) => trails.some((s) => onTrail(s, x, z)) : (/** @type {number} */ x, /** @type {number} */ z) => strips.some((s) => onStrip(s, x, z));
+  const rideable = (/** @type {number} */ x, /** @type {number} */ z) => hard(x, z) && !wetAt(area, x, z) && !area.boardWet?.some((o) => inOval(o, x, z));
   /** @returns {import('./boardsim.js').Hit | null} */
   function blocked(/** @type {number} */ x0, /** @type {number} */ z0, /** @type {number} */ x1, /** @type {number} */ z1) {
     const dx = x1 - x0;

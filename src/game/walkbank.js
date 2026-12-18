@@ -17,7 +17,7 @@ import { walkEarned } from './walkresume.js';
 
 
 export function createWalkBank(c) {
-  const { progression, onScarsChanged, getIsTouch, celebrateNewSkills, pushProfileNow, sessionStore, onWalkEnded, settings, growthCardHtml, freeWalk, overlay } = c;
+  const { progression, onScarsChanged, getIsTouch, celebrateNewSkills, pushProfileNow, sessionStore, onWalkEnded, settings, growthCardHtml, watchSummaryCard, freeWalk, overlay } = c;
   // A crossing the last endWalk made, handed to main.js once (takeCrossing).
   let lastCrossing = /** @type {{ to: string, picked: boolean, clan: boolean } | null} */ (null);
   function takeCrossing() {
@@ -35,7 +35,7 @@ export function createWalkBank(c) {
   // counted, scars, a crossing's pick, skills, the streak, the profile push,
   // the record, the kitten, what the cat carried home. The session is still
   // live throughout.
-  function bankWalk(session, { together = null, crossTo = null, ledBy = null } = {}) {
+  function bankWalk(/** @type {NonNullable<ReturnType<typeof sessionStore.get>>} */ session, { together = null, crossTo = null, ledBy = null } = {}) {
     // Who was here, read before the teardown below drops the room.
     const walkedWithNames = session.net ? session.remotes.list.map((/** @type {{ petName: string }} */ r) => r.petName) : [];
     // session.areaId is the area actually walked (set in startWalk from
@@ -136,7 +136,7 @@ export function createWalkBank(c) {
     const reduced = prefersReducedMotion(settings);
     const summaryHtml = `<div class="summary-card">
       ${isRecord ? bestWalkConfetti(earned, { reduced }) : ''}
-      <div class="screen-panel summary-panel">
+      <div class="screen-panel summary-panel"><div class="summary-body">
       ${portrait ? `<img class="screen-cat" src="${escapeHtml(portrait)}" alt="">` : ''}
       <h1>Home again!</h1>
       <div class="summary-cheer">${escapeHtml(summaryCheer(earned, discoveries))}</div>
@@ -150,21 +150,21 @@ export function createWalkBank(c) {
       ${lines.mochi ? `<div class="best-line">${lines.mochi}</div>` : ''}${lines.winter ? `<div class="best-line">${lines.winter}</div>` : ''}
       ${lines.brought ? `<div class="best-line">${lines.brought}</div>` : ''}${growthCardHtml(progression.state)}${wishSummaryHtml(progression.state)}
       ${stampName ? `<div class="best-line">${escapeHtml(phrase('passport.stamp', stampName))}</div>` : ''}${crossHtml}
-      <button id="btn-summary-continue" class="primary">Continue${padTag('⟦confirm⟧')}</button>
-      </div>
+      </div><div class="summary-foot"><div class="summary-more" aria-hidden="true">▼ more</div><button id="btn-summary-continue" class="primary">Continue${padTag('⟦confirm⟧')}</button>
+      </div></div>
     </div>`;
 
     freeWalk(session);
 
     overlay.innerHTML = summaryHtml;
     countUp(overlay, { reduced });
-    overlay.classList.remove('hidden');
+    overlay.classList.remove('hidden'); watchSummaryCard(overlay);
   }
 
   // The summary's own lines for what a walk walked on from banked, for
   // main.js to toast (onWalkedOn): a new best, a streak bonus, the kitten,
   // what she brought home (bankedLines, the summary card's words).
-  function arrivalLines(banked) {
+  function arrivalLines(/** @type {ReturnType<typeof bankWalk>} */ banked) {
     const { best, streak, mochi, brought } = bankedLines(banked); // the Winter Lights lines are on the end-of-walk card only, never a toast
     return [best, streak, mochi, brought, banked.stampName ? phrase('passport.stamp', banked.stampName) : null].filter(Boolean);
   }

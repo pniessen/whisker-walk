@@ -115,7 +115,8 @@ describe('denplan layout', () => {
   });
 
   it('every furniture piece has an icon, and an unknown piece gets a plain one', () => {
-    for (const id of Object.keys(DEN_ITEMS)) expect(typeof ITEM_ICON[id], id).toBe('string');
+    // (the style packs' rows have no art yet: they show the plain icon until their pieces are drawn, slices 4 to 7)
+    for (const id of Object.keys(DEN_ITEMS).filter((k) => !DEN_ITEMS[k].pack)) expect(typeof ITEM_ICON[id], id).toBe('string');
     expect(iconFor('nope')).toBe('📦');
     expect(iconFor('rug')).toBe(ITEM_ICON.rug);
   });
@@ -349,6 +350,23 @@ describe('the keepsakes in the room', () => {
     cats.dispose();
     expect(scene.children).toHaveLength(0);
   });
+  it('the wish bubble holds still with reduced motion (the switch or the device), and bobs without it', () => {
+    const bubbleAt = (still) => {
+      const scene = new THREE.Scene();
+      const cats = attachDenWishes(makeCats(), scene, state({ denWishes: W({}) }), still);
+      const g = scene.children[0].children.find((c) => c.position.y === 2.05);
+      return [0.3, 1.9].map((t) => { cats.update(0.016, t, { x: 1, z: 3 }); return [g.position.y, g.rotation.y, g.scale.x]; });
+    };
+    const [a, b] = bubbleAt(false);
+    expect(a[0]).not.toBe(b[0]);
+    const [c, d] = bubbleAt(true);
+    expect(c).toEqual(d);
+    expect(c[0]).toBe(2.05);
+    vi.stubGlobal('matchMedia', () => ({ matches: true }));
+    const [e, f] = bubbleAt(false);
+    vi.stubGlobal('matchMedia', undefined); // (not unstubAllGlobals: the file's canvas document stays)
+    expect(e).toEqual(f);
+  });
   it('a den with no wishes draws nothing', () => {
     const scene = new THREE.Scene();
     attachDenWishes({ list: [], update() {}, dispose() {} }, scene, state());
@@ -392,7 +410,7 @@ describe('the home screen line and the walk summary line', () => {
 
 const { build } = await import('../src/world/den.js');
 
-const ITEM_IDS = Object.keys(DEN_ITEMS).filter((id) => !DEN_ITEMS[id].room && !DEN_ITEMS[id].forRoom); // (an Upstairs room is never placed; its pieces stand only upstairs: test/upstairs.test.js)
+const ITEM_IDS = Object.keys(DEN_ITEMS).filter((id) => !DEN_ITEMS[id].room && !DEN_ITEMS[id].forRoom && !DEN_ITEMS[id].pack); // (the style packs' pieces have no art yet, slices 4 to 7: test/denpacks.test.js) // (an Upstairs room is never placed; its pieces stand only upstairs: test/upstairs.test.js)
 const key = (o) => JSON.stringify(o);
 const sorted = (arr) => arr.map(key).sort();
 const room = (placed = {}) => {
