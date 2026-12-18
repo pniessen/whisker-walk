@@ -63,6 +63,10 @@ const SKYREACH = 'Skyreach: a flagged prototype, reached only by ?skyreach=1 (no
 const DEVSWITCH = (/** @type {string} */ sw) => `a dev-switch world (?${sw}=1, src/devworlds.js): no catalog row, map entry, picture or walk count until the owner puts it on the map`;
 /** @type {Record<string, Record<string, string>>} */
 const KNOWN_GAPS = {
+  granite: { // (scripts/newworld.mjs writes this entry)
+    catalog: DEVSWITCH('granite'), region: DEVSWITCH('granite'), map: DEVSWITCH('granite'), layout: DEVSWITCH('granite'), land: DEVSWITCH('granite'), icon: DEVSWITCH('granite'),
+    jobplaces: DEVSWITCH('granite'), jobloader: DEVSWITCH('granite'), picture: DEVSWITCH('granite'), thumb: DEVSWITCH('granite'),
+  },
   aurora: { // (scripts/newworld.mjs writes this entry)
     catalog: DEVSWITCH('aurora'), walks: DEVSWITCH('aurora'), region: DEVSWITCH('aurora'), map: DEVSWITCH('aurora'), layout: DEVSWITCH('aurora'), land: DEVSWITCH('aurora'),
     icon: DEVSWITCH('aurora'), jobplaces: DEVSWITCH('aurora'), jobloader: DEVSWITCH('aurora'), picture: DEVSWITCH('aurora'), thumb: DEVSWITCH('aurora'),
@@ -84,9 +88,9 @@ const KNOWN_GAPS = {
     catalog: DEVSWITCH('hollow'), region: DEVSWITCH('hollow'), map: DEVSWITCH('hollow'), layout: DEVSWITCH('hollow'), land: DEVSWITCH('hollow'),
     icon: DEVSWITCH('hollow'), jobplaces: DEVSWITCH('hollow'), jobloader: DEVSWITCH('hollow'), picture: DEVSWITCH('hollow'), thumb: DEVSWITCH('hollow'),
   },
-  savanna: { // (layout only, slice 1; scripts/newworld.mjs writes this entry)
+  savanna: { // (slice 2a has its place jobs; scripts/newworld.mjs writes this entry)
     catalog: DEVSWITCH('savanna'), region: DEVSWITCH('savanna'), map: DEVSWITCH('savanna'), layout: DEVSWITCH('savanna'), land: DEVSWITCH('savanna'),
-    icon: DEVSWITCH('savanna'), jobplaces: DEVSWITCH('savanna'), jobloader: DEVSWITCH('savanna'), picture: DEVSWITCH('savanna'), thumb: DEVSWITCH('savanna'),
+    icon: DEVSWITCH('savanna'), picture: DEVSWITCH('savanna'), thumb: DEVSWITCH('savanna'),
   },
   den: {
     catalog: HOME, region: HOME, map: HOME, layout: HOME, land: HOME, icon: HOME, jobplaces: `${HOME}; jobs never apply in the den`, jobloader: HOME,

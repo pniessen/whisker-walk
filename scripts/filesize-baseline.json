@@ -12,7 +12,7 @@
  "src/render/grass.js": 847,
  "src/render/textures.js": 859,
  "src/render/water.js": 832,
- "src/render/waterdress.js": 1348,
+ "src/render/waterdress.js": 1224,
  "src/style.css": 3072,
  "src/world/beachdress.js": 848,
  "src/world/builder.js": 2950,
