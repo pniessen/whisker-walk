@@ -47,7 +47,7 @@ import { airSniff, restNose } from './airsniff.js';
 import { lick, lickNote, lickSwell } from './liplick.js';
 import { pawWipe } from './pawwipe.js';
 import { SALTS as CH } from './salts.js'; // the channels' salts
-import { OLD_CAT_ON } from './oldcat.js';
+import { oldCatOn } from '../oldcatflag.js';
 
 export const IDLE = Object.freeze({
   still: 0.1,           // m/s: at or under this the cat is still (the lids' own idle test)
@@ -259,7 +259,7 @@ function napEars(ud, parts, seed, t, reduced) {
 // Eyes stay shut, the head tips in place only, the body never moves.
 /** @param {import('three').Object3D} cat @param {Ud} ud @param {Ud} parts @param {number} seed @param {number} t @param {boolean} reduced */
 function elderLyingStretch(cat, ud, parts, seed, t, reduced) {
-  if (!ud.elder || !OLD_CAT_ON) return; // ?oldcat=1 only (oldcat.js)
+  if (!ud.elder || !oldCatOn()) return; // ?oldcat=1 only (oldcatflag.js)
   const rec = ud.napRec;
   if (!rec || rec.p < 1) return; // only when fully settled
   if (reduced) return; // reduced motion: no lying stretch

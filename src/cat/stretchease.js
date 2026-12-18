@@ -7,7 +7,7 @@
 // Runs right after the pose is written, before anything rides the body. Allocates nothing.
 import * as THREE from 'three';
 import { placePaw } from './limbs.js';
-import { OLD_CAT_ON } from './oldcat.js';
+import { oldCatOn } from '../oldcatflag.js';
 
 export const STRETCH_EASE = Object.freeze({ reach: 0.33, letGo: 0.68, quiver: 9, shake: 3 });
 const smooth = (/** @type {number} */ x) => x * x * (3 - 2 * x);
@@ -32,7 +32,7 @@ export function stretchEase(cat, state, bt, reducedMotion) {
   if (state !== 'stretch' || T === undefined || !legs[0].userData.folds) return;
   const { reach, letGo, quiver, shake } = STRETCH_EASE;
   let e = stretchShare(T);
-  const elder = OLD_CAT_ON && !!cat.userData.elder; // ?oldcat=1 only (oldcat.js)
+  const elder = cat.userData.elder === true && oldCatOn(); // ?oldcat=1 only (oldcatflag.js)
   if (elder) e *= 0.55; // elders do a half bow
   const base = cat.userData.base;
   if (e < 1) {

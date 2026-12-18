@@ -33,7 +33,7 @@ const lerp3 = (/** @type {Rgb} */ a, /** @type {Rgb} */ b, /** @type {number} */
 // pose: { x, y, z, yaw, pitch, wave (0 to 1), kick, beat, look, swing (0 or 1: the wave's to-and-fro; 0 under reduced motion) }. About 1.7 m, nose along +z.
 export function drawDiver(/** @type {Soup} */ soup, /** @type {object} */ pose) {
   const p = /** @type {DiverPose} */ (pose); // (reefdiverslive.js hands in an `out` object it fills; the shape is DiverPose)
-  const m = bodyMatrix(p.x, p.y, p.z, p.yaw, p.pitch, 0, 1);
+  const m = bodyMatrix(p.x, p.y, p.z, p.yaw, p.pitch, p.roll ?? 0, 1);
   const { accent, skin, hair, style } = p.look;
   const sk = { top: skin, bot: shade(skin, 0.86) };
   const acc = { top: accent, bot: shade(accent, 0.8) };
@@ -59,13 +59,15 @@ export function drawDiver(/** @type {Soup} */ soup, /** @type {object} */ pose) 
   // the tank on the back and its brass valve
   ellipsoid(soup, m, 0, 0.2, 0.18, 0.075, 0.075, 0.3, METAL, 4, 7);
   ellipsoid(soup, m, 0, 0.27, 0.46, 0.025, 0.03, 0.03, BRASS, 3, 4);
-  // the arms: the left trails; the right comes up and waves when she is near
+  // the arms: the left trails; the right comes up and waves when she is near (or grips the ladder)
   const w = p.wave;
+  const gr = p.grip ?? 0;
   const sw = p.swing * Math.sin(p.beat * 1.4);
   for (const sx of [-1, 1]) {
     const S = [sx * 0.2, 0, 0.3];
     let B = [sx * 0.27, -0.1, 0.1]; let C = [sx * 0.22, -0.08, -0.16];
-    if (sx > 0 && w > 0) { B = lerp3(B, [0.36, 0.12, 0.36], w); C = lerp3(C, [0.4 + 0.12 * sw, 0.42, 0.4], w); }
+    if (sx > 0 && gr > 0) { B = [sx * 0.15, 0.08, 0.26]; C = [sx * 0.12, 0.12, 0.42]; }
+    else if (sx > 0 && w > 0) { B = lerp3(B, [0.36, 0.12, 0.36], w); C = lerp3(C, [0.4 + 0.12 * sw, 0.42, 0.4], w); }
     tube(soup, (s, o) => bez(S, B, C, s, o), (s) => { const r = 0.052 - 0.014 * s; return [r, r]; }, 5, 5, m, SUIT);
     ellipsoid(soup, m, C[0], C[1], C[2], 0.04, 0.04, 0.04, sk, 3, 5); // the hand
   }

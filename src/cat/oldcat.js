@@ -1,6 +1,12 @@
-// THE OLD-CAT SWITCH (?oldcat, cat motion, look only; design: docs/superpowers/specs/2026-12-10-cat-motion-elder-design.md).
-// The camp elders' slower settle, lying stretch and half bow are OFF unless the address bar says ?oldcat=1. Read once when
-// the module loads (a page-load switch, so no URL parse per frame). Node tests have no address bar, so they stay off and
-// the cat's motion is exactly what it was before the elder motions were added.
-const search = typeof globalThis.location?.search === 'string' ? globalThis.location.search : '';
-export const OLD_CAT_ON = new URLSearchParams(search).get('oldcat') === '1';
+// ELDER CAT MOTION: settling down and getting up slowly (look only, 2026-12-17). The camp's two elders
+// sit down, lie down and get up more slowly than warriors, with one pause part way down.
+// A cat without userData.elder, or with it false, is identical to today.
+
+export const OLD = Object.freeze({
+  sitDown: 1.4,     // s: sit down (0.6 today)
+  sitUp: 1.0,       // s: get up from a sit (0.45 today)
+  napInn: 2.2,      // s: into the nap (0.9 today)
+  napOut: 1.2,      // s: out of the nap; only before a sit (0.5 today)
+  pauseShare: 0.22, // of the move: how long the pause holds
+  pauseAt: 0.45,    // of the way down: where the pause comes
+});
