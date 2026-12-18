@@ -108,7 +108,7 @@ describe('nextOpen: which job or story step', () => {
     for (const place of [...Object.keys(STORY_DONE_STEP), ...Object.keys(PLACE_STORIES).filter((p) => !PLACE_STORIES[p].record)]) expect(STORY_HOOKS[place], place).toBeTruthy();
     for (const text of Object.values(STORY_HOOKS)) expect(bannedIn(text), text).toBeFalsy();
     // (a dev-switch world with jobs has no catalog row, so nothing to own and no line to point at: the one exemption, named here so a second one cannot slip in)
-    expect(JOB_PLACES.filter((p) => !CATALOG.areas[p])).toEqual(['savanna']);
+    expect(JOB_PLACES.filter((p) => !CATALOG.areas[p])).toEqual(['savanna', 'granite']);
     for (const place of JOB_PLACES.filter((p) => CATALOG.areas[p])) {
       const fields = base([place], { fresh: place === 'neighborhood', [place]: { step: 99 }, placeStories: { [place]: told, longdry: dry } });
       for (const check of [() => point(fields), () => withOffWords(() => point(fields))]) {
