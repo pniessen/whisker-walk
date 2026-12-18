@@ -92,7 +92,7 @@ it('the bubble clears the tag sprite: the gap holds half of each sprite', () => 
   // Both makers return null without a document, so the sprite heights are
   // read from the source that sets them.
   const height = (file, re) => Number(readFileSync(new URL(file, import.meta.url), 'utf8').match(re)[1]);
-  const tagH = height('../src/nametag.js', /tag\.scale\.set\(1\.4, ([\d.]+), 1\)/);
+  const tagH = height('../src/nametagfit.js', /const TAG_SCALE_Y = ([\d.]+);/);
   const bubbleH = height('../src/chatbubble.js', /sprite\.scale\.set\(1\.9, ([\d.]+), 1\)/);
   expect(BUBBLE_Y - TAG_Y).toBeGreaterThanOrEqual(tagH / 2 + bubbleH / 2);
 });

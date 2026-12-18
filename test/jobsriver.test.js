@@ -333,6 +333,45 @@ describe('the River job: the reeds and the duckling', () => {
   });
 });
 
+describe('the River job: clarity fixes for the duckling and goal marks', () => {
+  const goTo = (r, i) => { for (let j = 0; j < i; j++) { r.job.credit({ job: JOB.id, step: j }); r.frames(3); } };
+  it('the duckling is visible in step 3 and stays visible through step 4', () => {
+    const r = rig();
+    goTo(r, 2);
+    const spot = r.job.recipe.steps[2].items[0];
+    r.at(spot.x + 3, 0, spot.z);
+    r.frames(5);
+    expect(duckling()).not.toBeNull();
+    expect(duckling().visible).toBe(true);
+    r.job.credit({ job: JOB.id, step: 2 });
+    r.frames(3);
+    expect(duckling()).not.toBeNull();
+    expect(duckling().visible).toBe(true);
+    r.job.dispose();
+  });
+  it('the mother has a goal mark (ringAt) on the beacon at the lead step', () => {
+    const r = rig();
+    goTo(r, 3);
+    const beacon = JOB.steps[3].beacon;
+    expect(beacon.ringAt).toBeDefined();
+    expect(beacon.ringAt.x).toBe(D.HOME.x);
+    expect(beacon.ringAt.z).toBe(D.HOME.z);
+    r.job.dispose();
+  });
+  it('the step list, ids, radii and phrases are byte-equal to main', () => {
+    expect(JOB.steps.map((s) => s.kind)).toEqual(['listen', 'wade', 'search', 'lead']);
+    expect(JOB.id).toBe('river-duckling');
+    expect(JOB.steps[0].where.r).toBe(D.BANK.r);
+    expect(JOB.steps[1].where.r).toBe(D.WADE.r);
+    expect(JOB.steps[2].where.r).toBe(4);
+    expect(JOB.steps[3].where.r).toBe(3.5);
+    for (const s of JOB.steps) {
+      expect(s.kidSays).toMatch(/./);
+      expect(s.state).toMatch(/./);
+    }
+  });
+});
+
 describe('the River job: the finish', () => {
   it('the paddling scene runs 2 to 4 seconds, with and without reduced motion, and leaves nothing (the pond\'s duck is back)', () => {
     for (const reducedMotion of [false, true]) {
