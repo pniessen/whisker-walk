@@ -148,7 +148,7 @@ export function createWalkLifecycle({
   // main.js's init(), so this and the bus subscription below are created
   // once, not per walk.
   // ------------------------------------------------------------------
-  const celebration = createUnlockCelebration(document.body, { held: () => !!sessionStore.get()?.story?.busy() });
+  const celebration = createUnlockCelebration(document.body, { held: () => !!sessionStore.get()?.story?.busy(), hudRoot: document.getElementById('hud') });
 
   // celebrateNewSkills() → the ids celebrated just now.
   //
@@ -647,7 +647,7 @@ export function createWalkLifecycle({
       traversalLive, walkStamp, waterDress, weather, wind, yarnSpot,
     );
     sessionStore.set(session);
-    session.jobsMod = jobs.mod; session.job = !jobPick ? null : jobs.start(jobPick, { session, hud, camera, scene, player, audio, log, progression, ground, reducedMotion, people: createPeopleKit, pace: placePace(pace, areaId), hudRoot: document.getElementById('hud'), split: !!globalThis.location?.search?.includes('split=1') || !!globalThis.document?.documentElement?.classList?.contains('coop-split'), roomSeed, note }, resume, areaLife); // the walk's place job (src/jobs/live.js), torn down in freeWalk
+    session.jobsMod = jobs.mod; session.job = !jobPick ? null : jobs.start(jobPick, { session, hud, camera, scene, player, audio, log, progression, ground, reducedMotion, people: createPeopleKit, pace: placePace(pace, areaId), hudRoot: document.getElementById('hud'), split: !!globalThis.location?.search?.includes('split=1') || !!globalThis.document?.documentElement?.classList?.contains('coop-split'), roomSeed, note, onBlockedTrouble: (/** @type {string} */ text) => hud.toast(text) }, resume, areaLife); // the walk's place job (src/jobs/live.js), torn down in freeWalk
     // The birthday Gathering, now that the walk's fx and HUD are here. A
     // birthday visit to a Pines she has not opened is not counted as a Pines
     // walk (endWalk), so her progress stays as it was.

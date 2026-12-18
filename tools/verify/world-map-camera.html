@@ -26,7 +26,9 @@ const map = createWalkMap({
   state, catalog: CATALOG, reduced: () => q.get('reduced') === '1', getIsTouch: () => q.get('touch') === '1',
   makeCat: () => buildCat('tabby', {}), picture: (id) => `/places/${id}.jpg`,
 });
-map.attach(document.getElementById('host'));
+const host = document.getElementById('host');
+if (q.get('w')) { host.style.width = `${Number(q.get('w'))}px`; host.style.height = `${Number(q.get('h'))}px`; } // (a phone's size)
+map.attach(host);
 window.__map = map;
 wait(1200).then(() => { window.__ready = true; });
 window.addEventListener('unhandledrejection', (e) => { document.body.insertAdjacentHTML('beforeend', '<pre style="color:#f88">' + String(e.reason?.stack ?? e.reason) + '</pre>'); window.__ready = true; });
@@ -40,6 +42,11 @@ async function twoFingers(a, b, da, db, steps = 12) {
 }
 window.__shot = async (name) => {
   if (name === 'close') await wait(600);
+  // the round buttons: pressed as a finger would, then a card up beside them
+  const press = (b) => { const el = document.querySelector(`[data-wwm-ctl="${b}"]`); for (const type of ['pointerdown', 'pointerup']) el.dispatchEvent(new PointerEvent(type, { bubbles: true, button: 0, pointerId: 5 })); };
+  if (name === 'buttons') await wait(900);
+  if (name === 'used') { press('out'); press('lower'); await wait(1500); document.querySelector('[data-wwm-ctl="in"]').focus(); map.root.querySelector('.wwm-view').dispatchEvent(new WheelEvent('wheel', { deltaX: 60, deltaY: 10, bubbles: true, cancelable: true })); await wait(900); }
+  if (name === 'card') { map.visit('park'); await wait(2000); }
   if (name === 'zoomed') { for (let i = 0; i < 4; i++) { view().dispatchEvent(new WheelEvent('wheel', { deltaY: 120, bubbles: true, cancelable: true })); await wait(60); } await wait(1600); }
   if (name === 'whole') { document.querySelector('[data-wwm-whole]').click(); await wait(2000); }
   if (name === 'tiltdown') { document.querySelector('[data-wwm-whole]').click(); await wait(2000); await twoFingers([380, 250], [560, 250], [0, 160], [0, 160]); await wait(1200); }

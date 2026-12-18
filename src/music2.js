@@ -1,4 +1,4 @@
-// Music and sound, step 1 (a listening demo, behind ?music2=1; nothing in the game loads this yet).
+// Music and sound, step 1 (a listening demo; music2live.js loads it live, only behind ?music2=1).
 // Everything is synthesised with Web Audio into a destination node the caller hands in, so the same code plays
 // live (a real AudioContext) and renders offline (an OfflineAudioContext, tools/verify/music-demo.html).
 // It is meant to be loaded lazily (dynamic import) so start-up adds nothing.

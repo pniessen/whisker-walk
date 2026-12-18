@@ -15,6 +15,9 @@ import { placeName } from '../edition.js';
 import { PointsMaterial } from 'three';
 import { installSoftPoints } from '../render/softpoints.js';
 
+// The areas whose floors are listed in src/floors.js (FLOORS_BY_AREA): the ones that carry no `floors` of their own.
+const FLOOR_TABLE_AREAS = ['gorge', 'woods', 'river', 'moor', 'pines'];
+
 // Build the place: the wind, the area itself, its ground, the border and gateway dressing, the fill light and the contact shadows, then merge the static props.
 /** @typedef {import('../types/gamewalkparts.js').WalkArgs} W */
 /** @param {W['NO_GATES']} NO_GATES @param {W['addGatewayDressing']} addGatewayDressing @param {W['areaId']} areaId @param {W['createContactShadows']} createContactShadows @param {W['isDen']} isDen @param {W['pack']} pack @param {W['progression']} progression @param {W['reducedMotion']} reducedMotion @param {W['scene']} scene @param {W['settings']} settings @param {W['state']} state @param {W['tier']} tier @returns {[W['areaData'], W['ground'], W['fill'], W['dressing'], W['gates'], W['teleColliders'], W['decals'], W['wind']]} */
@@ -50,6 +53,12 @@ export function buildPlace(NO_GATES, addGatewayDressing, areaId, createContactSh
     ? pack.world.build(scene, { placed: progression.state.den.placed, wind })
     : pack.world.build(scene, { water: { quality: tier, reducedMotion }, wind, gateEnds });
   // Gorge part 1: the area's walkable height, FLAT_GROUND on every map today.
+  // Her paws on the drawn decks (src/floors.js). That module is its own chunk, so start-up does not carry its code: it is fetched
+  // here, for the areas that have floors, and her lift is set when it lands (until then she stands on the ground, as before floors).
+  if (areaData.floors || FLOOR_TABLE_AREAS.includes(areaId)) {
+    const drawn = (areaData.ground = { ...groundOf(areaData) });
+    import('../floors.js').then((m) => { drawn.lift = m.liftFor(areaData, areaId); }, () => {});
+  }
   const ground = groundOf(areaData);
   // Gorge G9: the goat comes on about half the days. On a no-goat day it and
   // its leap are dropped here, by the UTC date alone (the race's day), so

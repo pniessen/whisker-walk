@@ -39,3 +39,6 @@
   .wwm-pic { width: 38%; max-height: none; aspect-ratio: auto; align-self: stretch; min-height: 120px; border-bottom: 0; border-right: 5px solid var(--wwm-flag); }
   .wwm-card-body { flex: 1 1 0; padding-right: 52px; }
 }
+@media (max-width: 600px) and (min-height: 500px) {
+  .wwm-card-line { display: none; }
+}

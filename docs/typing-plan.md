@@ -1,9 +1,10 @@
 # Typing plan (checkJs rollout)
 
-**State today (2026-12-10):** steps 1-4 below are done; everything after this paragraph is the plan as first written. `npm run typecheck`
-is at 0 errors (baseline `{}`), with `strictNullChecks` on. `npm run anycheck` counts 591 `any` in 309 files (it now counts JSDoc `*` too,
-so do not compare that with the 725 below). Still open is `noImplicitAny`: 11,972 errors in 619 files (`scripts/typecheck-nia-baseline.json`);
-see [strictness-plan.md](strictness-plan.md). Review: [reviews/2026-12-10-typing-docs.md](reviews/2026-12-10-typing-docs.md).
+**State today (2026-12-18):** steps 1-4 below are done; everything after this paragraph is the plan as first written. `npm run typecheck`
+is at 0 errors (baseline `{}`), with `strictNullChecks` on. `npm run anycheck` counts 571 `any` in 306 files (it counts JSDoc `*` too,
+so do not compare that with the 725 below). Still open is `noImplicitAny`: 8,828 errors in 506 files (`scripts/typecheck-nia-baseline.json`);
+see [strictness-plan.md](strictness-plan.md). None of the six Step 1 calls is still there (re-checked 2026-12-18). Review:
+[reviews/2026-12-18-typing-plan-doc.md](reviews/2026-12-18-typing-plan-doc.md) (earlier: [2026-12-10](reviews/2026-12-10-typing-docs.md)).
 
 State when written: `npm run typecheck` ratchet in place (jsconfig.json, scripts/typecheck.mjs, baseline in
 scripts/typecheck-baseline.json): 263 errors in 66 files, down from 2,301 in 373. About 725 `{any}` annotations

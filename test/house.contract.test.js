@@ -23,6 +23,7 @@ const { createHouseFest, festivalOf, eveningOf, treeSlots, menorahSlots, stringS
 const { createHouseSound } = await import('../src/world/housesound.js');
 const { createHouseBeds, createHouseWonder, wonderPlan, WONDER, BEDS12, SPACING, dewOf, beamDay } = await import('../src/world/housewonder.js');
 const { setHolidayOverride } = await import('../src/holidays.js');
+const { setCuesForced } = await import('../src/cues.js');
 const { OLD_HOUSE_PLAN: P, HOUSE_LEVELS } = await import('../src/world/houseplan.js');
 const { HOUSE_FINDS } = await import('../src/world/housethings.js');
 const { hash01 } = await import('../src/world/builder.js');
@@ -96,6 +97,21 @@ describe("pass 8: the house answers her voice and moves", () => {
   it('muted: nothing sounds; lite has fewer points than low, low than high', () => {
     const m = mk(); m.v = V.createHouseVoice({ audio: { isMuted: () => true, musicBoxNote: () => m.said.push(1), creak: () => m.said.push(1) } }); m.v.meow(); run(m.v, 2, parlour, quiet()); expect(m.said).toEqual([]);
     expect(V.VX.n.lite).toBeLessThan(V.VX.n.low); expect(V.VX.n.low).toBeLessThan(V.VX.n.high);
+  });
+  describe('the gold specks pick their colour once, when the voice is built', () => {
+    const RealParams = URLSearchParams; // restored alone: vi.unstubAllGlobals would also drop the document stub the later blocks rely on
+    afterEach(() => { setCuesForced(null); vi.stubGlobal('URLSearchParams', RealParams); });
+    it('100 frames of glints never read the page address', () => {
+      setCuesForced(null);
+      const { v } = mk(); let reads = 0; const Real = URLSearchParams;
+      vi.stubGlobal('URLSearchParams', class extends Real { constructor(q) { super(q); reads++; } });
+      for (let f = 0; f < 100; f++) { if (f % 25 === 0) { v.glints(0, 1, 0, 4); v.meow(); v.land(); } v.update(1 / 30, parlour, null, quiet()); }
+      expect(reads).toBe(0); v.dispose();
+    });
+    it.each([[false, [1, 0.84, 0.46]], [true, [0.95, 0.97, 1]]])('a speck keeps its colour with the switch %s', (on, want) => {
+      setCuesForced(on); const { v } = mk(); v.glints(0, 1, 0, 1); v.update(0.3, hall, null, quiet());
+      expect(Array.from(v.points.geometry.attributes.color.array.slice(0, 3))).toEqual(want.map(Math.fround)); v.dispose();
+    });
   });
   it('every spot sits in the plan', () => { for (const k of ['box', 'clock', 'wardrobe', 'piano']) expect(Number.isFinite(V.SPOTS[k].x + V.SPOTS[k].y + V.SPOTS[k].z)).toBe(true); expect(V.SPOTS.seats.length).toBeGreaterThan(2); expect(V.SPOTS.lamps.length).toBeGreaterThan(5); expect(V.WINDOWS.length).toBeGreaterThan(5); });
 });
@@ -2189,5 +2205,45 @@ describe('"The Dad Show" television', () => {
     expect(off.regions).toEqual([]);
     expect(off.colliders).toBe(on.colliders);
     expect([on.meshes - off.meshes, on.triangles - off.triangles]).toEqual([2, 62]); // what the sign costs to draw, exactly
+  });
+});
+
+// ---- cut scenes, slice 4a: the Old House (cutscenes design, section 4.1 step 4). Rows, not a new file. ----
+import { SCENES as HOUSE_SCENES } from '../src/placestory/house/scenes.js';
+import { validateScene as HOUSE_validate, sceneTimeline as HOUSE_timeline, shotAt as shotAt_HOUSE } from '../src/scenes/validate.js';
+import { hasPhrase as HOUSE_hasPhrase } from '../src/clanphrases.js';
+import { readSource as HOUSE_readSource } from './helpers/readsrc.js';
+describe('cut scenes: Old House', () => {
+  it('the opening and the ending pass the validator and sit inside their limits', () => {
+    expect(HOUSE_SCENES.map((s) => s.id)).toEqual(['house-open', 'house-end']);
+    for (const s of HOUSE_SCENES) expect(HOUSE_validate(s)).toEqual([]);
+  });
+  it('every caption is a phrase id (letters only between the dots) and is in the phrase table', () => {
+    const ids = [...HOUSE_readSource('src/placestory/house/scenes.js').matchAll(/phrase\('([^']+)'\)/g)].map((m) => m[1]);
+    expect(ids.length).toBe(HOUSE_SCENES.reduce((n, s) => n + s.shots.filter((x) => x.caption).length, 0));
+    for (const id of ids) {
+      expect(id).toMatch(/^scene\.house\.(open|end)\.[a-z]$/);
+      expect(HOUSE_hasPhrase(id)).toBe(true);
+    }
+  });
+  it('a reduced-motion cut is one still per shot, each held at least 2 seconds', () => {
+    for (const s of HOUSE_SCENES) {
+      const tl = HOUSE_timeline(s, { reduced: true });
+      expect(tl.holds.length).toBe(s.shots.length);
+      for (const h of tl.holds) expect(h).toBeGreaterThanOrEqual(2);
+    }
+  });
+  it('a skip at any of 20 times in the span lands on the end state: the last shot is where it goes', () => {
+    for (const s of HOUSE_SCENES) {
+      for (const name of Object.keys(s.cast)) expect(s.end).toHaveProperty(name);
+      const tl = HOUSE_timeline(s);
+      expect(tl.starts.length).toBe(s.shots.length);
+      // 21 times across the span: the shot on screen starts at the first and ends on the last, and never goes back
+      const seen = Array.from({ length: 21 }, (_, k) => shotAt_HOUSE(tl, (tl.total * k) / 20));
+      expect(seen[0]).toBe(0);
+      expect(seen[20]).toBe(s.shots.length - 1);
+      expect(seen).toEqual([...seen].sort((a, b) => a - b));
+      expect(s.skipTo).toBe('end');
+    }
   });
 });
