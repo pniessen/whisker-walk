@@ -17,6 +17,7 @@ import '../src/placestory/snowville/scenes.js';
 import '../src/placestory/greenhouse/scenes.js';
 import '../src/placestory/lighthouse/scenes.js';
 import '../src/placestory/venice/scenes.js';
+import '../src/ui/newyear.js';
 import { describe, it, expect } from 'vitest';
 import { readFileSync, globSync } from 'node:fs';
 import { PHRASE_IDS, LATER_PHRASE_IDS, phrase, hasPhrase, addPhrases } from '../src/clanphrases.js';
