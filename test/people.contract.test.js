@@ -237,6 +237,22 @@ describe('people contract: look', () => {
     expect(pairFor({ ...c, kind: 'adult' })).toBeNull();
     expect(pairFor({ ...c, kind: 'older' })).toBeNull();
   });
+
+  it('the fortune teller has a hand-made look with custom hair, clothing and accessories', () => {
+    const tellerDef = { sex: 'f', height: 1.75, hairStyle: 'long', hairColor: 'dark', top: { kind: 'coat', color: 0x7a3fb0 }, bottom: { kind: 'skirt', color: 0x2a2350 }, hat: { kind: 'bobble', color: 0x8a4a9a } };
+    const teller = personFor(tellerDef);
+    // The teller's look differs from default adult in at least these three fields
+    expect(teller.hairStyle).toBe('long');
+    expect(teller.top.kind).toBe('coat');
+    expect(teller.bottom.kind).toBe('skirt');
+    expect(teller.hat?.kind).toBe('bobble');
+    // All fields are set correctly and not randomly overridden
+    expect(teller.sex).toBe('f');
+    expect(teller.height).toBe(1.75);
+    expect(teller.hair).toBe(0x3e2a1c); // dark
+    expect(teller.top.color).toBe(0x7a3fb0); // purple
+    expect(teller.bottom.color).toBe(0x2a2350); // dark purple
+  });
 });
 
 describe('people contract: kit', () => {
