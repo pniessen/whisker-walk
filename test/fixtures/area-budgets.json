@@ -111,7 +111,7 @@
       "meshes": 280,
       "casters": 210,
       "triangles": 62000,
-      "note": "The Market Square (Market step 1, 2026-11-21), measured 101 / 27 / 37,943 after Task 6's rework and its review (the square drawn in, its clutter in one kit; 79 / 26 / 33,005 before, 79 / 30 before the shop fronts stopped casting); 111 / 27 / 39,335 after step 3's Task 8 (the café front, the flower tubs' blooms, the chalkboard; 109 / 27 / 38,329 before it) (test/market.test.js pins the exact numbers). The Farm's ceilings (spec, 2026-11-20), never raised; the place aims for 180 / 110 / 45,000."
+      "note": "The Market Square (Market step 1, 2026-11-21), measured 101 / 27 / 37,943 after Task 6's rework and its review (the square drawn in, its clutter in one kit; 79 / 26 / 33,005 before, 79 / 30 before the shop fronts stopped casting); 111 / 27 / 39,335 after step 3's Task 8 (the caf\u00e9 front, the flower tubs' blooms, the chalkboard; 109 / 27 / 38,329 before it) (test/market.test.js pins the exact numbers). The Farm's ceilings (spec, 2026-11-20), never raised; the place aims for 180 / 110 / 45,000."
     },
     {
       "name": "lighthouse",
