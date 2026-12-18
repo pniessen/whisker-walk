@@ -917,7 +917,7 @@ function stalkReach(/** @type {{ hipY?: number }} */ base) {
     const freq = walkGait(legs, t, moveSpeed);
     const ph = trot < 0 ? t * freq : walkTrot(cat, t, moveSpeed, trot); // her walk and trot (gait.js): the legs re-timed, leaned in
     if (!reducedMotion) {
-      body.position.y += trot < 0 ? Math.abs(Math.sin(ph)) * 0.028 : gaitBob(ph, trot, isElder);
+      body.position.y += trot < 0 ? Math.abs(Math.sin(ph)) * 0.028 : gaitBob(ph, trot, cat);
       body.rotation.z = Math.sin(t * freq * 0.5) * 0.03;
     }
   } else if (state === 'follow') {
