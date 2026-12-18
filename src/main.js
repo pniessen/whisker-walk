@@ -141,6 +141,17 @@ if (!renderer) {
   startAfterFamily({ hasKey: hasFamilyKey(storage), restore: family.restore, init, late: () => wordsChanged(), waitMs: FAMILY_WAIT_MS });
 }
 
+/**
+ * The URL-switched test seams, loaded only when asked for: `?soak=1` (soakseam.js) and
+ * `?playtest=1` (playtestseam.js, the play-test harness: scripts/playtest/, docs/playtest.md).
+ * @param {Parameters<typeof import('./soakseam.js').install>[0]} soak
+ * @param {Parameters<typeof import('./playtestseam.js').install>[0]} playtest
+ */
+function installTestSeams(soak, playtest) {
+  if (/[?&]soak=1\b/.test(location.search)) import('./soakseam.js').then((m) => m.install(soak));
+  if (/[?&]playtest=1\b/.test(location.search) && '__ptClock' in window) import('./playtestseam.js').then((m) => m.install(playtest));
+}
+
 function init() {
   // coarse-pointer devices (phones/tablets) get a lower pixel-ratio cap here,
   // for the home base only. Walks no longer key off the pointer: each walk's
@@ -324,7 +335,7 @@ function init() {
   const clock = new THREE.Timer(); // not connect()ed: the frame clamp already covers a hidden tab, as it did with THREE.Clock
 
   const sessionStore = createSessionStore(); let session = /** @type {import('./types/session.js').WalkSession | null} */ (null); sessionStore.onChange((next) => { session = /** @type {typeof session} */ (next); }); // the store is the one writer; `session` mirrors it for the direct reads below
-  if (/[?&]soak=1\b/.test(location.search)) import('./soakseam.js').then((m) => m.install({ renderer, getSession: sessionStore.get, diagnostics, getRung: () => qualityAdapter.status?.rung }));
+  installTestSeams({ renderer, getSession: sessionStore.get, diagnostics, getRung: () => qualityAdapter.status?.rung }, { audio, player, getSession: sessionStore.get });
   // Development server only (import.meta.env.DEV is false in every build, so
   // this line is not in one): a handle for checking a walk by script from the
   // browser's console. Nothing in the game reads it.
