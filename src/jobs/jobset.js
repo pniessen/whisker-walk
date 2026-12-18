@@ -11,7 +11,7 @@ import { JOB_SALT } from './pick.js';
 /** @typedef {'recipe'|'farm'|'market'|'lighthouse'|'greenhouse'|'errand-of-day'|'errand'} JobSource */
 /** @typedef {{ id: string, place: string, source: JobSource, stats: string[], nameKey: string }} JobRow */
 
-export const STATS = Object.freeze(['speed', 'agility', 'stealth', 'senses', 'courage', 'heart']);
+export const STATS = /*#__PURE__*/ Object.freeze(['speed', 'agility', 'stealth', 'senses', 'courage', 'heart']);
 // (these tags move to src/catstats/tags.js once Track A's file exists: a one-line follow-up)
 
 // place, short name (the nameKey is job.name.<place>.<short>), id, source, stats
@@ -47,6 +47,7 @@ export const JOB_SET = Object.freeze(/** @type {readonly JobRow[]} */ ([
   R('jungle', 'jungle-chick', 'chick', ['heart', 'agility']), ...kinds('jungle', ['umbrella', 'frog', 'boat', 'vines', 'rain', 'slipper']),
   R('snowville', 'snowville-ginger', 'ginger', ['senses', 'heart']), ...kinds('snowville', ['cones', 'otter', 'button', 'cup', 'lights']),
   R('venice', 'venice-lamp', 'lamp', ['speed', 'heart']), R('venice', 'venice-parcel', 'parcel', ['agility', 'speed']), R('venice', 'venice-pigeons', 'pigeons', ['senses', 'courage']),
+  H('recipe', 'savanna', 'count', ['senses', 'courage']), H('recipe', 'savanna', 'calf', ['agility', 'heart']), // (H makes the same row as R: id place-short; the shorter form keeps the jobs download and the map card's under their ceilings)
   // batch-E
   R('fair', 'fair-fortune', 'fortune', ['speed', 'heart']), R('fair', 'fair-tune', 'tune', ['senses', 'stealth']), R('roofs', 'roofs-kite', 'kite', ['speed', 'courage']), R('roofs', 'roofs-chimneys', 'chimneys', ['senses', 'agility']), R('roofs', 'roofs-long-leap', 'longleap', ['agility', 'courage']),
   // batch-E end

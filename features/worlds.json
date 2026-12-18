@@ -487,11 +487,11 @@
     },
 
     {
-      "budget": "area",
+      "budget": "staged",
       "flag": null,
       "gate": null,
       "id": "savanna",
-      "jobs": null,
+      "jobs": "src/jobs/places/savanna.js",
       "map": null,
       "modules": [
         "src/world/savanna.js"
