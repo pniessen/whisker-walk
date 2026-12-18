@@ -34,6 +34,7 @@ let nPts = 1;
 // its r): her head's and her body's ends' reach is under 1 m for every cat
 const BUMP_NEAR = 1.5;
 
+/** @param {{ head: THREE.Object3D, body?: THREE.Object3D }} parts */
 function headBoxOf(parts) {
   const head = parts.head;
   let hb = HEAD_BOX.get(head);
@@ -47,12 +48,13 @@ function headBoxOf(parts) {
   return hb;
 }
 
+/** @param {THREE.Mesh} body */
 function bodyBoxOf(body) {
   let bb = BODY_BOX.get(body);
   if (bb) return bb;
   const g = body.geometry;
   if (!g.boundingBox) g.computeBoundingBox();
-  bb = g.boundingBox.clone();
+  bb = /** @type {THREE.Box3} */ (g.boundingBox).clone();
   BODY_BOX.set(body, bb);
   return bb;
 }
@@ -60,6 +62,7 @@ function bodyBoxOf(body) {
 // one point of hers (world x, z, own radius) into PTS, as an offset from her
 // middle (ptX/ptZ) turned by this frame's turn (ptC, ptS)
 let ptX = 0, ptZ = 0, ptC = 1, ptS = 0;
+/** @param {number} x @param {number} z @param {number} r */
 function put(x, z, r) {
   const ox = x - ptX, oz = z - ptZ;
   PTS[nPts * 3] = ox * ptC + oz * ptS;
@@ -71,6 +74,7 @@ function put(x, z, r) {
 // Fills PTS for this frame: her middle, then (when she has the parts) her
 // head's middle and her body's two ends, as offsets from her middle turned
 // to `yaw`, the heading she takes this frame.
+/** @param {THREE.Object3D} cat @param {number} yaw */
 function catPoints(cat, yaw) {
   PTS[0] = 0; PTS[1] = 0; PTS[2] = CAT_RADIUS;
   nPts = 1;
@@ -116,10 +120,11 @@ export const WATER_MARGIN = CAT_RADIUS;
 // waterSets(waters) -> { walls, wades }: the footprints split on `shallow > 0`.
 // Cached per array identity, so pass the stable area.waters.
 const WATER_SETS = new WeakMap();
+/** @param {readonly import('./types/water.js').WaterShape[]} waters */
 export function waterSets(waters) {
   let sets = WATER_SETS.get(waters);
   if (!sets) {
-    sets = { walls: waters.filter((w) => !(w.shallow > 0)), wades: waters.filter((w) => w.shallow > 0) };
+    sets = { walls: waters.filter((w) => !((w.shallow ?? 0) > 0)), wades: waters.filter((w) => (w.shallow ?? 0) > 0) };
     WATER_SETS.set(waters, sets);
   }
   return sets;
@@ -128,6 +133,7 @@ export function waterSets(waters) {
 
 // Her middle out of each collider in turn, to c.r + CAT_RADIUS from it (a
 // slide, never a shove).
+/** @param {import('./types/render.js').XZ} pos @param {readonly import('./types/render.js').Disc[]} colliders */
 function pushOutOfColliders(pos, colliders) {
   let x = pos.x, z = pos.z; // read once, not per collider (the Old House has 2,000)
   for (let i = 0; i < colliders.length; i++) {
@@ -159,6 +165,7 @@ function pushOutOfColliders(pos, colliders) {
 // waterClearance is pure arithmetic over the footprints, and nearestDry —
 // which does allocate its handful of escape candidates — runs ONLY on a frame
 // where the cat is at the water's edge or in it.
+/** @param {import('./types/render.js').XZ} pos @param {readonly import('./types/water.js').WaterShape[]} waters */
 function pushOutOfWater(pos, waters) {
   if (waterClearance(waters, pos.x, pos.z) >= WATER_MARGIN) return false;
   const dry = nearestDry(waters, pos.x, pos.z, WATER_MARGIN);
@@ -172,6 +179,7 @@ function pushOutOfWater(pos, waters) {
 // line is not a wall the cat's body meets, and nearestShallow is a fixed point
 // on it, so a cat pressing into the deep stops on the line dead still.
 const SHALLOW_SCRATCH = { x: 0, z: 0 };
+/** @param {import('./types/render.js').XZ} pos @param {readonly import('./types/water.js').WaterShape[]} waters */
 function pushIntoShallow(pos, waters) {
   if (!(shallowExcess(waters, pos.x, pos.z) > 0)) return false;
   nearestShallow(waters, pos.x, pos.z, SHALLOW_SCRATCH);
@@ -183,6 +191,8 @@ function pushIntoShallow(pos, waters) {
 // The Reef's float (milestone R1): the held kick eases to its rise speed over FLOAT_EASE seconds. `fl` is the player's
 // float state ({ lift, vel, kick, cfg, row }); `held` is the kick button or Space.
 const FLOAT_EASE = 0.2;
+/** @typedef {{ lift: number; vel: number; kick: boolean; cfg: { max: number; rise: number; sink: number } | null; row: { floatMax: number; rise: number; sink: number } | null }} FloatState */
+/** @param {FloatState} fl @param {number} dt @param {boolean} held */
 export function stepFloat(fl, dt, held) {
   if (!fl.cfg) return;
   const d = Math.max(dt, 0);
@@ -194,6 +204,7 @@ export function stepFloat(fl, dt, held) {
 }
 
 // A perch climb drawn as a jump (climbarc.js): advances `cl` ({ arc, time }) and writes the render offset into `off`.
+/** @param {{ arc: { dur: number } | null; time: number }} cl @param {number} dt @param {{ x: number; y: number; z: number }} off */
 export function stepClimb(cl, dt, off) {
   if (!cl.arc) return;
   cl.time += Math.max(dt, 0);
@@ -203,6 +214,7 @@ export function stepClimb(cl, dt, off) {
 
 // The collision pass of one frame, run after the step has moved `avatar`: the colliders, the soft bumps (people),
 // the water pass and the bounds clamp, in that order. `blocked` is the water pass's capability test (update reads it).
+/** @param {THREE.Object3D} avatar @param {THREE.Vector3} velocity @param {number} perchY @param {readonly import('./types/render.js').Disc[]} colliders @param {import('./types/render.js').Bounds | null} bounds @param {readonly import('./types/water.js').WaterShape[]} waters @param {readonly import('./types/render.js').Disc[]} bumps @param {boolean} blocked */
 export function collidePass(avatar, velocity, perchY, colliders, bounds, waters, bumps, blocked) {
   // Skip collider push while perched (perchY > 0): a perched cat is
   // standing ON the object (car roof, crate, rooftop…), often snapped to
@@ -304,6 +316,7 @@ export function collidePass(avatar, velocity, perchY, colliders, bounds, waters,
 }
 
 // The float's members of the player's API (src/player.js adds them to it): the float's state `fl` is shared with the player.
+/** @param {FloatState} fl */
 export function floatApi(fl) {
   return {
     // True in a place with a float row (the Reef): the pounce hop does not run there, the kick button does the climbing.
@@ -315,13 +328,13 @@ export function floatApi(fl) {
       return fl.row;
     },
     // The place's float numbers ({ floatMax, rise, sink } or null), once per walk, after setAvatar.
-    setFloat(row) {
+    setFloat(/** @type {{ floatMax: number; rise: number; sink: number } | null | undefined} */ row) {
       fl.row = row ?? null;
       fl.cfg = row ? { max: row.floatMax, rise: row.rise, sink: row.sink } : null;
       fl.lift = 0; fl.vel = 0; fl.kick = false;
     },
     // The kick button held or let go (pad A, the touch kick button); the keyboard's Space is read from the held keys.
-    setKick(v) {
+    setKick(/** @type {unknown} */ v) {
       fl.kick = !!v;
     },
     // Back to the sand at once (a perch, a nap, a warm bubble's lift): the height and its speed go to 0.

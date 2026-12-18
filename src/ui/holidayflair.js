@@ -143,5 +143,12 @@ export function mountFlair(root, { pick = 'auto', reduced = false, now = new Dat
     line.innerHTML = escapeHtml(greeting(id, night)) + others.slice(0, 3).map((o) => ` ${escapeHtml(greeting(o, night))}`).join('');
     menu.querySelector('h2')?.after(line);
   }
+  // Lazy-load the New Year flair if needed.
+  const stage = root.querySelector('#dr-stage');
+  if (stage) {
+    import('./newyear.js').then((ny) => {
+      ny.mountNewYear(root, { now, isWinterLights: id === 'winter' });
+    });
+  }
   return true;
 }
