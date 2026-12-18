@@ -32,31 +32,52 @@ export function detectTouch() {
   }
 }
 
+// How long after a touch on a button a click is still treated as that touch's
+// synthesized click (browsers send it after touchend, up to ~300 ms later).
+const TOUCH_CLICK_GUARD_MS = 700;
+
+/**
+ * The touch state the button listeners share: `down` holds the ids of the
+ * touches now on a button (a touch that fired and has not lifted yet);
+ * `endedAt` is when the last such touch lifted.
+ * @typedef {{ down: Set<number>, endedAt: number }} ButtonTouches
+ */
+
 // Add multi-touch safe listeners to action buttons. Touch: fire on touchstart
-// (since click won't fire while another touch is down); click: fire only if not from touch.
-/** @param {HTMLElement[] | NodeListOf<HTMLElement>} buttons @param {Set<number>} firedButtonTouches @param {(name: string) => unknown} onAction */
-function attachButtonListeners(buttons, firedButtonTouches, onAction) {
+// (since click won't fire while another touch is down); click: fire only if the
+// click is not from a touch. Browsers without sourceCapabilities (Safari) cannot
+// say so, so a click is also ignored while a button touch is down, or within
+// TOUCH_CLICK_GUARD_MS of one lifting, which is when its synthesized click comes.
+/** @param {HTMLElement[] | NodeListOf<HTMLElement>} buttons @param {ButtonTouches} buttonTouches @param {(name: string) => unknown} onAction */
+function attachButtonListeners(buttons, buttonTouches, onAction) {
   for (const btn of buttons) {
     const btnEl = /** @type {HTMLElement} */ (btn);
     const action = /** @type {string} */ (btnEl.dataset.action);
     btnEl.addEventListener('touchstart', (/** @type {TouchEvent} */ e) => {
       e.preventDefault();
       for (const t of e.changedTouches) {
-        firedButtonTouches.add(t.identifier);
+        buttonTouches.down.add(t.identifier);
         onAction(action);
       }
     }, { passive: false });
-    btnEl.addEventListener('touchend', (/** @type {TouchEvent} */ e) => {
-      for (const t of e.changedTouches) firedButtonTouches.delete(t.identifier);
-    });
+    /** @param {TouchEvent} e */
+    const release = (e) => {
+      for (const t of e.changedTouches) buttonTouches.down.delete(t.identifier);
+      buttonTouches.endedAt = performance.now();
+    };
+    btnEl.addEventListener('touchend', release);
+    btnEl.addEventListener('touchcancel', release);
     btnEl.addEventListener('click', (/** @type {PointerEvent} */ e) => {
       let isTouchClick = false;
       try {
         isTouchClick = (/** @type {{ sourceCapabilities?: { firesTouchEvents?: boolean } }} */ (e).sourceCapabilities?.firesTouchEvents) ?? false;
       } catch {
-        // sourceCapabilities is not always available; allow the click.
+        // sourceCapabilities is not always available; the guards below cover that case.
       }
-      if (!isTouchClick) onAction(action);
+      if (isTouchClick) return;
+      if (buttonTouches.down.size > 0) return;
+      if (performance.now() - buttonTouches.endedAt < TOUCH_CLICK_GUARD_MS) return;
+      onAction(action);
     });
   }
 }
@@ -307,10 +328,11 @@ export function createTouchUI(root, callbacks, opts = /** @type {{ leftHanded?: 
     root.addEventListener(type, (e) => e.preventDefault(), { passive: false });
   }
 
-  const firedButtonTouches = new Set();
-  attachButtonListeners(wrap.querySelectorAll('.tui-btn'), firedButtonTouches, onAction);
+  /** @type {ButtonTouches} */
+  const buttonTouches = { down: new Set(), endedAt: -Infinity };
+  attachButtonListeners(wrap.querySelectorAll('.tui-btn'), buttonTouches, onAction);
   /** @type {HTMLElement} */ (wrap.querySelector('#tui-pause')).addEventListener('click', () => onAction('pause'));
-  attachButtonListeners(wrap.querySelectorAll('.tui-zoom-btn'), firedButtonTouches, onAction);
+  attachButtonListeners(wrap.querySelectorAll('.tui-zoom-btn'), buttonTouches, onAction);
 
   return {
     setVisible(v) {

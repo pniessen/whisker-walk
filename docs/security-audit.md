@@ -2,22 +2,22 @@
 
 Audited 2026-11-29. Read-only review of `src/`, `public/sw.js`, `ios/WhiskerWalk/*.swift`, `index.html`. Nothing was edited except this file. Line numbers were seen while other workers were editing, so each finding names the function and a quoted snippet as well.
 
-## Status 2026-12-10
+## Status 2026-12-17
 
-Re-read against the code of 2026-12-10 (full table: `docs/reviews/2026-12-10-security-audit-doc.md`). The findings below are left as written on 2026-11-29; this section says which still apply.
+Re-read against the code of 2026-12-10 (full table: `docs/reviews/2026-12-10-security-audit-doc.md`) and again on 2026-12-17 (`docs/reviews/2026-12-17-security-audit-doc.md`). The findings below are left as written on 2026-11-29; this section says which still apply.
 
-| # | Status 2026-12-10 |
+| # | Status 2026-12-17 |
 |---|---|
 | 1 | **Fixed.** `index.html` has a CSP meta; `docs/csp.md`; `test/csp.test.js`. The four inline `onerror=` are `data-hide-on-error` (`src/ui/placecard.js`). Residuals in `docs/csp.md` stand (inline styles, no frame-ancestors on Pages). |
 | 2 | **Fixed.** `sanitizePetName` (`src/progfields.js`) is used in `src/progsanitize.js`. |
 | 3 | **Fixed.** `src/colony.js` uses `safeRemoteName` for partner and invite names. |
-| 4 | **Mostly fixed.** `holidayflair.js` and `denshopview.js` import `escapeHtml`; a correct local copy remains in `src/ui/denshop.js`. |
+| 4 | **Fixed.** `holidayflair.js`, `denshopview.js` and `denshop.js` all import `escapeHtml`; no local escaper is left in `src/`. |
 | 5 | **Fixed.** `fetchFriendships` reads through the `friendships_of` RPC; no string-built filter is left. |
-| 6 | **Stands** (`src/journal.js`, `src/usage.js`, `src/ui/hud.js`; constants, allowlisted). |
+| 6 | **Mostly fixed.** Names and goal text are escaped (`src/journal.js`, `src/usage.js`, `src/ui/hud.js`); only catalog art/emoji in `src/journal.js` is bare (constant, allowlisted). |
 | 7, 8, 9 | **Stand** as written. |
 | 10 | **Fixed.** `NavigationRule.decide` only opens externally on a tapped main-frame navigation. |
 
-Locations moved: the `outerHTML =` is now in `src/ui/homecolony.js`, the walk-ended `insertAdjacentHTML` in `src/boot/frameloop.js`; sink counts in the tables below are 2026-11-29 snapshots (about 73 `innerHTML` assignments now). Not seen by the original audit and reviewed on 2026-12-10 with nothing found: the cat key (`src/catkey.js`), the family words key, play and speed reports (`src/logsend.js`, `src/perfupload.js`, `src/crashlog.js`), nearby messages (`sanitizeNearby`), the skateboard and holiday text. The loading screens (#720, #729) were not on `main` yet and are not reviewed.
+Locations moved: the `outerHTML =` is now in `src/ui/homecolony.js`, the walk-ended `insertAdjacentHTML` in `src/boot/frameloop.js`; sink counts in the tables below are 2026-11-29 snapshots (80 `innerHTML =` assignments in 42 files on 2026-12-17, 4 of them `= ''` clears; 4 `insertAdjacentHTML`, 1 `outerHTML =`; `test/htmlsink.scan.test.js` is the live guard, not these counts). Not seen by the original audit and reviewed on 2026-12-10 with nothing found: the cat key (`src/catkey.js`), the family words key, play and speed reports (`src/logsend.js`, `src/perfupload.js`, `src/crashlog.js`), nearby messages (`sanitizeNearby`), the skateboard and holiday text. The loading screens (`src/splash/`) were reviewed on 2026-12-17: no HTML sink, no player text; the stored coat is validated before it reaches CSS.
 
 ## Verdict
 
@@ -119,7 +119,7 @@ One parameterised test that feeds the sentinel `"><img src=x onerror=window.__pw
 
 Layers 1 and 2 above now exist. See `docs/htmlsink-check.md` for the how-to.
 
-- **Layer 1** is in `eslint.config.js` and runs with `npm run lint`: `no-eval`, `no-new-func`, `no-implied-eval`, `no-restricted-properties` (`document.write`/`writeln`) and `no-restricted-syntax` (`innerHTML +=`, `outerHTML =`, non-literal `insertAdjacentHTML`, `href`/`srcdoc` assignment, `setAttribute` of `href`/`src`/`srcdoc`/`style`/`on*`/`formaction` with a non-literal). Two scoped exceptions, both from the sinks table above: `outerHTML =` in `src/ui/homebase.js`, `insertAdjacentHTML` in `src/ui/freshcat.js` and `src/main.js`. Not banned: `setAttribute` with a computed name (three.js `geometry.setAttribute` makes it unusable).
+- **Layer 1** is in `eslint.config.js` and runs with `npm run lint`: `no-eval`, `no-new-func`, `no-implied-eval`, `no-restricted-properties` (`document.write`/`writeln`) and `no-restricted-syntax` (`innerHTML +=`, `outerHTML =`, non-literal `insertAdjacentHTML`, `href`/`srcdoc` assignment, `setAttribute` of `href`/`src`/`srcdoc`/`style`/`on*`/`formaction` with a non-literal). Scoped exceptions (`eslint.config.js`): `outerHTML =` in `src/ui/homecolony.js`; `insertAdjacentHTML` in `src/ui/freshcat.js`, `src/main.js` and `src/boot/frameloop.js`. Not banned: `setAttribute` with a computed name (three.js `geometry.setAttribute` makes it unusable).
 - **Layer 2** is `test/htmlsink.scan.test.js` (scanner in `test/helpers/htmlsink.js`, allowlist in `test/htmlsink.allow.json`). It resolves local `const`s, private-function parameters and array pushes, so the allowlist holds only what needs a judgement. A new `${expr}` in an HTML template that is neither provably safe nor listed fails the test; a listed entry that no longer matches also fails (the list only shrinks).
 - A bare identifier that looks like player text (`name`, `label`, `text`, `caption`, ...) can never be allowlisted: escape it in `src/`.
-- The test also pins the audit findings that are not interpolations (`F3` today; `F2` was fixed by `sanitizePetName`). Fixing `F3` makes the test ask you to delete it from `KNOWN_FINDINGS`.
+- The test also pins audit findings that are not interpolations (`KNOWN_FINDINGS` is empty today: `F2` and `F3` are fixed). A new one makes the test ask for an entry.

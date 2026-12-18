@@ -21,7 +21,7 @@ const TALL = 0.3; // lower than this is litter, a plank or a paw-high drift: wal
 const WIDE = 0.4; // narrower than this both ways is a stem or a post
 const MIDDLE = 0.65; // the part of the piece's footprint (about its centre) the cat must not stand in
 // Drawn soft on purpose, so walking a little way into it is fine. By mesh name, with the reason; never for a thing that looks hard.
-const SOFT = /^skyreach:rim$/; // the cloud rim round each island: the puffs are the edge's colliders, drawn fluffier than they are solid
+const SOFT = /^skyreach:rim$|^granite:mist$/; // the cloud rim round each island: the puffs are the edge's colliders, drawn fluffier than they are solid; Granite Valley's mist: a few see-through plates at the falls' foot
 // The far horizon ring (builder.horizonBand, named 'horizonBand'): it starts past the world's bounds (lakefen: radius 46, bounds ±38), so the open lawn inside it is not a prop.
 const BACKDROP = 'horizonBand';
 
@@ -86,6 +86,7 @@ describe.each(WORLDS)('%s: solid-looking props', (id) => {
       for (const box of pieces(mesh)) {
         const size = box.getSize(new THREE.Vector3());
         if (box.min.y > LOW || box.max.y < TALL || Math.max(size.x, size.z) < WIDE) continue;
+        if (area.ground && !area.ground.flat && area.ground.y(box.getCenter(new THREE.Vector3()).x, box.getCenter(new THREE.Vector3()).z) > TALL) continue; // a floor of the walk's raised ground (a ramp, a terrace, a ledge): she stands ON it, not in it
         const at = standsIn(area, flood, box);
         if (at) found.push(`${mesh.name || mesh.geometry.type} ${size.x.toFixed(2)} x ${size.z.toFixed(2)} x ${box.max.y.toFixed(2)} tall, cat at (${at.x.toFixed(2)}, ${at.z.toFixed(2)})`);
       }
