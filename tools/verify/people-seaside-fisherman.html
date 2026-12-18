@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Seaside fisherman: hand-dressed older adult</title>
+<!-- The lunch job fisherman: weathered grey jumper, brown trousers, cap and glasses. Scale 1.15, standing idle and pointing.
+     URL: ?view=close|front|side ?pose=idle|point -->
+<style>
+  html, body { margin: 0; background: #cfd6dc; overflow: hidden; font: 13px/1.3 system-ui, sans-serif; color: #222; }
+  canvas { display: block; }
+</style>
+</head>
+<body>
+<script type="module">
+  import * as THREE from 'three';
+  import { createPeopleKit, pose, applyPose, createGaze, stepGaze } from '/src/people/index.js';
+
+  const params = new URLSearchParams(location.search);
+  const view = params.get('view') || 'front';
+  const poseMode = params.get('pose') || 'idle';
+  const [W, H] = (params.get('size') || '1280x800').split('x').map(Number);
+
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  renderer.setSize(W, H); renderer.setPixelRatio(1);
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.shadowMap.enabled = true;
+  document.body.prepend(renderer.domElement);
+
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0xdfe9ee);
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x8a9a70, 1.5));
+  const sun = new THREE.DirectionalLight(0xfff2dc, 2.3);
+  sun.position.set(4, 8, 6); sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  Object.assign(sun.shadow.camera, { left: -6, right: 6, top: 4, bottom: -4, near: 1, far: 30 });
+  scene.add(sun);
+
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(30, 20), new THREE.MeshStandardMaterial({ color: 0xcfc7b6, roughness: 0.95 }));
+  ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
+
+  const camera = new THREE.PerspectiveCamera(45, W / H, 0.1, 100);
+  camera.lookAt(0, 0, -10);
+
+  const kit = createPeopleKit({ camera, reducedMotion: false });
+
+  // The fisherman: hand-dressed older adult at 1.15 scale
+  const FISHER_DRESS = {
+    kind: 'older',
+    sex: 'm',
+    hairColor: 'grey',
+    skin: 0xcf9d74,
+    top: { kind: 'jumper', color: 0x5a7a9a },
+    bottom: { kind: 'trousers', color: 0x6a5a42 },
+    hat: { kind: 'cap', color: 0x8a7a5a },
+    glasses: true,
+    shoes: 0x5a3a28
+  };
+
+  const { people: [person] } = kit.buildSpot({ x: 0, z: 0, ...FISHER_DRESS });
+  const group = new THREE.Group();
+  group.add(person.figure);
+  group.scale.multiplyScalar(1.15);
+  group.position.y = 0;
+  person.figure.updateMatrixWorld(true);
+  scene.add(group);
+
+  const gaze = createGaze(person.look);
+
+  // Set camera position based on view
+  if (view === 'close') {
+    camera.position.set(0, person.look.height * 1.15 * 0.5, 2.5);
+  } else if (view === 'side') {
+    camera.position.set(2, person.look.height * 1.15 * 0.6, 1.5);
+  } else {
+    camera.position.set(0, person.look.height * 1.15 * 0.6, 2.5);
+  }
+  camera.lookAt(0, person.look.height * 1.15 * 0.5, 0);
+
+  let t = 0;
+  const animate = () => {
+    requestAnimationFrame(animate);
+    t += 0.016;
+
+    // Idle pose (standing) or pointing pose (lean + hand forward)
+    const mode = poseMode === 'point' && Math.sin(t * Math.PI) > 0 ? 'wave' : 'stand';
+    pose(person, { mode, t, reducedMotion: false });
+    applyPose(person, 0.016);
+
+    // Idle gaze: look around gently
+    if (mode === 'stand') {
+      const phase = (t * 0.5) % 8;
+      let target = null;
+      if (phase < 2) {
+        target = new THREE.Vector3(0, person.look.height * 1.15 * 0.5, -3);
+      } else if (phase < 4) {
+        target = new THREE.Vector3(1.5, person.look.height * 1.15 * 0.6, -1.5);
+      } else if (phase < 6) {
+        target = new THREE.Vector3(-1.5, person.look.height * 1.15 * 0.6, -1.5);
+      } else {
+        target = new THREE.Vector3(0, person.look.height * 1.15 * 0.4, -2);
+      }
+      stepGaze(person, gaze, 0.016, t, { target, turnBody: false, reducedMotion: false });
+    }
+
+    person.figure.updateMatrixWorld(true);
+    kit.update();
+    renderer.render(scene, camera);
+  };
+
+  window.__ready = true;
+  window.__shot = (name) => {
+    // For integration with record-page.mjs if needed
+    console.log('Shot:', name);
+  };
+
+  animate();
+</script>
+</body>
+</html>

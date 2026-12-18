@@ -4,6 +4,12 @@ Docs only. No game code changes in this pull request. Written from `main` at `91
 `docs/superpowers/specs/2026-12-08-cue-language-design.md` (the one look per meaning, the limits of 2026-12-10) and
 `docs/cue-coverage.md` (who reaches which mark).
 
+> **Status 2026-12-18** (details and proof: `docs/reviews/2026-12-18-quiet-hints-spec.md`). Slices 1 to 4b are on `main`. **Built:** `src/cuetier.js` with `decide`,
+> the `tag` on the Twinkle, Pillar and Call rings and on the jobs, stories, errands, finds, collectibles and goal Pillars, the lazy load, the Crystal Pillar, the
+> four-point-star pin, finds for Jungle, Snowville and Treehouse, the Market's daytime glow dim. **Not built:** nothing yet *reads* `Mark.tier` (`limitMarks`
+> still shows 2 stars and 1 ring set), `quietLayer` is an empty placeholder so no tier-2 ring or tier-3 pip is drawn, the census, the opacity pulse, the tier
+> tests, the finds for six more places. Marks beyond 15 m are off, not pips. Read the sections below as the plan, not as what a child sees today.
+
 ## Why
 
 The owner, 2026-12-12, from a screenshot of the Market Square with a Race running (five big gold four-point stars at once, plus glows
