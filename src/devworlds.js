@@ -6,6 +6,7 @@ const SWITCHES = {
   aurora: (/** @type {URLSearchParams} */ q) => q.get('aurora') === '1',
   venice: (/** @type {URLSearchParams} */ q) => q.get('venice') === '1',
   bonebrook: (/** @type {URLSearchParams} */ q) => q.get('bonebrook') === '1',
+  savanna: (/** @type {URLSearchParams} */ q) => q.get('savanna') === '1',
 };
 /** The ids of every dev-switch world (the tests that list the places read them here). */
 export const DEV_WORLD_IDS = Object.keys(SWITCHES);

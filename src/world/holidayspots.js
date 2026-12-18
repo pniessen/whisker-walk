@@ -283,6 +283,10 @@ export const WINTER_STRINGS = Object.freeze({
   lakefen: Object.freeze([
     { points: [[1.8, 2.6, 28], [6.2, 2.6, 28]], sag: 0.2 },
   ]),
+  // Sunset Savanna (src/world/savanna.js): a string of lights across the dusty arrival track
+  savanna: Object.freeze([
+    { points: [[-42.4, 2.6, 44.2], [-37.6, 2.6, 44.2]], sag: 0.2 },
+  ]),
   // a dev-switch world (src/world/aurora.js): a string of lights across the arrival lane (move it when the place is drawn)
   aurora: Object.freeze([
     { points: [[-2.2, 2.6, 22], [2.2, 2.6, 22]], sag: 0.2 },
@@ -399,6 +403,7 @@ export const TREE_LIGHTS_NONE = Object.freeze({
   den: 'a room: its two oaks stand outside the walk (z -18, the room is 16 m square)',
   house: 'indoors: a wonder tree in the nursery only, and the Christmas decor tree has its own lights',
   gorge: 'no room: the Gorge is 69,542 triangles built against its 70,000 row, so two trees at most',
+  savanna: 'the acacias are flat crowns at 4 m and over, above a walking child\'s eye, and the wide plain is bare: its arrival track is strung instead (WINTER_STRINGS); a lit tree is for the life slice',
   treehouse: 'the one big old tree crowns at 15 m and over (the canopy overhead) and the forest rim stands outside the walk: no crown at a walking child\'s eye (its rails and bridges are lit instead: LINE_LIGHTS)',
 });
 
