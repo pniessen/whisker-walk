@@ -97,6 +97,13 @@ describe('Sunset Savanna: the built place', () => {
     expect(area.perches[2]).toMatchObject({ x: P.KOPJE_TOP.x, z: P.KOPJE_TOP.z, vantage: true });
   });
 
+  it('climbs the kopje: an ordinary cat (one hop at most 1.4 m up, no skill) reaches all three rocks, the top last', async () => {
+    const { flood, reachablePerches } = await import('./helpers/errandflood.js');
+    const got = reachablePerches(area, flood(area).cells(), 'savanna');
+    expect(got.map((p) => p.y).sort()).toEqual([0.8, 1.6, 2.4]);
+    expect(got.find((p) => p.vantage)).toMatchObject({ x: P.KOPJE_TOP.x, z: P.KOPJE_TOP.z, y: 2.4 });
+  });
+
   it('draws what the plan says, in a handful of merged meshes', () => {
     const names = scene.children.map((c) => c.name);
     expect(names).toEqual(expect.arrayContaining(['mud', 'savanna:leaf', 'savanna:bark', 'savanna:rock', 'savanna:tuft', 'savanna:pole', 'savanna:den']));
@@ -202,7 +209,7 @@ describe('Sunset Savanna: the seams', () => {
   it('has no catalog row or map place yet; its walk count is reserved (src/reservedplaces.js)', async () => {
     const { readFileSync } = await import('node:fs');
     const row = JSON.parse(readFileSync(new URL('../features/worlds.json', import.meta.url), 'utf8')).worlds.find((/** @type {{ id: string }} */ r) => r.id === 'savanna');
-    expect(row).toMatchObject({ budget: 'area', gate: null, flag: null, storyPlace: false, storyRecord: null, walksKey: 'savanna', map: null });
+    expect(row).toMatchObject({ budget: 'staged', gate: null, flag: null, storyPlace: false, storyRecord: null, walksKey: 'savanna', map: null, jobs: 'src/jobs/places/savanna.js' });
   });
 });
 
@@ -210,5 +217,279 @@ describe('Sunset Savanna: today\'s errands', () => {
   it('offers only errands that can be finished here (no scenics, yarn ball, finds, boxes or villagers yet)', () => {
     const area = build(new THREE.Scene());
     expect(GOAL_POOL.filter((g) => goalFits(g, area)).map((g) => g.type).sort()).toEqual(['critter', 'photo']);
+  });
+});
+
+// ---- slice 2a: the herds ------------------------------------------------------------------------------------------------------------------------
+const H = await import('../src/world/savannaherd.js');
+const { createSavannaLife } = await import('../src/world/savannalife.js');
+const { nearGeometry, midGeometry, LOOKS } = await import('../src/world/savannaanimals.js');
+const walkers = H.ANIMALS.map((a, i) => (a.kind === 'walker' ? i : -1)).filter((i) => i >= 0);
+const cycleSamples = [...Array.from({ length: 160 }, (_, k) => k * 4.5), H.STILL_T];
+const headings = Array.from({ length: 36 }, (_, k) => k * 10 * (Math.PI / 180));
+
+describe('Sunset Savanna: the herd plan (pure)', () => {
+  it('has three species in three herds: 24 wildebeest, 20 zebra, 16 gazelle (60 in all), two of each kind drinking at the hole', () => {
+    expect(H.SPECIES_NAMES).toEqual(['wildebeest', 'zebra', 'gazelle']);
+    expect([0, 1, 2].map((sp) => H.ANIMALS.filter((a) => a.species === sp).length)).toEqual([24, 20, 16]);
+    expect(H.HERD_TOTAL).toBe(60);
+    expect(H.ANIMALS.filter((a) => a.kind === 'drinker')).toHaveLength(6);
+    expect(H.DRINKERS.map((d) => d.species).sort()).toEqual([0, 0, 1, 1, 2, 2]);
+  });
+
+  it('keeps every walker inside the bounds, off every collider and the pool, and away from the safari trail, over the whole route cycle', () => {
+    const o = { x: 0, z: 0, yaw: 0 }, cols = P.savannaColliders();
+    for (const t of cycleSamples) {
+      for (const i of walkers) {
+        H.poseAt(i, t, o);
+        expect(inside(o.x, o.z, 0.5), `animal ${i} at ${t}`).toBe(true);
+        expect(Math.hypot(o.x - P.HOLE.cx, o.z - P.HOLE.cz) - P.HOLE.r, 'the water').toBeGreaterThan(3);
+        expect(P.trailDistance(o.x, o.z), 'the trail').toBeGreaterThan(6);
+        for (const c of cols) expect(Math.hypot(o.x - c.x, o.z - c.z) - c.r, `collider ${c.x},${c.z}`).toBeGreaterThan(0.4);
+      }
+    }
+  });
+
+  it('puts the drinkers on the wet bank, facing the water, well off the trail', () => {
+    for (const d of H.DRINKERS) {
+      const r = Math.hypot(d.x - P.HOLE.cx, d.z - P.HOLE.cz);
+      expect(r).toBeGreaterThan(P.HOLE.r);
+      expect(r).toBeLessThan(P.HOLE.mudR);
+      expect(P.trailDistance(d.x, d.z)).toBeGreaterThan(8);
+      expect(Math.sin(d.yaw) * (P.HOLE.cx - d.x) + Math.cos(d.yaw) * (P.HOLE.cz - d.z)).toBeGreaterThan(0); // the heading points at the pool
+    }
+  });
+
+  it('moves along its route: the same pose for the same time, a different one a minute later, a seeded still frame for reduced motion', () => {
+    const a = { x: 0, z: 0, yaw: 0 }, b = { x: 0, z: 0, yaw: 0 };
+    for (const i of walkers.slice(0, 8)) {
+      H.poseAt(i, 123.4, a); H.poseAt(i, 123.4, b);
+      expect(a).toEqual(b);
+      H.poseAt(i, 183.4, b);
+      expect(Math.hypot(a.x - b.x, a.z - b.z)).toBeGreaterThan(1);
+    }
+    expect(H.STILL_T).toBe(40);
+  });
+
+  it('fades by distance: all near under 22 m, all mid from 31 to 64 m, all far over 74 m, and each border is a 6 m cross-fade', () => {
+    const w = { near: 0, mid: 0, far: 0 };
+    expect(H.lodWeights(10, w)).toEqual({ near: 1, mid: 0, far: 0 });
+    expect(H.lodWeights(40, w)).toEqual({ near: 0, mid: 1, far: 0 });
+    expect(H.lodWeights(90, w)).toEqual({ near: 0, mid: 0, far: 1 });
+    expect(H.lodWeights(25, w).near).toBeCloseTo(0.5, 5);
+    expect(H.lodWeights(70, w).far).toBeCloseTo(0.5, 5);
+  });
+
+  it('is plain data: no THREE, no clock, no Math.random in the herd plan, and none in the drawings or the life', () => {
+    expect(readSource('src/world/savannaherd.js')).not.toMatch(/from 'three'|Date\.now\(|performance\.now\(|Math\.random\(/);
+    for (const f of ['savannaanimals', 'savannalife']) expect(readSource(`src/world/${f}.js`), f).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(|document\./);
+  });
+
+  it('lets each species be seen from the lookout: some view of the plain holds an animal of every species, at every moment of the cycle', () => {
+    const top = { x: P.KOPJE_TOP.x, z: P.KOPJE_TOP.z };
+    for (const t of cycleSamples.filter((_, k) => k % 8 === 0)) {
+      expect(headings.some((yaw) => H.speciesInView(top, yaw, 100, 90, t).join() === '0,1,2'), `at ${t}`).toBe(true);
+    }
+  });
+});
+
+describe('Sunset Savanna: the drawn animals and the life', () => {
+  const triangles = (/** @type {import('three').BufferGeometry} */ g) => g.attributes.position.count / 3;
+  const lifeOf = (opts = {}) => { const scene = new THREE.Scene(); return { scene, life: createSavannaLife({ scene, ...opts }) }; };
+  const cam = (/** @type {number} */ x, /** @type {number} */ z) => ({ position: { x, z: z + 9 } });
+
+  it('draws a near body of about 90 to 125 triangles and a mid cut-out of 8 for each species', () => {
+    for (const n of H.SPECIES_NAMES) {
+      expect(triangles(nearGeometry(n)), n).toBeGreaterThanOrEqual(90);
+      expect(triangles(nearGeometry(n)), n).toBeLessThanOrEqual(125);
+      expect(triangles(midGeometry(n)), n).toBe(8);
+      expect(LOOKS[n].h).toBeGreaterThan(0);
+    }
+  });
+
+  it('keeps the herd inside the measured budget: 8 draws, at most 12 near bodies, 60 animals in all, under 2,000 triangles at the hole and under 1,000 in the open', () => {
+    const { scene, life } = lifeOf();
+    life.update(0.016, 0, { x: 4, z: 14 }, cam(4, 14)); // at the hole, among the drinkers
+    expect(life.group.children).toHaveLength(8); // 3 near, 3 mid, the far dots, the butterflies
+    expect(life.counts.near).toBeLessThanOrEqual(12);
+    expect(life.counts.near).toBeGreaterThanOrEqual(5);
+    expect(life.triangles()).toBeLessThan(2000);
+    life.update(0.016, 0, { x: -40, z: 45 }, cam(-40, 45)); // at the arrival, far from the herds
+    expect(life.counts.near).toBe(0);
+    expect(life.counts.mid).toBeLessThanOrEqual(60);
+    expect(life.counts.mid + life.counts.far).toBeGreaterThanOrEqual(50); // every animal is a cut-out or a far dot
+    expect(life.triangles()).toBeLessThan(1000);
+    life.dispose();
+    expect(scene.children).toHaveLength(0);
+  });
+
+  it('changes only the picture with the distance, never an animal\'s place (the same positions from the hole and from far away)', () => {
+    const a = lifeOf().life, b = lifeOf().life;
+    a.update(0.5, 0, { x: 0, z: 14 }, cam(0, 14));
+    b.update(0.5, 0, { x: -50, z: 50 }, cam(-50, 50));
+    expect(a.spottable.map((s) => [s.pos.x, s.pos.z])).toEqual(b.spottable.map((s) => [s.pos.x, s.pos.z]));
+    a.dispose(); b.dispose();
+  });
+
+  it('turns every animal into a photo subject with a name', () => {
+    const { life } = lifeOf();
+    expect(life.spottable).toHaveLength(60);
+    expect(new Set(life.spottable.map((s) => s.label))).toEqual(new Set(['a wildebeest', 'a zebra', 'a gazelle']));
+    life.dispose();
+  });
+
+  it('holds the herds still under reduced motion (a seeded still frame) and moves them otherwise', () => {
+    const still = lifeOf({ reducedMotion: true }).life, moving = lifeOf().life;
+    const where = (l) => l.spottable.map((s) => [s.pos.x, s.pos.z]);
+    const s0 = where(still), m0 = where(moving);
+    for (let k = 0; k < 20; k++) { still.update(0.1, 0, { x: 0, z: 14 }, cam(0, 14)); moving.update(0.1, 0, { x: 0, z: 14 }, cam(0, 14)); }
+    expect(where(still)).toEqual(s0);
+    expect(where(moving)).not.toEqual(m0);
+    still.dispose(); moving.dispose();
+  });
+
+  it('draws half the cut-outs on the bare rung (the iPad 7 reading is the owner\'s)', () => {
+    const full = lifeOf().life, bare = lifeOf({ tier: { bare: true } }).life;
+    full.update(0.016, 0, { x: -40, z: 45 }, cam(-40, 45)); bare.update(0.016, 0, { x: -40, z: 45 }, cam(-40, 45));
+    expect(bare.counts.mid).toBeLessThan(full.counts.mid);
+    full.dispose(); bare.dispose();
+  });
+
+  it('is what the built place runs as its life', () => {
+    const scene = new THREE.Scene();
+    const area = build(scene);
+    const life = area.life({ reducedMotion: false });
+    expect(typeof life.update).toBe('function');
+    expect(scene.getObjectByName('savanna:herds')).toBeTruthy();
+    life.dispose();
+  });
+});
+
+// ---- slice 2a: the jobs ---------------------------------------------------------------------------------------------------------------------------
+await import('./helpers/jobtools.js');
+const { RECIPES_BY_PLACE, loadPlace } = await import('../src/jobs/places/registry.js');
+const { validateJob } = await import('../src/jobs/recipe.js');
+const { KINDS } = await import('../src/jobs/kinds.js');
+const { leadMover, fleeMover } = await import('../src/jobs/movers.js');
+const { ERRAND_SPOTS } = await import('../src/errands/spots.js');
+const { JOB_PLACES, JOBS_KEY } = await import('../src/jobs/jobflag.js');
+const { phrase } = await import('../src/clanphrases.js');
+await loadPlace('savanna');
+
+describe('Sunset Savanna: the jobs', () => {
+  const recipes = RECIPES_BY_PLACE.savanna;
+  const seeds = Array.from({ length: 9 }, (_, seed) => seed);
+  const idle = { cat: { x: 0, y: 0, z: 0, speed: 0, stalking: false, running: false, high: false, water: 'dry', carrying: null }, secs: 0 };
+  const at = (/** @type {{ x: number, z: number, y?: number }} */ p) => ({ ...idle, cat: { ...idle.cat, x: p.x, y: p.y ?? 0, z: p.z } });
+  const done = (/** @type {any} */ step, /** @type {any} */ facts) => KINDS[step.kind].tick(KINDS[step.kind].init(step), facts, step).done;
+  const standing = { speed: 1.8, running: false, stalking: false, pounced: false, interacted: false };
+
+  /** A run of points a metre apart that goes round the pool at 16 m from its middle, from `a` to `b` (the cat's way round the water). */
+  function walkAround(/** @type {{ x: number, z: number }} */ a, /** @type {{ x: number, z: number }} */ b) {
+    const ang = (/** @type {{ x: number, z: number }} */ p) => Math.atan2(p.z - P.HOLE.cz, p.x - P.HOLE.cx);
+    const pts = [];
+    let th = ang(a);
+    const goal = ang(b), dir = Math.sin(goal - th) >= 0 ? 1 : -1;
+    for (let r = Math.hypot(a.x - P.HOLE.cx, a.z - P.HOLE.cz); r > 16; r -= 1) pts.push({ x: P.HOLE.cx + Math.cos(th) * r, z: P.HOLE.cz + Math.sin(th) * r });
+    while (Math.abs(Math.atan2(Math.sin(goal - th), Math.cos(goal - th))) > 0.06) { th += dir * 0.06; pts.push({ x: P.HOLE.cx + Math.cos(th) * 16, z: P.HOLE.cz + Math.sin(th) * 16 }); }
+    for (let r = 16; r > Math.hypot(b.x - P.HOLE.cx, b.z - P.HOLE.cz); r -= 1) pts.push({ x: P.HOLE.cx + Math.cos(goal) * r, z: P.HOLE.cz + Math.sin(goal) * r });
+    pts.push({ x: b.x, z: b.z });
+    return pts;
+  }
+
+  it('is a job place with three recipes (count, calf, butterfly), the stalk errand of the day for the same butterfly, and the jobs key has moved on', () => {
+    expect(JOB_PLACES).toContain('savanna');
+    expect(recipes.map((r) => r.id).sort()).toEqual(['savanna-butterfly', 'savanna-calf', 'savanna-count']);
+    expect(ERRAND_SPOTS.savanna.stalk).toMatchObject({ prey: 'butterfly' });
+    expect(JOBS_KEY).not.toBe('j38');
+  });
+
+  it('passes the recipe checker for every seed, with 3 to 5 steps, and every spot it names is in the bounds', () => {
+    for (const r of recipes) {
+      for (const seed of seeds) {
+        const job = r.resolve ? r.resolve(seed) : r;
+        expect(validateJob(job), `${job.id} seed ${seed}`).toEqual([]);
+        for (const s of job.steps) expect(inside(s.where.x, s.where.z, 0.5), `${job.id} where`).toBe(true);
+      }
+    }
+  });
+
+  it('turns the calf\'s place from walk to walk (one of three on the east plain), the same for the same seed', () => {
+    const calf = recipes.find((r) => r.id === 'savanna-calf');
+    const spot = (/** @type {number} */ seed) => JSON.stringify(calf.resolve(seed).steps[0].where);
+    expect(new Set(seeds.map(spot)).size).toBe(3);
+    expect(spot(5)).toBe(spot(5));
+    for (const s of H.CALF_SPOTS) { expect(P.trailDistance(s.x, s.z)).toBeGreaterThan(6); expect(s.x).toBeGreaterThan(40); }
+  });
+
+  it('says its premise, finish and name in words (from its own rows file, savannajobs.js, so the shared chunks do not grow)', () => {
+    for (const k of ['count', 'calf', 'butterfly']) for (const key of [`savanna.job.${k}.premise`, `savanna.job.${k}.finish`, `job.name.savanna.${k}`]) { expect(phrase(key), key).not.toBe(key); }
+  });
+
+  it('count: finishes after the foot of the rock, the top, and three seconds up there; the first rock is not the top', () => {
+    const [foot, top, watch] = recipes.find((r) => r.id === 'savanna-count').steps;
+    expect(done(foot, at(foot.where))).toBe(true);
+    expect(done(foot, at({ x: 0, z: 40 }))).toBe(false);
+    expect(done(top, at(top.where))).toBe(true);
+    expect(done(top, at({ x: top.where.x, z: top.where.z, y: 0.8 }))).toBe(false);
+    expect(done(watch, { ...at(top.where), secs: 1 })).toBe(false);
+    expect(done(watch, { ...at(top.where), secs: 3.1 })).toBe(true);
+    expect(P.savannaPerches()[2]).toMatchObject({ x: top.where.x, z: top.where.z, y: top.where.y });
+  });
+
+  it('count: from the top a view holds all three herds, so there is nothing to count, only to see', () => {
+    const top = recipes.find((r) => r.id === 'savanna-count').steps[2].where;
+    expect(headings.some((yaw) => H.speciesInView(top, yaw, 100, 90, H.STILL_T).join() === '0,1,2')).toBe(true);
+  });
+
+  it('calf: walking round the pool, the calf follows her all the way home and never steps into the water', () => {
+    const calf = recipes.find((r) => r.id === 'savanna-calf');
+    for (const seed of [0, 1, 2]) {
+      const job = calf.resolve(seed), mover = leadMover(job.steps[1].mover);
+      let s = mover.init();
+      for (const p of walkAround(job.steps[0].where, H.CALF_HOME)) {
+        for (let f = 0; f < 10; f++) { // the cat reaches p, then the calf gets a second of frames to catch up
+          s = mover.step(s, { x: p.x, z: p.z, ...standing }, 0.1);
+          expect(H.calfWet(s.x, s.z), `calf in the water at ${s.x},${s.z}`).toBe(false);
+        }
+        if (s.done) break;
+      }
+      expect(s.done, `seed ${seed}`).toBe(true);
+      expect(done(job.steps[1], { ...idle, mover: s })).toBe(true);
+    }
+  });
+
+  it('calf: a cat who wades straight across does not drag it in: it waits at the bank, and the water stays dry', () => {
+    const mover = leadMover({ start: H.CALF_SPOTS[0], home: H.CALF_HOME, near: 1.8, far: 6, call: 11, speed: 1.4, trail: false, wet: H.calfWet });
+    let s = mover.init();
+    for (let k = 0; k < 600; k++) { // back and forth across the pool, through its middle
+      const phase = (k % 300) / 300, x = k < 300 ? 14 - 28 * phase : -14 + 28 * phase;
+      s = mover.step(s, { x, z: 0, ...standing }, 0.1);
+      expect(H.calfWet(s.x, s.z)).toBe(false);
+    }
+  });
+
+  it('butterfly: she creeps up and it is caught gently; she rushes it and it flits to the next stalk, never off the tall grass', () => {
+    const job = recipes.find((r) => r.id === 'savanna-butterfly'), hunt = job.steps[1], T = P.TALL_GRASS_PATCH;
+    expect(hunt.kind).toBe('hunt');
+    const mover = fleeMover(hunt.mover);
+    const near = (s, extra) => ({ x: s.x + 0.4, z: s.z, speed: 0.6, running: false, stalking: true, pounced: false, interacted: false, ...extra });
+    let s = mover.init();
+    for (let k = 0; k < 40; k++) s = mover.step(s, near(s), 0.1); // creeping close: it stays
+    expect(s.mode).not.toBe('bolt');
+    expect(s.caught).toBe(false);
+    s = mover.step(s, near(s, { stalking: false, running: true }), 0.1); // a rush: it flits off to the next stalk
+    for (let k = 0; k < 60; k++) { s = mover.step(s, { x: -30, z: 30, speed: 3, running: true, stalking: false, pounced: false, interacted: false }, 0.1); expect(s.x > T.minX && s.x < T.maxX && s.z > T.minZ && s.z < T.maxZ).toBe(true); }
+    expect(s.i).toBe(1);
+    s = mover.step(s, near(s, { pounced: true, stalking: true }), 0.1); // a pounce from close by: caught, and nothing is hurt
+    expect(done(hunt, { ...idle, mover: s })).toBe(true);
+  });
+
+  it('the stalk errand\'s butterfly sits in the tall grass, clear of every collider, and the ambient butterflies flit over that patch', () => {
+    const spot = ERRAND_SPOTS.savanna.stalk, T = P.TALL_GRASS_PATCH;
+    expect(spot.to.x).toBeGreaterThan(T.minX); expect(spot.to.x).toBeLessThan(T.maxX);
+    expect(spot.to.z).toBeGreaterThan(T.minZ); expect(spot.to.z).toBeLessThan(T.maxZ);
+    for (const c of P.savannaColliders()) expect(Math.hypot(spot.to.x - c.x, spot.to.z - c.z) - c.r).toBeGreaterThan(2);
+    for (const b of H.BUTTERFLY_SPOTS) expect(b.x > T.minX && b.x < T.maxX && b.z > T.minZ && b.z < T.maxZ).toBe(true);
   });
 });
