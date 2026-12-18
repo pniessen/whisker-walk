@@ -34,7 +34,7 @@ const yawFacing = (/** @type {XZ} */ from, /** @type {XZ} */ to) => Math.atan2(t
 // R1: Sela's lost hatchling
 // =============================================================================================================
 const sela = (extra = {}) => ({ type: 'reef-sela', who: 'sela', at: at2(SELA_LOOP[0]), loop: SELA_LOOP.map(at2), speed: 1.5, ...extra });
-const hatchling = (/** @type {JobPoint} */ at, yaw = 0) => ({ type: 'reef-hatchling', who: 'hatch', at: at2(at), yaw });
+const hatchling = (/** @type {JobPoint} */ at, yaw = 0, opts = {}) => ({ type: 'reef-hatchling', who: 'hatch', at: at2(at), yaw, ...opts });
 
 const HATCHLING = Object.freeze({
   id: 'reef-hatchling', place: 'reef', noticeStill: 0.6, icon: 'sela', premise: 'reef.job.hatchling.premise', finish: 'reef.job.hatchling.finish', ending: 'reef-hatchling-home', cast: [sela(), { type: 'reef-look', who: 'look', at: { x: -4, z: 23 }, turn: -6 }], // Sela circles from the glimpse to the ending; her first view looks at her (a little to one side of the arch's pillars)
@@ -48,7 +48,7 @@ const HATCHLING = Object.freeze({
       kind: 'listen', where: { x: SELA_TO.x, z: SELA_TO.z, r: 4 },
       handoff: { sight: 'Sela the turtle circles fast at the edge of the Kelp Garden and keeps turning toward the kelp, a pale column of light standing over her', at: at2(SELA_HOME), sound: 'bubble', actor: { who: 'sela', act: 'call' } },
       beacon: { sight: 'a column of light and twinkles over Sela as she circles, rings spreading from her', at: at2(SELA_HOME), shaftScale: 2.2, shaftBoost: 2, sound: 'bubble', actor: { who: 'sela', act: 'call' } },
-      notice: { x: SELA_HOME.x, y: 2, z: SELA_HOME.z }, state: 'she is beside Sela at the kelp', stamp: '🐢',
+      notice: { x: -16.5, y: 2, z: 17 }, state: 'she is beside Sela at the kelp', stamp: '🐢',
       kidSays: 'Swim to the seaweed where the turtle looks.',
       actors: [{ type: 'reef-lure', who: 'lure', at: at2(LURE_HATCH[0]), route: LURE_HATCH.map(at2), color: 0xc5dd7a, aura: 0xd9f09a }], fx: ['shaft', 'callring'],
     },
@@ -58,11 +58,11 @@ const HATCHLING = Object.freeze({
       beacon: { sight: 'twinkles in the kelp, a small turtle peeking out of the last clump, Sela watching her go', at: at2(HATCH[0]), sound: 'rattle', actor: { who: 'sela', act: 'look' } },
       notice: { x: HATCH[2].x, y: 1, z: HATCH[2].z }, state: 'she has looked in all three clumps of kelp', stamp: '🌿',
       kidSays: 'Swim to each clump of seaweed to look.',
-      actors: [hatchling(HATCH[2])], fx: ['shaft', 'callring'],
+      actors: [hatchling(HATCH[2])], fx: ['shaft', 'callring', 'reef-hatchclue'],
     },
     { // 3. the little turtle darts away through the kelp and hides if she rushes; it stops and turns round when she is slow and gentle
       kind: 'follow', where: { x: /** @type {{ x: number, z: number }} */ (HATCH_END).x, z: /** @type {{ x: number, z: number }} */ (HATCH_END).z, r: 1.6 }, retry: at2(R1_RETRY.follow),
-      mover: { type: 'follow', path: HATCH_PATH.map(at2), hides: HATCH_HIDES.map(at2), wake: 4.5, lag: 9, speed: 1.4, actor: hatchling(HATCH_PATH[0]) },
+      mover: { type: 'follow', path: HATCH_PATH.map(at2), hides: HATCH_HIDES.map(at2), wake: 4.5, lag: 9, speed: 1.4, actor: hatchling(HATCH_PATH[0], 0, { big: true }) },
       handoff: { sight: 'The little turtle darts out of the kelp and swims away through it, then stops and looks back at her', at: at2(HATCH_PATH[0]), sound: 'bubble', actor: { who: 'hatch', act: 'call' } },
       beacon: { sight: 'twinkles follow the little turtle, a thin column of light over the clearing where it is heading', at: at2(/** @type {import('../../types/jobs.js').XZ} */ (HATCH_PATH[0])), shaft: at2(/** @type {import('../../types/jobs.js').XZ} */ (HATCH_END)), shaftScale: 0.6 },
       notice: { x: HATCH_PATH[0].x, y: 1, z: HATCH_PATH[0].z }, state: 'the little turtle has calmed in the clearing', stamp: '🐾',

@@ -160,11 +160,13 @@ export function createHomeMenu(ctx) {
       }
       case 'journal': {
         const k = sheets.kit; if (!k) return lateSheetHtml(() => S.shown && S.openSheet === 'journal', H.render); const gold = goldForEdition(); k.loadPageHints(() => { if (S.shown && S.openSheet === 'journal') H.render(); }); // the lazy places' hints
+        // (a "Watch again" walks to a place: only a place she has unlocked, and not while a room is on)
+        const reach = (/** @type {string} */ place) => !rooms?.getState?.() && !!s.unlocked?.areas?.includes(place);
         return `
         <section class="journal-section"><h2>Journal 📖</h2>
-          ${k.storyPagesAboveHtml(s.placeStories, s.clanPick?.mine)}${k.renderJournalHtml(s.journal ?? {}, goldenFound(s.golden, gold), gold.size,
+          ${k.storyPagesAboveHtml(s.placeStories, s.clanPick?.mine, reach)}${k.renderJournalHtml(s.journal ?? {}, goldenFound(s.golden, gold), gold.size,
     { chasedOff: s.feats?.intruder ?? 0 })}
-          ${k.storyPagesBelowHtml(s.placeStories)}${k.renderThingsToWearHtml(s, CATALOG)}${H.passportHtml(s)}
+          ${k.storyPagesBelowHtml(s.placeStories, reach)}${k.renderThingsToWearHtml(s, CATALOG)}${H.passportHtml(s)}
           <button type="button" class="hb-journal-friends" data-dr-sheet="colony">${escapeHtml(phrase('journal.friendsMoved'))}</button>
         </section>`;
       }

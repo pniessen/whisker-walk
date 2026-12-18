@@ -27,7 +27,7 @@ all of these hold:
 
 Anything else runs the tests: a direct push (a revert pushed straight to `main` included), a squash or rebase merge, a pull
 request that was behind `main` when merged, a missing, skipped, red or unfinished check, any error, and every manual
-("Run workflow") run. Static checks, build, headroom and the smoke check are unchanged. The `proof` job's log says
+("Run workflow") run. Static checks, build and the smoke check are unchanged (no workflow runs `headroom`; the start-up size is held by a test and the build budgets by `npm run build`). The `proof` job's log says
 which it was and why. The check list lives in the script: if the shard count changes, change `SHARDS` there too.
 
 ## Version convention
@@ -40,7 +40,7 @@ counter: `v2026.11.29.1`. Why not semver: this is a game with one deployed copy 
 "breaking change" has no audience, and a date tells you at a glance how old a build is. The changelog heading for a
 tag is the tag without the `v`: tag `v2026.11.29` reads the section `## [2026.11.29] - 2026-11-29`.
 
-The workflow triggers on any tag starting `v`, so a semver tag would also work mechanically; pick one style and keep it.
+The workflow triggers on any tag starting `v`, on any commit: it does not check that the commit is on `main` or that its deploy passed, so step 1 is yours to keep. A semver tag would also work mechanically; pick one style and keep it.
 
 ## Steps
 
@@ -60,7 +60,8 @@ The workflow triggers on any tag starting `v`, so a semver tag would also work m
        npm run build
        npm run headroom       # size headroom after the build
 
-   `release.yml` itself runs only `typecheck`, `lint`, `anycheck`, `npm test` and the build; the other gates are
+   `release.yml` itself runs only `typecheck`, `lint`, `anycheck`, `npm test`, the word-set seal check
+   (`scripts/series.mjs verify`), the build and the private-edition guard; the other gates are
    the ones `deploy.yml` already passed for the commit you picked.
 
 3. **Update `CHANGELOG.md`.** Rename `## [Unreleased]` to `## [2026.11.29] - 2026-11-29` (the tag without `v`, then the
@@ -87,7 +88,7 @@ back. Prefer the first.
 
 1. **Revert on main.** `git revert -m 1 <merge commit>` (or `git revert <bad commit>`) on a branch, open a revert pull
    request and merge it on green with **Create a merge commit** (`CLAUDE.md`, "Pull requests and merging"; `main` takes
-   pull requests only). The normal deploy runs, the tests gate it (they are skipped only if the revert pull request's own CI passed on this exact tree, see above), the smoke check confirms the live site. Slow (a full CI run, roughly 10 to 15 minutes, see `docs/ci-timing.md`)
+   pull requests only). The normal deploy runs, the tests gate it (they are skipped only if the revert pull request's own CI passed on this exact tree, see above), the smoke check confirms the live site. Slow (a full CI run, roughly 10 to 15 minutes; `CLAUDE.md` says about 12 for a deploy)
    but it leaves `main` honest: what is on the site is what is on `main`.
 2. **Re-run the deploy on an older commit.** In Actions, "Deploy to GitHub Pages", "Run workflow", and choose a branch or
    tag; or from a terminal `gh workflow run deploy.yml --ref v2026.11.28` (a tag is accepted by `--ref`).

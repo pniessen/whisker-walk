@@ -1,7 +1,10 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import * as THREE from 'three';
 import { buildCat } from '../src/cat/model.js';
-import { animateCat } from '../src/cat/animator.js';
+import { animateCat, setBodyLook } from '../src/cat/animator.js';
+import { bodyLook } from '../src/cat/catlife.js';
+import { idleLife } from '../src/cat/idlelife.js';
+import { SKIP, skipAt, trotSkip } from '../src/cat/trotskip.js';
 import { GAIT, trotShare, gaitBob, strideFor } from '../src/cat/gait.js';
 import { START_STOP } from '../src/cat/startstop.js';
 
@@ -357,5 +360,199 @@ describe('starting and stopping a walk', () => {
     const once = cat.userData.parts.body.rotation.x;
     animateCat(cat, 'follow', 100 + 89 * FPS, f(89 * FPS), false);
     expect(cat.userData.parts.body.rotation.x).toBe(once);
+  });
+});
+
+// The happy trot-skip (cat motion round 2 section 2, src/cat/trotskip.js): bouncy first strides toward a friend she has
+// just been looking at. Look only. `off` drops the skip's record every frame, which is the same cat as before it.
+describe('the happy trot-skip toward a friend', () => {
+  beforeAll(() => setBodyLook(bodyLook));
+  afterAll(() => setBodyLook(null));
+
+  const friendAt = (x, z) => ({ position: new THREE.Vector3(x, 0, z), visible: true, userData: {} });
+  const mine = (breed = 'tabby', seed = 1) => {
+    const cat = make(breed);
+    const session = { started: true, clanCats: { list: [{ group: friendAt(0, -2) }] } };
+    cat.userData.walkOf = () => session;
+    cat.userData.idleSeed = seed;
+    return cat;
+  };
+  const nums = (o) => [o.rotation.x, o.rotation.y, o.rotation.z, o.position.x, o.position.y, o.position.z];
+  const snap = (cat) => {
+    const p = cat.userData.parts;
+    return {
+      y: p.body.position.y, pitch: p.body.rotation.x, head: p.head.rotation.x, ear: cat.userData.earShare?.x ?? 0,
+      tail: p.tailPivots.map((v) => v.rotation.x), legs: p.legs.flatMap(nums), gait: p.legs.map((l) => l.userData.gait),
+      all: [p.body, p.head, p.tail, p.earL, p.earR, ...p.tailPivots, ...p.legs].flatMap(nums),
+    };
+  };
+  // Stand looking at the friend until she greets, then walk `walk` s (then stand 0.5 s). out[0] is the set-off frame.
+  function drive(cat, { speed = 2.1, walk = 2, stop = false, off = false, reduced = false } = {}) {
+    const out = [];
+    let t = 100;
+    const step = (v) => {
+      if (off) delete cat.userData.trotSkip;
+      animateCat(cat, 'follow', t, v, reduced);
+    };
+    for (let k = 0; k < 3000 && !cat.userData.greeting; k++) { t = 100 + k * FPS; step(0); }
+    expect(cat.userData.greeting).toBe(true);
+    for (let i = 0; i < Math.round(walk * 60); i++) { t += FPS; step(speed); out.push(snap(cat)); }
+    if (stop) for (let i = 0; i < 30; i++) { t += FPS; step(0); out.push(snap(cat)); }
+    return out;
+  }
+  // a seed whose coin says yes for this set-off
+  let SEED = 0;
+  beforeAll(() => {
+    for (let seed = 1; seed < 100 && !SEED; seed++) {
+      const cat = mine('tabby', seed);
+      drive(cat, { walk: 0.05 });
+      if (cat.userData.trotSkip.on) SEED = seed;
+    }
+    expect(SEED).toBeGreaterThan(0);
+  });
+  const pair = (o = {}, breed = 'tabby') => [drive(mine(breed, SEED), o), drive(mine(breed, SEED), { ...o, off: true })];
+  const same = (a, b) => a.all.forEach((v, j) => expect(Math.abs(v - b.all[j])).toBeLessThan(1e-6));
+
+  it('its shape is a pure function that starts and ends at nothing, and hops at most 3 cm', () => {
+    expect({ ...skipAt(1, 2, 7) }).toEqual({ ...skipAt(1, 2, 7) });
+    for (const v of [0, SKIP.end, SKIP.end + 1]) {
+      for (let ph = 0; ph < 7; ph += 0.3) {
+        const s = skipAt(v, ph, 7);
+        for (const x of [s.k, s.hop, s.pitch]) expect(Math.abs(x)).toBeLessThan(1e-6);
+      }
+    }
+    for (let seed = 0; seed < 200; seed++) {
+      for (let ph = 0; ph < 7; ph += 0.1) {
+        const { hop } = skipAt(1, ph, seed);
+        expect(hop).toBeGreaterThanOrEqual(0);
+        expect(hop).toBeLessThanOrEqual(0.03);
+      }
+    }
+  });
+
+  it("at the set-off the pose is today's; then she bounces, ears forward and tail up, and settles to the trot", () => {
+    for (const breed of ['tabby', 'digit']) {
+      const [a, b] = pair({}, breed);
+      same(a[0], b[0]);
+      const rise = a.map((f, i) => f.y - b[i].y);
+      expect(Math.min(...rise)).toBeGreaterThanOrEqual(-1e-9); // the hop only adds
+      expect(Math.max(...rise)).toBeGreaterThan(0.015);
+      expect(Math.max(...rise)).toBeLessThanOrEqual(0.03);
+      expect(Math.min(...a.map((f) => f.ear))).toBeCloseTo(-SKIP.ears, 6);
+      const curl = (f) => f.tail.reduce((s, v) => s - v, 0);
+      expect(Math.max(...a.map((f, i) => curl(f) - curl(b[i])))).toBeGreaterThan(1);
+      a.slice(90).forEach((f, i) => same(f, b[90 + i]));
+    }
+  });
+
+  it("the legs are exactly today's", () => {
+    const [a, b] = pair();
+    a.forEach((f, i) => { expect(f.legs).toEqual(b[i].legs); expect(f.gait).toEqual(b[i].gait); });
+  });
+
+  it('no double count: the skip and the start lean together never pass the lean, and the head waits for the dip', () => {
+    for (const speed of [1.4, 2.1, 3.5, 5.4]) {
+      const [a, b] = pair({ speed });
+      for (let i = 0; i < Math.floor(START_STOP.START.dur * 60); i++) {
+        expect(Math.abs(a[i].pitch)).toBeLessThanOrEqual(START_STOP.START.pitch + 1e-9);
+        expect(a[i].head).toBe(b[i].head);
+      }
+      const head = a.map((f, i) => f.head - b[i].head);
+      expect(Math.max(...head.map(Math.abs))).toBeLessThanOrEqual(SKIP.head + 1e-9);
+      head.forEach((v, i) => i && expect(Math.abs(v - head[i - 1])).toBeLessThan(0.02)); // no pop
+    }
+  });
+
+  it('stopping inside it fades it within GAIT.settle', () => {
+    const [a, b] = pair({ walk: 0.25, stop: true });
+    expect(a[14].ear).toBeLessThan(-0.1);
+    const from = 15 + Math.ceil(GAIT.settle * 60);
+    a.slice(from).forEach((f, i) => { expect(Math.abs(f.ear)).toBe(0); same(f, b[from + i]); });
+  });
+
+  it('reduced motion: no hop, pitch or head, only the ears and the tail', () => {
+    const [a, b] = pair({ reduced: true });
+    a.forEach((f, i) => { expect(f.y).toBe(b[i].y); expect(f.pitch).toBe(b[i].pitch); expect(f.head).toBe(b[i].head); });
+    expect(Math.min(...a.map((f) => f.ear))).toBeCloseTo(-SKIP.ears, 6);
+    expect(a.some((f, i) => Math.abs(f.tail[1] - b[i].tail[1]) > 0.3)).toBe(true);
+  });
+
+  it('the ears go through the one ear writer', () => {
+    const cat = mine('tabby', SEED);
+    drive(cat, { walk: 0.25 });
+    idleLife(cat, 'follow', 200, 2.1, false);
+    expect(cat.userData.earShare.x).toBeLessThan(-0.1);
+    expect(cat.userData.parts.earL.rotation.x - cat.userData.earBase.x).toBeCloseTo(cat.userData.earShare.x, 9);
+  });
+
+  it('a second cat (not her own) and Hagrid are unchanged', () => {
+    for (const mk of [() => make('tabby'), () => mine('hagrid', 1)]) {
+      const cat = mk();
+      for (let k = 0; k < 60; k++) animateCat(cat, 'follow', 100 + k * FPS, k < 30 ? 0 : 2.1, false);
+      expect(cat.userData.trotSkip).toBeUndefined();
+      expect(cat.userData.earShare).toBeUndefined();
+    }
+  });
+
+  // the trigger on its own: she looks at `friend` at t, then startstop records a set-off `wait` s later
+  function setOffOnce(cat, t, { friend = friendAt(0, -2), wait = FPS } = {}) {
+    const ud = cat.userData;
+    ud.gaitClock = { t, ph: 0, last: [0, 0, 0, 0] };
+    ud.greeting = !!friend;
+    ud.headLife = { target: friend };
+    for (let at = t; at < t + wait - 1e-9; at += 0.2) { trotSkip(cat, 'follow', at, 0, false); ud.greeting = false; }
+    ud.startStop = { startAt: t + wait };
+    trotSkip(cat, 'follow', t + wait, 1.4, false);
+    return !!ud.trotSkip.on && ud.trotSkip.at === t + wait;
+  }
+  const calm = (cat, from, to) => { for (let t = from; t < to; t += 0.2) trotSkip(cat, 'follow', t, 0, false); };
+  // one cat for the many-seed rows (building a thousand cats times out on a busy machine): a fresh record, another seed
+  let one = null;
+  const hitFor = (seed, o) => {
+    one ??= mine('tabby');
+    delete one.userData.trotSkip;
+    delete one.userData.startStop; // or the last set-off is still on record
+    one.userData.idleSeed = seed;
+    return setOffOnce(one, 100, o);
+  };
+
+  const yes = () => { for (let s = 1; ; s++) if (hitFor(s)) return s; }; // a coin that says yes at 100 s
+
+  it('skips only toward a friend just looked at, within 0.8 rad of their bearing', () => {
+    expect(setOffOnce(mine('tabby', yes()), 100)).toBe(true);
+    // the same seed and moment, so the coin says yes: only the gate says no
+    expect(setOffOnce(mine('tabby', yes()), 100, { friend: null })).toBe(false);
+    expect(setOffOnce(mine('tabby', yes()), 100, { wait: SKIP.latch + 0.5 })).toBe(false);
+    for (const [off, want] of [[0, true], [0.75, true], [-0.75, true], [0.85, false], [-0.85, false], [Math.PI, false]]) {
+      let hits = 0;
+      for (let seed = 1; seed <= 40; seed++) {
+        hits += hitFor(seed, { friend: friendAt(-2 * Math.sin(off), -2 * Math.cos(off)) }) ? 1 : 0;
+      }
+      expect(hits > 0, `${off} rad`).toBe(want);
+    }
+  });
+
+  it('at most once per look, and never within the cool-down', () => {
+    const cat = mine('tabby', yes());
+    expect(setOffOnce(cat, 100)).toBe(true);
+    calm(cat, 101, 300);
+    cat.userData.startStop = { startAt: 300 }; // another set-off with no new look
+    trotSkip(cat, 'follow', 300, 1.4, false);
+    expect(cat.userData.trotSkip.on).toBe(false);
+    const often = mine('tabby', 3);
+    const times = [];
+    for (let t = 0; t < 3000; t += 10) {
+      if (setOffOnce(often, t)) times.push(t);
+      calm(often, t + 0.2, t + 10);
+    }
+    expect(times.length).toBeGreaterThan(5);
+    times.forEach((t, i) => i && expect(t - times[i - 1]).toBeGreaterThanOrEqual(SKIP.cool - 1e-6));
+  });
+
+  it('a seeded coin: about six set-offs in ten skip', () => {
+    let hits = 0;
+    for (let seed = 1; seed <= 1000; seed++) hits += hitFor(seed) ? 1 : 0;
+    expect(hits).toBeGreaterThan(550);
+    expect(hits).toBeLessThan(650);
   });
 });

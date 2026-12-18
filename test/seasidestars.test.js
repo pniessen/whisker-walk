@@ -54,9 +54,8 @@ describe('the stars of the Seaside', () => {
       w.stand(at.x, at.z + 1.8);
       expect(w.s.errands[kind].cue().take, kind).toBeFalsy();
       expect(w.look(), kind).toBe('star');
-      const before = w.toasts.length;
+      expect(w.s.prompt.data.line, kind).toBe('Finish your job first, then come back for this'); // (on the screen, every time she is by it; E answers in the world too)
       w.press();
-      expect(w.toasts.slice(before), kind).toEqual(['After the job you are doing. ⏳']);
       expect(w.s.errands[kind].state, kind).toBe('idle');
     }
     w.h.w.endWalk();
@@ -96,6 +95,6 @@ describe('the stars of the Seaside', () => {
     const s = { job, prompt: null };
     starPress(s, { x: 0, z: 0 }, (t) => lines.push(t));
     expect(lines).toEqual(['E — pounce!']);
-    expect(s.prompt).toEqual({ kind: 'star', data: { line: 'E — pounce!' } });
+    expect(s.prompt).toEqual({ kind: 'star', data: { line: 'E — pounce!', pounce: true } });
   });
 });

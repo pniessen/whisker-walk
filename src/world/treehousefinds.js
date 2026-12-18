@@ -7,6 +7,7 @@ import { phrase } from '../clanphrases.js';
 import { createFindGlow } from './treehouseparts.js';
 import { TREEHOUSE_FIND_ZONES, TREEHOUSE_FIND_IDS, TREEHOUSE_COLLECTIBLES, TREEHOUSE_FIND_MARKS, HIGH_TOL } from './treehousefindsplan.js';
 import './treehousefindwords.js';
+import { findMarks } from '../cues.js';
 
 export { TREEHOUSE_FIND_IDS };
 
@@ -61,6 +62,7 @@ export function createTreehouseFindsLife({ scene, reducedMotion = false, log, pr
   const spot = { x: 0, y: 0, z: 0, still: 0 };
   const rest = { x: 0, z: 0, set: false };
   let glowLeft = 0;
+  const marks = findMarks(scene, TREEHOUSE_FIND_MARKS, { reduced: reducedMotion, found, log, key: treehouseFindKey });
   return {
     update(dt, t, catPos) {
       const d = dt > 0 ? dt : 0;
@@ -88,9 +90,11 @@ export function createTreehouseFindsLife({ scene, reducedMotion = false, log, pr
         glow.material.opacity = 0.4 * k;
         if (glowLeft <= 0) glow.visible = false;
       }
+      marks?.update(d, catPos);
       void t;
     },
     dispose() {
+      marks?.dispose();
       scene.remove(glow);
       glow.geometry.dispose(); glow.material.dispose();
     },

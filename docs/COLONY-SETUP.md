@@ -2,6 +2,8 @@
 
 The shared colony keeps the stray cats both players have fed in one place online, so each of them sees the other's progress. That needs a few new tables in the game's Supabase database, and this page is how to add them. It takes about five minutes.
 
+> **Newer files, and the order.** This page only covers the colony file and the v7, v8 and v9 files. The database has had more files since (`docs/supabase-v10-limits.sql` to `docs/supabase-v17-report-retention.sql`). The list of every file, in the order to run it, is [`supabase/README.md`](../supabase/README.md) (the copies in `supabase/migrations/` are the source of truth). On a database that already has the v10 limits file, running the colony, v8 or v9 file again puts back older, weaker versions of six functions, so run the v10 file again straight after. A brand-new project should follow `supabase/README.md`, not this page.
+
 ## 1. Why this is needed
 
 The game can't create its own database tables, so you run one file once and the colony can then be shared between the two devices.

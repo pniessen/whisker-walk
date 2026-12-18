@@ -20,3 +20,6 @@ html.still-motion .visit-cel.style-c .visit-cel-bubble { animation: none; }
 html.still-motion .visit-cel { transition: none; }
 /* The same bubble for the device setting, which style.css's rule does not reach. */
 @media (prefers-reduced-motion: reduce) { .visit-cel.style-c .visit-cel-bubble { animation: none; } }
+
+/* New Year sparkle: no animation under reduced motion. */
+html.still-motion .ny-sparkle { animation: none; display: none; }

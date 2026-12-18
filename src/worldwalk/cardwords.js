@@ -13,4 +13,7 @@ export const CARD_LINES = Object.freeze({
   'wwm.story.begun': 'to find',
   'wwm.story.done': 'told',
   'wwm.walks': (/** @type {number} */ n) => (n === 1 ? '1 walk' : `${n} walks`),
+  'wwm.announce.open': (/** @type {string} */ name) => `${name} is open`,
+  'wwm.announce.locked': (/** @type {string} */ name) => `${name} is locked`,
+  'wwm.announce.canopen': (/** @type {string} */ name, /** @type {number | undefined} */ price) => `${name} can open${price !== undefined ? ` for ${price} 🐾` : ''}`,
 });
