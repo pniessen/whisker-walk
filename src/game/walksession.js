@@ -156,6 +156,7 @@ export function buildSession(ambient, areaData, areaId, areaLife, balloons, came
     activeMoment: null,
     prompt: null,
     lastPromptKind: null,
+    answer: null,
     balkedPuddles: new Set(),
     toy, batCount: 0, batReady: true, yarnSpot,
     // seconds the yarn ball has been somewhere no cat can reach (avatar.js)

@@ -1,9 +1,11 @@
 # Split screen, S2: the camera-following systems under two views
 
-S0 drew two views; several per-frame systems still centred on cat one's camera. S2 makes them right with the least code. Default play (no `?split=1`) is unchanged: every new path is behind a second-view flag that stays off, and start-up growth is listed below.
+_Doc checked against 64d064e10 on 2026-12-17._
+
+S0 drew two views; several per-frame systems still centred on cat one's camera. S2 makes them right with the least code. Default play (no `?split=1`) is unchanged: every new path is behind a second-view flag that stays off, and the start-up growth at the time is listed below (the recorded start-up today is 619.16 kB, `test/fixtures/startup-kb.json`).
 
 ## Wiring (done after merging split-s4)
-`splitview.js` lazily imports `splitsys.js` on the first active split frame, calls `sys.beginFrame(session, cams, cats)` once per frame and `sys.beforeView` / `sys.afterView` around each `renderer.render`, only while two views are drawn (not in the shared part of a transition). Cat two's position is `coop.secondPos()`. `tools/verify/split-s2-run.mjs` drives the real game (`--teleport N` puts cat two N m away so the split opens). Merged-build pictures: `tools/verify/split-s2-merged-1920.png`, `split-s2-merged-1280.png`.
+`splitview.js` lazily imports `splitsys.js` on the first active split frame, calls `sys.beginFrame(session, cams, cats)` once per frame and `sys.beforeView` / `sys.afterView` around each `renderer.render`, only while two views are drawn (not in the shared part of a transition). Cat two's position is `coop.secondPos()`. `tools/verify/split-s2-run.mjs` drives the real game (`--teleport N` puts cat two N m away so the split opens; the `--wire` option is now ignored, `splitview.js` wires `splitsys` itself). Merged-build pictures (`tools/verify/split-s2-merged-1920.png`, `split-s2-merged-1280.png`) are gitignored, not in a fresh checkout.
 
 ## Per system
 | system | what S2 does | compromise |
@@ -34,7 +36,7 @@ Dev server, headless Chrome on the M2 Max, 1920x1080, `?rung=0`, vsync and frame
 
 The single shadow pass takes the Neighborhood from 2266 to about 1800 draws and 449k to about 360k triangles; frame time is level within noise. Cat two also casts now: a remote cat joins after the walk's caster sweep, so it never cast a shadow (the S0 "no shadow under Siamese"); `ensureCasters` sweeps it once (the Reef adds its 31 meshes' shadow draws).
 
-Start-up: 678.3 -> 678.83 kB gz (+0.5; `test/lazybuild.test.js` is 0.1 over its 678.73 limit). It is the second-view hooks in ambient, grass and treefade (about 0.15 each); everything else is lazy. The pin needs a +0.6 history entry (scripts/recordstartup.mjs), or the hooks can move behind a lazy wrapper later.
+Start-up at the time: 678.3 -> 678.83 kB gz (+0.5; `test/lazybuild.test.js` was 0.1 over its 678.73 limit). Today the recorded start-up is 619.16 kB with 0.5 slack (`test/fixtures/startup-kb.json`), so these figures are history; the merge re-recorded the pin (a1895b3d8, 678.92). It is the second-view hooks in ambient, grass and treefade (about 0.15 each); everything else is lazy. The pin then needed a re-record (`scripts/recordstartup.mjs`), which the merge did.
 
 ## Tests
-`test/splitcentre.test.js` (pure maths and `createSplitSys` against fakes), `test/splitsystems.test.js` (grass slots, clouds shift, tree fade union, strip streaming, ambient density, rain pose). Pictures: `tools/verify/split-s2-contact.png`; driver `tools/verify/split-s2-run.mjs`.
+`test/splitcentre.test.js` (pure maths and `createSplitSys` against fakes), `test/splitsystems.test.js` (grass slots, clouds shift, tree fade union, strip streaming, ambient density, rain pose). Pictures: `tools/verify/split-s2-contact.png` (gitignored); driver `tools/verify/split-s2-run.mjs`.

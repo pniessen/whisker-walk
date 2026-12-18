@@ -1,6 +1,6 @@
 // =============================================================================
 // PLACE JOBS, THE GORGE: THE ECHO, THE GLITTER AND THE TOY (lazy jobs chunk only). Plain recipe data, no words but the premise and the finish. The Gorge is a canon territory: the premise names the young cat's rank
-// through the word set in use (jobwords.js), the finish says "home"; both read the same in every word set.
+// through the word set in use (gorgejobs.js), the finish says "home"; both read the same in every word set.
 //   gorge-echo  A young cat is lost in the caves   listen (a cat of the clan comes down to meet her in the Narrows, calls, trots across the stream and waits), search (three caves; a mew
 //                                                  echoes from the right one, by the job seed), lead (the young cat follows her out, up the legs to the ledge, where the clan cat waits)
 //   gorge-glitter Something glitters in the cave   listen (a chime from the Glitter Cave; lit pads show the way up), repeat (three crystals), reach (the gold-flecked stone)

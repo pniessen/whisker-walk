@@ -9,8 +9,12 @@ import { drawWing } from './treehousewingparts.js';
 import { createWing } from './treehousewinglive.js';
 import { createTreeErrandLive } from './treehousejoblive.js';
 import { drawCatPlaces } from './treehousecatparts.js';
+import { createFest } from './treehousefest.js';
 
+// The seasons, festivals and surprises (beauty pass 11, treehousefest.js, with its nook, eve, folk and villagers) are made by the critters once a walk. They live here, not in the story
+// stage, because the story stage was at its size ceiling (2026-12-17): the critters reach them through ST.festival, and this stage is always loaded with the story stage.
 Object.assign(ST, {
+  festival: Object.freeze({ create: createFest }),
   branches: Object.freeze({
     finds: Object.freeze({ collectibles: treehouseCollectibles, life: createTreehouseFindsLife }),
     colliders: wingColliders,

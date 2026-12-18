@@ -19,12 +19,10 @@ Counts are per test file; a file with several pins takes its dominant category. 
 
 ## Counts
 
-- (These counts are from the pass that wrote this page. On 2026-12-05 it was 299 files of 1,314 in test/; the categories below were not recounted.)
-- Test files that read source/doc text at all: **312** (of 1075 files in test/; 60 use `readSource`, 282 use raw `readFileSync`, 254 use only raw `readFileSync`)
-- **A (candidate)**: 62 files
-- **B** (static guard, keep): 92 files
-- **C** (wiring in big closures, keep on `readSource`): 146 files
-- other (CSS / HTML / SQL / docs text pins, not JS source): 12 files
+- (Re-measured 2026-12-17 on `main` at `674965124`, the way the section above describes: every `test/*.test.js` scanned for `readSource(`, `readHome(` and `readFileSync(`. `docs/reviews/2026-12-17-pin-tests-doc.md` has the method. The A/B/C split below is NOT re-measured: no script exists any more, it is the table's own tally, and the table is out of date.)
+- Test files that read source/doc text at all: **387** (of 1,308 files in test/; 186 use `readSource` or `readHome`, 256 use raw `readFileSync`, 201 use only raw `readFileSync`). The 2026-12-05 pass had 299 of 1,314; the 2026-12-10 review 385 of 1,246.
+- Per-file table, as last written (297 rows, 26 rows name files that no longer exist after folds): **A (candidate)** 62, **B** (static guard, keep) 77, **C** (wiring in big closures, keep on `readSource`) 146, other (CSS / HTML / SQL / docs text pins, not JS source) 12. The 2026-12-10 header said B 92 and a total of 312; the table itself never held that many. About 150 reading tests have no row.
+- Multi-line annotations (CLAUDE.md: annotate on one line): 217 of 2,185 `src/` files hold a multi-line tagged JSDoc block (`/**` newline `* @type`). `readSource` leaves such a block untouched, so a pin on text inside one is stable, not broken; no pin test is known to fail on one. Tests naming such a file: at most 121 (a path match, so an upper bound).
 - Pins converted to behaviour tests in this pass: **9** (plus 2 in the A1 batch) (details in the "Converted" section).
 
 ## Converted in P2-9
@@ -155,6 +153,7 @@ Every raw `readFileSync(<literal src/...js path>, 'utf8')` (plain path, `new URL
 | crystalwing.test.js | climbing.js, crystalmission.js, events.js, goldmice.js ...(+8) | forbidden text / purity | B | 0 | 3 | 0 | 2 |  |
 | crystalworld.test.js | camzoom.js, gateways.js, goldmice.js, ground.js ...(+9) + computed | forbidden text / purity | C | 0 | 2 | 0 | 2 |  |
 | crystalx0.test.js | catmerge.js, clanphrases.js, colony.js, crystalpages.js ...(+13) | exact text/shape of code; forbidden text / purity | A (candidate) | 0 | 1 | 3 | 3 |  |
+| cuedeco.test.js | secrets.js, fairpals.js ...(+25) + every src module (scan) | exact text/shape of code; forbidden text / purity | B | 3 | 0 | 2 | 0 | the four-point star scan (slice 4a, class B): no module outside cuemarks/cuesigns/cuetier builds an eight-step quarter-turn star, except the listed `jobs/sparkle.js` (ratchet: the list may only shrink) |
 | customcats.test.js | cat/brain.js, customcats.js, progression.js, ui/dressingroom.js + computed | forbidden text / purity | B | 0 | 1 | 0 | 1 |  |
 | daylight.test.js | game/composer.js, game/walk.js, ground.js, weather.js ...(+1) | exact text/shape of code | C | 1 | 0 | 1 | 0 |  |
 | dencats.test.js | cat/model.js, den.js, dencats.js | text facts | B | 0 | 1 | 0 | 0 |  |

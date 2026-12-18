@@ -104,6 +104,8 @@ Passes that are **BLOCKED** are listed in section 4 and ranked last. Re-rank aft
 
 ## 4. Measured headroom (all areas) and the BLOCKED list
 
+**2026-12-18 note:** `npm run headroom` reads start-up 620.2 of 720, Moon stage A 53.2, Reef stage A 46.9, Fair 74.3 of 110, Greenhouse 107.2 of 110 (tight), Crystal all stages 120.1 of 122 (tight); see `docs/reviews/2026-12-18-beauty-backlog-doc.md`.
+
 **2026-12-11 note:** `npm run headroom` now reads start-up 614.4 of 720, Moon stage A 52.7 of 65, Reef stage A 46.8 of 65 and Fair 74.2 of 110, so the Moon, Reef and Fair BLOCKED entries below are no longer blocked by size; see `docs/reviews/2026-12-11-beauty-backlog-doc.md`. The table itself is still the 2026-11-26 figures.
 
 kB gzipped, from `npm run build` on main 1b51b9e2 (2026-11-26). Meshes, casters, triangles: each area built through the `test/budget.test.js` counting function (`meshes/ceiling`, `casters/ceiling`, `triangles/ceiling`), measured today with a one-off copy of the test. The ceilings in the test rows are "measured +12%" rules, so a row can be re-pinned on purpose when a pass needs it.
@@ -165,7 +167,7 @@ Sparseness columns are estimates: triangles and meshes per 1000 m2 from the tabl
   - ~~**PRK-1** (H/S, 3.0): flower beds and meadow clumps.~~ Done 2026-11-27 in the Park beauty round (`parkbeauty.js`, commit 7a16e9e7): beds round the fountain and wildflower clumps in the north meadow.
   - **PRK-2** (M/S, 2.0): dappled light pools under trees. Brief: merged noCast soft quads under the 10 biggest canopies (leaf-light blobs as Greenhouse round 4 did); static; LOW drops. +1 mesh.
   - ~~**PRK-3**~~ (done 2026-12-09, `parkglint.js`) (M/S, 2.0): pond/fountain sparkle: a small additive glint mesh with a time-scrolled alpha, frozen under reduced motion. +1 mesh. Built as 50 two-triangle diamonds (+100 triangles); the Park is now 17 triangles under its 40k row with the most holiday decor on, so the next Park pass must re-pin that row.
-  - **PRK-4** (M/S, 2.0): picnic blanket, kite and dropped-hat story props on the lawn (one merged mesh). +1 mesh.
+  - ~~**PRK-4**~~ (done 2026-12-11, redone 2026-12-17 as `parkpicnic.js`) (M/S, 2.0): picnic blanket, kite and dropped-hat story props on the lawn (one merged mesh). +1 mesh.
 
 ### Docks
 - (a) Done: `2026-11-02-polish-docks.md`, `2026-11-06-polish-docks2.md`, `2026-11-08-polish-quayside.md`, `src/world/docksdressing.js`, `warehouselook.js`.
@@ -204,7 +206,7 @@ Sparseness columns are estimates: triangles and meshes per 1000 m2 from the tabl
   - **FRM-1** (H/S, 3.0): crop-row colour variation and field-edge wildflowers (vertex colour on the wheat mesh, 0 meshes; flower dots in one existing bucket).
   - **FRM-2** (M/S, 2.0): dusk window glows and lantern pools (1 shared material plus +1 noCast mesh).
   - **FRM-3** (M/S, 2.0): ground wear: tractor tracks, mud puddles and hay scatter as vertex colour (0 meshes).
-  - **FRM-4** (M/S, 2.0): chimney smoke puffs (Done: `farmsmoke.js`) and a spinning weathervane (frozen under reduced motion; still to do).
+  - ~~**FRM-4**~~ (M/S, 2.0): chimney smoke puffs (done: `farmsmoke.js`) and a spinning weathervane (done 2026-12-11, `b2c48e28f`, `farmvane.js`).
 
 ### Fairground (BLOCKED until staged)
 - (a) Done: fair beauty round one `cf42c9e6`, `922b2e58`, round two `df315e4f`, `4fa2e3b9`, `1b9c6dce`, merge `add33075`; fair polish merge `7c4f291f`.
@@ -249,7 +251,7 @@ Sparseness columns are estimates: triangles and meshes per 1000 m2 from the tabl
 - (d)
   - ~~**LGT-1** (H/S, 3.0): sea sparkle path under the sun and whitecaps.~~ Done 2026-12-05 (section 8).
   - **LGT-2** (M/S, 2.0): sea-thrift clumps and wind-bent grass (instanced, `wind.js`).
-  - **LGT-3** (M/S, 2.0): beam dust and fog-bell mist at dusk (additive cone; frozen under reduced motion).
+  - **LGT-3** (M/S, 2.0; beam dust done 2026-12-11, `65b411174`, `lighthousedetail38.js`; fog-bell mist still open): beam dust and fog-bell mist at dusk (additive cone; frozen under reduced motion).
   - **LGT-4** (M/S, 2.0): far fishing boats and lit buoys (one merged mesh, 3 boats).
 
 ### Greenhouse
@@ -312,7 +314,7 @@ Sparseness columns are estimates: triangles and meshes per 1000 m2 from the tabl
   - **GRG-2** (M/S, 2.0): hanging ferns and vines in crevices (instanced, under 3k triangles).
   - **GRG-3** (M/S, 2.0): light pools through cave mouths.
   - **CMP-1** (H/S, 3.0): camp fire glow pool and drifting sparks (shared `camp.js`; one pass for all five territories; sparks Points, frozen under reduced motion).
-  - **CMP-2** (M/S, 2.0): nest bedding variety (moss, feathers, pelts) in the existing camp bucket.
+  - **CMP-2** (M/S, 2.0; **built but switched off**: `NEST_BEDDING_ON = false` in `campbedding.js`, the faces wind the wrong way, `c1e7dfa80`): nest bedding variety (moss, feathers, pelts) in the existing camp bucket.
 
 ### Global (shared files, check idle rule)
 - **G-1** (H/M, 1.5): water sparkle shader for all water (`src/render/water.js`, `waterdress.js`). Start-up chunk has 59 kB headroom (661.0 of 720). Conflicts with any area pass touching water files.
@@ -374,8 +376,12 @@ Rows below were added on 2026-12-11 from the review `docs/reviews/2026-12-11-bea
 | 2026-12-11 | ~~MKT-3~~ | #1235 (`a5f470d39`) | market, see PR | Awnings that are not all plain stripes (`marketawnings.js`), net zero triangles; hand-painted sign boards not part of it |
 | 2026-12-11 | ~~G-2~~ (River only) | #1215 (`03b23847d`) | river, see PR | Cloud shadows over the marsh ground; the other open areas still have none |
 | 2026-12-11 | ~~FRM-4~~ (smoke only) | #1300 (`8b9202c74`) | farm, see PR | Smoke curls from the farmhouse chimney (`farmsmoke.js`); the weathervane is still open |
+| 2026-12-11 | ~~FRM-4~~ (weathervane) | #1421 (`b2c48e28f`) | farm, see PR | A weathervane turns on the barn roof (`farmvane.js`); FRM-4 is now done |
+| 2026-12-11 | ~~MON-4~~ | #1270 (`7fc91dae1`) | moon launch stage, see PR | Scorch ring, blast streaks and a heat shimmer at the pad (`moonlaunchscorch.js`) |
+| 2026-12-11 | ~~LGT-3~~ (beam dust only) | #1428 (`65b411174`) | lighthouse, see PR | Dust motes in the lamp's beam on clear nights (`lighthousedetail38.js`); fog-bell mist not built |
+| 2026-12-11 / 12-17 | ~~PRK-4~~ | #1429 (`be5ac5eae`, `549cf8008`) | park, see PR | Picnic blanket, basket and kite on the lawn (`parkpicnic.js`) |
 | 2026-12-11 | no id | #1304, #1288, #1143, #1170 | see PRs | Docks net and float colours; Fair balloon sway; Seaside rounded gull; Venice passes 1 to 3 |
 
-Open on 2026-12-11: MON-4 (#1270) and WDS-2 (#765) are open pull requests, not merged.
+Open on 2026-12-18: WDS-2 (#765, open since 2026-12-10) is an open pull request, not merged. MON-4 (#1270) merged 2026-12-11. Review: `docs/reviews/2026-12-18-beauty-backlog-doc.md`.
 
 Past rounds before this file are listed under each area in section 5.

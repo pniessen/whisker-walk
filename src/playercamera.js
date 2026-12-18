@@ -31,7 +31,7 @@ const FLOAT_CAM = Object.freeze({ dist: 4.0, follow: 0.6 });
 const CAVE_IN_RATE = 3;
 const CAVE_OUT_RATE = 1.5;
 
-export function createCameraRig(camera) {
+export function createCameraRig(/** @type {THREE.Camera} */ camera) {
   // The cat and the ground of the frame being placed (update sets them first); camGround is what the camera keeps out of.
   let avatar = /** @type {THREE.Object3D} */ (/** @type {unknown} */ (null));
   let ground = FLAT_GROUND;
@@ -61,6 +61,7 @@ export function createCameraRig(camera) {
   // reducedMotion and walk start (snapPull) take the target as-is.
   // The pull is a fraction: it never leaves [0, 1], and the caps divide by a
   // distance of at least MIN_CAM_DIST (both are no-ops for every legal view).
+  /** @param {number} cur @param {number} target @param {number} dt @param {number} dist */
   function stepPull(cur, target, dt, dist) {
     if (reducedMotion || snapPull) {
       snapPull = false;
@@ -95,6 +96,7 @@ export function createCameraRig(camera) {
   const rockLook = new THREE.Vector3();
   const rockWant = new THREE.Vector3();
   const rockTarget = new THREE.Vector3();
+  /** @param {number} cur @param {number} target @param {number} dt @param {number} dist */
   function stepRock(cur, target, dt, dist) {
     if (reducedMotion || snapRock) {
       snapRock = false;
@@ -114,6 +116,7 @@ export function createCameraRig(camera) {
   // on the look-to-wanted segment at the rock fraction, then keeps it
   // MIN_CAMERA_Y above the ground under it and CAM_CEIL_CLEAR below any
   // ceiling (validateGround keeps those two from crossing). Allocates nothing.
+  /** @param {number} dt */
   function placeCameraOnGround(dt) {
     rockLook.copy(/** @type {THREE.Object3D} */ (avatar).position);
     rockLook.y += CAT_LOOK_Y + camLift;
@@ -175,6 +178,7 @@ export function createCameraRig(camera) {
   let caveBlend = 0;
   let caveHold = 0;
   let snapCave = true;
+  /** @param {number} dt @param {number} full */
   function stepCaveBlend(dt, full) {
     const p = /** @type {THREE.Object3D} */ (avatar).position;
     const target = underCeiling(ground, p.x, p.y, p.z) ? 1 : 0;
@@ -194,6 +198,7 @@ export function createCameraRig(camera) {
     return Math.max(target, caveBlend - rate * dt);
   }
   // Writes the cave view into camView (raised ground only).
+  /** @param {number} dt */
   function applyCaveView(dt) {
     const d = camView.dist;
     const h = camView.height;
@@ -204,10 +209,10 @@ export function createCameraRig(camera) {
 
   const rig = {
     // The walk's ground is also the camera's, until the area hands it its own (setCameraGround, which holds only until the next setGround or reset).
-    setGround(g) {
+    setGround(/** @type {typeof FLAT_GROUND} */ g) {
       camGround = g;
     },
-    setCameraGround(g, walkGround) {
+    setCameraGround(/** @type {typeof FLAT_GROUND | null | undefined} */ g, /** @type {typeof FLAT_GROUND} */ walkGround) {
       camGround = g || walkGround;
     },
     // A new walk: the camera's ground, the rock pull and the cave view go back to their starts. The zoom step stays (walk.js sets it at every walk start).
@@ -225,7 +230,7 @@ export function createCameraRig(camera) {
       // Camera zoom step (camzoom.js). `instant` skips the ease — walk start
       // uses it so a walk never opens with the camera gliding out. Under
       // reducedMotion every change is instant.
-      setCameraZoom(step, /** @type {{ instant?: boolean }} */ { instant = false } = {}) {
+      setCameraZoom(/** @type {number} */ step, /** @type {{ instant?: boolean }} */ { instant = false } = {}) {
         camTarget = clampZoomStep(step);
         if (instant || reducedMotion) {
           camLevel = camTarget;
@@ -234,7 +239,7 @@ export function createCameraRig(camera) {
           snapCave = true;
         }
       },
-      setReducedMotion(v) {
+      setReducedMotion(/** @type {unknown} */ v) {
         reducedMotion = !!v;
       },
       // The step the camera is easing toward, and where it is now. Read by
@@ -256,6 +261,7 @@ export function createCameraRig(camera) {
     },
     // The camera's half of the player's frame: eases the zoom, pulls the camera in off walls, follows the float and the drawn cat,
     // and (raised ground) clears rock and ceilings. `floatCfg`/`floatLift` are the Reef's float; `climbOff` is the climb arc's render offset.
+    /** @param {THREE.Object3D} av @param {typeof FLAT_GROUND} gr @param {number} dt @param {number} yaw @param {number} pitch @param {unknown} floatCfg @param {number} floatLift @param {import('./types/render.js').XZ & { y: number }} climbOff @param {import('./types/render.js').Disc[]} colliders @param {import('./types/render.js').Bounds | null} bounds */
     update(av, gr, dt, yaw, pitch, floatCfg, floatLift, climbOff, colliders, bounds) {
       avatar = av;
       ground = gr;
