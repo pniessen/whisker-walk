@@ -1,6 +1,6 @@
 # Should the iPad's walk screen get the phone's trim? Measured, with before/after mock-ups
 
-Status: measurement in progress, 2026-12-17.
+Status: measurement NOT finished (reviewed 2026-12-18, `docs/reviews/2026-12-18-tablet-walk-trim-spec.md`). Measured: nothing new; the "now" numbers (Reef 18.8%, Neighborhood 14.3%, steady 8.1% and 9.1% at 820x1180) are copied from `docs/phone-hud-proposal.md` (2026-12-06), and the mock-up selectors all still exist in `src/`. Open: the light-trim results are forecasts (and 10-11% looks out of reach with a 15% card), 1180x820 was never run, the named pictures and `light.css` are not in the repo, and the owner's questions below are undecided.
 
 The ask: `docs/phone-hud-proposal.md` asked if the iPad should get the same trim rules as the phone's walk screen. The original proposal measured the iPad at 820x1180 (Reef start 18.8%, Neighborhood start 14.3%) but did not propose rules for it. This page re-measures today's `main` on tablets at key moments, tests a light trim (one-voice-at-a-time messaging), and gives a recommendation.
 
