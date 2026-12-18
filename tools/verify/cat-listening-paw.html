@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Cat listening-paw strips</title>
+<!-- The listening paw (cat/listenpaw.js): SPAN seconds of a job's notice cue, `frames` equal steps, each view before and after.
+     The real buildCat() posed by the real animateCat(), her head and ears aimed by aimNotice and aimEars as game/avatar.js does,
+     then listenPaw. Copy of cat-askpet.html.
+     URL params:
+       frames=6            frames across the 4 s
+       views=side,three    side = from the cat's right, three = 3/4 front-right
+       pose=follow         follow (standing) or requestPet (sitting)
+       breed=tabby
+       seed=               the cat's idle seed (default: the first whose first cue lifts the paw)
+       cue=3               s the cue stays on (a job's perk is 1.2 to 1.5)
+       side=1              the sound is to her left (1) or right (-1)
+     window.__ready is true after the first draw. -->
+<style>
+  html, body { margin: 0; background: #d9dce0; font: 12px/1.3 system-ui, sans-serif; color: #222; overflow: hidden; }
+  canvas { position: fixed; left: 0; top: 0; }
+</style>
+</head>
+<body>
+<script type="module">
+  import * as THREE from 'three';
+  import { buildCat } from '/src/cat/model.js';
+  import { animateCat } from '/src/cat/animator.js';
+  import { aimNotice } from '/src/cat/headaim.js';
+  import { aimEars } from '/src/cat/earaim.js';
+  import { listenPaw, LISTEN } from '/src/cat/listenpaw.js';
+  import { rnd } from '/src/cat/idlelife.js';
+  import { SALTS } from '/src/cat/salts.js';
+
+  const params = new URLSearchParams(location.search);
+  const frames = Math.max(2, Number(params.get('frames') ?? 6) | 0);
+  const views = (params.get('views') || 'side,three').split(',').filter(Boolean);
+  const pose = params.get('pose') || 'follow';
+  const breed = params.get('breed') || 'tabby';
+  const CUE = Number(params.get('cue') ?? 3), SPAN = 4, DT = 1 / 60, T0 = 10;
+  const sideOf = Number(params.get('side') ?? -1);
+  let SEED = Number(params.get('seed') ?? 0);
+  if (!SEED) for (SEED = 1; rnd(SEED, SALTS.listenPaw, 2) >= LISTEN.p; SEED++);
+
+  const CW = 260, CH = 230, HEAD = 26, LEFT = 100;
+  const rows = [];
+  for (const v of views) for (const label of ['before', 'after']) rows.push({ view: v, label });
+  const W = LEFT + frames * CW, H = HEAD + rows.length * CH;
+
+  const gl = document.createElement('canvas');
+  const ov = document.createElement('canvas');
+  document.body.append(gl, ov);
+  gl.width = ov.width = W; gl.height = ov.height = H;
+  gl.style.width = ov.style.width = `${W}px`; gl.style.height = ov.style.height = `${H}px`;
+  const renderer = new THREE.WebGLRenderer({ canvas: gl, antialias: true, preserveDrawingBuffer: true });
+  renderer.setPixelRatio(1);
+  renderer.setSize(W, H, false);
+  renderer.setScissorTest(true);
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0xd9dce0);
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x8a8f99, 1.1));
+  const sun = new THREE.DirectionalLight(0xffffff, 1.6); sun.position.set(2, 4, -3); scene.add(sun);
+  const fill = new THREE.DirectionalLight(0xffffff, 0.5); fill.position.set(-3, 2, 4); scene.add(fill);
+
+  const cv = document.createElement('canvas'); cv.width = cv.height = 64;
+  const cx = cv.getContext('2d');
+  cx.fillStyle = '#eceef0'; cx.fillRect(0, 0, 64, 64);
+  cx.fillStyle = '#cfd3d8'; cx.fillRect(0, 0, 32, 32); cx.fillRect(32, 32, 32, 32);
+  const tex = new THREE.CanvasTexture(cv);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.repeat.set(40, 40); tex.colorSpace = THREE.SRGBColorSpace;
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(20, 20), new THREE.MeshBasicMaterial({ map: tex }));
+  ground.rotation.x = -Math.PI / 2;
+  scene.add(ground);
+
+  const camera = new THREE.PerspectiveCamera(22, CW / CH, 0.05, 50);
+  const target = new THREE.Vector3(0, 0.34, -0.1);
+  const DIRS = { side: [sideOf > 0 ? -1 : 1, 0.08, 0], three: [sideOf > 0 ? -0.65 : 0.65, 0.25, -0.75] };
+  // the sound: ahead of her and to one side
+  const sound = { x: -sideOf * 1.2, y: 0.5, z: -2 };
+
+  function draw() {
+    const ctx = ov.getContext('2d');
+    ctx.clearRect(0, 0, W, H);
+    renderer.setViewport(0, 0, W, H); renderer.setScissor(0, 0, W, H);
+    renderer.setClearColor(0xffffff); renderer.clear();
+    rows.forEach((row, ri) => {
+      const cat = buildCat(breed);
+      cat.userData.idleSeed = SEED;
+      cat.userData.walkOf = () => ({});
+      scene.add(cat);
+      let f = 0;
+      const steps = Math.round(SPAN / DT);
+      for (let i = 0; i <= steps; i++) {
+        const t = T0 + i * DT, on = i * DT < CUE;
+        animateCat(cat, pose, t, 0, false);
+        const w = aimNotice(cat, on ? sound : null, DT, 0, { kind: 'perk', pose });
+        aimEars(cat, cat.userData.noticeAim?.at, w);
+        if (row.label === 'after') listenPaw(cat, pose, t, 0, false);
+        if (i !== Math.round((f / (frames - 1)) * steps)) continue;
+        cat.updateMatrixWorld(true);
+        const dir = new THREE.Vector3(...DIRS[row.view]).normalize();
+        camera.position.copy(target).addScaledVector(dir, 3.3);
+        camera.lookAt(target);
+        camera.updateProjectionMatrix();
+        const x = LEFT + f * CW, yTop = HEAD + ri * CH;
+        const y = H - yTop - CH;
+        renderer.setViewport(x, y, CW, CH); renderer.setScissor(x, y, CW, CH);
+        renderer.render(scene, camera);
+        ctx.fillStyle = '#333'; ctx.font = '11px system-ui';
+        ctx.fillText(`${f + 1}  ${(i * DT).toFixed(1)} s${on ? '  (cue on)' : ''}`, x + 4, yTop + 13);
+        f++;
+      }
+      scene.remove(cat);
+      ctx.fillStyle = '#222'; ctx.font = 'bold 12px system-ui';
+      ctx.fillText(row.label, 6, HEAD + ri * CH + CH / 2 - 6);
+      ctx.font = '12px system-ui';
+      ctx.fillText(`${breed}, ${row.view}`, 6, HEAD + ri * CH + CH / 2 + 10);
+    });
+    ctx.fillStyle = '#111'; ctx.font = 'bold 14px system-ui';
+    ctx.fillText(`The listening paw, ${pose}: a ${CUE} s cue, ${SPAN} s, ${frames} frames`, 6, 18);
+  }
+  draw();
+  window.__ready = true;
+</script>
+</body>
+</html>

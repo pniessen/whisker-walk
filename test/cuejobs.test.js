@@ -8,7 +8,7 @@ import { makeDom, makeRig } from './helpers/joblive.js';
 import { createPeopleKit } from '../src/people/index.js';
 import { setCuesForced } from '../src/cues.js';
 import { WAITS } from '../src/cueladder.js';
-import { burst, BURST_SECONDS } from '../src/cuemarks.js';
+import { burst, BURST_SECONDS } from '../src/cuesigns.js';
 stubCanvasDocument();
 const { JOB_PLACES } = await import('../src/jobs/jobflag.js');
 const { loadPlace, loadCueKit, jobCueKit, RECIPES_BY_PLACE } = await import('../src/jobs/places/registry.js');
@@ -127,7 +127,8 @@ describe('what is asked every frame', () => {
       for (let i = 0; i < 6000; i++) job.update(1 / 60, session.cat.position, false); // 110 s under the card: no head turn
       expect(session.notice).toBeNull();
       expect(looks).toBeGreaterThan(0);
-      expect(looks).toBeLessThan(6600 / 10);
+      expect(looks).toBeLessThanOrEqual(110 * 4 + 1); // 110 s, one look per CARD_LOOK (0.25 s, cuejob.js)
+      expect(looks).toBeGreaterThanOrEqual(110 * 4 * 0.9); // (float steps may stretch a wait by a frame)
       up = false;
       for (let i = 0; i < 25 * 60; i++) job.update(1 / 60, session.cat.position, false);
       expect(session.notice).not.toBeNull();

@@ -11,7 +11,6 @@ import { BUD, BY_BUD, START, WAYS, CAN_AT, FLUFFS, R } from './spots.js';
 import { STEP, dayStamp, moonDayAlways, stageDue, cleanBit, fluffBit, trip, softly, bloomStep, MOVING } from './rules.js';
 import { createGlimpse } from '../park/glimpse.js';
 import { bloomCue } from './cue.js';
-import { cuesOn } from '../../cues.js';
 
 /** @typedef {import('../../types/placestory.js').StoryHost} StoryHost */
 /** @typedef {{ x: number, z: number }} Pt */
@@ -41,7 +40,7 @@ export function start(host) {
   const rec0 = host.record();
   let no = stageDue(rec0, today, moonDayAlways());
   const open = no >= 0;
-  const cued = cuesOn();
+  const cued = host.marks;
   let sloshed = false, spilled = false, clock = 0, glimpsed = false, napped = 0, chimed = false, trips = 0;
   let lift = 0, bloom = 0;
   let step = host.step(), done = host.isDone(); // (kept: each read of the record is a fresh copy, and only complete() moves them)

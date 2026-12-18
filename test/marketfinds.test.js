@@ -1,6 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import { createProgression, JOURNAL_TYPES } from '../src/progression.js';
 import { CRITTER_INFO, renderJournalHtml } from '../src/journal.js';
+import { escapeHtml } from '../src/escapehtml.js';
 import { createDiscoveryLog, AWARDS } from '../src/discoveries.js';
 import { bus } from '../src/events.js';
 import { discoveryText } from '../src/ui/hud.js';
@@ -46,8 +47,8 @@ describe('the Market Square journal pages', () => {
     }
     const html = renderJournalHtml({}, 0, 39);
     for (const id of MARKET_FIND_IDS) {
-      expect(html).toContain(PAGES[id][1]);
-      expect(html).not.toContain(PAGES[id][0]);
+      expect(html).toContain(escapeHtml(PAGES[id][1])); // the page escapes its words: an apostrophe is &#39;
+      expect(html).not.toContain(escapeHtml(PAGES[id][0]));
     }
   });
 

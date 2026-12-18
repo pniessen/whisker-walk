@@ -1,6 +1,6 @@
-// Skyreach, slice 1 (the glide prototype, behind ?skyreach=1 only): two cloud islands to WALK, a soft sea of clouds far below, and the sky.
-// Its plan is skyreachplan.js (pure data the never-stuck sweep reads); this file draws it; the glide is skyglide.js (rules) and skyglidelive.js (the walk's hook). Nothing is saved,
-// and no catalog row, map circle or gate offers the place.
+// Skyreach (the glide prototype, behind ?skyreach=1 only): two cloud islands to walk, a soft sea of clouds far below, and the sky.
+// Its plan is skyreachplan.js (pure data the never-stuck sweep reads); this file draws the still scenery; what moves and what can be used is skyreachlife.js
+// (its meshes: skyreachparts.js), the glide is skyglide.js (rules) and skyglidelive.js (the walk's hook). Nothing is saved, and no catalog row, map circle or gate offers the place.
 //
 // THE LOOK. Flat grass on each island, a short packed-earth path to the updraft pad, a pale disc for each pad, and a rim of soft cloud puffs
 // all the way round (the rim is also the collider: no edge, no drop). Under each island a pale cloud body tapers away; below everything one
@@ -11,84 +11,71 @@ import * as b from './builder.js';
 import { litMaterial } from '../render/materials.js';
 import * as P from './skyreachplan.js';
 import { createGlideLive } from './skyglidelive.js';
+import { createSkyreachLife } from './skyreachlife.js';
+import { archGeometry, cushionPuffs } from './skyreachparts.js';
 
 const SKY = { top: 0x7fb4e8, horizon: 0xf6ead0 }; // a bright morning, warm at the horizon
 const SKY_DUSK = { top: 0x4a4478, horizon: 0xe0a080 };
 const GRASS = 0x79ad57;
 const CLOUD = 0xfbf8f2;
+const RIM = 0xe6ebf5; // the near clouds and the pads are a shade down, or the cat washes out against them
 const CLOUD_SHADE = 0xdfe6f0;
-const PAD = 0xe9f4ff;
+const PAD = 0x9fd0f2;
 const EARTH = 0xb69a74;
+const WOOD = 0x9a7552;
 
 // Cloud stuff glows a little by itself, so a cloud's underside is pale too, never a dark grey belly.
-const glow = (/** @type {THREE.ColorRepresentation} */ color) => litMaterial(color, { roughness: 1, emissive: color, emissiveIntensity: 0.45 });
+const glow = (/** @type {THREE.ColorRepresentation} */ color, intensity = 0.45) => litMaterial(color, { roughness: 1, emissive: color, emissiveIntensity: intensity });
 
-/** One merged mesh of squashed puffs. @param {{ x: number, y: number, z: number, r: number, sy?: number }[]} puffs @param {THREE.ColorRepresentation} color @param {string} name */
-function puffMesh(puffs, color, name) {
-  const geos = puffs.map((p) => {
-    const g = new THREE.SphereGeometry(1, 7, 5);
-    g.scale(p.r, p.r * (p.sy ?? 0.8), p.r);
-    g.translate(p.x, p.y, p.z);
-    return g;
-  });
-  const m = new THREE.Mesh(mergeGeometries(geos, false), glow(color));
+/** Add a mesh that casts no shadow. @param {THREE.Scene} scene @param {THREE.BufferGeometry} geo @param {THREE.Material} mat @param {string} name */
+function still(scene, geo, mat, name) {
+  const m = new THREE.Mesh(geo, mat);
   m.name = name;
   m.userData.noCast = true;
+  scene.add(m);
   return m;
 }
 
-/** An island's grass, its cloud underside and its rim. @param {THREE.Scene} scene @param {P.Island} isl */
-function island(scene, isl) {
-  const top = new THREE.Mesh(new THREE.CircleGeometry(1, 36), litMaterial(GRASS, { roughness: 1 }));
-  top.rotation.x = -Math.PI / 2;
-  top.scale.set(isl.rx, isl.rz, 1);
-  top.position.set(isl.x, 0, isl.z);
-  top.name = `skyreach:grass-${isl.id}`;
-  top.userData.ground = true;
-  top.userData.noCast = true;
-  scene.add(top);
-  // the cloud body under it: an inverted cone, opened at the top, never seen from above
-  const body = new THREE.Mesh(new THREE.ConeGeometry(1, 1, 16, 1, true), glow(CLOUD_SHADE));
-  body.rotation.x = Math.PI;
-  body.scale.set(isl.rx * 0.98, 7, isl.rz * 0.98);
-  body.position.set(isl.x, -3.5, isl.z);
-  body.name = `skyreach:body-${isl.id}`;
-  body.userData.noCast = true;
-  scene.add(body);
+/** One merged geometry of squashed puffs, `seg` sides round. @param {{ x: number, y: number, z: number, r: number, sy?: number }[]} puffs @param {number} seg */
+function puffGeometry(puffs, seg) {
+  return mergeGeometries(puffs.map((p) => {
+    const g = new THREE.SphereGeometry(1, seg, 4);
+    g.scale(p.r, p.r * (p.sy ?? 0.8), p.r);
+    g.translate(p.x, p.y, p.z);
+    return g;
+  }), false);
+}
+
+/** The islands: both grass tops in one mesh, both cloud bellies in one, both rims in one. @param {THREE.Scene} scene */
+function islands(scene) {
+  const tops = P.ISLANDS.map((isl) => new THREE.CircleGeometry(1, 36).rotateX(-Math.PI / 2).scale(isl.rx, 1, isl.rz).translate(isl.x, 0, isl.z));
+  still(scene, mergeGeometries(tops, false), litMaterial(GRASS, { roughness: 1 }), 'skyreach:grass').userData.ground = true;
+  // the cloud body under each: an inverted cone, opened at the top, never seen from above
+  const bodies = P.ISLANDS.map((isl) => new THREE.ConeGeometry(1, 1, 16, 1, true).rotateX(Math.PI).scale(isl.rx * 0.98, 7, isl.rz * 0.98).translate(isl.x, -3.5, isl.z));
+  still(scene, mergeGeometries(bodies, false), glow(CLOUD_SHADE), 'skyreach:bodies');
   // the rim: every second collider puff is drawn, bigger and softer, over the ring the colliders make
-  const rim = P.rimPuffs(isl).filter((_, i) => i % 2 === 0).map((p, i) => ({ x: p.x, y: 0.15 + (i % 3) * 0.06, z: p.z, r: 1.0 + (i % 4) * 0.1 }));
-  scene.add(puffMesh(rim, CLOUD, `skyreach:rim-${isl.id}`));
+  const rim = P.ISLANDS.flatMap((isl) => P.rimPuffs(isl).filter((_, i) => i % 2 === 0).map((p, i) => ({ x: p.x, y: 0.15 + (i % 3) * 0.06, z: p.z, r: 1.0 + (i % 4) * 0.1 })));
+  still(scene, puffGeometry(rim, 7), glow(RIM, 0.18), 'skyreach:rim');
 }
 
-/** A pad: a pale disc on the grass (the rising column is slice 2's). @param {THREE.Scene} scene @param {{ id: string, x: number, z: number, r: number }} pad */
-function pad(scene, pad) {
-  const m = new THREE.Mesh(new THREE.CircleGeometry(pad.r, 24), glow(PAD));
-  m.rotation.x = -Math.PI / 2;
-  m.position.set(pad.x, 0.03, pad.z);
-  m.name = `skyreach:${pad.id}`;
-  m.userData.noCast = true;
-  scene.add(m);
-}
-
-/** The short packed-earth path from the spawn to the pad. @param {THREE.Scene} scene */
-function path(scene) {
+/** The pads (pale discs on the grass) and the short packed-earth path from the spawn to the first one. @param {THREE.Scene} scene */
+function padsAndPath(scene) {
+  const discs = P.PADS.map((p) => new THREE.CircleGeometry(p.r, 24).rotateX(-Math.PI / 2).translate(p.x, 0.03, p.z));
+  still(scene, mergeGeometries(discs, false), glow(PAD, 0.1), 'skyreach:pads');
   const len = P.PAD_A.x - P.SKYREACH_SPAWN.x;
-  const m = new THREE.Mesh(new THREE.PlaneGeometry(len, 1.6), litMaterial(EARTH, { roughness: 1 }));
-  m.rotation.x = -Math.PI / 2;
-  m.position.set(P.SKYREACH_SPAWN.x + len / 2, 0.02, 0);
-  m.name = 'skyreach:path';
-  m.userData.noCast = true;
-  scene.add(m);
+  const path = new THREE.PlaneGeometry(len, 1.6).rotateX(-Math.PI / 2).translate(P.SKYREACH_SPAWN.x + len / 2, 0.02, 0);
+  still(scene, path, litMaterial(EARTH, { roughness: 1 }), 'skyreach:path');
+}
+
+/** The bell's arch and the cloud cushion on ledge B. @param {THREE.Scene} scene */
+function furniture(scene) {
+  still(scene, archGeometry(), litMaterial(WOOD, { roughness: 1 }), 'skyreach:arch');
+  still(scene, puffGeometry(cushionPuffs(), 7), glow(0xd9c8f5, 0.2), 'skyreach:cushion');
 }
 
 /** The one soft sea of clouds below both islands: a flat plane and a scatter of big puffs that fade into the horizon. Scenery only. @param {THREE.Scene} scene */
 function sea(scene) {
-  const plane = new THREE.Mesh(new THREE.PlaneGeometry(500, 500), glow(CLOUD));
-  plane.rotation.x = -Math.PI / 2;
-  plane.position.set(20, P.SEA_Y, 0);
-  plane.name = 'skyreach:sea';
-  plane.userData.noCast = true;
-  scene.add(plane);
+  still(scene, new THREE.PlaneGeometry(500, 500).rotateX(-Math.PI / 2), glow(CLOUD), 'skyreach:sea').position.set(20, P.SEA_Y, 0);
   const puffs = [];
   for (let i = 0; i < 70; i++) {
     const a = i * 2.399963; // a spiral of puffs round the islands, none under them
@@ -97,15 +84,16 @@ function sea(scene) {
     const z = Math.sin(a) * d;
     puffs.push({ x, y: P.SEA_Y + 0.6, z, r: 6 + (i % 5) * 1.6, sy: 0.35 });
   }
-  scene.add(puffMesh(puffs, CLOUD, 'skyreach:sea-puffs'));
+  // every second puff first, so the lite rung can draw just the first half and still have them all round (skyreachlife.js)
+  still(scene, puffGeometry([...puffs.filter((_, i) => i % 2 === 0), ...puffs.filter((_, i) => i % 2 === 1)], 6), glow(CLOUD), 'skyreach:sea-puffs');
 }
 
 /** @param {THREE.Scene} scene */
 export function build(scene) {
   b.applySky(scene, SKY.top, SKY.horizon);
-  for (const isl of P.ISLANDS) island(scene, isl);
-  path(scene);
-  for (const p of P.PADS) pad(scene, p);
+  islands(scene);
+  padsAndPath(scene);
+  furniture(scene);
   sea(scene);
   return {
     name: 'Skyreach',
@@ -122,8 +110,9 @@ export function build(scene) {
     tippables: [],
     perches: [],
     groundBounce: 0x79ad57,
+    strays: false, // two small islands over open air: no strays, wanderer or ghost (they would stand on the cloud sea and take the pad's button)
     skyDusk: SKY_DUSK,
-    // slice 2: the wind glide from either pad (world/skyglidelive.js)
-    life: (/** @type {Parameters<typeof createGlideLive>[0]} */ ctx) => createGlideLive(ctx),
+    // the glide from either pad (skyglidelive.js) inside the place's life (skyreachlife.js): Wisp, the sky-flowers, the bell, the rainbow
+    life: (/** @type {Parameters<typeof createSkyreachLife>[0]} */ ctx) => createSkyreachLife(ctx, createGlideLive),
   };
 }

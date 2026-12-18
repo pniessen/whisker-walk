@@ -12,7 +12,7 @@ export const PLATEAU_Y = 6;
 export const DOOR = P(-28, -7);
 export const KEEPER_AT = P(-28.4, -9);
 export const KEEPER_FACES = P(-24, -2); // she looks down the path the cat comes up
-export const DELIVER = Object.freeze({ x: -27.2, z: -7.1, r: 1.8 });
+export const DELIVER = Object.freeze({ x: -27.2, z: -7.1, r: 3 }); // the front of the house
 
 // BISCUIT, the keeper's cat (adopted: lighthousecats.js honours userData.jobHeld). She comes out from behind the boat to meet the cat, sits, looks and mews toward the crab and the pools.
 export const BISC_FROM = P(9.4, 33.6);

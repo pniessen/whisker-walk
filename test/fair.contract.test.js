@@ -1,7 +1,12 @@
 // The Fairground's beauty passes 5-9 as one contract (test-diet step 4, docs/test-diet.md): one describe per former pass file, same rows.
 // New Fair beauty passes add rows here, not a new test file. Exact pinned counts are ceilings at their measured value.
 import { dadShowBuild } from './helpers/dadshow.js';
-import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
+import { describe, it, expect, vi, afterEach, beforeAll, beforeEach } from 'vitest';
+import * as WH from './helpers/walkharness.js';
+import { pressBot } from './helpers/answerbot.js';
+import { loadPlaceStory } from '../src/placestory/hook.js';
+import * as FLAY from '../src/placestory/fair/layout.js';
+import * as ANS from '../src/answers/index.js';
 import * as THREE from 'three';
 import { SPOTS, WIND, BEAT, PALS, bedWeights, createFairPals, syncToBeat } from '../src/fairpals.js';
 import { BALE_SEATS, MGR_AT, GATE_AT, GATE_HALF, STALLS, FERRIS_AT, TEACUPS_AT, HELTER_AT, BOAT_AT, STATION_DECK, FAIR_BOUNDS, COASTER_TRACK } from '../src/world/fair.js';
@@ -9,6 +14,7 @@ import { FERRIS, MGR, TEACUPS, BOAT } from '../src/world/fairrides.js';
 import { RIDE } from '../src/fairsimconst.js';
 import { TUNE } from '../src/fairlive.js';
 import { FAIR_CLOCK, setFairClock, setFairSeason, seasonOf } from '../src/world/fairkit.js';
+import { BALLOON_SWAY, BALLOON_CLOCK, balloonOffset } from '../src/world/fairballoonsway.js';
 import { createFairAlive, ALIVE } from '../src/fairalive.js';
 import { gustAt, finaleAt, finaleLane, wantedLit, wxCounts } from '../src/fairwx.js';
 import { VISTAS, VISTA, vistaWeight, bestVista, vistaCounts, createVistas } from '../src/fairvista.js';
@@ -16,6 +22,7 @@ import { createEmitter } from '../src/events.js';
 import { createFairVoice, VOICE } from '../src/fairvoice.js';
 import { stubCanvasDocument } from './helpers/canvas.js';
 import { setHolidayOverride } from '../src/holidays.js';
+import { setCuesForced } from '../src/cues.js';
 import { decorSet } from '../src/world/holidaydecor.js';
 import { FEST, festOf, festPalette, showAt, recolorBulbs, createFairFest } from '../src/fairfest.js';
 
@@ -448,6 +455,40 @@ describe('fair pass 9', () => {
     });
   });
 
+  describe('the festival colours are picked once, when built', () => {
+    const RealParams = URLSearchParams; // restored alone: vi.unstubAllGlobals would also drop the document stub the later blocks rely on
+    afterEach(() => { setCuesForced(null); vi.stubGlobal('URLSearchParams', RealParams); });
+    /** From here on, how often the page address is asked. */
+    const addressReads = () => { let n = 0; const Real = URLSearchParams; vi.stubGlobal('URLSearchParams', class extends Real { constructor(q) { super(q); n++; } }); return () => n; };
+    const hexAt = (pts, i) => new THREE.Color().fromArray(pts.geometry.attributes.color.array, i * 3).getHex();
+    /** She trots up the midway, kicking up scraps (lit 0, so a bit shows its own colour). */
+    const walk = (a) => { for (let f = 0; f < 100; f++) a.update(1 / 30, 100 + f / 30, { x: 0, z: 14 + f * 0.1 }, 0, 3, 0); };
+
+    it('the ticket bell\'s ring: 100 frames never read the page address, and its colour follows the switch', () => {
+      const n = hourWith(true);
+      const ring = () => { const { f, pts } = mk({ offset: 0 }); f.cue('bell', -5.7, 40); f.update(1 / 30, 200, 0); return hexAt(pts, 16 + FEST.note.n + 1); }; // (after the still dressing, the notes and the bell itself)
+      setCuesForced(null);
+      const { f } = mk({ offset: 0 }); const reads = addressReads();
+      for (let i = 0; i < 100; i++) { f.cue('note'); f.cue('bell', -5.7, 40); f.update(1 / 30, n * 3600 + 2 + i / 30, 1, { x: 2, z: 9 }); }
+      expect(reads()).toBe(0);
+      setCuesForced(false); expect(ring()).toBe(0xfff0c0);
+      setCuesForced(true); expect(ring()).toBe(0xffffff);
+    });
+    it('the paper scraps: 100 frames never read the page address, and their colour follows the switch', () => {
+      setFairSeason('summer'); // no petals or leaves among the kicked bits
+      const scraps = () => { const sc = new THREE.Scene(); const a = createFairAlive({ scene: sc, fest: false }); walk(a); const pts = sc.getObjectByName('fair:bits'); return Array.from({ length: a.counts.bits }, (_, i) => hexAt(pts, i)); };
+      setCuesForced(null);
+      const a = createFairAlive({ scene: new THREE.Scene() }); const reads = addressReads();
+      walk(a); expect(reads()).toBe(0);
+      setCuesForced(false); const off = scraps();
+      setCuesForced(true); const on = scraps();
+      const slots = off.flatMap((hex, i) => (hex === 0xfff0c8 ? [i] : [])); // the same walk, so the same slots hold the scraps
+      expect(slots.length).toBeGreaterThan(0);
+      for (const i of slots) expect(on[i]).toBe(0xffffff);
+      expect(on).not.toContain(0xfff0c8);
+    });
+  });
+
   describe('inside the fair\'s own life (createFairAlive)', () => {
     it('adds the one Points, and is gone on dispose; fest:false is the old fair', () => {
       const sc = new THREE.Scene(); const a = createFairAlive({ scene: sc, fest: { date: () => D(2026, 12, 24), pick: 'auto' } });
@@ -475,6 +516,100 @@ describe('fair pass 9', () => {
     }
   });
 
+});
+
+describe('fair pass 10', () => {
+  // The balloon bunches bob and lean (src/world/fairballoonsway.js): drawn only, in the vertex shader of the meshes that were already there.
+  const KNOTS = 6; // the gate's two, the plaza's two, the cart's and the station deck's
+  const BEFORE = { meshes: 180, tris: 71549, draws: 1344 }; // measured on main before this pass
+
+  stubCanvasDocument();
+  beforeEach(() => { vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(new Date(2026, 7, 10, 12)); setFairSeason(); });
+  afterEach(() => { vi.useRealTimers(); setFairClock(0, true); });
+
+  async function measure() {
+    const { build } = await import('../src/world/fair.js');
+    let draws = 0; let seed = 7;
+    const spy = vi.spyOn(Math, 'random').mockImplementation(() => { draws++; seed = (seed * 16807) % 2147483647; return seed / 2147483647; });
+    const scene = new THREE.Scene();
+    try { build(scene); } finally { spy.mockRestore(); }
+    let meshes = 0; let tris = 0;
+    scene.traverse((o) => { if (o.isMesh) { meshes++; const g = o.geometry; tris += ((g.index ? g.index.count : g.attributes.position.count) / 3) * (o.isInstancedMesh ? o.count : 1); } });
+    return { scene, draws, meshes, tris };
+  }
+
+  /** every tagged vertex of a mesh: { h, phase, knot } */
+  const tied = (mesh) => {
+    const p = mesh.geometry.attributes.position; const a = mesh.geometry.attributes.fairBunch; const out = [];
+    for (let i = 0; i < p.count; i++) if (a.getY(i)) out.push({ h: a.getX(i), phase: a.getY(i), knot: p.getY(i) - a.getX(i) });
+    return out;
+  };
+
+  it('adds no mesh, no triangle and no random draw', async () => {
+    const m = await measure();
+    expect({ meshes: m.meshes, tris: m.tris, draws: m.draws }).toEqual(BEFORE);
+  });
+
+  it('holds still at each knot, and the strings and balloons share one tie', async () => {
+    const { scene } = await measure();
+    const balloons = tied(scene.getObjectByName('fairBalloons')); const strings = tied(scene.getObjectByName('fairBunting'));
+    const bunches = (list) => [...new Set(list.map((v) => v.phase))].sort();
+    expect(bunches(balloons).length).toBe(KNOTS);
+    expect(bunches(strings)).toEqual(bunches(balloons));
+    for (const ph of bunches(balloons)) {
+      const knots = strings.filter((v) => v.phase === ph && v.h < 0.001);
+      expect(knots.length).toBeGreaterThan(0);
+      for (const v of [...strings, ...balloons].filter((o) => o.phase === ph)) expect(v.knot).toBeCloseTo(knots[0].knot, 2);
+    }
+    // a balloon is wholly above the bob's ramp, so it moves in one piece
+    expect(Math.min(...balloons.map((v) => v.h))).toBeGreaterThanOrEqual(BALLOON_SWAY.ramp);
+    for (let T = 0; T < 40; T += 0.37) expect(balloonOffset(0, 2, T, 2.8)).toEqual([0, 0, 0]);
+  });
+
+  it('bobs under 6 cm and leans under 6 degrees, more in a gust, each bunch out of step', async () => {
+    const { scene } = await measure();
+    const balloons = tied(scene.getObjectByName('fairBalloons'));
+    const high = Math.max(...balloons.map((v) => v.h)); const phases = [...new Set(balloons.map((v) => v.phase))];
+    const worst = (on) => {
+      let bob = 0; let lean = 0;
+      for (const ph of phases) {
+        for (let T = 0; T < 120; T += 0.11) {
+          for (const h of [BALLOON_SWAY.ramp, high]) { const [x, y, z] = balloonOffset(h, ph, T, on); bob = Math.max(bob, Math.abs(y)); lean = Math.max(lean, (Math.atan(Math.hypot(x, z) / h) * 180) / Math.PI); }
+        }
+      }
+      return { bob, lean };
+    };
+    const calm = worst(1); const gust = worst(2.8); const wild = worst(20);
+    expect(calm.bob).toBeGreaterThan(0.02); expect(calm.lean).toBeGreaterThan(1.5);
+    expect(gust.bob).toBeGreaterThan(calm.bob); expect(gust.lean).toBeGreaterThan(calm.lean);
+    for (const w of [calm, gust, wild]) { expect(w.bob).toBeLessThan(0.06); expect(w.lean).toBeLessThan(6); }
+    for (let i = 0; i < phases.length; i++) { // out of step: no two bunches move together
+      for (let j = i + 1; j < phases.length; j++) {
+        let apart = 0;
+        for (let T = 0; T < 20; T += 0.5) { const a = balloonOffset(1.5, phases[i], T, 1); const b = balloonOffset(1.5, phases[j], T, 1); apart = Math.max(apart, Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2])); }
+        expect(apart).toBeGreaterThan(0.03);
+      }
+    }
+  });
+
+  it('both shaders move the bunches the same way, on the fair\'s clock, and not at all with reduced motion', async () => {
+    const { scene } = await measure();
+    const compiled = (name) => { const s = { uniforms: {}, vertexShader: THREE.ShaderLib.standard.vertexShader, fragmentShader: THREE.ShaderLib.standard.fragmentShader }; scene.getObjectByName(name).material.onBeforeCompile(s); return s; };
+    const move = (s) => s.vertexShader.slice(s.vertexShader.indexOf('if (fairBunch.x'), s.vertexShader.indexOf('#include <project_vertex>'));
+    const a = compiled('fairBalloons'); const b = compiled('fairBunting');
+    expect(move(a)).toContain('transformed.y +=');
+    expect(move(b)).toBe(move(a));
+    for (const s of [a, b]) {
+      expect(s.vertexShader.match(/attribute vec2 fairBunch;/g)).toHaveLength(1);
+      expect(s.vertexShader.match(/uniform float fairFlutterOn;/g)).toHaveLength(1);
+      expect(s.uniforms.fairFlutterOn).toBe(FAIR_CLOCK.flutterOn);
+      expect(s.uniforms.fairBobA).toBe(BALLOON_CLOCK.bob);
+    }
+    setFairClock(1000, false); const bob = BALLOON_CLOCK.bob.value; setFairClock(1001, false);
+    expect(BALLOON_CLOCK.bob.value).not.toBe(bob);
+    setFairClock(1002, true);
+    expect(balloonOffset(1.5, 2, 1002, FAIR_CLOCK.flutterOn.value)).toEqual([0, 0, 0]);
+  });
 });
 
 describe('"The Dad Show" poster', () => {
@@ -555,4 +690,27 @@ describe('the Fairground rides keep to their own ground (was fairfootprints.test
       expect(r[3], n).toBeLessThanOrEqual(B.maxZ);
     }
   });
+});
+
+// Every press answers (docs/superpowers/specs/2026-12-12-every-press-answers-design.md): "take up his challenge" answers accept, with a ring
+// at him, the trill and the line "Challenge accepted!", and his straightening (the rival's own hook). A real walk (test/helpers/answerbot.js).
+describe('every press answers: the Fairground', () => {
+  let prevDoc;
+  beforeAll(async () => { await WH.areas.ensureAll(['fair']); await loadPlaceStory('fair', false); });
+  beforeEach(() => { prevDoc = globalThis.document; globalThis.document = WH.fakeDocument(); });
+  afterEach(() => { globalThis.document = prevDoc; });
+
+  it('take up his challenge answers accept, and the first show is then the next press', () => {
+    const player = WH.anything({ speed: 0, speedFactor: 1, stalking: false, zooming: false, inWater: false, swimming: false, perchY: 0, inputActive: false, canFloat: false });
+    const b = pressBot(WH.walkHarness({ player, save: (p) => { p.addPoints(9999); p.state.unlocked.areas.push('fair'); p.setArea('fair'); } }), 'fair', player);
+    const before = ANS.getLedger()?.count ?? 0;
+    b.go({ x: FLAY.HOME.x + 0.2, z: FLAY.HOME.z + 1.1 });
+    b.press('E — take up his challenge');
+    // (the step it opens is over at once, and the cue ladder answers that with its own success: so the count may move twice)
+    expect(ANS.getLedger()?.count).toBeGreaterThanOrEqual(before + 1);
+    expect(ANS.getLedger()?.recent).toContain('accept');
+    expect(ANS.getLedger()?.recent.indexOf('accept')).toBeGreaterThanOrEqual(0);
+    expect(ANS.getLedger()?.lastLine).toBe('Challenge accepted!');
+    b.end();
+  }, 90_000);
 });

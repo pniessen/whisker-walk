@@ -226,8 +226,7 @@ export function createMossy(ctx) {
   const bubble = makeBubble();
   const ring = sparkles(RING.points, 0.2, 0xfff0d0, 0.9, tex);
   ring.name = 'jungle:meowRing';
-  const goalMark = goalPillar(scene); // ?cues=1: the one Pillar stands for the ring and its column; the trail of motes stays
-  if (goalMark) ring.geometry.setDrawRange(20, RING.points - 20);
+  const goalMark = goalPillar(scene, { onUp: () => ring.geometry.setDrawRange(20, RING.points - 20) }); // ?cues=1: the one Pillar stands for the ring and its column; the trail of motes stays
   let intro = /** @type {ReturnType<typeof import('./jungleclarity.js').createIntroMarks> | null} */ (null); // ?cues=1: Mossy's Pillar and the first mango's Twinkle
   if (cuesOn()) import('./jungleclarity.js').then((m) => { if (!disposed) intro = m.createIntroMarks(scene, { reduced: reducedMotion }); }, () => {});
   const objects = [group, ...scenery, ...fruits, ...glints, halo, bubble.sprite, ring];
@@ -412,7 +411,7 @@ export function createMossy(ctx) {
       wobble = clock;
       return effect;
     },
-    /** @param {number} dt @param {number} t @param {{ x: number, y: number, z: number } | null} [catPos] @param {THREE.Camera | null} [camera] @param {{ cuePin?: unknown } | null} [session] */
+    /** @param {number} dt @param {number} t @param {{ x: number, y: number, z: number } | null} [catPos] @param {THREE.Camera | null} [camera] @param {{ cuePin?: unknown, job?: { active?: boolean } | null } | null} [session] */
     update(dt, t, catPos = null, camera = null, session = null) {
       if (disposed) return;
       const step = dt > 0 ? dt : 0;
@@ -446,7 +445,7 @@ export function createMossy(ctx) {
 
       placeRing(t, catPos, session);
       const mango = FR[0], toFetch = !!mango && wanted() === 0 && carrying === null;
-      intro?.update(step, catPos, r.step < M.STEP.met ? { x: mossy.x, y: S.TABLE.y, z: mossy.z } : null, toFetch ? { x: mango.x, y: P.jungleY(mango.x, mango.z) + mango.y, z: mango.z } : null);
+      intro?.update(step, catPos, r.step < M.STEP.met ? { x: mossy.x, y: S.TABLE.y, z: mossy.z } : null, toFetch ? { x: mango.x, y: P.jungleY(mango.x, mango.z) + mango.y, z: mango.z } : null, session?.cuePin || session?.job?.active);
       if (clock - goalAt > 0.5) { goalCur = null; goalAt = clock; }
     },
     dispose() {

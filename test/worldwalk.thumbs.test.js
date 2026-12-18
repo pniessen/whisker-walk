@@ -2,10 +2,11 @@ import { describe, it, expect } from 'vitest';
 import { existsSync, statSync } from 'node:fs';
 import { AREA_LOADERS } from '../src/world/areas.js';
 import { thumbUrl } from '../src/worldwalk/thumbs.js';
+import { DEV_WORLD_IDS } from '../src/devworlds.js';
 import { placeHash, worldFiles, staleIds, readSources } from '../scripts/placehash.mjs';
 
-// Places that are no card on the map (not in the catalog or the regions): the secret garden is found, never picked.
-const NO_CARD = new Set(['garden', 'upstairs', 'playroom', 'hollow', 'skyreach', 'aurora', 'venice']); // (and the den's Upstairs: only its doors reach it; the Hollow is a dev-switch world, ?hollow=1; so are Skyreach, Aurora Ice Bay and Venice)
+// Places that are no card on the map: the dev-switch worlds (src/devworlds.js, ?<id>=1: the Hollow, Lake and Fen, Aurora Ice Bay, Venice, Bonebrook; scripts/newworld.mjs adds a new one there, so it needs no card here), and the secret garden (found, never picked), the den's Upstairs (only its doors reach it), the playroom and Skyreach.
+const NO_CARD = new Set([...DEV_WORLD_IDS, 'garden', 'upstairs', 'playroom', 'skyreach']);
 
 describe('the map card pictures', () => {
   it('every place has a baked picture, and all together they stay small', () => {

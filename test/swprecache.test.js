@@ -192,6 +192,43 @@ describe('what the worker leaves alone', () => {
     expect(await env.caches.keys()).toEqual([CACHE]);
   });
 
+  // Another site on the same web address, its cache older than the game's (the
+  // origin-wide caches.match would look there first), holding the same URLs.
+  const withForeignCache = async (env, paths) => {
+    const other = await env.caches.open('other-app-v1');
+    for (const p of paths) await other.put(url(p), new Response('foreign'));
+    return other;
+  };
+
+  it("activate removes only old whisker- caches: another site's cache survives, untouched", async () => {
+    const env = makeEnv();
+    env.net.deploy('1', files('1'));
+    const other = await withForeignCache(env, ['assets/theirs.js']);
+    for (const name of ['whisker-v1', 'my-whisker-v1']) await env.caches.open(name);
+    await deployWorker(env);
+    expect(await env.caches.keys()).toEqual(['other-app-v1', 'my-whisker-v1', CACHE]);
+    expect(await other.keys()).toEqual([{ url: url('assets/theirs.js') }]);
+  });
+
+  it("another site's cache never answers, online or off, and the game's own offline load still works", async () => {
+    const env = makeEnv();
+    env.net.deploy('1', files('1'));
+    env.net.serve('', 'own start page');
+    env.net.serve('index.html', 'own index page');
+    env.net.serve('assets/late.js', 'own late chunk');
+    await withForeignCache(env, ['', 'index.html', '?from=home', 'assets/late.js', 'assets/woods-1.js', 'icon.svg']);
+    const w = startWorker(env);
+    await w.install(); // no activate: only the lookups are under test here
+    const text = async (res) => (await res)?.text();
+    expect(await text(w.request('assets/late.js'))).toBe('own late chunk'); // cache-first, yet fetched
+    env.net.online = false;
+    expect(await text(w.navigate())).toBe('own start page');
+    expect(await text(w.navigate('?from=home'))).toBe('own index page');
+    expect(await text(w.request('assets/woods-1.js'))).toBe('/* assets/woods-1.js */');
+    // Not in the game's cache: no answer, rather than the other site's.
+    expect(await w.request('icon.svg')).toBeUndefined();
+  });
+
   it('never intercepts cross-origin requests or non-GET', async () => {
     const env = makeEnv();
     const w = await deployWorker(env);
