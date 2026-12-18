@@ -6,6 +6,7 @@ import { registerJobPlace } from '../jobset.js';
 export const ROWS = [
   R('savanna', 'savanna-count', 'count', ['senses', 'courage']),
   R('savanna', 'savanna-calf', 'calf', ['agility', 'heart']),
+  R('savanna', 'savanna-butterfly', 'butterfly', ['stealth', 'senses']),
 ];
 
 export const WORDS = {
@@ -13,8 +14,11 @@ export const WORDS = {
   'savanna.job.count.finish': 'You saw them all: the wildebeest, the zebras and the gazelles!',
   'savanna.job.calf.premise': 'A young wildebeest has strayed from its herd, and it is calling.',
   'savanna.job.calf.finish': 'The calf is home, and the whole herd lows for joy.',
+  'savanna.job.butterfly.premise': 'A butterfly is dancing over the tall grass. Creep up quietly and look at it close.',
+  'savanna.job.butterfly.finish': 'It lets you look, then flutters off, golden in the evening light.',
   'job.name.savanna.count': 'the herds from the tall rock',
   'job.name.savanna.calf': 'the calf that strayed',
+  'job.name.savanna.butterfly': 'the butterfly in the tall grass',
 };
 
 registerJobPlace('savanna', ROWS, WORDS);

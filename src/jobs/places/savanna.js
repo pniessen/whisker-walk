@@ -2,15 +2,16 @@
 // PLACE JOBS, SUNSET SAVANNA: THE TWO JOBS (lazy jobs chunk only). Plain recipe data, no words but the premise and the finish (their lines are in savannajobs.js, with the job set rows).
 //   savanna-count  Count the herd from the lookout   listen (a twinkle on the lookout rock), reach (hop up the three rocks), listen (sit and watch: a twinkle over each herd's leader)
 //   savanna-calf   The calf that strayed             listen (it bleats alone on the east plain), lead (it follows a calm cat to the herd, never into the water), listen (the herd lows)
+//   savanna-butterfly  The butterfly in the tall grass  listen (it dances over the grass), hunt (creep up slowly: rushing sends it to the next stalk), listen (it is let go and flutters off)
 // Where things are: savannadata.js. What they look and sound like: savannaacts.js. Every step is found from where the last one ended by SIGHT: the calf is the cue (it calls, rings of light
-// spread from it), the lookout rock carries a column of light, and a sound is only an extra. The third job of the slice, the butterfly in the tall grass, is the stalk errand (errands/spots.js).
+// spread from it), the lookout rock carries a column of light, and a sound is only an extra. The tall patch also has the stalk errand of the day (errands/spots.js), its prey the same butterfly.
 // =============================================================================
 import { registerJobText } from '../jobtext.js';
 import { phrase } from '../tools.js';
 import { registerSavannaActs } from './savannaacts.js';
 import { calfWet } from '../../world/savannaherd.js';
 import {
-  COUNT_FOOT, COUNT_FOOT_R, COUNT_TOP, COUNT_TOP_R, COUNT_HOLD, COUNT_SHOW, CALF_SPOTS, CALF_HOME, CALF_LISTEN_R, CALF_NEAR, CALF_FAR, CALF_CALL, CALF_SPEED, CALF_HOLD, HERD_BANK,
+  COUNT_FOOT, COUNT_FOOT_R, COUNT_TOP, COUNT_TOP_R, COUNT_HOLD, COUNT_SHOW, CALF_SPOTS, CALF_HOME, CALF_LISTEN_R, CALF_NEAR, CALF_FAR, CALF_CALL, CALF_SPEED, CALF_HOLD, HERD_BANK, BUTTERFLY_SPOTS, BF_LISTEN, BF_LISTEN_R, BF_PATCH, BF_HOLD,
 } from './savannadata.js';
 /** @typedef {import('../../types/jobs.js').XZ} XZ */
 
@@ -19,6 +20,8 @@ registerJobText({
   'savanna.job.count.finish': () => phrase('savanna.job.count.finish'),
   'savanna.job.calf.premise': () => phrase('savanna.job.calf.premise'),
   'savanna.job.calf.finish': () => phrase('savanna.job.calf.finish'),
+  'savanna.job.butterfly.premise': () => phrase('savanna.job.butterfly.premise'),
+  'savanna.job.butterfly.finish': () => phrase('savanna.job.butterfly.finish'),
 });
 registerSavannaActs();
 
@@ -108,4 +111,40 @@ const CALF = Object.freeze({
   resolve(/** @type {number} */ seed) { return calfJob(CALF_SPOTS[(seed >>> 0) % CALF_SPOTS.length]); },
 });
 
-export const RECIPES = Object.freeze([COUNT, CALF]);
+// =============================================================================================================
+// SAVANNA-BUTTERFLY: The butterfly in the tall grass
+// =============================================================================================================
+const BUTTERFLY = Object.freeze({
+  id: 'savanna-butterfly', place: 'savanna', noticeStill: 0.6, icon: 'butterfly', premise: 'savanna.job.butterfly.premise', finish: 'savanna.job.butterfly.finish', ending: 'savanna-butterfly',
+  glimpse: [
+    { x: BF_LISTEN.x - 8, y: 3, z: BF_LISTEN.z + 4, lookX: BUTTERFLY_SPOTS[0].x, lookY: 0.9, lookZ: BUTTERFLY_SPOTS[0].z },
+    { x: BF_PATCH.x + 6, y: 3.4, z: BF_PATCH.z - 9, lookX: BF_PATCH.x, lookY: 0.9, lookZ: BF_PATCH.z },
+  ],
+  steps: [
+    { // 1. a butterfly dances over the tall grass, with rings of light round it
+      kind: 'listen', where: { x: BF_LISTEN.x, z: BF_LISTEN.z, r: BF_LISTEN_R },
+      handoff: { sight: 'An orange butterfly dances over the tall golden grass, and settles on a seed head, pale rings spreading from it', at: at2(BUTTERFLY_SPOTS[0]), actor: { who: 'butterfly', act: 'show' } },
+      beacon: { sight: 'twinkles over the butterfly in the tall grass', at: at2(BUTTERFLY_SPOTS[0]) },
+      notice: { x: BF_LISTEN.x, y: 0.6, z: BF_LISTEN.z }, state: 'she is at the edge of the tall grass', stamp: '🦋',
+      kidSays: 'Walk to the tall grass. A butterfly is dancing there.',
+      actors: [{ who: 'butterfly', type: 'savanna-butterfly', at: at2(BUTTERFLY_SPOTS[0]), yaw: 0 }],
+    },
+    { // 2. creep up on it: walking softly lets her close, rushing sends it to the next stalk, a pounce pins it gently
+      kind: 'hunt', where: { x: BF_PATCH.x, z: BF_PATCH.z, r: BF_PATCH.r }, retry: at2(BF_LISTEN),
+      mover: { type: 'flee', spots: BUTTERFLY_SPOTS.map(at2), spook: 3, speed: 3, actor: { type: 'savanna-butterfly', who: 'butterfly' } },
+      handoff: { sight: 'The butterfly sits very still on a stalk, wings half open, watching her; if she rushes it flits to the next stalk', at: at2(BUTTERFLY_SPOTS[0]), actor: { who: 'butterfly', act: 'peek' } },
+      beacon: { sight: 'rings spreading from the butterfly on its stalk in the tall grass', at: at2(BF_PATCH) },
+      notice: { x: BUTTERFLY_SPOTS[0].x, y: 0.9, z: BUTTERFLY_SPOTS[0].z }, state: 'the butterfly is under her paws, unhurt', stamp: '🐾',
+      kidSays: 'Creep up slowly, then {act} to pounce on the butterfly.',
+    },
+    { // 3. it is let go: it rises out of the grass and flutters away
+      kind: 'listen', where: { x: BF_PATCH.x, z: BF_PATCH.z, r: BF_PATCH.r }, hold: BF_HOLD,
+      handoff: { sight: 'The butterfly lifts from the grass, shakes its wings and flutters away over the golden plain', at: at2(BF_PATCH) },
+      beacon: { sight: 'twinkles drifting up where the butterfly rose', at: at2(BF_PATCH) },
+      notice: { x: BF_PATCH.x, y: 0.5, z: BF_PATCH.z }, state: 'the butterfly flutters away', stamp: '✨',
+      kidSays: 'Stay a moment and watch it go.',
+    },
+  ],
+});
+
+export const RECIPES = Object.freeze([COUNT, CALF, BUTTERFLY]);

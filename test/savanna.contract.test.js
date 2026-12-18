@@ -370,7 +370,7 @@ await import('./helpers/jobtools.js');
 const { RECIPES_BY_PLACE, loadPlace } = await import('../src/jobs/places/registry.js');
 const { validateJob } = await import('../src/jobs/recipe.js');
 const { KINDS } = await import('../src/jobs/kinds.js');
-const { leadMover } = await import('../src/jobs/movers.js');
+const { leadMover, fleeMover } = await import('../src/jobs/movers.js');
 const { ERRAND_SPOTS } = await import('../src/errands/spots.js');
 const { JOB_PLACES, JOBS_KEY } = await import('../src/jobs/jobflag.js');
 const { phrase } = await import('../src/clanphrases.js');
@@ -397,9 +397,9 @@ describe('Sunset Savanna: the jobs', () => {
     return pts;
   }
 
-  it('is a job place with two recipes (count and calf), the stalk errand for the butterfly, and the jobs key has moved on', () => {
+  it('is a job place with three recipes (count, calf, butterfly), the stalk errand of the day for the same butterfly, and the jobs key has moved on', () => {
     expect(JOB_PLACES).toContain('savanna');
-    expect(recipes.map((r) => r.id).sort()).toEqual(['savanna-calf', 'savanna-count']);
+    expect(recipes.map((r) => r.id).sort()).toEqual(['savanna-butterfly', 'savanna-calf', 'savanna-count']);
     expect(ERRAND_SPOTS.savanna.stalk).toMatchObject({ prey: 'butterfly' });
     expect(JOBS_KEY).not.toBe('j38');
   });
@@ -423,7 +423,7 @@ describe('Sunset Savanna: the jobs', () => {
   });
 
   it('says its premise, finish and name in words (from its own rows file, savannajobs.js, so the shared chunks do not grow)', () => {
-    for (const k of ['count', 'calf']) for (const key of [`savanna.job.${k}.premise`, `savanna.job.${k}.finish`, `job.name.savanna.${k}`]) { expect(phrase(key), key).not.toBe(key); }
+    for (const k of ['count', 'calf', 'butterfly']) for (const key of [`savanna.job.${k}.premise`, `savanna.job.${k}.finish`, `job.name.savanna.${k}`]) { expect(phrase(key), key).not.toBe(key); }
   });
 
   it('count: finishes after the foot of the rock, the top, and three seconds up there; the first rock is not the top', () => {
@@ -467,6 +467,22 @@ describe('Sunset Savanna: the jobs', () => {
       s = mover.step(s, { x, z: 0, ...standing }, 0.1);
       expect(H.calfWet(s.x, s.z)).toBe(false);
     }
+  });
+
+  it('butterfly: she creeps up and it is caught gently; she rushes it and it flits to the next stalk, never off the tall grass', () => {
+    const job = recipes.find((r) => r.id === 'savanna-butterfly'), hunt = job.steps[1], T = P.TALL_GRASS_PATCH;
+    expect(hunt.kind).toBe('hunt');
+    const mover = fleeMover(hunt.mover);
+    const near = (s, extra) => ({ x: s.x + 0.4, z: s.z, speed: 0.6, running: false, stalking: true, pounced: false, interacted: false, ...extra });
+    let s = mover.init();
+    for (let k = 0; k < 40; k++) s = mover.step(s, near(s), 0.1); // creeping close: it stays
+    expect(s.mode).not.toBe('bolt');
+    expect(s.caught).toBe(false);
+    s = mover.step(s, near(s, { stalking: false, running: true }), 0.1); // a rush: it flits off to the next stalk
+    for (let k = 0; k < 60; k++) { s = mover.step(s, { x: -30, z: 30, speed: 3, running: true, stalking: false, pounced: false, interacted: false }, 0.1); expect(s.x > T.minX && s.x < T.maxX && s.z > T.minZ && s.z < T.maxZ).toBe(true); }
+    expect(s.i).toBe(1);
+    s = mover.step(s, near(s, { pounced: true, stalking: true }), 0.1); // a pounce from close by: caught, and nothing is hurt
+    expect(done(hunt, { ...idle, mover: s })).toBe(true);
   });
 
   it('the stalk errand\'s butterfly sits in the tall grass, clear of every collider, and the ambient butterflies flit over that patch', () => {

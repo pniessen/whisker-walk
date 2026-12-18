@@ -6,9 +6,10 @@
 import { registerActor, registerStepFx } from '../kindslive.js';
 import { registerEnding } from '../shared.js';
 import { THREE, litMaterial } from '../tools.js';
+import { createCritterActor } from '../actors.js';
 import { nearGeometry, CALF_SCALE } from '../../world/savannaanimals.js';
 import { CALF_HOME } from '../../world/savannaherd.js';
-import { COUNT_TOP } from './savannadata.js';
+import { COUNT_TOP, BF_PATCH } from './savannadata.js';
 /** @typedef {import('../../types/jobs.js').JobKit} JobKit */
 /** @typedef {import('../../types/jobs.js').PlaceActorOpts} PlaceOpts */
 /** @typedef {import('../../types/jobs.js').JobActorCtx} JobActorCtx */
@@ -72,6 +73,20 @@ function makeCalf(/** @type {JobActorCtx} */ ctx, /** @type {PlaceOpts} */ opts)
   return actor;
 }
 
+// ---- the butterfly ----------------------------------------------------------------------------------------------------------------
+// The critter set's butterfly, held a hand above the grass tops (it settles on a stalk, it does not lie on the ground). The flee mover walks it from stalk to stalk when she rushes; still under reduced motion.
+function makeButterfly(/** @type {JobActorCtx} */ ctx, /** @type {PlaceOpts} */ opts) {
+  const base = createCritterActor(ctx, { type: 'butterfly', at: opts.at, yaw: opts.yaw ?? 0 });
+  const update = base.update, reduced = !!ctx?.reducedMotion;
+  let t = 0;
+  base.update = (/** @type {number} */ dt) => {
+    update(dt);
+    t += dt;
+    base.group.position.y = (ctx?.groundY ? ctx.groundY(base.group.position.x, base.group.position.z) : 0) + 0.7 + (reduced ? 0 : Math.sin(t * 3) * 0.06);
+  };
+  return base;
+}
+
 // ---- step effect: the count -----------------------------------------------------------------------------------------------------
 // While she sits on the lookout, a twinkle lights over the leader of each herd (the world's own animals: areaLife.leader(species)). Steady under reduced motion; the twinkle itself is the job sparkle.
 /** @type {import('../../types/jobs.js').StepFx<{ k: JobKit }>} */
@@ -119,12 +134,29 @@ function calfEnding(/** @type {EndingCtx} */ ctx) {
   };
 }
 
+// Butterfly: it is let go, rises from the grass with a twinkle, and a soft chime. About 2 s.
+function butterflyEnding(/** @type {EndingCtx} */ ctx) {
+  const { cues, sparkle } = ctx;
+  let t = 0, sounded = false;
+  return {
+    update(/** @type {number} */ dt) {
+      t += dt;
+      sparkle.show('savanna-butterfly-go', { x: BF_PATCH.x, y: 0.8 + t * 0.5, z: BF_PATCH.z });
+      if (!sounded && t > 0.3) { sounded = true; cues?.play('chime', BF_PATCH, { loop: false, volume: 0.5 }); }
+      return t >= 2;
+    },
+    dispose() { sparkle.hide('savanna-butterfly-go'); },
+  };
+}
+
 let registered = false;
 export function registerSavannaActs() {
   if (registered) return;
   registered = true;
   registerActor('savanna-calf', makeCalf);
+  registerActor('savanna-butterfly', makeButterfly);
   registerStepFx('savanna-count', count);
   registerEnding('savanna-count', countEnding);
   registerEnding('savanna-calf', calfEnding);
+  registerEnding('savanna-butterfly', butterflyEnding);
 }
