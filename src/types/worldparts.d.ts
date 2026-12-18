@@ -58,6 +58,7 @@ export interface NookArt extends NookPts { cell: { [i: number]: number }; scale:
 /** What createNook is handed (treehousefest.js). */
 export interface NookHandle {
   S: NookPts; M: NookPts; G: NookPts; A?: NookPts | null; sd?: number;
+  V: ReturnType<typeof import('../world/treehousevillagers.js').createVillagers>; // the villagers in the round (the firefly keeper is number 4)
   put: (pts: NookPts, i: number, x: number, y: number, z: number, r: number, g: number, b: number, a?: number) => void;
   base: { s: number; m: number; g: number }; L: NookLayout; still: boolean;
   railAt: (li: number, p: number, off: number, out: { x: number; y: number; z: number }) => unknown;

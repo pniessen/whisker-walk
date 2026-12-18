@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>The swimmer's head bob: before and after</title>
+<!-- Strips of the real motion (src/cat/swimpose.js with src/cat/swimbob.js, the game's own cat life and water look): six
+     frames across one paddling stroke, side and three-quarter. BEFORE is the same cat with her bob and swept whiskers
+     switched off (today's game); AFTER is the game. The red dashed line is the still head's height.
+     window.__shot(name), with scripts/record-page.mjs --size 1280x800: tabby, bandana, digit.
+     Pictures under tools/verify/cat-swim-head-bob-pics/ (gitignored). -->
+<style>
+  html, body { margin: 0; background: #d9dce0; font: 12px/1.3 system-ui, sans-serif; color: #111; }
+  canvas { position: absolute; left: 0; top: 0; }
+</style>
+</head>
+<body>
+<script type="module">
+  import * as THREE from 'three';
+  import { buildCat } from '/src/cat/model.js';
+  import { animateCat, setBodyLook } from '/src/cat/animator.js';
+  import { bodyLook } from '/src/cat/catlife.js';
+  import { STROKE } from '/src/cat/swimpose.js';
+  import { applyWaterLook, sinkTarget, WATERLINE } from '/src/cat/waterlook.js';
+  import { createWaterState } from '/src/waterstate.js';
+
+  const W = 1280, H = 800, HEAD = 26, LEFT = 80, COLS = 6, CW = (W - LEFT) / COLS, CH = (H - HEAD) / 4;
+  const gl = document.createElement('canvas'), ov = document.createElement('canvas');
+  document.body.append(gl, ov);
+  const renderer = new THREE.WebGLRenderer({ canvas: gl, antialias: true, preserveDrawingBuffer: true });
+  renderer.setPixelRatio(1);
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0xd9dce0);
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x8a8f99, 1.2));
+  const sun = new THREE.DirectionalLight(0xffffff, 1.5); sun.position.set(2, 4, -3); scene.add(sun);
+  const fill = new THREE.DirectionalLight(0xffffff, 0.5); fill.position.set(-3, 2, 4); scene.add(fill);
+  const water = new THREE.Mesh(new THREE.PlaneGeometry(12, 12), new THREE.MeshBasicMaterial({ color: 0x3f7f96, transparent: true, opacity: 0.85, side: THREE.DoubleSide }));
+  water.rotation.x = -Math.PI / 2; water.position.y = WATERLINE; scene.add(water);
+  const camera = new THREE.PerspectiveCamera(22, CW / CH, 0.05, 80);
+  setBodyLook(bodyLook);
+
+  const VIEWS = { side: [[3.0, 0.45, -0.2], [0, 0.2, -0.17]], 'three-quarter': [[2.15, 0.92, -2.1], [0, 0.18, -0.16]] };
+  const box = new THREE.Box3(), at = new THREE.Vector3();
+
+  function strip(title, breed, worn) {
+    renderer.setSize(W, H); ov.width = W; ov.height = H;
+    renderer.setScissorTest(true);
+    renderer.setViewport(0, 0, W, H); renderer.setScissor(0, 0, W, H);
+    renderer.setClearColor(0xffffff); renderer.clear();
+    const ctx = ov.getContext('2d'); ctx.clearRect(0, 0, W, H);
+    ctx.fillStyle = '#111'; ctx.font = '13px system-ui'; ctx.fillText(title, 8, 17);
+    let row = 0;
+    for (const view of Object.keys(VIEWS)) {
+      let stillY = 0;
+      for (const after of [false, true]) {
+        const cat = buildCat(breed, worn), st = createWaterState();
+        cat.userData.idleSeed = 5; st.mode = 'swim';
+        if (!after) cat.userData.parts.whiskers = [];
+        st.sink = sinkTarget(cat, 'swim');
+        let t = 5;
+        const step = () => {
+          t += 1 / 60;
+          animateCat(cat, 'swim', t, 1.5, false);
+          if (!after && cat.userData.swimLook) cat.userData.swimLook.fit = 0; // no room: no bob
+          applyWaterLook(cat, st, t, 1 / 60, true, 0); // no float bob, so only the head's own moves
+        };
+        for (let i = 0; i < 90; i++) step();
+        while (cat.userData.swimLook.ph > 0.05) step(); // from the start of a stroke
+        const start = t, period = 1 / STROKE.swim.rate;
+        ['bold 12px system-ui', '12px system-ui'].forEach((f, i) => { ctx.font = f; ctx.fillStyle = '#111'; ctx.fillText([after ? 'AFTER' : 'BEFORE', view][i], 6, HEAD + row * CH + CH / 2 + i * 15); });
+        for (let f = 0; f < COLS; f++) {
+          while (t < start + (period * f) / COLS - 1 / 120) step();
+          cat.updateMatrixWorld(true);
+          const head = cat.userData.parts.head;
+          head.getWorldPosition(at);
+          if (!after) stillY = at.y;
+          const headY = at.y, chin = box.setFromObject(head, true).min.y - WATERLINE;
+          const x = LEFT + f * CW, y = H - HEAD - (row + 1) * CH;
+          renderer.setViewport(x + 1, y + 1, CW - 2, CH - 2); renderer.setScissor(x + 1, y + 1, CW - 2, CH - 2);
+          camera.position.set(...VIEWS[view][0]); camera.lookAt(...VIEWS[view][1]);
+          scene.add(cat); renderer.render(scene, camera); scene.remove(cat);
+          if (view === 'side') {
+            const g = at.set(0, stillY, at.z).project(camera), gy = HEAD + row * CH + (1 - g.y) / 2 * (CH - 2) + 1;
+            ctx.strokeStyle = '#c33'; ctx.setLineDash([4, 3]); ctx.beginPath(); ctx.moveTo(x + 1, gy); ctx.lineTo(x + CW - 1, gy); ctx.stroke(); ctx.setLineDash([]);
+          }
+          ctx.font = '11px system-ui'; ctx.fillStyle = '#111';
+          ctx.fillText(`${(t - start).toFixed(2)} s  head ${((headY - stillY) * 100).toFixed(1)}  chin ${(chin * 100).toFixed(1)} cm`, x + 5, HEAD + row * CH + 13);
+        }
+        row++;
+      }
+    }
+  }
+
+  const SHEETS = {
+    tabby: () => strip('One paddling stroke (0.80 s), tabby: before (still head) and after (head bob, whiskers back)', 'tabby'),
+    bandana: () => strip('One paddling stroke, a cat in a bandana and collar (the neck skin follows the head)', 'tabby', { neck: 'bandana', collar: 'collar' }),
+    digit: () => strip('One paddling stroke, Digit (the least room under the chin)', 'digit'),
+  };
+  window.__shot = (name) => { SHEETS[name](); return name; };
+  window.__ready = true;
+</script>
+</body>
+</html>

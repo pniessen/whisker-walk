@@ -4,6 +4,8 @@ export const CARD_LINES = Object.freeze({
   'wwm.go': 'Go here',
   'wwm.open': (/** @type {number} */ n) => `Open for ${n} 🐾`,
   'wwm.close': 'Close',
+  'wwm.new': 'Something new here',
+  'wwm.alldone': 'All done here',
   'wwm.canopen': 'You can open this',
   'wwm.story': 'Story',
   'wwm.jobs': 'Jobs',

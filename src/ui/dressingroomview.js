@@ -262,9 +262,9 @@ export function createDressingRoom({
       return true;
     }
     // A keyboard user's control: put focus back on its twin (or its partner:
-    // Dress up <-> Done) after the render this tap causes.
+    // Dress up <-> Done) after the render this tap causes. Dress up itself: a keyboard or pad press (detail 0) lands on the first slot; a mouse or touch tap moves no focus.
     const active = t.ownerDocument?.activeElement;
-    focusAfter = active === t ? focusTwin(d) : null;
+    focusAfter = d.drWardrobe !== undefined ? (e?.detail === 0 ? '[data-dr-slot]' : null) : active === t ? focusTwin(d) : null;
     // A map place's card takes focus however it was opened: a finger's tap
     // or VoiceOver's double-tap too, or the screen reader's cursor falls to
     // the top of the page when the render replaces the map. (A focus moved

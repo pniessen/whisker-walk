@@ -44,7 +44,7 @@ const JOB = Object.freeze({
       handoff: { sight: 'A child at the swings calls to her, pale rings spreading from her', at: at2(KID_HOME), sound: 'call', actor: { who: 'kid', act: 'call' } },
       beacon: { sight: 'the child runs toward her, points up at the Bell Tower, and runs on to the foot of the Bakery stair; far up on the Crown deck a kite tail flutters, a wind chime sounding', at: KITE_HIGH, sound: 'chime', actor: { who: 'kid', act: 'walkTo', to: { x: KID_OUT.x, z: KID_OUT.z, route: 'beckon' } } },
       notice: { x: KID_HOME.x, y: 1.2, z: KID_HOME.z }, state: 'she is at the foot of the stair with the child, who points up at the Crown', stamp: '🪁',
-      kidSays: 'A girl is calling and pointing way up at the Bell Tower, where a kite is fluttering, and she runs to the bottom of the stairs! I go with her.',
+      kidSays: 'Go with the girl to the bottom of the stairs.',
       fx: ['callring', 'tree-kite'],
     },
     { // 2. the way up: the Bakery stair, the decks and the branch walk, the Bookshop deck, the far platform and the rope bridge, the stairs to the Crown deck; the child keeps pointing up
@@ -52,7 +52,7 @@ const JOB = Object.freeze({
       handoff: { sight: 'The child at the foot of the stair faces the Bell Tower and points up at it, a long way north', at: at2(KID_FOOT), sound: 'call', actor: { who: 'kid', act: 'show', to: KITE_HIGH } },
       beacon: { sight: 'a kite tail fluttering on the Crown deck high above, a wind chime sounding, and the child pointing up the stair', at: KITE_HIGH, sound: 'chime', actor: { who: 'kid', act: 'walkTo', to: { x: KID_FOOT.x, z: KID_FOOT.z, route: 'show' } } },
       notice: { x: KITE_AT.x, y: CROWN_Y + 0.8, z: KITE_AT.z }, state: 'she is up on the Crown deck, at the top of the stairs', stamp: '🧗',
-      kidSays: 'The kite is up on the top deck by the bell! I climb the decks and cross the rope bridge to get there.',
+      kidSays: 'The kite is on the top deck. {Act} to climb.',
       fx: ['callring', 'tree-kite'],
     },
     { // 3. the sleepy owl by the bell turns her head and puffs up before each turn; the kite lies in the pocket beside the Bell Tower, out of her sight
@@ -61,7 +61,7 @@ const JOB = Object.freeze({
       handoff: { sight: 'The sleepy owl on her ledge by the bell turns her head and puffs herself up; a pale cone on the deck shows where she looks', at: at3(OWL_AT, OWL_AT.y), sound: 'call', actor: { who: 'eyes', act: 'call' } },
       beacon: { sight: 'the kite\'s ribbon fluttering beside the Bell Tower where the owl cannot see, a wind chime sounding', at: KITE_HIGH, sound: 'chime' },
       notice: { x: OWL_AT.x, y: OWL_AT.y - 0.5, z: OWL_AT.z }, state: 'she is beside the kite and the owl never saw her', stamp: '🤫',
-      kidSays: 'The owl watches the top of the stairs! I creep over when she looks away and slip round the bell tower to the kite.',
+      kidSays: 'Creep to the kite while the owl looks away.',
       fx: ['tree-kite'],
     },
     { // 4. the kite lies in the corner, tail fluttering, glinting; pick it up
@@ -69,7 +69,7 @@ const JOB = Object.freeze({
       handoff: { sight: 'the kite lies tangled in the corner by the rail, its ribbon fluttering', at: KITE_HIGH, sound: 'chime' },
       beacon: { sight: 'a sparkle on the kite lying by the rail, a wind chime sounding; far below, the child starts up the stairs toward the Bookshop deck', at: KITE_HIGH, sound: 'chime', actor: { who: 'kid', act: 'walkTo', to: { x: KID_PERCH.x, z: KID_PERCH.z, route: 'climb' } } },
       notice: { x: KITE_AT.x, y: CROWN_Y + 0.4, z: KITE_AT.z }, state: 'the kite is in her mouth', stamp: '🪁',
-      kidSays: 'There is the kite, all tangled up in the corner! I pick it up in my mouth.',
+      kidSays: 'Go to the kite and {act} to pick it up.',
       fx: ['tree-kite-lies'], // (clarity, 2026-12-09) the item alone was a hand's width of orange behind her back: it lies big, leaning, its sail above her, orange on the frosted deck
     },
     { // 5. down the stairs and the bridges to the children, who call and wave from the swings; the kite goes down at their feet
@@ -77,7 +77,7 @@ const JOB = Object.freeze({
       handoff: { sight: 'On the Bookshop deck below the child jumps and waves, pale rings spreading from her', at: at2(KID_PERCH), sound: 'call', actor: { who: 'kid', act: 'call' } },
       beacon: { sight: 'the child waving and calling from the Bookshop deck, then trotting down ahead of her along the branch walk and the stairs to the foot of the Bakery stair, waiting when she falls behind', at: at3(KID_PERCH, 4.2), sound: 'call', actor: { who: 'kid', act: 'walkTo', to: { x: KID_FOOT.x, z: KID_FOOT.z, route: 'greet' } } },
       notice: { x: KID_PERCH.x, y: 3.6, z: KID_PERCH.z }, state: 'the kite is at the child\'s feet', stamp: '🎈',
-      kidSays: 'The girl is waving from the Bookshop deck, and now she runs down the walk ahead of me! I follow her with the kite, down to the bottom of the stairs.',
+      kidSays: 'Follow the girl down with the kite.',
       fx: ['callring', 'spot'], // (clarity) the rings lie flat and far below the Crown: a slim column rides on her too, all the way down
     },
   ],

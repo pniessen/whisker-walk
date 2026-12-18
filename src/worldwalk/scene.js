@@ -9,12 +9,11 @@ import {
 } from 'three';
 import { PLAZA_R } from './graph.js';
 import { burrowMarks } from './tunnels.js';
-import { Soup } from './soup.js';
+import { Soup, shade } from './soup.js';
 import { groundH, slopeAt, drawLand, placeTints, SEA_Y, COAST } from './terrain.js';
 import { placeScenery, drawScenery, drawRiver } from './scenery.js';
 import { createCameraRig, NEAR } from './camera.js';
 
-const DIR = new Vector3(0, 0.82, 0.57).normalize(); // the close view's direction (the style frames its overview along it)
 const LM_SCALE = 1.4; // landmarks are drawn about 9 units tall and scaled up so they read from the overview
 const SEA = 0x5fb8e0;
 const SEA_AT = [92, SEA_Y, 47]; // the water (terrain.js: the land rises out of it and the coves dip under it)
@@ -24,7 +23,6 @@ export const ROAD_LIFT = 0.2; // a road is drawn this far over the land (its str
 const MAX_H = 16; // nothing on the land is higher (the ray for a tap starts down from here)
 const rgb = (/** @type {number | string} */ hex) => { const c = new Color(hex); return [c.r, c.g, c.b]; };
 const mix = (/** @type {number[]} */ a, /** @type {number[]} */ b, /** @type {number} */ t) => a.map((v, i) => v + (b[i] - v) * t);
-const shade = (/** @type {number[]} */ c, /** @type {number} */ k) => c.map((v) => Math.min(1, v * k));
 
 export { Soup };
 
@@ -109,7 +107,7 @@ function gateParts() {
   return { posts: posts.geometry(), right: leaf(1), left: leaf(-1) };
 }
 const GATE_OPEN_S = 0.9; // the leaves swing, then the whole gate fades
-const GATE_FADE_S = 0.4; // (reduced motion: the fade alone)
+const GATE_FADE_S = 0.4; // (reduced motion: no swing, no fade: gone at once)
 const smooth = (/** @type {number} */ t) => t * t * (3 - 2 * t);
 
 const LM_TOP = 9 * LM_SCALE + 0.6; // how tall a landmark stands over its plaza (camera.js keeps out of it)
@@ -189,11 +187,9 @@ export function createWorldScene({ reduced = false, createRenderer = () => new W
 
   const camera = new PerspectiveCamera(38, 1, 1, 600);
   style?.setup?.({ scene, sea, land, rig, camera });
-  let stops = /** @type {{ x: number, z: number, h: number }[]} */ ([]);
+  let stops = /** @type {ReturnType<typeof import('./model.js').walkMapModel>['stops']} */ ([]);
   const groundAt = (/** @type {number} */ x, /** @type {number} */ z) => groundHeight(stops, x, z);
   const cam = createCameraRig({ land: LAND, groundAt, reduced, fov: camera.fov }); // zoom, pan and tilt (camera.js)
-  /** @type {ReturnType<typeof import('./model.js').walkMapModel>['stops']} */ let placed = [];
-  /** @type {Map<string, number[]>} */ const rest = new Map(); // where each moving part stands when it is still
   let cueOn = true;
   let w = 1, h = 1, cat = /** @type {import('three').Object3D | null} */ (null), cueAt = /** @type {{ x: number, z: number, h: number } | null} */ (null);
   const tmp = new Vector3();
@@ -211,7 +207,8 @@ export function createWorldScene({ reduced = false, createRenderer = () => new W
     return Math.max(205 / (2 * t * camera.aspect), 112 / (2 * t)) * 1.02;
   }
   function fit() {
-    const o = style?.overview?.(camera, DIR); // the style's own whole-map framing (the board's), else the land's
+    const t = cam.wantTilt; // (a style frames along it: today's angle, or one held, the table's)
+    const o = style?.overview?.(camera, new Vector3(0, Math.sin(t), Math.cos(t))); // the style's own whole-map framing (the board's), else the land's
     if (o) { cam.setFrame({ centre: o.at, land: o.land, lockTilt: true }); cam.setRange(NEAR, o.dist); aim(); } else cam.setRange(NEAR, overviewDist());
   }
 
@@ -253,10 +250,9 @@ export function createWorldScene({ reduced = false, createRenderer = () => new W
       glow.geometry.dispose();
       glow.geometry = lights.tris ? lights.geometry() : new BufferGeometry();
       glow.visible = lights.tris > 0;
-      stops = placed = model.stops;
+      stops = model.stops;
       for (const m of movers.values()) { movers.delete(m.name); m.geometry.dispose(); props.remove(m); }
-      rest.clear();
-      for (const pt of list) { rest.set(pt.id, pt.pivot); const m = new Mesh(pt.geometry, land.material); m.name = pt.id; m.position.fromArray(pt.pivot); props.add(m); movers.set(pt.id, m); }
+      for (const pt of list) { const m = new Mesh(pt.geometry, land.material); m.name = pt.id; m.position.fromArray(pt.pivot); m.userData.at = m.position.clone(); props.add(m); movers.set(pt.id, m); } // (at: where it stands when still)
       if (style) fit();
       const now = new Set([...model.graph.nodes.values()].filter((n) => n.gate).map((n) => n.id));
       for (const [id, g] of gates) {
@@ -294,7 +290,7 @@ export function createWorldScene({ reduced = false, createRenderer = () => new W
         g.t += dt;
         const swing = reduced ? 0 : smooth(Math.min(1, g.t / GATE_OPEN_S));
         g.right.rotation.y = swing * 1.5; g.left.rotation.y = -swing * 1.5;
-        const fadeAt = reduced ? 0 : GATE_OPEN_S;
+        const fadeAt = reduced ? -GATE_FADE_S : GATE_OPEN_S; // (reduced motion: already faded out)
         if (g.mat) g.mat.opacity = Math.max(0, 1 - (g.t - fadeAt) / GATE_FADE_S);
         if (g.t >= fadeAt + GATE_FADE_S) { scene.remove(g.group); g.mat?.dispose(); opening.splice(i, 1); }
       }
@@ -346,16 +342,17 @@ export function createWorldScene({ reduced = false, createRenderer = () => new W
   };
   /** @type {import('./sceneapi.js').WorldSceneApi} */
   const world = {
-    style, glowMat, cam,
-    add: (o) => { scene.add(o); },
-    remove: (o) => { scene.remove(o); },
+    style, glowMat, gateMat, cam,
+    add: (o) => void scene.add(o),
+    remove: (o) => void scene.remove(o),
     lights: { hemi, sun, get sky() { return /** @type {Color} */ (scene.background); }, seaMat: sea.material },
     parts: movers,
-    partRest: (id) => { const at = rest.get(id); return at ? { x: at[0], y: at[1], z: at[2] } : null; },
+    partRest: (id) => movers.get(id)?.userData.at ?? null,
     setCue: (on) => { cueOn = !!on; cue.visible = cueOn && !!cueAt; },
-    anchorOf: (stopId) => { const s = placed.find((x) => x.id === stopId); return s ? { x: s.x, z: s.z, h: s.h, r: PLAZA_R } : null; },
+    anchorOf: (stopId) => { const s = stops.find((x) => x.id === stopId); return s ? { x: s.x, z: s.z, h: s.h, r: PLAZA_R } : null; },
     coast: style ? null : COAST,
-    playGate: (node) => { openGate(makeGate(node)); },
+    playGate: (node) => openGate(makeGate(node)),
+    refit: () => { fit(); aim(); },
   };
   return api;
 }

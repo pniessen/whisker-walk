@@ -19,6 +19,11 @@ which `walk.js` reads, so `walk.js` is never edited again), a `STAGED_AREAS` row
 `test/worldwalk.thumbs.test.js`, `test/holidaylightsdecor.test.js` and `test/gorgelife.test.js`, and the files `src/world/<id>.js` (a bare walkable place), `<id>plan.js`, `<id>stages.js`, `<id>stageb.js` and
 `test/<id>.contract.test.js`. It refuses an id that is already a world or a `?switch` name in `features/editions.json`, and a name with a quote, apostrophe or backslash, and writes nothing if a table has lost its anchor. `test/newworld.test.js` builds a fixture world
 with it and compares the golden file `test/fixtures/newworld-golden.json` (regenerate with `--write-golden`, see the test's header, and read the diff).
+`test/newworld.smoke.test.js` keeps the generator from rotting: it runs it against the current files (a failure names the file and the anchor that moved), then writes
+the world into a temporary copy of the repo and runs the noImplicitAny check, the manifest contract and the other tests that look at every area on it. Those tests read
+`features/worlds.json` (and a new world's `<ID>_BOUNDS`), so the generator edits no hand list in them; when you give a dev-switch world no life, add it to the short
+exception list in `test/gorgelife.test.js`.
+
 The bare world has two places of interest (never leave `pois` empty: a walk hides a gnome at one and would crash) and a `goalTypes` list of the errands that can be
 finished there; widen it as the place gains finds, scenics or a yarn spot. Then fill the plan and the stage, and work through "What this test does not check". Putting the world on the map, a walks key, a story record or a catalog row is
 not part of this command (see `--promote` below). The generator was made from the hand wiring of the first such world, Harvest Hollow (`docs/research/2026-12-08-world-pack-ideas.md`).
@@ -34,6 +39,10 @@ not part of this command (see `--promote` below). The generator was made from th
 - **Still by hand** (it prints them): the road or teleport ends, the card picture and thumb, jobs, a story row, yarn spots and finds. The full suite walks every catalog place, so it names what is missing, and some tests pin the places on the map by count or by words (homebase.map, dressingroom, placecard, traversalwiring, the series-words fixtures, the world's own contract test); do those in the same pull request, and read `test/editions.test.js` and the owner's rules before merging.
 
 Tests: `test/newworld.test.js` promotes a throwaway world in memory and compares `test/fixtures/newworld-promote-golden.json` (regenerate with `--promote testmeadow --write-golden`).
+
+## A World Tour stop
+
+A World Tour stop registers with the tour balloon instead of a road: add its row to `STOPS` in `src/tour/stops.js` (area id, its flag, where the balloon sets down and where the cat steps out) and its name in `src/tour/words.js`. The balloon offers it once the world has a loader and the flag is on (all behind `?tour=1`).
 
 ## Steps
 
@@ -79,6 +88,9 @@ Every field is required; use `null` where the world has none. The type is `World
 | `storyPlace` | true when `src/placestory/list.js` has a story row for it |
 | `storyRecord` | the key in `STORY_PLACE_IDS` its story saves under, or null |
 | `walksKey` | its key in the save's `walks` (the id) |
+
+**`region`:** `wild` is the five clan lands only (woods, river, moor, pines, gorge), and a child reads it as "Wild lands" or "<Clan> lands". Every other world, however wild it looks,
+picks another region or adds one in `src/regions.js` with its own words. `--promote` refuses `--region wild`, and `test/newworld.test.js` fails on any other world filed there.
 
 ## The hand tables the test checks
 

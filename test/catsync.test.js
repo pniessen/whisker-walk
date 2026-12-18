@@ -564,3 +564,129 @@ describe('the base never goes ahead of the save on disk', () => {
     kept(srv, again);
   });
 });
+
+// Save guard review 2026-12-10, finding 5: an answer that arrives after another cat was loaded (or after the
+// page was held) is dropped. Cat X is Pickle (CODE), cat Y is Mo, each its own row.
+describe('a slow answer for one cat is dropped once another cat has been loaded', () => {
+  const CODE_Y = 'FERN-HERON-MOLE-17';
+  // `hold(fn)`: the server takes that call for X at once, and its answer waits until release().
+  function world({ v11 = true } = {}) {
+    const x = server({ v11 }); const y = server({ v11 });
+    y.secret = 'row-secret-of-mo';
+    x.seed({ petName: 'Pickle', lifetimePoints: 100, points: 100 }); x.rev = 1;
+    y.seed({ petName: 'Mo', lifetimePoints: 40, points: 40 }); y.rev = 7;
+    let held = null;
+    const writes = [];
+    const srv = {
+      cloudFor: (dev) => {
+        const cx = x.cloudFor(dev); const cy = y.cloudFor(dev);
+        const pick = (fn) => async (code, ...a) => {
+          const c = code === CODE_Y ? cy : cx;
+          if (fn === 'syncSave' || fn === 'saveToCloud') writes.push(code);
+          if (held?.fn !== fn || code !== CODE) return c[fn](code, ...a);
+          const h = held; held = null;
+          const answer = h.answer ?? await c[fn](code, ...a); // the server has done its part; the answer is slow
+          h.reached();
+          await h.gate;
+          if (h.fail) throw new Error('Failed to fetch');
+          return answer;
+        };
+        return Object.fromEntries(['peekSave', 'syncSave', 'saveToCloud', 'loadFromCloud'].map((fn) => [fn, pick(fn)]));
+      },
+    };
+    const hold = (fn, opts = {}) => {
+      let release; let reached;
+      const gate = new Promise((r) => { release = r; });
+      const waiting = new Promise((r) => { reached = r; });
+      held = { fn, gate, reached, ...opts };
+      return { waiting, release };
+    };
+    return { x, y, srv, writes, hold };
+  }
+  const loadCat = async (d, code) => {
+    const p = await d.sync.previewLoad(code);
+    expect((await d.sync.confirmLoad(p.preview)).ok).toBe(true);
+  };
+  // What is on the device and on both rows once Y is loaded: none of it may move when X's answer lands.
+  const picture = (w, d) => JSON.stringify([...[SAVE_KEY, SYNCBASE_KEY, 'whisker-walk-cloudcode', 'whisker-walk-cloudsecret'].map((k) => d.raw.getItem(k)), d.progression.state.petName, w.x.payload, w.y.payload]);
+  // Hold the call, run `change` while it waits, then let it answer: nothing may move after the change.
+  async function late(w, d, fn, start, opts, change = () => loadCat(d, CODE_Y)) {
+    const h = w.hold(fn, opts);
+    const p = start();
+    await h.waiting;
+    await change();
+    const before = picture(w, d);
+    const applied = d.applied;
+    const toasts = d.toasts.length;
+    w.writes.length = 0;
+    h.release();
+    const r = await p;
+    expect(picture(w, d)).toBe(before);
+    expect(w.writes).toEqual([]);
+    expect(d.applied).toBe(applied);
+    expect(d.toasts).toHaveLength(toasts);
+    return r;
+  }
+  const dropped = { ok: false, message: 'The cat on this device changed while it was syncing. Press Sync now again.' };
+  const synced = (w, rev) => device(w.srv, { base: { rev, pending: false } });
+  const syncNow = (d) => () => d.sync.syncNow();
+
+  it.each([['merge', 0], ['ok', 1]])('a push answered %s', async (_word, rev) => {
+    const w = world();
+    const d = synced(w, rev);
+    d.progression.state.lifetimePoints = 160;
+    expect(await late(w, d, 'syncSave', syncNow(d))).toEqual(dropped);
+    expect(d.progression.state.petName).toBe('Mo');
+    expect(d.sync.catStatus()).toBe(null);
+  });
+  it('a push that fails after the load leaves Y\'s base alone', async () => {
+    const w = world();
+    const d = synced(w, 1);
+    expect(await late(w, d, 'syncSave', syncNow(d), { fail: true })).toEqual(dropped);
+  });
+  it('a \'missing\' answer does not go on to the old upsert', async () => {
+    const w = world();
+    const d = synced(w, 1);
+    expect(await late(w, d, 'syncSave', syncNow(d), { answer: { status: 'missing' } })).toEqual(dropped);
+  });
+  it.each(['ok', 'denied', 'missing'])('the question at open, answered %s', async (status) => {
+    const w = world();
+    const d = synced(w, 0);
+    expect(await late(w, d, 'peekSave', () => d.sync.catchUp(), { answer: { status, rev: 1 } })).toBe('dropped');
+  });
+  it('the same cat loaded again by its own code is a new save too', async () => {
+    const w = world();
+    const d = synced(w, 1);
+    expect(await late(w, d, 'syncSave', syncNow(d), {}, () => loadCat(d, CODE))).toEqual(dropped);
+  });
+  it('a server before v11: the pull at open', async () => {
+    const w = world({ v11: false });
+    const d = device(w.srv);
+    expect(await late(w, d, 'loadFromCloud', () => d.sync.catchUp())).toBe('dropped');
+  });
+  it('a server before v11: the pull after a stale push', async () => {
+    const w = world({ v11: false });
+    const d = device(w.srv);
+    w.x.legacyStale = 1;
+    expect(await late(w, d, 'loadFromCloud', syncNow(d))).toEqual(dropped);
+  });
+  it.each(['updated', 'stale'])('a server before v11: the old upsert answered %s', async (answer) => {
+    const w = world({ v11: false });
+    const d = device(w.srv);
+    expect(await late(w, d, 'saveToCloud', syncNow(d), { answer })).toEqual(dropped);
+  });
+
+  const HELD = 'This device is not sending its save to the cloud right now. Open the game again, then try again.';
+  it.each([
+    ['a push answered merge', true, 'syncSave', (d) => d.sync.syncNow(), { ok: false, message: HELD }],
+    ['the question at open', true, 'peekSave', (d) => d.sync.catchUp(), 'held'],
+    ['the pull from a server before v11', false, 'loadFromCloud', (d) => d.sync.catchUp(), 'held'],
+    ['the old upsert', false, 'saveToCloud', (d) => d.sync.syncNow(), { ok: false, message: HELD }],
+  ])('the page is held while waiting: %s', async (_name, v11, fn, start, want) => {
+    const w = world({ v11 });
+    const d = device(w.srv);
+    const opts = fn === 'saveToCloud' ? { answer: 'updated' } : {};
+    // standDown: another tab saved this cat
+    expect(await late(w, d, fn, () => start(d), opts, () => d.progression.standDown())).toEqual(want);
+  });
+});

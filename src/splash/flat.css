@@ -1,6 +1,6 @@
 /* The loading screen, flat drawn version (?splash=flat): the player's own cat walks in under the logo and does one
    adorable thing. Loaded only in that mode (src/splash/flat.js). Everything is CSS keyframes on the static markup of
-   #splash-stage in index.html; src/splash/flat.js only sets the coat variables and data-e (the ending, 1 to 4).
+   #splash-stage in index.html; src/splash/flat.js only sets the coat variables and data-e (the ending, 1 to 5).
    Each moving part turns about its own joint, which is the local origin 0 0. */
 #splash.flat { overflow: hidden; transition-duration: .65s; } /* the fade is today's 650 ms: index.html removes the splash at 650 ms */
 #splash.flat .splash-inner { display: none; }
@@ -14,10 +14,12 @@
 #splash-stage { --patch2: #2e2a2a; --base: #f1e0c2; --belly: #f1e0c2; --stripe: #d8bd8f; --pat: 0; --eye: #1c2431; --ear: #e7a9a0; --nose: #f0a58c; }
   #splash-stage { --stop: 400px; --ground: 402px; --hx: -31px; --hy: -10px; } /* --hx, --hy: ending 2's pounce moved from the old logo's 2 to the k */
   #splash-stage[data-e="2"] { --stop: 380px; } /* she crouches under the k of "Walk", a short leap from it */
+  #splash-stage[data-e="3"] { --stop: 232px; }
   #splash-stage[data-e="4"] { --stop: 370px; }
 
   /* every moving part turns about its own joint, which is the local origin 0 0 */
   #splash-stage .part { transform-origin: 0 0; }
+  #splash-stage .p-fore { transform-origin: 0 28px; } /* the near front leg's elbow */
   #cat { --leg: 26deg; filter: var(--rim, none); }
   /* a narrow portrait screen (a phone): the stage is drawn bigger so the logo, cat and ground fill the width (the scene spans
      about x 190 to 610: the kitten behind her, the cat, her leap; about 106% of the width of the drawing), and sits a little high so the ground is near the lower third. Wide screens are as before. */
@@ -28,8 +30,8 @@
   /* ---- the walk (same for every ending): 1.5 s, then the ending to 4.0 s ---- */
   #walker { translate: -190px var(--ground); }
   #splash-stage[data-e] #walker { animation: walkin 1.5s cubic-bezier(.2,.5,.4,1) forwards; }
-  /* a wide screen shows past the drawing (the stage overflows): the parked cats and butterfly stay hidden until their own show starts; the 3-D show never starts them */
-  #splash-stage:not([data-e]):not(.rm) #walker, #splash-stage:not([data-e]):not(.rm) #kwalker, #splash-stage:not([data-e="4"]) #bf { visibility: hidden; }
+  /* a wide screen shows past the drawing (the stage overflows): the parked cats, butterfly and mouse stay hidden until their own show starts; the 3-D show never starts them */
+  #splash-stage:not([data-e]):not(.rm) #walker, #splash-stage:not([data-e]):not(.rm) #kwalker, #splash-stage:not([data-e="4"]) #bf, #splash-stage:not([data-e="5"]):not(.rm-mouse) #mouse { visibility: hidden; }
   @keyframes walkin { from { translate: -190px var(--ground); } to { translate: var(--stop) var(--ground); } }
   #splash-stage[data-e] #bob { animation: bob .1875s ease-in-out 8; }
   @keyframes bob { 50% { translate: 0 -4px; } }
@@ -58,21 +60,30 @@
   #splash-stage[data-e="1"] .p-lb { animation: e1-lb 4s linear forwards; }
   #splash-stage[data-e="1"] .p-lff { animation: e1-lf 4s linear forwards; }
   #splash-stage[data-e="1"] .p-lfn { animation: e1-lfn 4s linear forwards; }
+  #splash-stage[data-e="1"] .p-fore { animation: e1-fore 4s linear forwards; }
   #splash-stage[data-e="1"] .p-tail { animation: e1-tail 4s ease-in-out forwards; }
   #splash-stage[data-e="1"] .p-blink { animation: e1-blink 4s linear forwards; }
   @keyframes e1-torso { 0%, 37.5% { transform: none; } 48% { transform: var(--sit-torso); } 100% { transform: var(--sit-torso); } }
-  @keyframes e1-head { 0%, 37.5% { transform: translate(0, 0); } 48%, 100% { transform: var(--sit-head); } }
+  @keyframes e1-head { 0%, 37.5% { transform: translate(0, 0) rotate(0deg); } 48%, 52% { transform: var(--sit-head) rotate(0deg); }
+    66%, 82% { transform: var(--sit-head) rotate(5deg); } 94%, 100% { transform: var(--sit-head) rotate(0deg); } }
   @keyframes e1-lb { 0%, 37.5% { transform: translate(0, 0) rotate(0deg); } 48%, 100% { transform: var(--sit-lb); } }
   @keyframes e1-lf { 0%, 37.5% { transform: translate(0, 0) scale(1, 1); } 48%, 100% { transform: var(--sit-lf); } }
+  /* the wave (owner 2026-12-10): the upper arm comes a little forward, the forearm folds up from the elbow beside her chin, two soft dips */
   @keyframes e1-lfn {
     0%, 37.5% { transform: translate(0, 0) scale(1, 1) rotate(0deg); }
-    48%, 56% { transform: var(--sit-lf) rotate(0deg); }
-    62% { transform: translate(-34px, -29px) scale(1, 1) rotate(-108deg); }
-    68% { transform: translate(-34px, -29px) scale(1, 1) rotate(-138deg); }
-    74% { transform: translate(-34px, -29px) scale(1, 1) rotate(-108deg); }
-    80% { transform: translate(-34px, -29px) scale(1, 1) rotate(-138deg); }
-    86% { transform: translate(-34px, -29px) scale(1, 1) rotate(-108deg); }
-    92%, 100% { transform: var(--sit-lf) rotate(0deg); }
+    48% { transform: var(--sit-lf) rotate(0deg); }
+    52% { transform: var(--sit-lf) rotate(0deg); animation-timing-function: ease-in-out; }
+    66%, 82% { transform: translate(-34px, -29px) scale(1, 1) rotate(-48deg); animation-timing-function: ease-in-out; }
+    94%, 100% { transform: var(--sit-lf) rotate(0deg); }
+  }
+  @keyframes e1-fore {
+    0%, 52% { transform: rotate(0deg); animation-timing-function: ease-in-out; }
+    66% { transform: rotate(-137deg); animation-timing-function: ease-in-out; }
+    70% { transform: rotate(-110deg); animation-timing-function: ease-in-out; }
+    74% { transform: rotate(-137deg); animation-timing-function: ease-in-out; }
+    78% { transform: rotate(-110deg); animation-timing-function: ease-in-out; }
+    82% { transform: rotate(-137deg); animation-timing-function: ease-in-out; }
+    94%, 100% { transform: rotate(0deg); }
   }
   @keyframes e1-tail { 0%, 37.5% { transform: translate(0, 0) rotate(0deg); } 48% { transform: var(--sit-tail); }
     60% { transform: var(--sit-tail) rotate(10deg); } 75% { transform: var(--sit-tail) rotate(-8deg); } 100% { transform: var(--sit-tail) rotate(6deg); } }
@@ -163,6 +174,20 @@
 
   /* ---- 3: circles twice, curls up for a nap, tail over her nose, a tiny z ---- */
   #splash-stage[data-e="3"] #flipper { animation: e3-flip 4s linear forwards; }
+  /* her bed (owner 2026-12-10) puffs in as she arrives; she hops over the rim into it, and the cushion gives as she settles */
+  #splash-stage:not([data-e="3"]):not(.rm-nap) .bed { visibility: hidden; }
+  .bed { transform-origin: 430px 426px; }
+  #splash-stage[data-e="3"] .bed { animation: e3-bed 4s ease-out both; }
+  @keyframes e3-bed { 0%, 17% { opacity: 0; scale: .3; } 27% { opacity: 1; scale: 1.07; } 32%, 80% { opacity: 1; scale: 1; } 85% { scale: 1.02 .9; } 91%, 100% { opacity: 1; scale: 1.01 .96; } }
+  #splash-stage[data-e="3"] #walker { animation: e3-walk 4s linear forwards; }
+  @keyframes e3-walk {
+    0% { translate: -190px var(--ground); animation-timing-function: cubic-bezier(.2,.5,.4,1); }
+    37.5% { translate: var(--stop) var(--ground); animation-timing-function: ease-in; }
+    42% { translate: 326px 350px; animation-timing-function: ease-out; }
+    47%, 80% { translate: 420px 393px; }
+    85% { translate: 420px 398px; }
+    91%, 100% { translate: 420px 395px; }
+  }
   /* the walk-in steps, then a quicker trot while she circles */
   #splash-stage[data-e="3"] .step-a { animation: swing .375s ease-in-out 4, swing .25s ease-in-out 1.5s 5; }
   #splash-stage[data-e="3"] .step-b { animation: swing .375s ease-in-out -.1875s 4.5, swing .25s ease-in-out 1.375s 5.5; }
@@ -177,18 +202,19 @@
   #splash-stage[data-e="3"] .z2 { animation: e3-z 1s ease-out 3.2s both; }
   @keyframes e3-flip {
     0%, 37.5% { transform: translate(0, 0) scale(1, 1); }
-    43% { transform: translate(34px, 0) scale(1, 1); }
-    44.5% { transform: translate(34px, -4px) scale(0, 1.04); }
-    46% { transform: translate(34px, 0) scale(-1, 1); }
-    52% { transform: translate(0, 0) scale(-1, 1); }
-    53.5% { transform: translate(0, -4px) scale(0, 1.04); }
-    55% { transform: translate(0, 0) scale(1, 1); }
-    60.5% { transform: translate(34px, 0) scale(1, 1); }
-    62% { transform: translate(34px, -4px) scale(0, 1.04); }
-    63.5% { transform: translate(34px, 0) scale(-1, 1); }
-    69.5% { transform: translate(0, 0) scale(-1, 1); }
-    71% { transform: translate(0, -4px) scale(0, 1.04); }
-    72.5%, 100% { transform: translate(0, 0) scale(1, 1); }
+    47% { transform: translate(0, 0) scale(1, 1); }
+    51% { transform: translate(24px, 0) scale(1, 1); }
+    52.5% { transform: translate(24px, -4px) scale(0, 1.04); }
+    54% { transform: translate(24px, 0) scale(-1, 1); }
+    58% { transform: translate(0, 0) scale(-1, 1); }
+    59.5% { transform: translate(0, -4px) scale(0, 1.04); }
+    61% { transform: translate(0, 0) scale(1, 1); }
+    64.5% { transform: translate(24px, 0) scale(1, 1); }
+    66% { transform: translate(24px, -4px) scale(0, 1.04); }
+    67.5% { transform: translate(24px, 0) scale(-1, 1); }
+    70.5% { transform: translate(0, 0) scale(-1, 1); }
+    72% { transform: translate(0, -4px) scale(0, 1.04); }
+    73.5%, 100% { transform: translate(0, 0) scale(1, 1); }
   }
   @keyframes e3-torso { 0%, 72.5% { transform: translate(0, 0) scale(1, 1); } 80%, 100% { transform: translate(8px, 52px) scale(1.05, .7); } }
   @keyframes e3-head { 0%, 72.5% { transform: translate(0, 0) rotate(0deg); } 80%, 100% { transform: translate(-22px, 62px) rotate(14deg); } }
@@ -208,8 +234,16 @@
 
   /* ---- 4: a butterfly drifts past, she hops after it and tumbles ---- */
   #splash-stage[data-e="4"] #bf { animation: e4-bf 4s linear forwards; }
-  #splash-stage[data-e="4"] .wing { animation: flap .16s ease-in-out infinite; }
-  @keyframes flap { 50% { scale: .25 1; } }
+  /* the wings fold and open in depth (they narrow and tip up), three unlike beats to a round; the hind pair a beat behind */
+  #splash-stage[data-e="4"] .wing { animation: flap .57s ease-in-out infinite; }
+  #splash-stage[data-e="4"] .wing-h { animation-delay: .035s; }
+  @keyframes flap {
+    0%, 100% { transform: scaleX(1) skewY(0deg); } 16% { transform: scaleX(.3) skewY(-26deg); } 33% { transform: scaleX(.96) skewY(3deg); }
+    50% { transform: scaleX(.5) skewY(-19deg); } 65% { transform: scaleX(1) skewY(0deg); } 82% { transform: scaleX(.2) skewY(-30deg); }
+  }
+  #splash-stage[data-e="4"] .bf-bank { animation: e4-bank 4s ease-in-out forwards; }
+  /* she leans the way she is going and rocks into each turn */
+  @keyframes e4-bank { 0%, 36% { rotate: -34deg; } 47% { rotate: -22deg; } 54% { rotate: 6deg; } 61% { rotate: 24deg; } 69% { rotate: -14deg; } 77% { rotate: 8deg; } 86%, 100% { rotate: 34deg; } }
   #splash-stage[data-e="4"] #jumper { animation: e4-jump 4s linear forwards; }
   #splash-stage[data-e="4"] .p-head { animation: e4-head 4s linear forwards; }
   #splash-stage[data-e="4"] .p-torso { animation: e4-torso 4s linear forwards; }
@@ -219,15 +253,14 @@
   #splash-stage[data-e="4"] .p-tail { animation: e4-tail 4s linear forwards; }
   #splash-stage[data-e="4"] .p-blink { animation: e4-blink 4s linear forwards; }
   #bf { translate: 900px 200px; }
+  /* a light, uneven bob along the way; at the end she flies off into the distance */
   @keyframes e4-bf {
-    0%, 33% { translate: 880px 250px; }
-    43% { translate: 700px 226px; }
-    50% { translate: 610px 262px; }
-    57% { translate: 580px 214px; }
-    65% { translate: 640px 190px; }
-    74% { translate: 600px 236px; }
-    84% { translate: 700px 150px; }
-    100% { translate: 880px 40px; }
+    0%, 33% { translate: 880px 250px; scale: 1; }
+    37% { translate: 806px 218px; } 40% { translate: 752px 244px; } 43% { translate: 700px 220px; } 47% { translate: 650px 262px; }
+    50% { translate: 610px 246px; } 54% { translate: 574px 256px; } 57% { translate: 582px 208px; } 61% { translate: 618px 222px; }
+    65% { translate: 640px 182px; } 69% { translate: 622px 216px; } 74% { translate: 598px 232px; } 78% { translate: 638px 178px; }
+    84% { translate: 700px 152px; scale: 1; } 89% { translate: 722px 108px; } 93% { translate: 788px 112px; }
+    100% { translate: 880px 40px; scale: .35; }
   }
   @keyframes e4-blink { 0%, 100% { scale: 1 1; } 40%, 86% { scale: 1.18 1.22; } 90% { scale: 1 1; } }
   @keyframes e4-jump {
@@ -273,3 +306,82 @@
   #splash-stage.rm .p-torso { transform: var(--sit-torso); } #splash-stage.rm .p-head { transform: var(--sit-head); }
   #splash-stage.rm .p-lb { transform: var(--sit-lb); } #splash-stage.rm .p-lf { transform: var(--sit-lf); }
   #splash-stage.rm .p-tail { transform: var(--sit-tail); } #splash-stage.rm #bf, #splash-stage.rm .zz, #splash-stage.rm #tailcurl, #splash-stage.rm #tailcurlpts, #splash-stage.rm #puff { display: none; }
+  /* reduced motion on a nap's turn: already curled in the bed */
+  #splash-stage.rm-nap #walker { translate: 420px 395px; }
+  #splash-stage.rm-nap .p-torso { transform: translate(8px, 52px) scale(1.05, .7); } #splash-stage.rm-nap .p-head { transform: translate(-22px, 62px) rotate(14deg); }
+  #splash-stage.rm-nap .p-lb, #splash-stage.rm-nap .p-lf { transform: translate(0, 40px) scale(1, 0); } #splash-stage.rm-nap .p-tail { opacity: 0; }
+  #splash-stage.rm-nap .p-blink { scale: 1 .08; }
+  #splash-stage.rm-nap #tailcurl { display: inline; opacity: 1; stroke-dashoffset: 0; }
+  #splash-stage.rm-nap #tailcurl2 { opacity: var(--pat); }
+  #splash-stage.rm-nap[data-pat="points"] #tailcurlpts { display: inline; opacity: 1; }
+
+  /* ---- 5: she chases a mouse (owner 2026-12-10): in it scampers, she trots after, it zigs back under her, she skids and turns,
+     it runs back under to behind her, she sits, it hops up her back to her head; she looks up, then slow-blinks at us ---- */
+  #splash-stage[data-e="5"] #walker { animation: e5-walk 4s linear forwards; }
+  @keyframes e5-walk {
+    0%, 4% { translate: -240px var(--ground); animation-timing-function: cubic-bezier(.3,.3,.4,1); }
+    33% { translate: 394px var(--ground); animation-timing-function: ease-in-out; }
+    38%, 100% { translate: 380px var(--ground); }
+  }
+  #splash-stage[data-e="5"] #bob { animation: bob .1875s ease-in-out .16s 6; }
+  #splash-stage[data-e="5"] .step-a { animation: swing .28s ease-in-out .16s 4; }
+  #splash-stage[data-e="5"] .step-b { animation: swing .28s ease-in-out .02s 4.5; }
+  /* low while she runs, back on her heels as she skids */
+  #splash-stage[data-e="5"] #jumper { animation: e5-skid 4s ease-in-out forwards; }
+  @keyframes e5-skid { 0% { transform: translate(0, 4px) rotate(3deg); } 29% { transform: translate(0, 4px) rotate(3deg); } 34% { transform: translate(0, 2px) rotate(-8deg); } 40%, 100% { transform: translate(0, 0) rotate(0deg); } }
+  #splash-stage[data-e="5"] #flipper { animation: e5-flip 4s linear forwards; }
+  @keyframes e5-flip {
+    0%, 36% { transform: translate(0, 0) scale(1, 1); }
+    41% { transform: translate(0, -12px) scale(0, 1.04); }
+    46%, 100% { transform: translate(0, 0) scale(-1, 1); }
+  }
+  #splash-stage[data-e="5"] .p-torso { animation: e5-torso 4s ease-in-out forwards; }
+  #splash-stage[data-e="5"] .p-head { animation: e5-head 4s ease-in-out forwards; }
+  #splash-stage[data-e="5"] .p-lb { animation: e5-lb 4s ease-in-out forwards; }
+  #splash-stage[data-e="5"] .p-lf { animation: e5-lf 4s ease-in-out forwards; }
+  #splash-stage[data-e="5"] .p-lfn { animation: e5-lfn 4s ease-in-out forwards; }
+  #splash-stage[data-e="5"] .p-tail { animation: e5-tail 4s ease-in-out forwards; }
+  #splash-stage[data-e="5"] .p-blink { animation: e5-blink 4s linear forwards; }
+  @keyframes e5-torso { 0%, 52% { transform: none; } 61%, 100% { transform: var(--sit-torso); } }
+  /* this way, that way (where did it go?), down into the sit, up at what is on her, and level again */
+  @keyframes e5-head {
+    0%, 45% { transform: translate(0, 0) rotate(0deg); }
+    48% { transform: translate(0, 0) rotate(12deg); }
+    52% { transform: translate(0, 0) rotate(-12deg); }
+    61%, 79% { transform: var(--sit-head) rotate(0deg); }
+    83%, 85% { transform: var(--sit-head) rotate(-9deg); }
+    89%, 100% { transform: var(--sit-head) rotate(0deg); }
+  }
+  @keyframes e5-lb { 0%, 52% { transform: translate(0, 0) rotate(0deg); } 61%, 100% { transform: var(--sit-lb); } }
+  @keyframes e5-lf { 0%, 52% { transform: translate(0, 0) scale(1, 1); } 61%, 100% { transform: var(--sit-lf); } }
+  @keyframes e5-lfn { 0%, 52% { transform: translate(0, 0) scale(1, 1) rotate(0deg); } 61%, 100% { transform: var(--sit-lf) rotate(0deg); } }
+  @keyframes e5-tail { 0%, 52% { transform: translate(0, 0) rotate(0deg); } 61% { transform: var(--sit-tail); } 85% { transform: var(--sit-tail) rotate(9deg); } 100% { transform: var(--sit-tail) rotate(2deg); } }
+  /* wide eyes while she looks for it; one long slow blink at the end */
+  @keyframes e5-blink { 0%, 44% { scale: 1 1; } 47%, 54% { scale: 1.15 1.2; } 60%, 87% { scale: 1 1; } 92%, 95% { scale: 1 .06; } 100% { scale: 1 1; } }
+  /* the mouse: its feet's way over the stage (it is not in her moving group), and which way it faces */
+  #mouse { translate: -80px var(--ground); }
+  #splash-stage[data-e="5"] #mouse { animation: e5-mouse 4s linear forwards; }
+  @keyframes e5-mouse {
+    0% { translate: -60px 402px; }
+    23% { translate: 556px 402px; }
+    28% { translate: 560px 402px; }
+    40% { translate: 306px 402px; }
+    44% { translate: 306px 402px; }
+    55% { translate: 528px 402px; }
+    62% { translate: 528px 402px; }
+    65.5% { translate: 505px 296px; }
+    69% { translate: 464px 322px; }
+    71% { translate: 464px 322px; }
+    75% { translate: 428px 218px; }
+    79% { translate: 376px 233px; }
+    83% { translate: 382px 234px; }
+    85% { translate: 382px 234px; }
+    89%, 100% { translate: 376px 233px; }
+  }
+  /* little hurrying bounces while it runs, and which way it faces */
+  #splash-stage[data-e="5"] .mouse-run { animation: e5-run .13s ease-in-out 17; }
+  @keyframes e5-run { 50% { translate: 0 -5px; } }
+  #splash-stage[data-e="5"] .mouse-face { animation: e5-face 4s linear forwards; }
+  @keyframes e5-face { 0%, 25% { scale: 1 1; } 27%, 42% { scale: -1 1; } 44%, 58% { scale: 1 1; } 60%, 100% { scale: -1 1; } }
+  /* reduced motion after the chase: sitting, the mouse on her head */
+  #splash-stage.rm-mouse #mouse { translate: 395px 233px; }

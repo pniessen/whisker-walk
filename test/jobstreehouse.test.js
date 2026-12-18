@@ -445,8 +445,9 @@ describe('the Treehouse job: the kid', () => {
     for (let i = 0; i < JOB.steps.length; i++) { r.job.credit({ job: JOB.id, step: i }); r.frames(3); }
     expect(flags.kids, 'while the scene runs').toBe(true);
     r.frames(60);
-    expect(flags.kids, 'the scene is over').toBe(false);
+    expect(flags.kids, 'the job\'s kid flies on').toBe(true);
     r.job.dispose();
+    expect(flags.kids, 'the walk is over').toBe(false);
   });
 });
 
@@ -585,14 +586,16 @@ describe('the Treehouse job: the finish', () => {
       r.frames(2);
       for (let i = 0; i < JOB.steps.length; i++) { r.job.credit({ job: JOB.id, step: i }); r.frames(i === 2 ? 40 : 3); }
       expect(flags.kids, 'the job\'s kid is on stage while the scene runs').toBe(true);
-      let secs = 0;
-      while (secs < 8 && flags.kids) { r.frame(0.1); secs += 0.1; }
-      expect(flags.kids).toBe(false);
+      let secs = 0, kept = r.job.keep(); // (handed on when the scene ends)
+      while (secs < 8 && !kept) { r.frame(0.1); secs += 0.1; kept = r.job.keep(); }
+      expect(flags.kids, 'its kid stays').toBe(true);
       expect(secs).toBeGreaterThanOrEqual(reducedMotion ? 1.0 : 2.0); expect(secs).toBeLessThanOrEqual(4);
       r.frames(3);
       expect(r.note.mock.calls.map((c) => c[1]?.message ?? c[1])).toEqual([]);
       expect(r.items.take).toHaveBeenCalledWith('treehouse-kite');
       r.job.dispose();
+      kept.dispose();
+      expect(flags.kids).toBe(false);
       expect(sc.children.length, `reduced ${reducedMotion}`).toBe(0);
     }
   });
@@ -604,7 +607,7 @@ describe('the Treehouse job, clarity: the kite you can see at the grab, and the 
   const pinned = () => JSON.stringify({ ...JOB, steps: JOB.steps.map(({ fx: _fx, ...s }) => s), premiseText: jobText(JOB, 'premise'), finishText: jobText(JOB, 'finish') });
   it('the job\'s words, step order, ids, positions, where radii, cast and finish are byte-equal to main', async () => {
     const { createHash } = await import('node:crypto');
-    expect(createHash('sha256').update(pinned()).digest('hex')).toBe('263f26573b6932d77dfb0b7eb9ab39a9e49c3c55aa334bb3ffd2b4dec4874635');
+    expect(createHash('sha256').update(pinned()).digest('hex')).toBe('727dbfaf09dfacc75875210ac163a8fa128c82555e6c01c20b97dbdc40b759a3');
     expect(JOB.steps.map((s) => s.fx ?? [])).toEqual([['callring', 'tree-kite'], ['callring', 'tree-kite'], ['tree-kite'], ['tree-kite-lies'], ['callring', 'spot']]);
   });
   it('at the grab the kite lies within her reach, drawn big and leaning, its sail turned to the stairs (above a cat\'s back), lit orange 0xff7a1a, never unlit white, against the deck\'s planks 0xb98a5a frosted near white in winter; in her mouth it is its own size again', async () => {

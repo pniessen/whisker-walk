@@ -168,6 +168,18 @@ describe('reduced motion', () => {
   });
 });
 
+describe('reduced motion and the tail', () => {
+  it('holds still as she rides; without it, it waves by the clock', () => {
+    const tail = (b, t, o) => ride(buildCat('tabby'), b, t, o).userData.parts.tailPivots.map((p) => [...p.rotation.toArray().slice(0, 3), ...p.position.toArray()]);
+    for (const b of [board(), board({ v: 4, lean: 0.8 }), board({ mode: 'wobble', t: 0.05 })]) {
+      expect(tail(b, 6.3, { reducedMotion: true })).toEqual(tail(b, 5, { reducedMotion: true }));
+    }
+    for (const t of [5, 6.3]) {
+      tail(board(), t, { pushing: false }).forEach((p, i) => expect(p[1]).toBeCloseTo(RIDE_POSE.tailWave * Math.sin(t * 2.2 - i * 0.7), 9));
+    }
+  });
+});
+
 describe('reduced motion in a trick', () => {
   it('one held crouch: lower than the stance, the same all through, paws on the deck', () => {
     const o = { reducedMotion: true, hold: true };

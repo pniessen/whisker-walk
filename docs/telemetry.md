@@ -7,7 +7,9 @@ sends, field by field, when, the limits, and the queries to read it. `docs/repor
 - **One switch.** Settings, "Send play and speed reports" (`crashUpload` in `src/settings.js`). It covers everything on this
   page: crash reports, speed, walk summaries, counts and R&D steps. **On by default in every build** (three players in
   development). Off: nothing is sent, not even the session row, and `src/telemetry.js` and `src/perfupload.js` do not load
-  (`src/crashlog.js` always loads, to keep the crash log on the device). It is in the home
+  (`src/crashlog.js` always loads, to keep the crash log on the device). Play and walk events from while it is off are
+  dropped, and the stored last-session record (with any unfinished walk) is removed, so turning it on again does not send
+  them. It is in the home
   screen's Settings on every product (web, iPhone/iPad app, Board, family build) and also in the Board's own system menu
   (`src/board/menu.js`, "Send play and speed reports: On/Off").
 - **Never collected:** names (cat or person), saves, save or cat codes, room codes, friend codes, device or player ids,
@@ -36,7 +38,7 @@ or a batch of up to 20 rows (one JSON array). Only `crash_reports` and `perf_rep
 no keys, or the switch off: no request. A failed request is dropped: **no retry, ever**.
 
 The report code is lazy: `src/telemetry.js`, `src/logsend.js`, `src/crashlog.js`, `src/perfupload.js` are their own
-chunks. Start-up carries only the tap in `src/diagnostics.js` (a 60-entry line of events waiting for the chunk) and the
+chunks. Start-up carries only the tap in `src/diagnostics.js` (a 60-entry line of events waiting for the chunk, emptied when the switch is turned off) and the
 loader in `src/boot/devicelogs.js`.
 
 ## The rows, field by field
@@ -79,7 +81,8 @@ Every `perf_reports` row has the same columns. A column that does not apply is e
 | `thermal`, `low_power` | the app's heat state (`nominal`...`critical`) and Low Power Mode |
 | `first_frame_s` | seconds to the first paint (session rows) |
 | `detail` | a flat JSON object, per kind below. Keys: lower case, digits, `_ : . -`, at most 40 characters. Values: numbers, true/false, or lower-case ids (no spaces, no capitals), at most 40 characters. At most 40 keys, 1 kB. The table refuses anything else. The web build stops at 560 characters of JSON and leaves out the rest. |
-| `time`, `draws`, `triangles`, `first_walk_s`, `token` | used by the older `summary`/`rung` rows only. `token` is now always empty (no ids) |
+| `time`, `first_walk_s`, `token` | used by the older `summary`/`rung` rows only. `token` is now always empty (no ids) |
+| `draws`, `triangles` | median draw calls and triangles per frame; for `walk` rows these are the median over the walk (also in `detail`); for older `summary` rows from the daily log, see `docs/reports.md` |
 
 ### `session`: one per start of the game
 
@@ -87,19 +90,22 @@ Sent when the report chunk loads (just after start-up, or with the first event a
 
 | `detail` key | What |
 | --- | --- |
-| `prev` | how the **previous** session on this device ended: `clean` (the page or app was put away), `crash` (a `frame`, `error` or `gl` failure happened), `cut` (it stopped while open: killed, crashed hard, out of memory), `none` (no record on this device). The record is only written once the report code has run, so after a spell with the switch off it describes an older session |
+| `prev` | how the **previous** session on this device ended: `clean` (the page or app was put away), `crash` (a `frame`, `error` or `gl` failure happened), `cut` (it stopped while open: killed, crashed hard, out of memory), `none` (no record on this device: first start, or the switch was off, which removes it) |
 | `startup_ms` | milliseconds to the first contentful paint |
 | `ready_ms` | milliseconds until the game's start-up code had run (the home screen can be used) |
 | `cores`, `dpr`, `touch` | processor count, device pixel ratio, touch screen (true/false) |
 | `vw`, `vh` | viewport size in CSS pixels, rounded to 10 |
 | `heap_mb` | script memory in use, where the browser tells (Chrome) |
+| `session_secs` | length of the **previous** session in seconds (or null if no history) |
+| `sessions_today` | count of sessions started today (1, 2, 3, ...) |
 
 Column `tier` holds the device class (`phone`, `tablet`, `laptop`, `tv`, `desktop`).
 
 ### `walk`: one per walk
 
 Sent when the walk ends (with that walk's `use`, `warn` and `step` rows in the same request). A walk the page was closed in
-is kept on the device when the page is hidden and sent at the next start with `end: cut`.
+is kept on the device when the page is hidden and sent at the next start with `end: cut`, unless the switch is turned
+off first (then it is removed).
 
 | `detail` key | What |
 | --- | --- |
@@ -108,11 +114,19 @@ is kept on the device when the page is hidden and sent at the next start with `e
 | `load_ms` | from the tap on Start (or the gate) to the walk's first frame: the place's loading time |
 | `fps_min` | the slowest one-second stretch of the walk, frames per second |
 | `fps_med`, `fps_low` | 1000 / median frame gap, 1000 / p95 frame gap |
+| `p99_ms` | 99th percentile frame gap in ms (tail latency) |
+| `hitches_pm` | number of frames over 100 ms per minute of walk |
 | `frames` | frames measured |
 | `errors` | `frame`/`error`/`gl` failures during the walk |
 | `rung_from`, `rung_changes` | the graphics rung at the start, and how often it changed |
+| `rung_min`, `rung_max` | lowest and highest graphics rung seen during the walk |
+| `rung_secs_0` ... `rung_secs_7` | seconds spent at each graphics rung (only included if > 0) |
 | `since_boot_s` | first walk of a session only: seconds from start-up to the walk's first frame |
 | `geo`, `tex`, `progs`, `heap_mb` | the renderer's geometry, texture and shader counts at the end; script memory where known |
+| `draws_med`, `draws_max` | median and highest draw calls per frame during the walk |
+| `tris_med`, `tris_max` | median and highest triangles per frame during the walk |
+| `px_w`, `px_h` | drawing buffer width and height in pixels at the walk's end |
+| `scale` | render scale (pixel ratio) actually used, two decimals |
 
 ### `warn`: counted problems that are not crashes
 
@@ -124,6 +138,7 @@ Counts since the last report (sent at each walk's end and when the page is hidde
 | `save-retry` | a cloud save found another device had saved first and tried again |
 | `sound-missing`, `sound-failed` | a recorded sound file was not there, or could not be fetched or decoded (the synth voice plays instead) |
 | `picture-failed` | a place picture failed to load (it is hidden) |
+| `load-fail` | a place's loading time exceeded 15 seconds |
 
 ### `use`: counted uses
 

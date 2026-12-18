@@ -27,7 +27,7 @@ export interface DenAt { x: number; z: number; yaw: number }
 export interface OctoPose { tone: Rgb; [k: string]: number | Rgb }
 /** A dolphin's pose: x y z yaw pitch roll size beat. */
 export type DolPose = Record<string, number>;
-/** A diver's pose (reefdivers.js): place, wave, kick, beat, look, swing. */
-export interface DiverPose { x: number; y: number; z: number; yaw: number; pitch: number; wave: number; kick: number; beat: number; swing: number; look: { accent: Rgb; skin: Rgb; hair?: Rgb | null; style?: string } }
+/** A diver's pose (reefdivers.js): place, wave, kick, beat, look, swing, roll, grip. */
+export interface DiverPose { x: number; y: number; z: number; yaw: number; pitch: number; roll: number; wave: number; kick: number; beat: number; swing: number; grip: number; look: { accent: Rgb; skin: Rgb; hair?: Rgb | null; style?: string } }
 /** The big spotted shark's pose. */
 export type SharkPose = Record<string, number>;
