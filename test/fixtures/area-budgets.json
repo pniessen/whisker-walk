@@ -12,8 +12,8 @@
       "name": "park",
       "meshes": 210,
       "casters": 170,
-      "triangles": 40000,
-      "note": ""
+      "triangles": 40050,
+      "note": "2026-12-17, PRK-4 picnic (parkpicnic.js, folded into the parkBeauty mesh): 40,000 -> 40,050. With the most holiday decor the Park was 39,989 without the picnic, so no picnic fits under 40,000; the picnic's high tier adds 54 triangles (checked blanket, basket and cloth, thermos, cups, kite), measured 40,043."
     },
     {
       "name": "docks",

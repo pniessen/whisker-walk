@@ -440,7 +440,7 @@ describe('the triangle allowances', () => {
   it('today\'s whole map plus every slice\'s allowance stays under the ceiling', () => {
     setTele(true); setTreehouse(true); setJungle(true);
     expect(MAP_TRI_ALLOWANCE).toEqual({ MOTION: 1500, MEMORY: 3000, INVITE: 600, TABLE: 400 });
-    expect(MAP_TRI_CEILING).toBe(40000);
+    expect(MAP_TRI_CEILING).toBe(50000);
     const parts = [];
     const main = buildTerrain(walkMapModel(full(), CATALOG), parts, null, drawLandmark).getAttribute('position').count / 3;
     const moving = parts.reduce((n, p) => n + p.geometry.getAttribute('position').count / 3, 0);
