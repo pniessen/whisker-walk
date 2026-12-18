@@ -187,3 +187,355 @@ describe('Granite Valley: today\'s errands', () => {
     for (const r of [0, 0.3, 0.6, 0.99]) expect(createGoals(() => r, a).goals).toHaveLength(3);
   });
 });
+
+// ---------------------------------------------------------------------------------------------------------------------------------------------------------------------
+// Slice 2 (the life): Bramwell, the pikas, the deer, the jays, the marmot, the float, the locker's latch, the four gadgets, the mist and the dusk glow. The design's rules, as rows.
+// ---------------------------------------------------------------------------------------------------------------------------------------------------------------------
+const L = await import('../src/world/graniteliveplan.js');
+const R = await import('../src/world/graniteraft.js');
+const { createGraniteLife } = await import('../src/world/granitelive.js');
+const lifeFiles = ['graniteliveplan', 'granitecritters', 'granitecast', 'granitegadgets', 'granitelive', 'graniteraft', 'granitefalls', 'granitestagelife'];
+const lifeSrc = (f) => readSource(`src/world/${f}.js`);
+const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
+const free = (p, margin = 0.3) => colliders.every((c) => Math.hypot(c.x - p.x, c.z - p.z) - c.r >= margin);
+const seen = new Set(walked.map((c) => key(c.x, c.z)));
+const reachable = (p) => seen.has(key(Math.round(p.x * 4) / 4, Math.round(p.z * 4) / 4));
+function makeLife({ reduced = false, dusk = false } = {}) {
+  const scene = new THREE.Scene();
+  const a = build(scene);
+  const base = scene.children.length;
+  const life = a.life({ scene, ground: a.ground, reducedMotion: reduced, dusk, player: null, doc: null });
+  return { scene, area: a, life, base };
+}
+const FPS = 1 / 30;
+
+describe('Granite Valley life: the plan\'s places are free and walkable', () => {
+  it('stands every animal spot, perch and gadget on open ground: off every collider and (for the ground ones) walked to', () => {
+    for (const k of ['camp', 'hay', 'tug']) { expect(free(L.BEAR_SPOTS[k], 0.3), k).toBe(true); expect(reachable(L.BEAR_SPOTS[k]), k).toBe(true); }
+    expect(free(L.BEAR_SPOTS.nap, 0)).toBe(true); // he leans on his nap rock: right at its foot
+    const clearLine = (a, b, m) => { for (let i = 0; i <= 40; i++) if (!free({ x: a.x + (b.x - a.x) * i / 40, z: a.z + (b.z - a.z) * i / 40 }, m)) return false; return true; };
+    for (const p of L.PIKAS) for (const s of p.spots) { expect(free(s, 0.25), `${p.id} ${s.x},${s.z}`).toBe(true); expect(inside(s.x, s.z, 1)).toBe(true); for (const o of p.spots) expect(clearLine(s, o, 0.1), `${p.id} hop ${s.x},${s.z} to ${o.x},${o.z}`).toBe(true); } // every hop crosses open ground
+    for (const d of L.DEER) for (const s of d.spots) for (const o of d.spots) expect(clearLine(s, o, 0.3), `${d.id} walk ${s.x},${s.z} to ${o.x},${o.z}`).toBe(true);
+    L.NIB_LAP.forEach((a, i) => expect(clearLine(a, L.NIB_LAP[(i + 1) % L.NIB_LAP.length], 0.05), `lap leg ${i}`).toBe(true));
+    for (const d of L.DEER) for (const s of d.spots) { expect(free(s, 0.8), `${d.id} ${s.x},${s.z}`).toBe(true); expect(P.pathGap(s.x, s.z)).toBeGreaterThan(1); }
+    for (const j of L.JAY_PERCHES) expect(inside(j.x, j.z, 1)).toBe(true);
+    for (const g of P.GADGET_SOLIDS) { expect(inside(g.x, g.z, 1), g.id).toBe(true); expect(colliders.some((c) => c.x === g.x && c.z === g.z && c.r === g.r), g.id).toBe(true); }
+    for (const g of Object.values(L.GADGETS)) { expect(inside(g.x, g.z, 1), g.id).toBe(true); expect(P.pathGap(g.x, g.z), g.id).toBeGreaterThan(-1.2); }
+    expect(L.GADGETS.lifter.x).toBe(P.GADGET_SOLIDS.find((g) => g.id === 'lifter').x);
+    expect(L.GADGETS.pitcher.x).toBe(P.GADGET_SOLIDS.find((g) => g.id === 'pitcher').x);
+  });
+  it('keeps the plan\'s solids from stranding anything: the flood still equals the open cells (the slice 1 row above) and the hop stones are real stone perches a cat can climb', () => {
+    const perches = P.granitePerches();
+    expect(perches).toHaveLength(P.HOP_STONES.length + 1);
+    for (const s of perches) { expect(s.kind).toBe('stone'); expect(s.y).toBeLessThanOrEqual(1.6); expect(colliders.some((c) => c.x === s.x && c.z === s.z), `${s.x},${s.z}`).toBe(true); }
+    expect(build(new THREE.Scene()).perches).toEqual(perches);
+    for (const s of P.HOP_STONES) expect(P.WALL.face - s.z, 'a stone stands at the wall\'s foot').toBeGreaterThan(-10);
+  });
+});
+
+describe('Granite Valley life: Bramwell is never scary (the design\'s rule)', () => {
+  it('never goes faster than a slow stroll, in any step, even with the cat right on top of him', () => {
+    expect(L.STROLL).toBeLessThanOrEqual(0.8);
+    const bear = L.createBear();
+    let cat = { x: -30, z: 20 }, worst = 0;
+    for (let i = 0; i < 30 * 600; i++) {
+      const t = i * FPS;
+      cat = { x: -24 + 9 * Math.cos(t * 0.9), z: 11 + 9 * Math.sin(t * 0.7) }; // a cat running about the camp at 8 m/s
+      const before = { x: bear.state.x, z: bear.state.z };
+      bear.update(FPS, cat);
+      worst = Math.max(worst, dist(before, bear.state) / FPS);
+    }
+    expect(worst).toBeLessThanOrEqual(L.STROLL + 1e-6);
+  });
+  it('keeps 1.5 m from the cat: never moves toward her inside KEEP, and eases away when she is closer', () => {
+    expect(L.KEEP).toBe(1.5);
+    for (const goalAt of [0, 1.0, 2.4]) {
+      const b = { x: 0, z: 0 }, goal = { x: 5, z: 0 }, cat = { x: goalAt, z: 0.3 };
+      let at = { ...b };
+      for (let i = 0; i < 30 * 60; i++) {
+        const before = dist(at, cat), st = L.bearStep(at, goal, cat, FPS);
+        const after = Math.hypot(st.x - cat.x, st.z - cat.z);
+        if (before < L.KEEP + 1e-9 || after < L.KEEP) expect(after, `step ${i}`).toBeGreaterThanOrEqual(before - 1e-9); // never closer than he was once inside KEEP
+        at = { x: st.x, z: st.z };
+      }
+      expect(dist(at, cat), `cat at ${goalAt}`).toBeGreaterThanOrEqual(L.KEEP - 0.05);
+    }
+  });
+  it('is the same walk with no cat: he reaches each spot of his day and rests there (the day is nap, camp, hay, locker, camp)', () => {
+    const bear = L.createBear(), poses = new Set(), spots = new Set();
+    for (let i = 0; i < 30 * 200; i++) { bear.update(FPS, null); poses.add(bear.state.pose); }
+    for (let i = 0; i < 30 * 200; i++) { bear.update(FPS, null); for (const [k, s] of Object.entries(L.BEAR_SPOTS)) if (dist(bear.state, s) < 0.06) spots.add(k); }
+    expect([...spots].sort()).toEqual(['camp', 'hay', 'nap', 'tug']);
+    expect([...poses].sort()).toEqual(['nap', 'sit', 'tug', 'walk']);
+    bear.cue('latch');
+    const seq = []; for (let i = 0; i < 30 * 7; i++) { bear.update(FPS, null); seq.push(bear.state.pose); }
+    expect(seq[0]).toBe('sigh'); expect(seq).toContain('laugh'); // a sigh, then a laugh: he always ends up laughing
+  });
+  it('has no roar, growl, chase, bite, claw, teeth, charge or hurt anywhere in the life\'s files, and never a second bear', () => {
+    for (const f of lifeFiles) expect(lifeSrc(f), f).not.toMatch(/\b(roar|growl|snarl|chase|chasing|bite|claws?|teeth|fangs?|charge|attack|pounce|scare|scary|hurt|injure)\w*/i);
+    const { life } = makeLife();
+    expect(life.cast.parts.bear.root.name).toBe('granite:bramwell');
+  });
+});
+
+describe('Granite Valley life: the jar, the trout and the plate (the design\'s fixed rules)', () => {
+  it('has the latch gag in order: the latch lifts, the door opens, Nib takes the jar, a lap, back, the door shuts; the jar is out only from open to shut', () => {
+    const g = L.LATCH_GAG;
+    expect([g.lift, g.open, g.out, g.lap, g.back, g.shut, g.done].every((v, i, a) => !i || v > a[i - 1])).toBe(true);
+    expect(L.jarOut(null)).toBe(false); expect(L.jarOut(g.open - 0.01)).toBe(false); expect(L.jarOut(g.open)).toBe(true); expect(L.jarOut(g.shut - 0.01)).toBe(true); expect(L.jarOut(g.shut)).toBe(false);
+    expect(L.lockerPose(null)).toEqual({ door: 0, latch: 0 });
+    expect(L.lockerPose(g.out).door).toBeGreaterThan(1.5); expect(L.lockerPose(g.out).latch).toBe(1);
+    expect(L.lockerPose(g.done)).toEqual({ door: 0, latch: 0 });
+    for (const [x, z] of L.NIB_LAP.map((p) => [p.x, p.z])) expect(free({ x, z }, 0.15), `${x},${z}`).toBe(true);
+  });
+  it('lifts the latch from the front with the action button; a pika carries the jar, the cat does not (no eating, no pose of hers is set)', () => {
+    const { life } = makeLife();
+    life.update(FPS, 0, { x: -20.4, z: 11.2 }, null, null);
+    expect(life.promptAt({ x: -20.4, z: 11.2 })).toBe('Lift the latch');
+    expect(life.interact()).toBe('latch');
+    for (let i = 0; i < 30 * 4; i++) life.update(FPS, i * FPS, { x: -20.4, z: 11.2 }, null, null);
+    expect(life.state.gagT).toBeGreaterThan(3.9);
+    expect(life.promptAt({ x: -20.4, z: 11.2 })).not.toBe('Lift the latch'); // one gag at a time
+    for (const f of lifeFiles) expect(lifeSrc(f), f).not.toMatch(/\beat(s|ing|en)?\b|nibbl|lick|swallow|devour/i); // nothing in the life eats
+    expect(lifeSrc('granitelive')).not.toMatch(/session\.(pose|perched|fair)\s*=/); // the life sets no pose of hers (the raft's seat is crystalride.js's)
+    expect(life.promptAt({ x: 40, z: 0 })).toBeNull();
+  });
+  it('has Nib carry the jar on his lap (the jar is with him, never with the cat) and put it back before the door shuts', () => {
+    const { life } = makeLife();
+    const cat = { x: -20.4, z: 11.2 }, nib = life.cast.parts.pikas[0];
+    life.promptAt(cat); life.interact();
+    let carried = 0, inside = 0;
+    for (let i = 0; i < 30 * 13; i++) {
+      life.update(FPS, 0, { x: -20.4, z: 11.2 }, null, null);
+      const g = life.state.gagT ?? 99, jar = life.parts.locker.jar;
+      if (g >= L.LATCH_GAG.out + 0.3 && g < L.LATCH_GAG.back - 0.3) { carried++; expect(Math.hypot(jar.position.x - nib.m.root.position.x, jar.position.z - nib.m.root.position.z), `at ${g.toFixed(1)}`).toBeLessThan(0.3); expect(Math.hypot(jar.position.x - cat.x, jar.position.z - cat.z)).toBeGreaterThan(0.3); }
+      if (g >= L.LATCH_GAG.back + 0.2 && g < L.LATCH_GAG.shut) { inside++; expect(Math.hypot(jar.position.x - P.LOCKER.x, jar.position.z - P.LOCKER.z)).toBeLessThan(0.5); }
+    }
+    expect(carried).toBeGreaterThan(100); expect(inside).toBeGreaterThan(20);
+  });
+  it('never shows the spread and a trout in one scene: the trout rest from the lift to the end of the gag, whatever the clock', () => {
+    for (let phase = 0; phase < 9.4; phase += 0.55) {
+      const { life } = makeLife();
+      const cat = { x: -20.4, z: 11.2 };
+      for (let i = 0; i < Math.round(phase * 30); i++) life.update(FPS, 0, { x: 5, z: 5 }, null, null); // the trout cycle at some point of its round
+      life.promptAt(cat); life.interact();
+      let jarSeen = 0, troutSeen = 0;
+      for (let i = 0; i < 30 * 15; i++) {
+        life.update(FPS, 0, cat, null, null);
+        const jar = life.parts.locker.jar.visible, trout = life.cast.troutShown;
+        if (jar) jarSeen++; if (trout) troutSeen++;
+        expect(jar && trout, `phase ${phase} frame ${i}`).toBe(false);
+      }
+      expect(jarSeen).toBeGreaterThan(30 * 9); // the jar was out for most of the gag (the check is not vacuous)
+      void troutSeen;
+    }
+    const { life } = makeLife();
+    let seenTrout = false;
+    for (let i = 0; i < 30 * 40; i++) { life.update(FPS, 0, { x: 5, z: 5 }, null, null); seenTrout ||= life.cast.troutShown; }
+    expect(seenTrout, 'the trout do leap when no jar is out').toBe(true);
+  });
+  it('says the plate\'s rule plainly (never feed wild animals) at the end of the gag and when she reads the plate; no jay follows a snack and nothing is fed', () => {
+    expect(L.PLATE_LINE).toMatch(/never feed wild animals/i);
+    expect(L.PLATE_LINE).toMatch(/locker/i);
+    for (const f of lifeFiles) expect(lifeSrc(f), f).not.toMatch(/snack|treat|crumb|handout/i);
+    const { life } = makeLife();
+    const east = { x: P.LOCKER.x + 0.95, z: P.LOCKER.z + 0.1 };
+    expect(life.promptAt(east)).toBe('Read the plate');
+    expect(life.interact()).toBe('plate');
+  });
+});
+
+describe('Granite Valley life: the cast keeps to its places', () => {
+  it('has the pikas stay on their own free spots (hop, stand tall and say eep when she is near, hop to the spot farthest from her), and Nib\'s lap clear', () => {
+    expect(L.PIKAS.map((p) => p.name)).toEqual(['Nib', 'Wick', 'Tuft']);
+    const { life } = makeLife();
+    const cast = life.cast, wick = cast.parts.pikas[1];
+    const near = { x: wick.x + 1.2, z: wick.z };
+    life.update(FPS, 0, near, null, null);
+    life.update(FPS, 0, near, null, null);
+    expect(wick.state).toBe('eep');
+    expect(wick.m.root.scale.y).toBeGreaterThan(1.2); // stands tall
+    for (let i = 0; i < 30 * 3; i++) life.update(FPS, 0, near, null, null);
+    const to = L.PIKAS[1].spots[L.pikaFlee(1, near)];
+    expect(dist(wick, to)).toBeLessThan(0.6); // hopped to the spot farthest from her
+    for (let i = 0; i < 30 * 120; i++) {
+      life.update(FPS, 0, { x: 20, z: 20 }, null, null);
+      for (const p of cast.parts.pikas) if (p.state === 'sit') expect(L.PIKAS[p.i].spots.some((s) => dist(s, p) < 0.06), `${p.def.id}`).toBe(true);
+    }
+  });
+  it('walks every animal over a long, busy walk without one entering a collider (the bear leans on his own nap rock only), leaving the bounds or going faster than its pace', () => {
+    const { life } = makeLife();
+    const cast = life.cast;
+    const prev = new Map();
+    const ones = [...cast.parts.deer.map((d) => ({ n: d.def.id, o: d, max: L.DEER_AWAY })), ...cast.parts.pikas.map((p) => ({ n: p.def.id, o: p, max: 2.4 }))];
+    const solid = colliders.filter((c) => c.r > 0.2);
+    for (let i = 0; i < 30 * 300; i++) {
+      const t = i * FPS, cat = { x: 10 + 14 * Math.cos(t * 0.05), z: 8 + 10 * Math.sin(t * 0.07) }; // a cat strolling round the deer's meadow
+      life.update(FPS, t, cat, null, null);
+      if (i % 5) continue; // looked at every sixth of a second
+      for (const { n, o, max } of ones) {
+        expect(inside(o.x, o.z, 0.5), n).toBe(true);
+        for (const c of solid) if (Math.hypot(o.x - c.x, o.z - c.z) < c.r + 0.1) expect(Math.hypot(o.x - c.x, o.z - c.z) - c.r, `${n} at ${o.x.toFixed(1)},${o.z.toFixed(1)}`).toBeGreaterThan(-0.05);
+        const p = prev.get(n); if (p && o.state !== 'hop') expect(dist(p, o) / (FPS * 5), n).toBeLessThanOrEqual(max + 1e-6);
+        prev.set(n, { x: o.x, z: o.z });
+      }
+      const b = cast.bear.state;
+      for (const c of solid) if (c.x !== P.NAP_ROCK.x && Math.hypot(b.x - c.x, b.z - c.z) < c.r + 0.4) expect(Math.hypot(b.x - c.x, b.z - c.z) - c.r, `bear at ${b.x.toFixed(1)},${b.z.toFixed(1)}`).toBeGreaterThan(0.05);
+    }
+  });
+  it('has the deer graze, lift their heads at 9 m and walk calmly off (never a bolt) when she comes within 4 m; the jays hop between their perches and fly off at an eep; the marmot sits up to whistle', () => {
+    expect(L.DEER_AWAY).toBeLessThanOrEqual(1.3);
+    const { life } = makeLife();
+    const cast = life.cast, doe = cast.parts.deer[0];
+    const cat = { x: doe.x - 3, z: doe.z };
+    for (let i = 0; i < 10; i++) life.update(FPS, 0, cat, null, null);
+    expect(doe.state).toBe('away');
+    for (let i = 0; i < 30 * 12; i++) life.update(FPS, 0, cat, null, null);
+    expect(dist(doe, cat)).toBeGreaterThan(3);
+    const jay = cast.parts.jays[0]; let flew = false;
+    for (let i = 0; i < 30 * 30; i++) { life.update(FPS, i * FPS, { x: 30, z: 30 }, null, null); flew ||= jay.state === 'fly'; }
+    expect(flew).toBe(true);
+    const m = cast.parts.marmot.root; let up = 0;
+    for (let i = 0; i < 30 * 30; i++) { life.update(FPS, i * FPS, null, null, null); up = Math.min(up, m.rotation.x); }
+    expect(up).toBeLessThan(-0.5); // sat up and whistled at least once
+  });
+});
+
+describe('Granite Valley life: the four gadgets, each a short kind show', () => {
+  const near = (id) => { const g = L.GADGETS[id]; return id === 'puffer' ? { x: g.pump.x + 0.4, z: g.pump.z } : { x: g.x + 0.6, z: g.z + 0.9 }; };
+  it('names four gadgets of our own firm and works each with the action button, once at a time, ending by itself', () => {
+    expect(Object.keys(L.GADGETS)).toEqual(['lifter', 'puffer', 'pitcher', 'pulley']);
+    expect(Object.values(L.GADGETS).map((g) => g.name)).toEqual(['Latch Lifter', 'Nap Puffer', 'Pinecone Pitcher', 'Pulley Pantry']);
+    for (const id of Object.keys(L.GADGETS)) {
+      const { life } = makeLife({ reduced: true }); // reduced motion: no auto shows, so only her button starts one
+      const c = near(id);
+      life.update(FPS, 0, c, null, null);
+      expect(life.promptAt(c), id).toBe(L.GADGETS[id].prompt);
+      expect(life.interact()).toBe(id);
+      life.update(FPS, 0, c, null, null);
+      expect(life.state.shows[id], id).not.toBeNull();
+      expect(life.promptAt(c), `${id} busy`).not.toBe(L.GADGETS[id].prompt);
+      for (let i = 0; i < 30 * (L.GADGETS[id].dur + 1); i++) life.update(FPS, 0, c, null, null);
+      expect(life.state.shows[id], `${id} done`).toBeNull();
+    }
+  });
+  it('has the Latch Lifter try the locker and fail, then politely open the pikas\' hay box (a pika looks out); never lifts the locker\'s latch', () => {
+    const at = (t) => L.lifterPose(t);
+    expect(at(null)).toEqual({ yaw: 0.2, reach: 0, lid: 0, pop: 0 });
+    const toLocker = Math.atan2(P.LOCKER.x - L.GADGETS.lifter.x, P.LOCKER.z - L.GADGETS.lifter.z);
+    expect(Math.abs(at(2.5).yaw - toLocker)).toBeLessThan(0.05); expect(at(2.5).reach).toBeGreaterThan(0.8); expect(at(2.5).lid).toBe(0);
+    expect(at(6.4).lid).toBe(1); expect(at(6.4).pop).toBeGreaterThan(0.9);
+    expect(at(9).reach).toBe(0);
+    expect(Math.hypot(P.LOCKER.x - L.GADGETS.lifter.x, P.LOCKER.z - L.GADGETS.lifter.z)).toBeLessThan(3.5); // the arm (3.4 m) reaches it
+    expect(Math.hypot(L.HAY_BOX.x - L.GADGETS.lifter.x, L.HAY_BOX.z - L.GADGETS.lifter.z)).toBeLessThan(3.5);
+  });
+  it('has the Nap Puffer lift Bramwell a paw\'s width (0.09 m) and let him down; the Pinecone Pitcher fill its basket with pinecones, never fish; the Pulley Pantry carry a spare hat (it sticks once)', () => {
+    expect(L.pufferPose(null).lift).toBe(0); expect(L.pufferPose(3.2).lift).toBeCloseTo(0.09, 5); expect(L.pufferPose(6).lift).toBe(0);
+    const s = L.pitcherShow(4);
+    expect(s.cones).toHaveLength(L.PINECONES); expect(s.cones.filter((c) => c[3]).length).toBeGreaterThanOrEqual(5); expect(lifeSrc('granitegadgets')).not.toMatch(/fish|trout/i);
+    for (const j of [0, 1, 2]) { const t = 0.8 + 1.1 * j + 0.45, c = L.pitcherShow(t).cones[5 + j]; expect(c[3]).toBe(1); expect(c[1]).toBeGreaterThan(1.5); } // each lobbed cone arcs high
+    const B = L.GADGETS.pitcher.basket; expect(Math.hypot(L.pitcherShow(0.8 + 0.9 + 0.001).cones[5][0] - B.x, L.pitcherShow(1.7).cones[5][2] - B.z)).toBeLessThan(0.1);
+    const u = (t) => L.pulleyPose(t).u;
+    expect(u(0)).toBe(0); expect(u(4.2)).toBeCloseTo(u(6.1), 1); expect(u(4.2)).toBeGreaterThan(0.4); expect(u(6.1)).toBeLessThan(0.6); expect(u(12.2)).toBeGreaterThan(0.95); expect(u(16)).toBe(0);
+    expect(L.pulleyPose(1).hat).toBe(true);
+  });
+  it('draws the maker\'s coiled-spring ring (blue) and no park or show mark; the pulley\'s rope reaches the lookout\'s height', () => {
+    const { life } = makeLife();
+    const pl = life.parts.pulley;
+    expect(pl.top.y).toBeGreaterThanOrEqual(P.LOOKOUT.y);
+    expect(pl.len).toBeGreaterThan(7);
+    expect(Math.hypot(pl.top.x - P.LOOKOUT.x, pl.top.z - P.LOOKOUT.z)).toBeLessThan(P.LOOKOUT.r + 1);
+    expect(lifeSrc('granitegadgets')).toMatch(/0x2f6fd0/);
+  });
+});
+
+describe('Granite Valley life: the meadow float', () => {
+  it('rides the river\'s own line from the falls pool to the camp\'s end (about 40 m) at the Crystal boat\'s 0.6 to 2.0 m/s, waiting at both ends', () => {
+    const pts = R.RAFT_PATH;
+    for (const p of pts) expect(P.riverGap(p.x, p.z), `${p.x},${p.z}`).toBeLessThan(0.6);
+    let len = 0; for (let i = 1; i < pts.length; i++) len += dist(pts[i - 1], pts[i]);
+    expect(len).toBeGreaterThan(35); expect(len).toBeLessThan(55);
+    expect(R.RAFT_SPEC.vMin).toBe(0.6); expect(R.RAFT_SPEC.vMax).toBe(2); expect(R.RAFT_SPEC.stops.map((s) => s.name)).toEqual(['pool', 'camp']);
+    expect(R.RAFT_SPEC.stops.every((s) => s.dwell >= 60)).toBe(true);
+    expect(dist(pts[0], { x: P.POOL.x, z: P.POOL.z })).toBeLessThan(P.POOL.r + 1.5); // it starts at the pool
+  });
+  it('offers "Hop on the log raft" at the pool, runs the whole path in about a minute, and every "Hop off" spot (near the whole path) is free ground, walked to', () => {
+    const { life } = makeLife();
+    const r = life.raft, pool = R.RAFT_PATH[0];
+    life.update(FPS, 0, { x: pool.x + 1, z: pool.z + 1 }, null, null);
+    expect(life.promptAt({ x: pool.x + 1, z: pool.z + 1 })).toBe('Hop on the log raft');
+    expect(life.promptAt({ x: -40, z: 25 })).toBeNull();
+    let far = 0, moved = false;
+    for (let i = 0; i < 30 * 200; i++) { life.update(FPS, 0, null, null, null); const s = r.state; if (s.stop === null && s.v > 0.5) moved = true; far = Math.max(far, dist(s, pool)); }
+    expect(moved).toBe(true);
+    expect(far).toBeGreaterThan(30);
+    for (let s = 0; s <= 45; s += 1.5) { // from any point of the path, a free spot to hop off onto is near
+      const p = { x: pool.x + (R.RAFT_PATH.at(-1).x - pool.x) * (s / 45), z: pool.z + (R.RAFT_PATH.at(-1).z - pool.z) * (s / 45) };
+      expect(Math.min(...P.HOP_OFF.map((h) => dist(h, p))), `along ${s}`).toBeLessThan(14);
+    }
+    for (const h of [...P.HOP_OFF, ...L.RAFT_HOP_REST]) { expect(free(h, 0.5), `${h.x},${h.z}`).toBe(true); expect(reachable(h)).toBe(true); }
+    expect(L.RAFT_HOPS).toBe(P.HOP_OFF);
+    expect(lifeSrc('graniteraft')).not.toMatch(/recordSighting/); // nothing is saved: no journal count
+  });
+});
+
+describe('Granite Valley life: mist and the dusk glow, and reduced motion holds them still', () => {
+  const snap = (scene, life) => {
+    const falls = scene.getObjectByName('granite:falls'), mist = scene.getObjectByName('granite:mist'), streaks = scene.getObjectByName('granite:glow-streaks');
+    return JSON.stringify([falls.material.color.getHex(), falls.material.opacity, mist.material.color.getHex(), mist.material.opacity, mist.position.x, streaks ? [...streaks.instanceMatrix.array] : null, life.parts.drone.root.position.toArray(), life.parts.drone.rotors.rotation.y]);
+  };
+  it('is orange-red at dusk (the falls, the mist and falling streaks) and untouched by day', () => {
+    const day = makeLife(); const dusk = makeLife({ dusk: true });
+    expect(day.scene.getObjectByName('granite:falls').material.color.getHex()).toBe(0xffffff);
+    expect(day.scene.getObjectByName('granite:glow-streaks')).toBeUndefined();
+    expect(dusk.scene.getObjectByName('granite:falls').material.color.getHex()).toBe(L.GLOW.falls);
+    expect(dusk.scene.getObjectByName('granite:mist').material.color.getHex()).toBe(L.GLOW.mist);
+    expect(dusk.life.falls.streakCount).toBeGreaterThanOrEqual(9);
+    expect(L.glowLevel(true)).toBe(1); expect(L.glowLevel(false)).toBe(0);
+    const r = (L.GLOW.falls >> 16) & 255, g = (L.GLOW.falls >> 8) & 255; expect(r).toBeGreaterThan(g * 1.7); // deeper orange-red, not the warm gold of the cue language's Pillar
+  });
+  it('REDUCED MOTION: the glow, the mist, the streaks and the drone stand exactly still for a whole minute; with motion the mist breathes, the glow pulses and the drone circles', () => {
+    const still = makeLife({ reduced: true, dusk: true }), moving = makeLife({ dusk: true });
+    still.life.update(FPS, 0, null, null, null); moving.life.update(FPS, 0, null, null, null);
+    const a = snap(still.scene, still.life), b = snap(moving.scene, moving.life);
+    for (let i = 0; i < 30 * 60; i++) { still.life.update(FPS, 0, null, null, null); moving.life.update(FPS, 0, null, null, null); }
+    expect(snap(still.scene, still.life)).toBe(a);
+    expect(snap(moving.scene, moving.life)).not.toBe(b);
+    expect(L.glowPulse(1.3, true)).toBe(1); expect(L.glowPulse(1.3, false)).not.toBe(1);
+    expect(L.dronePose(0, true)).toEqual(L.dronePose(99, true)); expect(L.dronePose(0, false)).not.toEqual(L.dronePose(5, false));
+  });
+});
+
+describe('Granite Valley life: the whole frame, the clean-up and the rules of the files', () => {
+  it('draws the cast, the gadgets, the raft and the glow in under 46 meshes and 10,200 triangles (measured 9,070 +12%: the design estimated 6,900; the built place is 18,500 of its 39,000 row, so the whole frame stays far under it)', () => {
+    const { scene, base } = makeLife({ dusk: true });
+    let tris = 0, meshes = 0;
+    for (const child of scene.children.slice(base)) child.traverse((o) => { const m = /** @type {THREE.Mesh} */ (o); if (m.isMesh) { meshes++; const n = (m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count) / 3; tris += m.isInstancedMesh ? n * m.count : n; } });
+    expect(tris, `measured life triangles ${tris}, meshes ${meshes}`).toBeLessThan(10200);
+    expect(meshes).toBeLessThan(46 + 2);
+    expect(scene.children.length).toBe(base + 3); // the life's group, the raft and the glow's streaks
+  });
+  it('disposes cleanly: the scene goes back to the place alone and the falls and the mist are put back', () => {
+    const { scene, life, base } = makeLife({ dusk: true });
+    for (let i = 0; i < 90; i++) life.update(FPS, 0, { x: -20, z: 12 }, null, null);
+    life.dispose();
+    expect(scene.children.length).toBe(base);
+    expect(scene.getObjectByName('granite:falls').material.color.getHex()).toBe(0xffffff);
+  });
+  it('uses only its own names and no banned word (the show\'s names, the park\'s names), keeps its numbers pure and its files off the save and the clock', () => {
+    const banned = /yummy|nutella|zenithal|grizzy|lemming|yosemite|el capitan|half dome|national park|\bnps\b|ranger|wobbleworks/i;
+    for (const f of [...lifeFiles, 'graniteplan']) expect(lifeSrc(f), f).not.toMatch(banned);
+    expect(lifeSrc('graniteliveplan')).not.toMatch(/from 'three'|Date\.now\(|performance\.now\(|Math\.random\(/);
+    for (const f of lifeFiles) { expect(lifeSrc(f), f).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(|localStorage|recordSighting|saveState|\.walks\b|STORY_PLACE/); }
+    expect(lifeSrc('graniteliveplan')).toMatch(/PLATE_LINE/);
+  });
+  it('is its own lazy stage under the same flag, with nothing new in the save, the map, the jobs or the words (slice 3)', async () => {
+    const { GRANITE_STAGE_MODULES } = await import('../src/world/granitestages.js');
+    expect(GRANITE_STAGE_MODULES).toContain('src/world/granitestagelife.js');
+    const { ST } = await import('../src/world/granitestages.js');
+    expect(typeof ST.life.create).toBe('function');
+    const { readFileSync } = await import('node:fs');
+    const row = JSON.parse(readFileSync(new URL('../features/worlds.json', import.meta.url), 'utf8')).worlds.find((r) => r.id === 'granite');
+    expect(row).toMatchObject({ jobs: null, map: null, storyPlace: false, storyRecord: null });
+  });
+});

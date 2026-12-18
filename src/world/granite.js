@@ -1,7 +1,7 @@
 // =============================================================================
-// GRANITE VALLEY (slice 1: the place). Behind ?granite=1 only: no catalog row, no map place, no gate, no walk count, no save key. The landing (this file) holds the sky, the meadow, the paths,
+// GRANITE VALLEY (slices 1 and 2: the place and its life). Behind ?granite=1 only: no catalog row, no map place, no gate, no walk count, no save key. The landing (this file) holds the sky, the meadow, the paths,
 // the river and the falls pool, the great wall with its falls; the ramps, the overlook, the camp, the grove, the pines, the dome and the far ridges are the lazy stage (granitestageb.js).
-// Draws no random number and reads no clock; builds in withLocalUuids. The plan's numbers are graniteplan.js. No life yet: the animals, the float and the story are later slices.
+// Draws no random number and reads no clock; builds in withLocalUuids. The plan's numbers are graniteplan.js. Slice 2 (the life, granitelive.js) is its own lazy stage; the story and the jobs are slice 3.
 // =============================================================================
 
 import * as THREE from 'three';
@@ -68,7 +68,7 @@ export function build(/** @type {import('three').Scene} */ scene) {
       ground: P.GRANITE_GROUND, // the overlook terrace, its ramp, the climb's ramps and ledges, the lookout and the bridge, raised and walkable (no ceiling)
       waters: [], // no swimming in slice 1: the river and the pool are shallow
       waterFx: [],
-      perches: [],
+      perches: P.granitePerches(), // the three hop stones at the wall's foot and the marmot's rock
       pois: P.GRANITE_POIS.map((p) => ({ ...p })),
       collectibles: [],
       scenics: [],
@@ -80,7 +80,7 @@ export function build(/** @type {import('three').Scene} */ scene) {
       puddles: [],
       groundBounce: P.LOOK.grass,
       skyDusk: { top: 0x2b3a5c, horizon: 0x8a6a70 },
-      life: () => ({ update() {}, dispose() {} }),
+      life: (/** @type {Partial<import('./granitelive.js').LifeCtx>} */ ctx = {}) => (ctx.scene ? ST.life?.create?.(ctx, { ground: P.GRANITE_GROUND }) : null) ?? { update() {}, dispose() {} }, // slice 2: the cast, the gags, the float, the mist and the glow (granitelive.js)
     };
   });
 }

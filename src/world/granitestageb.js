@@ -125,6 +125,17 @@ function drawStones(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M) {
   P.boulders().forEach((b, i) => kit.put('rocks', M.paint, K.paint(K.blob(b.x, b.r * 0.3, b.z, b.r, 400 + i, { detail: 0, squash: 0.78 }), P.LOOK.rock[1 + (i % 3)], b.tone - 0.5)));
 }
 
+/** Slice 2's solid rocks: the three hop stones at the wall's foot (a flat pale cap to hop onto, a crack across it) and the marmot's warm rock. Each is a perch, so each is drawn where the perch stands. */
+function drawHopStones(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M) {
+  const stone = (/** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ r, /** @type {number} */ h, /** @type {number} */ salt, /** @type {number} */ hex) => {
+    kit.put('rocks', M.paint, K.paint(K.blob(x, h * 0.42, z, r * 1.05, salt, { detail: 1, squash: (h * 0.62) / (r * 1.05) }), hex, 0.2));
+    kit.put('rocks', M.paint, K.paint(K.place(new THREE.CylinderGeometry(r * 0.78, r * 0.88, 0.14, 8), x, h - 0.07, z), 0xc9c0ae, 0.3));
+    kit.put('rocks', M.paint, K.paint(K.place(new THREE.BoxGeometry(r * 0.1, 0.03, r * 1.2), x + r * 0.1, h + 0.005, z, { yaw: salt * 0.7 }), 0x4d443c, 0)); // a crack across the top
+  };
+  P.HOP_STONES.forEach((st, i) => stone(st.x, st.z, st.r, st.h, 410 + i, P.LOOK.rock[2]));
+  stone(14, -6, 0.9, 0.5, 420, 0x9d9382); // the marmot's warm rock (perch 0.5 m)
+}
+
 function drawFlora(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M) {
   const FLOWER = [0xf4d84a, 0xffffff, 0xb78be0, 0xf08ab0, 0xf19a4a];
   for (const f of P.meadowFlora()) {
@@ -158,6 +169,7 @@ ST.b = Object.freeze({
     drawGrove(kit, M);
     drawTrees(kit, M);
     drawStones(kit, M);
+    drawHopStones(kit, M);
     drawFlora(kit, M);
     drawFar(kit, M);
     addKit(scene, kit);

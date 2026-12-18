@@ -169,6 +169,19 @@ export function meadowFlora() {
   return out;
 }
 
+// ---- slice 2's solid things (drawn by the life stage, solid here so the walk's flood and the contract see them): the four gadgets' posts, the hay box, the marmot's warm rock and the three hop stones ----
+export const GADGET_SOLIDS = Object.freeze([
+  { id: 'lifter', x: -19, z: 12.6, r: 0.35 }, // the Latch Lifter's post
+  { id: 'hbox', x: -17.2, z: 15.2, r: 0.55 }, // the pikas' hay box
+  { id: 'pitcher', x: 25, z: -27, r: 0.55 }, // the Pinecone Pitcher
+  { id: 'pulley', x: -6, z: -29.5, r: 0.55 }, // the Pulley Pantry's crank
+  { id: 'marmot', x: 14, z: -6, r: 0.8 }, // the marmot's warm rock
+].map((g) => Object.freeze(g)));
+/** The three hop stones at the wall's foot (the climb's "hops": a low stone to hop up on, then down; the ramps stay the only way up). x, z, trunk-like radius, height. */
+export const HOP_STONES = Object.freeze([[-36, -30, 0.9, 1.0], [-12, -32.5, 0.9, 1.2], [6, -31.5, 0.9, 1.4]].map(([x, z, r, h]) => Object.freeze({ x, z, r, h })));
+/** The perches for the walk's jump (src/climbing.js, 'stone': 1.6 m a hop): the hop stones and the marmot's rock. */
+export const granitePerches = () => [...HOP_STONES.map((s) => ({ x: s.x, z: s.z, y: s.h, kind: 'stone' })), { x: 14, z: -6, y: 0.5, kind: 'stone' }];
+
 // ---- everything solid ---------------------------------------------------------------------------------------------------------------------
 /** Trunks, the giants, the nap rock, the locker, the parcels, the hay and the boulders, as { x, z, r } circles (the walk's colliders). The flowers and the low stones are not solid. */
 export function graniteColliders() {
@@ -180,6 +193,8 @@ export function graniteColliders() {
     { x: NAP_ROCK.x, z: NAP_ROCK.z, r: NAP_ROCK.r },
     { x: LOCKER.x, z: LOCKER.z, r: round2(Math.hypot(LOCKER.w, LOCKER.d) / 2) },
     ...PARCELS.map((p) => ({ x: p.x, z: p.z, r: p.r })),
+    ...GADGET_SOLIDS.map((g) => ({ x: g.x, z: g.z, r: g.r })),
+    ...HOP_STONES.map((s) => ({ x: s.x, z: s.z, r: s.r })),
   ];
 }
 
@@ -187,7 +202,7 @@ export function graniteColliders() {
 export const GRANITE_POIS = Object.freeze([[-47, 29], [-24, 13], [18, -22], [-3, -34.5], [38, 25]].map(([x, z]) => Object.freeze({ x, z })));
 
 // ---- "Hop off" spots (the float and the lookout's basket in slice 2 put her down at one): free ground, never in a collider or water ----------------------------------------
-export const HOP_OFF = Object.freeze([[17, -21], [22, -22], [12, -13], [-16, 0], [-24, 7], [-29, 25], [-3, -29], [-26, -23]].map(([x, z]) => Object.freeze({ x, z })));
+export const HOP_OFF = Object.freeze([[17, -21], [22, -22], [12, -13], [-16, 0], [-24, 7], [-29, 25], [-3, -29], [-26, -23], [7, -8.5], [-4, -3.5], [14, -17]].map(([x, z]) => Object.freeze({ x, z })));
 
 // ---- the proof: where can she walk? -----------------------------------------------------------------------------------------------------------
 /** The cells a cat WALKING can stand on from `spawn`: 0.25 m grid, eight neighbours, each step asked of the ground's own canStep and of the colliders. [{ x, z, y }]. */
