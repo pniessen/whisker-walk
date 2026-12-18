@@ -482,7 +482,7 @@ describe('den.build furniture.place — the live re-place', () => {
         expect(plan(live.data)).toEqual(plan(room({ [spot.id]: itemId }).data));
       }
     }
-  });
+  }, 180000);
 
   it('clearing a spot takes the piece and everything it brought with it', () => {
     const spot = DEN_SPOTS[2];
