@@ -8,6 +8,8 @@ import { WORDS, denWord, DEN_WORD_IDS } from '../src/ui/denwords.js';
 import { SERIES_ON, inEachWordSet } from '../src/wordset.js';
 import { PLAYROOM_SPOTS } from '../src/denrooms.js';
 import { DEN_SPOTS, DEN_ITEMS, DEN_CAMERA_WEDGE } from '../src/den.js';
+import { DEN_DANGLERS } from '../src/world/den.js';
+import { LAMP } from '../src/world/dencosy.js';
 import { pickNext } from '../src/gamepadnavcore.js';
 import { PLAN_COLS, PLAN_ROWS, PLAN_CELLS, cellFor, planOrderOk, ITEM_ICON, iconFor } from '../src/ui/denplan.js';
 import { renderWishesHtml } from '../src/ui/denwishes.js';
@@ -265,6 +267,39 @@ describe('applyDenSpot', () => {
     const live = denSession({ [DEN_SPOTS[0].id]: 'bed' });
     expect(applyDenSpot(live, DEN_SPOTS[0].id, 'bed')).toBe(false);
     expect(applyDenSpot(live, 'nowhere', 'bed')).toBe(false);
+  });
+});
+}
+
+// ---------- paw-bat danglers (cat motion round 8) ----------
+{
+// The paw-bat animation reaches to hanging things (danglers) in the den. The list is built data
+// (never saved), render-only, and owned by the place's own builder so beauty passes move with
+// the props. Each dangler record is { x, z, hangY, kind }. The first build puts one dangler
+// at the hanging lamp.
+
+const { build } = await import('../src/world/den.js');
+
+describe('den paw-bat danglers', () => {
+  it('has a dangler at the hanging lamp (render-only, never saved)', () => {
+    expect(DEN_DANGLERS.length).toBeGreaterThan(0);
+    const lampDangler = DEN_DANGLERS[0];
+    expect(lampDangler).toHaveProperty('x');
+    expect(lampDangler).toHaveProperty('z');
+    expect(lampDangler).toHaveProperty('hangY');
+    expect(lampDangler).toHaveProperty('kind');
+    // The dangler is at the lamp's position
+    expect(lampDangler.x).toBe(LAMP.x);
+    expect(lampDangler.z).toBe(LAMP.z);
+    // The hanging point is below the lamp shade
+    expect(lampDangler.hangY).toBeLessThan(LAMP.shadeBottom);
+    expect(lampDangler.hangY).toBeGreaterThan(2);
+  });
+
+  it('areaData includes the danglers list', () => {
+    const scene = new THREE.Scene();
+    const areaData = build(scene, { placed: {} });
+    expect(areaData.danglers).toBe(DEN_DANGLERS);
   });
 });
 }
