@@ -14,7 +14,7 @@ import { placeStoryHere } from '../placestory/hook.js';
 import { phrase as jobName } from '../clanphrases.js'; // phrase() under another name, as in rolelines.js: the id is a job's nameKey (jobs/jobset.js), so test/clanphrases.test.js's literal-id scan does not apply; test/jobset.test.js checks every nameKey
 
 // THE CATALOG: every place that has a story card. test/storycards.test.js fails when a mission file or a job list has no entry here.
-export const JOB_CARD_PLACES = Object.freeze(Object.keys(JOB_CARD_TEXT)); // the ten places with only a welcome card (job sets), shown on a walk with jobs
+export const JOB_CARD_PLACES = Object.freeze(Object.keys(JOB_CARD_TEXT)); // the places with only a welcome card (job sets), shown on a walk with jobs
 export const STORY_PLACES = Object.freeze(['moon', 'reef', 'crystal', 'jungle', 'snowville', 'treehouse', 'greenhouse', 'lighthouse', 'farm', 'market', 'house', 'fair', 'venice']);
 export const SHOW_SECS = 30;
 export const PHONE_SHOW_SECS = 12; // a phone's short card (two lines, a tap closes it) leaves sooner; the pause card's Story button brings the whole card back
