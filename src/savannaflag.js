@@ -12,7 +12,7 @@ export function savannaOn() {
   }
 }
 
-export function setSavanna(value) {
+export function setSavanna(/** @type {unknown} */ value) {
   forced = value === null || value === undefined ? null : !!value;
 }
 

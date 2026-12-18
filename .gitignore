@@ -103,3 +103,4 @@ whisker-walk-backups/
 tools/verify/music-demo/
 coverage/
 coverage-dup/
+!verify-savanna.html
