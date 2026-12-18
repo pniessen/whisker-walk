@@ -72,4 +72,6 @@ export const SALTS = Object.freeze({
   stairHop: 360,
   // elderstretch.js: the lying stretch's event slot while napping
   elderStretch: 195,
+  // jumppose.js: the look over edge's seed coin
+  lookOverEdge: 341,
 });
