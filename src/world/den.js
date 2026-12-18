@@ -86,6 +86,13 @@ const WIN_TOP = 2.6;
 // hovering in mid-air half a metre short of the ledge it is standing on.
 const SILL_DEPTH = 1.15;
 
+// Danglers — hanging things the cat may bat at (paw-bat, cat motion round 8).
+// Render-only, never saved. The paw-bat animation reaches to them when the cat
+// starts a requestPet sit within 1.2 m with the dangler in front (|yaw| < 0.8).
+export const DEN_DANGLERS = Object.freeze([
+  { x: 0, z: -6, hangY: 2.6, kind: 'toy' },
+]);
+
 // ---------------------------------------------------------------------------
 // THE ROOM
 // ---------------------------------------------------------------------------
@@ -778,6 +785,7 @@ export function build(/** @type {THREE.Scene} */ scene, { placed = {}, wind } = 
       { x: -7.3, z: 2.4, kind: 'pot' },
       { x: 6.6, z: 3.8, kind: 'can' },
     ],
+    danglers: DEN_DANGLERS,
     perches,
   };
 }
