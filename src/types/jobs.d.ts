@@ -227,6 +227,8 @@ export interface JobSession {
   race?: { group?: THREE.Object3D; promptAt?: (...args: unknown[]) => unknown } | null;
   critters?: { list?: { type?: string; group?: THREE.Object3D; hidden?: boolean; spottable?: boolean }[] } | null;
   areaData?: { boxes?: XZ[]; colliders?: (XZ & { r?: number })[]; jobFlags?: Record<string, WorldFlag> & { restoreFolk?: () => void, borrowFolk?: () => void }; moments?: { id: string }[] };
+  /** The area's own life (the savanna's herds answer `leader(species)`: where the front animal of that herd stands). */
+  areaLife?: { leader?: (species: number) => XZ } | null;
   kittenEnc?: unknown;
   clanCats?: { list?: { slot: number; group?: THREE.Object3D }[] };
   dog?: { group?: THREE.Object3D; update?: (dt: number, ...rest: unknown[]) => void };
@@ -317,7 +319,7 @@ export interface JobStep {
   actors?: JobActorSpec[];
   actor?: JobActorSpec;
   watcher?: Parameters<typeof createWatcher>[0] & { actor?: JobActorSpec };
-  mover?: { type: 'follow' | 'lead' | 'flee'; speed?: number; actor?: JobActorSpec; [option: string]: unknown };
+  mover?: { type: 'follow' | 'lead' | 'flee' | 'race'; speed?: number; actor?: JobActorSpec; [option: string]: unknown };
   /** a search step's things to find */
   items: JobPoint[];
   /** a repeat step's order, and its targets when the recipe places them itself */
@@ -370,7 +372,7 @@ export interface StepHandle {
   watcherLive: ReturnType<typeof createWatcherLive> | null;
   mover: { init(): MoverState; step(s: MoverState, cat: MoverCat, dt: number): MoverState } | null;
   moverState: MoverState | null;
-  moverSpec: { type: 'follow' | 'lead' | 'flee'; speed?: number; actor?: JobActorSpec };
+  moverSpec: { type: 'follow' | 'lead' | 'flee' | 'race'; speed?: number; actor?: JobActorSpec };
   moverActor: PlacedActor | null;
   handoffHandle: CueHandle | null;
   beacon: { sparkleId: string; cueHandle: CueHandle | null } | null;
