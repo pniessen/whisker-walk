@@ -42,6 +42,10 @@ browser. The shares are in `boxes.json`:
 | | **W** | 50% | Safari | WebKit (H1). Folds into R when Safari is not available |
 | M2 Pro Mac mini | **R** | 50% | Chrome on the Apple-silicon GPU (M2 Pro, 16-core) | Frame-time baselines on the chip family the family's iPhones and iPads use |
 | | **W** | 50% | Safari 27 | WebKit: the newest engine, the one iOS ships |
+| `pniessen-gigabyte` (2-core Linux, no lane A) | **I** | 60% | Intel GPU | The I work, under that box's `limits` |
+| | **C** | 40% | SwiftShader, headless | Control |
+| `Macs-Mac-mini` (old Intel Mac mini) | **R** | 50% | Chrome on the Mac's GPU | Frame-time baselines, under that box's `limits` |
+| | **W** | 50% | Safari | WebKit; folds into R without Safari |
 
 **Per-box limits.** A box in `boxes.json` may carry `"limits"` for a machine too weak for the defaults:
 `maxThrottle` (the queue never gives a job a CPU throttle above it, also for jobs resumed from an older queue),
@@ -66,7 +70,10 @@ profile, rung, faults[], places[], seed, minutes}`; builds are `web` (`dist`), `
 
 The list is a pure function of (box, night key), so a restart builds the same night. Lanes are interleaved so
 every prefix of the night is close to the shares. `node scripts/soak-night.mjs --plan --box P3630 --hours 10`
-prints the jobs and the minutes per lane without starting anything (it works on any machine).
+prints the jobs and the minutes per lane without starting anything (it works on any machine; `--box` is only for `--plan`,
+a real night takes its box from the hostname). The night's other flags: `--out`, `--places a,b` (the pool the whole night
+draws its places from, instead of every place), `--minutes-per-run`, `--fresh`, `--chrome`, `--size`, `--quality`,
+`--eval-timeout` and `--no-safari`.
 
 When the machine is not healthy the lanes adapt, and the report says so:
 - no Wayland session: lane C only;
@@ -227,9 +234,10 @@ GPU.
 node scripts/soak.mjs --seed 7 --place reef --cat tabby --minutes 5 --gpu software
 ```
 
-macOS defaults to `--gpu mac`, Linux to `software`. See the usage line printed by a bad argument for every flag
+macOS defaults to `--gpu mac`, Linux to `software`. See the usage line printed by a bad argument for the flags
 (`--profile`, `--rung`, `--audio`, `--plant`, `--cycle`, `--angle vulkan`, `--touch`, `--hidden-tab`, `--couch`,
-`--throttle`, `--size`, `--quality`, `--dist`, `--eval-timeout`, `--self-test`). A crash's `replay` line repeats it
+`--throttle`, `--size`, `--quality`, `--eval-timeout`, `--self-test`). `--dist DIR` (the build to play; default `dist`, or
+`ios/web` with `--build ios`) is parsed in `scripts/soak/args.mjs` but is not in that usage line. A crash's `replay` line repeats it
 with the same seed; what the game does with the inputs still depends on timing, so a crash may need a few tries.
 Night jobs pass `--dist dist|dist-ios|dist-stub`, `--browser` and `--faults`. The night reads `soak.mjs`'s usage text
 and leaves out a flag it does not list, which today is `--places`.
@@ -240,7 +248,7 @@ and leaves out a flag it does not list, which today is `--places`.
 - Hidden-tab is simulated in the page; it is not a real OS background. SwiftShader frame times say nothing about
   an iPad; only ratios against the lane's own baseline are judged.
 - The WX 4100 has 4 GB of its own video memory, an iPad shares one pool: lane I keeps half the memory-growth runs for that reason.
-- `--places` has not been built, so a job's place list is not followed. Faults need Chrome: a Safari run takes none.
+- `soak.mjs` has no `--places`, so a job's place list is not followed (the night's own `--places` only narrows the pool the jobs are drawn from). Faults need Chrome: a Safari run takes none.
 
 ## Emulated memory kill (`--rss-limit`, `--mem-cap`)
 

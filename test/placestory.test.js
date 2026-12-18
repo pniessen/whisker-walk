@@ -16,6 +16,7 @@ import { setRaftForced } from '../src/raftflag.js';
 import { setTeaselForced } from '../src/teaselflag.js';
 import { setRoundupForced } from '../src/roundupflag.js';
 import { setPocketForced } from '../src/pocketflag.js';
+import { setSavanna } from '../src/savannaflag.js';
 import { storyPagesHtml } from '../src/journal.js';
 import { loadPlaceStory, startPlaceStory, quietStoryJobs, placeStoryHere } from '../src/placestory/hook.js';
 import { createProgression, sanitizeSave, CATALOG, BASE_ACCESSORY_IDS } from '../src/progression.js';
@@ -141,7 +142,7 @@ describe('a find-only thing to wear', () => {
 });
 
 // every card, the Seaside's too: it is there only with its switch on (cards.js cardsNow)
-const raftCards = () => { setRaftForced(true); setRoundupForced(true); setTeaselForced(true); setPocketForced(true); try { return cardsNow(); } finally { setRaftForced(null); setRoundupForced(null); setTeaselForced(null); setPocketForced(null); } };
+const raftCards = () => { setRaftForced(true); setRoundupForced(true); setTeaselForced(true); setPocketForced(true); setSavanna(true); try { return cardsNow(); } finally { setRaftForced(null); setRoundupForced(null); setTeaselForced(null); setPocketForced(null); setSavanna(null); } };
 
 describe('the rules every built story keeps (src/placestory/list.js)', () => {
   const rows = Object.entries(PLACE_STORIES);
@@ -440,7 +441,7 @@ describe('format 15: the story `seen` bits', () => {
   });
   it('the trap check: a { seen: 1 } record behaves as no record, for every story row', () => {
     const lonely = { seen: 1, step: 0, done: 0 };
-    setRaftForced(true); setTeaselForced(true); setRoundupForced(true); setPocketForced(true);
+    setRaftForced(true); setTeaselForced(true); setRoundupForced(true); setPocketForced(true); setSavanna(true);
     try {
       for (const [place, row] of Object.entries(PLACE_STORIES)) {
         const key = row.record ?? place;
