@@ -1,8 +1,31 @@
 # Start-up size, module by module (2026-12-06, review E)
 
-**Today** (2026-12-11, `main` at `e46d267fc`): start-up builds at **612.9 kB gzipped** of the 720 kB ceiling; the record in
-`test/fixtures/startup-kb.json` is 612.92, and `test/lazybuild.test.js` fails a build more than 0.5 kB above it. Everything below
-is a dated snapshot: each section's figures are as measured then, not today.
+**Today** (2026-12-17, `main` at `79624605d`): start-up builds at **619.3 kB gzipped** of the 720 kB ceiling (100.7 kB free); the record in
+`test/fixtures/startup-kb.json` is 619.16, and `test/lazybuild.test.js` fails a build more than 0.5 kB above it. Everything below the
+"Top 15 now" table is a dated snapshot: each section's figures are as measured then, not today. Diets 3 to 6 all still hold (checked
+in `docs/reviews/2026-12-17-startup-breakdown-doc.md`).
+
+### Top 15 now (gzip kB, measured 2026-12-17 at `79624605d`)
+
+| # | kB | Module |
+|---|---:|---|
+| 1 | 92.7 | three/build/three.core.js |
+| 2 | 71.2 | three/build/three.module.js |
+| 3 | 11.6 | src/clanphrases.js |
+| 4 | 9.7 | src/cat/hats.js |
+| 5 | 7.5 | src/cat/foundneck.js |
+| 6 | 5.7 | src/game/walk.js |
+| 7 | 5.3 | src/cat/animator.js |
+| 8 | 5.2 | src/propsets.js |
+| 9 | 5.1 | src/cat/model.js |
+| 10 | 5.0 | src/ui/dressingroom.js |
+| 11 | 4.3 | src/cat/tufts.js |
+| 12 | 4.3 | src/colony.js |
+| 13 | 4.1 | src/cat/face.js |
+| 14 | 4.1 | src/cat/hen.js |
+| 15 | 4.0 | src/cat/limbs.js |
+three.js is 164 kB of the 619 (26%). Biggest of the repo's own modules: `clanphrases.js` (11.6), then the accessory trio
+`hats`, `foundneck`, `backitems` (21.0 together). The 40-row table further down is the 2026-12-06 snapshot.
 
 Start-up is one chunk (`assets/index-*.js`, the entry and everything it imports statically). At `84d0fe41` it was
 **702.15 kB gzipped** of the 720 kB ceiling. After the claw-back below it is **690.99 kB** (11.16 kB less).
