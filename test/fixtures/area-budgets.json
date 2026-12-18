@@ -192,6 +192,13 @@
       "note": "Granite Valley slice 1 (2026-12-17, the layout behind ?granite=1): measured 24 meshes (13 path segments and the trail strip, the water, the wall, the falls and mist, four merged stage buckets), 3 casters and 18,503 triangles built (wall 4,274, trees 5,154, rocks 1,600, camp 516, flora 1,040, far dome and ridges 713, water 476), +12%: 27 / 3 / 20,800. The design estimated about 39,000 triangles and 8 meshes (the paths are the generic one-mesh-a-segment ribbons the walk merges)."
     },
     {
+      "name": "bonebrook",
+      "meshes": 34,
+      "casters": 18,
+      "triangles": 35500,
+      "note": "Bonebrook Valley (2026-12-18, slice 2: the life). Measured 30 meshes, 16 casters and 31,678 triangles built (the place: ground, paths, brook, cliffs and the stage's merged buckets), +12%: 34 / 18 / 35,500. The herd (four long-necks in two InstancedMeshes) and Digby are the walk's life, built per walk and not in this count; they cost 2,204 triangles (test/bonebrook.contract.test.js keeps them under 2,500). The meadows' tree ferns moved out of the herd's way, count unchanged."
+    },
+    {
       "name": "greatwall",
       "meshes": 26,
       "casters": 25,

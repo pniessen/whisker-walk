@@ -137,6 +137,9 @@ export const ZONES = Object.freeze([
 ]);
 export const zoneAt = (/** @type {number} */ x, /** @type {number} */ z) => ZONES.find((k) => Math.hypot(x - k.x, z - k.z) <= k.r)?.id ?? null;
 
+/** The two open meadows south of the brook where the long-necks graze (slice 2, bonebrookherd.js): ellipses with no tree ferns in them, so a herd walks through grass, not through trunks. */
+export const MEADOWS = Object.freeze([{ x: -16, z: 20.5, rx: 12, rz: 7.5 }, { x: 18, z: 19.5, rx: 12, rz: 7.5 }].map((m) => Object.freeze(m)));
+
 // ---- the green: tree ferns and ferns, kept off the paths, the water and the landmarks ------------------------------------------------------
 function clearOfLandmarks(/** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ r) {
   const far = (/** @type {{ x: number, z: number }} */ p, /** @type {number} */ d) => Math.hypot(x - p.x, z - p.z) > d + r;
@@ -144,18 +147,19 @@ function clearOfLandmarks(/** @type {number} */ x, /** @type {number} */ z, /** 
     && far({ x: 11.2, z: -18.8 }, 5.5) && far({ x: SKELETON.x + 5, z: -23 }, 8) && far({ x: -10, z: -15 }, 5); // (the dig cliff stays in view)
 }
 /** Scatters up to `count` things of radius about `r` inside the walls, `gap` clear of the paths and the water. */
-function scatter(/** @type {number} */ seed, /** @type {number} */ count, /** @type {number} */ r, /** @type {number} */ gap) {
+function scatter(/** @type {number} */ seed, /** @type {number} */ count, /** @type {number} */ r, /** @type {number} */ gap, meadows = false) {
   const rnd = mulberry32(seed);
   /** @type {{ x: number, z: number, s: number, hue: number }[]} */ const out = [];
   for (let i = 0; i < count * 8 && out.length < count; i++) {
     const x = -29 + rnd() * 58, z = -25 + rnd() * 52, s = 0.75 + rnd() * 0.55, hue = rnd();
     if (pathGap(x, z) < gap + r * s || brookGap(x, z) < 0.5 + r * s || !clearOfLandmarks(x, z, r * s)) continue;
     if (out.some((o) => Math.hypot(o.x - x, o.z - z) < r * 3)) continue;
+    if (meadows && MEADOWS.some((m) => ((x - m.x) / m.rx) ** 2 + ((z - m.z) / m.rz) ** 2 < 1)) continue; // (the herd's meadows stay open)
     out.push(Object.freeze({ x: round2(x), z: round2(z), s: round2(s), hue: round2(hue) }));
   }
   return out;
 }
-export const treeFerns = () => scatter(0x7e11, 22, 1, 1.6);
+export const treeFerns = () => scatter(0x7e11, 22, 1, 1.6, true);
 export const ferns = () => scatter(0xfe27, 90, 0.4, 0.3);
 /** The big three-toed prints beside the north-east path, going to the pass. */
 export const FOOTPRINTS = Object.freeze([[3.8, -4.9], [4.2, -7.8], [7.2, -9], [7.6, -12], [14.4, -15], [14.4, -17.8], [17, -19.6], [17, -22.8], [18.6, -24.4], [17.4, -27]]
