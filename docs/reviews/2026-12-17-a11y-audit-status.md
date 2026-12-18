@@ -27,7 +27,7 @@ silent to a screen reader.
 | 11 | Sheets are regions, not dialogs | **open** (nitpick, by choice) | Menu and settings sheets unchanged; the audit itself says not to add a trap. |
 | 12 | Map turning has no keyboard route | **open** | `src/ui/minimap.js:178-181`. |
 | 13 | Walk-around map pass | **fixed** | Pinned by the `describe` at `test/worldwalk.views.test.js:230` ("the map for a keyboard, a screen reader and reduced motion"), including `:253` and `:258`. |
-| 14 | Walk-around map, gaps G1 to G14 | **changed** | #731 and #1132 merged after the 2026-12-11 note. The card takes focus when a place is picked (`src/worldwalk/card.js:164`, `src/worldwalk/index.js:139`) and closing gives it back (`index.js:156`; `test/worldwalk.views.test.js:253`): that is G2 and the focus half of G6. The Go-button contrast (G1) is fixed (`src/worldwalk/card.css:12`). Still open by code read: no live region says a card or arrival (`card.js` has none; `reveal.js:46` is the only live line), G4, G8 to G14. G3 and G5 need a browser. |
+| 14 | Walk-around map, gaps G1 to G14 | **fixed** G1, G2, G6 (announcement and focus); open G4–G5, G8–G14 | #731 and #1132 merged after the 2026-12-11 note. The card takes focus when a place is picked (`src/worldwalk/card.js:164`, `src/worldwalk/index.js:139`) and closing gives it back (`index.js:156`; `test/worldwalk.views.test.js:253`): that is G2 and the focus half of G6. The Go-button contrast (G1) is fixed (`src/worldwalk/card.css:12`). The arrival announcement (G6): a polite line (`src/worldwalk/index.js:88`, `role="status" aria-live="polite" aria-atomic="true"`) shows the place's name and status ('is open', 'is locked', 'can open for X 🐾') when a card opens or the walker arrives (`src/worldwalk/index.js:102-110`, `announcePlace`). Words from `src/worldwalk/cardwords.js:15-17`. Tests: `test/worldwalk.cards.test.js:144-169`. Still open: G4, G8 to G14. G3 and G5 need a browser. |
 
 ## Changes since the audit, not rows of it
 
@@ -46,10 +46,10 @@ silent to a screen reader.
 
 1. **Say a new skill** (medium, new): a live region that exists before the words go in. Change `src/game/celebrate.js`, with a row in `test/celebrate.test.js`.
 2. **Say the story card** (medium): the same, for `src/ui/storycard.js`, with a row in `test/storycards.test.js`. (The queue's a11y-story-card-announce.)
-3. **Say a map card and an arrival** (medium, the rest of map G6, then G4): a polite line when a card opens. Change `src/worldwalk/card.js`, `src/worldwalk/views.js`.
-4. **Helper text contrast, finding 8** (low, a look change, so pictures): `.dr-slot small` and `.dr-spin-hint` to 4.5:1 in `src/style.css:1535` and `:1575`, with a contrast row.
-5. **Co-walk name chip pill, finding 4 leftover** (low, one line): `.hud-roster-chip` to `.7` in `src/style.css:74`.
-6. **Visit celebration close, finding 9** (low): return focus to `#btn-start` or the "next thing" line in `src/ui/visitcelebration.js` (`teardown`, `:171`).
-7. **Keyboard route to turn the map, finding 12** (low): a toggle button in `src/ui/minimap.js`.
+3. **Helper text contrast, finding 8** (low, a look change, so pictures): `.dr-slot small` and `.dr-spin-hint` to 4.5:1 in `src/style.css:1535` and `:1575`, with a contrast row.
+4. **Co-walk name chip pill, finding 4 leftover** (low, one line): `.hud-roster-chip` to `.7` in `src/style.css:74`.
+5. **Visit celebration close, finding 9** (low): return focus to `#btn-start` or the "next thing" line in `src/ui/visitcelebration.js` (`teardown`, `:171`).
+6. **Keyboard route to turn the map, finding 12** (low): a toggle button in `src/ui/minimap.js`.
+7. **Map G4 and G8–G14** (open): keyboard shortcuts and focus handling on the map (G4), and the list row announcements (G8–G14).
 8. **A browser pass** (needs a machine where the walk renders): finding 10, map G3 and G5, and the screens no review has driven (TV mode, split screen, fight sheets, album, journal, cat builder, grown-ups).
 9. **Sheets as dialogs, finding 11** (nitpick, optional): `role="dialog"` on `.hb-sheet`; the audit advises against a trap.

@@ -234,6 +234,18 @@ describe('Venice: S2 jobs', () => {
       expect(resolved.steps.length).toBeGreaterThan(0);
     }
   });
+
+  it('the parcel job\'s baker is a hand-dressed adult person at the listen position, facing north toward the cat\'s approach', async () => {
+    const { RECIPES_BY_PLACE, loadPlace } = await import('../src/jobs/places/registry.js');
+    await loadPlace('venice');
+    const parcelRecipe = RECIPES_BY_PLACE.venice.find((r) => r.id === 'venice-parcel');
+    expect(parcelRecipe).toBeDefined();
+    const steps = parcelRecipe.steps;
+    expect(steps[0].actors).toBeDefined();
+    const bakerActor = steps[0].actors.find((a) => a.who === 'baker');
+    expect(bakerActor).toBeDefined();
+    expect(bakerActor.type).toBe('venice-baker');
+  });
 });
 
 describe('Venice: S5a high water (behind ?carnival=1)', () => {

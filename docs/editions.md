@@ -10,12 +10,12 @@ Status: on | off | flag (off by default, behind a switch; ios/android have no ad
 
 | Edition | missing | flag-only | differs |
 |---|---|---|---|
-| web | 0 | 38 | 0 |
-| ios | 0 | 35 | 0 |
-| android | 0 | 35 | 0 |
-| board | 0 | 35 | 0 |
-| family | 0 | 38 | 0 |
-| swift | 60 | 0 | 4 |
+| web | 0 | 41 | 0 |
+| ios | 0 | 38 | 0 |
+| android | 0 | 38 | 0 |
+| board | 0 | 38 | 0 |
+| family | 0 | 41 | 0 |
+| swift | 65 | 0 | 4 |
 
 ## All entries
 
@@ -69,6 +69,7 @@ Status: on | off | flag (off by default, behind a switch; ios/android have no ad
 | world-map |  | on | on | on | on | on | on |
 | world-map-table | ?table (on for the Board; ?table=1 elsewhere) | flag | flag | flag | on | flag | missing |
 | walk-around-map | ?map (on; ?map=old (or the Settings switch) gives the flat map, ?map=new turns it back on) | on | on | on | on | on | missing |
+| map-memory |  (on with the walk-around map; not drawn under the board map style) | on | on | on | on | on | missing |
 | teleport-gates | ?gates ?suit (on; ?gates=0 turns it off; ?suit=space|dive previews a gate suit) | on | on | on | on | on | differs (the teleport swirl is browser CSS; swift has its own gateways without it) |
 | loading-screen-flat | ?splash (off; today's splash) | flag | flag | flag | flag | flag | missing |
 | market-shops | ?shops (off) | flag | flag | flag | flag | flag | missing |
@@ -87,6 +88,8 @@ Status: on | off | flag (off by default, behind a switch; ios/android have no ad
 | world-aurora | ?aurora (off; ?aurora=1 starts a solo walk there (a dev switch, not in the menu)) | flag | flag | flag | flag | flag | missing |
 | world-venice | ?venice (on for everyone (on the map); ?venice=0 turns it off; ?venice=1 still starts a solo walk there) | on | on | on | on | on | missing |
 | world-bonebrook | ?bonebrook (off; ?bonebrook=1 starts a solo walk there (a dev switch, not in the menu)) | flag | flag | flag | flag | flag | missing |
+| world-dunes | ?dunes (off; ?dunes=1 starts a solo walk there (a dev switch, not in the menu)) | flag | flag | flag | flag | flag | missing |
+| world-granite | ?granite (off; ?granite=1 starts a solo walk there (a dev switch, not in the menu)) | flag | flag | flag | flag | flag | missing |
 | den-upstairs | ?upstairs (off; ?upstairs=1 turns it on) | flag | flag | flag | flag | flag | missing |
 | den-style-packs | ?denpacks (off; ?denpacks=1 turns it on) | flag | flag | flag | flag | flag | missing |
 | place-skyreach | ?skyreach (off; ?skyreach=1 turns it on (?skyreach=b arrives on ledge B)) | flag | flag | flag | flag | flag | missing |
@@ -122,6 +125,7 @@ Status: on | off | flag (off by default, behind a switch; ios/android have no ad
 | series-switch |  | on | on | on | on | on | on |
 | seasons |  | on | on | on | on | on | missing |
 | weather-time | ?holiday ?night (real calendar and clock; ?holiday and ?night pin them for a test) | on | on | on | on | on | on |
+| holiday-newyear | ?holiday ?day (on 31 Dec and 1 Jan; off with Holiday decorations Off) | on | on | on | on | on | missing |
 | dadShowSigns | build:__DAD_SHOW_SIGNS__ (on; set an edition to off here to leave them out of its build) | on | on | on | on | on | missing |
 | music |  | on | on | on | on | on | on |
 | theme-start | ?theme (off) | flag | flag | flag | flag | flag | missing |
@@ -135,6 +139,7 @@ Status: on | off | flag (off by default, behind a switch; ios/android have no ad
 | cat-sleepy-nod |  | on | on | on | on | on | missing |
 | cat-motion-elder-settle | ?oldcat (off; ?oldcat=1 turns it on) | flag | flag | flag | flag | flag | missing |
 | cat-elder-motion | ?oldcat (off; ?oldcat=1 turns it on) | flag | flag | flag | flag | flag | missing |
+| cat-motion-elder-walk | ?oldcat (off; ?oldcat=1 turns it on) | flag | flag | flag | flag | flag | missing |
 | accessibility |  | on | on | on | on | on | on |
 | tv-mode | ?tv ?profile (off; offered once on a TV-like device; ?tv=0 declines; ?profile forces a device profile) | on | on | on | on | on | on |
 | couch-play | ?coop (off; ?coop=1 / ?coop=0 override one page load) | on | on | on | on | on | on |

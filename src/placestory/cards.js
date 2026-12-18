@@ -15,8 +15,10 @@ import { raftOn } from '../raftflag.js';
 import { teaselOn } from '../teaselflag.js';
 import { roundupOn } from '../roundupflag.js';
 import { pocketOn } from '../pocketflag.js';
+import { savannaOn } from '../savannaflag.js';
 import { TERRITORIES, dueOn } from './longdry/rules.js';
 import { cardHint } from './park/help.js';
+import { POSTCARD_LINES } from './granite/postcard.js';
 
 const PARK_PREVIEW = 'Two blackbirds are building in the oak. The wind keeps undoing it.';
 // (the last three lines of the season so far)
@@ -113,6 +115,17 @@ export const STORY_CARDS = {
     ],
     done: ['The glass bell rings across the lagoon, and the lamps light up at dusk.'],
   },
+  granite: {
+    title: 'One Quiet Nap',
+    preview: 'A big brown bear in a hat is tugging at a locker, and something inside is squeaking.',
+    soFar: (rec) => [
+      'Bramwell, a big grumpy bear, only wants one quiet nap.',
+      ...(rec.step >= 1 ? ['You lifted the latch, and a pika ran off with the jar.'] : []),
+      ...(rec.step >= 2 ? ['The hay is in the pikas’ box, and he has had a first try at his nap.'] : []),
+      ...(rec.step >= 3 ? ['You have shared a trout supper at the campsite.'] : []),
+    ].slice(-3),
+    done: ['Bramwell napped at last, on the lookout, with three pikas on his tummy.', ...POSTCARD_LINES],
+  },
 };
 
 // The Long Dry: one card for all five territories, saying what is due on this walk (longdry/rules.js), or none. A chapter whose
@@ -198,8 +211,15 @@ const MOONFLOWER_CARD = {
   ].slice(-3),
   lines: (rec) => (rec?.done ? null : rec && rec.step ? MOONFLOWER_CARD.soFar?.(rec) ?? null : [MOONFLOWER_CARD.preview]),
 };
+// Zuri and the Golden Dust's card, only with ?savanna=1. Walk-scoped (nothing is saved), so it is the same card at every start: the first lines, never a word about what is still to come.
+/** @type {import('../types/placestory.js').StoryCardDef} */
+const ZURI_CARD = {
+  title: 'Zuri and the Golden Dust',
+  preview: 'Something small and golden is hiding in the tall grass, and it is very good at keeping still.',
+  lines: () => [ZURI_CARD.preview, 'Creep up softly, and you may make a friend.'],
+};
 /** @returns {Record<string, import('../types/placestory.js').StoryCardDef>} */
-export const cardsNow = () => (raftOn() || roundupOn() || teaselOn() || pocketOn() ? { ...STORY_CARDS, ...(raftOn() ? { seaside: RAFT_CARD } : {}), ...(roundupOn() ? { farm: ROUNDUP_CARD } : {}), ...(teaselOn() ? { greenhouse: MOONFLOWER_CARD } : {}), ...(pocketOn() ? { snowville: POCKET_CARD } : {}) } : STORY_CARDS);
+export const cardsNow = () => (raftOn() || roundupOn() || teaselOn() || pocketOn() || savannaOn() ? { ...STORY_CARDS, ...(raftOn() ? { seaside: RAFT_CARD } : {}), ...(roundupOn() ? { farm: ROUNDUP_CARD } : {}), ...(teaselOn() ? { greenhouse: MOONFLOWER_CARD } : {}), ...(pocketOn() ? { snowville: POCKET_CARD } : {}), ...(savannaOn() ? { savanna: ZURI_CARD } : {}) } : STORY_CARDS);
 
 const say = (/** @type {import('../types/placestory.js').StoryText} */ t) => (typeof t === 'function' ? t() : t);
 
