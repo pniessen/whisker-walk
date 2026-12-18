@@ -11,7 +11,7 @@
 /** @typedef {import('../types/jobs.js').JobPoint} JobPoint */
 /** @typedef {import('../types/jobs.js').JobKit} JobKit */
 
-export const CUE_VOICES = ['mew', 'rattle', 'gull', 'bubble', 'squeak', 'call', 'chime', 'thump', 'snore'];
+export const CUE_VOICES = ['mew', 'rattle', 'gull', 'bubble', 'squeak', 'call', 'chime', 'thump', 'snore', 'quack'];
 
 /** @typedef {(node: AudioNode) => void} Track */
 /** @typedef {{ ac: AudioContext, voice: string, pitch: number, at: { x: number, z: number }, loop: boolean, every: number, volume: number, loud: number, pan: StereoPannerNode, gain: GainNode, shots: { nodes: AudioNode[], end: number }[], nextAt: number, pending: boolean, dead: boolean }} Cue */
@@ -113,6 +113,13 @@ const VOICES = {
       noise(ac, track, s, 0.07, hp);
     }
     return 0.4;
+  },
+  // a duck: two short nasal quacks, each falling
+  quack: (/** @type {AudioContext} */ ac, /** @type {AudioNode} */ out, /** @type {number} */ t0, /** @type {Track} */ track) => {
+    for (let i = 0; i < 2; i++) {
+      vocal(ac, out, t0 + i * 0.22, track, { f0: 330, f1: 300, f2: 190, filt0: 1300, filt1: 850, dur: 0.17, amp: 0.24, q: 3 });
+    }
+    return 0.42;
   },
   // a gull: a rising then falling harsh cry, twice
   gull: (/** @type {AudioContext} */ ac, /** @type {AudioNode} */ out, /** @type {number} */ t0, /** @type {Track} */ track) => {
@@ -219,6 +226,7 @@ export function createCueSounds(/** @type {{ getContext?: () => AudioContext | n
     const track = (/** @type {AudioNode} */ n) => { nodes.push(n); };
     const len = Math.min(VOICES[cue.voice](cue.ac, cue.gain, t0, track, cue.pitch), VOICE_LEN);
     cue.shots.push({ nodes, end: t0 + len + 0.1 });
+    /** @type {{ __ptHear?: (voice: string, pan: number, gain: number) => void }} */ (globalThis).__ptHear?.(cue.voice, last ? panFor(last.pos, last.yaw, cue.at) : 0, cue.volume * cue.loud * (last ? gainFor(Math.hypot(cue.at.x - last.pos.x, cue.at.z - last.pos.z)) : 1)); // the play-test harness's captions (src/playtestseam.js)
   }
 
   function reap(/** @type {Cue} */ cue, /** @type {number} */ now, /** @type {boolean} */ all) {

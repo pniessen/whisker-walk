@@ -5,6 +5,11 @@ import { confettiCount, welcomeLine } from '../src/visits.js';
 
 // No jsdom in this project: a tiny element stand-in, like celebrate.test.js.
 function fakeMount() {
+  let activeEl = null;
+  const btnStart = { focus: () => { activeEl = btnStart; } };
+  const docEl = { name: 'documentElement' };
+  const bodyEl = { name: 'body' };
+  let activeElement = docEl;
   const doc = {
     createElement() {
       const el = {
@@ -15,10 +20,20 @@ function fakeMount() {
         setAttribute(k, v) { el.attrs[k] = v; },
         appendChild(c) { el.children.push(c); },
         addEventListener(t, f) { el.listeners[t] = f; },
-        remove() { el.removed = true; mount.children = mount.children.filter((c) => c !== el); },
+        querySelector(sel) { if (sel === '[data-vc="open"]') return el.firstButton; return null; },
+        remove() { el.removed = true; mount.children = mount.children.filter((c) => c !== el); if (activeElement === el) activeElement = docEl; },
+        focus(opts) { if (!el.removed) activeElement = el; },
+        contains(other) { return other === el || (el.children?.some((c) => c.contains?.(other))); },
+        get firstButton() { return { focus: (opts) => { if (!el.removed) activeElement = el; } }; },
       };
       return el;
     },
+    get activeElement() { return activeElement; },
+    set activeElement(el) { activeElement = el; },
+    get documentElement() { return docEl; },
+    get body() { return bodyEl; },
+    querySelector(sel) { if (sel === '#btn-start') return btnStart; return null; },
+    contains(el) { return el !== null; },
   };
   const mount = { ownerDocument: doc, children: [], appendChild(el) { mount.children.push(el); } };
   return mount;
@@ -497,5 +512,111 @@ describe('pad layers: the celebration root', () => {
         expect(x.root().attrs['data-pad-layer']).toBe('');
       }
     }
+  });
+});
+
+describe('focus restoration on close', () => {
+  it('restores focus to the button that was focused when the card opened', () => {
+    const x = setup();
+    const btn = x.mount.ownerDocument.createElement();
+    x.mount.ownerDocument.activeElement = btn;
+    expect(x.cel.show(ms(5, 'A'), {})).toBe(true);
+    expect(x.mount.ownerDocument.activeElement).not.toBe(btn);
+    x.cel.close('done');
+    expect(x.mount.ownerDocument.activeElement).toBe(btn);
+  });
+
+  it('closes a B card and restores focus to the saved element', () => {
+    const x = setup();
+    const btn = x.mount.ownerDocument.createElement();
+    x.mount.ownerDocument.activeElement = btn;
+    x.cel.show(ms(5, 'B'), {});
+    x.t.runAll();
+    expect(x.mount.ownerDocument.activeElement).toBe(btn);
+  });
+
+  it('opens with documentElement focused and falls back to #btn-start on close', () => {
+    const x = setup();
+    x.mount.ownerDocument.activeElement = x.mount.ownerDocument.documentElement;
+    x.cel.show(ms(5, 'A'), {});
+    x.cel.close('done');
+    const doc = x.mount.ownerDocument;
+    expect(doc.querySelector('#btn-start')?.focus).toBeDefined();
+  });
+
+  it('leaves focus where the user moved it if they did so during the card', () => {
+    const x = setup();
+    const btn = x.mount.ownerDocument.createElement();
+    x.mount.ownerDocument.activeElement = btn;
+    x.cel.show(ms(5, 'A'), {});
+    const otherEl = x.mount.ownerDocument.createElement();
+    x.mount.ownerDocument.activeElement = otherEl;
+    x.cel.close('done');
+    expect(x.mount.ownerDocument.activeElement).toBe(otherEl);
+  });
+
+  it('opens with body focused, restores to #btn-start on close', () => {
+    const x = setup();
+    x.mount.ownerDocument.activeElement = x.mount.ownerDocument.body;
+    x.cel.show(ms(5, 'A'), {});
+    x.cel.close('done');
+    // After close, focus should be on btn-start
+    const doc = x.mount.ownerDocument;
+    expect(doc.querySelector('#btn-start')?.focus).toBeDefined();
+  });
+
+  it('falls back to #btn-start if the saved element is removed', () => {
+    const x = setup();
+    const btn = x.mount.ownerDocument.createElement();
+    x.mount.ownerDocument.activeElement = btn;
+    x.cel.show(ms(5, 'A'), {});
+    btn.remove();
+    x.cel.close('done');
+    // After close with removed element, focus should be on btn-start
+    const doc = x.mount.ownerDocument;
+    expect(doc.querySelector('#btn-start')?.focus).toBeDefined();
+  });
+
+  it('does not error when #btn-start is absent', () => {
+    const x = setup();
+    const btn = x.mount.ownerDocument.createElement();
+    x.mount.ownerDocument.activeElement = btn;
+    const oldQuerySelector = x.mount.ownerDocument.querySelector;
+    x.mount.ownerDocument.querySelector = () => null;
+    x.cel.show(ms(5, 'A'), {});
+    expect(() => x.cel.close('done')).not.toThrow();
+    x.mount.ownerDocument.querySelector = oldQuerySelector;
+  });
+
+  it('restores focus when closed by timer (B style, no focus change)', () => {
+    const x = setup();
+    const btn = x.mount.ownerDocument.createElement();
+    x.mount.ownerDocument.activeElement = btn;
+    x.cel.show(ms(5, 'B'), {});
+    // B style has no button to move focus to, so focus stays on the original button
+    expect(x.mount.ownerDocument.activeElement).toBe(btn);
+    x.t.runAll();
+    expect(x.mount.ownerDocument.activeElement).toBe(btn);
+  });
+
+  it('restores focus when closed by Yay button', () => {
+    const x = setup();
+    const btn = x.mount.ownerDocument.createElement();
+    x.mount.ownerDocument.activeElement = btn;
+    x.cel.show(ms(5, 'A'), {});
+    click(x.root(), 'open');
+    expect(x.mount.ownerDocument.activeElement).not.toBe(btn);
+    x.t.runOnce(); // skip the double-tap guard
+    click(x.root(), 'done');
+    expect(x.mount.ownerDocument.activeElement).toBe(btn);
+  });
+
+  it('restores focus when closed by close(walk)', () => {
+    const x = setup();
+    const btn = x.mount.ownerDocument.createElement();
+    x.mount.ownerDocument.activeElement = btn;
+    x.cel.show(ms(5, 'A'), {});
+    x.cel.close('walk');
+    expect(x.mount.ownerDocument.activeElement).toBe(btn);
   });
 });

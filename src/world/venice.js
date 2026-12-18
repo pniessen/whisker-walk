@@ -2,7 +2,7 @@
 // VENICE (World Tour stop 1, slice 1: the place). A made-up canal town after Venice: the cat steps off the water bus onto a lagoon promenade, takes a lane over a hump bridge
 // across the grand canal to a paved square with a bell tower, a domed front, an arcade and a winged cat on a column, and crosses the side canal to a glass workshop. This file
 // holds the sky, the stone ground, the paths, the square and the water (waders get the shallows; the bridges and the jetty are dry decks); everything drawn on them is the lazy
-// stage (venicestageb.js). Behind ?venice=1 only: no catalog row, no map place, no gate, no walk count, no save key. Its life so far is the gondola ride (venicegondola.js, with the stage); pigeons flutter on the square (venicepigeons.js); the
+// stage (venicestageb.js). Its catalog row, map place, gate and walk count are behind the switch (?venice=0 turns it off; src/venflag.js). Its life so far is the gondola ride (venicegondola.js, with the stage); pigeons flutter on the square (venicepigeons.js); the
 // It is always a golden evening (veniceplan.js LOOK, LIGHT), and the far skyline, islands and sails are venicedistance.js's. The story is a later slice (docs/research/2026-12-08-world-landmarks-pack.md section 8). Draws no random number and reads no clock; builds in withLocalUuids. Plan: veniceplan.js.
 // =============================================================================
 
@@ -12,8 +12,18 @@ import { createWater } from '../render/water.js';
 import { createGround } from '../ground.js';
 import * as P from './veniceplan.js';
 import { ST } from './venicestages.js'; // the stage's slot (filled by its chunk, loaded with this one: areas.js)
+import { veniceLabels } from './venicewords.js'; // S4: the special places' and finds' names (phrase ids, both word sets)
 
 export { VENICE_NAME, VENICE_BOUNDS, VENICE_SPAWN } from './veniceplan.js';
+
+/** S4: the four special places and the three finds, with their shown names (veniceplan.js SCENICS, FINDS). */
+function s4Things() {
+  const names = veniceLabels();
+  return {
+    scenics: P.SCENICS.map(/** @type {(s: { id: string, x: number, z: number }) => { id: string, x: number, z: number, label: string }} */ ((s) => ({ id: s.id, x: s.x, z: s.z, label: names[s.id] }))),
+    collectibles: P.FINDS.map(/** @type {(c: { id: string, x: number, z: number }) => { id: string, x: number, z: number, label: string }} */ ((c) => ({ id: c.id, x: c.x, z: c.z, label: names[c.id] }))),
+  };
+}
 
 export function build(/** @type {import('three').Scene} */ scene, { water = {} } = /** @type {{ water?: { quality?: string | { name?: string }, reducedMotion?: boolean } }} */ ({})) {
   return withLocalUuids('venice-build', () => {
@@ -49,9 +59,8 @@ export function build(/** @type {import('three').Scene} */ scene, { water = {} }
       waterFx,
       perches: [],
       pois: P.VENICE_POIS.map((p) => ({ ...p })),
-      collectibles: [],
-      scenics: [],
-      goalTypes: Object.freeze(['photo', 'treasure', 'friend']), // only the errands that can be finished here (goals.js): no 'critter' until the life slice brings pigeons
+      ...s4Things(),
+      goalTypes: Object.freeze(['photo', 'treasure', 'friend', 'play', 'scenic', 'collectible']), // 'play' for yarn spots added in jobs slice; S4: the special places and the finds
       tippables: [],
       boxes: [],
       critterSpawns: [],

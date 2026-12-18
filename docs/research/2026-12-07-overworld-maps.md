@@ -1,5 +1,8 @@
 # How games use 3D overworld maps: research for the world map (2026-12-07)
 
+**Status 2026-12-18:** of the 14 ideas in section 4, 4 are built (3, 4, 5, 13), 6 partly (1, 6, 7, 9, 10, 11), 3 not built (2, 8, 14) and 1 not planned (12).
+The empty seams are `src/worldwalk/life/memory.js` and `invite.js`. Rows, proof and next steps: `docs/reviews/2026-12-18-overworld-research.md`.
+
 Research only. No code changed. Method: web search and page fetches (December 2026), the earlier note
 `docs/research/walkable-world-map-2026-12.md`, our Board notes (`docs/board/`) and today's map code (`src/worldwalk/`).
 Marks as in the earlier note: **[read]** a page I fetched or a search summary (link given), **[knowledge]** my own
@@ -205,7 +208,7 @@ Each entry covers only what is known. Headings: **Progress** (what is done, new,
 - **[read]** A cozy open island of regions that open through quests; fast travel uses mailboxes you switch on by visiting
   them (about 19), with no cooldown; some regions are reached by hidden or climbing routes before the easy route opens.
   [GodIsAGeek](https://godisageek.com/2023/07/hello-kitty-island-adventure-how-to-unlock-fast-travel/), [GGRecon](https://ggrecon.com/guides/hello-kitty-island-adventure-fast-travel), [Nintendo Everything](https://nintendoeverything.com/hello-kitty-island-adventure-review-for-nintendo-switch/)
-- **Lesson:** a found "shortcut post" per place, and a secret early way in for the curious, suit 9 to 11 year olds.
+- **Lesson:** a found "shortcut post" per place, and a secret early way in for the curious, suit young readers.
 
 ### Toca Boca World and Sago Mini World — kids' apps
 - **Toca [read]:** a globe you swipe to spin, districts on it, tap a building to go in; a sun and moon toggle day and
@@ -306,7 +309,7 @@ style, and turning the camera to find something is play, not chore (Captain Toad
 ### 8. Postcards from each place — diorama, M
 Every place card becomes a postcard: the first visit stamps it; taking a picture in a place lets the child choose that
 picture as the card's front (kept on the device, never uploaded); the album shows which postcards are still blank.
-**Why:** collecting and choosing "my picture" is what 9 to 11 year olds do with cameras (Alba's album; the owner's
+**Why:** collecting and choosing "my picture" is what young readers do with cameras (Alba's album; the owner's
 "snapshot cards"). **Note:** pictures must stay small (a 256 px JPEG each); the card is HTML, so any text on it goes
 through `escapeHtml`.
 

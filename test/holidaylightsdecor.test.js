@@ -3,6 +3,7 @@
 // in the window at one draw, and the table's points inside their areas.
 import { describe, it, expect, vi } from 'vitest';
 import * as THREE from 'three';
+import { existsSync, readFileSync } from 'node:fs';
 import { stubCanvasDocument } from './helpers/canvas.js';
 import { readSource } from './helpers/readsrc.js';
 
@@ -31,6 +32,7 @@ const { HOLLOW_BOUNDS } = await import('../src/world/hollowplan.js');
 const { LAKEFEN_BOUNDS } = await import('../src/world/lakefenplan.js');
 const { AURORA_BOUNDS } = await import('../src/world/auroraplan.js');
 const { VENICE_BOUNDS } = await import('../src/world/veniceplan.js');
+const { BONEBROOK_BOUNDS } = await import('../src/world/bonebrookplan.js');
 const { AREA_LOADERS } = await import('../src/world/areas.js');
 const WIDE_CORE = { minX: -50, maxX: 50, minZ: -50, maxZ: 50 };
 
@@ -157,7 +159,7 @@ describe('Winter Lights strings in every area', () => {
     for (const id of ['park', 'market', 'farm', 'house']) expect(real.WINTER_STRINGS[id].length, id).toBeGreaterThanOrEqual(2);
     for (const id of Object.keys(AREA_LOADERS).filter((i) => i !== 'family')) expect(real.WINTER_STRINGS[id]?.length, id).toBeGreaterThanOrEqual(1);
   });
-  it('every point of every string is inside its area\'s bounds, and a string has two or more points', () => {
+  it('every point of every string is inside its area\'s bounds, and a string has two or more points', async () => {
     const wide = { minX: -55, maxX: 55, minZ: -55, maxZ: 55 };
     const bounds = { neighborhood: wide, park: wide, farm: FARM_BOUNDS, market: MARKET_BOUNDS, house: HOUSE_BOUNDS, snowville: SNOWVILLE_BOUNDS,
       seaside: { minX: -48, maxX: 36, minZ: -34, maxZ: 48 }, docks: { minX: -38, maxX: 38, minZ: -40, maxZ: 40 }, lighthouse: LIGHTHOUSE_BOUNDS,
@@ -166,11 +168,18 @@ describe('Winter Lights strings in every area', () => {
     Object.assign(bounds, {
       aurora: AURORA_BOUNDS,
       venice: VENICE_BOUNDS,
+      bonebrook: BONEBROOK_BOUNDS,
       skyreach: { minX: -17.5, maxX: 46.5, minZ: -14.5, maxZ: 14.5 },
       lakefen: LAKEFEN_BOUNDS,
       hollow: HOLLOW_BOUNDS, moor: sq(50), pines: sq(50), gorge: sq(50), moon: sq(54, 50), reef: sq(48, 42),
       crystal: sq(36, 32), treehouse: sq(32), jungle: sq(44, 38),
     });
+    // a world with no line above (scripts/newworld.mjs writes none) is checked against its plan's own <ID>_BOUNDS
+    /** @type {{ id: string }[]} */
+    const rows = JSON.parse(readFileSync(new URL('../features/worlds.json', import.meta.url), 'utf8')).worlds;
+    for (const { id } of rows.filter((r) => !bounds[r.id] && existsSync(new URL(`../src/world/${r.id}plan.js`, import.meta.url)))) {
+      bounds[id] = (await import(`../src/world/${id}plan.js`))[`${id.toUpperCase()}_BOUNDS`];
+    }
     for (const [id, list] of Object.entries(real.WINTER_STRINGS)) {
       for (const s of /** @type {any[]} */ (list)) {
         expect(s.points.length, id).toBeGreaterThanOrEqual(2);

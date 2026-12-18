@@ -31,7 +31,8 @@ registerRiverActs();
 const at2 = (/** @type {XZ} */ p) => ({ x: p.x, z: p.z });
 const yawFacing = (/** @type {XZ} */ from, /** @type {XZ} */ to) => Math.atan2(to.x - from.x, to.z - from.z) + Math.PI; // the duck models face -z
 const mother = () => ({ type: 'river-duck', who: 'mother', at: at2(MOTHER_START), yaw: yawFacing(MOTHER_START, MEET), routes: ROUTES, gaze: at2(BANK_GAZE) });
-const duckling = (/** @type {import('../../types/jobs.js').XZ} */ spot) => ({ type: 'river-duckling', who: 'duckling', at: at2(duckAt(spot)), yaw: yawFacing(duckAt(spot), HOME), hidden: true });
+const DUCKLING_WAIT = 2; // seconds it sits in the reeds, seen, before it paddles after her
+const duckling = (/** @type {import('../../types/jobs.js').XZ} */ spot, extra = {}) => ({ type: 'river-duckling', who: 'duckling', at: at2(duckAt(spot)), yaw: yawFacing(duckAt(spot), HOME), hidden: true, ...extra });
 
 // the steps for the clump the duckling is in
 function stepsFor(/** @type {import('../../types/jobs.js').XZ} */ spot) {
@@ -39,11 +40,11 @@ function stepsFor(/** @type {import('../../types/jobs.js').XZ} */ spot) {
   return [
     { // 1. the mother duck quacks out on the pond, waddles up the pond path toward the cat, turns and leads her back along it to the pond's bank
       kind: 'listen', where: { x: BANK.x, z: BANK.z, r: BANK.r },
-      handoff: { sight: 'The mother duck quacks, waddles toward her and looks back', at: at2(MOTHER_START), sound: 'call', actor: { who: 'mother', act: 'walkTo', to: { ...at2(BANK_END), route: 'edge' } } },
+      handoff: { sight: 'The mother duck quacks, waddles toward her and looks back', at: at2(MOTHER_START), sound: 'quack', actor: { who: 'mother', act: 'walkTo', to: { ...at2(BANK_END), route: 'edge' } } },
       beacon: { sight: 'twinkles where the mother duck is leading', at: at2(BANK_END), actor: { who: 'mother', act: 'call' } },
       notice: { x: MOTHER_START.x, y: 0.4, z: MOTHER_START.z }, state: 'she is on the bank beside the mother duck', stamp: '👂',
       kidSays: 'Follow the mama duck to the pond.',
-      fx: ['callring', 'river-hush', 'clearzone'],
+      fx: ['callring', 'river-hush', 'clearzone', 'duck-follow'],
     },
     { // 2. the mother swims out from the bank into the water and calls from it: out into the shallows to her
       kind: 'wade', where: { x: WADE.x, z: WADE.z, r: WADE.r },
@@ -59,13 +60,13 @@ function stepsFor(/** @type {import('../../types/jobs.js').XZ} */ spot) {
       beacon: { sight: 'rings from the mother duck by the reeds', at: at2(MOTHER_AT), actor: { who: 'mother', act: 'call' } },
       notice: { x: d.x, y: 0.3, z: d.z }, state: 'she is beside the duckling in the reeds', stamp: '🌾',
       kidSays: 'Walk into the swaying reeds to find the duckling.',
-      fx: ['river-reeds', 'callring', 'river-hush', 'clearzone'],
+      actors: [duckling(spot, { hidden: false, wait: DUCKLING_WAIT })], fx: ['river-reeds', 'callring', 'river-hush', 'clearzone'],
     },
     { // 4. the duckling paddles after her along the bank, back to its mother, who waits at the pond's south edge calling
       kind: 'lead', where: { x: HOME.x, z: HOME.z, r: 3.5 },
       mover: { type: 'lead', start: at2(d), home: at2(HOME), near: 1.6, far: 7, call: 11, speed: 1.9, actor: { type: 'river-duckling', who: 'duckling' } },
       handoff: { sight: 'The duckling hops out; the mother swims to the near edge', at: at2(d), sound: 'squeak', actor: { who: 'mother', act: 'walkTo', to: at2(HOME) } },
-      beacon: { sight: 'twinkles on the mother duck waiting at the edge', at: at2(HOME), actor: { who: 'mother', act: 'call' } },
+      beacon: { sight: 'twinkles on the mother duck waiting at the edge', at: at2(HOME), ringAt: { x: HOME.x, y: 0, z: HOME.z }, sound: 'call', actor: { who: 'mother', act: 'call' } },
       notice: { x: HOME.x, y: 0.4, z: HOME.z }, state: 'the duckling is beside its mother at the pond', stamp: '🦆',
       kidSays: 'Walk slowly to the pond. The duckling follows.',
       fx: ['callring', 'river-hush', 'clearzone'],

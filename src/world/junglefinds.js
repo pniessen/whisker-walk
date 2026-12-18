@@ -7,6 +7,7 @@ import { createFindGlow } from './jungleparts.js';
 import { JUNGLE_PAGES } from '../junglepages.js';
 import { JUNGLE_FIND_ZONES, JUNGLE_FIND_IDS, JUNGLE_COLLECTIBLES, JUNGLE_FIND_MARKS } from './junglefindsplan.js';
 import './junglefindwords.js';
+import { findMarks } from '../cues.js';
 
 export { JUNGLE_FIND_IDS };
 
@@ -61,6 +62,7 @@ export function createJungleFindsLife({ scene, reducedMotion = false, log, progr
   const spot = { x: 0, z: 0, still: 0 };
   const rest = { x: 0, z: 0, set: false };
   let glowLeft = 0;
+  const marks = findMarks(scene, JUNGLE_FIND_MARKS, { reduced: reducedMotion, found, log, key: jungleFindKey });
   return {
     update(dt, t, catPos) {
       const d = dt > 0 ? dt : 0;
@@ -88,9 +90,11 @@ export function createJungleFindsLife({ scene, reducedMotion = false, log, progr
         glow.material.opacity = 0.4 * k;
         if (glowLeft <= 0) glow.visible = false;
       }
+      marks?.update(d, catPos);
       void t;
     },
     dispose() {
+      marks?.dispose();
       scene.remove(glow);
       glow.geometry.dispose(); glow.material.dispose();
     },

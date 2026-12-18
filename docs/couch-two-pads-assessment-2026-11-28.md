@@ -1,9 +1,11 @@
 # Couch play with two controllers: honest assessment (2026-11-28)
 
-Scope: the owner has two separate game controllers and wants the two kids (girl 11, boy 9) to play together on one screen. Read-only on `src/` and `test/`. Branch `couch-assess` (from main 8f715dcd), report only, not merged, not pushed.
+> **Status 2026-12-18:** this page was written when couch play was a hidden `?coop=1` flag. Since then there is a Settings switch ("Two-player couch mode"), a join on the Ready card, a cats swap, a held-Select leave, standing pad hints and a split screen. Row by row, with the code that proves each, in [`docs/reviews/2026-12-18-couch-two-pads-doc.md`](reviews/2026-12-18-couch-two-pads-doc.md); the older table is at the end of this page. The text below stays as written. Real pads are still untested.
+
+Scope: the owner has two separate game controllers and wants two children to play together on one screen. Read-only on `src/` and `test/`. Branch `couch-assess` (from main 8f715dcd), report only, not merged, not pushed.
 
 How things were checked, so you can weigh each claim:
-- **RAN (tests)**: 12 test files, 203 tests, all green (`coophub, coopplay, coopm2, coopm4, coopm4fights, coopframing, coopwords, gamepad-menu, gamepad-hooks, fightpad, coopseam, coopm5jungle`). These use fake pads on a real `createPlayer` plus real `createGamepad`, so they pin the two-pad logic.
+- **RAN (tests)**: 12 test files, 203 tests, all green (`coophub, coopplay, coopm2, coopm4, coopm4fights, coopframing, coopwords, gamepad-menu, gamepad-hooks, fightpad, coopseam, coopm5jungle`; `coopframing` was folded into `coopplay` by the test diet, commit 3a584bbed, so 11 files remain: 212 tests, green on 2026-12-17). These use fake pads on a real `createPlayer` plus real `createGamepad`, so they pin the two-pad logic.
 - **RAN (live page, fake pads)**: the dev server in the browser pane at `/?coop=1&tv=1`, with `navigator.getGamepads` replaced by two fake DualSense pads. Caveat: the pane rendered at about 1.5 fps, so anything that needs real movement over time is not a valid reading; seat/menu/join/pause/disconnect logic is frame-count based and was fine.
 - **READ**: everything else, from `src/coop/*`, `src/gamepad*.js`, the design specs and the frame-cost doc. Marked "read" below.
 - **NOT KNOWABLE here**: anything about real DualSense/Xbox pads, Bluetooth, Safari, iPad, AirPlay, TV, feel, fun.
@@ -36,7 +38,7 @@ How things were checked, so you can weigh each claim:
 ## How it works for two pads (answers to your specific questions)
 
 **How a second controller joins.** There is no menu. During a live walk, A/Cross on a pad that is not seated joins it as cat two, but only once cat one's pad is seated and only while no second cat is in (`padhub.js`). Before the walk is live (home base, Ready card) a second pad cannot join; the pill ("Press X on a second controller...") only appears in a live walk. Ready in every place except the Reef (`table.js`). In a place not ready, with two pads, the pill says "Two cats do not play here yet".
-**Reaching couch play at all.** Only by adding `?coop=1` to the URL (`src/coopseam.js`, `main.js` line 393). It is not in Settings, not on the home screen, not saved, and does not survive a reload. The home screen's "Play together" button is the ONLINE co-walk, unrelated. It also needs the `tv` or `laptop` profile: `?tv=1` or plain desktop. Phones and tablets are excluded (code and test `coopplay`).
+**Reaching couch play at all.** Only by adding `?coop=1` to the URL (`src/coopseam.js`, `src/main.js` lines 290-296; line 393 was its place on 2026-11-28). It is not in Settings, not on the home screen, not saved, and does not survive a reload. The home screen's "Play together" button is the ONLINE co-walk, unrelated. It also needs the `tv` or `laptop` profile: `?tv=1` or plain desktop. Phones and tablets are excluded (code and test `coopplay`).
 **Assignment.** Slot (seat) = order of first press, never `index` or `id`. First pad to show life (a button or a firm stick push) is slot 0 = cat one = the cat of the save's active cat; slot 1 = the A press on another pad. Two identical DualSenses are fine (tested). Seat is wiped on each new session unless the walk carries on into the next place (`carry`).
 **Pad connected before page load.** The Gamepad API only reveals a pad after a button press, and the hub treats the first press as the seat. Fine, but see problem 3.
 **Reconnect / sleep / one pad dropping mid-walk.** Walk pauses, a card names the cat, any button on any unseated pad takes the lost seat, "Wait for it" or "Play without it" (cat two waves and leaves; A on a pad rejoins). Cat one's pad lost: card names cat one; pad two can operate the card. Verified live and in tests. There is no deliberate "player two leaves" button: only the lost-pad card, an unready place, or a profile change removes cat two.
@@ -64,7 +66,7 @@ How things were checked, so you can weigh each claim:
 ## Fun: judged from the design
 
 - Good: shared camera with no split screen; no failure state, no punishment, leash and follow-when-idle keep the pair together and spare the younger child from waiting; grooming, tag (pounce back), both cats carrying, "You both found" merged toasts, two-rider Fairground rides, per-cat colour+shape marks (blue circle, orange diamond), and the end tally.
-- Thin: **nothing requires two players.** Goals, finds and paws are shared but any one cat can do them; the only two-player-only things are groom and tag (each pays once per walk via `awardOnce`) and sharing a ride. It is two cats walking in the same place. For an 11 and a 9 year old that may be exactly what "play together" means, but the game has no shared challenge, no "bring it to me" and no co-op finds.
+- Thin: **nothing requires two players.** Goals, finds and paws are shared but any one cat can do them; the only two-player-only things are groom and tag (each pays once per walk via `awardOnce`) and sharing a ride. It is two cats walking in the same place. For two children that may be exactly what "play together" means, but the game has no shared challenge, no "bring it to me" and no co-op finds.
 - Risk: no free camera for either kid; shared camera and automatic framing reduce arguing but also control.
 
 ## Top 5 improvements (small and buildable)
@@ -87,3 +89,35 @@ How things were checked, so you can weigh each claim:
 8. Switch pad A off (hold the PS button) mid-walk: expect a "went to sleep" card; wake it and check which cat it gets. Do the same for pad B.
 9. Go home and try the Dress up and Change place map with pad B only (expected: does nothing), then with pad A.
 10. Try the Fairground rides, the Farm and the Market with two cats, and a Gorge cave; note anything cat two cannot do or any place where a cat gets stuck. If you have an iPad and a pad, try the same on the iPad with `?coop=1&profile=laptop` and say what the pad does or does not do.
+
+## Status 2026-12-17
+
+Checked against `origin/main` on 2026-12-17 by reading the code and tests (nothing new was played; no real pads). "Fixed" cites the code and the test that pins it; PR numbers are not looked up (the commit subjects are in `git log -- src/coop/index.js`). The text above stays as written on 2026-11-28; this table says what changed since. Seats, the split screen (`docs/split-screen-s0.md` to `s4.md`, `docs/split-screen-s5-audit.md`), the pad hub and TV mode landed after it.
+
+Two references above were stale and are corrected in place: the `main.js` line for the switch, and the test `coopframing` (folded into `test/coopplay.test.js`, commit 3a584bbed).
+
+| # | Item | Status | Evidence |
+|---|---|---|---|
+| P1 | No way to start couch play (URL only) | **Fixed** | Settings switch "Two-player couch mode", per device: `src/ui/settingsadvanced.js:42`, `src/ui/homesettingsclick.js:207`, `src/settings.js:54`; `?coop=1/0` still overrides (`src/coopseam.js:6-7`, `src/main.js:291`). Test: `test/couchsettings.test.js`. Not a home-screen button: Settings only. |
+| P2 | Menus, map, Ready card are one pad's | **Partly fixed** | Ready card, pause card and map answer to whichever pad was used last (`src/coop/index.js:84`, `:214-218`). Home base, dressing room, shops and priced place cards stay pad one's on purpose. No "whose turn" text. Test: `test/couchmenus.test.js`. |
+| P3 | First press is cat one; no swap | **Fixed (swap); first-press rule kept by design** | Y on pad two at the Ready card swaps the cats: `src/coop/padhub.js:83`, `src/coop/index.js:160`. Test: `test/couchmenus.test.js` (swap tests). |
+| P4 | Second player must discover "press A mid-walk" | **Mostly fixed** | Pad two can join on the Ready card, which has a line saying so (`src/coop/lines.js:36-54`, `src/coop/words.js:13-15`; join open on the card, `index.js:213`); the pill shows in a walk and on the card (`index.js:246`). Still no sound on joining. |
+| P5 | Pad two cannot leave by choice | **Fixed (leave); carry unchanged** | Hold Select on pad two 0.8 s: `src/coop/padhub.js:16-17`, `:90-94`; `index.js:161`. A on that pad rejoins. Cat two is still carried only within a walk (`src/coop/cattwo.js:122`), so a trip home still needs a new A press (not run). |
+| P6 | Cat two's identity is thin (no picker, hidden outfit key) | **Still open** | No cat or outfit picker for pad two in `src/coop/`; the outfit still comes from `state.outfits` or the `whisker-walk-coop` key (`src/coop/index.js:79`). |
+| P7a | Prompt chip drawn over the Pause card | **Fixed** | Per-cat prompts are cleared while the walk is paused: `src/coop/index.js:232`. Test: `test/couchmenus.test.js` ("a prompt up in the walk is taken down when the walk pauses"). |
+| P7b | Pause card still offers view-size buttons that couch framing overrides | **Still open (not rechecked)** | Not looked at in this review. In the split picture each cat has its own zoom (`docs/split-screen-s4.md`). |
+| P7c | No standing pad hints after joining | **Fixed** | `src/coop/lines.js:56-61`, `src/coop/words.js:17-18`, called at `src/coop/index.js:245`. Test: `test/couchmenus.test.js`. |
+| P8 | Fairness: one pot; cat one earns ride rewards and farm credit | **Partly fixed** | Fairground rides credit the household once per ride key (`src/coop/rides.js:9-10`, `src/coop/cattwo.js:20`); cat two has seats on Dot, Reef seals, pillion rides and lent prompts (`src/coop/seats.js:12-14`, `docs/split-screen-s5-audit.md`; `test/coopseats.test.js`, `test/coopseatsmore.test.js`). The shared pot is by design; a second profile is not built. Farm-job animals and the fights record were not rechecked. |
+| P9 | Unknowns on real hardware (mapping, Bluetooth sleep, frame rate) | **Still open** | Every split-screen doc ends "not verified: real pads and the TV". Split costs about double the draws and triangles (`docs/split-screen-s0.md`), the warning for a weaker TV Mac. |
+| F1 | Nothing requires two players | **Still open** | No both-cats find or shared challenge in `src/coop/` (`finds.js`, `together.js`: per-cat finds, groom, tag). |
+| F2 | No free camera for either kid | **Fixed in split view** | Each pad's right stick orbits its own camera, L1/R1 zoom it: `src/coop/padsplit.js`, `src/coop/padhub.js:114-125`, `docs/split-screen-s4.md`; test `test/padsplit.test.js`. The shared picture keeps its fixed heading. |
+| R1 | A visible start; seats chosen before the walk with a swap | **Mostly fixed** | Settings switch (P1) and Ready-card swap (P3). No home-screen button. |
+| R2 | Two-pad join at the Ready card, plus a sound | **Fixed except the sound** | `src/coop/lines.js:36-54`, `index.js:213`. No join sound in `src/coop/cards.js` or `cattwo.js`. |
+| R3 | Either pad in safe menus, "whose turn" text, hand-over with Select | **Partly fixed** | Either pad in Ready, pause and map (`index.js:84`, `:214-218`). No cat picker for cat two, no "whose turn" text; Select is used for step-out, not hand-over. |
+| R4 | One real shared goal | **Still open** | See F1. |
+| R5 | Standing hints and a leave/join button | **Fixed** | Hint strip (P7c) and held Select (P5). |
+| H | Hand-test checklist with two real pads | **Still open** | Needs real pads. Step 9 now differs: pad B can use the Ready card, pause card and map. Step 5 also applies to the split picture (`docs/split-screen-s1.md`). |
+| C1 | "Shared camera, no split screen" and the leash | **No longer applies in full** | The picture splits when the cats part (`src/coop/splitrule.js`, `docs/split-screen-s1.md`); the leash is off while split. Shared camera and leash still hold when the cats are near. |
+| C2 | "Phones and tablets are excluded" from couch play | **No longer applies** | Allowed when asked for and a second pad is present (`src/coop/index.js:190-191`). iPad Safari with real pads is still UNVERIFIED (`src/gamepad.js:67`, `:75`: standard mapping only). |
+
+Tally: fixed or mostly fixed 10 (P1, P3, P4, P5, P7a, P7c, F2, R1, R2, R5); partly fixed 3 (P2, P8, R3); still open 5 plus the hand-test (P6, P7b, P9, F1, R4, H); no longer applies 2 (C1, C2).

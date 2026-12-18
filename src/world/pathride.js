@@ -1,6 +1,6 @@
 // =============================================================================
 // PATH RIDES: THE PURE PATH SIM (milestone P1), a sibling of reefride.js. No THREE, no clock, no random number, no scene, no imports. A mount (the
-// BOAT, the CART or the SLED) rides a polyline; the same input stream always gives the same ride. The live wrappers (C1, C4, M2) draw it and carry the cat.
+// BOAT, the CART, the SLED or the dune BOARD) rides a polyline; the same input stream always gives the same ride. The live wrappers (C1, C4, M2) draw it and carry the cat.
 //
 // A path is an array of {x, z}. Ride state: { s, v, lat, dir, x, z, heading, stop, dwell, lastStop } (s = metres along the path, v = speed >= 0, lat = metres
 // sideways, dir = +1 or -1, x/z/heading = where that puts the mount, filled by createPathRide and every step). A step returns a NEW state.
@@ -21,6 +21,7 @@ export const SPECS = Object.freeze({
   boat: Object.freeze({ id: 'boat', vMin: 0.6, vMax: 2.0, laneHalf: 0, loop: true, bumpers: false, accel: 0.8, ease: 0.3, latSpeed: 0, stops: Object.freeze([]) }),
   cart: Object.freeze({ id: 'cart', vMin: 1.0, vMax: 3.0, laneHalf: 0, loop: false, bumpers: true, accel: 1.2, ease: 0.4, latSpeed: 0, stops: Object.freeze([]) }),
   sled: Object.freeze({ id: 'sled', vMin: 3, vMax: 8, laneHalf: 1.5, loop: true, bumpers: false, accel: 3, ease: 0.8, latSpeed: 3, stops: Object.freeze([]) }),
+  board: Object.freeze({ id: 'board', vMin: 3, vMax: 9, laneHalf: 2.6, loop: true, bumpers: false, accel: 3.5, ease: 0.9, latSpeed: 4.5, stops: Object.freeze([]) }), // Dune Oasis's sand board: wider and faster than the sled, an open run (the place's plan opens it)
 });
 export const PATH_RIDE = Object.freeze({ sub: 1 / 30 });
 /** @typedef {{ readonly x: number, readonly z: number }} PathPt */

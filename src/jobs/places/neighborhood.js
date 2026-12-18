@@ -58,12 +58,12 @@ const SEED = Object.freeze({
       beacon: { sight: 'twinkles on the squirrel wherever it runs, and it waits and looks back at her every time she falls behind', at: at2(SQUIRREL_START), actor: { who: 'squirrel', act: 'look' } },
       notice: { x: SQUIRREL_START.x, y: 0.4, z: SQUIRREL_START.z }, state: 'the squirrel has led her down the street to the billboard crates', stamp: '🏃',
       kidSays: 'Follow the squirrel. Walk, do not run.',
-      fx: ['clearzone'],
+      fx: ['hood-mark', 'clearzone'], // (hood-mark: a column rides on the squirrel as it runs)
     },
     { // 3. it scampers up the crates and the back of the billboard and sits on top, scolding her; she climbs the same crates to the lookout
       kind: 'reach', where: { x: LOOKOUT.x, z: LOOKOUT.z, y: LOOKOUT.y, r: LOOKOUT.r }, retry: at2(RETRY_REACH),
       handoff: { sight: 'The squirrel scampers up the crates and the billboard and sits on the end of it, up high, chattering', at: { x: SQUIRREL_TOP.x, y: SQUIRREL_TOP.y, z: SQUIRREL_TOP.z }, sound: 'squeak', actor: { who: 'squirrel', act: 'walkTo', to: SQUIRREL_RUN_UP } },
-      beacon: { sight: 'the squirrel up on the billboard scolding her, pale rings spreading from it, and glowing steps up the stack of crates to the lookout beside it', at: { x: SQUIRREL_TOP.x, y: SQUIRREL_TOP.y + 0.1, z: SQUIRREL_TOP.z }, sound: 'squeak', stairs: STAIRS.map((p) => ({ ...p })), actor: { who: 'squirrel', act: 'call' } },
+      beacon: { sight: 'the squirrel up on the billboard scolding her, pale rings spreading from it, and glowing steps up the stack of crates to the lookout beside it', at: { x: SQUIRREL_TOP.x, y: SQUIRREL_TOP.y + 0.1, z: SQUIRREL_TOP.z }, sound: 'squeak', stairs: STAIRS.map((p) => ({ ...p })), spot: [{ ...at2(BAG_AT), h: 3 }], actor: { who: 'squirrel', act: 'call' } }, // (spot: the bag on the ground below, seen from the lookout)
       notice: { x: SQUIRREL_TOP.x, y: SQUIRREL_TOP.y + 0.3, z: SQUIRREL_TOP.z }, state: 'she is up on the billboard lookout beside the squirrel', stamp: '🧗',
       kidSays: 'It is on the billboard. {Act} to climb up.',
       fx: ['callring', 'stairglow', 'clearzone'],
@@ -74,7 +74,7 @@ const SEED = Object.freeze({
       beacon: { sight: 'twinkles on the seed bag lying on the grass by the crates; far up the street a faint column of light stands over the bird feeder, where the birds are cheeping', at: at2(BAG_AT), shaft: { x: FEEDER.x, z: FEEDER.z, scale: 0.8 } },
       notice: { x: FEEDER.x, y: 1.5, z: FEEDER.z }, state: 'the seed bag is at the foot of the feeder', stamp: '🌻',
       kidSays: '{Act} to pick up the bag. Take it to the birds.',
-      fx: ['hood-toss', 'shaft', 'clearzone'],
+      fx: ['hood-toss', 'hood-eat', 'shaft', 'clearzone'], // (hood-eat: at the feeder, the birds peck at the seed)
     },
   ],
 });
@@ -82,7 +82,8 @@ const SEED = Object.freeze({
 // ---- neighborhood-glasses: Grandpa's glasses fell into the dog's yard (listen, sneak past the dozing dog, reach out over the fence top with them, carry them to Grandpa's feet) ----
 const rest = (/** @type {JobPoint} */ p) => ({ x: p.x, z: p.z });
 const face = (/** @type {JobPoint} */ from, /** @type {JobPoint} */ to) => Math.atan2(to.x - from.x, to.z - from.z) + Math.PI; // the person models face -z
-const grandpa = () => ({ type: 'person', who: 'grandpa', kind: 'older', at: rest(GRANDPA), yaw: face(GRANDPA, GLASSES_AT), dress: { sex: 'm', glasses: false, hat: null } }); // bare-faced, squinting at the yard
+const GRANDPA_DRESS = Object.freeze({ sex: 'm', top: { kind: 'coat', color: 0x5d7fb8 }, bottom: { kind: 'trousers', color: 0x7a6a50 }, shoes: 0x5a3a28, hat: null, glasses: false });
+const grandpa = () => ({ type: 'person', who: 'grandpa', kind: 'older', at: rest(GRANDPA), yaw: face(GRANDPA, GLASSES_AT), dress: GRANDPA_DRESS }); // bare-faced, squinting at the yard
 const dog = () => ({ type: 'hood-dog', who: 'dog', at: rest(DOG_AT) });
 const GLASSES = Object.freeze({
   id: 'neighborhood-glasses', place: 'neighborhood', icon: 'glasses', premise: 'neighborhood.job.glasses.premise', finish: 'neighborhood.job.glasses.finish', ending: 'hood-glasses',
@@ -153,10 +154,10 @@ const GATE = Object.freeze({
     { // 2. squeeze through the flap into the yard; the flap glows softly and the yard shows through
       kind: 'reach', where: { ...INSIDE }, retry: rest(GATE_RETRY),
       handoff: { sight: 'The little flap glows softly, the yard showing through it', at: { x: FLAP.x, y: 0.5, z: FLAP.z }, sound: 'rattle', actor: { who: 'boy', act: 'show', to: { x: FLAP.x, y: 0.4, z: FLAP.z } } },
-      beacon: { sight: 'a soft glow round the flap in the gate, and a glint in the grass beyond it', at: { x: FLAP.x, y: 0.5, z: FLAP.z }, actor: { who: 'boy', act: 'look' } },
+      beacon: { sight: 'a soft glow round the flap in the gate, and a glint in the grass beyond it', at: { x: FLAP.x, y: 0.5, z: FLAP.z }, spot: [{ ...rest(KEY_AT), h: 8 }], actor: { who: 'boy', act: 'look' } },
       notice: { x: INSIDE.x, y: 0.4, z: INSIDE.z }, state: 'she is through the flap, in the yard', stamp: '🐈',
       kidSays: 'Walk in through the glowing flap.',
-      fx: ['hood-flap', 'clearzone'],
+      fx: ['hood-flap', 'hood-key', 'spot', 'clearzone'], // (the key lies bigger in the grass beyond, under a slim column: seen from the flap)
     },
     { // 3. the key glints in the grass by the yard's lean-to porch; pick it up
       kind: 'carry', item: 'hood-key', itemKind: 'key', itemAt: rest(KEY_AT), grab: true, where: { x: KEY_AT.x, z: KEY_AT.z, r: 1.2 },
@@ -172,9 +173,10 @@ const GATE = Object.freeze({
       beacon: { sight: 'the boy at the gate with his hand out, looking at the flap', at: rest(BOY), actor: { who: 'boy', act: 'look' } },
       notice: { x: BOY.x, y: 1, z: BOY.z }, state: 'the key is at the boy\'s feet', stamp: '🎉',
       kidSays: 'Carry the key back through the flap to the boy.',
-      fx: ['beckon', 'clearzone'],
+      fx: ['beckon', 'hood-hand', 'clearzone'], // (hood-hand: a column rides on her while the key is in her mouth, and a short look at the boy waving)
     },
   ],
 });
 
 export const RECIPES = Object.freeze([SEED, GLASSES, GATE]);
+export { GRANDPA_DRESS, BOY_DRESS };

@@ -21,6 +21,8 @@ export function writePlaceStory(state, place, change, rows = PLACE_STORIES) {
   if (change.done === true) next.done = 1;
   next.flags |= bits(change.flags);
   next.keeps |= bits(change.keeps);
+  const seen = (next.seen ?? 0) | bits(change.seen);
+  if (seen) next.seen = seen;
   const at = (/** @type {[number, number] | undefined} */ pair, /** @type {number} */ n) => (pair && Number.isInteger(pair[0]) && pair[0] >= 0 && pair[0] < n ? pair[0] : -1);
   const b = at(change.best, LIMITS.bests);
   if (b >= 0) next.best[b] = Math.max(next.best[b], whole(change.best?.[1], LIMITS.best));

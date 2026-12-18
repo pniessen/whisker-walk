@@ -8,6 +8,7 @@
 // =============================================================================
 import { registerActor, registerStepFx } from '../kindslive.js';
 import { registerEnding } from '../shared.js';
+import { stayWith } from '../stay.js';
 import { buildItemMesh } from '../itemmeshes.js';
 import { THREE, buildCritter, litMaterial } from '../tools.js';
 import { bake, boxTris, freeProp } from './docksprops.js';
@@ -261,7 +262,7 @@ function landLook(/** @type {JobKit} */ k) {
   if (!cam || !k.glance) return;
   if (k.reduced) { k.glance([LAND_VIEW]); return; }
   const d = cam.getWorldDirection ? cam.getWorldDirection(new THREE.Vector3()) : { x: 0, y: 0, z: -1 };
-  k.glance([LAND_VIEW, LAND_VIEW, LAND_VIEW, { x: cam.position.x, y: cam.position.y, z: cam.position.z, lookX: cam.position.x + d.x * 8, lookY: cam.position.y + d.y * 8, lookZ: cam.position.z + d.z * 8 }]);
+  k.glance([LAND_VIEW, LAND_VIEW, LAND_VIEW], { x: cam.position.x, y: cam.position.y, z: cam.position.z, lookX: cam.position.x + d.x * 8, lookY: cam.position.y + d.y * 8, lookZ: cam.position.z + d.z * 8 });
 }
 function updateMoves(/** @type {MovesState} */ f, /** @type {number} */ dt) {
   const { k, h, g, b } = f;
@@ -294,7 +295,11 @@ function hatEnding(/** @type {EndingCtx} */ ctx) {
   let t = 0, hatted = false, chimed = false, flew = false;
   const putHat = () => { hatted = true; g?.setHat?.(true); g?.call?.(); sparkle?.show?.('green-end', here); };
   if (reduced) putHat();
+  let restored = false;
+  const restore = () => { if (restored) return; restored = true; /** @type {{ restore?: () => void } | undefined} */ (/** @type {unknown} */ (flags))?.restore?.(); }; // the seed and watering jobs come back
   return {
+    // the gardener stays in her hat, waving now and then
+    stay: stayWith(ctx, { at: GARDENER_END, actors: [g, b], hold: () => { if (flags?.gardener) { flags.gardener.on = true; flags.gardener.hat = true; } }, settle: () => { sparkle?.hide?.('green-end'); restore(); }, lift: 2.4, dist: 4, height: 2 }),
     update(/** @type {number} */ dt) {
       t += dt;
       if (!hatted && t > 0.4) putHat();
@@ -307,7 +312,7 @@ function hatEnding(/** @type {EndingCtx} */ ctx) {
     dispose() {
       sparkle?.hide?.('green-end');
       if (flags?.gardener) { flags.gardener.on = false; flags.gardener.hat = false; flags.gardener.arm = 0; } // she goes back to her own day, with her hat
-      /** @type {{ restore?: () => void } | undefined} */ (/** @type {unknown} */ (flags))?.restore?.(); // and the seed and watering jobs come back
+      restore();
       g?.dispose?.();
       b?.dispose?.();
     },

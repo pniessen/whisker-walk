@@ -7,11 +7,13 @@
 // =============================================================================
 import { registerActor, registerStepFx } from '../kindslive.js';
 import { registerEnding } from '../shared.js';
+import { stayWith } from '../stay.js';
 import { buildItemMesh } from '../itemmeshes.js';
 import { THREE, buildCritter, litMaterial } from '../tools.js';
 import { bake, boxTris, prismTris, freeProp } from './docksprops.js';
+import { pillar } from '../../cuesigns.js';
 import {
-  CHICK_START, CHICK_END, CHICK_SCALE, HOP_LEN, NEST_AT, PERCH, PARROT_PERCH, SIBLING_AT, GUIDE_ROUTE, NEST_ROUTE, SWOOP_AT, CIRCLE_SECS, LEAD_FAR, LEAD_NEAR, GUIDE_SPEED, SWOOP_SPEED, MUM_HIGH, MUM_NEAR, MUM_COMES,
+  CHICK_START, CHICK_END, CHICK_SCALE, HOP_LEN, NEST_AT, PERCH, PARROT_PERCH, SIBLING_AT, GUIDE_ROUTE, NEST_ROUTE, SWOOP_AT, CIRCLE_SECS, LEAD_FAR, LEAD_NEAR, GUIDE_SPEED, SWOOP_SPEED, MUM_HIGH, MUM_NEAR, MUM_COMES, LISTEN_WHERE, FOLLOW_WHERE, CHICK_PATH, BRANCH_Y,
 } from './jungledata.js';
 /** @typedef {import('../../types/jobs.js').PlacedActor} PlacedActor */
 /** @typedef {import('../../types/jobs.js').XZ} XZ */
@@ -174,15 +176,15 @@ const CALL_EVERY = 3.1;
 const above = (/** @type {JobPoint} */ p, /** @type {number} */ y) => ({ x: p.x, y, z: p.z });
 function enterMoves(/** @type {JobKit} */ k, /** @type {JobStep} */ step, /** @type {StepHandle} */ h) {
   const g = castOf(k, 'guide'), m = castOf(k, 'mum'), c = castOf(k, 'chick'), sib = castOf(k, 'sibling');
-  const f = { k, h, g, m, c, sib, phase: 'idle', leg: 0, wait: false, circleT: 0, call: 0, mumCall: 1.2, chickCall: 0.8 };
+  const f = { k, h, g, m, c, sib, phase: 'idle', leg: 0, wait: false, circleT: 0, call: 0, mumCall: 1.2, chickCall: 0.8, nearListen: false, marks: /** @type {ReturnType<typeof pillar>[]} */ ([]) };
   const i = h.i;
   const settle = (/** @type {import('../../types/jobs.js').PlacedActor | null} */ a, /** @type {JobPoint} */ q) => { if (a && dist2(a.group.position, q) > 4) a.placeAt(q); };
   if (sib) { sib.setHeight(SIBLING_AT.y); sib.group.visible = h.i >= 3; sib.lookAt(k.session.cat.position); } // the nest's own chick is in the twigs, seen and heard only once the last step starts
   if (m) m.orbit(MUM_HIGH.x, MUM_HIGH.y, MUM_HIGH.z, MUM_HIGH.r, 1.1);
   if (i === 0) { f.phase = 'swoop'; if (c) c.group.visible = true; }
-  if (i === 1) { if (c) c.group.visible = true; settle(g, above(CHICK_START, 3.2)); f.phase = 'over'; }
+  if (i === 1) { if (c) c.group.visible = true; settle(g, above(CHICK_START, 3.2)); f.phase = 'over'; if (k.cue && CHICK_PATH[1]) { const mark = pillar({ x: CHICK_PATH[1].x, z: CHICK_PATH[1].z }, { tag: { cls: 2, next: true } }); k.scene?.add?.(mark.obj); f.marks.push(mark); } }
   if (i === 2) { if (c) c.group.visible = false; settle(g, above(CHICK_END, 3.2)); f.phase = 'over'; g?.orbit(CHICK_END.x, 3.2, CHICK_END.z, 1.3, 1.5); }
-  if (i === 3) { if (c) c.group.visible = false; settle(g, above(CHICK_END, 3.2)); f.phase = 'lead'; f.leg = 0; /** @type {{ route?: unknown }} */ (/** @type {unknown} */ (f)).route = NEST_ROUTE; /** @type {{ sibCall?: number }} */ (/** @type {unknown} */ (f)).sibCall = 0.5; }
+  if (i === 3) { if (c) c.group.visible = false; settle(g, above(CHICK_END, 3.2)); f.phase = 'lead'; f.leg = 0; /** @type {{ route?: unknown }} */ (/** @type {unknown} */ (f)).route = NEST_ROUTE; /** @type {{ sibCall?: number }} */ (/** @type {unknown} */ (f)).sibCall = 0.5; if (k.cue) { const mark = pillar({ x: NEST_AT.x, y: BRANCH_Y + 0.8, z: NEST_AT.z }, { tag: { cls: 2, next: true } }); k.scene?.add?.(mark.obj); f.marks.push(mark); } }
   return f;
 }
 /** @typedef {ReturnType<typeof enterMoves> & { route?: readonly import('../../types/jobs.js').JobPoint[]; sibCall?: number; mumDown?: boolean }} MovesState */
@@ -204,6 +206,7 @@ function updateMoves(/** @type {MovesState} */ f, /** @type {number} */ dt) {
   if (f.mumCall <= 0 && m) { m.call(); f.mumCall = CALL_EVERY + 0.6; }
   if (h.i <= 1 && f.chickCall <= 0 && c) { c.call(); f.chickCall = 2.2; }
   if (h.i === 0 && c && !c.moving) c.lookAt(cat);
+  if (h.i === 0 && dist2(cat, LISTEN_WHERE) < LISTEN_WHERE.r && !f.nearListen && c) { f.nearListen = true; c.call(); }
   if (h.i === 0 && g) {
     if (f.phase === 'swoop') {
       const yaw = k.session.cat.rotation?.y ?? 0, c = { x: cat.x - Math.sin(yaw) * SWOOP_AT, y: cat.y + 2.2, z: cat.z - Math.cos(yaw) * SWOOP_AT }; // in front of her (the cat model faces -z), low
@@ -225,6 +228,7 @@ function updateMoves(/** @type {MovesState} */ f, /** @type {number} */ dt) {
   }
   if (h.i === 3 && f.sib) { f.sibCall = (f.sibCall ?? 0.5) - dt; if (f.sibCall <= 0) { f.sib.lookAt(cat); f.sib.call(); f.sibCall = 2.2; } }
   if (h.i === 3 && m && dist2(cat, NEST_AT) < MUM_COMES && !f.mumDown) { f.mumDown = true; m.orbit(MUM_NEAR.x, MUM_NEAR.y, MUM_NEAR.z, MUM_NEAR.r, 1.6); }
+  for (const mark of f.marks) mark.update?.(dt, cat);
 }
 
 // ---- the finish scene ----------------------------------------------------------------------------------------------------------
@@ -232,7 +236,7 @@ function updateMoves(/** @type {MovesState} */ f, /** @type {number} */ dt) {
 function nestEnding(/** @type {EndingCtx} */ ctx) {
   const { reduced, session, cues, cast, sparkle } = ctx;
   const g = cast?.adopt?.('guide') ?? null, m = cast?.adopt?.('mum') ?? null, c = cast?.adopt?.('chick') ?? null, sib = cast?.adopt?.('sibling') ?? null;
-  cast?.adopt?.('nest');
+  const nest = cast?.adopt?.('nest') ?? null;
   session.carry?.items?.take?.('jungle-chick'); // the chick she carried is in the nest now (the actor, not the item)
   const here = { x: NEST_AT.x, y: NEST_AT.y + 0.6, z: NEST_AT.z };
   if (sib) { sib.group.visible = true; sib.setHeight(SIBLING_AT.y); sib.lookAt({ x: session.cat.position.x, z: session.cat.position.z }); }
@@ -243,6 +247,8 @@ function nestEnding(/** @type {EndingCtx} */ ctx) {
   sparkle?.show?.('jungle-end', here);
   if (reduced) { g?.placeAt({ x: NEST_AT.x - 1, y: NEST_AT.y + 1.3, z: NEST_AT.z }); m?.placeAt({ x: NEST_AT.x + 1, y: NEST_AT.y + 1.3, z: NEST_AT.z }); g?.unorbit(); m?.unorbit(); }
   return {
+    // the family stays at the nest: the parents wheel over the two young ones, calling
+    stay: stayWith(ctx, { at: here, actors: [g, m, c, sib], settle: () => sparkle?.hide?.('jungle-end'), voice: 'call', every: 4, lift: 0.8, dist: 4.2, height: 0.8 }),
     update(/** @type {number} */ dt) {
       t += dt;
       if (calls < 3 && t > 0.3 + calls * 0.7) { calls++; (calls % 2 ? g : m)?.call(); c?.call(); sib?.call(); cues?.play('call', here, { loop: false, volume: 0.7 }); }
@@ -253,7 +259,7 @@ function nestEnding(/** @type {EndingCtx} */ ctx) {
     dispose() {
       sparkle?.hide?.('jungle-end');
       g?.dispose?.(); m?.dispose?.(); c?.dispose?.(); sib?.dispose?.();
-      const nest = cast?.get?.('nest'); nest?.dispose?.(); // (the nest goes with the job, as the Docks' props do)
+      nest?.dispose?.(); // (the nest goes with the job, as the Docks' props do)
     },
   };
 }
@@ -265,6 +271,6 @@ export function registerJungleActs() {
   registerActor('jungle-macaw', makeMacaw);
   registerActor('jungle-chick', makeChick);
   registerActor('jungle-nest', makeNest);
-  registerStepFx('jungle-moves', { enter: enterMoves, update: updateMoves, exit() {} });
+  registerStepFx('jungle-moves', { enter: enterMoves, update: updateMoves, exit(/** @type {MovesState} */ f) { for (const mark of f.marks) mark.dispose?.(); } });
   registerEnding('jungle-nest', nestEnding);
 }

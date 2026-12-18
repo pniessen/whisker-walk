@@ -33,7 +33,7 @@ import { crownTriangles, fitToCrown, onSkirts } from './holidaytreefit.js';
 /** @typedef {{ christmas: boolean, hanukkah: boolean, night: number, mixed?: boolean, toys?: boolean }} DecorSet */
 /** @typedef {{ rng: () => number, sparse: boolean }} Ctx */
 /** @typedef {{ reducedMotion: boolean, sparse: boolean, mixed: boolean, colors: number[] }} Look */
-/** @typedef {{ glow?: boolean, tilt?: number, down?: boolean, d?: number, soft?: boolean, arc?: number, flat?: boolean, from?: number }} Opts */
+/** @typedef {{ glow?: boolean, tilt?: number, down?: boolean, d?: number, soft?: boolean, arc?: number, flat?: boolean, from?: number, size?: [number, number, number] }} Opts */
 
 // The places that dress (Snowville too since H8: a lit tree in the square, wreaths on the cabin windows, a menorah on a cabin sill).
 export const DECOR_PLACES = Object.freeze(['neighborhood', 'house', 'market', 'farm', 'park', 'snowville']);
@@ -99,6 +99,8 @@ const BULBS_BLUEWHITE = [0x6aa8ff, 0xf4f8ff, 0xc3ccd9, 0x4f86e0]; // blue, white
 const BULBS_WINTER = [0xffe9a8, 0xffc84a, 0xb9d4ff, 0xf4f8ff];
 const FLAME = 0xffc247;
 const DARK_BULB = 0x3b4352; // an unlit bulb: dull slate glass
+// in the Treehouse the bulbs ride the rails with no wire against dim leaves, where slate ones read as pairs of black dots (owner 2026-12-10): there an unlit bulb is pale frosted glass
+const UNLIT = Object.freeze({ treehouse: 0xaab4c6 });
 const RIPPLE_DELAY = 2, RIPPLE_SPAN = 1.6; // seconds of walk time: the tree's lights run bottom to star this long, this long after arrival
 
 // sRGB 0xRRGGBB -> linear floats, as THREE.Color.setHex does under colour management
@@ -147,6 +149,7 @@ function makeKit() {
           for (let i = 0; i < pos.count; i++) { nor[i * 3] = pos.getX(i) / r; nor[i * 3 + 1] = pos.getY(i) / r; nor[i * 3 + 2] = pos.getZ(i) / r; }
           g.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
         }
+        if (o.size) g.scale(...o.size); // stretched about its own middle
         put(o.glow ? glow : solid, g, hex, lx, ly, lz);
       },
       bead: (/** @type {number} */ r, /** @type {number} */ lx, /** @type {number} */ ly, /** @type {number} */ lz, /** @type {number} */ hex, grp = '') => { put(glow, new THREE.OctahedronGeometry(r, 0), hex, lx, ly, lz); if (grp) tags[glow.length - 1] = grp; },
@@ -656,6 +659,8 @@ function dressNow(/** @type {string} */ areaId, /** @type {import('three').Objec
     meshes.push(...sillMeshes);
     items.push(...parts.sill.items.map((i) => ({ ...i, y: i.y + wall.position.y })));
   }
+  const pale = UNLIT[/** @type {keyof typeof UNLIT} */ (areaId)];
+  if (pale) for (const m of meshes) if (m.userData.bulbs) m.userData.unlit = [lin((pale >> 16) & 255), lin((pale >> 8) & 255), lin(pale & 255)];
   const out = { meshes, items, bling: B.items, set, lit: null, ripple: null };
   if (areaId === 'moon') lightRocket(out, scene, { reducedMotion, sparse, mixed, colors: bulbColors(set) });
   if (areaId === 'reef') lightSeals(out, scene, { reducedMotion, sparse, mixed, colors: bulbColors(set) });
@@ -748,7 +753,7 @@ function lightSeals(/** @type {Decor} */ decor, /** @type {import('three').Objec
 // beads and star only at three thirds, and (just earned) as a ripple from the bottom to the star, in walk time.
 const darkRgb = (() => [lin((DARK_BULB >> 16) & 255), lin((DARK_BULB >> 8) & 255), lin(DARK_BULB & 255)])();
 function writeRange(/** @type {import('three').Mesh} */ mesh, /** @type {import('../types/holidaydecor.js').BulbRange} */ r, /** @type {boolean} */ on) {
-  const rgb = on ? r.lit : darkRgb;
+  const rgb = on ? r.lit : mesh.userData.unlit ?? darkRgb;
   const a = mesh.geometry.attributes.color;
   for (let v = r.start; v < r.start + r.count; v++) a.setXYZ(v, rgb[0], rgb[1], rgb[2]);
   a.needsUpdate = true;
@@ -791,6 +796,5 @@ export function rippleStep(/** @type {import('three').Mesh} */ mesh, /** @type {
   for (; state.shown < want; state.shown++) writeRange(mesh, order[state.shown], true);
   return state.shown;
 }
-
 // What the finds module (holidayfinds.js, the same chunk) draws with.
 export const KIT = { makeKit, ornament, dreidel, gelt, meshesOf, withLocalUuids, mulberry32, seedFromCode, three: () => THREE, RED, GOLD, BLUE, SILVER, WHITE, GREEN };

@@ -20,7 +20,7 @@ import { hash01 } from './warehouselook.js';
 import { withLocalUuids } from './localuuids.js';
 import { FOUNTAIN, MARKET_BOUNDS } from './marketplan.js';
 
-export const SEASONS = Object.freeze(['spring', 'summer', 'autumn', 'winter']);
+export const SEASONS = /* @__PURE__ */ Object.freeze(['spring', 'summer', 'autumn', 'winter']);
 // the weights the shaders read: x autumn, y winter, z spring, w summer
 const WEIGHTS = Object.freeze({ autumn: [1, 0, 0, 0], winter: [0, 1, 0, 0], spring: [0, 0, 1, 0], summer: [0, 0, 0, 1] });
 
