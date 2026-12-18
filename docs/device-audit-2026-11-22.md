@@ -1,6 +1,6 @@
 # Device audit: every player screen on four device profiles (2026-11-22)
 
-Status (2026-12-11): each finding is marked fixed, open or stale in `docs/reviews/2026-12-11-device-audit-doc.md`. The text below is the original.
+Status (2026-12-18): each finding is marked fixed, open or stale in `docs/reviews/2026-12-11-device-audit-doc.md` and, with current file:line, in `docs/reviews/2026-12-17-device-audit-doc.md`. The text below is the original.
 
 Read-only audit on branch `device-audit`. No source file was changed.
 
@@ -24,9 +24,9 @@ Read-only audit on branch `device-audit`. No source file was changed.
 | # | Screen (code) | Phone 390x844 touch | Tablet 1180x820 touch | Laptop 1440x900 kb+mouse | TV 1920 / 3840 pad |
 |---|---|---|---|---|---|
 | 1 | Boot splash (`index.html` inline script, `#splash`; `tv.css` splash rules) | unknown | unknown | unknown | ok at 1920 by code (logo 310 px x `--tv-s`, word 75 px, edition 30 px); 3840 unknown |
-| 2 | Welcome back card (`pauseCardFor`, `walk.js:2788`; copy `walk.js:237`) | ok (`phone-pause-card.jpg`: centred, view chips, hint box) | unknown (no touch in emulation) | unknown | defect: key list clipped, see D1 |
+| 2 | Welcome back card (`pauseCardFor`, `walkcards.js:51`; copy `walkcards.js:28-31`) | ok (`phone-pause-card.jpg`: centred, view chips, hint box) | unknown (no touch in emulation) | unknown | defect: key list clipped, see D1 |
 | 3 | Home again card (same card path, `walk.js:3283`) | unknown | unknown | unknown | unknown |
-| 4 | Pause card, Esc / pause button (`walk.js:2788`, `tv.css:164-181`) | ok (same picture) | unknown | unknown | defect: D1 (same card) |
+| 4 | Pause card, Esc / pause button (`walkcards.js:51`, `tv.css:187-207`) | ok (same picture) | unknown | unknown | defect: D1 (same card) |
 | 5 | Summary card (`walk.js:3149`; `style.css:959`; `tv.css` summary sizes) | unknown | unknown | unknown | ok by code (title 52 px x `--tv-s`) |
 | 6 | Home base hub (`homebase.js`; `style.css:623` 900 px cap; `:1009` phone padding) | ok (`phone-home.jpg`: cards, Explore bar, no overflow) | defect (minor): hub stays a 900 px column, D6 | ok (`laptop-home.jpg`) | unknown |
 | 7 | Menu sheet (`hb-tiles`, `style.css:2049-2054`; widen at 1000 px, `:2149-2171`) | unknown | ok by code (1000 px rule applies at 1180) | ok by code (1240 px wide) | unknown |
@@ -53,18 +53,18 @@ Read-only audit on branch `device-audit`. No source file was changed.
 
 ## Defects
 
-- **D1 TV pause card: the key list is cut off at 1920x1080.** `src/tv/tv.css:165` caps every `html.tv .screen-panel` at `100vh - 2 * 5vh` (972 px at 1080). The panel scrolls (`overflow: auto`), and the two-column `.controls-hint` (`tv.css:181`) runs past the bottom. Measured in the browser: panel bottom 1026 px, hint bottom 1068 px, so the last row (zoom) is below the fold. A sofa player cannot reach it with the pad. Fix: tighten hint padding and gap, or shorten the list. Cheap CSS.
-- **D2 Phone walk action labels are 10 px.** `src/style.css:500-502` (`.tui-label`, `font-size: 10px`), shown by `.tui-labelled` (`style.css:505`) and written by `src/ui/touchui.js:76-77` ("meow", "photo", "pounce"). Visible in `phone-walk-hud.jpg`. Cheap CSS.
+- **D1 TV pause card: the key list is cut off at 1920x1080.** `src/tv/tv.css:188` caps every `html.tv .screen-panel` at `100vh - 2 * 5vh` (972 px at 1080). The panel scrolls (`overflow: auto`), and the two-column `.controls-hint` (`tv.css:203`) runs past the bottom. Measured in the browser: panel bottom 1026 px, hint bottom 1068 px, so the last row (zoom) is below the fold. A sofa player cannot reach it with the pad. Fix: tighten hint padding and gap, or shorten the list. Cheap CSS.
+- **D2 Phone walk action labels are 10 px.** `src/style.css:501-505` (`.tui-label`, `font-size: 10px`), shown by `.tui-labelled` (`style.css:506`) and written by `src/ui/touchui.js:129-131` ("meow", "photo", "pounce"). Visible in `phone-walk-hud.jpg`. Cheap CSS.
 - **D3 Phone dress-up labels are 10-11 px.** `src/style.css:1508` (spin hint 11 px at opacity .45, low contrast), `:1525` (`.dr-label` 11 px), `:1548` (`.dr-slot small` 10 px), `:1573` (11 px), `:1584` (`.dr-pick` 11 px), `:1588` (`.dr-pick small` 10 px). Cheap CSS.
-- **D4 Phone settings group headers are 11 px uppercase.** `src/style.css:814` (`.settings-group`). Cheap CSS.
-- **D5 Landscape tablet: dress-up store capped at 1080 px.** `src/style.css:1437-1438` (`.dr { max-width: 1080px }`). The tablet-width rule at `:1933` covers only `max-width: 600px` or portrait up to 1100 px, so 1180 landscape keeps the 1080 px column. Cheap CSS (a `min-width: 900px` rule).
-- **D6 Tablet home hub stays a 900 px column.** `src/style.css:623`. Sheets widen at 1000 px (`:2149-2171`), the hub does not. Low priority. Cheap CSS.
+- **D4 Phone settings group headers are 11 px uppercase.** `src/style.css:822` (`.settings-group`). Cheap CSS.
+- **D5 Landscape tablet: dress-up store capped at 1080 px.** `src/style.css:1464-1465` (`.dr { max-width: 1080px }`). The tablet-width rule at `:1958` covers only `max-width: 600px` or portrait up to 1100 px, so 1180 landscape keeps the 1080 px column. Cheap CSS (a `min-width: 900px` rule).
+- **D6 Tablet home hub stays a 900 px column.** `src/style.css:631`. Sheets widen at 1000 px (`:2149-2171`), the hub does not. Low priority. Cheap CSS.
 - **D7 Walk HUD bottom stacks on touch.** The prompt rises to 222 px (`style.css:303`), toasts to 292 px, the fight pill to 360 px (`:291-303`), the touch cluster covers 210 px, and the chat tray ends at 292 px (`:1054`, `:1131`). On a 844 px phone, a fight with a toast and the tray open leaves a narrow strip. Not seen in a picture. Needs a picture during a fight and a layout pass. Code work.
 - **D8 TV pause card at 3840 is unverified.** `src/tv/scale.js:6-9` doubles the scale at 3840, and the panel and its list both double, so the clipping in D1 may repeat. Needs a picture.
-- **D9 Confirm card at 390 px.** `src/style.css:1715` (`max-width: 380px`). The 16 px side gutter from the spec needs 358 px or less. Check the overlay padding. Cheap CSS if confirmed.
-- **D10 Input mode is fixed at boot.** `src/main.js:182-187` and `src/ui/touchui.js:24-30` decide touch from `pointer: coarse` once. A tablet with a keyboard or a touchscreen laptop keeps keyboard words (`walk.js:237` "(click)") until its first touch. Code-level risk; needs a device check.
-- **D11 Den shop hint is hover-only.** `src/style.css:2233-2240` shows the key hint only under `(hover: hover) and (pointer: fine)`. On TV and tablets it never shows, which is probably right, but there is no pad or touch equivalent. Low.
-- **D12 Laptop key chip is small.** `src/style.css:182-184` (chip 13 px, kbd 12 px). Meets the floor, but tight on a 1440 screen. Minor.
+- **D9 Confirm card at 390 px.** `src/style.css:1744` (`max-width: 380px`). The 16 px side gutter from the spec needs 358 px or less. Check the overlay padding. Cheap CSS if confirmed.
+- **D10 Input mode is fixed at boot.** `src/main.js:167` and `src/ui/touchui.js:27-33` decide touch from `pointer: coarse` once. A tablet with a keyboard or a touchscreen laptop keeps keyboard words (`walkcards.js:30` "(click)") until its first touch. Code-level risk; needs a device check.
+- **D11 Den shop hint is hover-only.** `src/style.css:2249` shows the key hint only under `(hover: hover) and (pointer: fine)`. On TV and tablets it never shows, which is probably right, but there is no pad or touch equivalent. Low.
+- **D12 Laptop key chip is small.** `src/style.css:185` (chip kbd 12 px). Meets the floor, but tight on a 1440 screen. Minor.
 
 ## Ranked gaps (top 10)
 
