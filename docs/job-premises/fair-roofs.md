@@ -1,5 +1,16 @@
 # Job premises: the Fairground and the Rooftops (draft, 2026-12-03)
 
+Status (checked 2026-12-17; the text below is the 2026-12-03 draft and is unchanged). Verify any row with `grep -n "id: '<job>'" -r src/jobs/places`.
+
+| Premise | Status | Where in src/ |
+|---|---|---|
+| `fair-fortune` | built (the ball is the `egg` item kind, the draft's stand-in, `fair.js:106`) | `src/jobs/places/fair.js:115` |
+| `fair-tune` | built | `src/jobs/places/fair.js:130` |
+| `roofs-kite` | built (item kind `kite`) | `src/jobs/places/roofs.js:98` |
+| `roofs-chimneys` | built | `src/jobs/places/roofs.js:150` |
+
+Built 4, not built 0, superseded 0.
+
 Two new jobs each, to bring `fair` and `roofs` to a set of 3 (`2026-12-03-job-sets-and-errands-design.md` §3). Premises only: no coordinates, no recipe code.
 Rules held by all four: one premise line (90 characters at most); no step text (the world guides); no failure and no timer (a `retry` only puts her back);
 3 to 5 existing step kinds (`src/jobs/recipe.js`); 1 or 2 stats; both word sets (plain words, no clan or series word, no names).

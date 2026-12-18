@@ -1,5 +1,20 @@
 # New job premises: the town (Neighborhood, Park, Seaside, Old House)
 
+Status (checked 2026-12-17; the text below is the 2026-12-03 draft and is unchanged, so "nothing is built" in it is out of date). Verify any row with `grep -n "id: '<job>'" -r src/jobs/places`.
+
+| Premise | Status | Where in src/ |
+|---|---|---|
+| `neighborhood-glasses` | built | `src/jobs/places/neighborhood.js:89` |
+| `neighborhood-gate` | built | `src/jobs/places/neighborhood.js:138` |
+| `park-feathers` | built | `src/jobs/places/park.js:93` |
+| `park-butterfly` | built | `src/jobs/places/park.js:140` |
+| `seaside-lunch` | built | `src/jobs/places/seaside.js:102` |
+| `seaside-ball` | built (ends on `reach`, no `ball` item kind, as drafted) | `src/jobs/places/seaside.js:156` |
+| `house-robin` | built | `src/jobs/places/house.js:102` |
+| `house-cheese` | built | `src/jobs/places/house.js:152` |
+
+Built 8, not built 0, superseded 0.
+
 Draft for the owner (design doc `docs/superpowers/specs/2026-12-03-job-sets-and-errands-design.md` section 6, step 1). Two new jobs per place, premises only; nothing is built.
 
 How to read it:
