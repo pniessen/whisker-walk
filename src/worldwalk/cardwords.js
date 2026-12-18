@@ -15,5 +15,5 @@ export const CARD_LINES = Object.freeze({
   'wwm.walks': (/** @type {number} */ n) => (n === 1 ? '1 walk' : `${n} walks`),
   'wwm.announce.open': (/** @type {string} */ name) => `${name} is open`,
   'wwm.announce.locked': (/** @type {string} */ name) => `${name} is locked`,
-  'wwm.announce.canopen': (/** @type {string} */ name, /** @type {number} */ price) => `${name} can open for ${price} 🐾`,
+  'wwm.announce.canopen': (/** @type {string} */ name, /** @type {number | undefined} */ price) => `${name} can open${price !== undefined ? ` for ${price} 🐾` : ''}`,
 });
