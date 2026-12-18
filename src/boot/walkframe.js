@@ -494,7 +494,7 @@ function walkFrame() {
     session.treeFade?.update(dt, camera, treeFadeLook);
     session.rustle?.update(dt, session.cat.position);
     tickFinds(session, dt, t);
-    session.kittenEnc.update(dt, session.cat.position);
+    session.kittenEnc.update(dt, session.cat.position, t, session.reducedMotion);
     tickRace(session, dt);
     session.tippables.update(dt);
     session.knockables.update(dt); // v21 3b: a knocked thing's fall off its ledge

@@ -41,9 +41,9 @@ import './housewingwords.js';
 import { houseMovesArea, bareMovesArea } from './housemoves.js'; import { houseCameraGround } from './housecamera.js';
 import {
   HOUSE_ATLAS_CELLS as CELL, cellUV, createHouseAtlas, houseMaterial, sectionMesh, paneMesh, floorMesh, stairMesh,
-  skirtMesh, lampGroup, partsKit, kitBox, kitFace, kitMesh, FRONT_DOOR_W, furnitureMesh, flatsMesh, standInMesh,
-  cellarLidMeshes, secretBookcaseGroup, plankMesh, pawMarksMesh, findParts, houseSconceSpots,
-} from './houseparts.js';
+  skirtMesh, lampGroup, partsKit, kitBox, kitFace, kitMesh, FRONT_DOOR_W, standInMesh,
+  cellarLidMeshes, plankMesh, pawMarksMesh, houseSconceSpots,
+} from './houseparts.js'; import { furnitureMesh, flatsMesh } from './housefurniture.js'; import { secretBookcaseGroup, findParts } from './housefindparts.js';
 import { fullLevels } from '../houselevels.js'; import { addDadShow } from './dadshow.js';
 import { createHouseLife } from './houselife.js';
 import {
@@ -406,7 +406,7 @@ function houseWords() {
   };
 }
 
-// The rooms furnished (houseplan.js HOUSE_FURNITURE, houseparts.js draws each piece).
+// The rooms furnished (houseplan.js HOUSE_FURNITURE, housefurniture.js draws each piece).
 // A piece that fades (houseplan.js fades: every tall piece, TALL_H and up, ruling H8, and
 // the low ledge pieces the camera can come down inside, ruling S2-4) is a top-level group
 // of its own at its spot, turned by rotY, with a fadeOccluder cylinder round its
@@ -419,7 +419,7 @@ function houseWords() {
 // Every one is tagged houseDetail with its level, for the level drawing (H6); each
 // level also has one plain stand-in (houseSimple) shown when it is far. The drawing
 // starts as on the ground level; house life (Task 6) keeps it up from there.
-// Step 2 (Task 6): a find's moving parts (houseparts.js findParts: the clock's pendulum,
+// Step 2 (Task 6): a find's moving parts (housefindparts.js findParts: the clock's pendulum,
 // the piano's keys, the toy box's lid and toys) stand with their piece, kept out of the
 // prop merge; furnish hands them back by name for house life. Task 10: it hands back
 // the fading pieces too, each group with its box, for house life's fade hold.
@@ -759,13 +759,13 @@ function buildPlan(/** @type {THREE.Scene} */ scene, /** @type {ReturnType<typeo
       boxes: T.boxes, // the blanket fort and the laundry basket she can sit in (the `sits` goal)
       perches: plan.perches.map((/** @type {object} */ p) => ({ ...p })), // the knock-over pieces' tops (step 2, D4)
       tippables: [],
+      danglers: [],
       groundBounce: HOUSE_GROUND_BOUNCE,
       skyDusk: HOUSE_SKY_DUSK,
       duskLight: HOUSE_DUSK_LIGHT,
       strays: !!P.strayHomes?.length, strayCap: P.strayHomes?.length ?? 0, strayHomes: P.strayHomes ?? [], // none indoors (U12), but a plan may home a few in its yard
       traversal: plan.traversal, // the climbs, drops, leaps and the plank up the furniture (step 2, D2)
-      // the camera keeps out of the floors, not the furniture tops (step 2, Task 3): a bookcase's
-      // end would snap the view in from metres out. Tall pieces fade; walls sink.
+      // the camera keeps out of the floors, not the furniture tops (step 2, Task 3): tall pieces fade; walls sink
       cameraGround: floor,
       house: {
         levels: plan.levels,

@@ -279,6 +279,14 @@ export const WINTER_STRINGS = Object.freeze({
   hollow: Object.freeze([
     { points: [[-2.2, 2.6, 22], [2.2, 2.6, 22]], sag: 0.2 },
   ]),
+  // Lake and Fen at Dusk (src/world/lakefen.js): a string of lights across the camp trail where she arrives
+  lakefen: Object.freeze([
+    { points: [[1.8, 2.6, 28], [6.2, 2.6, 28]], sag: 0.2 },
+  ]),
+  // Sunset Savanna (src/world/savanna.js): a string of lights across the dusty arrival track
+  savanna: Object.freeze([
+    { points: [[-42.4, 2.6, 44.2], [-37.6, 2.6, 44.2]], sag: 0.2 },
+  ]),
   // a dev-switch world (src/world/aurora.js): a string of lights across the arrival lane (move it when the place is drawn)
   aurora: Object.freeze([
     { points: [[-2.2, 2.6, 22], [2.2, 2.6, 22]], sag: 0.2 },
@@ -286,6 +294,22 @@ export const WINTER_STRINGS = Object.freeze({
   // a dev-switch world (src/world/venice.js): a string of lights between the two houses either side of the arrival lane
   venice: Object.freeze([
     { points: [[-4.7, 3.2, 18], [4.5, 3.2, 18]], sag: 0.35 },
+  ]),
+  // a dev-switch world (src/world/bonebrook.js): a string of lights up and over the dig tent's open front
+  bonebrook: Object.freeze([
+    { points: [[18.6, 0.5, -6.3], [18.6, 3.2, -4], [18.6, 0.5, -1.7]], sag: 0.04 },
+  ]),
+  // Dune Oasis (src/world/dunes.js): a string of lights between the two waymark cairns at the arrival, in front of her
+  dunes: Object.freeze([
+    { points: [[-3.4, 1.9, 30.6], [3.4, 1.9, 30.6]], sag: 0.35 },
+  ]),
+  // a dev-switch world (src/world/granite.js): a string of lights across the arrival lane (move it when the place is drawn)
+  granite: Object.freeze([
+    { points: [[-2.2, 2.6, 22], [2.2, 2.6, 22]], sag: 0.2 },
+  ]),
+  // the Great Wall (a dev-switch world, src/world/greatwall.js): a string across the Gate's arch (the wall's own lamps are the later slices'; the arch's posts are at x -50.5 and -45.5, the hill there is 0.4 m high)
+  greatwall: Object.freeze([
+    { points: [[-50.4, 4, 11.4], [-45.6, 4, 11.4]], sag: 0.2 },
   ]),
 });
 
@@ -391,6 +415,10 @@ export const TREE_LIGHTS_NONE = Object.freeze({
   den: 'a room: its two oaks stand outside the walk (z -18, the room is 16 m square)',
   house: 'indoors: a wonder tree in the nursery only, and the Christmas decor tree has its own lights',
   gorge: 'no room: the Gorge is 69,542 triangles built against its 70,000 row, so two trees at most',
+  savanna: 'the acacias are flat crowns at 4 m and over, above a walking child\'s eye, and the wide plain is bare: its arrival track is strung instead (WINTER_STRINGS); a lit tree is for the life slice',
+  dunes: 'palms crown at 4 m and over, above a walking child\'s eye, and the dunes are bare sand: the arrival cairns are strung instead (WINTER_STRINGS); a lit tree is for the life slice',
+  granite: 'a wild valley (a dev-switch world, ?granite=1): its pines and six giants crown far above a walking child, and its wall and falls are no place for bulbs (the one string by the arrival, WINTER_STRINGS, is all it has)',
+  greatwall: 'a misty wall walk (a dev-switch world, ?greatwall=1): its pines are tall hill trees above a walking child\'s eye and the rest is stone and sky; the Gate\'s arch is strung instead (WINTER_STRINGS)',
   treehouse: 'the one big old tree crowns at 15 m and over (the canopy overhead) and the forest rim stands outside the walk: no crown at a walking child\'s eye (its rails and bridges are lit instead: LINE_LIGHTS)',
 });
 

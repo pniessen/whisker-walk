@@ -28,6 +28,7 @@ async function seaside({ flagJob }) {
     log: anything({ count: () => 0 }), hud: anything({ toast: (t) => toasts.push(t) }), audio: anything(), catVoice: () => {}, snapPhoto() {}, petNameFor: () => '', completeBoop() {},
   });
   if (!flagJob) { s.job?.dispose?.(); s.job = null; }
+  for (const st of s.strayCats.strays) st.group.position.set(1e4, 0, 1e4); // strays spawn at random, and a cat beside a star takes E first (starpress.js)
   const stand = (x, z, frames = 3) => {
     for (let i = 0; i < frames; i++) {
       s.cat.position.set(x, 0, z);
@@ -53,9 +54,8 @@ describe('the stars of the Seaside', () => {
       w.stand(at.x, at.z + 1.8);
       expect(w.s.errands[kind].cue().take, kind).toBeFalsy();
       expect(w.look(), kind).toBe('star');
-      const before = w.toasts.length;
+      expect(w.s.prompt.data.line, kind).toBe('Finish your job first, then come back for this'); // (on the screen, every time she is by it; E answers in the world too)
       w.press();
-      expect(w.toasts.slice(before), kind).toEqual(['After the job you are doing. ⏳']);
       expect(w.s.errands[kind].state, kind).toBe('idle');
     }
     w.h.w.endWalk();
@@ -95,6 +95,6 @@ describe('the stars of the Seaside', () => {
     const s = { job, prompt: null };
     starPress(s, { x: 0, z: 0 }, (t) => lines.push(t));
     expect(lines).toEqual(['E — pounce!']);
-    expect(s.prompt).toEqual({ kind: 'star', data: { line: 'E — pounce!' } });
+    expect(s.prompt).toEqual({ kind: 'star', data: { line: 'E — pounce!', pounce: true } });
   });
 });

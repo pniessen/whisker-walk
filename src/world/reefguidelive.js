@@ -39,7 +39,7 @@ export function createReefGuideLive(/** @type {import('../types/reefguidelive').
 
   const make = (/** @type {Partial<CSSStyleDeclaration>} */ css) => { const e = doc.createElement('div'); Object.assign(e.style, css); return e; };
   const host = doc.getElementById?.('hud') ?? doc.body;
-  const root = make({ position: 'absolute', left: '0', top: '0', right: '0', bottom: '0', overflow: 'hidden', pointerEvents: 'none', zIndex: '1', display: 'none' });
+  const root = make({ position: 'absolute', left: '0', top: '0', right: '0', bottom: '0', overflow: 'hidden', pointerEvents: 'none', zIndex: '2', display: 'none' });
   root.setAttribute?.('data-reef-guide', '1');
   const line = make({ position: 'absolute', margin: '0 auto', width: 'fit-content', textAlign: 'center', boxSizing: 'border-box', display: 'none', color: '#fff', fontWeight: '700', border: `2px solid ${AQUA}`, background: INK, textShadow: '0 1px 2px rgba(0,0,0,.6)' });
   line.setAttribute?.('role', 'status');
@@ -99,7 +99,7 @@ export function createReefGuideLive(/** @type {import('../types/reefguidelive').
     const D = tv ? 64 * s : touch ? 40 : 46;
     const a = tv ? 15 * s : touch ? 10 : 12;
     U = { font: f, D, top: tv ? size.H * 0.05 + 142 * s : narrow ? 16 + (touch ? 110 : 150) + 34 : 64, edge: tv ? size.W * 0.05 + 40 * s : 30, touch, tv };
-    root.style.zIndex = tv ? '30' : '1'; // on a TV the welcome card must cover the goals and badges, not show them through its words
+    root.style.zIndex = tv ? '30' : '2'; // on a TV the welcome card must cover the goals and badges, not show them through its words
     const pad = (/** @type {number} */ k) => `${Math.round(f * k * 0.3)}px ${Math.round(f * k * 0.8)}px`;
     css(line, {
       // on a TV it sits in the band right of the goals column (tv.css: goals 560 px wide), under the mission banner, so it never lies over either

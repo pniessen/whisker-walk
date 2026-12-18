@@ -4,5 +4,6 @@
 // built. A new id is a new format step. No imports: start-up code, keep it tiny.
 export const RESERVED_PLACE_IDS = Object.freeze([
   'hollow', 'bonebrook', 'lakefen', // format 13
-  'lake', 'fen', 'venice', 'canal', 'skyreach', 'savanna', 'dunes', 'greatwall', 'terraces', 'paris', 'clockbend', 'canyon', 'hillpath', 'polder', 'fjord', 'sunreed', 'windisle',
+  'lake', 'fen', 'venice', 'canal', 'skyreach', 'savanna', 'dunes', 'greatwall', 'terraces', 'paris', 'clockbend', 'canyon', 'hillpath', 'polder', 'fjord', 'sunreed', 'windisle', // format 14
+  'redrock', 'granite', // format 17
 ]);

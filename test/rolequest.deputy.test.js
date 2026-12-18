@@ -57,6 +57,26 @@ function escort(at, to, tick, followers, steps = 9000, stop = () => false) {
 const near = (a, b, r) => Math.hypot(a.x - b.x, a.z - b.z) < r;
 
 describe('the deputy deeds', () => {
+  it('the "mark me" signs (the border and the duty) hold still with reduced motion (the switch or the device), and bob without it', () => {
+    const signsAt = (/** @type {typeof D.markDeed} */ deed, /** @type {boolean} */ reducedMotion) => {
+      const { host, tools, scene } = stage();
+      Object.assign(host, { reducedMotion });
+      const d = deed(host, 'woods', tools);
+      const signs = scene.children.filter((c) => c.position.y === 1.1);
+      expect(signs.length).toBeGreaterThanOrEqual(2);
+      return [0.3, 1.1].map((dt) => { d.update(dt, { x: 500, z: 500 }); return signs.map((g) => [g.position.toArray(), g.scale.toArray(), g.rotation.y]); });
+    };
+    for (const deed of [D.markDeed, D.sendDeed]) {
+      const [a, b] = signsAt(deed, false);
+      expect(a).not.toEqual(b);
+      const [c, e] = signsAt(deed, true);
+      expect(c).toEqual(e);
+      vi.stubGlobal('matchMedia', () => ({ matches: true }));
+      const [f, g] = signsAt(deed, false);
+      vi.stubGlobal('matchMedia', undefined); // (not unstubAllGlobals: the file's canvas document stays)
+      expect(f).toEqual(g);
+    }
+  });
   it('every place: the border marks: three, apart, on the border; each is marked by walking up to it', () => eachRow(A.CLAN_PLACES, String, (place) => {
     const { host, tools, scene } = stage();
     const marks = B.borderMarks(place);

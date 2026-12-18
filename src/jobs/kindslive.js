@@ -20,7 +20,7 @@ import { buildItemMesh, itemLabel } from './itemmeshes.js';
 
 /** @typedef {{ enter(k: JobKit, step: JobStep, i: number, h: StepHandle): void, update(h: StepHandle, dt: number, c: JobCat, facts: JobFacts, k: JobKit): Partial<JobFacts> | null, exit(h: StepHandle, reason: string, k: JobKit): void }} KindLive */
 const MOVER_FACTORIES = /** @type {Record<string, (spec: object) => StepHandle['mover']>} */ ({ follow: followMover, lead: leadMover, flee: fleeMover });
-const MOVER_SPEED = { follow: 1.6, lead: 1.8, flee: 3 };
+const MOVER_SPEED = { follow: 1.6, lead: 1.8, flee: 3, race: 3.4 };
 /** @typedef {import('../types/jobs.js').ActorFactory} ActorFactory */
 /** @typedef {import('../types/jobs.js').PlacedActor} PlacedActor */
 /** @typedef {import('../types/jobs.js').JobActorSpec} JobActorSpec */
@@ -45,12 +45,18 @@ export function registerActor(/** @type {string} */ type, /** @type {ActorFactor
   if (typeof type !== 'string' || !type || typeof make !== 'function') throw new Error('registerActor(type, make): a name and a function');
   ACTORS[type] = make;
 }
+// registerPersonDress(who, dress): the hand-dressed look of a person a recipe names only by `who` (a recipe's text stays the same, so its key does not move).
+/** @type {Record<string, object>} */ const PERSON_DRESS = {};
+export function registerPersonDress(/** @type {string} */ who, /** @type {object} */ dress) { PERSON_DRESS[who] = dress; }
+export const personDressOf = (/** @type {string} */ who) => PERSON_DRESS[who];
 // registerStepFx(name, { enter(k, step, h) -> handle, update(handle, dt, catPos), exit(handle) }): a step effect a recipe asks for with step.fx: ['name'].
 /** @template S @param {string} name @param {import('../types/jobs.js').StepFx<S>} fx */
 export function registerStepFx(name, fx) {
   if (typeof name !== 'string' || !name || !fx || typeof fx.enter !== 'function') throw new Error('registerStepFx(name, { enter, update, exit })');
   STEP_FX[name] = fx;
 }
+// registerMover(type, make): a new mover `type` for a step's `mover` spec (make(spec) -> { init(), step(state, cat, dt) }; a state with `v` sets the actor's pace, as the lead mover's does).
+export function registerMover(/** @type {string} */ type, /** @type {(spec: object) => StepHandle['mover']} */ make) { MOVER_FACTORIES[type] = make; }
 export const hasActorType = (/** @type {string} */ type) => typeof ACTORS[type] === 'function';
 export const hasStepFx = (/** @type {string} */ name) => !!STEP_FX[name];
 // A recipe's waiting trouble (`recipe.trouble`, an actor spec) is drawn by notice.js with the same factories as the cast. -> the actor, or null (an unknown type)
@@ -73,6 +79,7 @@ function makeActor(/** @type {JobKit} */ k, /** @type {Pick<StepHandle, 'all' | 
   if (typeof make !== 'function') { k.note?.('job', new Error(`unknown actor type "${spec?.type}"`)); return null; }
   const { type: _t, who, critter, ...opts } = /** @type {JobActorSpec} */ (spec); // `type` picks the actor; `critter` names the animal (mouse, rabbit, ...)
   if (critter) opts.type = critter;
+  if (who && PERSON_DRESS[who] && (spec?.type ?? 'person') === 'person' && !opts.dress) opts.dress = PERSON_DRESS[who];
   try {
     const a = /** @type {PlacedActor | null | undefined} */ (make(k.actorCtx, /** @type {import('../types/jobs.js').PlaceActorOpts} */ (/** @type {unknown} */ (opts)), k));
     if (!a) return null;
@@ -233,7 +240,7 @@ function baseUpdate(/** @type {JobKit} */ k, /** @type {StepHandle} */ h, /** @t
   if (h.mover && h.moverState) {
     h.moverState = h.mover.step(h.moverState, moverCat(k, h, c, facts, h.keyHit), dt);
     part.mover = h.moverState;
-    h.moverActor?.walkTo?.({ x: h.moverState.x, z: h.moverState.z }, (h.moverSpec.type === 'lead' && h.moverState.v ? h.moverState.v : (h.moverSpec.speed ?? MOVER_SPEED[h.moverSpec.type])) * (h.moverState.mode === 'hide' ? 2 : 1));
+    h.moverActor?.walkTo?.({ x: h.moverState.x, z: h.moverState.z }, (h.moverState.v && h.moverSpec.type !== 'follow' && h.moverSpec.type !== 'flee' ? h.moverState.v : (h.moverSpec.speed ?? MOVER_SPEED[h.moverSpec.type])) * (h.moverState.mode === 'hide' ? 2 : 1));
     if (h.moverSpec.type === 'follow' && h.moverState.mode === 'wait' && h.moverState.started) h.moverActor?.lookAt?.(c); // it stops and looks back
   }
 }
@@ -251,15 +258,28 @@ function enterItem(/** @type {JobKit} */ k, /** @type {JobStep} */ step, /** @ty
   const mesh = exists ? undefined : buildItemMesh(step.itemKind);
   const made = items.addHidden({ id, kind: step.itemKind, x: at.x, z: at.z, label: itemLabel(step.itemKind), mesh });
   if (mesh && made && made.mesh !== mesh) freeMesh(mesh); // built but not used
-  if (!heldNow(k, id)) items.placeAt?.(id, at.x, at.z);
+  if (!heldNow(k, id)) items.placeAt?.(id, at.x, at.z, step.itemY); // (itemY: it lies up there, on a ridge, never inside the roof under it)
 }
+// A job item she put down: where it lies (-> facts.dropped, y = hers as she put it down), with a mark on it; the E prompt there picks it up again.
+function lying(/** @type {JobKit} */ k, /** @type {StepHandle} */ h, /** @type {JobCat} */ c) {
+  if (!h.itemId) return null;
+  const held = heldNow(k, h.itemId);
+  const it = !held && h.had ? k.session.carry?.items?.list?.find((e) => e.id === h.itemId) : null;
+  const at = it?.onGround ? it.mesh?.position : null;
+  if (held) h.had = true;
+  if (!at) { if (h.lies) dropMarkOff(k, h); return null; }
+  if (!h.lies) { h.lies = { x: at.x, y: c.y, z: at.z }; k.session.jobLies = { x: at.x, z: at.z }; k.sparkle.show('jobdrop', { x: at.x, y: at.y + 0.2, z: at.z }); }
+  return h.lies;
+}
+function dropMarkOff(/** @type {JobKit} */ k, /** @type {StepHandle} */ h) { h.lies = null; k.session.jobLies = null; k.sparkle.hide('jobdrop'); }
 function freeMesh(/** @type {import('three').Object3D} */ root) {
   root.traverse((/** @type {JobNode} */ o) => { o.geometry?.dispose?.(); for (const m of o.material ? /** @type {{ dispose?: () => void }[]} */ ([]).concat(o.material) : []) m.dispose?.(); });
 }
 /** @type {KindLive} */ const carry = {
   enter(/** @type {JobKit} */ k, /** @type {JobStep} */ step, /** @type {number} */ i, /** @type {StepHandle} */ h) { enterItem(k, step, h, step.item); },
-  update() { return null; },
+  update(/** @type {StepHandle} */ h, dt, c, facts, /** @type {JobKit} */ k) { const put = lying(k, h, c); return put ? { dropped: put } : null; },
   exit(/** @type {StepHandle} */ h, reason, /** @type {JobKit} */ k) {
+    dropMarkOff(k, h);
     const items = k.session.carry?.items, mouth = k.session.carry?.mouth;
     if (!items || !h.itemId) return;
     if (reason === 'done') {
@@ -273,8 +293,9 @@ function freeMesh(/** @type {import('three').Object3D} */ root) {
 // A reach with `holding` is a reach with the item in her mouth: the item is set up like a carry's, and left alone when the step ends.
 /** @type {KindLive} */ const reach = {
   enter(/** @type {JobKit} */ k, /** @type {JobStep} */ step, /** @type {number} */ i, /** @type {StepHandle} */ h) { if (step.holding) enterItem(k, step, h, step.holding); },
-  update() { return null; },
+  update(/** @type {StepHandle} */ h, dt, c, facts, /** @type {JobKit} */ k) { lying(k, h, c); return null; },
   exit(/** @type {StepHandle} */ h, reason, /** @type {JobKit} */ k) {
+    dropMarkOff(k, h);
     const items = k.session.carry?.items, mouth = k.session.carry?.mouth;
     if (reason !== 'done' && h.itemId && items && mouth?.held?.id !== h.itemId) items.take?.(h.itemId);
   },

@@ -28,6 +28,7 @@ export const SEAM_POSES = Object.freeze({
   sit: Object.freeze({ dy: -0.02 + SIT.bodyDY + POSE_FIT.requestPet.body, z: SIT.bodyZ, pitch: SIT.pitch, lift: true, hipsIn: true, hipsOut: SIT.hindOut }),
   tuck: Object.freeze({ dy: -0.1, scale: Object.freeze([1.12, 0.73, 0.89]), lift: true }),
   loaf: Object.freeze({ dy: -NAP.drop, scale: NAP.scale, pitch: NAP.pitch, lift: true, hipsOut: NAP.hindOut }),
+  loafTuck: Object.freeze({ dy: -NAP.drop, scale: NAP.scale, pitch: NAP.pitch, lift: true, hipsOut: NAP.hindOut }),
   crouch: Object.freeze({ dy: -0.1, lift: true, hipsIn: true }),
   ball: Object.freeze({ scale: Object.freeze([1.05, 1.05, 0.9]) }),
 });

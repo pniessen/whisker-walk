@@ -21,6 +21,9 @@ import { tone } from './crystaldeepwalllive.js';
 import './crystaldeeperrandwords.js';
 import { noteFinish } from '../jobs/jobsave.js';
 import { carryAt, leaveMouth } from '../carrylook.js';
+import { cuesOn, takeMarks } from '../cues.js';
+import { twinkle } from '../cuemarks.js';
+import { goalPillar } from '../cuegoal.js';
 
 /** @param {string} key @param {string} label */
 const say = (key, label) => bus.emit('discovery', { type: 'greenhousenote', key, label, points: 0, repeat: false });
@@ -93,9 +96,9 @@ export function errandGeometry(kind, plan) {
 
 // createDeepErrand(ctx) -> { promptAt, interact, credit, goalFor, update, state, plan, dispose }
 // ctx: { scene, progression, audio, log, reducedMotion, roomSeed, visits, send | sendEvent, steps (the wall and prisms: crystaldeepwalllive.js createDeepSteps result) }
-/** @param {{ scene: import('three').Scene, progression?: ReturnType<typeof import('../progression.js').createProgression> | null, log?: import('../types/save.js').DiscoveryLog | null, audio?: import('../types/net.js').AudioApi | null, steps?: ReturnType<typeof import('./crystaldeepwalllive.js').createDeepSteps> | null, send?: (e: unknown) => void, sendEvent?: (e: unknown) => void, roomSeed?: number | string, visits?: number, jobSet?: unknown }} ctx */
+/** @param {{ scene: import('three').Scene, progression?: ReturnType<typeof import('../progression.js').createProgression> | null, log?: import('../types/save.js').DiscoveryLog | null, audio?: import('../types/net.js').AudioApi | null, reducedMotion?: boolean, steps?: ReturnType<typeof import('./crystaldeepwalllive.js').createDeepSteps> | null, send?: (e: unknown) => void, sendEvent?: (e: unknown) => void, roomSeed?: number | string, visits?: number, jobSet?: unknown }} ctx */
 export function createDeepErrand(ctx) {
-  const { scene, progression = null, log = null, audio = null, steps = null } = ctx;
+  const { scene, progression = null, log = null, audio = null, reducedMotion = false, steps = null } = ctx;
   const send = ctx.send ?? ctx.sendEvent;
   const rec = () => progression?.state?.crystal;
   const eligible = M.told(rec()); // Tink was already home when this walk began
@@ -115,6 +118,9 @@ export function createDeepErrand(ctx) {
   const spot = E.SPOTS[plan.spot];
   const nest = D.NEST;
   const active = () => eligible && !done && !disposed;
+  const takes = cuesOn() ? takeMarks(scene, { reduced: reducedMotion }) : null;
+  const goalMark = cuesOn() ? goalPillar(scene) : null;
+  const twinkles = new Map(); // kind -> twinkle objects
   // the tune: phase idle, playing or echo
   const tune = { phase: 'idle', t: 0, note: 0, got: 0, again: -1, last: -1 };
   const flash = new Array(E.BARS).fill(0);
@@ -131,6 +137,18 @@ export function createDeepErrand(ctx) {
     /** @type {NonNullable<typeof mesh>} */ (mesh).visible = false;
     scene.add(mesh);
     if (kind === 'prisms') steps?.errand?.begin(plan.faces);
+    // cue marks (?cues=1): create Twinkles for each kind
+    if (cuesOn()) {
+      if (kind === 'tune') {
+        const bar = BAR_AT[2]; // the middle bar
+        twinkles.set('tune', twinkle({ x: bar.x, z: bar.z, y: crystalY(bar.x, bar.z) + 0.09 }, { job: true }));
+      } else if (kind === 'prisms') {
+        const twinks = D.STANDS.map((s, i) => twinkle({ x: s.x, z: s.z, y: crystalY(s.x, s.z) + 2.0 }, { job: true }));
+        for (let i = 0; i < twinks.length; i++) twinkles.set(`prisms${i}`, twinks[i]);
+      } else if (kind === 'moss') {
+        twinkles.set('moss', twinkle({ x: spot.x, z: spot.z, y: crystalY(spot.x, spot.z) + 0.06 }, { job: true }));
+      }
+    }
   }
 
   /** @param {string} id */
@@ -198,7 +216,7 @@ export function createDeepErrand(ctx) {
       return t.kind;
     },
     // a partner finished the errand of the day (wd-errand): this cat is paid too, once
-    /** @param {unknown} ev */
+    /** @param {Parameters<typeof E.isJobEvent>[0]} ev */
     credit(ev) { return E.isJobEvent(ev) && complete(true) ? 'errand' : null; },
     /** @param {{ g?: { kind: string } } | null} prev */
     goalFor(prev, errand = /** @type {{ eligible?: boolean, done?: boolean } | null} */ (null)) {
@@ -206,8 +224,8 @@ export function createDeepErrand(ctx) {
       const p = goalPoint();
       return { g: { kind: 'forge', icon: 'spark', line: phrase('crystal.deep.errand.guide'), chip: phrase('crystal.deep.errand.guide.chip') }, x: p.x, z: p.z, y: crystalY(p.x, p.z) + 0.5 };
     },
-    /** @param {number} dt @param {number} _t */
-    update(dt, _t, catPos = /** @type {{ x: number, y?: number, z: number } | null} */ (null), session = /** @type {unknown} */ (null)) {
+    /** @param {number} dt @param {number} _t @param {{ x: number, y?: number, z: number } | null} [catPos] @param {{ cuePin?: unknown } | null} [session] */
+    update(dt, _t, catPos = /** @type {{ x: number, y?: number, z: number } | null} */ (null), session = null) {
       if (disposed) return;
       const step = dt > 0 ? Math.min(dt, 0.5) : 0;
       clock += step;
@@ -218,6 +236,34 @@ export function createDeepErrand(ctx) {
       if (!told && !ctx.jobSet && clock > 2.5) { told = true; say('crystal-deep-errand-today', lineOf()); }
       const anchor = goalPoint();
       if (mesh) mesh.visible = !cat || dist(cat, kind === 'moss' ? spot : anchor) <= PROP_NEAR || item === 'carried';
+      // cue marks (?cues=1): update Twinkles and Pillar based on errand state
+      if (cuesOn()) {
+        if (kind === 'tune' || kind === 'prisms') {
+          // Twinkles stay visible until the errand is done
+          for (const [_, t] of twinkles) {
+            if (t.update) t.update(step, catPos);
+          }
+        } else if (kind === 'moss') {
+          const twink = twinkles.get('moss');
+          if (twink) {
+            if (twink.update) twink.update(step, catPos);
+            if (item === 'home') {
+              twink.obj.visible = !done;
+            } else {
+              twink.obj.visible = false;
+            }
+          }
+          if (goalMark) {
+            const goal = item === 'carried' && !done ? { x: nest.x, z: nest.z, y: crystalY(nest.x, nest.z) + nest.h } : null;
+            goalMark.update(step, goal, catPos, session?.cuePin);
+          }
+        } else if (kind === 'hide') {
+          if (goalMark) {
+            const goal = !found && !done ? { x: spot.x, z: spot.z, y: crystalY(spot.x, spot.z) + 0.35 } : null;
+            goalMark.update(step, goal, catPos, session?.cuePin);
+          }
+        }
+      }
       if (kind === 'moss' && mesh) {
         if (item !== 'carried') leaveMouth(mesh);
         if (item === 'carried' && cat) carryAt(mesh, session, cat);
@@ -269,6 +315,9 @@ export function createDeepErrand(ctx) {
       item = 'home'; // a carried pad is not kept: the next walk finds it at its own place
       if (kind === 'prisms') steps?.errand?.end();
       if (mesh) { scene.remove(mesh); mesh.geometry.dispose(); mesh.material.dispose(); mesh = null; }
+      for (const [_, t] of twinkles) t.dispose?.();
+      goalMark?.dispose();
+      takes?.dispose();
     },
   };
 }

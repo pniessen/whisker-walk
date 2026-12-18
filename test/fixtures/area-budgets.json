@@ -12,8 +12,8 @@
       "name": "park",
       "meshes": 210,
       "casters": 170,
-      "triangles": 40000,
-      "note": ""
+      "triangles": 40050,
+      "note": "2026-12-17, PRK-4 picnic (parkpicnic.js, folded into the parkBeauty mesh): 40,000 -> 40,050. With the most holiday decor the Park was 39,989 without the picnic, so no picnic fits under 40,000; the picnic's high tier adds 54 triangles (checked blanket, basket and cloth, thermos, cups, kite), measured 40,043."
     },
     {
       "name": "docks",
@@ -111,7 +111,7 @@
       "meshes": 280,
       "casters": 210,
       "triangles": 62000,
-      "note": "The Market Square (Market step 1, 2026-11-21), measured 101 / 27 / 37,943 after Task 6's rework and its review (the square drawn in, its clutter in one kit; 79 / 26 / 33,005 before, 79 / 30 before the shop fronts stopped casting); 111 / 27 / 39,335 after step 3's Task 8 (the caf\u00e9 front, the flower tubs' blooms, the chalkboard; 109 / 27 / 38,329 before it) (test/market.test.js pins the exact numbers). The Farm's ceilings (spec, 2026-11-20), never raised; the place aims for 180 / 110 / 45,000."
+      "note": "The Market Square (Market step 1, 2026-11-21), measured 101 / 27 / 37,943 after Task 6's rework and its review (the square drawn in, its clutter in one kit; 79 / 26 / 33,005 before, 79 / 30 before the shop fronts stopped casting); 111 / 27 / 39,335 after step 3's Task 8 (the café front, the flower tubs' blooms, the chalkboard; 109 / 27 / 38,329 before it) (test/market.test.js pins the exact numbers). The Farm's ceilings (spec, 2026-11-20), never raised; the place aims for 180 / 110 / 45,000."
     },
     {
       "name": "lighthouse",
@@ -163,11 +163,40 @@
       "note": "Snowville. Milestone V1 (2026-11-27, the snow world: the ground heightfield, then the arch, brazier, seven cottages, the square and the 100-odd firs, drifts and rocks in three merged buckets (paint, glow, tree) and the treeline's own non-casting bucket; the flakes, glints and cheeks are the walk's life, not in this count) measured 5 / 2 / 16,108 built (the same merged), +12%: 6 / 3 / 18,100. The plan's stage A figures were about 25,000 triangles: under them. The Farm with its new gate (3 meshes, +441 triangles, +1 caster) measured 180 / 120 / 53,700 merged: under its unchanged ceilings (200 / 135 / 62,000). Milestone V5 (2026-11-27, wing B, stage B's drawing put into the same merged buckets: the pond's ice disc, skate marks, bank stones, reeds and stump, the sled hill's summit rock, runner lines, sled and hill rock, the village hearth, the Great Fir and the hare's burrow; no mesh of its own) measured 5 / 2 / 19,166 built (+3,058 triangles, no mesh), +12%: 6 / 3 / 21,500. The plan's stage figures (about 25,000 triangles for A and B together) hold. The show's strings, bulbs, window glows and sparks are the walk's life, not in this count. The Jungle lodge. Milestone J1 (2026-11-27, the jungle world: the ground heightfield with the river bed, the brown water ribbon, then the stone ring, signpost and moss pool, the stilted lodge, the log bridge and stepping stones, the giant leaves, about 40 trees and a 70-tree green wall, 110 fern clumps and the mossy stones in a few merged buckets (paint, glow, tree and their non-casting twins); the mist, the rain, the rainbow and the lantern's glow are the walk's life, not in this count) measured 8 / 3 / 23,540 built, +12%: 9 / 4 / 26,400. The plan expected about 30,000 triangles for stage A. The Greenhouse with its new stone ring (3 meshes, +441 triangles, +1 caster) is re-measured in the same file. Milestone J5 (2026-11-27, wing B, stage b's drawing put into the same merged buckets: the banana plant, the big tree with the low branch, the canopy walk's two trunks, planks, rails and lookout, the vine swing, the sloth's tree and limb, the orchid on its stump and the ring of hanging lantern glasses; no mesh of its own) measured 8 / 3 / 25,462 built (+1,922 triangles, no mesh), +12%: 9 / 4 / 28,600. The plan's stage figures (about 30,000 triangles for A and B together) hold. The lantern glows, candles, window halos, strings of lights, fireflies, sloth, rain and rainbow are the walk's life, not in this count. Milestone J8 (2026-11-27, beauty round, stage b's junglepolish.js in the same merged buckets: shrub drifts with each zone's accent flower, grass tufts, fallen logs, buttress roots, bromeliads and lianas; ground tones are vertex colour, no triangles) measured 8 / 3 / 32,576 built (+7,114 triangles, no mesh), +12%: 9 / 4 / 36,500. Round two (2026-11-27, the owner live play: seven tree shapes incl dead snags, 58 plant clumps, giant overhead leaves, hanging vines, the lodge roof in thatch rows with ridge beam, rafters, shutters, balusters, lanterns, thirteen props, the rope bridge second rail; same merged buckets, no mesh of its own) measured 8 / 3 / 49,894 built (+17,318 triangles), +12%: 9 / 4 / 55,900."
     },
     {
+      "name": "savanna",
+      "meshes": 51,
+      "casters": 8,
+      "triangles": 33700,
+      "note": "Sunset Savanna (2026-12-17, slice 1: layout + trail). Planned for about 48,000 triangles (design 2026-12-09, section 6), with herds and story in later slices. Slice 1 measured 45 / 7 / 30,090 built (the flat ground, the hole's water and mud ring, the safari trail's 32 loop strips and spur, then 28 acacias, the kopje's rocks, den, ribbon poles and about 1,900 grass tufts in a few merged buckets), +12%: 51 / 8 / 33,700. The design's figure for the finished world (about 48,000 triangles) leaves room for the herds and story in later slices; the herds and their tests are not in this count."
+    },
+
+    {
       "name": "snowville",
       "meshes": 6,
       "casters": 3,
       "triangles": 47400,
       "note": "Milestone V8 (2026-11-27, the beauty pass: sixteen holly-and-snow shrub clumps, four woodpiles, four crate-and-barrel corners, icicles and a wreath at every cottage, two strings of pennants and a 28-peak far ridge, all in the merged buckets plus the ridge's own non-casting bucket (the 6 / 3 draw caps held: the ridge shares the treeline's slot); the ground's new tones are per-vertex colour, no triangle) measured 6 / 3 / 27,905 built (+8,739 triangles), +12%: 6 / 3 / 31,300. Snowville round two (2026-11-27: roof ridges, eave lips, frames, shutters, steps, lanterns, planks, footprints, fir snow clumps, birches, stumps, eight notices, snowmen, a well, sleds, woodpiles, pennants, the sled run ribbon and 8 stakes) measured 6 / 2 / 42,308 built (33,833 on the lower rungs), +12%: 6 / 3 / 47,400. Round three (2026-11-27, the ski slope on the hill's west flank, stage b: a packed piste ribbon, marked stakes, six gates, the gate arch, the rack with skis and poles, the bench and the Finish flag, all in the same merged buckets, no mesh of its own) measured 6 / 2 / 43,664 built (+1,356 triangles, no mesh, no caster); the row is unchanged (47,400; with the holiday decor about 45,100). The skis on her feet and a partner's are the walk's life (test/lifebudget.test.js: whole frame 36 / 3 / 47,666, its triangle bound 46,500 -> 47,700). Round four (2026-11-27, the snowmobile, stage c: a packed ring ribbon, marked stakes, an open garage lean-to and a bench with the helmet in the same merged buckets, no mesh of its own) measured 6 / 2 / 44,826 built (+1,162 triangles, no mesh, no caster); the row is unchanged (47,400). The machine is the walk's life: one non-casting mesh of 686 triangles (test/lifebudget.test.js: whole frame 37 / 3 / 49,514, its bound 36 -> 37 meshes and 47,700 -> 49,620 triangles; draws 6 built + 1 = 7, with the holiday decor 8 + 1 = 9)."
+    },
+    {
+      "name": "dunes",
+      "meshes": 5,
+      "casters": 2,
+      "triangles": 36800,
+      "note": "Dune Oasis slice 1 (2026-12-18, the layout behind ?dunes=1): measured 4 meshes (the sand heightfield, the pool's water, and two merged paint buckets: 'solid' casts, 'soft' does not), 1 caster and 32,794 triangles built (sand 15,088 on a 1.2 m grid through the walk and a coarse one beyond, water 136, solid 8,688: palms' trunks, tents, gate, jars, rocks, cairns; soft 8,882: fronds, tufts, reeds, rugs, far buttes), +12%: 5 / 2 / 36,800. The design (section 6) put the ground at 0 extra meshes, as here. Slice 2 (2026-12-18, the slide): measured 5 meshes (+ 'dunes:track', the three slide runs' ribbons in one mesh with its own depth-offset material; marked noCast), 1 caster and 34,352 triangles built (+1,558: the ribbons 1,096, the fork sign, the board's rack and three dig mounds in the merged buckets); the row is unchanged (5 / 2 / 36,800). The board, the spray and the dig pieces are the walk's life (3 meshes, not counted here)."
+    },
+    {
+      "name": "granite",
+      "meshes": 27,
+      "casters": 3,
+      "triangles": 20800,
+      "note": "Granite Valley slice 1 (2026-12-17, the layout behind ?granite=1): measured 24 meshes (13 path segments and the trail strip, the water, the wall, the falls and mist, four merged stage buckets), 3 casters and 18,503 triangles built (wall 4,274, trees 5,154, rocks 1,600, camp 516, flora 1,040, far dome and ridges 713, water 476), +12%: 27 / 3 / 20,800. The design estimated about 39,000 triangles and 8 meshes (the paths are the generic one-mesh-a-segment ribbons the walk merges)."
+    },
+    {
+      "name": "greatwall",
+      "meshes": 26,
+      "casters": 25,
+      "triangles": 16700,
+      "note": "The Great Wall slice 1 (2026-12-18, the layout behind ?greatwall=1): measured 23 meshes (the hill, the wall's top and body as two InstancedMeshes, ten merged stage buckets, the far ridges, the far wall and six far towers as flat cut-outs), 22 casters and 14,876 triangles built, +12%: 26 / 25 / 16,700. The design estimated about 17,000 triangles (19,000 with the ruling) in about 12 meshes and 4 casters: the far cut-outs are one mesh each, and the two instanced strips count their one module geometry."
     }
   ]
 }

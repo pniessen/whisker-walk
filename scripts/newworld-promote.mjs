@@ -41,6 +41,8 @@ export function promote({ id, region, map, gate, icon = '🏞️', land = '#b9dc
   if (!reservedIds(read).includes(id)) throw new Error(`'${id}' is not reserved in the save (src/reservedplaces.js): reserving it is a save-format step of its own (docs/save-format.md); do that first`);
   const rule = parseGate(gate);
   if (!/^[a-z]+$/.test(region ?? '')) throw new Error(`--region '${region}': lowercase letters (a region id in src/regions.js)`);
+  // `wild` is shown as "Wild lands" or "<Clan> lands" and holds the five clan lands, which are places already: nothing promoted belongs there
+  if (region === 'wild') throw new Error(`--region 'wild': it is the five clan lands only (woods, river, moor, pines, gorge). Pick another region, or add one in src/regions.js with its own words (docs/new-world.md)`);
   const catalog = read('src/progcatalogue.js');
   if (!new RegExp(`^ {4}${literal(rule.host)}: \\{ name: `, 'm').test(catalog)) throw new Error(`--gate: '${rule.host}' is not a place in CATALOG.areas`);
   const at = /^(\d{1,4}),(\d{1,4})$/.exec(map ?? '');
@@ -97,7 +99,7 @@ export function promote({ id, region, map, gate, icon = '🏞️', land = '#b9dc
 /** What --promote leaves to a person: printed after it. */
 export const nextSteps = (/** @type {string} */ id, /** @type {string} */ gate) => [
   `The way in: ${parseGate(gate).kind === 'tele' ? 'the two teleport ends (TELE_ENDS in src/teleport.js, look, arrival and walk count)' : 'the map road (GATEWAYS in src/worldmap.js) and a gate end in each place (src/gateways.js)'}: the spots are drawn by hand.`,
-  `Card picture and thumb (scripts/bake-places.mjs), then take '${id}' out of NO_PICTURE, NO_CARD (test/worldwalk.thumbs.test.js) and KNOWN_GAPS.`,
+  `Card picture and thumb (scripts/bake-places.mjs), then take '${id}' out of NO_PICTURE and KNOWN_GAPS (test/worldwalk.thumbs.test.js reads features/worlds.json, so it wants the thumb from now on).`,
   `Jobs, a story row (src/placestory/list.js), yarn spots and finds: content. New journal pages or things to wear are a save-format step of their own.`,
   'Run the full suite: the tests that walk every catalog place now walk this one and name what it still needs.',
 ];

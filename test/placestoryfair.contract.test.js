@@ -423,3 +423,43 @@ describe('things', () => {
     });
   });
 });
+
+// ---- cut scenes, slice 4a: the Fair (cutscenes design, section 4.1 step 4). Rows, not a new file. ----
+import { SCENES as FAIR_SCENES } from '../src/placestory/fair/scenes.js';
+import { validateScene as FAIR_validate, sceneTimeline as FAIR_timeline, shotAt as shotAt_FAIR } from '../src/scenes/validate.js';
+import { hasPhrase as FAIR_hasPhrase } from '../src/clanphrases.js';
+import { readSource as FAIR_readSource } from './helpers/readsrc.js';
+describe('cut scenes: Fair', () => {
+  it('the opening and the ending pass the validator and sit inside their limits', () => {
+    expect(FAIR_SCENES.map((s) => s.id)).toEqual(['fair-open', 'fair-end']);
+    for (const s of FAIR_SCENES) expect(FAIR_validate(s)).toEqual([]);
+  });
+  it('every caption is a phrase id (letters only between the dots) and is in the phrase table', () => {
+    const ids = [...FAIR_readSource('src/placestory/fair/scenes.js').matchAll(/phrase\('([^']+)'\)/g)].map((m) => m[1]);
+    expect(ids.length).toBe(FAIR_SCENES.reduce((n, s) => n + s.shots.filter((x) => x.caption).length, 0));
+    for (const id of ids) {
+      expect(id).toMatch(/^scene\.fair\.(open|end)\.[a-z]$/);
+      expect(FAIR_hasPhrase(id)).toBe(true);
+    }
+  });
+  it('a reduced-motion cut is one still per shot, each held at least 2 seconds', () => {
+    for (const s of FAIR_SCENES) {
+      const tl = FAIR_timeline(s, { reduced: true });
+      expect(tl.holds.length).toBe(s.shots.length);
+      for (const h of tl.holds) expect(h).toBeGreaterThanOrEqual(2);
+    }
+  });
+  it('a skip at any of 20 times in the span lands on the end state: the last shot is where it goes', () => {
+    for (const s of FAIR_SCENES) {
+      for (const name of Object.keys(s.cast)) expect(s.end).toHaveProperty(name);
+      const tl = FAIR_timeline(s);
+      expect(tl.starts.length).toBe(s.shots.length);
+      // 21 times across the span: the shot on screen starts at the first and ends on the last, and never goes back
+      const seen = Array.from({ length: 21 }, (_, k) => shotAt_FAIR(tl, (tl.total * k) / 20));
+      expect(seen[0]).toBe(0);
+      expect(seen[20]).toBe(s.shots.length - 1);
+      expect(seen).toEqual([...seen].sort((a, b) => a - b));
+      expect(s.skipTo).toBe('end');
+    }
+  });
+});
