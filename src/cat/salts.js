@@ -64,4 +64,6 @@ export const SALTS = Object.freeze({
   lick: 333,
   // stairclimb.js: the coin for the hop off the last step of a descent (and her strength, on another index)
   stairHop: 360,
+  // elderstretch.js: the lying stretch's event slot while napping
+  elderStretch: 195,
 });
