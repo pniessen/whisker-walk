@@ -1,5 +1,14 @@
 # Cut scenes for story openings and endings (design only, 2026-12-12)
 
+## Status 2026-12-18
+
+Built, but only half of what this design describes. **Built:** the validator, a camera-and-caption player, the per-walk runner, `?scenes=1`,
+the seen bit in each story's save record (format 15) with the derived rule, "Watch again" in the journal, and scene data for 13 places
+(Market, Docks, Farm, Park, Neighbourhood, Fair, Old House, Rooftops, Seaside, Snowville, Greenhouse, Lighthouse, Venice). **Not built:** the actor
+layer (cat copy, walk, face, pose, move, sound, cast handles, `restore()`, the fade), so a skip only ends the camera; a real skip-at-20-times
+test; the on-screen Skip button; the Long Dry ceremony wrap and Mochi; Seaside's ending; default on. The editions line `feature-scenes`
+names the right places. Row by row, with proof: `docs/reviews/2026-12-18-cutscenes-spec.md`.
+
 Docs only: no game code, no save change. The owner asked for short cut scenes at the **start** and the **end** of a place story,
 and answered by multiple choice (2026-12-12). Those answers are the frame for everything below (three decisions: what and when, how it is made, and the child's control):
 

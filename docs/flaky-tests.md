@@ -1,6 +1,6 @@
 # Load-flaky tests
 
-Tests that pass alone but failed in a full `npx vitest run` (evidence: the `/tmp/int*.out` merge-gate outputs, 2026-11). The rows below had two causes: an import cycle that depended on which file loaded first, and a per-test timeout too short for real work on a starved machine. (Unseeded randomness has caused flakes since: commits `c160f1f0c`, `5edcab5de`.) No assertion was weakened and no game behaviour changed.
+Tests that pass alone but failed in a full `npx vitest run` (evidence: the `/tmp/int*.out` merge-gate outputs, 2026-11). The rows below had two causes: an import cycle that depended on which file loaded first, and a per-test timeout too short for real work on a starved machine. (Unseeded randomness has caused flakes since: commits `c160f1f0c`, `5edcab5de`, and a stray spawn beside a star, `c218d7b7b`. A thousand-cat loop that timed out on a busy machine was cut to one reused cat in `9d4385f14`.) No assertion was weakened and no game behaviour changed.
 
 | Test | Cause | Fix |
 |---|---|---|

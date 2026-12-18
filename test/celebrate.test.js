@@ -147,6 +147,92 @@ describe('createUnlockCelebration', () => {
     expect(timers.count).toBe(0);
     expect(c.pending).toBe(0);
   });
+
+  describe('skill announcement to screen readers', () => {
+    // fakeHudRoot provides a minimal structure for testing aria-live regions
+    function fakeHudRoot() {
+      const created = [];
+      const doc = {
+        createElement(tag) {
+          const el = {
+            className: '', textContent: '', attrs: {}, removed: false,
+            setAttribute(k, v) { el.attrs[k] = v; },
+            remove() { el.removed = true; hudRoot.children = hudRoot.children.filter((c) => c !== el); },
+          };
+          created.push(el);
+          return el;
+        },
+      };
+      const hudRoot = {
+        ownerDocument: doc,
+        children: [],
+        created,
+        appendChild(el) { hudRoot.children.push(el); },
+      };
+      return hudRoot;
+    }
+
+    it('creates a live region before show() is called', () => {
+      const mount = fakeMount();
+      const hudRoot = fakeHudRoot();
+      const c = createUnlockCelebration(mount, { hudRoot });
+      expect(hudRoot.children).toHaveLength(1);
+      expect(hudRoot.children[0].className).toBe('skill-announce');
+      expect(hudRoot.children[0].attrs).toMatchObject({ role: 'status', 'aria-live': 'polite', 'aria-atomic': 'true' });
+    });
+
+    it('keeps the same live region node when showing skills', () => {
+      const mount = fakeMount();
+      const hudRoot = fakeHudRoot();
+      const c = createUnlockCelebration(mount, { hudRoot });
+      const announcementNode = hudRoot.children[0];
+      c.show(SKILL);
+      expect(hudRoot.children[0]).toBe(announcementNode);
+      expect(hudRoot.children).toHaveLength(1);
+    });
+
+    it('sets the announcement text to the skill name and effect', () => {
+      const mount = fakeMount();
+      const hudRoot = fakeHudRoot();
+      const c = createUnlockCelebration(mount, { hudRoot });
+      c.show(SKILL);
+      expect(hudRoot.children[0].textContent).toBe(`${SKILL.name}. ${SKILL.effect}`);
+    });
+
+    it('replaces the announcement text when showing a second skill', () => {
+      const mount = fakeMount();
+      const hudRoot = fakeHudRoot();
+      const timers = fakeTimers();
+      const c = createUnlockCelebration(mount, { hudRoot, ...timers });
+      const [a, b] = SKILLS;
+      c.show(a);
+      c.show(b);
+      expect(hudRoot.children[0].textContent).toBe(`${a.name}. ${a.effect}`);
+      timers.advance(4400);
+      expect(hudRoot.children[0].textContent).toBe(`${b.name}. ${b.effect}`);
+      expect(hudRoot.children).toHaveLength(1);
+    });
+
+    it('removes the live region when disposed', () => {
+      const mount = fakeMount();
+      const hudRoot = fakeHudRoot();
+      const c = createUnlockCelebration(mount, { hudRoot });
+      expect(hudRoot.children).toHaveLength(1);
+      c.dispose();
+      expect(hudRoot.children).toHaveLength(0);
+    });
+
+    it('leaves no dangling elements when a celebration is disposed mid-queue', () => {
+      const mount = fakeMount();
+      const hudRoot = fakeHudRoot();
+      const c = createUnlockCelebration(mount, { hudRoot });
+      c.show(SKILLS[0]);
+      c.show(SKILLS[1]);
+      c.dispose();
+      expect(mount.children).toHaveLength(0);
+      expect(hudRoot.children).toHaveLength(0);
+    });
+  });
 });
 
 // ===========================================================================
