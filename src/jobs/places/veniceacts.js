@@ -14,6 +14,7 @@ import { DUCK_PATH, DUCKS_COAT, LAMP_HOOK, PIGEON_LANDS, PIGEON_FLOCK_SIZE, PIGE
 /** @typedef {import('../../types/jobs.js').JobStep} JobStep */
 /** @typedef {import('../../types/jobs.js').EndingCtx} EndingCtx */
 /** @typedef {import('../../types/jobs.js').XZ} XZ */
+/** @typedef {import('../../types/jobs.js').JobPoint} JobPoint */
 
 const gy = (/** @type {import('../../types/jobs.js').Grounded} */ k, /** @type {number} */ x, /** @type {number} */ z) => (k.groundY ? k.groundY(x, z) : 0);
 
@@ -50,9 +51,11 @@ function makeDucks(/** @type {JobActorCtx} */ actorCtx, /** @type {PlaceOpts} */
 
 // ---- baker for the parcel job ----
 function makeBaker(/** @type {JobActorCtx} */ actorCtx, /** @type {PlaceOpts} */ opts) {
+  const BAKER_DRESS = { sex: 'f', top: { kind: 'tshirt', color: 0xf5f1e8 }, bottom: { kind: 'trousers', color: 0x6a5a42 }, hat: { kind: 'cap', color: 0xf5f1e8 } };
+  const bakerYaw = opts.yaw ?? Math.PI;
   return createPersonActor(actorCtx, {
     kind: 'adult', scale: 1.6, at: opts.at ?? { x: 0, y: 0, z: 0 },
-    yaw: 0,
+    yaw: bakerYaw, dress: BAKER_DRESS,
   });
 }
 

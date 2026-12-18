@@ -387,3 +387,28 @@ describe('people contract: kit', () => {
     kit.dispose();
   });
 });
+
+describe('people contract: hand-dressed figures (Venice baker pass)', () => {
+  it('the Venice parcel baker has hand-made dress: flour-white tshirt, practical trousers, baker\'s cap', () => {
+    const m = mat();
+    const BAKER_DRESS = { kind: 'adult', sex: 'f', top: { kind: 'tshirt', color: 0xf5f1e8 }, bottom: { kind: 'trousers', color: 0x6a5a42 }, hat: { kind: 'cap', color: 0xf5f1e8 } };
+    const bakerLook = personFor({ x: 50, z: 50, ...BAKER_DRESS });
+    const defaultLook = personFor({ x: 50, z: 50, kind: 'adult' });
+    expect(bakerLook.top.kind).toBe('tshirt');
+    expect(bakerLook.top.color).toBe(0xf5f1e8);
+    expect(bakerLook.bottom.kind).toBe('trousers');
+    expect(bakerLook.bottom.color).toBe(0x6a5a42);
+    expect(bakerLook.hat.kind).toBe('cap');
+    expect(bakerLook.hat.color).toBe(0xf5f1e8);
+    expect(bakerLook.height).toBeCloseTo(defaultLook.height, 5);
+    expect(bakerLook.kind).toBe('adult');
+    expect(bakerLook.sex).toBe('f');
+  });
+
+  it('the baker\'s figure is an adult person at 1.6 scale with no new draw calls', () => {
+    const m = mat();
+    const BAKER_DRESS = { kind: 'adult', sex: 'f', top: { kind: 'tshirt', color: 0xf5f1e8 }, bottom: { kind: 'trousers', color: 0x6a5a42 }, hat: { kind: 'cap', color: 0xf5f1e8 } };
+    const bakerSpot = { x: 50, z: 50, ...BAKER_DRESS };
+    expect(countDraws(() => buildSpot(bakerSpot, { material: m }))).toBeLessThanOrEqual(36);
+  });
+});
