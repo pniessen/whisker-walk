@@ -1,5 +1,8 @@
 # How games use 3D overworld maps: research for the world map (2026-12-07)
 
+**Status 2026-12-18:** of the 14 ideas in section 4, 4 are built (3, 4, 5, 13), 6 partly (1, 6, 7, 9, 10, 11), 3 not built (2, 8, 14) and 1 not planned (12).
+The empty seams are `src/worldwalk/life/memory.js` and `invite.js`. Rows, proof and next steps: `docs/reviews/2026-12-18-overworld-research.md`.
+
 Research only. No code changed. Method: web search and page fetches (December 2026), the earlier note
 `docs/research/walkable-world-map-2026-12.md`, our Board notes (`docs/board/`) and today's map code (`src/worldwalk/`).
 Marks as in the earlier note: **[read]** a page I fetched or a search summary (link given), **[knowledge]** my own

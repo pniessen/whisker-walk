@@ -1,5 +1,10 @@
 # Engineering review 5, 2026-12-05 (main at ddfdeeb), and what was done about it
 
+> **Status 2026-12-18.** The item-by-item read of this page against `main` is `docs/reviews/2026-12-18-engineering-review-5.md` (one row per
+> item, with the evidence). The four reviews of 2026-11-27 have their own table, `docs/engineering-reviews-2026-11-27-status.md`. Short
+> version: A, G, H, I, K done; B, C, D, L wait for the owner; E and F half done; J open. The page below is left as written, plus the
+> "Status 2026-12-17" section at its end.
+
 A read-only review of `main` at ddfdeeb, written by a review agent and checked against the code, then a pass that
 fixed what it could on branch `claude/sweet-cannon-nlsr1d`. This page is the one prioritized list for this review
 and the open items of the four reviews of 2026-11-27 (`engineering-review-2026-11-27*.md`) and the security audit
