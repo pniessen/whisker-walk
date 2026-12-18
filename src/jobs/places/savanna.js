@@ -1,7 +1,8 @@
 // =============================================================================
-// PLACE JOBS, SUNSET SAVANNA: THE TWO JOBS (lazy jobs chunk only). Plain recipe data, no words but the premise and the finish (their lines are in savannajobs.js, with the job set rows).
+// PLACE JOBS, SUNSET SAVANNA: THE FOUR JOBS (lazy jobs chunk only). Plain recipe data, no words but the premise and the finish (their lines are in savannajobs.js, with the job set rows).
 //   savanna-count  Count the herd from the lookout   listen (a twinkle on the lookout rock), reach (hop up the three rocks), listen (sit and watch: a twinkle over each herd's leader)
 //   savanna-calf   The calf that strayed             listen (it bleats alone on the east plain), lead (it follows a calm cat to the herd, never into the water), listen (the herd lows)
+//   savanna-race       The gazelle race         listen (the gazelle at the start pole), lead (a sprint with a rubber band: nobody loses), listen (both at the ribbon)
 //   savanna-butterfly  The butterfly in the tall grass  listen (it dances over the grass), hunt (creep up slowly: rushing sends it to the next stalk), listen (it is let go and flutters off)
 // Where things are: savannadata.js. What they look and sound like: savannaacts.js. Every step is found from where the last one ended by SIGHT: the calf is the cue (it calls, rings of light
 // spread from it), the lookout rock carries a column of light, and a sound is only an extra. The tall patch also has the stalk errand of the day (errands/spots.js), its prey the same butterfly.
@@ -11,7 +12,7 @@ import { phrase } from '../tools.js';
 import { registerSavannaActs } from './savannaacts.js';
 import { calfWet } from '../../world/savannaherd.js';
 import {
-  COUNT_FOOT, COUNT_FOOT_R, COUNT_TOP, COUNT_TOP_R, COUNT_HOLD, COUNT_SHOW, CALF_SPOTS, CALF_HOME, CALF_LISTEN_R, CALF_NEAR, CALF_FAR, CALF_CALL, CALF_SPEED, CALF_HOLD, HERD_BANK, BUTTERFLY_SPOTS, BF_LISTEN, BF_LISTEN_R, BF_PATCH, BF_HOLD,
+  COUNT_FOOT, COUNT_FOOT_R, COUNT_TOP, COUNT_TOP_R, COUNT_HOLD, COUNT_SHOW, CALF_SPOTS, CALF_HOME, CALF_LISTEN_R, CALF_NEAR, CALF_FAR, CALF_CALL, CALF_SPEED, CALF_HOLD, HERD_BANK, BUTTERFLY_SPOTS, BF_LISTEN, BF_LISTEN_R, BF_PATCH, BF_HOLD, RACE_START, RACE_START_R, RACE_FINISH, RACE_FINISH_R, RACE_LANE, RACE_HOLD,
 } from './savannadata.js';
 /** @typedef {import('../../types/jobs.js').XZ} XZ */
 
@@ -22,6 +23,8 @@ registerJobText({
   'savanna.job.calf.finish': () => phrase('savanna.job.calf.finish'),
   'savanna.job.butterfly.premise': () => phrase('savanna.job.butterfly.premise'),
   'savanna.job.butterfly.finish': () => phrase('savanna.job.butterfly.finish'),
+  'savanna.job.race.premise': () => phrase('savanna.job.race.premise'),
+  'savanna.job.race.finish': () => phrase('savanna.job.race.finish'),
 });
 registerSavannaActs();
 
@@ -147,4 +150,40 @@ const BUTTERFLY = Object.freeze({
   ],
 });
 
-export const RECIPES = Object.freeze([COUNT, CALF, BUTTERFLY]);
+// =============================================================================================================
+// SAVANNA-RACE: The gazelle race (a one-line sprint, a rubber band, no loss)
+// =============================================================================================================
+const RACE = Object.freeze({
+  id: 'savanna-race', place: 'savanna', noticeStill: 0.6, icon: 'gazelle', premise: 'savanna.job.race.premise', finish: 'savanna.job.race.finish', ending: 'savanna-race',
+  cast: [{ type: 'savanna-gazelle', who: 'gazelle', at: at2(RACE_LANE.from), yaw: yawFacing(RACE_LANE.from, RACE_LANE.to) }], // the gazelle waits at the start pole from the glimpse on
+  glimpse: [
+    { x: RACE_START.x - 6, y: 3, z: RACE_START.z + 6, lookX: RACE_START.x + 2, lookY: 0.8, lookZ: RACE_START.z },
+    { x: RACE_FINISH.x + 6, y: 3.4, z: RACE_FINISH.z + 7, lookX: RACE_FINISH.x, lookY: 1.2, lookZ: RACE_FINISH.z },
+  ],
+  steps: [
+    { // 1. a young gazelle paws the ground at the start pole, ready to go
+      kind: 'listen', where: { x: RACE_START.x, z: RACE_START.z, r: RACE_START_R },
+      handoff: { sight: 'A young gazelle stands at the first painted pole, pawing the ground, and a ribbon ripples at the far pole along the golden line', at: at2(RACE_LANE.from), actor: { who: 'gazelle', act: 'call' } },
+      beacon: { sight: 'twinkles drift along the line from the start pole to the ribbon at the far pole', at: at2(RACE_START) },
+      notice: { x: RACE_START.x, y: 0.7, z: RACE_START.z }, state: 'she is at the start pole beside the gazelle', stamp: '🏁',
+      kidSays: 'Walk to the first pole. A young gazelle wants a race.',
+    },
+    { // 2. the sprint: the gazelle runs the line, keeps pace with her, and waits for her at the ribbon
+      kind: 'lead', where: { x: RACE_FINISH.x, z: RACE_FINISH.z, r: RACE_FINISH_R },
+      mover: { type: 'race', from: at2(RACE_LANE.from), to: at2(RACE_LANE.to), actor: { who: 'gazelle' } },
+      handoff: { sight: 'The gazelle bounds off down the golden line, and slows to stay beside her whenever she falls behind', at: at2(RACE_LANE.from), actor: { who: 'gazelle', act: 'call' } },
+      beacon: { sight: 'twinkles along the line to the ribbon on the far pole', at: at2(RACE_FINISH) },
+      notice: { x: RACE_FINISH.x, y: 1.2, z: RACE_FINISH.z }, state: 'they have both reached the ribbon', stamp: '🎀',
+      kidSays: 'Run along the line to the ribbon. The gazelle keeps pace, and nobody loses.',
+    },
+    { // 3. both at the ribbon: the gazelle bounces
+      kind: 'listen', where: { x: RACE_FINISH.x, z: RACE_FINISH.z, r: RACE_FINISH_R + 2 }, hold: RACE_HOLD,
+      handoff: { sight: 'The gazelle bounces on the spot beside the ribbon, glad of the race', at: at2(RACE_FINISH), sound: 'chime' },
+      beacon: { sight: 'twinkles over the ribbon and the gazelle', at: at2(RACE_FINISH) },
+      notice: { x: RACE_FINISH.x, y: 1.2, z: RACE_FINISH.z }, state: 'both won the race', stamp: '💛',
+      kidSays: 'Stay a moment. You both won.',
+    },
+  ],
+});
+
+export const RECIPES = Object.freeze([COUNT, CALF, BUTTERFLY, RACE]);

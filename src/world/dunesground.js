@@ -6,6 +6,7 @@
 import * as THREE from 'three';
 import { litMaterial, repeatFor } from '../render/materials.js';
 import * as P from './dunesplan.js';
+import { runDist } from './dunesboardplan.js';
 
 const _a = new THREE.Color();
 const _b = new THREE.Color();
@@ -49,7 +50,8 @@ export function sandColour(x, z, out) {
   // wind ripples: crest lines run north-south across the wind, bending a little; strongest on the gentle sunny back, gone on the flats and tracks
   const warp = 1.4 * Math.sin(z * 0.23 + 0.6) + 0.7 * Math.sin(z * 0.07 + x * 0.05);
   const rip = Math.sin(x * 1.75 + warp);
-  const ripMask = (1 - smooth(0.25, 0.5, Math.hypot(gx, gz))) * smooth(0.02, 0.1, Math.hypot(gx, gz)) * 0.9 + 0.1;
+  const slid = 1 - smooth(1.8, 3.8, runDist(x, z)); // the three slide runs (dunesboardplan.js): the board has smoothed the sand into a band, no ripples
+  const ripMask = ((1 - smooth(0.25, 0.5, Math.hypot(gx, gz))) * smooth(0.02, 0.1, Math.hypot(gx, gz)) * 0.9 + 0.1) * (1 - 0.9 * slid);
   _a.multiplyScalar(1 + 0.11 * rip * ripMask + 0.02 * Math.sin(x * 0.5 + z * 0.37));
   // a slow patchwork: paler pans and warmer drifts
   _a.lerp(_b.setHex(0xf3e2b6), 0.18 * smooth(-0.2, 0.6, Math.sin(x * 0.083 + 1) * Math.sin(z * 0.071 - 0.5)));
@@ -57,6 +59,7 @@ export function sandColour(x, z, out) {
   _a.lerp(_b.setHex(P.LOOK.packed), 0.7 * (1 - smooth(P.CAMP.r - 1, P.CAMP.r + 2, Math.hypot(x - P.CAMP.x, z - P.CAMP.z))));
   _a.lerp(_b.setHex(P.LOOK.packed), 0.45 * (1 - smooth(P.COURT.r - 2, P.COURT.r + 1, Math.hypot(x - P.COURT.x, z - P.COURT.z))));
   _a.lerp(_b.setHex(P.LOOK.packed), 0.5 * (1 - smooth(0.4, 1.7, trackDist(x, z))));
+  _a.lerp(_b.setHex(0xe9cf98), 0.3 * slid); // (slid sand: pale, polished)
   // the gate's apron of flagstones' dust
   _a.lerp(_b.setHex(0xd8bd8e), 0.4 * (1 - smooth(5, 9, Math.hypot(x - P.GATE.x, z - P.GATE.z))));
   // the pool: damp sand round it, darker still at the water's edge, a green stain on the shore
@@ -87,6 +90,21 @@ function lines(min, max) {
   for (let i = 0; i <= n; i++) out.push(min + ((max - min) * i) / n);
   out.push(max + 3, max + 6, half * 0.55, half * 0.67, half * 0.82, half);
   return out;
+}
+
+/** The drawn sand's own height at (x, z): the mesh is a grid split along alternating diagonals, so a ribbon laid flat on it follows the cell's two triangles, not the smooth function the cat walks on. */
+const grid = /** @type {{ x: number[] | null, z: number[] | null }} */ ({ x: null, z: null });
+/** @param {number} x @param {number} z */
+export function meshY(x, z) {
+  const gridX = grid.x ??= lines(P.DUNES_BOUNDS.minX, P.DUNES_BOUNDS.maxX);
+  const gridZ = grid.z ??= lines(P.DUNES_BOUNDS.minZ, P.DUNES_BOUNDS.maxZ);
+  const at = (/** @type {number[]} */ a, /** @type {number} */ v) => { let i = 0; while (i < a.length - 2 && a[i + 1] <= v) i++; return i; };
+  const i = at(gridX, x); const j = at(gridZ, z);
+  const x0 = gridX[i]; const x1 = gridX[i + 1]; const z0 = gridZ[j]; const z1 = gridZ[j + 1];
+  const u = (x - x0) / (x1 - x0); const v = (z - z0) / (z1 - z0);
+  const ya = P.duneY(x0, z0); const yb = P.duneY(x1, z0); const yc = P.duneY(x0, z1); const yd = P.duneY(x1, z1);
+  if ((i + j) % 2 === 0) return u + v <= 1 ? ya + u * (yb - ya) + v * (yc - ya) : yd + (1 - u) * (yc - yd) + (1 - v) * (yb - yd); // diagonal b-c
+  return u >= v ? ya + u * (yb - ya) + v * (yd - yb) : ya + u * (yd - yc) + v * (yc - ya); // diagonal a-d
 }
 
 export function groundGeometry() {
