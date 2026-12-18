@@ -300,7 +300,7 @@ const crab = {
 };
 
 // ---- the finish scene -----------------------------------------------------------------------------------------------------
-export const KEEPER_DRESS = { sex: 'f', skin: 0xe8c4a4, top: { kind: 'tshirt', color: 0x2f6f8f }, bottom: { kind: 'skirt', color: 0x3a3a52 }, shoes: 0x5a3a2a, glasses: true };
+export const KEEPER_DRESS = Object.freeze({ sex: 'f', skin: 0xe8c4a4, hairStyle: 'bob', hair: 0x9e9a94, top: { kind: 'cardigan', color: 0x4a7a7a }, bottom: { kind: 'skirt', color: 0x3a3a52 }, shoes: 0x5a3a2a, glasses: true });
 // Where the pair sits on a person: between the eyes, just in front of them, a little wider than they are set -> { at (world), scale }.
 function faceSpot(/** @type {{ group: import('three').Object3D, person: import('../../types/people.js').Person }} */ keeper) {
   keeper.group.updateMatrixWorld(true);
@@ -311,7 +311,7 @@ function faceSpot(/** @type {{ group: import('three').Object3D, person: import('
   l.x -= Math.sin(yaw) * 0.045; l.z -= Math.cos(yaw) * 0.045;
   return { at: l, scale: (half / (RIM + 0.004)) * WORN };
 }
-// The keeper puts her glasses on (they fly up from the cat) and waves; Biscuit sits at her feet and purrs. Reduced motion: both stand still, the glasses already on.
+// The keeper puts her glasses on (they fly up from the cat), reaching her hand up and putting them on with a small weight shift, then waves as she faces the cat; Biscuit sits at her feet and purrs. Reduced motion: both stand still, the glasses already on her nose.
 function purrEnding(/** @type {EndingCtx} */ ctx) {
   const { reduced, session, cues, actorCtx, cast, sparkle, scene } = ctx;
   session.carry?.items?.take?.('light-glasses'); // the pair she carried is on the keeper's nose now
@@ -324,10 +324,11 @@ function purrEnding(/** @type {EndingCtx} */ ctx) {
   sparkle?.show?.('light-end', at);
   const pair = glassesPair(false), from = { x: cat.x, y: (cat.y ?? 0) + 0.7, z: cat.z };
   scene.add(pair);
-  let t = 0, worn = false, waved = false, purred = false;
+  let t = 0, worn = false, waved = false, purred = false, reaching = false, reached = false;
   const wear = () => {
     const head = keeper.person.bones.head, spot = faceSpot(keeper);
     worn = true;
+    reached = true;
     head.add(pair);
     pair.position.copy(head.worldToLocal(spot.at));
     pair.rotation.set(0, Math.PI, 0); // lenses to the front (a person faces -z)
@@ -341,14 +342,16 @@ function purrEnding(/** @type {EndingCtx} */ ctx) {
     pair.rotation.y = keeper.group.rotation.y + Math.PI;
     pair.scale.setScalar(FLY_SCALE + (spot.scale - FLY_SCALE) * u * u);
   };
-  if (reduced) wear(); else fly();
+  if (reduced) wear(); else { reaching = true; fly(); }
   return {
     update(/** @type {number} */ dt) {
       t += dt;
-      if (!reduced && t > FLY_FROM + FLY_FOR + 0.2 && !waved) { waved = true; keeper.call(); }
+      const catDist = Math.hypot(cat.x - keeper.group.position.x, cat.z - keeper.group.position.z);
+      keeper.faceTo(cat);
+      if (!reached && reaching) fly();
+      if (!reduced && reached && !waved && t > FLY_FROM + FLY_FOR + 0.2) { waved = true; keeper.call(); }
       if (t > 1.2 && !purred) { purred = true; b?.sit?.(); cues?.play('mew', { x: BISC_SIT.x, y: at.y - 1.2, z: BISC_SIT.z }, { loop: false, volume: 0.7 }); cues?.play('chime', at, { loop: false, volume: 0.6 }); }
       keeper.update(dt);
-      if (!worn) fly();
       b?.update?.(dt);
       return t >= (reduced ? 1.4 : 3);
     },
