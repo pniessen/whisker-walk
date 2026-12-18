@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Cat tail round the paws strips</title>
+<!-- The sitting cat that wraps her tail round her front paws (cat/tailwrap.js): the REAL motion, stepped at 1/60 s through one
+     armed window with the game's own layers (installCatLife) on buildCat() posed by animateCat(). Columns: sit, wrap, hold,
+     release, sit again. Copy of cat-askpet.html.
+     URL params:
+       breeds=tabby,d2,persian   (d2 long-haired, persian plumed)
+       views=front,above         front = 3/4 from her left; above; behind = 3/4 from behind her left
+       seed=7                    the cat's idle seed
+       before=1                  nobody's cat: today's sit tail
+       label=after               a word for the header
+     window.__ready is true after the first draw. -->
+<style>
+  html, body { margin: 0; background: #d9dce0; font: 12px/1.3 system-ui, sans-serif; color: #222; overflow: hidden; }
+  canvas { position: fixed; left: 0; top: 0; }
+</style>
+</head>
+<body>
+<script type="module">
+  import * as THREE from 'three';
+  import { buildCat } from '/src/cat/model.js';
+  import { animateCat } from '/src/cat/animator.js';
+  import { installCatLife } from '/src/cat/catlife.js';
+  import { armed, WRAP } from '/src/cat/tailwrap.js';
+
+  const params = new URLSearchParams(location.search);
+  const views = (params.get('views') || 'front,above').split(',').filter(Boolean);
+  const breeds = (params.get('breeds') || 'tabby,d2,persian').split(',').filter(Boolean);
+  const before = params.get('before') === '1';
+  const label = params.get('label') || (before ? 'before' : 'after');
+  const SEED = Number(params.get('seed') ?? 7);
+  installCatLife();
+
+  let T0 = 100;
+  while (armed(SEED, T0)) T0 += 0.5;
+  while (!armed(SEED, T0)) T0 += 0.5;
+  let END = T0;
+  while (armed(SEED, END)) END += 0.1;
+  const out = END - WRAP.out; // where the release starts
+  const AT = [[1.5, 'sit'], [3, 'wrapping'], [3.6, 'wrapping'], [4.2, 'wrapping'], [6, 'hold'], [out - T0 + 0.5, 'release'], [out - T0 + 1, 'release'], [END - T0 + 0.5, 'sit again']];
+
+  const CW = 230, CH = 190, HEAD = 26, LEFT = 90;
+  const rows = [];
+  for (const b of breeds) for (const v of views) rows.push({ breed: b, view: v });
+  const W = LEFT + AT.length * CW, H = HEAD + rows.length * CH;
+
+  const gl = document.createElement('canvas');
+  const ov = document.createElement('canvas');
+  document.body.append(gl, ov);
+  gl.width = ov.width = W; gl.height = ov.height = H;
+  gl.style.width = ov.style.width = `${W}px`; gl.style.height = ov.style.height = `${H}px`;
+  const renderer = new THREE.WebGLRenderer({ canvas: gl, antialias: true, preserveDrawingBuffer: true });
+  renderer.setPixelRatio(1);
+  renderer.setSize(W, H, false);
+  renderer.setScissorTest(true);
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0xd9dce0);
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x8a8f99, 1.1));
+  const sun = new THREE.DirectionalLight(0xffffff, 1.6); sun.position.set(2, 4, -3); scene.add(sun);
+  const fill = new THREE.DirectionalLight(0xffffff, 0.5); fill.position.set(-3, 2, 4); scene.add(fill);
+
+  const cv = document.createElement('canvas'); cv.width = cv.height = 64;
+  const cx = cv.getContext('2d');
+  cx.fillStyle = '#eceef0'; cx.fillRect(0, 0, 64, 64);
+  cx.fillStyle = '#cfd3d8'; cx.fillRect(0, 0, 32, 32); cx.fillRect(32, 32, 32, 32);
+  const tex = new THREE.CanvasTexture(cv);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.repeat.set(40, 40); tex.colorSpace = THREE.SRGBColorSpace;
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(20, 20), new THREE.MeshBasicMaterial({ map: tex }));
+  ground.rotation.x = -Math.PI / 2;
+  scene.add(ground);
+
+  const camera = new THREE.PerspectiveCamera(28, CW / CH, 0.05, 50);
+  const target = new THREE.Vector3(-0.07, 0.24, -0.06);
+  const DIRS = { front: [-0.45, 0.55, -0.7], above: [-0.001, 1, 0.001], behind: [-0.55, 0.55, 0.65] };
+  const walk = { started: true };
+
+  const ctx = ov.getContext('2d');
+  renderer.setViewport(0, 0, W, H); renderer.setScissor(0, 0, W, H);
+  renderer.setClearColor(0xffffff); renderer.clear();
+  rows.forEach((row, ri) => {
+    const cat = buildCat(row.breed);
+    cat.userData.idleSeed = SEED;
+    if (!before) cat.userData.walkOf = () => walk;
+    scene.add(cat);
+    animateCat(cat, 'follow', T0 - 1 / 60, 0, false);
+    let k = 0;
+    AT.forEach(([at, what], f) => {
+      for (; k / 60 <= at; k++) animateCat(cat, 'requestPet', T0 + k / 60, 0, false);
+      cat.updateMatrixWorld(true);
+      camera.position.copy(target).addScaledVector(new THREE.Vector3(...DIRS[row.view]).normalize(), row.view === 'above' ? 3.1 : 3);
+      camera.lookAt(target);
+      const x = LEFT + f * CW, yTop = HEAD + ri * CH, y = H - yTop - CH;
+      renderer.setViewport(x, y, CW, CH); renderer.setScissor(x, y, CW, CH);
+      renderer.render(scene, camera);
+      ctx.fillStyle = '#333'; ctx.font = '11px system-ui';
+      ctx.fillText(`${what}  ${at.toFixed(1)} s`, x + 4, yTop + 13);
+    });
+    cat.visible = false;
+    ctx.fillStyle = '#222'; ctx.font = 'bold 12px system-ui';
+    ctx.fillText(row.breed, 6, HEAD + ri * CH + CH / 2 - 6);
+    ctx.font = '12px system-ui';
+    ctx.fillText(row.view, 6, HEAD + ri * CH + CH / 2 + 10);
+  });
+  ctx.fillStyle = '#111'; ctx.font = 'bold 14px system-ui';
+  ctx.fillText(`${label}: the sitting cat and her tail (times from the start of one sit)`, 6, 18);
+  window.__shot = (name) => name;
+  window.__ready = true;
+</script>
+</body>
+</html>

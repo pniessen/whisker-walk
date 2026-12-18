@@ -12,6 +12,39 @@
 
 ---
 
+## Status 2026-12-17
+
+**Everything below this section, down to the end of the file, is history (the plan as drafted, what shipped in 2026-08/10 and the rounds after it). It is not a to-do list.** This table is the only current statement; it was checked against the code on 2026-12-17. Numbers in the history are the numbers of their day: for today's per-area cost read `docs/perf-census.md`.
+
+| Item (where in this file) | Status | Evidence |
+|---|---|---|
+| Per-tier knob `msaaSamples` 4 / 0 (§4) | Shipped as drafted | `src/render/quality.js:36` (high 4), `:129` (low 0) |
+| Per-tier knob `shadowMapSize` 2048 / 1024 (§4) | Shipped; the lowest rungs go further (`0` = no shadows) | `src/render/quality.js:15`, `:117`, `:238` |
+| Per-tier knob `shadowFitRadius` 20 / 20 (§4) | Shipped as drafted, read by the walk | `src/render/quality.js:46`, `:134`; `src/game/walk.js:622` |
+| Per-tier knob `normalMaps` on / off (§4) | Shipped as drafted | `src/render/quality.js:62`, `:139`; `src/render/textures.js:274` |
+| Per-tier knobs `contactDecals`, `groundVertexColors`, `ssao`, `horizonBand` (§4) | Never became tier knobs. The features exist, always on, with no tier switch (SSAO was rejected, not built) | none in `quality.js`; `src/render/contactshadows.js:219` (SSAO rejected), `:484`; `src/world/builder.js:1295` (ground variation), `:40` (`horizonBand`) |
+| 1.1 MSAA on the composer target | Shipped | `src/render/quality.js:36` |
+| 1.2+1.3 hemisphere light, 19.1° sun, player-following shadow fit | Shipped | `src/render/rig.js:22`, `:316` (`createFill`); `src/render/shadowfit.js:20`; `src/game/walk.js:526`, `:616-622` |
+| 1.4 gradient sky | Shipped | `src/render/sky.js:265` (`skyBackground`) |
+| 2.1 instanced contact shadows | Shipped | `src/render/contactshadows.js:484`; `src/game/walkbuild.js:116` |
+| 2.2 ground macro variation | Shipped (a `macroField` on the ground) | `src/world/builder.js:9`, `:1295` |
+| 3.3 caster trimming | Shipped | `src/render/rig.js` (`assignShadowCasters`, `trimShadowCasters`), imported at `src/game/walk.js:70` |
+| 3.4 budget test | Shipped, and still the gate: ceilings are per area and have been raised on purpose as places were added (for example the Neighborhood merged ceiling is 270 meshes / 205 casters, against the 218 / 169 measured in Results below) | `test/budget.test.js:477` |
+| 4.1 chamfered boxes | Shipped | `src/world/builder.js:45` (`roundedBox`) |
+| 4.3 horizon band | Shipped | `src/world/horizonband.js:188`, exported at `src/world/builder.js:40` |
+| 5.1 derived normal maps | Shipped, high tier only | `src/render/textures.js:125`, `:274` |
+| Open: Waves 3.1/3.2 deferred | **Closed.** 3.1 was built (same-child merge only); 3.2 (instancing) deliberately not done. See "Waves 3.1 / 3.2 — done" | `src/render/mergeprops.js:236`; `src/game/walkbuild.js:133` |
+| Open: in-game measurement, draw-call count | **Closed** by Stream 4 step 1 (about 1050-class, not 525). Device readings since: see `docs/perf-census.md`, "How to read this" | this file, "Stream 4 step 1"; `docs/perf-census.md` |
+| Open: `verify-*.html` still carry the old rig | **Closed**, but the pages now live in `tools/verify/`, not the repo root, and import the game's rig | `tools/verify/verify-park.html:16-17` (`rig.js`, `shadowfit.js`) |
+| Open: "harnesses understate real cost ~2x" | Still true as a method rule: size budgets from in-game or build-time numbers (`test/budget.test.js`), never from a harness | `test/budget.test.js:48` |
+| Section 0's scene size (380 meshes, 7,321 triangles, Neighborhood) | Out of date: Neighborhood is now 325 meshes, 313 casters, 43,114 triangles unmerged. Triangles grew about six-fold with Waves 4/5 and later beauty passes, as §6's correction predicted ("triangles were never the constraint") | `docs/perf-census.md` (areas table) |
+| The real limit today | Fill rate on the oldest device, not draw calls or triangles (old iPad, Gorge, lowest rung: GPU wait 29-35 ms) | `docs/perf-census.md`, "How to read this" |
+
+Not re-measured here: the pixel percentages and draw-call deltas in "What shipped" and "Results" (they were same-harness before/after figures; no picture or timing work was done for this review).
+
+---
+
+
 ## 0. The measurement that reframes the whole problem
 
 ```
@@ -605,6 +638,7 @@ instead of a raking line; the frame keeps ~8 draw calls. No budget ceiling in
 - **Waves 3.1/3.2 deferred.** Merging would break the contact-decal scan (one
   footprint per top-level scene child), the dusk `userData.window` swap and the
   wind registry. Wave 1 already banked most of the draw-call win for free.
+  (2026-12-18: DONE for 3.1, built same-child only (`src/render/mergeprops.js:142` still skips windows and decals, pinned by `test/mergeprops.test.js`); 3.2 dropped. Review: `docs/reviews/2026-12-18-visual-pass-open-items.md`.)
 - **In-game measurement: partially closed, and it moved a conclusion.**
   The walk can be measured without pointer lock after all — `renderFrame()` sits
   outside the `player.engaged` guard (`main.js`), so the "Ready?" screen renders
@@ -636,6 +670,7 @@ instead of a raking line; the frame keeps ~8 draw calls. No budget ceiling in
   Consequence: the recommendation below to skip Waves 3.1/3.2 was reasoned from
   ~400 calls. At ~1050 there is materially more to reclaim, and that call should
   be re-made against an in-game number rather than a harness one.
+  (2026-12-18: DONE. Draw calls settled at ~1050-class in Stream 4 step 1; device frame rates are in `docs/perf-census.md:9-11`; the call was re-made and 3.1 shipped. The method rule (size budgets from `test/budget.test.js`, never a harness) still holds.)
 - **`verify-{park,docks,seaside,neighborhood}.html` still carry the old rig**
   and still never set `castShadow` — they have never shown shadows.
 
@@ -650,6 +685,7 @@ instead of a raking line; the frame keeps ~8 draw calls. No budget ceiling in
   neighborhood 314. The pages do not run `mergeStaticProps`, so harness draw
   counts are still the unmerged ones. As before, never size a budget from a
   harness number.
+  (2026-12-18: DONE. The pages now live in `tools/verify/` and still import the game's rig, `tools/verify/verify-park.html:16-17`.)
 
 ---
 

@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Every press answers, slice 2: the Market boat and the Fairground challenge, before and after a press</title>
+<!-- The REAL game in a full-page frame, the cat placed (not walked), one E press by the game's own key handler.
+       npx vite --port 5291 --strictPort          (first; then stop it by its own process id)
+       node scripts/record-page.mjs --url "http://localhost:5291/tools/verify/press-answers.html?place=market&still=0" --size 390x844 --out tools/verify/press-answers-pics/market-0 --shots before,pressed,closed
+     place: market (the boat: look, then close the picture) or fair (take up his challenge).
+     SLICE 3 (the other stories): place=neighborhood&act=peg|dirt (the clue sniffs), place=seaside&act=dig0|dig1 (the heaps),
+     place=roofs&act=foil (shots: before, pressed = the take, shade = the foil put down in the shade: not yet; waits out the magpie's theft, ~25 s), place=venice&act=lamp
+     (?venice=1 is added: the lamp press on day one is refused by the story's rules and answers "not yet").
+     still=1: reduced motion on (the still ring, no burst). Pictures are gitignored (tools/verify/.gitignore). -->
+<style>html,body{margin:0;height:100%;background:#000;overflow:hidden}iframe{border:0;width:100vw;height:100vh;display:block}</style>
+</head>
+<body>
+<iframe id="g" title="the game"></iframe>
+<script>
+  const here = new URLSearchParams(location.search);
+  const PLACES = ['market', 'fair', 'neighborhood', 'seaside', 'roofs', 'venice'];
+  const PLACE = PLACES.includes(here.get('place')) ? here.get('place') : 'market';
+  const ACT = here.get('act') ?? '';
+  // Reduced motion is the game's own setting (src/settings.js, one localStorage key): set before the game loads.
+  if (here.get('still') === '1') localStorage.setItem('whisker-walk-settings', JSON.stringify({ reducedMotion: true }));
+  const f = document.getElementById('g');
+  // (a place's switch: Venice is behind ?venice=1 until its switch flips (src/venflag.js); the Driftwood Raft is behind ?raft=1 (src/raftflag.js))
+  f.src = '/' + ({ venice: '?venice=1', seaside: '?raft=1' }[PLACE] ?? '');
+  // Where the cat stands for each place, and what she faces (the layouts: src/placestory/market/layout.js, src/placestory/fair/layout.js).
+  const SPOTS = {
+    market: { at: { x: 4.85, z: 1.2 }, toward: { x: 4.35, z: 0.9 } }, // beside the boy and his boat
+    fair: { at: { x: 6.9 + 0.2, z: 2.4 + 1.1 }, toward: { x: 6.9, z: 2.4 } }, // by the Ginger Show-off, who waits for the challenge
+    // slice 3: beside each thing (the layouts: src/placestory/<place>/layout.js or spots.js; y only where the thing is up on a roof)
+    neighborhood: { peg: { at: { x: 22.7, z: -4.4 }, toward: { x: 23.2, z: -4.6 } }, dirt: { at: { x: 24.1, z: -5.1 }, toward: { x: 24.6, z: -5.3 } } },
+    seaside: { dig0: { at: { x: 21.7, z: -30.3 }, toward: { x: 22.05, z: -30.3 } }, dig1: { at: { x: 23.4, z: -29.25 }, toward: { x: 23.8, z: -29.25 } } },
+    roofs: { foil: { at: { x: -10, y: 11.1, z: -36 }, toward: { x: -9, z: -36 } } }, // (WAREHOUSE_Y 11.1: the foil's spot on the warehouse roof)
+    venice: { lamp: { at: { x: -8.5, z: 25.8 }, toward: { x: -8.5, z: 24.8 } } }, // (the first lamp of the plan, src/world/veniceplan.js LAMPS)
+  };
+  const SPOT = SPOTS[PLACE].at ? SPOTS[PLACE] : SPOTS[PLACE][ACT || Object.keys(SPOTS[PLACE])[0]]; // (market and fair: one spot each)
+  const FAR = { at: { x: 0, y: 11.1, z: -30 }, toward: { x: 0, z: -29 } }; // roofs: far off, so the magpie's theft runs
+  const SHADE = { at: { x: -23.5, y: 11.1, z: -31 }, toward: { x: -22.5, z: -31 } }; // roofs: the foil's shade spot (FOIL_SPOTS[1])
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const win = () => f.contentWindow;
+  const doc = () => f.contentDocument;
+  const card = () => doc()?.querySelector('#overlay:not(.hidden) .pause-card');
+  const button = (re) => [...(doc()?.querySelectorAll('button') ?? [])].find((b) => re.test(b.textContent));
+  async function until(fn, what, ms = 90000) {
+    const end = Date.now() + ms;
+    for (;;) {
+      let v = null;
+      try { v = fn(); } catch { /* the frame is still loading */ }
+      if (v) return v;
+      if (Date.now() > end) throw new Error('timed out waiting for ' + what);
+      await sleep(100);
+    }
+  }
+  const S = () => win().__ww.session;
+  window.__ready = false;
+  (async () => {
+    await until(() => win().__ww?.progression && button(/Explore/), 'the home screen');
+    const p = win().__ww.progression;
+    if (!p.state.unlocked.areas.includes(PLACE)) p.state.unlocked.areas.push(PLACE);
+    p.state.tutorial = { ...(p.state.tutorial ?? {}), first: 'done' };
+    if (PLACE === 'roofs') { // the magpie's story is the Long Leap job's front door: the job done, the skill held (as test/magpiestory.test.js sets up)
+      p.state.jobs = { last: {}, done: { 'roofs-long-leap': 1 }, album: {} };
+      p.state.trialRule = 1;
+      p.state.catStats.tabby = { grow: { speed: 0, agility: 1.5, stealth: 0, senses: 0, courage: 0, heart: 0 }, skills: ['long-leap'] };
+    }
+    if (PLACE === 'venice') { // day one of the story (step 1): its record as test/venice.contract.test.js writes it
+      p.state.placeStories = { ...(p.state.placeStories ?? {}), venice: { step: 1, done: 0, flags: 0, keeps: 0, best: [0, 0, 0, 0], time: [0, 0, 0, 0], slot: [0, 0, 0, 0, 0, 0, 0, 0] } };
+    }
+    p.setArea(PLACE);
+    await sleep(500);
+    window.__ready = true;
+  })().catch((e) => { document.title = 'FAILED ' + e.message; throw e; });
+
+  async function dismiss() {
+    if (doc().body.textContent.includes('Press E or Esc to close')) { for (const t of [doc(), win()]) t.dispatchEvent(new (win().KeyboardEvent)('keydown', { key: 'Escape', code: 'Escape', bubbles: true })); await sleep(500); }
+    for (let i = 0; i < 8; i++) { const b = [...doc().querySelectorAll('button')].find((x) => /^\s*(OK|Got it|Let's go)\b/i.test(x.textContent) && x.offsetParent); if (!b) break; b.click(); await sleep(400); }
+  }
+  async function start() {
+    button(/Explore/).click();
+    await until(() => card() || S()?.cat, 'the walk to start');
+    await sleep(1500);
+    if (card()) {
+      (doc().getElementById('btn-resume') ?? button(/explore/i)).click();
+      await sleep(1200);
+      if (card()) win().__ww.player.setTouchEngaged(true);
+      await until(() => !card(), 'the walk to engage');
+    }
+    await sleep(2500);
+    await dismiss();
+  }
+  function stand(spot = SPOT) {
+    const { at, toward } = spot;
+    const cat = S().cat;
+    const ground = S().ground.y(at.x, at.z);
+    cat.position.set(at.x, ground, at.z);
+    // up on a roof: the walk adds perchY (her height above the ground) to where she stands, so it is the difference
+    if (at.y !== undefined) { S().perched = null; win().__ww.player.perchY = at.y - ground; } else win().__ww.player.perchY = 0;
+    const dx = toward.x - at.x, dz = toward.z - at.z;
+    cat.rotation.y = Math.atan2(dx, dz) + Math.PI;
+    win().__ww.player.setViewYaw(Math.atan2(-dx, -dz));
+  }
+  // one E press, as the game's own key handler takes it (walkkeys.js: a keydown with code KeyE, while she is engaged)
+  const pressE = () => doc().dispatchEvent(new (win().KeyboardEvent)('keydown', { code: 'KeyE', key: 'e', bubbles: true }));
+  async function settle(ms = 900) { stand(); await sleep(ms); await dismiss(); stand(); await sleep(300); }
+
+  // Shots in one page, in order: before (the thing, not yet pressed), pressed (one E), then closed (market: the second E puts the
+  // picture away) or shade (roofs: the foil carried to the shade and put down, not yet). Roofs waits out the magpie's theft once, first.
+  window.__shot = async (name) => {
+    await start();
+    if (PLACE === 'roofs' && !window.__roofsWaited) { window.__roofsWaited = true; stand(FAR); await sleep(25000); }
+    if (name === 'shade') stand(SHADE); else await settle();
+    if (name === 'pressed' || name === 'closed') { pressE(); await sleep(700); }
+    if (name === 'closed') { pressE(); await sleep(700); } // (market: the second press puts the picture away)
+    if (name === 'shade') { await sleep(600); pressE(); await sleep(700); } // (roofs: the foil put down in the shade)
+    return name;
+  };
+</script>
+</body>
+</html>

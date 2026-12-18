@@ -6,8 +6,10 @@
 import { registerStepFx, registerActor, atGround, REPEAT } from '../kindslive.js';
 import { keepClear, buildPool } from '../fx.js';
 import { registerEnding } from '../shared.js';
+import { cuddle } from '../cuddle.js';
+import { stayWith } from '../stay.js';
 import { COATS, GUIDE_HOME, HOME, CAVES, mouthStand, caveStretch, CRYSTALS, GOLD_STONE, TOY_END, PAW_AT } from './gorgedata.js';
-import { makeCrystal, makeToy, buildPaw } from './gorgeprops.js';
+import { makeCrystal, makeToy, plumpItem, buildPaw } from './gorgeprops.js';
 import { createCatActor } from '../actors.js';
 /** @typedef {import('../../types/jobs.js').JobSession} JobSession */
 /** @typedef {import('../../types/jobs.js').XZ} XZ */
@@ -50,6 +52,15 @@ const away = (/** @type {string} */ who) => ({
   enter(/** @type {JobKit} */ k) { const g = k.cast?.actors?.get(who)?.group; const was = g ? g.visible : null; if (g) g.visible = false; return { g, was }; },
   exit(/** @type {{ g: import('three').Object3D | undefined, was: boolean | null }} */ f) { if (f.g && f.was !== null) f.g.visible = f.was; },
 });
+
+// The toy job's step 4: the bobbing toy goes out of the picture, and the thing to pick up becomes the same big toy she has followed, so it shows in the water and,
+// afterwards, in her mouth. (The item is made after the effects start, so it is looked for each frame.)
+const toyAway = away('toy');
+const toyInHand = {
+  enter: (/** @type {JobKit} */ k) => ({ k, ...toyAway.enter(k) }),
+  update(/** @type {{ k: JobKit, g: import('three').Object3D | undefined, was: boolean | null }} */ { k }) { const mesh = k.session?.carry?.items?.list?.find((it) => it.id === 'gorge-toy')?.mesh; if (mesh) plumpItem(mesh); },
+  exit: toyAway.exit,
+};
 
 // ---- step 2: the cave the mew comes from ------------------------------------------------------------------------------------------------------------------
 // The guide trots off from the cat toward the caves (calling first, and looking back once), and is moved to that cave's mouth, looking in, only while she is out of the cat's view:
@@ -135,20 +146,23 @@ function homeEnding(/** @type {EndingCtx} */ ctx) {
   const w = mother.group.position, a = young.group.position;
   const side = { x: w.x - 0.9, z: w.z + 0.2 }; // where she stops, by the clan cat's shoulder
   mother.act('stand'); mother.faceTo(a); mother.lookAt({ x: a.x, y: a.y + 0.4, z: a.z });
-  if (reduced) { young.group.position.set(side.x, gy(ctx, side.x, side.z), side.z); young.faceTo(cat); young.sit(); mother.faceTo(cat); mother.sit(); } else young.walkTo(side, 2.2);
-  let t = 0, met = false;
+  if (reduced) { young.group.position.set(side.x, gy(ctx, side.x, side.z), side.z); young.faceTo(cat); young.sit(); mother.faceTo(cat); mother.sit(); } else { if (dist2(a, side) > 5) young.group.position.set(side.x, gy(ctx, side.x, side.z), side.z); young.walkTo(side, 2.2); } // (a partner's last step: she may be far off)
+  let t = 0, met = false, cuddling = /** @type {((dt: number) => void) | null} */ (null);
+  // she trots up, they touch noses, then the clan cat washes her, nuzzles her and curls round her, and there they stay (cuddle.js)
+  const settle = () => { unhush(race); race = null; };
+  const stay = stayWith(ctx, { at: side, actors: [mother, young], cheer: () => {}, every: 4, lift: 0.6, seconds: 6, settle, tick: (dt) => tick(dt) });
+  const tick = (/** @type {number} */ dt) => {
+    if (!met && (reduced || dist2(a, side) < 0.15)) {
+      met = true; young.sit();
+      cuddling = cuddle(mother.group, young.group, { at: { x: side.x, y: a.y, z: side.z }, view: stay.view, reduced, purr: () => stay.purr() });
+      ctx.cues?.play('mew', side, { loop: false, volume: 0.6 });
+    }
+    cuddling?.(dt);
+  };
   return {
-    update(/** @type {number} */ dt) {
-      t += dt;
-      if (!met && !reduced && dist2(a, side) < 0.15) {
-        met = true; mother.faceTo(a); mother.call(); young.sit(); young.faceTo(w);
-        ctx.cues?.play('mew', side, { loop: false, volume: 0.6 });
-      }
-      if (met && t > 1.9) { mother.faceTo(cat); mother.sit(); young.faceTo(cat); }
-      mother.update(dt); young.update(dt);
-      return t >= 2.6;
-    },
-    dispose() { unhush(race); race = null; mother.dispose?.(); young.dispose?.(); },
+    stay,
+    update(/** @type {number} */ dt) { t += dt; mother.update(dt); young.update(dt); tick(dt); return t >= 2.6; },
+    dispose() { settle(); mother.dispose?.(); young.dispose?.(); },
   };
 }
 
@@ -189,6 +203,8 @@ function glowEnding(/** @type {EndingCtx} */ ctx) {
   let t = 0, n = 0;
   const TUNE = ['chime', 'bubble', 'chime', 'squeak', 'chime'];
   return {
+    // the crystals stay lit and humming, a chime now and then
+    stay: stayWith(ctx, { at: GOLD_STONE, tick: (_, s) => { for (const p of pools) p.update(s); }, voice: 'chime', every: 5, lift: 0.8, dist: 4, height: 1.8 }),
     update(/** @type {number} */ dt) {
       t += dt;
       if (n < TUNE.length && t >= n * 0.38) { ctx.cues?.play(TUNE[n], CRYSTALS[n % 3], { loop: false, volume: 0.7 }); n++; }
@@ -215,20 +231,30 @@ const toyTag = {
   exit(f) { f.k.sparkle.hide('toytag'); },
 };
 // The finish: from high above a mew answers, and a tiny paw waves over the Wide Ledge (a look only, no climb). The mew is played toward the ledge, near enough to be heard.
+// The ledge is far from the stream, so the camera goes up to look (a glance, as the opening glimpse; any key skips it), after a moment on her with the toy in her mouth.
+const PAW_VIEW = Object.freeze({ x: 2.6, y: 9.5, z: 34.5, lookX: PAW_AT.x, lookY: PAW_AT.y + 0.8, lookZ: PAW_AT.z });
+const PAW_LOOK_AT = 0.9; // seconds
 function pawEnding(/** @type {EndingCtx} */ ctx) {
-  const race = hushRace(ctx.session.race);
+  const seconds = ctx.reduced ? 3.2 : 4; // the look takes 3 s (2 s still): the paw waves until it is over
+  let looked = false;
+  let race = hushRace(ctx.session.race);
   const paw = buildPaw(ctx.scene, PAW_AT, { reduced: ctx.reduced });
   ctx.sparkle?.show('paw', { x: PAW_AT.x - 0.4, y: PAW_AT.y + 0.8, z: PAW_AT.z });
   const heard = { x: TOY_END.x + (PAW_AT.x - TOY_END.x) * 0.3, z: TOY_END.z + (PAW_AT.z - TOY_END.z) * 0.3 };
   let t = 0, n = 0;
+  const quiet = () => { unhush(race); race = null; }; // (the race hoop comes back at the job's end, once)
   return {
+    seconds,
+    // the paw stays at the hole, patting, with a happy mew now and then
+    stay: stayWith(ctx, { at: PAW_AT, tick: (_, s) => paw.update(s), settle: quiet, voice: 'mew', every: 6, lift: 0.5, dist: 2.4, height: 0.7 }),
     update(/** @type {number} */ dt) {
       t += dt;
+      if (!looked && t >= PAW_LOOK_AT) { looked = true; ctx.glance?.([PAW_VIEW, PAW_VIEW, PAW_VIEW]); }
       if (n < 2 && t >= n * 1.1 + 0.2) { n++; ctx.cues?.play('mew', heard, { loop: false }); }
       paw.update(t);
-      return t >= 2.6;
+      return t >= seconds;
     },
-    dispose() { unhush(race); paw.dispose(); ctx.sparkle?.hide?.('paw'); },
+    dispose() { quiet(); paw.dispose(); ctx.sparkle?.hide?.('paw'); },
   };
 }
 
@@ -248,7 +274,7 @@ export function registerGorgeActs() {
   registerStepFx('gorge-chimes', chimes);
   registerStepFx('gorge-all-lit', allLit);
   registerStepFx('gorge-toy-tag', toyTag);
-  registerStepFx('gorge-away-toy', away('toy'));
+  registerStepFx('gorge-away-toy', toyInHand);
   registerEnding('gorge-glow', glowEnding);
   registerEnding('gorge-paw', pawEnding);
 }
