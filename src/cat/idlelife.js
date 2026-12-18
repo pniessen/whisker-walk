@@ -45,7 +45,7 @@ import { turnHeadInPlace } from './turn.js';
 import { SCRATCH, sitScratch } from './sitscratch.js';
 import { airSniff, restNose } from './airsniff.js';
 import { lick, lickNote, lickSwell } from './liplick.js';
-import { pawWipe } from './pawwipe.js';
+import { WIPE, pawWipe } from './pawwipe.js';
 import { SALTS as CH } from './salts.js'; // the channels' salts
 import { oldCatOn } from '../oldcatflag.js';
 
@@ -352,6 +352,13 @@ function lidsTo(set, open, L) {
     const b = p.userData.lidScale;
     p.scale.set(b.x * (1 + (L.lineWide - 1) * (1 - open)), b.y * Math.max(L.line, lid), b.z);
   }
+}
+
+// Is the sneeze, or the paw wipe that may follow it, on at t? (the cold paw keeps off the leg then: coldlife.js)
+/** @param {number} seed @param {number} t */
+export function sneezing(seed, t) {
+  const S = IDLE.sneeze, u = slotEvent(seed, CH.sneeze, S.every, S.p, SNEEZE_WIN, t);
+  return u >= 0 && u * S.win < S.dur + WIPE.dur;
 }
 
 // The sneeze, in one second: the head lifts a hair and the eyes squeeze shut

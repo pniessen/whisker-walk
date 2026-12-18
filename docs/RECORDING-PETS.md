@@ -3,7 +3,7 @@
 Whisker Walk normally makes up its cat sounds with a little synthesizer —
 that's the "meow" you hear by default. This page is about swapping that
 synth voice out for a real one: a phone recording of Zeetoo, Robbie,
-or Hagrid, played back whenever their character makes a sound in-game.
+D2, Digit or Hagrid, played back whenever their character makes a sound in-game.
 
 You don't need any audio editing skill for this. Five minutes, a phone, and
 a quiet room is plenty.
@@ -12,7 +12,9 @@ a quiet room is plenty.
 
 - Use your phone's voice memo app (or any camera app that also saves audio).
 - Aim for **1–2 seconds** — a single meow, chirp, or (for Hagrid) cluck.
-  Longer is fine, it'll just get cut short by the animation that plays it.
+  There is no length limit in the code and nothing cuts a clip short: the
+  whole file plays each time, so keep it short (a long clip would talk over
+  the walk).
 - Find a **quiet room** — the game plays this clip completely dry (no fridge
   hum, no TV, no wind), so background noise carries right through.
 - Get a couple of takes if you can, and pick the clearest one.
@@ -26,6 +28,14 @@ a quiet room is plenty.
   - `zeetoo.m4a` (or `.mp3` / `.ogg`)
   - `robbie.m4a`
   - `hagrid.m4a`
+  - `d2.m4a`
+  - `digit.m4a`
+
+  The name must be the character's breed name exactly (the game asks for
+  `userData.breed`, see `src/boot/wiring.js`). The family's are `zeetoo`,
+  `robbie`, `d2`, `digit` and `hagrid`; the ordinary breeds (`tabby`,
+  `siamese`, ...) would work the same way. A file with any other name loads
+  but is never asked for, so it is never heard.
 
   Only lowercase letters, digits, and hyphens are allowed in the name
   itself (before the extension) — `zeetoo.m4a` is good, `Zeetoo Meow.m4a`
