@@ -10,12 +10,12 @@ Status: on | off | flag (off by default, behind a switch; ios/android have no ad
 
 | Edition | missing | flag-only | differs |
 |---|---|---|---|
-| web | 0 | 38 | 0 |
-| ios | 0 | 34 | 0 |
-| android | 0 | 34 | 0 |
-| board | 0 | 34 | 0 |
-| family | 0 | 38 | 0 |
-| swift | 64 | 0 | 4 |
+| web | 0 | 39 | 0 |
+| ios | 0 | 35 | 0 |
+| android | 0 | 35 | 0 |
+| board | 0 | 35 | 0 |
+| family | 0 | 39 | 0 |
+| swift | 65 | 0 | 4 |
 
 ## All entries
 
@@ -139,6 +139,7 @@ Status: on | off | flag (off by default, behind a switch; ios/android have no ad
 | cat-sleepy-nod |  | on | on | on | on | on | missing |
 | cat-motion-elder-settle | ?oldcat (off; ?oldcat=1 turns it on) | flag | flag | flag | flag | flag | missing |
 | cat-elder-motion | ?oldcat (off; ?oldcat=1 turns it on) | flag | flag | flag | flag | flag | missing |
+| cat-motion-elder-walk | ?oldcat (off; ?oldcat=1 turns it on) | flag | flag | flag | flag | flag | missing |
 | accessibility |  | on | on | on | on | on | on |
 | tv-mode | ?tv ?profile (off; offered once on a TV-like device; ?tv=0 declines; ?profile forces a device profile) | on | on | on | on | on | on |
 | couch-play | ?coop (off; ?coop=1 / ?coop=0 override one page load) | on | on | on | on | on | on |
