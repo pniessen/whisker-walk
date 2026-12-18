@@ -5,7 +5,7 @@ Design: `docs/superpowers/specs/2026-12-12-every-press-answers-design.md`.
 
 ## Slice 4: the guard is in fail mode (current)
 
-- **82 press acts** in the scan's doors when slice 4 landed (86 at 2b3524929: later place stories added acts; the doors are listed in the scan).
+- **86 press acts** in the scan's 17 doors (82 when slice 4 landed; 86 at 2b3524929: later place stories added acts, the 4 new ones are Venice's high-water acts, all answered; the doors are listed in the scan).
 - **0 without an answer** (was 38). **The allowlist is empty**: no act is excused.
 - Answered in slice 4, all through the same `answer(kind, at, opts)` (the reaction at the thing, the family's sound, the line):
   - **The walk's own presses** (`src/game/interacthandle.js`, 32 kinds): the table `src/answers/walkkinds.js` gives each prompt kind its family, its line id and whether the

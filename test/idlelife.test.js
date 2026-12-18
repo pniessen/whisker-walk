@@ -79,6 +79,7 @@ describe('the channel salts (src/cat/salts.js)', () => {
       tailWrap: 170, // added with the tail wrapped round the paws
       airSniff: 328, // added with the air sniff (322 is listenPaw's)
       rest: 190, sploot: 300, splootDrift: 301, // added with the sploot
+      pawBat: 310, pawBatDrift: 311, // added with the paw-bat
       trotSkip: 323, // added with the happy trot-skip
       listenPaw: 322,
       tailUp: 324, // added with the tail-up approach
@@ -87,6 +88,7 @@ describe('the channel salts (src/cat/salts.js)', () => {
       swimBob: 330, // added with the swimmer's head bob (323 went to trotSkip)
       lick: 333, // added with the lip-lick
       stairHop: 360, // added with the stair descent
+      lookOverEdge: 341, // added with the look over the edge (jumppose.js)
       elderStretch: 195, // added with the elder's lying stretch while napping
     });
     expect(Object.isFrozen(SALTS)).toBe(true);
