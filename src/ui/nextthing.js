@@ -27,7 +27,7 @@ import { pieceLive } from '../foundwear/holidaywear.js';
 /** Fetches it once; `done` runs when this call's fetch brings it in. A failed fetch is tried again by a later call. @param {() => void} [done] */
 export function loadPointer(done) {
   if (pointer || fetching || !jobsOn()) return fetching;
-  fetching = import('../nextjob/pointer.js').then((m) => { pointer = m; done?.(); }, () => { fetching = null; });
+  fetching = import('../nextjob/pointer.js').then((m) => m.rowsReady.then(() => { pointer = m; done?.(); }), () => { fetching = null; });
   return fetching;
 }
 

@@ -74,20 +74,25 @@ const PIECES = {
     parcel(c.F, 0.34, 0.3, 0.36, 0, 0.14, col[(i + 1) % 4], i % 2 ? GOLD : WHITE);
     parcel(c.F, 0.24, 0.22, -0.16, 0.42, 0.02, col[(i + 2) % 4], WHITE);
   },
-  // a snow figure of a cat: two balls, two ears, a scarf, and a tail curled round its foot
+  // a snow figure of a sitting cat: haunches and chest, front legs and paws, a wide head with pointed ears, eyes and a nose, a scarf, a curled tail
+  // (about as many triangles as the two-ball figure it replaced: the places' rows have no room for more)
   snowcat(/** @type {Piece} */ c) {
-    const F = c.F, scarf = wraps(c.set)[c.index % 4];
-    F.ball(0.34, 0, 0.3, 0, SNOW, { d: 3 }); // d 3: 128 triangles, smooth-shaded: a snowball, not a gem
-    F.ball(0.24, 0, 0.75, 0.02, SNOW, { d: 2 });
+    const F = c.F, scarf = wraps(c.set)[c.index % 4], SHADE = 0xd3e0f4;
+    F.ball(0.27, 0, 0.23, -0.06, SNOW, { size: [1.1, 0.9, 1] }); // haunches
+    F.ball(0.18, 0, 0.42, 0.06, SNOW, { size: [1, 1.4, 0.95] }); // chest
+    F.ball(0.22, 0, 0.8, 0.07, SNOW, { d: 2, size: [1.16, 0.92, 1] }); // head, wider than tall
     for (const s of [-1, 1]) {
-      F.cone(0.09, 0.17, 4, s * 0.14, 0.99, 0, SNOW);
-      F.ball(0.032, s * 0.085, 0.79, 0.235, DARK, { d: 0, soft: true });
+      F.box(0.09, 0.34, 0.09, s * 0.075, 0.2, 0.23, SHADE); // front leg
+      F.ball(0.08, s * 0.085, 0.045, 0.27, SNOW, { d: 0, soft: true, size: [1, 0.65, 1.35] }); // paw
+      F.cone(0.095, 0.21, 4, s * 0.16, 1.01, 0.05, SNOW, { tilt: -s * 0.4 });
+      F.cone(0.05, 0.12, 4, s * 0.155, 0.995, 0.1, PINK, { tilt: -s * 0.4 }); // inside the ear
+      F.ball(0.043, s * 0.095, 0.815, 0.275, DARK, { d: 0, soft: true, size: [0.85, 1.15, 0.7] }); // eye
     }
-    F.ball(0.034, 0, 0.72, 0.252, PINK, { d: 0, soft: true });
-    F.cyl(0.235, 0.25, 0.085, 6, 0, 0.55, 0.01, scarf);
-    F.box(0.1, 0.24, 0.06, 0.12, 0.43, 0.24, scarf, { tilt: 0.2 });
-    // the tail: a fat curl of snow lying round the foot (three-quarters of a ring, flat on the ground), not a brick
-    F.ring(0.4, 0.08, 3, 6, 0, 0.075, 0, SNOW, { flat: true, arc: 2.6, from: -1.4 });
+    F.ball(0.032, 0, 0.745, 0.3, PINK, { d: 0, soft: true, size: [1.25, 0.8, 1] }); // nose
+    F.ring(0.155, 0.045, 3, 7, 0, 0.6, 0.06, scarf, { flat: true });
+    F.box(0.09, 0.2, 0.05, 0.1, 0.49, 0.25, scarf, { tilt: 0.18 });
+    // the tail: a fat curl of snow lying round the foot (a ring, flat on the ground)
+    F.ring(0.37, 0.07, 3, 5, 0, 0.07, 0, SHADE, { flat: true, arc: 3.2, from: -2 });
   },
   // a small potted fir with coloured baubles; its few lights come on in the place's thirds, as a background tree's do
   minitree(/** @type {Piece} */ c) {

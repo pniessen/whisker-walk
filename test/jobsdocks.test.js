@@ -406,6 +406,38 @@ describe('D1: Old Salty and the fishmonger', () => {
     expect(Math.hypot(added.x - D.SARDINE_CRATE.x, added.z - D.SARDINE_CRATE.z)).toBeLessThan(1.2);
     r.job.dispose();
   });
+  it('the monger is dressed by hand with MONGER_DRESS in both spawn entries, and two builds compare equal', async () => {
+    const { MONGER_DRESS } = await import('../src/jobs/places/docksacts.js');
+    const sardine = byId['docks-sardine'];
+    const step1 = sardine.steps[1];
+    const step2 = sardine.steps[2];
+    // the recipe names the monger only by who (its text, and so its JOBS_KEY, do not move); the look comes from the registry
+    expect(step1.watcher.actor.dress).toBeUndefined();
+    expect(step2.actors[0].dress).toBeUndefined();
+    expect(step1.watcher.actor.who).toBe('monger');
+    expect(step2.actors[0].who).toBe('monger');
+    const { personDressOf } = await import('../src/jobs/kindslive.js');
+    expect(personDressOf('monger')).toBe(MONGER_DRESS);
+    const kit = createPeopleKit({ camera: new THREE.PerspectiveCamera(60, 1, 0.1, 200) });
+    const { createPersonActor } = await import('../src/jobs/actors.js');
+    const a1 = createPersonActor({ people: kit }, { kind: 'adult', dress: MONGER_DRESS, at: D.MONGER });
+    const a2 = createPersonActor({ people: kit }, { kind: 'adult', dress: MONGER_DRESS, at: D.MONGER });
+    expect(tris(a1.group)).toBe(tris(a2.group));
+    a1.dispose(); a2.dispose(); kit.dispose();
+  });
+  it('under Reduced motion, the monger holds still', async () => {
+    const { MONGER_DRESS } = await import('../src/jobs/places/docksacts.js');
+    const kit = createPeopleKit({ camera: new THREE.PerspectiveCamera(60, 1, 0.1, 200), reducedMotion: true });
+    const { createPersonActor } = await import('../src/jobs/actors.js');
+    const a = createPersonActor({ people: kit, reducedMotion: true }, { kind: 'adult', dress: MONGER_DRESS, at: D.MONGER });
+    const p0 = { x: a.group.position.x, y: a.group.position.y, z: a.group.position.z };
+    for (let i = 0; i < 50; i++) a.update(0.05);
+    const p1 = { x: a.group.position.x, y: a.group.position.y, z: a.group.position.z };
+    expect(p0.x).toBe(p1.x);
+    expect(p0.y).toBe(p1.y);
+    expect(p0.z).toBe(p1.z);
+    a.dispose(); kit.dispose();
+  });
 });
 
 describe('D1: the yard props are solid while they are out', () => {
@@ -593,7 +625,7 @@ describe('D2: the rat, the key and the barge', () => {
     const { createHash } = await import('node:crypto');
     const recipe = byId['docks-key'];
     const pin = createHash('sha256').update(JSON.stringify(recipe)).digest('hex').slice(0, 12);
-    expect(pin).toBe('e43dd25a7e53'); // (main's, 2026-12-09)
+    expect(pin).toBe('ae6a134b66f4'); // (re-recorded 2026-12-10: the plain kidSays lines the owner asked for)
   });
 });
 
@@ -621,6 +653,24 @@ describe('D3: the kitten', () => {
     expect(low).toBeLessThan(0.3);
     expect(mesh.visible, 'shown once it has landed').toBe(true);
     expect(kit.visible).toBe(false);
+    r.job.dispose();
+  });
+  it('clarity: the glimpse ends close in front of the mother cat; the kitten waits visible on its ledge before it starts down; the way home has rings and a pool of light on the mother', () => {
+    const { r, recipe } = kittenRig();
+    const last = recipe.glimpse.at(-1);
+    expect(Math.hypot(last.lookX - D.MOTHER.x, last.lookZ - D.MOTHER.z)).toBeLessThan(1);
+    expect(Math.hypot(last.x - D.MOTHER.x, last.z - D.MOTHER.z)).toBeLessThan(7);
+    const home = recipe.steps[3].beacon;
+    expect(home.ringAt).toMatchObject({ x: D.MOTHER_END.x, z: D.MOTHER_END.z });
+    expect(home.pools[0]).toMatchObject({ x: D.MOTHER_END.x, z: D.MOTHER_END.z });
+    r.frames(2);
+    r.job.credit({ job: 'docks-kitten', step: 0 }); r.job.credit({ job: 'docks-kitten', step: 1 }); r.frames(3);
+    const kit = scene.children.find((o) => o.name === 'dock-kitten');
+    r.frame(0.5);
+    expect(kit.visible).toBe(true);
+    expect(kit.position.y, 'still on its ledge a moment after she arrives').toBeCloseTo(D.KITTEN_ROOF.y, 1);
+    for (let i = 0; i < 60; i++) r.frame(0.1);
+    expect(kit.position.y, 'then it scrambles down').toBeLessThan(D.KITTEN_ROOF.y - 0.5);
     r.job.dispose();
   });
   it('a kitten picked up early is never hidden or shown again by the actor', () => {

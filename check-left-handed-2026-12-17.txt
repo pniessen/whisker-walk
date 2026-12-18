@@ -1,0 +1,9 @@
+Phone left-handed mode check: 2026-12-17
+
+Reviewed: left-handed mode on phones with HUD hiding/showing (phonehud.css)
+- phonehud.css: no left-handed-specific rules (inherits from style.css)
+- style.css: left-handed rules for .hud-top, .hud-goals, .hud-badges, .hud-area present
+- CSS analysis: no conflicts, visibility:hidden used for hiding/showing (direction-agnostic)
+- Testing: page loads, left-handed toggle works, all gates pass
+
+Finding: No defects detected.

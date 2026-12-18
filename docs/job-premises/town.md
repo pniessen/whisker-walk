@@ -1,3 +1,5 @@
+> **Status (2026-12-17):** all eight premises are built (`neighborhood-glasses`, `neighborhood-gate`, `park-feathers`, `park-butterfly`, `seaside-lunch`, `seaside-ball`, `house-robin`, `house-cheese`), none is unbuilt; coordinates and stats below are the draft's. See [the review](../reviews/2026-12-17-job-premises-town-doc.md).
+
 # New job premises: the town (Neighborhood, Park, Seaside, Old House)
 
 Draft for the owner (design doc `docs/superpowers/specs/2026-12-03-job-sets-and-errands-design.md` section 6, step 1). Two new jobs per place, premises only; nothing is built.

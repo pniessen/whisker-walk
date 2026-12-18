@@ -26,8 +26,10 @@ const m_reeflife = await import('../src/world/reeflife.js');
 const m_reefparts = await import('../src/world/reefparts.js');
 const m_reefplan = await import('../src/world/reefplan.js');
 const m_reefsound = await import('../src/world/reefsound.js');
+const m_reefdivers = await import('../src/world/reefdivers.js');
 const S = m_reefsound;
 const P = m_reefplan;
+const V = m_reefdivers;
 const { scatterTufts } = m_reefdecor;
 const D = m_reefdecor;
 const { build } = m_reef;
@@ -855,6 +857,34 @@ describe('Sela as a sea turtle', () => {
     expect(meshes.length).toBe(4);
     for (const m of meshes) expect(m.geometry.attributes.color).toBeTruthy();
     s.dispose();
+  });
+});
+
+describe('people pass: the reef divers', () => {
+  it('three looks differ in at least three fields (accent, skin, hair, style)', () => {
+    expect(V.LOOKS).toHaveLength(3);
+    for (let i = 0; i < 3; i++) {
+      for (let j = i + 1; j < 3; j++) {
+        const l1 = V.LOOKS[i]; const l2 = V.LOOKS[j];
+        let diffs = 0;
+        if (l1.accent[0] !== l2.accent[0] || l1.accent[1] !== l2.accent[1] || l1.accent[2] !== l2.accent[2]) diffs++;
+        if (l1.skin[0] !== l2.skin[0] || l1.skin[1] !== l2.skin[1] || l1.skin[2] !== l2.skin[2]) diffs++;
+        if (l1.hair !== l2.hair) diffs++;
+        if (l1.style !== l2.style) diffs++;
+        expect(diffs).toBeGreaterThanOrEqual(3);
+      }
+    }
+  });
+  it('poses are pure functions of (seed, time)', () => {
+    V.useGround(P.reefY);
+    for (const d of V.DIVERS) {
+      const p1 = V.diverPose(d, 5.5, null, {});
+      const p2 = V.diverPose(d, 5.5, null, {});
+      expect(p1).toEqual(p2);
+      const p3 = V.diverPose(d, 5.5, { x: 10, z: 20 }, {});
+      const p4 = V.diverPose(d, 5.5, { x: 10, z: 20 }, {});
+      expect(p3).toEqual(p4);
+    }
   });
 });
 }

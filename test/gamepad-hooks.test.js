@@ -84,6 +84,68 @@ describe('pad hooks', () => {
     expect(r.hooks.onPadUse).toHaveBeenCalledTimes(1);
   });
 
+  // A pad that goes away lets go of everything it held (review 2026-12-10, findings 2 and 4).
+  const kickAndPush = (over = {}) => ({ ...press(0), axes: [0, -1, 0, 0], ...over });
+  function walking() {
+    const onMove = vi.fn(), onKick = vi.fn();
+    const r = rig({ getEngaged: () => true, onMove, onKick });
+    r.set(pad());
+    r.fire('gamepadconnected', { gamepad: pad() });
+    r.g.poll(0.016);
+    return { r, onMove, onKick };
+  }
+  function holding() {
+    const w = walking();
+    w.r.set(kickAndPush());
+    w.r.g.poll(0.016);
+    expect(w.onKick.mock.calls).toEqual([[true]]);
+    w.onMove.mockClear(); w.onKick.mockClear();
+    return w;
+  }
+
+  it('the disconnect event lets go of the stick and the kick, once', () => {
+    const { r, onMove, onKick } = holding();
+    r.fire('gamepaddisconnected', { gamepad: pad() });
+    r.set(null);
+    r.g.poll(0.016); r.g.poll(0.016);
+    expect(onMove.mock.calls).toEqual([[null]]);
+    expect(onKick.mock.calls).toEqual([[false]]);
+  });
+
+  it.each([['gone from the list', null], ['listed as not connected', kickAndPush({ connected: false })]])(
+    'a pad that pick() finds %s lets go too, and the late event adds nothing', (_, lost) => {
+      const { r, onMove, onKick } = holding();
+      r.set(lost);
+      r.g.poll(0.016); r.g.poll(0.016);
+      r.fire('gamepaddisconnected', { gamepad: pad() });
+      expect(onMove.mock.calls).toEqual([[null]]);
+      expect(onKick.mock.calls).toEqual([[false]]);
+    });
+
+  it('a pad that held nothing sends nothing, so a touch hold is left alone', () => {
+    const { r, onMove, onKick } = walking();
+    r.fire('gamepaddisconnected', { gamepad: pad() });
+    expect(onMove).not.toHaveBeenCalled();
+    expect(onKick).not.toHaveBeenCalled();
+  });
+
+  it.each(['the disconnect event', 'pick()'])('A held in a menu when %s loses the pad does not swallow the next pad\'s first press', (how) => {
+    const menuNav = { enter() {}, step() {}, alt() {}, press: vi.fn(), scroll() {}, settle() {} };
+    const r = rig({ menuNav });
+    r.set(pad());
+    r.fire('gamepadconnected', { gamepad: pad() });
+    r.g.poll(0.016);
+    r.set(press(0));
+    r.g.poll(0.016);
+    expect(menuNav.press).toHaveBeenCalledTimes(1);
+    if (how !== 'pick()') r.fire('gamepaddisconnected', { gamepad: pad() });
+    r.set(null);
+    r.g.poll(0.016);
+    r.set(press(0));
+    r.g.poll(0.016);
+    expect(menuNav.press).toHaveBeenCalledTimes(2);
+  });
+
   it('with no hooks given nothing throws', () => {
     const r = rig({ onPadUse: undefined, onPadConnect: undefined, onPadDisconnect: undefined });
     r.set(press(0));

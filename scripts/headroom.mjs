@@ -35,6 +35,8 @@ export function buildRows(data, ceilings) {
   const top = Object.entries(data.areas).filter(([id]) => !staged.has(id))
     .sort((a, b) => b[1] - a[1]).slice(0, 5);
   for (const [id, kb] of top) rows.push(row(`${id} (area)`, kb, ceilings.area));
+  // The three shared lazy chunks every new world's jobs, map card and couch-play line land in (docs/new-world.md "Jobs and words")
+  for (const [name, kb] of Object.entries(data.shared ?? {})) rows.push(row(name, kb, ceilings.shared[name]));
   return rows;
 }
 
@@ -53,6 +55,7 @@ export function formatTable(rows, markdown = false) {
 const HEADROOM_STAGED = ['moon', 'reef', 'crystal', 'snowville', 'jungle']; // the places this table lists, in its order
 export const CEILINGS = {
   start: B.MAIN_GZIP_CEILING_KB,
+  shared: { 'jobs core': B.JOBS_GZIP_CEILING_KB, 'map card': B.MAPCARD_GZIP_CEILING_KB, 'co-op chunk': B.COOP_GZIP_CEILING_KB },
   area: B.AREA_GZIP_CEILING_KB,
   stage: {
     ...Object.fromEntries(HEADROOM_STAGED.map((id) => { const a = B.STAGED_AREAS.find((x) => x.id === id); return [id, { each: a.stageCeiling, total: a.totalCeiling }]; })),
@@ -65,6 +68,11 @@ export function measure(dir) {
   const mapKb = (o) => Object.fromEntries(Object.entries(o).map(([id, fs]) => [id, kbOf(fs)]));
   return {
     startKb: kbOf(B.startupFiles(manifest)),
+    shared: {
+      'jobs core': kbOf(B.areaDownloads(manifest, B.JOBS_ENTRY_MODULES).jobs ?? []),
+      'map card': kbOf(B.mapExtraDownloads(manifest, B.MAPCARD_ENTRY_MODULES)),
+      'co-op chunk': kbOf(B.areaDownloads(manifest, B.COOP_ENTRY_MODULES).coop ?? []),
+    },
     areas: mapKb(B.areaDownloads(manifest)),
     stages: Object.fromEntries(HEADROOM_STAGED.map((id) => [id, mapKb(B.stagedAreaDownloads(manifest, B.STAGED_AREAS.find((x) => x.id === id)))])),
   };

@@ -15,14 +15,14 @@ import * as S from './crystalsongplan.js';
 import { drawSong } from './crystalsongparts.js';
 import './crystalsongwords.js';
 
-const say = (key, label) => bus.emit('discovery', { type: 'greenhousenote', key, label, points: 0, repeat: false });
-export const songRung = (tier) => (tier && (tier.shadows === false || tier.name === 'low' || (tier.rung ?? 0) >= 3) ? 'low' : 'high');
+const say = (/** @type {string} */ key, /** @type {string} */ label) => bus.emit('discovery', { type: 'greenhousenote', key, label, points: 0, repeat: false });
+export const songRung = (/** @type {{ shadows?: boolean, name?: string, rung?: number } | null | undefined} */ tier) => (tier && (tier.shadows === false || tier.name === 'low' || (tier.rung ?? 0) >= 3) ? 'low' : 'high');
 export const LIT_HOLD = 0.9; // seconds a pad stays lit after a note
 export const BLOOM_HOLD = 3.2; // the flourish's last glow
 export const FLOURISH_GAP = 0.2; // seconds between the flourish's notes
 
 /** One soft note for pad `pad`, on the walk's audio context: a sine and a quiet octave, a short pluck. Asks for nothing when muted (no context, no node). */
-export function tone(audio, pad, vol = 0.035) {
+export function tone(/** @type {{ getContext?: () => AudioContext | null, isMuted?: () => boolean, getMaster?: () => AudioNode | null } | null | undefined} */ audio, /** @type {number} */ pad, vol = 0.035) {
   if (!audio || typeof audio.getContext !== 'function' || audio.isMuted?.() || !S.NOTES[pad]) return false;
   const ac = audio.getContext();
   if (!ac) return false;
@@ -48,7 +48,7 @@ export function tone(audio, pad, vol = 0.035) {
 
 // createSongLive(ctx) -> { promptAt, interact, update, credit, meshes, state, dispose }
 // ctx: { scene, audio, progression, reducedMotion, tier, sendEvent }
-export function createSongLive(ctx) {
+export function createSongLive(/** @type {{ scene: import("three").Object3D, audio?: { getContext?: () => AudioContext | null, isMuted?: () => boolean, getMaster?: () => AudioNode | null } | null, progression?: { state?: { crystal?: { songs: number } }, addPoints?: (n: number) => void, recordSighting?: (k: string) => void } | null, reducedMotion?: boolean, tier?: { shadows?: boolean, name?: string, rung?: number } | null, sendEvent?: (ev: { kind: string, tune: number }) => void }} */ ctx) {
   const { scene, audio = null, reducedMotion = false } = ctx;
   const progression = ctx.progression ?? null;
   const send = typeof ctx.sendEvent === 'function' ? ctx.sendEvent : () => {};
@@ -58,7 +58,7 @@ export function createSongLive(ctx) {
   const held = new Array(S.PAD_COUNT).fill(false); // the echo's right steps so far stay softly lit
   const disp = new Array(S.PAD_COUNT).fill(0);
   const painted = new Array(S.PAD_COUNT).fill(-1);
-  let cues = []; // { at, pad (-1: every pad), vol, vis } the flourish and a partner's tune
+  let cues = /** @type {{ at: number, pad: number, vol: number, vis: boolean }[]} */ ([]); // { at, pad (-1: every pad), vol, vis } the flourish and a partner's tune
   let cueClock = 0;
   let clock = 0;
   let run = /** @type {ReturnType<typeof S.newRun> | null} */ (null);
@@ -68,29 +68,29 @@ export function createSongLive(ctx) {
   let cat = /** @type {{ x: number, y: number, z: number } | null} */ (null);
   let disposed = false;
 
-  const songs = () => progression?.state?.crystal?.songs | 0;
-  const setSongs = (v) => {
+  const songs = () => (progression?.state?.crystal?.songs ?? 0) | 0;
+  const setSongs = (/** @type {number} */ v) => {
     if (!progression?.state) return;
     progression.state.crystal = { ...(progression.state.crystal ?? {}), songs: v };
     progression.addPoints?.(0); // the save's own "persist now": it adds nothing
   };
   const page = () => { try { progression?.recordSighting?.('ccsong'); } catch { /* a stand-in save */ } };
   const clearHeld = () => held.fill(false);
-  const light = (pad) => { lit[pad] = LIT_HOLD; };
-  const note = (pad, vol) => { tone(audio, pad, vol); light(pad); };
+  const light = (/** @type {number} */ pad) => { lit[pad] = LIT_HOLD; };
+  const note = (/** @type {number} */ pad, /** @type {number} */ vol) => { tone(audio, pad, vol); light(pad); };
 
   const flourish = () => {
     const base = cueClock;
     cues = S.PADS.map((p) => ({ at: base + 0.2 + p.i * FLOURISH_GAP, pad: p.i, vol: 0.026, vis: !reducedMotion }));
     cues.push({ at: base + 0.2 + S.PAD_COUNT * FLOURISH_GAP + 0.1, pad: -1, vol: 0, vis: true });
   };
-  const ghost = (tuneIdx) => { // a partner's tune, played softly in order
+  const ghost = (/** @type {number} */ tuneIdx) => { // a partner's tune, played softly in order
     const tune = S.TUNES[tuneIdx];
     cues = tune.map((pad, i) => ({ at: cueClock + 0.3 + i * 0.6, pad, vol: 0.022, vis: true }));
   };
-  const reached = (before, after) => !S.allLearned(before) && S.allLearned(after);
+  const reached = (/** @type {number} */ before, /** @type {number} */ after) => !S.allLearned(before) && S.allLearned(after);
 
-  function finish(i) {
+  function finish(/** @type {number} */ i) {
     const before = songs();
     run = null; clearHeld();
     if (S.learned(before, i)) { plays++; for (const p of S.PADS) lit[p.i] = 1.6; return; } // a replay for fun: only a glow
@@ -101,7 +101,7 @@ export function createSongLive(ctx) {
     if (reached(before, after)) { flourish(); say('crystal-song-all', phrase('crystal.wc.song.all')); } else { for (const p of S.PADS) lit[p.i] = 1.4; say('crystal-song-learned', phrase('crystal.wc.song.learned')); }
   }
 
-  function handle(events) {
+  function handle(/** @type {{ k: string, pad: number }[]} */ events) {
     for (const e of events) {
       if (e.k === 'phrase') note(e.pad, 0.026);
       else if (e.k === 'ok') held[e.pad] = true;
@@ -110,7 +110,7 @@ export function createSongLive(ctx) {
     }
   }
 
-  const levelFor = (i, t) => {
+  const levelFor = (/** @type {number} */ i, /** @type {number} */ t) => {
     const base = S.breath(t, i, reducedMotion);
     const lightLevel = lit[i] > 0 ? (reducedMotion ? 1 : Math.min(1, lit[i] / LIT_HOLD)) : 0;
     return Math.max(base, held[i] ? 0.8 : 0, lightLevel);
@@ -124,7 +124,7 @@ export function createSongLive(ctx) {
     get levels() { return disp.slice(); },
     get draws() { return drawn.meshes.length; },
     get triangles() { return drawn.meshes.reduce((s, m) => s + m.geometry.attributes.position.count / 3, 0); },
-    promptAt(catPos) {
+    promptAt(/** @type {{ x: number, z: number } | null | undefined} */ catPos) {
       if (disposed || run || !catPos) return null;
       return S.inChamber(catPos.x, catPos.z) ? phrase('crystal.wc.song.prompt') : null;
     },
@@ -136,7 +136,7 @@ export function createSongLive(ctx) {
       say('crystal-song-listen', phrase('crystal.wc.song.listen'));
       return 'song';
     },
-    credit(ev) {
+    credit(/** @type {{ kind?: string, tune: number } | null | undefined} */ ev) {
       if (disposed || ev?.kind !== 'wc-song' || !Number.isInteger(ev.tune) || ev.tune < 0 || ev.tune >= S.TUNE_COUNT) return null;
       const before = songs();
       if (S.learned(before, ev.tune)) return null;
@@ -147,7 +147,7 @@ export function createSongLive(ctx) {
       if (reached(before, after)) flourish(); else ghost(ev.tune);
       return 'song';
     },
-    update(dt, t, catPos) {
+    update(/** @type {number} */ dt, /** @type {number} */ t, /** @type {{ x: number, y: number, z: number } | null | undefined} */ catPos) {
       if (disposed) return;
       const d = dt > 0 ? Math.min(dt, 1) : 0;
       clock += d;
@@ -159,7 +159,7 @@ export function createSongLive(ctx) {
         const pad = onFloor ? S.padAt(cat.x, cat.z) : -1;
         if (pad !== lastPad) {
           lastPad = pad;
-          if (pad >= 0) { note(pad, 0.035); if (run) handle(S.stepPad(run, pad)); }
+          if (pad >= 0) { note(pad, 0.035); if (run) handle(/** @type {{ k: string, pad: number }[]} */ (S.stepPad(run, pad))); }
         }
         if (run && !S.inChamber(cat.x, cat.z, S.LEAVE_R)) { run = null; clearHeld(); } // walked away: the tune is let go, nothing saved
       }

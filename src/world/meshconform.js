@@ -26,9 +26,9 @@
 const HASH_CELL = 2;
 export const MAX_PASSES = 6;
 
-export function conformTriangles(bins, { eps = 1e-6, tol = 10 * eps, stats = null } = /** @type {any} */ ({})) {
-  const q = (v) => Math.round(v / eps) * eps;
-  let cur = {};
+export function conformTriangles(/** @type {Record<string, number[][]>} */ bins, { eps = 1e-6, tol = 10 * eps, stats = null } = /** @type {any} */ ({})) {
+  const q = (/** @type {number} */ v) => Math.round(v / eps) * eps;
+  let cur = /** @type {Record<string, number[][]>} */ ({});
   for (const [name, verts] of Object.entries(bins)) cur[name] = verts.map((p) => [q(p[0]), q(p[1]), q(p[2])]);
   let passes = 0;
   let converged = false;
@@ -48,12 +48,12 @@ export function conformTriangles(bins, { eps = 1e-6, tol = 10 * eps, stats = nul
   return cur;
 }
 
-function conformPass(bins, q, tol) {
+function conformPass(/** @type {Record<string, number[][]>} */ bins, /** @type {(v: number) => number} */ q, /** @type {number} */ tol) {
   // the unique vertices, by (x, z) cell
-  const key = (p) => `${p[0]},${p[1]},${p[2]}`;
+  const key = (/** @type {number[]} */ p) => `${p[0]},${p[1]},${p[2]}`;
   const seen = new Set();
   const cells = new Map();
-  const cellKey = (i, k) => i * 73856093 + k * 19349663; // a number key, not a string
+  const cellKey = (/** @type {number} */ i, /** @type {number} */ k) => i * 73856093 + k * 19349663; // a number key, not a string
   for (const verts of Object.values(bins)) {
     for (const p of verts) {
       const k = key(p);
@@ -67,7 +67,7 @@ function conformPass(bins, q, tol) {
   }
 
   // the T-points strictly inside segment a-b, sorted from a to b
-  const inside = (a, b) => {
+  const inside = (/** @type {number[]} */ a, /** @type {number[]} */ b) => {
     const dx = b[0] - a[0], dy = b[1] - a[1], dz = b[2] - a[2];
     const len2 = dx * dx + dy * dy + dz * dz;
     if (len2 <= 4 * tol * tol) return null;
@@ -98,7 +98,7 @@ function conformPass(bins, q, tol) {
 
   // twice the area, squared: a fan triangle at or under this is dropped
   const MIN_AREA2 = tol * tol * tol * tol;
-  const area2 = (a, b, c) => {
+  const area2 = (/** @type {number[]} */ a, /** @type {number[]} */ b, /** @type {number[]} */ c) => {
     const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2];
     const vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2];
     const cx = uy * vz - uz * vy, cy = uz * vx - ux * vz, cz = ux * vy - uy * vx;
@@ -106,10 +106,10 @@ function conformPass(bins, q, tol) {
   };
 
   let changed = false;
-  const out = {};
+  const out = /** @type {Record<string, number[][]>} */ ({});
   for (const [name, verts] of Object.entries(bins)) {
-    const res = [];
-    const emit = (a, b, c) => {
+    const res = /** @type {number[][]} */ ([]);
+    const emit = (/** @type {number[]} */ a, /** @type {number[]} */ b, /** @type {number[]} */ c) => {
       if (area2(a, b, c) > MIN_AREA2) res.push(a, b, c);
     };
     for (let t = 0; t + 2 < verts.length; t += 3) {

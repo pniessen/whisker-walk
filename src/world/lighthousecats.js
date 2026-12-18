@@ -13,6 +13,7 @@ import { bus } from '../events.js';
 import { KEEPER_DOOR, KEEPER_PACE, KITTEN_SPOTS } from './lighthouseplan.js';
 import { noteFinish } from '../jobs/jobsave.js';
 import { cuesOn } from '../cues.js';
+import { note } from '../diagnostics.js';
 
 // =============================================================================
 // THE KEEPER'S CAT AND HER KITTEN (milestone 3: the kitten job). Made once a walk by world/lighthouselife.js;
@@ -135,7 +136,7 @@ export function createKeeperCats(/** @type {CatsCtx} */ ctx) {
   let cue = /** @type {ReturnType<typeof import('./lighthousecues.js').createKeeperCues> | null} */ (null);
   let cm = /** @type {typeof import('./lighthousecues.js') | null} */ (null);
   const wantCues = cuesOn();
-  if (wantCues) void import('./lighthousecues.js').then((mod) => { if (disposed) return; cm = mod; cue = mod.createKeeperCues({ scene, ground, audio: ctx.audio ?? null, reducedMotion }); });
+  if (wantCues) void import('./lighthousecues.js').then((mod) => { if (disposed) return; cm = mod; cue = mod.createKeeperCues({ scene, ground, audio: ctx.audio ?? null, reducedMotion }); }, (err) => note('area', err));
   let runAt = -1; let wait = 0; // the cue offer's run to the gate (the walk second it began), and how far she has gone to wait at the door (0..1)
   const colliders = ctx.colliders ?? [];
   const waters = ctx.waters ?? [];
