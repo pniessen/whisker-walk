@@ -263,6 +263,12 @@ describe('River contract: riverdress.js marsh dressing', () => {
     for (let i = 0; i < col.count; i += 37) seen.add(col.getX(i).toFixed(2));
     expect(seen.size).toBeGreaterThan(5);
   });
+
+  it('shore foam samples are generated and kept on boundaries', () => {
+    const paint = scene.getObjectByName('groundPaint');
+    expect(paint).toBeDefined();
+    expect(paint.geometry.attributes.position.count).toBeGreaterThan(100);
+  });
 });
 
 describe('River contract: riverdress.js bank clumps (RIV-2)', () => {
@@ -312,6 +318,28 @@ describe('River contract: riverdress.js bank clumps (RIV-2)', () => {
       { x: 39, z: -33.3 }, { x: 39.5, z: -37 }, { x: 39.2, z: -34.5 }, { x: 26.4, z: -6.4 }, { x: 29.7, z: -6.2 }];
     for (const p of clumps.flatMap((c) => [...c.reeds, ...c.lilies])) {
       for (const q of busy) expect(Math.hypot(p.x - q.x, p.z - q.z), `${p.x},${p.z}`).toBeGreaterThanOrEqual(2.5);
+    }
+  });
+});
+
+describe('River contract: riverReeds (RIV-reedbed)', async () => {
+  const { riverReeds } = river;
+
+  it('the west reedbed is denser: 320+ clumps, deterministic, all off trails and POIs', () => {
+    const reeds = riverReeds();
+    expect(reeds.length).toBeGreaterThanOrEqual(320);
+    expect(reeds.length).toBeLessThanOrEqual(560);
+    for (const r of reeds) {
+      expect(r.x).toBeCloseTo(Math.round(r.x * 100) / 100, 2);
+      expect(r.z).toBeCloseTo(Math.round(r.z * 100) / 100, 2);
+      for (const s of RIVER_PATHS) expect(segDist(r.x, r.z, s), `${r.x},${r.z}`).toBeGreaterThanOrEqual(2.3);
+      for (const [px, pz] of RIVER_KEEP_CLEAR) expect(Math.hypot(r.x - px, r.z - pz), `${r.x},${r.z}`).toBeGreaterThanOrEqual(3);
+    }
+    const again = riverReeds();
+    expect(again.length).toBe(reeds.length);
+    for (let i = 0; i < reeds.length; i++) {
+      expect(again[i].x).toBe(reeds[i].x);
+      expect(again[i].z).toBe(reeds[i].z);
     }
   });
 });

@@ -26,13 +26,13 @@ function follow(/** @type {string} */ key, /** @type {Pt} */ p) {
 }
 
 const NONE = /** @type {Pt[]} */ ([]);
-const NOTICE = { key: 'notice', goal: sit, caller: oak, line: /** @type {Line} */ (null) };
-const CARRY = { key: '', goal: oak, caller: oak, line: /** @type {Line} */ (null) };
-const SOFT = { key: '', goal: oak, take: NONE, caller: oak, line: /** @type {Line} */ (null) };
+const NOTICE = { key: 'notice', goal: sit, caller: oak, line: /** @type {Line} */ (null), cueText: 'The oak tree' };
+const CARRY = { key: '', goal: oak, caller: oak, line: /** @type {Line} */ (null), cueText: '' };
+const SOFT = { key: '', goal: oak, take: NONE, caller: oak, line: /** @type {Line} */ (null), cueText: 'Soft things in the grass' };
 const MAGPIE = { key: '', goal: sit, caller: oak, line: /** @type {Line} */ (null), beat: false };
-const CHICKS = { key: 'chicks', goal: oak, take: [{ ...oak, level: BRANCH_Y }], line: /** @type {Line} */ (null) };
-const HERD = { key: '', goal: oak, line: /** @type {Line} */ (null) };
-const HOME = { key: 'family', goal: familyAt, caller: familyAt, line: /** @type {Line} */ (null) };
+const CHICKS = { key: 'chicks', goal: oak, take: [{ ...oak, level: BRANCH_Y }], line: /** @type {Line} */ (null), cueText: 'The chicks in the oak' };
+const HERD = { key: '', goal: oak, line: /** @type {Line} */ (null), cueText: 'The oak' };
+const HOME = { key: 'family', goal: familyAt, caller: familyAt, line: /** @type {Line} */ (null), cueText: 'The family' };
 
 let carried = '', softCount = -1, chases = -1, herded = /** @type {number | undefined} */ (-1);
 let lineNo = -1, lineCard = /** @type {((text: string) => void) | null} */ (null), line = /** @type {Line} */ (null);
@@ -48,7 +48,7 @@ function takeOf(/** @type {readonly Pt[]} */ marks) {
 /** @returns {Cue} */
 function buildCue(/** @type {StageNow} */ stage, /** @type {string | null} */ held, /** @type {Pt} */ cat) {
   if (held) {
-    if (held !== carried) { carried = held; CARRY.key = `carry-${held}`; }
+    if (held !== carried) { carried = held; CARRY.key = `carry-${held}`; CARRY.cueText = 'The oak'; }
     CARRY.line = line;
     return CARRY;
   }

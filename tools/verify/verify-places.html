@@ -35,6 +35,7 @@
   import * as pines from '/src/world/pines.js';
   import * as gorge from '/src/world/gorge.js';
   import * as farm from '/src/world/farm.js';
+  import { createFarmVane } from '/src/world/farmvane.js';
   import * as fair from '/src/world/fair.js';
   import * as roofs from '/src/world/roofs.js';
   import * as market from '/src/world/market.js';
@@ -102,6 +103,7 @@
   // makes it; ?dusk its evening look, ?nosmoke the picture without it.
   const query = new URLSearchParams(location.search);
   if (id === 'farm' && !query.has('nosmoke')) createFarmSmoke(scene, farm.FARMHOUSE_SMOKE_AT, { reducedMotion: true, dusk: query.has('dusk') });
+  if (id === 'farm' && !query.has('novane')) createFarmVane(scene, farm.BARN_AT, { reducedMotion: true }); // ?novane: the picture without it
   let farmT = 0;
   window.__farmStep = (seconds = 0, spec = {}) => {
     const cow = spec.on ? farmAnimals.sim.cows.find((c) => c.id === spec.on) : null;

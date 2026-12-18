@@ -23,7 +23,7 @@ describe('phonehud.css', () => {
   });
   it('keeps the skill card\'s kicker and feat for a screen reader: it undoes the display:none of style.css, and hides them from the eye only', () => {
     const style = readFileSync(new URL('../src/style.css', import.meta.url), 'utf8');
-    expect(style).toContain('.skill-unlock-kicker, .skill-unlock-feat { display: none; }'); // the narrow-window rule, which a phone gets too
+    expect(style).toContain('html:not(.phone) .skill-unlock-kicker, html:not(.phone) .skill-unlock-feat { display: none; }'); // the narrow-window rule, which a phone gets too
     const mine = /html\.phone \.skill-unlock-kicker, html\.phone \.skill-unlock-feat \{([^}]*)\}/.exec(css)?.[1] ?? '';
     expect(mine).toMatch(/(?:^|;)\s*display: block\b/); // (display:none drops a box from the accessibility tree)
     expect(mine).toMatch(/position: absolute[^}]*clip-path: inset\(50%\)/);

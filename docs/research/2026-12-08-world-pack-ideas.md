@@ -1,5 +1,7 @@
 # A world pack: 10 new world ideas, ranked (research)
 
+Status (2026-12-18): a 12-08 snapshot. Since then: Venice (the Lagoon Lanes idea) is on the map; Lake and Fen (ideas 2 and 3 folded together), Bonebrook, Harvest Hollow, Sunset Savanna, Dune Oasis and Aurora Ice Bay are built behind dev switches; Skyreach is a prototype; Tinytown is designed only. The "22 places" below is now 23 on the map. See `docs/reviews/2026-12-18-world-pack-ideas.md`.
+
 Status: research and design proposal, 2026-12-08. Docs only: no game code changed, nothing built or watched in play. Based on
 `origin/main` at `8287ca1d`. Players: two children. Effort figures are my estimates in builder-days (one builder, Sonnet, with
 review), calibrated by eye against how big the Snowville, Treehouse and Jungle plans were; they are not measured. Purchase-policy

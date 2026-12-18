@@ -22,7 +22,7 @@ import { birthdayTune } from './birthdaysong.js';
 import { createAlbum } from './album.js';
 import { askToKeepSaves } from './savekeep.js';
 import { createSettings } from './settings.js';
-import { startProfile, markTouch } from './profile.js'; import { startPhoneSheet } from './ui/phonesheetload.js';
+import { startProfile, markTouch } from './profile.js'; import { startPhoneSheet } from './ui/phonesheetload.js'; import { tourOn } from './tourflag.js';
 import { tvWanted } from './tvseam.js';
 import { coop, coopMode } from './coopseam.js'; import { splitMode } from './splitflag.js';
 import { createBlockList } from './blocklist.js';
@@ -58,10 +58,23 @@ import { createTvWiring } from './boot/tvwiring.js';
 import { createCatVoice, attachResize, attachBusHaptics } from './boot/wiring.js';
 import { createFrameLoop } from './boot/frameloop.js';
 import { createSound } from './boot/sound.js';
+import { setupThemeStart, cancelThemeCue } from './boot/theme-start.js';
 import { createControls } from './boot/controls.js';
 import { createSystems } from './boot/systems.js';
 import { createLifecycle } from './boot/lifecycle.js';
 import { createGuidance } from './boot/guidance.js';
+import { requestReplay } from './scenesflag.js';
+
+// Start from home (cut scenes, slice 2): a plain Start walks as it always did; a 'Watch again' (the journal) asks for its scene once and
+// walks to that scene's place (the walk takes the request: placestory/hook.js startPlaceStory).
+/** @param {{ duskMode?: boolean, watch?: string } | undefined} opts @param {(o: { duskMode?: boolean }) => unknown} plain @param {(o: { duskMode: boolean, areaOverride: string }) => unknown} walk */
+const startFromHome = (opts, plain, walk) => {
+  cancelThemeCue();
+  if (!opts?.watch) return plain(opts ?? {});
+  const place = opts.watch.slice(0, opts.watch.lastIndexOf('-')); // the scene id is <place>-<open|end>
+  requestReplay(place, opts.watch);
+  return walk({ duskMode: false, areaOverride: place });
+};
 
 // Uncaught errors and rejections anywhere in the page go into the small
 // diagnostics record (src/diagnostics.js) the perf readout shows a grown-up.
@@ -126,6 +139,17 @@ if (!renderer) {
     '<div class="pause-card"><p>Sorry — your browser could not start WebGL, which Whisker Walk needs. Try updating your browser or enabling hardware acceleration.</p></div>';
 } else {
   startAfterFamily({ hasKey: hasFamilyKey(storage), restore: family.restore, init, late: () => wordsChanged(), waitMs: FAMILY_WAIT_MS });
+}
+
+/**
+ * The URL-switched test seams, loaded only when asked for: `?soak=1` (soakseam.js) and
+ * `?playtest=1` (playtestseam.js, the play-test harness: scripts/playtest/, docs/playtest.md).
+ * @param {Parameters<typeof import('./soakseam.js').install>[0]} soak
+ * @param {Parameters<typeof import('./playtestseam.js').install>[0]} playtest
+ */
+function installTestSeams(soak, playtest) {
+  if (/[?&]soak=1\b/.test(location.search)) import('./soakseam.js').then((m) => m.install(soak));
+  if (/[?&]playtest=1\b/.test(location.search) && '__ptClock' in window) import('./playtestseam.js').then((m) => m.install(playtest));
 }
 
 function init() {
@@ -243,7 +267,8 @@ function init() {
   const hud = createHud();
   const audio = createAudio();
   // Generative lofi music and the sampled pet voices (src/boot/sound.js).
-  const { music, samples } = createSound({ audio });
+  const { music, samples } = createSound({ audio, initialMusicVolume: settings.get('musicVolume'), initialMuted: settings.get('muted') });
+  if (/[?&]theme=1/.test(location.search)) setupThemeStart({ audio });
   // Camera zoom, the touch buttons and the game controller (src/boot/controls.js).
   const { zoomBy, buttonUses, touchUI, gamepad } = createControls({
     settings, player, hud, storage, overlay, getSession: () => session, getDenShop: () => denShop, getHomebase: () => homebase,
@@ -310,7 +335,7 @@ function init() {
   const clock = new THREE.Timer(); // not connect()ed: the frame clamp already covers a hidden tab, as it did with THREE.Clock
 
   const sessionStore = createSessionStore(); let session = /** @type {import('./types/session.js').WalkSession | null} */ (null); sessionStore.onChange((next) => { session = /** @type {typeof session} */ (next); }); // the store is the one writer; `session` mirrors it for the direct reads below
-  if (/[?&]soak=1\b/.test(location.search)) import('./soakseam.js').then((m) => m.install({ renderer, getSession: sessionStore.get, diagnostics, getRung: () => qualityAdapter.status?.rung }));
+  installTestSeams({ renderer, getSession: sessionStore.get, diagnostics, getRung: () => qualityAdapter.status?.rung }, { audio, player, getSession: sessionStore.get });
   // Development server only (import.meta.env.DEV is false in every build, so
   // this line is not in one): a handle for checking a walk by script from the
   // browser's console. Nothing in the game reads it.
@@ -350,7 +375,7 @@ function init() {
   const homebaseCloud = createHomebaseCloud({ MP, pid, getCloud, getPsecret, onlineAllowed: togetherAllowed, pushProfileNow, blockList });
   // "Delete my online data" on the Cloud save sheet (src/game/onlinedelete.js).
   const onlineDelete = createOnlineDelete({ MP, pid, getCloud: openCloud, getPsecret, sync, progression });
-  const homebase = createHomeBase({ players: PLAYER_BOOT.ok && RAW_STORAGE ? { raw: RAW_STORAGE, saveKey: SAVE_KEY } : null, progression, album, onStartWalk: beginWalkFromHomebase, rooms, sync, onlineDelete, cloud: homebaseCloud, settings, onSettingsChange: applySettings, onTvChange: (on) => tvLoader.apply(on), onVisitDen: beginDenWalk, onOpenDen: (o) => denShop.openHome(o), colonySync, myId: pid, toast: cloudToast, onCelebrate: () => { audio.unlockFanfare(); themeCue('hook'); }, onBirthdaySong: () => audio.playTune(birthdayTune(), settings.get('musicVolume')), onAudioWake: () => { const c = audio.getContext(); if (c.state === 'suspended') c.resume?.()?.catch?.(() => {}); themeCue('menu'); }, onCardsClosed: () => showColonyNews([]), onMapSound: (k) => { if (k === 'dice') { audio.tick(); for (const [ms, v] of [[110, 0.8], [230, 0.6]]) setTimeout(() => audio.tick(v), ms); setTimeout(() => audio.landThump(), 560); } }, haptics: haptics.available, nearby, getIsTouch: () => isTouch, family: { tryCode: tryFamilyCode }, onWordsChange: () => wordsChanged() });
+  const homebase = createHomeBase({ players: PLAYER_BOOT.ok && RAW_STORAGE ? { raw: RAW_STORAGE, saveKey: SAVE_KEY } : null, progression, album, onStartWalk: (/** @type {{ duskMode?: boolean, watch?: string } | undefined} */ opts) => startFromHome(opts, beginWalkFromHomebase, startWalkWhenReady), rooms, sync, onlineDelete, cloud: homebaseCloud, settings, onSettingsChange: applySettings, onTvChange: (on) => tvLoader.apply(on), onVisitDen: beginDenWalk, onOpenDen: (o) => denShop.openHome(o), colonySync, myId: pid, toast: cloudToast, onCelebrate: () => { audio.unlockFanfare(); themeCue('hook'); }, onBirthdaySong: () => audio.playTune(birthdayTune(), settings.get('musicVolume')), onAudioWake: () => { const c = audio.getContext(); if (c.state === 'suspended') c.resume?.()?.catch?.(() => {}); themeCue('menu'); }, onCardsClosed: () => showColonyNews([]), onMapSound: (k) => { if (k === 'dice') { audio.tick(); for (const [ms, v] of [[110, 0.8], [230, 0.6]]) setTimeout(() => audio.tick(v), ms); setTimeout(() => audio.landThump(), 560); } else if (k === 'chime') audio.chime(); }, haptics: haptics.available, nearby, getIsTouch: () => isTouch, family: { tryCode: tryFamilyCode }, onWordsChange: () => wordsChanged() });
   // Visit milestones: count this open before show(), so the header badge has
   // the number. A milestone's celebration comes before every other card; the
   // farewell and the news follow once it closes. A plain visit shows the
@@ -386,6 +411,7 @@ function init() {
     getCrossing: () => crossing, getFindCard: () => findCard,
   });
 
+  if (tourOn()) import('./tour/index.js').then((m) => m.install({ getSession: sessionStore.get, startWalkWhenReady, endWalk, getPendingRoom, reduced: () => !!settings.get('reducedMotion'), toast: (t) => hud.toast(t), engaged: () => player.engaged, pause: () => handleTouchAction('pause'), wakeSound: () => audio.getContext() })).catch((err) => note('ui', err)); // Juniper's tour balloon (?tour=1)
   attachResize({ camera, renderer, composerRig });
   attachBusHaptics({ haptics, progression, log, getSession: () => session });
   function resumeWalk() {

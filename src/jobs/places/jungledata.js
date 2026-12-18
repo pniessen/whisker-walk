@@ -23,7 +23,7 @@ export const CHICK_PATH = Object.freeze([
 ]);
 export const CHICK_END = CHICK_PATH[CHICK_PATH.length - 1];
 export const CHICK_SPEED = 1.9;
-export const CHICK_SCALE = 1.4; // times the item's own mesh (itemmeshes.js parrotchick: about 0.45 m): the chick that hops is the chick she picks up, a little bigger so it reads across the grove
+export const CHICK_SCALE = 1.75; // times the item's own mesh (itemmeshes.js parrotchick: about 0.45 m): the chick that hops is the chick she picks up, larger so it reads from the way in
 export const HOP_LEN = 0.5; // m of ground per hop
 export const LISTEN_WHERE = Object.freeze({ x: -19.5, z: 5.5, r: 4.5 }); // in the grove's east side, the chick within 5 m
 export const FOLLOW_WHERE = Object.freeze({ x: CHICK_END.x, z: CHICK_END.z, r: 2.2 });
@@ -31,8 +31,8 @@ export const FOLLOW_RETRY = P(-14, 5);
 export const GRAB_WHERE = Object.freeze({ x: CHICK_END.x, z: CHICK_END.z, r: 1.6 });
 
 // THE NEST: a bowl of twigs on the low branch, a metre in from its outer end. She delivers standing on the branch (the perch, 1.0 m over the hill).
-export const PERCH = P3(26, BRANCH_Y, -26.5);
-export const NEST_AT = P3(26.55, BRANCH_Y + 0.02, -27.05);
+export const PERCH = P3(26, BRANCH_Y, -26);
+export const NEST_AT = P3(26.7, BRANCH_Y + 0.02, -26.7);
 export const NEST_WHERE = Object.freeze({ x: PERCH.x, z: PERCH.z, r: 1.3, y: BRANCH_Y });
 export const NEST_TREE = P(28.3, -28.3);
 export const PARROT_PERCH = P3(NEST_AT.x + 0.8, BRANCH_Y + 0.35, NEST_AT.z - 0.7); // where the guide lands, on the trunk side of the nest, calling (the cat stands on the other side, at PERCH)

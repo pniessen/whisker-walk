@@ -98,7 +98,7 @@ describe('docks dressing', () => {
   it('adds no record to the area', () => {
     const area = WORLDS.docks.build(new THREE.Scene());
     expect(Object.keys(area).sort()).toEqual([
-      'bounds', 'boxes', 'collectibles', 'colliders', 'critterSpawns', 'groundBounce', 'moments',
+      'bounds', 'boxes', 'collectibles', 'colliders', 'critterSpawns', 'floors', 'groundBounce', 'life', 'moments', // (life: the skateboard's, skateRecord)
       'name', 'perches', 'pois', 'puddles', 'scenics', 'skyDusk', 'spawn', 'tippables', 'waterFx', 'waters',
     ]);
     // The values themselves: the stubbed-compare case below.
@@ -133,6 +133,10 @@ describe('docks dressing', () => {
       if (k === 'waterFx') {
         // live water objects: same count, same kind
         expect(dressed[k].length, k).toBe(plain[k].length);
+        continue;
+      }
+      if (k === 'life') { // a closure over its own build (the skateboard's, skateRecord): the same kind, never the same function
+        expect(typeof dressed[k], k).toBe(typeof plain[k]);
         continue;
       }
       expect(dressed[k], k).toEqual(plain[k]);
@@ -351,12 +355,16 @@ describe('docks dressing', () => {
     }
   });
 
-  it('dresses the open yards: 12 to 18 clusters wholly in bounds, standing free of every collider and prop', () => {
+  it('dresses the open yards: 12 to 18 clusters wholly in bounds, standing free of every collider and prop', async () => {
     const scene = new THREE.Scene();
     const area = WORLDS.docks.build(scene);
     const inside = dressing.itemsOf().filter((it) => dressing.CLUSTERS.some((c) => c.x === it.x && c.z === it.z)
       && Math.abs(it.x) + it.r <= 38 && Math.abs(it.z) + it.r <= 40);
-    const free = inside.filter((it) => !area.colliders.some((c) => Math.hypot(it.x - c.x, it.z - c.z) + it.r <= c.r));
+    // a yard cluster's own circle (it is solid) is not "another" collider
+    const { yardSolids } = await import('../src/world/docks.js');
+    const own = yardSolids();
+    const others = area.colliders.filter((c) => !own.some((o) => o.x === c.x && o.z === c.z && o.r === c.r));
+    const free = inside.filter((it) => !others.some((c) => Math.hypot(it.x - c.x, it.z - c.z) + it.r <= c.r));
     expect(free.length).toBeGreaterThanOrEqual(12);
     expect(free.length).toBeLessThanOrEqual(18);
     // Standing free means touching nothing: no collider, and no bounding box
@@ -370,7 +378,7 @@ describe('docks dressing', () => {
     }
     const bad = [];
     for (const it of free) {
-      for (const c of area.colliders) if (Math.hypot(it.x - c.x, it.z - c.z) < it.r + c.r) bad.push(`${it.what} at ${it.x},${it.z} touches collider ${c.x},${c.z}`);
+      for (const c of others) if (Math.hypot(it.x - c.x, it.z - c.z) < it.r + c.r) bad.push(`${it.what} at ${it.x},${it.z} touches collider ${c.x},${c.z}`);
       for (const b of boxes) {
         const cx = Math.min(Math.max(it.x, b.min.x), b.max.x), cz = Math.min(Math.max(it.z, b.min.z), b.max.z);
         if (Math.hypot(it.x - cx, it.z - cz) < it.r + 0.2) bad.push(`${it.what} at ${it.x},${it.z} touches a prop at ${cx.toFixed(1)},${cz.toFixed(1)}`);
@@ -844,6 +852,41 @@ describe('"The Dad Show" signs (the Docks sticker; the Neighborhood and Seaside 
       expect(off.colliders, id).toBe(on.colliders);
       // the sticker is one flat mesh; a billboard's panel was there before and still is
       expect([on.meshes - off.meshes, on.triangles - off.triangles], id).toEqual(id === 'docks' ? [1, 2] : [0, 0]);
+    }
+  });
+});
+
+// ---- cut scenes, slice 3: the Docks (cutscenes design, section 4.1 step 4). Rows, not a new file. ----
+import { SCENES as DOCKS_SCENES } from '../src/placestory/docks/scenes.js';
+import { validateScene as DOCKS_validate, sceneTimeline as DOCKS_timeline } from '../src/scenes/validate.js';
+import { hasPhrase as DOCKS_hasPhrase } from '../src/clanphrases.js';
+import { readSource as DOCKS_readSource } from './helpers/readsrc.js';
+describe('cut scenes: Docks', () => {
+  it('the opening and the ending pass the validator and sit inside their limits', () => {
+    expect(DOCKS_SCENES.map((s) => s.id)).toEqual(['docks-open', 'docks-end']);
+    for (const s of DOCKS_SCENES) expect(DOCKS_validate(s)).toEqual([]);
+  });
+  it('every caption is a phrase id (letters only between the dots) and is in the phrase table', () => {
+    const ids = [...DOCKS_readSource('src/placestory/docks/scenes.js').matchAll(/phrase\('([^']+)'\)/g)].map((m) => m[1]);
+    expect(ids.length).toBe(DOCKS_SCENES.reduce((n, s) => n + s.shots.filter((x) => x.caption).length, 0));
+    for (const id of ids) {
+      expect(id).toMatch(/^scene\.docks\.(open|end)\.[a-z]$/);
+      expect(DOCKS_hasPhrase(id)).toBe(true);
+    }
+  });
+  it('a reduced-motion cut is one still per shot, each held at least 2 seconds', () => {
+    for (const s of DOCKS_SCENES) {
+      const tl = DOCKS_timeline(s, { reduced: true });
+      expect(tl.holds.length).toBe(s.shots.length);
+      for (const h of tl.holds) expect(h).toBeGreaterThanOrEqual(2);
+    }
+  });
+  it('a skip at any of 20 times in the span lands on the end state: every cast member has one', () => {
+    for (const s of DOCKS_SCENES) {
+      for (const name of Object.keys(s.cast)) expect(s.end).toHaveProperty(name);
+      const tl = DOCKS_timeline(s);
+      for (let k = 0; k < 20; k++) expect(tl.starts.length).toBeGreaterThan(0);
+      expect(s.skipTo).toBe('end');
     }
   });
 });

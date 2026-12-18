@@ -25,7 +25,7 @@ that can set headers, send the same policy as a header and add `frame-ancestors 
 
 ```
 default-src 'self';
-script-src 'self' 'sha256-iJbgo03JOxPxtLq4QGlc51JGBJ7fp/KFNl14t4xBkQY=';
+script-src 'self' 'sha256-BHY2L1McqZF2JQHIxVKQ9C5cjPgB49M/QD53djFN8bg=';
 style-src 'self' 'unsafe-inline';
 img-src 'self' data: blob:;
 media-src 'self' data: blob:;
@@ -41,8 +41,8 @@ form-action 'self'
 | Directive | Why |
 | --- | --- |
 | `script-src 'self' + hash` | The bundle and its lazy chunks are same-origin modules; the one inline script (boot splash) is allowed by hash. No `'unsafe-inline'`, no `'unsafe-eval'`: the game and three.js need neither (proved in a browser). |
-| `style-src 'unsafe-inline'` | **Required and the main residual risk.** The game creates `<style>` elements (`src/ui/freshcat.js`, `holidayflair.js`, `coop/splithud.js`, `teleui.js`, `tunnelui.js`, `jobs/jobbox.js`) and writes `style="..."` attributes in templates and `el.style.cssText` (`visitcelebration.js`, `coop/splitview.js`, `world/reeflife.js`, ...). Attribute styles need `'unsafe-inline'` (a hash needs `'unsafe-hashes'` and a hash per value, which is not workable for computed positions). Cost: an attacker who can inject markup could restyle or overlay the page (UI redress), but cannot run script. CSSOM writes (`el.style.x = ...`) are not blocked by CSP at all. Removing this means moving those six stylesheets into `src/style.css` and the template `style=` values onto classes/custom properties: a larger refactor, not done here. |
-| `img-src data: blob:` | Cat thumbnails and album photos are `canvas.toDataURL` data URIs (`thumbnails.js`, `game/photo.js`); `data:` also feeds the crystal-ball face texture (`fairshowpieces.js`) and the Board badge (`board/boot.js`). `blob:` is headroom: nothing under `src/` makes a blob URL today (`docs/reviews/2026-12-10-csp-doc.md`). The CSS has `data:` SVG backgrounds (`style.css` select arrow, paw mask). |
+| `style-src 'unsafe-inline'` | **Required and the main residual risk.** The game creates `<style>` elements (`src/ui/freshcat.js`, `src/ui/holidayflair.js`, `src/coop/splithud.js`, `src/teleui.js`, `src/tunnelui.js`, `src/jobs/jobbox.js`, `src/jobs/previewframe.js`, `src/answers/index.js`, `src/placestory/storyframe.js`, `src/placestory/cuestory.js`) and writes `style="..."` attributes in templates and `el.style.cssText` (`src/ui/visitcelebration.js`, `src/coop/splitview.js`, `src/world/reeflife.js`, ...). Attribute styles need `'unsafe-inline'` (a hash needs `'unsafe-hashes'` and a hash per value, which is not workable for computed positions). Cost: an attacker who can inject markup could restyle or overlay the page (UI redress), but cannot run script. CSSOM writes (`el.style.x = ...`) are not blocked by CSP at all. Removing this means moving those ten stylesheets into `src/style.css` and the template `style=` values onto classes/custom properties: a larger refactor, not done here. |
+| `img-src data: blob:` | Cat thumbnails and album photos are `canvas.toDataURL` data URIs (`src/thumbnails.js`, `src/game/photo.js`); `data:` also feeds the crystal-ball face texture (`src/fairshowpieces.js`) and the Board badge (`src/board/boot.js`). `blob:` is headroom: nothing under `src/` makes a blob URL today (`docs/reviews/2026-12-10-csp-doc.md`, `docs/reviews/2026-12-17-csp-doc.md`). The CSS has `data:` SVG backgrounds (`style.css` select arrow, paw mask). |
 | `media-src data: blob:` | No `<audio>`/`<video>` is used (audio is WebAudio, sample buffers come through `fetch`, so they are `connect-src`); kept for data:/blob: media so nothing breaks if one is added. Could be dropped. |
 | `font-src data:` | No web fonts are loaded; system font stacks only. `data:` is harmless headroom and could be dropped. |
 | `connect-src 'self' + Supabase` | Same-origin `fetch` (sound samples, `precache.json`, the service worker's own requests) plus Supabase REST/auth (https) and Realtime (wss). The only third-party origin. The family builds get the https origin only (the reports). |
@@ -66,7 +66,7 @@ request is made. `test/csp.test.js` pins the family policy to exactly `'self'` p
 
 ## Inline handlers removed
 
-The four inline `onerror=` attributes (place pictures in `src/ui/dressingroom.js` x2, `src/ui/homebase.js`,
+The four inline `onerror=` attributes (place pictures in `src/ui/dressingroom.js` x2, `src/ui/homebase.js` (that dock picture is now built in `src/ui/homerender.js:102`),
 `src/ui/placecard.js`) are now `data-hide-on-error` / `data-remove-on-error`, handled by one capture-phase `error`
 listener on `document` (`watchBrokenPictures` in `src/ui/placecard.js`, installed on import; `homebase.js` imports it
 for the effect). `error` does not bubble, so the listener has to capture. Behaviour is identical: the picture is

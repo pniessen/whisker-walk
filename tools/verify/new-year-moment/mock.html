@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>New Year moment: mock-ups (design only)</title>
+<!-- Mock-ups for docs/superpowers/specs/2026-12-11-new-year-moment-design.md. A copy of tools/verify/verify-holiday-flair.html: the REAL
+     src/ui/holidayflair.js draws the home (strip, badge, greeting); the New Year line and the sparkle below are stand-ins written in this page
+     (nothing under src/ changes). Pass ?shot=<holiday>-<day>[-<form>]: holiday is winter | hanukkah (night 8) | kwanzaa (a stand-in: not built),
+     day is eve | day | sparkle | none, form is home (default) | phone | still (reduced motion: the sparkle is a still line).
+     Contract for scripts/record-page.mjs: window.__ready is true after the first frame; window.__shot(name) returns name once drawn. -->
+<style>
+  html, body { margin: 0; height: 100%; background: #1c2431; }
+  .ny-pill { position: absolute; top: 44px; left: 12px; z-index: 1; margin: 0; padding: 3px 10px; border-radius: 999px; background: var(--hud); color: #fff;
+    font-size: 13px; font-weight: 600; line-height: 1.3; white-space: nowrap; pointer-events: none; border: 1px solid #f2c14e66; }
+  .ny-pill.ny-only { top: 10px; }
+  html.phone .ny-pill { max-width: calc(100% - 24px); overflow: hidden; text-overflow: ellipsis; }
+  .ny-spark { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 2; }
+  .ny-spark i { position: absolute; bottom: -8px; width: 5px; height: 5px; border-radius: 50%; background: #fff6d6; box-shadow: 0 0 6px 2px #f2c14e88; opacity: 0; animation: ny-rise 4s ease-out 1 forwards paused; }
+  html.hf-still .ny-spark { display: none; }
+  @keyframes ny-rise { 0% { opacity: 0; transform: translateY(0); } 25% { opacity: .9; } 100% { opacity: 0; transform: translateY(-260px); } }
+</style>
+</head>
+<body>
+<div id="homebase"></div>
+<script type="module">
+  import '/src/style.css';
+  import { mountFlair } from '/src/ui/holidayflair.js';
+  import { setHolidayOverride } from '/src/holidays.js';
+
+  const HOME = `<div class="dr dr-view-home" id="dr"><header class="dr-top"><h1 class="dr-title">🐾 Whisker Walk 2 · <span class="dr-edition">Clan</span></h1>
+    <div class="hb-pill hb-points">🐾 142</div><div class="hb-pill hb-rank">🏆 Warrior</div><div class="hb-pill dr-visit">🐾 Visit 23</div>
+    <button class="hb-menu-btn" aria-label="Menu"><span aria-hidden="true">☰</span><span class="hb-menu-word"> Menu</span></button></header>
+    <section class="dr-hero"><div class="dr-stage" id="dr-stage"><div class="dr-hero-text"><div class="dr-hero-name">Mittens</div><div class="dr-hero-blurb">A fluffy ginger tabby.</div><div class="dr-hero-rank">Warrior</div></div></div></section>
+    <footer class="dr-dock"><button id="btn-start" class="start">Start the walk</button></footer></div>`;
+  const LINES = { eve: 'Almost a new year! Happy walking.', day: 'Happy New Year! Here’s to a year of walks.' };
+
+  function shot(name) {
+    const [holiday, day = 'none', form = 'home'] = name.split('-');
+    const html = document.documentElement;
+    html.classList.remove('phone', 'hf-still');
+    if (form === 'phone') html.classList.add('phone');
+    setHolidayOverride({ holiday: holiday === 'kwanzaa' ? 'winter' : holiday, night: holiday === 'hanukkah' ? 8 : null });
+    const host = document.getElementById('homebase');
+    host.innerHTML = HOME;
+    mountFlair(host, { pick: 'auto', reduced: form === 'still' });
+    const stage = host.querySelector('#dr-stage');
+    const greet = stage.querySelector('.hf-greet');
+    if (holiday === 'kwanzaa') greet.textContent = 'Happy Kwanzaa! Tonight is night 7. (stand-in: Kwanzaa is designed, not built)';
+    if (day !== 'none') {
+      const p = document.createElement('p');
+      p.className = 'ny-pill';
+      p.textContent = LINES[day === 'sparkle' ? 'day' : day];
+      if (holiday === 'winter') { greet.remove(); p.classList.add('ny-only'); } // Winter Lights home: the line takes the umbrella greeting's place
+      stage.appendChild(p);
+    }
+    if (day === 'sparkle' && form !== 'still') {
+      const s = document.createElement('div');
+      s.className = 'ny-spark';
+      for (let i = 0; i < 18; i++) {
+        const e = document.createElement('i');
+        e.style.left = `${5 + i * 5.2}%`;
+        e.style.animationDelay = `${-1.4 - (i % 5) * 0.4}s`; // frozen mid-rise for the picture
+        e.style.height = e.style.width = `${3 + (i % 3)}px`;
+        s.appendChild(e);
+      }
+      stage.appendChild(s);
+    }
+    return name;
+  }
+  window.__shot = shot;
+  window.__ready = false;
+  shot(new URLSearchParams(location.search).get('shot') ?? 'winter-eve');
+  requestAnimationFrame(() => requestAnimationFrame(() => { window.__ready = true; }));
+</script>
+</body>
+</html>

@@ -1,10 +1,10 @@
 # Strictness plan (P3-14): what each stricter TypeScript flag costs
 
-> **Status, 2026-12-10:** `strictNullChecks` and the seven cheap flags of section 2 are on in `jsconfig.json`; `npm run typecheck` is at
-> zero errors (baseline `{}`). `noImplicitAny` is under way (section 9): 11,972 errors in 619 files today, ratcheted by `npm run typecheck:nia`
+> **Status, 2026-12-17:** `strictNullChecks` and the seven cheap flags of section 2 are on in `jsconfig.json`; `npm run typecheck` is at
+> zero errors (baseline `{}`). `noImplicitAny` is under way (section 9): 8,892 errors in 509 files today, ratcheted by `npm run typecheck:nia`
 > in CI. Not on: `noImplicitAny` itself, `exactOptionalPropertyTypes`, `noUncheckedIndexedAccess`. Sections 1-8 and the step results in
 > section 9 are dated measurements and plans, not today's numbers. The per-file `strictnull` guard was retired on 2026-12-01.
-> Per section: [reviews/2026-12-10-typing-docs.md](reviews/2026-12-10-typing-docs.md).
+> Per section: [reviews/2026-12-10-typing-docs.md](reviews/2026-12-10-typing-docs.md), [reviews/2026-12-17-strictness-plan-doc.md](reviews/2026-12-17-strictness-plan-doc.md).
 
 
 Measured on the tree as it stands (1,100 `.js` files under `src/`, 190 errors in 54 files in

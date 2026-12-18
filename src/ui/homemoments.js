@@ -208,7 +208,7 @@ export function createHomeMoments(ctx) {
       const shownOk = celebration.show(milestone, {
         petName: activeCat(progression.state).name || '',
         anchor: () => heroStage()?.getBoundingClientRect?.(),
-        thumb: S.thumbs?.accessories?.[milestone.prize?.id],
+        thumb: S.thumbs?.accessories?.[/** @type {string} */ (milestone.prize?.id)],
       });
       if (shownOk) {
         // The "next thing" line now says there is a present to open.

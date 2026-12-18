@@ -212,6 +212,7 @@ describe('legs fold at the joints (Task 5)', () => {
       const cat = make(v.name, v.simple);
       for (const state of ALL_STATES) {
         const p = pokes(pose(cat, state), state);
+        expect(p.hit, `${label(v)} ${state} torso hits of ${p.tested}`).toBeGreaterThan(p.tested / 2);
         expect(p.folded, `${label(v)} ${state} folded`).toBeLessThanOrEqual(foldedAllowed(v.name, state));
         expect(p.standing, `${label(v)} ${state} standing`).toBeLessThanOrEqual(allowed(v.name, state));
       }
@@ -225,11 +226,13 @@ describe('legs fold at the joints (Task 5)', () => {
       for (let t = 0; t <= 3; t += 0.3) {
         for (const [state, speed, key] of [['follow', 1.5, 'walk'], ['stalk', 1.5, 'stalk']]) {
           const p = pokes(pose(cat, state, t, speed), state);
+          expect(p.hit, `${name} ${key} t ${t} torso hits of ${p.tested}`).toBeGreaterThan(p.tested / 2);
           expect(p.folded, `${name} ${key} t ${t} folded`).toBeLessThanOrEqual(foldedAllowed(name, state));
           expect(p.standing, `${name} ${key} t ${t} standing`).toBeLessThanOrEqual(allowed(name, key));
         }
         for (const state of ['swipe', 'backUp', 'pinning', 'pounce', 'flinch', 'rearUp', 'cross', 'pinned', 'roll']) {
           const p = pokes(pose(cat, state, t), state);
+          expect(p.hit, `${name} ${state} t ${t} torso hits of ${p.tested}`).toBeGreaterThan(p.tested / 2);
           expect(p.folded, `${name} ${state} t ${t} folded`).toBeLessThanOrEqual(foldedAllowed(name, state));
           expect(p.standing, `${name} ${state} t ${t} standing`).toBeLessThanOrEqual(allowed(name, state));
         }
@@ -262,7 +265,9 @@ describe('legs fold at the joints (Task 5)', () => {
         const period = (2 * Math.PI) / (4.5 + speed * 1.4); // walkGait's stride
         for (let k = 0; k < 16; k++) {
           pose(cat, 'stalk', (k / 16) * period, speed);
-          worst = Math.max(worst, pokes(cat, 'stalk', { reach: 0.005 }).folded);
+          const p = pokes(cat, 'stalk', { reach: 0.005 });
+          expect(p.hit, `${name} stalk speed ${speed} k ${k} torso hits of ${p.tested}`).toBeGreaterThan(p.tested / 2);
+          worst = Math.max(worst, p.folded);
           legs.forEach((leg, i) => {
             expect(Math.abs(leg.rotation.x), `${name} stalk speed ${speed} leg ${i} swing`).toBeLessThanOrEqual(0.6 * STALK_SWING + 1e-9);
             const z = leg.userData.paw.getWorldPosition(_v).z;
