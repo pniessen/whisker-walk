@@ -47,6 +47,9 @@ const { loadJungleStages } = await import('../src/world/junglestages.js');
 await loadJungleStages(); // stage b's drawing (the banana plant, the low branch, the canopy walk, the sloth's tree, the orchid, the supper's lanterns) is part of the Jungle's build from milestone J5
 const { build: buildJungle } = await import('../src/world/jungle.js');
 const { build: buildSavanna } = await import('../src/world/savanna.js'); // Sunset Savanna slice 1 (?savanna=1): no stage drawing yet
+const { loadHollowStages } = await import('../src/world/hollowstages.js');
+await loadHollowStages(); // the orchard, patch, scarecrow, burrow and leaf piles (stage b) are part of the Hollow's build
+const { build: buildHollow } = await import('../src/world/hollow.js');
 const { HOUSE_LEVELS } = await import('../src/world/houseplan.js');
 const { measureHouse } = await import('./helpers/housebudget.js');
 const { mergeStaticProps } = await import('../src/render/mergeprops.js');
@@ -452,6 +455,7 @@ const AREA_BUILDERS = {
   snowville: buildSnowville,
   dunes: buildDunes,
   savanna: buildSavanna,
+  hollow: buildHollow,
   granite: buildGranite,
   greatwall: buildGreatwall,
 };
