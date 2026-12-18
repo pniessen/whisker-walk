@@ -20,6 +20,7 @@ import { gaitBob, trotShare } from './gait.js';
 import { giveLeg, giveLift } from './landgive.js';
 import { rnd, seedOf } from './idlelife.js';
 import { SALTS } from './salts.js';
+import { oldCatOn } from '../oldcatflag.js';
 
 export const CLIMB = Object.freeze({
   reach: 0.2, push: 0.14, // rad: the fore legs' extra swing forward, the hind legs' extra swing back (at the stride's end)
@@ -94,7 +95,10 @@ export function stairClimb(cat, dt, t, reducedMotion, pitch, speed) {
     else leg.rotation.x -= up * CLIMB.push * (reducedMotion ? 0.5 : sw < 0 ? -sw : 0); // the hind paw pushes off as it trails
   }
   const g = cat.userData.gaitClock;
-  if (!reducedMotion && g) body.position.y -= (1 - CLIMB.bob) * up * gaitBob(g.ph, trotShare(speed));
+  if (!reducedMotion && g) {
+    const isElder = cat.userData.elder === true && oldCatOn();
+    body.position.y -= (1 - CLIMB.bob) * up * gaitBob(g.ph, trotShare(speed, isElder), isElder);
+  }
   body.rotation.x += CLIMB.arch * up;
   head.rotation.x -= CLIMB.head * c.s;
   tail.rotation.x += CLIMB.tail * up;
