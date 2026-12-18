@@ -121,6 +121,36 @@ describe('people contract: figure', () => {
     expect(st).toHaveBeenCalledTimes(1);
   });
 
+  it('the Lighthouse keeper dress (people pass)', async () => {
+    const { KEEPER_DRESS } = await import('../src/jobs/places/lighthouseacts.js');
+    expect(Object.isFrozen(KEEPER_DRESS)).toBe(true);
+    expect(KEEPER_DRESS.glasses).toBe(true);
+    expect(KEEPER_DRESS.hairStyle).toBe('bob');
+    expect(KEEPER_DRESS.top.kind).toBe('cardigan');
+    expect(KEEPER_DRESS.hair).not.toBe(undefined);
+    expect(KEEPER_DRESS.top.color).not.toBe(undefined);
+  });
+
+  it('every field in KEEPER_DRESS is one the people builder accepts', async () => {
+    const { KEEPER_DRESS } = await import('../src/jobs/places/lighthouseacts.js');
+    const kit = createPeopleKit({ camera: makeCamera() });
+    const keeper = kit.buildSpot({ ...KEEPER_DRESS, x: 0, z: 0, kind: 'adult' });
+    expect(keeper.people.length).toBeGreaterThan(0);
+    keeper.people[0].dispose();
+    kit.dispose();
+  });
+
+  it('two builds with KEEPER_DRESS compare equal (deterministic)', async () => {
+    const { KEEPER_DRESS } = await import('../src/jobs/places/lighthouseacts.js');
+    const kit = createPeopleKit({ camera: makeCamera() });
+    const a = kit.buildSpot({ ...KEEPER_DRESS, x: 15.5, z: -22, kind: 'adult' });
+    const b = kit.buildSpot({ ...KEEPER_DRESS, x: 15.5, z: -22, kind: 'adult' });
+    expect(a.people[0].look).toEqual(b.people[0].look);
+    a.people[0].dispose();
+    b.people[0].dispose();
+    kit.dispose();
+  });
+
   it('an explicit kind decides the pair, not the spot hash', () => {
     const m = mat();
     const cases = [[adultSpot, 'child', 2], [childSpot, 'adult', 1], [childSpot, 'older', 1]];
