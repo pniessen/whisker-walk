@@ -174,16 +174,17 @@ export function createMinimap(hostEl, { areaId, layer, mode = 'north', onToggle,
   let slidCount = 0;
   const canvas = document.createElement('canvas');
   canvas.className = 'hud-map-disc';
-  // A tap flips the mode, so the label says what the next tap does (kept in
-  // step by setMode below). It stays role=img: the toggle is a pointer tap
-  // only, with no focus or key to press, so announcing a button would promise
-  // something a keyboard cannot do.
-  canvas.setAttribute('role', 'img');
+  // A tap or key press (Enter, Space) flips the mode. The map takes focus
+  // in the tab order but never calls focus() itself. The label says what the
+  // next tap or press does, and aria-pressed tracks the current mode.
+  canvas.setAttribute('role', 'button');
+  canvas.setAttribute('tabindex', '0');
   const label = (m) => {
     const tap = getIsTouch() ? 'Tap' : 'Click';
     return m === 'turn' ? `Map, turns with you. ${tap} to keep north up.` : `Map, north up. ${tap} to make it turn with you.`;
   };
   canvas.setAttribute('aria-label', label(mode === 'turn' ? 'turn' : 'north'));
+  canvas.setAttribute('aria-pressed', mode === 'turn' ? 'true' : 'false');
   // #hud is pointer-events: none; the map opts back in so it can be tapped.
   canvas.style.pointerEvents = 'auto';
   hostEl.insertBefore(canvas, hostEl.firstChild);
@@ -194,8 +195,8 @@ export function createMinimap(hostEl, { areaId, layer, mode = 'north', onToggle,
   let last = /** @type {{ cx: number, cz: number, heading: number, key: string, mode: string, size: number, ver: unknown } | null} */ (null); // what was painted: { cx, cz, heading, key, mode, size }
   let lastPaintAt = -Infinity;
 
-  // Taps flip the mode. Every pointer event stops here so the orbit drag and
-  // the joystick never see a touch that started on the map.
+  // Taps and Enter/Space flip the mode. Every pointer event stops here so the
+  // orbit drag and the joystick never see a touch that started on the map.
   let down = /** @type {{ x: number, y: number, t: number } | null} */ (null);
   const stop = (e) => e.stopPropagation();
   const onDown = (e) => {
@@ -211,9 +212,17 @@ export function createMinimap(hostEl, { areaId, layer, mode = 'north', onToggle,
     if (moved <= TAP_PX && quick) onToggle?.();
   };
   const onCancel = (e) => { e.stopPropagation(); down = null; };
+  const onKeyDown = (/** @type {any} */ e) => {
+    // @ts-ignore canvas.focused is for tests (FakeEl.focused); in real browser, implicit
+    if ((e.code === 'Space' || e.code === 'Enter') && (canvas.focused || canvas === document.activeElement)) {
+      e.preventDefault();
+      e.stopPropagation();
+      onToggle?.();
+    }
+  };
   const listeners = /** @type {any[][]} */ ([
     ['pointerdown', onDown], ['pointerup', onUp], ['pointercancel', onCancel],
-    ['pointermove', stop], ['mousedown', stop], ['click', stop],
+    ['pointermove', stop], ['mousedown', stop], ['click', stop], ['keydown', onKeyDown],
   ]);
   for (const [type, fn] of listeners) canvas.addEventListener(type, fn);
 
@@ -425,6 +434,7 @@ export function createMinimap(hostEl, { areaId, layer, mode = 'north', onToggle,
     setMode(next) {
       currentMode = next === 'turn' ? 'turn' : 'north';
       canvas.setAttribute('aria-label', label(currentMode));
+      canvas.setAttribute('aria-pressed', currentMode === 'turn' ? 'true' : 'false');
     },
     get mode() { return currentMode; },
     show() { canvas.classList.remove('hidden'); },
