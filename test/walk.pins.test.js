@@ -69,7 +69,7 @@ describe('walk and main.js wiring (source pins)', () => {
     }],
     ['the walk holds the errands while a story part is on, and the new-skill card while it is played', () => {
       expect(walk()).toContain('session.errands = storyHolds(areaId, state, roomSeed) ? null : jobs.errands(');
-      expect(walk()).toContain('createUnlockCelebration(document.body, { held: () => !!sessionStore.get()?.story?.busy() })');
+      expect(walk()).toContain('createUnlockCelebration(document.body, { held: () => !!sessionStore.get()?.story?.busy(), hudRoot: document.getElementById(\'hud\') })');
     }],
     ['the contact decals are built before the cat joins the scene, and hang on the session', () => {
       const w = walk();
