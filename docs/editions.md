@@ -10,11 +10,11 @@ Status: on | off | flag (off by default, behind a switch; ios/android have no ad
 
 | Edition | missing | flag-only | differs |
 |---|---|---|---|
-| web | 0 | 34 | 0 |
-| ios | 0 | 31 | 0 |
-| android | 0 | 31 | 0 |
-| board | 0 | 31 | 0 |
-| family | 0 | 34 | 0 |
+| web | 0 | 31 | 0 |
+| ios | 0 | 28 | 0 |
+| android | 0 | 28 | 0 |
+| board | 0 | 28 | 0 |
+| family | 0 | 31 | 0 |
 | swift | 56 | 0 | 4 |
 
 ## All entries
@@ -69,11 +69,11 @@ Status: on | off | flag (off by default, behind a switch; ios/android have no ad
 | world-map-table | ?table (on for the Board; ?table=1 elsewhere) | flag | flag | flag | on | flag | missing |
 | walk-around-map | ?map (on; ?map=old (or the Settings switch) gives the flat map, ?map=new turns it back on) | on | on | on | on | on | missing |
 | teleport-gates | ?gates ?suit (on; ?gates=0 turns it off; ?suit=space|dive previews a gate suit) | on | on | on | on | on | differs (the teleport swirl is browser CSS; swift has its own gateways without it) |
-| loading-screen-flat | ?splash (off; today's splash) | flag | flag | flag | flag | flag | missing |
+| loading-screen-flat | ?splash (on; 3D is the default; ?splash=flat forces Drawn for one page load; ?splash=off gives today's splash) | on | on | on | on | on | missing |
 | market-shops | ?shops (off) | flag | flag | flag | flag | flag | missing |
 | secret-tunnels | ?tunnels (off) | flag | flag | flag | flag | flag | missing |
-| loading-screen-choice | ?splash (off; today's splash) | flag | flag | flag | flag | flag | na |
-| splash-3d | ?splash (off) | flag | flag | flag | flag | flag | na |
+| loading-screen-choice | ?splash (on; 3D is the default without a stored choice; 3D falls back to Drawn if too slow or unavailable; ?splash=flat|3d|off forces one for a page load) | on | on | on | on | on | na |
+| splash-3d | ?splash (on; this is the default; ?splash=3d forces it, ?splash=flat forces Drawn, ?splash=off gives today's splash) | on | on | on | on | on | na |
 | feature-scenes | ?scenes (off; ?scenes=1 turns it on) | flag | flag | flag | flag | flag | missing |
 | monthly-events | ?monthly (off; ?monthly=1 turns it on, ?monthly=2027-02 pins a month) | flag | flag | flag | flag | flag | missing |
 | park-nestday | ?nestday (off; builders and playtests only) | flag | flag | flag | flag | flag | na |
