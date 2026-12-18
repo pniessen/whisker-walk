@@ -12,7 +12,7 @@
 //   190-192    round 8 (knead, paw-bat, sploot): moved: free numbers start at 300 (the knead is built, and takes no salt; the sploot's 300, 301 are built)
 //   190-192    kitten design (open PR): clashes with round 7's 190 and 191, so it must move too
 //   195        elder-cat design (open PR)
-//   240        round 6, chatter
+//   240        round 6, chatter (built: chatter)
 //   251        round 9, tail tap (250 is built: tailTap; 251 only if a second coin is needed)
 //   270, 280   snow paws design (open PR), cold paw and shiver (a drift channel would be the next number up)
 //   271        round 10 design (open PR): a drift channel for the cold paw would clash with it
@@ -68,6 +68,8 @@ export const SALTS = Object.freeze({
   headBunt: 325,
   // liplick.js: the coin for a meal's lick
   lick: 333,
+  // chatter.js: the armed window for a chatter at a bird (240, claimed by the round 6 design; 360 went to stairHop)
+  chatter: 240,
   // stairclimb.js: the coin for the hop off the last step of a descent (and her strength, on another index)
   stairHop: 360,
   // elderstretch.js: the lying stretch's event slot while napping
