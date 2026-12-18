@@ -8,7 +8,7 @@ and the open items of the four reviews of 2026-11-27 (`engineering-review-2026-1
 **Verdict.** Healthy: the CI gates and ratchets hold, the database is closed to direct access (every read and write
 goes through vetted functions), and the CSP and the escaping scan work. The weak spot was cloud sync: the catch-up's
 base outlived its link and a timed-out push could be counted twice, so counters could double and paws could drop,
-and the merge then went up to every linked device. Start-up size is the other pressure (708.8 of 720 kB at ddfdeeb; 701.7 after the latest main).
+and the merge then went up to every linked device. Start-up size is the other pressure (708.8 of 720 kB at ddfdeeb; 701.7 after the latest main; 619.16 on 2026-12-17, see "Status 2026-12-17" at the end).
 
 Effort: S under an hour, M about half a day, L more. "Owner" means CLAUDE.md asks the owner before it merges.
 
@@ -51,7 +51,7 @@ Baselines lowered where counts fell: filesize `src/render/ambient.js` 824 to 814
 | C | **#15 LOW** 13 older database functions are still executable by PUBLIC and authenticated | A new migration with the revokes: DDL, **owner** applies it. (The dead client fallbacks it pairs with are removed, in the helper batch.) | S, owner |
 | D | **#18 LOW (part)** `PRIVACY.md` appendix items 4, 5 and 9 are out of date | Privacy wording is the **owner's** promise to families | S, owner |
 | E | **#6 MED** start-up was 708.8 of 720 kB after about 15 small re-records in a week (701.7 after the latest main) | A real claw-back means moving a large start-up module to a lazy stage, with a per-module size breakdown first. Rule worth adopting now: a re-record of `startup-kb.json` comes with an equal move to a lazy stage | L |
-| F | **#9 MED** Functions of 1,000 to 2,700 lines (`createWalkLifecycle`, `startWalk`, `init`), `progression.js` at 3,325 lines | Split `progression.js` into sanitize, catalogue and backups modules behind re-exports; table-drive `walk.js`'s per-area wiring. Large, and conflicts with the beauty passes in flight | L |
+| F | **#9 MED** Functions of 1,000 to 2,700 lines (`createWalkLifecycle`, `startWalk`, `init`), `progression.js` at 3,325 lines (202 on 2026-12-17) | Split `progression.js` into sanitize, catalogue and backups modules behind re-exports; table-drive `walk.js`'s per-area wiring. Large, and conflicts with the beauty passes in flight | L |
 | G (done: `docs/save-format.md`) | **#10 LOW** "the side saved later wins" compares the cloud's save time with *now*, so this device nearly always wins a choice both changed | Needs the time of the last local change, which the save does not hold: a save-shape change (**owner**), or a device-side key written on every save | S-M |
 | H | **#16 LOW (part)** `release.yml` gives `contents: write` to `npm ci` and the tests | Split into a read-only build job and a publish job that downloads the build; needs the artifact actions at a version this repo has not pinned yet, and a tag run to prove it | S |
 | I | **#4 (part)** `backUpUnreadable` keeps the first unreadable save and lets a second one be written over | Rare (two unreadable saves in a row); the fix touches the start-up load path | S |
@@ -70,3 +70,26 @@ and `privateedition.test.js`'s `familyflag` chunk, fail the same way on an uncha
 environment (701.58 against a recorded 698.78 + 0.5), so they are not from this branch, which adds 0.18 kB to
 start-up. They may come from this environment's build rather than main itself (main's own deploy runs were green);
 worth a look on the build box.
+
+## Status 2026-12-17
+
+Read from the tree at `main` on 2026-12-17 (nothing was run against the live project). Numbers that moved since this
+page was written: `src/progression.js` is **202 lines** (was 3,325; the split happened, see F), and the recorded
+start-up figure is **619.16 kB** in `test/fixtures/startup-kb.json` (slack 0.5; was 701.7 of 720), so about 100 kB of headroom.
+
+| Item | Status | Evidence |
+|---|---|---|
+| A | **Done** | The number is `SAVE_FORMAT` (15) in `src/saveformat.js`; the rules are in `docs/save-format.md` (table at the top). |
+| B | **Done in code; the live step is the owner's** | Codes come from `crypto.getRandomValues` with no `Math.random` fallback (`src/net.js:64-70`); rooms are private channels (`src/net.js:578`, `private: true`), joined through `coop_room_join`, with a host kick (`src/net.js:693`). The server side is `supabase/migrations/0010_coop_rooms_private.sql`. Whether the owner has applied 0010 to the live project cannot be seen from the tree. |
+| C | **Done in the repo; applying is the owner's** | `supabase/migrations/0009_revoke_old_functions.sql` carries the revokes (18 functions, not 13). `docs/SESSION-HANDOFF.md:79` says "Owner applies it"; the tree holds no record of it being applied (the live check in `supabase/README.md` is dated 2026-11-29, before 0009). |
+| D | **Changed** | `docs/PRIVACY.md` appendix item 4 (line 281) now says the public reads closed on 2026-11-17, but still calls the rooms fix "being fixed now" (0010 exists). Item 5 (line 282) still lists the network-header check as open. Item 9 (line 286) now records the region; the postal-address gap stays open. Still the owner's wording. |
+| E | **Number done; the rule is not recorded** | Start-up is 619.16 kB against the 720 kB ceiling (`test/fixtures/startup-kb.json`). No per-module breakdown, and no "a re-record comes with an equal move" rule in `CLAUDE.md` (it only says to move code to a lazy stage). |
+| F | **Half done** | `progression.js` is split: `src/progsanitize.js` (682 lines), `src/progcatalogue.js` (518), `src/progbackups.js` (176) and ten more `prog*.js` files, with `src/progression.js` (202) in front. Still open: `createWalkLifecycle` is 941 lines and `startWalk` 346 (`scripts/fnlength-baseline.json`, both in `src/game/walk.js`, 1,040 lines). `init` (`src/main.js:142`) measures about 298 lines, under the 300 limit, and is no longer baselined. |
+| G | **Done** | `docs/save-format.md` (its opening line names items A and G). |
+| H | **Done** | `.github/workflows/release.yml` has a read-only `build` job (`:20-27`, artifact upload at `:74`) and a `publish` job with `contents: write` (`:83-88`) that downloads it (`:93`) and runs no repository code. Both artifact actions are pinned by commit. A real tag run to prove it: none seen in the tree. |
+| I | **Done** | `backUpUnreadable` (`src/progbackups.js:115`) keeps the first unreadable save as main and stores later ones beside it as `more`, through `nextUnreadable` (`src/savebackupring.js:19`). |
+| J | **Still open** | `src/world/fetchmission.js` does not exist; `snowvillemission.js`, `treehousemission.js` and `junglemission.js` are still separate files. No bug. |
+| K | **Unchanged, by design** | `src/main.js:324` loads `src/soakseam.js` on `?soak=1`; the seam is read-only and pinned by `test/soakseam.test.js`. |
+| L | **Still open, the owner's** | The unticked boxes are at `docs/RELEASING.md:138-155` (iOS under the CSP, Realtime over `wss`, Safari and the service worker, the live project against the migrations). |
+
+The "Checks" section above is the state on 2026-12-05 and was not re-run for this note.
