@@ -11,6 +11,7 @@ import { safeRemoteName } from './net.js';
 import { rankWord } from './wordset.js';
 import { RANK_KEYS } from './wordids.js';
 import { createWaterState, stepWaterState, shakeProgress } from './waterstate.js';
+import { deckRise } from './world/water.js';
 import { waterPose, applyWaterLook } from './cat/waterlook.js';
 import { FLAT_GROUND, groundTilt, easeTilt } from './ground.js';
 
@@ -292,6 +293,7 @@ export function createRemoteCats(scene, { reducedMotion = false, ground = FLAT_G
       }
 
       const frac = entry.local ? 1 : THREE.MathUtils.clamp((now - entry.stateAt) / INTERP_WINDOW, 0, 1); // a local cat (couch play) is drawn where it is
+      const feet = entry.group.position.y - entry.h; // where her feet were drawn (the Gorge: the floor she reads is that one)
       // On a ride's seat: eased onto the seat where this device's ride has it
       // now, and from then on carried with it every frame.
       const seat = entry.seatId && rides?.seatById ? rides.seatById(entry.seatId) : null;
@@ -319,13 +321,15 @@ export function createRemoteCats(scene, { reducedMotion = false, ground = FLAT_G
       // up on a perch or a seat she is dry, whatever is under her
       const up = entry.h > 0.05 || !!seat;
       stepWaterState(entry.water, up ? null : waters, x, z, dt);
-      const amount = Math.sin(Math.PI * shakeProgress(entry.water));
+      const sp = shakeProgress(entry.water), amount = Math.sin(Math.PI * sp); entry.group.userData.shakeP = sp > 0 ? sp : undefined; // the shake's wave (cat/shakewave.js)
       // her jump on this device's clock (game/jumpclock.js): its poses, a landing beat, and a remote cat's hop
       const u = partnerJump(entry.group, entry.pose, dt, entry.toH - entry.fromH, !entry.local, rm), jump = entry.group.userData.jumpClock;
       const drawn = waterPose(jump.drawn, entry.water, { hagrid: entry.breed === 'hagrid', reducedMotion: rm });
       animateCat(entry.group, drawn, now, entry.speed, rm, amount, u);
       aimHead(entry.group, entry.lookAt, dt, drawn, entry.speed);
-      applyWaterLook(entry.group, entry.water, now, dt, rm, ground.y(x, z) + entry.h + jump.lift, amount, null, ground.flat || up ? null : leanOf(entry, x, z, dt));
+      const hers = ground.stand?.(feet);
+      applyWaterLook(entry.group, entry.water, now, dt, rm, ground.y(x, z) + Math.max(entry.h + (up ? 0 : deckRise(waters, x, z, entry.water.mode !== 'dry')), ground.lift?.(x, z) ?? 0) + jump.lift, amount, null, ground.flat || up ? null : leanOf(entry, x, z, dt));
+      if (hers !== undefined) ground.stand?.(hers);
     }
   }
 

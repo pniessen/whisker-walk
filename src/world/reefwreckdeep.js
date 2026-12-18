@@ -20,17 +20,26 @@ const IRON_LIGHT = 0x7d8d90;
 const RUST = 0x7a5f4c;
 const CORAL = Object.freeze([0xe8708a, 0xf08a4b, 0xa45fc4, 0xe8c34a]);
 
+/** @typedef {number[]} V3 */
+/** @typedef {typeof import('three')} Three */
+/** @typedef {V3 | ((m: V3) => V3)} Face */
+/** @param {V3} a @param {V3} b */
 const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+/** @param {V3} v */
 const unit = (v) => { const l = Math.hypot(v[0], v[1], v[2]) || 1; return [v[0] / l, v[1] / l, v[2] / l]; };
+/** @param {V3} a @param {V3} b */
 const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+/** @param {V3} a @param {V3} b @param {number} [k] */
 const add3 = (a, b, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k];
 
 // A pile of triangles with a colour each, made into one flat-shaded geometry (non-indexed, with normal, uv and colour, so every piece merges).
+/** @param {Three} THREE */
 function pile(THREE) {
-  const pos = [];
-  const col = [];
+  const pos = /** @type {number[]} */ ([]);
+  const col = /** @type {number[]} */ ([]);
   const c = new THREE.Color();
   // `face` (a vector, or a function of the triangle's middle) is the way the triangle must look: the paint is one-sided, so a triangle that would face the other way is turned over
+  /** @param {V3} a @param {V3} b @param {V3} d @param {number} hex @param {Face} [face] */
   const tri = (a, b, d, hex, face) => {
     if (face) {
       const m = [(a[0] + b[0] + d[0]) / 3, (a[1] + b[1] + d[1]) / 3, (a[2] + b[2] + d[2]) / 3];
@@ -43,7 +52,7 @@ function pile(THREE) {
   };
   return {
     tri,
-    quad: (a, b, d, e, hex, face) => { tri(a, b, d, hex, face); tri(b, e, d, hex, face); }, // a b / d e as a grid cell: a-b along one side, d-e along the other
+    quad: (/** @type {V3} */ a, /** @type {V3} */ b, /** @type {V3} */ d, /** @type {V3} */ e, /** @type {number} */ hex, /** @type {Face} [face] */ face) => { tri(a, b, d, hex, face); tri(b, e, d, hex, face); }, // a b / d e as a grid cell: a-b along one side, d-e along the other
     geo() {
       const g = new THREE.BufferGeometry();
       g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(pos), 3));
@@ -56,6 +65,7 @@ function pile(THREE) {
 }
 
 // A round tube along the points `pts` (radius r0 at the first to r1 at the last), `sides` round, flat-shaded, capped at both ends. A bar is a tube of two points.
+/** @param {Three} THREE @param {V3[]} pts @param {number} r0 @param {number} r1 @param {number} sides @param {number} hex */
 function tube(THREE, pts, r0, r1, sides, hex) {
   const pl = pile(THREE);
   const rings = pts.map((p, k) => {
@@ -73,11 +83,13 @@ function tube(THREE, pts, r0, r1, sides, hex) {
     for (let i = 0; i < sides; i++) { const j = (i + 1) % sides; pl.quad(rings[k][i], rings[k][j], rings[k + 1][i], rings[k + 1][j], hex, (m) => sub(m, mid)); }
   }
   const dirs = [unit(sub(pts[0], pts[1])), unit(sub(pts[pts.length - 1], pts[pts.length - 2]))];
-  for (const [k, e] of [[0, pts[0]], [rings.length - 1, pts[pts.length - 1]]]) for (let i = 0; i < sides; i++) pl.tri(e, rings[k][i], rings[k][(i + 1) % sides], hex, dirs[k === 0 ? 0 : 1]);
+  for (const [k, e] of /** @type {[number, V3][]} */ ([[0, pts[0]], [rings.length - 1, pts[pts.length - 1]]])) for (let i = 0; i < sides; i++) pl.tri(e, rings[k][i], rings[k][(i + 1) % sides], hex, dirs[k === 0 ? 0 : 1]);
   return pl.geo();
 }
+/** @param {Three} THREE @param {V3} p @param {V3} q @param {number} r0 @param {number} r1 @param {number} sides @param {number} hex */
 const bar = (THREE, p, q, r0, r1, sides, hex) => tube(THREE, [p, q], r0, r1, sides, hex);
 // A box from two opposite corners' centres: a beam from p to q with a rectangular section (w across the horizontal side, h up), turned by the beam's own direction.
+/** @param {Three} THREE @param {V3} p @param {V3} q @param {number} w @param {number} h @param {number} hex */
 function beam(THREE, p, q, w, h, hex) {
   const pl = pile(THREE);
   const t = unit(sub(q, p));
@@ -85,6 +97,7 @@ function beam(THREE, p, q, w, h, hex) {
   if (Math.hypot(...s) < 0.1) s = cross([1, 0, 0], t);
   s = unit(s);
   const u = unit(cross(t, s));
+  /** @param {V3} e @param {number} a @param {number} b */
   const c = (e, a, b) => add3(add3(e, s, a * w / 2), u, b * h / 2);
   const P = [p, q].map((e) => [c(e, -1, -1), c(e, 1, -1), c(e, 1, 1), c(e, -1, 1)]);
   const mid = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2, (p[2] + q[2]) / 2];
@@ -101,6 +114,9 @@ const STERN_END = Object.freeze([BOAT_N - 3, BOAT_N - 1, BOAT_N, BOAT_N, BOAT_N,
 const PITCH = 0.05; // the stern lifts a little, so the curved keel shows at the open end
 
 /** boatPieces(env) -> [{ name, geo, cast }] in world coordinates. env = { THREE, paint, reefY, D }. */
+/** @typedef {{ THREE: Three, paint: (g: import('three').BufferGeometry, hex: number) => import('three').BufferGeometry, reefY: (x: number, z: number) => number, D: typeof import('./reefdeep.js') }} WreckEnv */
+/** @typedef {{ name: string, geo: import('three').BufferGeometry, cast: boolean }} Piece */
+/** @param {WreckEnv} env */
 export function boatPieces(env) {
   const { THREE, reefY, D } = env;
   const B = D.BOAT;
@@ -109,15 +125,22 @@ export function boatPieces(env) {
   const M = BOAT_M;
   const T = PLANK;
   const base = reefY(B.x, B.z) - 0.3; // the hull is set 0.3 m into the sand
+  /** @param {number} t */
   const dep = (t) => B.depth * (t > 0 ? 1 - 0.4 * t * t : 1); // the keel comes up toward the open stern
   // a point of a skin: station t in [-1, 1], angle a across (-pi/2 one rim, 0 the keel, +pi/2 the other rim), `inset` in from the outer skin
+  /** @param {number} t @param {number} a @param {number} [inset] @returns {V3} */
   const S = (t, a, inset = 0) => [t * Lh, D.hullRim(t) - (dep(t) - inset) * Math.cos(a), Math.max(0.001, D.hullHalf(t) - inset) * Math.sin(a)];
+  /** @param {number} i */
   const tAt = (i) => -1 + (2 * i) / N;
+  /** @param {number} j */
   const aAt = (j) => -Math.PI / 2 + (Math.PI * j) / M;
+  /** @param {import('three').BufferGeometry} geo */
   const world = (geo) => geo.rotateZ(PITCH).rotateX(B.roll).rotateY(-B.yaw).translate(B.x, base, B.z);
-  const out = [];
+  const out = /** @type {Piece[]} */ ([]);
+  /** @param {string} name @param {import('three').BufferGeometry} geo @param {boolean} [cast] */
   const put = (name, geo, cast = false) => out.push({ name, geo: world(geo), cast });
-  const out3 = (t, inward = false) => (m) => { const f = [0, m[1] - D.hullRim(t), m[2]]; return inward ? [0, -f[1], -f[2]] : f; }; // out of the cross-section's middle (the rim's height on the keel line)
+  /** @param {number} t @param {boolean} [inward] */
+  const out3 = (t, inward = false) => (/** @type {V3} */ m) => { const f = [0, m[1] - D.hullRim(t), m[2]]; return inward ? [0, -f[1], -f[2]] : f; }; // out of the cross-section's middle (the rim's height on the keel line)
   const woods = [WOOD, WOOD_WORN, WOOD_MID, WOOD_WORN, WOOD, WOOD_MID, WOOD_WORN, WOOD];
   // the strakes: each is its own outer and inner skin, the broken end and (the two outermost) the top edge; neighbours share every point of their seam
   for (let j = 0; j < M; j++) {
@@ -152,6 +175,7 @@ export function boatPieces(env) {
     for (let k = 0; k < K; k++) {
       const a0 = -Math.PI / 2 + (Math.PI * k) / K;
       const a1 = -Math.PI / 2 + (Math.PI * (k + 1)) / K;
+      /** @param {number} t @param {number} a @param {number} ins */
       const c = (t, a, ins) => S(t, a, ins);
       pl.quad(c(t0, a0, T + 0.1), c(t0, a1, T + 0.1), c(t1, a0, T + 0.1), c(t1, a1, T + 0.1), WOOD_DARK, out3(tAt(i), true)); // the rib's inner face
       pl.quad(c(t0, a0, T), c(t0, a1, T), c(t0, a0, T + 0.1), c(t0, a1, T + 0.1), WOOD_MID, [-1, 0, 0]); // and its two sides
@@ -163,11 +187,13 @@ export function boatPieces(env) {
   for (const [name, j, sg] of /** @type {any[][]} */ ([['railL', 0, -1], ['railR', M - 1, 1]])) {
     const E = STERN_END[j];
     const pl = pile(THREE);
+    /** @param {number} i */
     const sec = (i) => { const t = tAt(i); const hw = Math.max(0.001, D.hullHalf(t)); const rim = D.hullRim(t); const x = t * Lh; return [[x, rim - 0.03, sg * (hw + 0.05)], [x, rim + 0.07, sg * (hw + 0.05)], [x, rim + 0.07, sg * Math.max(0.001, hw - T - 0.06)], [x, rim - 0.03, sg * Math.max(0.001, hw - T - 0.06)]]; };
     for (let i = 0; i < E; i++) { const a = sec(i); const b = sec(i + 1); const cc = [(a[0][0] + b[0][0]) / 2, D.hullRim(tAt(i)) + 0.02, sg * Math.max(0.001, D.hullHalf(tAt(i)) - 0.005)]; for (let q = 0; q < 3; q++) pl.quad(a[q], a[q + 1], b[q], b[q + 1], q === 1 ? WOOD_WORN : WOOD, (m) => sub(m, cc)); pl.quad(a[0], a[3], b[0], b[3], WOOD, [0, -1, 0]); }
     put(name, pl.geo());
   }
   // two thwarts (seats) across the hull, each running into the planking at both ends
+  /** @param {string} name @param {number} u */
   const thwart = (name, u) => {
     const t = u / Lh;
     const yS = D.hullRim(t) - 0.42; // the seat's height
@@ -200,6 +226,7 @@ export function boatPieces(env) {
   return out;
 }
 
+/** @param {{ put: (...a: unknown[]) => unknown }} kit @param {{ paint: unknown }} M @param {WreckEnv} env */
 export function drawBoat(kit, M, env) {
   for (const p of boatPieces(env)) kit.put('paint', M.paint, p.geo, p.cast ? undefined : { noCast: true });
 }
@@ -210,6 +237,7 @@ export const ANCHOR_TILT = -0.1; // the ring end lifted a little
 export const ANCHOR_LINKS = 9;
 
 /** anchorPieces(env) -> [{ name, geo, cast }] in world coordinates (the chain too). env = { THREE, paint, reefY, D }. */
+/** @param {WreckEnv} env */
 export function anchorPieces(env) {
   const { THREE, reefY, D } = env;
   const A = D.ANCHOR;
@@ -219,14 +247,18 @@ export function anchorPieces(env) {
   const ct = Math.cos(ANCHOR_TILT); const st = Math.sin(ANCHOR_TILT);
   const cy = Math.cos(-A.yaw); const sy = Math.sin(-A.yaw);
   // the same three turns the geometry gets (roll about the shank, tilt, the area's yaw) then set on the dune, for a point
+  /** @param {V3} p */
   const place = (p) => {
     const y1 = p[1] * cr - p[2] * sr; const z1 = p[1] * sr + p[2] * cr;
     const x2 = p[0] * ct - y1 * st; const y2 = p[0] * st + y1 * ct;
     return [x2 * cy + z1 * sy + A.x, y2 + gy0 + 0.25, -x2 * sy + z1 * cy + A.z];
   };
+  /** @param {import('three').BufferGeometry} g */
   const world = (g) => g.rotateX(ANCHOR_ROLL).rotateZ(ANCHOR_TILT).rotateY(-A.yaw).translate(A.x, gy0 + 0.25, A.z);
-  const out = [];
+  const out = /** @type {Piece[]} */ ([]);
+  /** @param {string} name @param {import('three').BufferGeometry} geo @param {boolean} [cast] */
   const put = (name, geo, cast = false) => out.push({ name, geo: world(geo), cast });
+  /** @param {number} r @param {V3} c */
   const sphere = (r, c) => { const g = new THREE.SphereGeometry(r, 6, 4).translate(c[0], c[1], c[2]); return env.paint(g, IRON_LIGHT); };
   const ringX = -L2 - 0.12; // the ring's middle, its inner edge just inside the shank's end
   put('shank', bar(THREE, [-L2, 0, 0], [L2, 0, 0], 0.08, 0.115, 6, IRON), true);
@@ -247,7 +279,7 @@ export function anchorPieces(env) {
     const pl = pile(THREE);
     const L = add3(P2, nn, 0.19); const R = add3(P2, nn, -0.19);
     const cen = [(L[0] + R[0] + apex[0]) / 3, (L[1] + R[1] + apex[1]) / 3, 0];
-    for (const z of [-0.03, 0.03]) { const lift = (p) => [p[0], p[1], p[2] + z]; pl.tri(lift(L), lift(R), lift(apex), IRON_LIGHT, [0, 0, z]); }
+    for (const z of [-0.03, 0.03]) { const lift = (/** @type {V3} */ p) => [p[0], p[1], p[2] + z]; pl.tri(lift(L), lift(R), lift(apex), IRON_LIGHT, [0, 0, z]); }
     for (const [a, b] of [[L, R], [R, apex], [apex, L]]) pl.quad([a[0], a[1], -0.03], [b[0], b[1], -0.03], [a[0], a[1], 0.03], [b[0], b[1], 0.03], IRON_LIGHT, (m) => [m[0] - cen[0], m[1] - cen[1], 0]);
     put(s > 0 ? 'flukeR' : 'flukeL', pl.geo());
   }
@@ -255,7 +287,7 @@ export function anchorPieces(env) {
   const tip = place([ringX - 0.2, 0, 0]);
   const away = unit([cy * -1, 0, sy]); // the shank's ring end, seen from above (local -x turned by the yaw)
   const side = [-away[2], 0, away[0]];
-  const links = [];
+  const links = /** @type {V3[]} */ ([]);
   for (let k = 0; k < ANCHOR_LINKS; k++) {
     const x = tip[0] + away[0] * 0.14 * k + side[0] * 0.04 * k;
     const z = tip[2] + away[2] * 0.14 * k + side[2] * 0.04 * k;
@@ -272,6 +304,7 @@ export function anchorPieces(env) {
   return out;
 }
 
+/** @param {{ put: (...a: unknown[]) => unknown }} kit @param {{ paint: unknown }} M @param {WreckEnv} env */
 export function drawAnchor(kit, M, env) {
   for (const p of anchorPieces(env)) kit.put('paint', M.paint, p.geo, p.cast ? undefined : { noCast: true });
 }

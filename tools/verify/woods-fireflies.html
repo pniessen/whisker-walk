@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>The Woods at dusk: the fireflies (WDS-4, src/world/woodsfireflies.js)</title>
+<!-- The REAL game in a full-page frame, started in the Woods. ?fireflies=0 hides the Points (the "before" picture); ?hour=12 is a day walk
+     (the fireflies stay hidden: the dusk look is what shows them); any other hour (default 20) is a dusk walk (Glow Collar on, the dusk switch ticked).
+     ?at=x,z stands her there (default: the big clearing, 4,12; the south path: 20,42), looking toward ?look=x,z (default: along the path / across the clearing).
+       npx vite --port 5411 --strictPort
+       for S in clearing path; do for F in 0 1; do for SZ in 1280x800 390x844; do
+         node scripts/record-page.mjs --url "http://localhost:5411/tools/verify/woods-fireflies.html?fireflies=$F&spot=$S" --size $SZ \
+           --out tools/verify/woods-fireflies-pics/$S-f$F-$SZ --shots view; done; done; done
+       node scripts/record-page.mjs --url "http://localhost:5411/tools/verify/woods-fireflies.html?hour=12&spot=clearing" --out tools/verify/woods-fireflies-pics/midday --shots view
+     Reduced motion: ?rm=1 turns the game's own setting on, ?spot=start leaves her where the walk starts, and shots head1,head2 look two ways
+     (head2 is turned 35 degrees and 3 m further back): the companions must stay in the same place in the world, not in the same place on the screen.
+       node scripts/record-page.mjs --url "http://localhost:5411/tools/verify/woods-fireflies.html?rm=1&spot=start" --out tools/verify/woods-fireflies-pics/rm --shots head1,head2
+     (the pictures are gitignored). -->
+<style>html,body{margin:0;height:100%;background:#000;overflow:hidden}iframe{border:0;width:100vw;height:100vh;display:block}</style>
+</head>
+<body>
+<iframe id="g" title="the game"></iframe>
+<script>
+  const here = new URLSearchParams(location.search);
+  const day = Number(here.get('hour') ?? 20) >= 6 && Number(here.get('hour') ?? 20) < 17;
+  const SPOTS = { clearing: { at: [4, 12], look: [4, 22] }, path: { at: [20, 42], look: [0, 44] } };
+  const spot = SPOTS[here.get('spot') ?? 'clearing'] ?? SPOTS.clearing;
+  const at = here.get('at') ? here.get('at').split(',').map(Number) : spot.at;
+  const look = here.get('look') ? here.get('look').split(',').map(Number) : spot.look;
+  const f = document.getElementById('g');
+  if (here.get('rm')) localStorage.setItem('whisker-walk-settings', JSON.stringify({ reducedMotion: here.get('rm') === '1' })); // read as the frame loads
+  let startAt = null, startYaw = 0; // ?spot=start
+  f.src = '/';
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const win = () => f.contentWindow;
+  const doc = () => f.contentDocument;
+  const button = (re) => [...(doc()?.querySelectorAll('button') ?? [])].find((b) => re.test(b.textContent));
+  async function until(fn, what, ms = 40000) {
+    const end = Date.now() + ms;
+    for (;;) {
+      let v = null;
+      try { v = fn(); } catch { /* the frame is still loading */ }
+      if (v) return v;
+      if (Date.now() > end) throw new Error('timed out waiting for ' + what);
+      await sleep(100);
+    }
+  }
+  async function dismiss() { // the walk's hint cards ("Press E or Esc to close", OK) would cover the picture
+    for (let i = 0; i < 8; i++) { const b = [...doc().querySelectorAll('button')].find((x) => /^\s*OK\s*$/.test(x.textContent) && x.offsetParent); if (!b) break; b.click(); await sleep(400); }
+  }
+  window.__ready = false;
+  (async () => {
+    await until(() => win().__ww?.progression && button(/Explore/), 'the home screen');
+    const p = win().__ww.progression;
+    if (!p.state.unlocked.areas.includes('woods')) p.state.unlocked.areas.push('woods');
+    p.setArea('woods');
+    p.state.equipped.collar = 'glow'; // the dusk walk needs it
+    await sleep(500);
+    // the Day / Dusk switch lives in the Change place sheet now, not on the home screen: open it, set it, then Start reads the choice
+    button(/Change place/)?.click();
+    const t = await until(() => doc().getElementById('dusk-toggle'), 'the dusk switch', 8000).catch(() => null);
+    if (t && !t.disabled && t.checked === day) t.click();
+    await sleep(300);
+    button(/Back to my cat/)?.click();
+    await until(() => button(/Explore/), 'the home screen again');
+    button(/Explore/).click();
+    await until(() => doc().getElementById('btn-resume') || win().__ww.session?.cat, 'the walk');
+    if (doc().getElementById('btn-resume')) { doc().getElementById('btn-resume').click(); await sleep(1200); }
+    await until(() => win().__ww.session?.cat, 'the walk to engage');
+    const card = () => doc().querySelector('#overlay:not(.hidden) .pause-card');
+    await sleep(800);
+    if (card()) { doc().getElementById('btn-resume')?.click(); await sleep(1200); }
+    if (card()) win().__ww.player.setTouchEngaged(true); // a headless click does not start the desktop "Ready?" walk; this does
+    await until(() => !card(), 'the walk to engage');
+    await sleep(9000); // the later stages arrive and the arrival glimpse ends (it owns the camera until then)
+    await dismiss();
+    if (here.get('spot') === 'start') { const c = win().__ww.session.cat; startAt = [c.position.x, c.position.z]; startYaw = c.rotation.y - Math.PI; }
+    if (here.get('fireflies') === '0') win().__ww.session.scene.traverse((o) => { if (o.name === 'woods:fireflies') o.visible = false; });
+    window.__ready = true;
+  })().catch((e) => { document.title = 'FAILED ' + e.message; const d = document.createElement('pre'); d.style.cssText = 'position:fixed;top:0;left:0;z-index:9;background:#fff;color:#c00;font:12px monospace;max-width:90vw;white-space:pre-wrap'; d.textContent = 'FAILED ' + e.message + '\n' + [...(doc()?.querySelectorAll('button') ?? [])].map((b) => b.id + ':' + b.textContent.trim()).join(' | '); document.body.append(d); window.__ready = true; });
+  window.__shot = async (name) => {
+    const S = win().__ww.session;
+    if (!S?.cat) return name; // the setup failed: the red note on the page says why
+    for (let k = 0, n = /^[bc]/.test(name) ? 4 : 14; k < n; k++) { // (a later frame of a strip, shots b and c: only a second on, the camera is already settled) // the chase camera swings round behind her slowly: hold her there until it settles
+      const turn = name === 'head2' ? 35 * Math.PI / 180 : 0;
+      const step = startAt && name === 'head2' ? 3 : 0;
+      const [ax, az] = startAt ? [startAt[0] - step * Math.sin(startYaw), startAt[1] - step * Math.cos(startYaw)] : at;
+      S.cat.position.set(ax, S.ground.y(ax, az), az);
+      const dx = startAt ? Math.sin(startYaw + turn) : look[0] - at[0], dz = startAt ? Math.cos(startYaw + turn) : look[1] - at[1];
+      S.cat.rotation.y = Math.atan2(dx, dz) + Math.PI;
+      win().__ww.player.setViewYaw(Math.atan2(-dx, -dz));
+      await sleep(250);
+    }
+    await dismiss();
+    S.scene.traverse((o) => { if (o.name === 'woods:fireflies') console.warn(name, 'cat', S.cat.position.x.toFixed(1), S.cat.position.z.toFixed(1), 'companions', Array.from(o.geometry.attributes.position.array.slice(-9), (v) => v.toFixed(1)).join(' ')); });
+    if (here.get('debug')) { const d = document.createElement('pre'); d.style.cssText = 'position:fixed;top:0;left:0;z-index:9;background:#fff;color:#c00;font:14px monospace'; d.textContent = JSON.stringify({ cat: S.cat.position, at, area: S.areaId, vis: S.cat.visible, cam: win().__ww.session.camera?.position }); document.body.append(d); }
+    return name; // scripts/record-page.mjs checks the answer
+  };
+</script>
+</body>
+</html>

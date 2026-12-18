@@ -33,7 +33,7 @@
 // An id is 3 to 16 lowercase letters (the colony server's check), the
 // record's in src/foundwear/, and never changes once shipped. An unknown id,
 // or anything that is not a string, adds nothing.
-import * as THREE from 'three';
+/** @import { FaceAt } from '../types/catfound.js' */ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { litMaterial } from '../render/materials.js';
 import { hasEntry } from './wearkind.js';
@@ -45,7 +45,7 @@ const HEART_LENS = 0xffb3c8, HEART_LENS_DEEP = 0xf27aa0, HEART_SHINE = 0xfffaf6;
 // down: two arcs (the lobes, radius a, centres (+-0.8a, 0)) meeting at the
 // cleft, and a point 1.6a below the lobes' centres, reached by a straight
 // line tangent to each lobe.
-function heartShape(r) {
+function heartShape(/** @type {number} */ r) {
   const a = r / 1.8, cx = 0.8 * a, tip = 1.6 * a, lift = 0.3 * a;
   const d = Math.hypot(cx, tip);
   const t0 = Math.atan2(-tip, -cx) + Math.acos(a / d); // tangent point on the right lobe
@@ -60,7 +60,7 @@ function heartShape(r) {
 }
 
 // Paints every vertex of a geometry by colourOf(position, normal) -> hex.
-function paint(geo, colourOf) {
+function paint(/** @type {THREE.BufferGeometry} */ geo, /** @type {(v: THREE.Vector3, n: THREE.Vector3) => number} */ colourOf) {
   const p = geo.attributes.position, n = geo.attributes.normal, arr = new Float32Array(p.count * 3), c = new THREE.Color();
   const v = new THREE.Vector3(), m = new THREE.Vector3();
   for (let i = 0; i < p.count; i++) c.set(colourOf(v.fromBufferAttribute(p, i), m.fromBufferAttribute(n, i))).toArray(arr, i * 3);
@@ -68,11 +68,11 @@ function paint(geo, colourOf) {
   geo.deleteAttribute('uv');
   return geo;
 }
-const lerpHex = (a, b, t) => new THREE.Color(a).lerp(new THREE.Color(b), Math.min(1, Math.max(0, t))).getHex();
+const lerpHex = (/** @type {number} */ a, /** @type {number} */ b, /** @type {number} */ t) => new THREE.Color(a).lerp(new THREE.Color(b), Math.min(1, Math.max(0, t))).getHex();
 
 // Turns a piece built facing -z at the origin to its side's lens: yawed to
 // the cheek and set at (px, py, pz).
-const place = (geo, yaw, px, py, pz) => geo.rotateY(yaw).translate(px, py, pz);
+const place = (/** @type {THREE.BufferGeometry} */ geo, /** @type {number} */ yaw, /** @type {number} */ px, /** @type {number} */ py, /** @type {number} */ pz) => geo.rotateY(yaw).translate(px, py, pz);
 
 // Heart-shaped Glasses: per side a red heart rim (a heart with a heart-shaped
 // hole, bevelled by its colours: lit across the front and the top, dark
@@ -80,7 +80,7 @@ const place = (geo, yaw, px, py, pz) => geo.rotateY(yaw).translate(px, py, pz);
 // toward its point, with a white shine across its upper lobe; a little arched
 // bridge between, yawed to the cheek like the Star Sunglasses. Lenses and
 // shines are one vertex-coloured mesh, rims and bridge another.
-function addHeartGlasses(head, { k, x, y, starZ }) {
+function addHeartGlasses(/** @type {THREE.Object3D} */ head, /** @type {FaceAt} */ { k, x, y, starZ }) {
   const frames = [], lenses = [], R = 0.084 * k, W = 0.017 * k, D = 0.012 * k;
   for (const side of [-1, 1]) {
     const yaw = -side * 0.4;
@@ -117,7 +117,7 @@ function addHeartGlasses(head, { k, x, y, starZ }) {
 // Ski Goggles (Snowville): per side a dark round frame round an amber lens, a bridge between, and one blue strap right round the head at the eyes' height. Frames and strap are one vertex-coloured
 // mesh, the lenses another; no emissive, yawed to the cheek like the heart glasses.
 const GOGGLE_FRAME = 0x3a3f4a, GOGGLE_STRAP = 0x2f6fc8, GOGGLE_LENS = 0xf2a93c;
-function addSkiGoggles(head, { k, x, y, starZ, skull }) {
+function addSkiGoggles(/** @type {THREE.Object3D} */ head, /** @type {FaceAt} */ { k, x, y, starZ, skull }) {
   const frames = [], lenses = [], R = 0.062 * k;
   for (const side of [-1, 1]) {
     const yaw = -side * 0.4;
@@ -138,6 +138,6 @@ export const FOUND_FACES = Object.freeze({
 });
 
 // The found face piece, if `id` is one; nothing otherwise.
-export function addFoundFace(head, id, { k, x, y, z, starZ, skull }) {
-  if (hasEntry(FOUND_FACES, id)) FOUND_FACES[id](head, { k, x, y, z, starZ, skull });
+export function addFoundFace(/** @type {THREE.Object3D} */ head, /** @type {unknown} */ id, /** @type {FaceAt} */ { k, x, y, z, starZ, skull }) {
+  if (hasEntry(FOUND_FACES, id)) FOUND_FACES[/** @type {keyof typeof FOUND_FACES} */ (id)](head, { k, x, y, z, starZ, skull });
 }

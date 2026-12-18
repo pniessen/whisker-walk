@@ -13,6 +13,8 @@ export const STORY_HOOKS = Object.freeze({
   market: 'a boy is waiting for his boat',
   park: 'two blackbirds are nesting',
   seaside: 'something glints past the pier', // (the Driftwood Raft, ?raft=1)
+  greenhouse: 'a hedgehog waits by a flower bud', // (the Moonflower, ?teasel=1)
+  farm: 'Gaffer’s hens are out', // (Gaffer’s Round-up, ?roundup=1)
   raftPlanks: 'your raft needs planks',
   longdry: 'your story waits here',
   mochi: 'Mochi wants to explore',
@@ -22,6 +24,9 @@ export const STORY_HOOKS = Object.freeze({
   moon: 'Pip needs your help',
   crystal: 'Lumi needs a little light',
   snowville: 'lanterns to light',
+  venice: 'three lamps by the quay are dark',
+  savanna: 'a little lion cub is hiding in the tall grass', // (a dev-switch world: no catalog row, so nothing points here yet; the line is for when the map step lands)
+  granite: 'a bear tugs a squeaking locker',
 });
 
 export const NEXT_TIME = 'Next time';

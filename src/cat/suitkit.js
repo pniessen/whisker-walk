@@ -14,7 +14,7 @@
 // air tank with a blue cap and a hose) and the boots (the paws made chunky and
 // grey, or flat yellow fins). Boots and fins reshape the cat's own paws, so
 // they add no mesh.
-import * as THREE from 'three';
+/** @import { Cover, FeetKit, ShellFrame, SuitBubble, SuitBodyKit } from '../types/catfound.js' */ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { litMaterial } from '../render/materials.js';
 // The cat's own pieces come through model.js (it re-exports them) so the kit adds no shared chunk to start-up.
@@ -37,7 +37,7 @@ const HEAD_PORT = /** @type {[number, number, number]} */ ([0, 0.02, 0.272]);
 const SA = SKULL.R * SKULL.SCALE[0], SB = SKULL.R * SKULL.SCALE[1], SC = SKULL.R * SKULL.SCALE[2];
 
 // One part: geometry painted in one colour, plain (no uv, no index) so parts merge.
-function part(geo, hex) {
+function part(/** @type {THREE.BufferGeometry} */ geo, /** @type {number} */ hex) {
   const g = geo.index ? geo.toNonIndexed() : geo;
   g.deleteAttribute('uv');
   const c = new THREE.Color(hex), n = g.attributes.position.count, col = new Float32Array(n * 3);
@@ -45,18 +45,18 @@ function part(geo, hex) {
   g.setAttribute('color', new THREE.BufferAttribute(col, 3));
   return g;
 }
-function merged(parts) {
+function merged(/** @type {THREE.BufferGeometry[]} */ parts) {
   const g = mergeGeometries(parts);
   g.computeVertexNormals();
   return g;
 }
-const vcMesh = (geo, tag) => {
+const vcMesh = (/** @type {THREE.BufferGeometry} */ geo, /** @type {string} */ tag) => {
   const m = new THREE.Mesh(geo, litMaterial(0xffffff, { vertexColors: true, roughness: 0.6 }));
   m.userData.suit = tag;
   return m;
 };
 // A tube from a to b.
-function tube(a, b, r, hex, seg = 6) {
+function tube(/** @type {number[]} */ a, /** @type {number[]} */ b, /** @type {number} */ r, /** @type {number} */ hex, seg = 6) {
   const A = new THREE.Vector3(...a), B = new THREE.Vector3(...b), d = B.clone().sub(A);
   const g = new THREE.CylinderGeometry(r, r, d.length(), seg, 1);
   g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.clone().normalize()));
@@ -65,7 +65,7 @@ function tube(a, b, r, hex, seg = 6) {
 }
 
 // The glass: one transparent mesh, no shadow, depth not written.
-function glassMesh(geo, hex, tag) {
+function glassMesh(/** @type {THREE.BufferGeometry} */ geo, /** @type {number} */ hex, /** @type {string} */ tag) {
   geo.deleteAttribute?.('uv');
   const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: hex, roughness: 0.1, metalness: 0, transparent: true, opacity: 0.28, depthWrite: false }));
   m.userData.noCast = true;
@@ -78,24 +78,24 @@ function glassMesh(geo, hex, tag) {
 // laid ON the suit's shell (backitems.js backAnchor, cover 'shell'), merged into one
 // vertex-coloured mesh. Painting them into the shell's vertices blurs: the grid is coarse.
 class Detail {
-  constructor(bodyScale, simple) {
+  constructor(/** @type {readonly number[]} */ bodyScale, /** @type {boolean} */ simple) {
     this.bs = new THREE.Vector3(...bodyScale); this.bsa = bodyScale; this.simple = simple;
-    this.pos = []; this.col = [];
+    this.pos = /** @type {number[]} */ ([]); this.col = /** @type {number[]} */ ([]);
   }
   // a point on the shell over unit direction `dir`, in the body's own frame, with its normal
-  at(dir, lift = 0.012) {
+  at(/** @type {readonly number[]} */ dir, lift = 0.012) {
     const a = backAnchor(dir, { bodyScale: this.bsa, cover: 'shell' }, lift);
     return { p: a.at.clone().divide(this.bs), n: a.n.clone().divide(this.bs).normalize() };
   }
-  tri(a, b, c, hex, n) {
+  tri(/** @type {THREE.Vector3} */ a, /** @type {THREE.Vector3} */ b, /** @type {THREE.Vector3} */ c, /** @type {number} */ hex, /** @type {THREE.Vector3} */ n) {
     const f = new THREE.Vector3().crossVectors(b.clone().sub(a), c.clone().sub(a));
     if (f.dot(n) < 0) [b, c] = [c, b];
     const k = new THREE.Color(hex);
     for (const v of [a, b, c]) { this.pos.push(v.x, v.y, v.z); this.col.push(k.r, k.g, k.b); }
   }
-  quad(a, b, c, d, hex, n) { this.tri(a, b, c, hex, n); this.tri(a, c, d, hex, n); }
+  quad(/** @type {THREE.Vector3} */ a, /** @type {THREE.Vector3} */ b, /** @type {THREE.Vector3} */ c, /** @type {THREE.Vector3} */ d, /** @type {number} */ hex, /** @type {THREE.Vector3} */ n) { this.tri(a, b, c, hex, n); this.tri(a, c, d, hex, n); }
   // a ribbon along `dirs`, `w` wide, closed into a ring when `closed`
-  ribbon(dirs, w, hex, /** @type {{ lift?: number, closed?: boolean }} */ { lift = 0.012, closed = false } = {}) {
+  ribbon(/** @type {number[][]} */ dirs, /** @type {number} */ w, /** @type {number} */ hex, /** @type {{ lift?: number, closed?: boolean }} */ { lift = 0.012, closed = false } = {}) {
     const P = dirs.map((d) => this.at(d, lift)), n = P.length, L = [], R = [];
     for (let i = 0; i < n; i++) {
       const a = P[closed ? (i + n - 1) % n : Math.max(0, i - 1)].p, b = P[closed ? (i + 1) % n : Math.min(n - 1, i + 1)].p;
@@ -104,40 +104,40 @@ class Detail {
     }
     for (let i = 0; i < (closed ? n : n - 1); i++) { const j = (i + 1) % n; this.quad(L[i], R[i], R[j], L[j], hex, P[i].n); }
   }
-  ring(uz, w, hex, N, opts) {
+  /** @param {number} uz @param {number} w @param {number} hex @param {number} N @param {{ lift?: number }} [opts] */ ring(uz, w, hex, N, opts) {
     const r = Math.sqrt(1 - uz * uz), dirs = [];
     for (let i = 0; i < N; i++) { const t = (i / N) * Math.PI * 2; dirs.push([r * Math.sin(t), r * Math.cos(t), uz]); }
     this.ribbon(dirs, w, hex, { ...opts, closed: true });
   }
   // a ribbon down the length of the body at angle t round it (0 = the spine, pi/2 = a flank)
-  seam(t, z0, z1, w, hex, steps) {
+  seam(/** @type {number} */ t, /** @type {number} */ z0, /** @type {number} */ z1, /** @type {number} */ w, /** @type {number} */ hex, /** @type {number} */ steps) {
     const dirs = [];
     for (let i = 0; i <= steps; i++) { const z = z0 + ((z1 - z0) * i) / steps, r = Math.sqrt(1 - z * z); dirs.push([r * Math.sin(t), r * Math.cos(t), z]); }
     this.ribbon(dirs, w, hex);
   }
   // a frame on the shell at `dir`: o the origin, n out, az toward the tail, ax across (down on a flank)
-  frame(dir, lift = 0.012) {
+  /** @param {readonly number[]} dir @returns {ShellFrame} */ frame(dir, lift = 0.012) {
     const { p, n } = this.at(dir, lift), az = new THREE.Vector3(0, 0, 1).addScaledVector(n, -n.z).normalize();
     return { p, n, az, ax: new THREE.Vector3().crossVectors(n, az).normalize() };
   }
   // a flat rectangle (x across, z along) in a frame
-  rect(f, x0, x1, z0, z1, hex) {
-    const c = (x, z) => f.p.clone().addScaledVector(f.ax, x).addScaledVector(f.az, z);
+  rect(/** @type {ShellFrame} */ f, /** @type {number} */ x0, /** @type {number} */ x1, /** @type {number} */ z0, /** @type {number} */ z1, /** @type {number} */ hex) {
+    const c = (/** @type {number} */ x, /** @type {number} */ z) => f.p.clone().addScaledVector(f.ax, x).addScaledVector(f.az, z);
     this.quad(c(x0, z0), c(x1, z0), c(x1, z1), c(x0, z1), hex, f.n);
   }
   // any geometry stood in a frame at (x, z) and `up` out of the shell
-  geo(g, f, x, z, up, hex) {
+  geo(/** @type {THREE.BufferGeometry} */ g, /** @type {ShellFrame} */ f, /** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ up, /** @type {number} */ hex) {
     const m = new THREE.Matrix4().makeBasis(f.ax, f.n, f.az).setPosition(f.p.clone().addScaledVector(f.ax, x).addScaledVector(f.az, z).addScaledVector(f.n, up));
     g = (g.index ? g.toNonIndexed() : g).clone().applyMatrix4(m);
     const p = g.attributes.position, k = new THREE.Color(hex);
     for (let i = 0; i < p.count; i++) { this.pos.push(p.getX(i), p.getY(i), p.getZ(i)); this.col.push(k.r, k.g, k.b); }
   }
   // a plain painted part (part()/tube()), non-indexed with colours
-  addPart(g) {
+  addPart(/** @type {THREE.BufferGeometry} */ g) {
     const p = g.attributes.position, c = g.attributes.color;
     for (let i = 0; i < p.count; i++) { this.pos.push(p.getX(i), p.getY(i), p.getZ(i)); this.col.push(c.getX(i), c.getY(i), c.getZ(i)); }
   }
-  mesh(tag) {
+  mesh(/** @type {string} */ tag) {
     if (!this.pos.length) return null;
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(this.pos, 3));
@@ -157,7 +157,7 @@ const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3
 const _t = new THREE.Vector3(), _u = new THREE.Vector3(), _w = new THREE.Vector3();
 const _X = new THREE.Vector3(1, 0, 0), _m = new THREE.Matrix4(), _n = new THREE.Vector3();
 const _nodes = Array.from({ length: HOSE_SEG + 1 }, () => ({ p: new THREE.Vector3(), r: [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()] }));
-function layHose(mesh, toBody) {
+function layHose(/** @type {THREE.Mesh} */ mesh, /** @type {THREE.Matrix4} */ toBody) {
   const d = mesh.userData.suitHose, pos = mesh.geometry.attributes.position, nor = mesh.geometry.attributes.normal;
   const P0 = d.valve, P3 = _a.set(...HEAD_PORT).applyMatrix4(toBody);
   const dir = _b.set(0, 0, 1).transformDirection(toBody);
@@ -174,7 +174,7 @@ function layHose(mesh, toBody) {
     for (let k = 0; k < 3; k++) { const ang = (k * Math.PI * 2) / 3; nd.r[k].copy(_u).multiplyScalar(Math.cos(ang)).addScaledVector(_w, Math.sin(ang)); }
   }
   let v = d.start;
-  const put = (nd, k) => {
+  const put = (/** @type {typeof _nodes[number]} */ nd, /** @type {number} */ k) => {
     _e.copy(nd.p).addScaledVector(nd.r[k], d.r);
     pos.setXYZ(v, _e.x, _e.y, _e.z); nor.setXYZ(v, nd.r[k].x, nd.r[k].y, nd.r[k].z); v++;
   };
@@ -186,7 +186,7 @@ function layHose(mesh, toBody) {
   }
   pos.needsUpdate = true; nor.needsUpdate = true;
 }
-function driftBubbles(mesh, t, reduced, kick = 0) {
+function driftBubbles(/** @type {THREE.Mesh} */ mesh, /** @type {number} */ t, /** @type {boolean} */ reduced, kick = 0) {
   const { items } = mesh.userData.suitBubbles, pos = mesh.geometry.attributes.position;
   for (const b of items) {
     const k = reduced ? b.phase : (t / b.period + b.phase) % 1;
@@ -198,12 +198,12 @@ function driftBubbles(mesh, t, reduced, kick = 0) {
   }
   pos.needsUpdate = true;
 }
-function findLive(cat) {
-  const live = { hose: null, bubbles: null };
+function findLive(/** @type {THREE.Object3D} */ cat) {
+  const live = /** @type {{ hose: THREE.Object3D | null, bubbles: THREE.Object3D | null }} */ ({ hose: null, bubbles: null });
   cat.traverse((o) => { if (o.userData.suitHose) live.hose = o; if (o.userData.suitBubbles) live.bubbles = o; });
   return live;
 }
-export function suitTick(cat, t, reduced) {
+export function suitTick(/** @type {THREE.Object3D} */ cat, /** @type {number} */ t, /** @type {boolean} */ reduced) {
   const live = (cat.userData.suitLive ??= findLive(cat));
   if (live.hose) {
     const { body, head } = cat.userData.parts;
@@ -216,8 +216,8 @@ export function suitTick(cat, t, reduced) {
 // --- the helmet ------------------------------------------------------------
 // The head frame has the skull's centre at its origin (+y up, -z forward). The
 // bubble is 1.25x the skull; its lower rim is open at the neck, where two rings sit.
-function helmet(head, { look, simple }) {
-  const P = SUIT_PALETTE[look], w = simple ? 8 : 12, h = simple ? 4 : 7;
+function helmet(/** @type {THREE.Object3D} */ head, /** @type {{ look: string, simple: boolean }} */ { look, simple }) {
+  const P = /** @type {Record<string, number>} */ (SUIT_PALETTE[/** @type {keyof typeof SUIT_PALETTE} */ (look)]), w = simple ? 8 : 12, h = simple ? 4 : 7;
   const R = /** @type {[number, number, number]} */ ([SA * 1.25, SB * 1.3, SC * 1.32]), at = /** @type {[number, number, number]} */ ([0, -0.005, -0.015]);
   const bubble = new THREE.SphereGeometry(1, w, h, 0, Math.PI * 2, 0, Math.PI * 0.78).scale(...R).translate(...at);
   bubble.deleteAttribute('uv');
@@ -254,7 +254,7 @@ function helmet(head, { look, simple }) {
     const spec = [[0.07, 0.024, 0.2, 2.6], [-0.05, 0.017, 0.55, 3.1], [0.12, 0.021, 0.8, 2.9], [0.0, 0.014, 0.38, 2.3]].slice(0, simple ? 3 : 4);
     bubbleSpecs = spec;
   }
-  const items = [];
+  const items = /** @type {SuitBubble[]} */ ([]);
   if (bubbleSpecs) for (const [cx, r, phase, period] of bubbleSpecs) {
     const from = parts.reduce((n, g) => n + g.attributes.position.count, 0), cy = 0.27 + r, cz = 0.03;
     const sp = new THREE.SphereGeometry(r, 5, 3).translate(cx, cy, cz).toNonIndexed();
@@ -278,8 +278,8 @@ function helmet(head, { look, simple }) {
 }
 
 // Hagrid's: the same bubble, a hen-sized one (his skull is about 0.13).
-function henHelmet(head, { look }) {
-  const P = SUIT_PALETTE[look], R = /** @type {[number, number, number]} */ ([0.21, 0.2, 0.25]), at = /** @type {[number, number, number]} */ ([0, 0.015, -0.03]);
+function henHelmet(/** @type {THREE.Object3D} */ head, /** @type {{ look: string }} */ { look }) {
+  const P = /** @type {Record<string, number>} */ (SUIT_PALETTE[/** @type {keyof typeof SUIT_PALETTE} */ (look)]), R = /** @type {[number, number, number]} */ ([0.21, 0.2, 0.25]), at = /** @type {[number, number, number]} */ ([0, 0.015, -0.03]);
   const bubble = new THREE.SphereGeometry(1, 12, 8, 0, Math.PI * 2, 0, Math.PI * 0.78).scale(...R).translate(...at);
   const rimY = at[1] + R[1] * Math.cos(Math.PI * 0.78);
   const ring = new THREE.TorusGeometry(R[0] * Math.sin(Math.PI * 0.78) * 0.97, 0.014, 4, 12).rotateX(Math.PI / 2).translate(0, rimY, at[2]);
@@ -292,8 +292,8 @@ function henHelmet(head, { look }) {
 // or the piping and weight belt (dive).
 const PUFF = 1.02;
 const CHEST_DIR = [0.56, 0.12, -0.8];   // the upper left chest, below the collar, where the front view sees shell
-function body({ coatShell, look, simple, bodyScale }) {
-  const P = SUIT_PALETTE[look];
+function body(/** @type {SuitBodyKit} */ { coatShell, look, simple, bodyScale }) {
+  const P = /** @type {Record<string, number>} */ (SUIT_PALETTE[/** @type {keyof typeof SUIT_PALETTE} */ (look)]);
   const shell = coatShell(null, () => P.body, simple ? [10, 8] : [16, 12]);
   const pos = shell.geometry.attributes.position, cy = TORSO.CENTRE_Y;
   for (let i = 0; i < pos.count; i++) pos.setXYZ(i, pos.getX(i) * PUFF, pos.getY(i) - Math.min(0, pos.getY(i) - cy) * 0 + Math.max(0, pos.getY(i) - cy) * (PUFF - 1), pos.getZ(i) * PUFF);
@@ -304,15 +304,15 @@ function body({ coatShell, look, simple, bodyScale }) {
   D.ring(0.66, 0.034, P.joint, N);      // hips
   if (look === 'space') {
     // the paw-flag patch: five stripes, a blue canton with three stars; one on the left flank, a smaller one on the shoulder
-    const flag = (dir, sc) => {
+    const flag = (/** @type {number[]} */ dir, /** @type {number} */ sc) => {
       const f = D.frame(dir, 0.013), W = 0.056 * sc, H = 0.04 * sc;   // half sizes: along the body, up
-      const up = f.ax.clone().negate(), c = (u, z) => f.p.clone().addScaledVector(up, u).addScaledVector(f.az, z);
-      const stripe = (u0, u1, hex) => D.quad(c(u0, -W), c(u0, W), c(u1, W), c(u1, -W), hex, f.n);
+      const up = f.ax.clone().negate(), c = (/** @type {number} */ u, /** @type {number} */ z) => f.p.clone().addScaledVector(up, u).addScaledVector(f.az, z);
+      const stripe = (/** @type {number} */ u0, /** @type {number} */ u1, /** @type {number} */ hex) => D.quad(c(u0, -W), c(u0, W), c(u1, W), c(u1, -W), hex, f.n);
       for (let i = 0; i < 5; i++) stripe(H - (i * 2 * H) / 5, H - ((i + 1) * 2 * H) / 5, i % 2 ? P.stripeB : P.stripeA);
       const CZ = -W + 0.05 * sc, CH = H - 0.044 * sc;   // the canton
       D.quad(c(H, -W), c(H, CZ), c(CH, CZ), c(CH, -W), P.canton, f.n);
       for (const [dz, du] of [[0.012, 0.008], [0.027, -0.002], [0.036, 0.011]]) {
-        const q = [[0, 0.006], [0.006, 0], [0, -0.006], [-0.006, 0]].map(([z, u]) => c(H - 0.022 * sc + (du + u) * sc, -W + (dz + z) * sc));
+        const q = /** @type {[THREE.Vector3, THREE.Vector3, THREE.Vector3, THREE.Vector3]} */ ([[0, 0.006], [0.006, 0], [0, -0.006], [-0.006, 0]].map(([z, u]) => c(H - 0.022 * sc + (du + u) * sc, -W + (dz + z) * sc)));
         D.quad(...q, P.star, f.n);
       }
     };
@@ -345,7 +345,7 @@ function body({ coatShell, look, simple, bodyScale }) {
       D.seam(Math.PI / 2, -0.5, 0.55, 0.007, P.joint, SEAM);
       D.seam(-Math.PI / 2, -0.5, 0.55, 0.007, P.joint, SEAM);
     }
-    const BZ = 0.34, br = Math.sqrt(1 - BZ * BZ), at = (t) => [br * Math.sin(t), br * Math.cos(t), BZ];
+    const BZ = 0.34, br = Math.sqrt(1 - BZ * BZ), at = (/** @type {number} */ t) => [br * Math.sin(t), br * Math.cos(t), BZ];
     D.ring(BZ, 0.05, P.rubber, N, { lift: 0.015 });
     if (!simple) {
       const bf = D.frame(at(Math.PI / 2), 0.02);
@@ -358,13 +358,13 @@ function body({ coatShell, look, simple, bodyScale }) {
     }
   }
   const detail = D.mesh('body');
-  if (detail) shell.parent.add(detail);   // beside the shell, on the body
+  if (detail) /** @type {THREE.Object3D} */ (shell.parent).add(detail);   // beside the shell, on the body
 }
 
 // --- the pack --------------------------------------------------------------
 const PACK_DIR = [0, 0.94, 0.18];
-function pack({ bodyScale, cover, simple, look }) {
-  const P = SUIT_PALETTE[look], seg = simple ? 5 : 6;
+function pack(/** @type {{ bodyScale: readonly number[], cover: Cover, simple: boolean, look: string }} */ { bodyScale, cover, simple, look }) {
+  const P = /** @type {Record<string, number>} */ (SUIT_PALETTE[/** @type {keyof typeof SUIT_PALETTE} */ (look)]), seg = simple ? 5 : 6;
   const parts = [];
   if (look === 'space') {
     // a boxy life-support pack: a rounded lid, two dials, a vent and a base plate
@@ -431,13 +431,13 @@ function pack({ bodyScale, cover, simple, look }) {
 // Each paw is made chunky and painted (a darker sole, a cuff band): no new mesh. The
 // fins are the paw spread wide and cupped (edges and tip curled up), then lowered so
 // the sole stays on the ground. The dive suit's depth gauge is one band on one front leg.
-function boots(legs, { plainPaw, PAW_Y, look, simple }) {
-  const P = SUIT_PALETTE[look];
+function boots(/** @type {THREE.Object3D[]} */ legs, /** @type {FeetKit & { look: string, simple: boolean }} */ { plainPaw, PAW_Y, look, simple }) {
+  const P = /** @type {Record<string, number>} */ (SUIT_PALETTE[/** @type {keyof typeof SUIT_PALETTE} */ (look)]);
   for (const leg of legs) {
     const paw = plainPaw(leg);
     const [sx, sy, sz] = look === 'space' ? [1.2, 1.55, 1.18] : [2.3, 0.55, 2.4];
     paw.geometry.computeBoundingBox();
-    const hb = paw.geometry.boundingBox.max, p = paw.geometry.attributes.position;
+    const hb = /** @type {THREE.Box3} */ (paw.geometry.boundingBox).max, p = paw.geometry.attributes.position;
     if (look === 'dive') for (let i = 0; i < p.count; i++) {
       const nx = p.getX(i) / hb.x, nz = p.getZ(i) / hb.z;
       p.setY(i, p.getY(i) + hb.y * (0.9 * nx * nx + 1.5 * Math.max(0, -nz) ** 2));
@@ -483,10 +483,10 @@ function boots(legs, { plainPaw, PAW_Y, look, simple }) {
 // kit's own copy of the places' looks, so that the start-up download carries none of it (game/walk.js asks the registered kit,
 // and a cat in any other place gets its own wear back). null: no suit here. test/moonplace.test.js keeps the two in step.
 const LOOK_OF_PLACE = Object.freeze({ moon: 'space', reef: 'dive' });
-function dress(equipped, place, hen) {
-  const look = Object.hasOwn(LOOK_OF_PLACE, place) ? LOOK_OF_PLACE[place] : null; // an own key only: 'constructor' is no place
+/** @template {object} T @param {T} equipped @param {string} place @param {boolean} hen */ function dress(equipped, place, hen) {
+  const look = Object.hasOwn(LOOK_OF_PLACE, place) ? LOOK_OF_PLACE[/** @type {keyof typeof LOOK_OF_PLACE} */ (place)] : null; // an own key only: 'constructor' is no place
   if (!look) return null;
-  const p = (name) => `suit-${name}-${look}`;
+  const p = (/** @type {string} */ name) => `suit-${name}-${look}`;
   return hen ? { ...equipped, head: p('helmet') } : { ...equipped, neck: null, head: p('helmet'), body: p('body'), back: p('pack'), feet: p('boots') };
 }
 export const SUIT_KIT = Object.freeze({ helmet, henHelmet, body, pack, boots, tick: suitTick, dress });

@@ -40,7 +40,7 @@ export const COL = Object.freeze({
 // ---- the seabed -----------------------------------------------------------------------------------------------------------
 
 // Grid lines: 3 m across the walkable seabed, coarser out where it is only ever seen.
-function lines(min, max, edge, outer) {
+function lines(/** @type {number} */ min, /** @type {number} */ max, /** @type {number} */ edge, /** @type {number} */ outer) {
   const out = [];
   for (let i = 0; i < outer; i++) out.push(-edge + ((edge + min) * i) / outer);
   for (let v = min; v < max - 1e-6; v += 3) out.push(v);
@@ -50,7 +50,7 @@ function lines(min, max, edge, outer) {
 
 // How much a spot of sand sits in the shade of something standing on it (0 to 1): the coral, the boat, the anchor and the cave's mouth.
 let settles = /** @type {number[][] | null} */ (null);
-function settleAt(x, z) {
+function settleAt(/** @type {number} */ x, /** @type {number} */ z) {
   if (!settles) {
     settles = P.scatterCoralAll().map((k) => [k.x, k.z, k.s * 1.5]);
     settles.push([-32.8, -31.5, 4.2], [-29, -30, 3.2], [-36, -31.5, 3.2], [-23.5, -29.5, 1.8]); // the boat's belly, bow and stern, the anchor
@@ -123,7 +123,7 @@ export function groundGeometry() {
 // the classic folded-sine caustic, three folds, added as emission so it glows in the shade too; it fades out with distance (gone at 30 m) and with the
 // dune's height (a little less on the crests). Its clock is ground.material.userData.causticTime (the life advances it; frozen under reduced motion).
 export const CAUSTIC = Object.freeze({ strength: 0.65, scale: 0.55, speed: 0.55, reach: 30 });
-export function causticGround(mat, time = { value: 0 }) {
+export function causticGround(/** @type {THREE.Material} */ mat, time = { value: 0 }) {
   mat.userData.causticTime = time;
   mat.onBeforeCompile = (sh) => {
     sh.uniforms.uCT = time;
@@ -168,10 +168,10 @@ export function drawGround() {
 
 // ---- the kit: pieces gathered by material, one merged mesh per bucket ------------------------------------------------
 
-export function createKit(prefix) {
-  const buckets = new Map();
+export function createKit(/** @type {string} */ prefix) {
+  const buckets = /** @type {Map<string, { key: string, mat: THREE.Material, noCast: boolean, geos: THREE.BufferGeometry[] }>} */ (new Map());
   return {
-    put(key, mat, geo, /** @type {{ noCast?: boolean }} */ { noCast = false } = {}) {
+    put(/** @type {string} */ key, /** @type {THREE.Material} */ mat, /** @type {THREE.BufferGeometry} */ geo, /** @type {{ noCast?: boolean }} */ { noCast = false } = {}) {
       if (key === 'paint') shadePaint(geo); // beauty round 1: contact darkening and a per-face tone on everything lit and painted
       let b = buckets.get(key);
       if (!b) buckets.set(key, (b = { key, mat, noCast, geos: [] }));
@@ -202,8 +202,8 @@ export function reefMaterials() {
 
 // Beauty round 1: per-face tone jitter (a hash of the face's middle, so no two facets are quite the same) and a soft contact darkening
 // over the first 0.45 m above the seabed (the geometry is already in world space when it is put). Vertex colour only: no new mesh, draw or texture.
-const hash3 = (x, y, z) => { const n = Math.sin(x * 127.1 + y * 311.7 + z * 74.7) * 43758.5453; return n - Math.floor(n); };
-export function shadePaint(g) {
+const hash3 = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z) => { const n = Math.sin(x * 127.1 + y * 311.7 + z * 74.7) * 43758.5453; return n - Math.floor(n); };
+export function shadePaint(/** @type {THREE.BufferGeometry} */ g) {
   const pos = g.attributes.position;
   const col = g.attributes.color;
   if (!col || pos.count % 3) return g;
@@ -233,7 +233,7 @@ export function shadePaint(g) {
 }
 
 // Paint a geometry one colour (non-indexed, with position, normal, uv and colour so any two merge).
-export function paint(geo, hex) {
+export function paint(/** @type {THREE.BufferGeometry} */ geo, /** @type {number} */ hex) {
   const g = geo.index ? geo.toNonIndexed() : geo;
   if (g !== geo) geo.dispose();
   if (!g.attributes.normal) g.computeVertexNormals();
@@ -247,18 +247,18 @@ export function paint(geo, hex) {
 }
 
 // place(geo, x, z, dy, ry, rz): sit a geometry on the seabed at (x, z), dy over it, turned ry about the vertical.
-export const at = (geo, x, z, dy = 0, ry = 0, rz = 0) => {
+export const at = (/** @type {THREE.BufferGeometry} */ geo, /** @type {number} */ x, /** @type {number} */ z, dy = 0, ry = 0, rz = 0) => {
   if (rz) geo.rotateZ(rz);
   if (ry) geo.rotateY(ry);
   geo.translate(x, P.reefY(x, z) + dy, z);
   return geo;
 };
-const box = (w, h, d) => new THREE.BoxGeometry(w, h, d);
-const cyl = (rt, rb, h, seg = 8) => new THREE.CylinderGeometry(rt, rb, h, seg, 1);
+const box = (/** @type {number} */ w, /** @type {number} */ h, /** @type {number} */ d) => new THREE.BoxGeometry(w, h, d);
+const cyl = (/** @type {number} */ rt, /** @type {number} */ rb, /** @type {number} */ h, seg = 8) => new THREE.CylinderGeometry(rt, rb, h, seg, 1);
 
 // ---- the spawn: the return arch, the ladder and the ring buoy (the arch is the gate's own return end since R6: teleport.js reef-seaside, `own`) --------------------
 
-export function drawSpawn(kit, M) {
+export function drawSpawn(/** @type {ReturnType<typeof createKit>} */ kit, /** @type {ReturnType<typeof reefMaterials>} */ M) {
   const A = P.ARCH;
   const px = A.w / 2 - 0.35;
   for (const sx of [-1, 1]) {
@@ -296,15 +296,15 @@ export function drawSpawn(kit, M) {
 
 // beauty round 5: no two clumps of one colour are quite the same colour (a seeded nudge of hue, saturation and lightness), and tips and rims run paler
 const _t = new THREE.Color();
-export function nudge(hex, a, b, c) { return _t.setHex(hex).offsetHSL(a, b, c).getHex(); }
-export function coralGeometry(k, i) {
+export function nudge(/** @type {number} */ hex, /** @type {number} */ a, /** @type {number} */ b, /** @type {number} */ c) { return _t.setHex(hex).offsetHSL(a, b, c).getHex(); }
+export function coralGeometry(/** @type {Omit<ReturnType<typeof P.scatterCoralAll>[number], 'zone'>} */ k, /** @type {number} */ i) {
   const j = hash3(Math.round(k.x * 10), 1, Math.round(k.z * 10));
   const hue = nudge(COL.coral[k.hue], (j - 0.5) * 0.05, (j * 7 % 1 - 0.5) * 0.2, (j * 13 % 1 - 0.5) * 0.1);
   const deep = nudge(COL.coralDeep[k.hue], (j - 0.5) * 0.05, 0, (j * 5 % 1 - 0.5) * 0.08);
   const tip = nudge(COL.coral[k.hue], (j - 0.5) * 0.03, -0.1, 0.16);
-  const parts = [];
+  const parts = /** @type {THREE.BufferGeometry[]} */ ([]);
   const s = k.s;
-  const put = (geo, hex) => parts.push(paint(at(geo, k.x, k.z, 0, k.yaw), hex));
+  const put = (/** @type {THREE.BufferGeometry} */ geo, /** @type {number} */ hex) => parts.push(paint(at(geo, k.x, k.z, 0, k.yaw), hex));
   if (k.kind === 'brain') {
     put(new THREE.SphereGeometry(s * 0.9, 8, 5, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, 0.7, 1).translate(0, 0, 0), hue);
     put(new THREE.TorusGeometry(s * 0.55, s * 0.07, 4, 10).rotateX(Math.PI / 2).translate(0, s * 0.42, 0), deep);
@@ -335,7 +335,7 @@ export function coralGeometry(k, i) {
   return parts;
 }
 
-export function drawCoral(kit, M) {
+export function drawCoral(/** @type {ReturnType<typeof createKit>} */ kit, /** @type {ReturnType<typeof reefMaterials>} */ M) {
   P.scatterCoralAll().forEach((k, i) => { if (P.inReefClear(k.x, k.z, k.s)) return; for (const g of coralGeometry(k, i)) kit.put('paint', M.paint, g, { noCast: k.s < 0.7 }); }); // (the Sealab's footprint is cleared here, after the scatter, so every other clump keeps its index)
 }
 
@@ -375,7 +375,7 @@ export const SWAY = Object.freeze({ amp: 0.4, speed: 0.9, rest: 0.5 });
 export const WAVE = Object.freeze({ amp: 0.3, speed: 1.35, kx: 0.22, kz: 0.12, glow: 0.45 }); // beauty pass 2: the travelling swell (speed rad/s, kx/kz rad/m)
 // The kelp's material: lit, vertex-coloured, two-sided, its sway a time uniform (kelp.time.value) the life advances. At time 0 the blades stand at rest
 // (a little bent: SWAY.rest of the way), which is also what reduced motion shows.
-export function kelpMaterial(time = { value: 0 }) {
+export function kelpMaterial(/** @type {{ value: number, uCat?: { value: THREE.Vector3 } }} */ time = { value: 0 }) {
   const mat = litMaterial(0xffffff, { vertexColors: true, roughness: 0.8, side: THREE.DoubleSide });
   mat.userData.kelpTime = time;
   const cat = (time.uCat ??= { value: new THREE.Vector3(999, 0, 999) }); // the cat's place: the plants lean away as she passes (the life moves it)
@@ -446,7 +446,7 @@ export function drawKelp() {
 }
 
 // A seeded little drift of small rocks keeps the sand from being bare (a few pebbles by the arch), part of the coral kit's 'paint'.
-export function drawPebbles(kit, M) {
+export function drawPebbles(/** @type {ReturnType<typeof createKit>} */ kit, /** @type {ReturnType<typeof reefMaterials>} */ M) {
   const rng = mulberry32(0x70656262);
   for (let i = 0; i < 14; i++) {
     const x = P.REEF_SPAWN.x + (rng() - 0.5) * 12;
@@ -475,11 +475,11 @@ export function drawPebbles(kit, M) {
 
 // Beauty round 6: the seabed's small life, all in the one 'paint' bucket (no new draw): tufts of seagrass (three leaning blades, green to yellow-green),
 // starfish (five flat arms, a paler middle) and sea urchins (a dark purple body with pale spines), strewn from their own seeded stream, thickest round the coral.
-export function drawSeabedLife(kit, M) {
+export function drawSeabedLife(/** @type {ReturnType<typeof createKit>} */ kit, /** @type {ReturnType<typeof reefMaterials>} */ M) {
   const rng = mulberry32(0x73656167);
   const near = P.scatterCoralAll().map((k) => [k.x, k.z, k.s + 1.5]);
   const cols = P.reefColliders();
-  const okSpot = (x, z) => Math.hypot(x - P.REEF_SPAWN.x, z - P.REEF_SPAWN.z) > 6 && Math.hypot(x + 32.8, z + 31.5) > 3.6 && !cols.some((c) => Math.hypot(x - c.x, z - c.z) < c.r + 0.3)
+  const okSpot = (/** @type {number} */ x, /** @type {number} */ z) => Math.hypot(x - P.REEF_SPAWN.x, z - P.REEF_SPAWN.z) > 6 && Math.hypot(x + 32.8, z + 31.5) > 3.6 && !cols.some((c) => Math.hypot(x - c.x, z - c.z) < c.r + 0.3)
     && x > P.REEF_BOUNDS.minX + 2 && x < P.REEF_BOUNDS.maxX - 2 && z > P.REEF_BOUNDS.minZ + 2 && z < P.REEF_BOUNDS.maxZ - 2;
   const spot = () => {
     if (rng() < 0.6) { const c = near[Math.floor(rng() * near.length)]; const a = rng() * Math.PI * 2; const r = c[2] * (0.6 + rng() * 0.9); return [c[0] + Math.cos(a) * r, c[1] + Math.sin(a) * r]; }

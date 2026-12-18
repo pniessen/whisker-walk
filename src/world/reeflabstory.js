@@ -30,12 +30,12 @@ import './reeflabwords.js';
 export const CARRY_LIFT = 1.2; // m: higher over the seabed than this she cannot reach a fuse (she climbs from the sand)
 const FISH_LOW = 6;
 const LIGHT_BASE = 0xffd9a8;
-const mixHex = (a, b, t) => { const ch = (s) => Math.round(((a >> s) & 255) * (1 - t) + ((b >> s) & 255) * t); return (ch(16) << 16) | (ch(8) << 8) | ch(0); };
-const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
+const mixHex = (/** @type {number} */ a, /** @type {number} */ b, /** @type {number} */ t) => { const ch = (/** @type {number} */ s) => Math.round(((a >> s) & 255) * (1 - t) + ((b >> s) & 255) * t); return (ch(16) << 16) | (ch(8) << 8) | ch(0); };
+const dist = (/** @type {{ x: number, z: number }} */ a, /** @type {{ x: number, z: number }} */ b) => Math.hypot(a.x - b.x, a.z - b.z);
 
 // createLabStory(ctx) -> { promptAt, interact, update, credit, goalNow, dispose, spottable, state }
 // ctx: { scene, reefY, lab (reeflablive's: .inside), player, reducedMotion, tier, say, audio, io, THREE (the Vector3 class, for the shark's journal spot) }
-export function createLabStory({ scene, reefY, lab, player = /** @type {{ floatY?: number } | null} */ (null), reducedMotion = false, tier = /** @type {import('../types/walkdeps.js').WalkTier | null} */ (null), say = /** @type {((text: string) => void) | null} */ (null), audio = /** @type {import('../types/net.js').AudioApi | null} */ (null), io = /** @type {{ reef?: () => unknown, mouthFree?: () => unknown, commit?: (r: unknown) => void, award?: (a: string, b: string, c: string) => void, send?: (m: unknown) => void, sight?: (id: string) => void }} */ ({}), Vec3 = /** @type {typeof import('three').Vector3 | null} */ (null) }) {
+export function createLabStory(/** @type {{ scene: import('three').Scene, reefY: (x: number, z: number) => number, lab?: { inside?: boolean } | null, player?: { floatY?: number } | null, reducedMotion?: boolean, tier?: import('../types/walkdeps.js').WalkTier | null, say?: ((text: string) => void) | null, audio?: import('../types/net.js').AudioApi | null, io?: { reef?: () => unknown, mouthFree?: () => unknown, commit?: (r: unknown) => void, award?: (a: string, b: string, c: string) => void, send?: (m: unknown) => void, sight?: (id: string) => void }, Vec3?: typeof import('three').Vector3 | null }} */ { scene, reefY, lab, player = /** @type {{ floatY?: number } | null} */ (null), reducedMotion = false, tier = /** @type {import('../types/walkdeps.js').WalkTier | null} */ (null), say = /** @type {((text: string) => void) | null} */ (null), audio = /** @type {import('../types/net.js').AudioApi | null} */ (null), io = /** @type {{ reef?: () => unknown, mouthFree?: () => unknown, commit?: (r: unknown) => void, award?: (a: string, b: string, c: string) => void, send?: (m: unknown) => void, sight?: (id: string) => void }} */ ({}), Vec3 = /** @type {typeof import('three').Vector3 | null} */ (null) }) {
   const lowTier = !!tier && (tier.name === 'low' || tier.shadows === false || (tier.rung ?? 0) >= 3);
   const fuses = L.FUSE_SPOTS.map((s) => makeFuse(s.id));
   const fishN = lowTier ? FISH_LOW : L.TANKS.length * L.FISH_PER_TANK;
@@ -44,10 +44,10 @@ export function createLabStory({ scene, reefY, lab, player = /** @type {{ floatY
   scene.add(...fuses, fish, shark);
   fish.visible = false;
   const draw = createShowDraw({ scene, reefY, lowTier });
-  const lamp = scene.getObjectByName?.('lab:light') ?? null;
+  const lamp = /** @type {import('three').PointLight | null} */ (scene.getObjectByName?.('lab:light') ?? null);
   let clock = 0; // the walk's own time, kept here: the show's T0 is on it
   let showRun = /** @type {{ t0: number, seen: boolean } | null} */ (null); // { t0, seen } while the dome show plays
-  const spot = { type: 'rfshark', label: phrase('reef.life.shark'), pos: Vec3 ? new Vec3() : { x: 0, y: 0, z: 0, set(x, y, z) { this.x = x; this.y = y; this.z = z; return this; } }, range: 10 };
+  const spot = { type: 'rfshark', label: phrase('reef.life.shark'), pos: Vec3 ? new Vec3() : { x: 0, y: 0, z: 0, set(/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z) { this.x = x; this.y = y; this.z = z; return this; } }, range: 10 };
   const spottable = [spot];
   let carrying = /** @type {number | null} */ (null); // the fuse in her mouth (0, 1, 2) or null: NEVER saved
   let target = /** @type {{ kind: string, fuse?: number, line: string } | null} */ (null);
@@ -56,16 +56,16 @@ export function createLabStory({ scene, reefY, lab, player = /** @type {{ floatY
   let walking = /** @type {{ cat?: import('three').Object3D, carry?: { items?: { placeInMouth?: typeof import('../carrylook.js').placeInMouth, leaveMouth?: typeof import('../carrylook.js').leaveMouth } } } | null} */ (null); // the walk's session: her cat, whose mouth holds the fuse
   let fishDrawn = false;
   let disposed = false;
-  const pose = {}; const sk = {}; const fp = {};
+  const pose = {}; const sk = /** @type {{ x: number, y: number, z: number, yaw: number }} */ ({}); const fp = /** @type {{ x: number, y: number, z: number, dir: number }} */ ({});
 
   const reef = () => io.reef?.();
   const free = () => (io.mouthFree ? io.mouthFree() !== false : true);
   const lift = () => player?.floatY ?? 0;
   const inside = () => !!lab?.inside;
-  const safeSay = (text) => { if (text) say?.(text); };
-  const nearestOrder = (from) => [0, 1, 2].sort((a, b) => dist(from ?? L.FUSE_SPOTS[0], L.FUSE_SPOTS[a]) - dist(from ?? L.FUSE_SPOTS[0], L.FUSE_SPOTS[b]));
+  const safeSay = (/** @type {string | null | undefined} */ text) => { if (text) say?.(text); };
+  const nearestOrder = (/** @type {{ x: number, z: number } | null} */ from) => [0, 1, 2].sort((a, b) => dist(from ?? L.FUSE_SPOTS[0], L.FUSE_SPOTS[a]) - dist(from ?? L.FUSE_SPOTS[0], L.FUSE_SPOTS[b]));
 
-  function perform(ev, remote) {
+  function perform(/** @type {{ kind?: string, fuse?: number | null, elapsed?: number }} */ ev, /** @type {boolean} */ remote) {
     const r = remote ? M.credit(reef(), ev) : M.apply(reef(), ev);
     if (!r.changed) return null;
     io.commit?.(r.reef);
@@ -100,14 +100,14 @@ export function createLabStory({ scene, reefY, lab, player = /** @type {{ floatY
       lamp.color.setHex(k >= 0 ? mixHex(LIGHT_BASE, hue, 0.45 * (reducedMotion ? 0.7 : /** @type {NonNullable<typeof s>} */ (s).glow)) : LIGHT_BASE);
     }
   }
-  function putBack(why) {
+  function putBack(/** @type {boolean} */ why) {
     if (carrying === null) return;
     carrying = null;
     target = null;
     if (why) safeSay(phrase('reef.lab.fuse.back'));
   }
 
-  function decide(catPos) {
+  function decide(/** @type {{ x: number, z: number } | null | undefined} */ catPos) {
     if (!catPos || disposed || lift() > CARRY_LIFT) return null;
     const r = reef();
     if (carrying !== null) {
@@ -130,7 +130,7 @@ export function createLabStory({ scene, reefY, lab, player = /** @type {{ floatY
     if (g.kind === 'rest') return null;
     const hatch = L.HATCH.outside;
     const up = L.HATCH.inside.exit;
-    const at = (p, kind, extra = {}) => ({ g: { kind, ...extra }, x: p.x, z: p.z, y: reefY(p.x, p.z) });
+    const at = (/** @type {{ x: number, z: number }} */ p, /** @type {string} */ kind, extra = {}) => ({ g: { kind, ...extra }, x: p.x, z: p.z, y: reefY(p.x, p.z) });
     const here = inside();
     if (g.kind === 'deliver') return here ? at(L.PANEL, 'labdeliver', { fuse: g.fuse }) : at(hatch, 'labdown', { fuse: g.fuse });
     const s = L.FUSE_SPOTS[/** @type {number} */ (g.fuse)];
@@ -138,7 +138,7 @@ export function createLabStory({ scene, reefY, lab, player = /** @type {{ floatY
     return here ? at(up, 'labup', { fuse: g.fuse }) : at(hatch, 'labhatch', { fuse: g.fuse });
   }
 
-  function placeFuses(t) {
+  function placeFuses(/** @type {number} */ t) {
     const r = reef();
     const here = inside();
     L.FUSE_SPOTS.forEach((s, i) => {
@@ -162,7 +162,7 @@ export function createLabStory({ scene, reefY, lab, player = /** @type {{ floatY
     });
   }
 
-  function placeFish(t) {
+  function placeFish(/** @type {number} */ t) {
     const show = inside() && !!cat && L.roomAt(cat.x, cat.z, 1.0) !== null && cat.x > L.ROOMS.aquarium.minX - 6;
     fish.visible = show;
     if (!show || (reducedMotion && fishDrawn)) return;
@@ -177,7 +177,7 @@ export function createLabStory({ scene, reefY, lab, player = /** @type {{ floatY
     fishDrawn = true;
   }
 
-  function placeShark(t) {
+  function placeShark(/** @type {number} */ t) {
     L.sharkAt(reducedMotion ? L.SHARK.period / 2 : t, reducedMotion ? null : cat, sk);
     const y = reefY(sk.x, sk.z) + sk.y;
     shark.position.set(sk.x, y, sk.z);
@@ -196,7 +196,7 @@ export function createLabStory({ scene, reefY, lab, player = /** @type {{ floatY
     get shark() { return shark; },
     spottable,
     goalNow,
-    promptAt(catPos) {
+    promptAt(/** @type {{ x: number, z: number } | null | undefined} */ catPos) {
       target = decide(catPos);
       return target ? target.line : null;
     },
@@ -224,14 +224,14 @@ export function createLabStory({ scene, reefY, lab, player = /** @type {{ floatY
       return t.kind;
     },
     // a fuse put in by anyone in the room: the same effects as her own; if it was the one in her mouth it is gone from it
-    credit(ev) {
+    credit(/** @type {{ kind?: string, fuse?: number | null, elapsed?: number }} */ ev) {
       if (ev && typeof ev === 'object' && ev.kind === 'labshow') return startShow({ own: false, elapsed: ev.elapsed }) ? 'show-start' : null;
       const effect = perform(ev, true);
       if (!effect) return null;
       if (carrying === ev.fuse) carrying = null;
       return effect;
     },
-    update(dt, t, catPos, camera, session) {
+    update(/** @type {number} */ dt, /** @type {number} */ t, /** @type {{ x: number, y: number, z: number } | null | undefined} */ catPos, /** @type {unknown} */ camera, /** @type {typeof walking | undefined} */ session) {
       if (disposed) return;
       cat = catPos ?? cat;
       clock += dt > 0 ? dt : 0;
@@ -264,7 +264,7 @@ export function createLabStory({ scene, reefY, lab, player = /** @type {{ floatY
 }
 
 // An instance's matrix from a position and a yaw (no THREE import: it writes the 4 x 4 by hand, column-major, a rotation about y).
-function setAt(mesh, i, x, y, z, yaw) {
+function setAt(/** @type {import('three').InstancedMesh} */ mesh, /** @type {number} */ i, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number} */ yaw) {
   const c = Math.cos(yaw); const s = Math.sin(yaw);
   const a = mesh.instanceMatrix.array;
   const o = i * 16;

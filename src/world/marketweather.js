@@ -23,8 +23,15 @@ import { loudness } from './roofssound.js';
 import { VISTA_N, defVista, paintVista } from './marketvista.js';
 import { NIGHT_N, defNight, createNight } from './marketnight.js';
 
+/** @typedef {{ wet: number, clear: number, mist: number, golden: number, fest: number, gust: number, rain: number }} Mood */
+/** @typedef {{ part: number, cond?: string, raining?: boolean, rainbow?: boolean, festival?: boolean, dusk?: boolean, still?: boolean, force?: string }} MoodIn */
+/** @typedef {{ x: number, z: number }} XZ */
+/** @typedef {Record<string, ((...a: number[]) => void) | undefined> | null | undefined} SoundBus the market's sound hooks (marketsound.js), each optional */
+/** @typedef {{ condition?: string, isRaining?: () => boolean, rainbowVisible?: boolean }} GameWeather */
+/** @typedef {{ reducedMotion?: boolean, tier?: { shadows?: boolean, name?: string, rung?: number } | null, dusk?: boolean, now?: Date, weather?: GameWeather | null, sun?: import('three').DirectionalLight | null, fill?: import('three').Light | null, force?: string, festival?: boolean, night?: boolean }} WeatherCtx */
+
 export const WSALT = 257;
-const ss = (a, b, x) => { const k = Math.min(1, Math.max(0, (x - a) / (b - a))); return k * k * (3 - 2 * k); };
+const ss = /** @param {number} a @param {number} b @param {number} x */ (a, b, x) => { const k = Math.min(1, Math.max(0, (x - a) / (b - a))); return k * k * (3 - 2 * k); };
 
 // a rare festival: about one day in seven of the real calendar
 export function festivalDay(d = new Date()) {
@@ -33,7 +40,8 @@ export function festivalDay(d = new Date()) {
 
 // The weights of the events at walk second t: o = { part, cond ('clear' | 'rain' | 'sunset'), raining, rainbow, festival, dusk }.
 // A fresh object each call is fine (it runs once a frame, and tests read it); `force` names one event for a picture.
-export function moodAt(t, o, m = {}) {
+/** @param {number} t @param {MoodIn} o @param {Mood} [m] */
+export function moodAt(t, o, m = /** @type {Mood} */ ({})) {
   m.wet = m.clear = m.mist = m.golden = m.fest = m.gust = m.rain = 0;
   if (o.still) return m;
   const n = Math.floor(t / DAY_PERIOD);
@@ -65,12 +73,12 @@ export function moodAt(t, o, m = {}) {
 }
 
 // ---- the pool
-const KIND = { soft: 0, streak: 1, dot: 2, bird: 3, rect: 4, shaft: 5, pennant: 6, bulb: 7 };
+const KIND = /** @type {Record<string, number>} */ ({ soft: 0, streak: 1, dot: 2, bird: 3, rect: 4, shaft: 5, pennant: 6, bulb: 7 });
 const FEST_COLOURS = [0xf06fa0, 0xf3d54a, 0x6fb8f0, 0xff8a50, 0x9be08a, 0xb48ad8];
 const BOW = [0xe84a4a, 0xf0a030, 0xf0e050, 0x60c860, 0x5090e8, 0x9060d0];
 const SHOPS = STALLS.filter((s) => s.w > 0);
-const N = { mist: 26, shaft: 5, steam: 14, bird: 6, rain: 64, drip: 20, halo: 20, bulb: 56, pennant: 18, confetti: 36, leaf: 22, bow: 6 * 18, ...VISTA_N, ...NIGHT_N };
-const I = {};
+const N = /** @type {Record<string, number>} */ ({ mist: 26, shaft: 5, steam: 14, bird: 6, rain: 64, drip: 20, halo: 20, bulb: 56, pennant: 18, confetti: 36, leaf: 22, bow: 6 * 18, ...VISTA_N, ...NIGHT_N });
+const I = /** @type {Record<string, number>} */ ({});
 let total = 0;
 for (const k of Object.keys(N)) { I[k] = total; total += N[k]; }
 export const WEATHER_COUNT = total;
@@ -108,10 +116,11 @@ void main() {
 }`;
 
 const SORTED = [...SHOPS, { id: 'cafe', at: { x: CAFE.tables[1].x, z: CAFE.tables[1].z } }].sort((a, b) => Math.atan2(a.at.z, a.at.x) - Math.atan2(b.at.z, b.at.x));
-const rungLite = (tier) => !!tier && (tier.shadows === false || tier.name === 'low' || (tier.rung ?? 0) >= 3);
-const wrap = (v, c, span) => c + ((((v - c) % span) + span * 1.5) % span) - span / 2;
+const rungLite = /** @param {WeatherCtx['tier']} [tier] */ (tier) => !!tier && (tier.shadows === false || tier.name === 'low' || (tier.rung ?? 0) >= 3);
+const wrap = /** @param {number} v @param {number} c @param {number} span */ (v, c, span) => c + ((((v - c) % span) + span * 1.5) % span) - span / 2;
 
 // createWeather(scene, area, { reducedMotion, tier, dusk, now, weather, sun, force, festival }) -> { update, glow, amp, gust, mood, points, dispose }
+/** @param {import('three').Scene} scene @param {{ react?: { uMkWet: { value: number }, uMkTone: { value: THREE.Vector3 }, uMkVig: { value: number } } | null } | null | undefined} area @param {WeatherCtx} [ctx] */
 export function createMarketWeather(scene, area, ctx = {}) {
   const react = area?.react ?? null;
   const reduced = !!ctx.reducedMotion;
@@ -122,17 +131,25 @@ export function createMarketWeather(scene, area, ctx = {}) {
   const fill = ctx.fill ?? null;
   const fill0 = fill ? fill.intensity : 0;
   const warm = new THREE.Color(0xffd9a0);
-  const cur = { wet: 0, clear: 0, mist: 0, golden: 0, fest: 0, gust: 0, rain: 0 };
-  const tgt = { wet: 0, clear: 0, mist: 0, golden: 0, fest: 0, gust: 0, rain: 0 };
+  const cur = /** @type {Mood} */ ({ wet: 0, clear: 0, mist: 0, golden: 0, fest: 0, gust: 0, rain: 0 });
+  const tgt = /** @type {Mood} */ ({ wet: 0, clear: 0, mist: 0, golden: 0, fest: 0, gust: 0, rain: 0 });
   const tone = new THREE.Vector3();
-  const api = { points: null, mood: cur, glow: 0, amp: 1, gust: 0, vista: /** @type {{ warm: number, w: number, rim: number, glow: number } | null} */ (null) };
+  const api = { points: /** @type {import('three').Points | null} */ (null), mood: cur, glow: 0, amp: 1, gust: 0, vista: /** @type {import('./marketvista.js').VistaState | null} */ (null) };
   let live = scene && !lite && !reduced;
-  let pos; let kind; let size; let alpha; let rot; let col; let geo; let mat; let points;
+  /** @type {Float32Array} */ let pos;
+  /** @type {Float32Array} */ let kind;
+  /** @type {Float32Array} */ let size;
+  /** @type {Float32Array} */ let alpha;
+  /** @type {Float32Array} */ let rot;
+  /** @type {Float32Array} */ let col;
+  /** @type {import('three').BufferGeometry} */ let geo;
+  /** @type {import('three').ShaderMaterial} */ let mat;
+  /** @type {import('three').Points} */ let points;
   if (live) {
     pos = new Float32Array(total * 3); kind = new Float32Array(total); size = new Float32Array(total); alpha = new Float32Array(total);
     rot = new Float32Array(total); col = new Float32Array(total * 3);
     geo = new THREE.BufferGeometry();
-    for (const [name, arr, n] of [['position', pos, 3], ['aKind', kind, 1], ['aSize', size, 1], ['aAlpha', alpha, 1], ['aRot', rot, 1], ['aCol', col, 3]]) geo.setAttribute(name, new THREE.BufferAttribute(arr, n));
+    for (const [name, arr, n] of /** @type {[string, Float32Array, number][]} */ ([['position', pos, 3], ['aKind', kind, 1], ['aSize', size, 1], ['aAlpha', alpha, 1], ['aRot', rot, 1], ['aCol', col, 3]])) geo.setAttribute(name, new THREE.BufferAttribute(arr, n));
     const made = withLocalUuids('market-weather', () => {
       const m = new THREE.ShaderMaterial({ uniforms: { uPx: { value: 270 } }, vertexShader: VERT, fragmentShader: FRAG, transparent: true, depthWrite: false });
       return { m, p: new THREE.Points(geo, m) };
@@ -146,17 +163,17 @@ export function createMarketWeather(scene, area, ctx = {}) {
   }
   const night = createNight({ ...ctx, scene, reducedMotion: reduced });
   const hex = new THREE.Color();
-  const def = (k, i, kd, sz, h) => { const j = I[k] + i; kind[j] = KIND[kd]; size[j] = sz; hex.setHex(h); col.set([hex.r, hex.g, hex.b], j * 3); return j; };
-  const put = (j, x, y, z, a, r = 0) => { pos[j * 3] = x; pos[j * 3 + 1] = y; pos[j * 3 + 2] = z; alpha[j] = a; rot[j] = r; };
-  const colour = (j, c) => col.set(c, j * 3);
+  const def = /** @param {string} k @param {number} i @param {string} kd @param {number} sz @param {number} h */ (k, i, kd, sz, h) => { const j = I[k] + i; kind[j] = KIND[kd]; size[j] = sz; hex.setHex(h); col.set([hex.r, hex.g, hex.b], j * 3); return j; };
+  const put = /** @param {number} j @param {number} x @param {number} y @param {number} z @param {number} a @param {number} [r] */ (j, x, y, z, a, r = 0) => { pos[j * 3] = x; pos[j * 3 + 1] = y; pos[j * 3 + 2] = z; alpha[j] = a; rot[j] = r; };
+  const colour = /** @param {number} j @param {ArrayLike<number>} c */ (j, c) => col.set(c, j * 3);
   const slot = { put, I, get alpha() { return alpha; }, get size() { return size; }, colour };
-  const off = (k, from = 0) => { for (let j = I[k] + from; j < I[k] + N[k]; j++) alpha[j] = 0; };
+  const off = /** @param {string} k @param {number} [from] */ (k, from = 0) => { for (let j = I[k] + from; j < I[k] + N[k]; j++) alpha[j] = 0; };
 
   // the fixed spots
-  const homes = []; // mist
-  const drips = []; // x, y, z
-  const halos = [];
-  const strings = []; // x, y, z, twinkle phase
+  const homes = /** @type {XZ[]} */ ([]); // mist
+  const drips = /** @type {number[]} */ ([]); // x, y, z
+  const halos = /** @type {number[]} */ ([]);
+  const strings = /** @type {number[]} */ ([]); // x, y, z, twinkle phase
   if (live) {
     for (let i = 0; i < N.mist; i++) {
       const s = SHOPS[i % SHOPS.length];
@@ -203,9 +220,10 @@ export function createMarketWeather(scene, area, ctx = {}) {
   const wind = { x: 0.9, z: 0.43 };
   const state = { thunderAt: -1, thunderN: 0, tuneAt: 6, dawnAt: 4, dawnN: 0 };
 
+  /** @param {number} dt @param {number} t @param {XZ | null | undefined} cat @param {import('three').Camera | null | undefined} [camera] */
   function paint(dt, t, cat, camera) {
     const cx = cat?.x ?? 0; const cz = cat?.z ?? 14;
-    const near = (x, z, r0, r1) => (cat ? ss(r0, r1, Math.hypot(x - cx, z - cz)) : 1); // fog keeps off her
+    const near = /** @param {number} x @param {number} z @param {number} r0 @param {number} r1 */ (x, z, r0, r1) => (cat ? ss(r0, r1, Math.hypot(x - cx, z - cz)) : 1); // fog keeps off her
     // mist, shafts, steam
     const mw = Math.max(cur.mist, cur.wet * 0.5); // the rain's grey haze is the same low fog, thinner
     if (mw > 0.01) {
@@ -289,6 +307,7 @@ export function createMarketWeather(scene, area, ctx = {}) {
   }
 
   // the sounds, only on the game's own audio object (marketsound.js), optional-safe
+  /** @param {number} t @param {XZ | null | undefined} cat @param {SoundBus} sound */
   function sounds(t, cat, sound) {
     if (!sound) return;
     sound.air?.(cur.wet, cur.gust);
@@ -305,22 +324,24 @@ export function createMarketWeather(scene, area, ctx = {}) {
   }
 
   Object.assign(api, {
+    /** @param {number} dt @param {number} t @param {XZ | null | undefined} cat @param {import('three').Camera | null | undefined} camera @param {number} part @param {{ weather?: GameWeather | null } | null | undefined} session @param {SoundBus} sound */
     update(dt, t, cat, camera, part, session, sound) {
       const w = ctx.weather ?? session?.weather ?? null;
       moodAt(t, { part, cond: w?.condition ?? 'clear', raining: !!w?.isRaining?.(), rainbow: !!w?.rainbowVisible, festival, dusk: !!ctx.dusk, still: reduced, force: ctx.force }, tgt);
       const vs = api.vista; // beauty pass 7: the vista's weight, set by marketlife.js just before
       if (vs && !ctx.force) tgt.golden = Math.max(tgt.golden, vs.warm);
       const k = Math.min(1, dt * 1.6);
-      for (const key of Object.keys(cur)) cur[key] += (tgt[key] - cur[key]) * k;
+      for (const key of /** @type {(keyof Mood)[]} */ (Object.keys(cur))) cur[key] += (tgt[key] - cur[key]) * k;
       if (react) {
         react.uMkWet.value = cur.wet;
         react.uMkTone.value.multiply(tone.set(1 - 0.2 * cur.wet + 0.1 * cur.golden - 0.04 * cur.fest, 1 - 0.14 * cur.wet + 0.02 * cur.golden - 0.04 * cur.fest, 1 + 0.02 * cur.wet - 0.15 * cur.golden - 0.02 * cur.fest));
         react.uMkVig.value = vs ? 0.3 * vs.w : 0; // the screen's edges dim a little at a vista (the square's own materials read it)
       }
       if (sun0 && !ctx.dusk && (w?.condition ?? 'clear') === 'clear') { // a clear walk's own sun: dimmer in the shower, warm in the golden hour (put back at the end)
-        sun.intensity = sun0.i * (1 - 0.4 * cur.wet) * (1 + 0.1 * cur.golden);
+        const sunL = /** @type {import('three').DirectionalLight} */ (sun);
+        sunL.intensity = sun0.i * (1 - 0.4 * cur.wet) * (1 + 0.1 * cur.golden);
         if (fill) fill.intensity = fill0 * (1 - 0.15 * cur.wet) * (1 + 0.12 * (vs?.rim ?? 0)); // a vista's warm rim on her fur
-        sun.color.copy(sun0.c).lerp(warm, 0.55 * cur.golden);
+        sunL.color.copy(sun0.c).lerp(warm, 0.55 * cur.golden);
       }
       const nw = night.grade(dt, react, lite);
       api.glow = 0.25 * nw + 0.5 * cur.wet + 0.35 * cur.fest + 0.2 * cur.golden + (vs?.glow ?? 0);
@@ -329,13 +350,13 @@ export function createMarketWeather(scene, area, ctx = {}) {
       if (!live) return;
       if (typeof window !== 'undefined' && window.innerHeight) mat.uniforms.uPx.value = window.innerHeight * Math.min(window.devicePixelRatio || 1, 2) * 0.5;
       paint(dt, t, cat, camera);
-      if (vs) paintVista(slot, vs, t, camera, cat);
+      if (vs) paintVista(slot, vs, t, /** @type {import('three').PerspectiveCamera | null | undefined} */ (camera), cat);
       if (night.on) night.paint(slot, t, cat, sound);
       for (const a of ['position', 'aAlpha', 'aRot', 'aCol', 'aSize']) geo.attributes[a].needsUpdate = true;
       sounds(t, cat, sound);
     },
     dispose() {
-      if (sun0) { sun.color.copy(sun0.c); sun.intensity = sun0.i; }
+      if (sun0) { const sunL = /** @type {import('three').DirectionalLight} */ (sun); sunL.color.copy(sun0.c); sunL.intensity = sun0.i; }
       if (fill) fill.intensity = fill0;
       night.restore();
       if (react) { react.uMkWet.value = 0; react.uMkVig.value = 0; }

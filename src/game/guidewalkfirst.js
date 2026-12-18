@@ -26,9 +26,10 @@ const KEYS = Object.freeze({
 });
 
 // `reduced(session)` is the reduced-motion test; `switchOff`, `switchOn` and `showGoals` are guidewalk.js's.
+/** @param {ReturnType<typeof import('../player.js').createPlayer>} player @param {ReturnType<typeof import('../progression.js').createProgression>} progression @param {ReturnType<typeof import('../ui/hud.js').createHud>} hud @param {ReturnType<typeof import('../audio.js').createAudio>} audio @param {ReturnType<typeof import('../ui/guidebubble.js').createGuideBubble>} bubble @param {ReturnType<typeof import('../ui/touchui.js').createTouchUI> | null | undefined} touchUI @param {() => boolean} getIsTouch @param {(session: import('../types/guidewalk.js').GuideSession, stray: import('../types/guidewalk.js').GuideLesson['stray']) => unknown} canFeedStray @param {(session: import('../types/guidewalk.js').GuideSession) => void} onLessonChange @param {(session: import('../types/guidewalk.js').GuideSession) => boolean} reduced @param {(session: import('../types/guidewalk.js').GuideSession) => void} switchOff @param {(session: import('../types/guidewalk.js').GuideSession, opts?: { hints?: boolean }) => void} switchOn @param {(session: import('../types/guidewalk.js').GuideSession) => void} showGoals @param {import('three').Camera} camera */
 export function createFirstWalk(player, progression, hud, audio, bubble, touchUI, getIsTouch, canFeedStray, onLessonChange, reduced, switchOff, switchOn, showGoals, camera) {
   let rt = /** @type {import('../types/guidewalk.js').GuideRt} */ (/** @type {unknown} */ (null)); // the live lesson's running state
-  const layTrail = (session, to, wobble) => layTrailAt(session, to, wobble, reduced(session));
+  const layTrail = (/** @type {import('../types/guidewalk.js').GuideSession} */ session, /** @type {import('../types/guidewalk.js').GuideXY} */ to, /** @type {() => number} */ wobble) => layTrailAt(session, to, wobble, reduced(session));
 
   function paint() {
     if (!rt) return;
@@ -37,22 +38,22 @@ export function createFirstWalk(player, progression, hud, audio, bubble, touchUI
     bubble.guide(v ? {
       text: line(v.id, { touch, name: rt.name, glyph: true }),
       more: v.more ? line(v.more, { touch }) : null,
-      pic: PICS[v.id] ?? '🐾',
-      keys: touch || tvState.input === 'pad' ? null : KEYS[v.id] ?? null,
+      pic: PICS[/** @type {keyof typeof PICS} */ (v.id)] ?? '🐾',
+      keys: touch || tvState.input === 'pad' ? null : KEYS[/** @type {keyof typeof KEYS} */ (v.id)] ?? null,
       chip: v.chip, ring: v.ring, grow: v.grow, thumb: v.thumb,
     } : null);
   }
 
   // What the child just did, from interactions.js.
-  function note(ev) {
+  function note(/** @type {{ what?: unknown, stray?: unknown }} */ ev) {
     if (!rt || !ev || typeof ev.what !== 'string') return;
     const guide = !!ev.stray && ev.stray === rt.L.stray;
     applyFirst(rt.tut.note(ev.what, { guide }));
     paint();
   }
 
-  function beginFirst(session) {
-    const L = session.lesson;
+  function beginFirst(/** @type {import('../types/guidewalk.js').GuideSession} */ session) {
+    const L = /** @type {import('../types/guidewalk.js').GuideLesson} */ (session.lesson);
     const stray = L.stray;
     const name = stray.name;
     const wobble = wobbler();
@@ -64,8 +65,8 @@ export function createFirstWalk(player, progression, hud, audio, bubble, touchUI
       paint();
       return;
     }
-    const walkable = (x, z) => isWalkableAt(session.areaData, x, z);
-    const e = escort(session, session.strayCats, stray, walkable);
+    const walkable = (/** @type {number} */ x, /** @type {number} */ z) => isWalkableAt(session.areaData, x, z);
+    const e = escort(session, /** @type {import('../types/gamefights.js').EscortOwner} */ (session.strayCats), stray, walkable);
     e.leader.sit();
     rt = /** @type {import('../types/guidewalk.js').GuideRt} */ ({
       kind: 'first', session, L, e, name, wobble,
@@ -100,8 +101,8 @@ export function createFirstWalk(player, progression, hud, audio, bubble, touchUI
   }
 
   // The treasure she leads to: the nearest one still on the ground.
-  function pickTreasure(session, from) {
-    let best = null;
+  function pickTreasure(/** @type {import('../types/guidewalk.js').GuideSession} */ session, /** @type {import('../types/guidewalk.js').GuideXY} */ from) {
+    let best = /** @type {NonNullable<import('../types/guidewalk.js').GuideSession['areaData']['collectibles']>[number] | null} */ (null);
     let bestD = Infinity;
     for (const c of session.areaData.collectibles ?? []) {
       if (!session.collectibleMeshes.has(c.id) || (c.y ?? 0) > 0.5) continue;
@@ -110,7 +111,7 @@ export function createFirstWalk(player, progression, hud, audio, bubble, touchUI
     }
     return best;
   }
-  const treasureLeft = (session) => session.walk.carried < session.walk.carryCap && !!pickTreasure(session, session.cat.position);
+  const treasureLeft = (/** @type {import('../types/guidewalk.js').GuideSession} */ session) => session.walk.carried < session.walk.carryCap && !!pickTreasure(session, session.cat.position);
 
   function startLead() {
     const { session, e } = rt;
@@ -122,7 +123,7 @@ export function createFirstWalk(player, progression, hud, audio, bubble, touchUI
     e.leadTo(rt.target, { speed: rt.slow ? WALK_SPEED : leadSpeed(rt.L), standoff: 1.1, ahead: GUIDE_LEAD_AHEAD_M, near: GUIDE_LEAD_NEAR_M });
   }
 
-  function promptOf(session) {
+  function promptOf(/** @type {import('../types/guidewalk.js').GuideSession} */ session) {
     const p = session.prompt;
     if (!p) return null;
     if (p.kind === 'stray' && p.data === rt.L.stray) return 'hello';
@@ -157,7 +158,7 @@ export function createFirstWalk(player, progression, hud, audio, bubble, touchUI
     onLessonChange(session);
   }
 
-  function applyFirst(effects) {
+  function applyFirst(/** @type {import('../types/gamefights.js').TutorialFx[]} */ effects) {
     const { session, e, L } = rt;
     const child = session.cat.position;
     for (const fx of effects) {
@@ -207,7 +208,7 @@ export function createFirstWalk(player, progression, hud, audio, bubble, touchUI
         finishFirst();
       } else if (fx.t === 'step') {
         track('first-walk', { step: fx.step });
-        if (fx.step > STEP.hello) dropGroundRing();
+        if (/** @type {number} */ (fx.step) > STEP.hello) dropGroundRing();
         // The last line is a chip now: the hints may have the bubble again.
         if (fx.step === STEP.free) session.hints?.setBlocked?.(false);
         L.open = rt.tut.open;
@@ -216,7 +217,7 @@ export function createFirstWalk(player, progression, hud, audio, bubble, touchUI
     }
   }
 
-  function updateFirst(dt) {
+  function updateFirst(/** @type {number} */ dt) {
     if (rt.idle) return;
     const { session, tut, e, L } = rt;
     const child = session.cat.position;

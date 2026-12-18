@@ -11,10 +11,11 @@ import * as P from './treehouseplan.js';
 
 export const SLOT = 420; // seconds of the walk per weather slot
 export const DUR = Object.freeze({ rain: 215, storm: 34 }); // the event's whole life, the rain's clearing included
-const sm = (u) => { const t = Math.min(1, Math.max(0, u)); return t * t * (3 - 2 * t); };
-const fr = (v) => v - Math.floor(v);
+/** @param {number} u */ const sm = (u) => { const t = Math.min(1, Math.max(0, u)); return t * t * (3 - 2 * t); };
+/** @param {number} v */ const fr = (v) => v - Math.floor(v);
 
 /** What event is on at the walk's time t: { kind: 'rain' | 'storm' | null, age, key }. forced: a name (the picture page, a test); real: the real weather's condition. */
+/** @param {number} t @param {{ seed?: number, real?: string | null, forced?: string | null, forcedAge?: number, hash: (k: number, salt: number) => number }} opts @returns {{ kind: 'rain' | 'storm' | null, age: number, key: number }} */
 export function eventAt(t, { seed = 0, real = null, forced = null, forcedAge = 0, hash }) {
   if (forced === 'rain' || forced === 'storm') return { kind: forced, age: t + forcedAge, key: -1 };
   if (forced === 'steam') return { kind: 'rain', age: 135 + t, key: -1 };
@@ -26,7 +27,8 @@ export function eventAt(t, { seed = 0, real = null, forced = null, forcedAge = 0
   return age >= 0 && age <= DUR[kind] ? { kind, age, key: k } : { kind: null, age: 0, key: k };
 }
 /** The event's strengths { rain, storm, steam } 0..1 (pure). */
-export function shape(kind, age, out = {}) {
+/** @param {string | null} kind @param {number} age @param {{ rain: number, storm: number, steam: number }} [out] */
+export function shape(kind, age, out = { rain: 0, storm: 0, steam: 0 }) {
   out.rain = out.storm = out.steam = 0;
   if (kind === 'rain') { out.rain = sm(age / 18) * (1 - sm((age - 125) / 25)); out.steam = sm((age - 128) / 14) * (1 - sm((age - 165) / 50)); }
   else if (kind === 'storm') out.storm = sm(age / 6) * (1 - sm((age - 24) / 10));
@@ -37,33 +39,35 @@ export const CLAPS = Object.freeze([38, 72, 104]); // rain-age seconds of the li
 const BOX = 26; const TOP = 10;
 
 /** createWeather(ctx, env) -> { update(t, catPos, rh), shaftK, lampK, stormK, dispose() }. env: { hash01, rung, reducedMotion, dotTexture, sky, wind, aud, blip }. */
+/** @typedef {{ x: number, z: number }} WxWind */
+/** @param {{ scene: THREE.Scene, wx?: string | null, wxAge?: number | string, roomSeed?: number, weather?: { condition?: string | null } | null, audio?: { getMaster?: () => AudioNode } | null }} ctx @param {{ hash01: (k: number, salt: number) => number, rung?: string, reducedMotion?: boolean, dotTexture: () => THREE.Texture, sky?: { setWx: (...a: number[]) => void } | null, wind: WxWind, aud: () => AudioContext | null, blip?: (...a: never[]) => unknown }} env */
 export function createWeather(ctx, env) {
   const { scene } = ctx; const { hash01, rung, reducedMotion: still, sky, wind: WIND } = env; const lite = rung === 'lite';
   const NR = lite ? 80 : 260; const ND = 15; const NM = lite ? 0 : 64; const NT = NR + ND + NM;
   const pos = new Float32Array(NT * 3); const col = new Float32Array(NT * 3);
-  const mk = (arr, vc) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(arr, 3)); if (vc) g.setAttribute('color', new THREE.BufferAttribute(vc, 3)); return g; };
+  /** @param {Float32Array} arr @param {Float32Array} [vc] */ const mk = (arr, vc) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(arr, 3)); if (vc) g.setAttribute('color', new THREE.BufferAttribute(vc, 3)); return g; };
   const NF = lite ? 0 : 12; const fpos = new Float32Array(NF * 3);
   const dots = new THREE.Points(mk(pos, col), new THREE.PointsMaterial({ map: env.dotTexture(), alphaTest: 0.05, size: 0.3, sizeAttenuation: true, vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: true }));
   const fog = new THREE.Points(mk(fpos), new THREE.PointsMaterial({ map: env.dotTexture(), size: 17, sizeAttenuation: true, color: 0xf2eee6, transparent: true, opacity: 0, depthWrite: false, fog: true }));
   const all = [dots, fog];
   for (const o of all) { o.frustumCulled = false; o.castShadow = o.receiveShadow = false; Object.assign(o.userData, { noMerge: true, noCast: true, noContactShadow: true }); o.visible = false; scene.add(o); }
   dots.name = 'treehouse:weather'; fog.name = 'treehouse:fogbanks';
-  const fseed = []; for (let i = 0; i < NF; i++) fseed.push([hash01(i, 610), hash01(i, 611), hash01(i, 612)]);
+  /** @type {number[][]} */ const fseed = []; for (let i = 0; i < NF; i++) fseed.push([hash01(i, 610), hash01(i, 611), hash01(i, 612)]);
   for (let i = 0; i < NF; i++) { fpos[i * 3] = -20 + 40 * fseed[i][0]; fpos[i * 3 + 1] = 1.6 + 3 * fseed[i][1]; fpos[i * 3 + 2] = -20 + 36 * fseed[i][2]; } // the still bank (reduced motion keeps these)
-  const eaves = []; // the huts' eaves: five drip points round each, each on its own beat of the one rhythm
+  /** @type {{ x: number, z: number, y: number, h: number, ph: number }[]} */ const eaves = []; // the huts' eaves: five drip points round each, each on its own beat of the one rhythm
   for (const k of P.DECKS) if (k.hut) for (let j = 0; j < 5; j++) { const a = j * 1.2566 + 0.3; eaves.push({ x: k.hut.x + Math.cos(a) * (k.hut.r + 0.2), z: k.hut.z + Math.sin(a) * (k.hut.r + 0.2), y: k.y + k.hut.h * 0.95, h: k.hut.h * 0.95, ph: hash01(eaves.length, 620) }); }
   const forced = ctx.wx ?? null; const wxAge = Number(ctx.wxAge ?? 40) || 0;
-  const S = {}; const out = { shaftK: 1, lampK: 1, stormK: 0, rain: 0, storm: 0, mist: 0, gold: 0, steam: 0, bow: 0 };
+  const S = { rain: 0, storm: 0, steam: 0 }; const out = { shaftK: 1, lampK: 1, stormK: 0, rain: 0, storm: 0, mist: 0, gold: 0, steam: 0, bow: 0 };
   let clap = 0; let clapKey = -9; let flash = 0; let flashAt = -9;
-  const gust = (u) => 0.65 + 0.35 * Math.sin(u * 0.31);
+  /** @param {number} u */ const gust = (u) => 0.65 + 0.35 * Math.sin(u * 0.31);
 
   // ---- sound (the beds are the life's: it reads `state`) ----
   const aud = env.aud; // the life's own sound helpers (treehouseliving.js)
-  function thunder(delay) { // far away: a low rumble that swells and rolls off
+  /** @param {number} delay */ function thunder(delay) { // far away: a low rumble that swells and rolls off
     const ac = aud(); if (!ac) return; const w = ac.currentTime + delay; const g = ac.createGain(); const f = ac.createBiquadFilter(); const o = ac.createOscillator();
     f.type = 'lowpass'; f.frequency.value = 140; o.type = 'sawtooth'; o.frequency.setValueAtTime(48, w); o.frequency.exponentialRampToValueAtTime(34, w + 3.4);
     g.gain.setValueAtTime(0.0001, w); g.gain.exponentialRampToValueAtTime(0.05, w + 0.5); g.gain.exponentialRampToValueAtTime(0.0001, w + 3.6);
-    o.connect(f); f.connect(g); g.connect(ctx.audio.getMaster?.() ?? ac.destination); o.start(w); o.stop(w + 3.8);
+    o.connect(f); f.connect(g); g.connect(ctx.audio?.getMaster?.() ?? ac.destination); o.start(w); o.stop(w + 3.8);
   }
 
   function setLook() {
@@ -74,7 +78,7 @@ export function createWeather(ctx, env) {
   return {
     get shaftK() { return out.shaftK; }, get lampK() { return out.lampK; }, get stormK() { return out.storm; }, get state() { return out; },
     /** Each frame (the walk's time t, her position, the day's weights from rhythm(), reduced motion). */
-    update(t, catPos, rh0) {
+    /** @param {number} t @param {{ x: number, y: number, z: number } | null} catPos @param {Record<string, number>} rh0 */ update(t, catPos, rh0) {
       let rh = rh0;
       if (forced === 'off') rh = { dawn: 0, gold: 0 };
       const e = still ? { kind: null, age: 0, key: -3 } : eventAt(t, { seed: ctx.roomSeed ?? 0, real: ctx.weather?.condition ?? null, forced, forcedAge: wxAge, hash: hash01 });
@@ -94,10 +98,10 @@ export function createWeather(ctx, env) {
       setLook();
       if (still) { if (lastClock < 0) { lastClock = 0; fog.visible = NF > 0 && out.mist > 0.03; fog.material.opacity = 0.3 * out.mist; } return; } // one still look: the day's tints and one bank of fog; nothing moves
       const cx = catPos ? catPos.x : 0; const cy = catPos && Number.isFinite(catPos.y) ? catPos.y : 1; const cz = catPos ? catPos.z : 0;
-      const wrap = (v, c) => c - BOX / 2 + ((((v - (c - BOX / 2)) % BOX) + BOX) % BOX);
-      const wrap40 = (v, c) => c - 20 + ((((v - (c - 20)) % 40) + 40) % 40);
+      /** @param {number} v @param {number} c */ const wrap = (v, c) => c - BOX / 2 + ((((v - (c - BOX / 2)) % BOX) + BOX) % BOX);
+      /** @param {number} v @param {number} c */ const wrap40 = (v, c) => c - 20 + ((((v - (c - 20)) % 40) + 40) % 40);
       let n = 0;
-      const put = (x, y, z, r, g, b) => { pos[n * 3] = x; pos[n * 3 + 1] = y; pos[n * 3 + 2] = z; col[n * 3] = r; col[n * 3 + 1] = g; col[n * 3 + 2] = b; n++; };
+      /** @param {number} x @param {number} y @param {number} z @param {number} r @param {number} g @param {number} b */ const put = (x, y, z, r, g, b) => { pos[n * 3] = x; pos[n * 3 + 1] = y; pos[n * 3 + 2] = z; col[n * 3] = r; col[n * 3 + 1] = g; col[n * 3 + 2] = b; n++; };
       const away = () => put(0, -200, 0, 0, 0, 0);
       for (let i = 0; i < NR; i++) { // rain: world-anchored drops that fall slanted with the wind and wrap round her
         if (out.rain < 0.03 || i > NR * Math.min(1, out.rain * 1.2)) { away(); continue; }

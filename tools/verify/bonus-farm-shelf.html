@@ -1,0 +1,19 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Gaffer's Round-up: the journal's bonus shelf (real code and style sheet)</title>
+<link rel="stylesheet" href="/src/style.css">
+<style>body{margin:0;background:#fdf3dc;padding:12px;box-sizing:border-box;max-width:420px}</style>
+<div id="shelf"></div>
+<script type="module">
+// The shelf as the journal draws it (src/placestory/journalpage.js storyPagesHtml), the real function. ?step=0..4 sets how far the story is,
+// ?on=0 draws the "before" (no switch: no book).
+import { storyPagesHtml } from '/src/placestory/journalpage.js';
+import { setRoundupForced } from '/src/roundupflag.js';
+const q = new URLSearchParams(location.search);
+setRoundupForced(q.get('on') !== '0');
+const step = Number(q.get('step') ?? 2);
+const rec = { step, done: step >= 4 ? 1 : 0, flags: 7, keeps: step >= 4 ? 1 : 0, best: [0, 0, 0, 0], time: [0, 0, 0, 0], slot: [step ? 1 : 0, 0, 0, 0, 0, 0, 0, 0] };
+document.getElementById('shelf').innerHTML = storyPagesHtml({ farm: rec }) || '<p style="font:14px sans-serif;color:#7a6548">(no bonus story on the shelf)</p>';
+window.__ready = true;
+window.__shot = () => 'shelf';
+</script>

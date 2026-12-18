@@ -14,7 +14,7 @@ import type { createCrossing } from '../game/crossing.js';
 import type { createQualityAdapter } from '../game/adaptquality.js';
 import type { safeStorage } from '../safestorage.js';
 import type { startPerfLog } from '../perflog.js';
-import type { pauseCardFor } from '../game/walk.js';
+import type { pauseCardFor, pauseSoundOf } from '../game/walk.js';
 import type { createAudio } from '../audio.js';
 import type { createSamples } from '../samples.js';
 import type { createHud } from '../ui/hud.js';
@@ -27,6 +27,15 @@ import type { createAvatarUpdater } from '../game/avatar.js';
 import type { createSessionStore } from '../game/session.js';
 import type { createComposerRig } from '../game/composer.js';
 import type { createColonySync } from '../game/colonysync.js';
+import type { createMusic } from '../music.js';
+import type { createButtonUses } from '../ui/buttonwords.js';
+import type { createCloudSync } from '../game/cloudsync.js';
+import type { createRooms } from '../game/rooms.js';
+import type { createAreaLoader } from '../game/areaload.js';
+import type { createAlbum } from '../album.js';
+import type { createBlockList } from '../blocklist.js';
+import type { createCatVoice } from '../boot/wiring.js';
+import type { setUpRenderer } from '../boot/rendersetup.js';
 
 type Storage_ = ReturnType<typeof safeStorage>;
 type Session = WalkSession | null;
@@ -164,4 +173,123 @@ export interface BusHapticsDeps {
   progression: ReturnType<typeof createProgression>;
   log: ReturnType<typeof createDiscoveryLog>;
   getSession: () => Session;
+}
+
+type CloudSync_ = ReturnType<typeof createCloudSync>;
+type Player_ = ReturnType<typeof createPlayer>;
+type Settings_ = ReturnType<typeof createSettings>;
+type Hud_ = ReturnType<typeof createHud>;
+type Audio_ = ReturnType<typeof createAudio>;
+type Progression_ = ReturnType<typeof createProgression>;
+type Log_ = ReturnType<typeof createDiscoveryLog>;
+
+export interface ControlsDeps {
+  settings: Settings_;
+  player: Player_;
+  hud: Hud_;
+  storage: Storage_;
+  overlay: HTMLElement;
+  getSession: () => Session;
+  getDenShop: () => ReturnType<typeof createLazyDenShop>;
+  getHomebase: () => ReturnType<typeof createHomeBase>;
+  handleTouchAction: (name: string) => void;
+  padBack: () => boolean | void;
+  padHintsOn: (i: import('./padglue.js').PadInfo) => void;
+  tvOffer: () => void;
+}
+
+// A thunk for something init() makes later: called only once init() has returned.
+type Thunk = Function;
+
+export interface SystemsDeps {
+  MP: boolean;
+  pid: string;
+  storage: Storage_;
+  getCloud: CloudSync_['getCloud'];
+  getPsecret: CloudSync_['getPsecret'];
+  log: Log_;
+  hud: Hud_;
+  audio: Audio_;
+  samples: ReturnType<typeof createSamples>;
+  catVoice: ReturnType<typeof createCatVoice>;
+  progression: Progression_;
+  settings: Settings_;
+  cloudToast: (msg: string) => void;
+  renderer: import('three').WebGLRenderer;
+  camera: import('three').PerspectiveCamera;
+  player: Player_;
+  album: ReturnType<typeof createAlbum>;
+  sessionStore: ReturnType<typeof createSessionStore<WalkSession>>;
+  sync: CloudSync_['sync'];
+  onlineAllowed: CloudSync_['onlineAllowed'];
+  togetherAllowed: CloudSync_['togetherAllowed'];
+  getIsTouch: () => boolean;
+  getCrossing: () => ReturnType<typeof createCrossing> | null;
+  getHomebase: () => ReturnType<typeof createHomeBase>;
+  applyGoalResult: Thunk;
+  noteGoal: Thunk;
+  renderFrame: () => void;
+  startWalkWhenReady: Thunk;
+  resumeWalk: () => void;
+}
+
+export interface LifecycleDeps {
+  MP: boolean;
+  pid: string;
+  coarse: boolean;
+  envMap: ReturnType<typeof setUpRenderer>;
+  overlay: HTMLElement;
+  blockList: ReturnType<typeof createBlockList>;
+  renderer: import('three').WebGLRenderer;
+  camera: import('three').PerspectiveCamera;
+  composerRig: ReturnType<typeof createComposerRig>;
+  player: Player_;
+  progression: Progression_;
+  settings: Settings_;
+  hud: Hud_;
+  audio: Audio_;
+  music: ReturnType<typeof createMusic>;
+  log: Log_;
+  touchUI: ReturnType<typeof createTouchUI>;
+  catVoice: ReturnType<typeof createCatVoice>;
+  haptics: ReturnType<typeof createHaptics>;
+  album: ReturnType<typeof createAlbum>;
+  getCloud: CloudSync_['getCloud'];
+  sessionStore: ReturnType<typeof createSessionStore<WalkSession>>;
+  getIsTouch: () => boolean;
+  getHomebase: () => ReturnType<typeof createHomeBase>;
+  getPendingRoom: ReturnType<typeof createRooms>['getPendingRoom'];
+  clearPendingRoom: ReturnType<typeof createRooms>['clearPendingRoom'];
+  pushProfileNow: ReturnType<typeof createRooms>['pushProfileNow'];
+  startRoomTogether: ReturnType<typeof createRooms>['startRoomTogether'];
+  awardStrayGreet: ReturnType<typeof createInteractions>['awardStrayGreet'];
+  applyRemoteEvent: Thunk;
+  colonySync: ReturnType<typeof createColonySync>;
+  qualityAdapter: ReturnType<typeof createQualityAdapter>;
+  denShop: ReturnType<typeof createLazyDenShop>;
+  endClanPatrol: ReturnType<typeof createInteractions>['endClanPatrol'];
+  rooms: ReturnType<typeof createRooms>['rooms'];
+  tips: ReturnType<typeof createTips>;
+  storage: Storage_;
+  buttonUses: ReturnType<typeof createButtonUses>;
+  areas: ReturnType<typeof createAreaLoader>;
+  cloudToast: (msg: string) => void;
+  sync: CloudSync_['sync'];
+  handleTouchAction: (name: string) => void;
+  resumeWalk: () => void;
+  pauseSound: () => ReturnType<typeof pauseSoundOf>;
+}
+
+export interface GuidanceDeps {
+  settings: Settings_;
+  player: Player_;
+  progression: Progression_;
+  hud: Hud_;
+  audio: Audio_;
+  touchUI: ReturnType<typeof createTouchUI>;
+  camera: import('three').PerspectiveCamera;
+  overlay: HTMLElement;
+  getSession: () => Session;
+  getIsTouch: () => boolean;
+  canFeedStray: ReturnType<typeof createInteractions>['canFeedStray'];
 }

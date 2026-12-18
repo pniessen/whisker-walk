@@ -14,6 +14,7 @@
 import { phrase } from '../clanphrases.js';
 import * as L from './reeflabplan.js';
 import { createTravel, startTravel, stepTravel, travelling } from './reeflabtravel.js';
+import { labBeadAt } from './reeflabdress.js';
 import './reeflabwords.js';
 
 export const INSIDE = Object.freeze({ fogNear: 14, fogFar: 60, light: 2.0, lightY: 3.0, lightEase: 4, fogEase: 2 });
@@ -37,6 +38,7 @@ export function createLabLive({ scene, reefY, look, player = /** @type {ReturnTy
   let session = /** @type {{ cat?: import('three').Object3D } | null} */ (null);
   let clock = 0;
   let acc = 0;
+  let bAcc = 0;
 
   // the fade: one full-screen veil in the walk's own HUD, drawn only while a trip lasts
   const veil = doc?.createElement?.('div') ?? null;
@@ -61,6 +63,20 @@ export function createLabLive({ scene, reefY, look, player = /** @type {ReturnTy
       }
     }
     ledCol.needsUpdate = true;
+  }
+
+  // the jars' beads: the glow mesh's vertices from the first bead on, kept as drawn (half-way up) and moved by each bead's own loop; still under reduced motion
+  const bd = glow?.userData?.beads ?? null;
+  const bPos = glow && bd?.specs?.length ? glow.geometry.attributes.position : null;
+  const bOrig = bPos ? Float32Array.from(bPos.array.subarray(bd.start * 3, (bd.start + bd.verts * bd.specs.length) * 3)) : null;
+  const bAt = { dx: 0, dy: 0, dz: 0 }; // every bead's offset is written here in turn: no new object per update
+  function bubble(/** @type {number} */ t) {
+    if (!bPos || !bOrig) return;
+    for (let i = 0; i < bd.specs.length; i++) {
+      const o = labBeadAt(bd.specs[i], t, bAt);
+      for (let v = 0; v < bd.verts; v++) { const k = i * bd.verts * 3 + v * 3; const a = bd.start * 3 + k; bPos.array[a] = bOrig[k] + o.dx; bPos.array[a + 1] = bOrig[k + 1] + o.dy; bPos.array[a + 2] = bOrig[k + 2] + o.dz; }
+    }
+    bPos.needsUpdate = true;
   }
 
   function place(dir, s) {
@@ -146,6 +162,8 @@ export function createLabLive({ scene, reefY, look, player = /** @type {ReturnTy
       if (inside && !reducedMotion) {
         acc += dt;
         if (acc >= BLINK_EVERY) { acc = 0; blink(clock, false); }
+        bAcc += dt;
+        if (bAcc >= 0.05) { bAcc = 0; bubble(clock); }
       }
     },
     dispose() {

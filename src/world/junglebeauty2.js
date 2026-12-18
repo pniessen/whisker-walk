@@ -11,6 +11,7 @@
 // Three meshes in all, none casting, so the place's 31-mesh / 4-caster frame is unchanged. Its own seeded streams: every existing layout stays put. Draws no random number at run time and
 // reads no clock (time arrives as `t`). Reduced motion: everything holds still (no flock, no gust, no twinkle). The lower rungs keep fewer pieces; LITE shows no shafts and no flock.
 // =============================================================================
+import { createViewFade } from './viewfade.js';
 import * as THREE from 'three';
 import { mulberry32 } from '../rng.js';
 import * as P from './jungleplan.js';
@@ -27,7 +28,9 @@ import { knockRaw, chorusRaw } from './junglebeauty14.js';
 import { glowLoad, glowScale, easeScale, eventSlots, createVoiceCap } from './junglebeauty10.js';
 import { bus } from '../events.js';
 import { dayAt, brush, brushOffset, createPool, REACT, RIPPLE, PETALS, DAY } from './junglereact.js';
-const SURPRISE_DUR = { spiral: 15, monkeys: 10 };
+/** @typedef {ReturnType<typeof import('../audio.js').createAudio> | null} Aud */
+/** @typedef {{ kind: string, size: number, rgb: number[], i: number, k: number, x: number, y: number, z: number, ph: number, w: number, c: { kind: string }, r: ReturnType<typeof createPool>['rings'][number], b: ReturnType<typeof createPool>['burstSet'][number], s: ReturnType<typeof beauty2Plan>['shafts'][number] | ReturnType<typeof bloomSpots>[number], d: { u: number, a: number, d: number, ph: number }, halo?: boolean }} Pt */
+const SURPRISE_DUR = /** @type {Record<string, number>} */ ({ spiral: 15, monkeys: 10 });
 
 const TAU = Math.PI * 2;
 export const B2 = Object.freeze({
@@ -47,19 +50,20 @@ const FLOCK = Object.freeze({ gap: 22, first: 5, ahead: 15, high: 7.5, span: 60,
 /** Pass 15: the golden hour's extra softening on top of pass 12's: pass 12 was measured in a frame that fell inside a shower (the storm cuts the shafts and the gold event), so a clear golden hour still blew 4.5% of the top-left corner. The shaft cap drops by shaftCap and every pooled light by pooled, each scaled by the event's gold 0..1 (0 at every other hour). */
 export const GOLD_LIGHT = Object.freeze({ shaftCap: 0.25, pooled: 0.15 });
 /** The shaft opacity's cap (a multiplier, 1.35 by day): pass 12 eased it 0.5 at noon or the golden hour, pass 15 eases the golden hour by shaftCap more. Pure. */
-export const shaftCapAt = (noon, gold) => 1.35 - 0.5 * Math.max(noon, gold) - GOLD_LIGHT.shaftCap * gold;
+export const shaftCapAt = (/** @type {number} */ noon, /** @type {number} */ gold) => 1.35 - 0.5 * Math.max(noon, gold) - GOLD_LIGHT.shaftCap * gold;
 /** The pooled lights' extra ease (a multiplier, 1 = none): pass 12's 0.22 at noon or gold, pass 15's `pooled` at the golden hour. Pure. */
-export const poolEase = (noon, gold) => (1 - 0.22 * Math.max(noon, gold)) * (1 - GOLD_LIGHT.pooled * gold);
+export const poolEase = (/** @type {number} */ noon, /** @type {number} */ gold) => (1 - 0.22 * Math.max(noon, gold)) * (1 - GOLD_LIGHT.pooled * gold);
 const SHAFT = Object.freeze({ top: 12, opacity: 0.2, lean: Object.freeze([0.3, 0.14]), sides: 5 });
 
-const hash = (n) => { let h = (n * 374761393 + 668265263) | 0; h = (h ^ (h >>> 13)) * 1274126177; return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+const hash = (/** @type {number} */ n) => { let h = (n * 374761393 + 668265263) | 0; h = (h ^ (h >>> 13)) * 1274126177; return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
 
 // ---- the plan (pure, seeded) ------------------------------------------------------------------------------------------------------------
-const trunkTop = (k) => (P.TREE_SHAPES[k.shape]?.[0] ?? 5) * (k.tall ?? 1) * k.s;
+/** @typedef {ReturnType<typeof P.scatterTrees>[number]} Tree */
+const trunkTop = (/** @type {Tree} */ k) => (/** @type {Record<string, number[]>} */ (P.TREE_SHAPES)[k.shape]?.[0] ?? 5) * (k.tall ?? 1) * k.s;
 /** { vines, canopy, leaves, shrubs, shafts, mushrooms, lanterns, glints } — every list is the full ('high') count; the lower rungs keep a prefix. */
 export function beauty2Plan() {
   const solid = P.jungleColliders();
-  const free = (x, z, m) => P.clearOf(x, z, m) && !solid.some((o) => Math.hypot(o.x - x, o.z - z) < o.r + m);
+  const free = (/** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ m) => P.clearOf(x, z, m) && !solid.some((o) => Math.hypot(o.x - x, o.z - z) < o.r + m);
   const rng = mulberry32(0x62323232); // 'b222'
   const trees = P.scatterTrees().filter((k) => !k.rim);
   const crowned = trees.filter((k) => k.kind !== 'palm' && k.shape !== 'snag');
@@ -77,7 +81,7 @@ export function beauty2Plan() {
     const a = rng() * TAU; const r = (0.9 + rng() * 1.6) * k.s;
     canopy.push({ x: k.x + Math.cos(a) * r, z: k.z + Math.sin(a) * r, y: trunkTop(k) + (0.5 + rng() * 1.4) * k.s, r: 0.75 + rng() * 0.45, pal: Math.floor(rng() * HOT.length), ph: rng() * TAU, w: 0.5 + rng() * 0.5, amp: 0.05 + rng() * 0.05 });
   }
-  const leaves = [];
+  const leaves = /** @type {{ x: number, z: number, yaw: number, len: number, wide: number, tone: number, ph: number, w: number, amp: number }[]} */ ([]);
   const B = P.JUNGLE_BOUNDS;
   for (let tries = 0; leaves.length < B2.leaves.high && tries++ < 4000;) {
     const near = rng() < 0.5; // half beside the way from the stone ring to the lodge, where she walks
@@ -88,7 +92,7 @@ export function beauty2Plan() {
     if (VISTAS.some((V) => inCamZone(x, z, V))) { lf.len *= 0.55; lf.wide *= 0.6; if (lf.tone === 0 || lf.tone === 3) lf.tone = 2; } // pass 8: no big lime leaf at the lens of a vista
     leaves.push(lf);
   }
-  const shrubs = [];
+  const shrubs = /** @type {{ x: number, z: number, pal: number, s: number, yaw: number }[]} */ ([]);
   for (let tries = 0; shrubs.length < B2.shrubs && tries++ < 4000;) {
     const near = rng() < 0.6; // most beside the way from the ring to the lodge
     const x = near ? -13 + rng() * 22 : B.minX + 4 + rng() * (B.maxX - B.minX - 8);
@@ -96,7 +100,7 @@ export function beauty2Plan() {
     if (!free(x, z, 1.4) || shrubs.some((o) => Math.hypot(o.x - x, o.z - z) < 4.5) || leaves.some((o) => Math.hypot(o.x - x, o.z - z) < 1.6)) continue;
     shrubs.push({ x, z, pal: Math.floor(rng() * HOT.length), s: 0.9 + rng() * 0.5, yaw: rng() * TAU });
   }
-  const shafts = [];
+  const shafts = /** @type {{ x: number, z: number, rTop: number, rBot: number, bright: number, ph: number, dust: { u: number, a: number, d: number, ph: number }[] }[]} */ ([]);
   for (let tries = 0; shafts.length < B2.shafts.high && tries++ < 4000;) {
     const near = rng() < 0.6; // most over the way she walks first
     const x = near ? -12 + rng() * 22 : B.minX + 6 + rng() * (B.maxX - B.minX - 12);
@@ -104,11 +108,11 @@ export function beauty2Plan() {
     if (!free(x, z, 1.8) || Math.hypot(x - P.RING.x, z - P.RING.z) < 9.5 || shafts.some((o) => Math.hypot(o.x - x, o.z - z) < 6)) continue;
     shafts.push({ x, z, rTop: 0.7 + rng() * 0.5, rBot: 1.2 + rng() * 0.8, bright: 0.65 + rng() * 0.35, ph: rng() * TAU, dust: Array.from({ length: B2.dust.high }, () => ({ u: rng(), a: rng() * TAU, d: rng(), ph: rng() * TAU })) });
   }
-  const mushrooms = [];
+  const mushrooms = /** @type {{ x: number, z: number, hex: number, n: number, yaw: number, ph: number }[]} */ ([]);
   const caps = [0x35f0d0, 0xff5fd0, 0xffc030, 0x6aa0ff];
   // small decor may stand nearer the story spots than a prop may (it is not solid): only the solid things, the river and the lodge's own footprint keep it off
   const L = P.LODGE;
-  const loose = (x, z, m) => !solid.some((o) => Math.hypot(o.x - x, o.z - z) < o.r + m) && P.riverDist(x, z) > P.RIVER_W + 0.6
+  const loose = (/** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ m) => !solid.some((o) => Math.hypot(o.x - x, o.z - z) < o.r + m) && P.riverDist(x, z) > P.RIVER_W + 0.6
     && !(x > L.x0 - 1.2 && x < L.x1 + 1.2 && z > L.z0 - 1.2 && z < L.z1 + 3.2) && x > B.minX + 3 && x < B.maxX - 3 && z > B.minZ + 3 && z < B.maxZ - 3;
   for (let tries = 0; mushrooms.length < B2.mushrooms && tries++ < 4000;) {
     const near = rng() < 0.65; // most along the way between the ring and the veranda steps
@@ -134,7 +138,7 @@ export function beauty2Plan() {
 // ---- the still pieces (stage b's soft buckets) ----------------------------------------------------------------------------------------------
 /** [geometry, hex, jitter, bucket] — bucket 'paint' (lit) or 'glow' (unlit). Pure; the tests count them. */
 export function beauty2Parts() {
-  const out = [];
+  const out = /** @type {[THREE.BufferGeometry, number, number, string][]} */ ([]);
   const gy = P.jungleY;
   const { shrubs, mushrooms, lanterns } = beauty2Plan();
   // flowering shrubs: a low green mound and eight big cup blooms (open cones, seven sides) with a gold heart
@@ -169,15 +173,15 @@ export function beauty2Parts() {
   });
   // two carved totems at the lodge's front corners: a post of three stacked blocks (a bird, a face, a snake), painted in the bold colours, with eyes, a beak and spread wings
   for (const [tx, tz, flip] of [[-12.4, 19.7, 1], [0.5, 19.7, -1]]) {
-    const y0 = gy(tx, tz); const S = (g, hex, j = 0) => out.push([g.translate(tx, y0, tz), hex, j, 'paint']);
-    const box = (w, h, d, y) => new THREE.BoxGeometry(w, h, d).translate(0, y, 0);
+    const y0 = gy(tx, tz); const S = (/** @type {THREE.BufferGeometry} */ g, /** @type {number} */ hex, j = 0) => out.push([g.translate(tx, y0, tz), hex, j, 'paint']);
+    const box = (/** @type {number} */ w, /** @type {number} */ h, /** @type {number} */ d, /** @type {number} */ y) => new THREE.BoxGeometry(w, h, d).translate(0, y, 0);
     S(box(0.55, 0.7, 0.55, 0.35), 0x2f9a9a); // the foot: a teal snake
     S(box(0.58, 0.7, 0.58, 1.05), 0xe8402c); // a scarlet face
     S(box(0.55, 0.7, 0.55, 1.75), 0xffc22a); // a yellow bird
     // pass 4: the scarlet face is a cat's: green eyes with slit pupils, a pink nose, whiskers and two pointed ears (same box count; the mouth's box became a nose and six whisker slivers)
     S(box(0.16, 0.12, 0.04, 1.2).translate(-0.14, 0, 0.3), 0xd8f040); S(box(0.16, 0.12, 0.04, 1.2).translate(0.14, 0, 0.3), 0xd8f040);
     S(box(0.03, 0.11, 0.05, 1.2).translate(-0.14, 0, 0.33), 0x1a1a1a); S(box(0.03, 0.11, 0.05, 1.2).translate(0.14, 0, 0.33), 0x1a1a1a);
-    const tr = (a, b, c) => tri3(a, b, c, [0, 0, 1]);
+    const tr = (/** @type {number[]} */ a, /** @type {number[]} */ b, /** @type {number[]} */ c) => tri3(a, b, c, [0, 0, 1]);
     S(tr([-0.05, 1.05, 0.32], [0.05, 1.05, 0.32], [0, 0.98, 0.32]), 0xff9ab0);
     for (const sx of [-1, 1]) for (const dy of [0.04, 0, -0.04]) S(tr([sx * 0.1, 0.99 + dy, 0.31], [sx * 0.3, 0.99 + dy * 2.2, 0.31], [sx * 0.1, 0.995 + dy, 0.31]), 0xfff4e0);
     for (const sx of [-1, 1]) S(new THREE.ConeGeometry(0.13, 0.26, 4, 1, true).rotateZ(-sx * 0.3).translate(sx * 0.2, 1.52, 0.02), 0xe8402c);
@@ -190,24 +194,25 @@ export function beauty2Parts() {
   return out;
 }
 
-export function drawBeauty2(kit, M) {
+export function drawBeauty2(/** @type {{ put: (bucket: string, mat: THREE.Material, geo: THREE.BufferGeometry, opts: object) => void }} */ kit, /** @type {Record<string, THREE.Material>} */ M) {
   for (const [geo, hex, j, bucket] of beauty2Parts()) kit.put(bucket, M[bucket], paint(geo, hex, j), { noCast: true });
 }
 
 // ---- the swaying pieces: a soup of coloured triangles, each vertex with a piece and a weight (how far it moves with the piece) -------------------------
 class Soup {
-  constructor() { this.pos = []; this.col = []; this.wgt = []; this.pid = []; this.pieces = []; }
-  piece(p) { this.pieces.push(p); return this.pieces.length - 1; }
-  v(x, y, z, hex, w, id, shade = 1) { const c = _c.setHex(hex); this.pos.push(x, y, z); this.col.push(c.r * shade, c.g * shade, c.b * shade); this.wgt.push(w); this.pid.push(id); }
-  tri(a, b, c, hex, id, shade = [1, 1, 1]) { [a, b, c].forEach((p, i) => this.v(p[0], p[1], p[2], hex, p[3] ?? 0, id, shade[i])); }
+  /** @typedef {{ ph: number, w: number, amp: number, lean: number, cx?: number, cz?: number, push: number, look?: { x: number, y: number, z: number } }} Piece */
+  constructor() { this.pos = /** @type {number[]} */ ([]); this.col = /** @type {number[]} */ ([]); this.wgt = /** @type {number[]} */ ([]); this.pid = /** @type {number[]} */ ([]); this.pieces = /** @type {Piece[]} */ ([]); }
+  piece(/** @type {Piece} */ p) { this.pieces.push(p); return this.pieces.length - 1; }
+  v(/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number} */ hex, /** @type {number} */ w, /** @type {number} */ id, shade = 1) { const c = _c.setHex(hex); this.pos.push(x, y, z); this.col.push(c.r * shade, c.g * shade, c.b * shade); this.wgt.push(w); this.pid.push(id); }
+  tri(/** @type {number[]} */ a, /** @type {number[]} */ b, /** @type {number[]} */ c, /** @type {number} */ hex, /** @type {number} */ id, shade = [1, 1, 1]) { [a, b, c].forEach((p, i) => this.v(p[0], p[1], p[2], hex, p[3] ?? 0, id, shade[i])); }
   // an eight-sided diamond (octahedron) of radius r at (x, y, z), tall `h`, all of weight w, lighter at the tip
-  blob(x, y, z, r, h, hex, w, id) {
+  blob(/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number} */ r, /** @type {number} */ h, /** @type {number} */ hex, /** @type {number} */ w, /** @type {number} */ id) {
     const T = [x, y + h, z, w]; const Bm = [x, y - h * 0.7, z, w];
     const R = [[x + r, y, z, w], [x, y, z + r, w], [x - r, y, z, w], [x, y, z - r, w]];
     for (let i = 0; i < 4; i++) { this.tri(T, R[i], R[(i + 1) % 4], hex, id, [1.25, 1, 1]); this.tri(Bm, R[(i + 1) % 4], R[i], hex, id, [0.7, 0.9, 0.9]); }
   }
   // a hanging ribbon from (x, y0, z) down `len`, `segs` segments, `wd` wide at the top narrowing a little, turned `yaw`; weight t^1.3 down its length
-  ribbon(x, y0, z, len, wd, segs, yaw, hexOf, id, taper = 0.45) {
+  ribbon(/** @type {number} */ x, /** @type {number} */ y0, /** @type {number} */ z, /** @type {number} */ len, /** @type {number} */ wd, /** @type {number} */ segs, /** @type {number} */ yaw, /** @type {(i: number) => number} */ hexOf, /** @type {number} */ id, taper = 0.45) {
     const sx = Math.cos(yaw); const sz = Math.sin(yaw);
     for (let i = 0; i < segs; i++) {
       const t0 = i / segs; const t1 = (i + 1) / segs; const w0 = (wd / 2) * (1 - taper * t0); const w1 = (wd / 2) * (1 - taper * t1);
@@ -221,12 +226,12 @@ class Soup {
 const _c = new THREE.Color();
 
 /** The swaying soup of a rung: pieces [{ ax, az, amp, w, ph }]; vertices carry piece and weight. Pure. */
-export function swayParts(rung = 'high') {
+export function swayParts(rung = /** @type {'high' | 'low' | 'lite'} */ ('high')) {
   const plan = beauty2Plan();
   const S = new Soup();
   const wind = { x: 0.8, z: 0.55 };
   const snakeAt = snakeIndex(plan.vines.slice(0, B2.vines[rung]));
-  const mk = (ph, w, amp, lean, cx, cz, push = 0) => S.piece({ ph, w, amp, lean, cx, cz, push }); // cx, cz, push: where it stands and how far she can part it (pass 3)
+  const mk = (/** @type {number} */ ph, /** @type {number} */ w, /** @type {number} */ amp, /** @type {number} */ lean, cx = /** @type {number | undefined} */ (undefined), cz = /** @type {number | undefined} */ (undefined), push = 0) => S.piece({ ph, w, amp, lean, cx, cz, push }); // cx, cz, push: where it stands and how far she can part it (pass 3)
   const gy = P.jungleY;
   plan.vines.slice(0, B2.vines[rung]).forEach((v, i) => {
     const id = mk(v.ph, v.w, v.amp, 0.06, v.x, v.z, REACT.vinePush);
@@ -235,7 +240,7 @@ export function swayParts(rung = 'high') {
     const y0 = Math.min(v.y0, top);
     const snake = i === snakeAt; // pass 5: one vine is a snake (banded, thicker, a yellow head); it sways when she looks at it
     if (snake) S.pieces[id].look = { x: v.x, y: y0 - v.len * 0.55, z: v.z };
-    S.ribbon(v.x, y0, v.z, v.len, snake ? 0.36 : 0.22, 5, v.yaw, snake ? snakeHex : (k) => (k % 2 ? 0x3fa83a : 0x2f8a34), id, snake ? 0.7 : 0.5);
+    S.ribbon(v.x, y0, v.z, v.len, snake ? 0.36 : 0.22, 5, v.yaw, snake ? snakeHex : (/** @type {number} */ k) => (k % 2 ? 0x3fa83a : 0x2f8a34), id, snake ? 0.7 : 0.5);
     for (let k = 1; k <= v.n; k++) { // leaf pairs and blossoms down the vine, the biggest at the end
       const t = k / (v.n + 0.4); const y = y0 - v.len * t; const w = t ** 1.3; const big = k === v.n;
       const lx = Math.cos(v.yaw); const lz = Math.sin(v.yaw);
@@ -252,8 +257,8 @@ export function swayParts(rung = 'high') {
     const id = mk(l.ph, l.w, l.amp, 0.1, l.x + Math.cos(l.yaw) * l.len * 0.45, l.z + Math.sin(l.yaw) * l.len * 0.45, REACT.leafPush);
     const cx = Math.cos(l.yaw); const cz = Math.sin(l.yaw); const sx = -cz; const sz = cx;
     const base = gy(l.x, l.z);
-    const pt = (t) => [l.x + cx * l.len * t, base + 0.08 + l.len * 0.9 * Math.sin(t * 1.9) * (1 - 0.25 * t), l.z + cz * l.len * t];
-    const edge = (t) => l.wide * Math.sin(Math.PI * (0.12 + 0.88 * t)) ** 0.8;
+    const pt = (/** @type {number} */ t) => [l.x + cx * l.len * t, base + 0.08 + l.len * 0.9 * Math.sin(t * 1.9) * (1 - 0.25 * t), l.z + cz * l.len * t];
+    const edge = (/** @type {number} */ t) => l.wide * Math.sin(Math.PI * (0.12 + 0.88 * t)) ** 0.8;
     const hex = PALMS[l.tone];
     for (let i = 0; i < 3; i++) {
       const t0 = i / 3; const t1 = (i + 1) / 3; const p0 = pt(t0); const p1 = pt(t1); const e0 = edge(t0); const e1 = edge(t1);
@@ -265,6 +270,7 @@ export function swayParts(rung = 'high') {
   // cloth banners on the veranda beam: striped, long, narrow, each in its own bold colours
   const L = P.LODGE;
   const bay = [-10.0, -2.1, -8.2, -3.9].slice(0, B2.banners);
+  const bannersAt = S.pos.length / 3; // (their run of vertices, for the view fade)
   const cloth = [[0xe8402c, 0xffc22a], [0x2fa89a, 0xff3d7a], [0x9a5ae0, 0xffd21a], [0xff7a1a, 0x2f8ae8]];
   bay.forEach((x, i) => {
     const id = mk(1 + i * 1.9, 0.9 + 0.2 * i, 0.07 + 0.02 * i, 0.03);
@@ -273,7 +279,7 @@ export function swayParts(rung = 'high') {
     S.ribbon(x + 0.17, y0, L.z1 - 0.35, 1.5, 0.32, 5, 0, () => cloth[i][1], id, 0.15);
   });
   // pass 5: the frogs on their lily pads and the sloth in its crown (triangles of this one soup; a frog sinks and a sloth's head turns in drawSway)
-  const marks = { frogs: /** @type {{ a: number, n: number, x: number, y: number, z: number }[]} */ ([]), sloth: /** @type {{ a: number, n: number, x: number, y: number, z: number } | null} */ (null) };
+  const marks = { banners: { a: bannersAt, n: S.pos.length / 3 - bannersAt }, frogs: /** @type {{ a: number, n: number, x: number, y: number, z: number }[]} */ ([]), sloth: /** @type {{ a: number, n: number, x: number, y: number, z: number } | null} */ (null) };
   creaturePlan().frogs.slice(0, B5.frogs[rung]).forEach((f) => {
     const id = mk(0, 1, 0, 0); const R = 0.78;
     for (let k = 0; k < 6; k++) { const a0 = (k / 6) * TAU; const a1 = ((k + 1) / 6) * TAU; S.tri([f.x, f.y, f.z, 0], [f.x + Math.cos(a0) * R, f.y, f.z + Math.sin(a0) * R, 0], [f.x + Math.cos(a1) * R, f.y, f.z + Math.sin(a1) * R, 0], 0x2a6a46, id, [1.15, 0.9, 0.9]); }
@@ -288,34 +294,34 @@ export function swayParts(rung = 'high') {
 }
 
 /** A wind with slow gusts: 0.2 to 1. Pure. */
-export const gustAt = (t) => 0.6 + 0.4 * Math.sin(t * 0.17) * Math.sin(t * 0.41 + 1.1);
+export const gustAt = (/** @type {number} */ t) => 0.6 + 0.4 * Math.sin(t * 0.17) * Math.sin(t * 0.41 + 1.1);
 
 // ---- the flock: a V of bright birds, flapping, crossing in front of her ------------------------------------------------------------------------
-function fillBird(arr, o, x, y, z, fx, fz, f, scale) {
+function fillBird(/** @type {Float32Array} */ arr, /** @type {number} */ o, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number} */ fx, /** @type {number} */ fz, /** @type {number} */ f, /** @type {number} */ scale) {
   const rx = fz; const rz = -fx;
   const cl = Math.cos(f) * 0.55 * scale; const lift = Math.sin(f) * 0.4 * scale;
   let k = o;
-  const put = (px, py, pz) => { arr[k++] = px; arr[k++] = py; arr[k++] = pz; };
+  const put = (/** @type {number} */ px, /** @type {number} */ py, /** @type {number} */ pz) => { arr[k++] = px; arr[k++] = py; arr[k++] = pz; };
   for (const s of [1, -1]) {
-    const A = [x + fx * 0.22 * scale, y, z + fz * 0.22 * scale]; const D = [x - fx * 0.32 * scale, y, z - fz * 0.32 * scale];
-    const Bp = [x + rx * cl * s + fx * 0.15 * scale, y + lift, z + rz * cl * s + fz * 0.15 * scale];
-    const Cp = [x + rx * cl * s * 0.8 - fx * 0.3 * scale, y + lift * 0.9, z + rz * cl * s * 0.8 - fz * 0.3 * scale];
+    const A = /** @type {[number, number, number]} */ ([x + fx * 0.22 * scale, y, z + fz * 0.22 * scale]); const D = /** @type {[number, number, number]} */ ([x - fx * 0.32 * scale, y, z - fz * 0.32 * scale]);
+    const Bp = /** @type {[number, number, number]} */ ([x + rx * cl * s + fx * 0.15 * scale, y + lift, z + rz * cl * s + fz * 0.15 * scale]);
+    const Cp = /** @type {[number, number, number]} */ ([x + rx * cl * s * 0.8 - fx * 0.3 * scale, y + lift * 0.9, z + rz * cl * s * 0.8 - fz * 0.3 * scale]);
     if (s > 0) { put(...A); put(...Bp); put(...Cp); put(...A); put(...Cp); put(...D); } else { put(...A); put(...Cp); put(...Bp); put(...A); put(...D); put(...Cp); }
   }
   // the long tail: one more triangle
   put(x - fx * 0.3 * scale + rx * 0.06 * scale, y, z - fz * 0.3 * scale + rz * 0.06 * scale); put(x - fx * 0.3 * scale - rx * 0.06 * scale, y, z - fz * 0.3 * scale - rz * 0.06 * scale); put(x - fx * 0.95 * scale, y - 0.05, z - fz * 0.95 * scale);
 }
 const BIRD_VERTS = 15;
-const flapOf = (t, ph) => 0.2 + 0.9 * (0.5 + 0.5 * Math.sin(t * 9 + ph * 4));
+const flapOf = (/** @type {number} */ t, /** @type {number} */ ph) => 0.2 + 0.9 * (0.5 + 0.5 * Math.sin(t * 9 + ph * 4));
 
 // ---- the sounds ---------------------------------------------------------------------------------------------------------------------------
 export const SOUND_GAP = Object.freeze({ cricket: Object.freeze({ min: 2.4, span: 3.2 }), distant: Object.freeze({ first: 4, min: 6, span: 8 }), drip: 0.31 });
-function soundCtx(audio) {
+function soundCtx(/** @type {Aud} */ audio) {
   if (!audio || typeof audio.getContext !== 'function' || audio.isMuted?.()) return null;
   return audio.getContext() ?? null;
 }
 /** A cricket's trill: a run of five tiny high pulses, each a short sine burst. Quiet; silent when muted. */
-export function cricketNote(audio, k = 0) {
+export function cricketNote(/** @type {Aud} */ audio, k = 0) {
   const ac = soundCtx(audio);
   if (!ac) return false;
   const now = ac.currentTime;
@@ -325,21 +331,22 @@ export function cricketNote(audio, k = 0) {
     const o = ac.createOscillator(); const g = ac.createGain();
     o.type = 'sine'; o.frequency.value = f;
     g.gain.setValueAtTime(0.0001, at); g.gain.exponentialRampToValueAtTime(0.0035, at + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, at + 0.06);
-    o.connect(g); g.connect(audio.getMaster?.() ?? ac.destination);
+    o.connect(g); g.connect(/** @type {NonNullable<Aud>} */ (audio).getMaster?.() ?? ac.destination);
     o.start(at); o.stop(at + 0.07);
   }
   return true;
 }
 
 // ---- the life ---------------------------------------------------------------------------------------------------------------------------------
-const shaftGeo = (s) => {
-  const pos = []; const col = [];
+/** @typedef {ReturnType<typeof beauty2Plan>['shafts'][number]} Shaft */
+const shaftGeo = (/** @type {Shaft} */ s) => {
+  const pos = /** @type {number[]} */ ([]); const col = /** @type {number[]} */ ([]);
   const N = SHAFT.sides; const c = new THREE.Color(0xffe9a0);
   const lx = SHAFT.lean[0]; const lz = SHAFT.lean[1]; const Y = SHAFT.top; const y0 = P.jungleY(s.x, s.z);
-  const put = (p) => { pos.push(p[0], p[1], p[2]); col.push(c.r * p[3], c.g * p[3], c.b * p[3]); };
+  const put = (/** @type {number[]} */ p) => { pos.push(p[0], p[1], p[2]); col.push(c.r * p[3], c.g * p[3], c.b * p[3]); };
   // three tubes nested one inside the next (wide and faint, middle, narrow and bright) so the edge is soft and not one hard line
   for (const [wide, br] of [[1.7, 0.28], [1.1, 0.3], [0.55, 0.32]]) {
-    const ring = (y, rad, a) => Array.from({ length: N }, (_, i) => [s.x - lx * (y - y0) + Math.cos((i / N) * TAU) * rad * wide, y, s.z - lz * (y - y0) + Math.sin((i / N) * TAU) * rad * wide, a]);
+    const ring = (/** @type {number} */ y, /** @type {number} */ rad, /** @type {number} */ a) => Array.from({ length: N }, (_, i) => [s.x - lx * (y - y0) + Math.cos((i / N) * TAU) * rad * wide, y, s.z - lz * (y - y0) + Math.sin((i / N) * TAU) * rad * wide, a]);
     const top = ring(y0 + Y, s.rTop, 0); const mid = ring(y0 + Y - 1.2, s.rTop * 1.05, s.bright * br * 2); const low = ring(y0 + 2.2, s.rBot * 0.85, s.bright * br * 1.4); const bot = ring(y0 + 0.05, s.rBot, 0);
     for (let i = 0; i < N; i++) {
       const j = (i + 1) % N;
@@ -357,17 +364,24 @@ const shaftGeo = (s) => {
   return g;
 };
 
+// The veranda's banners hang across the view of anyone on the deck: they fade with the roof (viewfade.js; the same volume, from the posts' feet up).
+function bannerFade(/** @type {THREE.Mesh} */ mesh, /** @type {{ a: number, n: number }} */ at, /** @type {number} */ total) {
+  const R = P.LODGE_ROOF;
+  const fade = createViewFade(() => null);
+  fade.range(mesh, at.a, at.n, total, new THREE.Box3(new THREE.Vector3(P.LODGE.x0, P.LODGE.deck + 0.7, P.LODGE.wallZ), new THREE.Vector3(P.LODGE.x1, R.base, P.LODGE.z1)), { id: 'banners', pad: 0.3, under: true });
+  fade.attach();
+}
 /** createJungleBeauty2({ scene, tier, reducedMotion, audio }) -> { sway, shafts, motes, update(dt, t, catPos, rain, camera, cover), dispose() } */
-export function createJungleBeauty2({ scene, tier = null, reducedMotion = false, audio = null, sun = /** @type {THREE.DirectionalLight | null} */ (null), fill = /** @type {THREE.DirectionalLight | null} */ (null), date = null, season = null }) {
+export function createJungleBeauty2({ scene = /** @type {THREE.Scene} */ (/** @type {unknown} */ (null)), tier = null, reducedMotion = false, audio = null, sun = /** @type {THREE.DirectionalLight | null} */ (null), fill = /** @type {THREE.DirectionalLight | null} */ (null), date = null, season = null }) {
   const rung = rungOf(tier);
   const SE = SEASON[season ?? seasonOf(date ?? new Date())]; // pass 4: wet (Nov to Apr) or dry (May to Oct), only through uniforms and tints the place already has
-  const forced = { spiral: null, bloom: null, monkeys: null, gust: null }; // trigger(kind, t): the picture page and the tests ask for a surprise now
+  const forced = /** @type {Record<string, number | null>} */ ({ spiral: null, bloom: null, monkeys: null, gust: null }); // trigger(kind, t): the picture page and the tests ask for a surprise now
   const vox = createVoiceCap(); let nowT = 0; let dtNow = 1; let capK = 1; // pass 10: the voices (4 at once, ambient 3), the glow budget, the two-event rule
   const ok = { voice: true, golden: true, weather: true, surprise: true }; let mS = 1; let rawGust = 0;
-  const callNote = (a, k) => vox.play(0, nowT, () => callRaw(a, k)); const croakNote = (a, k) => vox.play(0, nowT, () => croakRaw(a, k)); const chimeNote = (a, k, v) => vox.play(0, nowT, () => chimeRaw(a, k, v));
-  const surpriseNow = (t) => (mS < 0.5 ? null : surpriseRaw(t));
-  const surpriseRaw = (t) => { for (const k of ['spiral', 'monkeys']) { const a = forced[k] === null ? -1 : t - forced[k]; if (a >= 0 && a < SURPRISE_DUR[k]) return { kind: k, age: a, dur: SURPRISE_DUR[k], k: 'f' + forced[k] }; } return surpriseAt(t); };
-  const bloomRaw = (t) => (forced.bloom === null ? bloomAt(t, DAY) : bloomRamp(t - forced.bloom)); const bloomNow = (t) => bloomRaw(t) * mS;
+  const callNote = (/** @type {Aud} */ a, /** @type {number} */ k) => vox.play(0, nowT, () => callRaw(a, k)); const croakNote = (/** @type {Aud} */ a, /** @type {number} */ k) => vox.play(0, nowT, () => croakRaw(a, k)); const chimeNote = (/** @type {Aud} */ a, /** @type {number} */ k, /** @type {number} */ v) => vox.play(0, nowT, () => chimeRaw(a, k, v));
+  const surpriseNow = (/** @type {number} */ t) => (mS < 0.5 ? null : surpriseRaw(t));
+  const surpriseRaw = (/** @type {number} */ t) => { for (const k of ['spiral', 'monkeys']) { const a = forced[k] === null ? -1 : t - forced[k]; if (a >= 0 && a < SURPRISE_DUR[k]) return { kind: k, age: a, dur: SURPRISE_DUR[k], k: 'f' + forced[k] }; } return surpriseAt(t); };
+  const bloomRaw = (/** @type {number} */ t) => (forced.bloom === null ? bloomAt(t, DAY) : bloomRamp(t - forced.bloom)); const bloomNow = (/** @type {number} */ t) => bloomRaw(t) * mS;
   const plan = beauty2Plan();
   const { soup, marks } = swayParts(rung);
   const nS = soup.pos.length / 3;
@@ -388,7 +402,9 @@ export function createJungleBeauty2({ scene, tier = null, reducedMotion = false,
   const sway = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide, fog: true }));
   sway.name = 'jungle:sway';
   sway.frustumCulled = false; sway.castShadow = false;
-  sway.material.color.setRGB(SE.tint[0], SE.tint[1], SE.tint[2]);
+  const cloth = /** @type {THREE.MeshBasicMaterial} */ (sway.material); // (the mesh's own material: the view fade lists clones beside it while the banners are faded)
+  cloth.color.setRGB(SE.tint[0], SE.tint[1], SE.tint[2]);
+  bannerFade(sway, marks.banners, total); // the veranda's banners step out of the camera's way
   Object.assign(sway.userData, { noCast: true, noContactShadow: true, noMerge: true });
   scene.add(sway);
 
@@ -398,7 +414,7 @@ export function createJungleBeauty2({ scene, tier = null, reducedMotion = false,
   if (nShaft > 0) {
     const g = new THREE.BufferGeometry();
     const parts = plan.shafts.slice(0, nShaft).map((s) => shaftGeo(s));
-    const cat = (name, n) => { const out = new Float32Array(parts.reduce((m, p) => m + p.attributes[name].array.length, 0)); let o = 0; for (const p of parts) { out.set(p.attributes[name].array, o); o += p.attributes[name].array.length; } return out; };
+    const cat = (/** @type {string} */ name, n = /** @type {number | undefined} */ (undefined)) => { const out = new Float32Array(parts.reduce((m, p) => m + p.attributes[name].array.length, 0)); let o = 0; for (const p of parts) { out.set(p.attributes[name].array, o); o += p.attributes[name].array.length; } return out; };
     g.setAttribute('position', new THREE.BufferAttribute(cat('position'), 3));
     g.setAttribute('color', new THREE.BufferAttribute(cat('color'), 3));
     parts.forEach((p) => p.dispose());
@@ -409,30 +425,30 @@ export function createJungleBeauty2({ scene, tier = null, reducedMotion = false,
   }
 
   // the motes: dust in the shafts, a halo on each lantern and mushroom, sparkles on the river; every point its own size
-  const pts = [];
-  plan.shafts.slice(0, nShaft).forEach((s) => s.dust.slice(0, B2.dust[rung]).forEach((d) => pts.push({ kind: 'dust', s, d, size: 0.16, rgb: [1, 0.92, 0.6] })));
-  if (rung !== 'lite') plan.lanterns.forEach((l) => pts.push({ kind: 'halo', x: l.x, y: l.y, z: l.z, ph: l.ph, size: 3.4, rgb: _hexRgb(l.hex) }));
-  plan.mushrooms.slice(0, rung === 'lite' ? 6 : 15).forEach((m) => pts.push({ kind: 'mush', x: m.x, y: P.jungleY(m.x, m.z) + 0.25, z: m.z, ph: m.ph, size: 1.5, rgb: _hexRgb(m.hex) }));
-  plan.glints.slice(0, B2.glints[rung]).forEach((g) => pts.push({ kind: 'glint', x: g.x, y: P.jungleY(g.x, g.z) + P.RIVER_DEPTH - 0.02, z: g.z, ph: g.ph, w: g.w, size: 0.3, rgb: [1, 1, 0.85] }));
+  const pts = /** @type {Pt[]} */ ([]); const addPt = (/** @type {object} */ p) => pts.push(/** @type {Pt} */ (p));
+  plan.shafts.slice(0, nShaft).forEach((s) => s.dust.slice(0, B2.dust[rung]).forEach((d) => addPt({ kind: 'dust', s, d, size: 0.16, rgb: [1, 0.92, 0.6] })));
+  if (rung !== 'lite') plan.lanterns.forEach((l) => addPt({ kind: 'halo', x: l.x, y: l.y, z: l.z, ph: l.ph, size: 3.4, rgb: _hexRgb(l.hex) }));
+  plan.mushrooms.slice(0, rung === 'lite' ? 6 : 15).forEach((m) => addPt({ kind: 'mush', x: m.x, y: P.jungleY(m.x, m.z) + 0.25, z: m.z, ph: m.ph, size: 1.5, rgb: _hexRgb(m.hex) }));
+  plan.glints.slice(0, B2.glints[rung]).forEach((g) => addPt({ kind: 'glint', x: g.x, y: P.jungleY(g.x, g.z) + P.RIVER_DEPTH - 0.02, z: g.z, ph: g.ph, w: g.w, size: 0.3, rgb: [1, 1, 0.85] }));
   // pass 3: pooled points only (no triangle): low mist, wading rings, rain rings and a shrub's burst of petals
   const pool = createPool({ ripples: rung === 'lite' ? 1 : rung === 'low' ? 2 : 3, bursts: rung === 'lite' ? 1 : 2 });
   const nMist = rung === 'lite' ? 0 : rung === 'low' ? 4 : 8;
-  for (let i = 0; i < nMist; i++) pts.push({ kind: 'mist', i, size: 6, rgb: [0.62, 0.78, 0.7] });
-  pool.rings.forEach((r) => { for (let k = 0; k < RIPPLE.points; k++) pts.push({ kind: 'ring', r, k, size: 0.55, rgb: [0.78, 0.95, 1] }); });
-  pool.burstSet.forEach((b) => { for (let k = 0; k < PETALS.count; k++) pts.push({ kind: 'petal', b, k, size: 0.75, rgb: [1, 1, 1] }); });
+  for (let i = 0; i < nMist; i++) addPt({ kind: 'mist', i, size: 6, rgb: [0.62, 0.78, 0.7] });
+  pool.rings.forEach((r) => { for (let k = 0; k < RIPPLE.points; k++) addPt({ kind: 'ring', r, k, size: 0.55, rgb: [0.78, 0.95, 1] }); });
+  pool.burstSet.forEach((b) => { for (let k = 0; k < PETALS.count; k++) addPt({ kind: 'petal', b, k, size: 0.75, rgb: [1, 1, 1] }); });
   // pass 4: night-blooms (pooled points among pass 1's flower clusters; dark until the dusk they open)
   const spots = bloomSpots(sparklePlan().anchors, rung === 'lite' ? 3 : rung === 'low' ? 8 : 14);
-  spots.forEach((s, i) => { const rgb = _hexRgb(s.hex); pts.push({ kind: 'night', s, i, size: 2.2, rgb }); if (s.big) pts.push({ kind: 'night', s, i, size: 6, rgb, halo: true }); });
+  spots.forEach((s, i) => { const rgb = _hexRgb(s.hex); addPt({ kind: 'night', s, i, size: 2.2, rgb }); if (s.big) addPt({ kind: 'night', s, i, size: 6, rgb, halo: true }); });
   // pass 5: the creatures (dragonflies, frogs and pads, beetles, a sloth) and the river's light bloom: more points of the same mesh, no triangle
   const crit = createCreatures(rung);
-  crit.points().forEach((p) => pts.push(p));
-  (rung === 'lite' ? [2.6] : [5, 2.6, 1.2]).forEach((size, k) => pts.push({ kind: 'lbloom', k, size, rgb: [0.5, 0.95, 0.8] }));
-  vistaPoints(rung).forEach((p) => pts.push(p)); // pass 7: the five vistas' haze bands, focal glow and golden-moment sparkle: more points of the same mesh
+  crit.points().forEach((p) => addPt(p));
+  (rung === 'lite' ? [2.6] : [5, 2.6, 1.2]).forEach((size, k) => addPt({ kind: 'lbloom', k, size, rgb: [0.5, 0.95, 0.8] }));
+  vistaPoints(rung).forEach((p) => addPt(p)); // pass 7: the five vistas' haze bands, focal glow and golden-moment sparkle: more points of the same mesh
   const rx = createReactions({ rung, motion: !reducedMotion, ground: P.jungleY, sloth: crit.sloth, voice: { call: (k) => vox.play(1, nowT, () => callRaw(audio, k)), croak: (k) => vox.play(1, nowT, () => croakRaw(audio, k)), chime: (k, v) => vox.play(1, nowT, () => chimeRaw(audio, k, v)) }, targets: [...plan.mushrooms.map((m) => ({ x: m.x, z: m.z, y: P.jungleY(m.x, m.z) + 0.3 })), ...plan.shrubs.map((m) => ({ x: m.x, z: m.z, y: P.jungleY(m.x, m.z) + 0.9 }))] });
-  rx.points().forEach((p) => pts.push(p)); // pass 8: the jungle answers her voice and moves (pooled points)
-  const offRx = [bus.on('tip:did', (e) => { if (e && e.id === 'call') rx.meow(); }), bus.on('pounce:land', () => rx.land())];
-  nightPlan(rung, plan).forEach((p) => pts.push(p)); // pass 9: night life (points, dark by day)
-  weatherPoints(rung).forEach((p) => pts.push(p)); // pass 6: weather as events (rain, steam, dawn mist, golden hour, gust): more points of the same mesh
+  rx.points().forEach((p) => addPt(p)); // pass 8: the jungle answers her voice and moves (pooled points)
+  const offRx = [bus.on('tip:did', (/** @type {{ id?: string } | null | undefined} */ e) => { if (e && e.id === 'call') rx.meow(); }), bus.on('pounce:land', () => rx.land())];
+  nightPlan(rung, plan).forEach((p) => addPt(p)); // pass 9: night life (points, dark by day)
+  weatherPoints(rung).forEach((p) => addPt(p)); // pass 6: weather as events (rain, steam, dawn mist, golden hour, gust): more points of the same mesh
   const nP = pts.length;
   const mPos = new Float32Array(nP * 3); const mCol = new Float32Array(nP * 3); const mSize = Float32Array.from(pts, (p) => p.size);
   const mGeo = new THREE.BufferGeometry();
@@ -453,7 +469,7 @@ export function createJungleBeauty2({ scene, tier = null, reducedMotion = false,
   const dxs = new Float32Array(soup.pieces.length); const dzs = new Float32Array(soup.pieces.length);
   const react = new Float32Array(soup.pieces.length); const awayX = new Float32Array(soup.pieces.length); const awayZ = new Float32Array(soup.pieces.length); const _o = { x: 0, z: 0 };
   let snakeLook = 0;
-  function drawSway(t) {
+  function drawSway(/** @type {number} */ t) {
     const g0 = gustAt(t);
     for (let i = 0; i < soup.pieces.length; i++) {
       const p = soup.pieces[i]; const g = g0 + swayBoost(ev, p.cx ?? 0, p.cz ?? 0, catAt); // pass 6: bowed by the rain, bent by a gust's front
@@ -471,15 +487,15 @@ export function createJungleBeauty2({ scene, tier = null, reducedMotion = false,
     marks.frogs.forEach((m, k) => { const s = crit.frogs[k]?.shown ?? 1; for (let v = m.a; v < m.a + m.n; v++) { pos[v * 3] = m.x + (rest[v * 3] - m.x) * (0.1 + 0.9 * s); pos[v * 3 + 1] = m.y + (rest[v * 3 + 1] - m.y) * (0.1 + 0.9 * s) - 0.35 * (1 - s); pos[v * 3 + 2] = m.z + (rest[v * 3 + 2] - m.z) * (0.1 + 0.9 * s); } });
     if (marks.sloth) { const m = marks.sloth; const d = crit.sloth.ang - SLOTH_REST; const c = Math.cos(d); const sn = Math.sin(d); for (let v = m.a; v < m.a + m.n; v++) { const rx = rest[v * 3] - m.x; const rz = rest[v * 3 + 2] - m.z; pos[v * 3] = m.x + rx * c - rz * sn; pos[v * 3 + 2] = m.z + rx * sn + rz * c; } }
   }
-  const flock = { on: false, t0: 0, fx: 0, fz: 0, cx: 0, cz: 0, y: 0, next: FLOCK.first, count: 0 };
+  const flock = /** @type {{ on: boolean, t0: number, fx: number, fz: number, cx: number, cz: number, y: number, next: number, count: number, dir: number, ahead: number }} */ ({ on: false, t0: 0, fx: 0, fz: 0, cx: 0, cz: 0, y: 0, next: FLOCK.first, count: 0 });
   const spiral = { key: /** @type {string | number | null} */ (null), cx: 0, cz: 0, y: 0, on: false }; const _sp = { x: 0, y: 0, z: 0, fx: 0, fz: 0 };
-  function drawFlock(t, camera) {
+  function drawFlock(/** @type {number} */ t, /** @type {THREE.Camera | null} */ camera) {
     if (!nBirds) return;
     // pass 4, the rare surprise: parrots spiral up the sky in front of her (the same bird vertices, so no mesh is added)
     const su = surpriseNow(t);
     spiral.on = !!(su && su.kind === 'spiral' && camera && !flock.on);
     if (spiral.on) {
-      if (spiral.key !== /** @type {NonNullable<typeof su>} */ (su).k) { spiral.key = /** @type {NonNullable<typeof su>} */ (su).k; const f = camera.getWorldDirection(_fwd); const l = Math.hypot(f.x, f.z) || 1; spiral.cx = camera.position.x + (f.x / l) * 11; spiral.cz = camera.position.z + (f.z / l) * 11; spiral.y = camera.position.y - 0.9; }
+      if (spiral.key !== /** @type {NonNullable<typeof su>} */ (su).k) { spiral.key = /** @type {NonNullable<typeof su>} */ (su).k; const cam = /** @type {THREE.Camera} */ (camera); const f = cam.getWorldDirection(_fwd); const l = Math.hypot(f.x, f.z) || 1; spiral.cx = cam.position.x + (f.x / l) * 11; spiral.cz = cam.position.z + (f.z / l) * 11; spiral.y = cam.position.y - 0.9; }
       for (let b = 0; b < nBirds; b++) { spiralAt(b, nBirds, /** @type {NonNullable<typeof su>} */ (su).age, spiral.cx, spiral.cz, spiral.y, _sp); fillBird(pos, (nS + b * BIRD_VERTS) * 3, _sp.x, _sp.y, _sp.z, _sp.fx, _sp.fz, flapOf(t, b * 0.7), 1.6); }
       return;
     }
@@ -510,21 +526,21 @@ export function createJungleBeauty2({ scene, tier = null, reducedMotion = false,
   const snakePiece = soup.pieces.find((p) => p.look) ?? null;
   const _pt = { x: 0, y: 0, z: 0, g: 0 };
   const catAt = { x: 0, z: 0 };
-  const ev = eventsAt(0, 0, dayAt(0)); const clothC = [1, 1, 1]; const thunder = { at: -1, n: 0 }; const rumbles = [];
-  const _cr = { x: 0, y: 0, z: 0, g: 0, size: 1 };
+  const ev = /** @type {Record<string, number>} */ (eventsAt(0, 0, dayAt(0))); const clothC = [1, 1, 1]; const thunder = { at: -1, n: 0 }; const rumbles = /** @type {number[]} */ ([]);
+  const _cr = /** @type {{ x: number, y: number, z: number, g: number, size: number, rgb: number[] }} */ ({ x: 0, y: 0, z: 0, g: 0, size: 1 });
   const zw = { porch: 0, garden: 1, river: 0, canopy: 0 }; const zt = { porch: 0, garden: 1, river: 0, canopy: 0 }; const zc = [0.4, 0.84, 0.34]; let zInit = false; // pass 5: the colour story
   motes.userData.zones = zw; // read by the picture page
-  const lbloom = { on: false, t0: 0, x: 0, y: 0, z: 0 }; const arrive = { clearing: false, river: false }; let forcedArrival = null;
+  const lbloom = { on: false, t0: 0, x: 0, y: 0, z: 0 }; const arrive = { clearing: false, river: false }; let forcedArrival = /** @type {string | null} */ (null);
   const beds = createBeds(audio);
   const vst = { v: -1, w: 0 }; const vtg = { v: -1, w: 0 }; const gold = newGolden(); let goldens = 0; // pass 7
   const hoot = { t: -9, i: -1 }; const _ng = { x: 0, y: 0, z: 0, g: 0, size: 1 };
-  function drawMotes(t, rain, day) {
+  function drawMotes(/** @type {number} */ t, /** @type {number} */ rain, /** @type {ReturnType<typeof dayAt>} */ day) {
     const N = day.night || 0; // pass 9: how deep the night is
     const dim = 1 - 0.8 * Math.min(1, rain); // the shafts and the dust fade in a shower
     for (let i = 0; i < nP; i++) {
       const p = pts[i]; let x; let y; let z; let g;
       if (p.kind === 'mist') { // a low haze that drifts round her, thickest at dawn
-        const B = 16; const wrap = (v, c) => ((((v - c) % (2 * B)) + 2 * B) % (2 * B)) - B + c;
+        const B = 16; const wrap = (/** @type {number} */ v, /** @type {number} */ c) => ((((v - c) % (2 * B)) + 2 * B) % (2 * B)) - B + c;
         const sp = 0.34 * (0.8 + 0.4 * hash(p.i)) * MIST_FAST(ev); // pass 5: it drifts the way the wind (and the cloth) blows
         x = wrap(hash(p.i * 5 + 1) * 2 * B + t * sp * WIND.x, catAt.x); z = wrap(hash(p.i * 5 + 2) * 2 * B + t * sp * WIND.z, catAt.z);
         y = P.jungleY(x, z) + 2.0 + 0.5 * Math.sin(t * 0.2 + p.i); g = 0.5 * day.mist * SE.mist * (0.7 + 0.3 * Math.sin(t * 0.3 + p.i * 2)) * (0.8 + 0.3 * gustAt(t)) + MIST_MORE(ev) * 0.5 + 0.16 * (1 - zw.garden) * (0.7 + 0.3 * Math.sin(t * 0.4 + p.i)) * (1 - 0.6 * day.noon); // and takes the colour of the place she is in
@@ -536,7 +552,7 @@ export function createJungleBeauty2({ scene, tier = null, reducedMotion = false,
         pool.petalPoint(p.b, p.k, _pt); x = _pt.x; y = _pt.y; z = _pt.z; g = _pt.g * (p.k % 2 && SE.petals < 1 ? 0 : 1);
         const c = p.b.rgb; mCol[i * 3] = c[0] * g; mCol[i * 3 + 1] = c[1] * g; mCol[i * 3 + 2] = c[2] * g; mPos[i * 3] = x; mPos[i * 3 + 1] = y; mPos[i * 3 + 2] = z; continue;
       } else if (p.kind === 'dust') {
-        const s = p.s; const y0 = P.jungleY(s.x, s.z); const u = (p.d.u + t * 0.012) % 1; const h = y0 + 0.6 + u * (SHAFT.top - 1.2);
+        const s = /** @type {ReturnType<typeof beauty2Plan>['shafts'][number]} */ (p.s); const y0 = P.jungleY(s.x, s.z); const u = (p.d.u + t * 0.012) % 1; const h = y0 + 0.6 + u * (SHAFT.top - 1.2);
         const r = (s.rBot * (1 - u) + s.rTop * u) * p.d.d * 0.9; const a = p.d.a + t * 0.12 * (p.d.ph - 3);
         x = s.x - SHAFT.lean[0] * (h - y0) + Math.cos(a) * r; z = s.z - SHAFT.lean[1] * (h - y0) + Math.sin(a) * r; y = h;
         g = (0.35 + 0.4 * Math.sin(t * 0.9 + p.d.ph) ** 2) * s.bright * dim * Math.min(1.4, day.shaft);
@@ -547,9 +563,9 @@ export function createJungleBeauty2({ scene, tier = null, reducedMotion = false,
       } else if (p.kind === 'rx') {
         rx.at(p.i, t, _cr); mSize[i] = _cr.size; mCol[i * 3] = _cr.rgb[0] * _cr.g; mCol[i * 3 + 1] = _cr.rgb[1] * _cr.g; mCol[i * 3 + 2] = _cr.rgb[2] * _cr.g; mPos[i * 3] = _cr.x; mPos[i * 3 + 1] = _cr.y; mPos[i * 3 + 2] = _cr.z; continue;
       } else if (p.kind === 'ng') {
-        nightPoint(p, t, N, catAt, hoot, _ng); x = _ng.x; y = _ng.y; z = _ng.z; g = _ng.g; mSize[i] = _ng.size;
+        nightPoint(/** @type {Parameters<typeof nightPoint>[0]} */ (/** @type {unknown} */ (p)), t, N, catAt, hoot, _ng); x = _ng.x; y = _ng.y; z = _ng.z; g = _ng.g; mSize[i] = _ng.size;
       } else if (p.kind === 'night') {
-        const o = Math.max(bloomNow(t), N * (0.7 + 0.3 * Math.sin(t * 1.7 + p.s.x * 0.3))); const sm = o * o * (3 - 2 * o); const s = p.s;
+        const o = Math.max(bloomNow(t), N * (0.7 + 0.3 * Math.sin(t * 1.7 + p.s.x * 0.3))); const sm = o * o * (3 - 2 * o); const s = /** @type {ReturnType<typeof bloomSpots>[number]} */ (p.s);
         x = s.x; z = s.z; y = s.y + 0.25 + 0.15 * sm; g = sm * (p.halo ? 0.3 : 0.85 + 0.15 * Math.sin(t * 2.1 + p.i)); mSize[i] = p.size * (0.15 + 0.85 * sm);
       } else if (p.kind === 'cr') {
         crit.at(p.c, t, day, _cr); x = _cr.x; y = _cr.y; z = _cr.z; g = _cr.g; mSize[i] = _cr.size;
@@ -570,8 +586,8 @@ export function createJungleBeauty2({ scene, tier = null, reducedMotion = false,
     for (let k = 0; k < nP * 3; k++) { const v = mCol[k] * dk; mCol[k] = v > 1 ? 1 : v; }
     mGeo.attributes.position.needsUpdate = true; mGeo.attributes.color.needsUpdate = true; mGeo.attributes.aSize.needsUpdate = true;
   }
-  function draw(t, rain, camera, day) {
-    zoneColor(zw, zc); eventsAt(t, rain, day, forced.gust, ev);
+  function draw(/** @type {number} */ t, /** @type {number} */ rain, /** @type {THREE.Camera | null} */ camera, /** @type {ReturnType<typeof dayAt>} */ day) {
+    zoneColor(zw, zc); eventsAt(t, rain, day, /** @type {null} */ (forced.gust), ev);
     rawGust = ev.gust; if (!ok.weather) ev.gust = 0; // pass 10: at most two event effects at once
     drawSway(t); drawFlock(t, camera);
     geo.attributes.position.needsUpdate = true;
@@ -581,12 +597,12 @@ export function createJungleBeauty2({ scene, tier = null, reducedMotion = false,
   if (reducedMotion) { const keep = Float32Array.from(mCol); mCol.fill(0); for (let i = 0; i < nP; i++) { if (pts[i].kind === 'halo' || pts[i].kind === 'mush') { for (let k = 0; k < 3; k++) mCol[i * 3 + k] = pts[i].rgb[k] * 0.3; } else if (pts[i].kind === 'cr' && crit.still(pts[i].c.kind)) for (let k = 0; k < 3; k++) mCol[i * 3 + k] = keep[i * 3 + k]; } mGeo.attributes.color.needsUpdate = true; } // pass 5: the frogs, their pads and the sloth stay where they sit
 
   // pass 3: the day's light (the sun's colour and strength, the haze's reach and tint), eased from what the place began with; put back on dispose
-  const fog = scene.fog ?? null;
+  const fog = /** @type {THREE.Fog | null} */ (scene.fog ?? null);
   const base = { sunC: sun?.color?.clone?.() ?? null, sunI: sun?.intensity ?? 0, fillC: fill?.color?.clone?.() ?? null, fillI: fill?.intensity ?? 0, env: scene.environmentIntensity ?? null, fogC: fog?.color?.clone?.() ?? null, near: fog?.near ?? 0, far: fog?.far ?? 0 };
   const orig = { ...base, fogC: base.fogC?.clone?.() ?? null };
   if (fog && base.fogC) { base.near *= SE.near; base.far *= SE.far; if (SE.gold) base.fogC.lerp(new THREE.Color(0xe8c878), SE.gold); fog.color.copy(base.fogC); fog.near = base.near; fog.far = base.far; } // pass 4: the season's haze (wet: closer, dry: far and golden)
   const tintC = new THREE.Color(); const warmC = new THREE.Color();
-  function grade(day) {
+  function grade(/** @type {ReturnType<typeof dayAt>} */ day) {
     const w = day.warm; warmC.setRGB(w[0], w[1], w[2]);
     const warmth = Math.min(1, 0.45 + 0.5 * Math.max(day.dawn, day.dusk));
     if (base.sunC) { /** @type {NonNullable<typeof sun>} */ (sun).color.copy(base.sunC).lerp(warmC, warmth); /** @type {NonNullable<typeof sun>} */ (sun).intensity = base.sunI * (1 + 0.34 * day.noon - 0.3 * day.dawn - 0.45 * day.dusk); }
@@ -605,25 +621,25 @@ export function createJungleBeauty2({ scene, tier = null, reducedMotion = false,
   let nextCricket = 1.5; let crickets = 0; let nextDistant = SOUND_GAP.distant.first; let distant = 0; let nextDrip = 0;
   let hoot2 = 0; let nextOwl = 6; let owls = 0; let nextBreeze = 2; let nextChime = 4; let chimes = 0; let nextFrog = 9; let frogs = 0; let nextWind = 3; let winds = 0; let nextRustle = 0; let nextMonkey = 0; let monkeys = 0; let stirred = 0; let lastFlush = -99; let last = /** @type {{ x: number, z: number } | null} */ (null);
   // pass 6: the weather's voice: far thunder, louder frogs in the rain, a dawn chorus that starts up bird by bird, a whoosh as a gust comes
-  let nextRainFrog = 0; let rainFrogs = 0; let nextDawn = 0; let dawnCalls = 0; let gustKey = null;
-  function weatherVoice(t, day, rain) {
+  let nextRainFrog = 0; let rainFrogs = 0; let nextDawn = 0; let dawnCalls = 0; let gustKey = /** @type {number | null} */ (null);
+  function weatherVoice(/** @type {number} */ t, /** @type {ReturnType<typeof dayAt>} */ day, /** @type {number} */ rain) {
     if (rain > 0.3 && t >= nextRainFrog) { croakNote(audio, 300 + rainFrogs); rainFrogs++; nextRainFrog = t + 1.4 + 2.6 * hash(rainFrogs * 3 + 9); }
     const th = ok.weather ? thunderDue(thunder, t, rain) : -1; if (th > 0) { for (let k = 0; k < 3; k++) rumbles.push(t + k * 0.5); }
     while (rumbles.length && rumbles[0] <= t) { rumbles.shift(); patterNote(audio, 2.4 - 0.5 * (rumbles.length % 3), 1); }
     if (ev.mist > 0.3 && !rain && t >= nextDawn) { callNote(audio, 400 + dawnCalls * 7); dawnCalls++; nextDawn = t + (7 - 4.5 * ev.mist) * (0.6 + 0.8 * hash(dawnCalls * 3 + 2)); }
     if (ev.gust > 0.05 && ev.gustAge < 1.2 && gustKey !== ev.gustK) { gustKey = ev.gustK; patterNote(audio, 1.7, 0.2); patterNote(audio, 1.2, 0.6); }
   }
-  const hexRgb = (pal) => _hexRgb(HOT[pal % HOT.length]);
-  motes.userData.trigger = (kind, t) => { if (kind === 'arrival' || kind === 'river') forcedArrival = kind; else { forced[kind] = t; if (kind === 'monkeys') nextMonkey = t; } }; // the picture page's hook
+  const hexRgb = (/** @type {number} */ pal) => _hexRgb(HOT[pal % HOT.length]);
+  motes.userData.trigger = (/** @type {string} */ kind, /** @type {number} */ t) => { if (kind === 'arrival' || kind === 'river') forcedArrival = kind; else { forced[kind] = t; if (kind === 'monkeys') nextMonkey = t; } }; // the picture page's hook
   return {
     sway, shafts, motes,
     counts: { rung, vines: Math.min(plan.vines.length, B2.vines[rung]), shafts: nShaft, points: nP, birds: nBirds, swayTriangles: nS / 3 },
     pool, react, season: SE,
     crit, zones: zw, beds, lbloom,
-    sing: (k) => croakNote(audio, k), // pass 12: the after-rain frogs use the same voice cap
-    voice: { call: (k) => vox.play(1, nowT, () => callRaw(audio, k)), croak: (k) => vox.play(1, nowT, () => croakRaw(audio, k)), chime: (k, v) => vox.play(1, nowT, () => chimeRaw(audio, k, v)), knock: (k) => vox.play(1, nowT, () => knockRaw(audio, k)), chorus: (layer, k) => vox.play(0, nowT, () => chorusRaw(audio, layer, k)), ambient: (fn) => vox.play(0, nowT, fn) }, // pass 14: her voice and moves are answered under the same caps
-    trigger(kind, t) { if (kind === 'arrival' || kind === 'river') { forcedArrival = kind; return; } forced[kind] = t; if (kind === 'monkeys') nextMonkey = t; },
-    update(dt, t, catPos, rain = 0, camera = /** @type {THREE.Camera | null} */ (null), session = null) {
+    sing: (/** @type {number} */ k) => croakNote(audio, k), // pass 12: the after-rain frogs use the same voice cap
+    voice: /** @type {Record<string, (...args: number[]) => unknown>} */ (/** @type {unknown} */ ({ call: (/** @type {number} */ k) => vox.play(1, nowT, () => callRaw(audio, k)), croak: (/** @type {number} */ k) => vox.play(1, nowT, () => croakRaw(audio, k)), chime: (/** @type {number} */ k, /** @type {number} */ v) => vox.play(1, nowT, () => chimeRaw(audio, k, v)), knock: (/** @type {number} */ k) => vox.play(1, nowT, () => knockRaw(audio, k)), chorus: (/** @type {number} */ layer, /** @type {number} */ k) => vox.play(0, nowT, () => chorusRaw(audio, layer, k)), ambient: (/** @type {() => unknown} */ fn) => vox.play(0, nowT, fn) })), // pass 14: her voice and moves are answered under the same caps
+    trigger(/** @type {string} */ kind, /** @type {number} */ t) { if (kind === 'arrival' || kind === 'river') { forcedArrival = kind; return; } forced[kind] = t; if (kind === 'monkeys') nextMonkey = t; },
+    update(/** @type {number} */ dt, /** @type {number} */ t, /** @type {{ x: number, z: number } | null} */ catPos, rain = 0, camera = /** @type {THREE.Camera | null} */ (null), session = null) {
       const day = dayAt(t); nowT = t; dtNow = dt > 0 ? dt : 1;
       eventSlots({ voice: rx.ps.some((p) => p.t0 >= 0 && t - p.t0 < p.life) || rx.queue.length > 0, golden: gold.on || gold.k > 0.05, weather: rawGust > 0.05 || rumbles.length > 0, surprise: !!surpriseRaw(t) || bloomRaw(t) > 0.05 }, ok);
       mS += ((ok.surprise ? 1 : 0) - mS) * Math.min(1, dt / 0.5);
@@ -657,8 +673,8 @@ export function createJungleBeauty2({ scene, tier = null, reducedMotion = false,
         if (pool.touch(t, catPos, plan.shrubs, hexRgb)) callNote(audio, 31 + frogs);
         pool.advance(dt);
         // pass 5: the creatures, the snake vine's gaze, the arrival
-        crit.step(dt, t, catPos, (x, y, z) => { pool.ripple(x, y + 0.02, z, 0.7); patterNote(audio, 0.9, 0.2); });
-        if (snakePiece && camera) { camera.getWorldDirection(_fwd); const look = snakePiece.look; snakeLook += (gazeAt(camera.position, _fwd, look.x, look.y, look.z) - snakeLook) * Math.min(1, dt * 3); } else snakeLook *= Math.exp(-dt * 3);
+        crit.step(dt, t, catPos, (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z) => { pool.ripple(x, y + 0.02, z, 0.7); patterNote(audio, 0.9, 0.2); });
+        if (snakePiece && camera) { camera.getWorldDirection(_fwd); const look = /** @type {NonNullable<typeof snakePiece.look>} */ (snakePiece.look); snakeLook += (gazeAt(camera.position, _fwd, look.x, look.y, look.z) - snakeLook) * Math.min(1, dt * 3); } else snakeLook *= Math.exp(-dt * 3);
         const due = forcedArrival ?? arrivalDue(arrive, t, catPos); forcedArrival = null;
         if (due === 'clearing') { // a soft burst of petals and a flush of birds
           const y = P.jungleY(catPos.x, catPos.z) + 1.6;
@@ -673,15 +689,15 @@ export function createJungleBeauty2({ scene, tier = null, reducedMotion = false,
       draw(t, rain, camera, day); grade(day); gradeWeather(ev, { fog, sun, fill, scene }); gradeVista(vst, { fog, sun, fill, scene }); gradeNight(day.night, { fog, sun, fill, scene });
       weatherVoice(t, day, rain);
       clothTint(ev, clothC); vistaCloth(vst, clothC);
-      sway.material.color.setRGB(SE.tint[0] * (1 - 0.1 * day.noon) * (0.86 + 0.28 * zc[0]) * clothC[0], SE.tint[1] * (1 - 0.06 * day.noon) * (0.86 + 0.28 * zc[1]) * clothC[1], SE.tint[2] * (1 - 0.1 * day.noon) * (0.86 + 0.28 * zc[2]) * clothC[2]); sway.material.color.r *= 1 - 0.6 * day.night; sway.material.color.g *= 1 - 0.45 * day.night; sway.material.color.b *= 1 - 0.25 * day.night; // pass 4: the saturated blossoms ease a little in the noon glare
+      cloth.color.setRGB(SE.tint[0] * (1 - 0.1 * day.noon) * (0.86 + 0.28 * zc[0]) * clothC[0], SE.tint[1] * (1 - 0.06 * day.noon) * (0.86 + 0.28 * zc[1]) * clothC[1], SE.tint[2] * (1 - 0.1 * day.noon) * (0.86 + 0.28 * zc[2]) * clothC[2]); cloth.color.r *= 1 - 0.6 * day.night; cloth.color.g *= 1 - 0.45 * day.night; cloth.color.b *= 1 - 0.25 * day.night; // pass 4: the saturated blossoms ease a little in the noon glare
       if (shafts) { shafts.material.opacity = SHAFT.opacity * Math.min(shaftCapAt(day.noon, ev.gold), day.shaft * shaftBoost(ev) * vistaShaft(vst)) * (1 - 0.6 * day.dawn) * (0.85 + 0.15 * Math.sin(t * 0.27)) * (1 - 0.7 * Math.min(1, rain)); const st = shaftTint(ev); shafts.material.color.setRGB(day.warm[0] * st[0], day.warm[1] * st[1], day.warm[2] * st[2]).lerp(tintC, 0.75 * (1 - 0.5 * ev.gold)); shafts.material.color.lerp(tintC.setRGB(0.55, 0.72, 1), 0.85 * day.night); shafts.material.opacity *= (1 - 0.35 * day.night) * (0.55 + 0.45 * capK); } // moonbeams: silver blue
     },
     dispose() {
       if (base.sunC) { /** @type {NonNullable<typeof sun>} */ (sun).color.copy(base.sunC); /** @type {NonNullable<typeof sun>} */ (sun).intensity = base.sunI; } if (fill && base.fillI) { fill.color.copy(/** @type {NonNullable<typeof base.fillC>} */ (base.fillC)); fill.intensity = base.fillI; } if (base.env !== null) { scene.environmentIntensity = base.env; scene.backgroundIntensity = 1; }
       if (fog && orig.fogC) { fog.color.copy(orig.fogC); fog.near = orig.near; fog.far = orig.far; }
-      offRx.forEach((f) => f()); beds.dispose(); scene.remove(sway, motes); geo.dispose(); sway.material.dispose(); mGeo.dispose(); mMat.dispose();
+      offRx.forEach((f) => f()); beds.dispose(); scene.remove(sway, motes); geo.dispose(); cloth.dispose(); mGeo.dispose(); mMat.dispose();
       if (shafts) { scene.remove(shafts); shafts.geometry.dispose(); shafts.material.dispose(); }
     },
   };
 }
-function _hexRgb(hex) { const c = new THREE.Color(hex); return [c.r, c.g, c.b]; }
+function _hexRgb(/** @type {number} */ hex) { const c = new THREE.Color(hex); return [c.r, c.g, c.b]; }

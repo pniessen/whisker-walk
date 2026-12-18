@@ -139,7 +139,7 @@ export function mapMarkers(frame) {
   for (const r of frame.remotes) {
     out.push({ kind: 'remote', x: r.x, z: r.z, color: r.color });
   }
-  // The guided first walk's follow step: the guide cat, drawn last so it is on top. The frame carries null at any other time.
+  // The guide cat (guided first walk) or the cat to greet (greetcue.js), drawn last so it is on top; else the frame carries null.
   if (frame.guide) out.push({ kind: 'guide', x: frame.guide.x, z: frame.guide.z });
   if (pin) { for (const m of out) m.dim = true; out.push({ kind: 'cuepin', x: pin.x, z: pin.z, still: !!pin.still }); }
   return out;

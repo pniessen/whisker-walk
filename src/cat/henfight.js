@@ -1,4 +1,4 @@
-import * as THREE from 'three';
+/** @import { HenRig } from '../types/catparts.js' */ import * as THREE from 'three';
 import { HEN_BODY, henBodyGeometry, henWingGeometry, henWingHinge } from './hen.js';
 import { withLocalUuids } from '../world/localuuids.js';
 
@@ -42,9 +42,9 @@ export const HEN_FIGHT_STATES = Object.freeze({
   cross: 'henCross', arch: 'henArch', land: 'henLand', pounce: 'henPounce', swipe: 'henSwipe', rearUp: 'henRearUp',
   flinch: 'henFlinch', pinning: 'henPinning', pinned: 'henPinned', roll: 'henRoll', scared: 'henScared',
 });
-const HEN_STATES = new Set(Object.values(HEN_FIGHT_STATES));
-export const henFightState = (state) => (Object.hasOwn(HEN_FIGHT_STATES, state) ? HEN_FIGHT_STATES[state] : state);
-export const isHenFightState = (state) => HEN_STATES.has(state);
+/** @type {Set<string>} */ const HEN_STATES = new Set(Object.values(HEN_FIGHT_STATES));
+/** @template {string} S @param {S} state @returns {S | (typeof HEN_FIGHT_STATES)[keyof typeof HEN_FIGHT_STATES]} */ export const henFightState = (state) => (Object.hasOwn(HEN_FIGHT_STATES, state) ? HEN_FIGHT_STATES[/** @type {keyof typeof HEN_FIGHT_STATES} */ (state)] : state);
+export const isHenFightState = (/** @type {string} */ state) => HEN_STATES.has(state);
 
 const f = Object.freeze;
 
@@ -153,7 +153,7 @@ const LEG = 0.3; // hip to sole (hen.js HEN_LEG.FOOT_Y)
 // (folded, exactly its size), so it reads at the fight camera's distance.
 export const WING_GROW = 0.3;
 
-function ensureRig(cat) {
+/** @param {THREE.Object3D} cat @returns {HenRig} */ function ensureRig(cat) {
   if (cat.userData.henRig) return cat.userData.henRig;
   const { body, legs, tail } = cat.userData.parts;
   const rig = withLocalUuids('hagrid-fight-wings', () => {
@@ -184,7 +184,7 @@ function ensureRig(cat) {
 // geometries and only one is on the body (the traversal frees that one, and
 // the wings, which are the body's children), so the spare one is freed here.
 // A no-op for a cat or a hen that never fought.
-export function disposeHenRig(cat) {
+export function disposeHenRig(/** @type {THREE.Object3D | null | undefined} */ cat) {
   const rig = cat?.userData?.henRig;
   if (!rig) return;
   const on = cat.userData.parts.body.geometry;
@@ -195,7 +195,7 @@ export function disposeHenRig(cat) {
 // Every frame, for Hagrid: in a hen state the wingless body and both fight
 // wings; otherwise (if he ever fought) today's hen exactly, wings hidden at
 // rest. Never builds the rig outside a hen state.
-export function syncHenRig(cat, state) {
+export function syncHenRig(/** @type {THREE.Object3D} */ cat, /** @type {string} */ state) {
   if (cat.userData.breed !== 'hagrid') return;
   const on = isHenFightState(state);
   if (!on && !cat.userData.henRig) return;
@@ -221,21 +221,21 @@ export function syncHenRig(cat, state) {
 
 // --- the poses -------------------------------------------------------------
 
-function setBody(cat, dy, k, pitch = 0, yaw = 0, dz = 0) {
+/** @param {THREE.Object3D} cat @param {number} dy @param {readonly number[]} k */ function setBody(cat, dy, k, pitch = 0, yaw = 0, dz = 0) {
   const { body } = cat.userData.parts;
   const { bodyY, bodyScale } = cat.userData.base;
   body.position.set(0, bodyY + dy, dz);
   body.scale.set(bodyScale[0] * k[0], bodyScale[1] * k[1], bodyScale[2] * k[2]);
   body.rotation.set(pitch, yaw, 0);
 }
-function setHead(cat, d, tip, dy = 0, dz = 0) {
+/** @param {THREE.Object3D} cat @param {readonly number[]} d @param {number} tip */ function setHead(cat, d, tip, dy = 0, dz = 0) {
   const { head } = cat.userData.parts;
   const [hx, hy, hz] = cat.userData.base.headPos;
   head.position.set(hx + d[0], hy + d[1] + dy, hz + d[2] + dz);
   head.rotation.set(tip, 0, 0);
 }
 // both real legs: hips `hip` up, length `len`, swung `swing`, splayed out `splay`
-function setLegs(cat, rig, hip, len = 1, swing = 0, splay = 0) {
+/** @param {THREE.Object3D} cat @param {HenRig} rig @param {number} hip */ function setLegs(cat, rig, hip, len = 1, swing = 0, splay = 0) {
   const { legs } = cat.userData.parts;
   for (let i = 0; i < 2; i++) {
     const leg = legs[i], s = i === 0 ? -1 : 1;
@@ -244,7 +244,7 @@ function setLegs(cat, rig, hip, len = 1, swing = 0, splay = 0) {
     leg.rotation.set(swing, 0, s * splay);
   }
 }
-function setWing(rig, i, open, swing, tip = 0) {
+/** @param {HenRig} rig @param {number} i @param {number} open @param {number} swing */ function setWing(rig, i, open, swing, tip = 0) {
   const s = i === 0 ? -1 : 1;
   const w = rig.wings[i];
   w.rotation.set(tip, s * swing, s * open);
@@ -252,26 +252,26 @@ function setWing(rig, i, open, swing, tip = 0) {
   const g = 1 + WING_GROW * Math.min(1, Math.max(0, open / 1.5, swing / 1.5));
   w.scale.set(g / SX, g / SY, g / SZ);
 }
-function setWings(rig, open, swing, tip = 0) {
+/** @param {HenRig} rig @param {number} open @param {number} swing */ function setWings(rig, open, swing, tip = 0) {
   setWing(rig, 0, open, swing, tip);
   setWing(rig, 1, open, swing, tip);
 }
-function setTail(cat, rotX, fan) {
+function setTail(/** @type {THREE.Object3D} */ cat, /** @type {number} */ rotX, /** @type {number} */ fan) {
   const { tail, tailPivots } = cat.userData.parts;
   tail.rotation.set(rotX, 0, 0);
   tail.scale.set(fan, 1, 1);
   for (let i = 0; i < tailPivots.length; i++) tailPivots[i].rotation.set(0, 0, 0);
 }
-function setComb(cat, c) {
+function setComb(/** @type {THREE.Object3D} */ cat, /** @type {number} */ c) {
   const { earL, earR } = cat.userData.parts;
   earL.rotation.z = 0.22 + c;
   earR.rotation.z = -0.22 - c;
 }
-const up = (x) => (x > 0 ? x : 0); // the upper half of a wave: a hop, a peck
+const up = (/** @type {number} */ x) => (x > 0 ? x : 0); // the upper half of a wave: a hop, a peck
 
 // Called from pose() after its base reset, for Hagrid in a hen state. Writes
 // the body, head, legs, tail and comb and both fight wings.
-export function poseHen(cat, state, t, reducedMotion) {
+export function poseHen(/** @type {THREE.Object3D} */ cat, /** @type {string} */ state, /** @type {number} */ t, /** @type {boolean} */ reducedMotion) {
   if (cat.userData.breed !== 'hagrid') return;
   const rig = ensureRig(cat);
   const m = reducedMotion ? 0 : 1;

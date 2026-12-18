@@ -10,7 +10,10 @@ import * as THREE from 'three';
 
 export const KIND = Object.freeze({ dot: 0, star: 1, crab: 2, cat: 3, bottle: 4, gull: 5, kite: 6, dolphin: 7, dolphinL: 8, mug: 9, hat: 10, scarf: 11, wisp: 12, bud: 13, egg: 14, tuft: 15, sail: 16, flag: 17, wreath: 18, lamp: 19, catUp: 20, bow: 21, keeper: 22, seal: 23, whale: 24, whaleFin: 25, fluke: 26, butterfly: 27, turtle: 28, balloon: 29, heron: 30, heronDip: 31, bat: 32, otter: 33, rabbit: 34, moth: 35, vane: 36, vaneL: 37, vaneEnd: 38, chick: 39, hermit: 40, hammer: 41, sandcastle: 42, mender: 43, nets: 44, ship: 45, kidkite: 46, duel: 47, postboat: 48, puffin: 49, pup: 50, surfer: 51, cloud: 52, print: 53, swallow: 54, sailor: 55, tern: 56, buoy: 57, trawler: 58, dog: 59, goose: 60, gooseD: 61, chip: 62, fish: 63, scallop: 64, spiral: 65, duck: 66, duckL: 67, hog: 68, hogL: 69, owl: 70, owlB: 71, snail: 72, dragon: 73, dragonF: 74, dragonL: 75, dragonLF: 76, robin: 77, robinP: 78, robinL: 79, robinPL: 80, frog: 81, frogJ: 82, frogL: 83, frogJL: 84, lady: 85, ladyO: 86 });
 const CELLS = 64; const PX = 64; const ROWS = 2; const TOTAL = 87; // (pass 30: a second row of 64 cells, kinds 64 and up; row one is unchanged)
+/** @typedef {(x: CanvasRenderingContext2D) => void} Draw */
+/** @param {number} v */
 const g = (v) => `rgb(${v},${v},${v})`;
+/** @type {Record<number, Draw>} */
 const draw = {
   [KIND.dot]: (x) => { const r = x.createRadialGradient(32, 32, 0, 32, 32, 30); r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(0.5, 'rgba(255,255,255,0.9)'); r.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = r; x.fillRect(0, 0, 64, 64); },
   [KIND.star]: (x) => { x.fillStyle = '#fff'; x.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + (i * Math.PI) / 5; const r = i % 2 ? 11 : 29; x.lineTo(32 + Math.cos(a) * r, 33 + Math.sin(a) * r); } x.closePath(); x.fill(); x.fillStyle = g(205); x.beginPath(); x.arc(32, 33, 7, 0, 7); x.fill(); },
@@ -89,6 +92,7 @@ draw[KIND.hog] = (x) => { x.fillStyle = '#fff'; x.beginPath(); x.moveTo(6, 50); 
 draw[KIND.hogL] = (x) => { x.translate(PX, 0); x.scale(-1, 1); draw[KIND.hog](x); };
 
 // pass 32 (row two): an owl seen from the front (round body, ear tufts, big pale eyes, a beak), and the same with its eyes shut
+/** @param {boolean} shut @returns {Draw} */
 const owl = (shut) => (x) => { x.fillStyle = g(170); x.beginPath(); x.ellipse(32, 40, 19, 22, 0, 0, 6.3); x.fill(); x.beginPath(); x.ellipse(32, 24, 20, 15, 0, 0, 6.3); x.fill(); x.beginPath(); x.moveTo(13, 20); x.lineTo(14, 3); x.lineTo(26, 12); x.closePath(); x.fill(); x.beginPath(); x.moveTo(51, 20); x.lineTo(50, 3); x.lineTo(38, 12); x.closePath(); x.fill(); x.fillStyle = '#fff'; x.beginPath(); x.arc(23, 25, 9, 0, 6.3); x.fill(); x.beginPath(); x.arc(41, 25, 9, 0, 6.3); x.fill(); x.fillStyle = g(25); x.strokeStyle = g(25); x.lineWidth = 2.6; if (shut) { x.beginPath(); x.arc(23, 24, 6, 0.2, 2.9); x.stroke(); x.beginPath(); x.arc(41, 24, 6, 0.2, 2.9); x.stroke(); } else { x.beginPath(); x.arc(23, 26, 4.4, 0, 6.3); x.fill(); x.beginPath(); x.arc(41, 26, 4.4, 0, 6.3); x.fill(); } x.fillStyle = g(120); x.beginPath(); x.moveTo(29, 31); x.lineTo(35, 31); x.lineTo(32, 38); x.closePath(); x.fill(); x.strokeStyle = g(215); x.lineWidth = 1.8; x.beginPath(); for (let i = 0; i < 3; i++) for (let j = 0; j < 2; j++) { const u = 22 + j * 20 + (i % 2) * 5; x.moveTo(u, 44 + i * 6); x.lineTo(u + 4, 48 + i * 6); } x.stroke(); };
 draw[KIND.owl] = owl(false); draw[KIND.owlB] = owl(true);
 
@@ -102,8 +106,8 @@ export function atlasTex() {
 }
 
 /** Makes a solid Points material pick its cell by the `aKind` attribute (and keep its aSize); `crisp` for the little bodies. */
-export function patchAtlas(material, /** @type {{ size?: boolean, crisp?: boolean }} */ { size = true, crisp = true } = {}) {
-  material.onBeforeCompile = (sh, rend) => {
+export function patchAtlas(/** @type {THREE.PointsMaterial} */ material, /** @type {{ size?: boolean, crisp?: boolean }} */ { size = true, crisp = true } = {}) {
+  material.onBeforeCompile = (/** @type {THREE.WebGLProgramParametersWithUniforms} */ sh, /** @type {THREE.WebGLRenderer} */ rend) => {
     sh.uniforms.uPtMax = { value: pointMax(rend) }; // pass 30: a point never asks for more than the GPU's own limit (iOS can be small)
     sh.vertexShader = sh.vertexShader.replace('void main() {', `${size ? 'attribute float aSize;\n' : ''}attribute float aKind;\nvarying float vKind;\nuniform float uPtMax;\nvoid main() {\nvKind = aKind;`);
     sh.vertexShader = sh.vertexShader.replace('#include <logdepthbuf_vertex>', 'gl_PointSize = clamp( gl_PointSize, 1.0, uPtMax );\n#include <logdepthbuf_vertex>');
@@ -114,7 +118,7 @@ export function patchAtlas(material, /** @type {{ size?: boolean, crisp?: boolea
 }
 
 /** The GPU's largest point (gl.ALIASED_POINT_SIZE_RANGE), or the safe 64 when it cannot be asked. Pure but for the one query. */
-export function pointMax(rend) {
+export function pointMax(/** @type {THREE.WebGLRenderer | undefined} */ rend) {
   let m = 64; try { const gl = rend?.getContext?.(); const r = gl?.getParameter?.(gl.ALIASED_POINT_SIZE_RANGE); if (r && r[1] >= 1) m = r[1]; } catch { /* keep the safe 64 */ }
   return m;
 }
@@ -123,6 +127,7 @@ export function pointMax(rend) {
 draw[KIND.snail] = (x) => { x.fillStyle = g(235); x.beginPath(); x.moveTo(4, 52); x.quadraticCurveTo(10, 44, 26, 45); x.lineTo(46, 44); x.quadraticCurveTo(58, 40, 59, 30); x.lineTo(57, 14); x.lineTo(60, 13); x.lineTo(62, 31); x.quadraticCurveTo(61, 47, 48, 52); x.closePath(); x.fill(); x.fillStyle = g(170); x.beginPath(); x.arc(31, 29, 17, 0, 6.3); x.fill(); x.strokeStyle = g(60); x.lineWidth = 2.6; x.beginPath(); for (let i = 0; i <= 30; i++) { const a = i * 0.45; const r = 1.5 + i * 0.5; const px = 31 + Math.cos(a) * r; const py = 29 + Math.sin(a) * r; if (i) x.lineTo(px, py); else x.moveTo(px, py); } x.stroke(); x.fillStyle = g(25); x.beginPath(); x.arc(57, 13, 2.4, 0, 6.3); x.fill(); x.beginPath(); x.arc(61, 12, 2.4, 0, 6.3); x.fill(); }; // (the eye stalks are dark; the foot is pale)
 
 // pass 34 (row two): a dragonfly from the side, facing right (a long dark body, a round head, two pairs of pale wings: raised, or level), and the same facing left
+/** @param {boolean} flat @param {boolean} flip @returns {Draw} */
 const dragonDraw = (flat, flip) => (x) => {
   if (flip) { x.translate(64, 0); x.scale(-1, 1); }
   x.fillStyle = g(225); x.strokeStyle = g(140); x.lineWidth = 1;
@@ -132,6 +137,7 @@ const dragonDraw = (flat, flip) => (x) => {
 draw[KIND.dragon] = dragonDraw(false, false); draw[KIND.dragonF] = dragonDraw(true, false); draw[KIND.dragonL] = dragonDraw(false, true); draw[KIND.dragonLF] = dragonDraw(true, true);
 
 // pass 35 (row two): a robin from the side, facing right (round brown back, pale breast the tint turns red, a thin beak, two thin legs): upright with the tail low, or bent to peck with the tail up; and the same facing left
+/** @param {boolean} peck @param {boolean} flip @returns {Draw} */
 const robinDraw = (peck, flip) => (x) => {
   if (flip) { x.translate(64, 0); x.scale(-1, 1); }
   x.lineWidth = 2; x.strokeStyle = g(90); x.beginPath(); x.moveTo(29, 47); x.lineTo(29, 58); x.moveTo(37, 47); x.lineTo(37, 58); x.stroke();
@@ -145,6 +151,7 @@ const robinDraw = (peck, flip) => (x) => {
 draw[KIND.robin] = robinDraw(false, false); draw[KIND.robinP] = robinDraw(true, false); draw[KIND.robinL] = robinDraw(false, true); draw[KIND.robinPL] = robinDraw(true, true);
 
 // pass 36 (row two): a frog from the side, facing right (squat round body, folded hind leg, two eyes on top of the head): sitting, or leaping with the hind legs stretched out behind; and the same facing left
+/** @param {boolean} leap @param {boolean} flip @returns {Draw} */
 const frogDraw = (leap, flip) => (x) => {
   if (flip) { x.translate(64, 0); x.scale(-1, 1); }
   x.lineCap = 'round'; x.strokeStyle = g(120); x.lineWidth = 5;
@@ -158,6 +165,7 @@ const frogDraw = (leap, flip) => (x) => {
 draw[KIND.frog] = frogDraw(false, false); draw[KIND.frogJ] = frogDraw(true, false); draw[KIND.frogL] = frogDraw(false, true); draw[KIND.frogJL] = frogDraw(true, true);
 
 // pass 37 (row two): a ladybird seen from above, wing cases shut (a round dome, a centre line, seven spots, a dark head), and with the cases open (two wings spread out beside the body)
+/** @param {boolean} open @returns {Draw} */
 const ladyDraw = (open) => (x) => {
   if (open) { x.fillStyle = g(200); x.beginPath(); x.ellipse(15, 28, 13, 5, -0.5, 0, 7); x.ellipse(49, 28, 13, 5, 0.5, 0, 7); x.fill(); }
   x.fillStyle = g(150); x.beginPath(); x.ellipse(32, 36, open ? 12 : 18, 20, 0, 0, 7); x.fill();

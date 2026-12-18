@@ -42,8 +42,9 @@
 
 import { stickToWorld, behindYaw } from '../traversal.js';
 
+/** @typedef {{ to?: readonly number[], caption?: string, near?: number, zoom?: number, hold?: number, jump?: boolean, wait?: number }} Step */
 const freeze = Object.freeze;
-const shot = (at, face, zoom, caption, opts = {}) => freeze({ at: freeze(at), face: freeze(face), zoom, caption, ...opts });
+const shot = (/** @type {number[]} */ at, /** @type {number[]} */ face, /** @type {number} */ zoom, /** @type {string} */ caption, opts = {}) => freeze({ at: freeze(at), face: freeze(face), zoom, caption, ...opts });
 
 export const HOUSE_SHOTS = freeze({
   hall: shot([0, 7], [0, 1], 1, 'The hall'),
@@ -110,9 +111,13 @@ export const HOUSE_SHOTS = freeze({
 // ---- the routes, through doorway centres ----
 
 const SPAWN = freeze({ x: 0, z: 9.5, face: freeze([0, -1]) });
+/** @param {number} x @param {number} z @param {string | null} [caption] @param {number} [near] */
 const t = (x, z, caption, near) => freeze({ to: freeze([x, z]), ...(caption ? { caption } : {}), ...(near ? { near } : {}) });
+/** @param {number} z @param {number} hold @param {string} [caption] */
 const zoom = (z, hold, caption) => freeze({ zoom: z, hold, caption });
+/** @param {string} [caption] */
 const jump = (caption) => freeze(caption ? { jump: true, caption } : { jump: true });
+/** @param {number} s @param {string} [caption] */
 const wait = (s, caption) => freeze(caption ? { wait: s, caption } : { wait: s });
 // In the attic she has come in heading west, so the camera looks west, out
 // over the lawn. Before the zoom out she loops round (north, south, then east
@@ -232,10 +237,13 @@ const VIEW_MAX = 1.5; // rad/s
 const JUMP_SETTLE = 0.3; // s after a hop ends (traversalyard.js's)
 const RAIL_TOL = 0.05; // m: a walk's point counts as on a crossing's rail
 const EPS = 1e-9;
+/** @typedef {Pick<ReturnType<typeof import('../player.js').createPlayer>, 'setTouchMove' | 'setViewYaw' | 'viewYaw' | 'setCameraZoom'>} PilotPlayer */
+/** @typedef {{ segs: readonly { len: number, x0: number, z0: number, tx: number, tz: number }[] }} Rail */
+/** @typedef {{ busy: boolean, hop: unknown, crossing: Rail | null, looking: unknown, jump(ctx: unknown): boolean }} Moves */
 // No moves: the step 1 walk (and a page without the traversal runtime).
 const STILL = Object.freeze({ busy: false, hop: null, crossing: null, looking: false, jump: () => false });
 
-function easeYaw(cur, target, dt) {
+function easeYaw(/** @type {number} */ cur, /** @type {number} */ target, /** @type {number} */ dt) {
   const TWO_PI = Math.PI * 2;
   let d = (target - cur) % TWO_PI;
   if (d > Math.PI) d -= TWO_PI;
@@ -249,7 +257,7 @@ function easeYaw(cur, target, dt) {
 
 // True when (x, z) lies on the crossing's rail, seen from above (traversalyard.js's):
 // on the plank, a walk to a point of it is done there; any other point only off it.
-function onRail(crossing, x, z) {
+function onRail(/** @type {Rail} */ crossing, /** @type {number} */ x, /** @type {number} */ z) {
   for (const s of crossing.segs) {
     if (s.len <= 0) continue;
     const k = Math.min(Math.max((x - s.x0) * s.tx + (z - s.z0) * s.tz, 0), s.len);
@@ -265,7 +273,7 @@ function onRail(crossing, x, z) {
 // (traversallive.js) and `ctx` its context; without them there are no moves, as in
 // step 1. On a crossing the stick is turned by the view's yaw of the frame she got
 // on, as the runtime holds it, and the camera is left alone while a move runs.
-export function createHousePilot(tour) {
+export function createHousePilot(/** @type {{ steps: readonly Step[] }} */ tour) {
   const steps = tour.steps;
   const result = /** @type {{ done: boolean, failed: number | null, caption: string | null }} */ ({ done: false, failed: null, caption: null });
   const touch = { x: 0, z: 0, mag: 1 };
@@ -285,13 +293,13 @@ export function createHousePilot(tour) {
     pressed = false;
     settle = -1;
   }
-  function release(player) {
+  function release(/** @type {PilotPlayer} */ player) {
     player.setTouchMove(null);
     holding = false;
     frozen = false;
   }
 
-  function walk(s, dt, cat, player, live) {
+  function walk(/** @type {Step & { to: readonly number[] }} */ s, /** @type {number} */ dt, /** @type {import('three').Object3D} */ cat, /** @type {PilotPlayer} */ player, /** @type {Moves} */ live) {
     const dx = s.to[0] - cat.position.x;
     const dz = s.to[1] - cat.position.z;
     const d = Math.hypot(dx, dz);
@@ -316,7 +324,7 @@ export function createHousePilot(tour) {
     return false;
   }
 
-  function press(dt, live, player, ctx) {
+  function press(/** @type {number} */ dt, /** @type {Moves} */ live, /** @type {PilotPlayer} */ player, /** @type {unknown} */ ctx) {
     if (!pressed) {
       release(player);
       pressed = live.jump(ctx) === true;
@@ -331,7 +339,7 @@ export function createHousePilot(tour) {
   }
 
   return {
-    step(dt, { player, cat, live = STILL, ctx = null }) {
+    step(/** @type {number} */ dt, /** @type {{ player: PilotPlayer, cat: import('three').Object3D, live?: Moves, ctx?: unknown }} */ { player, cat, live = STILL, ctx = null }) {
       if (result.done) return result;
       if (index >= steps.length) {
         release(player);
@@ -352,14 +360,14 @@ export function createHousePilot(tour) {
         if (s.zoom !== undefined) player.setCameraZoom(s.zoom);
       }
       let over;
-      if (s.to) over = walk(s, dt, cat, player, live);
+      if (s.to) over = walk(/** @type {Step & { to: readonly number[] }} */ (s), dt, cat, player, live);
       else if (s.jump) over = press(dt, live, player, ctx);
       else if (s.wait !== undefined) {
         release(player);
         over = time >= s.wait - EPS;
       } else {
         release(player);
-        over = time >= s.hold - EPS;
+        over = time >= /** @type {number} */ (s.hold) - EPS;
       }
       if (over) next();
       return result;

@@ -94,6 +94,11 @@ export function applyDusk(/** @type {{ scene: THREE.Scene, sun: THREE.Directiona
     } else if (o.userData?.duskWindow) {
       // ...and the Woods' cottages show their lit windows
       o.visible = true;
+    } else if (o.userData?.duskFireflies) {
+      o.visible = true; // ...and the Woods' fireflies come out (woodsfireflies.js)
+    } else if (o.userData?.dayOnly) {
+      // ...and a day-only light (the Park's leaf-light dapples) goes out
+      o.visible = false;
     }
   });
   return look;
@@ -119,13 +124,13 @@ export function applyDusk(/** @type {{ scene: THREE.Scene, sun: THREE.Directiona
 // pool's triangles cut to it (clipPools). No street lamp sets one, and a map
 // with none builds its pools exactly as before.
 export function createLampPools(/** @type {import('three').Object3D} */ scene) {
-  /** @type {{ x: number, y: number, z: number, clip: import('../types/render.js').Bounds | null }[]} */ const lamps = [];
+  /** @type {{ x: number, y: number, z: number, k: number, clip: import('../types/render.js').Bounds | null }[]} */ const lamps = [];
   const p = new THREE.Vector3();
   scene.updateMatrixWorld(true);
   scene.traverse((/** @type {import('three').Object3D} */ o) => {
     if (!(o.userData?.lampGlobeY > 0)) return;
     o.getWorldPosition(p);
-    lamps.push({ x: p.x, y: p.y, z: p.z, clip: o.userData.lampPoolClip ?? null });
+    lamps.push({ x: p.x, y: p.y, z: p.z, k: o.userData.lampPoolK ?? 1, clip: o.userData.lampPoolClip ?? null }); // lampPoolK: a fainter pool on pale stone (Venice)
   });
   if (!lamps.length) return null;
   const S = LAMP_LOOK.poolSegments;
@@ -141,7 +146,7 @@ export function createLampPools(/** @type {import('three').Object3D} */ scene) {
     const y = l.y + LAMP_LOOK.poolLift;
     const put = (/** @type {number} */ v, /** @type {number} */ x, /** @type {number} */ z, /** @type {THREE.Color | null} */ colour) => {
       pos.set([x, y, z], (base + v) * 3);
-      if (colour) col.set([colour.r, colour.g, colour.b], (base + v) * 3);
+      if (colour) col.set([colour.r * l.k, colour.g * l.k, colour.b * l.k], (base + v) * 3);
     };
     put(0, l.x, l.z, c);
     for (let s = 0; s < S; s++) {

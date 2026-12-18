@@ -77,7 +77,7 @@ describe('the jobs while the chapter is due', () => {
 
 describe('the words', () => {
   const all = () => { const w = woodsWords(); return [...w.prologue(), ...w.visit(), ...Object.entries(w).filter(([k]) => k !== 'prologue' && k !== 'visit').map(([, f]) => f('woods'))]; };
-  it('are short enough for a 9-year-old and in the set in use', () => {
+  it('are short enough for a young reader and in the set in use', () => {
     const said = all();
     expect(said.join(' ')).toContain('apprentice');
     expect(said.join(' ')).toContain('StormClan');

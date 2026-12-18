@@ -4,13 +4,12 @@
 // because nothing here calls into builder.js while the modules load. Every
 // name exported here is re-exported by builder.js.
 import * as THREE from 'three';
-import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { litMaterial, surfaceProps } from '../render/materials.js';
 import { conformTriangles } from './meshconform.js';
 import { createRockRelief, strataBand, noise3, CREST_BAND, RELIEF_DEPTH, ROCK_ROW, ROW_MIN } from './rockrelief.js';
 import { smoothNormals } from './rocknormals.js';
 import { patchRockMaterial, ROCK_SHADE, TALUS_TINT } from './rockshade.js';
-import { surfNoMap, clamp01, smoothstep, hash01, mergedNoCast } from './builder.js';
+import { surfNoMap, clamp01, smoothstep } from './builder.js';
 
 // =============================================================================
 // THE GORGE'S ROCK, drawn from its own ground record (G4).
@@ -124,17 +123,17 @@ const SIDE_EPS = 1e-4; // how far outside a face its neighbour is looked up
 const FLAT_EPS = 1e-7; // a face thinner than this is not drawn
 
 // A shape's height at (x, z): flat, or a ramp along z.
-function shapeY(s, x, z) {
+function shapeY(/** @type {import('../types/worldprops.js').RockShape} */ s, /** @type {number} */ x, /** @type {number} */ z) {
   if (s.along !== 'z' || s.maxZ === s.minZ) return s.y0;
   const f = Math.min(1, Math.max(0, (z - s.minZ) / (s.maxZ - s.minZ)));
   return s.y0 + f * (s.y1 - s.y0);
 }
 
-const strictlyIn = (s, x, z) => x > s.minX && x < s.maxX && z > s.minZ && z < s.maxZ;
+const strictlyIn = (/** @type {import('../types/worldprops.js').RockShape} */ s, /** @type {number} */ x, /** @type {number} */ z) => x > s.minX && x < s.maxX && z > s.minZ && z < s.maxZ;
 
 // The highest mass touching r along an edge, or overlapping it: how high a
 // cave or den ceiling's cap is drawn (exported for test/gorge.test.js).
-export function capTopFor(r, masses) {
+export function capTopFor(/** @type {import('../types/worldprops.js').RockShape} */ r, /** @type {readonly import('../types/worldprops.js').RockShape[]} */ masses) {
   let top = -Infinity;
   for (const m of masses) {
     const ox = Math.min(r.maxX, m.maxX) - Math.max(r.minX, m.minX);
@@ -146,7 +145,7 @@ export function capTopFor(r, masses) {
 
 // The breakpoints along [t0, t1]: its ends, every cut strictly inside, and
 // then cells of about ROCK_CELL between those.
-function stepPoints(t0, t1, cuts) {
+function stepPoints(/** @type {number} */ t0, /** @type {number} */ t1, /** @type {number[]} */ cuts) {
   const ts = [t0, ...cuts.filter((c) => c > t0 && c < t1), t1].sort((a, c) => a - c);
   const out = [t0];
   for (let i = 0; i + 1 < ts.length; i++) {
@@ -159,8 +158,8 @@ function stepPoints(t0, t1, cuts) {
 }
 
 // A polygon of (t, y) points clipped to y >= c (sign 1) or y <= c (sign -1).
-function clipY(poly, c, sign) {
-  const out = [];
+function clipY(/** @type {[number, number][]} */ poly, /** @type {number} */ c, /** @type {number} */ sign) {
+  const out = /** @type {[number, number][]} */ ([]);
   for (let i = 0; i < poly.length; i++) {
     const a = poly[i];
     const b = poly[(i + 1) % poly.length];
@@ -173,7 +172,7 @@ function clipY(poly, c, sign) {
 }
 
 // Where a linear f(u) (f0 at u0, f1 at u1) crosses zero strictly inside, or null.
-function crossing(u0, u1, f0, f1) {
+function crossing(/** @type {number} */ u0, /** @type {number} */ u1, /** @type {number} */ f0, /** @type {number} */ f1) {
   if (!(f0 * f1 < 0) || !Number.isFinite(f0) || !Number.isFinite(f1)) return null;
   return u0 + ((u1 - u0) * f0) / (f0 - f1);
 }
@@ -187,7 +186,7 @@ function crossing(u0, u1, f0, f1) {
 // changing) its geometry never touches the cache; materials are made fresh
 // every call (walk.js disposes them).
 const ROCK_CACHE = new WeakMap();
-const rockCacheSlot = (walks, masses, ceilings) => {
+const rockCacheSlot = (/** @type {object} */ walks, /** @type {object} */ masses, /** @type {object} */ ceilings) => {
   let byMasses = ROCK_CACHE.get(walks);
   if (!byMasses) ROCK_CACHE.set(walks, (byMasses = new WeakMap()));
   let byCeilings = byMasses.get(masses);
@@ -197,8 +196,8 @@ const rockCacheSlot = (walks, masses, ceilings) => {
   return byKey;
 };
 
-export function rockTerrain({
-  walks, masses, ceilings, seed = 0, relief = true, keep = [], dressing = true, mouths = [], tint = /** @type {((x: number, y: number, z: number, rgb: number[], recess: number, foot: number) => number[]) | null} */ (null), tintKey = '',
+export function rockTerrain(/** @type {import('../types/worldprops.js').RockOptions} */ {
+  walks, masses, ceilings, seed = 0, relief = true, keep = [], dressing = true, mouths = [], tint = null, tintKey = '',
 }) {
   const slot = rockCacheSlot(walks, masses, ceilings);
   const key = JSON.stringify([seed, relief, dressing, keep, mouths, tintKey]);
@@ -207,7 +206,7 @@ export function rockTerrain({
     built = rockArrays({ walks, masses, ceilings, seed, relief, keep, dressing, mouths, tint });
     slot.set(key, built);
   }
-  const geoOf = ({ pos, col, nor }) => {
+  const geoOf = (/** @type {import('../types/worldprops.js').RockArrays} */ { pos, col, nor }) => {
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.BufferAttribute(pos.slice(), 3));
     if (col) geo.setAttribute('color', new THREE.BufferAttribute(col.slice(), 3));
@@ -240,20 +239,20 @@ export function rockTerrain({
 
 // rockTerrain's arrays: per mesh, positions, colours (rockFaces and lips)
 // and normals (smooth, creased), and the counts its userData carries.
-function rockArrays({ walks, masses, ceilings, seed, relief, keep, dressing, mouths, tint: recolour }) {
+function rockArrays(/** @type {import('../types/worldprops.js').RockArgs} */ { walks, masses, ceilings, seed, relief, keep, dressing, mouths, tint: recolour }) {
   const groundShapes = [...walks, ...masses];
   const caps = ceilings
     .map((c) => ({ ...c, top: capTopFor(c, masses) }))
     .filter((c) => c.top > c.y0);
 
   // Every solid column, and the mesh its faces go into.
-  const solids = [
-    ...masses.map((s) => ({ s, out: 'rock', lo: () => 0, hi: (x, z) => shapeY(s, x, z), bottom: false })),
+  const solids = /** @type {{ s: import('../types/worldprops.js').RockShape; out: string; lo: (x?: number, z?: number) => number; hi: (x: number, z: number) => number; bottom: boolean }[]} */ ([
+    ...masses.map((s) => ({ s, out: 'rock', lo: () => 0, hi: (/** @type {number} */ x, /** @type {number} */ z) => shapeY(s, x, z), bottom: false })),
     ...walks.filter((s) => Math.max(s.y0, s.y1) > 0).map((s) => ({
-      s, out: s.kind === 'lip' ? 'lip' : 'ledge', lo: () => 0, hi: (x, z) => shapeY(s, x, z), bottom: false,
+      s, out: s.kind === 'lip' ? 'lip' : 'ledge', lo: () => 0, hi: (/** @type {number} */ x, /** @type {number} */ z) => shapeY(s, x, z), bottom: false,
     })),
     ...caps.map((c) => ({ s: c, out: 'rock', lo: () => c.y0, hi: () => c.top, bottom: true })),
-  ];
+  ]);
 
   // The frame: faces on the outermost edges are not drawn.
   const frame = {
@@ -266,8 +265,8 @@ function rockArrays({ walks, masses, ceilings, seed, relief, keep, dressing, mou
   // at z = `at` along x for 'z'): the boundaries of every shape that touches
   // its line (only those can change what lies just outside it), then cells.
   const cutters = [...groundShapes, ...caps];
-  const edgePoints = (axis, at, t0, t1) => {
-    const cuts = [];
+  const edgePoints = (/** @type {string} */ axis, /** @type {number} */ at, /** @type {number} */ t0, /** @type {number} */ t1) => {
+    const cuts = /** @type {number[]} */ ([]);
     for (const c of cutters) {
       if (axis === 'x' ? c.minX <= at && at <= c.maxX : c.minZ <= at && at <= c.maxZ) {
         if (axis === 'x') cuts.push(c.minZ, c.maxZ);
@@ -285,7 +284,7 @@ function rockArrays({ walks, masses, ceilings, seed, relief, keep, dressing, mou
   const tint = new THREE.Color();
   // A vertex's colour, from where it was before the relief moved it (so a
   // stratum's colour stays with its shelf) and how deep it was recessed.
-  const plainColour = (x, y, z, recess) => {
+  const plainColour = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number} */ recess) => {
     tint.copy(low).lerp(high, topY > 0 ? clamp01(y / topY) : 0);
     const band = strataBand(x, y, z, seed);
     const shade = (1 + ROCK_STRATA * (2 * noise3(band, 0, 0, seed + 5) - 1))
@@ -301,9 +300,9 @@ function rockArrays({ walks, masses, ceilings, seed, relief, keep, dressing, mou
   // pale sand meets a darker wall, so the wall's foot reads (polish-gorgewall).
   const talus = new THREE.Color(TALUS_TINT);
   const tinted = recolour
-    ? (x, y, z, recess, foot) => recolour(x, y, z, plainColour(x, y, z, recess), recess, foot)
+    ? (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number} */ recess, /** @type {number} */ foot) => recolour(x, y, z, plainColour(x, y, z, recess), recess, foot)
     : plainColour;
-  const rockColour = (x, y, z, recess, foot = Infinity) => {
+  const rockColour = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number} */ recess, foot = Infinity) => {
     let rgb = tinted(x, y, z, recess, foot);
     // the undercut: 0 at the foot, full from 1.0 to 1.8 m up, gone by 3.2
     const u = UNDERCUT_DARK * smoothstep(0.3, 1.0, foot) * (1 - smoothstep(1.8, 3.2, foot));
@@ -314,8 +313,8 @@ function rockArrays({ walks, masses, ceilings, seed, relief, keep, dressing, mou
     return [rgb[0] + (talus.r - rgb[0]) * k, rgb[1] + (talus.g - rgb[1]) * k, rgb[2] + (talus.b - rgb[2]) * k];
   };
 
-  const bins = { rock: [], ledge: [], lip: [] };
-  const tri = (out, a, c, d, nx, ny, nz) => {
+  const bins = /** @type {Record<string, number[][]>} */ ({ rock: [], ledge: [], lip: [] });
+  const tri = (/** @type {string} */ out, /** @type {number[]} */ a, /** @type {number[]} */ c, /** @type {number[]} */ d, /** @type {number} */ nx, /** @type {number} */ ny, /** @type {number} */ nz) => {
     const ux = c[0] - a[0], uy = c[1] - a[1], uz = c[2] - a[2];
     const vx = d[0] - a[0], vy = d[1] - a[1], vz = d[2] - a[2];
     const cx = uy * vz - uz * vy;
@@ -326,17 +325,17 @@ function rockArrays({ walks, masses, ceilings, seed, relief, keep, dressing, mou
     if (dot > 0) bins[out].push(a, c, d);
     else bins[out].push(a, d, c);
   };
-  const quad = (out, a, c, d, e, n) => {
+  const quad = (/** @type {string} */ out, /** @type {number[]} */ a, /** @type {number[]} */ c, /** @type {number[]} */ d, /** @type {number[]} */ e, /** @type {[number, number, number]} */ n) => {
     tri(out, a, c, d, ...n);
     tri(out, a, d, e, ...n);
   };
 
   // One side face from (u0, l0..h0) to (u1, l1..h1), cut into rows at whole
   // multiples of ROCK_ROW (each row the face clipped to its slab).
-  const wall = (out, at, u0, l0, h0, u1, l1, h1) => {
+  const wall = (/** @type {string} */ out, /** @type {((t: number, y: number) => number[]) & { normal: number[] }} */ at, /** @type {number} */ u0, /** @type {number} */ l0, /** @type {number} */ h0, /** @type {number} */ u1, /** @type {number} */ l1, /** @type {number} */ h1) => {
     const tall = Math.max(h0 - l0, h1 - l1);
     if (tall < FLAT_EPS) return;
-    const poly = [[u0, l0], [u1, l1], [u1, h1], [u0, h0]];
+    const poly = /** @type {[number, number][]} */ ([[u0, l0], [u1, l1], [u1, h1], [u0, h0]]);
     const lo = Math.min(l0, l1);
     const hi = Math.max(h0, h1);
     const levels = [lo];
@@ -347,52 +346,52 @@ function rockArrays({ walks, masses, ceilings, seed, relief, keep, dressing, mou
     for (let r = 0; r + 1 < levels.length; r++) {
       const piece = clipY(clipY(poly, levels[r], 1), levels[r + 1], -1);
       for (let i = 1; i + 1 < piece.length; i++) {
-        tri(out, at(...piece[0]), at(...piece[i]), at(...piece[i + 1]), ...at.normal);
+        tri(out, at(...piece[0]), at(...piece[i]), at(...piece[i + 1]), ...(/** @type {[number, number, number]} */ (at.normal)));
       }
     }
   };
 
   for (const solid of solids) {
     const { s, out } = solid;
-    const edges = [
+    const edges = /** @type {import('../types/worldprops.js').RockEdge[]} */ (/** @type {unknown} */ ([
       { axis: 'x', at: s.minX, dir: -1, t0: s.minZ, t1: s.maxZ, onFrame: s.minX <= frame.minX },
       { axis: 'x', at: s.maxX, dir: 1, t0: s.minZ, t1: s.maxZ, onFrame: s.maxX >= frame.maxX },
       { axis: 'z', at: s.minZ, dir: -1, t0: s.minX, t1: s.maxX, onFrame: s.minZ <= frame.minZ },
       { axis: 'z', at: s.maxZ, dir: 1, t0: s.minX, t1: s.maxX, onFrame: s.maxZ >= frame.maxZ },
-    ];
+    ]));
     for (const e of edges) e.ts = e.onFrame ? [e.t0, e.t1] : edgePoints(e.axis, e.at, e.t0, e.t1);
     for (const e of edges) {
       if (e.onFrame) continue;
       // (x, z) of the point t along this edge, `off` outward of it
-      const xz = (t, off = 0) => (e.axis === 'x' ? [e.at + e.dir * off, t] : [t, e.at + e.dir * off]);
-      const at = (t, y) => {
+      const xz = (/** @type {number} */ t, off = 0) => /** @type {[number, number]} */ (e.axis === 'x' ? [e.at + e.dir * off, t] : [t, e.at + e.dir * off]);
+      const at = (/** @type {number} */ t, /** @type {number} */ y) => {
         const [x, z] = xz(t);
         return [x, y, z];
       };
       at.normal = e.axis === 'x' ? [e.dir, 0, 0] : [0, 0, e.dir];
       // breakpoints: every shape boundary on this edge, then cells
       const ts = e.ts;
-      const steps = ts.slice(1).map((t, i) => [ts[i], t]);
+      const steps = ts.slice(1).map((t, /** @type {number} */ i) => [ts[i], t]);
       for (const [u0, u1] of steps) {
         if (u1 - u0 < FLAT_EPS) continue;
         const [mx, mz] = xz((u0 + u1) / 2, SIDE_EPS);
         // the column just outside: its ground, its ceiling and its cap's top
-        let nb = null;
+        let nb = /** @type {import('../types/worldprops.js').RockShape | null} */ (null);
         for (const g of groundShapes) {
           if (strictlyIn(g, mx, mz) && (!nb || shapeY(g, mx, mz) > shapeY(nb, mx, mz))) nb = g;
         }
         const cap = caps.find((c) => strictlyIn(c, mx, mz));
-        const g = (t) => (nb ? shapeY(nb, ...xz(t)) : 0);
+        const g = (/** @type {number} */ t) => (nb ? shapeY(nb, ...xz(t)) : 0);
         const ceil = cap ? cap.y0 : Infinity;
         const capTop = cap ? cap.top : Infinity;
-        const a = (t) => solid.lo(...xz(t));
-        const b = (t) => solid.hi(...xz(t));
-        const bands = /** @type {any[]} */ ([[(t) => Math.max(a(t), g(t)), (t) => Math.min(b(t), ceil), [(t) => a(t) - g(t), (t) => b(t) - ceil]]]);
+        const a = (/** @type {number} */ t) => solid.lo(...xz(t));
+        const b = (/** @type {number} */ t) => solid.hi(...xz(t));
+        const bands = /** @type {[(t: number) => number, (t: number) => number, ((t: number) => number)[]][]} */ ([[(t) => Math.max(a(t), g(t)), (t) => Math.min(b(t), ceil), [(t) => a(t) - g(t), (t) => b(t) - ceil]]]);
         if (Number.isFinite(capTop)) bands.push([(t) => Math.max(a(t), capTop), b, [(t) => a(t) - capTop]]);
         for (const [L, U, kinks] of bands) {
           // split where L or U changes branch, then where the band closes
           let us = [u0, u1];
-          for (const f of [...kinks, (t) => U(t) - L(t)]) {
+          for (const f of [...kinks, (/** @type {number} */ t) => U(t) - L(t)]) {
             const next = [us[0]];
             for (let i = 0; i + 1 < us.length; i++) {
               const c = crossing(us[i], us[i + 1], f(us[i]), f(us[i + 1]));
@@ -417,10 +416,10 @@ function rockArrays({ walks, masses, ceilings, seed, relief, keep, dressing, mou
       }
     }
     // the top (sloped on a ramp) and, for a cap, its underside
-    const corner = (x, z, y) => [x, y, z];
+    const corner = (/** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ y) => [x, y, z];
     const { minX, maxX, minZ, maxZ } = s;
     const hi = solid.hi;
-    const topQuad = (x0, x1, z0, z1) => quad(out,
+    const topQuad = (/** @type {number} */ x0, /** @type {number} */ x1, /** @type {number} */ z0, /** @type {number} */ z1) => quad(out,
       corner(x0, z0, hi(x0, z0)), corner(x0, z1, hi(x0, z1)),
       corner(x1, z1, hi(x1, z1)), corner(x1, z0, hi(x1, z0)), [0, 1, 0]);
     if (out === 'rock') {
@@ -429,7 +428,7 @@ function rockArrays({ walks, masses, ceilings, seed, relief, keep, dressing, mou
       // at), round one inner quad; a side with no face up to it (a seam with
       // rock as high, or the frame) has no crest and no band
       const [W, E, S, N] = edges;
-      const merge = (...lists) => {
+      const merge = (/** @type {number[][]} */ ...lists) => {
         const all = lists.flat().sort((m, n) => m - n);
         return all.filter((v, i) => i === 0 || v - all[i - 1] > FLAT_EPS);
       };
@@ -447,7 +446,7 @@ function rockArrays({ walks, masses, ceilings, seed, relief, keep, dressing, mou
           const xs = merge(N.ts, corners);
           for (let i = 0; i + 1 < xs.length; i++) topQuad(xs[i], xs[i + 1], iz1, maxZ);
         }
-        const along = (list) => merge(list.filter((v) => v > iz0 && v < iz1), [iz0, iz1]);
+        const along = (/** @type {number[]} */ list) => merge(list.filter((v) => v > iz0 && v < iz1), [iz0, iz1]);
         if (W.crest) {
           const zs = along(W.ts);
           for (let j = 0; j + 1 < zs.length; j++) topQuad(minX, ix0, zs[j], zs[j + 1]);
@@ -475,15 +474,15 @@ function rockArrays({ walks, masses, ceilings, seed, relief, keep, dressing, mou
     }
   }
 
-  const conformStats = {};
-  const conf = conformTriangles(bins, { stats: conformStats });
+  const conformStats = /** @type {{ passes?: number }} */ ({});
+  const conf = /** @type {Record<string, number[][]>} */ (conformTriangles(bins, { stats: conformStats }));
 
   // The relief: one field for the call, asked once per distinct (quantised)
   // position, so every copy of a vertex moves the same and the conforming
   // shell stays closed.
   const field = relief ? createRockRelief({ walks, masses, ceilings, seed, keep }) : null;
-  const moves = new Map();
-  const moveOf = (v) => {
+  const moves = /** @type {Map<string, import('../types/worldprops.js').RockMove>} */ (new Map());
+  const moveOf = (/** @type {number[]} */ v) => {
     const key = `${v[0]},${v[1]},${v[2]}`;
     let m = moves.get(key);
     if (!m) {
@@ -501,11 +500,11 @@ function rockArrays({ walks, masses, ceilings, seed, relief, keep, dressing, mou
   // Normals: the shell smooth-shaded, welded by its pre-relief positions and
   // creased at ROCK_CREASE (so a walk top stays flat against its walls); the
   // dressing brings its own rounded normals.
-  const arraysOf = (verts, coloured, extra = { pos: [], col: [], nor: [] }) => {
+  const arraysOf = (/** @type {number[][]} */ verts, /** @type {boolean} */ coloured, extra = /** @type {import('../types/worldprops.js').RockBin} */ ({ pos: [], col: [], nor: [] })) => {
     const n = verts.length * 3;
     const pos = new Float32Array(n + extra.pos.length);
     const col = coloured ? new Float32Array(n + extra.col.length) : null;
-    verts.forEach((v, i) => {
+    verts.forEach((v, /** @type {number} */ i) => {
       const m = moveOf(v);
       pos[3 * i] = v[0] + m.dx;
       pos[3 * i + 1] = v[1] + m.dy;
@@ -591,13 +590,13 @@ const ICO_FACES = [
 // A box's 12 triangles over its corners, corner index iu + 2 iv + 4 iw.
 const STONE_FACES = [[0, 2, 6, 4], [1, 3, 7, 5], [0, 1, 5, 4], [2, 3, 7, 6], [0, 1, 3, 2], [4, 5, 7, 6]];
 
-function rockDressing({ walks, masses, ceilings, seed, mouths, field, rockColour }) {
-  const out = { rock: { pos: [], col: [], nor: [] }, lip: { pos: [], col: [], nor: [] }, lipStones: 0, footBoulders: 0 };
+function rockDressing(/** @type {import('../types/worldprops.js').RockDressArgs} */ { walks, masses, ceilings, seed, mouths, field, rockColour }) {
+  const out = /** @type {import('../types/worldprops.js').RockDress} */ ({ rock: { pos: [], col: [], nor: [] }, lip: { pos: [], col: [], nor: [] }, lipStones: 0, footBoulders: 0 });
   // A hash in [0, 1) at a whole lattice point.
-  const H = (i, j, k, salt) => noise3(i, j, k, seed + salt);
+  const H = (/** @type {number} */ i, /** @type {number} */ j, /** @type {number} */ k, /** @type {number} */ salt) => noise3(i, j, k, seed + salt);
   // One triangle wound outward of c, coloured as the rock at each vertex's
   // height x shade, each corner's normal from round(face normal, corner, c).
-  const put = (bin, a, p, q, c, shade, round) => {
+  const put = (/** @type {'rock' | 'lip'} */ bin, /** @type {number[]} */ a, /** @type {number[]} */ p, /** @type {number[]} */ q, /** @type {number[]} */ c, /** @type {number} */ shade, /** @type {(f: number[], v: number[], c: number[]) => number[]} */ round) => {
     const ux = p[0] - a[0], uy = p[1] - a[1], uz = p[2] - a[2];
     const vx = q[0] - a[0], vy = q[1] - a[1], vz = q[2] - a[2];
     const nx = uy * vz - uz * vy;
@@ -618,19 +617,19 @@ function rockDressing({ walks, masses, ceilings, seed, mouths, field, rockColour
     }
   };
 
-  const unit = (x, y, z) => {
+  const unit = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z) => {
     const l = Math.hypot(x, y, z) || 1;
     return [x / l, y / l, z / l];
   };
   // A lip stone: its face normal leaned 0.6 toward the corner's way out of
   // the stone, so the box's edges shade round.
-  const stoneNormal = (f, v, c) => {
+  const stoneNormal = (/** @type {number[]} */ f, /** @type {number[]} */ v, /** @type {number[]} */ c) => {
     const d = unit(v[0] - c[0], v[1] - c[1], v[2] - c[2]);
     return unit(f[0] + 0.6 * d[0], f[1] + 0.6 * d[1], f[2] + 0.6 * d[2]);
   };
   // A foot boulder: the normal of the (1, 0.7, 1) ellipsoid it stands for,
   // 70/30 with its face normal.
-  const boulderNormal = (f, v, c) => {
+  const boulderNormal = (/** @type {number[]} */ f, /** @type {number[]} */ v, /** @type {number[]} */ c) => {
     const e = unit(v[0] - c[0], (v[1] - c[1]) / 0.49, v[2] - c[2]);
     return unit(0.7 * e[0] + 0.3 * f[0], 0.7 * e[1] + 0.3 * f[1], 0.7 * e[2] + 0.3 * f[2]);
   };
@@ -642,7 +641,7 @@ function rockDressing({ walks, masses, ceilings, seed, mouths, field, rockColour
     const v0 = alongZ ? l.minX : l.minZ;
     const v1 = alongZ ? l.maxX : l.maxZ;
     // (along, across, height over the lip's top) to the world
-    const world = (u, v, w) => {
+    const world = (/** @type {number} */ u, /** @type {number} */ v, /** @type {number} */ w) => {
       const x = alongZ ? v : u;
       const z = alongZ ? u : v;
       return [x, shapeY(l, x, z) + w, z];
@@ -663,10 +662,10 @@ function rockDressing({ walks, masses, ceilings, seed, mouths, field, rockColour
       }
       const a0 = [u, v0 - (0.04 + 0.06 * H(li, k, 2, 101)), -0.18];
       const a1 = [u + len, v1 + (0.04 + 0.06 * H(li, k, 3, 101)), 0.04 + 0.08 * H(li, k, 4, 101)];
-      const mid = [0, 1, 2].map((d) => (a0[d] + a1[d]) / 2);
+      const mid = /** @type {[number, number, number]} */ ([0, 1, 2].map((d) => (a0[d] + a1[d]) / 2));
       const corners = [];
       for (let i = 0; i < 8; i++) {
-        const p = [i & 1 ? a1[0] : a0[0], i & 2 ? a1[1] : a0[1], i & 4 ? a1[2] : a0[2]];
+        const p = /** @type {[number, number, number]} */ ([i & 1 ? a1[0] : a0[0], i & 2 ? a1[1] : a0[1], i & 4 ? a1[2] : a0[2]]);
         for (let d = 0; d < 3; d++) p[d] += Math.sign(mid[d] - p[d]) * 0.05 * H(li, k, 10 + 3 * i + d, 101);
         corners.push(world(...p));
       }
@@ -683,12 +682,12 @@ function rockDressing({ walks, masses, ceilings, seed, mouths, field, rockColour
 
   // ---- foot boulders ----
   const groundShapes = [...walks, ...masses];
-  const walkable = (s) => s.kind === 'walk' || s.kind === 'cave' || s.kind === 'den';
-  const inside = (s, x, z) => x > s.minX && x < s.maxX && z > s.minZ && z < s.maxZ;
-  const inClosed = (s, x, z) => x >= s.minX && x <= s.maxX && z >= s.minZ && z <= s.maxZ;
-  const covered = (x, z) => ceilings.some((c) => inClosed(c, x, z));
+  const walkable = (/** @type {import('../types/worldprops.js').RockShape} */ s) => s.kind === 'walk' || s.kind === 'cave' || s.kind === 'den';
+  const inside = (/** @type {import('../types/worldprops.js').RockShape} */ s, /** @type {number} */ x, /** @type {number} */ z) => x > s.minX && x < s.maxX && z > s.minZ && z < s.maxZ;
+  const inClosed = (/** @type {import('../types/worldprops.js').RockShape} */ s, /** @type {number} */ x, /** @type {number} */ z) => x >= s.minX && x <= s.maxX && z >= s.minZ && z <= s.maxZ;
+  const covered = (/** @type {number} */ x, /** @type {number} */ z) => ceilings.some((c) => inClosed(c, x, z));
   // the highest walkable top under (x, z) at or below y, else the floor
-  const walkTop = (x, y, z) => {
+  const walkTop = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z) => {
     let g = 0;
     for (const s of walks) {
       if (s.kind === 'lip' || !inClosed(s, x, z)) continue;
@@ -703,19 +702,19 @@ function rockDressing({ walks, masses, ceilings, seed, mouths, field, rockColour
     minZ: Math.min(...groundShapes.map((s) => s.minZ)),
     maxZ: Math.max(...groundShapes.map((s) => s.maxZ)),
   };
-  const kept = [];
+  const kept = /** @type {{ verts: number[][]; c: number[]; shade: number }[]} */ ([]);
   const walls = [...masses, ...walks.filter((w) => w.kind === 'lip')];
   walls.forEach((s, si) => {
-    const edges = [
+    const edges = /** @type {import('../types/worldprops.js').RockEdge[]} */ (/** @type {unknown} */ ([
       { axis: 'x', at: s.minX, dir: -1, t0: s.minZ, t1: s.maxZ, onFrame: s.minX <= frame.minX },
       { axis: 'x', at: s.maxX, dir: 1, t0: s.minZ, t1: s.maxZ, onFrame: s.maxX >= frame.maxX },
       { axis: 'z', at: s.minZ, dir: -1, t0: s.minX, t1: s.maxX, onFrame: s.minZ <= frame.minZ },
       { axis: 'z', at: s.maxZ, dir: 1, t0: s.minX, t1: s.maxX, onFrame: s.maxZ >= frame.maxZ },
-    ];
+    ]));
     edges.forEach((e, ei) => {
       if (e.onFrame) return;
       // world (x, z) of t along the edge, `off` outward of it
-      const xz = (t, off) => (e.axis === 'x' ? [e.at + e.dir * off, t] : [t, e.at + e.dir * off]);
+      const xz = (/** @type {number} */ t, /** @type {number} */ off) => (e.axis === 'x' ? [e.at + e.dir * off, t] : [t, e.at + e.dir * off]);
       for (let k = 0; ; k++) {
         const t = e.t0 + FOOT_STEP / 2 + FOOT_STEP * k + (2 * H(si, ei, k, 202) - 1);
         if (t >= e.t1) break;
@@ -757,7 +756,7 @@ function rockDressing({ walks, masses, ceilings, seed, mouths, field, rockColour
         const safe = verts.every((v) => {
           const [x, y, z] = v.map(Math.fround); // as drawn
           const d = ((ai === 0 ? x : z) - e.at) * e.dir; // outward of the plane
-          const inward = (dd) => (ai === 0 ? [x - e.dir * dd, z] : [x, z - e.dir * dd]);
+          const inward = (/** @type {number} */ dd) => (ai === 0 ? [x - e.dir * dd, z] : [x, z - e.dir * dd]);
           if (field.rockAt(x, y, z)) {
             // buried: 0.3 m inside along the wall both ways and inward
             const side = ai === 0 ? [[x, z + 0.3], [x, z - 0.3]] : [[x + 0.3, z], [x - 0.3, z]];
@@ -783,235 +782,6 @@ function rockDressing({ walks, masses, ceilings, seed, mouths, field, rockColour
   return out;
 }
 
-// Scree: loose stones at the foot of the rock. Each spot is a cluster of three
-// to six small flattened icosahedra within half a metre of it, turned about y,
-// resting on y 0 (a caller seats them on raised ground). One merged mesh,
-// never taller than 0.25 m, out of the caster sweep like the other low beds.
-export const SCREE_COLOR = 0x857f76;
-//
-// { chunky: true } (opt-in; the Gorge, polish-gorge7) makes each stone a 3D
-// sandstone chunk: mostly an angular block (a box whose corners are jittered
-// by a hash of the corner, so its faces stay closed, 12 triangles) and, one in
-// five, a cobble (an icosahedron jittered radially, 20 triangles). Half a
-// width of 0.09 to 0.22 m, as tall as 0.5 to 0.85 of its width, but never
-// above SCREE_TOP. A spot that carries its wall's outward normal (nx, nz) heaps
-// its stones against the wall, the biggest closest to it, spread 0.6 m each
-// way along it so spots 1.5 m apart read as one bed; stones from the fourth on
-// sit up to 3 cm higher, settled into the heap. A spot with no normal scatters as before.
-// Each stone takes a warm sandstone shade, darker at its foot, in vertex
-// colours, flat-shaded. Every number comes from hash01: no draws.
-export const SCREE_SANDSTONE = [0x9a8670, 0x8a7560, 0xa89478, 0x857f76, 0x7a6a58];
-const SCREE_TOP = 0.25;
-const SCREE_FOOT_SHADE = 0.72;
 
-// One chunky stone at unit size (about -1..1 on each axis), non-indexed.
-function screeChunk(id, seed, cobble) {
-  let geo;
-  if (cobble) {
-    geo = new THREE.IcosahedronGeometry(1, 0); // non-indexed already
-    const p = geo.attributes.position;
-    for (let v = 0; v < p.count; v++) {
-      const x = p.getX(v), y = p.getY(v), z = p.getZ(v);
-      // a hash of the vertex itself, so the copies of one corner agree
-      const f = 1 + 0.3 * (hash01(x * 7.13 + z * 3.31, y * 5.77 + id, seed + 11) - 0.5);
-      p.setXYZ(v, x * f, y * f, z * f);
-    }
-  } else {
-    const box = new THREE.BoxGeometry(2, 2, 2);
-    const p = box.attributes.position;
-    for (let v = 0; v < p.count; v++) {
-      const sx = Math.sign(p.getX(v)), sy = Math.sign(p.getY(v)), sz = Math.sign(p.getZ(v));
-      const key = (sx + 1) * 9 + (sy + 1) * 3 + (sz + 1);
-      const j = (salt) => 0.36 * (hash01(key, id, seed + salt) - 0.5);
-      p.setXYZ(v, sx * (1 + j(12)), sy * (1 + j(13)), sz * (1 + j(14)));
-    }
-    geo = box.toNonIndexed();
-    box.dispose();
-  }
-  return geo;
-}
-
-function chunkyScree(spots, seed) {
-  const stones = [];
-  const col = new THREE.Color();
-  spots.forEach((sp, i) => {
-    const n = 3 + Math.floor(hash01(sp.x, sp.z, seed + 1) * 4);
-    const wall = Number.isFinite(sp.nx) && Number.isFinite(sp.nz) && Math.hypot(sp.nx, sp.nz) > 0.5;
-    for (let k = 0; k < n; k++) {
-      const id = i * 8 + k;
-      const cobble = hash01(i, k, seed + 7) < 0.2;
-      let x, z, near;
-      if (wall) {
-        const l = Math.hypot(sp.nx, sp.nz);
-        const nx = sp.nx / l, nz = sp.nz / l;
-        // out from the wall: 0 at the wall's side, 1 at the floor's; skewed
-        // toward the wall so the bed heaps against it
-        const t = hash01(k, i, seed + 5) ** 1.5;
-        const out = -0.45 + 0.7 * t;
-        const along = 0.6 * (2 * hash01(i + k, k, seed + 8) - 1);
-        x = sp.x + nx * out - nz * along;
-        z = sp.z + nz * out + nx * along;
-        near = 1 - t;
-      } else {
-        const a = hash01(k, i, seed + 4) * Math.PI * 2;
-        const d = 0.5 * hash01(i + k, k, seed + 5);
-        x = sp.x + Math.cos(a) * d;
-        z = sp.z + Math.sin(a) * d;
-        near = hash01(i, k, seed + 9);
-      }
-      const r = 0.09 + 0.13 * Math.min(1, 0.6 * near + 0.4 * hash01(k, i, seed + 2));
-      const ratio = 0.5 + 0.35 * hash01(i, k, seed + 3);
-      const lift = k >= 3 ? 0.03 * hash01(k, i, seed + 10) : 0;
-      const geo = screeChunk(id, seed, cobble);
-      geo.rotateY(hash01(i, k, seed + 6) * Math.PI * 2);
-      geo.computeBoundingBox();
-      const bb = geo.boundingBox;
-      const w = Math.max(bb.max.x - bb.min.x, bb.max.z - bb.min.z);
-      const height = Math.min(r * 2 * ratio, SCREE_TOP - lift);
-      geo.scale((2 * r) / w, height / (bb.max.y - bb.min.y), (2 * r) / w);
-      geo.computeBoundingBox();
-      const y0 = geo.boundingBox.min.y;
-      geo.translate(x, lift - y0, z);
-      // a sandstone shade per stone, darker at its foot
-      col.setHex(SCREE_SANDSTONE[Math.floor(hash01(id, k, seed + 15) * SCREE_SANDSTONE.length)]);
-      const tint = 1 + 0.12 * (hash01(k, id, seed + 16) - 0.5);
-      const p = geo.attributes.position;
-      const c = new Float32Array(p.count * 3);
-      for (let v = 0; v < p.count; v++) {
-        const s = tint * (p.getY(v) - lift < 0.4 * height ? SCREE_FOOT_SHADE : 1);
-        c[v * 3] = col.r * s; c[v * 3 + 1] = col.g * s; c[v * 3 + 2] = col.b * s;
-      }
-      geo.setAttribute('color', new THREE.BufferAttribute(c, 3));
-      geo.deleteAttribute('uv');
-      geo.computeVertexNormals(); // non-indexed: flat facets
-      stones.push(geo);
-    }
-  });
-  const geo = stones.length === 0 ? new THREE.BufferGeometry()
-    : stones.length === 1 ? stones[0] : mergeGeometries(stones, false);
-  if (stones.length > 1) for (const p of stones) p.dispose();
-  const mat = surfNoMap(0xffffff, 'cobble');
-  mat.vertexColors = true;
-  const m = new THREE.Mesh(geo, mat);
-  m.castShadow = false;
-  m.userData.noCast = true;
-  return m;
-}
-
-export function scree(spots, seed, /** @type {{ chunky?: boolean }} */ { chunky = false } = {}) {
-  if (chunky) {
-    const m = chunkyScree(spots, seed);
-    m.name = 'scree';
-    const g = new THREE.Group();
-    g.add(m);
-    return g;
-  }
-  const stones = [];
-  spots.forEach((sp, i) => {
-    const n = 3 + Math.floor(hash01(sp.x, sp.z, seed + 1) * 4);
-    for (let k = 0; k < n; k++) {
-      const r = 0.08 + 0.1 * hash01(i, k, seed + 2);
-      const flat = 0.4 + 0.2 * hash01(k, i, seed + 3);
-      const a = hash01(k, i, seed + 4) * Math.PI * 2;
-      const d = 0.5 * hash01(i + k, k, seed + 5);
-      const geo = new THREE.IcosahedronGeometry(r, 0);
-      geo.scale(1, flat, 1);
-      geo.rotateY(hash01(i, k, seed + 6) * Math.PI * 2);
-      geo.computeBoundingBox();
-      geo.translate(sp.x + Math.cos(a) * d, -/** @type {THREE.Box3} */ (geo.boundingBox).min.y, sp.z + Math.sin(a) * d);
-      stones.push(geo);
-    }
-  });
-  const g = new THREE.Group();
-  const m = mergedNoCast(stones, SCREE_COLOR, 'cobble');
-  m.name = 'scree';
-  g.add(m);
-  return g;
-}
-
-// =============================================================================
-// THE CAVES' SOFT GLOW (the Gorge, part 3): crystals at the foot of a cave's
-// walls and gold flecks on them. Both are emissive at a gentle 0.6, so they
-// read in the dark of a chamber without lighting anything, and nothing on
-// them moves or flickers.
-// =============================================================================
-const CAVE_GLOW = 0.6;
-const caveGlowMaterial = (color) => litMaterial(color, { emissive: color, emissiveIntensity: CAVE_GLOW });
-
-// One merged, emissive, out-of-the-shadow-pass mesh.
-function glowMesh(geoms, color, name) {
-  const geo = geoms.length === 0 ? new THREE.BufferGeometry()
-    : geoms.length === 1 ? geoms[0] : mergeGeometries(geoms, false);
-  if (geoms.length > 1) for (const p of geoms) p.dispose();
-  const m = new THREE.Mesh(geo, caveGlowMaterial(color));
-  m.name = name;
-  m.castShadow = false;
-  m.userData.noCast = true;
-  return m;
-}
-
-// Crystals. Each spot { x, z, y, nx, nz } is at the foot of a wall, with
-// (nx, nz) the unit normal pointing off the wall into the cave. A spot is a
-// cluster of three to five small octahedra, 0.06-0.18 m across and 1.6 times
-// as tall (so never taller than 0.3 m), spread 0.2 m either way along the
-// wall and up to 0.05 m further out, each leaning gently away from the wall
-// and resting on y. Every vertex stays within 0.1 m of its crystal's centre
-// across the ground, so a spot 0.1 m or more off its wall keeps every crystal
-// off the wall's face. One merged noCast mesh, the same every time for one
-// seed.
-export const CRYSTAL_SIZE = Object.freeze([0.06, 0.18]);
-export const CRYSTAL_SPREAD = 0.2;
-const CRYSTAL_OUT = 0.05;
-const CRYSTAL_STRETCH = 1.6;
-const CRYSTAL_LEAN = Object.freeze([0.1, 0.35]);
-export function caveCrystals(spots, seed, /** @type {{ color?: number }} */ { color = 0x9fc7d8 } = {}) {
-  const geoms = [];
-  const axis = new THREE.Vector3();
-  const lean = new THREE.Matrix4();
-  spots.forEach((sp, i) => {
-    const nx = sp.nx ?? 0;
-    const nz = sp.nz ?? 0;
-    const n = 3 + Math.floor(hash01(sp.x, sp.z, seed + 1) * 3);
-    for (let k = 0; k < n; k++) {
-      const s = CRYSTAL_SIZE[0] + (CRYSTAL_SIZE[1] - CRYSTAL_SIZE[0]) * hash01(i, k, seed + 2);
-      const u = (hash01(k, i, seed + 3) * 2 - 1) * CRYSTAL_SPREAD;
-      const v = CRYSTAL_OUT * hash01(i + k, k, seed + 4);
-      const tilt = CRYSTAL_LEAN[0] + (CRYSTAL_LEAN[1] - CRYSTAL_LEAN[0]) * hash01(k, i, seed + 5);
-      const geo = new THREE.OctahedronGeometry(s / 2, 0);
-      geo.scale(1, CRYSTAL_STRETCH, 1);
-      geo.rotateY(hash01(i, k, seed + 6) * Math.PI * 2);
-      // Tip the top toward the cave: about up x n.
-      if (nx !== 0 || nz !== 0) geo.applyMatrix4(lean.makeRotationAxis(axis.set(nz, 0, -nx).normalize(), tilt));
-      geo.computeBoundingBox();
-      // The wall runs along (-nz, nx).
-      const x = sp.x - nz * u + nx * v;
-      const z = sp.z + nx * u + nz * v;
-      geo.translate(x, (sp.y ?? 0) - /** @type {THREE.Box3} */ (geo.boundingBox).min.y, z);
-      geoms.push(geo);
-    }
-  });
-  const g = new THREE.Group();
-  g.add(glowMesh(geoms, color, 'caveCrystals'));
-  return g;
-}
-
-// Gold flecks on a wall: each spot { x, y, z, nx, nz } is a point on the
-// wall's face with (nx, nz) its normal into the cave, and gets one tiny flat
-// diamond 0.04-0.09 m long, turned in the wall's plane and set 0.015 m off
-// the face, facing out. One merged noCast mesh.
-export const FLECK_SIZE = Object.freeze([0.04, 0.09]);
-export const FLECK_OFF = 0.015;
-export function caveFlecks(spots, seed, /** @type {{ color?: number }} */ { color = 0xe8b84a } = {}) {
-  const geoms = [];
-  spots.forEach((sp, i) => {
-    const s = FLECK_SIZE[0] + (FLECK_SIZE[1] - FLECK_SIZE[0]) * hash01(sp.x + sp.y, sp.z, seed + 1);
-    const geo = new THREE.PlaneGeometry(s, s * 0.6);
-    geo.rotateZ(Math.PI / 4 + hash01(i, sp.y, seed + 2) * Math.PI);
-    geo.rotateY(Math.atan2(sp.nx, sp.nz));
-    geo.translate(sp.x + sp.nx * FLECK_OFF, sp.y, sp.z + sp.nz * FLECK_OFF);
-    geoms.push(geo);
-  });
-  const g = new THREE.Group();
-  g.add(glowMesh(geoms, color, 'caveFlecks'));
-  return g;
-}
+// Loose stones and the caves' sparkle live in rockscatter.js; re-exported so importers do not change.
+export { SCREE_COLOR, SCREE_SANDSTONE, scree, CRYSTAL_SIZE, CRYSTAL_SPREAD, caveCrystals, FLECK_SIZE, FLECK_OFF, caveFlecks } from './rockscatter.js';

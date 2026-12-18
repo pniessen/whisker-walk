@@ -3,6 +3,8 @@ import * as THREE from 'three';
 import { buildCat } from '../src/cat/model.js';
 import { animateCat } from '../src/cat/animator.js';
 import { STRIDE, strideLift, applyStride, setCrowdStride } from '../src/cat/stride.js';
+import { strideFor } from '../src/cat/gait.js';
+import { readSource } from './helpers/readsrc.js';
 
 // Bending legs (cat realism round 4, src/cat/stride.js): a walking leg bends at
 // the elbow and wrist, or the knee and hock, while it swings forward, and is
@@ -21,8 +23,8 @@ const pose = (cat, state, t = 1.3, speed = 0) => {
 };
 const box = (obj) => new THREE.Box3().setFromObject(obj, true);
 const limbArray = (leg) => Array.from(leg.children[0].geometry.attributes.position.array);
-// One stride at speed 1.5, in 16 steps (walkGait: freq 4.5 + 1.4 x speed)
-const PERIOD = (2 * Math.PI) / (4.5 + 1.4 * 1.5);
+// One stride at speed 1.5, in 16 steps (the planted-paw stride, gait.js strideFor)
+const PERIOD = (2 * Math.PI) / strideFor(1.5).freq;
 const STEPS = Array.from({ length: 16 }, (_, k) => 1 + (k * PERIOD) / 16);
 
 describe('the stride', () => {
@@ -57,6 +59,9 @@ describe('the stride', () => {
       const standing = ref.userData.parts.legs.map(limbArray);
       const seen = new Set(), bent = new Set();
       let changes = 0, last = cat.userData.parts.legs.map(() => 0);
+      // count the writes after the first frame: the window may open with a leg already mid-bend (that is no write)
+      pose(cat, 'follow', STEPS[0], 1.5);
+      last = cat.userData.parts.legs.map((leg) => leg.userData.stride.w);
       for (const t of STEPS) {
         pose(cat, 'follow', t, 1.5);
         cat.userData.parts.legs.forEach((leg, i) => {
@@ -163,6 +168,25 @@ describe('the stride', () => {
       expect(geo.boundingBox.containsBox(own)).toBe(true);
       const v = new THREE.Vector3(), p = geo.attributes.position;
       for (let i = 0; i < p.count; i++) expect(geo.boundingSphere.distanceToPoint(v.fromBufferAttribute(p, i))).toBeLessThanOrEqual(1e-6);
+    }
+  });
+
+  it('the per-vertex normal loops do not call Math.hypot (it allocates in V8, every frame, every cat)', () => {
+    for (const f of ['src/cat/stride.js', 'src/cat/landgive.js', 'src/cat/stretchease.js']) expect(readSource(f), f).not.toContain('Math.hypot(');
+  });
+
+  it('a half-way stride leaves every normal unit length, equal to the old hypot formula (to float32 rounding)', () => {
+    const leg = make('tabby').userData.parts.legs[0];
+    const st = leg.userData.folds.stand, s = leg.userData.stride;
+    applyStride(leg, 0.5);
+    const N = leg.children[0].geometry.attributes.normal.array;
+    for (let i = 0; i < N.length; i += 3) {
+      const x = st.nor[i] + (s.nor[i] - st.nor[i]) * 0.5, y = st.nor[i + 1] + (s.nor[i + 1] - st.nor[i + 1]) * 0.5, z = st.nor[i + 2] + (s.nor[i + 2] - st.nor[i + 2]) * 0.5;
+      const L = Math.hypot(x, y, z) || 1;
+      expect(Math.hypot(N[i], N[i + 1], N[i + 2])).toBeCloseTo(1, 6);
+      expect(Math.abs(N[i] - x / L)).toBeLessThan(1e-7);
+      expect(Math.abs(N[i + 1] - y / L)).toBeLessThan(1e-7);
+      expect(Math.abs(N[i + 2] - z / L)).toBeLessThan(1e-7);
     }
   });
 });

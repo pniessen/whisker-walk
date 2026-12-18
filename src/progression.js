@@ -25,6 +25,7 @@ import { shopApi } from './progshop.js';
 import { fightsApi } from './progfights.js';
 import { choicesApi } from './progchoices.js';
 import { recordsApi } from './progrecords.js';
+import { forgetSyncBase, hasSyncedLink } from './catkey.js';
 export { SAVE_KEY, SAVE_VERSION, JOURNAL_TYPES, RANKS, rankFor, ROSA_FAREWELL, BASE_ACCESSORY_IDS, accessoriesWithFound, CATALOG, STARTER_ACCESSORIES, isPrizeAccessory, isTradeableAccessory } from './progcatalogue.js';
 export { summarizeSaveForPreview, asFiniteNonNeg, REDEEMED_MAX, FOUND_WEAR_MAX, freshStateKeys, TUTORIAL_FIRST, sanitizeTutorial, TUTORIAL_GIFT, sanitizeClanPick, sanitizeClan, sanitizeClanRoles, moonRelay, reefLab, reefWreck, sanitizeSave } from './progsanitize.js';
 export { BACKUP_KEYS } from './progbackups.js';
@@ -47,6 +48,7 @@ export function createProgression(storage) {
   // Whether the last write threw (a full device): Game settings tells a
   // grown-up. A keepMain skip is not a write and leaves it as it was.
   let lastWriteFailed = false;
+  let loadFailed = false; // the save on the device could not be read, or a linked device's is gone: this page plays fresh (see syncHeld)
 
   /** @returns {void} */
   const save = () => {
@@ -54,6 +56,7 @@ export function createProgression(storage) {
     try {
       storage.setItem(SAVE_KEY, JSON.stringify(state));
       lastWriteFailed = false;
+      api.onSaved?.(state); // the loading screen keeps her cat's colours (src/splash/coatof.js)
     } catch (err) {
       lastWriteFailed = true;
       console.warn('Whisker Walk: could not write save', err);
@@ -67,7 +70,7 @@ export function createProgression(storage) {
   /** @param {LoadedState} loaded @returns {void} */
   const adopt = (loaded) => {
     state = loaded.state;
-    keepMain = !!loaded.keepMain; changes.reset(state);
+    keepMain = !!loaded.keepMain; loadFailed = !!loaded.failed || (!readRaw(storage) && hasSyncedLink(storage)); changes.reset(state);
     const granted = adoptTrialRule(state); // the trial rule's one-time grant, written at once (src/skillwrites.js)
     adoptCatStats(state); adoptCatRanks(state, !!loaded.failed || !readRaw(storage)); keepEarnedSkills(state); // the one-time per-cat conversions (each marker rides along with the next write); step 0 keeps each cat's star-earned skills, in memory now and on disk with the next write (skillwrites.js)
     for (const id of ADDED_MOVES.get(state) ?? []) if (!pendingMoves.includes(id)) pendingMoves.push(id);
@@ -82,6 +85,8 @@ export function createProgression(storage) {
     const raw = readRaw(storage);
     const loaded = loadState(storage);
     adopt(loaded);
+    if (loadFailed) forgetSyncBase(storage); // the base was the lost save's: the next catch-up merges the cloud in, with no base
+    if (loadFailed && !raw) save(); // a linked device's save is gone: write the fresh one, so the next load is not held, played or not
     // The kept unreadable copy is the very save this build just read (a
     // newer version's, now that the game caught up): it is in use again.
     if (raw && !loaded.failed && readBackup(storage, 'unreadable')?.raw === raw) removeBackup(storage, 'unreadable');
@@ -130,11 +135,17 @@ export function createProgression(storage) {
   };
 
   const api = {
+    /** @type {((s: State) => void) | null} */ onSaved: null,
     get state() {
       return state;
     },
     get saveWriteFailed() {
       return lastWriteFailed;
+    },
+    // True while this page must not catch up with or push to the cloud: it plays fresh (the save failed to
+    // load, or is gone from a linked device), or it keeps a save it must not write (a newer build's, or another tab took over). Save guard, 2026-12-09.
+    get syncHeld() {
+      return keepMain || loadFailed;
     },
     /** @param {number} n @returns {void} */
     addPoints(n) {

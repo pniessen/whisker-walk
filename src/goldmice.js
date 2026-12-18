@@ -2,6 +2,8 @@ import * as THREE from 'three';
 import { litMaterial } from './render/materials.js';
 import { FLAT_GROUND } from './ground.js';
 
+export const MOUSE_REACH = 3; // metres: E by a golden mouse answers this near (catching it by walking in is 1.0; cuetakes.js offer)
+
 // Forty-two hidden golden mice: three in each of thirteen areas, and three more on
 // the island in the Pines' lake, which is part of the Pines walk. Placed at parkour
 // destinations using the perch coordinates that actually ship in
@@ -137,7 +139,7 @@ export const GOLD_MICE = {
   // The Gorge (src/world/gorge.js). Its y values are heights above the ground
   // under each mouse (part 1, R4): createGoldMice adds the ground. One is
   // deep in a cave, one up a chain, and one in the Pine Highlands' bed of
-  // needles, the reward for the fallen pine or the scramble (it was in the
+  // needles, the reward for the hanging bridge or the scramble (it was in the
   // Lookout den until 2026-12-06; the id is the same).
   gorge: [
     // at the back of the Echo Cave's chamber, on the floor (ground 0)
@@ -180,7 +182,7 @@ export const GOLD_MICE = {
     { id: 'gm-roofs-2', x: 27.6, z: -15.4, y: 0 },
     // hidden in a back yard, in the nook between bunker-4 and the party wall west of it
     { id: 'gm-roofs-3', x: -14.3, z: 21.7, y: 0 },
-    // on the chimney nook, the Tightrope Tail line's far end (src/world/roofsnookplan.js; test/trials.rewards.test.js holds the two equal)
+    // on the chimney nook, the Tightrope Tail line's far end (src/world/roofsnookplan.js; test/trials.contract.test.js holds the two equal)
     { id: 'gm-roofs-4', x: 28, z: 11.2, y: 0 },
   ],
   // The Market Square (src/world/marketplan.js MARKET_REGISTRATION.goldMice; test/market.test.js
@@ -335,7 +337,7 @@ function disposeMouse(mo) {
 // walk passes a per-walk stream of the gold mice's own (game/walk.js), never
 // walkRng; the bob is personal and local, so co-walkers need not agree on it.
 export function createGoldMice(scene, areaId, foundIds, { ground = FLAT_GROUND, rng = Math.random } = /** @type {any} */ ({})) {
-  const list = [];
+  const list = /** @type {(ReturnType<typeof buildMouse> & { id: string, x: number, y: number, z: number, worldY: number, phase: number, called?: boolean })[]} */ ([]);
   for (const m of GOLD_MICE[areaId] ?? []) {
     if (foundIds.has(m.id)) continue;
     const { group, material } = buildMouse();
@@ -374,6 +376,8 @@ export function createGoldMice(scene, areaId, foundIds, { ground = FLAT_GROUND, 
       for (const mo of list) {
         const h = Math.hypot(mo.x - catPos.x, mo.z - catPos.z);
         if (h < 1.0 && Math.abs(pawsWorldY - mo.worldY) < 0.9) return mo;
+        if (mo.called && h < MOUSE_REACH && Math.abs(pawsWorldY - mo.worldY) < 0.9) return mo; // E by it, a step away (cuetakes.js offer)
+        mo.called = false;
       }
       return null;
     },
@@ -395,7 +399,7 @@ export function createGoldMice(scene, areaId, foundIds, { ground = FLAT_GROUND, 
     // mouse on a rooftop still pings from the pavement below it, which is
     // precisely the hint the player needs to know there is something up there.
     nearestUnfound(pos, maxDist, foundIds) {
-      let best = null;
+      /** @type {(typeof list)[number] | null} */ let best = null;
       let bestD = maxDist;
       for (const mo of list) {
         if (foundIds && typeof foundIds.has === 'function' && foundIds.has(mo.id)) continue;

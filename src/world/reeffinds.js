@@ -8,6 +8,9 @@ import { REEF_PAGES } from '../reefpages.js';
 import { REEF_FIND_ZONES, REEF_FIND_IDS, REEF_COLLECTIBLES, REEF_FIND_MARKS } from './reeffindsplan.js';
 import { createFindGlow } from './reeffindparts.js';
 import './reeffindwords.js';
+import { findMarks, takeMarks } from '../cues.js';
+import { goalPillar } from '../cuegoal.js';
+import { reefY } from './reefplan.js';
 
 export { REEF_FIND_IDS };
 
@@ -56,6 +59,9 @@ export const reefCollectibles = () => REEF_COLLECTIBLES.map((k) => ({ id: k.id, 
 const STILL_EPS = 0.12; // she has moved when her paws are this far from where she last stood
 const GLOW_SECONDS = 2.2;
 
+// The galleon hunt's Twinkles and Pillar (null with ?cues=0), made here and handed to the wreck stage, which imports nothing of the base chunk (reefhuntlive.js).
+export const huntCueMarks = (/** @type {import('../cues.js').CueScene} */ scene, reduced = false) => ({ takes: takeMarks(scene, { reduced }), goalMark: goalPillar(scene) });
+
 // createReefFindsLife(ctx) -> { update(dt, t, catPos, camera, session), dispose() }; ctx is walk.js's life context (this file uses scene, reducedMotion, log,
 // progression, audio). Draws on no rng.
 export function createReefFindsLife({ scene, reducedMotion = false, log, progression, audio }) {
@@ -65,6 +71,7 @@ export function createReefFindsLife({ scene, reducedMotion = false, log, progres
   const spot = { x: 0, z: 0, still: 0 };
   const rest = { x: 0, z: 0, set: false };
   let glowLeft = 0;
+  const marks = findMarks(scene, REEF_FIND_MARKS, { reduced: reducedMotion, y: reefY, found, log, key: reefFindKey }); // ?cues=1: a Twinkle on each find still to make (all six zones are live)
   return {
     update(dt, t, catPos) {
       const d = dt > 0 ? dt : 0;
@@ -92,9 +99,11 @@ export function createReefFindsLife({ scene, reducedMotion = false, log, progres
         glow.material.opacity = 0.4 * k;
         if (glowLeft <= 0) glow.visible = false;
       }
+      marks?.update(d, catPos);
       void t;
     },
     dispose() {
+      marks?.dispose();
       scene.remove(glow);
       glow.geometry.dispose(); glow.material.dispose();
     },

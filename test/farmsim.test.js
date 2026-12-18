@@ -35,6 +35,40 @@ function run(sim, seconds, cat, each = () => {}, env = {}) {
   }
 }
 
+// clearance() skips colliders early; this holds it to the plain loop over all of them.
+describe('clearance: how far a point is from the nearest collider', () => {
+  const plain = (colliders, x, z) => colliders.reduce((best, c) => Math.min(best, Math.hypot(x - c.x, z - c.z) - c.r), Infinity);
+  // a small seeded generator (mulberry32), so a failure repeats
+  const seeded = (seed) => () => {
+    seed = (seed + 0x6D2B79F5) | 0;
+    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+
+  it('finds a large collider that comes after a small nearer one', () => {
+    // the second centre is further off along x than the first one's clearance, but its edge is nearer
+    expect(clearance([{ x: 2, z: 0, r: 0.5 }, { x: 5, z: 0, r: 4 }], 0, 0)).toBe(1);
+    expect(clearance([{ x: -2, z: 0, r: 0.5 }, { x: -5, z: 0, r: 4 }], 0, 0)).toBe(1);
+  });
+
+  it('is bit for bit the plain loop, on seeded colliders of mixed sizes and on the Farm\'s own', () => {
+    const rnd = seeded(20261210);
+    const wrong = [];
+    const check = (colliders, x, z) => { if (!Object.is(clearance(colliders, x, z), plain(colliders, x, z))) wrong.push({ x, z, colliders: colliders.length }); };
+    check([], 1, 2);
+    for (let set = 0; set < 300; set++) {
+      // mostly small, now and then very large
+      const colliders = Array.from({ length: 1 + Math.floor(rnd() * 40) }, () => ({ x: rnd() * 40 - 20, z: rnd() * 40 - 20, r: rnd() < 0.15 ? 2 + rnd() * 8 : 0.05 + rnd() * 0.8 }));
+      for (let i = 0; i < 40; i++) check(colliders, rnd() * 50 - 25, rnd() * 50 - 25);
+      // and on the edges and centres, where two can be all but tied
+      for (const c of colliders.slice(0, 5)) { check(colliders, c.x + c.r, c.z); check(colliders, c.x, c.z - c.r); check(colliders, c.x, c.z); }
+    }
+    for (let i = 0; i < 3000; i++) check(area.colliders, rnd() * 100 - 50, rnd() * 100 - 50);
+    expect(wrong.slice(0, 5)).toEqual([]);
+  });
+});
+
 describe('the Farm\'s animals: who is there', () => {
   const sim = createFarmSim(area);
 

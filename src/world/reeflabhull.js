@@ -7,12 +7,17 @@
 // ribs. reeflabparts.js hands in its small drawing kit (tone, bx, cy), so this file imports no three.
 // =============================================================================
 // (the same small generator as ../rng.js, written out: a lab file imports no file outside the lab's own; test/reeflab.test.js holds it to that)
-function mulberry32(seed) {
+function mulberry32(/** @type {number} */ seed) {
   let a = seed >>> 0;
   return () => { a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 }
 
 const TAU = Math.PI * 2;
+/** @typedef {import('three').BufferGeometry} Geo */
+/** @typedef {import('../types/reeflabhull.js').HullEnv} HullEnv */
+/** @typedef {import('../types/reeflabhull.js').HullBox} HullBox */
+/** @typedef {import('../types/reeflabhull.js').RingPt} RingPt */
+/** @typedef {import('../types/reeflabhull.js').LoftPt} LoftPt */
 const BODY_R = 1.8; // the plan's corner radius
 // the loft: [inset from the footprint, height] (the body's own frame: y 0 is the Sealab's floor)
 const PROFILE = Object.freeze([[0, -0.6], [0, 0.8], [0, 2.9], [0.14, 3.5], [0.42, 4.0], [0.85, 4.3]]);
@@ -27,13 +32,13 @@ const GROWTH = Object.freeze([0xe0708a, 0xf09a5a, 0x9b6fd0, 0x58b87a, 0xf2c53d])
 const BARNACLE = Object.freeze([0xe6dcc4, 0xcfc4a8, 0xb9ad92]);
 
 // The rounded footprint as a ring of points (x, z, outward nx, nz), the same count at every inset (so the loft's rows line up).
-export function ringPoints(b, inset, kArc = 3, mLong = 4, mShort = 1) {
+export function ringPoints(/** @type {HullBox} */ b, /** @type {number} */ inset, kArc = 3, mLong = 4, mShort = 1) {
   const cx = (b.minX + b.maxX) / 2;
   const cz = (b.minZ + b.maxZ) / 2;
   const hx = (b.maxX - b.minX) / 2 - inset;
   const hz = (b.maxZ - b.minZ) / 2 - inset;
   const rr = Math.max(0.4, BODY_R - inset);
-  const out = [];
+  const out = /** @type {RingPt[]} */ ([]);
   const corners = [[1, 1], [-1, 1], [-1, -1], [1, -1]]; // counter-clockwise from +x,+z, around y: a = 0..90, 90..180, ...
   corners.forEach(([sx, sz], c) => {
     const ccx = cx + sx * (hx - rr);
@@ -59,7 +64,7 @@ export function ringPoints(b, inset, kArc = 3, mLong = 4, mShort = 1) {
 }
 
 // One hull geometry from rows of rings: per-face colour (colour(row, col, y) -> hex), smooth ring normals, no index (so it merges with the rest).
-function loft(env, rows, colour, rowNormal) {
+function loft(/** @type {HullEnv} */ env, /** @type {LoftPt[][]} */ rows, /** @type {(row: number, col: number, y: number) => number} */ colour, /** @type {(row: number) => number[]} */ rowNormal) {
   const { THREE } = env;
   const pos = [];
   const nor = [];
@@ -86,10 +91,11 @@ function loft(env, rows, colour, rowNormal) {
 
 // A curved corridor: a tube along a quadratic bezier (a, c, b), `sides` round; the colour alternates every ring (ribs) unless ribs is false. Flat per face, hand-built
 // (the kit's three has no tube geometry).
+/** @param {HullEnv} env @param {number[]} a @param {number[]} c @param {number[]} b @param {number} r @param {number} hexA @param {number} hexB @param {number} rings @param {number} sides @param {boolean} ribs */
 function corridor(env, a, c, b, r, hexA, hexB, rings, sides, ribs) {
   const { THREE } = env;
-  const at = (t) => [0, 1, 2].map((k) => (1 - t) * (1 - t) * a[k] + 2 * (1 - t) * t * c[k] + t * t * b[k]);
-  const ring = (t) => {
+  const at = (/** @type {number} */ t) => [0, 1, 2].map((k) => (1 - t) * (1 - t) * a[k] + 2 * (1 - t) * t * c[k] + t * t * b[k]);
+  const ring = (/** @type {number} */ t) => {
     const p = at(t); const q = at(Math.min(1, t + 0.01)); const o = at(Math.max(0, t - 0.01));
     let tx = q[0] - o[0]; let ty = q[1] - o[1]; let tz = q[2] - o[2];
     const tl = Math.hypot(tx, ty, tz); tx /= tl; ty /= tl; tz /= tl;
@@ -117,27 +123,28 @@ function corridor(env, a, c, b, r, hexA, hexB, rings, sides, ribs) {
 }
 
 // A porthole facing +z at the origin (ringed in metal): a short bezel and its ring face (hull mesh) and the pane (glow mesh), then turned and set.
+/** @param {HullEnv} env @param {number} x @param {number} y @param {number} z @param {number} ry @param {Geo[]} hull @param {Geo[]} glow */
 function porthole(env, x, y, z, ry, hull, glow) {
   const { THREE, tone } = env;
-  const set = (g) => g.rotateY(ry).translate(x, y, z);
+  const set = (/** @type {Geo} */ g) => g.rotateY(ry).translate(x, y, z);
   hull.push(set(tone(new THREE.CylinderGeometry(0.36, 0.36, 0.1, 6, 1, true).rotateX(Math.PI / 2).translate(0, 0, 0.03), LOOK.metal)));
   hull.push(set(tone(new THREE.RingGeometry(0.26, 0.37, 6).translate(0, 0, 0.081), LOOK.brass)));
   glow.push(tone(new THREE.CircleGeometry(0.26, 6).translate(0, 0, 0.012), LOOK.pane).rotateY(ry).translate(x, y + env.floorY, z));
 }
 
 // hull(env, b, tier) -> { hull: [geometries], glow: [geometries (their heights are over the Sealab's floor)] }
-export function hullParts(env, b, lowTier = false) {
+export function hullParts(/** @type {HullEnv} */ env, /** @type {HullBox} */ b, lowTier = false) {
   const { THREE, tone, bx, cy, COL, dome, domeWall, domeRise, floorY } = env;
   const rand = mulberry32(0x5ea1ab);
   const hull = [];
-  const glow = [];
+  const glow = /** @type {Geo[]} */ ([]);
   const cx = (b.minX + b.maxX) / 2;
   const cz = (b.minZ + b.maxZ) / 2;
   // ---- the body: a loft round a rounded rectangle, then the roof as a fan
   const rows = PROFILE.map(([inset, y]) => ringPoints(b, inset).map((p) => ({ ...p, y })));
-  const rowN = (r) => { const [i0, y0] = PROFILE[r]; const [i1, y1] = PROFILE[r + 1]; const l = Math.hypot(i1 - i0, y1 - y0); return [(y1 - y0) / l, (i1 - i0) / l]; };
+  const rowN = (/** @type {number} */ r) => { const [i0, y0] = PROFILE[r]; const [i1, y1] = PROFILE[r + 1]; const l = Math.hypot(i1 - i0, y1 - y0); return [(y1 - y0) / l, (i1 - i0) / l]; };
   const grow = []; // [x, y, z, nx, nz]: where growth may settle
-  const panel = (i) => (Math.floor(i / 3) % 2 ? 0.95 : 1);
+  const panel = (/** @type {number} */ i) => (Math.floor(i / 3) % 2 ? 0.95 : 1);
   const tint = new THREE.Color();
   const body = loft(env, rows, (r, i, y) => {
     if (r === 0) { // the dark skirt, mottled with algae and a rusty stain
@@ -149,14 +156,14 @@ export function hullParts(env, b, lowTier = false) {
   }, rowN);
   hull.push(body);
   const top = rows[rows.length - 1];
-  const roof = [];
+  const roof = /** @type {number[]} */ ([]);
   top.forEach((p, i) => { const q = top[(i + 1) % top.length]; roof.push(p.x, ROOF_Y, p.z, cx, ROOF_Y, cz, q.x, ROOF_Y, q.z); }); // (facing up)
   const rg = new THREE.BufferGeometry();
   rg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(roof), 3));
   rg.computeVertexNormals();
   hull.push(tone(rg, LOOK.cream));
   // ---- the bands: a ring of raised dashes (rivets) at two heights, brass and navy by turns, and a brass sill under the shoulder
-  const dense = (inset) => ringPoints(b, inset, 4, 12, 5);
+  const dense = (/** @type {number} */ inset) => ringPoints(b, inset, 4, 12, 5);
   for (const y of [1.0, 2.7]) {
     const ring = dense(-0.04).map((p) => ({ ...p, y: y - 0.07 }));
     const ring2 = dense(-0.04).map((p) => ({ ...p, y: y + 0.07 }));
@@ -168,6 +175,7 @@ export function hullParts(env, b, lowTier = false) {
   hull.push(tone(new THREE.CylinderGeometry(dr + 0.06, dr + 0.06, 0.14, 16, 1, true).translate(dome.x, DOME_DRUM.hi - 0.05, dome.z), LOOK.brass));
   hull.push(tone(new THREE.SphereGeometry(1, 16, 6, 0, TAU, 0, Math.PI / 2).scale(dome.r, domeRise + 0.1, dome.r).translate(dome.x, domeWall + 0.9, dome.z), COL.domeOut));
   for (let k = 0; k < 8; k++) { const a = (k / 8) * TAU; hull.push(bx(0.07, 2.4, 0.07, dome.x + Math.cos(a) * (dome.r - 0.02), 3.3, dome.z + Math.sin(a) * (dome.r - 0.02), LOOK.brass)); }
+  /** @type {(n: number, r: number, y: number, cxx: number, czz: number, size: number, hex: number, hexB: number) => void} */
   const lampsAt = (n, r, y, cxx, czz, size, hex, hexB) => { for (let k = 0; k < n; k++) { const a = (k / n) * TAU + 0.2; glow.push(tone(new THREE.SphereGeometry(size, 4, 2).translate(cxx + Math.cos(a) * r, y + floorY, czz + Math.sin(a) * r), k % 2 ? hexB : hex)); } };
   lampsAt(lowTier ? 6 : 10, dr + 0.08, DOME_DRUM.lo + 0.45, dome.x, dome.z, 0.09, LOOK.lamp, LOOK.lamp);
   // ---- the pod: a smaller dome on the roof, its sill, three portholes and a crown lamp; two curved corridors tie it to the drum and to the air tank
@@ -198,7 +206,7 @@ export function hullParts(env, b, lowTier = false) {
   for (const z of [-37.0, -34.5, -32.0]) porthole(env, b.minX, 2.0, z, -Math.PI / 2, hull, glow);
   // ---- the side hatch with its hand wheel (south face, east of the portholes): a ringed round door, hinges, a wheel with spokes, two lamps beside it
   const hx = 11.6; const hy = 1.25; const hz = b.maxZ;
-  const place = (g) => g.translate(hx, hy, hz);
+  const place = (/** @type {Geo} */ g) => g.translate(hx, hy, hz);
   hull.push(place(tone(new THREE.TorusGeometry(0.7, 0.08, 3, 12).translate(0, 0, 0.04), LOOK.brass)));
   hull.push(place(tone(new THREE.CircleGeometry(0.66, 12).translate(0, 0, 0.05), LOOK.dark)));
   hull.push(place(tone(new THREE.TorusGeometry(0.24, 0.04, 3, 10).translate(0, 0, 0.14), LOOK.metal)));

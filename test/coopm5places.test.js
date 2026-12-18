@@ -1,3 +1,4 @@
+import { eachRow } from './helpers/eachrow.js';
 import { describe, it, expect, afterEach } from 'vitest';
 import { coop, joined, pad, set, reset, newSession, PAD_BUTTONS, FLAT_GROUND, THREE } from './helpers/couchrig.js';
 import { stubCanvasDocument } from './helpers/canvas.js';
@@ -30,9 +31,7 @@ function realSession(id, build) {
 const standStill = (r, n = 90) => { set(r, pad(0), pad(1)); r.tick(n); };
 
 describe('couch play M5(a): the open places, again, with the M4 verbs', () => {
-  for (const [id, build] of PLACES) {
-    describe(id, () => {
-      it('is ready, and a place change brings cat two in beside cat one on clear ground', () => {
+  it('every place: is ready, and a place change brings cat two in beside cat one on clear ground', () => eachRow(PLACES, (p) => p[0], ([id, build]) => {
         expect(COOP_READY[id]).toBe(true);
         const r = joined();
         const s = realSession(id, build);
@@ -41,9 +40,8 @@ describe('couch play M5(a): the open places, again, with the M4 verbs', () => {
         const g = r.two().group.position;
         expect(isWalkableAt(s.areaData, g.x, g.z)).toBe(true);
         expect(Math.hypot(g.x - s.cat.position.x, g.z - s.cat.position.z)).toBeLessThan(3.5);
-      });
-
-      it('cat two can walk away from where it stands (not boxed in), and stays on walkable ground', () => {
+      }, { after: reset }), 120000);
+    it('every place: cat two can walk away from where it stands (not boxed in), and stays on walkable ground', () => eachRow(PLACES, (p) => p[0], ([id, build]) => {
         const r = joined();
         const s = realSession(id, build);
         r.setSession(s); r.tick(2);
@@ -56,9 +54,8 @@ describe('couch play M5(a): the open places, again, with the M4 verbs', () => {
           expect(isWalkableAt(s.areaData, g.x, g.z), `${id}: cat two ended inside something`).toBe(true);
         }
         expect(far).toBeGreaterThan(1.5);
-      });
-
-      it('the two groom here (D-pad Left, close and still), once, and say so', () => {
+      }, { after: reset }), 120000);
+    it('every place: the two groom here (D-pad Left, close and still), once, and say so', () => eachRow(PLACES, (p) => p[0], ([id, build]) => {
         const r = joined();
         const s = realSession(id, build);
         r.setSession(s); r.tick(2);
@@ -69,9 +66,8 @@ describe('couch play M5(a): the open places, again, with the M4 verbs', () => {
         expect(r.two().pose).toBe('groom');
         r.tick(220); r.tick(300);
         expect(r.toasts.some((t) => /groom each other/.test(t))).toBe(true);
-      });
-
-      it('the place carries on to the next one with both cats (no press)', () => {
+      }, { after: reset }), 120000);
+    it('every place: the place carries on to the next one with both cats (no press)', () => eachRow(PLACES, (p) => p[0], ([id, build]) => {
         const r = joined();
         const next = PLACES[(PLACES.findIndex(([n]) => n === id) + 1) % PLACES.length];
         r.setSession(realSession(id, build)); r.tick(2);
@@ -79,9 +75,7 @@ describe('couch play M5(a): the open places, again, with the M4 verbs', () => {
         r.setSession(s2); r.tick(2);
         expect(r.h.state.joined).toBe(true);
         expect(s2.remotes.list).toHaveLength(1);
-      });
-    });
-  }
+      }, { after: reset }), 120000);
 
   it('a landing beside the friend is a tag in a real place too (the Woods)', async () => {
     const { pounceArc } = await import('../src/player.js');

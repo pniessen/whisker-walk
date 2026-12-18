@@ -8,6 +8,7 @@
 // docs/superpowers/specs/2026-11-22-greenhouse-design.md; the plan next to it.
 // =============================================================================
 
+import { createGreenhouseFade } from './greenhousefade.js';
 import * as b from './builder.js';
 import { withLocalUuids } from './localuuids.js';
 import { seedFromCode } from '../rng.js';
@@ -87,7 +88,9 @@ export function build(scene, { water = {}, wind } = /** @type {any} */ ({})) {
     scene.add(butterflies.mesh);
 
     // the plants, the koi, the fountain court, the potting bench, the kitchen bed and the eight garden pots
-    scene.add(Plants.palms(), Plants.foliage(), Plants.orchids());
+    const fade = createGreenhouseFade(); // the tall plants step out of the camera's way (viewfade.js)
+    scene.add(Plants.palms(fade.mark), Plants.foliage(fade.mark), Plants.orchids());
+    fade.attach();
     const koi = Plants.koiMesh();
     scene.add(koi);
     scene.add(Parts.fountainCourt({ reducedMotion: water.reducedMotion ?? false }));

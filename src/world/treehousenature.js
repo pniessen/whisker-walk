@@ -17,6 +17,10 @@ import { mulberry32 } from '../rng.js';
 import * as P from './treehouseplan.js';
 import { paint, placed, post, slab, beam } from './treehouseparts.js';
 
+/** @typedef {ReturnType<typeof import('./treehouseparts.js').createKit>} Kit */
+/** @typedef {ReturnType<typeof import('./treehouseparts.js').treehouseMaterials>} Mats */
+/** @typedef {() => number} Rng */
+
 const L = P.TREE_LOOK;
 const GREENS = Object.freeze([L.leaf, L.leafLight, L.leafDark]);
 const AUTUMN = Object.freeze([0xd9a040, 0xc8683a, 0xe8c85a, 0xb8512e]);
@@ -28,7 +32,7 @@ const _s = new THREE.Vector3();
 const _p = new THREE.Vector3();
 
 // A shaded, irregular lump: a low-poly icosahedron whose points are pushed in and out (seeded; the same push for the same corner, so it stays closed), lighter toward the top.
-export function lump(rng, x, y, z, rx, ry, rz, hex, tone = 0, tilt = 0, yaw = 0) {
+export function lump(/** @type {Rng} */ rng, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number} */ rx, /** @type {number} */ ry, /** @type {number} */ rz, /** @type {number} */ hex, tone = 0, tilt = 0, yaw = 0) {
   const g = new THREE.IcosahedronGeometry(1, 0);
   const pos = g.attributes.position;
   const push = new Map();
@@ -50,8 +54,8 @@ export function lump(rng, x, y, z, rx, ry, rz, hex, tone = 0, tilt = 0, yaw = 0)
 }
 
 // A tapering limb along a path of { x, y, z, r } rings (round, `sides` sides), the colour running from `hexA` at the first ring to `hexB` at the last.
-export function tube(pts, sides, hexA, hexB) {
-  const pos = []; const col = [];
+export function tube(/** @type {{ x: number, y: number, z: number, r: number }[]} */ pts, /** @type {number} */ sides, /** @type {number} */ hexA, /** @type {number} */ hexB) {
+  const pos = /** @type {number[]} */ ([]); const col = /** @type {number[]} */ ([]);
   const rings = pts.map((p, i) => {
     const a = pts[Math.max(0, i - 1)]; const b = pts[Math.min(pts.length - 1, i + 1)];
     const d = new THREE.Vector3(b.x - a.x, b.y - a.y, b.z - a.z).normalize();
@@ -61,7 +65,7 @@ export function tube(pts, sides, hexA, hexB) {
     const c = _c.setHex(hexA).lerp(new THREE.Color(hexB), i / Math.max(1, pts.length - 1));
     return { pts: Array.from({ length: sides }, (_, j) => { const t = (j / sides) * Math.PI * 2; return new THREE.Vector3(p.x, p.y, p.z).addScaledVector(u, Math.cos(t) * p.r).addScaledVector(v, Math.sin(t) * p.r); }), rgb: [c.r, c.g, c.b] };
   });
-  const put = (q, rgb) => { pos.push(q.x, q.y, q.z); col.push(...rgb); };
+  const put = (/** @type {import('three').Vector3} */ q, /** @type {number[]} */ rgb) => { pos.push(q.x, q.y, q.z); col.push(...rgb); };
   for (let i = 0; i + 1 < rings.length; i++) {
     const A = rings[i]; const B = rings[i + 1];
     for (let j = 0; j < sides; j++) {
@@ -78,10 +82,10 @@ export function tube(pts, sides, hexA, hexB) {
   return g;
 }
 
-const droop = (x, y, z, r, len, hex) => paint(placed(new THREE.ConeGeometry(r, len, 4), x, y - len / 2, z, { pitch: Math.PI }), hex);
+const droop = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number} */ r, /** @type {number} */ len, /** @type {number} */ hex) => paint(placed(new THREE.ConeGeometry(r, len, 4), x, y - len / 2, z, { pitch: Math.PI }), hex);
 
 // Stamp a stored geometry at a place (cloned, so the stored one stays at the origin), with an optional small tone shift per stamp.
-function stamp(g, x, y, z, /** @type {{ yaw?: number, s?: number, tone?: number }} */ { yaw = 0, s = 1, tone = 1 } = {}) {
+function stamp(/** @type {import('three').BufferGeometry} */ g, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {{ yaw?: number, s?: number, tone?: number }} */ { yaw = 0, s = 1, tone = 1 } = {}) {
   const c = g.clone();
   c.applyMatrix4(_m.compose(_p.set(x, y, z), _q.setFromEuler(_e.set(0, yaw, 0)), _s.set(s, s, s)));
   if (tone !== 1) { const a = c.attributes.color; for (let i = 0; i < a.count; i++) a.setXYZ(i, Math.min(1, a.getX(i) * tone), Math.min(1, a.getY(i) * tone), Math.min(1, a.getZ(i) * tone)); }
@@ -91,7 +95,7 @@ function stamp(g, x, y, z, /** @type {{ yaw?: number, s?: number, tone?: number 
 // ---- trees: four variants, each { wood, crown } at the origin, one metre of trunk base to a crown about 7 m up (scaled by the tree's own size) -------------------------------------
 const TREE_SEEDS = Object.freeze([0x74726531, 0x74726532, 0x74726533, 0x74726534]);
 const _trees = new Map();
-export function treeVariant(i) {
+export function treeVariant(/** @type {number} */ i) {
   if (_trees.has(i)) return _trees.get(i);
   const rng = mulberry32(TREE_SEEDS[i]);
   const lean = (rng() - 0.5) * 0.7; const leanZ = (rng() - 0.5) * 0.5;
@@ -133,7 +137,7 @@ export function treeVariant(i) {
 // The rim's trees: { x, z, s, yaw, v } (the same stream the plan's scatterRim gives; no new random draw touches it).
 export function rimTrees() { return P.scatterRim().map((t) => ({ x: t.x, z: t.z, s: t.s * 0.95, yaw: t.yaw, v: Math.floor(t.yaw * 3.1) % 4 })); }
 
-export function drawTrees(kit, M) {
+export function drawTrees(/** @type {Kit} */ kit, /** @type {Mats} */ M) {
   for (const t of rimTrees()) {
     const v = treeVariant(t.v);
     const tone = 0.92 + ((t.yaw * 13) % 1) * 0.16;
@@ -160,7 +164,7 @@ export function drawTrees(kit, M) {
 // ---- shrubs and ferns ---------------------------------------------------------------------------------------------------------------
 const BERRY = Object.freeze([0xc8383a, 0xf0e8f0, 0xe27a8e, 0x8a64c8, 0xf2c04a]);
 const _shrubs = new Map();
-export function shrubVariant(i) {
+export function shrubVariant(/** @type {number} */ i) {
   if (_shrubs.has(i)) return _shrubs.get(i);
   const rng = mulberry32(0x73687200 + i);
   const parts = [];
@@ -199,7 +203,7 @@ export function shrubSpots() {
   const sp = P.scatterFerns();
   return sp.map((f, i) => ({ x: f.x, z: f.z, s: f.s, yaw: (i * 2.399) % 6.28, v: i % 8, fern: i % 3 === 2 }));
 }
-export function drawShrubs(kit, M) {
+export function drawShrubs(/** @type {Kit} */ kit, /** @type {Mats} */ M) {
   for (const f of shrubSpots()) {
     if (f.fern) kit.put('leaves', M.leaves, stamp(fernGeo(), f.x, 0, f.z, { yaw: f.yaw, s: f.s * 1.3 }), { noCast: true });
     else kit.put('leaves', M.leaves, stamp(shrubVariant(f.v), f.x, 0, f.z, { yaw: f.yaw, s: f.s * 1.45, tone: 0.94 + ((f.yaw * 7) % 1) * 0.12 }), { noCast: true });
@@ -225,7 +229,7 @@ export function canopyLumps() {
   }
   return out;
 }
-export function drawCanopy(kit, M) {
+export function drawCanopy(/** @type {Kit} */ kit, /** @type {Mats} */ M) {
   const rng = mulberry32(0x63616e33);
   for (const l of canopyLumps()) {
     kit.put('leaves', M.leaves, lump(rng, l.x, l.y, l.z, l.rx, l.ry, l.rz, l.hex, l.tone, l.tilt, l.yaw), { noCast: true });
@@ -236,7 +240,7 @@ export function drawCanopy(kit, M) {
 // ---- the houses -------------------------------------------------------------------------------------------------------------------
 const SHUTTER = Object.freeze({ bakery: 0xe9843a, books: 0x4a78d8, crown: 0x8a64c8 });
 // Per-tile colour: each facet of an open frustum (6 vertices) gets its own tone.
-function tiles(g, hex, rng, spread) {
+function tiles(/** @type {import('three').BufferGeometry} */ g, /** @type {number} */ hex, /** @type {Rng} */ rng, /** @type {number} */ spread) {
   const n = g.attributes.position.count; const col = new Float32Array(n * 3);
   for (let i = 0; i < n; i += 6) {
     _c.setHex(hex).offsetHSL((rng() - 0.5) * 0.03, 0, (rng() - 0.5) * spread);
@@ -246,7 +250,7 @@ function tiles(g, hex, rng, spread) {
   return g;
 }
 // Roof rows over a cone (base radius R, height H, apex at yTop): `rows` stepped frusta, each row a little proud of the one above, a tone per tile.
-function roofRows(kit, M, rng, x, z, yBase, R, H, sides, yaw, hex, rows, spread) {
+function roofRows(/** @type {Kit} */ kit, /** @type {Mats} */ M, /** @type {Rng} */ rng, /** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ yBase, /** @type {number} */ R, /** @type {number} */ H, /** @type {number} */ sides, /** @type {number} */ yaw, /** @type {number} */ hex, /** @type {number} */ rows, /** @type {number} */ spread) {
   for (let i = 0; i < rows; i++) {
     const t0 = i / rows; const t1 = (i + 1) / rows;
     const rb = R * (1 - t0) + 0.07; const rt = R * (1 - t1) + 0.015;
@@ -259,11 +263,11 @@ function roofRows(kit, M, rng, x, z, yBase, R, H, sides, yaw, hex, rows, spread)
   }
 }
 // A flat panel placed in a yawed frame: (lx, ly, lz) are metres right / up / out of its centre c.
-function panel(kit, M, c, yaw, lx, ly, lz, w, h, d, hex, jitter = 0) {
+function panel(/** @type {Kit} */ kit, /** @type {Mats} */ M, /** @type {{ x: number, y: number, z: number }} */ c, /** @type {number} */ yaw, /** @type {number} */ lx, /** @type {number} */ ly, /** @type {number} */ lz, /** @type {number} */ w, /** @type {number} */ h, /** @type {number} */ d, /** @type {number} */ hex, jitter = 0) {
   const cs = Math.cos(yaw); const sn = Math.sin(yaw);
   kit.put('paint', M.paint, slab(c.x + lx * cs + lz * sn, c.y + ly, c.z - lx * sn + lz * cs, w, h, d, hex, { yaw, jitter }));
 }
-function windowDress(kit, M, c, yaw, shutter) {
+function windowDress(/** @type {Kit} */ kit, /** @type {Mats} */ M, /** @type {{ x: number, y: number, z: number }} */ c, /** @type {number} */ yaw, /** @type {number} */ shutter) {
   panel(kit, M, c, yaw, 0, 0.34, 0.03, 0.8, 0.07, 0.1, L.trunkDark);
   panel(kit, M, c, yaw, 0, -0.34, 0.03, 0.8, 0.07, 0.1, L.trunkDark);
   panel(kit, M, c, yaw, 0.34, 0, 0.03, 0.07, 0.75, 0.1, L.trunkDark);
@@ -274,7 +278,7 @@ function windowDress(kit, M, c, yaw, shutter) {
   panel(kit, M, c, yaw, 0.58, 0, 0.04, 0.26, 0.74, 0.05, shutter, 1);
   panel(kit, M, c, yaw, -0.58, 0, 0.04, 0.26, 0.74, 0.05, shutter, -1);
 }
-function doorDress(kit, M, x, y, z, hw, hh, front) {
+function doorDress(/** @type {Kit} */ kit, /** @type {Mats} */ M, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number} */ hw, /** @type {number} */ hh, /** @type {number} */ front) {
   const c = { x, y, z };
   panel(kit, M, c, 0, -hw - 0.05, 0, front, 0.1, hh + 0.1, 0.1, L.plank);
   panel(kit, M, c, 0, hw + 0.05, 0, front, 0.1, hh + 0.1, 0.1, L.plank);
@@ -282,16 +286,16 @@ function doorDress(kit, M, x, y, z, hw, hh, front) {
   panel(kit, M, c, 0, 0, -hh / 2 + 0.05, front + 0.14, hw * 2 + 0.35, 0.1, 0.3, 0x8a8a80); // the stone step
   kit.put('paint', M.paint, paint(placed(new THREE.OctahedronGeometry(0.045, 0), x + hw * 0.7, y, z + front + 0.06), L.bell));
 }
-function moss(kit, M, rng, x, y, z, r) {
+function moss(/** @type {Kit} */ kit, /** @type {Mats} */ M, /** @type {Rng} */ rng, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number} */ r) {
   kit.put('leaves', M.leaves, lump(rng, x, y, z, r, r * 0.45, r, 0x6f9a44, rng()), { noCast: true });
 }
 
-export function drawHouses(kit, M) {
+export function drawHouses(/** @type {Kit} */ kit, /** @type {Mats} */ M) {
   const rng = mulberry32(0x686f7573); // 'hous'
   for (const k of P.DECKS) {
     const h = k.hut; if (!h) continue;
     const y = k.y;
-    const hue = SHUTTER[k.id] ?? SHUTTER.books;
+    const hue = /** @type {Record<string, number>} */ (SHUTTER)[k.id] ?? SHUTTER.books;
     if (h.roof === 'bell') {
       const hw = h.r * 0.95; const fz = h.z + hw;
       roofRows(kit, M, rng, h.x, h.z, y + h.h, h.r * 1.6, 1.8, 4, Math.PI / 4, L.shingle, 7, 0.16);
@@ -330,7 +334,7 @@ export function drawHouses(kit, M) {
   }
 }
 
-export function drawNature(kit, M) {
+export function drawNature(/** @type {Kit} */ kit, /** @type {Mats} */ M) {
   drawTrees(kit, M);
   drawShrubs(kit, M);
   drawCanopy(kit, M);

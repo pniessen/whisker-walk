@@ -26,13 +26,15 @@
 // walk with the door home (step 4, `openDoor`) each leaf is its own mesh on a
 // pivot at its hinge, the section mesh's child, so house life can swing it.
 
+// The furniture is drawn in housefurniture.js (on the Piece of housepiece.js) and the finds' moving parts in
+// housefindparts.js; both draw with this file's kit, and this file imports neither (no import cycle).
+
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { hash01 } from './builder.js';
+/** @typedef {{ openDoor: boolean, deco: Kit, doorLeaf?: unknown, leafKit?: Kit, hingeU: number }} DoorMeta */ /** @typedef {{ kind: string, sign: number, room?: string, cell: number }} Side */ /** @typedef {import('../types/houseparts.js').Section} Section */ /** @typedef {import('../types/houseparts.js').Room} Room */ /** @typedef {import('../types/houseparts.js').Stair} Stair */ /** @typedef {import('../types/houseparts.js').Hole} Hole */ /** @typedef {import('../types/houseparts.js').Fixture} Fixture */ /** @typedef {import('../types/houseparts.js').WallFrame} WallFrame */ import { hash01 } from './builder.js';
 import { litMaterial } from '../render/materials.js';
-import { ST } from './housestages.js'; // the wing's furniture builders arrive with the lazy wing stage (housestagewing.js)
 import {
-  WALL_T, WALL_H, LAWN_Y, DOOR_H, SECRET_BOOKCASE,
+  WALL_T, WALL_H, LAWN_Y, DOOR_H,
   houseSections, roomAt, stairAt, activePlan,
 } from './houseplan.js';
 import { STACK_GAP, STACK_SLAB } from './houseplanextras.js';
@@ -40,9 +42,9 @@ import { STACK_GAP, STACK_SLAB } from './houseplanextras.js';
 const freeze = Object.freeze;
 const EPS = 1e-9;
 // The plan being built (houseplan.js withPlan): the Old House unless a build says otherwise.
-const levelY = (id) => activePlan().levels.find((l) => l.id === id).y;
-const roomById = (id) => activePlan().rooms.find((r) => r.id === id);
-const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
+export const levelY = (/** @type {string} */ id) => activePlan().levels.find((/** @type {{ id: string, y: number }} */ l) => l.id === id).y;
+const roomById = (/** @type {string} */ id) => activePlan().rooms.find((/** @type {Room} */ r) => r.id === id);
+const clamp01 = (/** @type {number} */ v) => (v < 0 ? 0 : v > 1 ? 1 : v);
 
 // The atlas: houseatlas.js (the painter, the shared material, cellUV); re-exported here.
 export * from './houseatlas.js';
@@ -57,7 +59,7 @@ const BRICK_TILE_BIG = freeze([1.8, 1.2]);
 const WOOD_TILE = freeze([1.0, 1.0]);
 const STONE_TILE = freeze([1.2, 1.2]);
 const PLASTER_TILE = freeze([1.0, 1.0]);
-const tileOf = (cell) => (activePlan().look?.tile?.(cell) ?? (cell === C.brick ? BRICK_TILE : cell === C.stone || cell === C.slate ? STONE_TILE
+const tileOf = (/** @type {number} */ cell) => (activePlan().look?.tile?.(cell) ?? (cell === C.brick ? BRICK_TILE : cell === C.stone || cell === C.slate ? STONE_TILE
   : cell === C.oak || cell === C.pine || cell === C.atticBoards ? WOOD_TILE : cell === C.plaster ? PLASTER_TILE : PAPER_TILE));
 
 // ---------------------------------------------------------------------------
@@ -66,15 +68,15 @@ const tileOf = (cell) => (activePlan().look?.tile?.(cell) ?? (cell === C.brick ?
 
 class Kit {
   constructor() {
-    this.pos = [];
-    this.nor = [];
-    this.uv = [];
-    this.index = [];
+    this.pos = /** @type {number[]} */ ([]);
+    this.nor = /** @type {number[]} */ ([]);
+    this.uv = /** @type {number[]} */ ([]);
+    this.index = /** @type {number[]} */ ([]);
   }
 
   // pts: convex polygon of [x, y, z]; uvs: [u, v] per point; n: the outward normal
   // (null: the polygon's own, turned to face up).
-  fan(pts, uvs, n = /** @type {readonly number[] | null} */ (null)) {
+  fan(/** @type {number[][]} */ pts, /** @type {number[][]} */ uvs, n = /** @type {readonly number[] | null} */ (null)) {
     let nx = 0, ny = 0, nz = 0;
     for (let i = 0; i < pts.length; i++) {
       const a = pts[i];
@@ -87,7 +89,7 @@ class Kit {
     if (len < 1e-8) return;
     let want = n;
     if (!want) want = ny >= 0 ? [nx / len, ny / len, nz / len] : [-nx / len, -ny / len, -nz / len];
-    const order = pts.map((_, i) => i);
+    const order = pts.map((/** @type {unknown} */ _, /** @type {number} */ i) => i);
     if (nx * want[0] + ny * want[1] + nz * want[2] < 0) order.reverse();
     const base = this.pos.length / 3;
     for (const i of order) {
@@ -116,7 +118,7 @@ export function partsKit() {
 }
 
 // Sutherland-Hodgman against one line of a 2D polygon: keep coordinate k >= v (above) or <= v.
-function clip(poly, k, v, above) {
+function clip(/** @type {number[][]} */ poly, /** @type {number} */ k, /** @type {number} */ v, /** @type {boolean} */ above) {
   const out = [];
   for (let i = 0; i < poly.length; i++) {
     const a = poly[i];
@@ -131,18 +133,18 @@ function clip(poly, k, v, above) {
   }
   return out;
 }
-const area2 = (p) => { let s = 0; for (let i = 0; i < p.length; i++) { const a = p[i], b = p[(i + 1) % p.length]; s += a[0] * b[1] - b[0] * a[1]; } return Math.abs(s) / 2; };
+const area2 = (/** @type {number[][]} */ p) => { let s = 0; for (let i = 0; i < p.length; i++) { const a = p[i], b = p[(i + 1) % p.length]; s += a[0] * b[1] - b[0] * a[1]; } return Math.abs(s) / 2; };
 
 // An axis-aligned plane: axis 'x' (S = z, T = y), 'z' (S = x, T = y) or 'y' (S = x, T = z).
-const toWorld = (axis, at, S, T) => (axis === 'x' ? [at, T, S] : axis === 'z' ? [S, T, at] : [S, at, T]);
-const AXIS_N = { x: [1, 0, 0], y: [0, 1, 0], z: [0, 0, 1] };
+export const toWorld = (/** @type {string} */ axis, /** @type {number} */ at, /** @type {number} */ S, /** @type {number} */ T) => (axis === 'x' ? [at, T, S] : axis === 'z' ? [S, T, at] : [S, at, T]);
+export const AXIS_N = { x: [1, 0, 0], y: [0, 1, 0], z: [0, 0, 1] };
 
 // A convex polygon (in S, T) on an axis plane, facing `sign`. With `tile` ([s, t]
 // in metres) it is cut on a world-aligned grid and each piece shows its share of
 // the cell, so patterns run on across faces; without it the cell is stretched once
 // over the polygon's bounds.
-export function kitFace(kit, axis, at, sign, poly, cell, tile = /** @type {readonly number[] | null} */ (null)) {
-  const n = AXIS_N[axis].map((v) => v * sign);
+export function kitFace(/** @type {Kit} */ kit, /** @type {string} */ axis, /** @type {number} */ at, /** @type {number} */ sign, /** @type {number[][]} */ poly, /** @type {number} */ cell, tile = /** @type {readonly number[] | null} */ (null)) {
+  const n = AXIS_N[/** @type {"x" | "y" | "z"} */ (axis)].map((/** @type {number} */ v) => v * sign);
   let s0 = Infinity, s1 = -Infinity, t0 = Infinity, t1 = -Infinity;
   for (const [s, t] of poly) { s0 = Math.min(s0, s); s1 = Math.max(s1, s); t0 = Math.min(t0, t); t1 = Math.max(t1, t); }
   if (s1 - s0 < 1e-7 || t1 - t0 < 1e-7) return;
@@ -164,11 +166,11 @@ export function kitFace(kit, axis, at, sign, poly, cell, tile = /** @type {reado
   }
 }
 
-const rect = (s0, s1, t0, t1) => [[s0, t0], [s1, t0], [s1, t1], [s0, t1]];
+export const rect = (/** @type {number} */ s0, /** @type {number} */ s1, /** @type {number} */ t0, /** @type {number} */ t1) => [[s0, t0], [s1, t0], [s1, t1], [s0, t1]];
 
 // An axis-aligned box; `skip` names faces left out ('x-', 'x+', 'y-', 'y+', 'z-', 'z+').
-export function kitBox(kit, x0, x1, y0, y1, z0, z1, cell, { tile = null, skip = null } = /** @type {any} */ ({})) {
-  const no = (f) => skip && skip.includes(f);
+export function kitBox(/** @type {Kit} */ kit, /** @type {number} */ x0, /** @type {number} */ x1, /** @type {number} */ y0, /** @type {number} */ y1, /** @type {number} */ z0, /** @type {number} */ z1, /** @type {number} */ cell, { tile = null, skip = null } = /** @type {any} */ ({})) {
+  const no = (/** @type {string} */ f) => skip && skip.includes(f);
   if (!no('x-')) kitFace(kit, 'x', x0, -1, rect(z0, z1, y0, y1), cell, tile);
   if (!no('x+')) kitFace(kit, 'x', x1, 1, rect(z0, z1, y0, y1), cell, tile);
   if (!no('z-')) kitFace(kit, 'z', z0, -1, rect(x0, x1, y0, y1), cell, tile);
@@ -177,14 +179,14 @@ export function kitBox(kit, x0, x1, y0, y1, z0, z1, cell, { tile = null, skip = 
   if (!no('y+')) kitFace(kit, 'y', y1, 1, rect(x0, x1, z0, z1), cell, tile);
 }
 
-function finish(mesh, /** @type {{ cast?: boolean }} */ { cast = true } = {}) {
+function finish(/** @type {THREE.Mesh} */ mesh, /** @type {{ cast?: boolean }} */ { cast = true } = {}) {
   mesh.castShadow = cast;
   mesh.receiveShadow = true;
   if (!cast) mesh.userData.noCast = true;
   return mesh;
 }
 
-export function kitMesh(kit, material, name, opts) {
+export function kitMesh(/** @type {Kit} */ kit, /** @type {THREE.Material} */ material, /** @type {string} */ name, opts = /** @type {{ cast?: boolean } | undefined} */ (undefined)) {
   const m = finish(new THREE.Mesh(kit.geometry(), material), opts);
   m.name = name;
   return m;
@@ -196,7 +198,7 @@ export function kitMesh(kit, material, name, opts) {
 
 // A section in its own terms: u runs along it (world x or z), v across it (the
 // other one, from its centreline), y is world height.
-function wallFrame(s) {
+function wallFrame(/** @type {Section} */ s) {
   const run = Math.abs(s.z1 - s.z0) < EPS ? 'x' : 'z';
   const fixed = run === 'x' ? s.z0 : s.x0;
   const lo = run === 'x' ? Math.min(s.x0, s.x1) : Math.min(s.z0, s.z1);
@@ -204,38 +206,38 @@ function wallFrame(s) {
   const across = run === 'x' ? 'z' : 'x';
   return {
     run, across, fixed, lo, hi,
-    pt: (u, y, v) => (run === 'x' ? [u, y, fixed + v] : [fixed + v, y, u]),
-    normal: (sign) => (run === 'x' ? [0, 0, sign] : [sign, 0, 0]),
+    pt: (/** @type {number} */ u, /** @type {number} */ y, /** @type {number} */ v) => (run === 'x' ? [u, y, fixed + v] : [fixed + v, y, u]),
+    normal: (/** @type {number} */ sign) => (run === 'x' ? [0, 0, sign] : [sign, 0, 0]),
   };
 }
 
 // A face of the wall's long side at v = off.
-function longFace(kit, W, off, sign, poly, cell, tile) {
+function longFace(/** @type {Kit} */ kit, /** @type {WallFrame} */ W, /** @type {number} */ off, /** @type {number} */ sign, /** @type {number[][]} */ poly, /** @type {number} */ cell, /** @type {readonly number[] | null} */ tile) {
   kitFace(kit, W.across, W.fixed + off, sign, poly, cell, tile);
 }
 // An end face at u, across [v0, v1], [y0, y1].
-function endFace(kit, W, u, sign, v0, v1, y0, y1, cell, tile = /** @type {readonly number[] | null} */ (null)) {
+function endFace(/** @type {Kit} */ kit, /** @type {WallFrame} */ W, /** @type {number} */ u, /** @type {number} */ sign, /** @type {number} */ v0, /** @type {number} */ v1, /** @type {number} */ y0, /** @type {number} */ y1, /** @type {number} */ cell, tile = /** @type {readonly number[] | null} */ (null)) {
   kitFace(kit, W.run, u, sign, rect(W.fixed + v0, W.fixed + v1, y0, y1), cell, tile);
 }
 // A flat (horizontal) face at y over [u0, u1] x [v0, v1].
-function flatFace(kit, W, y, sign, u0, u1, v0, v1, cell, tile = /** @type {readonly number[] | null} */ (null)) {
+function flatFace(/** @type {Kit} */ kit, /** @type {WallFrame} */ W, /** @type {number} */ y, /** @type {number} */ sign, /** @type {number} */ u0, /** @type {number} */ u1, /** @type {number} */ v0, /** @type {number} */ v1, /** @type {number} */ cell, tile = /** @type {readonly number[] | null} */ (null)) {
   const poly = W.run === 'x' ? rect(u0, u1, W.fixed + v0, W.fixed + v1) : rect(W.fixed + v0, W.fixed + v1, u0, u1);
   kitFace(kit, 'y', y, sign, poly, cell, tile);
 }
 // A box in wall terms; skip uses 'u-', 'u+', 'v-', 'v+', 'y-', 'y+'.
-function wallBox(kit, W, u0, u1, y0, y1, v0, v1, cell, { tile = null, skip = [] } = /** @type {any} */ ({})) {
+function wallBox(/** @type {Kit} */ kit, /** @type {WallFrame} */ W, /** @type {number} */ u0, /** @type {number} */ u1, /** @type {number} */ y0, /** @type {number} */ y1, /** @type {number} */ v0, /** @type {number} */ v1, /** @type {number} */ cell, { tile = null, skip = [] } = /** @type {any} */ ({})) {
   const map = { 'u-': `${W.run}-`, 'u+': `${W.run}+`, 'v-': `${W.across}-`, 'v+': `${W.across}+`, 'y-': 'y-', 'y+': 'y+' };
-  const sk = skip.map((f) => map[f]);
+  const sk = skip.map((/** @type {string} */ f) => map[/** @type {keyof typeof map} */ (f)]);
   if (W.run === 'x') kitBox(kit, u0, u1, y0, y1, W.fixed + v0, W.fixed + v1, cell, { tile, skip: sk });
   else kitBox(kit, W.fixed + v0, W.fixed + v1, y0, y1, u0, u1, cell, { tile, skip: sk });
 }
 
 // How far the section reaches along its run once its ends meet the walls across them.
-function wallSpan(s, sections) {
+function wallSpan(/** @type {Section} */ s, /** @type {Section[]} */ sections) {
   const W = wallFrame(s);
   let { lo, hi } = W;
   if (s.kind === 'lintel') return [lo, hi];
-  const meet = (u) => {
+  const meet = (/** @type {number} */ u) => {
     const [px, , pz] = W.pt(u, 0, 0);
     let perp = false;
     let coll = false;
@@ -267,21 +269,21 @@ function wallSpan(s, sections) {
 
 // What a side of the section faces: a room (its wallpaper), a stairwell, or outside (brick).
 const STAIR_PAPER = freeze({ main: 'hall', back: 'attic', cellar: 'cellar', wing: 'livingroom', wonderstair: 'wonder' });
-function sideOf(s, W, sign) {
+function sideOf(/** @type {Section} */ s, /** @type {WallFrame} */ W, /** @type {number} */ sign) {
   const look = activePlan().look ?? null; // a plan with its own look (the private edition) names its cells
   const [px, , pz] = W.pt((W.lo + W.hi) / 2, 0, sign * 0.5);
   if (s.kind === 'stair') {
-    if (stairAt(px, pz) === s.owner) return { kind: 'stair', cell: look ? look.stairWall(s.owner) : C[STAIR_PAPER[s.owner] ?? 'plaster'] };
+    if (stairAt(px, pz) === s.owner) return { kind: 'stair', cell: look ? look.stairWall(s.owner) : C[STAIR_PAPER[/** @type {keyof typeof STAIR_PAPER} */ (s.owner)] ?? 'plaster'] };
     return { kind: 'out', cell: look ? look.outside : C.brick };
   }
-  const r = activePlan().stack ? activePlan().rooms.find((q) => q.level === s.level && px >= q.minX && px <= q.maxX && pz >= q.minZ && pz <= q.maxZ)?.id ?? null : roomAt(px, pz); // a stacked plan: the room on the section's own level
+  const r = activePlan().stack ? activePlan().rooms.find((/** @type {Room} */ q) => q.level === s.level && px >= q.minX && px <= q.maxX && pz >= q.minZ && pz <= q.maxZ)?.id ?? null : roomAt(px, pz); // a stacked plan: the room on the section's own level
   if (r && roomById(r).level === s.level) return { kind: 'room', room: r, cell: look ? look.wall(r, s.owner) : C[r] }; // (a plan's look may tell a room's own walls from another's that face it)
   return { kind: 'out', cell: look ? (look.outsideOf?.(s.owner) ?? look.outside) : C.brick }; // a plan may dress a room's own outside (a deck's rail)
 }
 
 // Interval arithmetic on [a, b] pairs.
-function subtract(spans, cuts) {
-  let out = spans.map((p) => [p[0], p[1]]);
+function subtract(/** @type {number[][]} */ spans, /** @type {number[][]} */ cuts) {
+  let out = spans.map((/** @type {number[]} */ p) => [p[0], p[1]]);
   for (const [c0, c1] of cuts) {
     const next = [];
     for (const [a, b] of out) {
@@ -305,7 +307,7 @@ const WAIN_TILE = freeze([0.8, 6]);
 const WAIN_TILES = freeze({ kitchen: freeze([0.8, 0.8]), bath: freeze([0.8, 0.8]) }); // tiles have rows, so they keep their height phase (the kitchen floor is 0) // the boards run floor to rail, so only their width repeats
 
 // The section's holes: its window and its leaf of the front door.
-function wallHoles(s, W) {
+function wallHoles(/** @type {Section} */ s, /** @type {WallFrame} */ W) {
   const out = [];
   const w = s.window;
   if (w) {
@@ -328,8 +330,8 @@ function wallHoles(s, W) {
 // would stand in a piece of furniture or a lamp, or reach past its section's solid wall.
 // ---------------------------------------------------------------------------
 
-const D = (room, side, at, y, kind, w = 0, h = 0, look = /** @type {string | null} */ (null)) => freeze({ room, side, at, y, kind, w, h, look });
-const SIDE_LINE = freeze({ n: (r) => r.minZ, s: (r) => r.maxZ, w: (r) => r.minX, e: (r) => r.maxX });
+const D = (/** @type {string} */ room, /** @type {string} */ side, /** @type {number} */ at, /** @type {number} */ y, /** @type {string} */ kind, w = 0, h = 0, look = /** @type {string | null} */ (null)) => freeze({ room, side, at, y, kind, w, h, look });
+const SIDE_LINE = freeze({ n: (/** @type {Room} */ r) => r.minZ, s: (/** @type {Room} */ r) => r.maxZ, w: (/** @type {Room} */ r) => r.minX, e: (/** @type {Room} */ r) => r.maxX });
 const SIDE_G = freeze({ n: 1, s: -1, w: 1, e: -1 });
 export const HOUSE_DECOR = freeze([
   // the hall
@@ -393,8 +395,8 @@ export const HOUSE_DECOR = freeze([
 export function houseSconceSpots() {
   return HOUSE_DECOR.filter((d) => d.kind === 'sconce').map((d) => {
     const r = roomById(d.room);
-    const line = SIDE_LINE[d.side](r);
-    const g = SIDE_G[d.side];
+    const line = SIDE_LINE[/** @type {keyof typeof SIDE_LINE} */ (d.side)](r);
+    const g = SIDE_G[/** @type {keyof typeof SIDE_G} */ (d.side)];
     const along = d.side === 'n' || d.side === 's';
     const off = line + g * (WALL_T / 2 + 0.1);
     return { level: r.level, x: along ? d.at : off, y: levelY(r.level) + d.y + 0.12, z: along ? off : d.at, nx: along ? 0 : g, nz: along ? g : 0 };
@@ -405,7 +407,7 @@ const CLEARS = new WeakMap(); // plan -> its furniture's boxes
 function clearBoxes() {
   const plan = activePlan();
   if (CLEARS.has(plan)) return CLEARS.get(plan);
-  const CLEAR = [];
+  const CLEAR = /** @type {{ x0: number, x1: number, z0: number, z1: number, y0: number, y1: number }[]} */ ([]);
   CLEARS.set(plan, CLEAR);
   for (const f of activePlan().furniture) {
     if (!(f.r > 0 || f.ledge)) continue;
@@ -423,35 +425,35 @@ function clearBoxes() {
 }
 
 // A picture drawn once on a wall face: its top at the top of the cell, right as the viewer sees it.
-function artFace(kit, W, g, u0, u1, ya, yb, v, cell) {
+function artFace(/** @type {Kit} */ kit, /** @type {WallFrame} */ W, /** @type {number} */ g, /** @type {number} */ u0, /** @type {number} */ u1, /** @type {number} */ ya, /** @type {number} */ yb, /** @type {number} */ v, /** @type {number} */ cell) {
   const right = W.run === 'x' ? g : -g;
   const pts = [[u0, ya], [u1, ya], [u1, yb], [u0, yb]];
   kit.fan(pts.map(([u, y]) => W.pt(u, y, v)), pts.map(([u, y]) => cellUV(cell, right > 0 ? (u - u0) / (u1 - u0) : (u1 - u) / (u1 - u0), 1 - (y - ya) / (yb - ya))), W.normal(g));
 }
 
-function wallDressing(kit, W, s, side, [a, b], y0, y1, holes) {
-  const room = roomById(side.room);
+function wallDressing(/** @type {Kit} */ kit, /** @type {WallFrame} */ W, /** @type {Section} */ s, /** @type {Side} */ side, /** @type {number[]} */ [a, b], /** @type {number} */ y0, /** @type {number} */ y1, /** @type {Hole[]} */ holes) {
+  const room = roomById(/** @type {string} */ (side.room));
   const g = side.sign;
   const h = WALL_T / 2;
   const back = g > 0 ? 'v-' : 'v+';
-  const vs = (d0, d1) => (g > 0 ? [g * h + d0, g * h + d1] : [g * h - d1, g * h - d0]);
-  const box = (u0, u1, ya, yb, d0, d1, cell) => { const [va, vb] = vs(d0, d1); wallBox(kit, W, u0, u1, y0 + ya, y0 + yb, va, vb, cell, { skip: [back, 'y-'] }); };
+  const vs = (/** @type {number} */ d0, /** @type {number} */ d1) => (g > 0 ? [g * h + d0, g * h + d1] : [g * h - d1, g * h - d0]);
+  const box = (/** @type {number} */ u0, /** @type {number} */ u1, /** @type {number} */ ya, /** @type {number} */ yb, /** @type {number} */ d0, /** @type {number} */ d1, /** @type {number} */ cell) => { const [va, vb] = vs(d0, d1); wallBox(kit, W, u0, u1, y0 + ya, y0 + yb, va, vb, cell, { skip: [back, 'y-'] }); };
   // the cornice and a fine moulding under it, round the top of every room's wall
   const [ca, cb] = vs(0, 0.045);
   wallBox(kit, W, a, b, y1 - 0.12, y1, ca, cb, C.plaster, { skip: [back] });
   const base = levelY(room.level);
-  const free = (u0, u1, ya, yb, depth) => {
+  const free = (/** @type {number} */ u0, /** @type {number} */ u1, /** @type {number} */ ya, /** @type {number} */ yb, /** @type {number} */ depth) => {
     if (u0 < a + 0.02 || u1 > b - 0.02) return false;
     const [va, vb] = vs(0, depth);
     const p = W.pt(u0, 0, va);
     const q = W.pt(u1, 0, vb);
     const x0 = Math.min(p[0], q[0]) - 0.03, x1 = Math.max(p[0], q[0]) + 0.03;
     const z0 = Math.min(p[2], q[2]) - 0.03, z1 = Math.max(p[2], q[2]) + 0.03;
-    return !clearBoxes().some((f) => f.x0 < x1 && f.x1 > x0 && f.z0 < z1 && f.z1 > z0 && f.y0 < base + yb && f.y1 > base + ya);
+    return !clearBoxes().some((/** @type {{ x0: number, x1: number, z0: number, z1: number, y0: number, y1: number }} */ f) => f.x0 < x1 && f.x1 > x0 && f.z0 < z1 && f.z1 > z0 && f.y0 < base + yb && f.y1 > base + ya);
   };
   for (const d of HOUSE_DECOR) {
-    if (d.room !== room.id || SIDE_G[d.side] !== g || (W.run === 'x') !== (d.side === 'n' || d.side === 's')) continue;
-    if (Math.abs(W.fixed - SIDE_LINE[d.side](room)) > EPS || (d.kind !== 'bunting' && (d.at < a || d.at > b))) continue;
+    if (d.room !== room.id || SIDE_G[/** @type {keyof typeof SIDE_G} */ (d.side)] !== g || (W.run === 'x') !== (d.side === 'n' || d.side === 's')) continue;
+    if (Math.abs(W.fixed - SIDE_LINE[/** @type {keyof typeof SIDE_LINE} */ (d.side)](room)) > EPS || (d.kind !== 'bunting' && (d.at < a || d.at > b))) continue;
     const u = d.at;
     if (d.kind === 'frame' || d.kind === 'mirror') {
       const u0 = u - d.w / 2, u1 = u + d.w / 2, ya = d.y - d.h / 2, yb = d.y + d.h / 2;
@@ -471,7 +473,7 @@ function wallDressing(kit, W, s, side, [a, b], y0, y1, holes) {
       box(u - 0.025, u + 0.025, d.y + 0.02, d.y + 0.1, 0.07, 0.12, C.plaster);
       box(u - 0.018, u + 0.018, d.y + 0.1, d.y + 0.16, 0.078, 0.112, C.flame);
     } else if (d.kind === 'curtains') {
-      const o = holes.find((q) => q.kind === 'window' && Math.abs((q.u0 + q.u1) / 2 - u) < 1e-6);
+      const o = holes.find((/** @type {Hole} */ q) => q.kind === 'window' && Math.abs((q.u0 + q.u1) / 2 - u) < 1e-6);
       if (!o) continue;
       const bot = d.y || 0.05;
       const top = o.y1 - y0 + 0.2;
@@ -522,7 +524,7 @@ function wallDressing(kit, W, s, side, [a, b], y0, y1, holes) {
   }
 }
 
-function flatWall(kit, s, sections, meta) {
+function flatWall(/** @type {Kit} */ kit, /** @type {Section} */ s, /** @type {Section[]} */ sections, /** @type {DoorMeta} */ meta) {
   const plain = !!activePlan().look; // a plan with its own look has no old-house dado, cornice or pictures
   const W = wallFrame(s);
   const [a, b] = wallSpan(s, sections);
@@ -536,7 +538,7 @@ function flatWall(kit, s, sections, meta) {
   const cuts = [a, b];
   for (const o of holes) for (const u of [o.u0, o.u1]) if (u > a + EPS && u < b - EPS && !cuts.some((c) => Math.abs(c - u) < EPS)) cuts.push(u);
   cuts.sort((p, q) => p - q);
-  const cols = [];
+  const cols = /** @type {{ c0: number, c1: number, solid: number[][] }[]} */ ([]);
   for (let i = 0; i + 1 < cuts.length; i++) {
     const c0 = cuts[i];
     const c1 = cuts[i + 1];
@@ -547,17 +549,17 @@ function flatWall(kit, s, sections, meta) {
     const { c0, c1 } = col;
     for (const [ya, yb] of col.solid) {
       for (const side of sides) {
-        const wain = side.kind === 'room' ? (plain ? (activePlan().look?.wain?.(side.room) ?? null) : WAIN[side.room]) : null;
+        const wain = side.kind === 'room' ? (plain ? (activePlan().look?.wain?.(side.room) ?? null) : WAIN[/** @type {keyof typeof WAIN} */ (side.room)]) : null;
         const yd = y0 + DADO_Y;
         if (wain && ya < yd - EPS) { // the wainscot below the dado rail, boards that need no height phase
-          longFace(kit, W, side.sign * h, side.sign, rect(c0, c1, ya, Math.min(yb, yd)), C[wain], WAIN_TILES[side.room] ?? WAIN_TILE);
+          longFace(kit, W, side.sign * h, side.sign, rect(c0, c1, ya, Math.min(yb, yd)), C[wain], WAIN_TILES[/** @type {keyof typeof WAIN_TILES} */ (side.room)] ?? WAIN_TILE);
           if (yb > yd + EPS) longFace(kit, W, side.sign * h, side.sign, rect(c0, c1, yd, yb), side.cell, tileOf(side.cell));
         } else longFace(kit, W, side.sign * h, side.sign, rect(c0, c1, ya, yb), side.cell, tileOf(side.cell));
       }
       if (yb >= y1 - EPS) flatFace(kit, W, yb, 1, c0, c1, -h, h, C.darkWood, WOOD_TILE); // the cap, seen when zoomed out
       else flatFace(kit, W, yb, 1, c0, c1, -h, h, C.plaster); // a sill's reveal
       if (ya > y0 + EPS || s.kind === 'lintel') flatFace(kit, W, ya, -1, c0, c1, -h, h, C.plaster); // a head's soffit
-      for (const [u, sign, nb] of [[c0, -1, cols[i - 1]], [c1, 1, cols[i + 1]]]) {
+      for (const [u, sign, nb] of /** @type {[number, number, typeof cols[number] | undefined][]} */ ([[c0, -1, cols[i - 1]], [c1, 1, cols[i + 1]]])) {
         for (const [ea, eb] of subtract([[ya, yb]], nb ? nb.solid : [])) endFace(kit, W, u, sign, -h, h, ea, eb, C.plaster, PLASTER_TILE);
       }
     }
@@ -575,7 +577,7 @@ function flatWall(kit, s, sections, meta) {
       }
       const back = side.sign > 0 ? 'v-' : 'v+';
       const v0 = side.sign * h;
-      const vs = (d) => (side.sign > 0 ? [v0, v0 + d] : [v0 - d, v0]);
+      const vs = (/** @type {number} */ d) => (side.sign > 0 ? [v0, v0 + d] : [v0 - d, v0]);
       const floorHoles = holes.filter((o) => o.y0 <= y0 + EPS).map((o) => [o.u0, o.u1]);
       for (const [u0, u1] of subtract([[sa, sb]], floorHoles)) {
         const [va, vb] = vs(0.02);
@@ -600,10 +602,10 @@ function flatWall(kit, s, sections, meta) {
 
 // A glass wall's pane: a thin dark frame round it and one mullion down the middle of a wide one, nothing
 // else (a floor-to-ceiling pane has no sill, no architrave). Eight boxes at most.
-function glassDressing(kit, W, o) {
+function glassDressing(/** @type {Kit} */ kit, /** @type {WallFrame} */ W, /** @type {Hole} */ o) {
   const { u0, u1, y0, y1 } = o;
   const fw = 0.05;
-  const frame = (a0, a1, b0, b1, d) => wallBox(kit, W, a0, a1, b0, b1, -d, d, C.darkWood);
+  const frame = (/** @type {number} */ a0, /** @type {number} */ a1, /** @type {number} */ b0, /** @type {number} */ b1, /** @type {number} */ d) => wallBox(kit, W, a0, a1, b0, b1, -d, d, C.darkWood);
   frame(u0, u0 + fw, y0, y1, 0.06);
   frame(u1 - fw, u1, y0, y1, 0.06);
   frame(u0 + fw, u1 - fw, y1 - fw, y1, 0.06);
@@ -611,13 +613,13 @@ function glassDressing(kit, W, o) {
 }
 
 // A sash window's white frame and glazing bars, its architrave and sill inside, stone sill outside.
-function windowDressing(kit, W, o, sides) {
+function windowDressing(/** @type {Kit} */ kit, /** @type {WallFrame} */ W, /** @type {Hole} */ o, /** @type {Side[]} */ sides) {
   const h = WALL_T / 2;
   const { u0, u1, y0, y1 } = o;
   const um = (u0 + u1) / 2;
   const ym = (y0 + y1) / 2;
   const fw = FRAME_W;
-  const frame = (a0, a1, b0, b1, d) => wallBox(kit, W, a0, a1, b0, b1, -d, d, C.plaster);
+  const frame = (/** @type {number} */ a0, /** @type {number} */ a1, /** @type {number} */ b0, /** @type {number} */ b1, /** @type {number} */ d) => wallBox(kit, W, a0, a1, b0, b1, -d, d, C.plaster);
   frame(u0, u0 + fw, y0, y1, 0.04);
   frame(u1 - fw, u1, y0, y1, 0.04);
   frame(u0 + fw, u1 - fw, y1 - fw, y1, 0.04);
@@ -626,14 +628,14 @@ function windowDressing(kit, W, o, sides) {
   frame(u0 + fw, u1 - fw, ym - 0.015, ym + 0.015, 0.025);
   for (const side of sides) {
     const g = side.sign;
-    const vv = (d0, d1) => (g > 0 ? [d0, d1] : [-d1, -d0]);
+    const vv = (/** @type {number} */ d0, /** @type {number} */ d1) => (g > 0 ? [d0, d1] : [-d1, -d0]);
     if (side.kind === 'out') {
       const [va, vb] = vv(0.04, h + 0.06);
       wallBox(kit, W, u0 - 0.08, u1 + 0.08, y0 - 0.07, y0, va, vb, C.stone);
       continue;
     }
     const [aa, ab] = vv(h, h + 0.02);
-    const arch = (a0, a1, b0, b1) => wallBox(kit, W, a0, a1, b0, b1, aa, ab, C.lightWood, { skip: [g > 0 ? 'v-' : 'v+'] });
+    const arch = (/** @type {number} */ a0, /** @type {number} */ a1, /** @type {number} */ b0, /** @type {number} */ b1) => wallBox(kit, W, a0, a1, b0, b1, aa, ab, C.lightWood, { skip: [g > 0 ? 'v-' : 'v+'] });
     arch(u0 - ARCH_W, u0, y0 - 0.02, y1 + ARCH_W);
     arch(u1, u1 + ARCH_W, y0 - 0.02, y1 + ARCH_W);
     arch(u0, u1, y1, y1 + ARCH_W);
@@ -644,15 +646,15 @@ function windowDressing(kit, W, o, sides) {
 
 // The attic's round window: a square hole behind a white plate with a round opening
 // on each face, and a cross of glazing bars.
-function roundDressing(kit, W, o, sides) {
+function roundDressing(/** @type {Kit} */ kit, /** @type {WallFrame} */ W, /** @type {Hole} */ o, /** @type {Side[]} */ sides) {
   const h = WALL_T / 2;
   const um = (o.u0 + o.u1) / 2;
   const cy = (o.y0 + o.y1) / 2;
   const r = (o.u1 - o.u0) / 2;
   const rc = r - 0.07;
   const N = 16;
-  const sq = (t) => { const c = Math.cos(t), s = Math.sin(t); const k = r / Math.max(Math.abs(c), Math.abs(s)); return [c * k, s * k]; };
-  const uv = (du, dy) => cellUV(C.plaster, (du + r) / (2 * r), (dy + r) / (2 * r));
+  const sq = (/** @type {number} */ t) => { const c = Math.cos(t), s = Math.sin(t); const k = r / Math.max(Math.abs(c), Math.abs(s)); return [c * k, s * k]; };
+  const uv = (/** @type {number} */ du, /** @type {number} */ dy) => cellUV(C.plaster, (du + r) / (2 * r), (dy + r) / (2 * r));
   for (const side of sides) {
     const g = side.sign;
     const vf = g * (h + 0.012);
@@ -689,7 +691,7 @@ function roundDressing(kit, W, o, sides) {
 // With meta.openDoor (step 4: a house-town gateway end) the leaf, its panels and
 // its knob go in their own kit (meta.leafKit), hinged at meta.hingeU, the leaf's
 // outer edge; the architrave and the doorstep stay in the wall.
-function frontDoor(kit, W, o, sides, meta) {
+function frontDoor(/** @type {Kit} */ kit, /** @type {WallFrame} */ W, /** @type {Hole} */ o, /** @type {Side[]} */ sides, /** @type {DoorMeta} */ meta) {
   const h = WALL_T / 2;
   const d = activePlan().frontDoor;
   const { u0, u1, y0, y1 } = o;
@@ -704,7 +706,7 @@ function frontDoor(kit, W, o, sides, meta) {
   const knobU = meetAtLo ? u0 + 0.12 : u1 - 0.12;
   for (const side of sides) {
     const g = side.sign;
-    const vv = (d0, d1) => (g > 0 ? [d0, d1] : [-d1, -d0]);
+    const vv = (/** @type {number} */ d0, /** @type {number} */ d1) => (g > 0 ? [d0, d1] : [-d1, -d0]);
     const back = g > 0 ? 'v-' : 'v+';
     const [pv0, pv1] = vv(t, t + 0.015);
     wallBox(lk, W, pa, pb, y0 + 1.15, y0 + 2.0, pv0, pv1, C.darkWood, { skip: [back] });
@@ -725,14 +727,14 @@ function frontDoor(kit, W, o, sides, meta) {
 }
 
 // A stair's side wall: its top follows the flight, a full wall's height above it.
-function stairWall(kit, s, sections, deco) {
+function stairWall(/** @type {Kit} */ kit, /** @type {Section} */ s, /** @type {Section[]} */ sections, /** @type {Kit} */ deco) {
   const W = wallFrame(s);
-  const st = activePlan().stairs.find((q) => q.id === s.owner);
+  const st = activePlan().stairs.find((/** @type {Stair} */ q) => q.id === s.owner);
   const yFrom = levelY(st.from);
   const yTo = levelY(st.to);
   const sU0 = W.run === 'x' ? st.x0 : st.z0;
   const sU1 = W.run === 'x' ? st.x1 : st.z1;
-  const top = (u) => yFrom + (yTo - yFrom) * clamp01((u - sU0) / (sU1 - sU0)) + (st.wallH ?? WALL_H);
+  const top = (/** @type {number} */ u) => yFrom + (yTo - yFrom) * clamp01((u - sU0) / (sU1 - sU0)) + (st.wallH ?? WALL_H);
   const [a, b] = wallSpan(s, sections);
   const h = WALL_T / 2;
   const y0 = s.base;
@@ -750,10 +752,10 @@ function stairWall(kit, s, sections, deco) {
   if (activePlan().look) return; // a plan with its own look hangs none of the Old House's
   for (const sign of [-1, 1]) {
     if (sideOf(s, W, sign).kind !== 'stair') continue;
-    const vs = (d0, d1) => (sign > 0 ? [sign * h + d0, sign * h + d1] : [sign * h - d1, sign * h - d0]);
+    const vs = (/** @type {number} */ d0, /** @type {number} */ d1) => (sign > 0 ? [sign * h + d0, sign * h + d1] : [sign * h - d1, sign * h - d0]);
     const back = sign > 0 ? 'v-' : 'v+';
-    const bx = (u0, u1, ya, yb, d0, d1, cell) => { const [va, vb] = vs(d0, d1); wallBox(deco, W, u0, u1, ya, yb, va, vb, cell, { skip: [back, 'y-'] }); };
-    const flight = (u) => yFrom + (yTo - yFrom) * clamp01((u - sU0) / (sU1 - sU0));
+    const bx = (/** @type {number} */ u0, /** @type {number} */ u1, /** @type {number} */ ya, /** @type {number} */ yb, /** @type {number} */ d0, /** @type {number} */ d1, /** @type {number} */ cell) => { const [va, vb] = vs(d0, d1); wallBox(deco, W, u0, u1, ya, yb, va, vb, cell, { skip: [back, 'y-'] }); };
+    const flight = (/** @type {number} */ u) => yFrom + (yTo - yFrom) * clamp01((u - sU0) / (sU1 - sU0));
     const right = W.run === 'x' ? sign : -sign;
     for (let i = 0, u = a + 0.9; u < b - 0.7; i++, u += 1.5) {
       const yc = flight(u);
@@ -778,9 +780,9 @@ function stairWall(kit, s, sections, deco) {
 // One wall section as one mesh: its base at local y 0, the mesh at the section's base.
 // openDoor: a front-door leaf in it is its own mesh on a pivot at its hinge
 // (userData.doorPivot, named houseFrontLeaf), turned about y by house life.
-export function sectionMesh(section, material, { sections = houseSections(), openDoor = false } = /** @type {any} */ ({})) {
+export function sectionMesh(/** @type {Section} */ section, /** @type {THREE.Material} */ material, { sections = houseSections(), openDoor = false } = /** @type {any} */ ({})) {
   const kit = new Kit();
-  const meta = { openDoor, deco: new Kit() }; // deco: the dressing, a second material group the sink hides (houselife)
+  const meta = /** @type {DoorMeta} */ ({ openDoor, deco: new Kit() }); // deco: the dressing, a second material group the sink hides (houselife)
   if (section.kind === 'stair') stairWall(kit, section, sections, meta.deco);
   else flatWall(kit, section, sections, meta);
   let geo = kit.geometry();
@@ -789,7 +791,7 @@ export function sectionMesh(section, material, { sections = houseSections(), ope
   geo.translate(0, -section.base, 0);
   geo.computeBoundingBox();
   const decoMat = dressed ? material.clone() : null;
-  const mesh = new THREE.Mesh(geo, dressed ? [material, decoMat] : material);
+  const mesh = new THREE.Mesh(geo, dressed ? [material, /** @type {THREE.Material} */ (decoMat)] : material);
   if (dressed) mesh.userData.decoMat = decoMat;
   mesh.position.y = section.base;
   if (meta.doorLeaf) mesh.userData.doorLeaf = meta.doorLeaf;
@@ -817,7 +819,7 @@ const PANE_T = 0.012;
 export const PANE_LOOK = freeze({ color: 0xcfe6f0, emissive: 0x587a88, roughness: 0.25 });
 
 // A window's glass: its own top-level mesh with its own material (dusk swaps it).
-export function paneMesh(section, w) {
+export function paneMesh(/** @type {Section} */ section, /** @type {NonNullable<Section["window"]>} */ w) {
   const W = wallFrame(section);
   const cy = section.base + (w.sill + w.head) / 2;
   let geo;
@@ -842,14 +844,14 @@ export function paneMesh(section, w) {
 
 const FLOOR_CELL = freeze({ hall: 'oak', library: 'oak', parlour: 'oak', kitchen: 'stone', bedroom: 'pine', attic: 'atticBoards', cellar: 'slate', livingroom: 'oak', solarium: 'stone', kids: 'pine', bath: 'bathFloor', wonder: 'atticBoards' });
 
-export function floorMesh(room, material) {
+export function floorMesh(/** @type {Room} */ room, /** @type {THREE.Material} */ material) {
   const kit = new Kit();
   const look = activePlan().look;
-  const cell = look ? look.floor(room.id) : C[FLOOR_CELL[room.id] ?? 'oak'];
+  const cell = look ? look.floor(room.id) : C[FLOOR_CELL[/** @type {keyof typeof FLOOR_CELL} */ (room.id)] ?? 'oak'];
   kitFace(kit, 'y', levelY(room.level), 1, rect(room.minX, room.maxX, room.minZ, room.maxZ), cell, tileOf(cell));
   const plan = activePlan();
   // a stacked plan (houseplan.js plan.stack): a room over a lower one has an underside, the lower room's ceiling
-  if (plan.stack && plan.rooms.some((lo) => levelY(room.level) - levelY(lo.level) >= STACK_GAP && lo.minX < room.maxX && room.minX < lo.maxX && lo.minZ < room.maxZ && room.minZ < lo.maxZ)) {
+  if (plan.stack && plan.rooms.some((/** @type {Room} */ lo) => levelY(room.level) - levelY(lo.level) >= STACK_GAP && lo.minX < room.maxX && room.minX < lo.maxX && lo.minZ < room.maxZ && room.minZ < lo.maxZ)) {
     const under = look?.ceiling ? look.ceiling(room.id) : C.plaster;
     kitFace(kit, 'y', levelY(room.level) - STACK_SLAB, -1, rect(room.minX, room.maxX, room.minZ, room.maxZ), under, tileOf(under));
   }
@@ -861,7 +863,7 @@ export function floorMesh(room, material) {
 // from its floor up to the lawn, facing in and open where a stair comes down: its
 // walls stand in front of it, and when one sinks the pit still has a side (the
 // lawn is a sheet, and seen from below it is not there).
-export function skirtMesh(room, material) {
+export function skirtMesh(/** @type {Room} */ room, /** @type {THREE.Material} */ material) {
   if (room.skirt === false) return null; // a room standing on the walls of the room under it (a stacked plan)
   const y = levelY(room.level);
   const h = WALL_T / 2;
@@ -901,7 +903,7 @@ export function skirtMesh(room, material) {
 }
 
 // A stair's footprint: its centreline, half its width either side.
-function stairBox(st) {
+function stairBox(/** @type {Stair} */ st) {
   const hw = st.width / 2;
   return Math.abs(st.z1 - st.z0) >= Math.abs(st.x1 - st.x0)
     ? { minX: st.x0 - hw, maxX: st.x0 + hw, minZ: Math.min(st.z0, st.z1), maxZ: Math.max(st.z0, st.z1) }
@@ -921,10 +923,10 @@ const STAIR_RUNNER = freeze({ main: 'rugBlue', back: 'rugGreen' });
 // A flight as a solid wedge: treads level at the ramp's height at their middles (so
 // they straddle the walked slope), risers between, stepped sides inside its walls,
 // and brick down to the lawn under a raised flight.
-export function stairMesh(stair, material) {
+export function stairMesh(/** @type {Stair} */ stair, /** @type {THREE.Material} */ material) {
   const planLook = activePlan().look;
-  const look = planLook ? planLook.stair(stair.id) : STAIR_LOOK[stair.id] ?? STAIR_LOOK.main;
-  const cellOf = (v) => (typeof v === 'number' ? v : C[v]);
+  const look = planLook ? planLook.stair(stair.id) : STAIR_LOOK[/** @type {keyof typeof STAIR_LOOK} */ (stair.id)] ?? STAIR_LOOK.main;
+  const cellOf = (/** @type {number | string} */ v) => (typeof v === 'number' ? v : C[v]);
   const tread = cellOf(look.tread);
   const riser = cellOf(look.riser);
   const sideCell = cellOf(look.side);
@@ -938,13 +940,13 @@ export function stairMesh(stair, material) {
   const dir = Math.sign(u1 - u0);
   const n = Math.max(1, Math.round(L / STEP_RUN));
   const d = L / n;
-  const hgt = (k) => yFrom + ((yTo - yFrom) * (k + 0.5)) / n;
+  const hgt = (/** @type {number} */ k) => yFrom + ((yTo - yFrom) * (k + 0.5)) / n;
   const half = stair.width / 2 - WALL_T / 2 - 0.005;
   const bottom = Math.min(yFrom, yTo);
-  const uAt = (along) => u0 + dir * along;
+  const uAt = (/** @type {number} */ along) => u0 + dir * along;
   const runAxis = alongZ ? 'z' : 'x';
   const acrossAxis = alongZ ? 'x' : 'z';
-  const flat = (ua, ub) => {
+  const flat = (/** @type {number} */ ua, /** @type {number} */ ub) => {
     const lo = Math.min(ua, ub), hi = Math.max(ua, ub);
     return alongZ ? rect(c - half, c + half, lo, hi) : rect(lo, hi, c - half, c + half);
   };
@@ -958,9 +960,9 @@ export function stairMesh(stair, material) {
     kitFace(kit, runAxis, uAt(k * d), facing, rect(c - half, c + half, Math.min(before, after), Math.max(before, after)), riser, tileOf(riser));
   }
   // a runner down the middle of the flight, on each tread and up each riser, and a handrail on both walls
-  const rcell = planLook ? undefined : C[STAIR_RUNNER[stair.id]];
+  const rcell = planLook ? undefined : C[STAIR_RUNNER[/** @type {keyof typeof STAIR_RUNNER} */ (stair.id)]];
   const rw = half * 0.55;
-  const flatR = (ua, ub) => {
+  const flatR = (/** @type {number} */ ua, /** @type {number} */ ub) => {
     const lo = Math.min(ua, ub), hi = Math.max(ua, ub);
     return alongZ ? rect(c - rw, c + rw, lo, hi) : rect(lo, hi, c - rw, c + rw);
   };
@@ -975,13 +977,13 @@ export function stairMesh(stair, material) {
   if (stair.id !== 'cellar' && !planLook) {
     for (const sign of [-1, 1]) {
       const x = c + sign * (half - 0.03);
-      const pt = (u, y) => (alongZ ? [x, y, u] : [u, y, x]);
-      const ya = (u) => yFrom + (yTo - yFrom) * clamp01((u - u0) / (u1 - u0));
+      const pt = (/** @type {number} */ u, /** @type {number} */ y) => (alongZ ? [x, y, u] : [u, y, x]);
+      const ya = (/** @type {number} */ u) => yFrom + (yTo - yFrom) * clamp01((u - u0) / (u1 - u0));
       const n3 = alongZ ? [-sign, 0, 0] : [0, 0, -sign];
       const rail = [pt(u0, ya(u0) + 0.92), pt(u1, ya(u1) + 0.92), pt(u1, ya(u1) + 0.98), pt(u0, ya(u0) + 0.98)];
       kit.fan(rail, rail.map((_, i) => cellUV(C.darkWood, i % 3 ? 1 : 0, i < 2 ? 0 : 1)), n3);
       const topR = [pt(u0, ya(u0) + 0.98), pt(u1, ya(u1) + 0.98)];
-      const out = (v) => (alongZ ? [v[0] + sign * 0.03, v[1], v[2]] : [v[0], v[1], v[2] + sign * 0.03]);
+      const out = (/** @type {number[]} */ v) => (alongZ ? [v[0] + sign * 0.03, v[1], v[2]] : [v[0], v[1], v[2] + sign * 0.03]);
       kit.fan([topR[0], topR[1], out(topR[1]), out(topR[0])], [[0, 0], [1, 0], [1, 1], [0, 1]].map(([a, b]) => cellUV(C.darkWood, a, b)), [0, 1, 0]);
     }
   }
@@ -1012,7 +1014,7 @@ export function stairMesh(stair, material) {
 // ---------------------------------------------------------------------------
 
 // A THREE primitive's uvs moved into a cell, the primitive moved to (x, y, z).
-function part(geo, cell, x = 0, y = 0, z = 0) {
+export function part(/** @type {THREE.BufferGeometry} */ geo, /** @type {number} */ cell, x = 0, y = 0, z = 0) {
   const uv = geo.attributes.uv;
   for (let i = 0; i < uv.count; i++) {
     const [u, v] = cellUV(cell, uv.getX(i), uv.getY(i));
@@ -1021,8 +1023,8 @@ function part(geo, cell, x = 0, y = 0, z = 0) {
   geo.translate(x, y, z);
   return geo;
 }
-const cyl = (r0, r1, h, seg, cell, x, yMid, z) => part(new THREE.CylinderGeometry(r0, r1, h, seg), cell, x, yMid, z);
-const blk = (w, h, d, cell, x, yMid, z) => part(new THREE.BoxGeometry(w, h, d), cell, x, yMid, z);
+const cyl = (/** @type {number} */ r0, /** @type {number} */ r1, /** @type {number} */ h, /** @type {number} */ seg, /** @type {number} */ cell, /** @type {number} */ x, /** @type {number} */ yMid, /** @type {number} */ z) => part(new THREE.CylinderGeometry(r0, r1, h, seg), cell, x, yMid, z);
+const blk = (/** @type {number} */ w, /** @type {number} */ h, /** @type {number} */ d, /** @type {number} */ cell, /** @type {number} */ x, /** @type {number} */ yMid, /** @type {number} */ z) => part(new THREE.BoxGeometry(w, h, d), cell, x, yMid, z);
 
 export const LAMP_KINDS = freeze(['standard', 'table', 'lantern']);
 export const LAMP_GLOBE = freeze({ color: 0xf6e6c4, emissive: 0x6e5636 });
@@ -1030,7 +1032,7 @@ export const LAMP_GLOBE = freeze({ color: 0xf6e6c4, emissive: 0x6e5636 });
 // A lamp standing on the floor at (x, y, z): its body on the atlas, its globe (the
 // shade, or the lantern's glass) its own mesh and material, which dusk lights and
 // the lamp pools find (userData.lampGlobeY). Small: nothing casts.
-export function lampGroup(kind, x, y, z, material) {
+export function lampGroup(/** @type {string} */ kind, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {THREE.Material} */ material) {
   const parts = [];
   let globe;
   let globeY;
@@ -1089,7 +1091,7 @@ export function lampGroup(kind, x, y, z, material) {
 // rest on the atlas (dark wood edges, a plaster underside, seen from the kitchen down the
 // stair's mouth), each piece cut into 1 m lengths so the cells tile. House life shows and
 // hides both (houselife.js). Nothing casts; no footprint.
-export function cellarLidMeshes(lid, material, grass, tile) {
+export function cellarLidMeshes(/** @type {{ pieces: { x0: number, y0: number, z0: number, x1: number, y1: number, z1: number, half: number, thick: number }[] }} */ lid, /** @type {THREE.Material} */ material, /** @type {THREE.Material} */ grass, /** @type {number} */ tile) {
   const top = new Kit();
   const body = new Kit();
   for (const p of lid.pieces) {
@@ -1097,7 +1099,7 @@ export function cellarLidMeshes(lid, material, grass, tile) {
     const ux = (p.x1 - p.x0) / len;
     const uz = (p.z1 - p.z0) / len;
     const k = (p.y1 - p.y0) / len;
-    const at = (u, v, h) => [p.x0 + ux * u - uz * v, p.y0 + k * u + h, p.z0 + uz * u + ux * v];
+    const at = (/** @type {number} */ u, /** @type {number} */ v, /** @type {number} */ h) => [p.x0 + ux * u - uz * v, p.y0 + k * u + h, p.z0 + uz * u + ux * v];
     const nl = Math.hypot(k, 1);
     const up = [(-k * ux) / nl, 1 / nl, (-k * uz) / nl];
     const H = p.half;
@@ -1105,7 +1107,7 @@ export function cellarLidMeshes(lid, material, grass, tile) {
     const tp = [at(0, -H, T), at(len, -H, T), at(len, H, T), at(0, H, T)];
     top.fan(tp, tp.map(([x, , z]) => [x / tile, z / tile]), up);
     const n = Math.max(1, Math.round(len));
-    const face = (pts, cell, nrm) => body.fan(pts, [cellUV(cell, 0, 0), cellUV(cell, 1, 0), cellUV(cell, 1, 1), cellUV(cell, 0, 1)], nrm);
+    const face = (/** @type {number[][]} */ pts, /** @type {number} */ cell, /** @type {number[] | null} */ nrm) => body.fan(pts, [cellUV(cell, 0, 0), cellUV(cell, 1, 0), cellUV(cell, 1, 1), cellUV(cell, 0, 1)], nrm);
     for (let i = 0; i < n; i++) {
       const a = (len * i) / n;
       const b = (len * (i + 1)) / n;
@@ -1125,936 +1127,14 @@ export function cellarLidMeshes(lid, material, grass, tile) {
   return [grassMesh, bodyMesh];
 }
 
-// ---------------------------------------------------------------------------
-// Furniture (Task 5)
-// ---------------------------------------------------------------------------
-//
-// Each piece of HOUSE_FURNITURE is drawn in its own frame: the middle of its
-// footprint on the floor, its front facing local +z, its width w along x, its
-// depth d along z, nothing above its height h. house.js stands it at (x, floor,
-// z) turned by rotY. Everything is on the shared atlas: the patterned cells
-// (woods, wallpapers as upholstery, the rugs) stretched over a face, and
-// SWATCHES, single texels of a cell for a flat colour (a book's spine, brass,
-// cast iron, a china plate). Warm, old and simple: boxes, a few turned
-// cylinders, no fine detail a far camera would only shimmer on.
-
-// [cell, x, y]: a texel of a cell's 48 px period inside a patch of one colour.
-const SWATCH = freeze({
-  red: freeze([C.rugRed, 11, 11]), navy: freeze([C.rugRed, 1, 24]), gold: freeze([C.rugRed, 24, 24]),
-  white: freeze([C.plaster, 24, 24]), blue: freeze([C.rugBlue, 24, 4]), sage: freeze([C.hall, 3, 10]),
-  green: freeze([C.library, 2, 2]), rose: freeze([C.parlour, 2, 24]), sky: freeze([C.bedroom, 24, 0]),
-  ochre: freeze([C.attic, 4, 4]), copper: freeze([C.brick, 3, 3]), tile: freeze([C.kitchen, 18, 6]),
-  brown: freeze([C.darkWood, 24, 24]), tan: freeze([C.lightWood, 24, 24]),
-});
-const swUV = (name) => {
-  const [cell, px, py] = SWATCH[name];
-  return cellUV(cell, (px + 0.5) / INNER_PX, (py + 0.5) / INNER_PX);
-};
-const BOOK_SPINES = freeze(['red', 'navy', 'green', 'brown', 'ochre', 'rose', 'blue', 'tan', 'red', 'green']);
-const JAR_LOOKS = freeze(['tile', 'ochre', 'red', 'tile', 'copper', 'white']);
-
-function swFace(kit, axis, at, sign, poly, uv) {
-  kit.fan(poly.map(([s, t]) => toWorld(axis, at, s, t)), poly.map(() => uv), AXIS_N[axis].map((v) => v * sign));
-}
-function swBox(kit, x0, x1, y0, y1, z0, z1, uv, skip) {
-  const no = (f) => skip && skip.includes(f);
-  if (!no('x-')) swFace(kit, 'x', x0, -1, rect(z0, z1, y0, y1), uv);
-  if (!no('x+')) swFace(kit, 'x', x1, 1, rect(z0, z1, y0, y1), uv);
-  if (!no('z-')) swFace(kit, 'z', z0, -1, rect(x0, x1, y0, y1), uv);
-  if (!no('z+')) swFace(kit, 'z', z1, 1, rect(x0, x1, y0, y1), uv);
-  if (!no('y-')) swFace(kit, 'y', y0, -1, rect(x0, x1, z0, z1), uv);
-  if (!no('y+')) swFace(kit, 'y', y1, 1, rect(x0, x1, z0, z1), uv);
-}
-
-// One piece being made: boxes into a kit, THREE primitives beside it, one geometry out.
-class Piece {
-  constructor() {
-    this.kit = new Kit();
-    this.geos = [];
-  }
-
-  // An axis-aligned box on a swatch (one colour) or a cell (its pattern stretched over each face).
-  box(x0, x1, y0, y1, z0, z1, look, skip = /** @type {string[] | null} */ (null)) {
-    if (SWATCH[look]) swBox(this.kit, x0, x1, y0, y1, z0, z1, swUV(look), skip);
-    else kitBox(this.kit, x0, x1, y0, y1, z0, z1, C[look], { skip });
-  }
-
-  // A primitive, turned by `turn`, on a swatch or a cell, moved to (x, y, z).
-  prim(geo, look, x, y, z, turn = /** @type {((g: THREE.BufferGeometry) => unknown) | null} */ (null)) {
-    if (turn) turn(geo);
-    if (SWATCH[look]) {
-      const [u, v] = swUV(look);
-      const uv = geo.attributes.uv;
-      for (let i = 0; i < uv.count; i++) uv.setXY(i, u, v);
-      geo.translate(x, y, z);
-    } else {
-      part(geo, C[look], x, y, z);
-    }
-    this.geos.push(geo);
-  }
-
-  // An upright cylinder from y0 to y1 (turn it to lay it down).
-  cyl(r0, r1, y0, y1, seg, look, x, z, turn = /** @type {((g: THREE.BufferGeometry) => unknown) | null} */ (null)) {
-    this.prim(new THREE.CylinderGeometry(r0, r1, y1 - y0, seg), look, x, (y0 + y1) / 2, z, turn);
-  }
-
-  geometry() {
-    const all = this.kit.empty ? [] : [this.kit.geometry()];
-    for (const g of this.geos) all.push(g.index ? g : g.setIndex([...Array(g.attributes.position.count).keys()]));
-    const out = all.length === 1 ? all[0] : mergeGeometries(all);
-    out.computeBoundingSphere();
-    return out;
-  }
-}
-
-const alongX = (g) => g.rotateZ(Math.PI / 2); // a cylinder's axis along x
-const alongZ = (g) => g.rotateX(Math.PI / 2); // along z (a disc facing +z)
-const pick = (list, f, i, salt) => list[Math.floor(hash01(f.x * 3.1 + i, f.z * 2.3 + i * 0.7, salt) * list.length) % list.length];
-
-const BUILDERS = {
-  // a grandfather clock: plinth, a slim trunk with its pendulum window, the hood with a brass-ringed dial
-  clock(p, { w, d, h }) {
-    const hw = w / 2, hd = d / 2;
-    p.box(-hw, hw, 0, 0.48, -hd, hd, 'darkWood', ['y-']);
-    p.box(-0.2, 0.2, 0.48, 1.42, -hd + 0.03, hd - 0.04, 'darkWood', ['y-', 'y+']);
-    p.box(-hw + 0.02, hw - 0.02, 1.42, 1.48, -hd, hd, 'darkWood', ['y-']);
-    p.box(-hw + 0.04, hw - 0.04, 1.48, 1.92, -hd + 0.01, hd - 0.02, 'darkWood', ['y-', 'y+']);
-    p.box(-hw, hw, 1.92, 1.98, -hd, hd + 0.01, 'darkWood', ['y-']);
-    p.box(-0.17, 0.17, 1.98, h, -hd + 0.04, hd - 0.03, 'darkWood', ['y-']);
-    const fz = hd - 0.02;
-    // the dial and its face on the hood's front (step 2: they stood inside the hood)
-    p.prim(new THREE.CylinderGeometry(0.165, 0.165, 0.01, 16), 'gold', 0, 1.7, fz + 0.005, alongZ);
-    p.prim(new THREE.CylinderGeometry(0.145, 0.145, 0.006, 16), 'white', 0, 1.7, fz + 0.013, alongZ);
-    p.box(-0.006, 0.006, 1.7, 1.81, fz + 0.016, fz + 0.022, 'navy');
-    p.box(-0.006, 0.075, 1.694, 1.706, fz + 0.016, fz + 0.022, 'navy');
-    p.box(-0.11, 0.11, 0.62, 1.32, hd - 0.04, hd - 0.03, 'navy', ['z-']); // the pendulum's window (findParts)
-    for (const s of [-1, 1]) p.cyl(0.018, 0.026, 1.98, 2.08, 6, 'gold', s * (hw - 0.06), 0);
-  },
-
-  // a hall console table on slim legs, a shelf low down, a china vase on top (its brass
-  // bowl made way for the flowerpot she knocks off, step 2)
-  console(p, { w, d, h }) {
-    const hw = w / 2, hd = d / 2;
-    p.box(-hw, hw, h - 0.04, h, -hd, hd, 'darkWood');
-    p.box(-hw + 0.05, hw - 0.05, h - 0.14, h - 0.04, -hd + 0.03, hd - 0.04, 'darkWood', ['y-', 'y+']);
-    for (const sx of [-1, 1]) for (const sz of [-1, 1]) p.box(sx * (hw - 0.05) - 0.025, sx * (hw - 0.05) + 0.025, 0, h - 0.14, sz * (hd - 0.05) - 0.025, sz * (hd - 0.05) + 0.025, 'darkWood', ['y-', 'y+']);
-    p.box(-hw + 0.07, hw - 0.07, 0.14, 0.17, -hd + 0.06, hd - 0.06, 'darkWood');
-    p.cyl(0.05, 0.08, h, h + 0.2, 10, 'rugBlue', -hw + 0.25, 0);
-    // a small pile of books and a candle in a brass stick
-    p.box(-0.1, 0.16, h, h + 0.045, -0.1, 0.1, 'red', ['y-']);
-    p.box(-0.07, 0.13, h + 0.045, h + 0.085, -0.09, 0.09, 'green', ['y-']);
-    p.cyl(0.03, 0.035, h, h + 0.02, 8, 'gold', -0.2, 0);
-    p.cyl(0.013, 0.013, h + 0.02, h + 0.14, 6, 'white', -0.2, 0);
-  },
-
-  // an oak settle: a boxed seat, a panelled back, arms at its ends, a long cushion
-  bench(p, { w, d, h }) {
-    const hw = w / 2, hd = d / 2;
-    p.box(-hw + 0.05, hw - 0.05, 0.04, 0.42, -hd + 0.02, hd - 0.02, 'oak', ['y-']);
-    p.box(-hw + 0.06, hw - 0.06, 0.42, 0.48, -hd + 0.06, hd - 0.03, 'sage', ['y-']);
-    p.box(-hw + 0.05, hw - 0.05, 0.42, h, -hd, -hd + 0.06, 'oak', ['y-']);
-    for (const s of [-1, 1]) p.box(s * hw - (s > 0 ? 0.05 : 0), s * hw + (s < 0 ? 0.05 : 0), 0, 0.68, -hd, hd, 'oak', ['y-']);
-    p.box(-hw, hw, h - 0.04, h, -hd - 0.01, -hd + 0.08, 'darkWood', ['y-']);
-  },
-
-  // a china umbrella stand by the door, two closed umbrellas in it
-  umbrellas(p, { w, h }) {
-    const r = w / 2 - 0.01;
-    p.cyl(r, r * 0.92, 0, 0.5, 12, 'kitchen', 0, 0);
-    p.cyl(r * 0.8, r * 0.8, 0.49, 0.5, 12, 'navy', 0, 0);
-    p.cyl(0.012, 0.045, 0.25, h - 0.06, 6, 'navy', -0.04, 0.02, (g) => g.rotateZ(0.08));
-    p.cyl(0.012, 0.045, 0.25, h - 0.1, 6, 'red', 0.045, -0.02, (g) => g.rotateZ(-0.1));
-    p.box(-0.07, -0.02, h - 0.06, h - 0.03, 0.005, 0.035, 'brown');
-    p.box(0.05, 0.1, h - 0.1, h - 0.07, -0.035, -0.005, 'brown');
-  },
-
-  // a tall glazed bookcase: cornice, plinth, five shelves of books of every height and colour
-  bookcase(p, f) {
-    const { w, d, h } = f;
-    const hw = w / 2, hd = d / 2;
-    const t = 0.04;
-    p.box(-hw, hw, 0, 0.1, -hd, hd, 'darkWood', ['y-']);
-    for (const s of [-1, 1]) p.box(s > 0 ? hw - t : -hw, s > 0 ? hw : -hw + t, 0.1, h - 0.08, -hd, hd, 'darkWood', ['y-', 'y+']);
-    p.box(-hw - 0.03, hw + 0.03, h - 0.08, h, -hd, hd + 0.03, 'darkWood', ['y-']);
-    p.box(-hw + t, hw - t, 0.1, h - 0.08, -hd, -hd + 0.02, 'darkWood', ['x-', 'x+', 'y-', 'y+', 'z-']);
-    const shelves = [0.1, 0.52, 0.94, 1.36, 1.78].filter((y) => y < h - 0.3); // all five in a 2.25 m bookcase
-    for (const y of shelves.slice(1)) p.box(-hw + t, hw - t, y - 0.025, y, -hd + 0.02, hd - 0.01, 'darkWood', ['x-', 'x+', 'z-']);
-    shelves.forEach((y0, row) => {
-      const top = (row + 1 < shelves.length ? shelves[row + 1] - 0.025 : h - 0.08) - 0.03;
-      let x = -hw + t + 0.01;
-      let prevGap = true;
-      for (let i = 0; x < hw - t - 0.04; i++) {
-        const u = hash01(f.x * 5 + i, f.z * 3 + row, 71);
-        if (u < 0.06) { x += 0.06 + 0.1 * u; prevGap = true; continue; } // a gap
-        const bw = 0.028 + 0.045 * hash01(f.x + i, f.z + row * 3, 72);
-        const bh = Math.min(top - y0, 0.24 + 0.14 * hash01(f.x - i, f.z - row, 73));
-        const bd = 0.2 + 0.07 * hash01(f.x * 2 + i, row, 74);
-        const x1 = Math.min(x + bw, hw - t - 0.005);
-        const next = hash01(f.x * 5 + i + 1, f.z * 3 + row, 71) < 0.06 || x1 + 0.03 >= hw - t - 0.04;
-        const skip = ['y-', 'z-'];
-        if (!prevGap) skip.push('x-');
-        if (!next) skip.push('x+');
-        p.box(x, x1, y0, y0 + bh, hd - 0.02 - bd, hd - 0.02 - 0.01 * hash01(i, row, 75), pick(BOOK_SPINES, f, i * 7 + row, 76), skip);
-        x = x1 + 0.002;
-        prevGap = false;
-      }
-    });
-  },
-
-  // a library ladder leaning on the bookcase: two rails, rungs, brass hooks at the top, wheels at the foot
-  // library steps (step 2): a sturdy step box, a tread let into its front, a flat top she stands on
-  steps(p, { w, d, h }) {
-    const hw = w / 2, hd = d / 2;
-    const t = 0.04;
-    for (const s of [-1, 1]) p.box(s > 0 ? hw - t : -hw, s > 0 ? hw : -hw + t, 0, h - 0.04, -hd, hd, 'darkWood', ['y-', 'y+']);
-    p.box(-hw + t, hw - t, 0, h - 0.04, -hd, -hd + 0.03, 'darkWood', ['x-', 'x+', 'y-', 'y+']);
-    p.box(-hw - 0.01, hw + 0.01, h - 0.04, h, -hd - 0.01, hd + 0.01, 'oak', ['y-']);
-    p.box(-hw + t, hw - t, h / 2 - 0.03, h / 2, -hd + 0.03, hd, 'oak', ['x-', 'x+']);
-    p.box(-hw + t, hw - t, 0.04, h / 2 - 0.03, hd - 0.05, hd - 0.03, 'darkWood', ['x-', 'x+', 'y-', 'y+']);
-    p.box(-hw + t, hw - t, h / 2, h - 0.04, hd - 0.05, hd - 0.03, 'darkWood', ['x-', 'x+', 'y-', 'y+']);
-    p.box(-hw + 0.08, hw - 0.08, h, h + 0.003, -hd + 0.08, hd - 0.08, 'rugRed', ['y-']); // a leather top
-  },
-
-  // a stack of big old books on the floor (step 2): five, each a little turned out, the top one flat
-  bigbooks(p, f) {
-    const { w, d, h } = f;
-    const hw = w / 2, hd = d / 2;
-    const n = 5;
-    const th = h / n;
-    for (let i = 0; i < n; i++) {
-      const top = i === n - 1;
-      const inset = top ? 0 : 0.02 + 0.04 * hash01(f.x + i, f.z, 81);
-      const ox = top ? 0 : (hash01(f.x, f.z + i, 82) - 0.5) * 0.04;
-      const x0 = -hw + inset + ox, x1 = hw - inset + ox;
-      const z0 = -hd + inset, z1 = hd - inset * 0.5;
-      const y0 = i * th, y1 = (i + 1) * th;
-      const cover = pick(['red', 'navy', 'green', 'brown', 'ochre'], f, i, 83);
-      p.box(x0, x1, y0, y0 + 0.02, z0, z1, cover, ['y-']);
-      p.box(x0, x1, y1 - 0.02, y1, z0, z1, cover, ['y-']);
-      p.box(x0, x0 + 0.03, y0 + 0.02, y1 - 0.02, z0, z1, cover, ['y-', 'y+']);
-      p.box(x0 + 0.03, x1 - 0.01, y0 + 0.02, y1 - 0.02, z0 + 0.01, z1 - 0.01, 'white', ['x-', 'y-', 'y+']);
-    }
-  },
-
-  // a linen chest (step 2): a plain wooden box with a lid, brass corners, iron handles at its ends
-  chest(p, { w, d, h }) {
-    const hw = w / 2, hd = d / 2;
-    p.box(-hw + 0.02, hw - 0.02, 0, 0.05, -hd + 0.02, hd - 0.02, 'darkWood', ['y-', 'y+']);
-    p.box(-hw, hw, 0.05, h - 0.06, -hd, hd, 'oak', ['y-', 'y+']);
-    p.box(-hw - 0.015, hw + 0.015, h - 0.06, h, -hd - 0.015, hd + 0.015, 'darkWood', ['y-']);
-    for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
-      const x = sx * (hw - 0.02), z = sz * (hd - 0.02);
-      p.box(x - 0.03, x + 0.03, 0.05, 0.13, z - 0.03, z + 0.03, 'gold', ['y-']);
-    }
-    p.box(-0.05, 0.05, h - 0.16, h - 0.07, hd, hd + 0.012, 'gold', ['z-']);
-    for (const s of [-1, 1]) p.box(s * hw - (s > 0 ? 0 : 0.02), s * hw + (s > 0 ? 0.02 : 0), h * 0.45, h * 0.55, -0.1, 0.1, 'navy');
-  },
-
-  // a window seat (step 2): a panelled wooden base and a long cushion, its top the seat
-  seat(p, { w, d, h }) {
-    const hw = w / 2, hd = d / 2;
-    const base = h - 0.1;
-    p.box(-hw, hw, 0, base, -hd, hd - 0.02, 'lightWood', ['y-']);
-    const n = Math.max(1, Math.round(w / 0.5));
-    for (let i = 0; i < n; i++) {
-      const x0 = -hw + (w * i) / n, x1 = -hw + (w * (i + 1)) / n;
-      p.box(x0 + 0.05, x1 - 0.05, 0.08, base - 0.06, hd - 0.02, hd - 0.008, 'darkWood', ['z-', 'y-']);
-    }
-    p.box(-hw + 0.02, hw - 0.02, base, h, -hd + 0.02, hd, 'rose', ['y-']);
-    for (const s of [-1, 1]) p.box(s * hw * 0.55 - 0.16, s * hw * 0.55 + 0.16, h, h + 0.1, -hd + 0.04, -hd + 0.16, 'rugBlue', ['y-']);
-  },
-
-  ladder(p, { w, d, h }) {
-    const hw = w / 2, hd = d / 2;
-    const zFoot = hd - 0.04, zTop = -hd + 0.02;
-    const run = zFoot - zTop;
-    const len = Math.hypot(run, h);
-    const tilt = Math.atan2(run, h);
-    for (const s of [-1, 1]) {
-      p.prim(new THREE.BoxGeometry(0.05, len, 0.035), 'lightWood', s * (hw - 0.05), h / 2, (zFoot + zTop) / 2, (g) => g.rotateX(-tilt));
-      p.cyl(0.035, 0.035, -0.012, 0.012, 8, 'navy', s * (hw - 0.05), zFoot, (g) => { alongX(g); g.translate(0, 0.035, 0); });
-      p.box(s * (hw - 0.05) - 0.02, s * (hw - 0.05) + 0.02, h - 0.06, h, zTop - 0.02, zTop + 0.03, 'gold');
-    }
-    for (let y = 0.3; y < h - 0.1; y += 0.3) {
-      const z = zFoot + (zTop - zFoot) * (y / h);
-      p.cyl(0.016, 0.016, -(hw - 0.06), hw - 0.06, 6, 'lightWood', 0, z, (g) => { alongX(g); g.translate(0, y, 0); });
-    }
-  },
-
-  // a wing chair: a fat seat, rolled arms, a high back with wings, stubby legs
-  armchair(p, { w, d, h, look }) {
-    const hw = w / 2, hd = d / 2;
-    const fab = look === 'library' ? 'green' : 'parlour';
-    for (const sx of [-1, 1]) for (const sz of [-1, 1]) p.box(sx * (hw - 0.08) - 0.03, sx * (hw - 0.08) + 0.03, 0, 0.12, sz * (hd - 0.08) - 0.03, sz * (hd - 0.08) + 0.03, 'darkWood', ['y-', 'y+']);
-    p.box(-hw + 0.03, hw - 0.03, 0.12, 0.4, -hd + 0.04, hd - 0.03, fab, ['y-']);
-    p.box(-hw + 0.17, hw - 0.17, 0.4, 0.5, -hd + 0.2, hd - 0.02, fab, ['y-']);
-    p.box(-hw + 0.07, hw - 0.07, 0.4, h, -hd + 0.02, -hd + 0.2, fab, ['y-']);
-    for (const s of [-1, 1]) {
-      const x0 = s > 0 ? hw - 0.17 : -hw + 0.03;
-      p.box(x0, x0 + 0.14, 0.4, 0.62, -hd + 0.04, hd - 0.03, fab, ['y-', 'y+']);
-      p.cyl(0.075, 0.075, -hd + 0.04, hd - 0.03, 8, fab, x0 + 0.07, 0, (g) => { alongZ(g); g.translate(0, 0.62, 0); });
-      p.box(x0, x0 + 0.12, 0.62, h - 0.08, -hd + 0.02, -hd + 0.34, fab, ['y-']);
-    }
-    p.box(-0.15, 0.15, 0.5, 0.78, -hd + 0.2, -hd + 0.3, look === 'library' ? 'gold' : 'sky', ['y-']); // a scatter cushion against the back
-  },
-
-  // a writing desk: two pedestals of drawers with brass knobs, a green leather top, books and an inkwell
-  desk(p, { w, d, h }) {
-    const hw = w / 2, hd = d / 2;
-    p.box(-hw, hw, h - 0.04, h, -hd, hd, 'darkWood');
-    p.box(-hw + 0.08, hw - 0.08, h, h + 0.004, -hd + 0.08, hd - 0.08, 'green', ['y-']);
-    for (const s of [-1, 1]) {
-      const x0 = s > 0 ? hw - 0.42 : -hw + 0.02;
-      p.box(x0, x0 + 0.4, 0, h - 0.04, -hd + 0.02, hd - 0.03, 'darkWood', ['y-', 'y+']);
-      for (const [y0, y1] of [[0.06, 0.28], [0.31, 0.5], [0.53, 0.72]]) {
-        p.box(x0 + 0.03, x0 + 0.37, y0, y1, hd - 0.03, hd - 0.015, 'lightWood', ['z-', 'y-']);
-        p.box(x0 + 0.18, x0 + 0.22, (y0 + y1) / 2 - 0.015, (y0 + y1) / 2 + 0.015, hd - 0.015, hd, 'gold', ['z-']);
-      }
-    }
-    p.box(-hw + 0.42, hw - 0.42, h - 0.14, h - 0.04, hd - 0.03, hd - 0.015, 'lightWood', ['z-', 'y-']);
-    p.box(-hw + 0.42, hw - 0.42, 0.2, h - 0.14, -hd + 0.03, -hd + 0.05, 'darkWood', ['y-']);
-    p.box(-hw + 0.15, -hw + 0.4, h + 0.004, h + 0.05, -hd + 0.12, -hd + 0.3, 'red', ['y-']);
-    p.box(-hw + 0.17, -hw + 0.38, h + 0.05, h + 0.085, -hd + 0.13, -hd + 0.28, 'navy', ['y-']);
-    p.cyl(0.035, 0.04, h + 0.004, h + 0.06, 8, 'navy', hw - 0.3, -hd + 0.2);
-    p.cyl(0.05, 0.05, h + 0.004, h + 0.02, 8, 'gold', hw - 0.15, -hd + 0.18);
-    p.cyl(0.012, 0.012, h + 0.02, h + 0.14, 6, 'white', hw - 0.15, -hd + 0.18);
-  },
-
-  // a library globe on a turned stand, a brass meridian round it
-  globe(p, { h }) {
-    p.cyl(0.2, 0.22, 0, 0.04, 12, 'darkWood', 0, 0);
-    p.cyl(0.03, 0.05, 0.04, 0.5, 8, 'darkWood', 0, 0);
-    const y = h - 0.27;
-    p.prim(new THREE.SphereGeometry(0.22, 12, 8), 'rugBlue', 0, y, 0, (g) => g.rotateZ(0.4));
-    p.prim(new THREE.TorusGeometry(0.25, 0.012, 4, 18, Math.PI), 'gold', 0, y, 0, (g) => { g.rotateZ(-Math.PI / 2 + 0.4); });
-  },
-
-  // a fireplace on the wall: a cream surround, a dark wood mantel, a grate with logs, a hearth, things on the mantel
-  // step 2: the mantel's top is 1.3 m, the knock-over perch's height (housemoves.js), and the
-  // things on it stand up to the piece's h
-  fireplace(p, { w, d, h }) {
-    const hw = w / 2, hd = d / 2;
-    const sd = 0.36;
-    const top = 1.3;
-    const under = top - 0.06;
-    p.box(-hw - 0.04, hw + 0.04, 0, 0.04, -hd, hd, 'stone', ['y-']);
-    for (const s of [-1, 1]) p.box(s > 0 ? hw - 0.28 : -hw, s > 0 ? hw : -hw + 0.28, 0.04, under, -hd, -hd + sd, 'plaster', ['y-', 'y+']);
-    p.box(-hw + 0.28, hw - 0.28, 0.84, under, -hd, -hd + sd - 0.02, 'plaster', ['y+']);
-    p.box(-hw + 0.28, hw - 0.28, 0.04, 0.84, -hd, -hd + 0.05, 'navy', ['y-', 'x-', 'x+']);
-    for (const s of [-1, 1]) p.box(s > 0 ? hw - 0.3 : -hw + 0.28, s > 0 ? hw - 0.28 : -hw + 0.3, 0.04, 0.84, -hd + 0.05, -hd + sd - 0.02, 'navy', ['y-', 'y+']);
-    p.box(-hw - 0.05, hw + 0.05, under, top, -hd, -hd + sd + 0.08, 'darkWood');
-    p.box(-0.32, 0.32, 0.14, 0.17, -hd + 0.08, -hd + 0.3, 'navy');
-    for (const s of [-1, 1]) p.box(s * 0.3 - 0.02, s * 0.3 + 0.02, 0.04, 0.14, -hd + 0.26, -hd + 0.3, 'navy', ['y-']);
-    p.box(-0.24, 0.24, 0.17, 0.2, -hd + 0.1, -hd + 0.26, 'red', ['y-']);
-    p.cyl(0.055, 0.055, -0.25, 0.25, 7, 'darkWood', 0, -hd + 0.15, (g) => { alongX(g); g.translate(0, 0.25, 0); });
-    p.cyl(0.05, 0.05, -0.22, 0.22, 7, 'oak', 0.02, -hd + 0.23, (g) => { g.rotateY(0.15); alongX(g); g.translate(0, 0.24, 0); });
-    for (const [x, hgt, look] of /** @type {any[][]} */ ([[-0.14, 0.26, 'copper'], [0.0, 0.34, 'gold'], [0.15, 0.24, 'copper']])) p.prim(new THREE.CylinderGeometry(0, 0.07, hgt, 5), look, x, 0.2 + hgt / 2, -hd + 0.18);
-    const mz = -hd + 0.18;
-    p.box(-0.1, 0.1, top, top + 0.13, mz - 0.05, mz + 0.05, 'darkWood', ['y-']);
-    p.prim(new THREE.CylinderGeometry(0.045, 0.045, 0.006, 12), 'white', 0, top + 0.075, mz + 0.053, alongZ); // on the clock's front
-    for (const s of [-1, 1]) {
-      p.cyl(0.03, 0.02, top, top + 0.03, 8, 'gold', s * (hw - 0.25), mz);
-      p.cyl(0.012, 0.015, top + 0.03, top + 0.07, 6, 'gold', s * (hw - 0.25), mz);
-      p.cyl(0.013, 0.013, top + 0.07, h, 6, 'white', s * (hw - 0.25), mz);
-    }
-    p.cyl(0.035, 0.05, top, top + 0.12, 8, 'rose', -0.45, mz);
-  },
-
-  // an upright piano's case (step 2: its keyboard is the keys piece in front of it, a ledge
-  // of its own): the case, the lid, the music desk, candle sconces, the pedals at its foot
-  piano(p, { w, d, h }) {
-    const hw = w / 2, hd = d / 2;
-    p.box(-hw, hw, 0, h - 0.03, -hd, hd, 'darkWood', ['y-']);
-    p.box(-hw - 0.02, hw + 0.02, h - 0.03, h, -hd - 0.01, hd + 0.02, 'darkWood', ['y-']);
-    p.box(-hw + 0.06, hw - 0.06, 0.86, 1.06, hd, hd + 0.03, 'darkWood', ['y-', 'z-']);
-    p.box(-0.3, 0.3, 0.86, 0.98, hd + 0.03, hd + 0.05, 'darkWood', ['y-', 'z-']);
-    for (const s of [-1, 1]) {
-      p.cyl(0.03, 0.02, 1.0, 1.03, 8, 'gold', s * (hw - 0.14), hd + 0.06);
-      p.cyl(0.012, 0.012, 1.03, 1.15, 6, 'white', s * (hw - 0.14), hd + 0.06);
-      p.box(s * 0.06 - 0.025, s * 0.06 + 0.025, 0.03, 0.05, hd, hd + 0.1, 'gold', ['y-', 'z-']);
-    }
-  },
-
-  // the piano's keyboard (step 2), in front of its case: the key bed on two legs, its
-  // cheeks, the white keys and the black, their tops at the piece's height (she walks them)
-  keys(p, { w, d, h }) {
-    const hw = w / 2, hd = d / 2;
-    const k0 = -hw + KEY_INSET, k1 = hw - KEY_INSET;
-    const bed = h - 0.03;
-    p.box(-hw + 0.06, hw - 0.06, bed - 0.1, bed, -hd, hd - 0.02, 'darkWood', ['y+', 'z-']);
-    for (const s of [-1, 1]) p.box(s > 0 ? hw - 0.06 : -hw, s > 0 ? hw : -hw + 0.06, bed - 0.12, h + 0.04, -hd, hd, 'darkWood', ['z-']);
-    // the white and black keys are the eight keys she plays, each its own mesh (findParts)
-    p.box(k0, k1, bed - 0.1, h, hd - 0.04, hd - 0.02, 'darkWood', ['y-', 'z-', 'x-', 'x+']);
-    for (const s of [-1, 1]) p.box(s * (hw - 0.05) - 0.025, s * (hw - 0.05) + 0.025, 0, bed - 0.1, hd - 0.07, hd - 0.02, 'darkWood', ['y-', 'y+']);
-  },
-
-  // a small round side table: a turned pedestal on a foot, a teacup on its saucer
-  sidetable(p, { w, h }) {
-    const r = w / 2;
-    p.cyl(r, r, h - 0.03, h, 16, 'darkWood', 0, 0);
-    p.cyl(0.035, 0.05, 0.05, h - 0.03, 8, 'darkWood', 0, 0);
-    p.cyl(r * 0.6, r * 0.7, 0, 0.05, 12, 'darkWood', 0, 0);
-    p.cyl(0.07, 0.07, h, h + 0.01, 10, 'white', 0.05, 0.03);
-    p.cyl(0.04, 0.03, h + 0.01, h + 0.06, 8, 'white', 0.05, 0.03);
-    p.cyl(0.03, 0.04, h, h + 0.13, 8, 'rose', -0.1, -0.06);
-  },
-
-  // a kitchen counter: cream cupboards with sage doors and brass knobs, a scrubbed oak top, a few things on it
-  counter(p, { w, d, h, look }) {
-    const hw = w / 2, hd = d / 2;
-    p.box(-hw + 0.03, hw - 0.03, 0, 0.1, -hd, hd - 0.07, 'darkWood', ['y-', 'y+']);
-    p.box(-hw, hw, 0.1, h - 0.04, -hd, hd - 0.03, 'white', ['y-', 'y+']);
-    p.box(-hw, hw, h - 0.04, h, -hd, hd, 'oak', ['y-']);
-    const n = Math.max(1, Math.round(w / 0.55));
-    for (let i = 0; i < n; i++) {
-      const x0 = -hw + (w * i) / n, x1 = -hw + (w * (i + 1)) / n;
-      p.box(x0 + 0.035, x1 - 0.035, 0.16, h - 0.1, hd - 0.03, hd - 0.015, 'sage', ['z-', 'y-']);
-      const kx = i % 2 ? x0 + 0.08 : x1 - 0.08;
-      p.box(kx - 0.015, kx + 0.015, h - 0.22, h - 0.19, hd - 0.015, hd, 'gold', ['z-']);
-    }
-    if (look === 'a') {
-      p.box(-hw + 0.2, -hw + 0.6, h, h + 0.26, -hd + 0.06, -hd + 0.34, 'tile', ['y-']);
-      p.box(-hw + 0.2, -hw + 0.6, h + 0.26, h + 0.28, -hd + 0.06, -hd + 0.34, 'navy', ['y-']);
-      for (const [x, look2] of /** @type {any[][]} */ ([[0.15, 'ochre'], [0.35, 'red'], [0.55, 'tile']])) {
-        p.cyl(0.05, 0.05, h, h + 0.16, 8, look2, -hw + 0.75 + x, -hd + 0.12);
-        p.cyl(0.054, 0.054, h + 0.16, h + 0.185, 8, 'white', -hw + 0.75 + x, -hd + 0.12);
-      }
-      p.box(hw - 0.75, hw - 0.3, h, h + 0.025, -0.05, 0.2, 'lightWood', ['y-']);
-      p.box(hw - 0.7, hw - 0.42, h + 0.025, h + 0.12, -0.0, 0.15, 'tan', ['y-']);
-    } else {
-      p.cyl(0.16, 0.09, h, h + 0.13, 12, 'white', -hw + 0.45, 0);
-      p.cyl(0.025, 0.025, -0.22, 0.22, 8, 'lightWood', 0.3, 0.05, (g) => { g.rotateY(0.4); alongX(g); g.translate(0, h + 0.025, 0); });
-      p.cyl(0.09, 0.07, h, h + 0.2, 10, 'copper', hw - 0.35, -hd + 0.15);
-    }
-  },
-
-  // a black-leaded kitchen range: oven doors, hotplates, a brass rail, a copper kettle on the hob
-  range(p, { w, d, h }) {
-    const hw = w / 2, hd = d / 2;
-    for (const sx of [-1, 1]) for (const sz of [-1, 1]) p.box(sx * (hw - 0.06) - 0.03, sx * (hw - 0.06) + 0.03, 0, 0.06, sz * (hd - 0.06) - 0.03, sz * (hd - 0.06) + 0.03, 'navy', ['y-', 'y+']);
-    p.box(-hw, hw, 0.06, 0.84, -hd, hd - 0.03, 'navy', ['y-', 'y+']);
-    p.box(-hw - 0.01, hw + 0.01, 0.84, 0.88, -hd, hd, 'stone', ['y-']);
-    p.box(-hw, hw, 0.88, h, -hd, -hd + 0.05, 'navy', ['y-']);
-    for (const s of [-1, 1]) {
-      p.box(s > 0 ? 0.03 : -hw + 0.06, s > 0 ? hw - 0.06 : -0.03, 0.14, 0.62, hd - 0.03, hd - 0.01, 'navy', ['z-', 'y-']);
-      p.box(s > 0 ? 0.12 : -hw + 0.15, s > 0 ? hw - 0.15 : -0.12, 0.5, 0.53, hd - 0.01, hd + 0.01, 'gold', ['z-']);
-      p.cyl(0.13, 0.13, 0.88, 0.895, 14, 'navy', s * 0.28, 0.02);
-    }
-    p.cyl(0.014, 0.014, -hw + 0.04, hw - 0.04, 6, 'gold', 0, hd + 0.05, (g) => { alongX(g); g.translate(0, 0.76, 0); });
-    for (const s of [-1, 1]) p.box(s * (hw - 0.06) - 0.012, s * (hw - 0.06) + 0.012, 0.74, 0.78, hd - 0.03, hd + 0.05, 'gold');
-    p.cyl(0.075, 0.1, 0.895, 1.05, 10, 'copper', -0.28, 0.02);
-    p.cyl(0.03, 0.05, 1.05, 1.08, 8, 'copper', -0.28, 0.02);
-    p.box(-0.21, -0.1, 0.94, 0.97, 0.0, 0.04, 'copper');
-    // a white enamel kettle on the right ring
-    p.cyl(0.1, 0.12, 0.895, 1.0, 12, 'white', 0.28, 0.02);
-    p.cyl(0.04, 0.05, 1.0, 1.03, 8, 'white', 0.28, 0.02);
-    p.box(0.37, 0.47, 0.96, 0.99, 0.0, 0.04, 'white'); // the spout
-    p.box(0.2, 0.36, 1.03, 1.06, 0.0, 0.04, 'brown'); // the handle
-  },
-
-  // a white butler's sink on a cupboard, oak draining boards either side, brass taps
-  sink(p, { w, d, h }) {
-    const hw = w / 2, hd = d / 2;
-    const top = 0.92;
-    p.box(-hw + 0.03, hw - 0.03, 0, 0.1, -hd, hd - 0.07, 'darkWood', ['y-', 'y+']);
-    p.box(-hw, hw, 0.1, top - 0.32, -hd, hd - 0.03, 'white', ['y-', 'y+']);
-    for (const s of [-1, 1]) p.box(s > 0 ? 0.01 : -hw + 0.035, s > 0 ? hw - 0.035 : -0.01, 0.15, top - 0.36, hd - 0.03, hd - 0.015, 'sage', ['z-', 'y-']);
-    const bx = 0.32;
-    p.box(-bx, bx, top - 0.32, top, -hd + 0.06, hd - 0.01, 'white', ['y-', 'y+']);
-    p.box(-bx + 0.04, bx - 0.04, top - 0.24, top - 0.24, -hd + 0.1, hd - 0.05, 'tile', ['y-']);
-    for (const [x0, x1, z0, z1] of [[-bx, bx, -hd + 0.06, -hd + 0.1], [-bx, bx, hd - 0.05, hd - 0.01], [-bx, -bx + 0.04, -hd + 0.1, hd - 0.05], [bx - 0.04, bx, -hd + 0.1, hd - 0.05]]) {
-      p.box(x0, x1, top - 0.24, top, z0, z1, 'white', ['y-']);
-    }
-    for (const s of [-1, 1]) {
-      const x0 = s > 0 ? bx : -hw, x1 = s > 0 ? hw : -bx;
-      p.box(x0, x1, top - 0.32, top - 0.04, -hd, hd - 0.03, 'white', ['y+', 'y-']);
-      p.box(x0, x1, top - 0.04, top, -hd, hd, 'oak', ['y-']);
-      p.cyl(0.015, 0.015, top, h - 0.02, 6, 'gold', s * 0.1, -hd + 0.035);
-      p.box(s * 0.1 - 0.012, s * 0.1 + 0.012, h - 0.04, h - 0.02, -hd + 0.035, -hd + 0.12, 'gold');
-      p.box(s * 0.1 - 0.025, s * 0.1 + 0.025, h - 0.02, h, -hd + 0.02, -hd + 0.05, 'white');
-    }
-  },
-
-  // a plate dresser: a pine cupboard base, a rack of three shelves above with blue-and-white plates, jugs
-  dresser(p, f) {
-    const { w, d, h } = f;
-    const hw = w / 2, hd = d / 2;
-    p.box(-hw + 0.02, hw - 0.02, 0, 0.06, -hd + 0.02, hd - 0.04, 'darkWood', ['y-', 'y+']);
-    p.box(-hw, hw, 0.06, 0.88, -hd, hd - 0.02, 'lightWood', ['y-', 'y+']);
-    p.box(-hw - 0.02, hw + 0.02, 0.88, 0.92, -hd, hd + 0.01, 'lightWood', ['y-']);
-    for (let i = 0; i < 3; i++) {
-      const x0 = -hw + 0.04 + (i * (w - 0.08)) / 3, x1 = -hw + 0.04 + ((i + 1) * (w - 0.08)) / 3;
-      p.box(x0 + 0.015, x1 - 0.015, 0.7, 0.84, hd - 0.02, hd - 0.005, 'pine', ['z-', 'y-']);
-      p.box((x0 + x1) / 2 - 0.015, (x0 + x1) / 2 + 0.015, 0.76, 0.79, hd - 0.005, hd + 0.01, 'gold', ['z-']);
-    }
-    for (const s of [-1, 1]) {
-      p.box(s > 0 ? 0.02 : -hw + 0.05, s > 0 ? hw - 0.05 : -0.02, 0.12, 0.65, hd - 0.02, hd - 0.005, 'pine', ['z-', 'y-']);
-      p.box(s * 0.08 - 0.015, s * 0.08 + 0.015, 0.4, 0.44, hd - 0.005, hd + 0.01, 'gold', ['z-']);
-    }
-    const rd = 0.26;
-    p.box(-hw + 0.03, hw - 0.03, 0.92, h - 0.08, -hd, -hd + 0.02, 'pine', ['y-', 'y+', 'x-', 'x+', 'z-']);
-    for (const s of [-1, 1]) p.box(s > 0 ? hw - 0.03 : -hw, s > 0 ? hw : -hw + 0.03, 0.92, h - 0.08, -hd, -hd + rd, 'lightWood', ['y-', 'y+']);
-    p.box(-hw - 0.03, hw + 0.03, h - 0.08, h, -hd, -hd + rd + 0.04, 'lightWood', ['y-']);
-    const rows = [0.92, 1.3, 1.66];
-    for (const y of rows.slice(1)) p.box(-hw + 0.03, hw - 0.03, y - 0.025, y, -hd + 0.02, -hd + rd, 'lightWood', ['x-', 'x+', 'z-']);
-    rows.forEach((y, row) => {
-      const n = 5;
-      for (let i = 0; i < n; i++) {
-        const r = 0.1 + 0.025 * hash01(f.x + i, f.z + row, 81);
-        const x = -hw + 0.03 + ((i + 0.5) * (w - 0.06)) / n;
-        const look = (i + row) % 2 ? 'rugBlue' : 'white';
-        p.cyl(r, r, -0.008, 0.008, 12, look, 0, 0, (g) => { alongZ(g); g.rotateX(-0.22); g.translate(x, y + r + 0.01, -hd + 0.07); });
-      }
-      p.box(-hw + 0.03, hw - 0.03, y + 0.04, y + 0.06, -hd + 0.1, -hd + 0.12, 'lightWood', ['y-', 'z-']);
-    });
-    p.cyl(0.06, 0.08, 0.92, 1.1, 10, 'white', -hw + 0.3, 0.1);
-    p.cyl(0.05, 0.065, 0.92, 1.06, 10, 'rugBlue', hw - 0.35, 0.12);
-  },
-
-  // a scrubbed pine kitchen table on four square legs, a teapot, cups and a loaf on it
-  table(p, { w, d, h }) {
-    const hw = w / 2, hd = d / 2;
-    p.box(-hw, hw, h - 0.04, h, -hd, hd, 'pine');
-    p.box(-hw + 0.07, hw - 0.07, h - 0.14, h - 0.04, -hd + 0.07, hd - 0.07, 'lightWood', ['y-', 'y+']);
-    for (const sx of [-1, 1]) for (const sz of [-1, 1]) p.box(sx * (hw - 0.1) - 0.035, sx * (hw - 0.1) + 0.035, 0, h - 0.04, sz * (hd - 0.1) - 0.035, sz * (hd - 0.1) + 0.035, 'lightWood', ['y-', 'y+']);
-    p.cyl(0.09, 0.1, h, h + 0.13, 10, 'blue', 0.05, 0);
-    p.cyl(0.04, 0.06, h + 0.13, h + 0.16, 8, 'white', 0.05, 0);
-    p.box(0.13, 0.2, h + 0.05, h + 0.08, -0.012, 0.012, 'blue');
-    for (const [x, z] of [[-0.35, -0.22], [0.4, 0.22]]) {
-      p.cyl(0.06, 0.06, h, h + 0.008, 10, 'white', x, z);
-      p.cyl(0.04, 0.032, h + 0.008, h + 0.07, 8, 'white', x, z);
-    }
-    p.prim(new THREE.SphereGeometry(0.1, 8, 5), 'tan', -0.45, h + 0.04, 0.12, (g) => g.scale(1.5, 0.75, 1));
-  },
-
-  // a wooden kitchen chair (or, in the attic, an old rocking chair with a cushion)
-  chair(p, { w, d, h, look }) {
-    const hw = w / 2;
-    const rocking = look === 'rocking';
-    const sd = rocking ? 0.44 : d;
-    const hd = sd / 2;
-    const wood = rocking ? 'darkWood' : 'lightWood';
-    const foot = rocking ? 0.06 : 0;
-    const seat = 0.45;
-    for (const sx of [-1, 1]) for (const sz of [-1, 1]) p.box(sx * (hw - 0.04) - 0.02, sx * (hw - 0.04) + 0.02, foot, seat, sz * (hd - 0.04) - 0.02, sz * (hd - 0.04) + 0.02, wood, ['y-', 'y+']);
-    p.box(-hw, hw, seat, seat + 0.04, -hd, hd, wood);
-    for (const s of [-1, 1]) p.box(s * (hw - 0.04) - 0.022, s * (hw - 0.04) + 0.022, seat + 0.04, h, -hd + 0.02, -hd + 0.06, wood, ['y-']);
-    p.box(-hw + 0.02, hw - 0.02, h - 0.1, h - 0.03, -hd + 0.025, -hd + 0.055, wood);
-    p.box(-hw + 0.06, hw - 0.06, seat + 0.2, seat + 0.25, -hd + 0.03, -hd + 0.05, wood);
-    if (rocking) {
-      const rd = d / 2;
-      for (const s of [-1, 1]) {
-        const x = s * (hw - 0.04);
-        p.box(x - 0.02, x + 0.02, 0, 0.06, -hd, hd, wood, ['y-']);
-        for (const e of [-1, 1]) {
-          const len = rd - hd + 0.04;
-          p.prim(new THREE.BoxGeometry(0.04, 0.05, len), wood, x, 0.05, e * (hd + len / 2 - 0.03), (g) => g.rotateX(e * 0.3));
-        }
-      }
-      p.box(-hw + 0.04, hw - 0.04, seat + 0.04, seat + 0.09, -hd + 0.06, hd - 0.02, 'rugRed', ['y-']);
-    }
-  },
-
-  // a big old bed: a panelled headboard with tall posts, a footboard, the mattress, a red coverlet, two pillows
-  bed(p, { w, d, h }) {
-    const hw = w / 2, hd = d / 2;
-    for (const s of [-1, 1]) {
-      p.box(s > 0 ? hw - 0.07 : -hw, s > 0 ? hw : -hw + 0.07, 0, h, -hd, -hd + 0.07, 'darkWood', ['y-']);
-      p.box(s > 0 ? hw - 0.07 : -hw, s > 0 ? hw : -hw + 0.07, 0, 0.72, hd - 0.07, hd, 'darkWood', ['y-']);
-      p.box(s > 0 ? hw - 0.06 : -hw + 0.03, s > 0 ? hw - 0.03 : -hw + 0.06, 0.2, 0.32, -hd + 0.07, hd - 0.07, 'darkWood', ['y-']);
-    }
-    p.box(-hw + 0.07, hw - 0.07, 0.32, h - 0.1, -hd + 0.015, -hd + 0.055, 'darkWood', ['y-']);
-    p.box(-hw + 0.07, hw - 0.07, h - 0.1, h - 0.04, -hd, -hd + 0.07, 'darkWood', ['y-']);
-    p.box(-hw + 0.07, hw - 0.07, 0.3, 0.64, hd - 0.055, hd - 0.015, 'darkWood', ['y-']);
-    p.box(-hw + 0.06, hw - 0.06, 0.3, 0.5, -hd + 0.07, hd - 0.07, 'white', ['y-']);
-    p.box(-hw + 0.03, hw - 0.03, 0.36, 0.56, -hd + 0.62, hd - 0.06, 'rugRed', ['y-', 'z+']);
-    p.box(-hw + 0.04, hw - 0.04, 0.5, 0.575, -hd + 0.52, -hd + 0.66, 'white', ['y-']);
-    for (const s of [-1, 1]) p.box(s > 0 ? 0.03 : -hw + 0.12, s > 0 ? hw - 0.12 : -0.03, 0.5, 0.64, -hd + 0.1, -hd + 0.45, 'white', ['y-']);
-  },
-
-  // a little bedside cupboard: a drawer, a door, a candlestick and a book on top
-  bedside(p, { w, d, h }) {
-    const hw = w / 2, hd = d / 2;
-    p.box(-hw, hw, 0.04, h - 0.03, -hd, hd - 0.02, 'darkWood', ['y-', 'y+']);
-    p.box(-hw - 0.01, hw + 0.01, h - 0.03, h, -hd, hd, 'darkWood', ['y-']);
-    p.box(-hw + 0.03, hw - 0.03, h - 0.16, h - 0.06, hd - 0.02, hd - 0.005, 'lightWood', ['z-', 'y-']);
-    p.box(-hw + 0.03, hw - 0.03, 0.08, h - 0.19, hd - 0.02, hd - 0.005, 'lightWood', ['z-', 'y-']);
-    p.box(-0.015, 0.015, h - 0.125, h - 0.095, hd - 0.005, hd + 0.01, 'gold', ['z-']);
-    for (const sx of [-1, 1]) for (const sz of [-1, 1]) p.box(sx * (hw - 0.04) - 0.02, sx * (hw - 0.04) + 0.02, 0, 0.04, sz * (hd - 0.04) - 0.02, sz * (hd - 0.04) + 0.02, 'darkWood', ['y-', 'y+']);
-    p.cyl(0.045, 0.035, h, h + 0.02, 8, 'gold', -0.08, -0.05);
-    p.cyl(0.012, 0.012, h + 0.02, h + 0.13, 6, 'white', -0.08, -0.05);
-    p.box(0.0, 0.16, h, h + 0.035, -0.05, 0.14, 'navy', ['y-']);
-    p.box(0.01, 0.15, h + 0.035, h + 0.065, -0.04, 0.12, 'ochre', ['y-']);
-  },
-
-  // a tall wardrobe: two panelled doors, a drawer under them, a cornice, bun feet
-  wardrobe(p, { w, d, h }) {
-    const hw = w / 2, hd = d / 2;
-    p.box(-hw + 0.03, hw - 0.03, 0, 0.1, -hd + 0.03, hd - 0.05, 'darkWood', ['y-', 'y+']);
-    p.box(-hw, hw, 0.1, h - 0.1, -hd, hd - 0.02, 'darkWood', ['y-', 'y+']);
-    p.box(-hw - 0.03, hw + 0.03, h - 0.1, h, -hd, hd + 0.02, 'darkWood', ['y-']);
-    p.box(-hw + 0.04, hw - 0.04, 0.14, 0.34, hd - 0.02, hd - 0.005, 'lightWood', ['z-', 'y-']);
-    for (const s of [-1, 1]) {
-      p.box(s * 0.18 - 0.015, s * 0.18 + 0.015, 0.22, 0.26, hd - 0.005, hd + 0.01, 'gold', ['z-']);
-      const x0 = s > 0 ? 0.01 : -hw + 0.04, x1 = s > 0 ? hw - 0.04 : -0.01;
-      p.box(x0, x1, 0.38, h - 0.16, hd - 0.02, hd - 0.008, 'darkWood', ['z-', 'y-']);
-      for (const [y0, y1] of [[0.48, 1.08], [1.18, h - 0.26]]) p.box(x0 + 0.07, x1 - 0.07, y0, y1, hd - 0.008, hd - 0.002, 'lightWood', ['z-', 'y-', 'x-', 'x+', 'y+']);
-      p.box(s * 0.04 - 0.012, s * 0.04 + 0.012, 1.05, 1.12, hd - 0.008, hd + 0.008, 'gold', ['z-']);
-    }
-  },
-
-  // a chest of drawers: four drawers with brass knobs, a jug and basin and a little mirror on top
-  drawers(p, { w, d, h }) {
-    const hw = w / 2, hd = d / 2;
-    const top = 0.82;
-    p.box(-hw + 0.02, hw - 0.02, 0, 0.08, -hd + 0.02, hd - 0.04, 'darkWood', ['y-', 'y+']);
-    p.box(-hw, hw, 0.08, top - 0.03, -hd, hd - 0.02, 'darkWood', ['y-', 'y+']);
-    p.box(-hw - 0.015, hw + 0.015, top - 0.03, top, -hd, hd + 0.01, 'darkWood', ['y-']);
-    const rows = [[0.1, 0.28], [0.3, 0.47], [0.49, 0.64]];
-    for (const [y0, y1] of rows) {
-      p.box(-hw + 0.03, hw - 0.03, y0, y1, hd - 0.02, hd - 0.005, 'lightWood', ['z-', 'y-']);
-      for (const s of [-1, 1]) p.box(s * hw * 0.5 - 0.015, s * hw * 0.5 + 0.015, (y0 + y1) / 2 - 0.015, (y0 + y1) / 2 + 0.015, hd - 0.005, hd + 0.01, 'gold', ['z-']);
-    }
-    for (const s of [-1, 1]) {
-      const x0 = s > 0 ? 0.01 : -hw + 0.03, x1 = s > 0 ? hw - 0.03 : -0.01;
-      p.box(x0, x1, 0.66, top - 0.05, hd - 0.02, hd - 0.005, 'lightWood', ['z-', 'y-']);
-      p.box((x0 + x1) / 2 - 0.015, (x0 + x1) / 2 + 0.015, 0.7, 0.73, hd - 0.005, hd + 0.01, 'gold', ['z-']);
-    }
-    p.cyl(0.18, 0.12, top, top + 0.07, 12, 'white', -0.15, 0.02);
-    p.cyl(0.05, 0.07, top + 0.02, h - 0.02, 10, 'white', -0.15, 0.02);
-    p.box(0.12, 0.42, top, top + 0.04, -hd + 0.03, -hd + 0.1, 'darkWood');
-    p.box(0.14, 0.4, top + 0.04, h, -hd + 0.05, -hd + 0.08, 'sky');
-  },
-
-  // a tall pantry cupboard (step 2): a plinth, two panelled doors with brass knobs, a cornice
-  pantry(p, { w, d, h }) {
-    const hw = w / 2, hd = d / 2;
-    p.box(-hw + 0.03, hw - 0.03, 0, 0.1, -hd + 0.03, hd - 0.05, 'darkWood', ['y-', 'y+']);
-    p.box(-hw, hw, 0.1, h - 0.1, -hd, hd - 0.02, 'pine', ['y-', 'y+']);
-    p.box(-hw - 0.03, hw + 0.03, h - 0.1, h, -hd, hd + 0.02, 'lightWood', ['y-']);
-    for (const s of [-1, 1]) {
-      const x0 = s > 0 ? 0.01 : -hw + 0.04, x1 = s > 0 ? hw - 0.04 : -0.01;
-      p.box(x0, x1, 0.16, h - 0.16, hd - 0.02, hd - 0.008, 'lightWood', ['z-', 'y-']);
-      for (const [y0, y1] of [[0.26, 0.86], [0.98, h - 0.26]]) p.box(x0 + 0.06, x1 - 0.06, y0, y1, hd - 0.008, hd - 0.002, 'pine', ['z-', 'y-', 'x-', 'x+', 'y+']);
-      p.box(s * 0.05 - 0.012, s * 0.05 + 0.012, 0.9, 0.96, hd - 0.008, hd + 0.008, 'gold', ['z-']);
-    }
-  },
-
-  // two flour sacks slumped against the wall (step 2), their necks tied with string
-  sacks(p, f) {
-    const { w, d, h } = f;
-    const r = Math.min(d / 2 - 0.02, w / 4);
-    for (const [i, x, hh] of [[0, -w / 4, h], [1, w / 4, h * 0.85]]) {
-      p.prim(new THREE.SphereGeometry(r, 9, 7), i ? 'tan' : 'white', x, hh * 0.42, 0, (g) => g.scale(1, (hh * 0.84) / (2 * r), 0.9));
-      p.cyl(r * 0.35, r * 0.5, hh * 0.78, hh, 7, i ? 'tan' : 'white', x, -0.02);
-      p.cyl(r * 0.38, r * 0.38, hh * 0.84, hh * 0.88, 7, 'brown', x, -0.02);
-    }
-  },
-
-  // an old painted toy box (step 2): a lid with a lip, iron corners, a name plate
-  toybox(p, { w, d, h }) {
-    const hw = w / 2, hd = d / 2;
-    p.box(-hw, hw, 0.02, h - 0.07, -hd, hd, 'rose', ['y-', 'y+']);
-    p.box(-hw + 0.02, hw - 0.02, h - TOYBOX_IN - 0.01, h - TOYBOX_IN, -hd + 0.02, hd - 0.02, 'brown', ['y-', 'x-', 'x+', 'z-', 'z+']); // inside, under the lid (findParts)
-    for (const sx of [-1, 1]) p.box(sx * hw - (sx > 0 ? 0.04 : 0), sx * hw + (sx < 0 ? 0.04 : 0), 0.02, h - 0.07, hd, hd + 0.008, 'navy', ['z-', 'y-']);
-    p.box(-0.12, 0.12, h * 0.45, h * 0.62, hd, hd + 0.008, 'white', ['z-']);
-    p.box(-0.03, 0.03, h - 0.12, h - 0.07, hd, hd + 0.012, 'gold', ['z-']);
-  },
-
-  // stacked boxes, no higher than the piece: two on the floor, two on top, a hatbox, tape on the lids
-  boxes(p, { w, d, h }) {
-    const hw = w / 2, hd = d / 2;
-    const h1 = h * 0.42, h2 = h * 0.32;
-    const a = [-hw, -hw + w * 0.55, -hd, hd - d * 0.1];
-    p.box(a[0], a[1], 0, h1, a[2], a[3], 'ochre', ['y-']);
-    p.box(a[0] + 0.04, a[1] - 0.04, h1, h1 + 0.002, (a[2] + a[3]) / 2 - 0.03, (a[2] + a[3]) / 2 + 0.03, 'white', ['y-']);
-    p.box(-hw + w * 0.58, hw, 0, h1 * 0.85, -hd + d * 0.05, hd, 'lightWood', ['y-']);
-    const c = [-hw + w * 0.05, -hw + w * 0.5, -hd + d * 0.08, hd - d * 0.2];
-    p.box(c[0], c[1], h1, h1 + h2, c[2], c[3], 'ochre', ['y-']);
-    p.box(c[0] + 0.03, c[1] - 0.03, h1 + h2, h1 + h2 + 0.002, (c[2] + c[3]) / 2 - 0.03, (c[2] + c[3]) / 2 + 0.03, 'white', ['y-']);
-    p.box(-hw + w * 0.1, -hw + w * 0.42, h1 + h2, h, -hd + d * 0.15, hd - d * 0.35, 'tan', ['y-']);
-    const r = Math.min(0.18, (w * 0.42) / 2 - 0.02, d / 2 - 0.05);
-    p.cyl(r, r, h1 * 0.85, h1 * 0.85 + 0.2, 12, 'parlour', hw - w * 0.21, 0);
-  },
-
-  // an old domed trunk: dark wood with pale straps, a brass lock, iron handles
-  trunk(p, { w, d, h }) {
-    const hw = w / 2, hd = d / 2;
-    const body = h - hd * 0.6;
-    p.box(-hw, hw, 0.02, body, -hd, hd, 'darkWood', ['y-', 'y+']);
-    p.prim(new THREE.CylinderGeometry(hd, hd, w, 10, 1, false, 0, Math.PI), 'darkWood', 0, body, 0, (g) => { g.rotateZ(Math.PI / 2); g.scale(1, (h - body) / hd, 1); });
-    for (const s of [-1, 1]) {
-      p.box(s * hw * 0.55 - 0.035, s * hw * 0.55 + 0.035, 0.02, body, -hd - 0.006, hd + 0.006, 'tan', ['y-', 'y+']);
-      p.box(s * hw - (s > 0 ? 0 : 0.02), s * hw + (s > 0 ? 0.02 : 0), body * 0.55, body * 0.7, -0.1, 0.1, 'navy');
-    }
-    p.box(-0.05, 0.05, body - 0.12, body + 0.02, hd, hd + 0.015, 'gold', ['z-']);
-  },
-
-  // three oak barrels, iron hoops round them, a brass tap in the middle one
-  barrels(p, { w, d, h }) {
-    const hw = w / 2;
-    const r = Math.min(d / 2 - 0.03, w / 6 - 0.02);
-    const prof = [[0, 0], [r * 0.86, 0], [r * 0.97, h * 0.22], [r, h * 0.5], [r * 0.97, h * 0.78], [r * 0.86, h], [0, h]].map(([x, y]) => new THREE.Vector2(x, y));
-    for (let i = 0; i < 3; i++) {
-      const x = -hw + r + 0.03 + (i * (w - 2 * r - 0.06)) / 2;
-      p.prim(new THREE.LatheGeometry(prof, 10), 'oak', x, 0, 0, (g) => g.rotateY(i * 0.7));
-      for (const y of [0.16, 0.84]) {
-        const rr = r * 0.95 + 0.006; // just proud of the staves
-        p.prim(new THREE.CylinderGeometry(rr, rr, 0.04, 10, 1, true), 'navy', x, h * y, 0);
-      }
-    }
-    p.box(-0.02, 0.02, h * 0.3, h * 0.36, r - 0.01, r + 0.06, 'gold');
-  },
-
-  // pine crates: two on the floor, one on top, battens on their fronts
-  crates(p, { w, d, h }) {
-    const hw = w / 2, hd = d / 2;
-    const boxes = [
-      [-hw, -hw + w * 0.5, 0, h * 0.5, -hd, hd - d * 0.1, 'pine'],
-      [-hw + w * 0.53, hw, 0, h * 0.45, -hd + d * 0.08, hd, 'pine'],
-      [-hw + w * 0.08, -hw + w * 0.62, h * 0.5, h, -hd + d * 0.05, hd - d * 0.25, 'lightWood'],
-    ];
-    for (const [x0, x1, y0, y1, z0, z1, look] of boxes) {
-      p.box(x0, x1, y0, y1, z0, z1, look, ['y-']);
-      for (const x of [x0 + 0.03, x1 - 0.07]) p.box(x, x + 0.04, y0, y1, z1, z1 + 0.012, 'darkWood', ['y-', 'z-']);
-      p.box(x0 + 0.07, x1 - 0.07, (y0 + y1) / 2 - 0.03, (y0 + y1) / 2 + 0.03, z1, z1 + 0.012, 'darkWood', ['y-', 'z-']);
-    }
-  },
-
-  // rough pine shelving with jars of jam, honey and pickles, some with lids
-  jarshelf(p, f) {
-    const { w, d, h } = f;
-    const hw = w / 2, hd = d / 2;
-    for (const sx of [-1, 1]) for (const sz of [-1, 1]) p.box(sx * (hw - 0.03) - 0.025, sx * (hw - 0.03) + 0.025, 0, h, sz * (hd - 0.03) - 0.025, sz * (hd - 0.03) + 0.025, 'darkWood', ['y-']);
-    const ys = [0.08, 0.54, 1.0, 1.46, h - 0.03];
-    for (const y of ys) p.box(-hw, hw, y, y + 0.03, -hd + 0.01, hd - 0.01, 'pine');
-    ys.slice(0, 4).forEach((y, row) => {
-      const n = 6;
-      for (let i = 0; i < n; i++) {
-        const r = 0.055 + 0.03 * hash01(f.x + i, f.z + row, 91);
-        const jh = 0.12 + 0.1 * hash01(f.x - i, f.z + row, 92);
-        const x = -hw + 0.12 + ((i + 0.5) * (w - 0.24)) / n + 0.03 * (hash01(i, row, 93) - 0.5);
-        const z = 0.04 * (hash01(i, row, 94) - 0.5);
-        const y0 = y + 0.03;
-        p.cyl(r, r, y0, y0 + jh, 8, pick(JAR_LOOKS, f, i + row * n, 95), x, z);
-        if ((i + row) % 2 === 0) p.cyl(r + 0.006, r + 0.006, y0 + jh, y0 + jh + 0.025, 8, hash01(i, row, 96) < 0.5 ? 'red' : 'white', x, z);
-      }
-    });
-  },
-};
-
-// The walked-over pieces: a rug or runner (a thin slab of its rug cell), a cobweb.
-const FLAT_BUILDERS = {
-  rug(p, { w, d, h, look }) {
-    const hw = w / 2, hd = d / 2;
-    kitFace(p.kit, 'y', h, 1, rect(-hw, hw, -hd, hd), C[look ?? 'rugRed']);
-    const brown = swUV('brown');
-    swFace(p.kit, 'z', hd, 1, rect(-hw, hw, 0, h), brown);
-    swFace(p.kit, 'z', -hd, -1, rect(-hw, hw, 0, h), brown);
-    swFace(p.kit, 'x', hw, 1, rect(-hd, hd, 0, h), brown);
-    swFace(p.kit, 'x', -hw, -1, rect(-hd, hd, 0, h), brown);
-  },
-  runner(p, f) { FLAT_BUILDERS.rug(p, { ...f, look: f.look ?? 'rugBlue' }); },
-  // an old round cushion on the hearth (step 2) with a cat-shaped dent in it: a curled
-  // body, a head and a tail pressed in, as if someone else naps here too
-  cushion(p, { w, h, look }) {
-    const r = w / 2;
-    p.cyl(r, r * 0.94, 0, h, 16, look ?? 'sky', 0, 0);
-    p.cyl(r * 0.97, r * 0.97, h * 0.45, h * 0.6, 16, 'gold', 0, 0);
-    const dent = (rx, rz, x, z) => p.cyl(1, 1, h, h + 0.003, 12, 'blue', x, z, (g) => g.scale(rx, 1, rz));
-    dent(0.17, 0.12, 0.02, 0.02);
-    dent(0.07, 0.065, -0.17, -0.1);
-    dent(0.1, 0.035, 0.12, -0.15);
-  },
-  // an old pile of books left on the floor: three, each a little turned
-  books(p, { w, d }) {
-    /** @type {any[][]} */ ([['red', 0], ['green', 0.07], ['ochre', 0.12]]).forEach(([look, y], i) => {
-      const hw = w * (0.5 - 0.08 * i) / 2, hd = d * (0.5 - 0.04 * i) / 2;
-      p.prim(new THREE.BoxGeometry(hw * 2, i === 2 ? 0.04 : 0.065, hd * 2), look, 0.02 * i, y + (i === 2 ? 0.02 : 0.033), 0.015 * i, (g) => g.rotateY(0.35 * i - 0.2));
-    });
-  },
-  // a web across a floor corner: from the corner seam (h up) to its two walls, five
-  // radials and three rings of thin strands, both faces (no back-face material)
-  cobweb(p, { w, d, h }) {
-    const hw = w / 2, hd = d / 2;
-    const P = new THREE.Vector3(-hw, h, -hd);
-    const A = new THREE.Vector3(hw, 0.03, -hd);
-    const B = new THREE.Vector3(-hw, 0.03, hd);
-    const n = new THREE.Vector3().subVectors(A, P).cross(new THREE.Vector3().subVectors(B, P)).normalize();
-    const uv = swUV('white');
-    const strand = (a, b, wide = 0.011) => {
-      const dir = new THREE.Vector3().subVectors(b, a).normalize();
-      const side = new THREE.Vector3().crossVectors(dir, n).multiplyScalar(wide / 2);
-      const pts = [a.clone().sub(side), b.clone().sub(side), b.clone().add(side), a.clone().add(side)].map((v) => [v.x, v.y, v.z]);
-      p.kit.fan(pts, pts.map(() => uv), [n.x, n.y, n.z]);
-      p.kit.fan(pts, pts.map(() => uv), [-n.x, -n.y, -n.z]);
-    };
-    const ends = [0, 1, 2, 3, 4].map((k) => new THREE.Vector3().lerpVectors(A, B, k / 4));
-    for (const q of ends) strand(P, q);
-    for (const t of [0.4, 0.66, 0.9]) {
-      const ring = ends.map((q) => new THREE.Vector3().lerpVectors(P, q, t));
-      for (let k = 0; k + 1 < ring.length; k++) strand(ring[k], ring[k + 1], 0.008);
-    }
-  },
-};
-
-// A piece's geometry in its own frame (the middle of its footprint on the floor, front +z).
-export function furnitureGeometry(f) {
-  const make = BUILDERS[f.kind] ?? FLAT_BUILDERS[f.kind] ?? ST.wing?.builders[f.kind] ?? ST.wing?.flatBuilders[f.kind];
-  if (!make) throw new Error(`no builder for furniture kind ${f.kind}`);
-  const p = new Piece();
-  make(p, f);
-  return p.geometry();
-}
-
-// A solid piece as a mesh in its own frame (house.js stands it and turns it). It casts:
-// it joins its room's merged mesh, or is a tall piece's own group.
-export function furnitureMesh(f, material) {
-  return kitMeshFrom(furnitureGeometry(f), material, `houseFurniture:${f.id}`, { cast: !f.nocast }); // a low ring or box she crawls through (`nocast`) throws no shadow
-}
-
-// The library's secret bookcase (step 2, ruling D9), shut: a bookcase like the
-// others, books facing the library (+z), standing in the secret stair's mouth on
-// the wall line. A top-level group whose pivot is the hinge (houseplan.js
-// SECRET_BOOKCASE: the opening's west jamb), so house life swings it open by
-// turning the group (rotation.y = SECRET_OPEN_ROT_Y). Drawn 0.06 m narrower than
-// the opening, so its cornice stays inside the jambs. It fades like a tall piece
-// (ruling H8), and its fade shape is a tall piece's: a cylinder round the leaf's
-// middle, on the leaf (the group's one child, `leaf`), not on the pivot. A fade
-// shape is placed at its object's origin (treefade.js), and one round the hinge
-// would have to reach the leaf's far end, 2.4 m out: seen from the stair, the
-// bookcase then faded away and she faced an invisible wall. A ground-level detail
-// for the level drawing. Unlike the others it is seen from behind (from the stair),
-// so it has a plain wooden back, in its one mesh (the prop merge would empty the
-// leaf of a second one, and the fade find nothing on it).
-export function secretBookcaseGroup(material) {
-  return secretLeafGroup(material, SECRET_BOOKCASE, BUILDERS.bookcase, { id: 'library-secret', name: 'houseSecretBookcase', level: 'ground', zone: 'ground', flag: 'secretBookcase' });
-}
-// Any such leaf (the kids' wardrobe's: housewingparts.js hands its builder, SECRET_WARDROBE its shape): `build(p, f)` makes the piece, `id` names it, `name` the
-// group, `level` its floor, `zone` the level drawing's name for it, `flag` the userData mark house life looks for.
-export function secretLeafGroup(material, b, build, { id, name, level, zone, flag }) {
-  const f = { id, kind: 'leaf', x: b.x, z: b.z, w: b.w - 0.06, d: b.d, h: b.h };
-  const p = new Piece();
-  build(p, f);
-  const hw = f.w / 2 - 0.04; // inside its side boards
-  p.box(-hw, hw, 0.1, f.h - 0.08, -f.d / 2, -f.d / 2 + 0.02, 'darkWood', ['x-', 'x+', 'y-', 'y+', 'z+']);
-  const leaf = new THREE.Group();
-  leaf.name = `${name}:leaf`;
-  leaf.position.set(b.w / 2, 0, 0);
-  leaf.userData.fadeOccluder = [{ t: 'cyl', r: Math.hypot(b.w, b.d) / 2, y0: 0, y1: b.h }];
-  leaf.add(kitMeshFrom(p.geometry(), material, `houseFurniture:${id}`, { cast: true }));
-  const g = new THREE.Group();
-  g.name = name;
-  g.position.set(b.hinge.x, levelY(level), b.hinge.z);
-  g.add(leaf);
-  g.userData[flag] = true;
-  g.userData.leaf = leaf;
-  g.userData.noMerge = true; // the leaf keeps its own mesh, and house life turns the group (housefinds.js)
-  g.userData.noContactShadow = true;
-  g.userData.houseDetail = true;
-  g.userData.houseLevel = zone;
-  return g;
-}
-
-// ---- the finds' moving parts (step 2, Task 6: world/housefinds.js moves them) ----
-
-// The piano's keys span its keyboard inside its cheeks (KEY_INSET in from each end), in
-// eight equal keys. pianoKeyAt: which of them (0-7, west to east) is at world x over a
-// keyboard whose footprint runs minX..maxX; past either end, the end key. The meshes
-// (findParts) and the notes (housefinds.js) both use it, so the key that sounds dips.
-export const KEY_INSET = 0.06;
-export const pianoKeyAt = (minX, maxX, x) => Math.min(7, Math.max(0, Math.floor(((x - minX - KEY_INSET) / (maxX - minX - 2 * KEY_INSET)) * 8)));
-
-// How far the toy box's inside floor lies under its top: where the toys lie, the tallest
-// (0.09 m) under the shut lid.
-const TOYBOX_IN = 0.17;
-// How far the toy box's lid tips back (rad about its back edge): a little short of upright,
-// clear of the wall behind it.
-export const LID_OPEN = -1.45;
-// A moving part: in its piece's own frame, kept out of the prop merge, casting no shadow.
-function movingMesh(p, material, name) {
-  const m = kitMeshFrom(p.geometry(), material, name, { cast: false });
-  m.userData.noMerge = true;
-  return m;
-}
-// The parts that move for a find, as { objects (to stand with the piece, in its frame),
-// parts (named for house life) }, or null for a piece with none:
-//   clock    pendulum: hung at the top of the trunk's window, swinging about z
-//   keys     keys: eight meshes, west to east in the world, each a stretch of the white
-//            keys and the black ones on it, dipped while her paws are on it
-//   toybox   lid: turning about its back edge (rotation.x, LID_OPEN tipped);
-//            toys: a wooden mouse, a block and a spinning top, each { mesh, from, rest, yaw }
-//            (lying in the box; on the floor in front of it, turned by yaw)
-export function findParts(f, material) {
-  const hw = f.w / 2, hd = f.d / 2;
-  if (f.kind === 'clock') {
-    const p = new Piece();
-    p.box(-0.008, 0.008, -0.35, 0, -0.004, 0.004, 'gold', ['y+']);
-    p.prim(new THREE.CylinderGeometry(0.06, 0.06, 0.012, 12), 'gold', 0, -0.4, 0.003, alongZ);
-    const pendulum = movingMesh(p, material, `houseFind:${f.id}:pendulum`);
-    pendulum.position.set(0, 1.3, hd - 0.026);
-    return { objects: [pendulum], parts: { pendulum } };
-  }
-  if (f.kind === 'keys') {
-    const h = f.h, bed = h - 0.03;
-    const k0 = -hw + KEY_INSET, k1 = hw - KEY_INSET;
-    const whites = 31;
-    const kw = (k1 - k0) / whites;
-    const span = (k1 - k0) / 8;
-    const keys = [];
-    for (let j = 0; j < 8; j++) {
-      const a = k0 + j * span, b = a + span;
-      const p = new Piece();
-      p.box(a, b, bed, h, -hd, hd - 0.04, 'white', ['y-', 'z-']);
-      for (let i = 0; i < whites - 1; i++) {
-        if ([2, 6].includes(i % 7)) continue; // no black key between E-F and B-C
-        const x = k0 + (i + 1) * kw;
-        if (x < a || x >= b) continue;
-        p.box(x - kw * 0.3, x + kw * 0.3, h, h + 0.015, -hd, -hd + 0.09, 'navy', ['y-', 'z-']);
-      }
-      keys.push({ east: Math.cos(f.rotY) * (a + b), mesh: movingMesh(p, material, `houseFind:${f.id}:key`) });
-    }
-    keys.sort((u, v) => u.east - v.east);
-    return { objects: keys.map((k) => k.mesh), parts: { keys: keys.map((k) => k.mesh) } };
-  }
-  if (f.kind === 'toybox') {
-    const top = f.h - 0.07;
-    const lp = new Piece();
-    lp.box(-hw - 0.015, hw + 0.015, 0, 0.07, 0, f.d + 0.03, 'lightWood');
-    const lid = movingMesh(lp, material, `houseFind:${f.id}:lid`);
-    lid.position.set(0, top, -hd - 0.015);
-    const mouse = new Piece();
-    mouse.prim(new THREE.SphereGeometry(1, 9, 7), 'tan', 0, 0.035, 0, (g) => g.scale(0.045, 0.035, 0.075));
-    for (const s of [-1, 1]) mouse.prim(new THREE.CylinderGeometry(0.018, 0.018, 0.006, 8), 'rose', s * 0.025, 0.065, 0.035, alongZ);
-    mouse.box(-0.004, 0.004, 0.02, 0.028, -0.15, -0.07, 'brown');
-    const block = new Piece();
-    block.box(-0.04, 0.04, 0, 0.08, -0.04, 0.04, 'ochre', ['y-']);
-    const spin = new Piece();
-    spin.prim(new THREE.CylinderGeometry(0.05, 0.004, 0.06, 10), 'red', 0, 0.03, 0);
-    spin.cyl(0.008, 0.008, 0.06, 0.09, 6, 'navy', 0, 0);
-    const toys = /** @type {any[][]} */ ([
-      [mouse, -0.2, 0.0, -0.25, hd + 0.3, 0.7],
-      [block, 0.0, 0.05, 0.05, hd + 0.45, -0.4],
-      [spin, 0.2, -0.05, 0.3, hd + 0.28, 1.1],
-    ]).map(([piece, fx, fz, rx, rz, yaw], i) => {
-      const mesh = movingMesh(piece, material, `houseFind:${f.id}:toy:${i}`);
-      const from = new THREE.Vector3(fx, f.h - TOYBOX_IN, fz);
-      mesh.position.copy(from);
-      return { mesh, from, rest: new THREE.Vector3(rx, 0, rz), yaw };
-    });
-    return { objects: [lid, ...toys.map((q) => q.mesh)], parts: { lid, toys } };
-  }
-  return null;
-}
-
 // ---- the moves (step 2): the plank, and the paw prints at the take-offs ----
 
 // A crossing's plank (housemoves.js), a board along its rail, its upper face the rail
 // she walks, reaching PLANK_OVER past each end onto the tops it lies on. In world space.
 const PLANK_T = 0.03;
 const PLANK_OVER = 0.1;
-export function plankMesh(crossing, material) {
-  const geos = crossing.segs.map((sg) => {
+export function plankMesh(/** @type {{ id: string, segs: { len: number, grade: number, dx: number, dz: number, dy: number, x0: number, y0: number, z0: number }[], width: number }} */ crossing, /** @type {THREE.Material} */ material) {
+  const geos = crossing.segs.map((/** @type {{ len: number, grade: number, dx: number, dz: number, dy: number, x0: number, y0: number, z0: number }} */ sg) => {
     const len = sg.len + 2 * PLANK_OVER;
     const g = new THREE.BoxGeometry(len, PLANK_T, crossing.width);
     part(g, C.lightWood);
@@ -2073,7 +1153,7 @@ export function plankMesh(crossing, material) {
 export const PAW_LOOK = freeze({ color: 0x4a3426, opacity: 0.3, lift: 0.006 });
 export const PAW_PADS = freeze([[0, -0.02, 0.042, 0.036], [-0.042, 0.035, 0.016, 0.018], [-0.015, 0.056, 0.016, 0.018], [0.015, 0.056, 0.016, 0.018], [0.042, 0.035, 0.016, 0.018]]);
 export const PAW_APART = 0.065;
-export function pawMarksMesh(level, spots) {
+export function pawMarksMesh(/** @type {string} */ level, /** @type {{ x: number, y: number, z: number, nx: number, nz: number, yaw: number }[]} */ spots) {
   const geos = [];
   for (const sp of spots) {
     for (const side of [-1, 1]) {
@@ -2102,35 +1182,20 @@ export function pawMarksMesh(level, spots) {
   return m;
 }
 
-// The walked-over pieces of a room (its rugs, its runner, its cobwebs) as one mesh in
-// world space, standing on floor y. noCast and noMerge, so the prop merge keeps them
-// their own mesh and the walk's caster sweep never makes them cast.
-export function flatsMesh(list, y, material, name) {
-  const geos = list.map((f) => {
-    const g = furnitureGeometry(f);
-    g.applyMatrix4(new THREE.Matrix4().makeRotationY(f.rotY).setPosition(f.x, y, f.z));
-    return g;
-  });
-  const m = kitMeshFrom(geos.length === 1 ? geos[0] : mergeGeometries(geos), material, name, { cast: false });
-  m.userData.noMerge = true;
-  m.userData.houseFlat = true;
-  return m;
-}
-
 // A far level's furniture drawn simply (ruling H6): a box per solid piece at its
 // footprint and 0.9 of its height, one flat colour per room, one mesh, cast-free.
 const STAND_IN_COLORS = freeze({
   hall: 0x8a6a4a, library: 0x5e4a36, parlour: 0x8a5a4e, kitchen: 0xa89676,
   bedroom: 0x7a6a5a, attic: 0x9a8460, cellar: 0x7a6e5e,
 });
-export function standInMesh(level, list, y) {
+export function standInMesh(/** @type {string} */ level, /** @type {Fixture[]} */ list, /** @type {number} */ y) {
   const c = new THREE.Color();
-  const geos = list.map((f) => {
+  const geos = list.map((/** @type {Fixture} */ f) => {
     const hh = 0.9 * f.h;
     const g = new THREE.BoxGeometry(f.w, hh, f.d);
     g.rotateY(f.rotY);
     g.translate(f.x, y + hh / 2, f.z);
-    c.setHex(STAND_IN_COLORS[f.room] ?? 0x8a7a6a);
+    c.setHex(STAND_IN_COLORS[/** @type {keyof typeof STAND_IN_COLORS} */ (f.room)] ?? 0x8a7a6a);
     const col = new Float32Array(g.attributes.position.count * 3);
     for (let i = 0; i < col.length; i += 3) { col[i] = c.r; col[i + 1] = c.g; col[i + 2] = c.b; }
     g.setAttribute('color', new THREE.BufferAttribute(col, 3));
@@ -2142,7 +1207,7 @@ export function standInMesh(level, list, y) {
   return m;
 }
 
-function kitMeshFrom(geometry, material, name, opts) {
+export function kitMeshFrom(/** @type {THREE.BufferGeometry} */ geometry, /** @type {THREE.Material} */ material, /** @type {string} */ name, /** @type {{ cast?: boolean }=} */ opts) {
   const m = finish(new THREE.Mesh(geometry, material), opts);
   m.name = name;
   return m;

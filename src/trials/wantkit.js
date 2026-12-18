@@ -24,7 +24,7 @@ const COOLDOWN = 10; // s before she does it again
  * @param {{ scene: import('three').Object3D, cat: import('three').Object3D, reducedMotion?: boolean, busy?: () => boolean }} o
  */
 export function createWant(spec, { scene, cat, reducedMotion = false, busy = () => false }) {
-  const sprite = spec.badge ? badgeSprite(ICONS[spec.skill] ?? '') : null; // a want with no badge and no edge is a moment alone (the slice 2 places already show their own badge and "can't": src/trials/wants.js)
+  const sprite = spec.badge ? badgeSprite(/** @type {Record<string, string>} */ (ICONS)[spec.skill] ?? '') : null; // a want with no badge and no edge is a moment alone (the slice 2 places already show their own badge and "can't": src/trials/wants.js)
   if (sprite && spec.badge) { sprite.position.set(spec.badge.x, spec.badge.y, spec.badge.z); scene.add(sprite); }
   let dwell = 0; let cooldown = 0; let t = -1; let time = 0;
   let base = { sy: 1, rx: 0, rz: 0 };

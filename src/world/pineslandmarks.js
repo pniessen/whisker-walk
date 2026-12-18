@@ -26,11 +26,15 @@ import { BufferAttribute } from 'three';
 import { mulberry32, seedFromCode } from '../rng.js';
 
 const TAU = Math.PI * 2;
+/** @typedef {number[]} V3 */
+/** @typedef {(p: V3, c: V3, n: V3) => V3} Colour */
 
+/** @param {number} c */
 function srgbToLinear(c) {
   return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
 }
 
+/** @param {number} hex */
 function rgb(hex) {
   return [
     srgbToLinear(((hex >> 16) & 255) / 255),
@@ -39,19 +43,23 @@ function rgb(hex) {
   ];
 }
 
+/** @param {V3} a @param {V3} b @param {number} t */
 function mix(a, b, t) {
   return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
 }
 
+/** @param {V3} a @param {number} k */
 function scale(a, k) {
   return [a[0] * k, a[1] * k, a[2] * k];
 }
 
+/** @param {number} v */
 function clamp01(v) {
   return v < 0 ? 0 : v > 1 ? 1 : v;
 }
 
 // A seeded stream of numbers in [0, 1) for one named landmark.
+/** @param {string} key */
 function stream(key) {
   return mulberry32(seedFromCode(key));
 }
@@ -59,10 +67,12 @@ function stream(key) {
 // Collects triangles into flat, unshared arrays. `colour(p, c, n)` is asked
 // for each corner p with the triangle's centroid c and its unnormalised
 // face normal n, and returns a linear [r, g, b].
+/** @param {Colour} colour */
 function triKit(colour) {
-  const pos = [];
-  const col = [];
-  const uv = [];
+  const pos = /** @type {number[]} */ ([]);
+  const col = /** @type {number[]} */ ([]);
+  const uv = /** @type {number[]} */ ([]);
+  /** @param {V3} a @param {V3} b @param {V3} c */
   const tri = (a, b, c) => {
     const cen = [(a[0] + b[0] + c[0]) / 3, (a[1] + b[1] + c[1]) / 3, (a[2] + b[2] + c[2]) / 3];
     const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2];
@@ -78,6 +88,7 @@ function triKit(colour) {
     }
   };
   // a quad a-b-c-d (counter-clockwise seen from outside) as two triangles
+  /** @param {V3} a @param {V3} b @param {V3} c @param {V3} d */
   const quad = (a, b, c, d) => {
     tri(a, b, c);
     tri(a, c, d);
@@ -99,6 +110,7 @@ function triKit(colour) {
 // The side walls between consecutive rings (each ring an array of [x, y, z]
 // going round counter-clockwise seen from above, i.e. increasing angle in
 // the x→z plane, which faces outward with this winding).
+/** @param {ReturnType<typeof triKit>} kit @param {V3[][]} rings */
 function walls(kit, rings) {
   for (let r = 0; r + 1 < rings.length; r++) {
     const lo = rings[r];
@@ -112,11 +124,13 @@ function walls(kit, rings) {
 }
 
 // A fan from a ring up (or across) to one apex.
+/** @param {ReturnType<typeof triKit>} kit @param {V3[]} ring @param {V3} apex */
 function fan(kit, ring, apex) {
   const n = ring.length;
   for (let k = 0; k < n; k++) kit.tri(ring[k], apex, ring[(k + 1) % n]);
 }
 
+/** @param {number} n @param {number} k @param {number} [phase] */
 const ringAt = (n, k, phase = 0) => (k / n) * TAU + phase;
 
 // --- the truce stones ---------------------------------------------------------
@@ -131,6 +145,7 @@ const DAMP_FOOT = rgb(0x4f5546);
 // whole leaning a few degrees (≤ 6°) in a seeded direction. Grey-green,
 // darker at the foot, moss over the top and down the north (-z) face, pale
 // lichen flecks here and there.
+/** @param {string} seedKey @param {number} r @param {number} h */
 export function standingStoneData(seedKey, r, h) {
   const rnd = stream(`standing-stone:${seedKey}`);
   const sides = 9;
@@ -156,6 +171,7 @@ export function standingStoneData(seedKey, r, h) {
   });
   const apex = [lx * h * 0.97 + r * 0.06 * Math.cos(leanDir + 2), h * (0.97 + rnd() * 0.03), lz * h * 0.97 + r * 0.06 * Math.sin(leanDir + 2)];
   const salt = seedFromCode(seedKey) % 997;
+  /** @type {Colour} */
   const colour = (p, c, n) => {
     const t = clamp01(p[1] / h);
     let k = mix(DAMP_FOOT, STONE, clamp01(t / 0.35));
@@ -177,6 +193,7 @@ export function standingStoneData(seedKey, r, h) {
 }
 
 // A small deterministic hash in [0, 1) of three numbers (no state).
+/** @param {number} a @param {number} b @param {number} c */
 function hashUnit(a, b, c) {
   const s = Math.sin(a * 12.9898 + b * 78.233 + c * 37.719) * 43758.5453;
   return s - Math.floor(s);
@@ -201,9 +218,11 @@ const SCAR_B = rgb(0xc0ae8a);
 // up) sees the golden mouse sitting on the centre from every bearing
 // (test/pines.test.js "in sight from the chase camera"); the jaggedness
 // comes from the teeth snapped below the perch instead.
+/** @param {number} r @param {number} h @param {number} rTop */
 export function lightningStumpData(r, h, rTop) {
   const rnd = stream('lightning-stump');
   const sides = 10;
+  /** @param {number} y @param {number} rr @param {number} jitter */
   const ring = (y, rr, jitter) => Array.from({ length: sides }, (_, k) => {
     const a = ringAt(sides, k);
     const q = rr * (1 + (rnd() * 2 - 1) * jitter);
@@ -223,7 +242,7 @@ export function lightningStumpData(r, h, rTop) {
   ];
   // The rim: the ten wall corners plus a tooth between each pair.
   const RIM_R = rTop;
-  const rim = [];
+  const rim = /** @type {V3[]} */ ([]);
   for (let i = 0; i < sides * 2; i++) {
     const deg = i * (360 / (sides * 2));
     const a = (deg * Math.PI) / 180;
@@ -244,6 +263,7 @@ export function lightningStumpData(r, h, rTop) {
   });
   const centre = [0, h, 0];
 
+  /** @type {Colour} */
   const colour = (p, c, n) => {
     const t = clamp01(p[1] / h);
     // bark up to about half way, charring toward the broken top
@@ -294,6 +314,7 @@ export function lightningStumpData(r, h, rTop) {
 // belly bulging to at most r + 0.05 at 35% of its height, rounded shoulders,
 // and a flat top at h out to r 0.45. Moss over the top and down the north
 // side, grey-green stone elsewhere, a darker damp foot.
+/** @param {number} r @param {number} h */
 export function frogStoneData(r, h) {
   const rnd = stream('frog-stones');
   const sides = 11;
@@ -314,6 +335,7 @@ export function frogStoneData(r, h) {
     return [Math.cos(a) * q, y, Math.sin(a) * q];
   }));
   const centre = [0, h, 0];
+  /** @type {Colour} */
   const colour = (p, c, n) => {
     const t = clamp01(p[1] / h);
     let k = mix(DAMP_FOOT, STONE, clamp01(t / 0.3));
@@ -334,6 +356,7 @@ export function frogStoneData(r, h) {
 // Sets `data` onto an EXISTING geometry: position, colour, uv and index, and
 // the normals (flat facets, since no vertex is shared) when `data` has none.
 // Constructs no Three object that draws a uuid (BufferAttributes have none).
+/** @param {import('three').BufferGeometry} geo @param {{ position: Float32Array, color?: Float32Array, uv?: Float32Array, index: Uint16Array | Uint32Array, normal?: Float32Array }} data */
 export function fillGeometry(geo, data) {
   geo.setAttribute('position', new BufferAttribute(data.position, 3));
   if (data.color) geo.setAttribute('color', new BufferAttribute(data.color, 3));

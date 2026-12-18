@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { CRITTER_INFO, renderJournalHtml } from '../src/journal.js';
 import { JOURNAL_TYPES } from '../src/progression.js';
-import { readSource } from './helpers/readsrc.js';
+import { readSource, readHome } from './helpers/readsrc.js';
 
 // the pages a child sees today: the Moon's twelve are drawn only behind ?moon=1 (src/moonpages.js)
 const SHOWN = CRITTER_INFO.filter((c) => !c.moon && !c.greenhouse && !c.reef && !c.crystal && !c.later && !c.snowville && !c.treehouse && !c.jungle);
@@ -134,7 +134,7 @@ describe('the intruders line (Clan Life Part 2)', () => {
     expect(renderJournalHtml({}, 1, 3, { chasedOff: 2.7 })).toContain('🛡️ Intruders chased off: 2');
   });
   it('homebase passes the feat tally, in Clan Edition only', () => {
-    const src = readSource('src/ui/homebase.js');
+    const src = readHome();
     expect(src).toContain('{ chasedOff: s.feats?.intruder ?? 0 }');
   });
 });
@@ -158,5 +158,21 @@ describe('the villager card art', () => {
     expect(warm).toContain(`<span class="journal-emoji">${art()}</span>`);
     expect(warm).toContain('×2');
     expect(warm).not.toContain('🧑');
+  });
+});
+
+describe('catalog text is escaped', () => {
+  it('a page name or hint with markup in it comes out as text', () => {
+    CRITTER_INFO.push({ id: 'oddpage', emoji: '🐱', name: '<b>&"', hint: '<i>&"' });
+    try {
+      const spotted = renderJournalHtml({ oddpage: 1 }, 0, 0);
+      expect(spotted).toContain('<span class="journal-name">&lt;b&gt;&amp;&quot;</span>');
+      expect(spotted).not.toContain('<b>');
+      const unspotted = renderJournalHtml({}, 0, 0);
+      expect(unspotted).toContain('<span class="journal-hint">&lt;i&gt;&amp;&quot;</span>');
+      expect(unspotted).not.toContain('<i>');
+    } finally {
+      CRITTER_INFO.pop();
+    }
   });
 });

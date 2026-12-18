@@ -7,7 +7,7 @@
 //   alone on its line takes the whole line with it.
 // Multi-line JSDoc blocks, plain comments and everything else are untouched,
 // so a file with no annotation comments comes back byte-identical.
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 
 const ROOT = new URL('../../', import.meta.url);
 // One-line `/** @tag ... */` (the body may hold `*` but not `*/` or a newline).
@@ -67,7 +67,15 @@ export function neutralise(text) {
 export function readSource(relPath) {
   const clean = relPath.replace(/^(\.\.\/|\.\/)+/, '');
   const text = neutralise(readFileSync(new URL(clean, ROOT), 'utf8'));
+  if (clean === 'src/main.js') return withInitParts(text);
   return clean === 'src/game/walk.js' ? inlineWalkParts(text) : text;
+}
+
+// init() in main.js is wired in these modules too (src/boot/): each is a block lifted out unchanged, called from init() where it stood.
+// A pin on main.js reads the wiring as it was, so the text of the lifted blocks follows main.js (same assertions, same strength).
+export const INIT_PARTS = ['sound', 'controls', 'systems', 'lifecycle', 'guidance'].map((n) => `src/boot/${n}.js`);
+function withInitParts(text) {
+  return text + INIT_PARTS.map((f) => '\n' + neutralise(readFileSync(new URL(f, ROOT), 'utf8'))).join('');
 }
 
 // Engineering review F: startWalk's blocks live in these modules now (game/walk*.js), each a function lifted out
@@ -82,7 +90,7 @@ const PART_FN = /^export function (\w+)\([^)]*\) \{\n([\s\S]*?)\n\}\n/gm;
 export function inlineWalkParts(text) {
   // the constants and inert stand-ins (walkconsts.js) stood above the walk's exports
   const consts = neutralise(readFileSync(new URL('src/game/walkconsts.js', ROOT), 'utf8')).replace(/^import .*\n/gm, '').replace(/^export const /gm, 'const ');
-  let out = text.replace(/^export const GETTING_READY_DELAY_MS/m, (m) => consts + '\n' + m);
+  let out = text.replace(/^export \{ GETTING_READY_DELAY_MS/m, (m) => consts + '\n' + m) + WALK_FACTORIES.map(factoryText).join('');
   for (const part of WALK_PARTS) {
     const mod = neutralise(readFileSync(new URL(`src/game/${part}.js`, ROOT), 'utf8'));
     PART_FN.lastIndex = 0;
@@ -98,4 +106,37 @@ export function inlineWalkParts(text) {
     }
   }
   return out;
+}
+
+// The lifecycle's own pieces were lifted out of createWalkLifecycle the same way (fnlength: createWalkLifecycle and startWalk were over 300 lines):
+// each factory's body, unchanged but for the shared state (`counters.x` was the closure's `x`, `decor.mod` its `decorMod`), follows walk.js's text,
+// with its imports and constants, and startWalk's two lifted blocks (walkstartextras.js) put back where they stood.
+export const WALK_FACTORIES = ['walkskills', 'walkdecor', 'walkwait', 'walkstartfn', 'walkbank', 'walkon'];
+function factoryText(name) {
+  let mod = neutralise(readFileSync(new URL(`src/game/${name}.js`, ROOT), 'utf8'));
+  if (name === 'walkstartfn') mod = withStartExtras(mod);
+  const fn = /^export function \w+\(c\) \{\n(?:  const \{[^}]*\} = c;\n)?([\s\S]*?)\n  return [^\n]*;\n\}\n/m.exec(mod);
+  if (!fn) throw new Error(`readsrc: no factory in src/game/${name}.js`);
+  return ('\n' + mod.slice(0, fn.index) + fn[1] + '\n')
+    .replace(/^export const /gm, 'const ')
+    .replace(/\bcounters\.(walksStarted|failures)\b/g, '$1')
+    .replace(/\bdecor\.mod\b/g, 'decorMod')
+    .replace(/\bdecor\.load\(\)/g, 'loadHolidayDecor()');
+}
+function withStartExtras(startfn) {
+  const ex = neutralise(readFileSync(new URL('src/game/walkstartextras.js', ROOT), 'utf8'));
+  const shadows = /^export function setupDecalsAndShadows\(w\) \{\n  const \{[^}]*\} = w;\n([\s\S]*?)\n    return shadows;\n\}\n/m.exec(ex);
+  const extras = /^export function attachSessionExtras\(c, w\) \{\n  const \{[^}]*\} = c;\n  const \{[^}]*\} = w;\n([\s\S]*?)\n\}\n/m.exec(ex);
+  if (!shadows || !extras) throw new Error('readsrc: walkstartextras.js changed shape');
+  return startfn
+    .replace(/^    const shadows = setupDecalsAndShadows\(.*\);\n/m, () => shadows[1] + '\n')
+    .replace(/^    attachSessionExtras\(c, .*\);\n/m, () => extras[1] + '\n');
+}
+
+// The home screen's source: createHomeBase is split across src/ui/homebase.js and the home*.js parts (state, flair, colony, cloud sheets, settings view,
+// cards, nearby, moments, nav, menu, render) and the click handlers. Pins on its wiring read them together.
+// The list is the folder's own home*.js files, so a new part is read by the pins without anyone remembering it (test/homefiles.test.js checks this).
+export const HOME_FILES = readdirSync(new URL('src/ui/', ROOT)).filter((f) => /^home.*\.js$/.test(f)).map((f) => f.slice(0, -3)).sort();
+export function readHome() {
+  return HOME_FILES.map((f) => readSource(`src/ui/${f}.js`)).join('\n');
 }

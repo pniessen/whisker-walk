@@ -5,6 +5,8 @@ import { animateCat, refitNeck } from '../src/cat/animator.js';
 import { SIT } from '../src/cat/torso.js';
 import { PRESETS, colourDistance } from './helpers/catfingerprint.js';
 import { ready, firstHitRaycaster } from './helpers/bvh.js';
+import { grid, cover } from './helpers/grid.js';
+import { rowsIt } from './helpers/table.js';
 
 // The upright sit's back items, chest drop and bib (polish-sit Task 3), split
 // out of catsitupright.test.js so the two halves run in parallel; the cases
@@ -15,7 +17,8 @@ import { ready, firstHitRaycaster } from './helpers/bvh.js';
 
 const BREEDS = PRESETS.filter((b) => b !== 'hagrid');
 const SITS = ['requestPet', 'perch'];
-const CASES = BREEDS.flatMap((b) => [false, true].flatMap((simple) => SITS.map((s) => [b, simple, s])));
+const ALL_CASES = BREEDS.flatMap((b) => [false, true].flatMap((simple) => SITS.map((s) => [b, simple, s])));
+const CASES = grid(ALL_CASES, { keep: [ALL_CASES[0], ALL_CASES[ALL_CASES.length - 1], ...cover(ALL_CASES)], sample: 3, seed: 'catsitupright.items' }); // PRs: the edges, every breed, both builds, every state once, plus a seeded sample; WW_TEST_GRID=full runs all
 
 const posed = (breed, state, simple, t = 1.3) => {
   const cat = buildCat(breed, undefined, { simple });
@@ -44,7 +47,7 @@ describe('the back items ride the upright sit (polish-sit Task 3, accessories po
     return low;
   };
 
-  it.each(CASES)('%s (simple %s) %s: every item rides the posed torso, none in the ground', (b, simple, state) => {
+  rowsIt('every row: every item rides the posed torso, none in the ground', CASES, (b, simple, state) => {
     for (const kit of KITS) {
       const cat = kitCat(b, kit, simple);
       const its = items(cat);
@@ -79,7 +82,7 @@ describe('the back items ride the upright sit (polish-sit Task 3, accessories po
     });
     return out;
   };
-  it.each(CASES)('%s (simple %s) %s: the items stay out of the fur, over a cape too', (b, simple, state) => {
+  rowsIt('every row: the items stay out of the fur, over a cape too', CASES, (b, simple, state) => {
     for (const kit of KITS.slice(0, 3)) {
       const cat = kitCat(b, kit, simple);
       for (const t of [0, 0.7, 1.3, 2.1, 2.9]) {
@@ -94,7 +97,7 @@ describe('the back items ride the upright sit (polish-sit Task 3, accessories po
     }
   }, 30_000);
 
-  it.each(CASES)('%s (simple %s) %s: the backpack sits on the fur, within 3 cm of it', (b, simple, state) => {
+  rowsIt('every row: the backpack sits on the fur, within 3 cm of it', CASES, (b, simple, state) => {
     const cat = kitCat(b, { back: 'backpack' }, simple);
     animateCat(cat, state, 1.3, 0, false);
     cat.updateMatrixWorld(true);
@@ -111,7 +114,7 @@ describe('the back items ride the upright sit (polish-sit Task 3, accessories po
     expect(farthest, 'it stands on the back').toBeGreaterThan(0.05);
   });
 
-  it.each(BREEDS.flatMap((b) => [false, true].map((simple) => [b, simple])))('%s (simple %s): sit → follow puts every item back as built; a follow never moves the pack or jetpack', (b, simple) => {
+  rowsIt('every row: sit → follow puts every item back as built; a follow never moves the pack or jetpack', BREEDS.flatMap((b) => [false, true].map((simple) => [b, simple])), (b, simple) => {
     const pose = (cat) => items(cat).map((c) => [c.position.toArray(), c.quaternion.toArray(), c.scale.toArray()]);
     for (const kit of KITS) {
       const built = pose(kitCat(b, kit, simple));
@@ -133,7 +136,7 @@ describe('the back items ride the upright sit (polish-sit Task 3, accessories po
   });
   // The sit lowers the chest (torso.js SIT.chestDrop) so it reads as a bib,
   // not a collar under the chin; leaving the sit puts the underside back.
-  it.each(CASES)('%s (simple %s) %s: the chest sits SIT.chestDrop lower, and is put back after', (b, simple, state) => {
+  rowsIt('every row: the chest sits SIT.chestDrop lower, and is put back after', CASES, (b, simple, state) => {
     const cat = posed(b, state, simple);
     const u = cat.userData.parts.underside, s = cat.scale.x;
     const centre = () => { cat.updateMatrixWorld(true); return new THREE.Vector3().fromArray(u.userData.chestCentre).applyMatrix4(u.matrixWorld).divideScalar(s); };
@@ -157,7 +160,7 @@ describe('the back items ride the upright sit (polish-sit Task 3, accessories po
   // Not Robbie: his torso is painted white under the chest too (the cow
   // flanks and bib), so his "pale" vertices are the whole chest ball, the
   // underside included, and say nothing about where the bib looks.
-  it.each(BREEDS.filter((b) => b !== 'robbie').flatMap((b) => ['follow', ...SITS].map((s) => [b, s])))('%s %s: the bib faces forward', (b, state) => {
+  rowsIt('every row: the bib faces forward', BREEDS.filter((b) => b !== 'robbie').flatMap((b) => ['follow', ...SITS].map((s) => [b, s])), (b, state) => {
     const cat = posed(b, state, false);
     const { underside: u, body } = cat.userData.parts;
     const pos = u.geometry.attributes.position, nor = u.geometry.attributes.normal, col = u.geometry.attributes.color;

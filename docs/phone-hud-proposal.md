@@ -1,8 +1,8 @@
 # Simpler phone walk screen: measure and propose (step 1)
 
-Status: proposal only. No product code changed, no pull request. Written 2026-12-06 on branch `phone-hud-proposal`, on top of `origin/main` as fetched that day.
+Status (2026-12-11): built. All eight items are live (#278 and later); item by item in `docs/reviews/2026-12-11-phone-hud-proposal-doc.md`. The 12% walk-start target on 360x640 and 640x360 was re-measured on 2026-12-17: walk starts remain at 17.7–20.0%, still over 12% (see `docs/superpowers/specs/2026-12-09-phone-small-screen-design.md`). The text below is the original of 2026-12-06: proposal only. No product code changed, no pull request. Written 2026-12-06 on branch `phone-hud-proposal`, on top of `origin/main` as fetched that day.
 
-The ask (the owner's 11-year-old, on a phone): the walking screen is cluttered; messages take about a quarter of the screen. This page measures what a phone shows today, proposes a simpler layout, and shows a mockup of it running over the real game.
+The ask (one of the owner's children, on a phone): the walking screen is cluttered; messages take about a quarter of the screen. This page measures what a phone shows today, proposes a simpler layout, and shows a mockup of it running over the real game.
 
 ## Short answer
 

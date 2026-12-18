@@ -228,7 +228,7 @@ describe('redressSessionCat', () => {
   });
 
   // 'the Farm scarecrow's hat is flagged as borrowed where it is made' is a behaviour test now:
-  // test/farmanimals.test.js (it also checks redressSessionCat keeps the hat).
+  // test/farm.contract.test.js (it also checks redressSessionCat keeps the hat).
 
   it('shadowMinPartNow: the walk\'s tier, or the rung the walk has stepped down to since', () => {
     expect(shadowMinPartNow({ shadowMinPart: 0 }, null)).toBe(0);

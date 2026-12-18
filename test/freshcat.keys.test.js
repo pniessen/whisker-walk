@@ -18,7 +18,7 @@ import { GUIDE_KEY } from '../src/world/roofsbirds.js';
 import { BUILDER_POSE_KEY } from '../src/ui/dressingroomview.js';
 import { MOMENT_SEEN_KEY } from '../src/ui/clanpicker.js';
 import { memoryStorage } from './helpers/storage.js';
-import { neutralise } from './helpers/readsrc.js';
+import { neutralise, readHome } from './helpers/readsrc.js';
 
 const FILES = globSync('src/**/*.js').map((f) => f.split('\\').join('/'));
 const read = (f) => neutralise(readFileSync(f, 'utf8'));
@@ -82,7 +82,7 @@ describe('start a fresh cat: the key table', () => {
   });
 
   it('the start-up door reads the same slot key and the same swap marker the chunk writes', () => {
-    const hb = read('src/ui/homebase.js');
+    const hb = readHome();
     expect(hb).toContain(`'${FRESH_BACKUP_KEY}'`);
     expect(hb).toContain('"role":"swap"');
     const chunk = read('src/ui/freshcat.js');

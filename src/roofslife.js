@@ -96,10 +96,11 @@ import { bus as events } from './events.js';
 import { phrase } from './clanphrases.js';
 import { createClockTicker } from './world/clockhands.js';
 import { skyBackground } from './render/sky.js';
-import { BUS, ROOFS_SLEEPERS } from './world/roofsplan.js';
+import { BUS, ROOFS_SLEEPERS, TELESCOPE_CRATE } from './world/roofsplan.js';
 import { createRoofsBirds } from './world/roofsbirds.js';
 import { GUIDE } from './world/roofsflock.js';
 import { WASH, createRoofsSmoke } from './world/roofsair.js';
+import { setLights } from './world/roofslights.js';
 import { createRoofsMoments } from './world/roofsmoments.js';
 import { createRoofsSound } from './world/roofssound.js';
 import { createRoofsSkyDress } from './world/roofssky.js';
@@ -265,7 +266,18 @@ export function createRoofsLife(area) {
     // The windows' flicker (world/roofsglow.js): none under reduced motion or on a low tier.
     const flick = lights?.windows?.userData.flicker ?? null;
     const flickAmp = reducedMotion || tier?.name === 'low' || tier?.shadows === false ? 0 : 1;
+    // The damp patches on the flat roofs (world/roofspuddles.js): none on a low tier.
+    const damp = area.roofPuddles ?? null;
+    if (damp && (tier?.name === 'low' || tier?.shadows === false)) {
+      damp.removeFromParent();
+      damp.geometry.dispose();
+      damp.material.dispose();
+    }
+    // The string lights between the aerials (world/roofslights.js): lit by the windows' own evening; no shimmer under reduced motion, wires only on a low tier.
+    const strings = area.stringLights ?? null;
+    const lowTier = tier?.name === 'low' || tier?.shadows === false;
     function wind() {
+      if (strings) setLights(strings, { evening: eveningAt(walk), walk, still: reducedMotion || lowTier, wiresOnly: lowTier });
       if (flick) {
         flick.uFlickT.value = walk;
         flick.uFlickAmp.value = flickAmp;
@@ -352,6 +364,7 @@ export function createRoofsLife(area) {
         sound?.update(dt, catPos);
       },
       jobQuiet(/** @type {boolean} */ on) { jobFlags.guideAway = on; },
+      lift: (/** @type {{ x: number, y: number, z: number }} */ cat) => telescopeLift(area.anchors?.discoveries?.telescope, cat),
       dispose() {
         // mine, and what the scene holds now (rain gives an earlier sky back before this)
         for (const s of new Set([mine, scene.background])) if (s && 'isTexture' in s) s.dispose();
@@ -366,4 +379,15 @@ export function createRoofsLife(area) {
       },
     };
   };
+}
+
+// THE TELESCOPE BY ONE BUTTON (the owner, 2026-12-10): near it, E hops onto the crate and looks (game/interactactions.js doLift; the moon is
+// roofsmoments.js's, from the perch). Up there the line says what she is seeing. `at` = the find's anchor, on the shop's roof.
+const SCOPE_R = 3.5; // m across
+export function telescopeLift(/** @type {{ y: number } | null | undefined} */ at, /** @type {{ x: number, y: number, z: number }} */ cat) {
+  if (!at || cat.y > at.y + 1.5 || at.y - cat.y > 4) return null;
+  const top = at.y + TELESCOPE_CRATE.s, d = Math.hypot(cat.x - TELESCOPE_CRATE.x, cat.z - TELESCOPE_CRATE.z);
+  if (d > SCOPE_R) return null;
+  if (d < 0.1 && cat.y > top - 0.1) return { line: phrase('roofs.find.telescope') };
+  return { x: TELESCOPE_CRATE.x, y: top, z: TELESCOPE_CRATE.z, line: 'E — look through the telescope' };
 }

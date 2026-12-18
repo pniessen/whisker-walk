@@ -2,6 +2,7 @@
 // THE SQUARE'S PEOPLE AND RHYTHM (Market beauty pass 10). Part of the Market's story stage (marketstagelife.js): no triangle,
 // mesh or caster is added. One pooled Points of little painted pictures (one CanvasTexture sheet drawn in code, normal blend)
 // and, on the stallholders already built, one arm that is never the sneak game's (the left; the game swings the right):
+// The roller shutters are the exception to the sprites: one small mesh hung from the awnings (marketflats.js).
 //   * THE MARKET DAY. A day is DAY_LEN walk seconds (it starts a little after sunrise, so the first stalls are open). The stalls open
 //     one by one round the square: a porter carries a crate in from behind, sets it by the counter and goes; at midday a lunchtime
 //     lull (fewer shoppers, the stallholders eat a bun); the afternoon rush (a crowd of shoppers walking about the square, the
@@ -22,25 +23,27 @@ import * as THREE from 'three';
 import { hash01 } from './warehouselook.js';
 import { withLocalUuids } from './localuuids.js';
 import { STALLS, MUSICIAN, awningHeight } from './marketplan.js';
+import { person as figure, soft } from './marketpaint.js';
+import { createFlats } from './marketflats.js';
 
 export const RSALT = 457;
 export const DAY_LEN = 300; // walk seconds in one market day
 export const DAY_START = 0.07; // where in the day a walk begins
-const ss = (a, b, x) => { const k = Math.min(1, Math.max(0, (x - a) / (b - a))); return k * k * (3 - 2 * k); };
-const clamp01 = (v) => Math.min(1, Math.max(0, v));
+const ss = (/** @type {number} */ a, /** @type {number} */ b, /** @type {number} */ x) => { const k = Math.min(1, Math.max(0, (x - a) / (b - a))); return k * k * (3 - 2 * k); };
+const clamp01 = (/** @type {number} */ v) => Math.min(1, Math.max(0, v));
 
 const SHOPS = STALLS.filter((s) => s.w > 0);
 // the stalls in the order round the square (they open, and close, in this order)
 const ORDER = [...SHOPS].sort((a, b) => Math.atan2(a.at.z, a.at.x) - Math.atan2(b.at.z, b.at.x));
 export const SHOP_COUNT = ORDER.length;
 export const PORTER_LEN = 0.07;
-export const pStart = (i) => 0.04 + 0.014 * i; // the porter brings stall i's crate in
-export const qStart = (i) => 0.82 + 0.008 * i; // and takes it away
-export const cShut = (i) => qStart(i) + 0.07; // the shutter rolls down
-export const rOpen = (i) => pStart(i) + 0.07; // and up the next morning
+export const pStart = (/** @type {number} */ i) => 0.04 + 0.014 * i; // the porter brings stall i's crate in
+export const qStart = (/** @type {number} */ i) => 0.82 + 0.008 * i; // and takes it away
+export const cShut = (/** @type {number} */ i) => qStart(i) + 0.07; // the shutter rolls down
+export const rOpen = (/** @type {number} */ i) => pStart(i) + 0.07; // and up the next morning
 
 // the market day at walk second t: { m: 0..1 through the day, day: how many days have gone }; dusk stands in the afternoon, reduced motion mid-morning
-export function dayAt(t, o = {}, out = { m: 0, day: 0 }) {
+export function dayAt(/** @type {number} */ t, o = /** @type {{ reduced?: boolean, dusk?: boolean }} */ ({}), out = { m: 0, day: 0 }) {
   if (o.reduced) { out.m = 0.35; out.day = 0; return out; }
   if (o.dusk) { out.m = 0.8; out.day = 0; return out; }
   const u = DAY_START + Math.max(0, t) / DAY_LEN;
@@ -50,7 +53,7 @@ export function dayAt(t, o = {}, out = { m: 0, day: 0 }) {
 }
 
 // how busy the square is at m: { crowd 0..1, lull 0..1, rush 0..1 }
-export function crowdAt(m, out = { crowd: 0, lull: 0, rush: 0 }) {
+export function crowdAt(/** @type {number} */ m, out = { crowd: 0, lull: 0, rush: 0 }) {
   const core = ss(0.05, 0.2, m) * (1 - ss(0.86, 0.95, m));
   out.lull = ss(0.4, 0.45, m) * (1 - ss(0.56, 0.61, m));
   out.rush = ss(0.6, 0.68, m) * (1 - ss(0.82, 0.88, m));
@@ -61,7 +64,7 @@ export function crowdAt(m, out = { crowd: 0, lull: 0, rush: 0 }) {
 // stall i at m (the first day has no morning shutters: the stalls are open when she arrives):
 // { porter: -1 or 0..1 through the carry, loaded: the crate is in the porter's arms, crate: 0|1 the crate stands by the counter,
 //   closed: 0..1 the shutter, lamp: 0..1 the lamp's glow }
-export function stallDay(i, m, day, out = { porter: -1, loaded: false, crate: 0, closed: 0, lamp: 0 }) {
+export function stallDay(/** @type {number} */ i, /** @type {number} */ m, /** @type {number} */ day, out = { porter: -1, loaded: false, crate: 0, closed: 0, lamp: 0 }) {
   const p = pStart(i); const q = qStart(i);
   out.porter = -1; out.loaded = false;
   const mu = (m - p) / PORTER_LEN;
@@ -90,27 +93,14 @@ export const CELLS = Object.freeze({ crate: 0, sack: 1, shutter: 2, porterA: 3, 
 export const SEASON_CELL = Object.freeze({ spring: CELLS.bucket, summer: CELLS.iceCream, autumn: CELLS.pumpkin, winter: CELLS.wreath });
 
 // ---- the sheet: 8 x 4 cells of 32 px, painted once with a few shapes each
+export const SHARP = 4; // each cell is painted SHARP times its 32 units, so edges stay smooth close up
 export const CELL = 32; export const COLS = 8; export const ROWS = 5; // pass 13: a fifth row (cells 32 to 39) for marketstreet.js
-function paintSheet(g) {
-  const R = (c, x, y, w, h) => { g.fillStyle = c; g.fillRect(x, y, w, h); };
-  const E = (c, x, y, rx, ry) => { g.fillStyle = c; g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, 6.3); g.fill(); };
-  const at = (i, f) => { g.save(); g.translate((i % COLS) * CELL, Math.floor(i / COLS) * CELL); g.beginPath(); g.rect(0, 0, CELL, CELL); g.clip(); f(); g.restore(); };
-  const SKIN = '#e8b890'; const TROUSER = '#4a4a5c'; const BAG = '#c8a060';
-  // a person, feet at the cell's bottom: o = { shirt, hair, step 0|1|2 (stand, stride, together), arms: 'down'|'up'|'out'|'wave'|'carry', bag, crouch }
-  const person = (o) => {
-    const { shirt, hair = '#4a3020', step = 0, arms = 'down', bag = false, crouch = false } = o;
-    const top = crouch ? 11 : 0;
-    g.save(); g.translate(0, top);
-    const leg = (x, y, h) => R(TROUSER, x, y, 4, h);
-    if (crouch) { R(TROUSER, 10, 24, 12, 6); R(SKIN, 9, 28, 14, 3); } else if (step === 1) { leg(10, 22, 9); leg(18, 22, 9); R('#2a2420', 9, 29, 5, 2); R('#2a2420', 18, 29, 5, 2); } else if (step === 2) { leg(13, 22, 4); leg(15, 22, 4); R('#2a2420', 12, 29, 5, 2); R('#2a2420', 16, 29, 5, 2); } else { leg(12, 22, 8); leg(17, 22, 8); R('#2a2420', 11, 29, 5, 2); R('#2a2420', 17, 29, 5, 2); }
-    R(shirt, 10, 11, 12, 12);
-    E(SKIN, 16, 6, 4.5, 5);
-    E(hair, 16, 3.5, 5, 3.2);
-    const arm = (x, y, w, h) => R(shirt, x, y, w, h);
-    if (arms === 'up' || arms === 'carry') { arm(8, 3, 3, 10); arm(21, 3, 3, 10); R(SKIN, 8, 1, 3, 3); R(SKIN, 21, 1, 3, 3); } else if (arms === 'out') { arm(3, 12, 8, 3); arm(21, 12, 8, 3); R(SKIN, 1, 12, 3, 3); R(SKIN, 28, 12, 3, 3); } else if (arms === 'wave') { arm(7, 12, 3, 10); arm(22, 1, 3, 12); R(SKIN, 22, -1, 4, 4); } else { arm(7, 12, 3, 10); arm(22, 12, 3, 10); R(SKIN, 7, 22, 3, 3); R(SKIN, 22, 22, 3, 3); }
-    if (bag) { R(BAG, 23, 21, 7, 8); R('#a8803c', 24, 19, 5, 2); }
-    g.restore();
-  };
+function paintSheet(/** @type {CanvasRenderingContext2D} */ g) {
+  const R = (/** @type {string} */ c, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ w, /** @type {number} */ h) => { g.fillStyle = c; g.fillRect(x, y, w, h); };
+  const E = (/** @type {string} */ c, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ rx, /** @type {number} */ ry) => { g.fillStyle = c; g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, 6.3); g.fill(); };
+  const at = (/** @type {number} */ i, /** @type {() => void} */ f) => { g.save(); g.translate((i % COLS) * CELL, Math.floor(i / COLS) * CELL); g.beginPath(); g.rect(0, 0, CELL, CELL); g.clip(); f(); g.restore(); };
+  // a person, feet at the cell's bottom (marketpaint.js)
+  const person = (/** @type {import('../types/marketrhythm.js').PersonLook} */ o) => figure(g, o);
   at(CELLS.crate, () => { R('#9a6a38', 3, 14, 26, 16); R('#6e4a22', 3, 14, 26, 2); R('#6e4a22', 3, 21, 26, 2); R('#6e4a22', 3, 28, 26, 2); R('#6e4a22', 3, 14, 3, 16); R('#6e4a22', 26, 14, 3, 16); E('#d03a2a', 10, 13, 4.5, 3.5); E('#e0a020', 17, 12, 4.5, 3.8); E('#5a9a38', 24, 13, 4, 3.4); });
   at(CELLS.sack, () => { E('#d8c8a0', 16, 21, 11, 9); R('#c8b888', 12, 9, 8, 6); R('#8a6a38', 11, 12, 10, 2); E('#b0a078', 16, 22, 6, 1.5); });
   at(CELLS.shutter, () => { R('#7a5230', 0, 0, 32, 32); for (let y = 0; y < 32; y += 6) { R('#5a3a20', 0, y + 4, 32, 2); R('#946a40', 0, y, 32, 1); } R('#3a2a1c', 0, 30, 32, 2); R('#caa040', 14, 26, 4, 3); });
@@ -126,12 +116,12 @@ function paintSheet(g) {
   at(CELLS.bagB, () => person({ shirt: '#b84a3a', step: 2, bag: true, hair: '#2a2a2a' }));
   at(CELLS.haggle, () => person({ shirt: '#8a5aa8', arms: 'out', hair: '#6a6a6a' }));
   at(CELLS.standBag, () => person({ shirt: '#8a5aa8', bag: true, hair: '#6a6a6a' }));
-  const pigeon = (head, tail) => { E('#8a94a8', 15, 21, 9, 5.5); E('#6a748a', 22, 21, 4, 4); E('#8a94a8', 8, head, 3.6, 3.4); E('#4a6a5a', 10, head + 3, 3, 2); R('#e0a040', 3, head + 0.5, 3, 1.5); R('#d09080', 12, 26, 2, 5 + tail); R('#d09080', 17, 26, 2, 5 - tail); E('#2a2a2a', 7, head - 0.5, 0.9, 0.9); };
+  const pigeon = (/** @type {number} */ head, /** @type {number} */ tail) => { E('#8a94a8', 15, 21, 9, 5.5); E('#6a748a', 22, 21, 4, 4); E('#8a94a8', 8, head, 3.6, 3.4); E('#4a6a5a', 10, head + 3, 3, 2); R('#e0a040', 3, head + 0.5, 3, 1.5); R('#d09080', 12, 26, 2, 5 + tail); R('#d09080', 17, 26, 2, 5 - tail); E('#2a2a2a', 7, head - 0.5, 0.9, 0.9); };
   at(CELLS.pigeon, () => pigeon(15, 0));
   at(CELLS.pigeonWalk, () => pigeon(16, 1.5));
   at(CELLS.pigeonPeck, () => pigeon(22, 0));
   at(CELLS.pigeonFly, () => { pigeon(14, 0); g.fillStyle = '#a6aec0'; g.beginPath(); g.moveTo(13, 17); g.quadraticCurveTo(10, 5, 20, 2); g.quadraticCurveTo(21, 10, 19, 18); g.fill(); g.fillStyle = '#7e889e'; g.beginPath(); g.moveTo(18, 18); g.quadraticCurveTo(22, 8, 30, 8); g.quadraticCurveTo(26, 14, 23, 20); g.fill(); });
-  const cart = (a) => () => {
+  const cart = (/** @type {number} */ a) => () => {
     R('#8a5a30', 4, 12, 24, 9); R('#6a4220', 4, 12, 24, 2); R('#5a3a1c', 0, 15, 5, 2);
     E('#d8c8a0', 11, 10, 6, 5); E('#cdbd92', 20, 10, 6, 5);
     for (const x of [10, 22]) { E('#2a2420', x, 25, 5.5, 5.5); E('#caa870', x, 25, 3.8, 3.8); R('#2a2420', x - 0.5 + a * 2, 20.5, 1, 9); R('#2a2420', x - 4.5, 24.5 + a, 9, 1); }
@@ -143,7 +133,7 @@ function paintSheet(g) {
   at(CELLS.glow, () => { const r = g.createRadialGradient(16, 16, 0, 16, 16, 16); r.addColorStop(0, 'rgba(255,214,140,1)'); r.addColorStop(0.35, 'rgba(255,190,100,0.55)'); r.addColorStop(1, 'rgba(255,170,80,0)'); g.fillStyle = r; g.fillRect(0, 0, 32, 32); });
   at(CELLS.pumpkin, () => { R('#5a8a32', 14, 6, 4, 6); E('#e07a20', 9, 21, 8, 8.5); E('#e07a20', 23, 21, 8, 8.5); E('#f08a28', 16, 21, 8.5, 9); R('#c05e10', 12, 14, 1, 14); R('#c05e10', 19, 14, 1, 14); });
   at(CELLS.bucket, () => { R('#5a8a3a', 14, 8, 2, 12); R('#5a8a3a', 9, 10, 2, 10); R('#5a8a3a', 21, 9, 2, 11); E('#f06a9a', 10, 8, 4, 4); E('#f8d84a', 16, 6, 4, 4); E('#e84a4a', 22, 7, 4, 4); E('#ffffff', 16, 12, 3, 3); R('#6a8aa8', 7, 18, 18, 13); R('#8aaac8', 7, 18, 18, 2); R('#4a6a88', 7, 27, 18, 2); });
-  at(CELLS.iceCream, () => { g.fillStyle = '#d8a860'; g.beginPath(); g.moveTo(9, 17); g.lineTo(23, 17); g.lineTo(16, 31); g.fill(); R('#b88840', 12, 20, 8, 1); E('#f4a0b8', 16, 12, 7.5, 5.5); E('#fff4d8', 16, 8, 6, 4.5); E('#d83a3a', 16, 3.5, 2, 2); });
+  at(CELLS.iceCream, () => { soft(g, '#6a8aa8', 10, 26, 12, 6, 2); g.fillStyle = '#d8a860'; g.beginPath(); g.moveTo(9, 17); g.lineTo(23, 17); g.lineTo(16, 31); g.fill(); R('#b88840', 12, 20, 8, 1); E('#f4a0b8', 16, 12, 7.5, 5.5); E('#fff4d8', 16, 8, 6, 4.5); E('#d83a3a', 16, 3.5, 2, 2); });
   at(CELLS.wreath, () => { g.strokeStyle = '#2f6a3a'; g.lineWidth = 6; g.beginPath(); g.arc(16, 16, 10, 0, 6.3); g.stroke(); g.strokeStyle = '#4a8a4a'; g.lineWidth = 2; g.beginPath(); g.arc(16, 16, 11, 0.4, 5.6); g.stroke(); E('#d83a3a', 13, 7, 2, 2); E('#d83a3a', 21, 24, 2, 2); E('#d83a3a', 8, 20, 2, 2); R('#d83a3a', 12, 24, 3, 5); R('#d83a3a', 17, 24, 3, 5); E('#a82020', 16, 25, 2.5, 2.5); });
   at(CELLS.waveArc, () => { g.lineCap = 'round'; g.strokeStyle = 'rgba(40,30,20,0.55)'; g.lineWidth = 4.2; g.beginPath(); g.arc(16, 18, 11, 3.6, 5.8); g.stroke(); g.beginPath(); g.arc(16, 18, 6.5, 3.8, 5.6); g.stroke(); g.strokeStyle = '#fff6c8'; g.lineWidth = 2.4; g.beginPath(); g.arc(16, 18, 11, 3.6, 5.8); g.stroke(); g.beginPath(); g.arc(16, 18, 6.5, 3.8, 5.6); g.stroke(); });
   at(CELLS.coin, () => { E('#e8b830', 16, 16, 5, 5); E('#fff0a0', 14, 14, 1.6, 1.6); });
@@ -152,25 +142,29 @@ function paintSheet(g) {
 export function makeSheet(paint = paintSheet) {
   if (typeof document === 'undefined') return null;
   const c = document.createElement('canvas');
-  c.width = CELL * COLS; c.height = CELL * ROWS;
+  c.width = CELL * COLS * SHARP; c.height = CELL * ROWS * SHARP;
   const g = c.getContext('2d');
   if (!g) return null;
+  g.scale(SHARP, SHARP);
   paint(g);
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
-  t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearFilter; t.generateMipmaps = false;
+  t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.anisotropy = 4;
   return t;
 }
 
 export const VERT = `
 attribute float aCell; attribute float aSize; attribute float aFlip; attribute float aAlpha; attribute vec3 aTint;
-uniform float uPx;
+uniform float uPx; uniform vec4 uSkip;
 varying float vCell; varying float vFlip; varying float vA; varying vec3 vTint;
 void main() {
   vec4 mv = modelViewMatrix * vec4(position, 1.0);
   vCell = aCell; vFlip = aFlip; vA = aAlpha; vTint = aTint;
-  gl_Position = aAlpha < 0.004 ? vec4(2.0, 2.0, 2.0, 1.0) : projectionMatrix * mv;
-  gl_PointSize = clamp(aSize * uPx * projectionMatrix[1][1] / max(0.1, -mv.z), 1.0, 300.0);
+  bool flat3d = (aCell >= uSkip.x && aCell <= uSkip.y) || (aCell >= uSkip.z && aCell <= uSkip.w); // drawn by marketflats.js
+  gl_Position = (aAlpha < 0.004 || flat3d) ? vec4(2.0, 2.0, 2.0, 1.0) : projectionMatrix * mv;
+  float px = aSize * uPx * projectionMatrix[1][1] / max(0.1, -mv.z);
+  gl_PointSize = clamp(px, 1.0, 510.0);
+  if (px > 510.0) gl_Position.y -= (px - 510.0) * 0.5 / uPx * gl_Position.w; // too near for one point: keep its feet where they stand
 }`;
 export const FRAG = `
 uniform sampler2D uAtlas; uniform vec3 uTone;
@@ -190,14 +184,14 @@ const SX = new Float32Array(NS); const SZ = new Float32Array(NS); const FX = new
 const SW = new Float32Array(NS); const SD = new Float32Array(NS); const SIDE = new Float32Array(NS);
 ORDER.forEach((s, i) => { SX[i] = s.at.x; SZ[i] = s.at.z; FX[i] = s.face.x; FZ[i] = s.face.z; SW[i] = s.w; SD[i] = s.d; SIDE[i] = hash01(i, 1, RSALT) < 0.5 ? -1 : 1; });
 // stall i's frame: lx along the counter (right = (-fz, fx)), lz out of its front
-const wx = (i, lx, lz) => SX[i] - lx * FZ[i] + lz * FX[i];
-const wz = (i, lx, lz) => SZ[i] + lx * FX[i] + lz * FZ[i];
-const indexOf = (id) => ORDER.findIndex((s) => s.id === id);
+const wx = (/** @type {number} */ i, /** @type {number} */ lx, /** @type {number} */ lz) => SX[i] - lx * FZ[i] + lz * FX[i];
+const wz = (/** @type {number} */ i, /** @type {number} */ lx, /** @type {number} */ lz) => SZ[i] + lx * FX[i] + lz * FZ[i];
+const indexOf = (/** @type {string} */ id) => ORDER.findIndex((s) => s.id === id);
 export const RIDX = Object.freeze({ flowers: indexOf('flowers'), fruit: indexOf('fruit'), fish: indexOf('fish'), baker: indexOf('baker') });
 const LANTERN = ORDER.map((s) => [-0.5, 0.5].map((h) => { const lx = h * (s.w - 0.3) * 0.9; const lz = s.d / 2 + 0.45; return { lx, lz, y: awningHeight(s, lx, lz) - 0.4 }; }));
 
-const N = { shut: NS * 3, lamp: NS * 2, crate: NS, porter: NS, ring: 8, kid: 2, hag: 3, cart: 2, sack: 3, tray: 2, steam: 3, pigeon: 4, note: 4, season: NS, bun: NS };
-const I = {};
+const N = /** @type {Record<string, number>} */ ({ shut: NS * 3, lamp: NS * 2, crate: NS, porter: NS, ring: 8, kid: 2, hag: 3, cart: 2, sack: 3, tray: 2, steam: 3, pigeon: 4, note: 4, season: NS, bun: NS });
+const I = /** @type {Record<string, number>} */ ({});
 let total = 0;
 for (const k of Object.keys(N)) { I[k] = total; total += N[k]; }
 export const RHYTHM_COUNT = total;
@@ -223,7 +217,7 @@ const HAND = new THREE.Vector3(); // pass 12: scratch, the waving hand's place
 const LEFT = { up: [0.12, 0, -2.4], eat: [0.65, 0, -0.22], eatFore: [2.2, 0, 0] };
 
 // createRhythm(scene, area, { reducedMotion, tier, season, dusk, night, ground }) -> { points, update(...), state, dispose() } | null
-export function createRhythm(scene, area, ctx = {}) {
+export function createRhythm(/** @type {THREE.Scene} */ scene, /** @type {{ keepers?: Record<string, { live?: import('../types/marketrhythm.js').KeeperLive | null } | undefined> } | null | undefined} */ area, ctx = /** @type {import('../types/marketrhythm.js').RhythmCtx} */ ({})) {
   if (!scene) return null;
   const reduced = !!ctx.reducedMotion;
   const tier = ctx.tier ?? null;
@@ -238,7 +232,7 @@ export function createRhythm(scene, area, ctx = {}) {
   for (const [name, arr, n] of /** @type {[string, Float32Array, number][]} */ ([['position', pos, 3], ['aCell', cell, 1], ['aSize', size, 1], ['aFlip', flip, 1], ['aAlpha', alpha, 1], ['aTint', tint, 3]])) geo.setAttribute(name, new THREE.BufferAttribute(arr, n));
   const made = withLocalUuids('market-rhythm', () => {
     const tex = makeSheet();
-    const mat = new THREE.ShaderMaterial({ uniforms: { uAtlas: { value: tex }, uPx: { value: 270 }, uTone: { value: new THREE.Vector3(1, 1, 1) } }, vertexShader: VERT, fragmentShader: FRAG, transparent: true, depthWrite: false });
+    const mat = new THREE.ShaderMaterial({ uniforms: { uAtlas: { value: tex }, uPx: { value: 270 }, uTone: { value: new THREE.Vector3(1, 1, 1) }, uSkip: { value: new THREE.Vector4(CELLS.shutter, CELLS.shutter, -1, -1) } }, vertexShader: VERT, fragmentShader: FRAG, transparent: true, depthWrite: false });
     return { tex, mat, points: new THREE.Points(geo, mat) };
   });
   const { tex, mat, points } = made;
@@ -247,17 +241,19 @@ export function createRhythm(scene, area, ctx = {}) {
   Object.assign(points.userData, { noCast: true, noContactShadow: true, noMerge: true });
   scene.add(points);
   const tone = mat.uniforms.uTone.value;
+  // the roller shutters hang from their awnings: geometry, not sprites
+  const shutters = createFlats(points, tex, ORDER.flatMap((s, i) => [0, 1, 2].map((q) => ({ j: I.shut + i * 3 + q, yaw: Math.atan2(FX[i], FZ[i]), top: awningHeight(s, (q - 1) * s.w / 3, s.d / 2 + 0.16) - 0.04 + gy }))), 'shutter', { cols: COLS, rows: ROWS });
 
   // a sprite: feet at y (its centre half its size up)
-  const put = (j, x, y, z, s, c, a, f = 0) => { pos[j * 3] = x; pos[j * 3 + 1] = y + s * 0.5; pos[j * 3 + 2] = z; size[j] = s; cell[j] = c; alpha[j] = a; flip[j] = f; };
-  const tintOf = (j, r, g, b) => { tint[j * 3] = r; tint[j * 3 + 1] = g; tint[j * 3 + 2] = b; };
+  const put = (/** @type {number} */ j, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number} */ s, /** @type {number} */ c, /** @type {number} */ a, f = 0) => { pos[j * 3] = x; pos[j * 3 + 1] = y + s * 0.5; pos[j * 3 + 2] = z; size[j] = s; cell[j] = c; alpha[j] = a; flip[j] = f; };
+  const tintOf = (/** @type {number} */ j, /** @type {number} */ r, /** @type {number} */ g, /** @type {number} */ b) => { tint[j * 3] = r; tint[j * 3 + 1] = g; tint[j * 3 + 2] = b; };
   for (let j = 0; j < N.ring; j++) { const v = 0.82 + 0.3 * hash01(j, 4, RSALT); tintOf(I.ring + j, v, 0.9 + 0.1 * hash01(j, 5, RSALT), 1.05 - 0.2 * hash01(j, 6, RSALT)); }
   for (let j = 0; j < N.pigeon; j++) { const v = 0.85 + 0.25 * hash01(j, 7, RSALT); tintOf(I.pigeon + j, v, v, v + 0.05); }
 
   // the keepers (marketlive.js leaves each one's handle on area.keepers[id].live): their left arm, which the sneak game never touches
   const keep = ORDER.map((s) => ({ s, rec: /** @type {{ group: import('three').Object3D, row?: { st?: { bubble?: unknown, cooing?: number | null, shooT: number, treatOut?: unknown, facing: number } } } | null} */ (null), bones: /** @type {(import('three').Object3D | null)[] | null} */ (null), rest: new Float32Array(9), w: 0, on: false, waveT: -1, lastWave: -999, eat: 0, grabbed: false, gl: -1, head: /** @type {import('three').Object3D | null} */ (null), headOn: false, headRest: [0, 0, 0], eyes: /** @type {import('three').Object3D[] | null} */ (null), mouth: /** @type {import('three').Object3D | null} */ (null), sm: 0, rel: 0, faceOn: false, psstT: -1 }));
   const BONES = ['upperArmL', 'forearmL', 'handL'];
-  function grab(k) {
+  function grab(/** @type {(typeof keep)[number]} */ k) {
     if (k.grabbed) return k.bones !== null;
     const live = area?.keepers?.[k.s.id]?.live ?? null;
     if (!live) return false; // not yet made (the walk has no stallholders in a picture): look again next frame
@@ -271,11 +267,11 @@ export function createRhythm(scene, area, ctx = {}) {
     k.mouth = b.mouth ?? null;
     return true;
   }
-  const saveRest = (k) => { for (let q = 0; q < 3; q++) { const r = k.bones[q]?.rotation; if (r) { k.rest[q * 3] = r.x; k.rest[q * 3 + 1] = r.y; k.rest[q * 3 + 2] = r.z; } } k.on = true; };
-  const setBone = (k, q, x, y, z, w) => { const r = k.bones[q]?.rotation; if (r) r.set(k.rest[q * 3] + (x - k.rest[q * 3]) * w, k.rest[q * 3 + 1] + (y - k.rest[q * 3 + 1]) * w, k.rest[q * 3 + 2] + (z - k.rest[q * 3 + 2]) * w); };
-  const freeArm = (k) => { if (!k.on) return; for (let q = 0; q < 3; q++) { const r = k.bones[q]?.rotation; if (r) r.set(k.rest[q * 3], k.rest[q * 3 + 1], k.rest[q * 3 + 2]); } k.on = false; k.w = 0; };
+  const saveRest = (/** @type {(typeof keep)[number]} */ k) => { for (let q = 0; q < 3; q++) { const r = k.bones?.[q]?.rotation; if (r) { k.rest[q * 3] = r.x; k.rest[q * 3 + 1] = r.y; k.rest[q * 3 + 2] = r.z; } } k.on = true; };
+  const setBone = (/** @type {(typeof keep)[number]} */ k, /** @type {number} */ q, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number} */ w) => { const r = k.bones?.[q]?.rotation; if (r) r.set(k.rest[q * 3] + (x - k.rest[q * 3]) * w, k.rest[q * 3 + 1] + (y - k.rest[q * 3 + 1]) * w, k.rest[q * 3 + 2] + (z - k.rest[q * 3 + 2]) * w); };
+  const freeArm = (/** @type {(typeof keep)[number]} */ k) => { if (!k.on) return; for (let q = 0; q < 3; q++) { const r = k.bones?.[q]?.rotation; if (r) r.set(k.rest[q * 3], k.rest[q * 3 + 1], k.rest[q * 3 + 2]); } k.on = false; k.w = 0; };
   // calm: the keeper is serving, not cooing at her, not shooing, no warning showing
-  const calm = (k) => { const st = k.rec?.row?.st; return !st || (!st.bubble && st.cooing == null && !(st.shooT > 0)); };
+  const calm = (/** @type {(typeof keep)[number]} */ k) => { const st = k.rec?.row?.st; return !st || (!st.bubble && st.cooing == null && !(st.shooT > 0)); };
 
   // small states
   const day = { m: 0, day: 0 };
@@ -290,21 +286,21 @@ export function createRhythm(scene, area, ctx = {}) {
   let gone = false;
 
   // the season's goods by every stall
-  const SEAS = { cell: SEASON_CELL[season] ?? CELLS.pumpkin };
+  const SEAS = { cell: SEASON_CELL[/** @type {keyof typeof SEASON_CELL} */ (season)] ?? CELLS.pumpkin };
   function placeSeason() {
     for (let i = 0; i < NS; i++) {
       const j = I.season + i;
       const side = SIDE[i];
-      if (season === 'winter') put(j, wx(i, side * (SW[i] / 2 + 0.05), SD[i] / 2 + 0.3), 1.55 + gy, wz(i, side * (SW[i] / 2 + 0.05), SD[i] / 2 + 0.3), 0.6, SEAS.cell, 1);
+      if (season === 'winter') put(j, wx(i, side * SW[i] / 2, SD[i] / 2 + 0.1), 1.25 + gy, wz(i, side * SW[i] / 2, SD[i] / 2 + 0.1), 0.46, SEAS.cell, 1); // hung on the front post
       else if (season === 'summer') put(j, wx(i, -side * (SW[i] / 2 - 0.3), SD[i] / 2 + 0.06), 0.9 + gy, wz(i, -side * (SW[i] / 2 - 0.3), SD[i] / 2 + 0.06), 0.42, SEAS.cell, 1);
       else put(j, wx(i, side * (SW[i] / 2 + 0.4), SD[i] / 2 + 0.25), gy, wz(i, side * (SW[i] / 2 + 0.4), SD[i] / 2 + 0.25), season === 'spring' ? 0.62 : 0.5, SEAS.cell, 1, i % 2);
     }
   }
   placeSeason();
 
-  const flipOf = (dx, dz) => (dx * rx + dz * rz < 0 ? 1 : 0);
+  const flipOf = (/** @type {number} */ dx, /** @type {number} */ dz) => (dx * rx + dz * rz < 0 ? 1 : 0);
 
-  function rhythm(t, dt, camera, cat, speed, session, sound) {
+  function rhythm(/** @type {number} */ t, /** @type {number} */ dt, /** @type {THREE.Camera | null | undefined} */ camera, /** @type {import('../types/marketrhythm.js').RhythmCat | null | undefined} */ cat, /** @type {number} */ speed, /** @type {unknown} */ session, /** @type {import('../types/marketrhythm.js').RhythmSound | null | undefined} */ sound) {
     dayAt(t, { reduced, dusk: ctx.dusk }, day);
     crowdAt(day.m, busy);
     const m = day.m;
@@ -341,7 +337,7 @@ export function createRhythm(scene, area, ctx = {}) {
     // the shoppers walking about: more in the rush, fewer at lunch and at closing
     for (let j = 0; j < N.ring; j++) {
       const R = RING[j]; const k = I.ring + j;
-      const a = night ? 0 : ss(0.08 + 0.1 * j, 0.18 + 0.1 * j, busy.crowd);
+      const a = night ? 0 : ss(0.12 + 0.1 * j, 0.135 + 0.1 * j, busy.crowd); // a narrow step: nobody stands about half see-through
       if (a < 0.02) { alpha[k] = 0; continue; }
       const th = R.a0 + (R.v * t) / R.r;
       const dx = -Math.sin(th) * Math.sign(R.v); const dz = Math.cos(th) * Math.sign(R.v);
@@ -430,7 +426,7 @@ export function createRhythm(scene, area, ctx = {}) {
     cartStory(t);
   }
 
-  function haggle(t) {
+  function haggle(/** @type {number} */ t) {
     const H = HAG; const k = I.hag;
     if (reduced || night) { alpha[k] = alpha[k + 1] = alpha[k + 2] = 0; return; }
     const cycle = Math.floor(t / H.period); const u = t - cycle * H.period;
@@ -457,7 +453,7 @@ export function createRhythm(scene, area, ctx = {}) {
   }
 
   const CX = { x0: -20.5, z0: 4.9, x1: -12.4, z1: 4.9 };
-  function cartStory(t) {
+  function cartStory(/** @type {number} */ t) {
     const C = CART; const k = I.cart;
     alpha[k] = alpha[k + 1] = 0; for (let q = 0; q < N.sack; q++) alpha[I.sack + q] = 0;
     if (reduced || night) return;
@@ -481,12 +477,12 @@ export function createRhythm(scene, area, ctx = {}) {
     }
   }
 
-  function pigeons(t, dt, cat) {
+  function pigeons(/** @type {number} */ t, /** @type {number} */ dt, /** @type {import('../types/marketrhythm.js').RhythmCat | null | undefined} */ cat) {
     for (let j = 0; j < N.pigeon; j++) {
       const p = pg[j]; const k = I.pigeon + j;
       const dc = cat ? Math.hypot(cat.x - p.x, cat.z - p.z) : 99;
       if (p.mode === 0 && dc < PGN.scare) {
-        const dx = p.x - cat.x; const dz = p.z - cat.z; const l = Math.hypot(dx, dz) || 1;
+        const dx = p.x - /** @type {import('../types/marketrhythm.js').RhythmCat} */ (cat).x; const dz = p.z - /** @type {import('../types/marketrhythm.js').RhythmCat} */ (cat).z; const l = Math.hypot(dx, dz) || 1;
         p.tx = p.hx + (dx / l) * PGN.away + (hash01(j, 11, RSALT) - 0.5) * 0.8; p.tz = p.hz + (dz / l) * PGN.away;
         p.mode = 1; p.calm = 0; // walks aside
       }
@@ -511,7 +507,7 @@ export function createRhythm(scene, area, ctx = {}) {
     }
   }
 
-  function listen(t, dt, cat, still, sound) {
+  function listen(/** @type {number} */ t, /** @type {number} */ dt, /** @type {import('../types/marketrhythm.js').RhythmCat | null | undefined} */ cat, /** @type {number} */ still, /** @type {import('../types/marketrhythm.js').RhythmSound | null | undefined} */ sound) {
     for (let q = 0; q < N.note; q++) alpha[I.note + q] = 0;
     if (!cat || reduced) return;
     const dm = Math.hypot(cat.x - MUSICIAN.x, cat.z - MUSICIAN.z);
@@ -528,7 +524,7 @@ export function createRhythm(scene, area, ctx = {}) {
 
   // pass 12: a stallholder's glance up at her meow: the head turns toward her and tips up a little (the keepers' heads are never the sneak game's:
   // it moves the right arm and the bubbles; the rest pose is saved and put back)
-  function glances(dt, cat) {
+  function glances(/** @type {number} */ dt, /** @type {import('../types/marketrhythm.js').RhythmCat} */ cat) {
     for (let i = 0; i < NS; i++) {
       const k = keep[i];
       if (k.gl < 0 || !k.head) continue;
@@ -546,7 +542,7 @@ export function createRhythm(scene, area, ctx = {}) {
   }
 
   // pass 13: the stallholders' faces (see FACE): the eyes lead the glance and blink, a smile for a cat sitting nicely, a wink for a 'psst'
-  function faces(t, dt, cat, still) {
+  function faces(/** @type {number} */ t, /** @type {number} */ dt, /** @type {import('../types/marketrhythm.js').RhythmCat | null | undefined} */ cat, /** @type {number} */ still) {
     for (let i = 0; i < NS; i++) {
       const k = keep[i];
       if (!k.eyes || !k.rec) continue;
@@ -559,7 +555,7 @@ export function createRhythm(scene, area, ctx = {}) {
         const u = k.gl / GLANCE.secs;
         yaw = Math.max(-FACE.eye, Math.min(FACE.eye, k.rel)) * ss(0, 0.2, u) * (1 - ss(0.7, 0.95, u));
         pitch = -0.12 * ss(0, 0.2, u) * (1 - ss(0.7, 0.95, u));
-        const b = (a) => { const q = (u - a) / 0.1; return q > 0 && q < 1 ? Math.sin(PI * q) : 0; };
+        const b = (/** @type {number} */ a) => { const q = (u - a) / 0.1; return q > 0 && q < 1 ? Math.sin(PI * q) : 0; };
         lid = Math.max(b(0.04), b(0.86));
       }
       if (k.psstT >= 0) { k.psstT += dt; if (k.psstT > PSST.secs) k.psstT = -1; else { const q = (k.psstT / PSST.secs - 0.3) / 0.3; wink = q > 0 && q < 1 ? Math.sin(PI * q) : 0; } }
@@ -577,7 +573,7 @@ export function createRhythm(scene, area, ctx = {}) {
   // game's rules and changes none of them: nothing here reads or sets anything the game counts.
   let psstAt = -999;
   const psst = { n: 0 };
-  function psstTo(t, cat, sound) {
+  function psstTo(/** @type {number} */ t, /** @type {import('../types/marketrhythm.js').RhythmCat | null | undefined} */ cat, /** @type {import('../types/marketrhythm.js').RhythmSound | null | undefined} */ sound) {
     if (!cat || t - psstAt < PSST.gap) return;
     for (let g = 0; g < NS; g++) {
       const G = keep[g]; const st = G.rec?.row?.st;
@@ -603,7 +599,7 @@ export function createRhythm(scene, area, ctx = {}) {
     points,
     state: { day, busy, bars, pg, kid, keep, glance, psst },
     // pass 12: her meow. The pigeons flutter (those within earshot of her), the nearby stallholders glance up. Nothing under reduced motion.
-    meow(cat) {
+    meow(/** @type {import('../types/marketrhythm.js').RhythmCat | null | undefined} */ cat) {
       if (gone || reduced || night || !cat) return 0;
       let n = 0;
       for (let j = 0; j < N.pigeon; j++) { if (Math.hypot(pg[j].x - cat.x, pg[j].z - cat.z) < PGN.hear) { pg[j].fl = PGN.flutter * (0.8 + 0.4 * hash01(j, 12, RSALT)); n++; } }
@@ -620,7 +616,7 @@ export function createRhythm(scene, area, ctx = {}) {
       return N.pigeon;
     },
     // update(dt, t, cat, camera, session, sound, toneVec, speed, still)
-    update(dt, t, cat, camera, session, sound, toneVec, speed = 0, still = 0) {
+    update(/** @type {number} */ dt, /** @type {number} */ t, /** @type {import('../types/marketrhythm.js').RhythmCat | null | undefined} */ cat, /** @type {THREE.Camera | null | undefined} */ camera, /** @type {unknown} */ session, /** @type {import('../types/marketrhythm.js').RhythmSound | null | undefined} */ sound, /** @type {THREE.Vector3 | null | undefined} */ toneVec, speed = 0, still = 0) {
       if (gone) return;
       if (typeof window !== 'undefined' && window.innerHeight) mat.uniforms.uPx.value = window.innerHeight * Math.min(window.devicePixelRatio || 1, 2) * 0.5;
       if (toneVec) tone.copy(toneVec);
@@ -632,13 +628,14 @@ export function createRhythm(scene, area, ctx = {}) {
       if (sound) sound.crowd?.(night ? 0 : busy.rush - 0.6 * busy.lull);
       geo.attributes.position.needsUpdate = true; geo.attributes.aCell.needsUpdate = true; geo.attributes.aSize.needsUpdate = true;
       geo.attributes.aFlip.needsUpdate = true; geo.attributes.aAlpha.needsUpdate = true; geo.attributes.aTint.needsUpdate = true;
+      shutters.update({ position: pos, size, cell, alpha }, tone);
     },
     dispose() {
       if (gone) return;
       gone = true;
       for (const k of keep) { freeArm(k); if (k.faceOn && k.eyes) { k.eyes[0].rotation.set(0, 0, 0); k.eyes[1].rotation.set(0, 0, 0); k.eyes[0].scale.set(1, 1, 1); k.eyes[1].scale.set(1, 1, 1); k.mouth?.scale.set(1, 1, 1); } if (k.headOn && k.head) k.head.rotation.set(k.headRest[0], k.headRest[1], k.headRest[2]); }
       scene.remove(points);
-      geo.dispose(); mat.dispose(); tex?.dispose();
+      shutters.dispose(); geo.dispose(); mat.dispose(); tex?.dispose();
     },
   };
   return api;

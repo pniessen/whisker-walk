@@ -8,6 +8,7 @@ import { pickableClans } from '../src/clanhomes.js';
 import { renderClanMomentHtml, clanPickerModel, PICK_ATTR } from '../src/ui/clanpicker.js';
 import { phrase, hasPhrase } from '../src/clanphrases.js';
 import { withOffWords } from './helpers/offwords.js';
+import { readHome } from './helpers/readsrc.js';
 
 const combos = (n) => [...Array(2 ** n).keys()].map((i) => [...Array(n)].map((_, k) => ((i >> k) & 1 ? 'b' : 'a')));
 
@@ -41,7 +42,7 @@ describe('the card', () => {
     expect(PICK_ATTR).toMatch(/^data-.+-pick$/);
   });
   it('homebase loads the chunk when the card opens and hands it the real model', () => {
-    const src = readFileSync('src/ui/homebase.js', 'utf8');
+    const src = readHome();
     expect(src).toMatch(/import\('\.\/pickhelp\.js'\)\.then\(\(m\) => \{[^}]*m\.mountPickHelp\(mel, clanPickerModel\(progression\.state\)\)/);
     expect(src).not.toMatch(/^import .*pickhelp/m);
   });

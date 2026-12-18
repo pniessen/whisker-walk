@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Crystal Cave pass 14 (festive evenings, voice and moves, a calm aurora) picture page</title>
+<!-- The Crystal Cave (flag-only place), picture page for the beauty rounds: the REAL build and life. NOT in the game's page.
+     URL params: size=WxH (default 960x540), tier=high|low|lite. window.__shot(name) with scripts/record-page.mjs.
+     Shots (the PLAY camera: 4.5 m behind, 2.2 m up, fov 70): camp rose pool gold heart (the five vistas), each with -gold (3.5 s still: the golden moment) and -res / -aur / -dream (the moods); camp0 (seen from the entry); at_x_z_dx_dz for a survey (n = minus, p = point).
+     Contact sheet: crystal-beauty12-pics/contact-pass11-before-after.png (rows: trail, ribbon, wave, warm, know; columns before = same walk with the echo layer hidden, after).
+     Pass 14 shots (URL now=ISO sets the date the festival reads once, hd=off|auto|christmas|hanukkah the Settings choice): fest (the camp vista), tree (close), glints (hero crystals), meowfx | landfx | plinkfx | earsfx (her voice and moves), aurora (play camera) | aurup (looking up), starclose (the falling star near), lullpool (the lullaby at the pool: the big pillars dim), sprouts (crystal-shaped sprouts).
+     Pass 13 shots: sprouts (she lingers 70 s in the camp, the new crystals have grown) | lull (still 24 s: dimmed cave) | star (the falling star over the ceiling); winter summer beams worms secret as in pass 12 (BEFORE = crystal-beauty12-pics, same cameras). -off hides the echo Points.
+     Pass 12 shots: winter | summer (the glow temperature at noon, camp vista) | beams (noon, looking at the crack over (-10,10)) | worms (looking up) | bats (she calls) | eye (the pool salamander) | drip | secret (still by the stone cat, 6 s in), each with an optional -off (the BEFORE: echo hidden, tint 1).
+     Pass 11 shots: trail | ribbon | wave | warm | know, each with an optional -off (hides crystal:echo = the BEFORE). Older pass 9 shots: vista-ev with ev = base (nothing happens: the BEFORE; not 'calm', a mood name) | meow | pounce | sniff | still | zoom, e.g. camp-meow. Add -rm for reduced motion is URL param motion=0.
+     URL param motion=0 freezes (reduced motion). -->
+<style>html,body{margin:0;background:#2a1a30;overflow:hidden}canvas{position:fixed;left:0;top:0;display:block}</style>
+</head>
+<body>
+<script type="module">
+  import * as THREE from 'three';
+  import { buildEnvMap } from '/src/render/materials.js';
+  import { setTextureTier } from '/src/render/textures.js';
+  import { createSun, createFill, SUN_BIAS, assignShadowCasters } from '/src/render/rig.js';
+  import { createShadowFit } from '/src/render/shadowfit.js';
+  import { buildCat } from '/src/cat/model.js';
+  import { animateCat } from '/src/cat/animator.js';
+  import { facingYaw } from '/src/traversal.js';
+  import { applyDusk, duskEnv, tintDuskLawn } from '/src/render/dusk.js';
+  import { effectiveWear } from '/src/suithook.js';
+  import { mergeStaticProps } from '/src/render/mergeprops.js';
+  import { loadCrystalStages } from '/src/world/crystalstages.js';
+  await loadCrystalStages(); // the game's loader awaits every stage with the base chunk
+  const { build } = await import('/src/world/crystal.js');
+  import { createProgression } from '/src/progression.js';
+  import { createDiscoveryLog } from '/src/discoveries.js';
+  import { createFx } from '/src/fx.js';
+  import { bus } from '/src/events.js';
+  import { salamanderPose } from '/src/world/cavelife.js';
+  import { planDecor, planBeauty } from '/src/world/crystaldecor.js';
+  import { STATUE } from '/src/world/crystaltalesplan.js';
+
+  const params = new URLSearchParams(location.search);
+  const [W0, H0] = (params.get('size') || '960x540').split('x').map(Number);
+  const TIER = params.get('tier') || 'high';
+  const DT = 1 / 30;
+  const tier = TIER === 'lite' ? { name: 'low', rung: 5, shadows: false, envIntensity: 0.3 } : TIER === 'low' ? { name: 'low', rung: 3, shadows: true, envIntensity: 0.3 } : { name: 'high', shadows: true, envIntensity: 0.3 };
+  let W = W0, H = H0;
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  renderer.setSize(W, H); renderer.setPixelRatio(1);
+  renderer.shadowMap.enabled = tier.shadows; renderer.shadowMap.type = THREE.PCFShadowMap;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 0.95;
+  document.body.prepend(renderer.domElement);
+  setTextureTier(tier);
+  const scene = new THREE.Scene();
+  scene.environment = buildEnvMap(renderer);
+  scene.environmentIntensity = tier.envIntensity;
+  const sun = createSun(); scene.add(sun);
+  const fill = createFill(0x8d8c93); scene.add(fill);
+  const area = build(scene);
+  const look = applyDusk({ scene, sun, fill, areaData: area });
+  tintDuskLawn({ ground: scene.children.filter((c) => c.isMesh && (c.userData.ground || c.userData.duskTint)), grass: null, look });
+  scene.environmentIntensity = duskEnv(scene.environmentIntensity, look);
+  const ground = area.ground;
+  const wear = effectiveWear({ collar: null, head: null, face: null, neck: null, body: null, back: null, feet: null }, 'crystal');
+  const cat = buildCat('tabby', wear); scene.add(cat);
+  const camera = new THREE.PerspectiveCamera(70, W / H, 0.1, 300);
+  const shadows = tier.shadows ? createShadowFit(sun, camera, { radius: 20, mapSize: tier.rung >= 3 ? 1024 : 2048 }) : null;
+  sun.shadow.bias = SUN_BIAS; sun.castShadow = tier.shadows;
+  assignShadowCasters(scene);
+  mergeStaticProps(scene);
+  const HIDE = (params.get('hide') || '').split(',').filter(Boolean);
+  const fx = createFx(scene, { reducedMotion: false });
+  const store = new Map();
+  const STEP = Number(params.get('step') ?? 2);
+  const progression = createProgression({ getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, String(v)), removeItem: (k) => store.delete(k) });
+  const log = createDiscoveryLog(progression); log.startWalk();
+  progression.state.crystal = { step: STEP, sparks: STEP >= 2 ? 1 : 0, album: 0 };
+  const player = { floatY: 0 };
+  let NOW = new Date(params.get('now') || '2026-12-21T12:30:00');
+  const session = { hopLift: 0, pounceTime: 0, sniffTime: 0, idleTime: 0, wasZooming: false, perched: false };
+  const life = area.life({ roomSeed: 7, sendEvent: () => {}, scene, sun, fill, ground, reducedMotion: params.get('motion') === '0', tier, progression, log, audio: null, doc: document, win: window, clock: () => 250, visits: 3, player, now: () => NOW, holidayDecor: params.get('hd') || 'auto' });
+  let t = 0;
+  // CRY-1 picture hooks: grab the decor shader's clock uniform (uT) and, with glint=0, zero every glint's amplitude (the BEFORE: the old steady look)
+  let decorT = null;
+  scene.traverse((o) => { if (o.name === 'crystal:decorLight' || o.name === 'crystal:decorGlow') { const prev = o.material.onBeforeCompile; o.material.onBeforeCompile = (sh, r) => { prev.call(o.material, sh, r); decorT = sh.uniforms.uT; }; } });
+  if (params.get('glint') !== null) { const mv = scene.getObjectByName('crystal:decorLight').geometry.attributes.aMove; for (let i = 0; i < mv.count; i++) if (mv.getX(i) === 0 && mv.getZ(i) > 0) mv.setZ(i, Number(params.get('glint'))); mv.needsUpdate = true; } // glint=0 the BEFORE; glint=3 a debugging exaggeration
+  const lookAt = (pos, tgt, fov = 70) => { camera.fov = fov; camera.updateProjectionMatrix(); camera.position.set(...pos); camera.lookAt(...tgt); };
+  let lock = null;
+  function frame() {
+    t += DT;
+    if (lock) lookAt(...lock);
+    life.update(DT, t, cat.position, camera, session);
+    if (params.get('lit') === '1') { const g = scene.getObjectByName('crystal:greats')?.material?.userData?.great; if (g) g.uLit.value.set(1, 1, 1); } // (every great lit: the lullaby's dim shows on the pillars)
+    fx.update(DT, camera);
+    animateCat(cat, 'idle', t, 0, false);
+    if (HIDE.length) scene.traverse((o) => { if (HIDE.includes(o.name)) o.visible = false; });
+    if (shadows) shadows.update(0, DT);
+    renderer.render(scene, camera);
+  }
+  const sim = (n, x, z) => { for (let i = 0; i < n; i++) { t += DT; life.update(DT, t, cat.position, camera, session); } };
+  const settle = (n) => { for (let i = 0; i < n; i++) frame(); };
+  const put = (x, z, fx_, fz_, lift = 0) => { cat.position.set(x, ground.y(x, z) + lift, z); cat.rotation.set(0, facingYaw(fx_, fz_), 0); };
+  const cam = (pos, tgt, fov = 70, size = null) => { if (size) { W = size[0]; H = size[1]; } else { W = W0; H = H0; } renderer.setSize(W, H); camera.aspect = W / H; lock = [pos, tgt, fov]; };
+  const S = {
+    spawn: [0, 29, 0, -1, 0, [3, 2.4, 33], [0, 1.8, 20], 68],
+    entry: [-1, 20, 0, -1, 0, [-5, 2.2, 22.5], [2, 1.2, 8], 68],
+    rose: [-15, 6, -1, -0.3, 0, [-9, 2.2, 10], [-22, 1.6, 1.5], 68],
+    pool: [14, 3, 0, -1, 0, [18, 2.4, 8], [13, 0.6, -6], 68],
+    gold: [-8, -17, 0, -1, 0, [-4, 2.4, -12], [-9, 1.6, -26], 68],
+    heart: [19, -14, 1, -1, 0, [15, 2.6, -10], [22, 2.0, -22], 68],
+    lumi: [2, 24, 0, -1, 0, [5, 1.8, 26.5], [3.4, 0.5, 21.2], 60],
+    phone: [0, 29, 0, -1, 0, [0, 2.8, 34.5], [0, 1.6, 20], 62, [390, 760]],
+  };
+  // pass 8: PLAY-camera shots (the game's own camera: 4.5 m behind, 2.2 m up, fov 70, looking at her back). Name = vista[-mood][-gold]; mood calm|res|aur|dream sets the walk clock to the middle of that mood.
+  // gold: she stands still 4 s first (the golden moment). vista = camp | rose | pool | gold | heart (the five spots), plus extras for the survey.
+  const PLAY = { camp: [-13, 16.5, 0.6, -0.8], rose: [-14, 5, -1, 0.1], pool: [10, 1, 1, -0.2], gold: [-9, -21, -1, -0.5], heart: [16, -15, 1, -0.7],
+    camp0: [-8, 20, -1, 0.05], entry: [0, 24, 0, -1], wheel: [-25, 8, -1, 0.3], bed: [-12, -20, -0.5, -1], mural: [20, -26, 0, -1] };
+  const MOODS = { calm: 30, res: 120, aur: 210, dream: 300 };
+  window.__shot = (name) => {
+    const parts = name.split('-'); let base = parts[0];
+    if (base === 'glintclose' || base === 'glintwide') { // CRY-1: tA / tB / tC force the decor clock to 0 / 0.9 / 1.8 s
+      const tv = { tA: 0, tB: 0.9, tC: 1.8 }[parts[1]]; HIDE.length = 0;
+      if (base === 'glintwide') { const s0 = S.spawn; put(s0[0], s0[1], s0[2], s0[3], s0[4]); cam(s0[5], s0[6], s0[7], s0[8]); }
+      else { const st = planBeauty('high').sats.find((g) => g.parts.filter((q) => q.glint).length >= 3); const y = ground.y(st.x, st.z); const ux = -st.x / Math.hypot(st.x, st.z); const uz = -st.z / Math.hypot(st.x, st.z); put(st.x + ux * 7, st.z + uz * 7, -ux, -uz); cam([st.x + ux * 3.0, y + 1.5, st.z + uz * 3.0], [st.x, y + 0.4, st.z], 55); }
+      settle(30); decorT.value = tv; renderer.render(scene, camera); return name;
+    }
+    if (base.startsWith('at_')) { const q = base.slice(3).split('_').map((v) => Number(v.replace('n', '-').replace('p', '.'))); PLAY[base] = q; } // survey: at_x_z_dx_dz (n = minus, p = point)
+    const mood = parts.find((p) => MOODS[p]); const gold = parts.includes('gold');
+    if (mood) { t = MOODS[mood]; for (let i = 0; i < 40; i++) { t += DT; life.update(DT, t, cat.position, camera, session); } }
+    if (['fest', 'tree', 'glints', 'meowfx', 'landfx', 'plinkfx', 'earsfx', 'aurora', 'aurup', 'starclose', 'lullpool'].includes(base)) {
+      HIDE.length = 0; Object.assign(session, { pounceTime: 0, sniffTime: 0, idleTime: 0, wasZooming: false }); const ext = life.echo.ext; const fe = life.echo.fest; ext.st.nextRead = 0;
+      const play = (x, z, dx, dz) => { const n = Math.hypot(dx, dz); put(x, z, dx, dz); const y = ground.y(x, z); cam([x - dx / n * 4.5, y + 2.2, z - dz / n * 4.5], [x, y + 0.8, z], 70); };
+      if (base === 'fest') { play(...PLAY.camp); settle(200); }
+      if (base === 'tree') { play(...PLAY.camp); const y = ground.y(-6.5, 14); cam([-11, y + 1.9, 18.2], [-6.5, y + 1.7, 14], 62); settle(200); }
+      if (base === 'glints') { play(...PLAY.pool); settle(200); }
+      if (base === 'meowfx') { play(...PLAY.camp); settle(30); bus.emit('tip:did', { id: 'call' }); settle(parts.includes('bats') ? 38 : 9); }
+      if (base === 'landfx') { play(...PLAY.camp); settle(30); bus.emit('pounce:land', {}); settle(9); }
+      if (base === 'plinkfx') { const sg = planDecor('high').stag[0]; const d = Math.hypot(sg.x, sg.z); const ux = -sg.x / d; const uz = -sg.z / d; const x = sg.x + ux * 1.9; const z = sg.z + uz * 1.9; play(x, z, -ux, -uz); settle(30); bus.emit('pounce:land', {}); settle(7); const y = ground.y(sg.x, sg.z); cam([x - ux * 0.8 - uz * 2.2, y + 1.7, z - uz * 0.8 + ux * 2.2], [sg.x, y + 0.9, sg.z], 62); settle(1); }
+      if (base === 'earsfx') { const x = STATUE.x - 2.6; play(x, STATUE.z, 1, 0); settle(20); bus.emit('tip:did', { id: 'chat' }); const y = ground.y(STATUE.x, STATUE.z); cam([STATUE.x - 3.2, y + 1.9, STATUE.z + 1.6], [STATUE.x, y + 1.0, STATUE.z], 46); settle(parts.includes('late') ? 20 : 9); }
+      if (base === 'aurora' || base === 'aurup') { play(...PLAY.camp); settle(10); fe.st.aurNext = 0; settle(30 * 14); if (params.get('dbg')) { const o = { x: 0, y: 0, z: 0, a: 0, rgb: [0, 0, 0], s: 1, h: 0 }; fe.at(fe.o.a + 4, t, o); console.warn('AUR', JSON.stringify(fe.st), JSON.stringify(o), camera.position.toArray().join(',')); } if (base === 'aurup') { const y = ground.y(-13, 16.5); cam([-13, y + 1.6, 16.5], [-13 + 0.1, y + 14, 16.5 - 22], 80); settle(2); } }
+      if (base === 'starclose') { NOW = new Date('2026-12-21T21:30:00'); const g = life.echo.grow; const y = ground.y(-13, 16.5); put(-13, 16.5, 0.6, -0.8); sim(30 * 20.5); sim(30 * 8.5); cam([-13, y + 1.8, 16.5], [-13 + 0.8 * 10, y + 11, 16.5 - 0.6 * 10], 80); settle(8); if (params.get('dbg')) console.warn('STAR', JSON.stringify(g.st)); }
+      if (base === 'lullpool') { play(...PLAY.pool); settle(10); const calm = parts.includes('off'); if (!calm) { sim(30 * 28); } settle(30); }
+      return name;
+    }
+    if (['sprouts', 'lull', 'star'].includes(base)) {
+      const off = parts.includes('off'); HIDE.length = 0; if (off) HIDE.push('crystal:echo');
+      Object.assign(session, { pounceTime: 0, sniffTime: 0, idleTime: 0, wasZooming: false });
+      const g = life.echo.grow; NOW = new Date('2026-12-21T21:30:00'); life.echo.ext.st.nextRead = 0;
+      const y = ground.y(-13, 16.5); put(-13, 16.5, 0.6, -0.8);
+      if (base === 'sprouts') { sim(30 * 70); cam([-13 - 0.6 * 3.2, y + 1.8, 16.5 + 0.8 * 3.2], [-13 + 0.4, y + 0.3, 16.5 - 0.9], 66); settle(5); if (params.get('dbg')) console.warn('GROW', JSON.stringify(g.st)); }
+      if (base === 'lull') { sim(30 * 28); const p = [-13 - 0.6 * 4.5, y + 2.2, 16.5 + 0.8 * 4.5]; cam(p, [-13, y + 0.8, 16.5], 70); settle(20); if (params.get('dbg')) console.warn('LULL', JSON.stringify(g.st)); }
+      if (base === 'star') { sim(30 * 25); sim(30 * 5.5); cam([-13, y + 1.6, 16.5], [-13 + 0.8 * 14, y + 13, 16.5 - 0.6 * 14], 80); settle(10); if (params.get('dbg')) console.warn('STAR', JSON.stringify(g.st)); }
+      return name;
+    }
+    if (['winter', 'summer', 'beams', 'worms', 'bats', 'eye', 'drip', 'secret'].includes(base)) {
+      const off = parts.includes('off'); HIDE.length = 0; const kill = () => { HIDE.push('crystal:echo'); life.echo.ext.step = () => {}; life.echo.ext.tint.fill(1); }; if (off && base !== 'bats') kill();
+      Object.assign(session, { pounceTime: 0, sniffTime: 0, idleTime: 0, wasZooming: false });
+      const ext = life.echo?.ext; const when = (iso) => { NOW = new Date(iso); if (ext) ext.st.nextRead = 0; };
+      const play = (x, z, dx, dz) => { const n = Math.hypot(dx, dz); put(x, z, dx, dz); const y = ground.y(x, z); cam([x - dx / n * 4.5, y + 2.2, z - dz / n * 4.5], [x, y + 0.8, z], 70); };
+      if (base === 'winter' || base === 'summer') { when(base === 'winter' ? '2026-12-21T12:30:00' : '2026-06-21T12:30:00'); play(...PLAY.camp); settle(260); if (params.get('dbg')) console.warn('FOG', scene.fog.color.getHexString(), (settle(30), scene.fog.color.getHexString())); }
+      if (base === 'beams') { when('2026-12-21T12:30:00'); put(-6, 14, -1, -1); const y = ground.y(-6, 14); cam([-4, y + 1.6, 15], [-10, y + 3.5, 10], 66); settle(200); }
+      if (base === 'worms') { when('2026-12-21T21:30:00'); play(...PLAY.camp); const ws = ext.worms[0]; const y = ground.y(-13, 16.5); cam([ws.x * 0.8 - 13 * 0.2 + 3, y + 3, ws.z * 0.8 + 16.5 * 0.2 + 5], [ws.x, ws.y, ws.z], 70); settle(60); }
+      if (base === 'bats') { when('2026-12-21T21:30:00'); play(...PLAY.camp); settle(10); bus.emit('tip:did', { id: 'call' }); settle(45); const o = { x: 0, y: 0, z: 0, a: 0, s: 1 }; ext.at(ext.o0.b, t, o); const y = ground.y(-13, 16.5); cam([-13, y + 2.2, 21], [o.x, o.y, o.z], 70); if (off) kill(); settle(1); }
+      if (base === 'eye') { when('2026-12-21T21:30:00'); put(16, 5, 0, -1); settle(30); const sp = {}; salamanderPose(ext.st.clock, sp); const y = ground.y(sp.x, sp.z); cam([sp.x + 0.6, y + 0.5, sp.z + 1.3], [sp.x, y + 0.15, sp.z], 50); for (let i = 0; i < 400 && ext.st.clock % 4.7 < 0.4; i++) settle(1); settle(1); }
+      if (base === 'drip') { when('2026-12-21T21:30:00'); put(13, 8, 0, -1); const y = ground.y(13, 6); cam([13, y + 1.5, 8.5], [13, y + 1, 6], 62); settle(30 * 9 + 20); }
+      if (base === 'secret') { when('2026-12-21T21:30:00'); put(5.5, 16.5, 0, -1); const y = ground.y(5.5, 16.5); cam([5.5, y + 2.4, 21], [5.5, y + 5.4, 11], 70); settle(30 * 4 + 4); settle(30 * 5.5); if (parts.includes('face')) { const e = ext.st; cam([e.sx, e.sy + 3.7, e.sz + 11], [e.sx, e.sy + 3.7, e.sz], 55); settle(2); } if (params.get('dbg')) console.warn('SECRET', JSON.stringify(ext.st)); }
+      return name;
+    }
+    if (['trail', 'ribbon', 'wave', 'warm', 'know'].includes(base)) {
+      const off = parts.includes('off'); HIDE.length = 0; if (off) HIDE.push('crystal:echo');
+      Object.assign(session, { pounceTime: 0, sniffTime: 0, idleTime: 0, wasZooming: false });
+      const walkTo = (path, speed = 4.5) => { for (let k = 1; k < path.length; k++) { const [ax, az] = path[k - 1]; const [bx, bz] = path[k]; const d = Math.hypot(bx - ax, bz - az); const n = Math.max(1, Math.round(d / speed / DT)); for (let i = 1; i <= n; i++) { put(ax + (bx - ax) * i / n, az + (bz - az) * i / n, bx - ax, bz - az); const y = ground.y(cat.position.x, cat.position.z); lock = [[cat.position.x - (bx - ax) / d * 4.5, y + 2.2, cat.position.z - (bz - az) / d * 4.5], [cat.position.x, y + 0.8, cat.position.z], 70]; frame(); } } };
+      const end = (x, z, dx, dz) => { const n = Math.hypot(dx, dz); put(x, z, dx, dz); const y = ground.y(x, z); cam([x - dx / n * 4.5, y + 2.2, z - dz / n * 4.5], [x, y + 0.8, z], 70); };
+      const side = () => { const y = ground.y(-6, 22); cam([-1, y + 4.2, 17], [-7, y + 0.3, 21.5], 66); };
+      if (base === 'trail') { walkTo([[0, 27], [-6, 22], [-13, 16.5]]); end(-13, 16.5, 0.6, -0.8); side(); settle(20); }
+      if (base === 'ribbon') { const L = [[0, 27], [-6, 22], [-13, 16.5]]; walkTo(L); walkTo([...L].reverse()); walkTo(L); walkTo([...L].reverse()); walkTo(L); end(-13, 16.5, 0.6, -0.8); side(); settle(20); }
+      if (base === 'wave') { walkTo([[0, 27], [-13, 16.5]]); end(-13, 16.5, 0.6, -0.8); bus.emit('pounce:land', {}); settle(48); }
+      if (base === 'warm') { walkTo([[-14, 6], [-19.5, 1.5]]); end(-19.5, 1.5, -1, 0); settle(8 * 30); walkTo([[-19.5, 1.5], [-14, 5]]); end(-14, 5, -1, 0.1); settle(12); }
+      if (base === 'know') { walkTo([[0, 27], [-22, 20], [-22, 1.5], [-12, -20], [10, -26], [20, -14], [14, 3], [-4, 14], [-13, 16.5]], 7); end(-13, 16.5, 0.6, -0.8); settle(20); }
+      return name;
+    }
+    if (PLAY[base]) {
+      const [x, z, dx, dz] = PLAY[base]; const n = Math.hypot(dx, dz); put(x, z, dx, dz);
+      const y = ground.y(x, z); cam([x - dx / n * 4.5, y + 2.2, z - dz / n * 4.5], [x, y + 0.8, z], 70);
+      const ev = parts.find((p) => ['meow', 'pounce', 'sniff', 'still', 'zoom'].includes(p));
+      if (ev) {
+        Object.assign(session, { pounceTime: 0, sniffTime: 0, idleTime: 0, wasZooming: false }); settle(6); t += 3; settle(3);
+        if (ev === 'meow') { bus.emit('tip:did', { id: 'call' }); settle(26); }
+        if (ev === 'pounce') { bus.emit('pounce:land', {}); session.pounceTime = 1; settle(7); }
+        if (ev === 'sniff') { session.sniffTime = 1; settle(22); session.sniffTime = 0; }
+        if (ev === 'still') { session.idleTime = 3; settle(70); }
+        if (ev === 'zoom') { session.wasZooming = true; for (let i = 0; i < 40; i++) { put(x + dx / n * (i * 0.08 - 3.2), z + dz / n * (i * 0.08 - 3.2), dx, dz); frame(); } }
+        if (params.get('dbg')) console.warn(name, JSON.stringify(window.__voice()));
+        return name;
+      }
+      if (gold) t += 20; settle(gold ? 104 : 60); // gold: 3.5 s still, so the camera flash is 0.4 s old
+      return name;
+    }
+    if (base === 'stats') { put(16, -15, 1, -0.7); cam([12.6, ground.y(16, -15) + 2.6, -11.6], [17.1, ground.y(16, -15) + 0.9, -16.05], 62); settle(30); let meshes = 0; let casters = 0; scene.traverse((o) => { if (o.isMesh && o.visible) { meshes++; if (o.castShadow) casters++; } }); const d = document.createElement('pre'); d.style.cssText = 'position:fixed;left:0;top:0;color:#fff;background:#000;font:20px monospace;margin:0'; d.textContent = `triangles ${renderer.info.render.triangles} calls ${renderer.info.render.calls} meshes ${meshes} casters ${casters}`; document.body.appendChild(d); return name; }
+    if (base === 'names') { const d = document.createElement('pre'); d.style.cssText = 'position:fixed;left:0;top:0;color:#fff;background:#000;font:10px monospace;columns:4;margin:0'; d.textContent = scene.children.map((o, i) => i + ' ' + (o.name || o.type) + ' ' + (o.material?.blending ?? '') + (o.material?.transparent ? 'T' : '')).join('\n'); document.body.appendChild(d); return name; }
+    name = base;
+    const s = S[name]; if (!s) throw new Error('no shot ' + name);
+    put(s[0], s[1], s[2], s[3], s[4]);
+    cam(s[5], s[6], s[7], s[8]);
+    if (name === 'heart') { life.wing.start({ own: false, elapsed: 0 }); for (let i = 0; i < 400; i++) { t += DT; life.update(DT, t, cat.position, camera, session); } }
+    settle(name === 'lumi' ? 120 : 30);
+    return name;
+  };
+  window.__voice = () => { const o = { x: 0, y: 0, z: 0, g: 0, size: 0, rgb: [1, 1, 1] }; const v = life.voice; let k = 0; const l = []; for (let i = 0; i < v.ps.length; i++) { v.at(i, t, o); if (o.g > 0.01) { k++; l.push([o.x.toFixed(1), o.y.toFixed(1), o.z.toFixed(1), o.g.toFixed(2)].join(',')); } } return { k, vis: v.points.visible, cat: [cat.position.x, cat.position.y, cat.position.z], counts: v.state.counts, l: l.slice(0, 6) }; };
+  window.__stats = () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles });
+  window.__ready = true;
+</script>
+</body>
+</html>

@@ -55,18 +55,20 @@ import { STREET_LAND, TOWN_LAND } from '../worldmap.js';
 import { FLAT_GROUND, seatOnGround } from '../ground.js';
 import { phrase } from '../clanphrases.js';
 
+/** @typedef {ReturnType<typeof import('../gateways.js').gatewayEnd>} GateEnd */
+/** @typedef {ReturnType<typeof kit>} Kit */
 const H = GATE_HALF;
 // rotation.y that turns local -z to point the way the end faces.
-const OUT_YAW = { north: 0, south: Math.PI, east: -Math.PI / 2, west: Math.PI / 2 };
+const OUT_YAW = /** @type {Record<string, number>} */ ({ north: 0, south: Math.PI, east: -Math.PI / 2, west: Math.PI / 2 });
 // World direction of local +x (along the edge, hinge post to latch post).
-const EDGE = { north: [1, 0], south: [-1, 0], east: [0, 1], west: [0, -1] };
+const EDGE = /** @type {Record<string, number[]>} */ ({ north: [1, 0], south: [-1, 0], east: [0, 1], west: [0, -1] });
 export const LEAF_OPEN = Math.PI / 2;
 // How far a look's leaf turns when open: out of the area, except the alley
 // door, which has a wall just outside it: it swings inward and round, ending
 // about 7 degrees off the wall line on the inward side (never through the
 // wall, never sticking out into the alley).
 export const ALLEY_OPEN = -(Math.PI - 0.12);
-export const openAngle = (look) => (look === 'alleydoor' ? ALLEY_OPEN : LEAF_OPEN);
+export const openAngle = (/** @type {string} */ look) => (look === 'alleydoor' ? ALLEY_OPEN : LEAF_OPEN);
 const LANE_W = 2;
 // The town's paved path to the Market's signpost (laneLook 'paving',
 // gateways.js): builder.sidewalk's strip with the pavement's own 'cobble'
@@ -88,8 +90,8 @@ export const LEAF_R = 0.3;
 
 // The neighbour's colour on the map: the territories' LAND for the town (and
 // clan places), the street places' colours, the town's own places.
-export function bandColour(to) {
-  return LAND[clothKey(to)] ?? STREET_LAND[to] ?? TOWN_LAND[to] ?? LAND.gorge;
+export function bandColour(/** @type {string} */ to) {
+  return /** @type {Record<string, string>} */ (LAND)[clothKey(to)] ?? /** @type {Record<string, string>} */ (STREET_LAND)[to] ?? /** @type {Record<string, string>} */ (TOWN_LAND)[to] ?? LAND.gorge;
 }
 
 // Colours. Plain painted and weathered things, as the border posts.
@@ -113,8 +115,8 @@ const GLASS = 0xffe9a6;
 // Parts merged into one vertex-coloured indexed geometry (as builder.js's
 // houseTrim does, but kept indexed: the triangle budget counts index entries).
 function kit() {
-  const parts = [];
-  const add = (geo, hex) => {
+  const parts = /** @type {THREE.BufferGeometry[]} */ ([]);
+  const add = (/** @type {THREE.BufferGeometry} */ geo, /** @type {number | string} */ hex) => {
     if (geo.attributes.uv) geo.deleteAttribute('uv');
     if (geo.attributes.uv1) geo.deleteAttribute('uv1');
     if (!geo.index) geo = mergeVertices(geo);
@@ -124,7 +126,7 @@ function kit() {
     geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
     parts.push(geo);
   };
-  const place = (geo, x, y, z, /** @type {{ rx?: number, ry?: number, rz?: number }} */ { rx = 0, ry = 0, rz = 0 } = {}) => {
+  const place = (/** @type {THREE.BufferGeometry} */ geo, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {{ rx?: number, ry?: number, rz?: number }} */ { rx = 0, ry = 0, rz = 0 } = {}) => {
     if (rx) geo.rotateX(rx);
     if (rz) geo.rotateZ(rz);
     if (ry) geo.rotateY(ry);
@@ -132,13 +134,13 @@ function kit() {
     return geo;
   };
   return {
-    box(w, h, d, x, y, z, hex, turn) { add(place(new THREE.BoxGeometry(w, h, d), x, y, z, turn), hex); },
+    box(/** @type {number} */ w, /** @type {number} */ h, /** @type {number} */ d, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number | string} */ hex, turn = /** @type {{ rx?: number, ry?: number, rz?: number } | undefined} */ (undefined)) { add(place(new THREE.BoxGeometry(w, h, d), x, y, z, turn), hex); },
     // A round post or ring: `open` leaves the caps off (a stripe inside a post).
-    cyl(rTop, rBot, h, seg, x, y, z, hex, { open = false, ...turn } = /** @type {any} */ ({})) {
+    cyl(/** @type {number} */ rTop, /** @type {number} */ rBot, /** @type {number} */ h, /** @type {number} */ seg, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number | string} */ hex, { open = false, ...turn } = /** @type {any} */ ({})) {
       add(place(new THREE.CylinderGeometry(rTop, rBot, h, seg, 1, open), x, y, z, turn), hex);
     },
-    cone(r, h, seg, x, y, z, hex) { add(place(new THREE.ConeGeometry(r, h, seg), x, y, z), hex); },
-    solid(geo, x, y, z, hex, turn) { add(place(geo, x, y, z, turn), hex); },
+    cone(/** @type {number} */ r, /** @type {number} */ h, /** @type {number} */ seg, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number | string} */ hex) { add(place(new THREE.ConeGeometry(r, h, seg), x, y, z), hex); },
+    solid(/** @type {THREE.BufferGeometry} */ geo, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number | string} */ hex, turn = /** @type {{ rx?: number, ry?: number, rz?: number } | undefined} */ (undefined)) { add(place(geo, x, y, z, turn), hex); },
     merged() {
       const out = mergeGeometries(parts, false);
       for (const g of parts) g.dispose();
@@ -148,7 +150,7 @@ function kit() {
 }
 
 // A flat shape in the x-y plane, `depth` thick, centred on z = 0.
-function slab(shape, depth, curveSegments = 6) {
+function slab(/** @type {THREE.Shape} */ shape, /** @type {number} */ depth, curveSegments = 6) {
   const geo = new THREE.ExtrudeGeometry(shape, { depth, bevelEnabled: false, curveSegments });
   geo.translate(0, 0, -depth / 2);
   return geo;
@@ -156,7 +158,7 @@ function slab(shape, depth, curveSegments = 6) {
 
 // An arched board: the ring between radii r0 < r1 about (0, cy), between
 // angles a and pi - a, in the x-y plane.
-function arch(cy, r0, r1, a, depth, segments) {
+function arch(/** @type {number} */ cy, /** @type {number} */ r0, /** @type {number} */ r1, /** @type {number} */ a, /** @type {number} */ depth, segments = /** @type {number | undefined} */ (undefined)) {
   const s = new THREE.Shape();
   s.absarc(0, cy, r1, a, Math.PI - a, false);
   s.absarc(0, cy, r0, Math.PI - a, a, true);
@@ -173,7 +175,7 @@ function arch(cy, r0, r1, a, depth, segments) {
 // A road's signpost: a short hinge post and a tall post with a fingerpost
 // board pointing out over the edge, the band under the board; the leaf is a
 // red-and-white striped bar across the way, resting on a bracket.
-function signpost(body, leaf, band) {
+function signpost(/** @type {Kit} */ body, /** @type {Kit} */ leaf, /** @type {string} */ band) {
   body.cyl(0.1, 0.12, 1.0, 6, -H, 0.5, 0, WOOD);
   body.cone(0.13, 0.12, 6, -H, 1.06, 0, WOOD_DARK);
   body.cyl(0.1, 0.12, 1.7, 6, H, 0.85, 0, WOOD);
@@ -203,7 +205,7 @@ function signpost(body, leaf, band) {
 // The fair's gate: two red-and-white striped posts with gold tops, an arched
 // red top board with the band along its foot; the leaf is a pair of low
 // painted doors (one leaf, so they swing as one from the hinge post).
-function fairgate(body, leaf, band) {
+function fairgate(/** @type {Kit} */ body, /** @type {Kit} */ leaf, /** @type {string} */ band) {
   const top = 2.0;
   const n = 5;
   for (const x of [-H, H]) {
@@ -235,7 +237,7 @@ function fairgate(body, leaf, band) {
 
 // A farm gate: two square posts with caps and the band; the leaf is a
 // five-bar wooden gate with its two uprights and a diagonal brace.
-function farmgate(body, leaf, band) {
+function farmgate(/** @type {Kit} */ body, /** @type {Kit} */ leaf, /** @type {string} */ band) {
   for (const x of [-H, H]) {
     body.box(0.2, 1.3, 0.2, x, 0.65, 0, WOOD);
     body.box(0.26, 0.06, 0.26, x, 1.33, 0, WOOD_DARK);
@@ -259,7 +261,7 @@ function farmgate(body, leaf, band) {
 // of iron bars between a white top rail and bottom rail.
 const PROM_RUN = 1.2; // m of railing each side, post centre to end post
 const PROM_RAIL = Object.freeze({ post: 0.95, top: 0.9, mid: 0.45 });
-function promenade(body, leaf, band) {
+function promenade(/** @type {Kit} */ body, /** @type {Kit} */ leaf, /** @type {string} */ band) {
   const run = PROM_RUN;
   body.cyl(0.11, 0.13, 1.05, 8, -H, 0.525, 0, WHITE);
   body.solid(new THREE.OctahedronGeometry(0.12, 0), -H, 1.15, 0, WHITE);
@@ -285,7 +287,7 @@ function promenade(body, leaf, band) {
 // A white railing along local x from x0 to x1: a post at x1 (and at x0 too
 // when `first`), more posts so none is over WING_STEP from the next, a top
 // rail and a mid rail.
-function railing(kit, x0, x1, first) {
+function railing(/** @type {Kit} */ kit, /** @type {number} */ x0, /** @type {number} */ x1, /** @type {boolean} */ first) {
   const len = Math.abs(x1 - x0);
   const n = Math.max(1, Math.ceil(len / WING_STEP - 1e-9));
   for (let i = first ? 0 : 1; i <= n; i++) kit.box(0.1, PROM_RAIL.post, 0.1, x0 + ((x1 - x0) * i) / n, PROM_RAIL.post / 2, 0, WHITE);
@@ -299,7 +301,7 @@ function railing(kit, x0, x1, first) {
 // band's colour on the lintel; the leaf is a pair of green plank doors as one
 // leaf with two cross braces and a knob, hung 0.09 m behind the hinge line so
 // that folded back it still lies on the inward side of the wall line. It folds back against the wall when open (openAngle).
-function alleydoor(body, leaf, band) {
+function alleydoor(/** @type {Kit} */ body, /** @type {Kit} */ leaf, /** @type {string} */ band) {
   const PIER = 0.36;
   const TOP = 2.3;
   const LINTEL_Y = 2.15;
@@ -338,11 +340,11 @@ function alleydoor(body, leaf, band) {
 export const WING_STEP = 2.4;
 export const WING_R = 0.25;
 export const WING_GAP = 0.8;
-function buildWings(end, ground) {
+function buildWings(/** @type {GateEnd} */ end, /** @type {typeof FLAT_GROUND} */ ground) {
   if (!end.wings) return null;
   const kit0 = kit();
   let drawn = 0;
-  end.wings.forEach((len, i) => {
+  end.wings.forEach((/** @type {number} */ len, /** @type {number} */ i) => {
     const s = i === 0 ? -1 : 1;
     if (len <= PROM_RUN) return;
     railing(kit0, s * (H + PROM_RUN), s * (H + len), false);
@@ -356,11 +358,11 @@ function buildWings(end, ground) {
   mesh.rotation.y = OUT_YAW[end.faces];
   return mesh;
 }
-function wingColliders(end) {
-  const out = [];
+function wingColliders(/** @type {GateEnd} */ end) {
+  const out = /** @type {{ x: number, z: number, r: number }[]} */ ([]);
   if (!end.wings) return out;
   const [ex, ez] = EDGE[end.faces];
-  end.wings.forEach((len, i) => {
+  end.wings.forEach((/** @type {number} */ len, /** @type {number} */ i) => {
     const s = i === 0 ? -1 : 1;
     const n = Math.ceil(len / WING_GAP - 1e-9);
     for (let k = 1; k <= n; k++) {
@@ -371,7 +373,7 @@ function wingColliders(end) {
   return out;
 }
 
-const LOOKS = { signpost, fairgate, farmgate, promenade, alleydoor };
+const LOOKS = /** @type {Record<string, (body: Kit, leaf: Kit, band: string) => void>} */ ({ signpost, fairgate, farmgate, promenade, alleydoor });
 
 // The name board (an end's `sign`). Sizes in metres, in the gate's frame:
 // on the latch post (x = +H), in front of it on the inward side, its foot
@@ -388,7 +390,7 @@ const SIGN_PX = [256, 80];
 // The board's canvas: light paint, a dark frame, an arrow pointing up (on a
 // board facing her, up is "straight on, this way") and the name, bold, as big
 // as fits. Null without a document or a 2D context (node tests).
-function signTexture(text) {
+function signTexture(/** @type {string} */ text) {
   if (typeof document === 'undefined') return null;
   const canvas = document.createElement('canvas');
   const ctx = canvas?.getContext?.('2d');
@@ -411,7 +413,7 @@ function signTexture(text) {
   ctx.fillRect(31, 37, 14, 29);
   const left = 66;
   const room = W - left - 16;
-  const measure = (s, px) => {
+  const measure = (/** @type {string} */ s, /** @type {number} */ px) => {
     ctx.font = `bold ${px}px Avenir, 'Trebuchet MS', sans-serif`;
     const w = typeof ctx.measureText === 'function' ? ctx.measureText(s)?.width : undefined;
     return Number.isFinite(w) && /** @type {number} */ (w) > 0 ? /** @type {number} */ (w) : s.length * px * 0.6;
@@ -428,7 +430,7 @@ function signTexture(text) {
 
 // One thin box; only its inward face (+z) shows the painting: every other
 // face's UVs sit on the paint just outside the frame.
-function buildSign(text) {
+function buildSign(/** @type {string} */ text) {
   const geo = new THREE.BoxGeometry(SIGN_W, SIGN_H, SIGN_D);
   const uv = geo.attributes.uv;
   const front = geo.groups[4]; // BoxGeometry's faces: +x, -x, +y, -y, +z, -z
@@ -452,7 +454,7 @@ const gateMaterial = () => litMaterial(0xffffff, { vertexColors: true, ...surfac
 // The look for one end, or null for 'none'.
 // `nameFor(end)`, if given, is the shown name of the place the end leads to;
 // only an end with `sign` reads it, for its board.
-export function buildGateLook(end, { ground = FLAT_GROUND, nameFor = null } = /** @type {any} */ ({})) {
+export function buildGateLook(/** @type {GateEnd} */ end, { ground = FLAT_GROUND, nameFor = null } = /** @type {any} */ ({})) {
   const draw = LOOKS[end.look];
   if (!draw) return null;
   const body = kit();
@@ -496,7 +498,7 @@ export const NO_GATES = Object.freeze({ colliders: Object.freeze([]), attach() {
 //              unknown ids are ignored; before attach it only records.
 //   dispose()  a no-op (the walk's scene sweep frees the meshes; kept so
 //              endWalk has one door to call).
-export function addGatewayDressing(scene, areaId, { ground = FLAT_GROUND, ends = endsFor(areaId), isOpen = () => false, nameFor = null } = /** @type {any} */ ({})) {
+export function addGatewayDressing(/** @type {THREE.Object3D} */ scene, /** @type {string} */ areaId, { ground = FLAT_GROUND, ends = endsFor(areaId), isOpen = () => false, nameFor = null } = /** @type {any} */ ({})) {
   const colliders = [];
   const gates = new Map(); // endId -> { hinge, blocks, open }
   let live = /** @type {object[] | null} */ (null);
@@ -509,8 +511,8 @@ export function addGatewayDressing(scene, areaId, { ground = FLAT_GROUND, ends =
       // paw prints find path strips by that name. Paving is a pavement strip
       // (PAVING_W above). The flag tells a gate's lane apart.
       const lane = seatOnGround(end.laneLook === 'paving'
-        ? sidewalk(...end.lane, PAVING_W, { surface: 'cobble' })
-        : path(...end.lane, LANE_W, { surface: 'gravel' }), ground);
+        ? sidewalk(...(/** @type {[number, number, number, number]} */ (end.lane)), PAVING_W, { surface: 'cobble' })
+        : path(...(/** @type {[number, number, number, number]} */ (end.lane)), LANE_W, { surface: 'gravel' }), ground);
       lane.userData.gateLane = true;
       lane.userData.noCast = true;
       scene.add(lane);
@@ -531,22 +533,22 @@ export function addGatewayDressing(scene, areaId, { ground = FLAT_GROUND, ends =
     hinge.rotation.y = open ? openAngle(end.look) : 0;
     gates.set(end.id, { hinge, blocks, open, angle: openAngle(end.look) });
   }
-  const unblock = (gate) => {
+  const unblock = (/** @type {{ hinge: THREE.Object3D, blocks: object[], open: boolean, angle: number }} */ gate) => {
     for (const c of gate.blocks) {
       const i = /** @type {object[]} */ (live).indexOf(c);
       if (i >= 0) /** @type {object[]} */ (live).splice(i, 1);
     }
   };
-  const block = (gate) => {
+  const block = (/** @type {{ hinge: THREE.Object3D, blocks: object[], open: boolean, angle: number }} */ gate) => {
     for (const c of gate.blocks) if (!/** @type {object[]} */ (live).includes(c)) /** @type {object[]} */ (live).push(c);
   };
   return {
     colliders,
-    attach(list) {
+    attach(/** @type {object[]} */ list) {
       live = list;
       for (const gate of gates.values()) if (!gate.open) block(gate);
     },
-    setOpen(endId, open) {
+    setOpen(/** @type {string} */ endId, /** @type {boolean} */ open) {
       const gate = gates.get(endId);
       if (!gate) return;
       gate.open = !!open;

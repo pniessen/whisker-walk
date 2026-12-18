@@ -1,7 +1,7 @@
 // The Fairground story's things: the walking rival, and the few props. test/fairgames.test.js counts all of it into the
 // Fair's triangle cap, so everything the story ever draws is built here, at once, by buildFairCast. Nothing casts a shadow.
 // Built on a local uuid stream: no dice of the walk's are thrown.
-import * as THREE from 'three';
+import * as THREE from 'three'; import { cuesOn, deco } from '../../cues.js';
 import { buildCat } from '../../cat/model.js';
 import { litMaterial } from '../../render/materials.js';
 import { FLAT_GROUND } from '../../ground.js';
@@ -69,6 +69,11 @@ function flagPole() {
   ].map((g) => { if (!g.getAttribute('normal')) g.computeVertexNormals(); return g; }), lit());
 }
 function star() {
+  if (cuesOn()) { // a round white rosette, not a gold star
+    const r = mesh('star', [painted(new THREE.CircleGeometry(0.22, 18).rotateY(Math.PI / 2), deco(GOLD, 0xffffff)), painted(new THREE.CircleGeometry(0.1, 14).rotateY(Math.PI / 2).translate(0.006, 0, 0), deco(RED, 0xe86aa8)), painted(new THREE.CircleGeometry(0.1, 14).rotateY(-Math.PI / 2).translate(-0.006, 0, 0), deco(RED, 0xe86aa8))], shine());
+    r.position.set(FLAG.x, FLAG.h + 0.16, FLAG.z);
+    return r;
+  }
   const shape = new THREE.Shape();
   for (let i = 0; i < 10; i++) {
     const a = Math.PI / 2 + (i * Math.PI) / 5;
@@ -117,18 +122,18 @@ export function buildFairCast(ground = FLAT_GROUND) {
     const pole = flagPole();
     pole.position.set(FLAG.x, ground.y(FLAG.x, FLAG.z), FLAG.z);
     const chalk = mesh('chalk', MARKS.map((m) => flatRing(0.26, 0.36, 14, m.mark.x, 0.025, m.mark.z, CHALK)), shine());
-    const rosette = mesh('rosette', [...rosettePieces(0.2, 0, RED), painted(new THREE.CircleGeometry(0.09, 8).translate(0, 0, 0.006), GOLD)], shine());
+    const rosette = mesh('rosette', [...rosettePieces(0.2, 0, RED), painted(new THREE.CircleGeometry(0.09, 8).translate(0, 0, 0.006), deco(GOLD, 0xffffff))], shine());
     rosette.position.set(ROSETTE.x, ROSETTE.y, ROSETTE.z);
     rosette.rotation.y = ROSETTE.yaw;
-    const rings = mesh('rings', [flatRing(0.92, 1.0, 28, 0, 0.03, 0, GLOW)], shine()); // a hit
+    const rings = mesh('rings', [flatRing(0.92, 1.0, 28, 0, 0.03, 0, deco(GLOW, 0xffffff))], shine()); // a hit
     rings.position.set(PAD.x, ground.y(PAD.x, PAD.z), PAD.z);
-    const bull = mesh('bull', [flatRing(0.44, 0.55, 28, 0, 0, 0, GLOW)], shine());      // the middle: come down inside this
+    const bull = mesh('bull', [flatRing(0.44, 0.55, 28, 0, 0, 0, deco(GLOW, 0xffffff))], shine());      // the middle: come down inside this
     bull.position.set(PAD.x, PAD_TOP + 0.012, PAD.z);
     // a chalk line across the lane and two arrows towards the pad: where a full run-up starts
     const arrow = (/** @type {number} */ x) => {
       const g = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(x, 0, -0.32), new THREE.Vector3(x, 0, 0.32), new THREE.Vector3(x + 0.34, 0, 0)]);
       g.computeVertexNormals();
-      return painted(g, GLOW);
+      return painted(g, deco(GLOW, 0xffffff));
     };
     const runup = mesh('runup', [painted(new THREE.PlaneGeometry(0.12, 1.2).rotateX(-Math.PI / 2), CHALK), arrow(0.3), arrow(0.8)], shine());
     runup.position.set(runStart(PAD, 5.4).x, ground.y(PAD.x, PAD.z) + 0.026, PAD.z);

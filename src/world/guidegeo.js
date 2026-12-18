@@ -7,6 +7,16 @@ export const ARRIVED = 8; // m: the arrow is not shown when the goal is nearer t
 export const SCREEN_EDGE = 0.88; // a goal inside this share of the view (from the middle to the edge) counts as on screen
 export const round5 = (m) => (Number.isFinite(m) && m > 0 ? Math.round(m / 5) * 5 : 0);
 
+// (the words are the same in both word sets, so they are not phrase ids)
+// "about 25 m to your left" for a place on the plan, from where she stands now: `cat` { x, z } and the way she faces (fx, fz: the camera's forward on the ground, -z is north).
+// Four 90-degree turns (ahead, to your right, behind you, to your left) and the distance to the nearest 5 m; under 2.5 m it says 5. Pure: nothing is read but the arguments.
+export function nowWords(/** @type {number} */ x, /** @type {number} */ z, /** @type {{ x: number, z: number }} */ cat, /** @type {number} */ fx, /** @type {number} */ fz) {
+  const dx = x - cat.x; const dz = z - cat.z;
+  const m = Math.round(Math.hypot(dx, dz) / 5) * 5 || 5;
+  const rel = Math.atan2(dz * fx - dx * fz, dx * fx + dz * fz); // 0 ahead, positive toward her right (guidegeo.js arrowFor)
+  return `about ${m} m ${['ahead', 'to your right', 'behind you', 'to your left'][(Math.round(rel / (Math.PI / 2)) + 4) % 4]}`;
+}
+
 // ---- the edge arrow's geometry ----------------------------------------------------------------------------------------------------------------
 // A camera is read through its own position, turn (quaternion) and field of view (degrees, vertical) and aspect, so a test can hand a plain object and the live game its real camera.
 // Nothing here allocates once `view` and `out` are made.

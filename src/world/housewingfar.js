@@ -36,41 +36,56 @@ import {
   HOUSE_ATLAS_CELLS as C, atlasRgb, ATLAS_PATTERN_PX, HOUSE_DECOR, HOUSE_FLOOR_CELL, HOUSE_WAIN, HOUSE_DADO_Y, HOUSE_WAIN_TILE, HOUSE_WAIN_TILES, houseCellTile,
 } from './houseparts.js';
 
+/** @typedef {number[]} Rgb */
+/** @typedef {{ id: string, zone: string, level: string, minX: number, maxX: number, minZ: number, maxZ: number }} Room */
+/** @typedef {{ id: string, y: number }} Level */
+/** @typedef {{ id: string, from: string, to: string, x0: number, z0: number, x1: number, z1: number, width: number }} Stair */
+/** @typedef {{ x: number, z: number, r: number, k: number }} Pool */
+/** @typedef {{ id: string, room: string, kind: string, x: number, z: number, w: number, d: number, h: number, r: number, ledge?: boolean, rotY: number, look?: string }} Furn */
+/** @typedef {{ room: string, side: string, at: number, width: number, sill: number, head: number }} Win */
+/** @typedef {Parameters<typeof atlasRgb>[0]} Atlas */
+/** @typedef {{ x: number, y: number, w: number, h: number }} Rect */
+/** @typedef {{ a0: number, a1: number, h: number }} Opening */
+/** @typedef {{ run: string, line: number, a0: number, a1: number, inner: number }} Spec */
+/** @typedef {{ look: string, a0: number, a1: number, face: string, side?: string }} Strip */
+/** @typedef {{ room: Room, side: string, spec: Spec, strips: Strip[] }} Face */
+/** @typedef {(fu: number, fv: number, px: number, py: number) => Rgb} BoxFn */
+
 const PX_M = 32; // texture pixels to the metre
 const HALF = WALL_T / 2;
 const BRICK_M = [0.9, 0.6]; // metres of wall one brick cell covers (houseparts.js BRICK_TILE)
 const BRICK_H = 6; // the brick sheet is ten courses of cells tall, so a string course and a cornice can be painted once on it
 const BOX_PIECES = 5; // the tallest pieces of a room drawn as boxes
-const levelY = (id) => HOUSE_LEVELS.find((l) => l.id === id).y;
-const hexRgb = (h) => [(h >> 16) & 255, (h >> 8) & 255, h & 255];
+const levelY = (/** @type {string} */ id) => HOUSE_LEVELS.find((/** @type {Level} */ l) => l.id === id).y;
+const hexRgb = (/** @type {number} */ h) => [(h >> 16) & 255, (h >> 8) & 255, h & 255];
 
 // who owns a shared wall; the wall's other face wears the neighbour's look. `skip`: the room does not draw it
-const SKIP = { 'livingroom:w': true, 'solarium:w': true, 'bath:s': true };
-const SHARE = { 'livingroom:e': [{ room: 'solarium', lo: -Infinity, hi: Infinity }], 'kids:n': [{ room: 'bath', lo: 38.3, hi: 44.1 }] };
+/** @type {Record<string, boolean>} */ const SKIP = { 'livingroom:w': true, 'solarium:w': true, 'bath:s': true };
+/** @type {Record<string, { room: string, lo: number, hi: number }[]>} */ const SHARE = { 'livingroom:e': [{ room: 'solarium', lo: -Infinity, hi: Infinity }], 'kids:n': [{ room: 'bath', lo: 38.3, hi: 44.1 }] };
 
 // What a floor piece looks like from above (a flat colour with a darker edge), by kind.
-const KIND_LOOK = {
+/** @type {Record<string, number>} */ const KIND_LOOK = {
   sofa: 0x7f9a7a, sofaback: 0x6f8a6c, bookcase: 0x5b3a26, coffeetable: 0x6b4a32, fishtank: 0x6f9fb0, plant: 0x4f8a4f, basket: 0xc9a46a,
   wickerchair: 0xc9a46a, sidetable: 0x8a6a4a, birdbath: 0x9a9a92, bunklow: 0xe8e1d0, bunktop: 0xd8cdb0, kidbed: 0xe6dfd0, desk: 0x7a5236, chair: 0xb88a52,
   chest: 0x8a5a3a, fort: 0xa8483f, tub: 0xf0f0ec, washbasin: 0xf0f0ec, toilet: 0xf0f0ec, laundrybasket: 0xc9a46a, cushion: 0xc98d84,
   treebase: 0xa8c4a0, treeplat: 0x5f8ab8, treecrown: 0xc98d84, hammock: 0x8fb4d4, scratchpost: 0xc9a46a, wandbeam: 0x5a3d28, tunnelseg: 0xd9a0a4, castle: 0xc9a46a,
 };
-const looks = (f) => KIND_LOOK[f.kind] ?? 0x8a6a4a;
-const shade = (rgb, k) => [rgb[0] * k, rgb[1] * k, rgb[2] * k];
-const clamp01 = (v) => Math.max(0, Math.min(1, v));
-const smooth = (a, b, x) => { const t = clamp01((x - a) / (b - a)); return t * t * (3 - 2 * t); };
-const hash2 = (x, y) => { let h = Math.imul(x, 374761393) + Math.imul(y, 668265263) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967295; };
+const looks = (/** @type {Furn} */ f) => KIND_LOOK[f.kind] ?? 0x8a6a4a;
+const shade = (/** @type {Rgb} */ rgb, /** @type {number} */ k) => [rgb[0] * k, rgb[1] * k, rgb[2] * k];
+const clamp01 = (/** @type {number} */ v) => Math.max(0, Math.min(1, v));
+const smooth = (/** @type {number} */ a, /** @type {number} */ b, /** @type {number} */ x) => { const t = clamp01((x - a) / (b - a)); return t * t * (3 - 2 * t); };
+const hash2 = (/** @type {number} */ x, /** @type {number} */ y) => { let h = Math.imul(x, 374761393) + Math.imul(y, 668265263) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967295; };
 const TRIM = 0xe6dcc3; // architraves, jambs, the window frames
 const TRIM_EDGE = 0x9c8864;
 const RAIL = 0x5a3d28;
-const WING_STAIR = HOUSE_STAIRS.filter((st) => st.id === 'wing'); // its mouths cut the walls of both its zones
+const WING_STAIR = HOUSE_STAIRS.filter((/** @type {Stair} */ st) => st.id === 'wing'); // its mouths cut the walls of both its zones
 const PARAPET_H = 0.9; // the stair's side walls above the tread
 const PARAPET_T = 0.12;
 const SIDE_KINDS = new Set(['plant', 'wickerchair', 'chair', 'bookcase', 'fishtank', 'sofaback', 'bunktop', 'desk', 'tub', 'washbasin', 'toilet']);
 
 // ---- the pieces seen from above, and their sides (a flat colour and a darker edge unless said otherwise) ----
 // paintTop: undefined = the flat default, null = no piece at this pixel (the floor shows), else a colour. (lx, lz) in the piece's frame.
-function paintTop(g, lx, lz, hw, hd) {
+function paintTop(/** @type {Furn} */ g, /** @type {number} */ lx, /** @type {number} */ lz, /** @type {number} */ hw, /** @type {number} */ hd) {
   const rr = Math.hypot(lx / hw, lz / hd);
   const th = Math.atan2(lz, lx);
   switch (g.kind) {
@@ -138,7 +153,7 @@ function paintTop(g, lx, lz, hw, hd) {
 }
 
 // paintSide: a box's side, (fu across, fv up) both 0..1, v = 0 the foot; undefined = the flat colour.
-function paintSide(kind, fu, fv) {
+function paintSide(/** @type {string} */ kind, /** @type {number} */ fu, /** @type {number} */ fv) {
   const wick = () => hexRgb(((Math.floor(fu * 14) + Math.floor(fv * 14)) % 2) ? 0xc9a46a : 0xa8844c);
   switch (kind) {
     case 'plant': {
@@ -203,7 +218,7 @@ function paintSide(kind, fu, fv) {
 }
 
 // One outer window, 64 x 64 over the pane and its sill (v = 0 the foot). `curtain`: a cell to hang at its sides, `frost`: the bathroom's.
-function paintWindow(fu, fv, curtain, frost, atlas, rgb) {
+function paintWindow(/** @type {number} */ fu, /** @type {number} */ fv, /** @type {number | null} */ curtain, /** @type {boolean} */ frost, /** @type {Atlas} */ atlas, /** @type {Rgb} */ rgb) {
   if (fv < 0.14) return hexRgb(fv < 0.035 ? 0x8f8672 : fv < 0.09 ? 0xd2c9b4 : 0xeee6d2); // the sill and its shadow line
   const gv = (fv - 0.14) / 0.86; // up the glass
   if (Math.min(fu, 1 - fu) < 0.06 || 1 - gv < 0.06) return hexRgb(TRIM);
@@ -224,18 +239,18 @@ function paintWindow(fu, fv, curtain, frost, atlas, rgb) {
 // ---- the texture's pixel store ----
 
 class Canvas {
-  constructor(w, h) {
+  constructor(/** @type {number} */ w, /** @type {number} */ h) {
     this.w = w; this.h = h; this.data = new Uint8Array(w * h * 4);
     for (let i = 3; i < this.data.length; i += 4) this.data[i] = 255;
   }
 
-  set(x, y, rgb) {
+  set(/** @type {number} */ x, /** @type {number} */ y, /** @type {Rgb} */ rgb) {
     if (x < 0 || y < 0 || x >= this.w || y >= this.h) return;
     const i = (y * this.w + x) * 4;
     this.data[i] = rgb[0]; this.data[i + 1] = rgb[1]; this.data[i + 2] = rgb[2];
   }
 
-  texture(name) {
+  texture(/** @type {string} */ name) {
     const t = new THREE.DataTexture(this.data, this.w, this.h, THREE.RGBAFormat);
     t.name = name;
     t.colorSpace = THREE.SRGBColorSpace;
@@ -249,7 +264,7 @@ class Canvas {
 }
 
 // Shelf-packs rects (width, height) into the smallest of a few power-of-two sheets; returns the sheet and each rect's origin.
-function pack(sizes) {
+function pack(/** @type {{ w: number, h: number }[]} */ sizes) {
   for (const [W, H] of [[256, 256], [512, 256], [512, 512], [1024, 512], [1024, 1024]]) {
     const order = sizes.map((s, i) => ({ ...s, i })).sort((a, b) => b.h - a.h);
     const at = new Array(sizes.length);
@@ -267,7 +282,7 @@ function pack(sizes) {
 
 // ---- what a zone draws ----
 
-function sideSpec(room, side) {
+function sideSpec(/** @type {Room} */ room, /** @type {string} */ side) {
   if (side === 'n') return { run: 'x', line: room.minZ, a0: room.minX, a1: room.maxX, inner: 1 };
   if (side === 's') return { run: 'x', line: room.maxZ, a0: room.minX, a1: room.maxX, inner: -1 };
   if (side === 'w') return { run: 'z', line: room.minX, a0: room.minZ, a1: room.maxZ, inner: 1 };
@@ -275,7 +290,7 @@ function sideSpec(room, side) {
 }
 
 // The openings in one wall: doorways and the stair's mouths, [{ a0, a1, h }] along the wall.
-function openingsOf(spec, stairs) {
+function openingsOf(/** @type {Spec} */ spec, /** @type {Stair[]} */ stairs) {
   const out = [];
   for (const d of HOUSE_DOORWAYS) {
     const lineAt = d.axis === 'x' ? d.x : d.z; // the doorway stands on the wall x = d.x (axis x) or z = d.z (axis z)
@@ -293,24 +308,24 @@ function openingsOf(spec, stairs) {
 
 // ---- the builder ----
 
-export function wingFarMesh(zoneId, atlas) {
-  const rooms = HOUSE_ROOMS.filter((r) => r.zone === zoneId);
-  const stairs = HOUSE_STAIRS.filter((st) => st.id === 'wing' && zoneId === 'sun');
+export function wingFarMesh(/** @type {string} */ zoneId, /** @type {Atlas} */ atlas) {
+  /** @type {Room[]} */ const rooms = HOUSE_ROOMS.filter((/** @type {Room} */ r) => r.zone === zoneId);
+  /** @type {Stair[]} */ const stairs = HOUSE_STAIRS.filter((/** @type {Stair} */ st) => st.id === 'wing' && zoneId === 'sun');
   const tmp = [0, 0, 0];
 
   // 1. what wants a piece of the sheet: floors, wall strips (one per face that wears a room's paper), a window, a stair's top, the swatches
-  const need = [];
-  const want = (key, w, h) => { if (need.some((n) => n.key === key)) return; need.push({ key, w: Math.max(8, Math.ceil(w)), h: Math.max(8, Math.ceil(h)) }); };
+  /** @type {{ key: string, w: number, h: number }[]} */ const need = [];
+  const want = (/** @type {string} */ key, /** @type {number} */ w, /** @type {number} */ h) => { if (need.some((n) => n.key === key)) return; need.push({ key, w: Math.max(8, Math.ceil(w)), h: Math.max(8, Math.ceil(h)) }); };
   const faces = []; // { room, side, spec, strips: [{ look room id, a0, a1 }] }
   for (const room of rooms) {
     want(`floor:${room.id}`, (room.maxX - room.minX) * PX_M, (room.maxZ - room.minZ) * PX_M);
     for (const side of ['n', 's', 'w', 'e']) {
       if (SKIP[`${room.id}:${side}`]) continue;
       const spec = sideSpec(room, side);
-      const f = { room, side, spec, strips: [{ look: room.id, a0: spec.a0, a1: spec.a1, face: 'in' }] };
+      /** @type {Face} */ const f = { room, side, spec, strips: [{ look: room.id, a0: spec.a0, a1: spec.a1, face: 'in' }] };
       for (const sh of SHARE[`${room.id}:${side}`] ?? []) {
-        const nb = HOUSE_ROOMS.find((r) => r.id === sh.room);
-        const nbSide = { n: 's', s: 'n', w: 'e', e: 'w' }[side];
+        const nb = /** @type {Room} */ (HOUSE_ROOMS.find((/** @type {Room} */ r) => r.id === sh.room));
+        const nbSide = /** @type {Record<string, string>} */ ({ n: 's', s: 'n', w: 'e', e: 'w' })[side];
         const ns = sideSpec(nb, nbSide);
         f.strips.push({ look: nb.id, a0: Math.max(ns.a0, sh.lo), a1: Math.min(ns.a1, sh.hi), face: 'out', side: nbSide });
       }
@@ -318,56 +333,56 @@ export function wingFarMesh(zoneId, atlas) {
       faces.push(f);
     }
   }
-  const windows = HOUSE_WINDOWS.filter((w) => rooms.some((r) => r.id === w.room));
-  const curtainOf = (w) => HOUSE_DECOR.find((d) => d.kind === 'curtains' && d.room === w.room && d.side === w.side && Math.abs(d.at - w.at) < 1e-6)?.look ?? null;
-  const winKey = (w) => (w.room === 'bath' ? 'win:frost' : curtainOf(w) ? `win:${curtainOf(w)}` : 'win:clear'); // the bathroom's pane is frosted
+  /** @type {Win[]} */ const windows = HOUSE_WINDOWS.filter((/** @type {Win} */ w) => rooms.some((r) => r.id === w.room));
+  const curtainOf = (/** @type {Win} */ w) => HOUSE_DECOR.find((d) => d.kind === 'curtains' && d.room === w.room && d.side === w.side && Math.abs(d.at - w.at) < 1e-6)?.look ?? null;
+  const winKey = (/** @type {Win} */ w) => (w.room === 'bath' ? 'win:frost' : curtainOf(w) ? `win:${curtainOf(w)}` : 'win:clear'); // the bathroom's pane is frosted
   for (const k of new Set(windows.map(winKey))) want(k, 64, 64);
   for (const st of stairs) { want('stair', Math.abs(st.x1 - st.x0) * PX_M, st.width * PX_M); want('stairside', Math.abs(st.x1 - st.x0) * PX_M, PARAPET_H * PX_M); }
   // swatches: one flat colour each, 8 px, for the caps, the boxes, the stair's side
-  const swatches = new Map();
-  const swatch = (hex) => { if (!swatches.has(hex)) { swatches.set(hex, null); want(`sw:${hex}`, 8, 8); } return hex; };
+  /** @type {Map<number, null>} */ const swatches = new Map();
+  const swatch = (/** @type {number} */ hex) => { if (!swatches.has(hex)) { swatches.set(hex, null); want(`sw:${hex}`, 8, 8); } return hex; };
   swatch(0x6b4a32); // the caps
   swatch(TRIM); // the jambs and heads
   swatch(RAIL); // the stair's handrail
   const boxes = [];
   for (const room of rooms) {
-    const list = HOUSE_FURNITURE.filter((f) => f.room === room.id && (f.r > 0 || f.ledge) && f.h * 0.9 >= 0.5).sort((a, b) => b.h - a.h || (a.id < b.id ? -1 : 1)).slice(0, BOX_PIECES);
+    const list = HOUSE_FURNITURE.filter((/** @type {Furn} */ f) => f.room === room.id && (f.r > 0 || f.ledge) && f.h * 0.9 >= 0.5).sort((/** @type {Furn} */ a, /** @type {Furn} */ b) => b.h - a.h || (a.id < b.id ? -1 : 1)).slice(0, BOX_PIECES);
     for (const f of list) { boxes.push(f); swatch(looks(f)); if (SIDE_KINDS.has(f.kind)) want(`side:${f.kind}`, 32, 32); }
   }
   const sheet = pack(need);
-  const rect = new Map();
+  /** @type {Map<string, Rect>} */ const rect = new Map();
   need.forEach((n, i) => rect.set(n.key, { x: sheet.at[i].x, y: sheet.at[i].y, w: n.w, h: n.h }));
   const cv = new Canvas(sheet.W, sheet.H);
 
   // 2. paint
   const rgb = [0, 0, 0];
-  const fillRect = (r, fn) => { for (let py = 0; py < r.h; py++) for (let px = 0; px < r.w; px++) cv.set(r.x + px, r.y + py, fn(px, py)); };
-  const cellAt = (cell, x, y, tile) => { atlasRgb(atlas, cell, (x / tile[0]) * ATLAS_PATTERN_PX, (y / tile[1]) * ATLAS_PATTERN_PX, rgb); return [rgb[0], rgb[1], rgb[2]]; };
-  for (const [hex] of swatches) fillRect(rect.get(`sw:${hex}`), () => hexRgb(hex));
+  const fillRect = (/** @type {Rect} */ r, /** @type {(px: number, py: number) => Rgb} */ fn) => { for (let py = 0; py < r.h; py++) for (let px = 0; px < r.w; px++) cv.set(r.x + px, r.y + py, fn(px, py)); };
+  const cellAt = (/** @type {number} */ cell, /** @type {number} */ x, /** @type {number} */ y, /** @type {readonly number[]} */ tile) => { atlasRgb(atlas, cell, (x / tile[0]) * ATLAS_PATTERN_PX, (y / tile[1]) * ATLAS_PATTERN_PX, rgb); return [rgb[0], rgb[1], rgb[2]]; };
+  for (const [hex] of swatches) fillRect(/** @type {Rect} */ (rect.get(`sw:${hex}`)), () => hexRgb(hex));
   const sidesDone = new Set();
   for (const f of boxes) {
     if (!SIDE_KINDS.has(f.kind) || sidesDone.has(f.kind)) continue;
     sidesDone.add(f.kind);
-    fillRect(rect.get(`side:${f.kind}`), (px, py) => paintSide(f.kind, (px + 0.5) / 32, (py + 0.5) / 32) ?? hexRgb(looks(f)));
+    fillRect(/** @type {Rect} */ (rect.get(`side:${f.kind}`)), (px, py) => paintSide(f.kind, (px + 0.5) / 32, (py + 0.5) / 32) ?? hexRgb(looks(f)));
   }
 
   // the floor of each room: its boards or tiles, then the rugs and the footprints (a rotated rect each)
   for (const room of rooms) {
-    const r = rect.get(`floor:${room.id}`);
-    const cell = C[HOUSE_FLOOR_CELL[room.id] ?? 'oak'];
+    const r = /** @type {Rect} */ (rect.get(`floor:${room.id}`));
+    const cell = C[/** @type {Record<string, keyof typeof C>} */ (HOUSE_FLOOR_CELL)[room.id] ?? 'oak'];
     const tile = houseCellTile(cell);
-    const pieces = HOUSE_FURNITURE.filter((f) => f.room === room.id && f.kind !== 'rug').sort((a, b) => b.h - a.h); // the tallest paints first-hit
-    const rugs = HOUSE_FURNITURE.filter((f) => f.room === room.id && f.kind === 'rug');
+    const pieces = HOUSE_FURNITURE.filter((/** @type {Furn} */ f) => f.room === room.id && f.kind !== 'rug').sort((/** @type {Furn} */ a, /** @type {Furn} */ b) => b.h - a.h); // the tallest paints first-hit
+    const rugs = HOUSE_FURNITURE.filter((/** @type {Furn} */ f) => f.room === room.id && f.kind === 'rug');
     // light baked on the floor: the conservatory's sun, the lamps' pools, the sconces' glow along the walls
-    const pools = [];
+    const /** @type {Pool[]} */ pools = [];
     for (const l of HOUSE_LAMPS) if (l.room === room.id) pools.push({ x: l.x, z: l.z, r: 1.9, k: 0.2 });
     for (const d of HOUSE_DECOR) {
       if (d.room !== room.id || d.kind !== 'sconce') continue;
       const sp = sideSpec(room, d.side);
       pools.push(sp.run === 'x' ? { x: d.at, z: sp.line + sp.inner * 0.5, r: 1.0, k: 0.12 } : { x: sp.line + sp.inner * 0.5, z: d.at, r: 1.0, k: 0.12 });
     }
-    const suns = room.id === 'solarium' ? HOUSE_WINDOWS.filter((w) => w.room === room.id) : [];
-    const lit = (c, x, z) => {
+    const suns = room.id === 'solarium' ? HOUSE_WINDOWS.filter((/** @type {Win} */ w) => w.room === room.id) : [];
+    const lit = (/** @type {Rgb} */ c, /** @type {number} */ x, /** @type {number} */ z) => {
       let sun = 0, glow = 0;
       for (const w of suns) {
         const sp = sideSpec(room, w.side);
@@ -407,16 +422,16 @@ export function wingFarMesh(zoneId, atlas) {
   }
 
   // a wall's inside: paper over wainscot, skirting, dado rail, cornice, then windows, curtains, pictures, sconces
-  const WAIN_FOR = (room) => HOUSE_WAIN[room];
-  const paintStrip = (room, side, strip) => {
-    const r = rect.get(`strip:${room.id}:${side}:${strip.look}`);
-    const look = HOUSE_ROOMS.find((q) => q.id === strip.look);
+  const WAIN_FOR = (/** @type {string} */ room) => /** @type {Record<string, keyof typeof C>} */ (HOUSE_WAIN)[room];
+  const paintStrip = (/** @type {Room} */ room, /** @type {string} */ side, /** @type {Strip} */ strip) => {
+    const r = /** @type {Rect} */ (rect.get(`strip:${room.id}:${side}:${strip.look}`));
+    const look = /** @type {Room} */ (HOUSE_ROOMS.find((/** @type {Room} */ q) => q.id === strip.look));
     const paper = C[look.id];
     const wain = WAIN_FOR(look.id);
-    const wTile = HOUSE_WAIN_TILES[look.id] ?? HOUSE_WAIN_TILE;
+    const wTile = /** @type {Record<string, readonly number[]>} */ (HOUSE_WAIN_TILES)[look.id] ?? HOUSE_WAIN_TILE;
     const lookSide = strip.face === 'out' ? strip.side : side;
-    const a = (px) => strip.a0 + (px + 0.5) / PX_M;
-    const px_ = (u) => Math.round((u - strip.a0) * PX_M);
+    const a = (/** @type {number} */ px) => strip.a0 + (px + 0.5) / PX_M;
+    const px_ = (/** @type {number} */ u) => Math.round((u - strip.a0) * PX_M);
     fillRect(r, (px, py) => {
       const y = (py + 0.5) / PX_M;
       const u = a(px);
@@ -427,7 +442,7 @@ export function wingFarMesh(zoneId, atlas) {
       return cellAt(paper, u, y, houseCellTile(paper));
     });
     // paints a rect of the strip (metres along the wall and up it); fn(fu, fv, px, py): the share across and up it, and the strip pixel
-    const box = (u0, u1, y0, y1, fn) => {
+    const box = (/** @type {number} */ u0, /** @type {number} */ u1, /** @type {number} */ y0, /** @type {number} */ y1, /** @type {BoxFn} */ fn) => {
       const xa = px_(u0), wpx = Math.max(1, px_(u1) - xa), ya = Math.round(y0 * PX_M), hpx = Math.max(1, Math.round(y1 * PX_M) - ya);
       for (let py = Math.max(0, ya); py < Math.min(r.h, ya + hpx); py++) {
         for (let pxx = Math.max(0, xa); pxx < Math.min(r.w, xa + wpx); pxx++) cv.set(r.x + pxx, r.y + py, fn((pxx - xa + 0.5) / wpx, (py - ya + 0.5) / hpx, pxx, py));
@@ -446,11 +461,11 @@ export function wingFarMesh(zoneId, atlas) {
     }
     // the viewer's right is +a on the north and east walls, -a on the south and west (houseparts.js artFace)
     const rightIsPlus = lookSide === 'n' || lookSide === 'e';
-    const picture = (u0, u1, y0, y1, cell, rim) => {
+    const picture = (/** @type {number} */ u0, /** @type {number} */ u1, /** @type {number} */ y0, /** @type {number} */ y1, /** @type {number} */ cell, /** @type {number} */ rim) => {
       box(u0, u1, y0, y1, () => hexRgb(rim));
       box(u0 + 0.05, u1 - 0.05, y0 + 0.05, y1 - 0.05, (fu, fv) => { atlasRgb(atlas, cell, (rightIsPlus ? fu : 1 - fu) * (ATLAS_PATTERN_PX - 1), (1 - fv) * (ATLAS_PATTERN_PX - 1), rgb); return [rgb[0], rgb[1], rgb[2]]; });
     };
-    const lw = HOUSE_WINDOWS.filter((w) => w.room === look.id && w.side === lookSide);
+    const lw = HOUSE_WINDOWS.filter((/** @type {Win} */ w) => w.room === look.id && w.side === lookSide);
     for (const w of lw) {
       const u0 = w.at - w.width / 2, u1 = w.at + w.width / 2;
       box(u0, u1, w.sill, w.head, (fu, fv, pxx, py) => {
@@ -467,10 +482,10 @@ export function wingFarMesh(zoneId, atlas) {
       else if (d.kind === 'clock') picture(d.at - d.w / 2, d.at + d.w / 2, d.y - d.w / 2, d.y + d.w / 2, C.clockface, 0x5a3d28);
       else if (d.kind === 'sconce') { box(d.at - 0.05, d.at + 0.05, d.y - 0.12, d.y + 0.1, () => hexRgb(0xb08d3c)); box(d.at - 0.025, d.at + 0.025, d.y + 0.1, d.y + 0.17, () => hexRgb(0xffd27a)); }
       else if (d.kind === 'curtains') {
-        const w = lw.find((q) => Math.abs(q.at - d.at) < 1e-6);
+        const w = lw.find((/** @type {Win} */ q) => Math.abs(q.at - d.at) < 1e-6);
         if (!w) continue;
         const u0 = w.at - w.width / 2, u1 = w.at + w.width / 2, top = w.head + 0.2, bot = d.y || 0.05;
-        const cur = (pa, pb) => box(pa, pb, bot, top, (fu, fv, pxx, py) => cellAt(C[/** @type {keyof typeof C} */ (d.look)], (pxx - px_(pa)) / PX_M, py / PX_M, [0.4, 0.4]));
+        const cur = (/** @type {number} */ pa, /** @type {number} */ pb) => box(pa, pb, bot, top, (fu, fv, pxx, py) => cellAt(C[/** @type {keyof typeof C} */ (d.look)], (pxx - px_(pa)) / PX_M, py / PX_M, [0.4, 0.4]));
         cur(u0 - 0.5, u0 - 0.08); cur(u1 + 0.08, u1 + 0.5);
         box(u0 - 0.5, u1 + 0.5, top, top + 0.15, (fu, fv, pxx, py) => cellAt(C[/** @type {keyof typeof C} */ (d.look)], (pxx - px_(u0 - 0.5)) / PX_M, py / PX_M, [0.4, 0.4]));
       }
@@ -482,17 +497,17 @@ export function wingFarMesh(zoneId, atlas) {
   for (const k of new Set(windows.map(winKey))) {
     const frost = k === 'win:frost';
     const cur = k === 'win:clear' || frost ? null : C[k.slice(4)];
-    fillRect(rect.get(k), (px, py) => paintWindow((px + 0.5) / 64, (py + 0.5) / 64, cur, frost, atlas, rgb));
+    fillRect(/** @type {Rect} */ (rect.get(k)), (px, py) => paintWindow((px + 0.5) / 64, (py + 0.5) / 64, cur, frost, atlas, rgb));
   }
   for (const st of stairs) {
-    const r = rect.get('stair');
+    const r = /** @type {Rect} */ (rect.get('stair'));
     fillRect(r, (px, py) => {
       const x = (px + 0.5) / PX_M, z = (py + 0.5) / PX_M;
       if (Math.abs(x % 0.34) < 0.025) return [150, 110, 70]; // the steps' edges
       return cellAt(C.oak, x, z, houseCellTile(C.oak));
     });
     // the parapets' inside: a plaster face with a dark handrail on top, and a spindle every 0.24 m
-    const sd = rect.get('stairside');
+    const sd = /** @type {Rect} */ (rect.get('stairside'));
     fillRect(sd, (px, py) => {
       const x = (px + 0.5) / PX_M, y = (py + 0.5) / PX_M; // along it, up it
       if (y > PARAPET_H - 0.08) return hexRgb(RAIL);
@@ -504,7 +519,7 @@ export function wingFarMesh(zoneId, atlas) {
 
   // 3. the geometry: one quad at a time, into the sheet's group (0) or the brick's (1)
   const G = /** @type {{ pos: number[], nor: number[], uv: number[], idx: number[] }[]} */ ([{ pos: [], nor: [], uv: [], idx: [] }, { pos: [], nor: [], uv: [], idx: [] }]);
-  const quad = (g, p, uv, n) => {
+  const quad = (/** @type {number} */ g, /** @type {number[][]} */ p, /** @type {number[][]} */ uv, /** @type {number[]} */ n) => {
     const a = G[g];
     const e1 = [p[1][0] - p[0][0], p[1][1] - p[0][1], p[1][2] - p[0][2]];
     const e2 = [p[2][0] - p[0][0], p[2][1] - p[0][1], p[2][2] - p[0][2]];
@@ -514,14 +529,14 @@ export function wingFarMesh(zoneId, atlas) {
     for (let i = 0; i < 4; i++) { a.pos.push(...p[i]); a.nor.push(...n); a.uv.push(...uv[i]); }
     a.idx.push(...(flip ? [base, base + 2, base + 1, base, base + 3, base + 2] : [base, base + 1, base + 2, base, base + 2, base + 3]));
   };
-  const uvIn = (r, u, v) => [(r.x + u) / sheet.W, (r.y + v) / sheet.H]; // u, v in pixels of region r
-  const flat = (hex) => { const r = rect.get(`sw:${hex}`); return uvIn(r, 4, 4); };
+  const uvIn = (/** @type {Rect} */ r, /** @type {number} */ u, /** @type {number} */ v) => [(r.x + u) / sheet.W, (r.y + v) / sheet.H]; // u, v in pixels of region r
+  const flat = (/** @type {number} */ hex) => { const r = /** @type {Rect} */ (rect.get(`sw:${hex}`)); return uvIn(r, 4, 4); };
 
   for (const room of rooms) {
     const y = levelY(room.level);
     const fy = y + 0.01;
     // the floor
-    const r = rect.get(`floor:${room.id}`);
+    const r = /** @type {Rect} */ (rect.get(`floor:${room.id}`));
     const fp = [[room.minX, fy, room.minZ], [room.maxX, fy, room.minZ], [room.maxX, fy, room.maxZ], [room.minX, fy, room.maxZ]];
     quad(0, fp, fp.map(([x, , z]) => uvIn(r, (x - room.minX) * PX_M, (z - room.minZ) * PX_M)), [0, 1, 0]);
   }
@@ -529,14 +544,14 @@ export function wingFarMesh(zoneId, atlas) {
     const { room, side, spec } = f;
     const y = levelY(room.level);
     const top = y + WALL_H;
-    const pt = (a, yy, c) => (spec.run === 'x' ? [a, yy, c] : [c, yy, a]);
+    const pt = (/** @type {number} */ a, /** @type {number} */ yy, /** @type {number} */ c) => (spec.run === 'x' ? [a, yy, c] : [c, yy, a]);
     const cIn = spec.line + spec.inner * HALF;
     const cOut = spec.line - spec.inner * HALF;
     const nIn = spec.run === 'x' ? [0, 0, spec.inner] : [spec.inner, 0, 0];
     const nOut = nIn.map((v) => -v);
     const opens = openingsOf(spec, WING_STAIR);
     // the pieces of a face over [lo, hi]: the solid runs between the openings, then each opening's lintel
-    const pieces = (lo, hi, yTop) => {
+    const pieces = (/** @type {number} */ lo, /** @type {number} */ hi, /** @type {number} */ yTop) => {
       const out = [];
       let cur = lo;
       for (const o of opens) {
@@ -550,7 +565,7 @@ export function wingFarMesh(zoneId, atlas) {
     };
     // inside: the paper strip
     for (const strip of f.strips) {
-      const sr = rect.get(`strip:${room.id}:${side}:${strip.look}`);
+      const sr = /** @type {Rect} */ (rect.get(`strip:${room.id}:${side}:${strip.look}`));
       const isIn = strip.face === 'in';
       const c = isIn ? cIn : cOut;
       const n = isIn ? nIn : nOut;
@@ -593,7 +608,7 @@ export function wingFarMesh(zoneId, atlas) {
     // the windows' panes, on the outside of a wall that faces the lawn
     if (covered.length === 0) {
       for (const w of windows.filter((q) => q.room === room.id && q.side === side)) {
-        const wr = rect.get(winKey(w));
+        const wr = /** @type {Rect} */ (rect.get(winKey(w)));
         const o = cOut - spec.inner * 0.012;
         const base = Math.max(0.02, w.sill - 0.14 * (w.head - w.sill) / 0.86); // the sill band is 0.14 of the picture, below the glass
         const wp = [[w.at - w.width / 2, y + base, o], [w.at + w.width / 2, y + base, o], [w.at + w.width / 2, y + w.head, o], [w.at - w.width / 2, y + w.head, o]].map(([a, yy, cc]) => pt(a, yy, cc));
@@ -603,13 +618,13 @@ export function wingFarMesh(zoneId, atlas) {
   }
   // boxes: the tallest pieces, 0.9 of their height, as the old levels' stand-ins draw theirs
   for (const f of boxes) {
-    const y = levelY(HOUSE_ROOMS.find((r) => r.id === f.room).level);
+    const y = levelY(HOUSE_ROOMS.find((/** @type {Room} */ r) => r.id === f.room).level);
     const hh = 0.9 * f.h;
     const c = Math.cos(f.rotY), s = Math.sin(f.rotY);
-    const corner = (sx, sz) => [f.x + sx * f.w / 2 * c + sz * f.d / 2 * s, f.z - sx * f.w / 2 * s + sz * f.d / 2 * c];
+    const corner = (/** @type {number} */ sx, /** @type {number} */ sz) => [f.x + sx * f.w / 2 * c + sz * f.d / 2 * s, f.z - sx * f.w / 2 * s + sz * f.d / 2 * c];
     const cs = [corner(-1, -1), corner(1, -1), corner(1, 1), corner(-1, 1)];
     const uv = flat(looks(f));
-    const sr = SIDE_KINDS.has(f.kind) ? rect.get(`side:${f.kind}`) : null; // its painted side, or the flat colour
+    const sr = SIDE_KINDS.has(f.kind) ? /** @type {Rect} */ (rect.get(`side:${f.kind}`)) : null; // its painted side, or the flat colour
     const suv = sr ? [[0, 0], [32, 0], [32, 32], [0, 32]].map(([u, v]) => uvIn(sr, u, v)) : [uv, uv, uv, uv];
     for (let i = 0; i < 4; i++) {
       const [x0, z0] = cs[i], [x1, z1] = cs[(i + 1) % 4];
@@ -622,12 +637,12 @@ export function wingFarMesh(zoneId, atlas) {
   for (const st of stairs) {
     const za = st.z0 - st.width / 2, zb = st.z0 + st.width / 2;
     const y0 = levelY(st.from), y1 = levelY(st.to);
-    const sr = rect.get('stair');
+    const sr = /** @type {Rect} */ (rect.get('stair'));
     const tp = [[st.x0, y0, za], [st.x1, y1, za], [st.x1, y1, zb], [st.x0, y0, zb]];
     const slope = Math.hypot(st.x1 - st.x0, y1 - y0);
     quad(0, tp, [[0, 0], [sr.w, 0], [sr.w, sr.h], [0, sr.h]].map(([u, v]) => uvIn(sr, u, v)), [-(y1 - y0) / slope, (st.x1 - st.x0) / slope, 0]);
     // the side walls: brick outside, up to the handrail's height over the tread, spindled plaster inside with a rail along the top
-    const sd = rect.get('stairside');
+    const sd = /** @type {Rect} */ (rect.get('stairside'));
     const rail = flat(RAIL);
     for (const [z, dir] of [[za, 1], [zb, -1]]) {
       const sp = [[st.x0, LAWN_Y, z], [st.x1, LAWN_Y, z], [st.x1, y1 + PARAPET_H, z], [st.x0, y0 + PARAPET_H, z]];
@@ -640,7 +655,7 @@ export function wingFarMesh(zoneId, atlas) {
 
   // 4. one mesh, two materials (the sheet, then the brick)
   const geo = new THREE.BufferGeometry();
-  const pos = [], nor = [], uv = [], idx = [];
+  const /** @type {number[]} */ pos = [], /** @type {number[]} */ nor = [], /** @type {number[]} */ uv = [], /** @type {number[]} */ idx = [];
   G.forEach((g, gi) => {
     const base = pos.length / 3;
     const start = idx.length;
@@ -658,7 +673,7 @@ export function wingFarMesh(zoneId, atlas) {
   const P = ATLAS_PATTERN_PX;
   const brick = new Canvas(P, P * 10);
   const bandsAt = { cornice: rooms.map((r) => levelY(r.level) + WALL_H), string: rooms.map((r) => levelY(r.level)).filter((v) => v > 0) };
-  const inBand = (y, lo, hi) => y >= lo && y < hi;
+  const inBand = (/** @type {number} */ y, /** @type {number} */ lo, /** @type {number} */ hi) => y >= lo && y < hi;
   for (let py = 0; py < P * 10; py++) {
     const y = ((py + 0.5) / (P * 10)) * BRICK_H;
     for (let x = 0; x < P; x++) {

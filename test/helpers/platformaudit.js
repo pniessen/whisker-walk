@@ -12,7 +12,7 @@ import { groundOf } from '../../src/ground.js';
 //      across whose box holds the point counts. Meshes tagged userData.ground,
 //      water and sky never count;
 //   3. a perch's y is either a height above the ground under it (the Gorge,
-//      part 1 R4) or an absolute y already (the Jungle's branch), so on raised
+//      part 1 R4) or an absolute y already, so on raised
 //      ground both points are tested: perch.y and perch.y + ground.y(x, z).
 export const TOL_XZ = 0.6;
 export const TOL_Y = 0.45;

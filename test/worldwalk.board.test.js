@@ -7,6 +7,7 @@ import { CATALOG } from '../src/progression.js';
 import { walkMapModel } from '../src/worldwalk/model.js';
 import { PLAZA_R } from '../src/worldwalk/graph.js';
 import { buildTerrain, createWorldScene, Soup } from '../src/worldwalk/scene.js';
+import { drawLandmark } from '../src/worldwalk/places.js';
 import { buildBoard, spaceDistances, drawPawnBase, freeAngle, segDist, SPACE_STEP, SPACE_TOP } from '../src/worldwalk/board.js';
 import { hopHeight, createHopper, HOP_H } from '../src/worldwalk/boardhop.js';
 import { createDice, dieSoup, topFace } from '../src/worldwalk/boarddice.js';
@@ -38,7 +39,7 @@ describe('the board style\'s budget', () => {
       const m = walkMapModel(save, CATALOG);
       const pawn = new Soup(); drawPawnBase(pawn);
       const total = tris(buildBoard(m).soup) + tris(pawn) + 2 * tris(dieSoup());
-      const today = buildTerrain(m).attributes.position.count / 3;
+      const today = buildTerrain(m, null, null, drawLandmark).attributes.position.count / 3;
       expect(total).toBeLessThanOrEqual(BOARD_TRIANGLES);
       expect(total / today).toBeLessThan(2.25);
     }
@@ -107,9 +108,32 @@ describe('the hop', () => {
       expect(h.lift(6, 0)).toBeCloseTo(0, 6);
     }
   });
+  it('hops in the scene while she walks a road and the camera glides after her (review 2026-12-09)', () => {
+    const style = createBoardStyle();
+    /** @type {import('three').Object3D | null} */ let rig = null;
+    const setup = style.setup?.bind(style);
+    style.setup = (o) => { rig = o.rig; setup?.(o); };
+    const sc = createWorldScene({ landmarks: drawLandmark, style, createRenderer: () => /** @type {any} */ (fake()) });
+    sc.resize(1280, 720);
+    const model = walkMapModel(full(), CATALOG);
+    sc.setModel(model);
+    const road = buildBoard(model).hops[0];
+    const [ax, az] = road.pts[0], [bx, bz] = road.pts[road.pts.length - 1];
+    let top = 0, glided = 0;
+    for (let i = 0; i <= 240; i++) { // four seconds along the road, the camera following each step as the walk does
+      const t = i / 240, x = ax + (bx - ax) * t, z = az + (bz - az) * t;
+      sc.follow(x, z, 0);
+      sc.putCat(x, z, 0, 0);
+      if (sc.step(1 / 60)) glided++;
+      top = Math.max(top, (rig?.position.y ?? 0) - SPACE_TOP);
+    }
+    expect(glided).toBeGreaterThan(200); // the camera moved almost every frame
+    expect(top).toBeGreaterThan(HOP_H * 0.5);
+    sc.dispose();
+  });
   it('lifts the cat onto the spaces and her base in the scene', () => {
     const style = createBoardStyle();
-    const sc = createWorldScene({ style, createRenderer: () => /** @type {any} */ (fake()) });
+    const sc = createWorldScene({ landmarks: drawLandmark, style, createRenderer: () => /** @type {any} */ (fake()) });
     sc.setModel(walkMapModel(full(), CATALOG));
     expect(style.catLift).toBeGreaterThan(0);
     const s = sc.style;
@@ -189,7 +213,7 @@ describe('the board in the scene', () => {
     }
   });
   it('today\'s look has no style: no anchors, no taps', () => {
-    const sc = createWorldScene({ createRenderer: () => /** @type {any} */ (fake()) });
+    const sc = createWorldScene({ landmarks: drawLandmark, createRenderer: () => /** @type {any} */ (fake()) });
     sc.setModel(walkMapModel(full(), CATALOG));
     expect(sc.style).toBeNull();
     expect(sc.anchor({ id: 'park' })).toBeNull();

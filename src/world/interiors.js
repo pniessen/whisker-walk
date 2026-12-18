@@ -55,6 +55,7 @@ import { box, roundedBox, surfNoMap, mat, surfBox, surfMat } from './builder.js'
 // Flat in the material sense too, and deliberately: wool pile is matte, there
 // is no textile tile in the vocabulary, and the two nearest ones would print
 // floorboards or brickwork onto a rug.
+/** @param {number} x @param {number} z @param {number} w @param {number} d */
 export function rugRect(x, z, w, d, color = 0xb8564e, border = 0xe8d0a8) {
   const g = new THREE.Group();
   const trim = box(w + 0.3, 0.012, d + 0.3, border);
@@ -82,6 +83,7 @@ export function rugRect(x, z, w, d, color = 0xb8564e, border = 0xe8d0a8) {
 // spread over `size`. Costs nothing (no collider, 1cm off the floor) and is
 // the single cheapest thing that stops a big flat quad reading as a big flat
 // quad.
+/** @param {number} size @param {number} count */
 export function floorSeams(size, count, color = 0x7a5230) {
   const g = new THREE.Group();
   for (let i = 0; i < count; i++) {
@@ -100,6 +102,7 @@ export function floorSeams(size, count, color = 0x7a5230) {
 // step, because what you see on a skirting board is gloss over timber and not
 // the timber — with the lap-board tile left off. It is 8cm deep and 22cm tall:
 // thin-member rule, and the tile would put clapboards on the skirting anyway.
+/** @param {number} x1 @param {number} z1 @param {number} x2 @param {number} z2 */
 export function trimRun(x1, z1, x2, z2, y = 0.11, h = 0.22, color = 0xf0e4d0) {
   const len = Math.hypot(x2 - x1, z2 - z1);
   const m = new THREE.Mesh(roundedBox(0.08, h, len), surfNoMap(color, 'siding'));
@@ -110,6 +113,7 @@ export function trimRun(x1, z1, x2, z2, y = 0.11, h = 0.22, color = 0xf0e4d0) {
 
 // A framed picture. Hung, so it takes an explicit `y` (its centre) and never
 // a collider — the cat walks under it.
+/** @param {number} x @param {number} y @param {number} z */
 export function pictureFrame(x, y, z, rotY = 0, w = 0.7, h = 0.55, artColor = 0xa8c8d8) {
   const g = new THREE.Group();
   // A 5cm moulding: thin-member rule, so wood's roughness without its tile.
@@ -136,6 +140,7 @@ export function pictureFrame(x, y, z, rotY = 0, w = 0.7, h = 0.55, artColor = 0x
 // A 24cm dial and a 3cm rim: everything here is inside the thin-member rule,
 // so the clock takes light responses only. The face is a painted dial, the rim
 // is a turned wooden bezel, and the hands are left at the default.
+/** @param {number} x @param {number} y @param {number} z */
 export function wallClock(x, y, z, rotY = 0) {
   const g = new THREE.Group();
   const face = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 0.05, 24),
@@ -160,6 +165,7 @@ export function wallClock(x, y, z, rotY = 0) {
 // LEFT FLAT: heavy cotton is matte, and there is no cloth tile — see the
 // vocabulary-gap note in this block's header. (Nor does it sway: wind is an
 // outdoor system and there is no draught model indoors.)
+/** @param {number} x @param {number} y @param {number} z */
 export function curtain(x, y, z, rotY = 0, w = 0.5, h = 1.7, color = 0xc07a6a) {
   const g = new THREE.Group();
   for (let i = 0; i < 3; i++) {
@@ -176,6 +182,7 @@ export function curtain(x, y, z, rotY = 0, w = 0.5, h = 1.7, color = 0xc07a6a) {
 // height), and the plank is centred on the group's origin in depth, so a
 // shelf on a wall at world x = -9 with depth 1.05 has its origin at
 // -9 + depth/2 and reaches (depth/2) into the room.
+/** @param {number} x @param {number} y @param {number} z */
 export function wallShelf(x, y, z, rotY = 0, w = 1.4, depth = 1.05, color = 0x9a7048) {
   const g = new THREE.Group();
   // The one shelf face a cat ever looks at is the top, 1.4 x 1.05 — one whole
@@ -198,6 +205,7 @@ export function wallShelf(x, y, z, rotY = 0, w = 1.4, depth = 1.05, color = 0x9a
 // A stack of books lying flat. `seed` only picks colours and offsets off an
 // integer — no rng (see this block's header). Left flat: a 7cm-thick book is
 // the thin-member rule twice over, and cloth boards are matte.
+/** @param {number} x @param {number} y @param {number} z */
 export function bookStack(x, y, z, count = 3, seed = 0) {
   const g = new THREE.Group();
   const colors = [0x9a4a3a, 0x3a5a78, 0x4a6a4a, 0xb08a3a, 0x6a4a6a];
@@ -216,6 +224,7 @@ export function bookStack(x, y, z, count = 3, seed = 0) {
 // the top of a chain, not a step.
 export const BOOKCASE_H = 1.9;
 
+/** @param {number} x @param {number} z */
 export function bookcase(x, z, rotY = 0, w = 1.5, depth = 0.5) {
   const g = new THREE.Group();
   // The backer is the one big face here — 1.5 x 1.9, so [2, 2] of the plank
@@ -262,6 +271,7 @@ export const PLANT_H = 1.15;
 // Takes NO wind, deliberately, though it is foliage: it is an indoor prop and
 // there is no draught model inside the den. If a later area puts one on a
 // balcony, give it the same `{ wind }` option tree() and bush() carry.
+/** @param {number} x @param {number} z */
 export function pottedPlant(x, z, scale = 1) {
   const g = new THREE.Group();
   // Terracotta — fired clay, so it takes 'brick's response (0.88, the faint
@@ -297,12 +307,14 @@ export function pottedPlant(x, z, scale = 1) {
 // wall it usually cannot (see world/den.js).
 export const RADIATOR_H = 0.62;
 
+/** @param {number} x @param {number} z */
 export function radiator(x, z, rotY = 0, w = 1.5) {
   const g = new THREE.Group();
   // Stove-enamelled pressed steel throughout, including the brass valve and
   // pipe. 'paintedMetal' and never 'bareMetal': the whole assembly is off-
   // white, and at metalness 0.85 an off-white prop loses its diffuse term and
   // becomes a mirror of a dim room — see the note on fireEscape.
+  /** @param {number} bw @param {number} bh @param {number} bd @param {number} color */
   const enamel = (bw, bh, bd, color) => surfBox(bw, bh, bd, color, 'paintedMetal');
   const panel = enamel(w, RADIATOR_H - 0.12, 0.1, 0xf0ece4);
   panel.position.y = 0.12 + (RADIATOR_H - 0.12) / 2;
@@ -334,6 +346,7 @@ export function radiator(x, z, rotY = 0, w = 1.5) {
 export const ARMCHAIR_SEAT = 0.5;
 export const ARMCHAIR_BACK = 0.95;
 
+/** @param {number} x @param {number} z */
 export function armchair(x, z, rotY = 0, color = 0x8a5a6a) {
   const g = new THREE.Group();
   const seat = box(1.0, 0.16, 0.9, color);
@@ -368,6 +381,7 @@ export function armchair(x, z, rotY = 0, color = 0x8a5a6a) {
 // budget from the floor, so it is a one-hop perch rather than a chain.
 export const DRESSER_H = 1.25;
 
+/** @param {number} x @param {number} z */
 export function dresser(x, z, rotY = 0, w = 1.2, depth = 0.6) {
   const g = new THREE.Group();
   // 1.2 x 1.11 carcass and a 1.2 x 0.6 lid, so roughly one plank tile each —
@@ -411,6 +425,7 @@ export function dresser(x, z, rotY = 0, w = 1.2, depth = 0.6) {
 // a telly that turns into a lamp at dusk would read as a bug.
 export const TV_TOP = 1.3;
 
+/** @param {number} x @param {number} z */
 export function tvSet(x, z, rotY = 0) {
   const g = new THREE.Group();
   // Veneered stand, moulded set. The stand and its lid are timber and carry
@@ -450,6 +465,7 @@ export function tvSet(x, z, rotY = 0) {
 // A basket of toys. Low and collider-free — a cat should be able to stand in
 // its own toy basket. LEFT FLAT: woven willow, and there is no wicker tile;
 // the plank tile would put straight sawn boards around a curved basket.
+/** @param {number} x @param {number} z */
 export function toyBasket(x, z) {
   const g = new THREE.Group();
   const bowl = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.32, 0.34, 20, 1, true), litMaterial(0xc8a678, { side: THREE.DoubleSide }));
@@ -478,6 +494,7 @@ export function toyBasket(x, z) {
 // Open at both ends and COLLIDER-FREE on purpose: the cat
 // walks through it, and world/den.js registers its middle as a `boxes` hide
 // spot so "if I fits, I sits" fires inside it.
+/** @param {number} x @param {number} z */
 export function catTunnel(x, z, rotY = 0, len = 1.7, r = 0.36) {
   const g = new THREE.Group();
   const tube = new THREE.Mesh(
@@ -505,6 +522,7 @@ export function catTunnel(x, z, rotY = 0, len = 1.7, r = 0.36) {
 // in water.js). The den declares neither, and a 0.2m dish of water is not a
 // body of water a cat can fall into — dropping one into `waters` would pull
 // the whole v19 invariant set into a room that has no shoreline.
+/** @param {number} x @param {number} z */
 export function petBowls(x, z, rotY = 0) {
   const g = new THREE.Group();
   const mat_ = box(0.9, 0.02, 0.6, 0x6a8a9a);
@@ -536,6 +554,7 @@ export function petBowls(x, z, rotY = 0) {
 // Scattered cat toys — a couple of balls and a felt mouse. Tiny, collider-
 // free, and placed off `seed` by arithmetic (no rng). Left flat: nothing here
 // is over 9cm, and felt is the mattest material in the house.
+/** @param {number} x @param {number} z */
 export function catToys(x, z, seed = 0) {
   const g = new THREE.Group();
   const colors = [0xd8504e, 0xe0b040, 0x4a8ec8];
@@ -562,6 +581,7 @@ export function catToys(x, z, seed = 0) {
 //
 // A paper grocery bag, tipped on its side. Cover, like cardboardBox in builder.js —
 // no collider, and world/den.js registers its mouth as a `boxes` hide spot.
+/** @param {number} x @param {number} z */
 export function paperBag(x, z, rotY = 0) {
   const g = new THREE.Group();
   for (const [w, h, d, px, py, pz] of [
@@ -584,6 +604,7 @@ export function paperBag(x, z, rotY = 0) {
 // A log basket beside a hearth: a hoop of logs, ends out. The woven hoop stays
 // flat (wicker again); the logs take 'bark', which is the preset built for
 // exactly this shape and ships map-less because of it.
+/** @param {number} x @param {number} z */
 export function logBasket(x, z) {
   const g = new THREE.Group();
   const hoop = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.3, 0.36, 18, 1, true), litMaterial(0x8a6a42, { side: THREE.DoubleSide }));

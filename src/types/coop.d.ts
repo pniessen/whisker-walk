@@ -93,12 +93,19 @@ export type WaitingToast = { key?: string | null; slot: number; at: number; text
 /** The start-up side's one slot for the chunk (src/coopseam.js). */
 export interface CoopSeam {
   two: boolean;
+  /** Cat two is in the walk and its pad can answer now (not merely carried, not lost). */
+  mate: boolean;
+  /** The "controller went to sleep" card is up: no pad's B or Start walks on from under it. */
+  lost: boolean;
+  /** Both cats are in one picture, and couch play's camera frames it (not split). */
+  shared?: boolean;
   poll: ((dt: number) => void) | null;
   pad: PadSnapshot | null | undefined;
   frame: ((dt: number) => void) | null;
   late: ((dt: number) => void) | null;
   second?: () => Mover['cam'] | null;
   secondPos?: () => THREE.Vector3 | null;
+  fightHalf?: () => number;
   splitInfo?: SplitInfo;
   splitRes?: SplitResult | null;
   chipHook?: ((slots: number[], text?: string) => void) | null;
@@ -127,6 +134,8 @@ export interface PlaceLife {
   spottable?: { type: string; pos: XYZ }[];
   sealRide?: { state?: { seal?: number }; credit: (ev: { kind: 'seal-in' | 'seal-out'; seal: number }) => string | null };
   rover?: { state?: { riding: boolean; seat: number }; sim?: XZ & { yaw: number }; groundSpot?: () => XZ | null };
+  /** The found skateboards (src/skateflag.js, ?skate=1): null until they are down. */
+  skate?: ReturnType<typeof import('../skate/boardlive.js').createBoardLive> | null;
 }
 
 export type MinimapKit = { createMinimap: typeof createMinimap; buildMapLayer: typeof buildMapLayer };
@@ -165,6 +174,12 @@ export type SeatSource = { forCats: 'two'; promptAt: (pos?: XYZ | null) => strin
 export type Seat = {
   sources: SeatSource[];
   riding?: () => boolean;
+  /** On a skateboard, or in the hop onto or off it. */
+  onBoard?: boolean;
+  /** A seat that takes her buttons (the skateboard's tricks), draws her its own way, or claims the action button over a find. */
+  press?: (action: string) => boolean;
+  stance?: string | null;
+  over?: boolean;
   carry: (dt: number, body?: THREE.Object3D | null, player?: SeatPlayer | null) => boolean;
   release: (body?: THREE.Object3D | null, player?: SeatPlayer | null) => void;
 };

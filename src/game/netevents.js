@@ -16,10 +16,15 @@ import { note } from '../diagnostics.js';
 import { HANDOFF_GRACE_S } from './yarnshare.js';
 import { sharing } from './together.js';
 import { knockNoun } from '../propsets.js';
+/** @typedef {import('../types/netevents.js').NetSession} NetSession */
+/** @typedef {import('../types/netevents.js').NetEvent} NetEvent */
+/** @typedef {import('../types/netevents.js').NetHandler} NetHandler */
+/** @typedef {import('../types/netevents.js').NetRemotes} NetRemotes */
+/** @typedef {import('../types/netevents.js').NetRemote} NetRemote */
 import { petNameFor, onJobStep, applyRemoteIntruder, applyRemotePatrol, applyRemoteBuddy, applyRemoteCarry, showPartnerFeed } from './networld.js';
 
 // Gorge part 1 (R13): the receiver's own ground under a streamed [x, z].
-const groundY = (s, x, z) => (s.ground ?? FLAT_GROUND).y(x, z);
+const groundY = (/** @type {NetSession} */ s, /** @type {number} */ x, /** @type {number} */ z) => (s.ground ?? FLAT_GROUND).y(x, z);
 
 // v21 3b Task 8 — a co-walker who disappears takes what she was carrying with
 // her. takeHeldItemsWithRemotes(remotes, items, localCat) wraps the walk's
@@ -42,20 +47,20 @@ const groundY = (s, x, z) => (s.ground ?? FLAT_GROUND).y(x, z);
 // Call once per walk, right after both exist.
 // What an area's life is given as ctx.sendEvent: the step goes to the room as an 'area-life' event, and the partner's applyRemoteEvent hands it to
 // their areaLife.credit. Solo (no net) it does nothing.
-export function areaLifeSender(getSession, areaId) {
-  return (ev) => {
+export function areaLifeSender(/** @type {() => (NetSession & { net?: { sendEvent(ev: object): void } | null }) | null | undefined} */ getSession, /** @type {string} */ areaId) {
+  return (/** @type {object} */ ev) => {
     const s = getSession();
     if (s?.net) s.net.sendEvent({ v: 1, id: s.playerId, type: 'area-life', area: areaId, ev });
   };
 }
 
-export function takeHeldItemsWithRemotes(remotes, items, localCat, { getClanCats = () => null } = /** @type {any} */ ({})) {
+export function takeHeldItemsWithRemotes(/** @type {import('../types/netevents.js').NetRemotes} */ remotes, /** @type {import('../types/netevents.js').NetItems} */ items, /** @type {unknown} */ localCat, { getClanCats = /** @type {() => { list?: { buddy?: { target?: unknown, attached?: boolean } | null }[] } | null} */ (() => null) } = {}) {
   function release() {
     let live = /** @type {Set<unknown> | null} */ (null);
     for (const it of items.list) {
       const h = it.holder;
       if (!h || h === localCat) continue;
-      live ??= new Set(remotes.list.map((r) => r.group));
+      live ??= new Set(remotes.list.map((/** @type {{ group: unknown }} */ r) => r.group));
       if (!live.has(h)) {
         items.take(it.id);
         it.gone = true;
@@ -66,7 +71,7 @@ export function takeHeldItemsWithRemotes(remotes, items, localCat, { getClanCats
   // (upsert with new accessories: a new group for the same pet). What the old
   // cat held is handed to the new one before release() runs, so it stays in
   // her mouth and is never taken as gone.
-  function handOver(oldGroup, newGroup) {
+  function handOver(/** @type {unknown} */ oldGroup, /** @type {import('three').Object3D} */ newGroup) {
     for (const it of items.list) if (it.holder === oldGroup) items.hold(it.id, newGroup);
     const clan = getClanCats();
     const list = Array.isArray(clan?.list) ? clan.list : [];
@@ -78,24 +83,25 @@ export function takeHeldItemsWithRemotes(remotes, items, localCat, { getClanCats
       }
     }
   }
+  const rm = /** @type {Record<string, unknown>} */ (/** @type {unknown} */ (remotes));
   for (const name of ['upsert', 'remove', 'update']) {
-    const inner = remotes[name];
-    remotes[name] = name === 'upsert'
-      ? (profile, ...rest) => {
-        const id = profile?.playerId;
-        const was = remotes.list.find((r) => r.playerId === id) ?? null;
-        const before = was?.group ?? null;
-        const out = inner(profile, ...rest);
-        if (before && out && out.playerId === id && out.group && out.group !== before
-            && out.petName === was.petName && out.breed === was.breed) handOver(before, out.group);
-        release();
-        return out;
-      }
-      : (...args) => {
-        const out = inner(...args);
-        release();
-        return out;
-      };
+    const inner = /** @type {(...a: unknown[]) => NetRemote | null | undefined} */ (rm[name]);
+    const wrapUp = /** @type {NetRemotes['upsert']} */ ((profile, ...rest) => {
+      const id = profile?.playerId;
+      const was = remotes.list.find((r) => r.playerId === id) ?? null;
+      const before = was?.group ?? null;
+      const out = inner(profile, ...rest);
+      if (before && out && out.playerId === id && out.group && out.group !== before
+          && out.petName === was?.petName && out.breed === was?.breed) handOver(before, out.group);
+      release();
+      return out;
+    });
+    const wrapOther = /** @type {NetRemotes['remove']} */ ((...args) => {
+      const out = inner(...args);
+      release();
+      return out;
+    });
+    rm[name] = name === 'upsert' ? wrapUp : wrapOther;
   }
 }
 
@@ -115,15 +121,16 @@ const BOOP_CONFIRM_GRACE = 4;
 // (v21 Stream 2). Optional: without it no colony-feed is ever shown.
 // metPlayers (src/metplayers.js): a completed boop marks the other player as
 // met on this device, which is what lets her show in Player pets and as a ghost.
-export function createNetEvents({ MP, getCloud, getPsecret, log, hud, audio, samples, catVoice, applyGoalResult, getPartner, onBorderCross = /** @type {any} */ (() => {}),
+/** @param {import('../types/netevents.js').NetDeps} deps */
+export function createNetEvents({ MP, getCloud, getPsecret, log, hud, audio, samples, catVoice, applyGoalResult, getPartner, onBorderCross = () => {},
   // World map step 3 (Task 9): the room's walk-on (the host's lead), the
   // host's ask before it, and each friend's answer (src/game/crossing.js).
-  onWalkOn = /** @type {any} */ (() => {}), onWalkOnAsk = /** @type {any} */ (() => {}), onWalkOnHave = /** @type {any} */ (() => {}),
+  onWalkOn = () => {}, onWalkOnAsk = () => {}, onWalkOnHave = () => {},
   metPlayers = null }) {
   // turn the local cat to face a remote pet — reuses the same
   // "atan2(target - self) + PI" formula strayCats.greet/reactToMeow use to
   // turn a stray toward the player, just applied to our own cat instead.
-  function turnToFace(s, otherId) {
+  function turnToFace(/** @type {NetSession} */ s, /** @type {string | undefined} */ otherId) {
     const remote = s.remotes.list.find((r) => r.playerId === otherId);
     if (!remote) return;
     const p = remote.group.position;
@@ -138,7 +145,7 @@ export function createNetEvents({ MP, getCloud, getPsecret, log, hud, audio, sam
   // — so however many of the three paths fire, on however many clients, this
   // converges to exactly one award and one (redundant-but-harmless) confirm
   // per side without an infinite reply loop.
-  function completeBoop(s, otherId) {
+  function completeBoop(/** @type {NetSession} */ s, /** @type {string | undefined} */ otherId) {
     const points = log.awardOnce('boop', `boop-${otherId}`, `a nose boop with ${petNameFor(s, otherId)} 💕`);
     if (points > 0) {
       audio.purr();
@@ -157,12 +164,12 @@ export function createNetEvents({ MP, getCloud, getPsecret, log, hud, audio, sam
         if (cloud) {
           const name = petNameFor(s, otherId);
           cloud.recordGreet(s.playerId, getPsecret(), otherId, s.walkStamp)
-            .then((greets) => {
+            .then((/** @type {number} */ greets) => {
               if (greets === 1) hud.toast(`You've met ${name} before! ♡`);
               else if (greets === 3) hud.toast(`${name} is now your friend! ♥`);
               else if (greets === 6) hud.toast(`${name} is now your BEST friend! 💕`);
             })
-            .catch((err) => { console.warn('Whisker Walk: recordGreet failed', err); note('cloud', err); });
+            .catch((/** @type {unknown} */ err) => { console.warn('Whisker Walk: recordGreet failed', err); note('cloud', err); });
         }
       }
     }
@@ -172,12 +179,12 @@ export function createNetEvents({ MP, getCloud, getPsecret, log, hud, audio, sam
     if (s.incomingBoop?.fromId === otherId) s.incomingBoop = null;
   }
 
-  const isRemote = (s, id) => !!s.remotes?.list.some((r) => r.playerId === id);
+  const isRemote = (/** @type {NetSession} */ s, /** @type {string | undefined} */ id) => !!s.remotes?.list.some((r) => r.playerId === id);
 
   // Did this device ask `otherId` for a boop (interactions.js sets
   // pendingBoop on the child's E press beside that cat) recently enough for
   // this to be the answer? Her side has 4 s to press back, plus the trip.
-  function boopAskedOf(s, otherId) {
+  function boopAskedOf(/** @type {NetSession} */ s, /** @type {string | undefined} */ otherId) {
     const p = s.pendingBoop;
     return !!p && p.withId === otherId && nowSec() <= p.until + BOOP_CONFIRM_GRACE && isRemote(s, otherId);
   }
@@ -188,7 +195,7 @@ export function createNetEvents({ MP, getCloud, getPsecret, log, hud, audio, sam
   // 'tag-back' confirm addressed to us. awardOnce dedupes per pair per
   // walk exactly like completeBoop, and the outbound 'tag-back' it sends
   // is gated on points > 0 so the redundant paths stay harmless.
-  function completeTag(s, otherId) {
+  function completeTag(/** @type {NetSession} */ s, /** @type {string | undefined} */ otherId) {
     const points = log.awardOnce('tag', `tag-${otherId}`, `tag with ${petNameFor(s, otherId)}! 🏃`);
     if (points > 0) {
       hud.toast(`tag with ${petNameFor(s, otherId)}! 🏃`);
@@ -203,7 +210,7 @@ export function createNetEvents({ MP, getCloud, getPsecret, log, hud, audio, sam
   // (same batter twice in a row, or the rally went stale). Deliberately
   // tolerant of out-of-order network delivery: a wrong-order event just
   // resets the count rather than corrupting it.
-  function noteBat(s, batterId) {
+  function noteBat(/** @type {NetSession} */ s, /** @type {string | undefined} */ batterId) {
     const now = nowSec();
     if (!s.rally || now - s.rally.at > 10 || s.rally.lastId === batterId) {
       s.rally = { count: 1, lastId: batterId, at: now };
@@ -218,7 +225,7 @@ export function createNetEvents({ MP, getCloud, getPsecret, log, hud, audio, sam
 
   // A canon find (tip/knock/dig/collect) a co-walker made: in a room that all agrees on game/together.js it pays this cat too (`pay`, the
   // same once-a-walk key, so never twice) and her own award toast says so; otherwise it is first-come, and within 6 m we say who got there first.
-  function maybeSnipeToast(s, ev, pos, pay) {
+  function maybeSnipeToast(/** @type {NetSession} */ s, /** @type {NetEvent} */ ev, /** @type {import('three').Vector3 | null | undefined} */ pos, /** @type {(() => unknown) | undefined} */ pay) {
     if (pay && sharing(s, ev)) { pay(); return; }
     if (ev.quiet) return;
     if (pos && s.cat.position.distanceTo(pos) <= 6) {
@@ -237,7 +244,7 @@ export function createNetEvents({ MP, getCloud, getPsecret, log, hud, audio, sam
   // silent mirror of the shared world (BLOCKED_WORLD_EVENTS) still runs, with
   // no toast, because my sister's device, which has not hidden her, applies
   // it too, and our two worlds must stay the same.
-  function applyRemoteEvent(s, ev) {
+  function applyRemoteEvent(/** @type {NetSession} */ s, /** @type {NetEvent} */ ev) {
     if (!s || !ev || typeof ev.type !== 'string') return;
     if (s.isBlocked?.(ev.id) && !BLOCKED_PROTOCOL_EVENTS.has(ev.type)) {
       if (!BLOCKED_WORLD_EVENTS.has(ev.type)) return;
@@ -268,7 +275,7 @@ export function createNetEvents({ MP, getCloud, getPsecret, log, hud, audio, sam
     } else if (ev.type === 'collect') {
       if (s.collectibleMeshes.has(ev.collectibleId)) {
         const c = s.areaData.collectibles.find((x) => x.id === ev.collectibleId);
-        s.scene.remove(s.collectibleMeshes.get(ev.collectibleId));
+        s.scene.remove(/** @type {import('three').Object3D} */ (s.collectibleMeshes.get(ev.collectibleId)));
         s.collectibleMeshes.delete(ev.collectibleId);
         if (c) maybeSnipeToast(s, ev, new THREE.Vector3(c.x, groundY(s, c.x, c.z), c.z), () => log.awardOnce('collectible', `col-${c.id}`, c.label));
       }

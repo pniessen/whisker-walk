@@ -26,6 +26,7 @@ vi.mock('../src/ui/dressingroomview.js', () => ({
 const { createHomeBase, visitBadgeHtml } = await import('../src/ui/homebase.js');
 const { createProgression } = await import('../src/progression.js');
 const { welcomeLine } = await import('../src/visits.js');
+const { createBackStack } = await import('../src/ui/backstack.js');
 
 const KEY = 'whisker-walk-save';
 // No jsdom here: a tiny element stand-in, enough for the home base's cards.
@@ -504,5 +505,68 @@ describe('Settings keeps keyboard focus across its re-render', () => {
     doc.root.listeners.click({ target: { id: 'set-muted', checked: true, dataset: {}, closest: () => null } });
     expect(st.fresh).toBe(null);
     expect(doc.activeElement).toBe(doc.body);
+  });
+});
+
+// Pad B, the browser's Back and Escape all end in homebase.back() (src/boot/backwiring.js).
+describe('Back while the visit celebration is up', () => {
+  function up(style, opts) {
+    const x = setup(opts);
+    const visit = x.progression.recordVisit();
+    visit.milestone.style = style;
+    x.hb.show();
+    const onClosed = vi.fn();
+    expect(x.hb.showVisit(visit, { onClosed })).toBe(true);
+    return { ...x, onClosed };
+  }
+
+  it('answers it in one press, in every style, and an unopened present is still worn', () => {
+    for (const style of ['A', 'B', 'C']) {
+      doc.body.children = [];
+      const { hb, progression, onClosed } = up(style, { storage: memStorage() });
+      expect(hb.depth()).toBe(1);
+      expect(hb.back()).toBe(true);
+      expect(hb.visitOpen()).toBe(false);
+      expect(celebration()).toBe(undefined);
+      expect(progression.state.equipped.head).toBe('partycrown');
+      expect(progression.state.visitPrizePending).toBe(null);
+      expect(onClosed).toHaveBeenCalledTimes(1);
+      expect(onClosed).toHaveBeenCalledWith('done');
+      expect(hb.depth()).toBe(0);
+      expect(hb.back()).toBe(false);
+    }
+  });
+
+  it('answers it after the present is opened too', () => {
+    const { hb } = up('A');
+    tap(celebration(), 'open');
+    expect(hb.back()).toBe(true); // no double-tap guard: Back is its own press
+    expect(hb.visitOpen()).toBe(false);
+  });
+
+  it('one browser Back closes it and does not leave the page or step twice', () => {
+    const { hb } = up('A');
+    const hist = { state: null, pushState: vi.fn(), go: vi.fn() };
+    const closeTop = vi.fn(() => hb.back());
+    const stack = createBackStack({ hist, depth: hb.depth, closeTop });
+    stack.sync();
+    expect(hist.pushState).toHaveBeenCalledTimes(1);
+    stack.onPop(null);
+    expect(closeTop).toHaveBeenCalledTimes(1);
+    expect(hb.visitOpen()).toBe(false);
+    expect(hist.go).not.toHaveBeenCalled();
+    expect(stack.pos).toBe(0);
+  });
+
+  it('a put-away celebration is neither counted nor answered: Back closes the sheet over it', () => {
+    const { hb, onClosed } = up('A');
+    dressingMock.opts.onOpenSheet('settings');
+    expect(hb.depth()).toBe(1); // the sheet alone
+    expect(hb.back()).toBe(true);
+    expect(hb.visitOpen()).toBe(true);
+    expect(onClosed).not.toHaveBeenCalled();
+    expect(hb.depth()).toBe(1); // back on home, the celebration shows again
+    expect(hb.back()).toBe(true);
+    expect(hb.visitOpen()).toBe(false);
   });
 });

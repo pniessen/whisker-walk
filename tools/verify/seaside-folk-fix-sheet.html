@@ -1,0 +1,31 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Seaside folk fix: before / after sheet</title>
+<style>
+  body { margin: 0; background: #222; width: 1280px; height: 800px; font: 12px sans-serif; color: #fff; }
+  .g { display: grid; grid-template-columns: repeat(4, 320px); grid-template-rows: 360px 220px 220px; }
+  .g > div { position: relative; overflow: hidden; }
+  .g img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .w { grid-column: span 2; }
+  b { position: absolute; left: 4px; top: 4px; background: #000a; padding: 1px 5px; border-radius: 3px; }
+</style>
+<div class="g" id="g"></div>
+<script type="module">
+  // Before / after sheet of the Seaside folk fix (pictures made by seaside-folk.html + scripts/record-page.mjs into
+  // tools/verify/seaside-folk-fix-pics/{before,after}/...). scripts/record-page.mjs --shots sheet writes sheet.png.
+  const P = '/tools/verify/seaside-folk-fix-pics';
+  const closeups = ['close/sit-b-c', 'close/sit-b-s', 'close/sit-a-h', 'close/sit-a-c'];
+  const g = document.getElementById('g');
+  const imgs = [];
+  const add = (src, label, cls) => {
+    const d = document.createElement('div'); if (cls) d.className = cls;
+    const i = new Image(); i.src = src; imgs.push(i);
+    const b = document.createElement('b'); b.textContent = label;
+    d.append(i, b); g.append(d);
+  };
+  add(`${P}/before/wide/beach-b.png`, 'BEFORE (PR as reviewed)', 'w');
+  add(`${P}/after/wide/beach-b.png`, 'AFTER', 'w');
+  for (const r of closeups) { add(`${P}/before/${r}.png`, `before ${r.split('/')[1]}`); add(`${P}/after/${r}.png`, `after ${r.split('/')[1]}`); }
+  window.__shot = (n) => n;
+  Promise.all(imgs.map((i) => i.decode())).then(() => { window.__ready = true; });
+</script>

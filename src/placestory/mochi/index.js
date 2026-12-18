@@ -26,7 +26,7 @@ import { createMochiLog } from './log.js';
 import { createMochiCamera } from './camera.js';
 import { FLAG_UP, FLAG_HUSH, HAYLOFT, SLOT_SHELF, mochiShelfDue } from './next.js';
 import { makeHusk, BASKET, SHELF } from './corner.js';
-import { createPreyWatch, createHayHost, createShelf, lessonPose as lessonPoseOf, findThing as findNear, hushTryPath, createSight, tagOf as tagFor } from './slice2.js';
+import { createPreyWatch, createHayHost, createShelf, lessonPose as lessonPoseOf, findThing as findNear, hushTryPath, hushAsk, createSight, tagOf as tagFor } from './slice2.js';
 
 export const RECORD = 'mochi';
 export const STEP_GREETED = 1;
@@ -112,7 +112,7 @@ function createMochi(session, walk, extra) {
   let yaw = 0;
   let prevPerch = /** @type {Sess['perched']} */ (null);
   let tryBase = /** @type {V3 | null} */ (null);
-  let tryLand = /** @type {V3 | null} */ (null);
+  let tryLand = /** @type {V3 | null} */ (null); let askAt = /** @type {ReturnType<typeof hushAsk>} */ (null);
   let drawn = /** @type {import('./pose.js').Pose} */ (P.rest());
   // the walk's measures (design 6.2), written once when it ends
   const stats = { greeted: false, greetS: 0, metres: 0, putBack: 0, looks: 0, followed: 0 };
@@ -147,7 +147,7 @@ function createMochi(session, walk, extra) {
   }
   function release() {
     if (!mine) return;
-    mine.userData.jobHeld = false;
+    mine.userData.jobHeld = mine.userData.noNuzzle = false;
     mine.scale.copy(own.scale); mine.rotation.order = own.order; mine.rotation.x = 0; mine.rotation.z = 0;
     collar?.dispose(); collar = null;
     mine = null;
@@ -180,12 +180,12 @@ function createMochi(session, walk, extra) {
   // the Hush lesson's show (the cat creeps to pouncing range of prey within 8 m of her, clean when nothing bolted) and her can't
   function hushDetect(/** @type {V3} */ cat, /** @type {Obj} */ k) {
     const near = dist2(k.position, cat) <= SHOW_RANGE_M;
-    const p = preyNear(cat);
+    const p = preyNear(cat); askAt = hushAsk(lesson.s, p); // (the mark for the next show)
     if (!p || !near || !walk.player?.stalking) return;
     const at = /** @type {Obj} */ (p.c.group).position;
     if (p.d <= CREEP_R && !p.c.fleeing && lesson.show(!stalk.bolted)) { // a show, in her sight
       saveLesson(); row(stalk.bolted ? 'show-sloppy' : 'show');
-      ({ base: tryBase, land: tryLand } = hushTryPath(k.position, at));
+      ({ base: tryBase, land: tryLand } = hushTryPath(k.position, at, sight.on ? { view: sight.view, cat } : undefined));
       return;
     }
     if (p.d <= HUSH_NOTICE_M && !p.c.fleeing && lesson.cant()) { saveLesson(); row('cant'); cantSound(); tryBase = null; tryLand = null; } // (rushing at it: she has not learned to be quiet)
@@ -226,10 +226,10 @@ function createMochi(session, walk, extra) {
 
   const lessonPose = (/** @type {Obj} */ k) => lessonPoseOf(lesson, lesson === hush, { base: tryBase, land: tryLand }, walk.ground, k); // her drawn pose from the lesson's phase; the try also moves her
 
-  // ---- the greeting
+  const away = () => mode === 'follow' || mode === 'look' || mode === 'circle' || mode === 'hay' || mode === 'shelve'; // (the greeting: none is offered then)
   const prompt = (/** @type {V3} */ cat) => {
     const k = mine;
-    if (!k || mode === 'follow' || mode === 'look' || mode === 'circle' || mode === 'hay' || mode === 'shelve') return null;
+    if (!k || away()) return null;
     return dist2(cat, k.position) < PROMPT_M && (walk.ground.sameLevel?.(cat.x, cat.z, k.position.x, k.position.z) ?? true) ? 'E — nuzzle Mochi' : null;
   };
   function greet() {
@@ -364,7 +364,7 @@ function createMochi(session, walk, extra) {
   }
 
   function draw(/** @type {Obj} */ k, /** @type {import('./pose.js').Pose} */ pose) {
-    drawn = pose;
+    drawn = pose; k.userData.noNuzzle = away(); // (the walk's own nuzzle offer too: kitten.js)
     k.position.y += mode === 'follow' && lesson.s.phase === 'try' ? 0 : pose.y; // (the try puts its own lift in)
     k.rotation.y = yaw + pose.yaw;
     k.rotation.x = pose.pitch; k.rotation.z = pose.roll;
@@ -376,7 +376,7 @@ function createMochi(session, walk, extra) {
     release();
     if (everMine && clock > 5) log.walk({ place: extra.place, greeted: stats.greeted, greetS: stats.greetS, metres: Math.round(stats.metres), putBack: stats.putBack, looks: stats.looks, followed: stats.followed });
   }
-  const cue = () => (coop.two ? null : mochiCue(mine, mode, stats.greeted, gate, lookTarget)); // (for the cue marks, ?cues=1)
+  const cue = () => (coop.two ? null : mochiCue(mine, mode, stats.greeted, gate, lookTarget, lesson === hush ? askAt : null)); // (for the cue marks, ?cues=1)
   return { update, cue, prompt, interact: greet, dispose, get lesson() { return lesson; }, up, hush, get hay() { return hayHost.hay; }, get mode() { return mode; }, get drawn() { return drawn; } };
 }
 
@@ -391,8 +391,9 @@ export function joinMochi(session, inner, o) {
   // ?cues=1: her own marks (the place's story has its own engine; one step at a time shows)
   /** @type {{ update(dt: number, cat: { x: number, z: number }, c: unknown): void, afterCamera(dt: number): void, dispose(): void } | null} */ let cues = null;
   let gone = false;
-  if (cuesOn()) import('../cuestory.js').then((m) => { if (!gone) cues = m.createStoryCues(/** @type {never} */ ({ place: 'mochi', session, scene: walk.scene, ground: walk.ground, get cat() { return sess.cat; }, reducedMotion: !!walk.reducedMotion, walk })); }, (err) => o.note('area', err));
+  if (cuesOn() && walk.scene) import('../cuestory.js').then((m) => { if (!gone) cues = m.createStoryCues(/** @type {never} */ ({ place: 'mochi', session, scene: walk.scene, ground: walk.ground, get cat() { return sess.cat; }, reducedMotion: !!walk.reducedMotion, walk })); }, (err) => o.note('area', err));
   return {
+    ...inner, // every hook the place's story has, so the walk never calls one that is not there; those below add Mochi's part or answer with no story
     host: inner?.host,
     update(/** @type {number} */ dt, /** @type {number} */ t, /** @type {import('three').Vector3} */ catPos) {
       inner?.update?.(dt, t, catPos);

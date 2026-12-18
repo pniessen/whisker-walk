@@ -1,7 +1,9 @@
 // The Moon's written guide on a walk (world/moonguidelive.js + the base's always-up light column), through the real Moon life: the goal line at every stage of the story in both word
 // sets, the edge arrow's turn / distance / hide rules against the live camera, the light column that is always up, the words beside Pip's picture, and that the words, the arrow and the
 // beacon always stand on the same goal. A fake page (test/helpers/moonpage.js) takes the DOM.
-import { describe, it, expect, vi, afterEach } from 'vitest';
+import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
+import { setCuesForced } from '../src/cues.js';
+beforeEach(() => setCuesForced(false)); // the off path: these tests are about ?cues=0
 import * as THREE from 'three';
 import * as P from '../src/world/moonplan.js';
 import * as J from '../src/world/moonjob.js';

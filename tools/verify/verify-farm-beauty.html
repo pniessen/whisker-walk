@@ -17,7 +17,8 @@
   import { createShadowFit } from '/src/render/shadowfit.js';
   import { build } from '/src/world/farm.js';
 
-  const W = 1000, H = 580;
+  const FIT = new URLSearchParams(location.search).has('fit'); // ?fit=1: the canvas fills the window
+  const W = FIT ? innerWidth : 1000, H = FIT ? innerHeight : 580;
   const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
   renderer.setSize(W, H);
   renderer.setPixelRatio(1);

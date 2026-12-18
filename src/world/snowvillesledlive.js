@@ -23,12 +23,18 @@ import { isLowTier } from './snowvillelight.js';
 import './snowvillesledwords.js';
 
 export const SEAT_FRAME = Object.freeze({ camOut: 0.4, camUp: 0.45, camEase: 2.4, lead: 1.5 });
-const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
-const say = (key, label) => bus.emit('discovery', { type: 'greenhousenote', key, label, points: 0, repeat: true });
+const dist = (/** @type {TXZ} */ a, /** @type {TXZ} */ b) => Math.hypot(a.x - b.x, a.z - b.z);
+const say = (/** @type {string} */ key, /** @type {string} */ label) => bus.emit('discovery', { type: 'greenhousenote', key, label, points: 0, repeat: true });
 
+/** @typedef {{ x: number, y?: number, z: number }} TPt */
+/** @typedef {{ x: number, z: number }} TXZ */
+/** @typedef {{ scene: THREE.Scene, reducedMotion?: boolean, tier?: { name?: string, shadows?: boolean, rung?: number } | null }} SledCtx */
+/** @typedef {{ perchY?: number, halt?: () => void, inputActive?: boolean, inputDirection: () => { x: number, z: number } }} SledPlayer */
+/** @typedef {{ cat?: THREE.Object3D, perched?: unknown, perchHold?: unknown, leaping?: boolean, climbT?: number, leapArc?: { dx: number, dy: number, dz: number } | null, reducedMotion?: boolean, idleTime?: number, ground?: { y: (x: number, z: number) => number }, fair?: FairHook | null }} SledSession */
+/** @typedef {{ cat: THREE.Object3D, player: SledPlayer, session: SledSession }} SledArgs */
 /** createSledLive({ scene, reducedMotion, tier }) -> { sled, lines, promptAt, interact, frame, hooks, install, riding, state, slots, dispose }. */
-/** @typedef {{ update?: (dt: number, t: number, args: unknown) => void, late?: (dt: number, t: number, args: unknown) => void, jump?: (...a: unknown[]) => boolean, pawKind?: (...a: unknown[]) => string | null, canBoard?: (...a: unknown[]) => boolean, groundSpot?: (...a: unknown[]) => unknown }} FairHook */
-export function createSledLive(ctx) {
+/** @typedef {{ update?: (dt: number, t: number, args: SledArgs) => void, late?: (dt: number, t: number, args: SledArgs) => void, jump?: (...a: unknown[]) => boolean, pawKind?: (...a: unknown[]) => string | null, canBoard?: (...a: unknown[]) => boolean, groundSpot?: (...a: unknown[]) => unknown, riding?: { id: string } | null }} FairHook */
+export function createSledLive(/** @type {SledCtx} */ ctx) {
   const { scene, reducedMotion = false } = ctx;
   const M = snowvilleMaterials();
   const sled = buildSled(M);
@@ -37,11 +43,11 @@ export function createSledLive(ctx) {
   scene.add(sled, lines);
 
   let ground = /** @type {{ y: (x: number, z: number) => number } | null} */ (null);
-  const gy = (x, z) => (ground ? ground.y(x, z) : P.snowY(x, z));
+  const gy = (/** @type {number} */ x, /** @type {number} */ z) => (ground ? ground.y(x, z) : P.snowY(x, z));
   let ride = createPathRide(S.RUN_PATH, /** @type {any} */ (S.RUN_SPEC), 0);
   let mode = 'parked'; // 'parked' (at the top), 'riding' (she is on it), 'home' (sliding back up on its own)
   let hookSession = /** @type {{ cat?: THREE.Object3D, perched?: unknown, perchHold?: unknown, fair?: FairHook | null } | null} */ (null);
-  let hookOrig = /** @type {FairHook | null} */ (null);
+  let hookOrig = /** @type {FairHook | null | undefined} */ (null);
   let installed = false;
   let ticked = false;
   let want = /** @type {ReturnType<typeof decide> | null} */ (null);
@@ -52,7 +58,7 @@ export function createSledLive(ctx) {
   const handback = createCameraHandback(); // the ride's framing, given back gently once she is off
   let clock = 0;
   let ridden = 0;
-  let lastPlayer = null;
+  let lastPlayer = /** @type {SledPlayer | null} */ (null);
   let backS = 0;
   const seatRec = { x: 0, z: 0, y: S.SLED.seatY + S.SLED.lift, yaw: 0, pose: 'requestPet', ride: false };
   const before = new THREE.Vector3();
@@ -98,7 +104,7 @@ export function createSledLive(ctx) {
   const parkNow = () => { ride = createPathRide(S.RUN_PATH, /** @type {any} */ (S.RUN_SPEC), 0); mode = 'parked'; };
 
   // ---- the walk's hooks (session.fair) ---------------------------------------------------------------------------------------
-  function seatCat(cat, player, session) {
+  function seatCat(/** @type {THREE.Object3D} */ cat, /** @type {SledPlayer} */ player, /** @type {SledSession} */ session) {
     seatRec.x = ride.x;
     seatRec.z = ride.z;
     seatRec.y = S.SLED.seatY + S.SLED.lift;
@@ -111,10 +117,10 @@ export function createSledLive(ctx) {
     session.idleTime = 0;
   }
 
-  const blocked = (session) => !!(session?.perched || session?.leaping);
+  const blocked = (/** @type {SledSession | null | undefined} */ session) => !!(session?.perched || session?.leaping);
 
   // she leaps on (game/rideleap.js); the run starts when she has landed
-  function board(cat, player, session) {
+  function board(/** @type {THREE.Object3D} */ cat, /** @type {SledPlayer} */ player, /** @type {SledSession} */ session) {
     leap.begin({ cat, player, session }, { to: seatAt, land: () => {
       mode = 'riding';
       if (session.fair) session.fair.riding = { id: 'snow-sled' };
@@ -122,7 +128,7 @@ export function createSledLive(ctx) {
     } });
   }
 
-  function getOut(cat, player, session, spots = S.HOP_SPOTS, cheer = false) {
+  function getOut(/** @type {THREE.Object3D} */ cat, /** @type {SledPlayer} */ player, /** @type {SledSession} */ session, spots = S.HOP_SPOTS, cheer = false) {
     const to = hopOffSpot(ride, spots);
     backS = ride.s;
     mode = 'home';
@@ -137,7 +143,7 @@ export function createSledLive(ctx) {
   }
 
   // one step: her stick while she rides; while it slides home the sled goes back up the run by itself and settles at the top
-  function advance(dt, input, cat, player, session) {
+  function advance(/** @type {number} */ dt, /** @type {import('./pathride.js').PathInput} */ input, /** @type {THREE.Object3D} */ cat, /** @type {SledPlayer} */ player, /** @type {SledSession} */ session) {
     if (mode === 'riding') {
       ride = stepPath(ride, input, dt, /** @type {any} */ (S.RUN_SPEC), S.RUN_PATH);
       if (ride.s >= S.RUN_LEN - S.FINISH && cat) getOut(cat, player, session, S.HOP_SPOTS, true); // the run's end: set down at the landing, with a cheer
@@ -149,7 +155,7 @@ export function createSledLive(ctx) {
     }
   }
 
-  function step(dt, cat, player, session) {
+  function step(/** @type {number} */ dt, /** @type {THREE.Object3D} */ cat, /** @type {SledPlayer} */ player, /** @type {SledSession} */ session) {
     let input = /** @type {{ fwd: number, side: number } | null} */ (null);
     if (mode === 'riding' && player?.inputActive) {
       const d = player.inputDirection();
@@ -178,7 +184,7 @@ export function createSledLive(ctx) {
 
   const prev = () => hookOrig ?? /** @type {FairHook} */ ({});
   const hooks = {
-    update(dt, t, args) {
+    update(/** @type {number} */ dt, /** @type {number} */ t, /** @type {SledArgs} */ args) {
       prev().update?.(dt, t, args);
       if (!installed) return;
       const { cat, player, session } = args;
@@ -192,17 +198,17 @@ export function createSledLive(ctx) {
       step(dt, cat, player, session);
       if (mode !== 'riding' && camW > 0) { camW = Math.max(0, camW - dt * SEAT_FRAME.camEase * (camW + 0.3)); if (camW < 0.004) camW = 0; handback.ease(camera, cat.position, camW); }
     },
-    late(dt, t, args) {
+    late(/** @type {number} */ dt, /** @type {number} */ t, /** @type {SledArgs} */ args) {
       if (mode !== 'riding') return prev().late?.(dt, t, args);
       const { session } = args;
       if (session.perched !== seatRec) session.perched = seatRec;
       session.perchHold = seatRec;
       return undefined;
     },
-    jump(...a) { return leap.on ? true : mode === 'riding' ? false : (prev().jump?.(...a) ?? false); },
-    pawKind(...a) { return mode === 'riding' || leap.on ? 'none' : (prev().pawKind?.(...a) ?? null); },
-    canBoard(...a) { return mode === 'riding' || leap.on ? false : (prev().canBoard?.(...a) ?? false); },
-    groundSpot(...a) {
+    jump(/** @type {unknown[]} */ ...a) { return leap.on ? true : mode === 'riding' ? false : (prev().jump?.(...a) ?? false); },
+    pawKind(/** @type {unknown[]} */ ...a) { return mode === 'riding' || leap.on ? 'none' : (prev().pawKind?.(...a) ?? null); },
+    canBoard(/** @type {unknown[]} */ ...a) { return mode === 'riding' || leap.on ? false : (prev().canBoard?.(...a) ?? false); },
+    groundSpot(/** @type {unknown[]} */ ...a) {
       if (leap.on) { const at = leap.spot; return { x: at.x, z: at.z }; }
       if (mode !== 'riding') return prev().groundSpot?.(...a) ?? null;
       const to = hopOffSpot(ride, S.HOP_SPOTS); // a walk that ends on the sled is saved on a free spot
@@ -211,7 +217,7 @@ export function createSledLive(ctx) {
     dispose() {},
   };
 
-  function install(session) {
+  function install(/** @type {SledSession} */ session) {
     if (installed || !session) return;
     hookSession = session;
     hookOrig = session.fair;
@@ -219,7 +225,7 @@ export function createSledLive(ctx) {
     installed = true;
   }
 
-  function decide(catPos) {
+  function decide(/** @type {TPt} */ catPos) {
     if (!catPos) return null;
     if (mode === 'riding') return { kind: 'off', line: phrase('snowville.sled.off') };
     if (mode !== 'parked' || leap.on || blocked(hookSession)) return null;
@@ -236,7 +242,7 @@ export function createSledLive(ctx) {
     hooks,
     install,
     get state() { return { mode, riding: mode === 'riding', camW, x: ride.x, z: ride.z, s: ride.s, v: ride.v, lat: ride.lat, rides: ridden }; },
-    promptAt(catPos) {
+    promptAt(/** @type {TPt} */ catPos) {
       want = decide(catPos);
       return want ? want.line : null;
     },
@@ -248,13 +254,13 @@ export function createSledLive(ctx) {
       return w.kind;
     },
     /** The area life's own frame: the walk's session and ground, the camera. */
-    frame(dt, t, catPos, cam, session) {
+    frame(/** @type {number} */ dt, /** @type {number} */ t, /** @type {TPt} */ catPos, /** @type {THREE.Camera} */ cam, /** @type {SledSession | null | undefined} */ session) {
       const d = dt > 0 ? dt : 0;
       clock += d;
       camera = cam ?? camera;
       if (session?.ground && !ground) ground = session.ground;
       if (session) install(session);
-      if (!ticked && mode !== 'parked') advance(d, null, session?.cat ?? null, lastPlayer, session); // (the walk's hook did not run this frame: the sled still moves)
+      if (!ticked && mode !== 'parked') advance(d, null, /** @type {THREE.Object3D} */ (session?.cat ?? null), /** @type {SledPlayer} */ (lastPlayer), /** @type {SledSession} */ (session)); // (the walk's hook did not run this frame: the sled still moves)
       ticked = false;
       place();
       layLines();
@@ -274,9 +280,9 @@ export function createSledLive(ctx) {
       for (const m of Object.values(M)) m.dispose?.();
     },
   };
-  api.slots = {
-    riding: { promptAt: (p) => (mode === 'riding' ? api.promptAt(p) : null), interact: () => api.interact() },
-    sled: { promptAt: (p) => (mode === 'riding' ? null : api.promptAt(p)), interact: () => api.interact() },
+  /** @type {typeof api & { slots?: unknown }} */ (api).slots = {
+    riding: { promptAt: (/** @type {TPt} */ p) => (mode === 'riding' ? api.promptAt(p) : null), interact: () => api.interact() },
+    sled: { promptAt: (/** @type {TPt} */ p) => (mode === 'riding' ? null : api.promptAt(p)), interact: () => api.interact() },
   };
   place();
   return api;

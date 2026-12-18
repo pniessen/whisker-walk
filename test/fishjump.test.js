@@ -4,7 +4,7 @@ import { stubCanvasDocument } from './helpers/canvas.js';
 
 // Polish-waterlife Task 2: a little silver fish now and then jumps out of a
 // lake (src/render/fishjump.js). Each case builds the real area into a fresh
-// scene, exactly as walk.js does (test/waterdress.test.js's way).
+// scene, exactly as walk.js does (test/river.contract.test.js's way).
 
 stubCanvasDocument({ measureText: 10, pointerLock: true });
 

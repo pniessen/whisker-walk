@@ -7,7 +7,7 @@ import { CAT_WORDS } from '../src/catcodes.js';
 import { CONFIRM_DELAY_MS } from '../src/ui/colonypanel.js';
 import { createCloud } from '../src/cloud.js';
 import { createFakeHopServer } from './helpers/fakehop.js';
-import { readSource } from './helpers/readsrc.js';
+import { readSource, readHome } from './helpers/readsrc.js';
 
 // Cat login M3: the My cat sheet (src/ui/catlogin.js), through the home base. Same no-DOM
 // stand-in as test/homebase.catkey.test.js.
@@ -105,7 +105,7 @@ async function setup({ linked = null, save, change, preview, state = null, extra
 
 describe('the lazy sheet', () => {
   it('is not a start-up import: homebase asks for it with import() and the code list is not near it', () => {
-    const hb = readSource('src/ui/homebase.js');
+    const hb = readHome();
     expect(hb).not.toMatch(/^import .*['"]\.\/catlogin\.js['"]/m);
     expect(hb).toContain("import('./catlogin.js')");
     expect(hb).not.toMatch(/catcodes/);
@@ -197,9 +197,29 @@ describe('Screen 1: My cat, on any device (nothing linked)', () => {
     const s = await setup();
     await click({ id: 'catlogin-bring' });
     type('sync-load-code', CODE.toLowerCase().split('-').join('  '));
+    const focus = vi.fn();
+    doc.root.querySelector = (q) => (q === '#sync-cancel-load' ? { focus } : null);
     await click({ id: 'sync-load' });
     expect(s.sync.previewLoad).toHaveBeenCalledWith(CODE);
     await vi.waitFor(() => expect(html()).toContain('Confirm — overwrite this device'));
+    expect(focus).toHaveBeenCalledTimes(1);
+  });
+  it('the compare card takes focus to Cancel (the safe answer), is a labelled group and announces its warning', async () => {
+    const focused = [];
+    doc.root.querySelector = (q) => (q === '#sync-cancel-load' && html().includes('id="sync-cancel-load"') ? { focus: () => focused.push(q) } : null);
+    await setup({ linked: CODE });
+    await click({ id: 'sync-load-linked' });
+    await vi.waitFor(() => expect(focused).toEqual(['#sync-cancel-load']));
+    expect(html()).toContain('<div class="sync-preview" role="group" aria-label="Compare before loading">');
+    expect(html()).toMatch(/<div class="tag error" role="alert">Loading will overwrite/);
+  });
+  it('a preview that fails moves no focus to a compare card', async () => {
+    const focus = vi.fn();
+    doc.root.querySelector = (q) => (q === '#sync-cancel-load' ? { focus } : null);
+    await setup({ linked: CODE, preview: async () => ({ ok: false, error: 'No cat there' }) });
+    await click({ id: 'sync-load-linked' });
+    await vi.waitFor(() => expect(html()).toContain('No cat there'));
+    expect(focus).not.toHaveBeenCalled();
   });
   it('an old-shape code still works', async () => {
     const s = await setup();

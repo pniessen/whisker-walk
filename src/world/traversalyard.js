@@ -30,11 +30,12 @@ const HIGH = 3.5;
 const HOUSE = Object.freeze({ x0: 8, x1: 13, z0: -16, z1: -6, eaves: 1.0 }); // the pitched roof's ridge (HIGH) runs along its middle, z = -11
 
 // A flat rectangle, as a strip along x.
+/** @param {number} x0 @param {number} x1 @param {number} z0 @param {number} z1 @param {number} y */
 const rect = (x0, x1, z0, z1, y) => ({ x0, z0: (z0 + z1) / 2, x1, z1: (z0 + z1) / 2, width: z1 - z0, y0: y });
 
 export const YARD_GROUND = Object.freeze({
   base: 0,
-  strips: [
+  strips: /** @type {{ x0: number, z0: number, x1: number, z1: number, width: number, y0: number, y1?: number }[]} */ ([
     rect(-16, -8, -4.5, 8, LOW), // shed
     rect(-16, -8, -16, -6, HIGH), // west
     rect(-2, 8, -16, -6, HIGH), // east
@@ -43,14 +44,16 @@ export const YARD_GROUND = Object.freeze({
     rect(10, 18, -3.5, 4, LOW), // lowE
     rect(10, 18, 7.6, 14, LOW), // lowS
     { x0: -3.5, z0: 0, x1: -8.2, z1: 0, width: 1.6, y0: 0, y1: LOW }, // fire escape
-  ],
+  ]),
   discs: [
     { x: -14, z: -3.5, r: 1.0, y: 2.6 }, // tank
     { x: 13.4, z: -11, r: 0.9, y: HIGH }, // chimney
   ],
 });
 
+/** @param {number} x @param {number} z @param {number} y */
 const P = (x, z, y) => ({ x, z, y });
+/** @param {number} x @param {number} z */
 const S = (x, z) => ({ x, z });
 
 export const YARD_TRAVERSAL = Object.freeze({
@@ -132,6 +135,7 @@ const CLOTH = Object.freeze({ w: 0.5, h: 0.6, at: [0.3, 0.5, 0.7] });
 // The pitched roof over the house block: a prism, eaves along both long
 // sides, the ridge along z = (z0 + z1) / 2. Two slopes and two gables;
 // non-indexed, so its normals come out flat.
+/** @param {{ x0: number, x1: number, z0: number, z1: number, eaves: number }} h @param {number} ridge */
 function roofPrism({ x0, x1, z0, z1, eaves }, ridge) {
   const zm = (z0 + z1) / 2;
   const a = [x0, eaves, z0]; const b = [x1, eaves, z0];
@@ -145,20 +149,23 @@ function roofPrism({ x0, x1, z0, z1, eaves }, ridge) {
 }
 
 // Draws the yard into `scene` and returns the yard's area with the meshes.
+/** @param {THREE.Object3D} scene */
 export function buildTraversalYard(scene) {
   const area = yardArea();
   const { ground } = area;
-  const meshes = [];
+  /** @type {THREE.Mesh[]} */ const meshes = [];
   const box = new THREE.BoxGeometry(1, 1, 1);
   const cyl = new THREE.CylinderGeometry(1, 1, 1, 20);
   const disc = new THREE.CircleGeometry(MARK_R, 20);
   const cloth = new THREE.PlaneGeometry(CLOTH.w, CLOTH.h);
   const mats = new Map();
+  /** @param {number} colour @param {Parameters<typeof litMaterial>[1]} [extra] */
   const mat = (colour, extra) => {
     const key = extra ? `${colour}:2` : colour;
     if (!mats.has(key)) mats.set(key, litMaterial(colour, extra));
     return mats.get(key);
   };
+  /** @param {THREE.BufferGeometry} geo @param {number} colour @param {string} name @param {Parameters<typeof litMaterial>[1]} [extra] */
   const add = (geo, colour, name, extra) => {
     const m = new THREE.Mesh(geo, mat(colour, extra));
     m.name = name;
@@ -168,6 +175,7 @@ export function buildTraversalYard(scene) {
   };
 
   // A beam from a to b ({ x, y, z }), its top along the line between them.
+  /** @param {{ x: number, y: number, z: number }} a @param {{ x: number, y: number, z: number }} b @param {number} width @param {number} thick @param {number} colour @param {string} name @param {number} [drop] */
   const beam = (a, b, width, thick, colour, name, drop = thick / 2) => {
     const dx = b.x - a.x;
     const dz = b.z - a.z;
@@ -263,13 +271,14 @@ export function buildTraversalYard(scene) {
   }
 
   // The marks: one where each hop takes off, one where it lands.
+  /** @param {number} x @param {number} z @param {number} colour @param {string} name */
   const mark = (x, z, colour, name) => {
     const m = add(disc, colour, name);
     m.rotation.x = -Math.PI / 2;
     m.position.set(x, ground.y(x, z) + MARK_LIFT, z);
   };
   for (const h of area.traversal.hops) {
-    mark(h.x0, h.z0, MARK_COLOURS[h.kind], `mark:${h.id}:from`);
+    mark(h.x0, h.z0, MARK_COLOURS[/** @type {'leap' | 'drop' | 'climb'} */ (h.kind)], `mark:${h.id}:from`);
     mark(h.x1, h.z1, MARK_COLOURS.land, `mark:${h.id}:to`);
   }
 
@@ -330,6 +339,7 @@ const EPS = 1e-9;
 // True when (x, z) lies on the crossing's rail (seen from above), not past
 // its ends. On a crossing, a walk to a point of its rail is done there (the
 // plank's stop and turn round); a point anywhere else is reached only off it.
+/** @param {{ segs: { len: number, x0: number, z0: number, tx: number, tz: number }[] }} crossing @param {number} x @param {number} z */
 function onRail(crossing, x, z) {
   for (const s of crossing.segs) {
     if (s.len <= 0) continue;
@@ -339,12 +349,16 @@ function onRail(crossing, x, z) {
   return false;
 }
 
+/** @typedef {{ setTouchMove: (t: { x: number, z: number, mag: number } | null) => void, setViewYaw: (y: number) => void, viewYaw: () => number }} YardPlayer */
+/** @typedef {{ busy?: boolean, looking?: boolean, hop?: unknown, crossing?: { segs: { len: number, x0: number, z0: number, tx: number, tz: number }[] } | null, jump: (ctx: unknown) => unknown }} YardLive */
 // Drives the stick (player.setTouchMove) and the jump button (live.jump)
 // through a tour, one call per frame BEFORE the walk's frame. step() returns
 // the same { done, failed, caption } each time: failed is the index of the
 // step that ran past STEP_LIMIT (and done is then true), else null.
+/** @param {{ steps: readonly { say?: string, walk?: number[], jump?: boolean, wait?: number, abilities?: object }[] }} tour @param {{ setAbilities?: (a: object | undefined) => void }} [opts] */
 export function createYardPilot(tour, { setAbilities = () => {} } = /** @type {any} */ ({})) {
   const steps = tour.steps;
+  /** @type {{ done: boolean, failed: number | null, caption: string | null }} */
   const result = { done: false, failed: null, caption: null };
   const touch = { x: 0, z: 0, mag: 1 };
   const stick = { x: 0, z: 0 };
@@ -363,6 +377,7 @@ export function createYardPilot(tour, { setAbilities = () => {} } = /** @type {a
     settle = -1;
   }
 
+  /** @param {YardPlayer} player @param {number | null} failed */
   function finish(player, failed) {
     release(player);
     result.done = true;
@@ -370,6 +385,7 @@ export function createYardPilot(tour, { setAbilities = () => {} } = /** @type {a
   }
 
   // Let go of the stick.
+  /** @param {YardPlayer} player */
   function release(player) {
     player.setTouchMove(null);
     holding = false;
@@ -377,6 +393,7 @@ export function createYardPilot(tour, { setAbilities = () => {} } = /** @type {a
   }
 
   // Push toward (tx, tz), or let go once there. True when there.
+  /** @param {number} tx @param {number} tz @param {number} dt @param {{ position: { x: number, z: number }, rotation: { y: number } }} cat @param {YardPlayer} player @param {YardLive} live */
   function walk(tx, tz, dt, cat, player, live) {
     const p = cat.position;
     const dx = tx - p.x;
@@ -405,6 +422,7 @@ export function createYardPilot(tour, { setAbilities = () => {} } = /** @type {a
     return false;
   }
 
+  /** @param {number} dt @param {YardLive} live @param {YardPlayer} player @param {unknown} ctx */
   function jump(dt, live, player, ctx) {
     if (!pressed) {
       release(player);
@@ -420,6 +438,7 @@ export function createYardPilot(tour, { setAbilities = () => {} } = /** @type {a
   }
 
   return {
+    /** @param {number} dt @param {{ cat: { position: { x: number, z: number }, rotation: { y: number } }, player: YardPlayer, live: YardLive, ctx: unknown }} o */
     step(dt, { cat, player, live, ctx }) {
       if (result.done) return result;
       // The instant steps: a caption, the abilities.

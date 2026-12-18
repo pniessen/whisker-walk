@@ -15,7 +15,7 @@ import { installSuitKit } from '../cat/suitkit.js';
 import * as P from './reefplan.js';
 import * as K from './reefparts.js';
 import { storyColliders } from './reefstory.js';
-import { reefCollectibles, createReefFindsLife } from './reeffinds.js';
+import { reefCollectibles, createReefFindsLife, huntCueMarks } from './reeffinds.js';
 import { drawFindMarks, drawBubbleColumns } from './reeffindparts.js';
 import { drawCave, drawLanternStalks, drawWingClumps, drawSpires } from './reefwingparts.js';
 import { REEF_SCENICS } from './reeffindsplan.js';
@@ -106,7 +106,7 @@ export function build(scene, opts) {
       // no strays, and with them no ghosts, no wanderer, no rival, no clan cats (game/walk.js's one switch for "no cats at all")
       strays: false,
       // daily goals: only the kinds she can finish here (the walk always draws three of them)
-      goalTypes: Object.freeze(['collectible', 'photo', 'scenic']),
+      goalTypes: Object.freeze(['collectible', 'photo', 'scenic', 'play', 'treasure']),
       ground: P.createReefGround(),
       // the light, the kelp's sway, Marlo and chapter one (world/reefstorylife.js), with the finds on top
       life: (ctx) => {
@@ -131,12 +131,17 @@ export function build(scene, opts) {
         const guide = ST.story.createGuideLive({ doc: ctx.doc ?? globalThis.document, win: ctx.win ?? globalThis.window, marlo: base.marlo, errand: base.errand, progression: ctx.progression, lab: story }); // the written guide: goal line, arrow, chip, arrival card
         const ride = ST.ride.createRideLive(rideKit, ctx, area, base, P); // the two mounts (R12)
         const sealRide = ST.ride.createSealRide({ ride: sea.ride, reefY: P.reefY, player: ctx.player, say: base.say, log: ctx.log, progression: ctx.progression, sendEvent: ctx.sendEvent }); // a free ride on a swimming seal
-        const wreck = ST.wreck.life?.({ ...ctx, say: base.say, THREE }); // the galleon's flag, journal spot and soft lines (R16)
-        const prompt = createPromptArbiter([sealRide.off, ride, base, story, wreck?.chest, lab, sealRide.on]); // "Hop off" (and "Hop on" at a rack) come first; // Marlo's and the errand's offers win, then a fuse's, and the hatch is the lowest
+        const wreck = ST.wreck.life?.({ ...ctx, say: base.say, THREE, huntCues: huntCueMarks(ctx.scene, ctx.reducedMotion) }); // the galleon's flag, journal spot and soft lines (R16); the hunt's Twinkles and Pillar (?cues=0: none)
+        let replayWon = false; // the offer on the button is only "Watch the housewarming again": the walk lets a dig at her paws beat it
+        const strong = { promptAt: (/** @type {unknown} */ c) => { const l = base.promptAt(c); return base.weak ? null : l; }, interact: () => base.interact() }; // Marlo's and the errand's real offers
+        const replay = { promptAt: (/** @type {unknown} */ c) => { const l = base.promptAt(c); replayWon = !!l && base.weak; return replayWon ? l : null; }, interact: () => base.interact() }; // below the door, a chest and a fuse: Marlo walking beside her never hides a hatch
+        const arbiter = createPromptArbiter([sealRide.off, ride, strong, story, wreck?.chest, lab, replay, sealRide.on]); // "Hop off" (and "Hop on" at a rack) come first; Marlo's and the errand's offers win, then a fuse's, the hatch, and last the replay and a seal
+        const prompt = { promptAt: (/** @type {unknown} */ c) => { replayWon = false; return arbiter.promptAt(c); }, interact: () => arbiter.interact() };
         const divers = ST.ride.createDiversLive([Soup, moreMesh, tube, ellipsoid, paddle, bodyMatrix, P.reefY], { scene: ctx.scene, Vec3: K.T3.Vector3, reducedMotion: ctx.reducedMotion, tier: ctx.tier, say: base.say }); // the divers, the research ship and the big spotted shark (R18)
         return {
           ...base,
           promptAt: prompt.promptAt,
+          get weak() { return replayWon; },
           interact: prompt.interact,
           lab,
           story,

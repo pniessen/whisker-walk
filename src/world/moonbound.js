@@ -33,26 +33,31 @@ export const BOUND = Object.freeze({
   stretch: 1.2, // m: a landing this close to the far lip (inside it) is carried across to it; any farther short, she lands on the near lip
 });
 
+/** @param {number} walk */
 export const boundSpeed = (walk) => Math.min(BOUND.speedMax, Math.max(BOUND.speedMin, (Number.isFinite(walk) ? walk : 0) * BOUND.speedMul));
 
 // Is this pounce a bound? `lastSpeed` is her speed the frame BEFORE the press (the press itself sets the player's velocity to a lunge).
+/** @param {{ lastSpeed: number, inputHeld?: boolean, stalking?: boolean, perched?: boolean, swimming?: boolean }} o */
 export function boundWanted({ lastSpeed, inputHeld, stalking, perched, swimming = false }) {
   return !!inputHeld && !stalking && !perched && !swimming && Number.isFinite(lastSpeed) && lastSpeed >= BOUND.runMin;
 }
 
 // startBound({ x, z, dx, dz, speed, T, H }) -> the flight's state. (dx, dz) is the way she runs (any length but 0); T is the pounce window in seconds, H the arc's height in metres.
+/** @param {{ x: number, z: number, dx: number, dz: number, speed: number, T: number, H: number }} o */
 export function startBound({ x, z, dx, dz, speed, T, H }) {
   const m = Math.hypot(dx, dz) || 1;
   const v = Number.isFinite(speed) && speed > 0 ? speed : BOUND.speedMin;
-  return { x, z, x0: x, z0: z, hx: dx / m, hz: dz / m, vx: (dx / m) * v, vz: (dz / m) * v, speed: v, v0: v, T, H, y: 0, y0: 0, ended: false, landed: false, early: false, lip: null };
+  return { x, z, x0: x, z0: z, hx: dx / m, hz: dz / m, vx: (dx / m) * v, vz: (dz / m) * v, speed: v, v0: v, T, H, y: 0, y0: 0, ended: false, landed: false, early: false, lip: /** @type {'far' | 'near' | null} */ (null) };
 }
 
 // her height over the ground now (metres); 0 when she is not in the air. Read only by the rings and the board.
+/** @param {{ landed?: boolean, y: number } | null | undefined} st */
 export const boundY = (st) => (st && !st.landed ? st.y : 0);
 
 // ---- the rifts ------------------------------------------------------------------------------------------------------------------------------------------------------
 
 // the nearest point of a rift's axis to (x, z), and how far it is
+/** @param {{ x0: number, z0: number, x1: number, z1: number }} f @param {number} x @param {number} z */
 export function axisPoint(f, x, z) {
   const dx = f.x1 - f.x0;
   const dz = f.z1 - f.z0;
@@ -64,6 +69,7 @@ export function axisPoint(f, x, z) {
 }
 
 // the rift whose lip (half width plus RIFT_LIP) covers (x, z), with where its axis is nearest; null when the spot is clear of every rift
+/** @param {number} x @param {number} z @param {readonly { x0: number, z0: number, x1: number, z1: number, w: number }[]} rifts @param {number} [lip] */
 export function riftAt(x, z, rifts, lip = RIFT_LIP) {
   let best = /** @type {{ ax: number, az: number, d: number, f: { w: number } } | null} */ (null);
   for (const f of rifts) {
@@ -74,6 +80,7 @@ export function riftAt(x, z, rifts, lip = RIFT_LIP) {
 }
 
 // the spot on the lip, beside the rift's axis point, in the direction of (x, z) (or of the way she was going if she is on the axis itself): the last resort of a landing
+/** @param {{ ax: number, az: number, f: { w: number } }} hit @param {number} x @param {number} z @param {number} fx @param {number} fz @param {number} lip */
 function lipSpot(hit, x, z, fx, fz, lip) {
   let nx = x - hit.ax;
   let nz = z - hit.az;
@@ -85,10 +92,12 @@ function lipSpot(hit, x, z, fx, fz, lip) {
 
 // where along her line (metres from here) a landing inside a lip is to be carried or held: null when the landing is clear of every rift
 const SAMPLE = 0.1;
+/** @param {ReturnType<typeof startBound>} st @param {number} rem @param {readonly { x0: number, z0: number, x1: number, z1: number, w: number }[]} rifts */
 function pullTarget(st, rem, rifts) {
   const total = st.speed * rem;
   const ux = st.hx;
   const uz = st.hz;
+  /** @param {number} s */
   const inside = (s) => riftAt(st.x + ux * s, st.z + uz * s, rifts) !== null;
   if (!inside(total)) return null;
   let sIn = 0;
@@ -101,6 +110,7 @@ function pullTarget(st, rem, rifts) {
 }
 
 // Is (x, z) inside a collider's margin? The rifts' own colliders (flagged `rift`) are the ones she flies over: they never count.
+/** @param {{ x: number, z: number, r: number, rift?: boolean }[] | null | undefined} colliders @param {number} x @param {number} z */
 export function blocked(colliders, x, z) {
   for (const c of colliders ?? []) if (!c.rift && Math.hypot(x - c.x, z - c.z) < c.r + BOUND.radius - 1e-6) return true;
   return false;
@@ -111,6 +121,7 @@ export function blocked(colliders, x, z) {
 // stepBound(st, dt, aim, world, left) -> st (mutated). `aim` is the stick's way in the world ({ x, z }) or null; `left` is the pounce window left AFTER this frame
 // (0 on the landing frame); `world` is { bounds, colliders (circles; the ones flagged `rift` are flown over), rifts, canStep(ax, az, bx, bz) }.
 // Every frame leaves her outside every collider's margin, inside the bounds, and (on the landing frame) outside every rift's lip.
+/** @param {ReturnType<typeof startBound>} st @param {number} dt @param {{ x: number, z: number } | null} aim @param {{ bounds?: { minX: number, maxX: number, minZ: number, maxZ: number } | null, colliders?: { x: number, z: number, r: number, rift?: boolean }[] | null, rifts?: readonly { x0: number, z0: number, x1: number, z1: number, w: number }[] | null, canStep?: ((ax: number, az: number, bx: number, bz: number) => boolean) | null }} world @param {number} left */
 export function stepBound(st, dt, aim, world, left) {
   if (st.landed) return st;
   const { T, H } = st;
@@ -180,13 +191,14 @@ export function stepBound(st, dt, aim, world, left) {
 
 // landingPerch(perches, from, to, budget, ground) -> the perch she lands ON, or null (the ground). A perch whose top she is over (within its radius `r`, or 1.0 m where it has none, of
 // where she lands) and that canReach() lets her take FROM WHERE SHE TOOK OFF, at the ground's height, on the Moon's budget. Never a perch beyond the budget.
+/** @param {{ x: number, y: number, z: number, r?: number }[] | null | undefined} perches @param {{ x: number, z: number } | null} from @param {{ x: number, z: number } | null} to @param {Parameters<typeof canReach>[3]} budget @param {{ y?: (x: number, z: number) => number } | null} [ground] */
 export function landingPerch(perches, from, to, budget, ground = /** @type {{ y?: (x: number, z: number) => number } | null} */ (null)) {
   let best = /** @type {{ x: number, y: number, z: number, r?: number } | null} */ (null);
-  const g0 = ground?.y ? ground.y(from.x, from.z) : 0;
+  const g0 = ground?.y ? ground.y(/** @type {{ x: number, z: number }} */ (from).x, /** @type {{ x: number, z: number }} */ (from).z) : 0;
   for (const p of perches ?? []) {
-    if (Math.hypot(p.x - to.x, p.z - to.z) > (p.r ?? 1.0) + BOUND.radius) continue;
+    if (Math.hypot(p.x - /** @type {{ x: number, z: number }} */ (to).x, p.z - /** @type {{ x: number, z: number }} */ (to).z) > (p.r ?? 1.0) + BOUND.radius) continue;
     const dy = ground?.y ? ground.y(p.x, p.z) - g0 : 0;
-    if (!canReach(p, from, 0, budget, dy)) continue;
+    if (!canReach(p, /** @type {{ x: number, z: number }} */ (from), 0, budget, dy)) continue;
     if (!best || p.y > best.y) best = p;
   }
   return best;
@@ -196,6 +208,7 @@ export function landingPerch(perches, from, to, budget, ground = /** @type {{ y?
 
 // Did the step (ax, az, ay) -> (bx, bz, by) (heights WORLD metres) fly through the hoop? The hoop stands in the north-south plane at (g.x, g.z), centre world height `cy`, radius g.r:
 // the step must cross x = g.x, and at the crossing she must be within g.r of the centre (sideways and up).
+/** @param {{ x: number, z: number, r: number }} g @param {number} cy @param {number} ax @param {number} az @param {number} ay @param {number} bx @param {number} bz @param {number} by */
 export function throughRing(g, cy, ax, az, ay, bx, bz, by) {
   const s0 = ax - g.x;
   const s1 = bx - g.x;

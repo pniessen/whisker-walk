@@ -12,6 +12,7 @@ import { housePrefetch } from './houseflag.js';
 import { lighthouseOn } from './lighthouseflag.js';
 import { greenhouseShortcut } from './greenhouseflag.js';
 import { moonShortcut } from './moonflag.js';
+import { skyreachShortcut } from './skyreachflag.js';
 import { reefShortcut } from './reefflag.js';
 import { crystalShortcut } from './crystalflag.js';
 
@@ -28,6 +29,7 @@ export function bootPrefetch(areas, state, catalog) {
   if (lighthouseOn()) areas.prefetch('lighthouse');
   if (greenhouseShortcut()) areas.prefetch('greenhouse');
   if (moonShortcut()) areas.prefetch('moon');
+  if (skyreachShortcut()) areas.prefetch('skyreach');
   if (reefShortcut()) areas.prefetch('reef');
   if (crystalShortcut()) areas.prefetch('crystal');
   if (housePrefetch()) areas.prefetch('house');

@@ -3,8 +3,8 @@
 // The Rooftops' bounds are x -46..46, z -50..46; the spawn (4, 41) is in the back alley, facing north. Read with src/world/roofsplan.js (LEVELS, ROOFS_TRAVERSAL, the blocks)
 // and test/jobsroofs.test.js, which holds every number here to the plan's own and floods the walk. No step needs the Long Leap: the whole way is climbs, planks, ridges and drops.
 // =============================================================================
-const P = (x, y, z) => Object.freeze({ x, y, z });
-const list = (...pts) => Object.freeze(pts.map((p) => Object.freeze(p)));
+const P = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z) => Object.freeze({ x, y, z });
+const list = (/** @type {{ x: number, y: number, z: number }[]} */ ...pts) => Object.freeze(pts.map((p) => Object.freeze(p)));
 
 export const SPAWN = Object.freeze({ x: 4, z: 41 });
 // The white guide pigeon waits in the alley, 4.7 m ahead of the spawn (the same spot the flock's own guide waits on). The Rooftops' flock guide sits out on a job walk (the job's one stands in).
@@ -83,3 +83,42 @@ export const CHIMNEY_LISTEN = Object.freeze({ x: -20, z: 7.5, r: 3 });
 export const WARM_STACK = P(-10, 8.1, 7.5); // ROOFS_DISCOVERIES.chimney
 export const LEADER_PATH = list(P(0, 8.1, 7.5), P(-3.4, 8.1, 7.5), P(-6.8, 8.1, 7.5), P(-10, 8.1, 7.5));
 export const LEADER_RETRY = Object.freeze({ x: 2.5, z: 7.5 });
+
+// ---- roofs-long-leap (the Long Leap job; docs/superpowers/specs/2026-12-09-long-leap-job-design.md) ------------------------------
+// The thimble lies on the lantern roof, across the long-lantern gap from the tank's rim; the guide pigeon leads her down the warehouse and west over the three side-return leaps
+// to the Long Leap course's start on ext-7, where the trial's own marker waits. Nothing here needs the skill until the trial's finale. The numbers are roofsplan.js's (the tank, the lantern, ext-k).
+export const THIMBLE = P(-19, 12.6, -34); // the lantern roof's middle (roofsplan.js place('lantern'))
+export const LL_RIM = Object.freeze({ x: -25, y: 12.6, z: -34, r: 1.4 }); // the tank's rim: the take-off of long-lantern
+export const LL_NOTICE = Object.freeze({ x: -26, z: -29.8 }); // on the warehouse roof at the tank's foot, in front of its crate climb: the lantern roof is in view and the take-off's own spot is not a notice zone
+export const LL_GUIDE_START = P(-12.5, 11.1, -33.5); // the warehouse roof, east of the lantern: the pigeon flies in over the lantern roof from here
+export const LL_DROP = P(-19.8, 12.6, -35.2); // where it lands on the lantern roof to let the thimble fall
+export const LL_PERCH = P(-26.3, 12.6, -32.9); // then it flies back over the gap to the tank's rim
+// The way down and west, perch by perch (never more than 12 m between two): off the tank, over the warehouse (clear of the clock tower's rings), the way the pigeon job goes down
+// to the back extensions, then the three side-return leaps west (return-9-west, return-8-west, return-7-west) to ext-7, the trial's start.
+export const LL_PATH = list(
+  LL_PERCH,
+  P(-26, 11.1, -30.5), //                      the tank's crate climb (tank-down), onto the warehouse roof
+  P(-15, 11.1, -28),
+  P(-4, 11.1, -26),
+  P(7, 11.1, -24.5),
+  P(18, 11.1, -23.5),
+  P(24.5, 11.1, -23.2),
+  P(31, 11.1, -23),
+  P(33.5, 11.1, -16.5), //                     warehouse-down, onto the corner shop
+  P(34, 9.6, -10),
+  P(34, 9.6, -2),
+  P(32.5, 9.6, 7), //                          cornerShop-down, onto the ridge's end
+  P(28, 8.1, 7.5),
+  P(19.9, 8.1, 7.5),
+  P(17, 6.6, 9.6), //                          stack-20-down, onto the flat roof
+  P(16.75, 5.1, 14.4), //                      roofTerrace-down, onto the outrigger
+  P(16, 3.6, 18.6), //                         out-10-down, onto ext-10
+  P(15.4, 3.6, 18),
+  P(13.1, 3.6, 18), //                         return-9-west
+  P(10.4, 3.6, 18),
+  P(8.1, 3.6, 18), //                          return-8-west
+  P(5.4, 3.6, 18),
+  P(3.1, 3.6, 18), //                          return-7-west
+  P(1.75, 3.6, 18), //                         ext-7: the trial's start
+);
+export const LL_START = LL_PATH[LL_PATH.length - 1]; // the Long Leap course's start (src/trials/longleap-roofs.js)

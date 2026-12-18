@@ -13,6 +13,8 @@ import { crashSignature, groupCrashes } from './groups.mjs';
 import { TRANSIENT_HARNESS_KINDS, WRONG_LANE_KINDS, normalizeKind } from './classify.mjs';
 import { nightKey } from './hygiene.mjs';
 
+// The lanes that must run MIN_LANE_MINUTES, per kind of box. A night is only asked for the ones it was given
+// (night.lanes, after adaptLanes) or lost to a fault (night.lostLanes); see requiredLanes.
 export const REQUIRED_LANES = Object.freeze({ dell: ['A', 'I'], mac: ['R', 'W'] });
 export const MIN_LANE_MINUTES = 120;
 export const PERF_RATIO = 1.25;
@@ -92,6 +94,15 @@ export function updateBaselines(baselines, perf) {
     entries[p.key] = { renderer: p.renderer, history: [...cur.history, p.p95].slice(-BASELINE_NIGHTS) };
   }
   return { version: 1, entries };
+}
+
+// An old night.json with no lanes is asked for the whole list. Lanes C and V are never required (their shares are small).
+function requiredLanes(night, kind) {
+  const all = REQUIRED_LANES[kind] ?? [];
+  const lost = new Map((night.lostLanes ?? []).map((l) => [l.lane, l.why]));
+  if (!Array.isArray(night.lanes)) return { ids: all, lost };
+  const given = new Set(night.lanes.map((l) => l.lane));
+  return { ids: all.filter((id) => given.has(id) || lost.has(id)), lost };
 }
 
 // ---- the summary -------------------------------------------------------------------------------------------
@@ -177,10 +188,12 @@ export function buildSummary({ night, runs, baselines = null, power = null }) {
   if (regress.length) { verdict = 'red'; reasons.push(`${regress.length} perf regression(s)`); }
   const left = harness.filter((h) => h.final && /gl-fallback|gl-wrong-gpu|gl-renderer|display-asleep/.test(h.kind));
   if (left.length) { verdict = worst(verdict, 'incomplete'); reasons.push(`${left.length} gl-fallback / gl-wrong-gpu / gl-renderer-* / display-asleep left after retry`); }
-  for (const id of REQUIRED_LANES[kind] ?? []) {
+  const required = requiredLanes(night, kind);
+  if (!required.ids.length) { verdict = worst(verdict, 'incomplete'); reasons.push('no hardware lane was given for this night'); }
+  for (const id of required.ids) {
     const row = lanes.get(id);
     const have = row?.minutes ?? 0;
-    if (have < MIN_LANE_MINUTES) { verdict = worst(verdict, 'incomplete'); reasons.push(`lane ${id} ran ${round(have, 0)} min, needs ${MIN_LANE_MINUTES}`); }
+    if (have < MIN_LANE_MINUTES) { verdict = worst(verdict, 'incomplete'); reasons.push(`lane ${id} ran ${round(have, 0)} min, needs ${MIN_LANE_MINUTES}${required.lost.has(id) ? ` (taken from this night: ${required.lost.get(id)})` : ''}`); }
   }
   if (night.degraded && Object.keys(night.degraded).length) { verdict = worst(verdict, 'incomplete'); reasons.push(`lane(s) ${Object.keys(night.degraded).join(', ')} lost their GPU and moved to software`); }
   if (verdict === 'green' && warn.length) verdict = 'warn';

@@ -17,7 +17,7 @@ import { animateCat } from './animator.js';
 // Reads a water state's `mode` and `shake` (src/waterstate.js); writes `sink`.
 // =============================================================================
 
-export const WATERLINE = 0.04;
+/** @import { WaterLook } from '../types/catwear.js' */ export const WATERLINE = 0.04;
 // Where the waterline sits, as a fraction up the torso's height. A cat swims
 // at 0.5 (tuned from 0.6): any deeper and a fluffy cat's floating tail, and
 // Digit's head, dip under the water.
@@ -30,16 +30,16 @@ export const RISE_RATE = 16; // coming up: a cat stepping onto a deck isn't left
 export const BOB = Object.freeze({ amp: 0.012, freq: 2.2 });
 export const SHAKE_ROLL = 0.28;
 
-const isHagrid = (cat) => cat.userData.breed === 'hagrid';
+const isHagrid = (/** @type {THREE.Object3D} */ cat) => cat.userData.breed === 'hagrid';
 
 // waterFit(cat) -> { torsoMin, torsoH }: the torso's standing extent in the
 // group's own frame (rig units), measured once the way poseMeasure does it and
 // cached on cat.userData.waterFit. It leaves the cat exactly as it found it —
 // its transform, its parent link and every part's pose — so it can be called
 // mid-frame, after animateCat, without a one-frame glitch.
-export function waterFit(cat) {
+export function waterFit(/** @type {THREE.Object3D} */ cat) {
   if (cat.userData.waterFit) return cat.userData.waterFit;
-  const saved = [];
+  const saved = /** @type {(THREE.Object3D | THREE.Vector3 | THREE.Euler)[]} */ ([]);
   cat.traverse((o) => saved.push(o, o.position.clone(), o.rotation.clone(), o.scale.clone()));
   // the neck's skin is laid per pose (neck.js): keep its points as posed too
   const under = cat.userData.parts.underside, neck = under?.userData.neck;
@@ -53,9 +53,9 @@ export function waterFit(cat) {
   cat.updateMatrixWorld(true);
   const box = torsoBox(cat.userData.parts.body); // the torso and all on it, less the neck's skin (neck.js)
   for (let i = 0; i < saved.length; i += 4) {
-    saved[i].position.copy(saved[i + 1]);
-    saved[i].rotation.copy(saved[i + 2]);
-    saved[i].scale.copy(saved[i + 3]);
+    /** @type {THREE.Object3D} */ (saved[i]).position.copy(/** @type {THREE.Vector3} */ (saved[i + 1]));
+    /** @type {THREE.Object3D} */ (saved[i]).rotation.copy(/** @type {THREE.Euler} */ (saved[i + 2]));
+    /** @type {THREE.Object3D} */ (saved[i]).scale.copy(/** @type {THREE.Vector3} */ (saved[i + 3]));
   }
   if (laid) ['position', 'normal'].forEach((k, i) => { under.geometry.attributes[k].array.set(laid[i]); under.geometry.attributes[k].needsUpdate = true; });
   cat.parent = parent;
@@ -66,7 +66,7 @@ export function waterFit(cat) {
 }
 
 // How far the group sinks for a mode: the waterline lands WATER_FIT up the torso.
-export function sinkTarget(cat, mode) {
+export function sinkTarget(/** @type {THREE.Object3D} */ cat, /** @type {string} */ mode) {
   if (mode !== 'wade' && mode !== 'swim') return 0;
   const { torsoMin, torsoH } = waterFit(cat);
   const k = WATER_FIT[isHagrid(cat) ? 'hagrid' : 'cat'][mode];
@@ -79,7 +79,7 @@ const HAGRID_RESTS = new Set(['groom', 'requestPet', 'nap']);
 
 // The pose to draw, given the land pose and the water state. Every pose not
 // named here (pounce, scared, fight poses, anything new) passes through.
-export function waterPose(pose, st, /** @type {{ hagrid?: boolean, reducedMotion?: boolean }} */ { hagrid = false, reducedMotion = false } = {}) {
+export function waterPose(/** @type {string} */ pose, /** @type {Readonly<Pick<WaterLook, 'mode' | 'shake'>>} */ st, /** @type {{ hagrid?: boolean, reducedMotion?: boolean }} */ { hagrid = false, reducedMotion = false } = {}) {
   if (st.shake > 0 && SHAKES.has(pose)) return reducedMotion ? 'follow' : 'shake';
   if (st.mode === 'dry') return pose;
   if (hagrid) return HAGRID_RESTS.has(pose) ? 'follow' : pose;
@@ -101,7 +101,7 @@ export function waterPose(pose, st, /** @type {{ hagrid?: boolean, reducedMotion
 // only a slope tilt: order 'YXZ', rotation.x = pitch and rotation.z = roll +
 // the shake's roll. With neither (every flat map) it is exactly the lines
 // before it.
-export function applyWaterLook(cat, st, t, dt, reducedMotion, baseY, amount = 1, fightTilt = /** @type {{ pitch: number, roll: number } | null} */ (null), slopeTilt = /** @type {{ pitch: number, roll: number } | null} */ (null)) {
+/** @param {THREE.Object3D} cat @param {WaterLook} st @param {number} t @param {number} dt @param {boolean} reducedMotion @param {number} baseY */ export function applyWaterLook(cat, st, t, dt, reducedMotion, baseY, amount = 1, fightTilt = /** @type {{ pitch: number, roll: number } | null} */ (null), slopeTilt = /** @type {{ pitch: number, roll: number } | null} */ (null)) {
   const target = sinkTarget(cat, st.mode);
   const rate = target > st.sink ? SINK_RATE : RISE_RATE;
   st.sink += (target - st.sink) * (1 - Math.exp(-rate * dt));
@@ -123,4 +123,4 @@ export function applyWaterLook(cat, st, t, dt, reducedMotion, baseY, amount = 1,
   }
 }
 
-const fin = (v) => (Number.isFinite(v) ? v : 0);
+const fin = (/** @type {number} */ v) => (Number.isFinite(v) ? v : 0);

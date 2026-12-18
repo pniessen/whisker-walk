@@ -4,43 +4,29 @@
 // place shows its picture card with Go. A place she cannot enter yet is visible behind a gate on its road. The LIST button is
 // every place to tap straight in. "Go" is today's own button (data-dr-place), so a pick goes through the same code.
 import { phrase } from '../clanphrases.js';
-import { animateCat } from '../cat/animator.js';
-import { walkMapModel, tripTo, tripToPoint } from './model.js';
-import { stopHtml, barHtml, cardHtml, listHtml } from './views.js';
-import { TAP_SNAP } from './graph.js';
+import { walkMapModel, tripTo } from './model.js';
+import { stopHtml, barHtml, listHtml } from './views.js';
 import { createWalker } from './walker.js';
-import { createGestures, wheelIntent, keyIntent, padCamera } from './gestures.js';
-import { stickToMove } from '../gamepadinput.js';
+import { createMapInput } from './input.js';
+import { createMapLoop } from './loop.js';
+import { createFeatureHost, tableWanted } from './features.js';
+import { createSway } from './sway.js';
 import { createWorldScene } from './scene.js';
 import { buildCat } from '../cat/model.js';
 import { CATALOG } from '../progression.js';
 import { buildDressingModel } from '../ui/dressingroom.js';
 import { thumbUrl } from './thumbs.js';
 import { themeCue } from '../music.js';
+import { note } from '../diagnostics.js';
 import './worldwalk.css';
 
-const stopOfNode = (node) => (node ? node.replace(/#gate$/, '') : null);
+/** @typedef {import('../types/save.js').State} State */
 
-/** The first standard game pad, or null. */
-function standardPad() {
-  try { return [...(globalThis.navigator?.getGamepads?.() ?? [])].find((p) => p?.connected && p.mapping === 'standard') ?? null; } catch { return null; }
-}
-
-/** The hand on the map this frame: held arrows, the pad's left stick, or a drag. The strongest wins. */
-function handPush(/** @type {Set<string>} */ held, /** @type {{ x: number, z: number, mag: number } | null} */ drag) {
-  let dx = (held.has('ArrowRight') ? 1 : 0) - (held.has('ArrowLeft') ? 1 : 0);
-  let dz = (held.has('ArrowDown') ? 1 : 0) - (held.has('ArrowUp') ? 1 : 0);
-  let mag = dx || dz ? 1 : 0;
-  if (mag) { const n = Math.hypot(dx, dz); dx /= n; dz /= n; }
-  if (drag && drag.mag > mag) ({ x: dx, z: dz, mag } = drag);
-  const pad = standardPad();
-  if (pad) { const s = stickToMove(pad.axes[0], pad.axes[1]); if (s.mag > mag) ({ x: dx, z: dz, mag } = s); }
-  return { dx, dz, mag };
-}
+const stopOfNode = (/** @type {string | null} */ node) => (node ? node.replace(/#gate$/, '') : null);
 
 /** Each place's name over the picture, where the scene shows it (its plaza, or the style's anchor); crowded ones sorted out. */
-function placeStops(/** @type {ReturnType<typeof createWorldScene>} */ scene, /** @type {ReturnType<typeof walkMapModel>['stops']} */ stops, /** @type {HTMLElement} */ stopsEl) {
-  const crowd = []; // (a style that sorts out crowded names: style.declutter, the board's)
+function placeStops(/** @type {ReturnType<typeof createWorldScene>} */ scene, /** @type {ReturnType<typeof walkMapModel>['stops']} */ stops, /** @type {HTMLElement} */ stopsEl, /** @type {(flags: import('./names.js').Flag[]) => void} */ arrange) {
+  const flags = [];
   for (const b of /** @type {NodeListOf<HTMLElement>} */ (stopsEl.querySelectorAll('[data-wwm-stop]'))) {
     const s = stops.find((x) => x.id === b.getAttribute('data-wwm-stop'));
     if (!s) continue;
@@ -48,36 +34,16 @@ function placeStops(/** @type {ReturnType<typeof createWorldScene>} */ scene, /*
     if (!p) { b.style.visibility = 'hidden'; continue; }
     b.style.visibility = 'visible';
     b.style.transform = `translate(${Math.round(p.x)}px, ${Math.round(p.y)}px) translate(-50%, -50%)`;
-    if (scene.style?.declutter) crowd.push({ el: b, s, x: p.x, y: p.y });
+    flags.push({ el: b, s, x: p.x, y: p.y });
   }
-  if (crowd.length) scene.style?.declutter?.(crowd);
+  arrange(flags);
+  scene.style?.declutter?.(flags); // (a style that sorts out crowded names: the board's)
 }
 
 /**
- * The map's own events: pointers, the wheel and the right button go through the gesture reader (gestures.js) to `apply`.
- * @param {HTMLElement} view @param {ReturnType<typeof createGestures>} gestures
- * @param {(list: import('./gestures.js').Intent[]) => void} apply @param {() => boolean} canWheel
- */
-function listenView(view, gestures, apply, canWheel) {
-  const point = (/** @type {PointerEvent} */ ev) => { const r = view.getBoundingClientRect(); return { id: ev.pointerId, x: ev.clientX - r.left, y: ev.clientY - r.top, type: ev.pointerType, button: ev.button }; };
-  const onStop = (/** @type {Event} */ ev) => !!(/** @type {Element | null} */ (ev.target))?.closest?.('[data-wwm-stop]');
-  const capture = (/** @type {PointerEvent} */ ev) => { try { view.setPointerCapture?.(ev.pointerId); } catch { /* a nicety */ } };
-  view.addEventListener('pointerdown', (ev) => {
-    if (onStop(ev) && gestures.mode === 'none') return; // a place's own button
-    const p = point(ev);
-    if (p.type === 'mouse' && p.button > 0) capture(ev);
-    apply(gestures.down(p));
-  });
-  view.addEventListener('pointermove', (ev) => { const out = gestures.move(point(ev)); if (out.some((i) => i.walk)) capture(ev); apply(out); });
-  view.addEventListener('pointerup', (ev) => { const out = gestures.up(point(ev)); apply(onStop(ev) ? out.filter((i) => !i.tap) : out); });
-  view.addEventListener('pointercancel', (ev) => apply(gestures.cancel(ev.pointerId)));
-  view.addEventListener('wheel', (ev) => { const it = canWheel() ? wheelIntent(ev) : null; if (it) { ev.preventDefault(); apply([it]); } }, { passive: false });
-  view.addEventListener('contextmenu', (ev) => ev.preventDefault()); // the right button looks around
-}
-
-/**
- * @param {{ state: any, catalog: any, getIsTouch?: () => boolean, reduced?: () => boolean, makeCat?: () => any, picture?: (id: string) => string,
- *   createScene?: typeof createWorldScene, raf?: (cb: (t: number) => void) => number, caf?: (id: number) => void, doc?: Document }} deps
+ * @param {{ state: any, catalog: any, getIsTouch?: () => boolean, reduced?: () => boolean, makeCat?: () => any, picture?: (id: string) => string, cards?: () => Promise<typeof import('./card.js')>,
+ *   buttons?: () => Promise<typeof import('./controls.js')>, createScene?: typeof createWorldScene, landmarks?: import('./scene.js').Landmarks | null, listFirst?: boolean, raf?: (cb: (t: number) => void) => number, caf?: (id: number) => void, doc?: Document,
+ *   now?: () => Date, locks?: () => string, storage?: Storage, lite?: boolean, features?: Parameters<typeof createFeatureHost>[0], sound?: (kind: string) => void }} deps
  */
 export function createWalkMap(deps) {
   const doc = deps.doc ?? document;
@@ -93,58 +59,105 @@ export function createWalkMap(deps) {
   let layers = /** @type {('card' | 'list')[]} */ ([]);
   let cardId = /** @type {string | null} */ (null);
   let listOpen = false;
-  let focusedStop = /** @type {string | null} */ (null);
+  const listFirst = !!deps.listFirst; // the list-first trial (?maplist=first): the sheet opens on the list
+  let firstShown = false;
   let wanted = /** @type {string | null} */ (null); // the place she was sent to, which the card shows when the roads end short of it
   let attached = false;
-  let rafId = 0;
-  let last = 0;
-  let lastRender = 0;
-  let dirty = true;
   let scene = /** @type {ReturnType<typeof createWorldScene> | null} */ (null);
   let sceneFailed = false;
   let ro = /** @type {ResizeObserver | null} */ (null);
-  const gestures = createGestures();
-  let looking = false; // a hand is moving the view this frame, so her walking does not pull it back yet
   let barSig = '';
-  const held = new Set(); // arrow keys held now
-  let drag = /** @type {{ x: number, z: number, mag: number } | null} */ (null); // a finger or a mouse dragging on the map: a stick
+  const lockMode = deps.locks?.(); // the ?maplocks= trial, read once for this map's life (card.js does the work)
+  let cards = /** @type {typeof import('./card.js') | null} */ (null); // the picture card and what the flags learn (card.js)
+  let fetching = false;
+  let controls = /** @type {ReturnType<typeof import('./controls.js').createMapControls> | null} */ (null); // the round buttons (controls.js)
+  let askedControls = false;
+  let disposed = false;
 
-  const walker = createWalker({ model, reduced, onArrive: (node) => { dirty = true; const id = wanted ?? stopOfNode(node); wanted = null; if (id) showCard(id); } });
+  const walker = createWalker({ model, reduced, onArrive: (node) => { loop.invalidate(); const id = wanted ? null : stopOfNode(node); wanted = null; if (id) showCard(id); } }); // (a place she was sent to has its card up already)
+  /** ?maplocks=hidden: a shut place comes into view as she nears it (asked every frame, like every extra). */
+  const nearLocks = { tick: () => lockMode === 'hidden' && !!cards?.locksMoved(stopsEl, model, walker, doc) &&(drawStops(), true) };
+  const features = createFeatureHost({ own: [createSway({ scene: () => scene, reduced: () => reduced, paced: () => !!root.hasAttribute?.('data-wwm-paced') }), nearLocks], ...deps.features });
 
   const root = doc.createElement('div');
   root.className = 'wwm';
   root.setAttribute('data-wwm', '');
   root.setAttribute('role', 'region');
   root.setAttribute('aria-label', phrase('wwm.title'));
-  root.innerHTML = '<div class="wwm-view"><div class="wwm-stops"></div></div>'
-    + '<div class="wwm-bar"></div><p class="wwm-hint"></p><div class="wwm-card-slot"></div><div class="wwm-list-slot"></div>';
+  root.innerHTML = '<div class="wwm-view"><div class="wwm-stops"></div><div class="wwm-ctl" role="group"></div></div>'
+    + '<div class="wwm-bar"></div><p class="wwm-hint"></p><p class="wwm-status" role="status" aria-live="polite" aria-atomic="true"></p><div class="wwm-card-slot"></div><div class="wwm-list-slot"></div>';
   const view = /** @type {HTMLElement} */ (root.querySelector('.wwm-view'));
   const stopsEl = /** @type {HTMLElement} */ (root.querySelector('.wwm-stops'));
   const barEl = /** @type {HTMLElement} */ (root.querySelector('.wwm-bar'));
   const hintEl = /** @type {HTMLElement} */ (root.querySelector('.wwm-hint'));
+  const statusEl = /** @type {HTMLElement} */ (root.querySelector('.wwm-status'));
   const cardSlot = /** @type {HTMLElement} */ (root.querySelector('.wwm-card-slot'));
   const listSlot = /** @type {HTMLElement} */ (root.querySelector('.wwm-list-slot'));
 
   // ---- the page's pieces (views.js draws them) ---------------------------------------------------------------------
-  function drawStops() { stopsEl.innerHTML = model.stops.map((s) => stopHtml(s)).join(''); dirty = true; positionStops(); }
-  function drawBar() { barSig = `${!!scene?.overview}|${!!scene?.cam.panned}`; barEl.innerHTML = barHtml({ listOpen, whole: !!scene?.overview, hasScene: !!scene, back: !!scene?.cam.panned }); }
+  function dressStops() { cards?.dressStops(stopsEl, model, state, catalog, lockMode, walker, scene); }
+  function drawStops() { const draw = () => { stopsEl.innerHTML = model.stops.map((s) => stopHtml(s)).join(''); dressStops(); }; if (cards) cards.keepFocus(stopsEl, doc, draw); else draw(); loop.invalidate(); positionStops(); }
+  function paintCard() { cardSlot.innerHTML = cardId && cards ? cards.cardHtml(model, state, cardId, picture) : ''; }
+  /** Announce the status of a place (open, locked, or can open) to a screen reader. */
+  function announcePlace(/** @type {string} */ id) {
+    const s = model.stops.find((x) => x.id === id);
+    if (!s) return;
+    let text = '';
+    if (!s.open && s.canOpen) text = phrase('wwm.announce.canopen', s.name, s.price ?? 0);
+    else if (!s.open) text = phrase('wwm.announce.locked', s.name);
+    else text = phrase('wwm.announce.open', s.name);
+    statusEl.textContent = text;
+  }
+  /** Fetch the card's chunk. Without it the list stands in for a card (it starts any open place). */
+  function fetchCards() {
+    if (cards || fetching) return;
+    fetching = true;
+    (deps.cards ?? (() => import('./card.js').then((m) => m.rowsReady.then(() => m))))().then(
+      (m) => { cards = m; m.keepFocus(stopsEl, doc, dressStops); paintCard(); loop.invalidate(); },
+      (err) => { console.warn('Whisker Walk: the map cards could not load', err); if (cardId) setList(true); },
+    ).finally(() => { fetching = false; });
+  }
+  /** Fetch the round buttons' chunk. Without it the map still works by hand and by key. */
+  function fetchControls() {
+    if (askedControls) return;
+    askedControls = true;
+    (deps.buttons ?? (() => import('./controls.js')))().then(
+      (m) => {
+        if (disposed) return;
+        controls = m.createMapControls({ el: /** @type {HTMLElement} */ (root.querySelector('.wwm-ctl')), getCam: () => (listOpen ? null : scene?.cam ?? null), act: (it) => input.act(it), sound: tableWanted() ? deps.sound ?? null : null }); // (a click on the Board's table only: the web map stays as it was)
+        controls.sync();
+      },
+      (err) => { askedControls = false; console.warn('Whisker Walk: the map buttons could not load', err); },
+    );
+  }
+  function drawBar() { barSig = `${!!scene?.overview}`; barEl.innerHTML = barHtml({ listOpen, whole: !!scene?.overview, hasScene: !!scene, listFirst }); controls?.sync(); }
   function drawHint() { hintEl.textContent = sceneFailed ? phrase('wwm.nopicture') : phrase(isTouch() ? 'wwm.hint.touch' : 'wwm.hint.keys'); }
   function paintLayers() {
-    cardSlot.innerHTML = cardId ? cardHtml(model, state, cardId, picture) : '';
-    listSlot.innerHTML = listOpen ? listHtml(model) : '';
+    paintCard();
+    listSlot.innerHTML = listOpen ? listHtml(model, { first: listFirst }) : '';
     root.classList.toggle('has-card', !!cardId);
     root.classList.toggle('has-list', listOpen);
     drawBar();
+    loop.invalidate(); // (the place with a card is named on the whole map)
   }
-  function showCard(id) {
+  function showCard(/** @type {string} */ id, hop = false) {
     if (!model.stops.some((s) => s.id === id)) return;
     cardId = id;
     layers = layers.filter((l) => l !== 'card');
     layers.push('card');
     paintLayers();
+    fetchCards();
+    announcePlace(id);
+    hop || cards?.focusCardIn(root); // (the chunk is asked for as the map is first shown)
   }
-  function closeCard() { if (!cardId) return false; cardId = null; layers = layers.filter((l) => l !== 'card'); paintLayers(); return true; }
-  function setList(on) {
+  function closeCard() {
+    if (!cardId) return false;
+    const back = cards?.returnFocus(root, cardId);
+    cardId = null; layers = layers.filter((l) => l !== 'card'); paintLayers();
+    back?.(); // focus does not fall to the page
+    return true;
+  }
+  function setList(/** @type {boolean} */ on) {
     if (on === listOpen) return;
     listOpen = on;
     if (on) { cardId = null; layers = layers.filter((l) => l !== 'card'); }
@@ -156,63 +169,27 @@ export function createWalkMap(deps) {
   }
 
   // ---- walking -----------------------------------------------------------------------------------------------------
-  function go(trip, place = null) {
+  function go(/** @type {ReturnType<typeof tripTo> | ReturnType<typeof import('./model.js').tripToPoint>} */ trip, place = /** @type {string | null} */ (null)) {
     if (!trip) return false;
     wanted = place;
     closeCard();
     walker.walk(trip);
-    dirty = true;
+    loop.invalidate();
     return true;
   }
-  /** Walk to a place; already standing there, show its card. */
-  function visit(id) {
+  /** Walk to a place; its card is up at once, while she goes. `hop`: a Tab or pad hop, so the focus stays on the place. */
+  function visit(/** @type {string} */ id, hop = false) {
     walker.cancel();
-    if (!go(tripTo(model, walker.pos, id), id)) showCard(id); // (no walk: she is there, or no road goes nearer)
+    go(tripTo(model, walker.pos, id), id); // (no walk: she is there, or no road goes nearer)
+    showCard(id, hop);
   }
 
   // ---- the picture --------------------------------------------------------------------------------------------------
-  function positionStops() { if (scene) placeStops(scene, model.stops, stopsEl); }
-  function applyCat() {
-    scene?.putCat(walker.x, walker.z, walker.h, walker.yaw);
-    scene?.follow(walker.x, walker.z, walker.h);
-  }
-  function steer(dt) {
-    if (listOpen) { walker.drive(0, 0, 0, dt); return; }
-    const { dx, dz, mag } = handPush(held, drag);
-    if (mag > 0 && walker.cancel()) wanted = null; // a hand on the map ends a walk she was sent on
-    const [mx, mz] = scene?.steer?.(dx, dz) ?? [dx, dz]; // (the screen's directions on the map)
-    if (walker.drive(mx, mz, mag, dt)) { if (cardId && !walker.pos.node) closeCard(); dirty = true; }
-  }
-  function frame(ts) {
-    rafId = 0;
-    if (!attached) return;
-    const dt = Math.min(0.05, last ? (ts - last) / 1000 : 0.016);
-    last = ts;
-    if (scene) {
-      steer(dt);
-      lookAround(dt);
-      walker.tick(dt);
-      applyCat();
-      const cat = scene.catObject;
-      if (cat?.userData?.parts) {
-        try { animateCat(cat, walker.moving ? 'follow' : 'requestPet', ts / 1000, walker.moving ? 4 : 0, reduced); } catch { /* a cat that cannot pose still stands */ }
-      }
-      const moved = scene.step(dt);
-      if (`${scene.overview}|${scene.cam.panned}` !== barSig) drawBar(); // the whole-map and back-to-cat buttons follow the camera
-      if (moved || walker.moving || dirty) positionStops();
-      const idle = !walker.moving && !moved && !dirty;
-      if (!idle || ts - lastRender > (reduced ? 1000 : 66)) { scene.render(ts / 1000); lastRender = ts; }
-      dirty = false;
-    }
-    rafId = raf(frame);
-  }
-  function startLoop() { if (!rafId && attached) { last = 0; rafId = raf(frame); } }
-  function stopLoop() { if (rafId) caf(rafId); rafId = 0; }
-
+  function positionStops() { if (scene) { const at = scene; placeStops(at, model.stops, stopsEl, (flags) => cards?.arrange(flags, at, walker, stopsEl)); features.placed(at.project); } }
   function makeScene() {
     if (scene || sceneFailed) return;
     try {
-      scene = (deps.createScene ?? createWorldScene)({ reduced });
+      scene = (deps.createScene ?? createWorldScene)({ reduced, landmarks: deps.landmarks });
       view.prepend(scene.canvas);
       scene.canvas.className = 'wwm-canvas';
       if (scene.style?.className) root.classList.add(scene.style.className);
@@ -220,8 +197,9 @@ export function createWalkMap(deps) {
       scene.setModel(model);
       const cat = deps.makeCat?.() ?? null;
       if (cat) scene.setCat(cat);
+      cat?.userData?.markReady?.then(() => loop.invalidate(), () => {}); // (a scar mark arrives later)
       resize();
-      applyCat();
+      loop.applyCat();
       scene.camera.updateMatrixWorld();
     } catch (err) {
       console.warn('Whisker Walk: the world map picture could not start', err);
@@ -230,6 +208,7 @@ export function createWalkMap(deps) {
   }
   function loseScene() {
     sceneFailed = true;
+    features.dispose(); // (they stand on the picture)
     try { scene?.dispose(); } catch { /* gone */ }
     scene?.canvas?.remove?.();
     scene = null;
@@ -242,38 +221,26 @@ export function createWalkMap(deps) {
     const r = view.getBoundingClientRect();
     if (r.width < 2 || r.height < 2) return;
     scene.resize(r.width, r.height);
-    applyCat();
-    dirty = true;
+    loop.applyCat();
+    loop.invalidate();
     positionStops();
   }
+  /** What the map's extras are given (features.js), once the first picture is up. */
+  function startFeatures() {
+    if (!scene?.api) return;
+    const storage = /** @type {Storage} */ (deps.storage ?? localStorage);
+    features.start({ scene: scene.api, root, view, stopsEl, getModel: () => model, getState: () => state, reduced: () => reduced, now: deps.now ?? (() => new Date()), lite: !!deps.lite, storage, visit, showCard, redraw: () => loop.invalidate(), sound: deps.sound });
+  }
 
-  // ---- input --------------------------------------------------------------------------------------------------------
-  /** Carry out what a hand means (gestures.js): walk her, tap to travel, or move the camera. */
-  function apply(/** @type {import('./gestures.js').Intent[]} */ list) {
-    for (const it of list) {
-      if (it.stop) walker.cancel(); // any input stops her
-      if ('walk' in it) drag = it.walk ?? null;
-      if (it.tap && scene) {
-        const hit = scene.tap?.(it.tap.x, it.tap.y); // the style's own (a die rolls; a token is its place)
-        if (hit) { if (hit !== 'dice') visit(hit); dirty = true; continue; }
-        const g = scene.pick(it.tap.x, it.tap.y);
-        if (g) go(tripToPoint(model, walker.pos, g.x, g.z, TAP_SNAP));
-      }
-      if (!scene || listOpen) continue;
-      if (it.pan) scene.cam.panPx(it.pan.dx, it.pan.dy, view.clientHeight || 1);
-      if (it.zoom) scene.cam.zoomBy(it.zoom, !it.smooth);
-      if (it.tilt) scene.cam.tiltBy(it.tilt, !it.smooth);
-      dirty = true;
-    }
-  }
-  /** The pad's camera (right stick, triggers, shoulders), and her walking pulling the view back to her. */
-  function lookAround(dt) {
-    const cam = listOpen || !scene ? null : padCamera(standardPad(), dt);
-    if (cam) apply([{ ...(cam.pan ? { pan: cam.pan } : {}), zoom: cam.zoom, tilt: cam.tilt }]);
-    looking = !!cam?.pan || ['mouse', 'pinch', 'tilt'].includes(gestures.mode);
-    if (scene && walker.moving && !looking && (scene.cam.pan.x || scene.cam.pan.z)) scene.cam.backToCat();
-  }
-  listenView(view, gestures, apply, () => !!scene && !listOpen);
+  // ---- the frame and the hands (loop.js, input.js) ------------------------------------------------------------------
+  const input = createMapInput({
+    root, view, doc, walker, getScene: () => scene, getModel: () => model, attached: () => attached, listOpen: () => listOpen,
+    cardOpen: () => !!cardId, closeCard, forget: () => { wanted = null; }, go: (trip) => go(trip), visit, intents: (list) => features.intents(list), redraw: () => loop.invalidate(),
+  });
+  const loop = createMapLoop({
+    raf, caf, walker, features, getScene: () => scene, reduced: () => reduced, hand: input.frame, positionStops,
+    drawBar, barStale: () => `${!!scene?.overview}` !== barSig, sync: () => controls?.sync(),onFirstRender: startFeatures,
+  });
   root.addEventListener('click', (ev) => {
     const t = /** @type {Element | null} */ (ev.target)?.closest?.('button');
     if (!t) return;
@@ -281,41 +248,9 @@ export function createWalkMap(deps) {
     if (t.hasAttribute('data-wwm-close')) { closeCard(); return; }
     if (t.hasAttribute('data-wwm-list')) { setList(!listOpen); return; }
     if (t.hasAttribute('data-wwm-list-close')) { setList(false); return; }
-    if (t.hasAttribute('data-wwm-back')) { scene?.cam.backToCat(); dirty = true; return; }
-    if (t.hasAttribute('data-wwm-whole')) { closeCard(); scene?.setOverview(!scene.overview); scene?.follow(walker.x, walker.z, walker.h); drawBar(); dirty = true; return; }
-    if (t.hasAttribute('data-wwm-show')) { const id = /** @type {string} */ (t.getAttribute('data-wwm-show')); setList(false); visit(id); showCard(id); }
+    if (t.hasAttribute('data-wwm-whole')) { closeCard(); scene?.setOverview(!scene.overview); scene?.follow(walker.x, walker.z, walker.h); drawBar(); loop.invalidate(); return; }
+    if (t.hasAttribute('data-wwm-show')) { const id = /** @type {string} */ (t.getAttribute('data-wwm-show')); setList(false); visit(id); }
   });
-  // the pad's hop (or a keyboard Tab) to a place walks her there
-  root.addEventListener('focusin', (ev) => {
-    const t = /** @type {Element | null} */ (ev.target)?.closest?.('[data-wwm-stop]');
-    if (!t) return;
-    focusedStop = t.getAttribute('data-wwm-stop');
-    const padded = doc.body?.classList?.contains('pad-focus');
-    let visible = false;
-    try { visible = !!t.matches(':focus-visible'); } catch { /* old engine */ }
-    if (padded || visible) visit(/** @type {string} */ (focusedStop));
-  });
-  const ARROWS = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
-  const keyOk = (/** @type {KeyboardEvent} */ ev, any = false) => {
-    if (!attached || !scene || ev.altKey || ev.ctrlKey || ev.metaKey || !(any || Object.hasOwn(ARROWS, ev.key))) return false;
-    const tag = /** @type {Element | null} */ (ev.target)?.tagName?.toLowerCase();
-    return !(tag === 'input' || tag === 'textarea' || tag === 'select' || listOpen);
-  };
-  // the arrows are held: she walks while they are down (the frame reads the set), and stops where she is when they are let go
-  const onKey = (/** @type {KeyboardEvent} */ ev) => {
-    const zoom = keyIntent(ev.key); // + or = in, - out
-    if (zoom && keyOk(ev, true)) { ev.preventDefault(); apply([zoom]); return; }
-    if (!keyOk(ev)) return;
-    ev.preventDefault();
-    if (!held.has(ev.key)) { walker.cancel(); wanted = null; }
-    held.add(ev.key);
-  };
-  const onKeyUp = (/** @type {KeyboardEvent} */ ev) => { held.delete(ev.key); };
-  const onBlur = () => { held.clear(); drag = null; gestures.reset(); };
-  doc.addEventListener('keydown', onKey);
-  doc.addEventListener('keyup', onKeyUp);
-  globalThis.addEventListener?.('blur', onBlur);
-
   // ---- the controller ----------------------------------------------------------------------------------------------
   const api = {
     root,
@@ -329,21 +264,24 @@ export function createWalkMap(deps) {
       attached = true;
       reduced = reducedNow(); scene?.cam.setReduced(reduced);
       drawHint();
+      fetchCards();
+      fetchControls();
       if (!stopsEl.childElementCount) drawStops();
       makeScene();
-      if (!scene && !sceneFailed) { /* no size yet */ }
       paintLayers();
+      if (listFirst && !firstShown) { firstShown = true; setList(true); }
       resize();
       if (!ro && typeof ResizeObserver !== 'undefined') { ro = new ResizeObserver(() => resize()); ro.observe(view); }
-      if (focusedStop) {
-        try { /** @type {HTMLElement | null} */ (stopsEl.querySelector(`[data-wwm-stop="${CSS.escape(focusedStop)}"]`))?.focus?.({ preventScroll: true }); } catch { /* nicety */ }
+      if (input.focused) {
+        try { /** @type {HTMLElement | null} */ (stopsEl.querySelector(`[data-wwm-stop="${CSS.escape(input.focused)}"]`))?.focus?.({ preventScroll: true }); } catch { /* nicety */ }
       }
-      startLoop();
+      features.attach();
+      loop.start();
     },
     /** The sheet was drawn over: stop drawing, keep everything. */
-    detach() { attached = false; held.clear(); drag = null; gestures.reset(); stopLoop(); },
+    detach() { attached = false; controls?.release();input.release(); loop.stop(); features.detach(); },
     /** The save changed (a gate opened, paws were spent): draw it again, the cat where she was. */
-    update(next) {
+    update(/** @type {State} */ next) {
       state = next;
       model = walkMapModel(state, catalog, { touch: isTouch() });
       walker.setModel(model);
@@ -351,7 +289,8 @@ export function createWalkMap(deps) {
       drawStops();
       if (cardId && !model.stops.some((s) => s.id === cardId)) cardId = null;
       paintLayers();
-      dirty = true;
+      features.update(model, state);
+      loop.invalidate();
     },
     /** Layers over the map (a card, the list), for the sheet's back button. */
     depth() { return layers.length; },
@@ -363,11 +302,12 @@ export function createWalkMap(deps) {
     },
     visit,
     dispose() {
-      attached = false; stopLoop();
-      doc.removeEventListener('keydown', onKey);
-      doc.removeEventListener('keyup', onKeyUp);
-      globalThis.removeEventListener?.('blur', onBlur);
+      attached = false; loop.stop();
+      disposed = true;
+      controls?.dispose();
+      input.dispose();
       ro?.disconnect(); ro = null;
+      features.dispose();
       try { scene?.dispose(); } catch { /* gone */ }
       scene = null;
       root.remove();
@@ -377,7 +317,7 @@ export function createWalkMap(deps) {
 }
 
 /** The cat on the map: the one she is walking as, built as the dressing room builds her. */
-export function heroCat(state, catalog) {
+export function heroCat(/** @type {State} */ state, /** @type {typeof CATALOG} */ catalog) {
   const m = buildDressingModel(state, catalog, {});
   return buildCat(m.hero.breed, Object.fromEntries(m.slots.map((x) => [x.slot, x.itemId])), m.hero.look ? { look: m.hero.look } : undefined);
 }
@@ -386,27 +326,37 @@ export function heroCat(state, catalog) {
  * The keeper for the life of the Change place sheet: the home screen draws its page again on every change, which drops the
  * frame the map stands in. The map is kept and put into the fresh frame (mount), and let go when the sheet is left (drop).
  * @param {{ root: ParentNode, getState: () => unknown, getIsTouch: () => boolean, reduced: () => boolean, live: () => boolean,
- *   style?: () => string, sound?: (kind: string) => void }} o the map's style ('board': board-game, else today's) and a sound to play
+ *   style?: () => string, locks?: () => string, listFirst?: () => boolean, sound?: (kind: string) => void, storage?: Storage, lite?: boolean }} o the map's style ('board': board-game, else today's), how it shows shut places (?maplocks=) and a sound to play
  */
-export function createDoor({ root, getState, getIsTouch, reduced, live, style, sound }) {
+export function createDoor({ root, getState, getIsTouch, reduced, live, style, locks, listFirst, sound, storage, lite }) {
   /** @type {ReturnType<typeof createWalkMap> | null} */
   let map = null;
   let loading = false;
+  let madeBoard = false; // the Settings choice the kept map was made for (a failed Board download keeps its plain map)
   const host = () => root.querySelector('[data-wwm-host]');
   return {
     mount() {
       const h = host();
       if (!h) return;
-      themeCue('quiet'); if (map) { map.update(getState()); map.attach(h); return; }
+      const want = style?.() === 'board';
+      themeCue('quiet');
+      if (map && madeBoard !== want) { map.dispose(); map = null; } // the Settings choice changed while the map was kept: make it again
+      if (map) { map.update(/** @type {State} */ (getState())); map.attach(h); return; }
       if (loading) return;
-      const make = (/** @type {typeof createWorldScene | undefined} */ createScene) => {
+      const make = (/** @type {import('./scene.js').Landmarks | null} */ landmarks, /** @type {typeof createWorldScene | undefined} */ createScene) => {
         loading = false; const at = host();
         if (map || !at) return;
-        map = createWalkMap({ state: getState(), catalog: CATALOG, getIsTouch, reduced, makeCat: () => heroCat(getState(), CATALOG), picture: thumbUrl, createScene });
+        madeBoard = want;
+        map = createWalkMap({ state: getState(), catalog: CATALOG, getIsTouch, reduced, makeCat: () => heroCat(/** @type {State} */ (getState()), CATALOG), picture: thumbUrl, createScene, landmarks, locks, listFirst: !!listFirst?.(), storage, lite, sound });
         map.attach(at);
       };
-      // the board-game style is its own lazy chunk, fetched only when it is chosen (a failed fetch: today's look)
-      if (style?.() === 'board') { loading = true; import('./boardstyle.js').then((m) => make(m.boardScene(sound)), () => make(undefined)); } else make(undefined);
+      // The places' miniatures are their own lazy chunk, waited for so the first picture has them (a failed fetch: bare plazas).
+      // The board-game style is another, fetched only when it is chosen (a failed fetch: today's look, and logged).
+      loading = true;
+      Promise.all([
+        import('./places.js').then((m) => m.drawLandmark, (err) => { console.warn('Whisker Walk: the map miniatures could not load', err); return null; }),
+        want ? import('./boardstyle.js').then((m) => m.boardScene(sound), (err) => { note('ui', err); return undefined; }) : undefined,
+      ]).then(([landmarks, createScene]) => make(landmarks, createScene));
     },
     /** The page is being drawn over: keep the map for the new frame, or (the sheet was left) let it go. */
     drop(/** @type {boolean} */ keep) { if (!map) return; if (!keep) themeCue('menu'); if (keep) map.detach(); else { map.dispose(); map = null; } },

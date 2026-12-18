@@ -1,12 +1,24 @@
-import { describe, it, expect, afterEach } from 'vitest';
+import { describe, it, expect, afterEach, vi } from 'vitest';
 import { createSettings } from '../src/settings.js';
 import { coopMode, coopWanted } from '../src/coopseam.js';
 import { memoryStorage } from './helpers/storage.js';
 import { rig, pad, set, joined, find, reset, PAD_BUTTONS } from './helpers/couchrig.js';
-import { readSource } from './helpers/readsrc.js';
+import { createSettingsAdvanced } from '../src/ui/settingsadvanced.js';
+import { createSettingsClicks } from '../src/ui/homesettingsclick.js';
 
 afterEach(reset);
 const A = PAD_BUTTONS.A;
+
+// The Advanced settings card as drawn, and its real click and change handlers.
+function advancedHtml(settings) {
+  return createSettingsAdvanced({ render() {} }).html({ s: settings.all(), tvOn: false, touch: false, familyWords: '', codeDoor: false, replayNote: false, tail: '', maker: { s: settings.all() } });
+}
+function settingsPage() {
+  const settings = createSettings(memoryStorage());
+  const changed = vi.fn();
+  const handlers = createSettingsClicks({ settings, onSettingsChange: changed, S: {}, settingsAdv: { owns: () => false }, render() {} });
+  return { settings, changed, handlers };
+}
 
 describe('Two-player couch mode: the Settings switch and the URL', () => {
   it('is off by default and persists On and Off per device (never in the save)', () => {
@@ -30,10 +42,15 @@ describe('Two-player couch mode: the Settings switch and the URL', () => {
     expect(createSettings(st).get('splitScreen')).toBe(false);
     st.setItem('whisker-walk-settings', JSON.stringify({ splitScreen: 'no' }));
     expect(createSettings(st).get('splitScreen')).toBe(true);
-    const src = readSource('src/ui/homebase.js');
-    expect(readSource('src/ui/settingsadvanced.js')).toContain("settingsSwitchHtml('set-split', s.splitScreen !== false,");
-    expect(src).toContain("settings.set('splitScreen', e.target.checked)");
-    expect(readSource('src/main.js')).toContain("splitMode(location.search, couchOn() && settings.get('splitScreen') !== false)");
+  });
+
+  it('the Split screen switch is drawn from the setting, and a tap saves it', async () => {
+    const { settings, changed, handlers } = settingsPage();
+    expect(advancedHtml(settings)).toMatch(/id="set-split"[^>]*checked/);
+    await handlers.clickSettings({ target: { id: 'set-split', checked: false } });
+    expect(settings.get('splitScreen')).toBe(false);
+    expect(changed).toHaveBeenCalledTimes(1);
+    expect(advancedHtml(settings)).not.toMatch(/id="set-split"[^>]*checked/);
   });
 
   it('?coop=1 turns it on and ?coop=0 turns it off for one page load, over the saved switch', () => {
@@ -45,11 +62,16 @@ describe('Two-player couch mode: the Settings switch and the URL', () => {
     expect(coopWanted('?coop=1')).toBe(true); // the old reading is unchanged
   });
 
-  it('the Settings row is a select with Off and On, wired to couchMode', async () => {
-    const { readFileSync } = await import('node:fs');
-    const src = readSource('src/ui/homebase.js');
-    expect(readSource('src/ui/settingsadvanced.js')).toContain('Two-player couch mode');
-    expect(src).toContain("settings.set('couchMode', e.target.value === 'On')");
+  it('the Settings row is a select with Off and On, wired to couchMode', () => {
+    const { settings, changed, handlers } = settingsPage();
+    const row = () => /Two-player couch mode<\/span>\s*<select id="set-couch">(.*?)<\/select>/.exec(advancedHtml(settings))?.[1];
+    expect(row()).toBe('<option>Off</option><option>On</option>');
+    handlers.onChange({ target: { id: 'set-couch', value: 'On' } });
+    expect(settings.get('couchMode')).toBe(true);
+    expect(row()).toBe('<option>Off</option><option selected>On</option>');
+    handlers.onChange({ target: { id: 'set-couch', value: 'Off' } });
+    expect(settings.get('couchMode')).toBe(false);
+    expect(changed).toHaveBeenCalledTimes(2);
   });
 });
 

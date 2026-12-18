@@ -19,7 +19,7 @@
 // Gathering's own cats are the one exception, and only on this walk: they are
 // stood on the island's dry land by gatheringGround below, which says yes on
 // the island only when the birthday is open, and never on the lake.
-import * as THREE from 'three';
+import * as THREE from 'three'; import { deco, decoHex } from '../cues.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { buildCat } from '../cat/model.js';
 import { animateCat } from '../cat/animator.js';
@@ -36,13 +36,13 @@ import { withLocalUuids } from './localuuids.js';
 import { mulberry32, seedFromCode } from '../rng.js'; import { themeCue } from '../music.js';
 
 const K = RANK_KEYS;
-const freeze = (o) => Object.freeze(o);
+const freeze = /** @type {<T>(o: T) => Readonly<T>} */ ((o) => Object.freeze(o));
 
 // ---- the plan: pure numbers ----------------------------------------------------
 
 // The great rock: the Watch Rock's flat top (island.js), where the leader sits.
 export function gatheringRock() {
-  const p = ISLAND_PERCHES.find((q) => q.label === 'watch rock');
+  const p = ISLAND_PERCHES.find((/** @type {{ label?: string }} */ q) => q.label === 'watch rock');
   return freeze({ x: p.x, z: p.z, y: p.y });
 }
 
@@ -62,7 +62,7 @@ export const CAKE = freeze({
   candleH: 0.2,
   ringR: 0.22,     // the candles' ring on the top tier
 });
-export const CAKE_TOP = CAKE.plate.h + CAKE.tiers.reduce((s, t) => s + t.h, 0);
+export const CAKE_TOP = CAKE.plate.h + CAKE.tiers.reduce((/** @type {number} */ s, /** @type {{ h: number }} */ t) => s + t.h, 0);
 
 // How the cake is placed: tried at these distances from the rock's centre and
 // turns off the line to the island's centre, first fit wins. It must stand
@@ -89,9 +89,9 @@ export const CAKE_REACH = 1.15; // metres past the cake's edge
 // Where a Gathering cat may stand. Off the birthday (open false): exactly the
 // Pines' rule for every cat, the keep-out (no island, no bridge, no lake).
 // On it: the island's dry land and the bridge deck as well, never the lake.
-export function gatheringGround(area, open) {
+export function gatheringGround(/** @type {Parameters<typeof isWalkableAt>[0]} */ area, /** @type {boolean} */ open) {
   const ko = { ...area, keepOut: ISLAND_KEEP_OUT };
-  return (x, z) => {
+  return (/** @type {number} */ x, /** @type {number} */ z) => {
     if (!isWalkableAt(area, x, z)) return false;
     if (open) {
       const onLand = Math.hypot(x - ISLAND_LAND.x, z - ISLAND_LAND.z) <= ISLAND_LAND.r;
@@ -107,11 +107,11 @@ export function gatheringGround(area, open) {
 // deputy, the leader being on the rock), then its first warrior and its first
 // apprentice. Front-row cats first: every clan's leader, then the warriors,
 // then the apprentices.
-export function gatheringCast(speaker, perClan = PER_CLAN) {
-  const rounds = [];
+export function gatheringCast(/** @type {{ id?: string, clan?: string } | null | undefined} */ speaker, perClan = PER_CLAN) {
+  /** @type {import('../types/clancast.js').CastMember[][]} */ const rounds = [];
   for (const clan of pickableClans()) {
     const cast = castFor(clan);
-    const first = (rank) => cast.find((m) => m.rank === rank && m !== speaker && m.id !== speaker?.id);
+    const first = (/** @type {string} */ rank) => cast.find((/** @type {import('../types/clancast.js').CastMember} */ m) => m.rank === rank && m !== speaker && m.id !== speaker?.id);
     const head = speaker && speaker.clan === clan ? first(K.deputy) : first(K.leader);
     const picks = [head, first(K.warrior), first(K.apprentice)].filter(Boolean).slice(0, perClan);
     picks.forEach((m, i) => { (rounds[i] ??= []).push(m); });
@@ -119,7 +119,7 @@ export function gatheringCast(speaker, perClan = PER_CLAN) {
   return rounds.flat();
 }
 
-const edgeGap = (p, c) => Math.hypot(p.x - c.x, p.z - c.z) - c.r;
+const edgeGap = (/** @type {{ x: number, z: number }} */ p, /** @type {{ x: number, z: number, r: number }} */ c) => Math.hypot(p.x - c.x, p.z - c.z) - c.r;
 
 /**
  * planGathering(area, { speaker, perClan }) -> { rock, cake, seats, cats, speaker }
@@ -129,18 +129,18 @@ const edgeGap = (p, c) => Math.hypot(p.x - c.x, p.z - c.z) - c.r;
  *   cats   the cast members, seats[i] being cats[i]'s
  * Pure over the built Pines area (its colliders, waters and bounds).
  */
-export function planGathering(area, { speaker = null, perClan = PER_CLAN } = /** @type {any} */ ({})) {
+export function planGathering(/** @type {Parameters<typeof isWalkableAt>[0]} */ area, { speaker = null, perClan = PER_CLAN } = /** @type {any} */ ({})) {
   const rock = gatheringRock();
-  const colliders = area?.colliders ?? [];
+  const colliders = /** @type {{ x: number, z: number, r: number }[]} */ (area?.colliders ?? []);
   const ground = gatheringGround(area, true);
   const toCentre = Math.atan2(ISLAND_LAND.z - rock.z, ISLAND_LAND.x - rock.x);
-  const inland = (p, d) => Math.hypot(p.x - ISLAND_LAND.x, p.z - ISLAND_LAND.z) <= ISLAND_LAND.r - d;
-  let cake = null;
+  const inland = (/** @type {{ x: number, z: number }} */ p, /** @type {number} */ d) => Math.hypot(p.x - ISLAND_LAND.x, p.z - ISLAND_LAND.z) <= ISLAND_LAND.r - d;
+  let cake = /** @type {{ x: number, z: number, r: number } | null} */ (null);
   for (const d of CAKE_D) {
     for (const t of CAKE_TURNS) {
       const p = { x: rock.x + Math.cos(toCentre + t) * d, z: rock.z + Math.sin(toCentre + t) * d, r: CAKE.r };
       if (!inland(p, CAKE.r + SHORE_IN)) continue;
-      if (colliders.some((c) => edgeGap(p, c) - CAKE.r < CAKE_GAP)) continue;
+      if (colliders.some((/** @type {{ x: number, z: number, r: number }} */ c) => edgeGap(p, c) - CAKE.r < CAKE_GAP)) continue;
       let dry = ground(p.x, p.z);
       for (let k = 0; dry && k < 12; k++) {
         const a = (k / 12) * Math.PI * 2;
@@ -154,7 +154,7 @@ export function planGathering(area, { speaker = null, perClan = PER_CLAN } = /**
   const withCake = { ...area, colliders: [...colliders, cake] };
   const solid = gatheringGround(withCake, true);
   const cats = gatheringCast(speaker, perClan);
-  const seats = [];
+  /** @type {{ x: number, z: number }[]} */ const seats = [];
   for (const R of ROWS) {
     const step = SEAT_GAP / R;
     for (let k = 0; ; k++) {
@@ -171,13 +171,13 @@ export function planGathering(area, { speaker = null, perClan = PER_CLAN } = /**
     }
   }
   const n = Math.min(seats.length, cats.length);
-  return freeze({ rock, cake, seats: freeze(seats.slice(0, n).map(freeze)), cats: freeze(cats.slice(0, n)), speaker });
+  return freeze({ rock, cake, seats: freeze(seats.slice(0, n).map(freeze)), cats: /** @type {import('../types/clancast.js').CastMember[]} */ (freeze(cats.slice(0, n))), speaker });
 }
-const round = (v) => Math.round(v * 1000) / 1000;
+const round = (/** @type {number} */ v) => Math.round(v * 1000) / 1000;
 
 // ---- the cake ------------------------------------------------------------------
 
-function coloured(g, hex) {
+function coloured(/** @type {THREE.BufferGeometry} */ g, /** @type {number} */ hex) {
   const c = new THREE.Color(hex);
   const n = g.attributes.position.count;
   const col = new Float32Array(n * 3);
@@ -191,8 +191,8 @@ const FROSTING = 0xffffff;
 // The cake's body (one mesh) and its flames (one mesh, flame i drawn from
 // i * perFlame indices: a draw range of k flames shows the first k lit).
 export function buildCake() {
-  const parts = [];
-  const add = (g, hex, y, x = 0, z = 0) => { g.translate(x, y, z); parts.push(coloured(g, hex)); };
+  /** @type {THREE.BufferGeometry[]} */ const parts = [];
+  const add = (/** @type {THREE.BufferGeometry} */ g, /** @type {number} */ hex, /** @type {number} */ y, x = 0, z = 0) => { g.translate(x, y, z); parts.push(coloured(g, hex)); };
   add(new THREE.CylinderGeometry(CAKE.plate.r, CAKE.plate.r * 0.94, CAKE.plate.h, 28), 0xe8e4dc, CAKE.plate.h / 2);
   let y = CAKE.plate.h;
   for (const [i, t] of CAKE.tiers.entries()) {
@@ -247,7 +247,7 @@ export function buildCake() {
   const group = new THREE.Group();
   group.name = 'bday-cake-group';
   group.add(body, flame);
-  const setLit = (k) => flameGeo.setDrawRange(0, Math.max(0, Math.min(CAKE.candles, k)) * perFlame);
+  const setLit = (/** @type {number} */ k) => flameGeo.setDrawRange(0, Math.max(0, Math.min(CAKE.candles, k)) * perFlame);
   setLit(CAKE.candles);
   return { group, body, flame, setLit, top };
 }
@@ -260,7 +260,7 @@ const BUBBLE_FONT = 38;
 const BUBBLE_LINE = 46;
 const BIG_BUBBLE_W = 4.0;        // metres, the announcement's width
 const BIG_BUBBLE_LIFT = 0.6;     // metres from the leader's feet to the sign's middle
-export function wrapLines(text, measure, maxW = BUBBLE_W - 70, maxLines = 3) {
+export function wrapLines(/** @type {string} */ text, /** @type {(s: string) => number} */ measure, maxW = BUBBLE_W - 70, maxLines = 3) {
   const out = [];
   let cur = '';
   for (const w of String(text).split(/\s+/).filter(Boolean)) {
@@ -270,13 +270,13 @@ export function wrapLines(text, measure, maxW = BUBBLE_W - 70, maxLines = 3) {
   if (cur) out.push(cur);
   return out;
 }
-function makeBubble(text, /** @type {{ big?: boolean }} */ { big = false } = {}) {
+function makeBubble(/** @type {string} */ text, /** @type {{ big?: boolean }} */ { big = false } = {}) {
   if (typeof document === 'undefined') return null;
   const canvas = document.createElement('canvas');
   const ctx = canvas.getContext('2d');
   if (!ctx) return null;
   ctx.font = `bold ${BUBBLE_FONT}px Avenir, sans-serif`;
-  const measure = (s) => (typeof ctx.measureText === 'function' ? ctx.measureText(s).width || 0 : s.length * 20);
+  const measure = (/** @type {string} */ s) => (typeof ctx.measureText === 'function' ? ctx.measureText(s).width || 0 : s.length * 20);
   const lines = wrapLines(text, measure);
   const H = 24 + lines.length * BUBBLE_LINE + 30;
   canvas.width = BUBBLE_W;
@@ -363,10 +363,12 @@ void main() {
 // Pure, from the salted stream alone. Bursts are over the lake east and
 // north-east of the island, 4.2-6.6 m up, so from the ring they rise behind the
 // Watch Rock. The lanterns rise from the ring round the cake.
+/** @typedef {{ at: number, x: number, y: number, z: number, colour: number, colour2: number }} Burst */ /** @typedef {{ x: number, z: number, at: number, sway: number }} Lantern */
 export function planShow(reducedMotion = false) {
   const S = reducedMotion ? SHOW_SOFT : SHOW;
   const rnd = mulberry32((seedFromCode('bday-island-show') ^ FIREWORK_SALT) >>> 0);
   const bursts = [];
+  const colours = SPARK_COLOURS.map(decoHex);
   for (let i = 0; i < S.bursts; i++) {
     const a = -0.35 + rnd() * 0.8;       // east, either side of the Watch Rock
     const d = ISLAND_LAND.r + 4 + rnd() * 5;
@@ -375,8 +377,8 @@ export function planShow(reducedMotion = false) {
       x: round(ISLAND_LAND.x + Math.cos(a) * d),
       y: round(4.2 + rnd() * 2.4),
       z: round(ISLAND_LAND.z + Math.sin(a) * d),
-      colour: SPARK_COLOURS[Math.floor(rnd() * SPARK_COLOURS.length)],
-      colour2: SPARK_COLOURS[Math.floor(rnd() * SPARK_COLOURS.length)],
+      colour: colours[Math.floor(rnd() * colours.length)],
+      colour2: colours[Math.floor(rnd() * colours.length)],
     }));
   }
   const lanterns = [];
@@ -389,7 +391,7 @@ export function planShow(reducedMotion = false) {
   return { bursts: freeze(bursts), lanterns: freeze(lanterns), S };
 }
 
-function createShow(scene, { reducedMotion = false, boom = () => {}, groundY = () => 0, pixelRatio = 1 } = /** @type {any} */ ({})) {
+function createShow(/** @type {THREE.Scene} */ scene, { reducedMotion = false, boom = () => {}, groundY = () => 0, pixelRatio = 1 } = /** @type {any} */ ({})) {
   const { bursts, lanterns, S } = planShow(reducedMotion);
   const rnd = mulberry32((seedFromCode('bday-island-sparks') ^ FIREWORK_SALT) >>> 0);
   const per = S.sparks + 1; // the rocket, then its sparks
@@ -400,7 +402,7 @@ function createShow(scene, { reducedMotion = false, boom = () => {}, groundY = (
   const alpha = new Float32Array(n);
   const vel = new Float32Array(n * 3);
   const c = new THREE.Color();
-  bursts.forEach((b, i) => {
+  bursts.forEach((/** @type {Burst} */ b, /** @type {number} */ i) => {
     for (let k = 0; k < S.sparks; k++) {
       // an even ball of directions (golden spiral), a little jitter
       const t = (k + 0.5) / S.sparks;
@@ -414,7 +416,7 @@ function createShow(scene, { reducedMotion = false, boom = () => {}, groundY = (
       c.set(k % 3 === 0 ? b.colour2 : b.colour);
       col.set([c.r, c.g, c.b], j * 3);
     }
-    c.set(0xfff2c0);
+    c.set(deco(0xfff2c0, 0xffffff));
     col.set([c.r, c.g, c.b], i * per * 3);
   });
   const geo = new THREE.BufferGeometry();
@@ -466,10 +468,10 @@ function createShow(scene, { reducedMotion = false, boom = () => {}, groundY = (
   let clock = 0;
   let boomed = 0;
   let done = false;
-  const sparkEnd = Math.max(...bursts.map((b) => b.at)) + S.rocket + S.life + 0.2;
-  const lampEnd = Math.max(...lanterns.map((l) => l.at), 0) + S.lanternFade + 1.5;
-  const showLamps = (t) => {
-    lanterns.forEach((l, i) => {
+  const sparkEnd = Math.max(...bursts.map((/** @type {Burst} */ b) => b.at)) + S.rocket + S.life + 0.2;
+  const lampEnd = Math.max(...lanterns.map((/** @type {Lantern} */ l) => l.at), 0) + S.lanternFade + 1.5;
+  const showLamps = (/** @type {number} */ t) => {
+    lanterns.forEach((/** @type {Lantern} */ l, /** @type {number} */ i) => {
       const u = t - l.at;
       const up = u <= 0 ? 0 : u * S.lanternRise;
       const fade = u < S.lanternFade ? 1 : Math.max(0, 1 - (u - S.lanternFade));
@@ -488,10 +490,10 @@ function createShow(scene, { reducedMotion = false, boom = () => {}, groundY = (
     get lanterns() { return lanterns.length; },
     get sparks() { return bursts.length * S.sparks; },
     get done() { return done; },
-    update(dt) {
+    update(/** @type {number} */ dt) {
       if (done) return;
       clock += Number.isFinite(dt) && dt > 0 ? dt : 0;
-      bursts.forEach((b, i) => {
+      bursts.forEach((/** @type {Burst} */ b, /** @type {number} */ i) => {
         const r = i * per;
         const u = clock - b.at;
         // the rocket climbs from the water to the burst
@@ -553,30 +555,32 @@ const CONFETTI = [0xe05a7a, 0xf2c14e, 0x5aa0e8, 0x7cc57a, 0xb48be0, 0xffffff];
 const CHEER_SPEAKERS = [0, 3, 6];
 const AFTER_POSES = ['requestPet', 'groom', 'requestPet', 'nap'];
 
-const yawToward = (x, z, tx, tz) => Math.atan2(tx - x, tz - z) + Math.PI;
+const yawToward = (/** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ tx, /** @type {number} */ tz) => Math.atan2(tx - x, tz - z) + Math.PI;
 
+/** @typedef {{ rock: { x: number, y: number, z: number }, cake: { x: number, z: number, r: number }, seats: readonly { x: number, z: number }[], cats: import('../types/clancast.js').CastMember[], speaker: import('../types/clancast.js').CastMember | null }} GatherPlan */ /** @typedef {{ d: number, range: number, keep: boolean }} TagEntry */
 /**
  * createBirthdayGathering(scene, plan, opts) -> gathering
  * opts: { name (her cat's name), showNames, reducedMotion, burst(pos, colour,
  *   count, opts), toast(text), onBlown() }
  * gathering: { cake, phase, lit, promptAt(pos), blow(), update(dt, t, pos), dispose() }
  */
-export function createBirthdayGathering(scene, plan, {
+export function createBirthdayGathering(/** @type {THREE.Scene} */ scene, /** @type {GatherPlan} */ plan, {
   name = '', showNames = true, reducedMotion = false, ground = null,
   burst = () => {}, toast = () => {}, onBlown = () => {},
   boom = () => {}, onPhoto = () => {}, pixelRatio = 1,
 } = /** @type {any} */ ({})) {
   const { rock, cake: spot, seats } = plan;
-  const gy = (x, z) => (ground && !ground.flat && typeof ground.y === 'function' ? ground.y(x, z) : 0);
+  const gy = (/** @type {number} */ x, /** @type {number} */ z) => (ground && !ground.flat && typeof ground.y === 'function' ? ground.y(x, z) : 0);
   const cake = withLocalUuids('bday-cake', buildCake);
   cake.group.position.set(spot.x, gy(spot.x, spot.z), spot.z);
   scene.add(cake.group);
 
-  const cats = [];
+  /** @type {BdayCat[]} */ const cats = [];
   // Every build on a local stream (localuuids.js): Three's uuids draw from
   // Math.random, and this walk's real Math.random draws must not move.
-  const make = (member, x, y, z, yaw) => withLocalUuids(`bday-cat-${member.id}`, () => {
-    const scale = RANK_SCALE[member.rank] ?? 1;
+  /** @typedef {{ member: import("../types/clancast.js").CastMember, group: THREE.Group, tag: ReturnType<typeof makeNameTag>, scale: number, y: number, phase: number, i: number, tagEntry: TagEntry | null }} BdayCat */
+  const make = (/** @type {import('../types/clancast.js').CastMember} */ member, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number} */ yaw) => withLocalUuids(`bday-cat-${member.id}`, () => {
+    const scale = /** @type {Record<string, number>} */ (RANK_SCALE)[member.rank] ?? 1;
     const group = buildCat(member.breed, undefined, { simple: true, style: member.style, scars: [] });
     group.userData.blinkSeed = [...String(member.id)].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) % 997, 7) / 997;
     group.scale.multiplyScalar(scale);
@@ -599,9 +603,9 @@ export function createBirthdayGathering(scene, plan, {
   const ring = plan.cats.map((m, i) => make(m, seats[i].x, gy(seats[i].x, seats[i].z), seats[i].z, yawToward(seats[i].x, seats[i].z, rock.x, rock.z)));
 
   // bubbles: { sprite, cat, life }
-  const bubbles = [];
+  /** @type {{ sprite: THREE.Sprite, cat: BdayCat, life: number }[]} */ const bubbles = [];
   let said = 0;
-  const say = (c, text, life, big = false) => {
+  const say = (/** @type {BdayCat | null} */ c, /** @type {string} */ text, /** @type {number} */ life, big = false) => {
     if (!c) return;
     const old = bubbles.findIndex((b) => b.cat === c);
     if (old >= 0) drop(old);
@@ -614,7 +618,7 @@ export function createBirthdayGathering(scene, plan, {
     c.group.add(sprite);
     bubbles.push({ sprite, cat: c, life });
   };
-  function drop(i) {
+  function drop(/** @type {number} */ i) {
     const b = bubbles[i];
     b.sprite.parent?.remove(b.sprite);
     b.sprite.material.map?.dispose();
@@ -629,11 +633,11 @@ export function createBirthdayGathering(scene, plan, {
   let clock = 0;
   let lit = CAKE.candles;
   let cheerSaid = 0;
-  const go = (p) => { phase = p; since = 0; cheerSaid = 0; };
+  const go = (/** @type {string} */ p) => { phase = p; since = 0; cheerSaid = 0; };
   const cheerLines = [phrase('bday.cheer.one'), phrase('bday.cheer.two'), phrase('bday.cheer.three')];
   const cakeTop = new THREE.Vector3(spot.x, cake.top + 0.3, spot.z);
 
-  const tagEntries = [];
+  /** @type {TagEntry[]} */ const tagEntries = [];
   const tagShown = new Map();
 
   const api = {
@@ -644,7 +648,7 @@ export function createBirthdayGathering(scene, plan, {
     // Where the birthday photo is taken from: west of the cake (the ring's
     // open side), up a little, looking over the cake at the rock, so her
     // cat beside it, the leader and the ring are in the picture.
-    photoView(catPos) {
+    photoView(/** @type {{ x: number, z: number } | null | undefined} */ catPos) {
       const ax = rock.x - spot.x, az = rock.z - spot.z;
       const al = Math.hypot(ax, az) || 1;
       const ux = ax / al, uz = az / al;
@@ -667,7 +671,7 @@ export function createBirthdayGathering(scene, plan, {
     // the fireworks and lanterns once the candles are out, else null
     get show() { return show; },
     // She is beside the cake and its candles are lit.
-    promptAt(pos) {
+    promptAt(/** @type {{ x: number, z: number } | null | undefined} */ pos) {
       if (lit < CAKE.candles || phase === 'blow' || !pos) return false;
       return Math.hypot(pos.x - spot.x, pos.z - spot.z) <= spot.r + CAKE_REACH;
     },
@@ -678,7 +682,7 @@ export function createBirthdayGathering(scene, plan, {
       go('blow');
       return true;
     },
-    update(dt, t, pos) {
+    update(/** @type {number} */ dt, /** @type {number} */ t, /** @type {THREE.Vector3 | null | undefined} */ pos) {
       const d = Number.isFinite(dt) && dt > 0 ? dt : 0;
       clock += d;
       since += d;

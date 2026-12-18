@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { buildCat } from '../src/cat/model.js';
 import { HAT_IDS, HAT_SHAPES, buildHat } from '../src/cat/hats.js';
 import { defaultPoseCat } from '../src/ui/catstage.js';
+import { grid, cover } from './helpers/grid.js';
 
 // Accessories polish, Task 1 (2026-11-03): the owner said "Many of the hats
 // float above the cat's ears". Every hat is now one vertex-coloured mesh, in
@@ -48,7 +49,8 @@ describe('hats sit on the head (accessories polish Task 1)', () => {
   });
 
   const WREATHS = ['crown', 'leafcrown'];
-  const CASES = ['tabby', 'digit', 'persian', 'mainecoon'].flatMap((b) => [false, true].flatMap((simple) => HAT_IDS.map((id) => [b, id, simple])));
+  const ALL_CASES = ['tabby', 'digit', 'persian', 'mainecoon'].flatMap((b) => [false, true].flatMap((simple) => HAT_IDS.map((id) => [b, id, simple])));
+  const CASES = grid(ALL_CASES, { keep: [ALL_CASES[0], ALL_CASES[ALL_CASES.length - 1], ...cover(ALL_CASES)], sample: 8, seed: 'cathats' }); // PRs: the edges, every breed, both builds, every state once, plus a seeded sample; WW_TEST_GRID=full runs all
   it.each(CASES)('%s %s (simple %s) sits on the skull, not above it', (breed, id, simple) => {
     const hats = hatOf(buildCat(breed, { head: id }, { simple }));
     expect(hats).toHaveLength(1);

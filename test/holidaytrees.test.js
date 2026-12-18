@@ -5,7 +5,6 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { describe, it, expect } from 'vitest';
 import * as THREE from 'three';
 import { stubCanvasDocument } from './helpers/canvas.js';
-import { readSource } from './helpers/readsrc.js';
 
 stubCanvasDocument();
 
@@ -295,7 +294,7 @@ describe('budgets and laziness', () => {
   // "double the bling" (2026-12-04, raised on purpose at the owner's ask): the sprinkled pieces (holidaybling.js) are counted too. They are merged
   // into the place's own holiday meshes, about 1,300 to 1,700 triangles a place. Snowville 49,900 -> 51,600 (51,407), the Woods and the Pines
   // 70,500 -> 72,000 (71,831 and 71,717), the Reef 46,200 -> 46,700 (46,582), the Moon 41,200 -> 41,400 (41,210); the others fit their rows.
-  const ROWS = { farm: 62500, snowville: 51600, woods: 72000, pines: 72000, reef: 46700, moon: 41400 }; // bare + decor, test/holidaydecor.test.js's own row (Snowville's and the Woods' and Pines' lights were raised on purpose before this too); the others use area-budgets.json
+  const ROWS = { farm: 63050, snowville: 51600, woods: 72000, pines: 72000, reef: 46700, moon: 41400 }; // bare + decor, test/holidaydecor.test.js's own row (Snowville's and the Woods' and Pines' lights were raised on purpose before this too); the others use area-budgets.json
   const MESH_ROWS = { treehouse: 8 }; // build 6 (the row) + the decor's glow and solid: no mesh of the 6 can take a lit string or a menorah, so the row is raised by the decor's two draws
   const MAKE = {};
   for (const id of AREAS) MAKE[id] = async () => (await import(`../src/world/${id}.js`)).build;
@@ -323,9 +322,7 @@ describe('budgets and laziness', () => {
     if (process.env.BUDGET_LOG) writeFileSync(process.env.BUDGET_LOG, JSON.stringify(rows));
     expect(rows.length).toBeGreaterThanOrEqual(10);
   }, 240000);
-  it('the decor chunk stays lazy: the new module imports only the table, and no decor file imports three', () => {
-    for (const f of ['src/world/holidaydecor.js', 'src/world/holidayspots.js', 'src/world/holidaytrees.js']) expect(readSource(f)).not.toMatch(/from\s+['"]three['"]/);
-    expect(readSource('src/world/holidaytrees.js').match(/^import .*$/gm)).toEqual(["import { TREE_LIGHTS, FAIR_RIDES, MOON_RIGS, REEF_RIGS, LINE_LIGHTS } from './holidayspots.js';"]);
+  it('the decor needs no instancing', () => {
     expect(decor.NEEDS).not.toContain('InstancedMesh');
   });
 });

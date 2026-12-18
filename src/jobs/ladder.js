@@ -11,7 +11,7 @@ export function createLadder({ rung1 = LADDER.rung1, rung2 = LADDER.rung2 } = {}
   let rung = 0;
   let asked = false;
   return {
-    tick(dt, opts = {}) {
+    tick(/** @type {number} */ dt, /** @type {{ progressed?: boolean, paused?: boolean, playerMoving?: boolean }} */ opts = {}) {
       const { progressed, paused, playerMoving } = opts || {};
       if (progressed) { idle = 0; rung = 0; asked = false; return 0; }
       if (asked) return 3;

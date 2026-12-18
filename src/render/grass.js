@@ -724,7 +724,7 @@ attribute vec4 aFlower;`)
   };
   // A distinct program key so three never shares this patched program with a
   // plain MeshStandardMaterial.
-  material.customProgramCacheKey = () => 'whisker-grass';
+  material.customProgramCacheKey = () => 'whisker-grass'; hooks.shade?.(material); // an area's own darkening of the blades (Moor cloud shade)
 
   const mesh = new THREE.InstancedMesh(tuftGeometry(), material, capacity);
   mesh.name = 'grass';

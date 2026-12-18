@@ -16,10 +16,12 @@ import { createLegUp } from './legup.js';
 import { createFairView } from './view.js';
 import { createClearView } from './clearview.js';
 import { createBusyCue } from './busy.js';
+import { fairCue } from './cue.js';
 import * as L from './layout.js';
 import { callVoice } from '../../catvoice.js';
 import { coop } from '../../coopseam.js';
 import { claimOwn, releaseOwn } from '../../jobgate.js';
+import { answer } from '../../answers/index.js';
 
 /** @typedef {import('./types.js').StoryHost} StoryHost */
 /** @typedef {import('./types.js').At} At */
@@ -68,6 +70,7 @@ export function start(host) {
   const { session, fair, rival, crowd, voice } = c;
   const bell = fair.games.bell;
   const roof = host.scene.getObjectByName('bandstandRoof');
+  let lastPrompt = /** @type {{ text: string, run: () => void } | null} */ (null);
   /** The bell's marker, run up as high as the ribbons. */
   const mark = (/** @type {number} */ n) => {
     bell.level = [0.18, 0.45, 0.75, 1][n];
@@ -78,7 +81,10 @@ export function start(host) {
   const tricks = createTricks(fair, rival, mark);
   const legUp = createLegUp(c, tricks);
   const contest = createContest(c, tricks, legUp.lead, mark);
-  const goes = createGoes(c, contest);
+  // (?cues=1: which tricks she has tried on this walk, so the marks lead on from the pad to the star to him)
+  const tried = { ding: false, hop: false };
+  const goes = createGoes(c, { ding: (n) => { tried.ding = true; contest.ding(n); }, hop: (n) => { if (contest.practice) tried.hop = true; contest.hop(n); } });
+  const wonBefore = host.isDone();
   const view = createFairView(c, camera, roof);
   const clear = createClearView(camera, c.player, host.reducedMotion);
   const waits = createBusyCue(c);
@@ -95,6 +101,12 @@ export function start(host) {
     c.read();
     voice();
     contest.showHow();
+    // every press answers: he straightens up to her, a ring at him, the trill and "Challenge accepted!"
+    answer('accept', { x: rival.position.x, z: rival.position.z }, {
+      session, audio: c.audio, scene: host.scene, ground: host.ground, reduced: !!host.reducedMotion,
+      lineId: 'answer.accept.challenge',
+      pose: () => rival.rest('perch', session.cat.position), // (he turns to her when he is idle: a rest, so the show steps just queued are not dropped)
+    });
   }
   /** What interact does where she stands, and its prompt line; the show waits while a job runs. */
   function act(/** @type {At} */ p) {
@@ -107,7 +119,10 @@ export function start(host) {
     const flag = c.saved().step >= 1 && toFlag < L.R.flag;
     if (his && (!flag || toRival <= toFlag)) return { text: rivalLine(), run: meet };
     if (!flag) return null;
-    return { text: contest.practice ? 'E — stop the star hop' : 'E — practise the star hop', run: () => contest.setPractice(!contest.practice) };
+    return { text: contest.practice ? 'E — stop the star hop' : 'E — practise the star hop', run: () => {
+      contest.setPractice(!contest.practice);
+      answer('use', { x: L.FLAG.x, z: L.FLAG.z }, { session, audio: c.audio, scene: host.scene, ground: host.ground, reduced: !!host.reducedMotion, lineId: contest.practice ? 'answer.use.practiceon' : 'answer.use.practiceoff' });
+    } };
   }
   function dress(/** @type {number} */ dt) {
     const phase = contest.show?.phase;
@@ -154,8 +169,12 @@ export function start(host) {
       dress(dt);
       gate();
     },
-    prompt: (/** @type {At} */ p) => act(p)?.text ?? null,
-    interact() { act(session.cat.position)?.run(); },
+    prompt: (/** @type {At} */ p) => { lastPrompt = act(p); return lastPrompt?.text ?? null; },
+    cue: () => (host.jobBusy() ? null : fairCue({
+      step: c.saved().step, show: contest.show, demo: contest.demo, practice: contest.practice, lost: contest.lost, friend: c.friend(), wonNow: !wonBefore, tried,
+      rival: rival.position, perched: session.perched ?? null, onRoof: legUp.onRoof, crouched: legUp.what() === 'back',
+    })),
+    interact() { lastPrompt?.run?.(); },
     meow(/** @type {At} */ p) {
       if (contest.show || flat(p, rival.position) > 2.5) return;
       if (host.jobBusy()) { voice(0.4, 0.8); waits.ask(); return; } // (a sleepy answer, and the clue again: the job comes first)

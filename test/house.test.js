@@ -1,6 +1,10 @@
 import { describe, it, expect, vi } from 'vitest';
 import * as THREE from 'three';
 import { canvasStub, fingerprint, trianglesOf } from './helpers/growriver.js';
+import { setDadShow } from '../src/world/dadshow.js';
+
+// This file pins the house itself. "The Dad Show" television (src/world/dadshow.js) is off here; its exact cost and floor are pinned in house.contract.test.js.
+setDadShow(false);
 
 // The headless document stub every world test uses (test/flattrace.test.js).
 vi.stubGlobal('document', canvasStub);
@@ -16,7 +20,8 @@ const {
 const zoneOfSection = (s) => (s.owner === 'wing' ? 'sun' : s.owner === 'wonderstair' ? 'wonder' : zoneOfRoom(HOUSE_ROOMS.find((r) => r.id === s.owner) ?? { level: s.level }));
 const { mergeStaticProps } = await import('../src/render/mergeprops.js');
 const { createLevelDrawing } = await import('../src/houselevels.js');
-const { HOUSE_ATLAS_CELLS, createHouseAtlas, furnitureMesh } = await import('../src/world/houseparts.js');
+const { HOUSE_ATLAS_CELLS, createHouseAtlas } = await import('../src/world/houseparts.js');
+const { furnitureMesh } = await import('../src/world/housefurniture.js');
 const { findFadeOccluders } = await import('../src/treefade.js');
 const { applyDusk, duskLook, createLampPools, DUSK, LAMP_LOOK } = await import('../src/render/dusk.js');
 const { createSun, createFill } = await import('../src/render/rig.js');
@@ -64,7 +69,7 @@ function hitY(objs, x, z, from = 20) {
 
 describe('the record', () => {
   it('returns every key the den returns except its furniture', () => {
-    const denKeys = Object.keys(buildDen(new THREE.Scene())).filter((k) => k !== 'furniture');
+    const denKeys = Object.keys(buildDen(new THREE.Scene())).filter((k) => k !== 'furniture' && k !== 'restyle'); // restyle: the den's own paper and floor (den style packs)
     expect(Object.keys(area)).toEqual(expect.arrayContaining(denKeys));
   });
 

@@ -1,5 +1,7 @@
 // Lend a paw (job sets B3.2; spec 4.6): the delivery, the lost thing, the stray; the pay and the heart; walking off; and no words before the ending.
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, beforeEach } from 'vitest';
+import { setCuesForced } from '../src/cues.js';
+beforeEach(() => setCuesForced(false)); // the off path: these tests are about ?cues=0
 import * as THREE from 'three';
 import { readFileSync } from 'node:fs';
 import { stubCanvasDocument } from './helpers/canvas.js';

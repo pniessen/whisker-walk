@@ -12,14 +12,14 @@
 // hides every Points in one place (render/baregate.js). Everything is pooled and sized once; nothing allocates per frame and nothing grows. The clock is T (a test or a
 // picture replaces it) and `date` (a function, replaceable); the display is a pure function of T, so every device sees the same one.
 // =============================================================================
-import * as THREE from 'three';
+import * as THREE from 'three'; import { cuesOn, deco, decoHex } from './cues.js';
 import { activeHolidays, nightOf } from './holidays.js';
 import { fairSeason } from './world/fairkit.js';
 import { SPOTS } from './fairpals.js';
 import { FLAT_GROUND } from './ground.js';
 
 export const FEST = Object.freeze({
-  // the lemonade stall's counter (the east side, facing west), copied from world/fair.js STALLS (test/fair9.test.js checks it)
+  // the lemonade stall's counter (the east side, facing west), copied from world/fair.js STALLS (test/fair.contract.test.js checks it)
   lemon: Object.freeze({ x: 4.85, z: 26.5, top: 0.9 }),
   counters: Object.freeze([[-4.85, 40], [4.85, 40]]), // the candyfloss and popcorn counters (autumn pumpkins)
   note: Object.freeze({ n: 4, life: 2.1, rise: 1.5, size: 1.0, rim: 5.3, y: 2.2 }), // the notes puff out past the merry-go-round's edge on the side she is on and rise to its canopy (rim: just past MGR.canopyR; y: well under MGR.canopyY, so the whole rise is in the camera's frame; a test checks)
@@ -192,6 +192,7 @@ export function createFairFest({ scene, area = null, ground = FLAT_GROUND, reduc
   for (let i = 0; i < FEST.bell.n; i++) bellAt.push({ t0: -1e9, x: 0, y: 0, z: 0 });
   let pendingNote = false; let pendingBell = -1; let bx = 0; let bz = 0; let poppedHour = -1; let busy = true; let lastT = 0;
   const NOTE_HEX = [0xffd75a, 0xff9ac0, 0x9ad0ff, 0xb8f0a0];
+  const noteHex = NOTE_HEX.map(decoHex), cue = cuesOn(), ringHex = deco(0xfff0c0, 0xffffff);
 
   const state = { stills, recolored, season, fest, palette, show: /** @type {ReturnType<typeof showAt> | null} */ (null), counts: { note: 0, bell: 0, pop: 0 } };
 
@@ -216,14 +217,14 @@ export function createFairFest({ scene, area = null, ground = FLAT_GROUND, reduc
         const q = noteAt[i]; const a = T - q.t0; const o = iNote + i;
         if (a < 0 || a > NO.life) { if (pos[o * 3 + 1] !== -999) { pos[o * 3 + 1] = -999; alp[o] = 0; busy = true; } continue; }
         const u = a / NO.life; live = true;
-        put(o, q.x + Math.sin(u * 5 + i) * 0.28, q.y + NO.rise * (1 - (1 - u) * (1 - u)), q.z, NOTE_HEX[(q.c | 0) % 4], NO.size * (0.8 + 0.3 * Math.min(1, u * 6)), K.note, Math.min(1, u * 8) * (1 - u * u));
+        put(o, q.x + Math.sin(u * 5 + i) * 0.28, q.y + NO.rise * (1 - (1 - u) * (1 - u)), q.z, noteHex[(q.c | 0) % 4], NO.size * (0.8 + 0.3 * Math.min(1, u * 6)), K.note, Math.min(1, u * 8) * (1 - u * u));
       }
       for (let i = 0; i < FEST.bell.n; i++) { // the ticket bell: a tiny bell that swings, and a ring that opens round it
         const q = bellAt[i]; const a = T - q.t0; const ob = iBell + i * 2; const orr = ob + 1;
         if (a < 0 || a > BE.life) { if (pos[ob * 3 + 1] !== -999) { pos[ob * 3 + 1] = pos[orr * 3 + 1] = -999; alp[ob] = alp[orr] = 0; busy = true; } continue; }
         const u = a / BE.life; live = true;
         put(ob, q.x + Math.sin(u * 24) * 0.04 * (1 - u), q.y + 0.1 * u, q.z, 0xffd75a, BE.size, K.bell, Math.min(1, u * 10) * (1 - u * u * u));
-        put(orr, q.x, q.y + 0.04, q.z, 0xfff0c0, 0.2 + BE.ring * u, K.ring, 0.9 * (1 - u) ** 1.5);
+        put(orr, q.x, q.y + 0.04, q.z, ringHex, 0.2 + BE.ring * u, K.ring, 0.9 * (1 - u) ** 1.5);
       }
       for (let i = 0; i < nSteam; i++) { // cocoa steam over the counter's mugs
         const u = (T / FEST.steam.life + i / nSteam + hash(i, 5)) % 1; const o = iSteam + i;
@@ -241,7 +242,7 @@ export function createFairFest({ scene, area = null, ground = FLAT_GROUND, reduc
           if (!on) { if (pos[o * 3 + 1] !== -999) { pos[o * 3 + 1] = -999; alp[o] = 0; busy = true; } continue; }
           const u = sh.local / S.life; const e = 1 - (1 - Math.min(1, u * 1.6)) ** 2; const a = (j / nSpark) * 6.2832 * 2.3 + hash(sh.n, 3 + b); const el = (hash(j, sh.n + b) - 0.5) * 2.4;
           const rr = S.r * e * (0.75 + 0.25 * hash(j, 7)); const hue = (hash(sh.n, 9 + b) + (j & 1 ? 0.06 : 0)) % 1;
-          tint.setHSL(festHue(fest, hue), 0.75, 0.72);
+          const fh = festHue(fest, hue); tint.setHSL(cue && fh > 0.08 && fh < 0.18 ? fh + 0.5 : fh, 0.75, 0.72); // (?cues=1: no gold burst)
           const f = (u < 0.15 ? u / 0.15 : 1) * (1 - u) ** 1.6;
           put(o, sh.x + Math.cos(a) * Math.cos(el) * rr, sh.y + Math.sin(el) * rr - 2.4 * u * u, sh.z + Math.sin(a) * Math.cos(el) * rr, tint.getHex(), 1.7 - 0.7 * u, K.dot, f);
           live = true;

@@ -14,7 +14,7 @@
 // water surface (the fountain's water is a flat disc, not a body of water: `puddles` and `waters` stay
 // empty, as in the den); the hideaway cats are built by game/walkprops.js from `hideaway` below, with the
 // den cats' own code (dencats.js), so petting one works as it does there.
-import * as THREE from 'three';
+import * as THREE from 'three'; import { deco } from '../cues.js';
 import * as b from './builder.js';
 import { litMaterial } from '../render/materials.js';
 import { createGrowLife } from './gardengrow.js';
@@ -54,9 +54,9 @@ export const GARDEN_HOMES = Object.freeze([
   Object.freeze({ id: 'ring', x: 4.6, z: -5.8, acts: Object.freeze(['groom', 'nap']) }),
 ]);
 
-const inFlap = (flap, x, z) => Math.hypot(x - flap.x, z - flap.z) <= flap.r;
+const inFlap = (/** @type {{ x: number, z: number, r: number }} */ flap, /** @type {number} */ x, /** @type {number} */ z) => Math.hypot(x - flap.x, z - flap.z) <= flap.r;
 
-const hash = (s) => [...s].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) >>> 0, 17);
+const hash = (/** @type {string} */ s) => [...s].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) >>> 0, 17);
 
 // Her cats that are not the one she walks: the ones she made (customCats) first, then the ready-made ones she
 // has opened (state.unlocked.cats), the chicken left out. At most one per home. Each is
@@ -90,10 +90,10 @@ export function hideawayPlan(cats, ymd) {
 }
 // ---------------------------------------------------------------------------
 
-const mat = (color, extra) => litMaterial(color, extra);
-const box = (w, h, d, color, extra) => new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat(color, extra));
-const cyl = (rt, rb, h, color, seg = 8, extra) => new THREE.Mesh(new THREE.CylinderGeometry(rt, rb, h, seg), mat(color, extra));
-const ball = (r, color, extra, seg = 7) => {
+const mat = (/** @type {THREE.ColorRepresentation} */ color, /** @type {Parameters<typeof litMaterial>[1]} */ extra = undefined) => litMaterial(color, extra);
+const box = (/** @type {number} */ w, /** @type {number} */ h, /** @type {number} */ d, /** @type {THREE.ColorRepresentation} */ color, /** @type {Parameters<typeof litMaterial>[1]} */ extra = undefined) => new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat(color, extra));
+const cyl = (/** @type {number} */ rt, /** @type {number} */ rb, /** @type {number} */ h, /** @type {THREE.ColorRepresentation} */ color, seg = 8, /** @type {Parameters<typeof litMaterial>[1]} */ extra = undefined) => new THREE.Mesh(new THREE.CylinderGeometry(rt, rb, h, seg), mat(color, extra));
+const ball = (/** @type {number} */ r, /** @type {THREE.ColorRepresentation} */ color, /** @type {Parameters<typeof litMaterial>[1]} */ extra = undefined, seg = 7) => {
   const m = new THREE.Mesh(new THREE.SphereGeometry(r, seg, 5), mat(color, extra));
   if (r <= 0.12) m.userData.noCast = true; // blossoms, fruit and spots are too small to cast a shadow worth a draw
   return m;
@@ -141,8 +141,8 @@ export const GARDEN_COLLIDERS = Object.freeze([
 ]);
 
 // ---------------------------------------------------------------------------
-function walls(scene) {
-  const brick = (w, h, d, x, y, z) => {
+function walls(/** @type {THREE.Scene} */ scene) {
+  const brick = (/** @type {number} */ w, /** @type {number} */ h, /** @type {number} */ d, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z) => {
     const m = b.surfBox(w, h, d, BRICK, 'brick', Math.max(w, d), h);
     m.position.set(x, y, z);
     scene.add(m);
@@ -171,7 +171,7 @@ function walls(scene) {
 
 // The gate: a stone arch of three pieces, a planked door, an iron ring. It does not open: the way back is
 // the flap in the west wall.
-function gate(scene) {
+function gate(/** @type {THREE.Scene} */ scene) {
   for (const sx of [-1, 1]) {
     const post = box(0.35, 2.3, 0.55, 0xb8b0a0);
     post.position.set(sx * 1.25, 1.15, -WALL + 0.1);
@@ -201,7 +201,7 @@ function gate(scene) {
   }
 }
 
-function roseArch(a) {
+function roseArch(/** @type {{ x: number, z: number, rot: number }} */ a) {
   const g = new THREE.Group();
   for (const s of [-0.95, 0.95]) {
     const post = cyl(0.06, 0.06, 2.1, 0x5a4a3a, 6);
@@ -252,7 +252,7 @@ function fountain() {
   return g;
 }
 
-function appleTree(t, wind) {
+function appleTree(/** @type {{ x: number, z: number, s: number }} */ t, /** @type {object | null | undefined} */ wind) {
   const tree = b.tree(t.x, t.z, t.s, { wind });
   const g = new THREE.Group();
   g.add(tree);
@@ -266,7 +266,7 @@ function appleTree(t, wind) {
   return g;
 }
 
-function bed(bd, wind) {
+function bed(/** @type {{ x: number, z: number }} */ bd, /** @type {object | null | undefined} */ wind) {
   const g = new THREE.Group();
   const frame = b.surfBox(2.4, 0.26, 1.3, 0x9a6a50, 'brick', 2.4, 0.26);
   frame.position.y = 0.13;
@@ -283,7 +283,7 @@ function bed(bd, wind) {
   return g;
 }
 
-function giantFlower(f) {
+function giantFlower(/** @type {{ x: number, z: number, h: number, c: number }} */ f) {
   const g = new THREE.Group();
   const stem = cyl(0.04, 0.06, f.h, 0x4f8a3a, 5);
   stem.position.y = f.h / 2;
@@ -331,9 +331,9 @@ function toadstools() {
   return g;
 }
 
-function paths(scene) {
+function paths(/** @type {THREE.Scene} */ scene) {
   const stone = 0xcdbf9e;
-  const strip = (w, d, x, z) => { const m = box(w, 0.03, d, stone); m.position.set(x, 0.015, z); scene.add(m); };
+  const strip = (/** @type {number} */ w, /** @type {number} */ d, /** @type {number} */ x, /** @type {number} */ z) => { const m = box(w, 0.03, d, stone); m.position.set(x, 0.015, z); scene.add(m); };
   strip(1.4, WALL * 2 - 0.2, 0, 0);          // north-south, gate to kerb
   strip(WALL * 2 - 0.2, 1.4, 0, 0);          // east-west
   const ringPath = new THREE.Mesh(new THREE.RingGeometry(1.5, 2.6, 18), mat(stone));
@@ -344,7 +344,7 @@ function paths(scene) {
 
 // A flat bit of the garden's own flap, low in the west wall under a curtain of ivy, so there is a way back
 // to see: a small round-topped door and a lantern-glow above it.
-function flapBack(scene) {
+function flapBack(/** @type {THREE.Scene} */ scene) {
   const door = box(0.05, 0.5, 0.55, 0x4a3626);
   door.position.set(-WALL + 0.22, 0.25, GARDEN_FLAP.z);
   scene.add(door);
@@ -358,7 +358,7 @@ function flapBack(scene) {
   scene.add(ivy);
 }
 
-function outside(scene, wind) {
+function outside(/** @type {THREE.Scene} */ scene, /** @type {object | null | undefined} */ wind) {
   // beyond the kerb: a meadow and a hedge, so the open south side reads as a view and not a void
   const meadow = b.ground(60, 0x7aa65a, { surface: 'grass' });
   meadow.position.set(0, -0.04, 18);
@@ -369,7 +369,7 @@ function outside(scene, wind) {
 // ---------------------------------------------------------------------------
 // Life: the sparkles round the fountain and the fireflies at dusk, a few small meshes that move on the
 // walk's clock (reduced motion holds them still), and the way back through the flap.
-function pointsOf(n, size, color, opacity) {
+function pointsOf(/** @type {number} */ n, /** @type {number} */ size, /** @type {number} */ color, /** @type {number} */ opacity) {
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3));
   const pts = new THREE.Points(geo, new THREE.PointsMaterial({ color, size, transparent: true, opacity, depthWrite: false, blending: THREE.AdditiveBlending, sizeAttenuation: true }));
@@ -382,27 +382,27 @@ export function createGardenLife(ctx) {
   const scene = ctx.scene;
   const still = !!ctx.reducedMotion;
   const dusk = !!ctx.dusk;
-  const sparkles = pointsOf(14, 0.1, 0xfff0b8, 0.85);
+  const sparkles = pointsOf(14, 0.1, deco(0xfff0b8, 0xffffff), 0.85);
   scene.add(sparkles);
-  const flies = dusk ? pointsOf(26, 0.16, 0xe8f08a, 0.95) : null;
+  const flies = dusk ? pointsOf(26, 0.16, deco(0xe8f08a, 0xe4f2ff), 0.95) : null;
   if (flies) scene.add(flies);
   let hopped = false;
   // the beds she plants (gardengrow.js): only on a real walk, where the walk hands the life its progression
   const grow = ctx.progression ? createGrowLife({ scene, progression: ctx.progression, beds: BEDS, bowl: { x: FOUNTAIN.x, y: 1.45, z: FOUNTAIN.z }, dusk, reducedMotion: still }) : null;
-  const place = (pts, n, fn) => {
-    const arr = pts.geometry.attributes.position.array;
+  const place = (/** @type {THREE.Points} */ pts, /** @type {number} */ n, /** @type {(i: number, a: Float32Array) => void} */ fn) => {
+    const arr = /** @type {Float32Array} */ (pts.geometry.attributes.position.array);
     for (let i = 0; i < n; i++) fn(i, arr);
     pts.geometry.attributes.position.needsUpdate = true;
   };
-  const move = (t) => {
-    place(sparkles, 14, (i, a) => {
+  const move = (/** @type {number} */ t) => {
+    place(sparkles, 14, (/** @type {number} */ i, /** @type {Float32Array} */ a) => {
       const ph = i * 0.9 + (still ? 0 : t * 0.7);
       a[i * 3] = FOUNTAIN.x + Math.cos(i * 2.4) * (0.5 + 0.5 * Math.sin(ph) ** 2) * 1.2;
       a[i * 3 + 1] = 0.7 + ((ph * 0.35) % 1) * 1.1;
       a[i * 3 + 2] = FOUNTAIN.z + Math.sin(i * 2.4) * (0.5 + 0.5 * Math.sin(ph) ** 2) * 1.2;
     });
     if (flies) {
-      place(flies, 26, (i, a) => {
+      place(flies, 26, (/** @type {number} */ i, /** @type {Float32Array} */ a) => {
         const h = Math.sin(i * 12.9898) * 43758.5453;
         const bx = ((h - Math.floor(h)) - 0.5) * 17;
         const h2 = Math.sin(i * 78.233) * 12345.6789;
@@ -417,7 +417,7 @@ export function createGardenLife(ctx) {
   };
   move(0);
   return {
-    update(dt, t, pos) {
+    update(/** @type {number} */ dt, /** @type {number} */ t, /** @type {{ x: number, z: number } | undefined} */ pos) {
       move(t);
       grow?.update(dt, t, pos);
       if (!hopped && pos && inFlap(GARDEN_FLAP, pos.x, pos.z)) {
@@ -425,7 +425,7 @@ export function createGardenLife(ctx) {
         Promise.resolve(ctx.hop?.({ via: GARDEN_HOP.via, hopPlan: GARDEN_HOP })).then((r) => { if (r !== 'walked') hopped = false; }); // refused or failed: she can try again
       }
     },
-    promptAt: (pos) => grow?.promptAt(pos) ?? null,
+    promptAt: (/** @type {{ x: number, z: number }} */ pos) => grow?.promptAt(pos) ?? null,
     interact: () => grow?.interact(),
     dispose() {
       grow?.dispose();
@@ -439,7 +439,7 @@ export function createGardenLife(ctx) {
   };
 }
 
-/** @param {THREE.Scene} scene @param {{ wind?: unknown }} [opts] */
+/** @param {THREE.Scene} scene @param {{ wind?: object | null }} [opts] */
 export function build(scene, { wind } = {}) {
   b.applySky(scene, SKY.top, SKY.horizon);
   const lawn = b.ground(WALL * 2 + 2, 0x6fa052, { surface: 'grass' });
@@ -479,7 +479,7 @@ export function build(scene, { wind } = {}) {
     groundBounce: 0x6fa052,
     skyDusk: SKY_DUSK,
     // her other cats, resting here today: game/walkprops.js builds them with dencats.js
-    hideaway: (state, catalog, ymd = ymdOf()) => hideawayPlan(hideawayCats(state, catalog), ymd),
-    life: (ctx) => createGardenLife({ ...ctx, scene: ctx?.scene ?? scene }),
+    hideaway: (/** @type {Parameters<typeof hideawayCats>[0]} */ state, /** @type {Parameters<typeof hideawayCats>[1]} */ catalog, ymd = ymdOf()) => hideawayPlan(hideawayCats(state, catalog), ymd),
+    life: (/** @type {Parameters<typeof createGardenLife>[0]} */ ctx) => createGardenLife({ ...ctx, scene: ctx?.scene ?? scene }),
   };
 }

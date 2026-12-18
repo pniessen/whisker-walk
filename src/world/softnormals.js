@@ -1,5 +1,5 @@
 // Soft facet normals (moved out of plants.js, start-up diet 3: builder.js uses it, and plants.js must stay lazy). Pure in the geometry.
-export function softenFoliageNormals(geo, soft, radial, centre = null) {
+export function softenFoliageNormals(geo, soft, radial, centre = /** @type {number[] | null} */ (null)) {
   const pos = geo.attributes.position, nrm = geo.attributes.normal;
   const n = pos.count;
   // the smooth normal: facet normals summed over every vertex at one spot

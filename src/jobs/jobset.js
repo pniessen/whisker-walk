@@ -4,7 +4,7 @@
 // Every job in a place's set is available every day, started by noticing its trouble in the world (notice.js), one at a time.
 // Story first: while a chapter waits in a place, availableJobs() is [] there and the card names the chapter.
 import { JOB_PLACES, storyDone } from './jobflag.js';
-import { RANK_KEYS } from '../wordids.js';
+import { addJobWords } from './jobwordtable.js';
 import { JOB_SALT } from './pick.js';
 
 /** @typedef {import('./jobflag.js').Save} Save */
@@ -14,42 +14,19 @@ import { JOB_SALT } from './pick.js';
 export const STATS = Object.freeze(['speed', 'agility', 'stealth', 'senses', 'courage', 'heart']);
 // (these tags move to src/catstats/tags.js once Track A's file exists: a one-line follow-up)
 
-// place, short name (the nameKey is job.name.<place>.<short>), id, source, stats
-const R = (place, id, short, stats) => ({ id, place, source: /** @type {JobSource} */ ('recipe'), stats, nameKey: `job.name.${place}.${short}` });
-const H = (source, place, short, stats) => ({ id: `${place}-${short}`, place, source, stats, nameKey: `job.name.${place}.${short}` });
-const E = (place, short, stats) => H('errand-of-day', place, short, stats);
-const CYCLE = [['senses', 'heart'], ['agility', 'speed'], ['stealth', 'courage'], ['heart', 'agility'], ['speed', 'senses'], ['courage', 'heart']];
-const kinds = (place, shorts) => shorts.map((s, i) => E(place, s, CYCLE[i % CYCLE.length]));
+// The rows are not written here: each place's own file (src/jobs/places/<id>jobs.js, written with rowkit.js) registers its rows and words when it is imported,
+// so a new place adds nothing to this shared file. A place's recipes load it with them; the map card and the next-job pointer load every place's (allrows.js).
+/** @type {JobRow[]} */
+export const JOB_SET = [];
+const registered = new Set();
 
-export const JOB_SET = Object.freeze(/** @type {readonly JobRow[]} */ ([
-  R('neighborhood', 'neighborhood-glasses', 'glasses', ['stealth', 'courage']), R('neighborhood', 'neighborhood-gate', 'gate', ['agility', 'senses']), R('park', 'park-feathers', 'feathers', ['senses', 'heart']), R('park', 'park-butterfly', 'butterfly', ['stealth', 'heart']), // batch A (job sets B2)
-  R('docks', 'docks-sardine', 'sardine', ['heart', 'senses']), R('docks', 'docks-key', 'key', ['stealth', 'speed']), R('docks', 'docks-kitten', 'kitten', ['agility', 'heart']),
-  R('woods', 'woods-kitten', 'kitten', ['senses', 'heart']), R('woods', 'woods-border', 'border', ['courage', 'senses']), R('woods', 'woods-elders', 'elders', ['stealth', 'heart']),
-  R('park', 'park-picnic', 'picnic', ['speed', 'heart']), R('neighborhood', 'neighborhood-seed', 'seed', ['speed', 'heart']), R('seaside', 'seaside-flag', 'flag', ['agility', 'speed']),
-  R('river', 'river-duckling', 'duckling', ['senses', 'heart']), R('river', 'river-kingfisher', 'kingfisher', ['senses', 'stealth']), R('river', 'river-dragonfly', 'dragonfly', ['agility', 'senses']),
-  R('moor', `moor-${RANK_KEYS.apprentice}`, 'lost', ['courage', 'heart']),
-  R('moor', 'moor-skylark', 'skylark', ['speed', 'senses']), R('moor', 'moor-warren', 'warren', ['stealth', 'heart']), R('pines', 'pines-egg', 'egg', ['agility', 'heart']),
-  R('pines', 'pines-owl', 'owl', ['courage', 'stealth']), R('pines', 'pines-frog', 'frog', ['speed', 'senses']),
-  R('gorge', 'gorge-echo', 'echo', ['agility', 'courage']), R('gorge', 'gorge-glitter', 'glitter', ['courage', 'senses']), R('gorge', 'gorge-toy', 'toy', ['agility', 'heart']),
-  R('fair', 'fair-juggler', 'juggler', ['agility', 'speed']), R('roofs', 'roofs-pigeon', 'pigeon', ['agility', 'heart']),
-  R('house', 'house-toymouse', 'toymouse', ['stealth', 'senses']),
-  R('seaside', 'seaside-lunch', 'lunch', ['courage', 'agility']), R('seaside', 'seaside-ball', 'ball', ['speed', 'heart']), R('house', 'house-robin', 'robin', ['heart', 'agility']), R('house', 'house-cheese', 'cheese', ['courage', 'speed']), // batch-B
-  R('farm', 'farm-kitten', 'kitten', ['senses', 'heart']), H('farm', 'farm', 'chicks', ['senses', 'speed']), H('farm', 'farm', 'cow', ['heart', 'agility']), H('farm', 'farm', 'goat', ['speed', 'agility']), H('farm', 'farm', 'mice', ['stealth', 'speed']),
-  R('market', 'market-cheese', 'cheese', ['speed', 'agility']), H('market', 'market', 'mouse', ['stealth', 'senses']), H('market', 'market', 'glove', ['heart', 'senses']), H('market', 'market', 'pigeons', ['speed', 'courage']),
-  H('market', 'market', 'bell', ['speed', 'agility']), H('market', 'market', 'stray', ['heart', 'courage']), H('market', 'market', 'fiddle', ['senses', 'heart']),
-  R('lighthouse', 'lighthouse-glasses', 'glasses', ['senses', 'speed']), H('lighthouse', 'lighthouse', 'kitten', ['heart', 'senses']), H('lighthouse', 'lighthouse', 'lamp', ['courage', 'agility']),
-  R('greenhouse', 'greenhouse-hat', 'hat', ['agility', 'speed']), H('greenhouse', 'greenhouse', 'seeds', ['senses', 'agility']), H('greenhouse', 'greenhouse', 'water', ['heart', 'senses']),
-  R('moon', 'moon-moonling', 'moonling', ['heart', 'agility']), ...kinds('moon', ['pebbles', 'rounds', 'guest', 'bound', 'rocket', 'glove']),
-  R('reef', 'reef-hatchling', 'hatchling', ['senses', 'heart']), R('reef', 'reef-camera', 'camera', ['agility', 'senses']), R('reef', 'reef-lanterns', 'lanterns', ['courage', 'senses']),
-  ...kinds('reef', ['glass', 'school', 'shell', 'rings', 'snail', 'glove']),
-  R('crystal', 'crystal-bat', 'bat', ['heart', 'courage']), ...kinds('crystal', ['glints', 'relight', 'follow', 'change', 'bug', 'glove', 'tune', 'prisms', 'moss', 'hide']),
-  R('treehouse', 'treehouse-kite', 'kite', ['agility', 'speed']), ...kinds('treehouse', ['parcel', 'stamp', 'lanterns', 'postcard', 'acorns']),
-  R('jungle', 'jungle-chick', 'chick', ['heart', 'agility']), ...kinds('jungle', ['umbrella', 'frog', 'boat', 'vines', 'rain', 'slipper']),
-  R('snowville', 'snowville-ginger', 'ginger', ['senses', 'heart']), ...kinds('snowville', ['cones', 'otter', 'button', 'cup', 'lights']),
-  // batch-E
-  R('fair', 'fair-fortune', 'fortune', ['speed', 'heart']), R('fair', 'fair-tune', 'tune', ['senses', 'stealth']), R('roofs', 'roofs-kite', 'kite', ['speed', 'courage']), R('roofs', 'roofs-chimneys', 'chimneys', ['senses', 'agility']),
-  // batch-E end
-].map((r) => Object.freeze(r))));
+/** A place's jobs file calls this once when it is imported: its rows join the set, its words join the job words (and the phrase table, once the jobs core has one). */
+export function registerJobPlace(/** @type {string} */ place, /** @type {readonly JobRow[]} */ rows, /** @type {Record<string, string | (() => string)>} */ words) {
+  if (registered.has(place)) return;
+  registered.add(place);
+  for (const r of rows) JOB_SET.push(Object.freeze(r));
+  addJobWords(words);
+}
 
 export const jobsFor = (/** @type {string} */ place) => JOB_SET.filter((r) => r.place === place);
 

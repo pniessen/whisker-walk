@@ -55,8 +55,12 @@ describe('wantsTrialChunk', () => {
     expect(wantsTrialChunk(ready(), 'roofs', { solo: false })).toBe(false);
     expect(wantsTrialChunk(ready({ skills: ['long-leap'] }), 'roofs', { solo: false })).toBe(false);
   });
-  it('is not wanted on the roofs before the bar is full', () => {
-    expect(wantsTrialChunk({ feats: { leap: 14 }, skills: [] }, 'roofs', SOLO)).toBe(false);
+  it('is not wanted at the lighthouse before the bar is full (its course has no lock to show)', () => {
+    expect(wantsTrialChunk({ feats: { leap: 14 }, skills: [] }, 'lighthouse', SOLO)).toBe(false);
+  });
+  it('is wanted on the roofs before the bar is full, for the lock on the tank (the Long Leap job), and not once held and replayed elsewhere', () => {
+    expect(wantsTrialChunk({ feats: { leap: 14 }, skills: [] }, 'roofs', SOLO)).toBe(true);
+    expect(wantsTrialChunk({ feats: { leap: 14 }, skills: [] }, 'roofs', { solo: false })).toBe(false);
   });
 });
 
@@ -239,7 +243,7 @@ describe('startTrials', () => {
   });
 
   it('a leap that fills the bar mid-walk loads it then, once', async () => {
-    const h = harness({ state: { feats: { leap: 14 }, skills: [] } });
+    const h = harness({ state: { feats: { leap: 14 }, skills: [] }, areaId: 'lighthouse' });
     startTrials(h.session, h.ctx);
     await settle();
     expect(h.loads()).toBe(0);

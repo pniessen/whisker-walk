@@ -120,21 +120,21 @@ export const catFurState = () => ({ on: shared.catFurOn.value === 1 });
 // metres of coat), and the lines' length frequency in w. `c` = how many lines
 // go round the part at its mean radius (0: no fur), and that radius.
 const box = new THREE.Box3();
-function frameFur(fur, object, geometry) {
+/** @param {{ a: { value: THREE.Vector4 }, b: { value: THREE.Vector4 }, c: { value: THREE.Vector4 } }} fur @param {THREE.Object3D} object @param {THREE.BufferGeometry} geometry */ function frameFur(fur, object, geometry) {
   let root = object.parent;
   while (root && !root.userData.parts) root = root.parent;
   const parts = root?.userData.parts;
   // Hagrid's feathers take the rim but are not fur; a mesh outside a cat is left alone
-  if (!parts || root.userData.breed === 'hagrid') return;
+  if (!parts || /** @type {THREE.Object3D} */ (root).userData.breed === 'hagrid') return;
   if (!geometry.boundingBox) geometry.computeBoundingBox();
-  box.copy(geometry.boundingBox);
+  box.copy(/** @type {THREE.Box3} */ (geometry.boundingBox));
   const s = object.scale;
   const ex = (box.max.x - box.min.x) * s.x * 0.5, ey = (box.max.y - box.min.y) * s.y * 0.5, ez = (box.max.z - box.min.z) * s.z * 0.5;
   // legs and ears run along y; everything else (body, head, tail, paws) along z
-  const limb = parts.legs.includes(object.parent) && object !== object.parent.userData.paw;
+  const limb = parts.legs.includes(object.parent) && object !== /** @type {THREE.Object3D} */ (object.parent).userData.paw;
   const alongY = limb || object === parts.earL || object === parts.earR;
   const radius = Math.max(alongY ? (ex + ez) * 0.5 : (ex + ey) * 0.5, 0.01);
-  const long = (root.userData.base?.tailPlume ?? 0) > 0;
+  const long = (/** @type {THREE.Object3D} */ (root).userData.base?.tailPlume ?? 0) > 0;
   const width = FUR.width * (long ? FUR.longWidth : 1);
   const length = FUR.length * (long ? FUR.longLength : 1);
   fur.a.value.set((box.min.x + box.max.x) * 0.5, (box.min.y + box.max.y) * 0.5, (box.min.z + box.max.z) * 0.5, alongY ? 1 : 0);
@@ -144,7 +144,7 @@ function frameFur(fur, object, geometry) {
 
 export const catRimState = () => ({ gain: shared.catRimGain.value, cool: shared.catRimCool.value });
 
-const f = (v) => v.toFixed(4);
+const f = (/** @type {number} */ v) => v.toFixed(4);
 const FUR_PARS_VERTEX = /* glsl */`
 uniform vec4 catFurA;
 uniform vec4 catFurB;
@@ -255,7 +255,7 @@ const noRender = THREE.Material.prototype.onBeforeRender;
 // Idempotent: a material already given a rim is left alone. Only
 // MeshStandardMaterial (litMaterial) is touched; lines, eyes etc. are never
 // passed in.
-export function addCatRim(materials, /** @type {{ dark?: boolean, scale?: number }} */ { dark = false, scale = 1 } = {}) {
+export function addCatRim(/** @type {Iterable<(THREE.Material & { isMeshStandardMaterial?: boolean }) | null | undefined>} */ materials, /** @type {{ dark?: boolean, scale?: number }} */ { dark = false, scale = 1 } = {}) {
   const strength = (dark ? RIM.dark : RIM.light) * scale;
   for (const m of materials) {
     if (!m?.isMeshStandardMaterial || m.userData.catRim) continue;

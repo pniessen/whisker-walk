@@ -5,6 +5,7 @@ import { animateCat } from '../src/cat/animator.js';
 import { DRAPE } from '../src/cat/drape.js';
 import { SIT, NAP } from '../src/cat/torso.js';
 import { CATALOG } from '../src/progression.js';
+import { pieceLive } from '../src/foundwear/holidaywear.js'; // a held holiday piece (save format 9) is no shop item until its holiday is on
 
 // Clothes over the haunch (2026-11-16, src/cat/drape.js). A cat dressed on its
 // body sits with haunches and naps as a loaf like any other cat, and its coat
@@ -70,7 +71,7 @@ function thighOut(cat) {
 
 describe('clothes over the haunch', () => {
   it('covers every body-slot item in the shop', () => {
-    const bodySlot = Object.entries(CATALOG.accessories).filter(([, a]) => a.slot === 'body').map(([id]) => id).sort();
+    const bodySlot = Object.entries(CATALOG.accessories).filter(([, a]) => a.slot === 'body' && pieceLive(a)).map(([id]) => id).sort();
     expect(bodySlot).toEqual([...GARMENTS].sort());
     for (const g of GARMENTS) expect(cloths(make('tabby', g)).length, g).toBe(g === 'confetticape' ? 2 : 1);
   });

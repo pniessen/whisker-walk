@@ -8,37 +8,38 @@
 // =============================================================================
 import { registerActor, registerStepFx } from '../kindslive.js';
 import { registerEnding } from '../shared.js';
+import { stayWith } from '../stay.js';
 import { createPersonActor } from '../actors.js';
 import { buildItemMesh } from '../itemmeshes.js';
 import { THREE, litMaterial } from '../tools.js';
 import { bake, boxTris, prismTris, freeProp } from './docksprops.js';
-/** @typedef {import('../kindslive.js').JobCtx} JobCtx */
-/** @typedef {import('../kindslive.js').Step} Step */
-/** @typedef {import('../kindslive.js').Handle} Handle */
-/** @typedef {import('../kindslive.js').Pt} Pt */
-/** @typedef {{ on: boolean, x: number, y: number, z: number, yaw: number, flying: boolean, scale: number, look: number }} JobFlag */
-/** @typedef {{ groundY?: (x: number, z: number) => number, reducedMotion?: boolean, scene?: import('three').Object3D }} ActorCtx */
-/** @typedef {{ group: import('../kindslive.js').Actor['group'], lookAt: (p: Pt | null) => void, walkTo: (p: Pt, s: number) => void, call: () => void, act: (a: string) => void, placeAt: (p: Pt) => void, update: (dt: number) => void, dispose: () => void }} SActor */
-/** @typedef {{ reduced?: boolean, cues?: JobCtx['cues'], sparkle?: JobCtx['sparkle'], cast?: { adopt?: (who: string) => SActor | undefined } }} EndCtx */
 import { SPAWN, BAKER_AT, BAKER_SCALE, TRAY_AT, LAMP_TOP, ROBIN_PERCH, LAMP_POSTS, ROBIN_SCALE, ROBIN_START, ROBIN_END, ROBIN_WATCH, FLY_LIFT, FOX_AT, GINGER_AT, CRUMB_END } from './snowvilledata.js';
+/** @typedef {import('../../types/jobs.js').JobKit} JobKit */
+/** @typedef {import('../../types/jobs.js').PlaceActorOpts} PlaceOpts */
+/** @typedef {import('../../types/jobs.js').WalkTarget} WalkTarget */
+/** @typedef {import('../../types/jobs.js').JobActorCtx} JobActorCtx */
+/** @typedef {import('../../types/jobs.js').JobPoint} JobPoint */
+/** @typedef {import('../../types/jobs.js').JobStep} JobStep */
+/** @typedef {import('../../types/jobs.js').StepHandle} StepHandle */
+/** @typedef {import('../../types/jobs.js').JobNode} JobNode */
+/** @typedef {import('../../types/jobs.js').EndingCtx} EndingCtx */
 
 const wrap = (/** @type {number} */ a) => { a = (a + Math.PI) % (2 * Math.PI); if (a < 0) a += 2 * Math.PI; return a - Math.PI; };
-const castOf = (/** @type {JobCtx} */ k, /** @type {string} */ who) => /** @type {SActor | null} */ (/** @type {unknown} */ (k.cast?.actors?.get(who) ?? null));
-const flagsOf = (/** @type {JobCtx | undefined} */ k, /** @type {string} */ name) => /** @type {JobFlag | null} */ (/** @type {{ session?: { areaData?: { jobFlags?: Record<string, unknown> } } } | undefined} */ (/** @type {unknown} */ (k))?.session?.areaData?.jobFlags?.[name] ?? null);
-const gy = (/** @type {ActorCtx | null | undefined} */ ctx, /** @type {number} */ x, /** @type {number} */ z) => (ctx?.groundY ? ctx.groundY(x, z) : 0);
+const castOf = (/** @type {JobKit} */ k, /** @type {string} */ who) => k.cast?.actors?.get(who) ?? null;
+const flagsOf = (/** @type {JobKit} */ k, /** @type {string} */ name) => k?.session?.areaData?.jobFlags?.[name] ?? null;
+const gy = (/** @type {import('../../types/jobs.js').Grounded} */ ctx, /** @type {number} */ x, /** @type {number} */ z) => (ctx?.groundY ? ctx.groundY(x, z) : 0);
 const COURT_YAW = Math.atan2(SPAWN.x - FOX_AT.x, SPAWN.z - FOX_AT.z); // from her to the gate court, where the cat comes from
 const SNOW_PERCH = 0.15; // m over the snow: a robin that waits away from a lamp sits down
 const lampDist = (/** @type {number} */ x, /** @type {number} */ z) => LAMP_POSTS.reduce((m, p) => Math.min(m, Math.hypot(p.x - x, p.z - z)), 99);
 
 // ---- the baker -------------------------------------------------------------------------------------------------------------------------------------------
 // opts: a person actor's (kind, at, yaw, scale, dress). Adds the empty tray: one baked mesh, a round tin plate with a crumb on it, held at his waist.
-const solid = (/** @type {Parameters<typeof bake>[0]} */ parts, /** @type {string} */ name) => {
+const solid = (/** @type {import('../../types/jobs.js').MeshPart[]} */ parts, /** @type {string} */ name) => {
   const mesh = new THREE.Mesh(bake(parts), litMaterial(0xffffff, { vertexColors: true, side: THREE.DoubleSide }));
   mesh.name = name; mesh.castShadow = false; mesh.receiveShadow = false; mesh.userData.noCast = true; mesh.userData.noMerge = true;
   return mesh;
 };
-/** @param {Parameters<typeof createPersonActor>[0]} actorCtx @param {object} opts */
-function makeBaker(actorCtx, opts) {
+function makeBaker(/** @type {JobActorCtx} */ actorCtx, /** @type {PlaceOpts} */ opts) {
   const a = createPersonActor(actorCtx, { kind: 'adult', scale: BAKER_SCALE, ...opts });
   const tray = solid([
     { tris: prismTris(12, 0.3, 0.035, 0.27), color: 0xcfd3d8 }, // the plate
@@ -54,8 +55,7 @@ function makeBaker(actorCtx, opts) {
 
 // ---- the robin -------------------------------------------------------------------------------------------------------------------------------------------
 // opts: { at {x, z}, yaw }. API: walkTo(p, speed) hops lamp to lamp (flies a little arc between two), call() chirps (a bob), placeAt(p), lookAt(p).
-/** @param {ActorCtx} actorCtx @param {{ at?: Pt, yaw?: number }} opts @param {JobCtx} k */
-function makeRobin(actorCtx, opts, k) {
+function makeRobin(/** @type {JobActorCtx} */ actorCtx, /** @type {PlaceOpts} */ opts, /** @type {JobKit} */ k) {
   const flag = flagsOf(k, 'robin');
   const own = !flag;
   const group = new THREE.Group();
@@ -86,13 +86,13 @@ function makeRobin(actorCtx, opts, k) {
   const actor = {
     group, voice: 'call', type: 'robin',
     get moving() { return moving; },
-    lookAt(/** @type {Pt | null} */ q) { if (q && !dest) heading = Math.atan2(q.x - p.x, q.z - p.z); },
-    faceTo(/** @type {Pt} */ q) { actor.lookAt(q); },
-    walkTo(/** @type {Pt} */ q, s = 1.9) { dest = { x: q.x, z: q.z }; speed = s; },
+    lookAt(/** @type {JobPoint} */ q) { if (q && !dest) heading = Math.atan2(q.x - p.x, q.z - p.z); },
+    faceTo(/** @type {JobPoint} */ q) { actor.lookAt(q); },
+    walkTo(/** @type {WalkTarget} */ q, s = 1.9) { dest = { x: q.x, z: q.z }; speed = s; },
     sit() { dest = null; },
     call() { callT = 0.7; },
     act(/** @type {string} */ a) { if (a === 'call' || a === 'hop') actor.call(); },
-    placeAt(/** @type {Pt} */ q) { p.x = q.x; p.z = q.z; dest = null; moving = false; low = wantLow(); write(); },
+    placeAt(/** @type {JobPoint} */ q) { p.x = q.x; p.z = q.z; dest = null; moving = false; low = wantLow(); write(); },
     update(/** @type {number} */ dt) {
       if (disposed) return;
       t += dt;
@@ -115,8 +115,7 @@ function makeRobin(actorCtx, opts, k) {
 // ---- the fox ---------------------------------------------------------------------------------------------------------------------------------------------
 // Only a driver: the watcher aims it (lookAt a point along its yaw, the height rising with the tell) and it eases the world fox's `look`: 0 asleep, 0.5 the chin lifted (the tell), 1 head up and turned
 // to where the cone looks, an eye open. The marker group sits at her place so everything that reads the actor's position finds her there.
-/** @param {ActorCtx} actorCtx @param {object} opts @param {JobCtx} k */
-function makeFox(actorCtx, opts, k) {
+function makeFox(/** @type {JobActorCtx} */ actorCtx, /** @type {PlaceOpts} */ opts, /** @type {JobKit} */ k) {
   let own = /** @type {{ on: boolean, look: number, yaw: number } | null} */ (null);
   const flagsNow = () => flagsOf(k, 'fox') ?? (own ??= { on: false, look: 0, yaw: FOX_AT.yaw });
   const root = new THREE.Group();
@@ -127,7 +126,7 @@ function makeFox(actorCtx, opts, k) {
   let target = /** @type {{ x: number, y?: number, z: number } | null} */ (null), startle = 0, disposed = false;
   const actor = {
     group: root, voice: 'squeak',
-    lookAt(/** @type {Pt | null} */ p) { target = p ? { x: p.x, y: p.y, z: p.z } : null; },
+    lookAt(/** @type {JobPoint} */ p) { target = p ? { x: p.x, y: p.y, z: p.z } : null; },
     faceTo() {}, sit() {}, walkTo() {}, call() { startle = 0.8; },
     act(/** @type {string} */ a) { if (a === 'call' || a === 'hop') startle = 0.8; },
     update(/** @type {number} */ dt) {
@@ -148,35 +147,35 @@ function makeFox(actorCtx, opts, k) {
   return actor;
 }
 // The sneak step's watcher is a step actor and step actors are freed with the step; the fox lives in the cast. So the watcher gets a stand-in that hands everything to the cast's fox.
-/** @param {ActorCtx} actorCtx @param {{ of: string }} opts @param {JobCtx} k */
-function makeWard(actorCtx, opts, k) {
-  const base = castOf(k, opts.of);
+function makeWard(/** @type {JobActorCtx} */ actorCtx, /** @type {PlaceOpts} */ opts, /** @type {JobKit} */ k) {
+  const base = castOf(k, /** @type {string} */ (opts.of));
   if (!base) return null;
-  return { group: base.group, voice: 'squeak', lookAt: (/** @type {Pt | null} */ q) => base.lookAt?.(q), faceTo: () => {}, walkTo: () => {}, sit: () => {}, call: () => base.call?.(), act: (/** @type {string} */ a) => base.act?.(a), update() {}, dispose() { base.lookAt?.(null); } }; // (the step is over: she goes back to sleep)
+  return { group: base.group, voice: 'squeak', lookAt: (/** @type {JobPoint} */ q) => base.lookAt?.(q), faceTo: () => {}, walkTo: () => {}, sit: () => {}, call: () => base.call?.(), act: (/** @type {string} */ a) => base.act?.(a), update() {}, dispose() { base.lookAt?.(null); } }; // (the step is over: she goes back to sleep)
 }
 
 // ---- the choreography, step by step (the step effect 'snow-moves') ------------------------------------------------------------------------------------------
 // 0: the baker looks down at his empty tray, then along the lamps to the robin on the first one, and back; the robin chirps; the gingerbread's plate of crumbs lies by the fox, a few steps from the court.
 // 1: the robin leads (the follow mover drives it); the baker watches it go.  2: the robin chirps on the court's lamp, facing the fox; the gingerbread lies by her paws.  3: she is by it (the grab).  4: the baker waves her in.
 // A resumed walk starts at any step: everyone is put where that step needs them.
-const every = (/** @type {{ rc?: number, bw?: number }} */ f, /** @type {'rc' | 'bw'} */ key, /** @type {number} */ dt, /** @type {number} */ gap, first = 0.6) => { f[key] = (f[key] ?? first) - dt; if (f[key] > 0) return false; f[key] = gap; return true; };
-/** @param {JobCtx} k @param {Step} step @param {Handle} h */
-function enterMoves(k, step, h) {
-  const f = { k, h, baker: castOf(k, 'baker'), robin: castOf(k, 'robin'), fox: castOf(k, 'fox'), prop: /** @type {import('three').Object3D | null} */ (null), t: 0 };
+/** @template {string} K */
+const every = (/** @type {Partial<Record<K, number>>} */ f, /** @type {K} */ key, /** @type {number} */ dt, /** @type {number} */ gap, first = 0.6) => { f[key] = (f[key] ?? first) - dt; if (/** @type {number} */ (f[key]) > 0) return false; f[key] = gap; return true; };
+function enterMoves(/** @type {JobKit} */ k, /** @type {JobStep} */ step, /** @type {StepHandle} */ h) {
+  const f = { k, h, baker: castOf(k, 'baker'), robin: castOf(k, 'robin'), fox: castOf(k, 'fox'), prop: /** @type {import('three').Object3D | null} */ (null), t: 0, down: false };
   const i = h.i;
   if (f.robin) {
     if (i === 0) f.robin.placeAt(ROBIN_START);
-    const near = (/** @type {Pt} */ q) => Math.hypot(/** @type {SActor} */ (f.robin).group.position.x - q.x, /** @type {SActor} */ (f.robin).group.position.z - q.z) < 1;
-    if (i === 2 && !near(ROBIN_END)) f.robin.placeAt(ROBIN_END); // (a resumed walk starts her at the lamp: the fox step brings her down from there)
+    const near = (/** @type {JobPoint} */ q) => Math.hypot(/** @type {NonNullable<typeof f.robin>} */ (f.robin).group.position.x - q.x, /** @type {NonNullable<typeof f.robin>} */ (f.robin).group.position.z - q.z) < 1;
+    if (i === 2 && !near(ROBIN_END) && !near(ROBIN_WATCH)) f.robin.placeAt(ROBIN_END); // (a resumed walk starts her at the lamp: the fox step brings her down from there)
     if (i >= 3 && !near(ROBIN_WATCH)) f.robin.placeAt(ROBIN_WATCH); // (the later steps find her where the fox step left her)
+    if (i === 2 && !near(ROBIN_WATCH)) f.robin.walkTo(ROBIN_WATCH, 4); // the fox step: the robin leaves her lamp and comes down by the brazier (the follow's end may have started it already)
   }
-  if (i === 2) f.robin?.walkTo(ROBIN_WATCH, 4); // the fox step: the robin leaves her lamp and comes down by the brazier
+  if (i >= 2) f.down = true; // the brazier stays bright from the follow's end on
   if (i <= 2) { // the gingerbread cat lies on the snow by her paws until the step that picks it up draws its own
     const m = buildItemMesh('gingerbread');
     if (m) {
       m.name = 'snow-ginger-prop';
       m.userData.noMerge = true;
-      m.position.set(GINGER_AT.x, gy(/** @type {ActorCtx} */ (k.actorCtx), GINGER_AT.x, GINGER_AT.z) + 0.12, GINGER_AT.z);
+      m.position.set(GINGER_AT.x, gy(k.actorCtx, GINGER_AT.x, GINGER_AT.z) + 0.12, GINGER_AT.z);
       m.rotation.set(-Math.PI / 2 + 0.2, 0, 0.5);
       m.traverse((o) => { if (o.isMesh) { o.castShadow = false; o.userData.noCast = true; } });
       k.scene?.add(m);
@@ -185,8 +184,8 @@ function enterMoves(k, step, h) {
   }
   return f;
 }
-/** @param {{ h: Handle, baker: SActor | null, robin: SActor | null, prop: import('three').Object3D | null, t: number, rc?: number, bw?: number }} f @param {number} dt @param {Pt | null | undefined} catPos */
-function updateMoves(f, dt, catPos) {
+/** @typedef {ReturnType<typeof enterMoves> & { rc?: number; bw?: number; [key: string]: unknown }} MovesState */
+function updateMoves(/** @type {MovesState} */ f, /** @type {number} */ dt, /** @type {import('../../types/jobs.js').JobPoint} */ catPos) {
   const { h, baker, robin } = f;
   const i = h.i;
   f.t += dt;
@@ -200,23 +199,28 @@ function updateMoves(f, dt, catPos) {
     } else if (i === 1 && robin?.group?.position) baker.lookAt({ x: robin.group.position.x, y: LAMP_TOP, z: robin.group.position.z });
     else if (i === 2) baker.lookAt({ x: FOX_AT.x, y: 0.6, z: FOX_AT.z });
   }
+  if (i === 1 && robin && !f.down && !robin.moving && Math.hypot(robin.group.position.x - ROBIN_END.x, robin.group.position.z - ROBIN_END.z) < 0.3) { // the follow's end: she chirps, flies down toward the brazier and its glow brightens
+    f.down = true; robin.call(); robin.walkTo(ROBIN_WATCH, 4);
+  }
+  if (f.down) {
+    const fl = /** @type {{ glow?: number } | null | undefined} */ (/** @type {unknown} */ (f.k?.session?.areaData?.jobFlags));
+    if (fl) { const reduced = !!f.k.actorCtx?.reducedMotion; fl.glow = reduced ? 1 : Math.min(1, (fl.glow ?? 0) + dt / 1.5); }
+  }
   if (robin) {
     if (i === 0 && every(f, 'rc', dt, 2.6)) robin.call();
-    if (i === 2 || i === 3) robin.lookAt({ x: FOX_AT.x, z: FOX_AT.z }); // by the brazier she looks at the fox, and says nothing: the only sound is the fox's breath
+    if (i === 2 || i === 3 || (i === 1 && f.down)) robin.lookAt({ x: FOX_AT.x, z: FOX_AT.z }); // by the brazier she looks at the fox, and says nothing: the only sound is the fox's breath
   }
   if (i === 4 && baker && every(f, 'bw', dt, 3.4, 1.2)) baker.call();
   if (f.prop && i >= 3) f.prop.visible = false;
 }
-/** @param {{ baker: SActor | null, prop: import('three').Object3D | null } | null} f */
-function exitMoves(f) {
-  if (f?.prop) { f.prop.parent?.remove(f.prop); f.prop.traverse((o) => { o.geometry?.dispose?.(); o.material?.dispose?.(); }); f.prop = null; }
+function exitMoves(/** @type {MovesState} */ f) {
+  if (f?.prop) { f.prop.parent?.remove(f.prop); f.prop.traverse((/** @type {JobNode} */ o) => { o.geometry?.dispose?.(); o.material?.dispose?.(); }); f.prop = null; }
   f?.baker?.lookAt?.(null);
 }
 
 // ---- the finish scene -----------------------------------------------------------------------------------------------------------------------------------
 // The baker waves with both hands (the wave pose), three bells ring, a warm sparkle rises where he holds out the crumb, and the robin hops down onto the nearest lamp to sing. Reduced motion: a still pose, the sparkle only.
-/** @param {EndCtx} ctx */
-function crumbEnding(ctx) {
+function crumbEnding(/** @type {EndingCtx} */ ctx) {
   const { reduced, cues, cast, sparkle } = ctx;
   const baker = cast?.adopt?.('baker') ?? null, robin = cast?.adopt?.('robin') ?? null;
   const crumb = { x: CRUMB_END.x, y: 1.1, z: CRUMB_END.z };
@@ -231,6 +235,7 @@ function crumbEnding(ctx) {
       baker?.update?.(dt); robin?.update?.(dt);
       return t >= (reduced ? 1.4 : 3.4);
     },
+    stay: stayWith(ctx, { at: CRUMB_END, actors: [baker, robin], lift: 1.7, dist: 3.4, height: 1.5 }),
     dispose() { sparkle?.hide?.('snow-end'); baker?.dispose?.(); robin?.dispose?.(); },
   };
 }

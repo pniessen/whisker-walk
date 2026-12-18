@@ -10,9 +10,15 @@ import './longdry/words.js';
 import { longDryNext } from './longdry/nextwords.js';
 import { soFarNow } from './longdry/sofar.js';
 import { PLACE_STORIES } from './list.js';
+import { begunOrNone } from './begun.js';
 import { raftOn } from '../raftflag.js';
+import { teaselOn } from '../teaselflag.js';
+import { roundupOn } from '../roundupflag.js';
+import { pocketOn } from '../pocketflag.js';
+import { savannaOn } from '../savannaflag.js';
 import { TERRITORIES, dueOn } from './longdry/rules.js';
 import { cardHint } from './park/help.js';
+import { POSTCARD_LINES } from './granite/postcard.js';
 
 const PARK_PREVIEW = 'Two blackbirds are building in the oak. The wind keeps undoing it.';
 // (the last three lines of the season so far)
@@ -99,6 +105,27 @@ export const STORY_CARDS = {
       ...(rec.flags & 16 ? ['The flag is back on the boat.'] : rec.flags & 1 ? ['Its little flag blew up to a high balcony.'] : []),
     ],
   },
+  venice: {
+    title: 'The Bell Before Carnival',
+    preview: 'An old grey cat waits by an empty bell hook on a bridge over the lagoon.',
+    soFar: (rec) => [
+      'An old grey cat waits by an empty bell hook on a bridge over the lagoon.',
+      ...(rec.step >= 1 ? ['The bell is in the bell tower. It has not rung for forty years.'] : []),
+      ...(rec.step >= 2 ? ['The carnival lights are hung. You rang the bell at dusk.'] : []),
+    ],
+    done: ['The glass bell rings across the lagoon, and the lamps light up at dusk.'],
+  },
+  granite: {
+    title: 'One Quiet Nap',
+    preview: 'A big brown bear in a hat is tugging at a locker, and something inside is squeaking.',
+    soFar: (rec) => [
+      'Bramwell, a big grumpy bear, only wants one quiet nap.',
+      ...(rec.step >= 1 ? ['You lifted the latch, and a pika ran off with the jar.'] : []),
+      ...(rec.step >= 2 ? ['The hay is in the pikas’ box, and he has had a first try at his nap.'] : []),
+      ...(rec.step >= 3 ? ['You have shared a trout supper at the campsite.'] : []),
+    ].slice(-3),
+    done: ['Bramwell napped at last, on the lookout, with three pikas on his tummy.', ...POSTCARD_LINES],
+  },
 };
 
 // The Long Dry: one card for all five territories, saying what is due on this walk (longdry/rules.js), or none. A chapter whose
@@ -146,7 +173,53 @@ const RAFT_CARD = {
     ? ['The planks are on your raft.', 'Something still glints out on the sandbar.']
     : ['An old raft. It needs five things.', 'First, planks: there is driftwood along the water’s edge.']),
 };
-export const cardsNow = () => (raftOn() ? { ...STORY_CARDS, seaside: RAFT_CARD } : STORY_CARDS);
+// Gaffer's Round-up's card, only with ?roundup=1: so it is not in STORY_CARDS, and every reader asks cardsNow(). (No `done` lines: when the
+// round-up is told, the Farm's own card is back.)
+/** @type {import('../types/placestory.js').StoryCardDef} */
+const ROUNDUP_CARD = {
+  title: 'Gaffer’s Round-up',
+  preview: 'Gaffer the old sheepdog lies by his kennel and whines toward the hen run. There are no hens in it.',
+  soFar: (rec) => [
+    'Gaffer’s hips are stiff. You are his legs.',
+    ...(rec.step >= 1 ? ['The gap in the hen run is mended.'] : []),
+    ...(rec.step >= 2 ? ['Four hens are home. One more is still out.'] : []),
+    ...(rec.step >= 3 ? ['All five hens are home, and a gust has let them out again.'] : []),
+  ].slice(-3),
+};
+// Pocket and the Snow's card, only with ?pocket=1 (Snowville has no other story card).
+/** @type {import('../types/placestory.js').StoryCardDef} */
+const POCKET_CARD = {
+  title: 'Pocket and the Snow',
+  preview: 'A shy hare peeks out of a burrow in the fir wood, and is gone. She has never come out for anyone.',
+  soFar: (rec) => [
+    'Pocket the hare wants a friend, and only knows one game: hide, and be found.',
+    ...(rec.step >= 1 ? ['Her paw prints lead to the pond.'] : []),
+    ...(rec.step >= 3 ? ['You found her at the pond and by the snowman.'] : []),
+    ...(rec.step >= 4 ? ['The little fox has woken. It follows you at a distance.'] : []),
+  ].slice(-3),
+};
+// The Moonflower's card, only with ?teasel=1 (the Greenhouse's usual card is back once the flower has opened).
+/** @type {import('../types/placestory.js').StoryCardDef} */
+const MOONFLOWER_CARD = {
+  title: 'The Moonflower',
+  preview: 'A hedgehog waits beside a flower bud that has never opened.',
+  soFar: (rec) => [
+    'A hedgehog waits beside a flower bud that has never opened.',
+    ...(rec.step >= 1 ? ['Teasel showed you the bud.'] : []),
+    ...(rec.step >= 2 ? ['The bud has had a drink.'] : []),
+    ...(rec.step >= 3 ? ['The bud is plump and trembling.'] : []),
+  ].slice(-3),
+  lines: (rec) => (rec?.done ? null : rec && rec.step ? MOONFLOWER_CARD.soFar?.(rec) ?? null : [MOONFLOWER_CARD.preview]),
+};
+// Zuri and the Golden Dust's card, only with ?savanna=1. Walk-scoped (nothing is saved), so it is the same card at every start: the first lines, never a word about what is still to come.
+/** @type {import('../types/placestory.js').StoryCardDef} */
+const ZURI_CARD = {
+  title: 'Zuri and the Golden Dust',
+  preview: 'Something small and golden is hiding in the tall grass, and it is very good at keeping still.',
+  lines: () => [ZURI_CARD.preview, 'Creep up softly, and you may make a friend.'],
+};
+/** @returns {Record<string, import('../types/placestory.js').StoryCardDef>} */
+export const cardsNow = () => (raftOn() || roundupOn() || teaselOn() || pocketOn() || savannaOn() ? { ...STORY_CARDS, ...(raftOn() ? { seaside: RAFT_CARD } : {}), ...(roundupOn() ? { farm: ROUNDUP_CARD } : {}), ...(teaselOn() ? { greenhouse: MOONFLOWER_CARD } : {}), ...(pocketOn() ? { snowville: POCKET_CARD } : {}), ...(savannaOn() ? { savanna: ZURI_CARD } : {}) } : STORY_CARDS);
 
 const say = (/** @type {import('../types/placestory.js').StoryText} */ t) => (typeof t === 'function' ? t() : t);
 
@@ -162,7 +235,7 @@ const say = (/** @type {import('../types/placestory.js').StoryText} */ t) => (ty
 export function placeTeaser(place, state, cards = cardsNow()) {
   const card = Object.hasOwn(cards, place) ? cards[place] : null;
   if (!card) return null;
-  const rec = state?.placeStories?.[PLACE_STORIES[place]?.record ?? place];
+  const rec = begunOrNone(state?.placeStories?.[PLACE_STORIES[place]?.record ?? place]); // (a record of only a watched scene is no record)
   if (card.lines && !card.lines(rec, state)) return null;
   return { title: say(card.title), line: rec?.done ? null : say(card.preview), finished: !!rec?.done };
 }
@@ -171,7 +244,7 @@ export function placeTeaser(place, state, cards = cardsNow()) {
 export function placeStoryCard(place, state, on, cards = cardsNow()) {
   const card = on && Object.hasOwn(cards, place) ? cards[place] : null;
   if (!card) return null;
-  const rec = state?.placeStories?.[PLACE_STORIES[place]?.record ?? place];
+  const rec = begunOrNone(state?.placeStories?.[PLACE_STORIES[place]?.record ?? place]);
   const lines = card.lines ? card.lines(rec, state) : rec?.done ? card.done : rec && (rec.step || rec.flags) ? card.soFar?.(rec) ?? [card.preview] : [card.preview];
   return lines ? { title: say(card.title), lines: lines.slice(0, 4).map(say), finished: !!rec?.done } : null;
 }

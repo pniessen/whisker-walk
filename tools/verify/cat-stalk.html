@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Cat stalk sheets</title>
+<!-- Stalk sheets (lifelike cat motion: stalking): the real buildCat() rig posed by the real animateCat() (and aimNotice/aimEars on the
+     prey, as the stalk errand sets them) on the errand's grass with its mouse, creeping at 1.5 m/s.
+     Rows: side and front (three-quarter) views of one creep stride, then the stop and wiggle (stopped, a beat, then frames).
+     URL params: frames=8  breed=tabby  label=before  reduced=1
+     window.__ready is true after the first draw; window.__shot(name) answers name. -->
+<style>html, body { margin: 0; background: #cfe3b8; overflow: hidden; } canvas { position: fixed; left: 0; top: 0; }</style>
+</head>
+<body>
+<script type="module">
+  import * as THREE from 'three';
+  import { buildCat } from '/src/cat/model.js';
+  import { animateCat } from '/src/cat/animator.js';
+  import { aimNotice } from '/src/cat/headaim.js';
+  import { aimEars } from '/src/cat/earaim.js';
+  import { buildCritter } from '/src/critters.js';
+
+  const q = new URLSearchParams(location.search);
+  const frames = Math.max(2, Number(q.get('frames') ?? 8) | 0), breed = q.get('breed') || 'tabby', label = q.get('label') || '', reduced = q.get('reduced') === '1';
+  const SPEED = 1.5, DT = 1 / 60, freq = (4.5 + SPEED * 1.4) * 0.75, period = (2 * Math.PI) / freq; // the creep's stride (the before pose strides at freq / 0.75: shown over the same span)
+  const CW = 220, CH = 170, HEAD = 26, LEFT = 90;
+  const rows = [{ name: 'side', view: [1, 0.12, 0], mode: 'walk' }, { name: 'front', view: [0.55, 0.22, -0.8], mode: 'walk' }, { name: 'stop + wiggle (side)', view: [1, 0.12, 0], mode: 'stop' }, { name: 'wiggle (rear)', view: [0.3, 0.3, 0.95], mode: 'stop' }];
+  const W = LEFT + frames * CW, H = HEAD + rows.length * CH;
+  const gl = document.createElement('canvas'), ov = document.createElement('canvas');
+  document.body.append(gl, ov);
+  gl.width = ov.width = W; gl.height = ov.height = H;
+  const renderer = new THREE.WebGLRenderer({ canvas: gl, antialias: true, preserveDrawingBuffer: true });
+  renderer.setPixelRatio(1); renderer.setSize(W, H, false); renderer.setScissorTest(true); renderer.outputColorSpace = THREE.SRGBColorSpace;
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0xcfe3b8);
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x7a8f6a, 1.1));
+  const sun = new THREE.DirectionalLight(0xffffff, 1.6); sun.position.set(2, 4, -3); scene.add(sun);
+  const cv = document.createElement('canvas'); cv.width = cv.height = 64;
+  const cx = cv.getContext('2d'); cx.fillStyle = '#8fbf6a'; cx.fillRect(0, 0, 64, 64); cx.fillStyle = '#7fb25c'; cx.fillRect(0, 0, 32, 32); cx.fillRect(32, 32, 32, 32);
+  const tex = new THREE.CanvasTexture(cv); tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.repeat.set(40, 40); tex.colorSpace = THREE.SRGBColorSpace;
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(20, 20), new THREE.MeshBasicMaterial({ map: tex })); ground.rotation.x = -Math.PI / 2; scene.add(ground);
+  const cat = buildCat(breed); scene.add(cat);
+  const prey = buildCritter('mouse', { x: 0, z: -2.2 }); prey.position.set(0, 0, -2.2); scene.add(prey);
+  const camera = new THREE.PerspectiveCamera(26, CW / CH, 0.05, 50), target = new THREE.Vector3(0, 0.28, -0.1);
+  const look = { x: 0.35, y: 0, z: -2.2 }; // the prey, a little to one side so the head's turn shows
+
+  // the clock runs on (as the walk's does): 3 s of creep first, then the frames
+  let t = 100;
+  const step = (speed) => { animateCat(cat, 'stalk', t, speed, reduced); const w = aimNotice(cat, look, DT, speed, { kind: 'look', pose: 'stalk' }); aimEars(cat, cat.userData.noticeAim?.at, w); t += DT; cat.updateMatrixWorld(true); };
+  function draw() {
+    const ctx = ov.getContext('2d');
+    ctx.clearRect(0, 0, W, H); renderer.setViewport(0, 0, W, H); renderer.setScissor(0, 0, W, H); renderer.setClearColor(0xcfe3b8); renderer.clear();
+    delete cat.userData.creep; t = 100;
+    rows.forEach((row, ri) => {
+      // warm up: a fresh creep (walk rows), or a creep then a stop and a half-second beat (stop rows, then 0.45 s of frames)
+      for (let i = 0; i < 180; i++) step(SPEED);
+      if (row.mode === 'stop') for (let i = 0; i < 40; i++) step(0);
+      for (let f = 0; f < frames; f++) {
+        if (row.mode === 'walk') { const n = Math.round(period / DT / frames); for (let i = 0; i < n; i++) step(SPEED); tex.offset.set(0, ((SPEED * t) / 0.5) % 1); }
+        else { for (let i = 0; i < 4; i++) step(0); }
+        const dir = new THREE.Vector3(...row.view).normalize();
+        camera.position.copy(target).addScaledVector(dir, 2.2); camera.lookAt(target);
+        const x = LEFT + f * CW, yTop = HEAD + ri * CH, y = H - yTop - CH;
+        renderer.setViewport(x, y, CW, CH); renderer.setScissor(x, y, CW, CH); renderer.render(scene, camera);
+        ctx.fillStyle = '#233'; ctx.font = '11px system-ui'; ctx.fillText(`${f + 1}  t ${(f * (row.mode === 'walk' ? period / frames : 4 * DT)).toFixed(2)} s`, x + 4, yTop + 13);
+      }
+      ctx.fillStyle = '#111'; ctx.font = 'bold 12px system-ui'; ctx.fillText(row.name, 6, HEAD + ri * CH + CH / 2);
+    });
+    ctx.fillStyle = '#111'; ctx.font = 'bold 14px system-ui';
+    ctx.fillText(`${label}  ${breed} stalk${reduced ? ' (reduced motion)' : ''}, ${SPEED} m/s, one creep stride ${period.toFixed(2)} s in ${frames} frames; prey at the mouse`, 6, 17);
+  }
+  draw();
+  window.__shot = (name) => { draw(); return name; };
+  window.__ready = true;
+</script>
+</body>
+</html>

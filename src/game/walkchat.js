@@ -12,6 +12,9 @@ import { seedFromCode } from '../rng.js';
 import { replyFor, countsAsGreet } from '../catreplies.js';
 
 // The walk's chat: the pending room's net, the bubbles, the wheel, sendPhrase, the touch labels and the room's net handlers.
+/** @typedef {import('../types/gamewalkparts.js').WalkArgs} W */
+/** @typedef {import('../types/gamewalkparts.js').ChatSession} Chat */
+/** @param {W['applyRemoteEvent']} applyRemoteEvent @param {W['areaId']} areaId @param {W['awardStrayGreet']} awardStrayGreet @param {W['blockList']} blockList @param {W['buttonUses']} buttonUses @param {W['getPendingRoom']} getPendingRoom @param {W['hud']} hud @param {W['jobs']} jobs @param {W['pid']} pid @param {W['progression']} progression @param {W['remotes']} remotes @param {W['roomSeed']} roomSeed @param {W['scene']} scene @param {W['session']} session @param {W['sessionStore']} sessionStore @param {W['settings']} settings @param {W['state']} state @param {W['touchUI']} touchUI */
 export function wireChat(applyRemoteEvent, areaId, awardStrayGreet, blockList, buttonUses, getPendingRoom, hud, jobs, pid, progression, remotes, roomSeed, scene, session, sessionStore, settings, state, touchUI,) {
   // co-walks: a room formed on the home base screen (host/join) carries
   // its net/playerId/petName into the session here; solo walks never set
@@ -21,7 +24,7 @@ export function wireChat(applyRemoteEvent, areaId, awardStrayGreet, blockList, b
   if (pendingRoom) {
     session.net = pendingRoom.net;
     session.playerId = pid;
-    session.petName = progression.state.petName;
+    session.petName = /** @type {string} */ (progression.state.petName);
   }
 
   // In-game chat (Task 6/10): the wheel is created every walk and is now
@@ -42,19 +45,19 @@ export function wireChat(applyRemoteEvent, areaId, awardStrayGreet, blockList, b
   // interact prompt uses (see above) — so friendship is truly capped:
   // talking to an already-greeted cat (booped OR previously chat-greeted)
   // still gets a reply, but never a second award.
-  function greetStrayByChat(stray) {
+  function greetStrayByChat(/** @type {{ greeted?: boolean }} */ stray) {
     if (stray.greeted) return;
     awardStrayGreet(sessionStore.get(), stray);
   }
 
-  function sendPhrase(phraseId) {
-    const session = sessionStore.get();
+  function sendPhrase(/** @type {string} */ phraseId) {
+    const session = /** @type {Chat} */ (/** @type {unknown} */ (sessionStore.get()));
     const p = phraseById(phraseId);
     if (!p) return;
-    if (!sendGate.allow(session.playerId)) return;          // reuse existing 1500ms self-cooldown
+    if (!sendGate.allow(/** @type {string} */ (session.playerId))) return;          // reuse existing 1500ms self-cooldown
     chatBubbles.show(session.cat, p.text);                   // local bubble
     bus.emit('tip:did', { id: 'chat' });                     // she knows how to say something
-    if (session.net) session.net.sendChat({ v: 1, id: session.playerId, phraseId }); // players (v8)
+    if (session.net) session.net.sendChat({ v: 1, id: /** @type {string} */ (session.playerId), phraseId }); // players (v8)
     // Aim at the nearest AI cat and let it answer.
     const catP = session.cat.position;
     const target = session.strayCats.nearest(catP, 5);       // no ungreetedOnly — talk to any nearby cat
@@ -63,7 +66,7 @@ export function wireChat(applyRemoteEvent, areaId, awardStrayGreet, blockList, b
       const seed = (seedFromCode(session.walkStamp ?? '') + hashName(target.name)) >>> 0;
       const line = replyFor(breed, phraseId, seed);
       setTimeout(() => {
-        const live = sessionStore.get();
+        const live = /** @type {Chat} */ (/** @type {unknown} */ (sessionStore.get()));
         if (live && live.strayCats.strays.includes(target)) chatBubbles.show(target.group, line);
       }, 600);
       // Friendship: a greeting counts once, only if this cat is still ungreeted this walk.
@@ -83,7 +86,7 @@ export function wireChat(applyRemoteEvent, areaId, awardStrayGreet, blockList, b
         const seed = (seedFromCode(session.walkStamp ?? '') + hashName(ghost.petName)) >>> 0;
         const line = replyFor(ghost.breed, phraseId, seed);
         setTimeout(() => {
-          const live = sessionStore.get();
+          const live = /** @type {Chat} */ (/** @type {unknown} */ (sessionStore.get()));
           if (live && live.ghosts.list.includes(ghost)) chatBubbles.show(ghost.group, line);
         }, 600);
       }
@@ -94,11 +97,11 @@ export function wireChat(applyRemoteEvent, areaId, awardStrayGreet, blockList, b
   const chatWheel = createChatWheel(document.body, {
     onPick: sendPhrase,
     getPlayers: () => {
-      const live = sessionStore.get();
+      const live = /** @type {Chat} */ (/** @type {unknown} */ (sessionStore.get()));
       return live.net ? live.remotes.list.map((r) => ({ id: r.playerId, name: r.petName })) : [];
     },
-    isMuted: (id) => mutedIds.has(id),
-    toggleMute: (id) => { if (mutedIds.has(id)) mutedIds.delete(id); else mutedIds.add(id); },
+    isMuted: (/** @type {string} */ id) => mutedIds.has(id),
+    toggleMute: (/** @type {string} */ id) => { if (mutedIds.has(id)) mutedIds.delete(id); else mutedIds.add(id); },
   });
   session.chatWheel = chatWheel;
   // Only in a walk together (controls review, 2026-11-19): alone there is

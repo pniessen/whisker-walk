@@ -20,11 +20,18 @@ import './junglejobwords.js';
 import { noteFinish } from '../jobs/jobsave.js';
 import { carryAt, leaveMouth } from '../carrylook.js';
 
+/** @typedef {THREE.Mesh<THREE.BufferGeometry, THREE.MeshLambertMaterial | THREE.MeshBasicMaterial>} Prop */
+/** @typedef {{ x: number, y?: number, z: number }} At */
+/** @typedef {{ x: number, y: number, z: number, reach: number, minY?: number }} Spot */
+/** @typedef {ReturnType<typeof import('../progression.js').createProgression>} Progression */
+/** @typedef {Pick<ReturnType<typeof import('../discoveries.js').createDiscoveryLog>, 'count' | 'awardOnce'>} Log */
+/** @typedef {{ scene: THREE.Object3D, reducedMotion?: boolean, progression?: Progression | null, log?: Log | null, audio?: { chime?: () => unknown } | null, roomSeed?: number | null, visits?: number, send?: (ev: typeof E.JOB_WIRE) => unknown, jobSet?: unknown }} ErrandCtx */
 export const PROP_NEAR = 45; // m: a prop farther than this from her is not drawn
-const say = (key, label) => bus.emit('discovery', { type: 'greenhousenote', key, label, points: 0, repeat: false });
-const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
+const say = (/** @type {string} */ key, /** @type {string} */ label) => bus.emit('discovery', { type: 'greenhousenote', key, label, points: 0, repeat: false });
+const dist = (/** @type {At} */ a, /** @type {At} */ b) => Math.hypot(a.x - b.x, a.z - b.z);
 
 // every line is a literal phrase call so the phrase table's scan reads it
+/** @type {Readonly<Record<string, () => string>>} */
 const SAY = Object.freeze({
   'jungle.job.umbrella': () => phrase('jungle.job.umbrella'),
   'jungle.job.frog': () => phrase('jungle.job.frog'),
@@ -47,7 +54,7 @@ const SAY = Object.freeze({
 });
 
 // ---- the props (one mesh each; the parts are joined by hand so this chunk pulls nothing shared into start-up) ----------------------------------------
-function paint(geo, hex) {
+function paint(/** @type {THREE.BufferGeometry} */ geo, /** @type {number} */ hex) {
   const g = geo.index ? geo.toNonIndexed() : geo;
   if (g !== geo) geo.dispose();
   const c = new THREE.Color(hex);
@@ -58,7 +65,7 @@ function paint(geo, hex) {
   g.deleteAttribute('uv');
   return g;
 }
-function finish(mesh, name) {
+function finish(/** @type {Prop} */ mesh, /** @type {string} */ name) {
   mesh.name = name;
   mesh.castShadow = false;
   mesh.receiveShadow = false;
@@ -66,8 +73,8 @@ function finish(mesh, name) {
   mesh.userData.noCast = true;
   return mesh;
 }
-function joinParts(parts) {
-  const pos = new Float32Array(parts.reduce((n, g) => n + g.attributes.position.array.length, 0));
+function joinParts(/** @type {THREE.BufferGeometry[]} */ parts) {
+  const pos = new Float32Array(parts.reduce((/** @type {number} */ n, /** @type {THREE.BufferGeometry} */ g) => n + g.attributes.position.array.length, 0));
   const col = new Float32Array(pos.length);
   let at = 0;
   for (const g of parts) { pos.set(g.attributes.position.array, at); col.set(g.attributes.color.array, at); at += g.attributes.position.array.length; g.dispose(); }
@@ -77,7 +84,7 @@ function joinParts(parts) {
   out.computeVertexNormals();
   return out;
 }
-const solid = (parts, name) => finish(new THREE.Mesh(joinParts(parts), new THREE.MeshLambertMaterial({ vertexColors: true })), name);
+const solid = (/** @type {THREE.BufferGeometry[]} */ parts, /** @type {string} */ name) => finish(new THREE.Mesh(joinParts(parts), new THREE.MeshLambertMaterial({ vertexColors: true })), name);
 const ring = () => paint(new THREE.TorusGeometry(0.34, 0.025, 4, 14).rotateX(Math.PI / 2).translate(0, 0.08, 0), 0xffe9a8); // the glowing ring that says "look here"
 // A leaf umbrella: a broad green leaf on a thin stick (about 0.5 m)
 const makeUmbrella = () => solid([
@@ -107,17 +114,18 @@ const makeVine = () => finish(new THREE.Mesh(joinParts([
   paint(new THREE.SphereGeometry(0.16, 6, 4).scale(1.4, 0.5, 1).translate(-0.14, 1.3, 0), 0xffffff), ring(),
 ]), new THREE.MeshBasicMaterial({ vertexColors: true, color: 0x4a8a3a, fog: true })), 'jungle:jobvine');
 const VINE_COLOR = Object.freeze({ fresh: 0x4a8a3a, shaken: 0xa8e070 });
+/** @type {Readonly<Record<string, () => Prop>>} */
 const MAKE = Object.freeze({ umbrella: makeUmbrella, boat: makeBoat, rain: makeCup, frog: makeFrog, slipper: makeSlipper });
 
 // createJungleErrandLive(ctx) -> { update, promptAt, interact, credit, state, plan, props, dispose }
 // ctx: { scene, reducedMotion, progression, log, audio, roomSeed, visits, send (tells the room an errand is done) }
-export function createJungleErrandLive(ctx) {
+export function createJungleErrandLive(/** @type {ErrandCtx} */ ctx) {
   const { scene, reducedMotion = false, progression = null, log = null, audio = null } = ctx;
   const eligible = M.normalize(progression?.state?.jungle).step >= M.STEP.done; // the story was told before this walk began
   const plan = E.planJungleErrand(ctx.roomSeed, ctx.visits ?? 0);
   const kind = plan.kind;
   const gate = jobGate(`jungle-${kind}`); // one job at a time (jobgate.js)
-  const carry = E.CARRIES[kind] ?? null; // umbrella, boat, rain
+  const carry = /** @type {{ home: Spot, dest: Spot } | null} */ (E.CARRIES[/** @type {keyof typeof E.CARRIES} */ (kind)] ?? null); // umbrella, boat, rain
   let done = !!log && log.count(E.ERRAND_KEY) > 0; // a resumed walk that already paid it
   let clock = 0;
   let disposed = false;
@@ -125,13 +133,13 @@ export function createJungleErrandLive(ctx) {
   let told = false;
   let shaken = 0; // vines: a bit mask of three
   let item = 'home'; // umbrella, boat or rain: 'home' | 'carried' | 'given' (never saved)
-  const props = [];
-  const own = (m) => { props.push(m); scene.add(m); return m; };
-  let itemMesh = /** @type {THREE.Object3D | null} */ (null); let seekMesh = /** @type {THREE.Object3D | null} */ (null); let vineMeshes = /** @type {THREE.Object3D[]} */ ([]);
+  const props = /** @type {Prop[]} */ ([]);
+  const own = (/** @type {Prop} */ m) => { props.push(m); scene.add(m); return m; };
+  let itemMesh = /** @type {Prop | null} */ (null); let seekMesh = /** @type {Prop | null} */ (null); let vineMeshes = /** @type {Prop[]} */ ([]);
 
   const active = () => eligible && !done && !disposed;
   const seekAt = kind === 'frog' ? E.FROG_SPOTS[plan.spot] : kind === 'slipper' ? E.SLIPPER_SPOTS[plan.spot] : null;
-  const high = (p, at) => (p.y ?? 0) >= (at.minY ?? -1);
+  const high = (/** @type {At} */ p, /** @type {{ minY?: number }} */ at) => (p.y ?? 0) >= (at.minY ?? -1);
 
   if (eligible && !done) {
     if (carry) itemMesh = own(MAKE[kind]());
@@ -139,9 +147,9 @@ export function createJungleErrandLive(ctx) {
     else if (kind === 'vines') vineMeshes = E.VINES.map((V) => { const m = own(makeVine()); m.position.set(V.x, 1.3, V.z); m.scale.setScalar(1.6); return m; });
   }
 
-  function place(given) {
-    const m = /** @type {THREE.Object3D} */ (itemMesh);
-    const at = given ? carry.dest : carry.home;
+  function place(/** @type {boolean} */ given) {
+    const m = /** @type {Prop} */ (itemMesh);
+    const at = given ? /** @type {NonNullable<typeof carry>} */ (carry).dest : /** @type {NonNullable<typeof carry>} */ (carry).home;
     m.scale.setScalar(1.5);
     m.position.set(at.x, at.y + 0.06 + (given || reducedMotion ? 0 : 0.05 * Math.sin(clock * 1.6)), at.z);
     m.rotation.set(0, 0.8, 0);
@@ -183,7 +191,7 @@ export function createJungleErrandLive(ctx) {
   }
 
   // ---- the action button ----------------------------------------------------------------------------------------------------------
-  function decide(catPos) {
+  function decide(/** @type {At | null | undefined} */ catPos) {
     if (!active() || !catPos) return null;
     if (seekAt) return dist(catPos, seekAt) < E.SEEK_REACH ? { kind: 'seek', line: SAY[`jungle.job.${kind}.prompt`]() } : null;
     if (kind === 'vines') {
@@ -202,7 +210,7 @@ export function createJungleErrandLive(ctx) {
     plan,
     get state() { return { clock, kind, eligible, done, item, shaken }; },
     get props() { return props.slice(); },
-    promptAt(catPos) {
+    promptAt(/** @type {At | null | undefined} */ catPos) {
       target = gate.free() ? decide(catPos) : null;
       return target ? target.line : null;
     },
@@ -226,11 +234,11 @@ export function createJungleErrandLive(ctx) {
       return t.kind;
     },
     // an errand done by anyone in the room (a `jl-job` event): the same pay on this device, once
-    credit(ev) {
+    credit(/** @type {unknown} */ ev) {
       if (!E.isJobEvent(ev) || disposed) return null;
       return complete({ remote: true }) ? 'job' : null;
     },
-    update(dt, t, catPos = /** @type {{ x: number, y?: number, z: number } | null} */ (null), camera = null, session = /** @type {{ cat?: THREE.Object3D } | null} */ (null)) {
+    update(/** @type {number} */ dt, /** @type {number} */ t, catPos = /** @type {{ x: number, y?: number, z: number } | null} */ (null), camera = null, session = /** @type {{ cat?: THREE.Object3D } | null} */ (null)) {
       if (disposed) return;
       const step = dt > 0 ? dt : 0;
       clock += step;
@@ -238,7 +246,7 @@ export function createJungleErrandLive(ctx) {
       if (!active()) return;
       if (item === 'carried' && !gate.free()) item = 'home'; // given up, and another job began: it is back at its place
       if (!told && !ctx.jobSet && clock > 2.5) { told = true; say('jungle-job-today', lineOf()); }
-      const near = (p) => !catPos || dist(catPos, p) <= PROP_NEAR;
+      const near = (/** @type {At} */ p) =>!catPos || dist(catPos, p) <= PROP_NEAR;
       if (kind === 'vines') {
         paintVines();
         vineMeshes.forEach((m, i) => { m.visible = near(E.VINES[i]); });
@@ -252,7 +260,7 @@ export function createJungleErrandLive(ctx) {
         if (item === 'carried' && catPos) {
           carryAt(m, session, catPos);
           m.visible = true;
-        } else { leaveMouth(m); place(false); m.visible = near(carry.home); }
+        } else { leaveMouth(m); place(false); m.visible = near(/** @type {NonNullable<typeof carry>} */ (carry).home); }
       }
       void t; void camera;
     },

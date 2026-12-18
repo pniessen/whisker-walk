@@ -11,7 +11,9 @@
 import * as THREE from 'three';
 import { dotTex } from './lighthouseweather.js';
 
+/** @param {number} n */
 const hash = (n) => { let h = (n * 374761393 + 668265263) | 0; h = (h ^ (h >>> 13)) * 1274126177; return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+/** @param {number} u */
 const sstep = (u) => { const x = u < 0 ? 0 : u > 1 ? 1 : u; return x * x * (3 - 2 * x); };
 
 /** the five spots: where she stands (x, z), the focal point (fx, fy, fz), the warm key, the violet far haze, and where the golden moment sparkles (box x0, z0, x1, z1 at height y) */
@@ -31,12 +33,14 @@ export const V7 = Object.freeze({ high: Object.freeze([9, 2, 6, 24]), lite: Obje
 const BAND = Object.freeze([{ d: 14, spread: 8, g: 0.11, rgb: [1, 0.72, 0.4] }, { d: 28, spread: 14, g: 0.06, rgb: [0.4, 0.78, 0.8] }, { d: 50, spread: 24, g: 0.13, rgb: [0.72, 0.6, 0.96] }]);
 
 /** The nearest vista and how strongly she is in it: fills out { v, w } (v = index or -1, w 0..1). Pure. */
+/** @param {number} x @param {number} z @param {{ v: number, w: number }} [out] */
 export function vistaAt(x, z, out = { v: -1, w: 0 }) {
   out.v = -1; out.w = 0;
   for (let i = 0; i < VISTAS.length; i++) { const w = sstep(1 - Math.hypot(x - VISTAS[i].x, z - VISTAS[i].z) / VISTA_R); if (w > out.w) { out.w = w; out.v = i; } }
   return out;
 }
 /** Eases the state { v, w } toward the target: leaves one vista before taking up the next, no jump. Pure. */
+/** @param {{ v: number, w: number }} st @param {{ v: number, w: number }} tgt @param {number} dt */
 export function easeVista(st, tgt, dt) {
   const k = 1 - Math.exp(-Math.max(0, dt) / 0.6);
   if (st.v !== tgt.v && st.w > 0.02) { st.w += (0 - st.w) * k; return st; }
@@ -47,6 +51,7 @@ export function easeVista(st, tgt, dt) {
 export const newGolden = () => ({ still: 0, age: 0, on: false, armed: true, k: 0 });
 /** The golden moment: st { still, age, on, armed, k }. Each frame; returns true on the one frame the chime is due. Three still seconds inside a vista starts it; it holds,
  *  fades, and does not come again until she has left that vista (w under 0.15). st.k (0..1) is the sparkle's strength. Pure (dt drives it). */
+/** @param {ReturnType<typeof newGolden>} st @param {number} dt @param {number} w @param {boolean} moving */
 export function goldenStep(st, dt, w, moving) {
   if (w < 0.15) { st.armed = true; st.on = false; st.still = 0; }
   else if (moving) st.still = 0; else if (dt > 0) st.still += dt;
@@ -58,7 +63,9 @@ export function goldenStep(st, dt, w, moving) {
 }
 
 /** The grade (after the day's and the weather's own): `vs` { v, w }, `q` 0..1 how much weather or night mutes it. */
+/** @param {{ r: number, g: number, b: number }} c @param {number} r @param {number} g @param {number} b @param {number} k */
 const nudge = (c, r, g, b, k) => { c.r += (r - c.r) * k; c.g += (g - c.g) * k; c.b += (b - c.b) * k; };
+/** @param {{ v: number, w: number }} vs @param {number} q @param {{ fog?: THREE.Fog | null, sun?: THREE.DirectionalLight | null, fill?: THREE.HemisphereLight | null, scene?: THREE.Scene | null }} o */
 export function gradeVista(vs, q, { fog, sun, fill, scene }) {
   if (vs.v < 0 || vs.w < 0.004) return;
   const V = VISTAS[vs.v]; const w = vs.w * (1 - q);
@@ -69,6 +76,7 @@ export function gradeVista(vs, q, { fog, sun, fill, scene }) {
 }
 
 /** One point's place and glow at time t: fills out { x, y, z, g }. kind 'haze' (band i), 'glow' (i), 'spark' (trail or water glitter, i). cat c { x, y, z }, ground height gy. */
+/** @param {string} kind @param {number} i @param {{ trail: number }} n @param {number} t @param {{ v: number, w: number }} vs @param {number} k @param {{ x: number, z: number }} c @param {number} gy @param {{ x: number, y: number, z: number, g: number }} out */
 export function vistaPoint(kind, i, n, t, vs, k, c, gy, out) {
   out.x = c.x; out.z = c.z; out.y = -50; out.g = 0;
   if (vs.v < 0 || vs.w < 0.004) return out;
@@ -89,6 +97,7 @@ export function vistaPoint(kind, i, n, t, vs, k, c, gy, out) {
   return out;
 }
 
+/** @param {number} size @param {boolean} att @param {string} name @param {number} n @param {THREE.Object3D | null | undefined} rootScene */
 const pts = (size, att, name, n, rootScene) => {
   const geo = new THREE.BufferGeometry(); const pos = new Float32Array(n * 3); const col = new Float32Array(n * 3);
   geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
@@ -99,6 +108,7 @@ const pts = (size, att, name, n, rootScene) => {
 };
 
 /** The vistas' life: update(dt, t, catPos, wx (the weather: state + rig), sound) after the weather's own update; dispose(). */
+/** @param {{ scene?: THREE.Scene | null, ground?: { y?: (x: number, z: number) => number } | null, reducedMotion?: boolean, lite?: boolean }} [o] */
 export function createLighthouseVistas({ scene, ground = null, reducedMotion = false, lite = false } = /** @type {any} */ ({})) {
   const R = lite ? V7.lite : V7.high; const still = !!reducedMotion;
   const dpr = typeof window !== 'undefined' ? Math.min(2, window.devicePixelRatio || 1) : 1;
@@ -106,7 +116,9 @@ export function createLighthouseVistas({ scene, ground = null, reducedMotion = f
   const haze = pts(8, true, 'lighthouse:vistas-haze', nH, scene); const glow = pts(90 * dpr, false, 'lighthouse:vistas-glow', nG, scene); const spark = pts(15 * dpr, false, 'lighthouse:vistas-spark', nS, scene);
   const vs = { v: -1, w: 0 }; const tg = { v: -1, w: 0 }; const gold = newGolden(); const o = { x: 0, y: 0, z: 0, g: 0 }; const cat = { x: 0, y: 0, z: 0 };
   let last = /** @type {{ x: number, z: number } | null} */ (null); let disposed = false; let sand = /** @type {THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial> | false | null} */ (null); let sand0 = /** @type {THREE.Color | null} */ (null);
+  /** @param {string} kind @param {number} i @param {number} k */
   const rgbOf = (kind, i, k) => (kind === 'haze' ? BAND[i % 3].rgb : kind === 'glow' ? [1, 0.8, 0.5] : i < n.trail ? [1, 0.85, 0.45] : [1, 0.9, 0.62]).map((v) => v * k);
+  /** @param {ReturnType<typeof pts>} group @param {string} kind @param {number} t @param {{ x: number, z: number }} c @param {number} gy @param {number} k */
   function fill(group, kind, t, c, gy, k) {
     for (let i = 0; i < group.n; i++) {
       vistaPoint(kind, i, n, t, vs, k, c, gy, o);
@@ -115,7 +127,8 @@ export function createLighthouseVistas({ scene, ground = null, reducedMotion = f
     }
     group.geo.attributes.position.needsUpdate = true; group.geo.attributes.color.needsUpdate = true;
   }
-  function update(dt, t, catPos, wx = /** @type {{ state?: { storm: number, fog: number, stars: number }, rig?: { fog: unknown, sun: unknown, fill: unknown } } | null} */ (null), sound = /** @type {{ chime?: () => void, caps?: { k: (n: string) => number, gk: () => number, level: (n: string, v: number) => void, glow: (n: string, v: number) => void } } | null} */ (null)) {
+  /** @param {number} dt @param {number} t @param {{ x: number, y?: number, z: number } | null | undefined} catPos */
+  function update(dt, t, catPos, wx = /** @type {{ state?: { storm: number, fog: number, stars: number }, rig?: { fog: THREE.Fog | null, sun: THREE.DirectionalLight | null, fill: THREE.HemisphereLight | null } } | null} */ (null), sound = /** @type {{ chime?: () => void, caps?: { k: (n: string) => number, gk: () => number, level: (n: string, v: number) => void, glow: (n: string, v: number) => void } } | null} */ (null)) {
     if (disposed) return;
     const st = wx?.state ?? { storm: 0, fog: 0, stars: 0 };
     const q = Math.min(1, Math.max(st.storm, st.fog * 0.7, st.stars * 0.5));

@@ -1,4 +1,4 @@
-import * as THREE from 'three';
+/** @import { ScarOut, ScarHit, ScarLines, ScarMeshSpec, EarMesh, ParamMesh } from '../types/catparts.js' */ /** @import { RenderedScar } from '../types/save.js' */ import * as THREE from 'three';
 import { litMaterial } from '../render/materials.js';
 import { HEAD, SKULL } from './torso.js';
 import { faceWarp } from './face.js';
@@ -100,9 +100,9 @@ const NICK_TAPER = [0.6, 1, 0.6];
 
 // The skull: SKULL's ellipsoid, centred on the head's origin, in head-local
 // units (the head's own scale, HEAD.SCALE, is applied by its matrix).
-export function skullSurface(colour) {
+export function skullSurface(/** @type {THREE.Color} */ colour) {
   const [a, b, c] = SKULL.SCALE.map((k) => SKULL.R * k);
-  return (d) => {
+  return (/** @type {THREE.Vector3} */ d) => {
     const t = 1 / Math.hypot(d.x / a, d.y / b, d.z / c);
     const point = d.clone().multiplyScalar(t);
     const normal = new THREE.Vector3(point.x / (a * a), point.y / (b * b), point.z / (c * c)).normalize();
@@ -117,7 +117,7 @@ export function skullSurface(colour) {
 // normals and painted colours, interpolated. A ray that meets no facet gives
 // null (layScar then skips that scar): setCatScars runs inside buildCat for
 // every cat that wears a scar, so it must never throw.
-export function torsoHit(geo, S) {
+export function torsoHit(/** @type {THREE.BufferGeometry} */ geo, /** @type {readonly number[]} */ S) {
   const pos = geo.attributes.position;
   const nor = geo.attributes.normal;
   const col = geo.attributes.color;
@@ -125,11 +125,11 @@ export function torsoHit(geo, S) {
   // the torso's own facets only: its fur tufts (tufts.js) follow them in the
   // index, and a scar lies on the coat, never on a lock of fur
   const tris = (geo.userData.tufts?.index ?? (index ? index.count : pos.count)) / 3;
-  const at = (k) => (index ? index.getX(k) : k);
+  const at = (/** @type {number} */ k) => (index ? index.getX(k) : k);
   const ray = new THREE.Ray();
   const A = new THREE.Vector3(), B = new THREE.Vector3(), C = new THREE.Vector3();
   const hit = new THREE.Vector3();
-  return (d) => {
+  return (/** @type {THREE.Vector3} */ d) => {
     // The ray in the geometry's own (unscaled) space.
     ray.origin.set(0, 0, 0);
     ray.direction.set(d.x / S[0], d.y / S[1], d.z / S[2]).normalize();
@@ -147,7 +147,7 @@ export function torsoHit(geo, S) {
     const ia = at(3 * bi), ib = at(3 * bi + 1), ic = at(3 * bi + 2);
     A.fromBufferAttribute(pos, ia); B.fromBufferAttribute(pos, ib); C.fromBufferAttribute(pos, ic);
     const bary = /** @type {THREE.Vector3} */ (THREE.Triangle.getBarycoord(bestPt, A, B, C, new THREE.Vector3()));
-    const blend = (attr) => new THREE.Vector3()
+    const blend = (/** @type {THREE.BufferAttribute | THREE.InterleavedBufferAttribute} */ attr) => new THREE.Vector3()
       .addScaledVector(new THREE.Vector3().fromBufferAttribute(attr, ia), bary.x)
       .addScaledVector(new THREE.Vector3().fromBufferAttribute(attr, ib), bary.y)
       .addScaledVector(new THREE.Vector3().fromBufferAttribute(attr, ic), bary.z);
@@ -163,7 +163,7 @@ export function torsoHit(geo, S) {
 
 // The torso's base coat: its most common painted colour (bands, patches and
 // bibs cover only part of it; the rest is exactly the base).
-export function coatBase(geo) {
+export function coatBase(/** @type {THREE.BufferGeometry} */ geo) {
   const col = geo.attributes.color;
   const counts = new Map();
   let best = /** @type {number | null} */ (null), bestN = 0;
@@ -176,10 +176,10 @@ export function coatBase(geo) {
   return new THREE.Color(col.getX(/** @type {number} */ (best)), col.getY(/** @type {number} */ (best)), col.getZ(/** @type {number} */ (best)));
 }
 
-const colourDistance = (a, b) => Math.abs(a.r - b.r) + Math.abs(a.g - b.g) + Math.abs(a.b - b.b);
+const colourDistance = (/** @type {THREE.Color} */ a, /** @type {THREE.Color} */ b) => Math.abs(a.r - b.r) + Math.abs(a.g - b.g) + Math.abs(a.b - b.b);
 
 // Gram-Schmidt: `v` with its parts along the unit vectors `ns` taken out.
-function tangent(v, ...ns) {
+/** @param {THREE.Vector3} v @param {...THREE.Vector3} ns */ function tangent(v, ...ns) {
   const t = v.clone();
   for (const n of ns) t.addScaledVector(n, -t.dot(n));
   return t.normalize();
@@ -188,7 +188,7 @@ function tangent(v, ...ns) {
 // One scar's three strips: positions (in the layout's units), normals and the
 // coat colour under each vertex, appended to `out`. False (and `out` left
 // unused) when the surface is missing anywhere under the scar.
-export function layScar(layout, sx, surface, out) {
+/** @param {ScarLines} layout @param {number} sx @param {(d: THREE.Vector3) => ScarHit | null} surface @param {ScarOut} out */ export function layScar(layout, sx, surface, out) {
   const { length, gap, slant } = layout;
   const offs = layout.single ? [0] : [-gap, 0, gap];
   const units = out.units;
@@ -227,7 +227,7 @@ export function layScar(layout, sx, surface, out) {
 // own local space (it is fitted through head × ear each frame, so it rolls
 // with the ear when the animator pins it), appended to `out` like layScar's.
 // False when the ear is not the 4-sided cone it is expected to be.
-export function layNick(ear, sx, out, points = SCAR_NICK.points, width = SCAR_NICK.width) {
+/** @param {EarMesh} ear @param {number} sx @param {ScarOut} out @param {readonly number[][]} [points] @param {number} [width] */ export function layNick(ear, sx, out, points = SCAR_NICK.points, width = SCAR_NICK.width) {
   // A shell ear (face.js shellEarGeometry, the B6 option) has a curved back:
   // it gives its own back surface, and the same two strokes are laid on that.
   const backAt = ear.geometry.userData.backAt;
@@ -311,7 +311,7 @@ export function layNick(ear, sx, out, points = SCAR_NICK.points, width = SCAR_NI
 
 // The full stage's colour for a scar over `under` (every vertex's coat) on a
 // cat whose coat base is `base`: the soft red, or pale where it would not read.
-export function fullColour(under, base) {
+export function fullColour(/** @type {readonly THREE.Color[]} */ under, /** @type {THREE.Color} */ base) {
   const red = new THREE.Color(SCAR_COLOURS.full);
   const close = [base, ...under].some((c) => colourDistance(red, c) < SCAR_COLOURS.minDistance);
   return close ? new THREE.Color(SCAR_COLOURS.pale) : red;
@@ -320,7 +320,7 @@ export function fullColour(under, base) {
 const SITES = Object.keys(SCAR_LAYOUT);
 const STAGE_FADE = { full: 0, half: SCAR_COLOURS.half, faint: SCAR_COLOURS.faint };
 
-function removeScars(cat) {
+function removeScars(/** @type {THREE.Object3D} */ cat) {
   const parts = cat.userData.parts;
   const mesh = parts?.scars;
   if (!mesh) return;
@@ -335,18 +335,18 @@ function removeScars(cat) {
 // there is a scar to draw and the cat is not Hagrid, ONE mesh named 'scars' is
 // built and fitted, and kept as cat.userData.parts.scars. Unknown sites are
 // skipped; at most the first two scars are drawn.
-export function setCatScars(cat, scars) {
+export function setCatScars(cat, /** @type {unknown} */ scars) {
   removeScars(cat);
   const parts = cat.userData.parts;
   if (!parts || cat.userData.breed === 'hagrid' || !Array.isArray(scars)) return;
-  const list = scars.filter((s) => s && SITES.includes(s.site)).slice(0, STRIP_SCARS_MAX);
+  const list = /** @type {RenderedScar[]} */ (scars.filter((s) => s && SITES.includes(s.site)).slice(0, STRIP_SCARS_MAX));
   if (list.length === 0) return;
   // The face scar's vertices come first: fitScars fits [0, split) to the head.
   list.sort((a, b) => Number(b.site === 'face') - Number(a.site === 'face'));
   const { head, body } = parts;
   const S = cat.userData.base?.bodyScale ?? body.scale.toArray();
   const base = coatBase(body.geometry);
-  const skull = head.children.find((m) => m.isMesh && m.geometry.parameters?.radius === SKULL.R);
+  const skull = head.children.find((/** @type {ParamMesh} */ m) => m.isMesh && m.geometry.parameters?.radius === SKULL.R);
   const onSkull = skullSurface(skull ? skull.material.color.clone() : base);
   const onTorso = torsoHit(body.geometry, S);
 
@@ -355,11 +355,11 @@ export function setCatScars(cat, scars) {
   for (const scar of list) {
     const face = scar.site === 'face';
     const sx = scar.side === 'l' ? -1 : 1;
-    const out = /** @type {{ points: THREE.Vector3[], normals: THREE.Vector3[], under: THREE.Color[], strips: unknown[], units: number }} */ ({ points: [], normals: [], under: [], strips: [], units: face ? HEAD.SCALE : 1 });
+    const out = /** @type {ScarOut} */ ({ points: [], normals: [], under: [], strips: [], units: face ? HEAD.SCALE : 1 });
     if (!layScar(SCAR_LAYOUT[scar.site], sx, face ? onSkull : onTorso, out)) continue;
     // The face scar's ear nick follows its strips, in the ear's local space
     // (polish-catlooks, 2026-11-02). parts.earR is the cat's right (+x) ear.
-    const nick = /** @type {{ points: THREE.Vector3[], normals: THREE.Vector3[], under: THREE.Color[], strips: unknown[], units: number }} */ ({ points: [], normals: [], under: [], strips: [], units: HEAD.SCALE });
+    const nick = /** @type {ScarOut} */ ({ points: [], normals: [], under: [], strips: [], units: HEAD.SCALE });
     const key = sx > 0 ? 'earR' : 'earL';
     const hasNick = face && parts[key]?.isMesh && layNick(parts[key], sx, nick);
     // Rest positions in the owner's local space: the body mesh's scale is in
@@ -393,7 +393,7 @@ export function setCatScars(cat, scars) {
 
 // One vertex-coloured mesh of raised strips hung on the cat group, shared by
 // the fight scars and the builder's scar mark (same fit, same flags).
-export function hangMesh(cat, name, { rest, restNormal, colours, under, strips, split, earSplit, earKey }) {
+/** @param {THREE.Object3D} cat @param {string} name @param {ScarMeshSpec} spec */ export function hangMesh(cat, name, { rest, restNormal, colours, under, strips, split, earSplit, earKey }) {
   const n = rest.length / 3;
   const geo = new THREE.BufferGeometry();
   const position = new THREE.BufferAttribute(new Float32Array(n * 3), 3).setUsage(THREE.DynamicDrawUsage);
@@ -440,7 +440,7 @@ const _v = new THREE.Vector3();
 // Re-place every scar vertex from its owner's transform this frame (position,
 // rotation, scale): vertex = owner's local matrix × rest, normal = owner's
 // rotation × rest normal. Run last in animateCat. No-op without a scar mesh.
-export function fitScars(cat) {
+export function fitScars(/** @type {THREE.Object3D} */ cat) {
   const parts = cat.userData.parts;
   if (!parts) return;
   if (parts.scars) fitMesh(parts, parts.scars);
@@ -448,7 +448,7 @@ export function fitScars(cat) {
   if (parts.deputyMark) fitMesh(parts, parts.deputyMark);
 }
 
-function fitMesh(parts, mesh) {
+function fitMesh(/** @type {Record<string, THREE.Object3D>} */ parts, /** @type {THREE.Mesh} */ mesh) {
   const { head, body } = parts;
   _head.compose(head.position, head.quaternion, head.scale);
   _body.compose(body.position, body.quaternion, body.scale);

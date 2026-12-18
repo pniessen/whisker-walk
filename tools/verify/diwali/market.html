@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Diwali: Market Square mock-up (flat)</title>
+<!-- Diwali design D5 (docs/superpowers/specs/2026-12-10-diwali-design.md): the Market at dusk in the window. Flat SVG sketch, not the game. -->
+<style>
+html, body { margin: 0; height: 100%; background: #24122a; color: #fff3d6; font: 15px/1.4 system-ui, sans-serif; }
+.wrap { display: flex; flex-direction: column; height: 100%; }
+svg { flex: 1; min-height: 0; width: 100%; display: block; }
+.note { padding: 10px 16px 14px; background: #1a0d1e; font-size: 13px; color: #e9d9c0; }
+.note b { color: #ffd27a; }
+@media (max-width: 500px) { .note { font-size: 12px; } }
+</style></head>
+<body><div class="wrap"><svg id="s" viewBox="0 0 800 560" preserveAspectRatio="xMidYMid meet" aria-label="Market Square in Diwali week"></svg>
+<div class="note"><b>Market Square, Diwali week (mock-up).</b> Rows of little clay lamps, lit one by one when the place loads (the right-hand row is mid-way: three still dark), then steady.
+Rangoli as flat colour on the paving (petals and dots only). The existing awning strings re-coloured. The sweets stall stands on the Hanukkah stall's decor spot: nothing bought or eaten, no sweet named. No fireworks, no flame shapes, no signs or writing.</div></div>
+<script type="module">
+import { C, DEFS, diya, rangoli, lights, garland, cat, ready } from './common.js';
+let s = DEFS;
+// dusk sky and paving
+s += '<defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2b1640"/><stop offset=".7" stop-color="#7a2f55"/><stop offset="1" stop-color="#c8622e"/></linearGradient></defs>';
+s += '<rect width="800" height="250" fill="url(#sky)"/><rect y="250" width="800" height="310" fill="#5b4a44"/>';
+for (let i = 0; i < 16; i++) s += `<path d="M${i * 60 - 200} 560 L${400 + (i - 8) * 22} 250" stroke="#4d3e39" stroke-width="1"/>`;
+for (let j = 0; j < 7; j++) s += `<path d="M0 ${262 + j * j * 7} H800" stroke="#4d3e39" stroke-width="1"/>`;
+// back stalls with awnings and strings (the winter strings, re-coloured)
+const stall = (x, w, col) => `<rect x="${x}" y="170" width="${w}" height="90" fill="#8a6a50"/><rect x="${x + 8}" y="200" width="${w - 16}" height="40" fill="#3a2a22"/><path d="M${x - 8} 172 h${w + 16} l-10 -28 h${-(w - 4)} z" fill="${col}"/>` + [0, 1, 2, 3, 4, 5].map((i) => `<path d="M${x - 8 + i * (w + 16) / 6} 172 h${(w + 16) / 12} l-3 -28 h${-(w + 16) / 14}z" fill="#fff3d6" opacity=".55"/>`).join('');
+s += stall(40, 150, '#2f7d79') + stall(230, 150, '#b3405e') + stall(420, 150, '#c87a22');
+s += lights(30, 150, 200, 150, 10, 6) + lights(220, 150, 390, 150, 10, 6) + lights(410, 150, 580, 150, 10, 6);
+// fountain
+s += '<ellipse cx="330" cy="330" rx="70" ry="20" fill="#8c8a86"/><ellipse cx="330" cy="326" rx="58" ry="14" fill="#4f7c96"/><rect x="322" y="290" width="16" height="36" fill="#9b9893"/><ellipse cx="330" cy="290" rx="20" ry="6" fill="#9b9893"/>';
+// sweets stall (east edge)
+s += '<rect x="600" y="210" width="170" height="80" fill="#7a3b2a"/><rect x="600" y="210" width="170" height="10" fill="#5c2a1d"/>';
+s += '<path d="M588 212 L782 212 L770 160 L600 160 Z" fill="' + C.magenta + '"/>';
+for (let i = 0; i < 6; i++) s += `<path d="M${588 + i * 32.3} 212 l16 0 l-4 -52 l-12 0z" fill="${C.marigold}"/>`;
+s += garland(592, 778, 214, 8);
+for (let i = 0; i < 3; i++) {
+  const x = 620 + i * 52;
+  s += `<ellipse cx="${x + 14}" cy="208" rx="22" ry="5" fill="#d9c08a"/>`;
+  for (let j = 0; j < 7; j++) s += `<circle cx="${x + (j % 4) * 8 + (j > 3 ? 4 : 0)}" cy="${202 - (j > 3 ? 6 : 0)}" r="4" fill="${[C.yellow, C.pink, '#f6efe0', C.marigold][(i + j) % 4]}"/>`;
+}
+s += '<rect x="606" y="232" width="34" height="24" fill="' + C.turq + '"/><rect x="644" y="236" width="30" height="20" fill="' + C.pink + '"/><rect x="606" y="222" width="30" height="10" fill="' + C.gold + '"/>';
+s += diya(700, 207, 1) + diya(740, 207, 1);
+// rangoli in front of the sweets stall and the Market's middle
+s += rangoli(680, 360, 66) + rangoli(430, 440, 80, 0.42, [C.turq, C.magenta, C.marigold, C.pink, C.white]);
+// lamp rows: the stall-front row (all lit) and the kerb row being lit one by one
+for (let i = 0; i < 8; i++) s += diya(70 + i * 22, 300, 1.1);
+for (let i = 0; i < 9; i++) s += diya(260 + i * 18, 362, 1.0, { lit: i < 6 });
+// the cat watching
+s += cat(140, 470, 1.6);
+const svgEl = document.getElementById('s');
+svgEl.innerHTML = s;
+// On a phone, fill the height and keep the right-hand half: the sweets stall, the kerb row and both rangoli.
+if (innerWidth < 600) svgEl.setAttribute('viewBox', '240 140 560 420');
+ready();
+</script></body></html>

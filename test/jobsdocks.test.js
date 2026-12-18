@@ -25,6 +25,7 @@ const { jobText } = await import('../src/jobs/jobtext.js');
 const { phrase } = await import('../src/clanphrases.js');
 const { triangleCount } = await import('../src/jobs/places/docksprops.js');
 const { createCatActor } = await import('../src/jobs/actors.js');
+const { setCuesForced } = await import('../src/cues.js');
 
 const area = build(new THREE.Scene());
 const CAT_RADIUS = 0.35;
@@ -405,6 +406,38 @@ describe('D1: Old Salty and the fishmonger', () => {
     expect(Math.hypot(added.x - D.SARDINE_CRATE.x, added.z - D.SARDINE_CRATE.z)).toBeLessThan(1.2);
     r.job.dispose();
   });
+  it('the monger is dressed by hand with MONGER_DRESS in both spawn entries, and two builds compare equal', async () => {
+    const { MONGER_DRESS } = await import('../src/jobs/places/docksacts.js');
+    const sardine = byId['docks-sardine'];
+    const step1 = sardine.steps[1];
+    const step2 = sardine.steps[2];
+    // the recipe names the monger only by who (its text, and so its JOBS_KEY, do not move); the look comes from the registry
+    expect(step1.watcher.actor.dress).toBeUndefined();
+    expect(step2.actors[0].dress).toBeUndefined();
+    expect(step1.watcher.actor.who).toBe('monger');
+    expect(step2.actors[0].who).toBe('monger');
+    const { personDressOf } = await import('../src/jobs/kindslive.js');
+    expect(personDressOf('monger')).toBe(MONGER_DRESS);
+    const kit = createPeopleKit({ camera: new THREE.PerspectiveCamera(60, 1, 0.1, 200) });
+    const { createPersonActor } = await import('../src/jobs/actors.js');
+    const a1 = createPersonActor({ people: kit }, { kind: 'adult', dress: MONGER_DRESS, at: D.MONGER });
+    const a2 = createPersonActor({ people: kit }, { kind: 'adult', dress: MONGER_DRESS, at: D.MONGER });
+    expect(tris(a1.group)).toBe(tris(a2.group));
+    a1.dispose(); a2.dispose(); kit.dispose();
+  });
+  it('under Reduced motion, the monger holds still', async () => {
+    const { MONGER_DRESS } = await import('../src/jobs/places/docksacts.js');
+    const kit = createPeopleKit({ camera: new THREE.PerspectiveCamera(60, 1, 0.1, 200), reducedMotion: true });
+    const { createPersonActor } = await import('../src/jobs/actors.js');
+    const a = createPersonActor({ people: kit, reducedMotion: true }, { kind: 'adult', dress: MONGER_DRESS, at: D.MONGER });
+    const p0 = { x: a.group.position.x, y: a.group.position.y, z: a.group.position.z };
+    for (let i = 0; i < 50; i++) a.update(0.05);
+    const p1 = { x: a.group.position.x, y: a.group.position.y, z: a.group.position.z };
+    expect(p0.x).toBe(p1.x);
+    expect(p0.y).toBe(p1.y);
+    expect(p0.z).toBe(p1.z);
+    a.dispose(); kit.dispose();
+  });
 });
 
 describe('D1: the yard props are solid while they are out', () => {
@@ -488,6 +521,112 @@ describe('D2: the rat, the key and the barge', () => {
     r.job.dispose();
     expect(scene.children.length).toBe(0);
   });
+
+  // clarity pass (docks-key steps 4 and 5): what changes in view at the pounce, the key in her mouth, the door before the finish line
+  const keyRig = (extra) => {
+    const r = rig(byId['docks-key'], extra);
+    const mesh = new THREE.Group();
+    mesh.add(new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.02, 0.02), new THREE.MeshBasicMaterial()));
+    r.items.list = [{ id: 'docks-key', mesh }];
+    scene.add(mesh);
+    r.frames(2);
+    r.job.credit({ job: 'docks-key', step: 2 }); r.frames(4);
+    r.job.credit({ job: 'docks-key', step: 3 }); // the pounce
+    return { r, mesh };
+  };
+  const hinge = () => scene.getObjectByName('docks-barge-hinge');
+  it('after the pounce the key falls where the rat stood, bigger than life, and floats there shown; the rat scampers off', async () => {
+    const { KEY_DROP } = await import('../src/jobs/places/docksacts.js');
+    const { r, mesh } = keyRig();
+    r.frame();
+    expect(r.job.run.index).toBe(4);
+    expect(mesh.visible).toBe(true);
+    expect(mesh.scale.x).toBeCloseTo(KEY_DROP.big);
+    expect(mesh.position.y, 'still falling from the rat\'s mouth').toBeGreaterThan(KEY_DROP.float + 0.3);
+    const rat = scene.children.find((o) => o.name === 'critter-rat' && o.scale.x === 2);
+    expect(rat, 'the rat that dropped it, big enough to see').toBeTruthy();
+    const from = { x: rat.position.x, z: rat.position.z };
+    r.frames(10);
+    expect(mesh.position.y).toBeGreaterThan(KEY_DROP.float - 0.1);
+    expect(mesh.position.y).toBeLessThan(KEY_DROP.float + 0.1);
+    expect(Math.hypot(rat.position.x - from.x, rat.position.z - from.z), 'it scampers off').toBeGreaterThan(1);
+    expect(r.note.mock.calls).toEqual([]);
+    r.job.dispose();
+  });
+  it('reduced motion still shows the key, big, but still: no fall, no spin, no bob', async () => {
+    const { KEY_DROP } = await import('../src/jobs/places/docksacts.js');
+    const { r, mesh } = keyRig({ reducedMotion: true });
+    r.frame();
+    const y = mesh.position.y, turn = mesh.rotation.y;
+    expect(mesh.visible).toBe(true);
+    expect(mesh.scale.x).toBeCloseTo(KEY_DROP.big);
+    expect(y).toBeCloseTo(KEY_DROP.float);
+    r.frames(12);
+    expect(mesh.position.y).toBe(y);
+    expect(mesh.rotation.y).toBe(turn);
+    r.job.dispose();
+  });
+  it.each([['?cues=0', false], ['the cue language', true]])('with %s: the key in her mouth is back to its own size and carries the job glint with it', (_, cues) => {
+    setCuesForced(cues);
+    const { r, mesh } = keyRig();
+    r.frames(8);
+    r.session.carry.mouth.held = { id: 'docks-key', job: true };
+    mesh.position.set(-24, 0.55, -6);
+    r.at(-23.8, 0, -6);
+    r.frames(6);
+    expect(mesh.scale.x).toBe(1);
+    // what rides on the key, as seen: the job sparkle's points (?cues=0), or a Twinkle (the cue language)
+    const glints = () => {
+      const at = [];
+      scene.traverse((o) => {
+        if (o.name === 'cue:twinkle' && o.visible) at.push(o.position);
+        if (o.isPoints) { const a = o.geometry.attributes.position; for (let i = 0; i < a.count; i++) at.push({ x: a.getX(i), y: a.getY(i), z: a.getZ(i) }); }
+      });
+      return at.some((p) => Math.hypot(p.x - mesh.position.x, p.z - mesh.position.z) < 0.6 && p.y > 0.2);
+    };
+    expect(glints(), 'twinkles ride on the carried key').toBe(true);
+    mesh.position.set(-22, 0.55, -6);
+    r.at(-21.8, 0, -6);
+    r.frames(6);
+    expect(glints(), 'and go where it goes').toBe(true);
+    r.job.dispose();
+    setCuesForced(null);
+  });
+  it('bringing the key, the barge door swings ajar on a lit doorway before she is there, and is open as the finish line shows', () => {
+    const { r } = keyRig();
+    r.frames(8);
+    r.session.carry.mouth.held = { id: 'docks-key', job: true };
+    r.at(D.CORNER.x, 0, D.CORNER.z); r.frames(4);
+    expect(hinge().rotation.y, 'shut while she is far off').toBeCloseTo(Math.PI);
+    r.at(-19.5, 0, -4.0); r.frames(12); // 4.6 m from the door, still outside the delivery circle
+    expect(r.job.run.index).toBe(4);
+    const ajar = hinge().rotation.y;
+    expect(ajar, 'ajar').toBeLessThan(Math.PI - 0.5);
+    const atToast = [];
+    r.hud.toast.mockImplementation(() => { atToast.push(hinge()?.rotation.y); });
+    r.at(D.BARGE_QUAY.x, 0, D.BARGE_QUAY.z); r.frames(2);
+    expect(r.job.done).toBe(true);
+    expect(atToast.length).toBeGreaterThan(0);
+    expect(atToast[0], 'the ending swings on from where it was, never shut again at the finish line').toBeLessThanOrEqual(ajar + 1e-6);
+    r.frames(16, 0.1);
+    expect(hinge().rotation.y, 'wide open').toBeCloseTo(Math.PI - 1.7);
+    r.job.dispose();
+  });
+  it('even a barge reached without the walk up (credited) is ajar as the finish line shows', () => {
+    const recipe = byId['docks-key'];
+    const r = rig(recipe);
+    const atToast = [];
+    r.hud.toast.mockImplementation(() => { atToast.push(hinge()?.rotation.y); });
+    for (let i = 0; i < recipe.steps.length; i++) { r.job.credit({ job: recipe.id, step: i }); r.frames(2); }
+    expect(atToast[0]).toBeLessThan(Math.PI - 0.3);
+    r.job.dispose();
+  });
+  it('the job itself is as it was: steps, ids, places, circles and words unchanged (pinned)', async () => {
+    const { createHash } = await import('node:crypto');
+    const recipe = byId['docks-key'];
+    const pin = createHash('sha256').update(JSON.stringify(recipe)).digest('hex').slice(0, 12);
+    expect(pin).toBe('ae6a134b66f4'); // (re-recorded 2026-12-10: the plain kidSays lines the owner asked for)
+  });
 });
 
 describe('D3: the kitten', () => {
@@ -514,6 +653,24 @@ describe('D3: the kitten', () => {
     expect(low).toBeLessThan(0.3);
     expect(mesh.visible, 'shown once it has landed').toBe(true);
     expect(kit.visible).toBe(false);
+    r.job.dispose();
+  });
+  it('clarity: the glimpse ends close in front of the mother cat; the kitten waits visible on its ledge before it starts down; the way home has rings and a pool of light on the mother', () => {
+    const { r, recipe } = kittenRig();
+    const last = recipe.glimpse.at(-1);
+    expect(Math.hypot(last.lookX - D.MOTHER.x, last.lookZ - D.MOTHER.z)).toBeLessThan(1);
+    expect(Math.hypot(last.x - D.MOTHER.x, last.z - D.MOTHER.z)).toBeLessThan(7);
+    const home = recipe.steps[3].beacon;
+    expect(home.ringAt).toMatchObject({ x: D.MOTHER_END.x, z: D.MOTHER_END.z });
+    expect(home.pools[0]).toMatchObject({ x: D.MOTHER_END.x, z: D.MOTHER_END.z });
+    r.frames(2);
+    r.job.credit({ job: 'docks-kitten', step: 0 }); r.job.credit({ job: 'docks-kitten', step: 1 }); r.frames(3);
+    const kit = scene.children.find((o) => o.name === 'dock-kitten');
+    r.frame(0.5);
+    expect(kit.visible).toBe(true);
+    expect(kit.position.y, 'still on its ledge a moment after she arrives').toBeCloseTo(D.KITTEN_ROOF.y, 1);
+    for (let i = 0; i < 60; i++) r.frame(0.1);
+    expect(kit.position.y, 'then it scrambles down').toBeLessThan(D.KITTEN_ROOF.y - 0.5);
     r.job.dispose();
   });
   it('a kitten picked up early is never hidden or shown again by the actor', () => {

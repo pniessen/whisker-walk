@@ -2,4 +2,4 @@
 // walk. One lazy chunk beside the place's; only walk.js reads it (through the pack's life.walk).
 export { createClanFight } from './clanfight.js';
 export { setupPatrolFights } from './walkfight.js';
-export { createFightUi } from '../ui/fightui.js';
+export { createFightUiFor as createFightUi } from '../ui/flowfightui.js'; // the play-fight dance, or the panel

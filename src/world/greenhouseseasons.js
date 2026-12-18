@@ -26,8 +26,8 @@ import { createLiving, LIVING_COUNT } from './greenhouseliving.js';
 
 const SALT = GH_STORY_SALT + 120;
 const TAU = Math.PI * 2;
-const sst = (u) => { const x = u < 0 ? 0 : u > 1 ? 1 : u; return x * x * (3 - 2 * x); };
-const clamp01 = (u) => (u < 0 ? 0 : u > 1 ? 1 : u);
+const sst = (/** @type {number} */ u) => { const x = u < 0 ? 0 : u > 1 ? 1 : u; return x * x * (3 - 2 * x); };
+const clamp01 = (/** @type {number} */ u) => (u < 0 ? 0 : u > 1 ? 1 : u);
 
 // a round sprite with a solid core and a soft rim (so pumpkins, leaves and ladybirds read as things, not blurs)
 function coreSprite() {
@@ -54,12 +54,12 @@ const PUMPKINS = Object.freeze([[26.3, 9.7], [27.2, 9.4], [30.1, 9.8], [-4.3, 33
 // one atlas: the seed library (left), the notebook (middle), the station (right). Pictures only.
 const AW = 512, AH = 256;
 const REG = { seeds: [0, 0, 192, 224], book: [200, 0, 160, 112], post: [370, 0, 136, 250] };
-function paintAtlas(season) {
+function paintAtlas(/** @type {string} */ season) {
   const c = document.createElement('canvas');
   c.width = AW; c.height = AH;
   const x = /** @type {CanvasRenderingContext2D} */ (c.getContext('2d'));
-  const rect = (px, py, w, h, f) => { x.fillStyle = f; x.fillRect(px, py, w, h); };
-  const disc = (cx, cy, r, f) => { x.fillStyle = f; x.beginPath(); x.arc(cx, cy, r, 0, TAU); x.fill(); };
+  const rect = (/** @type {number} */ px, /** @type {number} */ py, /** @type {number} */ w, /** @type {number} */ h, /** @type {string} */ f) => { x.fillStyle = f; x.fillRect(px, py, w, h); };
+  const disc = (/** @type {number} */ cx, /** @type {number} */ cy, /** @type {number} */ r, /** @type {string} */ f) => { x.fillStyle = f; x.beginPath(); x.arc(cx, cy, r, 0, TAU); x.fill(); };
   // the seed library: a dark frame, four by five drawers, each with a brass knob and a paper label with a tiny seed picture
   const [sx, sy, sw, sh] = REG.seeds;
   rect(sx, sy, sw, sh, '#5a4028');
@@ -81,8 +81,8 @@ function paintAtlas(season) {
   rect(bx + 78, by + 2, 4, bh - 4, '#4a3220');
   x.fillStyle = '#c9bd9a';
   for (let r = 0; r < 6; r++) { x.fillRect(bx + 10, by + 70 + r * 6, 62, 1); x.fillRect(bx + 88, by + 70 + r * 6, 62, 1); }
-  const tones = { spring: ['#7ac858', '#9ad870', '#e8a0b8'], summer: ['#4a9a38', '#68b848', '#f0d040'], autumn: ['#d8741c', '#c8a028', '#a8381c'], winter: ['#6a8a78', '#9ab8b0', '#d8e8f0'] }[season] ?? ['#4a9a38', '#68b848', '#f0d040'];
-  const leaf = (cx, cy, rot, f) => { x.save(); x.translate(cx, cy); x.rotate(rot); x.fillStyle = f; x.beginPath(); x.moveTo(0, -17); x.quadraticCurveTo(13, -2, 0, 17); x.quadraticCurveTo(-13, -2, 0, -17); x.fill(); x.fillStyle = 'rgba(60,40,20,0.55)'; x.fillRect(-0.5, -15, 1, 32); x.restore(); };
+  const tones = { spring: ['#7ac858', '#9ad870', '#e8a0b8'], summer: ['#4a9a38', '#68b848', '#f0d040'], autumn: ['#d8741c', '#c8a028', '#a8381c'], winter: ['#6a8a78', '#9ab8b0', '#d8e8f0'] }[/** @type {'spring' | 'summer' | 'autumn' | 'winter'} */ (season)] ?? ['#4a9a38', '#68b848', '#f0d040'];
+  const leaf = (/** @type {number} */ cx, /** @type {number} */ cy, /** @type {number} */ rot, /** @type {string} */ f) => { x.save(); x.translate(cx, cy); x.rotate(rot); x.fillStyle = f; x.beginPath(); x.moveTo(0, -17); x.quadraticCurveTo(13, -2, 0, 17); x.quadraticCurveTo(-13, -2, 0, -17); x.fill(); x.fillStyle = 'rgba(60,40,20,0.55)'; x.fillRect(-0.5, -15, 1, 32); x.restore(); };
   leaf(bx + 26, by + 34, -0.4, tones[0]); leaf(bx + 54, by + 32, 0.5, tones[1]); leaf(bx + 112, by + 36, 0.15, tones[2]);
   rect(bx + 140, by + 2, 5, bh - 14, '#c8383a');
   // the weather station: a post, a white louvred screen with a little roof, a rain gauge tube, a base stone
@@ -99,16 +99,16 @@ function paintAtlas(season) {
 export function createSeasons({ scene, season = 'summer', reducedMotion = false, lite = false, visits = 0, dusk = false, hour = 12, audio = null, ground = null, roll = null, fest = null, force = null, jobFlags = null } = /** @type {any} */ ({})) {
   const atlas = new THREE.CanvasTexture(paintAtlas(season));
   atlas.colorSpace = THREE.SRGBColorSpace;
-  const quad = (pos, uv, nor, reg, a, b, c, d, n) => {
+  const quad = (/** @type {number[]} */ pos, /** @type {number[]} */ uv, /** @type {number[]} */ nor, /** @type {number[]} */ reg, /** @type {number[]} */ a, /** @type {number[]} */ b, /** @type {number[]} */ c, /** @type {number[]} */ d, /** @type {number[]} */ n) => {
     const [px, py, pw, ph] = reg, u0 = px / AW, u1 = (px + pw) / AW, v1 = 1 - py / AH, v0 = 1 - (py + ph) / AH, k = pos.length / 3;
-    for (const [pt, u, v] of [[a, u0, v0], [b, u1, v0], [c, u1, v1], [d, u0, v1]]) { pos.push(pt[0], pt[1], pt[2]); uv.push(u, v); nor.push(n[0], n[1], n[2]); }
+    for (const [pt, u, v] of /** @type {[number[], number, number][]} */ ([[a, u0, v0], [b, u1, v0], [c, u1, v1], [d, u0, v1]])) { pos.push(pt[0], pt[1], pt[2]); uv.push(u, v); nor.push(n[0], n[1], n[2]); }
     return [k, k + 1, k + 2, k, k + 2, k + 3];
   };
   const dm = (() => {
-    const pos = [], uv = [], nor = [], idx = [];
+    const pos = /** @type {number[]} */ ([]), uv = /** @type {number[]} */ ([]), nor = /** @type {number[]} */ ([]), idx = /** @type {number[]} */ ([]);
     const W = SEED_WALL, N = NOTEBOOK, S = STATION;
     idx.push(...quad(pos, uv, nor, REG.seeds, [W.x, W.y0, W.z - W.w / 2], [W.x, W.y0, W.z + W.w / 2], [W.x, W.y1, W.z + W.w / 2], [W.x, W.y1, W.z - W.w / 2], [-1, 0, 0]));
-    const cs = Math.cos(N.yaw), sn = Math.sin(N.yaw), hw = N.w / 2, hd = N.d / 2, at = (lx, lz) => [N.x + lx * cs + lz * sn, N.y, N.z - lx * sn + lz * cs];
+    const cs = Math.cos(N.yaw), sn = Math.sin(N.yaw), hw = N.w / 2, hd = N.d / 2, at = (/** @type {number} */ lx, /** @type {number} */ lz) => [N.x + lx * cs + lz * sn, N.y, N.z - lx * sn + lz * cs];
     idx.push(...quad(pos, uv, nor, REG.book, at(-hw, hd), at(hw, hd), at(hw, -hd), at(-hw, -hd), [0, 1, 0]));
     const hs = 0.5, ph = 1.85;
     idx.push(...quad(pos, uv, nor, REG.post, [S.x - hs, 0, S.z], [S.x + hs, 0, S.z], [S.x + hs, ph, S.z], [S.x - hs, ph, S.z], [0, 0, 1]));
@@ -157,15 +157,15 @@ export function createSeasons({ scene, season = 'summer', reducedMotion = false,
   const eve = dusk ? 1 : reducedMotion ? 0.5 : Math.max(sst((hour - 15.5) / 3), hour < 6 ? 1 : 0);
   let disposed = false;
 
-  const put = (j, x, y, z, rgb, a, s) => {
+  const put = (/** @type {number} */ j, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {ArrayLike<number>} */ rgb, /** @type {number} */ a, /** @type {number} */ s) => {
     pos[j * 3] = x; pos[j * 3 + 1] = y; pos[j * 3 + 2] = z; sz[j] = s;
     col[j * 4] = rgb[0] * rgb[0]; col[j * 4 + 1] = rgb[1] * rgb[1]; col[j * 4 + 2] = rgb[2] * rgb[2]; col[j * 4 + 3] = a;
   };
-  const hide = (j) => { col[j * 4 + 3] = 0; sz[j] = 0; };
+  const hide = (/** @type {number} */ j) => { col[j * 4 + 3] = 0; sz[j] = 0; };
   const SEED = [0.45, 0.8, 0.3], PINK = [1, 0.6, 0.75], DROP = [0.3, 0.6, 1], SHIM = [1, 0.84, 0.4], BEE = [1, 0.8, 0.12], DARK = [0.18, 0.14, 0.1], PUMP = [0.95, 0.5, 0.1], STEM = [0.3, 0.45, 0.15], FROST = [0.55, 0.8, 1], LAMP = [1, 0.74, 0.34];
   const bedX = P.KITCHEN_BED.x, bedZ = P.KITCHEN_BED.z;
 
-  function seasonDots(clock, still, wind) {
+  function seasonDots(/** @type {number} */ clock, /** @type {boolean} */ still, /** @type {number} */ wind) {
     let j = 0;
     const move = still ? 0 : 1;
     if (season === 'spring') {
@@ -218,11 +218,11 @@ export function createSeasons({ scene, season = 'summer', reducedMotion = false,
     points, mesh: dm, state: st, season,
     get rainbowShown() { return st.rainbow > 0.02; },
     /** dt; the walk clock t; her place; { wind: the weather layer's wind 0-1, spray: the sprinkler moment is running, rain: 0-1 } */
-    update(dt, cat, o = {}) {
+    update(/** @type {number} */ dt, /** @type {{ x: number, z: number } | null | undefined} */ cat, /** @type {{ wind?: number, spray?: boolean, rain?: number, canHome?: boolean }} */ o = {}) {
       if (disposed) return;
       const d = dt > 0 ? dt : 0;
       st.clock += d;
-      const clock = st.clock, wind = clamp01(+o.wind || 0), still = reducedMotion;
+      const clock = st.clock, wind = clamp01(+(/** @type {number} */ (o.wind)) || 0), still = reducedMotion;
       st.wind = wind;
       let j = nS;
       seasonDots(clock, still, wind);
@@ -267,7 +267,7 @@ export function createSeasons({ scene, season = 'summer', reducedMotion = false,
         put(j, cx + Math.cos(a) * rr, 0.25 + Math.sin(a) * rr * 0.95, cz + 0.05, [0.95, 0.97, 1], 0.4 * st.rainbow, 6.5);
       }
       j += gardener.dots({ put, hide, j0: j, clock, cat });
-      j += living.dots({ put, hide, j0: j, clock, cat, rain: +o.rain || 0, wind, canHome: o.canHome !== false });
+      j += living.dots({ put, hide, j0: j, clock, cat, rain: +(/** @type {number} */ (o.rain)) || 0, wind, canHome: o.canHome !== false });
       feastDots({ put, hide, j0: j, fest, clock, still, lite, evening: eve });
       points.visible = true;
       for (const nm of ['position', 'color', 'aSize']) geo.attributes[nm].needsUpdate = true;

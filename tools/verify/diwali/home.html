@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Diwali: home flair mock-up</title>
+<!-- Diwali design D9 (docs/superpowers/specs/2026-12-10-diwali-design.md). Built from tools/verify/verify-holiday-flair.html: the real style.css
+     and the real src/ui/holidayflair.js mounted for a known holiday, then re-dressed by hand as Diwali would be (the game has no `diwali` id yet):
+     the strip's lamp-dot colours, the lamp badge, the greeting, and a plum-to-saffron Menu header. Not the game's code. -->
+<style>
+html, body { margin: 0; height: 100%; background: #1c2431; }
+.hf-strip[data-hf="diwali"] { background-image: radial-gradient(circle at 12.5% 50%, #f08a1c 0 2.6px, transparent 3.4px), radial-gradient(circle at 37.5% 50%, #c2185b 0 2.6px, transparent 3.4px), radial-gradient(circle at 62.5% 50%, #1a9e9a 0 2.6px, transparent 3.4px), radial-gradient(circle at 87.5% 50%, #f2c14e 0 2.6px, transparent 3.4px); }
+.mock-menu { margin: 14px auto 0; max-width: 560px; border-radius: 16px; overflow: hidden; background: #fff8ec; color: #3b2a22; font: 15px/1.4 system-ui, sans-serif; box-shadow: 0 2px 12px #0006; }
+.mock-menu h2 { margin: 0; padding: 12px 16px; color: #fff !important; font-size: 19px; background: linear-gradient(90deg, #7a1650, #c8620e); }
+.mock-menu p { margin: 0; padding: 10px 16px 12px; }
+.mock-wrap { position: absolute; left: 12px; right: 12px; bottom: 96px; }
+html.phone .mock-wrap { bottom: 84px; }
+</style>
+</head>
+<body>
+<div id="homebase"></div>
+<script type="module">
+  import '/src/style.css';
+  import { mountFlair } from '/src/ui/holidayflair.js';
+  import { setHolidayOverride } from '/src/holidays.js';
+
+  const HOME = `<div class="dr dr-view-home" id="dr"><header class="dr-top"><h1 class="dr-title">🐾 Whisker Walk 2 · <span class="dr-edition">Clan</span></h1>
+    <div class="hb-pill hb-points">🐾 142</div><div class="hb-pill hb-rank">🏆 Warrior</div><div class="hb-pill dr-visit">🐾 Visit 23</div>
+    <button class="hb-menu-btn" aria-label="Menu"><span aria-hidden="true">☰</span><span class="hb-menu-word"> Menu</span></button></header>
+    <section class="dr-hero"><div class="dr-stage" id="dr-stage"><div class="dr-hero-text"><div class="dr-hero-name">Mittens</div><div class="dr-hero-blurb">A fluffy ginger tabby.</div><div class="dr-hero-rank">Warrior</div></div></div></section>
+    <footer class="dr-dock"><button id="btn-start" class="start">Start the walk</button></footer></div>`;
+  // One small clay lamp with a round glow: no text, no symbol (design D9, D13).
+  const LAMP_SVG = '<svg viewBox="0 0 40 30" aria-hidden="true" focusable="false"><defs><radialGradient id="lg"><stop offset="0" stop-color="#fff6c8"/><stop offset=".4" stop-color="#ffc247" stop-opacity=".8"/><stop offset="1" stop-color="#ff9a2a" stop-opacity="0"/></radialGradient></defs>'
+    + '<circle cx="23" cy="12" r="11" fill="url(#lg)"/><path d="M8 18 Q10 26 19 26 Q28 26 32 16 L25 18 Z" fill="#b65a2e" stroke="#7f3b1c" stroke-width="1"/><path d="M8 18 L25 18" stroke="#f08a1c" stroke-width="1.5"/><circle cx="26" cy="14" r="2.4" fill="#fff6c8"/></svg>';
+
+  function shot(name) {
+    const html = document.documentElement;
+    html.classList.toggle('phone', innerWidth < 600 || name.endsWith('phone'));
+    setHolidayOverride({ holiday: 'christmas', night: null });
+    const host = document.getElementById('homebase');
+    host.innerHTML = HOME;
+    mountFlair(host, { pick: 'auto', reduced: false });
+    host.querySelector('.hf-strip')?.setAttribute('data-hf', 'diwali');
+    const badge = host.querySelector('.hf-badge');
+    if (badge) badge.innerHTML = LAMP_SVG;
+    const greet = host.querySelector('.hf-greet');
+    if (greet) greet.textContent = 'Happy Diwali! The little lamps are lit.';
+    const stage = host.querySelector('#dr-stage');
+    if (stage) stage.insertAdjacentHTML('beforeend', '<div class="mock-wrap"><div class="mock-menu"><h2>Menu</h2><p>Happy Diwali! The little lamps are lit. Little lamps lit: 2 of 3.</p></div></div>');
+    return name;
+  }
+  window.__shot = shot;
+  window.__ready = false;
+  shot(new URLSearchParams(location.search).get('shot') ?? 'home');
+  requestAnimationFrame(() => requestAnimationFrame(() => { window.__ready = true; }));
+</script>
+</body>
+</html>

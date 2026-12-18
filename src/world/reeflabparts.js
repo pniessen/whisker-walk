@@ -15,13 +15,14 @@
 
 import * as L from './reeflabplan.js';
 import { hullParts } from './reeflabhull.js';
+import { drawLabDressing } from './reeflabdress.js';
 
 // three and the merge are handed in by the Reef (reef.js, through register): a stage chunk that imported them itself would take three out of start-up's file
 // into a chunk of its own, and one that imported them from the Reef's drawing file would split that file off the Reef's chunk (a build rule, test/lazybuild.test.js).
 let THREE = /** @type {typeof import('three')} */ (/** @type {unknown} */ (null));
 let mergeGeometries = /** @type {typeof import('three/examples/jsm/utils/BufferGeometryUtils.js').mergeGeometries} */ (/** @type {unknown} */ (null));
 let _c = /** @type {import('three').Color} */ (/** @type {unknown} */ (null));
-export function useKit(kit) {
+export function useKit(/** @type {{ THREE: typeof import('three'), mergeGeometries: typeof mergeGeometries }} */ kit) {
   THREE = kit.THREE;
   mergeGeometries = kit.mergeGeometries;
   _c = new THREE.Color();
@@ -38,8 +39,12 @@ export const COL = Object.freeze({
 // the wall faces' bands: wainscot, middle, top trim
 const BANDS = Object.freeze([[0, 1.0, COL.teal], [1.0, 3.6, COL.cream], [3.6, 4.5, COL.tealDark]]);
 
+/** @typedef {import('three').BufferGeometry} Geo */
+/** @typedef {keyof typeof FACE} Face */
+/** @typedef {keyof typeof L.ROOMS} RoomId */
+/** @typedef {Exclude<RoomId, 'dome'>} RectId */
 // A geometry made flat-shaded and vertex-coloured (non-indexed, with normals and uv, so every part merges).
-function tone(geo, hex) {
+function tone(/** @type {Geo} */ geo, /** @type {number} */ hex) {
   const g = geo.index ? geo.toNonIndexed() : geo;
   if (g !== geo) geo.dispose();
   if (!g.attributes.normal) g.computeVertexNormals();
@@ -52,17 +57,22 @@ function tone(geo, hex) {
   return g;
 }
 // A box standing on y (its bottom), centred on (x, z), turned ry.
-const bx = (w, h, d, x, y, z, hex, ry = 0) => tone(new THREE.BoxGeometry(w, h, d).rotateY(ry).translate(x, y + h / 2, z), hex);
-const cy = (rt, rb, h, x, y, z, hex, seg = 8) => tone(new THREE.CylinderGeometry(rt, rb, h, seg, 1).translate(x, y + h / 2, z), hex);
+// (A box standing on the floor leaves out its underside: nothing sees it. REF-4 paid for its triangles with these.)
+const bx = (/** @type {number} */ w, /** @type {number} */ h, /** @type {number} */ d, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number} */ hex, ry = 0) => {
+  const g = new THREE.BoxGeometry(w, h, d);
+  if (y === 0 && g.index) g.setIndex(Array.from(g.index.array).filter((_, i) => i < 18 || i >= 24)); // faces in order +x -x +y -y +z -z, six indices each
+  return tone(g.rotateY(ry).translate(x, y + h / 2, z), hex);
+};
+const cy = (/** @type {number} */ rt, /** @type {number} */ rb, /** @type {number} */ h, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number} */ hex, seg = 8) => tone(new THREE.CylinderGeometry(rt, rb, h, seg, 1).translate(x, y + h / 2, z), hex);
 // A flat disc looking `face` ('n' looks toward -z, 's' +z, 'e' +x, 'w' -x, 'u' up, 'd' down), middle at (x, y, z).
 const FACE = Object.freeze({ n: [Math.PI, 0, 0], s: [0, 0, 0], e: [0, Math.PI / 2, 0], w: [0, -Math.PI / 2, 0], u: [-Math.PI / 2, 0, 0], d: [Math.PI / 2, 0, 0] });
-function disc(r, x, y, z, face, hex, seg = 14) {
+function disc(/** @type {number} */ r, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {Face} */ face, /** @type {number} */ hex, seg = 14) {
   const g = new THREE.CircleGeometry(r, seg);
   const [rx, ry] = FACE[face];
   g.rotateX(rx); g.rotateY(ry);
   return tone(g.translate(x, y, z), hex);
 }
-function plate(w, h, x, y, z, face, hex) {
+function plate(/** @type {number} */ w, /** @type {number} */ h, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {Face} */ face, /** @type {number} */ hex) {
   const g = new THREE.PlaneGeometry(w, h);
   const [rx, ry] = FACE[face];
   g.rotateX(rx); g.rotateY(ry);
@@ -71,7 +81,7 @@ function plate(w, h, x, y, z, face, hex) {
 
 // ---- the walls: quads looking toward their room -------------------------------------------------------------------------------------------------
 // One wall quad from (x0, z0) to (x1, z1), y0 to y1, its front toward (tx, tz) (a point in the room).
-function wallQuad(x0, z0, x1, z1, y0, y1, tx, tz, hex, lift = 0) {
+function wallQuad(/** @type {number} */ x0, /** @type {number} */ z0, /** @type {number} */ x1, /** @type {number} */ z1, /** @type {number} */ y0, /** @type {number} */ y1, /** @type {number} */ tx, /** @type {number} */ tz, /** @type {number} */ hex, lift = 0) {
   const dx = x1 - x0;
   const dz = z1 - z0;
   const len = Math.hypot(dx, dz);
@@ -83,11 +93,11 @@ function wallQuad(x0, z0, x1, z1, y0, y1, tx, tz, hex, lift = 0) {
   g.translate((x0 + x1) / 2 + nx * lift, (y0 + y1) / 2, (z0 + z1) / 2 + nz * lift);
   return tone(g, hex);
 }
-const mid = (id) => { const r = L.ROOMS[id]; return r.kind === 'circle' ? [r.x, r.z] : [(r.minX + r.maxX) / 2, (r.minZ + r.maxZ) / 2]; };
+const mid = (/** @type {RoomId} */ id) => { const r = L.ROOMS[id]; return r.kind === 'circle' ? [r.x, r.z] : [(r.minX + r.maxX) / 2, (r.minZ + r.maxZ) / 2]; };
 
-function wallGeometry(roomId, rivets) {
+function wallGeometry(/** @type {RoomId} */ roomId, /** @type {Geo[]} */ rivets) {
   const [tx, tz] = mid(roomId);
-  const parts = [];
+  const parts = /** @type {Geo[]} */ ([]);
   for (const w of /** @type {any[]} */ (L.wallLines())) {
     if (!w.rooms.includes(roomId)) continue;
     const len = Math.hypot(w.x1 - w.x0, w.z1 - w.z0);
@@ -95,8 +105,8 @@ function wallGeometry(roomId, rivets) {
     for (let i = 0; i < n; i++) {
       const a = i / n;
       const b = (i + 1) / n;
-      const px = (t) => w.x0 + (w.x1 - w.x0) * t;
-      const pz = (t) => w.z0 + (w.z1 - w.z0) * t;
+      const px = (/** @type {number} */ t) => w.x0 + (w.x1 - w.x0) * t;
+      const pz = (/** @type {number} */ t) => w.z0 + (w.z1 - w.z0) * t;
       BANDS.forEach(([y0, y1, hex], k) => {
         const shade = (i + k) % 2 ? 0.94 : 1; // the panels alternate a little
         _c.setHex(hex).multiplyScalar(shade);
@@ -110,20 +120,20 @@ function wallGeometry(roomId, rivets) {
   return parts;
 }
 // A brass rivet: a tiny four-sided cone standing off the wall toward the room's middle.
-function rivet(x, y, z, tx, tz) {
+function rivet(/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number} */ tx, /** @type {number} */ tz) {
   const d = Math.hypot(tx - x, tz - z) || 1;
   const nx = (tx - x) / d;
   const nz = (tz - z) / d;
-  const g = new THREE.ConeGeometry(0.05, 0.06, 4).rotateX(Math.PI / 2).rotateY(Math.atan2(nx, nz)).translate(x + nx * 0.03, y, z + nz * 0.03);
+  const g = new THREE.ConeGeometry(0.05, 0.06, 4, 1, true).rotateX(Math.PI / 2).rotateY(Math.atan2(nx, nz)).translate(x + nx * 0.03, y, z + nz * 0.03);
   return tone(g, COL.brass);
 }
 // the dome's ring: a solid sill, then glass (the glass mesh)
 const DOME_SILL = 0.9;
 const DOME_WALL = 3.2;
 const DOME_RISE = 3.7; // the crown's height over the wall's top (the ceiling is LAB_DOME_CEIL)
-function ringQuads(r0, y0, y1, hex, inward, steps = 24) {
+function ringQuads(/** @type {number} */ r0, /** @type {number} */ y0, /** @type {number} */ y1, /** @type {number} */ hex, /** @type {boolean} */ inward, steps = 24) {
   const d = L.ROOMS.dome;
-  const out = [];
+  const out = /** @type {Geo[]} */ ([]);
   for (let k = 0; k < steps; k++) {
     const a0 = (k / steps) * Math.PI * 2;
     const a1 = ((k + 1) / steps) * Math.PI * 2;
@@ -148,7 +158,7 @@ function fixtures() {
   const f = [];
   const D = [];
   // floors: a 1 m checker of warm deck and sea-green tiles, 2 cm over the sand
-  for (const id of ['control', 'bunk', 'aquarium', 'hall1', 'hall2']) {
+  for (const id of /** @type {RectId[]} */ (['control', 'bunk', 'aquarium', 'hall1', 'hall2'])) {
     const r = L.ROOMS[id];
     for (let x = Math.floor(r.minX); x < r.maxX; x++) for (let z = Math.floor(r.minZ); z < r.maxZ; z++) {
       const x0 = Math.max(x, r.minX);
@@ -247,7 +257,7 @@ function glow() {
 function portholeRings() {
   return PORTHOLES.map(([x, z, face, y]) => {
     const g = new THREE.RingGeometry(0.29, 0.36, 12);
-    const [rx, ry] = FACE[face];
+    const [rx, ry] = FACE[/** @type {Face} */ (face)];
     g.rotateX(rx); g.rotateY(ry);
     return tone(g.translate(x + (face === 'e' ? 0.02 : face === 'w' ? -0.02 : 0), y, z + (face === 's' ? 0.02 : face === 'n' ? -0.02 : 0)), COL.brass);
   });
@@ -264,8 +274,8 @@ function glass() {
 }
 
 function roof() {
-  const g = [];
-  for (const id of ['control', 'bunk', 'aquarium', 'hall1', 'hall2']) {
+  const g = /** @type {Geo[]} */ ([]);
+  for (const id of /** @type {RectId[]} */ (['control', 'bunk', 'aquarium', 'hall1', 'hall2'])) {
     const r = L.ROOMS[id];
     g.push(plate(r.maxX - r.minX, r.maxZ - r.minZ, (r.minX + r.maxX) / 2, L.LAB_CEIL, (r.minZ + r.maxZ) / 2, 'd', COL.ceiling));
   }
@@ -273,16 +283,16 @@ function roof() {
 }
 
 // ---- the building from outside --------------------------------------------------------------------------------------------------------------------
-function hull(lowTier) {
+function hull(/** @type {boolean} */ lowTier) {
   return hullParts({ THREE, tone, bx, cy, COL, dome: L.ROOMS.dome, domeWall: DOME_WALL, domeRise: DOME_RISE, floorY: L.LAB_FLOOR_Y }, L.LAB_BUILD, lowTier);
 }
 
 // The round hatch beside the Sunken Boat: a brass collar on the seabed, a lit disc below its rim, the lid swung back, and a short ladder to the rim. Unlit
 // vertex colour (it must read from a distance in the water's fog).
-function hatch(reefY) {
+function hatch(/** @type {(x: number, z: number) => number} */ reefY) {
   const h = L.HATCH.outside;
   const y = reefY(h.x, h.z);
-  const g = [];
+  const g = /** @type {Geo[]} */ ([]);
   g.push(tone(new THREE.CylinderGeometry(h.r - 0.05, h.r + 0.05, 0.4, 16, 1, true).translate(h.x, y + 0.2, h.z), COL.brass));
   g.push(tone(new THREE.TorusGeometry(h.r, 0.08, 3, 16).rotateX(Math.PI / 2).translate(h.x, y + 0.4, h.z), COL.tealDark));
   g.push(disc(h.r - 0.08, h.x, y + 0.12, h.z, 'u', COL.lamp, 16), disc(h.r * 0.55, h.x, y + 0.13, h.z, 'u', 0xfff4d0, 12));
@@ -312,7 +322,7 @@ export function labMaterials() {
 }
 
 const FLAGS = Object.freeze({ noCast: true, noContactShadow: true, noMerge: true });
-function meshOf(parts, mat, name) {
+function meshOf(/** @type {Geo[]} */ parts, /** @type {import('three').Material} */ mat, /** @type {string} */ name) {
   const m = new THREE.Mesh(mergeGeometries(parts), mat);
   m.name = name;
   m.castShadow = false;
@@ -323,7 +333,7 @@ function meshOf(parts, mat, name) {
 }
 
 // buildLab(scene, reefY) -> { interior, hull, hatch, light, walls, glow, led (the blinking cells' vertex range in the glow mesh), ... }: adds the meshes to the scene (the interior and the hull hidden/shown by the life).
-export function buildLab(scene, reefY, tier = /** @type {import('../types/walkdeps.js').WalkTier | null} */ (null)) {
+export function buildLab(/** @type {import('three').Object3D} */ scene, /** @type {(x: number, z: number) => number} */ reefY, tier = /** @type {import('../types/walkdeps.js').WalkTier | null} */ (null)) {
   const lowTier = !!tier && (tier.name === 'low' || tier.shadows === false || (tier.rung ?? 0) >= 3);
   const M = labMaterials();
   const fx = fixtures();
@@ -332,8 +342,8 @@ export function buildLab(scene, reefY, tier = /** @type {import('../types/walkde
   interior.visible = false;
   interior.position.y = L.LAB_FLOOR_Y; // every height inside is over the floor
   // the walls: one geometry per room, merged with groups so each room has its own material (the life switches them)
-  const rivets = [];
-  const wallGeos = L.ROOM_IDS.map((id) => {
+  const rivets = /** @type {Geo[]} */ ([]);
+  const wallGeos = /** @type {RoomId[]} */ (L.ROOM_IDS).map((id) => {
     const parts = wallGeometry(id, rivets);
     parts.push(...(id === 'dome' ? ringQuads(L.ROOMS.dome.r - 0.01, 0, DOME_SILL, COL.teal, true) : []));
     return parts.length ? mergeGeometries(parts) : new THREE.BufferGeometry();
@@ -342,12 +352,15 @@ export function buildLab(scene, reefY, tier = /** @type {import('../types/walkde
   walls.name = 'lab:walls';
   walls.frustumCulled = false;
   Object.assign(walls.userData, FLAGS, { rooms: L.ROOM_IDS.filter((id, i) => wallGeos[i].attributes.position) });
-  const fixtureMesh = meshOf([...fx.f, ...portholeRings()], M.paint, 'lab:fixtures');
-  const detailMesh = meshOf([...fx.D, ...rivets], M.paint, 'lab:detail');
+  const dr = drawLabDressing({ THREE, tone, bx, cy, COL }, lowTier); // REF-4 (reeflabdress.js): into the same buckets
+  const fixtureMesh = meshOf([...fx.f, ...portholeRings(), ...dr.f], M.paint, 'lab:fixtures');
+  const detailMesh = meshOf([...fx.D, ...rivets, ...dr.D], M.paint, 'lab:detail');
   const gl = glow();
-  const glowMesh = meshOf(gl.parts, M.glow, 'lab:glow');
+  const beadAt = [...gl.parts, ...dr.glow].reduce((n, q) => n + q.attributes.position.count, 0);
+  const glowMesh = meshOf([...gl.parts, ...dr.glow, ...dr.beads.map((b) => b.g)], M.glow, 'lab:glow');
   glowMesh.userData.led = gl.led;
-  const glassMesh = meshOf(glass(), M.glass, 'lab:glass');
+  glowMesh.userData.beads = { start: beadAt, verts: dr.beads[0]?.g.attributes.position.count ?? 0, specs: dr.beads.map((b) => b.spec) };
+  const glassMesh = meshOf([...glass(), ...dr.glass], M.glass, 'lab:glass');
   glassMesh.renderOrder = 3;
   const roofMesh = meshOf(roof(), M.roof, 'lab:roof');
   interior.add(walls, fixtureMesh, detailMesh, glowMesh, glassMesh, roofMesh);

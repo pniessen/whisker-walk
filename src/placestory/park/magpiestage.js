@@ -3,6 +3,7 @@
 // visits the hen is off the nest until the cat has sat still below the oak, and then she goes back to the eggs.
 import { MOVING } from './rules.js';
 import { OAK, LAMP, HOPS, GONE, NEST, HIGH } from './spots.js';
+import { NO_MARKS } from './stage.js';
 
 /** @typedef {import('./stage.js').Ctx} Ctx */
 const dist = (/** @type {{ x: number, z: number }} */ a, /** @type {{ x: number, z: number }} */ b) => Math.hypot(a.x - b.x, a.z - b.z);
@@ -35,10 +36,10 @@ export function createMagpieStage(c) {
   }
   return {
     outcome,
-    targets: () => [],
+    targets: () => NO_MARKS,
     update(/** @type {number} */ dt, /** @type {{ x: number, y: number, z: number }} */ p, /** @type {number} */ sp) {
       const d = dist(p, OAK);
-      m.group.visible = phase === 'tell' || phase === 'hop' || phase === 'driven' || phase === 'gone';
+      m.group.visible = phase !== 'quiet'; // (the last visit's fly-off, 'rest', is seen too)
       if (phase === 'quiet') {
         if (!henOn) { // the hen waits above until the cat has sat still below the oak
           sit = d < 9 && sp <= MOVING ? sit + dt : 0;

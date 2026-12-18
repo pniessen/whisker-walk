@@ -1,4 +1,4 @@
-import { TAIL } from './torso.js';
+/** @import { Object3D } from 'three' */ /** @import { TailCurve, CatNode } from '../types/catmodel.js' */ import { TAIL } from './torso.js';
 
 // The lying tail's links (cat look, round 2, 2026-12-06). The napping tail
 // reaches round to the nose (torso.js NAP_TAIL.stretch): each link is
@@ -8,23 +8,23 @@ import { TAIL } from './torso.js';
 // to its built length (exactly TAIL.LINK, scale 1).
 
 // The pose's reset: every pivot straight but for the resting curl c, every link its own length.
-export function resetTail(tail, pivots, c) {
+/** @param {Object3D} tail @param {Object3D[]} pivots @param {number} c */ export function resetTail(tail, pivots, c) {
   for (const p of pivots) p.rotation.set(c ? -c : 0, 0, 0); // never -0 (Hagrid)
   if (tail.userData.stretch) stretchTail(tail, pivots, 1);
 }
 
 // A lying curve written outright (torso.js NAP_TAIL): each pivot's bend down
 // (pivotX) and turn to `side` (pivotY), and the links `curve.stretch` long.
-export function layTail(tail, pivots, curve, side) {
+/** @param {Object3D} tail @param {Object3D[]} pivots @param {TailCurve} curve @param {number} side */ export function layTail(tail, pivots, curve, side) {
   for (let i = 0; i < pivots.length; i++) pivots[i].rotation.set(curve.pivotX[i], side * curve.pivotY[i], 0);
   stretchTail(tail, pivots, curve.stretch ?? 1);
 }
 
-export function stretchTail(tail, pivots, k) {
+/** @param {Object3D} tail @param {Object3D[]} pivots @param {number} k */ export function stretchTail(tail, pivots, k) {
   if ((tail.userData.stretch || 1) === k) return;
   tail.userData.stretch = k === 1 ? 0 : k;
   for (let i = 0; i < pivots.length; i++) {
-    const seg = pivots[i].children[0];
+    const seg = /** @type {CatNode | undefined} */ (pivots[i].children[0]);
     if (seg?.isMesh) seg.scale.z = k;
     if (i > 0) pivots[i].position.z = TAIL.LINK * k;
   }

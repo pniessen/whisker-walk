@@ -547,13 +547,15 @@ describe('main.js wiring', async () => {
   const main = readSource('src/main.js');
   const mod = readSource('src/game/nearby.js');
   it('made after the rooms and before the home base, which is handed it', () => {
-    const made = main.indexOf('const nearby = createNearby({');
-    expect(made).toBeGreaterThan(main.indexOf('} = createRooms({'));
-    expect(made).toBeLessThan(main.indexOf('const homebase = createHomeBase('));
+    const sys = readSource('src/boot/systems.js'); // made in the systems block lifted out of init() (src/boot/systems.js), which main.js runs before the home base
+    const made = sys.indexOf('const nearby = createNearby({');
+    expect(made).toBeGreaterThan(sys.indexOf('} = createRooms({'));
+    expect(main.indexOf('} = createSystems({')).toBeLessThan(main.indexOf('const homebase = createHomeBase('));
+    expect(main.indexOf('nearby, denShop,\n  } = createSystems({')).toBeGreaterThan(-1); // and the home base is handed it
     expect(main).toContain('bridge: pickBridge(window), storage, rooms,');
     // and it is handed the "online by choice" gate (the wide one: a walking
     // name or a linked cloud save), straight from createCloudSync
-    expect(main.slice(made, made + 200)).toContain("getName: () => progression.state.petName,\n    onlineAllowed,\n  });");
+    expect(sys.slice(made, made + 200)).toContain("getName: () => progression.state.petName,\n    onlineAllowed,\n  });");
     expect(main).toContain('haptics: haptics.available, nearby, getIsTouch: () => isTouch, family: { tryCode: tryFamilyCode }, onWordsChange: () => wordsChanged() });');
   });
   it('hears the shell\'s event and follows the page being hidden', () => {

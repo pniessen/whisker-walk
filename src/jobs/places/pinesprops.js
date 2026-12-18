@@ -7,21 +7,24 @@ import { createCritterActor } from '../actors.js';
 import { boxGeo, spindleGeo } from '../itemmeshes.js';
 import { THREE, litMaterial } from '../tools.js';
 import { OWL_SCALE, BRANCH_H, TRUNK, STONE_TOP, ON_STONE_R, STONE_PERCH } from './pinesdata.js';
+/** @typedef {import('../../types/jobs.js').JobActorCtx} JobActorCtx */
+/** @typedef {import('../../types/jobs.js').PlaceActorOpts} PlaceOpts */
+/** @typedef {import('../../types/jobs.js').JobNode} JobNode */
 
 const TAU = Math.PI * 2;
-const wrap = (a) => { a = (a + Math.PI) % TAU; if (a < 0) a += TAU; return a - Math.PI; };
-const gy = (ctx, x, z) => (ctx?.groundY ? ctx.groundY(x, z) : 0);
+const wrap = (/** @type {number} */ a) => { a = (a + Math.PI) % TAU; if (a < 0) a += TAU; return a - Math.PI; };
+const gy = (/** @type {import('../../types/jobs.js').Grounded} */ ctx, /** @type {number} */ x, /** @type {number} */ z) => (ctx?.groundY ? ctx.groundY(x, z) : 0);
 
-function mesh(geo, color, at = [0, 0, 0]) {
+function mesh(/** @type {import('three').BufferGeometry} */ geo, /** @type {number} */ color, at = [0, 0, 0]) {
   const m = new THREE.Mesh(geo, litMaterial(color));
   m.position.set(at[0], at[1], at[2]);
   m.castShadow = false;
   m.userData.noCast = true;
   return m;
 }
-function freeAll(root) {
+function freeAll(/** @type {import('three').Object3D} */ root) {
   root.parent?.remove(root);
-  root.traverse((o) => { o.geometry?.dispose?.(); for (const m of o.material ? /** @type {{ dispose?: () => void }[]} */ ([]).concat(o.material) : []) m.dispose?.(); });
+  root.traverse((/** @type {JobNode} */ o) => { o.geometry?.dispose?.(); for (const m of o.material ? /** @type {{ dispose?: () => void }[]} */ ([]).concat(o.material) : []) m.dispose?.(); });
 }
 
 // ---- the owl ------------------------------------------------------------------------------------------------------------------------------
@@ -30,7 +33,7 @@ const LEAN = 0.3; // the chin lift
 const BLINK_EVERY = 3.4, BLINK_FOR = 0.35;
 // The group stands on the ground under the perch (the watcher's cone and the call rings are there); the bird turns on its branch above. A watcher's actor: faceTo / lookAt a point
 // turns it (a raised point lifts its chin: the tell). -> the actor API
-export function makeOwl(actorCtx, opts) {
+export function makeOwl(/** @type {JobActorCtx} */ actorCtx, /** @type {PlaceOpts} */ opts) {
   const at = opts.at;
   const reduced = !!actorCtx?.reducedMotion;
   const group = new THREE.Group();
@@ -42,7 +45,7 @@ export function makeOwl(actorCtx, opts) {
   const bird = birdVariant({ body: 0xa89478, belly: 0xe6d8bc, pale: true, scale: OWL_SCALE });
   bird.position.y = BRANCH_H;
   bird.rotation.order = 'YXZ';
-  const lids = [];
+  const lids = /** @type {import('three').Object3D[]} */ ([]);
   for (const s of [-1, 1]) { // big round eyes (bird units: the head is at y 0.165, z -0.075), a lid over each, two soft ear tufts
     bird.add(mesh(boxGeo(0.03, 0.03, 0.006), 0xf2c94c, [s * 0.02, 0.176, -0.119]));
     bird.add(mesh(boxGeo(0.014, 0.016, 0.004), 0x1a1a1a, [s * 0.02, 0.176, -0.123]));
@@ -106,7 +109,7 @@ export function featherMesh() {
 // ---- the frog -------------------------------------------------------------------------------------------------------------------------------
 const HOP_H = 0.22;
 // The game's frog three times the size, a yellow throat, hopping as it goes. On the low Frog Stone it sits on top of it (the stone is a perch, not ground).
-export function makeFrog(actorCtx, opts) {
+export function makeFrog(/** @type {JobActorCtx} */ actorCtx, /** @type {PlaceOpts} */ opts) {
   const { scale = 4.5, ...rest } = opts ?? {};
   const a = createCritterActor(actorCtx, { ...rest, type: 'frog' });
   a.group.name = 'pines-frog';

@@ -22,10 +22,12 @@ import {
   SEASIDE_FOLK, SEASIDE_TOWELS, SEASIDE_UMBRELLA, SEASIDE_CASTLES, SEASIDE_VENDORS, SEASIDE_POSTS, POST_TOP, footY,
 } from './seasideplan.js';
 
+/** @typedef {{ desat: number, dark: number, cool: readonly number[] }} Tint */
 const _c = new THREE.Color();
 
 // A part: non-indexed, with the same four attributes whatever it came from,
 // one colour (or per-triangle colours from `pick(centroid, triIndex)`).
+/** @param {THREE.BufferGeometry} geo @param {number} hex @param {(cx: number, cz: number, tri: number) => number} [pick] */
 export function part(geo, hex, pick) {
   const g = geo.index ? geo.toNonIndexed() : geo;
   if (g !== geo) geo.dispose();
@@ -48,15 +50,21 @@ export function part(geo, hex, pick) {
   return g;
 }
 
+/** @param {number} a @param {number} b @param {number} k */
 const mix = (a, b, k) => {
   const ca = new THREE.Color(a); const cb = new THREE.Color(b);
   return ca.lerp(cb, k).getHex();
 };
+/** @param {number} w @param {number} h @param {number} d @param {number} x @param {number} y @param {number} z @param {number} hex */
 const box = (w, h, d, x, y, z, hex) => part(new THREE.BoxGeometry(w, h, d).translate(x, y, z), hex);
+/** @param {number} rt @param {number} rb @param {number} h @param {number} seg @param {number} x @param {number} y @param {number} z @param {number} hex @param {(cx: number, cz: number, tri: number) => number} [pick] */
 const cyl = (rt, rb, h, seg, x, y, z, hex, pick) => part(new THREE.CylinderGeometry(rt, rb, h, seg).translate(x, y, z), hex, pick);
+/** @param {number} r @param {number} h @param {number} seg @param {number} x @param {number} y @param {number} z @param {number} hex @param {(cx: number, cz: number, tri: number) => number} [pick] */
 const cone = (r, h, seg, x, y, z, hex, pick) => part(new THREE.ConeGeometry(r, h, seg).translate(x, y, z), hex, pick);
+/** @param {number} r @param {number} x @param {number} y @param {number} z @param {number} hex */
 const ball = (r, x, y, z, hex) => part(new THREE.SphereGeometry(r, 7, 5).translate(x, y, z), hex);
 // a pennant streaming west (the wind is off the sea), one triangle wound both ways
+/** @param {number} x @param {number} y @param {number} z @param {number} len @param {number} hex */
 function flag(x, y, z, len, hex) {
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute([x, y, z, x - len, y - 0.035, z + 0.01, x, y - 0.07, z, x, y, z, x, y - 0.07, z, x - len, y - 0.035, z + 0.01], 3));
@@ -64,13 +72,17 @@ function flag(x, y, z, len, hex) {
   return part(g, hex);
 }
 // alternate two colours round a canopy by the centroid's bearing
-const gores = (a, b, n) => (cx, cz) => (Math.floor(((Math.atan2(cz, cx) / (Math.PI * 2) + 1) % 1 * n)) % 2 ? b : a);
+/** @param {number} a @param {number} b @param {number} n */
+const gores = (a, b, n) => /** @param {number} cx @param {number} cz */ (cx, cz) => (Math.floor(((Math.atan2(cz, cx) / (Math.PI * 2) + 1) % 1 * n)) % 2 ? b : a);
+/** @param {THREE.BufferGeometry} geo @param {number} x @param {number} y @param {number} z @param {number} [yaw] */
 const place = (geo, x, y, z, yaw = 0) => { geo.rotateY(yaw); geo.translate(x, y, z); return geo; };
 
 const SAND = [0xc9ae78, 0xbf9f6a, 0xd4ba85];
 
+/** @param {typeof SEASIDE_CASTLES[number]} c @param {THREE.BufferGeometry[]} out */
 function castle(c, out) {
   const P = [];
+  /** @param {number} i */
   const s = (i) => SAND[i % SAND.length];
   if (c.stage === 0) {
     P.push(cyl(0.3, 0.5, 0.16, 8, 0, 0.08, 0, s(0)));
@@ -104,6 +116,7 @@ function castle(c, out) {
   for (const g of P) { place(g, c.x, 0, c.z, c.yaw); out.push(g); }
 }
 
+/** @param {typeof SEASIDE_CASTLES[number]} c @param {THREE.BufferGeometry[]} out */
 function bucket(c, out) {
   const b = c.bucket;
   if (!b) return;
@@ -111,6 +124,7 @@ function bucket(c, out) {
   out.push(place(cyl(0.05, 0.07, 0.01, 7, 0, 0.145, 0, 0x8c2a22), b.x, 0, b.z));
 }
 
+/** @param {typeof SEASIDE_TOWELS[number]} t @param {THREE.BufferGeometry[]} out */
 function towel(t, out) {
   out.push(place(box(1.0, 0.016, 1.9, 0, 0.01, 0, t.colors[0]), t.x, 0, t.z, t.yaw));
   for (const z of [-0.78, -0.58, 0.58, 0.78]) out.push(place(box(1.0, 0.018, 0.1, 0, 0.011, z, t.colors[1]), t.x, 0, t.z, t.yaw));
@@ -119,11 +133,13 @@ function towel(t, out) {
 // a soft dark patch of sand under a foot: it sits just above the towel's cloth.
 // A flat disc: nothing under or round the rim of it could ever be seen (the
 // triangles that saved are what the kite is made of).
+/** @param {number} x @param {number} z @param {number} r @param {THREE.BufferGeometry[]} out */
 function patch(x, z, r, out) {
   const disc = new THREE.CircleGeometry(r, 9).rotateX(-Math.PI / 2).translate(0, footY(x, z) + 0.019, 0);
   out.push(place(part(disc, 0xa68c5c), x, 0, z));
 }
 
+/** @param {typeof SEASIDE_UMBRELLA} u @param {THREE.BufferGeometry[]} out */
 function beachUmbrella(u, out) {
   const parts = [
     cyl(0.022, 0.022, 1.95, 5, 0, 0.975, 0, 0xf4efe4),
@@ -134,6 +150,7 @@ function beachUmbrella(u, out) {
 }
 
 // --- the stands (local frame: +x faces the boardwalk, z runs along it) --------
+/** @param {typeof SEASIDE_VENDORS[number]} v @param {THREE.BufferGeometry[]} out */
 function iceCreamCart(v, out) {
   const P = [
     box(0.7, 0.5, 1.3, 0, 0.62, 0, 0xf3c4d4),
@@ -155,6 +172,7 @@ function iceCreamCart(v, out) {
   for (const g of P) { place(g, v.x, 0, v.z); out.push(g); }
 }
 
+/** @param {typeof SEASIDE_VENDORS[number]} v @param {THREE.BufferGeometry[]} out */
 function lemonadeStand(v, out) {
   const wood = 0xb98a50; const lighter = 0xd9ae72;
   const P = [
@@ -177,11 +195,13 @@ function lemonadeStand(v, out) {
   for (const g of P) { place(g, v.x, 0, v.z); out.push(g); }
 }
 
+/** @param {typeof SEASIDE_POSTS[number]} p @param {THREE.BufferGeometry[]} out */
 function post(p, out) {
   out.push(place(cyl(0.085, 0.1, POST_TOP + 0.3, 7, 0, (POST_TOP - 0.3) / 2, 0, 0x6c5a44), p.x, 0, p.z));
   out.push(place(cyl(0.1, 0.1, 0.03, 7, 0, POST_TOP + 0.01, 0, 0x8a7a64), p.x, 0, p.z));
 }
 
+/** @param {THREE.BufferGeometry[]} parts @param {string} name @param {Tint} tint */
 function mesh(parts, name, tint) {
   const geo = mergeGeometries(parts, false);
   for (const g of parts) g.dispose();
@@ -193,8 +213,10 @@ function mesh(parts, name, tint) {
 }
 
 // Adds the two meshes to the scene and returns them.
+/** @param {THREE.Scene} scene @param {{ sandTint: Tint, standTint: Tint }} o */
 export function dressSeasideLife(scene, { sandTint, standTint }) {
   return withLocalUuids('seaside-life-decor', () => {
+    /** @type {THREE.BufferGeometry[]} */
     const sand = [];
     for (const c of SEASIDE_CASTLES) { castle(c, sand); bucket(c, sand); }
     for (const t of SEASIDE_TOWELS) towel(t, sand);
@@ -205,6 +227,7 @@ export function dressSeasideLife(scene, { sandTint, standTint }) {
     for (const v of SEASIDE_VENDORS) patch(v.vendorAt.x, v.vendorAt.z, 0.34, sand);
     for (const g of seasideBeautyParts()) sand.push(g);
     for (const g of kiteParts(part)) sand.push(g); // SEA-2
+    /** @type {THREE.BufferGeometry[]} */
     const stands = [];
     beachUmbrella(SEASIDE_UMBRELLA, stands);
     for (const v of SEASIDE_VENDORS) (v.kind === 'cart' ? iceCreamCart : lemonadeStand)(v, stands);

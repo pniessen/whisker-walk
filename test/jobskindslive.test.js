@@ -1,6 +1,8 @@
 import './helpers/jobtools.js';
 // Every step kind, live (place jobs Task 19): src/jobs/kindslive.js through live.js, with recording stand-ins for sound, sparkle and actors.
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { setCuesForced } from '../src/cues.js';
+beforeEach(() => setCuesForced(false)); // the off path: these tests are about ?cues=0
 import * as THREE from 'three';
 import { makeDom, makeRig } from './helpers/joblive.js';
 

@@ -1,0 +1,21 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Pocket and the Snow: the journal's bonus shelf (real code and style sheet)</title>
+<link rel="stylesheet" href="/src/style.css">
+<style>body{margin:0;background:#fdf3dc;padding:12px;box-sizing:border-box;max-width:420px}</style>
+<div id="shelf"></div>
+<script type="module">
+// The shelf as the journal draws it (src/placestory/journalpage.js storyPagesHtml), the real function, with the farm's book beside Pocket's.
+// ?step=0..5 sets how far Pocket's story is, ?on=0 draws the "before" (no switch: no book).
+import { storyPagesHtml } from '/src/placestory/journalpage.js';
+import { setPocketForced } from '/src/pocketflag.js';
+import { setRoundupForced } from '/src/roundupflag.js';
+const q = new URLSearchParams(location.search);
+setPocketForced(q.get('on') !== '0');
+setRoundupForced(q.get('on') !== '0');
+const step = Number(q.get('step') ?? 3);
+const rec = (s, n) => ({ step: s, done: s >= n ? 1 : 0, flags: 7, keeps: s >= n ? 1 : 0, best: [0, 0, 0, 0], time: [0, 0, 0, 0], slot: [s ? 1 : 0, 0, 0, 0, 0, 0, 0, 0] });
+document.getElementById('shelf').innerHTML = storyPagesHtml({ snowville: rec(step, 5), farm: rec(4, 4) }) || '<p style="font:14px sans-serif;color:#7a6548">(no bonus story on the shelf)</p>';
+window.__ready = true;
+window.__shot = () => 'shelf';
+</script>

@@ -25,6 +25,7 @@ import { createTrialUi } from './ui.js';
 import { clockScale } from './clock.js';
 import './words.js';
 import { track } from '../diagnostics.js';
+import { stillMotion } from '../reducedmotion.js';
 
 /** @typedef {import('../types/trials.js').TrialRunnerOpts} TrialRunnerOpts */
 /** @typedef {import('../types/trials.js').TrialRunner} TrialRunner */
@@ -35,6 +36,8 @@ export { runnerOpts, quietMoment, walkQuietFacts } from './hookup.js';
 export { placeCourses } from './places.js';
 
 const MARKER_R = 1.2; // m: walking this close to the start marker offers the trial again
+const LIFT_M = 5; // m across, and LIFT_UP up or down: this near a start, E takes her to it (the owner, 2026-12-10: how to begin is obvious)
+const LIFT_UP = 4;
 const HAIR = 0.15; // m: feet this near the ground below the course are on it
 const FINALE_MAX = 8; // s: the finale leap gives up (and the runner goes idle) if it has not finished by then
 const CLIMB_FINALE = 1.2; // s: a perch finale's climb is shown this long before the runner goes idle
@@ -60,13 +63,13 @@ export function createTrialRunner(opts) {
   if (list.length === 0 && wanting.length === 0) return { update() {}, busy: false, dispose() {} };
   let course = list.find((c) => c.skill === opts.offerDue) ?? list[0] ?? wanting[0]; // the course in hand: the one on offer, then the one she said Yes to
   const ui = createTrialUi(opts.input, { touch: !!opts.input.win?.matchMedia?.('(pointer: coarse)')?.matches });
-  const markers = list.map((c) => ({ course: c, marker: createMarker(scene, c.start, ICONS[c.skill] ?? '') }));
+  const markers = list.map((c) => ({ course: c, marker: createMarker(scene, c.start, /** @type {Record<string, string>} */ (ICONS)[c.skill] ?? '', stillMotion(reducedMotion)) }));
   let attempt = createAttempt(course);
   const tumble = createTumble(cat, ground, { reducedMotion, player });
   const passedSkills = new Set(); // this walk's passes (the save may be replaced under us)
   const grantedSkills = new Set();
   const held = (c = course) => passedSkills.has(c.skill) || hasSkill(opts.state, c.skill);
-  const wants = createWants({ scene, cat, reducedMotion, held: (skill) => passedSkills.has(skill) || hasSkill(opts.state, skill) }, wanting);
+  const wants = createWants({ scene, cat, reducedMotion, held: (skill) => passedSkills.has(skill) || hasSkill(opts.state, skill), looking: () => traversal.looking?.id ?? null }, wanting);
 
   /** @type {'idle' | 'offer' | 'running' | 'tumble' | 'failcard' | 'finale'} */
   let mode = 'idle';
@@ -133,7 +136,7 @@ export function createTrialRunner(opts) {
     course = c;
     mode = 'offer';
     ui.showCard({
-      title: phrase(held() ? 'trial.replay' : 'trial.offer', ICONS[course.skill] ?? '', NAMES.get(course.skill) ?? course.skill), first: phrase('trial.yes'), second: phrase('trial.notnow'),
+      title: phrase(held() ? 'trial.replay' : 'trial.offer', /** @type {Record<string, string>} */ (ICONS)[course.skill] ?? '', NAMES.get(course.skill) ?? course.skill), first: phrase('trial.yes'), second: phrase('trial.notnow'),
       onFirst: begin,
       onSecond: () => { ui.hideCard(); mode = 'idle'; declined = true; away = !nearMarker(); },
     });
@@ -198,7 +201,7 @@ export function createTrialRunner(opts) {
     swimTo = to; glideSpeed = swimming ? SWIM_GLIDE : RUN_GLIDE;
     mode = 'finale'; finaleT = 0; finaleFor = SWIM_FINALE; finaleTimed = true;
   }
-  function swim(dt) {
+  function swim(/** @type {number} */ dt) {
     if (!swimTo) return;
     const dx = swimTo.x - cat.position.x, dz = swimTo.z - cat.position.z, d = Math.hypot(dx, dz);
     if (player) player.halt();
@@ -224,6 +227,7 @@ export function createTrialRunner(opts) {
       hazardHit: hit,
     });
     hoops?.setNext(r.nextHoop);
+    hoops?.aim(dt, p);
     ui.setRing(r.timeLeft / course.seconds, phrase('trial.hoop', Math.min(r.nextHoop + 1, r.total), r.total));
     if (r.status === 'passed' || r.status === 'failed') track('trial', { id: course.id, out: r.status === 'passed' ? 'pass' : r.reason ?? 'ground', secs: Math.round(clock) });
     if (r.status === 'passed') {
@@ -238,6 +242,10 @@ export function createTrialRunner(opts) {
 
   return {
     get busy() { return mode === 'running' || mode === 'tumble' || mode === 'failcard' || mode === 'finale'; },
+    lift(at) { // beside (or below) a start: the walk's E line (game/interactprompts.js)
+      const c = mode === 'idle' && !disposed ? list.find((k) => Math.hypot(at.x - k.start.x, at.z - k.start.z) <= LIFT_M && Math.abs(at.y - k.start.y) <= LIFT_UP) : null;
+      return c ? { x: c.start.x, y: c.start.y, z: c.start.z, line: 'E — try the skill course', then: () => offer(c) } : null;
+    },
     update(dt) {
       if (disposed) return;
       walkT += dt > 0 ? dt : 0;

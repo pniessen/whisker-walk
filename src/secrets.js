@@ -1,4 +1,4 @@
-import * as THREE from 'three';
+import * as THREE from 'three'; import { cuesOn, deco } from './cues.js';
 import { litMaterial } from './render/materials.js';
 import { groundOf } from './ground.js';
 import { standSpot } from './keepout.js';
@@ -52,8 +52,22 @@ function buildUnicorn() {
     sparkles[i * 3 + 2] = (Math.random() - 0.5) * 1.6;
   }
   sparkleGeo.setAttribute('position', new THREE.BufferAttribute(sparkles, 3));
-  g.add(new THREE.Points(sparkleGeo, new THREE.PointsMaterial({ color: 0xfff2a0, size: 0.09 })));
+  const halo = new THREE.PointsMaterial({ color: deco(0xfff2a0, 0xffffff), size: deco(0.09, 0.12) });
+  if (cuesOn()) roundHalo(sparkleGeo, halo);
+  g.add(new THREE.Points(sparkleGeo, halo));
   return g;
+}
+
+// ?cues=1: the halo's motes are round, in white, pink and blue (never the cue gold)
+function roundHalo(/** @type {THREE.BufferGeometry} */ geo, /** @type {THREE.PointsMaterial} */ mat) {
+  const n = 16, data = new Uint8Array(n * n * 4).fill(255);
+  for (let i = 0; i < n * n; i++) data[i * 4 + 3] = Math.hypot((i % n) - 7.5, Math.floor(i / n) - 7.5) < 7.5 ? 255 : 0;
+  mat.map = new THREE.DataTexture(data, n, n);
+  mat.map.needsUpdate = true;
+  mat.alphaTest = 0.5;
+  mat.vertexColors = true;
+  const tints = [[1, 1, 1], [1, 0.62, 0.8], [0.62, 0.8, 1]];
+  geo.setAttribute('color', new THREE.BufferAttribute(Float32Array.from({ length: 36 }, (_, i) => tints[Math.floor(i / 3) % 3][i % 3]), 3));
 }
 
 function buildGnome() {

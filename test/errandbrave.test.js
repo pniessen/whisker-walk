@@ -1,9 +1,12 @@
 // Brave it (job sets B3.6; spec 4.5): the paw mark, the far mark, the dog's bark, the dark, the water and back; SHE IS NEVER HURT AND NOTHING FAILS,
 // backing off just waits; and in every place that has it, the far mark is somewhere a cat who cannot swim walks to, clear of the yard dog's lawn.
-import { describe, it, expect, beforeAll } from 'vitest';
+import { describe, it, expect, beforeAll, beforeEach } from 'vitest';
+import { setCuesForced } from '../src/cues.js';
+beforeEach(() => setCuesForced(false)); // the off path: these tests are about ?cues=0
 import * as THREE from 'three';
 import { stubCanvasDocument } from './helpers/canvas.js';
 import { readSource } from './helpers/readsrc.js';
+import { describeRows } from './helpers/table.js';
 
 stubCanvasDocument({ measureText: 10 });
 
@@ -121,6 +124,24 @@ describe('brave it', () => {
     const src = readSource('src/errands/brave.js');
     expect(src).not.toMatch(/cat\.(position|rotation)\.(set|copy|add|x\s*=|y\s*=|z\s*=)|perchY|setSwim|freeze/);
   });
+  it('the far mark is a Pillar only while crossing out, with no Twinkle', () => {
+    const r = rig('edge');
+    r.step(0, 0);
+    expect(r.e.state).toBe('running');
+    expect(r.e.stage()).toBe('out');
+    const cue = r.e.cue?.();
+    expect(cue).toHaveProperty('to');
+    expect(cue).not.toHaveProperty('take');
+  });
+  it('the way back keeps the paw mark only', () => {
+    const r = rig('water');
+    r.step(0, 0);
+    r.step(11.5, 0);
+    expect(r.e.stage()).toBe('back');
+    const cue = r.e.cue?.();
+    expect(cue).toHaveProperty('to');
+    expect(cue).not.toHaveProperty('take');
+  });
 });
 
 const LOOKS = { neighborhood: 'dog', seaside: 'water', docks: 'dark', woods: 'dark', river: 'water', pines: 'water', gorge: 'dark', farm: 'dog', fair: 'dark', house: 'dark', lighthouse: 'water', moon: 'edge', reef: 'dark', crystal: 'dark', jungle: 'water', snowville: 'edge' };
@@ -133,7 +154,8 @@ describe('where there is something to be brave about', () => {
   });
 });
 
-describe.each(Object.keys(LOOKS))('the brave way of %s', (place) => {
+describeRows('the brave way of every place that has one', Object.keys(LOOKS), ({ it, beforeAll }, place) => {
+  beforeAll(() => setCuesForced(false));
   /** @type {any} */ let area;
   /** @type {any} */ let walk;
   beforeAll(async () => {

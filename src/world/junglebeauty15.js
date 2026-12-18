@@ -17,20 +17,23 @@ import { zoneWeights } from './junglebeauty5.js';
 import { DAY } from './junglereact.js';
 import { hash, sst, eveningOf, note, soundCtx } from './junglebeauty14.js';
 
+/** @typedef {{ getContext?: () => AudioContext | null, isMuted?: () => boolean, getMaster?: () => AudioNode | null } | null | undefined} AudioHost */
+/** @typedef {{ noon: number, dusk: number, dawn: number, night: number, p: number }} Day */
+/** @typedef {(audio: AudioHost, k: number, lv: number) => boolean} SoundFn */
 const TAU = Math.PI * 2;
-const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
+const clamp01 = (/** @type {number} */ v) => (v < 0 ? 0 : v > 1 ? 1 : v);
 
 export const CELL15 = Object.freeze({ lamp: 20, stove: 21, bundle: 22, herbs: 23, clock: 24, pend: 25, page: 26, sloth: 27 });
 export const ROWS = 11; // the atlas is four cells wide and eleven tall now (pass 22 drew the eleventh row; pass 19 the tenth)
-const RI = (rung) => (rung === 'high' ? 0 : rung === 'low' ? 1 : 2);
+const RI = (/** @type {string} */ rung) => (rung === 'high' ? 0 : rung === 'low' ? 1 : 2);
 export const V15 = Object.freeze({
   lamp: Object.freeze([2, 2, 1]), steam: Object.freeze([3, 2, 1]), herbs: Object.freeze([1, 1, 0]), pend: Object.freeze([1, 1, 0]), page: Object.freeze([2, 2, 0]), parade: Object.freeze([8, 5, 3]), sz: Object.freeze([2, 1, 0]),
   draught: 13, tick: 1, bubble: 2.3, parade_rare: 0.22, sloth_rare: 0.34, descent: 60, ceiling: 1, fade: 0.33,
 });
 /** Pass 16's relaxed rain gate for the parade and the sloth: 1 when dry, still 0.55 in the heaviest shower (it was 0 there, so the surprises were rarer than their nominal chance). Pure. */
-export const lightRainGate = (rain) => 1 - 0.45 * clamp01(rain);
+export const lightRainGate = (/** @type {number} */ rain) => 1 - 0.45 * clamp01(rain);
 /** How many slots the rooms and the surprises take on a rung (the stove, the bundle, the clock and the sloth are always one each). Pure. */
-export const slotCount = (rung) => { const r = RI(rung); return V15.lamp[r] + 1 + V15.steam[r] + 1 + V15.herbs[r] + 1 + V15.pend[r] + V15.page[r] + 2 * V15.parade[r] + 1 + V15.sz[r]; };
+export const slotCount = (/** @type {string} */ rung) => { const r = RI(rung); return V15.lamp[r] + 1 + V15.steam[r] + 1 + V15.herbs[r] + 1 + V15.pend[r] + V15.page[r] + 2 * V15.parade[r] + 1 + V15.sz[r]; };
 
 // ---- where things are (the veranda is under the roof; heights come from the plan's deck) -----------------------------------------------------------------------------
 const L = P.LODGE; const WALL = P.LODGE_WALL;
@@ -44,19 +47,19 @@ export const FALLS = Object.freeze({ x: P.RIVER_PATH[0][0], z: P.RIVER_PATH[0][1
 
 // ---- the rooms' pure motions -------------------------------------------------------------------------------------------------------------------------------------
 /** The draught: a gentle breath through the veranda every V15.draught seconds, 0..1 (0 always when `still`). Pure. */
-export const draughtAt = (t, still = false) => { if (still) return 0; const s = ((t % V15.draught) + V15.draught) % V15.draught; return Math.sin(Math.PI * clamp01((s - 2) / 3.5)); };
+export const draughtAt = (/** @type {number} */ t, still = false) => { if (still) return 0; const s = ((t % V15.draught) + V15.draught) % V15.draught; return Math.sin(Math.PI * clamp01((s - 2) / 3.5)); };
 /** The cycle number of the draught (changes once as each breath begins). Pure. */
-export const draughtKey = (t) => Math.floor((t - 2) / V15.draught);
+export const draughtKey = (/** @type {number} */ t) => Math.floor((t - 2) / V15.draught);
 /** The lamp's sway (x, metres) on its cord. Pure. */
-export const lampSway = (t, still) => (still ? 0 : (0.035 + 0.07 * draughtAt(t)) * Math.sin(t * 1.05));
+export const lampSway = (/** @type {number} */ t, /** @type {boolean} */ still) => (still ? 0 : (0.035 + 0.07 * draughtAt(t)) * Math.sin(t * 1.05));
 /** The pendulum's swing (x, metres): one tick each second, so a full swing takes two. Pure. */
-export const pendulumAt = (t, still) => (still ? 0 : 0.095 * Math.sin(Math.PI * t * V15.tick));
+export const pendulumAt = (/** @type {number} */ t, /** @type {boolean} */ still) => (still ? 0 : 0.095 * Math.sin(Math.PI * t * V15.tick));
 /** The hammock cushion's rock: [x along the cloth, lift]. Pure. */
-export const rockAt = (t, still) => (still ? [0, 0] : [0.09 * Math.sin(t * 0.8), 0.015 * Math.sin(t * 1.6 + 1)]);
+export const rockAt = (/** @type {number} */ t, /** @type {boolean} */ still) => (still ? [0, 0] : [0.09 * Math.sin(t * 0.8), 0.015 * Math.sin(t * 1.6 + 1)]);
 /** One steam puff of a kettle: u 0..1 is its life, ph its phase; [dx, dy, size, alpha]. Pure. */
-export const puffAt = (t, ph, still) => { const u = still ? (ph * 0.37 + 0.15) % 1 : (t * 0.28 + ph) % 1; return [0.05 * Math.sin(u * 6 + ph * 9) + 0.12 * u, 0.12 + 0.95 * u, 0.3 + 0.62 * u, 0.42 * Math.sin(Math.PI * Math.min(1, u * 1.1)) * (1 - 0.3 * u)]; };
+export const puffAt = (/** @type {number} */ t, /** @type {number} */ ph, /** @type {boolean} */ still) => { const u = still ? (ph * 0.37 + 0.15) % 1 : (t * 0.28 + ph) % 1; return [0.05 * Math.sin(u * 6 + ph * 9) + 0.12 * u, 0.12 + 0.95 * u, 0.3 + 0.62 * u, 0.42 * Math.sin(Math.PI * Math.min(1, u * 1.1)) * (1 - 0.3 * u)]; };
 /** The page's turn: u 0..1 over the draught's start (x offset, lift, apparent size, alpha); alpha 0 when it rests. Pure. */
-export function pageTurn(t, still) {
+export function pageTurn(/** @type {number} */ t, /** @type {boolean} */ still) {
   if (still) return [0, 0, 0.3, 0];
   const s = (((t % V15.draught) + V15.draught) % V15.draught) - 2.3; const u = s / 2.4;
   if (u <= 0 || u >= 1) return [0, 0, 0.3, 0];
@@ -65,16 +68,16 @@ export function pageTurn(t, still) {
 
 // ---- (c) the surprises ---------------------------------------------------------------------------------------------------------------------------------------------
 /** The jungle day's number at walk time t (changes as the dawn comes up; the same `p` as junglereact.dayAt). Pure. */
-export const dayKey = (t) => Math.floor(t / DAY + 0.12);
-export const paradeDay = (k, seed = 0) => hash(k * 13 + (seed | 0) * 5 + 9) < V15.parade_rare;
-export const slothDay = (k, seed = 0) => hash(k * 7 + (seed | 0) * 3 + 4) < V15.sloth_rare;
+export const dayKey = (/** @type {number} */ t) => Math.floor(t / DAY + 0.12);
+export const paradeDay = (/** @type {number} */ k, seed = 0) => hash(k * 13 + (seed | 0) * 5 + 9) < V15.parade_rare;
+export const slothDay = (/** @type {number} */ k, seed = 0) => hash(k * 7 + (seed | 0) * 3 + 4) < V15.sloth_rare;
 /** The parade's window in the dusk's phase p: 0..1. Pure. */
-export const paradeWindow = (p) => sst((p - 0.77) / 0.03) * (1 - sst((p - 0.91) / 0.03));
+export const paradeWindow = (/** @type {number} */ p) => sst((p - 0.77) / 0.03) * (1 - sst((p - 0.91) / 0.03));
 /** How far along its way the parade is (0..1, from the window's start to its end). Pure. */
-export const paradeProgress = (p) => clamp01((p - 0.77) / 0.14);
+export const paradeProgress = (/** @type {number} */ p) => clamp01((p - 0.77) / 0.14);
 const SLOTH_AT = 0.32;
 /** The sloth's day: { on 0..1, u 0..1 (how far down it has come) } at the phase p. Pure. */
-export function slothPlan(p, still = false) {
+export function slothPlan(/** @type {number} */ p, still = false) {
   const spanP = V15.descent / DAY;
   const on = sst((p - (SLOTH_AT - 0.02)) / 0.02) * (1 - sst((p - (SLOTH_AT + spanP + 0.08)) / 0.03));
   const raw = clamp01((p - SLOTH_AT) / spanP);
@@ -82,7 +85,7 @@ export function slothPlan(p, still = false) {
 }
 const trees = () => P.scatterTrees().filter((k) => !k.rim && k.kind !== 'palm' && k.shape !== 'snag' && k.top >= 7);
 /** The sloth's trunk: a tall tree near the way in, its face toward the spawn, away from `avoid` ([{ x, z }]). Pure. */
-export function slothSite(avoid = []) {
+export function slothSite(avoid = /** @type {{ x: number, z: number }[]} */ ([])) {
   const want = { x: P.JUNGLE_SPAWN.x - 12, z: P.JUNGLE_SPAWN.z - 8 };
   const ok = trees().filter((k) => Math.hypot(k.x - P.JUNGLE_SPAWN.x, k.z - P.JUNGLE_SPAWN.z) > 8 && k.z < P.JUNGLE_SPAWN.z - 3 && avoid.every((a) => Math.hypot(k.x - a.x, k.z - a.z) > 3.5)).sort((a, b) => Math.hypot(a.x - want.x, a.z - want.z) - Math.hypot(b.x - want.x, b.z - want.z));
   const k = ok[0] ?? trees()[0];
@@ -94,17 +97,17 @@ export function slothSite(avoid = []) {
 export const BEDS = Object.freeze(['river', 'insects', 'parrots', 'falls', 'creaks', 'room']);
 export const EVERY = Object.freeze({ river: [0.6, 1.5], insects: [2.2, 4.2], parrots: [6, 12], creaks: [7, 14] });
 export const GAIN = Object.freeze({ river: 0.007, insects: 0.0028, parrots: 0.008, falls: 0.032, creaks: 0.009, room: 0.008 });
-const near = (d, ear) => clamp01(1 - d / ear) ** 1.5;
+const near = (/** @type {number} */ d, /** @type {number} */ ear) => clamp01(1 - d / ear) ** 1.5;
 /** The beds' ceiling: levels that add to more than `cap` are scaled down together, so two beds meeting is never louder than one. Pure. */
-export function capBeds(levels, cap = V15.ceiling) {
+export function capBeds(/** @type {Record<string, number>} */ levels, cap = /** @type {number} */ (V15.ceiling)) {
   let sum = 0; for (const k of Object.keys(levels)) sum += Math.max(0, levels[k]);
-  const f = sum > cap ? cap / sum : 1; const out = {};
+  const f = sum > cap ? cap / sum : 1; const out = /** @type {Record<string, number>} */ ({});
   for (const k of Object.keys(levels)) out[k] = Math.max(0, levels[k]) * f;
   return out;
 }
 const _w = { porch: 0, garden: 1, river: 0, canopy: 0 };
 /** Where each bed WANTS to be, 0..1, from her place, the jungle's hour (`day` is junglereact.dayAt) and the rain. Pure. */
-export function bedTargets(x, z, day, rain = 0) {
+export function bedTargets(/** @type {number} */ x, /** @type {number} */ z, /** @type {Day} */ day, rain = 0) {
   const w = zoneWeights(x, z, _w); const wet = clamp01(rain * 1.4); const dry = 1 - wet;
   const rd = Math.max(0, P.riverDist(x, z) - P.RIVER_W);
   const daylight = 1 - day.night;
@@ -122,57 +125,57 @@ export function bedTargets(x, z, day, rain = 0) {
 // ---- the sounds (the walk's own audio object only; silent when muted; optional-safe) ------------------------------------------------------------------------
 export { note };
 /** The small sounds' shared gates (passes 16 and 17): play(fn) through the voice's ambient gate, live() the audio context or null, room() the share left under the beds' one ceiling. */
-export function soundKit(audio, voice, beds, stopped) {
-  const play = (fn) => { try { if (voice?.ambient) voice.ambient(fn); else fn(); } catch { /* the walk's audio only, and optional */ } };
+export function soundKit(/** @type {AudioHost} */ audio, /** @type {{ ambient?: (fn: () => void) => void } | null | undefined} */ voice, /** @type {{ levels?: Record<string, number> } | null | undefined} */ beds, /** @type {() => boolean} */ stopped) {
+  const play = (/** @type {() => void} */ fn) => { try { if (voice?.ambient) voice.ambient(fn); else fn(); } catch { /* the walk's audio only, and optional */ } };
   const live = () => { try { return !stopped() && audio && typeof audio.getContext === 'function' && !audio.isMuted?.() ? audio.getContext() : null; } catch { return null; } };
   const room = () => { if (!beds?.levels) return 1; const s = capBeds(beds.levels); let sum = 0; for (const k of Object.keys(s)) sum += s[k]; return 1 - 0.5 * clamp01(sum); };
   return { play, live, room };
 }
 /** The sounds a bed (or the lodge) makes once; lv is the bed's share (0..1). Each returns whether it sounded. */
 export const SOUNDS = Object.freeze({
-  river(audio, k, lv) { const ac = soundCtx(audio); if (!ac) return false; const f = 760 + 700 * hash(k * 3 + 1); note(audio, ac, 'sine', f, f * 0.5, 0, 0.11, GAIN.river * lv); if (hash(k * 5 + 2) > 0.5) note(audio, ac, 'sine', f * 0.8, f * 0.42, 0.2, 0.12, GAIN.river * lv * 0.5); return true; },
-  insects(audio, k, lv) { const ac = soundCtx(audio); if (!ac) return false; const f = 4700 + 600 * hash(k * 3 + 1); for (let n = 0; n < 6; n++) note(audio, ac, 'sine', f, f, n * 0.07, 0.05, GAIN.insects * lv, 0.01); return true; },
-  parrots(audio, k, lv) { const ac = soundCtx(audio); if (!ac) return false; const f = 900 + 200 * hash(k * 3 + 1); note(audio, ac, 'triangle', f, f * 1.6, 0, 0.14, GAIN.parrots * lv, 0.02); note(audio, ac, 'triangle', f * 1.1, f * 1.8, 0.2, 0.16, GAIN.parrots * lv * 0.8, 0.02); return true; },
-  creaks(audio, k, lv) { const ac = soundCtx(audio); if (!ac) return false; const f = 95 + 25 * hash(k * 3 + 1); note(audio, ac, 'triangle', f, f * 0.7, 0, 0.9, GAIN.creaks * lv, 0.25); note(audio, ac, 'sine', f * 1.5, f * 1.05, 0.1, 0.7, GAIN.creaks * lv * 0.4, 0.25); return true; },
-  tick(audio, k, lv) { const ac = soundCtx(audio); if (!ac) return false; const f = k % 2 ? 1500 : 1900; note(audio, ac, 'sine', f, f * 0.8, 0, 0.035, GAIN.room * lv * 0.7, 0.003); return true; },
-  bubble(audio, k, lv) { const ac = soundCtx(audio); if (!ac) return false; for (let n = 0; n < 3; n++) { const f = 240 + 120 * hash(k * 5 + n); note(audio, ac, 'sine', f, f * 1.7, n * 0.09, 0.08, GAIN.room * lv * 0.6, 0.01); } return true; },
-  rustle(audio, k, lv) { const ac = soundCtx(audio); if (!ac) return false; for (let n = 0; n < 6; n++) { const f = 2600 + 1400 * hash(k * 7 + n); note(audio, ac, 'triangle', f, f * 0.8, n * 0.06, 0.04, GAIN.room * lv * 0.35, 0.005); } return true; },
+  river(/** @type {AudioHost} */ audio, /** @type {number} */ k, /** @type {number} */ lv) { const ac = soundCtx(audio); if (!ac) return false; const f = 760 + 700 * hash(k * 3 + 1); note(audio, ac, 'sine', f, f * 0.5, 0, 0.11, GAIN.river * lv); if (hash(k * 5 + 2) > 0.5) note(audio, ac, 'sine', f * 0.8, f * 0.42, 0.2, 0.12, GAIN.river * lv * 0.5); return true; },
+  insects(/** @type {AudioHost} */ audio, /** @type {number} */ k, /** @type {number} */ lv) { const ac = soundCtx(audio); if (!ac) return false; const f = 4700 + 600 * hash(k * 3 + 1); for (let n = 0; n < 6; n++) note(audio, ac, 'sine', f, f, n * 0.07, 0.05, GAIN.insects * lv, 0.01); return true; },
+  parrots(/** @type {AudioHost} */ audio, /** @type {number} */ k, /** @type {number} */ lv) { const ac = soundCtx(audio); if (!ac) return false; const f = 900 + 200 * hash(k * 3 + 1); note(audio, ac, 'triangle', f, f * 1.6, 0, 0.14, GAIN.parrots * lv, 0.02); note(audio, ac, 'triangle', f * 1.1, f * 1.8, 0.2, 0.16, GAIN.parrots * lv * 0.8, 0.02); return true; },
+  creaks(/** @type {AudioHost} */ audio, /** @type {number} */ k, /** @type {number} */ lv) { const ac = soundCtx(audio); if (!ac) return false; const f = 95 + 25 * hash(k * 3 + 1); note(audio, ac, 'triangle', f, f * 0.7, 0, 0.9, GAIN.creaks * lv, 0.25); note(audio, ac, 'sine', f * 1.5, f * 1.05, 0.1, 0.7, GAIN.creaks * lv * 0.4, 0.25); return true; },
+  tick(/** @type {AudioHost} */ audio, /** @type {number} */ k, /** @type {number} */ lv) { const ac = soundCtx(audio); if (!ac) return false; const f = k % 2 ? 1500 : 1900; note(audio, ac, 'sine', f, f * 0.8, 0, 0.035, GAIN.room * lv * 0.7, 0.003); return true; },
+  bubble(/** @type {AudioHost} */ audio, /** @type {number} */ k, /** @type {number} */ lv) { const ac = soundCtx(audio); if (!ac) return false; for (let n = 0; n < 3; n++) { const f = 240 + 120 * hash(k * 5 + n); note(audio, ac, 'sine', f, f * 1.7, n * 0.09, 0.08, GAIN.room * lv * 0.6, 0.01); } return true; },
+  rustle(/** @type {AudioHost} */ audio, /** @type {number} */ k, /** @type {number} */ lv) { const ac = soundCtx(audio); if (!ac) return false; for (let n = 0; n < 6; n++) { const f = 2600 + 1400 * hash(k * 7 + n); note(audio, ac, 'triangle', f, f * 0.8, n * 0.06, 0.04, GAIN.room * lv * 0.35, 0.005); } return true; },
 });
-const noiseBuf = (ac) => { const n = Math.floor(ac.sampleRate * 2); const b = ac.createBuffer(1, n, ac.sampleRate); const d = b.getChannelData(0); let last = 0; for (let i = 0; i < n; i++) { last = (last + 0.05 * (hash(i + 191) * 2 - 1)) / 1.05; d[i] = last * 6; } return b; };
+const noiseBuf = (/** @type {AudioContext} */ ac) => { const n = Math.floor(ac.sampleRate * 2); const b = ac.createBuffer(1, n, ac.sampleRate); const d = b.getChannelData(0); let last = 0; for (let i = 0; i < n; i++) { last = (last + 0.05 * (hash(i + 191) * 2 - 1)) / 1.05; d[i] = last * 6; } return b; };
 
 /** The walk's sound beds and the lodge's small sounds. update(dt, t, catPos, rain); dispose() at the walk's end. `voice.ambient(fn)` is the jungle's own voice gate (optional). */
-export function createRoomBeds(audio, { voice = null, dayAt = null } = /** @type {any} */ ({})) {
-  const lv = { river: 0, insects: 0, parrots: 0, falls: 0, creaks: 0, room: 0 };
-  const count = { river: 0, insects: 0, parrots: 0, creaks: 0 }; const due = {};
+export function createRoomBeds(/** @type {AudioHost} */ audio, { voice = null, dayAt = null } = /** @type {{ voice?: { ambient?: (fn: () => void) => void } | null, dayAt?: ((t: number) => Day) | null }} */ ({})) {
+  const lv = /** @type {Record<string, number>} */ ({ river: 0, insects: 0, parrots: 0, falls: 0, creaks: 0, room: 0 });
+  const count = /** @type {Record<string, number>} */ ({ river: 0, insects: 0, parrots: 0, creaks: 0 }); const due = /** @type {Record<string, number>} */ ({});
   let walk = 0; let node = /** @type {{ ac: AudioContext, src: AudioBufferSourceNode, g: GainNode } | null} */ (null); let broken = false; let disposed = false; let lastSec = -1; let lastBub = -1; let lastDr = -99; let first = true; let ticks = 0; let bubs = 0; let rus = 0;
-  const gap = (k) => { const [a, b] = EVERY[k]; return a + (b - a) * hash(count[k] * 3 + 1 + k.length); };
+  const gap = (/** @type {string} */ k) => { const [a, b] = /** @type {Record<string, number[]>} */ (EVERY)[k]; return a + (b - a) * hash(count[k] * 3 + 1 + k.length); };
   for (const k of Object.keys(count)) due[k] = gap(k) * hash(k.length * 17 + 5);
-  const play = (fn) => { try { if (voice?.ambient) voice.ambient(fn); else fn(); } catch { /* the walk's audio only, and optional */ } };
+  const play = (/** @type {() => void} */ fn) => { try { if (voice?.ambient) voice.ambient(fn); else fn(); } catch { /* the walk's audio only, and optional */ } };
   const live = () => { try { return !broken && !disposed && audio && typeof audio.getContext === 'function' && !audio.isMuted?.() ? audio.getContext() : null; } catch { broken = true; return null; } };
-  const to = (param, v, now, k) => { if (param.setTargetAtTime) param.setTargetAtTime(v, now, k); else param.value = v; };
-  function falls(ac, level) {
+  const to = (/** @type {AudioParam} */ param, /** @type {number} */ v, /** @type {number} */ now, /** @type {number} */ k) => { if (param.setTargetAtTime) param.setTargetAtTime(v, now, k); else param.value = v; };
+  function falls(/** @type {AudioContext} */ ac, /** @type {number} */ level) {
     if (!node) {
       try {
         const src = ac.createBufferSource(); src.buffer = noiseBuf(ac); src.loop = true; const flt = ac.createBiquadFilter(); flt.type = 'lowpass'; flt.frequency.value = 170; flt.Q.value = 0.7;
-        const g = ac.createGain(); g.gain.value = 0; src.connect(flt); flt.connect(g); g.connect(audio.getMaster?.() ?? ac.destination); src.start(); node = { ac, src, g };
+        const g = ac.createGain(); g.gain.value = 0; src.connect(flt); flt.connect(g); g.connect(audio?.getMaster?.() ?? ac.destination); src.start(); node = { ac, src, g };
       } catch { broken = true; node = null; return; }
     }
     to(node.g.gain, GAIN.falls * level, ac.currentTime, 1.5);
   }
   return {
     levels: lv, get on() { return !!node; },
-    update(dt, t, catPos, rain = 0) {
+    update(/** @type {number} */ dt, /** @type {number} */ t, /** @type {{ x: number, z: number } | null | undefined} */ catPos, rain = 0) {
       if (disposed || !catPos) return;
       const step = dt > 0 ? dt : 0; walk += step;
-      const day = dayAt ? dayAt(t) : { noon: 0.5, dusk: 0, dawn: 0, night: 0 };
-      const want = bedTargets(catPos.x, catPos.z, day, rain);
+      const day = dayAt ? dayAt(t) : /** @type {Day} */ ({ noon: 0.5, dusk: 0, dawn: 0, night: 0 });
+      const want = /** @type {Record<string, number>} */ (bedTargets(catPos.x, catPos.z, day, rain));
       const k = first ? 1 : Math.min(1, step * V15.fade); first = false; // the slow cross-fade (about three seconds across)
       for (const id of BEDS) lv[id] += (want[id] - lv[id]) * k;
       const share = capBeds(lv); const ac = live();
       if (!ac) { if (node) { try { to(node.g.gain, 0, node.ac.currentTime, 0.3); } catch { /* gone */ } } } else falls(ac, share.falls);
       for (const id of Object.keys(count)) {
         if (walk < due[id]) continue;
-        if (ac && share[id] > 0.05 && !(id === 'creaks' && rain > 0.5)) play(() => SOUNDS[id](audio, count[id], share[id]));
+        if (ac && share[id] > 0.05 && !(id === 'creaks' && rain > 0.5)) play(() => /** @type {Record<string, SoundFn>} */ (SOUNDS)[id](audio, count[id], share[id]));
         count[id]++; due[id] = walk + gap(id);
       }
       // the lodge's own small sounds, locked to the picture: the clock's tick, the kettle's bubble, the rustle as the draught comes
@@ -186,7 +189,7 @@ export function createRoomBeds(audio, { voice = null, dayAt = null } = /** @type
 
 // ---- the sprite cells (drawn once on the atlas by junglebeauty13.js) ---------------------------------------------------------------------------------------------
 /** Draws the eight new cells. `h` = { at, ell, poly, line, blob, x } (13's helpers). */
-export function drawRoomCells(h) {
+export function drawRoomCells(/** @type {{ at: (cell: number, fn: () => void) => void, ell: (cx: number, cy: number, rx: number, ry: number, col: string, rot?: number) => void, poly: (pts: number[][], col: string) => void, line: (a: number[], b: number[], col: string, w: number) => void, blob: (cx: number, cy: number, r: number, col: string, a: number) => void, x: CanvasRenderingContext2D }} */ h) {
   const { at, ell, poly, line, blob, x } = h;
   at(CELL15.lamp, () => { line([32, 0], [32, 10], '#4a3220', 2); poly([[24, 10], [40, 10], [37, 16], [27, 16]], '#b08a3a'); ell(32, 34, 11, 16, 'rgba(255,236,170,0.55)'); ell(32, 35, 8, 12, 'rgba(255,214,120,0.9)'); ell(32, 37, 3.5, 6.5, '#fff6c8'); x.strokeStyle = '#7a5a28'; x.lineWidth = 1.6; x.beginPath(); x.ellipse(32, 34, 11, 16, 0, 0, TAU); x.stroke(); ell(32, 54, 9, 3, '#8a6a2a'); });
   at(CELL15.stove, () => { poly([[16, 36], [48, 36], [50, 58], [14, 58]], '#3a3a42'); poly([[14, 34], [50, 34], [48, 38], [16, 38]], '#555560'); ell(32, 49, 7, 5, '#ff9a30'); ell(32, 49, 3.5, 2.5, '#fff0a0'); poly([[40, 4], [45, 4], [45, 34], [40, 34]], '#4a4a52'); ell(27, 25, 11, 8, '#b4b8c4'); ell(27, 18, 6, 2.6, '#8a8e9a'); poly([[16, 22], [8, 14], [10, 12], [18, 18]], '#9a9eaa'); });
@@ -203,9 +206,9 @@ export function drawRoomCells(h) {
  * The rooms' and surprises' slots, from `i0` on (slotCount(rung) of them). `h` = { put, hide, tint, cell (13's CELL), still, seed, st (13's state: cat-facing floats), sloth (slothSite) }.
  * update(t, day, rain, cx, cz) writes every slot for this frame.
  */
-export function createRoomSlots(i0, rung, h) {
+export function createRoomSlots(/** @type {number} */ i0, /** @type {string} */ rung, /** @type {{ put: (...a: number[]) => void, hide: (i: number) => void, tint: (i: number, c: number) => void, cell: Record<string, number>, still: boolean, seed: number, st: { fx: number, fz: number, rx: number, rz: number }, sloth: ReturnType<typeof slothSite> | null }} */ h) {
   const r = RI(rung); const { put, hide, tint, cell, st } = h; const mo = h.still ? 0 : 1; const S = h.sloth;
-  let i = i0; const take = (n) => { const a = i; i += n; return a; };
+  let i = i0; const take = (/** @type {number} */ n) => { const a = i; i += n; return a; };
   const iLamp = take(V15.lamp[r]); const iStove = take(1); const iSteam = take(V15.steam[r]); const iBun = take(1); const iHerb = take(V15.herbs[r]); const iClock = take(1); const iPend = take(V15.pend[r]); const iPage = take(V15.page[r]);
   const nPar = V15.parade[r]; const iLan = take(nPar); const iGlow = take(nPar); const iSl = take(1); const iZ = take(V15.sz[r]);
   for (let j = 0; j < V15.lamp[r]; j++) tint(iLamp + j, j ? 0xffc060 : 0xffffff);
@@ -215,10 +218,10 @@ export function createRoomSlots(i0, rung, h) {
   for (let j = 0; j < nPar; j++) { tint(iLan + j, [0xf4ffa0, 0xffe880, 0xd8ffa0][j % 3]); tint(iGlow + j, [0xfff070, 0xd0ff60][j % 2]); }
   tint(iSl, 0xe8e0d0); for (let j = 0; j < V15.sz[r]; j++) tint(iZ + j, 0xdce8ff);
   const hang = { k: -1, x: 0, z: 0, rx: 1, rz: 0 }; // the parade's latch: where she was looking when it began
-  const g = (x, z) => P.jungleY(x, z);
+  const g = (/** @type {number} */ x, /** @type {number} */ z) => P.jungleY(x, z);
   return {
     count: i - i0,
-    update(t, day, rain, cx, cz) {
+    update(/** @type {number} */ t, /** @type {Day} */ day, /** @type {number} */ rain, /** @type {number} */ cx, /** @type {number} */ cz) {
       const ev = eveningOf(day); const lit = 0.5 + 0.5 * ev; const base = 0.6 + 0.4 * (1 - day.night);
       // the lodge's rooms
       const L0 = ROOM.lamp; const sw = lampSway(t, !mo);

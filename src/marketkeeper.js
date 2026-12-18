@@ -3,7 +3,7 @@
 // the Fair's does); a future change to the people is a change here and
 // nowhere in the stall logic (marketlive.js reads only what this returns).
 //
-// personKeeper({ x, y, z, yaw, people, mode, lodNear }) → { group, arm, headY, hand, person, detail(d), dispose() }
+// personKeeper({ x, y, z, yaw, people, mode, lodNear, trade }) → { group, arm, headY, hand, person, detail(d), dispose() }
 //   people  the people kit's factory (src/people/index.js createPeopleKit), as
 //           the place's pack hands it to the walk and the walk to
 //           createMarketLive (opts.people), as the Fair's show gets it. This
@@ -15,6 +15,7 @@
 //           'stand' (the default: every stallholder). The street musician
 //           (world/marketfolk.js) is 'juggle' at t 0 (both forearms held up in
 //           front, still), and then sets its own arms for the fiddle.
+//   trade   the stall's id (TRADE_DRESS below): how the stallholder dresses; none, the spot's default.
 //   lodNear () → the people's near distance, m: the walk's live rung's
 //           (lodNearFor(rung), which comes with the people factory in the
 //           pack: 12 m, 7 m on a low rung); without it the kit's own 12 m.
@@ -70,11 +71,29 @@ const LOD_HYSTERESIS = 1;
 const kitNear = () => LOD_NEAR;
 const _v = new THREE.Vector3();
 
-export function personKeeper({ x, y, z, yaw = 0, people, mode = 'stand', lodNear = kitNear }) {
+// How each trade dresses (PersonDef fields, which people/look.js reads over the
+// spot's default): garment kinds the kit already has, and a height and girth each
+// so the eight do not stand alike. A trade not here (the musician has none) keeps
+// the kit's seeded default. The idle's phase is the kit's own, per spot (look.seed).
+/** @type {Readonly<Record<string, import('./types/people.js').PersonDef>>} */
+export const TRADE_DRESS = Object.freeze({
+  baker: { kind: 'adult', sex: 'm', height: 1.78, girth: 1.12, hairStyle: 'crop', hairColor: 'brown', top: { kind: 'jumper', color: 0xf3eedd }, bottom: { kind: 'trousers', color: 0x5a5a60 }, hat: { kind: 'cap', color: 0xfafaf4 } },
+  fish: { kind: 'adult', sex: 'm', height: 1.70, girth: 1.06, hairStyle: 'short', hairColor: 'grey', top: { kind: 'jumper', color: 0xe0b22a }, bottom: { kind: 'trousers', color: 0xd0a420 }, hat: { kind: 'cap', color: 0xe0b22a }, shoes: 0x2a2a30 },
+  cheese: { kind: 'adult', sex: 'f', height: 1.62, girth: 1.10, hairStyle: 'bob', hairColor: 'auburn', top: { kind: 'jumper', color: 0xd8a640 }, bottom: { kind: 'trousers', color: 0x7a6a50 }, hat: { kind: 'sunhat', color: 0xe8d8a8 } },
+  milk: { kind: 'adult', sex: 'f', height: 1.66, girth: 0.96, hairStyle: 'bob', hairColor: 'blond', top: { kind: 'jumper', color: 0x4a7ac0 }, bottom: { kind: 'trousers', color: 0xe4e0d6 }, hat: { kind: 'bobble', color: 0xf0f0f4 } },
+  toys: { kind: 'older', sex: 'm', height: 1.64, girth: 1.0, hairStyle: 'bald', hairColor: 'white', top: { kind: 'jumper', color: 0xff8a3a }, bottom: { kind: 'trousers', color: 0x4a9ad0 }, hat: { kind: 'bobble', color: 0xe2433a } },
+  plants: { kind: 'adult', sex: 'f', height: 1.58, girth: 0.92, hairStyle: 'bob', hairColor: 'dark', top: { kind: 'jumper', color: 0x4a9a5a }, bottom: { kind: 'trousers', color: 0x5a6a48 }, hat: { kind: 'sunhat', color: 0xf0e6b8 }, skin: 0xa8734c },
+  bric: { kind: 'older', sex: 'f', height: 1.58, girth: 1.04, hairStyle: 'bob', hairColor: 'grey', top: { kind: 'jumper', color: 0x7a5a3a }, bottom: { kind: 'trousers', color: 0x3e4a66 }, hat: null, glasses: true },
+  butcher: { kind: 'adult', sex: 'm', height: 1.84, girth: 1.18, hairStyle: 'short', hairColor: 'black', top: { kind: 'jumper', color: 0xc02a2a }, bottom: { kind: 'trousers', color: 0xe4e0d6 }, hat: null, skin: 0xcf9d74 },
+});
+// (jumpers and trousers throughout: the kit's cheapest garments, so the square's
+// triangle pin in marketlive.test.js holds; coats, dresses and skirts cost +60..+100 each)
+
+export function personKeeper({ x, y, z, yaw = 0, people, mode = 'stand', lodNear = kitNear, trade = '' }) {
   if (typeof people !== 'function') throw new Error('marketFigure: needs the people factory (opts.people, from the place pack)');
   return withLocalUuids(`market-keeper:${x.toFixed(3)},${z.toFixed(3)}`, () => {
     const kit = people();
-    const person = kit.buildSpot({ x, z }).people[0];
+    const person = kit.buildSpot({ x, z, ...TRADE_DRESS[trade] }).people[0];
     for (const p of kit.people.splice(1)) p.dispose(); // a pair's child
     person.setDetail('near');
     kit.pose(person, { mode, t: 0 });

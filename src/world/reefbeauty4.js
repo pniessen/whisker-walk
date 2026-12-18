@@ -14,7 +14,7 @@
 // Lite rung: fewer of everything and no props. Bare rung: not made at all (reeflife.js). Nothing here is a rule.
 // =============================================================================
 
-import * as THREE from 'three';
+import * as THREE from 'three'; import { deco } from '../cues.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import * as P from './reefplan.js';
 import { makeGlow, glintPose } from './reefbeauty2.js';
@@ -24,12 +24,14 @@ import { TAU, smooth, disc } from './reefkit.js';
 import { topOnly } from './reefdecorparts.js';
 
 const SALT = 0x72656634;
+/** @param {number} i @param {number} k */
 const H = (i, k) => hash01(i + k * 1291, SALT);
 
 // ---- the season ---------------------------------------------------------------------------------------------------------------------------------
 export const SEASONS = Object.freeze(['spring', 'summer', 'autumn', 'winter']);
 const STARTS = Object.freeze([59, 151, 243, 334]); // 1 Mar, 1 Jun, 1 Sep, 1 Dec (day of the year)
 const FADE = 10; // days either side of a boundary over which two seasons cross-fade
+/** @param {Date | number | string | null} [date] */
 export function seasonOf(date) {
   const d = date instanceof Date ? date : new Date(date ?? Date.now());
   if (!Number.isFinite(d.getTime())) return [0, 1, 0, 0];
@@ -71,15 +73,19 @@ const A_TR = 0; const A_FM = A_TR + TRAIL.n; const A_SP = A_FM + FORM.n; const A
 const S_LV = 0; const S_TU = S_LV + LEAVES.n; const S_OC = S_TU + 10; const S_HF = S_OC + 14; const S_N = S_HF + 3;
 
 const SHAFT_TINT = [0xe8b8d0, 0xe8d890, 0xe0a870, 0x90b0e8]; // each season's sunbeam hue (leaned on)
+/** @param {number[]} w */
 function shaftTintOf(w) { const c = new THREE.Color(0, 0, 0); for (let i = 0; i < 4; i++) if (w[i] > 0) { const k = new THREE.Color(SHAFT_TINT[i]); c.r += k.r * w[i]; c.g += k.g * w[i]; c.b += k.b * w[i]; } return c; }
-export const glowDisc = () => disc('glow', (d) => Math.max(0, 1 - d) ** 1.4); // a smooth round glow with no rim (the shared glint disc has a pale rim, which reads as a bubble; here it would ring the aurora)
-export const solidDisc = () => disc('solid', (d) => Math.min(1, Math.max(0, (1 - d) / 0.3))); // a plain soft-edged disc (the same pale rim would read as a bubble)
+export const glowDisc = () => disc('glow', /** @param {number} d */ (d) => Math.max(0, 1 - d) ** 1.4); // a smooth round glow with no rim (the shared glint disc has a pale rim, which reads as a bubble; here it would ring the aurora)
+export const solidDisc = () => disc('solid', /** @param {number} d */ (d) => Math.min(1, Math.max(0, (1 - d) / 0.3))); // a plain soft-edged disc (the same pale rim would read as a bubble)
 
 // ---- the props (appended to reef:decor; triangles counted against what reefdecorparts.js now saves) -------------------------------------------------
+/** @param {number} rt @param {number} rb @param {number} h @param {number} seg @param {boolean} [open] */
 const cyl = (rt, rb, h, seg, open = false) => new THREE.CylinderGeometry(rt, rb, h, seg, 1, open);
 export function propGeometries() {
-  const parts = [];
+  /** @type {import('three').BufferGeometry[]} */ const parts = [];
+  /** @param {import('three').BufferGeometry} geo @param {number} x @param {number} z @param {number} dy @param {number} ry @param {number} hex */
   const put = (geo, x, z, dy, ry, hex) => parts.push(paint(at(geo, x, z, dy, ry, 0), hex));
+  /** @param {import('three').BufferGeometry} geo */
   const flat = (geo) => geo.rotateX(-Math.PI / 2);
   // marker stones: a smooth grey-blue stone each, a bright painted mark on top (a heart, a star, a triangle)
   MARKERS.forEach((m, i) => {
@@ -89,7 +95,7 @@ export function propGeometries() {
       put(flat(new THREE.CircleGeometry(0.05, 6)).translate(-0.04, top, -0.02), m.x, m.z, 0, 0, 0xff7a96);
       put(flat(new THREE.CircleGeometry(0.05, 6)).translate(0.04, top, -0.02), m.x, m.z, 0, 0, 0xff7a96);
       put(flat(new THREE.CircleGeometry(0.1, 3)).rotateY(Math.PI).translate(0, top, 0.03), m.x, m.z, 0, 0, 0xff7a96);
-    } else if (i === 1) put(flat(new THREE.CircleGeometry(0.11, 5)).translate(0, top, 0), m.x, m.z, 0, 0.4, 0xffd45a); // a star-ish pentagon
+    } else if (i === 1) put(flat(new THREE.CircleGeometry(0.11, 5)).translate(0, top, 0), m.x, m.z, 0, 0.4, deco(0xffd45a, 0xffffff)); // a star-ish pentagon
     else put(flat(new THREE.CircleGeometry(0.11, 3)).translate(0, top, 0), m.x, m.z, 0, 0.9, 0x6adcf0); // a triangle sail
   });
   // the octopus's rock: a low mound and a dark hole on its front
@@ -116,6 +122,7 @@ export function propGeometries() {
 export const propTriangles = () => propGeometries().reduce((n, g) => n + g.attributes.position.count / 3, 0);
 
 // ---- the life -----------------------------------------------------------------------------------------------------------------------------------
+/** @param {{ scene: THREE.Scene, reducedMotion?: boolean, rung?: string, now?: Date | number | string | null, season?: string | null, props?: boolean }} opts */
 export function createReefBeauty4({ scene, reducedMotion = false, rung = 'high', now = null, season = null, props = true }) {
   const lite = rung === 'lite';
   const w = seasonWeights({ season, now });
@@ -126,25 +133,29 @@ export function createReefBeauty4({ scene, reducedMotion = false, rung = 'high',
   scene.add(add); scene.add(sol);
   const ap = add.geometry.attributes.position; const ac = add.geometry.attributes.color; const as = add.geometry.attributes.aS;
   const sp = sol.geometry.attributes.position; const sc = sol.geometry.attributes.color; const ss = sol.geometry.attributes.aS;
+  /** @param {number} i @param {number} x @param {number} y @param {number} z @param {number} r @param {number} g @param {number} b @param {number} s */
   const a = (i, x, y, z, r, g, b, s) => { ap.setXYZ(i, x, y, z); ac.setXYZ(i, r, g, b); as.setX(i, s); };
+  /** @param {number} i @param {number} x @param {number} y @param {number} z @param {number} r @param {number} g @param {number} b @param {number} s */
   const o = (i, x, y, z, r, g, b, s) => { sp.setXYZ(i, x, y, z); sc.setXYZ(i, r, g, b); ss.setX(i, s); };
+  /** @param {number} i */
   const aOff = (i) => ac.setXYZ(i, 0, 0, 0);
+  /** @param {number} i */
   const oOff = (i) => ss.setX(i, 0);
 
   // the props
   const decor = props ? scene.getObjectByName('reef:decor') : null;
-  let ownGeo = /** @type {import('three').BufferGeometry | null} */ (null); let origGeo = null;
+  let ownGeo = /** @type {import('three').BufferGeometry | null} */ (null); let origGeo = /** @type {import('three').BufferGeometry | null} */ (null);
   if (decor && decor.geometry) {
     const extra = propGeometries();
-    origGeo = decor.geometry; ownGeo = mergeGeometries([origGeo, ...extra]);
+    origGeo = /** @type {import('three').BufferGeometry} */ (decor.geometry); ownGeo = mergeGeometries([origGeo, ...extra]);
     if (ownGeo) decor.geometry = ownGeo;
     extra.forEach((g) => g.dispose());
   }
 
   // the shafts (the light's own meshes): their strength follows the season
-  const shafts = []; scene.traverse((m) => { if (m.name === 'reef:shaft' && m.material) shafts.push([m, m.material.opacity, m.material.color.clone()]); });
+  /** @type {[import('three').Mesh<import('three').BufferGeometry, import('three').MeshBasicMaterial>, number, import('three').Color][]} */ const shafts = []; scene.traverse((o) => { const m = /** @type {import('three').Mesh<import('three').BufferGeometry, import('three').MeshBasicMaterial>} */ (o); if (m.name === 'reef:shaft' && m.material) shafts.push([m, m.material.opacity, m.material.color.clone()]); });
   const shaftMul = w.reduce((s, k, i) => s + k * SHAFT_BY[i], 0);
-  const fog = scene.fog?.isFog ? scene.fog : null;
+  const fog = /** @type {{ isFog?: boolean } | null} */ (scene.fog)?.isFog ? /** @type {import('three').Fog} */ (scene.fog) : null;
   const tint = new THREE.Color(0, 0, 0);
   for (let i = 0; i < 4; i++) if (w[i] > 0) { const c = new THREE.Color(TINT[i]); tint.r += c.r * w[i]; tint.g += c.g * w[i]; tint.b += c.b * w[i]; }
   const calm = 1 - CALM * w[3];
@@ -155,15 +166,16 @@ export function createReefBeauty4({ scene, reducedMotion = false, rung = 'high',
   const tr = { t: -99, sx: 0, sz: 0, ex: NOOK.x, ez: NOOK.z, bend: 1 };
   const fm = { t: -99, x: 0, y: 0, z: 0, rx: 1, rz: 0, heart: true, dir: 1 };
   let octoV = 0; let octoBlink = 0; let anchorZ = 0; let haveAnchor = false;
-  const forms = []; // the target points of the heart and the arrow, in her view's right-and-up metres
+  /** @type {{ hx: number, hy: number, ax: number, ay: number }[]} */ const forms = []; // the target points of the heart and the arrow, in her view's right-and-up metres
   for (let k = 0; k < FORM.n; k++) {
     const t = (k / FORM.n) * TAU;
-    forms.push({ hx: (16 * Math.sin(t) ** 3 / 16) * 1.6, hy: ((13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)) / 16) * 1.6 });
+    forms.push({ ax: 0, ay: 0, hx: (16 * Math.sin(t) ** 3 / 16) * 1.6, hy: ((13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)) / 16) * 1.6 });
     let ax; let ay;
     if (k < 14) { ax = -1.6 + (3.2 * k) / 13; ay = 0; } else { const j = (k - 14) % 11; const side = k < 25 ? 1 : -1; ax = 1.6 - 0.8 * ((j + 1) / 11); ay = side * 0.8 * ((j + 1) / 11); }
     forms[k].ax = ax; forms[k].ay = ay;
   }
 
+  /** @param {{ x: number, y: number, z: number }} cat */
   const startTrail = (cat) => {
     const dx = NOOK.x - cat.x; const dz = NOOK.z - cat.z; const d = Math.hypot(dx, dz);
     if (d < TRAIL.min) return false;
@@ -171,6 +183,7 @@ export function createReefBeauty4({ scene, reducedMotion = false, rung = 'high',
     tr.sx = cat.x + (dx / d) * lead; tr.sz = cat.z + (dz / d) * lead; tr.t = clock; tr.bend = trailN % 2 ? -1 : 1; trailN++;
     return true;
   };
+  /** @param {{ x: number, y: number, z: number }} cat @param {{ matrixWorld?: { elements: ArrayLike<number> } } | null} camera */
   const startForm = (cat, camera) => {
     let rx = 1; let rz = 0; let fx = 0; let fz = -1;
     const e = camera?.matrixWorld?.elements;
@@ -187,7 +200,9 @@ export function createReefBeauty4({ scene, reducedMotion = false, rung = 'high',
   const api = {
     adds: add, solid: sol, weights: w, calm, counts: { additive: A_N, solid: S_N, propTris: props ? Math.round(propTriangles()) : 0 },
     get state() { return { formations: formN, trails: trailN, octo: octoV, heart: fm.heart }; },
-    force(kind) { if (kind in forced) forced[kind] = 1; },
+    /** @param {string} kind */
+    force(kind) { if (kind in forced) forced[/** @type {'trail' | 'form' | 'octo'} */ (kind)] = 1; },
+    /** @param {number} dt @param {{ x: number, y: number, z: number } | null} cat @param {{ matrixWorld?: { elements: ArrayLike<number> } } | null} [camera] */
     update(dt, cat, camera = null) {
       dt = Math.max(0, Math.min(dt, 0.5)) || 0;
       clock += dt * calm;
@@ -208,7 +223,7 @@ export function createReefBeauty4({ scene, reducedMotion = false, rung = 'high',
         a(i, x, y, z, 1 * tw, 0.55 * tw, 0.8 * tw, 2.6 + 1.0 * H(i, 4));
       }
       // ---- summer: a bright gold shoal circling high
-      const pose = {};
+      const pose = { x: 0, y: 0, z: 0, flash: 0 };
       for (let k = 0; k < BRIGHT.n; k++) {
         const i = A_SU + k;
         if (w[1] < 0.02 || (lite && k % 2)) { aOff(i); continue; }
@@ -270,6 +285,7 @@ export function createReefBeauty4({ scene, reducedMotion = false, rung = 'high',
         if (reducedMotion) octoV = want;
         octoBlink = reducedMotion ? 0 : (clock % 5.3) < 0.18 ? 1 : 0; // a blink every five seconds or so
         const open = octoV * (1 - octoBlink); const hide = 1 - octoV;
+        /** @param {number} fwd @param {number} lat @param {number} up */
         const P3 = (fwd, lat, up) => { const f = fwd - hide * 0.25; return [OCTO.x + sy * f + cy * lat, gy + up - hide * 0.3, OCTO.z + cy * f - sy * lat]; };
         let q = P3(0.5, 0, 0.34); o(S_OC, q[0], q[1], q[2], 0.74, 0.28, 0.5, 3.0 * octoV);
         q = P3(0.5, -0.05, 0.46); o(S_OC + 1, q[0], q[1], q[2], 0.9, 0.5, 0.68, 1.0 * octoV);

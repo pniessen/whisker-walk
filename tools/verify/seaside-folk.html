@@ -1,0 +1,81 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Seaside folk pictures</title>
+<style>body { margin: 0; background: #9fc8e8; } canvas { display: block; }</style>
+<script type="module">
+  // The Seaside with its bathers (seasidefolk.js) drawn in, for before/after pictures of the people pass.
+  // ?size=1280x800  ?folk=<module path> (default /src/world/seasidefolk.js; a copy of main's file gives the "before")
+  // scripts/record-page.mjs drives it: window.__ready, then window.__shot(name).
+  // Shots: beach, beach-a, beach-b (wide), and <id>-c (three-quarter close-up), <id>-s (side), <id>-h (closer, from above) for each plan id.
+  import * as THREE from 'three';
+  import { buildEnvMap } from '/src/render/materials.js';
+  import { setTextureTier, setTextureAnisotropy } from '/src/render/textures.js';
+  import { createWind } from '/src/render/wind.js';
+  import { createSun, createFill, SUN_BIAS, assignShadowCasters } from '/src/render/rig.js';
+  import { createShadowFit } from '/src/render/shadowfit.js';
+  import { build } from '/src/world/seaside.js';
+  import { createPeopleKit } from '/src/people/index.js';
+  import { SEASIDE_FOLK } from '/src/world/seasideplan.js';
+
+  const params = new URLSearchParams(location.search);
+  const [W, H] = (params.get('size') || '1280x800').split('x').map(Number);
+  const { createSeasideFolk } = await import(/* @vite-ignore */ params.get('folk') || '/src/world/seasidefolk.js');
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  renderer.setSize(W, H);
+  renderer.setPixelRatio(1);
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFShadowMap;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.1;
+  setTextureAnisotropy(Math.min(4, renderer.capabilities.getMaxAnisotropy()));
+  document.body.appendChild(renderer.domElement);
+
+  const tier = { name: 'high', envIntensity: 0.45 };
+  setTextureTier(tier);
+  const scene = new THREE.Scene();
+  scene.environment = buildEnvMap(renderer);
+  scene.environmentIntensity = tier.envIntensity;
+  const sun = createSun();
+  scene.add(sun);
+  const wind = createWind({ reducedMotion: true });
+  const area = build(scene, { water: { quality: tier, reducedMotion: true }, wind });
+  scene.add(createFill(area.groundBounce));
+  const camera = new THREE.PerspectiveCamera(55, W / H, 0.1, 300);
+  const shadows = createShadowFit(sun, camera, { radius: 30, mapSize: 4096 });
+  sun.shadow.bias = SUN_BIAS;
+
+  const folk = createSeasideFolk({ people: createPeopleKit, lodNear: () => 40, reducedMotion: false, rung: 0 });
+  scene.add(folk.group);
+  assignShadowCasters(scene);
+  // run the poses to a fixed moment (the arms ease toward their targets), the cat standing in the middle
+  const T = 7.3;
+  const cat = { x: 12, y: 0, z: 8 };
+  for (let t = 0; t < T; t += 1 / 30) folk.update(1 / 30, t, cat);
+
+  const byId = Object.fromEntries(SEASIDE_FOLK.map((e) => [e.id, e]));
+  const WIDE = {
+    beach: [2, 3.2, 10, 14, 0.8, 8],
+    'beach-a': [1, 2.4, 2, 10.5, 0.9, -4.6],
+    'beach-b': [14, 2.6, 17, 6.8, 0.8, 21],
+  };
+  const view = (name) => {
+    if (WIDE[name]) return WIDE[name];
+    const m = /^(.+)-([csh])$/.exec(name);
+    const e = m && byId[m[1]];
+    if (!e) throw new Error(`no shot ${name}`);
+    const a = e.yaw + (m[2] === 'c' ? 0.7 : m[2] === 'h' ? 0.5 : Math.PI / 2); // in front of the person, to the side
+    const d = m[2] === 'h' ? 1.7 : e.kind === 'child' ? 2.2 : 2.8;
+    const h = e.role === 'sit' ? 0.8 : 1.0;
+    if (m[2] === 'h') return [e.x + Math.sin(a) * d, 1.5, e.z + Math.cos(a) * d, e.x, 0.3, e.z]; // closer and higher, looking down at the sitter's lap
+    return [e.x + Math.sin(a) * d, h + 0.5, e.z + Math.cos(a) * d, e.x, h, e.z];
+  };
+  window.__scene = scene;
+  window.__shot = (name) => {
+    const [px, py, pz, lx, ly, lz] = view(name);
+    camera.position.set(px, py, pz);
+    camera.lookAt(lx, ly, lz);
+    for (let i = 0; i < 3; i++) { shadows.update(); renderer.render(scene, camera); }
+    return name;
+  };
+  window.__ready = true;
+</script>

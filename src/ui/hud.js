@@ -144,9 +144,9 @@ const nextToast = (/** @type {{ story?: boolean }[]} */ queue, /** @type {boolea
 // Lines waiting behind the shown one fold into a small "+N" on a phone (CSS: .toast[data-more]).
 const foldToasts = (/** @type {{ el: Element }[]} */ live, /** @type {number} */ waiting) => live[live.length - 1]?.el?.setAttribute?.('data-more', String(waiting || ''));
 
-export function createHud() {
-  const root = /** @type {HTMLElement} */ (document.getElementById('hud'));
-  root.innerHTML = `
+// The HUD's markup, built once by createHud.
+function hudHtml() {
+  return `
     <div class="hud-top">
       <div class="hud-top-row"><div class="hud-points" role="group" aria-label="Paw points">${PAW} <span id="hud-points-value">0</span></div>${soundButtonHtml()}</div>
     </div>
@@ -164,6 +164,11 @@ export function createHud() {
       <span class="vf-hint-touch">📷 tap to snap · 📷 button to lower</span>
     </div>
   `;
+}
+
+export function createHud() {
+  const root = /** @type {HTMLElement} */ (document.getElementById('hud'));
+  root.innerHTML = hudHtml();
   const pointsEl = /** @type {HTMLElement} */ (root.querySelector('#hud-points-value'));
   const areaEl = /** @type {HTMLElement} */ (root.querySelector('#hud-area')); const sound = bindSoundButton(root);
   const mapEl = /** @type {HTMLElement} */ (root.querySelector('#hud-map'));
@@ -218,7 +223,7 @@ export function createHud() {
   const tapToast = (t) => {
     if (!liveToasts.includes(t)) return;
     if (t.held) { retireToast(t); return; }
-    t.held = true;
+    t.held = true; t.el.setAttribute?.('data-full', '1');
     t.ripe = false;
     clearTimeout(t.ripeTimer);
     startToastLife(t);
@@ -253,6 +258,8 @@ export function createHud() {
   // The earned-skill badge strip is a lazy chunk (src/ui/skillbadges.js): nothing loads until a walk has a skill to show.
   let strip = /** @type {ReturnType<typeof import('./skillbadges.js').createBadgeStrip> | null} */ (null), stripLoad = /** @type {Promise<unknown> | null} */ (null);
   const withStrip = (fn) => (strip ? Promise.resolve(fn(strip)) : (stripLoad ??= import('./skillbadges.js').then((m) => (strip = m.createBadgeStrip({ root, hud: api }))).catch(() => { stripLoad = null; })).then((s) => s && fn(s)));
+
+  let lastLine = '', lastAt = 0; // the line shown last and when: the same one again while it is still up is not stacked (a button pressed twice says it once)
 
   const api = {
     // The Reef: the key strip says to hold Space to float (the walk calls it a few times a second; it repaints only on a change)
@@ -314,6 +321,7 @@ export function createHud() {
     // room, else queued.
     toast(text, points, opts = {}) {
       const key = opts.merge || null;
+      if (!key && !points) { if (text === lastLine && Date.now() - lastAt < toastLifeMs(text)) return; lastLine = text; lastAt = Date.now(); }
       // One toast reads its own words; a merged one is rebuilt from the count.
       const many = opts.mergeText || ((n, p) => withPoints(`${text} ×${n}`, p));
       const build = (n, p) => (n > 1 ? many(n, p) : withPoints(text, p));
@@ -403,8 +411,8 @@ export function createHud() {
         // `next` marks the first unfinished goal: the narrowest phones show
         // only that one (style.css).
         el.innerHTML = (el.classList.contains('one') && next ? [next] : goals).map((g) =>
-          `<div class="goal ${g.done ? 'done' : ''}${g === next ? ' next' : ''}">${g.done ? '✓' : '○'} ${g.text}` +
-          (g.target > 1 ? ` — ${Math.min(g.progress, g.target)}/${g.target}` : '') + `</div>` +
+          `<div class="goal ${g.done ? 'done' : ''}${g === next ? ' next' : ''}">${g.done ? '✓' : '○'} ${escapeHtml(g.text)}` +
+          (g.target > 1 ? ` — ${Math.min(g.progress, g.target)}/${Number(g.target)}` : '') + `</div>` +
           (g === next ? goalHowHtml(g) : '')
         ).join('');
       }

@@ -3,9 +3,9 @@ import { bus } from './events.js';
 import { moveDirection, moveVector, viewForward, moveKeyHeld, isLetterMoveKey } from './catcam.js';
 import { isStalkMag } from './touchinput.js';
 import { hasSkill } from './skills.js';
-import { waterClearance, shallowExcess } from './world/water.js';
+import { waterClearance, shallowExcess, deckRise } from './world/water.js';
 import { createWaterState, stepWaterState, WADE_SPEED, SHAKE_PACE } from './waterstate.js';
-import { FLAT_GROUND, MAX_PATH_GRADE, standOn } from './ground.js';
+import { FLAT_GROUND, MAX_PATH_GRADE, walkOn } from './ground.js';
 import { createCameraRig } from './playercamera.js';
 import { CAT_RADIUS, WATER_MARGIN, waterSets, collidePass, stepFloat, stepClimb, floatApi } from './playermove.js';
 
@@ -33,7 +33,7 @@ export const UPHILL_SLOW = 0.15;
 // Reused every frame for ground.gradient, so the hot path allocates nothing.
 const slopeScratch = { x: 0, z: 0 };
 
-function touchDirection(vec, yaw) {
+function touchDirection(/** @type {import('./types/playerstep.js').TouchVec} */ vec, /** @type {number} */ yaw) {
   return new THREE.Vector3(vec.x, 0, vec.z).applyAxisAngle(UP, yaw);
 }
 
@@ -77,7 +77,7 @@ const LONG_ZOOM_TUNING = Object.freeze({ chargeTime: LONG_ZOOM_CHARGE_TIME, hold
 // object and every read goes through hasSkill, which is total over any input
 // (see src/skills.js's hostile-state preamble), so a null/garbage state
 // yields the baseline tuning rather than throwing.
-export function zoomTuning(state) {
+export function zoomTuning(/** @type {unknown} */ state) {
   return hasSkill(state, 'long-zoomies') ? LONG_ZOOM_TUNING : BASE_ZOOM_TUNING;
 }
 
@@ -85,7 +85,7 @@ export function zoomTuning(state) {
 // object (or a NaN out of some future UI slider) degrades to today's number
 // instead of poisoning every comparison — `time >= NaN` is false forever,
 // which would silently delete the zoomies.
-function tuningField(v, fallback) {
+function tuningField(/** @type {unknown} */ v, /** @type {number} */ fallback) {
   return typeof v === 'number' && Number.isFinite(v) && v >= 0 ? v : fallback;
 }
 
@@ -120,7 +120,7 @@ function tuningField(v, fallback) {
 // past 0.85 and falsely read as "still running". Requiring speedFactor > 0
 // here makes the reset correct regardless of whether a given freeze call
 // site (e.g. a puddle balk) remembers to also call player.halt().
-export function zoomState(prev, dt, { active, stalking, speedRatio, speedFactor = 1, chargeTime, holdTime } = /** @type {any} */ ({})) {
+export function zoomState(/** @type {import('./types/playerstep.js').ZoomFlags} */ prev, /** @type {number} */ dt, { active, stalking, speedRatio, speedFactor = 1, chargeTime, holdTime } = /** @type {any} */ ({})) {
   const charge = tuningField(chargeTime, ZOOM_CHARGE_TIME);
   const hold = tuningField(holdTime, ZOOM_HOLD_TIME);
   const running = active && !stalking && speedRatio > 0.85 && speedFactor > 0;
@@ -220,7 +220,7 @@ export const FLAT_POUNCE_ARC = Object.freeze({ height: 0, time: POUNCE_HOP_TIME 
 // hop is decoration on top of a pounce that is otherwise byte-identical —
 // same lunge, same speed, same cooldown, same landing thump, same mid-air
 // catch window — so removing it costs the player nothing but the bounce.
-export function pounceArc(state, /** @type {{ reducedMotion?: boolean }} */ { reducedMotion = false } = {}) {
+export function pounceArc(/** @type {unknown} */ state, /** @type {{ reducedMotion?: boolean }} */ { reducedMotion = false } = {}) {
   if (reducedMotion) return FLAT_POUNCE_ARC;
   return hasSkill(state, 'spring-paws') ? SPRING_POUNCE_ARC : BASE_POUNCE_ARC;
 }
@@ -236,7 +236,7 @@ export function pounceArc(state, /** @type {{ reducedMotion?: boolean }} */ { re
 // It returns EXACTLY 0 (not an epsilon) at and past the end of the window,
 // which is what lets update() below put the cat back on api.perchY with no
 // drift — a hop always ends at the height it started.
-export function hopOffset(elapsed, arc) {
+export function hopOffset(/** @type {number} */ elapsed, /** @type {import('./types/playerstep.js').HopArc | null | undefined} */ arc) {
   const height = tuningField(arc?.height, 0);
   const time = tuningField(arc?.time, POUNCE_HOP_TIME);
   if (height <= 0 || time <= 0) return 0;
@@ -257,7 +257,7 @@ export function hopOffset(elapsed, arc) {
   // untouched above and below, so the collider push, goldMice.checkFind
   // and the whole perch-chain rule all see exactly the height they saw
   // before this existed.
-function stepHop(hop, dt) {
+function stepHop(/** @type {{ arc: import('./types/playerstep.js').HopArc | null, time: number }} */ hop, /** @type {number} */ dt) {
   let lift = 0;
   if (hop.arc) {
     hop.time += Math.max(dt, 0);
@@ -344,7 +344,7 @@ export const SWIM_SPEED = 0.55;
 // an ability fully built and inert because an activating argument was never
 // passed. The moment the catalog gains the entry, this lights up with no edit
 // here.
-export function canSwim(state) {
+export function canSwim(/** @type {unknown} */ state) {
   return hasSkill(state, 'sea-legs');
 }
 
@@ -357,12 +357,12 @@ export function canSwim(state) {
 // waters}). Used by the rival chase to pick a landing spot; update() keeps its
 // push form (it needs to move the cat, not judge a point). Swimming is
 // deliberately ignored: a landing in the water is never wanted.
-export function isWalkableAt(area, x, z) {
+export function isWalkableAt(/** @type {import('./types/playerstep.js').WalkArea | null | undefined} */ area, /** @type {number} */ x, /** @type {number} */ z) {
   if (typeof x !== 'number' || typeof z !== 'number' || !Number.isFinite(x) || !Number.isFinite(z)) return false;
-  const b = area?.bounds;
+  const b = /** @type {import('./types/playerstep.js').Bounds | null | undefined} */ (area?.bounds);
   if (b && (x < b.minX || x > b.maxX || z < b.minZ || z > b.maxZ)) return false;
-  for (const c of area?.colliders ?? []) {
-    if (Math.hypot(x - c.x, z - c.z) < c.r + CAT_RADIUS) return false;
+  for (const c of /** @type {import('./types/playerstep.js').Collider[]} */ (area?.colliders ?? [])) {
+    if (Math.abs(x - c.x) < c.r + CAT_RADIUS && Math.hypot(x - c.x, z - c.z) < c.r + CAT_RADIUS) return false; // wide on x: no square root
   }
   return waterClearance(area?.waters, x, z) >= WATER_MARGIN;
 }
@@ -374,22 +374,22 @@ export { waterSets };
 // A point pushed exactly onto the band's line is in the band: float rounding
 // there (3.5 - 1.2 is not exactly 2.3) must not count as deep.
 const WADE_EPS = 1e-9;
-export function isWadeableAt(area, x, z) {
+export function isWadeableAt(/** @type {import('./types/playerstep.js').WalkArea | null | undefined} */ area, /** @type {number} */ x, /** @type {number} */ z) {
   if (typeof x !== 'number' || typeof z !== 'number' || !Number.isFinite(x) || !Number.isFinite(z)) return false;
-  const b = area?.bounds;
+  const b = /** @type {import('./types/playerstep.js').Bounds | null | undefined} */ (area?.bounds);
   if (b && (x < b.minX || x > b.maxX || z < b.minZ || z > b.maxZ)) return false;
-  for (const c of area?.colliders ?? []) {
+  for (const c of /** @type {import('./types/playerstep.js').Collider[]} */ (area?.colliders ?? [])) {
     if (Math.hypot(x - c.x, z - c.z) < c.r + CAT_RADIUS) return false;
   }
   const waters = area?.waters;
   if (!waters || waters.length === 0) return true;
-  if (waterClearance(waterSets(waters).walls, x, z) < WATER_MARGIN) return false;
+  if (waterClearance(waterSets(/** @type {readonly import('./types/water.js').WaterShape[]} */ (waters)).walls, x, z) < WATER_MARGIN) return false;
   return shallowExcess(waters, x, z) <= WADE_EPS;
 }
 
 // One frame of the player (api.update): water, zoomies, speed, hop, climb, the collision pass, the ground's y, the camera. `s` is the
 // closure's state as createPlayer hands it over (getters over its lets, plus the shared objects).
-function stepPlayer(api, s, dt, colliders, bounds, waters, bumps) {
+function stepPlayer(/** @type {import('./types/playerstep.js').PlayerStepApi} */ api, /** @type {import('./types/playerstep.js').PlayerStepState} */ s, /** @type {number} */ dt, /** @type {unknown[]} */ colliders, /** @type {import('./types/playerstep.js').Bounds | null} */ bounds, /** @type {unknown[]} */ waters, /** @type {unknown[]} */ bumps) {
   const avatar = s.avatar;
   if (!s.enabled || !avatar) return;
   const { swim, pace, ground, touchMove, inputYaw, yaw, pitch, zoomTune, keys, velocity, waterState, fl, hop, climbS, climbOff, rig } = s;
@@ -483,27 +483,26 @@ function stepPlayer(api, s, dt, colliders, bounds, waters, bumps) {
   const pz = avatar.position.z;
   avatar.position.addScaledVector(velocity, dt);
 
-  collidePass(avatar, velocity, api.perchY, colliders, bounds, waters, bumps, blocked);
+  collidePass(avatar, velocity, api.perchY, /** @type {import('./types/render.js').Disc[]} */ (api.carried ? [] : colliders), bounds, /** @type {readonly import('./types/water.js').WaterShape[]} */ (waters), /** @type {import('./types/render.js').Disc[]} */ (bumps), blocked);
   // Gorge part 1 (R3, R4). The edge slide runs LAST, after the collider
   // push, the water pass and the bounds clamp, so nothing can push the cat
   // over a rim after it. Then y: the ground under the cat, plus perchY
   // (metres above that ground), plus the hop. On flat maps this is
-  // exactly the old `api.perchY + lift`, and nothing above reads y.
+  // exactly the old `api.perchY + lift`; on a bridge, stone or jetty, up on its drawn top (deckRise).
   if (ground.flat) {
-    avatar.position.y = api.perchY + lift;
+    avatar.position.y = Math.max(api.perchY + (watered ? deckRise(waters, avatar.position.x, avatar.position.z, st.mode !== 'dry') : 0), ground.lift?.(avatar.position.x, avatar.position.z) ?? 0) + lift; // (src/floors.js; deckRise: a water deck's top)
   } else {
-    ground.slide(px, pz, avatar.position);
-    avatar.position.y = standOn(ground, avatar.position) + api.perchY + lift; // the ground under her, noted as her floor on a stacked one (ground.js)
+    avatar.position.y = walkOn(ground, s, px, pz, avatar.position) + Math.max(api.perchY + (watered ? deckRise(waters, avatar.position.x, avatar.position.z, st.mode !== 'dry') : 0), ground.lift?.(avatar.position.x, avatar.position.z) ?? 0) + lift; // the edge slide, then the ground under her, noted as her floor on a stacked one (ground.js); a drawn floor under her paws (src/floors.js); a water deck's top (deckRise). The higher of the two, never both.
   }
   if (velocity.length() > 0.15) {
     avatar.rotation.y = Math.atan2(velocity.x, velocity.z) + Math.PI;
   }
 
-  rig.update(avatar, ground, dt, yaw, pitch, fl.cfg, fl.lift, climbOff, colliders, bounds);
+  rig.update(avatar, ground, dt, yaw, pitch, fl.cfg, fl.lift, climbOff, /** @type {import('./types/render.js').Disc[]} */ (colliders), bounds);
 }
 
 // The page listeners of a player that is not headless: pointer lock, the mouse look and the held keys. `ctl` reads what they gate on.
-function attachListeners(api, canvas, keys, ctl) {
+function attachListeners(/** @type {import('./types/playerstep.js').PlayerStepApi} */ api, /** @type {HTMLCanvasElement} */ canvas, /** @type {Set<string>} */ keys, /** @type {import('./types/playerstep.js').PlayerCtl} */ ctl) {
   canvas.addEventListener('click', () => {
     if (ctl.touchMode()) return; // a touch UI handles engagement itself — don't fight it for pointer lock
     if (ctl.enabled() && !api.locked) canvas.requestPointerLock();
@@ -536,7 +535,7 @@ function attachListeners(api, canvas, keys, ctl) {
   document.addEventListener('keyup', (e) => keys.delete(e.code));
 }
 
-export function createPlayer(camera, canvas, /** @type {{ headless?: boolean }} */ { headless = false } = {}) {
+export function createPlayer(/** @type {THREE.Camera} */ camera, /** @type {HTMLCanvasElement | null} */ canvas, /** @type {{ headless?: boolean }} */ { headless = false } = {}) {
   let yaw = 0;
   let pitch = DEFAULT_PITCH;
   let enabled = false;
@@ -562,7 +561,7 @@ export function createPlayer(camera, canvas, /** @type {{ headless?: boolean }} 
   // Long Zoomies tuning. Baseline until a walk-start call site hands us the
   // save (see setZoomTuning); NOT reset by setAvatar/disable, because the
   // ability is permanent and always-on — only the charge STATE resets.
-  let zoomTune = BASE_ZOOM_TUNING;
+  let zoomTune = /** @type {import('./types/playerstep.js').ZoomTuning} */ (BASE_ZOOM_TUNING);
   // v18 CF-9a hop state. `hop.arc` non-null means "airborne"; `hop.time` is
   // seconds into that arc (stepHop). Deliberately NOT folded into api.perchY — see the
   // pounceArc header. Unlike zoomTune (a permanent ability's tuning) this is
@@ -610,7 +609,7 @@ export function createPlayer(camera, canvas, /** @type {{ headless?: boolean }} 
   };
 
   const core = {
-    locked: false,
+    locked: false, pitchMax: PITCH_MAX, carried: false, // carried: a place's glide holds her, so no collider pushes her (Skyreach). pitchMax:the camera's highest pitch: a place may lower it (Skyreach, world/skyglidelive.js); the two clamps below read it
     speedFactor: 1, // 0 while frozen by a scare; 1 normally
     perchY: 0,
     // The Reef's float height above the seabed (milestone R0: the placeholder, always 0; R1 implements the float). Read-only, never saved,
@@ -636,7 +635,7 @@ export function createPlayer(camera, canvas, /** @type {{ headless?: boolean }} 
     inWater: false,
     shaking: false,
     waterState,
-    setAvatar(cat, catPace) {
+    setAvatar(/** @type {THREE.Object3D} */ cat, /** @type {number} */ catPace) {
       avatar = cat;
       pace = catPace;
       ground = FLAT_GROUND;
@@ -660,17 +659,17 @@ export function createPlayer(camera, canvas, /** @type {{ headless?: boolean }} 
     viewYaw() {
       return yaw;
     },
-    setViewYaw(v) {
+    setViewYaw(/** @type {number} */ v) {
       if (Number.isFinite(v)) yaw = v;
     },
     // Turn the stick by `v` instead of the camera's yaw; null (or anything
     // not finite) gives it back to the camera. setAvatar and disable reset it.
-    setInputYaw(v) {
+    setInputYaw(/** @type {number | null} */ v) {
       inputYaw = Number.isFinite(v) ? v : null;
     },
     // Gorge part 1: the walk's ground. Call once per walk, after setAvatar.
     // The camera keeps out of it too, until setCameraGround says otherwise.
-    setGround(g) {
+    setGround(/** @type {typeof FLAT_GROUND | null | undefined} */ g) {
       ground = g || FLAT_GROUND;
       rig.setGround(ground);
     },
@@ -679,7 +678,7 @@ export function createPlayer(camera, canvas, /** @type {{ headless?: boolean }} 
     // the walk's own. It holds only until the next setGround or setAvatar,
     // which both put the camera back on the walk's ground (so a walk in an
     // area that names none never keeps an earlier walk's).
-    setCameraGround(g) {
+    setCameraGround(/** @type {typeof FLAT_GROUND | null | undefined} */ g) {
       rig.setCameraGround(g, ground);
     },
     forward() {
@@ -703,7 +702,7 @@ export function createPlayer(camera, canvas, /** @type {{ headless?: boolean }} 
     },
     // The stick or keys in screen space, before the camera turn, written into `out` (no allocation).
     // For the balance walk (src/traversallive.js), which turns the stick by its own held yaw.
-    stickInput(out) {
+    stickInput(/** @type {{ x: number, z: number }} */ out) {
       if (touchMove) {
         out.x = touchMove.x;
         out.z = touchMove.z;
@@ -721,7 +720,7 @@ export function createPlayer(camera, canvas, /** @type {{ headless?: boolean }} 
     get zooming() {
       return zoom.zooming;
     },
-    setTouchMove(vec) {
+    setTouchMove(/** @type {import('./types/playerstep.js').TouchVec | null | undefined} */ vec) {
       touchMove = vec || null;
     },
     // v18 Long Zoomies. Call with the raw save state at walk start:
@@ -729,7 +728,7 @@ export function createPlayer(camera, canvas, /** @type {{ headless?: boolean }} 
     // Passing nothing (or anything unusable) restores the baseline tuning, so
     // a caller that has not been threaded yet — and a save without the skill
     // — both get exactly today's 1.5s-charge / instant-reset zoomies.
-    setZoomTuning(tuning) {
+    setZoomTuning(/** @type {import('./types/playerstep.js').ZoomTuning | null | undefined} */ tuning) {
       zoomTune = tuning && typeof tuning === 'object' ? tuning : BASE_ZOOM_TUNING;
     },
     // v20 Sea Legs. Call with the raw save state at walk start:
@@ -737,24 +736,24 @@ export function createPlayer(camera, canvas, /** @type {{ headless?: boolean }} 
     // Passing nothing leaves the cat unable to swim, which is the shipped
     // behaviour for every save today — an un-threaded call site gets solid
     // water, never accidental swimming.
-    setSwim(v) {
+    setSwim(/** @type {unknown} */ v) {
       swim = !!v;
     }, get canSwim() { return swim; }, // (the water hint, game/tips.js, goes by it)
-    addOrbit(dx, dy) {
+    addOrbit(/** @type {number} */ dx, /** @type {number} */ dy) {
       yaw -= dx * 0.0045;
       pitch += (invertY ? -dy : dy) * 0.004;
-      pitch = THREE.MathUtils.clamp(pitch, -0.25, PITCH_MAX);
+      pitch = THREE.MathUtils.clamp(pitch, -0.25, api.pitchMax);
     },
-    setInvertY(v) {
+    setInvertY(/** @type {unknown} */ v) {
       invertY = !!v;
     },
-    setTouchEngaged(engaged) {
+    setTouchEngaged(/** @type {unknown} */ engaged) {
       const next = !!engaged;
       if (touchEngaged === next) return;
       touchEngaged = next;
       if (!headless) bus.emit('player:lockchange', { locked: api.engaged }); // a second cat must not speak for the first
     },
-    setTouchMode(mode) {
+    setTouchMode(/** @type {unknown} */ mode) {
       touchMode = !!mode;
     },
     // Metres the cat is currently rendered ABOVE api.perchY. 0 whenever the
@@ -764,7 +763,7 @@ export function createPlayer(camera, canvas, /** @type {{ headless?: boolean }} 
       return hopOffset(hop.time, hop.arc);
     },
     // Start drawing the cat `arc` (climbarc.js) behind where it was just put. The caller has already moved avatar.position.
-    startClimb(arc) {
+    startClimb(/** @type {import('./types/playerstep.js').ClimbArc | null | undefined} */ arc) {
       climbS.arc = arc && arc.dur > 0 ? arc : null;
       climbS.time = 0;
       climbOff.x = 0; climbOff.y = 0; climbOff.z = 0;
@@ -809,7 +808,7 @@ export function createPlayer(camera, canvas, /** @type {{ headless?: boolean }} 
       climbS.arc = null; climbOff.x = 0; climbOff.y = 0; climbOff.z = 0;
       if (!headless && document.pointerLockElement === canvas) document.exitPointerLock();
     },
-    update(dt, colliders = [], bounds = /** @type {{ minX: number, maxX: number, minZ: number, maxZ: number } | null} */ (null), waters = [], bumps = NO_BUMPS) {
+    update(/** @type {number} */ dt, colliders = /** @type {unknown[]} */ ([]), bounds = /** @type {{ minX: number, maxX: number, minZ: number, maxZ: number } | null} */ (null), waters = /** @type {unknown[]} */ ([]), bumps = NO_BUMPS) {
       stepPlayer(api, s, dt, colliders, bounds, waters, bumps);
     },
   };
@@ -822,13 +821,13 @@ export function createPlayer(camera, canvas, /** @type {{ headless?: boolean }} 
   // headless (couch play's second cat): the same mover, no page listeners.
   if (headless) return api;
 
-  attachListeners(api, canvas, keys, {
+  attachListeners(api, /** @type {HTMLCanvasElement} */ (canvas), keys, {
     enabled: () => enabled,
     touchMode: () => touchMode,
-    look(dx, dy) {
+    look(/** @type {number} */ dx, /** @type {number} */ dy) {
       yaw -= dx * 0.0024;
       pitch += (invertY ? -dy : dy) * 0.002;
-      pitch = THREE.MathUtils.clamp(pitch, -0.25, PITCH_MAX);
+      pitch = THREE.MathUtils.clamp(pitch, -0.25, api.pitchMax);
     },
   });
 

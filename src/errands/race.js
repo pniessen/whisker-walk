@@ -6,7 +6,9 @@
 import { createRace } from '../race.js';
 import { AWARDS } from '../discoveries.js';
 import { payErrand } from './pay.js';
-import { createAnswer } from './answer.js';
+import { createAnswer, errandReact } from './answer.js';
+import { clearRings } from '../answers/index.js';
+import { cuesOn } from '../cues.js';
 import { phrase } from '../clanphrases.js';
 
 export const TOUCH_R = 1.2; // metres: she is at the flag
@@ -27,6 +29,8 @@ export function createRaceErrand(/** @type {RaceCtx} */ ctx) {
   let leg = 0; // the hoop she is heading for
   let legFrom = 0; // how far from it she was when she set out
   const answer = createAnswer(ctx, () => race.group.getObjectByName('racePennant'));
+  const running = () => race.state === 'running';
+  const startMarks = cuesOn() ? { flag: /** @type {import('three').Object3D} */ (race.group.getObjectByName('racePennant')), pad: /** @type {import('three').Object3D} */ (race.group.children.find((o) => o.userData.racePad)) } : null;
 
   const toRing = (/** @type {Pt} */ cat) => {
     const r = race.rings[race.currentRing - 1];
@@ -56,6 +60,8 @@ export function createRaceErrand(/** @type {RaceCtx} */ ctx) {
       onAbandon();
     },
     promptAt: () => null,
+    /** @returns {import('./cueerrands.js').ErrandCue} */
+    cue: () => (race.state === 'idle' ? { to: spot } : race.state === 'running' ? { to: race.rings[race.currentRing - 1], n: race.currentRing } : {}),
     // main.js's finish: the points when this is the walk's first race (it then counts the feat once), else 0; the repeat is paid all the same
     pay(/** @type {import('./pay.js').PayLog} */ log) {
       return payErrand(log, 'race', kind === 'climb' ? phrase('errand.race.climb') : phrase('errand.race.paid')).first ? AWARDS.errand : 0;
@@ -70,8 +76,8 @@ export function createRaceErrand(/** @type {RaceCtx} */ ctx) {
         if (d > REARM_R) answer.away();
         if (!armed) armed = d > REARM_R;
         else if (d < TOUCH_R && !hidden && ground.sameLevel(cat.x, cat.z, spot.x, spot.z)) {
-          if (blocked()) answer.no({ x: spot.x, y: ground.y(spot.x, spot.z), z: spot.z });
-          else self.begin();
+          if (blocked()) answer.no({ x: spot.x, y: ground.y(spot.x, spot.z), z: spot.z }, phrase('errand.press.later'));
+          else { self.begin(); if (running()) errandReact(ctx, 'accept', { x: spot.x, z: spot.z }, 'answer.accept.race'); }
         }
       } else if (race.state === 'running') {
         const d = toRing(cat);
@@ -85,9 +91,10 @@ export function createRaceErrand(/** @type {RaceCtx} */ ctx) {
         race.reset();
       }
       answer.update(dt);
+      if (startMarks) { startMarks.pad.visible = false; if (race.state === 'idle') startMarks.flag.visible = false; } // ?cues=1: no start mark of its own, the Pillar shows the way
       return race.state;
     },
-    dispose() { race.dispose(); },
+    dispose() { race.dispose(); clearRings(scene); },
   };
   return self;
 }

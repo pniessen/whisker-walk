@@ -51,10 +51,87 @@ export function fromTableRows(list) {
   }));
 }
 
+// Performance budget suggestion: for each tier, find the largest bucket of walks
+// (by draws or pixels) where p95 frame time stays under 33 ms (30 fps).
+export function budgetReport(list) {
+  const walks = Array.isArray(list) ? list.filter((r) => r && r.kind === 'walk') : [];
+  if (!walks.length) return 'No walk rows.';
+
+  const drawsBuckets = [
+    { name: '0-50', min: 0, max: 50 },
+    { name: '50-100', min: 50, max: 100 },
+    { name: '100-200', min: 100, max: 200 },
+    { name: '200-500', min: 200, max: 500 },
+    { name: '500-1000', min: 500, max: 1000 },
+    { name: '1000+', min: 1000, max: Infinity },
+  ];
+
+  const pixelsBuckets = [
+    { name: '0-50k', min: 0, max: 50000 },
+    { name: '50k-100k', min: 50000, max: 100000 },
+    { name: '100k-250k', min: 100000, max: 250000 },
+    { name: '250k-500k', min: 250000, max: 500000 },
+    { name: '500k+', min: 500000, max: Infinity },
+  ];
+
+  const tiers = [...new Set(walks.map((r) => r.tier || 'unknown'))].sort();
+  const out = [];
+
+  for (const tier of tiers) {
+    const tierWalks = walks.filter((r) => (r.tier || 'unknown') === tier);
+    out.push(`\n${tier}`);
+    out.push('By draws:');
+
+    let largestDrawsBucket = null;
+    for (const bucket of drawsBuckets) {
+      const matches = tierWalks.filter((r) => {
+        const draws = Number(r.draws) || 0;
+        return draws >= bucket.min && draws < bucket.max;
+      });
+      if (matches.length >= 3) {
+        const p95s = matches.map((r) => Number(r.p95Ms) || 0).sort((a, b) => a - b);
+        const p95 = p95s[Math.floor(p95s.length * 0.95)];
+        out.push(`  ${bucket.name.padEnd(10)} n=${matches.length.toString().padEnd(3)} p95=${p95.toFixed(1).padEnd(5)} ms ${p95 <= 33 ? '✓' : '✗'}`);
+        if (p95 <= 33) largestDrawsBucket = bucket.name;
+      } else {
+        out.push(`  ${bucket.name.padEnd(10)} not enough data`);
+      }
+    }
+    if (largestDrawsBucket) out.push(`Ceiling by draws: ${largestDrawsBucket}`);
+
+    out.push('By pixels:');
+    let largestPixelsBucket = null;
+    for (const bucket of pixelsBuckets) {
+      const matches = tierWalks.filter((r) => {
+        const px = (Number(r.px_w) || 1) * (Number(r.px_h) || 1) * Math.pow(Number(r.scale) || 1, 2);
+        return px >= bucket.min && px < bucket.max;
+      });
+      if (matches.length >= 3) {
+        const p95s = matches.map((r) => Number(r.p95Ms) || 0).sort((a, b) => a - b);
+        const p95 = p95s[Math.floor(p95s.length * 0.95)];
+        out.push(`  ${bucket.name.padEnd(10)} n=${matches.length.toString().padEnd(3)} p95=${p95.toFixed(1).padEnd(5)} ms ${p95 <= 33 ? '✓' : '✗'}`);
+        if (p95 <= 33) largestPixelsBucket = bucket.name;
+      } else {
+        out.push(`  ${bucket.name.padEnd(10)} not enough data`);
+      }
+    }
+    if (largestPixelsBucket) out.push(`Ceiling by pixels: ${largestPixelsBucket}`);
+  }
+
+  return out.join('\n');
+}
+
 if (process.argv[1] && import.meta.url === new URL(process.argv[1], 'file://').href) {
-  const json = process.argv[2] === '--json';
-  const path = json ? process.argv[3] : process.argv[2];
-  if (!path) { console.error('usage: node scripts/perfreport.mjs log.csv | --json rows.json'); process.exit(1); }
+  const budget = process.argv[2] === '--budget';
+  const json = process.argv[2] === '--json' || (budget && process.argv[3] === '--json');
+  const pathIdx = budget ? (json ? 4 : 3) : (json ? 3 : 2);
+  const path = process.argv[pathIdx];
+  if (!path) { console.error('usage: node scripts/perfreport.mjs log.csv | --json rows.json | --budget [--json] rows.json'); process.exit(1); }
   const text = readFileSync(path, 'utf8');
-  console.log(report(json ? fromTableRows(JSON.parse(text)) : parseCsv(text)));
+  const rows = json ? JSON.parse(text) : parseCsv(text);
+  if (budget) {
+    console.log(budgetReport(rows));
+  } else {
+    console.log(report(rows));
+  }
 }

@@ -35,7 +35,7 @@ const STREET = {
     for (const s of [-1, 1]) for (const e of [-0.4, 0.4]) k.sheet([wx + s * 2, y, wz + e], [wx + s * 1.6, y, wz + e], [wx + s * 0.12, wy, wz + e], [wx + s * 0.32, wy, wz + e], 0x7a5aa0);
     k.part('wheel', [wx, wy, wz], () => {
       for (let i = 0; i < 16; i++) {
-        const a0 = (i / 16) * Math.PI * 2, a1 = ((i + 1) / 16) * Math.PI * 2, P = (r, a) => [wx + Math.sin(a) * r, wy + Math.cos(a) * r, wz];
+        const a0 = (i / 16) * Math.PI * 2, a1 = ((i + 1) / 16) * Math.PI * 2, P = (/** @type {number} */ r, /** @type {number} */ a) => [wx + Math.sin(a) * r, wy + Math.cos(a) * r, wz];
         k.sheet(P(R - 0.22, a0), P(R + 0.22, a0), P(R + 0.22, a1), P(R - 0.22, a1), 0xf2d24a);
         if (i % 2 === 0) { k.sheet(P(0, a0), P(0.18, a0 + 0.06), P(R, a0 + 0.02), P(R, a0 - 0.02), 0xffffff); const g = P(R + 0.4, a0); k.box(g[0], g[1] - 0.6, wz, 0.75, 0.7, 0.75, [0xe5484d, 0x3d8fe0, 0x4cc38a, 0xf2a03a][(i / 2) % 4]); }
       }
@@ -121,7 +121,7 @@ const STREET = {
   greenhouse(k) { // the Greenhouse: an arched glass hall with palms inside, a lily pond and flowers
     const { x, y, z } = k, w = 7, d = 4, cz = z - 1.4;
     k.box(x, y, cz, w, 1.4, d, 0xcfeee8);
-    const arch = (t) => [Math.cos(t) * (d / 2), Math.sin(t) * 1.8];
+    const arch = (/** @type {number} */ t) => [Math.cos(t) * (d / 2), Math.sin(t) * 1.8];
     for (let i = 0; i < 8; i++) {
       const [z0, h0] = arch((i / 8) * Math.PI), [z1, h1] = arch(((i + 1) / 8) * Math.PI);
       k.quad([x + w / 2, y + 1.4 + h0, cz + z0], [x + w / 2, y + 1.4 + h1, cz + z1], [x - w / 2, y + 1.4 + h1, cz + z1], [x - w / 2, y + 1.4 + h0, cz + z0], i % 2 ? 0xbfe8e2 : 0xd4f2ee);
@@ -136,7 +136,7 @@ const STREET = {
   },
   roofs(k) { // the Rooftops: a terrace of brick houses with chimney pots, the stepped-gable clock house, garages and bins
     const { x, y, z } = k, H = [3.2, 3.8, 3.4, 4.2];
-    H.forEach((h, i) => { const bx = x - 4 + i * 1.9; k.house(bx, z - 1.2, 1.9, 2.6, h, [0xa8523f, 0x9a4a3a, 0xb5654a, 0x8e4434][i], 0x4a4a5a, { roofH: 0.9, win: 1, chim: 0.8 }); k.box(bx, y + h * 0.75, z + 0.12, 0.5, 0.45, 0.08, 0xffe9a0); });
+    H.forEach((h, i) => { const bx = x - 4 + i * 1.9; k.house(bx, z - 1.2, 1.9, 2.6, h, [0xa8523f, 0x9a4a3a, 0xb5654a, 0x8e4434][i], 0x4a4a5a, { roofH: 0.9, win: 1, chim: 0.8 }); k.glow(() => k.box(bx, y + h * 0.75, z + 0.12, 0.5, 0.45, 0.08, 0xffe9a0)); });
     const gx = x + 3.6, gz = z - 1.4;
     k.box(gx, y, gz, 2.4, 5.4, 2.4, 0xc9b8a0);
     for (let i = 0; i < 3; i++) k.box(gx, y + 5.4 + i * 0.5, gz + 1.15, 2.2 - i * 0.7, 0.5, 0.15, 0xc9b8a0);
@@ -163,14 +163,14 @@ const STREET = {
 };
 
 /** The Old House (and the family's own): two storeys, a bay window, a porch on posts, a garden path, hedges and a gate. */
-function oldHouse(k, wall, rf) {
+function oldHouse(/** @type {Kit} */ k, /** @type {number} */ wall, /** @type {number} */ rf) {
   const { x, y, z } = k;
   k.box(x, y, z - 1.4, 5.6, 3.8, 3.4, wall);
   k.roof(x, y + 3.8, z - 1.4, 6.2, 3.9, 2.4, rf);
   k.box(x + 1.9, y + 4.6, z - 1.9, 0.7, 2.2, 0.7, 0x8a6a5a); k.box(x - 1.9, y + 4.4, z - 1.9, 0.6, 2, 0.6, 0x8a6a5a);
-  k.box(x - 1.6, y, z + 0.4, 1.6, 2, 0.6, wall); k.box(x - 1.6, y + 0.6, z + 0.72, 1.3, 0.9, 0.06, 0xffe9a0); k.roof(x - 1.6, y + 2, z + 0.4, 1.8, 0.8, 0.5, rf);
+  k.box(x - 1.6, y, z + 0.4, 1.6, 2, 0.6, wall); k.glow(() => k.box(x - 1.6, y + 0.6, z + 0.72, 1.3, 0.9, 0.06, 0xffe9a0)); k.roof(x - 1.6, y + 2, z + 0.4, 1.8, 0.8, 0.5, rf);
   k.box(x + 0.9, y, z + 0.32, 0.9, 1.6, 0.08, 0x4a2e1a); k.box(x + 0.9, y + 1.7, z + 0.55, 1.6, 0.12, 0.6, 0x8a6a5a);
-  for (const dx of [-1.8, 0, 1.8]) k.box(x + dx, y + 2.4, z + 0.32, 0.8, 0.8, 0.08, 0xffe9a0);
+  k.glow(() => { for (const dx of [-1.8, 0, 1.8]) k.box(x + dx, y + 2.4, z + 0.32, 0.8, 0.8, 0.08, 0xffe9a0); });
   k.box(x + 0.9, y, z + 2, 1, 0.04, 2.6, 0x9a8f80);
   for (const sx of [-1, 1]) k.box(x + sx * 4.2, y, z + 0.8, 0.6, 0.7, 4, 0x3f7a40);
   for (const sx of [-1, 1]) k.tree(x + sx * 4.4, z - 2.6, 0.75, 0x5eae52);
@@ -183,9 +183,10 @@ function oldHouse(k, wall, rf) {
  * @param {(hex: number) => number[]} col hex to rgb
  * @param {(name: string, pivot: number[], draw: (ps: import('./soup.js').Soup) => void) => void} [partCb] a moving part, drawn
  *   round its pivot (default: into the same soup)
+ * @param {import('./soup.js').Soup | null} [glow] where the windows and bulbs go (default: into the same soup)
  */
-export function drawLandmark(soup, s, col, partCb = (_n, _p, draw) => draw(soup)) {
-  const k = landmarkKit(soup, s, col, partCb);
+export function drawLandmark(soup, s, col, partCb = (_n, _p, draw) => draw(soup), glow = null) {
+  const k = landmarkKit(soup, s, col, partCb, glow);
   const draw = STREET[s.id] ?? BOARD_LANDMARKS[s.id] ?? ((kk) => { kk.box(kk.x + 3, kk.y, kk.z, 0.5, 3.2, 0.5, 0x7a4a2a); kk.box(kk.x + 2.1, kk.y + 2.2, kk.z, 1.9, 1.1, 0.14, 0xc9b08a); });
   draw(k);
 }

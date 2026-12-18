@@ -19,6 +19,7 @@ import { firstWeekNudge } from './firstweek.js';
 import { jobsOn } from '../jobs/jobflag.js';
 import { mochiNext } from '../placestory/mochi/next.js';
 import { mochiOn } from '../placestory/hook.js';
+import { pieceLive } from '../foundwear/holidaywear.js';
 
 // The next job or story step (src/nextjob/pointer.js) is a lazy chunk: until it has come, and with jobs off, the older lines show.
 /** @type {typeof import('../nextjob/pointer.js') | null} */ let pointer = null;
@@ -26,7 +27,7 @@ import { mochiOn } from '../placestory/hook.js';
 /** Fetches it once; `done` runs when this call's fetch brings it in. A failed fetch is tried again by a later call. @param {() => void} [done] */
 export function loadPointer(done) {
   if (pointer || fetching || !jobsOn()) return fetching;
-  fetching = import('../nextjob/pointer.js').then((m) => { pointer = m; done?.(); }, () => { fetching = null; });
+  fetching = import('../nextjob/pointer.js').then((m) => m.rowsReady.then(() => { pointer = m; done?.(); }), () => { fetching = null; });
   return fetching;
 }
 
@@ -186,7 +187,7 @@ export function nextThing(state, { catalog = CATALOG, present = false, toldNow =
   // Things to wear she does not own and could buy, cheapest first (the
   // catalog's order breaks a tie). A visit prize is won, never bought.
   const wearables = Object.keys(catalog.accessories)
-    .filter((id) => !catalog.accessories[id].prize && !(Array.isArray(s.unlocked?.accessories) && s.unlocked.accessories.includes(id)))
+    .filter((id) => !catalog.accessories[id].prize && pieceLive(catalog.accessories[id]) && !(Array.isArray(s.unlocked?.accessories) && s.unlocked.accessories.includes(id)))
     .map((id) => ({ id, price: count(catalog.accessories[id].price), name: catalog.accessories[id].name }))
     .sort((a, b) => a.price - b.price);
 

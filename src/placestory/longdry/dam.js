@@ -11,6 +11,7 @@ import { TERRITORIES, STEP, readSaga } from './rules.js';
 import { createLadder, createWay } from './core.js';
 import { createActor, createWalker, createPassed, pointer } from './actors.js';
 import { damWords } from './damwords.js';
+import { stillMotion } from '../../reducedmotion.js';
 
 /** @typedef {import('../../types/placestory.js').StoryHost} StoryHost */
 
@@ -176,12 +177,13 @@ export function buildDamWalk(host, _due, dam) {
   const reach = 6 + (stars.senses ?? 1);
 
   let beavers = /** @type {typeof import('./beavers.js') | null} */ (null);
-  const family = FAMILY.map(([x, z, scale], i) => {
+  const still = stillMotion(host.reducedMotion);
+  const family =FAMILY.map(([x, z, scale], i) => {
     const body = new THREE.Group();
     body.name = `longdry:beaver${i + 1}`;
     body.scale.setScalar(scale);
     host.add(body);
-    return createWalker(host, body, { x, z, yaw: Math.PI / 2 }, (_rest, clock, speed) => beavers?.animateBeaver(body, clock + i, speed));
+    return createWalker(host, body, { x, z, yaw: Math.PI / 2 }, (_rest, clock, speed) => beavers?.animateBeaver(body, clock + i, speed, still));
   });
   import('./beavers.js').then((m) => {
     beavers = m;
@@ -200,6 +202,7 @@ export function buildDamWalk(host, _due, dam) {
   const overDam = host.add(pointer('longdry:mark-dam'));
   overDam.scale.setScalar(4.2); // (seen from 9 m: a little cone would not be)
   overDam.position.set(DAM_X, host.ground.y(DAM_X, -1.5) + 2.4, -1.5);
+  if (host.marks) overBeavers.visible = overDam.visible = false; // (the story's cue marks show the way)
   const passedBeavers = createPassed(), passedDam = createPassed({ away: 6 });
 
   const near = (/** @type {Point} */ a, /** @type {Point} */ b) => Math.hypot(a.x - b.x, a.z - b.z);
@@ -319,8 +322,8 @@ export function buildDamWalk(host, _due, dam) {
     if (on === shown) return;
     shown = on;
     for (const a of [...family, ...carriers.map((c) => c.cat)]) a.group.visible = on;
-    overBeavers.visible = on && stage === 'meet' && said === 0;
-    overDam.visible = on && stage === 'back';
+    overBeavers.visible = !host.marks && on && stage === 'meet' && said === 0;
+    overDam.visible = !host.marks && on && stage === 'back';
   };
 
   return {
@@ -334,8 +337,8 @@ export function buildDamWalk(host, _due, dam) {
       else if (stage === 'follow') follow(dt, cat);
       else { build(dt); giveWay(dt, cat); }
       dam.update(dt);
-      overBeavers.visible = stage === 'meet' && said === 0;
-      overDam.visible = stage === 'back';
+      overBeavers.visible = !host.marks && stage === 'meet' && said === 0;
+      overDam.visible = !host.marks && stage === 'back';
       for (const a of family) a.animate(dt);
       for (const c of carriers) c.cat.animate(dt);
     },

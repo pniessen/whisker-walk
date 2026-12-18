@@ -23,7 +23,9 @@ import { hash01, smooth, bump, lerp, TAU, lifeRung, placeAvoid, lifeColliders, E
 export const SALTS = Object.freeze({ jelly: 0x6a656c6c, clown: 0x636c6f77, horse: 0x68727365, manta: 0x6d616e74, whale: 0x7768616c, eel: 0x6d6f7261, squid: 0x73717569 });
 export { EEL_DENS, lifeRung };
 
+/** @param {number} v */
 const wrap1 = (v) => v - Math.floor(v);
+/** @param {number} n @param {keyof typeof SALTS} key */
 const h01 = (n, key) => hash01(n, SALTS[key]);
 
 // How many of each a rung keeps (the low rungs: fewer jellies, two clown pairs, two seahorses, one manta, the whale alone, one eel, four squid).
@@ -56,6 +58,9 @@ export const JELLY_TONES = Object.freeze({ // [bell, rim, tentacle] in sRGB, dim
   cyan: [[60, 120, 140], [130, 220, 235], [90, 170, 200]], violet: [[90, 70, 140], [190, 160, 240], [140, 110, 200]], pink: [[140, 80, 110], [245, 170, 200], [200, 120, 160]],
 });
 // jellyPose(j, t, out): { x, y, z, yaw, pulse (-1 to 1), phase, size }. A slow Lissajous drift no wider than `amp`, a lazy bob, a pulse of about 1.1 s.
+/** @typedef {{ id: number, x: number, z: number, amp: number, h: number, size: number, tone: string }} Jelly */
+/** @typedef {{ x: number, y: number, z: number, yaw: number, pulse: number, phase: number, size: number, tone?: number[] }} JellyPose */
+/** @param {Jelly} j @param {number} t @param {Partial<JellyPose>} [out] @returns {JellyPose} */
 export function jellyPose(j, t, out = {}) {
   const T = Math.max(0, t);
   const ph = h01(j.id, 'jelly') * TAU; const ph2 = h01(j.id + 8, 'jelly') * TAU;
@@ -68,7 +73,7 @@ export function jellyPose(j, t, out = {}) {
   out.y = reefY(out.x, out.z) + j.h + 0.35 * Math.sin(0.17 * T + ph2) + 0.1 * out.pulse; // a little lift on each pulse
   out.yaw = 0.12 * T + ph;
   out.size = j.size;
-  return out;
+  return /** @type {JellyPose} */ (out);
 }
 
 // ---- the clownfish ---------------------------------------------------------------------------------------------------------
@@ -78,23 +83,27 @@ export const CLOWNS = Object.freeze(CLOWN_ANCHORS.flatMap((a, i) => [
   Object.freeze({ id: i * 2, anchor: i, size: 1, dir: i % 2 ? 1 : -1 }), Object.freeze({ id: i * 2 + 1, anchor: i, size: 0.8, dir: i % 2 ? 1 : -1 }),
 ]));
 // clownPose(f, t, out): { x, y, z, yaw, beat }. It circles its clump at a radius that breathes between just inside and out beyond the clump (weaving in and out).
+/** @typedef {{ id: number, anchor: number, size: number, dir: number }} Clown */
+/** @typedef {{ x: number, y: number, z: number, yaw: number, beat: number, size: number, tone?: number[] }} ClownPose */
+/** @param {Clown} f @param {number} t @param {Partial<ClownPose>} [out] @returns {ClownPose} */
 export function clownPose(f, t, out = {}) {
   const T = Math.max(0, t);
   const a = CLOWN_ANCHORS[f.anchor];
   const ph = h01(f.id, 'clown') * TAU; const ph2 = h01(f.id + 8, 'clown') * TAU;
+  /** @param {number} u @param {ClownPose} o */
   const at = (u, o) => {
     const th = f.dir * (0.5 + 0.08 * (f.id % 2)) * u + ph;
     const r = a[2] * 0.8 + 0.3 + 0.35 * Math.sin(0.7 * u + ph2) + (f.id % 2 ? 0.25 : 0);
     o.x = a[0] + Math.cos(th) * r; o.z = a[1] + Math.sin(th) * r;
     return o;
   };
-  at(T, out);
-  const nx = at(T + 0.1, {});
-  out.yaw = Math.atan2(nx.x - out.x, nx.z - out.z);
-  out.y = reefY(out.x, out.z) + 0.45 + 0.3 * Math.sin(0.9 * T + ph);
+  const o = /** @type {ClownPose} */ (out); at(T, o);
+  const nx = at(T + 0.1, /** @type {ClownPose} */ ({}));
+  out.yaw = Math.atan2(nx.x - o.x, nx.z - o.z);
+  out.y = reefY(o.x, o.z) + 0.45 + 0.3 * Math.sin(0.9 * T + ph);
   out.beat = T * 9 + ph;
   out.size = f.size;
-  return out;
+  return /** @type {ClownPose} */ (out);
 }
 
 // ---- the seahorses -------------------------------------------------------------------------------------------------------------
@@ -106,6 +115,9 @@ export const HORSES = Object.freeze([
 ].map((h) => Object.freeze(h)));
 // horsePose(h, t, out): { x, y, z, yaw, sway (rad), hold (1 holding, 0 drifting), fin }. It sways with the water; the third lets go for ten seconds every 52 or so,
 // drifts a loop of under a metre and takes hold again.
+/** @typedef {{ id: number, x: number, z: number, h: number, yaw: number, tone: string, drifts: boolean }} Horse */
+/** @typedef {{ x: number, y: number, z: number, yaw: number, sway: number, hold: number, fin: number, tone?: number[] }} HorsePose */
+/** @param {Horse} h @param {number} t @param {Partial<HorsePose>} [out] @returns {HorsePose} */
 export function horsePose(h, t, out = {}) {
   const T = Math.max(0, t);
   const ph = h01(h.id, 'horse') * TAU;
@@ -119,7 +131,7 @@ export function horsePose(h, t, out = {}) {
   out.yaw = h.yaw + 0.15 * Math.sin(0.31 * T + ph) + d * 0.5 * Math.sin(a);
   out.hold = 1 - d;
   out.fin = 16 * T + ph;
-  return out;
+  return /** @type {HorsePose} */ (out);
 }
 
 // ---- the mantas -----------------------------------------------------------------------------------------------------------------
@@ -131,6 +143,9 @@ export const MANTAS = Object.freeze([
 // The housewarming parade's manta runs from here to there (world/reefparade.js; test/reefmore.test.js holds the numbers equal): the loops keep 10 m off it.
 export const PARADE_LANE = Object.freeze([[STAGE.x - 28, STAGE.z - 8], [STAGE.x + 26, STAGE.z + 2]]);
 // mantaPose(m, t, out): { x, y, z, yaw, roll, flap (rad, the wing's lift), size }.
+/** @typedef {{ id: number, cx: number, cz: number, a: number, b: number, rot: number, w: number, dir: number, y: number, size: number }} Manta */
+/** @typedef {{ x: number, y: number, z: number, yaw: number, roll: number, flap: number, size: number, tone?: number[] }} MantaPose */
+/** @param {Manta} m @param {number} t @param {Partial<MantaPose>} [out] @returns {MantaPose} */
 export function mantaPose(m, t, out = {}) {
   const T = Math.max(0, t);
   const ph = h01(m.id, 'manta') * TAU;
@@ -144,7 +159,7 @@ export function mantaPose(m, t, out = {}) {
   out.roll = -m.dir * 0.16;
   out.flap = 0.3 * Math.sin(1.4 * T + ph) * (0.6 + 0.4 * Math.sin(0.13 * T + ph)); // slow beats that swell and ease
   out.size = m.size;
-  return out;
+  return /** @type {MantaPose} */ (out);
 }
 
 // ---- the whale ---------------------------------------------------------------------------------------------------------------------
@@ -152,6 +167,8 @@ export function mantaPose(m, t, out = {}) {
 export const WHALE = Object.freeze({ cx: -30, cz: -75, a: 50, b: 44, secs: 90, start: 0.1, level: 6.2, size: 1, calf: 0.45 });
 export const WHALE_PASS = (0.25 - WHALE.start) * WHALE.secs; // the second of a lap when the whale is over the Deep (the picture reduced motion keeps)
 // whalePose(calf, t, out): { x, y, z, yaw, pitch, roll, beat, size }. The calf swims a little behind on the inner side, a little lower.
+/** @typedef {{ x: number, y: number, z: number, yaw: number, pitch: number, roll: number, beat: number, size: number, tone?: number[] }} WhalePose */
+/** @param {boolean | number} calf @param {number} t @param {Partial<WhalePose>} [out] @returns {WhalePose} */
 export function whalePose(calf, t, out = {}) {
   const T = Math.max(0, t);
   const th = TAU * (T / WHALE.secs + WHALE.start) - (calf ? 0.06 : 0);
@@ -164,13 +181,15 @@ export function whalePose(calf, t, out = {}) {
   out.roll = 0.04 * Math.sin(6 * w * T);
   out.beat = 16 * w * T + (calf ? 1.5 : 0);
   out.size = calf ? WHALE.calf : WHALE.size;
-  return out;
+  return /** @type {WhalePose} */ (out);
 }
 export const DEEP_ZONE = ZONES.find((z) => z.id === 'deep');
 
 // ---- the moray eels --------------------------------------------------------------------------------------------------------------------
 // eelPose(e, t, out): { sway, nod, grin (0 to 1, a slow smile that widens), blink (0 to 1 closed) }. The body is eelSpine in the den's frame: it starts inside the crack and
 // never leaves it.
+/** @typedef {{ sway: number, nod: number, grin: number, blink: number }} EelPose */
+/** @param {{ id: number }} e @param {number} t @param {Partial<EelPose>} [out] @returns {EelPose} */
 export function eelPose(e, t, out = {}) {
   const T = Math.max(0, t);
   const ph = h01(e.id + 1, 'eel') * TAU;
@@ -179,15 +198,17 @@ export function eelPose(e, t, out = {}) {
   out.grin = 0.7 + 0.3 * Math.sin(0.4 * T + ph);
   const u = wrap1(T / 7.3 + h01(e.id + 5, 'eel'));
   out.blink = bump((u - 0.9) / 0.08);
-  return out;
+  return /** @type {EelPose} */ (out);
 }
 // eelSpine(e, pose, s, out): the body at fraction s (0 inside the crack, 1 the head) in the den's frame (+z out of the mouth). { x, y, z, r }.
+/** @typedef {{ x: number, y: number, z: number, r: number }} EelSpine */
+/** @param {unknown} e @param {EelPose} pose @param {number} s @param {Partial<EelSpine>} [out] @returns {EelSpine} */
 export function eelSpine(e, pose, s, out = {}) {
   out.z = -0.55 + 1.5 * s + 0.07 * pose.nod * s;
   out.y = 0.36 + 0.3 * smooth(s) + 0.05 * pose.nod * s * s;
   out.x = 0.14 * pose.sway * s * s;
   out.r = 0.13 + 0.03 * Math.sin(Math.PI * Math.min(1, s * 0.9));
-  return out;
+  return /** @type {EelSpine} */ (out);
 }
 
 // ---- the squid -------------------------------------------------------------------------------------------------------------------------
@@ -196,9 +217,14 @@ export const SQUIDS = Object.freeze(Array.from({ length: 6 }, (_, i) => Object.f
   id: i, ox: Math.cos(i * 2.4) * (0.7 + 0.28 * i), oz: Math.sin(i * 2.4) * (0.7 + 0.28 * i), dy: ((i * 5) % 6) * 0.14 - 0.35,
 })));
 // How far through its cycle's distance a squid is: a quick jet (the first 0.3 of a cycle) takes three quarters of it, the glide the last quarter.
+/** @param {number} u */
 const jetProgress = (u) => (u < 0.3 ? 0.75 * smooth(u / 0.3) : 0.75 + 0.25 * ((u - 0.3) / 0.7));
 // squidPose(q, t, out): { x, y, z, yaw, pitch, jet (0 to 1, the squeeze), tone [r,g,b] (pink at the jet, pale in the glide) }.
 export const SQUID_PINK = Object.freeze([238, 142, 166]); export const SQUID_PALE = Object.freeze([250, 232, 228]);
+/** @typedef {{ id: number, ox: number, oz: number, dy: number }} Squid */
+/** @typedef {{ x: number, y: number, z: number, yaw: number, pitch: number, jet: number, tone: number[] }} SquidPose */
+/** @typedef {{ x: number, z: number, tx: number, tz: number }} SquidAt */
+/** @param {Squid} q @param {number} t @param {Partial<SquidPose>} [out] @returns {SquidPose} */
 export function squidPose(q, t, out = {}) {
   const T = Math.max(0, t);
   const lagT = T + 0.25 * h01(q.id, 'squid'); // each a quarter second out of step: a school, not a drill
@@ -206,6 +232,7 @@ export function squidPose(q, t, out = {}) {
   const u = c - Math.floor(c);
   const P = Math.floor(c) + jetProgress(u);
   const th = P * SQUID.turn + h01(99, 'squid') * TAU;
+  /** @param {number} th2 @param {SquidAt} o */
   const at = (th2, o) => {
     const ex = SQUID.a * Math.cos(th2); const ez = SQUID.b * Math.sin(th2);
     const cs = Math.cos(SQUID.rot); const sn = Math.sin(SQUID.rot);
@@ -213,7 +240,7 @@ export function squidPose(q, t, out = {}) {
     o.tx = -SQUID.a * Math.sin(th2) * cs - SQUID.b * Math.cos(th2) * sn; o.tz = -SQUID.a * Math.sin(th2) * sn + SQUID.b * Math.cos(th2) * cs;
     return o;
   };
-  const p = at(th, {});
+  const p = at(th, /** @type {SquidAt} */ ({}));
   out.yaw = Math.atan2(p.tx, p.tz);
   const cy = Math.cos(out.yaw); const sy = Math.sin(out.yaw);
   out.x = p.x + q.ox * cy + q.oz * sy; out.z = p.z - q.ox * sy + q.oz * cy; // the formation turns with the school
@@ -223,5 +250,5 @@ export function squidPose(q, t, out = {}) {
   const k = Math.min(1, 0.8 * out.jet + 0.2 * Math.sin(0.3 * T + q.id) ** 2);
   out.tone = out.tone || [0, 0, 0];
   for (let i = 0; i < 3; i++) out.tone[i] = lerp(SQUID_PALE[i], SQUID_PINK[i], k);
-  return out;
+  return /** @type {SquidPose} */ (out);
 }

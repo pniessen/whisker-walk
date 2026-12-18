@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { NECK, TORSO, SKULL, deformTorso, torsoNormalAt } from './torso.js';
+/** @import { MeshNode } from '../types/render.js' */ /** @typedef {{ start: number, around: number, napeTo: number, loops: ReturnType<typeof neckLoops> }} NeckInfo */ import { NECK, TORSO, SKULL, deformTorso, torsoNormalAt } from './torso.js';
 
 // THE NECK'S SKIN (cat realism B1; torso.js NECK has the design). The neck is
 // RINGS rings of NECK.AROUND points: ring 0 is the B loop on the torso, ring 2
@@ -60,16 +60,16 @@ export function neckLoops(bare = false) {
 // are grown in place of making a geometry to merge: a new three.js geometry
 // draws a uuid from Math.random, which would shift every seeded stream that
 // follows a cat's build.
-export function addNeck(geo, col) {
+export function addNeck(/** @type {THREE.BufferGeometry} */ geo, /** @type {ArrayLike<number> | null} */ col) {
   const N = NECK.AROUND, count = NECK_RINGS * N, start = geo.attributes.position.count;
-  const grow = (name, fill) => {
+  /** @param {string} name @param {ArrayLike<number> | null} [fill] */ const grow = (name, fill) => {
     const old = geo.attributes[name].array, arr = new Float32Array(old.length + count * 3);
     arr.set(old);
     if (fill) arr.set(fill, old.length);
     geo.setAttribute(name, new THREE.BufferAttribute(arr, 3));
   };
   grow('position'); grow('normal'); grow('color', col);
-  const idx = Array.from(geo.index.array);
+  const idx = Array.from(/** @type {THREE.BufferAttribute} */ (geo.index).array);
   for (let i = 0; i < NECK_RINGS - 1; i++) {
     for (let j = 0; j < N; j++) {
       const a = start + i * N + j, b = start + i * N + (j + 1) % N, c = start + (i + 1) * N + j, d = start + (i + 1) * N + (j + 1) % N;
@@ -97,8 +97,8 @@ const _P = new Float32Array(NECK_RINGS * 64 * 3), _Nn = new Float32Array(NECK_RI
 // generic for all. This runs 300 times a frame for every detailed cat, and
 // measured through toArray the whole animator took twice as long from the
 // moment such a cat was built (0.013 -> 0.026 ms a cat, 2026-11-15).
-const put = (arr, k, v) => { arr[k] = v.x; arr[k + 1] = v.y; arr[k + 2] = v.z; };
-export function layNeck(neck, bodyM, headM, carryM, underM, geo, dip = 0) {
+const put = (/** @type {THREE.TypedArray} */ arr, /** @type {number} */ k, /** @type {THREE.Vector3} */ v) => { arr[k] = v.x; arr[k + 1] = v.y; arr[k + 2] = v.z; };
+/** @param {NeckInfo} neck @param {THREE.Matrix4} bodyM @param {THREE.Matrix4} headM @param {THREE.Matrix4} carryM @param {THREE.Matrix4} underM @param {THREE.BufferGeometry} geo */ export function layNeck(neck, bodyM, headM, carryM, underM, geo, dip = 0) {
   const N = neck.around, R = NECK_RINGS;
   const { b, bn, m, h, hn } = neck.loops;
   for (let j = 0; j < N; j++) {
@@ -153,7 +153,7 @@ export function layNeck(neck, bodyM, headM, carryM, underM, geo, dip = 0) {
   _U.multiplyMatrices(bodyM, underM);
   _Uinv.copy(_U).invert();
   _ut.setFromMatrix4(_U).transpose();
-  const pos = geo.attributes.position, nor = geo.attributes.normal, at = neck.start * 3, count = R * N;
+  const pos = /** @type {THREE.BufferAttribute} */ (geo.attributes.position), nor = /** @type {THREE.BufferAttribute} */ (geo.attributes.normal), at = neck.start * 3, count = R * N;
   for (let k = 0; k < count; k++) {
     put(pos.array, at + k * 3, _B.fromArray(_P, k * 3).applyMatrix4(_Uinv));
     put(nor.array, at + k * 3, _n.fromArray(_Nn, k * 3).applyMatrix3(_ut).normalize());
@@ -169,7 +169,7 @@ export function layNeck(neck, bodyM, headM, carryM, underM, geo, dip = 0) {
 // of the middle point), so the back of the neck curves in between the
 // shoulders and the skull. Its own function, called only in the sit: written
 // into layNeck's loop it slowed every state's neck (measured 2026-11-16).
-function dipNape(neck, carryM, dip) {
+function dipNape(/** @type {NeckInfo} */ neck, /** @type {THREE.Matrix4} */ carryM, /** @type {number} */ dip) {
   const N = neck.around, { m } = neck.loops;
   for (let j = 0; j < N; j++) {
     if (j > neck.napeTo && j < N - neck.napeTo) continue;
@@ -191,10 +191,10 @@ function dipNape(neck, carryM, dip) {
 // is in the underside's mesh but reaches up to the skull, and what measures
 // the torso (waterlook.js waterFit: how deep a cat swims) means the torso.
 const _bv = new THREE.Vector3();
-export function torsoBox(body, box = new THREE.Box3()) {
+export function torsoBox(/** @type {THREE.Object3D} */ body, box = new THREE.Box3()) {
   box.makeEmpty();
   body.updateWorldMatrix(false, true);
-  body.traverse((o) => {
+  body.traverse((/** @type {MeshNode} */ o) => {
     const pos = o.geometry?.attributes?.position;
     if (!pos) return;
     const neck = o.userData.neck, from = neck ? neck.start : Infinity, to = neck ? neck.start + NECK_RINGS * neck.around : Infinity;

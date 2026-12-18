@@ -11,6 +11,8 @@ export interface PlaceStoryRecord {
   best: number[];
   time: number[];
   slot: number[];
+  /** cut scenes watched, 30 bits; absent when none */
+  seen?: number;
 }
 export type PlaceStories = Record<string, PlaceStoryRecord>;
 
@@ -20,6 +22,7 @@ export interface PlaceStoryChange {
   done?: boolean;
   flags?: number;
   keeps?: number;
+  seen?: number;
   /** [index, score]: kept when higher */
   best?: [number, number];
   /** [index, milliseconds]: kept when faster */
@@ -39,17 +42,29 @@ export interface StoryWear {
   /** 0..29 */
   bit: number;
 }
+/** A bonus story's book on the journal's shelf (journalpage.js): where it is, how many days, its keepsake, its colour. */
+export interface StoryBook {
+  where: string;
+  days: number;
+  keep: string;
+  /** the keepsake's emoji */
+  keepEmoji: string;
+  /** the book's colour, '#rrggbb' */
+  colour: string;
+}
 /** One built story, in src/placestory/list.js (start-up). */
 export interface StoryRow {
   /** the story's module, for the build's lazy-chunk check: 'src/placestory/<place>/index.js' */
   module: string;
   load: () => Promise<{ story: PlaceStory }>;
+  /** the place's cut scenes (cutscenes design): ?scenes=1 only, its own lazy file (src/placestory/<place>/scenes.js) */
+  scenes?: () => Promise<{ SCENES: Scene[] }>;
   /** the saved record this row reads and writes, when it is not the place's own (the Long Dry's five rows share 'longdry') */
   record?: string;
   /** ids of place jobs that stay quiet until this story is done (they borrow its character or prop) */
   quiet?: readonly string[];
   wear?: readonly StoryWear[];
-  journal?: { emoji: string; title: StoryText; line: (rec: PlaceStoryRecord, group: string) => string | null };
+  journal?: { emoji: string; title: StoryText; line: (rec: PlaceStoryRecord, group: string) => string | null; book?: StoryBook };
 }
 /** The start-of-walk card of a story (src/placestory/cards.js, lazy). */
 export interface StoryCardDef {
@@ -77,6 +92,8 @@ export interface StoryHost {
   readonly place: string;
   /** true on a walk picked up again */
   readonly resumed: boolean;
+  /** the cue marks are here (placestory/cuestory.js loaded and built): a story hides its old glints only then, never by the switch alone */
+  readonly marks: boolean;
   /** the walk's session, for what the host has no helper for */
   readonly session: StorySession;
   readonly scene: THREE.Scene;
@@ -133,6 +150,8 @@ export interface StoryLive {
   paw?(): 'up' | 'down' | null;
   /** each frame instead of update while a second cat is on this screen (what must not be seen or stay open then) */
   paused?(): void;
+  /** ?cues=1: what the open step wants of her, for the shared marks (placestory/cuestory.js), or null */
+  cue?(): import('../placestory/cuestory.js').Cue | null;
   /** each frame after the walk's own camera is placed: a cut sequence writes the camera here (the Long Dry's apprentice ceremony) */
   afterCamera?(dt: number): void;
   /** the walk has settled its view at its start (before any update): redraw what follows the area's own drawing */
@@ -177,4 +196,31 @@ export interface StorySession {
     };
   } | null;
   story?: unknown;
+  glimpseHold?: boolean;
 }
+
+/** A cut scene: camera moves, actor actions, and captions played as a timeline. */
+export interface Scene {
+  id: string;
+  place: string;
+  story: string;
+  when: 'open' | 'end';
+  bit: number;
+  skipTo: string;
+  shots: SceneShot[];
+  cast: Record<string, Record<string, unknown>>;
+  end: Record<string, unknown>;
+}
+
+/** One shot of a cut scene: its camera stop, an action or two, and an optional caption. */
+export interface SceneShot {
+  at: number;
+  dur: number;
+  cam: { x: number; y: number; z: number; lookX: number; lookY: number; lookZ: number };
+  action?: unknown;
+  caption?: () => string;
+}
+
+/** What the scene player reads off the world and the host. */
+export interface ScenePlayerWorld { camera: import('three').PerspectiveCamera }
+export interface ScenePlayerHost { session?: Record<string, unknown>; reducedMotion?: boolean }

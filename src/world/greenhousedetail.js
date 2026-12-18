@@ -13,16 +13,23 @@ import * as P from './greenhouseplan.js';
 import { tint, flowerGeometry } from './greenhouseplants.js';
 
 // (its own memo: greenhouseplants.js imports this file, so its const memo is not there yet when this module loads)
+/** @template T @param {() => T} make @returns {() => T} */
 const memo = (make) => { let v; return () => (v ??= make()); };
 
 const SALT = 0x61d7e;
 const TAU = Math.PI * 2;
+/** @typedef {ReturnType<typeof import('./greenhouseplants.js').collector>} Col */
+/** @param {number} i @param {number} a @param {number} k */
 const h = (i, a, k) => hash01(i, a, SALT + k);
+/** @param {number} a @param {number} b @param {number} t */
 const lerp = (a, b, t) => a + (b - a) * t;
 
 // A tuft of grass: three blades standing 60 degrees apart, one triangle each, dark at the foot and bright at the tip.
 const TUFT = memo(() => {
-  const pos = [], col = [];
+  /** @type {number[]} */
+  const pos = [];
+  /** @type {number[]} */
+  const col = [];
   const lo = new THREE.Color(0x3f7a38), hi = new THREE.Color(0x9ccc62);
   for (let b = 0; b < 3; b++) {
     const a = b * (Math.PI / 3), cx = Math.cos(a) * 0.05, cz = Math.sin(a) * 0.05;
@@ -45,6 +52,7 @@ const PEBBLE = memo(() => tint(new THREE.OctahedronGeometry(1, 0), 0x9a9a8c));
 const PETALS = [0xf2a0c0, 0xe8506a, 0xf6d460, 0xf0a050, 0xfaf0f4];
 
 // Is a lawn spot free: inside the bounds, clear of the glass, the court and its paths, the pond, the fountain ring, the shed and every collider.
+/** @param {number} x @param {number} z */
 function lawnFree(x, z) {
   const B = P.GREENHOUSE_BOUNDS;
   if (x < B.minX + 1 || x > B.maxX - 1 || z < B.minZ + 1 || z > B.maxZ - 1) return false;
@@ -61,12 +69,15 @@ function lawnFree(x, z) {
 }
 
 // The lawn, for the foliage mesh (col is its collector): tufts along the paths, hedges, pond and trees, then daisy and clover patches.
+/** @param {Col} col */
 export function lawnDetail(col) {
   // a spot gets one tuft and, half the time, a smaller one beside it, so the grass grows in clumps
+  /** @param {number} x @param {number} z @param {number} i @param {number} k */
   const put = (x, z, i, k) => {
     one(x, z, i, k, 1);
     if (h(i, k, 50) < 0.55) one(x + (h(i, k, 51) - 0.5) * 0.3, z + (h(i, k, 52) - 0.5) * 0.3, i + 700, k, 0.7);
   };
+  /** @param {number} x @param {number} z @param {number} i @param {number} k @param {number} sz */
   const one = (x, z, i, k, sz) => col.add(TUFT(), x, 0, z, { yaw: h(i, k, 1) * TAU, scale: sz * lerp(0.9, 1.5, h(i, k, 2)), sy: sz * lerp(0.8, 1.3, h(i, k, 3)), k: lerp(0.85, 1.12, h(i, k, 4)), warm: (h(i, k, 5) - 0.4) * 0.5 });
   let n = 0;
   // both edges of the two paths and of the court
@@ -114,6 +125,7 @@ export function lawnDetail(col) {
   }
 }
 // a looser test for the feet of the hedges: only the bounds, the glass and the colliders (the hedge itself is a collider run, so a hair of margin)
+/** @param {number} x @param {number} z */
 function lawnFreeLoose(x, z) {
   const B = P.GREENHOUSE_BOUNDS;
   if (x < B.minX + 1 || x > B.maxX - 1 || z < B.minZ + 1 || z > B.maxZ - 1) return false;
@@ -124,8 +136,10 @@ function lawnFreeLoose(x, z) {
 }
 
 // The court and the paths, for the ground mesh (col is its collector): moss in the joints, fallen petals, pebbles in the wet bank of the pond.
+/** @param {Col} col */
 export function groundDetail(col) {
   const C = P.COURT;
+  /** @param {number} i @param {number} k @returns {[number, number]} */
   const onPath = (i, k) => {
     // a spot on the court (ring 0), the north path (1) or the south path (2)
     const t = h(i, k, 30), u = h(i, k + 1, 31);
@@ -167,11 +181,13 @@ const STICK = memo(() => tint(new THREE.PlaneGeometry(0.014, 0.3), 0x8a6642));
 const CARD = memo(() => tint(new THREE.PlaneGeometry(0.1, 0.075), 0xffffff));
 const CARDS = [0xfaf3dc, 0xf6c4d4, 0xc4e4f4, 0xf8e08a];
 // beauty pass 5: the journey from the warm hall to the cool shed as colour: a pot's sign card (and its pictogram) takes its zone's tone
+/** @param {number} x @param {number} z */
 const zoneCard = (x, z) => (x > 17 ? [0xc4e4f4, 0x3f8fd8] : z < 1 ? [0xf8d2a8, 0xe0603a] : x < -14 ? [0xe6d4f0, 0x8a5cff] : [0xe4f0b8, 0x3f9a46]);
 
 // each of the garden pots: a saucer with a damp ring in it, and a plant label on a stick, each a different colour
 // (beauty pass 4: the label is bigger and carries a hand-drawn picture, a drop, a sun, a leaf or a flower, over two lines of lettering)
 const PICTO = [[3, 0x3f8fd8], [6, 0xf4b81a], [4, 0x3f9a46], [5, 0xe0509a]]; // CircleGeometry segments, colour: drop, sun, leaf, flower
+/** @param {Col} col @param {number} x @param {number} z @param {number} i */
 export function potDetail(col, x, z, i) {
   col.add(SAUCER(), x, 0.014, z, { k: lerp(0.9, 1.1, h(i, 1, 60)) });
   col.add(WET(), x, 0.02, z, {});
@@ -186,6 +202,7 @@ export function potDetail(col, x, z, i) {
 }
 
 // the potting bench: a sack of compost with a folded top, a ball of twine, three seed cards propped on the back edge, a mossy shelf
+/** @param {Col} col */
 export function benchDetail(col) {
   const B = P.POTTING;
   const sack = tint(new THREE.BoxGeometry(0.34, 0.3, 0.2), 0xc9b48a);
@@ -203,9 +220,13 @@ export function benchDetail(col) {
 // hook, a coat on a peg, a tea cup (still full) and an open notebook of pressed flowers on the bench, a seed catalogue, a cat's bed
 // by the bench and a pair of boots at the shed door. Everything is bigger than life (a cup is 14 cm) so it reads from the play camera,
 // and folds into ghBench and ghStreet, which already exist. Standing boxes have no underside, flat things are one quad.
+/** @param {number} w @param {number} d @param {number} hex */
 const flatQ = (w, d, hex) => tint(new THREE.PlaneGeometry(w, d).rotateX(-Math.PI / 2), hex);
+/** @param {number} w @param {number} hh @param {number} d @param {number} hex */
 const stand = (w, hh, d, hex) => { const g = new THREE.BoxGeometry(w, hh, d); const idx = Array.from(/** @type {THREE.BufferAttribute} */ (g.index).array); g.setIndex(idx.slice(0, 18).concat(idx.slice(24))); return tint(g, hex); };
+/** @param {number} rt @param {number} rb @param {number} hh @param {number} seg @param {number} hex */
 const cyl = (rt, rb, hh, seg, hex) => tint(new THREE.CylinderGeometry(rt, rb, hh, seg, 1, true), hex);
+/** @param {Col} col */
 export function gardenersTableau(col) {
   const B = P.POTTING;
   const hx = B.canHome.x - 0.6, hz = B.canHome.z - 0.3; // the can's hook post (greenhouseparts.js)
@@ -231,7 +252,7 @@ export function gardenersTableau(col) {
   col.add(flatQ(0.5, 0.34, 0x3e5a46), nx, B.h + 0.004, nz, { yaw: 0.2 });
   col.add(flatQ(0.23, 0.3, 0xf3ead2), nx - 0.12, B.h + 0.008, nz + 0.02, { yaw: 0.2 });
   col.add(flatQ(0.23, 0.3, 0xf7efd9), nx + 0.12, B.h + 0.008, nz - 0.01, { yaw: 0.2 });
-  [[0xe0509a, 0.04, 0.05], [0xf4b81a, 0.14, -0.02], [0x8a5cff, 0.1, 0.08]].forEach(([hex, ox, oz], k) => {
+  /** @type {[number, number, number][]} */ ([[0xe0509a, 0.04, 0.05], [0xf4b81a, 0.14, -0.02], [0x8a5cff, 0.1, 0.08]]).forEach(([hex, ox, oz], k) => {
     col.add(flatQ(0.012, 0.09, 0x4f8a42), nx + ox + 0.02, B.h + 0.011, nz + oz, { yaw: 0.2 + k });
     col.add(tint(new THREE.CircleGeometry(0.036, 5).rotateX(-Math.PI / 2), hex), nx + ox + 0.02, B.h + 0.014, nz + oz, { yaw: k });
   });
@@ -254,6 +275,7 @@ export function gardenersTableau(col) {
 const BOWL = memo(() => tint(new THREE.SphereGeometry(0.2, 6, 3, 0, TAU, Math.PI / 2, Math.PI / 2), 0x6a5a48));
 const VINE = memo(() => tint(new THREE.ConeGeometry(0.035, 0.34, 3).rotateX(Math.PI), 0x4f9a46));
 const LEAFB = memo(() => tint(new THREE.OctahedronGeometry(0.1, 0), 0x5aa84a));
+/** @param {Col} col @param {{ x: number, z: number }} l */
 export function basketDetail(col, l) {
   const dir = l.x < 0 ? 1 : -1; // the arm points in to the court
   col.add(tint(new THREE.BoxGeometry(0.7, 0.04, 0.04), 0x3a3a40), l.x + dir * 0.35, 2.3, l.z, {});
@@ -267,6 +289,7 @@ export function basketDetail(col, l) {
 }
 
 // the potting shed: moss on its stone footing, ivy climbing the north wall, a puddle and drip rings under the rain barrel
+/** @param {Col} col */
 export function shedDetail(col) {
   const S = P.SHED, R = P.RAIN_BARREL;
   for (let i = 0; i < 9; i++) {
@@ -294,6 +317,7 @@ export function shedDetail(col) {
 const BLOOM_PAL = [0xff2f86, 0xffc200, 0xff6a12, 0xe0102a, 0x9a3cff, 0x2f7bff, 0xfff4f8, 0xff5fb0, 0x1fcf9a];
 // a SOLID bloom that reads from any angle (the kite-petal flowers are thin stars, and a flat disc a paper square, at play distance): a
 // faceted six-sided bud of twelve triangles (round from above, where the play camera looks), the top of it the yellow heart and the rest the saturated petal colour, darker underneath
+/** @param {{ r?: number, petal: number, centre?: number }} o */
 export function discBloom({ r = 0.2, petal, centre = 0xfff0a0 }) {
   const g = new THREE.SphereGeometry(r, 6, 2);
   g.scale(1, 0.8, 1);
@@ -315,7 +339,9 @@ const BLOOM_STEM = memo(() => tint(new THREE.PlaneGeometry(0.02, 0.5), 0x3f7a3a)
 const TAG_STICK = memo(() => tint(new THREE.PlaneGeometry(0.014, 0.4), 0x8a6642));
 const TAG_BACK = memo(() => tint(new THREE.PlaneGeometry(0.16, 0.12), 0xf6efd6));
 const BED_EARTH = memo(() => tint(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), 0x4a3524));
+/** @param {Col} col */
 export function pathBeds(col) {
+  /** @type {[number, number][]} */
   const spots = [];
   for (let i = 0; i < 6; i++) spots.push([19.9 + i * 1.05, 0]); // court to fountain: z 19.9 .. 25.2
   for (let i = 0; i < 7; i++) spots.push([1.6 + i * 1.05, 1]); // fountain to the door: z 1.6 .. 7.9
@@ -341,6 +367,7 @@ export function pathBeds(col) {
   }
 }
 // blooms among the Palm House's ferns: one or two to a clump, on stems 0.5 to 1.0 m tall
+/** @param {Col} col @param {number[][]} clumps */
 export function hallBlooms(col, clumps) {
   clumps.forEach(([x, z], i) => {
     if (z < -17 || z > 0 || x < -14 || x > 14) return; // the Palm House's floor only (the pond's and the outer ferns have none)

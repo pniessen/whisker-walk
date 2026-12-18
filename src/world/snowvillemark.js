@@ -8,15 +8,15 @@
 //   * Icicle glints along each cottage's eave that flash and ting when she passes; warm window light on the snow in front of each cottage that brightens as she comes near.
 //   One atlas (CanvasTexture: dot, paw, snow ball, star) and normal blending with blue-grey tints (white or additive Points wash out on snow). Reduced motion = prints, the snowman, still glints and window light, no spray,
 //   breath, clumps or twinkle. Lite = fewer dots; the bare rung's gate hides the draw and this skips its frame. Draws no random number, reads no clock (time arrives as `t`). Everything is pooled: nothing grows.
-import * as THREE from 'three';
+import * as THREE from 'three'; import { cuesOn } from '../cues.js';
 import * as P from './snowvilleplan.js';
 import { SHARED } from './snowvillealive.js';
 import { iceChime, villageBell } from './snowvillesound.js';
 import { bareGateOn } from '../render/baregate.js';
 import { bus } from '../events.js';
 
-const hash = (n) => { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
-const sm = (u) => (u <= 0 ? 0 : u >= 1 ? 1 : u * u * (3 - 2 * u));
+const hash = (/** @type {number} */ n) => { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
+const sm = (/** @type {number} */ u) => (u <= 0 ? 0 : u >= 1 ? 1 : u * u * (3 - 2 * u));
 const TAU = Math.PI * 2;
 export const MARK = Object.freeze({
   prints: Object.freeze({ high: 64, low: 40, lite: 24 }), fx: Object.freeze({ high: 40, low: 26, lite: 14 }), glints: Object.freeze({ high: 3, low: 2, lite: 1 }), spills: Object.freeze({ high: 2, low: 2, lite: 1 }),
@@ -28,11 +28,11 @@ const POW = [0.62, 0.78, 1]; const PRINT = [0.6, 0.7, 0.9]; const WARM = [1, 0.6
 
 // ---- pure helpers ----------------------------------------------------------------------------------------------------------------------------------------
 /** A print's opacity and size scale at fill 0 (fresh) .. 1 (gone): a gentle dusting. Pure. */
-export function printLook(fill) { const f = Math.min(1, Math.max(0, fill)); return { a: 0.62 * Math.pow(1 - f, 1.5), k: 1 - 0.28 * f }; }
+export function printLook(/** @type {number} */ fill) { const f = Math.min(1, Math.max(0, fill)); return { a: 0.62 * Math.pow(1 - f, 1.5), k: 1 - 0.28 * f }; }
 /** Her breath at speed s (m/s): seconds between puffs (shorter the faster), size and rise. Pure. */
-export function breathFor(s) { const v = Math.max(0, s); return { gap: Math.max(0.42, 1.9 - 0.2 * v), size: Math.min(0.6, 0.34 + 0.04 * v), rise: 0.22 + 0.03 * Math.min(v, 8), life: Math.max(0.9, 1.6 - 0.07 * v) }; }
+export function breathFor(/** @type {number} */ s) { const v = Math.max(0, s); return { gap: Math.max(0.42, 1.9 - 0.2 * v), size: Math.min(0.6, 0.34 + 0.04 * v), rise: 0.22 + 0.03 * Math.min(v, 8), life: Math.max(0.9, 1.6 - 0.07 * v) }; }
 /** How warm a window's light is as she nears its house (distance d, 0 .. 1). Pure. */
-export function nearness(d, r = 9) { return sm(1 - d / r); }
+export function nearness(/** @type {number} */ d, r = 9) { return sm(1 - d / r); }
 /** The snowman's pieces in the order they are drawn: [stage (the visit that adds it), cell, size m, local right, up, forward, rgb, facing-only]. */
 const COAL = [0.03, 0.03, 0.05]; const WOOD = [0.22, 0.11, 0.05]; const SCARF = [0.1, 0.52, 0.58]; const HAT = [0.1, 0.14, 0.3];
 export const SNOWMAN = Object.freeze(/** @type {any[][]} */ ([
@@ -64,19 +64,21 @@ function atlas() {
   if (typeof document === 'undefined') return null;
   const cv = document.createElement('canvas'); cv.width = 320; cv.height = 64;
   const g = cv.getContext('2d'); if (!g) return null;
-  const blob = (cx, cy, rx, ry, a = 1) => { g.save(); g.translate(cx, cy); g.scale(rx, ry); const gr = g.createRadialGradient(0, 0, 0, 0, 0, 1); gr.addColorStop(0, `rgba(255,255,255,${a})`); gr.addColorStop(0.6, `rgba(255,255,255,${a * 0.75})`); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.beginPath(); g.arc(0, 0, 1, 0, TAU); g.fill(); g.restore(); };
+  const blob = (/** @type {number} */ cx, /** @type {number} */ cy, /** @type {number} */ rx, /** @type {number} */ ry, a = 1) => { g.save(); g.translate(cx, cy); g.scale(rx, ry); const gr = g.createRadialGradient(0, 0, 0, 0, 0, 1); gr.addColorStop(0, `rgba(255,255,255,${a})`); gr.addColorStop(0.6, `rgba(255,255,255,${a * 0.75})`); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.beginPath(); g.arc(0, 0, 1, 0, TAU); g.fill(); g.restore(); };
   blob(32, 32, 30, 30); // dot
   blob(64 + 32, 42, 15, 11); for (const [x, y] of [[-14, 18], [-5, 9], [5, 9], [14, 18]]) blob(64 + 32 + x, y + 8, 7, 8); // paw: a pad and four toes, toes up
   { const gr = g.createRadialGradient(128 + 25, 24, 2, 128 + 32, 32, 28); gr.addColorStop(0, '#ffffff'); gr.addColorStop(0.55, '#eef4ff'); gr.addColorStop(1, '#9db2d6'); g.fillStyle = gr; g.beginPath(); g.arc(128 + 32, 32, 28, 0, TAU); g.fill(); } // snow ball
-  blob(192 + 32, 32, 26, 3.2); blob(192 + 32, 32, 3.2, 26); blob(192 + 32, 32, 8, 8); // star
+  if (cuesOn()) blob(192 + 32, 32, 17, 17); else { blob(192 + 32, 32, 26, 3.2); blob(192 + 32, 32, 3.2, 26); blob(192 + 32, 32, 8, 8); } // star (?cues=1: a round fleck)
   { g.save(); g.beginPath(); g.rect(256, 0, 64, 64); g.clip(); blob(256 + 32, 32, 31, 31); g.globalCompositeOperation = 'destination-out'; const fd = g.createLinearGradient(0, 11, 0, 34); fd.addColorStop(0, 'rgba(0,0,0,0)'); fd.addColorStop(1, 'rgba(0,0,0,1)'); g.fillStyle = fd; g.fillRect(256, 11, 64, 53); g.restore(); } // pool: a soft glow whose lower edge (where it meets the ground) fades out
   const tex = new THREE.CanvasTexture(cv); tex.generateMipmaps = false; tex.minFilter = THREE.LinearFilter; tex.magFilter = THREE.LinearFilter;
   _atlas = tex; return tex;
 }
 
-const toWorld = (c, lx, lz) => ({ x: c.x + lx * Math.cos(c.yaw) + lz * Math.sin(c.yaw), z: c.z - lx * Math.sin(c.yaw) + lz * Math.cos(c.yaw) });
+const toWorld = (/** @type {{ x: number, z: number, yaw: number }} */ c, /** @type {number} */ lx, /** @type {number} */ lz) => ({ x: c.x + lx * Math.cos(c.yaw) + lz * Math.sin(c.yaw), z: c.z - lx * Math.sin(c.yaw) + lz * Math.cos(c.yaw) });
+/** @param {number} px @param {number} pz @param {number} ax @param {number} az @param {number} bx @param {number} bz */
 const segDist = (px, pz, ax, az, bx, bz) => { const dx = bx - ax; const dz = bz - az; const u = Math.max(0, Math.min(1, ((px - ax) * dx + (pz - az) * dz) / (dx * dx + dz * dz || 1))); return Math.hypot(px - (ax + dx * u), pz - (az + dz * u)); };
 
+/** @param {{ scene: THREE.Object3D, audio?: unknown, rung?: 'high' | 'low' | 'lite', motion?: boolean, weather?: { state?: { kind?: string }, w?: { sn?: number, bl?: number }, night?: number } | null }} o */
 export function createMarks({ scene, audio = null, rung = 'high', motion = true, weather = /** @type {{ state?: { kind?: string }, w?: { sn?: number, bl?: number }, night?: number } | null} */ (null) }) {
   const NP = MARK.prints[rung]; const NF = MARK.fx[rung]; const NG = MARK.glints[rung]; const NS = MARK.spills[rung];
   const cots = P.COTTAGES; const sn = MARK.snowman; const nSn = SNOWMAN.length; const sc = MARK.snowcat; const nSc = SNOWCAT.length;
@@ -99,7 +101,7 @@ export function createMarks({ scene, audio = null, rung = 'high', motion = true,
   const born = new Float32Array(nSn).fill(-1); born.forEach((_, i) => { if (SNOWMAN[i][0] === 0) born[i] = -99; });
   const scy = P.snowY(sc.x, sc.z); const sfl = Math.hypot(sc.toX - sc.x, sc.toZ - sc.z); const sfx = (sc.toX - sc.x) / sfl; const sfz = (sc.toZ - sc.z) / sfl; const srx = sfz; const srz = -sfx;
   const cborn = new Float32Array(nSc).fill(-1); cborn.forEach((_, i) => { if (SNOWCAT[i][0] === 0) cborn[i] = -99; });
-  const glints = []; const spills = [];
+  const glints = /** @type {{ ci: number, x: number, y: number, z: number, ph: number }[]} */ ([]); const spills = /** @type {{ ci: number, x: number, y: number, z: number, ph: number, w: number }[]} */ ([]);
   cots.forEach((c, ci) => {
     const a = toWorld(c, -c.w / 2, c.d / 2 + 0.4); const b = toWorld(c, c.w / 2, c.d / 2 + 0.4);
     const gy = P.snowY(c.x, c.z) + c.h - 0.38;
@@ -119,24 +121,25 @@ export function createMarks({ scene, audio = null, rung = 'high', motion = true,
   let ph = 0; let fh = 0; let seq = 1;
   const st = { has: false, px: 0, pz: 0, sp: 0, hx: 0, hz: 1, acc: 0, foot: 0, nextBreath: 0, nextKick: 0, landed: false, prevSniff: 0, visits: 0, armedV: true, catVisits: 0, armedC: true, nextFurrow: 0, nextChime: 0, chimes: 0, prints: 0, fills: 1, counts: { land: 0, kick: 0, breath: 0, clump: 0, ting: 0, visit: 0, catVisit: 0, furrow: 0 } };
   const c = { x: 0, y: 0, z: 0 };
-  const takeFx = (t0, life, o) => { const p = fx[fh]; fh = (fh + 1) % NF; seq++; return Object.assign(p, { t0, life, mode: 0, vx: 0, vy: 0, vz: 0, ay: 0, a0: 1, cell: DOT, melt: 0 }, o); };
-  const stamp = (x, z, k, deep = 0) => { const p = pr[ph]; ph = (ph + 1) % NP; p.on = true; p.x = x; p.z = z; p.y = P.snowY(x, z) + 0.05; p.fill = 0; p.k = k; p.deep = deep; st.prints++; };
-  const onIce = (x, z) => Math.hypot(x - P.POND.x, z - P.POND.z) < P.POND.r;
+  const takeFx = (/** @type {number} */ t0, /** @type {number} */ life, /** @type {Partial<typeof fx[number]>} */ o) => { const p = fx[fh]; fh = (fh + 1) % NF; seq++; return Object.assign(p, { t0, life, mode: 0, vx: 0, vy: 0, vz: 0, ay: 0, a0: 1, cell: DOT, melt: 0 }, o); };
+  const stamp = (/** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ k, deep = 0) => { const p = pr[ph]; ph = (ph + 1) % NP; p.on = true; p.x = x; p.z = z; p.y = P.snowY(x, z) + 0.05; p.fill = 0; p.k = k; p.deep = deep; st.prints++; };
+  const onIce = (/** @type {number} */ x, /** @type {number} */ z) => Math.hypot(x - P.POND.x, z - P.POND.z) < P.POND.r;
 
-  function clumps(t) { // snow caught on her whiskers: a few small clumps either side of her muzzle, melting away
+  function clumps(/** @type {number} */ t) { // snow caught on her whiskers: a few small clumps either side of her muzzle, melting away
     for (let i = 0; i < 6; i++) { const s = i % 2 ? 1 : -1; takeFx(t, 3.2 + 0.2 * (i % 3), { mode: 1, x: s * (0.07 + 0.04 * ((i >> 1) % 3)), y: 0.46 + 0.025 * (i % 3), z: 0.74 + 0.03 * (i >> 1), size: 0.1, rgb: WHITE, a0: 0.95, melt: 1 }); }
     st.counts.clump++;
   }
-  function fan(t) { // the low fan of powder at her paws when she lands
+  function fan(/** @type {number} */ t) { // the low fan of powder at her paws when she lands
     for (let i = 0; i < 6; i++) { const a = (i / 6) * TAU + 0.4 * hash(seq + i); const s = 1.1 + 0.8 * hash(seq + i * 3); takeFx(t, 0.8, { x: c.x + Math.cos(a) * 0.2, y: c.y + 0.1, z: c.z + Math.sin(a) * 0.2, vx: Math.cos(a) * s, vz: Math.sin(a) * s, vy: 0.7 + 0.7 * hash(seq + i * 5), ay: -5, size: 0.3, rgb: POW, a0: 0.9 }); }
     if (!onIce(c.x, c.z)) { stamp(c.x - st.hz * 0.18, c.z + st.hx * 0.18, 1.5); stamp(c.x + st.hz * 0.18, c.z - st.hx * 0.18, 1.5); }
     st.counts.land++;
   }
-  const tingAt = (ci, t) => { const e = eave[ci]; e.flash = t; };
+  const tingAt = (/** @type {number} */ ci, /** @type {number} */ t) => { const e = eave[ci]; e.flash = t; };
 
-  function sparkleAt(t, i, cat = false) { const r = cat ? SNOWCAT[i] : SNOWMAN[i]; const [ox, oz, ax, az, bx, bz] = cat ? [sc.x, sc.z, srx, srz, sfx, sfz] : [sx, sz, rx0, rz0, fx0, fz0]; const oy = cat ? scy : sy; const k = (i + 1) * 3; for (let j = 0; j < 3; j++) takeFx(t, 1.1, { x: ox + ax * r[3] + bx * r[5], y: oy + r[4] + 0.05 * j, z: oz + az * r[3] + bz * r[5], vx: (hash(k + j) - 0.5) * 0.5, vz: (hash(k + j + 9) - 0.5) * 0.5, vy: 0.4, ay: -0.2, size: 0.2, rgb: ICE, a0: 0.9, cell: STAR }); }
+  function sparkleAt(/** @type {number} */ t, /** @type {number} */ i, cat = false) { const r = cat ? SNOWCAT[i] : SNOWMAN[i]; const [ox, oz, ax, az, bx, bz] = cat ? [sc.x, sc.z, srx, srz, sfx, sfz] : [sx, sz, rx0, rz0, fx0, fz0]; const oy = cat ? scy : sy; const k = (i + 1) * 3; for (let j = 0; j < 3; j++) takeFx(t, 1.1, { x: ox + ax * r[3] + bx * r[5], y: oy + r[4] + 0.05 * j, z: oz + az * r[3] + bz * r[5], vx: (hash(k + j) - 0.5) * 0.5, vz: (hash(k + j + 9) - 0.5) * 0.5, vy: 0.4, ay: -0.2, size: 0.2, rgb: ICE, a0: 0.9, cell: STAR }); }
 
   /** One frame. cat { x, y, z } | null; session (sniffTime, wasZooming, perched) | null; fwd the camera's ground direction; camPos the camera's position. */
+  /** @param {number} dt @param {number} t @param {{ x: number, y: number, z: number } | null | undefined} cat @param {{ sniffTime: number, wasZooming?: boolean, perched?: boolean } | null | undefined} session */
   function step(dt, t, cat, session, fwd = /** @type {{ x: number, z: number } | null} */ (null), camPos = /** @type {{ x: number, z: number } | null} */ (null)) {
     if (!cat) return;
     const d = Math.min(Math.max(dt, 0), 0.1);
@@ -246,7 +249,7 @@ export function createMarks({ scene, audio = null, rung = 'high', motion = true,
   }
   const off = [bus.on('pounce:land', () => { st.landed = true; })];
   return {
-    points: pts, step, state: st, prints: pr, fx, born, cborn, count: N,
+    points: pts, step, state: st, prints: pr, fx, born, cborn, count: N, snowcat: { i: iSc, n: nSc, x: sc.x, z: sc.z, yaw: Math.atan2(sc.toX - sc.x, sc.toZ - sc.z) }, // (the fauna layer draws the snow cat as a shape when she is near)
     dispose() { for (const f of off) f(); scene.remove(pts); geo.dispose(); mat.dispose(); },
   };
 }

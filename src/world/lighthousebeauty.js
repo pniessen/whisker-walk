@@ -14,17 +14,17 @@ import * as P from './lighthouseplan.js';
 import { seasonData } from './lighthouseseason.js';
 import { COL, paint, paintBy, bx, bm, cy, sp, boulder, PLATEAU_PATH_LINES } from './lighthouseparts.js';
 
-const _c = new THREE.Color();
-export const mixHex = (a, b, t) => new THREE.Color(a).lerp(new THREE.Color(b), t).getHex();
-export const shadeHex = (hex, k) => new THREE.Color(hex).multiplyScalar(k).getHex();
+/** @typedef {ReturnType<typeof import('./lighthouseparts.js').createKit>} Kit */ /** @typedef {ReturnType<typeof import('./lighthouseparts.js').lighthouseMaterials>} Mats */ /** @typedef {number[]} Vec3 */ const _c = new THREE.Color();
+/** @param {number} a @param {number} b @param {number} t */ export const mixHex = (a, b, t) => new THREE.Color(a).lerp(new THREE.Color(b), t).getHex();
+/** @param {number} hex @param {number} k */ export const shadeHex = (hex, k) => new THREE.Color(hex).multiplyScalar(k).getHex();
 const h01 = hash01;
 const UP = [0, 1, 0];
 
 // A soup of loose triangles with a colour per corner and a fixed normal (flat things lit like the ground under them).
 export class Soup {
-  constructor() { this.pos = []; this.col = []; this.nor = []; }
-  tri(a, b, c, ha, hb = ha, hc = ha, n = UP) {
-    for (const [p, h] of [[a, ha], [b, hb], [c, hc]]) {
+  constructor() { this.pos = /** @type {number[]} */ ([]); this.col = /** @type {number[]} */ ([]); this.nor = /** @type {number[]} */ ([]); }
+  /** @param {Vec3} a @param {Vec3} b @param {Vec3} c @param {number} ha */ tri(a, b, c, ha, hb = ha, hc = ha, n = UP) {
+    for (const [p, h] of /** @type {[Vec3, number][]} */ ([[a, ha], [b, hb], [c, hc]])) {
       this.pos.push(p[0], p[1], p[2]);
       _c.setHex(h);
       this.col.push(_c.r, _c.g, _c.b);
@@ -32,11 +32,11 @@ export class Soup {
     }
   }
   // a triangle wound to face up whichever way round it was given
-  up(a, b, c, ha, hb = ha, hc = ha) {
+  /** @param {Vec3} a @param {Vec3} b @param {Vec3} c @param {number} ha */ up(a, b, c, ha, hb = ha, hc = ha) {
     const ny = (b[2] - a[2]) * (c[0] - a[0]) - (b[0] - a[0]) * (c[2] - a[2]);
     if (ny >= 0) this.tri(a, c, b, ha, hc, hb); else this.tri(a, b, c, ha, hb, hc);
   }
-  both(a, b, c, ha, hb, hc) { this.tri(a, b, c, ha, hb, hc); this.tri(a, c, b, ha, hc, hb); }
+  /** @param {Vec3} a @param {Vec3} b @param {Vec3} c @param {number} ha @param {number} hb @param {number} hc */ both(a, b, c, ha, hb, hc) { this.tri(a, b, c, ha, hb, hc); this.tri(a, c, b, ha, hc, hb); }
   get empty() { return this.pos.length === 0; }
   geometry() {
     const g = new THREE.BufferGeometry();
@@ -52,7 +52,7 @@ export class Soup {
 
 // A tuft of `n` blades radiating from one root, each a thin triangle that leans outward, dark at the root and sun-caught at the
 // tip. Single-sided (it faces up and out), so the sky-side camera always sees most of them.
-export function tuft(S, x, y, z, seed, h, base, tip, n = 4) {
+/** @param {Soup} S @param {number} x @param {number} y @param {number} z @param {number} seed @param {number} h @param {number} base @param {number} tip */ export function tuft(S, x, y, z, seed, h, base, tip, n = 4) {
   const a0 = h01(seed, 0, 201) * 6.283;
   for (let k = 0; k < n; k++) {
     const a = a0 + (k / n) * 6.283 + 0.5 * (h01(seed, k, 203) - 0.5);
@@ -68,20 +68,20 @@ export function tuft(S, x, y, z, seed, h, base, tip, n = 4) {
 }
 
 // A flower: a thin stem and a small cup of petals (a bowl, so it reads from the side), with a bright eye.
-function flower(S, x, y, z, seed, hex, r = 0.05, stem = 0.16) {
+/** @param {Soup} S @param {number} x @param {number} y @param {number} z @param {number} seed @param {number} hex */ function flower(S, x, y, z, seed, hex, r = 0.05, stem = 0.16) {
   const a = h01(seed, 1, 211) * 6.28;
   S.both([x - 0.012, y, z], [x + 0.012, y, z], [x, y + stem, z], 0x4d6b34, 0x4d6b34, 0x6f8c4a);
   const seg = 5;
   const lo = [x, y + stem, z];
   for (let k = 0; k < seg; k++) {
     const a0 = a + (k / seg) * 6.283; const a1 = a + ((k + 1) / seg) * 6.283;
-    const rim = (t) => [x + Math.cos(t) * r, y + stem + r * 0.9, z + Math.sin(t) * r];
+    const rim = (/** @type {number} */ t) => [x + Math.cos(t) * r, y + stem + r * 0.9, z + Math.sin(t) * r];
     S.tri(lo, rim(a1), rim(a0), 0xf1c93e, hex, shadeHex(hex, 0.92), [Math.cos((a0 + a1) / 2) * 0.6, 0.8, Math.sin((a0 + a1) / 2) * 0.6]);
   }
 }
 
 // An irregular flat patch (seaweed, a stain, a puddle's edge): a fan of `seg` points round (x, z), radii wobbling.
-export function patch(S, x, y, z, r, seed, ha, hb = ha, seg = 6, sx = 1, sz = 1) {
+/** @param {Soup} S @param {number} x @param {number} y @param {number} z @param {number} r @param {number} seed @param {number} ha */ export function patch(S, x, y, z, r, seed, ha, hb = ha, seg = 6, sx = 1, sz = 1) {
   const pts = [];
   for (let k = 0; k < seg; k++) {
     const a = (k / seg) * 6.283;
@@ -92,7 +92,7 @@ export function patch(S, x, y, z, r, seed, ha, hb = ha, seg = 6, sx = 1, sz = 1)
 }
 
 // A flat ribbon along a polyline of [x, z] points at height y, `w` wide, with a colour per end of each piece.
-export function ribbon(S, pts, y, w, ha, hb = ha) {
+/** @param {Soup} S @param {number[][]} pts @param {number} y @param {number} w @param {number} ha */ export function ribbon(S, pts, y, w, ha, hb = ha) {
   for (let i = 0; i + 1 < pts.length; i++) {
     const [ax, az] = pts[i]; const [bx2, bz] = pts[i + 1];
     const l = Math.hypot(bx2 - ax, bz - az) || 1;
@@ -103,7 +103,7 @@ export function ribbon(S, pts, y, w, ha, hb = ha) {
 }
 
 // A low cone (a shell or a limpet): `seg` sides, a rim and an apex.
-export function shell(S, x, y, z, r, seed, hex) {
+/** @param {Soup} S @param {number} x @param {number} y @param {number} z @param {number} r @param {number} seed @param {number} hex */ export function shell(S, x, y, z, r, seed, hex) {
   const seg = 5;
   const apex = [x, y + r * 0.7, z];
   for (let k = 0; k < seg; k++) {
@@ -114,7 +114,7 @@ export function shell(S, x, y, z, r, seed, hex) {
 }
 
 // A starfish: five arms.
-function starfish(S, x, y, z, r, seed, hex) {
+/** @param {Soup} S @param {number} x @param {number} y @param {number} z @param {number} r @param {number} seed @param {number} hex */ function starfish(S, x, y, z, r, seed, hex) {
   for (let k = 0; k < 5; k++) {
     const a = seed + (k / 5) * 6.283;
     const a0 = a - 0.32; const a1 = a + 0.32;
@@ -124,7 +124,7 @@ function starfish(S, x, y, z, r, seed, hex) {
 }
 
 // A soft band from (ax, az) to (bx, bz): the middle line in `ma` and `mb`, both sides fading to `edge`.
-function S_band(S, ax, az, bx2, bz, half, y, ma, mb, edge) {
+/** @param {Soup} S @param {number} ax @param {number} az @param {number} bx2 @param {number} bz @param {number} half @param {number} y @param {number} ma @param {number} mb @param {number} edge */ function S_band(S, ax, az, bx2, bz, half, y, ma, mb, edge) {
   const l = Math.hypot(bx2 - ax, bz - az) || 1;
   const nx = (-(bz - az) / l) * half; const nz = ((bx2 - ax) / l) * half;
   const A = [ax, y, az]; const B = [bx2, y, bz];
@@ -137,23 +137,23 @@ function S_band(S, ax, az, bx2, bz, half, y, ma, mb, edge) {
 
 // ---- where things may go -----------------------------------------------------------------------------
 
-const segDist = (px, pz, ax, az, bx2, bz) => {
+/** @param {number} px @param {number} pz @param {number} ax @param {number} az @param {number} bx2 @param {number} bz */ const segDist = (px, pz, ax, az, bx2, bz) => {
   const dx = bx2 - ax; const dz = bz - az;
   const t = Math.max(0, Math.min(1, ((px - ax) * dx + (pz - az) * dz) / (dx * dx + dz * dz || 1)));
   return Math.hypot(px - (ax + t * dx), pz - (az + t * dz));
 };
-export const nearCollider = (x, z, pad) => P.LIGHTHOUSE_COLLIDERS.some((q) => Math.hypot(x - q.x, z - q.z) < q.r + pad);
-const nearPath = (x, z, pad) => PLATEAU_PATH_LINES.some((/** @type {any} */ [pts, w]) => pts.some((p, i) => i + 1 < pts.length && segDist(x, z, p[0], p[1], pts[i + 1][0], pts[i + 1][1]) < w / 2 + pad));
+/** @param {number} x @param {number} z @param {number} pad */ export const nearCollider = (x, z, pad) => P.LIGHTHOUSE_COLLIDERS.some((q) => Math.hypot(x - q.x, z - q.z) < q.r + pad);
+/** @param {number} x @param {number} z @param {number} pad */ const nearPath = (x, z, pad) => PLATEAU_PATH_LINES.some((/** @type {any} */ [pts, w]) => pts.some((/** @type {number[]} */ p, /** @type {number} */ i) => i + 1 < pts.length && segDist(x, z, p[0], p[1], pts[i + 1][0], pts[i + 1][1]) < w / 2 + pad));
 const C0 = P.COTTAGE;
 const CX0 = C0.x - C0.w / 2; const CX1 = C0.x + C0.w / 2; const CZ0 = C0.z - C0.d / 2; const CZ1 = C0.z + C0.d / 2;
-export const lawnOk = (x, z) => x > -39.6 && x < -6.9 && z < 3.5 && z > -62
+/** @param {number} x @param {number} z */ export const lawnOk = (x, z) => x > -39.6 && x < -6.9 && z < 3.5 && z > -62
   && !(x > -16.8 && z > -22.4 && z < -15.6)
   && Math.hypot(x - P.TOWER.x, z - P.TOWER.z) > 4.6
   && !(x > CX0 - 0.7 && x < CX1 + 2.7 && z > CZ0 - 0.7 && z < CZ1 + 0.9)
   && !(x > P.GARDEN.minX - 1 && x < P.GARDEN.maxX + 1 && z > P.GARDEN.minZ - 1)
   && !nearPath(x, z, 0.35) && !nearCollider(x, z, 0.45);
-export const poolNear = (x, z, pad) => P.POOLS.some((q) => Math.hypot(x - q.x, z - q.z) < q.r + pad);
-export const sandOk = (x, z) => ((x > -5.4 && x < 35.2) || (z > 5.4 && x > -38.5 && x < 35.2))
+/** @param {number} x @param {number} z @param {number} pad */ export const poolNear = (x, z, pad) => P.POOLS.some((q) => Math.hypot(x - q.x, z - q.z) < q.r + pad);
+/** @param {number} x @param {number} z */ export const sandOk = (x, z) => ((x > -5.4 && x < 35.2) || (z > 5.4 && x > -38.5 && x < 35.2))
   && !poolNear(x, z, 1.9) && !nearCollider(x, z, 0.5)
   && !(Math.abs(z - 16) < 2.6 && x > -26 && x < -0.5)
   && !(z < 5 && x < -4.6)
@@ -161,7 +161,7 @@ export const sandOk = (x, z) => ((x > -5.4 && x < 35.2) || (z > 5.4 && x > -38.5
 
 // ---- the lawn -----------------------------------------------------------------------------------------
 
-function drawLawn(kit, M) {
+/** @param {Kit} kit @param {Mats} M */ function drawLawn(kit, M) {
   const S = new Soup();
   const F = new Soup();
   const SEA = seasonData();
@@ -207,7 +207,7 @@ function drawLawn(kit, M) {
 
 // ---- the sand: ripples, wrack, shells, marram, mussels ---------------------------------------------------
 
-function drawSand(kit, M) {
+/** @param {Kit} kit @param {Mats} M */ function drawSand(kit, M) {
   const R = new Soup();
   const W = new Soup();
   const G = new Soup();
@@ -231,7 +231,7 @@ function drawSand(kit, M) {
     }
   }
   // wrack along the high-tide line (x about 29 to 31) and round the low rocks: dark weed patches with a pale stalk or two
-  const wrackX = (z) => 30.2 + 1.4 * Math.sin(z * 0.23) + 0.8 * Math.sin(z * 0.71 + 1);
+  const wrackX = (/** @type {number} */ z) => 30.2 + 1.4 * Math.sin(z * 0.23) + 0.8 * Math.sin(z * 0.71 + 1);
   for (let i = 0; i < 46; i++) {
     const z = -42 + 84 * h01(i, 1, 341);
     const x = wrackX(z) + (h01(i, 2, 341) - 0.5) * 0.9;
@@ -304,11 +304,11 @@ function drawSand(kit, M) {
 // ---- foam where the sea meets the land, and the far sea under the horizon ------------------------------------
 
 // A band of foam along a coast: lines of pale, scalloped water-wash, additive (so it only ever lightens).
-function foamBand(S, pts, wide, bright, alongX = false) {
+/** @param {Soup} S @param {number[][]} pts @param {number} wide @param {number} bright */ function foamBand(S, pts, wide, bright, alongX = false) {
   // pts: [x, z] along the coast; the band runs from each point out `wide` toward `dir` (+1 toward larger x)
   for (let i = 0; i + 1 < pts.length; i++) {
     const [a, b] = [pts[i], pts[i + 1]];
-    const q = (p, k) => (alongX ? [p[1], 0.075, p[0] + p[2] * wide * k] : [p[0] + p[2] * wide * k, 0.075, p[1]]);
+    const q = (/** @type {number[]} */ p, /** @type {number} */ k) => (alongX ? [p[1], 0.075, p[0] + p[2] * wide * k] : [p[0] + p[2] * wide * k, 0.075, p[1]]);
     const fb = Math.round(bright * 255);
     const hot = (fb << 16) | (Math.round(fb * 0.97) << 8) | Math.round(fb * 0.92);
     const mid = ((fb >> 1) << 16) | ((Math.round(fb * 0.97) >> 1) << 8) | (Math.round(fb * 0.92) >> 1);
@@ -320,27 +320,27 @@ function foamBand(S, pts, wide, bright, alongX = false) {
   }
 }
 
-function drawFoam(kit, M) {
+/** @param {Kit} kit @param {Mats} M */ function drawFoam(kit, M) {
   const S = new Soup();
   const step = 2.8;
-  const line = (xAt, z0, z1, dir) => {
+  const line = (/** @type {(z: number) => number} */ xAt, /** @type {number} */ z0, /** @type {number} */ z1, /** @type {number} */ dir) => {
     const pts = [];
     for (let z = z0; z <= z1 + 0.01; z += step) pts.push([xAt(z), z, dir]);
     return pts;
   };
   // the east sea, on the cove's sand: a wash, a thinner second line behind it
-  const e1 = (z) => 36.35 - 0.5 - 0.35 * Math.sin(z * 0.5) - 0.3 * Math.sin(z * 1.9 + 2);
-  const e2 = (z) => 34.2 - 0.7 * Math.sin(z * 0.37 + 1.3) - 0.35 * Math.sin(z * 1.3);
+  const e1 = (/** @type {number} */ z) => 36.35 - 0.5 - 0.35 * Math.sin(z * 0.5) - 0.3 * Math.sin(z * 1.9 + 2);
+  const e2 = (/** @type {number} */ z) => 34.2 - 0.7 * Math.sin(z * 0.37 + 1.3) - 0.35 * Math.sin(z * 1.3);
   foamBand(S, line(e1, -68, 68, 1), 1.5, 0.34);
   foamBand(S, line(e2, -68, 68, 1), 0.9, 0.17);
   // the west sea, on the lower shore under the plateau's face (the sea is to the west of x -40)
-  const w1 = (z) => -40.2 + 0.4 * Math.sin(z * 0.45) + 0.25 * Math.sin(z * 1.7);
+  const w1 = (/** @type {number} */ z) => -40.2 + 0.4 * Math.sin(z * 0.45) + 0.25 * Math.sin(z * 1.7);
   foamBand(S, line(w1, -66, 68, -1), 1.7, 0.34);
-  foamBand(S, line((z) => -39 + 0.5 * Math.sin(z * 0.33 + 2), 6, 68, -1), 1.0, 0.16);
+  foamBand(S, line((/** @type {number} */ z) => -39 + 0.5 * Math.sin(z * 0.33 + 2), 6, 68, -1), 1.0, 0.16);
   // the sand's far edges, north and south, where it runs out into the open sea (x runs along the line, z is the wash's)
-  const n1 = (x) => -69.4 + 0.3 * Math.sin(x * 0.4) + 0.2 * Math.sin(x * 1.3);
+  const n1 = (/** @type {number} */ x) => -69.4 + 0.3 * Math.sin(x * 0.4) + 0.2 * Math.sin(x * 1.3);
   foamBand(S, line(n1, -6, 36, -1), 1.5, 0.3, true);
-  const s1 = (x) => 69.4 + 0.3 * Math.sin(x * 0.4 + 1) + 0.2 * Math.sin(x * 1.1);
+  const s1 = (/** @type {number} */ x) => 69.4 + 0.3 * Math.sin(x * 0.4 + 1) + 0.2 * Math.sin(x * 1.1);
   foamBand(S, line(s1, -40, 36, 1), 1.5, 0.3, true);
   // rings round the two stacks
   for (const R of [P.GULL_ROCK, P.PINNACLE]) {
@@ -348,7 +348,7 @@ function drawFoam(kit, M) {
     for (let k = 0; k < seg; k++) {
       const a0 = (k / seg) * 6.283; const a1 = ((k + 1) / seg) * 6.283;
       const r0 = R.r * 1.18; const r1 = R.r * 1.18 + 1.5;
-      const v = (a, r) => [R.x + Math.cos(a) * r, 0.075, R.z + Math.sin(a) * r];
+      const v = (/** @type {number} */ a, /** @type {number} */ r) => [R.x + Math.cos(a) * r, 0.075, R.z + Math.sin(a) * r];
       const bright = 0x5c6266;
       S.tri(v(a0, r0), v(a1, r0 + 0.45), v(a0, r0 + 0.45), 0x000000, bright, bright);
       S.tri(v(a0, r0), v(a1, r0), v(a1, r0 + 0.45), 0x000000, 0x000000, bright);
@@ -361,7 +361,7 @@ function drawFoam(kit, M) {
     const seg = 20;
     for (let k = 0; k < seg; k++) {
       const a0 = (k / seg) * 6.283; const a1 = ((k + 1) / seg) * 6.283;
-      const v = (a, r) => [p.x + Math.cos(a) * r, 0.058, p.z + Math.sin(a) * r];
+      const v = (/** @type {number} */ a, /** @type {number} */ r) => [p.x + Math.cos(a) * r, 0.058, p.z + Math.sin(a) * r];
       const edge = 0x2f3638;
       S.tri(v(a0, p.r - 0.3), v(a1, p.r - 0.05), v(a0, p.r - 0.05), 0x000000, edge, edge);
       S.tri(v(a0, p.r - 0.3), v(a1, p.r - 0.3), v(a1, p.r - 0.05), 0x000000, 0x000000, edge);
@@ -372,7 +372,7 @@ function drawFoam(kit, M) {
 
 // The sea past the sand's edge: one big plane of deep water colour under everything, so the sea runs on to the horizon and the
 // fog takes it into the sky instead of the sand stopping in a straight line against nothing.
-function drawFarSea(kit, M) {
+/** @param {Kit} kit @param {Mats} M */ function drawFarSea(kit, M) {
   const g = new THREE.PlaneGeometry(1400, 1400, 1, 1);
   g.rotateX(-Math.PI / 2);
   g.translate(0, -0.06, 0);
@@ -381,11 +381,11 @@ function drawFarSea(kit, M) {
 
 // ---- the cliffs' foot, the cave's roof ---------------------------------------------------------------
 
-function drawCliffFoot(kit, M) {
+/** @param {Kit} kit @param {Mats} M */ function drawCliffFoot(kit, M) {
   const S = new Soup();
   const stones = [0xa59882, 0x8d7d68, 0xb3a58c, 0x837565, 0x9a7a5e, 0x6f7469];
   let i = 0;
-  const stone = (x, z, r, salt) => {
+  const stone = (/** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ r, /** @type {number} */ salt) => {
     const g = boulder(x, -0.03, z, r, r * 0.62, salt, stones, 0);
     kit.put('scree', M.stone, g, { noCast: true });
   };
@@ -403,7 +403,7 @@ function drawCliffFoot(kit, M) {
   void S;
 }
 
-function drawCaveRoof(kit, M) {
+/** @param {Kit} kit @param {Mats} M */ function drawCaveRoof(kit, M) {
   const { CAVE: V } = P;
   const tones = [0xb39c7c, 0xa28d70, 0xbea887];
   for (let i = 0; i < 18; i++) {
@@ -414,11 +414,11 @@ function drawCaveRoof(kit, M) {
     const g = new THREE.ConeGeometry(r, hh, 6, 1, true);
     g.rotateX(Math.PI);
     g.translate(x, V.roof - hh / 2 + 0.02, z);
-    kit.put('scree', M.stone, paintBy(g, (px, py) => shadeHex(tones[i % 3], 0.85 + 0.25 * (1 - (py - (V.roof - hh)) / hh))), { noCast: true });
+    kit.put('scree', M.stone, paintBy(g, (/** @type {number} */ px, /** @type {number} */ py) => shadeHex(tones[i % 3], 0.85 + 0.25 * (1 - (py - (V.roof - hh)) / hh))), { noCast: true });
     if (i % 3 === 0) { // a stalagmite under it, stubbier
       const s = new THREE.ConeGeometry(r * 1.3, hh * 0.45, 6, 1, true);
       s.translate(x + 0.02, hh * 0.22, z + 0.02);
-      kit.put('scree', M.stone, paintBy(s, (px, py) => shadeHex(tones[(i + 1) % 3], 0.8 + 0.3 * (py / (hh * 0.45)))), { noCast: true });
+      kit.put('scree', M.stone, paintBy(s, (/** @type {number} */ px, /** @type {number} */ py) => shadeHex(tones[(i + 1) % 3], 0.8 + 0.3 * (py / (hh * 0.45)))), { noCast: true });
     }
   }
   // a damp, darker stain along the cave floor's edges and wet sheen pools (flat, darker)
@@ -429,14 +429,14 @@ function drawCaveRoof(kit, M) {
 
 // ---- the tower ---------------------------------------------------------------------------------------
 
-function drawTowerDetail(kit, M) {
+/** @param {Kit} kit @param {Mats} M */ function drawTowerDetail(kit, M) {
   const { TOWER: T, PLATEAU_Y: Y0, GALLERY_Y: Y1 } = P;
   const bands = 5;
   const h = (Y1 - 0.9 - (Y0 + 1.05)) / bands;
-  const taper = (y) => T.shaft - 0.5 * ((y - (Y0 + 1.05)) / (Y1 - (Y0 + 1.05)));
-  const bandCol = (i) => (i % 2 ? COL.white : COL.red);
+  const taper = (/** @type {number} */ y) => T.shaft - 0.5 * ((y - (Y0 + 1.05)) / (Y1 - (Y0 + 1.05)));
+  const bandCol = (/** @type {number} */ i) => (i % 2 ? COL.white : COL.red);
   // courses of stone: a thin ring a little proud of the paint, mid-band and at each joint
-  const ring = (y, r, hex) => {
+  const ring = (/** @type {number} */ y, /** @type {number} */ r, /** @type {number} */ hex) => {
     const g = new THREE.CylinderGeometry(r, r, 0.06, 28, 1, true).translate(T.x, y, T.z);
     kit.put('paint', M.paint, paint(g, hex), { noCast: true });
   };
@@ -447,7 +447,7 @@ function drawTowerDetail(kit, M) {
   }
   // the foot of the shaft is grimy: dark at the plinth, fading into the red
   const foot = new THREE.CylinderGeometry(taper(Y0 + 2.2) + 0.014, taper(Y0 + 1.05) + 0.014, 1.15, 28, 1, true).translate(T.x, Y0 + 1.05 + 0.575, T.z);
-  kit.put('paint', M.paint, paintBy(foot, (x, y) => mixHex(0x3d2c24, COL.red, Math.min(1, Math.max(0, (y - (Y0 + 1.05)) / 1.15)) ** 0.8)), { noCast: true });
+  kit.put('paint', M.paint, paintBy(foot, (/** @type {number} */ x, /** @type {number} */ y) => mixHex(0x3d2c24, COL.red, Math.min(1, Math.max(0, (y - (Y0 + 1.05)) / 1.15)) ** 0.8)), { noCast: true });
   // rain streaks under the lit slits
   for (const [deg, y] of [[200, 9.2], [290, 10.9], [20, 12.2], [110, 8.4]]) {
     const r = (deg * Math.PI) / 180;
@@ -466,7 +466,7 @@ function drawTowerDetail(kit, M) {
   // the deck's flagstone seams: a ring at two radii and radial joints, a shade darker than the stone
   const S = new Soup();
   const seam = shadeHex(0xb2a690, 0.86);
-  const pol = (deg, r) => [T.x + r * Math.cos((deg * Math.PI) / 180), T.z + r * Math.sin((deg * Math.PI) / 180)];
+  const pol = (/** @type {number} */ deg, /** @type {number} */ r) => [T.x + r * Math.cos((deg * Math.PI) / 180), T.z + r * Math.sin((deg * Math.PI) / 180)];
   for (const rr of [3.1, 3.85]) {
     const pts = [];
     for (let d = 0; d <= 360; d += 12) pts.push(pol(d, rr));
@@ -487,7 +487,7 @@ function drawTowerDetail(kit, M) {
 
 // ---- the cottage and its garden ---------------------------------------------------------------------
 
-function drawCottageDetail(kit, M) {
+/** @param {Kit} kit @param {Mats} M */ function drawCottageDetail(kit, M) {
   const Y0 = P.PLATEAU_Y;
   const wallTop = Y0 + 2.5;
   // quoins: alternating long and short stones up each corner
@@ -557,7 +557,7 @@ function drawCottageDetail(kit, M) {
   kit.put('wood', M.wood, paint(rope, COL.rope), { noCast: true });
 }
 
-function drawGardenDetail(kit, M) {
+/** @param {Kit} kit @param {Mats} M */ function drawGardenDetail(kit, M) {
   const { GARDEN: G, PLATEAU_Y: Y0 } = P;
   // sunflowers along the back, taller than the cat, heads turned to the low sun
   for (let k = 0; k < 6; k++) {
@@ -567,7 +567,7 @@ function drawGardenDetail(kit, M) {
     const head = new THREE.CylinderGeometry(0.2, 0.2, 0.05, 9);
     head.rotateX(Math.PI / 2 - 0.35);
     head.translate(x, Y0 + hh + 0.04, z + 0.03);
-    kit.put('paint', M.paint, paintBy(head, (px, py, pz, nx, ny, nz) => (Math.hypot(px - x, py - (Y0 + hh + 0.04)) < 0.1 && nz > 0.5 ? 0x5a3c1e : 0xf2c030)), { noCast: true });
+    kit.put('paint', M.paint, paintBy(head, (/** @type {number} */ px, /** @type {number} */ py, /** @type {number} */ pz, /** @type {number} */ nx, /** @type {number} */ ny, /** @type {number} */ nz) => (Math.hypot(px - x, py - (Y0 + hh + 0.04)) < 0.1 && nz > 0.5 ? 0x5a3c1e : 0xf2c030)), { noCast: true });
     kit.put('paint', M.paint, sp(x - 0.12, Y0 + hh * 0.55, z, 0.1, 0x5f8a40, { seg: 5, rings: 3, sy: 0.5, sx: 1.6 }), { noCast: true });
   }
   // bean poles with green climbing the front
@@ -581,7 +581,7 @@ function drawGardenDetail(kit, M) {
 
 // ---- the cove's props ---------------------------------------------------------------------------------
 
-function drawCoveProps(kit, M) {
+/** @param {Kit} kit @param {Mats} M */ function drawCoveProps(kit, M) {
   // a drying rack on the lower shore: two posts, a rail and a net hung with cork floats and two fish
   const rx = 1.5; const rz = 9;
   for (const dx of [-1.4, 1.4]) kit.put('wood', M.wood, cy(rx + dx, rz, 0, 1.7, 0.05, 0.06, COL.post, 6), { noCast: true });
@@ -630,7 +630,7 @@ function drawCoveProps(kit, M) {
 
 // ---- the cave: a wet cobbled floor, a tide pool, driftwood, a cask, and the light from the mouth -------------
 
-function drawCaveFloor(kit, M) {
+/** @param {Kit} kit @param {Mats} M */ function drawCaveFloor(kit, M) {
   const { CAVE: V } = P;
   const S = new Soup();
   // wet cobbles: flat rounded stones, dark and pale, packed across the floor with a gap for the walking line
@@ -661,7 +661,7 @@ function drawCaveFloor(kit, M) {
   // the light from the mouth: a warm fan on the floor and two soft shafts leaning in from the opening (additive)
   const L = new Soup();
   const warm = 0x5a3a18;
-  const fan = (z0, z1, xin) => {
+  const fan = (/** @type {number} */ z0, /** @type {number} */ z1, /** @type {number} */ xin) => {
     L.tri([V.maxX, 0.035, z0], [V.maxX, 0.035, z1], [xin, 0.035, (z0 + z1) / 2], warm, warm, 0x000000);
   };
   fan(V.minZ + 0.4, V.maxZ - 0.4, V.maxX - 5.5);
@@ -675,9 +675,9 @@ function drawCaveFloor(kit, M) {
 
 // ---- distance: low islands and headlands in the haze, gulls on the horizon, the low sun's glow ----------------
 
-function drawDistance(kit, M) {
+/** @param {Kit} kit @param {Mats} M */ function drawDistance(kit, M) {
   const hazeCol = 0xf0b878;
-  const isle = (x, z, r, h, salt, tone = 0x59607a) => {
+  const isle = (/** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ r, /** @type {number} */ h, /** @type {number} */ salt, tone = 0x59607a) => {
     const g = new THREE.IcosahedronGeometry(r, 1);
     const pos = g.attributes.position;
     for (let i = 0; i < pos.count; i++) {
@@ -685,7 +685,7 @@ function drawDistance(kit, M) {
       pos.setXYZ(i, pos.getX(i) * k, Math.max(0, pos.getY(i)) * (h / r) * k, pos.getZ(i) * k);
     }
     g.translate(x, -0.2, z);
-    kit.put('far', M.stone, paintBy(g, (px, py) => mixHex(tone, py > h * 0.62 ? 0x667a58 : 0x6a6470, 0.5)), { noCast: true });
+    kit.put('far', M.stone, paintBy(g, (/** @type {number} */ px, /** @type {number} */ py) => mixHex(tone, py > h * 0.62 ? 0x667a58 : 0x6a6470, 0.5)), { noCast: true });
   };
   // east, west and north headlands and a few small rocks, far enough to be half-fogged
   isle(118, -38, 26, 9, 11); isle(138, 26, 16, 6, 13); isle(-122, 42, 24, 8, 17, 0x5b5f78); isle(-98, -78, 14, 5, 19); isle(24, -132, 30, 10, 23);
@@ -715,7 +715,7 @@ function drawDistance(kit, M) {
   const SG = new Soup();
   const rings = [[0, 0xffe2a0], [28, 0x9a5c28], [62, 0x4a2a12], [110, 0x180e06]];
   const seg = 24;
-  const at = (r, ang, ky) => [dx + rx * Math.cos(ang) * r, cyy + Math.sin(ang) * r * ky, dz + rz * Math.cos(ang) * r];
+  const at = (/** @type {number} */ r, /** @type {number} */ ang, /** @type {number} */ ky) => [dx + rx * Math.cos(ang) * r, cyy + Math.sin(ang) * r * ky, dz + rz * Math.cos(ang) * r];
   for (let ring = 0; ring + 1 < rings.length; ring++) {
     for (let k = 0; k < seg; k++) {
       const a0 = (k / seg) * 6.283; const a1 = ((k + 1) / seg) * 6.283;
@@ -737,13 +737,13 @@ function drawDistance(kit, M) {
 
 // ---- soft contact shadows under the big things ------------------------------------------------------------
 
-function drawContact(kit, M) {
+/** @param {Kit} kit @param {Mats} M */ function drawContact(kit, M) {
   const S = new Soup();
-  const disc = (x, y, z, rx, rz, strength, seg = 14) => {
+  const disc = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number} */ rx, /** @type {number} */ rz, /** @type {number} */ strength, seg = 14) => {
     const mid = Math.round(255 * (1 - strength));
     const dark = (mid << 16) | (mid << 8) | mid;
     const half = (Math.round(255 * (1 - strength * 0.4)) << 16) | (Math.round(255 * (1 - strength * 0.4)) << 8) | Math.round(255 * (1 - strength * 0.4));
-    const pt = (a, k) => [x + Math.cos(a) * rx * k, y, z + Math.sin(a) * rz * k];
+    const pt = (/** @type {number} */ a, /** @type {number} */ k) => [x + Math.cos(a) * rx * k, y, z + Math.sin(a) * rz * k];
     for (let k = 0; k < seg; k++) {
       const a0 = (k / seg) * 6.283; const a1 = ((k + 1) / seg) * 6.283;
       S.up([x, y, z], pt(a0, 0.55), pt(a1, 0.55), dark, half, half);
@@ -776,13 +776,13 @@ function drawContact(kit, M) {
 
 // ---- warm glows on the walls round the lit windows and slits -------------------------------------------------
 
-function drawGlows(kit, M) {
+/** @param {Kit} kit @param {Mats} M */ function drawGlows(kit, M) {
   const S = new Soup();
   // a soft additive disc standing on a wall: `nx, nz` the wall's outward direction
-  const wallGlow = (x, y, z, nx, nz, r, hex) => {
+  const wallGlow = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number} */ nx, /** @type {number} */ nz, /** @type {number} */ r, /** @type {number} */ hex) => {
     const tx = -nz; const tz = nx;
     const seg = 12;
-    const pt = (a, k) => [x + nx * 0.04 + tx * Math.cos(a) * r * k, y + Math.sin(a) * r * k, z + nz * 0.04 + tz * Math.cos(a) * r * k];
+    const pt = (/** @type {number} */ a, /** @type {number} */ k) => [x + nx * 0.04 + tx * Math.cos(a) * r * k, y + Math.sin(a) * r * k, z + nz * 0.04 + tz * Math.cos(a) * r * k];
     const mid = hex; const half = shadeHex(hex, 0.35);
     for (let k = 0; k < seg; k++) {
       const a0 = (k / seg) * 6.283; const a1 = ((k + 1) / seg) * 6.283;
@@ -805,7 +805,7 @@ function drawGlows(kit, M) {
 
 // ---- the lamp: facets, a bright bulb, a brass band round the glass -----------------------------------------
 
-function drawLampDetail(kit, M) {
+/** @param {Kit} kit @param {Mats} M */ function drawLampDetail(kit, M) {
   const { TOWER: T, LAMP_ROOM: LR } = P;
   // twelve vertical brass ribs round the lens (its facets) and a bulb inside
   for (let k = 0; k < 12; k++) {
@@ -819,10 +819,10 @@ function drawLampDetail(kit, M) {
 
 // ---- the stair: bunting, lanterns, flower tubs ------------------------------------------------------------
 
-function drawStairDetail(kit, M) {
+/** @param {Kit} kit @param {Mats} M */ function drawStairDetail(kit, M) {
   const { LANDINGS, PLATEAU_Y: Y0 } = P;
   const flights = P.LIGHTHOUSE_TRAVERSAL.crossings.filter((c) => c.kind === 'stair');
-  const out = (p, d) => { const a = Math.atan2(p.z - P.TOWER.z, p.x - P.TOWER.x); return { x: p.x + d * Math.cos(a), z: p.z + d * Math.sin(a) }; };
+  const out = (/** @type {{ x: number, z: number }} */ p, /** @type {number} */ d) => { const a = Math.atan2(p.z - P.TOWER.z, p.x - P.TOWER.x); return { x: p.x + d * Math.cos(a), z: p.z + d * Math.sin(a) }; };
   const flags = [COL.red, 0xf4efe0, 0xf2cf3a, 0x3f6f9e];
   let n = 0;
   for (const c of flights) {
@@ -862,7 +862,7 @@ function drawStairDetail(kit, M) {
 
 // ---- a few big foreground rocks and tall tufts, so the near ground has a silhouette ----------------------
 
-function drawForeground(kit, M) {
+/** @param {Kit} kit @param {Mats} M */ function drawForeground(kit, M) {
   const tones = [0xa59882, 0x8d7d68, 0xb3a58c, 0x837565];
   for (const [x, z, r, salt] of [[6.0, 38.4, 0.62, 1], [22.8, 39.4, 0.5, 2], [10.5, 26, 0.4, 3], [29.5, 33, 0.45, 4], [-1, 28, 0.55, 5]]) {
     kit.put('rocks', M.stone, boulder(x, -0.04, z, r, r * 0.7, 1300 + salt, tones, 1), { noCast: true });
@@ -891,7 +891,7 @@ function drawForeground(kit, M) {
 
 // -----------------------------------------------------------------------------------------------------
 
-export function drawBeauty(kit, M) {
+/** @param {Kit} kit @param {Mats} M */ export function drawBeauty(kit, M) {
   drawFarSea(kit, M);
   drawFoam(kit, M);
   drawSand(kit, M);

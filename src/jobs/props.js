@@ -14,19 +14,19 @@ import { buildItemMesh } from './itemmeshes.js';
 import { jobPeopleKit } from './places/registry.js';
 
 const PI2 = Math.PI / 2;
-const lerpColor = (a, b, t) => {
-  const f = (s) => ((a >> s) & 255) * (1 - t) + ((b >> s) & 255) * t;
+const lerpColor = (/** @type {number} */ a, /** @type {number} */ b, /** @type {number} */ t) => {
+  const f = (/** @type {number} */ s) => ((a >> s) & 255) * (1 - t) + ((b >> s) & 255) * t;
   return (Math.round(f(16)) << 16) | (Math.round(f(8)) << 8) | Math.round(f(0));
 };
 
-function group(name) {
+function group(/** @type {string} */ name) {
   const g = new THREE.Group();
   g.name = name;
   g.userData.noMerge = true;
   g.userData.dispose = () => freeProp(g);
   return g;
 }
-function solid(parts) {
+function solid(/** @type {Parameters<typeof bake>[0]} */ parts) {
   const mesh = new THREE.Mesh(bake(parts), litMaterial(0xffffff, { vertexColors: true, side: THREE.DoubleSide }));
   mesh.castShadow = false;
   mesh.userData.noCast = true;
@@ -36,7 +36,7 @@ function solid(parts) {
 // ---- birds ----------------------------------------------------------------------------------
 // A standing small bird about 0.2 m long: a body, a lighter belly, a head with eyes and a bill, a tail, folded wings, two legs. `pale` washes the body toward white and
 // adds a round face disc (an owl); `crest` raises a spike on the head (a skylark); `scale` sizes the whole bird (a kingfisher 1, an owl about 1.8).
-export function birdVariant({ body, belly = body, crest = false, scale = 1, pale = false }) {
+export function birdVariant(/** @type {{ body: number, belly?: number, crest?: boolean, scale?: number, pale?: boolean }} */ { body, belly = body, crest = false, scale = 1, pale = false }) {
   const main = pale ? lerpColor(body, 0xffffff, 0.5) : body;
   const under = pale ? lerpColor(belly, 0xffffff, 0.6) : belly;
   /** @type {{ tris: number[][][], color: number, at: number[], rot?: number[], flat?: boolean }[]} */
@@ -65,7 +65,7 @@ export function birdVariant({ body, belly = body, crest = false, scale = 1, pale
 // A child from the people factory's jointed figure (never a new person). `crowd` is the walk's people factory (ctx.people); without it the factory the jobs chunk was handed
 // makes a private one. pose 'point' holds one arm up and out, steady; 'stand' is the rest pose. g.userData.person is the person; dispose() frees it
 // (the factory's shared material stays).
-export function jobChild({ shirt, pose = 'stand' }, crowd = null) {
+export function jobChild(/** @type {{ shirt: number, pose?: string }} */ { shirt, pose = 'stand' }, crowd = null) {
   const people = crowd ?? (jobPeopleKit()?.({ camera: /** @type {import('three').Camera} */ ({}) }) ?? null);
   if (!people?.buildSpot) throw new Error('jobChild needs the people factory (pass it, or load a place that has people)');
   const spot = people.buildSpot({ x: 0, z: 0, kind: 'child', top: { kind: 'tshirt', color: shirt } });
@@ -149,9 +149,9 @@ export function driftToy(/** @type {'toymouse'} */ kind, /** @type {{ x: number,
 
 // ---- the crystal ball ---------------------------------------------------------------------------------
 // An octahedron cut into 4 x 8 = 128 faces (a rounded ball).
-function sphereTris(r) {
+function sphereTris(/** @type {number} */ r) {
   const v = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]];
-  const mid = (a, b) => { const m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2]; const l = Math.hypot(...m); return m.map((c) => c / l); };
+  const mid = (/** @type {number[]} */ a, /** @type {number[]} */ b) => { const m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2]; const l = Math.hypot(...m); return m.map((c) => c / l); };
   let tris = [[v[2], v[0], v[4]], [v[2], v[4], v[1]], [v[2], v[1], v[5]], [v[2], v[5], v[0]], [v[3], v[4], v[0]], [v[3], v[1], v[4]], [v[3], v[5], v[1]], [v[3], v[0], v[5]]];
   for (let k = 0; k < 2; k++) tris = tris.flatMap(([a, b, c]) => { const ab = mid(a, b), bc = mid(b, c), ca = mid(c, a); return [[a, ab, ca], [ab, b, bc], [ca, bc, c], [ab, bc, ca]]; });
   return tris.map((t) => t.map((p) => p.map((c) => c * r)));

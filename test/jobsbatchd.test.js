@@ -2,6 +2,8 @@ import './helpers/jobtools.js';
 // Job sets B2, batch D: pines-owl, pines-frog, gorge-glitter, gorge-toy. A bot walks each from its trouble cue to the finish through the real recipe, the real job set and the real Pines and
 // Gorge: every leg she takes is ground a cat can walk, every retry loses nothing, the job pays the standard pay and is recorded, and nothing but the premise and the finish is ever said.
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { setCuesForced } from '../src/cues.js';
+beforeEach(() => setCuesForced(false)); // the off path: these tests are about ?cues=0
 import * as THREE from 'three';
 import { stubCanvasDocument } from './helpers/canvas.js';
 import { floodFrom } from './helpers/flood.js';
