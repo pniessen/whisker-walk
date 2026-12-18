@@ -12,7 +12,7 @@ export const SEATS = { moon: [moon, pillion], reef: [reef], crystal: [pillion, l
 
 export async function loadSeat(/** @type {string} */ areaId, /** @type {import('../types/coop.js').SeatHost} */ host) {
   const own = /** @type {Record<string, (() => Promise<{ createSeat: (host: import('../types/coop.js').SeatHost) => import('../types/coop.js').Seat }>)[]>} */ (SEATS)[areaId];
-  const row = host.life && 'skate' in host.life ? [...(own ?? []), skate] : own; // a place with found boards (?skate=1) has them for cat two too
+  const row = host.life && 'skate' in host.life ? [...(own ?? []), skate] : own; // a place with found boards (skateboard) has them for cat two too
   if (!row) return null;
   const [mods, { createPromptArbiter }] = await Promise.all([Promise.all(row.map((f) => f())), import('../world/promptarbitercat.js')]);
   const seats = mods.map((m) => m.createSeat(host));
@@ -24,6 +24,7 @@ export async function loadSeat(/** @type {string} */ areaId, /** @type {import('
     release(/** @type {import('three').Object3D | null | undefined} */ body, /** @type {import('../types/coop.js').SeatPlayer | null | undefined} */ player) { for (const x of seats) x.release(body, player); },
     get riding() { return seats.some((x) => !!x.riding?.()); },
     press: (/** @type {string} */ action) => seats.some((x) => !!x.press?.(action)),
+    get onBoard() { return seats.some((x) => !!x.onBoard); },
     get stance() { return seats.map((x) => x.stance).find(Boolean) ?? null; },
     get over() { return seats.some((x) => !!x.over); },
     get leaping() { return seats.some((x) => !!(/** @type {{ leaping?: boolean }} */ (x).leaping)); }, // in the air onto or off a seat (game/rideleap.js)

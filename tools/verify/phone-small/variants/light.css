@@ -1,0 +1,16 @@
+/* Light tablet trim: adapted phone rules for tablets (820x1180 and 1180x820).
+   The goal is to test if applying some of the phone work to tablets helps without downsizing everything.
+   Rules: one voice at a time (story card and skill pill hide other messages), no type/size changes. */
+
+/* One voice at a time: while the story card is open, hide the direction line, speech chip, hint and toasts. */
+html:has([data-story-card]:not([style*="display: none"])) :is([data-guide-line], #hud-hint, #hud-toasts, [data-reef-guide] > div[aria-hidden="true"]:nth-child(3), [data-moon-guide] > div[aria-hidden="true"]:nth-child(3)) { visibility: hidden !important; }
+
+/* One message at a time: a toast, hint, and direction line/chip have a priority order. */
+html:has(#hud-toasts > .toast) :is(#hud-hint, [data-guide-line], [data-reef-guide] > div[aria-hidden="true"]:nth-child(3), [data-moon-guide] > div[aria-hidden="true"]:nth-child(3)) { visibility: hidden !important; }
+html:has(#hud-hint:not(.hidden)) :is([data-guide-line], [data-reef-guide] > div[aria-hidden="true"]:nth-child(3), [data-moon-guide] > div[aria-hidden="true"]:nth-child(3)) { visibility: hidden !important; }
+
+/* The new-skill pill takes its turn too: while it is showing, the hint, the direction line and every guide's chip wait. */
+html:has(.skill-unlock) :is(#hud-hint, [data-guide-line], [data-reef-guide] > div[aria-hidden="true"]:nth-child(3), [data-moon-guide] > div[aria-hidden="true"]:nth-child(3), [data-crystal-guide] > div[aria-hidden="true"]:nth-child(3)) { visibility: hidden !important; }
+
+/* Optional: while a story card or a new-skill pill is up, the job box waits. (Less aggressive than phone, which also hides goals/badges/caption.) */
+html:has([data-story-card]:not([style*="display: none"])) .hud-job, html:has(.skill-unlock) .hud-job { visibility: hidden !important; }

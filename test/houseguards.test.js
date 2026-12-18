@@ -11,7 +11,7 @@ const {
   HEAD_REACH, BODY_REACH, HEAD_CLEAR, CAT_SCALE_MAX, ledgeStandoff, houseArea, houseFloorGround, houseLedgeGuards, roomAt,
 } = await import('../src/world/houseplan.js');
 await (await import('../src/world/housestages.js')).loadHouseStages(); // the wing's lazy stage (housestagewing.js) fills the house's wing slots
-const { pianoKeyAt } = await import('../src/world/houseparts.js');
+const { pianoKeyAt } = await import('../src/world/housefurniture.js');
 const { HOUSE_MOVES } = await import('../src/world/housemoves.js');
 const { HOUSE_FINDS } = await import('../src/world/housethings.js');
 const { createLedgeGuards, catScale } = await import('../src/world/houseguards.js');

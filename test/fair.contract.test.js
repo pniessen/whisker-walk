@@ -1,7 +1,12 @@
 // The Fairground's beauty passes 5-9 as one contract (test-diet step 4, docs/test-diet.md): one describe per former pass file, same rows.
 // New Fair beauty passes add rows here, not a new test file. Exact pinned counts are ceilings at their measured value.
 import { dadShowBuild } from './helpers/dadshow.js';
-import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
+import { describe, it, expect, vi, afterEach, beforeAll, beforeEach } from 'vitest';
+import * as WH from './helpers/walkharness.js';
+import { pressBot } from './helpers/answerbot.js';
+import { loadPlaceStory } from '../src/placestory/hook.js';
+import * as FLAY from '../src/placestory/fair/layout.js';
+import * as ANS from '../src/answers/index.js';
 import * as THREE from 'three';
 import { SPOTS, WIND, BEAT, PALS, bedWeights, createFairPals, syncToBeat } from '../src/fairpals.js';
 import { BALE_SEATS, MGR_AT, GATE_AT, GATE_HALF, STALLS, FERRIS_AT, TEACUPS_AT, HELTER_AT, BOAT_AT, STATION_DECK, FAIR_BOUNDS, COASTER_TRACK } from '../src/world/fair.js';
@@ -17,6 +22,7 @@ import { createEmitter } from '../src/events.js';
 import { createFairVoice, VOICE } from '../src/fairvoice.js';
 import { stubCanvasDocument } from './helpers/canvas.js';
 import { setHolidayOverride } from '../src/holidays.js';
+import { setCuesForced } from '../src/cues.js';
 import { decorSet } from '../src/world/holidaydecor.js';
 import { FEST, festOf, festPalette, showAt, recolorBulbs, createFairFest } from '../src/fairfest.js';
 
@@ -449,6 +455,40 @@ describe('fair pass 9', () => {
     });
   });
 
+  describe('the festival colours are picked once, when built', () => {
+    const RealParams = URLSearchParams; // restored alone: vi.unstubAllGlobals would also drop the document stub the later blocks rely on
+    afterEach(() => { setCuesForced(null); vi.stubGlobal('URLSearchParams', RealParams); });
+    /** From here on, how often the page address is asked. */
+    const addressReads = () => { let n = 0; const Real = URLSearchParams; vi.stubGlobal('URLSearchParams', class extends Real { constructor(q) { super(q); n++; } }); return () => n; };
+    const hexAt = (pts, i) => new THREE.Color().fromArray(pts.geometry.attributes.color.array, i * 3).getHex();
+    /** She trots up the midway, kicking up scraps (lit 0, so a bit shows its own colour). */
+    const walk = (a) => { for (let f = 0; f < 100; f++) a.update(1 / 30, 100 + f / 30, { x: 0, z: 14 + f * 0.1 }, 0, 3, 0); };
+
+    it('the ticket bell\'s ring: 100 frames never read the page address, and its colour follows the switch', () => {
+      const n = hourWith(true);
+      const ring = () => { const { f, pts } = mk({ offset: 0 }); f.cue('bell', -5.7, 40); f.update(1 / 30, 200, 0); return hexAt(pts, 16 + FEST.note.n + 1); }; // (after the still dressing, the notes and the bell itself)
+      setCuesForced(null);
+      const { f } = mk({ offset: 0 }); const reads = addressReads();
+      for (let i = 0; i < 100; i++) { f.cue('note'); f.cue('bell', -5.7, 40); f.update(1 / 30, n * 3600 + 2 + i / 30, 1, { x: 2, z: 9 }); }
+      expect(reads()).toBe(0);
+      setCuesForced(false); expect(ring()).toBe(0xfff0c0);
+      setCuesForced(true); expect(ring()).toBe(0xffffff);
+    });
+    it('the paper scraps: 100 frames never read the page address, and their colour follows the switch', () => {
+      setFairSeason('summer'); // no petals or leaves among the kicked bits
+      const scraps = () => { const sc = new THREE.Scene(); const a = createFairAlive({ scene: sc, fest: false }); walk(a); const pts = sc.getObjectByName('fair:bits'); return Array.from({ length: a.counts.bits }, (_, i) => hexAt(pts, i)); };
+      setCuesForced(null);
+      const a = createFairAlive({ scene: new THREE.Scene() }); const reads = addressReads();
+      walk(a); expect(reads()).toBe(0);
+      setCuesForced(false); const off = scraps();
+      setCuesForced(true); const on = scraps();
+      const slots = off.flatMap((hex, i) => (hex === 0xfff0c8 ? [i] : [])); // the same walk, so the same slots hold the scraps
+      expect(slots.length).toBeGreaterThan(0);
+      for (const i of slots) expect(on[i]).toBe(0xffffff);
+      expect(on).not.toContain(0xfff0c8);
+    });
+  });
+
   describe('inside the fair\'s own life (createFairAlive)', () => {
     it('adds the one Points, and is gone on dispose; fest:false is the old fair', () => {
       const sc = new THREE.Scene(); const a = createFairAlive({ scene: sc, fest: { date: () => D(2026, 12, 24), pick: 'auto' } });
@@ -650,4 +690,27 @@ describe('the Fairground rides keep to their own ground (was fairfootprints.test
       expect(r[3], n).toBeLessThanOrEqual(B.maxZ);
     }
   });
+});
+
+// Every press answers (docs/superpowers/specs/2026-12-12-every-press-answers-design.md): "take up his challenge" answers accept, with a ring
+// at him, the trill and the line "Challenge accepted!", and his straightening (the rival's own hook). A real walk (test/helpers/answerbot.js).
+describe('every press answers: the Fairground', () => {
+  let prevDoc;
+  beforeAll(async () => { await WH.areas.ensureAll(['fair']); await loadPlaceStory('fair', false); });
+  beforeEach(() => { prevDoc = globalThis.document; globalThis.document = WH.fakeDocument(); });
+  afterEach(() => { globalThis.document = prevDoc; });
+
+  it('take up his challenge answers accept, and the first show is then the next press', () => {
+    const player = WH.anything({ speed: 0, speedFactor: 1, stalking: false, zooming: false, inWater: false, swimming: false, perchY: 0, inputActive: false, canFloat: false });
+    const b = pressBot(WH.walkHarness({ player, save: (p) => { p.addPoints(9999); p.state.unlocked.areas.push('fair'); p.setArea('fair'); } }), 'fair', player);
+    const before = ANS.getLedger()?.count ?? 0;
+    b.go({ x: FLAY.HOME.x + 0.2, z: FLAY.HOME.z + 1.1 });
+    b.press('E — take up his challenge');
+    // (the step it opens is over at once, and the cue ladder answers that with its own success: so the count may move twice)
+    expect(ANS.getLedger()?.count).toBeGreaterThanOrEqual(before + 1);
+    expect(ANS.getLedger()?.recent).toContain('accept');
+    expect(ANS.getLedger()?.recent.indexOf('accept')).toBeGreaterThanOrEqual(0);
+    expect(ANS.getLedger()?.lastLine).toBe('Challenge accepted!');
+    b.end();
+  }, 90_000);
 });

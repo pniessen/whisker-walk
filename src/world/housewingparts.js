@@ -1,7 +1,7 @@
 // THE OLD HOUSE'S EAST WING, THE PIECES (Old House wing, Milestone 1). The furniture builders for
-// the wing's own kinds (sofa, fish tank, bunk beds, bath...), in the shape houseparts.js's
+// the wing's own kinds (sofa, fish tank, bunk beds, bath...), in the shape housefurniture.js's
 // BUILDERS take: `make(p, f)` with `p` a Piece (box / cyl / prim over one atlas and a few flat
-// swatches), the piece's frame the middle of its footprint on the floor, front +z. houseparts.js
+// swatches), the piece's frame the middle of its footprint on the floor, front +z. housefurniture.js
 // merges these into its tables, so a wing piece is built, merged and faded exactly like an old one.
 // They use no THREE state of their own beyond primitives, no Math.random (variation: none, the
 // wing's pieces are the same everywhere), and every piece over 400 triangles says so.
@@ -10,7 +10,8 @@
 // 5,400); a piece's comment gives its own rough share.
 
 import * as THREE from 'three';
-import { secretLeafGroup, furnitureMesh } from './houseparts.js';
+import { furnitureMesh } from './housefurniture.js';
+import { secretLeafGroup } from './housefindparts.js';
 import { SECRET_WARDROBE, HOUSE_LEVELS } from './houseplan.js';
 import { WING_FEATHER } from './housewingthings.js';
 

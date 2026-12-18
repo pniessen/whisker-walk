@@ -60,3 +60,7 @@ Order: **O1** and **P1** first (the first can make a child's game look broken fo
 - Lesson worth keeping: **a ceiling with a floor is a ratchet**. P2 and G3/G4 are the same mistake three times (pins that fail on improvement). Add one line to the builder brief template: "pins are upper bounds; log, do not assert, the measured value".
 - Lesson: **measure the whole frame, not the part you built**. P1 exists because each area's row measured its own `build()`.
 - Briefs under 150 words keep working (all of C1-C6 landed); keep that, and keep "report failures, do not fix" for test-only briefs.
+
+## Status 2026-12-17
+
+Every finding in this review was walked against `main` on 2026-12-17: see `docs/engineering-reviews-2026-11-27-status.md` (one table for all four reviews, with evidence lines and the five most worthwhile open findings). Most are done. The text above is the 2026-11-27 view and is not edited.

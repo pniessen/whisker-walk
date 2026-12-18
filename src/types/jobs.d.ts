@@ -83,6 +83,7 @@ export interface PlaceActorOpts extends JobActorOpts {
   meet?: XZ;
   find?: (k: JobKit | undefined) => THREE.Object3D | null | undefined;
   adopt?: boolean;
+  duck?: 'drake' | 'hen' | 'duckling';
   aura?: number;
   bag?: boolean;
   breed?: string;
@@ -110,6 +111,7 @@ export interface PlaceActorOpts extends JobActorOpts {
   hole?: JobPoint;
   index?: number;
   itemId?: string;
+  wait?: number;
   key?: boolean;
   look?: string;
   loop?: JobPoint[];
@@ -129,8 +131,10 @@ export interface PlaceActorOpts extends JobActorOpts {
   role?: string;
   route?: JobPoint[];
   routes?: Record<string, JobPoint[]>;
+  paces?: Record<string, number>;
   run?: number;
   sandwich?: boolean;
+  bite?: number;
   scars?: unknown;
   sit?: boolean;
   sleeping?: boolean;
@@ -171,7 +175,7 @@ export interface PlaceMoves {
   hasHat: boolean; moving: boolean; poseT0: number; orbiting: boolean; dropGlasses(): void;
   placeAt(p: JobPoint): void;
   orbit(cx: number, cy: number, cz: number, r: number, rate?: number): void;
-  unorbit(): void;
+  unorbit(): void; rest(on: boolean): void; soften(): void; shine(): void;
 }
 /** An actor out of a cast or a step, as the place that named it reads it. */
 export type PlacedActor = JobActor & PlaceMoves;
@@ -222,7 +226,9 @@ export interface JobSession {
   remotes?: { list?: { group: THREE.Object3D }[] };
   race?: { group?: THREE.Object3D; promptAt?: (...args: unknown[]) => unknown } | null;
   critters?: { list?: { type?: string; group?: THREE.Object3D; hidden?: boolean; spottable?: boolean }[] } | null;
-  areaData?: { boxes?: XZ[]; colliders?: (XZ & { r?: number })[]; jobFlags?: Record<string, WorldFlag> & { restoreFolk?: () => void }; moments?: { id: string }[] };
+  areaData?: { boxes?: XZ[]; colliders?: (XZ & { r?: number })[]; jobFlags?: Record<string, WorldFlag> & { restoreFolk?: () => void, borrowFolk?: () => void }; moments?: { id: string }[] };
+  /** The area's own life (the savanna's herds answer `leader(species)`: where the front animal of that herd stands). */
+  areaLife?: { leader?: (species: number) => XZ } | null;
   kittenEnc?: unknown;
   clanCats?: { list?: { slot: number; group?: THREE.Object3D }[] };
   dog?: { group?: THREE.Object3D; update?: (dt: number, ...rest: unknown[]) => void };
@@ -249,7 +255,7 @@ export interface JobKit {
   seed: number;
   saved: () => { found?: number[]; at?: number };
   resumed?: boolean;
-  glance?: (stops: JobRecipe['glimpse']) => boolean;
+  glance?: (stops: JobRecipe['glimpse'], back?: NonNullable<JobRecipe['glimpse']>[number]) => boolean;
   cast?: JobCast;
 }
 
@@ -313,7 +319,7 @@ export interface JobStep {
   actors?: JobActorSpec[];
   actor?: JobActorSpec;
   watcher?: Parameters<typeof createWatcher>[0] & { actor?: JobActorSpec };
-  mover?: { type: 'follow' | 'lead' | 'flee'; speed?: number; actor?: JobActorSpec; [option: string]: unknown };
+  mover?: { type: 'follow' | 'lead' | 'flee' | 'race'; speed?: number; actor?: JobActorSpec; [option: string]: unknown };
   /** a search step's things to find */
   items: JobPoint[];
   /** a repeat step's order, and its targets when the recipe places them itself */
@@ -366,7 +372,7 @@ export interface StepHandle {
   watcherLive: ReturnType<typeof createWatcherLive> | null;
   mover: { init(): MoverState; step(s: MoverState, cat: MoverCat, dt: number): MoverState } | null;
   moverState: MoverState | null;
-  moverSpec: { type: 'follow' | 'lead' | 'flee'; speed?: number; actor?: JobActorSpec };
+  moverSpec: { type: 'follow' | 'lead' | 'flee' | 'race'; speed?: number; actor?: JobActorSpec };
   moverActor: PlacedActor | null;
   handoffHandle: CueHandle | null;
   beacon: { sparkleId: string; cueHandle: CueHandle | null } | null;
@@ -401,6 +407,8 @@ export interface EndingCtx {
   cues: ReturnType<typeof createCueSounds>;
   cast?: { get(who: string): PlacedActor | null; adopt(who: string): PlacedActor | null };
   camera?: THREE.Camera | null;
+  /** A short look somewhere else (the opening glimpse's drift, no caption); never in a co-walk or a resumed walk. */
+  glance?: JobKit['glance'];
 }
 
 /** A recipe as the live code runs it (recipe.js validateJob checks the whole shape). */

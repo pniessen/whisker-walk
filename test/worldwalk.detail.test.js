@@ -26,11 +26,13 @@ const full = () => ({
   journal: { tngorgepark: 1 },
 });
 
-// Triangles: before this pass the whole map was 6,920 (every place shown). The ceiling is 40,000: the iPad 7 draws the game's own
-// areas at up to 75,000 triangles with a shadow pass on top; the map has no shadow map (its shadows are baked into the colours) and
-// is one merged mesh plus a few small parts, so it may use about half an area's budget and no more.
+// Triangles: before this pass the whole map was 6,920 (every place shown). The ceiling is 50,000: the owner raised it to 50,000
+// on 2026-12-17 (14 more worlds need map room; whole map is 33,010 triangles with 7,000 under the new ceiling). iPad 7 / iPhone
+// frame-time reading has not yet confirmed the new number. The iPad 7 draws the game's own areas at up to 75,000 triangles with
+// a shadow pass on top; the map has no shadow map (its shadows are baked into the colours) and is one merged mesh plus a few
+// small parts, so it may use about half an area's budget and no more.
 const BEFORE_TRIS = 6920;
-const TRI_CEILING = 40000;
+const TRI_CEILING = 50000;
 
 /** The land as drawn: its triangles binned by grid cell, and the height of the drawn surface at (x, z) (null off the land). */
 function drawnLand() {
