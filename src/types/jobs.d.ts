@@ -227,6 +227,8 @@ export interface JobSession {
   race?: { group?: THREE.Object3D; promptAt?: (...args: unknown[]) => unknown } | null;
   critters?: { list?: { type?: string; group?: THREE.Object3D; hidden?: boolean; spottable?: boolean }[] } | null;
   areaData?: { boxes?: XZ[]; colliders?: (XZ & { r?: number })[]; jobFlags?: Record<string, WorldFlag> & { restoreFolk?: () => void, borrowFolk?: () => void }; moments?: { id: string }[] };
+  /** The area's own life (the savanna's herds answer `leader(species)`: where the front animal of that herd stands). */
+  areaLife?: { leader?: (species: number) => XZ } | null;
   kittenEnc?: unknown;
   clanCats?: { list?: { slot: number; group?: THREE.Object3D }[] };
   dog?: { group?: THREE.Object3D; update?: (dt: number, ...rest: unknown[]) => void };
