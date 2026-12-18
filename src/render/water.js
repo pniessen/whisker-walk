@@ -223,6 +223,7 @@ export const MOOR_STREAM_LOOK = Object.freeze({
   glare: 0.32,
   specCap: 0.4,
   envIntensity: ENV_INTENSITY_PEAT,
+  sparkle: 0.35,
 });
 
 // PARK_POND_LOOK (polish-fountainglow, Pass 11) — the Park's duck pond only.
@@ -556,10 +557,11 @@ export function createWater(footprint, options = {}) {
     envIntensity = ENV_INTENSITY,
     style = 'clear',
     evening = null,
+    sparkle = 0,
   } = options;
 
   const tier = (typeof quality === 'string' ? quality : quality?.name) === 'low' ? 'low' : 'high';
-  const w = /** @type {W.WaterShape} */ (shores ? { ...footprint, shores } : footprint);
+  const w = /** @type {W.WaterShape} */ (shores ? { ...footprint, shores } : footprint), sparkleStrength = tier === 'high' ? sparkle : 0;
 
   // GEOMETRY IS THE DECLARATION, VERBATIM. CircleGeometry(r) and
   // PlaneGeometry(maxX-minX, maxZ-minZ) at the footprint's own centre — the
@@ -613,17 +615,14 @@ export function createWater(footprint, options = {}) {
     envMapIntensity: tier === 'high' ? envIntensity : ENV_INTENSITY_LOW * (envIntensity / ENV_INTENSITY),
   });
   const prevCompile = material.onBeforeCompile;
+  const sparkleUniforms = material.userData.sparkleUniforms = sparkleStrength > 0 ? { uSparkleTime: { value: 0 } } : null;
   material.onBeforeCompile = (shader, renderer) => {
     prevCompile?.call(material, shader, renderer);
     shader.uniforms.uSpecCap = { value: specCap };
-    shader.fragmentShader = shader.fragmentShader
-      .replace('void main() {', 'uniform float uSpecCap;\nvoid main() {')
-      .replace(
-        '#include <lights_fragment_end>',
-        `#include <lights_fragment_end>
+    Object.assign(shader.uniforms, { uSparkle: { value: sparkleStrength }, ...(sparkleUniforms ? { uSparkleTime: sparkleUniforms.uSparkleTime } : {}) });
+    shader.fragmentShader = shader.fragmentShader.replace('void main() {', 'uniform float uSpecCap;uniform float uSparkle;uniform float uSparkleTime;\nvoid main() {').replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
   reflectedLight.directSpecular = min(reflectedLight.directSpecular, vec3(uSpecCap));
-  reflectedLight.indirectSpecular = min(reflectedLight.indirectSpecular, vec3(uSpecCap));`,
-      );
+  reflectedLight.indirectSpecular = min(reflectedLight.indirectSpecular, vec3(uSpecCap));${sparkleStrength > 0 && ripple ? `  if (normal.z > 0.7) { float sp = sin(uSparkleTime * 3.0) * 0.5 + 0.5, sg = max(0.0, (normal.z - 0.7) / 0.3); sg *= sg; float so = sin(uSparkleTime * 7.5 + length(vUv) * 20.0) * 0.5 + 0.5; reflectedLight.directSpecular += vec3(sp * sg * so) * uSparkle; }` : ''}`);
   };
   material.customProgramCacheKey = () => 'whisker-water';
   if (ripple) {
@@ -705,6 +704,7 @@ export function createWater(footprint, options = {}) {
       tex.offset.set((elapsed * DRIFT_U) % 1, (elapsed * DRIFT_V) % 1);
       const swell = 1 + Math.sin((elapsed / SWELL_PERIOD) * Math.PI * 2) * SWELL_DEPTH;
       material.normalScale.set(NORMAL_SCALE * swell, NORMAL_SCALE * swell);
+      sparkleUniforms?.uSparkleTime && (sparkleUniforms.uSparkleTime.value = elapsed);
     },
 
     dispose() {

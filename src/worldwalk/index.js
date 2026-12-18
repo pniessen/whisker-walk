@@ -85,11 +85,12 @@ export function createWalkMap(deps) {
   root.setAttribute('role', 'region');
   root.setAttribute('aria-label', phrase('wwm.title'));
   root.innerHTML = '<div class="wwm-view"><div class="wwm-stops"></div><div class="wwm-ctl" role="group"></div></div>'
-    + '<div class="wwm-bar"></div><p class="wwm-hint"></p><div class="wwm-card-slot"></div><div class="wwm-list-slot"></div>';
+    + '<div class="wwm-bar"></div><p class="wwm-hint"></p><p class="wwm-status" role="status" aria-live="polite" aria-atomic="true"></p><div class="wwm-card-slot"></div><div class="wwm-list-slot"></div>';
   const view = /** @type {HTMLElement} */ (root.querySelector('.wwm-view'));
   const stopsEl = /** @type {HTMLElement} */ (root.querySelector('.wwm-stops'));
   const barEl = /** @type {HTMLElement} */ (root.querySelector('.wwm-bar'));
   const hintEl = /** @type {HTMLElement} */ (root.querySelector('.wwm-hint'));
+  const statusEl = /** @type {HTMLElement} */ (root.querySelector('.wwm-status'));
   const cardSlot = /** @type {HTMLElement} */ (root.querySelector('.wwm-card-slot'));
   const listSlot = /** @type {HTMLElement} */ (root.querySelector('.wwm-list-slot'));
 
@@ -97,11 +98,21 @@ export function createWalkMap(deps) {
   function dressStops() { cards?.dressStops(stopsEl, model, state, catalog, lockMode, walker, scene); }
   function drawStops() { const draw = () => { stopsEl.innerHTML = model.stops.map((s) => stopHtml(s)).join(''); dressStops(); }; if (cards) cards.keepFocus(stopsEl, doc, draw); else draw(); loop.invalidate(); positionStops(); }
   function paintCard() { cardSlot.innerHTML = cardId && cards ? cards.cardHtml(model, state, cardId, picture) : ''; }
+  /** Announce the status of a place (open, locked, or can open) to a screen reader. */
+  function announcePlace(/** @type {string} */ id) {
+    const s = model.stops.find((x) => x.id === id);
+    if (!s) return;
+    let text = '';
+    if (!s.open && s.canOpen) text = phrase('wwm.announce.canopen', s.name, s.price ?? 0);
+    else if (!s.open) text = phrase('wwm.announce.locked', s.name);
+    else text = phrase('wwm.announce.open', s.name);
+    statusEl.textContent = text;
+  }
   /** Fetch the card's chunk. Without it the list stands in for a card (it starts any open place). */
   function fetchCards() {
     if (cards || fetching) return;
     fetching = true;
-    (deps.cards ?? (() => import('./card.js')))().then(
+    (deps.cards ?? (() => import('./card.js').then((m) => m.rowsReady.then(() => m))))().then(
       (m) => { cards = m; m.keepFocus(stopsEl, doc, dressStops); paintCard(); loop.invalidate(); },
       (err) => { console.warn('Whisker Walk: the map cards could not load', err); if (cardId) setList(true); },
     ).finally(() => { fetching = false; });
@@ -136,6 +147,7 @@ export function createWalkMap(deps) {
     layers.push('card');
     paintLayers();
     fetchCards();
+    announcePlace(id);
     hop || cards?.focusCardIn(root); // (the chunk is asked for as the map is first shown)
   }
   function closeCard() {
@@ -320,7 +332,7 @@ export function createDoor({ root, getState, getIsTouch, reduced, live, style, l
   /** @type {ReturnType<typeof createWalkMap> | null} */
   let map = null;
   let loading = false;
-  let madeBoard = false; // the style the kept map was made in
+  let madeBoard = false; // the Settings choice the kept map was made for (a failed Board download keeps its plain map)
   const host = () => root.querySelector('[data-wwm-host]');
   return {
     mount() {
@@ -334,7 +346,7 @@ export function createDoor({ root, getState, getIsTouch, reduced, live, style, l
       const make = (/** @type {import('./scene.js').Landmarks | null} */ landmarks, /** @type {typeof createWorldScene | undefined} */ createScene) => {
         loading = false; const at = host();
         if (map || !at) return;
-        madeBoard = !!createScene;
+        madeBoard = want;
         map = createWalkMap({ state: getState(), catalog: CATALOG, getIsTouch, reduced, makeCat: () => heroCat(/** @type {State} */ (getState()), CATALOG), picture: thumbUrl, createScene, landmarks, locks, listFirst: !!listFirst?.(), storage, lite, sound });
         map.attach(at);
       };

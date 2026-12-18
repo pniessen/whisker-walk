@@ -20,7 +20,7 @@ import { buildItemMesh, itemLabel } from './itemmeshes.js';
 
 /** @typedef {{ enter(k: JobKit, step: JobStep, i: number, h: StepHandle): void, update(h: StepHandle, dt: number, c: JobCat, facts: JobFacts, k: JobKit): Partial<JobFacts> | null, exit(h: StepHandle, reason: string, k: JobKit): void }} KindLive */
 const MOVER_FACTORIES = /** @type {Record<string, (spec: object) => StepHandle['mover']>} */ ({ follow: followMover, lead: leadMover, flee: fleeMover });
-const MOVER_SPEED = { follow: 1.6, lead: 1.8, flee: 3 };
+const MOVER_SPEED = { follow: 1.6, lead: 1.8, flee: 3, race: 3.4 };
 /** @typedef {import('../types/jobs.js').ActorFactory} ActorFactory */
 /** @typedef {import('../types/jobs.js').PlacedActor} PlacedActor */
 /** @typedef {import('../types/jobs.js').JobActorSpec} JobActorSpec */
@@ -45,12 +45,18 @@ export function registerActor(/** @type {string} */ type, /** @type {ActorFactor
   if (typeof type !== 'string' || !type || typeof make !== 'function') throw new Error('registerActor(type, make): a name and a function');
   ACTORS[type] = make;
 }
+// registerPersonDress(who, dress): the hand-dressed look of a person a recipe names only by `who` (a recipe's text stays the same, so its key does not move).
+/** @type {Record<string, object>} */ const PERSON_DRESS = {};
+export function registerPersonDress(/** @type {string} */ who, /** @type {object} */ dress) { PERSON_DRESS[who] = dress; }
+export const personDressOf = (/** @type {string} */ who) => PERSON_DRESS[who];
 // registerStepFx(name, { enter(k, step, h) -> handle, update(handle, dt, catPos), exit(handle) }): a step effect a recipe asks for with step.fx: ['name'].
 /** @template S @param {string} name @param {import('../types/jobs.js').StepFx<S>} fx */
 export function registerStepFx(name, fx) {
   if (typeof name !== 'string' || !name || !fx || typeof fx.enter !== 'function') throw new Error('registerStepFx(name, { enter, update, exit })');
   STEP_FX[name] = fx;
 }
+// registerMover(type, make): a new mover `type` for a step's `mover` spec (make(spec) -> { init(), step(state, cat, dt) }; a state with `v` sets the actor's pace, as the lead mover's does).
+export function registerMover(/** @type {string} */ type, /** @type {(spec: object) => StepHandle['mover']} */ make) { MOVER_FACTORIES[type] = make; }
 export const hasActorType = (/** @type {string} */ type) => typeof ACTORS[type] === 'function';
 export const hasStepFx = (/** @type {string} */ name) => !!STEP_FX[name];
 // A recipe's waiting trouble (`recipe.trouble`, an actor spec) is drawn by notice.js with the same factories as the cast. -> the actor, or null (an unknown type)
@@ -73,6 +79,7 @@ function makeActor(/** @type {JobKit} */ k, /** @type {Pick<StepHandle, 'all' | 
   if (typeof make !== 'function') { k.note?.('job', new Error(`unknown actor type "${spec?.type}"`)); return null; }
   const { type: _t, who, critter, ...opts } = /** @type {JobActorSpec} */ (spec); // `type` picks the actor; `critter` names the animal (mouse, rabbit, ...)
   if (critter) opts.type = critter;
+  if (who && PERSON_DRESS[who] && (spec?.type ?? 'person') === 'person' && !opts.dress) opts.dress = PERSON_DRESS[who];
   try {
     const a = /** @type {PlacedActor | null | undefined} */ (make(k.actorCtx, /** @type {import('../types/jobs.js').PlaceActorOpts} */ (/** @type {unknown} */ (opts)), k));
     if (!a) return null;
@@ -233,7 +240,7 @@ function baseUpdate(/** @type {JobKit} */ k, /** @type {StepHandle} */ h, /** @t
   if (h.mover && h.moverState) {
     h.moverState = h.mover.step(h.moverState, moverCat(k, h, c, facts, h.keyHit), dt);
     part.mover = h.moverState;
-    h.moverActor?.walkTo?.({ x: h.moverState.x, z: h.moverState.z }, (h.moverSpec.type === 'lead' && h.moverState.v ? h.moverState.v : (h.moverSpec.speed ?? MOVER_SPEED[h.moverSpec.type])) * (h.moverState.mode === 'hide' ? 2 : 1));
+    h.moverActor?.walkTo?.({ x: h.moverState.x, z: h.moverState.z }, (h.moverState.v && h.moverSpec.type !== 'follow' && h.moverSpec.type !== 'flee' ? h.moverState.v : (h.moverSpec.speed ?? MOVER_SPEED[h.moverSpec.type])) * (h.moverState.mode === 'hide' ? 2 : 1));
     if (h.moverSpec.type === 'follow' && h.moverState.mode === 'wait' && h.moverState.started) h.moverActor?.lookAt?.(c); // it stops and looks back
   }
 }

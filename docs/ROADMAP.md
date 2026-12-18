@@ -72,7 +72,7 @@ game gets brighter.
 
 ## v13 — "Alive World" (visual + ambient wave)
 
-> Status 2026-12-11: built (merge `184cb3a0d`); open: a distant dog and soft thunder; the dusk owl lives only in the Greenhouse; ambient one-shots still use `setInterval`.
+> Status 2026-12-11: built (merge `184cb3a0d`); open: a distant dog in the Neighborhood and soft thunder in its rain layer (`src/audioambient.js`); the dusk owl is not a shared dusk layer, only per-place hoots (Greenhouse, Market, Snowville); four ambient layers there still use `setInterval` (checked 2026-12-17).
 
 Theme: the world stops being a flat green void. Pure content density plus
 atmosphere; no new mechanics.
