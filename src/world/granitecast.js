@@ -52,6 +52,8 @@ export function createCast({ group, gy, reduced }) {
   group.add(...trout, ...ripples);
   trout.forEach((m) => { m.visible = false; });
 
+  /** @type {({ x: number, z: number, y?: number, yaw: number } | undefined)[] | null} */ let pins = null; // the story's picnic (gather): where each pika is set down
+
   const catAt = (/** @type {{ x: number, z: number } | null} */ cat, /** @type {{ x: number, z: number }} */ p) => (cat ? Math.hypot(cat.x - p.x, cat.z - p.z) : Infinity);
   /** The jar's carrier: Nib's place during the gag (set by update, read by granitelive.js). */
   const nibCarry = { on: false, x: 0, y: 0, z: 0 };
@@ -92,6 +94,8 @@ export function createCast({ group, gy, reduced }) {
     for (const p of pikas) {
       const inGag = p.i === 0 && st.gagT !== null && st.gagT < L.LATCH_GAG.shut;
       p.cool = Math.max(0, p.cool - dt);
+      const pin = pins?.[p.i];
+      if (pin) { p.x = pin.x; p.z = pin.z; p.y = pin.y ?? 0; p.state = 'sit'; p.at = 0; p.left = 2; p.yaw = pin.yaw; p.m.root.visible = true; p.m.root.position.set(p.x, gy(p.x, p.z) + p.y, p.z); p.m.root.rotation.set(0, p.yaw, 0); p.m.root.scale.set(1, 1, 1); continue; } // the story's picnic: set down where it says
       if (inGag) { updateNib(p, st.gagT ?? 0); p.gagged = true; continue; }
       if (p.gagged) { p.gagged = false; p.m.root.visible = true; hopTo(p, 0, 1.4); } // the lid is shut: Nib hops home
       if (p.state === 'sit') {
@@ -204,6 +208,13 @@ export function createCast({ group, gy, reduced }) {
   }
 
   return {
+    /** The story's picnic on the lookout: `picnic` sets them round the cloth, `nap` lies Bramwell down with the three pikas on and by him, null sends them back to their day. */
+    gather(/** @type {'picnic' | 'nap' | null} */ mode) {
+      if (!mode) { bear.pin(null); pins = null; return; }
+      const spots = mode === 'nap' ? L.PICNIC.nap : L.PICNIC.pikas;
+      bear.pin(L.PICNIC.bear, mode === 'nap' ? 'nap' : 'sit');
+      pins = spots.map((p, i) => ({ x: p.x, z: p.z, y: mode === 'nap' ? 0.55 + 0.04 * i : 0, yaw: Math.atan2(L.PICNIC.bear.x - p.x, L.PICNIC.bear.z - p.z) + (mode === 'nap' ? 0.6 * i : 0) }));
+    },
     bear, nibCarry, parts: { bear: B, pikas, deer, jays, marmot, trout, ripples },
     /** Is any trout in view right now (the contract: never while the jar is out)? */
     get troutShown() { return trout.some((m) => m.visible); },
@@ -215,7 +226,7 @@ export function createCast({ group, gy, reduced }) {
       updateDeer(dt, t, cat);
       updateJays(dt, t, alarm);
       updateMarmot(t, cat);
-      updateTrout(t, st.gagT !== null);
+      updateTrout(t, st.gagT !== null || pins !== null); // (the spread is out at the picnic: the trout rest then too)
     },
     dispose() {
       group.traverse((o) => { const m = /** @type {THREE.Mesh} */ (o); m.geometry?.dispose?.(); const mat = /** @type {THREE.Material | undefined} */ (m.material); if (mat && mat.type === 'MeshBasicMaterial') mat.dispose(); });

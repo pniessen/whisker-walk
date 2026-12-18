@@ -18,7 +18,7 @@ const storiesTold = (p) => {
   for (const [area, step] of Object.entries(STORY_DONE_STEP)) p.state[area] = { ...(p.state[area] ?? {}), step };
   p.state.tutorial = { ...(p.state.tutorial ?? {}), first: 'done', camp: 'done' };
   // a place story that keeps a job back until it is told (src/placestory/list.js `quiet`) is told too
-  p.savePlaceStory((state) => writePlaceStory(state, 'neighborhood', { done: true }));
+  p.savePlaceStory((state) => { const a = writePlaceStory(state, 'neighborhood', { done: true }); return writePlaceStory(state, 'granite', { done: true }) || a; });
 };
 
 // (as a browser with nothing in the address sees it: jobs, the released areas and the grow strips are on)
