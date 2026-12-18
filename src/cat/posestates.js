@@ -68,7 +68,7 @@ export const ARCH = {
   bodyYaw: 0.34, bodyLift: 0.05, bodyScale: [1.06, 1.14, 0.92],
   headDrop: 0.03, headTip: 0.2, earPin: 0.85, tailRotX: -1.65,
 };
-const REAR_UP = {
+export const REAR_UP = {
   // Up on the hind legs (the group is pitched ~0.9 nose-up by the caller):
   // the head tips back down so the face still looks at the other cat, the
   // tail goes up so the pitch does not swing it into the ground, and the

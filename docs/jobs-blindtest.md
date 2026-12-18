@@ -1,5 +1,7 @@
 # Place jobs: blind usability test (2026-11-29)
 
+> Latest review (2026-12-17): which Docks, Reef and Woods findings below are fixed and which still stand: [docs/reviews/2026-12-17-jobs-blindtest-doc.md](reviews/2026-12-17-jobs-blindtest-doc.md).
+
 # Round 1 (before the cue changes)
 
 ## What was tested and how
