@@ -27,3 +27,7 @@ Start-up trend: +6.5 kB over about 15 milestones (~0.4 kB each); 55 kB headroom 
 - **C6 (G9+G10) `flags-words`:** make flag defaults consistent and documented; glob the word-table imports in clanphrases (as `allwords.test.js` does); add moon/snowville/treehouse to `test/heavy.js`.
 
 Order: C1 first (only item that can lose a child's progress); C2 and C3 before the Jungle milestones multiply the pins.
+
+## Status 2026-12-17
+
+Every finding in this review was walked against `main` on 2026-12-17: see `docs/engineering-reviews-2026-11-27-status.md` (one table for all four reviews, with evidence lines and the five most worthwhile open findings). Most are done. The text above is the 2026-11-27 view and is not edited.

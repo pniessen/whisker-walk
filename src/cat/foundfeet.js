@@ -92,4 +92,12 @@ export const FOUND_FEET = Object.freeze({
       leg.add(m);
     }
   },
+  // High-water Boots (Venice S5a): the paw is the plain paw, colored silver-blue. Nothing reaches the ground.
+  tideboots(/** @type {THREE.Object3D[]} */ legs, /** @type {FeetKit} */ { plainPaw }) {
+    const BOOT_COLOR = 0x8bb5d9;
+    for (const leg of legs) {
+      const paw = plainPaw(leg);
+      paw.material = litMaterial(BOOT_COLOR, { roughness: 0.5 });
+    }
+  },
 });

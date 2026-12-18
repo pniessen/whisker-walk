@@ -1,9 +1,9 @@
 // The Crystal Cave, milestone C2: Lumi and chapter one running on a walk. The stone is the story's own item: carried in her mouth, never saved, never in the walk's
 // mouth, so every way a walk can end with a stone in her mouth leaves it back at its spot and sends nothing to the den.
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import * as THREE from 'three';
 import { readFileSync } from 'node:fs';
-import { createLumi, humNote } from '../src/world/crystallife.js';
+import { createLumi, humNote, RING } from '../src/world/crystallife.js';
 import { build } from '../src/world/crystal.js';
 import * as S from '../src/world/crystalstory.js';
 import * as P from '../src/world/crystalplan.js';
@@ -89,13 +89,21 @@ describe('chapter one on a walk', () => {
     expect(humNote(null)).toBe(false);
     expect(asked).toBe(0);
   });
-  it('the meow calls Lumi: a picture of a spark or a heart (no text) and a ring toward the goal; it never fails', () => {
+  it('the meow calls Lumi: a picture of a spark or a heart (no text) and the one shared Pillar on the goal for a few seconds; it never fails', async () => {
+    const pillars = (r) => r.scene.children.filter((o) => o.name === 'cue:pillar' && o.visible);
     for (const rec of [{ step: 0, sparks: 0 }, { step: 1, sparks: 0 }, { step: 2, sparks: 1 }]) {
       const r = rigged(rec);
       tick(r, at(0, 28), 2);
       bus.emit('tip:did', { id: 'call' }); tick(r, at(0, 28), 2);
       expect(['spark', 'heart']).toContain(r.lum.bubble.icon);
-      expect(r.scene.getObjectByName('crystal:meowRing').visible).toBe(true);
+      await vi.dynamicImportSettled(); // the Pillar's code is fetched with the first ask
+      tick(r, at(0, 28), 2);
+      const [p] = pillars(r);
+      expect(p, 'the Pillar stands').toBeDefined();
+      expect(p.position.x).toBeCloseTo(r.lum.goalNow().x);
+      expect(p.position.z).toBeCloseTo(r.lum.goalNow().z);
+      tick(r, at(0, 28), Math.ceil(RING.secs / 0.05) + 2); // (the Pillar goes after RING.secs)
+      expect(pillars(r)).toHaveLength(0);
       r.lum.dispose(); r.off();
     }
   });

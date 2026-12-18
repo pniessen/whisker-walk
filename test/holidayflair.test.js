@@ -3,6 +3,8 @@
 import { describe, it, expect } from 'vitest';
 import { pickHoliday, greeting, menorahSvg, mountFlair, FLAIR_CSS } from '../src/ui/holidayflair.js';
 import { HOLIDAY_IDS, setHolidayOverride, hanukkahFirstNight, holidayOn, holidayWindow, holidayOwnDay, OWN_DAY_MOVING } from '../src/holidays.js';
+import { newYearDay } from '../src/ui/newyear.js';
+import { readSource } from './helpers/readsrc.js';
 import { createSettings } from '../src/settings.js';
 import { memoryStorage } from './helpers/storage.js';
 import { bannedIn, withOffWords } from './helpers/offwords.js';
@@ -277,5 +279,30 @@ describe('C0: an own day for every holiday, any pick honoured', () => {
     expect(h.id).toBe('masquerade'); expect(h.others).toEqual(['diwali', 'harvest']); expect(h.other).toBe('diwali');
     expect(pickHoliday('auto', at(12, 20, 2026))).toMatchObject({ id: 'christmas', others: [], other: null });
     expect(pickHoliday('auto', at(12, 5, 2026))).toMatchObject({ id: 'hanukkah', others: ['christmas'], other: 'christmas' });
+  });
+});
+
+describe('New Year moment (NY1)', () => {
+  it('newYearDay returns eve on 31 Dec, day on 1 Jan, null otherwise, only while Winter Lights is open', () => {
+    for (const y of [2026, 2027, 2028, 2029, 2030, 2031, 2032, 2033, 2034, 2035]) {
+      expect(newYearDay(at(12, 31, y))).toBe('eve');
+      expect(newYearDay(at(1, 1, y + 1))).toBe('day');
+      expect(newYearDay(at(12, 30, y))).toBe(null);
+      expect(newYearDay(at(1, 2, y + 1))).toBe(null);
+    }
+    expect(newYearDay(at(7, 4, 2026))).toBe(null);
+  });
+  it('newYearDay returns null when Winter Lights is not open (after 6 Jan or before 1 Dec)', () => {
+    expect(newYearDay(at(1, 7, 2027))).toBe(null);
+    expect(newYearDay(at(11, 30, 2026))).toBe(null);
+    expect(newYearDay(at(2, 1, 2026))).toBe(null);
+  });
+  it('the New Year phrases pass holidayBannedIn', () => {
+    expect(holidayBannedIn('Almost a new year! Happy walking.')).toBe(null);
+    expect(holidayBannedIn("Happy New Year! Here's to a year of walks.")).toBe(null);
+  });
+  it('src/ui/newyear.js does not store state in localStorage, sessionStorage, or save records', () => {
+    const src = readSource('../src/ui/newyear.js');
+    expect(src).not.toMatch(/localStorage\b|sessionStorage\b|\.holidays\b|\.holidayFinds\b|\.catalogue\b/);
   });
 });

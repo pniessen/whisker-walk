@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Cue marks: brave and stalk errand kinds (fix for cue-errand-kinds-fix)</title>
+<style>html,body{margin:0;height:100%;background:#000;overflow:hidden}iframe{border:0;width:100vw;height:100vh;display:block}</style>
+</head>
+<body>
+<iframe id="g" title="the game"></iframe>
+<script>
+  const here = new URLSearchParams(location.search);
+  const f = document.getElementById('g');
+  f.src = '/?cues=1';
+  f.addEventListener('load', () => {
+    const d = f.contentDocument;
+    const st = d.createElement('style'); st.textContent = '#hud-toasts,#hud-job-caption{display:none !important}'; d.head.appendChild(st);
+  });
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const win = () => f.contentWindow;
+  const doc = () => f.contentDocument;
+  const card = () => doc()?.querySelector('#overlay:not(.hidden) .pause-card');
+  const button = (re) => [...(doc()?.querySelectorAll('button') ?? [])].find((b) => re.test(b.textContent));
+  async function until(fn, what, ms = 900000) {
+    const end = Date.now() + ms;
+    for (;;) { let v = null; try { v = fn(); } catch { /* loading */ } if (v) return v; if (Date.now() > end) throw new Error('timed out waiting for ' + what); await sleep(100); }
+  }
+  const S = () => win().__ww.session;
+  window.__ready = false;
+  (async () => {
+    await until(() => win().__ww?.progression && button(/Explore/), 'the home screen');
+    const p = win().__ww.progression;
+    if (!p.state.unlocked.areas.includes('neighborhood')) p.state.unlocked.areas.push('neighborhood');
+    p.setArea('neighborhood');
+    await sleep(500);
+    button(/Explore/).click();
+    await until(() => card() || doc().getElementById('hud-job-caption'), 'the walk to start');
+    if (card()) {
+      (doc().getElementById('btn-resume') ?? button(/explore/i)).click();
+      await sleep(1200);
+      if (card()) win().__ww.player.setTouchEngaged(true);
+      await until(() => !card(), 'the walk to engage');
+    }
+    await sleep(2000);
+    window.__ready = true;
+  })().catch((e) => { document.title = 'FAILED ' + e.message; throw e; });
+
+  function stand(at, toward) {
+    const cat = S().cat;
+    win().__ww.player.perchY = 0;
+    cat.position.set(at.x, S().ground.y(at.x, at.z), at.z);
+    const dx = toward.x - at.x, dz = toward.z - at.z;
+    cat.rotation.y = Math.atan2(dx, dz) + Math.PI;
+    win().__ww.player.setViewYaw(Math.atan2(-dx, -dz));
+  }
+  async function settle(at, to, ms) {
+    const end = Date.now() + ms;
+    while (Date.now() < end) { stand(at, to); await sleep(250); }
+  }
+  window.__shot = async (name) => {
+    const m = /^(brave|stalk)-(dry|water|ground)$/.exec(name);
+    if (!m) throw new Error('unknown shot: ' + name);
+    const [, kind, look] = m;
+    if (kind === 'brave') {
+      const at = { x: 0, z: 0 }, to = { x: 20, z: 0 };
+      await settle(at, to, 3000);
+    } else {
+      const at = { x: 0, z: 0 }, to = { x: -4, z: -10 };
+      await settle(at, to, 3000);
+    }
+    return name;
+  };
+</script>
+</body>
+</html>

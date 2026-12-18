@@ -14,6 +14,8 @@
 import * as THREE from 'three';
 import { FOLDS, placePaw } from './limbs.js';
 import { stretchTail } from './taillay.js';
+import { OLD } from './oldcat.js';
+import { oldCatOn } from '../oldcatflag.js';
 
 export const NAP_EASE = Object.freeze({
   inn: 0.9, out: 0.5, // seconds into the loaf, and out of it
@@ -22,6 +24,7 @@ export const NAP_EASE = Object.freeze({
 });
 const smooth = (/** @type {number} */ x) => { const c = x <= 0 ? 0 : x >= 1 ? 1 : x; return c * c * (3 - 2 * c); };
 const win = (/** @type {number} */ p, /** @type {readonly number[]} */ w) => smooth((p - w[0]) / (w[1] - w[0]));
+const SITS = new Set(['perch', 'requestPet']);
 
 // The record's vector: body pos, rot, scale (0-8); head pos, rot (9-14); legs x4 pos, rot.x (15-30; front 15-22, hind 23-30);
 // the chest's scale, drop, aside, neckUp (31-36); the tail's rot, stretch (37-40); each tail link's rot (41-).
@@ -103,9 +106,12 @@ export function napEase(cat, state, bt, reducedMotion) {
   const nap = state === 'nap', rec = cat.userData.napRec ??= makeRec(cat, nap, bt);
   const dt = bt - rec.bt;
   rec.bt = bt;
+  const elder = cat.userData.elder === true && oldCatOn();
+  const innRate = reducedMotion ? NAP_EASE.inn : elder ? OLD.napInn : NAP_EASE.inn;
+  const outRate = reducedMotion ? NAP_EASE.out : (elder && SITS.has(state) ? OLD.napOut : NAP_EASE.out);
   if (reducedMotion) rec.p = nap ? 1 : 0;
-  else if (nap) rec.p = Math.min(1, rec.p + (dt > 0 ? dt : 0) / NAP_EASE.inn);
-  else rec.p = Math.max(0, rec.p - (dt > 0 ? dt : 0) / NAP_EASE.out);
+  else if (nap) rec.p = Math.min(1, rec.p + (dt > 0 ? dt : 0) / innRate);
+  else rec.p = Math.max(0, rec.p - (dt > 0 ? dt : 0) / outRate);
   const { cur, other, loaf, out, p } = rec;
   read(cat, cur);
   if (nap) loaf.set(cur);

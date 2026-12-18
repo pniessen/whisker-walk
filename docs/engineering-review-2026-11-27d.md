@@ -94,3 +94,7 @@ To check on the first run that meets a stale push (push two commits within a min
 Added to `package.json`. It runs fourteen files that guard what a change to one area can break in another, and no other test file is needed to see those pins:
 
 `budget`, `housebudget`, `lifebudget`, `coopbudget` (draw, triangle and couch budgets), `growpines`, `riversouth`, `moornorth` (the worst-spot ceilings for the grown strips), `silhouette`, `twolegplace`, `viewclear2` (no building, tree or prop blocks the view or the cat), `grass` (the grass tint tolerance and styles), `foundwearfit` (every outfit on every cat shape), `areacoverage` (a new place wired everywhere) and `lazybuild` (the real production build: start-up size, chunk ceilings, stages). Measured: **14 files, 696 tests, all pass, 27 s wall** at the same load. Left out on purpose: `fairgames`, `housecamera`, `folds`, `gorge` and the `fightcamworld.*` files (each 80 to 240 s and single-area), `mergeprops` (24 s), and `coopseam`.
+
+## Status 2026-12-17
+
+Every finding in this review was walked against `main` on 2026-12-17: see `docs/engineering-reviews-2026-11-27-status.md` (one table for all four reviews, with evidence lines and the five most worthwhile open findings). Most are done. The text above is the 2026-11-27 view and is not edited.

@@ -6,6 +6,7 @@ import {
   walksToGo, pickableRoles, effectiveRole, roleScale, shownName, sayId, goalId, walkStep,
 } from '../src/catrole.js';
 import { setLongDryForced } from '../src/longdryflag.js';
+import { setRoleQuestsForced } from '../src/rolequestflag.js';
 import { RANK_KEYS, rankWord } from '../src/wordset.js';
 import { phrase, hasPhrase } from '../src/clanphrases.js';
 import { ROLE_LINES, ROLE_UI, roleSay, roleGoalLine } from '../src/rolelines.js';
@@ -80,6 +81,15 @@ describe('picks and the role in force', () => {
     expect(pickableRoles({ walks: 30 })).toEqual(['medicine', 'queen', 'elder']);
     expect(pickableRoles({ walks: 30, homeGroup: true })).toEqual(['medicine', 'queen', 'deputy', 'elder']);
     expect(pickableRoles(null)).toEqual([]);
+  });
+  it('with role quests on, no role is offered by walk count: the five follow the medicine cat', () => {
+    setRoleQuestsForced(true);
+    try {
+      expect(pickableRoles(all)).toEqual([]);
+      expect(pickableRoles({ walks: 1e6, homeGroup: true, adopted: true })).toEqual([]);
+      expect(pickableRoles(null)).toEqual([]);
+    } finally { setRoleQuestsForced(null); }
+    expect(pickableRoles(all)).toEqual(['medicine', 'queen', 'deputy', 'elder', 'leader']); // flag off again: unchanged
   });
   it('effectiveRole: the worn role wins, else the earned step; junk reads as the step', () => {
     expect(effectiveRole('elder', walkStep(0))).toBe('elder');

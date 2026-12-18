@@ -50,13 +50,16 @@ import { nextUnreadable } from './savebackupring.js';
 import { SAVE_KEY, SAVE_VERSION, RETIRED_CATS } from './progcatalogue.js';
 import { asFiniteNonNeg, asStringArray, defaultState, sanitizeState, migrateV3ToV4, retireCats } from './progsanitize.js';
 import { saveIsNewer } from './saveformat.js';
+import { linkedCode } from './catkey.js';
 // ---- Save backups ---------------------------------------------------------
 // Copies of the raw save string, each kind under its own key beside the save:
 // never inside the save, so they never reach the cloud payload. At most one
 // of each kind. A wrapper { at, raw } says when; `raw` is kept byte for byte
 // (it may not even be JSON). Read back, a backup is untrusted outside data:
 // its numbers go through summarizeSaveForPreview, and a restore goes through
-// loadState like any boot.
+// loadState like any boot. `code` is the cat the copy belongs to (the cloud code
+// linked when it was kept, null when none): a restore onto another cat takes the
+// link off first (progpayload.js; review 2026-12-10, finding 2).
 export const BACKUP_KEYS = Object.freeze({
   unreadable: `${SAVE_KEY}.bak`, // a save this build could not read
   cloud: `${SAVE_KEY}.before-cloud`, // what the first Load from cloud replaced (kept until used or 30 days old)
@@ -84,7 +87,7 @@ export function readBackup(storage, kind) {
   try {
     const w = parseOrNull(storage.getItem(/** @type {Record<string, string>} */ (BACKUP_KEYS)[kind]));
     if (!isPlainObject(w) || typeof w.raw !== 'string' || !w.raw) return null;
-    return { at: asFiniteNonNeg(w.at, null), raw: w.raw };
+    return { at: asFiniteNonNeg(w.at, null), raw: w.raw, code: typeof w.code === 'string' && w.code ? w.code : null };
   } catch (err) {
     console.warn('Whisker Walk: could not read save backup', err);
     note('save', err);
@@ -92,10 +95,10 @@ export function readBackup(storage, kind) {
   }
 }
 // Never throws: a failed backup must not stop the game loading or playing.
-/** @param {SaveStorage} storage @param {string} kind @param {string} raw @returns {boolean} */
-export function writeBackup(storage, kind, raw) {
+/** @param {SaveStorage} storage @param {string} kind @param {string} raw @param {string | null} [code] the cat the copy belongs to (default: the cat linked now) @returns {boolean} */
+export function writeBackup(storage, kind, raw, code = linkedCode(storage)) {
   try {
-    storage.setItem(/** @type {Record<string, string>} */ (BACKUP_KEYS)[kind], JSON.stringify({ at: Date.now(), raw }));
+    storage.setItem(/** @type {Record<string, string>} */ (BACKUP_KEYS)[kind], JSON.stringify({ at: Date.now(), raw, code }));
     return true;
   } catch (err) {
     console.warn('Whisker Walk: could not write save backup', err);
@@ -111,7 +114,7 @@ export function removeBackup(storage, kind) {
 /** @param {SaveStorage} storage @param {string} raw @returns {void} */
 export function backUpUnreadable(storage, raw) {
   const kept = readBackup(storage, 'unreadable'), w = kept ? parseOrNull(storage.getItem(BACKUP_KEYS.unreadable)) : null, more = (isPlainObject(w) && Array.isArray(w.more) ? w.more : []).filter((/** @type {{ at?: number, raw?: string }} */ m) => isPlainObject(m) && typeof m.raw === 'string' && m.raw).map((/** @type {{ at?: number, raw?: string }} */ m) => ({ at: asFiniteNonNeg(m.at, null), raw: m.raw }));
-  const next = nextUnreadable(kept, more, raw, Date.now(), (r) => isPlainObject(parseOrNull(r)));
+  const next = nextUnreadable(kept, more, raw, Date.now(), (r) => isPlainObject(parseOrNull(r)), linkedCode(storage));
   if (next) try { storage.setItem(BACKUP_KEYS.unreadable, JSON.stringify(next)); } catch (err) { console.warn('Whisker Walk: could not write save backup', err); note('save', err); }
 }
 // The current raw save, or null (absent, or storage refused).

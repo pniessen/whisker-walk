@@ -94,25 +94,30 @@ export function createGardener({ reducedMotion = false, lite = false, hour = 12,
     const aw = J ? 0 : ph.water, ab = J ? 0 : ph.barrow, ar = J ? 0 : ph.radio;
     const here = J ? 1 : still ? 1 : Math.max(aw, ab, ar);
     let gx = SPOT.x, gz = SPOT.z, fx = 0, fz = -1, sway = 0;
-    let swept = 0;
+    let swept = 0, bend = 0, headTurn = 0;
     if (J) { gx = J.x; gz = J.z; fx = J.fx; fz = J.fz; sway = still || !J.walking ? 0 : 0.05 * Math.sin(clock * 9); } else if (!still && aw >= ab && aw >= ar) {
       swept = Math.sin(clock * 0.3);
       gx = bed.x - 0.5 + 1.1 * swept; gz = bed.z - 1.95; fz = 1; sway = 0.04 * Math.sin(clock * 3.3);
     } else if (!still && ab >= ar) {
       const s = BARROW.start + clock * BARROW.speed * mv, b = barrowAt(s);
       gx = b.x - b.fx * 1.35; gz = b.z - b.fz * 1.35; fx = b.fx; fz = b.fz; sway = 0.03 * Math.sin(clock * 4.1);
-    }
+      bend = 0.08 * Math.sin(clock * 1.2 + Math.PI / 2); // slight forward bend at peak of push cycle
+    } else if (!still && ar >= aw && ar >= ab && ar > 0) {
+      headTurn = 0.12 * Math.sin(clock * 0.8); // subtle head turn toward radio
+    } // (all these animations are gated behind !still, so reduced motion shows the same frame always)
     // the gardener: hat, face, apron, legs (four round dots stacked, the way a little round person reads from the play camera)
     const gb = (still ? 0.0 : 0.04 * Math.sin(clock * 5.7)) * (ab > 0.5 ? 1 : 0) + (J && J.walking && !still ? 0.05 * Math.abs(Math.sin(clock * 9)) : 0); // (a job's walk hops a little)
     const sit = !still && ar >= aw && ar >= ab && ar > 0 ? 0.28 : 0;
     const part = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number[]} */ rgb, /** @type {number} */ al, /** @type {number} */ sz) => { put(j++, x, y, z, INK, 0.7 * al, sz * 1.2); put(j++, x, y, z, rgb, al, sz); }; // a dark rim under each colour keeps the round figure crisp
     part(gx + sway, 0.32 - sit * 0.2, gz, LEGS, 0.97 * here, 0.9);
-    part(gx + sway, 0.98 - sit * 0.7 + gb, gz, APRON, 0.97 * here, 1.8);
-    part(gx + sway - fx * 0.02, 1.5 - sit + gb, gz - fz * 0.02, FACE, 0.97 * here, 0.72);
+    part(gx + sway, 0.98 - sit * 0.7 + gb - bend, gz, APRON, 0.97 * here, 1.8);
+    part(gx + sway - fx * 0.02 + headTurn, 1.5 - sit + gb, gz - fz * 0.02, FACE, 0.97 * here, 0.72);
     part(gx + sway, 1.95 - sit + gb, gz, HAT, J && !J.hat ? 0 : 0.97 * here, 0.95); // (hatless on a job walk until the bird gives it back)
     // ---- his can and the spray (morning only)
     const canA = aw * (still ? 0 : 1);
-    const cx = gx + 0.55, cy = 0.96 + 0.05 * Math.sin(clock * 2.0) * mv, cz = gz + 0.5;
+    const liftPhase = !still ? Math.sin(clock * 2.0 + Math.PI / 2) : 0; // 0 at start, 1 at peak, 0 at trough
+    const canLift = !still ? 0.12 * liftPhase * liftPhase : 0; // smoother lift that peaks and returns
+    const cx = gx + 0.55, cy = 0.96 + 0.05 * Math.sin(clock * 2.0) * mv + canLift, cz = gz + 0.5;
     put(j++, cx, cy, cz, COPPER, 0.97 * canA, 0.62);
     put(j++, cx + 0.3, cy + 0.1, cz + 0.22, COPPER, 0.97 * canA, 0.24);
     put(j++, cx - 0.1, cy + 0.28, cz, [0.6, 0.35, 0.2], 0.97 * canA, 0.3);
