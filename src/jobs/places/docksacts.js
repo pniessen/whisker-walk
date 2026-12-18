@@ -313,6 +313,30 @@ const keyDrop = {
   exit(f) { f.rat.dispose(); f.rings.dispose(); f.k.sparkle.hide('key-glint'); },
 };
 
+// The sardine in her mouth: show it with a glint that rides on it, so it shows from behind her.
+const _sardineAt = new THREE.Vector3();
+/** @typedef {{ k: import('../../types/jobs.js').JobKit; h: import('../../types/jobs.js').StepHandle; own: number; carried: boolean; }} SardineCarriedState */
+/** @type {import('../../types/jobs.js').StepFx<SardineCarriedState>} */
+const sardineCarried = {
+  enter(/** @type {JobKit} */ k, /** @type {JobStep} */ step, /** @type {StepHandle} */ h) {
+    return { k, h, own: 0, carried: false };
+  },
+  update(f, /** @type {number} */ dt) {
+    const { k, h } = f;
+    const it = itemOf(k, h.itemId);
+    const holding = !!h.itemId && heldNow(k, h.itemId);
+    if (it?.mesh) f.own ||= it.mesh.scale.x;
+    if (it?.mesh && holding) { // in her mouth: its own size (carryfit draws it across her face), and the glint on it
+      if (!f.carried) it.mesh.scale.setScalar(f.own);
+      it.mesh.getWorldPosition(_sardineAt);
+      k.sparkle.show('sardine-glint', { x: _sardineAt.x, y: _sardineAt.y - 0.1, z: _sardineAt.z });
+    }
+    if (holding && !f.carried) { f.carried = true; }
+    if (!holding && f.carried) { f.carried = false; k.sparkle.hide('sardine-glint'); }
+  },
+  exit(f) { f.k.sparkle.hide('sardine-glint'); },
+};
+
 // The fishmonger's tell, made unmissable: a ring spreads from him each time he lifts his chin (the moment before he turns).
 /** @typedef {{ rings: { emit(): void; update(dt: number): void; dispose(): void; }; h: import('../../types/jobs.js').StepHandle; was: boolean; }} TellState */
 /** @type {import('../../types/jobs.js').StepFx<TellState>} */
@@ -546,6 +570,7 @@ export function registerDocksActs() {
   registerStepFx('docks-alley', alley);
   registerStepFx('docks-rat-glint', ratGlint);
   registerStepFx('docks-key-drop', keyDrop);
+  registerStepFx('docks-sardine-carried', sardineCarried);
   registerStepFx('docks-barge-locked', bargeLocked);
   registerStepFx('docks-tell', tell);
   registerStepFx('docks-hush', hush);
