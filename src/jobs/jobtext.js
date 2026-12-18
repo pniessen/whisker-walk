@@ -2,6 +2,7 @@
 // (test/clanphrases.test.js) wants every phrase() call to spell its id as a literal. So each place file registers a small table of literal
 // calls, one thunk per id: registerJobText({ 'docks.job.finish': () => phrase('docks.job.finish') }), and jobText resolves a recipe's id through it.
 import { phrase } from './tools.js';
+import { note } from '../diagnostics.js';
 
 const TABLE = /** @type {Map<string, () => string>} */ (new Map());
 
@@ -10,7 +11,7 @@ const TABLE = /** @type {Map<string, () => string>} */ (new Map());
 export function loadPreviewFrame(/** @type {HTMLElement} */ hudRoot, /** @type {string | null | undefined} */ title, /** @type {boolean | undefined} */ skipHint, /** @type {boolean} */ reduced) {
   let close = /** @type {(() => void) | null} */ (null);
   let open = true;
-  void import('./previewframe.js').then((m) => { if (open) close = m.createPreviewFrame(hudRoot, title, skipHint, phrase('frame.skipHint'), reduced); });
+  void import('./previewframe.js').then((m) => { if (open) close = m.createPreviewFrame(hudRoot, title, skipHint, phrase('frame.skipHint'), reduced); }, (err) => { note('ui', err); return undefined; }); // a failed chunk: noted, the glimpse runs on without its bars
   return () => { open = false; close?.(); };
 }
 
