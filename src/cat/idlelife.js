@@ -47,6 +47,7 @@ import { airSniff, restNose } from './airsniff.js';
 import { lick, lickNote, lickSwell } from './liplick.js';
 import { pawWipe } from './pawwipe.js';
 import { SALTS as CH } from './salts.js'; // the channels' salts
+import { oldCatOn } from '../oldcatflag.js';
 
 export const IDLE = Object.freeze({
   still: 0.1,           // m/s: at or under this the cat is still (the lids' own idle test)
@@ -195,7 +196,7 @@ export function idleLife(cat, state, t, moveSpeed, reducedMotion) {
   lickNote(cat, t, rollLick);
   if (ud.idleMoved) putBack(ud, parts);
   shareEars(ud, parts);
-  if (state === 'nap') { napEars(ud, parts, ud.idleSeed ??= seedOf(cat), t, reducedMotion); return; }
+  if (state === 'nap') { napEars(ud, parts, ud.idleSeed ??= seedOf(cat), t, reducedMotion); elderLyingStretch(cat, ud, parts, ud.idleSeed ??= seedOf(cat), t, reducedMotion); return; }
   const standing = state === 'follow';
   if (!(standing || SITS.has(state)) || !(moveSpeed <= IDLE.still)) return;
   const w = smooth(1 - Math.max(0, moveSpeed) / IDLE.still); // eases in as the last step stops
@@ -249,6 +250,47 @@ function napEars(ud, parts, seed, t, reduced) {
     ear.rotation.y = (i ? b.yr : b.y) + sy - side * amount * k;
     ear.rotation.x = (i ? b.xr : b.x) + sx - N.tip * R.turn * k;
     ear.rotation.z *= 1 - N.droop * R.turn * k;
+    ud.idleMoved = true;
+  }
+}
+
+// THE ELDER'S LYING STRETCH: now and then while a napping elder is fully settled,
+// both forepaws slide slowly forward and the chin lifts, then everything goes back (3.5 s).
+// Eyes stay shut, the head tips in place only, the body never moves.
+/** @param {import('three').Object3D} cat @param {Ud} ud @param {Ud} parts @param {number} seed @param {number} t @param {boolean} reduced */
+function elderLyingStretch(cat, ud, parts, seed, t, reduced) {
+  if (!ud.elder || !oldCatOn()) return; // ?oldcat=1 only (oldcatflag.js)
+  const rec = ud.napRec;
+  if (!rec || rec.p < 1) return; // only when fully settled
+  if (reduced) return; // reduced motion: no lying stretch
+  const u = slotEvent(seed, CH.elderStretch, 24, 0.7, [3.5, 3.5], t);
+  if (u < 0) return;
+  // 0 to 1.4 s: reach out; 1.4 to 2.3 s: hold; 2.3 to 3.5 s: return
+  const dur = 3.5;
+  const reach = 1.4, hold = 2.3;
+  const q = u * dur; // seconds into the stretch
+  let paw = 0, chin = 0;
+  if (q < reach) {
+    const k = smooth(q / reach);
+    paw = 0.09 * k; // 9 cm = 0.09 m
+    chin = 0.28 * k; // 0.28 rad
+  } else if (q < hold) {
+    paw = 0.09;
+    chin = 0.28;
+  } else {
+    const k = smooth((dur - q) / (dur - hold));
+    paw = 0.09 * k;
+    chin = 0.28 * k;
+  }
+  if (paw !== 0 || chin !== 0) {
+    // Move forepaws forward and swing them
+    for (const leg of [parts.legs[0], parts.legs[1]]) {
+      leg.position.z += paw;
+      const swing = 0.2 * (paw / 0.09);
+      leg.rotation.x += swing;
+    }
+    // Tip the head in place, so its midpoint doesn't move
+    if (chin !== 0) turnHeadInPlace(cat, parts.head, chin, 0, 0);
     ud.idleMoved = true;
   }
 }

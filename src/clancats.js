@@ -120,6 +120,7 @@ function buildClanCat(member, seat, { scene, G, cx, cz, scarsFor, showNames, wan
   const wanderRng = mulberry32(((wanderBase + seedFromCode(member.id)) ^ CLAN_WANDER_SALT) >>> 0);
   const isKit = member.rank === K.kit;
   const kitSeat = isKit ? rankIndex(member.slot, member.rank) : -1;
+  const elder = member.rank === K.elder;
   return {
     id: member.id,
     name: member.name,
@@ -153,6 +154,7 @@ function buildClanCat(member, seat, { scene, G, cx, cz, scarsFor, showNames, wan
     lost: false,      // its last try for home gave up; it tries again after a leg
     lostLeg: false,
     homeTries: 0,
+    elder,            // camp elders get slowdowns and idle touches
   };
 }
 

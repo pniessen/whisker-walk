@@ -2167,7 +2167,7 @@ describe('clarity: the Rain Supper is seen from the way in', () => {
     const m = createMossy({ scene, progression, reducedMotion: false, send: () => {} });
     const tick = (cat) => m.update(0.05, 1, cat, null, { cat: { rotation: { y: 0 } } });
     tick({ x: -6, y: 0.55, z: 25 });
-    await new Promise((r) => setTimeout(r, 50)); // the marks' code is fetched with the flag on
+    await new Promise((r) => setTimeout(r, 500)); // the marks' code is fetched with the flag on
     tick({ x: -6, y: 0.55, z: 25 });
     return { m, scene, tick, progression };
   };

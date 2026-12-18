@@ -1,6 +1,8 @@
 # Split screen, S4: a camera control for each pad (`?split=1`)
 
-Builds on S1. Without `?split=1` nothing changes (start-up stays 678.3 kB gzipped; the coop chunk 20.3 kB, ceiling 25).
+Builds on S1. Without `?split=1` nothing changes (at the time start-up stayed 678.3 kB gzipped and the coop chunk was 20.3 kB, ceiling 25; today start-up is 619.3 kB and the coop chunk 24.3 kB, ceiling still 25).
+
+Checked against 64d064e10 on 2026-12-17: the mapping table, latch, dead zone and hand-over match the code; the sizes above are from `npm run build` on that commit.
 
 ## Mapping
 The control mapping follows the picture through a latch (`src/coop/padsplit.js`, pure): it becomes `split` only when the slide into the split has finished (`t >= 1`) and goes back to `shared` only when the split picture is gone, so mid-slide (either way) the previous mapping stays and nothing lurches.
@@ -13,7 +15,7 @@ The control mapping follows the picture through a latch (`src/coop/padsplit.js`,
 | Pad two L1 / R1 | turn the shared heading a quarter | cat two's own zoom step (clamped to the place's cap; not saved) |
 | Start, Select, D-pad Down, menus | unchanged | unchanged |
 
-Dead zone and frame-rate independence come from `stepPad` / `orbitDelta` (0.18 dead zone, per-second speed).
+Dead zone and frame-rate independence come from `stepPad` / `orbitDelta` (0.18 dead zone, `STICK_DEAD` in `src/gamepadinput.js`; per-second speed).
 
 ## Hand-over
 - Into split: cat two's camera starts at cat one's current zoom step; both cats keep their yaw (it was the shared heading).
