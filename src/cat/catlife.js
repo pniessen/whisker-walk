@@ -13,6 +13,7 @@ import { flankRub } from './flankrub.js';
 import { tailLife } from './taillife.js';
 import { tailTap } from './tailtap.js';
 import { askPet } from './askpet.js';
+import { pawBat } from './pawbat.js';
 import { coldLife } from './coldlife.js';
 import { sleepNod } from './sleepnod.js';
 import { kitnap } from './kitnap.js';
@@ -42,6 +43,7 @@ export function bodyLook(cat, state, t, moveSpeed, reducedMotion) {
   tailTap(cat, state, t, moveSpeed, reducedMotion); // a cat that has waited a while taps the ground with her tail tip (cat/tailtap.js)
   trotSkip(cat, state, t, moveSpeed, reducedMotion); // the bounce in the first strides toward a friend (cat/trotskip.js)
   askPet(cat, state, t, reducedMotion); // the sitting cat that asks to be petted tilts her head and lifts a paw (cat/askpet.js)
+  pawBat(cat, state, t, reducedMotion); // in a requestPet sit near a dangler, she reaches up and bats at it (cat/pawbat.js)
   coldLife(cat, state, t, moveSpeed, reducedMotion); // in Snowville's cold, a standing cat lifts a fore paw off the snow (cat/coldlife.js)
   sleepNod(cat, state, reducedMotion); // the nod before the nap, taking her head over from the tilt (cat/sleepnod.js)
   kitnap(cat, state, t, reducedMotion); // a kitten's drowsy topple: she nods, sways, then tips over asleep (cat/kitnap.js)
