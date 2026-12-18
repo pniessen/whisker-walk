@@ -86,12 +86,14 @@ export function kitTumble(cat, state, t, reducedMotion) {
   }
 
   // Apply the tumble animation
-  applyTumble(cat, el, t, ud);
+  applyTumble(cat, el, t, /** @type {KitTumbleUd} */ (ud));
 }
 
-/** @param {import('three').Object3D} cat @param {number} el @param {number} t @param {any} ud */
+/** @typedef {{ parts: { body: import('three').Object3D, head: import('three').Object3D, legs: import('three').Object3D[], tail?: import('three').Object3D }, base: { bodyY: number, bodyScale: number[], headPos: number[] } }} KitTumbleUd */
+
+/** @param {import('three').Object3D} cat @param {number} el @param {number} t @param {KitTumbleUd} ud */
 function applyTumble(cat, el, t, ud) {
-  const { body, head, legs, tail, tailPivots } = ud.parts;
+  const { body, head, legs, tail } = ud.parts;
   const base = ud.base;
   const [bsx, bsy, bsz] = base.bodyScale;
   const [hx, hy, hz] = base.headPos;
