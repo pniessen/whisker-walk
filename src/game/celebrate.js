@@ -46,6 +46,27 @@ export function cardHtml(/** @type {import('../types/gamefights.js').UnlockSkill
     </div>`;
 }
 
+// createSkillVoice(hudRoot) — creates a hidden live region for screen reader announcements of skill unlocks.
+// Exists before any skills are shown; text is replaced for each new skill.
+function createSkillVoice(/** @type {HTMLElement | null | undefined} */ hudRoot) {
+  if (!hudRoot) return { announce() {}, dispose() {} };
+  const doc = hudRoot.ownerDocument ?? document;
+  const el = doc.createElement('div');
+  el.className = 'skill-announce';
+  el.setAttribute('style', 'position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);border:0;white-space:nowrap');
+  el.setAttribute('role', 'status');
+  el.setAttribute('aria-live', 'polite');
+  el.setAttribute('aria-atomic', 'true');
+  hudRoot.appendChild(el);
+  return {
+    announce(/** @type {import('../types/gamefights.js').UnlockSkill | null | undefined} */ skill) {
+      if (!skill) return;
+      el.textContent = `${skill.name}. ${skill.effect}`;
+    },
+    dispose() { el.remove(); },
+  };
+}
+
 // createUnlockCelebration(mount) — owns the card element's whole lifetime.
 //
 // `mount` is normally document.body (walk.js passes it, the same way it
@@ -56,12 +77,13 @@ export function cardHtml(/** @type {import('../types/gamefights.js').UnlockSkill
 // and Big Swat at 40 cannot, but Spring Paws at 10 vantage perches and a
 // future 10-something can), so show() QUEUES rather than clobbering: cards
 // play one after another instead of the second replacing the first mid-read.
-export function createUnlockCelebration(/** @type {HTMLElement} */ mount, { setTimer = setTimeout, clearTimer = clearTimeout, held = () => false } = /** @type {any} */ ({})) {
+export function createUnlockCelebration(/** @type {HTMLElement} */ mount, { setTimer = setTimeout, clearTimer = clearTimeout, held = () => false, hudRoot = null } = /** @type {any} */ ({})) {
   const queue = /** @type {import('../types/gamefights.js').UnlockSkill[]} */ ([]);
   let el = /** @type {HTMLElement | null} */ (null);
   let timers = /** @type {ReturnType<typeof setTimeout>[]} */ ([]);
   let showing = false;
   let waiting = false;
+  const voice = createSkillVoice(/** @type {HTMLElement | null | undefined} */ (hudRoot));
 
   function clearTimers() {
     for (const t of timers) clearTimer(t);
@@ -93,6 +115,7 @@ export function createUnlockCelebration(/** @type {HTMLElement} */ mount, { setT
     el.className = 'skill-unlock';
     el.innerHTML = cardHtml(skill);
     mount.appendChild(el);
+    voice.announce(skill);
     timers.push(setTimer(() => el && el.classList.add('fade'), HOLD_MS));
     timers.push(setTimer(() => {
       if (el) el.remove();
@@ -115,6 +138,7 @@ export function createUnlockCelebration(/** @type {HTMLElement} */ mount, { setT
     dispose() {
       queue.length = 0;
       teardown();
+      voice.dispose();
     },
     // test seams
     get pending() { return queue.length + (showing ? 1 : 0); },

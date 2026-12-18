@@ -373,7 +373,6 @@ const { KINDS } = await import('../src/jobs/kinds.js');
 const { leadMover } = await import('../src/jobs/movers.js');
 const { ERRAND_SPOTS } = await import('../src/errands/spots.js');
 const { JOB_PLACES, JOBS_KEY } = await import('../src/jobs/jobflag.js');
-const { LINES } = await import('../src/jobs/jobwords.js');
 const { phrase } = await import('../src/clanphrases.js');
 await loadPlace('savanna');
 
@@ -423,8 +422,8 @@ describe('Sunset Savanna: the jobs', () => {
     for (const s of H.CALF_SPOTS) { expect(P.trailDistance(s.x, s.z)).toBeGreaterThan(6); expect(s.x).toBeGreaterThan(40); }
   });
 
-  it('says its premise, finish and name in words (from its own lazy chunk, so the jobs core does not grow)', () => {
-    for (const k of ['count', 'calf']) for (const key of [`savanna.job.${k}.premise`, `savanna.job.${k}.finish`, `job.name.savanna.${k}`]) { expect(phrase(key), key).not.toBe(key); expect(Object.hasOwn(LINES, key), key).toBe(false); }
+  it('says its premise, finish and name in words (from its own rows file, savannajobs.js, so the shared chunks do not grow)', () => {
+    for (const k of ['count', 'calf']) for (const key of [`savanna.job.${k}.premise`, `savanna.job.${k}.finish`, `job.name.savanna.${k}`]) { expect(phrase(key), key).not.toBe(key); }
   });
 
   it('count: finishes after the foot of the rock, the top, and three seconds up there; the first rock is not the top', () => {

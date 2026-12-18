@@ -1,12 +1,12 @@
 // =============================================================================
-// PLACE JOBS, SUNSET SAVANNA: THE TWO JOBS (lazy jobs chunk only). Plain recipe data, no words but the premise and the finish.
+// PLACE JOBS, SUNSET SAVANNA: THE TWO JOBS (lazy jobs chunk only). Plain recipe data, no words but the premise and the finish (their lines are in savannajobs.js, with the job set rows).
 //   savanna-count  Count the herd from the lookout   listen (a twinkle on the lookout rock), reach (hop up the three rocks), listen (sit and watch: a twinkle over each herd's leader)
 //   savanna-calf   The calf that strayed             listen (it bleats alone on the east plain), lead (it follows a calm cat to the herd, never into the water), listen (the herd lows)
 // Where things are: savannadata.js. What they look and sound like: savannaacts.js. Every step is found from where the last one ended by SIGHT: the calf is the cue (it calls, rings of light
 // spread from it), the lookout rock carries a column of light, and a sound is only an extra. The third job of the slice, the butterfly in the tall grass, is the stalk errand (errands/spots.js).
 // =============================================================================
 import { registerJobText } from '../jobtext.js';
-import { sayPhrase } from '../tools.js';
+import { phrase } from '../tools.js';
 import { registerSavannaActs } from './savannaacts.js';
 import { calfWet } from '../../world/savannaherd.js';
 import {
@@ -14,22 +14,11 @@ import {
 } from './savannadata.js';
 /** @typedef {import('../../types/jobs.js').XZ} XZ */
 
-// The words live in this lazy chunk (sayPhrase puts a line in the phrase table), not in jobwords.js, so the jobs core does not grow (its download has a ceiling). No clan or series word.
-const WORDS = {
-  'savanna.job.count.premise': 'Three herds are out on the plain. Climb the tall rock and watch them from the top.',
-  'savanna.job.count.finish': 'You saw them all: the wildebeest, the zebras and the gazelles!',
-  'savanna.job.calf.premise': 'A young wildebeest has strayed from its herd, and it is calling.',
-  'savanna.job.calf.finish': 'The calf is home, and the whole herd lows for joy.',
-  'job.name.savanna.count': 'the herds from the tall rock',
-  'job.name.savanna.calf': 'the calf that strayed',
-};
-const say = (/** @type {keyof typeof WORDS} */ id) => () => sayPhrase(id, WORDS[id]);
-for (const id of /** @type {(keyof typeof WORDS)[]} */ (Object.keys(WORDS))) sayPhrase(id, WORDS[id]); // in the phrase table as the chunk loads (the job set's names are read by the welcome card)
 registerJobText({
-  'savanna.job.count.premise': say('savanna.job.count.premise'),
-  'savanna.job.count.finish': say('savanna.job.count.finish'),
-  'savanna.job.calf.premise': say('savanna.job.calf.premise'),
-  'savanna.job.calf.finish': say('savanna.job.calf.finish'),
+  'savanna.job.count.premise': () => phrase('savanna.job.count.premise'),
+  'savanna.job.count.finish': () => phrase('savanna.job.count.finish'),
+  'savanna.job.calf.premise': () => phrase('savanna.job.calf.premise'),
+  'savanna.job.calf.finish': () => phrase('savanna.job.calf.finish'),
 });
 registerSavannaActs();
 

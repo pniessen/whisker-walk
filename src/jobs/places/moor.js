@@ -5,7 +5,7 @@
 //   moor-apprentice  A young cat is lost on the heath   listen, listen (a GaleClan warrior leads the long way round the rivers), reach (High Tor), wade (the far bank), lead (home over the log bridge)
 // Where things are: moordata.js. What they look like: mooracts.js. Every step is found from where the last one ended by a CHARACTER: the warrior calls, trots off and waits, looking back; from the
 // top of the tor the lost young cat is seen calling across the river; the warrior stands calling at home. The cat is led over the log, never through the water. A sound is only an extra.
-// The premise names the young cat's rank through the word set in use (jobwords.js), the finish says "home": both read the same in every word set. No new static geometry; the clan's own cats are
+// The premise names the young cat's rank through the word set in use (moorjobs.js), the finish says "home": both read the same in every word set. No new static geometry; the clan's own cats are
 // left alone; the job ends just outside the camp disc, where the border patrol never turns a cat out.
 // =============================================================================
 import { registerJobText } from '../jobtext.js';
