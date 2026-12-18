@@ -186,6 +186,7 @@ export const JOB_CARD_TEXT = Object.freeze({
   gorge: { title: 'The Gorge', lines: ['High ledges and deep caves, with troubles to notice.'] },
   roofs: { title: 'The Rooftops', lines: ['Chimneys and rooftops high above the town, with troubles to notice.'] },
   savanna: { title: 'The Sunset Savanna', lines: ['Golden grass, a watering hole and herds on the move, with troubles to notice.'] },
+  granite: { title: 'Granite Valley', lines: ['A great wall, a waterfall and a campsite with a big bear and three pikas, with troubles to notice.'] },
 });
 
 // The job line: one per stat the promoted job trains. {name} is her cat's name, {job} the job's short name (jobwords.js job.name.*).
