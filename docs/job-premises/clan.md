@@ -15,6 +15,8 @@ Status (checked 2026-12-17; the text below is the 2026-12-03 draft and is unchan
 
 Built 8, not built 0, superseded 0.
 
+> Also see [the review](../reviews/2026-12-17-job-premises-clan-fair-doc.md) (main, 2026-12-17): coordinates and line numbers in the 2026-12-03 draft are partly stale.
+
 Status: premises for the owner to OK or change **before** anything is built (`job-sets-and-errands-design.md` §6). Each place gets a second and third job (it has one now), so its set reaches 3.
 
 How to read this:

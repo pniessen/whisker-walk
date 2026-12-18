@@ -33,9 +33,9 @@ export function flagCloth() {
 export const flagWave = (d, t) => Math.sin(d * 3.2 - t * 2.6) * 0.13 * Math.min(1, d / 0.6);
 
 // (reef.js passes `THREE` in, so this stage chunk imports nothing of three's: see reefwreckparts.js.)
-// createReefWreckLife({ scene, THREE, reducedMotion, tier, say }) -> { update(dt, t, catPos), dispose(), spottable, flag }
-export function createReefWreckLife({ scene, THREE, reducedMotion = false, tier = /** @type {{ name?: string, rung?: number } | null} */ (null), say = /** @type {((line: string) => void) | null} */ (null), progression = null, log = null, audio = null, sendEvent = null }) {
-  const hunt = createReefHuntLife({ scene, THREE, progression, log, audio, say, send: sendEvent }); // the torn map, the clues and the Captain's Chest (R17)
+// createReefWreckLife({ scene, THREE, reducedMotion, tier, say, huntCues }) -> { update(dt, t, catPos), dispose(), spottable, flag }   (huntCues: the hunt's marks, from reef.js)
+export function createReefWreckLife({ scene, THREE, reducedMotion = false, tier = /** @type {{ name?: string, rung?: number } | null} */ (null), say = /** @type {((line: string) => void) | null} */ (null), progression = null, log = null, audio = null, sendEvent = null, huntCues = /** @type {{ takes?: import('../cues.js').TakeMarks | null, goalMark?: import('../cuegoal.js').GoalDoor | null } | null} */ (null) }) {
+  const hunt = createReefHuntLife({ scene, THREE, progression, log, audio, say, send: sendEvent, takes: huntCues?.takes ?? null, goalMark: huntCues?.goalMark ?? null }); // the torn map, the clues and the Captain's Chest (R17)
   const chest = createReefChestLife({ scene, THREE, progression, log, audio, say, reducedMotion }); // the Treasure Chest on the Sandy Flats you can open (offered through the Reef's prompt arbiter)
   const { rest, col, count } = flagCloth();
   const pos = new Float32Array(count * 3);

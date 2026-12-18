@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Cold paw: before and after</title>
+<!-- The built cold paw (src/cat/coldlife.js): the real buildCat() posed by the real animateCat() with the cat's life installed, as the game
+     does it. Top row of each pair: coldShare 0 (today). Bottom row: coldShare 1. Six frames across one lift, side and three-quarter.
+     URL params: breed=tabby  hat=beanie. -->
+<style>
+  html, body { margin: 0; background: #c9d8ea; font: 12px/1.3 system-ui, sans-serif; color: #222; overflow: hidden; }
+  canvas { position: fixed; left: 0; top: 0; }
+</style>
+</head>
+<body>
+<script type="module">
+  import * as THREE from 'three';
+  import { buildCat } from '/src/cat/model.js';
+  import { animateCat } from '/src/cat/animator.js';
+  import { installCatLife } from '/src/cat/catlife.js';
+  import { sneezing } from '/src/cat/idlelife.js';
+  import { COLD_PAW, coldPawAt } from '/src/cat/coldlife.js';
+
+  installCatLife();
+  const params = new URLSearchParams(location.search);
+  const breed = params.get('breed') || 'tabby';
+  const hat = params.get('hat');
+  const SEED = 7;
+  let T0 = 0;
+  for (let t = 10; !T0; t += 0.01) {
+    const q = coldPawAt(SEED, t, 1);
+    if (q >= 0 && q < 0.02 && ![0, 0.9, 1.8].some((d) => sneezing(SEED, t + d))) T0 = t - q;
+  }
+  const KEYS = [0, 0.15, 0.35, 0.9, 1.6, COLD_PAW.dur];
+  const CW = 200, CH = 193, HEAD = 28, LEFT = 80, W = 1280, H = 800;
+  const rows = [['side', 0], ['side', 1], ['three', 0], ['three', 1]];
+  const gl = document.createElement('canvas'), ov = document.createElement('canvas');
+  document.body.append(gl, ov);
+  gl.width = ov.width = W; gl.height = ov.height = H;
+  const renderer = new THREE.WebGLRenderer({ canvas: gl, antialias: true, preserveDrawingBuffer: true });
+  renderer.setPixelRatio(1); renderer.setSize(W, H, false); renderer.setScissorTest(true);
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0xc9d8ea);
+  scene.add(new THREE.HemisphereLight(0xeaf2ff, 0x9fb4cc, 1.15));
+  const sun = new THREE.DirectionalLight(0xfff2dc, 1.5); sun.position.set(2, 4, -3); scene.add(sun);
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(30, 30), new THREE.MeshBasicMaterial({ color: 0xf4f8fd }));
+  ground.rotation.x = -Math.PI / 2; scene.add(ground);
+  const camera = new THREE.PerspectiveCamera(26, CW / CH, 0.05, 50);
+  const DIRS = { side: [-1, 0.08, 0], three: [-0.65, 0.28, -0.75] };
+
+  // a fresh cat each cell, stepped from 4 s before the lift to the key frame, her own walk standing still
+  function posed(share, q) {
+    const cat = buildCat(breed, { head: hat });
+    cat.userData.idleSeed = SEED;
+    cat.userData.walkOf = () => ({ started: true });
+    cat.userData.coldShare = share;
+    for (let f = -240; f / 60 < q; f++) animateCat(cat, 'follow', T0 + f / 60, 0, false);
+    animateCat(cat, 'follow', T0 + q + 1e-4, 0, false);
+    return cat;
+  }
+
+  const ctx = ov.getContext('2d');
+  renderer.setViewport(0, 0, W, H); renderer.setScissor(0, 0, W, H);
+  renderer.setClearColor(0xc9d8ea); renderer.clear();
+  rows.forEach(([view, share], ri) => {
+    const yTop = HEAD + ri * CH;
+    KEYS.forEach((q, f) => {
+      const cat = posed(share, q); scene.add(cat);
+      const target = new THREE.Vector3(0, 0.45 * cat.scale.y, -0.1);
+      camera.position.copy(target).addScaledVector(new THREE.Vector3(...DIRS[view]).normalize(), 2.7 * Math.max(0.9, cat.scale.y));
+      camera.lookAt(target);
+      const x = LEFT + f * CW, y = H - yTop - CH;
+      renderer.setViewport(x, y, CW, CH); renderer.setScissor(x, y, CW, CH);
+      renderer.render(scene, camera);
+      scene.remove(cat);
+      ctx.fillStyle = '#223'; ctx.font = '11px system-ui';
+      ctx.fillText(`${f + 1}  ${q.toFixed(2)} s`, x + 4, yTop + 13);
+    });
+    ctx.fillStyle = '#222'; ctx.font = 'bold 12px system-ui';
+    ctx.fillText(share ? 'cold 1' : 'cold 0', 6, yTop + CH / 2 - 8);
+    ctx.font = '11px system-ui'; ctx.fillText(share ? '(after)' : '(today)', 6, yTop + CH / 2 + 6); ctx.fillText(view, 6, yTop + CH / 2 + 22);
+    ctx.fillRect(0, yTop, W, ri === 2 ? 3 : 1);
+  });
+  ctx.fillStyle = '#111'; ctx.font = 'bold 14px system-ui';
+  ctx.fillText(`Cold paw, one lift (${COLD_PAW.dur} s): ${breed}${hat ? ', wearing a ' + hat : ''}`, 6, 18);
+  window.__ready = true;
+</script>
+</body>
+</html>

@@ -25,8 +25,14 @@ verify-*.html
 !verify-park.html
 # Venice's beauty passes take their before and after pictures from the same spots (tools/verify/venice-beauty-shot.mjs drives it).
 !verify-venice-beauty.html
+# Granite Valley slice 1's pictures (tools/verify/granite-layout-shot.mjs drives it).
+!verify-granite-layout.html
 !verify-docks.html
 !verify-seaside.html
+# Dune Oasis slice 1's pictures (tools/verify/dunes-layout-shot.mjs drives it).
+!verify-dunes-layout.html
+# Dune Oasis slice 2 (the slide): its pictures (tools/verify/dunes-slide-shot.mjs drives it).
+!verify-dunes-slide.html
 !verify-neighborhood.html
 # These three import the stage/controller/rig too: the dressing room's sign-off record and the source of the place pictures.
 !verify-dressingroom-mockup.html
@@ -103,3 +109,5 @@ whisker-walk-backups/
 tools/verify/music-demo/
 coverage/
 coverage-dup/
+playtest-out/
+!verify-savanna.html

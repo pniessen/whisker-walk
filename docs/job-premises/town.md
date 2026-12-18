@@ -1,3 +1,5 @@
+> **Status (2026-12-17):** all eight premises are built (`neighborhood-glasses`, `neighborhood-gate`, `park-feathers`, `park-butterfly`, `seaside-lunch`, `seaside-ball`, `house-robin`, `house-cheese`), none is unbuilt; coordinates and stats below are the draft's. See [the review](../reviews/2026-12-17-job-premises-town-doc.md).
+
 # New job premises: the town (Neighborhood, Park, Seaside, Old House)
 
 Status (checked 2026-12-17; the text below is the 2026-12-03 draft and is unchanged, so "nothing is built" in it is out of date). Verify any row with `grep -n "id: '<job>'" -r src/jobs/places`.
