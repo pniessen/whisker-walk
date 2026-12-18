@@ -23,7 +23,7 @@ export const CHICK_PATH = Object.freeze([
 ]);
 export const CHICK_END = CHICK_PATH[CHICK_PATH.length - 1];
 export const CHICK_SPEED = 1.9;
-export const CHICK_SCALE = 1.4; // times the item's own mesh (itemmeshes.js parrotchick: about 0.45 m): the chick that hops is the chick she picks up, a little bigger so it reads across the grove
+export const CHICK_SCALE = 1.75; // times the item's own mesh (itemmeshes.js parrotchick: about 0.45 m): the chick that hops is the chick she picks up, larger so it reads from the way in
 export const HOP_LEN = 0.5; // m of ground per hop
 export const LISTEN_WHERE = Object.freeze({ x: -19.5, z: 5.5, r: 4.5 }); // in the grove's east side, the chick within 5 m
 export const FOLLOW_WHERE = Object.freeze({ x: CHICK_END.x, z: CHICK_END.z, r: 2.2 });
