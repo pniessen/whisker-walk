@@ -1,5 +1,5 @@
-// The loading screen's chooser: the Settings choice kept in ww.splash's style field, ?splash= forcing one, nothing chosen = today's
-// splash, and 3-D falling back to the drawn cat for a launch (too slow, no WebGL, an error) without touching the choice.
+// The loading screen's chooser: the Settings choice kept in ww.splash's style field, ?splash= forcing one, nothing chosen = 3-D default
+// (falling back to Drawn if too slow, no WebGL, or an error), and ?splash=off or ?splash=plain falls back to today's splash without storing.
 import { describe, it, expect, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
@@ -15,10 +15,10 @@ const store = (seed = {}) => {
 const rec = (style) => store({ [SPLASH_KEY]: JSON.stringify({ next: 2, style }) });
 
 describe('the stored choice', () => {
-  it('nothing chosen reads as null (today\'s splash) and the Settings row has neither picked', () => {
+  it('nothing chosen reads as null in the record (not shown in Settings), but wantedStyle defaults to 3d (the new default)', () => {
     const r = readSplash(store());
     expect(r.style).toBeNull();
-    expect(wantedStyle(null, r)).toBeNull();
+    expect(wantedStyle(null, r)).toBe('3d');
     expect(shownStyle(r)).toBe('');
     expect(shownStyle(readSplash(rec('3d')))).toBe('3d');
   });
@@ -27,11 +27,13 @@ describe('the stored choice', () => {
     expect(readSplash(rec('flat')).style).toBe('flat');
     expect(readSplash(rec('hologram')).style).toBeNull();
   });
-  it('?splash= forces one for the page load, over the choice; any other value is ignored', () => {
+  it('?splash=flat|3d forces one for the page load, over the choice; ?splash=off|plain gives today\'s splash; unknown values use the default', () => {
     expect(wantedStyle('flat', readSplash(rec('3d')))).toBe('flat');
     expect(wantedStyle('3d', readSplash(store()))).toBe('3d');
+    expect(wantedStyle('off', readSplash(rec('3d')))).toBeNull();
+    expect(wantedStyle('plain', readSplash(store()))).toBeNull();
     expect(wantedStyle('nope', readSplash(rec('3d')))).toBe('3d');
-    expect(wantedStyle('nope', readSplash(store()))).toBeNull();
+    expect(wantedStyle('nope', readSplash(store()))).toBe('3d');
   });
   it('chooseSplash keeps only the two real styles, and keeps the rotation and coat', () => {
     const s = rec(null);
@@ -74,9 +76,14 @@ describe('the Settings row', () => {
 describe('boot: which show runs', () => {
   const win = (search, extra = {}) => ({ location: { search }, setTimeout: (f) => { f(); return 1; }, ...extra });
   const none = () => new Promise(() => {});
-  it('nothing chosen and no switch: nothing loads, the old splash is left alone', () => {
+  it('nothing chosen and no switch: 3-D loads by default (unless ?splash=off)', () => {
     const load = vi.fn(none); const load3d = vi.fn(none); const add = vi.fn();
-    expect(bootSplash({ win: win(''), doc: { getElementById: () => ({ classList: { add } }) }, storage: store(), load, load3d })).toBeUndefined();
+    const p = bootSplash({ win: win(''), doc: { getElementById: () => ({ classList: { add } }) }, storage: store(), load, load3d });
+    expect(p).not.toBeUndefined(); expect(load3d).toHaveBeenCalledTimes(1); expect(load).not.toHaveBeenCalled();
+  });
+  it('?splash=off: nothing loads, the old splash is left alone', () => {
+    const load = vi.fn(none); const load3d = vi.fn(none); const add = vi.fn();
+    expect(bootSplash({ win: win('?splash=off'), doc: { getElementById: () => ({ classList: { add } }) }, storage: store(), load, load3d })).toBeUndefined();
     expect(load).not.toHaveBeenCalled(); expect(load3d).not.toHaveBeenCalled(); expect(add).not.toHaveBeenCalled();
   });
   it('the Settings choice picks the renderer', () => {
@@ -242,23 +249,25 @@ describe('index.html boot script knows the chosen style', () => {
     vm.runInNewContext(script, { window: win, location: win.location, localStorage: ls, document: { getElementById: () => ({ classList: { add() {} }, style: {} }) }, setTimeout: (f, ms) => { timers.push(ms); return 1; }, requestAnimationFrame() {}, Event: class {} });
     return { win, timers };
   }
-  it('today\'s splash with no switch and nothing chosen', () => {
-    expect(run('', null).win.__splashHide).toBeUndefined();
-    expect(run('', JSON.stringify({ next: 1, style: null })).win.__splashHide).toBeUndefined();
-    expect(run('', 'not json').win.__splashHide).toBeUndefined();
+  it('3-D splash with no switch and nothing chosen; ?splash=off gives today\'s splash', () => {
+    expect(typeof run('', null).win.__splashHide).toBe('function');
+    expect(typeof run('', JSON.stringify({ next: 1, style: null })).win.__splashHide).toBe('function');
+    expect(run('?splash=off', null).win.__splashHide).toBeUndefined();
+    expect(run('?splash=plain', JSON.stringify({ next: 1, style: null })).win.__splashHide).toBeUndefined();
+    expect(typeof run('', 'not json').win.__splashHide).toBe('function');
   });
-  it('hands the hide to the show for ?splash=3d and for either stored choice', () => {
+  it('hands the hide to the show for the 3-D default, ?splash=3d, ?splash=flat, or either stored choice', () => {
+    expect(typeof run('', null).win.__splashHide).toBe('function');
     expect(typeof run('?splash=3d', null).win.__splashHide).toBe('function');
     expect(typeof run('', JSON.stringify({ style: '3d' })).win.__splashHide).toBe('function');
     const r = run('', JSON.stringify({ style: 'flat' }));
     expect(typeof r.win.__splashHide).toBe('function');
     expect(r.timers).toContain(12000); expect(r.timers).not.toContain(4000);
   });
-  it('the inline script and the store agree on what counts as chosen', () => {
+  it('the inline script and the store agree: a splash always runs (default is 3D when nothing chosen)', () => {
     for (const style of ['flat', '3d', 'x', null, 3]) {
       const stored = JSON.stringify({ next: 1, style });
-      const chosen = readSplash({ getItem: () => stored }).style !== null;
-      expect(typeof run('', stored).win.__splashHide === 'function').toBe(chosen);
+      expect(typeof run('', stored).win.__splashHide === 'function').toBe(true);
     }
   });
   it('writeSplash keeps a chosen style across the game rewriting the coat', () => {
