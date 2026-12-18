@@ -1,5 +1,7 @@
 # Clan territory job premises: River, Moor, Pines, Gorge (8 new jobs)
 
+> **Status (2026-12-17): all 8 built** (the ids below exist in `src/jobs/jobset.js` and `src/jobs/places/`). Coordinates and line numbers in this draft are partly stale; see [the review](../reviews/2026-12-17-job-premises-clan-fair-doc.md).
+
 Status: premises for the owner to OK or change **before** anything is built (`job-sets-and-errands-design.md` §6). Each place gets a second and third job (it has one now), so its set reaches 3.
 
 How to read this:
