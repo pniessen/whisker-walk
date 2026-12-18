@@ -48,6 +48,8 @@ export const GAIT = Object.freeze({
   track: Object.freeze([0.1, 0.1, 0.08, 0.08]),
   gap: 0.25, settle: 0.18,
   duty: Object.freeze([0.65, 0.5]), leg: 0.35, ampMin: 0.2, ampRate: 0.32, ampMax: 0.6, minSpeed: 0.2,
+  // kitten: shorter legs, higher bob, different track (splay)
+  kitLeg: 0.175, kitTrotBob: 0.04, kitTrack: Object.freeze([-0.11, -0.11, -0.14, -0.14]),
 });
 
 // walkGait's phases (animator.js GAIT_PHASE), FL FR BL BR: the walk's lateral sequence
@@ -62,14 +64,27 @@ export function trotShare(speed) {
 }
 
 // The planted-paw stride at a ground speed (m/s): swing amplitude (rad), frequency (rad/s), share of the stride on the ground.
+// For a kitten, pass the cat as the first parameter; for paw prints, pass undefined or null.
 const _stride = { amp: 0, duty: 0, freq: 0 };
-/** @param {number} speed @returns {{ amp: number, duty: number, freq: number }} one reused object, valid until the next call: read it at once, never keep it */
-export function strideFor(speed) {
-  const duty = GAIT.duty[0] + (GAIT.duty[1] - GAIT.duty[0]) * trotShare(speed);
-  const amp = Math.min(GAIT.ampMax, GAIT.ampMin + speed * GAIT.ampRate);
+/** @param {import('three').Object3D | number | undefined} catOrSpeed @param {number} [speed] @returns {{ amp: number, duty: number, freq: number }} one reused object, valid until the next call: read it at once, never keep it */
+export function strideFor(catOrSpeed, speed) {
+  // Support both old and new calling conventions
+  let s;
+  let leg = /** @type {number} */ (GAIT.leg);
+  if (typeof catOrSpeed === 'number') {
+    s = catOrSpeed;
+  } else if (catOrSpeed && typeof catOrSpeed === 'object' && catOrSpeed.userData?.kitten) {
+    s = speed ?? 0;
+    leg = /** @type {number} */ (GAIT.kitLeg);
+  } else {
+    s = speed ?? 0;
+  }
+  const duty = GAIT.duty[0] + (GAIT.duty[1] - GAIT.duty[0]) * trotShare(s);
+  // For kittens, use the same amplitude as adults (the leg length alone roughly doubles frequency)
+  const amp = Math.min(GAIT.ampMax, GAIT.ampMin + s * GAIT.ampRate);
   _stride.amp = amp;
   _stride.duty = duty;
-  _stride.freq = (Math.PI * duty * Math.max(speed, GAIT.minSpeed)) / (GAIT.leg * Math.sin(amp));
+  _stride.freq = (Math.PI * duty * Math.max(s, GAIT.minSpeed)) / (leg * Math.sin(amp));
   return _stride;
 }
 
@@ -85,10 +100,12 @@ function legPose(c, duty, out) {
 const _pose = [0, 0];
 
 // The back's height over its standing height at stride phase `ph` (radians, FL's).
-/** @param {number} ph @param {number} trot */
-export function gaitBob(ph, trot) {
+// Optional cat parameter for kitten bob boost.
+/** @param {number} ph @param {number} trot @param {import('three').Object3D} [cat] */
+export function gaitBob(ph, trot, cat) {
   const s = Math.abs(Math.sin(ph));
-  return (1 - trot) * GAIT.walkBob * (1 - s) + trot * GAIT.trotBob * s;
+  const trotBob = cat?.userData?.kitten ? GAIT.kitTrotBob : GAIT.trotBob;
+  return (1 - trot) * GAIT.walkBob * (1 - s) + trot * trotBob * s;
 }
 
 // The legs, swung on the running clock at the planted-paw stride for `speed`
@@ -96,20 +113,21 @@ export function gaitBob(ph, trot) {
 // later, and leaned in. Returns the stride's phase (FL's, radians).
 /** @param {import('three').Object3D} cat @param {number} t @param {number} speed @param {number} trot */
 export function walkTrot(cat, t, speed, trot) {
-  const { amp, duty, freq } = strideFor(speed);
+  const { amp, duty, freq } = strideFor(cat, speed);
   const legs = cat.userData.parts.legs;
   const g = (cat.userData.gaitClock ??= { t: NaN, ph: 0, last: [0, 0, 0, 0] });
   const dt = t - g.t;
   if (dt !== 0) g.ph = dt > 0 && dt < GAIT.gap ? g.ph + freq * dt : t * freq;
   g.t = t;
   const lag = trot * Math.PI * 0.5;
+  const track = cat.userData.kitten ? GAIT.kitTrack : GAIT.track;
   for (let i = 0; i < 4; i++) {
     const leg = legs[i], ud = leg.userData;
     legPose(g.ph + WALK_PHASE[i] + (i > 1 ? lag : 0), duty, _pose);
     ud.gaitAmp = amp;
     ud.gait = _pose[1];
     leg.rotation.x = g.last[i] = Math.asin(_pose[0] * Math.sin(amp));
-    leg.rotation.z = (ud.hipX < 0 ? 1 : -1) * GAIT.track[i];
+    leg.rotation.z = (ud.hipX < 0 ? 1 : -1) * track[i];
   }
   return g.ph;
 }
