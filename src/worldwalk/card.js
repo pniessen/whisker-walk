@@ -15,6 +15,11 @@ import './card.css';
 
 addPhrases(CARD_LINES);
 
+// Every place's job rows (placeStatus counts them for the flags' "done" mark) come in a lazy file of their own, so a new place adds nothing here:
+// the map (index.js) takes this chunk as ready, and draws the flags, once they are in (a fetch that fails leaves the counts at zero, as no jobs).
+// (a promise, not a top-level await: the bundler pulls a chunk with one into start-up)
+export const rowsReady = import('../jobs/allrows.js').then((m) => m.loadAllRows(), () => {});
+
 // The flags' manners (names.js: her cat in view, a phone's names) are a lazy chunk of their own, asked for from here because
 // the map's own chunk is at its ceiling and this one is not. Until it arrives the flags stay plain; then they are laid again.
 let manners = /** @type {typeof import('./names.js') | null} */ (null);

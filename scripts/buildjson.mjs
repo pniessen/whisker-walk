@@ -168,6 +168,9 @@ export const STAGED_AREAS = Object.freeze([
   { id: 'hollow', label: 'hollow stages ', stageCeiling: 65, totalCeiling: 150, stages: [
     ['hollowb', 'b', ['src/world/hollowstageb.js']], // the orchard, the pumpkin patch, the scarecrow and the burrow (the landing holds the ground, the paths and the tree ring)
   ] },
+  { id: 'savanna', label: 'savanna stages', stageCeiling: 65, totalCeiling: 150, stages: [
+    ['savannab', 'b', ['src/world/savannastageb.js']], // the herds: three species in three levels of detail, the drinkers, the butterflies (the landing holds the ground, the hole, the kopje and the trail)
+  ] },
   { id: 'lakefen', label: 'lakefen stages', stageCeiling: 65, totalCeiling: 150, stages: [
     ['lakefenb', 'b', ['src/world/lakefenstageb.js']], // the camp, the canoe and the fen's things (the landing holds the ground, the water, the paths, the jetty and the trees)
   ] },
@@ -179,6 +182,10 @@ export const STAGED_AREAS = Object.freeze([
   ] },
   { id: 'bonebrook', label: 'bonebrook stages', stageCeiling: 65, totalCeiling: 150, stages: [
     ['bonebrookb', 'b', ['src/world/bonebrookstageb.js']], // the drawn pieces: out of the landing
+  ] },
+  { id: 'granite', label: 'granite stages', stageCeiling: 65, totalCeiling: 150, stages: [
+    ['graniteb', 'b', ['src/world/granitestageb.js']], // the drawn pieces: out of the landing
+    ['granitelife', 'life', ['src/world/granitestagelife.js']], // the life (slice 2): the cast, the gags, the float
   ] },
 ]);
 /** A staged place's stage entry modules, { [stage name]: [files] }, in the shape areaDownloads and lazyProblems take. */

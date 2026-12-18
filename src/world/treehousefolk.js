@@ -63,7 +63,7 @@ export function createFolk(/** @type {FolkHost} */ h) {
     if (present < 0.02) { for (let i = 0; i < 5; i++) none(i0 + i); pG(0, 0, -200, 0, 0, 0, 0, 0); for (let i = 0; i < L.steam + L.scent; i++) pS(L.iSteam + i, 0, -200, 0, 0, 0, 0, 0); return; }
     const u = still ? 0.4 : fr(t / BAKE); const lean = still ? 0 : sm(u / 0.06) * (1 - sm((u - 0.3) / 0.06)); const door = still ? 0.5 : sm(u / 0.05) * (1 - sm((u - 0.3) / 0.08));
     const bx = B.x - 0.45 * lean; const by = B.y; const bz = B.z - 0.25 * lean; const w = still ? 0 : waveAt(0, t, dist(cat, B.x, B.z));
-    if (present >= 0.5) V.set(0, bx, by, bz, Math.PI + 0.55 * lean, flap(w, t), 0.18 * lean); // the baker, in a blue coat and a cream apron, turning to the oven
+    if (present >= 0.5) V.set(0, bx, by, bz, Math.PI + 0.55 * lean, flap(w, t), 0.18 * lean, 0.2 * w); // the baker, in a blue coat and a cream apron, turning to the oven, head tilts when waving
     const hold = still ? 1 : sm((u - 0.2) / 0.08) * (1 - sm((u - 0.78) / 0.08)); // the tray: from the oven's mouth to her hands, then away
     const trX = O.x + (bx - 0.34 - O.x) * hold; const trY = O.y + (by + 0.62 - O.y) * hold; const trZ = O.z + (bz + 0.32 - O.z) * hold;
     const tk = present * Math.max(sm((u - 0.22) / 0.04), hold) * (still ? 1 : 1 - sm((u - 0.8) / 0.06));
@@ -86,7 +86,7 @@ export function createFolk(/** @type {FolkHost} */ h) {
       const sx = K.x; const sy = K.y - K.len * c; const sz = K.z + K.len * s; const on = away && present >= 0.5;
       pS(i0, sx, K.y - K.len * 0.35 * c, K.z + K.len * 0.35 * s, 0.5, 0.36, 0.22, 0.95 * present); pS(i0 + 1, sx, K.y - K.len * 0.7 * c, K.z + K.len * 0.7 * s, 0.5, 0.36, 0.22, 0.95 * present); // the rope
       const w = still || !away ? 0 : waveAt(1 + k, t, dist(cat, K.x, K.z));
-      if (on) V.set(1 + k, sx, sy - 0.12, sz + 0.1, Math.PI, flap(w, t + k), -0.4 * th); else V.hide(1 + k); // the kid, in a pink or green coat, on a little wooden seat
+      if (on) V.set(1 + k, sx, sy - 0.12, sz + 0.1, Math.PI, flap(w, t + k), -0.4 * th, 0.15 * w); else V.hide(1 + k); // the kid, in a pink or green coat, on a little wooden seat, head tilts when waving
       none(i0 + 2); none(i0 + 3);
     }
   }
@@ -104,7 +104,7 @@ export function createFolk(/** @type {FolkHost} */ h) {
     const b = prog >= 1 ? 1 : 0; const p = (b ? prog - 1 : prog) * 0.9 + 0.05; railAt(b, p, 0.0, live); const fy = live.y - FL; const a = sm(p * 12) * (1 - sm((p - 0.88) * 12)); out.lighter = a;
     const bob = 0.03 * Math.abs(Math.sin(t * 5)); const x = live.x; const z = live.z;
     const q = { x: 0, z: 0 }; railAt(b, Math.min(1, p + 0.02), 0.0, q);
-    if (a >= 0.5) V.set(3, x, fy + bob, z, Math.atan2(x - q.x, z - q.z), flap(waveAt(3, t, dist(cat, x, z)), t), 0); else V.hide(3); // the lighter, in a dusky coat, facing the way they walk
+    if (a >= 0.5) V.set(3, x, fy + bob, z, Math.atan2(x - q.x, z - q.z), flap(waveAt(3, t, dist(cat, x, z)), t), 0, 0.1 * waveAt(3, t, dist(cat, x, z))); else V.hide(3); // the lighter, in a dusky coat, facing the way they walk, head tilts when waving
     pS(i0, x + 0.4, fy + 0.7, z, 0.45, 0.3, 0.16, a); pS(i0 + 1, x + 0.4, fy + 0.95, z, 0.45, 0.3, 0.16, a); // the lighting pole
     pS(i0 + 2, x + 0.4, fy + 1.3, z, 1, 0.78, 0.35, a * (0.8 + 0.2 * Math.sin(t * 9))); pG(1, x + 0.4, fy + 1.3, z, 1, 0.7, 0.28, a * 0.6); // the little flame
     none(i0 + 3);
