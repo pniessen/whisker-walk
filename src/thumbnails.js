@@ -343,6 +343,7 @@ export function releaseThumbnails() {
   foundTried.clear(); // the fresh cache lacks the found pictures: draw them again
   customCache.clear();
   portraitCache.clear();
+  portraitBroken = false;
 }
 
 export const foundThumbsTried = () => [...foundTried];

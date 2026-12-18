@@ -42,6 +42,8 @@ export const SALTS = Object.freeze({
   flankRub: 180, flankRubSize: 181,
   // headtilt.js: the curious tilt's slot
   headTilt: 160,
+  // peekmotion.js: the meerkat peek's event slot
+  peek: 161,
   // tailwrap.js: the sitting tail round the front paws
   tailWrap: 170,
   // watchtip.js: which glances swing the tail's tip, and the drift of the swing's size
