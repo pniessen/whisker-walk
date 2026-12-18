@@ -90,6 +90,7 @@ describe('the channel salts (src/cat/salts.js)', () => {
       stairHop: 360, // added with the stair descent
       lookOverEdge: 341, // added with the look over the edge (jumppose.js)
       elderStretch: 195, // added with the elder's lying stretch while napping
+      chatter: 240, // added with the chatter at a bird
     });
     expect(Object.isFrozen(SALTS)).toBe(true);
   });
