@@ -648,6 +648,33 @@ describe('R1: Sela and her hatchling', () => {
     expect(errors(rig)).toEqual([]);
     rig.dispose();
   });
+
+  describe('R1: clarity fixes (steps 1–3)', () => {
+    it('step 1: the notice is outside the listen circle, so she must swim toward Sela to complete the step', () => {
+      const rig = reefRig(hatch);
+      const step1 = hatch.steps[0];
+      expect(Math.hypot(step1.notice.x - step1.where.x, step1.notice.z - step1.where.z)).toBeGreaterThan(step1.where.r + 1); // notice is well outside the circle
+      expect(hatch.steps[0].notice.x).toBeLessThan(R.SELA_HOME.x); // notice is on the approach side
+      rig.dispose();
+    });
+    it('step 2: each search clump has a visual cue mark (from reef-hatchclue fx) on the next unsearched clump', () => {
+      const rig = reefRig(hatch);
+      rig.credit(0); rig.frames(5);
+      const step2 = hatch.steps[1];
+      expect(step2.fx).toContain('reef-hatchclue');
+      expect(step2.items).toHaveLength(3);
+      rig.dispose();
+    });
+    it('step 3: the hatchling is larger and brighter when created with big=true (clarity pass)', () => {
+      const rig = reefRig(hatch);
+      rig.credit(0); rig.credit(1); rig.frames(5);
+      const h = hatchling(rig);
+      expect(h.scale.x).toBeCloseTo(R.HATCH_SCALE * 1.4, 5); // 1.4x bigger in step 3 follow
+      const aura = h.children[1]; // the aura is the second child (after body, before bubbles)
+      expect(aura?.material?.opacity).toBeGreaterThan(0.3); // brighter aura
+      rig.dispose();
+    });
+  });
 });
 
 describe('R2: the octopus, the camera and the divers', () => {
