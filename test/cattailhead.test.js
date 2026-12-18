@@ -1470,7 +1470,7 @@ describe('the watching tail tip (cat motion, look only)', () => {
 
 // The chatter (src/cat/chatter.js): after a long look at a bird, a fast small shake of the head and whiskers.
 describe('the chatter at a bird (cat motion, look only)', () => {
-  const SEED = 12345;
+  const SEED = 12346; // a seed whose first chatter window opens with a full glance in it (chatter's salt is 240 now)
   const open = (seed, t) => slotEvent(seed, SALTS.chatter, CHATTER.every, CHATTER.p, [CHATTER.window, CHATTER.window], t) >= 0;
   const inSlot = (seed, t) => slotEvent(seed, SALTS.headGlance, GLANCE.every, GLANCE.p, GLANCE.dur, t) >= 0;
   /** where this cat's first armed window starts */
