@@ -1,7 +1,7 @@
 /* Change place's cues (ui/territorymap.js): a far place is quiet unexplored land; one she can open now glows gold. */
 .territory-map.world-map .tm-land.built.locked[data-far] { fill: #bfd097; stroke-dasharray: none; }
 .territory-map.world-map .wm-afar[data-far] { fill-opacity: .45; }
-.world-map .tm-region[data-far] .wm-words { opacity: .55; }
+.world-map .tm-region[data-far] .wm-words { opacity: .9; }
 .world-map .tm-region[data-far] .tm-name { font-weight: 600; }
 .world-map .tm-region[data-far] .tm-line { display: none; }
 .world-map .wm-open-glow, .world-map .wm-open-edge { fill: none; stroke-linejoin: round; pointer-events: none; }

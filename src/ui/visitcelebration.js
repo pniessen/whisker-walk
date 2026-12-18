@@ -144,6 +144,8 @@ export function createVisitCelebration(/** @type {HTMLElement} */ mount, {
   // panel counts as well as the window) and on resize, or the bubble and the
   // present are left behind while the cat moves.
   let follow = /** @type {{ view: Window, fn: () => void } | null} */ (null);
+  // The element that had focus when the card opened, to restore on close.
+  let savedFocus = /** @type {Element | null} */ (null);
 
   function stopFollowing() {
     if (!follow) return;
@@ -166,14 +168,35 @@ export function createVisitCelebration(/** @type {HTMLElement} */ mount, {
     timers = [];
   }
 
+  function restoreFocus() {
+    const doc = mount.ownerDocument;
+    const active = doc?.activeElement;
+    if (!active || !root) return;
+    // Only restore if focus is still on the card, body, or nothing.
+    // If the user moved focus elsewhere, leave it alone.
+    const isOnCard = root.contains?.(active);
+    const isOnBody = active === doc?.body;
+    const isOnNothing = active === doc?.documentElement;
+    if (!isOnCard && !isOnBody && !isOnNothing) return;
+    // Try to restore to the saved element if it is still in the page.
+    if (savedFocus && doc?.contains?.(savedFocus)) {
+      try { /** @type {HTMLElement | null} */ (savedFocus)?.focus?.({ preventScroll: true }); } catch { /* focus is a nicety */ }
+      return;
+    }
+    // Fall back to #btn-start if the saved element is gone.
+    try { doc?.querySelector?.('#btn-start')?.focus?.({ preventScroll: true }); } catch { /* focus is a nicety */ }
+  }
+
   function teardown() {
     clearTimers();
     stopFollowing();
+    restoreFocus();
     if (root) root.remove();
     root = null;
     card = null;
     current = null;
     away = false;
+    savedFocus = null;
   }
 
   function finish(reason) {
@@ -270,6 +293,7 @@ export function createVisitCelebration(/** @type {HTMLElement} */ mount, {
       const m = { ...milestone, style };
       const isNew = m.prize?.isNew !== false;
       const doc = mount.ownerDocument;
+      savedFocus = /** @type {Element | null} */ (doc?.activeElement ?? null);
       current = { milestone: m, petName, thumb, anchor, opened: false, locked: false, hold: null };
       root = doc.createElement('div');
       root.className = `visit-cel style-${style.toLowerCase()}${isNew ? '' : ' cycle'}`;

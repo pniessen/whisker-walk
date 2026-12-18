@@ -1,0 +1,102 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Dune Oasis slice 2: the slide, the fork and the dig, from the cat's eye</title>
+<style>html,body{margin:0;overflow:hidden;background:#000}#hud{position:fixed;left:8px;top:8px;font:600 14px/1.3 system-ui;color:#fff;background:#0007;padding:4px 8px;border-radius:6px}#btn{position:fixed;right:14px;bottom:18px;min-width:84px;padding:12px 16px;border-radius:30px;background:#ffcf5ae6;color:#4a2f10;font:700 16px system-ui;text-align:center;display:none}</style>
+<div id="hud"></div><div id="btn"></div>
+<!-- Dune Oasis slice 2 (the slide). The built place with its LIFE (the board and the dig), drawn with the game's renderer settings, sun, sky and cat. A stand-in session drives the live exactly as the walk does
+     (live.frame + session.fair.update/late each frame); the follow camera is the page's own (3.5 m behind, 1.8 m up) until the ride takes it over, as the ride does in the game.
+     Driven by tools/verify/dunes-slide-shot.mjs: window.__shot(name), window.__stats(). The yellow button is the action button's line. No post effects, weather or sound. -->
+<script type="module">
+  import * as THREE from 'three';
+  import { setUpRenderer } from '/src/boot/rendersetup.js';
+  import { createSun, createFill } from '/src/render/rig.js';
+  import { applyDusk } from '/src/render/dusk.js';
+  import { buildCat } from '/src/cat/model.js';
+  import { loadDunesStages } from '/src/world/dunesstages.js';
+  import { build } from '/src/world/dunes.js';
+  import { START, MOUNDS, RUNS } from '/src/world/dunesboardplan.js';
+
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  document.body.append(renderer.domElement);
+  const env = setUpRenderer(renderer, true);
+  renderer.setPixelRatio(1);
+  await loadDunesStages();
+  const scene = new THREE.Scene();
+  const area = build(scene, {});
+  scene.environment = env;
+  scene.environmentIntensity = 0.45;
+  const sun = createSun();
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  Object.assign(sun.shadow.camera, { left: -45, right: 45, top: 45, bottom: -45, near: 1, far: 160 });
+  sun.position.setLength(60);
+  const fill = createFill(area.groundBounce);
+  scene.add(sun, fill);
+  applyDusk({ scene, sun, fill, areaData: area });
+  const camera = new THREE.PerspectiveCamera(innerWidth < 600 ? 62 : 70, innerWidth / innerHeight, 0.1, 300);
+  const cat = buildCat('tabby');
+  scene.add(cat);
+  const life = area.life({ scene, reducedMotion: false, tier: null });
+  const G = area.ground;
+  const player = { perchY: 0, inputActive: false, dir: { x: 0, z: 0 }, inputDirection() { return this.dir; }, halt() {} };
+  const session = { cat, ground: G, perched: null, perchHold: null, idleTime: 0, fair: { update() {}, late() {}, riding: null } };
+  let clock = 0;
+  const hud = document.getElementById('hud'); const btn = document.getElementById('btn');
+
+  // the page's own follow camera: behind the cat's view yaw, as the walk's follows her
+  let yaw = 0; // 0 looks north (-z)
+  const follow = () => {
+    const c = cat.position; const fx = -Math.sin(yaw); const fz = -Math.cos(yaw);
+    camera.position.set(c.x - fx * 3.5, c.y + 1.9, c.z - fz * 3.5);
+    const floor = G.y(camera.position.x, camera.position.z) + 0.6; if (camera.position.y < floor) camera.position.y = floor;
+    camera.lookAt(c.x + fx * 2, c.y + 0.6, c.z + fz * 2);
+  };
+  const tick = (dt = 1 / 30) => {
+    clock += dt;
+    if (life.board.mode === 'riding') { // the chase camera swings round behind the way she travels
+      const want = life.board.ride.heading + Math.PI; let d = want - yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); yaw += d * Math.min(1, dt * 2.5);
+    }
+    follow(); // (the walk's own camera follows her every frame before the ride's code carries it)
+    life.update(dt, clock, cat.position, camera, session);
+    session.fair.update(dt, clock, { cat, player, session });
+    session.fair.late(dt, clock, { cat, player, session });
+  };
+  const standAt = (x, z, deg) => { cat.position.set(x, G.y(x, z), z); yaw = (deg * Math.PI) / 180; cat.rotation.y = yaw; };
+  const press = () => { const line = life.promptAt(cat.position); life.interact(); tick(); for (let i = 0; i < 60 && session.leaping; i++) tick(); return line; };
+  const reset = () => { // back to a parked board and a cat on the ground, whatever the last picture left going
+    if (life.board.mode === 'riding') { life.promptAt(cat.position); life.interact(); tick(); }
+    for (let i = 0; i < 600 && (life.board.mode !== 'parked' || session.leaping); i++) tick();
+    life.board.mounds().forEach((m, i) => { if (m === 'dug' && i !== 1) { /* the dug ones stay dug */ } });
+  };
+  const run = (frames, stick) => { for (let i = 0; i < frames && life.board.mode === 'riding'; i++) { player.inputActive = !!stick; player.dir = stick ?? { x: 0, z: 0 }; tick(); } player.inputActive = false; };
+  const settle = (n = 20) => { for (let i = 0; i < n; i++) tick(); };
+  const label = () => { const line = life.promptAt(cat.position); hud.textContent = `${line ? 'button: ' + line : 'button: (nothing)'}  |  ${life.board.mode}${life.board.mode === 'riding' ? ' ' + life.board.state.run + ' v ' + life.board.state.v.toFixed(1) : ''}  |  found ${life.board.found.length}/3`; btn.style.display = line ? 'block' : 'none'; btn.textContent = line ?? ''; };
+
+  const [sx, sz] = [START.x, START.z];
+  const sceneSpots = {
+    'fork-west': () => { standAt(sx - 2.5, sz + 1.3, 160); settle(); },
+    'fork-sign': () => { standAt(sx + 1.5, sz + 5.5, 0); settle(); },
+    'fork-middle': () => { standAt(sx, sz + 1.6, 180); settle(); },
+    'fork-east': () => { standAt(sx + 2.5, sz + 1.3, 200); settle(); },
+    'ride-start': () => { standAt(sx, sz + 1.6, 180); settle(5); press(); run(12); },
+    'ride-mid': () => { standAt(sx, sz + 1.6, 180); settle(5); press(); run(70); },
+    'ride-lean': () => { standAt(sx - 2.5, sz + 1.3, 160); settle(5); press(); run(45); run(36, { x: -1, z: 0 }); },
+    'ride-east': () => { standAt(sx + 2.5, sz + 1.3, 200); settle(5); press(); run(60, { x: 1, z: 0.3 }); },
+    'landing': () => { standAt(sx, sz + 1.6, 180); settle(5); press(); run(400); settle(30); yaw = 0; follow(); settle(2); },
+    'dig-start': () => { const m = MOUNDS[1]; standAt(m.x + 2.2, m.z + 0.6, 90); settle(5); press(); settle(20); },
+    'dig-found': () => { const m = MOUNDS[1]; standAt(m.x + 2.2, m.z + 0.6, 90); settle(5); press(); settle(75); },
+    'runs-overview': () => { standAt(-22, 3, 0); settle(3); camera.position.set(-22, 13, 20); camera.lookAt(-24, 0.5, -8); },
+    'crest-view': () => { standAt(sx + 0.5, sz + 5, 0); settle(3); camera.position.set(sx + 4, G.y(sx, sz) + 2.4, sz - 6); camera.lookAt(sx - 2, G.y(sx, sz) - 1.5, sz + 14); },
+  };
+  window.__spots = Object.keys(sceneSpots);
+  window.__shot = (name) => {
+    reset();
+    sceneSpots[name]();
+    label();
+    for (const w of area.waterFx) w.update?.(2);
+    renderer.render(scene, camera);
+    return name;
+  };
+  window.__stats = () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, mode: life.board.mode, run: life.board.state.run, found: life.board.found });
+  window.__ready = true;
+</script>

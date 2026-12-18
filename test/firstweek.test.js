@@ -67,6 +67,15 @@ describe('the first week', () => {
       .toMatchObject({ id: 'home.week.story', place: 'docks' });
   });
 
+  it('a record holding only a seen cut scene is not a story she has begun', () => {
+    const areas = [...market.unlocked.areas, 'docks'];
+    const none = line({ ...market, ...jobbed, unlocked: { areas } });
+    expect(line({ ...market, ...jobbed, placeStories: { docks: { seen: 1 } }, unlocked: { areas } })).toEqual(none);
+    expect(none.place).not.toBe('docks');
+    expect(line({ ...market, ...jobbed, placeStories: { park: { seen: 1 }, docks: { step: 2 } }, unlocked: { areas } }))
+      .toMatchObject({ id: 'home.week.story', place: 'docks' });
+  });
+
   it('with jobs off the job step is skipped', () => {
     setJobsForced(false);
     expect(line({ ...park, points: 200 }).id).toBe('home.week.market-buy');

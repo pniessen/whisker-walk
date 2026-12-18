@@ -1,0 +1,1267 @@
+{
+ "version": 4,
+ "format": 2,
+ "changedAt": 1790985600000,
+ "points": 265,
+ "walks": {
+  "neighborhood": 21,
+  "park": 14,
+  "seaside": 9,
+  "den": 11,
+  "docks": 6,
+  "woods": 3,
+  "river": 2,
+  "moor": 0,
+  "pines": 0,
+  "gorge": 0,
+  "farm": 4,
+  "fair": 2,
+  "roofs": 2,
+  "market": 3,
+  "house": 1,
+  "lighthouse": 0,
+  "greenhouse": 0,
+  "moon": 5,
+  "reef": 4,
+  "crystal": 3,
+  "snowville": 2,
+  "treehouse": 1,
+  "jungle": 1
+ },
+ "unlocked": {
+  "cats": [
+   "tabby",
+   "siamese",
+   "persian",
+   "black",
+   "zeetoo",
+   "digit"
+  ],
+  "accessories": [
+   "bell",
+   "booties",
+   "tophat",
+   "sunglasses",
+   "scarf",
+   "wings",
+   "heart",
+   "monocle",
+   "sweater",
+   "socks",
+   "starshades",
+   "sparklecollar",
+   "streamerscarf",
+   "prizerosette",
+   "piratebandana",
+   "prismcharm",
+   "acornlocket",
+   "spangledcollar",
+   "brassbuttoncollar",
+   "bdayballoon",
+   "lanterncharm",
+   "startopper",
+   "jinglecollar",
+   "littlegoldstar",
+   "bluescarf",
+   "menorahglow",
+   "buckethat",
+   "stripedboater",
+   "tradercap",
+   "canopycap",
+   "skigoggles",
+   "shellnecklace",
+   "bottletopcollar",
+   "stringbagscarf",
+   "glimmercollar",
+   "beachtowelcape",
+   "haybalepack",
+   "starlightcape",
+   "fernanklet",
+   "bandana",
+   "partycrown",
+   "confetticape",
+   "leafcrown",
+   "moonbadge",
+   "acorncap",
+   "paperboycap",
+   "sailorcap",
+   "strawhat",
+   "partyhat",
+   "bdayrosette",
+   "cakecharm",
+   "birthdayhat",
+   "snowcap",
+   "detectivecap",
+   "blueribbon",
+   "sailorneckscarf"
+  ],
+  "areas": [
+   "neighborhood",
+   "park",
+   "seaside",
+   "docks",
+   "farm",
+   "roofs",
+   "greenhouse",
+   "crystal",
+   "moor"
+  ]
+ },
+ "equipped": {
+  "cat": "digit",
+  "collar": "bell",
+  "head": "tophat",
+  "face": "sunglasses",
+  "neck": "scarf",
+  "body": "sweater",
+  "back": "wings",
+  "feet": "booties",
+  "custom": "mine2"
+ },
+ "customCats": [
+  {
+   "id": "mine1",
+   "name": "Wobble",
+   "personality": "keenNose",
+   "look": {
+    "coat": "ginger",
+    "marks": "black",
+    "pattern": "stripes",
+    "fur": "long",
+    "eyes": "green",
+    "size": 1,
+    "scar": "nick",
+    "moreScars": [
+     "nose"
+    ]
+   }
+  },
+  {
+   "id": "mine2",
+   "name": "Noodle",
+   "personality": "chaser",
+   "look": {
+    "coat": "black",
+    "marks": "black",
+    "pattern": "stripes",
+    "fur": "long",
+    "eyes": "green",
+    "size": 1
+   },
+   "catRole": {
+    "born": 4,
+    "pick": "queen",
+    "stem": null,
+    "seen": 1
+   }
+  },
+  {
+   "id": "mine4",
+   "name": "Biscotti",
+   "personality": "napper",
+   "look": {
+    "coat": "cream",
+    "marks": "black",
+    "pattern": "stripes",
+    "fur": "long",
+    "eyes": "green",
+    "size": 1
+   }
+  }
+ ],
+ "moreCatSlots": true,
+ "outfits": [
+  {
+   "id": "o1",
+   "wear": {
+    "head": "tophat"
+   }
+  },
+  {
+   "id": "o2",
+   "wear": {
+    "collar": "bell",
+    "neck": "scarf"
+   }
+  },
+  {
+   "id": "o3",
+   "wear": {
+    "back": "wings"
+   }
+  }
+ ],
+ "usage": {
+  "menu": {
+   "n": 14,
+   "last": 30
+  },
+  "places": {
+   "n": 3,
+   "last": 22
+  }
+ },
+ "area": "park",
+ "lifetimePoints": 2140,
+ "bestWalk": 58,
+ "friends": {
+  "Clementine": {
+   "breed": "tabby",
+   "greets": 1,
+   "lastWalk": "walk-1790985600000"
+  },
+  "Noodle": {
+   "breed": "tabby",
+   "greets": 2,
+   "lastWalk": "walk-1790985600001"
+  },
+  "Pumpkin": {
+   "breed": "tabby",
+   "greets": 3,
+   "lastWalk": "walk-1790985600002"
+  },
+  "Sardine": {
+   "breed": "tabby",
+   "greets": 4,
+   "lastWalk": "walk-1790985600003"
+  },
+  "Waffles": {
+   "breed": "tabby",
+   "greets": 5,
+   "lastWalk": "walk-1790985600004"
+  }
+ },
+ "petName": "Crumpet",
+ "journal": {
+  "bird": 1,
+  "butterfly": 2,
+  "seagull": 3,
+  "dog": 4,
+  "firefly": 1,
+  "rat": 2,
+  "frog": 3,
+  "cow": 4,
+  "hen": 1,
+  "sheepdog": 2,
+  "jobchicks": 3,
+  "jobgoat": 4,
+  "findloftcats": 1,
+  "findowl": 2,
+  "findapples": 3,
+  "ridemgr": 4,
+  "ridecups": 1,
+  "ridecoaster": 2,
+  "gameducks": 3,
+  "fairfortune": 4,
+  "faircandyfloss": 1,
+  "fairballoon": 2,
+  "roofgarden": 3,
+  "roofvane": 4,
+  "rooftelescope": 1,
+  "marketfountain": 2,
+  "marketsacks": 3,
+  "marketbasket": 4,
+  "mkmouse": 1,
+  "mkpigeons": 2,
+  "mkstray": 3,
+  "lhlamproom": 4,
+  "lhgull": 1,
+  "lhbell": 2,
+  "lhjobkitten": 3,
+  "mnflag": 4,
+  "mndust": 1,
+  "mndish": 2,
+  "mnstory": 3,
+  "mnlaunch": 4,
+  "mnjump": 1,
+  "ghpalm": 2,
+  "ghcatnip": 3,
+  "ghcactus": 4,
+  "ghjobseeds": 1,
+  "rfboat": 2,
+  "rfseahorse": 3,
+  "rfchest": 4,
+  "rfshells": 1,
+  "rfparade": 2,
+  "rferrand": 3,
+  "ccrose": 4,
+  "ccpool": 1,
+  "ccgarden": 2,
+  "ccstonerose": 3,
+  "ccstonegold": 4,
+  "ccerrand": 1,
+  "rfseal": 2,
+  "rfdolphin": 3,
+  "rfclown": 4,
+  "rfmanta": 1,
+  "rfmoray": 2,
+  "rflab": 3,
+  "rfshow": 4,
+  "rfgalleon": 1,
+  "rfcaptchest": 2,
+  "rfsaucer": 3,
+  "clbat": 4,
+  "clmoth": 1,
+  "clbeetle": 2,
+  "mldrone": 3,
+  "mlconvoy": 4,
+  "mlpixel": 1,
+  "rfdivers": 2,
+  "rfwhaleshark": 3,
+  "ccgrotto": 4,
+  "ccforge": 1,
+  "ccsong": 2,
+  "mnsignal": 3,
+  "mnsled": 4,
+  "sv1": 1,
+  "sv3": 2,
+  "sv5": 3,
+  "sv7": 4,
+  "sv9": 1,
+  "sw2": 2,
+  "sw4": 3,
+  "sw6": 4,
+  "sw8": 1,
+  "th2": 2,
+  "th4": 3,
+  "th6": 4,
+  "th8": 1,
+  "tl1": 2,
+  "tl3": 3,
+  "tl5": 4,
+  "tl7": 1,
+  "jl1": 2,
+  "jl3": 3,
+  "jl5": 4,
+  "jl7": 1,
+  "jl9": 2,
+  "jw2": 3,
+  "jw4": 4,
+  "jw6": 1,
+  "jw8": 2,
+  "ccdeep": 3,
+  "cctink": 4
+ },
+ "golden": [
+  "gm-neighborhood-1",
+  "gm-park-2",
+  "gm-seaside-1",
+  "gm-docks-3"
+ ],
+ "streak": {
+  "last": "2026-10-03",
+  "count": 4
+ },
+ "kitten": {
+  "stage": 2
+ },
+ "race": {
+  "date": "2026-10-02",
+  "area": "park",
+  "bestMs": 38120
+ },
+ "moon": {
+  "step": 4,
+  "cells": 3,
+  "stamp": 1,
+  "scope": 5,
+  "jump": {
+   "tabby": 640
+  },
+  "relay": 3
+ },
+ "reef": {
+  "step": 5,
+  "shells": 7,
+  "album": 37,
+  "lab": 3,
+  "wreck": 3
+ },
+ "jobs": {
+  "last": {
+   "docks": "docks-lost-kitten",
+   "reef": "",
+   "woods": ""
+  },
+  "done": {
+   "docks-lost-kitten": 3
+  },
+  "album": {
+   "docks": 5,
+   "woods": 1
+  }
+ },
+ "crystal": {
+  "step": 4,
+  "sparks": 7,
+  "album": 9,
+  "forge": 3,
+  "songs": 2,
+  "deep": 3,
+  "chimes": 5
+ },
+ "snowville": {
+  "step": 3,
+  "candles": 3,
+  "album": 5
+ },
+ "treehouse": {
+  "step": 3,
+  "letters": 3,
+  "album": 3
+ },
+ "jungle": {
+  "step": 2,
+  "fruit": 1,
+  "album": 1
+ },
+ "den": {
+  "owned": [
+   "rug",
+   "lamp",
+   "tunnel"
+  ],
+  "placed": {
+   "rug-spot": "rug",
+   "corner-a": "lamp"
+  }
+ },
+ "placeStories": {
+  "neighborhood": {
+   "step": 2,
+   "done": 0,
+   "flags": 5,
+   "keeps": 1,
+   "best": [
+    12,
+    0,
+    0,
+    0
+   ],
+   "time": [
+    42000,
+    0,
+    0,
+    0
+   ],
+   "slot": [
+    1,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "park": {
+   "step": 3,
+   "done": 1,
+   "flags": 6,
+   "keeps": 1,
+   "best": [
+    13,
+    0,
+    0,
+    0
+   ],
+   "time": [
+    42001,
+    0,
+    0,
+    0
+   ],
+   "slot": [
+    1,
+    1,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "seaside": {
+   "step": 4,
+   "done": 0,
+   "flags": 7,
+   "keeps": 1,
+   "best": [
+    14,
+    0,
+    0,
+    0
+   ],
+   "time": [
+    42002,
+    0,
+    0,
+    0
+   ],
+   "slot": [
+    1,
+    2,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "docks": {
+   "step": 5,
+   "done": 1,
+   "flags": 8,
+   "keeps": 1,
+   "best": [
+    15,
+    0,
+    0,
+    0
+   ],
+   "time": [
+    42003,
+    0,
+    0,
+    0
+   ],
+   "slot": [
+    1,
+    3,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "farm": {
+   "step": 6,
+   "done": 0,
+   "flags": 9,
+   "keeps": 1,
+   "best": [
+    16,
+    0,
+    0,
+    0
+   ],
+   "time": [
+    42004,
+    0,
+    0,
+    0
+   ],
+   "slot": [
+    1,
+    4,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "market": {
+   "step": 2,
+   "done": 0,
+   "flags": 5,
+   "keeps": 1,
+   "best": [
+    12,
+    0,
+    0,
+    0
+   ],
+   "time": [
+    42000,
+    0,
+    0,
+    0
+   ],
+   "slot": [
+    1,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "greenhouse": {
+   "step": 3,
+   "done": 1,
+   "flags": 6,
+   "keeps": 1,
+   "best": [
+    13,
+    0,
+    0,
+    0
+   ],
+   "time": [
+    42001,
+    0,
+    0,
+    0
+   ],
+   "slot": [
+    1,
+    1,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "house": {
+   "step": 4,
+   "done": 0,
+   "flags": 7,
+   "keeps": 1,
+   "best": [
+    14,
+    0,
+    0,
+    0
+   ],
+   "time": [
+    42002,
+    0,
+    0,
+    0
+   ],
+   "slot": [
+    1,
+    2,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "fair": {
+   "step": 5,
+   "done": 1,
+   "flags": 8,
+   "keeps": 1,
+   "best": [
+    15,
+    0,
+    0,
+    0
+   ],
+   "time": [
+    42003,
+    0,
+    0,
+    0
+   ],
+   "slot": [
+    1,
+    3,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "lighthouse": {
+   "step": 6,
+   "done": 0,
+   "flags": 9,
+   "keeps": 1,
+   "best": [
+    16,
+    0,
+    0,
+    0
+   ],
+   "time": [
+    42004,
+    0,
+    0,
+    0
+   ],
+   "slot": [
+    1,
+    4,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "roofs": {
+   "step": 2,
+   "done": 0,
+   "flags": 5,
+   "keeps": 1,
+   "best": [
+    12,
+    0,
+    0,
+    0
+   ],
+   "time": [
+    42000,
+    0,
+    0,
+    0
+   ],
+   "slot": [
+    1,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "longdry": {
+   "step": 3,
+   "done": 1,
+   "flags": 6,
+   "keeps": 1,
+   "best": [
+    13,
+    0,
+    0,
+    0
+   ],
+   "time": [
+    42001,
+    0,
+    0,
+    0
+   ],
+   "slot": [
+    1,
+    1,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "mochi": {
+   "step": 4,
+   "done": 0,
+   "flags": 7,
+   "keeps": 1,
+   "best": [
+    14,
+    0,
+    0,
+    0
+   ],
+   "time": [
+    42002,
+    0,
+    0,
+    0
+   ],
+   "slot": [
+    1,
+    2,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ]
+  }
+ },
+ "skills": [
+  "spring-paws",
+  "long-zoomies",
+  "fence-runner",
+  "sea-legs",
+  "night-eyes",
+  "whisker-sense"
+ ],
+ "feats": {
+  "intruder": 4
+ },
+ "duskWalks": 6,
+ "gifts": [
+  {
+   "area": "park",
+   "spot": "bench"
+  }
+ ],
+ "grudges": [
+  "Gadget"
+ ],
+ "colony": {
+  "id": null,
+  "partner": null,
+  "cats": [
+   {
+    "name": "Clementine",
+    "finder": "pl-madeup0001",
+    "area": "park",
+    "x": 0,
+    "z": 0,
+    "wear": null,
+    "tamedBy": "pl-madeup0001",
+    "tamedWalk": "walk-1790985600000"
+   },
+   {
+    "name": "Noodle",
+    "finder": "pl-madeup0001",
+    "area": "park",
+    "x": 1,
+    "z": -1,
+    "wear": null,
+    "tamedBy": "pl-madeup0001",
+    "tamedWalk": "walk-1790985600001"
+   },
+   {
+    "name": "Pumpkin",
+    "finder": "pl-madeup0001",
+    "area": "park",
+    "x": 2,
+    "z": -2,
+    "wear": null,
+    "tamedBy": null,
+    "tamedWalk": null
+   },
+   {
+    "name": "Sardine",
+    "finder": "pl-madeup0001",
+    "area": "park",
+    "x": 3,
+    "z": -3,
+    "wear": null,
+    "tamedBy": null,
+    "tamedWalk": null
+   }
+  ],
+  "feeds": [
+   {
+    "cat": "Pumpkin",
+    "by": "pl-madeup0001",
+    "walk": "walk-1790985600101",
+    "head": 1
+   },
+   {
+    "cat": "Pumpkin",
+    "by": "pl-madeup0001",
+    "walk": "walk-1790985600102",
+    "head": 1
+   },
+   {
+    "cat": "Pumpkin",
+    "by": "pl-madeup0001",
+    "walk": "walk-1790985600103",
+    "head": 1
+   }
+  ],
+  "trades": [],
+  "tradesApplied": [],
+  "rewarded": [],
+  "seen": {
+   "feedKeys": [],
+   "tamed": [],
+   "trades": [],
+   "day": null
+  }
+ },
+ "clanRoles": {
+  "medicine": "Clementine",
+  "deputy": "Noodle"
+ },
+ "clan": {
+  "name": "Raindrop Crew",
+  "adopted": false,
+  "word": 2
+ },
+ "marks": {
+  "neighborhood": [],
+  "park": [
+   {
+    "kind": "dig",
+    "id": null,
+    "x": 1,
+    "z": 2,
+    "at": 1790985600000,
+    "contested": false,
+    "item": null
+   }
+  ],
+  "seaside": [],
+  "docks": [],
+  "woods": [],
+  "river": [],
+  "moor": [],
+  "pines": [],
+  "gorge": [],
+  "farm": [],
+  "fair": [],
+  "roofs": [],
+  "market": [],
+  "lighthouse": [],
+  "den": []
+ },
+ "retired": [
+  "rosa"
+ ],
+ "redeemed": [
+  "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+ ],
+ "visits": 31,
+ "visitPrizesSeen": 25,
+ "visitPrizePending": null,
+ "mapMode": "turn",
+ "edition": "canon",
+ "wordSet": "on",
+ "clanPick": {
+  "mine": "woods",
+  "partner": null,
+  "partnerId": null
+ },
+ "keptOffers": [],
+ "tutorial": {
+  "first": "done",
+  "camp": true,
+  "hints": {},
+  "told": {
+   "thing": null,
+   "visits": 0
+  }
+ },
+ "fightsWon": 4,
+ "fightMoves": [
+  "rearUpSwat",
+  "rollingTumble"
+ ],
+ "scars": {
+  "tabby": [
+   {
+    "site": "face",
+    "left": 2
+   }
+  ],
+  "mine1": [
+   {
+    "site": "back",
+    "left": 1
+   }
+  ]
+ },
+ "scarredIntruders": [
+  {
+   "id": "woods-0",
+   "scars": [
+    {
+     "site": "face",
+     "left": 2
+    }
+   ]
+  }
+ ],
+ "foundWear": [
+  "acorncap",
+  "paperboycap",
+  "buckethat",
+  "sailorcap",
+  "strawhat",
+  "stripedboater"
+ ],
+ "events": [
+  "bday-2026-11-21"
+ ],
+ "holidays": {
+  "winter2026": 3,
+  "christmas2026": 1
+ },
+ "holidayFinds": {
+  "christmas2026": 2,
+  "snowstar2026": 5
+ },
+ "sleepingCats": [
+  {
+   "id": "mine3",
+   "name": "Dozy Wick",
+   "personality": "fearless",
+   "look": {
+    "coat": "ginger",
+    "marks": "black",
+    "pattern": "stripes",
+    "fur": "long",
+    "eyes": "green",
+    "size": 1
+   },
+   "rank": 2,
+   "stats": {
+    "grow": {
+     "speed": 0,
+     "agility": 0,
+     "stealth": 0,
+     "senses": 0,
+     "courage": 0,
+     "heart": 0
+    },
+    "skills": [
+     "spring-paws",
+     "long-zoomies",
+     "fence-runner",
+     "sea-legs",
+     "night-eyes",
+     "whisker-sense"
+    ]
+   }
+  }
+ ],
+ "trialRule": 1,
+ "catStats": {
+  "tabby": {
+   "grow": {
+    "speed": 0,
+    "agility": 0,
+    "stealth": 0,
+    "senses": 0,
+    "courage": 0,
+    "heart": 0
+   },
+   "skills": [
+    "spring-paws",
+    "long-zoomies",
+    "fence-runner",
+    "sea-legs",
+    "night-eyes",
+    "whisker-sense"
+   ]
+  },
+  "siamese": {
+   "grow": {
+    "speed": 0,
+    "agility": 0,
+    "stealth": 0,
+    "senses": 0,
+    "courage": 0,
+    "heart": 0
+   },
+   "skills": [
+    "spring-paws",
+    "long-zoomies",
+    "fence-runner",
+    "sea-legs",
+    "night-eyes",
+    "whisker-sense"
+   ]
+  },
+  "persian": {
+   "grow": {
+    "speed": 0,
+    "agility": 0,
+    "stealth": 0,
+    "senses": 0,
+    "courage": 0,
+    "heart": 0
+   },
+   "skills": [
+    "spring-paws",
+    "long-zoomies",
+    "fence-runner",
+    "sea-legs",
+    "night-eyes",
+    "whisker-sense"
+   ]
+  },
+  "black": {
+   "grow": {
+    "speed": 0,
+    "agility": 0,
+    "stealth": 0,
+    "senses": 0,
+    "courage": 0,
+    "heart": 0
+   },
+   "skills": [
+    "spring-paws",
+    "long-zoomies",
+    "fence-runner",
+    "sea-legs",
+    "night-eyes",
+    "whisker-sense"
+   ]
+  },
+  "zeetoo": {
+   "grow": {
+    "speed": 0,
+    "agility": 0,
+    "stealth": 0,
+    "senses": 0,
+    "courage": 0,
+    "heart": 0
+   },
+   "skills": [
+    "spring-paws",
+    "long-zoomies",
+    "fence-runner",
+    "sea-legs",
+    "night-eyes",
+    "whisker-sense"
+   ]
+  },
+  "digit": {
+   "grow": {
+    "speed": 0,
+    "agility": 0,
+    "stealth": 0,
+    "senses": 0,
+    "courage": 0,
+    "heart": 0
+   },
+   "skills": [
+    "spring-paws",
+    "long-zoomies",
+    "fence-runner",
+    "sea-legs",
+    "night-eyes",
+    "whisker-sense"
+   ]
+  },
+  "mine1": {
+   "grow": {
+    "speed": 0,
+    "agility": 0,
+    "stealth": 0,
+    "senses": 0,
+    "courage": 0,
+    "heart": 0
+   },
+   "skills": [
+    "spring-paws",
+    "long-zoomies",
+    "fence-runner",
+    "sea-legs",
+    "night-eyes",
+    "whisker-sense"
+   ]
+  },
+  "mine2": {
+   "grow": {
+    "speed": 0,
+    "agility": 0,
+    "stealth": 0,
+    "senses": 0,
+    "courage": 0,
+    "heart": 0
+   },
+   "skills": [
+    "spring-paws",
+    "long-zoomies",
+    "fence-runner",
+    "sea-legs",
+    "night-eyes",
+    "whisker-sense"
+   ]
+  },
+  "mine4": {
+   "grow": {
+    "speed": 0,
+    "agility": 0,
+    "stealth": 0,
+    "senses": 0,
+    "courage": 0,
+    "heart": 0
+   },
+   "skills": [
+    "spring-paws",
+    "long-zoomies",
+    "fence-runner",
+    "sea-legs",
+    "night-eyes",
+    "whisker-sense"
+   ]
+  }
+ },
+ "catStatsSince": "2126-12-10",
+ "catRanks": {
+  "tabby": 1,
+  "siamese": 1,
+  "persian": 1,
+  "black": 1,
+  "zeetoo": 1,
+  "digit": 1,
+  "mine1": 2,
+  "mine2": 2,
+  "mine4": 2
+ },
+ "catRanksSince": "2026-12-10",
+ "denWishes": {
+  "granted": {
+   "Clementine": 2,
+   "Noodle": 1
+  },
+  "at": {
+   "Clementine": 40,
+   "Noodle": 22
+  },
+  "feasts": [
+   3
+  ]
+ },
+ "garden": {
+  "seeds": {
+   "rose": 2,
+   "sunflower": 1
+  },
+  "beds": [
+   {
+    "kind": "sunflower",
+    "planted": "2026-10-01",
+    "watered": "2026-10-03"
+   },
+   null,
+   {
+    "kind": "rose",
+    "planted": "2026-10-02",
+    "watered": "2026-10-02"
+   },
+   null
+  ]
+ },
+ "monthly": {
+  "month": "2027-02",
+  "found": [
+   "mf-2027-02-0",
+   "mf-2027-02-3"
+  ]
+ },
+ "catRoles": {
+  "tabby": {
+   "held": [
+    "medicine"
+   ],
+   "on": "medicine",
+   "quest": "deputy",
+   "deeds": {
+    "deputy": 3
+   }
+  }
+ }
+}

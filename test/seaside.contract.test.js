@@ -111,8 +111,8 @@ describe('beach paint', () => {
     dressBeach(fresh, rec, { ground: first.children.find((c) => c.isMesh && c.userData.ground && c.geometry?.parameters?.width === 140) });
     expect(JSON.parse(plain(rec))).toEqual(copy);
     // And the record is what seaside.js has always returned (pinned; re-pinned for the four vendor colliders appended by seaside-colliders).
-    expect(rec.colliders).toHaveLength(19); // 15 + the two vendor stands and their vendors (seaside-colliders)
-    expect(createHash('sha256').update(JSON.stringify(rec.colliders)).digest('hex'))
+    expect(rec.colliders).toHaveLength(31); // the 19 shipped ones, unchanged, then 7 boulders' and 5 sand castles' (solid now)
+    expect(createHash('sha256').update(JSON.stringify(rec.colliders.slice(0, 19))).digest('hex'))
       .toBe('0154feefb1d696b2352c5bd7d8079002ef44d958d0ffd89af6c31c0e6880d6d4');
     expect(rec.bounds).toEqual({ minX: -48, maxX: 36, minZ: -34, maxZ: 48 });
     expect(rec.spawn).toEqual({ x: 18, z: 42 });
@@ -515,5 +515,45 @@ describe('the Seaside gull', () => {
     expect(gull.group.children[0].castShadow).toBe(true);
     expect(crab.group.children).toHaveLength(2);
     undress();
+  });
+});
+
+// ---- cut scenes, slice 4b: the Seaside (opening only: the story has no finish yet) (cutscenes design, section 4.1 step 4). Rows, not a new file. ----
+import { SCENES as CUTS_SEASIDE_SCENES } from '../src/placestory/seaside/scenes.js';
+import { validateScene as CUTS_SEASIDE_validate, sceneTimeline as CUTS_SEASIDE_timeline, shotAt as CUTS_SEASIDE_shotAt } from '../src/scenes/validate.js';
+import { hasPhrase as CUTS_SEASIDE_hasPhrase } from '../src/clanphrases.js';
+import { readSource as CUTS_SEASIDE_read } from './helpers/readsrc.js';
+describe('cut scenes: the Seaside (opening only: the story has no finish yet)', () => {
+  it('the scenes pass the validator and sit inside their limits', () => {
+    expect(CUTS_SEASIDE_SCENES.map((s) => s.id)).toEqual(["seaside-open"]);
+    for (const s of CUTS_SEASIDE_SCENES) expect(CUTS_SEASIDE_validate(s)).toEqual([]);
+  });
+  it('every caption is a phrase id (letters only between the dots) and is in the phrase table', () => {
+    const found = [...CUTS_SEASIDE_read('src/placestory/seaside/scenes.js').matchAll(/phrase\('([^']+)'\)/g)].map((m) => m[1]);
+    expect(found.length).toBe(CUTS_SEASIDE_SCENES.reduce((n, s) => n + s.shots.filter((x) => x.caption).length, 0));
+    for (const id of found) {
+      expect(id).toMatch(/^scene\.seaside\.(open|end)\.[a-z]$/);
+      expect(CUTS_SEASIDE_hasPhrase(id)).toBe(true);
+    }
+  });
+  it('a reduced-motion cut is one still per shot, each held at least 2 seconds', () => {
+    for (const s of CUTS_SEASIDE_SCENES) {
+      const tl = CUTS_SEASIDE_timeline(s, { reduced: true });
+      expect(tl.holds.length).toBe(s.shots.length);
+      for (const h of tl.holds) expect(h).toBeGreaterThanOrEqual(2);
+    }
+  });
+  it('a skip at any of 20 times in the span lands on the end state: the last shot is where it goes', () => {
+    for (const s of CUTS_SEASIDE_SCENES) {
+      for (const name of Object.keys(s.cast)) expect(s.end).toHaveProperty(name);
+      const tl = CUTS_SEASIDE_timeline(s);
+      expect(tl.starts.length).toBe(s.shots.length);
+      // 21 times across the span: the shot on screen starts at the first and ends on the last, and never goes back
+      const seen = Array.from({ length: 21 }, (_, k) => CUTS_SEASIDE_shotAt(tl, (tl.total * k) / 20));
+      expect(seen[0]).toBe(0);
+      expect(seen[20]).toBe(s.shots.length - 1);
+      expect(seen).toEqual([...seen].sort((a, b) => a - b));
+      expect(s.skipTo).toBe('end');
+    }
   });
 });
