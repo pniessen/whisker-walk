@@ -20,7 +20,7 @@ import { buildItemMesh, itemLabel } from './itemmeshes.js';
 
 /** @typedef {{ enter(k: JobKit, step: JobStep, i: number, h: StepHandle): void, update(h: StepHandle, dt: number, c: JobCat, facts: JobFacts, k: JobKit): Partial<JobFacts> | null, exit(h: StepHandle, reason: string, k: JobKit): void }} KindLive */
 const MOVER_FACTORIES = /** @type {Record<string, (spec: object) => StepHandle['mover']>} */ ({ follow: followMover, lead: leadMover, flee: fleeMover });
-const MOVER_SPEED = { follow: 1.6, lead: 1.8, flee: 3 };
+const MOVER_SPEED = { follow: 1.6, lead: 1.8, flee: 3, race: 3.4 };
 /** @typedef {import('../types/jobs.js').ActorFactory} ActorFactory */
 /** @typedef {import('../types/jobs.js').PlacedActor} PlacedActor */
 /** @typedef {import('../types/jobs.js').JobActorSpec} JobActorSpec */
@@ -55,6 +55,8 @@ export function registerStepFx(name, fx) {
   if (typeof name !== 'string' || !name || !fx || typeof fx.enter !== 'function') throw new Error('registerStepFx(name, { enter, update, exit })');
   STEP_FX[name] = fx;
 }
+// registerMover(type, make): a new mover `type` for a step's `mover` spec (make(spec) -> { init(), step(state, cat, dt) }; a state with `v` sets the actor's pace, as the lead mover's does).
+export function registerMover(/** @type {string} */ type, /** @type {(spec: object) => StepHandle['mover']} */ make) { MOVER_FACTORIES[type] = make; }
 export const hasActorType = (/** @type {string} */ type) => typeof ACTORS[type] === 'function';
 export const hasStepFx = (/** @type {string} */ name) => !!STEP_FX[name];
 // A recipe's waiting trouble (`recipe.trouble`, an actor spec) is drawn by notice.js with the same factories as the cast. -> the actor, or null (an unknown type)
@@ -238,7 +240,7 @@ function baseUpdate(/** @type {JobKit} */ k, /** @type {StepHandle} */ h, /** @t
   if (h.mover && h.moverState) {
     h.moverState = h.mover.step(h.moverState, moverCat(k, h, c, facts, h.keyHit), dt);
     part.mover = h.moverState;
-    h.moverActor?.walkTo?.({ x: h.moverState.x, z: h.moverState.z }, (h.moverSpec.type === 'lead' && h.moverState.v ? h.moverState.v : (h.moverSpec.speed ?? MOVER_SPEED[h.moverSpec.type])) * (h.moverState.mode === 'hide' ? 2 : 1));
+    h.moverActor?.walkTo?.({ x: h.moverState.x, z: h.moverState.z }, (h.moverState.v && h.moverSpec.type !== 'follow' && h.moverSpec.type !== 'flee' ? h.moverState.v : (h.moverSpec.speed ?? MOVER_SPEED[h.moverSpec.type])) * (h.moverState.mode === 'hide' ? 2 : 1));
     if (h.moverSpec.type === 'follow' && h.moverState.mode === 'wait' && h.moverState.started) h.moverActor?.lookAt?.(c); // it stops and looks back
   }
 }

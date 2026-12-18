@@ -319,7 +319,7 @@ export interface JobStep {
   actors?: JobActorSpec[];
   actor?: JobActorSpec;
   watcher?: Parameters<typeof createWatcher>[0] & { actor?: JobActorSpec };
-  mover?: { type: 'follow' | 'lead' | 'flee'; speed?: number; actor?: JobActorSpec; [option: string]: unknown };
+  mover?: { type: 'follow' | 'lead' | 'flee' | 'race'; speed?: number; actor?: JobActorSpec; [option: string]: unknown };
   /** a search step's things to find */
   items: JobPoint[];
   /** a repeat step's order, and its targets when the recipe places them itself */
@@ -372,7 +372,7 @@ export interface StepHandle {
   watcherLive: ReturnType<typeof createWatcherLive> | null;
   mover: { init(): MoverState; step(s: MoverState, cat: MoverCat, dt: number): MoverState } | null;
   moverState: MoverState | null;
-  moverSpec: { type: 'follow' | 'lead' | 'flee'; speed?: number; actor?: JobActorSpec };
+  moverSpec: { type: 'follow' | 'lead' | 'flee' | 'race'; speed?: number; actor?: JobActorSpec };
   moverActor: PlacedActor | null;
   handoffHandle: CueHandle | null;
   beacon: { sparkleId: string; cueHandle: CueHandle | null } | null;
