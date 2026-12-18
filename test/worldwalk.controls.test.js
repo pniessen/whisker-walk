@@ -6,7 +6,7 @@ import { CATALOG } from '../src/progression.js';
 import { createWalkMap } from '../src/worldwalk/index.js';
 import { createCameraRig, TILT_MIN, TILT_MAX, TILT_START } from '../src/worldwalk/camera.js';
 import { createGestures, wheelIntent, keyIntent, KEY_TILT } from '../src/worldwalk/gestures.js';
-import { controlsHtml, HOLD_MS, REPEAT_MS } from '../src/worldwalk/controls.js';
+import { controlsHtml, createMapControls, HOLD_MS, REPEAT_MS } from '../src/worldwalk/controls.js';
 import * as bj from '../scripts/buildjson.mjs';
 import { readSource } from './helpers/readsrc.js';
 
@@ -31,7 +31,7 @@ function element() {
   return el;
 }
 
-async function open() {
+async function open(extra = {}) {
   let root = null, frame = null;
   const listeners = {};
   const doc = {
@@ -46,7 +46,7 @@ async function open() {
   };
   const map = createWalkMap({
     state: save(), catalog: CATALOG, doc, createScene: () => scene, features: { loaders: [] }, cards: () => new Promise(() => {}),
-    raf: (cb) => { frame = cb; return 1; }, caf() {},
+    raf: (cb) => { frame = cb; return 1; }, caf() {}, ...extra,
   });
   map.attach(element());
   await vi.dynamicImportSettled(); // (the buttons are their own lazy chunk)
@@ -163,6 +163,55 @@ describe('the map\'s round buttons', () => {
     expect(t.button('higher').hidden).toBe(true);
     expect(t.button('lower').hidden).toBe(true);
     expect(t.button('in').hidden).toBe(false);
+  });
+  it('on the Board\'s table the tilt pair stays: the table starts flat, and the lower one greys at its floor', async () => {
+    const t = await open();
+    t.cam.setFrame({ centre: { x: 90, z: 40 }, lockTilt: true }); // (the board's frame)
+    t.cam.setTilting({ floor: 0.9, free: true, start: TILT_MAX }); // (the table)
+    t.run();
+    expect(t.button('higher').hidden).toBe(false);
+    expect(t.button('lower').hidden).toBe(false);
+    for (let i = 0; i < 12; i++) t.click('lower');
+    expect(t.cam.wantTilt).toBeCloseTo(0.9, 6);
+    expect(t.button('lower').getAttribute('aria-disabled')).toBe('true');
+    t.click('higher');
+    expect(t.button('lower').getAttribute('aria-disabled')).toBe('false');
+  });
+  it('a touch steps once, a held touch repeats, and the click the Board replays after a tap does not step again', async () => {
+    vi.useFakeTimers();
+    const t = await open();
+    const at = t.cam.wantDist; // (today's close view: the zoom out has room)
+    t.ctl.fire('touchstart', { target: t.target('out') });
+    t.ctl.fire('touchend', { target: t.target('out') });
+    t.ctl.fire('click', { target: t.target('out'), detail: 0 }); // the Board's replayed tap, after its touch
+    expect(t.cam.wantDist).toBeCloseTo(at * 1.25, 6);
+    t.ctl.fire('touchstart', { target: t.target('out') }); // a held finger: one step now, then about six a second
+    vi.advanceTimersByTime(HOLD_MS);
+    expect(t.cam.wantDist).toBeCloseTo(at * 1.25 ** 3, 6);
+    t.ctl.fire('touchend', { target: t.target('out') });
+    const let_go = t.cam.wantDist;
+    vi.advanceTimersByTime(2000);
+    expect(t.cam.wantDist).toBe(let_go);
+    expect(vi.getTimerCount()).toBe(0);
+  });
+  it('a press on the Board\'s table clicks when it moves the view; the web map has no click', async () => {
+    const cam = createCameraRig({ reduced: true });
+    cam.setRange(58, 200);
+    const el = element(), sound = vi.fn();
+    const ctl = createMapControls({ el, getCam: () => cam, act: (it) => { if (it.zoom) cam.zoomBy(it.zoom, true); }, sound });
+    ctl.sync();
+    const press = (name) => { el.fire('pointerdown', { target: { closest: () => ({ getAttribute: () => name }) } }); el.fire('pointerup', {}); };
+    press('in'); // (at the close view already: greyed, so no step and no click)
+    expect(sound).not.toHaveBeenCalled();
+    press('out');
+    expect(sound).toHaveBeenCalledTimes(1);
+    expect(sound).toHaveBeenCalledWith('click');
+    ctl.dispose();
+    const webSound = vi.fn();
+    const web = await open({ sound: webSound }); // (the web map: its buttons give the same steps, and no click)
+    web.click('out');
+    expect(web.cam.wantDist).toBeCloseTo(58 * 1.25, 6);
+    expect(webSound).not.toHaveBeenCalled();
   });
   it('"back to my cat" shows only when the view is off the cat, and C, Home and the button all bring it back', async () => {
     for (const back of [(t) => t.click('back'), (t) => t.key('c'), (t) => t.key('Home')]) {

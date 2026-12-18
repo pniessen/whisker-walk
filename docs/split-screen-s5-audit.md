@@ -30,7 +30,7 @@ Cats: **one** = reads cat one's session only; **friend** = an online partner's `
 | 16 | Lighthouse | keeper's cat and kitten (`lighthouselife.js`, `lighthousecats.js`) | job, prompt | one | L1 | S |
 | 17 | Greenhouse | plants job (`greenhouselife.js`) | job, prompt | one | L1 | S |
 | 18 | House | partner tour (`houselife.js`) | looks at `partners[i].local` | any (sees both) | L3 | none |
-| 19 | Any walk | lost kitten (`kitten.js`), race (`race.js`), birthday gathering, gifts, strays, den cats (`interactions.js` 879-1175) | one-offs through `s.prompt` | one | L1 (strays react to meow) | M: `s.prompt` is a single slot; needs a per-cat `s.prompt2` |
+| 19 | Any walk | lost kitten (`kitten.js`), race (`race.js`), birthday gathering, gifts, strays, den cats (were `interactions.js` 879-1175; that file is now 208 lines and the one-offs sit in `game/interact*.js`) | one-offs through `s.prompt` | one | L1 (strays react to meow) | M: `s.prompt` is a single slot; needs a per-cat `s.prompt2` |
 | 20 | Roofs | climbs and crossings (`game/crossing.js`, `traversal`) | cat one only (hop-to-friend is refused during one) | one | L3 by hop | M |
 | 21 | Fights | clan, away, border patrol (`awayfight.js`, `clanfight.js`, `coop/fights.js`) | fight pill | per cat | L2 | none |
 
@@ -43,7 +43,7 @@ Reading the table: ride rows all share one shape (a path or seal, one claim hold
 The places' stage-A chunks are pinned to the byte (`test/lazybuild.test.js`: Reef at 65.0 of 65 kB, Moon landing pinned at 64.98), so **nothing in a place's own files changed**; everything new is lazy and in the couch walk.
 
 - `src/world/promptarbitercat.js` (lazy): the per-cat `createPromptArbiter`. `promptAt(catPos, catId = 0)` / `interact(catId = 0)`, one `used` slot per cat. `forCats` on a source: `'one'` (the DEFAULT when absent, so every source written before couch play stays cat one's), `'two'`, `'both'` (asked with `(pos, catId)`, pressed with `interact(catId)`). One argument = cat one, the same calls in the same order as the places' `promptarbiter.js` (held equal by test). `promptarbiter.js` and `reefprompt.js` are unchanged: a place that wants `'both'` sources switches its import when its stage-A budget allows.
-- `src/coop/seats.js` (lazy): `loadSeat(areaId, host)`, a registry of per-place seats for cat two (rows: moon, reef). A seat is one `forCats:'two'` source in a per-cat arbiter plus `carry(dt, body, player)` / `release(body, player)`. `coop/index.js` fetches the seat when cat two joins a place with a row, routes its line to cat two's prompt slot (`own[1]`, glyph through `padText`; a find in reach wins), sends pad two's Square to it when its offer is showing, skips cat two's own step while it carries (`carried`: no leash, `perch` pose, no hop), and releases it on leaving, a place change, hop-off, the timer or cat one getting out.
+- `src/coop/seats.js` (lazy): `loadSeat(areaId, host)`, a registry of per-place seats for cat two (S5a had the rows moon and reef; the full list is in "Seats today" below). A seat is one `forCats:'two'` source in a per-cat arbiter plus `carry(dt, body, player)` / `release(body, player)`. `coop/index.js` fetches the seat when cat two joins a place with a row, routes its line to cat two's prompt slot (`own[1]`, glyph through `padText`; a find in reach wins), sends pad two's Square to it when its offer is showing, skips cat two's own step while it carries (`carried`: no leash, `perch` pose, no hop), and releases it on leaving, a place change, hop-off, the timer or cat one getting out.
 - `src/coop/seatmoon.js`: cat two takes Dot's passenger seat while cat one drives (seat 0). Read from `life.rover.state/.sim` only; no claim is written into the rover.
 - `src/coop/seatreef.js`: cat two rides a swimming seal. The claim is the Reef's own `sealRide.credit({kind:'seal-in'|'seal-out'})` (the co-walk partner's path), which answers null for a seal cat one or anyone holds, so one cat per seal holds for both cats. Cat two sits at the seal's photo spot (`life.spottable`).
 - The household save is written once: `awardOnce('reeffind', 'reef-seal-ride')` is keyed (two cats, two rides, one award); `recordSighting` is once-ever; nothing is sent (a couch walk has no net).
@@ -73,11 +73,29 @@ Three coop-side pieces, all lazy, no place file touched (every pinned chunk is u
 | 10 Snowville sled, skis, snowmobile | **done** (pillion; cat two rides behind, not steering) |
 | 11 Snowville story/jobs | **done** (lend, same caveat as 9) |
 | 12 Jungle | **done** (lend, same caveat) |
-| 13 Treehouse | **done** (lend for Nutmeg, errand, wing); the lift stage is not built |
+| 13 Treehouse | **done** (lend for Nutmeg, errand, wing); the optional basket lift is still not built (`treehousestagelift.js` carries only the beauty drawing) |
 | 16 Lighthouse | **done** (lend; tested: the kitten is found once) |
 | 17 Greenhouse | **done** (lend; tested: the can is taken once, cat one's slot restored) |
 | 19 Any-walk one-offs through `s.prompt` | **deferred**: a per-cat `s.prompt` slot is a change in `game/interactions.js` (start-up) |
 | 20 Roofs | **deferred** |
 | 14, 15, 18, 21 | none needed |
+
+## Seats today (checked 2026-12-17)
+
+`SEATS` in `src/coop/seats.js:11` (seat files `seatmoon`, `seatreef`, `seatpillion`, `seatlend`, `seatskate`, named at `seats.js:9`):
+
+| Place | Seat files | Kind |
+|---|---|---|
+| moon | seatmoon, seatpillion | Dot's passenger seat; pillion on the sled |
+| reef | seatreef | seal ride |
+| crystal | seatpillion, seatlend | pillion on boat and cart; lend |
+| snowville | seatpillion, seatlend | pillion on sled, skis, snowmobile; lend |
+| greenhouse, lighthouse, jungle, treehouse | seatlend | lend |
+| venice | seatpillion | pillion behind cat one on the gondola (`PILLION_RIDES` has `venice-gondola`) |
+| any place whose life has `skate` | seatskate | found skateboards, added by `loadSeat` on top of the place's row |
+
+Places with **no seat**: the Fairground (it has its own seats and ride credit in `coop/rides.js`), Market and Farm (per-cat code in the places, rows 14 and 15), the House (sees both cats), and every other place (the street, Woods, River, Moor, Pines, Docks, Den, Gorge and the rest). Cat two walks, finds, grooms and fights there but is offered no place prompt, ride or mission. Rows 4 (Moon missions), 6, 7 (Reef story), 19 and 20 stay deferred as in the S5b table.
+
+Not verified: `coop/cattwo.js:12` (`SEAT_AREAS`) lists the eight places above but not `venice`, so whether the Venice seat is fetched in a real walk, rather than only in `test/coopm5venice.test.js`, is unchecked.
 
 What needs the owner: nothing blocking. A real two-pad walk through each lent place (Crystal Lumi, Snowville Tilly, Jungle Mossy, Treehouse Nutmeg) and one pillion ride per place is the check worth doing on a device; the headless tests cover the mechanism, not each place's wording on the pad glyph.

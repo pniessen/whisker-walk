@@ -4,12 +4,18 @@ import { polyline, pushOut, inRect, segClear, GOAT, CAT_WALK } from './farmsim.j
 import { JOB } from './farmjobids.js';
 import { dist, pt, inWater } from './farmjobutil.js';
 
-const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+/** @typedef {{ x: number, z: number, y?: number, stop?: boolean }} GoatPt */
+/** @typedef {import('./types/farmgoats.js').Goat} GoatAnimal */
+/** @typedef {import('./types/farmgoats.js').GoatCat} GoatCat */
+/** @typedef {ReturnType<typeof import('./farmsim.js').createFarmSim>} FarmSim */
+
+const clamp = (/** @type {number} */ v, /** @type {number} */ lo, /** @type {number} */ hi) => Math.min(hi, Math.max(lo, v));
 
 // The goat's route with the hat: out of the paddock's gate, down to the barn,
 // along its front, over a hay bale, across the yard to the well and back to
 // the nook between the bales and the barn. `stop` marks where it waits for
 // the cat; `y` is a point up on something (it hops there).
+/** @param {{ goatGate: { x: number, z: number }, baleRoute: readonly { x: number, z: number, y: number }[] }} A */
 export function goatRoute(A) {
   const bale = A.baleRoute[0];
   return Object.freeze([
@@ -27,6 +33,7 @@ export function goatRoute(A) {
 }
 
 // A route with heights: like farmsim's polyline, and `y` along a hop.
+/** @param {readonly GoatPt[]} points */
 function hopLine(points) {
   const line = polyline(points);
   const cum = [0];
@@ -34,7 +41,7 @@ function hopLine(points) {
   return {
     ...line,
     cum,
-    yAt(s) {
+    yAt(/** @type {number} */ s) {
       const t = clamp(s, 0, line.length);
       let i = 1;
       while (i < points.length - 1 && cum[i] < t) i++;
@@ -47,6 +54,7 @@ function hopLine(points) {
   };
 }
 
+/** @param {number} yaw @param {number} want @param {number} maxStep */
 function turn(yaw, want, maxStep) {
   const d = Math.atan2(Math.sin(want - yaw), Math.cos(want - yaw));
   return Math.abs(d) <= maxStep ? want : yaw + Math.sign(d) * maxStep;
@@ -54,6 +62,7 @@ function turn(yaw, want, maxStep) {
 
 
 // createFarmGoat(ctx) -> the goat's state and its step. ctx: { A, area, sim, state, events, advance }.
+/** @param {{ A: Parameters<typeof goatRoute>[0] & { goatPaddock: { minX: number, maxX: number, minZ: number, maxZ: number } }, area: { colliders?: Parameters<typeof pushOut>[1], bounds: Parameters<typeof inRect>[0], waters?: Parameters<typeof inWater>[0] }, sim: FarmSim, state: { goat: string }, events: object[], advance: (job: string, step: string) => void }} ctx */
 export function createFarmGoat({ A, area, sim, state, events, advance }) {
   const colliders = area.colliders ?? [];
   const bounds = area.bounds;
@@ -80,17 +89,17 @@ export function createFarmGoat({ A, area, sim, state, events, advance }) {
   };
   // where the farmer's hat is: 'goat' | 'ground' | 'cat' | 'door'
   const hat = { at: 'goat', x: 0, z: 0 };
-  const putGoat = (g) => {
+  const putGoat = (/** @type {GoatAnimal} */ g) => {
     const p = route.at(goat.s);
     g.walked += Math.hypot(p.x - g.x, p.z - g.z);
     g.x = p.x; g.z = p.z; g.y = route.yAt(goat.s);
     return p;
   };
-  function goatScript(g, dt, cat) {
+  function goatScript(/** @type {GoatAnimal} */ g, /** @type {number} */ dt, /** @type {GoatCat} */ cat) {
     g.moving = false;
     g.head = 0;
     const d = dist(cat, g);
-    const face = (x, z) => { if (Math.hypot(x - g.x, z - g.z) > 0.3) g.yaw = turn(g.yaw, Math.atan2(x - g.x, z - g.z), 6 * dt); };
+    const face = (/** @type {number} */ x, /** @type {number} */ z) => { if (Math.hypot(x - g.x, z - g.z) > 0.3) g.yaw = turn(g.yaw, Math.atan2(x - g.x, z - g.z), 6 * dt); };
     if (goat.skip > 0) {
       // a happy skip on the spot: up and down once
       goat.skip = Math.max(0, goat.skip - dt / GOAT.HOP_TIME);
@@ -170,7 +179,7 @@ export function createFarmGoat({ A, area, sim, state, events, advance }) {
     if (!sim.callGoat(hatGoat, start)) return;
     const from = { x: hatGoat.x, z: hatGoat.z };
     const pad = A.goatPaddock;
-    const clear = (a, b) => segClear(colliders, a.x, a.z, b.x, b.z, 0.45);
+    const clear = (/** @type {{ x: number, z: number }} */ a, /** @type {{ x: number, z: number }} */ b) => segClear(colliders, a.x, a.z, b.x, b.z, 0.45);
     const way = [from];
     if (!clear(from, start)) {
       const via = [{ x: start.x, z: from.z }, { x: from.x, z: start.z }, { x: from.x, z: pad.maxZ - 1 }, { x: pad.maxX - 1, z: from.z }, { x: from.x, z: pad.minZ + 1 }]
