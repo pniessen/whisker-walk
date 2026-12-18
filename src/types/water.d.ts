@@ -25,7 +25,7 @@ export interface WaterOptions {
   y?: number; color?: number; shores?: readonly string[]; quality?: string | { name?: string } | null; reducedMotion?: boolean;
   segments?: number; shelf?: number; foam?: number; foamStrength?: number; colors?: Partial<RampColors>; seed?: number;
   waters?: readonly WaterShape[]; glare?: number; specCap?: number; envIntensity?: number; style?: string;
-  evening?: Record<string, EveningTint> | null;
+  evening?: Record<string, EveningTint> | null; sparkle?: number;
 }
 
 /** What createWater returns. */
