@@ -303,6 +303,10 @@ export const WINTER_STRINGS = Object.freeze({
   granite: Object.freeze([
     { points: [[-2.2, 2.6, 22], [2.2, 2.6, 22]], sag: 0.2 },
   ]),
+  // the Great Wall (a dev-switch world, src/world/greatwall.js): a string across the Gate's arch (the wall's own lamps are the later slices'; the arch's posts are at x -50.5 and -45.5, the hill there is 0.4 m high)
+  greatwall: Object.freeze([
+    { points: [[-50.4, 4, 11.4], [-45.6, 4, 11.4]], sag: 0.2 },
+  ]),
 });
 
 // The palette of string `i` of an area's list: its own `palette`, else alternating by position (the first warm, the second bluewhite...).
@@ -409,6 +413,7 @@ export const TREE_LIGHTS_NONE = Object.freeze({
   gorge: 'no room: the Gorge is 69,542 triangles built against its 70,000 row, so two trees at most',
   savanna: 'the acacias are flat crowns at 4 m and over, above a walking child\'s eye, and the wide plain is bare: its arrival track is strung instead (WINTER_STRINGS); a lit tree is for the life slice',
   granite: 'a wild valley (a dev-switch world, ?granite=1): its pines and six giants crown far above a walking child, and its wall and falls are no place for bulbs (the one string by the arrival, WINTER_STRINGS, is all it has)',
+  greatwall: 'a misty wall walk (a dev-switch world, ?greatwall=1): its pines are tall hill trees above a walking child\'s eye and the rest is stone and sky; the Gate\'s arch is strung instead (WINTER_STRINGS)',
   treehouse: 'the one big old tree crowns at 15 m and over (the canopy overhead) and the forest rim stands outside the walk: no crown at a walking child\'s eye (its rails and bridges are lit instead: LINE_LIGHTS)',
 });
 

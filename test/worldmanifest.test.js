@@ -63,6 +63,10 @@ const SKYREACH = 'Skyreach: a flagged prototype, reached only by ?skyreach=1 (no
 const DEVSWITCH = (/** @type {string} */ sw) => `a dev-switch world (?${sw}=1, src/devworlds.js): no catalog row, map entry, picture or walk count until the owner puts it on the map`;
 /** @type {Record<string, Record<string, string>>} */
 const KNOWN_GAPS = {
+  greatwall: { // (scripts/newworld.mjs writes this entry)
+    catalog: DEVSWITCH('greatwall'), region: DEVSWITCH('greatwall'), map: DEVSWITCH('greatwall'), layout: DEVSWITCH('greatwall'), land: DEVSWITCH('greatwall'), icon: DEVSWITCH('greatwall'),
+    jobplaces: DEVSWITCH('greatwall'), jobloader: DEVSWITCH('greatwall'), picture: DEVSWITCH('greatwall'), thumb: DEVSWITCH('greatwall'),
+  },
   granite: { // (scripts/newworld.mjs writes this entry)
     catalog: DEVSWITCH('granite'), region: DEVSWITCH('granite'), map: DEVSWITCH('granite'), layout: DEVSWITCH('granite'), land: DEVSWITCH('granite'), icon: DEVSWITCH('granite'),
     jobplaces: DEVSWITCH('granite'), jobloader: DEVSWITCH('granite'), picture: DEVSWITCH('granite'), thumb: DEVSWITCH('granite'),
