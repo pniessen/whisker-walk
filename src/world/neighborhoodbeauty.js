@@ -119,16 +119,22 @@ export function createFrontGardenFlowers(lots, { wind } = {}) {
           const bloomGeo = new THREE.SphereGeometry(0.08, 6, 4);
           bloomGeo.translate(fx, 0.25, fz);
           // Add color attribute for the bloom
-          const col = bloomGeo.attributes.color || new THREE.BufferAttribute(new Float32Array(bloomGeo.attributes.position.count * 3), 3);
-          for (let v = 0; v < col.count; v++) {
-            col.setXYZ(v, clumpColor.r, clumpColor.g, clumpColor.b);
+          const bloomCol = new THREE.BufferAttribute(new Float32Array(bloomGeo.attributes.position.count * 3), 3);
+          for (let v = 0; v < bloomCol.count; v++) {
+            bloomCol.setXYZ(v, clumpColor.r, clumpColor.g, clumpColor.b);
           }
-          if (!bloomGeo.attributes.color) bloomGeo.setAttribute('color', col);
+          bloomGeo.setAttribute('color', bloomCol);
           geoms.push(bloomGeo);
 
-          // Thin green stem
+          // Thin green stem with green color attribute
           const stemGeo = roundedBox(0.03, 0.25, 0.03);
           stemGeo.translate(fx, 0.12, fz);
+          const stemColor = new THREE.Color(0x4e9440);
+          const stemCol = new THREE.BufferAttribute(new Float32Array(stemGeo.attributes.position.count * 3), 3);
+          for (let v = 0; v < stemCol.count; v++) {
+            stemCol.setXYZ(v, stemColor.r, stemColor.g, stemColor.b);
+          }
+          stemGeo.setAttribute('color', stemCol);
           geoms.push(stemGeo);
         }
       }
