@@ -7,6 +7,7 @@ import { createFindGlow } from './snowvilleparts.js';
 import { SNOWVILLE_PAGES } from '../snowvillepages.js';
 import { SNOWVILLE_FIND_ZONES, SNOWVILLE_FIND_IDS, SNOWVILLE_COLLECTIBLES, SNOWVILLE_FIND_MARKS, SNOWVILLE_SCENICS } from './snowvillefindsplan.js';
 import './snowvillefindwords.js';
+import { findMarks } from '../cues.js';
 
 export { SNOWVILLE_FIND_IDS };
 
@@ -54,14 +55,16 @@ export const snowvilleScenics = () => SNOWVILLE_SCENICS.map((k) => ({ ...k }));
 const STILL_EPS = 0.12; // she has moved when her paws are this far from where she last stood
 const GLOW_SECONDS = 2.2;
 
-// createSnowvilleFindsLife(ctx) -> { update(dt, t, catPos), dispose() }; ctx is walk.js's life context (scene, reducedMotion, log, progression, audio).
-export function createSnowvilleFindsLife({ scene, reducedMotion = false, log, progression, audio }) {
+// createSnowvilleFindsLife(ctx) -> { update(dt, t, catPos), dispose() }; ctx is walk.js's life context (scene, reducedMotion, log, progression, audio, marksLost).
+/** @param {{ scene: import('three').Scene, reducedMotion?: boolean, log?: { count: (key: string) => number, awardOnce: (key: string, id: string, label: string) => number, mark: (key: string) => void } | null, progression?: { state?: { journal?: Record<string, number> }, recordSighting?: (page: string) => void } | null, audio?: { chime?: () => void } | null, marksLost?: () => boolean }} ctx */
+export function createSnowvilleFindsLife({ scene, reducedMotion = false, log, progression, audio, marksLost }) {
   const glow = createFindGlow();
   scene.add(glow);
   const found = new Set(); // found on this walk (the log holds the rest)
   const spot = { x: 0, z: 0, still: 0 };
   const rest = { x: 0, z: 0, set: false };
   let glowLeft = 0;
+  const marks = findMarks(scene, SNOWVILLE_FIND_MARKS, { reduced: reducedMotion, found, log, key: snowvilleFindKey, marksLost });
   return {
     update(dt, t, catPos) {
       const d = dt > 0 ? dt : 0;
@@ -89,9 +92,11 @@ export function createSnowvilleFindsLife({ scene, reducedMotion = false, log, pr
         glow.material.opacity = 0.4 * k;
         if (glowLeft <= 0) glow.visible = false;
       }
+      marks?.update(d, catPos);
       void t;
     },
     dispose() {
+      marks?.dispose();
       scene.remove(glow);
       glow.geometry.dispose(); glow.material.dispose();
     },

@@ -12,7 +12,7 @@ import { boardScene } from '../src/worldwalk/boardstyle.js';
 import { createMapLoop } from '../src/worldwalk/loop.js';
 import { createSway } from '../src/worldwalk/sway.js';
 import { composeFeatures, createFeatureHost, featureLoaders, tableWanted } from '../src/worldwalk/features.js';
-import { createCameraRig, NEAR, TILT_START, TILT_MAX } from '../src/worldwalk/camera.js';
+import { createCameraRig, NEAR, TILT_START, TILT_MAX, TILT_MIN } from '../src/worldwalk/camera.js';
 import { placeStatus } from '../src/worldwalk/life/status.js';
 import { createLife } from '../src/worldwalk/life/index.js';
 import { createTable } from '../src/worldwalk/table/index.js';
@@ -309,6 +309,25 @@ describe('the camera\'s new moves', () => {
     free.lockTilt(1.2); settle(free); free.lockTilt(null); free.tiltBy(-0.2, true);
     expect(free.tilt).toBeCloseTo(1.0, 3);
   });
+  it('setTilting: a style may stop the tilt higher up, and free the frame\'s lock (the table), and the lock comes back without it', () => {
+    const r = make();
+    r.setFrame({ centre: { x: 93, z: 36 }, lockTilt: true });
+    expect(r.tiltLocked).toBe(true);
+    r.setTilting({ floor: 0.9, free: true, start: TILT_MAX });
+    settle(r);
+    expect(r.tiltLocked).toBe(false);
+    expect(r.tilt).toBeCloseTo(TILT_MAX, 6);
+    r.tiltBy(-5, true);
+    expect(r.tilt).toBeCloseTo(0.9, 6);
+    expect(r.atLow).toBe(true);
+    r.setFrame({ centre: { x: 93, z: 36 }, lockTilt: true }); // (drawn again on a resize: still free, still low)
+    expect(r.tilt).toBeCloseTo(0.9, 6);
+    r.setTilting({ floor: TILT_MIN }); // (the frame's lock again, from its start)
+    settle(r);
+    expect(r.tiltLocked).toBe(true);
+    expect(r.tilt).toBeCloseTo(TILT_START, 6);
+    expect(r.atLow).toBe(false);
+  });
 });
 
 describe('how a place stands', () => {
@@ -421,7 +440,7 @@ describe('the triangle allowances', () => {
   it('today\'s whole map plus every slice\'s allowance stays under the ceiling', () => {
     setTele(true); setTreehouse(true); setJungle(true);
     expect(MAP_TRI_ALLOWANCE).toEqual({ MOTION: 1500, MEMORY: 3000, INVITE: 600, TABLE: 400 });
-    expect(MAP_TRI_CEILING).toBe(40000);
+    expect(MAP_TRI_CEILING).toBe(50000);
     const parts = [];
     const main = buildTerrain(walkMapModel(full(), CATALOG), parts, null, drawLandmark).getAttribute('position').count / 3;
     const moving = parts.reduce((n, p) => n + p.geometry.getAttribute('position').count / 3, 0);

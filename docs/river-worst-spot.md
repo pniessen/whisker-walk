@@ -1,6 +1,6 @@
 # The grown River's worst spot (engineering review 3, P2)
 
-First measured 2026-11-27, re-measured 2026-12-11 (`docs/reviews/2026-12-11-river-worst-spot-doc.md`; the worst spot did not move) with `?grow` on (the default), using `test/helpers/growbudget.js` (`measureStreams`, `worstSpot`, 5 m grid), the River built, merged and caster-swept as `test/riversouth.test.js` does. Nothing in art or ranges was changed.
+First measured 2026-11-27, re-measured 2026-12-11 and 2026-12-17 (`docs/reviews/2026-12-11-river-worst-spot-doc.md`, `docs/reviews/2026-12-17-river-worst-spot-doc.md`; the worst spot and every number did not move) with `?grow` on (the default), using `test/helpers/growbudget.js` (`measureStreams`, `worstSpot`, 5 m grid), the River built, merged and caster-swept as `test/riversouth.test.js` does. Nothing in art or ranges was changed.
 
 ## Now
 

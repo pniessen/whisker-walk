@@ -9,7 +9,7 @@ import { stopHtml, barHtml, listHtml } from './views.js';
 import { createWalker } from './walker.js';
 import { createMapInput } from './input.js';
 import { createMapLoop } from './loop.js';
-import { createFeatureHost } from './features.js';
+import { createFeatureHost, tableWanted } from './features.js';
 import { createSway } from './sway.js';
 import { createWorldScene } from './scene.js';
 import { buildCat } from '../cat/model.js';
@@ -101,7 +101,7 @@ export function createWalkMap(deps) {
   function fetchCards() {
     if (cards || fetching) return;
     fetching = true;
-    (deps.cards ?? (() => import('./card.js')))().then(
+    (deps.cards ?? (() => import('./card.js').then((m) => m.rowsReady.then(() => m))))().then(
       (m) => { cards = m; m.keepFocus(stopsEl, doc, dressStops); paintCard(); loop.invalidate(); },
       (err) => { console.warn('Whisker Walk: the map cards could not load', err); if (cardId) setList(true); },
     ).finally(() => { fetching = false; });
@@ -113,7 +113,7 @@ export function createWalkMap(deps) {
     (deps.buttons ?? (() => import('./controls.js')))().then(
       (m) => {
         if (disposed) return;
-        controls = m.createMapControls({ el: /** @type {HTMLElement} */ (root.querySelector('.wwm-ctl')), getCam: () => (listOpen ? null : scene?.cam ?? null), act: (it) => input.act(it) });
+        controls = m.createMapControls({ el: /** @type {HTMLElement} */ (root.querySelector('.wwm-ctl')), getCam: () => (listOpen ? null : scene?.cam ?? null), act: (it) => input.act(it), sound: tableWanted() ? deps.sound ?? null : null }); // (a click on the Board's table only: the web map stays as it was)
         controls.sync();
       },
       (err) => { askedControls = false; console.warn('Whisker Walk: the map buttons could not load', err); },

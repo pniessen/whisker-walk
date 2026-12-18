@@ -1,6 +1,6 @@
 # The walk screen on the smallest phones (360x640 and 640x360): what is still too much, and how to cut it
 
-Status: design only, 2026-12-09, branch `phone-small-screen-design`. No product code changed (nothing under `src/`, `test/` or `scripts/`). The CSS in this page was only injected over the running game to measure and to draw the mock-ups.
+Status: design only, 2026-12-09 (measurements re-verified 2026-12-17 on main commit 49c98d035). No product code changed (nothing under `src/`, `test/` or `scripts/`). The CSS in this page was only injected over the running game to measure and to draw the mock-ups.
 
 The ask (one of the owner's children): the walk screen is cluttered, messages take a quarter of a phone. `docs/phone-hud-proposal.md` (2026-12-06) measured it and proposed a fix; on a 360x640 phone it reached the 12% target in only three of seven moments ("Result", `docs/phone-hud-proposal.md:190`). Since then several phone passes landed. This page re-measures **today's `main`** on the two smallest shapes (an upright 360x640 and a sideways 640x360), says what is still over 12%, and designs the rest.
 
@@ -44,7 +44,9 @@ Same as `docs/phone-hud-proposal.md` ("Method"): the real game (`npm run dev`), 
 
 ## Measurements
 
-Share of the screen covered by HUD and messages (controls excluded). **Bold** = over 12%.
+Re-measured on 2026-12-17 (main commit 49c98d035). Share of the screen covered by HUD and messages (controls excluded). **Bold** = over 12%.
+
+**Answer to the job question**: every walk-start moment measured is **over 12%** on the smallest phones (360x640 and 640x360). Walk starts range from 17.7–20.0% of the screen. A follow-up build (phone-badges-one-chip) is needed to reach 12% or under at walk start by hiding the goal pill, skill badges, and map caption while the story card is up.
 
 ### 360x640 (upright)
 

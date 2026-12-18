@@ -218,6 +218,21 @@ describe('the wing on a walk', () => {
     expect(r.life.tilly.goalNow()).toMatchObject({ x: W.SPOTS.glow.x, z: W.SPOTS.glow.z });
   });
 
+  it('the warm-up answers at the hearth: the fire brightens, the windows come up and Tilly shows a heart; then it settles (a still flare in reduced motion)', () => {
+    for (const reducedMotion of [false, true]) {
+      r = rig({ reducedMotion });
+      const flame = r.scene.getObjectByName('snowville:hearthGlow');
+      r.tick(1.2, at(W.HEARTH.x + 1.5, W.HEARTH.z - 0.2));
+      expect(r.progression.state.snowville.step).toBe(5);
+      expect(flame.material.opacity, 'brighter than the resting fire').toBeGreaterThan(0.75);
+      expect(r.life.wing.windows[0].visible, 'the windows glow').toBe(true);
+      expect(r.life.tilly.bubble.icon).toBe('heart');
+      r.tick(3, {});
+      expect(flame.material.opacity, 'it settles').toBeLessThan(0.75);
+      expect(r.life.wing.windows[0].visible, 'and they go down').toBe(false);
+    }
+  });
+
   it('walking past the hearth without stopping does nothing; and the cheeks warm there too', () => {
     r = rig();
     for (let i = 0; i < 8; i++) r.tick(0.1, at(W.HEARTH.x - 6 + i * 1.6, W.HEARTH.z + 4 - i));

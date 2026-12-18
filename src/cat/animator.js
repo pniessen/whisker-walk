@@ -109,10 +109,10 @@ const HEAD_NECKWEAR = new Set(['swim']);
 // Poses are expressed as deltas/ratios from the model's declared base pose
 // (cat.userData.base) so differently proportioned avatars — like Hagrid the
 // chicken — animate without being squashed into cat proportions.
-// reducedMotion (settings.reducedMotion): only the player's own cat call
-// site (main.js) ever passes this — it skips the vertical body-bob + slight
-// roll below, which is what actually feeds into the camera (camera.position
-// follows avatar.position every frame), leaving the leg gait itself intact.
+// reducedMotion (the walk's value): pass it for every cat posed in a walk (her
+// own, co-walkers, strays, clan and ghost cats). It holds the body-bob, the
+// roll and the small motions still, leaving the leg gait itself intact.
+//
 // amount (0..1) scales the 'shake' only (the swimming shake's envelope);
 // every other state ignores it. jump (0..1): how far through the pounce's air or the landing (cat/jumppose.js).
 /** @param {THREE.Object3D} cat @param {string} state @param {number} t @param {number} moveSpeed */ export function animateCat(cat, state, t, moveSpeed, reducedMotion = false, amount = 1, jump = /** @type {number | undefined} */ (undefined)) {
@@ -931,10 +931,10 @@ function stalkReach(/** @type {{ hipY?: number }} */ base) {
   tail.rotation.x = raisedTailX + Math.sin(bt * 2.1) * 0.08;
   // The cross lash. reducedMotion is honoured the same way the walk cycle
   // honours it — the exaggeration is dropped and the ordinary sway remains,
-  // so the pose still reads without a fast whipping element on screen. (In
-  // practice only main.js's own-cat call site ever passes reducedMotion;
-  // strays never do. This is here so the flag stays true for the player's
-  // cat if a future caller ever poses it 'cross'.)
+  // so the pose still reads without a fast whipping element on screen. This
+  // holds for her own cat and for the other cats in a walk alike (a cross
+  // stray is posed with the flag too).
+  //
   const lashing = (state === 'cross' || state === 'arch') && !reducedMotion;
   const lashFreq = lashing ? CROSS.lashFreq : 2.6;
   const lashSway = lashing ? sway * CROSS.lashScale : sway;

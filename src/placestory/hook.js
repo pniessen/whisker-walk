@@ -10,10 +10,11 @@ import { raftOn } from '../raftflag.js';
 import { teaselOn } from '../teaselflag.js';
 import { roundupOn } from '../roundupflag.js';
 import { pocketOn } from '../pocketflag.js';
+import { savannaOn } from '../savannaflag.js';
 import { dueOn } from './longdry/rules.js';
 import { mochiHayloftWaits } from './mochi/next.js';
 import { roleQuestsOn, CLAN_TERRITORIES } from '../rolequestflag.js';
-import { scenesOn } from '../scenesflag.js';
+import { scenesOn, takeReplay } from '../scenesflag.js';
 
 /** @typedef {typeof import('./host.js')} Host */
 /** @typedef {{ host: Host, story: import('../types/placestory.js').PlaceStory, cue?: typeof import('./cuestory.js') | null, scenes?: import('../types/placestory.d.ts').Scene[] | null }} Loaded */
@@ -23,7 +24,7 @@ const loaded = new Map();
 let here = /** @type {string | null} */ (null);
 
 // A place's row, or null: no story there, or a story with its switch off (the Long Dry, the Seaside's raft, the Greenhouse's Moonflower, the Farm's round-up: then the place is as if it had none).
-export const storyRow = (/** @type {string} */ place) => (Object.hasOwn(PLACE_STORIES, place) && (PLACE_STORIES[place].record !== 'longdry' || longDryOn()) && (place !== 'seaside' || raftOn()) && (place !== 'greenhouse' || teaselOn()) && (place !== 'farm' || roundupOn()) && (place !== 'snowville' || pocketOn()) ? PLACE_STORIES[place] : null);
+export const storyRow = (/** @type {string} */ place) => (Object.hasOwn(PLACE_STORIES, place) && (PLACE_STORIES[place].record !== 'longdry' || longDryOn()) && (place !== 'seaside' || raftOn()) && (place !== 'greenhouse' || teaselOn()) && (place !== 'farm' || roundupOn()) && (place !== 'snowville' || pocketOn()) && (place !== 'savanna' || savannaOn()) ? PLACE_STORIES[place] : null);
 
 // Stories run on a walk alone only: never in a room, never with a second cat on this screen. A room walk therefore has no story
 // and nothing a story opened.
@@ -63,6 +64,7 @@ export function withPlaceStory(areaId, inRoom, other) {
 // that is done still runs: it puts back what it opened.
 /** @param {{ story?: unknown, lesson?: unknown }} session the walk's session @param {{ sessionStore: { isCurrent(s: unknown): boolean }, areaId: string, roomSeed?: number, resumed?: boolean, note: (where: string, err: unknown) => void, walk: Record<string, unknown> }} opts */
 export function startPlaceStory(session, { sessionStore, areaId, roomSeed, resumed = false, note, walk }) {
+  const replay = takeReplay(areaId); // a 'Watch again' request is one-shot: any walk start takes it (scenesflag.js)
   session.story = null;
   here = null;
   const lesson = /** @type {{ finished?: boolean } | null | undefined} */ (session.lesson);
@@ -74,7 +76,7 @@ export function startPlaceStory(session, { sessionStore, areaId, roomSeed, resum
     const got = loaded.get(areaId);
     if (!sessionStore.isCurrent(session)) return;
     // (a chunk that did not come, or a story that will not start: the place's usual card, nothing promised)
-    if (got) session.story = got.host.createPlaceStory(got.story, { place: areaId, session: /** @type {import('../types/placestory.js').StorySession} */ (/** @type {unknown} */ (session)), resumed, note, walk, cues: got.cue, scenes: got.scenes });
+    if (got) session.story = got.host.createPlaceStory(got.story, { place: areaId, session: /** @type {import('../types/placestory.js').StorySession} */ (/** @type {unknown} */ (session)), resumed, note, walk, cues: got.cue, scenes: got.scenes, replay });
     if (!session.story) here = null;
     if (joined) session.story = joined.joinMochi(session, /** @type {never} */ (session.story), { place: areaId, resumed, note, walk }); // (Mochi beside the story, if any)
     if (rqm) session.story = rqm.joinRoleQuest(session, /** @type {never} */ (session.story), { place: areaId, resumed, note, walk });

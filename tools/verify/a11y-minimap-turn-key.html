@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Minimap accessibility: keyboard and focus ring</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="/src/style.css">
+<style>
+body { margin: 0; padding: 0; width: 100vw; height: 100vh; background: #3a4e68; overflow: hidden; }
+#walk-container { position: relative; width: 100%; height: 100%; background: linear-gradient(135deg, #5a7c8b 0%, #4a6c7b 100%); }
+.hud { position: absolute; top: 0; right: 0; }
+</style>
+</head><body>
+<div id="walk-container"><div class="hud" id="hud"></div></div>
+<script type="module">
+import { createMinimap, buildMapLayer } from '/src/ui/minimap.js';
+import * as THREE from '/node_modules/three/build/three.module.js';
+import { build } from '/src/world/park.js';
+
+// Build a simple map layer for testing
+const scene = new THREE.Scene();
+const areaData = build(scene);
+const layer = buildMapLayer(areaData, scene);
+
+// Create the minimap
+const hud = document.getElementById('hud');
+const map = createMinimap(hud, { areaId: 'park', layer, mode: 'north', onToggle: () => {
+  map.setMode(map.mode === 'north' ? 'turn' : 'north');
+} });
+
+// Simulate updates
+let frame = { race: null, quest: null, scenics: [], visitedScenics: new Set(), remotes: [] };
+map.update({ cx: 0, cz: 0, heading: 0 }, frame);
+
+// Hook for taking shots: unfocused and focused
+window.__ready = true;
+window.__shot = async (name) => {
+  if (name === 'unfocused') {
+    // Make sure the map is not focused
+    document.body.focus();
+  } else if (name === 'focused') {
+    // Focus the map
+    hud.querySelector('canvas').focus();
+  }
+};
+</script></body></html>

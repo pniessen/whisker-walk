@@ -12,7 +12,7 @@ import { createCameraRig, TILT_MAX, TILT_START } from '../src/worldwalk/camera.j
 import { seatAt, turnNames, SEAT_BAND } from '../src/worldwalk/table/seat.js';
 import { otherPlayers, drawTokens, clearTokens } from '../src/worldwalk/table/tokens.js';
 import { createHoldToGo, GO_HOLD_MS, HOLD_SLOP_PX, AFTER_PRESS_MS } from '../src/worldwalk/table/hold.js';
-import { createTable } from '../src/worldwalk/table/index.js';
+import { createTable, TABLE_LOW } from '../src/worldwalk/table/index.js';
 import { phrase } from '../src/clanphrases.js';
 import { readSource } from './helpers/readsrc.js';
 
@@ -277,17 +277,47 @@ describe('the table', () => {
     return { ...p, cam, scene, t, press, before };
   };
 
-  it('looks straight down, drops every tilt, and puts nothing into the picture', () => {
+  it('looks straight down to begin with, tilts only down to its low floor and back, and puts nothing into the picture', () => {
     const r = table();
     r.cam.step(1);
     expect(r.cam.tilt).toBeCloseTo(TILT_MAX);
     r.cam.tiltBy(-0.8, true);
-    expect(r.cam.tilt).toBeCloseTo(TILT_MAX);
+    expect(r.cam.tilt).toBeCloseTo(TABLE_LOW);
+    expect(r.cam.atLow).toBe(true);
+    expect(r.cam.tiltLocked).toBe(false); // the elevation buttons stay
+    r.cam.tiltBy(0.3, true);
+    expect(r.cam.tilt).toBeCloseTo(TABLE_LOW + 0.3);
+    expect(r.cam.atLow).toBe(false);
     expect(r.scene.refit).toHaveBeenCalledTimes(1);
     expect(r.scene.add).not.toHaveBeenCalled(); // no triangles of the TABLE allowance used
     expect(r.hint.textContent).toBe(phrase('wwm.table.hint'));
     r.hint.textContent = 'drawn again'; r.t.attach();
     expect(r.hint.textContent).toBe(phrase('wwm.table.hint'));
+  });
+  it('frames the whole table again once at each new angle, and not while the angle stays', () => {
+    const r = table();
+    expect(r.t.tick(0.1, 0)).toBe(false);
+    r.cam.tiltBy(-0.3, true);
+    expect(r.t.tick(0.1, 0)).toBe(true);
+    expect(r.scene.refit).toHaveBeenCalledTimes(2);
+    expect(r.t.tick(0.1, 0)).toBe(false);
+    expect(r.scene.refit).toHaveBeenCalledTimes(2);
+  });
+  it('lets the frame\'s lock back when it goes: the board style holds its own tilt again', () => {
+    const r = table();
+    r.cam.setFrame({ centre: { x: 90, z: 40 }, lockTilt: true });
+    expect(r.cam.tiltLocked).toBe(false); // (the table's own, while it is up)
+    r.t.dispose();
+    expect(r.cam.tiltLocked).toBe(true);
+    expect(r.cam.tilt).toBeCloseTo(TILT_START);
+  });
+  it('a press on the round buttons says nothing to the seat', () => {
+    const r = table();
+    const box = r.element('wwm-ctl'), btn = r.element('wwm-round', { 'data-wwm-ctl': 'out' });
+    r.root.append(box);
+    box.append(btn);
+    r.press(btn, 500, 5);
+    expect(r.root.classList.contains('wwm-seat-bottom')).toBe(true);
   });
   it('turns to whoever pressed last, when the finger lifts; the card and the bar do not count', () => {
     const r = table();
