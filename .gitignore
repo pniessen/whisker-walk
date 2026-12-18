@@ -29,6 +29,8 @@ verify-*.html
 !verify-granite-layout.html
 !verify-docks.html
 !verify-seaside.html
+# Dune Oasis slice 1's pictures (tools/verify/dunes-layout-shot.mjs drives it).
+!verify-dunes-layout.html
 !verify-neighborhood.html
 # These three import the stage/controller/rig too: the dressing room's sign-off record and the source of the place pictures.
 !verify-dressingroom-mockup.html

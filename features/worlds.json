@@ -96,6 +96,23 @@
       "budget": "staged",
       "flag": null,
       "gate": null,
+      "id": "dunes",
+      "jobs": null,
+      "map": null,
+      "modules": [
+        "src/world/dunes.js"
+      ],
+      "nameKey": null,
+      "region": null,
+      "storyPlace": false,
+      "storyRecord": null,
+      "walksKey": "dunes"
+    },
+
+    {
+      "budget": "staged",
+      "flag": null,
+      "gate": null,
       "id": "fair",
       "jobs": "src/jobs/places/fair.js",
       "map": {
@@ -176,15 +193,15 @@
       "flag": null,
       "gate": null,
       "id": "granite",
-      "jobs": null,
+      "jobs": "src/jobs/places/granite.js",
       "map": null,
       "modules": [
         "src/world/granite.js"
       ],
       "nameKey": null,
       "region": null,
-      "storyPlace": false,
-      "storyRecord": null,
+      "storyPlace": true,
+      "storyRecord": "granite",
       "walksKey": "granite"
     },
 
