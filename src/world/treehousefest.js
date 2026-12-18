@@ -33,7 +33,7 @@ const TAU = Math.PI * 2;
 const fr = (/** @type {number} */ v) => v - Math.floor(v);
 const sm = (/** @type {number} */ u) => { const t = u < 0 ? 0 : u > 1 ? 1 : u; return t * t * (3 - 2 * t); };
 const hx = (/** @type {number} */ i, /** @type {number} */ k) => fr(Math.sin(i * 127.1 + k * 311.7) * 43758.5453);
-export const FEST = { on: true }; // the picture page switches this off for its 'before' shots
+export { FEST } from './treehousefestflag.js'; // the picture page switches this off for its 'before' shots (the switch lives in treehousefestflag.js)
 export const KEEP = Object.freeze({ high: 1, low: 0.6, lite: 0.35 });
 export const CYCLE = Object.freeze({ every: 70, live: 26 }); // the day-part event: seconds between starts, seconds it lasts
 export const GAPS = Object.freeze({ first: 28, squirrel: 120, bell: 100, peek: 150, land: 3, answer: 1.5, pop: 14, touch: 0.8 }); // seconds before the first surprise, then between two of a kind
