@@ -76,7 +76,7 @@
  "src/farmwords.js": 1,
  "src/fight.js": 20,
  "src/fightactions.js": 69,
- "src/fightcam.js": 151,
+ "src/fightcam.js": 95,
  "src/fx.js": 42,
  "src/game/adaptquality.js": 17,
  "src/game/autosniff.js": 6,

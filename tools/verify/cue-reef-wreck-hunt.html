@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Cue marks on the Reef galleon hunt: ?cues=1 (on) and ?cues=0 (off)</title>
+<!-- The REAL game showing the Reef hunt. The cat is placed at four positions to see the cue marks:
+     1. The map on the cabin floor (starting position)
+     2. A clue (after map is taken)
+     3. The X/chest (after all clues are found)
+     Each shown with cues on and off.
+       npx vite --port 5291 --strictPort
+       node tools/verify/cue-reef-wreck-hunt-shot.mjs [--base http://localhost:5291]
+-->
+<style>html,body{margin:0;height:100%;background:#000;overflow:hidden}iframe{border:0;width:100vw;height:100vh;display:block}</style>
+</head>
+<body>
+<iframe id="g" title="the game"></iframe>
+<script>
+  const here = new URLSearchParams(location.search);
+  const SHOT = here.get('shot');
+  const CUES = here.get('cues') === '0' ? '&cues=0' : '';
+  const f = document.getElementById('g');
+  f.src = `/?reef=1${CUES}`;
+  f.addEventListener('load', () => { const st = f.contentDocument.createElement('style'); st.textContent = '#hud-toasts{display:none !important}'; f.contentDocument.head.appendChild(st); });
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const win = () => f.contentWindow;
+  const doc = () => f.contentDocument;
+  const card = () => doc()?.querySelector('#overlay:not(.hidden) .pause-card');
+  const button = (re) => [...(doc()?.querySelectorAll('button') ?? [])].find((b) => re.test(b.textContent));
+  async function until(fn, what, ms = 90000) {
+    const end = Date.now() + ms;
+    for (;;) {
+      let v = null;
+      try { v = fn(); } catch { /* the frame is still loading */ }
+      if (v) return v;
+      if (Date.now() > end) throw new Error('timed out waiting for ' + what);
+      await sleep(100);
+    }
+  }
+  const S = () => win().__ww.session;
+  window.__ready = false;
+  (async () => {
+    await until(() => win().__ww?.progression && button(/Explore/), 'the home screen');
+    const p = win().__ww.progression;
+    if (!p.state.unlocked.areas.includes('reef')) p.state.unlocked.areas.push('reef');
+    p.state.tutorial = { ...(p.state.tutorial ?? {}), first: 'done' };
+    p.setArea('reef');
+    await sleep(500);
+    window.__ready = true;
+  })().catch((e) => { document.title = 'FAILED ' + e.message; throw e; });
+
+  async function dismiss() {
+    if (doc().body.textContent.includes('Press E or Esc to close')) { for (const t of [doc(), win()]) t.dispatchEvent(new (win().KeyboardEvent)('keydown', { key: 'Escape', code: 'Escape', bubbles: true })); await sleep(500); }
+    for (let i = 0; i < 8; i++) { const b = [...doc().querySelectorAll('button')].find((x) => /^\s*(OK|Got it|Let's go)\b/i.test(x.textContent) && x.offsetParent); if (!b) break; b.click(); await sleep(400); }
+  }
+  async function start() {
+    button(/Explore/).click();
+    await until(() => card() || S()?.cat, 'the walk to start');
+    await sleep(1500);
+    if (card()) {
+      (doc().getElementById('btn-resume') ?? button(/explore/i)).click();
+      await sleep(1200);
+      if (card()) win().__ww.player.setTouchEngaged(true);
+      await until(() => !card(), 'the walk to engage');
+    }
+    await sleep(2500);
+    await dismiss();
+  }
+  function stand(at, toward) {
+    const cat = S().cat;
+    cat.position.set(at.x, S().ground.y(at.x, at.z), at.z);
+    const dx = toward.x - at.x, dz = toward.z - at.z;
+    cat.rotation.y = Math.atan2(dx, dz) + Math.PI;
+    win().__ww.player.setViewYaw(Math.atan2(-dx, -dz));
+  }
+  const hold = async (at, toward, ms = 2500) => { stand(at, toward); await sleep(ms); await dismiss(); stand(at, toward); await sleep(ms); await dismiss(); await sleep(300); };
+  const back = (to, d) => { const l = Math.hypot(to.x, to.z) || 1; return { x: to.x - (to.x / l) * d, z: to.z - (to.z / l) * d }; };
+
+  window.__shot = async (name) => {
+    await start();
+    // Set hunt state: shot names are 'map', 'clue', 'x' corresponding to hunt states
+    const p = win().__ww.progression;
+    if (name === 'map') {
+      // Initial state: map not taken (wreck = 0)
+      p.state.reef = { ...(p.state.reef ?? {}), wreck: 0 };
+      await until(() => S().hunt?.meshes, 'hunt life');
+      const mapPos = { x: 32.6, z: -35.0 };
+      await hold(back(mapPos, 3), mapPos);
+    } else if (name === 'clue') {
+      // Map taken, one clue visible (wreck = 1)
+      p.state.reef = { ...(p.state.reef ?? {}), wreck: 1 };
+      await until(() => S().hunt?.meshes, 'hunt life');
+      const cluePos = { x: -23.5, z: -29.5 }; // anchor clue
+      await hold(back(cluePos, 4), cluePos);
+    } else if (name === 'x') {
+      // All three clues found, X and chest visible (wreck = 15)
+      p.state.reef = { ...(p.state.reef ?? {}), wreck: 15 };
+      await until(() => S().hunt?.meshes, 'hunt life');
+      const chestPos = { x: 42, z: 2 };
+      await hold(back(chestPos, 5), chestPos);
+    }
+    return name;
+  };
+</script>
+</body>
+</html>
