@@ -302,7 +302,7 @@ export function createRemoteCats(/** @type {THREE.Scene} */ scene, { reducedMoti
 
   // update(dt, now, waters, rides): `rides` is the walk's Fairground rides
   // (src/fairlive.js seatById; NO_FAIR elsewhere), for a co-walker on a seat.
-  /** @param {number} dt @param {number} now @param {unknown} [waters] @param {{ seatById?: (id: string) => { x: number, y: number, z: number, yaw: number } | null } | null} [rides] */
+  /** @param {number} dt @param {number} now @param {readonly unknown[] | null | undefined} [waters] @param {{ seatById?: (id: string) => { x: number, y: number, z: number, yaw: number } | null } | null} [rides] */
   function update(dt, now, waters = null, rides = null) {
     // The cached snapshot, so a remove() mid-loop is safe and nothing is allocated.
     for (const entry of api.list) {
