@@ -176,7 +176,7 @@ const CALL_EVERY = 3.1;
 const above = (/** @type {JobPoint} */ p, /** @type {number} */ y) => ({ x: p.x, y, z: p.z });
 function enterMoves(/** @type {JobKit} */ k, /** @type {JobStep} */ step, /** @type {StepHandle} */ h) {
   const g = castOf(k, 'guide'), m = castOf(k, 'mum'), c = castOf(k, 'chick'), sib = castOf(k, 'sibling');
-  const f = { k, h, g, m, c, sib, phase: 'idle', leg: 0, wait: false, circleT: 0, call: 0, mumCall: 1.2, chickCall: 0.8, nearListen: false, marks: /** @type {any[]} */ ([]) };
+  const f = { k, h, g, m, c, sib, phase: 'idle', leg: 0, wait: false, circleT: 0, call: 0, mumCall: 1.2, chickCall: 0.8, nearListen: false, marks: /** @type {ReturnType<typeof pillar>[]} */ ([]) };
   const i = h.i;
   const settle = (/** @type {import('../../types/jobs.js').PlacedActor | null} */ a, /** @type {JobPoint} */ q) => { if (a && dist2(a.group.position, q) > 4) a.placeAt(q); };
   if (sib) { sib.setHeight(SIBLING_AT.y); sib.group.visible = h.i >= 3; sib.lookAt(k.session.cat.position); } // the nest's own chick is in the twigs, seen and heard only once the last step starts
