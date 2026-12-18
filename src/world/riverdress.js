@@ -53,6 +53,15 @@ const waterDist = (/** @type {number} */ x, /** @type {number} */ z) => {
 };
 const byId = (/** @type {string} */ id) => /** @type {any} */ (RIVER_WATERS.find((w) => w.id === id));
 
+// Check if a point is inside a water's footprint, inset a little to avoid edge artifacts.
+function pointInWater(/** @type {number} */ x, /** @type {number} */ z, /** @type {any} */ water) {
+  if (water.kind === 'circle') {
+    return Math.hypot(x - water.x, z - water.z) < water.r - 0.05;
+  }
+  const inset = 0.05;
+  return x > water.minX + inset && x < water.maxX - inset && z > water.minZ + inset && z < water.maxZ - inset;
+}
+
 const trunks = once(() => { const t = riverTrees(); return [...t.willows, ...t.alders, ...t.pines]; });
 const openWaters = once(() => RIVER_WATERS.map((w) => ({ ...w, decks: [] })));
 
@@ -532,7 +541,7 @@ const peat = (/** @type {number} */ x, /** @type {number} */ y, /** @type {numbe
 function paintParts() {
   const parts = /** @type {Geo[]} */ ([]);
   let salt = 843;
-  const runs = shoreSamples(0.5, BANK_WATERS).map((s) => s.run);
+  const runs = shoreSamples(0.5, BANK_WATERS).map((s) => ({ ...s, isRound: false }));
   for (const id of ROUND_WATERS) {
     const w = byId(id);
     const n = Math.round((Math.PI * 2 * w.r) / 0.5);
@@ -541,18 +550,26 @@ function paintParts() {
       const a = (i / n) * Math.PI * 2;
       ring.push({ x: w.x + Math.cos(a) * w.r, z: w.z + Math.sin(a) * w.r, nx: Math.cos(a), nz: Math.sin(a) });
     }
-    runs.push(ring);
+    runs.push({ id, edge: '', run: ring, isRound: true });
   }
-  for (const run of runs) {
+  for (const r of runs) {
     let pts = /** @type {[number, number][]} */ ([]);
     const flush = () => {
       if (pts.length >= 2) parts.push(colorParts(ribbon(pts, 0.6, { salt: salt++, wobble: 0.35, step: 0.8 }), peat));
       pts = [];
     };
-    for (const p of run) {
+    for (const p of r.run) {
       const x = p.x + p.nx * 0.7, z = p.z + p.nz * 0.7;
-      const ok = inBounds(x, z) && waterDist(x, z) >= 0.45
+      let ok = inBounds(x, z) && waterDist(x, z) >= 0.45
         && RIVER_DECKS.every((d) => rectDist(d, x, z) >= 1.4);
+      if (ok && !r.isRound) {
+        for (const other of RIVER_WATERS) {
+          if (other.id !== r.id && pointInWater(x, z, other)) {
+            ok = false;
+            break;
+          }
+        }
+      }
       if (ok) pts.push([x, z]); else flush();
     }
     flush();
