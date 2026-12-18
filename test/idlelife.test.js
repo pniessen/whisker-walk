@@ -79,6 +79,7 @@ describe('the channel salts (src/cat/salts.js)', () => {
       tailWrap: 170, // added with the tail wrapped round the paws
       airSniff: 328, // added with the air sniff (322 is listenPaw's)
       rest: 190, sploot: 300, splootDrift: 301, // added with the sploot
+      pawBat: 310, pawBatDrift: 311, // added with the paw-bat
       trotSkip: 323, // added with the happy trot-skip
       listenPaw: 322,
       tailUp: 324, // added with the tail-up approach

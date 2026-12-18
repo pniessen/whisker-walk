@@ -58,6 +58,8 @@ export const SALTS = Object.freeze({
   airSniff: 328,
   // sploot.js: the shared rest event (round 7's slot, built here first), the sploot's own look, and the drift of its hind legs
   rest: 190, sploot: 300, splootDrift: 301,
+  // pawbat.js: the paw-bat's slot and drift channel for the second bat
+  pawBat: 310, pawBatDrift: 311,
   // trotskip.js: the coin per set-off, and each cat's hop height
   trotSkip: 323,
   // headbunt.js: which glances at a close friend get a head-bunt (325: listenpaw took 322 on main)
