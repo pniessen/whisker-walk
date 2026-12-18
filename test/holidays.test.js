@@ -7,7 +7,7 @@ import {
 import { HOLIDAY_CATALOG } from '../src/foundwear/holidaywear.js';
 
 const d = (y, m, day, h = 12) => new Date(y, m - 1, day, h, 0, 0);
-const NONE = { holiday: null, night: null };
+const NONE = { holiday: null, night: null, day: null };
 const on = (id, now) => holidayOn(id, now, { override: NONE });
 const shelf = (id, now) => shelfOpen(id, now, { override: NONE });
 const night = (now) => nightOf(now, { override: NONE });
@@ -170,12 +170,12 @@ describe('holidays: Lunar New Year window and table', () => {
 
 describe('holidays: the override', () => {
   it('parses ?holiday= and &night=, drops anything else', () => {
-    expect(parseOverride('?holiday=hanukkah&night=3')).toEqual({ holiday: 'hanukkah', night: 3 });
-    expect(parseOverride('?holiday=winter')).toEqual({ holiday: 'winter', night: null });
-    expect(parseOverride('?holiday=lunar')).toEqual({ holiday: 'lunar', night: null });
-    expect(parseOverride('?holiday=off')).toEqual({ holiday: 'off', night: null });
-    expect(parseOverride('?holiday=christmas&night=3')).toEqual({ holiday: 'christmas', night: null });
-    expect(parseOverride('?holiday=hanukkah&night=9')).toEqual({ holiday: 'hanukkah', night: null });
+    expect(parseOverride('?holiday=hanukkah&night=3')).toEqual({ holiday: 'hanukkah', night: 3, day: null });
+    expect(parseOverride('?holiday=winter')).toEqual({ holiday: 'winter', night: null, day: null });
+    expect(parseOverride('?holiday=off')).toEqual({ holiday: 'off', night: null, day: null });
+    expect(parseOverride('?holiday=christmas&night=3')).toEqual({ holiday: 'christmas', night: null, day: null });
+    expect(parseOverride('?holiday=hanukkah&night=9')).toEqual({ holiday: 'hanukkah', night: null, day: null });
+    expect(parseOverride('?holiday=lunar')).toEqual({ holiday: 'lunar', night: null, day: null });
     expect(parseOverride('?holiday=easter')).toEqual(NONE);
     expect(parseOverride('?night=3')).toEqual(NONE);
     expect(parseOverride(undefined)).toEqual(NONE);

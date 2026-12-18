@@ -284,11 +284,14 @@ describe('index.html boot script (splash-hidden stays)', () => {
     vm.runInNewContext(script, { window: win, location: win.location, document: { getElementById: () => s }, setTimeout: (f, ms) => { timers.push({ f, ms }); return timers.length; }, requestAnimationFrame: () => {}, Event: class { constructor(t) { this.type = t; } } });
     return { win, timers, fired, listeners, s };
   }
-  it('is today\'s behaviour without the switch: hides 750 ms after load, or at 4 s', () => {
+  it('3-D is the default without the switch: hides with a 12 s fallback; ?splash=off gives old behaviour', () => {
     const r = run('');
-    expect(r.win.__splashHide).toBeUndefined();
-    expect(r.timers.some((t) => t.ms === 4000)).toBe(true);
-    expect(r.listeners.load).toHaveLength(1);
+    expect(typeof r.win.__splashHide).toBe('function');
+    expect(r.timers.map((t) => t.ms)).toEqual([12000]);
+    const r2 = run('?splash=off');
+    expect(r2.win.__splashHide).toBeUndefined();
+    expect(r2.timers.some((t) => t.ms === 4000)).toBe(true);
+    expect(r2.listeners.load).toHaveLength(1);
   });
   it('with ?splash=flat it waits for the show: no load hide, __splashHide fires splash-hidden, a 12 s fallback remains', () => {
     const r = run('?splash=flat');

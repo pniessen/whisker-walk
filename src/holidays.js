@@ -135,10 +135,10 @@ export const lunarInTable = (y) => Object.hasOwn(LUNAR_NEW_YEAR, y);
 
 // ---- the override (testing and the owner): ?holiday=winter|christmas|hanukkah|off and &night=1..8 ----
 
-const NO_OVERRIDE = Object.freeze({ holiday: null, night: null });
+const NO_OVERRIDE = Object.freeze({ holiday: null, night: null, day: null });
 
 // parseOverride('?holiday=hanukkah&night=3') -> { holiday: 'hanukkah', night: 3 }.
-// An unknown value is no override at all; a night is only kept with hanukkah.
+// An unknown value is no override at all; a night is only kept with hanukkah, and &day is only kept with winter.
 export function parseOverride(search) {
   if (typeof search !== 'string') return NO_OVERRIDE;
   let q;
@@ -147,11 +147,13 @@ export function parseOverride(search) {
   const holiday = h === 'off' || HOLIDAY_IDS.includes(h) ? h : null;
   const n = Number(q.get('night'));
   const night = holiday === 'hanukkah' && Number.isInteger(n) && n >= 1 && n <= HANUKKAH_NIGHTS ? n : null;
-  return holiday ? { holiday, night } : NO_OVERRIDE;
+  const dayVal = q.get('day');
+  const day = holiday === 'winter' && (dayVal === 'eve' || dayVal === 'day') ? dayVal : null;
+  return holiday ? { holiday, night, day } : NO_OVERRIDE;
 }
 
 let forced; // a test's override (an object), or undefined for "read the address"
-export function setHolidayOverride(o) { forced = o === null || o === undefined ? undefined : { holiday: o.holiday ?? null, night: o.night ?? null }; }
+export function setHolidayOverride(o) { forced = o === null || o === undefined ? undefined : { holiday: o.holiday ?? null, night: o.night ?? null, day: o.day ?? null }; }
 export function currentOverride() {
   if (forced !== undefined) return forced;
   try { return parseOverride(globalThis.location?.search); } catch { return NO_OVERRIDE; }
