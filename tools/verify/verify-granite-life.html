@@ -1,0 +1,86 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Granite Valley slice 2: the life, pictures from the cat's eye</title>
+<style>html,body{margin:0;overflow:hidden;background:#000}</style>
+<!-- Granite Valley slice 2 (the life). The built place, its life (granitelive.js) and the real action button, drawn with the game's renderer settings, sun, sky, cat and follow camera (src/player.js), one frame per picture.
+     Driven by tools/verify/granite-life-shot.mjs: window.__shot(name), window.__stats(). Not the whole walk: no post effects, weather, HUD or sound. -->
+<script type="module">
+  import * as THREE from 'three';
+  import { setUpRenderer } from '/src/boot/rendersetup.js';
+  import { createSun, createFill } from '/src/render/rig.js';
+  import { createPlayer } from '/src/player.js';
+  import { buildCat } from '/src/cat/model.js';
+  import { loadGraniteStages } from '/src/world/granitestages.js';
+  import { build } from '/src/world/granite.js';
+
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  document.body.append(renderer.domElement);
+  const env = setUpRenderer(renderer, true);
+  renderer.setPixelRatio(1);
+  await loadGraniteStages();
+  const scene = new THREE.Scene();
+  const area = build(scene, {});
+  scene.environment = env;
+  scene.environmentIntensity = 0.45;
+  const sun = createSun();
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  Object.assign(sun.shadow.camera, { left: -45, right: 45, top: 45, bottom: -45, near: 1, far: 160 });
+  sun.position.setLength(60);
+  const fill = createFill(area.groundBounce);
+  scene.add(sun, fill);
+  const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.1, 300);
+  const player = createPlayer(camera, null, { headless: true });
+  const cat = buildCat('tabby');
+  scene.add(cat);
+
+  const N = 0, E = -90, S = 180, W = 90; // view yaw in degrees (0 looks north, -z)
+  // [x, z, view yaw degrees, look up radians or undefined, "what happens first": act:seconds ...]. act: do:<kind> (stand there and press the action button), adv:<s> (let the life run that long)
+  const SPOTS = {
+    'bear-nap': [-20.6, 13.2, 62, undefined, 'adv:1'], 'bear-camp': [-19, 16.5, 40, undefined, 'adv:30'], 'bear-hay': [-22.2, 19.5, 10, undefined, 'adv:37'],
+    'pikas': [-22.8, 12.8, 0, undefined, 'adv:2'], 'pika-eep': [-23.2, 10.9, 0, undefined, 'adv:0.45'],
+    'latch-0': [-20.4, 13.4, 0, undefined, 'adv:1 do:latch@-20.4,11.2 adv:3'], 'latch-jar': [-22, 11.6, 180, undefined, 'adv:1 do:latch@-20.4,11.2 adv:4.2'], 'latch-lap': [-24, 7, 150, undefined, 'adv:1 do:latch@-20.4,11.2 adv:7'], 'latch-laugh': [-20.6, 13.2, 62, undefined, 'adv:1 do:latch@-20.4,11.2 adv:6.2'], 'latch-plate': [-20.6, 12.2, 160, undefined, 'adv:1 do:latch@-20.4,11.2 adv:12.6'],
+    lifter: [-16, 11, 100, undefined, 'adv:1 do:lifter@-19.5,11.4 adv:5.8'], 'lifter-locker': [-15, 13, 120, undefined, 'adv:1 do:lifter@-19.5,11.4 adv:2.4'], puffer: [-22, 8.2, 90, undefined, 'adv:1 do:puffer@-23.6,8.2 adv:2.6'],
+    deer: [4, 12, -70, undefined, 'adv:20'], 'deer-near': [6.5, 10, -85, undefined, 'adv:3'], jays: [-20.8, 13.8, 0, undefined, 'adv:1'], marmot: [11, -4, -100, undefined, 'adv:1.4'],
+    'pitcher': [22.5, -24.5, -80, undefined, 'adv:1 do:pitcher@24,-25.4 adv:2.9'], 'pulley': [-6.5, -23.5, 0, 0.3, 'adv:1 do:pulley@-6,-28 adv:5'], 'pulley-top': [-8, -33, 90, 0.1, 'adv:1 do:pulley@-6,-28 adv:5.3'], 'drone': [-18.5, 19.5, 150, undefined, 'adv:3'],
+    'raft-pool': [21.5, -23.5, 90, undefined, 'adv:6'], 'raft-river': [4, -8, 60, undefined, 'adv:112'], 'falls-mist': [20, -19, 0, 0.2, 'adv:3'], 'hop-stone': [-12, -26.5, 0, 0.12, 'adv:1'], 'trout': [20, -26.5, 105, undefined, 'adv:0.55'],
+  };
+  const duskOn = new URLSearchParams(location.search).get('dusk') === '1';
+  const reduced = new URLSearchParams(location.search).get('reduced') === '1';
+  const makeLife = () => area.life({ scene, ground: area.ground, dusk: duskOn, reducedMotion: reduced, doc: null, player });
+  let life = makeLife();
+  let clock = 0;
+  window.__spots = Object.keys(SPOTS);
+  const render = () => { renderer.render(scene, camera); };
+  window.__shot = (name) => {
+    const [x, z, deg, up] = SPOTS[name];
+    life.dispose();
+    life = makeLife();
+    window.__life = life;
+    clock = 0;
+    for (const o of [...scene.children]) if (o.name === 'granite:life') { /* the life keeps its own clock; the cat is moved, not the cast */ }
+    player.setAvatar(cat, 3.5);
+    player.setGround(area.ground);
+    cat.position.set(x, area.ground.y(x, z), z);
+    cat.rotation.y = (deg * Math.PI) / 180;
+    player.setViewYaw((deg * Math.PI) / 180);
+    player.enable();
+    const run = (secs) => { for (let i = 0; i < Math.round(secs * 30); i++) { player.update(1 / 30, area.colliders, area.bounds, area.waters); cat.position.y = area.ground.y(cat.position.x, cat.position.z); clock += 1 / 30; life.update(1 / 30, clock, cat.position, camera, null); } };
+    for (const step of (SPOTS[name][4] ?? 'adv:2').split(' ')) {
+      const [k, v] = step.split(':');
+      if (k === 'adv') run(Number(v));
+      if (k === 'do') { const [kind, at] = v.split('@'); const [ax, az] = at.split(',').map(Number); cat.position.set(ax, area.ground.y(ax, az), az); const line = life.promptAt({ x: ax, z: az }); window.__did = [line, life.interact()]; cat.position.set(x, area.ground.y(x, z), z); }
+    }
+    run(0.2);
+    if (up !== undefined) { // look up (or down) by `up` radians from the follow camera's own view: a child dragging the view up
+      const d = new THREE.Vector3(); camera.getWorldDirection(d); d.y = 0; d.normalize();
+      camera.lookAt(camera.position.x + d.x * 10, camera.position.y + Math.tan(up) * 10, camera.position.z + d.z * 10);
+    }
+    for (const w of area.waterFx) w.update?.(2);
+    render();
+    return name;
+  };
+  window.__life = life;
+  window.__stats = () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles });
+  window.__ready = true;
+</script>
