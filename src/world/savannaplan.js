@@ -27,12 +27,12 @@ export const KOPJE = Object.freeze({
   back: Object.freeze({ x: -31, z: -32, r: 2.2, h: 3.0 }), // the big boulder behind the tiers
 });
 /** Loose stones about the kopje's foot. The big two (h over 0.3) are solid and carry colliders; the rest lie flat, paw-high litter the cat walks over. */
-export const STONES = Object.freeze([
+export const STONES = /** @type {readonly { x: number, z: number, r: number, h: number, dark?: boolean }[]} */ (Object.freeze([
   Object.freeze({ x: -35.5, z: -29.5, r: 1.8, h: 2.2, dark: true }),
   Object.freeze({ x: -35.6, z: -22.6, r: 1.0, h: 1.1, dark: true }), // the lintel over the den
   Object.freeze({ x: -23.5, z: -22.5, r: 0.7, h: 0.22 }), Object.freeze({ x: -26, z: -21, r: 0.55, h: 0.2 }), Object.freeze({ x: -36.5, z: -19, r: 0.9, h: 0.22 }),
   Object.freeze({ x: -34, z: -34, r: 1.0, h: 0.22 }), Object.freeze({ x: -28, z: -31, r: 0.8, h: 0.22 }),
-]);
+]));
 export const KOPJE_TOP = KOPJE.tiers[2];
 export const KOPJE_DEN = Object.freeze({ x: -35, z: -21, r: 0.8 }); // Zuri's den: a hollow mouth at the kopje's foot
 
