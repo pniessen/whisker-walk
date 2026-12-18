@@ -9,6 +9,7 @@ import * as __s4 from '../src/world/snowvilleparts.js';
 import * as __s5 from '../src/world/snowvilleplan.js';
 import * as __s6 from '../src/world/snowvillealive.js';
 import * as __s7 from './helpers/canvas.js';
+import { setCuesForced } from '../src/cues.js';
 
 __s7.stubCanvasDocument();
 const __d8 = await import('../src/world/snowvillewonder.js');
@@ -593,6 +594,24 @@ describe('snowville beauty pass 9: the winter lantern festival', () => {
     const { f } = mk({ audio: {} }); run(f, 1, 70, cat(2, 20)); expect(shown(f)).toBeGreaterThan(30);
     const pos = f.points.geometry.attributes.position.array; for (let i = 0; i < f.count; i++) expect(pos[i * 3 + 1]).toBeGreaterThanOrEqual(P.snowY(pos[i * 3], pos[i * 3 + 2]) - 0.001); f.dispose();
     const m = mk({ audio: { ...fakeAudio(), isMuted: () => true } }); run(m.f, 1, 70, cat(-4, 12)); m.f.dispose();
+  });
+  describe('the tree burst picks its gold once, when built', () => {
+    const RealParams = URLSearchParams; // restored alone: vi.unstubAllGlobals would also drop the document stub the later blocks rely on
+    afterEach(() => { setCuesForced(null); vi.stubGlobal('URLSearchParams', RealParams); });
+    it('100 frames of the burst never read the page address', () => {
+      setCuesForced(null);
+      const { f } = mk(); run(f, 10, 17, cat(0, 44)); let reads = 0; const Real = URLSearchParams;
+      vi.stubGlobal('URLSearchParams', class extends Real { constructor(q) { super(q); reads++; } });
+      for (let i = 0; i < 100; i++) f.step(1 / 30, 17 + i / 30, cat(-4, 12));
+      expect(f.state.bursts).toBe(1); expect(reads).toBe(0); f.dispose();
+    });
+    it.each([[false, [1, 0.85, 0.5]], [true, [1, 0.65, 0.85]]])('every other spark keeps its colour with the switch %s', (on, want) => {
+      setCuesForced(on); const { f } = mk(); run(f, 10, 17, cat(0, 44)); run(f, 17, 18, cat(-4, 12));
+      // the burst's 26 sparks sit just before the 10 puffs of cocoa steam, at the end of the pool (the high rung)
+      const col = f.points.geometry.attributes.color.array; const first = f.count - 10 - 26;
+      for (let i = 1; i < 26; i += 2) expect(Array.from(col.slice((first + i) * 4, (first + i) * 4 + 3))).toEqual(want.map(Math.fround));
+      f.dispose();
+    });
   });
 });
 });
@@ -2366,6 +2385,84 @@ describe('Pocket and the Snow', async () => {
   });
 });
 
+// Owner, 2026-12-10 (play test): the villagers are the game's jointed people, no flake or puff swells up against the lens, and Tilly never stands as a white wall in front of her.
+describe('snowville villagers: jointed people, small near flakes, a see-through Tilly', async () => {
+  const THREE = await import('three');
+  const V = await import('../src/world/snowvillepeople.js');
+  const Near = await import('../src/world/snowvillenear.js');
+  const Night = await import('../src/world/snowvillenight.js');
+  const cam = () => { const c = new THREE.PerspectiveCamera(70, 16 / 9, 0.1, 300); c.position.set(0, 3, 30); c.lookAt(0, 0.6, 18); c.updateMatrixWorld(); return c; };
+  const walk = async (hour, secs = 20) => {
+    const scene = new THREE.Scene(); const people = V.createSnowvillePeople({ scene }); const camera = cam();
+    const night = Night.createNight({ scene, people, weather: { state: { hour }, night: 0 }, now: new Date(2026, 0, 15, hour) });
+    const cat = { x: 0, y: 0, z: 25 };
+    people.step(0, 0, cat, 0, camera); await people.ready; // (the people code is fetched on the first frame with a camera)
+    for (let t = 0; t < secs; t += 1 / 15) { night.step(1 / 15, t, cat); people.step(1 / 15, t, cat, 0, camera); }
+    return { scene, people, night };
+  };
+
+  it('nothing is built without a camera: the passes keep their sprite slots', () => {
+    const scene = new THREE.Scene(); const people = V.createSnowvillePeople({ scene });
+    people.step(0.1, 1, { x: 0, z: 0 }, 0, null);
+    expect(people.on).toBe(false); expect(scene.children).toHaveLength(0);
+  });
+
+  it('every outdoor villager is a jointed figure in a coat, hat, scarf and mittens, and no sprite figure is left', async () => {
+    const { scene, people, night } = await walk(11);
+    expect(people.people).toHaveLength(Object.keys(V.VILLAGERS).length);
+    for (const p of people.people) { expect(p.stats.joints).toBe(20); expect(p.look.top.kind).toBe('coat'); expect(p.look.hat?.kind).toBe('bobble'); expect(p.look.scarf).toBeDefined(); expect(p.look.mittens).toBeDefined(); expect(p.stats.farTris).toBeLessThanOrEqual(600); expect(p.stats.nearTris).toBeLessThanOrEqual(2800); }
+    for (const id of ['postman', 'shoveller', 'kid0', 'kid1', 'lamper', 'roller']) expect(scene.getObjectByName('snowville:person:' + id).visible, id).toBe(true);
+    // the atlas's person cell is 1: none of those slots is drawn
+    const g = night.points.geometry.attributes; let sprites = 0; for (let i = 0; i < g.aS.count; i++) if (g.aK.array[i] === 1 && g.aS.array[i] > 0) sprites++;
+    expect(sprites).toBe(0);
+    people.dispose(); night.dispose(); expect(scene.children).toHaveLength(0);
+  });
+
+  it('the villagers cost at most ten figures and six props, and throw no shadows', async () => {
+    const { scene, people, night } = await walk(11, 1);
+    night.dispose();
+    let meshes = 0; let tris = 0;
+    scene.traverse((o) => { if (!o.isMesh) return; meshes++; const g = o.geometry; tris += (g.index ?? g.getAttribute('position')).count / 3; expect(o.castShadow, o.name).toBe(false); });
+    expect(meshes).toBeLessThanOrEqual(16);
+    expect(tris).toBeLessThanOrEqual(10 * 2800 + 800);
+    people.dispose();
+  });
+
+  it('they go home at night', async () => {
+    const { scene } = await walk(23, 5);
+    for (const id of ['postman', 'shoveller', 'kid0', 'kid1', 'skater0', 'lighter']) expect(scene.getObjectByName('snowville:person:' + id).visible, id).toBe(false);
+  });
+
+  it('the kids and postman are told apart by coat, hat and scarf colours', async () => {
+    const { people } = await walk(11);
+    const kid0 = people.people.find(p => p.look.kind === 'child' && p.look.sex === 'f');
+    const kid1 = people.people.find(p => p.look.kind === 'child' && p.look.sex === 'm');
+    const postman = people.people.find(p => p.look.kind === 'adult' && p.look.sex === 'f' && p.look.top.color === 0x33508f);
+    expect(kid0).toBeDefined(); expect(kid1).toBeDefined(); expect(postman).toBeDefined();
+    expect(kid0?.look.top.color).not.toBe(kid1?.look.top.color);
+    expect(kid0?.look.hat?.color).not.toBe(kid1?.look.hat?.color);
+    expect(kid0?.look.scarf).not.toBe(kid1?.look.scarf);
+    people.dispose();
+  });
+
+  it('a flake near the lens fades out; far ones are whole; the patch keys its own program', () => {
+    expect(Near.nearLeft(1)).toBe(0); expect(Near.nearLeft(2.5)).toBe(0); expect(Near.nearLeft(4.5)).toBeCloseTo(0.5, 5); expect(Near.nearLeft(12)).toBe(1);
+    const a = Near.fadeNear(new THREE.PointsMaterial()); const b = new THREE.PointsMaterial(); expect(a.customProgramCacheKey()).not.toBe(b.customProgramCacheKey());
+    const sh = { vertexShader: 'void main() {\n#include <fog_vertex>\n}', fragmentShader: 'void main() {\n#include <opaque_fragment>\n}' }; a.onBeforeCompile(sh);
+    expect(sh.vertexShader).toContain('gl_PointSize *='); expect(sh.fragmentShader).toContain('diffuseColor.a *= vNear');
+  });
+
+  it('Tilly turns see-through between the camera and the cat, and solid again beside her', () => {
+    const c = { x: 0, z: 0 }; const cat = { x: 0, z: -5 };
+    expect(Near.inTheWay(c, cat, { x: 0.3, z: -2.8 })).toBe(true); expect(Near.inTheWay(c, cat, { x: 1.5, z: -1 })).toBe(true);
+    expect(Near.inTheWay(c, cat, { x: 3.5, z: -5 })).toBe(false); expect(Near.inTheWay(c, cat, { x: 0, z: -7 })).toBe(false);
+    const m = new THREE.MeshLambertMaterial(); for (let i = 0; i < 30; i++) Near.clearView(m, true, 1 / 30);
+    expect(m.opacity).toBeCloseTo(Near.SEE_THROUGH, 5); expect(m.transparent).toBe(true);
+    for (let i = 0; i < 30; i++) Near.clearView(m, false, 1 / 30);
+    expect(m.opacity).toBe(1); expect(m.transparent).toBe(false); expect(m.depthWrite).toBe(true);
+  });
+});
+
 // The animals as small 3D shapes (snowvillefauna.js, snowvillefaunalive.js): near her cat the flat sprite is hidden and a shape stands in its place.
 describe('the animals near her are shapes, not flat pictures', () => {
   const night = () => { const scene = new THREE.Scene(); const n = __night.createNight({ scene, weather: { state: { hour: 13 }, night: 0 } }); return { scene, n, f: __fauna.createFauna({ scene, night: n }) }; };
@@ -2389,6 +2486,46 @@ describe('the animals near her are shapes, not flat pictures', () => {
   it('every shape is finite, stands on y 0 or just above, and is a few hundred triangles at most', () => {
     for (const [name, make] of Object.entries(__shapes).filter(([k]) => k.endsWith('Geometry'))) {
       const g = make(); g.computeBoundingBox(); expect(g.attributes.position.count / 3, name).toBeLessThanOrEqual(450); expect(g.boundingBox.min.y, name).toBeGreaterThan(-0.2); expect(Array.from(g.attributes.position.array).every(Number.isFinite), name).toBe(true); g.dispose();
+    }
+  });
+});
+
+// ---- cut scenes, slice 4b: Snowville (cutscenes design, section 4.1 step 4). Rows, not a new file. ----
+import { SCENES as CUTS_SNOWVILLE_SCENES } from '../src/placestory/snowville/scenes.js';
+import { validateScene as CUTS_SNOWVILLE_validate, sceneTimeline as CUTS_SNOWVILLE_timeline, shotAt as CUTS_SNOWVILLE_shotAt } from '../src/scenes/validate.js';
+import { hasPhrase as CUTS_SNOWVILLE_hasPhrase } from '../src/clanphrases.js';
+import { readSource as CUTS_SNOWVILLE_read } from './helpers/readsrc.js';
+describe('cut scenes: Snowville', () => {
+  it('the scenes pass the validator and sit inside their limits', () => {
+    expect(CUTS_SNOWVILLE_SCENES.map((s) => s.id)).toEqual(["snowville-open","snowville-end"]);
+    for (const s of CUTS_SNOWVILLE_SCENES) expect(CUTS_SNOWVILLE_validate(s)).toEqual([]);
+  });
+  it('every caption is a phrase id (letters only between the dots) and is in the phrase table', () => {
+    const found = [...CUTS_SNOWVILLE_read('src/placestory/snowville/scenes.js').matchAll(/phrase\('([^']+)'\)/g)].map((m) => m[1]);
+    expect(found.length).toBe(CUTS_SNOWVILLE_SCENES.reduce((n, s) => n + s.shots.filter((x) => x.caption).length, 0));
+    for (const id of found) {
+      expect(id).toMatch(/^scene\.snowville\.(open|end)\.[a-z]$/);
+      expect(CUTS_SNOWVILLE_hasPhrase(id)).toBe(true);
+    }
+  });
+  it('a reduced-motion cut is one still per shot, each held at least 2 seconds', () => {
+    for (const s of CUTS_SNOWVILLE_SCENES) {
+      const tl = CUTS_SNOWVILLE_timeline(s, { reduced: true });
+      expect(tl.holds.length).toBe(s.shots.length);
+      for (const h of tl.holds) expect(h).toBeGreaterThanOrEqual(2);
+    }
+  });
+  it('a skip at any of 20 times in the span lands on the end state: the last shot is where it goes', () => {
+    for (const s of CUTS_SNOWVILLE_SCENES) {
+      for (const name of Object.keys(s.cast)) expect(s.end).toHaveProperty(name);
+      const tl = CUTS_SNOWVILLE_timeline(s);
+      expect(tl.starts.length).toBe(s.shots.length);
+      // 21 times across the span: the shot on screen starts at the first and ends on the last, and never goes back
+      const seen = Array.from({ length: 21 }, (_, k) => CUTS_SNOWVILLE_shotAt(tl, (tl.total * k) / 20));
+      expect(seen[0]).toBe(0);
+      expect(seen[20]).toBe(s.shots.length - 1);
+      expect(seen).toEqual([...seen].sort((a, b) => a - b));
+      expect(s.skipTo).toBe('end');
     }
   });
 });

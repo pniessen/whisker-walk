@@ -94,6 +94,10 @@ export function giftsApi(ctx) {
       return true;
     },
 
+    // canLeaveGift() → bool: the save has room for one more gift (the prompt offers "leave a gift" only then).
+    /** @returns {boolean} */
+    canLeaveGift() { return !Array.isArray(ctx.state.gifts) || ctx.state.gifts.length < GIFTS_MAX; },
+
     // claimGift(area, spot) → bool — a visitor found it; the gift is gone.
     // False when there was nothing there, so the finder's award can be
     // gated on an actual find and a double call (two frames inside the

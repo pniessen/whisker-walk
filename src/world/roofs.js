@@ -351,7 +351,7 @@ export function build(/** @type {THREE.Scene} */ scene, { water, wind } = /** @t
       bounds: { ...ROOFS_BOUNDS },
       spawn: { x: ROOFS_SPAWN.x, z: ROOFS_SPAWN.z },
       boxes: [],
-      waters: [],
+      waters: [], floors: BAGS.map(([dx, dz, r, top]) => ({ x: BIN_BAGS.x + dx, z: BIN_BAGS.z + dz, r: r * 0.85, top })), // the bin bags: she stands on the heap, not in it (src/floors.js)
       waterFx: [],
       // the plan's (roofsplan.js), as roofsArea() gives them
       pois: plan.pois.map((p) => ({ ...p })), // 13, all walked to from the spawn (R5)

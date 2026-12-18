@@ -920,6 +920,42 @@ describe('createDressingRoom: Launch A (wardrobe, more cats, places)', () => {
     expect(dr.html()).not.toContain('class="dr-picker"');
   });
 
+  // A press on Dress up (or Done): the target is focused for a keyboard press, and the click's detail is 0 for a keyboard or pad press (the
+  // pad's el.click()), 1 for a mouse or touch tap. focusAsked() is the selector the room puts focus on after the render this press causes.
+  const pressOn = (dataset, { detail, focused = true }) => {
+    const t = { dataset, ownerDocument: { activeElement: null } };
+    if (focused) t.ownerDocument.activeElement = t;
+    return { detail, target: { closest: () => t } };
+  };
+  const focusAsked = (dr) => {
+    const asked = [];
+    dr.restoreFocus({ querySelector: (s) => { asked.push(s); return { focus() {} }; } }, null);
+    return asked;
+  };
+  it('Dress up from a keyboard press puts focus on the first slot button', () => {
+    const { dr } = realRoom();
+    dr.handleClick(pressOn({ drWardrobe: '' }, { detail: 0 }));
+    expect(focusAsked(dr)).toEqual(['[data-dr-slot]']);
+  });
+  it('Dress up from a pad press (a click with no pointer) puts focus on the first slot button', () => {
+    const { dr } = realRoom();
+    dr.handleClick(pressOn({ drWardrobe: '' }, { detail: 0, focused: false }));
+    expect(focusAsked(dr)).toEqual(['[data-dr-slot]']);
+  });
+  it('Dress up from a mouse or touch tap moves no focus', () => {
+    const { dr } = realRoom();
+    dr.handleClick(pressOn({ drWardrobe: '' }, { detail: 1 }));
+    expect(dr.ui.wardrobe).toBe(true);
+    expect(focusAsked(dr)).toEqual([]);
+  });
+  it('a keyboard Done in Dress up still puts focus back on the Dress up button', () => {
+    const { dr } = realRoom();
+    dr.handleClick(pressOn({ drWardrobe: '' }, { detail: 0 }));
+    focusAsked(dr);
+    dr.handleClick(pressOn({ drWardrobeDone: '' }, { detail: 0 }));
+    expect(focusAsked(dr)).toEqual(['[data-dr-wardrobe]']);
+  });
+
   it('the slot picker is only rendered while the wardrobe is open', () => {
     const { dr } = realRoom();
     dr.handleClick(click({ drWardrobe: '' }));

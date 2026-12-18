@@ -564,8 +564,7 @@ export function applySky(/** @type {THREE.Scene} */ scene, /** @type {number} */
 // per-vertex hash01 input is the plane's real world (x, z), matching the
 // rest of this file's convention (tree/wind hashing always keys off world
 // position, never local mesh-space coordinates).
-export function ground(/** @type {number} */ size, /** @type {number} */ color, { surface } = /** @type {any} */ ({})) {
-  const segs = segsFor(size);
+export function ground(/** @type {number} */ size, /** @type {number} */ color, { surface, segs = segsFor(size) } = /** @type {any} */ ({})) {
   const m = new THREE.Mesh(
     new THREE.PlaneGeometry(size, size, segs, segs),
     surface

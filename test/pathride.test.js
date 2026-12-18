@@ -39,6 +39,19 @@ describe('pathride', () => {
     });
   }
 
+  it('the dune board is the sled\'s wider, faster cousin and steers further to each side', () => {
+    expect(SPECS.board).toMatchObject({ vMin: 3, vMax: 9, laneHalf: 2.6, latSpeed: 4.5 });
+    const open = { ...SPECS.board, loop: false };
+    const line = [{ x: 0, z: 0 }, { x: 0, z: 40 }];
+    let r = createPathRide(line, open);
+    for (let i = 0; i < 60; i++) r = stepPath(r, { fwd: 0, side: 1 }, 1 / 30, open, line);
+    expect(r.lat).toBeCloseTo(2.6, 5);
+    let b = createPathRide(line, open); let t = 0;
+    while (b.s < 40 - 0.05 && t < 20) { b = stepPath(b, { fwd: -1, side: 0 }, 1 / 30, open, line); t += 1 / 30; }
+    expect(t).toBeLessThan(40 / 3 + 0.2); // the slowest speed still crosses 40 m in about 13 s
+    expect(b.v).toBeLessThanOrEqual(3 + 1e-9);
+  });
+
   it('a loop is closed and wraps', () => {
     const L = pathLength(ring, true);
     expect(L).toBe(70);

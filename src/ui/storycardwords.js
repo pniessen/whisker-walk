@@ -134,6 +134,16 @@ export const STORY_TEXT = Object.freeze({
     },
     all: ['All six errands are done!', 'The market is yours to explore.'],
   },
+  venice: {
+    title: 'The Bell Before Carnival',
+    ch: {
+      quiet: ['An old grey cat named Baffo keeps the evening bell at the square landing.', 'The boats\' lamps are dark and the bell cord is gone.', 'Light the first three lamps along the quay for him.'],
+      pigeons: ['The pigeons carried the cord up to the tower\'s foot!', 'Follow them across the square to the well, then sit and watch.', 'They will drop it when they trust you.'],
+      glass: ['At the glass workshop the glassmaker\'s work turns to colour.', 'A new bell is cooling at the rail.', '{Act} to take it, then carry it back to Baffo.'],
+      boats: ['The glass bell is hung and ready.', 'The lamp boats will light one by one down the canal at dusk.', 'Ride the lead gondola to the water and watch the lights come on.'],
+      done: ['The glass bell rang across the lagoon, and the lamps lit up the boats at dusk.', 'Baffo gave you the bell-keeper\'s place on the water.'],
+    },
+  },
   house: {
     title: 'The Old House',
     ch: {
@@ -175,6 +185,8 @@ export const JOB_CARD_TEXT = Object.freeze({
   pines: { title: 'The Pines', lines: ['Dark pines and a lake, with troubles to notice.'] },
   gorge: { title: 'The Gorge', lines: ['High ledges and deep caves, with troubles to notice.'] },
   roofs: { title: 'The Rooftops', lines: ['Chimneys and rooftops high above the town, with troubles to notice.'] },
+  savanna: { title: 'The Sunset Savanna', lines: ['Golden grass, a watering hole and herds on the move, with troubles to notice.'] },
+  granite: { title: 'Granite Valley', lines: ['A great wall, a waterfall and a campsite with a big bear and three pikas, with troubles to notice.'] },
 });
 
 // The job line: one per stat the promoted job trains. {name} is her cat's name, {job} the job's short name (jobwords.js job.name.*).
