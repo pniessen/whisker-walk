@@ -48,7 +48,7 @@ import {
   ourCatHidden, intruderHidden, itNearer, candidates as findCandidates,
   BEHIND_OURS, BEHIND_IT, CAT_HEIGHTS, RINGS,
 } from './fightcamhidden.js';
-export { ourCatHidden, intruderHidden, itNearer, BEHIND_OURS, BEHIND_IT, CAT_HEIGHTS, RINGS } from './fightcamhidden.js';
+export { ourCatHidden, intruderHidden, itNearer, BEHIND_OURS, BEHIND_IT, CAT_HEIGHTS, RINGS, projectPoint, viewFrom, frameClutter, nearDepthFor, frontOf } from './fightcamhidden.js';
 
 // Every solid grows by this much, as a margin.
 export const OCCLUDER_PAD = 0.15;

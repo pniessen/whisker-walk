@@ -209,6 +209,8 @@ export function intruderHidden(pos, subject, g0 = 0) {
 export const BEHIND_OURS = 0.25;
 export const BEHIND_IT = 0.5;
 
+export { projectPoint, viewFrom, frameClutter, nearDepthFor, frontOf };
+
 // Whether the intruder stands nearer the camera than our cat, on the ground
 // plan, by more than NEAR_MARGIN: each at its anchor (spot 0), where it
 // stands for the square-off and between the beats. (Every spot would let a
