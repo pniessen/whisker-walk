@@ -10,12 +10,12 @@ Status: on | off | flag (off by default, behind a switch; ios/android have no ad
 
 | Edition | missing | flag-only | differs |
 |---|---|---|---|
-| web | 0 | 36 | 0 |
-| ios | 0 | 33 | 0 |
-| android | 0 | 33 | 0 |
-| board | 0 | 33 | 0 |
-| family | 0 | 36 | 0 |
-| swift | 59 | 0 | 4 |
+| web | 0 | 37 | 0 |
+| ios | 0 | 34 | 0 |
+| android | 0 | 34 | 0 |
+| board | 0 | 34 | 0 |
+| family | 0 | 37 | 0 |
+| swift | 60 | 0 | 4 |
 
 ## All entries
 
@@ -124,6 +124,7 @@ Status: on | off | flag (off by default, behind a switch; ios/android have no ad
 | weather-time | ?holiday ?night (real calendar and clock; ?holiday and ?night pin them for a test) | on | on | on | on | on | on |
 | dadShowSigns | build:__DAD_SHOW_SIGNS__ (on; set an edition to off here to leave them out of its build) | on | on | on | on | on | missing |
 | music |  | on | on | on | on | on | on |
+| theme-start | ?theme (off) | flag | flag | flag | flag | flag | missing |
 | music-two | ?music2 (off) | flag | flag | flag | na | flag | na |
 | haptics |  | on | on | on | na | na | on |
 | controls |  | on | on | on | on | on | on |
