@@ -411,8 +411,13 @@ describe('D1: Old Salty and the fishmonger', () => {
     const sardine = byId['docks-sardine'];
     const step1 = sardine.steps[1];
     const step2 = sardine.steps[2];
-    expect(step1.watcher.actor.dress).toBe(MONGER_DRESS);
-    expect(step2.actors[0].dress).toBe(MONGER_DRESS);
+    // the recipe names the monger only by who (its text, and so its JOBS_KEY, do not move); the look comes from the registry
+    expect(step1.watcher.actor.dress).toBeUndefined();
+    expect(step2.actors[0].dress).toBeUndefined();
+    expect(step1.watcher.actor.who).toBe('monger');
+    expect(step2.actors[0].who).toBe('monger');
+    const { personDressOf } = await import('../src/jobs/kindslive.js');
+    expect(personDressOf('monger')).toBe(MONGER_DRESS);
     const kit = createPeopleKit({ camera: new THREE.PerspectiveCamera(60, 1, 0.1, 200) });
     const { createPersonActor } = await import('../src/jobs/actors.js');
     const a1 = createPersonActor({ people: kit }, { kind: 'adult', dress: MONGER_DRESS, at: D.MONGER });

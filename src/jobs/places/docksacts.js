@@ -3,7 +3,7 @@
 // What the kids see and hear is made here: the gulls over the shed, the fishmonger's yard, the alley's rat holes and rattling can, the shy rats and
 // the key rat's glint, the kitten that scrambles down the crates, the barge door and its lantern. No text anywhere: every effect is a picture or a sound.
 // =============================================================================
-import { registerActor, registerStepFx, atGround } from '../kindslive.js';
+import { registerActor, registerPersonDress, registerStepFx, atGround } from '../kindslive.js';
 import { registerEnding } from '../shared.js';
 import { stayWith } from '../stay.js';
 import { reunion } from '../cuddle.js';
@@ -545,6 +545,7 @@ export function registerDocksActs() {
   registerActor('dock-rat', makeRat);
   registerActor('dock-kitten', makeKitten);
   registerActor('docks-villager', makeVillagerAway);
+  registerPersonDress('monger', MONGER_DRESS);
   registerStepFx('docks-yard', yard);
   registerStepFx('docks-gulls', gulls);
   registerStepFx('docks-alley', alley);
