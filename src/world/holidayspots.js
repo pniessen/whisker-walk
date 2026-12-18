@@ -299,6 +299,10 @@ export const WINTER_STRINGS = Object.freeze({
   bonebrook: Object.freeze([
     { points: [[18.6, 0.5, -6.3], [18.6, 3.2, -4], [18.6, 0.5, -1.7]], sag: 0.04 },
   ]),
+  // Dune Oasis (src/world/dunes.js): a string of lights between the two waymark cairns at the arrival, behind her
+  dunes: Object.freeze([
+    { points: [[-3.4, 1.9, 38.2], [3.4, 1.9, 38.2]], sag: 0.35 },
+  ]),
 });
 
 // The palette of string `i` of an area's list: its own `palette`, else alternating by position (the first warm, the second bluewhite...).
@@ -404,6 +408,7 @@ export const TREE_LIGHTS_NONE = Object.freeze({
   house: 'indoors: a wonder tree in the nursery only, and the Christmas decor tree has its own lights',
   gorge: 'no room: the Gorge is 69,542 triangles built against its 70,000 row, so two trees at most',
   savanna: 'the acacias are flat crowns at 4 m and over, above a walking child\'s eye, and the wide plain is bare: its arrival track is strung instead (WINTER_STRINGS); a lit tree is for the life slice',
+  dunes: 'palms crown at 4 m and over, above a walking child\'s eye, and the dunes are bare sand: the arrival cairns are strung instead (WINTER_STRINGS); a lit tree is for the life slice',
   treehouse: 'the one big old tree crowns at 15 m and over (the canopy overhead) and the forest rim stands outside the walk: no crown at a walking child\'s eye (its rails and bridges are lit instead: LINE_LIGHTS)',
 });
 
