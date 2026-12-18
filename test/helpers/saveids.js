@@ -45,6 +45,7 @@ const inSource = (file, re) => [...shape(file, re).matchAll(/'([^']*)'|(-?\d+)/g
 
 const sets = () => {
   const acc = Object.entries(CATALOG.accessories);
+  const nonFlaggedAreas = (ids) => ids.filter((id) => id !== 'skyreach'); // skyreach is behind ?skyreach=1 switch, reserved but not part of saved format
   return {
     cats: Object.keys(CATALOG.cats),
     retiredCats: Object.keys(RETIRED_CATS),
@@ -52,8 +53,8 @@ const sets = () => {
     findAccessories: acc.filter(([, a]) => a.find).map(([id]) => id), // foundWear takes only these
     prizeAccessories: acc.filter(([, a]) => a.prize === true).map(([id]) => id), // visitPrizePending takes only these
     areas: Object.keys(CATALOG.areas),
-    walkAreas: Object.keys(defaultState().walks),
-    holidayAreas: [...HOLIDAY_AREAS],
+    walkAreas: nonFlaggedAreas(Object.keys(defaultState().walks)),
+    holidayAreas: nonFlaggedAreas([...HOLIDAY_AREAS]),
     keptOffers: Object.keys(KEPT_OFFERS),
     equipSlots: OUTFIT_SLOTS,
     outfitIds: OUTFIT_IDS,
@@ -76,7 +77,7 @@ const sets = () => {
     usageIds: USAGE_IDS,
     hintIds: HINT_IDS,
     tutorialFirst: TUTORIAL_FIRST.map(String),
-    storyPlaces: STORY_PLACE_IDS,
+    storyPlaces: nonFlaggedAreas(STORY_PLACE_IDS),
     jobPlaces: JOB_PLACES,
     clans: Object.keys(HOMES),
     clanCast: Object.keys(HOMES).flatMap((id) => clanCast(id).map((c) => c.id)), // scarredIntruders
