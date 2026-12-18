@@ -15,7 +15,7 @@ Status: on | off | flag (off by default, behind a switch; ios/android have no ad
 | android | 0 | 37 | 0 |
 | board | 0 | 37 | 0 |
 | family | 0 | 40 | 0 |
-| swift | 63 | 0 | 4 |
+| swift | 64 | 0 | 4 |
 
 ## All entries
 
@@ -125,6 +125,7 @@ Status: on | off | flag (off by default, behind a switch; ios/android have no ad
 | series-switch |  | on | on | on | on | on | on |
 | seasons |  | on | on | on | on | on | missing |
 | weather-time | ?holiday ?night (real calendar and clock; ?holiday and ?night pin them for a test) | on | on | on | on | on | on |
+| holiday-newyear | ?holiday ?day (on 31 Dec and 1 Jan; off with Holiday decorations Off) | on | on | on | on | on | missing |
 | dadShowSigns | build:__DAD_SHOW_SIGNS__ (on; set an edition to off here to leave them out of its build) | on | on | on | on | on | missing |
 | music |  | on | on | on | on | on | on |
 | theme-start | ?theme (off) | flag | flag | flag | flag | flag | missing |
