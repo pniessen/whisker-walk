@@ -3,12 +3,12 @@
 An audit, no code (2026-12-10, `main` at b71dff12c). Spec: `docs/superpowers/specs/2026-12-08-cue-language-design.md` (marks table line 61,
 "How it gets built" line 81). Every row below was found by reading what each consumer reaches, not from names.
 
-**State of the switch.** On `main`, `cuesOn()` is still default **off** (`src/cues.js:10`, `=== '1'`); PR #573 turns it on for everyone
-(`?cues=0` off). Everything below says what a child sees **with the flag on**. Review findings of #573 (OS reduced motion, per-frame
-garbage in `cuetakes.js`, flag edge-case tests, a failing cue chunk killing a place) are queued jobs, not repeated here.
+**State of the switch.** `cuesOn()` is default **on** (`src/cues.js:10-13`; `?cues=0` turns it off, `?cues=1` is harmless) since PR #573.
+Everything below says what a child sees with the cues on. (Written 2026-12-10 while the switch was still off; checked again in
+`docs/reviews/2026-12-11-cue-coverage-doc.md`.)
 
-**Mark kinds** (spec line 61): **take** = Twinkle (`twinkle` `src/cuemarks.js:23`), **go** = Pillar (`pillar` :42), **call** = Call rings
-(`callRings` :65), **trail** = paw trail (`pawTrail` :98); the celebration is `burst` :115. Right kind = the mark's meaning matches the thing.
+**Mark kinds** (spec line 61): **take** = Twinkle (`twinkle` `src/cuemarks.js:93`), **go** = Pillar (`pillar` `src/cuesigns.js:14`), **call** = Call rings
+(`callRings` `cuesigns.js:38`), **trail** = paw trail (`pawTrail` `cuemarks.js:130`); the celebration is `burst` `cuesigns.js:64`. Right kind = the mark's meaning matches the thing.
 
 **Places: 22**, equal to the keys of `PLACE_LOADERS` (`src/jobs/places/registry.js:5`) and to the rows of `ERRAND_SPOTS`
 (`src/errands/spots.js:36-58`). 48 jobs in 22 places.
@@ -53,7 +53,7 @@ Finds: "Twinkle" = reaches `findMarks`/`takeMarks`; "none" = a find system exist
 | greenhouse | hat (`greenhouse.js:29`) | Twinkle `greenhousecues.js:46` | race hop sniff (:52) | Pillar `greenhouseguidelive.js:43` |
 | moon | moonling (`moon.js:28`) | none (`moonfinds.js`, six) | race hop sniff brave lend (:53) | Pillar `moonbaselive.js:182`, `moonjoblive.js:142` |
 | reef | hatchling, camera, lanterns (`reef.js:40,91,188`) | Twinkle `reeffinds.js:70` | race hop sniff brave lend (:54) | Pillar `reefmarlo.js:251`, lanterns `reefhouse.js:164` |
-| crystal | bat (`crystal.js:26`) | Twinkle `crystalfinds.js:66` | race hop sniff brave lend (:55) | **Pillar** via `goalPillar` (slice 4a; the old ring is deleted) |
+| crystal | bat (`crystal.js:26`) | Twinkle `crystalfinds.js:66` | race hop sniff brave lend (:55) | **Pillar** via `goalPillar` (slice 4a; the old ring is deleted); deeper errand: Twinkles (tune, prisms, moss), Pillars (moss nest, hide ring) |
 | treehouse | kite (`treehouse.js:34`) | Twinkle `treehousefinds.js:69` | race hop sniff lend (:56) | Pillar `treehouselife.js:188` |
 | jungle | chick (`jungle.js:27`) | Twinkle `junglefinds.js:70` | race hop sniff brave lend (:57) | Pillar `junglelife.js:228` |
 | snowville | ginger (`snowville.js:30`) | Twinkle `snowvillefinds.js:69` | race hop sniff brave lend (:58) | Lantern Night via `areacues.js` |
@@ -96,6 +96,7 @@ Converted to the one Pillar (`goalPillar`): `race.js:298`, `trials/hoops.js:28`,
 
 ## 5. Things that look wrong
 
+- Fixed since this review (gap E, `f5da2ad98`): the brave errand's far mark is Pillar only; the stalk prey is Pillar only (not Twinkle like hunt).
 - Not wrong, only stale: about 107 comments say "?cues=1" as the switch, and 38 sites (23 files) keep an old look behind `!cuesOn()`.
 
 ## 6. The gaps, in order (at most 8; none is in `~/tripq-laptop/jobs.txt`)
@@ -104,13 +105,13 @@ Weight is the lane's 1-3 (1 small, 3 heavy). A look job renders before/after pic
 
 | # | Job name | One place or system | Files | Weight | Why first |
 |---|---|---|---|---|---|
-| A | `cue-crystal-goal-pillar` | **Half done in slice 4a**: the meow ring became the shared Pillar (done). Still open: the "deeper" errand of the day (gems, moss pad, hide ring) gets Twinkles | `src/world/crystallife.js`, `src/world/crystalguidelive.js` (reads the goal), `src/world/crystaldeeperrandlive.js`; model `src/world/reefmarlo.js`; tests `test/crystalcues.test.js` | 2 | the one goal place the spec names that was missed |
-| B | `cue-reef-wreck-hunt` | Reef galleon hunt (map, three clues, the X, the chest): a Twinkle on each clue and the chest, Pillar on the next step; today `reefhuntlive.js` has no cue reference | `src/world/reefhuntlive.js`, `src/world/reefwrecklife.js`; test `test/reefcues.test.js` | 2 | a story-like chain with no mark at all |
+| A | `cue-crystal-deeper-marks` | **DONE**: the "deeper" errand of the day (gems, moss pad, hide ring) gets Twinkles (tune, prisms, moss) and Pillars (moss nest, hide ring) | `src/world/crystallife.js`, `src/world/crystalguidelive.js` (reads the goal), `src/world/crystaldeeperrandlive.js`; model `src/world/reefmarlo.js`; tests `test/crystalcues.test.js` | 2 | the one goal place the spec names that was missed |
+| B | **done** | Reef galleon hunt (map, three clues, the X, the chest): Twinkle on each still-to-find item, Pillar on the next step | `src/world/reefhuntlive.js`, `src/world/reefwrecklife.js`; test rows in `test/reefhunt.test.js` section (f) | 2 | story-like chain with marks now live |
 | C | `cue-world-map-pin` | the pin on the world map (Change place), larger, on the place where the open step waits (decision 3 bullet 5): `drawCuePin` takes `k` but nothing on the world map calls it; `session.cuePin` already carries `place` | `src/ui/mappin.js:12`, `src/ui/territorymap.js`, `src/worldwalk/scene.js` / `input.js`; test `test/cuepin.test.js`; pictures at phone size | 3 | the last item of the owner's pin decision |
 | D | `cue-finds-stage-places` | **DONE in slice 4b**: Twinkles on the six find spots of Jungle, Snowville and Treehouse, exactly as `reeffinds.js:70` does (a spot table plus one `findMarks` call; each has a `*findsplan.js`). Remaining: House, Farm, Fair, Lighthouse, Moon, Roofs (gap F) | Done. | 2 | same pattern as Reef and Crystal, three places in one pass |
 | E | `cue-errand-kinds-fix` | **DONE**: brave far mark is Pillar only; stalk prey is Pillar only (not Twinkle like hunt); tests added | `src/errands/brave.js`, `src/errands/stalk.js`, `test/errandbrave.test.js`, `test/errandstalk.test.js` | 1 | tiny, removes two wrong-kind marks |
 | F | `cue-finds-other-places` | Lighthouse, Moon and Roofs finds (they are found by standing still, like Reef's): decide, then Twinkle the spots. **Needs the owner's yes** because the spec lists only four places for finds | `src/world/lighthousefinds.js`, `moonfinds.js`, `roofsfinds.js`; House/Farm/Fair later | 2 | closes finds; hold until the owner says whether all finds are marked |
-| G | `cue-retire-old-looks` | after #573 merges and the owner is happy: delete the `!cuesOn()` branches and the "?cues=1" comments (38 sites in 23 files, about 107 comments), then drop the flag test seams | `grep -rn "!cuesOn()" src`, `src/cues.js`, `docs/*` | 3 | the spec says "the flag goes on and the old constants go"; do last, one file group at a time to avoid `src/world/` conflicts |
+| G | `cue-retire-old-looks` | #573 has merged; once the owner is happy: delete the `!cuesOn()` branches and the "?cues=1" comments (21 sites in 14 files, about 106 comments), then drop the flag test seams | `grep -rn "!cuesOn()" src`, `src/cues.js`, `docs/*` | 3 | the spec says "the flag goes on and the old constants go"; do last, one file group at a time to avoid `src/world/` conflicts |
 
 Seven jobs. Suggested order: **A, B, D, E** (independent, can run together), then **C** (needs pictures), **F** after an owner decision,
 **G** last. The one question for the owner: should *every* find in the game get a Twinkle (gap F), or only the four the spec named?
