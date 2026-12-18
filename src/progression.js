@@ -49,6 +49,7 @@ export function createProgression(storage) {
   // grown-up. A keepMain skip is not a write and leaves it as it was.
   let lastWriteFailed = false;
   let loadFailed = false; // the save on the device could not be read, or a linked device's is gone: this page plays fresh (see syncHeld)
+  let api; // declared early to avoid temporal dead zone in save() function
 
   /** @returns {void} */
   const save = () => {
@@ -134,7 +135,7 @@ export function createProgression(storage) {
     get api() { return api; },
   };
 
-  const api = {
+  api = {
     /** @type {((s: State) => void) | null} */ onSaved: null,
     get state() {
       return state;
