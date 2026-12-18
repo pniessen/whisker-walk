@@ -91,7 +91,7 @@
 // and the apples write into their one InstancedMesh.
 // =============================================================================
 import { createDuskGlow } from './marketglow.js';
-import { setMarketDusk, LANTERN_DAY, LANTERN_MAX } from './marketdusk.js';
+import { setMarketDusk, LANTERN_DAY, LANTERN_MAX, WINDOW_DAY, WINDOW_GLOW } from './marketdusk.js';
 import { MARKET_REGISTRATION, marketArea, MUSICIAN, PIGEON_PATCH, TREAT_STALLS, STALLS, stallById, CAFE } from './marketplan.js';
 import { applePaths, createApples, createPetals, createBucketBlooms, rollPaths, createRollers, WOOL, WOOL_COLOURS, MARKET_WOOL_SALT } from './marketfruit.js';
 import { inWatchZone } from '../marketrules.js';
@@ -319,7 +319,10 @@ export function createMarketLife(/** @type {MarketBuilt} */ area, ctx = /** @typ
         react.uMkDay.value.set(lite ? 0 : open, lite ? 0 : close);
         if (weather) weather.vista = vista ? vista.update(dt, t, catPos, camera, sound) : null;
         weather?.update(dt, t, catPos, camera, part, session, sound);
-        if (area?.look?.lantern && (!ctx.dusk || weather)) area.look.lantern.emissiveIntensity = (ctx.dusk ? LANTERN_MAX : LANTERN_DAY + (LANTERN_MAX - LANTERN_DAY) * close * 0.85) + (weather?.glow ?? 0);
+        const lanternDay = finding.hintsVisible && !ctx.dusk ? 0.3 : LANTERN_DAY; // dim by day when hints are on screen
+        const windowDay = finding.hintsVisible && !ctx.dusk ? 0.15 : WINDOW_DAY;
+        if (area?.look?.lantern && (!ctx.dusk || weather)) area.look.lantern.emissiveIntensity = (ctx.dusk ? LANTERN_MAX : lanternDay + (LANTERN_MAX - LANTERN_DAY) * close * 0.85) + (weather?.glow ?? 0);
+        if (area?.look?.windows && !ctx.dusk) area.look.windows.emissiveIntensity = windowDay * (area.look.windowBoost ?? 1);
         creatures?.update(dt, t, catPos, { part, tone: react.uMkTone.value, dusk: !!ctx.dusk });
         rhythm?.update(dt, t, catPos, camera, session, sound, react.uMkTone.value, finding.spot.speed, finding.spot.still);
         if (catPos && meowed) { rhythm?.meow(catPos); fest?.meow(); }

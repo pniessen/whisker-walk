@@ -1,7 +1,19 @@
 // Place-job text lookup (a lazy file, imported only from src/jobs/). A recipe's `premise` and `finish` are phrase ids, but the phrase-table guard
 // (test/clanphrases.test.js) wants every phrase() call to spell its id as a literal. So each place file registers a small table of literal
 // calls, one thunk per id: registerJobText({ 'docks.job.finish': () => phrase('docks.job.finish') }), and jobText resolves a recipe's id through it.
+import { phrase } from './tools.js';
+import { note } from '../diagnostics.js';
+
 const TABLE = /** @type {Map<string, () => string>} */ (new Map());
+
+// The preview frame (bars, banner, skip hint) is its own lazy chunk (previewframe.js), fetched when a glimpse starts. The loader lives here, not in
+// glimpselive.js, because this file's chunk is fetched with the jobs core and the runner's own chunk is at its ceiling. Returns the closer.
+export function loadPreviewFrame(/** @type {HTMLElement} */ hudRoot, /** @type {string | null | undefined} */ title, /** @type {boolean | undefined} */ skipHint, /** @type {boolean} */ reduced) {
+  let close = /** @type {(() => void) | null} */ (null);
+  let open = true;
+  void import('./previewframe.js').then((m) => { if (open) close = m.createPreviewFrame(hudRoot, title, skipHint, phrase('frame.skipHint'), reduced); }, (err) => { note('ui', err); return undefined; }); // a failed chunk: noted, the glimpse runs on without its bars
+  return () => { open = false; close?.(); };
+}
 
 export function registerJobText(/** @type {Record<string, () => string>} */ thunks) {
   for (const [id, fn] of Object.entries(thunks)) TABLE.set(id, fn);

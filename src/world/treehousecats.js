@@ -1,7 +1,7 @@
 // =============================================================================
 // THE TREEHOUSE VILLAGE: THE TREE CATS (round two, the owner's backlog "other cats in the Treehouse"). Up to three friendly cats (a fourth, on the oak's limb, did not fit the Treehouse mesh row of 23) of their own, each in its own place (treehousecatparts.js): curled
-// on a cushion on the Bakery deck, sitting on the far platform's rail, and peeking out of the hollow at the oak's foot. Each is ONE low-poly mesh (treehousecatmesh.js,
-// about 450 triangles, one shared lit material), made at once when the life starts (nothing arrives late: the frame budget sees them). NO name tag, NO collider, NO perch, NO ground strip, no
+// on a cushion on the Bakery deck, sitting on the far platform's rail, and peeking out of the hollow at the oak's foot. Each is ONE rounded mesh (treehousecatbody.js,
+// about 1,200 triangles, one shared lit material), made at once when the life starts (nothing arrives late: the frame budget sees them). NO name tag, NO collider, NO perch, NO ground strip, no
 // shadow: scenery with one small friend moment. Within AIM_R her cat is looked at (the cat turns, at most TURN_MAX either way, and eases back); within GREET_R it says its hello in the walk's own
 // speech bubble (chatbubble.js) once, and not again for HELLO_EVERY seconds; the napper wakes (its curled mesh is swapped for the sitting one) while she is near. The cats breathe a little (the
 // body's height); reduced motion holds them still (the turn is the greeting, so it stays). Cats beyond SHOW_R are hidden. Lower rungs keep fewer (two, then one). Draws no random number
@@ -13,7 +13,7 @@ import { phrase } from '../clanphrases.js';
 import { litMaterial } from '../render/materials.js';
 import { isLowTier } from './treehouselight.js';
 import { CATS } from './treehousecatparts.js';
-import { catGeometry } from './treehousecatmesh.js';
+import { treehouseCatGeometry } from './treehousecatbody.js';
 import './treehousecatwords.js';
 
 export const AIM_R = 7; // m: her cat is near enough to be looked at
@@ -42,8 +42,8 @@ export function createTreehouseCats(ctx) {
   let gone = false;
   const material = litMaterial(0xffffff, { vertexColors: true, roughness: 0.9 }); // one for all the cats
   const cats = CATS.filter((c) => keep.has(c.id)).map((c, i) => {
-    const sit = catGeometry(c.look, 'sit');
-    const nap = c.rest === 'nap' ? catGeometry(c.look, 'nap') : null;
+    const sit = treehouseCatGeometry(c.look, 'sit');
+    const nap = c.rest === 'nap' ? treehouseCatGeometry(c.look, 'nap') : null;
     const mesh = new THREE.Mesh(nap ?? sit, material);
     mesh.name = `treehouse:cat:${c.id}`;
     mesh.castShadow = false; mesh.receiveShadow = true;

@@ -88,7 +88,7 @@ export function createBraveErrand(/** @type {BraveCtx} */ ctx) {
       return undefined;
     },
     reset: away,
-    cue: () => (stage === 'out' ? { to: far, take: goal.position, n: 0 } : { to: spot, n: 1 }),
+    cue: () => (stage === 'out' ? { to: far, n: 0 } : { to: spot, n: 1 }),
     dispose() {
       drop(scene, goal);
       if (dark) drop(scene, dark.mesh);

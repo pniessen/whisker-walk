@@ -34,9 +34,16 @@ const { build: buildTreehouse } = await import('../src/world/treehouse.js');
 const { loadSnowvilleStages } = await import('../src/world/snowvillestages.js');
 await loadSnowvilleStages(); // stage B's drawing (the pond, hill, hearth, Great Fir) is part of Snowville's build from milestone V5
 const { build: buildSnowville } = await import('../src/world/snowville.js');
+const { loadDunesStages } = await import('../src/world/dunesstages.js');
+await loadDunesStages(); // Dune Oasis's stage b (palms, camp, gate, rocks, flora, far buttes) is part of its build
+const { build: buildDunes } = await import('../src/world/dunes.js');
+const { loadGraniteStages } = await import('../src/world/granitestages.js');
+await loadGraniteStages(); // Granite Valley's stage b (the ramps, camp, grove, trees and the far dome) is part of its build
+const { build: buildGranite } = await import('../src/world/granite.js');
 const { loadJungleStages } = await import('../src/world/junglestages.js');
 await loadJungleStages(); // stage b's drawing (the banana plant, the low branch, the canopy walk, the sloth's tree, the orchid, the supper's lanterns) is part of the Jungle's build from milestone J5
 const { build: buildJungle } = await import('../src/world/jungle.js');
+const { build: buildSavanna } = await import('../src/world/savanna.js'); // Sunset Savanna slice 1 (?savanna=1): no stage drawing yet
 const { HOUSE_LEVELS } = await import('../src/world/houseplan.js');
 const { measureHouse } = await import('./helpers/housebudget.js');
 const { mergeStaticProps } = await import('../src/render/mergeprops.js');
@@ -440,6 +447,9 @@ const AREA_BUILDERS = {
   treehouse: buildTreehouse,
   jungle: buildJungle,
   snowville: buildSnowville,
+  dunes: buildDunes,
+  savanna: buildSavanna,
+  granite: buildGranite,
 };
 const AREAS = JSON.parse(readFileSync(new URL('./fixtures/area-budgets.json', import.meta.url), 'utf8')).areas
   .map((r) => [r.name, AREA_BUILDERS[r.name], r.meshes, r.casters, r.triangles]); // rows and their history notes: test/fixtures/area-budgets.json

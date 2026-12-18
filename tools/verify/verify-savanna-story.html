@@ -1,0 +1,158 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Sunset Savanna: the story, from the cat's eye</title>
+<style>html,body{margin:0;overflow:hidden;background:#000}</style>
+<!-- Sunset Savanna slice 3 (Zuri and the dust storm). The built place with its herds (as verify-savanna.html), and the REAL story started through src/placestory/hook.js and the story host, a scripted cat walking it:
+     creep up on Zuri, climb the three rocks, the dust, the herd home, the golden hour, and the story card. Needs ?savanna=1 (the story is behind it). Driven by tools/verify/savanna-shot.mjs --page verify-savanna-story.html:
+     window.__shot(name) plays the script forward to the named moment (names in order), window.__stats(). Not the whole walk: no post effects, HUD or sound. -->
+<script type="module">
+  import * as THREE from 'three';
+  import { setUpRenderer } from '/src/boot/rendersetup.js';
+  import { createSun, createFill } from '/src/render/rig.js';
+  import { createPlayer } from '/src/player.js';
+  import { buildCat } from '/src/cat/model.js';
+  import { loadSavannaStages } from '/src/world/savannastages.js';
+  import { build } from '/src/world/savanna.js';
+  import { applyDusk } from '/src/render/dusk.js';
+  import { eveningWater } from '/src/render/water.js';
+  import { startPlaceStory, loadPlaceStory } from '/src/placestory/hook.js';
+  import { createStoryCard } from '/src/ui/storycard.js';
+  import * as P from '/src/world/savannaplan.js';
+  import * as SP from '/src/placestory/savanna/spots.js';
+
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  document.body.append(renderer.domElement);
+  const env = setUpRenderer(renderer, true);
+  renderer.setPixelRatio(1);
+  await loadSavannaStages();
+  const scene = new THREE.Scene();
+  const area = build(scene, {});
+  scene.environment = env;
+  scene.environmentIntensity = 0.45;
+  const sun = createSun();
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  Object.assign(sun.shadow.camera, { left: -45, right: 45, top: 45, bottom: -45, near: 1, far: 160 });
+  sun.position.setLength(60);
+  const fill = createFill(area.groundBounce);
+  scene.add(sun, fill);
+  const look = applyDusk({ scene, sun, fill, areaData: area });
+  scene.environmentIntensity = 0.45 * look.envScale;
+  eveningWater(area.waterFx, 'dusk');
+  const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.1, 300);
+  const player = createPlayer(camera, null, { headless: true });
+  const cat = buildCat('tabby');
+  scene.add(cat);
+  const life = area.life({ reducedMotion: false, tier: { bare: false } });
+  player.setAvatar(cat, 3.5);
+  player.enable();
+
+  // the real story, through the register and the host
+  const state = { placeStories: {}, walks: { savanna: 0 } };
+  const toasts = [];
+  const ctl = { speed: 0, stalking: false };
+  const walk = {
+    scene, areaData: area, ground: { y: () => 0 }, reducedMotion: false, seed: 11, camera,
+    progression: { state, savePlaceStory: () => false },
+    hud: { toast: (text, pts, opts) => { toasts.push(text); opts?.onShown?.(); }, setToastHold() {} },
+    log: { awardOnce: () => 0 }, audio: {}, player: ctl,
+  };
+  const session = { cat, carry: null, story: null, fx: { burst() {} } };
+  await loadPlaceStory('savanna', false);
+  startPlaceStory(session, { sessionStore: { isCurrent: () => true }, areaId: 'savanna', note: (where, err) => console.error(where, err), walk });
+  const story = session.story;
+  if (!story) throw new Error('no story: is ?savanna=1 in the address?');
+  const { running } = await import('/src/placestory/savanna/index.js');
+
+  // The camera is the walk's follow view (behind and a little above the cat, a little to one side), or fixed for one picture: set by hand so no trunk stands in the way of a picture.
+  let clock = 0, heading = 0, fixed = null; // heading: the way the cat faces, as a yaw (sin, cos)
+  const place = () => {
+    const c = cat.position;
+    if (fixed) { camera.position.set(fixed.at[0], fixed.at[1], fixed.at[2]); camera.lookAt(fixed.look[0], fixed.look[1], fixed.look[2]); return; }
+    const sx = Math.sin(heading), cz = Math.cos(heading);
+    camera.position.set(c.x - sx * 5.4 + cz * 1.4, c.y + 2.7, c.z - cz * 5.4 - sx * 1.4);
+    camera.lookAt(c.x + sx * 3.5, c.y + 0.9, c.z + cz * 3.5);
+  };
+  const frame = (dt) => {
+    place();
+    life.update(dt, clock, cat.position, camera);
+    story.update(dt, (clock += dt), cat.position);
+  };
+  /** The cat walks the points (y from the point) at `pace`; stops when `until()`. */
+  const go = (points, pace, stalking, until = () => false) => {
+    ctl.stalking = stalking;
+    for (const p of points) {
+      for (let g = 0; g < 6000; g++) {
+        const dx = p.x - cat.position.x, dz = p.z - cat.position.z, d = Math.hypot(dx, dz);
+        if (d <= pace / 15) { cat.position.set(p.x, p.y ?? 0, p.z); break; }
+        cat.position.set(cat.position.x + (dx / d) * pace / 30, p.y ?? 0, cat.position.z + (dz / d) * pace / 30);
+        heading = Math.atan2(dx, dz); cat.rotation.y = heading + Math.PI; // (the cat model faces -z at yaw 0)
+        ctl.speed = pace;
+        frame(1 / 30);
+        if (until()) { ctl.speed = 0; ctl.stalking = false; return; }
+      }
+    }
+    ctl.speed = 0; ctl.stalking = false;
+  };
+  const wait = (secs, until = () => false) => { ctl.speed = 0; for (let i = 0; i < secs * 30 && !until(); i++) frame(1 / 30); };
+  const beat = () => running.now.beat;
+  const toward = (p) => { heading = Math.atan2(p.x - cat.position.x, p.z - cat.position.z); cat.rotation.y = heading + Math.PI; };
+
+  const SHOTS = {
+    'beat1-hidden': () => { // arrival: walk softly up to the grass; Zuri is a golden shape keeping still
+      cat.position.set(P.SAVANNA_SPAWN.x, 0, P.SAVANNA_SPAWN.z);
+      go([{ x: SP.ZURI_HIDES[0].x + 5, z: SP.ZURI_HIDES[0].z + 3 }], 1.5, true);
+      toward(SP.ZURI_HIDES[0]);
+      wait(1.5);
+    },
+    'beat1-found': () => {
+      go([{ x: SP.ZURI_HIDES[0].x + 1.2, z: SP.ZURI_HIDES[0].z }], 1.5, true, () => beat() !== 0);
+      toward(running.now.scene.cub.at);
+      wait(1.4);
+    },
+    'beat2-follow': () => { // to the foot of the rock with Zuri behind
+      const r = P.savannaPerches();
+      go([{ x: r[0].x + 3, z: r[0].z + 5 }], 2.4, false);
+      wait(2);
+    },
+    'beat2-roar': () => { // up the three rocks; Zuri hops up after, and squeaks
+      const r = P.savannaPerches(), top = r[2];
+      go([{ x: r[0].x + 1, z: r[0].z + 1 }, ...r.map((q) => ({ x: q.x, z: q.z, y: q.y }))], 2, false);
+      fixed = { at: [top.x - 2, top.y + 2.2, top.z + 8.5], look: [top.x + 0.4, top.y + 0.5, top.z + 0.2] };
+      wait(8, () => running.now.stage.phase === 'roar');
+      wait(0.7);
+    },
+    'storm-begins': () => { // the dust is up: the ring round the cat is clear, the glow stands over home
+      wait(6);
+    },
+    'storm-herd': () => { // down from the rock, the six animals fall in beside her in the dust
+      fixed = null;
+      const s = SP.SHELTER[0];
+      go([{ x: s.x + 1, z: s.z + 1 }, { x: -20, z: -6 }], 2, false);
+      wait(1.5);
+    },
+    'storm-home': () => { // nearly home: the glow ahead
+      go([{ x: -18, z: 0 }, { x: -13, z: 11 }], 2.2, false);
+      wait(1);
+    },
+    golden: () => { // home: the dust has gone and the whole plain is gold
+      go([{ x: SP.HOME.x + 0.5, z: SP.HOME.z + 5 }], 2.2, false, () => running.now.stage.phase === 'golden');
+      wait(9, () => running.now.stage.golden);
+      toward({ x: SP.HOME.x, z: SP.HOME.z - 6 });
+      fixed = { at: [SP.HOME.x + 7, 3, SP.HOME.z + 11], look: [SP.HOME.x - 1.5, 0.9, SP.HOME.z - 1] };
+      wait(2.5);
+    },
+  };
+  window.__spots = [...Object.keys(SHOTS), 'card'];
+  window.__shot = (name) => {
+    if (name === 'card') {
+      const card = createStoryCard({ place: 'savanna', progression: { state }, jobCard: true, touch: innerWidth < 600 });
+      card.open();
+      document.title = 'card';
+    } else SHOTS[name]();
+    renderer.render(scene, camera);
+    return name;
+  };
+  window.__stats = () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, beat: beat(), phase: running.now.stage.phase ?? null, toasts: toasts.length, fog: [scene.fog.near, scene.fog.far] });
+  window.__ready = true;
+</script>
