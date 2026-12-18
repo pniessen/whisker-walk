@@ -1,0 +1,72 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>The Great Wall: pictures from the cat's eye</title>
+<style>html,body{margin:0;overflow:hidden;background:#000}</style>
+<!-- The Great Wall slice 1 (the layout). The built place drawn with the game's renderer settings, sun, sky, fog, cat and follow camera (src/player.js, headless), at the Wall's own
+     camera cap (a life made like the walk's). Driven by scripts/record-page.mjs: window.__shot(name). Not the whole walk: no post effects, HUD or sound. -->
+<script type="module">
+  import * as THREE from 'three';
+  import { setUpRenderer } from '/src/boot/rendersetup.js';
+  import { createSun, createFill } from '/src/render/rig.js';
+  import { createPlayer } from '/src/player.js';
+  import { buildCat } from '/src/cat/model.js';
+  import { loadGreatwallStages } from '/src/world/greatwallstages.js';
+  import { build } from '/src/world/greatwall.js';
+
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  document.body.append(renderer.domElement);
+  const env = setUpRenderer(renderer, true);
+  renderer.setPixelRatio(1);
+  await loadGreatwallStages();
+  const scene = new THREE.Scene();
+  const area = build(scene);
+  scene.environment = env;
+  scene.environmentIntensity = 0.5;
+  const sun = createSun();
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  Object.assign(sun.shadow.camera, { left: -40, right: 40, top: 40, bottom: -40, near: 1, far: 160 });
+  const fill = createFill(area.groundBounce);
+  scene.add(sun, fill);
+  const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.1, 300);
+  const player = createPlayer(camera, null, { headless: true });
+  const cat = buildCat('tabby');
+  scene.add(cat);
+  area.life({ player });
+  const N = 0, E = -90, S = 180, W = 90; // view yaw in degrees (0 looks north, -z)
+  // [x, z, yaw]
+  const SPOTS = {
+    'south-gate': [-48, 15.5, N],
+    'gate-stair': [-48, 6, N],
+    'tower-stair': [6, 3, S],
+    'tower-platform': [6, 11.6, E],
+    'platform-edge': [34, 14.4, S],
+    'wall-length-east': [-34, -4, E],
+    'wall-length-west': [30, -4, W],
+    'deck-north': [8, -4, N],
+    'court': [14, 9, E],
+    'shoulder': [-10, 17, E],
+  };
+  window.__spots = Object.keys(SPOTS);
+  window.__shot = (name) => {
+    const [x, z, deg] = SPOTS[name];
+    const y = area.ground.y(x, z);
+    player.setAvatar(cat, 3.5);
+    player.setGround(area.ground); // the walk's own (game/walkself.js): the cat stands on the deck, the camera keeps above it
+    cat.position.set(x, y, z);
+    cat.rotation.y = (deg * Math.PI) / 180 + Math.PI;
+    player.setViewYaw((deg * Math.PI) / 180);
+    player.enable();
+    for (let i = 0; i < 120; i++) {
+      player.update(1 / 30, area.colliders, area.bounds, area.waters);
+      cat.position.set(x, y, z);
+    }
+    camera.aspect = innerWidth / innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(innerWidth, innerHeight);
+    renderer.render(scene, camera);
+    return name;
+  };
+  window.__stats = () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles });
+  window.__ready = true;
+</script>
