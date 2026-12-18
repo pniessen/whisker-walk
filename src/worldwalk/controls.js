@@ -4,9 +4,12 @@
 // keep every pointer to themselves, so a press never walks the cat or taps the map. A touch answers too (the Board's replayed
 // fingers send touch events, not pointer events), and `sound` (the Board's table) clicks on each step that moves.
 import { escapeHtml } from '../escapehtml.js';
-import { phrase } from '../clanphrases.js';
+import { addPhrases, phrase } from '../clanphrases.js';
+import { LINES } from './words.js';
 import { keyIntent } from './gestures.js';
 import './controls.css';
+
+addPhrases(LINES); // the button labels' words join the table with the module that shows them (not only via views.js)
 
 export const HOLD_MS = 350; // held this long, it begins to repeat
 export const REPEAT_MS = 165; // about 6 steps a second
