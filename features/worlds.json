@@ -532,8 +532,8 @@
       ],
       "nameKey": null,
       "region": null,
-      "storyPlace": false,
-      "storyRecord": null,
+      "storyPlace": true,
+      "storyRecord": "savanna",
       "walksKey": "savanna"
     },
 
