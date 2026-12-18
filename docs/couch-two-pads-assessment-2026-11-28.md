@@ -1,5 +1,7 @@
 # Couch play with two controllers: honest assessment (2026-11-28)
 
+> **Status 2026-12-18:** this page was written when couch play was a hidden `?coop=1` flag. Since then there is a Settings switch ("Two-player couch mode"), a join on the Ready card, a cats swap, a held-Select leave, standing pad hints and a split screen. Row by row, with the code that proves each, in [`docs/reviews/2026-12-18-couch-two-pads-doc.md`](reviews/2026-12-18-couch-two-pads-doc.md); the older table is at the end of this page. The text below stays as written. Real pads are still untested.
+
 Scope: the owner has two separate game controllers and wants two children to play together on one screen. Read-only on `src/` and `test/`. Branch `couch-assess` (from main 8f715dcd), report only, not merged, not pushed.
 
 How things were checked, so you can weigh each claim:

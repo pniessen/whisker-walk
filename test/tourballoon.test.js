@@ -83,7 +83,7 @@ describe('the flag', () => {
     const make = async (search, drop = false) => {
       go(search);
       const view = page().doc.createElement('div'), added = [], redraw = vi.fn();
-      const life = createLife(/** @type {any} */ ({ view, redraw, reduced: () => false, lite: false, scene: { style: null, anchorOf: () => null, add: (o) => added.push(o), parts: new Map(), coast: null } }));
+      const life = createLife(/** @type {any} */ ({ view, redraw, reduced: () => false, lite: false, scene: { style: null, anchorOf: () => null, add: (o) => added.push(o), setCue: () => {}, parts: new Map(), coast: null } }));
       if (drop) life.dispose();
       await import('../src/worldwalk/tourballoon.js');
       await new Promise((done) => setTimeout(done, 20));

@@ -2,7 +2,7 @@
 <meta charset="utf-8">
 <title>Sunset Savanna: pictures from the cat's eye</title>
 <style>html,body{margin:0;overflow:hidden;background:#000}</style>
-<!-- Sunset Savanna slice 1. The built place drawn with the game's renderer settings, sun, sky, water, cat and follow camera (src/player.js), one frame per
+<!-- Sunset Savanna slices 1 and 2a (the herds, drawn by the life the place builds: ?bare=1 for the bottom rung). The built place drawn with the game's renderer settings, sun, sky, water, cat and follow camera (src/player.js), one frame per
      picture. Driven by tools/verify/savanna-shot.mjs: window.__shot(name), window.__stats(), window.__throwaway(n). Not the whole walk: no post effects, HUD or sound.
      window.__throwaway(n) is the design's one-herd frame-cost throwaway (section 5a item 4): n flat cut-out animals on the bare plain, measured, never shipped. -->
 <script type="module">
@@ -39,21 +39,35 @@
   const player = createPlayer(camera, null, { headless: true });
   const cat = buildCat('tabby');
   scene.add(cat);
+  const bare = new URLSearchParams(location.search).get('bare') === '1'; // ?bare=1: the bottom rung (every other cut-out, no far dots)
+  const life = area.life({ reducedMotion: false, tier: { bare } });
+  if (bare) life.group.getObjectByName('savanna:far').visible = false; // the game hides every pooled Points draw on this rung (render/baregate.js)
 
   const N = 0, E = -90, S = 180, W = 90; // view yaw in degrees (0 looks north, -z)
   // [x, z, yaw, y of the cat]
   const SPOTS = {
     arrival: [-40, 45, 40, 0],
     'kopje-foot': [-20, -31, W + 8, 0],
-    'kopje-top': [-33.5, -25, -135, 2.4],
+    'kopje-top': [-30.1, -25.4, -135, 2.4],
     'hole-bank': [0, 16, N, 0],
     'hole-side': [-14, 6, -75, 0],
     'tall-grass': [34, 28, -60, 0],
     'trail-east': [38, 10, N + 20, 0],
+    // slice 2a: the herds
+    'hole-herd': [-8, 17, -25, 0],
+    'hole-drinkers': [6, 21, 8, 0],
+    'lookout-plain': [-30.1, -25.4, -140, 2.4],
+    'plain-wildebeest': [-14, 30, -75, 0],
+    'north-zebra': [10, -26, N, 0], // (replaced by the herd's own place in __shot)
+    'gazelle-run': [-36, 0, W, 0],
+    'far-herd': [-40, 45, -40, 0],
   };
+  const T_STEPS = { 'hole-herd': 0, 'north-zebra': 0 }; // seconds of herd time the picture runs on from the still frame (a different moment of the same route)
   window.__spots = Object.keys(SPOTS);
   window.__shot = (name) => {
-    const [x, z, deg, y] = SPOTS[name];
+    // the zebra and gazelle pictures stand the cat 14 m off the front animal of the herd, wherever the herd is on its route
+    const lead = name === 'north-zebra' ? life.leader(1) : name === 'gazelle-run' ? life.leader(2) : null;
+    const [x, z, deg, y] = lead ? (name === 'north-zebra' ? [lead.x, lead.z + 14, N, 0] : [lead.x + 14, lead.z, W, 0]) : SPOTS[name];
     player.setAvatar(cat, 3.5);
     cat.position.set(x, y, z);
     cat.rotation.y = (deg * Math.PI) / 180 + Math.PI;
@@ -64,10 +78,12 @@
       cat.position.y = y;
     }
     for (const w of area.waterFx) w.update?.(2);
+    for (let k = 0; k < (T_STEPS[name] ?? 0) * 10; k++) life.update(0.1, 0, cat.position, camera); // (the herds run on in tenths of a second: a frame counts as at most 0.1 s)
+    life.update(0, 0, cat.position, camera);
     renderer.render(scene, camera);
     return name;
   };
-  window.__stats = () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles });
+  window.__stats = () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, herd: { ...life.counts, triangles: life.triangles() }, bare });
 
   // the throwaway: a bare plain plus n mid-distance animals as flat cut-outs (a crossed quad pair, 8 triangles each, three species by colour), measured
   window.__throwaway = (n) => {
