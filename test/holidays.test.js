@@ -1,7 +1,7 @@
 import { describe, it, expect, afterEach, afterAll } from 'vitest';
 import {
-  HOLIDAY_IDS, HANUKKAH_FIRST_NIGHT, HANUKKAH_FALLBACK, TABLE_YEARS_AHEAD, holidayWindow, holidayOn, shelfOpen, activeHolidays,
-  holidayYear, nightOf, parseOverride, setHolidayOverride, currentOverride, hanukkahInTable, hanukkahFirstNight, holidayOwnDay, OWN_DAY_FIXED, OWN_DAY_MOVING,
+  HOLIDAY_IDS, HANUKKAH_FIRST_NIGHT, HANUKKAH_FALLBACK, LUNAR_NEW_YEAR, LUNAR_NEW_YEAR_FALLBACK, TABLE_YEARS_AHEAD, holidayWindow, holidayOn, shelfOpen, activeHolidays,
+  holidayYear, nightOf, parseOverride, setHolidayOverride, currentOverride, hanukkahInTable, hanukkahFirstNight, lunarNewYearDay, lunarInTable, holidayOwnDay, OWN_DAY_FIXED, OWN_DAY_MOVING,
   SHELF_LEAD_DAYS,
 } from '../src/holidays.js';
 import { HOLIDAY_CATALOG } from '../src/foundwear/holidaywear.js';
@@ -124,10 +124,55 @@ describe('holidays: the table', () => {
   });
 });
 
+describe('holidays: Lunar New Year window and table', () => {
+  it('Lunar New Year 2026 is Mon 16 Feb through Tue 3 Mar (eve to Lantern Festival)', () => {
+    expect(on('lunar', d(2026, 2, 15))).toBe(false);
+    expect(on('lunar', d(2026, 2, 16, 0))).toBe(true);
+    expect(on('lunar', d(2026, 3, 3, 23))).toBe(true);
+    expect(on('lunar', d(2026, 3, 4))).toBe(false);
+  });
+  it('Lunar New Year 2026 is a 16-day season: eve through day 15 (Lantern Festival)', () => {
+    const w = holidayWindow('lunar', 2026);
+    const days = (w.to - w.from) / (24 * 60 * 60 * 1000);
+    expect(days).toBe(16);
+  });
+  it('2027 is earlier in the year: Fri 5 Feb through Sat 20 Feb (eve to Lantern Festival)', () => {
+    expect(on('lunar', d(2027, 2, 4))).toBe(false);
+    expect(on('lunar', d(2027, 2, 5, 0))).toBe(true);
+    expect(on('lunar', d(2027, 2, 20, 23))).toBe(true);
+    expect(on('lunar', d(2027, 2, 21))).toBe(false);
+  });
+  it('has every year from this clock\'s year to at least +8 (refresh it in an ordinary release)', () => {
+    const y = new Date().getFullYear();
+    for (let k = 0; k <= TABLE_YEARS_AHEAD; k++) expect(lunarInTable(y + k), `Lunar ${y + k}`).toBe(true);
+  });
+  it('2026 to 2035 are the spec\'s list; no row is a bad date', () => {
+    expect(LUNAR_NEW_YEAR[2026]).toEqual([2, 17]);
+    expect(LUNAR_NEW_YEAR[2027]).toEqual([2, 6]);
+    expect(LUNAR_NEW_YEAR[2028]).toEqual([1, 26]);
+    expect(LUNAR_NEW_YEAR[2033]).toEqual([1, 31]);
+    expect(LUNAR_NEW_YEAR[2035]).toEqual([2, 8]);
+    for (const [y, [m, day]] of Object.entries(LUNAR_NEW_YEAR)) {
+      const t = new Date(Number(y), m - 1, day);
+      expect(t.getMonth()).toBe(m - 1);
+      expect([1, 2, 3]).toContain(m);
+    }
+  });
+  it('outside the table the window is the fixed fortnight from 1 to 15 Feb', () => {
+    expect(lunarInTable(2040)).toBe(false);
+    expect(on('lunar', d(2040, 1, 31))).toBe(false);
+    expect(on('lunar', d(2040, 2, 1))).toBe(true);
+    expect(on('lunar', d(2040, 2, 15, 23))).toBe(true);
+    expect(on('lunar', d(2040, 2, 16))).toBe(false);
+    expect(LUNAR_NEW_YEAR_FALLBACK.days).toBe(15);
+  });
+});
+
 describe('holidays: the override', () => {
   it('parses ?holiday= and &night=, drops anything else', () => {
     expect(parseOverride('?holiday=hanukkah&night=3')).toEqual({ holiday: 'hanukkah', night: 3 });
     expect(parseOverride('?holiday=winter')).toEqual({ holiday: 'winter', night: null });
+    expect(parseOverride('?holiday=lunar')).toEqual({ holiday: 'lunar', night: null });
     expect(parseOverride('?holiday=off')).toEqual({ holiday: 'off', night: null });
     expect(parseOverride('?holiday=christmas&night=3')).toEqual({ holiday: 'christmas', night: null });
     expect(parseOverride('?holiday=hanukkah&night=9')).toEqual({ holiday: 'hanukkah', night: null });
@@ -152,13 +197,13 @@ describe('holidays: the override', () => {
     setHolidayOverride(null);
     expect(holidayOn('christmas', d(2026, 7, 4))).toBe(false);
   });
-  it('ids', () => { expect(HOLIDAY_IDS).toEqual(['winter', 'christmas', 'hanukkah']); });
+  it('ids', () => { expect(HOLIDAY_IDS).toEqual(['winter', 'christmas', 'hanukkah', 'lunar']); });
 });
 
 describe('holidays: the own day (C0, spec 2026-12-10 D1)', () => {
   const md = (id, y) => { const t = holidayOwnDay(id, y); return t === null ? null : [new Date(t).getMonth() + 1, new Date(t).getDate()]; };
-  it('the live ids keep theirs: Christmas 25 Dec, Hanukkah its first night, Winter Lights none', () => {
-    for (const y of [2026, 2027, 2030, 2040]) { expect(md('christmas', y)).toEqual([12, 25]); expect(md('hanukkah', y)).toEqual(hanukkahFirstNight(y).slice(1)); expect(md('winter', y)).toBe(null); }
+  it('the live ids keep theirs: Christmas 25 Dec, Hanukkah its first night, Lunar New Year, Winter Lights none', () => {
+    for (const y of [2026, 2027, 2030, 2040]) { expect(md('christmas', y)).toEqual([12, 25]); expect(md('hanukkah', y)).toEqual(hanukkahFirstNight(y).slice(1)); expect(md('lunar', y)).toEqual(lunarNewYearDay(y)); expect(md('winter', y)).toBe(null); }
   });
   it('the fixed days are data for ids that are not listed yet, and no id is made live by them', () => {
     expect(Object.fromEntries(Object.entries(OWN_DAY_FIXED).map(([k, v]) => [k, [...v]]))).toEqual({
