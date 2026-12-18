@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Cat watching tail tip strips</title>
+<!-- The watching tail tip (cat motion, round 6; src/cat/watchtip.js): the real buildCat() rig posed by the real
+     animateCat() with the whole cat life on, a bird hopping in front of her. Four frames of one glance: still, tip
+     left, tip right, still. BEFORE rows have userData.watching held at nothing (what main draws); AFTER rows are as
+     built. Standing and sitting, seen from above and from the walk camera.
+     window.__ready is true after the first draw. -->
+<style>
+  html, body { margin: 0; background: #d9dce0; font: 12px/1.3 system-ui, sans-serif; color: #222; overflow: hidden; }
+  canvas { position: fixed; left: 0; top: 0; }
+</style>
+</head>
+<body>
+<script type="module">
+  import * as THREE from 'three';
+  import { buildCat } from '/src/cat/model.js';
+  import { animateCat, setBodyLook } from '/src/cat/animator.js';
+  import { installIdleLife } from '/src/cat/idlelife.js';
+  import { bodyLook } from '/src/cat/catlife.js';
+
+  installIdleLife();
+  setBodyLook(bodyLook);
+  const DT = 1 / 60, CW = 280, CH = 230, HEAD = 30, LEFT = 130;
+  const VIEWS = { 'from above': { dir: [0.001, 1, 0.02], far: 2.5 }, 'walk camera': { dir: [0, 0.6, 1], far: 2.6 }, 'front, her left': { dir: [-0.75, 0.55, -0.55], far: 2.4 } };
+  // sitting, the tail's end lies round at her side: seen from there, not from behind
+  const OF = { follow: ['from above', 'walk camera'], requestPet: ['from above', 'front, her left'] };
+  const rows = [];
+  for (const state of ['follow', 'requestPet']) for (const view of OF[state]) for (const after of [false, true]) rows.push({ state, view, after });
+  const W = LEFT + 4 * CW, H = HEAD + rows.length * CH;
+  const gl = document.createElement('canvas'), ov = document.createElement('canvas');
+  document.body.append(gl, ov);
+  gl.width = ov.width = W; gl.height = ov.height = H;
+  gl.style.width = ov.style.width = `${W}px`; gl.style.height = ov.style.height = `${H}px`;
+  const renderer = new THREE.WebGLRenderer({ canvas: gl, antialias: true, preserveDrawingBuffer: true });
+  renderer.setPixelRatio(1); renderer.setSize(W, H, false); renderer.setScissorTest(true);
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0xd9dce0);
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x8a8f99, 1.1));
+  const sun = new THREE.DirectionalLight(0xffffff, 1.6); sun.position.set(2, 4, -3); scene.add(sun);
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(20, 20), new THREE.MeshBasicMaterial({ color: 0xc4c9cf }));
+  ground.rotation.x = -Math.PI / 2; ground.position.y = -0.002; scene.add(ground);
+  const camera = new THREE.PerspectiveCamera(28, CW / CH, 0.05, 50);
+  const target = new THREE.Vector3(0, 0.25, 0.28);
+
+  // One cat through `seconds` with the bird; calls each(i, cat) after every frame.
+  function play(state, after, seconds, each) {
+    const cat = buildCat('tabby');
+    Object.assign(cat.userData, { idleSeed: 7, idleRate: 1, idleStart: 0 });
+    if (!after) Object.defineProperty(cat.userData, 'watching', { get: () => null, set() {} });
+    const bird = { type: 'bird', group: new THREE.Group() };
+    const s = { started: true, critters: { list: [bird] }, remotes: { list: [] } };
+    cat.userData.walkOf = () => s;
+    scene.add(cat);
+    for (let i = 0; i < seconds / DT; i++) {
+      bird.group.position.set(1.2 + 0.3 * Math.sin(i * DT * 3), 0, -1.2);
+      animateCat(cat, state, 1 + i * DT, 0, false);
+      if (each(i, cat) === false) break;
+    }
+    scene.remove(cat);
+  }
+
+  // The four moments of the first glance that gets the swing: before it, the tip furthest each way, after it.
+  function moments(state) {
+    const turns = [], weights = [];
+    play(state, true, 90, (i, cat) => {
+      const w = cat.userData.tailLife?.watch ?? 0;
+      weights.push(w);
+      // where the tail's end is, across the cat
+      cat.updateMatrixWorld(true);
+      const tip = cat.userData.parts.tailPivots[4];
+      turns.push(new THREE.Vector3(0, 0, 0.1).applyMatrix4(tip.matrixWorld).x - tip.getWorldPosition(new THREE.Vector3()).x);
+      return !(w === 0 && weights.some((v) => v > 0));
+    });
+    const from = weights.findIndex((w) => w > 0), to = weights.length - 1;
+    let left = from, right = from;
+    for (let i = from; i < to; i++) {
+      if (weights[i] < 1) continue;
+      if (turns[i] < turns[left] || weights[left] < 1) left = i;
+      if (turns[i] > turns[right] || weights[right] < 1) right = i;
+    }
+    return [from - 1, left, right, to + 20];
+  }
+
+  function draw() {
+    const ctx = ov.getContext('2d');
+    ctx.fillStyle = '#111'; ctx.font = 'bold 14px system-ui';
+    ctx.fillText('Watching tail tip: BEFORE (main) over AFTER. Only the last two links of the tail move, slowly; nothing else.', 6, 20);
+    const at = { follow: moments('follow'), requestPet: moments('requestPet') };
+    rows.forEach((row, ri) => {
+      const yTop = HEAD + ri * CH, marks = at[row.state], view = VIEWS[row.view];
+      play(row.state, row.after, (marks[3] + 2) * DT, (i, cat) => {
+        marks.forEach((m, k) => {
+          if (m !== i) return;
+          cat.updateMatrixWorld(true);
+          camera.position.copy(target).addScaledVector(new THREE.Vector3(...view.dir).normalize(), view.far);
+          camera.lookAt(target);
+          const x = LEFT + k * CW, y = H - yTop - CH;
+          renderer.setViewport(x, y, CW, CH); renderer.setScissor(x, y, CW, CH);
+          renderer.render(scene, camera);
+          ctx.fillStyle = '#333'; ctx.font = '11px system-ui';
+          // sitting, her tail lies on her left and the tip only swings out from her and back
+          const names = row.state === 'follow' ? ['still', 'tip left', 'tip right', 'still'] : ['still', 'tip out', 'tip back in', 'still'];
+          ctx.fillText(`${names[k]}  ${(i * DT).toFixed(2)} s`, x + 4, yTop + 13);
+        });
+      });
+      ctx.fillStyle = row.after ? '#0a5c2e' : '#7a1f1f'; ctx.font = 'bold 13px system-ui';
+      ctx.fillText(row.after ? 'AFTER' : 'BEFORE', 6, yTop + CH / 2 - 8);
+      ctx.fillStyle = '#222'; ctx.font = '12px system-ui';
+      ctx.fillText(row.state === 'follow' ? 'standing' : 'sitting', 6, yTop + CH / 2 + 8);
+      ctx.fillText(row.view, 6, yTop + CH / 2 + 24);
+      ctx.fillStyle = '#888'; ctx.fillRect(0, yTop + CH - (row.after ? 2 : 0), W, row.after ? 2 : 0);
+    });
+  }
+  draw();
+  window.__ready = true;
+</script>
+</body>
+</html>

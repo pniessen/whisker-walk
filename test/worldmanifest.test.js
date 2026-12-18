@@ -63,20 +63,38 @@ const SKYREACH = 'Skyreach: a flagged prototype, reached only by ?skyreach=1 (no
 const DEVSWITCH = (/** @type {string} */ sw) => `a dev-switch world (?${sw}=1, src/devworlds.js): no catalog row, map entry, picture or walk count until the owner puts it on the map`;
 /** @type {Record<string, Record<string, string>>} */
 const KNOWN_GAPS = {
+  dunes: { // (scripts/newworld.mjs writes this entry)
+    catalog: DEVSWITCH('dunes'), region: DEVSWITCH('dunes'), map: DEVSWITCH('dunes'), layout: DEVSWITCH('dunes'), land: DEVSWITCH('dunes'), icon: DEVSWITCH('dunes'),
+    jobplaces: DEVSWITCH('dunes'), jobloader: DEVSWITCH('dunes'), picture: DEVSWITCH('dunes'), thumb: DEVSWITCH('dunes'),
+  },
+  granite: { // (scripts/newworld.mjs writes this entry)
+    catalog: DEVSWITCH('granite'), region: DEVSWITCH('granite'), map: DEVSWITCH('granite'), layout: DEVSWITCH('granite'), land: DEVSWITCH('granite'), icon: DEVSWITCH('granite'),
+    picture: DEVSWITCH('granite'), thumb: DEVSWITCH('granite'),
+  },
   aurora: { // (scripts/newworld.mjs writes this entry)
     catalog: DEVSWITCH('aurora'), walks: DEVSWITCH('aurora'), region: DEVSWITCH('aurora'), map: DEVSWITCH('aurora'), layout: DEVSWITCH('aurora'), land: DEVSWITCH('aurora'),
     icon: DEVSWITCH('aurora'), jobplaces: DEVSWITCH('aurora'), jobloader: DEVSWITCH('aurora'), picture: DEVSWITCH('aurora'), thumb: DEVSWITCH('aurora'),
   },
   venice: { // (scripts/newworld.mjs writes this entry)
-    catalog: DEVSWITCH('venice'), region: DEVSWITCH('venice'), map: DEVSWITCH('venice'), layout: DEVSWITCH('venice'), land: DEVSWITCH('venice'),
-    icon: DEVSWITCH('venice'), jobplaces: DEVSWITCH('venice'), jobloader: DEVSWITCH('venice'), picture: DEVSWITCH('venice'), thumb: DEVSWITCH('venice'),
+  },
+  bonebrook: { // (scripts/newworld.mjs writes this entry)
+    catalog: DEVSWITCH('bonebrook'), region: DEVSWITCH('bonebrook'), map: DEVSWITCH('bonebrook'), layout: DEVSWITCH('bonebrook'), land: DEVSWITCH('bonebrook'),
+    icon: DEVSWITCH('bonebrook'), jobplaces: DEVSWITCH('bonebrook'), jobloader: DEVSWITCH('bonebrook'), picture: DEVSWITCH('bonebrook'), thumb: DEVSWITCH('bonebrook'),
   },
   skyreach: {
     catalog: SKYREACH, region: SKYREACH, map: SKYREACH, layout: SKYREACH, land: SKYREACH, icon: SKYREACH, jobplaces: SKYREACH, jobloader: SKYREACH, picture: SKYREACH, thumb: SKYREACH,
   },
+  lakefen: { // (scripts/newworld.mjs writes this entry)
+    catalog: DEVSWITCH('lakefen'), region: DEVSWITCH('lakefen'), map: DEVSWITCH('lakefen'), layout: DEVSWITCH('lakefen'), land: DEVSWITCH('lakefen'),
+    icon: DEVSWITCH('lakefen'), jobplaces: DEVSWITCH('lakefen'), jobloader: DEVSWITCH('lakefen'), picture: DEVSWITCH('lakefen'), thumb: DEVSWITCH('lakefen'),
+  },
   hollow: { // (scripts/newworld.mjs writes this entry)
     catalog: DEVSWITCH('hollow'), region: DEVSWITCH('hollow'), map: DEVSWITCH('hollow'), layout: DEVSWITCH('hollow'), land: DEVSWITCH('hollow'),
     icon: DEVSWITCH('hollow'), jobplaces: DEVSWITCH('hollow'), jobloader: DEVSWITCH('hollow'), picture: DEVSWITCH('hollow'), thumb: DEVSWITCH('hollow'),
+  },
+  savanna: { // (slice 2a has its place jobs; scripts/newworld.mjs writes this entry)
+    catalog: DEVSWITCH('savanna'), region: DEVSWITCH('savanna'), map: DEVSWITCH('savanna'), layout: DEVSWITCH('savanna'), land: DEVSWITCH('savanna'),
+    icon: DEVSWITCH('savanna'), picture: DEVSWITCH('savanna'), thumb: DEVSWITCH('savanna'),
   },
   den: {
     catalog: HOME, region: HOME, map: HOME, layout: HOME, land: HOME, icon: HOME, jobplaces: `${HOME}; jobs never apply in the den`, jobloader: HOME,

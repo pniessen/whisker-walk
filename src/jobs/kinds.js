@@ -17,6 +17,15 @@ export const RUN_SPEED = 3.5 * 0.85;
 
 // Metres above or below where.y that a carry delivery still counts as at that height.
 export const DELIVER_HEIGHT = 0.6;
+// Metres past where.r an item she PUT DOWN still counts as delivered (nothing happened when the glasses were dropped beside the keeper's house).
+export const DROP_SLACK = 2.5;
+// A put-down delivery is generous (the owner, 2026-12-10): at least this wide, though never so wide that the pickup spot itself is inside it.
+export const DELIVER_MIN_R = 3.5;
+export function dropR(/** @type {JobStep} */ step) {
+  const w = /** @type {JobPoint & { r?: number }} */ (step.where), at = step.itemAt, r = w?.r ?? 0;
+  const room = at && w ? Math.hypot(at.x - w.x, at.z - w.z) - 1 : Infinity;
+  return Math.max(r, Math.min(Math.max(r + DROP_SLACK, DELIVER_MIN_R), room));
+}
 
 /** @typedef {{ found?: number[], [kept: string]: unknown }} State */
 /** @typedef {(f: JobFacts, step: JobStep, cat: JobCat) => { done?: boolean, failed?: boolean }} Verdict */
@@ -46,7 +55,7 @@ export const KINDS = {
   reach: simple((f, /** @type {JobStep} */ step, /** @type {JobCat} */ cat) => {
     const y = step.where && isNum(step.where.y) ? step.where.y : 0;
     if (step.holding && (!cat || cat.carrying !== step.holding)) return {};
-    return { done: within(cat, step.where) && !!cat && isNum(cat.y) && /** @type {number} */ (cat.y) >= y - 0.3 };
+    return { done: within(cat, step.where) && !!cat && isNum(cat.y) && /** @type {number} */ (cat.y) >= y - (step.below ?? 0.3) }; // (below: a go-here light she can stand in from lower down counts)
   }),
 
   wade: simple((f, /** @type {JobStep} */ step, /** @type {JobCat} */ cat) => ({ done: within(cat, step.where) && !!cat && typeof cat.water === 'string' && cat.water !== 'dry' })),
@@ -58,7 +67,10 @@ export const KINDS = {
 
   // `grab: true`: picking the item up is the whole step (done the moment it is in her mouth, wherever she is).
   // Otherwise she delivers it: by the spot (and, when where.y is set, at that height, within DELIVER_HEIGHT either way) and put down.
+  // Once she has had it, one lying within dropR of the spot (facts.dropped, kindslive.js) counts too.
   carry: simple((f, /** @type {JobStep} */ step, /** @type {JobCat} */ cat) => {
+    const put = f.dropped;
+    if (put && !step.grab && within(/** @type {JobCat} */ (put), { ...step.where, r: dropR(step) }) && (!isNum(step.where.y) || Math.abs(/** @type {number} */ (put.y) - /** @type {number} */ (step.where.y)) <= DELIVER_HEIGHT)) return { done: true };
     if (!step.item || !cat || cat.carrying !== step.item) return {};
     if (step.grab === true) return { done: true };
     if (!within(cat, step.where)) return {};

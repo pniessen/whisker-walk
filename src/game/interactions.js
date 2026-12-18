@@ -123,7 +123,7 @@ export function createInteractions({
       if (postStatus(post, progression.state, CATALOG, s.areaId).kind === 'go') fetch(post.id, post.to);
     }
   }
-  const { doMeow, doPounceOrClimb, doCameraToggle } =
+  const { doMeow, doPounceOrClimb, doCameraToggle, doLift, doHopIfAny } =
     createInteractActions({ progression, hud, audio, log, player, catVoice, petNameFor, getSession });
 
   // Touch action-cluster/pause/prompt-pill dispatch — mirrors the same
@@ -147,7 +147,7 @@ export function createInteractions({
     } else if (name === 'camera') {
       doCameraToggle();
     } else if (name === 'interact') {
-      if (!session.prompt && session.job?.active) keySniff(session, () => {}); else handleInteract(session); // the pad's X with nothing to do, during a place job: the job's quiet ask (as the E-key sniff, no words)
+      if (session.prompt) handleInteract(session); else if (session.job?.active) keySniff(session, () => {}, doHopIfAny); else doHopIfAny(); // the pad's X with nothing to do: as the E key, no words
     } else if (name === 'tapWorld') {
       if (session.cameraMode) snapPhoto(session);
     }
@@ -176,17 +176,25 @@ export function createInteractions({
     claimFoundGift, maybeScuffle, prefetchNearGates, updateSenses, canFeedStray, catVoice, petNameFor, MP, getCloud, getPsecret,
   });
 
+  // Every press answers (src/answers/index.js): a lazy chunk fetched once here, at walk start. A press before it has arrived keeps its old toast only.
+  /** @type {{ answer?: typeof import('../answers/index.js').answer, answerWalk?: typeof import('../answers/index.js').answerWalk }} */
+  const answers = {};
+  import('../answers/index.js').then((m) => { answers.answer = m.answer; answers.answerWalk = m.answerWalk; }, (err) => note('area', err));
   // The E press itself lives in interacthandle.js; this hands it what the closure shares.
   const interactCtx = {
     log, hud, audio, catVoice, progression, completeBoop, spendablePoints, MP, pid, getCloud, getPsecret, doPounce: doPounceOrClimb,
     pickUpYarn, pickUpCarryable, putDownCarried, leaveMark,
-    awardStrayGreet, feedStray, feedDenLittle, clanPay, endClanPatrol, askCrossing, askGate, askGateBuy,
+    awardStrayGreet, feedStray, feedDenLittle, clanPay, endClanPatrol, askCrossing, askGate, askGateBuy, doLift, player,
+    // the walk's own E press, answered by its prompt kind (src/answers/walkkinds.js): ok false is a press that could not work
+    answerWalk: (/** @type {Record<string, unknown>} */ s, /** @type {boolean} */ ok = true) => answers.answerWalk?.(/** @type {never} */ (s), ok, audio),
+    answer: (/** @type {string} */ kind, /** @type {{ x: number, z: number, y?: number }} */ at, /** @type {Record<string, unknown>} */ opts) =>
+      answers.answer?.(/** @type {import('../answers/index.js').Kind} */ (kind), at, /** @type {import('../answers/index.js').AnswerOpts} */ (opts)),
   };
   /** @param {import("../game/interacthandle.js").Loose} s */
   function handleInteract(s) { runInteract(s, interactCtx); }
 
   return {
-    doMeow, doPounceOrClimb, doCameraToggle, handleTouchAction,
+    doMeow, doPounceOrClimb, doCameraToggle, doHopIfAny, handleTouchAction,
     setPrompt, updateInteractions, awardStrayGreet, handleInteract, tickCarryRain,
     // Task 6: walk.js's onClanBuddyEnd calls it (patrol together).
     endClanPatrol,

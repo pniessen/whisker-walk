@@ -2,7 +2,8 @@
 // lighthouse kit use it), trotting in a step behind the player's cat and joining each ending. poseKitten is a pure function of the clock,
 // like poseCat (splash3dposes.js): the kitten's z comes from where she stops (props.stop).
 //   wave  sits beside her and waves a beat late     bat  watches, then pounces on the letter after she bats it, topples over, pops up
-//   nap   shuffles up to her side and curls up      fly  trots after the butterfly a few steps, turns round and comes back
+//   nap   shuffles up beside her bed and curls up   fly  trots after the butterfly a few steps, turns round and comes back
+//   mouse sits well back, out of the mouse's way, watches, and gives a little hop when it reaches her head
 import * as THREE from 'three';
 import { buildCat } from '../cat/model.js';
 import { kittenProportions } from '../kitten.js';
@@ -34,8 +35,9 @@ function kitTumble(k, u) {
 export function poseKitten(k, ending, t, st, stop, reduced = false) {
   k.position.setScalar(0); k.rotation.set(0, 0, 0);
   const dir = Math.sign(stop - st.startZ) || -1; // she walks this way along z; "behind" is the other
-  const home = stop - dir * BEHIND;
-  const first = st.startZ - dir * 0.3;
+  // the nap: she walks to a step short of her bed (stop) and goes on into it. The chase: the mouse zigs back past her, so it keeps further off
+  const home = stop - dir * (ending === 'nap' ? 0.9 : ending === 'mouse' ? 1.55 : BEHIND);
+  const first = st.startZ - dir * (ending === 'mouse' ? 1.4 : 0.3);
   if (reduced) { k.position.z = home; set(k, 'requestPet', t, 0, 0); return; }
   const u = clamp01((t - WALK_DELAY) / WALK);
   if (t < WALK + WALK_DELAY) { k.position.z = first + (home - first) * ease(u); set(k, 'follow', t, 1.6 * (1 - 0.3 * ease(u)), 0); return; }
@@ -57,13 +59,16 @@ export function poseKitten(k, ending, t, st, stop, reduced = false) {
     else if (s < 2.6) { const v = (s - 2.1) / 0.5; set(k, 'roll', t, 0, 0); k.position.z = home + dir * 0.3; kitTumble(k, v); }
     else { set(k, 'requestPet', t, 0, 0); k.position.z = home + dir * 0.3; k.position.y = 0.1 * Math.sin(Math.PI * clamp01((s - 2.6) / 0.25)); }
   } else if (ending === 'nap') {
-    const side = stop - dir * 0.42; // against her side
+    const side = st.stopZ - dir * 1.1; // up to her bed, outside the rim
     const m = clamp01((s - 0.9) / 0.7);
     k.position.z = home + (side - home) * ease(m);
     if (m < 1) set(k, m > 0 ? 'follow' : 'requestPet', t, m > 0 ? 1.2 : 0, 0);
     else if (s < 1.95) set(k, 'requestPet', t, 0, 0);
     else { set(k, 'nap', t, 0, 0); k.rotation.y = Math.PI * ease(clamp01((s - 1.95) / 0.2)); }
     if (s >= 1.95) k.rotation.y = Math.PI; // she settles with her left side to the camera, as hers does
+  } else if (ending === 'mouse') {
+    set(k, 'requestPet', t, 0, 0);
+    k.position.y = 0.1 * Math.sin(Math.PI * clamp01((s - 2.25) / 0.3));
   } else { // fly: after the butterfly a few steps, then back
     const away = 0.45;
     if (s < 0.9) set(k, 'requestPet', t, 0, 0);

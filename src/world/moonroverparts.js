@@ -15,18 +15,25 @@ import { trackPosts } from './moonrover.js';
 import { paint, at, box, cyl } from './moonparts.js';
 import { BASE_COL } from './moonbase.js';
 
+/** @typedef {import('./moonbase.js').Kit} Kit */
+/** @typedef {import('./moonbase.js').MoonMats} MoonMats */
+/** @typedef {import('./moonbase.js').BaseMats} BaseMats */
+
 export const DOT_COL = Object.freeze({ body: 0xf1f3f8, panel: 0xf0c43c, trim: 0x3a9aa8, dark: 0x2a2f3a, steel: 0x7d848f, tyre: 0x30343c, hub: 0x9aa4b4, seat: 0x3b4252, lamp: 0xfff1b8, flag: 0xd8503c });
 // Where her two cats sit, in Dot's own frame (+z is forward, +x is her left): the driver on the right, the passenger on the left, y the
 // cushion's top. The cat's own origin is her feet: the sit pose is placed from there (moonroverlive.js).
 export const DOT_SEATS = Object.freeze([Object.freeze({ x: -0.4, z: -0.02, y: 0.66 }), Object.freeze({ x: 0.4, z: -0.02, y: 0.66 })]);
 export const DOT_WHEEL = Object.freeze({ r: 0.36, w: 0.26, x: 0.92, axles: Object.freeze([-0.95, 0, 0.95]) });
 
+/** @param {THREE.BufferGeometry} geo @param {number} hex */
 const col = (geo, hex) => paint(geo, hex);
 
 // ---- Dot --------------------------------------------------------------------------------------------------------------
 export function buildDot() {
   const C = DOT_COL;
+  /** @type {THREE.BufferGeometry[]} */
   const parts = [];
+  /** @param {THREE.BufferGeometry} g @param {number} hex */
   const put = (g, hex) => parts.push(col(g, hex));
   // the tub: a low white hull, a yellow side panel each side, a teal stripe, the dark floor, a rounded nose
   put(box(1.5, 0.34, 2.5).translate(0, 0.58, 0), C.body);
@@ -120,7 +127,9 @@ export function buildDot() {
 
 // ---- the course (joins the kit) ---------------------------------------------------------------------------------------
 
+/** @param {number} r */
 const oct = (r) => new THREE.OctahedronGeometry(r, 0);
+/** @param {number} r0 @param {number} r1 */
 const flat = (r0, r1, seg = 24) => new THREE.RingGeometry(r0, r1, seg).rotateX(-Math.PI / 2);
 
 // (milestone 4: the track's lit posts, the depot's lamp and the beacon's studs go into the place's own `glow` bucket (M.glow, the same basic
@@ -129,6 +138,7 @@ export function trackMaterials() {
   return {};
 }
 
+/** @param {Kit} kit @param {MoonMats} M @param {ReturnType<typeof trackMaterials>} T */
 export function drawDepot(kit, M, T) {
   const { x, z, w, d, h } = P.SHED;
   // the shed: a white box open on its east side (a dark bay), a steel roof slab, hazard-yellow door posts and a lintel, a lamp on a mast
@@ -161,6 +171,7 @@ export function drawDepot(kit, M, T) {
   }
 }
 
+/** @param {Kit} kit @param {MoonMats} M @param {ReturnType<typeof trackMaterials>} T */
 export function drawTrackPosts(kit, M, T) {
   for (const p of trackPosts(P.TRACK_POST_EVERY)) {
     kit.put('paint', M.paint, paint(at(cyl(0.035, 0.05, 0.9, 4, true), p.x, p.z, 0.45), BASE_COL.core), { noCast: true });
@@ -170,6 +181,7 @@ export function drawTrackPosts(kit, M, T) {
 
 // The Far Beacon: a round pad, a mast of red and white bands with a lamp at its head, the Rover cell's plinth with a teal ring, and a ring
 // of eight small lights. The mast's lamp is the 'beacon' mesh (the life blinks it while the cell waits and lets it rest once it is taken).
+/** @param {Kit} kit @param {MoonMats} M @param {BaseMats} B @param {ReturnType<typeof trackMaterials>} T */
 export function drawFarBeacon(kit, M, B, T) {
   const { x, z, mast } = P.FAR_BEACON;
   kit.put('floor', M.paint, paint(at(new THREE.CircleGeometry(2.6, 28).rotateX(-Math.PI / 2), x, z, 0.05), 0x4a515d), { noCast: true });
@@ -191,6 +203,7 @@ export function drawFarBeacon(kit, M, B, T) {
   }
 }
 
+/** @param {Kit} kit @param {MoonMats} M @param {BaseMats} B */
 export function drawRoverCourse(kit, M, B) {
   const T = trackMaterials();
   drawDepot(kit, M, T);

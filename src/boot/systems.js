@@ -77,7 +77,7 @@ export function createSystems(d) {
 
   // Interactions/prompts + the shared action helpers (src/game/interactions.js).
   const {
-    doMeow, doPounceOrClimb, doCameraToggle, handleTouchAction,
+    doMeow, doPounceOrClimb, doCameraToggle, doHopIfAny, handleTouchAction,
     updateInteractions, awardStrayGreet, handleInteract, tickCarryRain, endClanPatrol, canFeedStray,
   } = createInteractions({
     MP, pid, getCloud, getPsecret,
@@ -151,7 +151,7 @@ export function createSystems(d) {
   });
   return {
     petNameFor, completeBoop, completeTag, noteBat, applyRemoteEvent, snapPhoto, colonySync,
-    doMeow, doPounceOrClimb, doCameraToggle, handleTouchAction, updateInteractions, awardStrayGreet, handleInteract, tickCarryRain, endClanPatrol, canFeedStray,
+    doMeow, doPounceOrClimb, doCameraToggle, doHopIfAny, handleTouchAction, updateInteractions, awardStrayGreet, handleInteract, tickCarryRain, endClanPatrol, canFeedStray,
     updateAvatar, updateMoments, areas, rooms, pushProfileNow, getPendingRoom, clearPendingRoom, startRoomTogether, nearby, denShop,
   };
 }

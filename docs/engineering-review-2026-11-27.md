@@ -112,3 +112,7 @@ Every brief: worktree off main, `npm ci`, focused tests plus `npm run build`, co
 **B7 (F10 + section 4) one banned-word test for every word table.** Branch `words-scan`. Add `test/allwords.test.js` that globs `src/**/*words.js`, loads each module's exported tables (both the family and everyday sets via `src/world` word-table seam), and runs the banned-word list used by `offwords.test.js` over every string value; fail names the file and key. No src edits. Report any hit without fixing.
 
 **B8 (F12) safe prune script.** Branch `prune-worktrees`. Add `scripts/prune-merged-worktrees.mjs` with `--dry-run` default and `--apply`: for each worktree whose branch is merged into main and whose `git status --porcelain` is empty, print (or remove) the worktree and `git branch -d` the branch; skip main, the current worktree and any with changes. Unit test with a temp git repo. Do NOT run `--apply` against the real repo; the owner decides.
+
+## Status 2026-12-17
+
+Every finding in this review was walked against `main` on 2026-12-17: see `docs/engineering-reviews-2026-11-27-status.md` (one table for all four reviews, with evidence lines and the five most worthwhile open findings). Most are done. The text above is the 2026-11-27 view and is not edited.
