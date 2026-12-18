@@ -1,11 +1,16 @@
 // The Dune Oasis contract: every pass's guarantees in one file (docs/test-diet.md). A NEW PASS ADDS ROWS HERE, not a new test file.
 // Slice 1 (the layout): the plan's numbers, the sand (never steeper than 30 degrees, rounded tops, flat places), the walk (never stuck: a flood and a walk simulation), the built place and
 // its budget, the seams (the switch, the lazy download, no save change).
+// Slice 2 (the slide): the board's plan (three runs and a fork off the crest, their mounds, the free hop-off spots), the pure ride, the live on a walk (boarding, the ride, hop-off, spray,
+// co-walk, the dig), the arbiter and the words in both sets. Rows are added at the end of this file; the slice-1 rows above only changed where the place now has a life.
 import { describe, it, expect } from 'vitest';
 import * as THREE from 'three';
 import { stubCanvasDocument } from './helpers/canvas.js';
 import { readSource } from './helpers/readsrc.js';
 import * as P from '../src/world/dunesplan.js';
+import * as BP from '../src/world/dunesboardplan.js';
+import { SPECS, createPathRide, stepPath } from '../src/world/pathride.js';
+import { withOffWords, bannedIn } from './helpers/offwords.js';
 
 stubCanvasDocument();
 const { loadDunesStages } = await import('../src/world/dunesstages.js');
@@ -161,7 +166,7 @@ describe('Dune Oasis: the built place', () => {
     expect(area.name).toBe('Dune Oasis');
     expect(area.bounds).toEqual(B);
     expect(area.spawn).toEqual(P.DUNES_SPAWN);
-    expect(area.colliders).toEqual(P.dunesColliders());
+    expect(area.colliders).toEqual([...P.dunesColliders(), ...BP.boardColliders()]); // the landing's solids plus the slide's three mounds and the fork sign
     expect(area.waters).toEqual([]);
     expect(area.pois).toHaveLength(P.DUNES_POIS.length);
     expect(area.pois.length).toBeLessThan(5); // five or more would deal the daily race, which needs a course on the dunes
@@ -194,9 +199,12 @@ describe('Dune Oasis: the built place', () => {
     const [gx, gz] = P.gateToWorld(0, 0);
     expect(near(gx, gz, 0.9)).toBe(true);
   });
-  it('life is quiet in slice 1 (no animals, no digging, no story) and disposes cleanly', () => {
-    const life = area.life();
-    expect(() => { life.update(); life.dispose(); }).not.toThrow();
+  it('has a life of its own (the board and the dig, slice 2; no animals or story yet) that draws three small meshes and disposes cleanly', () => {
+    const s2 = new THREE.Scene();
+    const life = area.life({ scene: s2, reducedMotion: false, tier: null });
+    expect(s2.children.map((c) => c.name).sort()).toEqual(['dunes:board', 'dunes:digpieces', 'dunes:grains']);
+    expect(() => { life.update(0.03, 1, new THREE.Vector3(0, 0, 30), new THREE.PerspectiveCamera(), null); life.dispose(); }).not.toThrow();
+    expect(s2.children.length).toBe(0);
   });
 });
 
@@ -229,7 +237,7 @@ describe('Dune Oasis: the seams', () => {
   });
   it('uses only its own names: no real park, mark or show name in the place\'s files', () => {
     const banned = /sahara|dubai|aladdin|arabian|lawrence|atreides|arrakis|\bnps\b|merzouga/i;
-    for (const f of ['dunesplan', 'dunes', 'dunesground', 'dunesparts', 'dunesstageb', 'dunesstages']) expect(readSource(`src/world/${f}.js`), f).not.toMatch(banned);
+    for (const f of ['dunesplan', 'dunes', 'dunesground', 'dunesparts', 'dunesstageb', 'dunesstages', 'dunesboardplan', 'dunesboardparts', 'dunesboardlive', 'dunesboardwords']) expect(readSource(`src/world/${f}.js`), f).not.toMatch(banned);
   });
 });
 
@@ -238,5 +246,394 @@ describe('Dune Oasis: today\'s errands', () => {
     const a = build(new THREE.Scene());
     expect(GOAL_POOL.filter((g) => goalFits(g, a)).map((g) => g.type).sort()).toEqual(['critter', 'friend', 'photo', 'treasure']);
     for (const r of [0, 0.3, 0.6, 0.99]) expect(createGoals(() => r, a).goals).toHaveLength(3);
+  });
+});
+
+// =============================================================================================================================
+// SLICE 2: THE SLIDE (the board, the three runs and the fork, the dig mounds, the arbiter, the words)
+// =============================================================================================================================
+const { createBoardLive, createDunesPrompts } = await import('../src/world/dunesboardlive.js');
+const { spraySpot } = await import('../src/world/dunesboardparts.js');
+const { phrase } = await import('../src/clanphrases.js');
+const { BOARD_LINES } = await import('../src/world/dunesboardwords.js');
+
+const solidsNear = (x, z) => area.colliders.reduce((m, c) => Math.min(m, Math.hypot(x - c.x, z - c.z) - c.r), Infinity);
+
+describe('Dune Oasis slide: the plan', () => {
+  it('SPECS.board is the wide, fast open run the design asks for (3 to 9 m/s, 2.6 m either side, a longer swing than the sled)', () => {
+    expect(SPECS.board).toMatchObject({ id: 'board', vMin: 3, vMax: 9, laneHalf: 2.6, latSpeed: 4.5 });
+    expect(SPECS.board.laneHalf).toBeGreaterThan(SPECS.sled.laneHalf);
+    expect(SPECS.board.vMax).toBeGreaterThan(SPECS.sled.vMax);
+    expect(BP.BOARD_SPEC).toMatchObject({ vMin: 3, vMax: 9, laneHalf: 2.6, loop: false, bumpers: false });
+  });
+  it('three runs (west bank, middle, east bank) leave the top of the big dune together and fan out to three different mounds on the flat sand', () => {
+    expect(BP.RUN_IDS).toEqual(['west', 'mid', 'east']);
+    for (const r of BP.RUNS) {
+      expect(Math.hypot(r.path[0].x - P.CREST.x, r.path[0].z - P.CREST.z), r.id).toBeLessThan(2);
+      expect(P.duneY(r.path[0].x, r.path[0].z), r.id).toBeGreaterThan(5); // the top of the 6 m crest
+      expect(Math.abs(P.duneY(r.end.x, r.end.z)), r.id).toBeLessThan(0.4); // the foot
+      expect(r.len, r.id).toBeGreaterThan(26);
+      expect(r.len / SPECS.board.vMin, `${r.id}: the slowest speed still finishes in under 14 s`).toBeLessThan(14);
+      for (const p of r.path) expect(inside(p.x, p.z, 2), `${r.id} ${p.x},${p.z}`).toBe(true);
+    }
+    const ends = BP.RUNS.map((r) => r.end);
+    for (let i = 0; i < 3; i++) for (let j = i + 1; j < 3; j++) expect(Math.hypot(ends[i].x - ends[j].x, ends[i].z - ends[j].z)).toBeGreaterThan(5);
+    // the fork: the three runs really part (well over a lane's width between them by half way)
+    const at = (id, s) => BP.runPos(id, s);
+    for (const [a, b] of [['west', 'mid'], ['mid', 'east']]) expect(Math.hypot(at(a, 20).x - at(b, 20).x, at(a, 20).z - at(b, 20).z)).toBeGreaterThan(2 * SPECS.board.laneHalf);
+  });
+  it('every line and its whole lane is clear of every solid thing, and the sand under it never exceeds 30 degrees', () => {
+    for (const r of BP.RUNS) {
+      for (let s = 0; s <= r.len; s += 0.5) {
+        const p = BP.runPos(r.id, s);
+        if (s >= 3 && s < r.len - 4) expect(solidsNear(p.x, p.z), `${r.id} s ${s}`).toBeGreaterThan(SPECS.board.laneHalf); // (the first metres are the sign's, the last end at the mound itself)
+        expect(slopeAt(p.x, p.z), `${r.id} s ${s}`).toBeLessThan(P.MAX_SLOPE);
+      }
+    }
+  });
+  it('each run ends at its mound (within 0.05 m); a mound is a small solid heap and the sign is solid, both in the area\'s colliders', () => {
+    for (const r of BP.RUNS) {
+      const m = BP.MOUNDS.find((q) => q.id === r.id);
+      let ride = createPathRide(r.path, BP.BOARD_SPEC, 0);
+      for (let i = 0; i < 900 && ride.s < r.len - BP.FINISH; i++) ride = stepPath(ride, null, 1 / 30, BP.BOARD_SPEC, r.path);
+      expect(Math.hypot(ride.x - m.x, ride.z - m.z), r.id).toBeLessThan(0.05 + BP.FINISH + 0.01);
+      expect(area.colliders.some((c) => c.x === m.x && c.z === m.z && c.r === BP.DIG.moundR), r.id).toBe(true);
+    }
+    expect(area.colliders.some((c) => c.x === BP.SIGN.x && c.z === BP.SIGN.z)).toBe(true);
+    expect(BP.MOUNDS).toHaveLength(3);
+  });
+  it('the side of the sign she boards from picks the run: west of the board the west bank, east the east bank, in the middle the middle', () => {
+    const { x, z } = BP.START;
+    expect(BP.pickRun(x - 2.2, z)).toBe('west');
+    expect(BP.pickRun(x + 2.2, z)).toBe('east');
+    expect(BP.pickRun(x, z + 1.5)).toBe('mid');
+    expect(BP.pickRun(x + 0.6, z + 1)).toBe('mid');
+    // she can reach all three sides: each side's spot is within reach of the board and on walkable sand
+    for (const dx of [-2.4, 0, 2.4]) { expect(Math.hypot(dx, 1.2)).toBeLessThan(BP.REACH); expect(isWalkableAt(area, x + dx, z + 1.2), `dx ${dx}`).toBe(true); }
+  });
+  it('every hop-off spot is free, in bounds and reachable on foot from the arrival; spots lie along every run, round the top and round every mound', () => {
+    expect(BP.HOP_SPOTS.length).toBeGreaterThanOrEqual(30);
+    for (const h of BP.HOP_SPOTS) {
+      expect(inside(h.x, h.z, 2), JSON.stringify(h)).toBe(true);
+      expect(solidsNear(h.x, h.z), JSON.stringify(h)).toBeGreaterThan(1.0);
+      const [i, j] = cell(h.x, h.z);
+      expect(fromSpawn[i * nz + j], `${JSON.stringify(h)} reachable`).toBeGreaterThanOrEqual(0);
+    }
+    for (const r of BP.RUNS) for (let s = 0; s <= r.len; s += 1) { const p = BP.runPos(r.id, s); expect(Math.min(...BP.HOP_SPOTS.map((h) => Math.hypot(h.x - p.x, h.z - p.z))), `${r.id} s ${s}`).toBeLessThan(6); }
+    for (const m of BP.MOUNDS) expect(BP.HOP_SPOTS.filter((h) => Math.hypot(h.x - m.x, h.z - m.z) < BP.DIG.reach).length, m.id).toBeGreaterThanOrEqual(3); // set down within reach of the dig
+    expect(BP.HOP_SPOTS.filter((h) => Math.hypot(h.x - BP.START.x, h.z - BP.START.z) < 4).length).toBeGreaterThanOrEqual(3);
+  });
+});
+
+describe('Dune Oasis slide: the pure ride', () => {
+  const sticks = {
+    none: () => null, back: () => ({ fwd: -1, side: 0 }), fwd: () => ({ fwd: 1, side: 0 }), left: () => ({ fwd: 0, side: -1 }), right: () => ({ fwd: 0, side: 1 }),
+    wild: (t) => ({ fwd: Math.sin(t * 5.3), side: Math.cos(t * 3.1) }), broken: () => ({ fwd: NaN, side: Infinity }),
+  };
+  const run = (r, input, dt = 1 / 30) => {
+    let ride = createPathRide(r.path, BP.BOARD_SPEC, 0);
+    let t = 0; let vmax = 0; let vmin = 99; let latmax = 0;
+    while (ride.s < r.len - BP.FINISH && t < 40) { ride = stepPath(ride, input(t), dt, BP.BOARD_SPEC, r.path); t += dt; vmax = Math.max(vmax, ride.v); if (ride.s < r.len - 0.5) vmin = Math.min(vmin, ride.v); latmax = Math.max(latmax, Math.abs(ride.lat)); }
+    return { t, vmax, vmin, latmax, ride };
+  };
+  it('always ends on every run with every stick (the slowest, held back, in under 14 s), speed inside 3..9, never off its 2.6 m lane', () => {
+    for (const r of BP.RUNS) for (const [name, f] of Object.entries(sticks)) {
+      const o = run(r, f);
+      expect(o.t, `${r.id} ${name}`).toBeLessThan(14);
+      expect(o.vmax, `${r.id} ${name}`).toBeLessThanOrEqual(9 + 1e-6);
+      expect(o.vmin, `${r.id} ${name}`).toBeGreaterThanOrEqual(3 - 1e-6);
+      expect(o.latmax, `${r.id} ${name}`).toBeLessThanOrEqual(2.6 + 1e-6);
+    }
+    expect(run(BP.runById('east'), sticks.back).t).toBeGreaterThan(8); // (held back, the longest run is a long, slow swoop)
+    expect(run(BP.runById('mid'), sticks.fwd).t).toBeLessThan(6); // (and held forward a quick one)
+  });
+  it('the same inputs always give the same ride, and a run is faster than the sled\'s', () => {
+    const f = (t) => ({ fwd: Math.sin(t), side: Math.cos(t * 2) });
+    for (const r of BP.RUNS) expect(run(r, f).ride).toEqual(run(r, f).ride);
+    expect(SPECS.board.vMin + SPECS.board.vMax).toBeGreaterThan(SPECS.sled.vMin + SPECS.sled.vMax);
+  });
+  it('the spray fan is wider the harder she leans, and holds still at clock 0 whatever the speed (reduced motion)', () => {
+    const spread = (lean) => Array.from({ length: 12 }, (_, i) => Math.abs(spraySpot(i, 12, 0.5, 6, lean).side)).reduce((a, b) => a + b, 0);
+    expect(spread(1.5)).toBeGreaterThan(spread(0) * 1.3);
+    for (const k of [0, 1, 2, 3]) expect(spraySpot(k, 12, 0, 9, 0.5)).toEqual(spraySpot(k, 12, 0, 3, 0.5));
+    expect(spraySpot(0, 12, 1, 6, 0.5).back).not.toBe(spraySpot(0, 12, 0, 6, 0.5).back);
+    for (let i = 0; i < 12; i++) expect(spraySpot(i, 12, 3.3, 9, 1.5).back).toBeGreaterThan(0); // always behind
+  });
+});
+
+// ---- the live on a walk (a stand-in session, cat, player and camera) --------------------------------------------------------------
+function rig(reducedMotion = false, at = { dx: 0, dz: 1.5 }) {
+  const sc = new THREE.Scene();
+  const live = createBoardLive({ scene: sc, reducedMotion, tier: null });
+  const cat = new THREE.Object3D();
+  const camera = new THREE.PerspectiveCamera();
+  camera.position.set(0, 9, 0);
+  const player = { perchY: 0, inputActive: false, dir: { x: 0, z: 0 }, inputDirection() { return this.dir; }, halt() { this.halted = (this.halted ?? 0) + 1; } };
+  const fairLog = [];
+  const orig = { update: () => fairLog.push('orig'), late: () => undefined, jump: () => 'origjump', pawKind: () => 'origpaw', canBoard: () => true, groundSpot: () => ({ x: 1, z: 2 }), riding: null, marker: 'dot' };
+  const session = { cat, ground: G, perched: null, perchHold: null, idleTime: 5, fair: orig };
+  cat.position.set(BP.START.x + at.dx, G.y(BP.START.x + at.dx, BP.START.z + at.dz), BP.START.z + at.dz);
+  let t = 0;
+  const tick = (dt = 1 / 30) => { t += dt; live.frame(dt, t, cat.position, camera, session); session.fair.update(dt, t, { cat, player, session }); session.fair.late(dt, t, { cat, player, session }); };
+  const prompts = createDunesPrompts(live);
+  return { sc, live, cat, camera, player, session, orig, fairLog, tick, prompts };
+}
+const landed = (r) => { for (let i = 0; i < 40 && r.session.leaping; i++) r.tick(); expect(!!r.session.leaping).toBe(false); };
+const pressIt = (r) => { const line = r.prompts.promptAt(r.cat.position); r.prompts.interact(); r.tick(); landed(r); return line; };
+const isFree = (p) => BP.HOP_SPOTS.some((h) => Math.hypot(h.x - p.x, h.z - p.z) < 0.02);
+const standAt = (r, x, z) => r.cat.position.set(x, G.y(x, z), z);
+
+describe('Dune Oasis slide: on a walk', () => {
+  it('the board waits parked at the top: beside it she is offered the run for her side, far away nothing', () => {
+    const r = rig();
+    r.tick();
+    expect(r.live.mode).toBe('parked');
+    expect(r.prompts.promptAt(r.cat.position)).toBe('Slide down the middle');
+    standAt(r, BP.START.x - 2.4, BP.START.z + 1.2);
+    expect(r.prompts.promptAt(r.cat.position)).toBe('Slide down the west bank');
+    standAt(r, BP.START.x + 2.4, BP.START.z + 1.2);
+    expect(r.prompts.promptAt(r.cat.position)).toBe('Slide down the east bank');
+    r.cat.position.set(0, 0, 30);
+    expect(r.prompts.promptAt(r.cat.position)).toBeNull();
+    r.live.dispose();
+  });
+  it('she takes a run: seated on the board, the fair marked { id: dune-board }, the camera carried; it ends at that run\'s mound with her on a free spot and a cheer; the board slides home', () => {
+    for (const [dx, id] of [[-2.4, 'west'], [0, 'mid'], [2.4, 'east']]) {
+      const r = rig(false, { dx, dz: 1.2 });
+      r.tick();
+      expect(pressIt(r)).toMatch(/^Slide down/);
+      expect(r.live.mode).toBe('riding');
+      expect(r.live.state.run).toBe(id);
+      expect(r.session.perched.pose).toBe('requestPet');
+      expect(r.session.fair.riding).toEqual({ id: 'dune-board' });
+      expect(r.player.perchY).toBeGreaterThan(0.3);
+      expect(r.session.fair.jump()).toBe(false);
+      expect(r.session.fair.pawKind()).toBe('none');
+      expect(Math.hypot(r.cat.position.x - r.live.ride.x, r.cat.position.z - r.live.ride.z)).toBeLessThan(0.2);
+      let n = 0; let last = r.live.state.s; let vmax = 0;
+      while (r.live.mode === 'riding' && n++ < 600) { r.tick(); expect(r.live.state.s).toBeGreaterThanOrEqual(last - 1e-9); last = r.live.state.s; vmax = Math.max(vmax, r.live.state.v); }
+      landed(r);
+      expect(n, id).toBeLessThan(14 * 30);
+      expect(r.live.mode).toBe('home');
+      expect(r.session.perched).toBeNull();
+      expect(r.session.fair.riding).toBeNull();
+      expect(r.player.perchY).toBe(0);
+      expect(isFree(r.cat.position), id).toBe(true);
+      const m = BP.MOUNDS.find((q) => q.id === id);
+      expect(Math.hypot(r.cat.position.x - m.x, r.cat.position.z - m.z), id).toBeLessThan(BP.DIG.reach); // set down within reach of the dig
+      expect(vmax).toBeLessThanOrEqual(9 + 1e-6);
+      let k = 0;
+      while (r.live.mode === 'home' && k++ < 800) r.tick();
+      expect(r.live.mode).toBe('parked');
+      expect(r.live.ride.s).toBe(0);
+      expect(r.live.rides).toBe(1);
+      r.live.dispose();
+    }
+  });
+  it('the action button anywhere on a run is "Hop off", onto the nearest free spot', () => {
+    for (const stop of [1, 15, 40, 90]) {
+      const r = rig(false, { dx: 2.4, dz: 1.2 });
+      r.tick(); pressIt(r);
+      for (let i = 0; i < stop && r.live.mode === 'riding'; i++) r.tick();
+      if (r.live.mode !== 'riding') { r.live.dispose(); continue; }
+      expect(r.prompts.promptAt(r.cat.position)).toBe('Hop off');
+      const ride = { ...r.live.ride };
+      expect(pressIt(r)).toBe('Hop off');
+      expect(['home', 'parked']).toContain(r.live.mode);
+      expect(isFree(r.cat.position)).toBe(true);
+      const best = Math.min(...BP.HOP_SPOTS.map((h) => Math.hypot(h.x - ride.x, h.z - ride.z)));
+      expect(Math.hypot(r.cat.position.x - ride.x, r.cat.position.z - ride.z)).toBeLessThanOrEqual(best + 0.5);
+      expect(r.session.perched).toBeNull();
+      r.live.dispose();
+    }
+  });
+  it('a sweep of sticks on every run: steered inside the lane, never stalled, always set down on a free spot', () => {
+    const sk = [() => ({ x: 0, z: 0 }), (t) => ({ x: Math.sin(t * 4), z: Math.cos(t * 3) }), () => ({ x: 1, z: 0 }), () => ({ x: -1, z: 0 }), () => ({ x: 0, z: 1 }), () => ({ x: 0, z: -1 }), () => ({ x: NaN, z: 0 })];
+    for (const dx of [-2.4, 2.4]) for (const st of sk) {
+      const r = rig(false, { dx, dz: 1.2 });
+      r.tick(); pressIt(r);
+      let n = 0;
+      while (r.live.mode === 'riding' && n++ < 700) {
+        r.player.inputActive = true; r.player.dir = st(n / 30);
+        r.tick();
+        expect(Math.abs(r.live.state.lat)).toBeLessThanOrEqual(2.6 + 1e-6);
+      }
+      landed(r);
+      expect(r.live.mode, `${dx} ${JSON.stringify(st(1))}`).toBe('home');
+      expect(isFree(r.cat.position)).toBe(true);
+      r.live.dispose();
+    }
+  });
+  it('a walk that ends while she rides sets her down on a free spot, puts the fair back and leaves no mesh', () => {
+    const r = rig();
+    r.tick(); pressIt(r);
+    for (let i = 0; i < 30; i++) r.tick();
+    expect(r.session.fair.marker).toBe('dot');
+    expect(r.session.fair.update).not.toBe(r.orig.update);
+    const gs = r.session.fair.groundSpot();
+    expect(BP.HOP_SPOTS.some((h) => h.x === gs.x && h.z === gs.z)).toBe(true);
+    r.live.dispose();
+    expect(isFree(r.cat.position)).toBe(true);
+    expect(r.session.perched).toBeNull();
+    expect(r.session.fair).toBe(r.orig);
+    expect(r.sc.children.length).toBe(0);
+  });
+  it('the fair it replaced still runs while she is off the board; only one rider at a time (nobody can board mid-ride)', () => {
+    const r = rig();
+    r.tick();
+    expect(r.fairLog.length).toBeGreaterThan(0);
+    expect(r.session.fair.jump()).toBe('origjump');
+    expect(r.session.fair.pawKind()).toBe('origpaw');
+    expect(r.session.fair.groundSpot()).toEqual({ x: 1, z: 2 });
+    pressIt(r);
+    expect(r.session.fair.canBoard()).toBe(false);
+    expect(r.prompts.promptAt(r.cat.position)).toBe('Hop off'); // (never a second "Slide down" offer while one rides)
+    r.live.dispose();
+  });
+  it('the spray: a fan of sand shows while she rides, only then; held still in reduced motion (the board still moves); fewer grains on the lower rungs', () => {
+    const grains = (rm, extra) => {
+      const r = rig(rm);
+      r.tick();
+      expect(r.live.grains.visible).toBe(false);
+      pressIt(r);
+      for (let i = 0; i < 20; i++) r.tick();
+      expect(r.live.grains.visible).toBe(true);
+      for (let i = 0; i < extra; i++) r.tick(0);
+      const a = Array.from(r.live.grains.geometry.attributes.position.array.slice(0, 24));
+      const out = { a, rot: r.live.board.rotation.z, moved: r.live.state.s };
+      r.live.dispose();
+      return out;
+    };
+    const rm = grains(true, 0);
+    expect(rm.moved).toBeGreaterThan(1);
+    expect(rm.rot).toBe(0);
+    const hi = createBoardLive({ scene: new THREE.Scene(), tier: null });
+    const lo = createBoardLive({ scene: new THREE.Scene(), tier: { name: 'low', rung: 3, shadows: true } });
+    expect(lo.grains.geometry.attributes.position.count).toBeLessThan(hi.grains.geometry.attributes.position.count);
+    hi.dispose(); lo.dispose();
+  });
+});
+
+describe('Dune Oasis slide: the dig', () => {
+  const m0 = BP.MOUNDS[0];
+  const atMound = (r, m = m0, off = 2.2) => standAt(r, m.x + off, m.z + 0.4);
+  const dig = (r, secs) => { for (let i = 0; i < Math.round(secs * 30); i++) r.tick(); };
+  it('at a buried mound the button is "Dig"; it is offered nowhere else (not at the top, not in the middle of the camp)', () => {
+    const r = rig();
+    r.tick();
+    atMound(r);
+    expect(r.prompts.promptAt(r.cat.position)).toBe('Dig');
+    standAt(r, BP.START.x, BP.START.z + 4.5); // (the top of the dune: past the board's reach, far from every mound)
+    expect(r.prompts.promptAt(r.cat.position)).toBeNull();
+    standAt(r, P.CAMP.x, P.CAMP.z + 4);
+    expect(r.prompts.promptAt(r.cat.position)).toBeNull();
+    r.live.dispose();
+  });
+  it('digging takes about two seconds, then a piece of the jar comes up; a second press gives nothing more (one find only) and the mound never moves', () => {
+    const r = rig();
+    r.tick(); atMound(r);
+    expect(pressIt(r)).toBe('Dig');
+    expect(r.live.digging).toBeTruthy();
+    expect(r.prompts.promptAt(r.cat.position)).toBeNull(); // (while she digs there is nothing to press)
+    dig(r, 1.5);
+    expect(r.live.found).toEqual([]);
+    expect(r.live.grains.visible).toBe(true); // the puff of sand
+    dig(r, 0.8);
+    expect(r.live.found).toEqual([m0.id]);
+    expect(r.live.digging).toBeNull();
+    expect(r.live.mounds()[0]).toBe('dug');
+    expect(r.prompts.promptAt(r.cat.position)).toBeNull();
+    r.prompts.interact(); r.tick(); dig(r, 3);
+    expect(r.live.found).toEqual([m0.id]);
+    expect(r.live.grains.visible).toBe(false);
+    expect(BP.MOUNDS[0]).toMatchObject({ x: m0.x, z: m0.z });
+    r.live.dispose();
+  });
+  it('walking off in the middle of a dig simply stops it: nothing found, nothing lost, and she may dig again', () => {
+    const r = rig();
+    r.tick(); atMound(r);
+    pressIt(r);
+    dig(r, 1);
+    standAt(r, m0.x + 12, m0.z);
+    dig(r, 0.2);
+    expect(r.live.digging).toBeNull();
+    expect(r.live.found).toEqual([]);
+    expect(r.live.mounds()[0]).toBe('buried');
+    atMound(r);
+    expect(r.prompts.promptAt(r.cat.position)).toBe('Dig');
+    r.live.dispose();
+  });
+  it('all three mounds give their own piece; riding a run again covers its mound so it can be dug again (and is still counted once)', () => {
+    const r = rig();
+    r.tick();
+    for (const m of BP.MOUNDS) { atMound(r, m); pressIt(r); dig(r, 2.3); }
+    expect(r.live.found.sort()).toEqual(['east', 'mid', 'west']);
+    expect(r.live.mounds()).toEqual(['dug', 'dug', 'dug']);
+    standAt(r, BP.START.x + 2.4, BP.START.z + 1.2);
+    pressIt(r); // the east run: its mound is buried again, the rest stay dug
+    expect(r.live.mounds()).toEqual(['dug', 'dug', 'buried']);
+    let n = 0; while (r.live.mode === 'riding' && n++ < 600) r.tick();
+    landed(r);
+    const east = BP.MOUNDS[2];
+    standAt(r, east.x + 2.2, east.z + 0.4);
+    expect(r.prompts.promptAt(r.cat.position)).toBe('Dig');
+    r.prompts.interact(); r.tick(); dig(r, 2.3);
+    expect(r.live.found.sort()).toEqual(['east', 'mid', 'west']);
+    r.live.dispose();
+  });
+  it('the dig never traps her: it holds no hook on her position, the stick is never taken, and getting on the board ends it', () => {
+    const r = rig();
+    r.tick(); atMound(r); pressIt(r);
+    dig(r, 0.5);
+    expect(r.player.halted ?? 0).toBeLessThanOrEqual(0);
+    expect(r.session.perched).toBeNull();
+    standAt(r, BP.START.x, BP.START.z + 1.5);
+    r.prompts.promptAt(r.cat.position); r.prompts.interact(); r.tick(); landed(r);
+    expect(r.live.digging).toBeNull();
+    r.live.dispose();
+  });
+});
+
+describe('Dune Oasis slide: the arbiter and the words', () => {
+  it('lists the button\'s slots in the design\'s order: "Hop off" first, then boarding, then later slices\' slots, then the dig', () => {
+    const r = rig();
+    const calls = [];
+    const later = { promptAt: () => { calls.push('later'); return null; }, interact: () => null };
+    const prompts = createDunesPrompts(r.live, [later]);
+    r.tick();
+    standAt(r, m0Spot().x, m0Spot().z);
+    expect(prompts.promptAt(r.cat.position)).toBe('Dig');
+    expect(calls).toEqual(['later']); // (the later slot was asked before the dig)
+    // a rider always gets "Hop off", even with a later slot that has something to say
+    const talky = { promptAt: () => 'Talk', interact: () => 'talk' };
+    standAt(r, BP.START.x, BP.START.z + 1.5);
+    const p2 = createDunesPrompts(r.live, [talky]);
+    expect(p2.promptAt(r.cat.position)).toBe('Slide down the middle'); // boarding comes before a later slot
+    p2.interact(); r.tick(); landed(r);
+    expect(p2.promptAt(r.cat.position)).toBe('Hop off');
+    r.live.dispose();
+    function m0Spot() { return { x: BP.MOUNDS[1].x + 2.2, z: BP.MOUNDS[1].z + 0.4 }; }
+  });
+  it('the lines are plain and the same in both word sets, with no banned word and no series word, and every id the code uses exists', () => {
+    for (const id of Object.keys(BOARD_LINES)) {
+      const on = phrase(id);
+      expect(on, id).toBe(BOARD_LINES[id]);
+      const off = withOffWords(() => phrase(id));
+      expect(off, id).toBe(BOARD_LINES[id]);
+      expect(withOffWords(() => bannedIn(off)), id).toBeNull();
+      expect(/dark|lost forever|trapped|stuck|collapse|scary/i.test(BOARD_LINES[id]), id).toBe(false);
+    }
+    for (const r of BP.RUNS) expect(BOARD_LINES[r.line], r.id).toBeTruthy();
+    for (const m of BP.MOUNDS) expect(BOARD_LINES[m.find], m.id).toBeTruthy();
+    expect(Object.keys(BOARD_LINES).length).toBe(9);
+  });
+  it('the slide\'s sources read no clock and no random number, and put no player text into HTML', () => {
+    for (const f of ['dunesboardplan', 'dunesboardparts', 'dunesboardlive', 'dunesboardwords']) {
+      const src = readSource(`src/world/${f}.js`).replace(/^\s*\/\/.*$/gm, '');
+      expect(src, f).not.toMatch(/Math\.random|Date\.now|performance\.now|innerHTML|insertAdjacentHTML|document\./);
+    }
+  });
+  it('the slide adds no save key and no walk count (the board and the dig are the walk\'s own)', () => {
+    for (const f of ['dunesboardplan', 'dunesboardparts', 'dunesboardlive', 'dunesboardwords']) expect(readSource(`src/world/${f}.js`), f).not.toMatch(/localStorage|progression|saveState|walks\./);
   });
 });

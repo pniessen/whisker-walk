@@ -638,6 +638,7 @@ instead of a raking line; the frame keeps ~8 draw calls. No budget ceiling in
 - **Waves 3.1/3.2 deferred.** Merging would break the contact-decal scan (one
   footprint per top-level scene child), the dusk `userData.window` swap and the
   wind registry. Wave 1 already banked most of the draw-call win for free.
+  (2026-12-18: DONE for 3.1, built same-child only (`src/render/mergeprops.js:142` still skips windows and decals, pinned by `test/mergeprops.test.js`); 3.2 dropped. Review: `docs/reviews/2026-12-18-visual-pass-open-items.md`.)
 - **In-game measurement: partially closed, and it moved a conclusion.**
   The walk can be measured without pointer lock after all — `renderFrame()` sits
   outside the `player.engaged` guard (`main.js`), so the "Ready?" screen renders
@@ -669,6 +670,7 @@ instead of a raking line; the frame keeps ~8 draw calls. No budget ceiling in
   Consequence: the recommendation below to skip Waves 3.1/3.2 was reasoned from
   ~400 calls. At ~1050 there is materially more to reclaim, and that call should
   be re-made against an in-game number rather than a harness one.
+  (2026-12-18: DONE. Draw calls settled at ~1050-class in Stream 4 step 1; device frame rates are in `docs/perf-census.md:9-11`; the call was re-made and 3.1 shipped. The method rule (size budgets from `test/budget.test.js`, never a harness) still holds.)
 - **`verify-{park,docks,seaside,neighborhood}.html` still carry the old rig**
   and still never set `castShadow` — they have never shown shadows.
 
@@ -683,6 +685,7 @@ instead of a raking line; the frame keeps ~8 draw calls. No budget ceiling in
   neighborhood 314. The pages do not run `mergeStaticProps`, so harness draw
   counts are still the unmerged ones. As before, never size a budget from a
   harness number.
+  (2026-12-18: DONE. The pages now live in `tools/verify/` and still import the game's rig, `tools/verify/verify-park.html:16-17`.)
 
 ---
 
