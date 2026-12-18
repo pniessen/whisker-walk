@@ -10,12 +10,12 @@ Status: on | off | flag (off by default, behind a switch; ios/android have no ad
 
 | Edition | missing | flag-only | differs |
 |---|---|---|---|
-| web | 0 | 37 | 0 |
-| ios | 0 | 34 | 0 |
-| android | 0 | 34 | 0 |
-| board | 0 | 34 | 0 |
-| family | 0 | 37 | 0 |
-| swift | 60 | 0 | 4 |
+| web | 0 | 38 | 0 |
+| ios | 0 | 35 | 0 |
+| android | 0 | 35 | 0 |
+| board | 0 | 35 | 0 |
+| family | 0 | 38 | 0 |
+| swift | 61 | 0 | 4 |
 
 ## All entries
 
@@ -37,6 +37,7 @@ Status: on | off | flag (off by default, behind a switch; ios/android have no ad
 | place-crystal | ?crystal (on; ?crystal=0 turns it off) | on | on | on | on | on | on |
 | feature-tour-balloon | ?tour (off; ?tour=1 shows the balloon on the world map) | flag | flag | flag | flag | flag | missing |
 | world-hollow | ?hollow (off; ?hollow=1 starts a solo walk there (a dev switch, not in the menu)) | flag | flag | flag | flag | flag | missing |
+| world-savanna | ?savanna (off; ?savanna=1 starts a solo walk there (a dev switch, not in the menu)) | flag | flag | flag | flag | flag | missing |
 | place-snowville | ?snowville (on; ?snowville=0 turns it off) | on | on | on | on | on | on |
 | place-jungle | ?jungle (on; ?jungle=0 turns it off) | on | on | on | on | on | on |
 | jungle-swing |  (on) | on | on | on | on | on | missing |
