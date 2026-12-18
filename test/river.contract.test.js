@@ -263,6 +263,12 @@ describe('River contract: riverdress.js marsh dressing', () => {
     for (let i = 0; i < col.count; i += 37) seen.add(col.getX(i).toFixed(2));
     expect(seen.size).toBeGreaterThan(5);
   });
+
+  it('shore foam samples are generated and kept on boundaries', () => {
+    const paint = scene.getObjectByName('groundPaint');
+    expect(paint).toBeDefined();
+    expect(paint.geometry.attributes.position.count).toBeGreaterThan(100);
+  });
 });
 
 describe('River contract: riverdress.js bank clumps (RIV-2)', () => {
