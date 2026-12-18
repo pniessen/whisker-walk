@@ -124,6 +124,7 @@ Status: on | off | flag (off by default, behind a switch; ios/android have no ad
 | weather-time | ?holiday ?night (real calendar and clock; ?holiday and ?night pin them for a test) | on | on | on | on | on | on |
 | dadShowSigns | build:__DAD_SHOW_SIGNS__ (on; set an edition to off here to leave them out of its build) | on | on | on | on | on | missing |
 | music |  | on | on | on | on | on | on |
+| theme-start | ?theme (off) | flag | flag | flag | flag | flag | missing |
 | music-two | ?music2 (off) | flag | flag | flag | na | flag | na |
 | haptics |  | on | on | on | na | na | on |
 | controls |  | on | on | on | on | on | on |

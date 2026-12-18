@@ -20,7 +20,7 @@ Island, Yosemite, one red-rock desert), about 42 in all, and every new world get
 | The 2-D zoom-out floor | 0.478 px per map unit, because the island's star (92 units across) must stay 44 px; a phone (390 px) then sees 815 x 1765 units | `src/ui/mapframe.js` `floorScale`, `MIN_TARGET_PX` |
 | Most places on one screen at that floor | phone **13**, laptop **22**, TV **22** (so a laptop and a TV already show the whole map) | `make-mockups.mjs` |
 | The 3-D map's triangles (22 places, all walked) | **32,625**: the land 7,606, the other 25,019 are places, roads and scenery (about 1,140 a place) | measured with `buildTerrain` |
-| The test ceiling for that map | 40,000 (iPad 7 budget; the areas themselves run to 75,000 with a shadow pass) | `test/worldwalk.detail.test.js` |
+| The test ceiling for that map | 50,000 (iPad 7 budget; the owner raised it to 50,000 on 2026-12-17; the areas themselves run to 75,000 with a shadow pass) | `test/worldwalk.detail.test.js` |
 | The 3-D map's land | 184 x 92 scene units; the camera's far end is fitted to it | `terrain.js` `COAST`, `scene.js` `overviewDist` |
 | The map's lazy chunk | 34 kB gzip ceiling; the Board style 12 kB, on top | `scripts/buildjson.mjs` |
 
