@@ -91,6 +91,7 @@ describe('the channel salts (src/cat/salts.js)', () => {
       lookOverEdge: 341, // added with the look over the edge (jumppose.js)
       elderStretch: 195, // added with the elder's lying stretch while napping
       kitNap: 362, // added with the kitten's sleepy topple
+      chatter: 240, // added with the chatter at a bird
     });
     expect(Object.isFrozen(SALTS)).toBe(true);
   });
