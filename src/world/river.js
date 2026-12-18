@@ -411,9 +411,9 @@ export function riverTrees() {
 // to or look for is hidden.
 export const MAX_REEDS = 560;
 export const REED_SPACING = 1.0;
-const REED_GRID = 1.15;
+const REED_GRID = 1.12;
 const REED_JITTER = 0.6;
-const REED_KEEP = 0.9;
+const REED_KEEP = 0.91;
 /** @param {number} x @param {number} z @param {{ x: number, z: number, scale: number }[]} trunks */
 function reedFits(x, z, trunks) {
   if (!inBounds(x, z)) return false;
