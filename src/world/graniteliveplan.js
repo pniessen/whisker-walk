@@ -46,11 +46,15 @@ export function bearStep(/** @type {{ x: number, z: number }} */ b, /** @type {{
 
 /** The bear's own little state machine (pure: the caller feeds dt and the cat). `pose`: nap, sit, tug, walk, sigh, laugh. cue('latch') plays the latch gag's reaction (a sigh, then a laugh) where he stands. */
 export function createBear() {
+  let pinned = /** @type {{ x: number, z: number, yaw: number, pose: string } | null} */ (null);
   const s = { x: /** @type {number} */ (BEAR_SPOTS.nap.x), z: /** @type {number} */ (BEAR_SPOTS.nap.z), yaw: /** @type {number} */ (BEAR_SPOTS.nap.yaw), pose: /** @type {string} */ ('nap'), speed: 0, step: 0, left: /** @type {number} */ (BEAR_DAY[0].dwell), react: 0, hat: 0 };
   return {
     state: s,
     cue(/** @type {string} */ what) { if (what === 'latch') s.react = SIGH + LAUGH; if (what === 'hat') s.hat = 2.2; },
+    /** The story sets him down at a spot in a pose (the picnic on the lookout); null lets his day go on from there. */
+    pin(/** @type {{ x: number, z: number, yaw: number } | null} */ spot, pose = 'sit') { pinned = spot ? { x: spot.x, z: spot.z, yaw: spot.yaw, pose } : null; },
     update(/** @type {number} */ dt, /** @type {{ x: number, z: number } | null} */ cat) {
+      if (pinned) { s.x = pinned.x; s.z = pinned.z; s.yaw = pinned.yaw; s.pose = pinned.pose; s.speed = 0; return s; }
       const day = BEAR_DAY[s.step], spot = BEAR_SPOTS[day.spot];
       const there = dist(s, spot) < 0.05;
       if (s.react > 0) s.react = Math.max(0, s.react - dt);
@@ -131,6 +135,13 @@ export const GADGETS = Object.freeze({
   pulley: Object.freeze({ id: 'pulley', name: 'Pulley Pantry', x: -6, z: -29.5, prompt: 'Turn the crank', reach: 2.2, dur: 16, top: Object.freeze({ x: -4.6, z: -34.2, y: 7.4 }) }),
 });
 export const HAY_BOX = Object.freeze({ x: -17.2, z: 15.2 });
+/** The story's picnic on the lookout (slice 3): the cloth and the jar, where Bramwell lies down and where the three pikas sit; at the end they gather on and by his tummy (`nap`). The life's `gather(mode)` pins them there. */
+export const PICNIC = Object.freeze({
+  cloth: pt(-3.6, -33.4), jar: pt(-3.4, -33.2),
+  bear: Object.freeze({ x: -1.3, z: -34.3, yaw: -1.9 }),
+  pikas: Object.freeze([pt(-3.2, -35.3), pt(-2.3, -33.1), pt(-4.5, -35.0)]),
+  nap: Object.freeze([pt(-1.45, -34.2), pt(-1.2, -34.45), pt(-1.1, -34.1)]),
+});
 export const DRONE = Object.freeze({ x: -21.6, z: 16.2, y: 2.4, r: 1.6 }); // the parcel drone, the Flapper, circles over the parcels
 export const PINECONES = 8; // five in the basket by the end of a lob, three on the wing
 
