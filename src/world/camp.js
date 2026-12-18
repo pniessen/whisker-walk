@@ -21,7 +21,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { litMaterial, surfaceProps, repeatFor } from '../render/materials.js';
 import { DISCS } from '../rivalclans.js';
-import { campLayout, CAMP_TURN } from './camplayout.js'; import { fadeableDen } from './campdenfade.js';
+import { campLayout, CAMP_TURN } from './camplayout.js'; import { fadeableDen } from './campdenfade.js'; import { nestBeddingInto } from './campbedding.js';
 import { hash01 } from './campbake.js';
 import { highrockGeometry, highStoneGeometry, softNormals } from './camprock.js';
 import { seatOnGround } from '../ground.js';
@@ -34,7 +34,6 @@ export { HIGHROCK_BOULDER_TRIS, HIGHROCK_TRIS, HIGH_STONE_BOULDER_TRIS, HIGH_STO
 
 const frozen = /** @type {<T>(o: T) => Readonly<T>} */ ((o) => Object.freeze(o));
 const withLocalUuids = /** @type {<T>(areaId: string, fn: () => T) => T} */ ((areaId, fn) => localUuids(`camp-uuids-${areaId}`, fn));
-
 
 // ---------------------------------------------------------------------------
 // The camp's dressing (polish-camps): a bramble wall round the camp with
@@ -1104,8 +1103,8 @@ function clearingMesh(/** @type {import('../types/camp.js').Disc} */ clearing, /
 }
 
 // The nests: a moss cup under each elder and kit (NEST), bracken fronds
-// round its rim. One vertex-coloured mesh, out of the shadow pass.
-function nestsMesh(/** @type {import('../types/camp.js').Disc[]} */ nests, /** @type {ReturnType<typeof campLook>} */ look, groundY = /** @type {(x: number, z: number) => number} */ (() => 0), flat = 1, tone = /** @type {typeof NEST_TONE | null} */ (NEST_TONE)) {
+// round its rim, and the bedding on top (campbedding.js). One vertex-coloured mesh, out of the shadow pass.
+function nestsMesh(/** @type {import('../types/camp.js').Disc[]} */ nests, /** @type {ReturnType<typeof campLook>} */ look, groundY = /** @type {(x: number, z: number) => number} */ (() => 0), flat = 1, tone = /** @type {typeof NEST_TONE | null} */ (NEST_TONE), areaId = '') {
   const parts = [];
   // `flat` < 1 presses a nest down towards the ground under it (the ledge's:
   // low enough, under 0.1 m, that the contact-shadow scan gives the bedding no
@@ -1146,6 +1145,7 @@ function nestsMesh(/** @type {import('../types/camp.js').Disc[]} */ nests, /** @
       const t1 = at(r1, y1, F.halfTip);
       tris.push(b0, b1, t1, b0, t1, t0); // the upper face turned up
     }
+    nestBeddingInto(tris, n, areaId); // off until its winding is fixed (campbedding.js)
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.Float32BufferAttribute(tris.flat(), 3));
     // colour by vertex index so the cup and the fronds can differ, and by
@@ -1274,7 +1274,7 @@ function addLedgeCamp(/** @type {THREE.Object3D} */ scene, /** @type {import('..
     rock: leaderSeat()(L.rock, 0, {
       kill: { x: D.kill.x - L.rock.x, z: D.kill.z - L.rock.z }, rock: look.rock, moss: /** @type {{ rockMoss?: number }} */ (look).rockMoss ?? look.nest.moss,
     }),
-    nests: nestsMesh(D.nests, look, groundY, 0.5, null), // the ledge's bedding keeps its old tone
+    nests: nestsMesh(D.nests, look, groundY, 0.5, null, 'gorge'), // the ledge's bedding keeps its old tone
     kill: killMesh(D.kill, groundY),
   }));
   // The rock: a fresh geometry, material and mesh on Math.random, as the old
@@ -1338,7 +1338,7 @@ export function addCamp(/** @type {THREE.Object3D} */ scene, /** @type {import('
     rock: leaderSeat()(L.rock, Math.atan2(L.rock.z - L.cz, L.rock.x - L.cx), {
       kill: { x: D.kill.x - L.rock.x, z: D.kill.z - L.rock.z }, rock: look.rock, moss: /** @type {{ rockMoss?: number }} */ (look).rockMoss ?? look.nest.moss,
     }).translate(L.rock.x, 0, L.rock.z),
-    nests: nestsMesh(D.nests, look),
+    nests: nestsMesh(D.nests, look, undefined, 1, NEST_TONE, areaId),
     kill: killMesh(D.kill),
     ring: ringMesh(/** @type {NonNullable<typeof D.ring>} */ (D.ring), L.cx, L.cz, look),
     clearing: clearingMesh(/** @type {NonNullable<typeof D.clearing>} */ (D.clearing), look),
