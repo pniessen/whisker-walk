@@ -302,6 +302,9 @@ export const WINTER_STRINGS = Object.freeze({
   // Dune Oasis (src/world/dunes.js): a string of lights between the two waymark cairns at the arrival, behind her
   dunes: Object.freeze([
     { points: [[-3.4, 1.9, 38.2], [3.4, 1.9, 38.2]], sag: 0.35 },
+  // a dev-switch world (src/world/granite.js): a string of lights across the arrival lane (move it when the place is drawn)
+  granite: Object.freeze([
+    { points: [[-2.2, 2.6, 22], [2.2, 2.6, 22]], sag: 0.2 },
   ]),
 });
 
@@ -409,6 +412,7 @@ export const TREE_LIGHTS_NONE = Object.freeze({
   gorge: 'no room: the Gorge is 69,542 triangles built against its 70,000 row, so two trees at most',
   savanna: 'the acacias are flat crowns at 4 m and over, above a walking child\'s eye, and the wide plain is bare: its arrival track is strung instead (WINTER_STRINGS); a lit tree is for the life slice',
   dunes: 'palms crown at 4 m and over, above a walking child\'s eye, and the dunes are bare sand: the arrival cairns are strung instead (WINTER_STRINGS); a lit tree is for the life slice',
+  granite: 'a wild valley (a dev-switch world, ?granite=1): its pines and six giants crown far above a walking child, and its wall and falls are no place for bulbs (the one string by the arrival, WINTER_STRINGS, is all it has)',
   treehouse: 'the one big old tree crowns at 15 m and over (the canopy overhead) and the forest rim stands outside the walk: no crown at a walking child\'s eye (its rails and bridges are lit instead: LINE_LIGHTS)',
 });
 

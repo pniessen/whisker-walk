@@ -37,6 +37,9 @@ const { build: buildSnowville } = await import('../src/world/snowville.js');
 const { loadDunesStages } = await import('../src/world/dunesstages.js');
 await loadDunesStages(); // Dune Oasis's stage b (palms, camp, gate, rocks, flora, far buttes) is part of its build
 const { build: buildDunes } = await import('../src/world/dunes.js');
+const { loadGraniteStages } = await import('../src/world/granitestages.js');
+await loadGraniteStages(); // Granite Valley's stage b (the ramps, camp, grove, trees and the far dome) is part of its build
+const { build: buildGranite } = await import('../src/world/granite.js');
 const { loadJungleStages } = await import('../src/world/junglestages.js');
 await loadJungleStages(); // stage b's drawing (the banana plant, the low branch, the canopy walk, the sloth's tree, the orchid, the supper's lanterns) is part of the Jungle's build from milestone J5
 const { build: buildJungle } = await import('../src/world/jungle.js');
@@ -446,6 +449,7 @@ const AREA_BUILDERS = {
   snowville: buildSnowville,
   dunes: buildDunes,
   savanna: buildSavanna,
+  granite: buildGranite,
 };
 const AREAS = JSON.parse(readFileSync(new URL('./fixtures/area-budgets.json', import.meta.url), 'utf8')).areas
   .map((r) => [r.name, AREA_BUILDERS[r.name], r.meshes, r.casters, r.triangles]); // rows and their history notes: test/fixtures/area-budgets.json

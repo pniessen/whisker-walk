@@ -3,7 +3,8 @@
 // (a rock outcrop of three hops) to climb, flat-topped acacias, the tall-grass patch, the gazelle ribbon line, the safari trail loop and
 // Zuri's den at the kopje's foot, all under a low orange sun. Behind ?savanna=1 only: no catalog row, no map place, no gate, no walk
 // count, no save key. Always the low warm light (the walk's "evening" switch: no weather). Draws no random number and reads no clock;
-// builds in withLocalUuids. Slice 1 has no life: animals, jobs and the story are later slices (design 2026-12-09, section 10).
+// builds in withLocalUuids. Slice 2a adds the herds (stage b, savannaherd.js and savannalife.js) and three place jobs (src/jobs/places/savanna.js);
+// the story, the dust storm and the safari's animals (slice 2b) are later slices (design 2026-12-09, sections 10 and 13.8).
 // =============================================================================
 
 import * as THREE from 'three';
@@ -106,7 +107,8 @@ export function build(/** @type {import('three').Scene} */ scene, /** @type {{ q
       duskLight: { ...SAVANNA_LIGHT },
       evening: true, // the walk's one switch for "no weather": the low warm sun is the place's own light
       strayCap: 0,
-      life: () => ({ update() {}, dispose() {} }),
+      // the herds (stage b: three species in three levels of detail, the drinkers, the butterflies); a walk with no stage loaded (a test of the landing) is quiet
+      life: (/** @type {Record<string, unknown>} */ ctx) => ST.b?.life?.({ scene, reducedMotion: !!ctx?.reducedMotion, tier: ctx?.tier }) ?? { update() {}, dispose() {} },
     };
   });
 }

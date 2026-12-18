@@ -111,7 +111,7 @@
       "meshes": 280,
       "casters": 210,
       "triangles": 62000,
-      "note": "The Market Square (Market step 1, 2026-11-21), measured 101 / 27 / 37,943 after Task 6's rework and its review (the square drawn in, its clutter in one kit; 79 / 26 / 33,005 before, 79 / 30 before the shop fronts stopped casting); 111 / 27 / 39,335 after step 3's Task 8 (the caf\u00e9 front, the flower tubs' blooms, the chalkboard; 109 / 27 / 38,329 before it) (test/market.test.js pins the exact numbers). The Farm's ceilings (spec, 2026-11-20), never raised; the place aims for 180 / 110 / 45,000."
+      "note": "The Market Square (Market step 1, 2026-11-21), measured 101 / 27 / 37,943 after Task 6's rework and its review (the square drawn in, its clutter in one kit; 79 / 26 / 33,005 before, 79 / 30 before the shop fronts stopped casting); 111 / 27 / 39,335 after step 3's Task 8 (the café front, the flower tubs' blooms, the chalkboard; 109 / 27 / 38,329 before it) (test/market.test.js pins the exact numbers). The Farm's ceilings (spec, 2026-11-20), never raised; the place aims for 180 / 110 / 45,000."
     },
     {
       "name": "lighthouse",
@@ -183,6 +183,13 @@
       "casters": 2,
       "triangles": 36800,
       "note": "Dune Oasis slice 1 (2026-12-18, the layout behind ?dunes=1): measured 4 meshes (the sand heightfield, the pool's water, and two merged paint buckets: 'solid' casts, 'soft' does not), 1 caster and 32,794 triangles built (sand 15,088 on a 1.2 m grid through the walk and a coarse one beyond, water 136, solid 8,688: palms' trunks, tents, gate, jars, rocks, cairns; soft 8,882: fronds, tufts, reeds, rugs, far buttes), +12%: 5 / 2 / 36,800. The design (section 6) put the ground at 0 extra meshes, as here."
+    },
+    {
+      "name": "granite",
+      "meshes": 27,
+      "casters": 3,
+      "triangles": 20800,
+      "note": "Granite Valley slice 1 (2026-12-17, the layout behind ?granite=1): measured 24 meshes (13 path segments and the trail strip, the water, the wall, the falls and mist, four merged stage buckets), 3 casters and 18,503 triangles built (wall 4,274, trees 5,154, rocks 1,600, camp 516, flora 1,040, far dome and ridges 713, water 476), +12%: 27 / 3 / 20,800. The design estimated about 39,000 triangles and 8 meshes (the paths are the generic one-mesh-a-segment ribbons the walk merges)."
     }
   ]
 }

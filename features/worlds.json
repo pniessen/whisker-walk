@@ -189,6 +189,23 @@
     },
 
     {
+      "budget": "staged",
+      "flag": null,
+      "gate": null,
+      "id": "granite",
+      "jobs": null,
+      "map": null,
+      "modules": [
+        "src/world/granite.js"
+      ],
+      "nameKey": null,
+      "region": null,
+      "storyPlace": false,
+      "storyRecord": null,
+      "walksKey": "granite"
+    },
+
+    {
       "budget": "area",
       "flag": null,
       "gate": "tele",
@@ -504,11 +521,11 @@
     },
 
     {
-      "budget": "area",
+      "budget": "staged",
       "flag": null,
       "gate": null,
       "id": "savanna",
-      "jobs": null,
+      "jobs": "src/jobs/places/savanna.js",
       "map": null,
       "modules": [
         "src/world/savanna.js"

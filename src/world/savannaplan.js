@@ -19,10 +19,12 @@ export const HOLE = Object.freeze({ cx: 0, cz: 0, r: 9, shallow: 2.2, mudR: 12.5
 // ---- Kopje (a stepped rock outcrop, north-west): three rock tops the cat hops up, each a collider and a perch ----------------------
 export const KOPJE = Object.freeze({
   baseX: -31, baseZ: -27,
+  // The tiers stand 2.2 m apart and the first perch is on its rock's rim (px, pz), because an ordinary cat hops to a low perch (under 1 m) only from within 1.2 m of it, and to a higher one (up to 2.6 m
+  // away, at most 1.6 m up) from the perch she is on: slice 1's tiers were 4 m apart with the perch at each middle, and no cat could climb them (test/savanna.contract.test.js "climbs the kopje").
   tiers: Object.freeze([
-    Object.freeze({ x: -26.5, z: -24.5, r: 1.3, y: 0.8 }),
-    Object.freeze({ x: -29.5, z: -27.5, r: 1.4, y: 1.6 }),
-    Object.freeze({ x: -33.5, z: -25, r: 1.3, y: 2.4 }), // the top: the lookout
+    Object.freeze({ x: -26.5, z: -24.5, r: 1.3, y: 0.8, px: -27.21, pz: -23.79 }),
+    Object.freeze({ x: -28, z: -26, r: 1.4, y: 1.6 }),
+    Object.freeze({ x: -30.1, z: -25.4, r: 1.3, y: 2.4 }), // the top: the lookout
   ]),
   back: Object.freeze({ x: -31, z: -32, r: 2.2, h: 3.0 }), // the big boulder behind the tiers
 });
@@ -109,7 +111,7 @@ export function savannaColliders() {
 
 /** The perches: the three rock tops, one hop each, the top a lookout. */
 export function savannaPerches() {
-  return KOPJE.tiers.map((t, i) => ({ x: t.x, z: t.z, y: t.y, kind: 'stone', ...(i === 2 ? { label: 'the lookout rock', vantage: true } : {}) }));
+  return KOPJE.tiers.map((t, i) => ({ x: /** @type {{ px?: number }} */ (t).px ?? t.x, z: /** @type {{ pz?: number }} */ (t).pz ?? t.z, y: t.y, kind: 'stone', ...(i === 2 ? { label: 'the lookout rock', vantage: true } : {}) }));
 }
 
 // ---- The look: a low orange sun, a warm haze, golden grass --------------------------------------------------------------------
