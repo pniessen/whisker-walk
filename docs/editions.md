@@ -10,12 +10,12 @@ Status: on | off | flag (off by default, behind a switch; ios/android have no ad
 
 | Edition | missing | flag-only | differs |
 |---|---|---|---|
-| web | 0 | 34 | 0 |
-| ios | 0 | 31 | 0 |
-| android | 0 | 31 | 0 |
-| board | 0 | 31 | 0 |
-| family | 0 | 34 | 0 |
-| swift | 56 | 0 | 4 |
+| web | 0 | 39 | 0 |
+| ios | 0 | 35 | 0 |
+| android | 0 | 35 | 0 |
+| board | 0 | 35 | 0 |
+| family | 0 | 39 | 0 |
+| swift | 65 | 0 | 4 |
 
 ## All entries
 
@@ -37,6 +37,7 @@ Status: on | off | flag (off by default, behind a switch; ios/android have no ad
 | place-crystal | ?crystal (on; ?crystal=0 turns it off) | on | on | on | on | on | on |
 | feature-tour-balloon | ?tour (off; ?tour=1 shows the balloon on the world map) | flag | flag | flag | flag | flag | missing |
 | world-hollow | ?hollow (off; ?hollow=1 starts a solo walk there (a dev switch, not in the menu)) | flag | flag | flag | flag | flag | missing |
+| world-savanna | ?savanna (off; ?savanna=1 starts a solo walk there (a dev switch, not in the menu)) | flag | flag | flag | flag | flag | missing |
 | place-snowville | ?snowville (on; ?snowville=0 turns it off) | on | on | on | on | on | on |
 | place-jungle | ?jungle (on; ?jungle=0 turns it off) | on | on | on | on | on | on |
 | jungle-swing |  (on) | on | on | on | on | on | missing |
@@ -68,12 +69,13 @@ Status: on | off | flag (off by default, behind a switch; ios/android have no ad
 | world-map |  | on | on | on | on | on | on |
 | world-map-table | ?table (on for the Board; ?table=1 elsewhere) | flag | flag | flag | on | flag | missing |
 | walk-around-map | ?map (on; ?map=old (or the Settings switch) gives the flat map, ?map=new turns it back on) | on | on | on | on | on | missing |
+| map-memory |  (on with the walk-around map; not drawn under the board map style) | on | on | on | on | on | missing |
 | teleport-gates | ?gates ?suit (on; ?gates=0 turns it off; ?suit=space|dive previews a gate suit) | on | on | on | on | on | differs (the teleport swirl is browser CSS; swift has its own gateways without it) |
-| loading-screen-flat | ?splash (off; today's splash) | flag | flag | flag | flag | flag | missing |
+| loading-screen-flat | ?splash (on; 3D is the default; ?splash=flat forces Drawn for one page load; ?splash=off gives today's splash) | on | on | on | on | on | missing |
 | market-shops | ?shops (off) | flag | flag | flag | flag | flag | missing |
 | secret-tunnels | ?tunnels (off) | flag | flag | flag | flag | flag | missing |
-| loading-screen-choice | ?splash (off; today's splash) | flag | flag | flag | flag | flag | na |
-| splash-3d | ?splash (off) | flag | flag | flag | flag | flag | na |
+| loading-screen-choice | ?splash (on; 3D is the default without a stored choice; 3D falls back to Drawn if too slow or unavailable; ?splash=flat|3d|off forces one for a page load) | on | on | on | on | on | na |
+| splash-3d | ?splash (on; this is the default; ?splash=3d forces it, ?splash=flat forces Drawn, ?splash=off gives today's splash) | on | on | on | on | on | na |
 | feature-scenes | ?scenes (off; ?scenes=1 turns it on) | flag | flag | flag | flag | flag | missing |
 | monthly-events | ?monthly (off; ?monthly=1 turns it on, ?monthly=2027-02 pins a month) | flag | flag | flag | flag | flag | missing |
 | park-nestday | ?nestday (off; builders and playtests only) | flag | flag | flag | flag | flag | na |
@@ -86,6 +88,8 @@ Status: on | off | flag (off by default, behind a switch; ios/android have no ad
 | world-aurora | ?aurora (off; ?aurora=1 starts a solo walk there (a dev switch, not in the menu)) | flag | flag | flag | flag | flag | missing |
 | world-venice | ?venice (on for everyone (on the map); ?venice=0 turns it off; ?venice=1 still starts a solo walk there) | on | on | on | on | on | missing |
 | world-bonebrook | ?bonebrook (off; ?bonebrook=1 starts a solo walk there (a dev switch, not in the menu)) | flag | flag | flag | flag | flag | missing |
+| world-dunes | ?dunes (off; ?dunes=1 starts a solo walk there (a dev switch, not in the menu)) | flag | flag | flag | flag | flag | missing |
+| world-granite | ?granite (off; ?granite=1 starts a solo walk there (a dev switch, not in the menu)) | flag | flag | flag | flag | flag | missing |
 | den-upstairs | ?upstairs (off; ?upstairs=1 turns it on) | flag | flag | flag | flag | flag | missing |
 | den-style-packs | ?denpacks (off; ?denpacks=1 turns it on) | flag | flag | flag | flag | flag | missing |
 | place-skyreach | ?skyreach (off; ?skyreach=1 turns it on (?skyreach=b arrives on ledge B)) | flag | flag | flag | flag | flag | missing |
@@ -121,8 +125,10 @@ Status: on | off | flag (off by default, behind a switch; ios/android have no ad
 | series-switch |  | on | on | on | on | on | on |
 | seasons |  | on | on | on | on | on | missing |
 | weather-time | ?holiday ?night (real calendar and clock; ?holiday and ?night pin them for a test) | on | on | on | on | on | on |
+| holiday-newyear | ?holiday ?day (on 31 Dec and 1 Jan; off with Holiday decorations Off) | on | on | on | on | on | missing |
 | dadShowSigns | build:__DAD_SHOW_SIGNS__ (on; set an edition to off here to leave them out of its build) | on | on | on | on | on | missing |
 | music |  | on | on | on | on | on | on |
+| theme-start | ?theme (off) | flag | flag | flag | flag | flag | missing |
 | music-two | ?music2 (off) | flag | flag | flag | na | flag | na |
 | haptics |  | on | on | on | na | na | on |
 | controls |  | on | on | on | on | on | on |
@@ -131,6 +137,9 @@ Status: on | off | flag (off by default, behind a switch; ios/android have no ad
 | cat-stair-descent |  | on | on | on | on | on | missing |
 | cat-sit-move |  | on | on | on | on | on | missing |
 | cat-sleepy-nod |  | on | on | on | on | on | missing |
+| cat-motion-elder-settle | ?oldcat (off; ?oldcat=1 turns it on) | flag | flag | flag | flag | flag | missing |
+| cat-elder-motion | ?oldcat (off; ?oldcat=1 turns it on) | flag | flag | flag | flag | flag | missing |
+| cat-motion-elder-walk | ?oldcat (off; ?oldcat=1 turns it on) | flag | flag | flag | flag | flag | missing |
 | accessibility |  | on | on | on | on | on | on |
 | tv-mode | ?tv ?profile (off; offered once on a TV-like device; ?tv=0 declines; ?profile forces a device profile) | on | on | on | on | on | on |
 | couch-play | ?coop (off; ?coop=1 / ?coop=0 override one page load) | on | on | on | on | on | on |
@@ -140,3 +149,4 @@ Status: on | off | flag (off by default, behind a switch; ios/android have no ad
 | render-resolution |  | on | on | on | on | on | differs (owner chose full 3x resolution on the native app) |
 | dev-quiet | ?mute ?sound (on for webdriver and the dev server) | flag | na | na | na | flag | na |
 | soak-seam | ?soak (off) | flag | na | na | na | flag | na |
+| playtest-seam | ?playtest (off) | flag | na | na | na | flag | na |

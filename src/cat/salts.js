@@ -20,7 +20,7 @@
 //   310        stair-descent design: clashed with the paw-bat, so it was built on 360 (stairHop)
 // Taken since: 190 (rest, the shared rest event, built with the sploot), 300, 301 (sploot, splootDrift), 322 (listenPaw), 323 (trotSkip), 324 (tailUp, the tail-up approach, built), 325 (headBunt),
 // 326 (sleepNod, the sleepy nod before the nap, built), 328 (airSniff, round 10, built: 271 clashes with a drift channel), 330 (swimBob, round 2's swim bob, built:
-// 323 went to trotSkip on main), 340 (napEar, round 3's sleep swivel, built). Any new design takes a free number above that (other queued jobs claim 342 and 355 among others: read the open briefs first).
+// 323 went to trotSkip on main), 340 (napEar, round 3's sleep swivel, built), 270 (coldPaw, the cold paw in Snowville, built). Any new design takes a free number above that (other queued jobs claim 342 and 355 among others: read the open briefs first).
 export const SALTS = Object.freeze({
   // idlelife.js
   breath: 11, blink: 23, earL: 37, earR: 41, glance: 53, curl: 67, root: 71, twitch: 83, shift: 97, rate: 101, sneeze: 109, scratch: 150, napEar: 340,
@@ -42,10 +42,14 @@ export const SALTS = Object.freeze({
   flankRub: 180, flankRubSize: 181,
   // headtilt.js: the curious tilt's slot
   headTilt: 160,
+  // peekmotion.js: the meerkat peek's event slot
+  peek: 161,
   // tailwrap.js: the sitting tail round the front paws
   tailWrap: 170,
   // watchtip.js: which glances swing the tail's tip, and the drift of the swing's size
   watchTip: 320, watchTipDrift: 321,
+  // coldlife.js: the paw lifted off the snow
+  coldPaw: 270,
   // swimpose.js: the size of a cat's own swimming head bob (330: 323 went to trotskip on main; 329 failed the seed-spread pin)
   swimBob: 330,
   // headlife.js: which approaches to a friend are made tail up (324: 323 is trotSkip's on main, per the cat-motion renumber review)
@@ -54,6 +58,8 @@ export const SALTS = Object.freeze({
   airSniff: 328,
   // sploot.js: the shared rest event (round 7's slot, built here first), the sploot's own look, and the drift of its hind legs
   rest: 190, sploot: 300, splootDrift: 301,
+  // pawbat.js: the paw-bat's slot and drift channel for the second bat
+  pawBat: 310, pawBatDrift: 311,
   // trotskip.js: the coin per set-off, and each cat's hop height
   trotSkip: 323,
   // headbunt.js: which glances at a close friend get a head-bunt (325: listenpaw took 322 on main)
@@ -64,4 +70,8 @@ export const SALTS = Object.freeze({
   lick: 333,
   // stairclimb.js: the coin for the hop off the last step of a descent (and her strength, on another index)
   stairHop: 360,
+  // elderstretch.js: the lying stretch's event slot while napping
+  elderStretch: 195,
+  // jumppose.js: the look over edge's seed coin
+  lookOverEdge: 341,
 });

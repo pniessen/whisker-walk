@@ -11,6 +11,7 @@ import {
   crossingPoint, crossingToMount, balanceStep, spotFor, hopAt,
   stickToWorld, facingYaw, behindYaw, easeYawToward,
 } from './traversal.js';
+import { jumpPoses } from './game/jumpclock.js'; // the look over the edge lives with the jump's lazy poses (cat/jumppose.js); until they load, and offline, no look
 
 // The climb's pose (cat/stairclimb.js), lazy: loaded on her first stair; until then, and offline, the plain gait.
 let climbMod = /** @type {null | typeof import('./cat/stairclimb.js')} */ (null), climbLoading = /** @type {Promise<unknown> | null} */ (null);
@@ -346,9 +347,13 @@ export function lateTouches(rt, dt, t, ctx) {
   }
   if (rt.hop) {
     if (at.phase === 'crouch') {
+      const tau = rt.elapsed / plan.crouch;
+      // The look over the edge (option A: within the crouch phase), decided on the crouch's first frame.
+      const edgeMod = jumpPoses();
+      if (edgeMod && rt.elapsed < dt + 1e-6) edgeMod.pickLookOverEdge(cat, /** @type {{ kind?: string, dy: number, apex?: number }} */ (/** @type {unknown} */ (rt.hop)), t, reducedMotion);
+      edgeMod?.lookOverEdge(cat, tau, reducedMotion);
       // The rump wiggle, late in the crouch (elapsed is the time into
       // it), under an envelope that starts and ends it at nothing.
-      const tau = rt.elapsed / plan.crouch;
       if (!reducedMotion && tau >= WIGGLE.from) {
         const env = Math.sin((Math.PI * (tau - WIGGLE.from)) / (1 - WIGGLE.from));
         cat.rotation.y += WIGGLE.yaw * env * Math.sin(WIGGLE.rate * rt.elapsed);

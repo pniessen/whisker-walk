@@ -21,6 +21,12 @@ describe('headroom', () => {
     expect(rows[4].spare).toBeCloseTo(3.6);
     expect(rows[0].status).toBe('OK');
   });
+  it('lists the three shared lazy chunks (jobs core, map card, co-op) with their ceilings', () => {
+    const rows = buildRows({ ...data, shared: { 'jobs core': 38.2, 'map card': 6.1, 'co-op chunk': 24.3 } }, { ...ceilings, shared: { 'jobs core': 40, 'map card': 6, 'co-op chunk': 25 } });
+    const shared = rows.slice(-3);
+    expect(shared.map((r) => [r.name, r.ceiling, r.status])).toEqual([['jobs core', 40, 'TIGHT'], ['map card', 6, 'OVER'], ['co-op chunk', 25, 'TIGHT']]);
+    expect(shared[0].spare).toBeCloseTo(1.8);
+  });
   it('formats plain and markdown', () => {
     const rows = buildRows(data, ceilings);
     expect(formatTable(rows)).toContain('fair (area)');

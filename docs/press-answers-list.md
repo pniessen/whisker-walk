@@ -5,7 +5,7 @@ Design: `docs/superpowers/specs/2026-12-12-every-press-answers-design.md`.
 
 ## Slice 4: the guard is in fail mode (current)
 
-- **82 press acts** in the scan's doors (the same set as slice 3; the doors are listed in the scan).
+- **86 press acts** in the scan's 17 doors (82 when slice 4 landed; 86 at 2b3524929: later place stories added acts, the 4 new ones are Venice's high-water acts, all answered; the doors are listed in the scan).
 - **0 without an answer** (was 38). **The allowlist is empty**: no act is excused.
 - Answered in slice 4, all through the same `answer(kind, at, opts)` (the reaction at the thing, the family's sound, the line):
   - **The walk's own presses** (`src/game/interacthandle.js`, 32 kinds): the table `src/answers/walkkinds.js` gives each prompt kind its family, its line id and whether the
@@ -158,43 +158,47 @@ no prompt is offered. If the owner wants the flag prompt shown before the key (w
   which has no picture because the flag cannot be pressed before the key (see above). Seen in them: a discovery toast can sit under a
   line at the bottom (the Fairground, reduced motion); the toasts are the game's own.
 
-## The offender list (38, slice 3: the scan's report; the line numbers are the scan's, from the text with annotation comments removed)
+## The offender list: 0 today (was 38 in slice 3)
 
-- src/game/interacthandle.js:188 bday-candles
-- src/game/interacthandle.js:190 carry
-- src/game/interacthandle.js:192 yarn-pick
-- src/game/interacthandle.js:194 drop
-- src/game/interacthandle.js:196 collect
-- src/game/interacthandle.js:209 knock
-- src/game/interacthandle.js:230 farm
-- src/game/interacthandle.js:232 fair
-- src/game/interacthandle.js:240 market
-- src/game/interacthandle.js:263 stray
-- src/game/interacthandle.js:265 stray-feed
-- src/game/interacthandle.js:267 den-little-feed
-- src/game/interacthandle.js:269 stray-gift
-- src/game/interacthandle.js:271 clan-greet
-- src/game/interacthandle.js:279 clan-boop
-- src/game/interacthandle.js:300 ghost
-- src/game/interacthandle.js:321 area-life
-- src/game/interacthandle.js:323 den-cat
-- src/game/interacthandle.js:330 gift-leave
-- src/game/interacthandle.js:352 lift
-- src/game/interacthandle.js:354 move
-- src/game/interacthandle.js:356 race
-- src/game/interacthandle.js:358 dig
-- src/game/interacthandle.js:367 mark
-- src/game/interacthandle.js:375 border-mark
-- src/game/interacthandle.js:384 border
-- src/game/interacthandle.js:386 border-info
-- src/game/interacthandle.js:388 gate
-- src/game/interacthandle.js:390 gate-buy
-- src/game/interacthandle.js:392 gate-info
-- src/game/interacthandle.js:394 rest
-- src/game/interacthandle.js:409 scratch
-- src/placestory/fair/index.js:117 contest.practice ? 'E — stop the star hop' : 'E — practise the star hop'
-- src/placestory/market/index.js:97 `E — take the ${label(id)
-- src/placestory/market/index.js:107 isKey(st.mouth) ? 'E — change keys' : 'E — take this key'
-- src/placestory/market/index.js:109 'E — put the key back'
-- src/placestory/market/index.js:116 `E — take the ${label(id)
-- src/placestory/market/index.js:127 `E — offer the ${label(gave)
+Checked against commit 2b3524929 (main, 2026-12-17): the scan (`test/answers.scan.test.js`, run alone) finds 86 press acts in its doors and **0 without an answer**; the allowlist is empty. The slice 3 rows are kept below with where each act sits today (all answered since); the line numbers in the first column are historical.
+
+| slice 3 row | today | status |
+|---|---|---|
+| src/game/interacthandle.js:188 bday-candles | src/game/interacthandle.js:192 | answered since (moved) |
+| src/game/interacthandle.js:190 carry | src/game/interacthandle.js:195 | answered since (moved) |
+| src/game/interacthandle.js:192 yarn-pick | src/game/interacthandle.js:198 | answered since (moved) |
+| src/game/interacthandle.js:194 drop | src/game/interacthandle.js:201 | answered since (moved) |
+| src/game/interacthandle.js:196 collect | src/game/interacthandle.js:204 | answered since (moved) |
+| src/game/interacthandle.js:209 knock | src/game/interacthandle.js:221 | answered since (moved) |
+| src/game/interacthandle.js:230 farm | src/game/interacthandle.js:243 | answered since (moved) |
+| src/game/interacthandle.js:232 fair | src/game/interacthandle.js:245 | answered since (moved) |
+| src/game/interacthandle.js:240 market | src/game/interacthandle.js:255 | answered since (moved) |
+| src/game/interacthandle.js:263 stray | src/game/interacthandle.js:280 | answered since (moved) |
+| src/game/interacthandle.js:265 stray-feed | src/game/interacthandle.js:283 | answered since (moved) |
+| src/game/interacthandle.js:267 den-little-feed | src/game/interacthandle.js:285 | answered since (moved) |
+| src/game/interacthandle.js:269 stray-gift | src/game/interacthandle.js:287 | answered since (moved) |
+| src/game/interacthandle.js:271 clan-greet | src/game/interacthandle.js:289 | answered since (moved) |
+| src/game/interacthandle.js:279 clan-boop | src/game/interacthandle.js:298 | answered since (moved) |
+| src/game/interacthandle.js:300 ghost | src/game/interacthandle.js:320 | answered since (moved) |
+| src/game/interacthandle.js:321 area-life | src/game/interacthandle.js:342 | answered since (moved) |
+| src/game/interacthandle.js:323 den-cat | src/game/interacthandle.js:345 | answered since (moved) |
+| src/game/interacthandle.js:330 gift-leave | src/game/interacthandle.js:353 | answered since (moved) |
+| src/game/interacthandle.js:352 lift | src/game/interacthandle.js:377 | answered since (moved) |
+| src/game/interacthandle.js:354 move | src/game/interacthandle.js:380 | answered since (moved) |
+| src/game/interacthandle.js:356 race | src/game/interacthandle.js:383 | answered since (moved) |
+| src/game/interacthandle.js:358 dig | src/game/interacthandle.js:386 | answered since (moved) |
+| src/game/interacthandle.js:367 mark | src/game/interacthandle.js:396 | answered since (moved) |
+| src/game/interacthandle.js:375 border-mark | src/game/interacthandle.js:404 | answered since (moved) |
+| src/game/interacthandle.js:384 border | src/game/interacthandle.js:415 | answered since (moved) |
+| src/game/interacthandle.js:386 border-info | src/game/interacthandle.js:418 | answered since (moved) |
+| src/game/interacthandle.js:388 gate | src/game/interacthandle.js:421 | answered since (moved) |
+| src/game/interacthandle.js:390 gate-buy | src/game/interacthandle.js:424 | answered since (moved) |
+| src/game/interacthandle.js:392 gate-info | src/game/interacthandle.js:427 | answered since (moved) |
+| src/game/interacthandle.js:394 rest | src/game/interacthandle.js:430 | answered since (moved) |
+| src/game/interacthandle.js:409 scratch | src/game/interacthandle.js:448 | answered since (moved) |
+| src/placestory/fair/index.js:117 practise the star hop | src/placestory/fair/index.js:117 | answered since (same line) |
+| src/placestory/market/index.js:97 take the (item) | src/placestory/market/index.js:97 | answered since (same line) |
+| src/placestory/market/index.js:107 change keys / take this key | src/placestory/market/index.js:107 | answered since (same line) |
+| src/placestory/market/index.js:109 put the key back | src/placestory/market/index.js:109 | answered since (same line) |
+| src/placestory/market/index.js:116 take the (item) | src/placestory/market/index.js:116 | answered since (same line) |
+| src/placestory/market/index.js:127 offer the (item) | src/placestory/market/index.js:127 | answered since (same line) |

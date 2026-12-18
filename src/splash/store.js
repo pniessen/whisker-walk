@@ -26,12 +26,14 @@ export function cleanEnding(n) {
 
 /**
  * Which loading screen to play: `?splash=flat|3d` forces one for this page load; else the Settings choice kept in the record's `style`
- * ('flat' = Drawn, '3d' = 3D); else null, which is today's splash (the new one is not on for anyone who has not chosen it).
+ * ('flat' = Drawn, '3d' = 3D); else '3d' (the new default), falling back to Drawn if 3-D is unavailable or slow.
+ * `?splash=off` or `?splash=plain` falls back to today's splash for a page load (not stored).
  * @param {string | null | undefined} query the page's `?splash=` value @param {SplashRecord} record @returns {'flat' | '3d' | null}
  */
 export function wantedStyle(query, record) {
   if (query === 'flat' || query === '3d') return query;
-  return record.style;
+  if (query === 'off' || query === 'plain') return null;
+  return record.style ?? '3d';
 }
 
 /** What the Settings row shows as picked: the chosen one, else '' (its "Choose…" line), so that picking either one is a change the browser reports. @param {SplashRecord} record @returns {'flat' | '3d' | ''} */

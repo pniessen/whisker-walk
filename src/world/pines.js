@@ -228,7 +228,7 @@ const MIRE_COLOR = 0x4a4528; // peat water: darker and browner (was 0x5a5432), s
 // identity, but black glass it is not.
 const BOG_COLOR = 0x4a4a28;
 const WATER_LOOK = {
-  lake: { y: 0.03, shores: ['minZ'], foamStrength: 0.22 },
+  lake: { y: 0.03, shores: ['minZ'], foamStrength: 0.22, sparkle: 0.35 },
   'lake-bay': { y: 0.025, shores: ['minX', 'minZ', 'maxZ'], foamStrength: 0.22 },
   'mire-north': { y: 0.035, color: MIRE_COLOR, shores: ['minX', 'maxX'], foamStrength: 0.1, glare: 0.08, specCap: 0.1 },
   'mire-west': { y: 0.02, color: MIRE_COLOR, shores: ['minZ', 'maxZ', 'maxX'], foamStrength: 0.1, glare: 0.08, specCap: 0.1 },
