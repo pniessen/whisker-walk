@@ -24,11 +24,11 @@ const { groundOf } = await import('../src/ground.js');
 const TABLE = {
   neighborhood: 'RHSBL', park: 'RHSNL', seaside: 'RHSNBL', docks: 'RHSNBL', woods: 'RHSNBL', river: 'RHSNBL', moor: 'RHSNL', pines: 'RHSNBL', gorge: 'RHSNBL',
   farm: 'RHSNBL', fair: 'RHSNBL', roofs: 'RHSNL', market: 'RHSNL', house: 'RHSNBL', lighthouse: 'RHNB', greenhouse: 'RHN', moon: 'RHNBL', reef: 'RHNBL',
-  crystal: 'RHNBL', treehouse: 'RHNL', jungle: 'RHNBL', snowville: 'RHNBL', venice: 'RHNL', savanna: 'RHS',
+  crystal: 'RHNBL', treehouse: 'RHNL', jungle: 'RHNBL', snowville: 'RHNBL', venice: 'RHNL', savanna: 'RHS', granite: 'RHS',
 };
 const LETTER = { race: 'R', hop: 'H', stalk: 'S', sniff: 'N', brave: 'B', lend: 'L' };
 describe('the errands that fit each place', () => {
-  it('there is a row for each of the 24 places and no other', () => {
+  it('there is a row for each of the 25 places and no other', () => {
     expect(Object.keys(ERRAND_SPOTS).sort()).toEqual([...JOB_PLACES].sort());
   });
   it('matches the spec table, with at least 3 in every place', () => {

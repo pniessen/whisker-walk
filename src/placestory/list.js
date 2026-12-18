@@ -96,6 +96,11 @@ export const PLACE_STORIES = {
     wear: [{ id: 'haresscarf', name: 'Hare’s Scarf', slot: 'neck', bit: 0 }],
     journal: { emoji: '🐇', title: 'Pocket and the Snow', book: { where: 'Snowville', days: 5, keep: 'Hare’s Scarf', keepEmoji: '🧣', colour: '#5b86b0' }, line: (rec) => (rec.done ? 'Pocket and the little fox found you. She gave you her scarf.' : rec.step ? `A shy hare keeps hiding. Days of the game done: ${rec.step}.` : null) },
   },
+  // Zuri and the Golden Dust (Sunset Savanna): only with ?savanna=1 (hook.js storyRow; src/savannaflag.js). Walk-scoped: nothing of it is saved, so it has no journal page and no keepsake.
+  savanna: {
+    module: 'src/placestory/savanna/index.js',
+    load: () => import('./savanna/index.js'),
+  },
   market: {
     module: 'src/placestory/market/index.js',
     load: () => import('./market/index.js'),
@@ -115,6 +120,12 @@ export const PLACE_STORIES = {
       { id: 'glassbell', name: 'Glass Bell', slot: 'collar', bit: 5 }, { id: 'bellribbon', name: 'Baffo’s Bell-ribbon', slot: 'neck', bit: 6 },
     ],
     journal: { emoji: '🔔', title: 'The Bell Before Carnival', line: (rec) => (rec.done ? 'The glass bell rings across the lagoon, and the lamps light up at dusk.' : rec.step ? 'An old grey cat waits by an empty bell hook.' : null) },
+  },
+  // One Quiet Nap (Granite Valley, a dev-switch world: ?granite=1). Four stages; no keepsake, no new save key (the reserved id's record). No journal page yet: its line would cost start-up bytes (a later pass).
+  granite: {
+    module: 'src/placestory/granite/index.js',
+    load: () => import('./granite/index.js'),
+    quiet: ['granite-hay'], // (Hay Day borrows stage 2's hay and the sleeping bear: it waits until the story is told)
   },
   woods: {
     ...longDry('woods', () => import('./longdry/woods.js')),
