@@ -1,0 +1,82 @@
+<!doctype html><meta charset="utf-8"><title>Tanabata wish-tree: design mock-up (throwaway)</title>
+<!-- Flat sketch in three.js, not the game's renderer or final art. window.__ready, window.__shot(name): tree-before, tree-after, strip, settings. -->
+<style>
+html, body { margin: 0; height: 100%; overflow: hidden; background: #14183a; }
+#ui { position: fixed; inset: 0; display: none; font: 16px sans-serif; color: #fff; background: #1d2350; }
+#ui .row { margin: 24px auto; max-width: 520px; padding: 14px 18px; background: #2a3170; border-radius: 12px; }
+#ui b { display: block; margin-bottom: 8px; }
+#ui span { display: inline-block; margin: 3px; padding: 6px 12px; border-radius: 999px; background: #3b4390; }
+#ui span.on { background: #f2c14e; color: #222; }
+</style>
+<canvas id="c" style="width:100%;height:100%;display:block"></canvas>
+<div id="ui">
+  <div class="row"><b>Holiday decorations</b><span>Auto</span><span>Christmas</span><span>Hanukkah</span><span class="on">Tanabata</span><span>Off</span></div>
+  <div class="row"><b>Menu line (7 July)</b>Happy Tanabata! Hang a wish on the tree.</div>
+</div>
+<script type="module">
+import * as THREE from '/node_modules/three/build/three.module.js';
+const c = document.getElementById('c');
+const r = new THREE.WebGLRenderer({ canvas: c, antialias: true, preserveDrawingBuffer: true });
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x1b2150); scene.fog = new THREE.Fog(0x1b2150, 25, 70);
+const cam = new THREE.PerspectiveCamera(50, 1, 0.1, 200);
+scene.add(new THREE.HemisphereLight(0x8a96d8, 0x2a3a2a, 0.9));
+const moon = new THREE.DirectionalLight(0xc8d4ff, 0.8); moon.position.set(-5, 10, 4); scene.add(moon);
+const m = (col, o = {}) => new THREE.MeshStandardMaterial({ color: col, roughness: 0.9, ...o });
+const add = (g, mat, x, y, z) => { const o = new THREE.Mesh(g, mat); o.position.set(x, y, z); scene.add(o); return o; };
+add(new THREE.PlaneGeometry(120, 120).rotateX(-Math.PI / 2), m(0x2f5a3a), 0, 0, 0);
+add(new THREE.PlaneGeometry(4, 60).rotateX(-Math.PI / 2), m(0x8a7a62), 2, 0.01, 0);
+let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+for (let i = 0; i < 26; i++) { const x = (rnd() - 0.5) * 60, z = -6 - rnd() * 30; add(new THREE.CylinderGeometry(0.2, 0.3, 2, 6), m(0x5a3f2a), x, 1, z); add(new THREE.ConeGeometry(1.6, 3.6, 7), m(0x21502f), x, 3.6, z); }
+add(new THREE.BoxGeometry(2.2, 0.5, 0.8), m(0x7a5a3a), -4, 0.25, 3);
+const sg = new THREE.BufferGeometry(); const sp = [];
+for (let i = 0; i < 260; i++) sp.push((rnd() - 0.5) * 120, 12 + rnd() * 30, -40 - rnd() * 30);
+sg.setAttribute('position', new THREE.Float32BufferAttribute(sp, 3));
+scene.add(new THREE.Points(sg, new THREE.PointsMaterial({ color: 0xffffff, size: 0.5, fog: false })));
+const tree = new THREE.Group(); scene.add(tree); tree.position.set(1, 0, -2);
+const bam = m(0x6fa05a);
+const stalk = (x, h, lean) => {
+  const s = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.09, h, 6), bam); s.position.set(x, h / 2, 0); s.rotation.z = lean; tree.add(s);
+  for (let k = 1; k < 6; k++) { const n = new THREE.Mesh(new THREE.TorusGeometry(0.09, 0.02, 4, 8), m(0x4f7a40)); n.rotation.x = Math.PI / 2; n.position.set(x + lean * -k * 0.5, k * h / 6, 0); tree.add(n); }
+};
+stalk(-0.5, 4.6, 0.08); stalk(0.5, 5.2, -0.1); stalk(0, 5.8, 0.02);
+const cols = [0xff6f91, 0xffd166, 0x6ec6ff, 0x9be564, 0xc792ea, 0xffffff];
+const strips = [];
+const stripMat = (i) => m(cols[i % 6], { emissive: cols[i % 6], emissiveIntensity: 0.25, side: THREE.DoubleSide });
+for (let i = 0; i < 18; i++) {
+  const x = -1.1 + rnd() * 2.2, y = 2 + rnd() * 3, g = new THREE.Group(); g.position.set(x, y, 0.1 + rnd() * 0.3);
+  const cord = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.3, 4), m(0xeeeeee)); cord.position.y = 0.15; g.add(cord);
+  const p = new THREE.Mesh(new THREE.PlaneGeometry(0.16, 0.7), stripMat(i)); p.position.y = -0.35; g.add(p);
+  const glow = new THREE.PointLight(cols[i % 6], 0.35, 2.5); glow.position.set(0, -0.35, 0.2); g.add(glow);
+  tree.add(g); strips.push(g);
+}
+const mine = new THREE.Group(); mine.position.set(0.15, 3.1, 0.55); tree.add(mine);
+const mp = new THREE.Mesh(new THREE.PlaneGeometry(0.2, 0.8), stripMat(0)); mp.position.y = -0.4; mine.add(mp);
+const star = add(new THREE.OctahedronGeometry(0.35), new THREE.MeshBasicMaterial({ color: 0xfff3b0 }), 2.2, 8.5, -6);
+const cat = new THREE.Group(); scene.add(cat); cat.position.set(2.6, 0, 1.2); cat.rotation.y = -0.6;
+const cm = m(0xd9904a);
+const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.22, 0.5, 4, 8), cm); body.rotation.z = Math.PI / 2; body.position.y = 0.4; cat.add(body);
+const head = new THREE.Mesh(new THREE.SphereGeometry(0.2, 10, 8), cm); head.position.set(0.5, 0.65, 0); cat.add(head);
+for (const s of [-1, 1]) { const e = new THREE.Mesh(new THREE.ConeGeometry(0.07, 0.15, 4), cm); e.position.set(0.52, 0.86, s * 0.1); cat.add(e); }
+const tail = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.06, 0.6, 6), cm); tail.position.set(-0.55, 0.55, 0); tail.rotation.z = 0.9; cat.add(tail);
+const tagC = document.createElement('canvas'); tagC.width = 256; tagC.height = 64; const tg = tagC.getContext('2d');
+tg.fillStyle = 'rgba(20,24,58,.85)'; tg.fillRect(0, 0, 256, 64); tg.fillStyle = '#fff'; tg.font = '28px sans-serif'; tg.fillText('E   hang a wish', 28, 42);
+const tag = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(tagC) })); tag.scale.set(2, 0.5, 1); tag.position.set(1.8, 2.2, 0.6); scene.add(tag);
+const SPOTS = {
+  'tree-before': { pos: [8, 2.6, 10], look: [1, 2.2, -2], tree: false },
+  'tree-after': { pos: [8, 2.6, 10], look: [1, 2.6, -2], tree: true },
+  strip: { pos: [1.6, 3.1, 2.4], look: [0.5, 3.2, 0.3], tree: true }
+};
+function size() { const w = innerWidth, h = innerHeight; r.setPixelRatio(1); r.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); }
+window.__spots = Object.keys(SPOTS).concat('settings');
+window.__shot = (name) => {
+  document.getElementById('ui').style.display = name === 'settings' ? 'block' : 'none';
+  const s = SPOTS[name] || SPOTS['tree-after']; size();
+  const narrow = innerWidth < innerHeight; cam.position.set(...s.pos); if (narrow && name !== 'strip') cam.position.set(11, 3, 14);
+  cam.lookAt(...s.look); tree.visible = s.tree; tag.visible = s.tree && name === 'tree-after'; star.visible = s.tree;
+  strips.forEach((g, i) => { g.rotation.z = s.tree ? Math.sin(i) * 0.12 : 0; }); mine.rotation.z = 0.35;
+  r.render(scene, cam);
+  return name;
+};
+window.__ready = true;
+</script>
