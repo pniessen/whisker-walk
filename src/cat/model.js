@@ -750,6 +750,7 @@ export const catStyle = (/** @type {string} */ breed) => Object.freeze({ ...(/**
   // or a future caller that does not.
   g.userData.noMerge = true;
   g.userData.breed = breed;
+  g.userData.kitten = !!(opts.kitten || s.kit);
   g.userData.parts = {
     body, head, tail, tailPivots, legs, underside,
     earL: head.userData.earL, earR: head.userData.earR, whiskers,

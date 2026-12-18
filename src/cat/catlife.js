@@ -29,6 +29,7 @@ import { sploot } from './sploot.js';
 import { oldCatOn } from '../oldcatflag.js';
 import { OLD } from './oldcat.js';
 import { peekMotion } from './peekmotion.js';
+import { kitTumble } from './kittumble.js';
 
 /** @param {import('three').Object3D} cat @param {string} state @param {number} t @param {number} moveSpeed @param {boolean} reducedMotion */
 export function bodyLook(cat, state, t, moveSpeed, reducedMotion) {
@@ -52,6 +53,7 @@ export function bodyLook(cat, state, t, moveSpeed, reducedMotion) {
   tailWrap(cat, state, t, moveSpeed, reducedMotion); // now and then the sitting tail wraps round her front paws (cat/tailwrap.js)
   tuckLook(cat, state, t, reducedMotion); // and a while later she draws her fore paws in under her chest (cat/loaftuck.js)
   sitMove(cat, state, t, moveSpeed, reducedMotion); // it draws the change between standing and sitting over the pose
+  kitTumble(cat, state, t, reducedMotion); // the kitten pounce tumble: she lands past target, tumbles, sits up pleased (cat/kittumble.js)
   sploot(cat, state, t, moveSpeed, reducedMotion); // last: a still cat now and then lies flat on her belly, hind legs stretched out behind (cat/sploot.js)
   elderWalk(cat, state, t, moveSpeed, reducedMotion);
 }

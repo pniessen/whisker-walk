@@ -76,4 +76,6 @@ export const SALTS = Object.freeze({
   elderStretch: 195,
   // jumppose.js: the look over edge's seed coin
   lookOverEdge: 341,
+  // kittumble.js: the kitten pounce tumble's event
+  kitTumble: 361,
 });
