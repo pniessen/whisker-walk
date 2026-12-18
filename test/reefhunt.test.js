@@ -19,6 +19,8 @@ import { createDiscoveryLog, AWARDS } from '../src/discoveries.js';
 import { buildCat } from '../src/cat/model.js';
 import { readSource } from './helpers/readsrc.js';
 import { setCuesForced } from '../src/cues.js';
+import { createTakeMarks } from '../src/cuetakes.js';
+import { goalPillar, loadMarks } from '../src/cuegoal.js';
 
 stubCanvasDocument();
 useSaveTools({ CATALOG, sanitizeSave, mergeColony, mergeUsage, sanitizeMarks, MARK_AREAS, CUSTOM_IDS, CUSTOM_BASE, CUSTOM_MAX, OUTFIT_IDS, sameWear, mergeJobs });
@@ -143,8 +145,10 @@ describe('the places', () => {
 });
 
 // A stand-in for what a walk hands the life: a save record, a real discovery log over a paw counter, the scene and the lines said.
-function walk(wreck = 0, { neck = null } = {}) {
+function walk(wreck = 0, { neck = null, cues = false } = {}) {
   const scene = new THREE.Scene();
+  const marks = cues ? { takes: createTakeMarks(scene, { reduced: true }), goalMark: goalPillar(scene) } : {}; // what reef.js hands in
+
   const progression = {
     state: { reef: rec(wreck), unlocked: { accessories: [] }, equipped: { neck, collar: null }, points: 0 },
     saves: 0, pages: [],
@@ -155,10 +159,11 @@ function walk(wreck = 0, { neck = null } = {}) {
   log.startWalk();
   const said = [];
   let chimes = 0;
-  const life = createReefHuntLife({ scene, THREE, progression, log, audio: { chime: () => { chimes++; } }, say: (t) => said.push(t) });
+  const life = createReefHuntLife({ scene, THREE, progression, log, audio: { chime: () => { chimes++; } }, say: (t) => said.push(t), ...marks });
   return { scene, progression, log, life, said, chimes: () => chimes, at: (x, z) => life.update(0.05, 0, { x, z, y: 0 }), meshes: () => Object.fromEntries(life.meshes.map((m) => [m.name, m.visible])) };
 }
 const go = (w, p) => w.at(p.x, p.z);
+const cueWalk = (wreck) => walk(wreck, { cues: true });
 
 describe('the hunt on a walk', () => {
   it('finds each step in order and not before: the clues are silent until the map is in, the chest until the third clue', () => {
@@ -306,7 +311,7 @@ describe('(f) cue marks on the hunt (behind ?cues=1)', () => {
   afterAll(() => setCuesForced(null));
 
   it('the map has a Twinkle until taken', () => {
-    const w = walk(0);
+    const w = cueWalk(0);
     let mark = w.scene.getObjectByName('cue:twinkle');
     expect(mark, 'map mark at start').toBeTruthy();
     expect([mark.position.x, mark.position.z]).toEqual([W.MAP_SPOT.x, W.MAP_SPOT.z]);
@@ -317,7 +322,7 @@ describe('(f) cue marks on the hunt (behind ?cues=1)', () => {
     expect(marks.length, 'map mark gone after taking map').toBe(0);
   });
   it('each clue has a Twinkle until taken, in order', () => {
-    const w = walk(1); // map already taken
+    const w = cueWalk(1); // map already taken
     for (let i = 0; i < 3; i++) {
       const c = W.WRECK_CLUES[i];
       const mark = w.scene.children.find((o) => o.name === 'cue:twinkle' && Math.hypot(o.position.x - c.x, o.position.z - c.z) < 0.1);
@@ -332,7 +337,7 @@ describe('(f) cue marks on the hunt (behind ?cues=1)', () => {
     }
   });
   it('the chest has a Twinkle once the third clue is in', () => {
-    const w = walk(7); // first two clues in
+    const w = cueWalk(7); // first two clues in
     let mark = w.scene.children.find((o) => o.name === 'cue:twinkle' && Math.hypot(o.position.x - W.CHEST_SPOT.x, o.position.z - W.CHEST_SPOT.z) < 0.1);
     expect(mark, 'no chest mark before third clue').toBeUndefined();
     go(w, W.WRECK_CLUES[2]);
@@ -344,8 +349,11 @@ describe('(f) cue marks on the hunt (behind ?cues=1)', () => {
     mark = w.scene.children.find((o) => o.name === 'cue:twinkle' && Math.hypot(o.position.x - W.CHEST_SPOT.x, o.position.z - W.CHEST_SPOT.z) < 0.1);
     expect(mark, 'no twinkle after chest taken').toBeUndefined();
   });
-  it('the goal Pillar points at the next step', () => {
-    const w = walk(0);
+  it('the goal Pillar points at the next step', async () => {
+    await loadMarks(); // the Pillar's code is fetched with the first ask
+    const w = cueWalk(0);
+    await Promise.resolve();
+    w.at(0, 0);
     const mapGoal = H.nextGoal({ wreck: 0 });
     let pillar = w.scene.getObjectByName('cue:pillar');
     expect(pillar, 'map goal has a pillar').toBeTruthy();
@@ -360,7 +368,9 @@ describe('(f) cue marks on the hunt (behind ?cues=1)', () => {
     expect([pillar.position.x, pillar.position.z]).toEqual([chestGoal.x, chestGoal.z]);
     go(w, W.CHEST_SPOT);
     pillar = w.scene.getObjectByName('cue:pillar');
-    expect(pillar, 'no pillar at the end').toBeUndefined();
+    expect(pillar.visible, 'no pillar shown at the end (the mark is hidden, kept for the next goal)').toBe(false);
+    w.life.dispose();
+    expect(w.scene.getObjectByName('cue:pillar'), 'the pillar goes with dispose').toBeUndefined();
   });
 });
 

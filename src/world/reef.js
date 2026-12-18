@@ -32,6 +32,8 @@ import './reefwingwords2.js';
 import { ST, loadReefStages } from './reefstages.js';
 import { createPromptArbiter } from './reefprompt.js';
 import { createDoorLight, archDoor } from './doorlight.js';
+import { takeMarks } from '../cues.js';
+import { goalPillar } from '../cuegoal.js';
 
 // The few three.js classes the wreck stage uses, handed in (the stage imports nothing of three's: it would split three's core out of the start-up chunk).
 const THREE = { BoxGeometry, CylinderGeometry, SphereGeometry, TorusGeometry, CircleGeometry, BufferGeometry, BufferAttribute, Mesh, MeshBasicMaterial, MeshStandardMaterial, DoubleSide, Vector3, Group, Points, PointsMaterial, Color, AdditiveBlending, mergeGeometries: K.mergeGeometries };
@@ -131,7 +133,7 @@ export function build(scene, opts) {
         const guide = ST.story.createGuideLive({ doc: ctx.doc ?? globalThis.document, win: ctx.win ?? globalThis.window, marlo: base.marlo, errand: base.errand, progression: ctx.progression, lab: story }); // the written guide: goal line, arrow, chip, arrival card
         const ride = ST.ride.createRideLive(rideKit, ctx, area, base, P); // the two mounts (R12)
         const sealRide = ST.ride.createSealRide({ ride: sea.ride, reefY: P.reefY, player: ctx.player, say: base.say, log: ctx.log, progression: ctx.progression, sendEvent: ctx.sendEvent }); // a free ride on a swimming seal
-        const wreck = ST.wreck.life?.({ ...ctx, say: base.say, THREE }); // the galleon's flag, journal spot and soft lines (R16)
+        const wreck = ST.wreck.life?.({ ...ctx, say: base.say, THREE, huntCues: { takes: takeMarks(ctx.scene, { reduced: ctx.reducedMotion }), goalMark: goalPillar(ctx.scene) } }); // the galleon's flag, journal spot and soft lines (R16); the hunt's Twinkles and Pillar (?cues=0: none)
         let replayWon = false; // the offer on the button is only "Watch the housewarming again": the walk lets a dig at her paws beat it
         const strong = { promptAt: (/** @type {unknown} */ c) => { const l = base.promptAt(c); return base.weak ? null : l; }, interact: () => base.interact() }; // Marlo's and the errand's real offers
         const replay = { promptAt: (/** @type {unknown} */ c) => { const l = base.promptAt(c); replayWon = !!l && base.weak; return replayWon ? l : null; }, interact: () => base.interact() }; // below the door, a chest and a fuse: Marlo walking beside her never hides a hatch
