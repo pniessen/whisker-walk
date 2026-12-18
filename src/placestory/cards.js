@@ -17,6 +17,7 @@ import { roundupOn } from '../roundupflag.js';
 import { pocketOn } from '../pocketflag.js';
 import { TERRITORIES, dueOn } from './longdry/rules.js';
 import { cardHint } from './park/help.js';
+import { POSTCARD_LINES } from './granite/postcard.js';
 
 const PARK_PREVIEW = 'Two blackbirds are building in the oak. The wind keeps undoing it.';
 // (the last three lines of the season so far)
@@ -112,6 +113,17 @@ export const STORY_CARDS = {
       ...(rec.step >= 2 ? ['The carnival lights are hung. You rang the bell at dusk.'] : []),
     ],
     done: ['The glass bell rings across the lagoon, and the lamps light up at dusk.'],
+  },
+  granite: {
+    title: 'One Quiet Nap',
+    preview: 'A big brown bear in a hat is tugging at a locker, and something inside is squeaking.',
+    soFar: (rec) => [
+      'Bramwell, a big grumpy bear, only wants one quiet nap.',
+      ...(rec.step >= 1 ? ['You lifted the latch, and a pika ran off with the jar.'] : []),
+      ...(rec.step >= 2 ? ['The hay is in the pikas’ box, and he has had a first try at his nap.'] : []),
+      ...(rec.step >= 3 ? ['You have shared a trout supper at the campsite.'] : []),
+    ].slice(-3),
+    done: ['Bramwell napped at last, on the lookout, with three pikas on his tummy.', ...POSTCARD_LINES],
   },
 };
 
