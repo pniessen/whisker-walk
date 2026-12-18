@@ -749,8 +749,7 @@ export const catStyle = (/** @type {string} */ breed) => Object.freeze({ ...(/**
   // merge before any cat exists, so this flag is belt-and-braces for a harness
   // or a future caller that does not.
   g.userData.noMerge = true;
-  g.userData.kitten = !!(opts.kitten || s.kit);
-  g.userData.breed = breed;
+  g.userData.breed = breed; if (opts.kitten || s.kit) g.userData.kitten = true; // a kitten's own motion reads this (cat/kitnap.js)
   g.userData.parts = {
     body, head, tail, tailPivots, legs, underside,
     earL: head.userData.earL, earR: head.userData.earR, whiskers,
