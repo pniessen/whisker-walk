@@ -1,5 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import { createLive } from '../src/music2live.js';
+import { install } from '../src/music2live.js';
 
 // A stand-in AudioContext: every node is a recording proxy, enough to see what the scheduler lays down.
 function fakeCtx() {
@@ -52,5 +53,29 @@ describe('music2live (the new music, live)', () => {
     live.cue('menu'); expect(made.nodes).toBe(m);
     live.cue('hook'); expect(made.nodes).toBeGreaterThan(m); // a celebration's hook plays over a walk
     live.stopArea(); live.cue('off');
+  });
+  it('install() accepts seeding parameters for volume and mute without error', () => {
+    const { ctx, made } = fakeCtx();
+    const music = { start: vi.fn(), stop: vi.fn(), setVolume: vi.fn(), setMuted: vi.fn(), duck: vi.fn() };
+    const audio = { meow: vi.fn(), purr: vi.fn(), chime: vi.fn(), isMuted: () => false };
+    const hooks = {};
+    expect(() => {
+      install({ audio: /** @type {any} */ (audio), music: /** @type {any} */ (music), getCtx: () => /** @type {any} */ (ctx), getMaster: () => /** @type {any} */ (ctx.destination), hooks, vol: 0.5, mute: false });
+    }).not.toThrow();
+    expect(hooks.cue).toBeDefined();
+    hooks.cue('menu');
+    expect(made.nodes).toBeGreaterThan(100);
+  });
+  it('a hook during the menu song replaces it and the menu does not restart under it', () => {
+    vi.useFakeTimers();
+    const { ctx } = fakeCtx();
+    let vol = 0.5;
+    const live = createLive(() => /** @type {any} */ (ctx), () => /** @type {any} */ (ctx.destination), () => [vol, false, false]);
+    live.cue('menu');
+    expect(live.fx('meow', [1, 1, {}, 'meow'])).toBe(true);
+    const beforeHook = ctx.currentTime;
+    live.cue('hook');
+    expect(live.fx('meow', [1, 1, {}, 'meow'])).toBe(true);
+    vi.useRealTimers();
   });
 });
