@@ -366,6 +366,15 @@ describe('the Jungle job: the chick', () => {
     expect(box.max.y - box.min.y).toBeGreaterThan(0.3);
     expect(box.max.y - box.min.y).toBeLessThan(0.55);
   });
+  it('clarity: the chick is drawn large enough to be seen from the way in', () => {
+    const r = rig();
+    r.at(0, 0, 32);
+    r.frames(5);
+    const chick = named('jungle-chick')[0];
+    const { scale } = chick;
+    expect(D.CHICK_SCALE).toBeGreaterThan(1.7); // the chick is scaled up for clarity, about 25% larger than before
+    expect(scale.x * D.CHICK_SCALE * 0.45).toBeGreaterThan(0.65); // the chick scaled up is at least 65 cm tall, legible
+  });
 });
 
 describe('the Jungle job: Mossy\'s errand of the day sits out and comes back', () => {

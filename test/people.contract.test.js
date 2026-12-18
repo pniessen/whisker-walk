@@ -8,6 +8,7 @@ import { spotHash, spotKind, personFor, pairFor, bodyDims } from '../src/people/
 import { blinkAt } from '../src/people/gaze.js';
 import { createPeopleKit, LOD, lodNearFor, pose, createGaze } from '../src/people/index.js';
 import { LOW_RUNG } from '../src/render/quality.js';
+import { FISHER_DRESS } from '../src/jobs/places/seasideacts.js';
 
 const mat = () => new THREE.MeshStandardMaterial({ vertexColors: true });
 // the spot's own hash decides what stands on it, so find one of each
@@ -410,5 +411,27 @@ describe('people contract: hand-dressed figures (Venice baker pass)', () => {
     const BAKER_DRESS = { kind: 'adult', sex: 'f', top: { kind: 'tshirt', color: 0xf5f1e8 }, bottom: { kind: 'trousers', color: 0x6a5a42 }, hat: { kind: 'cap', color: 0xf5f1e8 } };
     const bakerSpot = { x: 50, z: 50, ...BAKER_DRESS };
     expect(countDraws(() => buildSpot(bakerSpot, { material: m }))).toBeLessThanOrEqual(36);
+  });
+
+  it('the Seaside fisherman has hand-made dress: weathered grey jumper, brown trousers, cap and glasses', () => {
+    const m = mat();
+    const fisherLook = personFor({ x: 32, z: -10, ...FISHER_DRESS });
+    const defaultLook = personFor({ x: 32, z: -10, kind: 'older' });
+    expect(fisherLook.top.kind).toBe('jumper');
+    expect(fisherLook.top.color).toBe(0x5a7a9a);
+    expect(fisherLook.bottom.kind).toBe('trousers');
+    expect(fisherLook.bottom.color).toBe(0x6a5a42);
+    expect(fisherLook.hat.kind).toBe('cap');
+    expect(fisherLook.hat.color).toBe(0x8a7a5a);
+    expect(fisherLook.glasses).toBe(true);
+    expect(fisherLook.kind).toBe('older');
+    expect(fisherLook.sex).toBe('m');
+    expect(fisherLook.hair).toBe(0x9e9a94);
+  });
+
+  it('the fisherman\'s figure is an older person with no new draw calls', () => {
+    const m = mat();
+    const fisherSpot = { x: 32, z: -10, ...FISHER_DRESS };
+    expect(countDraws(() => buildSpot(fisherSpot, { material: m }))).toBeLessThanOrEqual(36);
   });
 });
