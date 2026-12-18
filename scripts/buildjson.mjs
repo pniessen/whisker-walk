@@ -185,6 +185,7 @@ export const STAGED_AREAS = Object.freeze([
   ] },
   { id: 'dunes', label: 'dunes stages  ', stageCeiling: 65, totalCeiling: 150, stages: [
     ['dunesb', 'b', ['src/world/dunesstageb.js']], // the drawn pieces: out of the landing
+  ] },
   { id: 'granite', label: 'granite stages', stageCeiling: 65, totalCeiling: 150, stages: [
     ['graniteb', 'b', ['src/world/granitestageb.js']], // the drawn pieces: out of the landing
     ['granitelife', 'life', ['src/world/granitestagelife.js']], // the life (slice 2): the cast, the gags, the float

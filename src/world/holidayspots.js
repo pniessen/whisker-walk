@@ -299,9 +299,10 @@ export const WINTER_STRINGS = Object.freeze({
   bonebrook: Object.freeze([
     { points: [[18.6, 0.5, -6.3], [18.6, 3.2, -4], [18.6, 0.5, -1.7]], sag: 0.04 },
   ]),
-  // Dune Oasis (src/world/dunes.js): a string of lights between the two waymark cairns at the arrival, behind her
+  // Dune Oasis (src/world/dunes.js): a string of lights between the two waymark cairns at the arrival, in front of her
   dunes: Object.freeze([
-    { points: [[-3.4, 1.9, 38.2], [3.4, 1.9, 38.2]], sag: 0.35 },
+    { points: [[-3.4, 1.9, 30.6], [3.4, 1.9, 30.6]], sag: 0.35 },
+  ]),
   // a dev-switch world (src/world/granite.js): a string of lights across the arrival lane (move it when the place is drawn)
   granite: Object.freeze([
     { points: [[-2.2, 2.6, 22], [2.2, 2.6, 22]], sag: 0.2 },

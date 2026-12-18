@@ -66,6 +66,7 @@ const KNOWN_GAPS = {
   dunes: { // (scripts/newworld.mjs writes this entry)
     catalog: DEVSWITCH('dunes'), region: DEVSWITCH('dunes'), map: DEVSWITCH('dunes'), layout: DEVSWITCH('dunes'), land: DEVSWITCH('dunes'), icon: DEVSWITCH('dunes'),
     jobplaces: DEVSWITCH('dunes'), jobloader: DEVSWITCH('dunes'), picture: DEVSWITCH('dunes'), thumb: DEVSWITCH('dunes'),
+  },
   granite: { // (scripts/newworld.mjs writes this entry)
     catalog: DEVSWITCH('granite'), region: DEVSWITCH('granite'), map: DEVSWITCH('granite'), layout: DEVSWITCH('granite'), land: DEVSWITCH('granite'), icon: DEVSWITCH('granite'),
     jobplaces: DEVSWITCH('granite'), jobloader: DEVSWITCH('granite'), picture: DEVSWITCH('granite'), thumb: DEVSWITCH('granite'),
