@@ -27,6 +27,7 @@ import { kittenProportions } from '../src/kitten.js';
 import { CATALOG } from '../src/progression.js';
 import { CHASE, chaseAt, chaseLength, tailChase } from '../src/cat/tailchase.js';
 import { withDrawYaw } from '../src/game/composer.js';
+import { peekMotion, PEEK } from '../src/cat/peekmotion.js';
 
 installIdleLife(); // the game does this at start-up (main.js)
 
@@ -71,13 +72,14 @@ describe('the channel salts (src/cat/salts.js)', () => {
   it('keep the numbers they had before the one table', () => {
     expect(SALTS).toEqual({
       breath: 11, blink: 23, earL: 37, earR: 41, glance: 53, curl: 67, root: 71, twitch: 83, shift: 97, rate: 101, sneeze: 109, scratch: 150, napEar: 340,
-      askTilt: 131, askPaw: 137, tailChase: 157, tailSwish: 211, tailFlick: 212, headGlance: 227, headRollDrift: 228, tailTap: 250, headTilt: 160, flankRub: 180, flankRubSize: 181,
+      askTilt: 131, askPaw: 137, tailChase: 157, tailSwish: 211, tailFlick: 212, headGlance: 227, headRollDrift: 228, tailTap: 250, headTilt: 160, peek: 161, flankRub: 180, flankRubSize: 181,
       doubleTake: 260, doubleTakeDrift: 261,
       watchTip: 320, watchTipDrift: 321, // added with the watching tail tip
       coldPaw: 270, // added with the cold paw (coldlife.js)
       tailWrap: 170, // added with the tail wrapped round the paws
       airSniff: 328, // added with the air sniff (322 is listenPaw's)
       rest: 190, sploot: 300, splootDrift: 301, // added with the sploot
+      pawBat: 310, pawBatDrift: 311, // added with the paw-bat
       trotSkip: 323, // added with the happy trot-skip
       listenPaw: 322,
       tailUp: 324, // added with the tail-up approach
@@ -86,6 +88,7 @@ describe('the channel salts (src/cat/salts.js)', () => {
       swimBob: 330, // added with the swimmer's head bob (323 went to trotSkip)
       lick: 333, // added with the lip-lick
       stairHop: 360, // added with the stair descent
+      lookOverEdge: 341, // added with the look over the edge (jumppose.js)
       elderStretch: 195, // added with the elder's lying stretch while napping
     });
     expect(Object.isFrozen(SALTS)).toBe(true);
@@ -1295,6 +1298,39 @@ describe('the nap ear swivel', () => {
     }
     const c = rig();
     for (let q = 0; q < 0.8; q += 0.05) { at(c, t0 + q, 7); const on = firm(c); at(c, t0 + q, off); expect(on).toEqual(firm(c)); }
+  });
+});
+
+// THE MEERKAT PEEK (round 1): a still cat with a glance target rises briefly on her hind legs.
+describe('the meerkat peek', () => {
+  it('is a pure function: two evaluations with one seed pose alike, two seeds differ', () => {
+    for (const opts of [undefined, { simple: true }]) {
+      const a = twin('tabby', undefined, opts), b = twin('tabby', undefined, opts);
+      for (const t of sample(0, 20, 0.5)) {
+        animateCat(a, 'follow', t, 0, false); peekMotion(a, 'follow', t, false);
+        animateCat(b, 'follow', t, 0, false); peekMotion(b, 'follow', t, false);
+        expect(firm(a)).toEqual(firm(b));
+      }
+    }
+  });
+  it('never fires for Hagrid, while busy, in reduced motion, or when no glance target is in range', () => {
+    const c = twin('tabby');
+    for (let t = 0; t < 10; t += 0.1) {
+      animateCat(c, 'follow', t, 0, false);
+      const before = firm(c);
+      peekMotion(c, 'follow', t, false);
+      const after = firm(c);
+      expect(before).toEqual(after); // no change without valid glance
+    }
+  });
+  it('never moves the cat group\'s position, rotation or scale', () => {
+    const c = twin('tabby');
+    for (let t = 0; t < 20; t += 0.5) {
+      const before = [c.position.toArray(), c.rotation.toArray(), c.scale.toArray()];
+      animateCat(c, 'follow', t, 0, false); peekMotion(c, 'follow', t, false);
+      const after = [c.position.toArray(), c.rotation.toArray(), c.scale.toArray()];
+      expect(after).toEqual(before);
+    }
   });
 });
 

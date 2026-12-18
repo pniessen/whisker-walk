@@ -12,3 +12,7 @@ export { finishStart } from './walkstart.js';
 export { createWalkTeardown } from './walkend.js';
 export { spawnGhosts as spawnGhostsFor } from './walkghosts.js';
 export { createShadowFit, createNoShadows } from '../render/shadowfit.js';
+// startWalk's two lifted blocks (game/walkstartextras.js): the decals and the sun's shadows, and the session's extras. Only startWalk reads them.
+export { setupDecalsAndShadows, attachSessionExtras } from './walkstartextras.js';
+// The walk's end (game/walkbank.js: bankWalk, endWalk, takeCrossing, arrivalLines): made by the first startWalk, so a walk's start-up is not held by it.
+export { createWalkBank } from './walkbank.js';
