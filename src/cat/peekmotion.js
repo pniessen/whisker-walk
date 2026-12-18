@@ -51,7 +51,7 @@ export function peekMotion(cat, state, t, reducedMotion) {
     r.startTime = t;
     r.peekTime = 0;
     // Check armed window
-    const slot = slotEvent(seed, SALTS.headTilt + 1, PEEK.every, PEEK.p, [PEEK.dur, PEEK.dur], t);
+    const slot = slotEvent(seed, SALTS.peek, PEEK.every, PEEK.p, [PEEK.dur, PEEK.dur], t);
     if (slot < 0) return; // not armed
   } else {
     r.peekTime = t - r.startTime;
