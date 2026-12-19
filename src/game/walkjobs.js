@@ -1,6 +1,6 @@
 // Place jobs, walk side (moved out of walk.js, which may only shrink). The jobs chunk (src/jobs/, lazy) is fetched beside the place's own when
 // jobs are on (jobflag.js jobsOn) and this walk gets one (jobsApply). A failed fetch never stops the walk: it goes without a job.
-import { JOB_PLACES, jobsAgreed, jobsApply, jobsOn, storyDone } from '../jobs/jobflag.js';
+import { isJobPlace, jobsAgreed, jobsApply, jobsOn, storyDone } from '../jobs/jobflag.js';
 import { growOn } from '../grow.js';
 import { trialReady } from '../skills.js';
 import { recordJobDone } from '../jobs/jobsave.js';
@@ -26,7 +26,7 @@ export function createWalkJobs(/** @type {{ jobThree: Record<string, unknown>, p
   const placed = new Set(); // areas whose recipes are in (each place is its own lazy chunk)
   // The errands (src/errands/, another lazy chunk): with the switch on, in every job place, story told or not.
   let errandsMod = /** @type {typeof import('../errands/index.js') | null} */ (null), errandsLoading = /** @type {Promise<void> | null} */ (null);
-  const loadErrands = (/** @type {string} */ areaId) => (errandsMod || !jobsOn() || !JOB_PLACES.includes(areaId) ? null
+  const loadErrands = (/** @type {string} */ areaId) => (errandsMod || !jobsOn() || !isJobPlace(areaId) ? null
     : (errandsLoading ??= import('../errands/index.js').then((m) => { errandsMod = m; }, (err) => { errandsLoading = null; note('area', err); })));
   const loadJob = (/** @type {string} */ areaId, /** @type {boolean} */ inRoom) => {
     if (!jobsOn() || (mod && placed.has(areaId))) return null;
