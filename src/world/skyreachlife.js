@@ -197,7 +197,7 @@ export function createSkyreachLife(ctx, createGlide) {
       if (!wriggled && near(catAt, P.WISP_SPOT) <= HELP.wriggleAt) { wriggled = true; wriggleT = 0; sound.play('hello'); }
       const help = nudge.step(dt, target, catAt);
       if (target && help.sparkle) { if (still) sound.play('hello'); else session?.fx?.burst({ x: target.x, y: 1.2, z: target.z }, 0xfff2a8, 8, { ttl: 1.6, gravity: -0.4 }); }
-      if (help.words) say(phrase(`skyreach.help.${help.words}`));
+      if (help.words) say(help.words === 'flower' ? phrase('skyreach.help.flower') : help.words === 'pad' ? phrase('skyreach.help.pad') : phrase('skyreach.help.bell'));
     }
     poseWisp(wisp, story, clock, still, home);
     if (wriggleT >= 0) { wriggleT += dt; if (!still) wisp.group.position.y += Math.sin(Math.min(1, wriggleT / 0.6) * Math.PI) * 0.5; if (wriggleT > 0.6) wriggleT = -1; }
