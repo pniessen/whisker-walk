@@ -138,4 +138,14 @@ export const BOARD_LANDMARKS = {
     k.bunting('bunting', [x - 2.2, y + 2.6, z + 0.2], [x + 2.2, y + 2.6, z + 0.2], 6, [0xe5484d, 0x2f6a52, 0xf2d24a]);
     k.ball(x + 2.6, y + 0.45, z + 2.4, 0.5, 0xffffff, 3, 7); k.ball(x + 2.6, y + 1.15, z + 2.4, 0.35, 0xffffff, 3, 7); k.cone(x + 2.6, y + 1.15, z + 2.75, 0.07, 0.3, 0xf2a03a, 4);
   },
+  dunes(k) { // Dune Oasis: two sand dunes, a palm-ringed pool, a striped caravan tent and the ruined stone gate
+    const { x, y, z } = k;
+    k.disc(x, y + 0.02, z + 0.4, 4.8, 0xecd9a4, 20);
+    for (const [dx, dz, r, h] of [[-3.2, -2, 2.4, 1.9], [2.6, -2.6, 2.9, 2.5]]) k.cone(x + dx, y, z + dz, r, h, 0xe3c98a, 12);
+    k.water(x - 0.4, z + 1.2, 1.5, 0x4fb0c0, 1.4);
+    k.palm(x - 2.4, z + 0.4, 0.5, 0.8); k.palm(x + 1.8, z + 0.6, -0.5, 0.9); k.palm(x - 0.6, z + 2.9, 0.3, 0.7);
+    for (let i = 0; i < 4; i++) k.quad([x + 3 - 1 + i * 0.5, y + 1.7, z + 3.2], [x + 3 - 0.5 + i * 0.5, y + 1.7, z + 3.2], [x + 3 - 0.5 + i * 0.5, y + 0.1, z + 2], [x + 3 - 1 + i * 0.5, y + 0.1, z + 2], i % 2 ? 0xf3e8d0 : 0xc0563a);
+    for (const dx of [-1, 1]) k.box(x - 3.6 + dx * 0.7, y, z + 2.6, 0.5, 2.4 - (dx > 0 ? 0.8 : 0), 0.5, 0xb59a6a);
+    k.box(x - 3.6, y + 2.2, z + 2.6, 1.9, 0.4, 0.5, 0xb59a6a);
+  },
 };
