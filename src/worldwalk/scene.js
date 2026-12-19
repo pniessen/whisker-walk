@@ -66,6 +66,7 @@ export function buildTerrain(/** @type {import('./model.js').WalkModel} */ model
   model.stops.forEach((s) => {
     const land = rgb(s.color);
     if (s.id === 'moon') soup.cone(s.x, s.h - 6, s.z, PLAZA_R + 1, 6, shade(rgb(0xb7bad0), 0.9), 18);
+    if (s.id === 'skyreach') soup.cone(s.x, s.h - 6, s.z, PLAZA_R + 1, 6, shade(rgb(0xe4edf8), 0.9), 18);
     soup.drum(s.x, s.h - 0.25, s.h + 0.18, s.z, PLAZA_R, shade(land, 1.05), shade(land, 0.7), 40);
     soup.ring(s.x, s.h + 0.2, s.z, PLAZA_R - 0.45, PLAZA_R, shade(land, 0.82), 48);
     if (s.selected) soup.ring(s.x, s.h + 0.24, s.z, PLAZA_R + 0.3, PLAZA_R + 1.1, rgb(0xf2c230), 48);

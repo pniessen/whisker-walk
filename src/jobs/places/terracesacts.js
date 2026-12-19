@@ -8,7 +8,7 @@ import { registerActor, registerStepFx } from '../kindslive.js';
 import { registerEnding } from '../shared.js';
 import { THREE } from '../tools.js';
 import { getHerd, getSun } from '../../world/terracesherdlink.js';
-import { GROOVE_END, POOL_AT, STONE_AT, TROUGH_AT } from './terracesdata.js';
+import { DOOR_AT, GROOVE_END, POOL_AT, STONE_AT, TROUGH_AT } from './terracesdata.js';
 import { GROOVE } from '../../world/terraceslifeplan.js';
 /** @typedef {import('../../types/jobs.js').JobKit} JobKit */
 /** @typedef {import('../../types/jobs.js').PlaceActorOpts} PlaceOpts */
@@ -91,6 +91,13 @@ function sunEnding(/** @type {EndingCtx} */ ctx) {
     dispose() { ctx.sparkle.hide('terraces-groove'); ctx.sparkle.hide('terraces-stone'); },
   };
 }
+// Door: a warm twinkle over the little room and a chime.
+function doorEnding(/** @type {EndingCtx} */ ctx) {
+  const step = once();
+  return finish('terraces-door', { x: DOOR_AT.x, y: 4.3, z: DOOR_AT.z }, 2.4, (t, c) => {
+    if (t > 0.2 && step(1)) c.cues?.play('chime', DOOR_AT, { loop: false, volume: 0.7 });
+  })(ctx);
+}
 const session = (/** @type {EndingCtx} */ ctx) => /** @type {{ cat: { position: XZ } }} */ (/** @type {unknown} */ (ctx.session));
 
 let registered = false;
@@ -103,4 +110,5 @@ export function registerTerracesActs() {
   registerEnding('terraces-lead', leadEnding);
   registerEnding('terraces-maize', maizeEnding);
   registerEnding('terraces-sun', sunEnding);
+  registerEnding('terraces-door', doorEnding);
 }

@@ -941,7 +941,7 @@ describe('W2: the strange scent, the stranger and the two posts', () => {
     expect(r.job.run.index).toBe(2); // not done
     r.job.dispose();
   });
-  it('step 4: the stranger bolts out past the post and is gone; a light over each post goes out when she has marked it; both marks show her own colour', () => {
+  it('step 4: the stranger bolts out past the post and is gone; both pillars stay visible for clarity; both marks show her own colour', () => {
     const r = rig(recipe);
     r.frames(3);
     for (let i = 0; i < 3; i++) { r.job.credit({ job: recipe.id, step: i }); r.frames(3); }
@@ -955,7 +955,7 @@ describe('W2: the strange scent, the stranger and the two posts', () => {
     r.at(W.POST_ITEMS[0].x + 0.4, 0, W.POST_ITEMS[0].z);
     r.frames(12);
     expect(marks()).toHaveLength(1);
-    expect(shafts()).toBe(1);
+    expect(shafts()).toBe(2);
     r.at(W.POST_ITEMS[1].x - 0.4, 0, W.POST_ITEMS[1].z);
     r.frames(12);
     expect(r.job.done || r.job.run.done).toBe(true);

@@ -3,6 +3,7 @@
 //   terraces-lead   Llamas to the pool   listen (the mother calls in the pen), lead (the young llama and the family follow down the stairs and the bridge), listen (they drink)
 //   terraces-maize  Maize for the pen    listen (a light by the store), carry (the bundle), carry (up two flights and over the bridge, to the pen's trough)
 //   terraces-sun    The sun-stone        listen (at the standing stone), listen (watch its shadow swing into the groove: the sun is the walk's own, so it is noon whenever she plays)
+//   terraces-door   The stone door       listen (at the little door), listen (it slides down: two cats on the sun marks with ?needstwo=1 and a friend, else by itself), listen (look in)
 // Where things are: terracesdata.js. What they look and sound like: terracesacts.js. Every step is found from where the last one ended by SIGHT (the mother's call and a lifted head, a column of light, a glowing
 // groove), a sound is only an extra. No timer, no way to fail: the family waits and calls, the maize waits where it lies, and the sun step is done whether she stays at the stone or wanders off.
 // =============================================================================
@@ -12,6 +13,7 @@ import { registerTerracesActs } from './terracesacts.js';
 import {
   PEN_LISTEN, PEN_LISTEN_R, LEAD_START, HERD_HOME, HERD_HOME_R, LEAD_NEAR, LEAD_FAR, LEAD_CALL, LEAD_SPEED, DRINK_HOLD, POOL_AT,
   STORE_LISTEN, STORE_LISTEN_R, MAIZE_AT, MAIZE_R, TROUGH_AT, TROUGH_R, STONE_AT, STONE_SPOT, STONE_R, WATCH_R, SUN_WAIT, GLOW_HOLD, GROOVE_END,
+  DOOR_AT, DOOR_LISTEN, DOOR_LISTEN_R, DOOR_LOOK_HOLD,
 } from './terracesdata.js';
 /** @typedef {import('../../types/jobs.js').XZ} XZ */
 
@@ -22,6 +24,8 @@ registerJobText({
   'terraces.job.maize.finish': () => phrase('terraces.job.maize.finish'),
   'terraces.job.sun.premise': () => phrase('terraces.job.sun.premise'),
   'terraces.job.sun.finish': () => phrase('terraces.job.sun.finish'),
+  'terraces.job.door.premise': () => phrase('terraces.job.door.premise'),
+  'terraces.job.door.finish': () => phrase('terraces.job.door.finish'),
 });
 registerTerracesActs();
 
@@ -131,4 +135,38 @@ const SUN = Object.freeze({
   ],
 });
 
-export const RECIPES = Object.freeze([LEAD, MAIZE, SUN]);
+// =============================================================================================================
+// TERRACES-DOOR: The stone door (the needs-two job: with a friend walking too, step 2 waits until each stands on a sun mark; alone it goes straight on, and a friend who leaves, or 90 seconds, lets it go on)
+// =============================================================================================================
+const DOOR = Object.freeze({
+  id: 'terraces-door', place: 'terraces', noticeStill: 0.6, icon: 'door', premise: 'terraces.job.door.premise', finish: 'terraces.job.door.finish', ending: 'terraces-door',
+  glimpse: [
+    { x: DOOR_LISTEN.x + 4, y: 5.6, z: DOOR_LISTEN.z + 5, lookX: DOOR_AT.x, lookY: 4.2, lookZ: DOOR_AT.z },
+    { x: DOOR_AT.x - 3, y: 5.2, z: DOOR_AT.z + 4, lookX: DOOR_AT.x, lookY: 4.0, lookZ: DOOR_AT.z },
+  ],
+  steps: [
+    { // 1. a little stone door in the fourth terrace's wall, with a sun mark on the ground at each side
+      kind: 'listen', where: { x: DOOR_LISTEN.x, z: DOOR_LISTEN.z, r: DOOR_LISTEN_R },
+      handoff: { sight: 'A little stone door with a carved sun stands in the wall of the fourth terrace, and a bright sun mark lies on the ground at each side of it', at: at2(DOOR_AT) },
+      beacon: { sight: 'a twinkle on the little stone door in the wall of the fourth terrace', at: at2(DOOR_AT) },
+      notice: { x: DOOR_LISTEN.x, y: 3.9, z: DOOR_LISTEN.z }, state: 'she is at the little stone door', stamp: '🚪',
+      kidSays: 'Walk to the little stone door in the fourth terrace\'s wall.',
+    },
+    { // 2. the door slides down into the ground once two cats stand on the sun marks (alone, or when the friend goes, it opens by itself)
+      kind: 'listen', where: { x: DOOR_LISTEN.x, z: DOOR_LISTEN.z, r: DOOR_LISTEN_R + 2 }, hold: 1.2,
+      handoff: { sight: 'The little stone door slides down into the ground, and a warm light shines on the maize cobs in the room behind it', at: at2(DOOR_AT), sound: 'chime' },
+      beacon: { sight: 'the two bright sun marks on the ground in front of the little stone door', at: at2(DOOR_AT) },
+      notice: { x: DOOR_AT.x, y: 4.1, z: DOOR_AT.z }, state: 'the door is open', stamp: '☀️',
+      kidSays: 'Stand on the sun marks, one cat each, and the door slides open.',
+    },
+    { // 3. look into the little room
+      kind: 'listen', where: { x: DOOR_LISTEN.x, z: DOOR_LISTEN.z, r: DOOR_LISTEN_R + 2 }, hold: DOOR_LOOK_HOLD,
+      handoff: { sight: 'Three golden maize cobs sit in a small warm room in the wall', at: at2(DOOR_AT) },
+      beacon: { sight: 'a glow in the little room behind the door', at: at2(DOOR_AT) },
+      notice: { x: DOOR_AT.x, y: 4.1, z: DOOR_AT.z }, state: 'she has looked into the little room', stamp: '🌽',
+      kidSays: 'Look into the little room. There is maize inside.',
+    },
+  ],
+});
+
+export const RECIPES = Object.freeze([LEAD, MAIZE, SUN, DOOR]);
