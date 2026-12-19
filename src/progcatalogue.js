@@ -467,6 +467,8 @@ export const CATALOG = {
     // every card, map circle and gate until its release pass (src/edition.js areaShown, src/teleport.js liveTeleEnds).
     jungle: { name: 'The Jungle Lodge', price: 0, requires: { area: 'greenhouse', walks: 2 }, gate: 'tele', flag: 'jungle' },
     venice: { name: 'Venice', price: 0, requires: { area: 'docks', walks: 2 }, gate: 'tele', flag: 'venice' },
+    // Sunset Savanna (map step): a free street place of the Other worlds region, after 2 River walks, entered by the River's west signpost. `flag: 'savanna'` keeps it out of every card, map circle and signpost unless ?savanna=1 (src/savannaflag.js, src/edition.js areaShown).
+    savanna: { name: 'Sunset Savanna', price: 0, requires: { area: 'river', walks: 2 }, flag: 'savanna' },
     // Dune Oasis (map step, owner 2026-12-10): a street place at the river's west edge, free, after 2 River walks, entered by the River's west signpost (no gate, no teleport). `flag: 'dunes'` keeps it out of every card, map, signpost and walk until ?dunes=1 (src/edition.js areaShown, src/gateways.js liveEndsFor).
     ...(dunesOn() ? { dunes: { name: 'Dune Oasis', price: 0, requires: { area: 'river', walks: 2 }, flag: 'dunes' } } : {}),
     // Lantern Lake and Fen (map step, owner 2026-12-10): a street place on the east land past the Farm, free, after 2 Farm walks, entered by the Farm's east signpost (no gate, no teleport). `flag: 'lakefen'` keeps it out of every card, map, signpost and walk until ?lakefen=1.

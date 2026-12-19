@@ -49,6 +49,7 @@
 // 'inside' and look 'none' (Old House step 4).
 
 import { treehouseOn } from './treehouseflag.js';
+import { savannaOn } from './savannaflag.js';
 import { dunesOn } from './dunesflag.js';
 import { lakefenOn } from './lakefenflag.js';
 
@@ -150,6 +151,14 @@ export const GATEWAY_ENDS = Object.freeze({
     // On the roots' south edge (bounds z 32), facing south; she lands 3.6 m in at (0, 25.9), facing north, the great oak ahead (the spawn is (0, 25)).
     end({ id: 'treehouse-farm', gateway: 'farm-treehouse', x: 0, z: 29.5, faces: 'south', to: 'farm', twin: 'farm-treehouse', look: 'signpost' }),
   ]),
+  // Sunset Savanna (behind ?savanna=1: liveEndsFor hides both ends while it is off). The River's west edge (bounds x -50), on open ground south of the log bridge's water: a signpost with its painted name board;
+  // the Savanna's end is on its west edge (bounds x -55) where the dusty track comes in: she lands 3.6 m in at (-50.9, 50.2), facing east along the track.
+  river: Object.freeze([
+    end({ id: 'river-savanna', gateway: 'river-savanna', x: -49.5, z: 18, faces: 'west', to: 'savanna', twin: 'savanna-river', look: 'signpost', sign: true }),
+  ]),
+  savanna: Object.freeze([
+    end({ id: 'savanna-river', gateway: 'river-savanna', x: -54.5, z: 50.2, faces: 'west', to: 'river', twin: 'river-savanna', look: 'signpost' }),
+  ]),
   lighthouse: Object.freeze([
     // On the cove's south edge (bounds z 44), facing south; she lands 3.65 m in at (14, 37.4), facing north,
     // the tower ahead of her as at the spawn (14, 36).
@@ -199,8 +208,8 @@ export function endById(/** @type {string} */ id, table = /** @type {Readonly<Re
 /** @typedef {{ areas?: object | null } | null | undefined} GateCatalog */
 export function liveEndsFor(/** @type {unknown} */ areaId, /** @type {GateCatalog} */ catalog, table = /** @type {Readonly<Record<string, readonly ReturnType<typeof gatewayEnd>[]>>} */ (GATEWAY_ENDS)) {
   const areas = /** @type {Record<string, { flag?: string }>} */ (catalog && catalog.areas);
-  // a place behind its own switch (the Treehouse village, `flag: 'treehouse'`) has no live end until the switch is on (Dune Oasis's ends are spread in only while ?dunes=1 is, below)
-  return endsFor(areaId, table).filter((e) => own(areas, e.to) && !(areas[e.to].flag === 'treehouse' && !treehouseOn()));
+  // a place behind its own switch (the Treehouse village, `flag: 'treehouse'`) has no live end until the switch is on (Dune Oasis's ends are spread in only while ?dunes=1 is, below; Sunset Savanna's while ?savanna=1 is)
+  return endsFor(areaId, table).filter((e) => own(areas, e.to) && !(areas[e.to].flag === 'treehouse' && !treehouseOn()) && (savannaOn() || (areas[e.to].flag !== 'savanna' && areaId !== 'savanna')));
 }
 
 export function gatewayNear(/** @type {string} */ areaId, /** @type {number} */ x, /** @type {number} */ z, /** @type {GateCatalog} */ catalog, { reach = GATE_REACH, table = GATEWAY_ENDS } = /** @type {{ reach?: number, table?: typeof GATEWAY_ENDS }} */ ({})) {

@@ -539,16 +539,19 @@
 
     {
       "budget": "staged",
-      "flag": null,
+      "flag": "savanna",
       "gate": null,
       "id": "savanna",
       "jobs": "src/jobs/places/savanna.js",
-      "map": null,
+      "map": {
+        "node": "savanna",
+        "table": "STREET_PLACES"
+      },
       "modules": [
         "src/world/savanna.js"
       ],
-      "nameKey": null,
-      "region": null,
+      "nameKey": "CATALOG.areas.savanna.name",
+      "region": "other",
       "storyPlace": true,
       "storyRecord": "savanna",
       "walksKey": "savanna"
