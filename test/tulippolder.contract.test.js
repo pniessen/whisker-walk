@@ -3,6 +3,10 @@
 import { describe, it, expect } from 'vitest';
 import * as P from '../src/world/tulippolderplan.js';
 
+// built once: rebuilding every tree and rock for each cell of the flood timed out on CI (30 s)
+let cached;
+const colliders = () => (cached ??= P.polderColliders());
+
 const B = P.TULIPPOLDER_BOUNDS;
 const inside = (x, z) => x >= B.minX && x <= B.maxX && z >= B.minZ && z <= B.maxZ;
 /** The dyke is walkable only along its top path and up its two ramps (the slope itself is not ground to walk). */
@@ -15,7 +19,7 @@ function dykeOk(x, z) {
 }
 function walkable(x, z) {
   if (!inside(x, z) || P.inWater(x, z) || !dykeOk(x, z)) return false;
-  return !P.polderColliders().some((c) => Math.hypot(x - c.x, z - c.z) < c.r);
+  return !colliders().some((c) => Math.hypot(x - c.x, z - c.z) < c.r);
 }
 function flood() {
   const step = 0.5;
