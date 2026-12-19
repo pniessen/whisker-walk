@@ -1,0 +1,86 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Aurora Ice Bay slice 2: the slide and the belly pose</title>
+<style>html,body{margin:0;overflow:hidden;background:#000}</style>
+<!-- Aurora Ice Bay slice 2. The built place and the slide ride (auroraslidelive.js) driven in the walk's order, drawn with the game's renderer settings, a held-night light, the real cat and the ride's own camera,
+     one frame per picture. Driven by tools/verify/aurora-slide-shot.mjs: window.__shot(name), window.__spots, window.__stats(). Not the whole walk: no post effects, HUD or sound. -->
+<script type="module">
+  import * as THREE from 'three';
+  import { setUpRenderer } from '/src/boot/rendersetup.js';
+  import { createSun, createFill } from '/src/render/rig.js';
+  import { buildCat } from '/src/cat/model.js';
+  import { animateCat } from '/src/cat/animator.js';
+  import { loadAuroraStages } from '/src/world/aurorastages.js';
+  import { build } from '/src/world/aurora.js';
+  import * as SP from '/src/world/auroraslideplan.js';
+
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  document.body.append(renderer.domElement);
+  const env = setUpRenderer(renderer, true);
+  renderer.setPixelRatio(1);
+  await loadAuroraStages();
+  const scene = new THREE.Scene();
+  const area = build(scene);
+  scene.environment = env;
+  scene.environmentIntensity = 0.45;
+  const L = area.duskLight;
+  scene.fog = new THREE.Fog(area.skyDusk.horizon, L.fogNear, L.fogFar);
+  const sun = createSun();
+  sun.color.setHex(L.sunColor);
+  sun.intensity = L.sunIntensity;
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  Object.assign(sun.shadow.camera, { left: -45, right: 45, top: 45, bottom: -45, near: 1, far: 160 });
+  sun.position.setLength(60);
+  const fill = createFill(area.groundBounce);
+  scene.add(sun, fill);
+  const camera = new THREE.PerspectiveCamera(innerWidth < 600 ? 62 : 55, innerWidth / innerHeight, 0.1, 300);
+  const cat = buildCat('tabby');
+  scene.add(cat);
+
+  const DT = 1 / 30;
+  const player = { inputActive: false, perchY: 0, dir: { x: 0, z: 0 }, inputDirection: () => ({ x: player.dir.x, z: player.dir.z }), halt() {} };
+  const session = { cat, perched: null, perchHold: null, idleTime: 0, ground: { y: () => 0 }, fx: { burst() {} }, fair: { update() {}, late() {}, jump: () => false, pawKind: () => null, canBoard: () => false, groundSpot: () => null, riding: null } };
+  const S0 = SP.SLIDE_PATH[0];
+  const lookAtCat = (dx, dy, dz, tx = 0, ty = 0.2, tz = 0) => { camera.position.set(cat.position.x + dx, cat.position.y + dy, cat.position.z + dz); camera.lookAt(cat.position.x + tx, cat.position.y + ty, cat.position.z + tz); };
+  // the walk's follow camera: behind her and above, every frame before the life's own framing (player.js does this in the game); the cat's front is -z, so behind is +(sin y, cos y)
+  const follow = () => { const y = cat.rotation.y; camera.position.set(cat.position.x + Math.sin(y) * 4.2, cat.position.y + 2.1, cat.position.z + Math.cos(y) * 4.2); camera.lookAt(cat.position.x, cat.position.y + 0.4, cat.position.z); };
+  /** Runs `secs` of the walk's order. `stick`: [x, z] held while it runs (world direction). */
+  const run = (life, secs, stick) => {
+    player.dir.x = stick ? stick[0] : 0; player.dir.z = stick ? stick[1] : 0; player.inputActive = !!stick;
+    for (let i = 0; i < Math.round(secs * 30); i++) {
+      follow();
+      life.update(DT, i * DT, cat.position, camera, session);
+      session.fair.update?.(DT, i * DT, { cat, player, session });
+      animateCat(cat, session.perched?.pose ?? 'follow', 10 + i * DT, 0, false);
+    }
+  };
+  const SPOTS = {
+    // the start mark, standing, looking down the run from behind her
+    'start': (life) => { cat.position.set(S0.x, 0, S0.z + 1.2); cat.rotation.y = Math.PI * 0.5; animateCat(cat, 'follow', 10, 0); lookAtCat(6, 2.6, 3, -2, 0.6, -1); },
+    // a side view of the belly pose, flat on the groove, for the owner's before/after
+    'pose-side': (life) => { cat.position.set(S0.x, 0, S0.z); cat.rotation.y = 0; cat.userData.bellyU = 1; cat.userData.bellyLean = 0; session.perched = { pose: 'belly' }; animateCat(cat, 'belly', 10, 0); session.perched = null; lookAtCat(-2.2, 0.55, 0.9, 0, 0.18, 0); },
+    'pose-front': (life) => { cat.position.set(S0.x, 0, S0.z); cat.rotation.y = 0; cat.userData.bellyU = 1; cat.userData.bellyLean = 0; animateCat(cat, 'belly', 10, 0); lookAtCat(0.4, 0.8, -2.6, 0, 0.18, 0); },
+    'stand-side': (life) => { cat.position.set(S0.x, 0, S0.z); cat.rotation.y = 0; animateCat(cat, 'follow', 10, 0); lookAtCat(-2.2, 0.55, 0.9, 0, 0.18, 0); },
+    'dive': (life) => { cat.position.set(S0.x, 0, S0.z + 0.5); life.promptAt(cat.position); life.interact(); run(life, 0.12); },
+    'glide': (life) => { cat.position.set(S0.x, 0, S0.z + 0.5); life.promptAt(cat.position); life.interact(); run(life, 3); },
+    'bend': (life) => { cat.position.set(S0.x, 0, S0.z + 0.5); life.promptAt(cat.position); life.interact(); run(life, 4.6); },
+    'lean': (life) => { cat.position.set(S0.x, 0, S0.z + 0.5); life.promptAt(cat.position); life.interact(); run(life, 4.6); player.dir.x = 1; run(life, 0.8, [1, 0]); },
+    'late': (life) => { cat.position.set(S0.x, 0, S0.z + 0.5); life.promptAt(cat.position); life.interact(); run(life, 8.3); },
+    'overview': (life) => { cat.position.set(S0.x, 0, S0.z + 1.2); cat.rotation.y = Math.PI * 0.5; animateCat(cat, 'follow', 10, 0); camera.position.set(24, 30, 36); camera.lookAt(2, 0, 0); },
+  };
+  window.__spots = Object.keys(SPOTS);
+  let life = null;
+  window.__shot = (name) => {
+    life?.dispose();
+    session.perched = null; session.perchHold = null; session.fair.riding = null;
+    life = area.life({ reducedMotion: false, audio: null });
+    cat.userData.bellyU = undefined;
+    life.update(0, 0, { x: 99, z: 99 }, camera, session); // installs the hooks
+    SPOTS[name](life);
+    renderer.render(scene, camera);
+    return name;
+  };
+  window.__stats = () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles });
+  window.__ready = true;
+</script>
