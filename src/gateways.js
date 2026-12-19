@@ -50,6 +50,7 @@
 
 import { treehouseOn } from './treehouseflag.js';
 import { dunesOn } from './dunesflag.js';
+import { lakefenOn } from './lakefenflag.js';
 
 export const GATE_REACH = 1.6; // m, cat centre to gate centre
 // m: nearer than this to a gate she can go through or open, the place beyond
@@ -127,6 +128,8 @@ export const GATEWAY_ENDS = Object.freeze({
     end({ id: 'farm-park', gateway: 'park-farm', x: -8, z: 45, faces: 'south', to: 'park', twin: 'park-farm', look: 'farmgate' }),
     // The Farm's far edge (north), on the open ground east of the wheat: a signpost with its painted name board to the Treehouse village (suburban to rural to forest).
     end({ id: 'farm-treehouse', gateway: 'farm-treehouse', x: 30, z: -41, faces: 'north', to: 'treehouse', twin: 'treehouse-farm', look: 'signpost', sign: true }),
+    // Lantern Lake and Fen (the map step; only with ?lakefen=1): the Farm's east edge, open ground, a signpost with its name board.
+    ...(lakefenOn() ? [end({ id: 'farm-lakefen', gateway: 'farm-lakefen', x: 41, z: -14, faces: 'east', to: 'lakefen', twin: 'lakefen-farm', look: 'signpost', sign: true })] : []),
   ]),
   docks: Object.freeze([
     end({ id: 'docks-town', gateway: 'town-docks', x: -10, z: -37, faces: 'north', to: 'neighborhood', twin: 'town-docks', look: 'signpost' }),
@@ -173,6 +176,8 @@ export const GATEWAY_ENDS = Object.freeze({
   ]),
   // Dune Oasis (the map step; only with ?dunes=1 in the address, as its catalog row and map place are): the River's west edge (open ground 7 m from anything), a signpost with
   // its painted name board to the dunes, and the dunes' own way back. liveEndsFor also hides them while the switch is off.
+  // Lantern Lake and Fen (the map step; only with ?lakefen=1): the lake's own way back, on its south edge by the camp trail (the Farm's end is in its list above).
+  ...(lakefenOn() ? { lakefen: [end({ id: 'lakefen-farm', gateway: 'farm-lakefen', x: 8, z: 34.5, faces: 'south', to: 'farm', twin: 'farm-lakefen', look: 'signpost' })] } : {}),
   ...(dunesOn() ? {
     river: [end({ id: 'river-dunes', gateway: 'river-dunes', x: -47, z: 18, faces: 'west', to: 'dunes', twin: 'dunes-river', look: 'signpost', sign: true })],
     // On the dunes' south edge (bounds z 42), facing south; she lands 3.6 m in, facing north, as the spawn (0, 35) does.
