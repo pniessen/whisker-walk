@@ -39,7 +39,7 @@ export const COAST_ROCKS = freeze({ count: 240, r: 0.8, drawH: 0.8 }); // the lo
 export const FAR_ISLANDS = freeze([freeze({ x: -160, z: -120, r: 18 }), freeze({ x: 140, z: 170, r: 12 })]); // two small faint shapes on the horizon: scenery, out of bounds
 
 // ---- the crater lake (the signature): water radius 9 in a bowl with its rim at 13 and the rim 3 m high; a wade-in gap in the south rim ----
-export const LAKE = freeze({ id: 'lake', kind: /** @type {const} */ ('circle'), x: -18, z: -12, r: 9, shallow: 3, rimR: 13, rimH: 3, gap: freeze({ x: -18, z: -25, w: 3 }) }); // the 3 m shallow band: every cat wades and a cat that can swim swims
+export const LAKE = freeze({ id: 'lake', kind: /** @type {const} */ ('circle'), x: -18, z: -12, r: 9, shallow: 3, rimR: 13, rimH: 3, gap: freeze({ x: -16.2, z: -24.9, w: 3 }) }); // the 3 m shallow band: every cat wades and a cat that can swim swims
 export const RAFTS = freeze([freeze({ x: -21.5, z: -14.5 }), freeze({ x: -14.5, z: -9 })].map((r) => freeze({ ...r, r: 1.2 }))); // the reed rafts, inside the shallow band (the reeds are not solid; the rafts are a later slice's business)
 
 // ---- the cove and its things: the jetty 10 x 2.4 m from the land into the cove, the boat hut 4 x 3.4 m on the shore, the boat at the jetty's end ----------
@@ -57,7 +57,7 @@ export const LOOKOUT = freeze({ x: 29, z: -17, lip: freeze({ x: 33.5, z: -17, le
 // ---- the paths: one loop of about 140 m plus the spur into the crater, and the jetty; worn earth, about 3 m wide ----------------------------------------------------------------
 const group = (/** @type {number} */ w, /** @type {number[][]} */ segs) => freeze({ w, segs: freeze(segs.map((s) => freeze(s))) });
 export const PATHS = freeze([
-  group(3, [[2, 21.4, 12, 18], [12, 18, 20, 8], [20, 8, 26, -6], [26, -6, 29, -17], [29, -17, 20, -26], [20, -26, 4, -30], [4, -30, -14, -29], [-14, -29, -27, -21], [-27, -21, -32, -6], [-32, -6, -22, 6], [-22, 6, -10, 12], [-10, 12, 0, 18], [0, 18, 2, 21.4]]), // the loop: cove, hill, lookout, north side, back to the cove
+  group(3, [[2, 21.4, 12, 18], [12, 18, 20, 8], [20, 8, 26, -6], [26, -6, 29, -17], [29, -17, 20, -26], [20, -26, 4, -30], [4, -30, -14, -29], [-14, -29, -22, -27.5], [-22, -27.5, -30, -23], [-30, -23, -35, -14], [-35, -14, -34, -2], [-34, -2, -22, 6], [-22, 6, -10, 12], [-10, 12, 0, 18], [0, 18, 2, 21.4]]), // the loop: cove, hill, lookout, north side, back to the cove
   group(2.4, [[-14, -29, -18, -21.5]]), // the spur into the crater: through the gap in the south rim, down to the lake's shore
   group(2.4, [[2, 31.4, 2, 21.4]]), // the jetty: from the cove's water up the jetty deck to the loop's land end
 ]);
@@ -102,7 +102,8 @@ function room(/** @type {number} */ x, /** @type {number} */ z, /** @type {numbe
   if (inSea(x, z)) return false;
   if (pathGap(x, z) < 1 + r) return false;
   if (inWater(x, z)) return false;
-  if (Math.hypot(x - LAKE.x, z - LAKE.z) < LAKE.r + 2 + r) return false;
+  if (Math.hypot(x - LAKE.x, z - LAKE.z) < LAKE.rimR + 2.5 + r) return false; // the whole bowl and its 3 m rim (was the water's edge + 2: a tree could stand on the crest)
+  if (Math.hypot(x - HILL.x, z - HILL.z) < HILL.r + 1 + r) return false; // the hill is raised ground: no trunk is set into its slope
   if (x > COVE.cx - COVE.rx - 1 - r && x < COVE.cx + COVE.rx + 1 + r && z > COVE.cz - COVE.rz - 1 - r && z < COVE.cz + COVE.rz + 1 + r) return false;
   if (Math.hypot(x - HUT.x, z - HUT.z) < 3.5 + r) return false;
   if (Math.hypot(x - PENNANT.x, z - PENNANT.z) < 1.5 + r) return false;
@@ -114,7 +115,7 @@ export function trees() {
   const rnd = mulberry32(0x61de);
   /** @type {{ x: number, z: number, s: number, colour: number }[]} */
   const out = [];
-  for (let i = 0; i < 70 && out.length < 22; i++) {
+  for (let i = 0; i < 400 && out.length < 22; i++) {
     const a = rnd() * Math.PI * 2, d = Math.sqrt(rnd()) * 0.8;
     const x = ISLAND.oval.cx + Math.cos(a) * d * ISLAND.oval.rx;
     const z = ISLAND.oval.cz + Math.sin(a) * d * ISLAND.oval.rz;

@@ -693,6 +693,23 @@
     },
 
     {
+      "budget": "staged",
+      "flag": null,
+      "gate": null,
+      "id": "windisle",
+      "jobs": null,
+      "map": null,
+      "modules": [
+        "src/world/windisle.js"
+      ],
+      "nameKey": null,
+      "region": null,
+      "storyPlace": false,
+      "storyRecord": null,
+      "walksKey": "windisle"
+    },
+
+    {
       "budget": "area",
       "flag": null,
       "gate": null,
