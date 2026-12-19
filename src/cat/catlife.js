@@ -16,6 +16,7 @@ import { askPet } from './askpet.js';
 import { pawBat } from './pawbat.js';
 import { coldLife } from './coldlife.js';
 import { sleepNod } from './sleepnod.js';
+import { kitnap } from './kitnap.js';
 import { whiskerLife } from './whiskerlife.js';
 import { swimLook } from './swimpose.js';
 import { sitMove } from './sitdown.js';
@@ -48,6 +49,7 @@ export function bodyLook(cat, state, t, moveSpeed, reducedMotion) {
   pawBat(cat, state, t, reducedMotion); // in a requestPet sit near a dangler, she reaches up and bats at it (cat/pawbat.js)
   coldLife(cat, state, t, moveSpeed, reducedMotion); // in Snowville's cold, a standing cat lifts a fore paw off the snow (cat/coldlife.js)
   sleepNod(cat, state, reducedMotion); // the nod before the nap, taking her head over from the tilt (cat/sleepnod.js)
+  kitnap(cat, state, t, reducedMotion); // a kitten's drowsy topple: she nods, sways, then tips over asleep (cat/kitnap.js)
   whiskerLife(cat, state, t, reducedMotion); // the whiskers fan forward to sniff and stalk, lie back when scared (cat/whiskerlife.js)
   kneadLook(cat, state, t, reducedMotion); // a cat just lain down for a nap makes biscuits first (cat/knead.js)
   tailWrap(cat, state, t, moveSpeed, reducedMotion); // now and then the sitting tail wraps round her front paws (cat/tailwrap.js)
