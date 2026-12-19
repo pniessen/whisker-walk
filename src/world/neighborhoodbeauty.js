@@ -11,7 +11,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { mulberry32 } from '../rng.js';
 import { withLocalUuids } from './localuuids.js';
-import { hash01, mat, roundedBox } from './builder.js';
+import { hash01 } from './builder.js';
 
 // Four hues per house (picked by hash of house position)
 const CLUMP_HUES = Object.freeze([
@@ -72,6 +72,7 @@ export function createFrontGardenFlowers(lots, { wind } = {}) {
     const rng = mulberry32(0x6667677a); // 'hgfz'
     const group = new THREE.Group();
     group.name = 'frontGardenFlowers';
+    group.userData.dressing = true; // read on the scene's top-level children (test/silhouette.test.js)
 
     const geoms = /** @type {THREE.BufferGeometry[]} */ ([]);
 
@@ -115,8 +116,9 @@ export function createFrontGardenFlowers(lots, { wind } = {}) {
           const fx = clumpX + Math.cos(angle) * dist;
           const fz = clumpZ + Math.sin(angle) * dist;
 
-          // Small sphere bloom colored with clump hue
-          const bloomGeo = new THREE.SphereGeometry(0.08, 6, 4);
+          // Small bloom colored with clump hue: an 8-triangle octahedron, because the couch-play
+          // ceiling (test/coopbudget.test.js) leaves the Neighborhood only a few hundred triangles.
+          const bloomGeo = new THREE.OctahedronGeometry(0.08, 0);
           bloomGeo.translate(fx, 0.25, fz);
           // Add color attribute for the bloom
           const bloomCol = new THREE.BufferAttribute(new Float32Array(bloomGeo.attributes.position.count * 3), 3);
@@ -126,9 +128,9 @@ export function createFrontGardenFlowers(lots, { wind } = {}) {
           bloomGeo.setAttribute('color', bloomCol);
           geoms.push(bloomGeo);
 
-          // Thin green stem with green color attribute
-          // roundedBox hands out a shared cached geometry: clone before moving or colouring it.
-          const stemGeo = roundedBox(0.03, 0.25, 0.03).clone();
+          // Thin green stem with green color attribute: an open 3-sided prism (6 triangles),
+          // non-indexed like the octahedron so the two merge.
+          const stemGeo = new THREE.CylinderGeometry(0.015, 0.015, 0.25, 3, 1, true).toNonIndexed();
           stemGeo.translate(fx, 0.12, fz);
           const stemColor = new THREE.Color(0x4e9440);
           const stemCol = new THREE.BufferAttribute(new Float32Array(stemGeo.attributes.position.count * 3), 3);
