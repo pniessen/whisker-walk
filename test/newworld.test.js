@@ -196,9 +196,11 @@ describe('scripts/newworld.mjs --promote: refusals', () => {
     expect(run({ map: `120,${PLACE_R - 1}` })).toThrow(`keep it ${PLACE_R} inside`);
   });
   it('the generator keeps a reserved id\'s walk count in its row, and asks for no gap there', () => {
-    const made = generate({ id: 'dunes', name: 'Dunes' }, read, exists);
-    expect(JSON.parse(made.edits['features/worlds.json']).worlds.find((/** @type {{ id: string }} */ r) => r.id === 'dunes')).toMatchObject({ walksKey: 'dunes' });
-    expect(made.edits['test/worldmanifest.test.js']).not.toContain("walks: DEVSWITCH('dunes')");
+    // a made-up reserved id, not a real world: greatwall's own row is on the map now, so the generator refuses it as already a world
+    const reservedMeadow = (/** @type {string} */ p) => (p === 'src/reservedplaces.js' ? read(p).replace("'hollow',", "'hollow', 'testmeadow',") : read(p));
+    const made = generate({ id: 'testmeadow', name: 'Test meadow' }, reservedMeadow, exists);
+    expect(JSON.parse(made.edits['features/worlds.json']).worlds.find((/** @type {{ id: string }} */ r) => r.id === 'testmeadow')).toMatchObject({ walksKey: 'testmeadow' });
+    expect(made.edits['test/worldmanifest.test.js']).not.toContain("walks: DEVSWITCH('testmeadow')");
   });
 });
 

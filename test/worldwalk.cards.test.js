@@ -99,7 +99,7 @@ describe('a tap on a place', () => {
   const make = (o = {}) => {
     const p = page();
     const map = createWalkMap({ state: save(), catalog: CATALOG, doc: p.doc, features: { loaders: [] }, cards: async () => cards, ...o });
-    return { map, root: p.root, slot: () => p.root.querySelector('.wwm-card-slot').innerHTML };
+    return { map, root: p.root, slot: () => p.root.querySelector('.wwm-card-slot').innerHTML, status: () => p.root.querySelector('.wwm-status')?.textContent ?? '' };
   };
   it('has its card up at once, while the cat is still walking', async () => {
     const { map, root, slot } = make();
@@ -129,6 +129,47 @@ describe('a tap on a place', () => {
     expect(map.listOpen).toBe(true);
     expect(warn).toHaveBeenCalled();
     warn.mockRestore();
+  });
+});
+
+describe('the card announcement', () => {
+  const make = (o = {}) => {
+    const p = page();
+    const map = createWalkMap({ state: save(), catalog: CATALOG, doc: p.doc, features: { loaders: [] }, cards: async () => cards, ...o });
+    return { map, root: p.root, status: () => p.root.querySelector('.wwm-status')?.textContent ?? '' };
+  };
+  it('announcing an open place says its name is open', () => {
+    const { map, root, status } = make();
+    const s = map.model.stops.find((x) => x.id === 'neighborhood');
+    root.fire('click', press('data-wwm-stop', 'neighborhood'));
+    expect(status()).toContain(s.name);
+    expect(status()).toContain('open');
+  });
+  it('announcing a locked place says its name is locked', () => {
+    const { map, root, status } = make();
+    const s = map.model.stops.find((x) => x.id === 'lighthouse');
+    root.fire('click', press('data-wwm-stop', 'lighthouse'));
+    expect(status()).toContain(s.name);
+    expect(status()).toContain('locked');
+  });
+  it('arrives at a place and announces it', async () => {
+    const { map, root, status } = make();
+    const s = map.model.stops.find((x) => x.id === 'neighborhood');
+    map.visit('neighborhood');
+    walkOut(map);
+    await settle();
+    expect(status()).toContain(s.name);
+    expect(status()).toContain('open');
+  });
+  it('replaces the announcement on the next card', async () => {
+    const { map, root, status } = make();
+    const s1 = map.model.stops.find((x) => x.id === 'neighborhood');
+    const s2 = map.model.stops.find((x) => x.id === 'docks');
+    root.fire('click', press('data-wwm-stop', 'neighborhood'));
+    expect(status()).toContain(s1.name);
+    root.fire('click', press('data-wwm-stop', 'docks'));
+    expect(status()).toContain(s2.name);
+    expect(status()).not.toContain(s1.name);
   });
 });
 

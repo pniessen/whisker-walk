@@ -7,6 +7,7 @@ export const ROWS = [
   R('savanna', 'savanna-count', 'count', ['senses', 'courage']),
   R('savanna', 'savanna-calf', 'calf', ['agility', 'heart']),
   R('savanna', 'savanna-butterfly', 'butterfly', ['stealth', 'senses']),
+  R('savanna', 'savanna-race', 'race', ['speed', 'agility']),
 ];
 
 export const WORDS = {
@@ -16,9 +17,12 @@ export const WORDS = {
   'savanna.job.calf.finish': 'The calf is home, and the whole herd lows for joy.',
   'savanna.job.butterfly.premise': 'A butterfly is dancing over the tall grass. Creep up quietly and look at it close.',
   'savanna.job.butterfly.finish': 'It lets you look, then flutters off, golden in the evening light.',
+  'savanna.job.race.premise': 'A young gazelle wants to race along the ribbon line. Nobody loses.',
+  'savanna.job.race.finish': 'You both reach the ribbon together, and the gazelle bounces for joy!',
   'job.name.savanna.count': 'the herds from the tall rock',
   'job.name.savanna.calf': 'the calf that strayed',
   'job.name.savanna.butterfly': 'the butterfly in the tall grass',
+  'job.name.savanna.race': 'the gazelle race',
 };
 
 registerJobPlace('savanna', ROWS, WORDS);

@@ -93,8 +93,14 @@ const loaders = {
   venice: () => Promise.all([import('./venice.js'), import('./venicestages.js').then((s) => s.loadVeniceStages())]).then(([w]) => own('venice', w)),
   // Bonebrook Valley (?bonebrook=1 only: no catalog row, no gate, no walks key; src/world/bonebrookstages.js).
   bonebrook: () => Promise.all([import('./bonebrook.js'), import('./bonebrookstages.js').then((s) => s.loadBonebrookStages())]).then(([w]) => own('bonebrook', w)),
+  // Dune Oasis (?dunes=1 only: no catalog row, no gate; src/world/dunesstages.js).
+  dunes: () => Promise.all([import('./dunes.js'), import('./dunesstages.js').then((s) => s.loadDunesStages())]).then(([w]) => own('dunes', w)),
   // Granite Valley (?granite=1 only: no catalog row, no gate; src/world/granitestages.js).
   granite: () => Promise.all([import('./granite.js'), import('./granitestages.js').then((s) => s.loadGraniteStages())]).then(([w]) => own('granite', w)),
+  // The Great Wall (?greatwall=1 only: no catalog row, no gate; src/world/greatwallstages.js).
+  greatwall: () => Promise.all([import('./greatwall.js'), import('./greatwallstages.js').then((s) => s.loadGreatwallStages())]).then(([w]) => own('greatwall', w)),
+  // Andean Terraces (?terraces=1 only: no catalog row, no gate; src/world/terracesstages.js).
+  terraces: () => Promise.all([import('./terraces.js'), import('./terracesstages.js').then((s) => s.loadTerracesStages())]).then(([w]) => own('terraces', w)),
 };
 
 // The private family edition (vite --mode family) registers its one place here; in every other build
@@ -140,7 +146,10 @@ const entryModules = {
   aurora: Object.freeze(['src/world/aurora.js']), // stage A; the one stage is in STAGED_AREAS (scripts/buildjson.mjs), loaded with it by the loader above
   venice: Object.freeze(['src/world/venice.js']), // stage A; the one stage is in STAGED_AREAS (scripts/buildjson.mjs), loaded with it by the loader above
   bonebrook: Object.freeze(['src/world/bonebrook.js']), // stage A; the one stage is in STAGED_AREAS (scripts/buildjson.mjs), loaded with it by the loader above
+  dunes: Object.freeze(['src/world/dunes.js']), // stage A; the one stage is in STAGED_AREAS (scripts/buildjson.mjs), loaded with it by the loader above
   granite: Object.freeze(['src/world/granite.js']), // stage A; the one stage is in STAGED_AREAS (scripts/buildjson.mjs), loaded with it by the loader above
+  greatwall: Object.freeze(['src/world/greatwall.js']), // stage A; the one stage is in STAGED_AREAS (scripts/buildjson.mjs), loaded with it by the loader above
+  terraces: Object.freeze(['src/world/terraces.js']), // stage A; the one stage is in STAGED_AREAS (scripts/buildjson.mjs), loaded with it by the loader above
 };
 if (typeof __PRIVATE_FAMILY__ !== 'undefined' && __PRIVATE_FAMILY__) {
   entryModules.family = Object.freeze(['src/family/index.js']);

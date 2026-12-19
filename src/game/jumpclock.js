@@ -20,6 +20,8 @@ export const TRAVERSAL_LAND = 0.2;
 let lazy = /** @type {null | typeof import('../cat/jumppose.js')} */ (null), loading = /** @type {Promise<unknown> | null} */ (null);
 /** The jump's poses, loaded (once). @returns {Promise<unknown>} */
 export const loadJumpPoses = () => (loading ??= import('../cat/jumppose.js').then((m) => { lazy = m; setJumpPose(m.poseJump, m.landGive); }, () => {})); // offline: the old poses stay
+/** The jump's poses once loaded, else null (traversalrun.js: the look over the edge). */
+export const jumpPoses = () => lazy;
 
 const clockOf = (/** @type {import('three').Object3D} */ cat) => (cat.userData.jumpClock ??= { pose: '', len: 0, el: 0, kind: '', drawn: '', lift: 0, fall: 0, tau: -1, T: 0, depth: 1, lk: '', k0: 0 });
 

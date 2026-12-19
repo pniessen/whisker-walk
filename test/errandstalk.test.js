@@ -136,7 +136,7 @@ describe('stalking', () => {
   });
 });
 
-const PREY = { neighborhood: 'mouse', park: 'mouse', seaside: 'crab', docks: 'rat', woods: 'mouse', river: 'mouse', moor: 'rabbit', pines: 'mouse', gorge: 'mouse', farm: 'mouse', fair: 'mouse', roofs: 'bird', market: 'bird', house: 'mouse', savanna: 'butterfly' };
+const PREY = { neighborhood: 'mouse', park: 'mouse', seaside: 'crab', docks: 'rat', woods: 'mouse', river: 'mouse', moor: 'rabbit', pines: 'mouse', gorge: 'mouse', farm: 'mouse', fair: 'mouse', roofs: 'bird', market: 'bird', house: 'mouse', savanna: 'butterfly', granite: 'butterfly' };
 
 describe('where there is prey', () => {
   it('is exactly these places, each with its own', () => {
@@ -272,5 +272,17 @@ describe('the "take me" star on the grass, with the cue language on', () => {
     r.step(-5);
     expect(r.stars()).toBe(0);
     r.dispose();
+  });
+});
+
+describe('the prey as a cue mark', () => {
+  it('is a Pillar only (to), not a Twinkle (take)', () => {
+    const r = rig();
+    r.start();
+    expect(r.e.prey()).toBeTruthy();
+    const cue = r.e.cue?.();
+    expect(cue).toHaveProperty('to');
+    expect(cue.to).toEqual(r.e.prey().position);
+    expect(cue).not.toHaveProperty('take');
   });
 });

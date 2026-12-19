@@ -115,8 +115,8 @@ export function makeSela(/** @type {JobActorCtx} */ actorCtx, /** @type {PlaceOp
 
 // ---- the hatchling: a small clone of Sela's model --------------------------------------------------------------------------------
 // The clone shares Sela's geometry and materials (nothing to free but the wrapper); the wrapper faces -z like every adopted object, so the clone inside is turned round.
-// opts: { at, yaw }. Its flippers paddle while it moves and rest when it does not.
-export function makeHatchling(/** @type {JobActorCtx} */ actorCtx, /** @type {PlaceOpts} */ opts, /** @type {JobKit} */ k) {
+// opts: { at, yaw, big? }. Its flippers paddle while it moves and rest when it does not. When big, it is scaled larger and its aura is brighter.
+export function makeHatchling(/** @type {JobActorCtx} */ actorCtx, /** @type {PlaceOpts & {big?: boolean}} */ opts, /** @type {JobKit} */ k) {
   const src = findGroup(k.scene, 'reef:sela');
   if (!src) return null;
   const body = src.clone(true);
@@ -126,11 +126,11 @@ export function makeHatchling(/** @type {JobActorCtx} */ actorCtx, /** @type {Pl
   const outer = new THREE.Group();
   outer.name = 'reef-hatchling';
   outer.userData.noMerge = true;
-  outer.scale.setScalar(HATCH_SCALE);
+  outer.scale.setScalar(HATCH_SCALE * (opts.big ? 1.4 : 1));
   outer.add(body);
   body.traverse((o) => { if (o.isMesh) { o.castShadow = false; o.userData.noCast = true; o.userData.noMerge = true; o.frustumCulled = false; } });
   const [, head, right, left] = body.children;
-  const aura = glowMesh(blob(1.1), 0xd9f09a, 0.22); // bright: a soft glow round it so it reads in the kelp
+  const aura = glowMesh(blob(1.1), 0xd9f09a, opts.big ? 0.4 : 0.22); // bright: a soft glow round it; brighter in step 3 when it is bigger
   aura.position.set(...LOCAL_AURA);
   outer.add(aura);
   const bp = new Float32Array(18); // a short trail of bubbles behind it
@@ -654,6 +654,33 @@ const glassbeam = {
   exit(f) { f.mark?.dispose(); freeProp(f.beam); freeProp(f.halo); f.pts.parent?.remove(f.pts); f.geo.dispose(); f.mat.dispose(); },
 };
 
+// 'reef-hatchclue' (R1 step 2): cue marks on the next unsearched kelp clump as the step goes.
+/** @typedef {{ k: import('../../types/jobs.js').JobKit; marks: Array<{ mark: ReturnType<typeof pillar> | null, at: XZ }>; visited: Set<number>; t: number; }} HatchclueState */
+/** @type {import('../../types/jobs.js').StepFx<HatchclueState>} */
+const hatchclue = {
+  enter(/** @type {JobKit} */ k, /** @type {JobStep} */ step) {
+    const marks = step.items?.map((at) => ({ mark: k.cue ? pillar({ x: at.x, y: gy(k, at.x, at.z), z: at.z }) : null, at })) ?? [];
+    for (const m of marks) if (m.mark) k.scene.add(m.mark.obj);
+    return { k, marks, visited: new Set(), t: 0 };
+  },
+  update(f, /** @type {number} */ dt, /** @type {import('../../types/jobs.js').JobPoint} */ cat) {
+    f.t += dt;
+    const c = cat ?? f.k.session?.cat?.position;
+    if (!c) return;
+    for (let i = 0; i < f.marks.length; i++) {
+      const m = f.marks[i];
+      const d = Math.hypot(c.x - m.at.x, c.z - m.at.z);
+      if (d < 3 && !f.visited.has(i)) f.visited.add(i);
+      if (m.mark) {
+        const isNextUnvisited = i === f.visited.size && i < f.marks.length - 1; // the next clump after the ones visited
+        m.mark.update(dt, c);
+        m.mark.obj.visible = isNextUnvisited;
+      }
+    }
+  },
+  exit(f) { for (const m of f.marks) m.mark?.dispose(); },
+};
+
 // 'reef-column' (R2's last step): the two divers big over the spot, a column of bubbles rising from the sand past them.
 /** @typedef {{ k: import('../../types/jobs.js').JobKit; pos: Float32Array; geo: import('three').BufferGeometry; mat: import('three').PointsMaterial; pts: import('three').Points; n: number; t: number; at: import('../../types/jobs.js').JobPoint; }} ColumnState */
 /** @type {import('../../types/jobs.js').StepFx<ColumnState>} */
@@ -696,6 +723,7 @@ export function registerReefActs() {
   registerStepFx('reef-trail', trail);
   registerStepFx('reef-column', column);
   registerStepFx('reef-glassbeam', glassbeam);
+  registerStepFx('reef-hatchclue', hatchclue);
   registerEnding('reef-hatchling-home', hatchlingEnding);
   registerEnding('reef-photo', photoEnding);
   registerEnding('reef-parade', paradeEnding);

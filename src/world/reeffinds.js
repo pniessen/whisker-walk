@@ -8,7 +8,8 @@ import { REEF_PAGES } from '../reefpages.js';
 import { REEF_FIND_ZONES, REEF_FIND_IDS, REEF_COLLECTIBLES, REEF_FIND_MARKS } from './reeffindsplan.js';
 import { createFindGlow } from './reeffindparts.js';
 import './reeffindwords.js';
-import { findMarks } from '../cues.js';
+import { findMarks, takeMarks } from '../cues.js';
+import { goalPillar } from '../cuegoal.js';
 import { reefY } from './reefplan.js';
 
 export { REEF_FIND_IDS };
@@ -57,6 +58,9 @@ export const reefCollectibles = () => REEF_COLLECTIBLES.map((k) => ({ id: k.id, 
 
 const STILL_EPS = 0.12; // she has moved when her paws are this far from where she last stood
 const GLOW_SECONDS = 2.2;
+
+// The galleon hunt's Twinkles and Pillar (null with ?cues=0), made here and handed to the wreck stage, which imports nothing of the base chunk (reefhuntlive.js).
+export const huntCueMarks = (/** @type {import('../cues.js').CueScene} */ scene, reduced = false) => ({ takes: takeMarks(scene, { reduced }), goalMark: goalPillar(scene) });
 
 // createReefFindsLife(ctx) -> { update(dt, t, catPos, camera, session), dispose() }; ctx is walk.js's life context (this file uses scene, reducedMotion, log,
 // progression, audio). Draws on no rng.

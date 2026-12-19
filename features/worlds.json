@@ -96,6 +96,23 @@
       "budget": "staged",
       "flag": null,
       "gate": null,
+      "id": "dunes",
+      "jobs": null,
+      "map": null,
+      "modules": [
+        "src/world/dunes.js"
+      ],
+      "nameKey": null,
+      "region": null,
+      "storyPlace": false,
+      "storyRecord": null,
+      "walksKey": "dunes"
+    },
+
+    {
+      "budget": "staged",
+      "flag": null,
+      "gate": null,
       "id": "fair",
       "jobs": "src/jobs/places/fair.js",
       "map": {
@@ -176,16 +193,33 @@
       "flag": null,
       "gate": null,
       "id": "granite",
-      "jobs": null,
+      "jobs": "src/jobs/places/granite.js",
       "map": null,
       "modules": [
         "src/world/granite.js"
       ],
       "nameKey": null,
       "region": null,
+      "storyPlace": true,
+      "storyRecord": "granite",
+      "walksKey": "granite"
+    },
+
+    {
+      "budget": "staged",
+      "flag": null,
+      "gate": null,
+      "id": "greatwall",
+      "jobs": null,
+      "map": null,
+      "modules": [
+        "src/world/greatwall.js"
+      ],
+      "nameKey": null,
+      "region": null,
       "storyPlace": false,
       "storyRecord": null,
-      "walksKey": "granite"
+      "walksKey": "greatwall"
     },
 
     {
@@ -515,8 +549,8 @@
       ],
       "nameKey": null,
       "region": null,
-      "storyPlace": false,
-      "storyRecord": null,
+      "storyPlace": true,
+      "storyRecord": "savanna",
       "walksKey": "savanna"
     },
 
@@ -576,6 +610,23 @@
       "storyPlace": true,
       "storyRecord": "snowville",
       "walksKey": "snowville"
+    },
+
+    {
+      "budget": "staged",
+      "flag": null,
+      "gate": null,
+      "id": "terraces",
+      "jobs": null,
+      "map": null,
+      "modules": [
+        "src/world/terraces.js"
+      ],
+      "nameKey": null,
+      "region": null,
+      "storyPlace": false,
+      "storyRecord": null,
+      "walksKey": "terraces"
     },
 
     {
