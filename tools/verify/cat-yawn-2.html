@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <title>Cat motion: the yawn</title>
 <!-- Real strips, not mock-ups: two cats posed by the real animateCat() with installCatLife(), one with the yawn held off and one with it on.
-     Top row of each view "today" (the yawn held off), bottom row "new" (the game).
+     Top row of each view "today" (the same cat clocked where the yawn slot is shut), bottom row "new" (the game).
      URL params: breed=tabby|mainecoon (the coat)  hat=1 (a tall hat)  rm=1 (reduced motion).  Photographed by cat-yawn-2-shot.mjs. -->
 <style>
   html, body { margin: 0; background: #d9dce0; overflow: hidden; }
@@ -28,13 +28,15 @@
   const open = (t) => slotEvent(SEED, SALTS.yawn, IDLE.yawn.every, IDLE.yawn.p, IDLE.yawn.dur, t) >= 0;
   let T0 = 0; while (!(open(T0 + 1) && !open(T0))) T0 += 0.5;
 
+  // The yawn is driven only by the time slot (seed, every, p), so "today" is the same cat clocked a whole number of
+  // slots later (K * every s), where the slot is shut for the whole window: the yawn is truly off there.
+  const shut = (k) => { for (let s = 0; s <= 4; s += 0.05) if (open(T0 + s + k * IDLE.yawn.every)) return false; return true; };
+  let K = 1; while (!shut(K)) K++;
   function make(quiet) {
     const cat = buildCat(breed, hat ? { head: 'tophat' } : undefined);
     cat.userData.idleSeed = SEED;
-    const step = (t) => {
-      if (quiet) delete cat.userData.yawnedAt; // hold off the yawn by not setting the trigger
-      animateCat(cat, 'follow', t, 0, rm);
-    };
+    const off = quiet ? K * IDLE.yawn.every : 0;
+    const step = (t) => animateCat(cat, 'follow', t + off, 0, rm);
     return { cat, step };
   }
   function run(each) {
@@ -54,7 +56,7 @@
   const AT = [0, 0.3, 0.6, 1.0, 1.4, 1.7, 2.0];
   const FRAMES = AT.map((s) => Math.round(s / DT));
 
-  const CW = 200, CH = 188, LEFT = 80, HEAD = 48, W = 1280, H = 800;
+  const CW = 170, CH = 188, LEFT = 70, HEAD = 48, W = 1280, H = 800;
   const VIEWS = { side: [1, 0.08, 0], 'three-quarter': [0.65, 0.25, -0.75] };
   const gl = document.createElement('canvas'), ov = document.createElement('canvas');
   document.body.append(gl, ov);
@@ -68,7 +70,9 @@
   scene.add(new THREE.HemisphereLight(0xffffff, 0x8a8f99, 1.1));
   const sun = new THREE.DirectionalLight(0xffffff, 1.6); sun.position.set(2, 4, -3); scene.add(sun);
   const camera = new THREE.PerspectiveCamera(24, CW / CH, 0.05, 50);
-  const target = new THREE.Vector3(0, 0.66, -0.45);
+  const target = new THREE.Vector3();
+  let headAt = null; // the head's place on the first frame of "new": every frame of both rows is framed the same
+  const stats = [];
   const ctx = ov.getContext('2d');
   ctx.fillStyle = '#111'; ctx.font = 'bold 14px system-ui';
   ctx.fillText(`Cat yawn: ${breed}${hat ? ' with tall hat' : ''}${rm ? ', reduced motion' : ''}. `
@@ -79,12 +83,18 @@
     if (col < 0) return n < FRAMES.at(-1);
     ctx.fillStyle = '#333'; ctx.font = '12px system-ui';
     ctx.fillText(`${AT[col].toFixed(1)} s`, LEFT + col * CW + 6, HEAD - 6);
+    if (!headAt) {
+      now.updateMatrixWorld(true);
+      headAt = now.userData.parts.head.getWorldPosition(new THREE.Vector3());
+      target.copy(headAt);
+    }
     let row = 0;
     for (const [name, dir] of Object.entries(VIEWS)) {
       for (const [label, cat] of [['today', today], ['new', now]]) {
-        camera.position.copy(target).addScaledVector(new THREE.Vector3(...dir).normalize(), 1.45);
+        camera.position.copy(target).addScaledVector(new THREE.Vector3(...dir).normalize(), breed === 'mainecoon' ? 2.1 : 1.6);
         camera.lookAt(target);
         scene.add(cat); cat.updateMatrixWorld(true);
+        if (dir === VIEWS.side) stats.push(`${AT[col]}s ${label} pitch=${cat.userData.parts.head.rotation.x.toFixed(3)} earL=${cat.userData.parts.earL.rotation.x.toFixed(3)}`);
         const y = H - HEAD - (row + 1) * CH;
         renderer.setViewport(LEFT + col * CW, y, CW - 2, CH - 2); renderer.setScissor(LEFT + col * CW, y, CW - 2, CH - 2);
         renderer.setClearColor(label === 'new' ? 0xe4eadf : 0xe6e7ea);
@@ -96,6 +106,9 @@
     }
     return n < FRAMES.at(-1);
   });
+  console.log(`yawn-stats K=${K}\n${stats.join('\n')}`);
+  ctx.fillStyle = '#333'; ctx.font = '11px system-ui';
+  ctx.fillText(`head pitch (rad), side view: ${stats.filter((x) => x.includes('new')).map((x) => x.split(' ').slice(0, 1).concat(x.split(' ')[2]).join(' ')).join('; ')}`, 8, H - 6);
   window.__ready = true;
 </script>
 </body>
