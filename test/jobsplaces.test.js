@@ -2,7 +2,7 @@
 import './helpers/jobtools.js';
 import { describe, it, expect, vi } from 'vitest';
 import { readSource } from './helpers/readsrc.js';
-import { JOB_PLACES } from '../src/jobs/jobflag.js';
+import { JOB_PLACES, DEV_JOB_PLACES } from '../src/jobs/jobflag.js';
 import { PLACE_LOADERS, loadPlace, registerPlace, unregisterPlace, RECIPES_BY_PLACE } from '../src/jobs/places/registry.js';
 import * as core from '../src/jobs/index.js';
 import * as THREE from 'three';
@@ -29,8 +29,8 @@ describe('jobs places are lazy', () => {
     expect(readSource('src/jobs/places/registry.js')).not.toMatch(/^\s*import\s[^(]*from\s+['"]\.\/(docks|reef|woods)/m);
   });
 
-  it('every JOB_PLACES entry has a loader, and every loader a JOB_PLACES entry', () => {
-    expect(Object.keys(PLACE_LOADERS).sort()).toEqual([...JOB_PLACES].sort());
+  it('every JOB_PLACES (and dev job place) entry has a loader, and every loader a job place', () => {
+    expect(Object.keys(PLACE_LOADERS).sort()).toEqual([...JOB_PLACES, ...DEV_JOB_PLACES].sort());
   });
 
   it('the core re-exports loadPlace and registerPlace', () => {

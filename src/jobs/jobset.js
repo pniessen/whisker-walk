@@ -3,7 +3,7 @@
 // A lazy file (the jobs chunk), never in the start-up download. Pure: no THREE, no DOM, no clock, no random number.
 // Every job in a place's set is available every day, started by noticing its trouble in the world (notice.js), one at a time.
 // Story first: while a chapter waits in a place, availableJobs() is [] there and the card names the chapter.
-import { JOB_PLACES, storyDone } from './jobflag.js';
+import { isJobPlace, storyDone } from './jobflag.js';
 import { addJobWords } from './jobwordtable.js';
 import { JOB_SALT } from './pick.js';
 
@@ -36,7 +36,7 @@ export const storyWaiting = (/** @type {string} */ place, /** @type {Save} */ st
 
 /** All the jobs she may notice in a place now: the whole set, or none while a chapter waits. `can(row)` filters (a recipe's needs). */
 export function availableJobs(/** @type {string} */ place, /** @type {Record<string, { step?: number } | undefined>} */ state, /** @type {{ storyDone?: boolean, can?: (row: JobRow) => boolean }} */ ctx = {}) {
-  if (!JOB_PLACES.includes(place)) return [];
+  if (!isJobPlace(place)) return [];
   const waiting = typeof ctx.storyDone === 'boolean' ? !ctx.storyDone : storyWaiting(place, state);
   if (waiting) return [];
   return jobsFor(place).filter((r) => (ctx.can ? ctx.can(r) : true));
@@ -64,7 +64,7 @@ export function promoteJob(/** @type {readonly JobRow[]} */ rows, /** @type {Rec
  * -> { kind, key, params }. For a job: key is the stat it trains (the card line), params { name, job: the row's nameKey, id }.
  */
 export function cardLine(/** @type {string} */ place, /** @type {Save} */ state, /** @type {{ name: string, seed: number, catStats?: Record<string, number> | null, last?: string, ctx?: { storyDone?: boolean, can?: (row: JobRow) => boolean, more?: readonly JobRow[] } }} */ { name, seed, catStats = null, last, ctx = {} }) {
-  if (!JOB_PLACES.includes(place)) return { kind: 'none', key: '', params: {} };
+  if (!isJobPlace(place)) return { kind: 'none', key: '', params: {} };
   const waiting = typeof ctx.storyDone === 'boolean' ? !ctx.storyDone : storyWaiting(place, state);
   if (waiting) return { kind: 'chapter', key: place, params: {} }; // one thing, never two: no job and no errand beside a waiting chapter
   const rows = [...availableJobs(place, state, ctx), ...(ctx.more ?? [])]; // more: the walk's errands, which are not rows of the registry

@@ -15,10 +15,13 @@ export function jobsOn() {
 export function setJobsForced(/** @type {number} */ v) { forced = v === null || v === undefined ? null : !!v; }
 
 export const JOB_PLACES = ['docks', 'reef', 'woods', 'park', 'neighborhood', 'farm', 'market', 'fair', 'roofs', 'seaside', 'house', 'lighthouse', 'treehouse', 'greenhouse', 'jungle', 'crystal', 'moon', 'snowville', 'moor', 'river', 'pines', 'gorge', 'venice', 'savanna', 'granite'];
+/** Worlds behind a dev switch that have place jobs but are not job places of the save yet: the save's id fingerprint (test/saveids.test.js) reads JOB_PLACES, so a world joins that list with its save step and never before. */
+export const DEV_JOB_PLACES = ['terraces'];
+export const isJobPlace = (/** @type {unknown} */ id) => JOB_PLACES.includes(/** @type {string} */ (id)) || DEV_JOB_PLACES.includes(/** @type {string} */ (id));
 
 // Pilot rules: a pilot place, never the den, not during an unfinished guided lesson, a place with a story (STORY_DONE_STEP) only once it is told, and in a room only when every member advertises the jobs capability (roomCaps).
 export function jobsApply(/** @type {{ areaId?: string, isDen?: boolean, lesson?: unknown, roomCaps?: boolean, storyDone?: boolean, roomSeed?: number }} */ { areaId, isDen, lesson, roomCaps = false, storyDone: done = true, roomSeed } = {}) {
-  if (!jobsOn() || isDen || !done || !JOB_PLACES.includes(/** @type {string} */ (areaId))) return false;
+  if (!jobsOn() || isDen || !done || !isJobPlace(areaId)) return false;
   // (in a room the guided lesson never blocks: whether a member is mid-lesson is not the same on every device, and the job must be there for all or none)
   if (roomSeed === undefined && lesson && !(/** @type {{ finished?: boolean }} */ (lesson)).finished) return false;
   if (roomSeed !== undefined && roomCaps !== true) return false;
