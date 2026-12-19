@@ -90,7 +90,7 @@ const GLASSES = Object.freeze({
   stats: ['stealth', 'courage'],
   cast: [grandpa(), dog()], // Grandpa on the pavement and the yard's own dog, dozing, from the glimpse to the ending
   glimpse: [
-    { x: 12.5, y: 2.4, z: -17, lookX: 20.5, lookY: 0.5, lookZ: -24 },
+    { x: 10.2, y: 2.6, z: -20, lookX: 18, lookY: 0.8, lookZ: -24.5 },
     { x: 14, y: 1.8, z: -19.5, lookX: GRANDPA.x, lookY: 1.1, lookZ: GRANDPA.z },
   ],
   steps: [
@@ -109,7 +109,7 @@ const GLASSES = Object.freeze({
       beacon: { sight: 'the glasses glinting on the lawn, and a pale cone on the grass where the dog looks, his Zs rising when he sleeps', at: rest(GLASSES_AT), sound: 'snore', soundAt: rest(DOG_AT) },
       notice: { x: GLASSES_AT.x, y: 0.4, z: GLASSES_AT.z }, state: 'she is by the glasses and the dog never saw her', stamp: '🤫',
       kidSays: 'Creep to the glasses while the dog looks away.',
-      fx: ['hood-glasses', 'clearzone'],
+      fx: ['hood-glasses', 'hood-glasses-mark', 'clearzone'],
     },
     { // 3. the glasses in her mouth; out over the fence top (a hop up to the white rail) instead of back across the lawn; Grandpa waves
       kind: 'reach', where: { ...FENCE_WHERE }, retry: rest(FENCE_RETRY), holding: 'hood-glasses', itemKind: 'glasses', itemAt: rest(GLASSES_AT),
@@ -117,7 +117,7 @@ const GLASSES = Object.freeze({
       beacon: { sight: 'a sparkle on the glasses in the grass, and glowing steps up to the white fence rail, with Grandpa waving beyond it', at: rest(GLASSES_AT), stairs: [{ x: FENCE_TOP.x + 1.2, y: 0.3, z: FENCE_TOP.z }, { ...FENCE_TOP }], actor: { who: 'grandpa', act: 'look' } },
       notice: { x: FENCE_TOP.x, y: FENCE_TOP.y + 0.3, z: FENCE_TOP.z }, state: 'she is on the fence top with the glasses', stamp: '🧗',
       kidSays: 'Run along the white fence. {Act} to hop up.',
-      fx: ['stairglow', 'clearzone'],
+      fx: ['stairglow', 'hood-glasses-carry', 'clearzone'],
     },
     { // 4. down to the pavement and put them down at Grandpa's feet; he bends and puts them on
       kind: 'carry', item: 'hood-glasses', itemKind: 'glasses', itemAt: rest(GLASSES_AT), autoDrop: true, where: { ...GRANDPA_FEET },

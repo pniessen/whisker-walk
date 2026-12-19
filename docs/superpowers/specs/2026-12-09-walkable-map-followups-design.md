@@ -1,5 +1,13 @@
 # Walkable map: follow-ups (design only, 2026-12-09)
 
+> **Status (checked 2026-12-18):** every slice is built: 1 `?maplocks` (4d03aa5fc), 2 `?maplist=first` (bfcdab997), 3 the Map style
+> Settings row (af52c5fbe), 4 the a11y pass (`docs/a11y-audit.md:29-30`), 5 stale-thumbnail hashes (d630c8ece), 6 the map is on by
+> default (35707b023, owner 2026-12-10). Q2 is answered by the build; Q3 and Q4 are trials with no recorded owner verdict; Q1 is
+> still open. "What is built" below is out of date (the map is on by default, Settings has a Map style row, the editions lines
+> are at 51, 62, 63 and 65). Every switch has its editions line. Per-row evidence:
+> `docs/reviews/2026-12-18-walkable-map-followups-spec.md`.
+
+
 Design only: no code, test or save change comes with this page. It turns the research
 (`docs/research/walkable-world-map-2026-12.md`, open questions at line 115) and what is already built into a short,
 ordered list of small slices, each sized for one builder job. Weights follow `lanes.md` (1 = about half a day, 2 = a

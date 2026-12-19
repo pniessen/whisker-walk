@@ -169,7 +169,6 @@
       "triangles": 33700,
       "note": "Sunset Savanna (2026-12-17, slice 1: layout + trail). Planned for about 48,000 triangles (design 2026-12-09, section 6), with herds and story in later slices. Slice 1 measured 45 / 7 / 30,090 built (the flat ground, the hole's water and mud ring, the safari trail's 32 loop strips and spur, then 28 acacias, the kopje's rocks, den, ribbon poles and about 1,900 grass tufts in a few merged buckets), +12%: 51 / 8 / 33,700. The design's figure for the finished world (about 48,000 triangles) leaves room for the herds and story in later slices; the herds and their tests are not in this count."
     },
-
     {
       "name": "snowville",
       "meshes": 6,
@@ -192,11 +191,32 @@
       "note": "Granite Valley slice 1 (2026-12-17, the layout behind ?granite=1): measured 24 meshes (13 path segments and the trail strip, the water, the wall, the falls and mist, four merged stage buckets), 3 casters and 18,503 triangles built (wall 4,274, trees 5,154, rocks 1,600, camp 516, flora 1,040, far dome and ridges 713, water 476), +12%: 27 / 3 / 20,800. The design estimated about 39,000 triangles and 8 meshes (the paths are the generic one-mesh-a-segment ribbons the walk merges)."
     },
     {
+      "name": "bonebrook",
+      "meshes": 34,
+      "casters": 18,
+      "triangles": 35500,
+      "note": "Bonebrook Valley (2026-12-18, slice 2: the life). Measured 30 meshes, 16 casters and 31,678 triangles built (the place: ground, paths, brook, cliffs and the stage's merged buckets), +12%: 34 / 18 / 35,500. The herd (four long-necks in two InstancedMeshes) and Digby are the walk's life, built per walk and not in this count; they cost 2,204 triangles (test/bonebrook.contract.test.js keeps them under 2,500). The meadows' tree ferns moved out of the herd's way, count unchanged."
+    },
+    {
       "name": "greatwall",
       "meshes": 26,
       "casters": 25,
       "triangles": 16700,
       "note": "The Great Wall slice 1 (2026-12-18, the layout behind ?greatwall=1): measured 23 meshes (the hill, the wall's top and body as two InstancedMeshes, ten merged stage buckets, the far ridges, the far wall and six far towers as flat cut-outs), 22 casters and 14,876 triangles built, +12%: 26 / 25 / 16,700. The design estimated about 17,000 triangles (19,000 with the ruling) in about 12 meshes and 4 casters: the far cut-outs are one mesh each, and the two instanced strips count their one module geometry."
+    },
+    {
+      "name": "terraces",
+      "meshes": 23,
+      "casters": 20,
+      "triangles": 21000,
+      "note": "The Andean Terraces slice 1 (2026-12-18, the layout behind ?terraces=1): measured 20 meshes (the stone bodies, grass tops, courses, low walls, steps, planks, rocks, tufts, hills and cloud sea as merged stage buckets, three far ridges as flat cut-outs), 17 casters and 18,732 triangles built, +12%: 23 / 20 / 21,000. The design planned about 28,000 triangles for the whole first slice (31,400 ceiling) with llamas, huts and plants: this slice has none of the life yet, so the ceiling is set from what is built and is never raised. The two mist layers are pooled Points (0 triangles, 0 meshes in this count)."
+    },
+    {
+      "name": "hollow",
+      "meshes": 27,
+      "casters": 15,
+      "triangles": 32600,
+      "note": "Harvest Hollow (2026-12-18). Measured 24 / 13 / 29,095 built (the ground, paths, ring of trees, orchard, patch, scarecrow, burrow, leaf piles and litter in merged buckets), +12%. Slice 2 (life, 2026-12-18) adds nothing to the built count: its leaves, Burdock, her bubble and the squirrel are the walk's life (about 9 more draws and 2,200 triangles in a picture, not in this count)."
     }
   ]
 }

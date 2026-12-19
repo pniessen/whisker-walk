@@ -22,6 +22,7 @@ const bad = new RegExp(
     `\\bages?\\s+(?:of\\s+)?${age}\\s*(?:and|&|,)\\s*${one}`,
     `\\b(?:girl|boy|daughter|son|play-?tester)s?\\s*(?:\\(|,|\\bis\\b|\\bof\\b|\\baged\\b)?\\s*${one}`,
     `\\b(?:kids|children|players|readers)\\s+(?:are|aged)\\s+${one}`,
+    `\\b(?:players|kids|children|readers|girls|boys)\\s*\\(\\s*${age}\\s*(?:and|&|,)\\s*${one}`,
     `\\bchild of ${age} reads`,
     `\\b(?:${ordinal})[- ]grade`,
     `\\b(?:in|school) grade\\s+\\d`,
@@ -55,9 +56,10 @@ describe('no children ages in the repo', () => {
       `${a}th grade`, `${'seventh'}-${'grade'}r`, `her ${a}th ${'birth'}day`,
       `// slow enough for a ${a}\n// ${y.join(' ')} to watch`,
       `// a game for ${b}-${y[0]}-\n// ${y[1]}s`,
+      `the two players (${a} and\n${b}) as small surprises`, `the readers (${b} and ${a})`,
     ];
     expect(caught.filter((s) => hits(s).length === 0)).toEqual([]);
-    const fine = ['Ages 6 and up', 'ages 6+', 'a ramp (grade 1 in 4)', 'steepest grade 0.34', `a child of ${a} is 1.2 m`, 'at age 0', 'const BOY = PT(-7.5, 12);', 'a 100-year-old oak'];
+    const fine = ['Ages 6 and up', 'ages 6+', 'a ramp (grade 1 in 4)', 'steepest grade 0.34', `a child of ${a} is 1.2 m`, 'at age 0', 'const BOY = PT(-7.5, 12);', 'a 100-year-old oak', 'the two players (2 and 3)', 'the players (the two, and more)'];
     expect(fine.filter((s) => hits(s).length > 0)).toEqual([]);
   });
 

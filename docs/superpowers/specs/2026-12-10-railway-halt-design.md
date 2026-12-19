@@ -2,6 +2,39 @@
 
 Lane E7 (future world planning), job `world-plan-railway-halt`. Docs and a throwaway mock-up page only: nothing in `src/`, `features/` or `test/` changes. Source: the owner's brief of 2026-12-10 (a small countryside railway halt: one platform, a signal box, a level crossing, a stopped little train the cat can ride one stop, a stationmaster, luggage and a timetable board; signature verb: a train arrives on the timetable and the cat boards it). Players: two children, a young reader and a younger one; gentle, no fail screen, no way to be stuck. Tags: **[E]** read in code or a doc this session (file named), **[J]** my judgment, **(est.)** an estimate with no measurement behind it. Pictures: `tools/verify/railway-halt/{plan,platform,board,crossing,phone}.png` (gitignored by `.gitignore:76`), copied to `docs/superpowers/specs/img/railway-halt-{plan,platform,board,crossing,phone}.png`; the page is `tools/verify/railway-halt/halt-mockups.html`, drawn with `scripts/record-page.mjs`. They are flat paintings of composition and sizes, **not** the game's renderer or final art.
 
+## Status (checked 2026-12-18, docs only; nothing was built or changed in `src/`)
+
+Tags: **checked** = read or run on `origin/main` (`9b9e3097b`) today; **not checked** = not verified today.
+
+**Gate (ride kit K1): half open.**
+- `src/world/ridekit.js` now exists (242 lines, exports `createRideCamera` `:24` and `createPathRider` `:81`) with its own test `test/ridekit.test.js` (94 lines). It landed with PR #1170 (Venice, "the gondola ride", merged 2026-12-11, commit `3da1d0e6b`), not as a ride-kit PR of its own. The design PR #764 is merged. **checked**
+- But K1's row (`2026-12-09-ride-kit-design.md:155`) also says "the snow sled moved onto it". That has **not** happened: `src/world/snowvillesledlive.js` does not import the kit (it keeps its own `SEAT_FRAME`, `:25`), and the only importer of `ridekit.js` in `src` is `src/world/venicegondola.js:10`. K2 (moon sled) and K3 (skis) are not done either. **checked**
+- So the first slice is built in the sense this spec needs ("a kit exists that a new ride can use"), but not in the sense the kit design called K1. Nothing in the kit takes a timetable drive (no `timetable` or `drive` in `ridekit.js`). **checked**
+- Slices 1 and 2 of the Halt (layout, life) never needed the kit. Only slice 3 (the ride) does. **checked** (spec section 11)
+
+**Is the Halt still one of two train worlds with Tinytown?** Yes, on paper only. Neither is built: no `halt` or `tinytown` file in `src/world`, no line in `features/editions.json`, no `?halt` in `src`. Tinytown's design (`2026-12-08-tinytown-design.md`) and this one are both still designs. **checked** The world-build ladder lists both (`2026-12-09-world-build-ladder-design.md:73` Halt, `:83` Tinytown). `~/tripq/lanes.md` names only Tinytown (line 79, "[R&D] More world designs: Tinytown") and never the Halt. **checked** The Alpine Village (the cable-car "alike" worry in section 0) is also only a design (`2026-12-10-alpine-village-design.md`). **checked** Meanwhile the owner's pipeline went on to other worlds (Hollow and Lakefen exist in `src/world`). **checked**
+
+**Recommendation: build the Halt's slice 1 only when the owner starts a train world; do not wait for K2 or K3.** In order:
+1. Keep Tinytown as the train world the backlog already names. The Halt's own case (section 0: replay lowest, my guess Distinct 3, Value 3, not on the research ranking) has not improved, and nothing has asked for it. **judgment**
+2. If the owner does want it, slices 1 and 2 (about 6 days) are free to start now, behind `?halt=1`. Slice 3 can use `createPathRider` as the Venice gondola does, but the kit has no timetable drive yet, so slice 3 adds it (section 4's `drive: 'input' | 'timetable'`) or the Halt stays a "look, the train comes" station (the spec's smaller cut). **judgment**
+3. Next owner step: answer D1 (build it, or keep Tinytown as the only train world) and say whether new worlds are open at all; new worlds are "never start these (owner)" in the lane list. No job should start before that. **not checked** (I did not re-read the ops lane list today; the spec cites it second-hand)
+
+**Facts the spec cites that changed on `main`:**
+
+| The spec says | Today | |
+|---|---|---|
+| ride kit not built, "seventh copy of the glue" (section 0) | kit exists; sled not moved; the gondola uses it | checked |
+| `pathride.js:13-14,157` stops have a `dwell` | the `dwell` comment is still `:13-14`; `:157` is now the `stepPath` signature (the spec's section 0 says `:146`). Stop dwell handling sits just above it (`:144-148`) | checked |
+| `area-budgets.json:40,117`: Secret Garden 12,118 triangles, Greenhouse 57,796 | garden row still `:40` (note `:44` says 12,118, ceiling 16,000); the Greenhouse row moved to `:124` (note `:128`); its ceiling is 64,730 triangles, and 57,796 is the built figure inside the note | checked |
+| `SAVE_FORMAT` is 12 (`src/saveformat.js:10`) | 17, same line | checked |
+| `buildjson.mjs:54` area ceiling | `AREA_GZIP_CEILING_KB = 110` at `:54` | checked |
+| `regions.js:24-30` region lists | same lines; `venice` is now in `other`, `halt` is in no region | checked |
+| the Halt in the ladder, row 36, region `suburban` | unchanged | checked |
+| `seatpillion.js:8`, `snowvillesledlive.js:25`, `moor.js:186`, `clockhands.js`, the build-box `lanes.md` | `snowvillesledlive.js:25` still holds `SEAT_FRAME`; `src/seatpillion.js` is not at that path; the others were not re-read | partly checked |
+| `world-plan-canal-lock` has no design | Venice has since been built (a canal city); the branch was not re-checked | not checked |
+
+Nothing here changes the design itself, its estimates, or the questions in section 13.
+
 ## 0. Should we build it? Verdict: **build with changes** (small, late, behind the ride kit)
 
 **Yes, as a small world after the ride kit's first slice has merged, behind `?halt=1`, with three changes to the brief:**
