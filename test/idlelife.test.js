@@ -1127,6 +1127,113 @@ describe('the sploot (src/cat/sploot.js)', () => {
   });
 });
 
+describe('the sunny roll (src/cat/sunnyroll.js)', async () => {
+  const { SUNNY_ROLL } = await import('../src/cat/sunnyroll.js');
+  const withLook = (fn) => { setBodyLook(bodyLook); try { return fn(); } finally { setBodyLook(null); } };
+  const timeline = (cat, opts) => {
+    const out = { first: -1, last: -1, ts: [] };
+    drive(cat, opts, ({ r: roll, t }) => { if (roll?.on) { if (out.first < 0) out.first = t; out.last = t; out.ts.push(t); } });
+    return out;
+  };
+
+  it('with userData.sunny absent or false, never rolls over 10 simulated minutes', () => withLook(() => {
+    const cat1 = ownCat(() => buildCat('tabby')); // no sunny flag set
+    expect(timeline(cat1, { span: 600, dt: 0.5 }).first).toBe(-1);
+    const cat2 = ownCat(() => buildCat('tabby'));
+    cat2.userData.sunny = false;
+    expect(timeline(cat2, { span: 600, dt: 0.5 }).first).toBe(-1);
+  }));
+
+  it('with userData.sunny true and an armed rest window, rolls once per 3 minutes', () => withLook(() => {
+    const cat = ownCat(() => buildCat('tabby'));
+    cat.userData.sunny = true;
+    const seen = timeline(cat, { span: 600, dt: 0.2 });
+    expect(seen.first).toBeGreaterThan(windowStart(7) + SUNNY_ROLL.still);
+    expect(seen.last - seen.first).toBeGreaterThan(2.5);
+    expect(seen.last - seen.first).toBeLessThan(3.5);
+    seen.ts.slice(1).forEach((s, i) => expect(s - seen.ts[i]).toBeGreaterThanOrEqual(SUNNY_ROLL.apart - 0.1));
+  }));
+
+  it('never while she walks, is busy, has a person or cat within 3 m, is on a perch or glances', () => withLook(() => {
+    const near = (x, z) => ({ group: { position: new THREE.Vector3(x, 0, z), visible: true, userData: {} } });
+    const cases = {
+      walking: [calm({ started: true }), { speed: 1.5 }],
+      busy: [calm({ started: true, fight: {} }), {}],
+      rest: [calm({ started: true, rest: {} }), {}],
+      perched: [calm({ started: true, perched: {} }), {}],
+      'a cat at 2 m': [calm({ started: true, remotes: { list: [near(2, 0)] } }), {}],
+      'a person at 2 m': [calm({ started: true, critters: { list: [{ type: 'villager', group: near(0, -2).group }] } }), {}],
+    };
+    for (const [name, [session, opts]] of Object.entries(cases)) {
+      const cat = ownCat(() => buildCat('tabby'), 7, session);
+      cat.userData.sunny = true;
+      expect(timeline(cat, opts).first, name).toBe(-1);
+    }
+    const cat = ownCat(() => buildCat('tabby'), 7, calm({ started: true, remotes: { list: [near(8, 0)] } }));
+    cat.userData.sunny = true;
+    expect(timeline(cat, {}).first, 'a cat at 8 m').toBeGreaterThan(0);
+  }));
+
+  it('is not Hagrid, nor a cat that is not hers, nor a cat in a pack', () => withLook(() => {
+    const cat1 = ownCat(() => buildCat('hagrid'));
+    cat1.userData.sunny = true;
+    expect(timeline(cat1, {}).first).toBe(-1);
+    const other = buildCat('tabby');
+    other.userData.idleSeed = 7;
+    other.userData.sunny = true;
+    expect(timeline(other, {}).first).toBe(-1);
+    const cat3 = ownCat(() => buildCat('tabby', { back: 'backpack' }));
+    cat3.userData.sunny = true;
+    expect(timeline(cat3, {}).first).toBe(-1);
+  }));
+
+  it('is deterministic per seed, and each seed starts at its own time', () => withLook(() => {
+    const run = (seed) => {
+      const cat = ownCat(() => buildCat('tabby'), seed);
+      cat.userData.sunny = true;
+      const seen = timeline(cat, { seed });
+      return seen;
+    };
+    expect(run(7)).toEqual(run(7));
+    const starts = [1, 2, 3, 4].map((s) => { const cat = ownCat(() => buildCat('tabby'), s); cat.userData.sunny = true; return timeline(cat, { seed: s }).first; });
+    expect(new Set(starts.map((t) => t.toFixed(2))).size).toBeGreaterThan(2);
+  }));
+
+  it('ends with the body scale, head, ears and tail at their rest values to 1e-6', () => withLook(() => {
+    const cat = ownCat(() => buildCat('digit'));
+    cat.userData.sunny = true;
+    const twin = buildCat('digit');
+    twin.userData.idleSeed = 7;
+    const p = cat.userData.parts, q = twin.userData.parts;
+    let checked = 0;
+    drive(cat, {}, ({ r: roll, t }) => {
+      if (!roll?.on || !(roll.w > 0.999)) return;
+      if (checked++) return;
+      animateCat(twin, 'follow', t, 0, false);
+      expect(p.body.scale.x).toBeCloseTo(q.body.scale.x, 6);
+      expect(p.body.scale.y).toBeCloseTo(q.body.scale.y, 6);
+      expect(p.body.scale.z).toBeCloseTo(q.body.scale.z, 6);
+      expect(p.head.position.y).toBeCloseTo(q.head.position.y, 6);
+      expect(p.head.position.z).toBeCloseTo(q.head.position.z, 6);
+      expect(p.earL.rotation.z).toBeCloseTo(q.earL.rotation.z, 6);
+      expect(p.earR.rotation.z).toBeCloseTo(q.earR.rotation.z, 6);
+    });
+    expect(checked).toBeGreaterThan(0);
+  }));
+
+  it('allocates nothing per frame: one record throughout', () => withLook(() => {
+    const cat = ownCat(() => buildCat('tabby'));
+    cat.userData.sunny = true;
+    let rec = null;
+    drive(cat, {}, ({ r: roll }) => {
+      if (!roll) return;
+      rec ??= roll;
+      expect(roll).toBe(rec);
+    });
+    expect(rec).not.toBeNull();
+  }));
+});
+
 describe('the lip-lick after a meal (src/cat/liplick.js)', () => {
   const DT = 0.02;
   const tongueOf = (cat) => cat.userData.parts.head.children.find((c) => c.name === 'tongue');

@@ -44,6 +44,8 @@ export const SALTS = Object.freeze({
   headTilt: 160,
   // peekmotion.js: the meerkat peek's event slot
   peek: 161,
+  // sunnyroll.js: the sunny roll's shared rest event
+  sunnyRoll: 162,
   // tailwrap.js: the sitting tail round the front paws
   tailWrap: 170,
   // watchtip.js: which glances swing the tail's tip, and the drift of the swing's size
