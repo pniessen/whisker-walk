@@ -5,8 +5,8 @@ import { thumbUrl } from '../src/worldwalk/thumbs.js';
 import { DEV_WORLD_IDS } from '../src/devworlds.js';
 import { placeHash, worldFiles, staleIds, readSources } from '../scripts/placehash.mjs';
 
-// Places that are no card on the map: the dev-switch worlds (src/devworlds.js, ?<id>=1: the Hollow, Lake and Fen, Aurora Ice Bay, Venice, Bonebrook; scripts/newworld.mjs adds a new one there, so it needs no card here), and the secret garden (found, never picked), the den's Upstairs (only its doors reach it), the playroom and Skyreach.
-const NO_CARD = new Set([...DEV_WORLD_IDS, 'garden', 'upstairs', 'playroom', 'skyreach']);
+// Places that are no card on the map: the dev-switch worlds (src/devworlds.js, ?<id>=1: the Hollow, Lake and Fen, Aurora Ice Bay, Venice, Bonebrook; scripts/newworld.mjs adds a new one there, so it needs no card here), and the secret garden (found, never picked), the den's Upstairs (only its doors reach it), and the playroom.
+const NO_CARD = new Set([...DEV_WORLD_IDS, 'garden', 'upstairs', 'playroom']);
 
 describe('the map card pictures', () => {
   it('every place has a baked picture, and all together they stay small', () => {
