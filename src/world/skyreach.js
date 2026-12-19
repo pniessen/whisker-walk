@@ -1,6 +1,6 @@
-// Skyreach (the glide prototype, behind ?skyreach=1 only): two cloud islands to walk, a soft sea of clouds far below, and the sky.
+// Skyreach: two cloud islands to walk, a soft sea of clouds far below, and the sky.
 // Its plan is skyreachplan.js (pure data the never-stuck sweep reads); this file draws the still scenery; what moves and what can be used is skyreachlife.js
-// (its meshes: skyreachparts.js), the glide is skyglide.js (rules) and skyglidelive.js (the walk's hook). Nothing is saved, and no catalog row, map circle or gate offers the place.
+// (its meshes: skyreachparts.js), the glide is skyglide.js (rules) and skyglidelive.js (the walk's hook). Nothing is saved.
 //
 // THE LOOK. Flat grass on each island, a short packed-earth path to the updraft pad, a pale disc for each pad, and a rim of soft cloud puffs
 // all the way round (the rim is also the collider: no edge, no drop). Under each island a pale cloud body tapers away; below everything one
