@@ -617,7 +617,7 @@
       "flag": null,
       "gate": null,
       "id": "terraces",
-      "jobs": null,
+      "jobs": "src/jobs/places/terraces.js",
       "map": null,
       "modules": [
         "src/world/terraces.js"
