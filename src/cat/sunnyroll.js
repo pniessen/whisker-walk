@@ -25,7 +25,7 @@ import { catPivot } from './model.js';
 export const SUNNY_ROLL = Object.freeze({
   still: 10, near: 3, apart: 180, // s still before it; m to a person or cat; s between two
   rest: Object.freeze({ every: 200, p: 0.6, win: 30 }), // shared rest event's slots
-  share: 2, // picks 1-2 of the rest event (sploot takes 0-1)
+  share: 0.5, // the part of the armed windows that are hers: the rest event's second coin below 0.5 (the sploot takes every armed window on its own coin)
   down: 0.80, hold: 1.5, up: 0.70, // s: tip down, hold, right up (3.0 total)
   bodyScale: [0.525, 0.525, 0.45], // half of poseRoll's [1.05, 1.05, 0.9]
   headPos: [0, -0.05, 0.02], // half of poseRoll's [0, -0.1, 0.04]
@@ -61,15 +61,23 @@ function free(cat, s) {
   return !_near;
 }
 
+/** A pack's straps would lie under the belly: true if she wears one. @param {Obj} cat */
+function wearsPack(cat) {
+  let pack = false;
+  cat.traverse((o) => { if (PACKS.has(o.userData.backItem)) pack = true; });
+  return pack;
+}
+
 /** @param {number} seed @param {number} t */
 function rollOpen(seed, t) {
   return slotEvent(seed, SALTS.rest, SUNNY_ROLL.rest.every, SUNNY_ROLL.rest.p, REST_WIN, t) >= 0 &&
-    eventValues()[0] >= SUNNY_ROLL.share - 1 && eventValues()[0] < SUNNY_ROLL.share;
+    eventValues()[1] < SUNNY_ROLL.share;
 }
 
-/** @param {import('three').Object3D} cat @param {string} state @param {number} t @param {boolean} reducedMotion */
-export function sunnyRollMotion(cat, state, t, reducedMotion) {
+/** @param {import('three').Object3D} cat @param {string} state @param {number} t @param {number} moveSpeed @param {boolean} reducedMotion */
+export function sunnyRollMotion(cat, state, t, moveSpeed, reducedMotion) {
   const ud = cat.userData;
+  if (ud.sunnyPivot) return; // catPivot is animating her at t = 0 to measure the roll: not a frame of hers
   if (reducedMotion || ud.breed === 'hagrid' || !ud.parts?.head || !ud.parts.legs?.[0]?.userData.folds || !ud.sunny) return;
 
   const s = ud.walkOf?.();
@@ -88,7 +96,7 @@ export function sunnyRollMotion(cat, state, t, reducedMotion) {
   const dt = t - r.t;
   r.t = t;
 
-  if (!(dt >= 0 && dt <= 0.25) || state !== 'follow' || (s.speed ?? 0) > IDLE.still) {
+  if (!(dt >= 0 && dt <= 0.25) || state !== 'follow' || moveSpeed > IDLE.still || (s.speed ?? 0) > IDLE.still) {
     if (r.on) r.on = false;
     r.still = 0;
     return;
@@ -101,9 +109,13 @@ export function sunnyRollMotion(cat, state, t, reducedMotion) {
     const open = rollOpen(r.seed, t);
     if (!open) r.spent = false;
     if (!open || r.spent || !calm || r.still < SUNNY_ROLL.still || t - r.last < SUNNY_ROLL.apart) return;
+    if (wearsPack(cat)) return;
 
     r.spent = true;
-    if (!r.roll) r.roll = catPivot(cat);
+    if (!r.roll) {
+      ud.sunnyPivot = true; // the pivot's own animate calls come back here: let them pass
+      try { r.roll = catPivot(cat); } finally { ud.sunnyPivot = false; }
+    }
     r.on = true;
     r.el = 0;
     r.last = t;

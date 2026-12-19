@@ -94,6 +94,7 @@ describe('the channel salts (src/cat/salts.js)', () => {
       chatter: 240, // added with the chatter at a bird
       kitTumble: 361, // added with the kitten pounce tumble
       yawn: 350, // added with the yawn
+      sunnyRoll: 162, // added with the sunny roll (sunnyroll.js: its rest-event slot)
     });
     expect(Object.isFrozen(SALTS)).toBe(true);
   });
@@ -1267,7 +1268,20 @@ describe('the sunny roll (src/cat/sunnyroll.js)', async () => {
   const withLook = (fn) => { setBodyLook(bodyLook); try { return fn(); } finally { setBodyLook(null); } };
   const timeline = (cat, opts) => {
     const out = { first: -1, last: -1, ts: [] };
-    drive(cat, opts, ({ r: roll, t }) => { if (roll?.on) { if (out.first < 0) out.first = t; out.last = t; out.ts.push(t); } });
+    // drive() hands over the sploot's record as `r`; the sunny roll's own record is on the cat
+    drive(cat, opts, ({ cat: c, t }) => { const roll = c.userData.sunnyRoll; if (roll?.on) { if (out.first < 0) out.first = t; out.last = t; out.ts.push(t); } });
+    return out;
+  };
+  /** Each roll as { start, end }: a run of frames with the sunny roll on. */
+  const runs = (cat, opts) => {
+    const out = [];
+    let on = false;
+    drive(cat, opts, ({ cat: c, t }) => {
+      const now = !!c.userData.sunnyRoll?.on;
+      if (now && !on) out.push({ start: t, end: t });
+      if (now) out[out.length - 1].end = t;
+      on = now;
+    });
     return out;
   };
 
@@ -1282,11 +1296,14 @@ describe('the sunny roll (src/cat/sunnyroll.js)', async () => {
   it('with userData.sunny true and an armed rest window, rolls once per 3 minutes', () => withLook(() => {
     const cat = ownCat(() => buildCat('tabby'));
     cat.userData.sunny = true;
-    const seen = timeline(cat, { span: 600, dt: 0.2 });
-    expect(seen.first).toBeGreaterThan(windowStart(7) + SUNNY_ROLL.still);
-    expect(seen.last - seen.first).toBeGreaterThan(2.5);
-    expect(seen.last - seen.first).toBeLessThan(3.5);
-    seen.ts.slice(1).forEach((s, i) => expect(s - seen.ts[i]).toBeGreaterThanOrEqual(SUNNY_ROLL.apart - 0.1));
+    const rolls = runs(cat, { span: 600, dt: 0.2 }); // each roll: a run of frames with roll.on
+    expect(rolls.length).toBeGreaterThanOrEqual(2);
+    expect(rolls[0].start).toBeGreaterThan(windowStart(7) - 2 + SUNNY_ROLL.still - 0.1); // she has stood still 10 s first (drive starts 2 s before the window)
+    rolls.forEach((r) => {
+      expect(r.end - r.start).toBeGreaterThan(2.5);
+      expect(r.end - r.start).toBeLessThan(3.5);
+    });
+    rolls.slice(1).forEach((r, i) => expect(r.start - rolls[i].start).toBeGreaterThanOrEqual(SUNNY_ROLL.apart - 0.1));
   }));
 
   it('never while she walks, is busy, has a person or cat within 3 m, is on a perch or glances', () => withLook(() => {
@@ -1340,10 +1357,12 @@ describe('the sunny roll (src/cat/sunnyroll.js)', async () => {
     const twin = buildCat('digit');
     twin.userData.idleSeed = 7;
     const p = cat.userData.parts, q = twin.userData.parts;
-    let checked = 0;
-    drive(cat, {}, ({ r: roll, t }) => {
-      if (!roll?.on || !(roll.w > 0.999)) return;
-      if (checked++) return;
+    let checked = 0, wasOn = false;
+    drive(cat, { span: 600 }, ({ cat: c, t }) => {
+      const on = !!c.userData.sunnyRoll?.on;
+      const ended = wasOn && !on; // the first frame after a roll has ended
+      wasOn = on;
+      if (!ended || checked++) return;
       animateCat(twin, 'follow', t, 0, false);
       expect(p.body.scale.x).toBeCloseTo(q.body.scale.x, 6);
       expect(p.body.scale.y).toBeCloseTo(q.body.scale.y, 6);
@@ -1360,7 +1379,8 @@ describe('the sunny roll (src/cat/sunnyroll.js)', async () => {
     const cat = ownCat(() => buildCat('tabby'));
     cat.userData.sunny = true;
     let rec = null;
-    drive(cat, {}, ({ r: roll }) => {
+    drive(cat, {}, ({ cat: c }) => {
+      const roll = c.userData.sunnyRoll;
       if (!roll) return;
       rec ??= roll;
       expect(roll).toBe(rec);

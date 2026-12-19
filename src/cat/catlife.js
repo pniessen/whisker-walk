@@ -56,7 +56,7 @@ export function bodyLook(cat, state, t, moveSpeed, reducedMotion) {
   tailWrap(cat, state, t, moveSpeed, reducedMotion); // now and then the sitting tail wraps round her front paws (cat/tailwrap.js)
   tuckLook(cat, state, t, reducedMotion); // and a while later she draws her fore paws in under her chest (cat/loaftuck.js)
   sitMove(cat, state, t, moveSpeed, reducedMotion); // it draws the change between standing and sitting over the pose
-  sunnyRollMotion(cat, state, t, reducedMotion); // on a clear day, a still cat tips onto her side and half-rolls (cat/sunnyroll.js)
+  sunnyRollMotion(cat, state, t, moveSpeed, reducedMotion); // on a clear day, a still cat tips onto her side and half-rolls (cat/sunnyroll.js)
   kitTumble(cat, state, t, reducedMotion); // the kitten pounce tumble: she lands past target, tumbles, sits up pleased (cat/kittumble.js)
   sploot(cat, state, t, moveSpeed, reducedMotion); // last: a still cat now and then lies flat on her belly, hind legs stretched out behind (cat/sploot.js)
   elderWalk(cat, state, t, moveSpeed, reducedMotion);
