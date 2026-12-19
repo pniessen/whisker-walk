@@ -161,6 +161,15 @@ export const BOARD_LANDMARKS = {
     for (const dx of [-1, 1]) k.box(x - 3.6 + dx * 0.7, y, z + 2.6, 0.5, 2.4 - (dx > 0 ? 0.8 : 0), 0.5, 0xb59a6a);
     k.box(x - 3.6, y + 2.2, z + 2.6, 1.9, 0.4, 0.5, 0xb59a6a);
   },
+  greatwall(k) { // The Great Wall: a stone wall climbing a ridge, its gate arch, three beacon towers (the middle one lit) and pines on the shoulder
+    const { x, y, z } = k;
+    k.disc(x, y + 0.02, z + 0.8, 4.9, 0x8aa562, 20);
+    for (let i = 0; i < 6; i++) { k.box(x - 4.5 + i * 1.8, y + 0.9 + i * 0.35, z - 1.2, 1.9, 1.8 + i * 0.1, 1.1, i % 2 ? 0xb5a58a : 0xc2b296); k.box(x - 4.5 + i * 1.8, y + 1.9 + i * 0.4, z - 1.2, 0.5, 0.3, 1.2, 0x9c8e76); }
+    k.box(x - 4.1, y + 1.1, z - 0.5, 1.5, 1.6, 0.4, 0x6f6454);
+    for (const [i, dx] of [[0, -3.2], [1, 0], [2, 3.2]]) { k.box(x + dx, y + 1.2 + i * 0.7, z - 0.4, 1.5, 1.9, 1.5, 0xc8b89c); k.box(x + dx, y + 2.4 + i * 0.7, z - 0.4, 1.8, 0.3, 1.8, 0xa5755a); }
+    k.ball(x, y + 3.5, z - 0.4, 0.38, 0xf2a03a, 3, 5);
+    k.fir(x - 3.6, z + 2.6, 1, 0x3f6a4a); k.fir(x + 3.4, z + 2.8, 1.1, 0x2f5a46); k.fir(x + 0.4, z + 3.2, 0.9, 0x3f6a4a);
+  },
   lakefen(k) { // Lantern Lake and Fen: a dusk lake with Reed Island, a jetty and canoe, a camp tent and fire, firs and the fen's lanterns
     const { x, y, z } = k;
     k.disc(x, y + 0.02, z + 0.4, 4.8, 0x7fa56a, 20);

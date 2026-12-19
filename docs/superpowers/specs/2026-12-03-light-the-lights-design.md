@@ -2,6 +2,58 @@
 
 Status: APPROVED by the owner 2026-12-03, including its save change (§6/§10: the per-area `winter` map in `holidayFinds`), so the build may merge on green. Design, 2026-12-03, from the owner's idea: "finish X, and the xmas lights on the trees in game light up". It is time-boxed: it should be **live by 12–15 December**, and the Winter Lights window ends **6 January**. Not built.
 
+## Status (audit, 2026-12-19)
+
+An audit of this design against `main` on 2026-12-19, the season being live (`winter` is **live** in `docs/superpowers/specs/2026-12-10-holiday-calendar-design.md`; window 1 Dec to 6 Jan, `src/holidays.js:56-60`). **The "Not built." at the end of the Status line above is out of date: the core is built.** The design text below is unchanged; where it differs from the build, §10 (the owner's decision of 2026-12-03, per-place thirds, strings in all areas) is what was built, and §2, §6 and §7's first version are superseded by §9 and §10. A line per section:
+
+| § | State | Evidence |
+|---|---|---|
+| 1 Why | not code (rationale). The four pieces can now be earned through lit places (and, separately, through snow-stars). | `src/foundwear/holidayapi.js:27-41` (snow-stars), `:89-104` (lit places) |
+| 2.1 Starts dark | **built differently**: dark bulbs are dull slate glass (`DARK_BULB`), and every place with a string entry gets them (§10), not only the six. | `src/world/holidaydecor.js:101`, `:750-760` (`setLit`); `src/world/holidayspots.js:129` (`WINTER_STRINGS`, 37 area entries) |
+| 2.2 Sparks light strings in a fixed place order | **built differently**: no fixed order; a spark lights the place where it was earned, in thirds (§10). | `src/holidaylights.js:70-77` (`applySparks`); `src/game/winterlights.js:67-72` |
+| 2.3 Tree lights up, ripple, chime, no text | **built, except the chime**. Ripple from bottom to star, 2 s after arrival (`RIPPLE_DELAY = 2`), once, on the walk after the place became full; no ripple under reduced motion. No sound is played (no chime in `holidaydecor.js` or `winterlights.js`). | `src/world/holidaydecor.js:104`, `:764-790`; `src/game/winterlights.js:48-50`; `src/game/walkstartfn.js:179` |
+| 2.4 End-of-walk card line | **built differently**: the words are "✨ N more light(s) is/are lit here", not "strings of lights", and piece lines follow ("The X is yours for keeps! ✨"). | `src/clanphrases.js:507-508`; `src/game/walkbank.js:119`; `src/game/walkcards.js:139-147` |
+| 2.5 The four pieces | **built differently**: thresholds are 1, 3, 6, 10 places (§10), through `earnHolidayPiece('winter', bit)`. | `src/holidaylights.js:8`, `:40-43`; `src/foundwear/holidayapi.js:103`; `src/foundwear/holidaywear.js:29-32` |
+| 2.6 Preview-card line "The lights here are waiting to come on." | **not built** (no such phrase or reader of `session.winterLit` in `src/`; `winterLit` is stored but unused by any card). | `src/game/walkstart.js:118`, `src/game/session.js:161` |
+| 3 What counts | **built**, with §9's streams: the 13 discovery types, a first quest, the race (`race-done` or `errand-race`), a story step (step compared at walk start and end for six story places), a holiday-errand find (ornament, dreidel, gelt; not the snow-star). Each kind once a walk, at most 3, kept over a resume. | `src/holidaylights.js:11-24`; `src/game/winterlights.js:25-31`, `:55-72`; `src/game/walkevents.js:67`; `src/world/holidayfinds.js:188` |
+| 4 Fair to both holidays | **built**: menorah flames carry no tag, so they are never task-gated; the strings show whatever holiday is chosen. The trees' lights are tagged `T`. | `src/world/holidaydecor.js:439`, `:482-520` |
+| 5 Rules | **built**: window and Off check; lit state is per device; reduced motion skips the ripple; the low rung draws half the bulbs (`sparse`). "Outside the window nothing loads" is unchecked here. | `src/game/winterlights.js:35-37`; `src/world/holidayspots.js:117-118` |
+| 6 Saved state | **built differently** (§10): `{ winter<year>: { <area>: 1..3 } }`, a map, merged by the larger count per place, sanitised to known area ids (`HOLIDAY_AREAS`, the den included). No change to `supabase/` (no file there names `holidayFinds`; it stores the save as a whole). | `src/holidaylights.js:45-68`; `src/foundwear/holidaywear.js:185`, `:204`; `docs/save-format.md` (the winter map) |
+| 7 How it is built | **built differently**: `sparkKind`, `litThirds`, `placesFullyLit`, `piecesDue`, `applySparks` replace `sparkFor`, `litStrings`, `piecesFor`; the hook is the discovery bus (`markSpark`), not `log.award`. One glow mesh per place, thirds lit by vertex-colour ranges (§9 call 2). Tests: `test/holidaylights.test.js`, `test/holidaylightsdecor.test.js` (the decor lit and dark groups). | `src/holidaylights.js`, `src/game/winterlights.js`, `src/world/holidaydecor.js:608-620`, `:750-760` |
+| 8 Done looks like | **mostly met**: dark on a fresh save, 3 sparks a walk, the tree after the third spark, pieces by places lit, nothing with `?holiday=off`. Missing: the chime and the preview line. "Live by 12-15 December" is met. | as above |
+| 9 Corrections and calls | **built** (calls 1-4: 3 sparks a place, one glow mesh per place, the spark streams, the save). The per-holiday caps (3 and 18) are replaced by §10's per-place map. | `src/holidaylights.js`, `src/world/holidaydecor.js:608-620` |
+| 10 Owner's decision | **built**: strings in the places by hand in `WINTER_STRINGS` (37 entries, including the den, upstairs, playroom and several dark new worlds), per-place thirds, pieces at 1/3/6/10. Whether every one of the 22 job places plus the den has a string, and the per-place picture checks, were not re-checked in this audit. | `src/world/holidayspots.js:129-320` |
+
+### Numbers in §9 and §10 against the constants
+
+| What | Spec | Code | Same? |
+|---|---|---|---|
+| Sparks a walk (§3, §9, §10) | 3 | `SPARKS_A_WALK = 3` (`src/holidaylights.js:5`) | yes |
+| Sparks to fully light a place (§9 call 1, §10) | 3 | `SPARKS_PER_PLACE = 3` (`:6`) | yes |
+| Pieces at places lit (§10) | 1, 3, 6, 10 | `PIECE_AT = [1, 3, 6, 10]` (`:8`) | yes |
+| §9 total, 18 sparks (6 places) | 18 | superseded by §10 (22 places plus the den, no total) | n/a, §9 is replaced |
+| §2 and §6 original: 3 sparks a walk, 24 strings, count 0..24, thresholds 1/3/5/6 | as written | not built: replaced by §9 and §10 | n/a |
+| Ripple delay (§2.3, "about 2 seconds") | 2 s | `RIPPLE_DELAY = 2` | yes |
+| Save shape (§10) | `{ winter2026: { <area>: 0..3 } }` | a map of 1..3 (zero is dropped) | yes, zero is just omitted |
+
+No number differs. The one wording difference is that the save never stores 0 (a place with no thirds is simply absent).
+
+### Will the 2026 key work in 2027?
+
+Read only; nothing changed. The key is `holidayKey('winter', year)` = `winter` plus the window's start year (`src/foundwear/holidaywear.js:125`), and the year comes from `holidayYear` (`src/holidays.js:149`), which looks at the clock's year and the one before. So: 1 Dec to 31 Dec 2026 and 1 to 6 Jan 2027 all use `winter2026`; from 1 Dec 2027 the key is `winter2027`, which is empty, so every place starts dark again. `winter2026` stays in the save (the merge and the sanitiser keep any year from 2000 to 2099). The earned pieces are bits in `holidays.winter2026` and are owned for good; in 2027 `earnHolidayPiece` only reports a piece that was not already owned, so a second year earns no repeated prize line (the filter at `src/foundwear/holidayapi.js:103`). `test/holidaylights.test.js` ("a new year starts dark again") covers the key change. Not checked: that the saved `holidayFinds` record does not grow without bound across many years (each year adds one small map).
+
+### What is left
+
+1. The **chime** (§2.3) and the **preview-card line** (§2.6) are not built.
+2. The "Not built." in the Status line at the top is stale.
+3. The §10 picture check per place, and whether all 22 job places plus the den have strings.
+
+### For the owner to decide
+
+- Keep or drop the chime and the preview-card line. Both were in the approved design, and neither touches the save. The preview line names no task, so it fits the "no in-walk nagging" rule.
+- Whether the end-of-walk wording ("lights ... lit here") is the one wanted, instead of "strings of lights".
+- Nothing else is needed for the 2027 key; it works without a change.
+
 ## 1. Why
 
 - The fun review (`docs/fun-review-2026-12.md`) found few reasons to come back after the first week.
