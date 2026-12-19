@@ -311,8 +311,8 @@
       ],
       "nameKey": null,
       "region": null,
-      "storyPlace": false,
-      "storyRecord": null,
+      "storyPlace": true,
+      "storyRecord": "lakefen",
       "walksKey": "lakefen"
     },
 
