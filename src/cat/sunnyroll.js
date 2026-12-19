@@ -44,7 +44,7 @@ const PACKS = new Set(['backpack', 'jetpack', 'haybalepack', 'flowerbasket']);
 /** @param {number} x */ const smooth = (x) => x * x * (3 - 2 * x);
 
 let _cat = /** @type {Obj | null} */ (null), _near = false;
-/** @param {any} o */
+/** @param {import('./headlife.js').Seen} o */
 function seen(o) {
   const c = /** @type {Obj} */ (_cat);
   if (o === c || !o.visible || !o.position) return;
@@ -52,7 +52,7 @@ function seen(o) {
   if (d < SUNNY_ROLL.near) _near = true;
 }
 
-/** @param {Obj} cat @param {any} s */
+/** @param {Obj} cat @param {import('./headlife.js').Walk} s */
 function free(cat, s) {
   if (s.perched || busy(s) || cat.userData.headLife?.target || cat.userData.headLife?.w > 0.01) return false;
   _cat = cat; _near = false;
