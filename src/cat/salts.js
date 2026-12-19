@@ -74,6 +74,8 @@ export const SALTS = Object.freeze({
   stairHop: 360,
   // elderstretch.js: the lying stretch's event slot while napping
   elderStretch: 195,
+  // kitnap.js: the coin for the sleepy topple (kitten motion, round 7)
+  kitNap: 362,
   // jumppose.js: the look over edge's seed coin
   lookOverEdge: 341,
   // idlelife.js: the yawn's slot
