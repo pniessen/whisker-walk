@@ -12,10 +12,12 @@
 // a family can see it coming; the earned pieces, the decor and the greeting
 // use the window alone.
 
-export const HOLIDAY_IDS = Object.freeze(['winter', 'christmas', 'hanukkah']);
+export const HOLIDAY_IDS = Object.freeze(['winter', 'christmas', 'hanukkah', 'kwanzaa']);
 export const SHELF_LEAD_DAYS = 7;
 // Hanukkah is eight nights; its window is the first night's date and eight days after.
 export const HANUKKAH_NIGHTS = 8;
+// Kwanzaa is seven nights; its window is 26 December to 1 January.
+export const KWANZAA_NIGHTS = 7;
 const HANUKKAH_SPAN_DAYS = 9; // first night's date .. first night + 8 days, inclusive
 
 // The calendar date (in the family's own calendar) of the EVENING the first
@@ -59,6 +61,7 @@ function asTime(now) {
 export function holidayWindow(id, y) {
   if (id === 'winter') return { from: at(y, 12, 1), to: at(y + 1, 1, 7) };
   if (id === 'christmas') return { from: at(y, 12, 1), to: at(y, 12, 27) };
+  if (id === 'kwanzaa') return { from: at(y, 12, 26), to: at(y + 1, 1, 2) };
   if (id === 'hanukkah') {
     const row = HANUKKAH_FIRST_NIGHT[y];
     if (row) return { from: at(y, row[0], row[1]), to: at(y, row[0], row[1] + HANUKKAH_SPAN_DAYS) };
@@ -96,7 +99,7 @@ export const hanukkahInTable = (y) => Object.hasOwn(HANUKKAH_FIRST_NIGHT, y);
 const NO_OVERRIDE = Object.freeze({ holiday: null, night: null, day: null });
 
 // parseOverride('?holiday=hanukkah&night=3') -> { holiday: 'hanukkah', night: 3 }.
-// An unknown value is no override at all; a night is only kept with hanukkah, and &day is only kept with winter.
+// An unknown value is no override at all; a night is kept only with hanukkah (1-8) or kwanzaa (1-7), and &day only with winter.
 export function parseOverride(search) {
   if (typeof search !== 'string') return NO_OVERRIDE;
   let q;
@@ -104,7 +107,8 @@ export function parseOverride(search) {
   const h = q.get('holiday');
   const holiday = h === 'off' || HOLIDAY_IDS.includes(h) ? h : null;
   const n = Number(q.get('night'));
-  const night = holiday === 'hanukkah' && Number.isInteger(n) && n >= 1 && n <= HANUKKAH_NIGHTS ? n : null;
+  const night = holiday === 'hanukkah' && Number.isInteger(n) && n >= 1 && n <= HANUKKAH_NIGHTS ? n
+    : holiday === 'kwanzaa' && Number.isInteger(n) && n >= 1 && n <= KWANZAA_NIGHTS ? n : null;
   const dayVal = q.get('day');
   const day = holiday === 'winter' && (dayVal === 'eve' || dayVal === 'day') ? dayVal : null;
   return holiday ? { holiday, night, day } : NO_OVERRIDE;
@@ -116,6 +120,9 @@ export function currentOverride() {
   if (forced !== undefined) return forced;
   try { return parseOverride(globalThis.location?.search); } catch { return NO_OVERRIDE; }
 }
+
+/** @typedef {{ lead?: number, override?: typeof NO_OVERRIDE | { holiday: string | null, night: number | null } }} HolidayOpts */
+/** @typedef {{ override?: typeof NO_OVERRIDE | { holiday: string | null, night: number | null } }} NightOpts */
 
 // ---- the questions ----
 
@@ -173,6 +180,25 @@ export function nightOf(now = new Date(), { override = currentOverride() } = /**
     if (t >= w.from && t < w.to) {
       const days = Math.round((at(new Date(t).getFullYear(), new Date(t).getMonth() + 1, new Date(t).getDate()) - w.from) / DAY);
       return Math.min(HANUKKAH_NIGHTS, Math.max(1, days + 1));
+    }
+  }
+  return 0;
+}
+
+// Tonight's candle count for Kwanzaa, 1 to 7, counted by the local date for the whole day (26 December is night 1, 1 January is night 7).
+// 0 outside the window.
+export function kwanzaaNightOf(now = new Date(), { override = currentOverride() } = /** @type {NightOpts} */ ({})) {
+  if (override?.holiday === 'kwanzaa') return override.night ?? 1;
+  if (override?.holiday) return 0;
+  const t = asTime(now);
+  if (Number.isNaN(t)) return 0;
+  const y = new Date(t).getFullYear();
+  for (const year of [y - 1, y]) {
+    if (!keepable(year)) continue;
+    const w = /** @type {NonNullable<ReturnType<typeof holidayWindow>>} */ (holidayWindow('kwanzaa', year));
+    if (t >= w.from && t < w.to) {
+      const days = Math.round((at(new Date(t).getFullYear(), new Date(t).getMonth() + 1, new Date(t).getDate()) - w.from) / DAY);
+      return Math.min(KWANZAA_NIGHTS, Math.max(1, days + 1));
     }
   }
   return 0;

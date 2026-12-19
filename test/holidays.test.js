@@ -1,8 +1,8 @@
 import { describe, it, expect, afterEach, afterAll } from 'vitest';
 import {
   HOLIDAY_IDS, HANUKKAH_FIRST_NIGHT, HANUKKAH_FALLBACK, TABLE_YEARS_AHEAD, holidayWindow, holidayOn, shelfOpen, activeHolidays,
-  holidayYear, nightOf, parseOverride, setHolidayOverride, currentOverride, hanukkahInTable, hanukkahFirstNight, holidayOwnDay, OWN_DAY_FIXED, OWN_DAY_MOVING,
-  SHELF_LEAD_DAYS,
+  holidayYear, nightOf, kwanzaaNightOf, parseOverride, setHolidayOverride, currentOverride, hanukkahInTable, hanukkahFirstNight, holidayOwnDay, OWN_DAY_FIXED, OWN_DAY_MOVING,
+  SHELF_LEAD_DAYS, KWANZAA_NIGHTS,
 } from '../src/holidays.js';
 import { HOLIDAY_CATALOG } from '../src/foundwear/holidaywear.js';
 
@@ -11,6 +11,7 @@ const NONE = { holiday: null, night: null, day: null };
 const on = (id, now) => holidayOn(id, now, { override: NONE });
 const shelf = (id, now) => shelfOpen(id, now, { override: NONE });
 const night = (now) => nightOf(now, { override: NONE });
+const kwanzaanight = (now) => kwanzaaNightOf(now, { override: NONE });
 
 afterEach(() => setHolidayOverride(null));
 
@@ -48,6 +49,18 @@ describe('holidays: the windows', () => {
     expect(shelf('christmas', d(2026, 11, 24, 0))).toBe(true);
     expect(shelf('christmas', d(2026, 11, 23, 23))).toBe(false);
     expect(shelf('winter', d(2026, 7, 4))).toBe(false);
+  });
+  it('Kwanzaa is 26 Dec to 1 Jan, edges included', () => {
+    expect(on('kwanzaa', d(2026, 12, 25, 23))).toBe(false);
+    expect(on('kwanzaa', d(2026, 12, 26, 0))).toBe(true);
+    expect(on('kwanzaa', d(2027, 1, 1, 23))).toBe(true);
+    expect(on('kwanzaa', d(2027, 1, 2, 0))).toBe(false);
+  });
+  it('Kwanzaa 2027 crosses New Year, found from either side of 1 Jan', () => {
+    expect(on('kwanzaa', d(2027, 12, 31))).toBe(true);
+    expect(on('kwanzaa', d(2028, 1, 1, 23))).toBe(true);
+    expect(on('kwanzaa', d(2028, 1, 2, 0))).toBe(false);
+    expect(holidayYear('kwanzaa', d(2028, 1, 1), { override: NONE })).toBe(2027);
   });
   it('days overlap: 5 Dec 2026 has all three on', () => {
     expect(activeHolidays(d(2026, 12, 5), { override: NONE })).toEqual(['winter', 'christmas', 'hanukkah']);
@@ -91,6 +104,24 @@ describe('holidays: tonight\'s candle (nightOf)', () => {
   it('is 0 in the middle of summer', () => { expect(night(d(2026, 7, 4))).toBe(0); });
 });
 
+describe('holidays: Kwanzaa nights (kwanzaaNightOf)', () => {
+  it('counts by the local date for the whole day: 1 on 26 Dec 2026, 7 on 1 Jan', () => {
+    expect(kwanzaanight(d(2026, 12, 25, 23))).toBe(0);
+    expect(kwanzaanight(d(2026, 12, 26, 0))).toBe(1);
+    expect(kwanzaanight(d(2026, 12, 26, 23))).toBe(1);
+    expect(kwanzaanight(d(2026, 12, 29, 13))).toBe(4);
+    expect(kwanzaanight(d(2027, 1, 1, 0))).toBe(7);
+    expect(kwanzaanight(d(2027, 1, 1, 23))).toBe(7);
+    expect(kwanzaanight(d(2027, 1, 2, 0))).toBe(0);
+  });
+  it('2027 counts across 1 Jan 2028: night 7 on 31 Dec 2027 and 1 Jan 2028', () => {
+    expect(kwanzaanight(d(2027, 12, 26))).toBe(1);
+    expect(kwanzaanight(d(2027, 12, 31))).toBe(6);
+    expect(kwanzaanight(d(2028, 1, 1))).toBe(7);
+  });
+  it('is 0 in the middle of summer', () => { expect(kwanzaanight(d(2026, 7, 4))).toBe(0); });
+});
+
 describe('holidays: the table', () => {
   it('has every year from this clock\'s year to at least +8 (refresh it in an ordinary release)', () => {
     const y = new Date().getFullYear();
@@ -127,10 +158,12 @@ describe('holidays: the table', () => {
 describe('holidays: the override', () => {
   it('parses ?holiday= and &night=, drops anything else', () => {
     expect(parseOverride('?holiday=hanukkah&night=3')).toEqual({ holiday: 'hanukkah', night: 3, day: null });
+    expect(parseOverride('?holiday=kwanzaa&night=4')).toEqual({ holiday: 'kwanzaa', night: 4, day: null });
     expect(parseOverride('?holiday=winter')).toEqual({ holiday: 'winter', night: null, day: null });
     expect(parseOverride('?holiday=off')).toEqual({ holiday: 'off', night: null, day: null });
     expect(parseOverride('?holiday=christmas&night=3')).toEqual({ holiday: 'christmas', night: null, day: null });
     expect(parseOverride('?holiday=hanukkah&night=9')).toEqual({ holiday: 'hanukkah', night: null, day: null });
+    expect(parseOverride('?holiday=kwanzaa&night=8')).toEqual({ holiday: 'kwanzaa', night: null, day: null });
     expect(parseOverride('?holiday=easter')).toEqual(NONE);
     expect(parseOverride('?night=3')).toEqual(NONE);
     expect(parseOverride(undefined)).toEqual(NONE);
@@ -144,6 +177,8 @@ describe('holidays: the override', () => {
     expect(shelfOpen('christmas', d(2026, 12, 5), { override: { holiday: 'off', night: null } })).toBe(false);
     expect(nightOf(summer, { override: { holiday: 'hanukkah', night: 3 } })).toBe(3);
     expect(nightOf(summer, { override: { holiday: 'winter', night: null } })).toBe(0);
+    expect(kwanzaaNightOf(summer, { override: { holiday: 'kwanzaa', night: 5 } })).toBe(5);
+    expect(kwanzaaNightOf(summer, { override: { holiday: 'winter', night: null } })).toBe(0);
   });
   it('setHolidayOverride is what the clock-free callers read', () => {
     expect(currentOverride()).toEqual(NONE);
@@ -152,7 +187,7 @@ describe('holidays: the override', () => {
     setHolidayOverride(null);
     expect(holidayOn('christmas', d(2026, 7, 4))).toBe(false);
   });
-  it('ids', () => { expect(HOLIDAY_IDS).toEqual(['winter', 'christmas', 'hanukkah']); });
+  it('ids', () => { expect(HOLIDAY_IDS).toEqual(['winter', 'christmas', 'hanukkah', 'kwanzaa']); });
 });
 
 describe('holidays: the own day (C0, spec 2026-12-10 D1)', () => {
@@ -164,7 +199,7 @@ describe('holidays: the own day (C0, spec 2026-12-10 D1)', () => {
     expect(Object.fromEntries(Object.entries(OWN_DAY_FIXED).map(([k, v]) => [k, [...v]]))).toEqual({
       christmas: [12, 25], valentine: [2, 14], spring: [3, 20], summer: [6, 21], catday: [8, 8], harvest: [9, 22], masquerade: [10, 31], kwanzaa: [12, 26],
     });
-    for (const id of Object.keys(OWN_DAY_FIXED)) if (id !== 'christmas') { expect(HOLIDAY_IDS).not.toContain(id); expect(holidayWindow(id, 2027)).toBe(null); expect(holidayOn(id, d(2027, 2, 14), { override: NONE })).toBe(false); }
+    for (const id of Object.keys(OWN_DAY_FIXED)) if (id !== 'christmas' && id !== 'kwanzaa') { expect(HOLIDAY_IDS).not.toContain(id); expect(holidayWindow(id, 2027)).toBe(null); expect(holidayOn(id, d(2027, 2, 14), { override: NONE })).toBe(false); }
   });
   it('an unknown or inherited name has no own day', () => { for (const id of ['nonsense', 'toString', '__proto__', undefined]) expect(holidayOwnDay(id, 2027)).toBe(null); });
 });
@@ -269,8 +304,9 @@ const EDGES = [
   [12, 4, ['winter', 'christmas', 'hanukkah'], 1],
   [12, 12, ['winter', 'christmas', 'hanukkah'], 8],
   [12, 13, ['winter', 'christmas'], 0],
-  [12, 26, ['winter', 'christmas'], 0],
-  [12, 27, ['winter'], 0],
+  [12, 25, ['winter', 'christmas'], 0],
+  [12, 26, ['winter', 'christmas', 'kwanzaa'], 0],
+  [12, 27, ['winter', 'kwanzaa'], 0],
 ];
 
 for (const tz of ['America/New_York', 'Europe/London', 'Pacific/Auckland']) {
