@@ -50,6 +50,9 @@ const { loadJungleStages } = await import('../src/world/junglestages.js');
 await loadJungleStages(); // stage b's drawing (the banana plant, the low branch, the canopy walk, the sloth's tree, the orchid, the supper's lanterns) is part of the Jungle's build from milestone J5
 const { build: buildJungle } = await import('../src/world/jungle.js');
 const { build: buildSavanna } = await import('../src/world/savanna.js'); // Sunset Savanna slice 1 (?savanna=1): no stage drawing yet
+const { loadBonebrookStages } = await import('../src/world/bonebrookstages.js');
+await loadBonebrookStages(); // Bonebrook Valley's stage b (the bones, tent, ribs, nest and ferns) is part of its build; its life (herd and Digby) is built per walk and is not in this count
+const { build: buildBonebrook } = await import('../src/world/bonebrook.js');
 const { loadHollowStages } = await import('../src/world/hollowstages.js');
 await loadHollowStages(); // the orchard, patch, scarecrow, burrow and leaf piles (stage b) are part of the Hollow's build
 const { build: buildHollow } = await import('../src/world/hollow.js');
@@ -461,6 +464,7 @@ const AREA_BUILDERS = {
   hollow: buildHollow,
   granite: buildGranite,
   greatwall: buildGreatwall,
+  bonebrook: buildBonebrook,
   terraces: buildTerraces,
 };
 const AREAS = JSON.parse(readFileSync(new URL('./fixtures/area-budgets.json', import.meta.url), 'utf8')).areas

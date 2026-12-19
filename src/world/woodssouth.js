@@ -12,7 +12,7 @@ import { cutTiles, tileSeed, TILE_SIZE } from './strips.js';
 import { woodsFloorTint, forestFloorMesh } from './forestfloor.js';
 import { streamSmall } from './streamcore.js';
 import { phrase } from '../clanphrases.js';
-
+import { addStumpBeauty } from './woodssouthbeauty.js';
 // =============================================================================
 // The Woods' south strip (bigger areas, step 3).
 //
@@ -601,7 +601,7 @@ function hollowGeometry() {
   }
   for (let k = 0; k < 9; k++) tri(kc, knot[k], knot[(k + 1) % 9], () => KNOT);
   parts.push(tris.geometry());
-
+  parts.push(...addStumpBeauty(S, KNUCKLE, radius, tri, MOSS, BARK, BARK_PALE, lin, lerp3, scale3, b.hash01));
   // the roots: four short ones splayed round the foot, and the great one east
   // into the hollow, ending in the knuckle
   const up = new THREE.Vector3(0, 1, 0);

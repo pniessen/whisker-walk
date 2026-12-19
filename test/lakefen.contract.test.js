@@ -148,9 +148,9 @@ describe('Lake and Fen at Dusk: the seams', () => {
       expect(search('?lakefen=0')).toBeNull();
     } finally { delete (/** @type {any} */ (globalThis)).location; }
   });
-  it('has no save key, no catalog row, no story record (the manifest row says so)', () => {
+  it('has no save key of its own and no catalog row; its story (slice 3) is the reserved record, walk-scoped (the manifest row says so)', () => {
     const row = JSON.parse(readFileSync(new URL('../features/worlds.json', import.meta.url), 'utf8')).worlds.find((/** @type {{ id: string }} */ r) => r.id === 'lakefen');
-    expect(row).toMatchObject({ budget: 'staged', gate: null, flag: null, storyPlace: false, storyRecord: null, walksKey: 'lakefen', map: null });
+    expect(row).toMatchObject({ budget: 'staged', gate: null, flag: null, storyPlace: true, storyRecord: 'lakefen', walksKey: 'lakefen', map: null });
   });
 });
 
@@ -260,5 +260,274 @@ describe('Lake and Fen at Dusk: the life (slice 2)', () => {
     expect(mine.children.length).toBeLessThan(30);
     life.dispose();
     expect(scene.children.includes(mine)).toBe(false);
+  });
+});
+
+// ---- slice 3: the story (Glim's Light, stages 1 and 2: the dark lantern and the lily steps) -------------------------------------------------------
+const { setLakefen } = await import('../src/lakefenflag.js');
+const { storyRow } = await import('../src/placestory/hook.js');
+const { cardsNow, placeStoryCard } = await import('../src/placestory/cards.js');
+const { phrase } = await import('../src/clanphrases.js');
+const { LAKEFEN_LINES } = await import('../src/placestory/lakefen/words.js');
+const { withOffWords, withPublicWords, bannedIn } = await import('./helpers/offwords.js');
+const { start: startStory } = await import('../src/placestory/lakefen/index.js');
+const SP = await import('../src/placestory/lakefen/spots.js');
+const SR = await import('../src/placestory/lakefen/rules.js');
+const { lakefenCue } = await import('../src/placestory/lakefen/cue.js');
+const { STORY_PLACE_IDS } = await import('../src/placestory/save.js');
+
+/** A stand-in for the story host: records every way a story could write the save (there must be none), every line it says and the sparks lying about. */
+function fakeStoryHost({ reducedMotion = true } = {}) {
+  const scene = new THREE.Scene();
+  const cat = new THREE.Object3D();
+  const writes = [], said = [], bursts = [], items = new Map();
+  let held = null;
+  const never = (name) => (...args) => { writes.push([name, ...args]); return false; };
+  const host = {
+    place: 'lakefen', resumed: false, marks: false, reducedMotion, scene, cat, rng: () => 0.5,
+    session: { fx: { burst: (p, c, n) => bursts.push([p, c, n]) } },
+    walk: { player: { halt() {} }, audio: { trill() {}, findChime() {} } },
+    ground: { y: () => 0 },
+    record: () => ({ step: 0, done: 0, flags: 0, keeps: 0, best: [0, 0, 0, 0], time: [0, 0, 0, 0], slot: [0, 0, 0, 0, 0, 0, 0, 0] }),
+    add: (o) => { scene.add(o); return o; },
+    say: (t) => { said.push(t); },
+    addItem: (it) => { items.set(it.id, it); return true; },
+    holding: () => held,
+    removeItem: (id) => { items.delete(id); if (held === id) held = null; },
+    advance: never('advance'), finish: never('finish'), part: never('part'), rank: never('rank'), setFlags: never('setFlags'), keep: never('keep'), best: never('best'), time: never('time'), setSlot: never('setSlot'),
+  };
+  /** the walk's own pick-up: a spark within reach goes into her mouth */
+  const take = (id) => { const it = items.get(id); if (it && Math.hypot(it.x - cat.position.x, it.z - cat.position.z) <= 1.4 && held === null) { held = id; return true; } return false; };
+  return { host, scene, cat, writes, said, bursts, items, take, held: () => held };
+}
+const GLIM_PHRASES = Object.keys(LAKEFEN_LINES);
+let clock = 0;
+const tick = (story, rig, secs = 0.1) => { for (let i = 0; i < Math.round(secs * 10); i++) story.update(0.1, (clock += 0.1), rig.cat.position); };
+const goTo = (rig, p) => rig.cat.position.set(p.x, 0, p.z);
+/** Brings the first spark to the big lantern (stage 1). */
+function lightBig(story, rig) {
+  goTo(rig, P.LAKEFEN_SPAWN);
+  story.meow(); tick(story, rig, SR.ANSWER_S + 1);
+  goTo(rig, SP.REED_SPARK); rig.take('spark'); tick(story, rig);
+  goTo(rig, { x: SP.LANTERN.x, z: SP.LANTERN.z + 2 }); story.prompt(rig.cat.position); story.interact(); tick(story, rig);
+}
+/** Plays stage 1 and 2 as a player would; returns the beats seen, in order. */
+function playAll(story, rig) {
+  const beats = [story.beat];
+  const note = () => { if (beats[beats.length - 1] !== story.beat) beats.push(story.beat); };
+  goTo(rig, P.LAKEFEN_SPAWN);
+  story.meow(); note();
+  tick(story, rig, SR.ANSWER_S + 1); note();
+  goTo(rig, SP.REED_SPARK); expect(rig.take('spark')).toBe(true); tick(story, rig);
+  goTo(rig, { x: SP.LANTERN.x, z: SP.LANTERN.z + 2 });
+  expect(story.prompt(rig.cat.position)).toMatch(/^E — /);
+  story.interact(); tick(story, rig); note();
+  for (let k = 0; k < 3; k++) {
+    goTo(rig, SP.PAD_RING[SP.SPARK_PADS[k]]); expect(rig.take(`spark${k}`), `spark ${k}`).toBe(true); tick(story, rig);
+    goTo(rig, { x: SP.SMALL_LANTERNS[k].x, z: SP.SMALL_LANTERNS[k].z + 1 });
+    expect(story.prompt(rig.cat.position), `lantern ${k}`).toMatch(/^E — /);
+    story.interact(); tick(story, rig); note();
+  }
+  return beats;
+}
+
+describe('Lake and Fen at Dusk: the story (Glim\'s Light, stages 1 and 2)', () => {
+  it('is behind ?lakefen=1 and needs no new saved key: the id is already a reserved story record, and the story writes nothing', () => {
+    setLakefen(false);
+    expect(storyRow('lakefen')).toBeNull();
+    expect(Object.keys(cardsNow())).not.toContain('lakefen');
+    setLakefen(true);
+    try {
+      expect(storyRow('lakefen')).toBeTruthy();
+      expect(Object.keys(cardsNow())).toContain('lakefen');
+    } finally { setLakefen(null); }
+    expect(STORY_PLACE_IDS).toContain('lakefen');
+    const src = ['index', 'scene', 'rules', 'cue'].map((f) => readSource(`../src/placestory/lakefen/${f}.js`)).join('\n');
+    expect(src).not.toMatch(/host\.(advance|finish|part|rank|setFlags|keep|best|time|setSlot)\b|savePlaceStory|writePlaceStory/);
+    expect(src).not.toMatch(/Math\.random|Date\.now|performance\.now/);
+  });
+
+  it('says its lines in plain words that are the same in both word sets, with nothing from the series, in the card too (banned words absent, parity)', () => {
+    expect(GLIM_PHRASES.length).toBeGreaterThanOrEqual(10);
+    const family = GLIM_PHRASES.map((id) => phrase(id));
+    expect(withOffWords(() => GLIM_PHRASES.map((id) => phrase(id)))).toEqual(family);
+    expect(withPublicWords(() => GLIM_PHRASES.map((id) => phrase(id)))).toEqual(family);
+    setLakefen(true);
+    let card;
+    try { card = placeStoryCard('lakefen', { placeStories: {} }, true); } finally { setLakefen(null); }
+    expect(card.title).toBe('Glim’s Light');
+    expect(card.lines.length).toBeGreaterThanOrEqual(1); expect(card.lines.length).toBeLessThanOrEqual(4);
+    for (const text of [...family, card.title, ...card.lines]) expect(bannedIn(text), text).toBeNull();
+    for (const text of withOffWords(() => GLIM_PHRASES.map((id) => phrase(id)))) expect(bannedIn(text), text).toBeNull();
+    for (const [id, text] of Object.entries(LAKEFEN_LINES)) expect(text, id).toMatch(/^[A-Z]/);
+    for (const text of family) expect(text.toLowerCase()).not.toMatch(/scary|afraid|scared|danger|hurt|monster|chase/);
+  });
+
+  it('puts every spot on open ground: the answering spark, the reed spark and the lanterns are dry and clear; the ring of pads sits inside the east pool, away from trunks', () => {
+    const cs = P.lakefenColliders();
+    expect(inside(SP.FAR_SPARK.x, SP.FAR_SPARK.z, 1)).toBe(true); // (it flies over the reeds and a pool: nothing stands there)
+    for (const s of [SP.REED_SPARK, SP.LANTERN, ...SP.SMALL_LANTERNS]) {
+      expect(inside(s.x, s.z, 1), `${s.x},${s.z}`).toBe(true);
+      expect(inWater(P.lakefenWaters(), s.x, s.z), `${s.x},${s.z} dry`).toBe(false);
+    }
+    for (const s of [SP.REED_SPARK]) for (const c of cs) expect(Math.hypot(s.x - c.x, s.z - c.z), `${s.x},${s.z} vs a collider`).toBeGreaterThan(c.r + 0.5);
+    expect(SP.PAD_RING).toHaveLength(7);
+    for (const p of SP.PAD_RING) {
+      expect(Math.hypot(p.x - SP.POOL.x, p.z - SP.POOL.z) + SP.PAD_R, `pad ${p.x},${p.z} in the pool`).toBeLessThan(SP.POOL.r);
+      for (const c of cs) expect(Math.hypot(p.x - c.x, p.z - c.z)).toBeGreaterThan(c.r + SP.PAD_R);
+    }
+    for (const a of SP.SPARK_PADS) for (const b of SP.SPARK_PADS) if (a < b) expect(Math.hypot(SP.PAD_RING[a].x - SP.PAD_RING[b].x, SP.PAD_RING[a].z - SP.PAD_RING[b].z), 'sparks apart').toBeGreaterThan(2.5);
+    for (let i = 0; i < 7; i++) { const a = SP.PAD_RING[i], b = SP.PAD_RING[(i + 1) % 7]; expect(Math.hypot(a.x - b.x, a.z - b.z)).toBeLessThan(SR.HOP_MAX); } // (neighbouring pads are a hop apart)
+    expect(SP.SMALL_LANTERNS.map((l) => l.z)).toEqual([...SP.SMALL_LANTERNS.map((l) => l.z)].sort((a, b) => b - a)); // lit from the shore end toward the big one
+    expect(SP.STRETCHES).toHaveLength(4);
+  });
+
+  it('can be played from the start to the end: every beat is reachable in order, the sparks and lanterns work, nothing is saved, and the group goes away on dispose', () => {
+    const rig = fakeStoryHost();
+    const story = startStory(rig.host);
+    expect(story.beat).toBe(SR.BEAT.CALL);
+    expect(rig.said).toHaveLength(1); // the first line only: nothing about what is to come
+    const beats = playAll(story, rig);
+    expect(beats).toEqual([SR.BEAT.CALL, SR.BEAT.ANSWER, SR.BEAT.FETCH, SR.BEAT.PADS, SR.BEAT.REST]);
+    expect(story.lit).toBe(3);
+    expect(rig.items.size).toBe(0); // every spark was set in a lantern
+    expect(rig.writes).toEqual([]);
+    expect(rig.scene.getObjectByName('lakefen-story')).toBeTruthy();
+    story.dispose();
+    expect(rig.writes).toEqual([]);
+  });
+
+  it('answers a meow once with a spark from far off, which settles on a reed and winks on and off on the way (reduced motion: it stays lit)', () => {
+    expect(SR.beatAfter(SR.BEAT.CALL, 'meow')).toBe(SR.BEAT.ANSWER);
+    expect(SR.beatAfter(SR.BEAT.FETCH, 'meow')).toBe(SR.BEAT.FETCH);
+    expect(SR.answerAt(0)).toMatchObject({ x: SP.FAR_SPARK.x, z: SP.FAR_SPARK.z });
+    expect(SR.answerAt(1)).toMatchObject({ x: SP.REED_SPARK.x, z: SP.REED_SPARK.z, on: true });
+    const ons = new Set(Array.from({ length: 40 }, (_, i) => SR.answerAt(i / 120).on));
+    expect(ons).toEqual(new Set([true, false]));
+    for (let i = 0; i <= 40; i++) expect(SR.answerAt(i / 40, true).on).toBe(true);
+    const rig = fakeStoryHost();
+    const story = startStory(rig.host);
+    goTo(rig, P.LAKEFEN_SPAWN);
+    tick(story, rig, 5);
+    expect(story.beat).toBe(SR.BEAT.CALL); // (it waits: no meow, no spark)
+    story.meow(); story.meow();
+    expect(story.beat).toBe(SR.BEAT.ANSWER);
+    expect(rig.said).toHaveLength(2);
+    expect(rig.items.size).toBe(0); // (the spark has not landed yet)
+    tick(story, rig, SR.ANSWER_S + 0.5);
+    expect(story.beat).toBe(SR.BEAT.FETCH);
+    expect([...rig.items.keys()]).toEqual(['spark']);
+    story.dispose();
+  });
+
+  it('lights the lanterns in order, and each lights the stretch of boardwalk beyond it (the path never goes under its glow floor)', () => {
+    expect(SR.GLOW.floor).toBeGreaterThan(0.1);
+    for (let lit = 0; lit <= 3; lit++) for (let i = 0; i < 4; i++) for (const big of [false, true]) expect(SR.glowOf(i, lit, big)).toBeGreaterThanOrEqual(SR.GLOW.floor);
+    expect([0, 1, 2, 3].map((i) => SR.glowOf(i, 0, true))).toEqual([SR.GLOW.lit, SR.GLOW.floor, SR.GLOW.floor, SR.GLOW.floor]);
+    expect([0, 1, 2, 3].map((i) => SR.glowOf(i, 2, true))).toEqual([SR.GLOW.lit, SR.GLOW.lit, SR.GLOW.lit, SR.GLOW.floor]);
+    const rig = fakeStoryHost();
+    const story = startStory(rig.host);
+    const level = () => story.scene.glowTarget.slice();
+    expect(level()).toEqual([SR.GLOW.floor, SR.GLOW.floor, SR.GLOW.floor, SR.GLOW.floor]);
+    lightBig(story, rig);
+    expect(story.scene.lampLit(0)).toBe(true);
+    expect(level()).toEqual([SR.GLOW.lit, SR.GLOW.floor, SR.GLOW.floor, SR.GLOW.floor]);
+    // a spark cannot go to the third lantern before the first: the prompt is only at the next one in order
+    goTo(rig, SP.PAD_RING[SP.SPARK_PADS[0]]); rig.take('spark0'); tick(story, rig);
+    goTo(rig, SP.SMALL_LANTERNS[2]); expect(story.prompt(rig.cat.position)).toBeNull();
+    goTo(rig, SP.SMALL_LANTERNS[1]); expect(story.prompt(rig.cat.position)).toBeNull();
+    goTo(rig, SP.SMALL_LANTERNS[0]); expect(story.prompt(rig.cat.position)).toMatch(/^E — /);
+    story.interact(); tick(story, rig, 4);
+    expect(story.lit).toBe(1);
+    expect(level()).toEqual([SR.GLOW.lit, SR.GLOW.lit, SR.GLOW.floor, SR.GLOW.floor]);
+    expect(story.scene.glowNow()[1]).toBeGreaterThan(SR.GLOW.floor + 0.2); // (reduced motion: the stretch is lit at once)
+    expect(lakefenCue({ beat: SR.BEAT.PADS, held: false, lit: 1, left: [3, 5] }).goal).toEqual({ x: SP.PAD_RING[3].x, z: SP.PAD_RING[3].z });
+    expect(lakefenCue({ beat: SR.BEAT.PADS, held: true, lit: 1, left: [3, 5] }).goal).toEqual({ x: SP.SMALL_LANTERNS[1].x, z: SP.SMALL_LANTERNS[1].z });
+    story.dispose();
+  });
+
+  it('never costs anything for a missed lily pad: wading, jumping from the shore or a splash leaves the spark in her mouth and every beat where it was', () => {
+    const rig = fakeStoryHost({ reducedMotion: false });
+    const story = startStory(rig.host);
+    lightBig(story, rig);
+    goTo(rig, SP.PAD_RING[SP.SPARK_PADS[0]]); rig.take('spark0'); tick(story, rig);
+    const before = { beat: story.beat, lit: story.lit, held: rig.held(), items: rig.items.size };
+    for (let a = 0; a < 6.3; a += 0.3) { rig.cat.position.set(SP.POOL.x + Math.cos(a) * 1.2, 0, SP.POOL.z + Math.sin(a) * 1.2); tick(story, rig, 0.3); } // wade right through the middle of the ring and out again
+    expect({ beat: story.beat, lit: story.lit, held: rig.held(), items: rig.items.size }).toEqual(before);
+    goTo(rig, { x: SP.POOL.x, z: SP.POOL.z + 12 }); // a jump far from every pad is the ordinary jump (the story does not take it)
+    expect(story.jump()).toBe(false);
+    expect(story.noClimb()).toBe(false);
+    expect(SR.pickHop({ x: SP.POOL.x + 40, z: SP.POOL.z }, 0)).toBeNull();
+    expect(story.leaping).toBe(false);
+    expect(rig.writes).toEqual([]);
+    expect(rig.said.length).toBeLessThan(8); // (nothing scolds her)
+    story.dispose();
+  });
+
+  it('bounces on the pads: a jump near the ring leaps to the pad she faces, lands with a splash and one soft bounce, and ends on the water\'s level (reduced motion: a quick slide, no arc)', () => {
+    for (const reduced of [false, true]) {
+      const rig = fakeStoryHost({ reducedMotion: reduced });
+      const story = startStory(rig.host);
+      lightBig(story, rig);
+      expect(story.beat).toBe(SR.BEAT.PADS);
+      const from = SP.PAD_RING[3], to = SP.PAD_RING[4];
+      goTo(rig, from);
+      rig.cat.rotation.y = Math.atan2(to.x - from.x, to.z - from.z) + Math.PI; // (the cat's nose is her -z)
+      expect(SR.pickHop(rig.cat.position, rig.cat.rotation.y)).toBe(4);
+      const burstsBefore = rig.bursts.length;
+      expect(story.jump()).toBe(true);
+      expect(story.leaping).toBe(true);
+      expect(story.jump()).toBe(true); // (a press in mid-air is swallowed, not a second jump)
+      let top = 0;
+      for (let i = 0; i < 40; i++) { tick(story, rig, 0.1); top = Math.max(top, rig.cat.position.y); }
+      expect(story.leaping).toBe(false);
+      expect(rig.cat.position.x).toBeCloseTo(to.x, 5); expect(rig.cat.position.z).toBeCloseTo(to.z, 5);
+      expect(rig.cat.position.y).toBe(0);
+      expect(top).toBeLessThan(1); // (a small hop, never a fall or a high jump)
+      if (reduced) expect(top).toBe(0); else expect(top).toBeGreaterThan(0.05);
+      expect(rig.bursts.length).toBeGreaterThan(burstsBefore); // (the splash)
+      story.dispose();
+    }
+  });
+
+  it('cannot stall: after 90 s with no progress it helps (a line and a warm column over what is wanted), at every beat, and a first call is answered for her', () => {
+    expect(SR.NUDGE_S).toBe(90);
+    expect(SR.nudgeDue(89.9)).toBe(false);
+    expect(SR.nudgeDue(90)).toBe(true);
+    const rig = fakeStoryHost();
+    const story = startStory(rig.host);
+    goTo(rig, P.LAKEFEN_SPAWN);
+    tick(story, rig, 89);
+    expect(story.beat).toBe(SR.BEAT.CALL); expect(rig.said).toHaveLength(1);
+    tick(story, rig, 2);
+    expect(rig.said.length).toBeGreaterThanOrEqual(2); // the hint, then the answer: she never has to know to meow
+    tick(story, rig, SR.ANSWER_S + 0.5);
+    expect(story.beat).toBe(SR.BEAT.FETCH);
+    expect(story.scene.beaconShown()).toBe(false);
+    const said = rig.said.length;
+    tick(story, rig, 91);
+    expect(rig.said.length).toBe(said + 1);
+    expect(story.scene.beaconShown()).toBe(true); // (a warm column over the spark on its reed)
+    goTo(rig, SP.REED_SPARK); rig.take('spark'); tick(story, rig);
+    expect(story.scene.beaconShown()).toBe(false); // (picking it up is progress: the column goes)
+    tick(story, rig, 91);
+    expect(story.scene.beaconShown()).toBe(true); // (now over the big lantern)
+    story.dispose();
+  });
+
+  it('ends this slice cleanly after the third lantern: a last line, nothing left lying about, no more nudges, and no error however long she stays', () => {
+    const rig = fakeStoryHost();
+    const story = startStory(rig.host);
+    playAll(story, rig);
+    expect(story.beat).toBe(SR.BEAT.REST);
+    const said = rig.said.length;
+    tick(story, rig, 300);
+    expect(rig.said).toHaveLength(said);
+    expect(story.scene.beaconShown()).toBe(false);
+    expect(story.prompt(rig.cat.position)).toBeNull();
+    expect(lakefenCue({ beat: SR.BEAT.REST, held: false, lit: 3, left: [] })).toBeNull();
+    expect(story.scene.glowNow().every((v) => v > SR.GLOW.floor)).toBe(true); // (the whole boardwalk glows)
+    story.dispose();
+    expect(rig.scene.getObjectByName('lakefen-story')).toBeUndefined();
   });
 });
