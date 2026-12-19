@@ -1,6 +1,6 @@
 # TV mode: couch play with a DualSense
 
-Original status: design for owner approval (2026-11-22). Plan: `docs/superpowers/plans/2026-11-22-tv-mode.md`.
+Plan: `docs/superpowers/plans/2026-11-22-tv-mode.md`.
 Builds on the controller layer merged at 34112f3e (`src/gamepad.js`, `gamepadinput.js`, `gamepadnav.js`, `gamepadnavcore.js`).
 
 ## Status (checked 2026-12-18)
@@ -9,7 +9,7 @@ Checked by reading the source and tests (file:line proof below); no browser was 
 
 | Item | State | Proof |
 |---|---|---|
-| Decision 1: Mac on HDMI in Chrome first; iPad/WKWebView later | built (as scoped); iOS still later | `src/tvseam.js:30-40` offer looks for a big screen with no touch; `features/editions.json:127` lists ios as "on" only because it follows the web bundle |
+| Decision 1: Mac on HDMI in Chrome first; iPad/WKWebView later | built (as scoped); iOS still later | `src/tvseam.js:116-149` offer looks for a big screen with no touch; `features/editions.json:127` lists ios as "on" only because it follows the web bundle |
 | Decision 2: one player, one pad, nothing blocks two | built; two pads was since designed and partly landed separately | `src/gamepad.js:80-83` still follows one pad; second player is the couch spec (`2026-11-22-couch-coop-design.md`, `src/coop/`) |
 | Decision 3: letter-picker card for cat name, pad and touch | built | `src/tv/letterpickerview.js:50`, `src/tv/letterpicker.js`, wired in `src/ui/dressingroomview.js:133-141` and `src/ui/hometogetherclick.js:50` (the walking name too) |
 | Decision 4: Settings switch plus an offer, never automatic | built | switch `src/ui/settingsadvanced.js:38`, `src/ui/homesettingsclick.js:94-96`; offer `src/tv/offer.js`, `src/tvseam.js:148` (stays quiet once declined); `?tv=1`/`?tv=0` `src/profile.js:6` |
