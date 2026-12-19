@@ -11,7 +11,7 @@ import { litMaterial } from '../render/materials.js';
 import * as K from './hollowkit.js';
 import * as L from './hollowlifeplan.js';
 
-const BUBBLE_ICON = Object.freeze({ apple: '\u{1F34E}' });
+const BUBBLE_ICON = Object.freeze({ apple: '\u{1F34E}', acorn: '\u{1F330}', leaf: '\u{1F342}' });
 const mark = (/** @type {THREE.Object3D} */ o) => { o.castShadow = false; o.receiveShadow = false; Object.assign(o.userData, { noMerge: true, noCast: true, noContactShadow: true }); return o; };
 const merged = (/** @type {THREE.BufferGeometry[]} */ parts) => { const g = mergeGeometries(parts) ?? new THREE.BufferGeometry(); for (const p of parts) p.dispose(); return g; };
 const ball = (/** @type {number} */ r, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number} */ hex, o = {}) => K.paint(K.place(new THREE.SphereGeometry(r, 8, 6), x, y, z, o), hex, 0);
@@ -143,6 +143,8 @@ export function createHollowLife(/** @type {{ scene: import('three').Scene, redu
   const lp = { x: 0, y: 0, z: 0 }, bp = { x: 0, z: 0, yaw: 0, pitch: 0, bob: 0, look: 0, near: false, bubble: /** @type {string | null} */ (null) };
   const sp = { x: 0, y: 0, z: 0, yaw: 0, flick: 0, lift: 0 };
   let T = L.STILL_T, fade = 0, drawn = 0, disposed = false;
+  // what the story asks of the life (src/placestory/hollow/): where Burdock stands, her picture, the squirrel's errand; all empty when there is no story
+  let stand = /** @type {Parameters<typeof L.burdockPose>[3] | undefined} */ (undefined), icon = /** @type {keyof typeof BUBBLE_ICON | null} */ (null), led = /** @type {Parameters<typeof L.squirrelPose>[3]} */ (null);
 
   function update(/** @type {number} */ dt, /** @type {number} */ _t, /** @type {{ x: number, z: number } | undefined} */ cat) {
     if (disposed) return;
@@ -150,8 +152,9 @@ export function createHollowLife(/** @type {{ scene: import('three').Scene, redu
     for (let i = 0; i < n; i++) { L.leafPose(i, T, lp); pos[i * 3] = lp.x; pos[i * 3 + 1] = lp.y; pos[i * 3 + 2] = lp.z; }
     leafGeo.attributes.position.needsUpdate = true;
     drawn++;
-    L.burdockPose(T, cat, bp);
-    burdock.position.y = still ? 0 : bp.bob;
+    L.burdockPose(T, cat, bp, stand);
+    if (bp.bubble && icon) bp.bubble = icon;
+    burdock.position.set(bp.x, still ? 0 : bp.bob, bp.z); // (her own spot, or where the story has put her)
     burdock.rotation.y = bp.yaw;
     head.rotation.x = bp.pitch;
     if (bp.bubble) bubble.show(/** @type {keyof typeof BUBBLE_ICON} */ (bp.bubble));
@@ -160,7 +163,7 @@ export function createHollowLife(/** @type {{ scene: import('three').Scene, redu
     bubble.sprite.visible = fade > 0.01;
     bubble.sprite.material.opacity = fade;
     bubble.sprite.position.set(bp.x, L.BURDOCK.radius * 2 + 0.75 + (still ? 0 : Math.sin(T * 3) * 0.03), bp.z);
-    L.squirrelPose(T, cat, sp);
+    L.squirrelPose(T, cat, sp, led);
     if (still) { sp.flick = 0; sp.lift = 0.25; }
     squirrel.position.set(sp.x, sp.y, sp.z);
     squirrel.rotation.y = sp.yaw;
@@ -171,8 +174,14 @@ export function createHollowLife(/** @type {{ scene: import('three').Scene, redu
   return {
     update,
     group,
+    /** The story's hooks: Burdock's spot (or undefined: her own), her picture (or null), the squirrel's errand spot (or null: back on its branch). */
+    story: {
+      stand(/** @type {typeof stand} */ at) { stand = at; },
+      icon(/** @type {typeof icon} */ name) { icon = name; },
+      squirrel(/** @type {typeof led} */ at) { led = at; },
+    },
     /** What the last frame shows (a test and the picture sheet read it). */
-    state: () => ({ leaves: n, frames: drawn, burdockLook: bp.look, bubble: bp.bubble, squirrel: { x: sp.x, y: sp.y, z: sp.z } }),
+    state: () => ({ leaves: n, frames: drawn, burdockLook: bp.look, bubble: bp.bubble, burdock: { x: bp.x, z: bp.z, yaw: bp.yaw }, squirrel: { x: sp.x, y: sp.y, z: sp.z } }),
     dispose() {
       if (disposed) return;
       disposed = true;
