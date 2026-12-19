@@ -152,35 +152,30 @@ describe('the Farm: the first hay bale can be jumped onto without hunting for th
     expect(depth).toBeGreaterThan(0.5);
   });
 
-  it('the hay bale beauty pass: realistic details stay inside the budget', () => {
-    const { area, scene } = farm();
-    scene.updateMatrixWorld(true);
-    const balesMesh = scene.getObjectByName('hayBales');
-    expect(balesMesh).toBeTruthy();
-    expect(balesMesh.name).toBe('hayBales');
-    expect(balesMesh.isMesh).toBe(true);
-    // Triangle count: sun-bleached tops (thin cylinders), twine bands (recessed), and straw wisps added
-    // before: 4 square (2 tri each = 8) + 1 round (12 tri) + 2 bands (8 tri) = 28 tri
-    // after: tops + bands + wisps = ~540 tri, inside the Farm's 75k total ceiling
-    const geo = balesMesh.geometry;
-    const triangles = geo.index ? geo.index.count / 3 : geo.getAttribute('position').count / 3;
-    expect(triangles).toBeGreaterThan(100); // has the new details
-    expect(triangles).toBeLessThanOrEqual(600); // well inside the Farm's ceiling
+  it('the hay bale pass (twine, a worn side, loose straw) costs at most 8 triangles more, and every new bit stays inside the bales\' solid circles', async () => {
+    const { hayBales } = await import('../src/world/farmparts.js');
+    const { BARN_BALES, ROUND_BALES } = await import('../src/world/farm.js');
+    const geo = hayBales([...BARN_BALES, ...ROUND_BALES]).geometry;
+    const pos = geo.getAttribute('position');
+    // before the pass: 4 square bales of 36 triangles and 2 round ones of 144 = 432; the Farm had 41 to spare
+    expect(pos.count / 3).toBeGreaterThan(432);
+    expect(pos.count / 3).toBeLessThanOrEqual(440);
+    // between ankle and head height, nothing reaches past a ground bale's solid circle (0.55 + her body 0.2) or a round one's (0.8 + 0.2)
+    const v = new THREE.Vector3();
+    for (let i = 0; i < pos.count; i++) {
+      v.fromBufferAttribute(pos, i);
+      if (v.y < 0.23 || v.y > 0.75) continue;
+      const near = BARN_BALES.some((b) => !b.y && Math.hypot(v.x - b.x, v.z - b.z) <= 0.75) || ROUND_BALES.some((b) => Math.hypot(v.x - b.x, v.z - b.z) <= 1.0);
+      expect(near, `hay at ${v.x.toFixed(2)}, ${v.y.toFixed(2)}, ${v.z.toFixed(2)}`).toBe(true);
+    }
   });
 
-  it('wisps are deterministic: built from each bale\'s position hash, identical across runs', () => {
-    const { scene: scene1 } = farm();
-    const mesh1 = scene1.getObjectByName('hayBales');
-    const geo1 = mesh1.geometry;
-    const pos1 = new Float32Array(geo1.getAttribute('position').array);
-
-    const { scene: scene2 } = farm();
-    const mesh2 = scene2.getObjectByName('hayBales');
-    const geo2 = mesh2.geometry;
-    const pos2 = new Float32Array(geo2.getAttribute('position').array);
-
-    expect(pos1.length).toBe(pos2.length);
-    expect(pos1).toEqual(pos2);
+  it('the bales are built from their positions alone: the same twice', async () => {
+    const { hayBales } = await import('../src/world/farmparts.js');
+    const { BARN_BALES, ROUND_BALES } = await import('../src/world/farm.js');
+    const a = hayBales([...BARN_BALES, ...ROUND_BALES]).geometry.getAttribute('position').array;
+    const b = hayBales([...BARN_BALES, ...ROUND_BALES]).geometry.getAttribute('position').array;
+    expect(Array.from(a)).toEqual(Array.from(b));
   });
 });
 
