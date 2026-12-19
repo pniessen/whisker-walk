@@ -1,0 +1,8 @@
+{
+ "id": "docks-sardine",
+ "place": "docks",
+ "shots": [],
+ "steps": [],
+ "notes": [],
+ "error": "page: Error: timed out waiting for the walk to have a job\n    at until (http://localhost:5173/tools/verify/job-clarity.html?place=docks&job=docks-sardine:53:35)\n    at async startWalk (http://localhost:5173/tools/verify/job-clarity.html?place=docks&job=docks-sardine:82:5)\n    at async shoot (http://localhost:5173/tools/verify/job-clarity.html?place=docks&job=docks-sardine:152:5)\n    at async window.__next (http://localhost:5173/tools/verify/job-clarity.html?place=docks&job=docks-sardine:341:15)"
+}
