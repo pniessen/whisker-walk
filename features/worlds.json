@@ -234,8 +234,8 @@
       ],
       "nameKey": null,
       "region": null,
-      "storyPlace": false,
-      "storyRecord": null,
+      "storyPlace": true,
+      "storyRecord": "greatwall",
       "walksKey": "greatwall"
     },
 
