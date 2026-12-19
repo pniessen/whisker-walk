@@ -331,6 +331,23 @@ describe('Sunset Savanna: the drawn animals and the life', () => {
     a.dispose(); b.dispose();
   });
 
+  it('pins the far dots: the same count, colours and species order for a herd seen from far off (the cat at -40,45 and at 50,-50), before and after the per-frame change', () => {
+    const farRuns = (/** @type {number} */ x, /** @type {number} */ z) => {
+      const { scene, life } = lifeOf();
+      life.update(0.5, 0, { x, z }, cam(x, z));
+      const col = scene.getObjectByName('savanna:far')?.geometry.attributes.color.array;
+      const dots = [];
+      for (let i = 0; i < life.counts.far; i++) dots.push([col[i * 3], col[i * 3 + 1], col[i * 3 + 2]].map((v) => +v.toFixed(6)).join(','));
+      const distinct = [...new Set(dots)], runs = [];
+      for (const d of dots) { const s = distinct.indexOf(d); if (runs.length && runs[runs.length - 1][0] === s) runs[runs.length - 1][1]++; else runs.push([s, 1]); }
+      const counted = { far: life.counts.far, mid: life.counts.mid };
+      life.dispose();
+      return { ...counted, distinct, runs };
+    };
+    expect(farRuns(-40, 45)).toEqual({ far: 28, mid: 36, distinct: ['0.435214,0.405851,0.343178', '0.321243,0.177729,0.058863'], runs: [[0, 18], [1, 10]] });
+    expect(farRuns(50, -50)).toEqual({ far: 40, mid: 20, distinct: ['0.056233,0.040817,0.031793', '0.435214,0.405851,0.343178', '0.321243,0.177729,0.058863'], runs: [[0, 23], [1, 2], [2, 15]] });
+  });
+
   it('turns every animal into a photo subject with a name', () => {
     const { life } = lifeOf();
     expect(life.spottable).toHaveLength(60);
