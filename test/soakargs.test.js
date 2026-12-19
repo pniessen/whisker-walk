@@ -57,7 +57,7 @@ describe('soak args', () => {
 
 describe('soak seed save', () => {
   it('lists exactly the game places and preset cats', () => {
-    expect([...ALL_PLACES].sort()).toEqual(Object.keys(CATALOG.areas).sort());
+    expect([...ALL_PLACES].sort()).toEqual(Object.keys(CATALOG.areas).filter((id) => id !== 'skyreach').sort()); // (Skyreach is behind ?skyreach=1: the soak walks the places a child sees)
     expect([...PRESET_CATS].sort()).toEqual(Object.keys(CATALOG.cats).filter((c) => !CATALOG.cats[c].prize).sort());
   });
   it('loads through the game sanitiser with the chosen cat and place', () => {
