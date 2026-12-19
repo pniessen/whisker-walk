@@ -111,3 +111,4 @@ coverage/
 coverage-dup/
 playtest-out/
 !verify-savanna.html
+!verify-hollow-story.html

@@ -101,6 +101,11 @@ export const PLACE_STORIES = {
     module: 'src/placestory/savanna/index.js',
     load: () => import('./savanna/index.js'),
   },
+  // Burdock’s Long Sleep, the first half (Harvest Hollow): only with ?hollow=1 (hook.js storyRow; src/hollowflag.js). Walk-scoped: nothing of it is saved, so it has no journal page and no keepsake (the Acorn Patch is a later job).
+  hollow: {
+    module: 'src/placestory/hollow/index.js',
+    load: () => import('./hollow/index.js'),
+  },
   market: {
     module: 'src/placestory/market/index.js',
     load: () => import('./market/index.js'),

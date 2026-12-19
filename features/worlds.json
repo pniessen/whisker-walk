@@ -206,6 +206,23 @@
     },
 
     {
+      "budget": "staged",
+      "flag": null,
+      "gate": null,
+      "id": "greatwall",
+      "jobs": null,
+      "map": null,
+      "modules": [
+        "src/world/greatwall.js"
+      ],
+      "nameKey": null,
+      "region": null,
+      "storyPlace": false,
+      "storyRecord": null,
+      "walksKey": "greatwall"
+    },
+
+    {
       "budget": "area",
       "flag": null,
       "gate": "tele",
@@ -237,8 +254,8 @@
       ],
       "nameKey": null,
       "region": null,
-      "storyPlace": false,
-      "storyRecord": null,
+      "storyPlace": true,
+      "storyRecord": "hollow",
       "walksKey": "hollow"
     },
 
@@ -593,6 +610,23 @@
       "storyPlace": true,
       "storyRecord": "snowville",
       "walksKey": "snowville"
+    },
+
+    {
+      "budget": "staged",
+      "flag": null,
+      "gate": null,
+      "id": "terraces",
+      "jobs": null,
+      "map": null,
+      "modules": [
+        "src/world/terraces.js"
+      ],
+      "nameKey": null,
+      "region": null,
+      "storyPlace": false,
+      "storyRecord": null,
+      "walksKey": "terraces"
     },
 
     {

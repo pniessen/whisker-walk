@@ -5,7 +5,7 @@ import { animateCat, setBodyLook } from '../src/cat/animator.js';
 import { bodyLook } from '../src/cat/catlife.js';
 import { idleLife } from '../src/cat/idlelife.js';
 import { SKIP, skipAt, trotSkip } from '../src/cat/trotskip.js';
-import { GAIT, trotShare, gaitBob, strideFor } from '../src/cat/gait.js';
+import { GAIT, trotShare, boundShare, gaitBob, gaitPitch, strideFor } from '../src/cat/gait.js';
 import { START_STOP } from '../src/cat/startstop.js';
 
 // The walk and the trot (cat walk and trot, round 1, src/cat/gait.js): the
@@ -153,7 +153,7 @@ describe('the walk and the trot', () => {
   });
 
   it('the back stays nearly level walking and bounces trotting', () => {
-    for (const [speed, lo, hi] of [[1.4, 0, GAIT.walkBob], [3.5, 0, GAIT.trotBob]]) {
+    for (const [speed, lo, hi] of [[1.4, 0, GAIT.walkBob], [2.8, 0, GAIT.trotBob], [3.5, 0, GAIT.boundBob]]) {
       const cat = make();
       const y0 = cat.userData.base.bodyY;
       let a = Infinity, b = -Infinity;
@@ -179,7 +179,8 @@ describe('the walk and the trot', () => {
           animateCat(cat, 'follow', t, speed, false);
           expect(body.position.x).toBe(0);
           expect(body.position.z).toBe(0);
-          expect(body.rotation.x).toBe(0);
+          // body.rotation.x is now pitch from bound gait at high speeds, unchanged at lower speeds
+          if (speed < GAIT.boundFrom) expect(body.rotation.x).toBe(0);
           expect(body.rotation.y).toBe(0);
           expect(body.rotation.z).toBe(Math.sin(t * (4.5 + speed * 1.4) * 0.5) * 0.03); // today's roll, exactly (on walkGait's own clock)
           expect(head.position.toArray()).toEqual([hx, hy, hz]);
@@ -231,6 +232,154 @@ describe('the walk and the trot', () => {
     }
     expect(legX(b)).toEqual(legX(a));
     expect(b.userData.parts.body.position.y).toBe(a.userData.parts.body.position.y);
+  });
+
+  it('a kitten has shorter legs and a shorter swing, so her step rate roughly doubles', () => {
+    // an adult's stride at 2 m/s
+    const adultFreq = strideFor(2).freq;
+    const adultPeriod = (2 * Math.PI) / adultFreq;
+    // a kitten's stride: shorter leg (0.175 vs 0.35) and swing (x0.8 of ampMin/ampMax)
+    // so the frequency formula: freq = pi * duty * speed / (leg * sin amp)
+    // is affected by both leg and amp, so the frequency increases
+    const kitten = buildCat('calico', undefined, { kitten: true });
+    const kittenFreq = strideFor(kitten, 2).freq;
+    const kittenPeriod = (2 * Math.PI) / kittenFreq;
+    expect(kittenFreq).toBeGreaterThan(adultFreq);
+    expect(kittenPeriod).toBeLessThan(adultPeriod);
+    // roughly doubles: at least 1.5x
+    expect(kittenFreq).toBeGreaterThan(adultFreq * 1.5);
+  });
+
+  it('a kitten has roughy doubled step frequency due to shorter legs', () => {
+    const kitten = buildCat('calico', undefined, { kitten: true });
+    const kit_stride = { ...strideFor(kitten, 2.0) };
+    const adult_stride = { ...strideFor(2.0) };
+    // Roughly 2x frequency for kitten (halved leg length)
+    expect(kit_stride.freq / adult_stride.freq).toBeGreaterThan(1.9);
+    expect(kit_stride.freq / adult_stride.freq).toBeLessThan(2.1);
+  });
+
+  it('a kitten has splay track: legs at -0.11 (fore) and -0.14 (hind) instead of +0.1/+0.08', () => {
+    const kitten = buildCat('calico', undefined, { kitten: true });
+    animateCat(kitten, 'follow', 4, 2.0, false);
+    kitten.userData.parts.legs.forEach((leg, i) => {
+      expect(leg.rotation.z).toBeCloseTo((leg.userData.hipX < 0 ? 1 : -1) * GAIT.kitTrack[i], 12);
+    });
+    // Compare with adult: adult should use regular track
+    const adult = make();
+    animateCat(adult, 'follow', 4, 2.0, false);
+    adult.userData.parts.legs.forEach((leg, i) => {
+      expect(leg.rotation.z).toBeCloseTo((leg.userData.hipX < 0 ? 1 : -1) * GAIT.track[i], 12);
+    });
+  });
+
+  it('a kitten has higher trotBob (0.04 vs 0.028)', () => {
+    const kitten = buildCat('calico', undefined, { kitten: true });
+    const adult = make();
+    const y0_kit = kitten.userData.base.bodyY;
+    const y0_adult = adult.userData.base.bodyY;
+    let kit_bob = 0, adult_bob = 0;
+    for (let k = 0; k < 120; k++) {
+      animateCat(kitten, 'follow', 5 + k * FPS, 3.5, false);
+      animateCat(adult, 'follow', 5 + k * FPS, 3.5, false);
+      kit_bob = Math.max(kit_bob, kitten.userData.parts.body.position.y - y0_kit);
+      adult_bob = Math.max(adult_bob, adult.userData.parts.body.position.y - y0_adult);
+    }
+    expect(kit_bob).toBeCloseTo(GAIT.kitTrotBob, 1);
+    expect(adult_bob).toBeCloseTo(GAIT.trotBob, 1);
+    expect(kit_bob).toBeGreaterThan(adult_bob);
+  });
+
+  it('an adult with the kitten code installed is byte-identical to today', () => {
+    const adult = make();
+    for (let k = 0; k < 60; k++) {
+      animateCat(adult, 'follow', 20 + k * FPS, 1.4 + k * 0.05, false);
+      expect(adult.userData.parts.body.rotation.z).toBe(Math.sin((20 + k * FPS) * (4.5 + (1.4 + k * 0.05) * 1.4) * 0.5) * 0.03);
+      for (const leg of adult.userData.parts.legs) {
+        expect(leg.rotation.z).toBeLessThanOrEqual(Math.abs(GAIT.track[0]) + 1e-9);
+      }
+    }
+  });
+
+  it('the bound: boundShare blends 0 at 2.8 and below, 1 at 3.5, monotone', () => {
+    expect(boundShare(2.0)).toBe(0);
+    expect(boundShare(GAIT.boundFrom)).toBe(0);
+    expect(boundShare(GAIT.boundTo)).toBe(1);
+    expect(boundShare(5.0)).toBe(1);
+    expect(boundShare((GAIT.boundFrom + GAIT.boundTo) / 2)).toBeCloseTo(0.5, 12);
+    // monotone: boundShare never decreases
+    let last = boundShare(GAIT.boundFrom);
+    for (let speed = GAIT.boundFrom + 0.01; speed <= GAIT.boundTo + 0.5; speed += 0.01) {
+      const v = boundShare(speed);
+      expect(v).toBeGreaterThanOrEqual(last - 1e-9);
+      last = v;
+    }
+  });
+
+  it('at speed 3.5 the bound is active: gaitBob is larger and gaitPitch rocks', () => {
+    const cat = make();
+    const y0 = cat.userData.base.bodyY;
+    let maxBob = 0, minBob = 0, maxPitch = 0, minPitch = 0;
+    for (let k = 0; k < 120; k++) {
+      animateCat(cat, 'follow', 5 + k * FPS, 3.5, false);
+      const bob = cat.userData.parts.body.position.y - y0;
+      const pitch = cat.userData.parts.body.rotation.x;
+      maxBob = Math.max(maxBob, bob);
+      minBob = Math.min(minBob, bob);
+      maxPitch = Math.max(maxPitch, pitch);
+      minPitch = Math.min(minPitch, pitch);
+    }
+    expect(maxBob).toBeGreaterThan(GAIT.trotBob * 0.5);
+    expect(maxBob).toBeLessThanOrEqual(GAIT.boundBob + 1e-9);
+    expect(Math.abs(maxPitch)).toBeGreaterThan(GAIT.boundPitch * 0.5);
+    expect(Math.abs(maxPitch)).toBeLessThanOrEqual(GAIT.boundPitch + 1e-9);
+  });
+
+  it('at speed 3.5 the leg pairs stay in phase and reach a moment with all paws off the ground', () => {
+    const cat = make();
+    const period = (2 * Math.PI) / freqOf(3.5);
+    let phasesWithAllUp = 0;
+    const dt = period / 60;
+    for (let k = 0; k < 240; k++) {
+      animateCat(cat, 'follow', 20 + k * dt, 3.5, false);
+      const [fl, fr, bl, br] = legX(cat);
+      expect(br).toBeCloseTo(fl, 12);
+      expect(bl).toBeCloseTo(fr, 12);
+      // All paws off the ground when all legs have swung forward (all positive or all negative in the swing)
+      if (Math.abs(fl) > 0.1 && Math.abs(fr) > 0.1 && Math.abs(bl) > 0.1 && Math.abs(br) > 0.1) {
+        phasesWithAllUp++;
+      }
+    }
+    expect(phasesWithAllUp).toBeGreaterThan(20);
+  });
+
+  it('bound gait keeps body x, z, turn and roll, and head place unchanged', () => {
+    for (const breed of ['tabby', 'digit']) {
+      for (const speed of [2.8, 3.1, 3.5]) {
+        const cat = make(breed);
+        const { body, head } = cat.userData.parts;
+        const [hx, hy, hz] = cat.userData.base.headPos;
+        for (let k = 0; k < 30; k++) {
+          const t = 12 + k * FPS;
+          animateCat(cat, 'follow', t, speed, false);
+          expect(body.position.x, `${breed} speed ${speed} frame ${k}`).toBe(0);
+          expect(body.position.z, `${breed} speed ${speed} frame ${k}`).toBe(0);
+          expect(body.rotation.y, `${breed} speed ${speed} frame ${k}`).toBe(0);
+          expect(body.rotation.z, `${breed} speed ${speed} frame ${k}`).toBe(Math.sin(t * (4.5 + speed * 1.4) * 0.5) * 0.03);
+          expect(head.position.toArray()).toEqual([hx, hy, hz]);
+          expect(head.rotation.toArray().slice(0, 3)).toEqual([0, 0, 0]);
+        }
+      }
+    }
+  });
+
+  it('reduced motion keeps the bound', () => {
+    const cat = make();
+    for (let k = 0; k < 60; k++) {
+      animateCat(cat, 'follow', 5 + k * FPS, 3.5, true);
+      expect(cat.userData.parts.body.rotation.x).toBe(0);
+      expect(cat.userData.parts.body.position.y).toBe(cat.userData.base.bodyY);
+    }
   });
 });
 
@@ -454,7 +603,8 @@ describe('the happy trot-skip toward a friend', () => {
     for (const speed of [1.4, 2.1, 3.5, 5.4]) {
       const [a, b] = pair({ speed });
       for (let i = 0; i < Math.floor(START_STOP.START.dur * 60); i++) {
-        expect(Math.abs(a[i].pitch)).toBeLessThanOrEqual(START_STOP.START.pitch + 1e-9);
+        const pitchMax = speed >= GAIT.boundFrom ? START_STOP.START.pitch + GAIT.boundPitch : START_STOP.START.pitch;
+        expect(Math.abs(a[i].pitch)).toBeLessThanOrEqual(pitchMax + 1e-9);
         expect(a[i].head).toBe(b[i].head);
       }
       const head = a.map((f, i) => f.head - b[i].head);

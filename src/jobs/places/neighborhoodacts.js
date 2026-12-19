@@ -473,6 +473,39 @@ const hoodHand = {
   },
   exit(f) { f.s.dispose(); },
 };
+// 'hood-glasses-mark' (step 2): a slim column rides on the glasses on the grass, so she can see them while she sneaks.
+/** @typedef {{ k: import('../../types/jobs.js').JobKit; s: ReturnType<typeof buildShaft>; }} HoodGlassesMarkState */
+/** @type {import('../../types/jobs.js').StepFx<HoodGlassesMarkState>} */
+const hoodGlassesMark = {
+  enter(/** @type {JobKit} */ k) {
+    const s = buildShaft({ x: 0, y: 0, z: 0 }, { reduced: k.reduced, scale: 0.15, boost: 2.2, height: 1.4, cued: k.cue });
+    k.scene.add(s.group);
+    return { k, s };
+  },
+  update(f) {
+    f.s.group.position.set(GLASSES_AT.x, (f.k.groundY ? f.k.groundY(GLASSES_AT.x, GLASSES_AT.z) : 0) + 0.2, GLASSES_AT.z);
+    f.s.update(0, GLASSES_AT);
+  },
+  exit(f) { f.s.dispose(); },
+};
+
+// 'hood-glasses-carry' (step 3): slim column rides on the cat with the glasses in her mouth.
+/** @typedef {{ k: import('../../types/jobs.js').JobKit; s: ReturnType<typeof buildShaft>; t: number; }} HoodGlassesCarryState */
+/** @type {import('../../types/jobs.js').StepFx<HoodGlassesCarryState>} */
+const hoodGlassesCarry = {
+  enter(/** @type {JobKit} */ k) {
+    const s = buildShaft({ x: 0, y: 0, z: 0 }, { reduced: k.reduced, scale: 0.12, boost: 2.5, height: 1.8, cued: k.cue });
+    k.scene.add(s.group);
+    return { k, s, t: 0 };
+  },
+  update(f, /** @type {number} */ dt, c) {
+    f.t += dt;
+    f.s.group.position.set(c.x, c.y ?? (f.k.groundY ? f.k.groundY(c.x, c.z) : 0), c.z);
+    f.s.update(f.t, c);
+  },
+  exit(f) { f.s.dispose(); },
+};
+
 // The gate's leaf: a wooden panel over the flap's board that swings open toward the boy when he takes the key, on a dark opening. Reduced motion: it stands open, still.
 function makeLeaf(/** @type {import('../../types/jobs.js').EndingCtx} */ c) {
   const y = (c.groundY ? c.groundY(FLAP.x, FLAP.z) : 0) + 0.08, x = FLAP.x + 0.07;
@@ -517,7 +550,28 @@ function bendEnding(/** @type {{ who: string, item: string, kneel?: boolean }} *
     };
   };
 }
-const glassesEnding = bendEnding({ who: 'grandpa', item: 'hood-glasses', kneel: true }, { x: 16, z: -22 });
+const glassesEnding = (/** @type {import('../../types/jobs.js').EndingCtx} */ ctx) => {
+  const { reduced, session, cues } = ctx;
+  const who = ctx.cast?.adopt?.('grandpa') ?? null;
+  const cat = session.cat.position;
+  who?.faceTo?.(cat);
+  who?.lookAt?.({ x: cat.x, y: cat.y + 0.3, z: cat.z });
+  who?.sit?.();
+  session.carry?.items?.take?.('hood-glasses');
+  if (who?.group?.userData?.dress) who.group.userData.dress.glasses = true;
+  let t = 0, picked = false, chimed = false;
+  cues?.play?.('chime', { x: 16, y: 0.5, z: -22 }, { loop: false, volume: 0.6 });
+  return {
+    update(/** @type {number} */ dt) {
+      t += dt;
+      if (!reduced && t > 0.6 && !picked) { picked = true; who?.call?.(); }
+      who?.update?.(dt);
+      return t >= (reduced ? 1.4 : 2.4);
+    },
+    stay: stayWith(ctx, { at: who?.group?.position ?? { x: 16, z: -22 }, actors: [who], lift: 1.6, dist: 3.2, height: 1.5 }),
+    dispose() { who?.dispose?.(); },
+  };
+};
 const gateTake = bendEnding({ who: 'boy', item: 'hood-key', kneel: false }, { x: FLAP.x, y: 0.6, z: FLAP.z });
 const gateEnding = (/** @type {import('../../types/jobs.js').EndingCtx} */ ctx) => {
   const inner = gateTake(ctx), leaf = makeLeaf(ctx);
@@ -539,6 +593,8 @@ export function registerNeighborhoodActs() {
   registerActor('hood-dog', makeDog);
   registerActor('hood-ward', makeWard);
   registerStepFx('hood-glasses', hoodGlasses);
+  registerStepFx('hood-glasses-mark', hoodGlassesMark);
+  registerStepFx('hood-glasses-carry', hoodGlassesCarry);
   registerStepFx('hood-flap', hoodFlap);
   registerStepFx('hood-key', hoodKey);
   registerStepFx('hood-hand', hoodHand);
