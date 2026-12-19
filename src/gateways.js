@@ -50,6 +50,7 @@
 
 import { treehouseOn } from './treehouseflag.js';
 import { hollowOn } from './hollowflag.js';
+import { dunesOn } from './dunesflag.js';
 
 export const GATE_REACH = 1.6; // m, cat centre to gate centre
 // m: nearer than this to a gate she can go through or open, the place beyond
@@ -179,6 +180,13 @@ export const GATEWAY_ENDS = Object.freeze({
     // lands 3.65 m in, facing north into the hall.
     end({ id: 'house-town', gateway: 'town-house', x: 0, z: 11.6, faces: 'south', to: 'neighborhood', twin: 'town-house', look: 'none', placement: 'inside', arrive: { x: 0, z: 7.95, yaw: 0 } }),
   ]),
+  // Dune Oasis (the map step; only with ?dunes=1 in the address, as its catalog row and map place are): the River's west edge (open ground 7 m from anything), a signpost with
+  // its painted name board to the dunes, and the dunes' own way back. liveEndsFor also hides them while the switch is off.
+  ...(dunesOn() ? {
+    river: [end({ id: 'river-dunes', gateway: 'river-dunes', x: -47, z: 18, faces: 'west', to: 'dunes', twin: 'dunes-river', look: 'signpost', sign: true })],
+    // On the dunes' south edge (bounds z 42), facing south; she lands 3.6 m in, facing north, as the spawn (0, 35) does.
+    dunes: [end({ id: 'dunes-river', gateway: 'river-dunes', x: 0, z: 38.5, faces: 'south', to: 'river', twin: 'river-dunes', look: 'signpost' })],
+  } : {}),
 });
 
 export function endsFor(/** @type {unknown} */ areaId, table = /** @type {Readonly<Record<string, readonly ReturnType<typeof gatewayEnd>[]>>} */ (GATEWAY_ENDS)) {
@@ -195,7 +203,7 @@ export function endById(/** @type {string} */ id, table = /** @type {Readonly<Re
 /** @typedef {{ areas?: object | null } | null | undefined} GateCatalog */
 export function liveEndsFor(/** @type {unknown} */ areaId, /** @type {GateCatalog} */ catalog, table = /** @type {Readonly<Record<string, readonly ReturnType<typeof gatewayEnd>[]>>} */ (GATEWAY_ENDS)) {
   const areas = /** @type {Record<string, { flag?: string }>} */ (catalog && catalog.areas);
-  // a place behind its own switch (the Treehouse village, `flag: 'treehouse'`; Harvest Hollow, `flag: 'hollow'`) has no live end until the switch is on, and nor has the end inside it
+  // a place behind its own switch (the Treehouse village, `flag: 'treehouse'`; Harvest Hollow, `flag: 'hollow'`) has no live end until the switch is on, and nor has the end inside it (Dune Oasis's ends are spread in only while ?dunes=1 is, below)
   return endsFor(areaId, table).filter((e) => own(areas, e.to) && !(areas[e.to].flag === 'treehouse' && !treehouseOn()) && (hollowOn() || (areas[e.to].flag !== 'hollow' && areaId !== 'hollow')));
 }
 

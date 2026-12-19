@@ -53,6 +53,7 @@ import { FOUND_CATALOG } from './foundwear/index.js';
 import { GIFT_CATALOG } from './foundwear/gifts.js';
 import { HOLIDAY_CATALOG } from './foundwear/holidaywear.js'; import { MONTHLY_CATALOG } from './monthly.js'; // monthly events (behind ?monthly=1)
 import { IS_FAMILY, FAMILY_AREAS } from './familyflag.js';
+import { dunesOn } from './dunesflag.js';
 import { RESERVED_PLACE_IDS } from './reservedplaces.js';
 // The family build keeps its own save beside nothing else: another key, so a public save is never read
 // by it and the reverse (private edition; src/familyflag.js).
@@ -467,6 +468,10 @@ export const CATALOG = {
     venice: { name: 'Venice', price: 0, requires: { area: 'docks', walks: 2 }, gate: 'tele', flag: 'venice' },
     // Harvest Hollow (map step, docs/superpowers/specs/2026-12-09-world-build-ladder-design.md): an ordinary street place of the Suburban and rural region, free, after 2 Farm walks, entered by the River's south signpost. `flag: 'hollow'` keeps it out of every card, map circle and signpost unless ?hollow=1 (src/hollowflag.js, src/edition.js areaShown).
     hollow: { name: 'Harvest Hollow', price: 0, requires: { area: 'farm', walks: 2 }, flag: 'hollow' },
+    // Dune Oasis (map step, owner 2026-12-10): a street place at the river's west edge, free, after 2 River walks, entered by the River's west signpost (no gate, no teleport). `flag: 'dunes'` keeps it out of every card, map, signpost and walk until ?dunes=1 (src/edition.js areaShown, src/gateways.js liveEndsFor).
+    ...(dunesOn() ? { dunes: { name: 'Dune Oasis', price: 0, requires: { area: 'river', walks: 2 }, flag: 'dunes' } } : {}),
+    // Andean Terraces (a World Tour stop, Juniper's balloon: src/tour/stops.js): on the map and in the place list only with ?terraces=1 (`flag`, src/edition.js areaShown), free and open from the start (the balloon needs no walks), no teleport pair.
+    terraces: { name: 'Andean Terraces', price: 0, flag: 'terraces' },
     // v18 Task 2.6 — the fourth walk area. The catalog is the ONLY place an
     // area has to be registered for the home-base picker: homebase.js renders
     // a card per CATALOG.areas entry, canBuy reads price + requires, and

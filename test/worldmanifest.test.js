@@ -62,15 +62,13 @@ const UPSTAIRS = 'the den\'s Upstairs (?upstairs=1): a room behind the den\'s no
 const FLAP = 'the Secret Garden: reached only by the den\'s hidden cat flap, so that it stays a secret';
 const SKYREACH = 'Skyreach: on the maps only behind ?skyreach=1 (map step); no jobs yet';
 const DEVSWITCH = (/** @type {string} */ sw) => `a dev-switch world (?${sw}=1, src/devworlds.js): no catalog row, map entry, picture or walk count until the owner puts it on the map`;
+// A world on the maps only while its switch is in the address (the map step): its catalog row, region, map place, spot, land and icon are spread into those tables at load only with ?<id>=1 (test/dunesmap.test.js reads them with it on), so with the switch off nothing of it is in them.
+const MAPSTEP = (/** @type {string} */ sw) => `on the maps only with ?${sw}=1 in the address (tables spread at load; the map step): the switch-off tables are byte-for-byte as before`;
 /** @type {Record<string, Record<string, string>>} */
 const KNOWN_GAPS = {
-  terraces: { // (scripts/newworld.mjs writes this entry)
-    catalog: DEVSWITCH('terraces'), region: DEVSWITCH('terraces'), map: DEVSWITCH('terraces'), layout: DEVSWITCH('terraces'), land: DEVSWITCH('terraces'), icon: DEVSWITCH('terraces'),
-    picture: DEVSWITCH('terraces'), thumb: DEVSWITCH('terraces'),
-  },
   dunes: { // (scripts/newworld.mjs writes this entry)
-    catalog: DEVSWITCH('dunes'), region: DEVSWITCH('dunes'), map: DEVSWITCH('dunes'), layout: DEVSWITCH('dunes'), land: DEVSWITCH('dunes'), icon: DEVSWITCH('dunes'),
-    jobplaces: DEVSWITCH('dunes'), jobloader: DEVSWITCH('dunes'), picture: DEVSWITCH('dunes'), thumb: DEVSWITCH('dunes'),
+    catalog: MAPSTEP('dunes'), region: MAPSTEP('dunes'), map: MAPSTEP('dunes'), layout: MAPSTEP('dunes'), land: MAPSTEP('dunes'), icon: MAPSTEP('dunes'),
+    jobplaces: DEVSWITCH('dunes'), jobloader: DEVSWITCH('dunes'),
   },
   granite: { // (scripts/newworld.mjs writes this entry)
     catalog: DEVSWITCH('granite'), region: DEVSWITCH('granite'), map: DEVSWITCH('granite'), layout: DEVSWITCH('granite'), land: DEVSWITCH('granite'), icon: DEVSWITCH('granite'),

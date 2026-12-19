@@ -3,7 +3,7 @@
 // smaller save to the cloud, so a new id needs a format step (docs/save-format.md). A new id set in a sanitizer
 // needs its line here.
 import { createHash } from 'node:crypto';
-import { CATALOG, HOLIDAY_AREAS, JOURNAL_TYPES, FEAT_TYPES, RETIRED_CATS, GOLD_ID_PATTERN } from '../../src/progcatalogue.js';
+import { CATALOG, KNOWN_AREA_IDS, HOLIDAY_AREAS, JOURNAL_TYPES, FEAT_TYPES, RETIRED_CATS, GOLD_ID_PATTERN } from '../../src/progcatalogue.js';
 import { defaultState, TUTORIAL_FIRST, REDEEM_HASH_RE } from '../../src/progsanitize.js';
 import { SKILL_IDS } from '../../src/skills.js';
 import { STAT_IDS } from '../../src/catstats/stats.js';
@@ -52,7 +52,7 @@ const sets = () => {
     accessories: acc.map(([id]) => id),
     findAccessories: acc.filter(([, a]) => a.find).map(([id]) => id), // foundWear takes only these
     prizeAccessories: acc.filter(([, a]) => a.prize === true).map(([id]) => id), // visitPrizePending takes only these
-    areas: Object.keys(CATALOG.areas).filter((id) => id !== 'skyreach' && id !== 'hollow'), // (a reserved id is already accepted in unlocked.areas, format 13/14; the catalog rows of Skyreach (?skyreach=1) and Harvest Hollow (?hollow=1) add nothing)
+    areas: nonFlaggedAreas([...KNOWN_AREA_IDS]), // every place id the save keeps: the catalogue's plus the reserved ones (format 18), so a map step's catalogue row adds none
     walkAreas: nonFlaggedAreas(Object.keys(defaultState().walks)),
     holidayAreas: nonFlaggedAreas([...HOLIDAY_AREAS]),
     keptOffers: Object.keys(KEPT_OFFERS),
