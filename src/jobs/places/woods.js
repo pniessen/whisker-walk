@@ -172,15 +172,15 @@ const ELDERS = Object.freeze({
       beacon: { sight: 'twinkles on the mouse lying on the ground', at: at2(BRAMBLES) },
       notice: { x: BRAMBLES.x, y: 0.1, z: BRAMBLES.z }, state: 'the mouse is in her mouth', stamp: '🐭',
       kidSays: 'Go to the mouse and {act} to pick it up.',
-      fx: ['woods-drop'],
+      actors: [mouse({ at: at2(BRAMBLES) })], fx: ['woods-hush', 'woods-drop'],
     },
     { // 4. back to the camp by the log bridge (the river will not let her through), to the food pile where the old cats wait under a column of light
       kind: 'carry', item: 'woods-mouse', itemKind: 'mouse', itemAt: at2(BRAMBLES), autoDrop: true, trotWet: wetAt, trotVia: LOG_VIA.map(at2), where: { x: PILE_STAND.x, z: PILE_STAND.z, r: 1.7 },
       handoff: { sight: 'Far away over the river the old cats spring up and call to her, and a tall column of light stands over their food pile', at: at2(BRAMBLES), sound: 'chime', actor: { who: 'old0', act: 'call' } },
-      beacon: { sight: 'a column of light over the food pile, rings spreading from the old cats as they call', at: at2(FOOD_PILE), shaftScale: 4.2, shaftBoost: 2.4, actor: { who: 'old0', act: 'call' } },
+      beacon: { sight: 'a column of light over the food pile, rings spreading from the old cats as they call; faint glowing paw prints lead the way when she wanders or stands still', at: at2(FOOD_PILE), shaftScale: 4.2, shaftBoost: 2.4, actor: { who: 'old0', act: 'call' } },
       notice: { x: FOOD_PILE.x, y: 1.5, z: FOOD_PILE.z }, state: 'the mouse is on the food pile', stamp: '🍖',
       kidSays: 'Carry the mouse over the log to the old cats.',
-      fx: ['shaft', 'callring'],
+      fx: ['shaft', 'callring', 'woods-prints'],
     },
   ],
 });

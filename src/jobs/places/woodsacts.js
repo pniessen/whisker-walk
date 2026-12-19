@@ -423,6 +423,13 @@ const hunt = {
 
 // W3 step 3: the mouse lies where it was caught, marked by the sparkle; once it is in her mouth the sparkle moves to the camp's food pile.
 /** @typedef {{ k: import('../../types/jobs.js').JobKit; h: import('../../types/jobs.js').StepHandle; drop: { x: number; z: number; }; placed: boolean; carried: boolean; }} DropState */
+/** @typedef {{ g?: import('three').Object3D, was: boolean | null }} HushState */
+/** @type {import('../../types/jobs.js').StepFx<HushState>} */
+const hush = {
+  enter(/** @type {JobKit} */ k) { const g = k.session?.race?.group; const was = g ? g.visible : null; if (g) g.visible = false; return { g, was }; },
+  exit(/** @type {HushState} */ f) { if (f.g && f.was !== null) f.g.visible = f.was; },
+};
+
 /** @type {import('../../types/jobs.js').StepFx<DropState>} */
 const drop = {
   enter(/** @type {JobKit} */ k, /** @type {JobStep} */ step, /** @type {StepHandle} */ h) { return { k, h, drop: LAST.mouse ?? { x: step.itemAt.x, z: step.itemAt.z }, placed: false, carried: false }; },
@@ -539,6 +546,7 @@ export function registerWoodsActs() {
   registerStepFx('woods-hunt', hunt);
   registerStepFx('woods-prints', prints);
   registerStepFx('woods-scruff', scruff);
+  registerStepFx('woods-hush', hush);
   registerStepFx('woods-drop', drop);
   registerEnding('woods-kitten-home', kittenEnding);
   registerEnding('woods-border', borderEnding);
