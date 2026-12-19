@@ -14,6 +14,8 @@ export const STOPS = Object.freeze([
   { id: 'practice', areaId: 'hollow', practice: true, flag: () => true, balloon: { x: 0, z: 18 }, arrive: { x: 0, z: 24, yaw: 0 } },
   // Andean Terraces (docs/superpowers/specs/2026-12-09-andean-terraces-design.md): the balloon sets down on the water terrace, by the spawn.
   { id: 'terraces', areaId: 'terraces', flag: (search) => new URLSearchParams(search).get('terraces') === '1', balloon: { x: 0, z: 20 }, arrive: { x: 0, z: 26, yaw: 0 } },
+  // The Great Wall (docs/superpowers/specs/2026-12-09-great-wall-design.md): the balloon sets down on the south shoulder east of the Gate stair, the cat steps out south of it.
+  { id: 'greatwall', areaId: 'greatwall', flag: (search) => new URLSearchParams(search).get('greatwall') === '1', balloon: { x: -38, z: 13 }, arrive: { x: -38, z: 18, yaw: 0 } },
 ]);
 
 /** The stops on offer. @param {Record<string, unknown>} built the area loaders @param {string} [search] @param {readonly Stop[]} [list] */

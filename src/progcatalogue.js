@@ -55,6 +55,7 @@ import { HOLIDAY_CATALOG } from './foundwear/holidaywear.js'; import { MONTHLY_C
 import { IS_FAMILY, FAMILY_AREAS } from './familyflag.js';
 import { dunesOn } from './dunesflag.js';
 import { lakefenOn } from './lakefenflag.js';
+import { greatwallOn } from './greatwallflag.js';
 import { RESERVED_PLACE_IDS } from './reservedplaces.js';
 // The family build keeps its own save beside nothing else: another key, so a public save is never read
 // by it and the reverse (private edition; src/familyflag.js).
@@ -473,6 +474,8 @@ export const CATALOG = {
     ...(dunesOn() ? { dunes: { name: 'Dune Oasis', price: 0, requires: { area: 'river', walks: 2 }, flag: 'dunes' } } : {}),
     // Lantern Lake and Fen (map step, owner 2026-12-10): a street place on the east land past the Farm, free, after 2 Farm walks, entered by the Farm's east signpost (no gate, no teleport). `flag: 'lakefen'` keeps it out of every card, map, signpost and walk until ?lakefen=1.
     ...(lakefenOn() ? { lakefen: { name: 'Lantern Lake and Fen', price: 0, requires: { area: 'farm', walks: 2 }, flag: 'lakefen' } } : {}),
+    // The Great Wall (map step, owner 2026-12-10; a World Tour stop, Juniper's balloon: src/tour/stops.js): free and open from the start (the balloon needs no walks), no road, no teleport pair. `flag: 'greatwall'` keeps it out of every card, map and walk until ?greatwall=1.
+    ...(greatwallOn() ? { greatwall: { name: 'The Great Wall', price: 0, flag: 'greatwall' } } : {}),
     // Andean Terraces (a World Tour stop, Juniper's balloon: src/tour/stops.js): on the map and in the place list only with ?terraces=1 (`flag`, src/edition.js areaShown), free and open from the start (the balloon needs no walks), no teleport pair.
     terraces: { name: 'Andean Terraces', price: 0, flag: 'terraces' },
     // v18 Task 2.6 — the fourth walk area. The catalog is the ONLY place an
