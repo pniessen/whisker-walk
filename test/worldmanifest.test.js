@@ -92,8 +92,8 @@ const KNOWN_GAPS = {
     jobplaces: SKYREACH, jobloader: SKYREACH,
   },
   lakefen: { // (scripts/newworld.mjs writes this entry)
-    catalog: DEVSWITCH('lakefen'), region: DEVSWITCH('lakefen'), map: DEVSWITCH('lakefen'), layout: DEVSWITCH('lakefen'), land: DEVSWITCH('lakefen'),
-    icon: DEVSWITCH('lakefen'), jobplaces: DEVSWITCH('lakefen'), jobloader: DEVSWITCH('lakefen'), picture: DEVSWITCH('lakefen'), thumb: DEVSWITCH('lakefen'),
+    catalog: MAPSTEP('lakefen'), region: MAPSTEP('lakefen'), map: MAPSTEP('lakefen'), layout: MAPSTEP('lakefen'), land: MAPSTEP('lakefen'),
+    icon: MAPSTEP('lakefen'), jobplaces: DEVSWITCH('lakefen'), jobloader: DEVSWITCH('lakefen'),
   },
   hollow: { // (its map step took the catalog row, region, map, layout, land, icon, picture and thumb out; its jobs are a later slice)
     jobplaces: DEVSWITCH('hollow'), jobloader: DEVSWITCH('hollow'),

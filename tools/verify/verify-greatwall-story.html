@@ -1,0 +1,102 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>The Great Wall, slice 3: the story (Momo and the Cold Beacons), pictures from the cat's eye</title>
+<style>html,body{margin:0;overflow:hidden;background:#000}</style>
+<!-- The Great Wall slice 3 (the story). Each picture builds the place fresh with the walk's life, starts the story Momo and the Cold Beacons (src/placestory/greatwall/) on a stand-in host, plays a short script of
+     presses and seconds, then draws it with the game's renderer settings, sun, sky, fog, cat and follow camera. ?still=1 asks for reduced motion. Driven by tools/verify/greatwall-story-shots.mjs: window.__shot(name). Not the whole walk:
+     no post effects, HUD or sound. A step is ['run', secs], ['go', [x, z]], ['press', [x, z]] (the life's E at that spot) or ['talk', [x, z]] (the story's E at that spot). -->
+<script type="module">
+  import * as THREE from 'three';
+  import { setUpRenderer } from '/src/boot/rendersetup.js';
+  import { createSun, createFill } from '/src/render/rig.js';
+  import { createPlayer } from '/src/player.js';
+  import { buildCat } from '/src/cat/model.js';
+  import { start as startStory } from '/src/placestory/greatwall/index.js';
+  import * as SP from '/src/placestory/greatwall/spots.js';
+  import { loadGreatwallStages } from '/src/world/greatwallstages.js';
+  import { build } from '/src/world/greatwall.js';
+  import * as L from '/src/world/greatwalllifeplan.js';
+
+  const q = new URLSearchParams(location.search);
+  const still = q.get('still') === '1';
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  document.body.append(renderer.domElement);
+  const env = setUpRenderer(renderer, true);
+  renderer.setPixelRatio(1);
+  await loadGreatwallStages();
+  const N = 0, E = -90, S = 180, W = 90; // view yaw in degrees (0 looks north, -z)
+  const beacon = (i) => { const b = L.beaconAt(i); return [b.x, b.z - 1.2]; };
+  // name: { at: [x, z, yaw], script: [steps] }
+  const ALL = [['press', beacon(0)], ['run', 1], ['press', beacon(1)], ['run', 1], ['press', beacon(2)]];
+  const LEAD = SP.MAGPIE_SPOTS.flatMap((p) => [['go', [p.x - 1.5, p.z]], ['run', 1.6]]);
+  const SHOTS = {
+    'start-gate': { at: [-48, 16, N], script: [['run', 3]] },
+    'momo-meet': { at: [-48.6, 17.2, -80], script: [['run', 2]] },
+    'momo-close': { at: [-45.6, 15.6, S], script: [['run', 2], ['go', [-45.6, 16.4]], ['talk', [-45.6, 16.4]], ['go', [-45.6, 15.6]], ['run', 1.5]] },
+    'beacon-lit': { at: [-22, 11.4, S], script: [['run', 1], ['press', beacon(0)], ['run', 5]] },
+    'momo-trot': { at: [9, 16.6, 90], script: [['run', 1], ...ALL, ['go', [9, 16.6]], ['run', 12]] },
+    'momo-trot-side': { at: [-12, 13.4, 20], script: [['run', 1], ...ALL, ['go', [-12, 13.4]], ['run', 7]] },
+    'magpie-lead': { at: [35.4, 16.6, -85], script: [['run', 1], ...ALL, ['go', [35.4, 16.6]], ['run', 30]] },
+    'magpie-hop': { at: [41.2, 16.2, -90], script: [['run', 1], ...ALL, ['go', [30, 17]], ['run', 30], ['go', [36.5, 17.5]], ['run', 1.2], ['go', [41.2, 16.2]], ['run', 0.3]] },
+    'watch': { at: [50.4, 16.6, 90], script: [['run', 1], ...ALL, ['go', [34, 18]], ['run', 30], ...LEAD, ['go', [50.4, 16.6]], ['run', 3]] },
+    'watch-wall': { at: [43.2, 15.2, -75], script: [['run', 1], ...ALL, ['go', [34, 18]], ['run', 30], ...LEAD, ['go', [43.2, 15.2]], ['run', 12]] },
+  };
+  window.__spots = Object.keys(SHOTS);
+
+  window.__shot = async (name) => {
+    const S0 = SHOTS[name];
+    const scene = new THREE.Scene();
+    const area = build(scene);
+    scene.environment = env;
+    scene.environmentIntensity = 0.5;
+    const sun = createSun();
+    sun.castShadow = true;
+    sun.shadow.mapSize.set(2048, 2048);
+    Object.assign(sun.shadow.camera, { left: -40, right: 40, top: 40, bottom: -40, near: 1, far: 160 });
+    scene.add(sun, createFill(area.groundBounce));
+    const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.1, 300);
+    const player = createPlayer(camera, null, { headless: true });
+    const cat = buildCat('tabby');
+    scene.add(cat);
+    const [x, z, deg] = S0.at;
+    const session = { fx: { burst() {} }, remotes: { list: [] } };
+    const life = area.life({ scene, player, ground: area.ground, reducedMotion: still, tier: null, audio: null });
+    const pos = { x: -48, y: area.ground.y(-48, 16), z: 16 }; // (the walk begins at the spawn)
+    cat.position.set(pos.x, pos.y, pos.z);
+    const said = [];
+    const host = { place: 'greatwall', resumed: false, marks: false, reducedMotion: still, scene, cat, rng: () => 0.5, session, walk: { player: { speed: 0 }, audio: null }, ground: area.ground, add: (o) => { scene.add(o); return o; }, say: (m) => said.push(m) };
+    const story = startStory(host);
+    window.__said = said;
+    let t = 0;
+    const tick = (dt) => { cat.position.set(pos.x, pos.y, pos.z); life?.update(dt, t, pos, camera, session); story.update(dt, t, cat.position); t += dt; };
+    const go = ([px, pz]) => { pos.x = px; pos.z = pz; pos.y = area.ground.y(px, pz); };
+    for (const [kind, arg] of S0.script) {
+      if (kind === 'run') for (let i = 0; i < Math.round(arg * 30); i++) tick(1 / 30);
+      else if (kind === 'go') { go(arg); tick(1 / 30); }
+      else if (kind === 'press') { go(arg); tick(1 / 30); life?.promptAt(pos); life?.interact(); tick(1 / 30); }
+      else if (kind === 'talk') { go(arg); tick(1 / 30); story.prompt(pos); story.interact(); tick(1 / 30); }
+    }
+    go([x, z]);
+    const y = pos.y;
+    player.setAvatar(cat, 3.5);
+    player.setGround(area.ground);
+    cat.position.set(x, y, z);
+    cat.rotation.y = (deg * Math.PI) / 180 + Math.PI;
+    player.setViewYaw((deg * Math.PI) / 180);
+    player.enable();
+    for (let i = 0; i < 120; i++) {
+      player.update(1 / 30, area.colliders, area.bounds, area.waters);
+      cat.position.set(x, y, z);
+      tick(1 / 30);
+    }
+    camera.aspect = innerWidth / innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(innerWidth, innerHeight);
+    renderer.render(scene, camera);
+    window.__last = { calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, beat: story.beat, perch: story.perch, momo: [story.scene.momo.at.x, story.scene.momo.at.z].map((v) => Math.round(v * 10) / 10) };
+    story.dispose();
+    return name;
+  };
+  window.__stats = () => window.__last;
+  window.__ready = true;
+</script>
