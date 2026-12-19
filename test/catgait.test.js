@@ -5,7 +5,7 @@ import { animateCat, setBodyLook } from '../src/cat/animator.js';
 import { bodyLook } from '../src/cat/catlife.js';
 import { idleLife } from '../src/cat/idlelife.js';
 import { SKIP, skipAt, trotSkip } from '../src/cat/trotskip.js';
-import { GAIT, trotShare, gaitBob, strideFor } from '../src/cat/gait.js';
+import { GAIT, trotShare, boundShare, gaitBob, gaitPitch, strideFor } from '../src/cat/gait.js';
 import { START_STOP } from '../src/cat/startstop.js';
 
 // The walk and the trot (cat walk and trot, round 1, src/cat/gait.js): the
@@ -153,7 +153,7 @@ describe('the walk and the trot', () => {
   });
 
   it('the back stays nearly level walking and bounces trotting', () => {
-    for (const [speed, lo, hi] of [[1.4, 0, GAIT.walkBob], [3.5, 0, GAIT.trotBob]]) {
+    for (const [speed, lo, hi] of [[1.4, 0, GAIT.walkBob], [2.8, 0, GAIT.trotBob], [3.5, 0, GAIT.boundBob]]) {
       const cat = make();
       const y0 = cat.userData.base.bodyY;
       let a = Infinity, b = -Infinity;
@@ -179,7 +179,8 @@ describe('the walk and the trot', () => {
           animateCat(cat, 'follow', t, speed, false);
           expect(body.position.x).toBe(0);
           expect(body.position.z).toBe(0);
-          expect(body.rotation.x).toBe(0);
+          // body.rotation.x is now pitch from bound gait at high speeds, unchanged at lower speeds
+          if (speed < GAIT.boundFrom) expect(body.rotation.x).toBe(0);
           expect(body.rotation.y).toBe(0);
           expect(body.rotation.z).toBe(Math.sin(t * (4.5 + speed * 1.4) * 0.5) * 0.03); // today's roll, exactly (on walkGait's own clock)
           expect(head.position.toArray()).toEqual([hx, hy, hz]);
@@ -297,6 +298,87 @@ describe('the walk and the trot', () => {
       for (const leg of adult.userData.parts.legs) {
         expect(leg.rotation.z).toBeLessThanOrEqual(Math.abs(GAIT.track[0]) + 1e-9);
       }
+    }
+  });
+
+  it('the bound: boundShare blends 0 at 2.8 and below, 1 at 3.5, monotone', () => {
+    expect(boundShare(2.0)).toBe(0);
+    expect(boundShare(GAIT.boundFrom)).toBe(0);
+    expect(boundShare(GAIT.boundTo)).toBe(1);
+    expect(boundShare(5.0)).toBe(1);
+    expect(boundShare((GAIT.boundFrom + GAIT.boundTo) / 2)).toBeCloseTo(0.5, 12);
+    // monotone: boundShare never decreases
+    let last = boundShare(GAIT.boundFrom);
+    for (let speed = GAIT.boundFrom + 0.01; speed <= GAIT.boundTo + 0.5; speed += 0.01) {
+      const v = boundShare(speed);
+      expect(v).toBeGreaterThanOrEqual(last - 1e-9);
+      last = v;
+    }
+  });
+
+  it('at speed 3.5 the bound is active: gaitBob is larger and gaitPitch rocks', () => {
+    const cat = make();
+    const y0 = cat.userData.base.bodyY;
+    let maxBob = 0, minBob = 0, maxPitch = 0, minPitch = 0;
+    for (let k = 0; k < 120; k++) {
+      animateCat(cat, 'follow', 5 + k * FPS, 3.5, false);
+      const bob = cat.userData.parts.body.position.y - y0;
+      const pitch = cat.userData.parts.body.rotation.x;
+      maxBob = Math.max(maxBob, bob);
+      minBob = Math.min(minBob, bob);
+      maxPitch = Math.max(maxPitch, pitch);
+      minPitch = Math.min(minPitch, pitch);
+    }
+    expect(maxBob).toBeGreaterThan(GAIT.trotBob * 0.5);
+    expect(maxBob).toBeLessThanOrEqual(GAIT.boundBob + 1e-9);
+    expect(Math.abs(maxPitch)).toBeGreaterThan(GAIT.boundPitch * 0.5);
+    expect(Math.abs(maxPitch)).toBeLessThanOrEqual(GAIT.boundPitch + 1e-9);
+  });
+
+  it('at speed 3.5 the leg pairs stay in phase and reach a moment with all paws off the ground', () => {
+    const cat = make();
+    const period = (2 * Math.PI) / freqOf(3.5);
+    let phasesWithAllUp = 0;
+    const dt = period / 60;
+    for (let k = 0; k < 240; k++) {
+      animateCat(cat, 'follow', 20 + k * dt, 3.5, false);
+      const [fl, fr, bl, br] = legX(cat);
+      expect(br).toBeCloseTo(fl, 12);
+      expect(bl).toBeCloseTo(fr, 12);
+      // All paws off the ground when all legs have swung forward (all positive or all negative in the swing)
+      if (Math.abs(fl) > 0.1 && Math.abs(fr) > 0.1 && Math.abs(bl) > 0.1 && Math.abs(br) > 0.1) {
+        phasesWithAllUp++;
+      }
+    }
+    expect(phasesWithAllUp).toBeGreaterThan(20);
+  });
+
+  it('bound gait keeps body x, z, turn and roll, and head place unchanged', () => {
+    for (const breed of ['tabby', 'digit']) {
+      for (const speed of [2.8, 3.1, 3.5]) {
+        const cat = make(breed);
+        const { body, head } = cat.userData.parts;
+        const [hx, hy, hz] = cat.userData.base.headPos;
+        for (let k = 0; k < 30; k++) {
+          const t = 12 + k * FPS;
+          animateCat(cat, 'follow', t, speed, false);
+          expect(body.position.x, `${breed} speed ${speed} frame ${k}`).toBe(0);
+          expect(body.position.z, `${breed} speed ${speed} frame ${k}`).toBe(0);
+          expect(body.rotation.y, `${breed} speed ${speed} frame ${k}`).toBe(0);
+          expect(body.rotation.z, `${breed} speed ${speed} frame ${k}`).toBe(Math.sin(t * (4.5 + speed * 1.4) * 0.5) * 0.03);
+          expect(head.position.toArray()).toEqual([hx, hy, hz]);
+          expect(head.rotation.toArray().slice(0, 3)).toEqual([0, 0, 0]);
+        }
+      }
+    }
+  });
+
+  it('reduced motion keeps the bound', () => {
+    const cat = make();
+    for (let k = 0; k < 60; k++) {
+      animateCat(cat, 'follow', 5 + k * FPS, 3.5, true);
+      expect(cat.userData.parts.body.rotation.x).toBe(0);
+      expect(cat.userData.parts.body.position.y).toBe(cat.userData.base.bodyY);
     }
   });
 });
@@ -521,7 +603,8 @@ describe('the happy trot-skip toward a friend', () => {
     for (const speed of [1.4, 2.1, 3.5, 5.4]) {
       const [a, b] = pair({ speed });
       for (let i = 0; i < Math.floor(START_STOP.START.dur * 60); i++) {
-        expect(Math.abs(a[i].pitch)).toBeLessThanOrEqual(START_STOP.START.pitch + 1e-9);
+        const pitchMax = speed >= GAIT.boundFrom ? START_STOP.START.pitch + GAIT.boundPitch : START_STOP.START.pitch;
+        expect(Math.abs(a[i].pitch)).toBeLessThanOrEqual(pitchMax + 1e-9);
         expect(a[i].head).toBe(b[i].head);
       }
       const head = a.map((f, i) => f.head - b[i].head);
