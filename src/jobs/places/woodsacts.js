@@ -217,7 +217,7 @@ const scent = {
       }
     } else {
       const want = f.count;
-      f.shown = k.reduced ? want : Math.min(want, f.shown + dt * 7); // the prints appear one after another, outward from the puff
+      f.shown = k.reduced ? want : Math.min(want, f.shown + dt * 10); // slightly faster fade-in for clarity
       f.trail.geometry.setDrawRange(0, Math.floor(f.shown) * f.per * 3);
       f.mist.forEach((m) => { m.material.opacity = Math.max(0, m.material.opacity - dt * 0.4); });
     }
@@ -253,8 +253,8 @@ const marks = {
       k.scene.add(m);
       return { m, shown: 0 };
     });
-    // a column of light over each post until she has marked it (the two are 18 m apart: one column would not say both)
-    const shafts = POST_ITEMS.map((_, i) => { const p = posts[i], s = buildShaft({ x: p.x, y: gy(k, p.x, p.z), z: p.z }, { reduced: k.reduced, scale: 1.4, boost: 1.9, cued: k.cue }); k.scene.add(s.group); return { s, t: 0 }; });
+    // a column of light over each post, brighter until it is marked (the two are 18 m apart: one column over each says both)
+    const shafts = POST_ITEMS.map((_, i) => { const p = posts[i], s = buildShaft({ x: p.x, y: gy(k, p.x, p.z), z: p.z }, { reduced: k.reduced, scale: 1.6, boost: 2.1, cued: k.cue }); k.scene.add(s.group); return { s, t: 0 }; });
     // a sparkle burst on each post and a pulse ring round it that grows as she comes near
     const rings = posts.map((p) => { const m = glowMesh(annulus(0.7, 1), 0xfff2c8, 0.8); m.visible = !k.cue; m.position.set(p.x, gy(k, p.x, p.z) + 0.08, p.z); k.scene.add(m); return m; });
     posts.forEach((p, i) => k.sparkle.show(`post${i}`, atGround(k, p)));
@@ -271,7 +271,7 @@ const marks = {
     });
     const found = f.h.s?.found;
     if (found) for (const n of found) if (!f.seen.has(n)) { f.seen.add(n); f.decals[n].m.material.opacity = 0.95; f.decals[n].lit = true; f.decals[n].shown = f.k.reduced ? 1 : 0; }
-    f.shafts.forEach((e, /** @type {number} */ i) => { if (e.s) { e.t += dt; e.s.update(e.t, c); if (f.seen.has(i)) { e.s.dispose(); e.s = null; } } });
+    f.shafts.forEach((e, /** @type {number} */ i) => { if (e.s) { e.t += dt; e.s.update(e.t, c); } });
     for (const d of f.decals) {
       if (!d.lit) continue;
       d.shown = Math.min(1, d.shown + dt * 2.5);
