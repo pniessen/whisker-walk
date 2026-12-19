@@ -465,6 +465,8 @@ export const CATALOG = {
     // every card, map circle and gate until its release pass (src/edition.js areaShown, src/teleport.js liveTeleEnds).
     jungle: { name: 'The Jungle Lodge', price: 0, requires: { area: 'greenhouse', walks: 2 }, gate: 'tele', flag: 'jungle' },
     venice: { name: 'Venice', price: 0, requires: { area: 'docks', walks: 2 }, gate: 'tele', flag: 'venice' },
+    // Harvest Hollow (map step, docs/superpowers/specs/2026-12-09-world-build-ladder-design.md): an ordinary street place of the Suburban and rural region, free, after 2 Farm walks, entered by the River's south signpost. `flag: 'hollow'` keeps it out of every card, map circle and signpost unless ?hollow=1 (src/hollowflag.js, src/edition.js areaShown).
+    hollow: { name: 'Harvest Hollow', price: 0, requires: { area: 'farm', walks: 2 }, flag: 'hollow' },
     // v18 Task 2.6 — the fourth walk area. The catalog is the ONLY place an
     // area has to be registered for the home-base picker: homebase.js renders
     // a card per CATALOG.areas entry, canBuy reads price + requires, and

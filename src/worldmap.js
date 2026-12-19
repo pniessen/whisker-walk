@@ -48,7 +48,7 @@ export const LAYOUT = Object.freeze({
   roofs: [600, 330], gorge: [870, 330], fair: [1130, 310], farm: [1430, 330],
   river: [260, 500], woods: [570, 520], town: [860, 540], park: [1130, 530], lighthouse: [1450, 550],
   crystal: [300, 760], house: [590, 740], docks: [860, 780], market: [1130, 770], seaside: [1430, 770],
-  reef: [1710, 740], moon: [1280, -135], venice: [100, 320],
+  reef: [1710, 740], moon: [1280, -135], venice: [100, 320], hollow: [90, 620],
   ...(IS_FAMILY ? { family: [1690, 345] } : {}), // the family build's own house (docs/family-private.md), on the east side by the Farm
 });
 const at = (id) => ({ x: LAYOUT[id][0], y: LAYOUT[id][1], r: PLACE_R });
@@ -65,10 +65,12 @@ export const STREET_PLACES = freezeAll([
   { id: 'greenhouse', areaId: 'greenhouse', ...at('greenhouse') },
   // The Treehouse village: shown only while its switch is on (the row's `flag: 'treehouse'`).
   { id: 'treehouse', areaId: 'treehouse', ...at('treehouse') },
+  // Harvest Hollow: shown only while ?hollow=1 is on (the row's `flag: 'hollow'`), out on the west edge past the River.
+  { id: 'hollow', areaId: 'hollow', ...at('hollow') },
 ]);
 
 // Land colours for the street places, as territories.js's LAND is for hers.
-export const STREET_LAND = Object.freeze({ park: '#b9dc8f', fair: '#e9b7c9', farm: '#e3cf7e', treehouse: '#a6cf86', docks: '#b7b9bf', seaside: '#ecdca8', lighthouse: '#cfdad2', greenhouse: '#bfe3b5' });
+export const STREET_LAND = Object.freeze({ park: '#b9dc8f', fair: '#e9b7c9', farm: '#e3cf7e', treehouse: '#a6cf86', hollow: '#d9a35a', docks: '#b7b9bf', seaside: '#ecdca8', lighthouse: '#cfdad2', greenhouse: '#bfe3b5' });
 
 // Places she reaches by a teleport gate and may then go back to by the map: drawn ONLY once she has walked the place
 // (state.walks[id] >= 1), so the map never gives away a gate before she finds it. Snowville (the cold north) and the Jungle
@@ -118,6 +120,8 @@ export const GATEWAYS = Object.freeze([
   { id: 'seaside-lighthouse', from: 'seaside', to: 'lighthouse', road: [[1440, 686], [1445, 650], [1450, 640], [1450, 634]] },
   { id: 'town-house', from: 'neighborhood', to: 'house', road: [[800, 590], [770, 640], [740, 670], [712, 690]] },
   { id: 'farm-treehouse', from: 'farm', to: 'treehouse', road: [[1360, 290], [1300, 240], [1230, 150], [1200, 120]] },
+  // River to Harvest Hollow (behind ?hollow=1: the model and the walkable map keep only the roads whose two places are shown).
+  { id: 'river-hollow', from: 'river', to: 'hollow', road: [[191, 548], [180, 556], [170, 563], [159, 571]] },
 ].map((g) => Object.freeze({ ...g, road: pts(g.road) })));
 
 // The Moon's beam: a dotted line from the Park (where its gate is) up through the gap between the Fairground and the
@@ -169,7 +173,7 @@ export function worldMapModel(state, catalog, /** @type {{ touch?: boolean }} */
   const next = markNext(state, regions); // the one "where next" cue (src/nextplace.js): at most one place carries it
   return {
     world: WORLD, regions, next, island: board.island, star: board.star, lake: board.lake, pond: board.pond,
-    river: board.river, paths: board.paths, bridge: board.bridge, coast: COAST, gateways: GATEWAYS,
+    river: board.river, paths: board.paths, bridge: board.bridge, coast: COAST, gateways: GATEWAYS.filter((g) => g.to !== 'hollow' || areaShown(catalog?.areas?.hollow)),
   };
 }
 

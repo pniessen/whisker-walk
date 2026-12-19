@@ -1,6 +1,6 @@
 // The Harvest Hollow contract: every pass's guarantees in one file (docs/test-diet.md). A NEW PASS ADDS ROWS HERE, not a new test file.
 // Slice 1 (the place): the plan's numbers, that the cat's arrival is on a path, that nothing is planted on a path, and that the built place is what the plan says.
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, afterEach } from 'vitest';
 import * as THREE from 'three';
 import { stubCanvasDocument } from './helpers/canvas.js';
 import { readSource } from './helpers/readsrc.js';
@@ -212,10 +212,10 @@ describe('Harvest Hollow: the seams', () => {
       expect(search('?snowville=1')).toBeNull();
     } finally { delete (/** @type {any} */ (globalThis)).location; }
   });
-  it('has no catalog row or map place; its walk count and its story record are reserved (src/reservedplaces.js); the story is walk-scoped (slice 3)', async () => {
+  it('is a catalog row and a map place behind its flag (the map step); its walk count and its story record are reserved (src/reservedplaces.js); the story is walk-scoped (slice 3)', async () => {
     const { readFileSync } = await import('node:fs');
     const row = JSON.parse(readFileSync(new URL('../features/worlds.json', import.meta.url), 'utf8')).worlds.find((/** @type {{ id: string }} */ r) => r.id === 'hollow');
-    expect(row).toMatchObject({ budget: 'staged', gate: null, flag: null, storyPlace: true, storyRecord: 'hollow', walksKey: 'hollow', map: null });
+    expect(row).toMatchObject({ budget: 'staged', gate: null, flag: 'hollow', storyPlace: true, storyRecord: 'hollow', walksKey: 'hollow', map: { node: 'hollow', table: 'STREET_PLACES' }, region: 'suburban' });
   });
 });
 
@@ -229,6 +229,7 @@ describe('Harvest Hollow: today\'s errands', () => {
 
 // ---- slice 3: the story (Burdock's Long Sleep, stages 1 and 2: the apples and the pantry) ----------------------------------------------------
 const { setHollow } = await import('../src/hollowflag.js');
+const { CATALOG } = await import('../src/progression.js');
 const { storyRow } = await import('../src/placestory/hook.js');
 const { cardsNow } = await import('../src/placestory/cards.js');
 const { STORY_PLACE_IDS, cleanPlaceStories } = await import('../src/placestory/save.js');
@@ -557,4 +558,74 @@ describe('Harvest Hollow: the story (Burdock\'s Long Sleep, stages 1 and 2)', ()
     expect(life.state()).toMatchObject({ bubble: 'apple', burdock: { x: LP.BURDOCK.x, z: LP.BURDOCK.z } });
     life.dispose();
   });
+});
+
+// ---- the map step: Harvest Hollow on both maps and a way in, behind ?hollow=1 only ----------------------------------------------------------
+describe('Harvest Hollow: on the maps and a way in, behind ?hollow=1', () => {
+  const ids = () => Object.keys(CATALOG.areas);
+  const save = () => ({ edition: 'canon', points: 5000, walks: Object.fromEntries([...ids(), 'den'].map((id) => [id, 9])), area: 'neighborhood', unlocked: { cats: ['tabby'], accessories: [], areas: ids() }, equipped: { cat: 'tabby' } });
+  afterEach(() => { setHollow(null); });
+
+  it('without the flag: no stop, no road, no signpost, not a shown area; the catalog row stays (a reserved id with a flag)', async () => {
+    const { walkMapModel } = await import('../src/worldwalk/model.js');
+    const { liveEndsFor } = await import('../src/gateways.js');
+    const { areaShown } = await import('../src/edition.js');
+    expect(CATALOG.areas.hollow).toMatchObject({ name: 'Harvest Hollow', price: 0, flag: 'hollow', requires: { area: 'farm', walks: 2 } });
+    setHollow(false);
+    const m = walkMapModel(save(), CATALOG);
+    expect(m.stops.some((s) => s.id === 'hollow')).toBe(false);
+    expect(m.links.some((l) => l.a === 'hollow' || l.b === 'hollow')).toBe(false);
+    expect(liveEndsFor('river', CATALOG)).toEqual([]);
+    expect(liveEndsFor('hollow', CATALOG)).toEqual([]);
+    expect(areaShown(CATALOG.areas.hollow)).toBe(false);
+  });
+  it('with the flag: a stop on the walkable map joined to the River by the road, a label name, a landmark; both ends of the way in are live', async () => {
+    const { walkMapModel } = await import('../src/worldwalk/model.js');
+    const { buildGraph, reachable } = await import('../src/worldwalk/graph.js');
+    const { BOARD_LANDMARKS } = await import('../src/worldwalk/landmarks2.js');
+    const { liveEndsFor } = await import('../src/gateways.js');
+    setHollow(true);
+    const m = walkMapModel(save(), CATALOG);
+    expect(m.stops.find((s) => s.id === 'hollow')).toMatchObject({ name: 'Harvest Hollow', open: true });
+    expect(m.links.some((l) => (l.a === 'river' && l.b === 'hollow') || (l.a === 'hollow' && l.b === 'river'))).toBe(true);
+    const seen = reachable(buildGraph(m.stops, m.links, []), 'neighborhood');
+    expect(seen.has('hollow')).toBe(true);
+    expect(typeof BOARD_LANDMARKS.hollow).toBe('function');
+    expect(liveEndsFor('river', CATALOG).map((e) => e.id)).toEqual(['river-hollow']);
+    expect(liveEndsFor('hollow', CATALOG).map((e) => e.id)).toEqual(['hollow-river']);
+  });
+  it('the picture and the thumbnail are baked, and the walks key and story record are the reserved ones (no save change)', async () => {
+    const { existsSync } = await import('node:fs');
+    expect(existsSync('public/places/hollow.jpg') && existsSync('public/places/thumb/hollow.webp')).toBe(true);
+    const { defaultState } = await import('../src/progsanitize.js');
+    expect(defaultState().walks.hollow).toBe(0);
+    expect(STORY_PLACE_IDS).toContain('hollow');
+  });
+});
+
+describe('Harvest Hollow: the signposts stand on ground she can reach (the River end and the Hollow end)', () => {
+  it('each end has walkable ground within reach, reached on foot from its place\'s spawn, its posts clear of every collider, and the landing is walkable', async () => {
+    const { floodFrom } = await import('./helpers/flood.js');
+    const { endById, arrivalFor, GATE_REACH, GATE_HALF } = await import('../src/gateways.js');
+    const river = await import('../src/world/river.js');
+    const mods = { river: { world: river, spawn: river.SPAWN }, hollow: { world: { build }, spawn: P.HOLLOW_SPAWN } };
+    for (const [areaId, via] of [['river', 'river-hollow'], ['hollow', 'hollow-river']]) {
+      const e = endById(via).end;
+      const area = mods[areaId].world.build(new THREE.Scene(), { gateEnds: [e] });
+      const f = floodFrom(area, mods[areaId].spawn, (x, z) => isWalkableAt(area, x, z));
+      let spots = 0;
+      for (let dx = -GATE_REACH; dx <= GATE_REACH; dx += 0.1) for (let dz = -GATE_REACH; dz <= 0; dz += 0.1) {
+        const x = e.x + dx, z = e.z + dz;
+        if (Math.hypot(dx, dz) <= GATE_REACH - 0.05 && isWalkableAt(area, x, z) && f.reaches(x, z)) spots++;
+      }
+      expect(spots, `${via}: walkable spots within reach`).toBeGreaterThan(0);
+      for (const p of [{ x: e.x - GATE_HALF, z: e.z }, { x: e.x + GATE_HALF, z: e.z }]) for (const c of area.colliders) expect(Math.hypot(p.x - c.x, p.z - c.z) - c.r, `${via}: post (${p.x}, ${p.z}) vs collider (${c.x}, ${c.z})`).toBeGreaterThanOrEqual(1.2);
+      // she lands where this end's arrival says, inside its place, on ground that is walkable and reached from the spawn
+      const land = arrivalFor(e.id);
+      const toArea = mods[e.to].world.build(new THREE.Scene(), { gateEnds: [endById(e.twin).end] });
+      const g = floodFrom(toArea, mods[e.to].spawn, (x, z) => isWalkableAt(toArea, x, z));
+      expect(land.areaId).toBe(e.to);
+      expect(isWalkableAt(toArea, land.x, land.z) && g.reaches(land.x, land.z), `${e.id}: landing (${land.x}, ${land.z}) is walkable ground`).toBe(true);
+    }
+  }, 120000);
 });

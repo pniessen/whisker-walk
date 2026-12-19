@@ -49,6 +49,7 @@
 // 'inside' and look 'none' (Old House step 4).
 
 import { treehouseOn } from './treehouseflag.js';
+import { hollowOn } from './hollowflag.js';
 
 export const GATE_REACH = 1.6; // m, cat centre to gate centre
 // m: nearer than this to a gate she can go through or open, the place beyond
@@ -146,6 +147,14 @@ export const GATEWAY_ENDS = Object.freeze({
     // On the roots' south edge (bounds z 32), facing south; she lands 3.6 m in at (0, 25.9), facing north, the great oak ahead (the spawn is (0, 25)).
     end({ id: 'treehouse-farm', gateway: 'farm-treehouse', x: 0, z: 29.5, faces: 'south', to: 'farm', twin: 'farm-treehouse', look: 'signpost' }),
   ]),
+  // Harvest Hollow (behind ?hollow=1: liveEndsFor hides both ends while it is off). The River's south edge, on the open ground west of the long path, a signpost with its painted name board;
+  // the Hollow's end is on its south edge (bounds z 30), where its cart lane comes in: she lands 3.6 m in at (0, 25.9), facing north up the lane, the spawn's view.
+  river: Object.freeze([
+    end({ id: 'river-hollow', gateway: 'river-hollow', x: -30, z: 48, faces: 'south', to: 'hollow', twin: 'hollow-river', look: 'signpost', sign: true }),
+  ]),
+  hollow: Object.freeze([
+    end({ id: 'hollow-river', gateway: 'river-hollow', x: 0, z: 29.5, faces: 'south', to: 'river', twin: 'river-hollow', look: 'signpost' }),
+  ]),
   lighthouse: Object.freeze([
     // On the cove's south edge (bounds z 44), facing south; she lands 3.65 m in at (14, 37.4), facing north,
     // the tower ahead of her as at the spawn (14, 36).
@@ -186,8 +195,8 @@ export function endById(/** @type {string} */ id, table = /** @type {Readonly<Re
 /** @typedef {{ areas?: object | null } | null | undefined} GateCatalog */
 export function liveEndsFor(/** @type {unknown} */ areaId, /** @type {GateCatalog} */ catalog, table = /** @type {Readonly<Record<string, readonly ReturnType<typeof gatewayEnd>[]>>} */ (GATEWAY_ENDS)) {
   const areas = /** @type {Record<string, { flag?: string }>} */ (catalog && catalog.areas);
-  // a place behind its own switch (the Treehouse village, `flag: 'treehouse'`) has no live end until the switch is on
-  return endsFor(areaId, table).filter((e) => own(areas, e.to) && !(areas[e.to].flag === 'treehouse' && !treehouseOn()));
+  // a place behind its own switch (the Treehouse village, `flag: 'treehouse'`; Harvest Hollow, `flag: 'hollow'`) has no live end until the switch is on, and nor has the end inside it
+  return endsFor(areaId, table).filter((e) => own(areas, e.to) && !(areas[e.to].flag === 'treehouse' && !treehouseOn()) && (hollowOn() || (areas[e.to].flag !== 'hollow' && areaId !== 'hollow')));
 }
 
 export function gatewayNear(/** @type {string} */ areaId, /** @type {number} */ x, /** @type {number} */ z, /** @type {GateCatalog} */ catalog, { reach = GATE_REACH, table = GATEWAY_ENDS } = /** @type {{ reach?: number, table?: typeof GATEWAY_ENDS }} */ ({})) {

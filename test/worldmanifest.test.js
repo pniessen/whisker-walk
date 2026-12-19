@@ -96,9 +96,8 @@ const KNOWN_GAPS = {
     catalog: DEVSWITCH('lakefen'), region: DEVSWITCH('lakefen'), map: DEVSWITCH('lakefen'), layout: DEVSWITCH('lakefen'), land: DEVSWITCH('lakefen'),
     icon: DEVSWITCH('lakefen'), jobplaces: DEVSWITCH('lakefen'), jobloader: DEVSWITCH('lakefen'), picture: DEVSWITCH('lakefen'), thumb: DEVSWITCH('lakefen'),
   },
-  hollow: { // (scripts/newworld.mjs writes this entry)
-    catalog: DEVSWITCH('hollow'), region: DEVSWITCH('hollow'), map: DEVSWITCH('hollow'), layout: DEVSWITCH('hollow'), land: DEVSWITCH('hollow'),
-    icon: DEVSWITCH('hollow'), jobplaces: DEVSWITCH('hollow'), jobloader: DEVSWITCH('hollow'), picture: DEVSWITCH('hollow'), thumb: DEVSWITCH('hollow'),
+  hollow: { // (its map step took the catalog row, region, map, layout, land, icon, picture and thumb out; its jobs are a later slice)
+    jobplaces: DEVSWITCH('hollow'), jobloader: DEVSWITCH('hollow'),
   },
   savanna: { // (slice 2a has its place jobs; scripts/newworld.mjs writes this entry)
     catalog: DEVSWITCH('savanna'), region: DEVSWITCH('savanna'), map: DEVSWITCH('savanna'), layout: DEVSWITCH('savanna'), land: DEVSWITCH('savanna'),

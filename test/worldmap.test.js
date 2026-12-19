@@ -7,6 +7,7 @@ import { setTele } from '../src/teleflag.js';
 import { setTreehouse } from '../src/treehouseflag.js';
 import { setJungle } from '../src/jungleflag.js';
 import { setVenice } from '../src/venflag.js';
+import { setHollow } from '../src/hollowflag.js';
 import { CATALOG } from '../src/progression.js';
 import {
   BOARD, TERRITORIES, LAKE, POND, RIVER, PATHS, BRIDGE, STAR, LAND, placeState, shortLockLine, opensAfterLine, ISLAND, CAMP_AT, territoryMapModel } from '../src/territories.js';
@@ -35,7 +36,7 @@ function everything(extra = {}) {
   for (const id of GATE_IDS) s.walks[id] = 1;
   return { ...s, ...extra };
 }
-afterEach(() => { setTele(null); setTreehouse(null); setJungle(null); setVenice(null); });
+afterEach(() => { setTele(null); setTreehouse(null); setJungle(null); setVenice(null); setHollow(null); });
 
 const regionOf = (m, id) => m.regions.find((r) => r.id === id);
 function regionHtml(html, id) {
@@ -137,12 +138,12 @@ describe('world map: the world as data', () => {
     expect(WORLD).toEqual({ w: 1840, h: 920 });
     expect(PLACE_R).toBe(84);
     for (const list of [STREET_PLACES, TOWN_PLACES, GATE_PLACES, COAST, GATEWAYS, MOON_BEAM, LAYOUT]) expect(Object.isFrozen(list)).toBe(true);
-    expect(STREET_PLACES.map((p) => p.id)).toEqual(['park', 'fair', 'farm', 'docks', 'seaside', 'lighthouse', 'greenhouse', 'treehouse']);
+    expect(STREET_PLACES.map((p) => p.id)).toEqual(['park', 'fair', 'farm', 'docks', 'seaside', 'lighthouse', 'greenhouse', 'treehouse', 'hollow']);
     expect(TOWN_PLACES.map((p) => p.id)).toEqual(['roofs', 'market', 'house']);
     expect(GATE_PLACES.map((p) => p.id)).toEqual(['reef', 'crystal', 'moon', 'jungle', 'snowville', 'venice']);
     expect(STREET_PLACES.every((p) => p.areaId === p.id) && TOWN_PLACES.every((p) => p.areaId === p.id) && GATE_PLACES.every((p) => p.areaId === p.id)).toBe(true);
     for (const p of [...STREET_PLACES, ...TOWN_PLACES, ...GATE_PLACES]) expect([p.x, p.y, p.r], p.id).toEqual([...LAYOUT[p.id], PLACE_R]);
-    expect(STREET_LAND).toEqual({ park: '#b9dc8f', fair: '#e9b7c9', farm: '#e3cf7e', docks: '#b7b9bf', seaside: '#ecdca8', lighthouse: '#cfdad2', greenhouse: '#bfe3b5', treehouse: '#a6cf86' });
+    expect(STREET_LAND).toEqual({ park: '#b9dc8f', fair: '#e9b7c9', farm: '#e3cf7e', docks: '#b7b9bf', seaside: '#ecdca8', lighthouse: '#cfdad2', greenhouse: '#bfe3b5', treehouse: '#a6cf86', hollow: '#d9a35a' });
     expect(TOWN_LAND).toEqual({ roofs: '#8e9bb0', market: '#d8b48a', house: '#a3876a' });
     expect(Object.keys(GATE_LAND).sort()).toEqual([...GATE_IDS, 'moon'].filter((v, i, a) => a.indexOf(v) === i).sort());
     expect(ISLAND_HIT_R).toBe(46);
@@ -150,9 +151,9 @@ describe('world map: the world as data', () => {
 
   it('every place in the catalog is on the map exactly once; the gate places only when their switch is on and walked', () => {
     const plain = worldMapModel(fresh(), CATALOG);
-    expect(plain.regions.map((r) => r.areaId).sort()).toEqual(Object.keys(CATALOG.areas).filter((id) => !['greenhouse', 'treehouse', 'snowville', 'jungle', 'reef', 'crystal', 'moon', 'venice'].includes(id)).sort());
+    expect(plain.regions.map((r) => r.areaId).sort()).toEqual(Object.keys(CATALOG.areas).filter((id) => !['greenhouse', 'treehouse', 'snowville', 'jungle', 'reef', 'crystal', 'moon', 'venice', 'hollow'].includes(id)).sort());
     const all = worldMapModel(everything(), CATALOG);
-    expect(all.regions.map((r) => r.areaId).sort()).toEqual(Object.keys(CATALOG.areas).filter((id) => id !== 'den').sort());
+    expect(all.regions.map((r) => r.areaId).sort()).toEqual(Object.keys(CATALOG.areas).filter((id) => id !== 'den' && id !== 'hollow').sort()); // (Harvest Hollow: behind ?hollow=1, below)
     expect(all.world).toEqual(WORLD);
   });
 
@@ -210,12 +211,13 @@ describe('world map: the world as data', () => {
     expect(GATEWAYS.map((g) => [g.id, g.from, g.to])).toEqual([
       ['town-park', 'neighborhood', 'park'], ['park-fair', 'park', 'fair'], ['park-farm', 'park', 'farm'], ['town-docks', 'neighborhood', 'docks'],
       ['docks-seaside', 'docks', 'seaside'], ['town-roofs', 'neighborhood', 'roofs'], ['town-market', 'neighborhood', 'market'],
-      ['seaside-lighthouse', 'seaside', 'lighthouse'], ['town-house', 'neighborhood', 'house'], ['farm-treehouse', 'farm', 'treehouse']]);
+      ['seaside-lighthouse', 'seaside', 'lighthouse'], ['town-house', 'neighborhood', 'house'], ['farm-treehouse', 'farm', 'treehouse'], ['river-hollow', 'river', 'hollow']]);
     const m = worldMapModel(everything(), CATALOG);
     const html = renderWorldMapHtml(m);
     const at = (areaId) => m.regions.find((r) => r.areaId === areaId);
     const rows = Object.fromEntries(m.regions.map((r) => [r.id, rowsOf(html, r.id)]));
-    for (const g of GATEWAYS) {
+    expect(m.gateways.map((g) => g.id)).toEqual(GATEWAYS.filter((g) => g.id !== 'river-hollow').map((g) => g.id)); // (the Hollow's road is drawn only while ?hollow=1 shows the Hollow)
+    for (const g of m.gateways) {
       const [a, b] = [at(g.from), at(g.to)];
       const [p0, , , p3] = g.road;
       // each end is at its place: on or just outside its circle, no further than its words reach
@@ -375,7 +377,7 @@ describe('drawing the world', () => {
     expect(park).not.toMatch(/\blocked\b/);
     expect(tagAt(html, 'data-region="woods"')).toMatch(/class="tm-region built locked"/);
     expect(tagAt(html, 'data-region="town"')).toMatch(/class="tm-region built sel"/);
-    for (const [id, fill] of Object.entries(STREET_LAND).filter(([id]) => id !== 'greenhouse' && id !== 'treehouse')) {
+    for (const [id, fill] of Object.entries(STREET_LAND).filter(([id]) => id !== 'greenhouse' && id !== 'treehouse' && id !== 'hollow')) {
       expect(html, id).toMatch(new RegExp(`<path class="tm-land street wm-cell built locked" fill="${fill}" d="M`));
     }
     expect(html).toContain(`<path class="tm-land wm-cell built locked" fill="${LAND.woods}" d="M`);
@@ -548,6 +550,26 @@ describe('world map: places whose card, price and unlock are unchanged', () => {
     const walked = (n) => ({ ...fresh(), walks: { ...fresh().walks, farm: n }, unlocked: { ...fresh().unlocked, areas: ['neighborhood', 'farm'] } });
     expect(regionOf(worldMapModel(walked(1), CATALOG), 'treehouse')).toMatchObject({ locked: true, price: 0 });
     expect(regionOf(worldMapModel(walked(2), CATALOG), 'treehouse')).toMatchObject({ locked: false, price: 0 });
+  });
+  it('Harvest Hollow: nothing on the map without ?hollow=1; with it a street place of the Suburban and rural region, free after 2 Farm walks, with a road from the River', () => {
+    setHollow(false);
+    const off = worldMapModel(everything(), CATALOG);
+    expect(regionOf(off, 'hollow')).toBeUndefined();
+    expect(off.gateways).toEqual(GATEWAYS.filter((g) => g.id !== 'river-hollow'));
+    expect(renderWorldMapHtml(off)).not.toMatch(/hollow|Harvest/i);
+    setHollow(true);
+    const on = worldMapModel(everything(), CATALOG);
+    expect(regionOf(on, 'hollow')).toMatchObject({ kind: 'street', name: 'Harvest Hollow', status: 'built', x: LAYOUT.hollow[0], y: LAYOUT.hollow[1] });
+    expect(on.gateways.map((g) => g.id)).toContain('river-hollow');
+    const html = renderWorldMapHtml(on);
+    expect(html).toContain('data-region="hollow"');
+    expect(html).toContain(`fill="${STREET_LAND.hollow}"`);
+    expect((html.match(/class="wm-road"/g) || []).length).toBe(11);
+    for (const a of on.regions) if (a.id !== 'hollow') expect(Math.hypot(a.x - LAYOUT.hollow[0], a.y - LAYOUT.hollow[1]), a.id).toBeGreaterThanOrEqual(2 * PLACE_R);
+    const walked = (n) => ({ ...fresh(), walks: { ...fresh().walks, farm: n }, unlocked: { ...fresh().unlocked, areas: ['neighborhood', 'farm'] } });
+    expect(regionOf(worldMapModel(walked(1), CATALOG), 'hollow')).toMatchObject({ locked: true, price: 0 });
+    expect(regionOf(worldMapModel(walked(2), CATALOG), 'hollow')).toMatchObject({ locked: false, price: 0 });
+    setHollow(null);
   });
   it('a padlock only one step away; places further off are quiet unexplored land', () => {
     const m = worldMapModel(fresh(), CATALOG);

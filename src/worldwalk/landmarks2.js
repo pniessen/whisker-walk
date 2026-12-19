@@ -130,4 +130,16 @@ export const BOARD_LANDMARKS = {
     k.bunting('bunting', [x - 2.2, y + 2.6, z + 0.2], [x + 2.2, y + 2.6, z + 0.2], 6, [0xe5484d, 0x2f6a52, 0xf2d24a]);
     k.ball(x + 2.6, y + 0.45, z + 2.4, 0.5, 0xffffff, 3, 7); k.ball(x + 2.6, y + 1.15, z + 2.4, 0.35, 0xffffff, 3, 7); k.cone(x + 2.6, y + 1.15, z + 2.75, 0.07, 0.3, 0xf2a03a, 4);
   },
+  hollow(k) { // Harvest Hollow: a great red-gold oak over a burrow, apple trees, a patch of pumpkins with its scarecrow, a hay cart
+    const { x, y, z } = k;
+    k.drum(x - 0.6, y, y + 3, z - 2, 0.7, null, 0x6b4426, 8, 0.5); k.ball(x - 0.6, y + 4.2, z - 2, 2.5, 0xd9702a, 4, 9, 0.85); k.ball(x + 0.6, y + 3.6, z - 1.6, 1.4, 0xe8a23a, 3, 7);
+    k.ball(x - 0.6, y + 0.35, z - 1, 0.6, 0x4a3320, 3, 6, 0.8); // (the burrow's mouth under the oak)
+    for (const [dx, dz, c] of [[-4.2, -1.6, 0xc8553a], [-3.6, 1, 0xd98a3a]]) { k.drum(x + dx, y, y + 1.2, z + dz, 0.2, null, 0x6b4426, 6); k.ball(x + dx, y + 1.9, z + dz, 1.1, c, 3, 7, 0.85); k.ball(x + dx + 0.5, y + 1.5, z + dz + 0.3, 0.2, 0xe5484d, 2, 4); }
+    k.box(x + 3.2, y, z - 0.4, 3, 0.05, 2.6, 0x7a5230); // the patch's soil
+    for (const [dx, dz, r] of [[2.4, -1.2, 0.5], [3.4, -0.6, 0.62], [4.2, -1.3, 0.45], [2.8, 0.2, 0.55], [3.9, 0.5, 0.5]]) k.ball(x + dx, y + 0.1, z + dz, r, 0xee8a22, 3, 6, 0.75);
+    k.box(x + 3.2, y, z - 2.3, 0.1, 2.2, 0.1, 0x6b4426); k.box(x + 3.2, y + 1.6, z - 2.3, 1.6, 0.1, 0.1, 0x6b4426); k.ball(x + 3.2, y + 2.3, z - 2.3, 0.3, 0xe8d6a3, 3, 6); k.cone(x + 3.2, y + 2.55, z - 2.3, 0.4, 0.35, 0x8a5a2b, 6);
+    k.box(x - 1.2, y + 0.3, z + 2.4, 2, 0.5, 1, 0x9a6a3a); for (const dx of [-0.6, 0.6]) k.drum(x - 1.2 + dx, y, y + 0.55, z + 3, 0.28, 0x7a5230, 0x6b4426, 8); // (the cart)
+    k.box(x - 1.2, y + 0.8, z + 2.4, 1.8, 0.4, 0.8, 0xe3cf7e);
+    for (const [dx, dz] of [[1.4, 2.8], [-3, 2.6]]) k.ball(x + dx, y, z + dz, 0.5, 0xc85a2a, 3, 6, 0.7);
+  },
 };
