@@ -174,13 +174,15 @@ export function walksToGo(role, walks) {
 // The special roles she may be offered now: this set shows the role as itself
 // (the everyday set folds the deputy and the queen into the ranger), she has
 // the walks, and the group facts hold. `facts` = { walks, homeGroup, adopted }.
+// With role quests on (rolequestflag.js) NONE of the five is offered by walk count: each is earned by its quest.
+// A role she already holds is never gated here (chooseRole, catroles.js, switches a held role without this list).
 /** @param {unknown} facts @returns {string[]} */
 export function pickableRoles(facts) {
   const f = isObj(facts) ? facts : {};
+  if (roleQuestsOn()) return [];
   return PICK_ROLES.filter((id) => {
     const rule = /** @type {{ walks: number, homeGroup?: boolean, adopted?: boolean }} */ (ROLE_RULES.picks[id]);
     return rankShown(id) === id
-      && !(id === RANK_KEYS.medicine && roleQuestsOn()) // (with role quests on, the medicine cat is earned by its quest, not by walks)
       && walksToGo(id, f.walks) === 0
       && (!rule.homeGroup || f.homeGroup === true)
       && (!rule.adopted || f.adopted === true);

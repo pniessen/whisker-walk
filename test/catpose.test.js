@@ -140,3 +140,112 @@ describe('the cat that asks to be petted', async () => {
     expect(frames('tabby', 'requestPet', 5, true, true)).toEqual(frames('tabby', 'requestPet', 5, true, false));
   });
 });
+
+// The grooming cycle (cat motion round 11, build 1; look only): a realistic rhythm of quick licks,
+// pause, paw wipe over the ear, longer lick and head shake, 6-8 second cycle, seeded per cat.
+describe('the grooming cycle (src/cat/groomcycle.js)', async () => {
+  const { GROOM_CYCLE } = await import('../src/cat/groomcycle.js');
+  const frames = (breed, seed, reduced) => {
+    const cat = buildCat(breed); cat.userData.idleSeed = seed;
+    const TS = Array.from({ length: 400 }, (_, i) => i * 0.05); // 20 s to cover ~3 cycles
+    const p = cat.userData.parts;
+    const out = TS.map((t) => {
+      animateCat(cat, 'groom', t, 0, reduced); cat.updateMatrixWorld(true);
+      return {
+        t,
+        headY: p.head.position.y,
+        bodyX: p.body.position.x,
+        earLx: p.earL.rotation.x,
+        groupX: cat.position.x,
+        groupY: cat.position.y,
+        groupZ: cat.position.z,
+        groupRx: cat.rotation.x,
+        groupRy: cat.rotation.y,
+        groupRz: cat.rotation.z,
+      };
+    });
+    return out;
+  };
+
+  it('the cycle is a pure function of (seed, time) with period 7 seconds', () => {
+    const seed5 = frames('tabby', 5, false);
+    const period = GROOM_CYCLE.period;
+    // After exactly one period, motion should return to nearly the same values
+    for (let i = 0; i < 100; i++) {
+      const t1 = seed5[i];
+      const t2 = seed5[Math.min(i + Math.round(period / 0.05), seed5.length - 1)];
+      if (t2.t < t1.t + period + 0.5) {
+        expect(Math.abs(t2.headY - t1.headY)).toBeLessThan(0.005); // cycle repeats
+      }
+    }
+  });
+
+  it('two seeds produce the same cycle period (deterministic)', () => {
+    const seed5 = frames('tabby', 5, false);
+    const seed6 = frames('tabby', 6, false);
+    // Both seeds should produce the same cycle, just phase-shifted
+    // Check that cycle period is consistent by measuring when motion returns to initial state
+    const startHead5 = seed5[0].headY;
+    const startHead6 = seed6[0].headY;
+    // After exactly 7 seconds (140 frames at 0.05s intervals), motion should return to start
+    const idx140 = Math.round(7 / 0.05);
+    if (idx140 < seed5.length) {
+      expect(Math.abs(seed5[idx140].headY - startHead5)).toBeLessThan(0.005);
+      expect(Math.abs(seed6[idx140].headY - startHead6)).toBeLessThan(0.005);
+    }
+  });
+
+  it('never moves the group (position and rotation stay at identity)', () => {
+    const seed5 = frames('tabby', 5, false);
+    seed5.forEach((f) => {
+      expect(f.groupX).toBe(0);
+      expect(f.groupY).toBe(0);
+      expect(f.groupZ).toBe(0);
+      expect(f.groupRx).toBe(0);
+      expect(f.groupRy).toBe(0);
+      expect(f.groupRz).toBe(0);
+    });
+  });
+
+  it('leaves Hagrid (non-folding) exactly as today\'s groom', () => {
+    const hagrid5 = frames('hagrid', 5, false);
+    const hagrid6 = frames('hagrid', 6, false);
+    // Hagrid uses the old simple sine, so seed should not affect motion
+    hagrid5.forEach((f, i) => {
+      expect(hagrid6[i].headY).toBeCloseTo(f.headY, 10);
+      expect(hagrid6[i].bodyX).toBeCloseTo(f.bodyX, 10);
+    });
+  });
+
+  it('reduced motion keeps the old simple sine (seed does not affect motion)', () => {
+    const reduced5 = frames('tabby', 5, true);
+    const reduced6 = frames('tabby', 6, true);
+    // With reduced motion, seed should not affect the simple sine motion
+    reduced5.slice(0, 100).forEach((f, i) => {
+      expect(reduced6[i].headY).toBeCloseTo(f.headY, 10);
+      expect(reduced6[i].bodyX).toBeCloseTo(f.bodyX, 10);
+    });
+  });
+});
+
+// The belly-flat sploot (cat motion round 8, src/cat/sploot.js): she lies flat on her belly, hind legs stretched out behind. Every breed in every
+// kit: no part of her ever goes under the ground (her lowest vertex, every 0.1 s of a whole sploot, with the idle's breathing on), and no sploot at
+// all while a pack is worn.
+describe('the sploot stays on the ground (cat/sploot.js)', async () => {
+  const { setBodyLook, setIdleLife } = await import('../src/cat/animator.js');
+  const { bodyLook } = await import('../src/cat/catlife.js');
+  const { installIdleLife } = await import('../src/cat/idlelife.js');
+  const { ownCat, drive, lowestY } = await import('./helpers/sploot.js');
+  const KITS = { bare: {}, cape: { body: 'cape' }, hat: { head: 'tophat' }, backpack: { back: 'backpack' }, all: { head: 'tophat', neck: 'scarf', face: 'glasses', body: 'cape' } };
+  rowsIt('every breed in every kit', PRESETS.flatMap((b) => Object.keys(KITS).map((k) => [b, k])), (b, k) => {
+    setBodyLook(bodyLook); installIdleLife();
+    try {
+      const cat = ownCat(() => buildCat(b, { ...KITS[k] }));
+      let on = 0, low = Infinity;
+      drive(cat, { dt: 1 / 30 }, ({ r, k: n }) => { if (r?.on) { on++; if (n % 3 === 0) low = Math.min(low, lowestY(cat)); } });
+      if (k === 'backpack') expect(on).toBe(0); // a pack's straps would lie under her belly
+      else if (k === 'bare') expect(on / 30).toBeGreaterThan(4); // about 5 s
+      if (on) expect(low).toBeGreaterThanOrEqual(0);
+    } finally { setBodyLook(null); setIdleLife(null, (c, t) => t); }
+  });
+});

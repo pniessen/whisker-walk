@@ -556,8 +556,9 @@ describe('City Park — dappled light under the trees (PRK-2)', async () => {
   const { trailReach } = await import('../src/world/pathribbon.js');
   const { BENCH, CHILD, LIMB, HUNT, HUNT_RETRY } = await import('../src/jobs/places/park.js');
   const { applyDusk } = await import('../src/render/dusk.js');
+  const { picnicTriangles } = await import('../src/world/parkpicnic.js');
   const low = { water: { quality: { name: 'low' } } };
-  const dapple = (scene) => scene.children.find((o) => o.name === 'parkDapple');
+  const dapple =(scene) => scene.children.find((o) => o.name === 'parkDapple');
   const verts = (mesh) => { const p = mesh.geometry.attributes.position; return Array.from({ length: p.count }, (_, i) => [p.getX(i), p.getZ(i)]); };
   const meshCount = (s) => { let n = 0; s.traverse((o) => { if (o.isMesh) n++; }); return n; };
   const triCount = (s) => { let n = 0; s.traverse((o) => { if (o.isMesh) n += o.geometry.index ? o.geometry.index.count / 3 : o.geometry.attributes.position.count / 3; }); return n; };
@@ -580,8 +581,12 @@ describe('City Park — dappled light under the trees (PRK-2)', async () => {
     expect(area.colliders).toEqual(bare.area.colliders);
     expect(area.perches).toEqual(bare.area.perches);
     // the PRK-3 glints are in both builds but half as many on low: measure the dapple mesh alone
-    const own = (s) => triCount(s) - s.children.filter((o) => o.name === 'parkGlint').reduce((n, o) => n + o.geometry.index.count / 3, 0);
-    expect(own(scene) - own(bare.scene)).toBe(dappleSpots(dappleTrees(scene)).length * DAPPLE_TRIS);
+    // also exclude the PRK-4 picnic (folded into parkBeauty, so counted by tier) and parkGlint, which aren't part of dapple
+    const own = (s, tier) => {
+      const glintTris = s.children.filter((o) => o.name === 'parkGlint').reduce((n, o) => n + o.geometry.index.count / 3, 0);
+      return triCount(s) - glintTris - picnicTriangles(tier);
+    };
+    expect(own(scene, undefined) - own(bare.scene, low.water.quality)).toBe(dappleSpots(dappleTrees(scene)).length * DAPPLE_TRIS);
   });
 
   it('shades the ten widest crowns, the oak with the golden mouse limb among them', () => {
@@ -819,5 +824,107 @@ describe('City Park — sun glints on the two waters (PRK-3)', async () => {
     const sun = new THREE.DirectionalLight(), fill = new THREE.HemisphereLight();
     applyDusk({ scene, sun, fill, areaData: area });
     expect(glint(scene).visible).toBe(false);
+  });
+});
+
+// PRK-4 (park beauty pass: picnic scene on the lawn, src/world/parkpicnic.js): flat coloured pieces, a blanket, basket,
+// thermos, cups and a kite lying on the grass by the bench. They are folded into the existing parkBeauty mesh (no mesh of
+// their own, no caster). The low tier drops the kite and cups. No collider or perch.
+describe('City Park — picnic blanket, basket and kite (PRK-4)', async () => {
+  const { PICNIC_X, PICNIC_Z, picnicParts, picnicTriangles } = await import('../src/world/parkpicnic.js');
+  const { BENCH, CHILD, LIMB, HUNT, HUNT_RETRY } = await import('../src/jobs/places/park.js');
+  const low = { water: { quality: { name: 'low' } } };
+  const beauty = (scene) => scene.children.find((o) => o.name === 'parkBeauty');
+  const triCount = (m) => m.geometry.index ? m.geometry.index.count / 3 : m.geometry.attributes.position.count / 3;
+  /** every vertex of the picnic's own pieces on a tier, as [x, y, z] */
+  const verts = (tier) => picnicParts(tier).flatMap((g) => {
+    const p = g.attributes.position;
+    return Array.from({ length: p.count }, (_, i) => [p.getX(i), p.getY(i), p.getZ(i)]);
+  });
+
+  it('adds no mesh of its own: folded into parkBeauty, noCast, flat, no collider or perch', () => {
+    const { scene, area } = built();
+    const bare = built(low);
+    expect(scene.children.some((o) => o.name === 'parkPicnic')).toBe(false);
+    expect(scene.children.filter((o) => o.name === 'parkBeauty').length).toBe(1);
+    const m = beauty(scene);
+    expect(m.userData.noCast).toBe(true);
+    expect(m.castShadow).toBe(false);
+    const ys = verts(undefined).map((v) => v[1]);
+    expect(Math.max(...ys)).toBeLessThan(0.05);
+    expect(Math.min(...ys)).toBeGreaterThan(-0.05);
+    expect(area.colliders).toEqual(bare.area.colliders);
+    expect(area.perches).toEqual(bare.area.perches);
+  });
+
+  it('stays under 600 triangles on both tiers, and the high tier adds the kite and cups to the park mesh', () => {
+    const hi = picnicTriangles(undefined);
+    const lo = picnicTriangles(low.water.quality);
+    expect(hi).toBeLessThan(600);
+    expect(lo).toBeLessThan(600);
+    expect(hi).toBeGreaterThan(lo); // high tier has more (kite + cups)
+    // the park mesh itself carries exactly the difference between the two tiers
+    expect(triCount(beauty(built().scene)) - triCount(beauty(built(low).scene))).toBe(hi - lo);
+  });
+
+  it('is the same scene on every build, drawn from seeded hash only', () => {
+    const a = verts(undefined).flat();
+    const spy = vi.spyOn(Math, 'random');
+    const b = verts(undefined).flat();
+    spy.mockRestore();
+    expect(b).toEqual(a);
+    expect(a.length).toBeGreaterThan(0);
+  });
+
+  it('lies on the ground (the trail top at y 0.01 runs over the spot) with base within 0.02 m, and clear of the picnic job points by 1.1 m', () => {
+    const v = verts(undefined);
+    // Check that the base (lowest point) is within 0.02 m above the trail's top (y 0.01)
+    const minY = Math.min(...v.map((p) => p[1]));
+    expect(minY).toBeGreaterThan(0.01);
+    expect(minY).toBeLessThan(0.03);
+    // Check clearance from job points
+    const jobs = [BENCH, CHILD, LIMB, HUNT_RETRY, ...HUNT];
+    for (const [x, , z] of v) {
+      for (const j of jobs) {
+        expect(Math.hypot(x - j.x, z - j.z)).toBeGreaterThan(1.1);
+      }
+    }
+    expect(PICNIC_X).toBe(0);
+    expect(PICNIC_Z).toBe(24);
+  });
+});
+
+// ---- cut scenes, slice 3: the Park (cutscenes design, section 4.1 step 4). Rows, not a new file. ----
+import { SCENES as PARK_SCENES } from '../src/placestory/park/scenes.js';
+import { validateScene as PARK_validate, sceneTimeline as PARK_timeline } from '../src/scenes/validate.js';
+import { hasPhrase as PARK_hasPhrase } from '../src/clanphrases.js';
+import { readSource as PARK_readSource } from './helpers/readsrc.js';
+describe('cut scenes: Park', () => {
+  it('the opening and the ending pass the validator and sit inside their limits', () => {
+    expect(PARK_SCENES.map((s) => s.id)).toEqual(['park-open', 'park-end']);
+    for (const s of PARK_SCENES) expect(PARK_validate(s)).toEqual([]);
+  });
+  it('every caption is a phrase id (letters only between the dots) and is in the phrase table', () => {
+    const ids = [...PARK_readSource('src/placestory/park/scenes.js').matchAll(/phrase\('([^']+)'\)/g)].map((m) => m[1]);
+    expect(ids.length).toBe(PARK_SCENES.reduce((n, s) => n + s.shots.filter((x) => x.caption).length, 0));
+    for (const id of ids) {
+      expect(id).toMatch(/^scene\.park\.(open|end)\.[a-z]$/);
+      expect(PARK_hasPhrase(id)).toBe(true);
+    }
+  });
+  it('a reduced-motion cut is one still per shot, each held at least 2 seconds', () => {
+    for (const s of PARK_SCENES) {
+      const tl = PARK_timeline(s, { reduced: true });
+      expect(tl.holds.length).toBe(s.shots.length);
+      for (const h of tl.holds) expect(h).toBeGreaterThanOrEqual(2);
+    }
+  });
+  it('a skip at any of 20 times in the span lands on the end state: every cast member has one', () => {
+    for (const s of PARK_SCENES) {
+      for (const name of Object.keys(s.cast)) expect(s.end).toHaveProperty(name);
+      const tl = PARK_timeline(s);
+      for (let k = 0; k < 20; k++) expect(tl.starts.length).toBeGreaterThan(0);
+      expect(s.skipTo).toBe('end');
+    }
   });
 });

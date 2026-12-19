@@ -124,6 +124,24 @@ describe('brave it', () => {
     const src = readSource('src/errands/brave.js');
     expect(src).not.toMatch(/cat\.(position|rotation)\.(set|copy|add|x\s*=|y\s*=|z\s*=)|perchY|setSwim|freeze/);
   });
+  it('the far mark is a Pillar only while crossing out, with no Twinkle', () => {
+    const r = rig('edge');
+    r.step(0, 0);
+    expect(r.e.state).toBe('running');
+    expect(r.e.stage()).toBe('out');
+    const cue = r.e.cue?.();
+    expect(cue).toHaveProperty('to');
+    expect(cue).not.toHaveProperty('take');
+  });
+  it('the way back keeps the paw mark only', () => {
+    const r = rig('water');
+    r.step(0, 0);
+    r.step(11.5, 0);
+    expect(r.e.stage()).toBe('back');
+    const cue = r.e.cue?.();
+    expect(cue).toHaveProperty('to');
+    expect(cue).not.toHaveProperty('take');
+  });
 });
 
 const LOOKS = { neighborhood: 'dog', seaside: 'water', docks: 'dark', woods: 'dark', river: 'water', pines: 'water', gorge: 'dark', farm: 'dog', fair: 'dark', house: 'dark', lighthouse: 'water', moon: 'edge', reef: 'dark', crystal: 'dark', jungle: 'water', snowville: 'edge' };

@@ -6,6 +6,7 @@ import { readFileSync } from 'node:fs';
 import { stubCanvasDocument } from './helpers/canvas.js';
 import { readSource } from './helpers/readsrc.js';
 import * as P from '../src/world/lakefenplan.js';
+import * as L from '../src/world/lakefenlifeplan.js';
 
 stubCanvasDocument();
 const { loadLakefenStages } = await import('../src/world/lakefenstages.js');
@@ -120,9 +121,12 @@ describe('Lake and Fen at Dusk: the built place', () => {
     expect(tris).toBeLessThan(60000);
     expect(scene.children.filter((c) => /** @type {THREE.Mesh} */ (c).isMesh).length).toBeLessThan(60);
   });
-  it('life is quiet in slice 1 (no Marn, no Glim, no paddling yet) and disposes cleanly', () => {
-    const life = area.life();
-    expect(() => { life.update(); life.dispose(); }).not.toThrow();
+  it('has a life (slice 2) that updates and disposes cleanly, twice', () => {
+    const life = area.life({ reducedMotion: false });
+    expect(() => { life.update(0.016, 0, { x: 0, z: -20 }, undefined); life.dispose(); life.dispose(); }).not.toThrow();
+    const none = new THREE.Scene();
+    build(none).life({}).dispose();
+    expect(none.children.some((c) => c.name === 'lakefen:life')).toBe(false);
   });
   it('offers only errands that can be finished here', () => {
     expect(GOAL_POOL.filter((g) => goalFits(g, area)).map((g) => g.type).sort()).toEqual(['critter', 'friend', 'photo', 'treasure']);
@@ -147,5 +151,114 @@ describe('Lake and Fen at Dusk: the seams', () => {
   it('has no save key, no catalog row, no story record (the manifest row says so)', () => {
     const row = JSON.parse(readFileSync(new URL('../features/worlds.json', import.meta.url), 'utf8')).worlds.find((/** @type {{ id: string }} */ r) => r.id === 'lakefen');
     expect(row).toMatchObject({ budget: 'staged', gate: null, flag: null, storyPlace: false, storyRecord: null, walksKey: 'lakefen', map: null });
+  });
+});
+
+describe('Lake and Fen at Dusk: the life (slice 2)', () => {
+  const at = (x, z) => ({ x, z });
+  it('is plain data and deterministic: no THREE, no clock, no Math.random in the life plan', () => {
+    expect(readSource('src/world/lakefenlifeplan.js')).not.toMatch(/from 'three'|Date\.now\(|performance\.now\(|Math\.random\(/);
+    expect(readSource('src/world/lakefenlife.js')).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(/);
+    const sample = () => JSON.stringify([L.FIREFLIES, L.FROGS, L.GLIM, L.MARN, [0, 5, 77.7].map((T) => L.FIREFLIES.map((_, i) => [L.fireflyAt(i, T, { x: 0, y: 0, z: 0 }), L.fireflyGlow(i, T)]))]);
+    expect(sample()).toBe(sample());
+  });
+  it('keeps every firefly at or above the brightness floor, and inside the place', () => {
+    expect(L.FIREFLIES).toHaveLength(L.FIREFLY_COUNT);
+    const o = { x: 0, y: 0, z: 0 };
+    for (let T = 0; T < 600; T += 7.3) {
+      for (let i = 0; i < L.FIREFLY_COUNT; i++) {
+        expect(L.fireflyGlow(i, T)).toBeGreaterThanOrEqual(L.FIREFLY_FLOOR);
+        L.fireflyAt(i, T, o);
+        expect(o.y).toBeGreaterThan(0.3);
+        expect(o.y).toBeLessThan(3.2);
+        expect(inside(o.x, o.z)).toBe(true);
+      }
+    }
+    expect(L.GLIM.glow - 0.1).toBeGreaterThan(0.3);
+  });
+  it('leaves the lantern UNLIT and puts Glim at its foot, off the planks; the bubble cycles one dot, two dots, a spark, a pause', () => {
+    const D = P.DARK_LANTERN;
+    expect(Math.hypot(L.GLIM.x - D.x, L.GLIM.z - D.z)).toBeLessThan(0.85);
+    expect(P.pathGap(L.GLIM.x, L.GLIM.z)).toBeGreaterThan(0.3);
+    const scene = new THREE.Scene();
+    build(scene);
+    /** @type {THREE.Object3D[]} */ const lit = [];
+    scene.traverse((o) => { if (o.userData.lampGlobeY && Math.hypot(o.position.x - D.x, o.position.z - D.z) < 1.5) lit.push(o); });
+    expect(lit).toHaveLength(0);
+    expect([0, 1.2, 2.3, 3.4].map(L.bubbleAt)).toEqual([1, 2, 3, 0]);
+  });
+  it('shows Glim\'s bubble only while the cat is within 8 m of her', () => {
+    const life = build(new THREE.Scene()).life({});
+    const bubble = (z) => { life.update(0.1, 0, at(0, z), undefined); return life.state.bubble; };
+    expect(bubble(-20)).toBe(0); // 13.75 m away
+    expect(bubble(-5)).toBe(0);
+    const seen = new Set();
+    for (let k = 0; k < 60; k++) seen.add(bubble(-28));
+    expect([...seen].sort()).toEqual([0, 1, 2, 3]); // the whole pattern, pause included
+    expect(bubble(-5)).toBe(0);
+    life.dispose();
+  });
+  it('stands nothing on the boardwalk\'s planks or the jetty: frogs on fen-pool pads, Marn on her log, Glim on the lantern\'s foot', () => {
+    for (const s of [...L.FROGS, L.MARN, L.GLIM]) expect(P.pathGap(s.x, s.z), `${s.x},${s.z}`).toBeGreaterThan(0.2);
+    expect(L.FROGS).toHaveLength(L.FROG_COUNT);
+    const pads = P.lilyPads();
+    for (const f of L.FROGS) {
+      expect(pads.some((p) => p.x === f.x && p.z === f.z), 'a frog is on a pad').toBe(true);
+      expect(inWater(P.POOLS, f.x, f.z), 'in a fen pool').toBe(true);
+    }
+    const log = P.LOGS[1];
+    expect(Math.hypot(L.MARN.x - log.x, L.MARN.z - log.z)).toBeLessThan(1);
+    expect(Math.hypot(L.MARN.x - P.FIRE.x, L.MARN.z - P.FIRE.z)).toBeGreaterThan(P.FIRE.r + 1);
+  });
+  it('hops a frog in place when she comes close, with a ripple, never off its pad', () => {
+    const life = build(new THREE.Scene()).life({});
+    const f = L.FROGS[0], mesh = life.group.children.find((c) => c.position.x === f.x && c.position.z === f.z && /** @type {THREE.Mesh} */ (c).geometry.type !== 'RingGeometry');
+    expect(mesh).toBeTruthy();
+    let top = 0, rippled = 0;
+    for (let k = 0; k < 90; k++) {
+      life.update(0.05, 0, at(f.x + 1, f.z), undefined);
+      top = Math.max(top, mesh.position.y);
+      rippled = Math.max(rippled, life.state.ripples);
+      expect([mesh.position.x, mesh.position.z]).toEqual([f.x, f.z]);
+    }
+    expect(top).toBeGreaterThan(0.1);
+    expect(top).toBeLessThanOrEqual(0.07 + L.HOP_HEIGHT + 1e-6);
+    expect(rippled).toBeGreaterThan(0);
+    expect(L.hopHeight(L.HOP_TIME + 0.1)).toBe(0);
+    expect(L.rippleAt(L.RIPPLE_TIME).o).toBe(0);
+    life.dispose();
+  });
+  it('turns Marn toward the cat when near, within her range, and back to the fire when it leaves', () => {
+    expect(L.marnWants(L.MARN.x, L.MARN.z + 50)).toBe(L.MARN.seatYaw);
+    const gap = (a, b) => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b)));
+    for (const [x, z] of [[L.MARN.x, L.MARN.z + 4], [L.MARN.x + 5, L.MARN.z], [L.MARN.x - 3, L.MARN.z + 3]]) expect(gap(L.marnWants(x, z), L.MARN.seatYaw)).toBeLessThanOrEqual(L.MARN.range + 1e-9);
+    const life = build(new THREE.Scene()).life({});
+    for (let k = 0; k < 80; k++) life.update(0.05, 0, at(L.MARN.x, L.MARN.z + 4), undefined);
+    expect(gap(life.state.headYaw, L.MARN.seatYaw)).toBeGreaterThan(0.5);
+    for (let k = 0; k < 200; k++) life.update(0.05, 0, at(0, -30), undefined);
+    expect(gap(life.state.headYaw, L.MARN.seatYaw)).toBeLessThan(0.01);
+    life.dispose();
+  });
+  it('holds still under reduced motion (the clock never runs, nobody hops, nobody turns)', () => {
+    const life = build(new THREE.Scene()).life({ reducedMotion: true });
+    const flies = /** @type {THREE.Points} */ (life.group.children.find((c) => c.name === 'lakefen:fireflies'));
+    const before = Array.from(flies.geometry.attributes.position.array);
+    for (let k = 0; k < 30; k++) life.update(0.1, 0, at(L.FROGS[0].x + 1, L.FROGS[0].z), undefined);
+    expect(Array.from(flies.geometry.attributes.position.array)).toEqual(before);
+    expect(life.time()).toBe(L.STILL_T);
+    expect(life.state.hopping).toBe(0);
+    expect(life.state.headYaw).toBe(L.MARN.seatYaw);
+    life.dispose();
+  });
+  it('draws the life in few pieces (one pooled firefly draw) and removes them all on dispose', () => {
+    const scene = new THREE.Scene();
+    build(scene).life({}).dispose();
+    expect(scene.children.some((c) => c.name === 'lakefen:life')).toBe(false);
+    const life = build(scene).life({});
+    const mine = scene.children.find((c) => c.name === 'lakefen:life');
+    expect(mine.children.filter((c) => c.name === 'lakefen:fireflies')).toHaveLength(1);
+    expect(mine.children.length).toBeLessThan(30);
+    life.dispose();
+    expect(scene.children.includes(mine)).toBe(false);
   });
 });

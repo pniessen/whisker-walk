@@ -21,6 +21,7 @@ import { createSparkle } from './sparkle.js';
 import { STEP_NEAR } from '../game/stepnear.js';
 import { createLadderLive, ladderAim } from './ladderlive.js';
 import { createGlimpseLive } from './glimpselive.js';
+import { GLANCE_HOLD } from './glimpse.js';
 import { liftFor } from './lift.js';
 import { createStepSay } from './say.js';
 import { createJumpAnswer } from './jumpanswer.js';
@@ -181,8 +182,9 @@ function buildJob(/** @type {JobCtx} */ ctx, /** @type {(() => void)[]} */ undo)
 
   const cues = createCueSounds(ctx.audio);
   undo.push(() => cues.dispose());
-  const cue = jobCueKit()?.createCueJob({ scene, reduced }) ?? null, sparkle = cue?.sparkle ?? createSparkle(scene, { reduced }); // cue: the cue language's marks and ladder (?cues=1), in place of the sparkle and the three rungs
+  let cue = jobCueKit()?.createCueJob({ scene, reduced }) ?? null, sparkle = cue?.sparkle ?? createSparkle(scene, { reduced }); // cue: the cue language's marks and ladder (?cues=1), in place of the sparkle and the three rungs
   undo.push(() => sparkle.dispose(), () => cue?.dispose());
+  const cueFailed = (/** @type {unknown} */ err) => { ctx.note?.('job', err); try { cue?.dispose(); } catch { /* dropped anyway */ } cue = null; }; // a cue mark that throws: noted once, its marks taken down, the job goes on with the old ladder
   const clock = createLadder();
   const ladder = createLadderLive({ session, sparkle, cues, scent: session.scent, seed, clock: () => now, player });
   const box = createJobBox(/** @type {HTMLElement} */ (ctx.hudRoot), { reduced, onTap: () => api.ask() });
@@ -218,7 +220,7 @@ function buildJob(/** @type {JobCtx} */ ctx, /** @type {(() => void)[]} */ undo)
 
   function leaveStep(/** @type {string} */ reason) {
     if (stepIndex < 0) return;
-    two?.close(); cue?.close(reason); jump.clear();
+    two?.close(); try { cue?.close(reason); } catch (err) { cueFailed(err); } jump.clear();
     ladder.clear();
     clock.reset();
     session.notice = null;
@@ -240,7 +242,7 @@ function buildJob(/** @type {JobCtx} */ ctx, /** @type {(() => void)[]} */ undo)
     showBox();
     if (!step || two?.open(i)) return;
     handle = enterKind(kctx, step, i);
-    beacon = handle.beacon; cue?.open(/** @type {never} */ (kctx), recipe, i, handle, !((ctx.progression?.state?.jobs?.done?.[recipe.id] ?? 0) > 0));
+    beacon = handle.beacon; try { cue?.open(/** @type {never} */ (kctx), recipe, i, handle, !((ctx.progression?.state?.jobs?.done?.[recipe.id] ?? 0) > 0)); } catch (err) { cueFailed(err); }
   }
 
   // ---- facts ------------------------------------------------------------------------
@@ -300,11 +302,11 @@ function buildJob(/** @type {JobCtx} */ ctx, /** @type {(() => void)[]} */ undo)
   let glimpseLive = glimpse;
   undo.push(() => glimpseLive?.dispose());
   // A short camera glance from a step's own code (kctx.glance(stops)): the same camera drift as the opening glimpse, no caption. Never in a split (co-walk) job, on a
-  // resumed walk, while another glimpse runs; any key skips it. -> whether it started.
-  kctx.glance = (/** @type {JobRecipe['glimpse']} */ stops) => {
-    if ((glimpseLive && glimpseLive !== heldShot) || disposed || ctx.skipGlimpse || ctx.split || ctx.saved || !ctx.camera || !ctx.hudRoot || !Array.isArray(stops) || !stops.length) return false; // (a finish's held shot gives way to its look; any other glimpse runs first)
+  // resumed walk, while another glimpse runs; any key skips it. It holds on the last of `stops`, then goes `back` (her own view) if given. -> whether it started.
+  kctx.glance = (/** @type {JobRecipe['glimpse']} */ stops, /** @type {NonNullable<JobRecipe['glimpse']>[number] | undefined} */ back) => {
+    if ((!!glimpseLive && glimpseLive !== heldShot) || disposed || ctx.skipGlimpse || ctx.split || ctx.saved || !ctx.camera || !ctx.hudRoot || !Array.isArray(stops) || !stops.length) return false; // (a finish's held shot gives way to its look; any other glimpse runs first)
     if (heldShot) { glimpseLive?.dispose(); heldShot = null; }
-    glimpseLive =createGlimpseLive({ camera: ctx.camera, hudRoot: ctx.hudRoot, caption: false, stops, reduced, session, onDone: () => { glimpseLive = null; } });
+    glimpseLive = createGlimpseLive({ camera: ctx.camera, hudRoot: ctx.hudRoot, caption: false, stops: back ? [...stops, back] : stops, hold: GLANCE_HOLD, holdAt: stops.length - 1, reduced, session, onDone: () => { glimpseLive = null; } });
     return true;
   };
 
@@ -319,7 +321,7 @@ function buildJob(/** @type {JobCtx} */ ctx, /** @type {(() => void)[]} */ undo)
   function tickJob(/** @type {number} */ dt, /** @type {number} */ t, /** @type {XZ} */ catPos, /** @type {import('three').Camera | null | undefined} */ camera) {
     now = t;
     cues.update(catPos, (camera?.getWorldDirection ? (dir ??= camera.position.clone(), camera.getWorldDirection(dir), Math.atan2(-/** @type {NonNullable<typeof dir>} */ (dir).x, -/** @type {NonNullable<typeof dir>} */ (dir).z)) : 0));
-    sparkle.update(dt); cue?.tick(dt); jump.update(dt);
+    sparkle.update(dt); try { cue?.tick(dt); } catch (err) { cueFailed(err); } jump.update(dt);
     tickCrowd(); voice.tick(dt); // (before the glimpse's early return: she is told as it plays)
     if (sessionEnd) { sessionEnd.left -= dt; if (sessionEnd.left <= 0) { const r = sessionEnd.resolve; sessionEnd = null; r(); } }
     if (finishing) {
@@ -372,7 +374,7 @@ function buildJob(/** @type {JobCtx} */ ctx, /** @type {(() => void)[]} */ undo)
     else if (trotting) { trotting = false; best = d; } // what the trot gained is absorbed
     else if (d <= best - LADDER.closer) { best = d; progressed = true; }
     else if (d < best) { /* closer, but not by enough to count yet: keep the old best */ }
-    const paused = !!(session.fair?.riding || session.rest || session.chasing); if (cue) { cue.update(dt, f.cat, paused); return; } // the cue ladder: its own progress rules, one set of timings
+    const paused = !!(session.fair?.riding || session.rest || session.chasing); if (cue) { try { cue.update(dt, f.cat, paused); return; } catch (err) { cueFailed(err); } } // the cue ladder: its own progress rules, one set of timings (a mark that throws: dropped, and the old ladder runs this frame)
     const rung = clock.tick(dt, { progressed, paused, playerMoving: !!player?.inputActive });
     if (rung !== lastRung) { topRung = Math.max(topRung, rung); lastRung = rung; ladder.apply(rung, step, beacon, askCount); }
     ladder.update(dt);
@@ -398,7 +400,7 @@ function buildJob(/** @type {JobCtx} */ ctx, /** @type {(() => void)[]} */ undo)
       if (two?.holding) { two.ask(); return; }
       if (!clueOnly && handle && canInteract(handle, session.cat.position)) { handle.keyHit = true; return; } // by a target the press is an interact, not an ask
       askCount += 1; if (!clueOnly) answerPress(recipe, stepIndex, handle, /** @type {never} */ (session), cues, now);
-      if (cue) { cue.ask(); topRung = Math.max(topRung, cue.rung); if (!clueOnly) jump.press(recipe.steps[stepIndex]); return; }
+      if (cue) { try { cue.ask(); } catch (err) { cueFailed(err); } if (cue) { topRung = Math.max(topRung, cue.rung); if (!clueOnly) jump.press(recipe.steps[stepIndex]); return; } }
       clock.ask();
       topRung = Math.max(topRung, 3);
       lastRung = 3;

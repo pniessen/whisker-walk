@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { buildCat } from './cat/model.js';
 import { FLAT_GROUND, leanOnGround } from './ground.js';
+import { animateCat } from './cat/animator.js';
 
 // The lost-kitten quest chain, spread across multiple solo walks (a co-walk
 // kitten would desync the shared canon — main.js only ever wires this up
@@ -126,16 +127,19 @@ function createMeet(/** @type {THREE.Scene} */ scene, /** @type {(() => void) | 
 
   let following = false;
   let mewTimer = 6 + Math.random() * 3;
+  let prevX = group.position.x;
+  let prevZ = group.position.z;
 
   return {
     group,
-    update(/** @type {number} */ dt, /** @type {{ x: number, z: number }} */ catPos) {
+    update(/** @type {number} */ dt, /** @type {{ x: number, z: number }} */ catPos, /** @type {number} */ t, /** @type {boolean} */ reducedMotion) {
       if (!following) {
         mewTimer -= dt;
         if (mewTimer <= 0) {
           onMew?.();
           mewTimer = 6 + Math.random() * 3;
         }
+        animateCat(group, 'requestPet', t, 0, reducedMotion);
         return;
       }
       const dx = catPos.x - group.position.x;
@@ -155,6 +159,15 @@ function createMeet(/** @type {THREE.Scene} */ scene, /** @type {(() => void) | 
         }
         group.rotation.y = Math.atan2(nx, nz) + Math.PI;
         leanOnGround(group, ground); // R7: into the slope; flat ground writes nothing
+        const moveX = group.position.x - prevX;
+        const moveZ = group.position.z - prevZ;
+        const moveDist = Math.hypot(moveX, moveZ);
+        const speed = dt > 0 ? moveDist / dt : 0;
+        animateCat(group, 'follow', t, speed, reducedMotion);
+        prevX = group.position.x;
+        prevZ = group.position.z;
+      } else {
+        animateCat(group, 'requestPet', t, 0, reducedMotion);
       }
     },
     promptAt(/** @type {{ x: number, z: number }} */ catPos) {
@@ -184,14 +197,16 @@ function createHome(/** @type {THREE.Scene} */ scene, /** @type {{ x: number, z:
   group.position.set(spawn.x, ground.y(spawn.x, spawn.z), spawn.z);
   scene.add(group);
 
-  let t = 0;
+  let localT = 0;
+  let prevX = group.position.x;
+  let prevZ = group.position.z;
 
   return {
     group,
-    update(/** @type {number} */ dt) {
+    update(/** @type {number} */ dt, /** @type {number} */ t, /** @type {boolean} */ reducedMotion) {
       if (group.userData.jobHeld) return; // a place job (src/jobs/places/house.js) has adopted her: it walks and turns her, and she goes on from where her circle is when it lets go
-      t += dt;
-      const ang = t * 0.25;
+      localT += dt;
+      const ang = localT * 0.25;
       const px = group.position.x;
       const pz = group.position.z;
       group.position.x = spawn.x + Math.cos(ang) * WANDER_RADIUS;
@@ -202,6 +217,13 @@ function createHome(/** @type {THREE.Scene} */ scene, /** @type {{ x: number, z:
       }
       group.rotation.y = ang + Math.PI / 2;
       leanOnGround(group, ground); // R7: into the slope; flat ground writes nothing
+      const moveX = group.position.x - prevX;
+      const moveZ = group.position.z - prevZ;
+      const moveDist = Math.hypot(moveX, moveZ);
+      const speed = dt > 0 ? moveDist / dt : 0;
+      animateCat(group, 'follow', t, speed, reducedMotion);
+      prevX = group.position.x;
+      prevZ = group.position.z;
     },
     promptAt(/** @type {{ x: number, z: number }} */ catPos) {
       return !group.userData.noNuzzle && Math.hypot(catPos.x - group.position.x, catPos.z - group.position.z) < PROMPT_RANGE

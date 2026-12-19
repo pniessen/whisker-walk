@@ -6,9 +6,9 @@ The game can upload two kinds of opt-in report to Supabase. Until this page they
 
 Since 2026-12-06 every product sends, while "Send play and speed reports" is on (one switch, `crashUpload`, **on by default** in every build, the family build included). `docs/telemetry.md` is the full contract: the `product` column, the newer `session`, `walk`, `warn`, `use` and `step` rows, the limits and the queries for them. Both tables take inserts from the public key and nothing else.
 
-`crash_reports` (src/crashlog.js, supabase/migrations/0007): hash `id`, `kind`, `message` (already scrubbed on the device of quotes, urls, codes, emails and long numbers, at most 140 characters sent), script `file` name and `line`, `place`, `build` stamp, `tier` (a coarse quality word), `couch` and `room` flags, up to 8 `crumbs` (step names) and a `count`. At most 5 per session. The same failure from the same build is one row (`id` is the primary key).
+`crash_reports` (src/crashlog.js, supabase/migrations/0007): hash `id`, `kind`, `message` (already scrubbed on the device of quotes, urls, codes, emails and long numbers, at most 140 characters sent), script `file` name and `line`, `place`, `build` stamp, `tier` (a coarse quality word), `couch` and `room` flags, up to 8 `crumbs` (step names), a `count` and the `product` that sent it. At most 5 per session. The same failure from the same build is one row (`id` is the primary key).
 
-`perf_reports` (src/perfupload.js, migrations/0008; since 0011 it also holds the `session`, `walk`, `warn`, `use` and `step` rows of `docs/telemetry.md`, which the queries and script here do not read): `kind` ('summary' once a day per install, 'rung' on a graphics-setting change, at most 10 a session; the older rows), `time` to the minute, `device` (the device model id, for example `iPad7,11`), `memory_gb`, `app` flag, `build`, `place`, `rung`, `tier`, `median_ms`, `p95_ms`, `slow_share`, `thermal`, `low_power`, `draws`, `triangles`, `first_frame_s`, `first_walk_s`, and a random 32-hex `token` per install.
+`perf_reports` (src/perfupload.js, migrations/0008; since 0011 it also holds the `session`, `walk`, `warn`, `use` and `step` rows of `docs/telemetry.md`, which the queries and script here do not read): `kind` ('summary' once a day per install, 'rung' on a graphics-setting change, at most 10 a session; the older rows), `time` to the minute, `device` (the device model id, for example `iPad7,11`), `memory_gb`, `app` flag, `build`, `place`, `rung`, `tier`, `median_ms`, `p95_ms`, `slow_share`, `thermal`, `low_power`, `draws`, `triangles`, `first_frame_s`, `first_walk_s`, `product`, a `detail` object (only the newer kinds use it) and a `token` column (a random 32-hex value per install in old rows, empty now).
 
 Honest notes on what could identify something:
 
@@ -35,9 +35,13 @@ Only the Supabase project owner (SQL editor, or the service key). The public key
    | 05_reports_per_build.sql | rows per build, both tables |
    | 06_new_in_latest_build.sql | crash signatures only seen in the newest build |
    | 07_data_quality.sql | rows near CHECK bounds, nulls, odd values |
+   | 05_perf_budget_by_tier.sql | speed and cost per tier and place, from `walk` rows |
+   | 06_perf_cost_vs_speed.sql | p95 frame time by draw-count and pixel buckets per tier, from `walk` rows |
+
+   Two files start with `05_` and two with `06_`, and each pair shares one "Q" number in its header. In this page "Q5" and "Q6" mean `05_reports_per_build.sql` and `06_new_in_latest_build.sql`; the two perf-budget files read `walk` rows (see `docs/telemetry.md`).
 
 2. For the script, run `select * from public.crash_reports;` and `select * from public.perf_reports;` (add `where created_at >= now() - interval '30 days'` to keep it small), and use Export, JSON for each.
-3. `node scripts/reports-summary.mjs --crashes crashes.json --perf perf.json` (either flag alone works; `--threshold 20`, `--top 10` optional). It prints top signatures (numbers, hex, ids, urls and quoted text normalised so near-duplicates group), crashes per build, percentiles per tier and per place, and flags. The old scripts/crashreports.mjs (service key, newest first) and scripts/perfreport.mjs (per-device tables) still work.
+3. `node scripts/reports-summary.mjs --crashes crashes.json --perf perf.json` (either flag alone works; `--threshold 20`, `--top 10` optional). It prints top signatures (numbers, hex, ids, urls and quoted text normalised so near-duplicates group), crashes per build, percentiles per tier and per place, and flags. The old scripts/crashreports.mjs (service key, newest first) and scripts/perfreport.mjs (per-device tables; `--budget` gives a per-tier budget suggestion) still work.
 
 Do not share the raw exports; share the summary.
 

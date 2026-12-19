@@ -2,17 +2,17 @@
 // PLACE JOBS, THE RIVER: ACTORS, STEP EFFECTS AND THE FINISH SCENE (lazy jobs chunk only). registerRiverActs() is called once, from river.js.
 // THE MOTHER (type 'river-duck'): the pond's own duck (world critters, adopted: hidden entry, userData.jobHeld, and put back on dispose), a good deal bigger so she reads from across the
 // marsh; she quacks, waddles up the pond path toward the cat, turns and leads her back to the pond, and swims out to call from the water. THE DUCKLING (type 'river-duckling'): the job's
-// own fluffy duckling (itemmeshes.js), out of sight until the reed it hides in is found, then it paddles (a bob and a tilt) after the cat; it never glides. THE REEDS (fx 'river-reeds'):
+// own fluffy duckling (itemmeshes.js, the same duck model, src/duckmodel.js), out of sight until the reed it hides in is found, then it paddles (a bob and a tilt) after the cat; it never glides. THE REEDS (fx 'river-reeds'):
 // three clumps sway beside the pond, one harder, and the duckling peeps from it. No text anywhere. Reduced motion: no bob, tilt or sway (the real clump leans, the duckling holds still).
 // =============================================================================
 import { registerActor, registerStepFx, REPEAT } from '../kindslive.js';
 import { birdVariant } from '../props.js';
 import { buildRings } from '../fx.js';
-import { boxTris, fanTris, glowMesh, freeProp } from './docksprops.js';
+import { boxTris, fanTris, glowMesh, freeProp, prismTris } from './docksprops.js';
 import { registerEnding } from '../shared.js';
 import { stayWith } from '../stay.js';
 import { buildItemMesh, geometry } from '../itemmeshes.js';
-import { THREE, litMaterial } from '../tools.js';
+import { THREE, buildCritter, litMaterial } from '../tools.js';
 import { SPOTS, PADDLE_TO, wetAt, WATER_Y, BANK_GAZE, duckAt, FISHER_PERCH, DIVE, WARM_ROCK, FLY_STONES } from './riverdata.js';
 /** @typedef {import('../../types/jobs.js').XZ} XZ */
 /** @typedef {import('../../types/jobs.js').PlaceActorOpts} PlaceOpts */
@@ -36,8 +36,8 @@ function toward(/** @type {JobPoint} */ p, /** @type {JobPoint} */ q, /** @type 
   p.x += ((q.x - p.x) / d) * most; p.z += ((q.z - p.z) / d) * most;
   return q;
 }
-const MOTHER_SCALE = 3.6; // on top of itemmeshes' own size: a big brown mallard with a green head, so the child spots the one that is calling
-const MOTHER_LIFT = 0.17, DUCKLING_LIFT = 0.1; // the body rides this high over the water or the ground
+const MOTHER_SCALE = 2.4; // the game's duck (src/duckmodel.js) as a speckled hen, big, so the child spots the one that is calling
+const MOTHER_LIFT = 0, DUCKLING_LIFT = 0.1; // the body rides this high over the water or the ground
 const DUCKLING_SCALE = 1.7; // on top of itemmeshes' own size
 const LEAD_START = 9, LEAD_FAR = 9, LEAD_SPEED = 3, CALL_EVERY = 3, TURN = 6, SWIM_BOOST = 1.6;
 const castOf = (/** @type {JobKit} */ k, /** @type {string} */ who) => k.cast?.actors?.get(who) ?? null;
@@ -70,18 +70,6 @@ function mover(/** @type {import('three').Object3D} */ group, /** @type {JobKit}
   return m;
 }
 
-// A mallard: the fluffy duckling model (itemmeshes.js) in a mother's colours, a brown body and wings and a green head (its parts are told apart by where they sit).
-function mallardMesh() {
-  const g = /** @type {import('three').Group} */ (buildItemMesh('duckling'));
-  g.traverse((o) => {
-    if (!o.isMesh) return;
-    const hex = o.material.color.getHex();
-    if (hex === 0xffd83a) o.material.color.setHex(o.position.y > 0.04 ? 0x2f7d4a : 0x8b6a44); // head, body
-    else if (hex === 0xf2c52e) o.material.color.setHex(0x6a4f32); // wings
-  });
-  return g;
-}
-
 // ---- the mother ---------------------------------------------------------------------------------------------------------
 // opts: { at, yaw, routes, gaze, adopt (false: build her own duck instead of taking the pond's nearest) }. walkTo(p, speed): a point that names a route ({ ..., route }) walks the whole
 // route (`turn` on a route point is where she turns round: she waits there, calling, until the cat is within LEAD_START, then she goes back and stops and calls whenever the cat is
@@ -101,8 +89,7 @@ function makeMother(/** @type {JobActorCtx} */ actorCtx, /** @type {PlaceOpts} *
   const group = new THREE.Group();
   group.name = 'river-mother';
   group.userData.noMerge = true;
-  const body = /** @type {import('three').Group} */ (mallardMesh());
-  body.rotation.y = Math.PI / 2;
+  const body = /** @type {import('three').Group} */ (buildCritter('duck', { duck: 'hen', parts: true }));
   body.scale.multiplyScalar(opts.scale ?? MOTHER_SCALE);
   body.position.y = MOTHER_LIFT;
   unlit(body);
@@ -118,9 +105,9 @@ function makeMother(/** @type {JobActorCtx} */ actorCtx, /** @type {PlaceOpts} *
   const far = (/** @type {import('../../types/jobs.js').XZ | null | undefined} */ c, /** @type {number} */ lim) => !!c && dist2(c, p) > lim;
   let route = /** @type {{ x: number, z: number, turn?: boolean }[] | null} */ (null), leg = 0, going = false, paused = false, ended = false, turned = false, atTurn = false, t = 0, lastCall = 0, callT = 0, gaze = /** @type {import('../../types/jobs.js').JobPoint | null} */ (null), disposed = false;
   const go = (/** @type {JobPoint} */ q, /** @type {number} */ s) => { m.dest = { x: q.x, z: q.z }; m.speed = s; };
-  const speak = () => { callT = 0.8; lastCall = t; k?.cues?.play('call', { x: p.x, z: p.z }, { loop: false, volume: 0.9 }); };
+  const speak = () => { callT = 0.8; lastCall = t; k?.cues?.play('quack', { x: p.x, z: p.z }, { loop: false, volume: 0.9 }); };
   const actor = {
-    group, voice: 'call', type: 'duck', adopted: !!entry,
+    group, voice: 'quack', type: 'duck', adopted: !!entry,
     get moving() { return m.moving; },
     lookAt(/** @type {JobPoint} */ q) { if (q) m.faceTo(q); },
     faceTo(/** @type {JobPoint} */ q) { if (q) m.faceTo(q); },
@@ -156,8 +143,8 @@ function makeMother(/** @type {JobActorCtx} */ actorCtx, /** @type {PlaceOpts} *
         const bob = m.moving ? (swimming ? 0.025 * Math.sin(t * 6) : 0.04 * Math.abs(Math.sin(t * 10))) : (swimming ? 0.012 * Math.sin(t * 2) : 0);
         const call = callT > 0 ? 0.06 * Math.sin((1 - callT / 0.8) * Math.PI) : 0;
         p.y += bob + call;
-        body.rotation.z = m.moving && !swimming ? 0.12 * Math.sin(t * 10) : 0; // the waddle
       }
+      body.userData.duck?.(t, m.moving && !wetAt(p.x, p.z) ? m.speed : 0, callT, reduced); // the waddle and the open bill
     },
     dispose() {
       if (disposed) return;
@@ -174,7 +161,7 @@ function makeMother(/** @type {JobActorCtx} */ actorCtx, /** @type {PlaceOpts} *
 }
 
 // ---- the duckling -------------------------------------------------------------------------------------------------------
-// opts: { at, yaw, hidden (out of sight until it is shown: show / call / walkTo) }. It paddles when it moves (a quick bob and a tilt side to side) and bobs gently when it stops.
+// opts: { at, yaw, hidden (out of sight until it is shown: show / call / walkTo), wait (seconds to sit visible before moving) }. It paddles when it moves (a quick bob and a tilt side to side) and bobs gently when it stops.
 function makeDuckling(/** @type {JobActorCtx} */ actorCtx, /** @type {PlaceOpts} */ opts, /** @type {JobKit} */ k) {
   const at = opts.at ?? { x: 0, z: 0 };
   const group = new THREE.Group();
@@ -196,6 +183,7 @@ function makeDuckling(/** @type {JobActorCtx} */ actorCtx, /** @type {PlaceOpts}
   let shown = !opts.hidden, t = 0, callT = 0, disposed = false;
   group.visible = shown;
   const show = () => { shown = true; group.visible = true; };
+  let waiting = false, wait = Number(opts.wait) || 0; // `wait`: it sits in the reeds, seen, before it starts paddling
   const actor = {
     group, voice: 'squeak', type: 'duckling',
     get moving() { return m.moving; },
@@ -203,7 +191,7 @@ function makeDuckling(/** @type {JobActorCtx} */ actorCtx, /** @type {PlaceOpts}
     show,
     lookAt(/** @type {JobPoint} */ q) { if (q) m.faceTo(q); },
     faceTo(/** @type {JobPoint} */ q) { if (q) m.faceTo(q); },
-    walkTo(/** @type {WalkTarget} */ q, speed = 1.4) { show(); m.dest = { x: q.x, z: q.z }; m.speed = speed; },
+    walkTo(/** @type {WalkTarget} */ q, speed = 1.4) { if (wait > 0 && !waiting) { show(); waiting = true; return; } show(); m.dest = { x: q.x, z: q.z }; m.speed = speed; },
     sit() { m.dest = null; },
     call() { show(); callT = 0.6; k?.cues?.play('squeak', { x: p.x, z: p.z }, { loop: false, volume: 0.8 }); },
     act(/** @type {string} */ a) { if (a === 'call' || a === 'hop') actor.call(); },
@@ -212,6 +200,10 @@ function makeDuckling(/** @type {JobActorCtx} */ actorCtx, /** @type {PlaceOpts}
       if (disposed) return;
       t += dt;
       callT = Math.max(0, callT - dt);
+      if (waiting) {
+        if ((wait -= dt) > 0) return;
+        waiting = false;
+      }
       m.step(dt);
       if (reduced) { body.position.y = DUCKLING_LIFT; body.rotation.z = 0; return; }
       const swimming = wetAt(p.x, p.z);
@@ -398,6 +390,17 @@ function makeFisher(/** @type {JobActorCtx} */ actorCtx, /** @type {PlaceOpts} *
 // A cloud of seven big dragonflies round a centre that walkTo moves. perch(i, point | null) pins fly i down on a stone; scatter() flings them all wide for a moment.
 // (The marsh's own dragonflies are one shader mesh the world owns and hides at dusk and in rain: the job draws its own, so it shows on any walk.)
 const FLY_HUES = [0x3de0d0, 0xffd23d, 0xff5fa8];
+// One dragonfly, head toward -z: a round head and thorax, a long tapering tail, and two pairs of rounded see-through wings paler than the body.
+function flyMesh(/** @type {number} */ hue) {
+  const along = (/** @type {number} */ r0, /** @type {number} */ r1, /** @type {number} */ z0, /** @type {number} */ len) => prismTris(8, r0, len, r1).map((t) => t.map(([x, y, z]) => [x, -z, y + z0]));
+  const mesh = glowMesh([...along(0.04, 0.065, -0.2, 0.09), ...along(0.075, 0.06, -0.11, 0.13), ...along(0.04, 0.014, 0.02, 0.38)], hue, 0.95);
+  const wing = (/** @type {number} */ side, /** @type {number} */ z, /** @type {number} */ span) => fanTris(Array.from({ length: 10 }, (_, i) => {
+    const a = (i / 10) * Math.PI * 2, out = span * (0.55 + 0.45 * Math.cos(a)); // from the root at the thorax out to a rounded tip, swept a little back
+    return [side * (0.04 + out), z + out * 0.22 + 0.07 * Math.sin(a)];
+  })).map((t) => t.map(([x, y]) => [x, 0.03, y]));
+  mesh.add(glowMesh([-1, 1].flatMap((side) => [...wing(side, -0.1, 0.46), ...wing(side, 0.01, 0.38)]), new THREE.Color(hue).lerp(new THREE.Color(0xffffff), 0.6).getHex(), 0.7));
+  return mesh;
+}
 function makeFlies(/** @type {JobActorCtx} */ actorCtx, /** @type {PlaceOpts} */ opts, /** @type {JobKit} */ k) {
   const at = opts.at ?? { x: 0, z: 0 };
   const group = new THREE.Group();
@@ -405,7 +408,7 @@ function makeFlies(/** @type {JobActorCtx} */ actorCtx, /** @type {PlaceOpts} */
   group.userData.noMerge = true;
   group.userData.jobWho = 'cloud';
   const flies = Array.from({ length: 7 }, (_, i) => {
-    const mesh = glowMesh([...boxTris(0.07, 0.07, 0.5), ...boxTris(0.6, 0.012, 0.1), ...boxTris(0.46, 0.012, 0.08).map((t) => t.map(([x, y, z]) => [x, y, z + 0.08]))], FLY_HUES[i % 3], 0.95);
+    const mesh = flyMesh(FLY_HUES[i % 3]);
     mesh.position.set(Math.cos(i) * 0.7, 0.9, Math.sin(i) * 0.7);
     group.add(mesh);
     return { mesh, phase: i * 0.9, pin: /** @type {{ x: number, y: number, z: number } | null} */ (null) };

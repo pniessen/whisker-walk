@@ -3,6 +3,7 @@ import { TORSO, SIT, SIT_TAIL, NAP_TAIL, BOW, NAP, GROOM } from './torso.js';
 import { layTail } from './taillay.js'; import { shakeJoint } from './shakewave.js';
 import { restHead } from './restlook.js';
 import { walkTrot } from './gait.js';
+import { groomMotion } from './groomcycle.js';
 
 // The state poses of pose() (animator.js), each lifted whole from it: a pose writes the parts of one state and the
 // generic gait below it in pose() carries on or not exactly as before. Pure move, nothing changed (the long-function plan).
@@ -68,7 +69,7 @@ export const ARCH = {
   bodyYaw: 0.34, bodyLift: 0.05, bodyScale: [1.06, 1.14, 0.92],
   headDrop: 0.03, headTip: 0.2, earPin: 0.85, tailRotX: -1.65,
 };
-const REAR_UP = {
+export const REAR_UP = {
   // Up on the hind legs (the group is pitched ~0.9 nose-up by the caller):
   // the head tips back down so the face still looks at the other cat, the
   // tail goes up so the pitch does not swing it into the ground, and the
@@ -276,12 +277,19 @@ export const TAIL_HOOK_SIDE = -1; // the cat's left (-x)
 }
 
 /** @param {PoseCtx} p */ export function poseGroom(p) {
-  const { t, head, tail, tailPivots, legs, hx, hy, hz, bt, c, folds } = p;
+  const { t, head, tail, tailPivots, legs, body, earL, earR, hx, hy, hz, bt, c, folds, reducedMotion } = p;
   if (folds) {
     // The raised paw is the front right leg's own fold (limbs.js FOLDS.lick,
     // applied above); the head comes down to it (torso.js GROOM).
     head.rotation.set(GROOM.rot[0], GROOM.rot[1], GROOM.rot[2]);
-    head.position.set(hx, hy + GROOM.head[0] + Math.sin(t * 7) * GROOM.lick, hz + GROOM.head[1]); // little licks
+    if (reducedMotion) {
+      head.position.set(hx, hy + GROOM.head[0] + Math.sin(t * 7) * GROOM.lick, hz + GROOM.head[1]);
+    } else {
+      const motion = groomMotion(bt);
+      head.position.set(hx, hy + GROOM.head[0] + motion.headBob, hz + GROOM.head[1]);
+      body.position.x = motion.bodyLean * -0.015; // lean toward the raised right paw (negative x)
+      earL.rotation.x += motion.earDrop; // far ear tilts back during wipe
+    }
   } else {
     head.rotation.set(0.5, 0.65, 0.1);
     head.position.y = hy - 0.06 + Math.sin(t * 7) * 0.02; // little licks

@@ -76,12 +76,13 @@ Every `perf_reports` row has the same columns. A column that does not apply is e
 | `memory_gb` | device memory: the app's figure, else the browser's rough `deviceMemory` |
 | `app` | true in the iPhone/iPad app |
 | `place` | the place id of the walk the row belongs to (empty at home) |
-| `rung`, `tier` | graphics rung (0-7) and tier word (`high`, `low`, ...) at the walk's end |
+| `rung`, `tier` | graphics rung (0-7) and tier word (`high`, `low`, ...) at the walk's end (at the moment the page was hidden, for a `cut` walk) |
 | `median_ms`, `p95_ms`, `slow_share` | frame gap median and 95th percentile (ms), share of frames over 40 ms |
 | `thermal`, `low_power` | the app's heat state (`nominal`...`critical`) and Low Power Mode |
 | `first_frame_s` | seconds to the first paint (session rows) |
 | `detail` | a flat JSON object, per kind below. Keys: lower case, digits, `_ : . -`, at most 40 characters. Values: numbers, true/false, or lower-case ids (no spaces, no capitals), at most 40 characters. At most 40 keys, 1 kB. The table refuses anything else. The web build stops at 560 characters of JSON and leaves out the rest. |
-| `time`, `draws`, `triangles`, `first_walk_s`, `token` | used by the older `summary`/`rung` rows only. `token` is now always empty (no ids) |
+| `time`, `first_walk_s`, `token` | used by the older `summary`/`rung` rows only. `token` is now always empty (no ids) |
+| `draws`, `triangles` | median draw calls and triangles; for `walk` rows these are the median of one sample a second over the walk (also in `detail` as `draws_med`, `tris_med`), **read through the frame-gap tally, which stops at 101**: a value is the true figure plus about 0.5, and anything of 100 or more reads 101, so triangles read 101 on any real scene (finding 1 of `docs/reviews/2026-12-17-telemetry-doc.md`; trust draws only below 100). For older `summary` rows from the daily log, see `docs/reports.md` |
 
 ### `session`: one per start of the game
 
@@ -95,6 +96,8 @@ Sent when the report chunk loads (just after start-up, or with the first event a
 | `cores`, `dpr`, `touch` | processor count, device pixel ratio, touch screen (true/false) |
 | `vw`, `vh` | viewport size in CSS pixels, rounded to 10 |
 | `heap_mb` | script memory in use, where the browser tells (Chrome) |
+| `session_secs` | length of the **previous** session in seconds (or null if no history) |
+| `sessions_today` | count of sessions started today (1, 2, 3, ...) |
 
 Column `tier` holds the device class (`phone`, `tablet`, `laptop`, `tv`, `desktop`).
 
@@ -109,13 +112,21 @@ off first (then it is removed).
 | `end` | `home` (ended normally), `other` (the walk went away without the normal end, e.g. a room closed), `cut` (never ended: see above) |
 | `secs` | length of the walk in seconds |
 | `load_ms` | from the tap on Start (or the gate) to the walk's first frame: the place's loading time |
-| `fps_min` | the slowest one-second stretch of the walk, frames per second |
+| `fps_min` | the slowest one-second stretch of the walk, frames per second (left out for a walk shorter than a second of frames) |
 | `fps_med`, `fps_low` | 1000 / median frame gap, 1000 / p95 frame gap |
+| `p99_ms` | 99th percentile frame gap in ms (tail latency) |
+| `hitches_pm` | frames over 100 ms (and under one second: a longer gap is a hidden page, not counted) per minute of walk |
 | `frames` | frames measured |
 | `errors` | `frame`/`error`/`gl` failures during the walk |
 | `rung_from`, `rung_changes` | the graphics rung at the start, and how often it changed |
+| `rung_min`, `rung_max` | lowest and highest graphics rung seen during the walk |
+| `rung_secs_0` ... `rung_secs_7` | seconds spent at each graphics rung (only included if > 0) |
 | `since_boot_s` | first walk of a session only: seconds from start-up to the walk's first frame |
 | `geo`, `tex`, `progs`, `heap_mb` | the renderer's geometry, texture and shader counts at the end; script memory where known |
+| `draws_med`, `draws_max` | median and highest draw calls, sampled once a second during the walk. Capped: see the `draws` column note (anything of 100 or more reads 101) |
+| `tris_med`, `tris_max` | median and highest triangles, sampled once a second during the walk. Capped the same way, so they read 101 on any real scene |
+| `px_w`, `px_h` | drawing buffer width and height in pixels at the walk's end |
+| `scale` | render scale (pixel ratio) actually used, two decimals |
 
 ### `warn`: counted problems that are not crashes
 
@@ -127,6 +138,7 @@ Counts since the last report (sent at each walk's end and when the page is hidde
 | `save-retry` | a cloud save found another device had saved first and tried again |
 | `sound-missing`, `sound-failed` | a recorded sound file was not there, or could not be fetched or decoded (the synth voice plays instead) |
 | `picture-failed` | a place picture failed to load (it is hidden) |
+| `load-fail` | a place's loading time exceeded 15 seconds |
 
 ### `use`: counted uses
 

@@ -7,11 +7,13 @@ import { payErrand } from './pay.js';
 import { createAnswer } from './answer.js';
 import { cuesOn } from '../cues.js';
 import { phrase } from '../clanphrases.js';
+import { errandReact } from './answer.js';
+import { clearRings } from '../answers/index.js';
 
 export const TOUCH_R = 1.2; // metres: she is at the mark
 export const REARM_R = 2.5; // she must leave it this far before touching it starts another
 export const REST_S = 6;
-export const PRESS_R = 2.5; // metres: this near a start that wears a Twinkle, E answers (it starts, or says why not)
+export const PRESS_R = 3; // metres: this near a start that wears a Twinkle, E answers (it starts, or says why not)
 
 /** @typedef {{ x: number, z: number }} Pt */
 /** @typedef {{ y: (x: number, z: number) => number, sameLevel: (ax: number, az: number, bx: number, bz: number) => boolean }} Ground */
@@ -55,6 +57,7 @@ export function createMarkErrand(
     mark.visible = false;
     ctx.audio?.trill?.(0.4, 1.7);
   }
+  const running = () => state === 'running';
   function finish() {
     state = 'done';
     rest = 0;
@@ -71,12 +74,13 @@ export function createMarkErrand(
     mark,
     get state() { return state; },
     start,
-    /** @returns {import('./cueerrands.js').ErrandCue} */
-    /** The E button by a start that wears a Twinkle (errands/index.js). run() -> why not, in words, or null: it has begun. */
-    press() {
+    /** The E button by a start that wears a Twinkle (errands/index.js offer): E starts it; while it cannot start, the line says why every time. */
+    offer() {
       if (!parts.startTake || !cuesOn() || state !== 'idle' || flat(cat.position, spot) >= PRESS_R) return null;
-      return { line: phrase('errand.press.grass'), run: () => { if (!blocked()) { start(); return null; } answer.away(); answer.no(mark.position); return phrase('errand.press.later'); } };
+      if (blocked()) return { line: phrase('errand.press.later'), note: true, again: () => { answer.away(); answer.no(mark.position); } };
+      return { line: phrase('errand.press.grass'), run: () => { if (!blocked()) start(); return null; } };
     },
+    /** @returns {import('./cueerrands.js').ErrandCue} */
     cue: () => (state === 'idle' ? (parts.startTake && cuesOn() ? { to: spot, take: blocked() ? undefined : { x: spot.x, y: ground.y(spot.x, spot.z), z: spot.z } } : { to: spot }) : state === 'running' ? parts.cue?.() ?? {} : {}),
     abandon() { if (state === 'running') reset(); },
     update(/** @type {number} */ dt) {
@@ -85,8 +89,8 @@ export function createMarkErrand(
         if (d > REARM_R) answer.away();
         if (!armed) armed = d > REARM_R;
         else if (d < TOUCH_R && ground.sameLevel(cat.position.x, cat.position.z, spot.x, spot.z)) {
-          if (blocked()) answer.no(mark.position);
-          else start();
+          if (blocked()) answer.no({ x: mark.position.x, z: mark.position.z }, phrase('errand.press.later'));
+          else { start(); if (running()) errandReact(ctx, 'accept', { x: mark.position.x, z: mark.position.z }, 'answer.accept.errand'); }
         }
       } else if (state === 'running') {
         const r = parts.run(dt);
@@ -101,6 +105,7 @@ export function createMarkErrand(
     },
     dispose() {
       drop(scene, mark);
+      clearRings(scene);
       parts.dispose?.();
     },
   };

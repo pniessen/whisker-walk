@@ -13,7 +13,7 @@ for jobs and stories is read from the Docks (`src/jobs/places/docks*.js`, `src/p
 
 ## 1. What Venice has today (from the code)
 
-Reached only with `?venice=1` (`src/devworlds.js`), a solo walk, always a golden evening. 64 x 68 m. Slice 1, beauty passes 1 to 3 and the gondola ride
+On the map for everyone since 2026-12-14 (`src/venflag.js`; `?venice=0` turns it off), a solo walk, always a golden evening. 64 x 68 m. Slice 1, beauty passes 1 to 3 and the gondola ride
 (slice 2) are on `main`.
 
 | Part | What it is | Files |

@@ -106,7 +106,7 @@ export function buildMobileGeometry() {
   }
   // the body: a chunky lower shell, a rounded nose, a hood, side panels with a cream stripe
   add(box(0.8, 0.26, 1.9).translate(0, 0.38, -0.05), C.red);
-  add(ball(0.42, 9, 6).scale(0.95, 0.62, 1.2).translate(0, 0.5, 0.78), C.red);
+  add(ball(0.42, 8, 5).scale(0.95, 0.62, 1.2).translate(0, 0.5, 0.78), C.red);
   add(box(0.64, 0.14, 0.7).rotateX(0.16).translate(0, 0.66, 0.5), C.redDark);
   for (const sx of [-1, 1]) {
     add(box(0.03, 0.07, 1.7).translate(sx * 0.415, 0.4, -0.05), C.cream);
@@ -119,8 +119,8 @@ export function buildMobileGeometry() {
     add(cyl(0.04, 0.04, 0.12, 6).rotateZ(Math.PI / 2).translate(sx * 0.4, 0.82, 0.16), C.rubber);
     add(box(0.07, 0.05, 0.02).translate(sx * 0.3, 1.0, 0.3), C.metal);
   }
-  add(cyl(0.12, 0.14, 0.1, 10).rotateX(Math.PI / 2).translate(0, 0.56, 1.1), C.lamp);
-  add(cyl(0.15, 0.15, 0.03, 10).rotateX(Math.PI / 2).translate(0, 0.56, 1.05), C.metal);
+  add(cyl(0.12, 0.14, 0.1, 8).rotateX(Math.PI / 2).translate(0, 0.56, 1.1), C.lamp);
+  add(cyl(0.15, 0.15, 0.03, 8).rotateX(Math.PI / 2).translate(0, 0.56, 1.05), C.metal);
   add(box(0.3, 0.06, 0.03).translate(0, 0.5, -1.02), C.tail);
   // the long seat (two people), a rolled back and a little rack
   add(box(0.5, 0.12, 1.15).translate(0, 0.58, -0.3), C.seat);
