@@ -3,6 +3,10 @@
 import { describe, it, expect } from 'vitest';
 import * as P from '../src/world/clockbendplan.js';
 
+// built once: rebuilding every tree and rock for each cell of the flood timed out on CI (30 s)
+let cached;
+const colliders = () => (cached ??= P.clockbendColliders());
+
 const B = P.CLOCKBEND_BOUNDS;
 const inside = (x, z) => x >= B.minX && x <= B.maxX && z >= B.minZ && z <= B.maxZ;
 
@@ -10,7 +14,7 @@ const inside = (x, z) => x >= B.minX && x <= B.maxX && z >= B.minZ && z <= B.max
 function walkable(x, z) {
   if (!inside(x, z) || P.inWater(x, z)) return false;
   if (P.RIVER_WALL.some(([ax, az, bx, bz]) => az === bz && Math.abs(z - az) < 0.3 && x >= Math.min(ax, bx) && x <= Math.max(ax, bx))) return false; // the wall itself
-  for (const c of P.clockbendColliders()) if (Math.hypot(x - c.x, z - c.z) < c.r) return false;
+  for (const c of colliders()) if (Math.hypot(x - c.x, z - c.z) < c.r) return false;
   return true;
 }
 /** Flood fill on a 0.5 m grid from the spawn; a cell step is refused when it crosses a wall piece. */

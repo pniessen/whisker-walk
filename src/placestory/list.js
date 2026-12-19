@@ -111,6 +111,16 @@ export const PLACE_STORIES = {
     module: 'src/placestory/lakefen/index.js',
     load: () => import('./lakefen/index.js'),
   },
+  // Quilla and the Hiding Cloud (Andean Terraces): only with ?terraces=1 (hook.js storyRow; src/terracesflag.js). Walk-scoped: nothing of it is saved, so it has no journal page and no keepsake.
+  terraces: {
+    module: 'src/placestory/terraces/index.js',
+    load: () => import('./terraces/index.js'),
+  },
+  // Sahar and the Cracked Jar (Dune Oasis): only with ?dunes=1 (hook.js storyRow; src/dunesflag.js). Walk-scoped: nothing of it is saved, so it has no journal page and no keepsake.
+  dunes: {
+    module: 'src/placestory/dunes/index.js',
+    load: () => import('./dunes/index.js'),
+  },
   market: {
     module: 'src/placestory/market/index.js',
     load: () => import('./market/index.js'),

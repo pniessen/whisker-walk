@@ -1,0 +1,182 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Andean Terraces slice 3: the story, from the cat's eye</title>
+<style>html,body{margin:0;overflow:hidden;background:#000}</style>
+<!-- Andean Terraces slice 3 (story). The built place with its life and mist, the story Quilla and the Hiding Cloud (src/placestory/terraces/) played on a stand-in host, and the needs-two stone door of job 4, drawn with the
+     game's renderer settings, the altitude light, sky, fog, cat and follow camera (src/player.js, headless). Driven by tools/verify/terraces-story-shots.mjs: window.__shot(name). Not the whole walk: no post effects, HUD or sound.
+     A spot is { route: [[x, z, y]...] (the cat walks it at 2.5 m/s), wait?: seconds, then?: [[x, z, y]...] (a second leg), at?: [x, z, yaw degrees] (where she stands for the picture, when not at the route's end), door?: 'closed' | 'one' | 'opening' | 'open' }
+     or { eye, look }. -->
+<script type="module">
+  import * as THREE from 'three';
+  import { setUpRenderer } from '/src/boot/rendersetup.js';
+  import { createSun, createFill } from '/src/render/rig.js';
+  import { createPlayer } from '/src/player.js';
+  import { buildCat } from '/src/cat/model.js';
+  import { loadTerracesStages } from '/src/world/terracesstages.js';
+  import { build } from '/src/world/terraces.js';
+  import { applyDusk, duskEnv } from '/src/render/dusk.js';
+  import { start as startStory } from '/src/placestory/terraces/index.js';
+  import { MOMENTS } from '/src/jobs/needstwo.js';
+  import { createTwoGate } from '/src/jobs/needstwolive.js';
+  import { useJobTools } from '/src/jobs/tools.js';
+  import { phrase, addPhrases } from '/src/clanphrases.js';
+  import { litMaterial } from '/src/render/materials.js';
+  import { LEDGE, QUILLA_HOME, HOME_GATE } from '/src/placestory/terraces/spots.js';
+
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  document.body.append(renderer.domElement);
+  const env = setUpRenderer(renderer, true);
+  renderer.setPixelRatio(1);
+  useJobTools({ THREE, phrase, addPhrases, litMaterial });
+  await loadTerracesStages();
+  const scene = new THREE.Scene();
+  const area = build(scene);
+  scene.environment = env;
+  scene.environmentIntensity = 0.5;
+  const sun = createSun();
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  Object.assign(sun.shadow.camera, { left: -42, right: 42, top: 42, bottom: -42, near: 1, far: 160 });
+  const fill = createFill(area.groundBounce);
+  scene.add(sun, fill);
+  const look = applyDusk({ scene, sun, fill, areaData: area });
+  scene.environmentIntensity = duskEnv(0.5, look);
+  const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.1, 300);
+  const player = createPlayer(camera, null, { headless: true });
+  const cat = buildCat('tabby');
+  const pal = buildCat('tabby');
+  pal.scale.setScalar(0.9);
+  scene.add(cat, pal);
+  pal.visible = false;
+  const life = area.life({ reducedMotion: false, tier: null });
+  const N = 0, E = -90, S = 180, W = 90; // view yaw in degrees (0 looks north, -z)
+  const BRIDGE_UP = [[0, 26, 0], [-12, 5, 1.2], [-12, -2, 2.4], [-6, -4, 2.4], [3.5, -4, 2.4]];
+  const T3E = [[12, -4.5, 2.4]];
+  const T4 = [[12, -9.5, 3.6], [-4, -13.5, 3.6]];
+  const T5 = [[-8, -17.5, 3.6], [-8, -21, 4.8], [LEDGE.x - 2, LEDGE.z + 1.0, 4.8]];
+  const DOWN = [[-8, -21, 4.8], [-8, -14.5, 3.6], [2, -10.5, 3.6], [HOME_GATE.x, HOME_GATE.z, 3.6]];
+  const SPOTS = {
+    'start-the-bleat': { route: [[0, 26, 0]], wait: 1, at: [0, 26, N] },
+    'bridge-cloud': { route: [...BRIDGE_UP.slice(0, 4)], wait: 0.2, at: [-6, -4, E + 10] },
+    'bridge-lifting': { route: BRIDGE_UP, wait: 0.5, at: [0, -4, E] },
+    'bridge-lifted': { route: [...BRIDGE_UP, ...T3E], wait: 4, at: [3.5, -4, E] },
+    'fourth-terrace-cloud': { route: [...BRIDGE_UP, ...T3E, ...T4.slice(0, 1)], wait: 0.2, at: [12, -9.5, W + 40] },
+    'fourth-terrace-lifted': { route: [...BRIDGE_UP, ...T3E, ...T4, ...T5.slice(0, 1)], wait: 4, at: [-8, -17.5, N] },
+    'ledge-cloud': { route: [...BRIDGE_UP, ...T3E, ...T4, ...T5.slice(0, 2)], wait: 0.2, at: [-8, -21, E] },
+    'quilla-found': { route: [...BRIDGE_UP, ...T3E, ...T4, ...T5], wait: 3, at: [LEDGE.x - 2, LEDGE.z + 1.0, E] },
+    'quilla-close': { route: [...BRIDGE_UP, ...T3E, ...T4, ...T5, [LEDGE.x - 1.4, LEDGE.z + 0.6, 4.8]], wait: 3, at: [LEDGE.x - 1.4, LEDGE.z + 0.6, E] },
+    'quilla-following': { route: [...BRIDGE_UP, ...T3E, ...T4, ...T5], then: DOWN.slice(0, 2), wait: 0, at: null },
+    'quilla-on-the-stair': { route: [...BRIDGE_UP, ...T3E, ...T4, ...T5], then: DOWN.slice(0, 2).concat([[-8, -16, 4.2]]), wait: 0.5, at: null },
+    'quilla-home': { route: [...BRIDGE_UP, ...T3E, ...T4, ...T5], then: [...DOWN, [QUILLA_HOME.x + 0.2, QUILLA_HOME.z + 0.6, 3.6]], wait: 8, at: [QUILLA_HOME.x + 0.2, QUILLA_HOME.z + 0.6, N] },
+    'quilla-home-wide': { eyeAfter: [[QUILLA_HOME.x + 7, 8.6, QUILLA_HOME.z + 9], [QUILLA_HOME.x, 4.2, QUILLA_HOME.z - 1]], route: [...BRIDGE_UP, ...T3E, ...T4, ...T5], then: [...DOWN, [QUILLA_HOME.x + 0.2, QUILLA_HOME.z + 0.6, 3.6]], wait: 8 },
+    'door-closed': { door: 'closed', at: [-1, -14.2, N] },
+    'door-one-cat': { door: 'one', at: [-1, -14.2, N] },
+    'door-opening': { door: 'opening', at: [-1, -14.2, N] },
+    'door-open': { door: 'open', at: [-1, -14.2, N] },
+    'door-open-wide': { door: 'open', eye: [4.5, 7.2, -11], look: [-1, 3.9, -17.5] },
+    'stack-from-below': { eye: [0, 7.5, 40], look: [0, 2, -12] },
+  };
+  window.__spots = Object.keys(SPOTS);
+  const dt = 1 / 30;
+  let story = null, gate = null;
+  const said = [];
+  const groundY = (x, z) => Math.max(0, area.ground.y(x, z));
+  const host = {
+    place: 'terraces', resumed: false, marks: false, reducedMotion: false, scene, cat, rng: () => 0.5,
+    session: { fx: { burst() {} } },
+    walk: { player: { speed: 2.5 }, audio: { trill() {}, findChime() {} } },
+    ground: { y: groundY },
+    record: () => ({ step: 0, done: 0, flags: 0, keeps: 0, best: [0, 0, 0, 0], time: [0, 0, 0, 0], slot: [0, 0, 0, 0, 0, 0, 0, 0] }),
+    add: (o) => { scene.add(o); return o; },
+    say: (t) => { said.push(t); },
+    advance: () => false, finish: () => false, part: () => false, rank: () => false, setFlags: () => false, keep: () => false, best: () => false, time: () => false, setSlot: () => false,
+  };
+  let t = 0;
+  const frame = (pos) => { cat.position.set(pos.x, pos.y, pos.z); host.walk.player.speed = pos.speed ?? 0; story?.update(dt, t, cat.position); life.update(dt, t, pos); gate?.update(dt); t += dt; };
+  const walk = (pts, from) => {
+    let pos = from, i = 0;
+    while (i < pts.length) {
+      const [x, z, y] = pts[i];
+      const d = Math.hypot(x - pos.x, z - pos.z), step = 2.5 * dt;
+      if (d <= step) { pos = { x, z, y, speed: 2.5 }; i++; } else pos = { x: pos.x + ((x - pos.x) / d) * step, z: pos.z + ((z - pos.z) / d) * step, y: pos.y + ((y - pos.y) / d) * step, speed: 2.5 };
+      frame(pos);
+    }
+    return pos;
+  };
+  const setCat = (x, z, deg, y) => {
+    const yy = y ?? groundY(x, z);
+    cat.position.set(x, yy, z);
+    cat.rotation.y = (deg * Math.PI) / 180 + Math.PI;
+    player.setAvatar(cat, 3.5); player.setGround(area.ground); player.setViewYaw((deg * Math.PI) / 180); player.enable();
+    for (let i = 0; i < 60; i++) { player.update(dt, area.colliders, area.bounds, area.waters); cat.position.set(x, yy, z); }
+    cat.visible = true;
+  };
+  function reset() {
+    story?.dispose(); story = null;
+    if (gate) { gate.dispose(); gate = null; }
+    t = 0; said.length = 0;
+    pal.visible = false;
+  }
+  window.__shot = (name) => {
+    const s = SPOTS[name];
+    camera.aspect = innerWidth / innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(innerWidth, innerHeight);
+    reset();
+    if (s.door) {
+      const m = MOMENTS['terraces-door'];
+      const kctx = {
+        session: { net: null, cat, remotes: { list: [{ group: { visible: true, position: pal.position } }] } },
+        scene, sparkle: { show() {}, hide() {}, pulse() {} }, cues: { play() {} }, groundY, reduced: false, note() {}, now: () => 0,
+      };
+      pal.position.set(40, 3.6, -12);
+      pal.visible = true;
+      gate = createTwoGate(kctx, 'terraces-door');
+      gate.open(m.step);
+      const y = 3.6;
+      if (s.door === 'one') { cat.position.set(m.marks[0].x, y, m.marks[0].z); pal.position.set(m.marks[1].x + 6, y, m.marks[1].z + 3); for (let i = 0; i < 20; i++) gate.update(dt); }
+      if (s.door === 'opening' || s.door === 'open') {
+        cat.position.set(m.marks[0].x, y, m.marks[0].z); pal.position.set(m.marks[1].x, y, m.marks[1].z);
+        const n = s.door === 'open' ? 120 : 52; // (the marks held for a second, then the door slides for 1.1 s)
+        for (let i = 0; i < n; i++) gate.update(dt);
+      }
+      pal.rotation.y = Math.PI;
+      if (s.eye) { cat.visible = true; camera.position.set(...s.eye); camera.lookAt(...s.look); }
+      else { const [x, z, deg] = s.at; setCat(x, z, deg, y); cat.position.set(s.door === 'closed' ? x : m.marks[0].x, y, s.door === 'closed' ? z : m.marks[0].z); }
+      for (let i = 0; i < 20; i++) life.update(dt, i * dt, cat.position);
+      renderer.render(scene, camera);
+      return name;
+    }
+    if (!s.route) {
+      cat.visible = false;
+      for (let i = 0; i < 90; i++) life.update(dt, i * dt, { x: 0, z: 26 });
+      camera.position.set(...s.eye); camera.lookAt(...s.look);
+      renderer.render(scene, camera);
+      return name;
+    }
+    story = startStory(host);
+    cat.position.set(0, 0, 26);
+    let pos = { x: 0, z: 26, y: 0, speed: 0 };
+    pos = walk(s.route, pos);
+    if (s.then) pos = walk(s.then, pos);
+    for (let i = 0; i < (s.wait ?? 0) * 30; i++) frame({ ...pos, speed: 0 });
+    if (s.eyeAfter) {
+      cat.visible = true;
+      camera.position.set(...s.eyeAfter[0]); camera.lookAt(...s.eyeAfter[1]);
+    } else if (s.at) {
+      const [x, z, deg] = s.at;
+      setCat(x, z, deg, s.route.length ? pos.y : undefined);
+      frame({ x, z, y: pos.y, speed: 0 });
+    } else {
+      // the picture is taken while she walks: the camera follows her where she is, looking the way she goes
+      const deg = (Math.atan2(-(pos.x - cat.position.x), -(pos.z - cat.position.z)) * 180) / Math.PI;
+      setCat(pos.x, pos.z, 170, pos.y);
+      frame({ ...pos, speed: 0 });
+    }
+    renderer.render(scene, camera);
+    return name;
+  };
+  window.__lines = () => [...said];
+  window.__stats = () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, beat: story?.beat ?? null, lifted: story?.lifted ?? null, lines: said.length, veils: story?.scene.veils.map((v) => [v.points.visible, v.mat.opacity, v.points.parent?.name, Array.from(v.pos.slice(0, 3)), v.mat.map?.image?.data?.[3]]) });
+  window.__ready = true;
+</script>
