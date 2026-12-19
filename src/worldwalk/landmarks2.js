@@ -119,6 +119,19 @@ export const BOARD_LANDMARKS = {
     k.tree(x - 4.6, z - 2.6, 0.9, 0x3f9a4a); k.tree(x + 3.8, z - 3, 1, 0x58b35a);
     for (const [dx, dz] of [[-2.2, 2.6], [2.8, 2.4]]) k.ball(x + dx, y, z + dz, 0.7, 0x3f9a4a, 3, 6, 0.7);
   },
+  terraces(k) { // Andean Terraces: four stone steps of green fields up a hillside, a stair, a standing stone, a llama and a drift of mist
+    const { x, y, z } = k;
+    for (let i = 0; i < 4; i++) {
+      const w = 9 - i * 1.7, d = 2.2;
+      k.box(x, y + i * 0.9, z + 1.6 - i * 1.5, w, 0.9, d, [0xb9ad92, 0xc4b89c, 0xcfc4a8, 0xd9cfb4][i]);
+      k.box(x, y + i * 0.9 + 0.9, z + 1.6 - i * 1.5 + 0.1, w - 0.5, 0.06, d - 0.5, [0x7fae5a, 0x8cba62, 0x6ea04e, 0x9ac46c][i]);
+    }
+    for (let i = 0; i < 3; i++) k.box(x - 2.6 + i * 0.5, y + i * 0.9, z + 2.4 - i * 1.5, 0.9, 0.9, 1.2, 0x9a8f78);
+    k.box(x + 2.6, y + 2.7, z - 2.2, 0.5, 1.8, 0.4, 0x8a8898);
+    k.box(x - 0.6, y + 3.6, z - 3.6, 2.4, 1.2, 1.4, 0xc9b08a); k.roof(x - 0.6, y + 4.8, z - 3.6, 2.8, 1.8, 0.8, 0x8a6a3a);
+    k.part('llama', [x + 2.2, y + 0.9, z + 1.2], () => { k.box(x + 2.2, y + 1.3, z + 1.2, 0.9, 0.7, 0.4, 0xf1e6d2); k.box(x + 2.6, y + 1.9, z + 1.2, 0.25, 0.9, 0.25, 0xf1e6d2); k.box(x + 2.7, y + 2.7, z + 1.2, 0.4, 0.3, 0.3, 0xe3d3b6); for (const dx of [-0.3, 0.3]) k.box(x + 2.2 + dx, y + 0.9, z + 1.2, 0.12, 0.4, 0.12, 0xd9c9aa); });
+    for (const [dx, dz, r] of [[-3.8, 0.6, 1.1], [3.6, -1.4, 0.9], [-1.2, -1.2, 0.8]]) k.ball(x + dx, y + 1.9, z + dz, r, 0xf4f8fb, 3, 7, 0.45);
+  },
   snowville(k) { // Snowville: snowy ground, the great decorated tree with its star, snow-roofed cottages, lamps, bunting, a snowman
     const { x, y, z } = k;
     k.disc(x, y + 0.02, z + 0.4, 4.6, 0xf4f8fb, 20);

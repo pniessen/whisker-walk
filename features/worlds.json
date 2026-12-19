@@ -614,16 +614,19 @@
 
     {
       "budget": "staged",
-      "flag": null,
+      "flag": "terraces",
       "gate": null,
       "id": "terraces",
       "jobs": "src/jobs/places/terraces.js",
-      "map": null,
+      "map": {
+        "node": "terraces",
+        "table": "STREET_PLACES"
+      },
       "modules": [
         "src/world/terraces.js"
       ],
-      "nameKey": null,
-      "region": null,
+      "nameKey": "CATALOG.areas.terraces.name",
+      "region": "other",
       "storyPlace": true,
       "storyRecord": "terraces",
       "walksKey": "terraces"

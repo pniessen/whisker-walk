@@ -10,12 +10,12 @@ Status: on | off | flag (off by default, behind a switch; ios/android have no ad
 
 | Edition | missing | flag-only | differs |
 |---|---|---|---|
-| web | 0 | 41 | 0 |
-| ios | 0 | 37 | 0 |
-| android | 0 | 37 | 0 |
-| board | 0 | 37 | 0 |
-| family | 0 | 41 | 0 |
-| swift | 67 | 0 | 4 |
+| web | 0 | 42 | 0 |
+| ios | 0 | 38 | 0 |
+| android | 0 | 38 | 0 |
+| board | 0 | 38 | 0 |
+| family | 0 | 42 | 0 |
+| swift | 68 | 0 | 4 |
 
 ## All entries
 
@@ -42,6 +42,7 @@ Status: on | off | flag (off by default, behind a switch; ios/android have no ad
 | place-jungle | ?jungle (on; ?jungle=0 turns it off) | on | on | on | on | on | on |
 | jungle-swing |  (on) | on | on | on | on | on | missing |
 | place-venice | ?venice (on for everyone; ?venice=0 turns it off) | on | on | on | on | on | missing |
+| place-terraces | ?terraces (off; ?terraces=1 shows it on the maps) | flag | flag | flag | flag | flag | missing |
 | feature-carnival | ?carnival (off; ?carnival=1 turns it on) | flag | flag | flag | flag | flag | missing |
 | place-docks |  | on | on | on | on | on | on |
 | place-woods |  | on | on | on | on | on | on |
