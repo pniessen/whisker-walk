@@ -3,11 +3,15 @@
 import { describe, it, expect } from 'vitest';
 import * as P from '../src/world/pyramidsplan.js';
 
+// built once: rebuilding every tree and rock for each cell of the flood timed out on CI (30 s)
+let cached;
+const colliders = () => (cached ??= P.pyramidsColliders());
+
 const B = P.PYRAMIDS_BOUNDS;
 const inside = (x, z) => x >= B.minX && x <= B.maxX && z >= B.minZ && z <= B.maxZ;
 function walkable(x, z) {
   if (!inside(x, z) || P.inWater(x, z)) return false;
-  return !P.pyramidsColliders().some((c) => Math.hypot(x - c.x, z - c.z) < c.r);
+  return !colliders().some((c) => Math.hypot(x - c.x, z - c.z) < c.r);
 }
 function flood() {
   const step = 0.5;

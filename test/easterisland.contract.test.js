@@ -3,11 +3,15 @@
 import { describe, it, expect } from 'vitest';
 import * as P from '../src/world/easterislandplan.js';
 
+// built once: rebuilding every tree and rock for each cell of the flood timed out on CI (30 s)
+let cached;
+const colliders = () => (cached ??= P.islandColliders());
+
 const B = P.EASTERISLAND_BOUNDS;
 const inside = (x, z) => x >= B.minX && x <= B.maxX && z >= B.minZ && z <= B.maxZ;
 function walkable(x, z) {
   if (!inside(x, z) || P.inSea(x, z) || P.inWater(x, z)) return false;
-  return !P.islandColliders().some((c) => Math.hypot(x - c.x, z - c.z) < c.r);
+  return !colliders().some((c) => Math.hypot(x - c.x, z - c.z) < c.r);
 }
 function flood() {
   const step = 0.5;
@@ -37,7 +41,7 @@ describe('Gull Crater Isle (Easter Island): the plan', () => {
     expect(P.inWater(P.EASTERISLAND_SPAWN.x, P.EASTERISLAND_SPAWN.z)).toBe(false);
   });
   it('closes the coast: the rocks overlap all the way round, so there is no gap to the sea', () => {
-    const rocks = P.islandColliders().slice(0, P.COAST_ROCKS.count);
+    const rocks = colliders().slice(0, P.COAST_ROCKS.count);
     for (let i = 0; i < rocks.length; i++) {
       const a = rocks[i], b = rocks[(i + 1) % rocks.length];
       expect(Math.hypot(a.x - b.x, a.z - b.z)).toBeLessThan(2 * P.COAST_ROCKS.r);
