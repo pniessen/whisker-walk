@@ -195,6 +195,7 @@ export const STAGED_AREAS = Object.freeze([
   ] },
   { id: 'terraces', label: 'terraces stages', stageCeiling: 65, totalCeiling: 150, stages: [
     ['terracesb', 'b', ['src/world/terracesstageb.js']], // the drawn pieces: out of the landing
+    ['terracesl', 'life', ['src/world/terracesstagelife.js']], // the life (slice 2): the llama family, the vizcacha, the condors, the sun-stone's shadow
   ] },
 ]);
 /** A staged place's stage entry modules, { [stage name]: [files] }, in the shape areaDownloads and lazyProblems take. */

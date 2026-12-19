@@ -27,6 +27,7 @@ export const STORY_HOOKS = Object.freeze({
   venice: 'three lamps by the quay are dark',
   savanna: 'a little lion cub is hiding in the tall grass', // (a dev-switch world: no catalog row, so nothing points here yet; the line is for when the map step lands)
   granite: 'a bear tugs a squeaking locker',
+  terraces: 'the llama family is calling from its pen',
   hollow: 'a hedgehog stands by an empty cart', // (a dev-switch world: no catalog row, so nothing points here yet; Burdock’s Long Sleep, ?hollow=1)
 });
 

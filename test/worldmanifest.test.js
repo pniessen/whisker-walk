@@ -65,7 +65,7 @@ const DEVSWITCH = (/** @type {string} */ sw) => `a dev-switch world (?${sw}=1, s
 const KNOWN_GAPS = {
   terraces: { // (scripts/newworld.mjs writes this entry)
     catalog: DEVSWITCH('terraces'), region: DEVSWITCH('terraces'), map: DEVSWITCH('terraces'), layout: DEVSWITCH('terraces'), land: DEVSWITCH('terraces'), icon: DEVSWITCH('terraces'),
-    jobplaces: DEVSWITCH('terraces'), jobloader: DEVSWITCH('terraces'), picture: DEVSWITCH('terraces'), thumb: DEVSWITCH('terraces'),
+    picture: DEVSWITCH('terraces'), thumb: DEVSWITCH('terraces'),
   },
   dunes: { // (scripts/newworld.mjs writes this entry)
     catalog: DEVSWITCH('dunes'), region: DEVSWITCH('dunes'), map: DEVSWITCH('dunes'), layout: DEVSWITCH('dunes'), land: DEVSWITCH('dunes'), icon: DEVSWITCH('dunes'),
