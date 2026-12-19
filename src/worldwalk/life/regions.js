@@ -17,7 +17,7 @@ export const REGIONS = Object.freeze({
   hills: ['pines', 'moor', 'snowville', 'treehouse', 'skyreach'],
   east: ['greenhouse', 'jungle', 'farm', 'family'],
   town: ['neighborhood', 'roofs', 'gorge', 'fair', 'park'],
-  woods: ['river', 'woods', 'crystal', 'house', 'venice'], // (venice is on the west edge by the river: the nearest group)
+  woods: ['river', 'woods', 'crystal', 'house', 'venice', 'dunes'], // (venice is on the west edge by the river: the nearest group)
   shore: ['docks', 'market', 'seaside', 'lighthouse', 'reef'],
   moon: ['moon'],
 });
