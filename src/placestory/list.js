@@ -101,6 +101,11 @@ export const PLACE_STORIES = {
     module: 'src/placestory/savanna/index.js',
     load: () => import('./savanna/index.js'),
   },
+  // Glim's Light (Lake and Fen at Dusk, stages 1-2): only with ?lakefen=1 (hook.js storyRow; src/lakefenflag.js). Walk-scoped like the savanna's: nothing of it is saved (the reserved id's record stays empty).
+  lakefen: {
+    module: 'src/placestory/lakefen/index.js',
+    load: () => import('./lakefen/index.js'),
+  },
   market: {
     module: 'src/placestory/market/index.js',
     load: () => import('./market/index.js'),

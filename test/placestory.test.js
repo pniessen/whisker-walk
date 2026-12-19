@@ -17,6 +17,7 @@ import { setTeaselForced } from '../src/teaselflag.js';
 import { setRoundupForced } from '../src/roundupflag.js';
 import { setPocketForced } from '../src/pocketflag.js';
 import { setSavanna } from '../src/savannaflag.js';
+import { setLakefen } from '../src/lakefenflag.js';
 import { storyPagesHtml } from '../src/journal.js';
 import { loadPlaceStory, startPlaceStory, quietStoryJobs, placeStoryHere } from '../src/placestory/hook.js';
 import { createProgression, sanitizeSave, CATALOG, BASE_ACCESSORY_IDS } from '../src/progression.js';
@@ -142,7 +143,7 @@ describe('a find-only thing to wear', () => {
 });
 
 // every card, the Seaside's too: it is there only with its switch on (cards.js cardsNow)
-const raftCards = () => { setRaftForced(true); setRoundupForced(true); setTeaselForced(true); setPocketForced(true); setSavanna(true); try { return cardsNow(); } finally { setRaftForced(null); setRoundupForced(null); setTeaselForced(null); setPocketForced(null); setSavanna(null); } };
+const raftCards = () => { setRaftForced(true); setRoundupForced(true); setTeaselForced(true); setPocketForced(true); setSavanna(true); setLakefen(true); try { return cardsNow(); } finally { setRaftForced(null); setRoundupForced(null); setTeaselForced(null); setPocketForced(null); setSavanna(null); setLakefen(null); } };
 
 describe('the rules every built story keeps (src/placestory/list.js)', () => {
   const rows = Object.entries(PLACE_STORIES);
@@ -441,7 +442,7 @@ describe('format 15: the story `seen` bits', () => {
   });
   it('the trap check: a { seen: 1 } record behaves as no record, for every story row', () => {
     const lonely = { seen: 1, step: 0, done: 0 };
-    setRaftForced(true); setTeaselForced(true); setRoundupForced(true); setPocketForced(true); setSavanna(true);
+    setRaftForced(true); setTeaselForced(true); setRoundupForced(true); setPocketForced(true); setSavanna(true); setLakefen(true);
     try {
       for (const [place, row] of Object.entries(PLACE_STORIES)) {
         const key = row.record ?? place;
@@ -453,7 +454,7 @@ describe('format 15: the story `seen` bits', () => {
         expect(storyLine(place, withIt), `${place} line`).toEqual(storyLine(place, without));
         expect(storyBegun(cleanRecord(lonely)), place).toBe(false);
       }
-    } finally { setRaftForced(null); setTeaselForced(null); setRoundupForced(null); setPocketForced(null); }
+    } finally { setRaftForced(null); setTeaselForced(null); setRoundupForced(null); setPocketForced(null); setLakefen(null); }
   });
   it('a format-14 save loads unchanged (no seen), says 16, and round-trips', () => {
     const old = JSON.parse(readFileSync(new URL('./fixtures/saves/save-format14-2026-12-14.json', import.meta.url), 'utf8'));

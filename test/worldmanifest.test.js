@@ -129,7 +129,6 @@ const NOT_A_WORLD_RECORD = {
   // reserved place ids (src/reservedplaces.js): in the save before the place is on the map. --promote takes a line out.
   hollow: 'reserved, not on the map yet',
   bonebrook: 'reserved, not on the map yet',
-  lakefen: 'reserved, not on the map yet',
 };
 // A loader added outside AREA_LOADERS' object, which Node cannot see.
 /** @type {Record<string, string>} */
