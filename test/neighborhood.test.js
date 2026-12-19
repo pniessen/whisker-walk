@@ -170,9 +170,9 @@ describe('the Cozy Neighborhood — wind', () => {
     const wind = counting();
     build(new THREE.Scene(), { wind });
     // 12 trees (8 street + 4 scatter) + 10 bushes (4 + 6) + 12 flower patches
-    // (8 beside the houses + 4 flowerbeds) = 34. The five fence runs are
-    // deliberately still: four of them carry a perch at y 0.85.
-    expect(wind.registered).toHaveLength(34);
+    // (8 beside the houses + 4 flowerbeds) + 1 front garden flowers mesh = 35.
+    // The five fence runs are deliberately still: four of them carry a perch at y 0.85.
+    expect(wind.registered).toHaveLength(35);
   });
 
   it('registers nothing when it is handed no wind — a bare build is unchanged', () => {
