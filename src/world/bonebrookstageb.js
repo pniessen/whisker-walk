@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { ST } from './bonebrookstages.js';
 import * as P from './bonebrookplan.js';
 import * as K from './hollowkit.js';
+import { createBonebrookLife } from './bonebrooklife.js';
 
 const BONE = P.LOOK.bone, WOOD = 0x8a6038, DARK = 0x4a3626, CANVAS = 0xefdcae, RED = 0xc05a3a, PRINT = 0x5e432c;
 /** @typedef {(key: string, geo: THREE.BufferGeometry, hex: number, tone?: number) => void} Put */
@@ -171,4 +172,5 @@ ST.b = Object.freeze({
     for (const m of kit.meshes()) scene.add(m);
   },
   colliders: () => [],
+  life: createBonebrookLife, // slice 2: the herd and Digby (bonebrooklife.js)
 });
