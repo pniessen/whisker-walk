@@ -70,9 +70,8 @@ const KNOWN_GAPS = {
     catalog: MAPSTEP('dunes'), region: MAPSTEP('dunes'), map: MAPSTEP('dunes'), layout: MAPSTEP('dunes'), land: MAPSTEP('dunes'), icon: MAPSTEP('dunes'),
     jobplaces: DEVSWITCH('dunes'), jobloader: DEVSWITCH('dunes'),
   },
-  granite: { // (scripts/newworld.mjs writes this entry)
-    catalog: DEVSWITCH('granite'), region: DEVSWITCH('granite'), map: DEVSWITCH('granite'), layout: DEVSWITCH('granite'), land: DEVSWITCH('granite'), icon: DEVSWITCH('granite'),
-    picture: DEVSWITCH('granite'), thumb: DEVSWITCH('granite'),
+  granite: { // (Granite Valley's map step; docs/new-world.md)
+    catalog: MAPSTEP('granite'), region: MAPSTEP('granite'), map: MAPSTEP('granite'), layout: MAPSTEP('granite'), land: MAPSTEP('granite'), icon: MAPSTEP('granite'),
   },
   greatwall: { // (scripts/newworld.mjs writes this entry)
     catalog: DEVSWITCH('greatwall'), region: DEVSWITCH('greatwall'), map: DEVSWITCH('greatwall'), layout: DEVSWITCH('greatwall'), land: DEVSWITCH('greatwall'), icon: DEVSWITCH('greatwall'),

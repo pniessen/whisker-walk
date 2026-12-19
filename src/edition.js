@@ -13,6 +13,7 @@ import { treehouseOn } from './treehouseflag.js';
 import { jungleOn } from './jungleflag.js';
 import { veniceOn } from './venflag.js';
 import { skyreachShortcut } from './skyreachflag.js';
+import { graniteOn } from './graniteflag.js';
 import { terracesOn } from './terracesflag.js';
 import { RESERVED_PLACE_IDS } from './reservedplaces.js';
 
@@ -50,6 +51,8 @@ export function areaShown(entry) {
   if (entry && entry.flag === 'jungle' && !jungleOn()) return false; // the Jungle lodge: behind its own switch until its release pass
   if (entry && entry.flag === 'venice' && !veniceOn()) return false; // Venice: on for everyone; ?venice=0 turns it off (src/venflag.js)
   if (entry && entry.flag === 'skyreach' && !skyreachShortcut()) return false; // Skyreach: only with ?skyreach=1 (src/skyreachflag.js, src/flagplaces.js)
+  if (entry && entry.flag === 'granite' && !graniteOn()) return false; // Granite Valley: only with ?granite=1 (src/graniteflag.js)
+
   if (entry && entry.flag === 'terraces' && !terracesOn()) return false; // Andean Terraces: on the map only with ?terraces=1 (src/terracesflag.js)
   return true;
 }
