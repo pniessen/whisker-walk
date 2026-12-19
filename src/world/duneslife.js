@@ -11,7 +11,7 @@ import * as THREE from 'three';
 import { litMaterial } from '../render/materials.js';
 import { hash01 } from './hashmath.js';
 import * as P from './dunesplan.js';
-import { CAMELS, CAMEL_COUNTS, camelState, camelAt, stepCamel, camelPose } from './dunescamel.js';
+import { CAMEL, CAMELS, CAMEL_COUNTS, camelState, camelAt, stepCamel, camelPose } from './dunescamel.js';
 import { camelGeometries, buildCamel, RIG } from './dunescamelparts.js';
 import { windAt } from './dunessway.js';
 
@@ -64,12 +64,12 @@ export function createDunesLife(/** @type {LifeCtx} */ ctx) {
     rig.group.position.set(here.x, P.duneY(here.x, here.z), here.z);
     rig.group.rotation.y = def.yaw;
     group.add(rig.group);
-    return { def, k, rig, state: camelState(def), pos: { x: here.x, z: here.z } };
+    return { def, k, rig, state: camelState(def), pos: { x: here.x, z: here.z }, led: /** @type {{ x: number, z: number, yaw: number, walking: boolean } | null} */ (null) };
   });
-  /** Puts a camel's rig where its state says. */
+  /** Puts a camel's rig where its state says (or where the story leads it: slice 4's dawn). */
   const place = (/** @type {typeof camels[number]} */ c, /** @type {number} */ t) => {
     const pose = camelPose(c.def, c.state, t, c.k, still);
-    camelAt(c.def, c.state.u, c.pos);
+    if (c.led) { c.pos.x = c.led.x; c.pos.z = c.led.z; c.state.yaw = c.led.yaw; } else camelAt(c.def, c.state.u, c.pos);
     const g = c.rig.group;
     g.position.set(c.pos.x, P.duneY(c.pos.x, c.pos.z), c.pos.z);
     g.rotation.y = c.state.yaw;
@@ -113,10 +113,22 @@ export function createDunesLife(/** @type {LifeCtx} */ ctx) {
 
   return {
     camels, motes, group, still, rung,
+    /** The story's hand on camel `k` (slice 4's dawn): `led` is where it stands and faces now, or null to give it back to its own ways; `hidden` puts it away (it has walked over the horizon). */
+    lead(/** @type {number} */ k, /** @type {{ x: number, z: number, yaw: number, walking: boolean, hidden?: boolean } | null} */ led) {
+      const c = camels[k];
+      if (!c) return false;
+      c.led = led;
+      c.rig.group.visible = !led?.hidden;
+      if (led) place(c, 0);
+      return true;
+    },
     update(/** @type {number} */ dt, /** @type {number} */ t, /** @type {{ x: number, z: number } | null} */ catPos) {
       if (still) return; // held still: nothing is stepped
       const step = Math.min(dt, 0.1);
-      for (const c of camels) { stepCamel(c.def, c.state, step, catPos); place(c, t); }
+      for (const c of camels) {
+        if (c.led) { c.state.moving = c.led.walking; c.state.lie = 0; c.state.amp += ((c.led.walking ? 1 : 0) - c.state.amp) * Math.min(1, step * 5); if (c.led.walking) c.state.gait += CAMEL.speed * step * CAMEL.gait; } else stepCamel(c.def, c.state, step, catPos);
+        place(c, t);
+      }
       paintMotes(t);
       if (wind) { wind.uWindT.value = t; wind.uWindAmp.value = 0.3 + 0.5 * windAt(t); }
     },
