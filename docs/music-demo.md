@@ -1,14 +1,16 @@
-# Music and sound: step 1, the listening demo
+# Music and sound: the new engine (step 1 demo, step 2 live)
 
-Branch `music-demo`. Nothing here is loaded by the game yet: `src/music2.js` is a lazy module that nothing imports,
-so start-up size is unchanged. It is all synthesised (no audio files) and writes into any destination node, so the same
+Step 1 was the listening demo below. Step 2 shipped: `src/music2live.js` imports `src/music2.js`, loaded on first use
+only behind `?music2=1` or `?theme=1` (`src/boot/sound.js`; the start-screen theme song needs it), so start-up size is unchanged.
+Both switches run the same `install`: `?theme=1` alone also puts the new engine in front of the game's music and sounds. It is all synthesised (no audio files) and writes into any destination node, so the same
 code plays live and renders offline.
 
 ## Hear it
 
 - Files: run `node scripts/music-demo-render.mjs`. It serves the repo locally, drives
   `tools/verify/music-demo.html` in headless Chrome with an `OfflineAudioContext` (44.1 kHz stereo), and writes
-  16-bit WAVs and `marks.json` to `tools/verify/music-demo/` (gitignored). About 30 seconds.
+  16-bit WAVs and `marks.json` to `tools/verify/music-demo/` (gitignored; an optional argument names another folder).
+  It renders ten files: the theme, eight areas and the effects.
 - Live: `npm run dev`, open `/tools/verify/music-demo.html?music2=1`, and press the buttons (theme, area x time, effects).
 - Before and after share one bus: both go through the game's own master gain, compressor and reverb (`createAudio`),
   and the new pieces are level-trimmed to about today's loudness.
@@ -16,7 +18,7 @@ code plays live and renders offline.
 
 ## The files
 
-- `theme-song.wav` (41 s). "Whisker Walk", G major, 92 bpm, 14 bars. Bars 1-8: a music-box hook that rises and dips
+- `theme-song.wav` (41.5 s: the 36.5 s tune plus 5 s of tail). "Whisker Walk", G major, 92 bpm, 14 bars. Bars 1-8: a music-box hook that rises and dips
   (B D E D B), then a lifted answer; bars 9-14 climb an octave with a celesta doubling and a lydian-tinted F-sharp
   over C, and settle on a long G. Under it: harp arpeggio, warm sine bass, a slow detuned-triangle pad, a few random
   sparkles (seeded, so the same each time). Cosy first, a little magical in the second half.
@@ -37,7 +39,8 @@ code plays live and renders offline.
     softer swing, quieter.
   - Night: a lullaby. 70% slower, only the tune's strong notes (held half a bar), no arpeggio: a slow rocking
     root-and-fifth bass instead, a hushed pad, music-box or celesta lead, more high "star" notes, quieter again.
-- `effects-before-after.wav` (52 s). For each of meow, purr, paw-point chime, discovery, jump and land, and button tap:
+- `area-park.wav`, `area-docks.wav`, `area-farm.wav`, `area-reef.wav` (84.5 s each, same layout as the four above). Not described here yet.
+- `effects-before-after.wav` (60.5 s). For each of meow, purr, paw-point chime, discovery, jump and land, and button tap:
   today's sound at the start of an 8 s block, then three new playings (+2 s, +4 s, +6 s) with different seeds so
   you can hear the variation. Marks are in `marks.json`.
   - Meow: today is one voice through two vowel bands. New adds two detuned saws plus an octave and a low throat layer,
@@ -54,12 +57,11 @@ code plays live and renders offline.
   - Button tap: there is no tap sound today, so the "before" is `bell()`, the nearest existing tick. New is a woody
     pop with a glassy overtone; the pitch is picked from a pentatonic set, so a run of taps is musical.
 
-## What is not done (step 2 onwards)
+## What is not done (after step 2)
 
-- Wiring: the game does not use `music2.js`. The moods today are day, sunset, dusk and rain; the natural mapping is
-  day to day, sunset to dusk, dusk to night. The area scheduler here lays a span down at once (`playArea`); a live
-  version would schedule a bar at a time like `createMusic` and follow `setVolume`, `setMuted` and `duck`.
-- Only four areas are composed; the other eighteen would take the same shape (a melody, a chord loop, an arpeggio,
-  three leads) and could start from their current themes.
+- Wiring: done in `music2live.js`: day to day, sunset and rain to dusk, dusk to night (`MOODS`), one bar at a time
+  (`LOOKAHEAD`), following volume, mute and duck. The switch stays off by default (`features/editions.json`, `music-two`).
+- `music2.js` now composes eight areas (`AREAS`); the rest would take the same shape (a melody, a chord loop, an
+  arpeggio, three leads) and could start from their current themes. The demo renders all eight.
 - Reduced motion does not apply to sound, so nothing here reads it. Mute and volume come for free from the master bus.
-- Size: `music2.js` is about 24 kB of source (unminified), to be loaded on first use only.
+- Size: `music2.js` is about 28 kB of source (unminified), loaded on first use only (a dynamic import).

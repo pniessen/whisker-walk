@@ -19,7 +19,7 @@ command's, so `&&` chains on your side work as they would locally. Output stream
 ## How it works
 
 1. Over SSH (key auth from the owner's Mac), it refuses with exit 3 if an overnight soak is running on the box (`WW_BUILD_FORCE=1`
-   runs anyway) or another run holds this branch's folder.
+   runs anyway) or another run holds this branch's folder (exit 3 also when the box has no Node in `~/soak`).
 2. It pushes the checkout's commit to a private git mirror on the box (`~/builds/ww.git`, seeded once from GitHub). Nothing goes
    to GitHub.
 3. It sends uncommitted edits and new (not ignored) files as a tar, and the list of deleted files.

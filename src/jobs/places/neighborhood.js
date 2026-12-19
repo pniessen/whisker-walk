@@ -58,12 +58,12 @@ const SEED = Object.freeze({
       beacon: { sight: 'twinkles on the squirrel wherever it runs, and it waits and looks back at her every time she falls behind', at: at2(SQUIRREL_START), actor: { who: 'squirrel', act: 'look' } },
       notice: { x: SQUIRREL_START.x, y: 0.4, z: SQUIRREL_START.z }, state: 'the squirrel has led her down the street to the billboard crates', stamp: '🏃',
       kidSays: 'Follow the squirrel. Walk, do not run.',
-      fx: ['clearzone'],
+      fx: ['hood-mark', 'clearzone'], // (hood-mark: a column rides on the squirrel as it runs)
     },
     { // 3. it scampers up the crates and the back of the billboard and sits on top, scolding her; she climbs the same crates to the lookout
       kind: 'reach', where: { x: LOOKOUT.x, z: LOOKOUT.z, y: LOOKOUT.y, r: LOOKOUT.r }, retry: at2(RETRY_REACH),
       handoff: { sight: 'The squirrel scampers up the crates and the billboard and sits on the end of it, up high, chattering', at: { x: SQUIRREL_TOP.x, y: SQUIRREL_TOP.y, z: SQUIRREL_TOP.z }, sound: 'squeak', actor: { who: 'squirrel', act: 'walkTo', to: SQUIRREL_RUN_UP } },
-      beacon: { sight: 'the squirrel up on the billboard scolding her, pale rings spreading from it, and glowing steps up the stack of crates to the lookout beside it', at: { x: SQUIRREL_TOP.x, y: SQUIRREL_TOP.y + 0.1, z: SQUIRREL_TOP.z }, sound: 'squeak', stairs: STAIRS.map((p) => ({ ...p })), actor: { who: 'squirrel', act: 'call' } },
+      beacon: { sight: 'the squirrel up on the billboard scolding her, pale rings spreading from it, and glowing steps up the stack of crates to the lookout beside it', at: { x: SQUIRREL_TOP.x, y: SQUIRREL_TOP.y + 0.1, z: SQUIRREL_TOP.z }, sound: 'squeak', stairs: STAIRS.map((p) => ({ ...p })), spot: [{ ...at2(BAG_AT), h: 3 }], actor: { who: 'squirrel', act: 'call' } }, // (spot: the bag on the ground below, seen from the lookout)
       notice: { x: SQUIRREL_TOP.x, y: SQUIRREL_TOP.y + 0.3, z: SQUIRREL_TOP.z }, state: 'she is up on the billboard lookout beside the squirrel', stamp: '🧗',
       kidSays: 'It is on the billboard. {Act} to climb up.',
       fx: ['callring', 'stairglow', 'clearzone'],
@@ -74,7 +74,7 @@ const SEED = Object.freeze({
       beacon: { sight: 'twinkles on the seed bag lying on the grass by the crates; far up the street a faint column of light stands over the bird feeder, where the birds are cheeping', at: at2(BAG_AT), shaft: { x: FEEDER.x, z: FEEDER.z, scale: 0.8 } },
       notice: { x: FEEDER.x, y: 1.5, z: FEEDER.z }, state: 'the seed bag is at the foot of the feeder', stamp: '🌻',
       kidSays: '{Act} to pick up the bag. Take it to the birds.',
-      fx: ['hood-toss', 'shaft', 'clearzone'],
+      fx: ['hood-toss', 'hood-eat', 'shaft', 'clearzone'], // (hood-eat: at the feeder, the birds peck at the seed)
     },
   ],
 });
@@ -90,7 +90,7 @@ const GLASSES = Object.freeze({
   stats: ['stealth', 'courage'],
   cast: [grandpa(), dog()], // Grandpa on the pavement and the yard's own dog, dozing, from the glimpse to the ending
   glimpse: [
-    { x: 12.5, y: 2.4, z: -17, lookX: 20.5, lookY: 0.5, lookZ: -24 },
+    { x: 10.2, y: 2.6, z: -20, lookX: 18, lookY: 0.8, lookZ: -24.5 },
     { x: 14, y: 1.8, z: -19.5, lookX: GRANDPA.x, lookY: 1.1, lookZ: GRANDPA.z },
   ],
   steps: [
@@ -109,7 +109,7 @@ const GLASSES = Object.freeze({
       beacon: { sight: 'the glasses glinting on the lawn, and a pale cone on the grass where the dog looks, his Zs rising when he sleeps', at: rest(GLASSES_AT), sound: 'snore', soundAt: rest(DOG_AT) },
       notice: { x: GLASSES_AT.x, y: 0.4, z: GLASSES_AT.z }, state: 'she is by the glasses and the dog never saw her', stamp: '🤫',
       kidSays: 'Creep to the glasses while the dog looks away.',
-      fx: ['hood-glasses', 'clearzone'],
+      fx: ['hood-glasses', 'hood-glasses-mark', 'clearzone'],
     },
     { // 3. the glasses in her mouth; out over the fence top (a hop up to the white rail) instead of back across the lawn; Grandpa waves
       kind: 'reach', where: { ...FENCE_WHERE }, retry: rest(FENCE_RETRY), holding: 'hood-glasses', itemKind: 'glasses', itemAt: rest(GLASSES_AT),
@@ -117,7 +117,7 @@ const GLASSES = Object.freeze({
       beacon: { sight: 'a sparkle on the glasses in the grass, and glowing steps up to the white fence rail, with Grandpa waving beyond it', at: rest(GLASSES_AT), stairs: [{ x: FENCE_TOP.x + 1.2, y: 0.3, z: FENCE_TOP.z }, { ...FENCE_TOP }], actor: { who: 'grandpa', act: 'look' } },
       notice: { x: FENCE_TOP.x, y: FENCE_TOP.y + 0.3, z: FENCE_TOP.z }, state: 'she is on the fence top with the glasses', stamp: '🧗',
       kidSays: 'Run along the white fence. {Act} to hop up.',
-      fx: ['stairglow', 'clearzone'],
+      fx: ['stairglow', 'hood-glasses-carry', 'clearzone'],
     },
     { // 4. down to the pavement and put them down at Grandpa's feet; he bends and puts them on
       kind: 'carry', item: 'hood-glasses', itemKind: 'glasses', itemAt: rest(GLASSES_AT), autoDrop: true, where: { ...GRANDPA_FEET },

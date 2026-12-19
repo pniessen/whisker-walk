@@ -58,6 +58,7 @@ import { createTvWiring } from './boot/tvwiring.js';
 import { createCatVoice, attachResize, attachBusHaptics } from './boot/wiring.js';
 import { createFrameLoop } from './boot/frameloop.js';
 import { createSound } from './boot/sound.js';
+import { setupThemeStart, cancelThemeCue } from './boot/theme-start.js';
 import { createControls } from './boot/controls.js';
 import { createSystems } from './boot/systems.js';
 import { createLifecycle } from './boot/lifecycle.js';
@@ -68,6 +69,7 @@ import { requestReplay } from './scenesflag.js';
 // walks to that scene's place (the walk takes the request: placestory/hook.js startPlaceStory).
 /** @param {{ duskMode?: boolean, watch?: string } | undefined} opts @param {(o: { duskMode?: boolean }) => unknown} plain @param {(o: { duskMode: boolean, areaOverride: string }) => unknown} walk */
 const startFromHome = (opts, plain, walk) => {
+  cancelThemeCue();
   if (!opts?.watch) return plain(opts ?? {});
   const place = opts.watch.slice(0, opts.watch.lastIndexOf('-')); // the scene id is <place>-<open|end>
   requestReplay(place, opts.watch);
@@ -137,6 +139,17 @@ if (!renderer) {
     '<div class="pause-card"><p>Sorry — your browser could not start WebGL, which Whisker Walk needs. Try updating your browser or enabling hardware acceleration.</p></div>';
 } else {
   startAfterFamily({ hasKey: hasFamilyKey(storage), restore: family.restore, init, late: () => wordsChanged(), waitMs: FAMILY_WAIT_MS });
+}
+
+/**
+ * The URL-switched test seams, loaded only when asked for: `?soak=1` (soakseam.js) and
+ * `?playtest=1` (playtestseam.js, the play-test harness: scripts/playtest/, docs/playtest.md).
+ * @param {Parameters<typeof import('./soakseam.js').install>[0]} soak
+ * @param {Parameters<typeof import('./playtestseam.js').install>[0]} playtest
+ */
+function installTestSeams(soak, playtest) {
+  if (/[?&]soak=1\b/.test(location.search)) import('./soakseam.js').then((m) => m.install(soak));
+  if (/[?&]playtest=1\b/.test(location.search) && '__ptClock' in window) import('./playtestseam.js').then((m) => m.install(playtest));
 }
 
 function init() {
@@ -254,7 +267,8 @@ function init() {
   const hud = createHud();
   const audio = createAudio();
   // Generative lofi music and the sampled pet voices (src/boot/sound.js).
-  const { music, samples } = createSound({ audio });
+  const { music, samples } = createSound({ audio, initialMusicVolume: settings.get('musicVolume'), initialMuted: settings.get('muted') });
+  if (/[?&]theme=1/.test(location.search)) setupThemeStart({ audio });
   // Camera zoom, the touch buttons and the game controller (src/boot/controls.js).
   const { zoomBy, buttonUses, touchUI, gamepad } = createControls({
     settings, player, hud, storage, overlay, getSession: () => session, getDenShop: () => denShop, getHomebase: () => homebase,
@@ -321,7 +335,7 @@ function init() {
   const clock = new THREE.Timer(); // not connect()ed: the frame clamp already covers a hidden tab, as it did with THREE.Clock
 
   const sessionStore = createSessionStore(); let session = /** @type {import('./types/session.js').WalkSession | null} */ (null); sessionStore.onChange((next) => { session = /** @type {typeof session} */ (next); }); // the store is the one writer; `session` mirrors it for the direct reads below
-  if (/[?&]soak=1\b/.test(location.search)) import('./soakseam.js').then((m) => m.install({ renderer, getSession: sessionStore.get, diagnostics, getRung: () => qualityAdapter.status?.rung }));
+  installTestSeams({ renderer, getSession: sessionStore.get, diagnostics, getRung: () => qualityAdapter.status?.rung }, { audio, player, getSession: sessionStore.get });
   // Development server only (import.meta.env.DEV is false in every build, so
   // this line is not in one): a handle for checking a walk by script from the
   // browser's console. Nothing in the game reads it.

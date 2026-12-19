@@ -1,5 +1,22 @@
 # Clan territory job premises: River, Moor, Pines, Gorge (8 new jobs)
 
+Status (checked 2026-12-17; the text below is the 2026-12-03 draft and is unchanged). Verify any row with `grep -n "id: '<job>'" -r src/jobs/places`.
+
+| Premise | Status | Where in src/ |
+|---|---|---|
+| `river-kingfisher` | built (`stats: senses, stealth`) | `src/jobs/places/river.js:99` |
+| `river-dragonfly` | built (`stats: agility, senses`) | `src/jobs/places/river.js:136` |
+| `moor-skylark` | built (the `moor-kite` idea was replaced by the skylark before approval) | `src/jobs/places/moor.js:99` |
+| `moor-warren` | built | `src/jobs/places/moor.js:152` |
+| `pines-owl` | built | `src/jobs/places/pines.js:100` |
+| `pines-frog` | built | `src/jobs/places/pines.js:141` |
+| `gorge-glitter` | built (its listen step also has lit pads showing the way up, `gorge.js:6`) | `src/jobs/places/gorge.js:124` |
+| `gorge-toy` | built | `src/jobs/places/gorge.js:141` |
+
+Built 8, not built 0, superseded 0.
+
+> Also see [the review](../reviews/2026-12-17-job-premises-clan-fair-doc.md) (main, 2026-12-17): coordinates and line numbers in the 2026-12-03 draft are partly stale.
+
 Status: premises for the owner to OK or change **before** anything is built (`job-sets-and-errands-design.md` §6). Each place gets a second and third job (it has one now), so its set reaches 3.
 
 How to read this:

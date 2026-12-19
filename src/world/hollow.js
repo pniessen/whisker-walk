@@ -3,7 +3,7 @@
 // the west, a pumpkin patch with its scarecrow to the east and Burdock's burrow under the great oak to the north, all on dry gold-green grass under a low orange sun. The landing
 // (this file) holds the sky, the ground, the paths and the ring of trees; the orchard, the patch, the scarecrow and the burrow are the lazy stage (hollowstageb.js).
 // Behind ?hollow=1 only: no catalog row, no map place, no gate, no walk count, no save key. Always the low warm light (the walk's "evening" switch: no weather). Draws no random number
-// and reads no clock; builds in withLocalUuids. Slice 1 has no life: the leaves, Burdock and the jobs are later slices (docs/research/2026-12-08-great-outdoors-stories-jobs.md section 3).
+// and reads no clock; builds in withLocalUuids. Slice 2 adds ambient life only (leaves, Burdock, a squirrel: hollowlife.js, lazy); the story, the leap and the jobs are later slices (docs/research/2026-12-08-great-outdoors-stories-jobs.md section 3).
 // =============================================================================
 
 import * as b from './builder.js';
@@ -77,7 +77,7 @@ export function build(/** @type {import('three').Scene} */ scene) {
       duskLight: { ...HOLLOW_LIGHT },
       evening: true, // the walk's one switch for "no weather": the low warm sun is the place's own light
       strayCap: 0,
-      life: () => ({ update() {}, dispose() {} }),
+      life: (/** @type {Record<string, unknown>} */ ctx) => ST.b?.life?.({ scene, reducedMotion: !!ctx?.reducedMotion, tier: ctx?.tier }) ?? { update() {}, dispose() {} },
     };
   });
 }

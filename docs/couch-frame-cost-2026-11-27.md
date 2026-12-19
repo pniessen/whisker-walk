@@ -2,6 +2,8 @@
 
 Read-only analysis. No code changed: the one safe candidate (second cat drawn simple) is already the case (`src/coop/second.js` draws cat two through `src/remotecats.js`, `buildCat(..., { simple: true })`, pinned by `test/coopbudget.test.js`).
 
+**Checked 2026-12-17** against the code and `test/coopbudget.test.js` (the section "Check of 2026-12-17" at the end has the numbers). Still true: the second cat is drawn simple, the cats' bill, the lever table, the recommendations. Corrected: the table's whole-scene figures (Treehouse fell 6%; Jungle, Snowville and the Gorge grew 2 to 4%), "seven places" (couch seats now exist in nine), and the solo line (Treehouse is now under 70k).
+
 ## How it was measured
 
 - Whole scene = `test/coopbudget.test.js` (place + heaviest full cat + heaviest simple cat, both in the heaviest outfit, d2 in the fisherman jumper: 16,588 + 10,008 triangles, 55 + 51 meshes, plus 72 for the marks).
@@ -60,3 +62,41 @@ No tier changes the triangle count of the place or of the cats: the tiers cut sh
 - B. Leave cat one full (recommended default: yes) or draw both cats simple in couch (saves 6.6k, flatter cat).
 - C. Allow cat two without a shadow if an iPad 7 reading needs it (recommended default: not until a reading says so).
 - D. Take a real iPad 7 couch reading in Greenhouse and Gorge (worst two) before deciding A to C.
+
+## Check of 2026-12-17
+
+Read against the code and a fresh run of the `coopbudget` scene (place + full cat + simple cat + marks with the hop puff, the same sum the test makes). The scene sweep (drawn set, draws, casters in the sun box, shadow-pass triangles) was **not** redone: the tables above keep their 2026-11-27 values for those columns, and Finding 1 (merged chunks, so drawn set ~ whole scene) still holds because the whole-scene figure moved the same way as the places did.
+
+### Claims against the code
+
+| Claim | Now |
+|---|---|
+| Cat two is drawn simple | **Still true.** `src/remotecats.js:152` builds every co-walker with `buildCat(..., { simple: true })`; `src/coop/second.js:7` says cat two is that same kind of co-walker. `test/coopbudget.test.js` still pins the simple cat's 10,008 triangles / 51 meshes (ceiling 10,510 / 54) next to the full cat's 16,588 / 55. |
+| The cats' bill (26.6k, 106 meshes, marks 72 + puff 16) | **Still true** (the test's numbers are unchanged; the totals below minus each place's own count come to 26,684 = 16,588 + 10,008 + 88). |
+| The 70,000 worst-spot line is for one full cat | **Still true** as a line (still the number in `test/housebudget.test.js`, `test/woodsgrowcore.test.js`, `coopbudget` comments). The Gorge place alone is now 70,241 triangles in the coopbudget build (`src/world/holidayspots.js:401` says 69,542 built), so it sits at the line, not under it. |
+| Gorge grass tufts, about 41k triangles on HIGH, about 11k on LOW | **Still true.** `src/render/quality.js`: HIGH radius 9 / spacing 0.3 is 4,053 tufts at most, LOW 1,129 tufts (11k triangles). |
+| Widest couch zoom is `MAX_ZOOM_STEP` | **Still true as a name and value:** `src/camzoom.js:37`, 3 (four steps, 11.0 m back, 6.5 m up). One addition: `ZOOM_CAPPED_AREAS` (`camzoom.js:55`) stops Treehouse and Crystal at step 2, so a real couch walk there never zooms as wide as the sweep assumed; this only makes those two places' drawn sets smaller, and the finding is unchanged. |
+| `shadowFitRadius` 20 | **Still true**, `src/render/quality.js:46` (HIGH) and `:134` (LOW), used by `src/game/walk.js:622`. |
+| Couch seats in "seven places" | **Out of date.** `src/coop/seats.js:11` now has rows for nine places: Moon, Reef, Crystal, Snowville, Greenhouse, Lighthouse, Jungle, Treehouse, Venice. The table above is the old seven (it has the Gorge and Old House, which have no seat row, and none of Moon, Reef, Crystal, Venice). |
+
+### Whole scene, couch, now against then
+
+| Place | Then (2026-11-27) | Now | Change |
+|---|---|---|---|
+| Lighthouse | 80.9k | 79,985 | -1.1% |
+| Greenhouse | 85.3k | 85,369 | 0% |
+| Treehouse | 83.4k | 78,307 | **-6.1%** |
+| Jungle | 76.6k | 78,325 | +2.2% |
+| Snowville | 71.6k | 73,311 | +2.4% |
+| Gorge | 93.2k (sweep) | 96,925 | +4.0% |
+| Old House | 83.3k (zone worst pair) | 97,938 whole scene | not comparable: the zone pair was not re-swept (`test/coopm5house.test.js` holds it) |
+| Crystal (new here) | not measured | 46,782 | |
+| Reef (new here) | not measured | 70,257 | |
+| Moon (new here) | not measured | 63,725 | |
+| Venice (new here) | not measured | 80,445 | |
+
+Only Treehouse moved by more than 5%. Its `coopbudget` row comment records 85,063 measured after beauty round four (2026-11-28) and the place now builds at 78,307 with the same 115 meshes, so the row's ceiling (85,110) has about 6.8k of slack; not changed here (docs only).
+
+Solo line, estimated as the whole scene minus the second cat and marks (about 10.1k): Lighthouse 69.9k, Greenhouse 75.3k, Treehouse 68.2k, Jungle 68.2k, Snowville 63.2k, Gorge 86.8k. So "solo is already over 70,000 in Greenhouse, Treehouse, Gorge and Old House" is now **Greenhouse, Gorge and Old House**: Treehouse dropped under it. The flat +10.0k couch cost (a simple cat in the heaviest outfit) is unchanged.
+
+The recommendations and owner decisions stand. A and D should now also cover Reef, Venice and Crystal in the iPad 7 reading list only if a reading is taken at all: their whole scenes are 46.8k to 80.4k, below the Greenhouse and the Gorge.

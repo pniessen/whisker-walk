@@ -9,7 +9,7 @@ import { strideLegs } from './stride.js';
 import { resetTail } from './taillay.js';
 import { isHenFightState, poseHen, syncHenRig } from './henfight.js';
 import { poseState, CROSS, ARCH, STALK_TAIL, TAIL_HOOK_SIDE, napTail, sitTail, walkGait } from './posestates.js'; // the state poses of pose()
-import { trotShare, walkTrot, gaitBob, settleLegs } from './gait.js'; import { creepPose } from './stalkcreep.js';
+import { trotShare, boundShare, walkTrot, gaitBob, gaitPitch, settleLegs } from './gait.js'; import { creepPose } from './stalkcreep.js'; import { oldCatOn } from '../oldcatflag.js';
 
 const CAT_BASE = { bodyY: TORSO.CENTRE_Y, bodyScale: [...TORSO.SCALE], headPos: [...HEAD.POS], tailRotX: -0.6 };
 
@@ -109,10 +109,10 @@ const HEAD_NECKWEAR = new Set(['swim']);
 // Poses are expressed as deltas/ratios from the model's declared base pose
 // (cat.userData.base) so differently proportioned avatars — like Hagrid the
 // chicken — animate without being squashed into cat proportions.
-// reducedMotion (settings.reducedMotion): only the player's own cat call
-// site (main.js) ever passes this — it skips the vertical body-bob + slight
-// roll below, which is what actually feeds into the camera (camera.position
-// follows avatar.position every frame), leaving the leg gait itself intact.
+// reducedMotion (the walk's value): pass it for every cat posed in a walk (her
+// own, co-walkers, strays, clan and ghost cats). It holds the body-bob, the
+// roll and the small motions still, leaving the leg gait itself intact.
+//
 // amount (0..1) scales the 'shake' only (the swimming shake's envelope);
 // every other state ignores it. jump (0..1): how far through the pounce's air or the landing (cat/jumppose.js).
 /** @param {THREE.Object3D} cat @param {string} state @param {number} t @param {number} moveSpeed */ export function animateCat(cat, state, t, moveSpeed, reducedMotion = false, amount = 1, jump = /** @type {number | undefined} */ (undefined)) {
@@ -898,7 +898,7 @@ function stalkReach(/** @type {{ hipY?: number }} */ base) {
   const ff = f ? f[0] : 'stand', fh = f ? f[1] : 'stand';
   if (own) legs.forEach((/** @type {THREE.Object3D} */ leg, /** @type {number} */ i) => applyFold(leg, own[i] ?? (i < 2 ? ff : fh)));
   else { applyFold(legs[0], ff); applyFold(legs[1], ff); applyFold(legs[2], fh); applyFold(legs[3], fh); }
-  const folds = !!legs[0].userData.folds, trot = walking && (state === 'follow' || state === 'shake') && folds ? trotShare(moveSpeed) : -1; // -1: today's gait
+  const isElder = cat.userData.elder === true && oldCatOn(), folds = !!legs[0].userData.folds, trot = walking && (state === 'follow' || state === 'shake') && folds ? trotShare(moveSpeed, isElder) : -1; // -1: today's gait
 
   // ear twitches: brief, occasional, alternating
   const twitchWindow = Math.sin(bt * 0.37) > 0.965 ? 1 : 0;
@@ -917,24 +917,24 @@ function stalkReach(/** @type {{ hipY?: number }} */ base) {
     const freq = walkGait(legs, t, moveSpeed);
     const ph = trot < 0 ? t * freq : walkTrot(cat, t, moveSpeed, trot); // her walk and trot (gait.js): the legs re-timed, leaned in
     if (!reducedMotion) {
-      body.position.y += trot < 0 ? Math.abs(Math.sin(ph)) * 0.028 : gaitBob(ph, trot);
+      body.position.y += trot < 0 ? Math.abs(Math.sin(ph)) * 0.028 : gaitBob(ph, trot, cat, trot > 0 ? boundShare(moveSpeed, isElder) : 0);
+      body.rotation.x += gaitPitch(ph, trot > 0 ? boundShare(moveSpeed, isElder) : 0);
       body.rotation.z = Math.sin(t * freq * 0.5) * 0.03;
     }
   } else if (state === 'follow') {
     body.scale.y += Math.sin(bt * 1.8) * 0.012; // breathing
     if (folds) settleLegs(cat, t); // just stopped: the legs settle (gait.js)
   }
-
   // lively lagged tail chain
   const sway = walking ? 0.1 + moveSpeed * 0.03 : 0.16;
   const raisedTailX = state === 'scared' ? -1.35 : state === 'cross' ? CROSS.tailRotX : state === 'arch' ? ARCH.tailRotX : base.tailRotX;
   tail.rotation.x = raisedTailX + Math.sin(bt * 2.1) * 0.08;
   // The cross lash. reducedMotion is honoured the same way the walk cycle
   // honours it — the exaggeration is dropped and the ordinary sway remains,
-  // so the pose still reads without a fast whipping element on screen. (In
-  // practice only main.js's own-cat call site ever passes reducedMotion;
-  // strays never do. This is here so the flag stays true for the player's
-  // cat if a future caller ever poses it 'cross'.)
+  // so the pose still reads without a fast whipping element on screen. This
+  // holds for her own cat and for the other cats in a walk alike (a cross
+  // stray is posed with the flag too).
+  //
   const lashing = (state === 'cross' || state === 'arch') && !reducedMotion;
   const lashFreq = lashing ? CROSS.lashFreq : 2.6;
   const lashSway = lashing ? sway * CROSS.lashScale : sway;

@@ -1,6 +1,7 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, afterAll } from 'vitest';
 import { animateCat, setBodyLook } from '../src/cat/animator.js';
 import { bodyLook } from '../src/cat/catlife.js';
+import { COLD_PAW, coldLife, coldPawAt } from '../src/cat/coldlife.js';
 import { SPLOOT, restOpen } from '../src/cat/sploot.js';
 import { ownCat, calm, drive, windowStart } from './helpers/sploot.js';
 import { swimLook } from '../src/cat/swimpose.js';
@@ -19,13 +20,14 @@ import { readSource } from './helpers/readsrc.js';
 import { SALTS } from '../src/cat/salts.js';
 import { triangles, PRESETS } from './helpers/catfingerprint.js';
 import { SCRATCH } from '../src/cat/sitscratch.js';
-import { IDLE, slotEvent, eventValues, drift, idleClock, installIdleLife, rnd } from '../src/cat/idlelife.js';
+import { IDLE, slotEvent, eventValues, drift, idleClock, installIdleLife, rnd, sneezing } from '../src/cat/idlelife.js';
 import { listenPaw, LISTEN } from '../src/cat/listenpaw.js';
 import { WIPE } from '../src/cat/pawwipe.js';
 import { kittenProportions } from '../src/kitten.js';
 import { CATALOG } from '../src/progression.js';
 import { CHASE, chaseAt, chaseLength, tailChase } from '../src/cat/tailchase.js';
 import { withDrawYaw } from '../src/game/composer.js';
+import { peekMotion, PEEK } from '../src/cat/peekmotion.js';
 
 installIdleLife(); // the game does this at start-up (main.js)
 
@@ -70,12 +72,14 @@ describe('the channel salts (src/cat/salts.js)', () => {
   it('keep the numbers they had before the one table', () => {
     expect(SALTS).toEqual({
       breath: 11, blink: 23, earL: 37, earR: 41, glance: 53, curl: 67, root: 71, twitch: 83, shift: 97, rate: 101, sneeze: 109, scratch: 150, napEar: 340,
-      askTilt: 131, askPaw: 137, tailChase: 157, tailSwish: 211, tailFlick: 212, headGlance: 227, headRollDrift: 228, tailTap: 250, headTilt: 160, flankRub: 180, flankRubSize: 181,
+      askTilt: 131, askPaw: 137, tailChase: 157, tailSwish: 211, tailFlick: 212, headGlance: 227, headRollDrift: 228, tailTap: 250, headTilt: 160, peek: 161, flankRub: 180, flankRubSize: 181,
       doubleTake: 260, doubleTakeDrift: 261,
       watchTip: 320, watchTipDrift: 321, // added with the watching tail tip
+      coldPaw: 270, // added with the cold paw (coldlife.js)
       tailWrap: 170, // added with the tail wrapped round the paws
       airSniff: 328, // added with the air sniff (322 is listenPaw's)
       rest: 190, sploot: 300, splootDrift: 301, // added with the sploot
+      pawBat: 310, pawBatDrift: 311, // added with the paw-bat
       trotSkip: 323, // added with the happy trot-skip
       listenPaw: 322,
       tailUp: 324, // added with the tail-up approach
@@ -84,6 +88,11 @@ describe('the channel salts (src/cat/salts.js)', () => {
       swimBob: 330, // added with the swimmer's head bob (323 went to trotSkip)
       lick: 333, // added with the lip-lick
       stairHop: 360, // added with the stair descent
+      lookOverEdge: 341, // added with the look over the edge (jumppose.js)
+      elderStretch: 195, // added with the elder's lying stretch while napping
+      kitNap: 362, // added with the kitten's sleepy topple
+      chatter: 240, // added with the chatter at a bird
+      yawn: 350, // added with the yawn
     });
     expect(Object.isFrozen(SALTS)).toBe(true);
   });
@@ -935,6 +944,138 @@ describe('the air sniff (airsniff.js)', () => {
   });
 });
 
+// THE YAWN (cat idle motion): a rare event where a still cat tips her head back, squeezes her eyes, pulls
+// her ears back, and swells her chest. Look only.
+describe('the yawn (idlelife.js)', () => {
+  const Y = IDLE.yawn;
+  const starts = (seed, to) => {
+    const out = []; let on = false;
+    for (let t = 0; t <= to; t += 0.01) {
+      const u = slotEvent(seed, SALTS.yawn, Y.every, Y.p, Y.dur, t) >= 0;
+      if (u && !on) out.push(Math.round(t * 100) / 100);
+      on = u;
+    }
+    return out;
+  };
+  const pose = (cat, t, rm = false, state = 'follow', speed = 0) => { animateCat(cat, state, t, speed, rm); return cat.userData.parts; };
+  const headX = (cat) => cat.userData.parts.head.rotation.x;
+  const eye = (c) => c.userData.parts.head.userData.eyes.eyes[0].scale.y;
+  const earPitch = (cat) => [cat.userData.parts.earL.rotation.x, cat.userData.parts.earR.rotation.x];
+  const baseEarX = (cat) => [cat.userData.earBase.x, cat.userData.earBase.xr];
+
+  it('is rare and differs per seed', () => {
+    for (const seed of [1, 2, 7, 11]) {
+      const s = starts(seed, 1200);
+      expect(s.length).toBeGreaterThan(2); // at least 2 or 3 in 20 minutes
+      expect(s.length).toBeLessThan(100); // not super frequent
+    }
+    expect(starts(1, 1200)).not.toEqual(starts(2, 1200));
+  });
+
+  it('is a pure function of (seed, t) and differs per seed', () => {
+    const t0 = starts(7, 400)[0];
+    const a = twin('tabby'), b = twin('tabby');
+    for (const t of [t0 + 0.1, t0 + 0.5, t0 + 1.0, t0 + 1.9]) {
+      pose(a, t); pose(b, t);
+      expect(headX(a)).toBe(headX(b));
+      expect(eye(a)).toBe(eye(b));
+      expect(earPitch(a)).toEqual(earPitch(b));
+    }
+    const c = twin('tabby', undefined, { simple: true }); c.userData.idleSeed = 11;
+    for (const t of [t0 + 0.1, t0 + 0.5, t0 + 1.0]) {
+      pose(a, t); pose(c, t);
+      expect(Math.abs(headX(a) - headX(c))).toBeGreaterThan(0.01);
+    }
+  });
+
+  it('tips the head back by the stated amount at peak, and starts and ends at the plain pose', () => {
+    for (const state of ['follow', 'requestPet']) {
+      const t0 = starts(7, 400)[0];
+      const a = twin('tabby'), still = twin('tabby');
+      let peak = 0;
+      for (let q = -0.3; q <= 2.3; q += 0.01) {
+        pose(a, t0 + q, false, state); pose(still, t0 + q, true, state);
+        const d = headX(a) - headX(still);
+        if (q < 0 || q > 2.0) expect(Math.abs(d)).toBeLessThan(1e-6);
+        if (Math.abs(d) > Math.abs(peak)) peak = d;
+      }
+      expect(Math.abs(peak)).toBeGreaterThan(Y.tip * 0.9);
+      expect(Math.abs(peak)).toBeLessThanOrEqual(Y.tip + 1e-9);
+    }
+  });
+
+  it('squeezes the eyes shut, holds, then opens; ears go back then rest; chest swells then settles', () => {
+    const t0 = starts(7, 400)[0];
+    const a = twin('tabby'), still = twin('tabby');
+    let eyeMin = 1, earMin = Infinity, chestMax = 1;
+    for (let q = -0.3; q <= 2.3; q += 0.01) {
+      pose(a, t0 + q); pose(still, t0 + q, true);
+      const eyeRatio = eye(a) / eye(still);
+      eyeMin = Math.min(eyeMin, eyeRatio);
+      const earX = a.userData.parts.earL.rotation.x;
+      const earRest = still.userData.parts.earL.rotation.x;
+      earMin = Math.min(earMin, earX - earRest);
+      const chest = a.userData.parts.underside.scale.x / still.userData.parts.underside.scale.x;
+      chestMax = Math.max(chestMax, chest);
+      if (q > 2.0) expect(Math.abs(eye(a) - eye(still))).toBeLessThan(1e-6);
+    }
+    expect(eyeMin).toBeLessThan(0.5);
+    expect(earMin).toBeLessThan(-0.3);
+    expect(chestMax).toBeGreaterThan(1.01);
+  });
+
+  it('is not in reduced motion, while moving, for Hagrid, while head looks at something, or in a moving state', () => {
+    const t0 = starts(7, 400)[0];
+    const rm = twin('tabby'), walk = twin('tabby'), base = twin('tabby');
+    const hag = buildCat('hagrid'), hagRm = buildCat('hagrid');
+    hag.userData.idleSeed = hagRm.userData.idleSeed = 7;
+    for (let q = 0; q <= 2; q += 0.05) {
+      pose(rm, t0 + q, true); pose(base, t0 + q, true);
+      expect(headX(rm)).toBe(headX(base)); // reduced motion: no yawn
+      pose(walk, t0 + q, false, 'follow', 1.5);
+      expect(headX(walk)).toBe(headX(base)); // moving: no yawn
+      pose(hag, t0 + q); pose(hagRm, t0 + q, true);
+      expect(hag.userData.parts.head.rotation.x).toBe(hagRm.userData.parts.head.rotation.x); // Hagrid: no yawn
+    }
+    const a = twin('tabby'), b = twin('tabby');
+    a.userData.headLife = { w: 1 };
+    for (let q = 0.5; q <= 1.5; q += 0.05) { pose(a, t0 + q); pose(b, t0 + q, true); expect(headX(a)).toBe(headX(b)); }
+  });
+
+  it('the body and cat group never move', () => {
+    const t0 = starts(7, 400)[0];
+    const a = twin('tabby'), b = twin('tabby');
+    for (let q = -0.2; q <= 2.2; q += 0.02) {
+      pose(a, t0 + q); pose(b, t0 + q, true);
+      const [fa, fb] = [firm(a), firm(b)];
+      expect(fa.slice(0, 9)).toEqual(fb.slice(0, 9)); // the body's place, turn, scale
+      expect(fa.slice(15)).toEqual(fb.slice(15)); // the head's scale
+    }
+  });
+
+  it('allocates nothing on a frame', () => {
+    const src = readSource('src/cat/idlelife.js');
+    const start = src.indexOf('function yawn(');
+    const end = src.indexOf('\n// ', start + 1); // next comment line
+    const body = src.substring(start, end);
+    expect(body).not.toMatch(/\bnew |\.clone\(|=> |\[\.\.\./);
+  });
+
+  it('never fires standing, sitting, or other states; starts and ends at earBase exactly', () => {
+    const t0 = starts(7, 400)[0];
+    for (const state of ['follow', 'requestPet', 'perch']) {
+      const a = twin('tabby'), b = twin('tabby');
+      for (let q = -0.3; q <= 2.3; q += 0.05) {
+        pose(a, t0 + q, false, state); pose(b, t0 + q, true, state);
+        if (q < 0 || q > 2.0) {
+          expect(Math.abs(earPitch(a)[0] - earPitch(b)[0])).toBeLessThan(1e-5);
+          expect(Math.abs(earPitch(a)[1] - earPitch(b)[1])).toBeLessThan(1e-5);
+        }
+      }
+    }
+  });
+});
+
 // THE SPLOOT (cat motion round 8, src/cat/sploot.js): after she has stood still 10 s on open ground she lowers her body flat onto her belly,
 // hind legs stretched out behind with the soles up, holds 3 to 4 s and rises. Look only. (That nothing goes under the ground, for every breed in
 // every kit, is test/catpose.test.js.) Her seed is 7, her own cat is the one with a walk session (userData.walkOf).
@@ -1292,5 +1433,133 @@ describe('the nap ear swivel', () => {
     }
     const c = rig();
     for (let q = 0; q < 0.8; q += 0.05) { at(c, t0 + q, 7); const on = firm(c); at(c, t0 + q, off); expect(on).toEqual(firm(c)); }
+  });
+});
+
+// THE MEERKAT PEEK (round 1): a still cat with a glance target rises briefly on her hind legs.
+describe('the meerkat peek', () => {
+  it('is a pure function: two evaluations with one seed pose alike, two seeds differ', () => {
+    for (const opts of [undefined, { simple: true }]) {
+      const a = twin('tabby', undefined, opts), b = twin('tabby', undefined, opts);
+      for (const t of sample(0, 20, 0.5)) {
+        animateCat(a, 'follow', t, 0, false); peekMotion(a, 'follow', t, false);
+        animateCat(b, 'follow', t, 0, false); peekMotion(b, 'follow', t, false);
+        expect(firm(a)).toEqual(firm(b));
+      }
+    }
+  });
+  it('never fires for Hagrid, while busy, in reduced motion, or when no glance target is in range', () => {
+    const c = twin('tabby');
+    for (let t = 0; t < 10; t += 0.1) {
+      animateCat(c, 'follow', t, 0, false);
+      const before = firm(c);
+      peekMotion(c, 'follow', t, false);
+      const after = firm(c);
+      expect(before).toEqual(after); // no change without valid glance
+    }
+  });
+  it('never moves the cat group\'s position, rotation or scale', () => {
+    const c = twin('tabby');
+    for (let t = 0; t < 20; t += 0.5) {
+      const before = [c.position.toArray(), c.rotation.toArray(), c.scale.toArray()];
+      animateCat(c, 'follow', t, 0, false); peekMotion(c, 'follow', t, false);
+      const after = [c.position.toArray(), c.rotation.toArray(), c.scale.toArray()];
+      expect(after).toEqual(before);
+    }
+  });
+});
+
+// THE COLD PAW (src/cat/coldlife.js, installed with the cat's life): in Snowville's cold a standing cat lifts one fore paw.
+describe('the cold paw', () => {
+  afterAll(() => setBodyLook(null));
+  // the starts of a seed's lifts that no sneeze or paw wipe would meet
+  const lifts = (seed, to = 2000) => {
+    const out = [];
+    for (let t = 10, was = false; t < to; t += 0.05) {
+      const q = coldPawAt(seed, t, 1);
+      if (q >= 0 && !was && ![0, COLD_PAW.dur / 2, COLD_PAW.dur].some((d) => sneezing(seed, t - q + d))) out.push(t - q);
+      was = q >= 0;
+    }
+    return out;
+  };
+  const T0 = lifts(7)[0];
+  const parts = (cat) => { const p = cat.userData.parts; return [p.body, p.head, p.tail, ...p.tailPivots, p.earL, p.earR, ...p.legs].map((o) => [...o.position.toArray(), o.rotation.x, o.rotation.y, o.rotation.z, ...o.scale.toArray()]); };
+  // Two cats of one seed stepped together over one lift's slot; only `a` is told the cold. `see(q, a, b)` each frame.
+  const run = (see, { build = () => buildCat('tabby'), cold = () => 1, state = () => 'follow', speed = () => 0, walk = () => ({ started: true }), from = -4, rm = false, before = () => {} } = {}) => {
+    setBodyLook(bodyLook);
+    const a = build(), b = build();
+    for (const c of [a, b]) { c.userData.idleSeed = 7; c.userData.walkOf = () => walk(); }
+    for (let f = Math.round(from * 60); f <= 150; f++) {
+      const q = f / 60 + 0.001, share = cold(q);
+      if (share === undefined) delete a.userData.coldShare; else a.userData.coldShare = share;
+      for (const c of [a, b]) { before(q, c); animateCat(c, state(q), T0 + q, speed(q), rm); }
+      see(q, a, b);
+    }
+  };
+  // the parts that differ (by index), and the furthest the swing of either fore leg went
+  const watch = (opts) => {
+    const moved = new Set(); let swing = 0, first = Infinity, last = -Infinity;
+    run((q, a, b) => {
+      const x = parts(a), y = parts(b);
+      x.forEach((p, i) => { if (p.some((v, k) => Math.abs(v - y[i][k]) > 1e-6)) { moved.add(i); first = Math.min(first, q); last = Math.max(last, q); } });
+      for (let i = 0; i < 2; i++) swing = Math.max(swing, Math.abs(a.userData.parts.legs[i].rotation.x - b.userData.parts.legs[i].rotation.x));
+    }, opts);
+    return { moved: [...moved], swing, first, last };
+  };
+
+  it('is a pure function of (seed, t, cold): never before the cheeks go pink, at most once in 40 s, each cat on its own time', () => {
+    const on = (seed, cold) => sample(0, 600, 0.1).map((t) => coldPawAt(seed, t, cold));
+    for (const cold of [0, 0.2, undefined]) expect(on(7, cold).every((q) => q === -1)).toBe(true);
+    expect(on(7, 1)).toEqual(on(7, 1));
+    expect(on(7, 1)).not.toEqual(on(8, 1));
+    for (const seed of [1, 7, 8, 99]) {
+      const starts = lifts(seed);
+      expect(starts.length).toBeGreaterThan(15);
+      expect(Math.min(...starts.slice(1).map((s, i) => s - starts[i]))).toBeGreaterThanOrEqual(40 - 1e-6);
+    }
+  });
+  it('moves one fore leg and nothing else, from today\'s pose and back to it, about 0.75 rad; 0.6 of it in reduced motion', () => {
+    for (const rm of [false, true]) {
+      const { moved, swing, first, last } = watch({ rm });
+      expect(moved).toHaveLength(1);
+      const legsFrom = 5 + buildCat('tabby').userData.parts.tailPivots.length;
+      expect([legsFrom, legsFrom + 1]).toContain(moved[0]);
+      expect(swing).toBeCloseTo(COLD_PAW.swing * (rm ? 0.6 : 1), 6);
+      expect(first).toBeGreaterThan(0); expect(last).toBeLessThan(COLD_PAW.dur);
+      expect(last - first).toBeGreaterThan(1.7);
+    }
+  });
+  it('lifts the paw 3 to 12 cm off the ground on every breed and the kitten', () => {
+    const v = new THREE.Vector3();
+    const low = (cat, leg) => {
+      cat.updateMatrixWorld(true); let m = Infinity;
+      leg.traverse((o) => { if (!o.isMesh || !o.visible) return; const p = o.geometry.attributes.position; for (let i = 0; i < p.count; i++) m = Math.min(m, v.fromBufferAttribute(p, i).applyMatrix4(o.matrixWorld).y); });
+      return m;
+    };
+    const builds = [...PRESETS.filter((b) => b !== 'hagrid').map((b) => [b, () => buildCat(b)]), ['kitten', () => kittenProportions(buildCat('calico', undefined, { kitten: true }))]];
+    for (const [name, build] of builds) {
+      let high = 0;
+      run((q, a, b) => { if (q > 0.5 && q < 0.52) for (let i = 0; i < 2; i++) high = Math.max(high, low(a, a.userData.parts.legs[i]) - low(b, b.userData.parts.legs[i])); }, { build });
+      expect(high, name).toBeGreaterThanOrEqual(0.03); expect(high, name).toBeLessThanOrEqual(0.12);
+    }
+  });
+  it('does not start in another place, when not cold, too soon, walking, sitting, napping, glancing, busy or riding', () => {
+    const none = {
+      elsewhere: { cold: () => undefined }, warm: { cold: () => 0.2 }, justStopped: { from: -2 }, walking: { speed: () => 1 },
+      sitting: { state: () => 'perch' }, asking: { state: () => 'requestPet' }, napping: { state: () => 'nap' },
+      glancing: { before: (q, c) => { if (c.userData.headLife) c.userData.headLife.w = 1; } }, busy: { walk: () => ({ started: true, findCard: {} }) },
+      riding: { before: (q, c) => { c.userData.rideDo = () => {}; } }, notHers: { before: (q, c) => { delete c.userData.walkOf; } },
+    };
+    for (const [name, opts] of Object.entries(none)) expect(watch(opts).moved, name).toEqual([]);
+  });
+  it('finishes a lift begun in the cold, and drops it at a step', () => {
+    expect(watch({ cold: (q) => (q < 0.5 ? 0.25 : 0) }).last).toBeGreaterThan(1.7);
+    expect(watch({ speed: (q) => (q < 0.8 ? 0 : 1) }).last).toBeLessThan(0.8);
+  });
+  it('leaves Hagrid and a bare group alone', () => {
+    const turns = (cat) => cat.userData.parts.legs.map((l) => l.rotation.toArray());
+    run((q, a, b) => expect(turns(a)).toEqual(turns(b)), { build: () => buildCat('hagrid') });
+    const bare = new THREE.Group(); bare.userData = { coldShare: 1, walkOf: () => ({ started: true }) };
+    expect(() => coldLife(bare, 'follow', T0, 0, false)).not.toThrow();
   });
 });

@@ -6,7 +6,7 @@
 // Also: the fish crates on the deck (the thing to hide behind, solid like the Docks' yard props), the chase's rings and sparkle, the flag where it fell, and the finish: the boy kneels
 // at his mound and plants the flag. No text anywhere. Reduced motion: no flap or bob, the gull is simply gone after the pounce.
 // =============================================================================
-import { registerActor, registerStepFx, atGround } from '../kindslive.js';
+import { registerActor, registerPersonDress, registerStepFx, atGround } from '../kindslive.js';
 import { registerEnding, makeStandIn } from '../shared.js';
 import { stayWith } from '../stay.js';
 import { createPersonActor } from '../actors.js';
@@ -42,6 +42,18 @@ const KID_RUN_SPEED = 2.8, KID_TROT = 2.4, KID_WAIT = 6, KID_WAVE_EVERY = 2.6;
 const TURN = 6, HOP_SECONDS = 0.55, FLY_SPEED = 4.2, FLY_RISE = 2.4, FLY_SECONDS = 3.2;
 // What the last hunt left behind: where the gull was when she caught it (null on a resumed walk: the flag lies at the first bolt-hole).
 const LAST = { gull: /** @type {{ x: number, z: number } | null} */ (null), ball: /** @type {{ x: number, z: number } | null} */ (null) };
+
+// ---- the fisherman's look ----
+export const FISHER_DRESS = Object.freeze({
+  kind: 'older', sex: 'm', hairColor: 'grey', skin: 0xcf9d74,
+  top: { kind: 'jumper', color: 0x5a7a9a }, bottom: { kind: 'trousers', color: 0x6a5a42 },
+  hat: { kind: 'cap', color: 0x8a7a5a }, glasses: true, shoes: 0x5a3a28,
+});
+
+// ---- the castle-kneeling boy's look ----
+export const CASTLE_KID_DRESS = Object.freeze({
+  sex: 'm', skin: 0xefcfb4, top: { kind: 'tshirt', color: 0x4a9ad0 }, bottom: { kind: 'shorts', color: 0xe2433a }, shoes: 0xefcfb4, hat: { kind: 'sunhat', color: 0xe8b83a }, glasses: false,
+});
 
 // ---- the gull's body ----------------------------------------------------------------------------------------------------
 // gullshape.js's gull, turned to face -z. Stands on y = 0. -> { root, head, wings: [right, left] pivots, flag } (the flag, when the gull has it, is a child of the head).
@@ -294,7 +306,7 @@ function boyActs(/** @type {DropState} */ f, /** @type {number} */ dt, /** @type
 // The boy kneels at his mound and plants the flag on it: it rises from his hands to the top of the castle, and a bell rings. Reduced motion: the flag simply stands there.
 function plantEnding(/** @type {EndingCtx} */ ctx) {
   const { reduced, session, cues, scene, actorCtx, cast } = ctx;
-  const kid = cast?.adopt?.('kid') ?? createPersonActor(actorCtx, { kind: 'child', at: KID_KNEEL, yaw: yawTo(KID_KNEEL.x, KID_KNEEL.z, CASTLE.x, CASTLE.z) });
+  const kid = cast?.adopt?.('kid') ?? createPersonActor(actorCtx, { kind: 'child', at: KID_KNEEL, yaw: yawTo(KID_KNEEL.x, KID_KNEEL.z, CASTLE.x, CASTLE.z), dress: CASTLE_KID_DRESS });
   const p = kid.group.position;
   if (Math.hypot(p.x - KID_KNEEL.x, p.z - KID_KNEEL.z) > 1.2) { p.x = KID_KNEEL.x; p.z = KID_KNEEL.z; } // a resumed walk: he was elsewhere
   kid.faceTo(CASTLE);
@@ -308,13 +320,15 @@ function plantEnding(/** @type {EndingCtx} */ ctx) {
   const hand = { x: KID_KNEEL.x, y: 0.45, z: KID_KNEEL.z - 0.35 };
   const put = (/** @type {number} */ u) => /** @type {NonNullable<typeof flag>} */ (flag).position.set(hand.x + (top.x - hand.x) * u, hand.y + (top.y - hand.y) * u + (reduced ? 0 : 0.18 * Math.sin(u * Math.PI)), hand.z + (top.z - hand.z) * u);
   put(reduced ? 1 : 0);
-  let t = 0, waved = false, rang = false;
+  const cat = session.cat.position;
+  let t = 0, waved = false, rang = false, glanced = false;
   return {
     // he kneels on by his castle and its flag, and cheers now and then
     stay: stayWith(ctx, { at: CASTLE, actors: [kid], folk: true, lift: 1.5 }),
     update(/** @type {number} */ dt) {
       t += dt;
       if (!reduced) {
+        if (t > 0.15 && !glanced) { glanced = true; kid.lookAt(cat); }
         if (t > 0.3 && !waved) { waved = true; kid.call(); }
         put(clamp01((t - 0.5) / 1.0));
         if (t > 1.5 && !rang) { rang = true; cues?.play('chime', { x: CASTLE.x, y: 0.3, z: CASTLE.z }, { loop: false, volume: 0.7 }); }
@@ -522,6 +536,7 @@ export function registerSeasideActs() {
   registerActor('seaside-glider', makeGlider);
   registerActor('seaside-kid', makeKid);
   registerActor('seaside-ball', makeBall);
+  registerPersonDress('fisher', FISHER_DRESS);
   registerStepFx('seaside-bag', lunchBag);
   registerStepFx('seaside-ballfx', ballfx);
   registerStepFx('seaside-gust', gust);
