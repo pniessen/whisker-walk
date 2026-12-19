@@ -151,9 +151,9 @@ describe('world map: the world as data', () => {
 
   it('every place in the catalog is on the map exactly once; the gate places only when their switch is on and walked', () => {
     const plain = worldMapModel(fresh(), CATALOG);
-    expect(plain.regions.map((r) => r.areaId).sort()).toEqual(Object.keys(CATALOG.areas).filter((id) => !['greenhouse', 'treehouse', 'snowville', 'jungle', 'reef', 'crystal', 'moon', 'venice', 'hollow'].includes(id)).sort());
+    expect(plain.regions.map((r) => r.areaId).sort()).toEqual(Object.keys(CATALOG.areas).filter((id) => !['greenhouse', 'treehouse', 'snowville', 'jungle', 'reef', 'crystal', 'moon', 'venice', 'hollow', 'skyreach'].includes(id)).sort()); // (Harvest Hollow and Skyreach: behind ?hollow=1 and ?skyreach=1)
     const all = worldMapModel(everything(), CATALOG);
-    expect(all.regions.map((r) => r.areaId).sort()).toEqual(Object.keys(CATALOG.areas).filter((id) => id !== 'den' && id !== 'hollow').sort()); // (Harvest Hollow: behind ?hollow=1, below)
+    expect(all.regions.map((r) => r.areaId).sort()).toEqual(Object.keys(CATALOG.areas).filter((id) => id !== 'den' && id !== 'hollow' && id !== 'skyreach').sort());
     expect(all.world).toEqual(WORLD);
   });
 

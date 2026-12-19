@@ -580,16 +580,19 @@
 
     {
       "budget": "area",
-      "flag": null,
+      "flag": "skyreach",
       "gate": null,
       "id": "skyreach",
       "jobs": null,
-      "map": null,
+      "map": {
+        "node": "skyreach",
+        "table": "FLAG_PLACES"
+      },
       "modules": [
         "src/world/skyreach.js"
       ],
-      "nameKey": null,
-      "region": null,
+      "nameKey": "CATALOG.areas.skyreach.name",
+      "region": "other",
       "storyPlace": false,
       "storyRecord": null,
       "walksKey": "skyreach"

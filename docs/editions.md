@@ -95,7 +95,7 @@ Status: on | off | flag (off by default, behind a switch; ios/android have no ad
 | world-terraces | ?terraces (off; ?terraces=1 starts a solo walk there (a dev switch, not in the menu)) | flag | flag | flag | flag | flag | missing |
 | den-upstairs | ?upstairs (off; ?upstairs=1 turns it on) | flag | flag | flag | flag | flag | missing |
 | den-style-packs | ?denpacks (off; ?denpacks=1 turns it on) | flag | flag | flag | flag | flag | missing |
-| place-skyreach | ?skyreach (off; ?skyreach=1 turns it on (?skyreach=b arrives on ledge B)) | flag | flag | flag | flag | flag | missing |
+| place-skyreach | ?skyreach (off; ?skyreach=1 turns it on (on the maps and starts a solo walk there; ?skyreach=b arrives on ledge B)) | flag | flag | flag | flag | flag | missing |
 | bonus-moonflower | ?teasel ?moonday (off) | flag | flag | flag | flag | flag | missing |
 | bonus-roundup | ?roundup ?roundupday (off; ?roundup=1 turns it on; ?roundupday=1 makes every Farm walk a new day (builders and playtests only)) | flag | flag | flag | flag | flag | missing |
 | bonus-pocket | ?pocket ?pocketday (off; ?pocket=1 turns it on; ?pocketday=1 makes every Snowville walk a new day (builders and playtests only)) | flag | flag | flag | flag | flag | missing |

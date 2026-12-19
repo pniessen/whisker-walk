@@ -13,6 +13,7 @@ import { treehouseOn } from './treehouseflag.js';
 import { jungleOn } from './jungleflag.js';
 import { veniceOn } from './venflag.js';
 import { hollowOn } from './hollowflag.js';
+import { skyreachShortcut } from './skyreachflag.js';
 import { RESERVED_PLACE_IDS } from './reservedplaces.js';
 
 export const DEFAULT_EDITION = 'canon';
@@ -49,6 +50,7 @@ export function areaShown(entry) {
   if (entry && entry.flag === 'jungle' && !jungleOn()) return false; // the Jungle lodge: behind its own switch until its release pass
   if (entry && entry.flag === 'venice' && !veniceOn()) return false; // Venice: on for everyone; ?venice=0 turns it off (src/venflag.js)
   if (entry && entry.flag === 'hollow' && !hollowOn()) return false; // Harvest Hollow: behind ?hollow=1 until its release pass (src/hollowflag.js)
+  if (entry && entry.flag === 'skyreach' && !skyreachShortcut()) return false; // Skyreach: only with ?skyreach=1 (src/skyreachflag.js, src/flagplaces.js)
   return true;
 }
 
