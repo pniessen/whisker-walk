@@ -9,6 +9,7 @@ import { builderHooks } from './builderhooks.js';
 import { clamp01, macroField } from './horizonmath.js';
 import { billboardPanel } from './dadshow.js';
 import { makeBarge } from './builderbarge.js';
+import { mergedNoCast, surfNoMap } from './meshkit.js';
 
 // Some of builder.js's jobs live in their own files; their exports are
 // re-exported here so every importer keeps importing from builder.js.
@@ -38,6 +39,7 @@ export { smoothstep } from './horizonmath.js';
 export { sideTint, ROOFTOP_SALT, rooftopSpots } from './horizonskyline.js';
 export { EDGE_STYLES, edgeSpots } from './horizonedge.js';
 export { horizonBand } from './horizonband.js';
+export { mergedNoCast, surfNoMap } from './meshkit.js';
 
 export const mat = (/** @type {THREE.ColorRepresentation} */ color) => litMaterial(color);
 
@@ -393,8 +395,7 @@ export const surfBox = (/** @type {number} */ w, /** @type {number} */ h, /** @t
 //   only is still entirely welcome on those shapes, and that is what this is.
 //
 // Note it takes the FAST path through litMaterial (no `surface` key), so it
-// never touches the texture cache at all.
-export const surfNoMap = (/** @type {THREE.ColorRepresentation} */ color, /** @type {string} */ surface) => litMaterial(color, surfaceProps(surface));
+// never touches the texture cache at all. (Defined in meshkit.js)
 
 // =============================================================================
 // ROUND PRIMITIVES — the segment-count pass (VISUAL-PASS.md Wave 4.2).
@@ -2908,15 +2909,7 @@ export function burrows(/** @type {readonly { x: number, z: number }[]} */ spots
 
 // The shared tail of the ground-dressing beds: merge, map-less material, and
 // out of the caster sweep (see the reedBed note in plants.js).
-export function mergedNoCast(/** @type {THREE.BufferGeometry[]} */ geoms, /** @type {number} */ color, /** @type {string} */ surface) {
-  const geo = geoms.length === 0 ? new THREE.BufferGeometry()
-    : geoms.length === 1 ? geoms[0] : mergeGeometries(geoms, false);
-  if (geoms.length > 1) for (const p of geoms) p.dispose();
-  const m = new THREE.Mesh(geo, surfNoMap(color, surface));
-  m.castShadow = false;
-  m.userData.noCast = true;
-  return m;
-}
+// (Defined in meshkit.js and re-exported from there)
 
 // LEFT FLAT, in all five areas. Corrugated board is uncoated pulp — it is
 // already at the matte default, and it is the one prop here with no grain at
