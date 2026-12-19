@@ -31,6 +31,12 @@ export const MAIZE_R = 1.5;
 export const TROUGH_AT = Object.freeze({ x: L.TROUGH.x, z: L.TROUGH.z, y: L.TROUGH.y });
 export const TROUGH_R = 1.6;
 
+// ---- terraces-door (the needs-two moment is MOMENTS['terraces-door'], src/jobs/needstwo.js: two sun marks, a stone door in the fourth terrace's north wall) ----
+export const DOOR_AT = pt(-1, -17.7);
+export const DOOR_LISTEN = pt(-1, -14.8); // in front of the door, between the two sun marks
+export const DOOR_LISTEN_R = 3.4;
+export const DOOR_LOOK_HOLD = 2;
+
 // ---- terraces-sun ----
 export const STONE_AT = pt(P.STANDING_STONE.x, P.STANDING_STONE.z);
 export const STONE_SPOT = L.STONE_SPOT;

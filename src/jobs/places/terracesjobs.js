@@ -8,6 +8,7 @@ export const ROWS = [
   R('terraces', 'terraces-lead', 'lead', ['heart', 'speed']),
   R('terraces', 'terraces-maize', 'maize', ['agility', 'heart']),
   R('terraces', 'terraces-sun', 'sun', ['senses', 'courage']),
+  R('terraces', 'terraces-door', 'door', ['heart', 'courage']),
 ];
 
 export const WORDS = {
@@ -17,6 +18,9 @@ export const WORDS = {
   'terraces.job.maize.finish': 'The maize is in the trough, and the llamas crowd round to eat.',
   'terraces.job.sun.premise': 'The tall stone on the third terrace has a groove. Wait for the sun to find it.',
   'terraces.job.sun.finish': 'The shadow lies along the groove, and the stone rings like a bell.',
+  'terraces.job.door.premise': 'A little stone door in the wall has a sun on it. Maybe two cats can open it.',
+  'terraces.job.door.finish': 'The door slides down, and there are golden maize cobs in a warm little room.',
+  'job.name.terraces.door': 'the little stone door',
   'job.name.terraces.lead': 'the llamas, down to the pool',
   'job.name.terraces.maize': 'maize for the pen',
   'job.name.terraces.sun': 'the sun-stone\'s shadow',

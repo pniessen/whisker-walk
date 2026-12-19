@@ -92,6 +92,27 @@ const PROPS = {
       drops.forEach((d, i) => { d.position.y = 2.9 - ((t * 1.6 + i * 0.37) % 1) * 2.2; });
     } };
   },
+  // a little stone door in a terrace wall (its face looks south, +z): a dark niche with golden maize cobs, a warm glow that grows as the door sinks, and the door itself, which slides down into the ground
+  door(m, y) {
+    const g = new THREE.Group(), slab = new THREE.Group();
+    mesh(g, boxGeo(1.5, 1.0, 0.06), 0x2a2118, [0, 0.5, -0.25]); // the niche
+    for (const [x, h] of [[-0.4, 0.26], [0, 0.32], [0.4, 0.24]]) mesh(g, boxGeo(0.14, h, 0.1), 0xe4b93c, [x, 0.04 + h / 2, -0.17]); // maize cobs on the niche's floor
+    const glow = mesh(g, boxGeo(1.4, 0.9, 0.02), 0xffd488, [0, 0.5, -0.2], { transparent: true, opacity: 0, depthWrite: false });
+    for (const x of [-0.85, 0.85]) mesh(g, boxGeo(0.2, 1.1, 0.34), 0x8f7e66, [x, 0.55, -0.1]); // the posts
+    mesh(g, boxGeo(1.9, 0.18, 0.34), 0x8f7e66, [0, 1.1, -0.1]); // the lintel
+    mesh(slab, boxGeo(1.5, 1.0, 0.22), 0xb9a583, [0, 0.5, 0]); // the door
+    mesh(slab, boxGeo(0.5, 0.5, 0.05), 0xf3d37a, [0, 0.52, 0.12]); // a sun carved on it
+    g.add(slab);
+    g.position.set(m.at.x, y(m.at.x, m.at.z), m.at.z);
+    let t = 0;
+    return { group: g, update(dt, taken, k) {
+      t += dt;
+      const one = taken[0] !== taken[1] && k === 0; // one cat alone only rocks it
+      slab.rotation.z = one ? Math.sin(t * 9) * 0.02 : 0;
+      slab.position.y = -1.05 * k;
+      /** @type {{ opacity: number }} */ (glow.material).opacity = 0.15 + 0.6 * k;
+    } };
+  },
 };
 
 const freeTree = (/** @type {import('three').Object3D} */ root) => { root.removeFromParent?.(); root.traverse?.((o) => { const m = /** @type {{ geometry?: { dispose?: () => void }, material?: { dispose?: () => void } }} */ (o); m.geometry?.dispose?.(); m.material?.dispose?.(); }); };
