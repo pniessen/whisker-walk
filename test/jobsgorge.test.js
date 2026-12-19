@@ -505,6 +505,60 @@ describe('the Gorge job: jobs off is identical, and nothing of the area\'s own l
   });
 });
 
+// ---- the glitter job: it can be seen (clarity) -----------------------------------------------------------
+const GLITTER_JOB = RECIPES[1];
+const { setCuesForced } = await import('../src/cues.js');
+describe('the Gorge glitter job: it can be seen', () => {
+  beforeEach(() => setCuesForced(true));
+  afterEach(() => setCuesForced(null));
+  it('what is played is what it was: ids, step order, places, radii and words', () => {
+    const at = (x, z) => ({ x, z });
+    const door = at(41.5, -36.8), gold = at(43, -40);
+    expect([GLITTER_JOB.id, GLITTER_JOB.icon, GLITTER_JOB.premise, GLITTER_JOB.finish, GLITTER_JOB.ending]).toEqual(['gorge-glitter', 'gem', 'gorge.job.glitter.premise', 'gorge.job.glitter.finish', 'gorge-glow']);
+    expect(GLITTER_JOB.steps.map((s) => [s.kind, s.where, s.stamp])).toEqual([
+      ['listen', { ...door, r: 1.8 }, '👂'],
+      ['repeat', { ...door, r: 3 }, '🎵'],
+      ['reach', { ...gold, r: 1.2 }, '✨'],
+    ]);
+    expect(GLITTER_JOB.steps[0].fx).toContain('gorge-crystals-awake');
+    expect(GLITTER_JOB.steps[2].fx).toContain('gorge-gold-mark');
+  });
+  it('step 1: the crystals wake (lit and chiming) when the step enters', () => {
+    const r = rig(GLITTER_JOB);
+    r.frames(3);
+    expect(scene.children.find((o) => o.name === 'gorge-crystal')).toBeDefined();
+    r.job.credit({ job: GLITTER_JOB.id, step: 0 });
+    r.frames(2);
+    const lit = scene.children.filter((o) => o.name === 'gorge-crystal' && drawn(o)).length;
+    expect(lit).toBe(3);
+    r.job.dispose();
+  });
+  it('step 3: the reach step runs without errors and the goal mark effect is configured', () => {
+    const r = rig(GLITTER_JOB);
+    r.frames(3);
+    r.job.credit({ job: GLITTER_JOB.id, step: 0 });
+    r.frames(2);
+    r.job.credit({ job: GLITTER_JOB.id, step: 1 });
+    r.frames(2);
+    r.job.credit({ job: GLITTER_JOB.id, step: 2 });
+    r.frames(10);
+    expect(r.note.mock.calls.map((c) => c[1]?.message)).toEqual([]);
+    r.job.dispose();
+  });
+  it('under reduced motion the reach step still runs without errors', () => {
+    const r = rig(GLITTER_JOB, {}, { reducedMotion: true });
+    r.frames(3);
+    r.job.credit({ job: GLITTER_JOB.id, step: 0 });
+    r.frames(2);
+    r.job.credit({ job: GLITTER_JOB.id, step: 1 });
+    r.frames(2);
+    r.job.credit({ job: GLITTER_JOB.id, step: 2 });
+    r.frames(10);
+    expect(r.note.mock.calls.map((c) => c[1]?.message)).toEqual([]);
+    r.job.dispose();
+  });
+});
+
 // ---- the toy job: it can be seen (clarity) -------------------------------------------------------------------
 const TOY_JOB = RECIPES[2];
 const sizeOf = (o) => { o.updateWorldMatrix(true, true); return new THREE.Box3().setFromObject(o).getSize(new THREE.Vector3()); };
