@@ -69,6 +69,7 @@ const hush = {
   exit(f) { if (f.g && f.was !== null) f.g.visible = f.was; },
 };
 
+
 // The chase: a sparkle follows the squirrel, and a ring spreads and it squeaks each time it bolts (a visible "over here"); remembers where it was last.
 /** @typedef {{ k: import('../../types/jobs.js').JobKit; h: import('../../types/jobs.js').StepHandle; every: number; mode: string | null; rings: { emit(): void; update(dt: number): void; dispose(): void; }; }} ChaseState */
 /** @type {import('../../types/jobs.js').StepFx<ChaseState>} */
@@ -420,6 +421,51 @@ const parkTrail = {
   exit() {},
 };
 
+// Show carried feathers at the cat's mouth and grow the crown at the girl as feathers are collected.
+/** @typedef {{ k: import('../../types/jobs.js').JobKit; h: import('../../types/jobs.js').StepHandle; girl: unknown; featherMesh: import('three').Object3D | null; lastFilled: number; }} ParkCarryingState */
+/** @type {import('../../types/jobs.js').StepFx<ParkCarryingState>} */
+const parkCarrying = {
+  enter(/** @type {JobKit} */ k, /** @type {JobStep} */ step, /** @type {StepHandle} */ h) {
+    const girl = h.actors.get('girl') ?? null;
+    const featherMesh = /** @type {import('three').Object3D | null} */ (null);
+    return { k, h, girl, featherMesh, lastFilled: 2 };
+  },
+  update(f, /** @type {number} */ dt, /** @type {JobPoint} */ cat) {
+    const found = f.h.s?.found?.size ?? 0;
+    const totalFeathers = 2; // steps 2-3 collect feathers
+    const filled = 2 + found; // start with 2, add found feathers
+    // Update the crown at the girl to show progress
+    if (f.girl && filled !== f.lastFilled && filled <= CROWN_SLOTS) {
+      f.lastFilled = filled;
+      const girlActor = /** @type {{ setFilled?: (n: number) => void }} */ (f.girl);
+      girlActor.setFilled?.(filled);
+    }
+    // Show a feather at the cat's mouth if any feathers are carried
+    if (found > 0) {
+      const catPos = f.k.session?.cat?.position;
+      if (catPos) {
+        if (!f.featherMesh) {
+          const color = FEATHER_COLOURS[(1 + found - 1) % FEATHER_COLOURS.length];
+          f.featherMesh = featherMesh(color);
+          f.featherMesh.name = 'park-carrying-feather'; // different name to avoid conflict with search feathers
+          f.featherMesh.scale.multiplyScalar(0.8);
+          unlit(f.featherMesh);
+          f.k.scene.add(f.featherMesh);
+        }
+        // Position at cat's mouth (using the MOUTH offset from squirrel, adapted for cat)
+        const mouthOffset = [0, 0.115, -0.125];
+        f.featherMesh.position.set(catPos.x + mouthOffset[0], catPos.y + mouthOffset[1], catPos.z + mouthOffset[2]);
+        f.featherMesh.rotation.x = -1.25;
+        f.featherMesh.rotation.y = (found * 2.1) % (Math.PI * 2);
+      }
+    } else if (f.featherMesh) {
+      freeProp(f.featherMesh);
+      f.featherMesh = null;
+    }
+  },
+  exit(f) { if (f.featherMesh) freeProp(f.featherMesh); },
+};
+
 // ---- the finishes ---------------------------------------------------------------------------------------------------
 // The crown: the girl puts the three feathers in (five stand round it now), holds it up and waves; a soft chime.
 function crownEnding(/** @type {EndingCtx} */ ctx) {
@@ -487,6 +533,7 @@ export function registerParkActs() {
   registerActor('park-butterfly', makeButterfly);
   registerStepFx('park-feathers', parkFeathers);
   registerStepFx('park-rimfeather', parkRimFeather);
+  registerStepFx('park-carrying', parkCarrying);
   registerStepFx('park-trail', parkTrail);
   registerStepFx('park-plume', parkPlume);
   registerEnding('park-crown', crownEnding);

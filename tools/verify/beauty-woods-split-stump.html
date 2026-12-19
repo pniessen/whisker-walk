@@ -1,0 +1,66 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Woods beauty pass: stump with moss, fungus and fallen bark</title>
+<style>body { margin: 0; background: #1c2431; } canvas { display: block; }</style>
+<script type="module">
+  // Before/after: the old split stump grows moss on its shaded north side, shelf fungus
+  // climbing the east face, and fallen bark at its foot. Shows the Sandy Hollow from the
+  // hollow side and from the west, daylight and dusk.
+  import * as THREE from 'three';
+  import { buildEnvMap } from '/src/render/materials.js';
+  import { setTextureTier } from '/src/render/textures.js';
+  import { createWind } from '/src/render/wind.js';
+  import { createSun, createFill, assignShadowCasters } from '/src/render/rig.js';
+  import { createShadowFit } from '/src/render/shadowfit.js';
+  import { buildCat } from '/src/cat/model.js';
+  import * as woods from '/src/world/woods.js';
+  import { setGrow } from '/src/grow.js';
+
+  const q = new URLSearchParams(location.search);
+  const W = Number(q.get('w') || 1280), H = Number(q.get('h') || 800);
+  // [cat x, cat z, look-at x, look-at z, camera back, camera height]
+  const VIEWS = {
+    hollow_close: [-17, 71, -20.5, 71, 4, 1.8],
+    hollow_wide: [-10, 68, -20, 71, 10, 2.2],
+    west_close: [-22, 71, -20.5, 71, 3.5, 1.5],
+    west_wide: [-26, 65, -20, 72, 12, 2.5],
+  };
+  const view = q.get('view') || 'hollow_close';
+  const time = Number(q.get('time') || 0.4);
+  const [cx, cz, lx, lz, back, high] = VIEWS[view];
+
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  renderer.setSize(W, H);
+  renderer.shadowMap.enabled = true;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.1;
+  document.body.appendChild(renderer.domElement);
+  const tier = { name: 'high', envIntensity: 0.45 };
+  setTextureTier(tier);
+  const scene = new THREE.Scene();
+  scene.environment = buildEnvMap(renderer);
+  scene.environmentIntensity = tier.envIntensity;
+  const sun = createSun();
+  scene.add(sun);
+
+  setGrow(true);
+  const area = woods.build(scene, { water: { quality: tier, reducedMotion: false }, wind: createWind({ reducedMotion: true }) });
+  scene.add(createFill(area.groundBounce));
+  assignShadowCasters(scene);
+  scene.background = new THREE.Color(0xbcd6ea);
+
+  const cat = buildCat('tabby');
+  const yaw = Math.atan2(lx - cx, lz - cz);
+  cat.position.set(cx, 0, cz);
+  cat.rotation.y = yaw + Math.PI;
+  scene.add(cat);
+  const camera = new THREE.PerspectiveCamera(60, W / H, 0.1, 300);
+  camera.position.set(cx - Math.sin(yaw) * back, high, cz - Math.cos(yaw) * back);
+  camera.lookAt(cx + Math.sin(yaw) * 6, 0.2, cz + Math.cos(yaw) * 6);
+  createShadowFit(sun, camera, { radius: 20, mapSize: 2048 }).update?.(cat.position);
+  renderer.render(scene, camera);
+  window.__shot = (name) => { renderer.render(scene, camera); return name; };
+  window.__ready = true;
+  document.title = 'ready';
+</script>
