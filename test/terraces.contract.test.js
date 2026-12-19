@@ -306,3 +306,308 @@ describe('Andean Terraces: the mist and the altitude light', () => {
     life.dispose();
   });
 });
+
+// ================================================================================================================================
+// Slice 2 (life): the llama family and its chain (design test 5), the vizcacha, the condors, the sun-stone (tests 6 and 7), the jobs, the words, the numbers.
+// ================================================================================================================================
+const L = await import('../src/world/terraceslifeplan.js');
+const H = await import('../src/world/terracesherd.js');
+const { getHerd, getSun } = await import('../src/world/terracesherdlink.js');
+const { leadMover } = await import('../src/jobs/movers.js');
+const { withOffWords, bannedIn } = await import('./helpers/offwords.js');
+/** A fresh life of the area (the mist and the family joined, as the walk makes it). */
+const makeLife = (/** @type {boolean} */ reduced = false, /** @type {any} */ tier = null) => area.life({ reducedMotion: reduced, tier });
+
+describe('Andean Terraces slice 2: the way down is a real way on foot (design test 5)', () => {
+  const R = L.ROUTE_DOWN;
+  it('every point of the route stands on the terraces, joined to the next by ground a cat walks (the flood from the spawn reaches them all, at the ground\'s own height)', () => {
+    const f = flood();
+    for (const p of [...R, L.PEN_GATE, L.POOL_BANK, ...L.LLAMAS.map((l) => l.home), L.TROUGH, L.MAIZE_BUNDLE, L.STONE_SPOT]) expect(f.reachesWithin(p.x, p.z, 0.6), `(${p.x}, ${p.z})`).toBe(true);
+    for (let i = 1; i < R.length; i++) { // between two points the ground never steps by a rim
+      const n = Math.ceil(Math.hypot(R[i].x - R[i - 1].x, R[i].z - R[i - 1].z) / 0.25);
+      for (let k = 1; k <= n; k++) {
+        const x0 = R[i - 1].x + ((R[i].x - R[i - 1].x) * (k - 1)) / n, z0 = R[i - 1].z + ((R[i].z - R[i - 1].z) * (k - 1)) / n, x1 = R[i - 1].x + ((R[i].x - R[i - 1].x) * k) / n, z1 = R[i - 1].z + ((R[i].z - R[i - 1].z) * k) / n;
+        expect(ground.canStep(x0, z0, x1, z1), `leg ${i} step ${k}`).toBe(true);
+      }
+    }
+  });
+  it('the family\'s homes are inside the pen\'s ring, clear of every stone and of each other, on the fourth terrace', () => {
+    for (const l of L.LLAMAS) {
+      expect(Math.hypot(l.home.x - P.PEN.x, l.home.z - P.PEN.z), l.id).toBeLessThan(P.PEN.r - 0.9);
+      expect(ground.y(l.home.x, l.home.z)).toBeCloseTo(3.6, 1);
+      for (const c of area.colliders) expect(Math.hypot(l.home.x - c.x, l.home.z - c.z), `${l.id} by a collider`).toBeGreaterThan(c.r + 0.5);
+    }
+    for (const a of L.LLAMAS) for (const b of L.LLAMAS) if (a.id < b.id) expect(Math.hypot(a.home.x - b.home.x, a.home.z - b.home.z), `${a.id} and ${b.id}`).toBeGreaterThan(1.2);
+    expect(L.LLAMAS).toHaveLength(5);
+  });
+  /** The route as a polyline walked at `speed` (from the young llama's own place in the pen): positions every dt. */
+  const WAY = [L.LLAMAS[0].home, ...R];
+  function* along(/** @type {number} */ speed, dt = 1 / 30) {
+    for (let i = 1; i < WAY.length; i++) {
+      const len = Math.hypot(WAY[i].x - WAY[i - 1].x, WAY[i].z - WAY[i - 1].z), n = Math.max(1, Math.round(len / (speed * dt)));
+      for (let k = 1; k <= n; k++) yield { x: WAY[i - 1].x + ((WAY[i].x - WAY[i - 1].x) * k) / n, z: WAY[i - 1].z + ((WAY[i].z - WAY[i - 1].z) * k) / n };
+    }
+  }
+  const distToRoute = (/** @type {{ x: number, z: number }} */ p) => {
+    let best = Infinity;
+    for (let i = 1; i < WAY.length; i++) {
+      const dx = WAY[i].x - WAY[i - 1].x, dz = WAY[i].z - WAY[i - 1].z, t = Math.max(0, Math.min(1, ((p.x - WAY[i - 1].x) * dx + (p.z - WAY[i - 1].z) * dz) / (dx * dx + dz * dz)));
+      best = Math.min(best, Math.hypot(p.x - WAY[i - 1].x - t * dx, p.z - WAY[i - 1].z - t * dz));
+    }
+    return best;
+  };
+  const fresh = () => H.createChain(L.LLAMAS.map((l) => ({ x: l.home.x, z: l.home.z, yaw: l.yaw })));
+  it('a chain of five follows its lead along the way down: each walks where the one before it walked (never cutting a wall), none is stranded, the whole family arrives together', () => {
+    const chain = fresh();
+    let maxGap = 0, maxV = 0, maxOff = 0;
+    for (const p of along(2)) {
+      H.moveLead(chain, p.x, p.z, 1 / 30);
+      H.stepChain(chain, 1 / 30);
+      for (let i = 1; i < 5; i++) { maxGap = Math.max(maxGap, Math.hypot(chain[i].x - chain[i - 1].x, chain[i].z - chain[i - 1].z)); maxV = Math.max(maxV, chain[i].v); }
+      for (const c of chain.slice(1)) if (Math.hypot(c.x - P.PEN.x, c.z - P.PEN.z) > P.PEN.r + 0.3) maxOff = Math.max(maxOff, distToRoute(c)); // (once out of the pen)
+    }
+    for (let i = 0; i < 300; i++) H.stepChain(chain, 1 / 30); // the lead stands at the pool: the others come up
+    for (let i = 1; i < 5; i++) {
+      expect(Math.hypot(chain[i].x - chain[i - 1].x, chain[i].z - chain[i - 1].z), `llama ${i} up with the one ahead`).toBeLessThanOrEqual(L.HERD.gap + 0.05);
+      expect(chain[i].v, `llama ${i} stands`).toBe(0);
+    }
+    expect(Math.hypot(chain[4].x - L.POOL_BANK.x, chain[4].z - L.POOL_BANK.z)).toBeLessThan(5 * L.HERD.gap);
+    expect(maxGap).toBeLessThan(L.HERD.gap * 3); // never strung out: a stair or the bridge never loses one
+    expect(maxV).toBeLessThanOrEqual(L.HERD.vMax);
+    expect(maxOff, 'followers keep to the lead\'s own way (the route\'s flights and bridge), a stair is walked as a stair').toBeLessThan(0.9);
+  });
+  it('a lead that stops stops them all; when it comes on they all come on; the lead blocked for ever only makes them wait (no loop, no drift)', () => {
+    const chain = fresh();
+    const walk = along(2.2);
+    for (let i = 0; i < 400; i++) { const p = walk.next().value; if (!p) break; H.moveLead(chain, p.x, p.z, 1 / 30); H.stepChain(chain, 1 / 30); }
+    for (let i = 0; i < 400; i++) { H.moveLead(chain, chain[0].x, chain[0].z, 1 / 30); H.stepChain(chain, 1 / 30); } // she waits (the lead's mover is in `wait`)
+    const still = chain.map((c) => ({ x: c.x, z: c.z }));
+    for (let i = 0; i < 200; i++) { H.moveLead(chain, chain[0].x, chain[0].z, 1 / 30); H.stepChain(chain, 1 / 30); }
+    chain.forEach((c, i) => { expect(c.x).toBe(still[i].x); expect(c.z).toBe(still[i].z); expect(c.v).toBe(0); });
+    const before = chain[4].x + chain[4].z;
+    for (let i = 0; i < 100; i++) { const p = walk.next().value; if (!p) break; H.moveLead(chain, p.x, p.z, 1 / 30); H.stepChain(chain, 1 / 30); }
+    expect(chain[4].x + chain[4].z).not.toBe(before); // they all came on
+  });
+  it('the real lead mover (a cat walking the way down at a walk and at a run) takes the young llama to the pool\'s bank and the others come in behind it', () => {
+    for (const speed of [1.8, 3.4]) {
+      const chain = fresh();
+      const mover = leadMover({ start: { x: L.LLAMAS[0].home.x, z: L.LLAMAS[0].home.z }, home: { x: L.POOL_BANK.x, z: L.POOL_BANK.z }, near: 2.2, far: 7, call: 15, speed: L.HERD.leadSpeed, trail: true });
+      let s = mover.init(), t = 0;
+      const cat = /** @type {{ x: number, z: number, speed: number, running: boolean }} */ ({ x: R[0].x, z: R[0].z, speed, running: speed > 3 });
+      for (const p of along(speed)) {
+        Object.assign(cat, p);
+        s = mover.step(s, cat, 1 / 30); t += 1 / 30;
+        H.moveLead(chain, s.x, s.z, 1 / 30); H.stepChain(chain, 1 / 30);
+        if (s.done) break;
+      }
+      for (let i = 0; i < 400 && !s.done; i++) { s = mover.step(s, cat, 1 / 30); H.moveLead(chain, s.x, s.z, 1 / 30); H.stepChain(chain, 1 / 30); }
+      expect(s.done, `speed ${speed}: the lead arrived`).toBe(true);
+      for (let i = 0; i < 300; i++) H.stepChain(chain, 1 / 30);
+      for (let i = 1; i < 5; i++) expect(Math.hypot(chain[i].x - chain[i - 1].x, chain[i].z - chain[i - 1].z), `speed ${speed}, llama ${i}`).toBeLessThanOrEqual(L.HERD.gap + 0.05);
+      expect(t, 'arrives in a sensible time').toBeLessThan(120);
+    }
+  });
+  it('is pure: the same walk gives the same chain (no random number, no clock)', () => {
+    const run = () => { const c = fresh(); for (const p of along(2)) { H.moveLead(c, p.x, p.z, 1 / 30); H.stepChain(c, 1 / 30); } return JSON.stringify(c.map((k) => [k.x, k.z, k.yaw])); };
+    expect(run()).toBe(run());
+    for (const f of ['src/world/terracesherd.js', 'src/world/terraceslifeplan.js']) expect(readSource(f)).not.toMatch(/Math\.random|Date\.now|performance\.now|from 'three'/);
+  });
+});
+
+describe('Andean Terraces slice 2: the sun-stone\'s sun (design test 6)', () => {
+  it('is a closed 90 s loop that rises, lingers high for 30 s and sets, with no jump at the seam', () => {
+    expect(L.SUN.loop).toBe(90);
+    let high = 0;
+    for (let t = 0; t < 90; t += 0.1) if (L.sunHigh(t)) high += 0.1;
+    expect(high).toBeGreaterThan(29.5);
+    expect(high).toBeLessThan(30.5);
+    expect(L.sunHeight(0)).toBe(0);
+    expect(L.sunHeight(89.999)).toBeLessThan(0.001);
+    expect(L.sunHeight(5)).toBe(L.sunHeight(95));
+    for (let t = 0; t < 180; t += 0.05) expect(Math.abs(L.sunHeight(t + 0.05) - L.sunHeight(t))).toBeLessThan(0.02);
+  });
+  it('the stone\'s shadow swings from the west and lies along the groove, as long as the groove, exactly while the sun lingers; it never points off the third terrace', () => {
+    const s0 = L.shadowAt(0), sN = L.shadowAt(L.SUN.rise + 5);
+    expect(s0.dx).toBeCloseTo(-1, 5);
+    expect(s0.aligned).toBe(false);
+    expect(sN.aligned).toBe(true);
+    expect(sN.dx).toBeCloseTo(0, 5);
+    expect(sN.dz).toBeCloseTo(1, 5);
+    expect(sN.len).toBeCloseTo(L.GROOVE.len, 5);
+    expect(L.GROOVE.z + L.GROOVE.len).toBeCloseTo(L.GROOVE_END.z, 5);
+    for (let t = 0; t < 90; t += 0.5) {
+      const s = L.shadowAt(t), tip = { x: P.STANDING_STONE.x + s.dx * (s.len + 0.5), z: P.STANDING_STONE.z + s.dz * (s.len + 0.5) };
+      expect(ground.y(tip.x, tip.z), `t ${t}`).toBeCloseTo(2.4, 1);
+    }
+  });
+  it('the job\'s watching step restarts the loop at its rising half and the shadow lies along the groove exactly its hold later (SUN_WAIT)', () => {
+    const life = makeLife(false);
+    const sun = getSun();
+    expect(sun).toBeTruthy();
+    sun.restart();
+    expect(sun.aligned()).toBe(false);
+    let t = 0;
+    while (!sun.aligned() && t < 100) { life.update(0.05, t, { x: 0, z: 26 }); t += 0.05; }
+    expect(t).toBeGreaterThan(L.SUN_WAIT - 0.2);
+    expect(t).toBeLessThan(L.SUN_WAIT + 0.2);
+    expect(L.SUN_WAIT).toBe(30);
+    life.dispose();
+    expect(getSun()).toBeNull();
+  });
+  it('reduced motion holds the sun at noon: the shadow lies along the groove and does not move', () => {
+    const life = makeLife(true);
+    const sun = getSun();
+    expect(sun.aligned()).toBe(true);
+    const shadow = () => /** @type {THREE.Object3D} */ (life.group.children.find((o) => o.name === 'terraces:stone-shadow'));
+    const at = () => JSON.stringify([shadow().position.x, shadow().position.z, shadow().scale.z]);
+    const a = at();
+    for (let i = 0; i < 90; i++) life.update(1, i, { x: 0, z: 26 });
+    expect(at()).toBe(a);
+    sun.restart(); // (a job's restart does nothing under reduced motion)
+    expect(sun.aligned()).toBe(true);
+    life.dispose();
+  });
+});
+
+describe('Andean Terraces slice 2: the life', () => {
+  it('draws the family in four instanced draws, the vizcacha, the maize trough, the sun-stone\'s shadow, groove and glow, and two Points (condors, wisps): few meshes, a measured number of triangles, nothing that casts but the llamas\' torsos', () => {
+    const life = makeLife(false);
+    const c = life.cost();
+    expect(c.meshes).toBe(10);
+    expect(c.draws).toBe(12);
+    expect(c.triangles).toBeGreaterThan(900);
+    expect(c.triangles).toBeLessThanOrEqual(1400);
+    const own = /** @type {THREE.Object3D} */ (scene.children.find((o) => o.name === 'terraces:life'));
+    const casters = own.children.filter((o) => /** @type {any} */ (o).castShadow).map((o) => o.name);
+    expect(casters).toEqual(['terraces:llama-torso']);
+    expect(own.children.filter((o) => o.type === 'Points').length).toBe(2);
+    life.dispose();
+    expect(scene.children.some((o) => o.name === 'terraces:life')).toBe(false);
+  });
+  it('keeps the herd inside the frame budget: the whole life costs under a tenth of the place\'s own triangles and a frame of its update is cheap', () => {
+    const life = makeLife(false);
+    const c = life.cost();
+    expect(c.triangles).toBeLessThan(0.1 * 18732);
+    const t0 = performance.now();
+    for (let i = 0; i < 300; i++) life.update(1 / 60, i / 60, { x: 0, z: 20 });
+    expect((performance.now() - t0) / 300, 'ms a frame').toBeLessThan(2);
+    life.dispose();
+  });
+  it('reduced motion holds still: the llamas stand where they are put, the vizcacha sits out, the condors hold a seeded frame, the wisps hang', () => {
+    const life = makeLife(true);
+    const own = () => /** @type {THREE.Object3D} */ (scene.children.find((o) => o.name === 'terraces:life'));
+    const pos = () => JSON.stringify([life.herd.positions(), life.state().vizOut, own().children.filter((o) => o.type === 'Points').map((o) => [...(/** @type {THREE.Points} */ (o)).geometry.attributes.position.array])]);
+    life.update(1 / 30, 0, { x: 0, z: 26 });
+    const a = pos();
+    for (let i = 0; i < 120; i++) life.update(1 / 30, i / 30, { x: 5, z: 5 + i * 0.1 });
+    expect(pos()).toBe(a);
+    expect(life.state().vizOut).toBe(1);
+    life.dispose();
+  });
+  it('the vizcacha peeps when she is about, ducks in when she comes close, and sits half out when she is far', () => {
+    expect(L.vizcachaOut(30, 1, 1)).toBeLessThan(1);
+    expect(L.vizcachaOut(30, 0.45, 1)).toBeCloseTo(0.45, 5);
+    expect(L.vizcachaOut(8, 0, 1)).toBeGreaterThan(0);
+    expect(L.vizcachaOut(1, 1, 1)).toBeLessThan(1);
+    let o = 1;
+    for (let i = 0; i < 60; i++) o = L.vizcachaOut(1, o, 1 / 30);
+    expect(o).toBe(0);
+    for (let i = 0; i < 60; i++) o = L.vizcachaOut(6, o, 1 / 30);
+    expect(o).toBe(1);
+    expect(ground.y(L.VIZCACHA.x, L.VIZCACHA.z)).toBeCloseTo(1.2, 1);
+  });
+  it('the condors circle far overhead and never come near the cat: always high above the terraces', () => {
+    for (let i = 0; i < L.CONDORS.length; i++) for (let t = 0; t < L.CONDORS[i].period; t += 2) expect(L.condorAt(i, t).y).toBeGreaterThan(P.TERRACE_LEVELS[4] + 14);
+    expect(L.condorAt(0, 0).x).not.toBe(L.condorAt(0, 20).x);
+  });
+  it('the lower tiers draw half the wisps; photo mode has every llama and the vizcacha with its label; nothing in the life draws a random number or reads a clock', () => {
+    const full = makeLife(false), lite = makeLife(false, { name: 'low', shadows: false });
+    const wisps = (/** @type {any} */ l) => /** @type {THREE.Points} */ (l.group.children.find((o) => o.name === 'terraces:wisps')).geometry.attributes.position.count;
+    expect(wisps(lite)).toBe(Math.ceil(wisps(full) / 2));
+    expect(full.spottable.map((s) => s.label)).toEqual(['a llama', 'a llama', 'a llama', 'a llama', 'a llama', 'a vizcacha']);
+    full.dispose(); lite.dispose();
+    for (const f of ['src/world/terraceslife.js', 'src/world/terracesanimals.js', 'src/world/terracesstagelife.js']) expect(readSource(f)).not.toMatch(/Math\.random|Date\.now|performance\.now/);
+  });
+  it('the herd handle: the job gathers the family, leads the young one, and the others follow; a call lifts heads; eating bends them; release stands them', () => {
+    const life = makeLife(false);
+    const herd = getHerd();
+    expect(herd).toBeTruthy();
+    herd.gather();
+    const home = life.herd.positions();
+    const target = { x: P.PEN.x + 0.5, z: P.PEN.z + 6 };
+    for (let i = 0; i < 240; i++) { herd.leadTo({ x: target.x, z: target.z }, 1.5); life.update(1 / 30, i / 30, { x: target.x, z: target.z }); }
+    const now = life.herd.positions();
+    expect(Math.hypot(now[0].x - home[0].x, now[0].z - home[0].z)).toBeGreaterThan(3);
+    expect(Math.hypot(now[4].x - home[4].x, now[4].z - home[4].z), 'the last of the family moved too').toBeGreaterThan(1);
+    herd.call(); herd.eat(2);
+    life.update(1 / 30, 0, { x: 0, z: 0 });
+    expect(life.state().eating).toBe(true);
+    herd.release();
+    life.dispose();
+    expect(getHerd()).toBeNull();
+  });
+});
+
+describe('Andean Terraces slice 2: the jobs (design test 7) and their words', () => {
+  /** @type {any} */ let J, D, jobset, validateJob, checkRecipeHooks, LINES, jobText, jobflag, W;
+  it('loads: three recipes in the job set, the place is a job place, and every recipe passes validateJob and has every hook (actor, step effect, ending) it names', async () => {
+    await import('./helpers/jobtools.js');
+    J = await import('../src/jobs/places/terraces.js');
+    D = await import('../src/jobs/places/terracesdata.js');
+    W = await import('../src/jobs/places/terracesjobs.js');
+    jobset = await import('../src/jobs/jobset.js');
+    ({ validateJob } = await import('../src/jobs/recipe.js'));
+    ({ checkRecipeHooks } = await import('./helpers/recipehooks.js'));
+    ({ LINES } = await import('../src/jobs/jobwords.js'));
+    ({ jobText } = await import('../src/jobs/jobtext.js'));
+    jobflag = await import('../src/jobs/jobflag.js');
+    expect(J.RECIPES.map((r) => r.id)).toEqual(['terraces-lead', 'terraces-maize', 'terraces-sun']);
+    expect(jobset.jobsFor('terraces').map((r) => r.id).sort()).toEqual(['terraces-lead', 'terraces-maize', 'terraces-sun']);
+    expect(jobflag.isJobPlace('terraces')).toBe(true);
+    expect(jobflag.DEV_JOB_PLACES).toEqual(['terraces']);
+    expect(jobflag.JOB_PLACES, 'the save\'s id fingerprint (test/saveids.test.js) reads this list: a world joins it with its save step').not.toContain('terraces');
+    for (const r of J.RECIPES) { expect(validateJob(r), r.id).toEqual([]); expect(checkRecipeHooks(r), r.id).toEqual([]); expect(r.place).toBe('terraces'); }
+  });
+  it('every spot of every job is reachable on foot from the spawn, at its own height (the delivery is up two flights and over the bridge, no skill needed)', () => {
+    const f = flood();
+    const spots = [D.PEN_LISTEN, D.LEAD_START, D.HERD_HOME, D.STORE_LISTEN, D.MAIZE_AT, D.TROUGH_AT, D.STONE_SPOT, D.GROOVE_END];
+    for (const p of spots) expect(f.reachesWithin(p.x, p.z, 0.6), `(${p.x}, ${p.z})`).toBe(true);
+    expect(D.TROUGH_AT.y).toBeCloseTo(ground.y(D.TROUGH_AT.x, D.TROUGH_AT.z), 1);
+    expect(Math.hypot(D.MAIZE_AT.x - P.STORE.x, D.MAIZE_AT.z - P.STORE.z)).toBeGreaterThan(P.STORE.r + 0.5);
+    expect(D.WATCH_R).toBeGreaterThan(60); // the watching step is done wherever she is: nobody is stuck
+    expect(D.SUN_WAIT).toBe(L.SUN_WAIT);
+  });
+  it('the lead job\'s mover is a trail lead (it walks the cat\'s own footprints down the stairs and over the bridge), never a straight line through a wall', () => {
+    const lead = J.RECIPES[0].steps[1];
+    expect(lead.kind).toBe('lead');
+    expect(lead.mover.trail).toBe(true);
+    expect(lead.mover.type).toBe('lead');
+    expect(lead.mover.start).toEqual({ x: L.LLAMAS[0].home.x, z: L.LLAMAS[0].home.z });
+  });
+  it('has no timer and no way to fail, and the watching step waits for the sun and is done wherever she is', () => {
+    for (const r of J.RECIPES) for (const s of r.steps) { expect(['listen', 'carry', 'lead']).toContain(s.kind); expect(s.failOnLose).toBeUndefined(); expect(s.timeLimit).toBeUndefined(); }
+    const watch = J.RECIPES[2].steps[1];
+    expect(watch.hold).toBe(L.SUN_WAIT);
+    expect(watch.fx).toEqual(['terraces-sun']);
+    expect(J.RECIPES[2].steps[2].where.r).toBeGreaterThan(60); // the glow and the finish come wherever she is
+  });
+  it('each job names what to press: a carry says {Act}, every step says what to do', () => {
+    for (const r of J.RECIPES) for (const s of r.steps) {
+      expect(typeof s.kidSays, `${r.id} kidSays`).toBe('string');
+      if (s.kind === 'carry') expect(s.kidSays).toContain('{Act}');
+    }
+  });
+  it('the words: premise and finish for each job, at most 90 characters, plain in both word sets (no clan or series word), and each job has its name', () => {
+    for (const r of J.RECIPES) {
+      for (const [slot, key] of [['premise', r.premise], ['finish', r.finish]]) {
+        const line = W.WORDS[key];
+        expect(typeof line, key).toBe('string');
+        expect(line.length, key).toBeLessThanOrEqual(90);
+        expect(jobText(r, slot), key).toBe(line);
+        withOffWords(() => { expect(bannedIn(jobText(r, slot)), key).toBeNull(); });
+        expect(/\bkits?\b|clan|camp|warrior/i.test(line), key).toBe(false);
+      }
+    }
+    for (const w of ['lead', 'maize', 'sun']) expect(typeof W.WORDS[`job.name.terraces.${w}`]).toBe('string');
+  });
+});

@@ -28,6 +28,7 @@ const BY_PLACE = Object.freeze({
   venice: () => import('./places/venicejobs.js'),
   savanna: () => import('./places/savannajobs.js'),
   granite: () => import('./places/granitejobs.js'),
+  terraces: () => import('./places/terracesjobs.js'),
 });
 
 /** One place's rows and words (they register as the file is imported); resolves at once for a place with no jobs file. */
