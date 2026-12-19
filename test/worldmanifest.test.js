@@ -63,6 +63,10 @@ const SKYREACH = 'Skyreach: a flagged prototype, reached only by ?skyreach=1 (no
 const DEVSWITCH = (/** @type {string} */ sw) => `a dev-switch world (?${sw}=1, src/devworlds.js): no catalog row, map entry, picture or walk count until the owner puts it on the map`;
 /** @type {Record<string, Record<string, string>>} */
 const KNOWN_GAPS = {
+  terraces: { // (scripts/newworld.mjs writes this entry)
+    catalog: DEVSWITCH('terraces'), region: DEVSWITCH('terraces'), map: DEVSWITCH('terraces'), layout: DEVSWITCH('terraces'), land: DEVSWITCH('terraces'), icon: DEVSWITCH('terraces'),
+    jobplaces: DEVSWITCH('terraces'), jobloader: DEVSWITCH('terraces'), picture: DEVSWITCH('terraces'), thumb: DEVSWITCH('terraces'),
+  },
   dunes: { // (scripts/newworld.mjs writes this entry)
     catalog: DEVSWITCH('dunes'), region: DEVSWITCH('dunes'), map: DEVSWITCH('dunes'), layout: DEVSWITCH('dunes'), land: DEVSWITCH('dunes'), icon: DEVSWITCH('dunes'),
     jobplaces: DEVSWITCH('dunes'), jobloader: DEVSWITCH('dunes'), picture: DEVSWITCH('dunes'), thumb: DEVSWITCH('dunes'),
@@ -123,9 +127,7 @@ const KNOWN_RECORD_GAPS = {
 const NOT_A_WORLD_RECORD = {
   mochi: 'Mochi Grows Up follows the kitten across places (src/placestory/mochi/), not one world',
   // reserved place ids (src/reservedplaces.js): in the save before the place is on the map. --promote takes a line out.
-  hollow: 'reserved, not on the map yet',
   bonebrook: 'reserved, not on the map yet',
-  lakefen: 'reserved, not on the map yet',
 };
 // A loader added outside AREA_LOADERS' object, which Node cannot see.
 /** @type {Record<string, string>} */

@@ -3,7 +3,7 @@
 // crossroads: the tall dig cliff with great bones in it to the north-west, the dig tent and the museum frame to the east, the walk-through ribs on the way to the pass and a nest to
 // the west. The landing (this file) holds the sky, the ground, the paths, the brook and the cliffs; the bones, the tent, the ribs, the nest and the ferns are the lazy stage
 // (bonebrookstageb.js). Behind ?bonebrook=1 only: no catalog row, no map place, no gate, no walk count, no save key. Draws no random number and reads no clock; builds in
-// withLocalUuids. The plan's numbers are bonebrookplan.js. Slice 1 has no life: the dinosaurs and Digby are later slices.
+// withLocalUuids. The plan's numbers are bonebrookplan.js. Slice 2 adds the life (the herd and Digby: stage b, bonebrookherd.js and bonebrooklife.js); the story and the jobs are later slices.
 // =============================================================================
 
 import * as THREE from 'three';
@@ -104,7 +104,7 @@ export function build(/** @type {import('three').Scene} */ scene) {
       puddles: [],
       groundBounce: P.LOOK.grass,
       skyDusk: { top: 0x2b3a5c, horizon: 0x8a6a70 },
-      life: () => ({ update() {}, dispose() {} }),
+      life: (/** @type {Record<string, unknown>} */ ctx) => ST.b?.life?.({ scene, reducedMotion: !!ctx?.reducedMotion, audio: /** @type {{ landThump?: () => void } | null} */ (ctx?.audio ?? null) }) ?? { update() {}, dispose() {} },
     };
   });
 }
