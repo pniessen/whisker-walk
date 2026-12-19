@@ -121,6 +121,11 @@ export const PLACE_STORIES = {
     module: 'src/placestory/dunes/index.js',
     load: () => import('./dunes/index.js'),
   },
+  // Momo and the Cold Beacons (the Great Wall): only with ?greatwall=1 (hook.js storyRow; src/greatwallflag.js). Walk-scoped: nothing of it is saved, so it has no journal page and no keepsake.
+  greatwall: {
+    module: 'src/placestory/greatwall/index.js',
+    load: () => import('./greatwall/index.js'),
+  },
   market: {
     module: 'src/placestory/market/index.js',
     load: () => import('./market/index.js'),
