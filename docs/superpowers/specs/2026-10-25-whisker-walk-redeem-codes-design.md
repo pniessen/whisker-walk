@@ -4,8 +4,8 @@ Date: 2026-10-25 · Branch: `worktree-v21-redeem-codes`
 
 ## Intent
 
-Type a code, receive a thing. The owner hands codes to the two players (11 and
-9) as small surprises. Build the mechanism; the owner decides how often to use
+Type a code, receive a thing. The owner hands codes to the two players as small
+surprises. Build the mechanism; the owner decides how often to use
 it. A code should feel like a present, never like a test you can fail.
 
 ## Decisions (owner, 2026-10-25)
