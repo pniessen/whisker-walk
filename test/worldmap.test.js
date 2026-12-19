@@ -217,7 +217,7 @@ describe('world map: the world as data', () => {
     const html = renderWorldMapHtml(m);
     const at = (areaId) => m.regions.find((r) => r.areaId === areaId);
     const rows = Object.fromEntries(m.regions.map((r) => [r.id, rowsOf(html, r.id)]));
-    expect(m.gateways.map((g) => g.id)).toEqual(GATEWAYS.filter((g) => g.id !== 'river-savanna').map((g) => g.id)); // (the Savanna's road is drawn only while ?savanna=1 shows it)
+    expect(m.gateways.map((g) => g.id)).toEqual(GATEWAYS.map((g) => g.id)); // (everything() has ?savanna=1 on, so the Savanna's road is drawn too)
     for (const g of m.gateways) {
       const [a, b] = [at(g.from), at(g.to)];
       const [p0, , , p3] = g.road;
@@ -235,8 +235,8 @@ describe('world map: the world as data', () => {
         }
       }
     }
-    expect((html.match(/class="wm-road"/g) || []).length).toBe(10);
-    expect((html.match(/class="wm-gate"/g) || []).length).toBe(10);
+    expect((html.match(/class="wm-road"/g) || []).length).toBe(11); // (the ten, and the Savanna's road: everything() has ?savanna=1 on)
+    expect((html.match(/class="wm-gate"/g) || []).length).toBe(11);
     // the Park, Fairground, Farm and Seaside are entered from their south side, as their walks are
     for (const id of ['park-fair', 'park-farm', 'docks-seaside', 'seaside-lighthouse']) {
       const g = GATEWAYS.find((x) => x.id === id), to = at(g.to), p3 = g.road[3];
@@ -379,7 +379,7 @@ describe('drawing the world', () => {
     expect(tagAt(html, 'data-region="woods"')).toMatch(/class="tm-region built locked"/);
     expect(tagAt(html, 'data-region="town"')).toMatch(/class="tm-region built sel"/);
     for (const [id, fill] of Object.entries(STREET_LAND).filter(([id]) => id !== 'greenhouse' && id !== 'treehouse' && id !== 'savanna' && id !== 'terraces')) {
-      expect(html, id).toMatch(new RegExp(`<path class="tm-land street wm-cell built locked" fill="${fill}" d="M"`));
+      expect(html, id).toMatch(new RegExp(`<path class="tm-land street wm-cell built locked" fill="${fill}" d="M`));
     }
     expect(html).toContain(`<path class="tm-land wm-cell built locked" fill="${LAND.woods}" d="M`);
     expect((html.match(/class="tm-land /g) || []).length).toBe(15);
@@ -553,8 +553,9 @@ describe('world map: places whose card, price and unlock are unchanged', () => {
     expect(regionOf(worldMapModel(walked(2), CATALOG), 'treehouse')).toMatchObject({ locked: false, price: 0 });
   });
   it('Sunset Savanna: nothing on the map without ?savanna=1; with it a street place of the Other worlds region, free after 2 River walks, with a road from the River', () => {
-    setSavanna(false);
-    const off = worldMapModel(everything(), CATALOG);
+    const offState = everything();
+    setSavanna(false); // (after everything(), which switches the Savanna on)
+    const off = worldMapModel(offState, CATALOG);
     expect(regionOf(off, 'savanna')).toBeUndefined();
     expect(off.gateways).toEqual(GATEWAYS.filter((g) => g.id !== 'river-savanna'));
     expect(renderWorldMapHtml(off)).not.toMatch(/savanna/i);
