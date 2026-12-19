@@ -119,7 +119,7 @@ const BORDER = Object.freeze({
       kind: 'sneak', where: { x: SNEAK_TO.x, z: SNEAK_TO.z, r: 1.7 }, retry: at2(SNEAK_RETRY),
       watcher: { at: at2(MOOR_CAT), yaws: MOOR_YAWS.slice(), hold: [3, 5], depth: 6.5, half: 0.55, hides: MOOR_HIDES.map((h) => ({ ...h })), actor: stranger() },
       handoff: { sight: 'A pale grey stranger crouches in the trees just ahead, watching, and a faint cone on the ground shows where it looks', at: at2(MOOR_CAT) },
-      beacon: { sight: 'a slim column of light and twinkles at the foot of a tree close beside the stranger, with trunks to creep behind and two bright eyes glinting; the cat from the path follows a long way behind, staying out of it', at: at2(SNEAK_TO), shaft: { x: SNEAK_TO.x, z: SNEAK_TO.z, scale: 0.45 }, actor: { who: 'sniffer', act: 'walkTo', to: at2(WARRIOR_BACK) } },
+      beacon: { sight: 'a slim column of light and twinkles at the foot of a tree close beside the stranger, with trunks to creep behind and two bright eyes glinting; the cat from the path follows a long way behind, staying out of it', at: at2(SNEAK_TO), shaft: { x: SNEAK_TO.x, z: SNEAK_TO.z, scale: 0.65 }, actor: { who: 'sniffer', act: 'walkTo', to: at2(WARRIOR_BACK) } },
       notice: { x: MOOR_CAT.x, y: 0.5, z: MOOR_CAT.z }, state: 'she is close to the stranger and it never saw her', stamp: '🤫', fx: ['shaft'],
       kidSays: 'Creep behind trunks while it looks away.',
     },
