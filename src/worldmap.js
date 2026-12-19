@@ -31,6 +31,7 @@ import { STAR, territoryMapModel, placeState } from './territories.js';
 import { mochiNext } from './placestory/mochi/next.js';
 import { mochiOn } from './placestory/hook.js';
 import { areaOffer } from './areaoffer.js';
+import { FLAG_PLACES } from './flagplaces.js';
 
 export const WORLD = Object.freeze({ w: 1840, h: 920 });
 
@@ -157,6 +158,12 @@ export function worldMapModel(state, catalog, /** @type {{ touch?: boolean }} */
     ...GATE_PLACES.filter((p) => areaShown(catalog?.areas?.[p.areaId]) && Number(state?.walks?.[p.id]) >= 1).map((p) => ({
       id: p.id, areaId: p.areaId, x: p.x, y: p.y, r: p.r,
       kind: 'gate', afar: AFAR_IDS.includes(p.id), name: placeName(p.areaId, edition, catalog), status: 'built', camp: null,
+      ...placeState(state, catalog, p.areaId, { touch }),
+    })),
+    // a place behind its own switch (flagplaces.js): drawn only while its catalog row is shown, afar in the sky like the Moon
+    ...FLAG_PLACES.filter((p) => catalog?.areas?.[p.areaId] && areaShown(catalog.areas[p.areaId])).map((p) => ({
+      id: p.id, areaId: p.areaId, x: p.x, y: p.y, r: p.r,
+      kind: 'street', afar: true, name: placeName(p.areaId, edition, catalog), status: 'built', camp: null,
       ...placeState(state, catalog, p.areaId, { touch }),
     })),
     ...TOWN_PLACES.map((p) => ({
