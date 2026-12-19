@@ -10,7 +10,7 @@
 // =============================================================================
 import { registerJobText } from '../jobtext.js';
 import { phrase } from '../tools.js';
-import { registerSeasideActs } from './seasideacts.js';
+import { registerSeasideActs, CASTLE_KID_DRESS } from './seasideacts.js';
 import {
   KID_START, KID_RUN, KID_WAVE, KID_KNEEL, CASTLE, DELIVER, POST, DECK_Y, PIER_FOOT, SNEAK_RETRY, SNEAK_TO, STACK_HIDE, WATCH_YAWS, HUNT, HUNT_RETRY,
   FISHER, FISHER_LISTEN, LUNCH_BAG, LUNCH_WADE, LUNCH_DELIVER, LUNCH_ID, GLIDERS,
@@ -37,7 +37,7 @@ const FLAG_AT = { x: POST.x, y: POST.y + 0.9, z: POST.z }; // the red flag in it
 // the boy the beach's kneeling boy is (same swimsuit and sunhat): the job's own stands in for him
 const boy = () => ({
   type: 'person', who: 'kid', kind: 'child', scale: 1.5, at: at2(KID_START), yaw: yawFacing(KID_START, PIER_FOOT),
-  dress: { sex: 'm', skin: 0xefcfb4, top: { kind: 'tshirt', color: 0x4a9ad0 }, bottom: { kind: 'shorts', color: 0xe2433a }, shoes: 0xefcfb4, hat: { kind: 'sunhat', color: 0xe8b83a }, glasses: false },
+  dress: CASTLE_KID_DRESS,
 });
 const gull = () => ({ type: 'seaside-gull', who: 'gull', flag: true, at: GULL_AT, yaw: yawFacing(POST, PIER_FOOT) });
 

@@ -614,6 +614,23 @@
 
     {
       "budget": "staged",
+      "flag": null,
+      "gate": null,
+      "id": "terraces",
+      "jobs": null,
+      "map": null,
+      "modules": [
+        "src/world/terraces.js"
+      ],
+      "nameKey": null,
+      "region": null,
+      "storyPlace": false,
+      "storyRecord": null,
+      "walksKey": "terraces"
+    },
+
+    {
+      "budget": "staged",
       "flag": "treehouse",
       "gate": null,
       "id": "treehouse",

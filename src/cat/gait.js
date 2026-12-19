@@ -49,8 +49,9 @@ import { OLD } from './oldcat.js';
 // walking frame, reused). Allocates nothing after that.
 
 export const GAIT = Object.freeze({
-  trotFrom: 1.8, trotTo: 2.8,
-  walkBob: 0.008, trotBob: 0.028,
+  trotFrom: 1.8, trotTo: 2.8, boundFrom: 2.8, boundTo: 3.5,
+  walkBob: 0.008, trotBob: 0.028, boundBob: 0.045,
+  boundPitch: 0.08,
   track: Object.freeze([0.1, 0.1, 0.08, 0.08]),
   gap: 0.25, settle: 0.18,
   duty: Object.freeze([0.65, 0.5]), leg: 0.35, ampMin: 0.2, ampRate: 0.32, ampMax: 0.6, minSpeed: 0.2,
@@ -68,6 +69,13 @@ const smooth = (x) => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x));
 export function trotShare(speed, isElder) {
   if (isElder) return 0;
   return smooth((speed - GAIT.trotFrom) / (GAIT.trotTo - GAIT.trotFrom));
+}
+
+// How far the trot has turned into a bound at this speed, 0 .. 1.
+/** @param {number} speed @param {boolean} [isElder] */
+export function boundShare(speed, isElder) {
+  if (isElder) return 0;
+  return smooth((speed - GAIT.boundFrom) / (GAIT.boundTo - GAIT.boundFrom));
 }
 
 // The planted-paw stride at a ground speed (m/s): swing amplitude (rad), frequency (rad/s), share of the stride on the ground.
@@ -111,13 +119,22 @@ const _pose = [0, 0];
 
 // The back's height over its standing height at stride phase `ph` (radians, FL's).
 // Optional cat parameter for kitten bob boost, or isElder boolean for elder cats (no bob).
-/** @param {number} ph @param {number} trot @param {import('three').Object3D | boolean} [catOrIsElder] */
-export function gaitBob(ph, trot, catOrIsElder) {
+/** @param {number} ph @param {number} trot @param {import('three').Object3D | boolean} [catOrIsElder] @param {number} [bound] */
+export function gaitBob(ph, trot, catOrIsElder, bound = 0) {
   const isElder = typeof catOrIsElder === 'boolean' ? catOrIsElder : false;
   if (isElder) return 0;
   const s = Math.abs(Math.sin(ph));
   const trotBob = (catOrIsElder && typeof catOrIsElder === 'object' && catOrIsElder.userData?.kitten) ? GAIT.kitTrotBob : GAIT.trotBob;
-  return (1 - trot) * GAIT.walkBob * (1 - s) + trot * trotBob * s;
+  const effectiveTrotBob = (1 - bound) * trotBob + bound * GAIT.boundBob;
+  return (1 - trot) * GAIT.walkBob * (1 - s) + trot * effectiveTrotBob * s;
+}
+
+// The body's pitch (nose-down rotation) while bounding at stride phase `ph`.
+// The pitch rocks with the stride as the spine flexes and extends.
+/** @param {number} ph @param {number} bound */
+export function gaitPitch(ph, bound) {
+  if (bound <= 0) return 0;
+  return Math.sin(ph) * GAIT.boundPitch * bound;
 }
 
 // The legs, swung on the running clock at the planted-paw stride for `speed`
