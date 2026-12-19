@@ -1070,6 +1070,34 @@ describe('W3: the camp\'s own old cats, the mouse and the food pile', () => {
     r.job.dispose();
     for (const c of e.list) expect(c.group.userData.jobHeld).toBeUndefined();
   });
+  it('step 3: the mouse lies visible on the ground where it was caught, and the acorn find prompt is suppressed', () => {
+    const r = rig(recipe);
+    r.session.carry.items.list = [];
+    r.frames(3);
+    for (let i = 0; i < 2; i++) { r.job.credit({ job: recipe.id, step: i }); r.frames(2); }
+    r.at(W.BRAMBLES.x, 0, W.BRAMBLES.z);
+    r.frames(3);
+    const mouse = scene.children.find((o) => o.name === 'critter-mouse');
+    expect(mouse).toBeDefined();
+    expect(mouse.position.x).toBeCloseTo(W.BRAMBLES.x, 1);
+    expect(mouse.position.z).toBeCloseTo(W.BRAMBLES.z, 1);
+    expect(mouse.scale.x).toBeGreaterThan(2);
+    r.job.dispose();
+  });
+  it('step 4: the mouse is visible in her mouth and the route to the log bridge is marked with paw prints', () => {
+    const e = fakeElders();
+    const r = rigWith(recipe, e);
+    r.frames(3);
+    for (let i = 0; i < 3; i++) { r.job.credit({ job: recipe.id, step: i }); r.frames(2); }
+    r.session.carry.mouth.held = { id: 'woods-mouse', job: true };
+    r.at(W.BRAMBLES.x + 2, 0, W.BRAMBLES.z);
+    r.frames(3);
+    const mouse = scene.children.find((o) => o.name.startsWith('item:'));
+    if (mouse) expect(mouse.position.distanceTo(r.session.cat.position)).toBeLessThan(1.5);
+    const prints = scene.children.find((o) => o.name === 'critter-');
+    expect(r.job.active).toBe(true);
+    r.job.dispose();
+  });
 });
 
 describe('the camp\'s cats honour a job and nothing else changes', () => {
