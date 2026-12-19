@@ -127,7 +127,8 @@ export function createFrontGardenFlowers(lots, { wind } = {}) {
           geoms.push(bloomGeo);
 
           // Thin green stem with green color attribute
-          const stemGeo = roundedBox(0.03, 0.25, 0.03);
+          // roundedBox hands out a shared cached geometry: clone before moving or colouring it.
+          const stemGeo = roundedBox(0.03, 0.25, 0.03).clone();
           stemGeo.translate(fx, 0.12, fz);
           const stemColor = new THREE.Color(0x4e9440);
           const stemCol = new THREE.BufferAttribute(new Float32Array(stemGeo.attributes.position.count * 3), 3);
