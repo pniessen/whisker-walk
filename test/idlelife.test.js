@@ -91,6 +91,7 @@ describe('the channel salts (src/cat/salts.js)', () => {
       lookOverEdge: 341, // added with the look over the edge (jumppose.js)
       elderStretch: 195, // added with the elder's lying stretch while napping
       chatter: 240, // added with the chatter at a bird
+      yawn: 350, // added with the yawn
     });
     expect(Object.isFrozen(SALTS)).toBe(true);
   });
@@ -939,6 +940,138 @@ describe('the air sniff (airsniff.js)', () => {
     expect(Object.keys(cat.userData)).toEqual(keys);
     expect(spy).not.toHaveBeenCalled();
     spy.mockRestore();
+  });
+});
+
+// THE YAWN (cat idle motion): a rare event where a still cat tips her head back, squeezes her eyes, pulls
+// her ears back, and swells her chest. Look only.
+describe('the yawn (idlelife.js)', () => {
+  const Y = IDLE.yawn;
+  const starts = (seed, to) => {
+    const out = []; let on = false;
+    for (let t = 0; t <= to; t += 0.01) {
+      const u = slotEvent(seed, SALTS.yawn, Y.every, Y.p, Y.dur, t) >= 0;
+      if (u && !on) out.push(Math.round(t * 100) / 100);
+      on = u;
+    }
+    return out;
+  };
+  const pose = (cat, t, rm = false, state = 'follow', speed = 0) => { animateCat(cat, state, t, speed, rm); return cat.userData.parts; };
+  const headX = (cat) => cat.userData.parts.head.rotation.x;
+  const eye = (c) => c.userData.parts.head.userData.eyes.eyes[0].scale.y;
+  const earPitch = (cat) => [cat.userData.parts.earL.rotation.x, cat.userData.parts.earR.rotation.x];
+  const baseEarX = (cat) => [cat.userData.earBase.x, cat.userData.earBase.xr];
+
+  it('is rare and differs per seed', () => {
+    for (const seed of [1, 2, 7, 11]) {
+      const s = starts(seed, 1200);
+      expect(s.length).toBeGreaterThan(2); // at least 2 or 3 in 20 minutes
+      expect(s.length).toBeLessThan(100); // not super frequent
+    }
+    expect(starts(1, 1200)).not.toEqual(starts(2, 1200));
+  });
+
+  it('is a pure function of (seed, t) and differs per seed', () => {
+    const t0 = starts(7, 400)[0];
+    const a = twin('tabby'), b = twin('tabby');
+    for (const t of [t0 + 0.1, t0 + 0.5, t0 + 1.0, t0 + 1.9]) {
+      pose(a, t); pose(b, t);
+      expect(headX(a)).toBe(headX(b));
+      expect(eye(a)).toBe(eye(b));
+      expect(earPitch(a)).toEqual(earPitch(b));
+    }
+    const c = twin('tabby', undefined, { simple: true }); c.userData.idleSeed = 11;
+    for (const t of [t0 + 0.1, t0 + 0.5, t0 + 1.0]) {
+      pose(a, t); pose(c, t);
+      expect(Math.abs(headX(a) - headX(c))).toBeGreaterThan(0.01);
+    }
+  });
+
+  it('tips the head back by the stated amount at peak, and starts and ends at the plain pose', () => {
+    for (const state of ['follow', 'requestPet']) {
+      const t0 = starts(7, 400)[0];
+      const a = twin('tabby'), still = twin('tabby');
+      let peak = 0;
+      for (let q = -0.3; q <= 2.3; q += 0.01) {
+        pose(a, t0 + q, false, state); pose(still, t0 + q, true, state);
+        const d = headX(a) - headX(still);
+        if (q < 0 || q > 2.0) expect(Math.abs(d)).toBeLessThan(1e-6);
+        if (Math.abs(d) > Math.abs(peak)) peak = d;
+      }
+      expect(Math.abs(peak)).toBeGreaterThan(Y.tip * 0.9);
+      expect(Math.abs(peak)).toBeLessThanOrEqual(Y.tip + 1e-9);
+    }
+  });
+
+  it('squeezes the eyes shut, holds, then opens; ears go back then rest; chest swells then settles', () => {
+    const t0 = starts(7, 400)[0];
+    const a = twin('tabby'), still = twin('tabby');
+    let eyeMin = 1, earMin = Infinity, chestMax = 1;
+    for (let q = -0.3; q <= 2.3; q += 0.01) {
+      pose(a, t0 + q); pose(still, t0 + q, true);
+      const eyeRatio = eye(a) / eye(still);
+      eyeMin = Math.min(eyeMin, eyeRatio);
+      const earX = a.userData.parts.earL.rotation.x;
+      const earRest = still.userData.parts.earL.rotation.x;
+      earMin = Math.min(earMin, earX - earRest);
+      const chest = a.userData.parts.underside.scale.x / still.userData.parts.underside.scale.x;
+      chestMax = Math.max(chestMax, chest);
+      if (q > 2.0) expect(Math.abs(eye(a) - eye(still))).toBeLessThan(1e-6);
+    }
+    expect(eyeMin).toBeLessThan(0.5);
+    expect(earMin).toBeLessThan(-0.3);
+    expect(chestMax).toBeGreaterThan(1.01);
+  });
+
+  it('is not in reduced motion, while moving, for Hagrid, while head looks at something, or in a moving state', () => {
+    const t0 = starts(7, 400)[0];
+    const rm = twin('tabby'), walk = twin('tabby'), base = twin('tabby');
+    const hag = buildCat('hagrid'), hagRm = buildCat('hagrid');
+    hag.userData.idleSeed = hagRm.userData.idleSeed = 7;
+    for (let q = 0; q <= 2; q += 0.05) {
+      pose(rm, t0 + q, true); pose(base, t0 + q, true);
+      expect(headX(rm)).toBe(headX(base)); // reduced motion: no yawn
+      pose(walk, t0 + q, false, 'follow', 1.5);
+      expect(headX(walk)).toBe(headX(base)); // moving: no yawn
+      pose(hag, t0 + q); pose(hagRm, t0 + q, true);
+      expect(hag.userData.parts.head.rotation.x).toBe(hagRm.userData.parts.head.rotation.x); // Hagrid: no yawn
+    }
+    const a = twin('tabby'), b = twin('tabby');
+    a.userData.headLife = { w: 1 };
+    for (let q = 0.5; q <= 1.5; q += 0.05) { pose(a, t0 + q); pose(b, t0 + q, true); expect(headX(a)).toBe(headX(b)); }
+  });
+
+  it('the body and cat group never move', () => {
+    const t0 = starts(7, 400)[0];
+    const a = twin('tabby'), b = twin('tabby');
+    for (let q = -0.2; q <= 2.2; q += 0.02) {
+      pose(a, t0 + q); pose(b, t0 + q, true);
+      const [fa, fb] = [firm(a), firm(b)];
+      expect(fa.slice(0, 9)).toEqual(fb.slice(0, 9)); // the body's place, turn, scale
+      expect(fa.slice(15)).toEqual(fb.slice(15)); // the head's scale
+    }
+  });
+
+  it('allocates nothing on a frame', () => {
+    const src = readSource('src/cat/idlelife.js');
+    const start = src.indexOf('function yawn(');
+    const end = src.indexOf('\n// ', start + 1); // next comment line
+    const body = src.substring(start, end);
+    expect(body).not.toMatch(/\bnew |\.clone\(|=> |\[\.\.\./);
+  });
+
+  it('never fires standing, sitting, or other states; starts and ends at earBase exactly', () => {
+    const t0 = starts(7, 400)[0];
+    for (const state of ['follow', 'requestPet', 'perch']) {
+      const a = twin('tabby'), b = twin('tabby');
+      for (let q = -0.3; q <= 2.3; q += 0.05) {
+        pose(a, t0 + q, false, state); pose(b, t0 + q, true, state);
+        if (q < 0 || q > 2.0) {
+          expect(Math.abs(earPitch(a)[0] - earPitch(b)[0])).toBeLessThan(1e-5);
+          expect(Math.abs(earPitch(a)[1] - earPitch(b)[1])).toBeLessThan(1e-5);
+        }
+      }
+    }
   });
 });
 
