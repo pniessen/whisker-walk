@@ -151,6 +151,37 @@ describe('the Farm: the first hay bale can be jumped onto without hunting for th
     for (let r = 0.05; r < 1.5; r += 0.05) if (free(perch.x, perch.z + r) && canReach(perch, { x: perch.x, z: perch.z + r }, 0, BASE_CLIMB_BUDGET)) depth += 0.05;
     expect(depth).toBeGreaterThan(0.5);
   });
+
+  it('the hay bale beauty pass: realistic details stay inside the budget', () => {
+    const { area, scene } = farm();
+    scene.updateMatrixWorld(true);
+    const balesMesh = scene.getObjectByName('hayBales');
+    expect(balesMesh).toBeTruthy();
+    expect(balesMesh.name).toBe('hayBales');
+    expect(balesMesh.isMesh).toBe(true);
+    // Triangle count: sun-bleached tops (thin cylinders), twine bands (recessed), and straw wisps added
+    // before: 4 square (2 tri each = 8) + 1 round (12 tri) + 2 bands (8 tri) = 28 tri
+    // after: tops + bands + wisps = ~540 tri, inside the Farm's 75k total ceiling
+    const geo = balesMesh.geometry;
+    const triangles = geo.index ? geo.index.count / 3 : geo.getAttribute('position').count / 3;
+    expect(triangles).toBeGreaterThan(100); // has the new details
+    expect(triangles).toBeLessThanOrEqual(600); // well inside the Farm's ceiling
+  });
+
+  it('wisps are deterministic: built from each bale\'s position hash, identical across runs', () => {
+    const { scene: scene1 } = farm();
+    const mesh1 = scene1.getObjectByName('hayBales');
+    const geo1 = mesh1.geometry;
+    const pos1 = new Float32Array(geo1.getAttribute('position').array);
+
+    const { scene: scene2 } = farm();
+    const mesh2 = scene2.getObjectByName('hayBales');
+    const geo2 = mesh2.geometry;
+    const pos2 = new Float32Array(geo2.getAttribute('position').array);
+
+    expect(pos1.length).toBe(pos2.length);
+    expect(pos1).toEqual(pos2);
+  });
 });
 
 });
