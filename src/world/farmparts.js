@@ -291,9 +291,9 @@ export function hayBales(/** @type {import('../types/worldparts.js').FarmBale[]}
       if (b.round) for (const s of [0, -1, 1]) cyl(S, BALE.roundR * (s ? 0.55 : 1), BALE.roundR * (s ? 0.55 : 1), s ? 0.02 : BALE.roundL, s * (BALE.roundL / 2 + 0.01), BALE.roundR, 0, s ? C.strawDark : C.straw, { c: true, roll: Math.PI / 2, sides: s ? 8 : 12, shade: s ? 1 : shade }); // the bale, then its dark rolled ends
       else {
         box(S, BALE.w, BALE.h, BALE.d, 0, 0, 0, C.straw, { shade });
-        for (const tx of [-0.35, 0.35]) box(S, 0.03, BALE.h + 0.02, BALE.d + 0.02, tx, 0, 0, C.strawDark); // thin binding twine
+        for (const tx of [-0.35, 0.35]) box(S, 0.03, BALE.h + 0.02, BALE.d + 0.05, tx, 0, 0, C.strawDark); // thin binding twine, over the worn side
         box(S, BALE.w - 0.14, BALE.h - 0.16, 0.02, 0, 0.1, worn * (BALE.d / 2 + 0.005), C.straw, { shade: shade * 1.12 }); // the worn side; loose straw pokes out of the cut ends, inside the solid circle:
-        for (const k of [0, 1, 2]) { const e = (k === 1 ? -1 : 1) * worn * BALE.w / 2, z = (hash01(b.x + k, b.z, 11) - 0.5) * 0.4, y = 0.2 + 0.5 * hash01(b.x, b.z + k, 12); sheet(S, [[e, y, z - 0.02], [e, y + 0.01, z + 0.02], [e * 1.07, y - 0.07, z + 0.01]], C.straw, { shade: shade * 0.85 }); }
+        for (const k of [0, 1, 2]) { const e = (k === 1 ? -1 : 1) * worn * BALE.w / 2, z = (hash01(b.x + k, b.z, 11) - 0.5) * 0.3, y = 0.3 + 0.45 * hash01(b.x, b.z + k, 12); sheet(S, [[e, y, z - 0.03], [e, y + 0.02, z + 0.03], [e * 1.1, y - 0.18, z + 0.02]], C.straw, { shade: shade * 1.05 }); }
       }
     });
   }
