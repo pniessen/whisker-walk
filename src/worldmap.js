@@ -26,6 +26,7 @@
 import { placeName, areaShown } from './edition.js';
 import { words } from './wordset.js';
 import { IS_FAMILY } from './familyflag.js';
+import { graniteOn } from './graniteflag.js';
 import { markNext } from './nextplace.js';
 import { STAR, territoryMapModel, placeState } from './territories.js';
 import { mochiNext } from './placestory/mochi/next.js';
@@ -33,6 +34,9 @@ import { mochiOn } from './placestory/hook.js';
 import { areaOffer } from './areaoffer.js';
 
 export const WORLD = Object.freeze({ w: 1840, h: 920 });
+
+// Granite Valley is on the map only with ?granite=1 (read once, at load: the address does not change within a page). Without it nothing below mentions it, so both maps and the walkable map's land and roads stay as they were.
+const GRANITE = graniteOn();
 
 const freezeAll = (list) => Object.freeze(list.map((t) => Object.freeze(t)));
 const pts = (list) => Object.freeze(list.map((p) => Object.freeze(p)));
@@ -50,6 +54,7 @@ export const LAYOUT = Object.freeze({
   crystal: [300, 760], house: [590, 740], docks: [860, 780], market: [1130, 770], seaside: [1430, 770],
   reef: [1710, 740], moon: [1280, -135], venice: [100, 320],
   ...(IS_FAMILY ? { family: [1690, 345] } : {}), // the family build's own house (docs/family-private.md), on the east side by the Farm
+  ...(GRANITE ? { granite: [90, 620] } : {}), // the west edge past the River (it moves when the bigger map lands, docs/superpowers/specs/2026-12-10-world-map-expansion-design.md)
 });
 const at = (id) => ({ x: LAYOUT[id][0], y: LAYOUT[id][1], r: PLACE_R });
 
@@ -65,10 +70,12 @@ export const STREET_PLACES = freezeAll([
   { id: 'greenhouse', areaId: 'greenhouse', ...at('greenhouse') },
   // The Treehouse village: shown only while its switch is on (the row's `flag: 'treehouse'`).
   { id: 'treehouse', areaId: 'treehouse', ...at('treehouse') },
+  // Granite Valley: shown only while its switch is on (the row's `flag: 'granite'`).
+  ...(GRANITE ? [{ id: 'granite', areaId: 'granite', ...at('granite') }] : []),
 ]);
 
 // Land colours for the street places, as territories.js's LAND is for hers.
-export const STREET_LAND = Object.freeze({ park: '#b9dc8f', fair: '#e9b7c9', farm: '#e3cf7e', treehouse: '#a6cf86', docks: '#b7b9bf', seaside: '#ecdca8', lighthouse: '#cfdad2', greenhouse: '#bfe3b5' });
+export const STREET_LAND = Object.freeze({ park: '#b9dc8f', fair: '#e9b7c9', farm: '#e3cf7e', treehouse: '#a6cf86', docks: '#b7b9bf', seaside: '#ecdca8', lighthouse: '#cfdad2', greenhouse: '#bfe3b5', ...(GRANITE ? { granite: '#b9c4b0' } : {}) });
 
 // Places she reaches by a teleport gate and may then go back to by the map: drawn ONLY once she has walked the place
 // (state.walks[id] >= 1), so the map never gives away a gate before she finds it. Snowville (the cold north) and the Jungle
@@ -118,6 +125,7 @@ export const GATEWAYS = Object.freeze([
   { id: 'seaside-lighthouse', from: 'seaside', to: 'lighthouse', road: [[1440, 686], [1445, 650], [1450, 640], [1450, 634]] },
   { id: 'town-house', from: 'neighborhood', to: 'house', road: [[800, 590], [770, 640], [740, 670], [712, 690]] },
   { id: 'farm-treehouse', from: 'farm', to: 'treehouse', road: [[1360, 290], [1300, 240], [1230, 150], [1200, 120]] },
+  ...(GRANITE ? [{ id: 'river-granite', from: 'river', to: 'granite', road: [[191, 549], [180, 556], [170, 564], [159, 571]] }] : []),
 ].map((g) => Object.freeze({ ...g, road: pts(g.road) })));
 
 // The Moon's beam: a dotted line from the Park (where its gate is) up through the gap between the Fairground and the

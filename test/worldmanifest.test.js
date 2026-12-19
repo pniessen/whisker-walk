@@ -71,9 +71,10 @@ const KNOWN_GAPS = {
     catalog: DEVSWITCH('dunes'), region: DEVSWITCH('dunes'), map: DEVSWITCH('dunes'), layout: DEVSWITCH('dunes'), land: DEVSWITCH('dunes'), icon: DEVSWITCH('dunes'),
     jobplaces: DEVSWITCH('dunes'), jobloader: DEVSWITCH('dunes'), picture: DEVSWITCH('dunes'), thumb: DEVSWITCH('dunes'),
   },
-  granite: { // (scripts/newworld.mjs writes this entry)
-    catalog: DEVSWITCH('granite'), region: DEVSWITCH('granite'), map: DEVSWITCH('granite'), layout: DEVSWITCH('granite'), land: DEVSWITCH('granite'), icon: DEVSWITCH('granite'),
-    picture: DEVSWITCH('granite'), thumb: DEVSWITCH('granite'),
+  granite: { // on the maps only with ?granite=1: its map spot, land and road are added at load (src/worldmap.js GRANITE), so the tables read without the switch do not have them (test/granitemap.test.js reads them with it)
+    map: 'its map place is in STREET_PLACES only while ?granite=1 is on (test/granitemap.test.js)',
+    layout: 'its map spot is in LAYOUT only while ?granite=1 is on (test/granitemap.test.js)',
+    land: 'its land colour is in STREET_LAND only while ?granite=1 is on (test/granitemap.test.js)',
   },
   greatwall: { // (scripts/newworld.mjs writes this entry)
     catalog: DEVSWITCH('greatwall'), region: DEVSWITCH('greatwall'), map: DEVSWITCH('greatwall'), layout: DEVSWITCH('greatwall'), land: DEVSWITCH('greatwall'), icon: DEVSWITCH('greatwall'),

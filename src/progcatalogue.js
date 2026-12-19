@@ -479,6 +479,8 @@ export const CATALOG = {
     moor: { name: 'The Moor', price: 0, requires: { area: 'woods', walks: 2 }, edition: 'canon' },
     pines: { name: 'The Pines and Swamp', price: 0, requires: { area: 'river', walks: 2 }, edition: 'canon' },
     gorge: { name: 'The Gorge', price: 0, requires: { area: 'moor', walks: 2 }, edition: 'canon' },
+    // Granite Valley: a street place on the west edge past the River, free after 2 River walks; `flag: 'granite'` keeps it out of every card, map and signpost without ?granite=1 (src/edition.js areaShown).
+    granite: { name: 'Granite Valley', price: 0, requires: { area: 'river', walks: 2 }, flag: 'granite' },
     ...FAMILY_AREAS, // the private family build's own house (familyflag.js); empty in every other build
   },
 };

@@ -24,7 +24,7 @@
   venice: true, // a dev-switch world (?venice=1, src/devworlds.js): couch play for the gondola ride (test/coopm5venice.test.js)
   bonebrook: false, // a dev-switch world (?bonebrook=1, src/devworlds.js): a solo place
   dunes: false, // a dev-switch world (?dunes=1, src/devworlds.js): a solo place
-  granite: false, // a dev-switch world (?granite=1, src/devworlds.js): a solo place
+  granite: false, // on the map (--promote), a solo place until it has its own couch tests
   greatwall: false, // a dev-switch world (?greatwall=1, src/devworlds.js): a solo place
   terraces: false, // a dev-switch world (?terraces=1, src/devworlds.js): a solo place
 };
