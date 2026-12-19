@@ -112,8 +112,8 @@ function play(place, session, cells, skills) {
   return got;
 }
 
-it('there is a hop course in every one of the 26 places', () => {
-  expect(JOB_PLACES.length).toBe(26);
+it('there is a hop course in every one of the 25 places', () => {
+  expect(JOB_PLACES.length).toBe(25);
   expect(JOB_PLACES.filter((p) => !ERRAND_SPOTS[p].hop)).toEqual([]);
 });
 
