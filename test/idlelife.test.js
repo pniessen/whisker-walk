@@ -92,6 +92,7 @@ describe('the channel salts (src/cat/salts.js)', () => {
       elderStretch: 195, // added with the elder's lying stretch while napping
       kitNap: 362, // added with the kitten's sleepy topple
       chatter: 240, // added with the chatter at a bird
+      kitTumble: 361, // added with the kitten pounce tumble
       yawn: 350, // added with the yawn
     });
     expect(Object.isFrozen(SALTS)).toBe(true);

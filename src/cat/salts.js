@@ -78,6 +78,8 @@ export const SALTS = Object.freeze({
   kitNap: 362,
   // jumppose.js: the look over edge's seed coin
   lookOverEdge: 341,
+  // kittumble.js: the kitten pounce tumble's event
+  kitTumble: 361,
   // idlelife.js: the yawn's slot
   yawn: 350,
 });
