@@ -176,6 +176,7 @@ export const STAGED_AREAS = Object.freeze([
   ] },
   { id: 'aurora', label: 'aurora stages ', stageCeiling: 65, totalCeiling: 150, stages: [
     ['aurorab', 'b', ['src/world/aurorastageb.js']], // the drawn pieces: out of the landing
+    ['aurorac', 'c', ['src/world/aurorastagec.js']], // the slide ride and her belly pose (slice 2)
   ] },
   { id: 'venice', label: 'venice stages ', stageCeiling: 65, totalCeiling: 150, stages: [
     ['veniceb', 'b', ['src/world/venicestageb.js']], // the drawn pieces: out of the landing
