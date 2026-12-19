@@ -12,6 +12,7 @@
 import { addPhrases, phrase } from './clanphrases.js';
 import { dunesOn } from './dunesflag.js';
 import { bonebrookOn } from './bonebrookflag.js';
+import { lakefenOn } from './lakefenflag.js';
 import { seriesMode, SERIES_ON, words } from './wordset.js'; // (the borrowed word comes through the word-table seam)
 
 export const REGION_LINES = Object.freeze({
@@ -28,7 +29,7 @@ export const REGIONS = Object.freeze([
   { id: 'suburban', members: ['farm', 'fair', 'house', 'treehouse'] },
   { id: 'shore', members: ['docks', 'seaside', 'lighthouse'] },
   { id: 'wild', members: ['woods', 'river', 'moor', 'pines', 'gorge'] },
-  { id: 'other', members: ['moon', 'reef', 'crystal', 'snowville', 'jungle', 'venice', 'skyreach', 'terraces', ...(dunesOn() ? ['dunes'] : []), ...(bonebrookOn() ? ['bonebrook'] : [])] },
+  { id: 'other', members: ['moon', 'reef', 'crystal', 'snowville', 'jungle', 'venice', 'skyreach', 'terraces', ...(dunesOn() ? ['dunes'] : []), ...(bonebrookOn() ? ['bonebrook'] : []), ...(lakefenOn() ? ['lakefen'] : [])] },
 ].map((r) => Object.freeze({ ...r, members: Object.freeze(r.members) })));
 
 // The region id of a place id, or null for a place in none (own-property read: '__proto__' is nothing).

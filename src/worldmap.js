@@ -30,6 +30,8 @@ import { dunesOn } from './dunesflag.js';
 import { bonebrookOn } from './bonebrookflag.js';
 const BONEBROOK = bonebrookOn(); // Bonebrook Valley's map step: its spot, place, land and road exist only while ?bonebrook=1 is in the address
 const DUNES = dunesOn(); // Dune Oasis's map step: its spot, place, land and road exist only while ?dunes=1 is in the address
+import { lakefenOn } from './lakefenflag.js';
+const LAKEFEN = lakefenOn(); // Lantern Lake and Fen's map step: the same, only while ?lakefen=1 is in the address
 import { markNext } from './nextplace.js';
 import { STAR, territoryMapModel, placeState } from './territories.js';
 import { mochiNext } from './placestory/mochi/next.js';
@@ -57,6 +59,7 @@ export const LAYOUT = Object.freeze({
   ...(DUNES ? { dunes: [130, 650] } : {}), // Dune Oasis (?dunes=1 in the address at load: the map step; docs/new-world.md)
   // Bonebrook Valley (?bonebrook=1 only): moved off the south-west corner, which Andean Terraces and Dune Oasis hold; south-east of the River, clear of every place by 178 (test/bonebrookmap.test.js needs 168).
   ...(BONEBROOK ? { bonebrook: [440, 644] } : {}),
+  ...(LAKEFEN ? { lakefen: [1700, 350] } : {}), // Lantern Lake and Fen (?lakefen=1 at load: the map step), on the east land past the Farm (the north-west corner is left free, test/newworld.test.js promotes a fixture world there)
   ...(IS_FAMILY ? { family: [1690, 345] } : {}), // the family build's own house (docs/family-private.md), on the east side by the Farm
 });
 const at = (id) => ({ x: LAYOUT[id][0], y: LAYOUT[id][1], r: PLACE_R });
@@ -79,10 +82,13 @@ export const STREET_PLACES = freezeAll([
   { id: 'terraces', areaId: 'terraces', ...at('terraces') },
   // Bonebrook Valley: shown only while ?bonebrook=1 is on (the row's `flag: 'bonebrook'`), south-east of the River, reached by its south-east road.
   ...(BONEBROOK ? [{ id: 'bonebrook', areaId: 'bonebrook', ...at('bonebrook') }] : []),
+  // Lantern Lake and Fen (the map step): only with ?lakefen=1 (the row's `flag: 'lakefen'`), east of the Farm; it moves when the bigger map lands.
+  ...(LAKEFEN ? [{ id: 'lakefen', areaId: 'lakefen', ...at('lakefen') }] : []),
 ]);
 
+
 // Land colours for the street places, as territories.js's LAND is for hers.
-export const STREET_LAND = Object.freeze({ park: '#b9dc8f', fair: '#e9b7c9', farm: '#e3cf7e', treehouse: '#a6cf86', docks: '#b7b9bf', seaside: '#ecdca8', lighthouse: '#cfdad2', greenhouse: '#bfe3b5', ...(DUNES ? { dunes: '#ecd9a4' } : {}), terraces: '#c9c29a', ...(BONEBROOK ? { bonebrook: '#d8c9a0' } : {}) });
+export const STREET_LAND = Object.freeze({ park: '#b9dc8f', fair: '#e9b7c9', farm: '#e3cf7e', treehouse: '#a6cf86', docks: '#b7b9bf', seaside: '#ecdca8', lighthouse: '#cfdad2', greenhouse: '#bfe3b5', ...(DUNES ? { dunes: '#ecd9a4' } : {}), terraces: '#c9c29a', ...(BONEBROOK ? { bonebrook: '#d8c9a0' } : {}), ...(LAKEFEN ? { lakefen: '#9fc9c4' } : {}) });
 
 // Places she reaches by a teleport gate and may then go back to by the map: drawn ONLY once she has walked the place
 // (state.walks[id] >= 1), so the map never gives away a gate before she finds it. Snowville (the cold north) and the Jungle
@@ -132,6 +138,7 @@ export const GATEWAYS = Object.freeze([
   { id: 'seaside-lighthouse', from: 'seaside', to: 'lighthouse', road: [[1440, 686], [1445, 650], [1450, 640], [1450, 634]] },
   { id: 'town-house', from: 'neighborhood', to: 'house', road: [[800, 590], [770, 640], [740, 670], [712, 690]] },
   { id: 'farm-treehouse', from: 'farm', to: 'treehouse', road: [[1360, 290], [1300, 240], [1230, 150], [1200, 120]] },
+  ...(LAKEFEN ? [{ id: 'farm-lakefen', from: 'farm', to: 'lakefen', road: [[1514, 336], [1548, 339], [1582, 341], [1616, 344]] }] : []),
   ...(DUNES ? [{ id: 'river-dunes', from: 'river', to: 'dunes', road: [[205, 563], [198, 571], [192, 579], [185, 587]] }] : []),
   // River to Bonebrook Valley (behind ?bonebrook=1: the model and the walkable map keep only the roads whose two places are shown).
   ...(BONEBROOK ? [{ id: 'river-bonebrook', from: 'river', to: 'bonebrook', road: [[326, 553], [345, 568], [358, 580], [374, 592]] }] : []),
