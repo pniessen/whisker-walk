@@ -37,6 +37,23 @@
     {
       "budget": "staged",
       "flag": null,
+      "gate": null,
+      "id": "canyon",
+      "jobs": null,
+      "map": null,
+      "modules": [
+        "src/world/canyon.js"
+      ],
+      "nameKey": null,
+      "region": null,
+      "storyPlace": false,
+      "storyRecord": null,
+      "walksKey": "canyon"
+    },
+
+    {
+      "budget": "staged",
+      "flag": null,
       "gate": "tele",
       "id": "crystal",
       "jobs": "src/jobs/places/crystal.js",

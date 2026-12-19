@@ -42,28 +42,34 @@ export const SPRING = freeze({ x: -52, z: 5.2, r: 1.2 });
 export const CISTERN = freeze({ x: 21, z: -18.5, r: 3 }); // the round cistern at the far end, on the terrace
 export const CHANNEL = freeze({
   width: 0.4, depth: 0.15,
-  pts: freeze([[-52, 5.2], [-44, 4.6], [-36, 3.4], [-28, 0.4], [-20, 1.6], [-12, 4.4], [-4, 4.6], [4, 2.6], [12, -2.4], [18.4, -13.6], [20.4, -16.4]]),
+  // (slice 1: the first line went outside the floor at two corners and straight through the rock to the cistern; it now stays 0.5 m or more inside the floor, climbs the stair's west flank and ends at the cistern's rim, 3.3 m from its centre)
+  pts: freeze([[-52, 5.2], [-44, 4.6], [-38, 1], [-31, 1.2], [-26, 4.5], [-19, 1], [-12, 0.6], [-6, 1], [0, 4.5], [6, 2], [12, -2.4], [17.5, -3.4], [17.5, -10], [18.2, -13.6], [19.4, -15.6]]),
 });
 
 // ---- the carved stair and the terrace at the canyon's end (positions only) ----------------------------------------------------------------
-export const STAIR = freeze({ x: 19, fromZ: -3, toZ: -12.5, w: 3 }); // one carved flight, 0.2 m risers, a ramp she walks up: no leap, no gap
+// (slice 1: w 3 to 4 so the flight's edges stand on the 2 m grid of the drawn rock; toZ -12.5 to -10, the terrace's own edge, since the ramp used to end 2.5 m inside the terrace and left a 0.5 m step at -10)
+export const STAIR = freeze({ x: 19, fromZ: -3, toZ: -10, w: 4 }); // one carved flight, 0.2 m risers, a ramp she walks up: no leap, no gap
+export const TERRACE_Y = 1.8; // the terrace stands nine 0.2 m risers above the floor
 export const TERRACE = rect(9, 25, -22, -10); // the raised ground at the end: the cistern, the hall door, the echo stones, the lamp wall
 export const HALL = freeze({ x: 12.5, z: -19.5, w: 5, d: 4 }); // the niche into a small plain hall (a water store with jars): never a tomb
 export const ECHO_STONES = freeze([[10, -14.5], [13.5, -14.5], [17, -14.5]].map(([x, z]) => freeze({ x, z }))); // three carved niches that glow (the repeat game, a later slice)
 export const LAMP_WALL = freeze({ x: 22.5, z: -13.5 }); // the canyon lamp on the terrace's east wall: the story's finish (a later slice)
 
 // ---- the facades: about 12 flat modules in two rows (A on the north wall, B on the south wall): painted quads, never colliders -----------
+// (slice 1: six of the twelve stood inside the floor, up to 3 m from any wall; each now stands on its wall's foot, z = the floor's edge there, and its 5 m span lies on one straight edge)
+export const FACADE_W = 5;
 export const FACADES = freeze([
-  freeze({ row: 'A', x: -46, z: -7.4 }), freeze({ row: 'A', x: -34, z: -3.4 }), freeze({ row: 'A', x: -22, z: -7.4 }),
-  freeze({ row: 'A', x: -10, z: -3.4 }), freeze({ row: 'A', x: 2, z: -5.4 }), freeze({ row: 'A', x: 12, z: -5.4 }),
-  freeze({ row: 'B', x: -40, z: 5.4 }), freeze({ row: 'B', x: -28, z: 1.4 }), freeze({ row: 'B', x: -16, z: 7.4 }),
-  freeze({ row: 'B', x: -4, z: 7.4 }), freeze({ row: 'B', x: 6, z: 7.4 }), freeze({ row: 'B', x: 15, z: 3.4 }),
-].map((f) => freeze(f)));
+  freeze({ row: 'A', x: -50, z: -6 }), freeze({ row: 'A', x: -39, z: -8 }), freeze({ row: 'A', x: -24, z: -4 }),
+  freeze({ row: 'A', x: -14, z: -8 }), freeze({ row: 'A', x: 0, z: -4 }), freeze({ row: 'A', x: 13, z: -6 }),
+  freeze({ row: 'B', x: -36, z: 2 }), freeze({ row: 'B', x: -22, z: 8 }), freeze({ row: 'B', x: -12, z: 2 }),
+  freeze({ row: 'B', x: -4, z: 8 }), freeze({ row: 'B', x: 4, z: 8 }), freeze({ row: 'B', x: 16, z: 4 }),
+]);
 
 // ---- the paths: [x1, z1, x2, z2] segments by width (metres): the walk down the middle of the floor, the terrace spur ----------------------
 const group = (/** @type {number} */ w, /** @type {number[][]} */ segs) => freeze({ w, segs: freeze(segs.map((s) => freeze(s))) });
 export const PATHS = freeze([
-  group(3, [[-52, 0, -40, -2], [-40, -2, -26, -4], [-26, -4, -14, 3], [-14, 3, -2, -2], [-2, -2, 10, 2], [10, 2, 19, -1], [19, -1, 19, -3]]), // the canyon walk
+  // (slice 1: three legs left the floor, ending on the wall's edge; the walk now goes through the overlaps of the chain)
+  group(3, [[-52, 0, -42, -1], [-42, -1, -30, -1], [-30, -1, -24, 3], [-24, 3, -18, -1], [-18, -1, -12, -3], [-12, -3, -6, -1], [-6, -1, 0, 2], [0, 2, 6, 0], [6, 0, 13, -1], [13, -1, 19, -1], [19, -1, 19, -3]]), // the canyon walk
   group(2.4, [[19, -3, 19, -12.5]]), // the stair, up to the terrace
   group(2.4, [[19, -12.5, 12.5, -14], [12.5, -14, 12.5, -16.3]]), // the terrace: from the stair head to the hall door
 ]);
@@ -136,7 +142,8 @@ export function canyonColliders() {
     ...canyonRocks().map((r) => ({ x: r.x, z: r.z, r: round2(0.45 * r.s) })),
     ...oleanders().map((o) => ({ x: o.x, z: o.z, r: round2(0.4 * o.s) })),
     { x: CISTERN.x, z: CISTERN.z, r: round2(CISTERN.r + 0.3) }, // the cistern's rim: she steps over the channel, but the rim stone is solid
-    { x: HALL.x, z: HALL.z, r: round2(Math.max(HALL.w, HALL.d) * 0.5 + 0.3) },
+    // the hall is a block of w x d: two rows of 1 m circles along it (a single circle left its corners open and stood 0.8 m clear of its door side)
+    ...[-1.5, -0.5, 0.5, 1.5].flatMap((k) => [-1, 1].map((j) => ({ x: round2(HALL.x + k), z: round2(HALL.z + j), r: 1 }))),
   ];
 }
 
@@ -149,8 +156,8 @@ export const LOOK = freeze({
 });
 export const ROCKCANYON_POIS = freeze([
   [-52, 0], // the entrance and the spring
-  [-26, -4], // the first bend
-  [-2, -2], // the wide bend
+  [-24, 3], // the first bend (was on the wall's edge)
+  [0, 2], // the wide bend
   [19, -1], // the stair foot
   [21, -14.4], // the cistern, at its rim
   [12.5, -16.3], // the hall door
