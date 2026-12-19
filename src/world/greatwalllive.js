@@ -22,6 +22,7 @@ import { RELAY, RELAY_END, relayAt } from './greatwallrelay.js';
 import { createWallSound } from './greatwallsound.js';
 import * as K from './greatwalllifeparts.js';
 import * as Lt from './greatwalllights.js';
+import { setWall, clearWall } from './greatwalllink.js';
 import './greatwallwords.js';
 
 export const SKY_LEVELS = 8;
@@ -246,6 +247,8 @@ export function createGreatwallLive(ctx, area) {
     placeScroll();
   }
 
+  const wall = { lit: () => jobs.order.length, litList: () => [...jobs.lit] }; // (the story chunk reads how the beacons stand: greatwalllink.js)
+  setWall(wall);
   return {
     jobs,
     get gateDown() { return gateDown(); },
@@ -266,6 +269,7 @@ export function createGreatwallLive(ctx, area) {
       if (!welcomed && clock > 1.2) { welcomed = true; say(phrase('greatwall.arrive')); }
     },
     dispose() {
+      clearWall(wall);
       sound.dispose();
       glow.dispose();
       for (const o of [lamps.mesh, lamps.halo, ...flames.layers, flames.halo, far.mesh, props.fixed, props.scroll, props.gate, magpie.group, ...hares.map((h) => h.group), chimes.mesh, pennants.poles, pennants.flags]) {
