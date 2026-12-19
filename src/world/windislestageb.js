@@ -44,11 +44,11 @@ function drawBoat(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M) {
     g.rotateY(yaw);
     return g.translate(x + dx, 0, z + dz);
   };
-  put(kit, M, 'hull', at(new THREE.SphereGeometry(1, 14, 8), 0, 0.28, 0, { sx: 0.8, sy: 0.34, sz: 2.1 }), 0x2f6f8f); // the hull: a squashed ellipsoid, round in the water
-  put(kit, M, 'inside', at(new THREE.SphereGeometry(1, 14, 8), 0, 0.42, 0, { sx: 0.66, sy: 0.12, sz: 1.9 }), 0xc9a36a); // the wooden floor seen over the side
-  put(kit, M, 'trim', at(new THREE.TorusGeometry(1, 0.05, 5, 28), 0, 0.46, 0, { sx: 0.76, sy: 2.0, pitch: Math.PI / 2 }), 0xf0e6cc); // the white gunwale
-  put(kit, M, 'seat', at(new THREE.BoxGeometry(1.1, 0.08, 0.3), 0, 0.58, 0.3), PLANK);
-  put(kit, M, 'seat', at(new THREE.BoxGeometry(0.9, 0.08, 0.3), 0, 0.58, -0.7), PLANK);
+  put(kit, M, 'hull', at(new THREE.SphereGeometry(1, 14, 8), 0, 0.28, 0, { sx: 0.65, sy: 0.34, sz: 1.5 }), 0x2f6f8f); // the hull: a squashed ellipsoid, round in the water
+  put(kit, M, 'inside', at(new THREE.SphereGeometry(1, 14, 8), 0, 0.42, 0, { sx: 0.52, sy: 0.12, sz: 1.3 }), 0xc9a36a); // the wooden floor seen over the side
+  put(kit, M, 'trim', at(new THREE.TorusGeometry(1, 0.035, 5, 28), 0, 0.46, 0, { sx: 0.62, sy: 1.46, pitch: Math.PI / 2 }), 0xf0e6cc); // the white gunwale
+  put(kit, M, 'seat', at(new THREE.BoxGeometry(0.9, 0.08, 0.3), 0, 0.58, 0.3), PLANK);
+  put(kit, M, 'seat', at(new THREE.BoxGeometry(0.8, 0.08, 0.3), 0, 0.58, -0.5), PLANK);
 }
 
 function drawPennant(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M) {
@@ -64,11 +64,11 @@ function drawPennant(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M) {
 }
 
 function drawLookout(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M) {
-  const { x, z, len, h } = P.LOOKOUT.lip; // the knee-high lip: a row of rounded stones, low enough to step over
+  const { x, z, len } = P.LOOKOUT.lip; // the lip: a row of rounded stones, low enough to step over (about ankle-high drawn, under the 0.3 m that counts as a prop: the plan's 0.5 is a lip she walks over)
   const n = Math.round(len / 0.9);
   for (let i = 0; i < n; i++) {
     const k = hash01(x, z + i, 11), zz = z - len / 2 + ((i + 0.5) * len) / n;
-    put(kit, M, 'stone', K.place(new THREE.IcosahedronGeometry(0.55, 1), x + (k - 0.5) * 0.2, h * 0.3, zz, { sy: (h / 0.55) * 0.75, sx: 0.8, yaw: k * 6 }), 0x8a8279, k * 2 - 1);
+    put(kit, M, 'stone', K.place(new THREE.IcosahedronGeometry(0.55, 1), x + (k - 0.5) * 0.2, 0.08, zz, { sy: 0.36, sx: 0.8, yaw: k * 6 }), 0x8a8279, k * 2 - 1);
   }
   put(kit, M, 'stone', K.place(new THREE.CylinderGeometry(1.8, 2.1, 0.06, 14), P.LOOKOUT.x + 1.2, 0.04, P.LOOKOUT.z), 0xc4b48e); // a worn patch of earth to stand on
 }

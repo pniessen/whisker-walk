@@ -10,12 +10,12 @@ Status: on | off | flag (off by default, behind a switch; ios/android have no ad
 
 | Edition | missing | flag-only | differs |
 |---|---|---|---|
-| web | 0 | 42 | 0 |
-| ios | 0 | 38 | 0 |
-| android | 0 | 38 | 0 |
-| board | 0 | 38 | 0 |
-| family | 0 | 42 | 0 |
-| swift | 68 | 0 | 4 |
+| web | 0 | 43 | 0 |
+| ios | 0 | 39 | 0 |
+| android | 0 | 39 | 0 |
+| board | 0 | 39 | 0 |
+| family | 0 | 43 | 0 |
+| swift | 69 | 0 | 4 |
 
 ## All entries
 
@@ -93,6 +93,7 @@ Status: on | off | flag (off by default, behind a switch; ios/android have no ad
 | world-granite | ?granite (off; ?granite=1 starts a solo walk there (a dev switch, not in the menu)) | flag | flag | flag | flag | flag | missing |
 | world-greatwall | ?greatwall (off; ?greatwall=1 starts a solo walk there (a dev switch, not in the menu)) | flag | flag | flag | flag | flag | missing |
 | world-terraces | ?terraces (off; ?terraces=1 starts a solo walk there (a dev switch, not in the menu)) | flag | flag | flag | flag | flag | missing |
+| world-windisle | ?windisle (off; ?windisle=1 starts a solo walk there (a dev switch, not in the menu)) | flag | flag | flag | flag | flag | missing |
 | den-upstairs | ?upstairs (off; ?upstairs=1 turns it on) | flag | flag | flag | flag | flag | missing |
 | den-style-packs | ?denpacks (off; ?denpacks=1 turns it on) | flag | flag | flag | flag | flag | missing |
 | place-skyreach | ?skyreach (off; ?skyreach=1 turns it on (on the maps and starts a solo walk there; ?skyreach=b arrives on ledge B)) | flag | flag | flag | flag | flag | missing |

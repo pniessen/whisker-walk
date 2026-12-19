@@ -144,6 +144,11 @@ describe('Gull Crater Isle: the layout (slice 1)', () => {
     expect(P.pathGap(pole.x, pole.z)).toBeGreaterThan(0.5); // the pole stands beside the way over the hill
   });
 
+  it('keeps the boat in the cove beyond the jetty\'s end, not across its deck (the plan had it 1.5 m onto the planks)', () => {
+    expect(P.BOAT.z - 1.5).toBeGreaterThanOrEqual(P.JETTY.deck.maxZ);
+    expect(P.inWater(P.BOAT.x, P.BOAT.z)).toBe(true);
+  });
+
   it('puts the trees, the hut and the pennant pole on flat or hill ground at the height the stage draws them', () => {
     for (const t of P.trees()) expect(G.y(t.x, t.z)).toBe(0);
     expect(G.y(P.HUT.x, P.HUT.z)).toBe(0);

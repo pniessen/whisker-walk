@@ -47,7 +47,7 @@ export const COVE = freeze({ cx: 2, cz: 28, rx: 7, rz: 6 }); // the landing cove
 export const COVE_WATER = freeze({ id: 'cove', kind: /** @type {const} */ ('ellipse'), cx: 2, cz: 30, rx: 5, rz: 4.5, decks: freeze([deck(0.8, 3.2, 21.4, 31.4)]) }); // the jetty deck crosses it; nobody swims
 export const JETTY = freeze({ deck: deck(0.8, 3.2, 21.4, 31.4) }); // the jetty, 10 m long and 2.4 m wide, its deck the only way over the cove
 export const HUT = freeze({ x: 8.5, z: 24, w: 4, d: 3.4 }); // the boat hut on the shore beside the jetty; not climbable
-export const BOAT = freeze({ x: 2, z: 32, yaw: Math.PI }); // the boat at the jetty's end (a ridden boat is a later slice)
+export const BOAT = freeze({ x: 2, z: 33, yaw: Math.PI }); // the boat in the cove beyond the jetty's end (was z 32: its hull then lay across the last 1.5 m of the deck; a ridden boat is a later slice)
 
 // ---- the hill and the lookout -------------------------------------------------------------------------------------------------------------------------------------------------------
 export const HILL = freeze({ x: 14, z: 2, r: 12, h: 5 }); // the windy hill: a soft rise, no cliff
