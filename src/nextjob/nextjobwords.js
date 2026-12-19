@@ -31,6 +31,7 @@ export const STORY_HOOKS = Object.freeze({
   granite: 'a bear tugs a squeaking locker',
   terraces: 'a baby llama is lost in the mist above the stairs', // (a dev-switch world: no catalog row, so nothing points here yet; Quilla and the hiding cloud, ?terraces=1)
   hollow: 'a hedgehog stands by an empty cart', // (a dev-switch world: no catalog row, so nothing points here yet; Burdock’s Long Sleep, ?hollow=1)
+  greatwall: 'three beacons on a misty wall have gone cold', // (a dev-switch world: no catalog row, so nothing points here yet; Momo and the Cold Beacons, ?greatwall=1)
 });
 
 export const NEXT_TIME = 'Next time';
