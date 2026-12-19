@@ -104,6 +104,14 @@ export const BOARD_LANDMARKS = {
     for (const [dx, dz, r] of [[0.4, 1, 0.8], [-1.4, 2.4, 0.5], [3.8, 2.6, 0.6]]) k.ring(x + dx, y + 0.04, z + dz, r * 0.6, r, 0xa8a8b0, 10); // (craters: flat)
     k.part('earth', [x + 4, y + 7.2, z - 1.6], () => { k.ball(x + 4, y + 7.2, z - 1.6, 0.9, 0x3d8fe0, 4, 8); k.ball(x + 4.2, y + 7.5, z - 1.05, 0.45, 0x4cc38a, 2, 5, 0.4); });
   },
+  skyreach(k) { // Skyreach (?skyreach=1): a cloud island of puffs with a grassy top, two sky-flowers, a bell on a post, and Wisp the baby cloud above
+    const { x, y, z } = k;
+    for (const [dx, dz, r] of [[-3, 0.4, 1.7], [-1.2, 1.6, 1.9], [1.2, 1.7, 1.8], [3.1, 0.6, 1.6], [3.3, -1.8, 1.5], [0.3, -2.8, 1.8], [-2.8, -2, 1.6]]) k.ball(x + dx, y + 0.3, z + dz, r, 0xf6f9fd, 4, 8, 0.7);
+    k.drum(x, y + 0.9, y + 1.1, z - 0.4, 3.3, 0x9fd68a, 0xf6f9fd, 14);
+    for (const [dx, dz, c] of [[-1.6, 0.6, 0xf2c230], [1.8, -0.4, 0xe58cf0]]) { k.drum(x + dx, y + 1.1, y + 2.1, z + dz, 0.06, null, 0x4a8664, 4); k.ball(x + dx, y + 2.3, z + dz, 0.4, c, 3, 6); }
+    k.drum(x + 0.2, y + 1.1, y + 3.4, z - 1, 0.1, null, 0x7a5230, 5); k.cone(x + 0.2, y + 2.7, z - 1, 0.55, 0.7, 0xf2c230, 6);
+    k.part('wisp', [x - 2.6, y + 5.4, z - 0.6], () => { k.ball(x - 2.6, y + 5.4, z - 0.6, 0.9, 0xffffff, 4, 8, 0.8); k.ball(x - 2.2, y + 5.1, z - 0.2, 0.05, 0x2a3a5a, 2, 4); k.ball(x - 2.9, y + 5.1, z - 0.2, 0.05, 0x2a3a5a, 2, 4); });
+  },
   jungle(k) { // the Jungle lodge: a long wooden lodge on stilts under a steep sloping roof, its deck and steps, palms and broad trees
     const { x, y } = k, z = k.z - 1; // (the lodge stands back, clear of the plaza's middle)
     for (let i = 0; i < 5; i++) for (const e of [-1, 1]) k.box(x - 3 + i * 1.5, y, z - 0.8 + e * 1.2, 0.2, 1, 0.2, 0x6b4426);

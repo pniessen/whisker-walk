@@ -8,6 +8,7 @@
 // only the glide (slice 2) crosses it. Nothing here is saved and nothing offers the place but `?skyreach=1`.
 
 export const SKYREACH_ID = 'skyreach';
+export const SKYREACH_NAME = 'Skyreach'; // its name on the map and its card (scripts/newworld-promote.mjs reads it)
 
 const freeze = Object.freeze;
 
