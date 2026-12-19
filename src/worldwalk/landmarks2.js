@@ -148,4 +148,14 @@ export const BOARD_LANDMARKS = {
     for (const dx of [-1, 1]) k.box(x - 3.6 + dx * 0.7, y, z + 2.6, 0.5, 2.4 - (dx > 0 ? 0.8 : 0), 0.5, 0xb59a6a);
     k.box(x - 3.6, y + 2.2, z + 2.6, 1.9, 0.4, 0.5, 0xb59a6a);
   },
+  granite(k) { // Granite Valley: a sheer grey wall with a falls into a pool, a meadow with a river, pines at its foot and a boulder
+    const { x, y, z } = k;
+    k.box(x, y, z - 2.8, 9, 6.4, 1.6, 0x9a9aa2); k.box(x - 3.6, y + 6.4, z - 2.8, 1.8, 0.6, 1.6, 0x8a8a92); k.box(x + 3, y + 6.4, z - 2.8, 2.6, 0.9, 1.6, 0x8a8a92);
+    k.box(x + 1, y + 1, z - 1.95, 0.9, 5.4, 0.12, 0xe8f4fb); // the falls, down the face
+    k.water(x + 1, z - 0.6, 1.3, 0x5aa8d8, 1.3);
+    k.box(x - 0.2, y - 0.05, z + 1.6, 8.6, 0.08, 0.9, 0x5a9ab8); // the river across the meadow
+    for (const [dx, dz, sc] of [[-3.8, -0.6, 1.1], [-2.6, 0.2, 0.9], [4, -0.4, 1]]) k.fir(x + dx, z + dz, sc, 0x2f6a52);
+    k.ball(x - 3.4, y + 0.2, z + 3, 0.8, 0x8c8c94, 3, 6, 0.7);
+    k.box(x - 4.1, y + 0.1, z + 2.2, 0.8, 0.2, 0.5, 0x7a5230); // the camp's nap rock and a log
+  },
 };
