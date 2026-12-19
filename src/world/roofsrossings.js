@@ -92,7 +92,7 @@ function ridgeTiles(/** @type {number} */ x0, /** @type {number} */ x1, /** @typ
   const n = Math.ceil((x1 - x0) / R.len - 1e-9);
   const len = (x1 - x0) / n;
   const big = 1 + R.socket / RIDGE_CAP[RIDGE_CAP.length - 1][0];
-  /** @type {(x: any, p: any, k: any) => any} */ const at = (x, [dz, dy], k) => [x, y + dy * k, z + dz * k];
+  /** @type {(x: number, p: readonly number[], k: number) => number[]} */ const at = (x, [dz, dy], k) => [x, y + dy * k, z + dz * k];
   const out = [];
   for (let i = 0; i < n; i++) {
     const [xs, xe] = [x0 + i * len, x0 + (i + 1) * len];
@@ -119,7 +119,7 @@ function ridgeTiles(/** @type {number} */ x0, /** @type {number} */ x1, /** @typ
 
 // --- the crossings: planks, ridge tiles, lead gutters, washing lines. One
 // mesh each along its rail; the line's cloths in one mesh of their own.
-export function drawCrossings(/** @type {THREE.Group<THREE.Object3DEventMap>} */ group, /** @type {any} */ M, /** @type {any} */ context) {
+export function drawCrossings(/** @type {THREE.Group<THREE.Object3DEventMap>} */ group, /** @type {import('../types/roofsrossings.js').RoofMats} */ M, /** @type {import('../types/roofsrossings.js').CrossingContext} */ context) {
   const { L, TERRACE, CLOTHS, RIDGE_TILE } = context;
   const K = makeKit('roofsMoves');
   for (const c of ROOFS_TRAVERSAL.crossings) {
@@ -209,14 +209,14 @@ function edgeAhead(/** @type {{ y: (arg0: number, arg1: number) => number; }} */
   return s;
 }
 // The brick of the wall a mark lies on (a side return's lip: its extension's house).
-function brickUnder(/** @type {THREE.BufferGeometry} */ geo, /** @type {any} */ context) {
+function brickUnder(/** @type {THREE.BufferGeometry} */ geo, /** @type {import('../types/roofsrossings.js').MarkContext} */ context) {
   const { TERRACE, BLOCK, houseAt, lookOf } = context;
   geo.computeBoundingBox();
   const c = /** @type {THREE.Box3} */ (geo.boundingBox).getCenter(new THREE.Vector3());
   const onTerrace = c.x > TERRACE.x0 && c.x < TERRACE.x1 && c.z > TERRACE.z0 && c.z < BLOCK['ext-1'].z1 + 0.5;
   return onTerrace ? lookOf(houseAt(c.x)).wall : null;
 }
-export function drawMarks(/** @type {THREE.Group} */ group, /** @type {any} */ M, /** @type {typeof ROOFS_TRAVERSAL} */ traversal, /** @type {any} */ ground, /** @type {any} */ context) {
+export function drawMarks(/** @type {THREE.Group} */ group, /** @type {import('../types/roofsrossings.js').RoofMats} */ M, /** @type {typeof ROOFS_TRAVERSAL} */ traversal, /** @type {import('../types/roofsflock.js').Ground} */ ground, /** @type {import('../types/roofsrossings.js').MarkContext} */ context) {
   const K = makeKit('roofsMarks');
   const names = new Map(Object.entries(M).map(([k, v]) => [v, k]));
   /** @type {THREE.BufferGeometry[]} */ const glows = [];
