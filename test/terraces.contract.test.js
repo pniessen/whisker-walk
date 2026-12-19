@@ -561,8 +561,8 @@ describe('Andean Terraces slice 2: the jobs (design test 7) and their words', ()
     ({ LINES } = await import('../src/jobs/jobwords.js'));
     ({ jobText } = await import('../src/jobs/jobtext.js'));
     jobflag = await import('../src/jobs/jobflag.js');
-    expect(J.RECIPES.map((r) => r.id)).toEqual(['terraces-lead', 'terraces-maize', 'terraces-sun']);
-    expect(jobset.jobsFor('terraces').map((r) => r.id).sort()).toEqual(['terraces-lead', 'terraces-maize', 'terraces-sun']);
+    expect(J.RECIPES.map((r) => r.id)).toEqual(['terraces-lead', 'terraces-maize', 'terraces-sun', 'terraces-door']);
+    expect(jobset.jobsFor('terraces').map((r) => r.id).sort()).toEqual(['terraces-door', 'terraces-lead', 'terraces-maize', 'terraces-sun']);
     expect(jobflag.isJobPlace('terraces')).toBe(true);
     expect(jobflag.DEV_JOB_PLACES).toEqual(['terraces']);
     expect(jobflag.JOB_PLACES, 'the save\'s id fingerprint (test/saveids.test.js) reads this list: a world joins it with its save step').not.toContain('terraces');
@@ -608,6 +608,246 @@ describe('Andean Terraces slice 2: the jobs (design test 7) and their words', ()
         expect(/\bkits?\b|clan|camp|warrior/i.test(line), key).toBe(false);
       }
     }
-    for (const w of ['lead', 'maize', 'sun']) expect(typeof W.WORDS[`job.name.terraces.${w}`]).toBe('string');
+    for (const w of ['lead', 'maize', 'sun', 'door']) expect(typeof W.WORDS[`job.name.terraces.${w}`]).toBe('string');
+  });
+});
+
+// ---- slice 3: the story (Quilla and the hiding cloud), the needs-two stone door (job 4), the flagged postcard ----------------------------------------
+const { setTerraces } = await import('../src/terracesflag.js');
+const { storyRow } = await import('../src/placestory/hook.js');
+const { cardsNow, placeStoryCard } = await import('../src/placestory/cards.js');
+const { STORY_PLACE_IDS } = await import('../src/placestory/save.js');
+const { phrase } = await import('../src/clanphrases.js');
+const { TERRACES_LINES } = await import('../src/placestory/terraces/words.js');
+const { POSTCARD, POSTCARD_LINES } = await import('../src/placestory/terraces/postcard.js');
+const { start: startStory } = await import('../src/placestory/terraces/index.js');
+const SP = await import('../src/placestory/terraces/spots.js');
+const SR = await import('../src/placestory/terraces/rules.js');
+const { terracesCue } = await import('../src/placestory/terraces/cue.js');
+const { MOMENTS, TWO_GIVE_UP, createTwoRule } = await import('../src/jobs/needstwo.js');
+const { getLedger, resetLedger } = await import('../src/answers/index.js');
+
+/** A stand-in for the story host: records every way a story could write the save (there must be none) and every line it says; the ground is the place's own. */
+function fakeHost({ reducedMotion = true } = {}) {
+  const sc = new THREE.Scene();
+  const cat = new THREE.Object3D();
+  const writes = [], said = [], trills = [];
+  const never = (name) => (...args) => { writes.push([name, ...args]); return false; };
+  const host = {
+    place: 'terraces', resumed: false, marks: false, reducedMotion, scene: sc, cat, rng: () => 0.5,
+    session: { fx: { burst() {} } },
+    walk: { player: { speed: 0 }, audio: { trill: (v, p) => trills.push([v, p]), findChime() {} } },
+    ground: { y: (x, z) => Math.max(0, ground.y(x, z)) },
+    record: () => ({ step: 0, done: 0, flags: 0, keeps: 0, best: [0, 0, 0, 0], time: [0, 0, 0, 0], slot: [0, 0, 0, 0, 0, 0, 0, 0] }),
+    add: (o) => { sc.add(o); return o; },
+    say: (t) => { said.push(t); },
+    advance: never('advance'), finish: never('finish'), part: never('part'), rank: never('rank'), setFlags: never('setFlags'), keep: never('keep'), best: never('best'), time: never('time'), setSlot: never('setSlot'),
+  };
+  return { host, scene: sc, cat, writes, said, trills, walk: host.walk };
+}
+/** Walks the cat along `points` at `pace` m/s (y from the point), a frame of 0.1 s at a time; stops early when `until()` is true. */
+function walkPath(story, rig, points, { pace = 2.5, until = () => false, maxSecs = 600 } = {}) {
+  let t = 0;
+  for (const p of points) {
+    for (let guard = 0; guard < 6000 && t < maxSecs; guard++) {
+      const dx = p.x - rig.cat.position.x, dz = p.z - rig.cat.position.z, d = Math.hypot(dx, dz);
+      if (d <= pace * 0.1) { rig.cat.position.set(p.x, p.y ?? 0, p.z); story.update(0.1, t, rig.cat.position); t += 0.1; break; }
+      rig.cat.position.set(rig.cat.position.x + (dx / d) * pace * 0.1, p.y ?? 0, rig.cat.position.z + (dz / d) * pace * 0.1);
+      rig.walk.player.speed = pace; story.update(0.1, t, rig.cat.position); t += 0.1;
+      if (until()) return t;
+    }
+  }
+  return t;
+}
+const idleFor = (story, rig, secs, until = () => false) => { for (let i = 0; i < secs * 10 && !until(); i++) { rig.walk.player.speed = 0; story.update(0.1, i * 0.1, rig.cat.position); } };
+/** The way up (over the bridge, onto the fourth terrace, to the ledge) and the way home, with the real heights. */
+const UP = [{ x: -6, z: -4, y: 2.4 }, { x: 0, z: -4, y: 2.4 }, { x: 3.5, z: -4, y: 2.4 }, { x: 12, z: -4.5, y: 2.4 }, { x: 12, z: -9.5, y: 3.6 }, { x: -4, z: -13.5, y: 3.6 }, { x: -8, z: -17.5, y: 3.6 }, { x: -8, z: -19, y: 4.8 }, { x: SP.LEDGE.x, z: SP.LEDGE.z + 1.6, y: 4.8 }];
+const HOME = [{ x: -8, z: -21, y: 4.8 }, { x: -8, z: -19, y: 4.8 }, { x: -8, z: -14.5, y: 3.6 }, { x: 2, z: -10.5, y: 3.6 }, { x: SP.HOME_GATE.x, z: SP.HOME_GATE.z, y: 3.6 }, { x: SP.QUILLA_HOME.x + 0.2, z: SP.QUILLA_HOME.z + 0.5, y: 3.6 }];
+
+describe('Andean Terraces slice 3: the story (Quilla and the hiding cloud)', () => {
+  it('is behind ?terraces=1 and needs no new saved key: the story record and the walk count are already accepted (reserved place id), and the story writes nothing', () => {
+    setTerraces(false);
+    expect(storyRow('terraces')).toBeNull();
+    expect(Object.keys(cardsNow())).not.toContain('terraces');
+    setTerraces(true);
+    try {
+      expect(storyRow('terraces')).toBeTruthy();
+      expect(Object.keys(cardsNow())).toContain('terraces');
+    } finally { setTerraces(null); }
+    expect(STORY_PLACE_IDS).toContain('terraces');
+    const src = ['index', 'rules', 'scene'].map((f) => readSource(`../src/placestory/terraces/${f}.js`)).join('\n');
+    expect(src).not.toMatch(/host\.(advance|finish|part|rank|setFlags|keep|best|time|setSlot)\b|savePlaceStory|writePlaceStory|Math\.random|Date\.now/);
+  });
+
+  it('puts every spot on ground she can walk to on foot, clear of every collider: Quilla\'s ledge, her home in the pen, the bridge and the veils\' middles', () => {
+    const f = flood();
+    for (const s of [SP.LEDGE, SP.QUILLA_HOME, SP.HOME_GATE, SP.BRIDGE_MID, ...SP.VEILS]) expect(f.reachesWithin(s.x, s.z, 0.6), `${s.x},${s.z} reachable`).toBe(true);
+    for (const s of [SP.LEDGE, SP.QUILLA_HOME]) for (const c of area.colliders) expect(Math.hypot(s.x - c.x, s.z - c.z), `${s.x},${s.z} vs a collider`).toBeGreaterThan(c.r + 0.3);
+    expect(ground.y(SP.LEDGE.x, SP.LEDGE.z)).toBeCloseTo(4.8, 1);
+    expect(ground.y(SP.QUILLA_HOME.x, SP.QUILLA_HOME.z)).toBeCloseTo(3.6, 1);
+    for (const v of SP.VEILS) expect(Math.abs(ground.y(v.x, v.z) - v.y), v.id).toBeLessThan(0.3); // (each veil lies on its own terrace)
+  });
+
+  it('lifts the cloud one terrace at a time: the bridge first, the fourth terrace on climbing, the ledge last; a cloud she has climbed past lifts too (nobody is stuck)', () => {
+    const none = { lifted: [false, false, false], hold: 0 };
+    expect(SR.liftStep(none, { x: 0, y: 0, z: 26 }, 5).lifted).toEqual([false, false, false]); // (the spawn: nothing)
+    expect(SR.liftStep(none, { x: 0, y: 2.4, z: -4 }, 0.5).lifted[0]).toBe(false); // (on the bridge a moment)
+    let s = none;
+    for (let i = 0; i < 20; i++) s = SR.liftStep(s, { x: 0, y: 2.4, z: -4 }, 0.1);
+    expect(s.lifted).toEqual([true, false, false]); // (standing on the bridge lifts the first)
+    s = SR.liftStep(s, { x: 12, y: 2.4, z: -4.5 }, 0.1);
+    expect(s.lifted[1]).toBe(false);
+    s = SR.liftStep(s, { x: -4, y: 3.6, z: -13.5 }, 0.1);
+    expect(s.lifted).toEqual([true, true, false]);
+    s = SR.liftStep(s, { x: -4, y: 4.8, z: -22 }, 0.1);
+    expect(s.lifted[2]).toBe(false); // (on the high terrace but far from the ledge)
+    s = SR.liftStep(s, { x: SP.LEDGE.x - 4, y: 4.8, z: SP.LEDGE.z }, 0.1);
+    expect(s.lifted).toEqual([true, true, true]);
+    expect(SR.liftStep(none, { x: 0, y: 4.8, z: -20 }, 0.1).lifted.slice(0, 2)).toEqual([true, true]); // (past the bridge and the fourth terrace without stopping)
+    expect(SR.foundBy([true, true, false], SP.LEDGE)).toBe(false);
+    expect(SR.foundBy([true, true, true], SP.LEDGE)).toBe(true);
+    expect(SR.foundBy([true, true, true], { x: SP.LEDGE.x - 9, z: SP.LEDGE.z })).toBe(false);
+    expect(SR.beatAfter(SR.BEAT.CALL, { lifted: [false, false, false], found: false, home: false })).toBe(SR.BEAT.CALL);
+    expect(SR.beatAfter(SR.BEAT.CALL, { lifted: [true, false, false], found: false, home: false })).toBe(SR.BEAT.CLIMB);
+    expect(SR.beatAfter(SR.BEAT.CLIMB, { lifted: [true, true, true], found: true, home: false })).toBe(SR.BEAT.FOLLOW);
+    expect(SR.beatAfter(SR.BEAT.FOLLOW, { lifted: [true, true, true], found: true, home: true })).toBe(SR.BEAT.HOME);
+    expect(SR.ramp(1, 3, true)).toBe(1); expect(SR.ramp(0, 3, true)).toBe(0); expect(SR.ramp(1.5, 3)).toBe(0.5);
+  });
+
+  it('can be played from the start to the end: bleat, the bridge, the climb, Quilla found, down to the pen and home; nothing is saved', () => {
+    const rig = fakeHost();
+    const story = startStory(rig.host);
+    expect(story.beat).toBe(SR.BEAT.CALL);
+    rig.cat.position.set(0, 0, 26);
+    expect(story.scene.thick()).toEqual([1, 1, 1]);
+    walkPath(story, rig, UP, { until: () => story.beat === SR.BEAT.FOLLOW });
+    expect(story.beat).toBe(SR.BEAT.FOLLOW);
+    expect(story.lifted).toEqual([true, true, true]);
+    idleFor(story, rig, 1);
+    expect(story.scene.thick()).toEqual([0, 0, 0]); // (reduced motion: the clouds are gone at once)
+    expect(story.scene.quilla.g.visible).toBe(true);
+    walkPath(story, rig, HOME, { pace: 2, until: () => story.beat === SR.BEAT.HOME });
+    expect(story.beat).toBe(SR.BEAT.HOME);
+    idleFor(story, rig, 20);
+    expect(Math.hypot(story.scene.quilla.at.x - SP.QUILLA_HOME.x, story.scene.quilla.at.z - SP.QUILLA_HOME.z)).toBeLessThan(0.2);
+    expect(rig.writes).toEqual([]);
+    // one short line a beat, then the flagged postcard's two lines
+    expect(rig.said).toEqual([phrase('terraces.story.call'), phrase('terraces.story.lift1'), phrase('terraces.story.lift2'), phrase('terraces.story.found'), phrase('terraces.story.home'), ...POSTCARD_LINES]);
+    story.dispose();
+    expect(rig.scene.children.find((o) => o.name === 'terraces-story')).toBeUndefined();
+  });
+
+  it('with full motion a cloud thins over a few seconds, and Quilla never steps off the terraces: she follows the cat\'s own footprints', () => {
+    const rig = fakeHost({ reducedMotion: false });
+    const story = startStory(rig.host);
+    walkPath(story, rig, UP.slice(0, 3), { until: () => story.lifted[0] });
+    expect(story.lifted[0]).toBe(true);
+    idleFor(story, rig, 1.5);
+    const mid = story.scene.thick()[0];
+    expect(mid).toBeGreaterThan(0.2); expect(mid).toBeLessThan(0.8);
+    idleFor(story, rig, 3);
+    expect(story.scene.thick()[0]).toBe(0);
+    walkPath(story, rig, UP.slice(3), { until: () => story.beat === SR.BEAT.FOLLOW });
+    let off = 0, frames = 0;
+    for (const p of HOME) {
+      for (let g = 0; g < 2000; g++) {
+        const dx = p.x - rig.cat.position.x, dz = p.z - rig.cat.position.z, d = Math.hypot(dx, dz);
+        if (d < 0.25) break;
+        rig.cat.position.set(rig.cat.position.x + (dx / d) * 0.2, p.y, rig.cat.position.z + (dz / d) * 0.2);
+        rig.walk.player.speed = 2; story.update(0.1, 0, rig.cat.position);
+        const q = story.scene.quilla.at;
+        frames++;
+        if (ground.y(q.x, q.z) <= P.PIT + 0.5) off++; // (a rail's post she brushes at a stair's foot is a corner she cut, as the herd's followers do: never a step over the edge)
+      }
+    }
+    expect(frames).toBeGreaterThan(50);
+    expect(off).toBe(0); // (every frame of her walk down is on a terrace or a stair, never over the pit)
+    story.dispose();
+  });
+
+  it('answers every press: a meow gets a bleat back and a ring on the way, E pats Quilla once she is found (and says what to press), and a nudge comes after a long wait', () => {
+    resetLedger();
+    const rig = fakeHost();
+    const story = startStory(rig.host);
+    rig.cat.position.set(0, 0, 26);
+    expect(story.prompt(rig.cat.position)).toBeNull(); // (hidden in her cloud: nothing to press yet)
+    story.meow(rig.cat.position);
+    expect(rig.trills.length).toBeGreaterThan(0); // (the bleat)
+    expect(getLedger().lastKind).toBe('look');
+    // a long wait with no step: the story helps with a line, a bleat and a warm column over where to go
+    const before = rig.said.length;
+    idleFor(story, rig, SR.NUDGE_S + 1);
+    expect(rig.said.slice(before)).toContain(phrase('terraces.nudge.call'));
+    // found: she can be patted
+    walkPath(story, rig, UP, { until: () => story.beat === SR.BEAT.FOLLOW });
+    const text = story.prompt(rig.cat.position);
+    expect(text).toBe(phrase('terraces.prompt.pat'));
+    expect(text.startsWith('E')).toBe(true);
+    const n = getLedger().count;
+    story.interact();
+    expect(getLedger().count).toBe(n + 1);
+    expect(getLedger().lastKind).toBe('accept');
+    expect(getLedger().lastLine).toBe(phrase('terraces.story.pat'));
+    rig.cat.position.set(0, 4.8, -5);
+    expect(story.prompt(rig.cat.position)).toBeNull(); // (far from her: nothing)
+    story.dispose();
+  });
+
+  it('points the cue marks at the bridge, then the ledge, then the pen, and at nothing once she is home', () => {
+    expect(terracesCue({ beat: SR.BEAT.CALL }).goal).toEqual({ x: SP.BRIDGE_MID.x, z: SP.BRIDGE_MID.z });
+    expect(terracesCue({ beat: SR.BEAT.CLIMB }).goal).toEqual({ x: SP.LEDGE.x, z: SP.LEDGE.z });
+    expect(terracesCue({ beat: SR.BEAT.FOLLOW }).goal).toEqual({ x: SP.HOME_GATE.x, z: SP.HOME_GATE.z });
+    expect(terracesCue({ beat: SR.BEAT.HOME })).toBeNull();
+  });
+
+  it('says its lines in plain words that are the same in both word sets, with nothing from the series, in the card too', () => {
+    const ids = Object.keys(TERRACES_LINES);
+    expect(ids.length).toBeGreaterThanOrEqual(10);
+    const family = ids.map((id) => phrase(id));
+    expect(withOffWords(() => ids.map((id) => phrase(id)))).toEqual(family);
+    setTerraces(true);
+    let card;
+    try { card = placeStoryCard('terraces', { placeStories: {} }, true); } finally { setTerraces(null); }
+    expect(card.title).toBe('Quilla and the Hiding Cloud');
+    expect(card.lines.length).toBeGreaterThanOrEqual(1); expect(card.lines.length).toBeLessThanOrEqual(4);
+    for (const text of [...family, card.title, ...card.lines]) expect(bannedIn(text), text).toBeNull();
+    for (const [id, text] of Object.entries(TERRACES_LINES)) expect(text, id).toMatch(/^[A-Z]/);
+    for (const text of family) expect(text.toLowerCase()).not.toMatch(/predator|prey|kill|blood|hurt|afraid|scared|danger|clan|warrior/);
+    // the only Quechua word is the name Quilla, which waits for a native speaker (the PR's flagged list): no other word of it, no real name, no monument
+    const all = [...family, card.title, ...card.lines, ...POSTCARD_LINES].join(' ');
+    expect(all).not.toMatch(/\b(inca|machu|picchu|peru|cusco|cuzco|quechua|pachamama|inti|apu|wasi|chaska|killa)\b/i);
+  });
+
+  it('the postcard is flagged "check against a reliable source", names no source it has not read, and is about nature and objects only', () => {
+    expect(POSTCARD.flagged).toBe('check against a reliable source');
+    expect(POSTCARD.sources).toEqual([]);
+    expect(POSTCARD_LINES).toEqual([POSTCARD.fact, POSTCARD.lookFor]);
+    expect(POSTCARD.fact.length).toBeLessThanOrEqual(140);
+    expect(readSource('../src/placestory/terraces/postcard.js')).toMatch(/FLAGGED/);
+  });
+});
+
+describe('Andean Terraces slice 3: the stone door (job 4, needs two)', () => {
+  const door = MOMENTS['terraces-door'];
+  it('is one needs-two moment for the fourth job: a sun mark each side of the door, at a step that is real and never the first', async () => {
+    const J = await import('../src/jobs/places/terraces.js');
+    const D = await import('../src/jobs/places/terracesdata.js');
+    const r = J.RECIPES.find((x) => x.id === 'terraces-door');
+    expect(door.kind).toBe('door');
+    expect(door.step).toBeGreaterThan(0); expect(door.step).toBeLessThan(r.steps.length);
+    expect(door.at).toEqual({ x: D.DOOR_AT.x, z: D.DOOR_AT.z });
+    const f = flood();
+    for (const p of [...door.marks, D.DOOR_LISTEN, D.DOOR_AT]) expect(f.reachesWithin(p.x, p.z, 0.6), `(${p.x}, ${p.z})`).toBe(true);
+    for (const p of door.marks) for (const c of area.colliders) expect(Math.hypot(p.x - c.x, p.z - c.z), `mark ${p.x},${p.z}`).toBeGreaterThan(c.r + 0.5);
+    expect(Math.hypot(door.marks[0].x - door.marks[1].x, door.marks[0].z - door.marks[1].z)).toBeLessThan(7); // (couch reach)
+    expect(ground.y(door.marks[0].x, door.marks[0].z)).toBeCloseTo(3.6, 1);
+  });
+  it('opens when two cats stand on the two marks, not when one does, and gives up by itself after the usual time (nobody is stuck)', () => {
+    const on = (p) => ({ x: p.x, y: 3.6, z: p.z });
+    expect(createTwoRule(door, () => 3.6).step(1.2, [on(door.marks[0]), on(door.marks[1])]).done).toBe(true);
+    expect(createTwoRule(door, () => 3.6).step(1.2, [on(door.marks[0])]).done).toBe(false);
+    const rule = createTwoRule(door, () => 3.6);
+    let r; for (let i = 0; i < (TWO_GIVE_UP + 1) * 10; i++) r = rule.step(0.1, [on(door.marks[0])]);
+    expect(r.gaveUp).toBe(true);
   });
 });
