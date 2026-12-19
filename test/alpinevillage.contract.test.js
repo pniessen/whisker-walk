@@ -7,9 +7,10 @@ const CAT_R = 0.35; // CAT_RADIUS (src/playermove.js): the walk keeps the cat's 
 const B = P.ALPINEVILLAGE_BOUNDS;
 const inside = (x, z) => x >= B.minX && x <= B.maxX && z >= B.minZ && z <= B.maxZ;
 const beyondWall = (z) => z < P.ROCK_WALL.z; // the rock wall is a limit, never ground to stand on
+const COLLIDERS = P.alpineVillageColliders(); // built once: the flood asks about every grid cell, and rebuilding the trees, rocks and fence each time made this test slow enough to time out on a busy runner
 function walkable(x, z) {
   if (!inside(x, z) || beyondWall(z) || P.inWater(x, z)) return false;
-  return !P.alpineVillageColliders().some((c) => Math.hypot(x - c.x, z - c.z) < c.r + CAT_R);
+  return !COLLIDERS.some((c) => Math.hypot(x - c.x, z - c.z) < c.r + CAT_R);
 }
 function flood() {
   const step = 0.5;
@@ -50,7 +51,7 @@ describe('Alpine Village: the plan', () => {
   it('lets the cat walk the whole slope: the village, the pasture gate, the three meadows, both stations and the hay huts', () => {
     const { reach, size } = flood();
     expect(size).toBeGreaterThan(10000);
-    for (const p of P.ALPINEVILLAGE_POIS) expect(reach(p.x, p.z) || P.alpineVillageColliders().some((c) => Math.hypot(p.x - c.x, p.z - c.z) < c.r + CAT_R)).toBe(true);
+    for (const p of P.ALPINEVILLAGE_POIS) expect(reach(p.x, p.z) || COLLIDERS.some((c) => Math.hypot(p.x - c.x, p.z - c.z) < c.r + CAT_R)).toBe(true);
     for (const m of [P.WEST_MEADOW, P.MID_MEADOW, P.EAST_MEADOW]) expect(reach(m.x, m.z)).toBe(true);
   });
 });
