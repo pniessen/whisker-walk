@@ -3,12 +3,16 @@
 import { describe, it, expect } from 'vitest';
 import * as P from '../src/world/hillpathplan.js';
 
+// built once: rebuilding every tree and rock for each cell of the flood timed out on CI (30 s)
+let cached;
+const colliders = () => (cached ??= P.hillPathColliders());
+
 const CAT_R = 0.35; // CAT_RADIUS (src/playermove.js): the walk keeps the cat's centre this far outside every collider
 const B = P.HILLPATH_BOUNDS;
 const inside = (x, z) => x >= B.minX && x <= B.maxX && z >= B.minZ && z <= B.maxZ;
 function walkable(x, z) {
   if (!inside(x, z) || P.inWater(x, z)) return false;
-  return !P.hillPathColliders().some((c) => Math.hypot(x - c.x, z - c.z) < c.r + CAT_R);
+  return !colliders().some((c) => Math.hypot(x - c.x, z - c.z) < c.r + CAT_R);
 }
 function flood() {
   const step = 0.5;
@@ -47,7 +51,7 @@ describe('The Long Hill (Hill Path): the plan', () => {
   it('lets the cat walk the whole hill: from the foot up to the lookout, the bench, the side track and both groves', () => {
     const { reach, size } = flood();
     expect(size).toBeGreaterThan(10000);
-    for (const p of P.HILLPATH_POIS) expect(reach(p.x, p.z) || P.hillPathColliders().some((c) => Math.hypot(p.x - c.x, p.z - c.z) < c.r + CAT_R)).toBe(true);
+    for (const p of P.HILLPATH_POIS) expect(reach(p.x, p.z) || colliders().some((c) => Math.hypot(p.x - c.x, p.z - c.z) < c.r + CAT_R)).toBe(true);
     expect(reach(P.LOOKOUT.x, P.LOOKOUT.z)).toBe(true);
     expect(reach(P.HIDDEN_GROVE.x, P.HIDDEN_GROVE.z)).toBe(true);
   });
