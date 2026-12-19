@@ -249,26 +249,9 @@ const boyRuns = {
   exit() {},
 };
 
-const _flagAt = new THREE.Vector3();
-const flagCarry = {
-  enter(/** @type {JobKit} */ k) { return { k, o: 0, c: false }; },
-  update(f) {
-    const it = f.k.session?.carry?.items?.list?.find?.((i) => i.id === 'seaside-flag') ?? null;
-    const h = !!it && f.k.session?.carry?.mouth?.held?.id === 'seaside-flag';
-    if (it?.mesh) f.o ||= it.mesh.scale.x;
-    if (it?.mesh && h) {
-      if (!f.c) it.mesh.scale.setScalar(f.o);
-      it.mesh.getWorldPosition(_flagAt);
-      f.k.sparkle.show('flag-glint', { x: _flagAt.x, y: _flagAt.y - 0.1, z: _flagAt.z });
-    }
-    if (h && !f.c) f.c = true;
-    if (!h && f.c) { f.c = false; f.k.sparkle.hide('flag-glint'); }
-  },
-  exit(f) { f.k.sparkle.hide('flag-glint'); },
-};
-
-// The flag falls where the gull was caught, and the gull flies off, unharmed. Until it is picked up the sparkle marks it; once it is in her mouth the sparkle goes to the boy.
-/** @typedef {{ k: import('../../types/jobs.js').JobKit; step: import('../../types/jobs.js').JobStep; h: import('../../types/jobs.js').StepHandle; at: { x: number; z: number; }; placed: boolean; carried: boolean; t: number; base: number | null; kid: import('../../types/jobs.js').PlacedActor | null; wave: number; trot: boolean; }} DropState */
+// The flag falls where the gull was caught, and the gull flies off, unharmed. Until it is picked up the sparkle marks it; once it is in her mouth the sparkle goes to the boy,
+// and the flag keeps its full size with a glint riding on it (gone when she lets go).
+/** @typedef {{ k: import('../../types/jobs.js').JobKit; step: import('../../types/jobs.js').JobStep; h: import('../../types/jobs.js').StepHandle; at: { x: number; z: number; }; placed: boolean; carried: boolean; t: number; base: number | null; kid: import('../../types/jobs.js').PlacedActor | null; wave: number; trot: boolean; o: number; v: import('three').Vector3; }} DropState */
 /** @type {import('../../types/jobs.js').StepFx<DropState>} */
 const drop = {
   enter(/** @type {JobKit} */ k, /** @type {JobStep} */ step, /** @type {StepHandle} */ h) {
@@ -279,7 +262,7 @@ const drop = {
     k.cues?.play('gull', at, { loop: false });
     const kid = k.cast?.actors?.get('kid') ?? null;
     kid?.walkTo?.(KID_WAVE, KID_RUN_SPEED);
-    return { k, step, h, at, placed: false, carried: false, t: 0, base: null, kid, wave: 0, trot: false };
+    return { k, step, h, at, placed: false, carried: false, t: 0, base: null, kid, wave: 0, trot: false, o: 0, v: new THREE.Vector3() };
   },
   update(f, /** @type {number} */ dt) {
     f.t += dt;
@@ -298,10 +281,13 @@ const drop = {
     const holding = h.itemId && heldNow(k, h.itemId);
     boyActs(f, dt, /** @type {boolean} */ (holding));
     if (holding) f.base = null; // put down again it floats over the ground it is on
+    const m = it?.mesh, v = f.v;
+    if (m) f.o ||= m.scale.x;
+    if (m && holding) { if (!f.carried) m.scale.setScalar(f.o); m.getWorldPosition(v); k.sparkle.show('flag-glint', { x: v.x, y: v.y - 0.1, z: v.z }); }
     if (holding && !f.carried) { f.carried = true; k.sparkle.show(`step${h.i}`, atGround(k, f.step.where, 0.4)); }
-    if (!holding && f.carried) { f.carried = false; k.sparkle.hide(`step${h.i}`); } // dropped on the way (kindslive.js marks where)
+    if (!holding && f.carried) { f.carried = false; k.sparkle.hide(`step${h.i}`); k.sparkle.hide('flag-glint'); } // dropped on the way (kindslive.js marks where)
   },
-  exit() {},
+  exit(f) { f.k.sparkle.hide('flag-glint'); },
 };
 
 // The boy waves at the pier's landward end until she has the flag; then he trots back to his castle ahead of her, and waits (looking back, waving) whenever she falls behind: following him is the step.
@@ -550,7 +536,6 @@ export function registerSeasideActs() {
   registerStepFx('seaside-chase', chase);
   registerStepFx('seaside-drop', drop);
   registerStepFx('seaside-boy', boyRuns);
-  registerStepFx('seaside-flag-carry', flagCarry);
   registerEnding('seaside-plant', plantEnding);
   registerActor('seaside-glider', makeGlider);
   registerActor('seaside-kid', makeKid);

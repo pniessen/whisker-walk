@@ -82,7 +82,7 @@ const FLAG = Object.freeze({
       beacon: { sight: 'a sparkle on the flag lying on the deck, and the boy waving to her, pale rings spreading from him; once she has the flag he trots back up the beach to his sand mound, waiting when she falls back', at: { x: HUNT[0].x, y: DECK_Y + 0.3, z: HUNT[0].z }, sound: 'call', soundAt: at2(KID_WAVE), actor: { who: 'kid', act: 'call' } }, // (his call sounds from where he stands, the pier's landward end, not from the flag)
       notice: { x: CASTLE.x, y: 0.6, z: CASTLE.z }, state: 'the flag is back at the sand castle', stamp: '🚩',
       kidSays: '{Act} to pick up the flag. Follow the boy back.',
-      fx: ['seaside-crates', 'seaside-drop', 'callring', 'seaside-flag-carry'],
+      fx: ['seaside-crates', 'seaside-drop', 'callring'],
     },
   ],
 });
