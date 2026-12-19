@@ -12,7 +12,7 @@ const OFF = Object.freeze({
   homeward: 'Home we go…',
   home: 'Fly home with Juniper',
   arrive: 'Juniper: Here we are. Have a lovely look round!',
-  names: Object.freeze(/** @type {Record<string, string>} */ ({ practice: 'Practice landing' })),
+  names: Object.freeze(/** @type {Record<string, string>} */ ({ practice: 'Practice landing', terraces: 'Andean Terraces' })),
 });
 const ON = Object.freeze({
   ...OFF,

@@ -43,6 +43,7 @@ Status: on | off | flag (off by default, behind a switch; ios/android have no ad
 | jungle-swing |  (on) | on | on | on | on | on | missing |
 | place-savanna | ?savanna (off; ?savanna=1 shows it on both maps and opens the way in) | flag | flag | flag | flag | flag | missing |
 | place-venice | ?venice (on for everyone; ?venice=0 turns it off) | on | on | on | on | on | missing |
+| place-terraces | ?terraces (off; ?terraces=1 shows it on the maps) | flag | flag | flag | flag | flag | missing |
 | feature-carnival | ?carnival (off; ?carnival=1 turns it on) | flag | flag | flag | flag | flag | missing |
 | place-docks |  | on | on | on | on | on | on |
 | place-woods |  | on | on | on | on | on | on |

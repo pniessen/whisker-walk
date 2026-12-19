@@ -51,7 +51,7 @@ export const LAYOUT = Object.freeze({
   roofs: [600, 330], gorge: [870, 330], fair: [1130, 310], farm: [1430, 330],
   river: [260, 500], woods: [570, 520], town: [860, 540], park: [1130, 530], lighthouse: [1450, 550],
   crystal: [300, 760], house: [590, 740], docks: [860, 780], market: [1130, 770], seaside: [1430, 770],
-  reef: [1710, 740], moon: [1280, -135], venice: [100, 320], savanna: [110, 830],
+  reef: [1710, 740], moon: [1280, -135], venice: [100, 320], savanna: [110, 830], terraces: [100, 826],
   ...(DUNES ? { dunes: [130, 650] } : {}), // Dune Oasis (?dunes=1 in the address at load: the map step; docs/new-world.md)
   ...(IS_FAMILY ? { family: [1690, 345] } : {}), // the family build's own house (docs/family-private.md), on the east side by the Farm
 });
@@ -73,10 +73,12 @@ export const STREET_PLACES = freezeAll([
   { id: 'savanna', areaId: 'savanna', ...at('savanna') },
   // Dune Oasis (the map step): only with ?dunes=1 in the address (the row's `flag: 'dunes'`), at the River's west edge; it moves when the bigger map lands.
   ...(DUNES ? [{ id: 'dunes', areaId: 'dunes', ...at('dunes') }] : []),
+  // Andean Terraces: shown only while ?terraces=1 is on (the row's `flag: 'terraces'`); the balloon's stop, with no road of its own; it moves when the bigger map lands.
+  { id: 'terraces', areaId: 'terraces', ...at('terraces') },
 ]);
 
 // Land colours for the street places, as territories.js's LAND is for hers.
-export const STREET_LAND = Object.freeze({ park: '#b9dc8f', fair: '#e9b7c9', farm: '#e3cf7e', treehouse: '#a6cf86', savanna: '#e0b562', docks: '#b7b9bf', seaside: '#ecdca8', lighthouse: '#cfdad2', greenhouse: '#bfe3b5', ...(DUNES ? { dunes: '#ecd9a4' } : {}) });
+export const STREET_LAND = Object.freeze({ park: '#b9dc8f', fair: '#e9b7c9', farm: '#e3cf7e', treehouse: '#a6cf86', savanna: '#e0b562', docks: '#b7b9bf', seaside: '#ecdca8', lighthouse: '#cfdad2', greenhouse: '#bfe3b5', ...(DUNES ? { dunes: '#ecd9a4' } : {}), terraces: '#c9c29a' });
 
 // Places she reaches by a teleport gate and may then go back to by the map: drawn ONLY once she has walked the place
 // (state.walks[id] >= 1), so the map never gives away a gate before she finds it. Snowville (the cold north) and the Jungle
