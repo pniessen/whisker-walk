@@ -1,0 +1,17 @@
+// Andean Terraces, stage b (the drawn pieces and the mist): fills ST.b when it loads (terracesstages.js). The plan's numbers are terracesplan.js; the pieces are terracesparts.js; the mist is terracesmist.js.
+import { ST } from './terracesstages.js';
+import { createKit } from './hollowkit.js';
+import * as K from './terracesparts.js';
+import { createTerracesMist } from './terracesmist.js';
+
+ST.b = Object.freeze({
+  draw(/** @type {import('three').Scene} */ scene) {
+    const M = K.terraceMaterials();
+    const kit = createKit('terraces');
+    K.drawAll(kit, M);
+    for (const m of kit.meshes()) scene.add(m);
+    for (const m of K.farSkyline()) scene.add(m);
+  },
+  colliders: () => [],
+  life: createTerracesMist,
+});
