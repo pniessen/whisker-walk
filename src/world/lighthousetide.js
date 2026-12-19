@@ -61,7 +61,7 @@ const CLOTH = Object.freeze([[0.86, 0.74, 0.94], [0.62, 0.9, 0.74], [0.98, 0.72,
 
 /** The tide, 1 at high water and 0 at low, from the hour. Pure. */
 /** @param {number} hour */
-export const tideAt =(hour) => 0.5 + 0.5 * Math.cos(((hour - TD.high) / TD.period) * TAU);
+export const tideAt = (hour) => 0.5 + 0.5 * Math.cos(((hour - TD.high) / TD.period) * TAU);
 /** The keeper's day, each 0..1, from the hour. Pure. */
 /** @param {number} hour */
 export function dayAt(hour) {
@@ -70,7 +70,7 @@ export function dayAt(hour) {
 }
 /** Whether a walk in room `seed` finds the bottle (rare). Pure. */
 /** @param {number | string | null | undefined} seed */
-export const bottleWalk =(seed) => seed !== null && seed !== undefined && Math.floor(hash(Number(seed) * 3 + 17) * TD.bottleEvery) === 0;
+export const bottleWalk = (seed) => seed !== null && seed !== undefined && Math.floor(hash(Number(seed) * 3 + 17) * TD.bottleEvery) === 0;
 /** The ferry's place in the loop at walk second t: { on, k 0..1 along the crossing }. Pure. */
 /** @param {number} t */
 export function ferryAt(t, still = false) {
@@ -81,7 +81,7 @@ export function ferryAt(t, still = false) {
 const DETAILS = [NT, D15, D16, D17, D18, D19, D20, D21, D22, D23, D24, D25, D26, D27, D28, D29, D30, D31, D32, D33, D34, D35, D36, D37, D38]; // (every pass's pooled slots: add the new pass here)
 /** The pooled point counts of the tide module { solid, glow } for a rung: the base plus every pass's own. Pure. */
 /** @param {boolean} lite */
-export const slots =(lite) => ({ solid: (lite ? 32 : 64) + DETAILS.reduce((a, d) => a + (lite ? d.solidLite : d.solid), 0), glow: (lite ? 10 : 22) + DETAILS.reduce((a, d) => a + (lite ? d.glowLite : d.glow), 0) });
+export const slots = (lite) => ({ solid: (lite ? 32 : 64) + DETAILS.reduce((a, d) => a + (lite ? d.solidLite : d.solid), 0), glow: (lite ? 10 : 22) + DETAILS.reduce((a, d) => a + (lite ? d.glowLite : d.glow), 0) });
 
 export function createLighthouseTide({ scene, ground = null, sound = null, hour = 12, clock = null, tide = null, wx = null, shoot = null, whale = null, turtle = null, balloon = null, heron = null, otter = null, rabbit = null, mend = null, ship = null, kite = null, duel = null, post = null, aurora = null, puffin = null, pup = null, surf = null, mist = null, sailor = null, tern = null, buoy = null, boat = null, plankton = null, dog = null, geese = null, gullchip = null, fish = null, trail = null, drops = null, climber = null, cluster = null, paper = null, web = null, duck = null, hog = null, owl = null, snail = null, dragon = null, robin = null, frog = null, lady = null, feed = null, shells = null, prints = null, swallows = null, heat = null, chicks = null, fledge = null, dust = null, seed = null, reducedMotion = false, lite = false, bottle = null, season = null } = /** @type {any} */ ({})) {
   const motion = !reducedMotion; const frozen = clock === 'off'; const gy = (/** @type {number} */ x, /** @type {number} */ z) => (ground?.y ? ground.y(x, z) : 0);
@@ -94,7 +94,7 @@ export function createLighthouseTide({ scene, ground = null, sound = null, hour 
   const forced = tide !== null && tide !== undefined && tide !== '' && Number.isFinite(+tide) ? +tide : null;
   const pos = [new Float32Array(NS * 3), new Float32Array(NG * 3)]; const col = [new Float32Array(NS * 3), new Float32Array(NG * 3)]; const siz = [new Float32Array(NS), new Float32Array(NG)]; const kind = new Float32Array(NS); // (kind: which drawn shape of lighthousesprites.js a solid point wears)
   let nS = 0; let nG = 0; let disposed = false; let gw = 0;
-  /** @param {number} add @param {number} x @param {number} y @param {number} z @param {number} s @param {number} r @param {number} g @param {number} b */
+  /** @param {number | boolean} add @param {number} x @param {number} y @param {number} z @param {number} s @param {number} r @param {number} g @param {number} b */
   const put = (add, x, y, z, s, r, g, b, kd = 0) => { // one point of a frame (hidden when its size is 0)
     const a = add ? 1 : 0; const i = add ? nG++ : nS++; if (i >= (add ? NG : NS)) return;
     pos[a][i * 3] = x; pos[a][i * 3 + 1] = y; pos[a][i * 3 + 2] = z; siz[a][i] = s; if (!add) kind[i] = kd; const q = add ? 1 : 2.2; col[a][i * 3] = r ** q; col[a][i * 3 + 1] = g ** q; col[a][i * 3 + 2] = b ** q; // (vertex colours are linear: the solids' sRGB-ish picks are lowered to read as painted)

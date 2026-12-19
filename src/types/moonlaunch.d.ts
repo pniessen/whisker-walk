@@ -18,6 +18,6 @@ export interface MoonLaunchCtx {
   win?: Window | null;
   clock?: (() => number) | null;
   pads?: () => Gamepad[];
-  pip?: { dance?: () => unknown, beep?: () => unknown } | null;
+  pip?: { dance?: () => void, beep?: () => void };
   sky?: { setReply?: (stamp: number, level: number) => unknown } | null;
 }

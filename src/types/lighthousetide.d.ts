@@ -1,5 +1,5 @@
 // The state of Lighthouse Point's tide module (src/world/lighthousetide.js), shared with its drawing passes. Type-only.
-export interface LighthouseTideState {
+export type LighthouseTideState = {
   hour: number;
   tide: number;
   day: { wash: number, tea: number, dusk: number, sleep: number };
@@ -20,4 +20,4 @@ export interface LighthouseTideState {
   otter?: number;
   rabbit?: number;
   fledge?: number;
-}
+};
