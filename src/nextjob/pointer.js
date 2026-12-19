@@ -7,7 +7,7 @@
 //   3. the next open place with anything left, today's place first, then the order places unlock in.
 // Ties go to today's place, then the unlock order. Nothing open: null, and the older lines show.
 // Jobs counted are the place recipes (state.jobs.done holds only those); a place's hand-built jobs and errands of the day are not.
-import { JOB_PLACES, STORY_DONE_STEP, jobsOn, storyDone } from '../jobs/jobflag.js';
+import { isJobPlace, STORY_DONE_STEP, jobsOn, storyDone } from '../jobs/jobflag.js';
 import { JOB_SET } from '../jobs/jobset.js';
 import { LINES } from '../jobs/jobwords.js';
 import { mochiOn, storyRow } from '../placestory/hook.js';
@@ -68,7 +68,7 @@ function placeNow(s, place) {
   const story = storyAt(s, place);
   // (a gating story holds the jobs; a story may also quiet one job that borrows its character, until it is done)
   const quiet = s.placeStories?.[place]?.done ? [] : storyRow(place)?.quiet ?? [];
-  const all = JOB_PLACES.includes(place) ? JOB_SET.filter((r) => r.place === place && r.source === 'recipe') : [];
+  const all = isJobPlace(place) ? JOB_SET.filter((r) => r.place === place && r.source === 'recipe') : [];
   const done = s.jobs?.done ?? {};
   const open = story?.gate ? [] : all.filter((r) => !done[r.id] && !quiet.includes(r.id) && (r.id !== 'woods-kitten' || growOn())).map((r) => r.id);
   return { place, story, open, done: all.filter((r) => done[r.id]).length };

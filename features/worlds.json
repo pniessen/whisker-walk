@@ -104,8 +104,8 @@
       ],
       "nameKey": null,
       "region": null,
-      "storyPlace": false,
-      "storyRecord": null,
+      "storyPlace": true,
+      "storyRecord": "dunes",
       "walksKey": "dunes"
     },
 
@@ -617,15 +617,15 @@
       "flag": null,
       "gate": null,
       "id": "terraces",
-      "jobs": null,
+      "jobs": "src/jobs/places/terraces.js",
       "map": null,
       "modules": [
         "src/world/terraces.js"
       ],
       "nameKey": null,
       "region": null,
-      "storyPlace": false,
-      "storyRecord": null,
+      "storyPlace": true,
+      "storyRecord": "terraces",
       "walksKey": "terraces"
     },
 

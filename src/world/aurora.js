@@ -74,7 +74,15 @@ export function build(/** @type {import('three').Scene} */ scene) {
       duskLight: { ...NIGHT_LIGHT },
       evening: true, // the walk's one switch for "no weather": the polar night is the place's own light
       strayCap: 0,
-      life: () => ({ update() {}, dispose() {} }),
+      life: (/** @type {import('./auroraslidelive.js').SlideCtx} */ ctx) => {
+        const slide = ST.c?.slide({ reducedMotion: ctx?.reducedMotion, audio: ctx?.audio }); // the slide ride (slice 2); the colony and the story are later slices
+        return {
+          update(/** @type {number} */ dt, /** @type {number} */ t, /** @type {import('./auroraslidelive.js').CatPos} */ catPos, /** @type {import('three').Camera} */ camera, /** @type {import('./auroraslidelive.js').SSession} */ session) { slide?.frame(dt, t, catPos, camera, session); },
+          promptAt: (/** @type {import('./auroraslidelive.js').CatPos} */ catPos) => slide?.promptAt(catPos) ?? null,
+          interact: () => slide?.interact() ?? null,
+          dispose() { slide?.dispose(); },
+        };
+      },
     };
   });
 }

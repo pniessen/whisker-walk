@@ -3,6 +3,10 @@
 import { describe, it, expect } from 'vitest';
 import * as P from '../src/world/rockcanyonplan.js';
 
+// built once: rebuilding every tree and rock for each cell of the flood timed out on CI (30 s)
+let cached;
+const colliders = () => (cached ??= P.canyonColliders());
+
 const B = P.ROCKCANYON_BOUNDS;
 const inside = (x, z) => x >= B.minX && x <= B.maxX && z >= B.minZ && z <= B.maxZ;
 const inRect = (r, x, z) => x >= r.minX && x <= r.maxX && z >= r.minZ && z <= r.maxZ;
@@ -10,7 +14,7 @@ const onStair = (x, z) => Math.abs(x - P.STAIR.x) <= P.STAIR.w / 2 && z <= Math.
 /** Free ground: the floor chain, the stair and the terrace, minus the solid circles (rocks, bushes, the cistern rim, the hall). */
 function walkable(x, z) {
   if (!inside(x, z) || !(P.onFloor(x, z) || onStair(x, z) || inRect(P.TERRACE, x, z))) return false;
-  return !P.canyonColliders().some((c) => Math.hypot(x - c.x, z - c.z) < c.r);
+  return !colliders().some((c) => Math.hypot(x - c.x, z - c.z) < c.r);
 }
 function flood() {
   const step = 0.25;
@@ -59,6 +63,6 @@ describe('Rock Canyon: the plan', () => {
     for (const e of P.ECHO_STONES) expect(reach(e.x, e.z)).toBe(true);
     expect(reach(19, -8)).toBe(true); // halfway up the stair
     expect(reach(P.TERRACE.minX + 1, P.TERRACE.minZ + 1)).toBe(true);
-    for (const f of P.FLOOR) expect(reach((f.minX + f.maxX) / 2, (f.minZ + f.maxZ) / 2) || P.canyonColliders().some((c) => Math.hypot((f.minX + f.maxX) / 2 - c.x, (f.minZ + f.maxZ) / 2 - c.z) < c.r)).toBe(true);
+    for (const f of P.FLOOR) expect(reach((f.minX + f.maxX) / 2, (f.minZ + f.maxZ) / 2) || colliders().some((c) => Math.hypot((f.minX + f.maxX) / 2 - c.x, (f.minZ + f.maxZ) / 2 - c.z) < c.r)).toBe(true);
   });
 });
