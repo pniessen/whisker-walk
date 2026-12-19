@@ -85,9 +85,8 @@ const KNOWN_GAPS = {
   },
   venice: { // (scripts/newworld.mjs writes this entry)
   },
-  bonebrook: { // (scripts/newworld.mjs writes this entry)
-    catalog: DEVSWITCH('bonebrook'), region: DEVSWITCH('bonebrook'), map: DEVSWITCH('bonebrook'), layout: DEVSWITCH('bonebrook'), land: DEVSWITCH('bonebrook'),
-    icon: DEVSWITCH('bonebrook'), jobplaces: DEVSWITCH('bonebrook'), jobloader: DEVSWITCH('bonebrook'), picture: DEVSWITCH('bonebrook'), thumb: DEVSWITCH('bonebrook'),
+  bonebrook: { // (its map step took the catalog row, region, map, layout, land, icon, picture and thumb out; its jobs are a later slice)
+    jobplaces: DEVSWITCH('bonebrook'), jobloader: DEVSWITCH('bonebrook'),
   },
   skyreach: {
     catalog: SKYREACH, region: SKYREACH, map: SKYREACH, layout: SKYREACH, land: SKYREACH, icon: SKYREACH, jobplaces: SKYREACH, jobloader: SKYREACH, picture: SKYREACH, thumb: SKYREACH,

@@ -130,4 +130,14 @@ export const BOARD_LANDMARKS = {
     k.bunting('bunting', [x - 2.2, y + 2.6, z + 0.2], [x + 2.2, y + 2.6, z + 0.2], 6, [0xe5484d, 0x2f6a52, 0xf2d24a]);
     k.ball(x + 2.6, y + 0.45, z + 2.4, 0.5, 0xffffff, 3, 7); k.ball(x + 2.6, y + 1.15, z + 2.4, 0.35, 0xffffff, 3, 7); k.cone(x + 2.6, y + 1.15, z + 2.75, 0.07, 0.3, 0xf2a03a, 4);
   },
+  bonebrook(k) { // Bonebrook Valley: a great ribcage arching over a path, a dig tent, a skull rock, a little brook
+    const { x, y, z } = k;
+    k.box(x, y + 0.04, z + 0.4, 1.6, 0.06, 6.4, 0xd8c9a0); // (the trail)
+    k.box(x, y + 1.6, z - 2.4, 0.3, 0.3, 4.6, 0xefe6cc); // (the spine)
+    for (let i = 0; i < 5; i++) for (const s of [-1, 1]) { const dz = -4 + i * 1.8; k.box(x + s * 0.9, y + 1.1, z + dz, 0.18, 1.2, 0.18, 0xefe6cc); k.box(x + s * 1.5, y + 0.4, z + dz, 0.18, 0.8, 0.18, 0xefe6cc); }
+    k.ball(x + 3.6, y + 0.6, z - 1.2, 1.1, 0xc9bfa6, 3, 7, 0.8); k.ball(x + 3.6, y + 0.5, z - 0.3, 0.6, 0xefe6cc, 3, 6, 0.8); // (the skull rock)
+    k.cone(x - 3.6, y + 0.1, z + 0.6, 1.6, 1.7, 0xc0392b, 4); k.box(x - 3.6, y + 0.02, z + 0.6, 2, 0.04, 2, 0x7a5a2b); // (the dig tent)
+    k.box(x - 1.6, y + 0.03, z + 2.8, 6, 0.04, 0.9, 0x7fc3cc); // (the brook)
+    k.tree(x - 4.8, z - 2.8, 0.8, 0x58b35a); k.ball(x + 4.2, y, z + 2.4, 0.6, 0x9aa69a, 3, 6, 0.7);
+  },
 };
