@@ -16,6 +16,7 @@ import { teaselOn } from '../teaselflag.js';
 import { roundupOn } from '../roundupflag.js';
 import { pocketOn } from '../pocketflag.js';
 import { savannaOn } from '../savannaflag.js';
+import { greatwallOn } from '../greatwallflag.js';
 import { lakefenOn } from '../lakefenflag.js';
 import { dunesOn } from '../dunesflag.js';
 import { hollowOn } from '../hollowflag.js';
@@ -254,8 +255,16 @@ const SAHAR_CARD = {
   lines: () => [SAHAR_CARD.preview, 'Follow the small paw prints in the sand.'],
   done: ['The jar is mended, and the caravan has gone on its way.'], // (nothing is saved, so this never shows; the line keeps the card's shape)
 };
+// Momo and the Cold Beacons' card, only with ?greatwall=1. Walk-scoped (nothing is saved), so it is the same card at every start: the first lines, never a word about what is still to come. FLAGGED: the name Momo (settled with a native speaker).
+/** @type {import('../types/placestory.js').StoryCardDef} */
+const MOMO_CARD = {
+  title: 'Momo and the Cold Beacons',
+  preview: 'Three beacons on a misty wall have gone cold, and the wall-keeper’s cat cannot climb all those stairs alone.',
+  lines: () => [MOMO_CARD.preview, 'Climb the towers, and see what answers.'],
+  done: ['The beacons burn, and Momo watches her wall glow.'], // (nothing is saved, so this never shows; the line keeps the card's shape)
+};
 /** @returns {Record<string, import('../types/placestory.js').StoryCardDef>} */
-export const cardsNow = () => (raftOn() || roundupOn() || teaselOn() || pocketOn() || savannaOn() || hollowOn() || lakefenOn() || dunesOn() || storyRow('terraces') ? { ...STORY_CARDS, ...(raftOn() ? { seaside: RAFT_CARD } : {}), ...(roundupOn() ? { farm: ROUNDUP_CARD } : {}), ...(teaselOn() ? { greenhouse: MOONFLOWER_CARD } : {}), ...(pocketOn() ? { snowville: POCKET_CARD } : {}), ...(savannaOn() ? { savanna: ZURI_CARD } : {}), ...(hollowOn() ? { hollow: BURDOCK_CARD } : {}), ...(lakefenOn() ? { lakefen: GLIM_CARD } : {}), ...(dunesOn() ? { dunes: SAHAR_CARD } : {}), ...(storyRow('terraces') ? { terraces: QUILLA_CARD } : {}) } : STORY_CARDS);
+export const cardsNow = () => (raftOn() || roundupOn() || teaselOn() || pocketOn() || savannaOn() || hollowOn() || lakefenOn() || dunesOn() || greatwallOn() || storyRow('terraces') ? { ...STORY_CARDS, ...(raftOn() ? { seaside: RAFT_CARD } : {}), ...(roundupOn() ? { farm: ROUNDUP_CARD } : {}), ...(teaselOn() ? { greenhouse: MOONFLOWER_CARD } : {}), ...(pocketOn() ? { snowville: POCKET_CARD } : {}), ...(savannaOn() ? { savanna: ZURI_CARD } : {}), ...(hollowOn() ? { hollow: BURDOCK_CARD } : {}), ...(lakefenOn() ? { lakefen: GLIM_CARD } : {}), ...(dunesOn() ? { dunes: SAHAR_CARD } : {}), ...(greatwallOn() ? { greatwall: MOMO_CARD } : {}), ...(storyRow('terraces') ? { terraces: QUILLA_CARD } : {}) } : STORY_CARDS);
 
 const say = (/** @type {import('../types/placestory.js').StoryText} */ t) => (typeof t === 'function' ? t() : t);
 
