@@ -17,6 +17,7 @@ import { roundupOn } from '../roundupflag.js';
 import { pocketOn } from '../pocketflag.js';
 import { savannaOn } from '../savannaflag.js';
 import { lakefenOn } from '../lakefenflag.js';
+import { hollowOn } from '../hollowflag.js';
 import { TERRITORIES, dueOn } from './longdry/rules.js';
 import { cardHint } from './park/help.js';
 import { POSTCARD_LINES } from './granite/postcard.js';
@@ -219,6 +220,14 @@ const ZURI_CARD = {
   preview: 'Something small and golden is hiding in the tall grass, and it is very good at keeping still.',
   lines: () => [ZURI_CARD.preview, 'Creep up softly, and you may make a friend.'],
 };
+// Burdock’s Long Sleep's card, only with ?hollow=1. Walk-scoped (nothing is saved), so it is the same card at every start: the first lines, never a word about what is still to come.
+/** @type {import('../types/placestory.js').StoryCardDef} */
+const BURDOCK_CARD = {
+  title: 'Burdock’s Long Sleep',
+  preview: 'A round little hedgehog stands under an apple tree. Her cart is empty, and she is humming.',
+  lines: () => [BURDOCK_CARD.preview, 'Hop beside a tree trunk, and see what falls.'],
+  done: ['Burdock has her apples and a full pantry, and she hums.'], // (the story is walk-scoped and never saved as done; the line keeps the card's shape)
+};
 // Glim's Light's card, only with ?lakefen=1. Walk-scoped (nothing is saved), so it is the same card at every start: the first lines, never a word about what is still to come.
 /** @type {import('../types/placestory.js').StoryCardDef} */
 const GLIM_CARD = {
@@ -228,7 +237,7 @@ const GLIM_CARD = {
   done: ['Every lantern along the boardwalk is lit, and Glim blinks her thanks.'], // (nothing is saved, so this slice never reaches it: the place has no usual card yet)
 };
 /** @returns {Record<string, import('../types/placestory.js').StoryCardDef>} */
-export const cardsNow = () => (raftOn() || roundupOn() || teaselOn() || pocketOn() || savannaOn() || lakefenOn() ? { ...STORY_CARDS, ...(raftOn() ? { seaside: RAFT_CARD } : {}), ...(roundupOn() ? { farm: ROUNDUP_CARD } : {}), ...(teaselOn() ? { greenhouse: MOONFLOWER_CARD } : {}), ...(pocketOn() ? { snowville: POCKET_CARD } : {}), ...(savannaOn() ? { savanna: ZURI_CARD } : {}), ...(lakefenOn() ? { lakefen: GLIM_CARD } : {}) } : STORY_CARDS);
+export const cardsNow = () => (raftOn() || roundupOn() || teaselOn() || pocketOn() || savannaOn() || hollowOn() || lakefenOn() ? { ...STORY_CARDS, ...(raftOn() ? { seaside: RAFT_CARD } : {}), ...(roundupOn() ? { farm: ROUNDUP_CARD } : {}), ...(teaselOn() ? { greenhouse: MOONFLOWER_CARD } : {}), ...(pocketOn() ? { snowville: POCKET_CARD } : {}), ...(savannaOn() ? { savanna: ZURI_CARD } : {}), ...(hollowOn() ? { hollow: BURDOCK_CARD } : {}), ...(lakefenOn() ? { lakefen: GLIM_CARD } : {}) } : STORY_CARDS);
 
 const say = (/** @type {import('../types/placestory.js').StoryText} */ t) => (typeof t === 'function' ? t() : t);
 

@@ -1,0 +1,165 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Harvest Hollow: the story (stages 1 and 2), from the cat's eye</title>
+<style>html,body{margin:0;overflow:hidden;background:#000}</style>
+<!-- Harvest Hollow slice 3 (Burdock's Long Sleep, stages 1 and 2). The built place with its life (as verify-hollow.html), and the REAL story started through src/placestory/hook.js and the story host, a scripted cat playing it:
+     Burdock looks up, a hop shakes the apples down, three to the cart and the bell, the acorn trail, four acorns to the shelf, the squirrel's nut, and the story card. Needs ?hollow=1 (the story is behind it).
+     Driven by tools/verify/hollow-story-shot.mjs: window.__shot(name) plays the script forward to the named moment (names in order), window.__stats(). Not the whole walk: no post effects, HUD or sound.
+     The walk's carry list is a small stand-in here (things lie where they are put and follow the cat's mouth). -->
+<script type="module">
+  import * as THREE from 'three';
+  import { setUpRenderer } from '/src/boot/rendersetup.js';
+  import { createSun, createFill } from '/src/render/rig.js';
+  import { buildCat } from '/src/cat/model.js';
+  import { loadHollowStages } from '/src/world/hollowstages.js';
+  import { build } from '/src/world/hollow.js';
+  import { applyDusk } from '/src/render/dusk.js';
+  import { startPlaceStory, loadPlaceStory } from '/src/placestory/hook.js';
+  import { createStoryCard } from '/src/ui/storycard.js';
+  import * as SP from '/src/placestory/hollow/spots.js';
+  import * as SR from '/src/placestory/hollow/rules.js';
+
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  document.body.append(renderer.domElement);
+  const env = setUpRenderer(renderer, true);
+  renderer.setPixelRatio(1);
+  await loadHollowStages();
+  const scene = new THREE.Scene();
+  const area = build(scene, {});
+  scene.environment = env;
+  scene.environmentIntensity = 0.45;
+  const sun = createSun();
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  Object.assign(sun.shadow.camera, { left: -45, right: 45, top: 45, bottom: -45, near: 1, far: 160 });
+  sun.position.setLength(60);
+  const fill = createFill(area.groundBounce);
+  scene.add(sun, fill);
+  const look = applyDusk({ scene, sun, fill, areaData: area });
+  scene.environmentIntensity = 0.45 * look.envScale;
+  const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.1, 300);
+  const cat = buildCat('tabby');
+  scene.add(cat);
+  const life = area.life({ reducedMotion: false, tier: { bare: false } });
+
+  // a small stand-in for the walk's carry list: things lie where they are put, and the held one follows the cat's mouth
+  const things = new Map();
+  const mouth = { held: null, grip: 0 };
+  const carry = {
+    mouth,
+    items: {
+      list: [],
+      addHidden(c) { const it = { ...c, story: false, onGround: false }; it.mesh.visible = false; scene.add(it.mesh); things.set(c.id, it); this.list.push(it); return it; },
+      placeAt(id, x, z) { const it = things.get(id); it.mesh.position.set(x, 0, z); it.mesh.visible = true; it.onGround = true; },
+      showAt() {}, hold() {},
+      take(id) { const it = things.get(id); if (!it) return; it.mesh.removeFromParent(); things.delete(id); this.list.splice(this.list.indexOf(it), 1); },
+    },
+  };
+
+  // the real story, through the register and the host
+  const state = { placeStories: {}, walks: { hollow: 0 } };
+  const toasts = [];
+  const walk = {
+    scene, areaData: area, ground: { y: () => 0 }, reducedMotion: false, seed: 11, camera,
+    progression: { state, savePlaceStory: () => false },
+    hud: { toast: (text, pts, opts) => { toasts.push(text); opts?.onShown?.(); }, setToastHold() {} },
+    log: { awardOnce: () => 0 }, audio: {},
+  };
+  const session = { cat, carry, story: null, fx: { burst() {} }, pounceTime: 0, areaLife: life };
+  await loadPlaceStory('hollow', false);
+  startPlaceStory(session, { sessionStore: { isCurrent: () => true }, areaId: 'hollow', note: (where, err) => console.error(where, err), walk });
+  const story = session.story;
+  if (!story) throw new Error('no story: is ?hollow=1 in the address?');
+  const { running } = await import('/src/placestory/hollow/index.js');
+
+  // The camera is the walk's follow view (behind and a little above the cat), or fixed for one picture: set by hand so no trunk stands in the way of a picture.
+  let clock = 0, heading = 0, fixed = null;
+  const place = () => {
+    const c = cat.position;
+    if (fixed) { camera.position.set(fixed.at[0], fixed.at[1], fixed.at[2]); camera.lookAt(fixed.look[0], fixed.look[1], fixed.look[2]); return; }
+    const sx = Math.sin(heading), cz = Math.cos(heading);
+    camera.position.set(c.x - sx * 4.6 + cz * 1.2, c.y + 2.3, c.z - cz * 4.6 - sx * 1.2);
+    camera.lookAt(c.x + sx * 3, c.y + 0.8, c.z + cz * 3);
+  };
+  const frame = (dt) => {
+    for (const [id, it] of things) {
+      if (mouth.held?.id === id) it.mesh.position.set(cat.position.x + Math.sin(heading) * 0.55, 0.3, cat.position.z + Math.cos(heading) * 0.55);
+    }
+    place();
+    life.update(dt, clock, cat.position, camera);
+    story.update(dt, (clock += dt), cat.position);
+  };
+  const wait = (secs, until = () => false) => { for (let i = 0; i < secs * 30 && !until(); i++) frame(1 / 30); };
+  const toward = (p) => { heading = Math.atan2(p.x - cat.position.x, p.z - cat.position.z); cat.rotation.y = heading + Math.PI; }; // (the cat model faces -z at yaw 0)
+  const put = (p) => { cat.position.set(p.x, 0, p.z); };
+  /** a hop: the pounce's own 0.3 s, a little arc, the paws down where she is */
+  const hop = () => { session.pounceTime = 0.3; for (let i = 0; i < 9; i++) { cat.position.y = Math.sin((i / 9) * Math.PI) * 0.35; frame(1 / 30); } cat.position.y = 0; session.pounceTime = 0; frame(1 / 30); };
+  const press = () => { story.offer({ cat: { position: cat.position }, prompt: null }, () => {}); story.interact(); };
+  const full = (id) => `story-hollow-${id}`;
+  const carryTo = (id, to) => {
+    const it = [...things.keys()].find((k) => k === full(id));
+    if (!it) return;
+    const at = things.get(it).mesh.position;
+    put(at); toward(to); mouth.held = { id: it }; wait(0.3);
+    put({ x: to.x, z: to.z + 1.3 }); toward(to); wait(0.3);
+    press(); mouth.held = null; wait(0.3);
+  };
+  const catAt = (p, face, secs = 0.6) => { put(p); toward(face); wait(secs); };
+  const cartIn = () => { for (let i = 0; i < 3; i++) carryTo(`apple${i}`, SP.CART); };
+
+  const SHOTS = {
+    'burdock-looks-up': () => { // the arrival at the orchard: Burdock under the apple tree, the empty cart, her picture over her head
+      catAt({ x: -4.6, z: 1.6 }, SP.APPLE_TREE, 1.5);
+      fixed = { at: [-4.8, 1.6, 2.6], look: [-8.8, 1.0, -3.0] };
+      wait(0.5);
+    },
+    'apples-falling': () => { // a hop beside the trunk, and the apples tumble down
+      fixed = null;
+      catAt({ x: -10.4, z: -1.3 }, SP.APPLE_TREE, 0.5);
+      hop();
+      fixed = { at: [-10.2, 1.9, 2.4], look: [-11.6, 1.2, -2.4] };
+      wait(0.5);
+    },
+    'apples-in-the-grass': () => { // they lie in the grass round the trunk, there to be picked up
+      wait(1.6);
+    },
+    'cart-and-bell': () => { // three apples in the cart; the first red leaf lands, and the cart has a bell
+      fixed = null;
+      cartIn();
+      wait(SR.LEAF_S + 0.4, () => running.now.state.bell);
+      fixed = { at: [-6.6, 1.6, 0.9], look: [-9.4, 0.9, -2.2] };
+      toward(SP.CART);
+      wait(0.5);
+    },
+    'acorn-trail': () => { // the pantry opens: a trail of acorns up the path and under the big oak (no arrows)
+      fixed = null;
+      wait(SR.BELL_S + 0.6, () => running.now.beat === SR.BEAT.PANTRY);
+      catAt({ x: 0, z: -7 }, { x: 0, z: -20 }, 0.5);
+      fixed = { at: [1.2, 1.7, -8.8], look: [-1.4, 0.2, -18.5] };
+      wait(0.3);
+    },
+    'pantry-filled': () => { // four acorns carried to the shelf, one at a time; the squirrel watches
+      fixed = null;
+      for (let i = 0; i < 4; i++) carryTo(`acorn${i}`, SP.SHELF);
+      catAt({ x: SP.SHELF.x + 0.4, z: SP.SHELF.z + 2.1 }, SP.SHELF, 0.3);
+      fixed = { at: [6.9, 1.7, -16.9], look: [SP.SHELF.x - 0.3, 0.9, SP.SHELF.z - 0.3] };
+      wait(0.3);
+    },
+    'squirrels-nut': () => { // the squirrel runs down from the orchard and leaves a nut on the shelf
+      wait(SR.WATCH_S + SR.RUN_S + SR.LEAVE_S * 0.75, () => running.now.state.nut);
+      wait(0.9);
+    },
+  };
+  window.__spots = [...Object.keys(SHOTS), 'card'];
+  window.__shot = (name) => {
+    if (name === 'card') {
+      const card = createStoryCard({ place: 'hollow', progression: { state }, touch: innerWidth < 600 });
+      card.open();
+      document.title = 'card';
+    } else SHOTS[name]();
+    renderer.render(scene, camera);
+    return name;
+  };
+  window.__stats = () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, beat: running.now.beat, toasts: toasts.length, state: running.now.state.carted + '/' + running.now.state.shelved });
+  window.__ready = true;
+</script>
