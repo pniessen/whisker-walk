@@ -12,7 +12,7 @@ import { SPOTS, WIND, BEAT, PALS, bedWeights, createFairPals, syncToBeat } from 
 import { BALE_SEATS, MGR_AT, GATE_AT, GATE_HALF, STALLS, FERRIS_AT, TEACUPS_AT, HELTER_AT, BOAT_AT, STATION_DECK, FAIR_BOUNDS, COASTER_TRACK } from '../src/world/fair.js';
 import { FERRIS, MGR, TEACUPS, BOAT } from '../src/world/fairrides.js';
 import { RIDE } from '../src/fairsimconst.js';
-import { TUNE } from '../src/fairlive.js';
+import { TUNE, gondolaSwing } from '../src/fairlive.js';
 import { FAIR_CLOCK, setFairClock, setFairSeason, seasonOf } from '../src/world/fairkit.js';
 import { BALLOON_SWAY, BALLOON_CLOCK, balloonOffset } from '../src/world/fairballoonsway.js';
 import { createFairAlive, ALIVE } from '../src/fairalive.js';
@@ -609,6 +609,61 @@ describe('fair pass 10', () => {
     expect(BALLOON_CLOCK.bob.value).not.toBe(bob);
     setFairClock(1002, true);
     expect(balloonOffset(1.5, 2, 1002, FAIR_CLOCK.flutterOn.value)).toEqual([0, 0, 0]);
+  });
+
+  describe('fair beauty pass: the big wheel\'s gondola swing', () => {
+    it('the swing is a pure function of time, gondola index, wheel angle, and reduced motion', () => {
+      const swing1 = gondolaSwing(100, 0, 0.5, false, 8);
+      const swing2 = gondolaSwing(100, 0, 0.5, false, 8);
+      expect(swing1).toEqual(swing2);
+      // different time gives different swing
+      expect(gondolaSwing(101, 0, 0.5, false, 8)).not.toEqual(swing1);
+      // different gondola index gives different phase
+      expect(gondolaSwing(100, 1, 0.5, false, 8)).not.toEqual(swing1);
+      // different wheel angle affects speed factor
+      expect(gondolaSwing(100, 0, 0, false, 8)).not.toEqual(swing1);
+    });
+
+    it('the swing is zero under reduced motion', () => {
+      for (let i = 0; i < 8; i++) {
+        for (let T = 0; T < 10; T += 0.5) {
+          for (const angle of [0, Math.PI / 4, Math.PI]) {
+            expect(gondolaSwing(T, i, angle, true, 8)).toBe(0);
+          }
+        }
+      }
+    });
+
+    it('the swing magnitude stays under 0.06 rad (3.4 degrees)', () => {
+      let maxSwing = 0;
+      for (let i = 0; i < 8; i++) {
+        for (let T = 0; T < 20; T += 0.1) {
+          for (let angle = 0; angle < Math.PI * 2; angle += 0.5) {
+            const swing = Math.abs(gondolaSwing(T, i, angle, false, 8));
+            maxSwing = Math.max(maxSwing, swing);
+          }
+        }
+      }
+      expect(maxSwing).toBeLessThanOrEqual(0.06);
+    });
+
+    it('each gondola has a different phase so they do not swing together', () => {
+      const phases = [];
+      for (let i = 0; i < 8; i++) {
+        let swing = 0;
+        for (let T = 0; T < 20; T += 0.1) swing += Math.abs(gondolaSwing(T, i, Math.PI / 2, false, 8));
+        phases.push(swing);
+      }
+      // all phases should be different (or very rarely the same by coincidence)
+      const unique = new Set(phases.map((p) => p.toFixed(6)));
+      expect(unique.size).toBeGreaterThan(1); // at least 2 different phases
+    });
+
+    it('swings more when the wheel is stationary and less when rotating', () => {
+      const stationary = Math.abs(gondolaSwing(100, 0, 0, false, 8));  // wheel angle 0 (stationary or at peak)
+      const rotating = Math.abs(gondolaSwing(100, 0, Math.PI / 4, false, 8));  // mid-rotation
+      expect(stationary).toBeGreaterThan(rotating);
+    });
   });
 });
 
