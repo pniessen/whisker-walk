@@ -74,8 +74,8 @@ const KNOWN_GAPS = {
     catalog: MAPSTEP('granite'), region: MAPSTEP('granite'), map: MAPSTEP('granite'), layout: MAPSTEP('granite'), land: MAPSTEP('granite'), icon: MAPSTEP('granite'),
   },
   greatwall: { // (scripts/newworld.mjs writes this entry)
-    catalog: DEVSWITCH('greatwall'), region: DEVSWITCH('greatwall'), map: DEVSWITCH('greatwall'), layout: DEVSWITCH('greatwall'), land: DEVSWITCH('greatwall'), icon: DEVSWITCH('greatwall'),
-    jobplaces: DEVSWITCH('greatwall'), jobloader: DEVSWITCH('greatwall'), picture: DEVSWITCH('greatwall'), thumb: DEVSWITCH('greatwall'),
+    catalog: MAPSTEP('greatwall'), region: MAPSTEP('greatwall'), map: MAPSTEP('greatwall'), layout: MAPSTEP('greatwall'), land: MAPSTEP('greatwall'), icon: MAPSTEP('greatwall'),
+    jobplaces: DEVSWITCH('greatwall'), jobloader: DEVSWITCH('greatwall'),
   },
   aurora: { // (scripts/newworld.mjs writes this entry)
     catalog: DEVSWITCH('aurora'), walks: DEVSWITCH('aurora'), region: DEVSWITCH('aurora'), map: DEVSWITCH('aurora'), layout: DEVSWITCH('aurora'), land: DEVSWITCH('aurora'),

@@ -8,6 +8,57 @@ Players: two children.
 Same anti-goals as #291: no real money, no random paid draws, no timers, nothing lost for a missed day, nothing that
 sets the siblings against each other. The old shop keeps its prices.
 
+## Status review (2026-12-19, audit; the design text below is unchanged)
+
+Room 1 (the Playroom) and the landing are built; rooms 2 and 3 are not. Everything is behind the flag.
+
+**Flag state.** `UPSTAIRS_DEFAULT_ON = false` (`src/upstairsflag.js:6`), `?upstairs=1` / `=0` read at call time
+(`src/upstairsflag.js:9-17`), as section 7 asked. `features/editions.json:76` (`den-upstairs`): "flag" on web, ios,
+android, board and family, "missing" on swift. Off, the painted door stays painted (`buildUpDoor` returns null,
+`src/world/denupdoor.js:21`) and no room or piece is sold (`denForSale`, `src/den.js:74-75`). A save that owns the room
+keeps it while the flag is off (`src/denrecord.js:3-4`).
+
+**Section by section**
+
+| Section | State | Where, or what differs |
+|---|---|---|
+| 1 Where things stand | context only | The den's `DEN_OWNED_MAX` is no longer 32 (see section 5). |
+| 2 The door and the landing | built | Door sign and glow `src/world/denupdoor.js:20-32`, walk-on with a hop plan `:36-48`. Landing with a runner, a window, three doors with signs and paw-jars, a way down: `src/world/upstairs.js:62-177`. Lazy areas registered `src/world/areas.js:46-48`. |
+| 2 Room 1 | built | The Playroom, six spots `PLAYROOM_SPOTS` (`src/denrooms.js:38-45`), six pieces (`:25-32`), bought at its door through a confirm card (`src/world/upstairs.js:81-98`). The Playroom: `src/world/playroom.js`. |
+| 2 Rooms 2 and 3 | not built | Only a name (`src/upstairswords.js:18-19`) and a price (`src/denrooms.js:16`) on a shut door; no ids, no art. Waits on decision 4 (ask the children first). |
+| 2 Things to place | built differently | The den shop swaps its spots by where she stands (`src/ui/denroomshop.js:15-18`) instead of gaining them. The cart's pieces may stand in a room spot as designed (`src/den.js:64`). |
+| 2 Nap cats | built (room 1 only) | Two nap spots `src/world/playroom.js:31`, cats chosen by a fixed rule from the walk count, nothing saved (`:42-48`). |
+| 2 Filled-room news and framed picture | not built | No code for either. |
+| 3 Prices | built (room 1, door prices) | See the price table below. |
+| 4 One rule each; no new shop | built, except the home-screen line | Rooms are bought at their own door; pieces use the den shop. `src/ui/nextthing.js` has no Upstairs rule, so the "door can open now" line is **not built**. |
+| 5 Save | built differently | Rooms and pieces are den items, spots are keys of `den.placed`, no new top-level key, as designed (`src/denrecord.js`, `src/den.js:47-48`). Differences: spots are `PLAYROOM_SPOTS` (not `DENROOM_SPOTS`) and only `p1-a` to `p1-f` exist; the cap is 128, not 64 (`src/denrecord.js:18`, raised again for the den style packs); `SAVE_FORMAT` is now 18 (`src/saveformat.js:10`), the bump for this was format 7 (`docs/save-format.md:77`). The merge refund is not a copy of `wishRefund`: rooms and pieces go through the general `PAID` list (`src/catmerge.js:80-103`). |
+| 6 Cost | built differently | Not one scene: the landing and the Playroom are two lazy places. Budget rows live in `test/upstairs.test.js:350-361`: landing 66 merged meshes / 40 casters / 2,700 triangles; Playroom empty 23 / 20 / 1,350; Playroom with six pieces 60 / 57 / 5,500. The design's single "all rooms, 110 / 65 / 30,000" row does not exist. The landing is heavier than the design's "about 10 draws". |
+| 7 First slice | built, and past it | Slice items 1 to 6 are done, but with all six Playroom pieces (the slice said three) and nap cats (the slice said not yet). Tests: `test/upstairs.test.js`, `test/upstairs.walk.test.js`. |
+| 8 Weaknesses | n/a | |
+| 9 Decisions | see the last list below | |
+
+**Price ladder, the spec against the code** (differences only)
+
+| Item | Spec (section 3) | Code | Note |
+|---|---|---|---|
+| Room 1 price | 800 | 800 (`src/denrooms.js:16`) | same |
+| Rooms 2 and 3 | 1,600 and 2,400 | 1,600 and 2,400, shown on the door only | same, but no rooms to buy |
+| Room 1 pieces | 80 to 160, 720 in all | 80 / 100 / 120 / 120 / 140 / 160 = 720 | same total, per-piece split chosen in code |
+| Rooms 2 and 3 pieces | 900 and 1,080 | none | not built |
+| "All of it" | 7,500 | only room 1 (800 + 720) is buyable | rest not built |
+
+So no price differs. The only gap is what is missing.
+
+**Owner decisions at section 9 that the code has already answered**
+1. Save change: answered (a). In the existing `den` record, no new key (`src/denrecord.js:3-4`, `docs/save-format.md:77`). The cap went to 64, then 128.
+2. Price ladder: answered (a), 800 / 1,600 / 2,400 (`src/denrooms.js:9,16`).
+3. Which room first: answered (a), the Playroom first (`src/denrooms.js:14`, `src/upstairswords.js:17`).
+4. Ask the children first: **still open**. Rooms 2 and 3 are waiting on it (`src/denrooms.js:9-10`).
+
+**What is left:** rooms 2 and 3 with their pieces, spots and nap cats; the "finished room" news and framed picture; the
+home-screen "door can open now" line; the combined budget row; and turning the flag on by default, which is the
+owner's call after the children have walked up once (section 7, "Done when").
+
 ## 1. Where things stand
 
 - **Income.** A ten-minute walk with its goals and a job is about 300 to 500 paws; a child who walks most days earns
