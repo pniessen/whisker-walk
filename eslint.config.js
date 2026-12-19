@@ -49,6 +49,15 @@ export default [
       'no-restricted-syntax': sinkBans(),
     },
   },
+  // Line-length ratchet: the file-size ratchet counts lines, so without this code gets packed onto one line.
+  // Today's long lines are counted per file in scripts/linelength-baseline.json (ESLint bulk suppressions): a file
+  // with more of them than recorded fails `npm run lint`; `npm run linelength:lower` lowers the counts, never raises.
+  // The private family submodule is left out: CI does not check it out, so its lines cannot be recorded here.
+  {
+    files: ['src/**/*.js'],
+    ignores: ['src/family/private/**'],
+    rules: { 'max-len': ['error', { code: 200 }] },
+  },
   // The reviewed exceptions. Each names the one ban it lifts and why; everything else still applies.
   {
     files: ['src/ui/homecolony.js'],

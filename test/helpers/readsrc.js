@@ -73,7 +73,7 @@ export function readSource(relPath) {
 
 // init() in main.js is wired in these modules too (src/boot/): each is a block lifted out unchanged, called from init() where it stood.
 // A pin on main.js reads the wiring as it was, so the text of the lifted blocks follows main.js (same assertions, same strength).
-export const INIT_PARTS = ['sound', 'controls', 'systems', 'lifecycle', 'guidance'].map((n) => `src/boot/${n}.js`);
+export const INIT_PARTS = ['sound', 'controls', 'systems', 'lifecycle', 'guidance', 'device'].map((n) => `src/boot/${n}.js`);
 function withInitParts(text) {
   return text + INIT_PARTS.map((f) => '\n' + neutralise(readFileSync(new URL(f, ROOT), 'utf8'))).join('');
 }

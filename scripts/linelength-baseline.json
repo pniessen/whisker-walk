@@ -1,0 +1,5372 @@
+{
+  "src/audiovoices.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/board/boot.js": {
+    "max-len": {
+      "count": 9
+    }
+  },
+  "src/board/pick.js": {
+    "max-len": {
+      "count": 2
+    }
+  },
+  "src/board/piecelab.js": {
+    "max-len": {
+      "count": 3
+    }
+  },
+  "src/board/route.js": {
+    "max-len": {
+      "count": 2
+    }
+  },
+  "src/board/save.js": {
+    "max-len": {
+      "count": 7
+    }
+  },
+  "src/board/spotfingers.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/board/touchplay.js": {
+    "max-len": {
+      "count": 4
+    }
+  },
+  "src/board/tray.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/boot/backwiring.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/boot/controls.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/boot/devicelogs.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/boot/sound.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/boot/tvwiring.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/boot/walkframe.js": {
+    "max-len": {
+      "count": 3
+    }
+  },
+  "src/camzoom.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/cart.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/cat/animator.js": {
+    "max-len": {
+      "count": 11
+    }
+  },
+  "src/cat/backitems.js": {
+    "max-len": {
+      "count": 4
+    }
+  },
+  "src/cat/cape.js": {
+    "max-len": {
+      "count": 4
+    }
+  },
+  "src/cat/cathead.js": {
+    "max-len": {
+      "count": 2
+    }
+  },
+  "src/cat/catlegs.js": {
+    "max-len": {
+      "count": 3
+    }
+  },
+  "src/cat/catlife.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/cat/catmarks.js": {
+    "max-len": {
+      "count": 4
+    }
+  },
+  "src/cat/catwear.js": {
+    "max-len": {
+      "count": 3
+    }
+  },
+  "src/cat/catwearbits.js": {
+    "max-len": {
+      "count": 3
+    }
+  },
+  "src/cat/coat.js": {
+    "max-len": {
+      "count": 2
+    }
+  },
+  "src/cat/drape.js": {
+    "max-len": {
+      "count": 2
+    }
+  },
+  "src/cat/face.js": {
+    "max-len": {
+      "count": 2
+    }
+  },
+  "src/cat/foundbody.js": {
+    "max-len": {
+      "count": 6
+    }
+  },
+  "src/cat/foundface.js": {
+    "max-len": {
+      "count": 2
+    }
+  },
+  "src/cat/foundneck.js": {
+    "max-len": {
+      "count": 10
+    }
+  },
+  "src/cat/gait.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/cat/hats.js": {
+    "max-len": {
+      "count": 24
+    }
+  },
+  "src/cat/headaim.js": {
+    "max-len": {
+      "count": 2
+    }
+  },
+  "src/cat/headbox.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/cat/headlife.js": {
+    "max-len": {
+      "count": 2
+    }
+  },
+  "src/cat/hen.js": {
+    "max-len": {
+      "count": 4
+    }
+  },
+  "src/cat/henfight.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/cat/jumppose.js": {
+    "max-len": {
+      "count": 2
+    }
+  },
+  "src/cat/limbs.js": {
+    "max-len": {
+      "count": 8
+    }
+  },
+  "src/cat/model.js": {
+    "max-len": {
+      "count": 13
+    }
+  },
+  "src/cat/napease.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/cat/neck.js": {
+    "max-len": {
+      "count": 2
+    }
+  },
+  "src/cat/posestates.js": {
+    "max-len": {
+      "count": 2
+    }
+  },
+  "src/cat/redress.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/cat/rimlight.js": {
+    "max-len": {
+      "count": 2
+    }
+  },
+  "src/cat/ruff.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/cat/scarmark.js": {
+    "max-len": {
+      "count": 3
+    }
+  },
+  "src/cat/scarmesh.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/cat/stalkcreep.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/cat/stretchease.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/cat/stride.js": {
+    "max-len": {
+      "count": 2
+    }
+  },
+  "src/cat/suitkit.js": {
+    "max-len": {
+      "count": 7
+    }
+  },
+  "src/cat/taillife.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/cat/torso.js": {
+    "max-len": {
+      "count": 9
+    }
+  },
+  "src/cat/tufts.js": {
+    "max-len": {
+      "count": 14
+    }
+  },
+  "src/cat/turn.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/cat/waterlook.js": {
+    "max-len": {
+      "count": 2
+    }
+  },
+  "src/cat/whiskerlife.js": {
+    "max-len": {
+      "count": 2
+    }
+  },
+  "src/catmerge.js": {
+    "max-len": {
+      "count": 6
+    }
+  },
+  "src/catstats/card.js": {
+    "max-len": {
+      "count": 3
+    }
+  },
+  "src/catstats/growcard.js": {
+    "max-len": {
+      "count": 2
+    }
+  },
+  "src/catstats/held.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/catstats/live.js": {
+    "max-len": {
+      "count": 3
+    }
+  },
+  "src/clancats.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/clanwords.js": {
+    "max-len": {
+      "count": 4
+    }
+  },
+  "src/climbarc.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/colony.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/coop/cards.js": {
+    "max-len": {
+      "count": 5
+    }
+  },
+  "src/coop/cattwo.js": {
+    "max-len": {
+      "count": 3
+    }
+  },
+  "src/coop/fightmate.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/coop/fights.js": {
+    "max-len": {
+      "count": 4
+    }
+  },
+  "src/coop/finds.js": {
+    "max-len": {
+      "count": 7
+    }
+  },
+  "src/coop/framing.js": {
+    "max-len": {
+      "count": 2
+    }
+  },
+  "src/coop/hud.js": {
+    "max-len": {
+      "count": 6
+    }
+  },
+  "src/coop/index.js": {
+    "max-len": {
+      "count": 9
+    }
+  },
+  "src/coop/lines.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/coop/markers.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/coop/moves.js": {
+    "max-len": {
+      "count": 8
+    }
+  },
+  "src/coop/padhub.js": {
+    "max-len": {
+      "count": 4
+    }
+  },
+  "src/coop/padsplit.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/coop/rides.js": {
+    "max-len": {
+      "count": 3
+    }
+  },
+  "src/coop/rules.js": {
+    "max-len": {
+      "count": 2
+    }
+  },
+  "src/coop/run.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/coop/seatmoon.js": {
+    "max-len": {
+      "count": 2
+    }
+  },
+  "src/coop/seatpillion.js": {
+    "max-len": {
+      "count": 4
+    }
+  },
+  "src/coop/seatreef.js": {
+    "max-len": {
+      "count": 2
+    }
+  },
+  "src/coop/seats.js": {
+    "max-len": {
+      "count": 2
+    }
+  },
+  "src/coop/second.js": {
+    "max-len": {
+      "count": 2
+    }
+  },
+  "src/coop/sharedcam.js": {
+    "max-len": {
+      "count": 3
+    }
+  },
+  "src/coop/splitcentre.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/coop/splithud.js": {
+    "max-len": {
+      "count": 9
+    }
+  },
+  "src/coop/splitrule.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/coop/splitsys.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/coop/splitview.js": {
+    "max-len": {
+      "count": 9
+    }
+  },
+  "src/coop/together.js": {
+    "max-len": {
+      "count": 2
+    }
+  },
+  "src/coopseam.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/crystalflag.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/crystalpages.js": {
+    "max-len": {
+      "count": 3
+    }
+  },
+  "src/cuebeat.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/cuegoallive.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/cueladder.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/cuemarks.js": {
+    "max-len": {
+      "count": 3
+    }
+  },
+  "src/cues.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/denwishes.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/denwishrules.js": {
+    "max-len": {
+      "count": 4
+    }
+  },
+  "src/errands/cueerrands.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/errands/errandprops.js": {
+    "max-len": {
+      "count": 2
+    }
+  },
+  "src/errands/index.js": {
+    "max-len": {
+      "count": 3
+    }
+  },
+  "src/errands/lendpaw.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/errands/markerrand.js": {
+    "max-len": {
+      "count": 3
+    }
+  },
+  "src/errands/race.js": {
+    "max-len": {
+      "count": 2
+    }
+  },
+  "src/errands/sniff.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/errands/spots.js": {
+    "max-len": {
+      "count": 25
+    }
+  },
+  "src/errands/stalk.js": {
+    "max-len": {
+      "count": 2
+    }
+  },
+  "src/fairalive.js": {
+    "max-len": {
+      "count": 10
+    }
+  },
+  "src/fairfest.js": {
+    "max-len": {
+      "count": 22
+    }
+  },
+  "src/fairleap.js": {
+    "max-len": {
+      "count": 2
+    }
+  },
+  "src/fairlive.js": {
+    "max-len": {
+      "count": 3
+    }
+  },
+  "src/fairlivesound.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/fairpals.js": {
+    "max-len": {
+      "count": 5
+    }
+  },
+  "src/fairsimjump.js": {
+    "max-len": {
+      "count": 2
+    }
+  },
+  "src/fairsimrides.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/fairvisitorchild.js": {
+    "max-len": {
+      "count": 3
+    }
+  },
+  "src/fairvista.js": {
+    "max-len": {
+      "count": 6
+    }
+  },
+  "src/fairvoice.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/fairwx.js": {
+    "max-len": {
+      "count": 11
+    }
+  },
+  "src/farmanimals.js": {
+    "max-len": {
+      "count": 2
+    }
+  },
+  "src/farmcows.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/farmgoats.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/farmmodels.js": {
+    "max-len": {
+      "count": 31
+    }
+  },
+  "src/farmsimcore.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/fight.js": {
+    "max-len": {
+      "count": 2
+    }
+  },
+  "src/fightcam.js": {
+    "max-len": {
+      "count": 6
+    }
+  },
+  "src/fightmoves.js": {
+    "max-len": {
+      "count": 4
+    }
+  },
+  "src/foundwear/body.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/foundwear/head.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/foundwear/holidayapi.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/foundwear/journal.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/foundwear/play.js": {
+    "max-len": {
+      "count": 3
+    }
+  },
+  "src/foundwear/rules.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/foundwear/spots/index.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/foundwear/spots/treehouse.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/game/adaptquality.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/game/avatar.js": {
+    "max-len": {
+      "count": 9
+    }
+  },
+  "src/game/awayfight.js": {
+    "max-len": {
+      "count": 3
+    }
+  },
+  "src/game/catsync.js": {
+    "max-len": {
+      "count": 2
+    }
+  },
+  "src/game/clanfight.js": {
+    "max-len": {
+      "count": 6
+    }
+  },
+  "src/game/clanfightstage.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/game/cloudpayload.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/game/cloudsync.js": {
+    "max-len": {
+      "count": 3
+    }
+  },
+  "src/game/colonyactions.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/game/colonypick.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/game/colonypush.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/game/composer.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/game/crossing.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/game/crossingroom.js": {
+    "max-len": {
+      "count": 2
+    }
+  },
+  "src/game/denlive.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/game/fairplay.js": {
+    "max-len": {
+      "count": 3
+    }
+  },
+  "src/game/farmplay.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/game/findcard.js": {
+    "max-len": {
+      "count": 2
+    }
+  },
+  "src/game/greetcue.js": {
+    "max-len": {
+      "count": 3
+    }
+  },
+  "src/game/guidecues.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/game/guideview.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/game/guidewalk.js": {
+    "max-len": {
+      "count": 5
+    }
+  },
+  "src/game/guidewalkcamp.js": {
+    "max-len": {
+      "count": 2
+    }
+  },
+  "src/game/guidewalkfirst.js": {
+    "max-len": {
+      "count": 2
+    }
+  },
+  "src/game/guidewalkkit.js": {
+    "max-len": {
+      "count": 4
+    }
+  },
+  "src/game/homecue.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/game/interactactions.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/game/interactcarry.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/game/interactions.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/game/interactprompts.js": {
+    "max-len": {
+      "count": 2
+    }
+  },
+  "src/game/interactsenses.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/game/jumpclock.js": {
+    "max-len": {
+      "count": 2
+    }
+  },
+  "src/game/leap.js": {
+    "max-len": {
+      "count": 3
+    }
+  },
+  "src/game/lobby.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/game/marketplay.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/game/netevents.js": {
+    "max-len": {
+      "count": 2
+    }
+  },
+  "src/game/photo.js": {
+    "max-len": {
+      "count": 2
+    }
+  },
+  "src/game/rideleap.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/game/rooms.js": {
+    "max-len": {
+      "count": 2
+    }
+  },
+  "src/game/roomstart.js": {
+    "max-len": {
+      "count": 2
+    }
+  },
+  "src/game/stepnear.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/game/straycare.js": {
+    "max-len": {
+      "count": 3
+    }
+  },
+  "src/game/tips.js": {
+    "max-len": {
+      "count": 8
+    }
+  },
+  "src/game/together.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/game/trialhook.js": {
+    "max-len": {
+      "count": 2
+    }
+  },
+  "src/game/walk.js": {
+    "max-len": {
+      "count": 15
+    }
+  },
+  "src/game/walkareas.js": {
+    "max-len": {
+      "count": 3
+    }
+  },
+  "src/game/walkbuild.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/game/walkcards.js": {
+    "max-len": {
+      "count": 5
+    }
+  },
+  "src/game/walkcast.js": {
+    "max-len": {
+      "count": 5
+    }
+  },
+  "src/game/walkchat.js": {
+    "max-len": {
+      "count": 2
+    }
+  },
+  "src/game/walkcritters.js": {
+    "max-len": {
+      "count": 2
+    }
+  },
+  "src/game/walkdencats.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/game/walkdress.js": {
+    "max-len": {
+      "count": 6
+    }
+  },
+  "src/game/walkencounters.js": {
+    "max-len": {
+      "count": 3
+    }
+  },
+  "src/game/walkend.js": {
+    "max-len": {
+      "count": 2
+    }
+  },
+  "src/game/walkghosts.js": {
+    "max-len": {
+      "count": 2
+    }
+  },
+  "src/game/walkjobs.js": {
+    "max-len": {
+      "count": 5
+    }
+  },
+  "src/game/walkkeys.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/game/walklook.js": {
+    "max-len": {
+      "count": 3
+    }
+  },
+  "src/game/walkprops.js": {
+    "max-len": {
+      "count": 3
+    }
+  },
+  "src/game/walkresume.js": {
+    "max-len": {
+      "count": 7
+    }
+  },
+  "src/game/walkrival.js": {
+    "max-len": {
+      "count": 5
+    }
+  },
+  "src/game/walkself.js": {
+    "max-len": {
+      "count": 2
+    }
+  },
+  "src/game/walksession.js": {
+    "max-len": {
+      "count": 2
+    }
+  },
+  "src/game/walkstart.js": {
+    "max-len": {
+      "count": 4
+    }
+  },
+  "src/game/winterlights.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/gamepad.js": {
+    "max-len": {
+      "count": 3
+    }
+  },
+  "src/gamepadinput.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/gardenseeds.js": {
+    "max-len": {
+      "count": 3
+    }
+  },
+  "src/gatecross.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/gateways.js": {
+    "max-len": {
+      "count": 4
+    }
+  },
+  "src/goldmice.js": {
+    "max-len": {
+      "count": 8
+    }
+  },
+  "src/gorgelife.js": {
+    "max-len": {
+      "count": 3
+    }
+  },
+  "src/ground.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/houselevels.js": {
+    "max-len": {
+      "count": 2
+    }
+  },
+  "src/housewalls.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/indoor.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/intruders.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/jobs/actors.js": {
+    "max-len": {
+      "count": 6
+    }
+  },
+  "src/jobs/card.js": {
+    "max-len": {
+      "count": 4
+    }
+  },
+  "src/jobs/cuejob.js": {
+    "max-len": {
+      "count": 3
+    }
+  },
+  "src/jobs/cuesound.js": {
+    "max-len": {
+      "count": 5
+    }
+  },
+  "src/jobs/finish.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/jobs/fx.js": {
+    "max-len": {
+      "count": 7
+    }
+  },
+  "src/jobs/glimpse.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/jobs/glimpselive.js": {
+    "max-len": {
+      "count": 2
+    }
+  },
+  "src/jobs/index.js": {
+    "max-len": {
+      "count": 3
+    }
+  },
+  "src/jobs/itemmeshes.js": {
+    "max-len": {
+      "count": 3
+    }
+  },
+  "src/jobs/jobbox.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/jobs/jobflag.js": {
+    "max-len": {
+      "count": 5
+    }
+  },
+  "src/jobs/jobsave.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/jobs/jobset.js": {
+    "max-len": {
+      "count": 9
+    }
+  },
+  "src/jobs/jobwords.js": {
+    "max-len": {
+      "count": 8
+    }
+  },
+  "src/jobs/kindslive.js": {
+    "max-len": {
+      "count": 8
+    }
+  },
+  "src/jobs/ladderlive.js": {
+    "max-len": {
+      "count": 2
+    }
+  },
+  "src/jobs/live.js": {
+    "max-len": {
+      "count": 20
+    }
+  },
+  "src/jobs/movers.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/jobs/needstwo.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/jobs/needstwoflag.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/jobs/needstwolive.js": {
+    "max-len": {
+      "count": 4
+    }
+  },
+  "src/jobs/notice.js": {
+    "max-len": {
+      "count": 13
+    }
+  },
+  "src/jobs/pick.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/jobs/places/crystal.js": {
+    "max-len": {
+      "count": 10
+    }
+  },
+  "src/jobs/places/crystalacts.js": {
+    "max-len": {
+      "count": 14
+    }
+  },
+  "src/jobs/places/docks.js": {
+    "max-len": {
+      "count": 23
+    }
+  },
+  "src/jobs/places/docksacts.js": {
+    "max-len": {
+      "count": 12
+    }
+  },
+  "src/jobs/places/docksprops.js": {
+    "max-len": {
+      "count": 3
+    }
+  },
+  "src/jobs/places/fair.js": {
+    "max-len": {
+      "count": 11
+    }
+  },
+  "src/jobs/places/fairdata.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/jobs/places/fairprops.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/jobs/places/farm.js": {
+    "max-len": {
+      "count": 8
+    }
+  },
+  "src/jobs/places/farmacts.js": {
+    "max-len": {
+      "count": 2
+    }
+  },
+  "src/jobs/places/gorge.js": {
+    "max-len": {
+      "count": 9
+    }
+  },
+  "src/jobs/places/gorgeacts.js": {
+    "max-len": {
+      "count": 2
+    }
+  },
+  "src/jobs/places/gorgedata.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/jobs/places/gorgeprops.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/jobs/places/greenhouse.js": {
+    "max-len": {
+      "count": 8
+    }
+  },
+  "src/jobs/places/greenhouseacts.js": {
+    "max-len": {
+      "count": 18
+    }
+  },
+  "src/jobs/places/greenhousedata.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/jobs/places/house.js": {
+    "max-len": {
+      "count": 24
+    }
+  },
+  "src/jobs/places/houseacts.js": {
+    "max-len": {
+      "count": 9
+    }
+  },
+  "src/jobs/places/housedata.js": {
+    "max-len": {
+      "count": 3
+    }
+  },
+  "src/jobs/places/jungle.js": {
+    "max-len": {
+      "count": 8
+    }
+  },
+  "src/jobs/places/jungleacts.js": {
+    "max-len": {
+      "count": 18
+    }
+  },
+  "src/jobs/places/jungledata.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/jobs/places/lighthouse.js": {
+    "max-len": {
+      "count": 9
+    }
+  },
+  "src/jobs/places/lighthouseacts.js": {
+    "max-len": {
+      "count": 6
+    }
+  },
+  "src/jobs/places/lighthousedata.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/jobs/places/market.js": {
+    "max-len": {
+      "count": 6
+    }
+  },
+  "src/jobs/places/marketacts.js": {
+    "max-len": {
+      "count": 3
+    }
+  },
+  "src/jobs/places/moon.js": {
+    "max-len": {
+      "count": 10
+    }
+  },
+  "src/jobs/places/moonacts.js": {
+    "max-len": {
+      "count": 20
+    }
+  },
+  "src/jobs/places/moondata.js": {
+    "max-len": {
+      "count": 2
+    }
+  },
+  "src/jobs/places/moor.js": {
+    "max-len": {
+      "count": 15
+    }
+  },
+  "src/jobs/places/mooracts.js": {
+    "max-len": {
+      "count": 4
+    }
+  },
+  "src/jobs/places/moordata.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/jobs/places/neighborhood.js": {
+    "max-len": {
+      "count": 13
+    }
+  },
+  "src/jobs/places/neighborhoodacts.js": {
+    "max-len": {
+      "count": 8
+    }
+  },
+  "src/jobs/places/neighborhooddata.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/jobs/places/park.js": {
+    "max-len": {
+      "count": 15
+    }
+  },
+  "src/jobs/places/parkacts.js": {
+    "max-len": {
+      "count": 10
+    }
+  },
+  "src/jobs/places/parkdata.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/jobs/places/pines.js": {
+    "max-len": {
+      "count": 14
+    }
+  },
+  "src/jobs/places/pinesacts.js": {
+    "max-len": {
+      "count": 3
+    }
+  },
+  "src/jobs/places/reef.js": {
+    "max-len": {
+      "count": 21
+    }
+  },
+  "src/jobs/places/reefacts.js": {
+    "max-len": {
+      "count": 15
+    }
+  },
+  "src/jobs/places/reefdata.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/jobs/places/registry.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/jobs/places/river.js": {
+    "max-len": {
+      "count": 6
+    }
+  },
+  "src/jobs/places/riveracts.js": {
+    "max-len": {
+      "count": 11
+    }
+  },
+  "src/jobs/places/roofs.js": {
+    "max-len": {
+      "count": 10
+    }
+  },
+  "src/jobs/places/roofsacts.js": {
+    "max-len": {
+      "count": 7
+    }
+  },
+  "src/jobs/places/roofsdata.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/jobs/places/roofsprops.js": {
+    "max-len": {
+      "count": 3
+    }
+  },
+  "src/jobs/places/seaside.js": {
+    "max-len": {
+      "count": 24
+    }
+  },
+  "src/jobs/places/seasideacts.js": {
+    "max-len": {
+      "count": 13
+    }
+  },
+  "src/jobs/places/seasidedata.js": {
+    "max-len": {
+      "count": 2
+    }
+  },
+  "src/jobs/places/seasideprops.js": {
+    "max-len": {
+      "count": 3
+    }
+  },
+  "src/jobs/places/snowville.js": {
+    "max-len": {
+      "count": 12
+    }
+  },
+  "src/jobs/places/snowvilleacts.js": {
+    "max-len": {
+      "count": 12
+    }
+  },
+  "src/jobs/places/snowvilledata.js": {
+    "max-len": {
+      "count": 5
+    }
+  },
+  "src/jobs/places/treehouse.js": {
+    "max-len": {
+      "count": 10
+    }
+  },
+  "src/jobs/places/treehouseacts.js": {
+    "max-len": {
+      "count": 12
+    }
+  },
+  "src/jobs/places/treehousedata.js": {
+    "max-len": {
+      "count": 4
+    }
+  },
+  "src/jobs/places/woods.js": {
+    "max-len": {
+      "count": 24
+    }
+  },
+  "src/jobs/places/woodsacts.js": {
+    "max-len": {
+      "count": 17
+    }
+  },
+  "src/jobs/places/woodsdata.js": {
+    "max-len": {
+      "count": 2
+    }
+  },
+  "src/jobs/props.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/jobs/quiet.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/jobs/recipe.js": {
+    "max-len": {
+      "count": 3
+    }
+  },
+  "src/jobs/showcues.js": {
+    "max-len": {
+      "count": 13
+    }
+  },
+  "src/jobs/watcher.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/jobs/watcherlive.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/journal.js": {
+    "max-len": {
+      "count": 6
+    }
+  },
+  "src/junglepages.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/main.js": {
+    "max-len": {
+      "count": 13
+    }
+  },
+  "src/marketkeeper.js": {
+    "max-len": {
+      "count": 8
+    }
+  },
+  "src/marketlive.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/marketlivepeople.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/marketlivesneak.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/marketlivetreats.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/monthly.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/music.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/music2.js": {
+    "max-len": {
+      "count": 3
+    }
+  },
+  "src/music2live.js": {
+    "max-len": {
+      "count": 4
+    }
+  },
+  "src/musicthemes.js": {
+    "max-len": {
+      "count": 2
+    }
+  },
+  "src/nametag.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/nextjob/pointer.js": {
+    "max-len": {
+      "count": 2
+    }
+  },
+  "src/nextplace.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/offclanwords.js": {
+    "max-len": {
+      "count": 5
+    }
+  },
+  "src/people/gaze.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/people/jester.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/people/parts.js": {
+    "max-len": {
+      "count": 2
+    }
+  },
+  "src/people/pose.js": {
+    "max-len": {
+      "count": 2
+    }
+  },
+  "src/people/reach.js": {
+    "max-len": {
+      "count": 5
+    }
+  },
+  "src/people/shapes.js": {
+    "max-len": {
+      "count": 2
+    }
+  },
+  "src/perflog.js": {
+    "max-len": {
+      "count": 2
+    }
+  },
+  "src/placestory/cards.js": {
+    "max-len": {
+      "count": 4
+    }
+  },
+  "src/placestory/cuestory.js": {
+    "max-len": {
+      "count": 3
+    }
+  },
+  "src/placestory/docks/index.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/placestory/docks/props.js": {
+    "max-len": {
+      "count": 5
+    }
+  },
+  "src/placestory/docks/punt.js": {
+    "max-len": {
+      "count": 2
+    }
+  },
+  "src/placestory/fair/crowd.js": {
+    "max-len": {
+      "count": 2
+    }
+  },
+  "src/placestory/fair/cue.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/placestory/fair/index.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/placestory/fair/things.js": {
+    "max-len": {
+      "count": 2
+    }
+  },
+  "src/placestory/fair/types.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/placestory/fair/ways.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/placestory/farm/index.js": {
+    "max-len": {
+      "count": 2
+    }
+  },
+  "src/placestory/greenhouse/index.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/placestory/greenhouse/props.js": {
+    "max-len": {
+      "count": 4
+    }
+  },
+  "src/placestory/hook.js": {
+    "max-len": {
+      "count": 6
+    }
+  },
+  "src/placestory/host.js": {
+    "max-len": {
+      "count": 2
+    }
+  },
+  "src/placestory/house/card.js": {
+    "max-len": {
+      "count": 3
+    }
+  },
+  "src/placestory/house/index.js": {
+    "max-len": {
+      "count": 2
+    }
+  },
+  "src/placestory/house/pictures.js": {
+    "max-len": {
+      "count": 11
+    }
+  },
+  "src/placestory/house/spots.js": {
+    "max-len": {
+      "count": 2
+    }
+  },
+  "src/placestory/house/things.js": {
+    "max-len": {
+      "count": 2
+    }
+  },
+  "src/placestory/journalpage.js": {
+    "max-len": {
+      "count": 4
+    }
+  },
+  "src/placestory/lighthouse/index.js": {
+    "max-len": {
+      "count": 3
+    }
+  },
+  "src/placestory/lighthouse/things.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/placestory/list.js": {
+    "max-len": {
+      "count": 10
+    }
+  },
+  "src/placestory/longdry/actors.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/placestory/longdry/apprenticewords.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/placestory/longdry/campring.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/placestory/longdry/cast.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/placestory/longdry/ceremony.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/placestory/longdry/ceremonywords.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/placestory/longdry/core.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/placestory/longdry/gorge.js": {
+    "max-len": {
+      "count": 2
+    }
+  },
+  "src/placestory/longdry/moor.js": {
+    "max-len": {
+      "count": 2
+    }
+  },
+  "src/placestory/longdry/nextwords.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/placestory/longdry/pines.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/placestory/longdry/promotion.js": {
+    "max-len": {
+      "count": 3
+    }
+  },
+  "src/placestory/market/cue.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/placestory/market/props.js": {
+    "max-len": {
+      "count": 14
+    }
+  },
+  "src/placestory/market/scene.js": {
+    "max-len": {
+      "count": 2
+    }
+  },
+  "src/placestory/market/view.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/placestory/mochi/follow.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/placestory/mochi/hayloft.js": {
+    "max-len": {
+      "count": 8
+    }
+  },
+  "src/placestory/mochi/hayrules.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/placestory/mochi/index.js": {
+    "max-len": {
+      "count": 4
+    }
+  },
+  "src/placestory/mochi/lesson.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/placestory/mochi/slice2.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/placestory/neighborhood/answers.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/placestory/neighborhood/index.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/placestory/neighborhood/props.js": {
+    "max-len": {
+      "count": 9
+    }
+  },
+  "src/placestory/neighborhood/scene.js": {
+    "max-len": {
+      "count": 2
+    }
+  },
+  "src/placestory/park/birds.js": {
+    "max-len": {
+      "count": 3
+    }
+  },
+  "src/placestory/park/index.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/placestory/roofs/index.js": {
+    "max-len": {
+      "count": 2
+    }
+  },
+  "src/placestory/roofs/rules.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/placestory/roofs/things.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/placestory/save.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/placestory/seaside/props.js": {
+    "max-len": {
+      "count": 3
+    }
+  },
+  "src/placestory/snowville/index.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/placestory/snowville/scene.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/placestory/snowville/shapes.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/player.js": {
+    "max-len": {
+      "count": 4
+    }
+  },
+  "src/progbackups.js": {
+    "max-len": {
+      "count": 2
+    }
+  },
+  "src/progcatalogue.js": {
+    "max-len": {
+      "count": 4
+    }
+  },
+  "src/progcats.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/progfields.js": {
+    "max-len": {
+      "count": 2
+    }
+  },
+  "src/progpayload.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/progression.js": {
+    "max-len": {
+      "count": 3
+    }
+  },
+  "src/progsanitize.js": {
+    "max-len": {
+      "count": 7
+    }
+  },
+  "src/pushthrough.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/redeemcodes.js": {
+    "max-len": {
+      "count": 2
+    }
+  },
+  "src/reefmission.js": {
+    "max-len": {
+      "count": 2
+    }
+  },
+  "src/reefpages.js": {
+    "max-len": {
+      "count": 2
+    }
+  },
+  "src/remotecats.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/render/ambient.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/render/baregate.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/render/clouds.js": {
+    "max-len": {
+      "count": 3
+    }
+  },
+  "src/render/contactshadows.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/render/dusk.js": {
+    "max-len": {
+      "count": 4
+    }
+  },
+  "src/render/fishjump.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/render/grass.js": {
+    "max-len": {
+      "count": 6
+    }
+  },
+  "src/render/materials.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/render/partyballoons.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/render/pawprints.js": {
+    "max-len": {
+      "count": 3
+    }
+  },
+  "src/render/playermarks.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/render/rig.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/render/shadowfit.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/render/splash.js": {
+    "max-len": {
+      "count": 5
+    }
+  },
+  "src/render/standins.js": {
+    "max-len": {
+      "count": 2
+    }
+  },
+  "src/render/stripcore.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/render/stripcounts.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/render/striptiles.js": {
+    "max-len": {
+      "count": 2
+    }
+  },
+  "src/render/textures.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/render/water.js": {
+    "max-len": {
+      "count": 2
+    }
+  },
+  "src/render/waterdress.js": {
+    "max-len": {
+      "count": 11
+    }
+  },
+  "src/render/wind.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/rivalcats.js": {
+    "max-len": {
+      "count": 3
+    }
+  },
+  "src/rolequest/anchors.js": {
+    "max-len": {
+      "count": 3
+    }
+  },
+  "src/rolequest/aside.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/rolequest/borderspots.js": {
+    "max-len": {
+      "count": 2
+    }
+  },
+  "src/rolequest/deeds.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/rolequest/deputydeeds.js": {
+    "max-len": {
+      "count": 2
+    }
+  },
+  "src/rolequest/elderdeeds.js": {
+    "max-len": {
+      "count": 2
+    }
+  },
+  "src/rolequest/index.js": {
+    "max-len": {
+      "count": 14
+    }
+  },
+  "src/rolequest/leaderdeeds.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/rolequest/queendeeds.js": {
+    "max-len": {
+      "count": 2
+    }
+  },
+  "src/rolequest/trot.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/rolequest/words.js": {
+    "max-len": {
+      "count": 2
+    }
+  },
+  "src/saveformat.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/seriesvault.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/settings.js": {
+    "max-len": {
+      "count": 2
+    }
+  },
+  "src/skate/boardlive.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/skate/boardsim.js": {
+    "max-len": {
+      "count": 2
+    }
+  },
+  "src/snowvillepages.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/straycast.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/strayupdate.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/telemetry.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/teleport.js": {
+    "max-len": {
+      "count": 3
+    }
+  },
+  "src/teleui.js": {
+    "max-len": {
+      "count": 2
+    }
+  },
+  "src/territories.js": {
+    "max-len": {
+      "count": 2
+    }
+  },
+  "src/traversalrun.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/treefade.js": {
+    "max-len": {
+      "count": 2
+    }
+  },
+  "src/trials/hazards.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/trials/hookup.js": {
+    "max-len": {
+      "count": 2
+    }
+  },
+  "src/trials/hoops.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/trials/index.js": {
+    "max-len": {
+      "count": 2
+    }
+  },
+  "src/trials/keywants.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/trials/props.js": {
+    "max-len": {
+      "count": 6
+    }
+  },
+  "src/trials/tumble.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/trials/ui.js": {
+    "max-len": {
+      "count": 3
+    }
+  },
+  "src/trials/wantkit.js": {
+    "max-len": {
+      "count": 2
+    }
+  },
+  "src/trials/wants.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/tunnel.js": {
+    "max-len": {
+      "count": 2
+    }
+  },
+  "src/tunnelui.js": {
+    "max-len": {
+      "count": 2
+    }
+  },
+  "src/tv/glyphs.js": {
+    "max-len": {
+      "count": 3
+    }
+  },
+  "src/tv/input.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/tv/letterpicker.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/tv/letterpickerview.js": {
+    "max-len": {
+      "count": 2
+    }
+  },
+  "src/tv/offer.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/tvseam.js": {
+    "max-len": {
+      "count": 3
+    }
+  },
+  "src/ui/backstack.js": {
+    "max-len": {
+      "count": 2
+    }
+  },
+  "src/ui/catbuilder.js": {
+    "max-len": {
+      "count": 3
+    }
+  },
+  "src/ui/catlogin.js": {
+    "max-len": {
+      "count": 7
+    }
+  },
+  "src/ui/colonysheet.js": {
+    "max-len": {
+      "count": 2
+    }
+  },
+  "src/ui/dencart.js": {
+    "max-len": {
+      "count": 2
+    }
+  },
+  "src/ui/dencartact.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/ui/denshop.js": {
+    "max-len": {
+      "count": 6
+    }
+  },
+  "src/ui/denshopview.js": {
+    "max-len": {
+      "count": 3
+    }
+  },
+  "src/ui/denwishact.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/ui/denwishes.js": {
+    "max-len": {
+      "count": 3
+    }
+  },
+  "src/ui/dressingroom.js": {
+    "max-len": {
+      "count": 6
+    }
+  },
+  "src/ui/dressingroomacts.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/ui/dressingroomdom.js": {
+    "max-len": {
+      "count": 3
+    }
+  },
+  "src/ui/dressingroomsnaps.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/ui/dressingroomstate.js": {
+    "max-len": {
+      "count": 2
+    }
+  },
+  "src/ui/dressingroomview.js": {
+    "max-len": {
+      "count": 6
+    }
+  },
+  "src/ui/fightui.js": {
+    "max-len": {
+      "count": 2
+    }
+  },
+  "src/ui/firstweek.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/ui/flowfightui.js": {
+    "max-len": {
+      "count": 5
+    }
+  },
+  "src/ui/freshcat.js": {
+    "max-len": {
+      "count": 2
+    }
+  },
+  "src/ui/guidebubble.js": {
+    "max-len": {
+      "count": 3
+    }
+  },
+  "src/ui/holidayflair.js": {
+    "max-len": {
+      "count": 8
+    }
+  },
+  "src/ui/homebase.js": {
+    "max-len": {
+      "count": 4
+    }
+  },
+  "src/ui/homebaseclick.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/ui/homecloudsheets.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/ui/homecolony.js": {
+    "max-len": {
+      "count": 2
+    }
+  },
+  "src/ui/homemenu.js": {
+    "max-len": {
+      "count": 5
+    }
+  },
+  "src/ui/homemoments.js": {
+    "max-len": {
+      "count": 2
+    }
+  },
+  "src/ui/homenav.js": {
+    "max-len": {
+      "count": 3
+    }
+  },
+  "src/ui/homerender.js": {
+    "max-len": {
+      "count": 4
+    }
+  },
+  "src/ui/homesettingsclick.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/ui/homesettingsview.js": {
+    "max-len": {
+      "count": 5
+    }
+  },
+  "src/ui/hud.js": {
+    "max-len": {
+      "count": 4
+    }
+  },
+  "src/ui/hudsound.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/ui/mappan.js": {
+    "max-len": {
+      "count": 3
+    }
+  },
+  "src/ui/mappin.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/ui/mycatspage.js": {
+    "max-len": {
+      "count": 3
+    }
+  },
+  "src/ui/nextthing.js": {
+    "max-len": {
+      "count": 2
+    }
+  },
+  "src/ui/pausecard.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/ui/perfhud.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/ui/pickhelp.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/ui/rolecard.js": {
+    "max-len": {
+      "count": 7
+    }
+  },
+  "src/ui/settingsadvanced.js": {
+    "max-len": {
+      "count": 3
+    }
+  },
+  "src/ui/settingsmaker.js": {
+    "max-len": {
+      "count": 2
+    }
+  },
+  "src/ui/settingssheet.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/ui/storycard.js": {
+    "max-len": {
+      "count": 7
+    }
+  },
+  "src/ui/storycardwords.js": {
+    "max-len": {
+      "count": 5
+    }
+  },
+  "src/ui/storyline.js": {
+    "max-len": {
+      "count": 2
+    }
+  },
+  "src/ui/storylineseam.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/ui/territorymap.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/ui/togethersheet.js": {
+    "max-len": {
+      "count": 5
+    }
+  },
+  "src/ui/touchui.js": {
+    "max-len": {
+      "count": 3
+    }
+  },
+  "src/ui/visitcelebration.js": {
+    "max-len": {
+      "count": 3
+    }
+  },
+  "src/ui/walkmaphook.js": {
+    "max-len": {
+      "count": 2
+    }
+  },
+  "src/usage.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/weather.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/wordids.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/world/areas.js": {
+    "max-len": {
+      "count": 8
+    }
+  },
+  "src/world/arrivalcard.js": {
+    "max-len": {
+      "count": 3
+    }
+  },
+  "src/world/beachdress.js": {
+    "max-len": {
+      "count": 10
+    }
+  },
+  "src/world/birthdaygathering.js": {
+    "max-len": {
+      "count": 3
+    }
+  },
+  "src/world/builder.js": {
+    "max-len": {
+      "count": 23
+    }
+  },
+  "src/world/camp.js": {
+    "max-len": {
+      "count": 10
+    }
+  },
+  "src/world/cavelifelive.js": {
+    "max-len": {
+      "count": 2
+    }
+  },
+  "src/world/cavelifeparts.js": {
+    "max-len": {
+      "count": 10
+    }
+  },
+  "src/world/caveroom.js": {
+    "max-len": {
+      "count": 13
+    }
+  },
+  "src/world/crystal.js": {
+    "max-len": {
+      "count": 14
+    }
+  },
+  "src/world/crystalalive.js": {
+    "max-len": {
+      "count": 23
+    }
+  },
+  "src/world/crystalcalm.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/world/crystalcartlive.js": {
+    "max-len": {
+      "count": 2
+    }
+  },
+  "src/world/crystalcartparts.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/world/crystalcritters.js": {
+    "max-len": {
+      "count": 6
+    }
+  },
+  "src/world/crystaldecor.js": {
+    "max-len": {
+      "count": 12
+    }
+  },
+  "src/world/crystaldecorparts.js": {
+    "max-len": {
+      "count": 23
+    }
+  },
+  "src/world/crystaldeeperrand.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/world/crystaldeeperrandlive.js": {
+    "max-len": {
+      "count": 5
+    }
+  },
+  "src/world/crystaldeepmission.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/world/crystaldeepparts.js": {
+    "max-len": {
+      "count": 11
+    }
+  },
+  "src/world/crystaldeepplan.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/world/crystaldeepprism.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/world/crystaldeeptinklive.js": {
+    "max-len": {
+      "count": 3
+    }
+  },
+  "src/world/crystaldeepwall.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/world/crystaldeepwalllive.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/world/crystalecho.js": {
+    "max-len": {
+      "count": 22
+    }
+  },
+  "src/world/crystalerrandlive.js": {
+    "max-len": {
+      "count": 8
+    }
+  },
+  "src/world/crystalfest.js": {
+    "max-len": {
+      "count": 28
+    }
+  },
+  "src/world/crystalforgejoblive.js": {
+    "max-len": {
+      "count": 3
+    }
+  },
+  "src/world/crystalglint.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/world/crystalgrottolive.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/world/crystalgrottoparts.js": {
+    "max-len": {
+      "count": 2
+    }
+  },
+  "src/world/crystalgrottoplan.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/world/crystalgrow.js": {
+    "max-len": {
+      "count": 3
+    }
+  },
+  "src/world/crystalguide.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/world/crystalguidelive.js": {
+    "max-len": {
+      "count": 2
+    }
+  },
+  "src/world/crystallife.js": {
+    "max-len": {
+      "count": 7
+    }
+  },
+  "src/world/crystallight.js": {
+    "max-len": {
+      "count": 3
+    }
+  },
+  "src/world/crystalmood.js": {
+    "max-len": {
+      "count": 11
+    }
+  },
+  "src/world/crystalparts.js": {
+    "max-len": {
+      "count": 3
+    }
+  },
+  "src/world/crystalplan.js": {
+    "max-len": {
+      "count": 2
+    }
+  },
+  "src/world/crystalriverlive.js": {
+    "max-len": {
+      "count": 2
+    }
+  },
+  "src/world/crystalriverparts.js": {
+    "max-len": {
+      "count": 2
+    }
+  },
+  "src/world/crystalriverplan.js": {
+    "max-len": {
+      "count": 4
+    }
+  },
+  "src/world/crystalseason.js": {
+    "max-len": {
+      "count": 14
+    }
+  },
+  "src/world/crystalshow.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/world/crystalsonglive.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/world/crystalsongparts.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/world/crystalsound.js": {
+    "max-len": {
+      "count": 9
+    }
+  },
+  "src/world/crystalstagedeep.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/world/crystalstageplay.js": {
+    "max-len": {
+      "count": 2
+    }
+  },
+  "src/world/crystalstages.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/world/crystalstagestory.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/world/crystaltalesparts.js": {
+    "max-len": {
+      "count": 10
+    }
+  },
+  "src/world/crystalvista.js": {
+    "max-len": {
+      "count": 21
+    }
+  },
+  "src/world/crystalvoice.js": {
+    "max-len": {
+      "count": 21
+    }
+  },
+  "src/world/crystalwing.js": {
+    "max-len": {
+      "count": 5
+    }
+  },
+  "src/world/crystalwingparts.js": {
+    "max-len": {
+      "count": 3
+    }
+  },
+  "src/world/crystalwingplan.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/world/crystalwords.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/world/dencart.js": {
+    "max-len": {
+      "count": 9
+    }
+  },
+  "src/world/dencosy.js": {
+    "max-len": {
+      "count": 4
+    }
+  },
+  "src/world/dendust.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/world/denupdoor.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/world/docksdressing.js": {
+    "max-len": {
+      "count": 11
+    }
+  },
+  "src/world/docksharbour.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/world/doorlight.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/world/dressing.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/world/fair.js": {
+    "max-len": {
+      "count": 6
+    }
+  },
+  "src/world/fairground.js": {
+    "max-len": {
+      "count": 2
+    }
+  },
+  "src/world/fairkit.js": {
+    "max-len": {
+      "count": 12
+    }
+  },
+  "src/world/fairparts.js": {
+    "max-len": {
+      "count": 9
+    }
+  },
+  "src/world/fairrides.js": {
+    "max-len": {
+      "count": 14
+    }
+  },
+  "src/world/farm.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/world/farmbeauty.js": {
+    "max-len": {
+      "count": 3
+    }
+  },
+  "src/world/farmparts.js": {
+    "max-len": {
+      "count": 7
+    }
+  },
+  "src/world/garden.js": {
+    "max-len": {
+      "count": 5
+    }
+  },
+  "src/world/gardengrow.js": {
+    "max-len": {
+      "count": 4
+    }
+  },
+  "src/world/gateway.js": {
+    "max-len": {
+      "count": 7
+    }
+  },
+  "src/world/gorge.js": {
+    "max-len": {
+      "count": 11
+    }
+  },
+  "src/world/gorgemouthlight.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/world/gorgeshape.js": {
+    "max-len": {
+      "count": 4
+    }
+  },
+  "src/world/greenhouse.js": {
+    "max-len": {
+      "count": 4
+    }
+  },
+  "src/world/greenhousebeds.js": {
+    "max-len": {
+      "count": 5
+    }
+  },
+  "src/world/greenhousecreatures.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/world/greenhousecues.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/world/greenhousedetail.js": {
+    "max-len": {
+      "count": 6
+    }
+  },
+  "src/world/greenhousefeast.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/world/greenhousegardener.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/world/greenhouseglass.js": {
+    "max-len": {
+      "count": 7
+    }
+  },
+  "src/world/greenhousegrow.js": {
+    "max-len": {
+      "count": 5
+    }
+  },
+  "src/world/greenhouseguide.js": {
+    "max-len": {
+      "count": 2
+    }
+  },
+  "src/world/greenhouseguidelive.js": {
+    "max-len": {
+      "count": 4
+    }
+  },
+  "src/world/greenhouseintro.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/world/greenhouselife.js": {
+    "max-len": {
+      "count": 8
+    }
+  },
+  "src/world/greenhouseliving.js": {
+    "max-len": {
+      "count": 201
+    }
+  },
+  "src/world/greenhousenight.js": {
+    "max-len": {
+      "count": 3
+    }
+  },
+  "src/world/greenhouseparts.js": {
+    "max-len": {
+      "count": 4
+    }
+  },
+  "src/world/greenhouseplants.js": {
+    "max-len": {
+      "count": 10
+    }
+  },
+  "src/world/greenhouseroomparts.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/world/greenhouseseasons.js": {
+    "max-len": {
+      "count": 12
+    }
+  },
+  "src/world/greenhousesound.js": {
+    "max-len": {
+      "count": 2
+    }
+  },
+  "src/world/greenhousestory.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/world/greenhousevista.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/world/greenhousevoice.js": {
+    "max-len": {
+      "count": 21
+    }
+  },
+  "src/world/greenhouseweather.js": {
+    "max-len": {
+      "count": 6
+    }
+  },
+  "src/world/greenhousewords.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/world/guidegeo.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/world/guideroom.js": {
+    "max-len": {
+      "count": 3
+    }
+  },
+  "src/world/holidaybling.js": {
+    "max-len": {
+      "count": 6
+    }
+  },
+  "src/world/holidaydecor.js": {
+    "max-len": {
+      "count": 25
+    }
+  },
+  "src/world/holidayfinds.js": {
+    "max-len": {
+      "count": 5
+    }
+  },
+  "src/world/holidayspots.js": {
+    "max-len": {
+      "count": 8
+    }
+  },
+  "src/world/holidaytreefit.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/world/holidaytrees.js": {
+    "max-len": {
+      "count": 4
+    }
+  },
+  "src/world/hollowkit.js": {
+    "max-len": {
+      "count": 2
+    }
+  },
+  "src/world/hollowplan.js": {
+    "max-len": {
+      "count": 2
+    }
+  },
+  "src/world/hollowstageb.js": {
+    "max-len": {
+      "count": 3
+    }
+  },
+  "src/world/house.js": {
+    "max-len": {
+      "count": 11
+    }
+  },
+  "src/world/houseair.js": {
+    "max-len": {
+      "count": 5
+    }
+  },
+  "src/world/housealive.js": {
+    "max-len": {
+      "count": 13
+    }
+  },
+  "src/world/houseatlas.js": {
+    "max-len": {
+      "count": 3
+    }
+  },
+  "src/world/housecamera.js": {
+    "max-len": {
+      "count": 2
+    }
+  },
+  "src/world/housefest.js": {
+    "max-len": {
+      "count": 21
+    }
+  },
+  "src/world/housefinds.js": {
+    "max-len": {
+      "count": 3
+    }
+  },
+  "src/world/houseglow.js": {
+    "max-len": {
+      "count": 9
+    }
+  },
+  "src/world/houselife.js": {
+    "max-len": {
+      "count": 21
+    }
+  },
+  "src/world/housemood.js": {
+    "max-len": {
+      "count": 4
+    }
+  },
+  "src/world/housenight.js": {
+    "max-len": {
+      "count": 14
+    }
+  },
+  "src/world/housenooks.js": {
+    "max-len": {
+      "count": 154
+    }
+  },
+  "src/world/houseparts.js": {
+    "max-len": {
+      "count": 40
+    }
+  },
+  "src/world/houseplan.js": {
+    "max-len": {
+      "count": 19
+    }
+  },
+  "src/world/houseplanextras.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/world/houseseasons.js": {
+    "max-len": {
+      "count": 3
+    }
+  },
+  "src/world/housesound.js": {
+    "max-len": {
+      "count": 3
+    }
+  },
+  "src/world/housestagestory.js": {
+    "max-len": {
+      "count": 3
+    }
+  },
+  "src/world/housestories.js": {
+    "max-len": {
+      "count": 16
+    }
+  },
+  "src/world/housethings.js": {
+    "max-len": {
+      "count": 2
+    }
+  },
+  "src/world/housetour.js": {
+    "max-len": {
+      "count": 2
+    }
+  },
+  "src/world/housevista.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/world/housevoice.js": {
+    "max-len": {
+      "count": 33
+    }
+  },
+  "src/world/housewingfar.js": {
+    "max-len": {
+      "count": 10
+    }
+  },
+  "src/world/housewingfinds.js": {
+    "max-len": {
+      "count": 8
+    }
+  },
+  "src/world/housewingparts.js": {
+    "max-len": {
+      "count": 2
+    }
+  },
+  "src/world/housewingthings.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/world/housewonder.js": {
+    "max-len": {
+      "count": 19
+    }
+  },
+  "src/world/jungle.js": {
+    "max-len": {
+      "count": 9
+    }
+  },
+  "src/world/junglebeauty12.js": {
+    "max-len": {
+      "count": 11
+    }
+  },
+  "src/world/junglebeauty13.js": {
+    "max-len": {
+      "count": 67
+    }
+  },
+  "src/world/junglebeauty14.js": {
+    "max-len": {
+      "count": 11
+    }
+  },
+  "src/world/junglebeauty15.js": {
+    "max-len": {
+      "count": 29
+    }
+  },
+  "src/world/junglebeauty16.js": {
+    "max-len": {
+      "count": 14
+    }
+  },
+  "src/world/junglebeauty17.js": {
+    "max-len": {
+      "count": 7
+    }
+  },
+  "src/world/junglebeauty18.js": {
+    "max-len": {
+      "count": 6
+    }
+  },
+  "src/world/junglebeauty19.js": {
+    "max-len": {
+      "count": 4
+    }
+  },
+  "src/world/junglebeauty2.js": {
+    "max-len": {
+      "count": 63
+    }
+  },
+  "src/world/junglebeauty21.js": {
+    "max-len": {
+      "count": 3
+    }
+  },
+  "src/world/junglebeauty22.js": {
+    "max-len": {
+      "count": 2
+    }
+  },
+  "src/world/junglebeauty23.js": {
+    "max-len": {
+      "count": 4
+    }
+  },
+  "src/world/junglebeauty4.js": {
+    "max-len": {
+      "count": 13
+    }
+  },
+  "src/world/junglebeauty5.js": {
+    "max-len": {
+      "count": 6
+    }
+  },
+  "src/world/junglebeauty6.js": {
+    "max-len": {
+      "count": 8
+    }
+  },
+  "src/world/junglebeauty7.js": {
+    "max-len": {
+      "count": 4
+    }
+  },
+  "src/world/junglebeauty8.js": {
+    "max-len": {
+      "count": 18
+    }
+  },
+  "src/world/junglebeauty9.js": {
+    "max-len": {
+      "count": 13
+    }
+  },
+  "src/world/junglecarpet.js": {
+    "max-len": {
+      "count": 2
+    }
+  },
+  "src/world/jungleclarity.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/world/junglecritters.js": {
+    "max-len": {
+      "count": 5
+    }
+  },
+  "src/world/junglefade.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/world/junglefoliage.js": {
+    "max-len": {
+      "count": 5
+    }
+  },
+  "src/world/junglejoblive.js": {
+    "max-len": {
+      "count": 2
+    }
+  },
+  "src/world/junglelife.js": {
+    "max-len": {
+      "count": 4
+    }
+  },
+  "src/world/junglemission.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/world/jungleparts.js": {
+    "max-len": {
+      "count": 3
+    }
+  },
+  "src/world/jungleplan.js": {
+    "max-len": {
+      "count": 7
+    }
+  },
+  "src/world/junglepolish.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/world/jungleprops.js": {
+    "max-len": {
+      "count": 2
+    }
+  },
+  "src/world/junglereact.js": {
+    "max-len": {
+      "count": 6
+    }
+  },
+  "src/world/junglesparkle.js": {
+    "max-len": {
+      "count": 4
+    }
+  },
+  "src/world/junglestageb.js": {
+    "max-len": {
+      "count": 2
+    }
+  },
+  "src/world/junglestagestory.js": {
+    "max-len": {
+      "count": 9
+    }
+  },
+  "src/world/junglestrays.js": {
+    "max-len": {
+      "count": 2
+    }
+  },
+  "src/world/junglesupper.js": {
+    "max-len": {
+      "count": 2
+    }
+  },
+  "src/world/jungletrees.js": {
+    "max-len": {
+      "count": 2
+    }
+  },
+  "src/world/junglewinglive.js": {
+    "max-len": {
+      "count": 2
+    }
+  },
+  "src/world/junglewingparts.js": {
+    "max-len": {
+      "count": 3
+    }
+  },
+  "src/world/lighthouse.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/world/lighthousealive.js": {
+    "max-len": {
+      "count": 25
+    }
+  },
+  "src/world/lighthousebeauty.js": {
+    "max-len": {
+      "count": 21
+    }
+  },
+  "src/world/lighthousebeauty2.js": {
+    "max-len": {
+      "count": 4
+    }
+  },
+  "src/world/lighthousebeauty7.js": {
+    "max-len": {
+      "count": 10
+    }
+  },
+  "src/world/lighthousecaps.js": {
+    "max-len": {
+      "count": 2
+    }
+  },
+  "src/world/lighthousecats.js": {
+    "max-len": {
+      "count": 2
+    }
+  },
+  "src/world/lighthousecritters.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/world/lighthousecues.js": {
+    "max-len": {
+      "count": 2
+    }
+  },
+  "src/world/lighthousedetail.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/world/lighthousedetail15.js": {
+    "max-len": {
+      "count": 4
+    }
+  },
+  "src/world/lighthousedetail16.js": {
+    "max-len": {
+      "count": 5
+    }
+  },
+  "src/world/lighthousedetail18.js": {
+    "max-len": {
+      "count": 6
+    }
+  },
+  "src/world/lighthousedetail19.js": {
+    "max-len": {
+      "count": 6
+    }
+  },
+  "src/world/lighthousedetail20.js": {
+    "max-len": {
+      "count": 3
+    }
+  },
+  "src/world/lighthousedetail21.js": {
+    "max-len": {
+      "count": 4
+    }
+  },
+  "src/world/lighthousedetail22.js": {
+    "max-len": {
+      "count": 5
+    }
+  },
+  "src/world/lighthousedetail23.js": {
+    "max-len": {
+      "count": 5
+    }
+  },
+  "src/world/lighthousedetail24.js": {
+    "max-len": {
+      "count": 6
+    }
+  },
+  "src/world/lighthousedetail25.js": {
+    "max-len": {
+      "count": 11
+    }
+  },
+  "src/world/lighthousedetail26.js": {
+    "max-len": {
+      "count": 7
+    }
+  },
+  "src/world/lighthousedetail27.js": {
+    "max-len": {
+      "count": 15
+    }
+  },
+  "src/world/lighthousedetail28.js": {
+    "max-len": {
+      "count": 9
+    }
+  },
+  "src/world/lighthousedetail29.js": {
+    "max-len": {
+      "count": 8
+    }
+  },
+  "src/world/lighthousedetail30.js": {
+    "max-len": {
+      "count": 5
+    }
+  },
+  "src/world/lighthousedetail31.js": {
+    "max-len": {
+      "count": 4
+    }
+  },
+  "src/world/lighthousedetail32.js": {
+    "max-len": {
+      "count": 3
+    }
+  },
+  "src/world/lighthousedetail34.js": {
+    "max-len": {
+      "count": 3
+    }
+  },
+  "src/world/lighthousedetail35.js": {
+    "max-len": {
+      "count": 3
+    }
+  },
+  "src/world/lighthousedetail36.js": {
+    "max-len": {
+      "count": 2
+    }
+  },
+  "src/world/lighthousedetail37.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/world/lighthousefest.js": {
+    "max-len": {
+      "count": 3
+    }
+  },
+  "src/world/lighthouselife.js": {
+    "max-len": {
+      "count": 15
+    }
+  },
+  "src/world/lighthousenight.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/world/lighthouseparts.js": {
+    "max-len": {
+      "count": 26
+    }
+  },
+  "src/world/lighthouseseasons.js": {
+    "max-len": {
+      "count": 20
+    }
+  },
+  "src/world/lighthousesound.js": {
+    "max-len": {
+      "count": 20
+    }
+  },
+  "src/world/lighthousesprites.js": {
+    "max-len": {
+      "count": 77
+    }
+  },
+  "src/world/lighthousestages.js": {
+    "max-len": {
+      "count": 3
+    }
+  },
+  "src/world/lighthousestagestory.js": {
+    "max-len": {
+      "count": 3
+    }
+  },
+  "src/world/lighthousestory.js": {
+    "max-len": {
+      "count": 4
+    }
+  },
+  "src/world/lighthousethrift.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/world/lighthousetide.js": {
+    "max-len": {
+      "count": 22
+    }
+  },
+  "src/world/lighthousevoice.js": {
+    "max-len": {
+      "count": 32
+    }
+  },
+  "src/world/lighthouseweather.js": {
+    "max-len": {
+      "count": 18
+    }
+  },
+  "src/world/market.js": {
+    "max-len": {
+      "count": 32
+    }
+  },
+  "src/world/marketcreatures.js": {
+    "max-len": {
+      "count": 9
+    }
+  },
+  "src/world/marketcues.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/world/marketdetail.js": {
+    "max-len": {
+      "count": 5
+    }
+  },
+  "src/world/marketdusk.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/world/marketerrandlive.js": {
+    "max-len": {
+      "count": 5
+    }
+  },
+  "src/world/marketerrands.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/world/marketerrandwords.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/world/marketfacade.js": {
+    "max-len": {
+      "count": 15
+    }
+  },
+  "src/world/marketfest.js": {
+    "max-len": {
+      "count": 17
+    }
+  },
+  "src/world/marketfruit.js": {
+    "max-len": {
+      "count": 2
+    }
+  },
+  "src/world/marketglow.js": {
+    "max-len": {
+      "count": 2
+    }
+  },
+  "src/world/marketlife.js": {
+    "max-len": {
+      "count": 13
+    }
+  },
+  "src/world/marketparts.js": {
+    "max-len": {
+      "count": 16
+    }
+  },
+  "src/world/marketplan.js": {
+    "max-len": {
+      "count": 8
+    }
+  },
+  "src/world/marketrhythm.js": {
+    "max-len": {
+      "count": 39
+    }
+  },
+  "src/world/marketseason.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/world/marketsound.js": {
+    "max-len": {
+      "count": 8
+    }
+  },
+  "src/world/marketstagelife.js": {
+    "max-len": {
+      "count": 3
+    }
+  },
+  "src/world/marketstreet.js": {
+    "max-len": {
+      "count": 6
+    }
+  },
+  "src/world/marketvoice.js": {
+    "max-len": {
+      "count": 19
+    }
+  },
+  "src/world/marketweather.js": {
+    "max-len": {
+      "count": 13
+    }
+  },
+  "src/world/marshlife.js": {
+    "max-len": {
+      "count": 2
+    }
+  },
+  "src/world/monthlyfinds.js": {
+    "max-len": {
+      "count": 7
+    }
+  },
+  "src/world/moon.js": {
+    "max-len": {
+      "count": 3
+    }
+  },
+  "src/world/moonbase.js": {
+    "max-len": {
+      "count": 2
+    }
+  },
+  "src/world/moonbaselive.js": {
+    "max-len": {
+      "count": 13
+    }
+  },
+  "src/world/moonbeauty.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/world/moonbeautyplan.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/world/moonbound.js": {
+    "max-len": {
+      "count": 3
+    }
+  },
+  "src/world/moonboundlive.js": {
+    "max-len": {
+      "count": 5
+    }
+  },
+  "src/world/moondecor.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/world/moondecorparts.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/world/moondeeplive.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/world/moonearth.js": {
+    "max-len": {
+      "count": 4
+    }
+  },
+  "src/world/moonfigures.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/world/moonflow.js": {
+    "max-len": {
+      "count": 6
+    }
+  },
+  "src/world/moonflowlive.js": {
+    "max-len": {
+      "count": 2
+    }
+  },
+  "src/world/moonguide.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/world/moonguidelive.js": {
+    "max-len": {
+      "count": 7
+    }
+  },
+  "src/world/moonidle.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/world/moonjoblive.js": {
+    "max-len": {
+      "count": 8
+    }
+  },
+  "src/world/moonjumplive.js": {
+    "max-len": {
+      "count": 2
+    }
+  },
+  "src/world/moonjumpparts.js": {
+    "max-len": {
+      "count": 3
+    }
+  },
+  "src/world/moonlate.js": {
+    "max-len": {
+      "count": 3
+    }
+  },
+  "src/world/moonlaunch.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/world/moonlaunchlive.js": {
+    "max-len": {
+      "count": 5
+    }
+  },
+  "src/world/moonlaunchparts.js": {
+    "max-len": {
+      "count": 5
+    }
+  },
+  "src/world/moonlava.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/world/moonlavaparts.js": {
+    "max-len": {
+      "count": 5
+    }
+  },
+  "src/world/moonlife.js": {
+    "max-len": {
+      "count": 9
+    }
+  },
+  "src/world/moonparts.js": {
+    "max-len": {
+      "count": 5
+    }
+  },
+  "src/world/moonpip.js": {
+    "max-len": {
+      "count": 5
+    }
+  },
+  "src/world/moonplan.js": {
+    "max-len": {
+      "count": 2
+    }
+  },
+  "src/world/moonrobots.js": {
+    "max-len": {
+      "count": 6
+    }
+  },
+  "src/world/moonrobotslive.js": {
+    "max-len": {
+      "count": 4
+    }
+  },
+  "src/world/moonrobotsparts.js": {
+    "max-len": {
+      "count": 9
+    }
+  },
+  "src/world/moonroverlive.js": {
+    "max-len": {
+      "count": 5
+    }
+  },
+  "src/world/moonroverparts.js": {
+    "max-len": {
+      "count": 2
+    }
+  },
+  "src/world/moonscope.js": {
+    "max-len": {
+      "count": 15
+    }
+  },
+  "src/world/moonsky.js": {
+    "max-len": {
+      "count": 4
+    }
+  },
+  "src/world/moonsledlive.js": {
+    "max-len": {
+      "count": 6
+    }
+  },
+  "src/world/moonsledplan.js": {
+    "max-len": {
+      "count": 3
+    }
+  },
+  "src/world/moonsound.js": {
+    "max-len": {
+      "count": 3
+    }
+  },
+  "src/world/moonstagestation.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/world/moonstamps.js": {
+    "max-len": {
+      "count": 6
+    }
+  },
+  "src/world/moonstarlive.js": {
+    "max-len": {
+      "count": 3
+    }
+  },
+  "src/world/moonstars.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/world/moonstationlive.js": {
+    "max-len": {
+      "count": 2
+    }
+  },
+  "src/world/moonstationparts.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/world/moonstationplan.js": {
+    "max-len": {
+      "count": 5
+    }
+  },
+  "src/world/moonwing.js": {
+    "max-len": {
+      "count": 3
+    }
+  },
+  "src/world/moonwords.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/world/moor.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/world/moorbeauty.js": {
+    "max-len": {
+      "count": 4
+    }
+  },
+  "src/world/moordress.js": {
+    "max-len": {
+      "count": 2
+    }
+  },
+  "src/world/moornorth.js": {
+    "max-len": {
+      "count": 6
+    }
+  },
+  "src/world/neighborhood.js": {
+    "max-len": {
+      "count": 4
+    }
+  },
+  "src/world/neighborhoodstreet.js": {
+    "max-len": {
+      "count": 8
+    }
+  },
+  "src/world/neighborhoodwet.js": {
+    "max-len": {
+      "count": 4
+    }
+  },
+  "src/world/park.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/world/parkbeauty.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/world/pathribbon.js": {
+    "max-len": {
+      "count": 4
+    }
+  },
+  "src/world/pines.js": {
+    "max-len": {
+      "count": 2
+    }
+  },
+  "src/world/pinesbeauty.js": {
+    "max-len": {
+      "count": 2
+    }
+  },
+  "src/world/pinesjob.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/world/pinesstrips.js": {
+    "max-len": {
+      "count": 4
+    }
+  },
+  "src/world/pineswest.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/world/plants.js": {
+    "max-len": {
+      "count": 5
+    }
+  },
+  "src/world/reef.js": {
+    "max-len": {
+      "count": 11
+    }
+  },
+  "src/world/reefbeauty2.js": {
+    "max-len": {
+      "count": 4
+    }
+  },
+  "src/world/reefbeauty3.js": {
+    "max-len": {
+      "count": 4
+    }
+  },
+  "src/world/reefbeauty4.js": {
+    "max-len": {
+      "count": 5
+    }
+  },
+  "src/world/reefbeauty5.js": {
+    "max-len": {
+      "count": 22
+    }
+  },
+  "src/world/reefbeauty6.js": {
+    "max-len": {
+      "count": 22
+    }
+  },
+  "src/world/reefbubbles.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/world/reefchestlive.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/world/reefcritters.js": {
+    "max-len": {
+      "count": 8
+    }
+  },
+  "src/world/reefdecor.js": {
+    "max-len": {
+      "count": 3
+    }
+  },
+  "src/world/reefdecorparts.js": {
+    "max-len": {
+      "count": 11
+    }
+  },
+  "src/world/reefdeeplife.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/world/reefdeepparts.js": {
+    "max-len": {
+      "count": 2
+    }
+  },
+  "src/world/reefdivers.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/world/reefdiverslive.js": {
+    "max-len": {
+      "count": 2
+    }
+  },
+  "src/world/reefdiverswords.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/world/reeferrandlive.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/world/reeffindsplan.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/world/reefguide.js": {
+    "max-len": {
+      "count": 2
+    }
+  },
+  "src/world/reefguidelive.js": {
+    "max-len": {
+      "count": 6
+    }
+  },
+  "src/world/reefhouse.js": {
+    "max-len": {
+      "count": 6
+    }
+  },
+  "src/world/reefhuntlive.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/world/reeflabdress.js": {
+    "max-len": {
+      "count": 8
+    }
+  },
+  "src/world/reeflabhull.js": {
+    "max-len": {
+      "count": 5
+    }
+  },
+  "src/world/reeflablive.js": {
+    "max-len": {
+      "count": 3
+    }
+  },
+  "src/world/reeflabparts.js": {
+    "max-len": {
+      "count": 7
+    }
+  },
+  "src/world/reeflabplan.js": {
+    "max-len": {
+      "count": 2
+    }
+  },
+  "src/world/reeflabshow.js": {
+    "max-len": {
+      "count": 3
+    }
+  },
+  "src/world/reeflabshowdraw.js": {
+    "max-len": {
+      "count": 3
+    }
+  },
+  "src/world/reeflabstory.js": {
+    "max-len": {
+      "count": 8
+    }
+  },
+  "src/world/reeflife.js": {
+    "max-len": {
+      "count": 6
+    }
+  },
+  "src/world/reeflight.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/world/reefmarlo.js": {
+    "max-len": {
+      "count": 6
+    }
+  },
+  "src/world/reefmoreparts.js": {
+    "max-len": {
+      "count": 9
+    }
+  },
+  "src/world/reefparts.js": {
+    "max-len": {
+      "count": 4
+    }
+  },
+  "src/world/reefplan.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/world/reefride.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/world/reefrideeel.js": {
+    "max-len": {
+      "count": 7
+    }
+  },
+  "src/world/reefridelive.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/world/reefrideparts.js": {
+    "max-len": {
+      "count": 6
+    }
+  },
+  "src/world/reefrideplan.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/world/reefsealride.js": {
+    "max-len": {
+      "count": 3
+    }
+  },
+  "src/world/reefseals.js": {
+    "max-len": {
+      "count": 6
+    }
+  },
+  "src/world/reefsealslive.js": {
+    "max-len": {
+      "count": 3
+    }
+  },
+  "src/world/reefsealsparts.js": {
+    "max-len": {
+      "count": 12
+    }
+  },
+  "src/world/reefsela.js": {
+    "max-len": {
+      "count": 2
+    }
+  },
+  "src/world/reefsound.js": {
+    "max-len": {
+      "count": 3
+    }
+  },
+  "src/world/reefstageride.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/world/reefstages.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/world/reefstorylife.js": {
+    "max-len": {
+      "count": 7
+    }
+  },
+  "src/world/reefwing.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/world/reefwingparts.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/world/reefwords.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/world/reefwreckdeep.js": {
+    "max-len": {
+      "count": 11
+    }
+  },
+  "src/world/reefwreckdress.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/world/reefwrecklife.js": {
+    "max-len": {
+      "count": 2
+    }
+  },
+  "src/world/reefwreckparts.js": {
+    "max-len": {
+      "count": 10
+    }
+  },
+  "src/world/river.js": {
+    "max-len": {
+      "count": 2
+    }
+  },
+  "src/world/riverbeauty.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/world/riversouth.js": {
+    "max-len": {
+      "count": 2
+    }
+  },
+  "src/world/riverwest.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/world/rocks.js": {
+    "max-len": {
+      "count": 5
+    }
+  },
+  "src/world/rockshade.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/world/roofs.js": {
+    "max-len": {
+      "count": 59
+    }
+  },
+  "src/world/roofsair.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/world/roofsbeauty.js": {
+    "max-len": {
+      "count": 2
+    }
+  },
+  "src/world/roofsbirds.js": {
+    "max-len": {
+      "count": 4
+    }
+  },
+  "src/world/roofsflock.js": {
+    "max-len": {
+      "count": 2
+    }
+  },
+  "src/world/roofsmoments.js": {
+    "max-len": {
+      "count": 3
+    }
+  },
+  "src/world/roofsnook.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/world/roofsparts.js": {
+    "max-len": {
+      "count": 9
+    }
+  },
+  "src/world/roofsplan.js": {
+    "max-len": {
+      "count": 3
+    }
+  },
+  "src/world/roofspuddles.js": {
+    "max-len": {
+      "count": 2
+    }
+  },
+  "src/world/seaside.js": {
+    "max-len": {
+      "count": 5
+    }
+  },
+  "src/world/seasidebeauty.js": {
+    "max-len": {
+      "count": 2
+    }
+  },
+  "src/world/seasidedecor.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/world/seasidefolk.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/world/seasidelife.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/world/seasideplan.js": {
+    "max-len": {
+      "count": 4
+    }
+  },
+  "src/world/shapekit.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/world/signtex.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/world/snowshow.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/world/snowville.js": {
+    "max-len": {
+      "count": 10
+    }
+  },
+  "src/world/snowvillealive.js": {
+    "max-len": {
+      "count": 15
+    }
+  },
+  "src/world/snowvillebeauty.js": {
+    "max-len": {
+      "count": 6
+    }
+  },
+  "src/world/snowvillebeauty8.js": {
+    "max-len": {
+      "count": 15
+    }
+  },
+  "src/world/snowvillebeautyplan.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/world/snowvillecoherence.js": {
+    "max-len": {
+      "count": 5
+    }
+  },
+  "src/world/snowvillecritters.js": {
+    "max-len": {
+      "count": 12
+    }
+  },
+  "src/world/snowvilledetail.js": {
+    "max-len": {
+      "count": 11
+    }
+  },
+  "src/world/snowvilledetailplan.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/world/snowvillefestival.js": {
+    "max-len": {
+      "count": 10
+    }
+  },
+  "src/world/snowvillefolk.js": {
+    "max-len": {
+      "count": 44
+    }
+  },
+  "src/world/snowvillegust.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/world/snowvillejoblive.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/world/snowvillelife.js": {
+    "max-len": {
+      "count": 7
+    }
+  },
+  "src/world/snowvillelight.js": {
+    "max-len": {
+      "count": 16
+    }
+  },
+  "src/world/snowvilleliving.js": {
+    "max-len": {
+      "count": 23
+    }
+  },
+  "src/world/snowvillelore.js": {
+    "max-len": {
+      "count": 7
+    }
+  },
+  "src/world/snowvillemark.js": {
+    "max-len": {
+      "count": 41
+    }
+  },
+  "src/world/snowvillemission.js": {
+    "max-len": {
+      "count": 2
+    }
+  },
+  "src/world/snowvillemobilelive.js": {
+    "max-len": {
+      "count": 12
+    }
+  },
+  "src/world/snowvillemobileparts.js": {
+    "max-len": {
+      "count": 2
+    }
+  },
+  "src/world/snowvillemobileplan.js": {
+    "max-len": {
+      "count": 2
+    }
+  },
+  "src/world/snowvillenight.js": {
+    "max-len": {
+      "count": 45
+    }
+  },
+  "src/world/snowvilleparts.js": {
+    "max-len": {
+      "count": 3
+    }
+  },
+  "src/world/snowvilleplan.js": {
+    "max-len": {
+      "count": 2
+    }
+  },
+  "src/world/snowvilleskislive.js": {
+    "max-len": {
+      "count": 6
+    }
+  },
+  "src/world/snowvilleskisparts.js": {
+    "max-len": {
+      "count": 2
+    }
+  },
+  "src/world/snowvilleskisplan.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/world/snowvillesledlive.js": {
+    "max-len": {
+      "count": 7
+    }
+  },
+  "src/world/snowvillesledparts.js": {
+    "max-len": {
+      "count": 5
+    }
+  },
+  "src/world/snowvillesledplan.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/world/snowvillesledwords.js": {
+    "max-len": {
+      "count": 2
+    }
+  },
+  "src/world/snowvillesmall.js": {
+    "max-len": {
+      "count": 28
+    }
+  },
+  "src/world/snowvillesmall17.js": {
+    "max-len": {
+      "count": 15
+    }
+  },
+  "src/world/snowvillesmall18.js": {
+    "max-len": {
+      "count": 16
+    }
+  },
+  "src/world/snowvillesmall19.js": {
+    "max-len": {
+      "count": 15
+    }
+  },
+  "src/world/snowvillesmall20.js": {
+    "max-len": {
+      "count": 15
+    }
+  },
+  "src/world/snowvillesmall21.js": {
+    "max-len": {
+      "count": 5
+    }
+  },
+  "src/world/snowvillesmall22.js": {
+    "max-len": {
+      "count": 5
+    }
+  },
+  "src/world/snowvillesmall23.js": {
+    "max-len": {
+      "count": 11
+    }
+  },
+  "src/world/snowvillesmall24.js": {
+    "max-len": {
+      "count": 5
+    }
+  },
+  "src/world/snowvillesmall25.js": {
+    "max-len": {
+      "count": 5
+    }
+  },
+  "src/world/snowvillesmall26.js": {
+    "max-len": {
+      "count": 7
+    }
+  },
+  "src/world/snowvillesmall27.js": {
+    "max-len": {
+      "count": 10
+    }
+  },
+  "src/world/snowvillesmall28.js": {
+    "max-len": {
+      "count": 8
+    }
+  },
+  "src/world/snowvillesmall29.js": {
+    "max-len": {
+      "count": 8
+    }
+  },
+  "src/world/snowvillesmallkit.js": {
+    "max-len": {
+      "count": 4
+    }
+  },
+  "src/world/snowvillesound.js": {
+    "max-len": {
+      "count": 10
+    }
+  },
+  "src/world/snowvillestageb.js": {
+    "max-len": {
+      "count": 2
+    }
+  },
+  "src/world/snowvillestages.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/world/snowvillestagestory.js": {
+    "max-len": {
+      "count": 4
+    }
+  },
+  "src/world/snowvillestrays.js": {
+    "max-len": {
+      "count": 2
+    }
+  },
+  "src/world/snowvillestrayswords.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/world/snowvilletales.js": {
+    "max-len": {
+      "count": 55
+    }
+  },
+  "src/world/snowvillevista.js": {
+    "max-len": {
+      "count": 14
+    }
+  },
+  "src/world/snowvilleweather.js": {
+    "max-len": {
+      "count": 27
+    }
+  },
+  "src/world/snowvillewinglive.js": {
+    "max-len": {
+      "count": 2
+    }
+  },
+  "src/world/snowvillewingparts.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/world/snowvillewingplan.js": {
+    "max-len": {
+      "count": 2
+    }
+  },
+  "src/world/snowvillewonder.js": {
+    "max-len": {
+      "count": 12
+    }
+  },
+  "src/world/telegate.js": {
+    "max-len": {
+      "count": 4
+    }
+  },
+  "src/world/traversalyard.js": {
+    "max-len": {
+      "count": 2
+    }
+  },
+  "src/world/treehouse.js": {
+    "max-len": {
+      "count": 6
+    }
+  },
+  "src/world/treehousebeauty.js": {
+    "max-len": {
+      "count": 2
+    }
+  },
+  "src/world/treehousebeds.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/world/treehousecaps.js": {
+    "max-len": {
+      "count": 2
+    }
+  },
+  "src/world/treehousecatmesh.js": {
+    "max-len": {
+      "count": 2
+    }
+  },
+  "src/world/treehousecatparts.js": {
+    "max-len": {
+      "count": 2
+    }
+  },
+  "src/world/treehousecats.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/world/treehousecritters.js": {
+    "max-len": {
+      "count": 36
+    }
+  },
+  "src/world/treehouseeve.js": {
+    "max-len": {
+      "count": 12
+    }
+  },
+  "src/world/treehousefade.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/world/treehousefest.js": {
+    "max-len": {
+      "count": 147
+    }
+  },
+  "src/world/treehousefindsplan.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/world/treehousefindwords.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/world/treehousefolk.js": {
+    "max-len": {
+      "count": 27
+    }
+  },
+  "src/world/treehouseglow.js": {
+    "max-len": {
+      "count": 21
+    }
+  },
+  "src/world/treehousegrass.js": {
+    "max-len": {
+      "count": 4
+    }
+  },
+  "src/world/treehousejob.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/world/treehousejoblive.js": {
+    "max-len": {
+      "count": 4
+    }
+  },
+  "src/world/treehouselife.js": {
+    "max-len": {
+      "count": 6
+    }
+  },
+  "src/world/treehouselight.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/world/treehouseliving.js": {
+    "max-len": {
+      "count": 20
+    }
+  },
+  "src/world/treehousemission.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/world/treehousenature.js": {
+    "max-len": {
+      "count": 11
+    }
+  },
+  "src/world/treehousenight.js": {
+    "max-len": {
+      "count": 20
+    }
+  },
+  "src/world/treehousenook.js": {
+    "max-len": {
+      "count": 134
+    }
+  },
+  "src/world/treehousenooksound.js": {
+    "max-len": {
+      "count": 2
+    }
+  },
+  "src/world/treehouseparts.js": {
+    "max-len": {
+      "count": 6
+    }
+  },
+  "src/world/treehouseplan.js": {
+    "max-len": {
+      "count": 12
+    }
+  },
+  "src/world/treehouseprops.js": {
+    "max-len": {
+      "count": 4
+    }
+  },
+  "src/world/treehousereact.js": {
+    "max-len": {
+      "count": 24
+    }
+  },
+  "src/world/treehousestagebranches.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/world/treehousestagelift.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/world/treehousestagestory.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/world/treehousesurprise.js": {
+    "max-len": {
+      "count": 5
+    }
+  },
+  "src/world/treehousetales.js": {
+    "max-len": {
+      "count": 8
+    }
+  },
+  "src/world/treehousetrim.js": {
+    "max-len": {
+      "count": 8
+    }
+  },
+  "src/world/treehousevista.js": {
+    "max-len": {
+      "count": 7
+    }
+  },
+  "src/world/treehouseweather.js": {
+    "max-len": {
+      "count": 14
+    }
+  },
+  "src/world/treehousewinglive.js": {
+    "max-len": {
+      "count": 2
+    }
+  },
+  "src/world/treehousewingparts.js": {
+    "max-len": {
+      "count": 2
+    }
+  },
+  "src/world/treehousewingplan.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/world/treeshow.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/world/trialsteps.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/world/tunnelend.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/world/upstairs.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/world/viewfade.js": {
+    "max-len": {
+      "count": 3
+    }
+  },
+  "src/world/woods.js": {
+    "max-len": {
+      "count": 3
+    }
+  },
+  "src/world/woodsbeauty.js": {
+    "max-len": {
+      "count": 2
+    }
+  },
+  "src/world/woodsfireflies.js": {
+    "max-len": {
+      "count": 2
+    }
+  },
+  "src/world/woodssouth.js": {
+    "max-len": {
+      "count": 7
+    }
+  },
+  "src/worldmap.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/worldwalk/board.js": {
+    "max-len": {
+      "count": 10
+    }
+  },
+  "src/worldwalk/boarddice.js": {
+    "max-len": {
+      "count": 2
+    }
+  },
+  "src/worldwalk/boardstyle.js": {
+    "max-len": {
+      "count": 3
+    }
+  },
+  "src/worldwalk/boardturn.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/worldwalk/card.js": {
+    "max-len": {
+      "count": 3
+    }
+  },
+  "src/worldwalk/declutter.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/worldwalk/gestures.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/worldwalk/graph.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/worldwalk/index.js": {
+    "max-len": {
+      "count": 6
+    }
+  },
+  "src/worldwalk/input.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/worldwalk/landmarkkit.js": {
+    "max-len": {
+      "count": 4
+    }
+  },
+  "src/worldwalk/landmarks.js": {
+    "max-len": {
+      "count": 16
+    }
+  },
+  "src/worldwalk/landmarks2.js": {
+    "max-len": {
+      "count": 10
+    }
+  },
+  "src/worldwalk/model.js": {
+    "max-len": {
+      "count": 2
+    }
+  },
+  "src/worldwalk/scene.js": {
+    "max-len": {
+      "count": 7
+    }
+  },
+  "src/worldwalk/scenery.js": {
+    "max-len": {
+      "count": 7
+    }
+  },
+  "src/worldwalk/terrain.js": {
+    "max-len": {
+      "count": 2
+    }
+  },
+  "src/worldwalk/views.js": {
+    "max-len": {
+      "count": 4
+    }
+  },
+  "src/yarddog.js": {
+    "max-len": {
+      "count": 3
+    }
+  }
+}
