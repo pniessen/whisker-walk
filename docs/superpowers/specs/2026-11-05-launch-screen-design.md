@@ -3,6 +3,49 @@
 Source: the designer review of the home base at main 2de4117 (scratchpad
 `launch-review/review.md`, `mockup-A.html`) and the owner's answers the same day.
 
+## Status (checked 2026-12-18)
+
+Read from the source and the tests only; no browser was run, so nothing here is "checked" by eye.
+"Checked" below means the line was read in the code (and a test that pins it, where named);
+"not checked" means it was inferred from a grep or a comment and not read through.
+
+| Requirement | Status | Proof | Checked |
+|---|---|---|---|
+| Home answers who / where / go; the rest behind Dress up, Change place, Menu | built | `src/ui/dressingroom.js:456-476` (Wearing + Dress up, Today's place card), `src/ui/homerender.js:142` (Menu door) | checked |
+| One screen with no scrolling at 1280x800 and 390x844 | unknown | layout is CSS (`src/ui/homefit.css`); no browser run | not checked |
+| Top bar: title as plain text, not a button | changed | now an `<h1>` with the logo picture plus the edition text, `src/ui/homerender.js:140` | checked |
+| Top bar: points pill | built | `src/ui/homerender.js:141` (aria-label now "N paw points", not "whisker points") | checked |
+| Top bar: rank pill | dropped | owner, 2026-12-08: `test/homebase.launch.test.js:139-146` asserts no `hb-rank` | checked |
+| Top bar: visit pill (`Visit 12`, milestone, pop) | dropped from the bar | `visitBadgeHtml` (`src/ui/homebase.js:28`) has no caller; test asserts no `dr-visit` (`homebase.launch.test.js:139-146`); the pop code (`src/ui/homemoments.js:218`) now finds nothing | checked |
+| Top bar: `☰ Menu` on the right | built | `src/ui/homerender.js:142` | checked |
+| Cat stage unchanged; "drag to spin" | built (words not re-read) | `src/ui/dressingroom.js:506-513` hero block | not checked (drag text) |
+| Portrait strip: owned, her own cats, `＋ Make`, `🔒 N more` tile (tap again to close) | partly | `src/ui/dressingroom.js:345,376-384`; the closing word is "Fewer", not "less" | checked |
+| Wearing: worn items or "Nothing on yet", 👗 Dress up button | built | `src/ui/dressingroom.js:455-459` | checked |
+| Wardrobe: slot grid, picker under the slot, Done; empty slot reads `＋` | partly | Done at `dressingroom.js:446` ("Done ✓"); empty slot reads `＋ add` (`:358`), not "＋ and the slot name" | checked |
+| Old "WEARING · 2 OF 7 SLOTS" label and abilities chip gone; count on Skills tile | built | `src/ui/homemenu.js:51` ("N of M earned") | checked |
+| Today's walk card: effective place, line under name, `Change place ›` chip, whole card one button | built (label changed to "Today's place") | `src/ui/dressingroom.js:468-476`; `StormClan land` line from `:252` | checked |
+| Card steps aside in the wardrobe; dock says `Walking in The Woods` | not built | no string "Walking in" anywhere in `src/` | checked |
+| Start: biggest button, the only pink; Enter starts the walk | built (pink not checked by eye) | `src/ui/homebase.js:118-132` (`enterStarts`), `src/ui/homenav.js:152`; test `homebase.launch.test.js:655` | partly checked |
+| Play together as one round/outlined secondary button on home, `👫 2 together` in a room | changed | now a Menu tile only (`src/ui/homenav.js:151` comment; `src/ui/homemenu.js:53-55`, "N together now"); the room's Start reads "Explore together" (`src/ui/colonypanel.js:213`) | checked |
+| Dusk toggle beside Start | changed | moved to Settings (`src/ui/homesettingsview.js:26`); home shows only a moon badge on the place card (`src/ui/homerender.js:72`); test `homebase.launch.test.js:303` | checked |
+| Change place: title "Where to?" | changed | title is "Change place" (`src/ui/homerender.js:99`); the 3-D walk-around map came later (`src/ui/homenav.js:25`, `src/worldwalk/`) | checked |
+| Change place: clan line / `Choose your clan ›` | moved | now in Settings (`src/ui/homesettingsview.js:34-38`, `src/ui/clanpicker.js:156-159`); test `homebase.launch.test.js:303` says none on the sheet | checked |
+| Change place: territory map, More places, My den card | changed | one map sheet (`src/ui/homemenu.js:108-113`); My den is a Menu tile (`src/ui/homemenu.js:61-70`) | checked |
+| A walk ending at a border post opens home on Change place | built | `src/ui/homebase.js:170-194` (`show({ sheet })`) | checked |
+| Menu: stats line (streak 2+, best, golden mice, race best, Mochi, rank next step) | built | `src/ui/homemenu.js:26-47` ("Best ever", not "best walk") | checked |
+| Menu: six kid tiles | changed | seven ids: together, mycats, colony, journal, album, skills, sync, plus My den (`src/ui/dressingroom.js:42`); Friends is gone, My cats and Cloud save are added | checked |
+| Menu: "For grown-ups" with Settings, Save, Secret code | partly | a For grown-ups door and a Sound & controls row (`src/ui/homemenu.js:84-85`); Gift code lives inside Advanced settings (`src/ui/homenav.js:160`) | partly checked |
+| Every sheet has Back; Menu sheets go back to Menu; content sheets keep Start; doors have no dock | built | `src/ui/homerender.js:81-99`; `src/ui/homenav.js:154-166`; tests `homebase.launch.test.js:214-250` | checked |
+| Clan moment: conditions, seen flag, order, Not yet, no cards on home | built (the seen flag is now a walk count) | `src/ui/clanpicker.js:104-123`, `src/ui/homemoments.js:27-33,60-97`, `src/ui/homebase.js:194`; "Not yet" returns after one more walk, not never | checked |
+| Settings: edition select; clan select (Clan Edition) | changed | Legacy retired 2026-11-28 (`docs/GLOSSARY.md:84`); clan is a line that opens the cards, never a select (`src/ui/clanpicker.js:100-102`); no edition select found | partly checked |
+| Settings: Advanced group (fps readout, graphics quality) | built | `src/ui/settingsadvanced.js:26-31` (fps row not read) | partly checked |
+| Pill buttons for Play together / Friends / Sync; pink only for Start; plain words | not checked | style work, CSS only | not checked |
+| Legacy layout variant | dropped | Legacy retired (`docs/GLOSSARY.md:84`) | checked |
+| First run: visit 1 celebration, then welcome; no stacked overlays | partly | `enterStarts` guard list (`src/ui/homebase.js:121-123`) and the greeting wait (`homebase.js:194`) are in; the order was not run | not checked |
+| Data: nothing new in the save | built | the pick is still `clanPick.mine` (`src/ui/homerender.js:197`) | checked |
+
+**Recommendation:** treat the spec as built with the changes above, and either fix the three small gaps (the missing `Walking in …` dock line, the empty-slot `＋` wording, "Where to?") or note them as dropped; the visit pill is dead code (`visitBadgeHtml` has no caller) and can be removed by a code lane.
+
 ## Goal
 
 The home screen answers three questions only: *who am I walking as, where,
