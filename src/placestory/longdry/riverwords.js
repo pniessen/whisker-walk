@@ -1,4 +1,4 @@
-// The River chapter's lines (river.js; lazy with it). Short, one toast each, for a 9-year-old. Group, rank, clan and landmark words
+// The River chapter's lines (river.js; lazy with it). Short, one toast each, for a young reader. Group, rank, clan and landmark words
 // come from the set in use, so no line here names the series.
 import { addPhrases, phrase } from '../../clanphrases.js';
 import { rankWord, RANK_KEYS } from '../../wordset.js';

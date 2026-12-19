@@ -90,7 +90,7 @@ const PART_FN = /^export function (\w+)\([^)]*\) \{\n([\s\S]*?)\n\}\n/gm;
 export function inlineWalkParts(text) {
   // the constants and inert stand-ins (walkconsts.js) stood above the walk's exports
   const consts = neutralise(readFileSync(new URL('src/game/walkconsts.js', ROOT), 'utf8')).replace(/^import .*\n/gm, '').replace(/^export const /gm, 'const ');
-  let out = text.replace(/^export const GETTING_READY_DELAY_MS/m, (m) => consts + '\n' + m);
+  let out = text.replace(/^export \{ GETTING_READY_DELAY_MS/m, (m) => consts + '\n' + m) + WALK_FACTORIES.map(factoryText).join('');
   for (const part of WALK_PARTS) {
     const mod = neutralise(readFileSync(new URL(`src/game/${part}.js`, ROOT), 'utf8'));
     PART_FN.lastIndex = 0;
@@ -106,6 +106,31 @@ export function inlineWalkParts(text) {
     }
   }
   return out;
+}
+
+// The lifecycle's own pieces were lifted out of createWalkLifecycle the same way (fnlength: createWalkLifecycle and startWalk were over 300 lines):
+// each factory's body, unchanged but for the shared state (`counters.x` was the closure's `x`, `decor.mod` its `decorMod`), follows walk.js's text,
+// with its imports and constants, and startWalk's two lifted blocks (walkstartextras.js) put back where they stood.
+export const WALK_FACTORIES = ['walkskills', 'walkdecor', 'walkwait', 'walkstartfn', 'walkbank', 'walkon'];
+function factoryText(name) {
+  let mod = neutralise(readFileSync(new URL(`src/game/${name}.js`, ROOT), 'utf8'));
+  if (name === 'walkstartfn') mod = withStartExtras(mod);
+  const fn = /^export function \w+\(c\) \{\n(?:  const \{[^}]*\} = c;\n)?([\s\S]*?)\n  return [^\n]*;\n\}\n/m.exec(mod);
+  if (!fn) throw new Error(`readsrc: no factory in src/game/${name}.js`);
+  return ('\n' + mod.slice(0, fn.index) + fn[1] + '\n')
+    .replace(/^export const /gm, 'const ')
+    .replace(/\bcounters\.(walksStarted|failures)\b/g, '$1')
+    .replace(/\bdecor\.mod\b/g, 'decorMod')
+    .replace(/\bdecor\.load\(\)/g, 'loadHolidayDecor()');
+}
+function withStartExtras(startfn) {
+  const ex = neutralise(readFileSync(new URL('src/game/walkstartextras.js', ROOT), 'utf8'));
+  const shadows = /^export function setupDecalsAndShadows\(w\) \{\n  const \{[^}]*\} = w;\n([\s\S]*?)\n    return shadows;\n\}\n/m.exec(ex);
+  const extras = /^export function attachSessionExtras\(c, w\) \{\n  const \{[^}]*\} = c;\n  const \{[^}]*\} = w;\n([\s\S]*?)\n\}\n/m.exec(ex);
+  if (!shadows || !extras) throw new Error('readsrc: walkstartextras.js changed shape');
+  return startfn
+    .replace(/^    const shadows = setupDecalsAndShadows\(.*\);\n/m, () => shadows[1] + '\n')
+    .replace(/^    attachSessionExtras\(c, .*\);\n/m, () => extras[1] + '\n');
 }
 
 // The home screen's source: createHomeBase is split across src/ui/homebase.js and the home*.js parts (state, flair, colony, cloud sheets, settings view,

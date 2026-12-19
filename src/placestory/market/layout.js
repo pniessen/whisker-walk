@@ -67,3 +67,11 @@ export const keySpot = (/** @type {number} */ i) => { const s = stall('bric'); c
 export const FLAG_R = 1.1;
 export const MIDDLE_R = 9; // the middle of the square: the lunch is finished in view of it
 export const SEEN_R = 5.5, AWAY_R = 7.5; // she has seen what the cheese seller wants; she has gone off to fetch
+
+// the cheese seller eats what was left once his lunch is finished: three bites, each an arm to his mouth and a small tick
+export const MUNCH = Object.freeze({ bites: 3, s: 0.7 });
+/** His arm (0..1, to his mouth) this long after the lunch was finished, and which bite it is on; null once it is eaten. */
+export function munchAt(/** @type {number} */ t) {
+  if (t < 0 || t >= MUNCH.bites * MUNCH.s) return null;
+  return { k: Math.sin((Math.PI * (t % MUNCH.s)) / MUNCH.s), bite: Math.floor(t / MUNCH.s) };
+}

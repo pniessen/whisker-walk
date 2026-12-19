@@ -9,6 +9,12 @@
 // wade, the swim, the fights and Hagrid keep today's.
 // The plan, and what waits for round 2: docs/superpowers/specs/2026-12-07-cat-gait-design.md.
 //
+// ELDER CAT WALK (2026-12-18, behind ?oldcat=1): An elder cat's walk is stiffer, with less knee bend,
+// no walking bob, and no trotting — she keeps the four-beat walk at all speeds.
+
+import { oldCatOn } from '../oldcatflag.js';
+import { OLD } from './oldcat.js';
+//
 //  * The footfalls. A walking cat sets her feet down left hind, left fore,
 //    right hind, right fore (a lateral sequence: walkGait's phases already
 //    do this). Trotting, she moves them in diagonal pairs: left fore with
@@ -43,11 +49,14 @@
 // walking frame, reused). Allocates nothing after that.
 
 export const GAIT = Object.freeze({
-  trotFrom: 1.8, trotTo: 2.8,
-  walkBob: 0.008, trotBob: 0.028,
+  trotFrom: 1.8, trotTo: 2.8, boundFrom: 2.8, boundTo: 3.5,
+  walkBob: 0.008, trotBob: 0.028, boundBob: 0.045,
+  boundPitch: 0.08,
   track: Object.freeze([0.1, 0.1, 0.08, 0.08]),
   gap: 0.25, settle: 0.18,
   duty: Object.freeze([0.65, 0.5]), leg: 0.35, ampMin: 0.2, ampRate: 0.32, ampMax: 0.6, minSpeed: 0.2,
+  // kitten: shorter legs, higher bob, different track (splay)
+  kitLeg: 0.175, kitTrotBob: 0.04, kitTrack: Object.freeze([-0.11, -0.11, -0.14, -0.14]),
 });
 
 // walkGait's phases (animator.js GAIT_PHASE), FL FR BL BR: the walk's lateral sequence
@@ -56,20 +65,44 @@ const WALK_PHASE = [0, Math.PI, Math.PI * 0.5, Math.PI * 1.5];
 const smooth = (x) => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x));
 
 // How far the walk has turned into a trot at this speed, 0 .. 1.
-/** @param {number} speed */
-export function trotShare(speed) {
+/** @param {number} speed @param {boolean} [isElder] */
+export function trotShare(speed, isElder) {
+  if (isElder) return 0;
   return smooth((speed - GAIT.trotFrom) / (GAIT.trotTo - GAIT.trotFrom));
 }
 
+// How far the trot has turned into a bound at this speed, 0 .. 1.
+/** @param {number} speed @param {boolean} [isElder] */
+export function boundShare(speed, isElder) {
+  if (isElder) return 0;
+  return smooth((speed - GAIT.boundFrom) / (GAIT.boundTo - GAIT.boundFrom));
+}
+
 // The planted-paw stride at a ground speed (m/s): swing amplitude (rad), frequency (rad/s), share of the stride on the ground.
+// For a kitten, pass the cat as the first parameter; for paw prints, pass undefined or null.
 const _stride = { amp: 0, duty: 0, freq: 0 };
-/** @param {number} speed @returns {{ amp: number, duty: number, freq: number }} one reused object, valid until the next call: read it at once, never keep it */
-export function strideFor(speed) {
-  const duty = GAIT.duty[0] + (GAIT.duty[1] - GAIT.duty[0]) * trotShare(speed);
-  const amp = Math.min(GAIT.ampMax, GAIT.ampMin + speed * GAIT.ampRate);
+/** @param {import('three').Object3D | number | undefined} catOrSpeed @param {number | boolean} [speedOrIsElder] @returns {{ amp: number, duty: number, freq: number }} one reused object, valid until the next call: read it at once, never keep it */
+export function strideFor(catOrSpeed, speedOrIsElder) {
+  // Support both old and new calling conventions
+  let s;
+  let isElder = false;
+  let leg = /** @type {number} */ (GAIT.leg);
+  if (typeof catOrSpeed === 'number') {
+    s = catOrSpeed;
+    isElder = typeof speedOrIsElder === 'boolean' ? speedOrIsElder : false;
+  } else if (catOrSpeed && typeof catOrSpeed === 'object' && catOrSpeed.userData?.kitten) {
+    s = typeof speedOrIsElder === 'number' ? speedOrIsElder : 0;
+    isElder = typeof speedOrIsElder === 'boolean' ? speedOrIsElder : false;
+    leg = /** @type {number} */ (GAIT.kitLeg);
+  } else {
+    s = typeof speedOrIsElder === 'number' ? speedOrIsElder : 0;
+    isElder = typeof speedOrIsElder === 'boolean' ? speedOrIsElder : false;
+  }
+  const duty = GAIT.duty[0] + (GAIT.duty[1] - GAIT.duty[0]) * trotShare(s, isElder);
+  const amp = Math.min(GAIT.ampMax, GAIT.ampMin + s * GAIT.ampRate);
   _stride.amp = amp;
   _stride.duty = duty;
-  _stride.freq = (Math.PI * duty * Math.max(speed, GAIT.minSpeed)) / (GAIT.leg * Math.sin(amp));
+  _stride.freq = (Math.PI * duty * Math.max(s, GAIT.minSpeed)) / (leg * Math.sin(amp));
   return _stride;
 }
 
@@ -85,10 +118,23 @@ function legPose(c, duty, out) {
 const _pose = [0, 0];
 
 // The back's height over its standing height at stride phase `ph` (radians, FL's).
-/** @param {number} ph @param {number} trot */
-export function gaitBob(ph, trot) {
+// Optional cat parameter for kitten bob boost, or isElder boolean for elder cats (no bob).
+/** @param {number} ph @param {number} trot @param {import('three').Object3D | boolean} [catOrIsElder] @param {number} [bound] */
+export function gaitBob(ph, trot, catOrIsElder, bound = 0) {
+  const isElder = typeof catOrIsElder === 'boolean' ? catOrIsElder : false;
+  if (isElder) return 0;
   const s = Math.abs(Math.sin(ph));
-  return (1 - trot) * GAIT.walkBob * (1 - s) + trot * GAIT.trotBob * s;
+  const trotBob = (catOrIsElder && typeof catOrIsElder === 'object' && catOrIsElder.userData?.kitten) ? GAIT.kitTrotBob : GAIT.trotBob;
+  const effectiveTrotBob = (1 - bound) * trotBob + bound * GAIT.boundBob;
+  return (1 - trot) * GAIT.walkBob * (1 - s) + trot * effectiveTrotBob * s;
+}
+
+// The body's pitch (nose-down rotation) while bounding at stride phase `ph`.
+// The pitch rocks with the stride as the spine flexes and extends.
+/** @param {number} ph @param {number} bound */
+export function gaitPitch(ph, bound) {
+  if (bound <= 0) return 0;
+  return Math.sin(ph) * GAIT.boundPitch * bound;
 }
 
 // The legs, swung on the running clock at the planted-paw stride for `speed`
@@ -96,20 +142,23 @@ export function gaitBob(ph, trot) {
 // later, and leaned in. Returns the stride's phase (FL's, radians).
 /** @param {import('three').Object3D} cat @param {number} t @param {number} speed @param {number} trot */
 export function walkTrot(cat, t, speed, trot) {
-  const { amp, duty, freq } = strideFor(speed);
+  const isElder = cat.userData.elder === true && oldCatOn();
+  const { amp, duty, freq } = strideFor(cat, speed);
   const legs = cat.userData.parts.legs;
   const g = (cat.userData.gaitClock ??= { t: NaN, ph: 0, last: [0, 0, 0, 0] });
   const dt = t - g.t;
   if (dt !== 0) g.ph = dt > 0 && dt < GAIT.gap ? g.ph + freq * dt : t * freq;
   g.t = t;
   const lag = trot * Math.PI * 0.5;
+  const track = cat.userData.kitten ? GAIT.kitTrack : GAIT.track;
   for (let i = 0; i < 4; i++) {
     const leg = legs[i], ud = leg.userData;
     legPose(g.ph + WALK_PHASE[i] + (i > 1 ? lag : 0), duty, _pose);
     ud.gaitAmp = amp;
     ud.gait = _pose[1];
     leg.rotation.x = g.last[i] = Math.asin(_pose[0] * Math.sin(amp));
-    leg.rotation.z = (ud.hipX < 0 ? 1 : -1) * GAIT.track[i];
+    leg.rotation.z = (ud.hipX < 0 ? 1 : -1) * track[i];
+    if (isElder) ud.bendK = i < 2 ? OLD.bendForeLeg : OLD.bendHindLeg;
   }
   return g.ph;
 }

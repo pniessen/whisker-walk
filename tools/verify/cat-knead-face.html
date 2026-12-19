@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Cat nap kneading: the face mid-spell</title>
+<!-- Close-ups of the napping cat's face 1 s into a settled nap (cat/knead.js), drawn by the real animateCat() with
+     installCatLife(), as the game runs it. Top row "before": the lid share held at 0, which is what reached the screen
+     while the lids were written before animator.js lids(). Bottom row "after": the game as it is.
+     Open on a Vite dev server: /tools/verify/cat-knead-face.html -->
+<style>
+  html, body { margin: 0; background: #d9dce0; overflow: hidden; }
+  canvas { position: fixed; left: 0; top: 0; }
+</style>
+</head>
+<body>
+<script type="module">
+  import * as THREE from 'three';
+  import { buildCat } from '/src/cat/model.js';
+  import { animateCat } from '/src/cat/animator.js';
+  import { installCatLife } from '/src/cat/catlife.js';
+  installCatLife();
+
+  const BREEDS = ['tabby', 'digit', 'mainecoon'], CW = 360, CH = 300, LEFT = 80, HEAD = 28;
+  const W = LEFT + BREEDS.length * CW, H = HEAD + 2 * CH;
+  const gl = document.createElement('canvas'), ov = document.createElement('canvas');
+  document.body.append(gl, ov);
+  gl.width = ov.width = W; gl.height = ov.height = H;
+  const renderer = new THREE.WebGLRenderer({ canvas: gl, antialias: true, preserveDrawingBuffer: true });
+  renderer.setSize(W, H, false);
+  renderer.setScissorTest(true);
+  renderer.setViewport(0, 0, W, H); renderer.setScissor(0, 0, W, H);
+  renderer.setClearColor(0xd9dce0); renderer.clear();
+  const scene = new THREE.Scene();
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x8a8f99, 1.1));
+  const sun = new THREE.DirectionalLight(0xffffff, 1.6); sun.position.set(2, 4, -3); scene.add(sun);
+  const camera = new THREE.PerspectiveCamera(14, CW / CH, 0.05, 50);
+  const ctx = ov.getContext('2d');
+  ctx.fillStyle = '#111'; ctx.font = 'bold 14px system-ui';
+  ctx.fillText("the napping cat's face, 1 s into a settled nap (mid-knead)", 6, 18);
+
+  ['before', 'after'].forEach((label, row) => {
+    ctx.fillText(label, 10, HEAD + row * CH + CH / 2);
+    BREEDS.forEach((breed, col) => {
+      const cat = buildCat(breed); cat.userData.idleSeed = 11;
+      if (label === 'before') cat.userData.knead = { s: 0, last: NaN, on: false, get lid() { return 0; }, set lid(_v) {} };
+      for (let i = 0; i <= 20; i++) animateCat(cat, 'nap', i / 20, 0, false);
+      scene.add(cat); cat.updateMatrixWorld(true);
+      const head = cat.userData.parts.head;
+      const target = new THREE.Box3().setFromObject(head).getCenter(new THREE.Vector3());
+      // from in front of the eyes (wherever the nap has turned the head), a little above
+      const eyes = head.userData.eyes.eyes, face = new THREE.Vector3();
+      for (const e of eyes) face.add(e.getWorldPosition(new THREE.Vector3()).divideScalar(eyes.length));
+      const dir = face.clone().sub(target).setY(0).normalize().setY(0.25).normalize();
+      camera.position.copy(face).addScaledVector(dir, 1.1);
+      camera.lookAt(face);
+      const x = LEFT + col * CW, y = H - HEAD - (row + 1) * CH;
+      renderer.setViewport(x, y, CW, CH); renderer.setScissor(x, y, CW, CH);
+      renderer.render(scene, camera);
+      scene.remove(cat);
+      ctx.fillText(breed, x + 6, HEAD + row * CH + 16);
+    });
+  });
+</script>
+</body>
+</html>

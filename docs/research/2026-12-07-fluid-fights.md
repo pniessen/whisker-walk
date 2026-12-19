@@ -1,5 +1,7 @@
 # A more fluid cat fight: research and directions (2026-12-07)
 
+**Status (2026-12-18, see `docs/reviews/2026-12-18-fluid-fights-research.md`):** Direction A (the play-fight dance) is built and on for everyone (slices 1 to 3 and the switch-on; the old panel is the Settings choice "Fights: Buttons"), including the Board tag-team. Direction B was not started and C was dropped. Sparring and retiring the panel are not built. Section 1 below describes the panel as it was on 2026-12-07.
+
 Design research only. No code changed. The owner's words: the fight "is fine now but a bit clunky (pick move, watch what
 happens, pick another move). Is there a more fluid, natural way?" Sources are paraphrased and listed at the end
 (numbers in brackets). Where a game is named from general knowledge and not from a source, the text says so.
@@ -91,7 +93,7 @@ and swipe keys, the 1/2/3 keys remain. Board: the same buttons large at the tabl
 a "tag-team": each drives their own cat against a foe, and a round is won by either cat answering (cooperative, not
 versus, which also fits "never partner against partner"). 
 
-*Reads for a 9-year-old.* Best, if the tells are bold: it is the same "read the move" game, but the thing you read is the
+*Reads for a young reader.* Best, if the tells are bold: it is the same "read the move" game, but the thing you read is the
 cat. Risk: smaller tells on a phone.
 
 *Accessibility.* Tell window stays long (4 s, with Senses and edges unchanged) and **speed still never scores**: an answer
@@ -120,7 +122,7 @@ Round count stays three; each round drops from 9 s to about 5 s.
 *Controls.* Same panel buttons, then one tap anywhere (or A / Space) for the ring. Works one-handed. Board and two kids:
 the sheet is per cat, so each child has their own ring.
 
-*Reads for a 9-year-old.* Very easy (it adds one tap to what they know). Risk: it **becomes a reflex test**, which the
+*Reads for a young reader.* Very easy (it adds one tap to what they know). Risk: it **becomes a reflex test**, which the
 anti-goals ban, unless a miss costs nothing (the bonus only makes a prettier action and a bigger paw reward, never the
 outcome).
 
@@ -143,7 +145,7 @@ attack rhythm and a short "stagger" bar (not a health bar: a puff-up meter that 
 *Controls.* Phone: swipe to dash, tap to swat, hold to pounce; pad: sticks and two buttons; keyboard: WASD plus two
 keys; Board: the one that suffers most (two kids and free movement in one shared arena at table size).
 
-*Reads for a 9-year-old.* Exciting, but reflexes decide: the faster, more dexterous kid wins, the stated anti-goal.
+*Reads for a young reader.* Exciting, but reflexes decide: the faster, more dexterous kid wins, the stated anti-goal.
 
 *Accessibility.* Hardest to make fair: needs slow-motion, auto-dodge and large windows, which turn it into direction A.
 
@@ -175,7 +177,7 @@ Name: `?flow=1` (off by default, like the other trials; not saved).
 4. **Co-walk and Board:** unchanged wire events; on the Board each kid keeps their own answer buttons, and either
    cat's correct answer wins the round (a design assumption for the playtest).
 
-*What to judge in the playtest.* Does the 9-year-old win about as often as the 11-year-old (fairness)? Do they
+*What to judge in the playtest.* Does the younger child win about as often as the older child (fairness)? Do they
 say they "read the cat" rather than "read the icon"? Do they ask to fight again? Time to first correct answer and whether
 anyone missed the tell on a phone.
 

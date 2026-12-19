@@ -123,6 +123,8 @@ export function createHomeBase({
   // Enter's keydown). They are swallowed.
   root.addEventListener('keydown', (e) => {
     if (e.repeat && e.key === 'Enter' && e.target?.closest?.('.wm-card')) { e.preventDefault?.(); return; }
+    // E on a focused 'Watch again' button presses it, as Enter does (cut scenes, slice 2).
+    if (e.code === 'KeyE' && !e.repeat && e.target?.dataset?.sceneWatch) { e.preventDefault?.(); /** @type {HTMLElement} */ (e.target).click(); return; }
     if (S.catlogin?.keydown()) return;
     S.dressing?.handleKeydown?.(e);
   });

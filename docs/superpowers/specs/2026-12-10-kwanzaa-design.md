@@ -1,6 +1,6 @@
 # Kwanzaa, seven nights of candles and colour (design)
 
-Status: DESIGN ONLY, 2026-12-09. No code under `src/`, no test, no fixture changed. Players: a girl of 11 and a boy of 9. Rules carried over from the winter spec (`2026-11-27-holiday-merch-design.md`), the Valentine one and the Lunar New Year one: kind, nothing scary, no countdown pressure, no real money, no new place, built from what exists.
+Status: DESIGN ONLY, 2026-12-09. No code under `src/`, no test, no fixture changed. Players: two children. Rules carried over from the winter spec (`2026-11-27-holiday-merch-design.md`), the Valentine one and the Lunar New Year one: kind, nothing scary, no countdown pressure, no real money, no new place, built from what exists.
 
 > **OWNER READ REQUIRED BEFORE ANY BUILD (D12).** Kwanzaa is a real cultural holiday, kept by many African American families and by others, and not by all of them in the same way. Every word, picture and object here needs the owner's read, and ideally the read of someone who keeps it, **before any of K1 to K5 is built**. Nothing should be built from this document alone. **Every fact about the holiday below is marked "verify": it is from the writer's general knowledge, and no source was opened.**
 

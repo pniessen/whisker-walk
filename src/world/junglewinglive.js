@@ -24,13 +24,17 @@ import * as W from './junglewingplan.js';
 import { supperAt, SUPPER, FLY_HUES } from './junglesupper.js';
 import { isLowTier } from './junglelight.js';
 import { slothMesh } from './junglewingparts.js';
+import { createSwing } from './junglewingswing.js';
 import './junglewingwords.js';
 
 export const CHARM_ID = 'rainlily';
 export const PAY_SEQ = Object.freeze({ charm: 2.6 }); // seconds after the pay moment that Mossy's charm line shows
 export const BULBS = Object.freeze({ lamps: W.LANTERN_COUNT, lampsLow: 5 });
+/** @param {string} key @param {string} label */
 const say = (key, label) => bus.emit('discovery', { type: 'greenhousenote', key, label, points: 0, repeat: false });
+/** @param {{ x: number, z: number }} a @param {{ x: number, z: number }} b */
 const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
+/** @param {number} k */
 const smooth = (k) => { const t = Math.min(1, Math.max(0, k)); return t * t * (3 - 2 * t); };
 const FLAGS = Object.freeze({ noMerge: true, noCast: true, noContactShadow: true });
 
@@ -48,6 +52,7 @@ function dotTexture() {
   _dot.needsUpdate = true;
   return _dot;
 }
+/** @param {number} n @param {{ size: number, colors?: Float32Array | null, name: string, map: THREE.Texture, opacity?: number }} o */
 function points(n, { size, colors = /** @type {Float32Array | null} */ (null), name, map, opacity = 0.9 }) {
   const pos = new Float32Array(n * 3);
   const geo = new THREE.BufferGeometry();
@@ -59,6 +64,7 @@ function points(n, { size, colors = /** @type {Float32Array | null} */ (null), n
   Object.assign(p.userData, FLAGS);
   return { p, pos, geo };
 }
+/** @param {THREE.Texture} map @param {number} color @param {number} opacity @param {number} scale @param {string} name */
 const glowSprite = (map, color, opacity, scale, name) => {
   const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map, color, transparent: true, opacity, depthWrite: false, blending: THREE.AdditiveBlending, fog: true }));
   sp.scale.setScalar(scale);
@@ -70,6 +76,7 @@ const glowSprite = (map, color, opacity, scale, name) => {
 
 // createWing(ctx) -> { promptAt, interact, credit, update, start, supperOn, state, dispose }
 // ctx: { scene, mossy (world/junglelife.js's), light (junglelight's), progression, log, audio, tier, reducedMotion, send (tells the room a step or a supper began) }
+/** @param {{ scene: THREE.Scene, mossy: { mossy: { x: number, z: number }, step: (o: { kind: string }, quiet?: boolean) => unknown }, light?: { setShow?: (rain: number, rainbow: number, glow: number) => void } | null, progression?: { state?: { jungle?: unknown, unlocked?: { accessories?: string[] }, equipped?: { collar?: string | null } }, addPoints?: (n: number) => void, recordSighting?: (id: string) => void } | null, log?: { awardOnce: (a: string, b: string, c: string) => void, count?: (id: string) => number, mark?: (id: string) => void } | null, audio?: { chime?: () => void } | null, tier?: { shadows?: boolean } | null, reducedMotion?: boolean, send?: (ev: { kind: string, elapsed: number }) => void }} ctx */
 export function createWing(ctx) {
   const { scene, mossy, reducedMotion = false } = ctx;
   const progression = ctx.progression ?? null;
@@ -86,6 +93,7 @@ export function createWing(ctx) {
   let par = /** @type {{ t0: number, paid: boolean } | null} */ (null); // { t0, paid }
   let target = /** @type {ReturnType<typeof decide> | null} */ (null); // what the action button would do now
   let stringLevel = rec().step >= M.STEP.set ? 1 : 0;
+  /** @type {{ at: number, fn: () => void }[]} */
   const later = [];
 
   // the strings of lights along the log bridge and the eave (every other bulb on the lowest rung)
@@ -117,6 +125,7 @@ export function createWing(ctx) {
   sloth.position.set(W.SLOTH.x, P.jungleY(W.SLOTH.x, W.SLOTH.z) + W.SLOTH.limbY - 0.1, W.SLOTH.z); // its back on the limb, its face (+x) toward the find ring
 
   scene.add(...lamps, ...candles, ...windows, strings.p, flies.p, sloth);
+  const swing = createSwing({ scene, reducedMotion });
 
   // ---- the table and the supper ----------------------------------------------------------------------------------------------
   function giveStoryRewards() {
@@ -145,7 +154,9 @@ export function createWing(ctx) {
     return true;
   }
 
+  /** @param {{ y?: number }} catPos @param {{ minY: number }} p */
   const onDeck = (catPos, p) => (catPos.y ?? p.minY) >= p.minY;
+  /** @param {{ x: number, y?: number, z: number } | null | undefined} catPos */
   function decide(catPos) {
     if (disposed || !catPos) return null;
     const { step } = rec();
@@ -157,6 +168,7 @@ export function createWing(ctx) {
   }
 
   // ---- placing things each frame ----------------------------------------------------------------------------------------------------
+  /** @param {number} k @param {number} t @param {number} step */
   function placeSupper(k, t, step) {
     const p = supperAt(k);
     const on = p.active;
@@ -204,13 +216,16 @@ export function createWing(ctx) {
     get windows() { return windows; },
     get flies() { return flies.p; },
     get sloth() { return sloth; },
+    swing,
     supperOn: () => !!par,
     start,
+    /** @param {{ x: number, y?: number, z: number } | null | undefined} catPos */
     promptAt(catPos) {
       target = decide(catPos);
-      return target ? target.line : null;
+      return target ? target.line : swing.promptAt(catPos);
     },
     interact() {
+      if (!disposed && !target) return swing.interact();
       if (!target || disposed) return null;
       const t = target;
       target = null;
@@ -223,16 +238,19 @@ export function createWing(ctx) {
       return t.kind;
     },
     // a supper begun by anyone in the room starts ours (the shared T0), and takes the steps up to it in order
+    /** @param {{ kind?: string, elapsed?: number } | null | undefined} ev */
     credit(ev) {
       if (!ev || typeof ev !== 'object' || ev.kind !== 'jl-supper' || !Number.isFinite(ev.elapsed) || disposed) return null;
       if (rec().step < M.STEP.supper) mossy.step({ kind: 'supper' }, true);
       return start({ own: false, elapsed: ev.elapsed }) ? 'supper-start' : null;
     },
-    update(dt, t) {
+    /** @param {number} dt @param {number} t @param {import('three').Camera | null} [camera] @param {Parameters<ReturnType<typeof createSwing>['frame']>[1]} [session] */
+    update(dt, t, camera, session) {
       if (disposed) return;
       const step = dt > 0 ? dt : 0;
+      swing.frame(camera, session);
       clock += step;
-      while (later.length && later[0].at <= clock) later.shift().fn();
+      while (later.length && later[0].at <= clock) later.shift()?.fn();
       let k = -1;
       if (par) {
         const real = clock - par.t0;
@@ -246,6 +264,7 @@ export function createWing(ctx) {
       if (disposed) return;
       disposed = true;
       par = null;
+      swing.dispose();
       light?.setShow?.(0, 0, 0);
       scene.remove(...lamps, ...candles, ...windows, strings.p, flies.p, sloth);
       for (const s of [...lamps, ...candles, ...windows]) s.material.dispose();

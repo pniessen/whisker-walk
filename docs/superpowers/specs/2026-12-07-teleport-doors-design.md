@@ -41,7 +41,7 @@ pick an exit. Loses: it is a menu with bark on it, it repeats the map's LIST, an
 
 Why B: it is the only one that is a *find* (a reward for looking around), it keeps the world map as the one way to pick a
 place between walks, and it fits the owner's "natural things" rule. Warrior Cats readers know secret tunnels between
-territories from the books, so the 11-year-old gets a real "I know this!" moment; the word itself is not a series word, so
+territories from the books, so the older child gets a real "I know this!" moment; the word itself is not a series word, so
 the everyday set uses it too.
 
 ## 3. Secret tunnels (approach B) in detail
@@ -125,7 +125,7 @@ other end (the SMB3 pipe idea). It is the same tap and the same 2.6 s cap: the m
 | tunnel.guest | This way to {place}. | This way to {place}. |
 
 `{place}` is `placeName()`, so the Clan set says the territory name and the everyday set the crew's. No series words in the
-everyday set (the existing structural test covers it); sentences short enough for a 9-year-old to read in one go.
+everyday set (the existing structural test covers it); sentences short enough for a young reader to read in one go.
 
 ## 4. Save and size
 
@@ -157,7 +157,7 @@ unfound; start-up delta pinned; per-place budgets.
 (C) one Hollow Oak hub. *Recommend B.*
 
 **D2. How is a tunnel found?** (a) the animal cue, then crawl in once and both ends are known; (b) she must find and touch
-both ends on separate walks before it opens (a slower puzzle, better for the 11-year-old, harder for the 9-year-old);
+both ends on separate walks before it opens (a slower puzzle, better for the older child, harder for the younger child);
 (c) no cue at all, she just has to notice the hole. *Recommend (a).*
 
 **D3. Which pairs, and how many to start?** (a) the four in 3.2, one first behind a switch; (b) only two (River-Seaside,

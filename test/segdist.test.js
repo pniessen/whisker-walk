@@ -53,7 +53,7 @@ describe('world scatter is unchanged by the refactor (Polish 3)', () => {
     expect(digest(built(woods))).toBe('87145b36311e9974');
   });
   it('the River', () => {
-    expect(digest([river.riverTrees(), river.riverReeds(), river.riverLilyPads()])).toBe('47af40bd00a6b4d5');
+    expect(digest([river.riverTrees(), river.riverReeds(), river.riverLilyPads()])).toBe('49a97a0053f9733d'); // the thicker west reedbed (2026-12-18); was '47af40bd00a6b4d5'
     expect(digest(built(river))).toBe('6dd046e515764f9f');
   });
   it('the Moor', () => {

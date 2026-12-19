@@ -1,11 +1,13 @@
-import { describe, it, expect, afterEach } from 'vitest';
+import { describe, it, expect, afterEach, afterAll } from 'vitest';
 import {
   HOLIDAY_IDS, HANUKKAH_FIRST_NIGHT, HANUKKAH_FALLBACK, TABLE_YEARS_AHEAD, holidayWindow, holidayOn, shelfOpen, activeHolidays,
-  holidayYear, nightOf, parseOverride, setHolidayOverride, currentOverride, hanukkahInTable,
+  holidayYear, nightOf, parseOverride, setHolidayOverride, currentOverride, hanukkahInTable, hanukkahFirstNight, holidayOwnDay, OWN_DAY_FIXED, OWN_DAY_MOVING,
+  SHELF_LEAD_DAYS,
 } from '../src/holidays.js';
+import { HOLIDAY_CATALOG } from '../src/foundwear/holidaywear.js';
 
 const d = (y, m, day, h = 12) => new Date(y, m - 1, day, h, 0, 0);
-const NONE = { holiday: null, night: null };
+const NONE = { holiday: null, night: null, day: null };
 const on = (id, now) => holidayOn(id, now, { override: NONE });
 const shelf = (id, now) => shelfOpen(id, now, { override: NONE });
 const night = (now) => nightOf(now, { override: NONE });
@@ -124,11 +126,11 @@ describe('holidays: the table', () => {
 
 describe('holidays: the override', () => {
   it('parses ?holiday= and &night=, drops anything else', () => {
-    expect(parseOverride('?holiday=hanukkah&night=3')).toEqual({ holiday: 'hanukkah', night: 3 });
-    expect(parseOverride('?holiday=winter')).toEqual({ holiday: 'winter', night: null });
-    expect(parseOverride('?holiday=off')).toEqual({ holiday: 'off', night: null });
-    expect(parseOverride('?holiday=christmas&night=3')).toEqual({ holiday: 'christmas', night: null });
-    expect(parseOverride('?holiday=hanukkah&night=9')).toEqual({ holiday: 'hanukkah', night: null });
+    expect(parseOverride('?holiday=hanukkah&night=3')).toEqual({ holiday: 'hanukkah', night: 3, day: null });
+    expect(parseOverride('?holiday=winter')).toEqual({ holiday: 'winter', night: null, day: null });
+    expect(parseOverride('?holiday=off')).toEqual({ holiday: 'off', night: null, day: null });
+    expect(parseOverride('?holiday=christmas&night=3')).toEqual({ holiday: 'christmas', night: null, day: null });
+    expect(parseOverride('?holiday=hanukkah&night=9')).toEqual({ holiday: 'hanukkah', night: null, day: null });
     expect(parseOverride('?holiday=easter')).toEqual(NONE);
     expect(parseOverride('?night=3')).toEqual(NONE);
     expect(parseOverride(undefined)).toEqual(NONE);
@@ -151,6 +153,77 @@ describe('holidays: the override', () => {
     expect(holidayOn('christmas', d(2026, 7, 4))).toBe(false);
   });
   it('ids', () => { expect(HOLIDAY_IDS).toEqual(['winter', 'christmas', 'hanukkah']); });
+});
+
+describe('holidays: the own day (C0, spec 2026-12-10 D1)', () => {
+  const md = (id, y) => { const t = holidayOwnDay(id, y); return t === null ? null : [new Date(t).getMonth() + 1, new Date(t).getDate()]; };
+  it('the live ids keep theirs: Christmas 25 Dec, Hanukkah its first night, Winter Lights none', () => {
+    for (const y of [2026, 2027, 2030, 2040]) { expect(md('christmas', y)).toEqual([12, 25]); expect(md('hanukkah', y)).toEqual(hanukkahFirstNight(y).slice(1)); expect(md('winter', y)).toBe(null); }
+  });
+  it('the fixed days are data for ids that are not listed yet, and no id is made live by them', () => {
+    expect(Object.fromEntries(Object.entries(OWN_DAY_FIXED).map(([k, v]) => [k, [...v]]))).toEqual({
+      christmas: [12, 25], valentine: [2, 14], spring: [3, 20], summer: [6, 21], catday: [8, 8], harvest: [9, 22], masquerade: [10, 31], kwanzaa: [12, 26],
+    });
+    for (const id of Object.keys(OWN_DAY_FIXED)) if (id !== 'christmas') { expect(HOLIDAY_IDS).not.toContain(id); expect(holidayWindow(id, 2027)).toBe(null); expect(holidayOn(id, d(2027, 2, 14), { override: NONE })).toBe(false); }
+  });
+  it('an unknown or inherited name has no own day', () => { for (const id of ['nonsense', 'toString', '__proto__', undefined]) expect(holidayOwnDay(id, 2027)).toBe(null); });
+});
+
+// docs/holiday-windows.md is generated here from the code's own tables, so it cannot drift. After a calendar change, rewrite it:
+//   npx vitest run test/holidays.test.js -u
+describe('holidays: the table in docs/holiday-windows.md', () => {
+  const FIRST = 2027, LAST = 2036;
+  const ids = [...new Set([...HOLIDAY_IDS, ...Object.keys(OWN_DAY_FIXED), ...Object.keys(OWN_DAY_MOVING)])];
+  const sold = new Set(Object.values(HOLIDAY_CATALOG).map((e) => e.season));
+  const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  const day = (t, year) => { const x = new Date(t); return `${x.getDate()} ${MONTHS[x.getMonth()]}${x.getFullYear() === year ? '' : ` ${x.getFullYear()}`}`; };
+  const daysBefore = (t, n) => { const x = new Date(t); x.setDate(x.getDate() - n); return x.getTime(); };
+  const span = (a, b, year) => (a === b ? day(a, year) : `${day(a, year)} to ${day(b, year)}`);
+  const guessed = (id, y) => (id === 'hanukkah' && !hanukkahInTable(y) ? ' (fallback)' : '');
+
+  const row = (id, y) => {
+    const w = HOLIDAY_IDS.includes(id) ? holidayWindow(id, y) : null;
+    const own = holidayOwnDay(id, y);
+    const window = w ? span(w.from, daysBefore(w.to, 1), y) + guessed(id, y) : 'not in the game yet';
+    const opens = w && sold.has(id) ? day(daysBefore(w.from, SHELF_LEAD_DAYS), y) : '-';
+    return `| \`${id}\` | ${window} | ${opens} | ${own === null ? '-' : day(own, y) + guessed(id, y)} |`;
+  };
+  // Runs of days in calendar year `y` with the same three or more windows open.
+  const crowded = (y) => {
+    const runs = [];
+    for (let t = new Date(y, 0, 1, 12); t.getFullYear() === y; t.setDate(t.getDate() + 1)) {
+      const open = activeHolidays(t, { override: NONE });
+      if (open.length < 3) continue;
+      const key = open.map((id) => `\`${id}\``).join(', '), last = runs.at(-1);
+      if (last && last.key === key && daysBefore(t.getTime(), 1) === last.to) last.to = t.getTime();
+      else runs.push({ key, count: open.length, from: t.getTime(), to: t.getTime() });
+    }
+    return runs.map((r) => `- **${r.count} open:** ${span(r.from, r.to, y)} (${r.key})`);
+  };
+  const build = () => {
+    const out = [
+      `# Holiday windows and own days, ${FIRST} to ${LAST}`,
+      '',
+      'GENERATED from `src/holidays.js` by `test/holidays.test.js`; do not edit by hand. After a calendar change, run',
+      '`npx vitest run test/holidays.test.js -u` and commit the result.',
+      '',
+      '- **Window:** first to last day, both included, on the device\'s own calendar. A date in another year says which.',
+      `  Only ids in \`HOLIDAY_IDS\` (${HOLIDAY_IDS.map((id) => `\`${id}\``).join(', ')}) have a window. The others say "not in the game yet".`,
+      `- **Shelf opens:** ${SHELF_LEAD_DAYS} days before the window, for a holiday that sells something. It closes with the window.`,
+      '- **Own day:** `holidayOwnDay`, the day the home screen ranks by when windows overlap.',
+      '- **(fallback):** the year is past the Hanukkah date table, so the date is a stand-in and not the real one.',
+      '- **Three or more open:** counts only windows that are in the game. Designed holidays that are not built are not counted, and',
+      '  nor are shelves or the monthly events. The designs under `docs/superpowers/specs/` discuss those overlaps.',
+    ];
+    for (let y = FIRST; y <= LAST; y++) {
+      const busy = crowded(y);
+      out.push('', `## ${y}`, '', '| id | Window | Shelf opens | Own day |', '|---|---|---|---|', ...ids.map((id) => row(id, y)), '',
+        ...(busy.length ? busy : ['No day with three or more windows open.']));
+    }
+    return `${out.join('\n')}\n`;
+  };
+
+  it('is what the code says', async () => { await expect(build()).toMatchFileSnapshot('../docs/holiday-windows.md'); });
 });
 
 describe('holidays: a device clock the save cannot key (outside 2000 to 2099)', () => {
@@ -177,3 +250,41 @@ describe('holidays: a device clock the save cannot key (outside 2000 to 2099)', 
     expect(holidayYear('winter', d(2027, 1, 3), { override: NONE })).toBe(2026);
   });
 });
+
+// ---- Folded from test/holidayseason.test.js (test diet step 5, docs/test-diet.md), whole. ----
+{
+// The 2026 season edges on the device clock (H8): Winter Lights and Christmas open 1 Dec, Hanukkah's first night is Fri 4 Dec,
+// its eighth Sat 12 Dec, Christmas ends 26 Dec. Dates are the device's local calendar, so each edge is checked just after local
+// midnight and just before the next one, in three time zones (a phone and a tablet need not share one).
+
+setHolidayOverride(null);
+const realTZ = process.env.TZ;
+afterAll(() => { if (realTZ === undefined) delete process.env.TZ; else process.env.TZ = realTZ; });
+
+const EDGES = [
+  // [month, day, holidays on, night]
+  [11, 30, [], 0],
+  [12, 1, ['winter', 'christmas'], 0],
+  [12, 3, ['winter', 'christmas'], 0],
+  [12, 4, ['winter', 'christmas', 'hanukkah'], 1],
+  [12, 12, ['winter', 'christmas', 'hanukkah'], 8],
+  [12, 13, ['winter', 'christmas'], 0],
+  [12, 26, ['winter', 'christmas'], 0],
+  [12, 27, ['winter'], 0],
+];
+
+for (const tz of ['America/New_York', 'Europe/London', 'Pacific/Auckland']) {
+  describe(`season edges, device clock in ${tz}`, () => {
+    for (const [m, d, on, night] of EDGES) {
+      it(`${d} ${m === 11 ? 'Nov' : 'Dec'} 2026: ${on.join(', ') || 'nothing'}, night ${night}`, () => {
+        process.env.TZ = tz;
+        for (const [h, mi] of [[0, 0], [12, 0], [23, 59]]) {
+          const now = new Date(2026, m - 1, d, h, mi);
+          expect(activeHolidays(now), `${h}:${mi}`).toEqual(on);
+          expect(nightOf(now), `${h}:${mi}`).toBe(night);
+        }
+      });
+    }
+  });
+}
+}

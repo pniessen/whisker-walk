@@ -7,6 +7,7 @@
 import { CATALOG } from '/src/progression.js';
 import { walkMapModel } from '/src/worldwalk/model.js';
 import { buildTerrain } from '/src/worldwalk/scene.js';
+import { drawLandmark } from '/src/worldwalk/places.js';
 import { buildBoard } from '/src/worldwalk/board.js';
 const state = {
   edition: 'canon', points: 120, area: 'neighborhood',
@@ -15,6 +16,6 @@ const state = {
   equipped: { cat: 'tabby' }, jobs: { done: {}, last: {}, album: {} }, placeStories: {},
 };
 const m = walkMapModel(state, CATALOG);
-const g = buildTerrain(m), b = buildBoard(m);
+const g = buildTerrain(m, null, null, drawLandmark), b = buildBoard(m);
 document.getElementById('out').textContent = `TRIS today=${g.attributes.position.count / 3} board=${b.soup.p.length / 9} stops=${m.stops.length} gates=${m.blocked.length}`;
 </script>

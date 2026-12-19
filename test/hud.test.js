@@ -46,7 +46,10 @@ class FakeEl {
 let byId;
 let prevDoc;
 
+// Toasts run on setTimeout, and every createHud() stays subscribed to the bus: fake timers for every test, all run while
+// `document` is still there, so no toast timer fires after its test ("document is not defined" on a loaded machine).
 beforeEach(() => {
+  vi.useFakeTimers();
   prevDoc = globalThis.document;
   byId = new Map();
   const root = new FakeEl();
@@ -69,6 +72,8 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  if (vi.isFakeTimers()) vi.runAllTimers(); // some describes run theirs and go back to real timers first
+  vi.useRealTimers();
   if (prevDoc === undefined) delete globalThis.document;
   else globalThis.document = prevDoc;
 });
@@ -824,6 +829,13 @@ describe('the goals\' how line', () => {
     goalsEl().cls.delete('one');
     hud.setGoals(goals);
     expect(goalsEl().innerHTML.match(/class="goal /g)).toHaveLength(3);
+  });
+
+  it('a goal title with markup in it comes out as text', () => {
+    const hud = createHud();
+    hud.setGoals([{ id: 'x', text: '<b>&"', progress: 0, target: 1, done: false }]);
+    expect(goalsEl().innerHTML).toContain('○ &lt;b&gt;&amp;&quot;</div>');
+    expect(goalsEl().innerHTML).not.toContain('<b>');
   });
 
   it('a goal with no how line (a duo goal) gets none', () => {

@@ -6,13 +6,15 @@
 // Also: the fish crates on the deck (the thing to hide behind, solid like the Docks' yard props), the chase's rings and sparkle, the flag where it fell, and the finish: the boy kneels
 // at his mound and plants the flag. No text anywhere. Reduced motion: no flap or bob, the gull is simply gone after the pounce.
 // =============================================================================
-import { registerActor, registerStepFx, atGround } from '../kindslive.js';
-import { registerEnding } from '../shared.js';
+import { registerActor, registerPersonDress, registerStepFx, atGround } from '../kindslive.js';
+import { registerEnding, makeStandIn } from '../shared.js';
+import { stayWith } from '../stay.js';
 import { createPersonActor } from '../actors.js';
 import { buildItemMesh } from '../itemmeshes.js';
 import { buildRings } from '../fx.js';
 import { THREE, litMaterial } from '../tools.js';
-import { bake, boxTris, prismTris, freeProp, buildCrateStack } from './docksprops.js';
+import { freeProp, buildCrateStack } from './docksprops.js';
+import { GULL_JOINTS, gullPieces, gullBlend, gullGeometry } from '../../world/gullshape.js';
 import { DECK, DECK_Y, CASTLE, KID_KNEEL, KID_WAVE, STACK, STACK_YAW, STACK_COLLIDERS, LUNCH_BAG, BAG_BOB, FISHER, BALL_REST, BALL_REACH, BALL_SPEED, BALL_R, KIDS_RUN_SPEED, TOSS_IDS } from './seasidedata.js';
 import { buildBall } from './seasideprops.js';
 /** @typedef {import('../../types/jobs.js').XZ} XZ */
@@ -41,54 +43,52 @@ const TURN = 6, HOP_SECONDS = 0.55, FLY_SPEED = 4.2, FLY_RISE = 2.4, FLY_SECONDS
 // What the last hunt left behind: where the gull was when she caught it (null on a resumed walk: the flag lies at the first bolt-hole).
 const LAST = { gull: /** @type {{ x: number, z: number } | null} */ (null), ball: /** @type {{ x: number, z: number } | null} */ (null) };
 
+// ---- the fisherman's look ----
+export const FISHER_DRESS = Object.freeze({
+  kind: 'older', sex: 'm', hairColor: 'grey', skin: 0xcf9d74,
+  top: { kind: 'jumper', color: 0x5a7a9a }, bottom: { kind: 'trousers', color: 0x6a5a42 },
+  hat: { kind: 'cap', color: 0x8a7a5a }, glasses: true, shoes: 0x5a3a28,
+});
+
+// ---- the castle-kneeling boy's look ----
+export const CASTLE_KID_DRESS = Object.freeze({
+  sex: 'm', skin: 0xefcfb4, top: { kind: 'tshirt', color: 0x4a9ad0 }, bottom: { kind: 'shorts', color: 0xe2433a }, shoes: 0xefcfb4, hat: { kind: 'sunhat', color: 0xe8b83a }, glasses: false,
+});
+
 // ---- the gull's body ----------------------------------------------------------------------------------------------------
-const WHITE = 0xf6f4ef, GREY = 0xa9b0b9, TIP = 0x22252a, YELLOW = 0xf2b522, RED = 0xd9322b, ORANGE = 0xf08a24, DARK = 0x1b1b1d;
-function lit(/** @type {import('../../types/jobs.js').MeshPart[]} */ parts) {
-  const m = new THREE.Mesh(bake(parts), litMaterial(0xffffff, { vertexColors: true, flatShading: true, side: THREE.DoubleSide }));
+// gullshape.js's gull, turned to face -z. Stands on y = 0. -> { root, head, wings: [right, left] pivots, flag } (the flag, when the gull has it, is a child of the head).
+const behind = (/** @type {readonly number[]} */ p) => /** @type {[number, number, number]} */ ([-p[0], p[1], -p[2]]); // a joint, in the turned gull's frame
+/** @type {WeakMap<import('three').Object3D, { piece: import('../../world/gullshape.js').GullPiece, geo: import('three').BufferGeometry }>} */ const WINGS = new WeakMap();
+function lit(/** @type {import('three').BufferGeometry} */ geo) {
+  const m = new THREE.Mesh(geo, litMaterial(0xffffff, { vertexColors: true, side: THREE.DoubleSide }));
   m.castShadow = false; m.userData.noCast = true;
   return m;
 }
-// Faces -z, stands on y = 0. -> { root, head, wings: [right, left] pivots, flag } (the flag, when the gull has it, is a child of the head).
-/** @type {[number, number, number]} */ const HEAD_AT = [0, 0.3, -0.17]; // the neck, in the gull's own frame
-/** @type {[number, number]} */ const SHOULDER = [0.27, 0.02]; // a wing's joint: height and z (its x is SHOULDER_X either side)
-const SHOULDER_X = 0.085;
 function buildGullBody(/** @type {boolean} */ withFlag) {
+  const [body, neck, wingR, wingL, legR, legL] = gullPieces();
   const root = new THREE.Group();
-  root.add(lit([
-    { tris: prismTris(7, 0.075, 0.4), color: WHITE, at: [0, 0.2, 0], rot: [Math.PI / 2, 0, 0], scale: [1.15, 1, 1] },
-    { tris: boxTris(0.17, 0.02, 0.26), color: GREY, at: [0, 0.285, 0.04] },
-    { tris: boxTris(0.1, 0.02, 0.14), color: WHITE, at: [0, 0.21, 0.28] },
-    ...[-1, 1].flatMap((s) => [
-      { tris: boxTris(0.015, 0.15, 0.015), color: ORANGE, at: [s * 0.04, 0.075, 0] },
-      { tris: boxTris(0.05, 0.01, 0.07), color: ORANGE, at: [s * 0.04, 0.005, -0.02] },
-    ]),
-  ]));
+  root.add(lit(gullGeometry(THREE, [body, legR, legL], { turn: true })));
   const head = new THREE.Group();
-  head.position.set(...HEAD_AT);
-  head.add(lit([
-    { tris: prismTris(6, 0.056, 0.11), color: WHITE, at: [0, 0.04, -0.03] },
-    { tris: boxTris(0.032, 0.028, 0.11), color: YELLOW, at: [0, 0.03, -0.14] },
-    { tris: boxTris(0.014, 0.014, 0.02), color: RED, at: [0, 0.012, -0.17] },
-    ...[-1, 1].map((s) => ({ tris: boxTris(0.012, 0.012, 0.012), color: DARK, at: [s * 0.046, 0.055, -0.06] })),
-  ]));
+  head.position.set(...behind(GULL_JOINTS.head));
+  head.add(lit(gullGeometry(THREE, [neck], { turn: true, origin: GULL_JOINTS.head })));
   let flag = /** @type {import('three').Object3D | null} */ (null);
   if (withFlag) {
     flag = buildItemMesh('flag'); // gripped by its foot in the beak, the red flag up over the head
     /** @type {NonNullable<typeof flag>} */ (flag).scale.setScalar(1.2);
-    /** @type {NonNullable<typeof flag>} */ (flag).position.set(0, 0.03 + 0.17, -0.2);
+    /** @type {NonNullable<typeof flag>} */ (flag).position.set(0, 0.04 + 0.17, -0.155);
     unlit(/** @type {import('three').Object3D} */ (flag));
     head.add(/** @type {NonNullable<typeof flag>} */ (flag));
   }
   root.add(head);
-  const wings = [1, -1].map((s) => {
+  // the turned gull's left wing is the one on +x, its right wing here
+  const wings = [[wingL, GULL_JOINTS.wingL], [wingR, GULL_JOINTS.wingR]].map(([piece, joint]) => {
+    const w = /** @type {import('../../world/gullshape.js').GullPiece} */ (piece), at = /** @type {number[]} */ (joint);
     const pivot = new THREE.Group();
-    pivot.position.set(s * SHOULDER_X, SHOULDER[0], SHOULDER[1]);
-    const w = lit([
-      { tris: boxTris(0.5, 0.012, 0.24), color: GREY, at: [s * 0.25, 0, 0.02] },
-      { tris: boxTris(0.12, 0.012, 0.2), color: TIP, at: [s * 0.56, 0, 0.04] },
-    ]);
-    pivot.add(w);
+    pivot.position.set(...behind(at));
+    const geo = gullGeometry(THREE, [w], { turn: true, origin: at });
+    pivot.add(lit(geo));
     root.add(pivot);
+    WINGS.set(pivot, { piece: w, geo });
     return pivot;
   });
   return { root, head, wings, flag };
@@ -96,8 +96,12 @@ function buildGullBody(/** @type {boolean} */ withFlag) {
 function foldWings(/** @type {import('three').Object3D[]} */ wings, /** @type {number} */ k, flap = 0) { // k 1 folded along the body, 0 spread; flap in radians (spread only)
   wings.forEach((p, /** @type {number} */ i) => {
     const s = i === 0 ? 1 : -1;
-    p.rotation.set(0, -s * (Math.PI / 2) * k, s * flap * (1 - k));
-    p.scale.x = 0.55 + 0.45 * (1 - k);
+    p.rotation.set(0, 0, s * flap * (1 - k));
+    const { piece, geo } = /** @type {NonNullable<ReturnType<typeof WINGS.get>>} */ (WINGS.get(p));
+    const pos = geo.attributes.position, nor = geo.attributes.normal;
+    gullBlend(piece, k, /** @type {Float32Array} */ (pos.array), /** @type {Float32Array} */ (nor.array), 0, { turn: true, origin: [-p.position.x, p.position.y, -p.position.z] });
+    pos.needsUpdate = true; nor.needsUpdate = true;
+    geo.computeBoundingSphere();
   });
 }
 
@@ -197,17 +201,6 @@ function makeGull(/** @type {JobActorCtx} */ actorCtx, /** @type {PlaceOpts} */ 
   return actor;
 }
 
-// The sneak's watcher is a step actor, and step actors are freed when the step ends; the gull lives in the cast. So the watcher gets a stand-in that hands everything to the cast's gull and frees nothing.
-function makeWard(/** @type {JobActorCtx} */ actorCtx, /** @type {PlaceOpts} */ opts, /** @type {JobKit} */ k) {
-  const base = k?.cast?.actors?.get(/** @type {string} */ (opts.of));
-  if (!base) return null;
-  return {
-    group: base.group, voice: 'gull',
-    lookAt: (/** @type {JobPoint} */ q) => base.lookAt?.(q), faceTo: (/** @type {JobPoint} */ q) => base.faceTo?.(q), walkTo: (/** @type {WalkTarget} */ q, /** @type {number | undefined} */ s) => base.walkTo?.(q, s), sit: () => base.sit?.(), call: () => base.call?.(), act: (/** @type {string} */ a) => base.act?.(a),
-    update() {}, dispose() {},
-  };
-}
-
 // ---- step effects -------------------------------------------------------------------------------------------------
 // The fish crates on the deck: where the cat hides from the gull. Solid like the Docks' yard props (their footprints join the walk's colliders while the props are out).
 /** @typedef {{ list: (import('../../types/jobs.js').XZ & { r?: number; })[] | undefined; mine: { x: number; z: number; r: 0.45; }[]; prop: import('three').Group; }} CratesState */
@@ -280,14 +273,15 @@ const drop = {
     }
     const it = itemOf(k, h.itemId);
     if (it?.mesh && !heldNow(k, h.itemId) && f.placed) { // the flag floats and turns a little until it is picked up
-      f.base ??= floorAt(k, f.at.x, f.at.z);
+      f.base ??= floorAt(k, it.mesh.position.x, it.mesh.position.z);
       it.mesh.position.y = f.base + 0.3 + (k.reduced ? 0 : 0.06 * Math.sin(f.t * 3));
       if (!k.reduced) it.mesh.rotation.y += dt * 1.6;
     }
     const holding = h.itemId && heldNow(k, h.itemId);
     boyActs(f, dt, /** @type {boolean} */ (holding));
+    if (holding) f.base = null; // put down again it floats over the ground it is on
     if (holding && !f.carried) { f.carried = true; k.sparkle.show(`step${h.i}`, atGround(k, f.step.where, 0.4)); }
-    if (!holding && f.carried) { f.carried = false; k.sparkle.show(`step${h.i}`, { x: f.at.x, y: floorAt(k, f.at.x, f.at.z) + 0.1, z: f.at.z }); } // dropped on the way
+    if (!holding && f.carried) { f.carried = false; k.sparkle.hide(`step${h.i}`); } // dropped on the way (kindslive.js marks where)
   },
   exit() {},
 };
@@ -312,7 +306,7 @@ function boyActs(/** @type {DropState} */ f, /** @type {number} */ dt, /** @type
 // The boy kneels at his mound and plants the flag on it: it rises from his hands to the top of the castle, and a bell rings. Reduced motion: the flag simply stands there.
 function plantEnding(/** @type {EndingCtx} */ ctx) {
   const { reduced, session, cues, scene, actorCtx, cast } = ctx;
-  const kid = cast?.adopt?.('kid') ?? createPersonActor(actorCtx, { kind: 'child', at: KID_KNEEL, yaw: yawTo(KID_KNEEL.x, KID_KNEEL.z, CASTLE.x, CASTLE.z) });
+  const kid = cast?.adopt?.('kid') ?? createPersonActor(actorCtx, { kind: 'child', at: KID_KNEEL, yaw: yawTo(KID_KNEEL.x, KID_KNEEL.z, CASTLE.x, CASTLE.z), dress: CASTLE_KID_DRESS });
   const p = kid.group.position;
   if (Math.hypot(p.x - KID_KNEEL.x, p.z - KID_KNEEL.z) > 1.2) { p.x = KID_KNEEL.x; p.z = KID_KNEEL.z; } // a resumed walk: he was elsewhere
   kid.faceTo(CASTLE);
@@ -326,11 +320,15 @@ function plantEnding(/** @type {EndingCtx} */ ctx) {
   const hand = { x: KID_KNEEL.x, y: 0.45, z: KID_KNEEL.z - 0.35 };
   const put = (/** @type {number} */ u) => /** @type {NonNullable<typeof flag>} */ (flag).position.set(hand.x + (top.x - hand.x) * u, hand.y + (top.y - hand.y) * u + (reduced ? 0 : 0.18 * Math.sin(u * Math.PI)), hand.z + (top.z - hand.z) * u);
   put(reduced ? 1 : 0);
-  let t = 0, waved = false, rang = false;
+  const cat = session.cat.position;
+  let t = 0, waved = false, rang = false, glanced = false;
   return {
+    // he kneels on by his castle and its flag, and cheers now and then
+    stay: stayWith(ctx, { at: CASTLE, actors: [kid], folk: true, lift: 1.5 }),
     update(/** @type {number} */ dt) {
       t += dt;
       if (!reduced) {
+        if (t > 0.15 && !glanced) { glanced = true; kid.lookAt(cat); }
         if (t > 0.3 && !waved) { waved = true; kid.call(); }
         put(clamp01((t - 0.5) / 1.0));
         if (t > 1.5 && !rang) { rang = true; cues?.play('chime', { x: CASTLE.x, y: 0.3, z: CASTLE.z }, { loop: false, volume: 0.7 }); }
@@ -507,6 +505,8 @@ function cheerEnding(/** @type {string[]} */ whos, /** @type {import('../../type
     for (const a of crew) /** @type {NonNullable<typeof a>} */ (a).call?.();
     let t = 0, glinted = false, chimed = false;
     return {
+      // they stay out, cheering
+      stay: stayWith(ctx, { at: where, actors: crew, folk: true, lift: 1.5, dist: 4.5, height: 2 }),
       update(/** @type {number} */ dt) {
         t += dt;
         for (const a of crew) /** @type {NonNullable<typeof a>} */ (a).update?.(dt);
@@ -527,7 +527,7 @@ export function registerSeasideActs() {
   if (registered) return;
   registered = true;
   registerActor('seaside-gull', makeGull);
-  registerActor('seaside-ward', makeWard);
+  registerActor('seaside-ward', makeStandIn); // the sneak's watcher: the cast's gull, handed to a step
   registerStepFx('seaside-crates', crates);
   registerStepFx('seaside-chase', chase);
   registerStepFx('seaside-drop', drop);
@@ -536,6 +536,7 @@ export function registerSeasideActs() {
   registerActor('seaside-glider', makeGlider);
   registerActor('seaside-kid', makeKid);
   registerActor('seaside-ball', makeBall);
+  registerPersonDress('fisher', FISHER_DRESS);
   registerStepFx('seaside-bag', lunchBag);
   registerStepFx('seaside-ballfx', ballfx);
   registerStepFx('seaside-gust', gust);

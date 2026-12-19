@@ -20,6 +20,8 @@ export const WING_LINES = Object.freeze({
   'jungle.supper.replay': 'Share the supper again',
   'jungle.supper.start': 'The Rain Supper begins! Listen to the frogs sing.',
   'jungle.supper.pay': 'The Rain Supper! Everyone is happy and full.',
+  'jungle.swing.on': 'Swing',
+  'jungle.swing.off': 'Hop off',
   'jungle.charm': `${N} hangs a Rain Lily Charm on your collar!`,
 });
 addPhrases(WING_LINES);

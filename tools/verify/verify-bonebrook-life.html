@@ -1,0 +1,73 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Bonebrook Valley slice 2: the life, pictures from the cat's eye</title>
+<style>html,body{margin:0;overflow:hidden;background:#000}</style>
+<!-- Bonebrook Valley slice 2 (the life). The built place and its life (bonebrooklife.js), drawn with the game's renderer settings, sun, sky, cat and follow camera (src/player.js), one frame per picture.
+     Driven by tools/verify/bonebrook-life-shot.mjs: window.__shot(name), window.__stats(). ?nolife=1 draws the layout only (the "before" pictures); ?reduced=1 holds the life still.
+     Not the whole walk: no post effects, weather, HUD or sound. -->
+<script type="module">
+  import * as THREE from 'three';
+  import { setUpRenderer } from '/src/boot/rendersetup.js';
+  import { createSun, createFill } from '/src/render/rig.js';
+  import { createPlayer } from '/src/player.js';
+  import { buildCat } from '/src/cat/model.js';
+  import { loadBonebrookStages } from '/src/world/bonebrookstages.js';
+  import { build } from '/src/world/bonebrook.js';
+  import * as H from '/src/world/bonebrookherd.js';
+
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  document.body.append(renderer.domElement);
+  const env = setUpRenderer(renderer, true);
+  renderer.setPixelRatio(1);
+  await loadBonebrookStages();
+  const scene = new THREE.Scene();
+  const area = build(scene, {});
+  scene.environment = env;
+  scene.environmentIntensity = 0.45;
+  const sun = createSun();
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  Object.assign(sun.shadow.camera, { left: -45, right: 45, top: 45, bottom: -45, near: 1, far: 160 });
+  sun.position.setLength(60);
+  const fill = createFill(area.groundBounce);
+  scene.add(sun, fill);
+  const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.1, 300);
+  const player = createPlayer(camera, null, { headless: true });
+  const cat = buildCat('tabby');
+  scene.add(cat);
+
+  const q = new URLSearchParams(location.search), noLife = q.get('nolife') === '1', reduced = q.get('reduced') === '1';
+  // [x, z, view yaw degrees (0 looks north, 90 west, -90 east, 180 south), seconds to let the life run first]; a function gives the spot from the life (Dottie's place now)
+  const SPOTS = {
+    'herd-west': [-1.2, 23, 62, 40], 'herd-east': [1.2, 23, -62, 40], 'herd-arrival': [0, 25, 0, 40],
+    'dottie-close': () => { const p = H.poseAt(0, life.clockT ? life.clockT() : H.STILL_T); const a = Math.atan2(-p.x, 26 - p.z); return [p.x + Math.sin(a) * 8, p.z + Math.cos(a) * 8, (a * 180) / Math.PI, 40]; },
+    'digby-tent': [13.2, -3.2, -90, 3], 'digby-near': [16.2, -2.6, -90, 3], 'digby-side': [18.6, 4.4, 180, 3],
+  };
+  const makeLife = () => (noLife ? { update() {}, dispose() {}, clockT: () => H.STILL_T + clock } : area.life({ reducedMotion: reduced }));
+  let life = makeLife();
+  let clock = 0;
+  window.__spots = Object.keys(SPOTS);
+  const render = () => { renderer.render(scene, camera); };
+  window.__shot = (name) => {
+    life.dispose();
+    life = makeLife();
+    window.__life = life;
+    clock = 0;
+    let [x, z, deg, secs] = typeof SPOTS[name] === 'function' ? SPOTS[name]() : SPOTS[name];
+    player.setAvatar(cat, 3.5);
+    player.setGround(area.ground);
+    const setCat = () => { cat.position.set(x, 0, z); cat.rotation.y = (deg * Math.PI) / 180; player.setViewYaw((deg * Math.PI) / 180); };
+    setCat();
+    player.enable();
+    const run = (s) => { for (let i = 0; i < Math.round(s * 30); i++) { player.update(1 / 30, area.colliders, area.bounds, area.waters); cat.position.y = 0; clock += 1 / 30; life.update(1 / 30, clock, { x: cat.position.x, z: cat.position.z }, camera); } };
+    life.update(0, 0, { x: 99, z: 99 }, camera);
+    if (typeof SPOTS[name] === 'function') { [x, z, deg] = SPOTS[name](); setCat(); } // the first call moved the clock on: aim at where Dottie is now
+    run(secs);
+    if (typeof SPOTS[name] === 'function') { [x, z, deg] = SPOTS[name](); setCat(); run(0.3); }
+    render();
+    return name;
+  };
+  window.__life = life;
+  window.__stats = () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles });
+  window.__ready = true;
+</script>

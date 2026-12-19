@@ -126,7 +126,7 @@ export function stringsIn(v, out = []) {
 }
 
 // The text of every string and template literal in a source file, comments
-// skipped, each `${...}` shown as ${} (the scanner test/clanwords.test.js uses,
+// skipped, each `${...}` shown as ${} (the scanner test/serieswords.test.js uses,
 // kept in step with it by hand; that one blanks the expression instead).
 export function literalsIn(src) {
   const out = [];

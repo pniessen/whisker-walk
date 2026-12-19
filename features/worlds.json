@@ -3,6 +3,40 @@
     {
       "budget": "staged",
       "flag": null,
+      "gate": null,
+      "id": "aurora",
+      "jobs": null,
+      "map": null,
+      "modules": [
+        "src/world/aurora.js"
+      ],
+      "nameKey": null,
+      "region": null,
+      "storyPlace": false,
+      "storyRecord": null,
+      "walksKey": null
+    },
+
+    {
+      "budget": "staged",
+      "flag": null,
+      "gate": null,
+      "id": "bonebrook",
+      "jobs": null,
+      "map": null,
+      "modules": [
+        "src/world/bonebrook.js"
+      ],
+      "nameKey": null,
+      "region": null,
+      "storyPlace": false,
+      "storyRecord": null,
+      "walksKey": "bonebrook"
+    },
+
+    {
+      "budget": "staged",
+      "flag": null,
       "gate": "tele",
       "id": "crystal",
       "jobs": "src/jobs/places/crystal.js",
@@ -56,6 +90,23 @@
       "storyPlace": true,
       "storyRecord": "docks",
       "walksKey": "docks"
+    },
+
+    {
+      "budget": "staged",
+      "flag": null,
+      "gate": null,
+      "id": "dunes",
+      "jobs": null,
+      "map": null,
+      "modules": [
+        "src/world/dunes.js"
+      ],
+      "nameKey": null,
+      "region": null,
+      "storyPlace": false,
+      "storyRecord": null,
+      "walksKey": "dunes"
     },
 
     {
@@ -138,6 +189,40 @@
     },
 
     {
+      "budget": "staged",
+      "flag": null,
+      "gate": null,
+      "id": "granite",
+      "jobs": "src/jobs/places/granite.js",
+      "map": null,
+      "modules": [
+        "src/world/granite.js"
+      ],
+      "nameKey": null,
+      "region": null,
+      "storyPlace": true,
+      "storyRecord": "granite",
+      "walksKey": "granite"
+    },
+
+    {
+      "budget": "staged",
+      "flag": null,
+      "gate": null,
+      "id": "greatwall",
+      "jobs": null,
+      "map": null,
+      "modules": [
+        "src/world/greatwall.js"
+      ],
+      "nameKey": null,
+      "region": null,
+      "storyPlace": false,
+      "storyRecord": null,
+      "walksKey": "greatwall"
+    },
+
+    {
       "budget": "area",
       "flag": null,
       "gate": "tele",
@@ -169,9 +254,9 @@
       ],
       "nameKey": null,
       "region": null,
-      "storyPlace": false,
-      "storyRecord": null,
-      "walksKey": null
+      "storyPlace": true,
+      "storyRecord": "hollow",
+      "walksKey": "hollow"
     },
 
     {
@@ -212,6 +297,23 @@
       "storyPlace": false,
       "storyRecord": null,
       "walksKey": "jungle"
+    },
+
+    {
+      "budget": "staged",
+      "flag": null,
+      "gate": null,
+      "id": "lakefen",
+      "jobs": null,
+      "map": null,
+      "modules": [
+        "src/world/lakefen.js"
+      ],
+      "nameKey": null,
+      "region": null,
+      "storyPlace": true,
+      "storyRecord": "lakefen",
+      "walksKey": "lakefen"
     },
 
     {
@@ -436,6 +538,23 @@
     },
 
     {
+      "budget": "staged",
+      "flag": null,
+      "gate": null,
+      "id": "savanna",
+      "jobs": "src/jobs/places/savanna.js",
+      "map": null,
+      "modules": [
+        "src/world/savanna.js"
+      ],
+      "nameKey": null,
+      "region": null,
+      "storyPlace": true,
+      "storyRecord": "savanna",
+      "walksKey": "savanna"
+    },
+
+    {
       "budget": "area",
       "flag": null,
       "gate": null,
@@ -457,6 +576,23 @@
     },
 
     {
+      "budget": "area",
+      "flag": null,
+      "gate": null,
+      "id": "skyreach",
+      "jobs": null,
+      "map": null,
+      "modules": [
+        "src/world/skyreach.js"
+      ],
+      "nameKey": null,
+      "region": null,
+      "storyPlace": false,
+      "storyRecord": null,
+      "walksKey": "skyreach"
+    },
+
+    {
       "budget": "staged",
       "flag": null,
       "gate": "tele",
@@ -474,6 +610,23 @@
       "storyPlace": true,
       "storyRecord": "snowville",
       "walksKey": "snowville"
+    },
+
+    {
+      "budget": "staged",
+      "flag": null,
+      "gate": null,
+      "id": "terraces",
+      "jobs": null,
+      "map": null,
+      "modules": [
+        "src/world/terraces.js"
+      ],
+      "nameKey": null,
+      "region": null,
+      "storyPlace": false,
+      "storyRecord": null,
+      "walksKey": "terraces"
     },
 
     {
@@ -511,6 +664,26 @@
       "storyPlace": false,
       "storyRecord": null,
       "walksKey": null
+    },
+
+    {
+      "budget": "staged",
+      "flag": "venice",
+      "gate": "tele",
+      "id": "venice",
+      "jobs": "src/jobs/places/venice.js",
+      "map": {
+        "node": "venice",
+        "table": "GATE_PLACES"
+      },
+      "modules": [
+        "src/world/venice.js"
+      ],
+      "nameKey": "CATALOG.areas.venice.name",
+      "region": "other",
+      "storyPlace": true,
+      "storyRecord": "venice",
+      "walksKey": "venice"
     },
 
     {

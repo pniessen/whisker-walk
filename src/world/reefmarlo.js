@@ -248,8 +248,7 @@ export function createMarlo(ctx) {
   const bubble = makeBubble();
   const ring = pointsOf(RING.points, 0.2, 0xcff8ff, 0.9);
   ring.name = 'reef:meowRing';
-  const goalMark = goalPillar(scene); // ?cues=1: the one Pillar stands for the ring and its column; the trail of motes stays
-  if (goalMark) ring.geometry.setDrawRange(20, RING.points - 20);
+  const goalMark = goalPillar(scene, { onUp: () => ring.geometry.setDrawRange(20, RING.points - 20) }); // ?cues=1: the one Pillar stands for the ring and its column; the trail of motes stays
   const pockets = pointsOf(S.POCKETS.length * 8, 0.26, 0xfff0d0, 0.85);
   pockets.name = 'reef:pockets';
   pockets.visible = true;
@@ -325,6 +324,7 @@ export function createMarlo(ctx) {
   }
 
   // ---- placing things each frame ---------------------------------------------------------------------------------------------
+  const takeAt = S.STORY_SHELLS.map(() => ({ x: 0, y: 0, z: 0 })); // one point per shell's mark, filled anew each frame (a Twinkle only copies it)
   /** @param {number} i @param {number} t @param {Pos3 | null} catPos @param {MarloSession} session */
   function placeShell(i, t, catPos, session) {
     const s = S.STORY_SHELLS[i];
@@ -355,7 +355,7 @@ export function createMarlo(ctx) {
       gl.position.set(x, y + 0.45, z);
       gl.material.opacity = reducedMotion ? 0.75 : 0.45 + 0.4 * Math.sin(t * 3.1 + i * 2);
     }
-    if (takes) { takes.set(`shell${i}`, gl.visible ? { x, y, z } : null); gl.visible = false; }
+    if (takes) { const p = takeAt[i]; p.x = x; p.y = y; p.z = z; takes.set(`shell${i}`, gl.visible ? p : null); gl.visible = false; }
   }
 
   function placePockets(/** @type {number} */ t) {
@@ -410,6 +410,7 @@ export function createMarlo(ctx) {
     get bubble() { return bubble; },
     goalNow: goalPoint,
     goal,
+    get replay() { return target?.kind === 'parade' && rec().step >= M.STEP.done; }, // the offer just made is only the housewarming's replay: anything at her paws beats it
     promptAt(/** @type {Pos3 | null} */ catPos, lift = 0) {
       target = decide(catPos, lift);
       return target ? target.line : null;

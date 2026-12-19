@@ -1,6 +1,6 @@
 # Granite Valley: a big-wall, waterfall world with a bear and three pikas (design only, 2026-12-10)
 
-Lane E7 (future world planning), job `world-plan-yosemite`, asked for by the owner on 2026-12-10 (a Yosemite area with El Capitan and Half Dome, "Grizzly & Lemmings type characters", fish, a chocolate-nut spread, silly gadgets). Docs only: nothing in `src/`, `features/`, `scripts/` or `test/` changes. Players: aged 9 and 11. Gentle, no fail screen, no way to be stuck.
+Lane E7 (future world planning), job `world-plan-yosemite`, asked for by the owner on 2026-12-10 (a Yosemite area with El Capitan and Half Dome, "Grizzly & Lemmings type characters", fish, a chocolate-nut spread, silly gadgets). Docs only: nothing in `src/`, `features/`, `scripts/` or `test/` changes. Players: two children. Gentle, no fail screen, no way to be stuck.
 
 Tags: **[E]** read in code or a doc this session, **[W]** from a web search summary this session (source linked; the page itself was not read), **[R]** my recollection, check before use, **[J]** my judgment, **(est.)** an estimate. Legal remarks are not advice.
 

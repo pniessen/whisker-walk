@@ -1,6 +1,7 @@
 // The play-fight dance (?flow=1; docs/research/2026-12-07-fluid-fights.md, direction A, first slice): the stand-in for
 // the fight panel, run against the real fight controller and rules.
 import { describe, test, expect, afterEach } from 'vitest';
+import { PerspectiveCamera, Vector3 } from 'three';
 import { createClanFight } from '../src/game/clanfight.js';
 import {
   flowOn, flowTell, createFlowFightUi, createFightUiFor, renderFlowHtml, TELL_SHOWN, FLOW, hasCombo,
@@ -11,10 +12,14 @@ import { createTeam, beats, moveOf } from '../src/ui/flowteam.js';
 import { createFightMate } from '../src/coop/fightmate.js';
 import { renderMateHtml } from '../src/ui/flowfightui.js';
 import { coop } from '../src/coopseam.js';
+import { createSplit } from '../src/coop/splitview.js';
 import { flowActionTime, actionTime, FLOW_ACTION, FLOW_BEAT, makeFrame } from '../src/fightactions.js';
 import { COUNTER, CLUES, TIMING, LONGER_LOOK, createFight } from '../src/fight.js';
 import { RANK_KEYS } from '../src/wordids.js';
 import { phrase, PHRASE_IDS } from '../src/clanphrases.js';
+import { tvState } from '../src/tvseam.js';
+import { readSource } from './helpers/readsrc.js';
+import { FIGHT_TEACH } from '../src/ui/fightui.js';
 import { FLOW_LINES } from '../src/ui/flowfightwords.js';
 import { withOffWords } from './helpers/offwords.js';
 
@@ -76,7 +81,7 @@ function rig({ reducedMotion = false, ownedMoves = [], flow = true, special = un
   });
   const s = { cat: { position: { x: 1.6, y: 0, z: 0 }, rotation: { y: 0 } }, reducedMotion };
   let time = 0;
-  const step = (dt = 0.05) => { time += dt; fight.update(dt, s); };
+  const step = (dt = 0.05, moveCamera) => { time += dt; fight.update(dt, s); moveCamera?.(); fight.afterCamera?.(); }; // walkframe's order
   const until = (pred, max = 20) => { for (let t = 0; t < max && !pred(); t += 0.05) step(); expect(pred()).toBeTruthy(); };
   const start = () => { step(); fight.startFight(); };
   const toClue = () => until(() => s.fight?.phase === 'clue');
@@ -145,8 +150,8 @@ describe('the tell in the body', () => {
     const clue = CLUES[r.s.fight.move];
     expect(r.staged.at(-1).pose).toBe(clue.pose);
     const tell = r.kids('flow-tell')[0];
-    expect(tell.textContent).toBe(clue.icon);
-    expect(tell.attrs['aria-label']).toBe(clue.text);
+    expect(tell.innerHTML).toContain(clue.icon);
+    expect(tell.attrs['aria-label']).toContain(clue.text);
     expect(tell.cls.has('on')).toBe(true);
     expect(r.kids('hud-fight')).toEqual([]);
     expect(r.body.cls.has('fighting')).toBe(false);
@@ -434,6 +439,108 @@ describe('bolder tells', () => {
     }
   });
 
+  test('the icon and ring are placed with the camera as the fight camera leaves it', () => {
+    const camera = new PerspectiveCamera(45, 1.6, 0.05, 100);
+    const view = (x, y, z) => { camera.position.set(x, y, z); camera.lookAt(0, 0.4, 0); };
+    const r = rig({ reducedMotion: true, camera });
+    r.start();
+    r.toClue();
+    // As in the walk: the follow camera (drawn from last frame) before the fight's update, the fight camera after it.
+    for (let i = 0; i < 12; i++) { view(4, 1.5, 0); camera.updateMatrixWorld(); r.step(0.05, () => view(0.5, 1.2, 3.5)); }
+    camera.updateMatrixWorld();
+    for (const [cls, up] of [['flow-tell', 1.12], ['flow-ring', 0.3]]) {
+      const p = new Vector3(0, up, 0).project(camera);
+      const [el] = r.kids(cls);
+      // the badge is clamped clear of the edges: `clamp(100px, 61.23%, 100% - 100px)`; the ring is a plain percentage
+      const pct = (/** @type {string} */ v) => parseFloat(v.startsWith('clamp(') ? (v.match(/, ([\d.]+)%/) ?? [])[1] : v);
+      const digits = cls === 'flow-tell' ? 1 : 4;
+      expect(pct(el.style.left)).toBeCloseTo(50 + p.x * 50, digits);
+      expect(pct(el.style.top)).toBeCloseTo(50 - p.y * 50, digits);
+    }
+  });
+
+  describe('couch play with the screen split', () => {
+    const FOE = { 'flow-tell': 1.12, 'flow-ring': 0.3 }; // m above the ground at the foe's spot (0, 0)
+    // The badge is `clamp(…, 61.23%, …)` on the whole screen (its edges clear); a half and the ring are plain percentages.
+    const pct = (/** @type {string} */ v) => parseFloat(v.startsWith('clamp(') ? (v.match(/, ([\d.]+)%/) ?? [])[1] : v);
+    afterEach(() => { delete coop.fightHalf; delete coop.second; delete coop.splitInfo; delete coop.splitRes; });
+
+    // The real split draw (src/coop/splitview.js) over a renderer that notes what each half shows.
+    function splitRig({ half, w = 1280, h = 800 } = {}) {
+      const camera = new PerspectiveCamera(70, w / h, 0.05, 100);
+      const cam2 = new PerspectiveCamera();
+      camera.position.set(0.9, 1.3, 3.2); camera.lookAt(0.2, 0.5, 0); // cat one's view
+      cam2.position.set(-1.2, 1.5, 2.9); cam2.lookAt(0, 0.6, 0);      // cat two's, from somewhere else
+      const shown = []; // each half: where on the whole screen (%) it draws the two spots
+      let vp = null;
+      const renderer = {
+        info: { autoReset: true, render: {}, reset() {} }, getSize: (v) => v.set(w, h), getPixelRatio: () => 1,
+        setScissorTest() {}, setScissor() {}, setViewport: (x, y, vw) => { vp = { x, vw }; },
+        render: (_scene, cam) => {
+          shown.push(Object.fromEntries(Object.entries(FOE).map(([cls, up]) => {
+            const p = new Vector3(0, up, 0).project(cam);
+            return [cls, [(vp.x + (p.x + 1) / 2 * vp.vw) / w * 100, (1 - p.y) * 50]];
+          })));
+        },
+      };
+      coop.second = () => cam2;
+      coop.fightHalf = () => half;
+      coop.splitInfo = { gap: 40, maxSep: 40, top: true, sameLevel: true };
+      const split = createSplit({ renderer, camera, doc: null });
+      const r = rig({ reducedMotion: true, camera });
+      split.draw({ scene: {}, reducedMotion: true, cat: r.s.cat });
+      r.start();
+      r.toClue();
+      r.wait(0.6);
+      const at = (cls) => { const [el] = r.kids(cls); return [pct(el.style.left), pct(el.style.top)]; };
+      return { r, at, shown, camera, cam2 };
+    }
+
+    for (const [half, who] of [[0, 'one'], [1, 'two']]) {
+      for (const [w, h] of [[1280, 800], [844, 390]]) {
+        test(`cat ${who}'s fight at ${w}x${h}: the icon and ring are in its half, over the spot as that half draws it`, () => {
+          const { at, shown } = splitRig({ half, w, h });
+          for (const cls of Object.keys(FOE)) {
+            const [left, top] = at(cls);
+            expect(left).toBeGreaterThan(half * 50);
+            expect(left).toBeLessThan(half * 50 + 50);
+            // the badge's top is rounded to 2 decimals in its clamp (one decimal here, as the whole-screen test above)
+            const digits = cls === 'flow-tell' ? 1 : 4;
+            expect(left).toBeCloseTo(shown[half][cls][0], 4);
+            expect(top).toBeCloseTo(shown[half][cls][1], digits);
+          }
+        });
+      }
+
+      test(`cat ${who}'s fight: a spot outside the half leaves the icon and ring inside it`, () => {
+        for (const x of [-30, 30]) {
+          const { r, at, camera, cam2 } = splitRig({ half });
+          camera.lookAt(x, 0.5, 0); cam2.lookAt(x, 0.5, 0);
+          r.step();
+          for (const [cls, edge] of [['flow-tell', 6], ['flow-ring', 8]]) {
+            const [left] = at(cls);
+            expect(left).toBeGreaterThanOrEqual(half * 50 + edge - 1e-9);
+            expect(left).toBeLessThanOrEqual(half * 50 + 50 - edge + 1e-9);
+          }
+        }
+      });
+    }
+
+    test('a shared picture, or one player, is placed on the whole screen as before', () => {
+      for (const unsplit of [() => { coop.fightHalf = () => -1; }, () => { delete coop.fightHalf; }]) {
+        const { r, at, camera } = splitRig({ half: 1 });
+        unsplit();
+        r.step();
+        for (const [cls, up] of Object.entries(FOE)) {
+          const p = new Vector3(0, up, 0).project(camera);
+          const digits = cls === 'flow-tell' ? 1 : 4; // the badge is clamped, rounded to 2 decimals
+          expect(at(cls)[0]).toBeCloseTo(50 + p.x * 50, digits);
+          expect(at(cls)[1]).toBeCloseTo(50 - p.y * 50, digits);
+        }
+      }
+    });
+  });
+
   test('"Show buttons": the right button pulses once the tell has shown', () => {
     const r = rig();
     r.start();
@@ -460,12 +567,14 @@ describe('switched on: the review\'s fixes', () => {
     expect(r.kids('hud-flow')[0].innerHTML).not.toContain(phrase('flow.team'));
   });
 
-  test('a Board\'s hint does not ask for a sideways push a finger cannot make', () => {
+  test('a Board says to tap, never to push sideways', () => {
     const r = rig({ board: true });
     r.start();
     r.toClue();
-    expect(r.kids('hud-flow')[0].innerHTML).toContain(phrase('flow.hintBoard'));
-    expect(phrase('flow.hintBoard')).not.toMatch(/sideways/i);
+    r.step();
+    const badge = r.kids('flow-tell')[0].innerHTML;
+    expect(badge).toContain('Tap');
+    expect(badge).not.toMatch(/sideways/i);
   });
 
   test('the game\'s own Reduced motion stills the pulse', () => {
@@ -613,6 +722,72 @@ describe('ranks and Senses in the dance', () => {
       const off = act();
       FLOW.carry(off, f, rm);
       expect(off).toEqual(act());
+    }
+  });
+});
+
+// The owner, 2026-12-10: the fight's tips were printed over the walking key bar, and a lone arrow over the other cat
+// said nothing about what to press.
+describe('one set of keys, and the badge says what to press', () => {
+  // What the badge shows for each tell, on each input: the answer fight.js counts.
+  const SAYS = {
+    keys: { pounce: 'Q · dodge!', swipe: 'Space · pounce!', charge: 'E · swipe!' },
+    touch: { pounce: 'Tap 💨 dodge!', swipe: 'Tap ⬆️ pounce!', charge: 'Tap 💥 swipe!' },
+    pad: { pounce: 'B / ○ · dodge!', swipe: 'A / ✕ · pounce!', charge: 'X / □ · swipe!' },
+  };
+
+  for (const input of /** @type {const} */ (['keys', 'touch', 'pad'])) {
+    test(`${input}: every tell's badge names the answer`, () => {
+      const was = tvState.input;
+      const seen = new Set();
+      try {
+        const r = rig(); // one walk: each new fight draws a new sequence
+        if (input === 'touch') r.body.cls.add('touch-mode');
+        if (input === 'pad') tvState.input = 'pad';
+        for (let fight = 0; fight < 12 && seen.size < 3; fight++) {
+          r.intruders.state = 'walking';
+          r.start();
+          // a lost fight draws two tells; the badge is read on each
+          for (let i = 0; i < 2; i++) {
+            r.toClue();
+            r.step();
+            const { move } = r.s.fight;
+            const badge = r.kids('flow-tell')[0];
+            expect(badge.innerHTML, move).toContain(SAYS[input][move]);
+            expect(badge.innerHTML).toContain(CLUES[move].icon);
+            expect(badge.attrs['aria-label']).toContain(SAYS[input][move]);
+            expect(r.kids('hud-flow')[0].innerHTML).toContain(CLUES[move].text);
+            seen.add(move);
+            r.wait(TIMING.answer + 0.1);
+          }
+          r.fight.abort();
+        }
+      } finally { tvState.input = was; }
+      expect([...seen].sort()).toEqual(['charge', 'pounce', 'swipe']);
+    });
+  }
+
+  test('the strip carries no dense tip lines', () => {
+    const html = renderFlowHtml({ phase: 'clue', round: 1, wins: 0, losses: 0, specials: [{ id: 'pin', name: 'Pin' }] });
+    expect(html).not.toContain(FIGHT_TEACH);
+    expect(html).not.toContain('→');
+    expect(html).not.toContain('class="flow-hint"');
+  });
+
+  test('a special that answers this tell is marked', () => {
+    const model = { phase: 'clue', round: 1, wins: 0, losses: 0, clue: CLUES.pounce, specials: [{ id: 'pin', name: 'Pin' }, { id: 'leapScratch', name: 'Leap' }] };
+    const html = renderFlowHtml(model);
+    expect(html).toMatch(/class="flow-special fits" data-move="pin"/);
+    expect(html).toMatch(/class="flow-special" data-move="leapScratch"/);
+  });
+
+  test('the walking key bar, prompt and bubble are gone for the whole fight, strip or panel', () => {
+    const css = readSource('src/ui/flowfight.css').replace(/\/\*[\s\S]*?\*\//g, '');
+    const hidden = [...css.matchAll(/([^{}]+)\{[^{}]*visibility: hidden !important[^{}]*\}/g)].map((m) => m[1]).join(',');
+    for (const state of ['flow-fighting', 'fighting']) {
+      for (const el of ['.hud-controls', '#hud-prompt', '.hud-hint', '.hud-goals', '.hud-objective']) {
+        expect(hidden, `${state} ${el}`).toMatch(new RegExp(`#hud\\.${state} :is\\([^)]*${el.replace('.', '\\.')}[,)]`));
+      }
     }
   });
 });

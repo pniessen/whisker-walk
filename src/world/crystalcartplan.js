@@ -37,7 +37,7 @@ export const PLATFORMS = f([
 // Two on each platform's east edge, then every 4 m along the line's east side (a spot beside a solid cluster is left out); all inside the bounds, free, reachable on foot (a test floods each).
 export const PLATFORM_SPOTS = f([[-33.1, 22.0], [-33.1, 20.8], [-33.1, -12.8], [-33.1, -14.0]].map(([x, z]) => f({ x, z })));
 const clear = (x, z) => crystalColliders().every((c) => Math.hypot(x - c.x, z - c.z) >= c.r + 1.0);
-export const LINE_SPOTS = f([18, 14, 10, 6, 2, -2, -6, -10].map((z) => ({ x: -32.6, z })).filter((p) => clear(p.x, p.z)).map(f));
+export const LINE_SPOTS = f(/** @type {Readonly<{ x: number, z: number }>[]} */ ([18, 14, 10, 6, 2, -2, -6, -10].map((z) => ({ x: -32.6, z })).filter((p) => clear(p.x, p.z)).map(f)));
 export const HOP_SPOTS = f([...PLATFORM_SPOTS, ...LINE_SPOTS]);
 
 // the rectangle where the rim rocks and pebbles are cleared AFTER they are scattered (CRYSTAL_CLEARS; never KEEP_OUT: the clusters and every other stream stay exactly as they were)

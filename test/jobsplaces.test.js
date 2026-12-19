@@ -5,6 +5,18 @@ import { readSource } from './helpers/readsrc.js';
 import { JOB_PLACES } from '../src/jobs/jobflag.js';
 import { PLACE_LOADERS, loadPlace, registerPlace, unregisterPlace, RECIPES_BY_PLACE } from '../src/jobs/places/registry.js';
 import * as core from '../src/jobs/index.js';
+import * as THREE from 'three';
+import { stubCanvasDocument } from './helpers/canvas.js';
+import { makeDom, makeRig } from './helpers/joblive.js';
+import { jobThreeMembers } from './helpers/jobtools.js';
+import { phrase, addPhrases } from '../src/clanphrases.js';
+import { buildCat } from '../src/cat/model.js';
+import { animateCat } from '../src/cat/animator.js';
+import { aimHead } from '../src/cat/headaim.js';
+import { buildCritter } from '../src/critters.js';
+import { litMaterial } from '../src/render/materials.js';
+import { recordJobDone } from '../src/jobs/jobsave.js';
+const jobThree = Object.fromEntries(jobThreeMembers().map((k) => [k, THREE[k]]));
 
 const R = (id) => Object.freeze({ id, place: 'fakeland', steps: [] });
 
@@ -62,6 +74,61 @@ describe('jobs places are lazy', () => {
       await expect(reg.loadPlace('needy', loaders)).resolves.toBe(false); // not stuck pending
       expect(reg.jobPeopleKit()).toBeNull();
     } finally { vi.doUnmock('../src/people/index.js'); vi.resetModules(); }
+  });
+
+  // Jobs keep their old columns of light when the cue marks do not come, and a later visit asks again. A job is started in each case, on a fresh copy of the modules.
+  it('a cue chunk that does not come: jobs look as with ?cues=0, and a later visit to the place gets the marks', async () => {
+    vi.resetModules();
+    let offline = true, asked = 0;
+    vi.doMock('../src/jobs/cuejob.js', async (original) => { asked += 1; if (offline) throw new Error('offline'); return original(); });
+    stubCanvasDocument();
+    const dom = makeDom();
+    const cues = await import('../src/cues.js');
+    try {
+      const tools = await import('../src/jobs/tools.js');
+      tools.useJobTools({ THREE: jobThree, phrase, addPhrases, buildCat, animateCat, aimHead, buildCritter, litMaterial, recordJobDone });
+      const reg = await import('../src/jobs/places/registry.js');
+      // starts the job, walks it on to step `i` and returns what of the old marks is drawn there
+      const look = (/** @type {string} */ place, /** @type {string} */ id, /** @type {number} */ i) => {
+        const scene = new THREE.Scene();
+        const recipe = reg.RECIPES_BY_PLACE[place].find((r) => r.id === id);
+        const r = makeRig(reg.jobRunner().startJob, { dom, recipe, scene, audio: null });
+        if (i > 0) r.job.credit({ v: 1, type: 'job-step', job: id, step: i - 1 });
+        r.frames(2);
+        const shafts = [], rings = [], beams = [];
+        scene.traverse((o) => {
+          if (o.name === 'job-shaft') shafts.push(o.children.every((m) => m.layers.mask === 1));
+          if (o.material?.color?.getHex() === 0xfff2c8 && o.material.opacity > 0.5) rings.push(o.visible);
+          if (o.material?.color?.getHex() === 0xa070ff) beams.push(o.visible);
+        });
+        r.job.dispose();
+        return { shafts, rings, beams };
+      };
+      const all = () => ({ woods: look('woods', 'woods-border', 3), reef: look('reef', 'reef-camera', 2), shaft: look('woods', 'woods-kitten', 0) });
+
+      cues.setCuesForced(false);
+      expect(await reg.loadPlace('woods')).toBe(true);
+      expect(await reg.loadPlace('reef')).toBe(true);
+      const old = all();
+      expect(old.shaft.shafts.length).toBeGreaterThan(0);
+      expect(old.woods).toMatchObject({ shafts: [true, true], rings: [true, true] });
+      expect(old.reef.beams).toEqual([true]);
+      expect(asked).toBe(0); // ?cues=0 never asks
+
+      cues.setCuesForced(true);
+      await expect(reg.loadPlace('woods')).resolves.toBe(true);
+      expect(asked).toBe(1);
+      expect(reg.jobCueKit()).toBeNull();
+      expect(all()).toEqual(old);
+
+      offline = false;
+      await expect(reg.loadPlace('woods')).resolves.toBe(true); // the same place again
+      expect(asked).toBe(2);
+      expect(reg.jobCueKit()).not.toBeNull();
+      const cued = all();
+      expect(cued.shaft.shafts.length).toBeGreaterThan(0);
+      expect([...cued.shaft.shafts, ...cued.woods.shafts, ...cued.woods.rings, ...cued.reef.beams]).not.toContain(true);
+    } finally { cues.setCuesForced(null); dom.restore(); delete globalThis.document; vi.doUnmock('../src/jobs/cuejob.js'); vi.resetModules(); }
   });
 
   // The cue chunk is only the marks: a flaky first visit must not lose the place's jobs over it (they look as they did before the cues).

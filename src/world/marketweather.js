@@ -134,7 +134,7 @@ export function createMarketWeather(scene, area, ctx = {}) {
   const cur = /** @type {Mood} */ ({ wet: 0, clear: 0, mist: 0, golden: 0, fest: 0, gust: 0, rain: 0 });
   const tgt = /** @type {Mood} */ ({ wet: 0, clear: 0, mist: 0, golden: 0, fest: 0, gust: 0, rain: 0 });
   const tone = new THREE.Vector3();
-  const api = { points: /** @type {import('three').Points | null} */ (null), mood: cur, glow: 0, amp: 1, gust: 0, vista: /** @type {{ warm: number, w: number, rim: number, glow: number } | null} */ (null) };
+  const api = { points: /** @type {import('three').Points | null} */ (null), mood: cur, glow: 0, amp: 1, gust: 0, vista: /** @type {import('./marketvista.js').VistaState | null} */ (null) };
   let live = scene && !lite && !reduced;
   /** @type {Float32Array} */ let pos;
   /** @type {Float32Array} */ let kind;
@@ -350,7 +350,7 @@ export function createMarketWeather(scene, area, ctx = {}) {
       if (!live) return;
       if (typeof window !== 'undefined' && window.innerHeight) mat.uniforms.uPx.value = window.innerHeight * Math.min(window.devicePixelRatio || 1, 2) * 0.5;
       paint(dt, t, cat, camera);
-      if (vs) paintVista(slot, vs, t, camera, cat);
+      if (vs) paintVista(slot, vs, t, /** @type {import('three').PerspectiveCamera | null | undefined} */ (camera), cat);
       if (night.on) night.paint(slot, t, cat, sound);
       for (const a of ['position', 'aAlpha', 'aRot', 'aCol', 'aSize']) geo.attributes[a].needsUpdate = true;
       sounds(t, cat, sound);

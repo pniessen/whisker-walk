@@ -10,7 +10,7 @@ is written from them by `node scripts/make-icons.mjs`; do not edit those files b
 
 | Shipped file | Made from | Used by |
 |---|---|---|
-| `public/logo-header.svg` | `1-peekaboo/header-navy.svg`, without its navy backing | The start screen's heading (`src/ui/homerender.js`) |
+| `src/ui/logo-header.svg` (imported, so it ships in `assets/` and is cached for offline play) | `1-peekaboo/header-navy.svg`, without its navy backing | The start screen's heading (`src/ui/homerender.js`) |
 | `public/favicon.svg`, `public/favicon-32.png` | `4-cat-in-the-a/icon-small.svg` | The browser tab (`index.html`) |
 | `public/icon.svg`, `icon-192.png`, `icon-512.png` | `1-peekaboo/icon-512.svg` | The web manifest, `apple-touch-icon`, the Board pack |
 | `public/icon-maskable-512.png` | the same, square, shrunk into the safe zone, the ledge running to the edges | The web manifest (Android) |

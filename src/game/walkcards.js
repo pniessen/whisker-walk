@@ -60,7 +60,7 @@ export function pauseCardFor(s, touch, _sound = /** @type {ReturnType<typeof pau
     back: mode === 'paused' && s.arrivedVia && s.backName && (!s.net || s.net.isHost?.()) ? s.backName : null, ...jobPauseProps(s), // (a job walk adds its premise)
   });
 }
-export function pauseCardHtml({ welcome, touch, portrait = /** @type {string | null} */ (null), mode = 'ready', skip = false, oneLine = false, room = false, note = /** @type {string | null} */ (null), back = /** @type {string | null} */ (null), story = false, premise = null }) {
+export function pauseCardHtml({ welcome, touch, portrait = /** @type {string | null} */ (null), mode = 'ready', skip = false, oneLine = false, room = false, note = /** @type {string | null} */ (null), back = /** @type {string | null} */ (null), story = false, premise = /** @type {string | null} */ (null) }) {
   // TV mode with the pad as the input: the pad's words, with button pictures (src/tv/padwords.js).
   const pad = (id) => (tvState.input === 'pad' ? tvState.padLine?.(id) : null);
   const padSegs = mode !== 'ready' ? null : pad(oneLine ? 'ready.keys' : 'pad.pause.controls')?.split(' · ');
@@ -80,7 +80,7 @@ export function pauseCardHtml({ welcome, touch, portrait = /** @type {string | n
 export const SKIP_LESSON_ID = 'btn-skip-lesson';
 // The places with a story card (ui/storycard.js, a lazy chunk; test/storycards.test.js checks the list against the catalog there).
 const STORY_PLACES_RE = /^(moon|reef|crystal|jungle|snowville|treehouse|greenhouse|lighthouse|farm|market|house|fair)$/;
-const JOB_CARD_RE = /^(neighborhood|park|seaside|docks|woods|river|moor|pines|gorge|roofs)$/; // the ten places with only a welcome card, on a walk with jobs (job sets)
+const JOB_CARD_RE = /^(neighborhood|park|seaside|docks|woods|river|moor|pines|gorge|roofs|venice|savanna|granite)$/; // the job-card places with only a welcome card, on a walk with jobs (job sets)
 export const hasStoryCard = (areaId) => STORY_PLACES_RE.test(areaId) || (JOB_CARD_RE.test(areaId) && jobsOn());
 // At walk start (walk.js): session.storyOn, then session.storyCard once its chunk has come (null until then, and where there is
 // none). `cardOpts()` is read when it comes, so the lesson and the visits are the walk's own then.
@@ -111,7 +111,7 @@ export function takeStartLines(session) {
 // The full key list (controls review, 2026-11-19); the walk's own strip
 // (hud.js KEY_STRIP) has only six. Yarn has no key: the balls lie around.
 // Touch: each piece is "Control: what it does", in sentence case, so it reads as a list in TV mode's two-column grid
-// (the Board console) and as one line between dots elsewhere. No slashes: a 9-year-old reads them as one word.
+// (the Board console) and as one line between dots elsewhere. No slashes: a young reader reads them as one word.
 const TOUCH_HINT = ['Joystick: walk', 'Drag: look around', 'Pinch: zoom', 'Buttons: pounce, meow, photo', 'Tap a prompt: use it'];
 const KEYS_HINT = ['Arrows/WASD move', 'Shift creep', 'Space jump/climb/pounce', 'E do it/sniff', 'V meow', 'C photo', '+/− or wheel zoom', 'M sound', 'Esc pause'];
 const ROOM_KEYS_HINT = ['Enter chat', '1–9 say a line'];
