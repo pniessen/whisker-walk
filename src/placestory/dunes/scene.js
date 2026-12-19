@@ -11,7 +11,8 @@ import { lookAt, starDir } from './rules.js';
 
 /** @typedef {{ x: number, y?: number, z: number }} At */
 const SKY_R = 140;
-const GOLD = 0xe8b84a, SEAM_HEIGHT = 0.04;
+const GOLD = 0xe8b84a;
+const IN_ARMS = Object.freeze({ x: 0.12, y: 0.7, z: 0.34 }); // where the jar rides in Sahar's arms (in her own frame)
 const PRINT = 0x73502a, WATER = 0x2fb5c4, SHALLOW = 0x9fe6da, SHADOW = 0x3a2c22, SCRATCH = 0x7a5a38, MARK = 0xa23b2a, HEAP = 0xd6b27a;
 
 /** A bright core with four thin rays (a data texture: no canvas), for the guide star. */
@@ -233,7 +234,7 @@ export function createDunesScene(host) {
     /** Pieces 0..n-1 of the jar's crack are mended in gold. */
     mendTo(/** @type {number} */ n) { for (let i = 0; i < 3; i++) crackColour(i, i < n ? GOLD : 0x3a2418); },
     /** The jar goes into Sahar's arms for the road. */
-    carryJar() { saharGroup.add(jarGroup); jarGroup.position.set(0.12, 0.7, 0.34); jarGroup.scale.setScalar(0.7); },
+    carryJar() { saharGroup.add(jarGroup); jarGroup.position.set(IN_ARMS.x, IN_ARMS.y, IN_ARMS.z); jarGroup.scale.setScalar(0.7); },
     /** `n` springs are shown. */
     springsShown(/** @type {number} */ n) { springs.geometry.setDrawRange(0, n * springVerts); },
     /** The beam stands over `p`, or goes away (null). */

@@ -30,7 +30,7 @@ export function start(host) {
   const walk = /** @type {{ player?: { speed?: number }, audio?: Record<string, unknown> }} */ (/** @type {unknown} */ (host.walk));
   const session = /** @type {{ areaLife?: Life | null }} */ (/** @type {unknown} */ (host.session));
   const S = createDunesScene(host);
-  const react = storyAnswers(host, walk); // (a press answers in the world: a burst or a ring, a sound and a short line)
+  const say = storyAnswers(host, walk); // (a press answers in the world: a burst or a ring, a sound and a short line)
   const reduced = host.reducedMotion;
   const board = () => session.areaLife?.board ?? null;
   const life = () => session.areaLife?.life ?? null;
@@ -41,7 +41,7 @@ export function start(host) {
   /** @type {{ t: number, camel: { x: number, z: number }[] | null } | null} */ let dawn = null;
   /** @type {{ i: number, t: number } | null} */ let digging = null;
   /** @type {{ text: string, run(): void } | null} */ let lastAct = null;
-  let gone = false, carried = false;
+  let gone = false, carried = false, near = -1;
 
   // the scratch-here patches: this walk's own seeded stream, on open sand clear of every solid, the mounds and each other
   const around = () => /** @type {{ x: number, z: number, r: number }[]} */ (host.areaData.colliders ?? []);
@@ -64,7 +64,7 @@ export function start(host) {
     springs = k + 1;
     S.springsShown(springs);
     const p = SPRINGS[k];
-    react('success', { x: p.x, z: p.z });
+    say('success', { x: p.x, z: p.z });
     S.sparkle({ x: p.x, y: S.y(p) + 0.6, z: p.z }, 0x9fe6da, 18);
     tell(SPRING_LINES[k]());
     progress();
@@ -74,7 +74,7 @@ export function start(host) {
     if (n <= 0) return;
     given += n;
     S.mendTo(given);
-    react('give', { x: JAR.x, y: S.y(JAR) + 0.9, z: JAR.z });
+    say('give', { x: JAR.x, y: S.y(JAR) + 0.9, z: JAR.z });
     S.sparkle({ x: JAR.x, y: S.y(JAR) + 0.6, z: JAR.z }, 0xe8b84a, 14);
     tell(phrase('dunes.story.give'));
     progress();
@@ -82,12 +82,12 @@ export function start(host) {
   function talk() {
     const f = facts();
     const line = beat >= BEAT.MEND ? (f.held > 0 ? phrase('dunes.talk.3b') : TALK[3]()) : TALK[beat]();
-    react('look', { x: SAHAR.x, y: S.y(SAHAR) + 1.5, z: SAHAR.z }, { line });
+    say('look', { x: SAHAR.x, y: S.y(SAHAR) + 1.5, z: SAHAR.z }, { line });
     progress();
   }
   function startDawn() {
     tell(phrase('dunes.story.mended'));
-    react('success', { x: SAHAR.x, y: S.y(SAHAR) + 1.5, z: SAHAR.z });
+    say('success', { x: SAHAR.x, y: S.y(SAHAR) + 1.5, z: SAHAR.z });
     const camel = life()?.camels?.[0]?.pos;
     dawn = { t: 0, camel: camel ? [{ x: camel.x, z: camel.z }, ...CAMEL_JOIN, ...EXIT.slice(2)] : null };
     progress();
@@ -118,11 +118,13 @@ export function start(host) {
     }
     if (walkS >= total - GONE_BEFORE_END) finishDawn();
   }
+  /** the patch the offer was made for: the press digs it */
+  function scratchNear() { scratch(near); }
   function scratch(/** @type {number} */ i) {
     if (digging || S.patches[i]?.dug) return;
     digging = { i, t: 0 };
     const p = S.patches[i];
-    react('use', { x: p.x, y: S.y(p) + 0.3, z: p.z });
+    say('use', { x: p.x, y: S.y(p) + 0.3, z: p.z });
     progress();
   }
   function stepScratch(/** @type {number} */ d, /** @type {At} */ cat) {
@@ -135,7 +137,7 @@ export function start(host) {
       const i = digging.i;
       digging = null;
       S.dugPatch(i);
-      react('success', { x: p.x, y: S.y(p) + 0.4, z: p.z }, { line: FINDS[(i + (board()?.found.length ?? 0)) % FINDS.length]() });
+      say('success', { x: p.x, y: S.y(p) + 0.4, z: p.z }, { line: FINDS[(i + (board()?.found.length ?? 0)) % FINDS.length]() });
       S.sparkle({ x: p.x, y: S.y(p) + 0.5, z: p.z }, 0xfff2c0, 10);
     }
   }
@@ -181,8 +183,8 @@ export function start(host) {
         if (held() > 0) lastAct = { text: held() > 1 ? phrase('dunes.prompt.gives') : phrase('dunes.prompt.give'), run: giveAll };
         else lastAct = { text: phrase('dunes.prompt.talk'), run: talk };
       } else {
-        const i = S.patches.findIndex((q) => !q.dug && dist(p, q) <= PATCHES.reach);
-        if (i >= 0) lastAct = { text: phrase('dunes.prompt.scratch'), run: () => scratch(i) };
+        near = S.patches.findIndex((q) => !q.dug && dist(p, q) <= PATCHES.reach);
+        if (near >= 0) lastAct = { text: phrase('dunes.prompt.scratch'), run: scratchNear };
       }
       return lastAct?.text ?? null;
     },
