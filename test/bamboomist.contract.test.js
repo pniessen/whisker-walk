@@ -3,12 +3,16 @@
 import { describe, it, expect } from 'vitest';
 import * as P from '../src/world/bamboomistplan.js';
 
+// built once: rebuilding every tree and rock for each cell of the flood timed out on CI (30 s)
+let cached;
+const colliders = () => (cached ??= P.bambooMistColliders());
+
 const CAT_R = 0.35; // CAT_RADIUS (src/playermove.js): the walk keeps the cat's centre this far outside every collider
 const B = P.BAMBOOMIST_BOUNDS;
 const inside = (x, z) => x >= B.minX && x <= B.maxX && z >= B.minZ && z <= B.maxZ;
 function walkable(x, z) {
   if (!inside(x, z) || P.inWater(x, z)) return false;
-  return !P.bambooMistColliders().some((c) => Math.hypot(x - c.x, z - c.z) < c.r + CAT_R);
+  return !colliders().some((c) => Math.hypot(x - c.x, z - c.z) < c.r + CAT_R);
 }
 function flood() {
   const step = 0.5;
