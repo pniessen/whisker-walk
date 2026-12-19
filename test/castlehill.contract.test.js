@@ -3,6 +3,10 @@
 import { describe, it, expect } from 'vitest';
 import * as P from '../src/world/castlehillplan.js';
 
+// built once: rebuilding every tree and rock for each cell of the flood timed out on CI (30 s)
+let cached;
+const colliders = () => (cached ??= P.castleHillColliders());
+
 const CAT_R = 0.35; // CAT_RADIUS (src/playermove.js): the walk keeps the cat's centre this far outside every collider
 const B = P.CASTLEHILL_BOUNDS;
 const inside = (x, z) => x >= B.minX && x <= B.maxX && z >= B.minZ && z <= B.maxZ;
@@ -15,7 +19,7 @@ function walkable(x, z) {
   const ground = inRect(P.HILL.top, x, z) || onBridge(x, z) || P.onPath(x, z) || !hillFootprint;
   if (!ground) return false;
   if (inRect(P.DITCH, x, z) && !onBridge(x, z)) return false;
-  return !P.castleHillColliders().some((c) => Math.hypot(x - c.x, z - c.z) < c.r + CAT_R);
+  return !colliders().some((c) => Math.hypot(x - c.x, z - c.z) < c.r + CAT_R);
 }
 function flood() {
   const step = 0.5;
@@ -57,6 +61,6 @@ describe('Castle Hill: the plan', () => {
     expect(size).toBeGreaterThan(10000);
     expect(reach(P.DRAWBRIDGE.x, P.DRAWBRIDGE.z)).toBe(true);
     expect(reach(0, 1)).toBe(true); // inside the gate, in the courtyard
-    for (const p of P.CASTLEHILL_POIS) expect(reach(p.x, p.z) || P.castleHillColliders().some((c) => Math.hypot(p.x - c.x, p.z - c.z) < c.r + CAT_R)).toBe(true);
+    for (const p of P.CASTLEHILL_POIS) expect(reach(p.x, p.z) || colliders().some((c) => Math.hypot(p.x - c.x, p.z - c.z) < c.r + CAT_R)).toBe(true);
   });
 });
