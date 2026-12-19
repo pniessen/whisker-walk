@@ -192,6 +192,7 @@ export const STAGED_AREAS = Object.freeze([
   ] },
   { id: 'greatwall', label: 'greatwall stages', stageCeiling: 65, totalCeiling: 150, stages: [
     ['greatwallb', 'b', ['src/world/greatwallstageb.js']], // the drawn pieces: out of the landing
+    ['greatwalllife', 'life', ['src/world/greatwallstagelife.js']], // the life (slice 2): the beacons, the lamps, the scroll, the magpie, the hares
   ] },
   { id: 'terraces', label: 'terraces stages', stageCeiling: 65, totalCeiling: 150, stages: [
     ['terracesb', 'b', ['src/world/terracesstageb.js']], // the drawn pieces: out of the landing

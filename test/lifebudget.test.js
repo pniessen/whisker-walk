@@ -16,6 +16,9 @@ const { build: buildSnowville } = await import('../src/world/snowville.js');
 const { loadJungleStages } = await import('../src/world/junglestages.js');
 await loadJungleStages();
 const { build: buildJungle } = await import('../src/world/jungle.js');
+const { loadGreatwallStages } = await import('../src/world/greatwallstages.js');
+await loadGreatwallStages();
+const { build: buildGreatwall } = await import('../src/world/greatwall.js');
 
 // test/budget.test.js's rows for the newest areas count build(scene) alone. These count the whole frame: the build plus the
 // walk's life layer (sky, flakes, fireflies, rain, strings of lights, glows, critters). Each row is an UPPER BOUND at measured +12%
@@ -29,6 +32,7 @@ const ROWS = [
   ['treehouse', buildTreehouse, 23, 2, 66200],
   ['snowville', buildSnowville, 37, 3, 51819], // beauty pass 1 (2026-11-28): +1,596 built (eave bulbs, frost corners, sill planters, wreath bows, lintel holly, skates by the pond), measured 37 / 3 / 51,777, bound 50,231 -> 51,800; frost round (2026-11-27): +575 net (side drifts, west icicles, tufts, lane banks and prints, paid in part by open birch/stump/well cylinders and flat pads), measured 37 / 3 / 50,181, bound 49,620 -> 50,231 (measured +50); 46,500 before the ski slope (round three, +1,356 built), 47,700 after it; the snowmobile (round four): ring, marks and garage +1,162 built, the machine +1 non-casting mesh +686 (measured 37 / 3 / 49,514, bound +106); merge of main 2026-12-18 brought cues, goals, fauna optimization, and other content changes that added 19 triangles (measured 37 / 3 / 51,819)
   ['jungle', buildJungle, 31, 4, 61000], // beauty pass 2 (2026-11-28): 55,128 -> 60,857 measured (+5,729: shrubs, lanterns, totems, mushrooms in the build +2,362; the swaying vines, blossoms, leaves, banners, flock and the sun shafts in the life +3,367; test/junglebeauty2.test.js), meshes 28 -> 30 (sway + shafts; the motes are a Points), casters 3 unchanged; row 55,700 -> 61,000 on purpose, under the 62,000 design figure
+  ['greatwall', buildGreatwall, 47, 25, 19500], // The Great Wall slice 2 (2026-12-18, new row): measured build 23 / 22 / 14,852 + life 19 / 0 / 2,543 (lamps and halos, flames, far glows, props, magpie, hares, chimes, pennants) = 42 / 22 / 17,395, +12%
 ];
 
 describe('build + life: the whole frame of the newest areas', () => {
