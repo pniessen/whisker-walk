@@ -123,7 +123,6 @@ const KNOWN_RECORD_GAPS = {
 const NOT_A_WORLD_RECORD = {
   mochi: 'Mochi Grows Up follows the kitten across places (src/placestory/mochi/), not one world',
   // reserved place ids (src/reservedplaces.js): in the save before the place is on the map. --promote takes a line out.
-  hollow: 'reserved, not on the map yet',
   bonebrook: 'reserved, not on the map yet',
   lakefen: 'reserved, not on the map yet',
 };
