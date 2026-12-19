@@ -21,6 +21,9 @@ export const SKYREACH_LINES = Object.freeze({
   'skyreach.cloud.0': 'You curl up and watch the clouds. That one looks like a fish.',
   'skyreach.cloud.1': 'A cloud drifts by shaped like a sleeping cat.',
   'skyreach.cloud.2': 'That one is definitely a ball of yarn.',
+  'skyreach.help.flower': 'Wisp is looking at a glowing sky-flower. Can you find it?',
+  'skyreach.help.pad': 'Wisp is looking at the pale updraft pad. Stand on it and glide!',
+  'skyreach.help.bell': 'Wisp is looking at the bell under the wooden arch. Hop up and ring it!',
   'skyreach.carried': 'Whoosh! The wind is carrying you across.',
 });
 
