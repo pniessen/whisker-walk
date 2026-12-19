@@ -17,6 +17,8 @@ import { createRaftLive } from './graniteraft.js';
 export const LINES = Object.freeze({ latch: 'Lift the latch', plate: 'Read the plate' });
 export const PLATE = Object.freeze({ x: P.LOCKER.x + 0.9, z: P.LOCKER.z + 0.1, reach: 0.9 }); // the maker's plate on the locker's east side
 const SAY_SECONDS = 5;
+/** The gadget shows, in a fixed order; built once so the per-frame update allocates no key list. */
+const SHOW_IDS = /** @type {const} */ (['lifter', 'puffer', 'pitcher', 'pulley']);
 
 /** A soft line under the top row (plain text only; nothing from a child ever reaches it). A stand-in document (a test) makes none. */
 function createSay(/** @type {Document | undefined} */ doc) {
@@ -57,6 +59,8 @@ export function createGraniteLife(ctx, area) {
 
   /** @type {Record<string, number | null>} */ const shows = { lifter: null, puffer: null, pitcher: null, pulley: null };
   /** @type {Record<string, number>} */ const auto = { lifter: 14, puffer: 9 };
+  const pufferScratch = { puff: 0, lift: 0 }; // reused every frame by update (no allocation)
+  const castState = { gagT: /** @type {number | null} */ (null), puff: 0, lift: 0 }; // likewise the state handed to cast.update
   let gagT = /** @type {number | null} */ (null);
   let clock = 0;
   let want = /** @type {string | null} */ (null);
@@ -72,7 +76,7 @@ export function createGraniteLife(ctx, area) {
     lifter.lid.rotation.x = -lp.lid * 1.3;
     lifter.pop.scale.y = Math.max(0.001, lp.pop);
     lifter.pop.position.y = 0.45 + 0.1 * lp.pop;
-    const pp = L.pufferPose(shows.puffer);
+    const pp = L.pufferPose(shows.puffer, pufferScratch);
     puffer.pillow.scale.set(1 + 0.25 * pp.puff, 1 + 0.9 * pp.puff, 1 + 0.25 * pp.puff);
     puffer.bellows.scale.y = shows.puffer !== null && pp.puff > 0.02 && pp.puff < 0.98 ? 0.55 + 0.45 * Math.abs(Math.cos(t * 6)) : 1;
     const ps = L.pitcherShow(shows.pitcher);
@@ -143,14 +147,16 @@ export function createGraniteLife(ctx, area) {
         if (!sayDone && gagT >= L.LATCH_GAG.shut) { sayDone = true; say.say(L.PLATE_LINE); } // the lid is shut: the plate's rule, plainly
         if (gagT >= L.LATCH_GAG.done) gagT = null;
       }
-      for (const id of Object.keys(shows)) {
+      for (let i = 0; i < SHOW_IDS.length; i++) {
+        const id = SHOW_IDS[i];
         const s = shows[id];
         if (s !== null) { shows[id] = s + d; if (/** @type {number} */ (shows[id]) > L.GADGETS[/** @type {'lifter'} */ (id)].dur) shows[id] = null; }
         else if (!reduced && id in auto && near(catPos, L.GADGETS[/** @type {'lifter'} */ (id)]) < 30) { auto[id] -= d; if (auto[id] <= 0) { shows[id] = 0; auto[id] = L.GADGETS[/** @type {'lifter'} */ (id)].auto; } }
       }
-      const pp = L.pufferPose(shows.puffer), sd = Math.hypot(cast.bear.state.x - L.BEAR_SPOTS.nap.x, cast.bear.state.z - L.BEAR_SPOTS.nap.z);
+      const pp = L.pufferPose(shows.puffer, pufferScratch), sd = Math.hypot(cast.bear.state.x - L.BEAR_SPOTS.nap.x, cast.bear.state.z - L.BEAR_SPOTS.nap.z);
       const seat = 0.1 * Math.max(0, Math.min(1, 1 - (sd - 0.1) / 0.5)); // he sits on the pillow while he is on it
-      cast.update(d, clock, catPos, { gagT, puff: pp.puff, lift: seat + pp.lift });
+      castState.gagT = gagT; castState.puff = pp.puff; castState.lift = seat + pp.lift;
+      cast.update(d, clock, catPos, castState);
       applyLocker();
       applyGadgets(clock);
       falls.update(clock);
