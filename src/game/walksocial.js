@@ -3,3 +3,4 @@
 // inside startWalk. The rivals are their own walk chunk (walkrival.js, start-up diet 5).
 export { wireChat } from './walkchat.js';
 export { setupCritters } from './walkcritters.js'; // the critters, quest and secrets: here, not in walkscenery.js (start-up diet 6), for its 30 kB ceiling
+export { createPartyBalloons } from '../render/partyballoons.js'; // the birthday balloons: here, not in walklive.js, for its 30 kB ceiling

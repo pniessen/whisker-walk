@@ -3,13 +3,17 @@
 import { describe, it, expect } from 'vitest';
 import * as P from '../src/world/parisplan.js';
 
+// built once: rebuilding every tree and rock for each cell of the flood timed out on CI (30 s)
+let cached;
+const colliders = () => (cached ??= P.quaysColliders());
+
 const CAT_R = 0.35; // CAT_RADIUS (src/playermove.js): the walk keeps the cat's centre this far outside every collider
 
 const B = P.PARIS_BOUNDS;
 const inside = (x, z) => x >= B.minX && x <= B.maxX && z >= B.minZ && z <= B.maxZ;
 function walkable(x, z) {
   if (!inside(x, z) || P.inWater(x, z)) return false;
-  return !P.quaysColliders().some((c) => Math.hypot(x - c.x, z - c.z) < c.r + CAT_R);
+  return !colliders().some((c) => Math.hypot(x - c.x, z - c.z) < c.r + CAT_R);
 }
 function flood() {
   const step = 0.5;
@@ -39,7 +43,7 @@ describe('The Zinc Quays (Paris): the plan', () => {
     expect(P.inWater(P.PARIS_SPAWN.x, P.PARIS_SPAWN.z)).toBe(false);
   });
   it('opens the river walls only where the footbridge lands, and the bridge deck spans both', () => {
-    const cols = P.quaysColliders();
+    const cols = colliders();
     for (const w of [P.NORTH_WALL, P.PARAPET]) {
       expect(w.gap[0]).toBeGreaterThanOrEqual(P.FOOTBRIDGE.deck.minX - 1);
       expect(w.gap[1]).toBeLessThanOrEqual(P.FOOTBRIDGE.deck.maxX + 1);
