@@ -10,6 +10,7 @@
 // centre. The cat can walk to the gate, never past it. When the place unlocks the model is rebuilt and the gate is gone.
 
 import { GATEWAYS, MOON_BEAM } from '../worldmap.js';
+import { SKY_BEAM, SKY_BEAM_FROM } from '../flagplaces.js';
 import { groundH } from './terrain.js';
 
 export const SCALE = 0.1; // scene units per map unit
@@ -85,10 +86,10 @@ function gatewayPts(/** @type {{ road: number[][] }} */ g, /** @type {{ x: numbe
 }
 
 // The Moon's road is not on the ground: the beam, up through the gap between the Fairground and the Farm.
-function beamPts(/** @type {{ x: number, z: number, h?: number }} */ A, /** @type {{ x: number, z: number, h?: number }} */ B) {
+function beamPts(/** @type {{ x: number, z: number, h?: number }} */ A, /** @type {{ x: number, z: number, h?: number }} */ B, /** @type {number[][]} */ beam = MOON_BEAM) {
   const hs = [0, 0, 1.5, 5];
-  const mid = MOON_BEAM.slice(0, 4).map((/** @type {number[]} */ p, /** @type {number} */ i) => [p[0] * SCALE, p[1] * SCALE, hs[i]]);
-  return [[A.x, A.z, A.h ?? 0], ...mid, [B.x, B.z, B.h]];
+  const mid = beam.slice(0, 4).map((/** @type {number[]} */ p, /** @type {number} */ i) => [p[0] * SCALE, p[1] * SCALE, hs[i]]);
+  return [[A.x, A.z, A.h ?? 0], ...mid, [B.x, B.z, B.h ?? 0]];
 }
 
 /**
@@ -144,6 +145,7 @@ export function buildLinks(/** @type {WalkStop[]} */ stops, /** @type {Record<st
   };
   for (const g of GATEWAYS) if (by.has(g.from) && by.has(g.to)) add(g.from, g.to, 'road', gatewayPts(g, stopOf(g.from), stopOf(g.to)));
   if (by.has('park') && by.has('moon')) add('park', 'moon', 'beam', beamPts(stopOf('park'), stopOf('moon')));
+  if (by.has(SKY_BEAM_FROM) && by.has('skyreach')) add(SKY_BEAM_FROM, 'skyreach', 'beam', beamPts(stopOf(SKY_BEAM_FROM), stopOf('skyreach'), SKY_BEAM));
   if (by.has('seaside') && by.has('reef')) add('seaside', 'reef', 'pier');
   // a straight road that would run through a third place is not wanted
   const nearAnother = (/** @type {string} */ a, /** @type {string} */ b) => {

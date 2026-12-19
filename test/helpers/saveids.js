@@ -52,7 +52,7 @@ const sets = () => {
     accessories: acc.map(([id]) => id),
     findAccessories: acc.filter(([, a]) => a.find).map(([id]) => id), // foundWear takes only these
     prizeAccessories: acc.filter(([, a]) => a.prize === true).map(([id]) => id), // visitPrizePending takes only these
-    areas: Object.keys(CATALOG.areas),
+    areas: nonFlaggedAreas(Object.keys(CATALOG.areas)), // (a reserved id is already accepted in unlocked.areas, format 14; Skyreach's catalog row, behind ?skyreach=1, adds nothing)
     walkAreas: nonFlaggedAreas(Object.keys(defaultState().walks)),
     holidayAreas: nonFlaggedAreas([...HOLIDAY_AREAS]),
     keptOffers: Object.keys(KEPT_OFFERS),
