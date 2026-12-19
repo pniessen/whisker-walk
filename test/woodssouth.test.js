@@ -493,6 +493,24 @@ describe('something to find', () => {
     expect(box.max.y).toBeLessThan(shelf.y + 0.7);
   });
 
+  describe('stump beauty pass: moss, fungus and fallen bark', () => {
+    it('the STUMP constants are unchanged: position, radius, shelf height, spire height', () => {
+      expect(south.STUMP).toEqual({ x: -20.5, z: 71, r: 1.2, shelf: 1.75, spire: 2.3 });
+    });
+
+    it('the stump collider is unchanged', () => {
+      const stumpCollider = added('colliders').find((c) => Math.hypot(c.x - south.STUMP.x, c.z - south.STUMP.z) < 0.1 && c.r > 1.0);
+      expect(stumpCollider).toMatchObject({ x: south.STUMP.x, z: south.STUMP.z, r: south.STUMP.r });
+    });
+
+    it('the stump mesh still stands over the shelf without rising above the camera line', () => {
+      const g = stripKids.find((c) => c.name === 'sandyHollow');
+      const box = new THREE.Box3().setFromObject(g);
+      expect(box.max.y).toBeGreaterThan(south.STUMP.shelf);
+      expect(box.max.y).toBeLessThan(south.STUMP.shelf + 0.7);
+    });
+  });
+
   it('two spots to rest: a sunny patch of sand to nap on and the spring to drink from, both on dry ground a cat can reach', () => {
     expect(ON.area.rests.map((r) => `${r.id}:${r.kind}:${r.mesh}`)).toEqual(['woods-nap-1:nap:false', 'woods-drink-1:drink:false']);
     for (const r of ON.area.rests) {
