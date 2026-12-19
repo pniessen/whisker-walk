@@ -241,9 +241,8 @@ const GLIM_CARD = {
 /** @type {import('../types/placestory.js').StoryCardDef} */
 const SAHAR_CARD = {
   title: 'Sahar and the Cracked Jar',
-  preview: 'A traveller’s water jar has cracked, and her caravan cannot leave the oasis without water.',
-  lines: () => [SAHAR_CARD.preview, 'Follow the small paw prints in the sand, and see where they go.'],
-  done: ['The jar is mended, and the caravan has gone on its way.'], // (nothing is saved, so this never shows; the line keeps the card's shape)
+  preview: 'Sahar’s water jar has cracked, and her caravan cannot leave.',
+  lines: () => [SAHAR_CARD.preview, 'Follow the small paw prints in the sand.'],
 };
 /** @returns {Record<string, import('../types/placestory.js').StoryCardDef>} */
 export const cardsNow = () => (raftOn() || roundupOn() || teaselOn() || pocketOn() || savannaOn() || hollowOn() || lakefenOn() || dunesOn() ? { ...STORY_CARDS, ...(raftOn() ? { seaside: RAFT_CARD } : {}), ...(roundupOn() ? { farm: ROUNDUP_CARD } : {}), ...(teaselOn() ? { greenhouse: MOONFLOWER_CARD } : {}), ...(pocketOn() ? { snowville: POCKET_CARD } : {}), ...(savannaOn() ? { savanna: ZURI_CARD } : {}), ...(hollowOn() ? { hollow: BURDOCK_CARD } : {}), ...(lakefenOn() ? { lakefen: GLIM_CARD } : {}), ...(dunesOn() ? { dunes: SAHAR_CARD } : {}) } : STORY_CARDS);
