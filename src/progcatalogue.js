@@ -468,6 +468,8 @@ export const CATALOG = {
     venice: { name: 'Venice', price: 0, requires: { area: 'docks', walks: 2 }, gate: 'tele', flag: 'venice' },
     // Dune Oasis (map step, owner 2026-12-10): a street place at the river's west edge, free, after 2 River walks, entered by the River's west signpost (no gate, no teleport). `flag: 'dunes'` keeps it out of every card, map, signpost and walk until ?dunes=1 (src/edition.js areaShown, src/gateways.js liveEndsFor).
     ...(dunesOn() ? { dunes: { name: 'Dune Oasis', price: 0, requires: { area: 'river', walks: 2 }, flag: 'dunes' } } : {}),
+    // Bonebrook Valley (map step): a free place of the Other region, after 2 River walks, entered by the River's south signpost. `flag: 'bonebrook'` keeps it out of every card, map circle and signpost unless ?bonebrook=1 (src/bonebrookflag.js, src/edition.js areaShown).
+    bonebrook: { name: 'Bonebrook Valley', price: 0, requires: { area: 'river', walks: 2 }, flag: 'bonebrook' },
     // v18 Task 2.6 — the fourth walk area. The catalog is the ONLY place an
     // area has to be registered for the home-base picker: homebase.js renders
     // a card per CATALOG.areas entry, canBuy reads price + requires, and

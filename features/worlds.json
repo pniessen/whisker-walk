@@ -19,16 +19,19 @@
 
     {
       "budget": "staged",
-      "flag": null,
+      "flag": "bonebrook",
       "gate": null,
       "id": "bonebrook",
       "jobs": null,
-      "map": null,
+      "map": {
+        "node": "bonebrook",
+        "table": "STREET_PLACES"
+      },
       "modules": [
         "src/world/bonebrook.js"
       ],
-      "nameKey": null,
-      "region": null,
+      "nameKey": "CATALOG.areas.bonebrook.name",
+      "region": "other",
       "storyPlace": false,
       "storyRecord": null,
       "walksKey": "bonebrook"
