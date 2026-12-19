@@ -14,6 +14,7 @@ import { jungleOn } from './jungleflag.js';
 import { veniceOn } from './venflag.js';
 import { skyreachShortcut } from './skyreachflag.js';
 import { bonebrookOn } from './bonebrookflag.js';
+import { terracesOn } from './terracesflag.js';
 import { RESERVED_PLACE_IDS } from './reservedplaces.js';
 
 export const DEFAULT_EDITION = 'canon';
@@ -51,6 +52,7 @@ export function areaShown(entry) {
   if (entry && entry.flag === 'venice' && !veniceOn()) return false; // Venice: on for everyone; ?venice=0 turns it off (src/venflag.js)
   if (entry && entry.flag === 'skyreach' && !skyreachShortcut()) return false; // Skyreach: only with ?skyreach=1 (src/skyreachflag.js, src/flagplaces.js)
   if (entry && entry.flag === 'bonebrook' && !bonebrookOn()) return false; // Bonebrook Valley: behind ?bonebrook=1 until its release pass (src/bonebrookflag.js)
+  if (entry && entry.flag === 'terraces' && !terracesOn()) return false; // Andean Terraces: on the map only with ?terraces=1 (src/terracesflag.js)
   return true;
 }
 

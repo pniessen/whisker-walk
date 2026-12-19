@@ -471,6 +471,8 @@ export const CATALOG = {
     ...(dunesOn() ? { dunes: { name: 'Dune Oasis', price: 0, requires: { area: 'river', walks: 2 }, flag: 'dunes' } } : {}),
     // Bonebrook Valley (map step): a free place of the Other region, after 2 River walks, entered by the River's south signpost. `flag: 'bonebrook'` keeps it out of every card, map circle and signpost unless ?bonebrook=1 (src/bonebrookflag.js, src/edition.js areaShown).
     ...(bonebrookOn() ? { bonebrook: { name: 'Bonebrook Valley', price: 0, requires: { area: 'river', walks: 2 }, flag: 'bonebrook' } } : {}),
+    // Andean Terraces (a World Tour stop, Juniper's balloon: src/tour/stops.js): on the map and in the place list only with ?terraces=1 (`flag`, src/edition.js areaShown), free and open from the start (the balloon needs no walks), no teleport pair.
+    terraces: { name: 'Andean Terraces', price: 0, flag: 'terraces' },
     // v18 Task 2.6 — the fourth walk area. The catalog is the ONLY place an
     // area has to be registered for the home-base picker: homebase.js renders
     // a card per CATALOG.areas entry, canBuy reads price + requires, and
