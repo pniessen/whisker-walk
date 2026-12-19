@@ -77,7 +77,7 @@ export const PYRAMID_SHAPES = freeze([
 
 // ---- the village: the grain yard, the market lane, the bean fields, the well, the shade, the lookout -----------------------------------------------------------------------------
 export const GRAIN_YARD = freeze({ x: 6, z: 22, r: 5.5 }); // the yard with the cats' mat: the story's start (a later slice)
-export const STORES = freeze([freeze({ x: 3.4, z: 21.2 }), freeze({ x: 6.6, z: 19.8 }), freeze({ x: 2.8, z: 18.6 })].map((s) => freeze({ ...s, r: 1.05, h: 2 }))); // three clay stores, 2 m tall
+export const STORES = freeze([freeze({ x: 3.4, z: 21.2 }), freeze({ x: 5.3, z: 17.2 }), freeze({ x: 2.8, z: 18.6 })].map((s) => freeze({ ...s, r: 1.05, h: 2 }))); // three clay stores, 2 m tall (the second was at 6.6, 19.8: 0.85 m onto the main path; moved west of it, slice 1)
 export const MARKET = freeze({ x: 8, z: 9, laneLen: 12 }); // the market lane: 6 stalls, 12 m long, either side of the lane
 export const STALLS = freeze([freeze({ x: 5.9, z: 5 }), freeze({ x: 5.9, z: 9 }), freeze({ x: 5.9, z: 13 }), freeze({ x: 10.1, z: 5 }), freeze({ x: 10.1, z: 9 }), freeze({ x: 10.1, z: 13 })].map((s) => freeze({ ...s, r: 0.7 })));
 export const WELL = freeze({ x: -16, z: -5.5, r: 0.8 }); // the well half way up the sand, off the path
@@ -154,6 +154,36 @@ export function palms() {
   return out;
 }
 
+// ---- the ground: the sand rises 2 m westward (the plan's -2..-43 drawn between the ground's vertex lines -2.5..-42.5 so the drawn hill and the walk's ground agree), and each jetty deck sits 9 cm over the water ------------
+export const SAND_RISE = freeze({ x0: -2.5, x1: -42.5, y: 2 });
+export const DECK_Y = 0.09;
+/** The ground's height at x (the sand's gentle slope; flat everywhere else). */
+export const sandY = (/** @type {number} */ x) => SAND_RISE.y * clamp01((x - SAND_RISE.x0) / (SAND_RISE.x1 - SAND_RISE.x0));
+/** The strips the walk reads (src/ground.js createGround): the sand's slope and plateau to the wall, and for each jetty a short ramp up onto its deck. */
+export function pyramidsGroundSpec() {
+  /** @type {{ x0: number, z0: number, x1: number, z1: number, width: number, y0?: number, y1?: number, y?: number }[]} */
+  const strips = [
+    { x0: SAND_RISE.x0, z0: 0, y0: 0, x1: SAND_RISE.x1, z1: 0, y1: SAND_RISE.y, width: 80 },
+    { x0: SAND_RISE.x1, z0: 0, y: SAND_RISE.y, x1: -60, z1: 0, width: 80 },
+  ];
+  for (const j of JETTIES) {
+    const w = j.deck.maxZ - j.deck.minZ;
+    strips.push({ x0: j.deck.minX, z0: j.z, y0: 0, x1: j.deck.minX + 0.8, z1: j.z, y1: DECK_Y, width: w });
+    strips.push({ x0: j.deck.minX + 0.8, z0: j.z, y: DECK_Y, x1: j.deck.maxX, z1: j.z, width: w });
+  }
+  return { base: 0, strips, discs: [], ceilings: [] };
+}
+/** The deck edges as circles: both sides and the end of each jetty, so nobody steps off a jetty into the river (the rail stops at the gaps, and the decks' open sides were the way in). */
+export function deckColliders() {
+  /** @type {{ x: number, z: number, r: number }[]} */
+  const out = [];
+  for (const { deck: d } of JETTIES) {
+    for (let x = RAIL.x + 0.5; x <= d.maxX + 0.001; x += 0.75) for (const z of [d.minZ - 0.2, d.maxZ + 0.2]) out.push({ x: round2(x), z: round2(z), r: 0.3 });
+    for (let z = d.minZ + 0.55; z < d.maxZ - 0.2; z += 0.75) out.push({ x: d.maxX, z: round2(z), r: 0.3 });
+  }
+  return out;
+}
+
 // ---- everything solid -----------------------------------------------------------------------------------------------------------------
 /** Tree trunks, the three clay stores, the six market stalls, the well, the shade's two posts and the bench, as { x, z, r } circles. The wall and the rail have their own functions. */
 export function pyramidsColliders() {
@@ -167,6 +197,7 @@ export function pyramidsColliders() {
     { x: BENCH.x, z: BENCH.z, r: 0.6 },
     ...wallColliders(),
     ...railColliders(),
+    ...deckColliders(),
   ];
 }
 

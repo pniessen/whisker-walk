@@ -617,6 +617,23 @@
 
     {
       "budget": "staged",
+      "flag": null,
+      "gate": null,
+      "id": "sunreed",
+      "jobs": null,
+      "map": null,
+      "modules": [
+        "src/world/sunreed.js"
+      ],
+      "nameKey": null,
+      "region": null,
+      "storyPlace": false,
+      "storyRecord": null,
+      "walksKey": "sunreed"
+    },
+
+    {
+      "budget": "staged",
       "flag": "terraces",
       "gate": null,
       "id": "terraces",
