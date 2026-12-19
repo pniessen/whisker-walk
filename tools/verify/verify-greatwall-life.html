@@ -1,0 +1,106 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>The Great Wall, slice 2: the life, pictures from the cat's eye</title>
+<style>html,body{margin:0;overflow:hidden;background:#000}</style>
+<!-- The Great Wall slice 2 (the life). Each picture builds the place fresh, with the walk's life (area.life: beacons, lamps, scroll, magpie, hares, chimes, pennants), plays a short
+     script of presses and seconds through the life's own prompt/interact/update, then draws it with the game's renderer settings, sun, sky, fog, cat and follow camera. ?before=1 leaves
+     the life out (slice 1's wall, for the before pictures); ?lite=1 asks for the lite rung; ?still=1 for reduced motion. Driven by tools/verify/greatwall-life-shots.mjs: window.__shot(name). -->
+<script type="module">
+  import * as THREE from 'three';
+  import { setUpRenderer } from '/src/boot/rendersetup.js';
+  import { createSun, createFill } from '/src/render/rig.js';
+  import { createPlayer } from '/src/player.js';
+  import { buildCat } from '/src/cat/model.js';
+  import { setNeedsTwoForced } from '/src/jobs/needstwoflag.js';
+  import { loadGreatwallStages } from '/src/world/greatwallstages.js';
+  import { build } from '/src/world/greatwall.js';
+  import * as L from '/src/world/greatwalllifeplan.js';
+
+  const q = new URLSearchParams(location.search);
+  const before = q.get('before') === '1', lite = q.get('lite') === '1', still = q.get('still') === '1';
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  document.body.append(renderer.domElement);
+  const env = setUpRenderer(renderer, true);
+  renderer.setPixelRatio(1);
+  await loadGreatwallStages();
+  const N = 0, E = -90, S = 180, W = 90; // view yaw in degrees (0 looks north, -z)
+  const beacon = (i) => { const b = L.beaconAt(i); return [b.x, b.z - 1.2]; };
+  // name: { at: [x, z, yaw], script: [steps], friend?: [x, z] }; a step is ['press', spot], ['run', secs] or ['go', spot]
+  const SHOTS = {
+    'gate-cold': { at: [-48, 15.5, N], script: [['run', 2]] },
+    'deck-north-cold': { at: [8, -4, N], script: [['run', 2]] },
+    'platform-cold': { at: [-22, 11.4, S], script: [['run', 2]] },
+    'platform-lit': { at: [-22, 11.4, S], script: [['run', 1], ['press', beacon(0)], ['run', 4]] },
+    'relay-mid': { at: [-26, -4, E], script: [['run', 1], ['press', beacon(0)], ['go', [-26, -4]], ['run', 4.2]] },
+    'relay-two': { at: [-12, -4, E], script: [['run', 1], ['press', beacon(0)], ['press', beacon(1)], ['go', [-12, -4]], ['run', 5.5]] },
+    'finale-deck': { at: [-32, -4, E], script: [['run', 1], ['press', beacon(0)], ['run', 3], ['press', beacon(1)], ['run', 3], ['press', beacon(2)], ['go', [-32, -4]], ['run', 19]] },
+    'finale-far': { at: [8, -4, N], script: [['run', 1], ['press', beacon(0)], ['run', 2], ['press', beacon(1)], ['run', 2], ['press', beacon(2)], ['go', [8, -4]], ['run', 19]] },
+    'finale-platform': { at: [34, 11.4, S], script: [['run', 1], ['press', beacon(2)], ['run', 6]] },
+    'magpie': { at: [-38.5, -4, E], script: [['run', 2]] },
+    'hare': { at: [-37, 11.5, N], script: [['run', 2]] },
+    'scroll-stand': { at: [-45.5, -2.4, N], script: [['run', 2]] },
+    'scroll-carry': { at: [-30, -4, E], script: [['press', [L.STAND.x, L.STAND.z + 1]], ['go', [-30, -4]], ['run', 1]] },
+    'scroll-shelf': { at: [-22, 11.4, S], script: [['press', [L.STAND.x, L.STAND.z + 1]], ['press', [L.shelfAt(0).x + 0.6, L.shelfAt(0).z - 0.8]], ['go', [-22, 11.4]], ['run', 1]] },
+    'gate-down': { at: [38, -2.6, S], friend: [35.5, -2.4], two: true, script: [['run', 2]] },
+    'gate-up': { at: [38, -2.6, S], friend: [34, 7.4], two: true, script: [['go', [38, -4]], ['run', 3]] },
+  };
+  window.__spots = Object.keys(SHOTS);
+
+  window.__shot = async (name) => {
+    const S0 = SHOTS[name];
+    setNeedsTwoForced(!!S0.two);
+    const scene = new THREE.Scene();
+    const area = build(scene);
+    scene.environment = env;
+    scene.environmentIntensity = 0.5;
+    const sun = createSun();
+    sun.castShadow = true;
+    sun.shadow.mapSize.set(2048, 2048);
+    Object.assign(sun.shadow.camera, { left: -40, right: 40, top: 40, bottom: -40, near: 1, far: 160 });
+    scene.add(sun, createFill(area.groundBounce));
+    const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.1, 300);
+    const player = createPlayer(camera, null, { headless: true });
+    const cat = buildCat('tabby');
+    scene.add(cat);
+    const [x, z, deg] = S0.at;
+    const session = { fx: { burst() {} }, remotes: { list: [] } };
+    let friend = null;
+    if (S0.friend) {
+      friend = buildCat('tabby');
+      friend.position.set(S0.friend[0], area.ground.y(S0.friend[0], S0.friend[1]), S0.friend[1]);
+      scene.add(friend);
+      session.remotes.list.push({ group: friend });
+    }
+    const life = before ? null : area.life({ scene, player, ground: area.ground, reducedMotion: still, tier: lite ? { shadows: false, name: 'low' } : null, audio: null });
+    const pos = { x, y: area.ground.y(x, z), z };
+    let t = 0;
+    const tick = (dt) => { life?.update(dt, t, pos, camera, session); t += dt; };
+    const go = ([px, pz]) => { pos.x = px; pos.z = pz; pos.y = area.ground.y(px, pz); };
+    for (const [kind, arg] of S0.script) {
+      if (kind === 'run') for (let i = 0; i < Math.round(arg * 30); i++) tick(1 / 30);
+      else if (kind === 'go') { go(arg); tick(1 / 30); }
+      else if (kind === 'press') { go(arg); tick(1 / 30); life?.promptAt(pos); life?.interact(); tick(1 / 30); }
+    }
+    go([x, z]);
+    const y = pos.y;
+    player.setAvatar(cat, 3.5);
+    player.setGround(area.ground);
+    cat.position.set(x, y, z);
+    cat.rotation.y = (deg * Math.PI) / 180 + Math.PI;
+    player.setViewYaw((deg * Math.PI) / 180);
+    player.enable();
+    for (let i = 0; i < 120; i++) {
+      player.update(1 / 30, area.colliders, area.bounds, area.waters);
+      cat.position.set(x, y, z);
+      tick(1 / 30);
+    }
+    camera.aspect = innerWidth / innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(innerWidth, innerHeight);
+    renderer.render(scene, camera);
+    window.__last = { calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, magpie: scene.getObjectByName('greatwall:magpie')?.position.toArray().map((v) => Math.round(v * 10) / 10) };
+    return name;
+  };
+  window.__stats = () => window.__last;
+  window.__ready = true;
+</script>
