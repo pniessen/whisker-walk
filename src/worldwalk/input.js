@@ -74,7 +74,7 @@ const ARROWS = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], Arrow
 export function createMapInput({ root, view, doc, getScene, getModel, walker, attached, listOpen, cardOpen, closeCard, forget, go, visit, intents, redraw }) {
   const gestures = createGestures();
   const arrows = createArrows(); // arrow keys held now
-  let drag = /** @type {{ x: number, z: number, mag: number } | null} */ (null); // a finger or a mouse dragging on the map: a stick
+  let drag = /** @type {{ x: number, z: number, mag: number } | null} */ (null); // a mouse's left button dragging on the map: a stick (a finger looks around)
   let focused = /** @type {string | null} */ (null); // the place's name that had the focus last
   let grab = false, over = false; // Space is held (a left drag looks around); the mouse is over the map
   const setGrab = (/** @type {boolean} */ on) => { grab = on; view.classList?.toggle('grab', on); };
@@ -113,7 +113,7 @@ export function createMapInput({ root, view, doc, getScene, getModel, walker, at
   function lookAround(/** @type {number} */ dt) {
     const cam = listOpen() || !getScene() ? null : padCamera(standardPad(), dt);
     if (cam) apply([{ ...(cam.pan ? { pan: cam.pan } : {}), zoom: cam.zoom, tilt: cam.tilt }]);
-    const looking = !!cam?.pan || ['mouse', 'pinch', 'tilt'].includes(gestures.mode); // a hand is moving the view, so her walking does not pull it back yet
+    const looking = !!cam?.pan || ['mouse', 'pan', 'pinch', 'tilt'].includes(gestures.mode); // a hand is moving the view, so her walking does not pull it back yet
     const scene = getScene();
     if (scene && walker.moving && !looking && (scene.cam.pan.x || scene.cam.pan.z)) scene.cam.backToCat();
   }
