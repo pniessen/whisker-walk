@@ -471,6 +471,8 @@ export const CATALOG = {
     ...(dunesOn() ? { dunes: { name: 'Dune Oasis', price: 0, requires: { area: 'river', walks: 2 }, flag: 'dunes' } } : {}),
     // Lantern Lake and Fen (map step, owner 2026-12-10): a street place on the east land past the Farm, free, after 2 Farm walks, entered by the Farm's east signpost (no gate, no teleport). `flag: 'lakefen'` keeps it out of every card, map, signpost and walk until ?lakefen=1.
     ...(lakefenOn() ? { lakefen: { name: 'Lantern Lake and Fen', price: 0, requires: { area: 'farm', walks: 2 }, flag: 'lakefen' } } : {}),
+    // Andean Terraces (a World Tour stop, Juniper's balloon: src/tour/stops.js): on the map and in the place list only with ?terraces=1 (`flag`, src/edition.js areaShown), free and open from the start (the balloon needs no walks), no teleport pair.
+    terraces: { name: 'Andean Terraces', price: 0, flag: 'terraces' },
     // v18 Task 2.6 — the fourth walk area. The catalog is the ONLY place an
     // area has to be registered for the home-base picker: homebase.js renders
     // a card per CATALOG.areas entry, canBuy reads price + requires, and
