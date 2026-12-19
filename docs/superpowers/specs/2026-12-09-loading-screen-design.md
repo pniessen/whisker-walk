@@ -1,5 +1,8 @@
 # Loading screen: the player's own cat walks in (design, 2026-12-09)
 
+> **Status (checked 2026-12-18):** built, and mostly as written. Two decisions have since changed: there are **five** endings, not four (the mouse chase, l. 12), and **3-D is now the default** (#1514), so l. 20 ("default stays today's splash") and l. 58 ("not on for anyone until they choose it") are out of date: with no `?splash=` and no stored choice, `wantedStyle` gives `'3d'`, and `?splash=off` gives today's splash. `ww.splash.next` is 1 to 5, and the Settings row shows "Choose…" until a choice is made. Also added since: a kitten that trots in behind the cat, and a key press skips like a tap. Row-by-row check: `docs/reviews/2026-12-18-loading-screen-spec.md`.
+
+
 ## Why
 The owner wants a cuter loading screen: the Whisker Walk logo, and the player's own cat walks across and does one adorable thing. After seeing two throwaway prototypes (#701 flat drawn cat, #704 real 3D cat) he said: "Build both 2-D and 3-D loading screens".
 

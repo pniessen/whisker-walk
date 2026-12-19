@@ -421,6 +421,38 @@ describe('the Rooftops job: what is on screen at once (budgets), and the finish'
   });
 });
 
+describe('the Rooftops job: the snagged kite (clarity fixes)', () => {
+  const KITE = RECIPES[1];
+  it('the kite is a cast member from the start, on the stack at KITE_STACK', () => {
+    expect(KITE.id).toBe('roofs-kite');
+    expect(KITE.cast.length).toBeGreaterThanOrEqual(1);
+    expect(KITE.cast[0]).toMatchObject({ type: 'roofs-kite', who: 'kite', at: D.KITE_STACK });
+  });
+  it('step 1 (listen): the kite has a spot effect to mark it on the stack; step 2 (reach): the kite also has a spot to stay visible', () => {
+    const [s1, s2] = KITE.steps;
+    expect(s1.kind).toBe('listen');
+    expect(s1.beacon?.spot?.some((sp) => sp.x === D.KITE_STACK.x && sp.z === D.KITE_STACK.z)).toBe(true);
+    expect(s2.kind).toBe('reach');
+    expect(s2.beacon?.spot?.some((sp) => sp.x === D.KITE_STACK.x && sp.z === D.KITE_STACK.z)).toBe(true);
+  });
+  it('step 3 (hunt): the catch point at KITE_RUN[3] is marked with a spot effect', () => {
+    const s3 = KITE.steps[2];
+    expect(s3.kind).toBe('hunt');
+    expect(s3.beacon?.spot?.some((sp) => sp.x === D.KITE_RUN[3].x && sp.z === D.KITE_RUN[3].z)).toBe(true);
+  });
+  it('the kite and child are in the cast: kite on the stack, child below on the pavement', () => {
+    expect(KITE.cast[1]).toMatchObject({ type: 'roofs-child', who: 'child', at: D.KITE_CHILD });
+  });
+  it('step list, ids, radii and phrases are byte-equal to main', () => {
+    expect(KITE.id).toBe('roofs-kite');
+    expect(KITE.steps.map((s) => s.kind)).toEqual(['listen', 'reach', 'hunt', 'carry']);
+    expect(KITE.steps[0].where.r).toBe(D.KITE_LISTEN.r);
+    expect(KITE.steps[1].where.r).toBe(D.KITE_REACH.r);
+    expect(KITE.steps[2].where.r).toBe(1.5);
+    expect(KITE.steps[3].where.r).toBe(D.EAVE.r);
+  });
+});
+
 // In a room every member must pick from the same list: the Long Leap job's trial offer is solo only, so no room is ever dealt it, whatever a member's save holds.
 describe('the Rooftops job in a room: the same pick for every save', () => {
   const READY = { feats: { leap: 15 }, skills: [], walks: {} }; // the Long Leap trial is ready

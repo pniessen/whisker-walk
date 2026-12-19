@@ -152,3 +152,20 @@ export function finish(/** @type {string} */ id, /** @type {THREE.BufferGeometry
   return mesh;
 }
 
+// A ribbon bow at `at` facing out along `n`, `up` its up: two flattened
+// loops either side, a knot, two short tails. Blobs, so it is round from
+// every side; built along the axes, then turned into place.
+/** @param {THREE.Vector3} at @param {THREE.Vector3} n @param {THREE.Vector3} up @param {THREE.ColorRepresentation} hex @param {number} size @param {boolean} simple */ export function bow(at, n, up, hex, size, simple) {
+  const [w, h] = simple ? [5, 3] : [6, 4];
+  const parts = [-1, 1].map((s) => blob(size, w, h, new THREE.Vector3(size * 0.2, size * 0.15, s * size * 0.95), [0.38, 0.62, 1.05],
+    (uy) => mix(hex, shade(hex, 0.7), Math.max(0, -uy) * 0.8)));
+  parts.push(blob(size * 0.42, w - 1, h - 1, new THREE.Vector3(size * 0.35, 0, 0), [0.7, 0.9, 0.9], shade(hex, 0.85)));
+  if (!simple) for (const s of [-1, 1]) {
+    parts.push(blob(size * 0.5, 4, 3, new THREE.Vector3(size * 0.25, -size * 0.75, s * size * 0.45), [0.3, 1.3, 0.55], shade(hex, 0.92)));
+  }
+  const z = new THREE.Vector3().crossVectors(n, up).normalize(), y = new THREE.Vector3().crossVectors(z, n).normalize();
+  const m = new THREE.Matrix4().makeBasis(n.clone().normalize(), y, z).setPosition(at);
+  for (const g of parts) { g.applyMatrix4(m); g.computeVertexNormals(); }
+  return parts;
+}
+

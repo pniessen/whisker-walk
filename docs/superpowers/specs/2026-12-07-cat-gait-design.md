@@ -59,6 +59,15 @@ Where: cats with folds (every cat, not Hagrid), in a walking `follow` and the wa
 fights and Hagrid keep today's gait. `animator.js` keeps its line count (the code is in `src/cat/gait.js`, ~90 lines, in the
 start-up bundle because every cat walks from the first frame).
 
+## Round 3 (built, 2026-12-18): look only: the bound
+
+Above `trotTo` (2.8 m/s) up to her full pace (3.5 m/s), the trot gives way to a bound by smooth share
+(like `trotShare`): all four paws reach out and push together (the leg pairs stay in phase from the trot),
+the spine flexes and extends with the stride (pitch rocking), the body bobs higher as the energy increases,
+and the tail streams out behind. The head stays level, and nothing a bump, a carried thing or a person reads moves
+(the body's x, z, turn and roll, the head's place are unchanged). Stalk, wade, swim, fights and Hagrid keep today's.
+Reduced motion drops the pitch and body bob.
+
 ## Round 2 (needs a decision: each changes something round 1 froze)
 
 In priority order:

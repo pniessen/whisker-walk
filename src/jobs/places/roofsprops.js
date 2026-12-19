@@ -27,7 +27,7 @@ const dist = (/** @type {XZ} */ a, /** @type {XZ} */ b) => Math.hypot(a.x - b.x,
 const SNAG_LIFT = 0.75; // above the stack's top: over the pots
 function makeKite(/** @type {JobActorCtx} */ actorCtx, opts = /** @type {import('../../types/jobs.js').PlaceActorOpts} */ ({})) {
   const mesh = /** @type {import('three').Group} */ (buildItemMesh('kite'));
-  mesh.scale.multiplyScalar(2);
+  mesh.scale.multiplyScalar(3.5);
   mesh.traverse((o) => { if (/** @type {import('three').Mesh} */ (o).isMesh) { o.castShadow = false; o.userData.noCast = true; } });
   const group = new THREE.Group();
   group.name = 'roofs-kite';
@@ -45,7 +45,7 @@ function makeKite(/** @type {JobActorCtx} */ actorCtx, opts = /** @type {import(
     lookAt() {}, faceTo() {}, sit() {}, call() {}, act() {},
     update(/** @type {number} */ dt) { // the wind tugs it: it sways and its tail flaps, downwind
       t += dt;
-      if (!reduced) { mesh.rotation.z = Math.sin(t * 5) * 0.25; mesh.rotation.y = Math.sin(t * 2.3) * 0.3; }
+      if (!reduced) { mesh.rotation.z = Math.sin(t * 5) * 0.35; mesh.rotation.y = Math.sin(t * 2.3) * 0.45; }
     },
     dispose() {
       group.parent?.remove(group);
@@ -69,7 +69,7 @@ function makeChild(/** @type {JobActorCtx} */ actorCtx, opts = /** @type {import
   return {
     group: g, voice: 'call',
     walkTo() {}, lookAt() {}, faceTo() {}, sit() {}, call() {}, act() {},
-    update(/** @type {number} */ dt) { t += dt; g.position.y = /** @type {number} */ (opts.at.y) + (reduced ? 0 : Math.max(0, Math.sin(t * 5)) * 0.2); }, // bouncing and waving
+    update(/** @type {number} */ dt) { t += dt; g.position.y = /** @type {number} */ (opts.at.y) + (reduced ? 0 : Math.max(0, Math.sin(t * 4)) * 0.35); }, // bouncing and waving, more energetic
     dispose() { g.userData.dispose(); },
   };
 }
@@ -207,7 +207,7 @@ function kiteEnding(/** @type {EndingCtx} */ ctx) {
   const child = ctx.cast?.adopt?.('child') ?? makeChild(ctx.actorCtx, { at: KITE_CHILD });
   session.carry?.items?.take?.('roofs-kite-item');
   kite.group.visible = true;
-  const from = { x: EAVE.x, y: EAVE.y + 0.6, z: 3 }, to = { x: KITE_CHILD.x, y: KITE_CHILD.y + 2, z: KITE_CHILD.z };
+  const from = { x: EAVE.x, y: EAVE.y + 0.6, z: EAVE.z }, to = { x: KITE_CHILD.x, y: KITE_CHILD.y + 2, z: KITE_CHILD.z };
   kite.place(from.x, from.y, from.z);
   cues?.play('chime', from, { loop: false });
   let t = 0, got = false;
