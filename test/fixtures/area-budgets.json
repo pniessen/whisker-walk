@@ -217,6 +217,13 @@
       "casters": 15,
       "triangles": 32600,
       "note": "Harvest Hollow (2026-12-18). Measured 24 / 13 / 29,095 built (the ground, paths, ring of trees, orchard, patch, scarecrow, burrow, leaf piles and litter in merged buckets), +12%. Slice 2 (life, 2026-12-18) adds nothing to the built count: its leaves, Burdock, her bubble and the squirrel are the walk's life (about 9 more draws and 2,200 triangles in a picture, not in this count)."
+    },
+    {
+      "name": "fjord",
+      "meshes": 32,
+      "casters": 6,
+      "triangles": 20900,
+      "note": "Fjord Harbour slice 1 (2026-12-19, the layout behind ?fjord=1): measured 28 meshes (the ground, 25 path segments and the trail strip, the water, the walls, the falls, spray and ridges, and nine merged stage buckets), 5 casters and 18,666 triangles built (ground 8,192, shore rocks 4,560, walls 3,060, village 436 + windows 492, jetty 356, rocks 474, tufts 576, water 240, falls and spray 136, ridges 50), +12%: 32 / 6 / 20,900. The design estimated about 31,000 triangles (ceiling 35,000) with rock walls at 11,000: the walls here are plain columns and the boat, life and plants are later slices, so the ceiling is set from what is built and is never raised."
     }
   ]
 }

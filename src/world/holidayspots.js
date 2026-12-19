@@ -315,6 +315,10 @@ export const WINTER_STRINGS = Object.freeze({
   terraces: Object.freeze([
     { points: [[-2.2, 2.6, 22], [2.2, 2.6, 22]], sag: 0.2 },
   ]),
+  // a dev-switch world (src/world/fjord.js): a string of lights across the village spine, between the jetty and the lane
+  fjord: Object.freeze([
+    { points: [[-2.2, 2.6, 50], [2.2, 2.6, 50]], sag: 0.2 },
+  ]),
 });
 
 // The palette of string `i` of an area's list: its own `palette`, else alternating by position (the first warm, the second bluewhite...).
@@ -406,6 +410,7 @@ export const TREE_LIGHTS = Object.freeze({
   ]),
 });
 export const TREE_LIGHTS_NONE = Object.freeze({
+  fjord: 'a meadow between bare rock walls: slice 1 plants no tree (its few firs are a later slice)',
   seaside: 'no trees on the strand: dunes, grass and a beach only',
   docks: 'no tree in the district (docks.js: not a tree or a fence), only quays and crates',
   market: 'a paved square: its one tree is the Christmas decor tree, which has its own lights',
