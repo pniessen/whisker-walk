@@ -1,6 +1,6 @@
 import { Tris } from './dressing.js';
 
-export function addStumpBeauty(S, KNUCKLE, radius, tri, MOSS, BARK, BARK_PALE, lin, lerp3, scale3, hash01) {
+export function addStumpBeauty(/** @type {{ x: number, z: number, r: number }} */ S, /** @type {{ x: number, z: number }} */ KNUCKLE, /** @type {(y: number, k: number) => number} */ radius, /** @type {(a: number[], b: number[], c: number[], col: (p: number[]) => number[]) => void} */ tri, /** @type {number[]} */ MOSS, /** @type {number[]} */ BARK, /** @type {number[]} */ BARK_PALE, /** @type {(hex: number) => number[]} */ lin, /** @type {(a: readonly number[], b: readonly number[], t: number) => number[]} */ lerp3, /** @type {(c: number[], k: number) => number[]} */ scale3, /** @type {(x: number, z: number, salt: number) => number} */ hash01) {
   const tris = new Tris();
   const parts = [];
 
