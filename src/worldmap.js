@@ -27,6 +27,8 @@ import { placeName, areaShown } from './edition.js';
 import { words } from './wordset.js';
 import { IS_FAMILY } from './familyflag.js';
 import { dunesOn } from './dunesflag.js';
+import { bonebrookOn } from './bonebrookflag.js';
+const BONEBROOK = bonebrookOn(); // Bonebrook Valley's map step: its spot, place, land and road exist only while ?bonebrook=1 is in the address
 const DUNES = dunesOn(); // Dune Oasis's map step: its spot, place, land and road exist only while ?dunes=1 is in the address
 import { markNext } from './nextplace.js';
 import { STAR, territoryMapModel, placeState } from './territories.js';
@@ -51,8 +53,8 @@ export const LAYOUT = Object.freeze({
   roofs: [600, 330], gorge: [870, 330], fair: [1130, 310], farm: [1430, 330],
   river: [260, 500], woods: [570, 520], town: [860, 540], park: [1130, 530], lighthouse: [1450, 550],
   crystal: [300, 760], house: [590, 740], docks: [860, 780], market: [1130, 770], seaside: [1430, 770],
-  reef: [1710, 740], moon: [1280, -135], venice: [100, 320], bonebrook: [110, 800],
-  ...(DUNES ? { dunes: [130, 650] } : {}), // Dune Oasis (?dunes=1 in the address at load: the map step; docs/new-world.md)
+  reef: [1710, 740], moon: [1280, -135], venice: [100, 320],
+  ...(DUNES ? { dunes: [130, 650] } : {}), ...(BONEBROOK ? { bonebrook: [110, 835] } : {}), // Dune Oasis (?dunes=1 in the address at load: the map step; docs/new-world.md)
   ...(IS_FAMILY ? { family: [1690, 345] } : {}), // the family build's own house (docs/family-private.md), on the east side by the Farm
 });
 const at = (id) => ({ x: LAYOUT[id][0], y: LAYOUT[id][1], r: PLACE_R });
@@ -72,11 +74,11 @@ export const STREET_PLACES = freezeAll([
   // Dune Oasis (the map step): only with ?dunes=1 in the address (the row's `flag: 'dunes'`), at the River's west edge; it moves when the bigger map lands.
   ...(DUNES ? [{ id: 'dunes', areaId: 'dunes', ...at('dunes') }] : []),
   // Bonebrook Valley: shown only while ?bonebrook=1 is on (the row's `flag: 'bonebrook'`), out on the south-west edge past the River.
-  { id: 'bonebrook', areaId: 'bonebrook', ...at('bonebrook') },
+  ...(BONEBROOK ? [{ id: 'bonebrook', areaId: 'bonebrook', ...at('bonebrook') }] : []),
 ]);
 
 // Land colours for the street places, as territories.js's LAND is for hers.
-export const STREET_LAND = Object.freeze({ park: '#b9dc8f', fair: '#e9b7c9', farm: '#e3cf7e', treehouse: '#a6cf86', bonebrook: '#d8c9a0', docks: '#b7b9bf', seaside: '#ecdca8', lighthouse: '#cfdad2', greenhouse: '#bfe3b5', ...(DUNES ? { dunes: '#ecd9a4' } : {}) });
+export const STREET_LAND = Object.freeze({ park: '#b9dc8f', fair: '#e9b7c9', farm: '#e3cf7e', treehouse: '#a6cf86', docks: '#b7b9bf', seaside: '#ecdca8', lighthouse: '#cfdad2', greenhouse: '#bfe3b5', ...(DUNES ? { dunes: '#ecd9a4' } : {}), ...(BONEBROOK ? { bonebrook: '#d8c9a0' } : {}) });
 
 // Places she reaches by a teleport gate and may then go back to by the map: drawn ONLY once she has walked the place
 // (state.walks[id] >= 1), so the map never gives away a gate before she finds it. Snowville (the cold north) and the Jungle
@@ -128,7 +130,7 @@ export const GATEWAYS = Object.freeze([
   { id: 'farm-treehouse', from: 'farm', to: 'treehouse', road: [[1360, 290], [1300, 240], [1230, 150], [1200, 120]] },
   ...(DUNES ? [{ id: 'river-dunes', from: 'river', to: 'dunes', road: [[205, 563], [198, 571], [192, 579], [185, 587]] }] : []),
   // River to Bonebrook Valley (behind ?bonebrook=1: the model and the walkable map keep only the roads whose two places are shown).
-  { id: 'river-bonebrook', from: 'river', to: 'bonebrook', road: [[222, 575], [197, 625], [173, 675], [148, 725]] },
+  ...(BONEBROOK ? [{ id: 'river-bonebrook', from: 'river', to: 'bonebrook', road: [[245, 590], [235, 650], [195, 720], [140, 755]] }] : []),
 ].map((g) => Object.freeze({ ...g, road: pts(g.road) })));
 
 // The Moon's beam: a dotted line from the Park (where its gate is) up through the gap between the Fairground and the
@@ -186,7 +188,7 @@ export function worldMapModel(state, catalog, /** @type {{ touch?: boolean }} */
   const next = markNext(state, regions); // the one "where next" cue (src/nextplace.js): at most one place carries it
   return {
     world: WORLD, regions, next, island: board.island, star: board.star, lake: board.lake, pond: board.pond,
-    river: board.river, paths: board.paths, bridge: board.bridge, coast: COAST, gateways: GATEWAYS.filter((g) => g.to !== 'bonebrook' || areaShown(catalog?.areas?.bonebrook)),
+    river: board.river, paths: board.paths, bridge: board.bridge, coast: COAST, gateways: GATEWAYS,
   };
 }
 

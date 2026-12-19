@@ -148,14 +148,6 @@ export const GATEWAY_ENDS = Object.freeze({
     // On the roots' south edge (bounds z 32), facing south; she lands 3.6 m in at (0, 25.9), facing north, the great oak ahead (the spawn is (0, 25)).
     end({ id: 'treehouse-farm', gateway: 'farm-treehouse', x: 0, z: 29.5, faces: 'south', to: 'farm', twin: 'farm-treehouse', look: 'signpost' }),
   ]),
-  // Bonebrook Valley (behind ?bonebrook=1: liveEndsFor hides both ends while it is off). The River's south edge, on the open ground east of the long path, a signpost with its painted name board;
-  // the Valley's end is on the lakeside trail's south edge (bounds z 32): she lands 3.6 m in at (0, 25.9), facing north up the trail, the spawn's view.
-  river: Object.freeze([
-    end({ id: 'river-bonebrook', gateway: 'river-bonebrook', x: 30, z: 48, faces: 'south', to: 'bonebrook', twin: 'bonebrook-river', look: 'signpost', sign: true }),
-  ]),
-  bonebrook: Object.freeze([
-    end({ id: 'bonebrook-river', gateway: 'river-bonebrook', x: 0, z: 29.5, faces: 'south', to: 'river', twin: 'river-bonebrook', look: 'signpost' }),
-  ]),
   lighthouse: Object.freeze([
     // On the cove's south edge (bounds z 44), facing south; she lands 3.65 m in at (14, 37.4), facing north,
     // the tower ahead of her as at the spawn (14, 36).
@@ -182,11 +174,17 @@ export const GATEWAY_ENDS = Object.freeze({
   ]),
   // Dune Oasis (the map step; only with ?dunes=1 in the address, as its catalog row and map place are): the River's west edge (open ground 7 m from anything), a signpost with
   // its painted name board to the dunes, and the dunes' own way back. liveEndsFor also hides them while the switch is off.
+  // Bonebrook Valley (only with ?bonebrook=1) shares the River's key: its signpost is on the River's south edge, on the open ground east of the long path.
+  ...(dunesOn() || bonebrookOn() ? { river: [
+    ...(dunesOn() ? [end({ id: 'river-dunes', gateway: 'river-dunes', x: -47, z: 18, faces: 'west', to: 'dunes', twin: 'dunes-river', look: 'signpost', sign: true })] : []),
+    ...(bonebrookOn() ? [end({ id: 'river-bonebrook', gateway: 'river-bonebrook', x: 30, z: 48, faces: 'south', to: 'bonebrook', twin: 'bonebrook-river', look: 'signpost', sign: true })] : []),
+  ] } : {}),
   ...(dunesOn() ? {
-    river: [end({ id: 'river-dunes', gateway: 'river-dunes', x: -47, z: 18, faces: 'west', to: 'dunes', twin: 'dunes-river', look: 'signpost', sign: true })],
     // On the dunes' south edge (bounds z 42), facing south; she lands 3.6 m in, facing north, as the spawn (0, 35) does.
     dunes: [end({ id: 'dunes-river', gateway: 'river-dunes', x: 0, z: 38.5, faces: 'south', to: 'river', twin: 'river-dunes', look: 'signpost' })],
   } : {}),
+  // Bonebrook Valley's own end, on the lakeside trail's south edge (bounds z 32): she lands 3.6 m in at (0, 25.9), facing north up the trail, the spawn's view.
+  ...(bonebrookOn() ? { bonebrook: [end({ id: 'bonebrook-river', gateway: 'river-bonebrook', x: 0, z: 29.5, faces: 'south', to: 'river', twin: 'river-bonebrook', look: 'signpost' })] } : {}),
 });
 
 export function endsFor(/** @type {unknown} */ areaId, table = /** @type {Readonly<Record<string, readonly ReturnType<typeof gatewayEnd>[]>>} */ (GATEWAY_ENDS)) {
