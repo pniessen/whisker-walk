@@ -130,4 +130,12 @@ export const BOARD_LANDMARKS = {
     k.bunting('bunting', [x - 2.2, y + 2.6, z + 0.2], [x + 2.2, y + 2.6, z + 0.2], 6, [0xe5484d, 0x2f6a52, 0xf2d24a]);
     k.ball(x + 2.6, y + 0.45, z + 2.4, 0.5, 0xffffff, 3, 7); k.ball(x + 2.6, y + 1.15, z + 2.4, 0.35, 0xffffff, 3, 7); k.cone(x + 2.6, y + 1.15, z + 2.75, 0.07, 0.3, 0xf2a03a, 4);
   },
+  savanna(k) { // Sunset Savanna: a flat-topped acacia on golden grass, a stepped lookout rock (the kopje) with a little den, a watering hole
+    const { x, y, z } = k;
+    k.drum(x - 2.4, y, y + 3.4, z - 1, 0.28, null, 0x6b4426, 6); k.box(x - 2.4, y + 3.5, z - 1, 4.2, 0.35, 3, 0x6f8f3a); k.ball(x - 2.4, y + 3.9, z - 1, 1.6, 0x7fa047, 3, 6, 0.35);
+    k.box(x + 2.4, y, z - 1.4, 3.4, 0.9, 2.4, 0x9a7a55); k.box(x + 2.7, y + 0.9, z - 1.4, 2.2, 0.9, 1.7, 0xa88862); k.box(x + 3, y + 1.8, z - 1.4, 1.2, 0.8, 1.1, 0xb59a70);
+    k.ball(x + 1.2, y + 0.3, z - 0.2, 0.4, 0x3a2c1e, 3, 6, 0.8); // (the den's dark mouth)
+    k.box(x, y, z + 2.4, 4.4, 0.04, 2.2, 0xe0b562); k.ball(x, y + 0.05, z + 2.4, 1.4, 0x6fb3c8, 3, 8, 0.1); // (the dry ground and the water in it)
+    k.ball(x - 2.6, y + 0.35, z + 1.6, 0.5, 0x8d7a5a, 3, 6, 0.7);
+  },
 };

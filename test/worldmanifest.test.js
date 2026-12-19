@@ -100,10 +100,6 @@ const KNOWN_GAPS = {
     catalog: DEVSWITCH('hollow'), region: DEVSWITCH('hollow'), map: DEVSWITCH('hollow'), layout: DEVSWITCH('hollow'), land: DEVSWITCH('hollow'),
     icon: DEVSWITCH('hollow'), jobplaces: DEVSWITCH('hollow'), jobloader: DEVSWITCH('hollow'), picture: DEVSWITCH('hollow'), thumb: DEVSWITCH('hollow'),
   },
-  savanna: { // (slice 2a has its place jobs; scripts/newworld.mjs writes this entry)
-    catalog: DEVSWITCH('savanna'), region: DEVSWITCH('savanna'), map: DEVSWITCH('savanna'), layout: DEVSWITCH('savanna'), land: DEVSWITCH('savanna'),
-    icon: DEVSWITCH('savanna'), picture: DEVSWITCH('savanna'), thumb: DEVSWITCH('savanna'),
-  },
   den: {
     catalog: HOME, region: HOME, map: HOME, layout: HOME, land: HOME, icon: HOME, jobplaces: `${HOME}; jobs never apply in the den`, jobloader: HOME,
   },

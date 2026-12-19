@@ -15,6 +15,7 @@ import { setTele } from '../src/teleflag.js';
 import { setTreehouse } from '../src/treehouseflag.js';
 import { setJungle } from '../src/jungleflag.js';
 import { setVenice } from '../src/venflag.js';
+import { setSavanna } from '../src/savannaflag.js';
 import { memoryStorage } from './helpers/storage.js';
 import { withOffWords, bannedIn } from './helpers/offwords.js';
 
@@ -35,7 +36,7 @@ const dry = { step: 4, done: 1 };
 const point = (fields) => { const s = save(fields); return nextOpen(s, CATALOG, s.area); };
 
 // (the gate places, the Treehouse, the Jungle and Venice are on in a browser, off in node unless forced)
-const switches = (v) => { setTele(v); setTreehouse(v); setJungle(v); setVenice(v); };
+const switches = (v) => { setTele(v); setTreehouse(v); setJungle(v); setVenice(v); setSavanna(v); };
 beforeAll(async () => { switches(true); await loadPointer(); });
 afterAll(() => switches(null));
 afterEach(() => setJobsForced(null));
@@ -108,7 +109,7 @@ describe('nextOpen: which job or story step', () => {
     for (const place of [...Object.keys(STORY_DONE_STEP), ...Object.keys(PLACE_STORIES).filter((p) => !PLACE_STORIES[p].record)]) expect(STORY_HOOKS[place], place).toBeTruthy();
     for (const text of Object.values(STORY_HOOKS)) expect(bannedIn(text), text).toBeFalsy();
     // (a dev-switch world with jobs has no catalog row, so nothing to own and no line to point at: the one exemption, named here so a second one cannot slip in)
-    expect(JOB_PLACES.filter((p) => !CATALOG.areas[p])).toEqual(['savanna', 'granite']);
+    expect(JOB_PLACES.filter((p) => !CATALOG.areas[p])).toEqual(['granite']);
     for (const place of JOB_PLACES.filter((p) => CATALOG.areas[p])) {
       const fields = base([place], { fresh: place === 'neighborhood', [place]: { step: 99 }, placeStories: { [place]: told, longdry: dry } });
       for (const check of [() => point(fields), () => withOffWords(() => point(fields))]) {

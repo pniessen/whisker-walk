@@ -631,6 +631,10 @@ const YARN_SPOTS = {
     { x: 8, z: 12, where: 'by the well' },
     { x: -8, z: 18, where: 'by the lane' },
   ],
+  savanna: [
+    { x: -18, z: 22, where: 'by the dusty track' },
+    { x: 18, z: -16, where: 'in the golden grass' },
+  ],
   moon: [
     { x: -12, z: 6, where: 'on the open moon dust' },
     { x: 20, z: 0, where: 'on the flat grey plain' },
