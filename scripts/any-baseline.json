@@ -1,5 +1,5 @@
 {
-  "total": 569,
+  "total": 565,
   "perFile": {
     "src/audio.js": 1,
     "src/awayfights.js": 3,
@@ -281,7 +281,7 @@
     "src/world/riverbeauty.js": 1,
     "src/world/riversouth.js": 3,
     "src/world/riverwest.js": 2,
-    "src/world/roofs.js": 9,
+    "src/world/roofs.js": 5,
     "src/world/roofsbirds.js": 1,
     "src/world/roofsflock.js": 4,
     "src/world/roofsparts.js": 1,
