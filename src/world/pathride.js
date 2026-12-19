@@ -21,6 +21,7 @@ export const SPECS = Object.freeze({
   boat: Object.freeze({ id: 'boat', vMin: 0.6, vMax: 2.0, laneHalf: 0, loop: true, bumpers: false, accel: 0.8, ease: 0.3, latSpeed: 0, stops: Object.freeze([]) }),
   cart: Object.freeze({ id: 'cart', vMin: 1.0, vMax: 3.0, laneHalf: 0, loop: false, bumpers: true, accel: 1.2, ease: 0.4, latSpeed: 0, stops: Object.freeze([]) }),
   sled: Object.freeze({ id: 'sled', vMin: 3, vMax: 8, laneHalf: 1.5, loop: true, bumpers: false, accel: 3, ease: 0.8, latSpeed: 3, stops: Object.freeze([]) }),
+  slide: Object.freeze({ id: 'slide', vMin: 4, vMax: 9, laneHalf: 1.3, loop: true, bumpers: false, accel: 3, ease: 0.8, latSpeed: 4, stops: Object.freeze([]) }), // Aurora Ice Bay's belly slide: an open run (the place's plan opens it, as the board's) that ends at the finish (the groove is 3.4 m wide, so 1.3 m of lean keeps her between its banks)
   board: Object.freeze({ id: 'board', vMin: 3, vMax: 9, laneHalf: 2.6, loop: true, bumpers: false, accel: 3.5, ease: 0.9, latSpeed: 4.5, stops: Object.freeze([]) }), // Dune Oasis's sand board: wider and faster than the sled, an open run (the place's plan opens it)
 });
 export const PATH_RIDE = Object.freeze({ sub: 1 / 30 });
