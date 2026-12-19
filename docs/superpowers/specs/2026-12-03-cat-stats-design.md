@@ -1,9 +1,48 @@
 # Cat stats: design
 
-Status: APPROVED by the owner 2026-12-03 (builder check done, §15; home layout A). Not built. Related designs:
+Status: APPROVED by the owner 2026-12-03 (builder check done, §15; home layout A). **Built, steps 1 to 4 and the Stealth follow-up (audited 2026-12-19).** The line above this block used to say "Not built"; it was out of date. Related designs:
 - `docs/superpowers/specs/2026-12-03-skill-trials-design.md`, which is being built
 - `docs/superpowers/specs/2026-12-03-long-leap-stories-design.md`
 - `docs/superpowers/specs/2026-12-03-long-dry-design.md`
+
+### Status by section (audit 2026-12-19; paths are under `src/`, lines as of this audit)
+
+- **§1 Why:** background, nothing to build.
+- **§2 The six stats:** built. `STAT_IDS` in `catstats/stats.js:6`; names and one-line "what it does" words in `catstats/words.js`. The older names (Leap, Swim, Calm, Wits, Charm) are gone from the code.
+- **§3 The rules:** built. Equal totals (12.5 stars) in `catstats/profiles.js:51`; growth by play in `catstats/grow.js`; "no activity requires a star" holds (gates stay keyed to skills); per-cat records in `catstats/save.js`. Rule 6 (looks give gifts, never weaknesses): `giftStat`, `catstats/profiles.js:56`.
+- **§4 Starting profiles:** built differently. Shop breeds and family cats: `PRESET_PROFILES`, `catstats/profiles.js:28`, with §15.6's ½-star gift and a fractional Speed for exact day-one pace (so the "3·3·2·2·1·1" example and the table's 3★/1★ are approximate). The six family-cat profiles are marked `DRAFT: owner checks` in that file: **not yet checked by the owner**. Made cats: `madeCatProfile`, `catstats/profiles.js:73`, the §15.6 recipe (+1/−1, not §4's +2/+1/+1). The builder's live card: `builderStatsHtml` / `patchBuilderStats`, `catstats/live.js:93,102` (wired at `ui/dressingroomview.js:168`, `ui/dressingroomdom.js:84`).
+- **§5 Skills as milestones:** built. `MILESTONES`, `catstats/milestones.js:6`, at exactly the levels listed; `hasSkill` reads the walked cat's record (`skills.js`, `catstats/held.js`). Not built: **Stealth has no skill** (as the spec says, "later"). The trial gate is `TRIAL_LIVE = []` in `trialswitch.js:10`: only Long Leap is a trial skill (set in its catalogue entry, `skills.js:347`); Spring Paws, Tightrope Tail and Sure Claws have courses (`trials/courses/`) but are held back until the switch list is filled (see "Decisions" below).
+- **§6 How stats grow:** built. Tag table `catstats/tags.js:16`; growth sizes `GROWTH`, `tags.js:8`; diminishing returns `costTo`, `catstats/stats.js:16` (1.5 times); once-a-walk and errand fade `catstats/grow.js:24-26`; catch-up `CATCH_UP`, `grow.js:22`. One hook on the award stream: `progrecords.js:193`.
+- **§7 What a star does:** partly built.
+  - Speed (pace), Courage (dog and stray-swat immunity, puddles), Senses (reveal and sniff curves, the fight's longer look): `catstats/effects.js:36,43,51,66,71`.
+  - Stealth (§18): `noticeScale`, `catstats/effects.js:62`, used in `critters.js:11` and `roofslife.js:107`.
+  - Agility: the Long Leap clock, `trials/clock.js:9`, and the Long Dry places (`placestory/longdry/river.js:88`, `gorge.js:114`, `pinesground.js:34`). **Not built:** "practice counts and jump reach" (the practice counters are retired for converted saves; jump reach is not read from Agility).
+  - Heart: only the Long Dry dam's pace, `placestory/longdry/dam.js:176`. **Not built:** fewer greets for a stray (Charmer's rungs as a curve) and gift chances.
+  - Courage "fight tells and the dark" are only partly there (`errands/brave.js`, `rolequest/index.js:234`); not a full curve.
+- **§8 Showing it:** built. Home card: `statsCardModel` / `statsCardHtml`, `catstats/card.js:21,64`, used at `ui/dressingroom.js:267` and `:514`. Layout A as chosen. The card opens the Skills sheet (`data-dr-sheet="skills"`, `card.js:84`) which kept its name (§18.4). Cat picker: its own page, `pickerHtml`, `catstats/live.js:142` (§17.1). End of walk: `takeGrowth` / `growthCardHtml`, `catstats/grow.js:112`, `catstats/growcard.js:68`, shown from `game/walkbank.js:151`; a new star pops on the card. Words in `catstats/words.js`. Not built: the "My cat" rename (the Menu already uses that name), and the card replacing the 🏆 rank pill ("a separate decision", still open).
+- **§9 Saved state:** built differently. `state.catStats[catId] = { grow, skills }` and `catStatsSince`: `types/save.d.ts:539,541`, sanitizer `progsanitize.js:545,624`, `catstats/save.js`; in the format keys list (`test/fixtures/save-keys.json`, `SAVE_FORMAT` is 18, `saveformat.js:10`). Lazy per-cat conversion as in §15.5, run again by step 3 (`2126-12-04`, `catstats/held.js:20-26`, `docs/RELEASING.md:107`). Merge across devices (max of growth, union of skills): `catmerge.js:389,394`. **Rank is not in the per-cat stats record:** it has its own `catRanks` / `catRanksSince` (`src/catranks.js`, `progsanitize.js:349`), so it was two save keys, not one. The skill-trials `trialRule` marker was not re-checked here.
+- **§10 Constraints:** the builder preview and the picker are lazy (`catstats/liveload.js`); the growth code sits in the walk's lazy chunk. Size baselines are checked by the gates, not by this audit.
+- **§11 Approaches:** background.
+- **§12 Left to the builder:** done. Numbers are in `tags.js`, `stats.js`, `effects.js`; family profiles drafted (owner check pending); tag table covers every award type (pinned by `test/catstats/tags.test.js`).
+- **§13 Build order:** steps 1 to 4 landed (commits 02bdcd8ba, 298433732, e9e39c713, fd91ee08c, 552294701), then the Stealth and card-door follow-up (211f1858c, §18). **The playtest with the children has not been recorded anywhere in the repo.**
+- **§14 Done looks like:** six stars on home: yes. Racing grows Speed and the walk card says so: yes (`ERRAND_STATS`, `tags.js:62`). Siamese faster than Persian from day one: yes (`profiles.js` pin test). Long Leap's trial at Agility ★3: yes (`MILESTONES`). Skills kept on every cat: yes (§16.3, §16.7). **The owner's approval of the save change: not recorded in this file.**
+- **§15 Settled after the builder check:** built as written, except 15.3 "Heart" effects (see §7 above) and 15.9's "no per-area edits" (a few places read the stars directly: `critters.js`, `roofslife.js`, `longdry/*`).
+- **§16 and §17:** built as written (`catstats/effects.js`, `game/bornskills.js`, `catstats/live.js`).
+- **§18 Stealth and the card's door:** built (`catstats/effects.js:62`, `catstats/card.js:64`).
+
+### Switch or flag state
+
+None. There is no `?switch`, setting or edition line for cat stats: the card, growth and effects are always on, and `features/editions.json` has **no line for them** (a search for "stat" finds only the `status` fields). The only related switch is `TRIAL_LIVE` (`trialswitch.js:10`, empty, which keeps the three slice-1 movement trials off).
+
+### Decisions for the owner
+
+1. Check the six DRAFT family-cat profiles (`catstats/profiles.js:42-47`: Zeetoo, Robbie, D2, Ribbonkit, Digit, Hagrid).
+2. Confirm the save change (§14's last line) is approved: the keys are in the format-18 list and the code is live.
+3. Should cat stats get a line in `features/editions.json`, as CLAUDE.md asks for a new feature? (Not changed by this audit.)
+4. Build the two missing effects (Heart: stray greets and gift chances; Agility: jump reach and practice counts), or drop them from §7?
+5. When to flip the three slice-1 trial skills live (`TRIAL_LIVE`)?
+6. Run the playtest with the children (§13) and decide the 🏆 rank pill question.
+7. `docs/fun-review-2026-12.md` (named in §1) is not in the tree now; `docs/game-strategy-review-2026-12.md` is the nearest document. Left as written.
 
 ## 1. Why
 
