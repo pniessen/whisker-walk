@@ -111,7 +111,7 @@
       "meshes": 280,
       "casters": 210,
       "triangles": 62000,
-      "note": "The Market Square (Market step 1, 2026-11-21), measured 101 / 27 / 37,943 after Task 6's rework and its review (the square drawn in, its clutter in one kit; 79 / 26 / 33,005 before, 79 / 30 before the shop fronts stopped casting); 111 / 27 / 39,335 after step 3's Task 8 (the café front, the flower tubs' blooms, the chalkboard; 109 / 27 / 38,329 before it) (test/market.test.js pins the exact numbers). The Farm's ceilings (spec, 2026-11-20), never raised; the place aims for 180 / 110 / 45,000."
+      "note": "The Market Square (Market step 1, 2026-11-21), measured 101 / 27 / 37,943 after Task 6's rework and its review (the square drawn in, its clutter in one kit; 79 / 26 / 33,005 before, 79 / 30 before the shop fronts stopped casting); 111 / 27 / 39,335 after step 3's Task 8 (the caf\u00e9 front, the flower tubs' blooms, the chalkboard; 109 / 27 / 38,329 before it) (test/market.test.js pins the exact numbers). The Farm's ceilings (spec, 2026-11-20), never raised; the place aims for 180 / 110 / 45,000."
     },
     {
       "name": "lighthouse",
@@ -217,6 +217,13 @@
       "casters": 15,
       "triangles": 32600,
       "note": "Harvest Hollow (2026-12-18). Measured 24 / 13 / 29,095 built (the ground, paths, ring of trees, orchard, patch, scarecrow, burrow, leaf piles and litter in merged buckets), +12%. Slice 2 (life, 2026-12-18) adds nothing to the built count: its leaves, Burdock, her bubble and the squirrel are the walk's life (about 9 more draws and 2,200 triangles in a picture, not in this count)."
+    },
+    {
+      "name": "canyon",
+      "meshes": 24,
+      "casters": 20,
+      "triangles": 15000,
+      "note": "Rock Canyon slice 1 (2026-12-19, the layout behind ?canyon=1): measured 21 meshes (the rock as one vertex-coloured heightfield of 7,100 triangles and its far rim, the flight's treads and lips, paths, channel banks and water, rocks, oleander stems, leaves and blooms, twelve facades' slabs, columns, lintels, cornices and niches, the lamp wall, cistern, hall, jars and echo stones as merged stage buckets), 18 casters (as test/budget.test.js counts them) and 13,376 triangles built, +12%: 24 / 20 / 15,000. The design planned about 15,000 for the whole world with its animals; the animals are slice 2 and not in this count, so this ceiling is never raised."
     }
   ]
 }
