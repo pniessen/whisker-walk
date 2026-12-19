@@ -7,7 +7,7 @@ stubCanvasDocument();
 
 const I = await import('../src/world/island.js');
 const { segDist } = await import('../src/segdist.js');
-const { ISLAND_DRESSING, ISLAND_LAND, BRIDGE_DECK } = I;
+const { ISLAND_DRESSING, ISLAND_LAND, BRIDGE_DECK, ISLAND_BEAUTY, ISLAND_PUDDLES } = I;
 
 const records = [
   ...I.ISLAND_POIS, ...I.ISLAND_SCENICS, ...I.ISLAND_COLLECTIBLES, ...I.ISLAND_GOLD, ...I.ISLAND_PERCHES,
@@ -50,13 +50,30 @@ describe('island dressing spots', () => {
   }
 });
 
+describe('ISL-1 beauty: stones, puddle, and bridge', () => {
+  it('stone beauty spots lie on stones', () => {
+    for (const p of ISLAND_BEAUTY.stoneFoot) {
+      expect(ISLAND_BEAUTY.stoneTop).toContainEqual(expect.objectContaining({ x: p.x, z: p.z }));
+    }
+  });
+  it('bridge leaves lie on the deck between island and shore', () => {
+    for (const p of ISLAND_BEAUTY.bridgeLeaves) {
+      const d = deck(p);
+      expect(d).toBeLessThanOrEqual(BRIDGE_DECK.halfW + 1); // on the deck
+    }
+  });
+  it('puddle edge spot lies on the puddle', () => {
+    expect(Math.hypot(ISLAND_BEAUTY.puddleEdge.x - ISLAND_PUDDLES[0].x, ISLAND_BEAUTY.puddleEdge.z - ISLAND_PUDDLES[0].z)).toBeLessThanOrEqual(ISLAND_PUDDLES[0].r + 0.1);
+  });
+});
+
 describe('island dressing meshes', () => {
   const build = () => {
     const scene = new THREE.Scene();
     I.buildIsland(scene, {});
     return scene;
   };
-  const names = ['islandFerns', 'islandToadstools', 'islandLog', 'islandReeds2'];
+  const names = ['islandFerns', 'islandToadstools', 'islandLog', 'islandReeds2', 'islandBridgeLeaves'];
   const tris = (o) => {
     let t = 0;
     o.traverse((m) => {
