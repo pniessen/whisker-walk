@@ -231,7 +231,7 @@ const BURDOCK_CARD = {
   lines: () => [BURDOCK_CARD.preview, 'Hop beside a tree trunk, and see what falls.'],
   done: ['Burdock has her apples and a full pantry, and she hums.'], // (the story is walk-scoped and never saved as done; the line keeps the card's shape)
 };
-// Glim's Light's card, only with ?lakefen=1. Walk-scoped (nothing is saved), so it is the same card at every start: the first lines, never a word about what is still to come.
+// Glim's Light's card (Lake and Fen at Dusk). Walk-scoped (nothing is saved), so it is the same card at every start: the first lines, never a word about what is still to come.
 /** @type {import('../types/placestory.js').StoryCardDef} */
 const GLIM_CARD = {
   title: 'Glim’s Light',
