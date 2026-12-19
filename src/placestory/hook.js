@@ -12,7 +12,6 @@ import { roundupOn } from '../roundupflag.js';
 import { pocketOn } from '../pocketflag.js';
 import { savannaOn } from '../savannaflag.js';
 import { lakefenOn } from '../lakefenflag.js';
-import { dunesOn } from '../dunesflag.js';
 import { hollowOn } from '../hollowflag.js';
 import { dueOn } from './longdry/rules.js';
 import { mochiHayloftWaits } from './mochi/next.js';
@@ -27,9 +26,7 @@ const loaded = new Map();
 let here = /** @type {string | null} */ (null);
 
 // A place's row, or null: no story there, or a story with its switch off (the Long Dry, the Seaside's raft, the Greenhouse's Moonflower, the Farm's round-up: then the place is as if it had none).
-/** @type {Record<string, () => boolean>} the switch of each story that has one (the Long Dry's is by its record) */
-const SWITCH = { seaside: raftOn, greenhouse: teaselOn, farm: roundupOn, snowville: pocketOn, savanna: savannaOn, hollow: hollowOn, lakefen: lakefenOn, dunes: dunesOn };
-export const storyRow = (/** @type {string} */ place) => (Object.hasOwn(PLACE_STORIES, place) && (PLACE_STORIES[place].record !== 'longdry' || longDryOn()) && (!Object.hasOwn(SWITCH, place) || SWITCH[place]()) ? PLACE_STORIES[place] : null);
+export const storyRow = (/** @type {string} */ place) => (Object.hasOwn(PLACE_STORIES, place) && (PLACE_STORIES[place].record !== 'longdry' || longDryOn()) && (place !== 'seaside' || raftOn()) && (place !== 'greenhouse' || teaselOn()) && (place !== 'farm' || roundupOn()) && (place !== 'snowville' || pocketOn()) && (place !== 'savanna' || savannaOn()) && (place !== 'hollow' || hollowOn()) && (place !== 'lakefen' || lakefenOn()) ? PLACE_STORIES[place] : null);
 
 // Stories run on a walk alone only: never in a room, never with a second cat on this screen. A room walk therefore has no story
 // and nothing a story opened.

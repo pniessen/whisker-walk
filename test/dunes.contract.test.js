@@ -851,6 +851,7 @@ const RUN_IDS = ['west', 'mid', 'east'];
 
 /** A stand-in for the story host: records every way a story could write the save (there must be none), every line it says and the colliders it was given. */
 function storyRig({ reduced = true, seed = 7, areaLife = null } = {}) {
+  setDunes(true); // (the story starts only with ?dunes=1)
   const sc = new THREE.Scene();
   sc.fog = new THREE.Fog(0xf3dcae, 55, 190);
   const sun = new THREE.DirectionalLight(0xfff0d2, 0.72); const hemi = new THREE.HemisphereLight(0xd9e6f6, 0xdfb77a, 0.55);
@@ -898,9 +899,13 @@ const segmentsClear = (pts, margin) => {
 
 describe('Dune Oasis story: the seams', () => {
   it('is behind ?dunes=1 and needs no new saved key: the id is already a reserved story record, and the story writes nothing', () => {
+    const off = storyRig(); // (builds a rig with the switch on; it goes off for the next lines)
     setDunes(false);
-    expect(storyRow('dunes')).toBeNull();
-    expect(Object.keys(cardsNow())).not.toContain('dunes');
+    try {
+      expect(Object.keys(cardsNow())).not.toContain('dunes'); // (no start card without the switch)
+      expect(startStory(off.host)).toBeNull(); // (and no story: nothing drawn, nothing started)
+      expect(off.sc.getObjectByName('dunes-story')).toBeUndefined();
+    } finally { setDunes(null); }
     setDunes(true);
     try { expect(storyRow('dunes')).toBeTruthy(); expect(Object.keys(cardsNow())).toContain('dunes'); } finally { setDunes(null); }
     expect(STORY_PLACE_IDS).toContain('dunes');

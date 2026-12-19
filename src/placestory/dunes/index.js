@@ -4,6 +4,7 @@
 // WALK-SCOPED: nothing is saved (no record is written, no step, no keepsake), so the story plays again on every walk; nothing is lost and nobody is hurt or chased. Behind ?dunes=1 (dunesflag.js; hook.js storyRow).
 // The beats are rules.js, the places spots.js, the drawing scene.js. Five scratch-here patches (a bead or a gentle gag, never a chore) lie where this walk's seeded stream puts them.
 import { phrase } from '../../clanphrases.js';
+import { dunesOn } from '../../dunesflag.js';
 import { storyAnswers } from '../../answers/index.js';
 import { createDunesScene } from './scene.js';
 import { BEAT, FIND_R, SAHAR_REACH, PIECES, DAWN_WALK_S, DAWN_LAG_S, CARAVAN_SPEED, GONE_BEFORE_END, beatAfter, openSpring, jarMended, nudgeDue, levelOf, easeLevel, along, pathLength, patchSpots } from './rules.js';
@@ -27,6 +28,7 @@ const NUDGES = Object.freeze([() => phrase('dunes.nudge.0'), () => phrase('dunes
 
 /** @param {StoryHost} host */
 export function start(host) {
+  if (!dunesOn()) return null; // (behind ?dunes=1: the place itself is only reached with it, and the start card follows the same switch)
   const walk = /** @type {{ player?: { speed?: number }, audio?: Record<string, unknown> }} */ (/** @type {unknown} */ (host.walk));
   const session = /** @type {{ areaLife?: Life | null }} */ (/** @type {unknown} */ (host.session));
   const S = createDunesScene(host);
