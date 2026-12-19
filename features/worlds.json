@@ -190,7 +190,7 @@
 
     {
       "budget": "staged",
-      "flag": "granite",
+      "flag": null,
       "gate": null,
       "id": "granite",
       "jobs": "src/jobs/places/granite.js",
@@ -198,8 +198,8 @@
       "modules": [
         "src/world/granite.js"
       ],
-      "nameKey": "CATALOG.areas.granite.name",
-      "region": "other",
+      "nameKey": null,
+      "region": null,
       "storyPlace": true,
       "storyRecord": "granite",
       "walksKey": "granite"

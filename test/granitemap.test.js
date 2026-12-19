@@ -24,7 +24,7 @@ afterEach(() => { vi.unstubAllGlobals(); });
 describe('Granite Valley on the maps: without ?granite=1 nothing shows', () => {
   it('is in no table, on neither map, and has no signpost', async () => {
     const { CATALOG, wm, gw, ed, model, ui } = await load('');
-    expect(ed.areaShown(CATALOG.areas.granite)).toBe(false);
+    expect(CATALOG.areas.granite).toBeUndefined(); // (the row exists only with the switch)
     expect(Object.hasOwn(wm.LAYOUT, 'granite')).toBe(false);
     expect(wm.STREET_PLACES.some((p) => p.id === 'granite')).toBe(false);
     expect(Object.hasOwn(wm.STREET_LAND, 'granite')).toBe(false);
