@@ -28,6 +28,8 @@ import { words } from './wordset.js';
 import { IS_FAMILY } from './familyflag.js';
 import { dunesOn } from './dunesflag.js';
 const DUNES = dunesOn(); // Dune Oasis's map step: its spot, place, land and road exist only while ?dunes=1 is in the address
+import { lakefenOn } from './lakefenflag.js';
+const LAKEFEN = lakefenOn(); // Lantern Lake and Fen's map step: the same, only while ?lakefen=1 is in the address
 import { markNext } from './nextplace.js';
 import { STAR, territoryMapModel, placeState } from './territories.js';
 import { mochiNext } from './placestory/mochi/next.js';
@@ -53,6 +55,7 @@ export const LAYOUT = Object.freeze({
   crystal: [300, 760], house: [590, 740], docks: [860, 780], market: [1130, 770], seaside: [1430, 770],
   reef: [1710, 740], moon: [1280, -135], venice: [100, 320], savanna: [110, 830], terraces: [100, 826],
   ...(DUNES ? { dunes: [130, 650] } : {}), // Dune Oasis (?dunes=1 in the address at load: the map step; docs/new-world.md)
+  ...(LAKEFEN ? { lakefen: [1700, 350] } : {}), // Lantern Lake and Fen (?lakefen=1 at load: the map step), on the east land past the Farm (the north-west corner is left free, test/newworld.test.js promotes a fixture world there)
   ...(IS_FAMILY ? { family: [1690, 345] } : {}), // the family build's own house (docs/family-private.md), on the east side by the Farm
 });
 const at = (id) => ({ x: LAYOUT[id][0], y: LAYOUT[id][1], r: PLACE_R });
@@ -75,10 +78,12 @@ export const STREET_PLACES = freezeAll([
   ...(DUNES ? [{ id: 'dunes', areaId: 'dunes', ...at('dunes') }] : []),
   // Andean Terraces: shown only while ?terraces=1 is on (the row's `flag: 'terraces'`); the balloon's stop, with no road of its own; it moves when the bigger map lands.
   { id: 'terraces', areaId: 'terraces', ...at('terraces') },
+  // Lantern Lake and Fen (the map step): only with ?lakefen=1 (the row's `flag: 'lakefen'`), east of the Farm; it moves when the bigger map lands.
+  ...(LAKEFEN ? [{ id: 'lakefen', areaId: 'lakefen', ...at('lakefen') }] : []),
 ]);
 
 // Land colours for the street places, as territories.js's LAND is for hers.
-export const STREET_LAND = Object.freeze({ park: '#b9dc8f', fair: '#e9b7c9', farm: '#e3cf7e', treehouse: '#a6cf86', savanna: '#e0b562', docks: '#b7b9bf', seaside: '#ecdca8', lighthouse: '#cfdad2', greenhouse: '#bfe3b5', ...(DUNES ? { dunes: '#ecd9a4' } : {}), terraces: '#c9c29a' });
+export const STREET_LAND = Object.freeze({ park: '#b9dc8f', fair: '#e9b7c9', farm: '#e3cf7e', treehouse: '#a6cf86', savanna: '#e0b562', docks: '#b7b9bf', seaside: '#ecdca8', lighthouse: '#cfdad2', greenhouse: '#bfe3b5', ...(DUNES ? { dunes: '#ecd9a4' } : {}), terraces: '#c9c29a', ...(LAKEFEN ? { lakefen: '#9fc9c4' } : {}) });
 
 // Places she reaches by a teleport gate and may then go back to by the map: drawn ONLY once she has walked the place
 // (state.walks[id] >= 1), so the map never gives away a gate before she finds it. Snowville (the cold north) and the Jungle
@@ -130,6 +135,7 @@ export const GATEWAYS = Object.freeze([
   { id: 'farm-treehouse', from: 'farm', to: 'treehouse', road: [[1360, 290], [1300, 240], [1230, 150], [1200, 120]] },
   // River to Sunset Savanna (behind ?savanna=1: the model and the walkable map keep only the roads whose two places are shown).
   { id: 'river-savanna', from: 'river', to: 'savanna', road: [[223, 576], [200, 625], [170, 700], [147, 754]] },
+  ...(LAKEFEN ? [{ id: 'farm-lakefen', from: 'farm', to: 'lakefen', road: [[1514, 336], [1548, 339], [1582, 341], [1616, 344]] }] : []),
   ...(DUNES ? [{ id: 'river-dunes', from: 'river', to: 'dunes', road: [[205, 563], [198, 571], [192, 579], [185, 587]] }] : []),
 ].map((g) => Object.freeze({ ...g, road: pts(g.road) })));
 

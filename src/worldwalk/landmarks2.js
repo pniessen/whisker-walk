@@ -169,4 +169,15 @@ export const BOARD_LANDMARKS = {
     for (const dx of [-1, 1]) k.box(x - 3.6 + dx * 0.7, y, z + 2.6, 0.5, 2.4 - (dx > 0 ? 0.8 : 0), 0.5, 0xb59a6a);
     k.box(x - 3.6, y + 2.2, z + 2.6, 1.9, 0.4, 0.5, 0xb59a6a);
   },
+  lakefen(k) { // Lantern Lake and Fen: a dusk lake with Reed Island, a jetty and canoe, a camp tent and fire, firs and the fen's lanterns
+    const { x, y, z } = k;
+    k.disc(x, y + 0.02, z + 0.4, 4.8, 0x7fa56a, 20);
+    k.water(x - 0.2, z - 0.6, 2.9, 0x3d6f98, 1.2);
+    k.disc(x - 0.8, y + 0.1, z - 0.9, 0.9, 0x8fb06a, 8); k.cone(x - 0.8, y + 0.1, z - 0.9, 0.12, 1.1, 0xb9c27a, 4);
+    k.box(x + 0.4, y + 0.15, z + 2.1, 0.7, 0.12, 2.6, 0x8a6a46);
+    k.box(x + 1.5, y + 0.1, z + 1.4, 0.35, 0.18, 1.1, 0xc0563a);
+    k.cone(x - 3, y, z + 3, 1.1, 1.4, 0xe8b45a, 5); k.ball(x - 1.6, y + 0.2, z + 3.5, 0.3, 0xf2a03a, 3, 5);
+    k.fir(x - 3.6, z - 1.8, 1.1, 0x2f5a46); k.fir(x + 3.7, z - 2.4, 1.2, 0x2f5a46); k.fir(x + 3.4, z + 2.6, 0.9, 0x2f5a46);
+    for (let i = 0; i < 3; i++) k.lamp(x - 2 + i * 1.8, z - 3.7, 1.8);
+  },
 };
