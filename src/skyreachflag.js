@@ -1,7 +1,17 @@
-// The Skyreach switch (the glide prototype, docs/superpowers/specs/2026-12-09-skyreach-design.md section 7): the OPPOSITE of the Moon's.
-// OFF unless the address has ?skyreach=1 (?skyreach=b is the same switch, arriving on ledge B). No catalog row, map circle, gate or save key:
-// the address is the only way in, so a child on a normal address never sees it. Read at call time, never at import. A test forces it with setSkyreach.
+// DEFAULT: ON for everyone in a browser; ?skyreach=0 turns it off. (Skyreach's map step merged 2026-12-19.)
+// The Skyreach switch: the catalog row and its map circle are behind it (src/edition.js areaShown, src/ui/territorymap.js).
+// UNDO: change `!== '0'` on the return line below to `=== '1'` (the old default, ON only with ?skyreach=1).
+// Without an address bar (node tests) it stays off unless a test forces it. A forced value (setSkyreach) always wins.
 /** @type {boolean | null} */ let forced = null;
+export function skyreachOn() {
+  if (forced !== null) return forced;
+  try {
+    const search = globalThis.location?.search;
+    return typeof search === 'string' && new URLSearchParams(search).get('skyreach') !== '0';
+  } catch {
+    return false;
+  }
+}
 /** @param {unknown} value */
 export function setSkyreach(value) {
   forced = value === null || value === undefined ? null : !!value;
@@ -18,7 +28,6 @@ const value = () => {
 
 // The developer shortcut (walk.js beginWalkFromHomebase): true only when ?skyreach=1 (or =b) is EXPLICITLY in the address, or a test forces it.
 export function skyreachShortcut() {
-  if (forced !== null) return forced;
   const v = value();
   return v === '1' || v === 'b';
 }
