@@ -43,6 +43,9 @@ const { build: buildGranite } = await import('../src/world/granite.js');
 const { loadSoukStages } = await import('../src/world/soukstages.js');
 await loadSoukStages(); // the Souk's stage b (the walls, the shops, the roof, the courtyard and the fountain) is part of its build
 const { build: buildSouk } = await import('../src/world/souk.js');
+const { loadNightmarketStages } = await import('../src/world/nightmarketstages.js');
+await loadNightmarketStages(); // the Night Market's stage b (the blocks, stalls, stairs, roof, temple step and lantern field) is part of its build
+const { build: buildNightmarket } = await import('../src/world/nightmarket.js');
 const { loadGreatwallStages } = await import('../src/world/greatwallstages.js');
 await loadGreatwallStages(); // the Great Wall's stage b (the hill, the wall, the towers, the court, the pines and the far ridges) is part of its build
 const { build: buildGreatwall } = await import('../src/world/greatwall.js');
@@ -473,6 +476,7 @@ const AREA_BUILDERS = {
   hollow: buildHollow,
   granite: buildGranite,
   souk: buildSouk,
+  nightmarket: buildNightmarket,
   greatwall: buildGreatwall,
   bonebrook: buildBonebrook,
   terraces: buildTerraces,

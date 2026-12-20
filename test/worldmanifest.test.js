@@ -124,6 +124,10 @@ const KNOWN_GAPS = {
   upstairs: {
     catalog: UPSTAIRS, walks: UPSTAIRS, region: UPSTAIRS, map: UPSTAIRS, layout: UPSTAIRS, land: UPSTAIRS, icon: UPSTAIRS, jobplaces: UPSTAIRS, jobloader: UPSTAIRS, picture: UPSTAIRS, thumb: UPSTAIRS,
   },
+  nightmarket: { // (scripts/newworld.mjs writes this entry)
+    catalog: DEVSWITCH('nightmarket'), region: DEVSWITCH('nightmarket'), map: DEVSWITCH('nightmarket'), layout: DEVSWITCH('nightmarket'), land: DEVSWITCH('nightmarket'), icon: DEVSWITCH('nightmarket'),
+    jobplaces: DEVSWITCH('nightmarket'), jobloader: DEVSWITCH('nightmarket'), picture: DEVSWITCH('nightmarket'), thumb: DEVSWITCH('nightmarket'),
+  },
   playroom: {
     catalog: UPSTAIRS, walks: UPSTAIRS, region: UPSTAIRS, map: UPSTAIRS, layout: UPSTAIRS, land: UPSTAIRS, icon: UPSTAIRS, jobplaces: UPSTAIRS, jobloader: UPSTAIRS, picture: UPSTAIRS, thumb: UPSTAIRS,
   },

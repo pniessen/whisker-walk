@@ -134,6 +134,10 @@ export const WINTER_STRINGS = Object.freeze({
     { points: [[9.22, 2.74, 32.36], [12, 4.98, 32.36]], n: 8 },
     { points: [[14.78, 2.74, 32.36], [12, 4.98, 32.36]], n: 8 },
   ]),
+  // a dev-switch world (src/world/nightmarket.js): a string of lights across the arrival lane (move it when the place is drawn)
+  nightmarket: Object.freeze([
+    { points: [[-2.2, 2.6, 22], [2.2, 2.6, 22]], sag: 0.2 },
+  ]),
   // along the top of the billboard (4.5 wide, its top edge at 4.2; the post tops are hidden behind the board), and the nearest lamp post's top out to its near corner
   park: Object.freeze([
     { points: [[4.24, 4.55, 37.04], [7.76, 4.55, 38.96]], sag: 0.15 },

@@ -11,6 +11,7 @@ const SWITCHES = {
   granite: (/** @type {URLSearchParams} */ q) => q.get('granite') === '1',
   greatwall: (/** @type {URLSearchParams} */ q) => q.get('greatwall') === '1',
   terraces: (/** @type {URLSearchParams} */ q) => q.get('terraces') === '1',
+  nightmarket: (/** @type {URLSearchParams} */ q) => q.get('nightmarket') === '1',
   polder: (/** @type {URLSearchParams} */ q) => q.get('polder') === '1',
   bamboo: (/** @type {URLSearchParams} */ q) => q.get('bamboo') === '1',
   wattle: (/** @type {URLSearchParams} */ q) => q.get('wattle') === '1',
