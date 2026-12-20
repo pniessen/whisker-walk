@@ -12,9 +12,10 @@ import { defaultState } from '../src/progsanitize.js';
 import { RESERVED_PLACE_IDS } from '../src/reservedplaces.js';
 import { STORY_PLACE_IDS } from '../src/placestory/save.js';
 import { PLACE_STORIES } from '../src/placestory/list.js';
-import { JOB_PLACES } from '../src/jobs/jobflag.js';
+import { JOB_PLACES, DEV_JOB_PLACES } from '../src/jobs/jobflag.js';
 import { PLACE_LOADERS } from '../src/jobs/places/registry.js';
 import { TERRITORIES, LAND } from '../src/territories.js';
+import { FLAG_PLACES, FLAG_LAND, FLAG_IDS } from '../src/flagplaces.js';
 import { LAYOUT, STREET_PLACES, GATE_PLACES, TOWN_PLACES, STREET_LAND, GATE_LAND, TOWN_LAND } from '../src/worldmap.js';
 import { REGIONS } from '../src/regions.js';
 import { ICON, STREET_ICON } from '../src/ui/territorymap.js';
@@ -31,7 +32,7 @@ const ROWS = JSON.parse(TEXT).worlds;
 const IDS = ROWS.map((r) => r.id);
 
 const FIELDS = ['budget', 'flag', 'gate', 'id', 'jobs', 'map', 'modules', 'nameKey', 'region', 'storyPlace', 'storyRecord', 'walksKey'];
-const MAP_TABLES = { TERRITORIES, STREET_PLACES, GATE_PLACES, TOWN_PLACES };
+const MAP_TABLES = { TERRITORIES, STREET_PLACES, GATE_PLACES, TOWN_PLACES, FLAG_PLACES }; // (FLAG_PLACES: the places a ?switch keeps off the map, src/flagplaces.js)
 const nodeOf = (id) => ROWS.find((r) => r.id === id)?.map?.node ?? id; // (the Neighbourhood is 'town' on the map)
 const unbuilt = (id) => RESERVED_PLACE_IDS.includes(id) && !IDS.includes(id); // the save keeps its id before its world has a row
 
@@ -42,11 +43,11 @@ const TABLES = [
   { key: 'catalog', file: 'src/progcatalogue.js', table: 'CATALOG.areas', ids: () => Object.keys(CATALOG.areas) },
   { key: 'walks', file: 'src/progsanitize.js', table: 'defaultState().walks', ids: () => Object.keys(defaultState().walks).filter((k) => !unbuilt(k)) },
   { key: 'region', file: 'src/regions.js', table: 'REGIONS members', ids: () => REGIONS.flatMap((r) => [...r.members]) },
-  { key: 'map', file: 'src/worldmap.js or src/territories.js', table: 'TERRITORIES / STREET_PLACES / GATE_PLACES / TOWN_PLACES', ids: () => Object.values(MAP_TABLES).flatMap((l) => l.map((p) => p.areaId)) },
-  { key: 'layout', file: 'src/worldmap.js', table: 'LAYOUT', ids: () => Object.keys(LAYOUT), as: nodeOf },
-  { key: 'land', file: 'src/worldmap.js or src/territories.js', table: 'LAND / STREET_LAND / GATE_LAND / TOWN_LAND', ids: () => Object.keys({ ...LAND, ...STREET_LAND, ...GATE_LAND, ...TOWN_LAND }), as: nodeOf },
+  { key: 'map', file: 'src/worldmap.js or src/territories.js', table: 'TERRITORIES / STREET_PLACES / GATE_PLACES / TOWN_PLACES / FLAG_PLACES', ids: () => Object.values(MAP_TABLES).flatMap((l) => l.map((p) => p.areaId)) },
+  { key: 'layout', file: 'src/worldmap.js', table: 'LAYOUT', ids: () => [...Object.keys(LAYOUT), ...FLAG_IDS], as: nodeOf },
+  { key: 'land', file: 'src/worldmap.js or src/territories.js', table: 'LAND / STREET_LAND / GATE_LAND / TOWN_LAND', ids: () => Object.keys({ ...LAND, ...STREET_LAND, ...GATE_LAND, ...TOWN_LAND, ...FLAG_LAND }), as: nodeOf },
   { key: 'icon', file: 'src/ui/territorymap.js', table: 'ICON / STREET_ICON', ids: () => Object.keys({ ...ICON, ...STREET_ICON }), as: nodeOf },
-  { key: 'jobplaces', file: 'src/jobs/jobflag.js', table: 'JOB_PLACES', ids: () => [...JOB_PLACES] },
+  { key: 'jobplaces', file: 'src/jobs/jobflag.js', table: 'JOB_PLACES', ids: () => [...JOB_PLACES, ...DEV_JOB_PLACES] },
   { key: 'jobloader', file: 'src/jobs/places/registry.js', table: 'PLACE_LOADERS', ids: () => Object.keys(PLACE_LOADERS) },
   { key: 'picture', file: 'public/places/', table: '<id>.jpg', ids: () => pictures('public/places', '.jpg') },
   { key: 'thumb', file: 'public/places/thumb/, baked by scripts/bake-places.mjs', table: '<id>.webp', ids: () => pictures('public/places/thumb', '.webp') },
@@ -59,21 +60,50 @@ function pictures(dir, ext) {
 const HOME = 'home, not a place to unlock: built from the home screen';
 const UPSTAIRS = 'the den\'s Upstairs (?upstairs=1): a room behind the den\'s north door, no catalog row, map entry, picture or walk count';
 const FLAP = 'the Secret Garden: reached only by the den\'s hidden cat flap, so that it stays a secret';
-const SKYREACH = 'Skyreach: a flagged prototype, reached only by ?skyreach=1 (no catalog row, map entry, gate or picture; its walk count is reserved, save format 14)';
+const SKYREACH = 'Skyreach: on the maps only behind ?skyreach=1 (map step); no jobs yet';
 const DEVSWITCH = (/** @type {string} */ sw) => `a dev-switch world (?${sw}=1, src/devworlds.js): no catalog row, map entry, picture or walk count until the owner puts it on the map`;
+// A world on the maps only while its switch is in the address (the map step): its catalog row, region, map place, spot, land and icon are spread into those tables at load only with ?<id>=1 (test/dunesmap.test.js reads them with it on), so with the switch off nothing of it is in them.
+const MAPSTEP = (/** @type {string} */ sw) => `on the maps only with ?${sw}=1 in the address (tables spread at load; the map step): the switch-off tables are byte-for-byte as before`;
 /** @type {Record<string, Record<string, string>>} */
 const KNOWN_GAPS = {
-  dunes: { // (scripts/newworld.mjs writes this entry)
-    catalog: DEVSWITCH('dunes'), region: DEVSWITCH('dunes'), map: DEVSWITCH('dunes'), layout: DEVSWITCH('dunes'), land: DEVSWITCH('dunes'), icon: DEVSWITCH('dunes'),
-    jobplaces: DEVSWITCH('dunes'), jobloader: DEVSWITCH('dunes'), picture: DEVSWITCH('dunes'), thumb: DEVSWITCH('dunes'),
+  kettlequay: { // (scripts/newworld.mjs writes this entry)
+    catalog: DEVSWITCH('kettlequay'), region: DEVSWITCH('kettlequay'), map: DEVSWITCH('kettlequay'), layout: DEVSWITCH('kettlequay'), land: DEVSWITCH('kettlequay'), icon: DEVSWITCH('kettlequay'),
+    jobplaces: DEVSWITCH('kettlequay'), jobloader: DEVSWITCH('kettlequay'), picture: DEVSWITCH('kettlequay'), thumb: DEVSWITCH('kettlequay'),
   },
-  granite: { // (scripts/newworld.mjs writes this entry)
-    catalog: DEVSWITCH('granite'), region: DEVSWITCH('granite'), map: DEVSWITCH('granite'), layout: DEVSWITCH('granite'), land: DEVSWITCH('granite'), icon: DEVSWITCH('granite'),
-    picture: DEVSWITCH('granite'), thumb: DEVSWITCH('granite'),
+  alpine: { // (scripts/newworld.mjs writes this entry)
+    catalog: DEVSWITCH('alpine'), region: DEVSWITCH('alpine'), map: DEVSWITCH('alpine'), layout: DEVSWITCH('alpine'), land: DEVSWITCH('alpine'), icon: DEVSWITCH('alpine'),
+    jobplaces: DEVSWITCH('alpine'), jobloader: DEVSWITCH('alpine'), picture: DEVSWITCH('alpine'), thumb: DEVSWITCH('alpine'),
+  },
+  souk: { // (scripts/newworld.mjs writes this entry)
+    catalog: DEVSWITCH('souk'), region: DEVSWITCH('souk'), map: DEVSWITCH('souk'), layout: DEVSWITCH('souk'), land: DEVSWITCH('souk'), icon: DEVSWITCH('souk'),
+    jobplaces: DEVSWITCH('souk'), jobloader: DEVSWITCH('souk'), picture: DEVSWITCH('souk'), thumb: DEVSWITCH('souk'),
+  },
+  bamboo: { // (scripts/newworld.mjs writes this entry)
+    catalog: DEVSWITCH('bamboo'), region: DEVSWITCH('bamboo'), map: DEVSWITCH('bamboo'), layout: DEVSWITCH('bamboo'), land: DEVSWITCH('bamboo'), icon: DEVSWITCH('bamboo'),
+    jobplaces: DEVSWITCH('bamboo'), jobloader: DEVSWITCH('bamboo'), picture: DEVSWITCH('bamboo'), thumb: DEVSWITCH('bamboo'),
+  },
+  wattle: { // (scripts/newworld.mjs writes this entry)
+    catalog: DEVSWITCH('wattle'), region: DEVSWITCH('wattle'), map: DEVSWITCH('wattle'), layout: DEVSWITCH('wattle'), land: DEVSWITCH('wattle'), icon: DEVSWITCH('wattle'),
+    jobplaces: DEVSWITCH('wattle'), jobloader: DEVSWITCH('wattle'), picture: DEVSWITCH('wattle'), thumb: DEVSWITCH('wattle'),
+  },
+  polder: { // (scripts/newworld.mjs writes this entry)
+    catalog: DEVSWITCH('polder'), region: DEVSWITCH('polder'), map: DEVSWITCH('polder'), layout: DEVSWITCH('polder'), land: DEVSWITCH('polder'), icon: DEVSWITCH('polder'),
+    jobplaces: DEVSWITCH('polder'), jobloader: DEVSWITCH('polder'), picture: DEVSWITCH('polder'), thumb: DEVSWITCH('polder'),
+  },
+  dunes: { // (scripts/newworld.mjs writes this entry)
+    catalog: MAPSTEP('dunes'), region: MAPSTEP('dunes'), map: MAPSTEP('dunes'), layout: MAPSTEP('dunes'), land: MAPSTEP('dunes'), icon: MAPSTEP('dunes'),
+    jobplaces: DEVSWITCH('dunes'), jobloader: DEVSWITCH('dunes'),
+  },
+  granite: { // (Granite Valley's map step; docs/new-world.md)
+    catalog: MAPSTEP('granite'), region: MAPSTEP('granite'), map: MAPSTEP('granite'), layout: MAPSTEP('granite'), land: MAPSTEP('granite'), icon: MAPSTEP('granite'),
   },
   greatwall: { // (scripts/newworld.mjs writes this entry)
-    catalog: DEVSWITCH('greatwall'), region: DEVSWITCH('greatwall'), map: DEVSWITCH('greatwall'), layout: DEVSWITCH('greatwall'), land: DEVSWITCH('greatwall'), icon: DEVSWITCH('greatwall'),
-    jobplaces: DEVSWITCH('greatwall'), jobloader: DEVSWITCH('greatwall'), picture: DEVSWITCH('greatwall'), thumb: DEVSWITCH('greatwall'),
+    catalog: MAPSTEP('greatwall'), region: MAPSTEP('greatwall'), map: MAPSTEP('greatwall'), layout: MAPSTEP('greatwall'), land: MAPSTEP('greatwall'), icon: MAPSTEP('greatwall'),
+    jobplaces: DEVSWITCH('greatwall'), jobloader: DEVSWITCH('greatwall'),
+  },
+  arches: { // (scripts/newworld.mjs writes this entry)
+    catalog: DEVSWITCH('arches'), region: DEVSWITCH('arches'), map: DEVSWITCH('arches'), layout: DEVSWITCH('arches'), land: DEVSWITCH('arches'), icon: DEVSWITCH('arches'),
+    jobplaces: DEVSWITCH('arches'), jobloader: DEVSWITCH('arches'), picture: DEVSWITCH('arches'), thumb: DEVSWITCH('arches'),
   },
   aurora: { // (scripts/newworld.mjs writes this entry)
     catalog: DEVSWITCH('aurora'), walks: DEVSWITCH('aurora'), region: DEVSWITCH('aurora'), map: DEVSWITCH('aurora'), layout: DEVSWITCH('aurora'), land: DEVSWITCH('aurora'),
@@ -81,16 +111,15 @@ const KNOWN_GAPS = {
   },
   venice: { // (scripts/newworld.mjs writes this entry)
   },
-  bonebrook: { // (scripts/newworld.mjs writes this entry)
-    catalog: DEVSWITCH('bonebrook'), region: DEVSWITCH('bonebrook'), map: DEVSWITCH('bonebrook'), layout: DEVSWITCH('bonebrook'), land: DEVSWITCH('bonebrook'),
-    icon: DEVSWITCH('bonebrook'), jobplaces: DEVSWITCH('bonebrook'), jobloader: DEVSWITCH('bonebrook'), picture: DEVSWITCH('bonebrook'), thumb: DEVSWITCH('bonebrook'),
+  bonebrook: { // (its map step spreads the catalog row, region, map, layout, land and icon in only with ?bonebrook=1; its jobs are a later slice)
+    catalog: MAPSTEP('bonebrook'), region: MAPSTEP('bonebrook'), map: MAPSTEP('bonebrook'), layout: MAPSTEP('bonebrook'), land: MAPSTEP('bonebrook'), icon: MAPSTEP('bonebrook'),
+    jobplaces: DEVSWITCH('bonebrook'), jobloader: DEVSWITCH('bonebrook'),
   },
   skyreach: {
-    catalog: SKYREACH, region: SKYREACH, map: SKYREACH, layout: SKYREACH, land: SKYREACH, icon: SKYREACH, jobplaces: SKYREACH, jobloader: SKYREACH, picture: SKYREACH, thumb: SKYREACH,
+    jobplaces: SKYREACH, jobloader: SKYREACH,
   },
-  lakefen: { // (scripts/newworld.mjs writes this entry)
-    catalog: DEVSWITCH('lakefen'), region: DEVSWITCH('lakefen'), map: DEVSWITCH('lakefen'), layout: DEVSWITCH('lakefen'), land: DEVSWITCH('lakefen'),
-    icon: DEVSWITCH('lakefen'), jobplaces: DEVSWITCH('lakefen'), jobloader: DEVSWITCH('lakefen'), picture: DEVSWITCH('lakefen'), thumb: DEVSWITCH('lakefen'),
+  lakefen: { // (scripts/newworld.mjs writes this entry; on for everyone since 2026-12-19, so only its jobs are still to come)
+    jobplaces: DEVSWITCH('lakefen'), jobloader: DEVSWITCH('lakefen'),
   },
   hollow: { // (scripts/newworld.mjs writes this entry)
     catalog: DEVSWITCH('hollow'), region: DEVSWITCH('hollow'), map: DEVSWITCH('hollow'), layout: DEVSWITCH('hollow'), land: DEVSWITCH('hollow'),
@@ -99,6 +128,18 @@ const KNOWN_GAPS = {
   savanna: { // (slice 2a has its place jobs; scripts/newworld.mjs writes this entry)
     catalog: DEVSWITCH('savanna'), region: DEVSWITCH('savanna'), map: DEVSWITCH('savanna'), layout: DEVSWITCH('savanna'), land: DEVSWITCH('savanna'),
     icon: DEVSWITCH('savanna'), picture: DEVSWITCH('savanna'), thumb: DEVSWITCH('savanna'),
+  },
+  canyon: { // (scripts/newworld.mjs writes this entry)
+    catalog: DEVSWITCH('canyon'), region: DEVSWITCH('canyon'), map: DEVSWITCH('canyon'), layout: DEVSWITCH('canyon'), land: DEVSWITCH('canyon'), icon: DEVSWITCH('canyon'),
+    jobplaces: DEVSWITCH('canyon'), jobloader: DEVSWITCH('canyon'), picture: DEVSWITCH('canyon'), thumb: DEVSWITCH('canyon'),
+  },
+  castlehill: { // (scripts/newworld.mjs writes this entry)
+    catalog: DEVSWITCH('castlehill'), region: DEVSWITCH('castlehill'), map: DEVSWITCH('castlehill'), layout: DEVSWITCH('castlehill'), land: DEVSWITCH('castlehill'), icon: DEVSWITCH('castlehill'),
+    jobplaces: DEVSWITCH('castlehill'), jobloader: DEVSWITCH('castlehill'), picture: DEVSWITCH('castlehill'), thumb: DEVSWITCH('castlehill'),
+  },
+  clockbend: { // (scripts/newworld.mjs writes this entry)
+    catalog: DEVSWITCH('clockbend'), region: DEVSWITCH('clockbend'), map: DEVSWITCH('clockbend'), layout: DEVSWITCH('clockbend'), land: DEVSWITCH('clockbend'), icon: DEVSWITCH('clockbend'),
+    jobplaces: DEVSWITCH('clockbend'), jobloader: DEVSWITCH('clockbend'), picture: DEVSWITCH('clockbend'), thumb: DEVSWITCH('clockbend'),
   },
   den: {
     catalog: HOME, region: HOME, map: HOME, layout: HOME, land: HOME, icon: HOME, jobplaces: `${HOME}; jobs never apply in the den`, jobloader: HOME,
@@ -123,9 +164,7 @@ const KNOWN_RECORD_GAPS = {
 const NOT_A_WORLD_RECORD = {
   mochi: 'Mochi Grows Up follows the kitten across places (src/placestory/mochi/), not one world',
   // reserved place ids (src/reservedplaces.js): in the save before the place is on the map. --promote takes a line out.
-  hollow: 'reserved, not on the map yet',
   bonebrook: 'reserved, not on the map yet',
-  lakefen: 'reserved, not on the map yet',
 };
 // A loader added outside AREA_LOADERS' object, which Node cannot see.
 /** @type {Record<string, string>} */

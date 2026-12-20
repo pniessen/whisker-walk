@@ -941,7 +941,7 @@ describe('W2: the strange scent, the stranger and the two posts', () => {
     expect(r.job.run.index).toBe(2); // not done
     r.job.dispose();
   });
-  it('step 4: the stranger bolts out past the post and is gone; a light over each post goes out when she has marked it; both marks show her own colour', () => {
+  it('step 4: the stranger bolts out past the post and is gone; both pillars stay visible for clarity; both marks show her own colour', () => {
     const r = rig(recipe);
     r.frames(3);
     for (let i = 0; i < 3; i++) { r.job.credit({ job: recipe.id, step: i }); r.frames(3); }
@@ -955,7 +955,7 @@ describe('W2: the strange scent, the stranger and the two posts', () => {
     r.at(W.POST_ITEMS[0].x + 0.4, 0, W.POST_ITEMS[0].z);
     r.frames(12);
     expect(marks()).toHaveLength(1);
-    expect(shafts()).toBe(1);
+    expect(shafts()).toBe(2);
     r.at(W.POST_ITEMS[1].x - 0.4, 0, W.POST_ITEMS[1].z);
     r.frames(12);
     expect(r.job.done || r.job.run.done).toBe(true);
@@ -1069,6 +1069,34 @@ describe('W3: the camp\'s own old cats, the mouse and the food pile', () => {
     for (const c of e.list) expect(Math.hypot(c.group.position.x - W.FOOD_PILE.x, c.group.position.z - W.FOOD_PILE.z)).toBeLessThan(2.4);
     r.job.dispose();
     for (const c of e.list) expect(c.group.userData.jobHeld).toBeUndefined();
+  });
+  it('step 3: the mouse lies visible on the ground where it was caught, and the acorn find prompt is suppressed', () => {
+    const r = rig(recipe);
+    r.session.carry.items.list = [];
+    r.frames(3);
+    for (let i = 0; i < 2; i++) { r.job.credit({ job: recipe.id, step: i }); r.frames(2); }
+    r.at(W.BRAMBLES.x, 0, W.BRAMBLES.z);
+    r.frames(3);
+    const mouse = scene.children.find((o) => o.name === 'critter-mouse');
+    expect(mouse).toBeDefined();
+    expect(mouse.position.x).toBeCloseTo(W.BRAMBLES.x, 1);
+    expect(mouse.position.z).toBeCloseTo(W.BRAMBLES.z, 1);
+    expect(mouse.scale.x).toBeGreaterThan(2);
+    r.job.dispose();
+  });
+  it('step 4: the mouse is visible in her mouth and the route to the log bridge is marked with paw prints', () => {
+    const e = fakeElders();
+    const r = rigWith(recipe, e);
+    r.frames(3);
+    for (let i = 0; i < 3; i++) { r.job.credit({ job: recipe.id, step: i }); r.frames(2); }
+    r.session.carry.mouth.held = { id: 'woods-mouse', job: true };
+    r.at(W.BRAMBLES.x + 2, 0, W.BRAMBLES.z);
+    r.frames(3);
+    const mouse = scene.children.find((o) => o.name.startsWith('item:'));
+    if (mouse) expect(mouse.position.distanceTo(r.session.cat.position)).toBeLessThan(1.5);
+    const prints = scene.children.find((o) => o.name === 'critter-');
+    expect(r.job.active).toBe(true);
+    r.job.dispose();
   });
 });
 

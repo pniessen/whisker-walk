@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Cat motion: the yawn</title>
+<!-- Real strips, not mock-ups: two cats posed by the real animateCat() with installCatLife(), one with the yawn held off and one with it on.
+     Top row of each view "today" (the yawn held off), bottom row "new" (the game).
+     URL params: breed=tabby|mainecoon (the coat)  hat=1 (a tall hat)  rm=1 (reduced motion).  Photographed by cat-yawn-2-shot.mjs. -->
+<style>
+  html, body { margin: 0; background: #d9dce0; overflow: hidden; }
+  canvas { position: fixed; left: 0; top: 0; }
+</style>
+</head>
+<body>
+<script type="module">
+  import * as THREE from 'three';
+  import { buildCat } from '/src/cat/model.js';
+  import { animateCat } from '/src/cat/animator.js';
+  import { installCatLife } from '/src/cat/catlife.js';
+  import { slotEvent } from '/src/cat/idlelife.js';
+  import { IDLE } from '/src/cat/idlelife.js';
+  import { SALTS } from '/src/cat/salts.js';
+  installCatLife();
+
+  const params = new URLSearchParams(location.search);
+  const breed = params.get('breed') || 'tabby', hat = params.has('hat'), rm = params.has('rm');
+  const SEED = 7, DT = 1 / 60;
+  const open = (t) => slotEvent(SEED, SALTS.yawn, IDLE.yawn.every, IDLE.yawn.p, IDLE.yawn.dur, t) >= 0;
+  let T0 = 0; while (!(open(T0 + 1) && !open(T0))) T0 += 0.5;
+
+  function make(quiet) {
+    const cat = buildCat(breed, hat ? { head: 'tophat' } : undefined);
+    cat.userData.idleSeed = SEED;
+    const step = (t) => {
+      if (quiet) delete cat.userData.yawnedAt; // hold off the yawn by not setting the trigger
+      animateCat(cat, 'follow', t, 0, rm);
+    };
+    return { cat, step };
+  }
+  function run(each) {
+    const today = make(true), now = make(false);
+    let n = -1;
+    for (let i = 0; i < 40 / DT; i++) {
+      const t = T0 + i * DT;
+      today.step(t); now.step(t);
+      if (n >= 0 || open(t)) n++;
+      if (n < 0) continue;
+      if (each(n, today.cat, now.cat) === false) return;
+      if (n > 120) return;
+    }
+    throw new Error('no yawn');
+  }
+  // seconds into the yawn: for display at key frames
+  const AT = [0, 0.3, 0.6, 1.0, 1.4, 1.7, 2.0];
+  const FRAMES = AT.map((s) => Math.round(s / DT));
+
+  const CW = 200, CH = 188, LEFT = 80, HEAD = 48, W = 1280, H = 800;
+  const VIEWS = { side: [1, 0.08, 0], 'three-quarter': [0.65, 0.25, -0.75] };
+  const gl = document.createElement('canvas'), ov = document.createElement('canvas');
+  document.body.append(gl, ov);
+  gl.width = ov.width = W; gl.height = ov.height = H;
+  const renderer = new THREE.WebGLRenderer({ canvas: gl, antialias: true, preserveDrawingBuffer: true });
+  renderer.setSize(W, H, false);
+  renderer.setScissorTest(true);
+  renderer.setViewport(0, 0, W, H); renderer.setScissor(0, 0, W, H);
+  renderer.setClearColor(0xd9dce0); renderer.clear();
+  const scene = new THREE.Scene();
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x8a8f99, 1.1));
+  const sun = new THREE.DirectionalLight(0xffffff, 1.6); sun.position.set(2, 4, -3); scene.add(sun);
+  const camera = new THREE.PerspectiveCamera(24, CW / CH, 0.05, 50);
+  const target = new THREE.Vector3(0, 0.66, -0.45);
+  const ctx = ov.getContext('2d');
+  ctx.fillStyle = '#111'; ctx.font = 'bold 14px system-ui';
+  ctx.fillText(`Cat yawn: ${breed}${hat ? ' with tall hat' : ''}${rm ? ', reduced motion' : ''}. `
+    + 'Seven frames across a yawn: chin lifts and head tips back, eyes shut, ears back, chest swells, then ease back with a blink.', 8, 18);
+
+  run((n, today, now) => {
+    const col = FRAMES.indexOf(n);
+    if (col < 0) return n < FRAMES.at(-1);
+    ctx.fillStyle = '#333'; ctx.font = '12px system-ui';
+    ctx.fillText(`${AT[col].toFixed(1)} s`, LEFT + col * CW + 6, HEAD - 6);
+    let row = 0;
+    for (const [name, dir] of Object.entries(VIEWS)) {
+      for (const [label, cat] of [['today', today], ['new', now]]) {
+        camera.position.copy(target).addScaledVector(new THREE.Vector3(...dir).normalize(), 1.45);
+        camera.lookAt(target);
+        scene.add(cat); cat.updateMatrixWorld(true);
+        const y = H - HEAD - (row + 1) * CH;
+        renderer.setViewport(LEFT + col * CW, y, CW - 2, CH - 2); renderer.setScissor(LEFT + col * CW, y, CW - 2, CH - 2);
+        renderer.setClearColor(label === 'new' ? 0xe4eadf : 0xe6e7ea);
+        renderer.render(scene, camera);
+        scene.remove(cat);
+        if (col === 0) { ctx.fillText(name, 4, HEAD + row * CH + CH / 2 - 8); ctx.fillText(label, 4, HEAD + row * CH + CH / 2 + 10); }
+        row++;
+      }
+    }
+    return n < FRAMES.at(-1);
+  });
+  window.__ready = true;
+</script>
+</body>
+</html>
