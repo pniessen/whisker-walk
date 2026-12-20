@@ -265,6 +265,16 @@ const goat = () => {
   ];
 };
 
+const butterfly = () => {
+  const color = 0xe070b0;
+  return [
+    pair((s) => [
+      egg(color, [0.079, 0.01, 0.06], [s * 0.05, 0, 0], 0, 6),
+    ].flat()),
+    egg(0x4a3a26, [0.012, 0.012, 0.016], [0, 0, 0], 0, 6),
+  ];
+};
+
 // (turns false: a crab goes sideways, so it keeps facing the way it was)
 const one = (/** @type {string} */ name, /** @type {() => (Geo | Geo[])[]} */ parts, turns = true) => (/** @type {THREE.Group} */ g) => {
   const m = mesh(shared(name, parts));
@@ -281,4 +291,5 @@ useCritterModels({
   bird: one('bird', songbird),
   crab: one('crab', crab, false),
   goat: one('goat', goat),
+  butterfly: one('butterfly', butterfly),
 });

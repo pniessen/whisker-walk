@@ -123,9 +123,9 @@ describe('the gate table', () => {
       { placement: 'edge' }, { arrive: null },
     ]) expect(() => teleRow({ ...ok, ...bad }), JSON.stringify(bad)).toThrow(/tele gate x/);
     for (const look of ['stonering', 'archway', 'hollow', 'cleft', 'grotto', 'hatch']) expect(GATE_LOOKS).toContain(look);
-    // none of the eighteen map rows gained a key: a teleport gate's fields are its own
+    // none of the twenty-two map rows gained a key: a teleport gate's fields are its own
     const mapRows = Object.values(GATEWAY_ENDS).flat();
-    expect(mapRows).toHaveLength(20);
+    expect(mapRows).toHaveLength(22);
     for (const e of mapRows) {
       for (const k of ['kind', 'suit', 'wake', 'edition', 'needWalks']) expect(Object.hasOwn(e, k), `${e.id}.${k}`).toBe(false);
       expect(['stonering', 'archway', 'hollow', 'cleft', 'grotto', 'hatch']).not.toContain(e.look);
