@@ -63,7 +63,7 @@ export const LAYOUT = Object.freeze({
   ...(DUNES ? { dunes: [130, 650] } : {}), // Dune Oasis (?dunes=1 in the address at load: the map step; docs/new-world.md)
   // Bonebrook Valley (?bonebrook=1 only): moved off the south-west corner, which Andean Terraces and Dune Oasis hold; south-east of the River, clear of every place by 178 (test/bonebrookmap.test.js needs 168).
   ...(BONEBROOK ? { bonebrook: [440, 644] } : {}),
-  ...(GREATWALL ? { greatwall: [1640, 560] } : {}), // The Great Wall (at load: the map step; on for everyone, ?greatwall=0 turns it off), on the east shore beside the Lighthouse (the north-west corner stays free for test/newworld.test.js); it moves when the bigger map lands
+  ...(GREATWALL ? { greatwall: [1640, 560] } : {}), // The Great Wall (at load: the map step; on for everyone, ?greatwall=0 turns it off), on the east shore beside the Lighthouse (the north-west corner went to Harvest Hollow; test/newworld.test.js now uses the gap at 370,360); it moves when the bigger map lands
   ...(IS_FAMILY ? { family: [1280, 410] } : {}), // the family build's own house (docs/family-private.md), between the Fairground, the Park and the Farm; moved from the east side (1690, 345) because Lake and Fen at Dusk is on the map for everyone at (1640, 360)
   ...(GRANITE ? { granite: [66, 490] } : {}), // the west edge past the River (it moves when the bigger map lands, docs/superpowers/specs/2026-12-10-world-map-expansion-design.md)
 });
