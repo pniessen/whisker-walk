@@ -34,6 +34,8 @@ import { graniteOn } from './graniteflag.js';
 import { greatwallOn } from './greatwallflag.js';
 import { silverleafOn } from './silverleafflag.js';
 import { polderOn } from './polderflag.js';
+import { alpineOn } from './alpineflag.js';
+const ALPINE = alpineOn(); // Alpine Village's map step: its spot, place, land and road exist only while ?alpine=1 is in the address
 const POLDER = polderOn(); // Tulip Polder's map step: its spot, place and land exist only while ?polder=1 is in the address (a World Tour stop: no road)
 const SILVERLEAF = silverleafOn(); // Greece's map step: its spot, place and land exist only while ?silverleaf=1 is in the address (a World Tour stop: no road)
 const GREATWALL = greatwallOn(); // The Great Wall's map step: the same, only while ?greatwall=0 is NOT in the address (a World Tour stop: no road; on for everyone since 2026-12-19)
@@ -69,6 +71,7 @@ export const LAYOUT = Object.freeze({
   ...(BONEBROOK ? { bonebrook: [440, 644] } : {}),
   ...(SILVERLEAF ? { silverleaf: [440, 860] } : {}), // Greece (?silverleaf=1 at load: the map step), in the open ground south of the Bonebrook spot, between the Crystal Cave and the Old House (about 180 from each; the lake in the north-west is full); it moves when the bigger map lands
   ...(POLDER ? { polder: [1280, 210] } : {}), // Tulip Polder (?polder=1 at load: the map step), in the open ground between the Treehouse, the Greenhouse, the Fairground and the Farm (180 from each); it moves when the bigger map lands
+  ...(ALPINE ? { alpine: [735, 220] } : {}), // Alpine Village (?alpine=1 at load: the map step), in the open ground in the middle of the top grid, 174 from Snowville, the Moor, the Rooftops and the Gorge; it moves when the bigger map lands
   ...(GREATWALL ? { greatwall: [1640, 560] } : {}), // The Great Wall (at load: the map step; on for everyone, ?greatwall=0 turns it off), on the east shore beside the Lighthouse (the north-west corner went to Harvest Hollow; test/newworld.test.js now uses the gap at 370,360); it moves when the bigger map lands
   ...(IS_FAMILY ? { family: [1280, 410] } : {}), // the family build's own house (docs/family-private.md), between the Fairground, the Park and the Farm; moved from the east side (1690, 345) because Lake and Fen at Dusk is on the map for everyone at (1640, 360)
   ...(GRANITE ? { granite: [66, 490] } : {}), // the west edge past the River (it moves when the bigger map lands, docs/superpowers/specs/2026-12-10-world-map-expansion-design.md)
@@ -107,6 +110,8 @@ export const STREET_PLACES = freezeAll([
   ...(SILVERLEAF ? [{ id: 'silverleaf', areaId: 'silverleaf', ...at('silverleaf') }] : []),
   // Tulip Polder (the map step): only with ?polder=1 (the row's `flag: 'polder'`); Juniper's balloon is its way in, so no road of its own.
   ...(POLDER ? [{ id: 'polder', areaId: 'polder', ...at('polder') }] : []),
+  // Alpine Village (the map step): only with ?alpine=1 (the row's `flag: 'alpine'`), reached by Snowville's west signpost.
+  ...(ALPINE ? [{ id: 'alpine', areaId: 'alpine', ...at('alpine') }] : []),
 ]);
 
 
@@ -121,6 +126,7 @@ export const STREET_LAND = Object.freeze({
   ...(GREATWALL ? { greatwall: '#d3c3a0' } : {}),
   ...(SILVERLEAF ? { silverleaf: '#d6dcc0' } : {}),
   ...(POLDER ? { polder: '#e8cdd6' } : {}),
+  ...(ALPINE ? { alpine: '#c9dfae' } : {}),
   greenhouse: '#bfe3b5',
   hollow: '#d9a35a',
   lakefen: '#9fc9c4',
@@ -196,6 +202,8 @@ export const GATEWAYS = Object.freeze([
   ...(GRANITE ? [{ id: 'river-granite', from: 'river', to: 'granite', road: [[176, 496], [169, 495], [160, 495], [150, 494]] }] : []),
   // River to Bonebrook Valley (behind ?bonebrook=1: the model and the walkable map keep only the roads whose two places are shown).
   ...(BONEBROOK ? [{ id: 'river-bonebrook', from: 'river', to: 'bonebrook', road: [[326, 553], [345, 568], [358, 580], [374, 592]] }] : []),
+  // Snowville to Alpine Village (behind ?alpine=1: the model and the walkable map keep only the roads whose two places are shown).
+  ...(ALPINE ? [{ id: 'snowville-alpine', from: 'snowville', to: 'alpine', road: [[805, 163], [803, 165], [802, 166], [800, 167]] }] : []),
 ].map((g) => Object.freeze({ ...g, road: pts(g.road) })));
 
 // The Moon's beam: a dotted line from the Park (where its gate is) up through the gap between the Fairground and the
