@@ -66,6 +66,7 @@ export function build(/** @type {import('three').Scene} */ scene, { water = {} }
       groundBounce: L.grass,
       skyDusk: { top: 0x2b3a5c, horizon: 0x8a6a70 },
       strayCap: 0,
+      life: (/** @type {Record<string, unknown>} */ ctx) => ST.b?.life?.({ scene, reducedMotion: !!ctx?.reducedMotion, audio: ctx?.audio, tier: ctx?.tier }) ?? { update() {}, dispose() {} },
     };
   });
 }
