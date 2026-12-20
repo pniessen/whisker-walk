@@ -226,6 +226,9 @@ export const STAGED_AREAS = Object.freeze([
   { id: 'wattle', label: 'wattle stages ', stageCeiling: 65, totalCeiling: 150, stages: [
     ['wattleb', 'b', ['src/world/wattlestageb.js']], // the drawn pieces: out of the landing
   ] },
+  { id: 'kettlequay', label: 'kettlequay stages', stageCeiling: 65, totalCeiling: 150, stages: [
+    ['kettlequayb', 'b', ['src/world/kettlequaystageb.js']], // the drawn pieces: out of the landing
+  ] },
   { id: 'souk', label: 'souk stages   ', stageCeiling: 65, totalCeiling: 150, stages: [
     ['soukb', 'b', ['src/world/soukstageb.js']], // the drawn pieces: out of the landing
   ] },
