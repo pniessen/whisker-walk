@@ -213,7 +213,7 @@ describe('world map: the world as data', () => {
     expect(GATEWAYS.map((g) => [g.id, g.from, g.to])).toEqual([
       ['town-park', 'neighborhood', 'park'], ['park-fair', 'park', 'fair'], ['park-farm', 'park', 'farm'], ['town-docks', 'neighborhood', 'docks'],
       ['docks-seaside', 'docks', 'seaside'], ['town-roofs', 'neighborhood', 'roofs'], ['town-market', 'neighborhood', 'market'],
-      ['seaside-lighthouse', 'seaside', 'lighthouse'], ['town-house', 'neighborhood', 'house'], ['farm-treehouse', 'farm', 'treehouse'], ['farm-lakefen', 'farm', 'lakefen'], ['river-savanna', 'river', 'savanna']]);
+      ['seaside-lighthouse', 'seaside', 'lighthouse'], ['town-house', 'neighborhood', 'house'], ['farm-treehouse', 'farm', 'treehouse'], ['river-savanna', 'river', 'savanna'], ['farm-lakefen', 'farm', 'lakefen']]);
     const m = worldMapModel(everything(), CATALOG);
     const html = renderWorldMapHtml(m);
     const at = (areaId) => m.regions.find((r) => r.areaId === areaId);
@@ -237,7 +237,7 @@ describe('world map: the world as data', () => {
       }
     }
     expect((html.match(/class="wm-road"/g) || []).length).toBe(12); // (the eleven, and the Savanna's road: everything() has ?savanna=1 on)
-    expect((html.match(/class="wm-gate"/g) || []).length).toBe(11);
+    expect((html.match(/class="wm-gate"/g) || []).length).toBe(12);
     // the Park, Fairground, Farm and Seaside are entered from their south side, as their walks are
     for (const id of ['park-fair', 'park-farm', 'docks-seaside', 'seaside-lighthouse']) {
       const g = GATEWAYS.find((x) => x.id === id), to = at(g.to), p3 = g.road[3];
