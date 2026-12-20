@@ -51,7 +51,7 @@ export const CHALETS = freeze((/** @type {[number, number][]} */ ([[-18, 14], [-
 export const FOUNTAIN = freeze({ x: 0, z: 24, r: 1.5 }); // the spring-fed fountain, a 3 m basin in the middle of the village
 export const DAIRY = freeze({ x: -12, z: 20, w: 6, d: 4, y: 0 }); // the little dairy, one cheesemaker beside it (a later slice)
 export const PASTURE = freeze({ minX: -20, maxX: -6, minZ: 24, maxZ: 32, fenceH: 0.9, gate: freeze({ run: 'z', at: -12, w: 2.4 }) }); // the home pasture beside the dairy: a low wooden fence with a gate that never closes on her
-export const HAY_HUTS = freeze((/** @type {[number, number][]} */ ([[-36, 10], [-24, -18], [6, -30], [30, 8]])).map(([x, z]) => freeze({ x, z, s: 4, collidersOnFeet: true }))); // four hay huts scattered on the slope, each a small shelter she can walk beside; colliders on their feet only, never a perch
+export const HAY_HUTS = freeze((/** @type {[number, number][]} */ ([[-38, 10], [-24, -18], [6, -30], [30, 8]])).map(([x, z]) => freeze({ x, z, s: 4, collidersOnFeet: true }))); // four hay huts scattered on the slope, each a small shelter she can walk beside; colliders on their feet only, never a perch
 export const WEST_MEADOW = freeze({ x: -38, z: -4, across: 18, fromVillage: 32 }); // the west far meadow, about 18 m across, 25 to 40 m from the village by a path
 export const MID_MEADOW = freeze({ x: -4, z: -30, across: 18, fromVillage: 52 }); // the mid-north far meadow
 export const EAST_MEADOW = freeze({ x: 36, z: -14, across: 18, fromVillage: 48 }); // the east far meadow
@@ -66,11 +66,11 @@ export const PATHS = freeze([
   group(3, [[0, 38, 0, 28]]), // the village lane: in from the south edge to the village core
   group(3, [[-4, 28, 20, 28]]), // the village crossing: east and west through the core
   group(3, [[-4, 28, -4, 34], [-4, 34, -24, 36], [-24, 36, -38, -4]]), // out of the village, round the pasture's south, up to the west meadow
-  group(3, [[-2, 28, -2, -30]]), // north from the crossing to the mid meadow
+  group(3, [[-3.2, 28, -3.2, 22], [-3.2, 22, 0, 17], [0, 17, -2, -30]]), // north from the crossing to the mid meadow: round the fountain's west side, then between the two middle chalets (a straight line at x -2 ran over the fountain and the west chalet)
   group(3, [[-2, -30, 6, -22], [6, -22, 36, -14]]), // on across the slope to the east meadow
-  group(3, [[10, 28, 11, 13], [11, 13, 36, -14]]), // the east exit to the east meadow
-  group(3, [[36, -14, 40, 14], [40, 14, 16, 34], [16, 34, 10, 28]]), // and back along the east and south to the village: the loop closes
-  group(2, [[22, -18, 24, -30]]), // the short spur up to the viewing hut
+  group(3, [[11, 28, 12, 13], [12, 13, 36, -14]]), // the east exit to the east meadow (a metre east of its first line, which ran under the middle-east chalet)
+  group(3, [[36, -14, 40, 14], [40, 14, 16, 34], [16, 34, 11, 28]]), // and back along the east and south to the village: the loop closes
+  group(2, [[22, -18, 23.6, -29.7]]), // the short spur up to the viewing hut, ending at its door (it used to end inside the station's circle)
 ]);
 
 const clamp01 = (/** @type {number} */ v) => (v < 0 ? 0 : v > 1 ? 1 : v);
