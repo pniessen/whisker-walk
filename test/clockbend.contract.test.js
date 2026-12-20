@@ -1,7 +1,12 @@
 // The Clockbend contract: every pass's guarantees in one file (docs/test-diet.md). A NEW PASS ADDS ROWS HERE, not a new test file.
 // Slice 1 (the place): the numbers, the spawn on a path, nothing planted in the river, and that the whole place can be walked: with the drawn walls, rails and buildings (clockbendSolids) in the way.
 import { describe, it, expect } from 'vitest';
+import * as THREE from 'three';
+import { stubCanvasDocument } from './helpers/canvas.js';
+import { readSource } from './helpers/readsrc.js';
 import * as P from '../src/world/clockbendplan.js';
+import * as L from '../src/world/clockbendlifeplan.js';
+import * as LP from '../src/world/clockbendlife.js';
 
 // built once: rebuilding every tree and rock for each cell of the flood timed out on CI (30 s)
 let cached;
@@ -120,5 +125,80 @@ describe('Clockbend: the plan', () => {
       expect(P.inWater(x, z)).toBe(false);
     }
     for (const p of P.CLOCKBEND_POIS) expect(walkable(p.x, p.z)).toBe(true);
+  });
+});
+
+// Slice 2 (the life): the animals are drawn from the life plan, stroll as a pure function of one clock, notice the cat, ring only existing sounds, and hold still under reduced motion.
+describe('Clockbend: the life (slice 2)', () => {
+  const at = (x, z) => ({ x, z });
+  const mk = async () => {
+    stubCanvasDocument();
+    await (await import('../src/world/clockbendstages.js')).loadClockbendStages();
+    const { build } = await import('../src/world/clockbend.js');
+    return build;
+  };
+  it('draws Tuppence, five ravens, two swans, two ducks and the two passengers, in a handful of meshes, and disposes twice cleanly', async () => {
+    const build = await mk();
+    const s = new THREE.Scene(), area = build(s), before = s.children.length, life = area.life({});
+    expect(s.children.length).toBe(before + 1);
+    expect(life.group.children).toHaveLength(1 + L.RAVENS.length + L.SWANS.length + L.DUCKS.length + L.PASSENGERS.length);
+    let meshes = 0;
+    life.group.traverse((o) => { if (o.isMesh) meshes++; });
+    expect(meshes).toBeLessThan(120);
+    expect(() => { life.update(0.016, 0, at(2, 14)); life.dispose(); life.dispose(); life.update(0.016, 0, undefined); }).not.toThrow();
+    expect(s.children.length).toBe(before);
+  });
+  it('strolls along the plan routes only, the same way for the same clock, inside the bounds and out of the water', () => {
+    const o = { x: 0, z: 0, yaw: 0 }, o2 = { x: 9, z: 9, yaw: 9 };
+    for (const r of [L.TUPPENCE, ...L.RAVENS, ...L.SWANS, ...L.DUCKS]) for (let T = 0; T < 120; T += 1.7) {
+      expect(LP.routePose(r.route, 0.3, T, 2, o)).toEqual(LP.routePose(r.route, 0.3, T, 2, o2));
+      const xs = r.route[0].map((p) => p.x), zs = r.route[0].map((p) => p.z);
+      expect(o.x).toBeGreaterThanOrEqual(Math.min(...xs) - 1e-9);
+      expect(o.x).toBeLessThanOrEqual(Math.max(...xs) + 1e-9);
+      expect(o.z).toBeGreaterThanOrEqual(Math.min(...zs) - 1e-9);
+      expect(o.z).toBeLessThanOrEqual(Math.max(...zs) + 1e-9);
+      expect(inside(o.x, o.z) && !P.inWater(o.x, o.z)).toBe(true);
+    }
+  });
+  it('turns each animal toward the cat inside its radius and not outside it', async () => {
+    const build = await mk();
+    const life = build(new THREE.Scene()).life({});
+    life.update(0.1, 0, at(-40, -35));
+    expect(life.state().animals.every((a) => a.noticed === 0)).toBe(true);
+    life.update(0.1, 0, at(L.TUPPENCE.spot.x, L.TUPPENCE.spot.z + 2));
+    const t = life.state().animals.find((a) => a.name === 'tuppence');
+    expect(t.noticed).toBe(1);
+    expect(Math.abs(t.yaw)).toBeLessThan(1.6); // she faces the cat, who is to her south-east of her spot (+z)
+    life.dispose();
+  });
+  it('holds still under reduced motion and moves with the clock otherwise', async () => {
+    const build = await mk();
+    const run = (reducedMotion) => {
+      const life = build(new THREE.Scene()).life({ reducedMotion });
+      const first = JSON.stringify(life.state().animals);
+      for (let i = 0; i < 100; i++) life.update(0.1, i * 0.1, at(40, 30));
+      const last = JSON.stringify(life.state().animals);
+      life.dispose();
+      return first === last;
+    };
+    expect(run(true)).toBe(true);
+    expect(run(false)).toBe(false);
+  });
+  it('rings only existing sounds at the plan sound spots, while the cat is near, and nothing when she is away', async () => {
+    const src = readSource('src/audiosounds.js');
+    for (const spot of L.SOUND_SPOTS) expect(src, spot.kind).toMatch(new RegExp('\\b' + LP.SOUND_OF[spot.kind][0] + '\\(volume'));
+    const build = await mk();
+    const calls = [];
+    const audioStub = new Proxy({}, { get: (_, k) => () => calls.push(k) });
+    const life = build(new THREE.Scene()).life({ audio: audioStub });
+    for (let i = 0; i < 400; i++) life.update(0.1, i * 0.1, at(40, 30));
+    expect(calls).toEqual([]);
+    for (let i = 0; i < 400; i++) life.update(0.1, i * 0.1, at(2, 14.3));
+    expect(calls.length).toBeGreaterThan(0);
+    life.dispose();
+  });
+  it('keeps the life plain: no clock, no random number, and the plan imports no THREE', () => {
+    for (const f of ['src/world/clockbendlifeplan.js', 'src/world/clockbendlife.js']) expect(readSource(f), f).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(/);
+    expect(readSource('src/world/clockbendlifeplan.js')).not.toMatch(/from 'three'/);
   });
 });

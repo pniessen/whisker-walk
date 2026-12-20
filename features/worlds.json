@@ -44,6 +44,8 @@
 
     {"budget":"staged","flag":"jungle","gate":"tele","id":"jungle","jobs":"src/jobs/places/jungle.js","map":{"node":"jungle","table":"GATE_PLACES"},"modules":["src/world/jungle.js"],"nameKey":"CATALOG.areas.jungle.name","region":"other","storyPlace":false,"storyRecord":null,"walksKey":"jungle"},
 
+    {"budget":"staged","flag":null,"gate":null,"id":"kettlequay","jobs":null,"map":null,"modules":["src/world/kettlequay.js"],"nameKey":null,"region":null,"storyPlace":false,"storyRecord":null,"walksKey":"kettlequay"},
+
     {"budget":"staged","flag":null,"gate":null,"id":"lakefen","jobs":null,"map":null,"modules":["src/world/lakefen.js"],"nameKey":null,"region":null,"storyPlace":true,"storyRecord":"lakefen","walksKey":"lakefen"},
 
     {"budget":"staged","flag":null,"gate":null,"id":"lighthouse","jobs":"src/jobs/places/lighthouse.js","map":{"node":"lighthouse","table":"STREET_PLACES"},"modules":["src/world/lighthouse.js"],"nameKey":"CATALOG.areas.lighthouse.name","region":"shore","storyPlace":true,"storyRecord":"lighthouse","walksKey":"lighthouse"},

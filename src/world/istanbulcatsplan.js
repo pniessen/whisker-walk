@@ -47,10 +47,10 @@ export const QUAY = freeze({ minX: -48, maxX: 48, minZ: 24, maxZ: 36 }); // the 
 export const BOLLARDS = freeze(Array.from({ length: 25 }, (_, i) => freeze({ x: -48 + i * 4, z: 35 }))); // the plain bollard line every 4 m along the railing: the quay is closed to vehicles (the spec's C9)
 export const FISH_CORNER = freeze({ x: 20, z: 34.8 }); // the fish corner (door 3): a first plate near the spawn (the spec's section 4)
 export const CRATES = freeze([ // the crates of the fish corner and the lane's foot: drawn, low, never block a path
-  freeze({ x: 16, z: 36, s: 1 }), freeze({ x: 24, z: 36.4, s: 0.8 }), freeze({ x: -14, z: 30, s: 1.1 }),
+  freeze({ x: 14, z: 35.2, s: 1 }), freeze({ x: 22.5, z: 35.2, s: 0.8 }), freeze({ x: -12, z: 30, s: 1.1 }), // (were beyond the railing, in the water, and one on the lane's spur path)
 ]);
 export const BENCHES = freeze([ // the benches of the promenade: one under which a stray sleeps (life is a later slice)
-  freeze({ x: 8, z: 36.8 }), freeze({ x: -4, z: 36.8 }), freeze({ x: -18, z: 30.5 }),
+  freeze({ x: 6, z: 35.3 }), freeze({ x: -6, z: 35.3 }), freeze({ x: -22, z: 28.6 }), // (were beyond the railing, in the water, and one in the ferry's hull)
 ]);
 
 // ---- the covered spice lane: 8 x 26 m, centre-west, five doors, a cloth-and-arch roof ------------------------------------------------
@@ -82,35 +82,57 @@ export const LAUNDRY_LINES = freeze([ // the laundry lines: instanced cloth, sce
   freeze({ x1: -40, z1: -18, x2: -16, z2: -18 }), freeze({ x1: -8, z1: -28, x2: 16, z2: -28 }), freeze({ x1: 24, z1: -38, x2: 44, z2: -38 }),
 ]);
 export const WATER_TANKS = freeze([ // the plain water tanks on the roofs: drawn, solid
-  freeze({ x: -36, z: -30, r: 1.2 }), freeze({ x: 4, z: -20, r: 1.2 }), freeze({ x: 38, z: -34, r: 1.2 }),
+  freeze({ x: -36, z: -30, r: 1.2 }), freeze({ x: 4, z: -22, r: 1.2 }), freeze({ x: 38, z: -34, r: 1.2 }),
 ]);
 export const CHIMNEYS = freeze([ // a few chimneys on the roofs: drawn, solid
-  freeze({ x: -28, z: -22, r: 0.5 }), freeze({ x: -2, z: -36, r: 0.5 }), freeze({ x: 20, z: -18, r: 0.5 }), freeze({ x: 42, z: -26, r: 0.5 }),
+  freeze({ x: -22, z: -22, r: 0.5 }), freeze({ x: -6, z: -37, r: 0.5 }), freeze({ x: 20, z: -22, r: 0.5 }), freeze({ x: 42, z: -26, r: 0.5 }), // (one stood on the terrace path)
 ]);
 export const FLOWER_POTS = freeze(Array.from({ length: 8 }, (_, i) => freeze({ x: -44 + i * 12, z: -15.5 }))); // the flowerpots along the terrace edges: drawn, low
 
 // ---- the tea garden: 32 x 24 m, east, mid-height; terraced stone walls with a cat on each ---------------------------------------------
 export const GARDEN = freeze({ x: 30, z: 4, w: 32, d: 24, wallH: 1.1 }); // the tea garden, 32 x 24 m (the spec's section 4): the rest space; terraced stone walls with a cat on each (life is a later slice)
 export const GARDEN_WALLS = freeze([ // the terraced stone walls: the cats' beds; drawn, solid, with gaps where the paths meet
-  freeze({ x1: 16, z1: -6, x2: 44, z2: -6, h: 1.1 }), freeze({ x1: 16, z1: 14, x2: 44, z2: 14, h: 1.1 }),
+  freeze({ x1: 16, z1: -6, x2: 41, z2: -6, h: 1.1 }), freeze({ x1: 16, z1: 14, x2: 41, z2: 14, h: 1.1 }), // (they ran to x 44 and shut the garden's east path)
 ]);
 export const GARDEN_TABLES = freeze([ // a few low tables with tulip-shaped glasses: drawn, never on a plate for the cat (the spec's C7)
-  freeze({ x: 22, z: 0 }), freeze({ x: 30, z: 4 }), freeze({ x: 38, z: 8 }),
+  freeze({ x: 22, z: 0 }), freeze({ x: 35, z: 5.5 }), freeze({ x: 38, z: 10 }), // (one stood on the garden's middle path)
 ]);
 export const PLANE_TREES = freeze([ // the plane trees of the tea garden: seeded below, these are their spots
-  freeze({ x: 20, z: -2 }), freeze({ x: 34, z: 2 }), freeze({ x: 42, z: 10 }),
+  freeze({ x: 20, z: -2 }), freeze({ x: 35, z: 1 }), freeze({ x: 39.5, z: 12 }),
 ]);
+
+// ---- slice 1's additions: what the hull, the quay and the lanes needed so that every wall is a wall and every edge a rim -----------------------------
+export const FERRY_FUNNEL = freeze({ x: -38, z: 33, r: 0.9 }); // the ferry's plain funnel at the stern end of the open deck: drawn and solid
+/** The bollards the quay really has: not on the ferry's berth (the hull is there) and not on the fish corner's door. */
+export const bollardSpots = () => BOLLARDS.filter((b) => (b.x < -45 || b.x > -15) && Math.abs(b.x - FISH_CORNER.x) >= 2);
+const block = (/** @type {string} */ id, /** @type {number} */ minX, /** @type {number} */ maxX, /** @type {number} */ minZ, /** @type {number} */ maxZ, /** @type {number} */ h, /** @type {number} */ colour) => freeze({ id, x: (minX + maxX) / 2, z: (minZ + maxZ) / 2, w: maxX - minX, d: maxZ - minZ, h, colour });
+export const BLOCKS = freeze([ // the house blocks round the lanes: plain walls the lane, the steps and the garden's south edge stand against; solid (a ring of circles each)
+  block('lane-west', -20, -14.2, 2, 17, 7, 0xd9b48a), // the lane's west wall (door 5), against the steps
+  block('lane-east', -6, 2, 2, 22, 7.5, 0xc99a7a), // the lane's east wall (door 2)
+  block('row-east', 4, 11, 0, 21, 6.5, 0xd8c29a), // across the alley from the lane
+  block('row-north', 4, 11, -12, -4, 6, 0xcfae8c),
+  block('row-west', -47, -37, 4, 22, 8, 0xc4a784), // west of the steps
+  block('row-northwest', -47, -37, -12, 0, 6, 0xd2b392),
+  block('garden-south-a', 15, 26, 18, 23, 5, 0xd8bf94), // the garden's south edge, either side of its quay entry
+  block('garden-south-b', 35, 46, 18, 23, 5.5, 0xcaa782),
+  block('garden-north', 31.7, 42.3, -13.9, -8.1, 4, 0xd2b392), // fills the pocket between the garden's two ramps, below the terrace (it was a walled-in yard no one could enter)
+]);
+export const LANE_WALL = freeze({ x: -13.9, z1: 22.5, z2: 27 }); // a thin wall at the lane's foot, west side (door 1's), between the lane and the spur path
 
 // ---- the paths: [x1, z1, x2, z2] segments by width (metres) ---------------------------------------------------------------------------
 const group = (/** @type {number} */ w, /** @type {number[][]} */ segs) => freeze({ w, segs: freeze(segs.map((s) => freeze(s))) });
 export const PATHS = freeze([
-  group(3, [[-46, 33, 46, 33]]), // the quay promenade: east to west along the quay, past the fish corner to the gangway
-  group(3, [[-16, 33, -16, 20], [-16, 20, -10, 20]]), // the lane's spur: from the promenade north-west to the lane's foot
+  group(3, [[-14.5, 33, 46, 33]]), // the quay promenade: east to west along the quay, past the fish corner to the gangway (it ended at the stern, through the ferry's hull and funnel)
+  group(3, [[-16, 26, -46, 26]]), // the quay's west walk: round the ferry's berth on its landward side (the hull fills the promenade's line west of the gangway)
+  group(3, [[-17, 27, -17, 20], [-17, 20, -10, 20]]), // the lane's spur: from the quay's west walk north to the lane's foot (it ran from the gangway's mouth, through the hull's corner)
   group(2.4, [[-10, 24, -10, 2]]), // the covered lane: south to north, between the walls of doors 1, 2 and 5
-  group(2.4, [[-10, 20, -34, 20], [-34, 20, -34, 4]]), // the steps' walk: west from the lane's foot, then north up the steps
-  group(2.4, [[-34, 4, -34, -18], [-34, -18, 44, -18]]), // the terraces' path: from the steps' top east along the top to the garden's corner
+  group(2.4, [[-10, 20, -30, 20], [-30, 20, -30, 4]]), // the steps' walk: west from the lane's foot, then north up the steps (x -30, inside their 14 m: it was -34, on their edge)
+  group(2.4, [[-30, 4, -30, -18], [-30, -18, 44, -18]]), // the terraces' path: from the steps' top east along the top to the garden's corner
   group(2.4, [[44, -18, 44, 14]]), // the garden's east path: south from the terrace to the garden's middle
   group(2.4, [[30, 8, 30, -6], [30, -6, 30, -18]]), // the garden's middle path: from door 4's wall north to the terrace path
+  group(3, [[0, -18, 0, -35], [-40, -18, -40, -35]]), // the terraces' two ramps up (the plan had no way from the first band to the second and third)
+  group(3, [[30, 26, 30, 8]]), // the garden's south entry, up from the quay to door 4 (the garden is a rise of 0.6 m, so it needs one)
+  group(3, [[-14, -2, -20, -2]]), // the lane's north exit up onto the steps' landing (closes the loop: lane, landing, steps, spur)
   group(3, [[-24, 33, -14.5, 33]]), // the gangway: from the ferry's deck east to the promenade (3 m wide, as the spec says)
 ]);
 
@@ -193,16 +215,24 @@ function ferryHull() {
   return out.filter((c) => !(c.x > -17.5 && c.x < -15.5 && Math.abs(c.z - 33) < 2)); // the gangway's mouth stays open: the rim never blocks the walk from the promenade onto the deck
 }
 
+/** The thin wall at the lane's foot: small posts every 0.6 m. */
+function laneWall() {
+  /** @type {{ x: number, z: number, r: number }[]} */
+  const out = [];
+  for (let z = LANE_WALL.z1; z <= LANE_WALL.z2 + 0.01; z += 0.6) out.push({ x: LANE_WALL.x, z: Math.round(z * 100) / 100, r: 0.3 });
+  return out;
+}
+
 /** Everything solid, as { x, z, r } circles: the railing (posts every 0.8 m, no gap), the ferry's hull rim, the lane's walls with door gaps, the tanks, the chimneys and the trees. */
 export function istanbulCatsColliders() {
   const rail = [];
   for (let x = RAIL.fromX; x <= RAIL.toX + 0.01; x += 0.8) rail.push({ x: Math.round(x * 100) / 100, z: RAIL.z, r: 0.2 }); // the railing: posts every 0.8 m, continuous, never a gap (the spec: no way into the water)
   const walls = [];
-  for (const [x1, z1, x2, z2] of [[16, -6, 44, -6], [16, 14, 44, 14]]) { // the garden's stone walls: two runs, each with a gap where the middle path crosses (x 30)
+  for (const [x1, z1, x2, z2] of GARDEN_WALLS.map((w) => [w.x1, w.z1, w.x2, w.z2])) { // the garden's stone walls: two runs, each with a gap where the middle path crosses (x 30)
     const len = Math.hypot(x2 - x1, z2 - z1), n = Math.ceil(len / 0.8);
     for (let i = 0; i <= n; i++) {
       const t = i / n, x = x1 + (x2 - x1) * t, z = z1 + (z2 - z1) * t;
-      if (Math.abs(x - 30) < 1.4) continue; // the gap where the garden's middle path meets the wall
+      if (Math.abs(x - 30) < 1.8) continue; // the gap where the garden's middle path meets the wall
       walls.push({ x: Math.round(x * 100) / 100, z: Math.round(z * 100) / 100, r: 0.3 });
     }
   }
@@ -214,6 +244,12 @@ export function istanbulCatsColliders() {
     ...CHIMNEYS.map((c) => ({ x: c.x, z: c.z, r: c.r })), // the chimneys: solid
     ...gardenTrees().map((t) => ({ x: t.x, z: t.z, r: Math.round(0.4 * t.s * 100) / 100 })), // the plane trees' trunks: solid
     ...walls,
+    { x: FERRY_FUNNEL.x, z: FERRY_FUNNEL.z, r: FERRY_FUNNEL.r }, // the ferry's funnel
+    ...bollardSpots().map((b) => ({ x: b.x, z: b.z, r: 0.2 })), // the bollards: hip-high posts, solid
+    ...BLOCKS.flatMap((b) => boxColliders(b.x, b.z, b.w, b.d)), // the house blocks: walls the cat cannot walk through
+    ...laneWall(),
+    ...CRATES.map((c) => ({ x: c.x, z: c.z, r: Math.round(c.s * 0.62 * 100) / 100 })), // the crates: solid
+    ...BENCHES.flatMap((b) => [-0.6, 0, 0.6].map((dx) => ({ x: Math.round((b.x + dx) * 100) / 100, z: b.z, r: 0.35 }))), // the benches: solid, a run of three posts each
   ];
 }
 
