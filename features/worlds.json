@@ -12,7 +12,7 @@
 
     {"budget":"area","flag":null,"gate":null,"id":"docks","jobs":"src/jobs/places/docks.js","map":{"node":"docks","table":"STREET_PLACES"},"modules":["src/world/docks.js","src/people/index.js"],"nameKey":"CATALOG.areas.docks.name","region":"shore","storyPlace":true,"storyRecord":"docks","walksKey":"docks"},
 
-    {"budget":"staged","flag":null,"gate":null,"id":"dunes","jobs":null,"map":null,"modules":["src/world/dunes.js"],"nameKey":null,"region":null,"storyPlace":true,"storyRecord":"dunes","walksKey":"dunes"},
+    {"budget":"staged","flag":"dunes","gate":null,"id":"dunes","jobs":null,"map":null,"modules":["src/world/dunes.js"],"nameKey":"CATALOG.areas.dunes.name","region":"other","storyPlace":true,"storyRecord":"dunes","walksKey":"dunes"},
 
     {"budget":"staged","flag":null,"gate":null,"id":"fair","jobs":"src/jobs/places/fair.js","map":{"node":"fair","table":"STREET_PLACES"},"modules":["src/world/fair.js","src/people/index.js"],"nameKey":"CATALOG.areas.fair.name","region":"suburban","storyPlace":true,"storyRecord":"fair","walksKey":"fair"},
 

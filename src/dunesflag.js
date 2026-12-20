@@ -12,6 +12,18 @@ export function dunesOn() {
     return false;
   }
 }
+// The Dune Oasis picture (its map icon and passport stamp) is shown unless ?dunes=0 is in the address: with no address bar at
+// all (node tests) it is shown, so every region member has a picture. In a browser this is the same as dunesOn().
+export function dunesIconOn() {
+  if (forced !== null) return forced;
+  try {
+    const loc = globalThis.location;
+    if (!loc) return true;
+    return typeof loc.search !== 'string' || new URLSearchParams(loc.search).get('dunes') !== '0';
+  } catch {
+    return false;
+  }
+}
 /** @param {unknown} value */
 export function setDunes(value) {
   forced = value === null || value === undefined ? null : !!value;
