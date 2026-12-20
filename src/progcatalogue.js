@@ -54,7 +54,10 @@ import { GIFT_CATALOG } from './foundwear/gifts.js';
 import { HOLIDAY_CATALOG } from './foundwear/holidaywear.js'; import { MONTHLY_CATALOG } from './monthly.js'; // monthly events (behind ?monthly=1)
 import { IS_FAMILY, FAMILY_AREAS } from './familyflag.js';
 import { dunesOn } from './dunesflag.js';
+import { graniteOn } from './graniteflag.js';
+import { bonebrookOn } from './bonebrookflag.js';
 import { lakefenOn } from './lakefenflag.js';
+import { greatwallOn } from './greatwallflag.js';
 import { RESERVED_PLACE_IDS } from './reservedplaces.js';
 // The family build keeps its own save beside nothing else: another key, so a public save is never read
 // by it and the reverse (private edition; src/familyflag.js).
@@ -471,9 +474,13 @@ export const CATALOG = {
     hollow: { name: 'Harvest Hollow', price: 0, requires: { area: 'farm', walks: 2 }, flag: 'hollow' },
     // Dune Oasis (map step, owner 2026-12-10): a street place at the river's west edge, free, after 2 River walks, entered by the River's west signpost (no gate, no teleport). `flag: 'dunes'` keeps it out of every card, map, signpost and walk until ?dunes=1 (src/edition.js areaShown, src/gateways.js liveEndsFor).
     ...(dunesOn() ? { dunes: { name: 'Dune Oasis', price: 0, requires: { area: 'river', walks: 2 }, flag: 'dunes' } } : {}),
+    // Bonebrook Valley (map step): a free place of the Other region, after 2 River walks, entered by the River's south signpost. `flag: 'bonebrook'` keeps it out of every card, map circle and signpost unless ?bonebrook=1 (src/bonebrookflag.js, src/edition.js areaShown).
+    ...(bonebrookOn() ? { bonebrook: { name: 'Bonebrook Valley', price: 0, requires: { area: 'river', walks: 2 }, flag: 'bonebrook' } } : {}),
     // Lantern Lake and Fen (map step, owner 2026-12-10): a street place on the east land past the Farm, free, after 2 Farm walks, entered by the Farm's east signpost (no gate, no teleport). `flag: 'lakefen'` keeps it out of every card, map, signpost and walk until ?lakefen=1.
     ...(lakefenOn() ? { lakefen: { name: 'Lantern Lake and Fen', price: 0, requires: { area: 'farm', walks: 2 }, flag: 'lakefen' } } : {}),
-    // Andean Terraces (a World Tour stop, Juniper's balloon: src/tour/stops.js): on the map and in the place list only with ?terraces=1 (`flag`, src/edition.js areaShown), free and open from the start (the balloon needs no walks), no teleport pair.
+    // The Great Wall (map step, owner 2026-12-10; a World Tour stop, Juniper's balloon: src/tour/stops.js): free and open from the start (the balloon needs no walks), no road, no teleport pair. `flag: 'greatwall'` on for everyone since 2026-12-19; ?greatwall=0 turns it off (src/greatwallflag.js).
+    ...(greatwallOn() ? { greatwall: { name: 'The Great Wall', price: 0, flag: 'greatwall' } } : {}),
+    // Andean Terraces (a World Tour stop, Juniper's balloon: src/tour/stops.js; behind the terraces flag, src/terracesflag.js): on the map and in the place list, free and open from the start (the balloon needs no walks), no teleport pair.
     terraces: { name: 'Andean Terraces', price: 0, flag: 'terraces' },
     // v18 Task 2.6 — the fourth walk area. The catalog is the ONLY place an
     // area has to be registered for the home-base picker: homebase.js renders
@@ -489,8 +496,10 @@ export const CATALOG = {
     moor: { name: 'The Moor', price: 0, requires: { area: 'woods', walks: 2 }, edition: 'canon' },
     pines: { name: 'The Pines and Swamp', price: 0, requires: { area: 'river', walks: 2 }, edition: 'canon' },
     gorge: { name: 'The Gorge', price: 0, requires: { area: 'moor', walks: 2 }, edition: 'canon' },
-    // Skyreach (map step, behind ?skyreach=1): two cloud islands in the sky, up a beam of cloud from the Treehouse village; free, after 2 Treehouse walks. `flag: 'skyreach'` keeps it out of every card, map and signpost without the switch (src/edition.js areaShown).
+    // Skyreach (map step): two cloud islands in the sky, up a beam of cloud from the Treehouse village; free, after 2 Treehouse walks. `flag: 'skyreach'` follows the switch (src/edition.js areaShown).
     skyreach: { name: 'Skyreach', price: 0, requires: { area: 'treehouse', walks: 2 }, flag: 'skyreach' },
+    // Granite Valley: a street place on the west edge past the River, free after 2 River walks; `flag: 'granite'` follows the switch (src/edition.js areaShown, src/graniteflag.js).
+    ...(graniteOn() ? { granite: { name: 'Granite Valley', price: 0, requires: { area: 'river', walks: 2 }, flag: 'granite' } } : {}), // (the row exists only with ?granite=0 off, so every table built from CATALOG is byte-for-byte as before when it is off)
     ...FAMILY_AREAS, // the private family build's own house (familyflag.js); empty in every other build
   },
 };

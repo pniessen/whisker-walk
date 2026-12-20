@@ -29,9 +29,9 @@ export const STORY_HOOKS = Object.freeze({
   savanna: 'a little lion cub is hiding in the tall grass', // (a dev-switch world: no catalog row, so nothing points here yet; the line is for when the map step lands)
   dunes: 'a traveller’s water jar has cracked', // (a dev-switch world: no catalog row, so nothing points here yet; Sahar and the Cracked Jar, ?dunes=1)
   granite: 'a bear tugs a squeaking locker',
-  terraces: 'a baby llama is lost in the mist above the stairs', // (a dev-switch world: no catalog row, so nothing points here yet; Quilla and the hiding cloud, ?terraces=1)
+  terraces: 'a baby llama is lost in the mist above the stairs', // (Quilla and the hiding cloud; src/terracesflag.js)
   hollow: 'a hedgehog stands by an empty cart', // (a dev-switch world: no catalog row, so nothing points here yet; Burdock’s Long Sleep, ?hollow=1)
-  greatwall: 'three beacons on a misty wall have gone cold', // (a dev-switch world: no catalog row, so nothing points here yet; Momo and the Cold Beacons, ?greatwall=1)
+  greatwall: 'three beacons on a misty wall have gone cold', // (no catalog row, so nothing points here yet; Momo and the Cold Beacons; on for everyone since 2026-12-19, src/greatwallflag.js; ?greatwall=0 turns it off)
 });
 
 export const NEXT_TIME = 'Next time';

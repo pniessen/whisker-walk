@@ -635,9 +635,13 @@ const YARN_SPOTS = {
     { x: -7, z: 15, where: 'in the fallen leaves' },
     { x: 14, z: -14, where: 'by the pumpkin patch' },
   ],
-  skyreach: [ // (the home island; behind ?skyreach=1)
+  skyreach: [ // (the home island)
     { x: -6, z: 8, where: 'on the soft grass' },
     { x: 6, z: -8, where: 'by the cloud rim' },
+  ],
+  bonebrook: [
+    { x: 6, z: 20, where: 'by the lakeside trail' },
+    { x: -8, z: -8, where: 'by the dig path' },
   ],
   terraces: [
     { x: 8, z: 20, where: 'by the pool' },

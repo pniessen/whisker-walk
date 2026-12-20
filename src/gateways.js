@@ -51,6 +51,8 @@
 import { treehouseOn } from './treehouseflag.js';
 import { hollowOn } from './hollowflag.js';
 import { dunesOn } from './dunesflag.js';
+import { graniteOn } from './graniteflag.js';
+import { bonebrookOn } from './bonebrookflag.js';
 import { lakefenOn } from './lakefenflag.js';
 
 export const GATE_REACH = 1.6; // m, cat centre to gate centre
@@ -159,6 +161,17 @@ export const GATEWAY_ENDS = Object.freeze({
   hollow: Object.freeze([
     end({ id: 'hollow-river', gateway: 'river-hollow', x: 0, z: 29.5, faces: 'south', to: 'river', twin: 'river-hollow', look: 'signpost' }),
   ]),
+  // Granite Valley's two ends exist only with ?granite=1 (src/graniteflag.js): without it the table is as it was.
+  ...(graniteOn() ? {
+    // The River's west edge, on the open ground south of the pools (bounds x -50): a signpost with its painted name board to Granite Valley.
+    river: Object.freeze([
+      end({ id: 'river-granite', gateway: 'river-granite', x: -48, z: 42, faces: 'west', to: 'granite', twin: 'granite-river', look: 'signpost', sign: true }),
+    ]),
+    // On the overlook's west edge (bounds x -55, the terrace is 3 m up); she lands 3.6 m in at (-49.8, 29), facing east, the valley ahead (the spawn is (-47, 29)).
+    granite: Object.freeze([
+      end({ id: 'granite-river', gateway: 'river-granite', x: -53.4, z: 29, faces: 'west', to: 'river', twin: 'river-granite', look: 'signpost' }),
+    ]),
+  } : {}),
   lighthouse: Object.freeze([
     // On the cove's south edge (bounds z 44), facing south; she lands 3.65 m in at (14, 37.4), facing north,
     // the tower ahead of her as at the spawn (14, 36).
@@ -185,13 +198,19 @@ export const GATEWAY_ENDS = Object.freeze({
   ]),
   // Dune Oasis (the map step; only with ?dunes=1 in the address, as its catalog row and map place are): the River's west edge (open ground 7 m from anything), a signpost with
   // its painted name board to the dunes, and the dunes' own way back. liveEndsFor also hides them while the switch is off.
+  // Bonebrook Valley (only with ?bonebrook=1) shares the River's key: its signpost is on the River's south edge, on the open ground east of the long path.
+  ...(dunesOn() || bonebrookOn() ? { river: [
+    ...(dunesOn() ? [end({ id: 'river-dunes', gateway: 'river-dunes', x: -47, z: 18, faces: 'west', to: 'dunes', twin: 'dunes-river', look: 'signpost', sign: true })] : []),
+    ...(bonebrookOn() ? [end({ id: 'river-bonebrook', gateway: 'river-bonebrook', x: 30, z: 48, faces: 'south', to: 'bonebrook', twin: 'bonebrook-river', look: 'signpost', sign: true })] : []),
+  ] } : {}),
   // Lantern Lake and Fen (the map step; only with ?lakefen=1): the lake's own way back, on its south edge by the camp trail (the Farm's end is in its list above).
   ...(lakefenOn() ? { lakefen: [end({ id: 'lakefen-farm', gateway: 'farm-lakefen', x: 8, z: 34.5, faces: 'south', to: 'farm', twin: 'farm-lakefen', look: 'signpost' })] } : {}),
   ...(dunesOn() ? {
-    river: [end({ id: 'river-dunes', gateway: 'river-dunes', x: -47, z: 18, faces: 'west', to: 'dunes', twin: 'dunes-river', look: 'signpost', sign: true })],
     // On the dunes' south edge (bounds z 42), facing south; she lands 3.6 m in, facing north, as the spawn (0, 35) does.
     dunes: [end({ id: 'dunes-river', gateway: 'river-dunes', x: 0, z: 38.5, faces: 'south', to: 'river', twin: 'river-dunes', look: 'signpost' })],
   } : {}),
+  // Bonebrook Valley's own end, on the lakeside trail's south edge (bounds z 32): she lands 3.6 m in at (0, 25.9), facing north up the trail, the spawn's view.
+  ...(bonebrookOn() ? { bonebrook: [end({ id: 'bonebrook-river', gateway: 'river-bonebrook', x: 0, z: 29.5, faces: 'south', to: 'river', twin: 'river-bonebrook', look: 'signpost' })] } : {}),
 });
 
 export function endsFor(/** @type {unknown} */ areaId, table = /** @type {Readonly<Record<string, readonly ReturnType<typeof gatewayEnd>[]>>} */ (GATEWAY_ENDS)) {
@@ -208,8 +227,8 @@ export function endById(/** @type {string} */ id, table = /** @type {Readonly<Re
 /** @typedef {{ areas?: object | null } | null | undefined} GateCatalog */
 export function liveEndsFor(/** @type {unknown} */ areaId, /** @type {GateCatalog} */ catalog, table = /** @type {Readonly<Record<string, readonly ReturnType<typeof gatewayEnd>[]>>} */ (GATEWAY_ENDS)) {
   const areas = /** @type {Record<string, { flag?: string }>} */ (catalog && catalog.areas);
-  // a place behind its own switch (the Treehouse village, `flag: 'treehouse'`; Harvest Hollow, `flag: 'hollow'`) has no live end until the switch is on, and nor has the end inside it (Dune Oasis's ends are spread in only while ?dunes=1 is, below)
-  return endsFor(areaId, table).filter((e) => own(areas, e.to) && !(areas[e.to].flag === 'treehouse' && !treehouseOn()) && (hollowOn() || (areas[e.to].flag !== 'hollow' && areaId !== 'hollow')));
+  // a place behind its own switch (the Treehouse village, `flag: 'treehouse'`; Harvest Hollow, `flag: 'hollow'`; Bonebrook Valley, `flag: 'bonebrook'`) has no live end until the switch is on, and nor has the end inside it
+  return endsFor(areaId, table).filter((e) => own(areas, e.to) && !(areas[e.to].flag === 'treehouse' && !treehouseOn()) && (hollowOn() || (areas[e.to].flag !== 'hollow' && areaId !== 'hollow')) && (bonebrookOn() || (areas[e.to].flag !== 'bonebrook' && areaId !== 'bonebrook')));
 }
 
 export function gatewayNear(/** @type {string} */ areaId, /** @type {number} */ x, /** @type {number} */ z, /** @type {GateCatalog} */ catalog, { reach = GATE_REACH, table = GATEWAY_ENDS } = /** @type {{ reach?: number, table?: typeof GATEWAY_ENDS }} */ ({})) {

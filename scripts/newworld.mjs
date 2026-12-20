@@ -20,6 +20,39 @@ export function insertInside(src, open, close, text, file) {
   if (end < 0) throw new Error(`${file}: cannot find the end (${JSON.stringify(close)}) of \`${open}\``);
   return src.slice(0, end) + text + src.slice(end);
 }
+const ENTRY = /^  (?:\{ id: '([a-z]+)'|([a-z]+):)/; // a table's own row: `  key: ...` or `  { id: 'key', ...` (two spaces in)
+/**
+ * Like insertInside, but puts `text` (which starts with `\n`) in id order: before the row whose id comes next after `id` (with the comment lines just above it),
+ * or after the row whose id comes just before it. Two worlds built at the same time then edit different spots of each table, so their pull requests merge
+ * without a conflict (appending put every new world at the same last line). The table itself need not be sorted.
+ */
+export function insertById(src, open, close, text, id, file) {
+  const at = src.indexOf(open);
+  if (at < 0) throw new Error(`${file}: cannot find \`${open}\``);
+  const end = src.indexOf(close, at);
+  if (end < 0) throw new Error(`${file}: cannot find the end (${JSON.stringify(close)}) of \`${open}\``);
+  if (!text.startsWith('\n')) throw new Error(`${file}: the inserted text must start with a new line`);
+  /** @type {{ key: string, start: number }[]} */ const rows = [];
+  let pos = src.indexOf('\n', at) + 1;
+  let comments = -1;
+  while (pos > 0 && pos <= end) {
+    const nl = src.indexOf('\n', pos);
+    const lineEnd = nl < 0 || nl > end ? end : nl;
+    const line = src.slice(pos, lineEnd);
+    if (line.startsWith('  //')) { if (comments < 0) comments = pos; } else {
+      const m = ENTRY.exec(line);
+      if (m) rows.push({ key: m[1] ?? m[2], start: comments < 0 ? pos : comments });
+      comments = -1;
+    }
+    pos = lineEnd + 1;
+  }
+  const byKey = [...rows].sort((a, b) => (a.key < b.key ? -1 : 1));
+  const next = byKey.find((r) => r.key > id);
+  const prev = byKey.filter((r) => r.key < id).pop();
+  const after = prev && rows[rows.indexOf(prev) + 1];
+  const where = next ? next.start : after ? after.start : end + 1; // a line start; the text goes before the new line that ends the line above it
+  return src.slice(0, where - 1) + text + src.slice(where - 1);
+}
 const cap = (id) => id[0].toUpperCase() + id.slice(1);
 
 /** The place ids the save already keeps (src/reservedplaces.js), read from its text so --root works. */
@@ -55,29 +88,31 @@ export function generate({ id, name, desc = `${name} (a new world, behind a dev 
   const reserved = reservedIds(read).includes(id); // a reserved id is in the save already: its walk count is kept
   const edits = {};
   let s = read('src/world/areas.js');
-  s = insertInside(s, 'const loaders = {', '\n};', `\n  // ${name} (?${id}=1 only: no catalog row, no gate${reserved ? '' : ', no walks key'}; src/world/${id}stages.js).\n  ${id}: () => Promise.all([import('./${id}.js'), import('./${id}stages.js').then((s) => s.load${cap(id)}Stages())]).then(([w]) => own('${id}', w)),`, 'src/world/areas.js');
-  s = insertInside(s, 'const entryModules = {', '\n};', `\n  ${id}: Object.freeze(['src/world/${id}.js']), // stage A; the one stage is in STAGED_AREAS (scripts/buildjson.mjs), loaded with it by the loader above`, 'src/world/areas.js');
+  s = insertById(s, 'const loaders = {', '\n};', `\n  // ${name} (?${id}=1 only: no catalog row, no gate${reserved ? '' : ', no walks key'}; src/world/${id}stages.js).\n  ${id}: () => Promise.all([import('./${id}.js'), import('./${id}stages.js').then((s) => s.load${cap(id)}Stages())]).then(([w]) => own('${id}', w)),`, id, 'src/world/areas.js');
+  s = insertById(s, 'const entryModules = {', '\n};', `\n  ${id}: Object.freeze(['src/world/${id}.js']), // stage A; the one stage is in STAGED_AREAS (scripts/buildjson.mjs), loaded with it by the loader above`, id, 'src/world/areas.js');
   edits['src/world/areas.js'] = s;
-  edits['src/devworlds.js'] = insertInside(read('src/devworlds.js'), 'const SWITCHES = {', '\n};', `\n  ${id}: (/** @type {URLSearchParams} */ q) => q.get('${id}') === '1',`, 'src/devworlds.js');
-  edits['scripts/buildjson.mjs'] = insertInside(read('scripts/buildjson.mjs'), 'export const STAGED_AREAS = Object.freeze([', '\n]);',
-    `\n  { id: '${id}', label: '${`${id} stages`.padEnd(14)}', stageCeiling: 65, totalCeiling: 150, stages: [\n    ['${id}b', 'b', ['src/world/${id}stageb.js']], // the drawn pieces: out of the landing\n  ] },`, 'scripts/buildjson.mjs');
+  edits['src/devworlds.js'] = insertById(read('src/devworlds.js'), 'const SWITCHES = {', '\n};', `\n  ${id}: (/** @type {URLSearchParams} */ q) => q.get('${id}') === '1',`, id, 'src/devworlds.js');
+  edits['scripts/buildjson.mjs'] = insertById(read('scripts/buildjson.mjs'), 'export const STAGED_AREAS = Object.freeze([', '\n]);',
+    `\n  { id: '${id}', label: '${`${id} stages`.padEnd(14)}', stageCeiling: 65, totalCeiling: 150, stages: [\n    ['${id}b', 'b', ['src/world/${id}stageb.js']], // the drawn pieces: out of the landing\n  ] },`, id, 'scripts/buildjson.mjs');
   const worlds = [...rows, { budget: 'staged', flag: null, gate: null, id, jobs: null, map: null, modules: [`src/world/${id}.js`], nameKey: null, region: null, storyPlace: false, storyRecord: null, walksKey: reserved ? id : null }]
     .sort((a, b) => (a.id < b.id ? -1 : 1));
   edits['features/worlds.json'] = manifestText(worlds);
   const ed = read('features/editions.json');
-  const anchor = ed.indexOf('    {"id":"den-upstairs"');
-  if (anchor < 0) throw new Error('features/editions.json: cannot find the den-upstairs line to insert before');
+  // in id order among the world lines (as insertById does), so two new worlds' lines land apart; with no world line yet, before den-upstairs
+  const worldLines = [...ed.matchAll(/^    \{"id":"world-([a-z]+)",.*\n/gm)].map((m) => ({ key: m[1], start: /** @type {number} */ (m.index), end: /** @type {number} */ (m.index) + m[0].length }));
+  const nextLine = worldLines.filter((w) => w.key > id).sort((a, b) => (a.key < b.key ? -1 : 1))[0];
+  const prevLine = worldLines.filter((w) => w.key < id).sort((a, b) => (a.key < b.key ? -1 : 1)).pop();
+  const den = ed.indexOf('    {"id":"den-upstairs"');
+  if (den < 0) throw new Error('features/editions.json: cannot find the den-upstairs line to insert before');
+  const anchor = nextLine ? nextLine.start : prevLine && ed.startsWith('    {"id":', prevLine.end) ? prevLine.end : den;
   const line = `    {"id":"world-${id}","kind":"feature","desc":"${desc}","switches":["?${id}"],"default":"off; ?${id}=1 starts a solo walk there (a dev switch, not in the menu)","status":{"web":"flag","ios":"flag","android":"flag","board":"flag","family":"flag","swift":"missing"},"note":"swift: not built"},\n`;
   edits['features/editions.json'] = ed.slice(0, anchor) + line + ed.slice(anchor);
-  edits['src/coop/table.js'] = insertInside(read('src/coop/table.js'), 'export const COOP_READY', '\n};', `\n  ${id}: false, // a dev-switch world (?${id}=1, src/devworlds.js): a solo place`, 'src/coop/table.js');
-  edits['src/world/holidayspots.js'] = insertInside(read('src/world/holidayspots.js'), 'export const WINTER_STRINGS = Object.freeze({', '\n});',
-    `\n  // a dev-switch world (src/world/${id}.js): a string of lights across the arrival lane (move it when the place is drawn)\n  ${id}: Object.freeze([\n    { points: [[-2.2, 2.6, 22], [2.2, 2.6, 22]], sag: 0.2 },\n  ]),`, 'src/world/holidayspots.js');
+  edits['src/coop/table.js'] = insertById(read('src/coop/table.js'), 'export const COOP_READY', '\n};', `\n  ${id}: false, // a dev-switch world (?${id}=1, src/devworlds.js): a solo place`, id, 'src/coop/table.js');
+  edits['src/world/holidayspots.js'] = insertById(read('src/world/holidayspots.js'), 'export const WINTER_STRINGS = Object.freeze({', '\n});',
+    `\n  // a dev-switch world (src/world/${id}.js): a string of lights across the arrival lane (move it when the place is drawn)\n  ${id}: Object.freeze([\n    { points: [[-2.2, 2.6, 22], [2.2, 2.6, 22]], sag: 0.2 },\n  ]),`, id, 'src/world/holidayspots.js');
   const gaps = ['catalog', 'walks', 'region', 'map', 'layout', 'land', 'icon', 'jobplaces', 'jobloader', 'picture', 'thumb'].filter((k) => !(reserved && k === 'walks')).map((k) => `${k}: DEVSWITCH('${id}')`);
   const t = read('test/worldmanifest.test.js');
-  const gapAt = t.indexOf('const KNOWN_GAPS = {\n');
-  if (gapAt < 0) throw new Error('test/worldmanifest.test.js: cannot find KNOWN_GAPS');
-  const after = gapAt + 'const KNOWN_GAPS = {\n'.length;
-  edits['test/worldmanifest.test.js'] = `${t.slice(0, after)}  ${id}: { // (scripts/newworld.mjs writes this entry)\n    ${gaps.slice(0, 6).join(', ')},\n    ${gaps.slice(6).join(', ')},\n  },\n${t.slice(after)}`;
+  edits['test/worldmanifest.test.js'] = insertById(t, 'const KNOWN_GAPS = {\n', '\n};', `\n  ${id}: { // (scripts/newworld.mjs writes this entry)\n    ${gaps.slice(0, 6).join(', ')},\n    ${gaps.slice(6).join(', ')},\n  },`, id, 'test/worldmanifest.test.js');
   return { edits, creates };
 }
 

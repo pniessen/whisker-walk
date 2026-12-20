@@ -136,7 +136,7 @@ Linux in CI, so float fixtures should compare with a tolerance.
   (`src/jobs/places/`), the Farm, Market, Lighthouse and Greenhouse's own jobs, and the story places' errand of the day. The registry is
   `src/jobs/jobset.js`. Story first: no job while a place's chapter waits. The errands (`src/errands/`) are separate and never held back.
 - A world sits out the props a job borrows only while that job runs (`areaLife.jobQuiet`, `src/jobs/quiet.js`).
-- A room has jobs only when every member's `JOBS_KEY` matches; bump it whenever a recipe or a rule changes (`test/jobskey.test.js`).
+- A room has jobs only when every member's `JOBS_KEY` matches. It is worked out from one pin per place (`src/jobs/pins/`): re-pin a place whose recipes changed with `JOBPINS_WRITE=1 npx vitest run test/jobskey.test.js`; bump `JOBS_RULES` (`src/jobs/jobflag.js`) only when a shared rule changes.
 - Saved: `state.jobs` (counts, postcards, each place's last job). Errands save nothing.
 - Open: about five blind-test steps still fail (`docs/jobs-blindtest.md`, last section), and the children's playtest of the whole set
   (`docs/PLAYTEST-SCRIPT.md`) has not been done.
