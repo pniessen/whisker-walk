@@ -15,7 +15,7 @@ import { LAND } from '../territories.js';
 import { STREET_LAND, TOWN_LAND, GATE_LAND, ISLAND_HIT_R, MOON_BEAM } from '../worldmap.js';
 import { FLAG_LAND, SKY_BEAM } from '../flagplaces.js';
 import { escapeHtml } from '../escapehtml.js';
-import { dunesOn } from '../dunesflag.js';
+import { dunesIconOn } from '../dunesflag.js';
 import { graniteOn } from '../graniteflag.js';
 import { bonebrookOn } from '../bonebrookflag.js';
 import { greatwallOn } from '../greatwallflag.js';
@@ -91,12 +91,13 @@ export const STREET_ICON = {
   ...(bonebrookOn() ? { bonebrook: '🦴' } : {}),
   crystal: '💎',
   docks: '⚓',
-  ...(dunesOn() ? { dunes: '🐪' } : {}),
+  ...(dunesIconOn() ? { dunes: '🐪' } : {}),
   fair: '🎡',
   farm: '🚜',
   ...(graniteOn() ? { granite: '🏔️' } : {}),
   ...(greatwallOn() ? { greatwall: '🏯' } : {}), ...(silverleafOn() ? { silverleaf: '🏛️' } : {}),
   greenhouse: '🌿',
+  hollow: '🍂',
   house: '🕰️',
   jungle: '🌴',
   lakefen: '🏮',

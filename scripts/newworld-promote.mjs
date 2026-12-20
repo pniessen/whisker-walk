@@ -117,7 +117,7 @@ export const nextSteps = (/** @type {string} */ id, /** @type {string} */ gate) 
 
 /** The throwaway world the golden file and the tests promote: made by the first command, its id reserved in memory only. Never written to the repo. */
 export const FIXTURE = Object.freeze({ id: 'testmeadow', name: 'Test Meadow', desc: 'Test Meadow (a fixture world)' });
-export const FIXTURE_OPTS = Object.freeze({ id: 'testmeadow', region: 'suburban', map: '100,90', gate: 'tele:farm:2', icon: '🌼', land: '#cfe3a0' });
+export const FIXTURE_OPTS = Object.freeze({ id: 'testmeadow', region: 'suburban', map: '370,360', gate: 'tele:farm:2', icon: '🌼', land: '#cfe3a0' });
 /** @param {(path: string) => string} read @param {(path: string) => boolean} exists */
 export function fixtureTree(read, exists) {
   const reserved = read('src/reservedplaces.js').replace(/(RESERVED_PLACE_IDS = Object\.freeze\(\[[^\]]*)(\]\))/, `$1, '${FIXTURE.id}'$2`);

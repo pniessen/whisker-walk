@@ -96,7 +96,7 @@ export const PLACE_STORIES = {
     wear: [{ id: 'haresscarf', name: 'Hare’s Scarf', slot: 'neck', bit: 0 }],
     journal: { emoji: '🐇', title: 'Pocket and the Snow', book: { where: 'Snowville', days: 5, keep: 'Hare’s Scarf', keepEmoji: '🧣', colour: '#5b86b0' }, line: (rec) => (rec.done ? 'Pocket and the little fox found you. She gave you her scarf.' : rec.step ? `A shy hare keeps hiding. Days of the game done: ${rec.step}.` : null) },
   },
-  // Zuri and the Golden Dust (Sunset Savanna): only with ?savanna=1 (hook.js storyRow; src/savannaflag.js). Walk-scoped: nothing of it is saved, so it has no journal page and no keepsake.
+  // Zuri and the Golden Dust (Sunset Savanna): on for everyone, ?savanna=0 turns it off (hook.js storyRow; src/savannaflag.js). Walk-scoped: nothing of it is saved, so it has no journal page and no keepsake.
   savanna: {
     module: 'src/placestory/savanna/index.js',
     load: () => import('./savanna/index.js'),
