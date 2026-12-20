@@ -28,7 +28,7 @@ Never add an alternative to a shared regex or list; `.gitignore` already keeps e
   into a new worktree, moves its world's lines into the world's own files, commits, merges `origin/main` (now without a conflict in those lists) and rewrites
   `docs/editions.md`. It pushes nothing: run the gates there, then push it to the pull request's branch (the command it prints). It moves only what the generator
   writes; a branch that changes another world's lines (a map step, a promotion) can still conflict in that world's own card, which is then resolved by hand.
-  `--id <id> [--root DIR]` does the same move in place (it moved the 28 dev-switch worlds already on main, and every manifest row). `--onto REF` merges another ref than `origin/main`.
+  `--id <id> [--root DIR]` does the same move in place (it moved the 30 dev-switch worlds already on main, and every manifest row). `--onto REF` merges another ref than `origin/main`.
 
 The manifest is only a checklist the test can read:
 
@@ -61,7 +61,7 @@ not part of this command (see `--promote` below). The generator was made from th
 - `--region`: an id in `src/regions.js`. `--map`: its spot on the world map (1840 x 920, at least 168 from every other place).
 - `--gate`: `tele:<host>:<walks>` (a gate place, free, drawn once walked, like the Reef) or `road:<host>:<walks>:<price>` (a street place, like the Farm).
 - It writes the catalog row (the name is the plan's `<ID>_NAME`), the region, map place, land colour, icon, the card's row, editions line and gaps, and the test lists that name places. `?<id>=1` keeps working.
-  (The map tables are shared by nature: two promotions in one week still put their lines in id order, `insertById`.)
+  (The map tables are shared by nature: the land colour, the icon and the `WANT_*_PLACES` line go one per line, in id order, `insertById`, so two promotions edit different spots.)
 - **It writes no save code and needs no new format number**, so the id must already be reserved in `src/reservedplaces.js` (save formats 13, 14 and 17, "Reserved ids" below). Its story goes in `placeStories`, never a new per-world key. An id not on that list is a save-format step of its own.
 - **Still by hand** (it prints them): the road or teleport ends, the card picture and thumb, jobs, a story row, yarn spots and finds. The full suite walks every catalog place, so it names what is missing, and some tests pin the places on the map by count or by words (homebase.map, dressingroom, placecard, traversalwiring, the series-words fixtures, the world's own contract test); do those in the same pull request, and read `test/editions.test.js` and the owner's rules before merging.
 

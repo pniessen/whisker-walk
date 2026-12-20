@@ -157,8 +157,8 @@ describe('scripts/newworld.mjs --promote: the golden fixture world', () => {
     const p = 'src/worldmap.js';
     expect(t.read(p)).not.toContain('pretend');
     const d = addedLines(t.read(p), made.edits[p]);
-    expect(d.lost, `${p}: lines changed`).toBe(golden.inplace[p]);
-    expect(d.out.join('\n'), p).toContain(`${FIXTURE.id}: [100, 90],`);
+    expect(d.lost, `${p}: lines removed`).toBe(0); // (every table it touches there is one row per line: rows are only added)
+    expect(d.out, p).toEqual(golden.added[p]);
   });
   it('never touches the save', () => {
     for (const p of Object.keys(out.edits)) expect(p).not.toMatch(/progsanitize|progfields|saveformat|save-keys|placestory\/save|jobsave|reservedplaces|supabase/);
