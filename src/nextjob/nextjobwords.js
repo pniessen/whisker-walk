@@ -30,7 +30,9 @@ export const STORY_HOOKS = Object.freeze({
   dunes: "a traveller’s water jar has cracked", // (Sahar and the Cracked Jar story; src/dunesflag.js)
   granite: 'a bear tugs a squeaking locker',
   terraces: 'a baby llama is lost in the mist above the stairs', // (Quilla and the hiding cloud; src/terracesflag.js)
+  canyon: 'the lamp on a canyon wall has gone out', // (a dev-switch world: no catalog row, so nothing points here yet; The Canyon Lamp, ?canyon=1)
   hollow: 'a hedgehog stands by an empty cart', // (Burdock’s Long Sleep; on for everyone, ?hollow=0 turns it off)
+  bonebrook: 'a mole squints at a map of old bones', // (a dev-switch world: no catalog row, so nothing points here yet; Dottie Finds Her Herd, ?bonebrook=1)
   greatwall: 'three beacons on a misty wall have gone cold', // (no catalog row, so nothing points here yet; Momo and the Cold Beacons; on for everyone since 2026-12-19, src/greatwallflag.js; ?greatwall=0 turns it off)
 });
 
