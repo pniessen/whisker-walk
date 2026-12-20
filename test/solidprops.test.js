@@ -21,7 +21,7 @@ const TALL = 0.3; // lower than this is litter, a plank or a paw-high drift: wal
 const WIDE = 0.4; // narrower than this both ways is a stem or a post
 const MIDDLE = 0.65; // the part of the piece's footprint (about its centre) the cat must not stand in
 // Drawn soft on purpose, so walking a little way into it is fine. By mesh name, with the reason; never for a thing that looks hard.
-const SOFT = /^skyreach:rim$|^granite:mist$|^fjord:(falls|mist)$/; // the cloud rim round each island: the puffs are the edge's colliders, drawn fluffier than they are solid; Granite Valley's mist: a few see-through plates at the falls' foot; Fjord Harbour's falls and spray: sheets of water she walks behind on purpose (Curtain Fall) and the plates at their foot
+const SOFT = /^skyreach:rim$|^granite:mist$|^wattle:soft$|^fjord:(falls|mist)$/; // Wattle Creek's soft bucket: the north edge's tall dry grass, the tussocks and the dry shrubs (thin spikes and brittle scrub she walks through; the plan gives them no collider); the cloud rim round each island: the puffs are the edge's colliders, drawn fluffier than they are solid; Granite Valley's mist: a few see-through plates at the falls' foot; Fjord Harbour's falls and spray: sheets of water she walks behind on purpose (Curtain Fall) and the plates at their foot
 // The far horizon ring (builder.horizonBand, named 'horizonBand'): it starts past the world's bounds (lakefen: radius 46, bounds ±38), so the open lawn inside it is not a prop.
 const BACKDROP = 'horizonBand';
 
