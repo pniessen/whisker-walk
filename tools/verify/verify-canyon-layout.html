@@ -1,0 +1,75 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Rock Canyon slice 1: pictures from the cat's eye</title>
+<style>html,body{margin:0;overflow:hidden;background:#000}</style>
+<!-- Rock Canyon slice 1 (the layout): the built place drawn with the game's renderer settings, sun, sky, cat and follow camera (src/player.js), one frame per picture; 'plan' is a high view straight down.
+     Driven by tools/verify/canyon-layout-shot.mjs: window.__shot(name), window.__stats(). Not the whole walk: no post effects, HUD or sound. -->
+<script type="module">
+  import * as THREE from 'three';
+  import { setUpRenderer } from '/src/boot/rendersetup.js';
+  import { createSun, createFill } from '/src/render/rig.js';
+  import { createPlayer } from '/src/player.js';
+  import { buildCat } from '/src/cat/model.js';
+  import { loadCanyonStages } from '/src/world/canyonstages.js';
+  import { build } from '/src/world/canyon.js';
+  import { applyDusk } from '/src/render/dusk.js';
+
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  document.body.append(renderer.domElement);
+  const env = setUpRenderer(renderer, true);
+  renderer.setPixelRatio(1);
+  await loadCanyonStages();
+  const scene = new THREE.Scene();
+  const area = build(scene, {});
+  scene.environment = env;
+  scene.environmentIntensity = 0.45;
+  const sun = createSun();
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  Object.assign(sun.shadow.camera, { left: -60, right: 60, top: 60, bottom: -60, near: 1, far: 200 });
+  sun.position.setLength(60);
+  const fill = createFill(area.groundBounce);
+  scene.add(sun, fill);
+  const look = applyDusk({ scene, sun, fill, areaData: area });
+  scene.environmentIntensity = 0.45 * look.envScale;
+  const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.1, 400);
+  const player = createPlayer(camera, null, { headless: true });
+  const cat = buildCat('tabby');
+  scene.add(cat);
+
+  const N = 0, E = -90, S = 180, W = 90; // view yaw in degrees (0 looks north, -z)
+  // [x, z, yaw]; 'plan' is [x, z, 'plan', height]
+  const SPOTS = {
+    entrance: [-52, 0, E], spring: [-48, 3, W + 40], bend1: [-32, 0, E], 'bend1-back': [-24, 0, W], wide: [-4, 0, E], 'wide-north': [0, 2, N + 25], 'stair-foot': [19, 0, N], 'stair-up': [19, -6.5, N],
+    terrace: [19, -12, W + 55], cistern: [14, -13.5, E], hall: [12.5, -13, N], lamp: [20, -13.5, E], 'facades-a': [-36, -4, S - 30], 'facades-b': [-20, 3, N],
+    plan: [0, 0, 'plan', 128], 'plan-end': [14, -8, 'plan', 42],
+  };
+  window.__spots = Object.keys(SPOTS);
+  window.__shot = (name) => {
+    const [x, z, deg, h] = SPOTS[name];
+    if (deg === 'plan') {
+      cat.visible = false;
+      scene.fog = null;
+      camera.fov = 50; camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
+      camera.position.set(x, h, z + 0.01);
+      camera.up.set(0, 0, -1);
+      camera.lookAt(x, 0, z);
+      renderer.render(scene, camera);
+      return name;
+    }
+    cat.visible = true;
+    camera.up.set(0, 1, 0);
+    camera.fov = 70; camera.updateProjectionMatrix();
+    player.setAvatar(cat, 3.5);
+    player.setGround(area.ground);
+    cat.position.set(x, area.ground.y(x, z), z);
+    cat.rotation.y = (deg * Math.PI) / 180;
+    player.setViewYaw((deg * Math.PI) / 180);
+    player.enable();
+    for (let i = 0; i < 120; i++) { player.update(1 / 30, area.colliders, area.bounds, area.waters); cat.position.y = area.ground.y(cat.position.x, cat.position.z); }
+    renderer.render(scene, camera);
+    return name;
+  };
+  window.__stats = () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles });
+  window.__ready = true;
+</script>

@@ -46,6 +46,9 @@ const { build: buildSouk } = await import('../src/world/souk.js');
 const { loadNightmarketStages } = await import('../src/world/nightmarketstages.js');
 await loadNightmarketStages(); // the Night Market's stage b (the blocks, stalls, stairs, roof, temple step and lantern field) is part of its build
 const { build: buildNightmarket } = await import('../src/world/nightmarket.js');
+const { loadCanyonStages } = await import('../src/world/canyonstages.js');
+await loadCanyonStages(); // Rock Canyon's stage b (the floor, the stair, the terrace, the walls, the facades, the water and the stone) is part of its build
+const { build: buildCanyon } = await import('../src/world/canyon.js');
 const { loadCastlehillStages } = await import('../src/world/castlehillstages.js');
 await loadCastlehillStages(); // Castle Hill's stage b (the hill, the causeway, the castle, the courtyard, the meadow's hedge and far hills) is part of its build
 const { build: buildCastlehill } = await import('../src/world/castlehill.js');
@@ -484,6 +487,7 @@ const AREA_BUILDERS = {
   granite: buildGranite,
   souk: buildSouk,
   nightmarket: buildNightmarket,
+  canyon: buildCanyon,
   castlehill: buildCastlehill,
   greatwall: buildGreatwall,
   bonebrook: buildBonebrook,
