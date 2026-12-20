@@ -340,6 +340,12 @@ export function buildAmbient(areaKey, { dusk = false, rain = false }, Ly) {
       layers.push(waterLapLayer());
       if (rain) layers.push(rainLayer());
       else if (!dusk) layers.push(birdsongLayer());
+    } else if (areaKey === 'polder') {
+      // Tulip Polder: a soft wind over the flat fields, the canal's quiet lap, birdsong by day (the lambs, ducks and barge sounds are the life's own, polderlife.js).
+      layers.push(windLayer({ gain: 0.03, cutoff: 260 }));
+      layers.push(waterLapLayer());
+      if (rain) layers.push(rainLayer());
+      else if (!dusk) layers.push(birdsongLayer());
     } else if (areaKey === 'moor') {
       // The Moor: open ground, so a stronger wind (owner's decision), then
       // birdsong or rain by the generic rule. No water, so no lap.
