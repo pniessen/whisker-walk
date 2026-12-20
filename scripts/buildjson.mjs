@@ -140,6 +140,9 @@ export const STAGED_AREAS = Object.freeze([
   { id: 'castlehill', label: 'castlehill stages', stageCeiling: 65, totalCeiling: 150, stages: [
     ['castlehillb', 'b', ['src/world/castlehillstageb.js']], // the drawn pieces: out of the landing
   ] },
+  { id: 'clockbend', label: 'clockbend stages', stageCeiling: 65, totalCeiling: 150, stages: [
+    ['clockbendb', 'b', ['src/world/clockbendstageb.js']], // the drawn pieces: out of the landing
+  ] },
   { id: 'crystal', label: 'crystal stages ', stageCeiling: 65, totalCeiling: 123, stages: [ // 122 until the deeper errand cues (Twinkles and Pillars for tuning errands); 120 before leap/rideleap
     ['crystalwingc', 'wingc', ['src/world/crystalstagewingc.js']],
     ['crystalplay', 'play', ['src/world/crystalstageplay.js']],
@@ -176,6 +179,9 @@ export const STAGED_AREAS = Object.freeze([
   ] },
   { id: 'lakefen', label: 'lakefen stages', stageCeiling: 65, totalCeiling: 150, stages: [
     ['lakefenb', 'b', ['src/world/lakefenstageb.js']], // the camp, the canoe and the fen's things (the landing holds the ground, the water, the paths, the jetty and the trees)
+  ] },
+  { id: 'arches', label: 'arches stages ', stageCeiling: 65, totalCeiling: 150, stages: [
+    ['archesb', 'b', ['src/world/archesstageb.js']], // the drawn pieces: out of the landing
   ] },
   { id: 'aurora', label: 'aurora stages ', stageCeiling: 65, totalCeiling: 150, stages: [
     ['aurorab', 'b', ['src/world/aurorastageb.js']], // the drawn pieces: out of the landing

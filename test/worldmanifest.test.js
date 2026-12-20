@@ -97,6 +97,10 @@ const KNOWN_GAPS = {
     catalog: MAPSTEP('greatwall'), region: MAPSTEP('greatwall'), map: MAPSTEP('greatwall'), layout: MAPSTEP('greatwall'), land: MAPSTEP('greatwall'), icon: MAPSTEP('greatwall'),
     jobplaces: DEVSWITCH('greatwall'), jobloader: DEVSWITCH('greatwall'),
   },
+  arches: { // (scripts/newworld.mjs writes this entry)
+    catalog: DEVSWITCH('arches'), region: DEVSWITCH('arches'), map: DEVSWITCH('arches'), layout: DEVSWITCH('arches'), land: DEVSWITCH('arches'), icon: DEVSWITCH('arches'),
+    jobplaces: DEVSWITCH('arches'), jobloader: DEVSWITCH('arches'), picture: DEVSWITCH('arches'), thumb: DEVSWITCH('arches'),
+  },
   aurora: { // (scripts/newworld.mjs writes this entry)
     catalog: DEVSWITCH('aurora'), walks: DEVSWITCH('aurora'), region: DEVSWITCH('aurora'), map: DEVSWITCH('aurora'), layout: DEVSWITCH('aurora'), land: DEVSWITCH('aurora'),
     icon: DEVSWITCH('aurora'), jobplaces: DEVSWITCH('aurora'), jobloader: DEVSWITCH('aurora'), picture: DEVSWITCH('aurora'), thumb: DEVSWITCH('aurora'),
@@ -125,6 +129,10 @@ const KNOWN_GAPS = {
   castlehill: { // (scripts/newworld.mjs writes this entry)
     catalog: DEVSWITCH('castlehill'), region: DEVSWITCH('castlehill'), map: DEVSWITCH('castlehill'), layout: DEVSWITCH('castlehill'), land: DEVSWITCH('castlehill'), icon: DEVSWITCH('castlehill'),
     jobplaces: DEVSWITCH('castlehill'), jobloader: DEVSWITCH('castlehill'), picture: DEVSWITCH('castlehill'), thumb: DEVSWITCH('castlehill'),
+  },
+  clockbend: { // (scripts/newworld.mjs writes this entry)
+    catalog: DEVSWITCH('clockbend'), region: DEVSWITCH('clockbend'), map: DEVSWITCH('clockbend'), layout: DEVSWITCH('clockbend'), land: DEVSWITCH('clockbend'), icon: DEVSWITCH('clockbend'),
+    jobplaces: DEVSWITCH('clockbend'), jobloader: DEVSWITCH('clockbend'), picture: DEVSWITCH('clockbend'), thumb: DEVSWITCH('clockbend'),
   },
   den: {
     catalog: HOME, region: HOME, map: HOME, layout: HOME, land: HOME, icon: HOME, jobplaces: `${HOME}; jobs never apply in the den`, jobloader: HOME,

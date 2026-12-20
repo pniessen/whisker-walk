@@ -3,11 +3,13 @@
 const SWITCHES = {
   hollow: (/** @type {URLSearchParams} */ q) => q.get('hollow') === '1',
   lakefen: (/** @type {URLSearchParams} */ q) => q.get('lakefen') === '1',
+  arches: (/** @type {URLSearchParams} */ q) => q.get('arches') === '1',
   aurora: (/** @type {URLSearchParams} */ q) => q.get('aurora') === '1',
   venice: (/** @type {URLSearchParams} */ q) => q.get('venice') === '1',
   bonebrook: (/** @type {URLSearchParams} */ q) => q.get('bonebrook') === '1',
   savanna: (/** @type {URLSearchParams} */ q) => q.get('savanna') === '1',
   castlehill: (/** @type {URLSearchParams} */ q) => q.get('castlehill') === '1',
+  clockbend: (/** @type {URLSearchParams} */ q) => q.get('clockbend') === '1',
   dunes: (/** @type {URLSearchParams} */ q) => q.get('dunes') === '1',
   granite: (/** @type {URLSearchParams} */ q) => q.get('granite') === '1',
   greatwall: (/** @type {URLSearchParams} */ q) => q.get('greatwall') === '1',
