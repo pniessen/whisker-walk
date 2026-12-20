@@ -8,10 +8,14 @@ import { writeFileSync, mkdirSync, readFileSync } from 'node:fs';
 import { execSync } from 'node:child_process';
 import { join } from 'node:path';
 import { gzipSync } from 'node:zlib';
-import { AREA_ENTRY_MODULES } from '../src/world/areas.js';
+import { AREA_ENTRY_MODULES as AREA_TABLE } from '../src/world/areas.js';
 import { scanDir } from './bundlewords.mjs';
+import { cardStagedAreas, registryEntryModules } from './worldcards.mjs';
 import { JOB_PLACES } from '../src/jobs/jobflag.js';
 import { PLACE_STORIES } from '../src/placestory/list.js';
+
+// Every area's entry modules: the table in src/world/areas.js, and the registry's worlds (in plain Node the table has none of them: scripts/worldcards.mjs lists the folder).
+export const AREA_ENTRY_MODULES = Object.freeze({ ...AREA_TABLE, ...registryEntryModules() });
 
 export function buildInfo(env = process.env, now = new Date()) {
   let commit = env.GITHUB_SHA || '';
@@ -165,40 +169,7 @@ export const STAGED_AREAS = Object.freeze([
     ['moonstation', 'station', ['src/world/moonstagestation.js']], // the Old Relay Station (wing E): fetched last, in the background; the landing never waits for it
     ['moonlate', 'late', ['src/world/moonlate.js']], // the late arrivals' own code (draw, fade, wake): fetched with the walk's start, only while a stage is still on its way
   ] },
-  { id: 'hollow', label: 'hollow stages ', stageCeiling: 65, totalCeiling: 150, stages: [
-    ['hollowb', 'b', ['src/world/hollowstageb.js']], // the orchard, the pumpkin patch, the scarecrow and the burrow (the landing holds the ground, the paths and the tree ring)
-  ] },
-  { id: 'savanna', label: 'savanna stages', stageCeiling: 65, totalCeiling: 150, stages: [
-    ['savannab', 'b', ['src/world/savannastageb.js']], // the herds: three species in three levels of detail, the drinkers, the butterflies (the landing holds the ground, the hole, the kopje and the trail)
-  ] },
-  { id: 'lakefen', label: 'lakefen stages', stageCeiling: 65, totalCeiling: 150, stages: [
-    ['lakefenb', 'b', ['src/world/lakefenstageb.js']], // the camp, the canoe and the fen's things (the landing holds the ground, the water, the paths, the jetty and the trees)
-  ] },
-  { id: 'aurora', label: 'aurora stages ', stageCeiling: 65, totalCeiling: 150, stages: [
-    ['aurorab', 'b', ['src/world/aurorastageb.js']], // the drawn pieces: out of the landing
-    ['aurorac', 'c', ['src/world/aurorastagec.js']], // the slide ride and her belly pose (slice 2)
-  ] },
-  { id: 'venice', label: 'venice stages ', stageCeiling: 65, totalCeiling: 150, stages: [
-    ['veniceb', 'b', ['src/world/venicestageb.js']], // the drawn pieces: out of the landing
-  ] },
-  { id: 'bonebrook', label: 'bonebrook stages', stageCeiling: 65, totalCeiling: 150, stages: [
-    ['bonebrookb', 'b', ['src/world/bonebrookstageb.js']], // the drawn pieces: out of the landing
-  ] },
-  { id: 'dunes', label: 'dunes stages  ', stageCeiling: 65, totalCeiling: 150, stages: [
-    ['dunesb', 'b', ['src/world/dunesstageb.js']], // the drawn pieces: out of the landing
-  ] },
-  { id: 'granite', label: 'granite stages', stageCeiling: 65, totalCeiling: 150, stages: [
-    ['graniteb', 'b', ['src/world/granitestageb.js']], // the drawn pieces: out of the landing
-    ['granitelife', 'life', ['src/world/granitestagelife.js']], // the life (slice 2): the cast, the gags, the float
-  ] },
-  { id: 'greatwall', label: 'greatwall stages', stageCeiling: 65, totalCeiling: 150, stages: [
-    ['greatwallb', 'b', ['src/world/greatwallstageb.js']], // the drawn pieces: out of the landing
-    ['greatwalllife', 'life', ['src/world/greatwallstagelife.js']], // the life (slice 2): the beacons, the lamps, the scroll, the magpie, the hares
-  ] },
-  { id: 'terraces', label: 'terraces stages', stageCeiling: 65, totalCeiling: 150, stages: [
-    ['terracesb', 'b', ['src/world/terracesstageb.js']], // the drawn pieces: out of the landing
-    ['terracesl', 'life', ['src/world/terracesstagelife.js']], // the life (slice 2): the llama family, the vizcacha, the condors, the sun-stone's shadow
-  ] },
+  ...cardStagedAreas(), // a world in the registry keeps its row on its card (features/worlds/<id>.json, "staged"; scripts/worldcards.mjs), so a new world edits no line here
 ]);
 /** A staged place's stage entry modules, { [stage name]: [files] }, in the shape areaDownloads and lazyProblems take. */
 export const stageEntryModules = (area) => Object.fromEntries(area.stages.map(([name, , files]) => [name, Object.freeze([...files])]));

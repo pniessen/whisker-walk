@@ -5,17 +5,18 @@
 Editions: web (public site), ios and android (WebView shells of the same code), board (console build), family (private build), swift (separate native app, `../whisker-walk-native`).
 The android shell is planned (PR #376), not on main yet: until it lands there is no Android build, and anything built for it follows web.
 Status: on | off | flag (off by default, behind a switch; ios/android have no address bar) | na | differs (see why) | missing (not built there yet).
+The tables are features/editions.json. A world in the registry keeps its own line on its card (`features/worlds/<id>.json`, "edition"), so a new world edits neither that file nor this page; `npm run editions` lists every line, the cards' too.
 
 ## Gaps
 
 | Edition | missing | flag-only | differs |
 |---|---|---|---|
-| web | 0 | 42 | 0 |
-| ios | 0 | 38 | 0 |
-| android | 0 | 38 | 0 |
-| board | 0 | 38 | 0 |
-| family | 0 | 42 | 0 |
-| swift | 68 | 0 | 4 |
+| web | 0 | 31 | 0 |
+| ios | 0 | 27 | 0 |
+| android | 0 | 27 | 0 |
+| board | 0 | 27 | 0 |
+| family | 0 | 31 | 0 |
+| swift | 59 | 0 | 4 |
 
 ## All entries
 
@@ -36,13 +37,9 @@ Status: on | off | flag (off by default, behind a switch; ios/android have no ad
 | place-moon | ?moon (on; ?moon=0 turns it off) | on | on | on | on | on | on |
 | place-crystal | ?crystal (on; ?crystal=0 turns it off) | on | on | on | on | on | on |
 | feature-tour-balloon | ?tour (off; ?tour=1 shows the balloon on the world map) | flag | flag | flag | flag | flag | missing |
-| world-hollow | ?hollow (off; ?hollow=1 starts a solo walk there (a dev switch, not in the menu)) | flag | flag | flag | flag | flag | missing |
-| world-savanna | ?savanna (off; ?savanna=1 starts a solo walk there (a dev switch, not in the menu)) | flag | flag | flag | flag | flag | missing |
 | place-snowville | ?snowville (on; ?snowville=0 turns it off) | on | on | on | on | on | on |
 | place-jungle | ?jungle (on; ?jungle=0 turns it off) | on | on | on | on | on | on |
 | jungle-swing |  (on) | on | on | on | on | on | missing |
-| place-venice | ?venice (on for everyone; ?venice=0 turns it off) | on | on | on | on | on | missing |
-| place-terraces | ?terraces (off; ?terraces=1 shows it on the maps) | flag | flag | flag | flag | flag | missing |
 | feature-carnival | ?carnival (off; ?carnival=1 turns it on) | flag | flag | flag | flag | flag | missing |
 | place-docks |  | on | on | on | on | on | on |
 | place-woods |  | on | on | on | on | on | on |
@@ -85,17 +82,12 @@ Status: on | off | flag (off by default, behind a switch; ios/android have no ad
 | map-daynight | ?hour (the real clock; ?hour=21.5 shows another hour; off under the board map style) | on | on | on | on | on | missing |
 | map-locks | ?maplocks (all; ?maplocks=next or ?maplocks=hidden tries the others (remembered per device)) | flag | flag | flag | flag | flag | missing |
 | secret-garden |  | on | on | on | on | on | missing |
-| world-lakefen | ?lakefen (off; ?lakefen=1 starts a solo walk there (a dev switch, not in the menu)) | flag | flag | flag | flag | flag | missing |
-| world-aurora | ?aurora (off; ?aurora=1 starts a solo walk there (a dev switch, not in the menu)) | flag | flag | flag | flag | flag | missing |
+| world-lakefen | ?lakefen (on for everyone (on the map); ?lakefen=0 turns it off; ?lakefen=1 still starts a solo walk there) | on | on | on | on | on | missing |
 | world-venice | ?venice (on for everyone (on the map); ?venice=0 turns it off; ?venice=1 still starts a solo walk there) | on | on | on | on | on | missing |
-| world-bonebrook | ?bonebrook (off; ?bonebrook=1 starts a solo walk there (a dev switch, not in the menu)) | flag | flag | flag | flag | flag | missing |
-| world-dunes | ?dunes (off; ?dunes=1 starts a solo walk there (a dev switch, not in the menu)) | flag | flag | flag | flag | flag | missing |
-| world-granite | ?granite (off; ?granite=1 starts a solo walk there (a dev switch, not in the menu)) | flag | flag | flag | flag | flag | missing |
-| world-greatwall | ?greatwall (off; ?greatwall=1 starts a solo walk there (a dev switch, not in the menu)) | flag | flag | flag | flag | flag | missing |
-| world-terraces | ?terraces (off; ?terraces=1 starts a solo walk there (a dev switch, not in the menu)) | flag | flag | flag | flag | flag | missing |
+| world-terraces | ?terraces (on for everyone (on the map); ?terraces=0 turns it off) | on | on | on | on | on | missing |
 | den-upstairs | ?upstairs (off; ?upstairs=1 turns it on) | flag | flag | flag | flag | flag | missing |
 | den-style-packs | ?denpacks (off; ?denpacks=1 turns it on) | flag | flag | flag | flag | flag | missing |
-| place-skyreach | ?skyreach (off; ?skyreach=1 turns it on (on the maps and starts a solo walk there; ?skyreach=b arrives on ledge B)) | flag | flag | flag | flag | flag | missing |
+| place-skyreach | ?skyreach (on for everyone; ?skyreach=0 turns it off) | on | on | on | on | on | missing |
 | bonus-moonflower | ?teasel ?moonday (off) | flag | flag | flag | flag | flag | missing |
 | bonus-roundup | ?roundup ?roundupday (off; ?roundup=1 turns it on; ?roundupday=1 makes every Farm walk a new day (builders and playtests only)) | flag | flag | flag | flag | flag | missing |
 | bonus-pocket | ?pocket ?pocketday (off; ?pocket=1 turns it on; ?pocketday=1 makes every Snowville walk a new day (builders and playtests only)) | flag | flag | flag | flag | flag | missing |

@@ -16,18 +16,13 @@ const read = (/** @type {string} */ p) => readFileSync(join(ROOT, p), 'utf8');
 const exists = (/** @type {string} */ p) => existsSync(join(ROOT, p));
 const WORLD = { id: 'smokeworld', name: 'Smoke World' };
 
-// every place the generator writes into, or leans on, in a file it does not own
+// every place the generator leans on in a file it does not own (it writes into none: its files are all new)
 const ANCHORS = [
-  ['src/world/areas.js', 'const loaders = {'],
-  ['src/world/areas.js', 'const entryModules = {'],
-  ['src/devworlds.js', 'const SWITCHES = {'],
   ['src/game/walk.js', 'devWorldShortcut()'],
-  ['scripts/buildjson.mjs', 'export const STAGED_AREAS = Object.freeze(['],
-  ['features/editions.json', '{"id":"den-upstairs"'],
-  ['src/coop/table.js', 'export const COOP_READY'],
-  ['src/world/holidayspots.js', 'export const WINTER_STRINGS = Object.freeze({'],
-  ['test/worldmanifest.test.js', 'const KNOWN_GAPS = {'],
-  ['test/worldmanifest.test.js', 'const DEVSWITCH = '],
+  ['src/devworlds.js', 'REGISTRY_IDS'],
+  ['src/world/areas.js', "import.meta.glob('./registry/*.js'"],
+  ['src/world/holidayspots.js', "import.meta.glob('./winter/*.js'"],
+  ['test/worldmanifest.test.js', 'devswitch: DEVSWITCH'],
 ];
 
 describe('the world generator still fits today\'s files', () => {
@@ -54,7 +49,7 @@ describe('a generated world passes the checks, in a temporary copy of the repo',
   beforeAll(() => {
     dir = mkdtempSync(join(tmpdir(), 'newworld-smoke-'));
     // what those checks read; a file one of them starts to import from elsewhere goes in this list (the failure's output names it)
-    for (const p of ['src', 'test', 'scripts', 'features', 'public/places', 'tools/verify/bake-places-views.js', 'ios/refresh-lib.mjs', 'package.json', 'vite.config.js', 'jsconfig.json', 'jsconfig.noimplicitany.json']) {
+    for (const p of ['src', 'test', 'scripts', 'features', 'public/places', 'docs/editions.md', 'tools/verify/bake-places-views.js', 'ios/refresh-lib.mjs', 'package.json', 'vite.config.js', 'jsconfig.json', 'jsconfig.noimplicitany.json']) {
       cpSync(join(ROOT, p), join(dir, p), { recursive: true });
     }
     symlinkSync(join(ROOT, 'node_modules'), join(dir, 'node_modules'), 'junction');
@@ -66,8 +61,8 @@ describe('a generated world passes the checks, in a temporary copy of the repo',
     const r = await run(['scripts/typecheck.mjs', '--project', 'jsconfig.noimplicitany.json', '--baseline', 'scripts/typecheck-nia-baseline.json']);
     expect(r.ok, r.out).toBe(true);
   }, 300_000);
-  it('the world-manifest contract, the new world\'s own contract, and the tests that look at every area', async () => {
-    const files = ['test/worldmanifest.test.js', `test/${WORLD.id}.contract.test.js`, 'test/holidaylightsdecor.test.js', 'test/worldwalk.thumbs.test.js'];
+  it('the world-manifest contract, the new world\'s own contract, the editions list, and the tests that look at every area', async () => {
+    const files = ['test/worldmanifest.test.js', `test/${WORLD.id}.contract.test.js`, 'test/holidaylightsdecor.test.js', 'test/worldwalk.thumbs.test.js', 'test/editions.test.js'];
     const r = await run(['node_modules/vitest/vitest.mjs', 'run', '--no-cache', '--maxWorkers=1', ...files]);
     expect(r.ok, r.out).toBe(true);
     expect(r.out).toContain(`Test Files  ${files.length} passed`);

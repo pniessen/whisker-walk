@@ -2,10 +2,10 @@
 //
 //   npm run editions                    every edition: what is missing, what is only behind a switch
 //   npm run editions -- --edition swift one edition
-//   npm run editions -- --md            write docs/editions.md (generated; do not edit it by hand)
+//   npm run editions -- --md            write docs/editions.md from features/editions.json (generated; do not edit it by hand)
 import { writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { EDITIONS, loadList, gaps, markdown } from './editionslib.mjs';
+import { EDITIONS, loadList, loadCoreList, gaps, markdown } from './editionslib.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const args = process.argv.slice(2);
@@ -17,8 +17,9 @@ const eds = only ? [only] : EDITIONS;
 const line = (e, ed) => `${e.id}: ${e.desc}${e.status && e.note ? ` (${e.note})` : ''}`;
 
 if (args.includes('--md')) {
-  writeFileSync(root + 'docs/editions.md', markdown(list));
-  console.log(`wrote docs/editions.md (${list.entries.length} entries)`);
+  const core = loadCoreList(root); // (the cards' lines are not on the page: a new world never edits it)
+  writeFileSync(root + 'docs/editions.md', markdown(core));
+  console.log(`wrote docs/editions.md (${core.entries.length} entries; ${list.entries.length - core.entries.length} more on the world cards)`);
 } else {
   console.log(`${list.entries.length} entries`);
   for (const ed of eds) {

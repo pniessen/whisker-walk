@@ -34,28 +34,9 @@ const { build: buildTreehouse } = await import('../src/world/treehouse.js');
 const { loadSnowvilleStages } = await import('../src/world/snowvillestages.js');
 await loadSnowvilleStages(); // stage B's drawing (the pond, hill, hearth, Great Fir) is part of Snowville's build from milestone V5
 const { build: buildSnowville } = await import('../src/world/snowville.js');
-const { loadDunesStages } = await import('../src/world/dunesstages.js');
-await loadDunesStages(); // Dune Oasis's stage b (palms, camp, gate, rocks, flora, far buttes) is part of its build
-const { build: buildDunes } = await import('../src/world/dunes.js');
-const { loadGraniteStages } = await import('../src/world/granitestages.js');
-await loadGraniteStages(); // Granite Valley's stage b (the ramps, camp, grove, trees and the far dome) is part of its build
-const { build: buildGranite } = await import('../src/world/granite.js');
-const { loadGreatwallStages } = await import('../src/world/greatwallstages.js');
-await loadGreatwallStages(); // the Great Wall's stage b (the hill, the wall, the towers, the court, the pines and the far ridges) is part of its build
-const { build: buildGreatwall } = await import('../src/world/greatwall.js');
-const { loadTerracesStages } = await import('../src/world/terracesstages.js');
-await loadTerracesStages(); // the Andean Terraces' stage b (the stone bodies, walls, flights, bridge, pool, hills and far ridges) is part of its build
-const { build: buildTerraces } = await import('../src/world/terraces.js');
 const { loadJungleStages } = await import('../src/world/junglestages.js');
 await loadJungleStages(); // stage b's drawing (the banana plant, the low branch, the canopy walk, the sloth's tree, the orchid, the supper's lanterns) is part of the Jungle's build from milestone J5
 const { build: buildJungle } = await import('../src/world/jungle.js');
-const { build: buildSavanna } = await import('../src/world/savanna.js'); // Sunset Savanna slice 1 (?savanna=1): no stage drawing yet
-const { loadBonebrookStages } = await import('../src/world/bonebrookstages.js');
-await loadBonebrookStages(); // Bonebrook Valley's stage b (the bones, tent, ribs, nest and ferns) is part of its build; its life (herd and Digby) is built per walk and is not in this count
-const { build: buildBonebrook } = await import('../src/world/bonebrook.js');
-const { loadHollowStages } = await import('../src/world/hollowstages.js');
-await loadHollowStages(); // the orchard, patch, scarecrow, burrow and leaf piles (stage b) are part of the Hollow's build
-const { build: buildHollow } = await import('../src/world/hollow.js');
 const { HOUSE_LEVELS } = await import('../src/world/houseplan.js');
 const { measureHouse } = await import('./helpers/housebudget.js');
 const { mergeStaticProps } = await import('../src/render/mergeprops.js');
@@ -434,7 +415,13 @@ function budgetStats(scene) {
   return { meshes, casters, triangles: Math.round(triangles) };
 }
 
+// The newer worlds each have their own file in test/budgetworlds/<id>.js (it loads the world's stage and exports build), so two world pull requests never edit the same lines here.
+const worldFiles = import.meta.glob('./budgetworlds/*.js');
+/** @type {Record<string, Function>} */
+const WORLD_BUILDERS = {};
+for (const [path, load] of Object.entries(worldFiles)) WORLD_BUILDERS[/\/([a-z]+)\.js$/.exec(path)?.[1] ?? path] = (/** @type {{ build: Function }} */ (await load())).build;
 const AREA_BUILDERS = {
+  ...WORLD_BUILDERS,
   neighborhood: buildNeighborhood,
   park: buildPark,
   docks: buildDocks,
@@ -459,16 +446,12 @@ const AREA_BUILDERS = {
   treehouse: buildTreehouse,
   jungle: buildJungle,
   snowville: buildSnowville,
-  dunes: buildDunes,
-  savanna: buildSavanna,
-  hollow: buildHollow,
-  granite: buildGranite,
-  greatwall: buildGreatwall,
-  bonebrook: buildBonebrook,
-  terraces: buildTerraces,
 };
-const AREAS = JSON.parse(readFileSync(new URL('./fixtures/area-budgets.json', import.meta.url), 'utf8')).areas
-  .map((r) => [r.name, AREA_BUILDERS[r.name], r.meshes, r.casters, r.triangles]); // rows and their history notes: test/fixtures/area-budgets.json
+// A world in the registry keeps its row on its card (features/worlds/<id>.json, "budget"; scripts/recordbudgets.mjs writes it), so a new world edits no line here either.
+const { cardBudgets } = await import('../scripts/worldcards.mjs');
+const AREAS = [...JSON.parse(readFileSync(new URL('./fixtures/area-budgets.json', import.meta.url), 'utf8')).areas, ...cardBudgets()]
+  .map((r) => [r.name, AREA_BUILDERS[r.name], r.meshes, r.casters, r.triangles]); // rows and their history notes: test/fixtures/area-budgets.json and the cards
+for (const [name, build] of AREAS) if (typeof build !== 'function') throw new Error(`${name}: a budget row and no builder (test/budgetworlds/${name}.js)`);
 
 // ---------------------------------------------------------------------------
 // WAVE 3.1's half of the same budget.

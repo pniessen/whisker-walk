@@ -4,6 +4,79 @@ Status: design for owner approval (2026-11-23). Plan: `docs/superpowers/plans/20
 Design only: nothing here is built. Numbers marked "start" are starting values the builder tunes from pictures.
 Concept pictures: `verify-teleport-gates.html` (`?c=1|2|3`), pictures in the session scratchpad.
 
+## Status (checked 2026-12-18)
+
+A review of this spec against the source on `main` (docs only; no code was changed). Short answer: **the machinery, six of the seven pairs' worth of places, the looks, the suit, rooms and couch play are built and live (on for everyone since 2026-11-26, `?gates=0` turns them off); the "find" beat (wake, twinkle, hum, journal line, discovery credit) and the map gate marks and dotted links are not built.** The plan's M0 to M4 are built (their "Built" blocks are in the plan); its M5 was only partly done.
+
+Legend: **built** / **partly** / **not built** / **replaced**. "checked" means I opened the line named; "not checked" means I read it in the plan or a commit message only, or did not look.
+
+### Goals
+
+| Goal in this spec | State | Proof (file:line) | Checked |
+|---|---|---|---|
+| Gates are one more row kind beside the edge gateways (4.1) | **replaced** by a separate table: `TELE_ENDS`, never in `GATEWAY_ENDS`, so the map, the dressing and `walkOn` cannot see them. `teleRow` adds `kind 'tele'`, `suit`, `wake`, `edition`, `needWalks`, `own` | `src/teleport.js:10-12`, `:59`, `:97` | checked |
+| `teleEnds(areaId)` helper, `isTele`, `teleStatus`, `teleHandoff`, `warm` in `src/teleport.js` (4.2, 4.3) | **built**, except there is no `isTele` (a `TELE_ENDS` lookup stands in) | `teleEnds` `:166`, `teleStatus` `:199`, `teleHandoff` `:225`, `warm` `:267` | checked |
+| `teleStatus` truth table: dormant / go / guest / couch (6) | **built** as `'go' \| 'dormant' \| 'coop'`; a guest reads a sign (`gate-info`); no "wake" state | `src/teleport.js:194-205`, `:310-332` | checked |
+| Three looks A stones, B arch, C hollow (2.1) | **built, and more**: `stonering`, `archway`, `hollow`, plus `cleft`, `grotto`, `hatch` (so the Reef got a dive hatch at the pier, not the sea-cave glow) | `src/gateways.js:63`, `src/teleport.js:74` | checked |
+| Look colours / dormant look greyer, no disc (2.1, 3.1) | **built**: a dormant gate is the body alone, greyer | `src/world/telegate.js:20`, `:240-248`, `:348` | checked |
+| Moon gate (stones) | **built, different host**: Park, not the Pines island (`park-moon` at (12, 44)); its twin is the Moon's own return ring | `src/teleport.js:101-103`, `:107-110` | checked |
+| Ocean / Reef gate (2.2) | **built**: `seaside-reef` at (21.5, -14.5), look `hatch` (return `cleft`) | `src/teleport.js:116-122` | checked |
+| Return gate in every destination (3.1 step 6, 3.7) | **built**: each destination row has `own: true` (the place draws it, always awake) | `src/teleport.js:105-110`, `:117-120`, `:130`, `:142-148`, `:156-164` | checked |
+| "Two pairs now, room for four more", cap of 6 pairs (2.2, 8) | **changed**: seven pairs exist; the cap is `TELE_PAIR_CAP` 8, asserted in `test/teleport.test.js:83` | `src/teleport.js:26`, `:97-165` | checked |
+| Pair list beyond the spec's two: Greenhouse, Crystal Cave, Venice, Snowville, Jungle Lodge | **built** (new, not in this spec) | `src/teleport.js:99`, `:127-133`, `:139-141`, `:155`, `:161` | checked |
+| Gate dormant until `walks[host] >= 2`; never costs paws (3.1, 3.6) | **built**: `needWalks` 2 per host (one named constant each) | `src/teleport.js:27-40`, `:199-205` | checked |
+| Find beat: twinkle at 20 m, chime at 6 m, first touch is a "wake" moment, "Gate found!" line, journal line, discovery credit (3.1 steps 1-2, 3.6) | **not built**. No row sets `wake: true`; `tele.wake` text exists (`teleui.js:22`) but nothing plays it; `TWINKLE_RANGE` / `CHIME_RANGE` exist only for found outfits; no journal line or hum | `src/teleport.js:53` (the field is only a comment), `src/world/holidayfinds.js:27-28`; grep `wake: *true` in `src` finds none | checked (by grep) |
+| Hum that rises as she nears, "ting" on wake (2.1) | **not built** (the plan dropped sound before M5: M1 deviation 5) | plan, M1 "Deviations" (5) | partly checked (grep of the tele files found no sound) |
+| Prompt, big Go through button, E / X / confirm / back tags (3.1 step 3, 5) | **built** | `src/teleport.js:310-332`, `src/teleui.js:19-21`, `:112-115` | checked |
+| Swirl overlay 1.2 s, "Nearly there!" after 1.5 s, reduced motion 0.4 s fade (3.1 step 4) | **built** | `src/teleport.js:23-25`, `:361`; `src/teleui.js:65`; `src/game/walkon.js:76` | checked |
+| Arrival toast names the place and says how to go home (3.1 step 5) | **built** (`tele.home`, plain and Clan wording) | `src/teleui.js:24` | checked |
+| Landing "facing in" at `arrive` | **changed**: she lands 3.6 m out facing the gate she came from (`'toward'`); `'away'` (7 m, facing in) is a kept alternative | `src/teleport.js:78-86` | checked |
+| Suit drawn from the place, never worn; first-arrival montage; saved wear untouched (3.2) | **built**: `suitFor`, `loadSuitKit`, `suitUp`; the suit kit is its own lazy chunk | `src/teleport.js:250`, `:262`, `:272` | checked |
+| Prefetch near a gate warms the place and the kit (4.3) | **built**: at `GATE_PREFETCH_REACH`, once per gate per walk | `src/teleport.js:317-322` | checked |
+| Online room: host chooses, everyone goes; guest on an older build refuses (3.3) | **built** (plan I3; `WALK_ON` is 2; `tele.older` line) | `src/gatecross.js:35`, `src/teleui.js:28`; `src/teleport.js:195-197` | partly checked (code read; tests not run here) |
+| Couch co-op closed until both places are `COOP_READY` (3.4) | **replaced**: couch play now carries through a gate; the refusal `'coop'` stays only while a place is not ready (every gate host and destination has `COOP_READY` true; the garden, skyreach and dev-switch worlds do not) | `src/teleport.js:205`, `src/coop/table.js:4-17` | checked |
+| Map: gate marks, dotted `TELE_LINKS`, pennants, "Find the gate in ..." card line, "Go there" starts at the destination gate (3.5) | **partly, and replaced**: a destination is drawn on the map only once walked (`walks >= 1`) from `GATE_PLACES`, with its own colour and an afar flag for Reef and Moon; no gate marks, no dotted links, no `TELE_LINKS`; the card line `tele.hint` exists but nothing reads it. The map itself is now the walkable 3D map (`src/worldwalk/`) | `src/worldmap.js:86-100`, `:168`; grep `TELE_LINKS` in `src` finds none; `src/teleui.js:25` | checked |
+| Words in both sets (4.6) | **partly**: `tele.go`, `notnow`, `prompt`, `wake`, `suit`, `home`, `hint`, `guest`, `coop`, `slow` exist, plus `tele.older`; they are in the LAZY `teleui.js`, not the start-up "later" table, so `UPDATE_OFF_SNAPSHOT` was not needed; the plain set is `RULES.plainGates` | `src/teleui.js:19-29`, `src/worldmap.js:178` | checked |
+| Editions: gate rows `edition: 'all'`, a `gateEnds` filter change (2.2, 4.1) | **built** a different way: `liveTeleEnds` filters by `edition` (`'canon'` default, `'all'` for every real row); the walk's `gateEnds` (`walkbuild.js:51`) is the edge gateways only | `src/teleport.js:178-181`, `src/game/walkbuild.js:51` | checked |
+| Start-up cost about 0.8 kB (Summary, 4.7) | **met**: chunk is lazy (`telehook.js`), guarded by `TELE_ENTRY_MODULES` in `scripts/buildjson.mjs` and `test/telechunk.test.js` | `src/telehook.js:1-24`; plan M1 "Build guard" | partly checked (not rebuilt here) |
+| Gate hosts' budgets, flat-trace fixtures unchanged (6, 7) | not checked here (tests were not run for this docs-only review) | `test/telegates.walk.test.js`, `test/telemoon.test.js` | not checked |
+| Guided first walk, den, tour, photo mode, mid-fight excluded (4.7) | not checked | | not checked |
+| Tour balloon work and the tour | not checked: `teleport.js` does not mention the tour | | not checked |
+
+### Facts in the spec that are now wrong
+
+| In the spec | Now | Proof | Checked |
+|---|---|---|---|
+| "Design only: nothing here is built." (line 4) | M0 to M4 are built and live | plan "Built" blocks; `src/teleflag.js:1-3` | checked |
+| Status line "design for owner approval" | approved and built; ON for everyone since 2026-11-26 | `src/teleflag.js:1-3` | checked |
+| `GATE_REACH` 1.6 m | right | `src/gateways.js:55` | checked |
+| `GATE_PREFETCH_REACH` 12 m | right; the teleport prefetch reads the same constant | `src/gateways.js:58`, `src/teleport.js:317` | checked |
+| `GATE_MOMENT_MS` 1200 ms | right for a map or edge gate (`gatecross.js:31`); a teleport gate takes its own `TELE_SWIRL_MS` 1200 ms through `tp.ms` | `src/gatecross.js:31`, `src/teleport.js:23`, `src/game/walkon.js:76` | checked |
+| `walkOn` is in `src/game/walk.js` | now `src/game/walkon.js` (lifted out of `walk.js`); `walk.js` only builds it | `src/game/walkon.js:1`, `src/game/walk.js:132` | checked |
+| Gates are "gateway end rows in the same table" and `teleEnds(areaId)` filters `kind === 'tele'` (4.1) | a separate frozen `TELE_ENDS` table; `teleEnds` reads it by area | `src/teleport.js:97`, `:166` | checked |
+| "Two gate pairs now (Moon, Reef)" | seven pairs: Moon, Greenhouse, Reef, Crystal Cave, Venice, Snowville, Jungle Lodge | `src/teleport.js:97-165` | checked |
+| Cap "at most 6 pairs" (8) | 8 | `src/teleport.js:26` | checked |
+| Moon gate on the Pines island at the Meeting Ring | on the Park, stone ring at (12, 44) | `src/teleport.js:101-103` | checked |
+| Reef gate "C, hollow, a sea-cave glow" | a dive hatch (`hatch`) at (21.5, -14.5); the Reef's return is a `cleft` | `src/teleport.js:74`, `:116-118` | checked |
+| Destinations need "no map circle until hers", pennants off the coast | drawn once `walks >= 1`; Reef and Moon flagged `afar` | `src/worldmap.js:86-100`, `:168-170` | checked |
+| Words go in the start-up "later" table; re-record the off snapshot | words are lazy in `src/teleui.js` | `src/teleui.js:19-29` | checked |
+| `needWalks` equals the destination's `requires.walks`, tested | one named constant per host, kept equal to the catalog by a test | `src/teleport.js:27-40` | partly checked (test name not run) |
+| "Couch: `COOP_READY` only the neighborhood is true" | out of date: 24 places are true now, including every gate host and destination | `src/coop/table.js:4-17` | checked |
+| "Suit seams (unmerged) `suit-kit-m0`" | merged; `src/cat/suitkit.js` is a lazy chunk | `src/teleport.js:262` | checked |
+| The pause menu's home button "still works" | not checked | | not checked |
+
+### What changed since
+
+- **The teleport doors design (2026-12-07)** treats this spec as built, lists six pairs (now seven), and leaves one gap: doors between two *ordinary* places, found in the world and used mid-walk. That is its own design; this spec did not cover it. Its secret tunnels exist (`src/tunnel.js`, behind `?tunnels=1`) and reuse `GATE_PREFETCH_REACH`.
+- **The world map** moved on to a walkable 3D map (`src/worldwalk/`, spec `2026-11-19-world-map-design.md` and the later map specs). This spec's 3.5 map marks were replaced by "a destination appears once walked"; the gate marks and dotted links were never built.
+- **Tour balloon work:** not checked.
+
+### What is left
+
+1. The find beat (wake, twinkle, hum, journal line, first-page credit), the map's gate marks and the `tele.hint` card line: the unfinished part of the plan's M5.
+2. Decision for the owner: build them, or accept "a gate is simply awake after two walks" and strike 3.1 steps 1-2 and 3.5 from this spec.
+3. Gate "garden" hub (8): not needed while there are seven pairs.
+
 ## Summary for a parent (half a page)
 
 A **teleport gate** is a glowing, storybook doorway standing in a place the cat already knows. She walks up, a button says "Go through", a one-second swirl of light, and she arrives in a far-off place with a gate waiting to bring her home. It is how she will get to **the Moon** (and a spacesuit puts itself on her for the trip) and to **the Reef under the sea** (a diving suit), and later to other places that are not a clan's land.

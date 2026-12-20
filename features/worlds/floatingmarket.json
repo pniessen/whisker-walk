@@ -1,0 +1,8 @@
+{
+  "row": {"budget":"staged","flag":null,"gate":null,"id":"floatingmarket","jobs":null,"map":null,"modules":["src/world/floatingmarket.js"],"nameKey":null,"region":null,"storyPlace":false,"storyRecord":null,"walksKey":"floatingmarket"},
+  "edition": {"id":"world-floatingmarket","kind":"feature","desc":"Floating Market (a new world, behind a dev switch)","switches":["?floatingmarket"],"default":"off; ?floatingmarket=1 starts a solo walk there (a dev switch, not in the menu)","status":{"web":"flag","ios":"flag","android":"flag","board":"flag","family":"flag","swift":"missing"},"note":"swift: not built"},
+  "gaps": {"catalog":"devswitch","region":"devswitch","map":"devswitch","layout":"devswitch","land":"devswitch","icon":"devswitch","jobplaces":"devswitch","jobloader":"devswitch","picture":"devswitch","thumb":"devswitch"},
+  "coop": false,
+  "life": true,
+  "staged": {"label":"floatingmarket stages","stageCeiling":65,"totalCeiling":150,"stages":[["floatingmarketb","b",["src/world/floatingmarketstageb.js"],"the drawn pieces: out of the landing"]]}
+}

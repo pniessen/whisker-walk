@@ -42,7 +42,7 @@ const freeze = Object.freeze;
 const round2 = (/** @type {number} */ v) => Math.round(v * 100) / 100;
 
 // ---- the ground and the edges -------------------------------------------------------------------------------------------------------------------------------------------------------------
-export const GROUND = freeze({ hill: true, ochre: true, heightfield: true, rise: 14 }); // a small hill: the lane climbs 14 m; from the top landing you look down on every roof and the pool
+export const GROUND = freeze({ hill: true, ochre: true, heightfield: true, rise: 6.1 }); // a small hill: the lane climbs 6.1 m (slice 1 fix: the plan said 14 m, but on a straight 60 m lane with 10 m landings that is a 25 degree slope, not the 10 degrees its own line promises; the heights are HILL in cenoteplan.js); from the top landing you look down on every roof and the pool
 export const EDGES = freeze({ north: 'walls-and-trees', east: 'walls-and-trees', west: 'walls-and-trees', south: 'rim-and-roots', drop: false }); // garden walls and houses' backs (no windows) and a double row of fig and tamarind trees on the north and sides; the cenote's rim and fig roots on the south; a wall is the line, never a gap to fall through
 
 // ---- the water (the cenote: wade-only at the band; only a cat with Sea Legs swims into the deep) --------------------------------------------------------------------------------------------
@@ -51,12 +51,12 @@ export const APRON = freeze({ rMin: 8, rMax: 9.2 }); // a flat, walkable stone a
 export const ROOT_STAIRS = freeze([ // four ways out: each a run of 4 steps 0.3 m high and 1.5 m wide, from the apron up through the rim to a flat terrace (fig tree and bench); the terraces are dead ends, flat and open, never pockets
   freeze({ id: 'N', x: 0, z: 31, steps: 4, rise: 0.3, wide: 1.5, terrace: 'fig-and-bench' }),
   freeze({ id: 'E', x: 9.2, z: 40, steps: 4, rise: 0.3, wide: 1.5, terrace: 'fig-and-bench' }),
-  freeze({ id: 'S', x: 0, z: 49, steps: 4, rise: 0.3, wide: 1.5, terrace: 'fig-and-bench' }),
+  freeze({ id: 'S', x: 0, z: 49, steps: 4, rise: 0.3, wide: 1.5, terrace: 'none' }), // slice 1 fix: a south terrace needs the rim (r 9.2..14) but the box ends at z 50, only 0.8 m past the apron
   freeze({ id: 'W', x: -9.2, z: 40, steps: 4, rise: 0.3, wide: 1.5, terrace: 'fig-and-bench' }),
 ]);
 
 // ---- the lane: from (0, 30) to (0, -30), about 150 m, 3 m wide, rise 14 m, never steeper than 10 degrees, three flat landings ----------------------------------------------------------------
-export const LANE = freeze({ from: freeze([0, 30]), to: freeze([0, -30]), wide: 3, rise: 14, maxSlope: 0.17, landings: 3, landingLong: 10 }); // the single ochre lane switchbacks up the hill; three flat landings (10 m long) at one third, two thirds and the top
+export const LANE = freeze({ from: freeze([0, 30]), to: freeze([0, -30]), wide: 3, rise: 6.1, maxSlope: 0.17, landings: 3, landingLong: 10 }); // the single ochre lane switchbacks up the hill; three flat landings (10 m long) at one third, two thirds and the top
 
 // ---- the landmarks: positions only -----------------------------------------------------------------------------------------------------------------------------------------------------------
 export const PLAZA = freeze({ x: 0, z: -38, w: 22, d: 14, paved: true, well: true, bellPost: true, bench: true, trees: 2 }); // the plaza and well-bell at the top: 22 x 14 m paved, the round stone well, a post with the bell (no rope, no cross, no saint), a stone bench, two trees
@@ -195,6 +195,7 @@ export function cenotePuebloColliders() {
   out.push({ x: IGUANA_WALL.x + 5, z: IGUANA_WALL.z, r: 0.5 }); // the iguana wall's east end
   for (const t of figTamarindRows()) out.push({ x: t.x, z: t.z, r: round2(0.6 * t.s) }); // the fig and tamarind rows
   for (const b of bougainvillea()) out.push({ x: b.x, z: b.z, r: round2(0.5 * b.s) }); // the bougainvillea pots
+  for (const g of geraniums()) out.push({ x: g.x, z: g.z, r: round2(0.6 * g.s) }); // the potted geraniums (slice 1 fix: the plan left them without a collider, so a cat walked through a 0.5 m pot; the pot is drawn at twice the plan's scale)
   return out;
 }
 
@@ -212,8 +213,8 @@ export const CENOTEPUEBLO_POIS = freeze([
   [0, 49], // the south root stair
   [-9.2, 40], // the west root stair
   [0, -30], // the lane's top landing
-  [PLAZA.x - 4, PLAZA.z], // the plaza: the round stone well and the well-bell on its post
+  [PLAZA.x - 4, PLAZA.z + 2.6], // the plaza: beside the round stone well and the well-bell on its post (slice 1 fix: the plan's point was the well's own centre, inside its collider)
   [DOORWAY.x, DOORWAY.z], // the dog's doorway: the blue door and the step
-  [IGUANA_WALL.x, IGUANA_WALL.z], // the iguana wall: 4 to 5 iguanas sun on its top
+  [IGUANA_WALL.x, IGUANA_WALL.z + 1.8], // the iguana wall: 4 to 5 iguanas sun on its top (slice 1 fix: the plan's point was on the wall itself; she stands at its foot)
   [0, 10], // the lane's middle: a landing with a view down to the pool
 ].map(([x, z]) => freeze({ x, z })));

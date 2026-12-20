@@ -16,6 +16,9 @@ import { STREET_LAND, TOWN_LAND, GATE_LAND, ISLAND_HIT_R, MOON_BEAM } from '../w
 import { FLAG_LAND, SKY_BEAM } from '../flagplaces.js';
 import { escapeHtml } from '../escapehtml.js';
 import { dunesOn } from '../dunesflag.js';
+import { graniteOn } from '../graniteflag.js';
+import { bonebrookOn } from '../bonebrookflag.js';
+import { greatwallOn } from '../greatwallflag.js';
 import { phrase } from '../clanphrases.js';
 
 const n = (v) => Math.round(v * 10) / 10;
@@ -83,7 +86,32 @@ function wrap(text, max) {
 
 export const ICON = { town: '🏠', woods: '🌳', moor: '🌾', river: '🌿', pines: '🌲', gorge: '⛰️' };
 // The world map's icons for the places that are not her board's.
-export const STREET_ICON = { park: '⛲', fair: '🎡', farm: '🚜', docks: '⚓', seaside: '🏖️', roofs: '🕊️', market: '🧺', house: '🕰️', lighthouse: '🗼', greenhouse: '🌿', treehouse: '🌳', reef: '🐠', crystal: '💎', moon: '🌙', snowville: '❄️', jungle: '🌴', venice: '⛵', skyreach: '☁️', terraces: '⛰️', ...(dunesOn() ? { dunes: '🐪' } : {}) };
+export const STREET_ICON = {
+  ...(bonebrookOn() ? { bonebrook: '🦴' } : {}),
+  crystal: '💎',
+  docks: '⚓',
+  ...(dunesOn() ? { dunes: '🐪' } : {}),
+  fair: '🎡',
+  farm: '🚜',
+  ...(graniteOn() ? { granite: '🏔️' } : {}),
+  ...(greatwallOn() ? { greatwall: '🏯' } : {}),
+  greenhouse: '🌿',
+  house: '🕰️',
+  jungle: '🌴',
+  lakefen: '🏮',
+  lighthouse: '🗼',
+  market: '🧺',
+  moon: '🌙',
+  park: '⛲',
+  reef: '🐠',
+  roofs: '🕊️',
+  seaside: '🏖️',
+  skyreach: '☁️',
+  snowville: '❄️',
+  terraces: '⛰️',
+  treehouse: '🌳',
+  venice: '⛵',
+};
 
 // A place's name: its icon, the lock, its name and its line, centred on its
 // anchor. A small place (the world map's street places and the Gorge) gets

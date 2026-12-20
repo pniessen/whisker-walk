@@ -1,7 +1,7 @@
-// Writes features/worlds.json, the world manifest (docs/new-world.md), from today's hand tables.
+// Writes the world manifest (the cards' rows, features/worlds/<id>.json, "row"; docs/new-world.md) from today's hand tables.
 //
-//   node scripts/manifest-from-today.mjs            print the manifest (compare it with the checked-in file)
-//   node scripts/manifest-from-today.mjs --write    write features/worlds.json
+//   node scripts/manifest-from-today.mjs            print the rows, one a line (compare them with the cards)
+//   node scripts/manifest-from-today.mjs --write    write each card's "row" (the rest of a card is kept)
 //
 // It made the first file. From now on the rows are edited by hand: a new world's row says what the world SHOULD have, and
 // test/worldmanifest.test.js says which hand table is still missing its line. Re-writing the file from the tables would
@@ -11,7 +11,7 @@
 import { writeFileSync, mkdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
-import { AREA_ENTRY_MODULES } from '../src/world/areas.js';
+import { cardText, readCard, CARD_DIR } from './worldcards.mjs';
 import { CATALOG } from '../src/progression.js';
 import { defaultState } from '../src/progsanitize.js';
 import { STORY_PLACE_IDS } from '../src/placestory/save.js';
@@ -22,7 +22,7 @@ import { STREET_PLACES, GATE_PLACES, TOWN_PLACES } from '../src/worldmap.js';
 import { regionOf } from '../src/regions.js';
 import { PLACE_WORDS } from '../src/offclanwords.js';
 import { DEN_HOP } from '../src/world/denflap.js';
-import { STAGED_AREAS } from './buildjson.mjs';
+import { STAGED_AREAS, AREA_ENTRY_MODULES } from './buildjson.mjs'; // (the table's areas and the registry's)
 
 const MAP_TABLES = { TERRITORIES, STREET_PLACES, GATE_PLACES, TOWN_PLACES };
 
@@ -70,18 +70,12 @@ function row(id) {
 
 export const worldRows = () => Object.keys(AREA_ENTRY_MODULES).sort().map(row);
 
-// A blank line between rows, so two pull requests that each touch a row seldom touch the same lines.
-export function manifestText(rows = worldRows()) {
-  const blocks = rows.map((r) => JSON.stringify(r, null, 2).replace(/^/gm, '    '));
-  return `{\n  "worlds": [\n${blocks.join(',\n\n')}\n  ]\n}\n`;
-}
-
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  if (!process.argv.includes('--write')) process.stdout.write(manifestText());
+  if (!process.argv.includes('--write')) process.stdout.write(worldRows().map((r) => `${JSON.stringify(r)}\n`).join(''));
   else {
-    const out = join(dirname(fileURLToPath(import.meta.url)), '..', 'features', 'worlds.json');
-    mkdirSync(dirname(out), { recursive: true });
-    writeFileSync(out, manifestText());
-    console.log(`wrote ${out} (${worldRows().length} rows)`);
+    const dir = join(dirname(fileURLToPath(import.meta.url)), '..', CARD_DIR);
+    mkdirSync(dir, { recursive: true });
+    for (const r of worldRows()) writeFileSync(join(dir, `${r.id}.json`), cardText({ ...(readCard(r.id) ?? {}), row: r }));
+    console.log(`wrote the rows of ${worldRows().length} cards in ${dir}`);
   }
 }

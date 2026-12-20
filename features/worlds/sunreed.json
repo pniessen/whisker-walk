@@ -1,0 +1,9 @@
+{
+  "row": {"budget":"staged","flag":null,"gate":null,"id":"sunreed","jobs":null,"map":null,"modules":["src/world/sunreed.js"],"nameKey":null,"region":null,"storyPlace":false,"storyRecord":null,"walksKey":"sunreed"},
+  "edition": {"id":"world-sunreed","kind":"feature","desc":"Sunreed (slice 1: the place, nothing alive yet): a made-up riverbank village where the desert begins, with a wide river and three jetties, a market lane, a grain yard, bean fields, date palms and a lookout by a low wall, the Sphinx and three pyramids drawn beyond it as scenery","switches":["?sunreed"],"default":"off; ?sunreed=1 starts a solo walk there (a dev switch, not in the menu)","status":{"web":"flag","ios":"flag","android":"flag","board":"flag","family":"flag","swift":"missing"},"note":"swift: not built"},
+  "gaps": {"catalog":"devswitch","region":"devswitch","map":"devswitch","layout":"devswitch","land":"devswitch","icon":"devswitch","jobplaces":"devswitch","jobloader":"devswitch","picture":"devswitch","thumb":"devswitch"},
+  "coop": false,
+  "life": false,
+  "staged": {"label":"sunreed stages","stageCeiling":65,"totalCeiling":150,"stages":[["sunreedb","b",["src/world/sunreedstageb.js"],"the drawn pieces: out of the landing"]]},
+  "budget": {"meshes":7,"casters":4,"triangles":17800,"note":"Sunreed slice 1 (2026-12-19, the layout behind ?sunreed=1): measured 6 meshes (the sloped ground, two merged base buckets, three merged stage buckets: solid, flat and the far monuments with no shadow), 3 casters and 15,840 triangles built, +12%: 7 / 4 / 17,800. The design estimated 40 meshes, 10 casters and about 34,000 triangles for the whole place with houses, feluccas and life: this slice has none of those yet, so the ceiling is set from what is built and is never raised."}
+}

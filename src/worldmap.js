@@ -27,7 +27,12 @@ import { placeName, areaShown } from './edition.js';
 import { words } from './wordset.js';
 import { IS_FAMILY } from './familyflag.js';
 import { dunesOn } from './dunesflag.js';
+import { bonebrookOn } from './bonebrookflag.js';
+const BONEBROOK = bonebrookOn(); // Bonebrook Valley's map step: its spot, place, land and road exist only while ?bonebrook=1 is in the address
 const DUNES = dunesOn(); // Dune Oasis's map step: its spot, place, land and road exist only while ?dunes=1 is in the address
+import { graniteOn } from './graniteflag.js';
+import { greatwallOn } from './greatwallflag.js';
+const GREATWALL = greatwallOn(); // The Great Wall's map step: the same, only while ?greatwall=0 is NOT in the address (a World Tour stop: no road; on for everyone since 2026-12-19)
 import { markNext } from './nextplace.js';
 import { STAR, territoryMapModel, placeState } from './territories.js';
 import { mochiNext } from './placestory/mochi/next.js';
@@ -36,6 +41,9 @@ import { areaOffer } from './areaoffer.js';
 import { FLAG_PLACES } from './flagplaces.js';
 
 export const WORLD = Object.freeze({ w: 1840, h: 920 });
+
+// Granite Valley is on the map only with ?granite=1 (read once, at load: the address does not change within a page). Without it nothing below mentions it, so both maps and the walkable map's land and roads stay as they were.
+const GRANITE = graniteOn();
 
 const freezeAll = (list) => Object.freeze(list.map((t) => Object.freeze(t)));
 const pts = (list) => Object.freeze(list.map((p) => Object.freeze(p)));
@@ -51,9 +59,13 @@ export const LAYOUT = Object.freeze({
   roofs: [600, 330], gorge: [870, 330], fair: [1130, 310], farm: [1430, 330],
   river: [260, 500], woods: [570, 520], town: [860, 540], park: [1130, 530], lighthouse: [1450, 550],
   crystal: [300, 760], house: [590, 740], docks: [860, 780], market: [1130, 770], seaside: [1430, 770],
-  reef: [1710, 740], moon: [1280, -135], venice: [100, 320], terraces: [100, 826],
+  reef: [1710, 740], moon: [1280, -135], venice: [100, 320], lakefen: [1640, 360], terraces: [100, 826],
   ...(DUNES ? { dunes: [130, 650] } : {}), // Dune Oasis (?dunes=1 in the address at load: the map step; docs/new-world.md)
-  ...(IS_FAMILY ? { family: [1690, 345] } : {}), // the family build's own house (docs/family-private.md), on the east side by the Farm
+  // Bonebrook Valley (?bonebrook=1 only): moved off the south-west corner, which Andean Terraces and Dune Oasis hold; south-east of the River, clear of every place by 178 (test/bonebrookmap.test.js needs 168).
+  ...(BONEBROOK ? { bonebrook: [440, 644] } : {}),
+  ...(GREATWALL ? { greatwall: [1640, 560] } : {}), // The Great Wall (at load: the map step; on for everyone, ?greatwall=0 turns it off), on the east shore beside the Lighthouse (the north-west corner stays free for test/newworld.test.js); it moves when the bigger map lands
+  ...(IS_FAMILY ? { family: [1280, 410] } : {}), // the family build's own house (docs/family-private.md), between the Fairground, the Park and the Farm; moved from the east side (1690, 345) because Lake and Fen at Dusk is on the map for everyone at (1640, 360)
+  ...(GRANITE ? { granite: [66, 490] } : {}), // the west edge past the River (it moves when the bigger map lands, docs/superpowers/specs/2026-12-10-world-map-expansion-design.md)
 });
 const at = (id) => ({ x: LAYOUT[id][0], y: LAYOUT[id][1], r: PLACE_R });
 
@@ -71,12 +83,36 @@ export const STREET_PLACES = freezeAll([
   { id: 'treehouse', areaId: 'treehouse', ...at('treehouse') },
   // Dune Oasis (the map step): only with ?dunes=1 in the address (the row's `flag: 'dunes'`), at the River's west edge; it moves when the bigger map lands.
   ...(DUNES ? [{ id: 'dunes', areaId: 'dunes', ...at('dunes') }] : []),
-  // Andean Terraces: shown only while ?terraces=1 is on (the row's `flag: 'terraces'`); the balloon's stop, with no road of its own; it moves when the bigger map lands.
+  // Granite Valley: shown only while its switch is on (the row's `flag: 'granite'`).
+  ...(GRANITE ? [{ id: 'granite', areaId: 'granite', ...at('granite') }] : []),
+  // Lake and Fen at Dusk (the map step): on for everyone; ?lakefen=0 turns it off (the row's `flag: 'lakefen'`), east of the Farm; it moves when the bigger map lands.
+  { id: 'lakefen', areaId: 'lakefen', ...at('lakefen') },
+  // Andean Terraces: on the map (flag: 'terraces' in src/edition.js); Juniper's balloon is its way in, so no road of its own; it moves when the bigger map lands.
   { id: 'terraces', areaId: 'terraces', ...at('terraces') },
+  // Bonebrook Valley: shown only while ?bonebrook=1 is on (the row's `flag: 'bonebrook'`), south-east of the River, reached by its south-east road.
+  ...(BONEBROOK ? [{ id: 'bonebrook', areaId: 'bonebrook', ...at('bonebrook') }] : []),
+  // The Great Wall (the map step): on for everyone, ?greatwall=0 turns it off (the row's `flag: 'greatwall'`); Juniper's balloon is its way in, so no road of its own.
+  ...(GREATWALL ? [{ id: 'greatwall', areaId: 'greatwall', ...at('greatwall') }] : []),
 ]);
 
+
 // Land colours for the street places, as territories.js's LAND is for hers.
-export const STREET_LAND = Object.freeze({ park: '#b9dc8f', fair: '#e9b7c9', farm: '#e3cf7e', treehouse: '#a6cf86', docks: '#b7b9bf', seaside: '#ecdca8', lighthouse: '#cfdad2', greenhouse: '#bfe3b5', ...(DUNES ? { dunes: '#ecd9a4' } : {}), terraces: '#c9c29a' });
+export const STREET_LAND = Object.freeze({
+  ...(BONEBROOK ? { bonebrook: '#d8c9a0' } : {}),
+  docks: '#b7b9bf',
+  ...(DUNES ? { dunes: '#ecd9a4' } : {}),
+  fair: '#e9b7c9',
+  farm: '#e3cf7e',
+  ...(GRANITE ? { granite: '#b9c4b0' } : {}),
+  ...(GREATWALL ? { greatwall: '#d3c3a0' } : {}),
+  greenhouse: '#bfe3b5',
+  lakefen: '#9fc9c4',
+  lighthouse: '#cfdad2',
+  park: '#b9dc8f',
+  seaside: '#ecdca8',
+  terraces: '#c9c29a',
+  treehouse: '#a6cf86',
+});
 
 // Places she reaches by a teleport gate and may then go back to by the map: drawn ONLY once she has walked the place
 // (state.walks[id] >= 1), so the map never gives away a gate before she finds it. Snowville (the cold north) and the Jungle
@@ -90,7 +126,14 @@ export const GATE_PLACES = freezeAll([
   { id: 'snowville', areaId: 'snowville', ...at('snowville') },
   { id: 'venice', areaId: 'venice', ...at('venice') },
 ]);
-export const GATE_LAND = Object.freeze({ reef: '#7fc3cc', crystal: '#d9c4ec', moon: '#cfd3e6', jungle: '#72b86c', snowville: '#e4eef6', venice: '#a8c8d9' });
+export const GATE_LAND = Object.freeze({
+  crystal: '#d9c4ec',
+  jungle: '#72b86c',
+  moon: '#cfd3e6',
+  reef: '#7fc3cc',
+  snowville: '#e4eef6',
+  venice: '#a8c8d9',
+});
 // The places not on the mainland: the Reef's patch of deep water, and the Moon's rock in the sky.
 export const AFAR_IDS = Object.freeze(['reef', 'moon']);
 
@@ -126,7 +169,11 @@ export const GATEWAYS = Object.freeze([
   { id: 'seaside-lighthouse', from: 'seaside', to: 'lighthouse', road: [[1440, 686], [1445, 650], [1450, 640], [1450, 634]] },
   { id: 'town-house', from: 'neighborhood', to: 'house', road: [[800, 590], [770, 640], [740, 670], [712, 690]] },
   { id: 'farm-treehouse', from: 'farm', to: 'treehouse', road: [[1360, 290], [1300, 240], [1230, 150], [1200, 120]] },
+  { id: 'farm-lakefen', from: 'farm', to: 'lakefen', road: [[1514, 336], [1528, 342], [1542, 350], [1556, 358]] },
   ...(DUNES ? [{ id: 'river-dunes', from: 'river', to: 'dunes', road: [[205, 563], [198, 571], [192, 579], [185, 587]] }] : []),
+  ...(GRANITE ? [{ id: 'river-granite', from: 'river', to: 'granite', road: [[176, 496], [169, 495], [160, 495], [150, 494]] }] : []),
+  // River to Bonebrook Valley (behind ?bonebrook=1: the model and the walkable map keep only the roads whose two places are shown).
+  ...(BONEBROOK ? [{ id: 'river-bonebrook', from: 'river', to: 'bonebrook', road: [[326, 553], [345, 568], [358, 580], [374, 592]] }] : []),
 ].map((g) => Object.freeze({ ...g, road: pts(g.road) })));
 
 // The Moon's beam: a dotted line from the Park (where its gate is) up through the gap between the Fairground and the
