@@ -651,6 +651,10 @@ const YARN_SPOTS = {
     { x: 8, z: 20, where: 'by the pool' },
     { x: -5, z: 17, where: 'on the stones' },
   ],
+  dunes: [ // (Dune Oasis: the two spots pass the yarn test's rules; test/yarnspots.test.js)
+    { x: -25, z: 15, where: 'on the warm sand' },
+    { x: 21, z: 27, where: 'in the soft dune sand' },
+  ],
   moon: [
     { x: -12, z: 6, where: 'on the open moon dust' },
     { x: 20, z: 0, where: 'on the flat grey plain' },

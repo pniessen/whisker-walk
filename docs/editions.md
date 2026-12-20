@@ -16,7 +16,7 @@ The tables are features/editions.json. A world in the registry keeps its own lin
 | android | 0 | 28 | 0 |
 | board | 0 | 28 | 0 |
 | family | 0 | 32 | 0 |
-| swift | 60 | 0 | 4 |
+| swift | 61 | 0 | 4 |
 
 ## All entries
 
@@ -88,6 +88,7 @@ The tables are features/editions.json. A world in the registry keeps its own lin
 | world-terraces | ?terraces (on for everyone (on the map); ?terraces=0 turns it off) | on | on | on | on | on | missing |
 | den-upstairs | ?upstairs (off; ?upstairs=1 turns it on) | flag | flag | flag | flag | flag | missing |
 | den-style-packs | ?denpacks (off; ?denpacks=1 turns it on) | flag | flag | flag | flag | flag | missing |
+| place-dunes | ?dunes (on for everyone; ?dunes=0 turns it off) | on | on | on | on | on | missing |
 | place-skyreach | ?skyreach (on for everyone; ?skyreach=0 turns it off) | on | on | on | on | on | missing |
 | bonus-moonflower | ?teasel ?moonday (off) | flag | flag | flag | flag | flag | missing |
 | bonus-roundup | ?roundup ?roundupday (off; ?roundup=1 turns it on; ?roundupday=1 makes every Farm walk a new day (builders and playtests only)) | flag | flag | flag | flag | flag | missing |

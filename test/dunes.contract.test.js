@@ -5,7 +5,7 @@
 // co-walk, the dig), the arbiter and the words in both sets.
 // Slice 3 (the life, without Sahar): the camels (their lines, one rig, the shade task, never at her), the wind in the plants, the glints and the blown sand, the lower rungs and reduced motion.
 // Rows are added at the end of this file; the slice-1 rows above only changed where the place now has a life.
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, afterEach, beforeEach } from 'vitest';
 import * as THREE from 'three';
 import { stubCanvasDocument } from './helpers/canvas.js';
 import { readSource } from './helpers/readsrc.js';
@@ -22,6 +22,9 @@ const { AREA_LOADERS, AREA_ENTRY_MODULES } = await import('../src/world/areas.js
 const { devWorldShortcut } = await import('../src/devworlds.js');
 const { createGoals, GOAL_POOL, goalFits } = await import('../src/goals.js');
 const { isWalkableAt } = await import('../src/player.js');
+const { dunesOn, setDunes: setDunes_ } = await import('../src/dunesflag.js');
+const { areaShown } = await import('../src/edition.js');
+const { CATALOG } = await import('../src/progression.js');
 
 const B = P.DUNES_BOUNDS;
 const inside = (x, z, m = 0) => x >= B.minX + m && x <= B.maxX - m && z >= B.minZ + m && z <= B.maxZ - m;
@@ -229,10 +232,10 @@ describe('Dune Oasis: the seams', () => {
     try { expect(dunesOn()).toBe(true); expect(dunesShortcut()).toBe(true); } finally { delete (/** @type {any} */ (globalThis)).location; }
     setDunes(true); expect(dunesOn()).toBe(true); setDunes(null); expect(dunesOn()).toBe(false);
   });
-  it('has no catalog row or map place; its story is walk-scoped (a row, saving nothing); its walk count is reserved (src/reservedplaces.js, save format 17); and the save is untouched', async () => {
+  it('has its catalog row (flag dunes, on for everyone) and no map place of its own; its story is walk-scoped (a row, saving nothing); its walk count is reserved (src/reservedplaces.js, save format 17); and the save is untouched', async () => {
     const { readFileSync } = await import('node:fs');
     const row = JSON.parse(readFileSync(new URL('../features/worlds/dunes.json', import.meta.url), 'utf8')).row;
-    expect(row).toMatchObject({ budget: 'staged', gate: null, flag: null, storyPlace: true, storyRecord: 'dunes', walksKey: 'dunes', map: null });
+    expect(row).toMatchObject({ budget: 'staged', gate: null, flag: 'dunes', storyPlace: true, storyRecord: 'dunes', walksKey: 'dunes', map: null });
     const { defaultState } = await import('../src/progsanitize.js');
     expect(defaultState().walks.dunes).toBe(0); // already kept by format 17: this slice adds no key
     expect(readSource('src/reservedplaces.js')).toMatch(/dunes/);
@@ -1308,5 +1311,25 @@ describe('Dune Oasis story: the camel\'s lead (slice 3\'s life, one small hook)'
     for (let i = 0; i < 30; i++) inner.update(0.1, 3 + i * 0.1, cat);
     expect(Math.hypot(c.rig.group.position.x - CM.CAMELS[0].home.x, c.rig.group.position.z - CM.CAMELS[0].home.z)).toBeLessThan(0.1);
     expect(inner.lead(9, null)).toBe(false);
+  });
+});
+
+describe('Dune Oasis: the switch (on for everyone; ?dunes=0 turns it off)', () => {
+  const at = (/** @type {string} */ search) => { globalThis.location = /** @type {Location} */ (/** @type {unknown} */ ({ search })); };
+  beforeEach(() => { delete (/** @type {any} */ (globalThis)).location; setDunes_(null); });
+  afterEach(() => { delete (/** @type {any} */ (globalThis)).location; setDunes_(null); });
+  it('on by default in a browser-like address; ?dunes=0 turns it off; no address bar (node) stays off', () => {
+    at(''); expect(dunesOn()).toBe(true);
+    at('?dunes=1'); expect(dunesOn()).toBe(true);
+    at('?dunes=0'); expect(dunesOn()).toBe(false);
+    delete (/** @type {any} */ (globalThis)).location; expect(dunesOn()).toBe(false);
+  });
+  it('a forced value (setDunes) wins over the address bar, both ways', () => {
+    at(''); setDunes_(false); expect(dunesOn()).toBe(false);
+    at('?dunes=0'); setDunes_(true); expect(dunesOn()).toBe(true);
+  });
+  it('the catalog row follows the switch', () => {
+    setDunes_(true); expect(areaShown(CATALOG.areas.dunes)).toBe(true);
+    setDunes_(false); expect(areaShown(CATALOG.areas.dunes)).toBe(false);
   });
 });
