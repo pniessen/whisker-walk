@@ -5,43 +5,10 @@
   "src/world/testmeadowstages.js": "// Test Meadow's lazy stage (Snowville's way, src/world/snowvillestages.js). The base chunk (testmeadow.js) holds the start; the stage chunk fills ST when it loads, so it is always\n// in before build() runs (the area loader awaits them together, in parallel). Each stage grows under its own budget (STAGED_AREAS in scripts/buildjson.mjs).\n//   testmeadowb: the drawn pieces of the place\n// A slot with nothing in it answers null, so a later milestone never edits testmeadow.js.\nexport const ST = /** @type {{ b?: import('../types/stages.js').StageSlot }} */ ({});\n\nexport const TESTMEADOW_STAGE_MODULES = Object.freeze(['src/world/testmeadowstageb.js']);\n\n/** @type {Promise<typeof ST> | null} */ let loading = null;\n/** Loads the stage; the same promise every time. */\nexport function loadTestmeadowStages() {\n  loading ??= Promise.all([import('./testmeadowstageb.js')]).then(() => ST).catch((e) => { loading = null; throw e; });\n  return loading;\n}\n",
   "src/world/testmeadowstageb.js": "// Test Meadow, stage b (empty until it is drawn): fills ST.b when it loads (testmeadowstages.js).\nimport { ST } from './testmeadowstages.js';\n\nST.b = Object.freeze({ draw() {}, colliders: () => [] });\n",
   "src/world/testmeadow.js": "// =============================================================================\n// TEST MEADOW. Behind ?testmeadow=1 only: no catalog row, no map place, no gate, no walk count. Draws no random number and reads no clock; builds in\n// withLocalUuids. The plan's numbers are testmeadowplan.js; the drawn pieces come from the lazy stage (testmeadowstages.js).\n// =============================================================================\n\nimport * as b from './builder.js';\nimport { withLocalUuids } from './localuuids.js';\nimport * as P from './testmeadowplan.js';\nimport { ST } from './testmeadowstages.js'; // the stage's slot (filled by its chunk, loaded with this one: areas.js)\n\nexport { TESTMEADOW_NAME, TESTMEADOW_BOUNDS, TESTMEADOW_SPAWN } from './testmeadowplan.js';\n\nconst GRASS = 0x62a24e;\n\nexport function build(/** @type {import('three').Scene} */ scene) {\n  return withLocalUuids('testmeadow-build', () => {\n    b.applySky(scene, 0x9ad0ee, 0xdcefe4);\n    scene.add(b.ground(120, GRASS, { surface: 'grass' }));\n    ST.b?.draw?.(scene);\n    return {\n      name: P.TESTMEADOW_NAME,\n      bounds: { ...P.TESTMEADOW_BOUNDS },\n      spawn: { ...P.TESTMEADOW_SPAWN },\n      colliders: [...(ST.b?.colliders?.() ?? [])],\n      waters: [],\n      waterFx: [],\n      perches: [],\n      pois: P.TESTMEADOW_POIS.map((p) => ({ ...p })),\n      collectibles: [],\n      scenics: [],\n      goalTypes: Object.freeze(['critter', 'photo', 'treasure', 'friend']), // only the errands that can be finished here (goals.js): widen as the place gains things\n      tippables: [],\n      boxes: [],\n      critterSpawns: [],\n      moments: [],\n      puddles: [],\n      groundBounce: GRASS,\n      skyDusk: { top: 0x2b3a5c, horizon: 0x8a6a70 },\n      life: () => ({ update() {}, dispose() {} }),\n    };\n  });\n}\n",
-  "test/testmeadow.contract.test.js": "// The Test Meadow contract: every pass's guarantees in one file (docs/test-diet.md). A NEW PASS ADDS ROWS HERE, not a new test file.\nimport { describe, it, expect } from 'vitest';\nimport * as P from '../src/world/testmeadowplan.js';\n\ndescribe('Test Meadow: the plan', () => {\n  it('names the place and keeps the spawn inside the bounds', () => {\n    expect(P.TESTMEADOW_NAME).toBe('Test Meadow');\n    expect(P.TESTMEADOW_SPAWN.x).toBeGreaterThan(P.TESTMEADOW_BOUNDS.minX);\n    expect(P.TESTMEADOW_SPAWN.x).toBeLessThan(P.TESTMEADOW_BOUNDS.maxX);\n    expect(P.TESTMEADOW_SPAWN.z).toBeGreaterThan(P.TESTMEADOW_BOUNDS.minZ);\n    expect(P.TESTMEADOW_SPAWN.z).toBeLessThan(P.TESTMEADOW_BOUNDS.maxZ);\n  });\n});\n"
+  "test/testmeadow.contract.test.js": "// The Test Meadow contract: every pass's guarantees in one file (docs/test-diet.md). A NEW PASS ADDS ROWS HERE, not a new test file.\nimport { describe, it, expect } from 'vitest';\nimport * as P from '../src/world/testmeadowplan.js';\n\ndescribe('Test Meadow: the plan', () => {\n  it('names the place and keeps the spawn inside the bounds', () => {\n    expect(P.TESTMEADOW_NAME).toBe('Test Meadow');\n    expect(P.TESTMEADOW_SPAWN.x).toBeGreaterThan(P.TESTMEADOW_BOUNDS.minX);\n    expect(P.TESTMEADOW_SPAWN.x).toBeLessThan(P.TESTMEADOW_BOUNDS.maxX);\n    expect(P.TESTMEADOW_SPAWN.z).toBeGreaterThan(P.TESTMEADOW_BOUNDS.minZ);\n    expect(P.TESTMEADOW_SPAWN.z).toBeLessThan(P.TESTMEADOW_BOUNDS.maxZ);\n  });\n});\n",
+  "src/world/registry/testmeadow.js": "// Test Meadow (?testmeadow=1 only: no catalog row, no gate, no walks key; src/world/testmeadowstages.js).\n// In the world registry (docs/new-world.md): src/world/areas.js loads the world with this file, and ?testmeadow=1 starts a solo walk there (src/devworlds.js).\nexport default () => Promise.all([import('../testmeadow.js'), import('../testmeadowstages.js').then((s) => s.loadTestmeadowStages())]).then(([w]) => w);\n",
+  "src/world/winter/testmeadow.js": "// 'testmeadow' at Winter Lights (src/world/holidayspots.js reads this folder; the FORMAT of a string is written there).\n// a dev-switch world (src/world/testmeadow.js): a string of lights across the arrival lane (move it when the place is drawn)\nexport const STRINGS = [\n  { points: [[-2.2, 2.6, 22], [2.2, 2.6, 22]], sag: 0.2 },\n];\n",
+  "features/worlds/testmeadow.json": "{\n  \"row\": {\"budget\":\"staged\",\"flag\":null,\"gate\":null,\"id\":\"testmeadow\",\"jobs\":null,\"map\":null,\"modules\":[\"src/world/testmeadow.js\"],\"nameKey\":null,\"region\":null,\"storyPlace\":false,\"storyRecord\":null,\"walksKey\":null},\n  \"edition\": {\"id\":\"world-testmeadow\",\"kind\":\"feature\",\"desc\":\"Test Meadow (a fixture world)\",\"switches\":[\"?testmeadow\"],\"default\":\"off; ?testmeadow=1 starts a solo walk there (a dev switch, not in the menu)\",\"status\":{\"web\":\"flag\",\"ios\":\"flag\",\"android\":\"flag\",\"board\":\"flag\",\"family\":\"flag\",\"swift\":\"missing\"},\"note\":\"swift: not built\"},\n  \"gaps\": {\"catalog\":\"devswitch\",\"walks\":\"devswitch\",\"region\":\"devswitch\",\"map\":\"devswitch\",\"layout\":\"devswitch\",\"land\":\"devswitch\",\"icon\":\"devswitch\",\"jobplaces\":\"devswitch\",\"jobloader\":\"devswitch\",\"picture\":\"devswitch\",\"thumb\":\"devswitch\"},\n  \"coop\": false,\n  \"life\": true,\n  \"staged\": {\"label\":\"testmeadow stages\",\"stageCeiling\":65,\"totalCeiling\":150,\"stages\":[[\"testmeadowb\",\"b\",[\"src/world/testmeadowstageb.js\"],\"the drawn pieces: out of the landing\"]]}\n}\n"
  },
- "added": {
-  "src/world/areas.js": [
-   "  // Test Meadow (?testmeadow=1 only: no catalog row, no gate, no walks key; src/world/testmeadowstages.js).",
-   "  testmeadow: () => Promise.all([import('./testmeadow.js'), import('./testmeadowstages.js').then((s) => s.loadTestmeadowStages())]).then(([w]) => own('testmeadow', w)),",
-   "  testmeadow: Object.freeze(['src/world/testmeadow.js']), // stage A; the one stage is in STAGED_AREAS (scripts/buildjson.mjs), loaded with it by the loader above"
-  ],
-  "src/devworlds.js": [
-   "  testmeadow: (/** @type {URLSearchParams} */ q) => q.get('testmeadow') === '1',"
-  ],
-  "scripts/buildjson.mjs": [
-   "  { id: 'testmeadow', label: 'testmeadow stages', stageCeiling: 65, totalCeiling: 150, stages: [",
-   "    ['testmeadowb', 'b', ['src/world/testmeadowstageb.js']], // the drawn pieces: out of the landing",
-   "  ] },"
-  ],
-  "features/worlds.json": [
-   "    {\"budget\":\"staged\",\"flag\":null,\"gate\":null,\"id\":\"testmeadow\",\"jobs\":null,\"map\":null,\"modules\":[\"src/world/testmeadow.js\"],\"nameKey\":null,\"region\":null,\"storyPlace\":false,\"storyRecord\":null,\"walksKey\":null},",
-   ""
-  ],
-  "features/editions.json": [
-   "    {\"id\":\"world-testmeadow\",\"kind\":\"feature\",\"desc\":\"Test Meadow (a fixture world)\",\"switches\":[\"?testmeadow\"],\"default\":\"off; ?testmeadow=1 starts a solo walk there (a dev switch, not in the menu)\",\"status\":{\"web\":\"flag\",\"ios\":\"flag\",\"android\":\"flag\",\"board\":\"flag\",\"family\":\"flag\",\"swift\":\"missing\"},\"note\":\"swift: not built\"},"
-  ],
-  "src/coop/table.js": [
-   "  testmeadow: false, // a dev-switch world (?testmeadow=1, src/devworlds.js): a solo place"
-  ],
-  "src/world/holidayspots.js": [
-   "  // a dev-switch world (src/world/testmeadow.js): a string of lights across the arrival lane (move it when the place is drawn)",
-   "  testmeadow: Object.freeze([",
-   "    { points: [[-2.2, 2.6, 22], [2.2, 2.6, 22]], sag: 0.2 },",
-   "  ]),"
-  ],
-  "test/worldmanifest.test.js": [
-   "  testmeadow: { // (scripts/newworld.mjs writes this entry)",
-   "    catalog: DEVSWITCH('testmeadow'), walks: DEVSWITCH('testmeadow'), region: DEVSWITCH('testmeadow'), map: DEVSWITCH('testmeadow'), layout: DEVSWITCH('testmeadow'), land: DEVSWITCH('testmeadow'),",
-   "    icon: DEVSWITCH('testmeadow'), jobplaces: DEVSWITCH('testmeadow'), jobloader: DEVSWITCH('testmeadow'), picture: DEVSWITCH('testmeadow'), thumb: DEVSWITCH('testmeadow'),",
-   "  },"
-  ]
- }
+ "added": {}
 }
