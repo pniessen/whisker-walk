@@ -3,6 +3,7 @@
 // dressStops; every word through the phrase table and every name and number through escapeHtml.
 import { escapeHtml } from '../escapehtml.js';
 import { addPhrases, phrase } from '../clanphrases.js';
+import { note } from '../diagnostics.js';
 import { CARD_LINES } from './cardwords.js';
 import { CATALOG } from '../progression.js';
 import { placeCardFor } from '../ui/placecard.js';
@@ -17,8 +18,8 @@ addPhrases(CARD_LINES);
 
 // Every place's job rows (placeStatus counts them for the flags' "done" mark) come in a lazy file of their own, so a new place adds nothing here:
 // the map (index.js) takes this chunk as ready, and draws the flags, once they are in (a fetch that fails leaves the counts at zero, as no jobs).
-// (a promise, not a top-level await: the bundler pulls a chunk with one into start-up)
-export const rowsReady = import('../jobs/allrows.js').then((m) => m.loadAllRows(), () => {});
+// (a promise, not a top-level await: the bundler pulls a chunk with one into start-up). A chunk that does not come is noted in the diagnostics and the flags stay as no-jobs; it still resolves.
+export const rowsReady = import('../jobs/allrows.js').then((m) => m.loadAllRows(), (err) => { note('area', err); });
 
 // The flags' manners (names.js: her cat in view, a phone's names) are a lazy chunk of their own, asked for from here because
 // the map's own chunk is at its ceiling and this one is not. Until it arrives the flags stay plain; then they are laid again.

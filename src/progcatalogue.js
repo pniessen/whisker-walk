@@ -493,7 +493,7 @@ export const CATALOG = {
     moor: { name: 'The Moor', price: 0, requires: { area: 'woods', walks: 2 }, edition: 'canon' },
     pines: { name: 'The Pines and Swamp', price: 0, requires: { area: 'river', walks: 2 }, edition: 'canon' },
     gorge: { name: 'The Gorge', price: 0, requires: { area: 'moor', walks: 2 }, edition: 'canon' },
-    // Skyreach (map step, behind ?skyreach=1): two cloud islands in the sky, up a beam of cloud from the Treehouse village; free, after 2 Treehouse walks. `flag: 'skyreach'` keeps it out of every card, map and signpost without the switch (src/edition.js areaShown).
+    // Skyreach (map step): two cloud islands in the sky, up a beam of cloud from the Treehouse village; free, after 2 Treehouse walks. `flag: 'skyreach'` follows the switch (src/edition.js areaShown).
     skyreach: { name: 'Skyreach', price: 0, requires: { area: 'treehouse', walks: 2 }, flag: 'skyreach' },
     ...FAMILY_AREAS, // the private family build's own house (familyflag.js); empty in every other build
   },

@@ -11,11 +11,13 @@ const P = await import('../src/world/skyreachplan.js');
 const { build } = await import('../src/world/skyreach.js');
 const { isWalkableAt, CAT_RADIUS } = await import('../src/player.js');
 const { collidePass } = await import('../src/playermove.js');
-const { skyreachShortcut, skyreachArrive, setSkyreach } = await import('../src/skyreachflag.js');
+const { skyreachOn, skyreachShortcut, skyreachArrive, setSkyreach } = await import('../src/skyreachflag.js');
 const { AREA_LOADERS } = await import('../src/world/areas.js');
 const { CATALOG } = await import('../src/progression.js');
 const { bootPrefetch } = await import('../src/bootprefetch.js');
 const { readSource } = await import('./helpers/readsrc.js');
+const { areaShown } = await import('../src/edition.js');
+const { setTele } = await import('../src/teleflag.js');
 
 afterEach(() => { vi.unstubAllGlobals(); setSkyreach(null); });
 
@@ -193,5 +195,25 @@ describe('the switch: off unless ?skyreach=1, and no table offers the place', ()
   });
   it('adds no save key of its own: no save-format or saved-key file mentions it', () => {
     for (const file of ['src/saveformat.js', 'test/fixtures/save-keys.json']) expect(readSource(file), file).not.toMatch(/skyreach/i);
+  });
+});
+
+describe('Skyreach: the switch (on for everyone; ?skyreach=0 turns it off)', () => {
+  const at = (/** @type {string} */ search) => { globalThis.location = /** @type {Location} */ (/** @type {unknown} */ ({ search })); };
+  afterEach(() => { delete (/** @type {any} */ (globalThis)).location; setSkyreach(null); });
+  it('on by default in a browser-like address; ?skyreach=0 turns it off; no address bar (node) stays off', () => {
+    at(''); expect(skyreachOn()).toBe(true);
+    at('?skyreach=1'); expect(skyreachOn()).toBe(true);
+    at('?skyreach=0'); expect(skyreachOn()).toBe(false);
+    delete (/** @type {any} */ (globalThis)).location; expect(skyreachOn()).toBe(false);
+  });
+  it('a forced value (setSkyreach) wins over the address bar, both ways', () => {
+    at(''); setSkyreach(false); expect(skyreachOn()).toBe(false);
+    at('?skyreach=0'); setSkyreach(true); expect(skyreachOn()).toBe(true);
+  });
+  it('the catalog row follows the switch (its gate needs the gates switch on)', () => {
+    setTele(true);
+    setSkyreach(true); expect(areaShown(CATALOG.areas.skyreach)).toBe(true);
+    setSkyreach(false); expect(areaShown(CATALOG.areas.skyreach)).toBe(false);
   });
 });
