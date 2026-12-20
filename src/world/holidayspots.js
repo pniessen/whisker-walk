@@ -184,6 +184,10 @@ export const WINTER_STRINGS = Object.freeze({
     { points: [[-0.2, 4.6, -29.5], [5, 4.6, -29.5], [10.2, 4.6, -29.5]], sag: 0.15 },
     { points: [[29.2, 2.6, -33], [33.3, 4.2, -33.2], [37.3, 6.6, -33.5], [41, 4.2, -33.2], [44.8, 2.5, -33]], sag: 0.3 },
   ]),
+  // a dev-switch world (src/world/canallock.js): a string of lights along the lock-keeper's cottage eaves (the garden side, north face, 2.4 m up the terrace)
+  canallock: Object.freeze([
+    { points: [[43.6, 5.0, 10.9], [48, 4.8, 10.9], [52.4, 5.0, 10.9]], sag: 0.25 },
+  ]),
   // the return arch's lintel; the mine cart line's two platforms, from the lamp post (0.95 over the floor) to the bumper post
   crystal: Object.freeze([
     { points: [[-2.2, 3.6, 25.3], [0, 3.6, 25.3], [2.2, 3.6, 25.3]], n: 3, sag: 0.1 },
@@ -437,6 +441,7 @@ export const TREE_LIGHTS_NONE = Object.freeze({
   gorge: 'no room: the Gorge is 69,542 triangles built against its 70,000 row, so two trees at most',
   savanna: 'the acacias are flat crowns at 4 m and over, above a walking child\'s eye, and the wide plain is bare: its arrival track is strung instead (WINTER_STRINGS); a lit tree is for the life slice',
   hollow: 'a dev-switch world (?hollow=1): its autumn trees are bare-trunked red and gold crowns above a walking child\'s eye and the hollow keeps its own low warm light; lit trees are for a later slice',
+  canallock: 'a dev-switch world (?canallock=1): its pollard willows are drooping grey-green curtains, no tree for bulbs; the one string on the cottage eaves (WINTER_STRINGS) is all it has',
   dunes: 'palms crown at 4 m and over, above a walking child\'s eye, and the dunes are bare sand: the arrival cairns are strung instead (WINTER_STRINGS); a lit tree is for the life slice',
   granite: 'a wild valley (on for everyone; ?granite=0 turns it off; src/graniteflag.js): its pines and six giants crown far above a walking child, and its wall and falls are no place for bulbs (the one string by the arrival, WINTER_STRINGS, is all it has)',
   greatwall: 'a misty wall walk (on for everyone since 2026-12-19; src/greatwallflag.js; ?greatwall=0 turns it off): its pines are tall hill trees above a walking child\'s eye and the rest is stone and sky; the Gate\'s arch is strung instead (WINTER_STRINGS)',

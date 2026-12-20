@@ -7,6 +7,7 @@ const SWITCHES = {
   venice: (/** @type {URLSearchParams} */ q) => q.get('venice') === '1',
   bonebrook: (/** @type {URLSearchParams} */ q) => q.get('bonebrook') === '1',
   savanna: (/** @type {URLSearchParams} */ q) => q.get('savanna') === '1',
+  canallock: (/** @type {URLSearchParams} */ q) => q.get('canallock') === '1',
   dunes: (/** @type {URLSearchParams} */ q) => q.get('dunes') === '1',
   granite: (/** @type {URLSearchParams} */ q) => q.get('granite') === '1',
   greatwall: (/** @type {URLSearchParams} */ q) => q.get('greatwall') === '1',

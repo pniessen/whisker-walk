@@ -118,6 +118,10 @@ const KNOWN_GAPS = {
     catalog: DEVSWITCH('savanna'), region: DEVSWITCH('savanna'), map: DEVSWITCH('savanna'), layout: DEVSWITCH('savanna'), land: DEVSWITCH('savanna'),
     icon: DEVSWITCH('savanna'), picture: DEVSWITCH('savanna'), thumb: DEVSWITCH('savanna'),
   },
+  canallock: { // (scripts/newworld.mjs writes this entry)
+    catalog: DEVSWITCH('canallock'), region: DEVSWITCH('canallock'), map: DEVSWITCH('canallock'), layout: DEVSWITCH('canallock'), land: DEVSWITCH('canallock'), icon: DEVSWITCH('canallock'),
+    jobplaces: DEVSWITCH('canallock'), jobloader: DEVSWITCH('canallock'), picture: DEVSWITCH('canallock'), thumb: DEVSWITCH('canallock'),
+  },
   den: {
     catalog: HOME, region: HOME, map: HOME, layout: HOME, land: HOME, icon: HOME, jobplaces: `${HOME}; jobs never apply in the den`, jobloader: HOME,
   },
