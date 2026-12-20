@@ -1,0 +1,176 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Rock Canyon slice 3: the story (The Canyon Lamp), from the cat's eye</title>
+<style>html,body{margin:0;overflow:hidden;background:#000}</style>
+<!-- Rock Canyon slice 3 (the story). The built place with its life (as verify-canyon-layout.html), and the REAL story started through src/placestory/hook.js and the story host, a scripted cat playing it:
+     the fox cub's picture over its head at the spring, the glints, the cistern brimming, the humming stones, the door's lamp bowl, the jar on the potter's shelf, the jar on the terrace, the lit lamp, and the story card.
+     Driven by tools/verify/canyon-story-shot.mjs: window.__shot(name) plays the script forward to the named moment (names in order), window.__stats(). Not the whole walk: no post effects, HUD or sound.
+     The walk's carry list is a small stand-in here (things lie where they are put and follow the cat's mouth). -->
+<script type="module">
+  import * as THREE from 'three';
+  import { setUpRenderer } from '/src/boot/rendersetup.js';
+  import { createSun, createFill } from '/src/render/rig.js';
+  import { buildCat } from '/src/cat/model.js';
+  import { loadCanyonStages } from '/src/world/canyonstages.js';
+  import { build } from '/src/world/canyon.js';
+  import { applyDusk } from '/src/render/dusk.js';
+  import { startPlaceStory, loadPlaceStory } from '/src/placestory/hook.js';
+  import { createStoryCard } from '/src/ui/storycard.js';
+  import * as SS from '/src/placestory/canyon/spots.js';
+  import * as SR from '/src/placestory/canyon/rules.js';
+
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  document.body.append(renderer.domElement);
+  const env = setUpRenderer(renderer, true);
+  renderer.setPixelRatio(1);
+  await loadCanyonStages();
+  const scene = new THREE.Scene();
+  const area = build(scene, {});
+  scene.environment = env;
+  scene.environmentIntensity = 0.45;
+  const sun = createSun();
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  Object.assign(sun.shadow.camera, { left: -60, right: 60, top: 60, bottom: -60, near: 1, far: 200 });
+  sun.position.setLength(60);
+  const fill = createFill(area.groundBounce);
+  scene.add(sun, fill);
+  const look = applyDusk({ scene, sun, fill, areaData: area });
+  scene.environmentIntensity = 0.45 * look.envScale;
+  const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.1, 400);
+  const cat = buildCat('tabby');
+  scene.add(cat);
+  const life = area.life({ reducedMotion: false, tier: { bare: false } });
+  const gy = (x, z) => area.ground.y(x, z);
+
+  // a small stand-in for the walk's carry list: things lie where they are put, and the held one follows the cat's mouth
+  const things = new Map();
+  const mouth = { held: null, grip: 0 };
+  const carry = {
+    mouth,
+    items: {
+      list: [],
+      addHidden(c) { const it = { ...c, story: false, onGround: false }; it.mesh.visible = false; scene.add(it.mesh); things.set(c.id, it); this.list.push(it); return it; },
+      placeAt(id, x, z) { const it = things.get(id); it.mesh.position.set(x, gy(x, z), z); it.mesh.visible = true; it.onGround = true; },
+      showAt() {}, hold() {},
+      take(id) { const it = things.get(id); if (!it) return; it.mesh.removeFromParent(); things.delete(id); this.list.splice(this.list.indexOf(it), 1); },
+    },
+  };
+
+  // the real story, through the register and the host
+  const state = { placeStories: {}, walks: { canyon: 0 } };
+  const toasts = [];
+  const walk = {
+    scene, areaData: area, ground: area.ground, reducedMotion: false, seed: 11, camera,
+    progression: { state, savePlaceStory: () => false },
+    hud: { toast: (text, pts, opts) => { toasts.push(text); opts?.onShown?.(); }, setToastHold() {} },
+    log: { awardOnce: () => 0 }, audio: {},
+  };
+  const session = { cat, carry, story: null, fx: { burst() {} }, pounceTime: 0, areaLife: life };
+  await loadPlaceStory('canyon', false);
+  startPlaceStory(session, { sessionStore: { isCurrent: () => true }, areaId: 'canyon', note: (where, err) => console.error(where, err), walk });
+  const story = session.story;
+  if (!story) throw new Error('no story for the canyon');
+  const { running } = await import('/src/placestory/canyon/index.js');
+
+  // The camera is the walk's follow view (behind and a little above the cat), or fixed for one picture.
+  let clock = 0, heading = 0, fixed = null;
+  const place = () => {
+    const c = cat.position;
+    if (fixed) { camera.position.set(fixed.at[0], fixed.at[1], fixed.at[2]); camera.lookAt(fixed.look[0], fixed.look[1], fixed.look[2]); return; }
+    const sx = Math.sin(heading), cz = Math.cos(heading);
+    camera.position.set(c.x - sx * 4.6 + cz * 1.2, c.y + 2.3, c.z - cz * 4.6 - sx * 1.2);
+    camera.lookAt(c.x + sx * 3, c.y + 0.8, c.z + cz * 3);
+  };
+  const frame = (dt) => {
+    for (const [id, it] of things) {
+      if (mouth.held?.id === id) it.mesh.position.set(cat.position.x + Math.sin(heading) * 0.55, cat.position.y + 0.3, cat.position.z + Math.cos(heading) * 0.55);
+    }
+    place();
+    life.update(dt, clock, cat.position, camera);
+    story.update(dt, (clock += dt), cat.position);
+  };
+  const wait = (secs, until = () => false) => { for (let i = 0; i < secs * 30 && !until(); i++) frame(1 / 30); };
+  const toward = (p) => { heading = Math.atan2(p.x - cat.position.x, p.z - cat.position.z); cat.rotation.y = heading + Math.PI; }; // (the cat model faces -z at yaw 0)
+  const put = (p) => { cat.position.set(p.x, gy(p.x, p.z), p.z); };
+  const press = () => { story.offer({ cat: { position: cat.position }, prompt: null }, () => {}); story.interact(); };
+  const full = (id) => `story-canyon-${id}`;
+  const catAt = (p, face, secs = 0.6) => { put(p); toward(face); wait(secs); };
+  const cam = (at, lk, widen = true) => { const f = widen && innerWidth < 600 ? 1.5 : 1; fixed = { at: [lk[0] + (at[0] - lk[0]) * f, at[1] + (f - 1) * 0.8, lk[2] + (at[2] - lk[2]) * f], look: lk }; place(); };
+  const glints = () => { for (const p of SS.GLINT_SPOTS) { put(p); wait(0.3); } };
+  const stones = () => { for (const i of running.now.order) { catAt({ x: SS.STONE_SPOTS[i].x, z: SS.STONE_SPOTS[i].z + 0.8 }, SS.STONE_SPOTS[i], 0.2); press(); wait(0.4); } };
+  const T = SS.JAR_DOWN;
+
+  const SHOTS = {
+    'arrival': () => { // the spring and the oleanders, the fox cub with its drop over its head
+      fixed = null;
+      catAt({ x: -49, z: 2.4 }, { x: -44, z: 3.4 }, 1.5);
+      const k = life.state().kit;
+      put({ x: k.x - 1.4, z: k.z - 1.4 }); toward(k); wait(0.2);
+      const k2 = life.state().kit;
+      cam([k2.x - 2.2, 1.9, k2.z - 4.2], [k2.x, 0.9, k2.z]);
+    },
+    'glint': () => { // a glint on the channel; the cub trots on
+      fixed = null;
+      catAt({ x: -39.4, z: 1.2 }, SS.GLINT_SPOTS[0], 0.4);
+      cam([-42.6, 2.4, 2.4], [-35.5, 0.3, 0.9]);
+      wait(0.2);
+    },
+    'rim': () => { // all three glints woken; at the rim stone the cistern brims (the press: water rises, the stones begin to hum)
+      fixed = null;
+      glints();
+      catAt({ x: SS.RIM.x, z: SS.RIM.z + 0.6 }, { x: SS.RIM.x, z: -18.5 }, 0.5);
+      press(); wait(SR.BRIM_S * 0.5);
+      cam([17.5, 3.4, -9.6], [21, 1.9, -18]);
+    },
+    'stones-humming': () => { // on the terrace the three carved stones light one after another
+      fixed = null;
+      wait(SR.BRIM_S + 0.3, () => running.now.beat === SR.BEAT.ECHO);
+      catAt({ x: 13.5, z: -11.6 }, SS.STONE_SPOTS[1], 0.2);
+      wait(0.1, () => running.now.state.showing);
+      wait(running.now.order.indexOf(1) * SR.SHOW_STEP_S + 0.25); // (the middle stone's note: the one in every picture's middle)
+      cat.visible = false; // (out of the way: the picture is of the stones)
+      cam([13.5, 7.0, -10.4], [13.5, 1.0, -14.6], false);
+    },
+    'door-glows': () => { // touched back in order: the lamp bowl glows by the hall door
+      fixed = null;
+      cat.visible = true;
+      wait(SR.showLength(running.now.order) + 0.6);
+      stones();
+      wait(0.5);
+      cam([15.5, 3.4, -10.8], [12.5, 2.0, -16.4]);
+    },
+    'jar-shelf': () => { // the potter's shelf, a clay jar lying in front of it
+      fixed = null;
+      catAt({ x: SS.JAR_SPOT.x + 1.6, z: SS.JAR_SPOT.z + 1.4 }, SS.JAR_SPOT, 0.6);
+      cam([SS.JAR_SPOT.x - 0.4, 2.3, SS.JAR_SPOT.z + 4.4], [SS.JAR_SPOT.x, 0.8, SS.JAR_SPOT.z - 0.6]);
+    },
+    'jar-terrace': () => { // carried up the stair and set down on the terrace; the cub nods at the lamp
+      fixed = null;
+      const it = things.get(full('jar'));
+      put(it.mesh.position); mouth.held = { id: full('jar') }; wait(0.3);
+      catAt({ x: T.x, z: T.z + 1.4 }, T, 0.4);
+      press(); mouth.held = null; wait(0.5);
+      cam([T.x - 3.8, 3.4, T.z + 3.6], [T.x + 1, 2.0, T.z - 1.4]);
+    },
+    'lamp-lit': () => { // one press at the lamp wall: the flame and warm light down the wall
+      fixed = null;
+      catAt({ x: SS.LAMP.x - 1.6, z: SS.LAMP.z + 0.4 }, SS.LAMP, 0.4);
+      press(); wait(SR.LIGHT_S + 0.4, () => running.now.state.lit);
+      cam([SS.LAMP.x - 5.4, 3.6, SS.LAMP.z + 2.6], [SS.LAMP.x + 2, 2.4, SS.LAMP.z - 0.2]);
+      wait(0.3);
+    },
+  };
+  window.__spots = [...Object.keys(SHOTS), 'card'];
+  window.__shot = (name) => {
+    if (name === 'card') {
+      const card = createStoryCard({ place: 'canyon', progression: { state }, touch: innerWidth < 600 });
+      card.open();
+      document.title = 'card';
+    } else SHOTS[name]();
+    renderer.render(scene, camera);
+    return name;
+  };
+  window.__stats = () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, beat: running.now.beat, toasts: toasts.length, state: running.now.state });
+  window.__ready = true;
+</script>
