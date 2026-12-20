@@ -143,6 +143,9 @@ export const STAGED_AREAS = Object.freeze([
   { id: 'castlehill', label: 'castlehill stages', stageCeiling: 65, totalCeiling: 150, stages: [
     ['castlehillb', 'b', ['src/world/castlehillstageb.js']], // the drawn pieces: out of the landing
   ] },
+  { id: 'clockbend', label: 'clockbend stages', stageCeiling: 65, totalCeiling: 150, stages: [
+    ['clockbendb', 'b', ['src/world/clockbendstageb.js']], // the drawn pieces: out of the landing
+  ] },
   { id: 'crystal', label: 'crystal stages ', stageCeiling: 65, totalCeiling: 123, stages: [ // 122 until the deeper errand cues (Twinkles and Pillars for tuning errands); 120 before leap/rideleap
     ['crystalwingc', 'wingc', ['src/world/crystalstagewingc.js']],
     ['crystalplay', 'play', ['src/world/crystalstageplay.js']],

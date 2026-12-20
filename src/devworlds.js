@@ -10,6 +10,7 @@ const SWITCHES = {
   savanna: (/** @type {URLSearchParams} */ q) => q.get('savanna') === '1',
   canyon: (/** @type {URLSearchParams} */ q) => q.get('canyon') === '1',
   castlehill: (/** @type {URLSearchParams} */ q) => q.get('castlehill') === '1',
+  clockbend: (/** @type {URLSearchParams} */ q) => q.get('clockbend') === '1',
   dunes: (/** @type {URLSearchParams} */ q) => q.get('dunes') === '1',
   granite: (/** @type {URLSearchParams} */ q) => q.get('granite') === '1',
   greatwall: (/** @type {URLSearchParams} */ q) => q.get('greatwall') === '1',

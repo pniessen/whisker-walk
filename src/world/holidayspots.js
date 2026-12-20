@@ -192,6 +192,10 @@ export const WINTER_STRINGS = Object.freeze({
   castlehill: Object.freeze([
     { points: [[-2, 8.4, 3.2], [2, 8.4, 3.2]], sag: 0.3 },
   ]),
+  // a dev-switch world (src/world/clockbend.js): a string of lights across the arrival lane (move it when the place is drawn)
+  clockbend: Object.freeze([
+    { points: [[-2.2, 2.6, 22], [2.2, 2.6, 22]], sag: 0.2 },
+  ]),
   // the return arch's lintel; the mine cart line's two platforms, from the lamp post (0.95 over the floor) to the bumper post
   crystal: Object.freeze([
     { points: [[-2.2, 3.6, 25.3], [0, 3.6, 25.3], [2.2, 3.6, 25.3]], n: 3, sag: 0.1 },

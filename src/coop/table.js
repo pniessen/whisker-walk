@@ -26,6 +26,7 @@
   bonebrook: false, // a dev-switch world (?bonebrook=1, src/devworlds.js): a solo place
   canyon: false, // a dev-switch world (?canyon=1, src/devworlds.js): a solo place
   castlehill: false, // a dev-switch world (?castlehill=1, src/devworlds.js): a solo place
+  clockbend: false, // a dev-switch world (?clockbend=1, src/devworlds.js): a solo place
   dunes: false, // a dev-switch world (?dunes=1, src/devworlds.js): a solo place
   granite: false, // on the map (--promote), a solo place until it has its own couch tests
   greatwall: false, // on for everyone since 2026-12-19 (src/greatwallflag.js; ?greatwall=0 turns it off): a solo place
