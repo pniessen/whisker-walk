@@ -59,6 +59,9 @@ const { build: buildHollow } = await import('../src/world/hollow.js');
 const { loadPolderStages } = await import('../src/world/polderstages.js');
 await loadPolderStages(); // Tulip Polder's stage b (the dyke, fields, ditches, paths, mill, barn, bridges, barge and trees) is part of its build
 const { build: buildPolder } = await import('../src/world/polder.js');
+const { loadChimneyvaleStages } = await import('../src/world/chimneyvalestages.js');
+await loadChimneyvaleStages(); // Chimney Valley's stage b (the chimneys, wall, round houses, bakery, pottery yard, well, orchard and launch field) is part of its build
+const { build: buildChimneyvale } = await import('../src/world/chimneyvale.js');
 const { HOUSE_LEVELS } = await import('../src/world/houseplan.js');
 const { measureHouse } = await import('./helpers/housebudget.js');
 const { mergeStaticProps } = await import('../src/render/mergeprops.js');
@@ -470,6 +473,7 @@ const AREA_BUILDERS = {
   bonebrook: buildBonebrook,
   terraces: buildTerraces,
   polder: buildPolder,
+  chimneyvale: buildChimneyvale,
 };
 const AREAS = JSON.parse(readFileSync(new URL('./fixtures/area-budgets.json', import.meta.url), 'utf8')).areas
   .map((r) => [r.name, AREA_BUILDERS[r.name], r.meshes, r.casters, r.triangles]); // rows and their history notes: test/fixtures/area-budgets.json

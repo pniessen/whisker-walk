@@ -150,6 +150,8 @@ export function pots() {
     const x = POTTERY.x - POTTERY.w / 2 + rnd() * POTTERY.w, z = POTTERY.z - POTTERY.d / 2 + rnd() * POTTERY.d;
     const r = 0.3 + rnd() * 0.2;
     if (Math.hypot(x - (POTTERY.x - POTTERY.w / 2 + 1.2), z - POTTERY.z) < 1.2 + r) continue; // keep the kiln's corner clear
+    if (pathGap(x, z) < r + 0.3) continue; // the lane cuts the yard's east end: no pot stands on it
+    if (Math.hypot(x - POTTERY.x, z - (POTTERY.z + 0.4)) < r + 0.5 + 0.5) continue; // nor on the wheel
     if (out.some((p) => Math.hypot(x - p.x, z - p.z) < r + p.r + 0.5)) continue;
     out.push(freeze({ x: round2(x), z: round2(z), r: round2(r), colour: POT[Math.floor(rnd() * POT.length)] }));
   }
@@ -157,13 +159,24 @@ export function pots() {
 }
 
 // ---- everything solid ------------------------------------------------------------------------------------------------------------------------------------------------------------------------
-/** The chimneys, the houses, the pigeon wall and the pottery kiln as { x, z, r } circles; the lane, the field, the well, the benches, the stakes and the bunting are not solid, so these are the only solid structures; nothing solid stands on a path. */
+/** The pigeon wall's solid circles: radius 1.3 every 2.2 m along its 30 m, leaving out any that would touch the lane (it passes the wall's south end). */
+const WALL_R = 1.3;
+export const WALL_ZS = freeze(Array.from({ length: Math.floor((PIGEON_WALL.len - 2 * WALL_R) / 2.2) + 1 }, (_, i) => round2(PIGEON_WALL.z - PIGEON_WALL.len / 2 + WALL_R + i * 2.2)).filter((z) => pathGap(PIGEON_WALL.x, z) >= WALL_R));
+
+/** The chimneys, the houses, the pigeon wall (a row of circles), the bakery, the pottery kiln, the well, the keeper's hut and the orchard trunks as { x, z, r } circles; the lane, the field, the stakes and the bunting are not solid; nothing solid stands on a path. */
 export function cappadociaValleyColliders() {
   const out = [];
   for (const c of cones()) out.push({ x: c.x, z: c.z, r: c.baseR });
   for (const h of houses()) out.push({ x: h.x, z: h.z, r: 1.2 * h.s });
-  out.push({ x: PIGEON_WALL.x, z: PIGEON_WALL.z, r: 1 }); // the wall's face is a boundary, not climbable
+  for (const z of WALL_ZS) out.push({ x: PIGEON_WALL.x, z, r: WALL_R }); // the wall's face is a boundary, not climbable (one circle of 1 m left a 30 m gap)
+  out.push({ x: BAKERY.x, z: BAKERY.z, r: 2.4 }); // the round house itself
   out.push({ x: POTTERY.x - POTTERY.w / 2 + 1.2, z: POTTERY.z, r: 1 }); // the low kiln
+  out.push({ x: BAKERY.bench.x, z: BAKERY.bench.z, r: 0.85 }); // the bench with its basket of loaves (a cat stood inside it)
+  out.push({ x: POTTERY.x, z: POTTERY.z + 0.4, r: 0.5 }); // the wheel and its stool
+  for (const p of pots()) out.push({ x: p.x, z: p.z, r: p.r }); // the ten pots
+  out.push({ x: WELL.x, z: WELL.z, r: 0.8 }); // the well's low stone ring
+  out.push({ x: LAUNCH_FIELD.hut.x, z: LAUNCH_FIELD.hut.z, r: 1.5 }); // the keeper's hut
+  for (const t of orchardTrees()) out.push({ x: t.x, z: t.z, r: round2(0.3 * t.s) }); // the trunks
   return out;
 }
 
@@ -176,11 +189,11 @@ export const LOOK = freeze({
 });
 export const CAPPADOCIAVALLEY_POIS = freeze([
   [-40, 34], // the spawn, on the lane
-  [-26, 16], // the bakery
-  [-8, 20], // the pottery yard
-  [4, 2], // the well, at the lane bend
+  [-23.5, 11.8], // beside the bakery's bench (the round house and the bench are solid)
+  [-7.5, 22.5], // the pottery yard, in the open at its lane side (its middle holds the wheel and the pots)
+  [5.6, 2.2], // the well, at the lane bend (beside its stone ring)
   [18, -24], // the launch field
-  [-44, 0], // the pigeon wall
+  [-40.5, 0], // the pigeon wall (in front of it, clear of the lane)
   [-16, -14], // the chimney grove
-  [-32, -19], // the orchard strips
+  [-36, -14], // the orchard strips (was (-32, -19), inside a chimney's foot)
 ].map(([x, z]) => freeze({ x, z })));

@@ -103,6 +103,8 @@ const loaders = {
   terraces: () => Promise.all([import('./terraces.js'), import('./terracesstages.js').then((s) => s.loadTerracesStages())]).then(([w]) => own('terraces', w)),
   // Tulip Polder (?polder=1 only: no catalog row, no gate; src/world/polderstages.js).
   polder: () => Promise.all([import('./polder.js'), import('./polderstages.js').then((s) => s.loadPolderStages())]).then(([w]) => own('polder', w)),
+  // Cappadocia Valley (?chimneyvale=1 only: no catalog row, no gate; src/world/chimneyvalestages.js).
+  chimneyvale: () => Promise.all([import('./chimneyvale.js'), import('./chimneyvalestages.js').then((s) => s.loadChimneyvaleStages())]).then(([w]) => own('chimneyvale', w)),
 };
 
 // The private family edition (vite --mode family) registers its one place here; in every other build
@@ -153,6 +155,7 @@ const entryModules = {
   greatwall: Object.freeze(['src/world/greatwall.js']), // stage A; the one stage is in STAGED_AREAS (scripts/buildjson.mjs), loaded with it by the loader above
   terraces: Object.freeze(['src/world/terraces.js']), // stage A; the one stage is in STAGED_AREAS (scripts/buildjson.mjs), loaded with it by the loader above
   polder: Object.freeze(['src/world/polder.js']), // stage A; the one stage is in STAGED_AREAS (scripts/buildjson.mjs), loaded with it by the loader above
+  chimneyvale: Object.freeze(['src/world/chimneyvale.js']), // stage A; the one stage is in STAGED_AREAS (scripts/buildjson.mjs), loaded with it by the loader above
 };
 if (typeof __PRIVATE_FAMILY__ !== 'undefined' && __PRIVATE_FAMILY__) {
   entryModules.family = Object.freeze(['src/family/index.js']);
