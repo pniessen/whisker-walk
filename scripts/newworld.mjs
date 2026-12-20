@@ -62,6 +62,16 @@ export function reservedIds(read) {
   return [...m[1].matchAll(/'([a-z]+)'/g)].map((x) => x[1]);
 }
 
+/** test/budgetworlds/<id>.js: the world's entry in test/budget.test.js (a file of its own, so two worlds never edit the same lines there). */
+function budgetText(id, name) {
+  const C = id[0].toUpperCase() + id.slice(1);
+  return `// ${id}'s entry in test/budget.test.js (one file per world, so two world pull requests never edit the same lines; scripts/newworld.mjs writes it).
+const { load${C}Stages } = await import('../../src/world/${id}stages.js');
+await load${C}Stages(); // ${name}'s stage b is part of its build
+export { build } from '../../src/world/${id}.js';
+`;
+}
+
 /** The files a world needs, as { edits: { path: newText }, creates: { path: text } }. `read(path)` gives a repo file's text; `exists(path)` says whether it is there. */
 export function generate({ id, name, desc = `${name} (a new world, behind a dev switch)` }, read, exists) {
   if (!/^[a-z]{3,20}$/.test(id)) throw new Error(`id '${id}': use 3 to 20 lowercase letters (it is the file name and the switch)`);
@@ -82,6 +92,7 @@ export function generate({ id, name, desc = `${name} (a new world, behind a dev 
     [`src/world/${id}stageb.js`]: stageBText(id, name),
     [`src/world/${id}.js`]: worldText(id, name),
     [`test/${id}.contract.test.js`]: contractText(id, name),
+    [`test/budgetworlds/${id}.js`]: budgetText(id, name),
   };
   for (const p of Object.keys(creates)) if (exists(p)) throw new Error(`${p} is already there`);
 
