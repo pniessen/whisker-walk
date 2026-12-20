@@ -103,7 +103,7 @@ export function potholes() {
 // ---- the crust gardens: three dark patches, each ringed by cairns that act as a soft wall --------------------------------------------------------------------------------------------
 export const CRUST_GARDENS = freeze([ // the cairns are low stones: a suggestion, never a wall that blocks her; the lesson is taught by layout, never by scolding
   freeze({ x: -12, z: -8, r: 3 }),
-  freeze({ x: 16, z: -20, r: 3 }),
+  freeze({ x: 42, z: -6, r: 3 }), // moved from (16, -20): that sat on the bowl path (3,-14)-(26,-24), crust under the route; now east of the fins, clear of every route
   freeze({ x: -30, z: -10, r: 3 }),
 ]);
 export function crustGardens() {
@@ -141,8 +141,22 @@ function room(/** @type {number} */ x, /** @type {number} */ z, /** @type {numbe
   if (Math.hypot(x - ARCHES_SPAWN.x, z - ARCHES_SPAWN.z) < 3) return false;
   for (const g of CRUST_GARDENS) if (Math.hypot(x - g.x, z - g.z) < g.r + 1.5 + r) return false; // the gardens stay clear
   if (Math.hypot(x - (BOWL.x - 7.5), z - (BOWL.z - 1)) < 2 + r) return false; // the arch's leg stays clear
+  if (Math.hypot(x - (BOWL.x - 7.5), z - (BOWL.z - 1 - BOWL.archWide)) < 2 + r) return false; // the arch's other leg stays clear
   for (const g of CRUST_GARDENS) if (Math.hypot(x - g.x, z - g.z) < g.r + 1.5 + r) return false; // the gardens stay clear
   return true;
+}
+/** The Long Span's two feet (the arch stands 3 m north of the path so neither foot is in the walkway; she walks under it between them). */
+export const LONG_SPAN_FEET = freeze([[LONG_SPAN.minX, LONG_SPAN.z - 3], [LONG_SPAN.maxX, LONG_SPAN.z - 3]].map(([x, z]) => freeze({ x, z, r: 1 })));
+
+/** The bowl's rim: 24 low rocks round the 16 m bowl, left open where the bowl path comes in and by the freestanding arch's legs (so the rim is solid and has gaps she can walk through). */
+export function bowlRim() {
+  const out = [];
+  for (let i = 0; i < 24; i++) {
+    const a = (i / 24) * Math.PI * 2 + 0.2, x = BOWL.x + Math.cos(a) * (BOWL.across / 2 + 0.8), z = BOWL.z + Math.sin(a) * (BOWL.across / 2 + 0.8);
+    if (pathGap(x, z) <= 1.4 || Math.hypot(x - (BOWL.x - 7.5), z - (BOWL.z - 3.5)) < 3.4) continue;
+    out.push(freeze({ x: round2(x), z: round2(z), r: round2(0.5 + (((i * 7919) % 10) / 10) * 0.4) }));
+  }
+  return out;
 }
 export function stones() {
   const rnd = mulberry32(0x2f6b);
@@ -159,17 +173,24 @@ export function stones() {
 }
 
 // ---- everything solid ------------------------------------------------------------------------------------------------------------------------------------------------------------------
-/** The fins (as chains of circles along each ridge), Balanced Rock, the freestanding arch's leg, the frame stone, the Double Arch's legs, the cairn ring of the landing shelf and the stones as { x, z, r } circles; the Long Span (she walks under it), the crust cairns (low stones), the potholes (drawn dishes) and the paths are not solid, so these are the only solid structures; nothing solid stands on a path. */
+/** The fins (as chains of circles along each ridge), Balanced Rock, the freestanding arch's leg, the frame stone, the Double Arch's legs, the cairn ring of the landing shelf, the Long Span's two feet, the bowl's rim rocks, the crust cairns (each a small stack, the gaps between stay open) and the stones as { x, z, r } circles; the Long Span's span (she walks under it), the crust patches (flat), the potholes (drawn dishes) and the paths are not solid, so these are the only solid structures; nothing solid stands on a path. */
 export function archesColliders() {
   const out = [];
   for (const f of FINS) for (let z = f.z0; z <= f.z1 + 0.01; z += 1.6) out.push({ x: f.x, z: round2(z), r: round2(f.r) }); // each fin: a round-topped wall of circles, 2.2 m half-wide
   out.push({ x: BALANCED_ROCK.x, z: BALANCED_ROCK.z, r: 1.6 }); // Balanced Rock's pedestal
   out.push({ x: BOWL.x - 7.5, z: BOWL.z - 1, r: 0.5 }); // the freestanding arch's west leg, on the bowl's west rim
+  out.push({ x: BOWL.x - 7.5, z: BOWL.z - 1 - BOWL.archWide, r: 0.5 }); // the arch's other leg, 5 m north of the first (the arch spans along z, clear of the bowl path); the plan had one leg, so the cat would have walked through the other
   out.push({ x: BOWL.x + 7.5, z: BOWL.z, r: 0.5 }); // the frame stone, on the east rim
   out.push({ x: DOUBLE_ARCH.x - 2.2, z: DOUBLE_ARCH.z, r: 0.6 }); // the Double Arch's two joined legs: scenery to walk past
   out.push({ x: DOUBLE_ARCH.x + 2.2, z: DOUBLE_ARCH.z, r: 0.6 });
   out.push({ x: LANDING.x + 4, z: LANDING.z + 4, r: 0.5 }); // the landing shelf's cairn: on the shelf, clear of the slickrock lines
   for (const s of stones()) out.push({ x: s.x, z: s.z, r: round2(0.5 * s.s) }); // the fallen stones
+  out.push({ x: DOUBLE_ARCH.x - 1.8, z: DOUBLE_ARCH.z + 1.2, r: 0.6 }); // the Double Arch's second, smaller arch behind the first: its two feet
+  out.push({ x: DOUBLE_ARCH.x + 1.8, z: DOUBLE_ARCH.z + 1.2, r: 0.6 });
+  for (const s of [-1, 1]) out.push({ x: PEEK_WINDOW.x, z: round2(PEEK_WINDOW.z + s * (PEEK_WINDOW.wide / 2 + 0.2)), r: 0.2 }); // the Peek Window's two feet: 0.8 m of open stone between them, a cat-sized door she can walk through
+  for (const f of LONG_SPAN_FEET) out.push({ x: f.x, z: f.z, r: f.r }); // the Long Span's feet (she walks under the arch, never through a foot)
+  for (const r of bowlRim()) out.push({ x: r.x, z: r.z, r: round2(r.r * 0.85) }); // the bowl's rim rocks
+  for (const g of crustGardens()) for (const c of g.ring) out.push({ x: c.x, z: c.z, r: round2((c.s + 0.12) * 0.85) }); // the cairns (each a small solid stack; the gaps between them stay open)
   return out;
 }
 
@@ -185,9 +206,9 @@ export const ARCHES_POIS = freeze([
   [-22, 8], // the pothole flats: the nine rain dishes
   [8.8, 22.5], // the fin maze's south end: the slots and hop gaps
   [PEEK_WINDOW.x, PEEK_WINDOW.z], // the Peek Window: the secret at the west end
-  [BALANCED_ROCK.x, BALANCED_ROCK.z], // Balanced Rock: the 3 m boulder on its 6 m pedestal
+  [BALANCED_ROCK.x, BALANCED_ROCK.z - 2.4], // Balanced Rock: the 3 m boulder on its 6 m pedestal (its north foot: the rock's own centre is inside its pedestal collider)
   [BOWL.x - 6.3, BOWL.z - 1.4], // the freestanding arch's doorstep, just inside the west rim
   [-19, -32], // the Long Span: the thin arch the path runs under
   [DOUBLE_ARCH.x, DOUBLE_ARCH.z], // the Double Arch: scenery to look at and walk past
-  ...crustGardens().map((g) => [g.x, g.z + g.r + 0.9]), // the crust gardens: their cairn ring's south side, where she stops to look
+  ...crustGardens().map((g) => [g.x, g.z + g.r + 1.6]), // the crust gardens: just outside their cairn ring's south side, where she stops to look (it was 0.9 m out, inside a cairn's collider)
 ].map(([x, z]) => freeze({ x, z })));

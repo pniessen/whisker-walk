@@ -139,6 +139,23 @@ export function parkBenches() {
 
 // ---- everything solid ---------------------------------------------------------------------------------------------------------------
 /** Tree trunks, the tower base and the two boxes, as { x, z, r } circles (the walk's colliders). The wall and the railing are one continuous line, drawn by the builder. */
+/** Hedges round the south, west and east edges, standing just past the bounds as [minX, maxX, minZ, maxZ] (the river's two ends are left to its walls and the haze). */
+export const HEDGES = freeze([
+  [CLOCKBEND_BOUNDS.minX + 0.1, CLOCKBEND_BOUNDS.maxX - 0.1, CLOCKBEND_BOUNDS.maxZ, CLOCKBEND_BOUNDS.maxZ + 1.2], // (a hand short of the side hedges, so no two share a corner: the walk reads each as its own piece)
+  [CLOCKBEND_BOUNDS.minX - 1.2, CLOCKBEND_BOUNDS.minX, CLOCKBEND_BOUNDS.minZ, -10], [CLOCKBEND_BOUNDS.minX - 1.2, CLOCKBEND_BOUNDS.minX, 8, CLOCKBEND_BOUNDS.maxZ + 1.2],
+  [CLOCKBEND_BOUNDS.maxX, CLOCKBEND_BOUNDS.maxX + 1.2, CLOCKBEND_BOUNDS.minZ, -10], [CLOCKBEND_BOUNDS.maxX, CLOCKBEND_BOUNDS.maxX + 1.2, 8, CLOCKBEND_BOUNDS.maxZ + 1.2],
+].map((h) => freeze(h)));
+
+/** Small circles along the river wall (the walk's rule for a solid-looking prop: a collider under it; the whole-cat boxes in clockbendSolids keep her nose and tail out too). */
+function wallCircles() {
+  /** @type {{ x: number, z: number, r: number }[]} */
+  const out = [];
+  for (const [ax, az, bx, bz] of RIVER_WALL) {
+    const n = Math.max(1, Math.ceil(Math.hypot(bx - ax, bz - az) / 0.9));
+    for (let i = 0; i <= n; i++) out.push({ x: round2(ax + ((bx - ax) * i) / n), z: round2(az + ((bz - az) * i) / n), r: 0.2 });
+  }
+  return out;
+}
 export function clockbendColliders() {
   return [
     ...parkTrees().map((t) => ({ x: t.x, z: t.z, r: round2(0.4 * t.s) })),
@@ -146,6 +163,10 @@ export function clockbendColliders() {
     ...BUS_BOXES.map((b) => ({ x: b.x, z: b.z, r: 0.55 })),
     { x: BUS_STOP.x - 1.7, z: BUS_STOP.z + 0.4, r: 0.25 }, // the shelter's two posts
     { x: BUS_STOP.x + 1.7, z: BUS_STOP.z + 0.4, r: 0.25 },
+    ...LAMPS.map((l) => ({ x: l.x, z: l.z, r: 0.2 })), // the lamp posts
+    ...wallCircles(), // the river wall
+    { x: KEEP.x, z: KEEP.z, r: KEEP.r }, // the raven keep
+    ...[-3.15, -1.05, 1.05, 3.15].map((dx) => ({ x: round2(BUS.x + dx), z: BUS.z, r: 1.3 })), // the parked bus
   ];
 }
 
@@ -165,3 +186,68 @@ export const CLOCKBEND_POIS = freeze([
   [3, -22], // the keep lawn
   [26, -19], // the clock court, at the foot of the tower
 ].map(([x, z]) => freeze({ x, z })));
+
+// ---- the scenery the builder draws that the plan above does not place (slice 1: dressing, clear of every path, tree and point of interest) ----------
+export const KEEP = freeze({ x: -4.2, z: -23.5, r: 2.6 }); // the raven keep: a round stone drum on the keep lawn's west side, its ravens a later slice
+export const ROAD = freeze({ minX: -44, maxX: 44, minZ: 15.2, maxZ: 19.4 }); // the street behind the embankment path: the bus's parking
+export const BUS = freeze({ x: 13, z: 17.3, len: 8.4, wid: 2.5 }); // the red bus, parked along the street east of the shelter (not behind the arrival, where the follow camera starts; no ride yet)
+export const MARKET_HALL = freeze({ minX: 12, maxX: 36, minZ: 21, maxZ: 31 }); // the Iron Market: a 24 x 10 m glass-roofed hall on iron posts, empty for now
+export const TERRACE = freeze({ minX: -44, maxX: 44, minZ: -41.3, maxZ: -38.3, houses: 12 }); // the wall of narrow house fronts closing the north edge, standing just past the bounds (never entered)
+export const LAMPS = freeze([[-30, 10.2], [-12, 10.2], [14, 10.2], [36, 10.2], [-34, -11.4], [8, -11.4], [34, -11.4]].map(([x, z]) => freeze({ x, z }))); // lamp posts along the two riverside paths
+
+// ---- the solid shapes the whole cat keeps out of (solidwalls.js): the drawn walls, rails, kerbs and buildings, as boxes and one drum -------------------
+/** @typedef {{ x0: number, x1: number, z0: number, z1: number }} SolidBox */
+/** @typedef {{ x: number, z: number, r0: number, r1: number }} SolidRing */
+export const WALL_T = 0.25; // half the thickness of the river wall and its railing
+const RAIL_T = 0.15; // a bridge's side rail
+/** Posts of the market hall (the cat walks between them). */
+export const HALL_POSTS = freeze(
+  [0, 6, 12, 18, 23.5].flatMap((o) => [[MARKET_HALL.minX + 0.25 + o, MARKET_HALL.minZ + 0.25], [MARKET_HALL.minX + 0.25 + o, MARKET_HALL.maxZ - 0.25]]).map(([x, z]) => freeze({ x, z })),
+);
+/**
+ * The side rails of the two footbridges, as boxes. PLAN FIX (slice 1): the westfoot deck (x -19.6 to -16.4) crosses the foreshore strip (x -42 to -2), so a rail all along its sides
+ * cut the strip in two and left its west 22 m (x -42 to -19.6) with no way in. Where a deck crosses the strip its rails stop at the strip's rope rail and start again past the wall:
+ * the cat walks under the bridge along the sand, and the water on both sides stays railed.
+ */
+export function bridgeRails() {
+  const f = FORESHORE;
+  /** @type {SolidBox[]} */
+  const out = [];
+  for (const d of Object.values(DECKS)) {
+    const over = d.minX >= f.minX && d.maxX <= f.maxX;
+    const spans = over ? [[d.minZ, f.minZ - 0.15], [f.maxZ + WALL_T, d.maxZ]] : [[d.minZ, d.maxZ]];
+    for (const [z0, z1] of spans) for (const x0 of [d.minX, d.maxX - RAIL_T]) out.push({ x0, x1: x0 + RAIL_T, z0, z1 });
+  }
+  return out;
+}
+/** The foreshore's rope rail along its water edge (z ${FORESHORE.minZ}), as x spans: it stops where a footbridge deck crosses the strip (the path over the deck must stay open). */
+export function foreshoreRope() {
+  const f = FORESHORE;
+  /** @type {[number, number][]} */
+  const out = [];
+  /** @type {number} */ let from = f.minX;
+  for (const d of Object.values(DECKS).filter((k) => k.minX >= f.minX && k.maxX <= f.maxX).sort((a, b) => a.minX - b.minX)) { out.push([from, d.minX]); from = d.maxX; }
+  out.push([from, f.maxX]);
+  return out;
+}
+export function clockbendSolids() {
+  /** @type {(SolidBox | SolidRing)[]} */
+  const out = [];
+  const box = (/** @type {number} */ x0, /** @type {number} */ x1, /** @type {number} */ z0, /** @type {number} */ z1) => out.push({ x0, x1, z0, z1 });
+  for (const [ax, az, bx, bz] of RIVER_WALL) box(Math.min(ax, bx), Math.max(ax, bx), az - WALL_T, bz + WALL_T);
+  for (const r of bridgeRails()) box(r.x0, r.x1, r.z0, r.z1);
+  const f = FORESHORE; // the strip's three open edges (the fourth is the wall): a low rope rail, so the water is never entered
+  for (const [x0, x1] of foreshoreRope()) box(x0, x1, f.minZ - 0.15, f.minZ);
+  box(f.maxX, f.maxX + 0.15, f.minZ, f.maxZ); box(f.minX - 0.15, f.minX, f.minZ, f.maxZ);
+  const pond = WATERS[1]; // the swan pond's stone kerb
+  box(pond.minX - 0.3, pond.maxX + 0.3, pond.minZ - 0.3, pond.minZ); box(pond.minX - 0.3, pond.maxX + 0.3, pond.maxZ, pond.maxZ + 0.3);
+  box(pond.minX - 0.3, pond.minX, pond.minZ, pond.maxZ); box(pond.maxX, pond.maxX + 0.3, pond.minZ, pond.maxZ);
+  const h = TOWER.side / 2 + 0.1;
+  box(TOWER.x - h, TOWER.x + h, TOWER.z - h, TOWER.z + h);
+  out.push({ x: KEEP.x, z: KEEP.z, r0: 0, r1: KEEP.r });
+  box(BUS.x - BUS.len / 2, BUS.x + BUS.len / 2, BUS.z - BUS.wid / 2, BUS.z + BUS.wid / 2);
+  for (const p of HALL_POSTS) box(p.x - 0.25, p.x + 0.25, p.z - 0.25, p.z + 0.25);
+  box(TERRACE.minX, TERRACE.maxX, TERRACE.minZ, TERRACE.maxZ); // the wall of fronts
+  for (const [x0, x1, z0, z1] of HEDGES) box(x0, x1, z0, z1);
+  return out;
+}

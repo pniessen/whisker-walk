@@ -1,10 +1,20 @@
 {
   "worlds": [
+    {"budget":"staged","flag":null,"gate":null,"id":"alpine","jobs":null,"map":null,"modules":["src/world/alpine.js"],"nameKey":null,"region":null,"storyPlace":false,"storyRecord":null,"walksKey":"alpine"},
+
+    {"budget":"staged","flag":null,"gate":null,"id":"arches","jobs":null,"map":null,"modules":["src/world/arches.js"],"nameKey":null,"region":null,"storyPlace":false,"storyRecord":null,"walksKey":"arches"},
+
     {"budget":"staged","flag":null,"gate":null,"id":"aurora","jobs":null,"map":null,"modules":["src/world/aurora.js"],"nameKey":null,"region":null,"storyPlace":false,"storyRecord":null,"walksKey":null},
 
     {"budget":"staged","flag":null,"gate":null,"id":"bamboo","jobs":null,"map":null,"modules":["src/world/bamboo.js"],"nameKey":null,"region":null,"storyPlace":false,"storyRecord":null,"walksKey":"bamboo"},
 
     {"budget":"staged","flag":null,"gate":null,"id":"bonebrook","jobs":null,"map":null,"modules":["src/world/bonebrook.js"],"nameKey":null,"region":null,"storyPlace":false,"storyRecord":null,"walksKey":"bonebrook"},
+
+    {"budget":"staged","flag":null,"gate":null,"id":"canyon","jobs":null,"map":null,"modules":["src/world/canyon.js"],"nameKey":null,"region":null,"storyPlace":false,"storyRecord":null,"walksKey":"canyon"},
+
+    {"budget":"staged","flag":null,"gate":null,"id":"castlehill","jobs":null,"map":null,"modules":["src/world/castlehill.js"],"nameKey":null,"region":null,"storyPlace":false,"storyRecord":null,"walksKey":"castlehill"},
+
+    {"budget":"staged","flag":null,"gate":null,"id":"clockbend","jobs":null,"map":null,"modules":["src/world/clockbend.js"],"nameKey":null,"region":null,"storyPlace":false,"storyRecord":null,"walksKey":"clockbend"},
 
     {"budget":"staged","flag":null,"gate":"tele","id":"crystal","jobs":"src/jobs/places/crystal.js","map":{"node":"crystal","table":"GATE_PLACES"},"modules":["src/world/crystal.js"],"nameKey":"CATALOG.areas.crystal.name","region":"other","storyPlace":false,"storyRecord":null,"walksKey":"crystal"},
 
@@ -34,7 +44,9 @@
 
     {"budget":"staged","flag":"jungle","gate":"tele","id":"jungle","jobs":"src/jobs/places/jungle.js","map":{"node":"jungle","table":"GATE_PLACES"},"modules":["src/world/jungle.js"],"nameKey":"CATALOG.areas.jungle.name","region":"other","storyPlace":false,"storyRecord":null,"walksKey":"jungle"},
 
-    {"budget":"staged","flag":null,"gate":null,"id":"lakefen","jobs":null,"map":null,"modules":["src/world/lakefen.js"],"nameKey":null,"region":null,"storyPlace":true,"storyRecord":"lakefen","walksKey":"lakefen"},
+    {"budget":"staged","flag":null,"gate":null,"id":"kettlequay","jobs":null,"map":null,"modules":["src/world/kettlequay.js"],"nameKey":null,"region":null,"storyPlace":false,"storyRecord":null,"walksKey":"kettlequay"},
+
+    {"budget":"staged","flag":"lakefen","gate":null,"id":"lakefen","jobs":null,"map":{"node":"lakefen","table":"STREET_PLACES"},"modules":["src/world/lakefen.js"],"nameKey":"CATALOG.areas.lakefen.name","region":"other","storyPlace":true,"storyRecord":"lakefen","walksKey":"lakefen"},
 
     {"budget":"staged","flag":null,"gate":null,"id":"lavender","jobs":null,"map":null,"modules":["src/world/lavender.js"],"nameKey":null,"region":null,"storyPlace":false,"storyRecord":null,"walksKey":"lavender"},
 
@@ -69,6 +81,8 @@
     {"budget":"area","flag":"skyreach","gate":null,"id":"skyreach","jobs":null,"map":{"node":"skyreach","table":"FLAG_PLACES"},"modules":["src/world/skyreach.js"],"nameKey":"CATALOG.areas.skyreach.name","region":"other","storyPlace":false,"storyRecord":null,"walksKey":"skyreach"},
 
     {"budget":"staged","flag":null,"gate":"tele","id":"snowville","jobs":"src/jobs/places/snowville.js","map":{"node":"snowville","table":"GATE_PLACES"},"modules":["src/world/snowville.js"],"nameKey":"CATALOG.areas.snowville.name","region":"other","storyPlace":true,"storyRecord":"snowville","walksKey":"snowville"},
+
+    {"budget":"staged","flag":null,"gate":null,"id":"souk","jobs":null,"map":null,"modules":["src/world/souk.js"],"nameKey":null,"region":null,"storyPlace":false,"storyRecord":null,"walksKey":"souk"},
 
     {"budget":"staged","flag":"terraces","gate":null,"id":"terraces","jobs":"src/jobs/places/terraces.js","map":{"node":"terraces","table":"STREET_PLACES"},"modules":["src/world/terraces.js"],"nameKey":"CATALOG.areas.terraces.name","region":"other","storyPlace":true,"storyRecord":"terraces","walksKey":"terraces"},
 

@@ -29,6 +29,10 @@ verify-*.html
 !verify-granite-layout.html
 # Lavender Valley slice 1 (the layout): its pictures (tools/verify/lavender-layout-shot.mjs drives it).
 !verify-lavender-layout.html
+# Arches slice 1's pictures (tools/verify/arches-layout-shot.mjs drives it).
+!verify-arches-layout.html
+# Marrakech Souk slice 1's pictures (tools/verify/souk-layout-shot.mjs drives it).
+!verify-souk-layout.html
 !verify-docks.html
 !verify-seaside.html
 # Dune Oasis slice 1's pictures (tools/verify/dunes-layout-shot.mjs drives it).
