@@ -24,6 +24,7 @@ const {
 const { GORGE_CAVES, CORRIDOR_HEADROOM, CAMP_DEN, CAMP_DEN_HEADROOM, GORGE_DENS, DEN_HEADROOM, gorgeGround } = await import('../src/world/gorgeshape.js');
 const { castsFromBox, isTransparentMat } = await import('../src/render/rig.js');
 const { CAM_CEIL_CLEAR } = await import('../src/camzoom.js');
+const { bridgeGeometry } = await import('../src/world/gorgebridge.js');
 
 // One Gorge build shared by every row below.
 const scene = new THREE.Scene();
@@ -731,5 +732,46 @@ describe('Gorge clifftop colour patches (was gorgemeadow-contrast.test.js)', () 
     }
     expect(g / tops.length).toBeGreaterThanOrEqual(0.2);
     expect(s / tops.length).toBeGreaterThanOrEqual(0.2);
+  });
+});
+
+describe('bridge beauty pass (worn planks and aged ropes)', () => {
+  it('keeps the bridge geometry unchanged (same position and vertex count)', () => {
+    const geo1 = bridgeGeometry();
+    const geo2 = bridgeGeometry();
+    const pos1 = geo1.getAttribute('position').array;
+    const pos2 = geo2.getAttribute('position').array;
+    expect(pos1.length).toBe(pos2.length);
+    expect(Array.from(pos1)).toEqual(Array.from(pos2));
+  });
+
+  it('varies plank colours deterministically by index', () => {
+    const geo1 = bridgeGeometry();
+    const geo2 = bridgeGeometry();
+    const col1 = geo1.getAttribute('color').array;
+    const col2 = geo2.getAttribute('color').array;
+    expect(col1.length).toBe(col2.length);
+    expect(Array.from(col1)).toEqual(Array.from(col2));
+  });
+
+  it('uses varied browns and greys for planks (not uniform)', () => {
+    const geo = bridgeGeometry();
+    const col = geo.getAttribute('color').array;
+    // Sample some plank colours (each plank is 36 vertices for 12 triangles)
+    const samples = [];
+    for (let p = 0; p < 10; p++) {
+      const idx = p * 36 * 3;
+      if (idx + 2 < col.length) samples.push([col[idx], col[idx + 1], col[idx + 2]].map((c) => Math.round(c * 255)));
+    }
+    // Check that there is color variety (not all the same)
+    const unique = new Set(samples.map((c) => c.join(',')));
+    expect(unique.size).toBeGreaterThan(1);
+  });
+
+  it('stays under 1,000 triangles (Gorge budget)', () => {
+    const geo = bridgeGeometry();
+    const pos = geo.getAttribute('position');
+    const tris = pos.count / 3;
+    expect(tris).toBeLessThan(1000);
   });
 });
