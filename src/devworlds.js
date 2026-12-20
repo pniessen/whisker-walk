@@ -13,6 +13,7 @@ const SWITCHES = {
   terraces: (/** @type {URLSearchParams} */ q) => q.get('terraces') === '1',
   polder: (/** @type {URLSearchParams} */ q) => q.get('polder') === '1',
   cenote: (/** @type {URLSearchParams} */ q) => q.get('cenote') === '1',
+  bamboo: (/** @type {URLSearchParams} */ q) => q.get('bamboo') === '1',
 };
 /** The ids of every dev-switch world (the tests that list the places read them here). */
 export const DEV_WORLD_IDS = Object.keys(SWITCHES);

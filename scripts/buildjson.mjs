@@ -204,6 +204,8 @@ export const STAGED_AREAS = Object.freeze([
   ] },
   { id: 'cenote', label: 'cenote stages ', stageCeiling: 65, totalCeiling: 150, stages: [
     ['cenoteb', 'b', ['src/world/cenotestageb.js']], // the drawn pieces: out of the landing
+  { id: 'bamboo', label: 'bamboo stages ', stageCeiling: 65, totalCeiling: 150, stages: [
+    ['bamboob', 'b', ['src/world/bamboostageb.js']], // the drawn pieces: out of the landing
   ] },
 ]);
 /** A staged place's stage entry modules, { [stage name]: [files] }, in the shape areaDownloads and lazyProblems take. */

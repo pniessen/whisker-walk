@@ -29,6 +29,7 @@
   terraces: false, // a dev-switch world (?terraces=1, src/devworlds.js): a solo place
   polder: false, // a dev-switch world (?polder=1, src/devworlds.js): a solo place
   cenote: false, // a dev-switch world (?cenote=1, src/devworlds.js): a solo place
+  bamboo: false, // a dev-switch world (?bamboo=1, src/devworlds.js): a solo place
 };
 
 export const coopReady = (/** @type {string} */ areaId) => COOP_READY[areaId] === true;
