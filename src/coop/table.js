@@ -32,6 +32,7 @@
   granite: false, // on the map (--promote), a solo place until it has its own couch tests
   greatwall: false, // on for everyone since 2026-12-19 (src/greatwallflag.js; ?greatwall=0 turns it off): a solo place
   terraces: false, // Andean Terraces (src/terracesflag.js): a solo place
+  sunreed: false, // a dev-switch world (?sunreed=1, src/devworlds.js): a solo place
   alpine: false, // a dev-switch world (?alpine=1, src/devworlds.js): a solo place
   fjord: false, // a dev-switch world (?fjord=1, src/devworlds.js): a solo place
   polder: false, // a dev-switch world (?polder=1, src/devworlds.js): a solo place

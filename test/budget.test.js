@@ -58,6 +58,9 @@ const { build: buildTerraces } = await import('../src/world/terraces.js');
 const { loadFjordStages } = await import('../src/world/fjordstages.js');
 await loadFjordStages(); // Fjord Harbour's stage b (the village, the jetty, the shelf's stone, the niche, the bluff, the cove and the scatter) is part of its build
 const { build: buildFjord } = await import('../src/world/fjord.js');
+const { loadSunreedStages } = await import('../src/world/sunreedstages.js');
+await loadSunreedStages(); // Sunreed's stage b (the village, palms, monuments and far bank) is part of its build
+const { build: buildSunreed } = await import('../src/world/sunreed.js');
 const { loadJungleStages } = await import('../src/world/junglestages.js');
 await loadJungleStages(); // stage b's drawing (the banana plant, the low branch, the canopy walk, the sloth's tree, the orchid, the supper's lanterns) is part of the Jungle's build from milestone J5
 const { build: buildJungle } = await import('../src/world/jungle.js');
@@ -495,6 +498,7 @@ const AREA_BUILDERS = {
   bonebrook: buildBonebrook,
   terraces: buildTerraces,
   fjord: buildFjord,
+  sunreed: buildSunreed,
   polder: buildPolder,
   silverleaf: buildSilverleaf,
   wattle: buildWattle,

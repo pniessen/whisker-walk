@@ -339,6 +339,10 @@ export const WINTER_STRINGS = Object.freeze({
   fjord: Object.freeze([
     { points: [[-2.2, 2.6, 50], [2.2, 2.6, 50]], sag: 0.2 },
   ]),
+  // a dev-switch world (src/world/sunreed.js): a string of lights across Market Lane, between the awnings of the middle pair of stalls
+  sunreed: Object.freeze([
+    { points: [[5.9, 2.25, 9], [10.1, 2.25, 9]], sag: 0.25 },
+  ]),
   // Alpine Village (a dev-switch world, src/world/alpine.js): a string across the lane between the two middle chalets, eave to eave (the ground is 3.2 m up there, on the slope)
   alpine: Object.freeze([
     { points: [[-2.0, 7.1, 17.5], [2.0, 7.1, 17.5]], sag: 0.3 },
@@ -488,6 +492,7 @@ export const TREE_LIGHTS_NONE = Object.freeze({
   greatwall: 'a misty wall walk (on for everyone since 2026-12-19; src/greatwallflag.js; ?greatwall=0 turns it off): its pines are tall hill trees above a walking child\'s eye and the rest is stone and sky; the Gate\'s arch is strung instead (WINTER_STRINGS)',
   bonebrook: 'a dev-switch world (?bonebrook=1): its tree ferns are low fronds at a walking child\'s height, not crowns, and the dig tent\'s open front is strung instead (WINTER_STRINGS)',
   terraces: 'stone terraces (Andean Terraces, src/terracesflag.js): they have no trees yet, only ichu tufts and a thatched store; the string of lights is across the arrival lane',
+  sunreed: 'a riverbank village (a dev-switch world, ?sunreed=1): its date palms crown at 4 m and over, above a walking child\'s eye, and the sand is bare; Market Lane is strung instead (WINTER_STRINGS)',
   polder: 'a flat spring polder (a dev-switch world, ?polder=1): its poplars are 12 m rows and its pollard willows crown at 4 m, above a walking child\'s eye, and the rest is fields and water; the lifting bridge\'s beam is strung instead (WINTER_STRINGS)',
   silverleaf: 'a hillside harbour (a dev-switch world, ?silverleaf=1): its olives crown at 2 m and its cypresses are narrow spires, not crowns at a walking child\'s eye, and the rest is stone and open hill; the quay rail is strung instead (WINTER_STRINGS)',
   canyon: 'a sandstone canyon (a dev-switch world, ?canyon=1): no tree at all, only sand, rock walls and a little oleander at the spring; the entrance is strung instead, wall to wall (WINTER_STRINGS)',
