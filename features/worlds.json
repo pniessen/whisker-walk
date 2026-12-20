@@ -1,766 +1,85 @@
 {
   "worlds": [
-    {
-      "budget": "staged",
-      "flag": null,
-      "gate": null,
-      "id": "aurora",
-      "jobs": null,
-      "map": null,
-      "modules": [
-        "src/world/aurora.js"
-      ],
-      "nameKey": null,
-      "region": null,
-      "storyPlace": false,
-      "storyRecord": null,
-      "walksKey": null
-    },
+    {"budget":"staged","flag":null,"gate":null,"id":"aurora","jobs":null,"map":null,"modules":["src/world/aurora.js"],"nameKey":null,"region":null,"storyPlace":false,"storyRecord":null,"walksKey":null},
 
-    {
-      "budget": "staged",
-      "flag": null,
-      "gate": null,
-      "id": "bamboo",
-      "jobs": null,
-      "map": null,
-      "modules": [
-        "src/world/bamboo.js"
-      ],
-      "nameKey": null,
-      "region": null,
-      "storyPlace": false,
-      "storyRecord": null,
-      "walksKey": "bamboo"
-    },
+    {"budget":"staged","flag":null,"gate":null,"id":"bamboo","jobs":null,"map":null,"modules":["src/world/bamboo.js"],"nameKey":null,"region":null,"storyPlace":false,"storyRecord":null,"walksKey":"bamboo"},
 
-    {
-      "budget": "staged",
-      "flag": null,
-      "gate": null,
-      "id": "bonebrook",
-      "jobs": null,
-      "map": null,
-      "modules": [
-        "src/world/bonebrook.js"
-      ],
-      "nameKey": null,
-      "region": null,
-      "storyPlace": false,
-      "storyRecord": null,
-      "walksKey": "bonebrook"
-    },
+    {"budget":"staged","flag":null,"gate":null,"id":"bonebrook","jobs":null,"map":null,"modules":["src/world/bonebrook.js"],"nameKey":null,"region":null,"storyPlace":false,"storyRecord":null,"walksKey":"bonebrook"},
 
-    {
-      "budget": "staged",
-      "flag": null,
-      "gate": "tele",
-      "id": "crystal",
-      "jobs": "src/jobs/places/crystal.js",
-      "map": {
-        "node": "crystal",
-        "table": "GATE_PLACES"
-      },
-      "modules": [
-        "src/world/crystal.js"
-      ],
-      "nameKey": "CATALOG.areas.crystal.name",
-      "region": "other",
-      "storyPlace": false,
-      "storyRecord": null,
-      "walksKey": "crystal"
-    },
+    {"budget":"staged","flag":null,"gate":"tele","id":"crystal","jobs":"src/jobs/places/crystal.js","map":{"node":"crystal","table":"GATE_PLACES"},"modules":["src/world/crystal.js"],"nameKey":"CATALOG.areas.crystal.name","region":"other","storyPlace":false,"storyRecord":null,"walksKey":"crystal"},
 
-    {
-      "budget": "area",
-      "flag": null,
-      "gate": null,
-      "id": "den",
-      "jobs": null,
-      "map": null,
-      "modules": [
-        "src/world/den.js"
-      ],
-      "nameKey": null,
-      "region": null,
-      "storyPlace": false,
-      "storyRecord": null,
-      "walksKey": "den"
-    },
+    {"budget":"area","flag":null,"gate":null,"id":"den","jobs":null,"map":null,"modules":["src/world/den.js"],"nameKey":null,"region":null,"storyPlace":false,"storyRecord":null,"walksKey":"den"},
 
-    {
-      "budget": "area",
-      "flag": null,
-      "gate": null,
-      "id": "docks",
-      "jobs": "src/jobs/places/docks.js",
-      "map": {
-        "node": "docks",
-        "table": "STREET_PLACES"
-      },
-      "modules": [
-        "src/world/docks.js",
-        "src/people/index.js"
-      ],
-      "nameKey": "CATALOG.areas.docks.name",
-      "region": "shore",
-      "storyPlace": true,
-      "storyRecord": "docks",
-      "walksKey": "docks"
-    },
+    {"budget":"area","flag":null,"gate":null,"id":"docks","jobs":"src/jobs/places/docks.js","map":{"node":"docks","table":"STREET_PLACES"},"modules":["src/world/docks.js","src/people/index.js"],"nameKey":"CATALOG.areas.docks.name","region":"shore","storyPlace":true,"storyRecord":"docks","walksKey":"docks"},
 
-    {
-      "budget": "staged",
-      "flag": null,
-      "gate": null,
-      "id": "dunes",
-      "jobs": null,
-      "map": null,
-      "modules": [
-        "src/world/dunes.js"
-      ],
-      "nameKey": null,
-      "region": null,
-      "storyPlace": true,
-      "storyRecord": "dunes",
-      "walksKey": "dunes"
-    },
+    {"budget":"staged","flag":null,"gate":null,"id":"dunes","jobs":null,"map":null,"modules":["src/world/dunes.js"],"nameKey":null,"region":null,"storyPlace":true,"storyRecord":"dunes","walksKey":"dunes"},
 
-    {
-      "budget": "staged",
-      "flag": null,
-      "gate": null,
-      "id": "fair",
-      "jobs": "src/jobs/places/fair.js",
-      "map": {
-        "node": "fair",
-        "table": "STREET_PLACES"
-      },
-      "modules": [
-        "src/world/fair.js",
-        "src/people/index.js"
-      ],
-      "nameKey": "CATALOG.areas.fair.name",
-      "region": "suburban",
-      "storyPlace": true,
-      "storyRecord": "fair",
-      "walksKey": "fair"
-    },
+    {"budget":"staged","flag":null,"gate":null,"id":"fair","jobs":"src/jobs/places/fair.js","map":{"node":"fair","table":"STREET_PLACES"},"modules":["src/world/fair.js","src/people/index.js"],"nameKey":"CATALOG.areas.fair.name","region":"suburban","storyPlace":true,"storyRecord":"fair","walksKey":"fair"},
 
-    {
-      "budget": "area",
-      "flag": null,
-      "gate": null,
-      "id": "farm",
-      "jobs": "src/jobs/places/farm.js",
-      "map": {
-        "node": "farm",
-        "table": "STREET_PLACES"
-      },
-      "modules": [
-        "src/world/farm.js",
-        "src/farmanimals.js"
-      ],
-      "nameKey": "CATALOG.areas.farm.name",
-      "region": "suburban",
-      "storyPlace": true,
-      "storyRecord": "farm",
-      "walksKey": "farm"
-    },
+    {"budget":"area","flag":null,"gate":null,"id":"farm","jobs":"src/jobs/places/farm.js","map":{"node":"farm","table":"STREET_PLACES"},"modules":["src/world/farm.js","src/farmanimals.js"],"nameKey":"CATALOG.areas.farm.name","region":"suburban","storyPlace":true,"storyRecord":"farm","walksKey":"farm"},
 
-    {
-      "budget": "garden",
-      "flag": null,
-      "gate": null,
-      "id": "garden",
-      "jobs": null,
-      "map": null,
-      "modules": [
-        "src/world/garden.js"
-      ],
-      "nameKey": "DEN_HOP.name",
-      "region": null,
-      "storyPlace": false,
-      "storyRecord": null,
-      "walksKey": null
-    },
+    {"budget":"garden","flag":null,"gate":null,"id":"garden","jobs":null,"map":null,"modules":["src/world/garden.js"],"nameKey":"DEN_HOP.name","region":null,"storyPlace":false,"storyRecord":null,"walksKey":null},
 
-    {
-      "budget": "area",
-      "flag": null,
-      "gate": null,
-      "id": "gorge",
-      "jobs": "src/jobs/places/gorge.js",
-      "map": {
-        "node": "gorge",
-        "table": "TERRITORIES"
-      },
-      "modules": [
-        "src/world/gorge.js"
-      ],
-      "nameKey": "CATALOG.areas.gorge.name",
-      "region": "wild",
-      "storyPlace": true,
-      "storyRecord": "longdry",
-      "walksKey": "gorge"
-    },
+    {"budget":"area","flag":null,"gate":null,"id":"gorge","jobs":"src/jobs/places/gorge.js","map":{"node":"gorge","table":"TERRITORIES"},"modules":["src/world/gorge.js"],"nameKey":"CATALOG.areas.gorge.name","region":"wild","storyPlace":true,"storyRecord":"longdry","walksKey":"gorge"},
 
-    {
-      "budget": "staged",
-      "flag": null,
-      "gate": null,
-      "id": "granite",
-      "jobs": "src/jobs/places/granite.js",
-      "map": null,
-      "modules": [
-        "src/world/granite.js"
-      ],
-      "nameKey": null,
-      "region": null,
-      "storyPlace": true,
-      "storyRecord": "granite",
-      "walksKey": "granite"
-    },
+    {"budget":"staged","flag":null,"gate":null,"id":"granite","jobs":"src/jobs/places/granite.js","map":null,"modules":["src/world/granite.js"],"nameKey":null,"region":null,"storyPlace":true,"storyRecord":"granite","walksKey":"granite"},
 
-    {
-      "budget": "staged",
-      "flag": null,
-      "gate": null,
-      "id": "greatwall",
-      "jobs": null,
-      "map": null,
-      "modules": [
-        "src/world/greatwall.js"
-      ],
-      "nameKey": null,
-      "region": null,
-      "storyPlace": true,
-      "storyRecord": "greatwall",
-      "walksKey": "greatwall"
-    },
+    {"budget":"staged","flag":null,"gate":null,"id":"greatwall","jobs":null,"map":null,"modules":["src/world/greatwall.js"],"nameKey":null,"region":null,"storyPlace":true,"storyRecord":"greatwall","walksKey":"greatwall"},
 
-    {
-      "budget": "area",
-      "flag": null,
-      "gate": "tele",
-      "id": "greenhouse",
-      "jobs": "src/jobs/places/greenhouse.js",
-      "map": {
-        "node": "greenhouse",
-        "table": "STREET_PLACES"
-      },
-      "modules": [
-        "src/world/greenhouse.js"
-      ],
-      "nameKey": "CATALOG.areas.greenhouse.name",
-      "region": "urban",
-      "storyPlace": true,
-      "storyRecord": "greenhouse",
-      "walksKey": "greenhouse"
-    },
+    {"budget":"area","flag":null,"gate":"tele","id":"greenhouse","jobs":"src/jobs/places/greenhouse.js","map":{"node":"greenhouse","table":"STREET_PLACES"},"modules":["src/world/greenhouse.js"],"nameKey":"CATALOG.areas.greenhouse.name","region":"urban","storyPlace":true,"storyRecord":"greenhouse","walksKey":"greenhouse"},
 
-    {
-      "budget": "staged",
-      "flag": null,
-      "gate": null,
-      "id": "hollow",
-      "jobs": null,
-      "map": null,
-      "modules": [
-        "src/world/hollow.js"
-      ],
-      "nameKey": null,
-      "region": null,
-      "storyPlace": true,
-      "storyRecord": "hollow",
-      "walksKey": "hollow"
-    },
+    {"budget":"staged","flag":null,"gate":null,"id":"hollow","jobs":null,"map":null,"modules":["src/world/hollow.js"],"nameKey":null,"region":null,"storyPlace":true,"storyRecord":"hollow","walksKey":"hollow"},
 
-    {
-      "budget": "staged",
-      "flag": null,
-      "gate": null,
-      "id": "house",
-      "jobs": "src/jobs/places/house.js",
-      "map": {
-        "node": "house",
-        "table": "TOWN_PLACES"
-      },
-      "modules": [
-        "src/world/house.js"
-      ],
-      "nameKey": "PLACE_WORDS.house",
-      "region": "suburban",
-      "storyPlace": true,
-      "storyRecord": "house",
-      "walksKey": "house"
-    },
+    {"budget":"staged","flag":null,"gate":null,"id":"house","jobs":"src/jobs/places/house.js","map":{"node":"house","table":"TOWN_PLACES"},"modules":["src/world/house.js"],"nameKey":"PLACE_WORDS.house","region":"suburban","storyPlace":true,"storyRecord":"house","walksKey":"house"},
 
-    {
-      "budget": "staged",
-      "flag": "jungle",
-      "gate": "tele",
-      "id": "jungle",
-      "jobs": "src/jobs/places/jungle.js",
-      "map": {
-        "node": "jungle",
-        "table": "GATE_PLACES"
-      },
-      "modules": [
-        "src/world/jungle.js"
-      ],
-      "nameKey": "CATALOG.areas.jungle.name",
-      "region": "other",
-      "storyPlace": false,
-      "storyRecord": null,
-      "walksKey": "jungle"
-    },
+    {"budget":"staged","flag":"jungle","gate":"tele","id":"jungle","jobs":"src/jobs/places/jungle.js","map":{"node":"jungle","table":"GATE_PLACES"},"modules":["src/world/jungle.js"],"nameKey":"CATALOG.areas.jungle.name","region":"other","storyPlace":false,"storyRecord":null,"walksKey":"jungle"},
 
-    {
-      "budget": "staged",
-      "flag": null,
-      "gate": null,
-      "id": "lakefen",
-      "jobs": null,
-      "map": null,
-      "modules": [
-        "src/world/lakefen.js"
-      ],
-      "nameKey": null,
-      "region": null,
-      "storyPlace": true,
-      "storyRecord": "lakefen",
-      "walksKey": "lakefen"
-    },
+    {"budget":"staged","flag":null,"gate":null,"id":"lakefen","jobs":null,"map":null,"modules":["src/world/lakefen.js"],"nameKey":null,"region":null,"storyPlace":true,"storyRecord":"lakefen","walksKey":"lakefen"},
 
-    {
-      "budget": "staged",
-      "flag": null,
-      "gate": null,
-      "id": "lighthouse",
-      "jobs": "src/jobs/places/lighthouse.js",
-      "map": {
-        "node": "lighthouse",
-        "table": "STREET_PLACES"
-      },
-      "modules": [
-        "src/world/lighthouse.js"
-      ],
-      "nameKey": "CATALOG.areas.lighthouse.name",
-      "region": "shore",
-      "storyPlace": true,
-      "storyRecord": "lighthouse",
-      "walksKey": "lighthouse"
-    },
+    {"budget":"staged","flag":null,"gate":null,"id":"lighthouse","jobs":"src/jobs/places/lighthouse.js","map":{"node":"lighthouse","table":"STREET_PLACES"},"modules":["src/world/lighthouse.js"],"nameKey":"CATALOG.areas.lighthouse.name","region":"shore","storyPlace":true,"storyRecord":"lighthouse","walksKey":"lighthouse"},
 
-    {
-      "budget": "staged",
-      "flag": null,
-      "gate": null,
-      "id": "market",
-      "jobs": "src/jobs/places/market.js",
-      "map": {
-        "node": "market",
-        "table": "TOWN_PLACES"
-      },
-      "modules": [
-        "src/world/market.js",
-        "src/people/index.js"
-      ],
-      "nameKey": "PLACE_WORDS.market",
-      "region": "urban",
-      "storyPlace": true,
-      "storyRecord": "market",
-      "walksKey": "market"
-    },
+    {"budget":"staged","flag":null,"gate":null,"id":"market","jobs":"src/jobs/places/market.js","map":{"node":"market","table":"TOWN_PLACES"},"modules":["src/world/market.js","src/people/index.js"],"nameKey":"PLACE_WORDS.market","region":"urban","storyPlace":true,"storyRecord":"market","walksKey":"market"},
 
-    {
-      "budget": "staged",
-      "flag": null,
-      "gate": "tele",
-      "id": "moon",
-      "jobs": "src/jobs/places/moon.js",
-      "map": {
-        "node": "moon",
-        "table": "GATE_PLACES"
-      },
-      "modules": [
-        "src/world/moon.js"
-      ],
-      "nameKey": "CATALOG.areas.moon.name",
-      "region": "other",
-      "storyPlace": false,
-      "storyRecord": null,
-      "walksKey": "moon"
-    },
+    {"budget":"staged","flag":null,"gate":"tele","id":"moon","jobs":"src/jobs/places/moon.js","map":{"node":"moon","table":"GATE_PLACES"},"modules":["src/world/moon.js"],"nameKey":"CATALOG.areas.moon.name","region":"other","storyPlace":false,"storyRecord":null,"walksKey":"moon"},
 
-    {
-      "budget": "area",
-      "flag": null,
-      "gate": null,
-      "id": "moor",
-      "jobs": "src/jobs/places/moor.js",
-      "map": {
-        "node": "moor",
-        "table": "TERRITORIES"
-      },
-      "modules": [
-        "src/world/moor.js"
-      ],
-      "nameKey": "CATALOG.areas.moor.name",
-      "region": "wild",
-      "storyPlace": true,
-      "storyRecord": "longdry",
-      "walksKey": "moor"
-    },
+    {"budget":"area","flag":null,"gate":null,"id":"moor","jobs":"src/jobs/places/moor.js","map":{"node":"moor","table":"TERRITORIES"},"modules":["src/world/moor.js"],"nameKey":"CATALOG.areas.moor.name","region":"wild","storyPlace":true,"storyRecord":"longdry","walksKey":"moor"},
 
-    {
-      "budget": "area",
-      "flag": null,
-      "gate": null,
-      "id": "neighborhood",
-      "jobs": "src/jobs/places/neighborhood.js",
-      "map": {
-        "node": "town",
-        "table": "TERRITORIES"
-      },
-      "modules": [
-        "src/world/neighborhood.js",
-        "src/people/index.js"
-      ],
-      "nameKey": "PLACE_WORDS.town",
-      "region": "urban",
-      "storyPlace": true,
-      "storyRecord": "neighborhood",
-      "walksKey": "neighborhood"
-    },
+    {"budget":"area","flag":null,"gate":null,"id":"neighborhood","jobs":"src/jobs/places/neighborhood.js","map":{"node":"town","table":"TERRITORIES"},"modules":["src/world/neighborhood.js","src/people/index.js"],"nameKey":"PLACE_WORDS.town","region":"urban","storyPlace":true,"storyRecord":"neighborhood","walksKey":"neighborhood"},
 
-    {
-      "budget": "area",
-      "flag": null,
-      "gate": null,
-      "id": "park",
-      "jobs": "src/jobs/places/park.js",
-      "map": {
-        "node": "park",
-        "table": "STREET_PLACES"
-      },
-      "modules": [
-        "src/world/park.js",
-        "src/people/index.js"
-      ],
-      "nameKey": "CATALOG.areas.park.name",
-      "region": "urban",
-      "storyPlace": true,
-      "storyRecord": "park",
-      "walksKey": "park"
-    },
+    {"budget":"area","flag":null,"gate":null,"id":"park","jobs":"src/jobs/places/park.js","map":{"node":"park","table":"STREET_PLACES"},"modules":["src/world/park.js","src/people/index.js"],"nameKey":"CATALOG.areas.park.name","region":"urban","storyPlace":true,"storyRecord":"park","walksKey":"park"},
 
-    {
-      "budget": "area",
-      "flag": null,
-      "gate": null,
-      "id": "pines",
-      "jobs": "src/jobs/places/pines.js",
-      "map": {
-        "node": "pines",
-        "table": "TERRITORIES"
-      },
-      "modules": [
-        "src/world/pines.js",
-        "src/world/birthdaygathering.js"
-      ],
-      "nameKey": "CATALOG.areas.pines.name",
-      "region": "wild",
-      "storyPlace": true,
-      "storyRecord": "longdry",
-      "walksKey": "pines"
-    },
+    {"budget":"area","flag":null,"gate":null,"id":"pines","jobs":"src/jobs/places/pines.js","map":{"node":"pines","table":"TERRITORIES"},"modules":["src/world/pines.js","src/world/birthdaygathering.js"],"nameKey":"CATALOG.areas.pines.name","region":"wild","storyPlace":true,"storyRecord":"longdry","walksKey":"pines"},
 
-    {
-      "budget": "area",
-      "flag": null,
-      "gate": null,
-      "id": "playroom",
-      "jobs": null,
-      "map": null,
-      "modules": [
-        "src/world/playroom.js"
-      ],
-      "nameKey": null,
-      "region": null,
-      "storyPlace": false,
-      "storyRecord": null,
-      "walksKey": null
-    },
+    {"budget":"area","flag":null,"gate":null,"id":"playroom","jobs":null,"map":null,"modules":["src/world/playroom.js"],"nameKey":null,"region":null,"storyPlace":false,"storyRecord":null,"walksKey":null},
 
-    {
-      "budget": "staged",
-      "flag": null,
-      "gate": null,
-      "id": "polder",
-      "jobs": null,
-      "map": null,
-      "modules": [
-        "src/world/polder.js"
-      ],
-      "nameKey": null,
-      "region": null,
-      "storyPlace": false,
-      "storyRecord": null,
-      "walksKey": "polder"
-    },
+    {"budget":"staged","flag":null,"gate":null,"id":"polder","jobs":null,"map":null,"modules":["src/world/polder.js"],"nameKey":null,"region":null,"storyPlace":false,"storyRecord":null,"walksKey":"polder"},
 
-    {
-      "budget": "staged",
-      "flag": null,
-      "gate": "tele",
-      "id": "reef",
-      "jobs": "src/jobs/places/reef.js",
-      "map": {
-        "node": "reef",
-        "table": "GATE_PLACES"
-      },
-      "modules": [
-        "src/world/reef.js"
-      ],
-      "nameKey": "CATALOG.areas.reef.name",
-      "region": "other",
-      "storyPlace": false,
-      "storyRecord": null,
-      "walksKey": "reef"
-    },
+    {"budget":"staged","flag":null,"gate":"tele","id":"reef","jobs":"src/jobs/places/reef.js","map":{"node":"reef","table":"GATE_PLACES"},"modules":["src/world/reef.js"],"nameKey":"CATALOG.areas.reef.name","region":"other","storyPlace":false,"storyRecord":null,"walksKey":"reef"},
 
-    {
-      "budget": "area",
-      "flag": null,
-      "gate": null,
-      "id": "river",
-      "jobs": "src/jobs/places/river.js",
-      "map": {
-        "node": "river",
-        "table": "TERRITORIES"
-      },
-      "modules": [
-        "src/world/river.js"
-      ],
-      "nameKey": "CATALOG.areas.river.name",
-      "region": "wild",
-      "storyPlace": true,
-      "storyRecord": "longdry",
-      "walksKey": "river"
-    },
+    {"budget":"area","flag":null,"gate":null,"id":"river","jobs":"src/jobs/places/river.js","map":{"node":"river","table":"TERRITORIES"},"modules":["src/world/river.js"],"nameKey":"CATALOG.areas.river.name","region":"wild","storyPlace":true,"storyRecord":"longdry","walksKey":"river"},
 
-    {
-      "budget": "area",
-      "flag": null,
-      "gate": null,
-      "id": "roofs",
-      "jobs": "src/jobs/places/roofs.js",
-      "map": {
-        "node": "roofs",
-        "table": "TOWN_PLACES"
-      },
-      "modules": [
-        "src/world/roofs.js"
-      ],
-      "nameKey": "PLACE_WORDS.roofs",
-      "region": "urban",
-      "storyPlace": true,
-      "storyRecord": "roofs",
-      "walksKey": "roofs"
-    },
+    {"budget":"area","flag":null,"gate":null,"id":"roofs","jobs":"src/jobs/places/roofs.js","map":{"node":"roofs","table":"TOWN_PLACES"},"modules":["src/world/roofs.js"],"nameKey":"PLACE_WORDS.roofs","region":"urban","storyPlace":true,"storyRecord":"roofs","walksKey":"roofs"},
 
-    {
-      "budget": "staged",
-      "flag": null,
-      "gate": null,
-      "id": "savanna",
-      "jobs": "src/jobs/places/savanna.js",
-      "map": null,
-      "modules": [
-        "src/world/savanna.js"
-      ],
-      "nameKey": null,
-      "region": null,
-      "storyPlace": true,
-      "storyRecord": "savanna",
-      "walksKey": "savanna"
-    },
+    {"budget":"staged","flag":null,"gate":null,"id":"savanna","jobs":"src/jobs/places/savanna.js","map":null,"modules":["src/world/savanna.js"],"nameKey":null,"region":null,"storyPlace":true,"storyRecord":"savanna","walksKey":"savanna"},
 
-    {
-      "budget": "area",
-      "flag": null,
-      "gate": null,
-      "id": "seaside",
-      "jobs": "src/jobs/places/seaside.js",
-      "map": {
-        "node": "seaside",
-        "table": "STREET_PLACES"
-      },
-      "modules": [
-        "src/world/seaside.js",
-        "src/people/index.js"
-      ],
-      "nameKey": "CATALOG.areas.seaside.name",
-      "region": "shore",
-      "storyPlace": true,
-      "storyRecord": "seaside",
-      "walksKey": "seaside"
-    },
+    {"budget":"area","flag":null,"gate":null,"id":"seaside","jobs":"src/jobs/places/seaside.js","map":{"node":"seaside","table":"STREET_PLACES"},"modules":["src/world/seaside.js","src/people/index.js"],"nameKey":"CATALOG.areas.seaside.name","region":"shore","storyPlace":true,"storyRecord":"seaside","walksKey":"seaside"},
 
-    {
-      "budget": "area",
-      "flag": "skyreach",
-      "gate": null,
-      "id": "skyreach",
-      "jobs": null,
-      "map": {
-        "node": "skyreach",
-        "table": "FLAG_PLACES"
-      },
-      "modules": [
-        "src/world/skyreach.js"
-      ],
-      "nameKey": "CATALOG.areas.skyreach.name",
-      "region": "other",
-      "storyPlace": false,
-      "storyRecord": null,
-      "walksKey": "skyreach"
-    },
+    {"budget":"area","flag":"skyreach","gate":null,"id":"skyreach","jobs":null,"map":{"node":"skyreach","table":"FLAG_PLACES"},"modules":["src/world/skyreach.js"],"nameKey":"CATALOG.areas.skyreach.name","region":"other","storyPlace":false,"storyRecord":null,"walksKey":"skyreach"},
 
-    {
-      "budget": "staged",
-      "flag": null,
-      "gate": "tele",
-      "id": "snowville",
-      "jobs": "src/jobs/places/snowville.js",
-      "map": {
-        "node": "snowville",
-        "table": "GATE_PLACES"
-      },
-      "modules": [
-        "src/world/snowville.js"
-      ],
-      "nameKey": "CATALOG.areas.snowville.name",
-      "region": "other",
-      "storyPlace": true,
-      "storyRecord": "snowville",
-      "walksKey": "snowville"
-    },
+    {"budget":"staged","flag":null,"gate":"tele","id":"snowville","jobs":"src/jobs/places/snowville.js","map":{"node":"snowville","table":"GATE_PLACES"},"modules":["src/world/snowville.js"],"nameKey":"CATALOG.areas.snowville.name","region":"other","storyPlace":true,"storyRecord":"snowville","walksKey":"snowville"},
 
-    {
-      "budget": "staged",
-      "flag": "terraces",
-      "gate": null,
-      "id": "terraces",
-      "jobs": "src/jobs/places/terraces.js",
-      "map": {
-        "node": "terraces",
-        "table": "STREET_PLACES"
-      },
-      "modules": [
-        "src/world/terraces.js"
-      ],
-      "nameKey": "CATALOG.areas.terraces.name",
-      "region": "other",
-      "storyPlace": true,
-      "storyRecord": "terraces",
-      "walksKey": "terraces"
-    },
+    {"budget":"staged","flag":null,"gate":null,"id":"souk","jobs":null,"map":null,"modules":["src/world/souk.js"],"nameKey":null,"region":null,"storyPlace":false,"storyRecord":null,"walksKey":"souk"},
 
-    {
-      "budget": "staged",
-      "flag": "treehouse",
-      "gate": null,
-      "id": "treehouse",
-      "jobs": "src/jobs/places/treehouse.js",
-      "map": {
-        "node": "treehouse",
-        "table": "STREET_PLACES"
-      },
-      "modules": [
-        "src/world/treehouse.js"
-      ],
-      "nameKey": "CATALOG.areas.treehouse.name",
-      "region": "suburban",
-      "storyPlace": false,
-      "storyRecord": null,
-      "walksKey": "treehouse"
-    },
+    {"budget":"staged","flag":"terraces","gate":null,"id":"terraces","jobs":"src/jobs/places/terraces.js","map":{"node":"terraces","table":"STREET_PLACES"},"modules":["src/world/terraces.js"],"nameKey":"CATALOG.areas.terraces.name","region":"other","storyPlace":true,"storyRecord":"terraces","walksKey":"terraces"},
 
-    {
-      "budget": "area",
-      "flag": null,
-      "gate": null,
-      "id": "upstairs",
-      "jobs": null,
-      "map": null,
-      "modules": [
-        "src/world/upstairs.js"
-      ],
-      "nameKey": null,
-      "region": null,
-      "storyPlace": false,
-      "storyRecord": null,
-      "walksKey": null
-    },
+    {"budget":"staged","flag":"treehouse","gate":null,"id":"treehouse","jobs":"src/jobs/places/treehouse.js","map":{"node":"treehouse","table":"STREET_PLACES"},"modules":["src/world/treehouse.js"],"nameKey":"CATALOG.areas.treehouse.name","region":"suburban","storyPlace":false,"storyRecord":null,"walksKey":"treehouse"},
 
-    {
-      "budget": "staged",
-      "flag": "venice",
-      "gate": "tele",
-      "id": "venice",
-      "jobs": "src/jobs/places/venice.js",
-      "map": {
-        "node": "venice",
-        "table": "GATE_PLACES"
-      },
-      "modules": [
-        "src/world/venice.js"
-      ],
-      "nameKey": "CATALOG.areas.venice.name",
-      "region": "other",
-      "storyPlace": true,
-      "storyRecord": "venice",
-      "walksKey": "venice"
-    },
+    {"budget":"area","flag":null,"gate":null,"id":"upstairs","jobs":null,"map":null,"modules":["src/world/upstairs.js"],"nameKey":null,"region":null,"storyPlace":false,"storyRecord":null,"walksKey":null},
 
-    {
-      "budget": "staged",
-      "flag": null,
-      "gate": null,
-      "id": "wattle",
-      "jobs": null,
-      "map": null,
-      "modules": [
-        "src/world/wattle.js"
-      ],
-      "nameKey": null,
-      "region": null,
-      "storyPlace": false,
-      "storyRecord": null,
-      "walksKey": "wattle"
-    },
+    {"budget":"staged","flag":"venice","gate":"tele","id":"venice","jobs":"src/jobs/places/venice.js","map":{"node":"venice","table":"GATE_PLACES"},"modules":["src/world/venice.js"],"nameKey":"CATALOG.areas.venice.name","region":"other","storyPlace":true,"storyRecord":"venice","walksKey":"venice"},
 
-    {
-      "budget": "area",
-      "flag": null,
-      "gate": null,
-      "id": "woods",
-      "jobs": "src/jobs/places/woods.js",
-      "map": {
-        "node": "woods",
-        "table": "TERRITORIES"
-      },
-      "modules": [
-        "src/world/woods.js"
-      ],
-      "nameKey": "CATALOG.areas.woods.name",
-      "region": "wild",
-      "storyPlace": true,
-      "storyRecord": "longdry",
-      "walksKey": "woods"
-    }
+    {"budget":"staged","flag":null,"gate":null,"id":"wattle","jobs":null,"map":null,"modules":["src/world/wattle.js"],"nameKey":null,"region":null,"storyPlace":false,"storyRecord":null,"walksKey":"wattle"},
+
+    {"budget":"area","flag":null,"gate":null,"id":"woods","jobs":"src/jobs/places/woods.js","map":{"node":"woods","table":"TERRITORIES"},"modules":["src/world/woods.js"],"nameKey":"CATALOG.areas.woods.name","region":"wild","storyPlace":true,"storyRecord":"longdry","walksKey":"woods"}
   ]
 }

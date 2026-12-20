@@ -1,5 +1,5 @@
 // =============================================================================
-// GRANITE VALLEY (slices 1 and 2: the place and its life). Behind ?granite=1 only: no catalog row, no map place, no gate, no walk count, no save key. The landing (this file) holds the sky, the meadow, the paths,
+// GRANITE VALLEY (slices 1 and 2: the place and its life). On for everyone; ?granite=0 turns it off; a catalog row, map place, and gate all follow the switch. The landing (this file) holds the sky, the meadow, the paths,
 // the river and the falls pool, the great wall with its falls; the ramps, the overlook, the camp, the grove, the pines, the dome and the far ridges are the lazy stage (granitestageb.js).
 // Draws no random number and reads no clock; builds in withLocalUuids. The plan's numbers are graniteplan.js. Slice 2 (the life, granitelive.js) is its own lazy stage; the story and the jobs are slice 3.
 // =============================================================================
