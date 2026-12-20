@@ -86,7 +86,32 @@ function wrap(text, max) {
 
 export const ICON = { town: '🏠', woods: '🌳', moor: '🌾', river: '🌿', pines: '🌲', gorge: '⛰️' };
 // The world map's icons for the places that are not her board's.
-export const STREET_ICON = { park: '⛲', fair: '🎡', farm: '🚜', docks: '⚓', seaside: '🏖️', roofs: '🕊️', market: '🧺', house: '🕰️', lighthouse: '🗼', greenhouse: '🌿', treehouse: '🌳', reef: '🐠', crystal: '💎', moon: '🌙', snowville: '❄️', jungle: '🌴', venice: '⛵', skyreach: '☁️', terraces: '⛰️', lakefen: '🏮', ...(dunesIconOn() ? { dunes: '🐪' } : {}), ...(graniteOn() ? { granite: '🏔️' } : {}), ...(bonebrookOn() ? { bonebrook: '🦴' } : {}), ...(greatwallOn() ? { greatwall: '🏯' } : {}) };
+export const STREET_ICON = {
+  ...(bonebrookOn() ? { bonebrook: '🦴' } : {}),
+  crystal: '💎',
+  docks: '⚓',
+  ...(dunesIconOn() ? { dunes: '🐪' } : {}),
+  fair: '🎡',
+  farm: '🚜',
+  ...(graniteOn() ? { granite: '🏔️' } : {}),
+  ...(greatwallOn() ? { greatwall: '🏯' } : {}),
+  greenhouse: '🌿',
+  house: '🕰️',
+  jungle: '🌴',
+  lakefen: '🏮',
+  lighthouse: '🗼',
+  market: '🧺',
+  moon: '🌙',
+  park: '⛲',
+  reef: '🐠',
+  roofs: '🕊️',
+  seaside: '🏖️',
+  skyreach: '☁️',
+  snowville: '❄️',
+  terraces: '⛰️',
+  treehouse: '🌳',
+  venice: '⛵',
+};
 
 // A place's name: its icon, the lock, its name and its line, centred on its
 // anchor. A small place (the world map's street places and the Gorge) gets

@@ -15,16 +15,22 @@ The manifest is only a checklist the test can read:
 `node scripts/newworld.mjs --id <id> --name "<Name>" [--desc "..."] [--root DIR] [--dry]` does the steps below that are the same for every new world, for a world reached only
 with `?<id>=1` (no catalog row, map place, gate or save change; no walks key unless the id is reserved, below): the loader and entry-module lines (`src/world/areas.js`), the switch (`src/devworlds.js`,
 which `walk.js` reads, so `walk.js` is never edited again), a `STAGED_AREAS` row (`scripts/buildjson.mjs`), the manifest row, the `features/editions.json` line, the
-`KNOWN_GAPS` entry in `test/worldmanifest.test.js`, a solo-place row in `src/coop/table.js`, a Winter Lights string in `src/world/holidayspots.js`, and the files `src/world/<id>.js` (a bare walkable place), `<id>plan.js`, `<id>stages.js`, `<id>stageb.js` and
-`test/<id>.contract.test.js`. It refuses an id that is already a world or a `?switch` name in `features/editions.json`, and a name with a quote, apostrophe or backslash, and writes nothing if a table has lost its anchor. `test/newworld.test.js` builds a fixture world
+`KNOWN_GAPS` entry in `test/worldmanifest.test.js`, a solo-place row in `src/coop/table.js`, a Winter Lights string in `src/world/holidayspots.js`, and the files `src/world/<id>.js` (a bare walkable place), `<id>plan.js`, `<id>stages.js`, `<id>stageb.js` `test/<id>.contract.test.js` and `test/budgetworlds/<id>.js` (the world's builder for `test/budget.test.js`). It refuses an id that is already a world or a `?switch` name in `features/editions.json`, and a name with a quote, apostrophe or backslash, and writes nothing if a table has lost its anchor. `test/newworld.test.js` builds a fixture world
 with it and compares the golden file `test/fixtures/newworld-golden.json` (regenerate with `--write-golden`, see the test's header, and read the diff).
 Each line goes into its table **in id order** (`insertById` in `scripts/newworld.mjs`: before the row whose id comes next, not at the end; `--promote` and
 `scripts/recordbudgets.mjs` do the same), so worlds built at the same time edit different spots and their pull requests merge without a conflict. Two ids with
 no existing id between them (`kelp`, `kelpie`) still meet at one spot: pick ids that are apart when several worlds are building.
+Lists of every world written by hand follow the same rule, one id per line in id order: when a world gets its life, add its id to `LIFE` in
+`test/gorgelife.test.js` on its own line; `--promote` adds the map's land colour, icon and `WANT_*_PLACES` line one per line too.
 `test/newworld.smoke.test.js` keeps the generator from rotting: it runs it against the current files (a failure names the file and the anchor that moved), then writes
 the world into a temporary copy of the repo and runs the noImplicitAny check, the manifest contract and the other tests that look at every area on it. Those tests read
 `features/worlds.json` (and a new world's `<ID>_BOUNDS`), so the generator edits no hand list in them; when you give a dev-switch world no life, add it to the short
 exception list in `test/gorgelife.test.js`.
+
+**Per-world files, not shared lines.** Anything a world must register in a test goes in a file of its own, so two world pull requests never edit the same line:
+`test/budgetworlds/<id>.js` (the builder `test/budget.test.js` measures; its row is in `test/fixtures/area-budgets.json`), and, when a mesh of the world is soft on
+purpose (the cat walks through it), `test/fixtures/solidsoft/<id>.json` (`{ "names": ["<id>:<part>"], "reason": "..." }`, exact mesh names, read by `test/solidprops.test.js`).
+Never add an alternative to a shared regex or list. `.gitignore` already keeps every `verify-*-layout.html`.
 
 The bare world has two places of interest (never leave `pois` empty: a walk hides a gnome at one and would crash) and a `goalTypes` list of the errands that can be
 finished there; widen it as the place gains finds, scenics or a yarn spot. Then fill the plan and the stage, and work through "What this test does not check". Putting the world on the map, a walks key, a story record or a catalog row is

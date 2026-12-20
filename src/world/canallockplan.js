@@ -129,11 +129,17 @@ export function reeds() {
   return out;
 }
 
+/** A w x d rectangle centred on (cx, cz) as two rows of circles (r 1.2) along its long sides, one every ~2 m: a cat's centre (0.35 out) cannot reach any point of the plan, corners included. */
+function footprintCircles(/** @type {number} */ cx, /** @type {number} */ cz, /** @type {number} */ w, /** @type {number} */ d, r = 1.2) {
+  const n = Math.ceil(w / 2);
+  return [-1, 1].flatMap((s) => Array.from({ length: n }, (_, i) => ({ x: round2(cx - w / 2 + (w * (i + 0.5)) / n), z: round2(cz + s * (d / 2 - r)), r })));
+}
+
 // ---- everything solid ------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 /** The cottage, the shed and the windlass posts, as { x, z, r } circles; the boats, the gates, the beams, the ladders, the bridges and the benches are not solid to bump (the gates and beams are the lock's machinery, drawn by the renderer; the bridges are decks over water), so these are the only solid structures; nothing solid stands on a path. */
 export function canalLockColliders() {
   return [
-    { x: 48, z: 14, r: 3.5 }, // the cottage: a circle that holds its 9 x 6 m plan (the corners are approximated)
+    ...footprintCircles(COTTAGE.x, COTTAGE.z, COTTAGE.w, COTTAGE.d), // the cottage: two rows of small circles that hold its whole 9 x 6 m plan, corners too (the one r 3.5 circle it had left the corners and a metre of each end wall walkable)
     { x: 40, z: 12, r: 1 }, // the shed behind the boatyard
     ...WINDLASS_POSTS.map((p) => ({ x: p.x, z: p.z, r: p.r })), // the windlass posts: thin, but solid
   ];
