@@ -202,6 +202,9 @@ export const STAGED_AREAS = Object.freeze([
   { id: 'sunreed', label: 'sunreed stages', stageCeiling: 65, totalCeiling: 150, stages: [
     ['sunreedb', 'b', ['src/world/sunreedstageb.js']], // the drawn pieces: out of the landing
   ] },
+  { id: 'alpine', label: 'alpine stages ', stageCeiling: 65, totalCeiling: 150, stages: [
+    ['alpineb', 'b', ['src/world/alpinestageb.js']], // the drawn pieces: out of the landing
+  ] },
   { id: 'polder', label: 'polder stages ', stageCeiling: 65, totalCeiling: 150, stages: [
     ['polderb', 'b', ['src/world/polderstageb.js']], // the drawn pieces: out of the landing
   ] },
@@ -210,6 +213,9 @@ export const STAGED_AREAS = Object.freeze([
   ] },
   { id: 'wattle', label: 'wattle stages ', stageCeiling: 65, totalCeiling: 150, stages: [
     ['wattleb', 'b', ['src/world/wattlestageb.js']], // the drawn pieces: out of the landing
+  ] },
+  { id: 'souk', label: 'souk stages   ', stageCeiling: 65, totalCeiling: 150, stages: [
+    ['soukb', 'b', ['src/world/soukstageb.js']], // the drawn pieces: out of the landing
   ] },
 ]);
 /** A staged place's stage entry modules, { [stage name]: [files] }, in the shape areaDownloads and lazyProblems take. */

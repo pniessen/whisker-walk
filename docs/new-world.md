@@ -18,6 +18,9 @@ which `walk.js` reads, so `walk.js` is never edited again), a `STAGED_AREAS` row
 `KNOWN_GAPS` entry in `test/worldmanifest.test.js`, a solo-place row in `src/coop/table.js`, a Winter Lights string in `src/world/holidayspots.js`, and the files `src/world/<id>.js` (a bare walkable place), `<id>plan.js`, `<id>stages.js`, `<id>stageb.js` and
 `test/<id>.contract.test.js`. It refuses an id that is already a world or a `?switch` name in `features/editions.json`, and a name with a quote, apostrophe or backslash, and writes nothing if a table has lost its anchor. `test/newworld.test.js` builds a fixture world
 with it and compares the golden file `test/fixtures/newworld-golden.json` (regenerate with `--write-golden`, see the test's header, and read the diff).
+Each line goes into its table **in id order** (`insertById` in `scripts/newworld.mjs`: before the row whose id comes next, not at the end; `--promote` and
+`scripts/recordbudgets.mjs` do the same), so worlds built at the same time edit different spots and their pull requests merge without a conflict. Two ids with
+no existing id between them (`kelp`, `kelpie`) still meet at one spot: pick ids that are apart when several worlds are building.
 `test/newworld.smoke.test.js` keeps the generator from rotting: it runs it against the current files (a failure names the file and the anchor that moved), then writes
 the world into a temporary copy of the repo and runs the noImplicitAny check, the manifest contract and the other tests that look at every area on it. Those tests read
 `features/worlds.json` (and a new world's `<ID>_BOUNDS`), so the generator edits no hand list in them; when you give a dev-switch world no life, add it to the short
@@ -60,7 +63,7 @@ A World Tour stop registers with the tour balloon instead of a road: add its row
 ## Steps
 
 1. Add the world's row to `features/worlds.json`, saying what the world **should** have. Keep rows sorted by `id`, keys in the
-   order below, and a blank line between rows.
+   order below, one row per line, and a blank line between rows (`manifestText` in `scripts/manifest-from-today.mjs` writes that layout).
 2. Run `npx vitest run test/worldmanifest.test.js` and add each line it asks for.
 3. Work through "What this test does not check" below.
 4. Run the gates in `CLAUDE.md`.
