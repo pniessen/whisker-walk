@@ -149,6 +149,13 @@
       "note": "Canal Lock slice 1 (2026-12-20, the layout behind ?canallock=1): measured 34 meshes (the 200 m lawn 8,192, three flat trail pieces and the trail strip, two water planes, 26 merged buckets), 15 casters and 35,674 triangles built (willow crowns 8,640, hedge 3,880, stone 2,208, whips 2,592, reeds 2,880, far fields 2,100, iron ladders 576), +12%: 38 / 17 / 40,000. The design estimated about 33,000 triangles."
     },
     {
+      "name": "castlehill",
+      "meshes": 27,
+      "casters": 25,
+      "triangles": 43800,
+      "note": "Castle Hill slice 1 (2026-12-20, the layout behind ?castlehill=1): measured 24 meshes (the lawn, the hill as one mesh, 22 merged stage buckets: bank, lawn, path, stone, stonelight, wood, leaves, hedge, flowers, far hills and the rest), 22 casters and 39,110 triangles built (the 320 m lawn is most of the flat ones), +12%: 27 / 25 / 43,800. The design est. was 24 meshes, 10 casters and 48,000 triangles; the life, the story and the jobs are later slices and not in this count."
+>    },
+    {
       "name": "crystal",
       "meshes": 13,
       "casters": 2,
