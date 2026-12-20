@@ -21,6 +21,8 @@ with it and compares the golden file `test/fixtures/newworld-golden.json` (regen
 Each line goes into its table **in id order** (`insertById` in `scripts/newworld.mjs`: before the row whose id comes next, not at the end; `--promote` and
 `scripts/recordbudgets.mjs` do the same), so worlds built at the same time edit different spots and their pull requests merge without a conflict. Two ids with
 no existing id between them (`kelp`, `kelpie`) still meet at one spot: pick ids that are apart when several worlds are building.
+Lists of every world written by hand follow the same rule, one id per line in id order: when a world gets its life, add its id to `LIFE` in
+`test/gorgelife.test.js` on its own line; `--promote` adds the map's land colour, icon and `WANT_*_PLACES` line one per line too.
 `test/newworld.smoke.test.js` keeps the generator from rotting: it runs it against the current files (a failure names the file and the anchor that moved), then writes
 the world into a temporary copy of the repo and runs the noImplicitAny check, the manifest contract and the other tests that look at every area on it. Those tests read
 `features/worlds.json` (and a new world's `<ID>_BOUNDS`), so the generator edits no hand list in them; when you give a dev-switch world no life, add it to the short

@@ -5,7 +5,7 @@
 // It writes no save code. The walk count, story record and unlock of a place must already be in the save (src/reservedplaces.js): an id that is not reserved is refused.
 // Nothing is written until every edit has a place.
 import { manifestText } from './manifest-from-today.mjs';
-import { generate, insertById, reservedIds } from './newworld.mjs';
+import { generate, insertById, reservedIds, rowIds } from './newworld.mjs';
 
 const MAP = Object.freeze({ w: 1840, h: 920, r: 84 }); // src/worldmap.js WORLD and PLACE_R (test/newworld.test.js holds them equal)
 export const GATE_RULES = 'tele:<host>:<walks> (a gate place, free, drawn once walked) or road:<host>:<walks>:<price> (a street place)';
@@ -74,8 +74,8 @@ export function promote({ id, region, map, gate, icon = '🏞️', land = '#b9dc
   const lands = rule.kind === 'tele' ? 'GATE_LAND' : 'STREET_LAND';
   inside('src/worldmap.js', 'export const LAYOUT = Object.freeze({', '\n});', `\n  ${id}: [${x}, ${y}],`);
   inside('src/worldmap.js', `export const ${table} = freezeAll([`, '\n]);', `\n  { id: '${id}', areaId: '${id}', ...at('${id}') },`);
-  change('src/worldmap.js', new RegExp(`(export const ${lands} = Object\\.freeze\\(\\{[^\\n]*?)( \\}\\);)`), (_m, a, b) => `${a}, ${id}: '${land}'${b}`);
-  change('src/ui/territorymap.js', /(export const STREET_ICON = \{[^\n]*?)( \};)/, (_m, a, b) => `${a}, ${id}: '${icon}'${b}`);
+  inside('src/worldmap.js', `export const ${lands} = Object.freeze({`, '\n});', `\n  ${id}: '${land}',`); // (one row per line, in id order, since 2026-12-20)
+  inside('src/ui/territorymap.js', 'export const STREET_ICON = {', '\n};', `\n  ${id}: '${icon}',`);
 
   const done = { ...row, gate: rule.kind === 'tele' ? 'tele' : null, map: { node: id, table }, nameKey: `CATALOG.areas.${id}.name`, region, storyRecord: id, walksKey: id };
   edits['features/worlds.json'] = manifestText(rows.map((r) => (r.id === id ? done : r)));
@@ -91,7 +91,11 @@ export function promote({ id, region, map, gate, icon = '🏞️', land = '#b9dc
   edits['test/worldmanifest.test.js'] = edits['test/worldmanifest.test.js'].replace(new RegExp(`^ {2}${id}: 'reserved, not on the map yet',\\n`, 'm'), '');
 
   // the tests that list the map's places or their pictures by hand
-  change('test/worldmap.test.js', new RegExp(`(expect\\(${table}\\.map\\(\\(p\\) => p\\.id\\)\\)\\.toEqual\\(\\[[^\\]]*)(\\]\\))`), (_m, a, b) => `${a}, '${id}'${b}`);
+  // the test's list of the table, one id per line: the new id goes after the row before it in the table (the list leaves out rows behind a switch)
+  const order = rowIds(edits['src/worldmap.js'], `export const ${table} = freezeAll([`, '\n]);');
+  const wantOpen = `const WANT_${table} = [`, want = rowIds(edits['test/worldmap.test.js'] ?? read('test/worldmap.test.js'), wantOpen, '\n];');
+  const prev = order.slice(0, order.indexOf(id)).reverse().find((k) => want.includes(k));
+  change('test/worldmap.test.js', prev ? new RegExp(`(${literal(wantOpen)}\\n[\\s\\S]*?\\n  '${prev}',)`) : new RegExp(`(${literal(wantOpen)})`), (_m, a) => `${a}\n  '${id}',`);
   if (pictures.includes('picture')) change('test/placepictures.test.js', /(const NO_PICTURE = new Set\(\[)([^\]]*)(\]\))/, (_m, a, l, c) => `${a}${l}${l ? ', ' : ''}'${id}'${c}`);
   return { edits, creates: {} };
 }

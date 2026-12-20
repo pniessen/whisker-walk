@@ -20,7 +20,15 @@ export function insertInside(src, open, close, text, file) {
   if (end < 0) throw new Error(`${file}: cannot find the end (${JSON.stringify(close)}) of \`${open}\``);
   return src.slice(0, end) + text + src.slice(end);
 }
-const ENTRY = /^  (?:\{ id: '([a-z]+)'|([a-z]+):)/; // a table's own row: `  key: ...` or `  { id: 'key', ...` (two spaces in)
+// a table's own row, two spaces in: `  key: ...`, `  { id: 'key', ...`, `  'key',`, or one behind a switch, `  ...(FLAG ? { key: ...` / `  ...(FLAG ? [{ id: 'key', ...`
+const ENTRY = /^  (?:\{ id: '([a-z]+)'|([a-z]+):|'([a-z]+)',|\.\.\.\([^?\n]*\? (?:\{ ([a-z]+):|\[\{ id: '([a-z]+)'))/;
+const entryKey = (/** @type {RegExpExecArray} */ m) => m[1] ?? m[2] ?? m[3] ?? m[4] ?? m[5];
+/** The ids of a table's rows, in the table's order (the rows between `open` and the first `close` after it). */
+export function rowIds(/** @type {string} */ src, /** @type {string} */ open, /** @type {string} */ close) {
+  const at = src.indexOf(open), end = src.indexOf(close, at);
+  if (at < 0 || end < 0) return [];
+  return src.slice(src.indexOf('\n', at) + 1, end).split('\n').map((l) => ENTRY.exec(l)).filter((m) => m !== null).map((m) => entryKey(m));
+}
 /**
  * Like insertInside, but puts `text` (which starts with `\n`) in id order: before the row whose id comes next after `id` (with the comment lines just above it),
  * or after the row whose id comes just before it. Two worlds built at the same time then edit different spots of each table, so their pull requests merge
@@ -41,7 +49,7 @@ export function insertById(src, open, close, text, id, file) {
     const line = src.slice(pos, lineEnd);
     if (line.startsWith('  //')) { if (comments < 0) comments = pos; } else {
       const m = ENTRY.exec(line);
-      if (m) rows.push({ key: m[1] ?? m[2], start: comments < 0 ? pos : comments });
+      if (m) rows.push({ key: entryKey(m), start: comments < 0 ? pos : comments });
       comments = -1;
     }
     pos = lineEnd + 1;
