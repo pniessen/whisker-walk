@@ -1,0 +1,3 @@
+{
+  "row": {"budget":"staged","flag":"jungle","gate":"tele","id":"jungle","jobs":"src/jobs/places/jungle.js","map":{"node":"jungle","table":"GATE_PLACES"},"modules":["src/world/jungle.js"],"nameKey":"CATALOG.areas.jungle.name","region":"other","storyPlace":false,"storyRecord":null,"walksKey":"jungle"}
+}

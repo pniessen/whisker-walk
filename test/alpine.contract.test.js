@@ -162,7 +162,7 @@ describe('Alpine Village: the seams', () => {
   });
   it('has no catalog row, map place or jobs; its walk count is the reserved one (src/reservedplaces.js) and the save is untouched', async () => {
     const { readFileSync } = await import('node:fs');
-    const row = JSON.parse(readFileSync(new URL('../features/worlds.json', import.meta.url), 'utf8')).worlds.find((/** @type {{ id: string }} */ r) => r.id === 'alpine');
+    const row = JSON.parse(readFileSync(new URL('../features/worlds/alpine.json', import.meta.url), 'utf8')).row;
     expect(row).toMatchObject({ budget: 'staged', gate: null, flag: null, storyPlace: false, map: null, jobs: null, walksKey: 'alpine' });
     expect(readSource('src/reservedplaces.js')).toMatch(/\balpine\b/);
   });

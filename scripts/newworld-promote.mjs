@@ -1,10 +1,10 @@
 // The world generator's second command (docs/new-world.md): `node scripts/newworld.mjs --promote <id> --region <r> --map <x,y> --gate <rule>` turns a dev-switch world
-// into a place: its catalog row (name, price, what opens it), its region, its spot on the world map with a land colour and an icon, its manifest and editions rows,
+// into a place: its catalog row (name, price, what opens it), its region, its spot on the world map with a land colour and an icon, its card (manifest row, editions line, gaps),
 // and the test lists that name every place. It is wired the way the earlier places are: `tele` like the Reef and the Jungle lodge (drawn once walked), `road` like
 // the Farm and the Park's other neighbours.
 // It writes no save code. The walk count, story record and unlock of a place must already be in the save (src/reservedplaces.js): an id that is not reserved is refused.
 // Nothing is written until every edit has a place.
-import { manifestText } from './manifest-from-today.mjs';
+import { cardText } from './worldcards.mjs';
 import { generate, insertById, reservedIds, rowIds } from './newworld.mjs';
 
 const MAP = Object.freeze({ w: 1840, h: 920, r: 84 }); // src/worldmap.js WORLD and PLACE_R (test/newworld.test.js holds them equal)
@@ -34,10 +34,12 @@ function layout(text) {
  * @returns {{ edits: Record<string, string>, creates: Record<string, string> }}
  */
 export function promote({ id, region, map, gate, icon = '🏞️', land = '#b9dc8f' }, read, exists) {
-  const rows = JSON.parse(read('features/worlds.json')).worlds;
-  const row = rows.find((r) => r.id === id);
-  if (!row) throw new Error(`'${id}' is not a world yet: make it first (--id ${id} --name "...")`);
-  if (row.map || row.region) throw new Error(`'${id}' is already a place (features/worlds.json)`);
+  const cardPath = `features/worlds/${id}.json`;
+  if (!exists(cardPath)) throw new Error(`'${id}' is not a world yet: make it first (--id ${id} --name "...")`);
+  const card = JSON.parse(read(cardPath));
+  const row = card.row;
+  if (row.map || row.region) throw new Error(`'${id}' is already a place (${cardPath})`);
+  if (!card.edition) throw new Error(`${cardPath} has no editions line: '${id}' is not a world the generator made`);
   if (!reservedIds(read).includes(id)) throw new Error(`'${id}' is not reserved in the save (src/reservedplaces.js): reserving it is a save-format step of its own (docs/save-format.md); do that first`);
   const rule = parseGate(gate);
   if (!/^[a-z]+$/.test(region ?? '')) throw new Error(`--region '${region}': lowercase letters (a region id in src/regions.js)`);
@@ -77,16 +79,15 @@ export function promote({ id, region, map, gate, icon = '🏞️', land = '#b9dc
   inside('src/worldmap.js', `export const ${lands} = Object.freeze({`, '\n});', `\n  ${id}: '${land}',`); // (one row per line, in id order, since 2026-12-20)
   inside('src/ui/territorymap.js', 'export const STREET_ICON = {', '\n};', `\n  ${id}: '${icon}',`);
 
+  // the world's card: its row, its editions line (now a place's) and what the place still has no line for, each with why (the couch-play answer stays solo)
   const done = { ...row, gate: rule.kind === 'tele' ? 'tele' : null, map: { node: id, table }, nameKey: `CATALOG.areas.${id}.name`, region, storyRecord: id, walksKey: id };
-  edits['features/worlds.json'] = manifestText(rows.map((r) => (r.id === id ? done : r)));
-  const status = '{"web":"on","ios":"on","android":"on","board":"on","family":"on","swift":"missing"}';
-  change('features/editions.json', new RegExp(`^ {4}\\{"id":"world-${id}",.*$`, 'm'), () => `    {"id":"place-${id}","kind":"place","desc":"${name}","area":"${id}","switches":["?${id}"],"default":"on; ?${id}=1 also starts a solo walk there","status":${status},"note":"swift: not built"},`);
-  change('src/coop/table.js', new RegExp(`^ {2}${id}: false,.*$`, 'm'), () => `  ${id}: false, // on the map (--promote), a solo place until it has its own couch tests`);
-
-  // the manifest test: what the place still has no line for, each with why
+  const status = { web: 'on', ios: 'on', android: 'on', board: 'on', family: 'on', swift: 'missing' };
+  const edition = { id: `place-${id}`, kind: 'place', desc: name, area: id, switches: [`?${id}`], default: `on; ?${id}=1 also starts a solo walk there`, status, note: 'swift: not built' };
   const pictures = [['picture', `public/places/${id}.jpg`], ['thumb', `public/places/thumb/${id}.webp`]].filter(([, p]) => !exists(p)).map(([k]) => k);
-  const gaps = [`jobplaces: NOJOBS`, `jobloader: NOJOBS`, ...pictures.map((k) => `${k}: NOPICTURE`)].map((g) => g.replace('NOJOBS', `'no jobs written yet (src/jobs/places/${id}.js)'`).replace('NOPICTURE', `'no card picture baked yet (scripts/bake-places.mjs)'`));
-  change('test/worldmanifest.test.js', new RegExp(`^ {2}${id}: \\{ // \\(scripts/newworld\\.mjs writes this entry\\)\\n[\\s\\S]*?\\n {2}\\},\\n`, 'm'), () => `  ${id}: { // (scripts/newworld.mjs --promote writes this entry)\n    ${gaps.join(',\n    ')},\n  },\n`);
+  const nojobs = `no jobs written yet (src/jobs/places/${id}.js)`;
+  const gaps = { jobplaces: nojobs, jobloader: nojobs, ...Object.fromEntries(pictures.map((k) => [k, 'no card picture baked yet (scripts/bake-places.mjs)'])) };
+  edits[cardPath] = cardText({ ...card, row: done, edition, gaps });
+
   change('test/worldmanifest.test.js', /const KNOWN_RECORD_GAPS = \{\n/, (m) => `${m}  ${id}: 'reserved in the save (src/reservedplaces.js); the story row comes with the story',\n`);
   edits['test/worldmanifest.test.js'] = edits['test/worldmanifest.test.js'].replace(new RegExp(`^ {2}${id}: 'reserved, not on the map yet',\\n`, 'm'), '');
 
@@ -109,7 +110,7 @@ export function promote({ id, region, map, gate, icon = '🏞️', land = '#b9dc
 /** What --promote leaves to a person: printed after it. */
 export const nextSteps = (/** @type {string} */ id, /** @type {string} */ gate) => [
   `The way in: ${parseGate(gate).kind === 'tele' ? 'the two teleport ends (TELE_ENDS in src/teleport.js, look, arrival and walk count)' : 'the map road (GATEWAYS in src/worldmap.js) and a gate end in each place (src/gateways.js)'}: the spots are drawn by hand.`,
-  `Card picture and thumb (scripts/bake-places.mjs), then take '${id}' out of NO_PICTURE and KNOWN_GAPS (test/worldwalk.thumbs.test.js reads features/worlds.json, so it wants the thumb from now on).`,
+  `Card picture and thumb (scripts/bake-places.mjs), then take '${id}' out of NO_PICTURE and its card's gaps (features/worlds/${id}.json).`,
   `Jobs, a story row (src/placestory/list.js), yarn spots and finds: content. New journal pages or things to wear are a save-format step of their own.`,
   'Run the full suite: the tests that walk every catalog place now walk this one and name what it still needs.',
 ];

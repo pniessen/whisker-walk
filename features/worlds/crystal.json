@@ -1,0 +1,3 @@
+{
+  "row": {"budget":"staged","flag":null,"gate":"tele","id":"crystal","jobs":"src/jobs/places/crystal.js","map":{"node":"crystal","table":"GATE_PLACES"},"modules":["src/world/crystal.js"],"nameKey":"CATALOG.areas.crystal.name","region":"other","storyPlace":false,"storyRecord":null,"walksKey":"crystal"}
+}
