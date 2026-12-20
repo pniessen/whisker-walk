@@ -321,6 +321,8 @@ export const WINTER_STRINGS = Object.freeze({
   ]),
   // a dev-switch world (src/world/cenote.js): a string of lights across the arrival lane (move it when the place is drawn)
   cenote: Object.freeze([
+    { points: [[-2.2, 2.6, 22], [2.2, 2.6, 22]], sag: 0.2 },
+  ]),
   // a dev-switch world (src/world/bamboo.js): a string of lights across the arrival lane (move it when the place is drawn)
   bamboo: Object.freeze([
     { points: [[-2.2, 2.6, 22], [2.2, 2.6, 22]], sag: 0.2 },
