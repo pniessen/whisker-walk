@@ -496,8 +496,8 @@ export const CATALOG = {
     gorge: { name: 'The Gorge', price: 0, requires: { area: 'moor', walks: 2 }, edition: 'canon' },
     // Skyreach (map step): two cloud islands in the sky, up a beam of cloud from the Treehouse village; free, after 2 Treehouse walks. `flag: 'skyreach'` follows the switch (src/edition.js areaShown).
     skyreach: { name: 'Skyreach', price: 0, requires: { area: 'treehouse', walks: 2 }, flag: 'skyreach' },
-    // Granite Valley: a street place on the west edge past the River, free after 2 River walks; `flag: 'granite'` keeps it out of every card, map and signpost without ?granite=1 (src/edition.js areaShown).
-    ...(graniteOn() ? { granite: { name: 'Granite Valley', price: 0, requires: { area: 'river', walks: 2 }, flag: 'granite' } } : {}), // (the row exists only with ?granite=1, so every table built from CATALOG is byte-for-byte as before without it)
+    // Granite Valley: a street place on the west edge past the River, free after 2 River walks; `flag: 'granite'` follows the switch (src/edition.js areaShown, src/graniteflag.js).
+    ...(graniteOn() ? { granite: { name: 'Granite Valley', price: 0, requires: { area: 'river', walks: 2 }, flag: 'granite' } } : {}), // (the row exists only with ?granite=0 off, so every table built from CATALOG is byte-for-byte as before when it is off)
     ...FAMILY_AREAS, // the private family build's own house (familyflag.js); empty in every other build
   },
 };

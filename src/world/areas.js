@@ -95,7 +95,7 @@ const loaders = {
   bonebrook: () => Promise.all([import('./bonebrook.js'), import('./bonebrookstages.js').then((s) => s.loadBonebrookStages())]).then(([w]) => own('bonebrook', w)),
   // Dune Oasis (?dunes=1 only: no catalog row, no gate; src/world/dunesstages.js).
   dunes: () => Promise.all([import('./dunes.js'), import('./dunesstages.js').then((s) => s.loadDunesStages())]).then(([w]) => own('dunes', w)),
-  // Granite Valley (?granite=1 only: no catalog row, no gate; src/world/granitestages.js).
+  // Granite Valley (its catalog row and signpost follow the switch, ?granite=0 turns it off: src/graniteflag.js; src/world/granitestages.js).
   granite: () => Promise.all([import('./granite.js'), import('./granitestages.js').then((s) => s.loadGraniteStages())]).then(([w]) => own('granite', w)),
   // The Great Wall (on for everyone, ?greatwall=0 turns it off; no catalog row, no gate; src/world/greatwallstages.js).
   greatwall: () => Promise.all([import('./greatwall.js'), import('./greatwallstages.js').then((s) => s.loadGreatwallStages())]).then(([w]) => own('greatwall', w)),
