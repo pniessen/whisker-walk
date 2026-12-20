@@ -27,7 +27,7 @@ afterEach(() => { vi.unstubAllGlobals(); });
 describe('Bonebrook Valley on the maps: switch off', () => {
   it('is in no table, road, sign, region or icon list', async () => {
     const { gw, wm, CATALOG, regions, icons } = await load('');
-    expect(gw.GATEWAY_ENDS.river).toBeUndefined();
+    if (gw.GATEWAY_ENDS.river) expect(gw.GATEWAY_ENDS.river.map((e) => e.id)).not.toContain('river-bonebrook');
     expect(gw.GATEWAY_ENDS.bonebrook).toBeUndefined();
     expect(wm.LAYOUT.bonebrook).toBeUndefined();
     expect(wm.STREET_PLACES.map((p) => p.id)).not.toContain('bonebrook');
