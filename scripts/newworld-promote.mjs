@@ -95,7 +95,13 @@ export function promote({ id, region, map, gate, icon = '🏞️', land = '#b9dc
   const order = rowIds(edits['src/worldmap.js'], `export const ${table} = freezeAll([`, '\n]);');
   const wantOpen = `const WANT_${table} = [`, want = rowIds(edits['test/worldmap.test.js'] ?? read('test/worldmap.test.js'), wantOpen, '\n];');
   const prev = order.slice(0, order.indexOf(id)).reverse().find((k) => want.includes(k));
-  change('test/worldmap.test.js', prev ? new RegExp(`(${literal(wantOpen)}\\n[\\s\\S]*?\\n  '${prev}',)`) : new RegExp(`(${literal(wantOpen)})`), (_m, a) => `${a}\n  '${id}',`);
+  { // (plain text search, no RegExp built from the arguments)
+    const t = edits['test/worldmap.test.js'] ?? read('test/worldmap.test.js');
+    const open = t.indexOf(wantOpen);
+    if (open < 0) throw new Error(`test/worldmap.test.js: cannot find \`${wantOpen}\``);
+    const after = prev ? `\n  '${prev}',` : wantOpen, at = t.indexOf(after, open);
+    edits['test/worldmap.test.js'] = t.slice(0, at + after.length) + `\n  '${id}',` + t.slice(at + after.length);
+  }
   if (pictures.includes('picture')) change('test/placepictures.test.js', /(const NO_PICTURE = new Set\(\[)([^\]]*)(\]\))/, (_m, a, l, c) => `${a}${l}${l ? ', ' : ''}'${id}'${c}`);
   return { edits, creates: {} };
 }
