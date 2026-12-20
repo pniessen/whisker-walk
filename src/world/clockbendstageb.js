@@ -3,6 +3,7 @@
 // Fills ST.b when it loads (clockbendstages.js); clockbend.js calls draw(scene) inside its own withLocalUuids. Plain geometry merged by colour bucket: a handful of meshes.
 import * as THREE from 'three';
 import { ST } from './clockbendstages.js';
+import { createClockbendLife } from './clockbendlife.js';
 import * as P from './clockbendplan.js';
 import * as K from './hollowkit.js';
 import { litMaterial } from '../render/materials.js';
@@ -147,4 +148,5 @@ ST.b = Object.freeze({
     for (const m of kit.meshes()) scene.add(m);
   },
   colliders: () => [],
+  life: createClockbendLife,
 });
