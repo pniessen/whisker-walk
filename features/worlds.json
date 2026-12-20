@@ -1,5 +1,7 @@
 {
   "worlds": [
+    {"budget":"staged","flag":null,"gate":null,"id":"alpine","jobs":null,"map":null,"modules":["src/world/alpine.js"],"nameKey":null,"region":null,"storyPlace":false,"storyRecord":null,"walksKey":"alpine"},
+
     {"budget":"staged","flag":null,"gate":null,"id":"aurora","jobs":null,"map":null,"modules":["src/world/aurora.js"],"nameKey":null,"region":null,"storyPlace":false,"storyRecord":null,"walksKey":null},
 
     {"budget":"staged","flag":null,"gate":null,"id":"bamboo","jobs":null,"map":null,"modules":["src/world/bamboo.js"],"nameKey":null,"region":null,"storyPlace":false,"storyRecord":null,"walksKey":"bamboo"},
