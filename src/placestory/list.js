@@ -106,12 +106,12 @@ export const PLACE_STORIES = {
     module: 'src/placestory/hollow/index.js',
     load: () => import('./hollow/index.js'),
   },
-  // Glim's Light (Lake and Fen at Dusk, stages 1-2): only with ?lakefen=1 (hook.js storyRow; src/lakefenflag.js). Walk-scoped like the savanna's: nothing of it is saved (the reserved id's record stays empty).
+  // Glim's Light (Lake and Fen at Dusk, stages 1-2): on for everyone; ?lakefen=0 turns it off (hook.js storyRow; src/lakefenflag.js). Walk-scoped like the savanna's: nothing of it is saved (the reserved id's record stays empty).
   lakefen: {
     module: 'src/placestory/lakefen/index.js',
     load: () => import('./lakefen/index.js'),
   },
-  // Quilla and the Hiding Cloud (Andean Terraces): only with ?terraces=1 (hook.js storyRow; src/terracesflag.js). Walk-scoped: nothing of it is saved, so it has no journal page and no keepsake.
+  // Quilla and the Hiding Cloud (Andean Terraces): behind the terraces flag (hook.js storyRow; src/terracesflag.js). Walk-scoped: nothing of it is saved, so it has no journal page and no keepsake.
   terraces: {
     module: 'src/placestory/terraces/index.js',
     load: () => import('./terraces/index.js'),
