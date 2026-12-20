@@ -24,7 +24,7 @@ Since 2026-12-20 a new world adds **new files only**: no line in any file anothe
   into a new worktree, moves its world's lines into the world's own files, commits, merges `origin/main` (now without a conflict in those lists) and rewrites
   `docs/editions.md`. It pushes nothing: run the gates there, then push it to the pull request's branch (the command it prints). It moves only what the generator
   writes; a branch that changes another world's lines (a map step, a promotion) can still conflict in that world's own card, which is then resolved by hand.
-  `--id <id> [--root DIR]` does the same move in place (it moved the 22 worlds already on main).
+  `--id <id> [--root DIR]` does the same move in place (it moved the 23 dev-switch worlds already on main, and every manifest row). `--onto REF` merges another ref than `origin/main`.
 
 The manifest is only a checklist the test can read:
 
