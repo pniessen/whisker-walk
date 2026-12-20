@@ -59,6 +59,12 @@ const { build: buildHollow } = await import('../src/world/hollow.js');
 const { loadPolderStages } = await import('../src/world/polderstages.js');
 await loadPolderStages(); // Tulip Polder's stage b (the dyke, fields, ditches, paths, mill, barn, bridges, barge and trees) is part of its build
 const { build: buildPolder } = await import('../src/world/polder.js');
+const { loadBambooStages } = await import('../src/world/bamboostages.js');
+await loadBambooStages(); // Bamboo Mist's stage b (the boardwalk, bridge, boardwalk pads, tea hut and chime posts) is part of its build
+const { build: buildBamboo } = await import('../src/world/bamboo.js');
+const { loadChimneyvaleStages } = await import('../src/world/chimneyvalestages.js');
+await loadChimneyvaleStages(); // Chimney Valley's stage b (the chimneys, wall, round houses, bakery, pottery yard, well, orchard and launch field) is part of its build
+const { build: buildChimneyvale } = await import('../src/world/chimneyvale.js');
 const { loadWattleStages } = await import('../src/world/wattlestages.js');
 await loadWattleStages(); // Wattle Creek's stage b (the bluff, trees, scatter, Station corner and fences) is part of its build
 const { build: buildWattle } = await import('../src/world/wattle.js');
@@ -473,6 +479,8 @@ const AREA_BUILDERS = {
   bonebrook: buildBonebrook,
   terraces: buildTerraces,
   polder: buildPolder,
+  bamboo: buildBamboo,
+  chimneyvale: buildChimneyvale,
   wattle: buildWattle,
 };
 const AREAS = JSON.parse(readFileSync(new URL('./fixtures/area-budgets.json', import.meta.url), 'utf8')).areas

@@ -327,6 +327,10 @@ export const WINTER_STRINGS = Object.freeze({
   bamboo: Object.freeze([
     { points: [[-2.2, 2.6, 22], [2.2, 2.6, 22]], sag: 0.2 },
   ]),
+  // a dev-switch world (src/world/chimneyvale.js): a string of lights across the arrival lane (move it when the place is drawn)
+  chimneyvale: Object.freeze([
+    { points: [[-2.2, 2.6, 22], [2.2, 2.6, 22]], sag: 0.2 },
+  ]),
   // Wattle Creek (src/world/wattle.js): a string of lights along the homestead's veranda edge, between its end posts (the Station corner, on the way east)
   wattle: Object.freeze([
     { points: [[30.3, 2.3, 18.4], [30.3, 2.3, 21.6]], sag: 0.15 },

@@ -226,6 +226,20 @@
       "note": "Tulip Polder slice 1 (2026-12-19, the layout behind ?polder=1): measured 6 meshes (the lawn, the horizon band, the canal and river water, and two merged stage buckets: what casts and the flat painted detail), 3 casters (as test/budget.test.js counts them) and 36,064 triangles built (the dyke and ramps, 160 tulip rows as ridges on leaf strips, sixteen ditch rings painted flat, the mill with static sails, the barn and its racks, bridges, barge, 42 poplars, 12 willows, fences and paths), +12%: 7 / 4 / 40,500. The design est. was 15 meshes, 6 casters and about 37,000 triangles for the built place (section 7.2); the life (lambs, storks, ducks, Wiek) is slice 2 and not in this count."
     },
     {
+      "name": "bamboo",
+      "meshes": 0,
+      "casters": 0,
+      "triangles": 0,
+      "note": "Bamboo Mist slice 1 (placeholder): awaiting measurement"
+    },
+    {
+      "name": "chimneyvale",
+      "meshes": 25,
+      "casters": 4,
+      "triangles": 28500,
+      "note": "Chimney Valley slice 1 (2026-12-19, the layout behind ?chimneyvale=1): measured 22 meshes (the lawn, the horizon band, the lane's hidden strips and its trail, and two merged stage buckets: what casts and the flat painted detail), 3 casters (as test/budget.test.js counts them) and 25,423 triangles built (twelve cone chimneys, the pigeon wall with its forty holes, six round houses, the bakery, the pottery yard with ten pots, the well, twenty orchard trees, the launch field with its three ramps, six rings, eighteen stakes, the hut and the bunting), +12%: 25 / 4 / 28,500. The life, the people, the doves and the fleet are later slices and not in this count."
+    },
+    {
       "name": "wattle",
       "meshes": 22,
       "casters": 7,
