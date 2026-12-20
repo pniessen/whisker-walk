@@ -231,6 +231,13 @@
       "casters": 7,
       "triangles": 23800,
       "note": "Wattle Creek slice 1 (2026-12-19, the layout behind ?wattle=1): measured 19 meshes (the lawn, the horizon band, eleven 'path' pieces from addTrails, the trail and five merged buckets: the creek, pools and edge, the north grass (soft), what casts, the flat painted detail, the soft tussocks and shrubs), 6 casters and 21,192 triangles built (the lawn 4,608, the band 3,648, the bluff and its boulders, 12 blue gums and 4 ghost gums, 40 tussocks, 12 mounds, the Station corner, the fences, the far windmill), +12%: 22 / 7 / 23,800. The design est. was 40 meshes and 20,000 triangles for the built place (section 10); the life (mob, koalas, kookaburra, cows) is slice 2 and not in this count."
+    },
+    {
+      "name": "souk",
+      "meshes": 24,
+      "casters": 1,
+      "triangles": 13200,
+      "note": "Marrakech Souk slice 1 (2026-12-19, the layout behind ?souk=1): measured 20 meshes (the paving, the path ribbons, 14 stage buckets: floor, bands, walls, slats, goods, stone, tiles, basin, water, trees, far roofs), 1 caster (the orange trees and their pots; the walls, slats and goods cast nothing, the Market Square rule) and 11,760 triangles built, +12%: 24 / 1 / 13,200. The design estimated about 37,400 triangles and 15 meshes for the finished place; slice 1 is the shell, the stripes of sun as a painted floor, and no life."
     }
   ]
 }
