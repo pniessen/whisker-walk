@@ -39,12 +39,10 @@
     arrival: [0, 36, 0], 'path-bend': [15, 30, 90], bench: [-3, 24.6, 100], 'bank-top': [-8, 17, 20], approach: [0, 17, 0], bridge: [0, 12.5, 0], 'bridge-mid': [0, 9.5, 0], passage: [0, 5.5, 0],
     courtyard: [0, 0, 0], 'courtyard-well': [2, -8, 0], apple: [-9, -2, 330], 'stair-foot': [-14, 0, 180], 'stair-top': [-7, 0, 90], 'south-wall': [-8, 2, 90], 'gate-nook': [-20, 2, 180],
     'west-wall': [-20, -6, 0], flight: [-20, -12, 0], landing: [-20, -15, 0], tower: [-20, -26, 0], 'north-wall': [-12, -28, 270], gap: [-8, -28, 270], 'gap-ledge': [-2, -28, 270], stump: [16, -28, 270],
-    'east-wall': [20, -14, 180], lookout: [20, 2, 90], 'lookout-view': [18.5, 2, 180], hay: [8, 21, 90], leaves: [-26, -8, 270],
-    'over-front': { cam: [0, 24, 62], at: [0, 6, -6] }, 'over-side': { cam: [-70, 30, 20], at: [0, 6, -4] }, 'over-back': { cam: [30, 28, -66], at: [0, 6, 0] }, plan: { cam: [0, 120, 1], at: [0, 0, 0] },
+    'east-wall': [20, -14, 180], lookout: [20, 2, 90], 'lookout-view': [18.5, 2, 180], hay: [8, 21, 90], leaves: [-35, -6, 270],
+    'over-front': { cam: [0, 24, 62], at: [0, 6, -6] }, 'over-side': { cam: [-70, 30, 20], at: [0, 6, -4] }, 'over-back': { cam: [30, 28, -66], at: [0, 6, 0] }, plan: { cam: [0, 120, 1], at: [0, 0, 0] }, 'hill-west': { cam: [-42, 2.5, -6], at: [-20, 6, -6] }, 'hill-east': { cam: [42, 2.5, 4], at: [20, 6, 4] },
   };
 
-  const life = area.life({ scene, ground: area.ground });
-  let clock = 0;
   window.__spots = Object.keys(SPOTS);
   const render = () => { renderer.render(scene, camera); };
   window.__shot = (name) => {
@@ -58,8 +56,6 @@
     for (let i = 0; i < 120; i++) {
       player.update(1 / 30, area.colliders, area.bounds, area.waters);
       cat.position.y = area.ground.y(cat.position.x, cat.position.z);
-      clock += 1 / 30;
-      life.update(1 / 30, clock, cat.position, camera, null);
     }
     if (up !== undefined) { // look up (or down) by `up` radians from the follow camera's own view: a child dragging the view up
       const d = new THREE.Vector3(); camera.getWorldDirection(d); d.y = 0; d.normalize();

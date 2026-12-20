@@ -26,7 +26,7 @@ export function terrainMesh(/** @type {Mats} */ M) {
     c.set(L.grass).offsetHSL(0, 0, wob * 0.05);
     const top = y > 5.9 && x > P.HILL.top.minX && x < P.HILL.top.maxX && z > P.HILL.top.minZ && z < P.HILL.top.maxZ;
     if (top) c.lerp(t.set(0x9cc070), 0.35); // the courtyard's lawn, a little lighter and warmer
-    if (y > 0.3 && !top) c.lerp(t.set(L.ivy), 0.25 + 0.2 * wob); // the grassy sides
+    if (y > 0.05 && !top) c.lerp(t.set(L.ivy), Math.min(0.8, 0.35 + y * 0.12 + 0.2 * wob)); // the grassy sides
     const g = P.pathGap(x, z); // the worn path
     if (g < 0.5) c.lerp(t.set(L.path), Math.min(0.9, 0.9 * (1 - g / 0.5)));
     col.set([c.r, c.g, c.b], k * 3);
@@ -185,8 +185,8 @@ export function hopDowns(/** @type {Kit} */ kit, /** @type {Mats} */ M) {
       [[0, 0], [0.9, 0.1], [-0.5, 0.8], [0.3, -0.85]].forEach(([dx, dz], i) => kit.put('hay', M.paint, paint(place(new THREE.CylinderGeometry(0.5, 0.5, 1.0, 10).rotateZ(Math.PI / 2), h.x + dx * 0.6, 0.5, h.z + dz * 0.6, { yaw: i * 1.1 }), L.hay, hash01(h.x, i, 6) * 2 - 1)));
       kit.put('hay', M.paint, paint(place(new THREE.CylinderGeometry(0.5, 0.5, 1.0, 10).rotateZ(Math.PI / 2), h.x + 0.2, 1.4, h.z, { yaw: 0.7 }), L.hay, 0.3));
     } else {
-      kit.put('leafpile', M.paint, paint(blob(h.x, 0.3, h.z, 1.3, 120, { squash: 0.5 }), L.leaf, 0.2), { noCast: true });
-      kit.put('leafpile', M.paint, paint(blob(h.x + 0.8, 0.25, h.z + 0.5, 0.9, 121, { squash: 0.5 }), L.leaf, -0.4), { noCast: true });
+      kit.put('leafpile', M.paint, paint(blob(h.x, 0.25, h.z, 0.85, 120, { squash: 0.5 }), L.leaf, 0.2), { noCast: true });
+      kit.put('leafpile', M.paint, paint(blob(h.x + 0.5, 0.2, h.z + 0.3, 0.55, 121, { squash: 0.5 }), L.leaf, -0.4), { noCast: true });
     }
   }
 }
@@ -239,14 +239,14 @@ export function growth(/** @type {Kit} */ kit, /** @type {Mats} */ M) {
 
 /** The meadow's edge: a hedge round all four sides just outside the bounds, tall grass in front, and (far off) a pale stream and low hills. */
 export function horizon(/** @type {Kit} */ kit, /** @type {Mats} */ M) {
-  const B = P.CASTLEHILL_BOUNDS, hx = B.maxX + 1.4, hz = B.maxZ + 1.4;
+  const B = P.CASTLEHILL_BOUNDS, hx = B.maxX + 2.6, hz = B.maxZ + 2.6; // a hedge's lumps are at most 2.1 m across a radius: it stands clear of the bounds, she cannot walk into it
   const hedge = (/** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ i) => kit.put('hedge', M.paint, paint(blob(x, 1.0, z, 1.5 + hash01(x, z, 2) * 0.6, 200 + i), [0x5f8f4c, 0x6a9a52, 0x587f45][i % 3], hash01(x, z, 5) * 2 - 1));
   let n = 0;
   for (let x = -hx; x <= hx; x += 3.4) { hedge(x, -hz, n++); hedge(x, hz, n++); }
   for (let z = -hz + 3.4; z < hz; z += 3.4) { hedge(-hx, z, n++); hedge(hx, z, n++); }
   for (let i = 0; i < 40; i++) { // tall grass along the foot of the hedge
     const side = i % 4, t = hash01(i, 1, 41) * 2 - 1, x = side < 2 ? t * B.maxX : (side === 2 ? -1 : 1) * (B.maxX - 0.4), z = side < 2 ? (side === 0 ? -1 : 1) * (B.maxZ - 0.4) : t * B.maxZ;
-    kit.put('tuft', M.paint, paint(place(new THREE.ConeGeometry(0.28, 1.0 + hash01(i, 2, 41) * 0.6, 5), x, 0.5, z), 0xa6c070, hash01(i, 3, 41)), { noCast: true });
+    kit.put('tuft', M.paint, paint(place(new THREE.ConeGeometry(0.17, 1.0 + hash01(i, 2, 41) * 0.6, 5), x, 0.5, z), 0xa6c070, hash01(i, 3, 41)), { noCast: true });
   }
   const far = 80; // the stream, seen far off on each side, and the low hills behind
   for (const [w, d, x, z] of [[2 * far, 4, 0, -far], [2 * far, 4, 0, far], [4, 2 * far, -far - 14, 0], [4, 2 * far, far + 14, 0]]) kit.put('water', M.paint, paint(place(box(w, 0.05, d), x, 0.03, z), C.water, 0), { noCast: true });

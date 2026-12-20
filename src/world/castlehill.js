@@ -41,7 +41,6 @@ export function build(/** @type {import('three').Scene} */ scene) {
       puddles: [],
       groundBounce: P.LOOK.grass,
       skyDusk: { top: 0x2b3a5c, horizon: 0x8a6a70 },
-      life: () => ({ update() {}, dispose() {} }),
     };
   });
 }
