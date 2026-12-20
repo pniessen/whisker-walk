@@ -15,8 +15,8 @@ const NAMES = {
 /** Every place of the map is in exactly one (the Moon floats on its own, so it has its own chip). */
 export const REGIONS = Object.freeze({
   hills: ['pines', 'moor', 'snowville', 'treehouse', 'skyreach'],
-  east: ['greenhouse', 'jungle', 'farm', 'family', 'lakefen', 'greatwall', 'castlehill'],
-  town: ['neighborhood', 'roofs', 'gorge', 'fair', 'park'],
+  east: ['greenhouse', 'jungle', 'farm', 'family', 'lakefen', 'greatwall', 'polder'],
+  town: ['neighborhood', 'roofs', 'castlehill', 'gorge', 'fair', 'park'],
   woods: ['river', 'woods', 'crystal', 'house', 'venice', 'savanna', 'hollow', 'dunes', 'granite', 'terraces', 'bonebrook', 'silverleaf'], // (venice is on the west edge by the river: the nearest group; savanna, dunes, granite, terraces and bonebrook are conditional; bonebrook is south-east of the River, the nearest one there)
   shore: ['docks', 'market', 'seaside', 'lighthouse', 'reef'],
   moon: ['moon'],

@@ -232,6 +232,16 @@ export const BOARD_LANDMARKS = {
     for (let i = 0; i < 4; i++) k.box(x + (i % 2 ? 1.2 : -1.2) * (1 - i * 0.1), y + 0.08, z + 2.2 + i * 0.45, 1.2, 0.05, 0.4, 0xd9cfae); // (the winding path)
     k.ball(x - 4, y + 0.9, z + 1.6, 0.6, 0x6f8a58, 3, 6, 0.9); k.fir(x + 4.2, z + 2.2, 0.9, 0x3f6a4a); k.fir(x - 4.4, z - 2.2, 1, 0x2f5a46);
   },
+  polder(k) { // Tulip Polder: a flat green pancake with four striped tulip fields, a canal, a windmill with sails, a bulb barn and a row of poplars
+    const { x, y, z } = k;
+    k.disc(x, y + 0.02, z + 0.4, 5, 0x9ccb74, 20);
+    for (let i = 0; i < 4; i++) k.box(x - 3.2 + (i % 2) * 3.4, y + 0.08, z + 0.2 + Math.floor(i / 2) * 2.2, 3, 0.1, 1.8, [0xe5476b, 0xf4d03f, 0xf7f2e8, 0xa24fb0][i]); // (the tulip fields)
+    k.box(x, y + 0.06, z + 1.3, 9, 0.06, 0.5, 0x7fb6d6); // (the canal)
+    k.box(x - 3.4, y + 1.4, z - 2.4, 1.3, 2.8, 1.3, 0xf2ece0); k.ball(x - 3.4, y + 3, z - 2.4, 0.9, 0xb5533c, 3, 6, 0.8); // (the mill and its cap)
+    k.box(x - 3.4, y + 2.4, z - 1.7, 3.4, 0.14, 0.12, 0xe8dcc0); k.box(x - 3.4, y + 2.4, z - 1.7, 0.12, 3.4, 0.12, 0xe8dcc0); // (the sails)
+    k.box(x + 3.4, y + 0.6, z - 2.2, 2.4, 1.2, 1.4, 0xb5533c); k.box(x + 3.4, y + 1.35, z - 2.2, 2.6, 0.3, 1.6, 0x6b4a3a); // (the bulb barn)
+    for (let i = 0; i < 3; i++) k.fir(x - 4.4 + i * 0.9, z + 3.3, 0.8, 0x4f8a4a); // (the poplars)
+  },
   lakefen(k) { // Lantern Lake and Fen: a dusk lake with Reed Island, a jetty and canoe, a camp tent and fire, firs and the fen's lanterns
     const { x, y, z } = k;
     k.disc(x, y + 0.02, z + 0.4, 4.8, 0x7fa56a, 20);
