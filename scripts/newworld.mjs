@@ -3,7 +3,8 @@
 // It writes NEW FILES ONLY (docs/new-world.md, "One world, its own files"), so two worlds built at the same time never touch the same line:
 //   src/world/registry/<id>.js (the loader; src/world/areas.js finds it, and it makes ?<id>=1 a dev switch, src/devworlds.js), src/world/winter/<id>.js (one string of
 //   Winter Lights), features/worlds/<id>.json (the card: the manifest row, the editions line, the manifest test's gaps, couch play, life, the STAGED_AREAS row),
-//   src/world/<id>.js (a bare walkable place), <id>plan.js (the numbers), <id>stages.js and <id>stageb.js (the lazy stage), test/<id>.contract.test.js (the contract stub).
+//   src/world/<id>.js (a bare walkable place), <id>plan.js (the numbers), <id>stages.js and <id>stageb.js (the lazy stage), test/<id>.contract.test.js (the contract stub),
+//   test/budgetworlds/<id>.js (its builder for test/budget.test.js; its row goes on the card with scripts/recordbudgets.mjs once it is measured).
 // It was extracted from the Hollow's own seams commit (bce8eb4f), and test/newworld.test.js runs it on a fixture world; test/newworld.smoke.test.js runs it against today's files;
 // scripts/worldmerge-check.mjs makes two worlds on two branches and merges them. It refuses an id that is already a world or a ?switch (features/editions.json).
 // The second command, `--promote <id> --region <r> --map <x,y> --gate <rule>` (scripts/newworld-promote.mjs), puts a dev-switch world on the map as a real place.
@@ -98,9 +99,20 @@ export function generate({ id, name, desc = `${name} (a new world, behind a dev 
     [`src/world/winter/${id}.js`]: winterText(id, [`// a dev-switch world (src/world/${id}.js): a string of lights across the arrival lane (move it when the place is drawn)`,
       'export const STRINGS = [', '  { points: [[-2.2, 2.6, 22], [2.2, 2.6, 22]], sag: 0.2 },', '];']),
     [`features/worlds/${id}.json`]: cardText(card),
+    [`test/budgetworlds/${id}.js`]: budgetText(id, name),
   };
   for (const p of Object.keys(creates)) if (exists(p)) throw new Error(`${p} is already there`);
   return { edits: {}, creates };
+}
+
+/** test/budgetworlds/<id>.js: the world's entry in test/budget.test.js (a file of its own, so two worlds never edit the same lines there). */
+function budgetText(id, name) {
+  const C = id[0].toUpperCase() + id.slice(1);
+  return `// ${id}'s entry in test/budget.test.js (one file per world, so two world pull requests never edit the same lines; scripts/newworld.mjs writes it).
+const { load${C}Stages } = await import('../../src/world/${id}stages.js');
+await load${C}Stages(); // ${name}'s stage b is part of its build
+export { build } from '../../src/world/${id}.js';
+`;
 }
 
 function planText(id, name) {

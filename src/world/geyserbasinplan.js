@@ -21,7 +21,7 @@
 //   ================= BOARDWALK A, the west loop (x -44..-8, z -10..30; rails on the outside) =================
 //   THE RAINBOW POOL (-26, 18), 14 x 10 m inside the loop: rail all round except one gap; the warm shelf
 //   (4 x 2 m, paw-deep 0.08 m) at (-20.5, 18), reached by a short boardwalk spur from the loop's east side
-//   THE RANGER HUT (-44..-36, 32..38) south-west and the map sign beside it; the three paw plates on the loop's
+//   THE RANGER HUT (-44..-36, 35.2..41.2) south-west and the map sign beside it; the three paw plates on the loop's
 //   north side at (-34, -10), (-24, -10), (-14, -10); three more vents along the loop's west side
 //   SPAWN (-38, 30) on the boardwalk in front of the hut's door: the first sight is the loop and the steam
 // =============================================================================
@@ -40,8 +40,8 @@ export const GROUND = freeze({ heightfield: true, pale: true, gold: true, rust: 
 export const EDGES = freeze({ north: 'fence-band', east: 'fence-band', west: 'fence-band', south: 'fence-band', drop: false }); // the ground outside the rails is a no-walk fence band (a plain rail wall), never a drop: no holes, no pockets, nothing to fall into. The band is drawn data here, not a collider list; the colliders are the structures below
 
 // ---- the landmarks: positions only -----------------------------------------------------------------------------------------------------------------------------------------------------------
-export const RANGER_HUT = freeze({ x: -40, z: 35, w: 8, d: 6, door: 'north' }); // the ranger hut 8 x 6 m south-west (spec 4..12, 74..80): the spawn court and the return arch are beside it (the arch is a later slice)
-export const MAP_SIGN = freeze({ x: -35, z: 32.8 }); // the map sign beside the hut's east side: it draws the vents' beats and the big one's (slice 2); positions only, so no collider
+export const RANGER_HUT = freeze({ x: -40, z: 38.2, w: 8, d: 6, door: 'north' }); // the ranger hut 8 x 6 m south-west (the spec has it at z 32..38; moved 3.2 m south: the follow camera starts 4.4 m behind the spawn at 2.9 m high, which put it inside the hut and the first picture was the roof): the spawn court and the return arch are beside it (the arch is a later slice)
+export const MAP_SIGN = freeze({ x: -34.5, z: 34.6 }); // the map sign beside the hut's east side: it draws the vents' beats and the big one's (slice 2); positions only, so no collider
 export const VENTS = freeze( // six small vents: 1.5 m cones along the boardwalk; three have a paw plate on the boardwalk next to them
   /** @type {{ x: number, z: number, plate: boolean }[]} */ ([
     { x: -34, z: -13.5, plate: true },
@@ -63,6 +63,7 @@ export const POOLS = freeze( // five hot pools, 5 to 14 m wide: the rainbow pool
   ].map((p) => freeze(p))));
 export const MUD_POTS = freeze({ x: -26, z: -18, w: 6, d: 4, pots: /** @type {[number, number][]} */ ([[-27.6, -19], [-24.4, -19], [-27.6, -17], [-24.4, -17]]) }); // the 6 x 4 m mud patch north, four bubbling pots, seen over a rail from the loop
 export const GEYSER = freeze({ x: 28, z: -12, w: 14, d: 10, fenceR: 9 }); // the big geyser: cone 14 x 10 m north-east (spec 76, 30) in its own fenced ring of 18 m across
+export const BENCHES = freeze([{ x: 24, z: -28.9 }, { x: 32, z: -28.9 }].map((b) => freeze(b))); // the deck's two benches, 2.4 m long, along its north side facing the geyser (the plan left them to the builder: drawn data, never block; they are low solid things the cat could stand in, so each is held by three small circles)
 export const DECK = freeze({ x0: 20, z0: -30, x1: 36, z1: -22, benches: 2, rail: true }); // the viewing deck 16 x 8 m north-east (spec 68..84, 12..20): a raised wooden stage facing the geyser; the benches are drawn data (low, never block), the rail is a collider
 export const SHELF = freeze({ x: -20.5, z: 18, w: 4, d: 2, depth: 0.08, on: 'rainbow' }); // the warm shelf: paw-deep (0.08 m) flat ledge on the rainbow pool, reached by a boardwalk spur; optional, off the loop
 
@@ -76,11 +77,12 @@ export const PATHS = freeze([
     [-44, -10, -44, 30], // the west run, south back to the spawn run: the loop closes
   ]),
   group(2.2, [ // Boardwalk B, the east spur: the loop's north-east corner, past the hot pools, to the deck (about 44 m; the spec says "about 60 m" — the bounds cap it shorter, flagged in the result)
-    [-8, -10, 20, -10], // east from the corner, along the pools' south side
-    [20, -10, 20, -26], // north to the deck's west edge
+    [-8, -10, 17.5, -10], // east from the corner, along the pools' south side (it stops at x 17.5, not 20: the geyser's fence ring crosses x 20, so a board there had posts across it)
+    [17.5, -10, 17.5, -26], // north, west of the geyser's ring (its nearest post is at x 19)
+    [17.5, -26, 20, -26], // east onto the deck's west edge
   ]),
   group(2, [[-8, 18, -21.5, 18]]), // the warm shelf's spur: off the loop's east side, west across the whole shelf (the paw-deep ledge at (-20.5, 18) is on this path, so the cat can stand on it; off the loop, optional; the spec gives no width for it, 2 m is my choice)
-  group(2.2, [[-38, 30, -38, 32.5]]), // the hut's doorstep court: a short landing from the spawn run to the door (the hut's own ground; the boardwalk itself stays unbroken)
+  group(2.2, [[-38, 30, -38, 35]]), // the hut's doorstep court: a short landing from the spawn run to the door (the hut's own ground; the boardwalk itself stays unbroken)
 ]);
 
 /** How far (x, z) is past the nearest path's edge (negative: on a path). */
@@ -109,7 +111,7 @@ export function inWater(/** @type {number} */ x, /** @type {number} */ z) {
 // ---- the zones the spec names -------------------------------------------------------------------------------------------------------------------------------------------------------------
 const Z = (/** @type {string} */ id, /** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ r, /** @type {string} */ name) => freeze({ id, x, z, r, name });
 export const ZONES = freeze([
-  Z('hut', -40, 33, 8, 'The Ranger Hut and Map Sign'),
+  Z('hut', -40, 36.2, 8, 'The Ranger Hut and Map Sign'),
   Z('spawn', -38, 30, 5, 'The Spawn Court'),
   Z('loop', -26, 10, 20, 'Boardwalk A, the West Loop'),
   Z('rainbow', -26, 18, 10, 'The Rainbow Pool'),
@@ -162,28 +164,31 @@ export function rails() {
   out.push(...railRun(-45.1, 31.1, -6.9, 31.1, [[-38, 31.1]])); // the south run's outer side
   out.push(...railRun(-45.1, -11.1, -6.9, -11.1, [])); // the north run's outer side
   out.push(...railRun(-45.1, -11.1, -45.1, 31.1, [])); // the west run's outer side
-  out.push(...railRun(-6.9, -11.1, -6.9, 31.1, [])); // the east run's outer side (unbroken: the shelf spur leaves from the run's centre, not through this rail)
+  out.push(...railRun(-6.9, -11.1, -6.9, 31.1, [[-6.9, -10]])); // the east run's outer side (gap at spur B's foot: the plan had posts across the board there; the shelf spur leaves from the run's centre, not through this rail)
   // Boardwalk A's inner-side rails (the spec: rails both sides). They run on the two runs no branch meets (south and north); at the corners and at the shelf spur's and spur B's junctions the rails simply end, the same convention as the outer rails. A rail across a junction would seal the board off from the flood's point of view.
   out.push(...railRun(-42.9, 28.9, -9.1, 28.9, [])); // the south run's inner side
   out.push(...railRun(-42.9, -8.9, -9.1, -8.9, [])); // the north run's inner side
   // Boardwalk B: the outer-side rails of the east spur. Its foot at the loop's north-east corner is open (the rails of the two boards simply end there); the deck's west side is open where the spur arrives.
-  out.push(...railRun(-6.9, -11.1, 21.1, -11.1, [])); // the east run's outer side (south)
-  out.push(...railRun(21.1, -11.1, 21.1, -25, [])); // the north run's outer side (east)
+  out.push(...railRun(-6.9, -11.1, 15.9, -11.1, [])); // the pools' side of the east leg (it ends at the north leg's west edge, so no post stands on the corner's board)
+  // (no rail on the north leg's east side: the geyser's fence ring stands 0.4 m from the board there)
   // The warm shelf's spur: rails on both sides, stopping at the shelf's east edge (the shelf is paw-deep, the cat steps down onto it; no rail across the step).
-  out.push(...railRun(-9.1, 17.1, -21.3, 17.1, []));
-  out.push(...railRun(-9.1, 18.9, -21.3, 18.9, []));
+  out.push(...railRun(-9.1, 16.9, -22.2, 16.9, [])); // 1.1 m from the spur's middle: the plan had them 0.1 m inside the board
+  out.push(...railRun(-9.1, 19.1, -22.2, 19.1, []));
   // The rainbow pool: a rail ring all round except the shelf's one gap on its east side (the spur arrives there).
   const R = POOLS[0], RW = R.w ?? 0, RD = R.d ?? 0;
   out.push(...ringRun(R.x, R.z, RW / 2 + 0.4, RD / 2 + 0.4, [[R.x + RW / 2 + 0.4, R.z]]));
-  // The geyser's own fence ring, 18 m across, with one gate gap on its south side (a later slice may open it; the ring keeps her out for now). Posts at most 0.9 m apart along the ring.
+  // The four east pools' rings (the header says each is ringed by a rail; the plan had none, so the cat could walk into the water): 0.9 m outside the water, closed.
+  for (const p of POOLS.slice(1)) out.push(...ringRun(p.x, p.z, p.r + 0.9, p.r + 0.9, []));
+  // The geyser's own fence ring, 18 m across, closed (the plan left a gate gap on its south side that let her walk round inside the ring; a later slice may open a gate). Posts at most 0.9 m apart along the ring.
   const G = GEYSER;
-  out.push(...ringRun(G.x, G.z, G.fenceR, G.fenceR, [[G.x, G.z + G.fenceR]]));
+  out.push(...ringRun(G.x, G.z, G.fenceR, G.fenceR, []));
   // The mud pots are seen over the loop's own north rail: no extra rail here, so nothing seals the board off.
   // The viewing deck's rail on its east, north and south sides (its west side meets spur B: a gap there).
   out.push(...railRun(36, -30, 36, -22, []));
   out.push(...railRun(20, -30, 36, -30, []));
   out.push(...railRun(20, -22, 36, -22, []));
-  return out;
+  const seen = new Set(); // the corners are named by two runs: one post each
+  return out.filter(([x, z]) => !seen.has(x + ',' + z) && seen.add(x + ',' + z));
 }
 
 // ---- the seeded scatters: crusty mineral ledges and a few dry shrubs ---------------------------------------------------------------------------------------------------------------------------------
@@ -235,11 +240,13 @@ export function dryShrubs() {
 /** The ranger hut, the six vent cones, the mud pots' four domes, the big geyser's cone, the rails' posts and the crust ledges as { x, z, r } circles; the boardwalks, the pools (water is not solid; their rings are the rails above), the warm shelf (paw-deep, a path), the map sign and the deck's benches (drawn data) are not solid, so these are the only solid structures; nothing solid stands on a path, and the fence band at the edges is drawn data (EDGES), not colliders. */
 export function geyserBasinColliders() {
   const out = [];
-  out.push({ x: RANGER_HUT.x, z: RANGER_HUT.z + 0.6, r: 3.4 }); // the ranger hut: 8 x 6 m held by one circle set 0.6 m north of centre, so the door's side clears the court path
+  for (const dx of [-2.6, 0, 2.6]) out.push({ x: RANGER_HUT.x + dx, z: RANGER_HUT.z, r: 3 }); // the ranger hut: 8 x 6 m held by three circles (the plan's one circle left the hut's corners and the door open to stand in)
   for (const v of VENTS) out.push({ x: v.x, z: v.z, r: 0.8 }); // the six vent cones, 1.5 m across
+  for (const b of BENCHES) for (const dx of [-0.85, 0, 0.85]) out.push({ x: b.x + dx, z: b.z, r: 0.4 });
   for (const [mx, mz] of MUD_POTS.pots) out.push({ x: mx, z: mz, r: 0.7 }); // the four bubbling pots, low domes
   out.push({ x: GEYSER.x, z: GEYSER.z, r: 5.4 }); // the big geyser's cone, 14 x 10 m held by one circle
   for (const [x, z] of rails()) out.push({ x, z, r: RAIL_R }); // the rails' posts, at most 0.9 m apart except at named gaps
+  for (let z = 16.9; z <= 19.15; z += 0.45) out.push({ x: -22.6, z: round2(z), r: 0.3 }); // the warm shelf's far edge: she stands on the ledge, never in the pool beyond it
   for (const c of crustLedges()) out.push({ x: c.x, z: c.z, r: round2(0.6 * c.s) }); // the crusty mineral ledges
   for (const s of dryShrubs()) out.push({ x: s.x, z: s.z, r: round2(0.5 * s.s) }); // the few dry shrubs
   return out;
@@ -255,18 +262,18 @@ export const LOOK = freeze({
 });
 export const GEYSERBASIN_POIS = freeze([
   [GEYSERBASIN_SPAWN.x, GEYSERBASIN_SPAWN.z], // the spawn: on the boardwalk in front of the hut's door
-  [RANGER_HUT.x, RANGER_HUT.z], // the ranger hut: the greeting and the map sign beside it
+  [-38, 34.4], // the ranger hut: the greeting, at its door (the plan put this point inside the hut itself)
   [MAP_SIGN.x, MAP_SIGN.z], // the map sign: the vents' beats and the big one's (positions only)
   [-34, -10], // the first paw plate: stand on it for one puff
   [-24, -10], // the second paw plate
   [-14, -10], // the third paw plate
   [-26, -18], // the mud pots: seen over the rail from the loop's north side
-  [-26, 18], // the rainbow pool: its rail ring, and the warm shelf's gap
+  [-26, 11.4], // the rainbow pool: where she stands to look at it, on the loop's inside just outside its rail (the plan put this point at the pool's centre, which she cannot reach)
   [-20.5, 18], // the warm shelf: paw-deep (0.08 m), reached by its spur
-  [0, -16], // the gold pool
-  [13, -18], // the green pool
-  [2, -28], // the blue pool
-  [28, -36], // the rust pool
+  [0, -10], // the gold pool: seen from the boardwalk (the plan put the four east points at the pools' centres, behind their rails)
+  [13, -10], // the green pool: seen from the boardwalk
+  [2, -22.8], // the blue pool: from its south side
+  [22.4, -36], // the rust pool: from its west side
   [28, -26], // the viewing deck: the benches, the rail, the geyser in view (its centre, on the deck)
   [28, -2], // the big geyser: seen from the standing spot just outside its fence ring's south gate (the cone itself stays fenced; the POI is the spot she stands on, not the cone)
 ].map(([x, z]) => freeze({ x, z })));

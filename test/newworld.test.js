@@ -1,5 +1,5 @@
 // The world generator (scripts/newworld.mjs, docs/new-world.md): a fixture world, 'testmeadow', is generated from the repo's own files and compared with a golden file.
-// The golden file holds the eight files the generator creates (whole). It edits no file (a new world adds only its own files, so two world pull requests never
+// The golden file holds the nine files the generator creates (whole). It edits no file (a new world adds only its own files, so two world pull requests never
 // touch the same line: scripts/worldmerge-check.mjs proves it on two branches), and the tests do not break when another world is added. To change the generator on purpose, regenerate the golden file with `node scripts/newworld.mjs --write-golden --id testmeadow --name "Test Meadow" --desc "Test Meadow (a fixture world)"` and read the diff.
 import { describe, it, expect, beforeAll } from 'vitest';
 import { readFileSync, existsSync, mkdtempSync, writeFileSync, mkdirSync, readdirSync, statSync } from 'node:fs';
@@ -55,9 +55,9 @@ describe('scripts/newworld.mjs: a reserved id (src/reservedplaces.js)', () => {
 
 describe('scripts/newworld.mjs: the golden fixture world', () => {
   const golden = JSON.parse(read(GOLDEN_FILE));
-  it('creates the same eight files as the golden file', () => {
+  it('creates the same nine files as the golden file', () => {
     expect(Object.keys(result.creates).sort()).toEqual(Object.keys(golden.creates).sort());
-    expect(Object.keys(result.creates)).toHaveLength(8);
+    expect(Object.keys(result.creates)).toHaveLength(9);
     for (const [p, text] of Object.entries(result.creates)) expect(text, p).toBe(golden.creates[p]);
   });
   it('edits no file: every file it writes is new and is the world\'s own (its id is in the path), so two worlds never touch the same line', () => {

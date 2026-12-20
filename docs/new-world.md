@@ -13,6 +13,10 @@ Since 2026-12-20 a new world adds **new files only**: no line in any file anothe
 | `src/world/registry/<id>.js` | the loader: its world and its stages, in parallel | `src/world/areas.js` (`AREA_LOADERS`, `AREA_ENTRY_MODULES`: the builder module alone), through Vite's `import.meta.glob`; `src/devworlds.js`: every world in the registry is a `?<id>=1` dev switch |
 | `src/world/winter/<id>.js` | `STRINGS` (its Winter Lights), and `TREE_LIGHTS_NONE` when it has no tree for bulbs | `src/world/holidayspots.js`, through the glob (the files are data, no imports) |
 | `features/worlds/<id>.json`, the **card** | `row` (the manifest row), `edition` (its `features/editions.json` line), `gaps` (its `KNOWN_GAPS`: `"devswitch"`, `"mapstep"` or a reason), `coop` (couch play: `false` is solo and has no line in `src/coop/table.js`; `true` keeps its line there too), `life` (whether its build hands the walk a life, `test/gorgelife.test.js`), `staged` (its `STAGED_AREAS` row, `scripts/buildjson.mjs`), `budget` (its build ceilings, `test/budget.test.js`; `scripts/recordbudgets.mjs` writes it) | the build scripts and the tests, through `scripts/worldcards.mjs`; never the game |
+| `test/budgetworlds/<id>.js` | the builder `test/budget.test.js` measures (it loads the world's stage and exports `build`; #1883) | `test/budget.test.js`, through the glob |
+| `test/fixtures/solidsoft/<id>.json` | when a mesh is soft on purpose (the cat walks through it): `{ "names": ["<id>:<part>"], "reason": "..." }` (#1883) | `test/solidprops.test.js` |
+
+Never add an alternative to a shared regex or list; `.gitignore` already keeps every `verify-*-layout.html`.
 
 - `docs/editions.md` is made from `features/editions.json` alone, so a new world never edits it; `npm run editions` lists every line, the cards' too.
 - Plain Node has no glob: there `src/world/areas.js` sees no registry world, and `scripts/worldcards.mjs` lists the folder instead (`scripts/buildjson.mjs` merges the two).
@@ -24,7 +28,7 @@ Since 2026-12-20 a new world adds **new files only**: no line in any file anothe
   into a new worktree, moves its world's lines into the world's own files, commits, merges `origin/main` (now without a conflict in those lists) and rewrites
   `docs/editions.md`. It pushes nothing: run the gates there, then push it to the pull request's branch (the command it prints). It moves only what the generator
   writes; a branch that changes another world's lines (a map step, a promotion) can still conflict in that world's own card, which is then resolved by hand.
-  `--id <id> [--root DIR]` does the same move in place (it moved the 23 dev-switch worlds already on main, and every manifest row). `--onto REF` merges another ref than `origin/main`.
+  `--id <id> [--root DIR]` does the same move in place (it moved the 28 dev-switch worlds already on main, and every manifest row). `--onto REF` merges another ref than `origin/main`.
 
 The manifest is only a checklist the test can read:
 
@@ -39,7 +43,7 @@ The manifest is only a checklist the test can read:
 with `?<id>=1` (no catalog row, map place, gate or save change; no walks key unless the id is reserved, below). It **edits no file**: it writes the world's own
 files only (the table at the top): `src/world/registry/<id>.js` (the loader, which also makes the switch: `src/devworlds.js`, which `walk.js` reads, so `walk.js` is never edited again),
 `src/world/winter/<id>.js` (a Winter Lights string), the card `features/worlds/<id>.json` (the manifest row, the editions line, the `devswitch` gaps, `coop: false`, `life: true`
-and the `STAGED_AREAS` row), and `src/world/<id>.js` (a bare walkable place), `<id>plan.js`, `<id>stages.js`, `<id>stageb.js` and `test/<id>.contract.test.js`.
+and the `STAGED_AREAS` row), `test/budgetworlds/<id>.js` (its builder for the budget test; its row goes on the card with `scripts/recordbudgets.mjs` once measured), and `src/world/<id>.js` (a bare walkable place), `<id>plan.js`, `<id>stages.js`, `<id>stageb.js` and `test/<id>.contract.test.js`.
 It refuses an id that is already a world or a `?switch` name in `features/editions.json`, and a name with a quote, apostrophe or backslash, and writes nothing if a file it leans on has lost its anchor. `test/newworld.test.js` builds a fixture world
 with it and compares the golden file `test/fixtures/newworld-golden.json` (regenerate with `--write-golden`, see the test's header, and read the diff); it also fails if the generator ever edits a file.
 `test/newworld.smoke.test.js` keeps the generator from rotting: it runs it against the current files (a failure names the file and the anchor that moved), then writes

@@ -18,8 +18,8 @@
 //   src/coop/table.js          its COOP_READY line (a `true` line stays)         -> the card's "coop"
 //   test/gorgelife.test.js     its id in the two lists of worlds with a life     -> the card's "life"
 //   scripts/buildjson.mjs      its STAGED_AREAS row                              -> the card's "staged"
-//   test/fixtures/area-budgets.json and test/budget.test.js: its row and its builder lines -> the card's "budget"
-//                              (only when the test loads its stages just before the build, as the generator's worlds do)
+//   test/fixtures/area-budgets.json its row                                    -> the card's "budget" (when it has test/budgetworlds/<id>.js)
+//   test/budget.test.js        its builder lines (a branch made before #1883)    -> test/budgetworlds/<id>.js
 //   test/<id>.contract.test.js its read of features/worlds.json                  -> a read of its card's "row"
 // Any other world only moves its manifest row. Anything that is not in the shape the generator writes stops it, and nothing is written.
 import { readFileSync, writeFileSync, existsSync, mkdirSync, rmSync } from 'node:fs';
@@ -201,17 +201,28 @@ export function extractWorld(id, read, exists) {
   const data = JSON.parse(btext);
   if (`${JSON.stringify(data, null, 2)}\n` !== btext) throw new Error('test/fixtures/area-budgets.json is not in the layout scripts/recordbudgets.mjs writes');
   const brow = data.areas.find((/** @type {{ name: string }} */ r) => r.name === id);
+  // its builder: a file of its own, test/budgetworlds/<id>.js (main since #1883), or, on a branch made before that, three lines and a map line in test/budget.test.js,
+  // which move into that file (the layout #1883's generator writes)
+  const own = `test/budgetworlds/${id}.js`;
   const bt = get('test/budget.test.js');
-  const imp = new RegExp(`^const \\{ load${C}Stages \\} = await import\\('\\.\\./src/world/${id}stages\\.js'\\);\\nawait load${C}Stages\\(\\);[^\\n]*\\nconst \\{ build: build${C} \\} = await import\\('\\.\\./src/world/${id}\\.js'\\);[^\\n]*\\n`, 'm').exec(bt);
+  const imp = new RegExp(`^const \\{ load${C}Stages \\} = await import\\('\\.\\./src/world/${id}stages\\.js'\\);\\n(await load${C}Stages\\(\\);[^\\n]*)\\nconst \\{ build: build${C} \\} = await import\\('\\.\\./src/world/${id}\\.js'\\);[^\\n]*\\n`, 'm').exec(bt);
   const use = new RegExp(`^  ${id}: build${C},\\n`, 'm').exec(bt);
-  if (brow && imp && use) {
+  if (imp && use && !exists(own)) {
+    const a = imp.index < use.index ? [use, imp] : [imp, use]; // the later cut first
+    edits['test/budget.test.js'] = cutOut(cutOut(bt, a[0].index, a[0].index + a[0][0].length), a[1].index, a[1].index + a[1][0].length);
+    creates[own] = `// ${id}'s entry in test/budget.test.js (one file per world, so two world pull requests never edit the same lines; scripts/newworld.mjs writes it).
+const { load${C}Stages } = await import('../../src/world/${id}stages.js');
+${imp[1]}
+export { build } from '../../src/world/${id}.js';
+`;
+    notes.push(`test/budget.test.js: builder -> ${own}`);
+  }
+  if (brow && (exists(own) || creates[own])) {
     const { name, ...counts } = brow;
     card.budget = counts;
     edits['test/fixtures/area-budgets.json'] = `${JSON.stringify({ ...data, areas: data.areas.filter((/** @type {{ name: string }} */ r) => r !== brow) }, null, 2)}\n`;
-    const a = imp.index < use.index ? [use, imp] : [imp, use]; // the later cut first
-    edits['test/budget.test.js'] = cutOut(cutOut(bt, a[0].index, a[0].index + a[0][0].length), a[1].index, a[1].index + a[1][0].length);
-    notes.push('test/fixtures/area-budgets.json and test/budget.test.js: row and builder -> the card\'s budget');
-  } else if (brow) notes.push(`test/fixtures/area-budgets.json: '${id}' stays (test/budget.test.js does not load its stages just before its build)`);
+    notes.push('test/fixtures/area-budgets.json: row -> the card\'s budget');
+  } else if (brow) notes.push(`test/fixtures/area-budgets.json: '${id}' stays (it has no ${own})`);
 
   // the world's own contract test reads its row from the card now
   const contract = `test/${id}.contract.test.js`;

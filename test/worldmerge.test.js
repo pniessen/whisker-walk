@@ -29,7 +29,7 @@ describe('two new worlds, two branches, one merge', () => {
       expect(r.shared, 'files both worlds touch').toEqual([]);
       expect(r.ok).toBe(true);
       for (const [id, files] of [[IDS[0], r.filesA], [IDS[1], r.filesB]]) {
-        expect(files.length, id).toBe(8);
+        expect(files.length, id).toBe(9);
         for (const f of /** @type {string[]} */ (files)) expect(f.split('/').pop(), `${id} wrote into a file that is not its own`).toMatch(new RegExp(`^${id}[a-z]*\\.(contract\\.test\\.js|js|json)$`));
       }
       expect(existsSync(join(dir, `features/worlds/${IDS[0]}.json`)) && existsSync(join(dir, `features/worlds/${IDS[1]}.json`)), 'both worlds are there after the merge').toBe(true);
