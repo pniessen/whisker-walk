@@ -20,13 +20,15 @@
   hollow: false, // a dev-switch world (?hollow=1, src/devworlds.js): a solo place
   lakefen: false, // a dev-switch world (?lakefen=1, src/devworlds.js): a solo place
   savanna: false, // a dev-switch world (?savanna=1, src/devworlds.js): a solo place
+  arches: false, // a dev-switch world (?arches=1, src/devworlds.js): a solo place
   aurora: false, // a dev-switch world (?aurora=1, src/devworlds.js): a solo place
   venice: true, // a dev-switch world (?venice=1, src/devworlds.js): couch play for the gondola ride (test/coopm5venice.test.js)
   bonebrook: false, // a dev-switch world (?bonebrook=1, src/devworlds.js): a solo place
+  castlehill: false, // a dev-switch world (?castlehill=1, src/devworlds.js): a solo place
   dunes: false, // a dev-switch world (?dunes=1, src/devworlds.js): a solo place
   granite: false, // on the map (--promote), a solo place until it has its own couch tests
   greatwall: false, // on for everyone since 2026-12-19 (src/greatwallflag.js; ?greatwall=0 turns it off): a solo place
-  terraces: false, // a dev-switch world (?terraces=1, src/devworlds.js): a solo place
+  terraces: false, // Andean Terraces (src/terracesflag.js): a solo place
   windisle: false, // a dev-switch world (?windisle=1, src/devworlds.js): a solo place
   alpine: false, // a dev-switch world (?alpine=1, src/devworlds.js): a solo place
   polder: false, // a dev-switch world (?polder=1, src/devworlds.js): a solo place

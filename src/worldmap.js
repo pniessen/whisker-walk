@@ -88,7 +88,7 @@ export const STREET_PLACES = freezeAll([
   ...(DUNES ? [{ id: 'dunes', areaId: 'dunes', ...at('dunes') }] : []),
   // Granite Valley: shown only while its switch is on (the row's `flag: 'granite'`).
   ...(GRANITE ? [{ id: 'granite', areaId: 'granite', ...at('granite') }] : []),
-  // Andean Terraces: shown only while ?terraces=1 is on (the row's `flag: 'terraces'`); the balloon's stop, with no road of its own; it moves when the bigger map lands.
+  // Andean Terraces: on the map (flag: 'terraces' in src/edition.js); Juniper's balloon is its way in, so no road of its own; it moves when the bigger map lands.
   { id: 'terraces', areaId: 'terraces', ...at('terraces') },
   // Bonebrook Valley: shown only while ?bonebrook=1 is on (the row's `flag: 'bonebrook'`), south-east of the River, reached by its south-east road.
   ...(BONEBROOK ? [{ id: 'bonebrook', areaId: 'bonebrook', ...at('bonebrook') }] : []),
