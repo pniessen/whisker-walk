@@ -41,7 +41,11 @@ export function build(/** @type {import('three').Scene} */ scene) {
     drawRail(kit, M);
     drawJetties(kit, M);
     drawWall(kit, M);
-    for (const m of kit.meshes()) { if (!m.castShadow) m.userData.noCast = true; scene.add(m); }
+    for (const m of kit.meshes()) {
+      if (!m.castShadow) m.userData.noCast = true;
+      if (m.name === 'sunreed:flat') m.userData.ground = true; // the river, the paths and the floor are laid on the ground (the paths climb the sand's slope: not props)
+      scene.add(m);
+    }
     ST.b?.draw?.(scene);
     return {
       name: P.SUNREED_NAME,
@@ -66,8 +70,7 @@ export function build(/** @type {import('three').Scene} */ scene) {
       skySunset: { ...SKY },
       duskLight: { ...DAWN_LIGHT },
       evening: true, // the walk's one switch for "no weather": a dry riverbank
-      strayCap: 0, // nothing alive yet
-      life: () => ({ update() {}, dispose() {} }),
+      strayCap: 0, // nothing alive yet: no life (the felucca, the animals and the story are later slices)
     };
   });
 }

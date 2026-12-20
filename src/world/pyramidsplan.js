@@ -78,7 +78,8 @@ export const PYRAMID_SHAPES = freeze([
 // ---- the village: the grain yard, the market lane, the bean fields, the well, the shade, the lookout -----------------------------------------------------------------------------
 export const GRAIN_YARD = freeze({ x: 6, z: 22, r: 5.5 }); // the yard with the cats' mat: the story's start (a later slice)
 export const STORES = freeze([freeze({ x: 3.4, z: 21.2 }), freeze({ x: 5.3, z: 17.2 }), freeze({ x: 2.8, z: 18.6 })].map((s) => freeze({ ...s, r: 1.05, h: 2 }))); // three clay stores, 2 m tall (the second was at 6.6, 19.8: 0.85 m onto the main path; moved west of it, slice 1)
-export const MARKET = freeze({ x: 8, z: 9, laneLen: 12 }); // the market lane: 6 stalls, 12 m long, either side of the lane
+export const SACKS = freeze([[1.9, 23.2], [4.2, 23.6], [5.9, 14.6], [3.6, 14.8], [0.8, 17.4]].map(([x, z]) => freeze({ x, z, r: 0.34 }))); // grain sacks by the stores (the spec's yard has sacks): small, solid, off the paths (added in slice 1 so the cat cannot stand inside one)
+export const MARKET =freeze({ x: 8, z: 9, laneLen: 12 }); // the market lane: 6 stalls, 12 m long, either side of the lane
 export const STALLS = freeze([freeze({ x: 5.9, z: 5 }), freeze({ x: 5.9, z: 9 }), freeze({ x: 5.9, z: 13 }), freeze({ x: 10.1, z: 5 }), freeze({ x: 10.1, z: 9 }), freeze({ x: 10.1, z: 13 })].map((s) => freeze({ ...s, r: 0.7 })));
 export const WELL = freeze({ x: -16, z: -5.5, r: 0.8 }); // the well half way up the sand, off the path
 export const SHADE = freeze({ x: -22.5, z: -8.5, w: 3, d: 2.4 }); // the shade cloth with two posts, so the walk has a middle
@@ -190,6 +191,7 @@ export function pyramidsColliders() {
   return [
     ...palms().map((t) => ({ x: t.x, z: t.z, r: round2(0.4 * t.s) })),
     ...STORES.map((s) => ({ x: s.x, z: s.z, r: s.r })),
+    ...SACKS.map((s) => ({ x: s.x, z: s.z, r: s.r })),
     ...STALLS.map((s) => ({ x: s.x, z: s.z, r: s.r })),
     { x: WELL.x, z: WELL.z, r: WELL.r },
     { x: SHADE.x - SHADE.w / 2 + 0.2, z: SHADE.z, r: 0.22 },

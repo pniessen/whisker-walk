@@ -51,7 +51,7 @@ function drawVillageBits(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M) {
   flat(kit, M, 'flat', K.place(new THREE.CircleGeometry(1.5, 14), G.x, 0.045, G.z, { pitch: -Math.PI / 2 }), 0xa8483a);
   flat(kit, M, 'flat', K.place(new THREE.CircleGeometry(1.05, 14), G.x, 0.05, G.z, { pitch: -Math.PI / 2 }), 0xe0c27a);
   flat(kit, M, 'flat', K.place(new THREE.CircleGeometry(0.55, 12), G.x, 0.055, G.z, { pitch: -Math.PI / 2 }), 0x4f7f7a);
-  for (const [x, z] of [[1.9, 23.2], [4.2, 23.6], [7.3, 16.1], [4.4, 14.6], [0.8, 17.4]]) solid(kit, M, K.place(new THREE.SphereGeometry(0.34, 7, 5), x, 0.28, z, { sy: 0.8 }), 0xd8c08a, hash01(x, z, 6));
+  for (const { x, z, r } of P.SACKS) solid(kit, M, K.place(new THREE.SphereGeometry(r, 7, 5), x, 0.28, z, { sy: 0.8 }), 0xd8c08a, hash01(x, z, 6));
   // the bean rows: low mounds in lines
   for (const f of P.BEAN_FIELDS) for (let z = f.minZ + 0.8; z < f.maxZ - 0.4; z += 1.1) solid(kit, M, box(f.maxX - f.minX - 1, 0.2, 0.3, (f.minX + f.maxX) / 2, 0.1, z), 0x5a7d38, hash01(f.minX, z, 7));
 }
