@@ -151,9 +151,9 @@ describe('world map: the world as data', () => {
 
   it('every place in the catalog is on the map exactly once; the gate places only when their switch is on and walked', () => {
     const plain = worldMapModel(fresh(), CATALOG);
-    expect(plain.regions.map((r) => r.areaId).sort()).toEqual(Object.keys(CATALOG.areas).filter((id) => !['greenhouse', 'treehouse', 'snowville', 'jungle', 'reef', 'crystal', 'moon', 'venice', 'skyreach', 'terraces'].includes(id)).sort()); // (skyreach: behind ?skyreach=1)
+    expect(plain.regions.map((r) => r.areaId).sort()).toEqual(Object.keys(CATALOG.areas).filter((id) => !['greenhouse', 'treehouse', 'snowville', 'jungle', 'reef', 'crystal', 'moon', 'venice', 'skyreach', 'terraces', 'dunes'].includes(id)).sort()); // (skyreach: behind ?skyreach=1; dunes: its map step is built at load, so a node test without the address bar has no dunes spot)
     const all = worldMapModel(everything(), CATALOG);
-    expect(all.regions.map((r) => r.areaId).sort()).toEqual(Object.keys(CATALOG.areas).filter((id) => id !== 'den' && id !== 'skyreach').sort());
+    expect(all.regions.map((r) => r.areaId).sort()).toEqual(Object.keys(CATALOG.areas).filter((id) => id !== 'den' && id !== 'skyreach' && id !== 'dunes').sort()); // (dunes: its map spot is set at load from the address bar; test/dunesmap.test.js draws it)
     expect(all.world).toEqual(WORLD);
   });
 

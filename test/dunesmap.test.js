@@ -32,7 +32,7 @@ beforeEach(() => { vi.unstubAllGlobals(); });
 afterEach(() => { vi.unstubAllGlobals(); });
 
 describe('Dune Oasis on the maps: switch off (?dunes=0)', () => {
-  it('is in no table, road, sign, region or icon list', async () => {
+  it('is in no table, road or sign list; its icon and region are fixed, as Skyreach\'s are', async () => {
     const { wm, CATALOG, gw, regions, icons, model } = await load('?dunes=0');
     const { areaShown } = await import('../src/edition.js');
     expect(wm.LAYOUT.dunes).toBeUndefined();
@@ -42,8 +42,8 @@ describe('Dune Oasis on the maps: switch off (?dunes=0)', () => {
     expect(areaShown(CATALOG.areas.dunes)).toBe(false);
     expect(gw.GATEWAY_ENDS.river).toBeUndefined();
     expect(gw.GATEWAY_ENDS.dunes).toBeUndefined();
-    expect(regions.regionOf('dunes')).toBeNull();
-    expect(icons.STREET_ICON.dunes).toBeUndefined();
+    expect(regions.regionOf('dunes')).toBe('other');
+    expect(icons.STREET_ICON.dunes).toBe('🐪'); // (the icon table is fixed, as Skyreach's is; the switch hides the place itself, below)
     expect(wm.worldMapModel(save(CATALOG, 9), CATALOG).regions.map((r) => r.id)).not.toContain('dunes');
   });
 });

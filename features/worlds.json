@@ -94,7 +94,7 @@
 
     {
       "budget": "staged",
-      "flag": null,
+      "flag": "dunes",
       "gate": null,
       "id": "dunes",
       "jobs": null,
@@ -102,8 +102,8 @@
       "modules": [
         "src/world/dunes.js"
       ],
-      "nameKey": null,
-      "region": null,
+      "nameKey": "CATALOG.areas.dunes.name",
+      "region": "other",
       "storyPlace": true,
       "storyRecord": "dunes",
       "walksKey": "dunes"
@@ -475,6 +475,23 @@
       "storyPlace": false,
       "storyRecord": null,
       "walksKey": null
+    },
+
+    {
+      "budget": "staged",
+      "flag": null,
+      "gate": null,
+      "id": "polder",
+      "jobs": null,
+      "map": null,
+      "modules": [
+        "src/world/polder.js"
+      ],
+      "nameKey": null,
+      "region": null,
+      "storyPlace": false,
+      "storyRecord": null,
+      "walksKey": "polder"
     },
 
     {
