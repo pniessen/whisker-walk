@@ -33,6 +33,7 @@
   greatwall: false, // on for everyone since 2026-12-19 (src/greatwallflag.js; ?greatwall=0 turns it off): a solo place
   terraces: false, // Andean Terraces (src/terracesflag.js): a solo place
   alpine: false, // a dev-switch world (?alpine=1, src/devworlds.js): a solo place
+  fjord: false, // a dev-switch world (?fjord=1, src/devworlds.js): a solo place
   polder: false, // a dev-switch world (?polder=1, src/devworlds.js): a solo place
   bamboo: false, // a dev-switch world (?bamboo=1, src/devworlds.js): a solo place
   silverleaf: false, // a dev-switch world (?silverleaf=1, src/devworlds.js): a solo place

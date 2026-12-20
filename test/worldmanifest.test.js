@@ -66,6 +66,10 @@ const DEVSWITCH = (/** @type {string} */ sw) => `a dev-switch world (?${sw}=1, s
 const MAPSTEP = (/** @type {string} */ sw) => `on the maps only with ?${sw}=1 in the address (tables spread at load; the map step): the switch-off tables are byte-for-byte as before`;
 /** @type {Record<string, Record<string, string>>} */
 const KNOWN_GAPS = {
+  fjord: { // (scripts/newworld.mjs writes this entry)
+    catalog: DEVSWITCH('fjord'), region: DEVSWITCH('fjord'), map: DEVSWITCH('fjord'), layout: DEVSWITCH('fjord'), land: DEVSWITCH('fjord'), icon: DEVSWITCH('fjord'),
+    jobplaces: DEVSWITCH('fjord'), jobloader: DEVSWITCH('fjord'), picture: DEVSWITCH('fjord'), thumb: DEVSWITCH('fjord'),
+  },
   lavender: { // (scripts/newworld.mjs writes this entry)
     catalog: DEVSWITCH('lavender'), region: DEVSWITCH('lavender'), map: DEVSWITCH('lavender'), layout: DEVSWITCH('lavender'), land: DEVSWITCH('lavender'), icon: DEVSWITCH('lavender'),
     jobplaces: DEVSWITCH('lavender'), jobloader: DEVSWITCH('lavender'), picture: DEVSWITCH('lavender'), thumb: DEVSWITCH('lavender'),

@@ -28,6 +28,8 @@
 
     {"budget":"area","flag":null,"gate":null,"id":"farm","jobs":"src/jobs/places/farm.js","map":{"node":"farm","table":"STREET_PLACES"},"modules":["src/world/farm.js","src/farmanimals.js"],"nameKey":"CATALOG.areas.farm.name","region":"suburban","storyPlace":true,"storyRecord":"farm","walksKey":"farm"},
 
+    {"budget":"staged","flag":null,"gate":null,"id":"fjord","jobs":null,"map":null,"modules":["src/world/fjord.js"],"nameKey":null,"region":null,"storyPlace":false,"storyRecord":null,"walksKey":"fjord"},
+
     {"budget":"staged","flag":null,"gate":null,"id":"floatingmarket","jobs":null,"map":null,"modules":["src/world/floatingmarket.js"],"nameKey":null,"region":null,"storyPlace":false,"storyRecord":null,"walksKey":"floatingmarket"},
 
     {"budget":"garden","flag":null,"gate":null,"id":"garden","jobs":null,"map":null,"modules":["src/world/garden.js"],"nameKey":"DEN_HOP.name","region":null,"storyPlace":false,"storyRecord":null,"walksKey":null},
