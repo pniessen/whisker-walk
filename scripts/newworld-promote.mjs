@@ -5,7 +5,7 @@
 // It writes no save code. The walk count, story record and unlock of a place must already be in the save (src/reservedplaces.js): an id that is not reserved is refused.
 // Nothing is written until every edit has a place.
 import { manifestText } from './manifest-from-today.mjs';
-import { generate, insertInside, reservedIds } from './newworld.mjs';
+import { generate, insertById, reservedIds } from './newworld.mjs';
 
 const MAP = Object.freeze({ w: 1840, h: 920, r: 84 }); // src/worldmap.js WORLD and PLACE_R (test/newworld.test.js holds them equal)
 export const GATE_RULES = 'tele:<host>:<walks> (a gate place, free, drawn once walked) or road:<host>:<walks>:<price> (a street place)';
@@ -64,7 +64,7 @@ export function promote({ id, region, map, gate, icon = '🏞️', land = '#b9dc
     if (!re.test(t)) throw new Error(`${file}: cannot find ${re}`);
     edits[file] = t.replace(re, fn);
   };
-  const inside = (/** @type {string} */ file, /** @type {string} */ open, /** @type {string} */ close, /** @type {string} */ text) => { edits[file] = insertInside(edits[file] ?? read(file), open, close, text, file); };
+  const inside = (/** @type {string} */ file, /** @type {string} */ open, /** @type {string} */ close, /** @type {string} */ text) => { edits[file] = insertById(edits[file] ?? read(file), open, close, text, id, file); }; // in id order, so two promotions merge cleanly
 
   const price = rule.price;
   change('src/progcatalogue.js', /^( {4})\.\.\.FAMILY_AREAS,/m, (m) => `    // ${name} (scripts/newworld.mjs --promote): ${rule.kind === 'tele' ? 'a gate place' : 'a street place'}, opened after ${rule.walks} walks in '${rule.host}'.\n    ${id}: { name: '${name}', price: ${price}, requires: { area: '${rule.host}', walks: ${rule.walks} }${rule.kind === 'tele' ? ", gate: 'tele'" : ''} },\n${m}`);
