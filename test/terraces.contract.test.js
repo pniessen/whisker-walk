@@ -59,7 +59,7 @@ describe('Andean Terraces: the plan', () => {
     expect(P.TERRACES_SPAWN.z).toBeGreaterThan(P.TERRACES_BOUNDS.minZ);
     expect(P.TERRACES_SPAWN.z).toBeLessThan(P.TERRACES_BOUNDS.maxZ);
   });
-  it('is a dev-switch place (?terraces=1 only), and the walk gets its ground, colliders, places of interest and a life', () => {
+  it('is on for everyone (flag: terraces), and the walk gets its ground, colliders, places of interest and a life', () => {
     expect(DEV_WORLD_IDS).toContain('terraces');
     expect(area.ground.flat).toBe(false);
     expect(area.colliders.length).toBeGreaterThan(100);
@@ -665,14 +665,14 @@ const UP = [{ x: -6, z: -4, y: 2.4 }, { x: 0, z: -4, y: 2.4 }, { x: 3.5, z: -4, 
 const HOME = [{ x: -8, z: -21, y: 4.8 }, { x: -8, z: -19, y: 4.8 }, { x: -8, z: -14.5, y: 3.6 }, { x: 2, z: -10.5, y: 3.6 }, { x: SP.HOME_GATE.x, z: SP.HOME_GATE.z, y: 3.6 }, { x: SP.QUILLA_HOME.x + 0.2, z: SP.QUILLA_HOME.z + 0.5, y: 3.6 }];
 
 describe('Andean Terraces slice 3: the story (Quilla and the hiding cloud)', () => {
-  it('is behind ?terraces=1 and needs no new saved key: the story record and the walk count are already accepted (reserved place id), and the story writes nothing', () => {
-    setTerraces(false);
-    expect(storyRow('terraces')).toBeNull();
-    expect(Object.keys(cardsNow())).not.toContain('terraces');
+  it('is on for everyone (flag: terraces), behind the flag (?terraces=0 turns it off); needs no new saved key: the story record and the walk count are already accepted (reserved place id), and the story writes nothing', () => {
     setTerraces(true);
+    expect(storyRow('terraces')).toBeTruthy();
+    expect(Object.keys(cardsNow())).toContain('terraces');
+    setTerraces(false);
     try {
-      expect(storyRow('terraces')).toBeTruthy();
-      expect(Object.keys(cardsNow())).toContain('terraces');
+      expect(storyRow('terraces')).toBeNull();
+      expect(Object.keys(cardsNow())).not.toContain('terraces');
     } finally { setTerraces(null); }
     expect(STORY_PLACE_IDS).toContain('terraces');
     const src = ['index', 'rules', 'scene'].map((f) => readSource(`../src/placestory/terraces/${f}.js`)).join('\n');
