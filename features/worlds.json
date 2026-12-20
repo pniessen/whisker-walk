@@ -10,7 +10,11 @@
 
     {"budget":"staged","flag":null,"gate":null,"id":"bonebrook","jobs":null,"map":null,"modules":["src/world/bonebrook.js"],"nameKey":null,"region":null,"storyPlace":false,"storyRecord":null,"walksKey":"bonebrook"},
 
+    {"budget":"staged","flag":null,"gate":null,"id":"canyon","jobs":null,"map":null,"modules":["src/world/canyon.js"],"nameKey":null,"region":null,"storyPlace":false,"storyRecord":null,"walksKey":"canyon"},
+
     {"budget":"staged","flag":null,"gate":null,"id":"castlehill","jobs":null,"map":null,"modules":["src/world/castlehill.js"],"nameKey":null,"region":null,"storyPlace":false,"storyRecord":null,"walksKey":"castlehill"},
+
+    {"budget":"staged","flag":null,"gate":null,"id":"clockbend","jobs":null,"map":null,"modules":["src/world/clockbend.js"],"nameKey":null,"region":null,"storyPlace":false,"storyRecord":null,"walksKey":"clockbend"},
 
     {"budget":"staged","flag":null,"gate":"tele","id":"crystal","jobs":"src/jobs/places/crystal.js","map":{"node":"crystal","table":"GATE_PLACES"},"modules":["src/world/crystal.js"],"nameKey":"CATALOG.areas.crystal.name","region":"other","storyPlace":false,"storyRecord":null,"walksKey":"crystal"},
 

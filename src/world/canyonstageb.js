@@ -1,0 +1,19 @@
+// Rock Canyon, stage b: the drawn place. The rolling floor, the stair, the terrace and the leaning walls (canyonland.js), then the facades, the water, the cistern, the hall, the echo
+// pads, the lamp niche, the rocks and the oleanders (canyonprops.js), merged by colour into a handful of meshes. Fills ST.b when it loads (canyonstages.js); canyon.js calls draw(scene)
+// inside its own withLocalUuids.
+import { ST } from './canyonstages.js';
+import * as P from './canyonplan.js';
+import * as K from './hollowkit.js';
+import { drawLand } from './canyonland.js';
+import { drawProps } from './canyonprops.js';
+
+ST.b = Object.freeze({
+  draw(/** @type {import('three').Scene} */ scene) {
+    const M = K.hollowMaterials();
+    const kit = K.createKit('canyon');
+    drawLand(kit, M);
+    drawProps(kit, M);
+    for (const m of kit.meshes()) scene.add(m);
+  },
+  colliders: () => P.canyonColliders(),
+});
