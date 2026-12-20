@@ -323,9 +323,9 @@ export const WINTER_STRINGS = Object.freeze({
   bamboo: Object.freeze([
     { points: [[-2.2, 2.6, 22], [2.2, 2.6, 22]], sag: 0.2 },
   ]),
-  // a dev-switch world (src/world/silverleaf.js): a string of lights across the arrival lane (move it when the place is drawn)
+  // Greece (src/world/silverleaf.js): a string of lights along the quay's rail (its top is 1.9 m up), between two of its posts
   silverleaf: Object.freeze([
-    { points: [[-2.2, 2.6, 22], [2.2, 2.6, 22]], sag: 0.2 },
+    { points: [[8, 2.05, 39.8], [24, 2.05, 39.8]], sag: 0.3 },
   ]),
 });
 
@@ -439,6 +439,7 @@ export const TREE_LIGHTS_NONE = Object.freeze({
   bonebrook: 'a dev-switch world (?bonebrook=1): its tree ferns are low fronds at a walking child\'s height, not crowns, and the dig tent\'s open front is strung instead (WINTER_STRINGS)',
   terraces: 'stone terraces (a dev-switch world, ?terraces=1): it has no trees yet, only ichu tufts and a thatched store; the string of lights is across the arrival lane',
   polder: 'a flat spring polder (a dev-switch world, ?polder=1): its poplars are 12 m rows and its pollard willows crown at 4 m, above a walking child\'s eye, and the rest is fields and water; the lifting bridge\'s beam is strung instead (WINTER_STRINGS)',
+  silverleaf: 'a hillside harbour (a dev-switch world, ?silverleaf=1): its olives crown at 2 m and its cypresses are narrow spires, not crowns at a walking child\'s eye, and the rest is stone and open hill; the quay rail is strung instead (WINTER_STRINGS)',
   treehouse: 'the one big old tree crowns at 15 m and over (the canopy overhead) and the forest rim stands outside the walk: no crown at a walking child\'s eye (its rails and bridges are lit instead: LINE_LIGHTS)',
 });
 
