@@ -28,6 +28,7 @@ export const PLACE_VIEWS = {
   snowville: '5,1.5,6,0,1.5,0|thin:0.3',
   savanna: '-8,2.2,-4,-27,2.2,-25|thin:0.3',
   skyreach: '14,9,26,20,0,-2',
+  granite: '-50,6,30,12,12,-30|thin:0.3',
 };
 
 /** @param {{ x: number, z: number } | undefined} spawn */

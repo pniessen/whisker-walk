@@ -51,6 +51,7 @@
 import { treehouseOn } from './treehouseflag.js';
 import { savannaOn } from './savannaflag.js';
 import { dunesOn } from './dunesflag.js';
+import { graniteOn } from './graniteflag.js';
 import { bonebrookOn } from './bonebrookflag.js';
 import { lakefenOn } from './lakefenflag.js';
 
@@ -154,7 +155,7 @@ export const GATEWAY_ENDS = Object.freeze({
   ]),
   // Sunset Savanna (behind ?savanna=1: liveEndsFor hides both ends while it is off). The River's west edge (bounds x -50), on open ground south of the log bridge's water: a signpost with its painted name board;
   // the Savanna's end is on its west edge (bounds x -55) where the dusty track comes in: she lands 3.6 m in at (-50.9, 50.2), facing east along the track.
-  // The River's list also carries Dune Oasis's and Bonebrook Valley's ends below, each spread in only with its own switch (one key, so no later spread can replace this list).
+  // The River's list also carries Dune Oasis's, Bonebrook Valley's and Granite Valley's ends below, each spread in only with its own switch (one key, so no later spread can replace this list).
   river: Object.freeze([
     end({ id: 'river-savanna', gateway: 'river-savanna', x: -49.5, z: 18, faces: 'west', to: 'savanna', twin: 'savanna-river', look: 'signpost', sign: true }),
     // Dune Oasis (the map step; only with ?dunes=1 in the address, as its catalog row and map place are): the River's west edge (open ground 7 m from anything), a signpost with
@@ -162,10 +163,19 @@ export const GATEWAY_ENDS = Object.freeze({
     ...(dunesOn() ? [end({ id: 'river-dunes', gateway: 'river-dunes', x: -47, z: 18, faces: 'west', to: 'dunes', twin: 'dunes-river', look: 'signpost', sign: true })] : []),
     // Bonebrook Valley (only with ?bonebrook=1) shares the River's key: its signpost is on the River's south edge, on the open ground east of the long path.
     ...(bonebrookOn() ? [end({ id: 'river-bonebrook', gateway: 'river-bonebrook', x: 30, z: 48, faces: 'south', to: 'bonebrook', twin: 'bonebrook-river', look: 'signpost', sign: true })] : []),
+    // Granite Valley (on by default; ?granite=0 turns it off, src/graniteflag.js): the River's west edge, on the open ground south of the pools (bounds x -50): a signpost with its painted name board to Granite Valley.
+    ...(graniteOn() ? [end({ id: 'river-granite', gateway: 'river-granite', x: -48, z: 42, faces: 'west', to: 'granite', twin: 'granite-river', look: 'signpost', sign: true })] : []),
   ]),
   savanna: Object.freeze([
     end({ id: 'savanna-river', gateway: 'river-savanna', x: -54.5, z: 50.2, faces: 'west', to: 'river', twin: 'river-savanna', look: 'signpost' }),
   ]),
+  // Granite Valley's own way back (its River end is in the River's list above): the table is as it was when its switch is off.
+  ...(graniteOn() ? {
+    // On the overlook's west edge (bounds x -55, the terrace is 3 m up); she lands 3.6 m in at (-49.8, 29), facing east, the valley ahead (the spawn is (-47, 29)).
+    granite: Object.freeze([
+      end({ id: 'granite-river', gateway: 'river-granite', x: -53.4, z: 29, faces: 'west', to: 'river', twin: 'river-granite', look: 'signpost' }),
+    ]),
+  } : {}),
   lighthouse: Object.freeze([
     // On the cove's south edge (bounds z 44), facing south; she lands 3.65 m in at (14, 37.4), facing north,
     // the tower ahead of her as at the spawn (14, 36).

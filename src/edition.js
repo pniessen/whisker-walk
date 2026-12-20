@@ -14,6 +14,7 @@ import { jungleOn } from './jungleflag.js';
 import { veniceOn } from './venflag.js';
 import { savannaOn } from './savannaflag.js';
 import { skyreachOn } from './skyreachflag.js';
+import { graniteOn } from './graniteflag.js';
 import { bonebrookOn } from './bonebrookflag.js';
 import { terracesOn } from './terracesflag.js';
 import { greatwallOn } from './greatwallflag.js';
@@ -54,6 +55,7 @@ export function areaShown(entry) {
   if (entry && entry.flag === 'venice' && !veniceOn()) return false; // Venice: on for everyone; ?venice=0 turns it off (src/venflag.js)
   if (entry && entry.flag === 'savanna' && !savannaOn()) return false; // Sunset Savanna: behind ?savanna=1 until its release pass (src/savannaflag.js)
   if (entry && entry.flag === 'skyreach' && !skyreachOn()) return false; // Skyreach: on for everyone; ?skyreach=0 turns it off (src/skyreachflag.js)
+  if (entry && entry.flag === 'granite' && !graniteOn()) return false; // Granite Valley: on for everyone; ?granite=0 turns it off (src/graniteflag.js)
   if (entry && entry.flag === 'bonebrook' && !bonebrookOn()) return false; // Bonebrook Valley: behind ?bonebrook=1 until its release pass (src/bonebrookflag.js)
   if (entry && entry.flag === 'terraces' && !terracesOn()) return false; // Andean Terraces: on the map only with ?terraces=1 (src/terracesflag.js)
   if (entry && entry.flag === 'greatwall' && !greatwallOn()) return false; // The Great Wall: on for everyone; ?greatwall=0 turns it off (src/greatwallflag.js)

@@ -41,6 +41,7 @@ describe('Dune Oasis on the maps: switch off', () => {
     expect(CATALOG.areas.dunes).toBeUndefined();
     // (the River's table also holds Sunset Savanna's end, behind its own switch: only the Dune Oasis one must be missing)
     expect(gw.GATEWAY_ENDS.river?.map((e) => e.to) ?? []).not.toContain('dunes');
+    expect(gw.GATEWAY_ENDS.river?.map((e) => e.id) ?? []).not.toContain('river-dunes');
     expect(gw.liveEndsFor('river', CATALOG).map((e) => e.to)).not.toContain('savanna');
     expect(gw.GATEWAY_ENDS.dunes).toBeUndefined();
     expect(regions.regionOf('dunes')).toBeNull();
