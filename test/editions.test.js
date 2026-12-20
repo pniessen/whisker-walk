@@ -12,12 +12,13 @@
 // `switches` and `settings` only when it has them; a place also has `"area":"<id>"`. Status per edition (all six, every time):
 // on | off | flag (behind a switch) | na (not applicable) | differs (needs "why":{"<edition>":"..."}) | missing (not built there yet).
 // Then `npm run editions` shows the gaps, and `npm run editions -- --md` rewrites docs/editions.md.
+// A world in the registry keeps its line on its own card instead (features/worlds/<id>.json, "edition"; scripts/newworld.mjs writes it): loadList reads both.
 // How switches are found (and so what to keep to): scripts/editionslib.mjs.
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { readSource } from './helpers/readsrc.js';
 import { CATALOG } from '../src/progression.js';
-import { EDITIONS, loadList, listSrc, scanSwitches, settingKeys, shapeProblems, markdown } from '../scripts/editionslib.mjs';
+import { EDITIONS, loadList, loadCoreList, listSrc, scanSwitches, settingKeys, shapeProblems, markdown } from '../scripts/editionslib.mjs';
 
 const ROOT = new URL('../', import.meta.url).pathname;
 const list = loadList(ROOT);
@@ -30,7 +31,7 @@ describe('features/editions.json', () => {
     expect(shapeProblems(list)).toEqual([]);
   });
   it('has a docs/editions.md that matches the list (stale: run `npm run editions -- --md`)', () => {
-    expect(readFileSync(ROOT + 'docs/editions.md', 'utf8')).toBe(markdown(list));
+    expect(readFileSync(ROOT + 'docs/editions.md', 'utf8')).toBe(markdown(loadCoreList(ROOT))); // (features/editions.json; the world cards' lines are not on the page)
   });
   it('has an entry for every ?switch and build constant read in src/', () => {
     const missing = [...found].filter(([tok]) => !listed.has(tok)).map(([tok, f]) => `${tok} (${f})`);

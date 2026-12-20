@@ -14,16 +14,16 @@
   "src/ui/territorymap.js": [
    "  testmeadow: '🌼',"
   ],
+  "test/worldmanifest.test.js": [
+   "  testmeadow: 'reserved in the save (src/reservedplaces.js); the story row comes with the story',"
+  ],
   "test/worldmap.test.js": [
    "  'testmeadow',"
   ]
  },
  "inplace": {
   "src/regions.js": 1,
-  "features/worlds.json": 1,
-  "features/editions.json": 1,
-  "src/coop/table.js": 1,
-  "test/worldmanifest.test.js": 3,
+  "features/worlds/testmeadow.json": 3,
   "test/placepictures.test.js": 1
  }
 }

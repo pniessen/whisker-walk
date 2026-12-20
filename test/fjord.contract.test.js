@@ -156,7 +156,7 @@ describe('Fjord Harbour: the seams', () => {
   });
   it('has no catalog row, map place, job, story or catalogue row; its walk count is reserved (src/reservedplaces.js); and the save is untouched', async () => {
     const { readFileSync } = await import('node:fs');
-    const row = JSON.parse(readFileSync(new URL('../features/worlds.json', import.meta.url), 'utf8')).worlds.find((/** @type {{ id: string }} */ r) => r.id === 'fjord');
+    const row = JSON.parse(readFileSync(new URL('../features/worlds/fjord.json', import.meta.url), 'utf8')).row;
     expect(row).toMatchObject({ budget: 'staged', gate: null, flag: null, storyPlace: false, storyRecord: null, walksKey: 'fjord', map: null, jobs: null });
   });
   it('uses only its own names: no real fjord, village, flag or people in the place\'s files (the spec\'s section 2)', () => {
