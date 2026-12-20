@@ -56,6 +56,9 @@ const { build: buildSavanna } = await import('../src/world/savanna.js'); // Suns
 const { loadBonebrookStages } = await import('../src/world/bonebrookstages.js');
 await loadBonebrookStages(); // Bonebrook Valley's stage b (the bones, tent, ribs, nest and ferns) is part of its build; its life (herd and Digby) is built per walk and is not in this count
 const { build: buildBonebrook } = await import('../src/world/bonebrook.js');
+const { loadArchesStages } = await import('../src/world/archesstages.js');
+await loadArchesStages(); // Arches' stage b (the fins, arches, Balanced Rock, bowl, potholes, crust gardens, rim, wall and far cards) is part of its build
+const { build: buildArches } = await import('../src/world/arches.js');
 const { loadHollowStages } = await import('../src/world/hollowstages.js');
 await loadHollowStages(); // the orchard, patch, scarecrow, burrow and leaf piles (stage b) are part of the Hollow's build
 const { build: buildHollow } = await import('../src/world/hollow.js');
@@ -471,6 +474,7 @@ const AREA_BUILDERS = {
   dunes: buildDunes,
   savanna: buildSavanna,
   hollow: buildHollow,
+  arches: buildArches,
   granite: buildGranite,
   souk: buildSouk,
   greatwall: buildGreatwall,

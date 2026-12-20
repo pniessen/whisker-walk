@@ -87,6 +87,8 @@ const loaders = {
   lakefen: () => Promise.all([import('./lakefen.js'), import('./lakefenstages.js').then((s) => s.loadLakefenStages())]).then(([w]) => own('lakefen', w)),
   // Sunset Savanna (?savanna=1 only: no catalog row, no gate, no walks key; slice 1 is layout + trail; src/world/savannastages.js).
   savanna: () => Promise.all([import('./savanna.js'), import('./savannastages.js').then((s) => s.loadSavannaStages())]).then(([w]) => own('savanna', w)),
+  // Arches (?arches=1 only: no catalog row, no gate; src/world/archesstages.js).
+  arches: () => Promise.all([import('./arches.js'), import('./archesstages.js').then((s) => s.loadArchesStages())]).then(([w]) => own('arches', w)),
   // Aurora Ice Bay (?aurora=1 only: no catalog row, no gate, no walks key; src/world/aurorastages.js).
   aurora: () => Promise.all([import('./aurora.js'), import('./aurorastages.js').then((s) => s.loadAuroraStages())]).then(([w]) => own('aurora', w)),
   // Venice (its catalog row, gate and map circle follow the switch, ?venice=0 turns it off: src/venflag.js; src/world/venicestages.js).
@@ -153,6 +155,7 @@ const entryModules = {
   hollow: Object.freeze(['src/world/hollow.js']), // stage A; the one stage is in STAGED_AREAS (scripts/buildjson.mjs), loaded with it by the loader above
   lakefen: Object.freeze(['src/world/lakefen.js']), // stage A; the one stage is in STAGED_AREAS (scripts/buildjson.mjs), loaded with it by the loader above
   savanna: Object.freeze(['src/world/savanna.js']), // stage A; the one stage is in STAGED_AREAS (scripts/buildjson.mjs), loaded with it by the loader above
+  arches: Object.freeze(['src/world/arches.js']), // stage A; the one stage is in STAGED_AREAS (scripts/buildjson.mjs), loaded with it by the loader above
   aurora: Object.freeze(['src/world/aurora.js']), // stage A; the one stage is in STAGED_AREAS (scripts/buildjson.mjs), loaded with it by the loader above
   venice: Object.freeze(['src/world/venice.js']), // stage A; the one stage is in STAGED_AREAS (scripts/buildjson.mjs), loaded with it by the loader above
   bonebrook: Object.freeze(['src/world/bonebrook.js']), // stage A; the one stage is in STAGED_AREAS (scripts/buildjson.mjs), loaded with it by the loader above
