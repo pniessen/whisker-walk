@@ -28,6 +28,8 @@
 
     {"budget":"area","flag":null,"gate":null,"id":"farm","jobs":"src/jobs/places/farm.js","map":{"node":"farm","table":"STREET_PLACES"},"modules":["src/world/farm.js","src/farmanimals.js"],"nameKey":"CATALOG.areas.farm.name","region":"suburban","storyPlace":true,"storyRecord":"farm","walksKey":"farm"},
 
+    {"budget":"staged","flag":null,"gate":null,"id":"floatingmarket","jobs":null,"map":null,"modules":["src/world/floatingmarket.js"],"nameKey":null,"region":null,"storyPlace":false,"storyRecord":null,"walksKey":"floatingmarket"},
+
     {"budget":"garden","flag":null,"gate":null,"id":"garden","jobs":null,"map":null,"modules":["src/world/garden.js"],"nameKey":"DEN_HOP.name","region":null,"storyPlace":false,"storyRecord":null,"walksKey":null},
 
     {"budget":"area","flag":null,"gate":null,"id":"gorge","jobs":"src/jobs/places/gorge.js","map":{"node":"gorge","table":"TERRITORIES"},"modules":["src/world/gorge.js"],"nameKey":"CATALOG.areas.gorge.name","region":"wild","storyPlace":true,"storyRecord":"longdry","walksKey":"gorge"},
@@ -47,6 +49,8 @@
     {"budget":"staged","flag":null,"gate":null,"id":"kettlequay","jobs":null,"map":null,"modules":["src/world/kettlequay.js"],"nameKey":null,"region":null,"storyPlace":false,"storyRecord":null,"walksKey":"kettlequay"},
 
     {"budget":"staged","flag":"lakefen","gate":null,"id":"lakefen","jobs":null,"map":{"node":"lakefen","table":"STREET_PLACES"},"modules":["src/world/lakefen.js"],"nameKey":"CATALOG.areas.lakefen.name","region":"other","storyPlace":true,"storyRecord":"lakefen","walksKey":"lakefen"},
+
+    {"budget":"staged","flag":null,"gate":null,"id":"lavender","jobs":null,"map":null,"modules":["src/world/lavender.js"],"nameKey":null,"region":null,"storyPlace":false,"storyRecord":null,"walksKey":"lavender"},
 
     {"budget":"staged","flag":null,"gate":null,"id":"lighthouse","jobs":"src/jobs/places/lighthouse.js","map":{"node":"lighthouse","table":"STREET_PLACES"},"modules":["src/world/lighthouse.js"],"nameKey":"CATALOG.areas.lighthouse.name","region":"shore","storyPlace":true,"storyRecord":"lighthouse","walksKey":"lighthouse"},
 
@@ -75,6 +79,8 @@
     {"budget":"staged","flag":null,"gate":null,"id":"savanna","jobs":"src/jobs/places/savanna.js","map":null,"modules":["src/world/savanna.js"],"nameKey":null,"region":null,"storyPlace":true,"storyRecord":"savanna","walksKey":"savanna"},
 
     {"budget":"area","flag":null,"gate":null,"id":"seaside","jobs":"src/jobs/places/seaside.js","map":{"node":"seaside","table":"STREET_PLACES"},"modules":["src/world/seaside.js","src/people/index.js"],"nameKey":"CATALOG.areas.seaside.name","region":"shore","storyPlace":true,"storyRecord":"seaside","walksKey":"seaside"},
+
+    {"budget":"staged","flag":null,"gate":null,"id":"silverleaf","jobs":null,"map":null,"modules":["src/world/silverleaf.js"],"nameKey":null,"region":null,"storyPlace":false,"storyRecord":null,"walksKey":"silverleaf"},
 
     {"budget":"area","flag":"skyreach","gate":null,"id":"skyreach","jobs":null,"map":{"node":"skyreach","table":"FLAG_PLACES"},"modules":["src/world/skyreach.js"],"nameKey":"CATALOG.areas.skyreach.name","region":"other","storyPlace":false,"storyRecord":null,"walksKey":"skyreach"},
 
