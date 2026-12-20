@@ -198,6 +198,15 @@ export const BOARD_LANDMARKS = {
     k.ball(x, y + 3.5, z - 0.4, 0.38, 0xf2a03a, 3, 5);
     k.fir(x - 3.6, z + 2.6, 1, 0x3f6a4a); k.fir(x + 3.4, z + 2.8, 1.1, 0x2f5a46); k.fir(x + 0.4, z + 3.2, 0.9, 0x3f6a4a);
   },
+  canyon(k) { // Rock Canyon: two stepped red-rock walls with a floor of sand between, a thin stream, a natural arch, stone stairs and a hanging pine
+    const { x, y, z } = k;
+    k.disc(x, y + 0.02, z + 0.4, 4.9, 0xd9b48a, 20);
+    for (const sx of [-1, 1]) for (let i = 0; i < 4; i++) k.box(x + sx * (3 + i * 0.2), y + i * 1.1, z - 0.6, 2.8 - i * 0.3, 1.1, 4.4 - i * 0.4, [0xc0603e, 0xd0744a, 0xb85a3a, 0xdc8658][i]);
+    k.box(x, y + 0.03, z - 0.6, 1, 0.05, 4.6, 0x5aa8d8); // (the stream)
+    k.box(x - 0.9, y + 3.2, z - 0.6, 1.2, 0.5, 1.6, 0xc9683f); k.box(x + 0.9, y + 3.2, z - 0.6, 1.2, 0.5, 1.6, 0xc9683f); k.box(x, y + 3.7, z - 0.6, 3.2, 0.5, 1.6, 0xd0744a); // (the arch across the top)
+    for (let i = 0; i < 4; i++) k.box(x - 1.2 + i * 0.5, y + 0.1 + i * 0.12, z + 2.4, 0.5, 0.12, 1.1, 0xe3b68a); // (stone stairs)
+    k.fir(x + 2.9, z + 1.8, 0.7, 0x4a8664); k.drum(x - 2.6, y, y + 0.5, z + 2.2, 0.45, 0xb0705a, 0x9a5e4a, 5, 0.2);
+  },
   lakefen(k) { // Lantern Lake and Fen: a dusk lake with Reed Island, a jetty and canoe, a camp tent and fire, firs and the fen's lanterns
     const { x, y, z } = k;
     k.disc(x, y + 0.02, z + 0.4, 4.8, 0x7fa56a, 20);

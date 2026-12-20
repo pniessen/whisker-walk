@@ -18,7 +18,7 @@ export const REGIONS = Object.freeze({
   east: ['greenhouse', 'jungle', 'farm', 'family', 'lakefen', 'greatwall'],
   town: ['neighborhood', 'roofs', 'gorge', 'fair', 'park'],
   woods: ['river', 'woods', 'crystal', 'house', 'venice', 'savanna', 'dunes', 'granite', 'terraces', 'bonebrook'], // (venice is on the west edge by the river: the nearest group; savanna, dunes, granite, terraces and bonebrook are conditional; bonebrook is south-east of the River, the nearest one there)
-  shore: ['docks', 'market', 'seaside', 'lighthouse', 'reef'],
+  shore: ['docks', 'market', 'seaside', 'lighthouse', 'reef', 'canyon'],
   moon: ['moon'],
 });
 export const NEAR_BELOW = 0.35, FAR_ABOVE = 0.7;

@@ -32,6 +32,8 @@ const BONEBROOK = bonebrookOn(); // Bonebrook Valley's map step: its spot, place
 const DUNES = dunesOn(); // Dune Oasis's map step: its spot, place, land and road exist only while ?dunes=0 is not in the address
 import { graniteOn } from './graniteflag.js';
 import { greatwallOn } from './greatwallflag.js';
+import { canyonOn } from './canyonflag.js';
+const CANYON = canyonOn(); // Rock Canyon's map step: its spot, place, land and road exist only while ?canyon=1 is in the address
 const GREATWALL = greatwallOn(); // The Great Wall's map step: the same, only while ?greatwall=0 is NOT in the address (a World Tour stop: no road; on for everyone since 2026-12-19)
 import { markNext } from './nextplace.js';
 import { STAR, territoryMapModel, placeState } from './territories.js';
@@ -63,6 +65,8 @@ export const LAYOUT = Object.freeze({
   ...(DUNES ? { dunes: [130, 650] } : {}), // Dune Oasis (?dunes=1 in the address at load: the map step; docs/new-world.md)
   // Bonebrook Valley (?bonebrook=1 only): moved off the south-west corner, which Andean Terraces and Dune Oasis hold; south-east of the River, clear of every place by 178 (test/bonebrookmap.test.js needs 168).
   ...(BONEBROOK ? { bonebrook: [440, 644] } : {}),
+  // Rock Canyon (?canyon=1 only): the south edge west of the Docks, 178 clear of every place; it moves when the bigger map lands (the design puts it in the Sunlands, ferry from the Docks).
+  ...(CANYON ? { canyon: [700, 880] } : {}),
   ...(GREATWALL ? { greatwall: [1640, 560] } : {}), // The Great Wall (at load: the map step; on for everyone, ?greatwall=0 turns it off), on the east shore beside the Lighthouse (the north-west corner stays free for test/newworld.test.js); it moves when the bigger map lands
   ...(IS_FAMILY ? { family: [1280, 410] } : {}), // the family build's own house (docs/family-private.md), between the Fairground, the Park and the Farm; moved from the east side (1690, 345) because Lake and Fen at Dusk is on the map for everyone at (1640, 360)
   ...(GRANITE ? { granite: [66, 490] } : {}), // the west edge past the River (it moves when the bigger map lands, docs/superpowers/specs/2026-12-10-world-map-expansion-design.md)
@@ -93,6 +97,8 @@ export const STREET_PLACES = freezeAll([
   { id: 'terraces', areaId: 'terraces', ...at('terraces') },
   // Bonebrook Valley: shown only while ?bonebrook=1 is on (the row's `flag: 'bonebrook'`), south-east of the River, reached by its south-east road.
   ...(BONEBROOK ? [{ id: 'bonebrook', areaId: 'bonebrook', ...at('bonebrook') }] : []),
+  // Rock Canyon (the map step): only with ?canyon=1 (the row's `flag: 'canyon'`), at the south edge, reached by the Docks' south-west road; it moves when the bigger map lands.
+  ...(CANYON ? [{ id: 'canyon', areaId: 'canyon', ...at('canyon') }] : []),
   // The Great Wall (the map step): on for everyone, ?greatwall=0 turns it off (the row's `flag: 'greatwall'`); Juniper's balloon is its way in, so no road of its own.
   ...(GREATWALL ? [{ id: 'greatwall', areaId: 'greatwall', ...at('greatwall') }] : []),
 ]);
@@ -106,6 +112,7 @@ export const STREET_LAND = Object.freeze({
   fair: '#e9b7c9',
   farm: '#e3cf7e',
   ...(GRANITE ? { granite: '#b9c4b0' } : {}),
+  ...(CANYON ? { canyon: '#d9a07a' } : {}),
   ...(GREATWALL ? { greatwall: '#d3c3a0' } : {}),
   greenhouse: '#bfe3b5',
   lakefen: '#9fc9c4',
@@ -175,6 +182,8 @@ export const GATEWAYS = Object.freeze([
   // River to Sunset Savanna (on for everyone, ?savanna=0 turns it off: the model and the walkable map keep only the roads whose two places are shown).
   { id: 'river-savanna', from: 'river', to: 'savanna', road: [[343, 512], [440, 690], [900, 630], [1197, 638]] },
   { id: 'farm-lakefen', from: 'farm', to: 'lakefen', road: [[1514, 336], [1528, 342], [1542, 350], [1556, 358]] },
+  // Docks to Rock Canyon (behind ?canyon=1): out of the Docks' south-west corner to the red rock.
+  ...(CANYON ? [{ id: 'docks-canyon', from: 'docks', to: 'canyon', road: [[789, 825], [783, 829], [777, 832], [771, 836]] }] : []),
   ...(DUNES ? [{ id: 'river-dunes', from: 'river', to: 'dunes', road: [[205, 563], [198, 571], [192, 579], [185, 587]] }] : []),
   ...(GRANITE ? [{ id: 'river-granite', from: 'river', to: 'granite', road: [[176, 496], [169, 495], [160, 495], [150, 494]] }] : []),
   // River to Bonebrook Valley (behind ?bonebrook=1: the model and the walkable map keep only the roads whose two places are shown).

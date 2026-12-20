@@ -20,6 +20,7 @@ import { bonebrookOn } from './bonebrookflag.js';
 import { terracesOn } from './terracesflag.js';
 import { dunesOn } from './dunesflag.js';
 import { greatwallOn } from './greatwallflag.js';
+import { canyonOn } from './canyonflag.js';
 import { RESERVED_PLACE_IDS } from './reservedplaces.js';
 
 export const DEFAULT_EDITION = 'canon';
@@ -63,6 +64,7 @@ export function areaShown(entry) {
   if (entry && entry.flag === 'bonebrook' && !bonebrookOn()) return false; // Bonebrook Valley: behind ?bonebrook=1 until its release pass (src/bonebrookflag.js)
   if (entry && entry.flag === 'terraces' && !terracesOn()) return false; // Andean Terraces: on for everyone; ?terraces=0 turns it off (src/terracesflag.js)
   if (entry && entry.flag === 'greatwall' && !greatwallOn()) return false; // The Great Wall: on for everyone; ?greatwall=0 turns it off (src/greatwallflag.js)
+  if (entry && entry.flag === 'canyon' && !canyonOn()) return false; // Rock Canyon: behind ?canyon=1 until its release pass (src/canyonflag.js)
   return true;
 }
 

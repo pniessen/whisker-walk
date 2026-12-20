@@ -19,6 +19,7 @@ import { dunesIconOn } from '../dunesflag.js';
 import { graniteOn } from '../graniteflag.js';
 import { bonebrookOn } from '../bonebrookflag.js';
 import { greatwallOn } from '../greatwallflag.js';
+import { canyonOn } from '../canyonflag.js';
 import { phrase } from '../clanphrases.js';
 
 const n = (v) => Math.round(v * 10) / 10;
@@ -95,6 +96,7 @@ export const STREET_ICON = {
   farm: '🚜',
   ...(graniteOn() ? { granite: '🏔️' } : {}),
   ...(greatwallOn() ? { greatwall: '🏯' } : {}),
+  ...(canyonOn() ? { canyon: '🏜️' } : {}),
   greenhouse: '🌿',
   house: '🕰️',
   jungle: '🌴',
