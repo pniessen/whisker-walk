@@ -1,5 +1,5 @@
-// Andean Terraces on the maps (behind ?terraces=1, src/terracesflag.js): the 2-D map, the walkable map and Juniper's balloon.
-// With the flag off nothing about the maps changes; with it on the place shows, opens, and the cat can walk there and back.
+// Andean Terraces on the maps (behind the terraces flag: on for everyone, ?terraces=0 turns it off, src/terracesflag.js): the 2-D map, the walkable map and Juniper's balloon.
+// With the flag on the place shows, opens, and the cat can walk there and back; with it off nothing about the maps changes.
 import { describe, it, expect, afterEach } from 'vitest';
 import { setTele } from '../src/teleflag.js';
 import { setTerraces } from '../src/terracesflag.js';
@@ -24,14 +24,7 @@ const open = () => ({ ...save(), points: 5000, walks: Object.fromEntries([...ids
 afterEach(() => { setTerraces(null); setTele(null); });
 
 describe('Andean Terraces on the 2-D map', () => {
-  it('is not there without the flag: not in the model, the drawing or the shown list', () => {
-    setTerraces(false);
-    const m = worldMapModel(save(), CATALOG);
-    expect(m.regions.some((r) => r.id === 'terraces')).toBe(false);
-    expect(renderWorldMapHtml(m)).not.toMatch(/terraces|Andean/i);
-    expect(areaShown(CATALOG.areas.terraces)).toBe(false);
-  });
-  it('shows with the flag: its spot, name, icon and land colour, and is open from the start (a free place with no walks needed)', () => {
+  it('shows by default: its spot, name, icon and land colour, and is open from the start (a free place with no walks needed)', () => {
     setTerraces(true);
     const r = worldMapModel(save(2), CATALOG).regions.find((x) => x.id === 'terraces');
     expect(r).toMatchObject({ kind: 'street', areaId: 'terraces', name: 'Andean Terraces', status: 'built', x: LAYOUT.terraces[0], y: LAYOUT.terraces[1], r: PLACE_R, locked: false, price: 0 });
@@ -40,16 +33,19 @@ describe('Andean Terraces on the 2-D map', () => {
     expect(html).toContain('data-region="terraces"');
     expect(html).toContain('⛰️');
   });
+  it('is not there with ?terraces=0: not in the model, the drawing or the shown list', () => {
+    setTerraces(false);
+    const m = worldMapModel(save(), CATALOG);
+    expect(m.regions.some((r) => r.id === 'terraces')).toBe(false);
+    expect(renderWorldMapHtml(m)).not.toMatch(/terraces|Andean/i);
+    expect(areaShown(CATALOG.areas.terraces)).toBe(false);
+  });
   it('stands at least 168 from every other place', () => {
     for (const [id, p] of Object.entries(LAYOUT)) if (id !== 'terraces' && id !== 'moon') expect(Math.hypot(p[0] - LAYOUT.terraces[0], p[1] - LAYOUT.terraces[1]), id).toBeGreaterThanOrEqual(168);
   });
 });
 
 describe('Andean Terraces on the walkable map', () => {
-  it('is not a stop without the flag', () => {
-    setTerraces(false);
-    expect(walkMapModel(save(), CATALOG).stops.some((s) => s.id === 'terraces')).toBe(false);
-  });
   it('is a stop joined by a road: the cat can travel there and back', () => {
     setTerraces(true);
     const m = walkMapModel(open(), CATALOG);
@@ -62,6 +58,10 @@ describe('Andean Terraces on the walkable map', () => {
     const back = tripTo(m, atNode(m.graph, 'terraces'), 'neighborhood');
     expect(back?.to).toBe('neighborhood');
   });
+  it('is not a stop with ?terraces=0', () => {
+    setTerraces(false);
+    expect(walkMapModel(save(), CATALOG).stops.some((s) => s.id === 'terraces')).toBe(false);
+  });
   it('has a landmark of its own (not the plain sign post), drawn from cheap boxes', () => {
     let boxes = 0;
     const soup = new Proxy({}, { get: (_t, name) => (...a) => { if (name === 'box') boxes++; return a; } });
@@ -73,10 +73,9 @@ describe('Andean Terraces on the walkable map', () => {
 
 describe('Andean Terraces as a stop of Juniper\'s balloon', () => {
   const built = { hollow: () => {}, terraces: () => {} };
-  it('is offered only with ?terraces=1, in its own words', () => {
-    expect(openStops(built, '?tour=1').map((s) => s.id)).toEqual(['practice']);
-    expect(openStops(built, '?tour=1&terraces=1').map((s) => s.id)).toEqual(['terraces']);
-    expect(openStops({ hollow: () => {} }, '?terraces=1').map((s) => s.id)).toEqual(['practice']);
+  it('is offered by default, and hidden only with ?terraces=0, in its own words', () => {
+    expect(openStops(built, '?tour=1').map((s) => s.id)).toEqual(['terraces']);
+    expect(openStops(built, '?tour=1&terraces=0').map((s) => s.id)).toEqual(['practice']);
     expect(tourWords('off').names.terraces).toBe('Andean Terraces');
     expect(tourWords('on').names.terraces).toBe('Andean Terraces');
   });

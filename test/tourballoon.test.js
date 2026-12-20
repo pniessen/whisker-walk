@@ -108,7 +108,7 @@ describe('the flag', () => {
 describe('the stops', () => {
   const real = { id: 'venice', areaId: 'venice', flag: (s) => s.includes('venice=1'), balloon: { x: 0, z: 0 }, arrive: { x: 0, z: 4, yaw: 0 } };
   it('offers the practice stop while no real stop is open', () => {
-    expect(openStops(AREA_LOADERS, '').map((s) => s.id)).toEqual(['practice']);
+    expect(openStops(AREA_LOADERS, '?terraces=0').map((s) => s.id)).toEqual(['practice']); // terraces is on by default: turn it off here
     expect(openStops({ hollow: 1 }, '?venice=1', [...STOPS, real]).map((s) => s.id)).toEqual(['practice']); // not built
     expect(openStops({ hollow: 1, venice: 1 }, '', [...STOPS, real]).map((s) => s.id)).toEqual(['practice']); // flag off
   });
@@ -237,6 +237,7 @@ describe('the card and the flight', () => {
 describe('a trip there and home', () => {
   it('flies to the stop, sets down, and Juniper flies her home; the save gains nothing', async () => {
     const { doc, win } = page();
+    go('?terraces=0'); // terraces is on by default; this trip is to the practice stop (Harvest Hollow)
     vi.stubGlobal('document', fakeDocument()); // the walk's own
     const h = walkHarness();
     const before = structuredClone(h.progression.state);

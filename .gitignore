@@ -27,6 +27,8 @@ verify-*.html
 !verify-venice-beauty.html
 # Granite Valley slice 1's pictures (tools/verify/granite-layout-shot.mjs drives it).
 !verify-granite-layout.html
+# Arches slice 1's pictures (tools/verify/arches-layout-shot.mjs drives it).
+!verify-arches-layout.html
 # Marrakech Souk slice 1's pictures (tools/verify/souk-layout-shot.mjs drives it).
 !verify-souk-layout.html
 # Floating Market slice 1's pictures (tools/verify/floatingmarket-layout-shot.mjs drives it).
