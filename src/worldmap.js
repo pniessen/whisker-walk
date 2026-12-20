@@ -27,7 +27,7 @@ import { placeName, areaShown } from './edition.js';
 import { words } from './wordset.js';
 import { IS_FAMILY } from './familyflag.js';
 import { dunesOn } from './dunesflag.js';
-const DUNES = dunesOn(); // Dune Oasis's map step: its spot, place, land and road exist only while ?dunes=1 is in the address
+const DUNES = dunesOn(); // Dune Oasis's map step: its spot, place, land and road exist only while ?dunes=0 is not in the address
 import { lakefenOn } from './lakefenflag.js';
 const LAKEFEN = lakefenOn(); // Lantern Lake and Fen's map step: the same, only while ?lakefen=1 is in the address
 import { greatwallOn } from './greatwallflag.js';
@@ -75,7 +75,7 @@ export const STREET_PLACES = freezeAll([
   { id: 'greenhouse', areaId: 'greenhouse', ...at('greenhouse') },
   // The Treehouse village: shown only while its switch is on (the row's `flag: 'treehouse'`).
   { id: 'treehouse', areaId: 'treehouse', ...at('treehouse') },
-  // Dune Oasis (the map step): only with ?dunes=1 in the address (the row's `flag: 'dunes'`), at the River's west edge; it moves when the bigger map lands.
+  // Dune Oasis (the map step): shown unless ?dunes=0 (the row's `flag: 'dunes'`), at the River's west edge; it moves when the bigger map lands.
   ...(DUNES ? [{ id: 'dunes', areaId: 'dunes', ...at('dunes') }] : []),
   // Andean Terraces: shown only while ?terraces=1 is on (the row's `flag: 'terraces'`); the balloon's stop, with no road of its own; it moves when the bigger map lands.
   { id: 'terraces', areaId: 'terraces', ...at('terraces') },

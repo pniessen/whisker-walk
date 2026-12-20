@@ -1,5 +1,5 @@
-// Dune Oasis on the maps (the map step, owner 2026-12-10), only while ?dunes=1 is in the address: its spot, road, icon, land, catalog row, region,
-// the River's signpost and the dunes' own, the 3-D map's stop, landmark and way (stick, pad and tap). With the switch off, none of it is anywhere.
+// Dune Oasis on the maps (the map step, owner 2026-12-10): its spot, road, icon, land, catalog row, region,
+// the River's signpost and the dunes' own, the 3-D map's stop, landmark and way (stick, pad and tap). On by default (?dunes=0 turns it off).
 // The tables spread it in at load (like the family build's house), so each half imports fresh modules under its own address.
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import * as THREE from 'three';
@@ -31,14 +31,15 @@ const save = (CATALOG, riverWalks) => ({
 beforeEach(() => { vi.unstubAllGlobals(); });
 afterEach(() => { vi.unstubAllGlobals(); });
 
-describe('Dune Oasis on the maps: switch off', () => {
+describe('Dune Oasis on the maps: switch off (?dunes=0)', () => {
   it('is in no table, road, sign, region or icon list', async () => {
-    const { wm, CATALOG, gw, regions, icons } = await load('');
+    const { wm, CATALOG, gw, regions, icons, model } = await load('?dunes=0');
+    const { areaShown } = await import('../src/edition.js');
     expect(wm.LAYOUT.dunes).toBeUndefined();
     expect(wm.STREET_PLACES.map((p) => p.id)).not.toContain('dunes');
     expect(wm.STREET_LAND.dunes).toBeUndefined();
     expect(wm.GATEWAYS.map((g) => g.id)).not.toContain('river-dunes');
-    expect(CATALOG.areas.dunes).toBeUndefined();
+    expect(areaShown(CATALOG.areas.dunes)).toBe(false);
     expect(gw.GATEWAY_ENDS.river).toBeUndefined();
     expect(gw.GATEWAY_ENDS.dunes).toBeUndefined();
     expect(regions.regionOf('dunes')).toBeNull();
@@ -47,9 +48,9 @@ describe('Dune Oasis on the maps: switch off', () => {
   });
 });
 
-describe('Dune Oasis on the maps: ?dunes=1', () => {
+describe('Dune Oasis on the maps: on for everyone', () => {
   it('has a spot clear of every place, a sand land colour, an icon, a catalog row with its flag and a region', async () => {
-    const { wm, CATALOG, regions, icons } = await load('?dunes=1');
+    const { wm, CATALOG, regions, icons } = await load('');
     const [x, y] = wm.LAYOUT.dunes;
     for (const [id, [px, py]] of Object.entries(wm.LAYOUT)) if (id !== 'dunes' && id !== 'moon') expect(Math.hypot(x - px, y - py), id).toBeGreaterThanOrEqual(168);
     expect(wm.STREET_LAND.dunes).toMatch(/^#[0-9a-f]{6}$/);
@@ -59,7 +60,7 @@ describe('Dune Oasis on the maps: ?dunes=1', () => {
   });
 
   it('shows on the 2-D map, open after two River walks and shut before, with a road to the River', async () => {
-    const { wm, CATALOG } = await load('?dunes=1');
+    const { wm, CATALOG } = await load('');
     const open = wm.worldMapModel(save(CATALOG, 2), CATALOG).regions.find((r) => r.id === 'dunes');
     expect(open).toMatchObject({ kind: 'street', name: 'Dune Oasis', status: 'built' });
     expect(open?.locked).toBeFalsy();
@@ -73,7 +74,7 @@ describe('Dune Oasis on the maps: ?dunes=1', () => {
   });
 
   it('the River has a signpost to it (with its name board) and the dunes a way back that lands inside', async () => {
-    const { gw, CATALOG } = await load('?dunes=1');
+    const { gw, CATALOG } = await load('');
     const [out] = gw.liveEndsFor('river', CATALOG);
     expect(out).toMatchObject({ id: 'river-dunes', to: 'dunes', look: 'signpost', sign: true });
     const [back] = gw.liveEndsFor('dunes', CATALOG);
@@ -86,7 +87,7 @@ describe('Dune Oasis on the maps: ?dunes=1', () => {
   });
 
   it('both signposts stand on ground she can reach, clear of the posts\' neighbours', async () => {
-    const { gw } = await load('?dunes=1');
+    const { gw } = await load('');
     const { floodFrom } = await import('./helpers/flood.js');
     const { isWalkableAt } = await import('../src/player.js');
     const { setGrow } = await import('../src/grow.js');
@@ -116,7 +117,7 @@ describe('Dune Oasis on the maps: ?dunes=1', () => {
   }, 120000);
 
   it('is a stop of the 3-D map, joined to the River, and the stick, the pad and a tap all go there and back', async () => {
-    const { CATALOG, model, graph } = await load('?dunes=1');
+    const { CATALOG, model, graph } = await load('');
     const m = model.walkMapModel(save(CATALOG, 2), CATALOG);
     const stop = m.stops.find((s) => s.id === 'dunes');
     expect(stop).toBeTruthy();
@@ -134,7 +135,7 @@ describe('Dune Oasis on the maps: ?dunes=1', () => {
   });
 
   it('behind a gate on its road until the River has been walked twice', async () => {
-    const { CATALOG, model } = await load('?dunes=1');
+    const { CATALOG, model } = await load('');
     const s = { ...save(CATALOG, 1), unlocked: { cats: ['tabby'], accessories: [], areas: ['neighborhood', 'woods', 'river'] } };
     const m = model.walkMapModel(s, CATALOG);
     expect(m.blocked).toContain('dunes');
