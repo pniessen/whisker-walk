@@ -1,6 +1,6 @@
 // Moves a world from the old layout (a line in each shared list) onto the new one (its own files: scripts/worldcards.mjs, docs/new-world.md).
 //
-//   node scripts/migrate-world-pr.mjs --branch <pr-branch> [--into DIR]
+//   node scripts/migrate-world-pr.mjs --branch <pr-branch> [--into DIR] [--onto REF]
 //        for an OPEN world pull request made before the split: checks the branch out into a new worktree (DIR, default ../migrate-<branch>),
 //        finds the world(s) it adds (their ?<id>=1 lines in src/devworlds.js), moves each one's lines out of the shared files into its own,
 //        commits, merges origin/main (the shared files are then as the branch found them, so they merge without a conflict), rewrites
@@ -20,6 +20,7 @@
 //   scripts/buildjson.mjs      its STAGED_AREAS row                              -> the card's "staged"
 //   test/fixtures/area-budgets.json and test/budget.test.js: its row and its builder lines -> the card's "budget"
 //                              (only when the test loads its stages just before the build, as the generator's worlds do)
+//   test/<id>.contract.test.js its read of features/worlds.json                  -> a read of its card's "row"
 // Any other world only moves its manifest row. Anything that is not in the shape the generator writes stops it, and nothing is written.
 import { readFileSync, writeFileSync, existsSync, mkdirSync, rmSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
@@ -212,6 +213,19 @@ export function extractWorld(id, read, exists) {
     notes.push('test/fixtures/area-budgets.json and test/budget.test.js: row and builder -> the card\'s budget');
   } else if (brow) notes.push(`test/fixtures/area-budgets.json: '${id}' stays (test/budget.test.js does not load its stages just before its build)`);
 
+  // the world's own contract test reads its row from the card now
+  const contract = `test/${id}.contract.test.js`;
+  if (exists(contract)) {
+    const ct = get(contract);
+    const fixed = ct
+      .replace(new RegExp(`JSON\\.parse\\(readFileSync\\(new URL\\('\\.\\./features/worlds\\.json', import\\.meta\\.url\\), 'utf8'\\)\\)\\.worlds\\.find\\(\\((?:/\\*\\* @type \\{\\{ id: string \\}\\} \\*/ )?r\\) => r\\.id === '${id}'\\)`, 'g'),
+        `JSON.parse(readFileSync(new URL('../features/worlds/${id}.json', import.meta.url), 'utf8')).row`)
+      .replace(new RegExp(`JSON\\.parse\\(readSource\\('features/worlds\\.json'\\)\\)\\.worlds\\.find\\(\\((?:/\\*\\* @type \\{\\{ id: string \\}\\} \\*/ )?r\\) => r\\.id === '${id}'\\)`, 'g'),
+        `JSON.parse(readSource('features/worlds/${id}.json')).row`);
+    if (fixed.includes('features/worlds.json')) throw new Error(`${contract} reads features/worlds.json in a way this script does not know: change it to read features/worlds/${id}.json ("row") by hand`);
+    if (fixed !== ct) { edits[contract] = fixed; notes.push(`${contract}: reads its row from the card`); }
+  }
+
   creates[cardPath] = cardText(card);
   return { edits, creates, notes };
 }
@@ -254,9 +268,10 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
       const branch = /** @type {string} */ (arg('branch'));
       const into = resolve(arg('into') ?? resolve(here, '..', `migrate-${branch.replace(/[^\w-]/g, '-')}`));
       if (existsSync(into)) throw new Error(`${into} is already there: pass --into another folder`);
+      const onto = arg('onto') ?? 'origin/main'; // what the refreshed branch merges (another ref only to try it out before the split is on main)
       git(here, ['fetch', '--quiet', 'origin', 'main', branch]);
       git(here, ['worktree', 'add', '--quiet', '-b', `${branch}-split`, into, `origin/${branch}`]);
-      const base = git(into, ['merge-base', 'HEAD', 'origin/main']);
+      const base = git(into, ['merge-base', 'HEAD', onto]);
       const ids = addedWorlds(git(into, ['diff', base, 'HEAD', '--', 'src/devworlds.js']));
       if (!ids.length) throw new Error(`${branch} adds no ?<id>=1 line to src/devworlds.js: no world to move`);
       const { files, notes } = extractWorlds(ids, (p) => readFileSync(resolve(into, p), 'utf8'), (p) => existsSync(resolve(into, p)));
@@ -268,19 +283,19 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
       if (still.length) console.log(`still different from the merge base (these can conflict; check them): ${still.join(', ')}`);
       git(into, ['add', '-A']);
       git(into, ['commit', '--quiet', '-m', `Move ${ids.join(', ')} onto the per-world files (scripts/migrate-world-pr.mjs)`]);
-      try { git(into, ['merge', '--no-edit', 'origin/main']); } catch {
-        throw new Error(`the merge of origin/main conflicts in ${into}: ${git(into, ['diff', '--name-only', '--diff-filter=U']).split('\n').join(', ')}. Resolve it there by hand.`);
+      try { git(into, ['merge', '--no-edit', onto]); } catch {
+        throw new Error(`the merge of ${onto} conflicts in ${into}: ${git(into, ['diff', '--name-only', '--diff-filter=U']).split('\n').join(', ')}. Resolve it there by hand.`);
       }
       execFileSync('node', ['scripts/editions.mjs', '--md'], { cwd: into, stdio: 'ignore' });
       if (git(into, ['status', '--porcelain'])) git(into, ['commit', '--quiet', '-am', 'Regenerate docs/editions.md']);
-      console.log(`${branch}: moved ${ids.join(', ')} and merged origin/main in ${into} (branch ${branch}-split). Run the gates there, then: git -C ${into} push origin HEAD:${branch}`);
+      console.log(`${branch}: moved ${ids.join(', ')} and merged ${onto} in ${into} (branch ${branch}-split). Run the gates there, then: git -C ${into} push origin HEAD:${branch}`);
     } else if (arg('id')) {
       const root = resolve(arg('root') ?? here);
       const { files, notes } = extractWorlds(/** @type {string} */ (arg('id')).split(','), (p) => readFileSync(resolve(root, p), 'utf8'), (p) => existsSync(resolve(root, p)));
       console.log(notes.join('\n'));
       if (!process.argv.includes('--dry')) apply(files, root);
     } else {
-      console.error('usage: node scripts/migrate-world-pr.mjs --branch <pr-branch> [--into DIR]\n       node scripts/migrate-world-pr.mjs --id <id>[,<id>...] [--root DIR] [--dry]');
+      console.error('usage: node scripts/migrate-world-pr.mjs --branch <pr-branch> [--into DIR] [--onto REF]\n       node scripts/migrate-world-pr.mjs --id <id>[,<id>...] [--root DIR] [--dry]');
       process.exit(2);
     }
   } catch (e) {
