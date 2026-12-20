@@ -579,7 +579,7 @@ describe('world map: places whose card, price and unlock are unchanged', () => {
     expect(regionOf(worldMapModel(walked(1), CATALOG), 'treehouse')).toMatchObject({ locked: true, price: 0 });
     expect(regionOf(worldMapModel(walked(2), CATALOG), 'treehouse')).toMatchObject({ locked: false, price: 0 });
   });
-  it('Harvest Hollow: nothing on the map without ?hollow=1; with it a street place of the Suburban and rural region, free after 2 Farm walks, with a road from the River', () => {
+  it('Harvest Hollow: nothing on the map with ?hollow=0 (forced off); otherwise a street place of the Suburban and rural region, free after 2 Farm walks, with a road from the River', () => {
     const offState = everything();
     setHollow(false); // (after everything(), which switches the Hollow on)
     const off = worldMapModel(offState, CATALOG);
