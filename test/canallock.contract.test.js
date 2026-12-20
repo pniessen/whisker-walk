@@ -204,7 +204,7 @@ describe('Canal Lock: the seams', () => {
   });
   it('has no catalog row or map place, and the save is untouched (the id is reserved already: src/reservedplaces.js)', async () => {
     const { readFileSync } = await import('node:fs');
-    const row = JSON.parse(readFileSync(new URL('../features/worlds.json', import.meta.url), 'utf8')).worlds.find((/** @type {{ id: string }} */ r) => r.id === 'canallock');
+    const row = JSON.parse(readFileSync(new URL('../features/worlds/canallock.json', import.meta.url), 'utf8')).row;
     expect(row).toMatchObject({ budget: 'staged', gate: null, flag: null, map: null, region: null });
     expect(readSource('src/reservedplaces.js')).toMatch(/'canallock'/);
   });

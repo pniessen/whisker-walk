@@ -298,9 +298,16 @@ describe('draw counts, laziness, equal care', () => {
       expect(dressAt(id, at(12, 6)).meshes.length, id).toBeLessThanOrEqual(id === 'house' ? 4 : 2);
     }
   });
-  it('the decor chunk imports no three and the walk only fetches it by dynamic import', () => {
+  it('the decor chunk imports no three and the walk only fetches it by dynamic import', async () => {
     expect(readSource('src/world/holidaydecor.js')).not.toMatch(/from 'three'/);
-    expect(readSource('src/world/holidayspots.js')).not.toMatch(/\bimport\b/);
+    // holidayspots.js imports nothing but the worlds' own winter files (src/world/winter/<id>.js), and those import nothing
+    const uses = readSource('src/world/holidayspots.js').match(/\bimport\b.*/g) ?? [];
+    expect(uses).toHaveLength(1);
+    expect(uses[0]).toMatch(/^import\.meta\.glob\('\.\/winter\/\*\.js', \{ eager: true \}\)/);
+    const { readdirSync } = await import('node:fs');
+    const winter = readdirSync(new URL('../src/world/winter/', import.meta.url)).filter((f) => f.endsWith('.js'));
+    expect(winter.length).toBeGreaterThan(0);
+    for (const f of winter) expect(readSource(`src/world/winter/${f}`), f).not.toMatch(/\bimport\b/);
     const walk = readSource('src/game/walk.js');
     expect(walk).not.toMatch(/^import[^\n]*world\/holiday(decor|finds)\.js/m);
     expect(walk).toMatch(/import\('\.\.\/world\/holidayfinds\.js'\)/);

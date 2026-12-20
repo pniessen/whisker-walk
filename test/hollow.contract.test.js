@@ -214,7 +214,7 @@ describe('Harvest Hollow: the seams', () => {
   });
   it('has no catalog row or map place; its walk count and its story record are reserved (src/reservedplaces.js); the story is walk-scoped (slice 3)', async () => {
     const { readFileSync } = await import('node:fs');
-    const row = JSON.parse(readFileSync(new URL('../features/worlds.json', import.meta.url), 'utf8')).worlds.find((/** @type {{ id: string }} */ r) => r.id === 'hollow');
+    const row = JSON.parse(readFileSync(new URL('../features/worlds/hollow.json', import.meta.url), 'utf8')).row;
     expect(row).toMatchObject({ budget: 'staged', gate: null, flag: null, storyPlace: true, storyRecord: 'hollow', walksKey: 'hollow', map: null });
   });
 });

@@ -98,9 +98,12 @@ describe('the seam is identity when couch play is off', () => {
 });
 
 describe('the per-place ready table', () => {
-  it('has a row for every place the game can walk in, and only the Neighborhood and the open places (M3) are ready', () => {
+  it('has a row for every place the game can walk in, and only the Neighborhood and the open places (M3) are ready', async () => {
     const ids = new Set([...Object.keys(CATALOG.areas), ...Object.keys(AREA_LOADERS)]);
-    for (const id of ids) expect(Object.keys(COOP_READY), `${id} has no couch row`).toContain(id);
+    // a world in the registry says it on its card (features/worlds/<id>.json, "coop"; test/worldmanifest.test.js holds it equal to the table)
+    const { readCards } = await import('../scripts/worldcards.mjs');
+    const rows = [...Object.keys(COOP_READY), ...readCards().filter((c) => typeof c.card.coop === 'boolean').map((c) => c.id)];
+    for (const id of ids) expect(rows, `${id} has no couch row`).toContain(id);
     expect(Object.entries(COOP_READY).filter(([, v]) => v).map(([k]) => k).sort()).toEqual(['crystal', 'den', 'docks', 'fair', 'farm', 'gorge', 'greenhouse', 'house', 'jungle', 'lighthouse', 'market', 'moon', 'moor', 'neighborhood', 'park', 'pines', 'reef', 'river', 'roofs', 'seaside', 'snowville', 'treehouse', 'venice', 'woods']); // M3 opened the open places
     expect(coopReady('neighborhood')).toBe(true);
     expect(coopReady('fair')).toBe(true);

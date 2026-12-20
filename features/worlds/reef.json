@@ -1,0 +1,3 @@
+{
+  "row": {"budget":"staged","flag":null,"gate":"tele","id":"reef","jobs":"src/jobs/places/reef.js","map":{"node":"reef","table":"GATE_PLACES"},"modules":["src/world/reef.js"],"nameKey":"CATALOG.areas.reef.name","region":"other","storyPlace":false,"storyRecord":null,"walksKey":"reef"}
+}
