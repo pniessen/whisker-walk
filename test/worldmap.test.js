@@ -92,6 +92,29 @@ function rowsOf(html, id) {
 const gap = (a, b) => Math.max(b.x0 - a.x1, a.x0 - b.x1, b.y0 - a.y1, a.y0 - b.y1);
 const near = (q, x, y) => dist(Math.max(q.x0, Math.min(x, q.x1)), Math.max(q.y0, Math.min(y, q.y1)), x, y);
 
+// The map's street and gate places in their tables' own order, one id per line (HQ 2026-12-20): scripts/newworld.mjs --promote
+// adds a place after the row before it in src/worldmap.js, so two promotions edit different lines and merge without a conflict.
+const WANT_STREET_PLACES = [
+  'park',
+  'fair',
+  'farm',
+  'docks',
+  'seaside',
+  'lighthouse',
+  'greenhouse',
+  'treehouse',
+  'lakefen',
+  'terraces',
+];
+const WANT_GATE_PLACES = [
+  'reef',
+  'crystal',
+  'moon',
+  'jungle',
+  'snowville',
+  'venice',
+];
+
 // The territory map's place labels (style.css .tm-label, worldmap.css far labels): the words must read on the cream halo they sit in
 // (WCAG AA, 4.5:1), and a far place's words must not fade below 0.85 (the look change, docs/pin-tests.md: class B).
 describe('place labels read on the territory map (style.css, worldmap.css)', () => {
@@ -139,9 +162,9 @@ describe('world map: the world as data', () => {
     expect(WORLD).toEqual({ w: 1840, h: 920 });
     expect(PLACE_R).toBe(84);
     for (const list of [STREET_PLACES, TOWN_PLACES, GATE_PLACES, COAST, GATEWAYS, MOON_BEAM, LAYOUT]) expect(Object.isFrozen(list)).toBe(true);
-    expect(STREET_PLACES.map((p) => p.id)).toEqual(['park', 'fair', 'farm', 'docks', 'seaside', 'lighthouse', 'greenhouse', 'treehouse', 'lakefen', 'terraces']);
+    expect(STREET_PLACES.map((p) => p.id)).toEqual(WANT_STREET_PLACES);
     expect(TOWN_PLACES.map((p) => p.id)).toEqual(['roofs', 'market', 'house']);
-    expect(GATE_PLACES.map((p) => p.id)).toEqual(['reef', 'crystal', 'moon', 'jungle', 'snowville', 'venice']);
+    expect(GATE_PLACES.map((p) => p.id)).toEqual(WANT_GATE_PLACES);
     expect(STREET_PLACES.every((p) => p.areaId === p.id) && TOWN_PLACES.every((p) => p.areaId === p.id) && GATE_PLACES.every((p) => p.areaId === p.id)).toBe(true);
     for (const p of [...STREET_PLACES, ...TOWN_PLACES, ...GATE_PLACES]) expect([p.x, p.y, p.r], p.id).toEqual([...LAYOUT[p.id], PLACE_R]);
     expect(STREET_LAND).toEqual({ park: '#b9dc8f', fair: '#e9b7c9', farm: '#e3cf7e', docks: '#b7b9bf', seaside: '#ecdca8', lighthouse: '#cfdad2', greenhouse: '#bfe3b5', treehouse: '#a6cf86', lakefen: '#9fc9c4', terraces: '#c9c29a' });

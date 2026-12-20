@@ -119,6 +119,8 @@ const loaders = {
   fjord: () => Promise.all([import('./fjord.js'), import('./fjordstages.js').then((s) => s.loadFjordStages())]).then(([w]) => own('fjord', w)),
   // Sunreed (?sunreed=1 only: no catalog row, no gate; src/world/sunreedstages.js).
   sunreed: () => Promise.all([import('./sunreed.js'), import('./sunreedstages.js').then((s) => s.loadSunreedStages())]).then(([w]) => own('sunreed', w)),
+  // Gull Crater Isle (?windisle=1 only: no catalog row, no gate; src/world/windislestages.js).
+  windisle: () => Promise.all([import('./windisle.js'), import('./windislestages.js').then((s) => s.loadWindisleStages())]).then(([w]) => own('windisle', w)),
   // Alpine Village (?alpine=1 only: no catalog row, no gate; src/world/alpinestages.js).
   alpine: () => Promise.all([import('./alpine.js'), import('./alpinestages.js').then((s) => s.loadAlpineStages())]).then(([w]) => own('alpine', w)),
   // Tulip Polder (?polder=1 only: no catalog row, no gate; src/world/polderstages.js).
@@ -127,6 +129,8 @@ const loaders = {
   kettle: () => Promise.all([import('./kettle.js'), import('./kettlestages.js').then((s) => s.loadKettleStages())]).then(([w]) => own('kettle', w)),
   // Cenote Pueblo (?cenote=1 only: no catalog row, no gate; src/world/cenotestages.js).
   cenote: () => Promise.all([import('./cenote.js'), import('./cenotestages.js').then((s) => s.loadCenoteStages())]).then(([w]) => own('cenote', w)),
+  // Cappadocia Valley (?chimneyvale=1 only: no catalog row, no gate; src/world/chimneyvalestages.js).
+  chimneyvale: () => Promise.all([import('./chimneyvale.js'), import('./chimneyvalestages.js').then((s) => s.loadChimneyvaleStages())]).then(([w]) => own('chimneyvale', w)),
   // Bamboo Mist (?bamboo=1 only: no catalog row, no gate; src/world/bamboostages.js).
   bamboo: () => Promise.all([import('./bamboo.js'), import('./bamboostages.js').then((s) => s.loadBambooStages())]).then(([w]) => own('bamboo', w)),
   // Lavender Valley (?lavender=1 only: no catalog row, no gate; src/world/lavenderstages.js).
@@ -195,10 +199,12 @@ const entryModules = {
   granite: Object.freeze(['src/world/granite.js']), // stage A; the one stage is in STAGED_AREAS (scripts/buildjson.mjs), loaded with it by the loader above
   greatwall: Object.freeze(['src/world/greatwall.js']), // stage A; the one stage is in STAGED_AREAS (scripts/buildjson.mjs), loaded with it by the loader above
   terraces: Object.freeze(['src/world/terraces.js']), // stage A; the one stage is in STAGED_AREAS (scripts/buildjson.mjs), loaded with it by the loader above
+  windisle: Object.freeze(['src/world/windisle.js']), // stage A; the one stage is in STAGED_AREAS (scripts/buildjson.mjs), loaded with it by the loader above
   sunreed: Object.freeze(['src/world/sunreed.js']), // stage A; the one stage is in STAGED_AREAS (scripts/buildjson.mjs), loaded with it by the loader above
   alpine: Object.freeze(['src/world/alpine.js']), // stage A; the one stage is in STAGED_AREAS (scripts/buildjson.mjs), loaded with it by the loader above
   fjord: Object.freeze(['src/world/fjord.js']), // stage A; the one stage is in STAGED_AREAS (scripts/buildjson.mjs), loaded with it by the loader above
   polder: Object.freeze(['src/world/polder.js']), // stage A; the one stage is in STAGED_AREAS (scripts/buildjson.mjs), loaded with it by the loader above
+  chimneyvale: Object.freeze(['src/world/chimneyvale.js']), // stage A; the one stage is in STAGED_AREAS (scripts/buildjson.mjs), loaded with it by the loader above
   cenote: Object.freeze(['src/world/cenote.js']), // stage A; the one stage is in STAGED_AREAS (scripts/buildjson.mjs), loaded with it by the loader above
   kettle: Object.freeze(['src/world/kettle.js']), // stage A; the one stage is in STAGED_AREAS (scripts/buildjson.mjs), loaded with it by the loader above
   bamboo: Object.freeze(['src/world/bamboo.js']), // stage A; the one stage is in STAGED_AREAS (scripts/buildjson.mjs), loaded with it by the loader above

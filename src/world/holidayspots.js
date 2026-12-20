@@ -351,6 +351,10 @@ export const WINTER_STRINGS = Object.freeze({
   sunreed: Object.freeze([
     { points: [[5.9, 2.25, 9], [10.1, 2.25, 9]], sag: 0.25 },
   ]),
+  // a dev-switch world (src/world/windisle.js): a string of lights across the arrival lane (move it when the place is drawn)
+  windisle: Object.freeze([
+    { points: [[-2.2, 2.6, 22], [2.2, 2.6, 22]], sag: 0.2 },
+  ]),
   // Alpine Village (a dev-switch world, src/world/alpine.js): a string across the lane between the two middle chalets, eave to eave (the ground is 3.2 m up there, on the slope)
   alpine: Object.freeze([
     { points: [[-2.0, 7.1, 17.5], [2.0, 7.1, 17.5]], sag: 0.3 },
@@ -365,6 +369,10 @@ export const WINTER_STRINGS = Object.freeze({
   ]),
   // a dev-switch world (src/world/cenote.js): a string of lights across the arrival lane (move it when the place is drawn)
   cenote: Object.freeze([
+    { points: [[-2.2, 2.6, 22], [2.2, 2.6, 22]], sag: 0.2 },
+  ]),
+  // a dev-switch world (src/world/chimneyvale.js): a string of lights across the arrival lane (move it when the place is drawn)
+  chimneyvale: Object.freeze([
     { points: [[-2.2, 2.6, 22], [2.2, 2.6, 22]], sag: 0.2 },
   ]),
   // a dev-switch world (src/world/bamboo.js): a string of lights across the arrival lane (move it when the place is drawn)
@@ -514,6 +522,7 @@ export const TREE_LIGHTS_NONE = Object.freeze({
   wattle: 'a red-earth bush place (a dev-switch world, ?wattle=1): its blue gums crown at 8 m and over and its ghost gums at 3 m, above a walking child\'s eye, and the rest is open plain; the homestead veranda is strung instead (WINTER_STRINGS)',
   souk: 'a covered market lane and a tiled courtyard (a dev-switch world, ?souk=1): its four orange trees in pots are too few and too low for a string of bulbs, and the lane is roofed with slats (the one string by the gate, WINTER_STRINGS, is all it has)',
   treehouse: 'the one big old tree crowns at 15 m and over (the canopy overhead) and the forest rim stands outside the walk: no crown at a walking child\'s eye (its rails and bridges are lit instead: LINE_LIGHTS)',
+  chimneyvale: 'a dev-switch world (?chimneyvale=1): its apricot and poplar orchard is a band at the far west edge (x -42 to -20), not near the arrival lane, so no lit tree yet (a later slice; move them when the place is drawn)',
 });
 
 // THE FAIRGROUND'S RIDES (lights-trees): where the Winter Lights bulbs go on the rides (src/world/holidaytrees.js draws them). Copied from
