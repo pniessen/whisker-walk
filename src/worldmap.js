@@ -28,11 +28,13 @@ import { words } from './wordset.js';
 import { IS_FAMILY } from './familyflag.js';
 import { dunesOn } from './dunesflag.js';
 import { bonebrookOn } from './bonebrookflag.js';
-const BONEBROOK = bonebrookOn(); // Bonebrook Valley's map step: its spot, place, land and road exist only while ?bonebrook=1 is in the address
+const BONEBROOK = bonebrookOn(); // Bonebrook Valley's map step: its spot, place, land and road exist unless ?bonebrook=0 is in the address
 const DUNES = dunesOn(); // Dune Oasis's map step: its spot, place, land and road exist only while ?dunes=0 is not in the address
 import { graniteOn } from './graniteflag.js';
 import { greatwallOn } from './greatwallflag.js';
 import { silverleafOn } from './silverleafflag.js';
+import { castlehillOn } from './castlehillflag.js';
+const CASTLEHILL = castlehillOn(); // Castle Hill's map step: its spot, place and land exist only while ?castlehill=1 is in the address (a World Tour stop: no road)
 import { polderOn } from './polderflag.js';
 import { alpineOn } from './alpineflag.js';
 const ALPINE = alpineOn(); // Alpine Village's map step: its spot, place, land and road exist only while ?alpine=1 is in the address
@@ -67,9 +69,10 @@ export const LAYOUT = Object.freeze({
   crystal: [300, 760], house: [590, 740], docks: [860, 780], market: [1130, 770], seaside: [1430, 770],
   reef: [1710, 740], moon: [1280, -135], venice: [100, 320], savanna: [1280, 650], hollow: [90, 86], lakefen: [1640, 360], terraces: [100, 826],
   ...(DUNES ? { dunes: [130, 650] } : {}), // Dune Oasis (?dunes=1 in the address at load: the map step; docs/new-world.md)
-  // Bonebrook Valley (?bonebrook=1 only): moved off the south-west corner, which Andean Terraces and Dune Oasis hold; south-east of the River, clear of every place by 178 (test/bonebrookmap.test.js needs 168).
+  // Bonebrook Valley (on for everyone; ?bonebrook=0 turns it off): moved off the south-west corner, which Andean Terraces and Dune Oasis hold; south-east of the River, clear of every place by 178 (test/bonebrookmap.test.js needs 168).
   ...(BONEBROOK ? { bonebrook: [440, 644] } : {}),
   ...(SILVERLEAF ? { silverleaf: [440, 860] } : {}), // Greece (?silverleaf=1 at load: the map step), in the open ground south of the Bonebrook spot, between the Crystal Cave and the Old House (about 180 from each; the lake in the north-west is full); it moves when the bigger map lands
+  ...(CASTLEHILL ? { castlehill: [440, 40] } : {}), // Castle Hill (?castlehill=1 at load: the map step), on the north edge between Harvest Hollow, the Pines and the Moor (175 or more from each; every gap inland is taken: the polder holds the north-east one and test/newworld.test.js reserves 370,360); it moves when the bigger map lands
   ...(POLDER ? { polder: [1280, 210] } : {}), // Tulip Polder (?polder=1 at load: the map step), in the open ground between the Treehouse, the Greenhouse, the Fairground and the Farm (180 from each); it moves when the bigger map lands
   ...(ALPINE ? { alpine: [735, 220] } : {}), // Alpine Village (?alpine=1 at load: the map step), in the open ground in the middle of the top grid, 174 from Snowville, the Moor, the Rooftops and the Gorge; it moves when the bigger map lands
   ...(GREATWALL ? { greatwall: [1640, 560] } : {}), // The Great Wall (at load: the map step; on for everyone, ?greatwall=0 turns it off), on the east shore beside the Lighthouse (the north-west corner went to Harvest Hollow; test/newworld.test.js now uses the gap at 370,360); it moves when the bigger map lands
@@ -102,12 +105,14 @@ export const STREET_PLACES = freezeAll([
   { id: 'lakefen', areaId: 'lakefen', ...at('lakefen') },
   // Andean Terraces: on the map (flag: 'terraces' in src/edition.js); Juniper's balloon is its way in, so no road of its own; it moves when the bigger map lands.
   { id: 'terraces', areaId: 'terraces', ...at('terraces') },
-  // Bonebrook Valley: shown only while ?bonebrook=1 is on (the row's `flag: 'bonebrook'`), south-east of the River, reached by its south-east road.
+  // Bonebrook Valley: shown unless ?bonebrook=0 (the row's `flag: 'bonebrook'`), south-east of the River, reached by its south-east road.
   ...(BONEBROOK ? [{ id: 'bonebrook', areaId: 'bonebrook', ...at('bonebrook') }] : []),
   // The Great Wall (the map step): on for everyone, ?greatwall=0 turns it off (the row's `flag: 'greatwall'`); Juniper's balloon is its way in, so no road of its own.
   ...(GREATWALL ? [{ id: 'greatwall', areaId: 'greatwall', ...at('greatwall') }] : []),
   // Greece (the map step): only with ?silverleaf=1 (the row's `flag: 'silverleaf'`); Juniper's balloon is its way in, so no road of its own.
   ...(SILVERLEAF ? [{ id: 'silverleaf', areaId: 'silverleaf', ...at('silverleaf') }] : []),
+  // Castle Hill (the map step): only with ?castlehill=1 (the row's `flag: 'castlehill'`); Juniper's balloon is its way in, so no road of its own.
+  ...(CASTLEHILL ? [{ id: 'castlehill', areaId: 'castlehill', ...at('castlehill') }] : []),
   // Tulip Polder (the map step): only with ?polder=1 (the row's `flag: 'polder'`); Juniper's balloon is its way in, so no road of its own.
   ...(POLDER ? [{ id: 'polder', areaId: 'polder', ...at('polder') }] : []),
   // Alpine Village (the map step): only with ?alpine=1 (the row's `flag: 'alpine'`), reached by Snowville's west signpost.
@@ -125,6 +130,7 @@ export const STREET_LAND = Object.freeze({
   ...(GRANITE ? { granite: '#b9c4b0' } : {}),
   ...(GREATWALL ? { greatwall: '#d3c3a0' } : {}),
   ...(SILVERLEAF ? { silverleaf: '#d6dcc0' } : {}),
+  ...(CASTLEHILL ? { castlehill: '#c9d3b4' } : {}),
   ...(POLDER ? { polder: '#e8cdd6' } : {}),
   ...(ALPINE ? { alpine: '#c9dfae' } : {}),
   greenhouse: '#bfe3b5',
@@ -200,7 +206,7 @@ export const GATEWAYS = Object.freeze([
   { id: 'farm-lakefen', from: 'farm', to: 'lakefen', road: [[1514, 336], [1528, 342], [1542, 350], [1556, 358]] },
   ...(DUNES ? [{ id: 'river-dunes', from: 'river', to: 'dunes', road: [[205, 563], [198, 571], [192, 579], [185, 587]] }] : []),
   ...(GRANITE ? [{ id: 'river-granite', from: 'river', to: 'granite', road: [[176, 496], [169, 495], [160, 495], [150, 494]] }] : []),
-  // River to Bonebrook Valley (behind ?bonebrook=1: the model and the walkable map keep only the roads whose two places are shown).
+  // River to Bonebrook Valley (on for everyone, ?bonebrook=0 turns it off: the model and the walkable map keep only the roads whose two places are shown).
   ...(BONEBROOK ? [{ id: 'river-bonebrook', from: 'river', to: 'bonebrook', road: [[326, 553], [345, 568], [358, 580], [374, 592]] }] : []),
   // Snowville to Alpine Village (behind ?alpine=1: the model and the walkable map keep only the roads whose two places are shown).
   ...(ALPINE ? [{ id: 'snowville-alpine', from: 'snowville', to: 'alpine', road: [[805, 163], [803, 165], [802, 166], [800, 167]] }] : []),

@@ -1,0 +1,172 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Clockbend: the story (The Quiet Clock), from the cat's eye</title>
+<style>html,body{margin:0;overflow:hidden;background:#000}</style>
+<!-- Clockbend slice 3 (The Quiet Clock). The built place with its life, and the REAL story started through src/placestory/hook.js and the story host, a scripted cat playing it:
+     hello to Tuppence, the oldest raven flies to the foreshore, three shiny things and the brass key, the key on the hook, the clock's hands move, the rainbow.
+     Driven by tools/verify/clockbend-story-shot.mjs: window.__shot(name) plays the script forward to the named moment (names in order), window.__stats(). Not the whole walk: no post effects, HUD or sound.
+     The walk's carry list is a small stand-in here (things lie where they are put and follow the cat's mouth). -->
+<script type="module">
+  import * as THREE from 'three';
+  import { setUpRenderer } from '/src/boot/rendersetup.js';
+  import { createSun, createFill } from '/src/render/rig.js';
+  import { buildCat } from '/src/cat/model.js';
+  import { loadClockbendStages } from '/src/world/clockbendstages.js';
+  import { build } from '/src/world/clockbend.js';
+  import { applyDusk } from '/src/render/dusk.js';
+  import { startPlaceStory, loadPlaceStory } from '/src/placestory/hook.js';
+  import * as SP from '/src/placestory/clockbend/spots.js';
+  import * as SR from '/src/placestory/clockbend/beats.js';
+
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  document.body.append(renderer.domElement);
+  const env = setUpRenderer(renderer, true);
+  renderer.setPixelRatio(1);
+  await loadClockbendStages();
+  const scene = new THREE.Scene();
+  const area = build(scene, {});
+  scene.environment = env;
+  scene.environmentIntensity = 0.45;
+  const sun = createSun();
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  Object.assign(sun.shadow.camera, { left: -60, right: 60, top: 60, bottom: -60, near: 1, far: 200 });
+  sun.position.setLength(60);
+  const fill = createFill(area.groundBounce);
+  scene.add(sun, fill);
+  const look = applyDusk({ scene, sun, fill, areaData: area });
+  scene.environmentIntensity = 0.45 * look.envScale;
+  const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.1, 400);
+  const cat = buildCat('tabby');
+  scene.add(cat);
+  const life = area.life({ reducedMotion: false, tier: { bare: false } });
+
+  // a small stand-in for the walk's carry list: things lie where they are put, and the held one follows the cat's mouth
+  const things = new Map();
+  const mouth = { held: null, grip: 0 };
+  const carry = {
+    mouth,
+    items: {
+      list: [],
+      addHidden(c) { const it = { ...c, story: false, onGround: false }; it.mesh.visible = false; scene.add(it.mesh); things.set(c.id, it); this.list.push(it); return it; },
+      placeAt(id, x, z) { const it = things.get(id); it.mesh.position.set(x, 0, z); it.mesh.visible = true; it.onGround = true; },
+      showAt() {}, hold() {},
+      take(id) { const it = things.get(id); if (!it) return; it.mesh.removeFromParent(); things.delete(id); this.list.splice(this.list.indexOf(it), 1); },
+    },
+  };
+
+  // the real story, through the register and the host
+  const state = { placeStories: {}, walks: { clockbend: 0 } };
+  const toasts = [];
+  const chimes = [];
+  const walk = {
+    scene, areaData: area, ground: { y: () => 0 }, reducedMotion: false, seed: 11, camera,
+    progression: { state, savePlaceStory: () => false },
+    hud: { toast: (text, pts, opts) => { toasts.push(text); opts?.onShown?.(); }, setToastHold() {} },
+    log: { awardOnce: () => 0 }, audio: { chime: () => chimes.push(1), findChime() {}, trill() {} },
+  };
+  const session = { cat, carry, story: null, fx: { burst() {} }, pounceTime: 0, areaLife: life };
+  await loadPlaceStory('clockbend', false);
+  startPlaceStory(session, { sessionStore: { isCurrent: () => true }, areaId: 'clockbend', note: (where, err) => console.error(where, err), walk });
+  const story = session.story;
+  if (!story) throw new Error('no story started');
+  const { running } = await import('/src/placestory/clockbend/index.js');
+
+  let clock = 0, heading = 0, fixed = null;
+  const place = () => {
+    const c = cat.position;
+    if (fixed) { camera.position.set(...fixed.at); camera.lookAt(...fixed.look); return; }
+    const sx = Math.sin(heading), cz = Math.cos(heading);
+    camera.position.set(c.x - sx * 4.6 + cz * 1.2, c.y + 2.3, c.z - cz * 4.6 - sx * 1.2);
+    camera.lookAt(c.x + sx * 3, c.y + 0.8, c.z + cz * 3);
+  };
+  const frame = (dt) => {
+    for (const [id, it] of things) {
+      if (mouth.held?.id === id) it.mesh.position.set(cat.position.x + Math.sin(heading) * 0.55, 0.3, cat.position.z + Math.cos(heading) * 0.55);
+    }
+    place();
+    life.update(dt, clock, cat.position, camera);
+    story.update(dt, (clock += dt), cat.position);
+  };
+  const wait = (secs, until = () => false) => { for (let i = 0; i < secs * 30 && !until(); i++) frame(1 / 30); };
+  const toward = (p) => { heading = Math.atan2(p.x - cat.position.x, p.z - cat.position.z); cat.rotation.y = heading + Math.PI; }; // (the cat model faces -z at yaw 0)
+  const put = (p) => { cat.position.set(p.x, 0, p.z); };
+  const press = () => { story.offer({ cat: { position: cat.position }, prompt: null }, () => {}); story.interact(); };
+  const catAt = (p, face, secs = 0.6) => { put(p); toward(face); wait(secs); };
+  const tupAt = () => life.group.getObjectByName('clockbend:tuppence').position;
+
+  const SHOTS = {
+    'tuppence-clock-bubble': () => { // the arrival: Tuppence at her stop, the clock picture over her head, the stopped tower across the river
+      fixed = null;
+      catAt({ x: 2, z: 10.5 }, { x: 8, z: -10 }, 1.2);
+      fixed = { at: [7.2, 1.7, 9.2], look: [3.0, 0.9, 12.4] };
+      wait(0.3);
+    },
+    'tower-stopped': () => { // the tower seen from the court: the hands stand at five to four
+      fixed = { at: [26, 3.2, -9], look: [26, 12.4, -23] };
+      wait(0.2);
+    },
+    'hello': () => { // E by Tuppence: she nods and points at the tower
+      fixed = null;
+      const t = tupAt();
+      catAt({ x: t.x + 0.6, z: t.z + 1.8 }, t, 0.3);
+      press();
+      fixed = { at: [t.x + 2.2, 1.5, t.z + 3.6], look: [t.x - 0.4, 0.7, t.z - 0.4] };
+      wait(0.8);
+    },
+    'raven-at-keep': () => { // at the keep: the oldest raven, the key picture over it
+      fixed = null;
+      catAt({ x: 3.5, z: -19.6 }, SP.RAVEN_AT, 0.6);
+      fixed = { at: [5.8, 1.6, -18.0], look: [3.3, 0.6, -22.2] };
+      wait(0.3);
+    },
+    'raven-flies': () => { // E: the raven turns its head to the river and flaps away across it
+      fixed = null;
+      press();
+      wait(SR.FLY_S * 0.45);
+      fixed = { at: [4.0, 3.0, -12], look: [-10, 2.6, -0.5] };
+      wait(0.1);
+    },
+    'raven-lands': () => { // it lands on the pebbles; the three shiny things lie there
+      wait(SR.FLY_S, () => running.now.state.flown);
+      wait(1.2);
+      fixed = { at: [-17.5, 1.5, 6.3], look: [-26.5, 0.9, 6.5] };
+      wait(0.2);
+    },
+    'the-key': () => { // the brass key close up, the cat beside it
+      fixed = null;
+      catAt({ x: SP.FINDS.key.x + 1.2, z: SP.FINDS.key.z + 0.4 }, SP.FINDS.key, 0.3);
+      fixed = { at: [SP.FINDS.key.x + 2.6, 1.0, SP.FINDS.key.z - 0.4], look: [SP.FINDS.key.x - 0.4, 0.2, SP.FINDS.key.z] };
+      wait(0.3);
+    },
+    'key-on-hook-prompt': () => { // the key in her mouth, by the hook in Clock Court
+      fixed = null;
+      const it = things.get('story-clockbend-key');
+      put(SP.FINDS.key); mouth.held = { id: 'story-clockbend-key' }; toward(SP.HOOK); wait(0.3);
+      put({ x: SP.HOOK.x - 0.4, z: SP.HOOK.z + 1.4 }); toward(SP.HOOK); wait(0.3);
+      fixed = { at: [SP.HOOK.x + 1.8, 1.6, SP.HOOK.z + 3.4], look: [SP.HOOK.x - 0.6, 1.0, SP.HOOK.z - 0.3] };
+      wait(0.3);
+      if (!it) throw new Error('no key item');
+    },
+    'clock-moves': () => { // E: the key goes on the hook, the hands move to four and the clock chimes
+      fixed = null;
+      press(); mouth.held = null;
+      fixed = { at: [26, 3.4, -9], look: [26, 12.6, -23] };
+      wait(SR.SWEEP_S * 0.5);
+      wait(0.2);
+    },
+    'rainbow': () => { // the clock rings its tune; a rainbow over the river; Tuppence is still at her stop across it
+      wait(SR.SWEEP_S + SR.RAINBOW_S + 1.2);
+      fixed = { at: [14, 2.2, 7.5], look: [14, 6.8, -30] };
+      wait(0.2);
+    },
+  };
+  window.__spots = Object.keys(SHOTS);
+  window.__shot = (name) => {
+    SHOTS[name]();
+    renderer.render(scene, camera);
+    return name;
+  };
+  window.__stats = () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, beat: running.now.beat, toasts: toasts.length, chimes: chimes.length });
+  window.__ready = true;
+</script>
