@@ -43,7 +43,7 @@ function drawBlocks(/** @type {K.Kit} */ kit, /** @type {Mats} */ M) {
   const B = P.NIGHTMARKET_BOUNDS;
   P.BLOCKS.forEach((bl, i) => {
     const w = bl.x1 - bl.x0, d = bl.z1 - bl.z0, cx = (bl.x0 + bl.x1) / 2, cz = (bl.z0 + bl.z1) / 2, h = bl.h ?? BLOCK_H;
-    box(kit, M, 'walls', w, h, d, cx, h / 2, cz, WALL[i % WALL.length], { jit: (i % 3) - 1 });
+    box(kit, M, 'walls', w - 0.04, h, d - 0.04, cx, h / 2, cz, WALL[i % WALL.length], { jit: (i % 3) - 1 });
     box(kit, M, 'walls', w + 0.3, 0.3, d + 0.3, cx, h + 0.15, cz, TRIM); // the eaves
     if (h < 2) return; // a low lane-end wall has no windows
     if (bl.z0 > B.minZ + 0.1 && w > 3) windowRow(kit, M, bl.x0 + 0.5, bl.z0, bl.x1 - 0.5, bl.z0, 'n', h); // faces the lane to the north
@@ -58,7 +58,7 @@ function drawBlocks(/** @type {K.Kit} */ kit, /** @type {Mats} */ M) {
     box(kit, M, 'far', long, FRONT_H, T, 0, FRONT_H / 2, z, WALL[1], { jit: s });
     windowRow(kit, M, B.minX - GAP, edge + s * GAP, B.maxX + GAP, edge + s * GAP, s < 0 ? 's' : 'n', FRONT_H);
     const x = s * (B.maxX + GAP + T / 2);
-    box(kit, M, 'far', T, FRONT_H, B.maxZ - B.minZ + 2 * GAP, x, FRONT_H / 2, 0, WALL[2], { jit: s });
+    box(kit, M, 'far', T, FRONT_H, B.maxZ - B.minZ + 2 * GAP - 0.4, x, FRONT_H / 2, 0, WALL[2], { jit: s });
     windowRow(kit, M, s * (B.maxX + GAP), B.minZ - GAP, s * (B.maxX + GAP), B.maxZ + GAP, s < 0 ? 'e' : 'w', FRONT_H);
   }
   for (const f of P.FAR_SHAPES) box(kit, M, 'far', 9, 16, 6, f.x, 8, f.z - 8, WALL[3]); // lit tenement silhouettes behind the fronts
@@ -141,7 +141,6 @@ function drawStairs(/** @type {K.Kit} */ kit, /** @type {Mats} */ M) {
   box(kit, M, 'iron', R.w - 0.2, 0.06, 0.5, R.x, 2.45, -18.35 + 0.05, 0x8a7a68); // the mezzanine landing's plate
   const mz = P.CLIMB[0].z;
   for (let k = 0; k < 3; k++) box(kit, M, 'awning', 0.62, 0.05, 2.6, -19.3 + k * 0.62, 2.9 - k * 0.04, mz, k % 2 ? 0xf0e0c0 : 0xc46a3a, { roll: -0.1 }); // the mezzanine awnings, striped, standing out from the wall at the level of the landing
-  box(kit, M, 'awning', 0.06, 0.5, 2.6, -17.5 - 0.0, 2.65, mz, 0xf0e0c0); // and the landing's valance
 }
 
 function drawRoof(/** @type {K.Kit} */ kit, /** @type {Mats} */ M) {
