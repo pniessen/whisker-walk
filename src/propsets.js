@@ -631,6 +631,10 @@ const YARN_SPOTS = {
     { x: 8, z: 12, where: 'by the well' },
     { x: -8, z: 18, where: 'by the lane' },
   ],
+  hollow: [
+    { x: -7, z: 15, where: 'in the fallen leaves' },
+    { x: 14, z: -14, where: 'by the pumpkin patch' },
+  ],
   savanna: [
     { x: -18, z: 22, where: 'by the dusty track' },
     { x: 18, z: -16, where: 'in the golden grass' },

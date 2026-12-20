@@ -151,7 +151,7 @@ describe('scripts/newworld.mjs --promote: the golden fixture world', () => {
     expect(cardOf(road).row).toMatchObject({ gate: null, map: { table: 'STREET_PLACES' } });
   });
   it('a real world placed near the fixture spot: the file still loads, and the fixture leaves that place out of its own layout', () => {
-    const near = (/** @type {string} */ p) => (p === 'src/worldmap.js' ? read(p).replace('export const LAYOUT = Object.freeze({', 'export const LAYOUT = Object.freeze({\n  pretend: [100, 150],') : read(p));
+    const near = (/** @type {string} */ p) => (p === 'src/worldmap.js' ? read(p).replace('export const LAYOUT = Object.freeze({', 'export const LAYOUT = Object.freeze({\n  pretend: [370, 380],') : read(p));
     const t = fixtureOwnMap(near);
     const made = promote(FIXTURE_OPTS, t.read, t.exists);
     const p = 'src/worldmap.js';

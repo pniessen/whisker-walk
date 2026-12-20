@@ -64,7 +64,7 @@ describe('Bonebrook Valley on the maps: ?bonebrook=1', () => {
     expect(gw.arrivalFor('river-bonebrook')?.areaId).toBe('bonebrook');
     expect(gw.arrivalFor('bonebrook-river')?.areaId).toBe('river');
     const both = await load('?bonebrook=1&dunes=1&granite=0');
-    expect(both.gw.endsFor('river').map((e) => e.id)).toEqual(['river-savanna', 'river-dunes', 'river-bonebrook']); // (Sunset Savanna's end is always in the River's list; liveEndsFor hides it while ?savanna=0 is in the address)
+    expect(both.gw.endsFor('river').map((e) => e.id)).toEqual(['river-hollow', 'river-savanna', 'river-dunes', 'river-bonebrook']); // (Harvest Hollow's and Sunset Savanna's ends are always in the River's list; liveEndsFor hides each while its switch is off)
   });
 
   it('is a stop of the 3-D map joined to the River; the stick, the pad and a tap all go there and back', async () => {

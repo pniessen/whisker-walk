@@ -8,7 +8,7 @@ export const SETTINGS_KEY = 'whisker-walk-settings';
 // Pinned to CATALOG.areas / CATALOG.cats by test/soakargs.test.js.
 export const ALL_PLACES = Object.freeze([
   'reef', 'moon', 'neighborhood', 'park', 'farm', 'fair', 'roofs', 'market', 'house', 'seaside', 'lighthouse',
-  'treehouse', 'greenhouse', 'crystal', 'snowville', 'jungle', 'venice', 'savanna', 'lakefen', 'terraces', 'docks', 'dunes', 'woods', 'river', 'moor', 'pines', 'gorge',
+  'treehouse', 'greenhouse', 'crystal', 'snowville', 'jungle', 'venice', 'savanna', 'hollow', 'lakefen', 'terraces', 'docks', 'dunes', 'woods', 'river', 'moor', 'pines', 'gorge',
 ]);
 export const PRESET_CATS = Object.freeze([
   'tabby', 'siamese', 'persian', 'black', 'calico', 'mainecoon', 'zeetoo', 'robbie', 'd2', 'digit', 'hagrid',
