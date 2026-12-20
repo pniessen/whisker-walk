@@ -74,10 +74,11 @@ const go = (search) => vi.stubGlobal('location', { search });
 afterEach(() => { tourSeam.close?.(); tourSeam.open = null; vi.useRealTimers(); vi.unstubAllGlobals(); });
 
 describe('the flag', () => {
-  it('is off unless the address says ?tour=1', () => {
-    for (const search of ['', '?tour=0', '?detour=1', '?tour=11']) { go(search); expect(tourOn(), search).toBe(false); }
-    go('?x=1&tour=1');
-    expect(tourOn()).toBe(true);
+  it('is on in a browser unless the address says ?tour=0', () => {
+    for (const search of ['', '?detour=0', '?tour=11', '?x=1&tour=1']) { go(search); expect(tourOn(), search).toBe(true); }
+    for (const search of ['?tour=0', '?x=1&tour=0']) { go(search); expect(tourOn(), search).toBe(false); }
+    vi.unstubAllGlobals(); vi.stubGlobal('location', undefined);
+    expect(tourOn(), 'no address bar: off').toBe(false);
   });
   it('adds the 3-D map balloon, with the map’s extras, only when on', async () => {
     const make = async (search, drop = false) => {
@@ -89,7 +90,7 @@ describe('the flag', () => {
       await new Promise((done) => setTimeout(done, 20));
       return { added, view, redraw, life };
     };
-    expect((await make('')).view.children).toHaveLength(0);
+    expect((await make('?tour=0')).view.children).toHaveLength(0);
     const on = await make('?tour=1');
     expect(on.added.map((o) => o.name)).toContain('tour-balloon');
     expect(on.view.querySelector('[data-tour-balloon]')).toBeTruthy();
@@ -108,7 +109,7 @@ describe('the flag', () => {
 describe('the stops', () => {
   const real = { id: 'venice', areaId: 'venice', flag: (s) => s.includes('venice=1'), balloon: { x: 0, z: 0 }, arrive: { x: 0, z: 4, yaw: 0 } };
   it('offers the practice stop while no real stop is open', () => {
-    expect(openStops(AREA_LOADERS, '?terraces=0').map((s) => s.id)).toEqual(['practice']); // terraces is on by default: turn it off here
+    expect(openStops(AREA_LOADERS, '?terraces=0&greatwall=0').map((s) => s.id)).toEqual(['practice']); // terraces and greatwall are on by default: turn them off here
     expect(openStops({ hollow: 1 }, '?venice=1', [...STOPS, real]).map((s) => s.id)).toEqual(['practice']); // not built
     expect(openStops({ hollow: 1, venice: 1 }, '', [...STOPS, real]).map((s) => s.id)).toEqual(['practice']); // flag off
   });
@@ -237,7 +238,7 @@ describe('the card and the flight', () => {
 describe('a trip there and home', () => {
   it('flies to the stop, sets down, and Juniper flies her home; the save gains nothing', async () => {
     const { doc, win } = page();
-    go('?terraces=0'); // terraces is on by default; this trip is to the practice stop (Harvest Hollow)
+    go('?terraces=0&greatwall=0'); // terraces and greatwall are on by default; this trip is to the practice stop (Harvest Hollow)
     vi.stubGlobal('document', fakeDocument()); // the walk's own
     const h = walkHarness();
     const before = structuredClone(h.progression.state);
