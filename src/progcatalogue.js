@@ -56,6 +56,7 @@ import { IS_FAMILY, FAMILY_AREAS } from './familyflag.js';
 import { graniteOn } from './graniteflag.js';
 import { bonebrookOn } from './bonebrookflag.js';
 import { greatwallOn } from './greatwallflag.js';
+import { silverleafOn } from './silverleafflag.js';
 import { RESERVED_PLACE_IDS } from './reservedplaces.js';
 // The family build keeps its own save beside nothing else: another key, so a public save is never read
 // by it and the reverse (private edition; src/familyflag.js).
@@ -468,7 +469,7 @@ export const CATALOG = {
     // every card, map circle and gate until its release pass (src/edition.js areaShown, src/teleport.js liveTeleEnds).
     jungle: { name: 'The Jungle Lodge', price: 0, requires: { area: 'greenhouse', walks: 2 }, gate: 'tele', flag: 'jungle' },
     venice: { name: 'Venice', price: 0, requires: { area: 'docks', walks: 2 }, gate: 'tele', flag: 'venice' },
-    // Harvest Hollow (map step, docs/superpowers/specs/2026-12-09-world-build-ladder-design.md): an ordinary street place of the Suburban and rural region, free, after 2 Farm walks, entered by the River's south signpost. `flag: 'hollow'` keeps it out of every card, map circle and signpost unless ?hollow=1 (src/hollowflag.js, src/edition.js areaShown).
+    // Harvest Hollow (map step, docs/superpowers/specs/2026-12-09-world-build-ladder-design.md): an ordinary street place of the Suburban and rural region, free, after 2 Farm walks, entered by the River's south signpost. `flag: 'hollow'` keeps it out of every card, map circle and signpost when ?hollow=0 (src/hollowflag.js, src/edition.js areaShown).
     hollow: { name: 'Harvest Hollow', price: 0, requires: { area: 'farm', walks: 2 }, flag: 'hollow' },
     // Sunset Savanna (map step): a free street place of the Other worlds region, after 2 River walks, entered by the River's west signpost. `flag: 'savanna'` keeps it out of every card, map circle and signpost when ?savanna=0 (src/savannaflag.js, src/edition.js areaShown).
     savanna: { name: 'Sunset Savanna', price: 0, requires: { area: 'river', walks: 2 }, flag: 'savanna' },
@@ -480,6 +481,8 @@ export const CATALOG = {
     ...(bonebrookOn() ? { bonebrook: { name: 'Bonebrook Valley', price: 0, requires: { area: 'river', walks: 2 }, flag: 'bonebrook' } } : {}),
     // The Great Wall (map step, owner 2026-12-10; a World Tour stop, Juniper's balloon: src/tour/stops.js): free and open from the start (the balloon needs no walks), no road, no teleport pair. `flag: 'greatwall'` on for everyone since 2026-12-19; ?greatwall=0 turns it off (src/greatwallflag.js).
     ...(greatwallOn() ? { greatwall: { name: 'The Great Wall', price: 0, flag: 'greatwall' } } : {}),
+    // Greece (map step, owner 2026-12-10; a World Tour stop, Juniper's balloon: src/tour/stops.js): free and open from the start, no road. `flag: 'silverleaf'` keeps it out of every card, map and walk until ?silverleaf=1.
+    ...(silverleafOn() ? { silverleaf: { name: 'Silverleaf', price: 0, flag: 'silverleaf' } } : {}),
     // Andean Terraces (a World Tour stop, Juniper's balloon: src/tour/stops.js; behind the terraces flag, src/terracesflag.js): on the map and in the place list, free and open from the start (the balloon needs no walks), no teleport pair.
     terraces: { name: 'Andean Terraces', price: 0, flag: 'terraces' },
     // v18 Task 2.6 — the fourth walk area. The catalog is the ONLY place an
