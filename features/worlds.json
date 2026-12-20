@@ -18,6 +18,8 @@
 
     {"budget":"staged","flag":null,"gate":null,"id":"cenote","jobs":null,"map":null,"modules":["src/world/cenote.js"],"nameKey":null,"region":null,"storyPlace":false,"storyRecord":null,"walksKey":"cenote"},
 
+    {"budget":"staged","flag":null,"gate":null,"id":"chimneyvale","jobs":null,"map":null,"modules":["src/world/chimneyvale.js"],"nameKey":null,"region":null,"storyPlace":false,"storyRecord":null,"walksKey":"chimneyvale"},
+
     {"budget":"staged","flag":null,"gate":null,"id":"clockbend","jobs":null,"map":null,"modules":["src/world/clockbend.js"],"nameKey":null,"region":null,"storyPlace":false,"storyRecord":null,"walksKey":"clockbend"},
 
     {"budget":"staged","flag":null,"gate":"tele","id":"crystal","jobs":"src/jobs/places/crystal.js","map":{"node":"crystal","table":"GATE_PLACES"},"modules":["src/world/crystal.js"],"nameKey":"CATALOG.areas.crystal.name","region":"other","storyPlace":false,"storyRecord":null,"walksKey":"crystal"},
