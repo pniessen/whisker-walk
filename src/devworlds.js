@@ -8,6 +8,7 @@ const SWITCHES = {
   bonebrook: (/** @type {URLSearchParams} */ q) => q.get('bonebrook') === '1',
   savanna: (/** @type {URLSearchParams} */ q) => q.get('savanna') === '1',
   dunes: (/** @type {URLSearchParams} */ q) => q.get('dunes') === '1',
+  floatingmarket: (/** @type {URLSearchParams} */ q) => q.get('floatingmarket') === '1',
   granite: (/** @type {URLSearchParams} */ q) => q.get('granite') === '1',
   greatwall: (/** @type {URLSearchParams} */ q) => q.get('greatwall') === '1',
   terraces: (/** @type {URLSearchParams} */ q) => q.get('terraces') === '1',

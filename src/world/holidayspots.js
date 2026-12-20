@@ -213,6 +213,10 @@ export const WINTER_STRINGS = Object.freeze({
     { points: [[1.4, 3.1, -5.5], [7.9, 3.1, -5.5]], sag: 0.2 },
     { points: [[-2.2, 2.8, -8.0], [2.2, 2.8, -8.0]], sag: 0.15 },
   ]),
+  // a dev-switch world (src/world/floatingmarket.js): a string of lights across the arrival lane (move it when the place is drawn)
+  floatingmarket: Object.freeze([
+    { points: [[-2.2, 2.6, 22], [2.2, 2.6, 22]], sag: 0.2 },
+  ]),
   // the Secret Garden: along the east and west walls
   garden: Object.freeze([
     { points: [[-9.4, 2.4, -8], [-9.4, 2.5, 0]], sag: 0.2 },

@@ -41,6 +41,8 @@ const loaders = {
   park: () => withPeople('park', import('./park.js')),
   seaside: () => withPeople('seaside', import('./seaside.js')),
   den: () => import('./den.js').then((w) => own('den', w)),
+  // Floating Market (?floatingmarket=1 only: no catalog row, no gate; src/world/floatingmarketstages.js).
+  floatingmarket: () => Promise.all([import('./floatingmarket.js'), import('./floatingmarketstages.js').then((s) => s.loadFloatingmarketStages())]).then(([w]) => own('floatingmarket', w)),
   // The Secret Garden: behind the den's hidden cat flap (src/world/denflap.js). No catalog row, no map entry, no gate: only the flap reaches it.
   garden: () => import('./garden.js').then((w) => own('garden', w)),
   // The den's Upstairs (?upstairs=1 only): the landing, behind the den's painted north door, and the Playroom behind the landing's first door. No catalog row, no map entry.
@@ -125,6 +127,7 @@ const entryModules = {
   park: Object.freeze(['src/world/park.js', 'src/people/index.js']),
   seaside: Object.freeze(['src/world/seaside.js', 'src/people/index.js']),
   den: Object.freeze(['src/world/den.js']),
+  floatingmarket: Object.freeze(['src/world/floatingmarket.js']), // stage A; the one stage is in STAGED_AREAS (scripts/buildjson.mjs), loaded with it by the loader above
   garden: Object.freeze(['src/world/garden.js']),
   upstairs: Object.freeze(['src/world/upstairs.js']),
   playroom: Object.freeze(['src/world/playroom.js']),

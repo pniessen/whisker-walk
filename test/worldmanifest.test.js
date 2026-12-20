@@ -127,6 +127,10 @@ const KNOWN_GAPS = {
   playroom: {
     catalog: UPSTAIRS, walks: UPSTAIRS, region: UPSTAIRS, map: UPSTAIRS, layout: UPSTAIRS, land: UPSTAIRS, icon: UPSTAIRS, jobplaces: UPSTAIRS, jobloader: UPSTAIRS, picture: UPSTAIRS, thumb: UPSTAIRS,
   },
+  floatingmarket: { // (scripts/newworld.mjs writes this entry)
+    catalog: DEVSWITCH('floatingmarket'), region: DEVSWITCH('floatingmarket'), map: DEVSWITCH('floatingmarket'), layout: DEVSWITCH('floatingmarket'), land: DEVSWITCH('floatingmarket'), icon: DEVSWITCH('floatingmarket'),
+    jobplaces: DEVSWITCH('floatingmarket'), jobloader: DEVSWITCH('floatingmarket'), picture: DEVSWITCH('floatingmarket'), thumb: DEVSWITCH('floatingmarket'),
+  },
   garden: {
     catalog: FLAP, walks: `${FLAP}; it counts no walks (progression.completeWalk, countArea false)`, region: FLAP, map: FLAP, layout: FLAP,
     land: FLAP, icon: FLAP, jobplaces: FLAP, jobloader: FLAP, picture: FLAP, thumb: FLAP,
