@@ -29,6 +29,8 @@ import { IS_FAMILY } from './familyflag.js';
 import { dunesOn } from './dunesflag.js';
 import { bonebrookOn } from './bonebrookflag.js';
 const BONEBROOK = bonebrookOn(); // Bonebrook Valley's map step: its spot, place, land and road exist only while ?bonebrook=1 is in the address
+import { clockbendOn } from './clockbendflag.js';
+const CLOCKBEND = clockbendOn(); // Clockbend's map step: its spot, place, land and road exist only while ?clockbend=1 is in the address
 const DUNES = dunesOn(); // Dune Oasis's map step: its spot, place, land and road exist only while ?dunes=0 is not in the address
 import { graniteOn } from './graniteflag.js';
 import { greatwallOn } from './greatwallflag.js';
@@ -63,6 +65,7 @@ export const LAYOUT = Object.freeze({
   ...(DUNES ? { dunes: [130, 650] } : {}), // Dune Oasis (?dunes=1 in the address at load: the map step; docs/new-world.md)
   // Bonebrook Valley (?bonebrook=1 only): moved off the south-west corner, which Andean Terraces and Dune Oasis hold; south-east of the River, clear of every place by 178 (test/bonebrookmap.test.js needs 168).
   ...(BONEBROOK ? { bonebrook: [440, 644] } : {}),
+  ...(CLOCKBEND ? { clockbend: [424, 20] } : {}), // Clockbend (?clockbend=1 only): the one open ground left on today's map, the north edge between the Pines and the Moor, 198 clear of both (test/clockbendmap.test.js needs 188); it moves when the bigger map lands (docs/superpowers/specs/2026-12-10-world-map-expansion-design.md)
   ...(GREATWALL ? { greatwall: [1640, 560] } : {}), // The Great Wall (at load: the map step; on for everyone, ?greatwall=0 turns it off), on the east shore beside the Lighthouse (the north-west corner went to Harvest Hollow; test/newworld.test.js now uses the gap at 370,360); it moves when the bigger map lands
   ...(IS_FAMILY ? { family: [1280, 410] } : {}), // the family build's own house (docs/family-private.md), between the Fairground, the Park and the Farm; moved from the east side (1690, 345) because Lake and Fen at Dusk is on the map for everyone at (1640, 360)
   ...(GRANITE ? { granite: [66, 490] } : {}), // the west edge past the River (it moves when the bigger map lands, docs/superpowers/specs/2026-12-10-world-map-expansion-design.md)
@@ -95,6 +98,8 @@ export const STREET_PLACES = freezeAll([
   { id: 'terraces', areaId: 'terraces', ...at('terraces') },
   // Bonebrook Valley: shown only while ?bonebrook=1 is on (the row's `flag: 'bonebrook'`), south-east of the River, reached by its south-east road.
   ...(BONEBROOK ? [{ id: 'bonebrook', areaId: 'bonebrook', ...at('bonebrook') }] : []),
+  // Clockbend: shown only while ?clockbend=1 is on (the row's `flag: 'clockbend'`), on the north edge, reached by a long road from the River that bends round the west of the Pines.
+  ...(CLOCKBEND ? [{ id: 'clockbend', areaId: 'clockbend', ...at('clockbend') }] : []),
   // The Great Wall (the map step): on for everyone, ?greatwall=0 turns it off (the row's `flag: 'greatwall'`); Juniper's balloon is its way in, so no road of its own.
   ...(GREATWALL ? [{ id: 'greatwall', areaId: 'greatwall', ...at('greatwall') }] : []),
 ]);
@@ -103,6 +108,7 @@ export const STREET_PLACES = freezeAll([
 // Land colours for the street places, as territories.js's LAND is for hers.
 export const STREET_LAND = Object.freeze({
   ...(BONEBROOK ? { bonebrook: '#d8c9a0' } : {}),
+  ...(CLOCKBEND ? { clockbend: '#b4bcc4' } : {}),
   docks: '#b7b9bf',
   ...(DUNES ? { dunes: '#ecd9a4' } : {}),
   fair: '#e9b7c9',
@@ -184,6 +190,8 @@ export const GATEWAYS = Object.freeze([
   ...(GRANITE ? [{ id: 'river-granite', from: 'river', to: 'granite', road: [[176, 496], [169, 495], [160, 495], [150, 494]] }] : []),
   // River to Bonebrook Valley (behind ?bonebrook=1: the model and the walkable map keep only the roads whose two places are shown).
   ...(BONEBROOK ? [{ id: 'river-bonebrook', from: 'river', to: 'bonebrook', road: [[326, 553], [345, 568], [358, 580], [374, 592]] }] : []),
+  // River to Clockbend (behind ?clockbend=1, as the road above).
+  ...(CLOCKBEND ? [{ id: 'river-clockbend', from: 'river', to: 'clockbend', road: [[240, 418], [158, 262], [145, 75], [340, 20]] }] : []),
 ].map((g) => Object.freeze({ ...g, road: pts(g.road) })));
 
 // The Moon's beam: a dotted line from the Park (where its gate is) up through the gap between the Fairground and the

@@ -13,6 +13,7 @@ import { addPhrases, phrase } from './clanphrases.js';
 import { dunesIconOn } from './dunesflag.js';
 import { graniteOn } from './graniteflag.js';
 import { bonebrookOn } from './bonebrookflag.js';
+import { clockbendOn } from './clockbendflag.js';
 import { greatwallOn } from './greatwallflag.js';
 import { seriesMode, SERIES_ON, words } from './wordset.js'; // (the borrowed word comes through the word-table seam)
 
@@ -30,7 +31,7 @@ export const REGIONS = Object.freeze([
   { id: 'suburban', members: ['farm', 'fair', 'house', 'treehouse', 'hollow'] },
   { id: 'shore', members: ['docks', 'seaside', 'lighthouse'] },
   { id: 'wild', members: ['woods', 'river', 'moor', 'pines', 'gorge'] },
-  { id: 'other', members: ['moon', 'reef', 'crystal', 'snowville', 'jungle', 'venice', 'skyreach', 'savanna', 'terraces', 'lakefen', 'dunes', ...(graniteOn() ? ['granite'] : []), ...(bonebrookOn() ? ['bonebrook'] : []), ...(greatwallOn() ? ['greatwall'] : [])] },
+  { id: 'other', members: ['moon', 'reef', 'crystal', 'snowville', 'jungle', 'venice', 'skyreach', 'savanna', 'terraces', 'lakefen', 'dunes', ...(graniteOn() ? ['granite'] : []), ...(bonebrookOn() ? ['bonebrook'] : []), ...(clockbendOn() ? ['clockbend'] : []), ...(greatwallOn() ? ['greatwall'] : [])] },
 ].map((r) => Object.freeze({ ...r, members: Object.freeze(r.members) })));
 
 // The region id of a place id, or null for a place in none (own-property read: '__proto__' is nothing).

@@ -54,6 +54,7 @@ import { hollowOn } from './hollowflag.js';
 import { dunesOn } from './dunesflag.js';
 import { graniteOn } from './graniteflag.js';
 import { bonebrookOn } from './bonebrookflag.js';
+import { clockbendOn } from './clockbendflag.js';
 import { lakefenOn } from './lakefenflag.js';
 
 export const GATE_REACH = 1.6; // m, cat centre to gate centre
@@ -167,6 +168,8 @@ export const GATEWAY_ENDS = Object.freeze({
     ...(dunesOn() ? [end({ id: 'river-dunes', gateway: 'river-dunes', x: -47, z: 18, faces: 'west', to: 'dunes', twin: 'dunes-river', look: 'signpost', sign: true })] : []),
     // Bonebrook Valley (only with ?bonebrook=1) shares the River's key: its signpost is on the River's south edge, on the open ground east of the long path.
     ...(bonebrookOn() ? [end({ id: 'river-bonebrook', gateway: 'river-bonebrook', x: 30, z: 48, faces: 'south', to: 'bonebrook', twin: 'bonebrook-river', look: 'signpost', sign: true })] : []),
+    // Clockbend (only with ?clockbend=1) shares the River's key: its signpost is on the River's north edge, with its painted name board.
+    ...(clockbendOn() ? [end({ id: 'river-clockbend', gateway: 'river-clockbend', x: 10, z: -47, faces: 'north', to: 'clockbend', twin: 'clockbend-river', look: 'signpost', sign: true })] : []),
     // Granite Valley (on by default; ?granite=0 turns it off, src/graniteflag.js): the River's west edge, on the open ground south of the pools (bounds x -50): a signpost with its painted name board to Granite Valley.
     ...(graniteOn() ? [end({ id: 'river-granite', gateway: 'river-granite', x: -48, z: 42, faces: 'west', to: 'granite', twin: 'granite-river', look: 'signpost', sign: true })] : []),
   ]),
@@ -215,6 +218,8 @@ export const GATEWAY_ENDS = Object.freeze({
     dunes: [end({ id: 'dunes-river', gateway: 'river-dunes', x: 0, z: 38.5, faces: 'south', to: 'river', twin: 'river-dunes', look: 'signpost' })],
   } : {}),
   // Bonebrook Valley's own end, on the lakeside trail's south edge (bounds z 32): she lands 3.6 m in at (0, 25.9), facing north up the trail, the spawn's view.
+  // Clockbend's own end, on the south bank's lawn by its south hedge (bounds z 38): she lands 3.6 m in, facing north across the river at the clock tower, the spawn's view.
+  ...(clockbendOn() ? { clockbend: [end({ id: 'clockbend-river', gateway: 'river-clockbend', x: -8, z: 34.5, faces: 'south', to: 'river', twin: 'river-clockbend', look: 'signpost' })] } : {}),
   ...(bonebrookOn() ? { bonebrook: [end({ id: 'bonebrook-river', gateway: 'river-bonebrook', x: 0, z: 29.5, faces: 'south', to: 'river', twin: 'river-bonebrook', look: 'signpost' })] } : {}),
 });
 
