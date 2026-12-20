@@ -317,6 +317,7 @@ describe('the Pines floor', () => {
     // polish-bushes: the 6 bushes (3 hidden-mouse, 3 island) wear leaf cards (+1,050)
     // beauty round (pinesbeauty.js): twigs, roots, fairy rings and path tufts
     // folded into this mesh (+910, no new mesh), 67,403 -> 68,313; cap re-pinned
+    // ISL-1: the island's bridge leaves are one more mesh (+3 triangles), 68,313 -> 68,316
     expect(tris).toBeLessThanOrEqual(68_400);
 
     // the ground carries pinesGroundTint: its colours over an untinted twin's

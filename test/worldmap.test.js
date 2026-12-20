@@ -179,9 +179,9 @@ describe('world map: the world as data', () => {
 
   it('every place in the catalog is on the map exactly once; the gate places only when their switch is on and walked', () => {
     const plain = worldMapModel(fresh(), CATALOG);
-    expect(plain.regions.map((r) => r.areaId).sort()).toEqual(Object.keys(CATALOG.areas).filter((id) => !['greenhouse', 'treehouse', 'snowville', 'jungle', 'reef', 'crystal', 'moon', 'venice', 'hollow', 'skyreach', 'savanna', 'granite', 'terraces', 'lakefen'].includes(id)).sort()); // (skyreach, savanna, granite, terraces: behind their switches; lakefen: on for everyone, but a gate-less place the plain map leaves out, as Venice)
+    expect(plain.regions.map((r) => r.areaId).sort()).toEqual(Object.keys(CATALOG.areas).filter((id) => !['greenhouse', 'treehouse', 'snowville', 'jungle', 'reef', 'crystal', 'moon', 'venice', 'hollow', 'skyreach', 'savanna', 'granite', 'terraces', 'lakefen', 'dunes'].includes(id)).sort()); // (skyreach, savanna, granite, terraces: behind their switches; lakefen: on for everyone, but a gate-less place the plain map leaves out, as Venice)
     const all = worldMapModel(everything(), CATALOG);
-    expect(all.regions.map((r) => r.areaId).sort()).toEqual(Object.keys(CATALOG.areas).filter((id) => id !== 'den' && id !== 'skyreach' && id !== 'granite').sort()); // (Sunset Savanna and Terraces behind ?savanna=1 and ?terraces=1, below; Granite Valley only with ?granite=1: test/granitemap.test.js)
+    expect(all.regions.map((r) => r.areaId).sort()).toEqual(Object.keys(CATALOG.areas).filter((id) => id !== 'den' && id !== 'skyreach' && id !== 'granite' && id !== 'dunes').sort()); // (Sunset Savanna and Terraces behind ?savanna=1 and ?terraces=1, below; Granite Valley only with ?granite=1: test/granitemap.test.js)
     expect(all.world).toEqual(WORLD);
   });
 

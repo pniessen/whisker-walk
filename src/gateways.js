@@ -162,7 +162,7 @@ export const GATEWAY_ENDS = Object.freeze({
   river: Object.freeze([
     end({ id: 'river-hollow', gateway: 'river-hollow', x: -30, z: 48, faces: 'south', to: 'hollow', twin: 'hollow-river', look: 'signpost', sign: true }),
     end({ id: 'river-savanna', gateway: 'river-savanna', x: -49.5, z: 18, faces: 'west', to: 'savanna', twin: 'savanna-river', look: 'signpost', sign: true }),
-    // Dune Oasis (the map step; only with ?dunes=1 in the address, as its catalog row and map place are): the River's west edge (open ground 7 m from anything), a signpost with
+    // Dune Oasis (the map step; on for everyone; ?dunes=0 turns it off, as its catalog row and map place are): the River's west edge (open ground 7 m from anything), a signpost with
     // its painted name board to the dunes, and the dunes' own way back. liveEndsFor also hides them while the switch is off.
     ...(dunesOn() ? [end({ id: 'river-dunes', gateway: 'river-dunes', x: -47, z: 18, faces: 'west', to: 'dunes', twin: 'dunes-river', look: 'signpost', sign: true })] : []),
     // Bonebrook Valley (only with ?bonebrook=1) shares the River's key: its signpost is on the River's south edge, on the open ground east of the long path.
