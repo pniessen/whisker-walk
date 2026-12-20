@@ -10,11 +10,11 @@ Status: on | off | flag (off by default, behind a switch; ios/android have no ad
 
 | Edition | missing | flag-only | differs |
 |---|---|---|---|
-| web | 0 | 41 | 0 |
-| ios | 0 | 37 | 0 |
-| android | 0 | 37 | 0 |
-| board | 0 | 37 | 0 |
-| family | 0 | 41 | 0 |
+| web | 0 | 40 | 0 |
+| ios | 0 | 36 | 0 |
+| android | 0 | 36 | 0 |
+| board | 0 | 36 | 0 |
+| family | 0 | 40 | 0 |
 | swift | 68 | 0 | 4 |
 
 ## All entries
@@ -91,7 +91,7 @@ Status: on | off | flag (off by default, behind a switch; ios/android have no ad
 | world-bonebrook | ?bonebrook (off; ?bonebrook=1 starts a solo walk there (a dev switch, not in the menu)) | flag | flag | flag | flag | flag | missing |
 | world-dunes | ?dunes (off; ?dunes=1 starts a solo walk there (a dev switch, not in the menu)) | flag | flag | flag | flag | flag | missing |
 | world-granite | ?granite (off; ?granite=1 starts a solo walk there (a dev switch, not in the menu)) | flag | flag | flag | flag | flag | missing |
-| world-greatwall | ?greatwall (off; ?greatwall=1 starts a solo walk there (a dev switch, not in the menu)) | flag | flag | flag | flag | flag | missing |
+| world-greatwall | ?greatwall (on for everyone (on the map); ?greatwall=0 turns it off; ?greatwall=1 still starts a solo walk there) | on | on | on | on | on | missing |
 | world-terraces | ?terraces (off; ?terraces=1 starts a solo walk there (a dev switch, not in the menu)) | flag | flag | flag | flag | flag | missing |
 | den-upstairs | ?upstairs (off; ?upstairs=1 turns it on) | flag | flag | flag | flag | flag | missing |
 | den-style-packs | ?denpacks (off; ?denpacks=1 turns it on) | flag | flag | flag | flag | flag | missing |
