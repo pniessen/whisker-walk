@@ -1,8 +1,8 @@
 // =============================================================================
 // CLOCKBEND (slice 1: the place). A grey, drizzled river town, 88 x 76 m: a south bank with the embankment, the landing and a parked red bus, a wide railed river you look across (never
 // entered), two iron footbridges, a swan pond and a raven keep on the north bank, and a clock tower in Clock Court. Every coordinate is clockbendplan.js; the landing (this file) holds the
-// sky, the ground, the paths, the water and the colliders, and the drawn pieces are the lazy stage (clockbendstageb.js). Nothing is alive yet (the bus, the tide, the birds and the story are
-// later slices). Behind ?clockbend=1 only: no catalog row, no map place, no gate, no walk count beyond the reserved id. Draws no random number and reads no clock; builds in withLocalUuids.
+// sky, the ground, the paths, the water and the colliders, and the drawn pieces are the lazy stage (clockbendstageb.js). Slice 2 adds ambient animals (clockbendlife.js, lazy); the bus, the tide and
+// the story are later slices. Behind ?clockbend=1 only: no catalog row, no map place, no gate, no walk count beyond the reserved id. Draws no random number and reads no clock; builds in withLocalUuids.
 // =============================================================================
 
 import * as THREE from 'three';
@@ -47,6 +47,7 @@ export function build(/** @type {import('three').Scene} */ scene, { water = /** 
       waterFx: [river, pond],
       perches: [],
       pois: P.CLOCKBEND_POIS.map((p) => ({ ...p })),
+      life: (/** @type {Record<string, unknown>} */ ctx) => ST.b?.life?.({ scene, reducedMotion: !!ctx?.reducedMotion, audio: ctx?.audio, tier: ctx?.tier }) ?? { update() {}, dispose() {} },
       collectibles: [],
       scenics: [],
       goalTypes: Object.freeze(['critter', 'photo', 'treasure', 'friend']), // only the errands that can be finished here (goals.js): widen as the place gains things
