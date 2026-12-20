@@ -2,6 +2,7 @@
 import { ST } from './castlehillstages.js';
 import { createKit, hollowMaterials } from './hollowkit.js';
 import * as K from './castlehillparts.js';
+import { createCastleHillLife } from './castlehilllife.js';
 
 ST.b = Object.freeze({
   draw(/** @type {import('three').Scene} */ scene) {
@@ -21,4 +22,5 @@ ST.b = Object.freeze({
     for (const m of kit.meshes()) scene.add(m);
   },
   colliders: () => [],
+  life: createCastleHillLife,
 });

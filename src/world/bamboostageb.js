@@ -6,6 +6,7 @@ import { ST } from './bamboostages.js';
 import * as P from './bambooplan.js';
 import * as K from './hollowkit.js';
 import { hash01 } from './hashmath.js';
+import { createBambooLife } from './bamboomistlife.js';
 
 const BEAM = 0x6d5841;
 const ROPE = 0xb59d74;
@@ -130,4 +131,4 @@ function draw(scene) {
   for (const m of kit.meshes()) { if (!m.castShadow) m.userData.noCast = true; scene.add(m); }
 }
 
-ST.b = Object.freeze({ draw, colliders: () => [] });
+ST.b = Object.freeze({ draw, colliders: () => [], life: createBambooLife });
