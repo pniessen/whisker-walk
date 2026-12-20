@@ -33,7 +33,7 @@ const DUNES = dunesOn(); // Dune Oasis's map step: its spot, place, land and roa
 import { lakefenOn } from './lakefenflag.js';
 const LAKEFEN = lakefenOn(); // Lantern Lake and Fen's map step: the same, only while ?lakefen=1 is in the address
 import { greatwallOn } from './greatwallflag.js';
-const GREATWALL = greatwallOn(); // The Great Wall's map step: the same, only while ?greatwall=1 is in the address (a World Tour stop: no road)
+const GREATWALL = greatwallOn(); // The Great Wall's map step: the same, only while ?greatwall=0 is NOT in the address (a World Tour stop: no road; on for everyone since 2026-12-19)
 import { markNext } from './nextplace.js';
 import { STAR, territoryMapModel, placeState } from './territories.js';
 import { mochiNext } from './placestory/mochi/next.js';
@@ -62,7 +62,7 @@ export const LAYOUT = Object.freeze({
   // Bonebrook Valley (?bonebrook=1 only): moved off the south-west corner, which Andean Terraces and Dune Oasis hold; south-east of the River, clear of every place by 178 (test/bonebrookmap.test.js needs 168).
   ...(BONEBROOK ? { bonebrook: [440, 644] } : {}),
   ...(LAKEFEN ? { lakefen: [1700, 350] } : {}), // Lantern Lake and Fen (?lakefen=1 at load: the map step), on the east land past the Farm (the north-west corner is left free, test/newworld.test.js promotes a fixture world there)
-  ...(GREATWALL ? { greatwall: [1640, 560] } : {}), // The Great Wall (?greatwall=1 at load: the map step), on the east shore beside the Lighthouse (the north-west corner stays free for test/newworld.test.js); it moves when the bigger map lands
+  ...(GREATWALL ? { greatwall: [1640, 560] } : {}), // The Great Wall (at load: the map step; on for everyone, ?greatwall=0 turns it off), on the east shore beside the Lighthouse (the north-west corner stays free for test/newworld.test.js); it moves when the bigger map lands
   ...(IS_FAMILY ? { family: [1690, 345] } : {}), // the family build's own house (docs/family-private.md), on the east side by the Farm
 });
 const at = (id) => ({ x: LAYOUT[id][0], y: LAYOUT[id][1], r: PLACE_R });
@@ -87,7 +87,7 @@ export const STREET_PLACES = freezeAll([
   ...(BONEBROOK ? [{ id: 'bonebrook', areaId: 'bonebrook', ...at('bonebrook') }] : []),
   // Lantern Lake and Fen (the map step): only with ?lakefen=1 (the row's `flag: 'lakefen'`), east of the Farm; it moves when the bigger map lands.
   ...(LAKEFEN ? [{ id: 'lakefen', areaId: 'lakefen', ...at('lakefen') }] : []),
-  // The Great Wall (the map step): only with ?greatwall=1 (the row's `flag: 'greatwall'`); Juniper's balloon is its way in, so no road of its own.
+  // The Great Wall (the map step): on for everyone, ?greatwall=0 turns it off (the row's `flag: 'greatwall'`); Juniper's balloon is its way in, so no road of its own.
   ...(GREATWALL ? [{ id: 'greatwall', areaId: 'greatwall', ...at('greatwall') }] : []),
 ]);
 

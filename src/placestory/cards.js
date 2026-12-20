@@ -255,7 +255,7 @@ const SAHAR_CARD = {
   lines: () => [SAHAR_CARD.preview, 'Follow the small paw prints in the sand.'],
   done: ['The jar is mended, and the caravan has gone on its way.'], // (nothing is saved, so this never shows; the line keeps the card's shape)
 };
-// Momo and the Cold Beacons' card, only with ?greatwall=1. Walk-scoped (nothing is saved), so it is the same card at every start: the first lines, never a word about what is still to come. FLAGGED: the name Momo (settled with a native speaker).
+// Momo and the Cold Beacons' card, on for everyone (src/greatwallflag.js; ?greatwall=0 turns it off). Walk-scoped (nothing is saved), so it is the same card at every start: the first lines, never a word about what is still to come. FLAGGED: the name Momo (settled with a native speaker).
 /** @type {import('../types/placestory.js').StoryCardDef} */
 const MOMO_CARD = {
   title: 'Momo and the Cold Beacons',

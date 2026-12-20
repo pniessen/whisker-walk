@@ -1,6 +1,6 @@
 // The Great Wall contract (slice 1, the layout): every pass's guarantees in one file (docs/test-diet.md). A NEW PASS ADDS ROWS HERE, not a new test file.
 // Design: docs/superpowers/specs/2026-12-09-great-wall-design.md section 11, tests 1 (the never-stuck flood), 3 (parapet containment) and 6 (the camera). Pure Node.
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, afterEach } from 'vitest';
 import * as THREE from 'three';
 import { stubCanvasDocument } from './helpers/canvas.js';
 import { readSource } from './helpers/readsrc.js';
@@ -182,7 +182,9 @@ describe('The Great Wall: the camera never looks straight down (design test 6)',
 
 // ---- slice 3: the story (Momo and the Cold Beacons) -----------------------------------------------------------------------------------------
 // Design: docs/superpowers/specs/2026-12-09-great-wall-design.md sections 6, 8 and 12 (row 3). Walk-scoped: nothing is saved. Pure Node, on a stand-in host.
-const { setGreatwall } = await import('../src/greatwallflag.js');
+const { greatwallOn, setGreatwall } = await import('../src/greatwallflag.js');
+const { areaShown } = await import('../src/edition.js');
+const { CATALOG } = await import('../src/progression.js');
 const { storyRow } = await import('../src/placestory/hook.js');
 const { cardsNow, placeStoryCard } = await import('../src/placestory/cards.js');
 const { STORY_PLACE_IDS, cleanPlaceStories } = await import('../src/placestory/save.js');
@@ -237,8 +239,27 @@ function walkPath(/** @type {any} */ story, /** @type {any} */ rig, /** @type {a
 const idleFor = (/** @type {any} */ story, /** @type {any} */ rig, /** @type {number} */ secs, until = () => false) => { for (let i = 0; i < secs * 10 && !until(); i++) { rig.walk.player.speed = 0; story.update(0.1, i * 0.1, rig.cat.position); } };
 const at = (/** @type {{ x: number, z: number }} */ p) => ({ x: p.x, z: p.z });
 
+describe('The Great Wall: the switch (on for everyone; ?greatwall=0 turns it off)', () => {
+  const atLocation = (/** @type {string} */ search) => { globalThis.location = /** @type {Location} */ (/** @type {unknown} */ ({ search })); };
+  afterEach(() => { delete (/** @type {any} */ (globalThis)).location; setGreatwall(null); });
+  it('on by default in a browser-like address; ?greatwall=0 turns it off; no address bar (node) stays off', () => {
+    atLocation(''); expect(greatwallOn()).toBe(true);
+    atLocation('?greatwall=1'); expect(greatwallOn()).toBe(true);
+    atLocation('?greatwall=0'); expect(greatwallOn()).toBe(false);
+    delete (/** @type {any} */ (globalThis)).location; expect(greatwallOn()).toBe(false);
+  });
+  it('a forced value (setGreatwall) wins over the address bar, both ways', () => {
+    atLocation(''); setGreatwall(false); expect(greatwallOn()).toBe(false);
+    atLocation('?greatwall=0'); setGreatwall(true); expect(greatwallOn()).toBe(true);
+  });
+  it('the story row follows the switch', () => {
+    setGreatwall(true); expect(storyRow('greatwall')).toBeTruthy();
+    setGreatwall(false); expect(storyRow('greatwall')).toBeNull();
+  });
+});
+
 describe('The Great Wall slice 3: the story (Momo and the Cold Beacons)', () => {
-  it('is behind ?greatwall=1 and needs no new saved key: the story record and the walk count are already accepted (reserved place id), and the story writes nothing', () => {
+  it('needs no new saved key (the story record and the walk count are already accepted as reserved place id), and the story writes nothing', () => {
     setGreatwall(false);
     expect(storyRow('greatwall')).toBeNull();
     expect(Object.keys(cardsNow())).not.toContain('greatwall');
