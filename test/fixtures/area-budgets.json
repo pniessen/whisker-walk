@@ -231,6 +231,13 @@
       "casters": 4,
       "triangles": 28500,
       "note": "Chimney Valley slice 1 (2026-12-19, the layout behind ?chimneyvale=1): measured 22 meshes (the lawn, the horizon band, the lane's hidden strips and its trail, and two merged stage buckets: what casts and the flat painted detail), 3 casters (as test/budget.test.js counts them) and 25,423 triangles built (twelve cone chimneys, the pigeon wall with its forty holes, six round houses, the bakery, the pottery yard with ten pots, the well, twenty orchard trees, the launch field with its three ramps, six rings, eighteen stakes, the hut and the bunting), +12%: 25 / 4 / 28,500. The life, the people, the doves and the fleet are later slices and not in this count."
+    },
+    {
+      "name": "wattle",
+      "meshes": 22,
+      "casters": 7,
+      "triangles": 23800,
+      "note": "Wattle Creek slice 1 (2026-12-19, the layout behind ?wattle=1): measured 19 meshes (the lawn, the horizon band, eleven 'path' pieces from addTrails, the trail and five merged buckets: the creek, pools and edge, the north grass (soft), what casts, the flat painted detail, the soft tussocks and shrubs), 6 casters and 21,192 triangles built (the lawn 4,608, the band 3,648, the bluff and its boulders, 12 blue gums and 4 ghost gums, 40 tussocks, 12 mounds, the Station corner, the fences, the far windmill), +12%: 22 / 7 / 23,800. The design est. was 40 meshes and 20,000 triangles for the built place (section 10); the life (mob, koalas, kookaburra, cows) is slice 2 and not in this count."
     }
   ]
 }

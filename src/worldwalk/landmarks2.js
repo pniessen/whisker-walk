@@ -161,6 +161,26 @@ export const BOARD_LANDMARKS = {
     for (const dx of [-1, 1]) k.box(x - 3.6 + dx * 0.7, y, z + 2.6, 0.5, 2.4 - (dx > 0 ? 0.8 : 0), 0.5, 0xb59a6a);
     k.box(x - 3.6, y + 2.2, z + 2.6, 1.9, 0.4, 0.5, 0xb59a6a);
   },
+  granite(k) { // Granite Valley: a sheer grey wall with a falls into a pool, a meadow with a river, pines at its foot and a boulder
+    const { x, y, z } = k;
+    k.box(x, y, z - 2.8, 9, 6.4, 1.6, 0x9a9aa2); k.box(x - 3.6, y + 6.4, z - 2.8, 1.8, 0.6, 1.6, 0x8a8a92); k.box(x + 3, y + 6.4, z - 2.8, 2.6, 0.9, 1.6, 0x8a8a92);
+    k.box(x + 1, y + 1, z - 1.95, 0.9, 5.4, 0.12, 0xe8f4fb); // the falls, down the face
+    k.water(x + 1, z - 0.6, 1.3, 0x5aa8d8, 1.3);
+    k.box(x - 0.2, y - 0.05, z + 1.6, 8.6, 0.08, 0.9, 0x5a9ab8); // the river across the meadow
+    for (const [dx, dz, sc] of [[-3.8, -0.6, 1.1], [-2.6, 0.2, 0.9], [4, -0.4, 1]]) k.fir(x + dx, z + dz, sc, 0x2f6a52);
+    k.ball(x - 3.4, y + 0.2, z + 3, 0.8, 0x8c8c94, 3, 6, 0.7);
+    k.box(x - 4.1, y + 0.1, z + 2.2, 0.8, 0.2, 0.5, 0x7a5230); // the camp's nap rock and a log
+  },
+  bonebrook(k) { // Bonebrook Valley: a great ribcage arching over a path, a dig tent, a skull rock, a little brook
+    const { x, y, z } = k;
+    k.box(x, y + 0.04, z + 0.4, 1.6, 0.06, 6.4, 0xd8c9a0); // (the trail)
+    k.box(x, y + 1.6, z - 2.4, 0.3, 0.3, 4.6, 0xefe6cc); // (the spine)
+    for (let i = 0; i < 5; i++) for (const s of [-1, 1]) { const dz = -4 + i * 1.8; k.box(x + s * 0.9, y + 1.1, z + dz, 0.18, 1.2, 0.18, 0xefe6cc); k.box(x + s * 1.5, y + 0.4, z + dz, 0.18, 0.8, 0.18, 0xefe6cc); }
+    k.ball(x + 3.6, y + 0.6, z - 1.2, 1.1, 0xc9bfa6, 3, 7, 0.8); k.ball(x + 3.6, y + 0.5, z - 0.3, 0.6, 0xefe6cc, 3, 6, 0.8); // (the skull rock)
+    k.cone(x - 3.6, y + 0.1, z + 0.6, 1.6, 1.7, 0xc0392b, 4); k.box(x - 3.6, y + 0.02, z + 0.6, 2, 0.04, 2, 0x7a5a2b); // (the dig tent)
+    k.box(x - 1.6, y + 0.03, z + 2.8, 6, 0.04, 0.9, 0x7fc3cc); // (the brook)
+    k.tree(x - 4.8, z - 2.8, 0.8, 0x58b35a); k.ball(x + 4.2, y, z + 2.4, 0.6, 0x9aa69a, 3, 6, 0.7);
+  },
   greatwall(k) { // The Great Wall: a stone wall climbing a ridge, its gate arch, three beacon towers (the middle one lit) and pines on the shoulder
     const { x, y, z } = k;
     k.disc(x, y + 0.02, z + 0.8, 4.9, 0x8aa562, 20);
