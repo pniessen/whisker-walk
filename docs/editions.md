@@ -10,11 +10,11 @@ Status: on | off | flag (off by default, behind a switch; ios/android have no ad
 
 | Edition | missing | flag-only | differs |
 |---|---|---|---|
-| web | 0 | 43 | 0 |
-| ios | 0 | 39 | 0 |
-| android | 0 | 39 | 0 |
-| board | 0 | 39 | 0 |
-| family | 0 | 43 | 0 |
+| web | 0 | 42 | 0 |
+| ios | 0 | 38 | 0 |
+| android | 0 | 38 | 0 |
+| board | 0 | 38 | 0 |
+| family | 0 | 42 | 0 |
 | swift | 69 | 0 | 4 |
 
 ## All entries
@@ -96,7 +96,7 @@ Status: on | off | flag (off by default, behind a switch; ios/android have no ad
 | world-sunreed | ?sunreed (off; ?sunreed=1 starts a solo walk there (a dev switch, not in the menu)) | flag | flag | flag | flag | flag | missing |
 | den-upstairs | ?upstairs (off; ?upstairs=1 turns it on) | flag | flag | flag | flag | flag | missing |
 | den-style-packs | ?denpacks (off; ?denpacks=1 turns it on) | flag | flag | flag | flag | flag | missing |
-| place-skyreach | ?skyreach (off; ?skyreach=1 turns it on (on the maps and starts a solo walk there; ?skyreach=b arrives on ledge B)) | flag | flag | flag | flag | flag | missing |
+| place-skyreach | ?skyreach (on for everyone; ?skyreach=0 turns it off) | on | on | on | on | on | missing |
 | bonus-moonflower | ?teasel ?moonday (off) | flag | flag | flag | flag | flag | missing |
 | bonus-roundup | ?roundup ?roundupday (off; ?roundup=1 turns it on; ?roundupday=1 makes every Farm walk a new day (builders and playtests only)) | flag | flag | flag | flag | flag | missing |
 | bonus-pocket | ?pocket ?pocketday (off; ?pocket=1 turns it on; ?pocketday=1 makes every Snowville walk a new day (builders and playtests only)) | flag | flag | flag | flag | flag | missing |
