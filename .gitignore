@@ -27,12 +27,16 @@ verify-*.html
 !verify-venice-beauty.html
 # Granite Valley slice 1's pictures (tools/verify/granite-layout-shot.mjs drives it).
 !verify-granite-layout.html
+# World layout pages (verify-<id>-layout.html, driven by tools/verify/<id>-layout-shot.mjs): kept, one pattern so a new world adds no line here.
+!verify-*-layout.html
 !verify-docks.html
 !verify-seaside.html
 # Dune Oasis slice 1's pictures (tools/verify/dunes-layout-shot.mjs drives it).
 !verify-dunes-layout.html
 # Dune Oasis slice 2 (the slide): its pictures (tools/verify/dunes-slide-shot.mjs drives it).
 !verify-dunes-slide.html
+# Dune Oasis slice 3 (the life): its pictures (tools/verify/dunes-life-shot.mjs drives it).
+!verify-dunes-life.html
 !verify-neighborhood.html
 # These three import the stage/controller/rig too: the dressing room's sign-off record and the source of the place pictures.
 !verify-dressingroom-mockup.html
@@ -112,3 +116,5 @@ coverage-dup/
 playtest-out/
 !verify-savanna.html
 !verify-hollow-story.html
+!verify-terraces-story.html
+!verify-greatwall-story.html

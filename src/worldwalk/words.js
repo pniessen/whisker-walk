@@ -3,7 +3,7 @@
 // no clan, place or series word (a place's name comes from the word tables), so they are the same in every word set.
 export const LINES = Object.freeze({
   'wwm.title': 'Choose a place',
-  'wwm.hint.touch': 'Tap a place or a path to walk there. Two fingers zoom, look around and tilt.',
+  'wwm.hint.touch': 'Tap a place or a path to walk there. Drag to look around. Two fingers zoom and tilt.',
   'wwm.hint.keys': 'Click a place or path, or use the arrows. + - zoom, [ ] tilt, Space-drag looks around.',
   'wwm.list': 'List',
   'wwm.list.title': 'All places',

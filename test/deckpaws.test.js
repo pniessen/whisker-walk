@@ -8,7 +8,7 @@ import { createPlayer } from '../src/player.js';
 import { stubCanvasDocument } from './helpers/canvas.js';
 
 // Every place whose waters carry a deck. A new one must be added here (the guard at the foot reads the source).
-const PLACES = ['river', 'woods', 'moor', 'pines', 'gorge', 'farm', 'lakefen', 'seaside', 'docks'];
+const PLACES = ['river', 'woods', 'moor', 'pines', 'gorge', 'farm', 'lakefen', 'seaside', 'docks', 'canallock'];
 // Still sunk, and being mended on their own branch (fix-seaside-dock-legs). Take each out as its fix lands.
 const ELSEWHERE = new Set(['seaside', 'docks']);
 const SUNK = 0.04; // metres a paw may be under the drawn top (the log's crown, a stone's chamfer)
@@ -18,6 +18,7 @@ const areas = {};
 beforeAll(async () => {
   stubCanvasDocument({ pointerLock: true });
   for (const id of PLACES) {
+    if (id === 'canallock') await (await import('../src/world/canallockstages.js')).loadCanallockStages(); // its drawn pieces are a lazy stage
     const scene = new THREE.Scene();
     const area = (await import(`../src/world/${id}.js`)).build(scene, {});
     scene.updateMatrixWorld(true);
@@ -105,6 +106,6 @@ describe('a cat on a deck stands on its drawn top', () => {
     const { readdirSync, readFileSync } = await import('node:fs');
     const dir = new URL('../src/world/', import.meta.url);
     const withDecks = readdirSync(dir).filter((f) => f.endsWith('.js') && /decks: (Object\.freeze\()?\[\s*[A-Z{\n]/.test(readFileSync(new URL(f, dir), 'utf8')));
-    expect(withDecks.map((f) => f.slice(0, -3).replace(/plan$/, '')).filter((f) => !PLACES.includes(f))).toEqual([]);
+    expect(withDecks.map((f) => f.slice(0, -3).replace(/(plan|ground)$/, '')).filter((f) => !PLACES.includes(f))).toEqual([]);
   });
 });

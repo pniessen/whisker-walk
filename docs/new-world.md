@@ -15,13 +15,20 @@ The manifest is only a checklist the test can read:
 `node scripts/newworld.mjs --id <id> --name "<Name>" [--desc "..."] [--root DIR] [--dry]` does the steps below that are the same for every new world, for a world reached only
 with `?<id>=1` (no catalog row, map place, gate or save change; no walks key unless the id is reserved, below): the loader and entry-module lines (`src/world/areas.js`), the switch (`src/devworlds.js`,
 which `walk.js` reads, so `walk.js` is never edited again), a `STAGED_AREAS` row (`scripts/buildjson.mjs`), the manifest row, the `features/editions.json` line, the
-`KNOWN_GAPS` entry in `test/worldmanifest.test.js`, a solo-place row in `src/coop/table.js`, a Winter Lights string in `src/world/holidayspots.js`, and the files `src/world/<id>.js` (a bare walkable place), `<id>plan.js`, `<id>stages.js`, `<id>stageb.js` and
-`test/<id>.contract.test.js`. It refuses an id that is already a world or a `?switch` name in `features/editions.json`, and a name with a quote, apostrophe or backslash, and writes nothing if a table has lost its anchor. `test/newworld.test.js` builds a fixture world
+`KNOWN_GAPS` entry in `test/worldmanifest.test.js`, a solo-place row in `src/coop/table.js`, a Winter Lights string in `src/world/holidayspots.js`, and the files `src/world/<id>.js` (a bare walkable place), `<id>plan.js`, `<id>stages.js`, `<id>stageb.js` `test/<id>.contract.test.js` and `test/budgetworlds/<id>.js` (the world's builder for `test/budget.test.js`). It refuses an id that is already a world or a `?switch` name in `features/editions.json`, and a name with a quote, apostrophe or backslash, and writes nothing if a table has lost its anchor. `test/newworld.test.js` builds a fixture world
 with it and compares the golden file `test/fixtures/newworld-golden.json` (regenerate with `--write-golden`, see the test's header, and read the diff).
+Each line goes into its table **in id order** (`insertById` in `scripts/newworld.mjs`: before the row whose id comes next, not at the end; `--promote` and
+`scripts/recordbudgets.mjs` do the same), so worlds built at the same time edit different spots and their pull requests merge without a conflict. Two ids with
+no existing id between them (`kelp`, `kelpie`) still meet at one spot: pick ids that are apart when several worlds are building.
 `test/newworld.smoke.test.js` keeps the generator from rotting: it runs it against the current files (a failure names the file and the anchor that moved), then writes
 the world into a temporary copy of the repo and runs the noImplicitAny check, the manifest contract and the other tests that look at every area on it. Those tests read
 `features/worlds.json` (and a new world's `<ID>_BOUNDS`), so the generator edits no hand list in them; when you give a dev-switch world no life, add it to the short
 exception list in `test/gorgelife.test.js`.
+
+**Per-world files, not shared lines.** Anything a world must register in a test goes in a file of its own, so two world pull requests never edit the same line:
+`test/budgetworlds/<id>.js` (the builder `test/budget.test.js` measures; its row is in `test/fixtures/area-budgets.json`), and, when a mesh of the world is soft on
+purpose (the cat walks through it), `test/fixtures/solidsoft/<id>.json` (`{ "names": ["<id>:<part>"], "reason": "..." }`, exact mesh names, read by `test/solidprops.test.js`).
+Never add an alternative to a shared regex or list. `.gitignore` already keeps every `verify-*-layout.html`.
 
 The bare world has two places of interest (never leave `pois` empty: a walk hides a gnome at one and would crash) and a `goalTypes` list of the errands that can be
 finished there; widen it as the place gains finds, scenics or a yarn spot. Then fill the plan and the stage, and work through "What this test does not check". Putting the world on the map, a walks key, a story record or a catalog row is
@@ -39,6 +46,20 @@ not part of this command (see `--promote` below). The generator was made from th
 
 Tests: `test/newworld.test.js` promotes a throwaway world in memory and compares `test/fixtures/newworld-promote-golden.json` (regenerate with `--promote testmeadow --write-golden`).
 
+## The map step for a flagged world (Dune Oasis is the first)
+
+A world's first slice sits behind `?<id>=1`; its map step puts it on both maps and gives it a way in, still only while that switch is in the address, so
+nothing changes without it. The recipe `test/dunesmap.test.js` pins:
+
+- Every new line is spread in **at load** only while the switch is on (`...(dunesOn() ? { ... } : {})`), as the family build's house is: the `LAYOUT` spot, the
+  `STREET_PLACES` row, the land colour, the road in `GATEWAYS`, the catalog row (with its `flag`), the region member, the icon, and the two signposts in `GATEWAY_ENDS`.
+  With the switch off every table, the map, the unlock order and every fixture are byte-for-byte as before. The manifest row keeps `map: null` and a `MAPSTEP` gap
+  in `test/worldmanifest.test.js` says why (the tests read the switch-off tables).
+- The 3-D map needs only its landmark (`src/worldwalk/landmarks2.js`); the stop, the road and the gate come from the 2-D model.
+- Pictures: `public/places/<id>.jpg` and `thumb/<id>.webp`, with its hash in `thumb/sources.json` (`scripts/bake-places.mjs`; the build box has no `cwebp`, so
+  a headless-Chrome `Page.captureScreenshot` with `format: 'webp'` made the webp).
+- A page: `tools/verify/dunes-map.html?dunes=1` (pictures of the walkable map).
+
 ## A World Tour stop
 
 A World Tour stop registers with the tour balloon instead of a road: add its row to `STOPS` in `src/tour/stops.js` (area id, its flag, where the balloon sets down and where the cat steps out) and its name in `src/tour/words.js`. The balloon offers it once the world has a loader and the flag is on (all behind `?tour=1`).
@@ -46,7 +67,7 @@ A World Tour stop registers with the tour balloon instead of a road: add its row
 ## Steps
 
 1. Add the world's row to `features/worlds.json`, saying what the world **should** have. Keep rows sorted by `id`, keys in the
-   order below, and a blank line between rows.
+   order below, one row per line, and a blank line between rows (`manifestText` in `scripts/manifest-from-today.mjs` writes that layout).
 2. Run `npx vitest run test/worldmanifest.test.js` and add each line it asks for.
 3. Work through "What this test does not check" below.
 4. Run the gates in `CLAUDE.md`.
@@ -120,7 +141,7 @@ Other tests catch some of these; the list is a reminder, not a promise that it i
 - How a child gets there: roads (`GATEWAYS` in `src/worldmap.js`), signposts (`src/gateways.js`) or a teleport pair (`src/teleport.js`).
 - A switch: `src/<id>flag.js` and `areaShown` in `src/edition.js`.
 - The story card for a place with jobs or a mission (`src/ui/storycard.js`, `storycardwords.js`; `src/game/walkcards.js`).
-- A story that jobs wait for: `STORY_DONE_STEP` in `src/jobs/jobflag.js`. The jobs recipe key: `JOBS_KEY`, same file.
+- A story that jobs wait for: `STORY_DONE_STEP` in `src/jobs/jobflag.js`. The jobs recipe key: `JOBS_KEY`, same file, worked out from the pins in `src/jobs/pins/`.
 - Journal pages, finds and things to wear (`src/progcatalogue.js`).
 - Per-stage ceilings and any extra lazy chunk (`scripts/buildjson.mjs`).
 
@@ -138,7 +159,7 @@ ceilings from `scripts/buildjson.mjs`; never raise one). A new world must add no
   there gets its rows and words (`loadPlace` fetches the file beside the recipes), and how the map card's flags and the next-job pointer see every place's jobs (`loadAllRows`).
   `allrows.js` is its own lazy chunk, so its new line grows no ceilinged chunk. Do **not** import the jobs file from the recipes file `places/<id>.js`: that would count its bytes
   against the place's own ceiling (`JOBS_PLACE_GZIP_CEILING_KB`), which Rooftops and the Seaside are already near. Tests get every place's rows and words through `test/setup/jobrows.js`.
-- **Bump `JOBS_KEY`** (`src/jobs/jobflag.js`) and the pinned hash in `test/jobskey.test.js` when a recipe changes, as before.
+- **Re-pin the place's jobs** when a recipe changes or a place gets jobs: `JOBPINS_WRITE=1 npx vitest run test/jobskey.test.js` writes `src/jobs/pins/<place>.json`; `JOBS_KEY` follows from the pins by itself (no shared line to edit, so job pull requests in different places do not conflict).
 - **The co-op table (`src/coop/table.js`) stays one line per world.** Each `COOP_READY` line costs about 10 bytes gzipped; the co-op chunk has 0.7 kB of room for
   the 14 worlds still to come, so the table was not split. If `npm run headroom` ever shows it TIGHT (under 3 kB spare is `TIGHT`), tell the owner before adding a world.
 - Check the three rows of `npm run headroom` in the world's pull request text.

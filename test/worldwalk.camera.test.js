@@ -163,9 +163,9 @@ describe('the camera rig', () => {
 
 describe('what a hand means', () => {
   const pt = (id, x, y, o = {}) => ({ id, x, y, type: 'touch', ...o });
-  it('one finger walks like a stick, and a short still touch is a tap', () => {
+  it('with oneFingerPans off, one finger walks like a stick, and a short still touch is a tap', () => {
     let t = 0;
-    const g = createGestures({ now: () => t });
+    const g = createGestures({ now: () => t, oneFingerPans: false });
     expect(g.down(pt(1, 100, 100))).toEqual([{ stop: true }]);
     expect(g.move(pt(1, 104, 100))).toEqual([{ walk: null }]); // still inside the tap
     const [w] = g.move(pt(1, 100 + TAP_PX + 30, 100));
@@ -176,6 +176,38 @@ describe('what a hand means', () => {
     expect(g.up(pt(2, 52, 61))).toEqual([{ walk: null }, { tap: { x: 52, y: 61 } }]);
     g.down(pt(3, 50, 60)); t += 2000;
     expect(g.up(pt(3, 50, 60)).some((i) => i.tap)).toBe(false); // too long a press
+  });
+  it('one finger drags to look around by default: the ground follows it, nobody is walked, and a drag is no tap', () => {
+    let t = 0;
+    const g = createGestures({ now: () => t });
+    expect(g.down(pt(1, 100, 100))).toEqual([{ stop: true }]);
+    expect(g.move(pt(1, 104, 100))).toEqual([]); // still inside the tap: nothing yet
+    expect(g.move(pt(1, 130, 100))).toEqual([{ pan: { dx: 30, dy: 0 } }]); // from where it landed, so no step is lost
+    expect(g.mode).toBe('pan');
+    const rest = [...g.move(pt(1, 140, 110)), ...g.move(pt(1, 90, 120))];
+    expect(rest.every((i) => !i.walk && !i.tap)).toBe(true);
+    const sum = [{ pan: { dx: 30, dy: 0 } }, ...rest].reduce((s, i) => ({ dx: s.dx + i.pan.dx, dy: s.dy + i.pan.dy }), { dx: 0, dy: 0 });
+    expect(sum).toEqual({ dx: -10, dy: 20 }); // the finger ends 10 left and 20 down of where it landed: the pans add up to that
+    t += 100;
+    expect(g.up(pt(1, 90, 120))).toEqual([{ walk: null }]); // a drag is no tap
+    expect(g.mode).toBe('none');
+  });
+  it('a finger that wandered out and came back to its start is still no tap, and a still touch is one by default', () => {
+    let t = 0;
+    const g = createGestures({ now: () => t });
+    g.down(pt(1, 100, 100)); g.move(pt(1, 130, 100)); g.move(pt(1, 100, 100));
+    expect(g.up(pt(1, 100, 100)).some((i) => i.tap)).toBe(false);
+    g.down(pt(2, 50, 60)); t += 100;
+    expect(g.up(pt(2, 52, 61))).toEqual([{ walk: null }, { tap: { x: 52, y: 61 } }]);
+  });
+  it('a second finger landing on a one-finger pan takes the camera (no walk), and the mouse still walks', () => {
+    const g = createGestures();
+    g.down(pt(1, 100, 100)); g.move(pt(1, 140, 100));
+    expect(g.down(pt(2, 300, 100))).toEqual([{ walk: null }]);
+    expect(g.mode).toBe('two');
+    const m = createGestures();
+    m.down({ id: 1, x: 0, y: 0, type: 'mouse', button: 0 });
+    expect(m.move({ id: 1, x: 80, y: 0 })[0].walk).toBeTruthy(); // a mouse's left drag walks her, as before
   });
   it('a second finger mid-drag lets go of the stick at once, and the camera takes over', () => {
     const g = createGestures();

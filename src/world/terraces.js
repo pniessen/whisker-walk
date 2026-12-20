@@ -1,7 +1,7 @@
 // =============================================================================
 // ANDEAN TERRACES (slice 1: the layout). Five stone terraces climbing a mountainside, 1.2 m apart, joined by four flights of stairs and (on the third) a plank bridge over a narrow gap; a pool on the
-// lowest, a store, a standing stone and a pen on the way up; cool thin light, a glacier-blue sky and two layers of mist drifting across the steps. Walkable and quiet: no llamas, no jobs, no story, no postcard
-// yet. Behind ?terraces=1 only: no catalog row, no map place, no gate, no walk count, no save key. Every edge is a rim of 1.2 m or more with a low wall inside it: nothing falls, nothing leaps.
+// lowest, a store, a standing stone and a pen on the way up; cool thin light, a glacier-blue sky and two layers of mist drifting across the steps. Walkable; the life (terraceslife.js: the llama family, the vizcacha, the condors, the sun-stone's shadow, its own lazy
+// stage) and the jobs (src/jobs/places/terraces*.js) are slice 2. The story is Quilla and the hiding cloud (src/placestory/terraces/). Behind the terraces flag (?terraces=0 turns it off): a catalog row, a map place and Juniper's World Tour stop (src/tour/stops.js), all in src/progcatalogue.js. Every edge is a rim of 1.2 m or more with a low wall inside it: nothing falls, nothing leaps.
 // Draws no random number and reads no clock; builds in withLocalUuids. The plan's numbers are terracesplan.js; the drawn pieces and the mist come from the lazy stage (terracesstages.js).
 // Design: docs/superpowers/specs/2026-12-09-andean-terraces-design.md.
 // =============================================================================
@@ -20,6 +20,18 @@ const ALTITUDE_LIGHT = Object.freeze({
   fogNear: P.LOOK.fogNear, fogFar: P.LOOK.fogFar, collarIntensity: 0.3,
   lawnTint: Object.freeze({ desat: 0, dark: 1, cool: Object.freeze([1, 1, 1]) }),
 });
+
+/** @typedef {{ name?: string, shadows?: boolean, rung?: number } | null | undefined} LifeTier */
+/** @typedef {{ update?: (dt: number, t: number, cat?: unknown, camera?: unknown) => void, dispose?: () => void }} LifePart */
+/** The mist and the life as one area life: both move every frame and both go when the walk ends; the life's own hooks (the family, the sun, the photo subjects) show through. */
+function joinLife(/** @type {LifePart | undefined} */ mist, /** @type {LifePart | undefined} */ life) {
+  if (!mist && !life) return { update() {}, dispose() {} };
+  return {
+    ...(life ?? {}),
+    update: (/** @type {number} */ dt, /** @type {number} */ t, /** @type {unknown} */ cat, /** @type {unknown} */ camera) => { mist?.update?.(dt, t, cat, camera); life?.update?.(dt, t, cat, camera); },
+    dispose() { mist?.dispose?.(); life?.dispose?.(); },
+  };
+}
 
 export function build(/** @type {import('three').Scene} */ scene) {
   return withLocalUuids('terraces-build', () => {
@@ -53,8 +65,11 @@ export function build(/** @type {import('three').Scene} */ scene) {
       duskLight: { ...ALTITUDE_LIGHT },
       evening: true, // the walk's one switch for "no weather" and a set light: a bright, thin mountain day at any hour, never rain
       strayCap: 0,
-      // the mist (stage b); a walk with no stage loaded (a test of the landing) is quiet
-      life: (/** @type {Record<string, unknown>} */ ctx) => ST.b?.life?.({ scene, reducedMotion: !!ctx?.reducedMotion, tier: /** @type {{ name?: string, shadows?: boolean, rung?: number } | null | undefined} */ (ctx?.tier) }) ?? { update() {}, dispose() {} },
+      // the mist (stage b) and the life (the llama family, the vizcacha, the condors, the sun-stone: stage life); a walk with no stage loaded (a test of the landing) is quiet
+      life: (/** @type {Record<string, unknown>} */ ctx) => joinLife(
+        ST.b?.life?.({ scene, reducedMotion: !!ctx?.reducedMotion, tier: /** @type {LifeTier} */ (ctx?.tier) }),
+        ST.life?.create?.({ scene, reducedMotion: !!ctx?.reducedMotion, tier: /** @type {LifeTier} */ (ctx?.tier) }),
+      ),
     };
   });
 }

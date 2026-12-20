@@ -1,9 +1,9 @@
 // =============================================================================
 // LAKE AND FEN AT DUSK (slice 1: the place). A still lake with grassy capes and Reed Island, a camp on its south shore, a jetty with a moored canoe, and on the far shore the fen:
 // shallow pools, reeds, lily pads and a boardwalk out to a dark paper lantern, under a violet dusk. This landing holds the sky, the ground, the water, the paths, the jetty and
-// the ring of trees; the camp, the fen's things and the canoe are the lazy stage (lakefenstageb.js). Behind ?lakefen=1 only: no catalog row, no map place, no gate, no walk
-// count, no save key. Always dusk (the walk's "evening" switch: no weather). Draws no random number and reads no clock; builds in withLocalUuids. Slice 2 adds the life (stage b: lakefenlife.js,
-// lakefenlifeplan.js): fireflies, Glim, the frogs and Marn at the fire. The story, the paddling and the jobs are later slices (docs/research/2026-12-08-great-outdoors-stories-jobs.md sections 4 and 5).
+// the ring of trees; the camp, the fen's things and the canoe are the lazy stage (lakefenstageb.js). On for everyone; ?lakefen=0 turns it off (src/lakefenflag.js). Always dusk
+// (the walk's "evening" switch: no weather). Draws no random number and reads no clock; builds in withLocalUuids. Slice 2 adds the life (stage b: lakefenlife.js,
+// lakefenlifeplan.js): fireflies, Glim, the frogs and Marn at the fire. Slice 3 is the story (src/placestory/lakefen/, stages 1-2); paddling and the jobs are later (docs/research/2026-12-08-great-outdoors-stories-jobs.md sections 4 and 5).
 // =============================================================================
 
 import * as b from './builder.js';

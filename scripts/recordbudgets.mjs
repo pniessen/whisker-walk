@@ -15,7 +15,14 @@ if (!name || [m, c, t].some((v) => !Number.isFinite(Number(v)))) {
 const file = new URL('../test/fixtures/area-budgets.json', import.meta.url);
 const data = JSON.parse(readFileSync(file, 'utf8'));
 let row = data.areas.find((r) => r.name === name);
-if (!row) data.areas.push((row = { name, meshes: 0, casters: 0, triangles: 0, note: '' }));
+if (!row) {
+  // a new area goes next to its neighbour by name (not at the end), so two new worlds' rows land apart and their pull requests merge cleanly
+  row = { name, meshes: 0, casters: 0, triangles: 0, note: '' };
+  const next = data.areas.filter((r) => r.name > name).sort((a, b) => (a.name < b.name ? -1 : 1))[0];
+  const prev = data.areas.filter((r) => r.name < name).sort((a, b) => (a.name < b.name ? -1 : 1)).pop();
+  const at = next ? data.areas.indexOf(next) : prev ? data.areas.indexOf(prev) + 1 : data.areas.length;
+  data.areas.splice(at, 0, row);
+}
 const was = `${row.meshes} / ${row.casters} / ${row.triangles}`;
 Object.assign(row, { meshes: Number(m), casters: Number(c), triangles: Number(t) });
 if (note.length) row.note = `${row.note} ${note.join(' ')}`.trim();

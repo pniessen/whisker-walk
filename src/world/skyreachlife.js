@@ -14,6 +14,7 @@ import { bus } from '../events.js';
 import * as P from './skyreachplan.js';
 import { createWisp, createFlowers, createBell, createRainbow, createWind, FLOWER_COLOURS, BOW } from './skyreachparts.js';
 import { createSkySound } from './skyreachsound.js';
+import { targetFor, wispSpot, createNudge, HELP } from './skyreachnudge.js';
 import './skyreachwords.js';
 
 export const REACH = Object.freeze({ flower: 2.2, bell: 2.5, wisp: 2.4, cushion: 2.0 }); // metres: generous
@@ -29,7 +30,7 @@ const say = (/** @type {string} */ label) => bus.emit('discovery', { type: 'gree
 /** @typedef {{ cat?: { position: import('three').Vector3, rotation: { y: number } }, idleTime?: number, pounceTime?: number, hopLift?: number, traversal?: unknown, perched?: unknown, fight?: unknown, fx?: { burst: (pos: unknown, color: number, count: number, opts?: object) => void } }} SessionLike */
 /** @typedef {{ halt?: () => void, pitchMax: number }} PlayerLike */
 /** @typedef {{ scene: import('three').Scene, player?: PlayerLike | null, reducedMotion?: boolean, tier?: { shadows?: boolean, name?: string } | null, audio?: Parameters<typeof createSkySound>[0], ground?: { y?: (x: number, z: number) => number } | null }} LifeCtx */
-/** @typedef {{ got: boolean[], flights: { i: number, t: number }[], rung: boolean, riseT: number, rainT: number }} Story */
+/** @typedef {{ got: boolean[], flights: { i: number, t: number }[], rung: boolean, riseT: number, rainT: number, met: boolean }} Story */
 
 /** What she can use from where she stands (the nearest in reach), or null. @param {{ x: number, z: number }} at @param {Story} story */
 export function offerAt(at, story) {
@@ -51,14 +52,14 @@ function greetWisp(story) {
   else say(phrase('skyreach.wisp.ready'));
 }
 
-/** Wisp's place and shape this frame: timid at home, up and raining after the bell, then floating. @param {ReturnType<typeof createWisp>} wisp @param {Story} story @param {number} t @param {boolean} still */
-function poseWisp(wisp, story, t, still) {
+/** Wisp's place and shape this frame: timid at home, up and raining after the bell, then floating. @param {ReturnType<typeof createWisp>} wisp @param {Story} story @param {number} t @param {boolean} still @param {{ x: number, z: number }} home where she waits (skyreachnudge.js leans her toward the next thing to do) */
+function poseWisp(wisp, story, t, still, home) {
   const have = story.got.filter(Boolean).length;
   const g = wisp.group;
   const rest = story.rung ? WISP.restRungY : WISP.y;
-  let x = P.WISP_SPOT.x;
+  let x = home.x;
   let y = rest + (still ? 0 : Math.sin(t * (have === 3 ? 3 : 1.4)) * (have === 3 ? 0.18 : 0.06));
-  let z = P.WISP_SPOT.z;
+  let z = home.z;
   if (story.riseT >= 0) {
     const down = story.riseT - WISP.upSec - WISP.rainSec;
     const u = down > 0 ? 1 - ease(down / WISP.downSec) : ease(story.riseT / WISP.upSec);
@@ -103,7 +104,11 @@ export function createSkyreachLife(ctx, createGlide) {
   const puffs = /** @type {import('three').Mesh | undefined} */ (scene.getObjectByName('skyreach:sea-puffs'));
   if (lite && puffs) puffs.geometry.setDrawRange(0, Math.floor((puffs.geometry.index?.count ?? 0) / 2)); // half the cloud sea's puffs
 
-  /** @type {Story} */ const story = { got: [false, false, false], flights: [], rung: false, riseT: -1, rainT: -1 };
+  /** @type {Story} */ const story = { got: [false, false, false], flights: [], rung: false, riseT: -1, rainT: -1, met: false };
+  const nudge = createNudge();
+  let wriggleT = -1;
+  let wriggled = false;
+  /** @type {{ x: number, z: number }} */ let home = { x: P.WISP_SPOT.x, z: P.WISP_SPOT.z }; // where Wisp waits: drifts toward the next thing to do once she has met the cat
   /** @type {ReturnType<typeof offerAt> | { kind: 'glide', i: number }} */ let offer = null;
   /** @type {NonNullable<ReturnType<typeof offerAt>>[]} */ const presses = [];
   let catAt = /** @type {{ x: number, z: number } | null} */ (null);
@@ -136,6 +141,8 @@ export function createSkyreachLife(ctx, createGlide) {
   function act(what, session) {
     const cat = session.cat;
     if (!cat) return;
+    nudge.reset();
+    if (what.kind === 'wisp') story.met = true;
     if (what.kind === 'flower' && !story.got[what.i]) {
       story.got[what.i] = true;
       if (!still) story.flights.push({ i: what.i, t: 0 });
@@ -182,7 +189,18 @@ export function createSkyreachLife(ctx, createGlide) {
       bow.visible = true;
       bow.material.opacity = still ? 0.85 : 0.85 * ease((story.rainT - WISP.upSec * 0.7) / 2);
     }
-    poseWisp(wisp, story, clock, still);
+    if (catAt) { // the nudges (skyreachnudge.js): want (a wriggle), path (she leans toward the next thing), help (sparkles, then one line)
+      const target = story.riseT >= 0 ? null : targetFor(story, catAt);
+      const sp = wispSpot(target, story.met);
+      const k = Math.min(1, dt * 1.5);
+      home = { x: home.x + (sp.x - home.x) * k, z: home.z + (sp.z - home.z) * k };
+      if (!wriggled && near(catAt, P.WISP_SPOT) <= HELP.wriggleAt) { wriggled = true; wriggleT = 0; sound.play('hello'); }
+      const help = nudge.step(dt, target, catAt);
+      if (target && help.sparkle) { if (still) sound.play('hello'); else session?.fx?.burst({ x: target.x, y: 1.2, z: target.z }, 0xfff2a8, 8, { ttl: 1.6, gravity: -0.4 }); }
+      if (help.words) say(help.words === 'flower' ? phrase('skyreach.help.flower') : help.words === 'pad' ? phrase('skyreach.help.pad') : phrase('skyreach.help.bell'));
+    }
+    poseWisp(wisp, story, clock, still, home);
+    if (wriggleT >= 0) { wriggleT += dt; if (!still) wisp.group.position.y += Math.sin(Math.min(1, wriggleT / 0.6) * Math.PI) * 0.5; if (wriggleT > 0.6) wriggleT = -1; }
     if (catAt && !(story.riseT >= 0)) wisp.group.rotation.y = Math.atan2(catAt.x - wisp.group.position.x, catAt.z - wisp.group.position.z); // she watches the cat
     poseFlowers(blooms, story, clock, dt, wisp.group.position, still);
     if (swingT >= 0) swingT += dt;

@@ -94,7 +94,7 @@ const FEATHERS_JOB = Object.freeze({
   stats: ['senses', 'heart'],
   cast: [girl()], // the girl at the fountain, from the glimpse to the ending
   glimpse: [
-    { x: 9, y: 3.4, z: 33, lookX: GIRL.x, lookY: 1, lookZ: GIRL.z },
+    { x: 5, y: 2.6, z: 10, lookX: GIRL.x, lookY: 1.2, lookZ: GIRL.z },
     { x: -2, y: 2.2, z: 12.5, lookX: FEATHER_A.x, lookY: 0.3, lookZ: FEATHER_A.z },
   ],
   steps: [
@@ -112,7 +112,7 @@ const FEATHERS_JOB = Object.freeze({
       beacon: { sight: 'a great feather turning in the air over each of two spots, one on the lawn and one by the pond, little feathers drifting to them from the girl\'s crown', at: at2(FEATHERS[1]), plume: { from: at2(GIRL) } },
       notice: { x: FEATHER_A.x, y: 0.4, z: FEATHER_A.z }, state: 'she has found the two feathers', stamp: '🔍',
       kidSays: 'Find a feather on the lawn and one by the pond.',
-      fx: ['park-feathers', 'park-plume', 'spot', 'clearzone'],
+      fx: ['park-feathers', 'park-carrying', 'park-plume', 'spot', 'clearzone'],
     },
     { // 3. the third feather flutters in the fountain's spray on the rim; the rim is the way up (a small hop)
       kind: 'reach', where: { ...RIM_WHERE }, retry: at2(RIM_RETRY),
@@ -120,7 +120,7 @@ const FEATHERS_JOB = Object.freeze({
       beacon: { sight: 'a great feather turning in the air over the fountain rim, little feathers drifting to it from where she stands, and twinkles stepping up onto the rim', at: { x: RIM.x, y: RIM.y + 0.4, z: RIM.z }, spot: [{ x: RIM.x, y: RIM.y, z: RIM.z, h: 5 }], sound: 'chime', stairs: RIM_HOP.map((p) => ({ ...p })) },
       notice: { x: RIM.x, y: RIM.y + 0.4, z: RIM.z }, state: 'she is on the fountain rim, by the feather', stamp: '⛲',
       kidSays: 'A feather is on the fountain. {Act} to hop up.',
-      fx: ['park-rimfeather', 'park-plume', 'stairglow', 'spot', 'clearzone'],
+      fx: ['park-rimfeather', 'park-carrying', 'park-plume', 'stairglow', 'spot', 'clearzone'],
     },
     { // 4. back to the girl, who tucks the feathers in
       kind: 'reach', where: { ...GIRL_FEET }, retry: at2(RIM_RETRY),
@@ -128,7 +128,7 @@ const FEATHERS_JOB = Object.freeze({
       beacon: { sight: 'the girl at the fountain holding up her crown, looking at her', at: at2(GIRL), actor: { who: 'girl', act: 'look' } },
       notice: { x: GIRL.x, y: 1, z: GIRL.z }, state: 'she is back with the girl, who tucks in the feathers', stamp: '👑',
       kidSays: 'Take the feathers to the girl.',
-      fx: ['beckon', 'clearzone'],
+      fx: ['park-carrying', 'beckon', 'clearzone'],
     },
   ],
 });
