@@ -235,9 +235,9 @@ const BURDOCK_CARD = {
 /** @type {import('../types/placestory.js').StoryCardDef} */
 const DIGBY_CARD = {
   title: 'Dottie Finds Her Herd',
-  preview: 'A round mole in goggles has a map of old bones, but he cannot see where they are hiding.',
+  preview: 'A mole in goggles has a map of old bones, but cannot see where they hide.',
   lines: () => [DIGBY_CARD.preview, 'Sniff the pale cliff, and dig where it glints.'],
-  done: ['Digby has his first bone in the museum frame, and a shy long-neck has stepped out of the ferns.'], // (nothing is saved, so this slice never reaches it)
+  done: ['A shy long-neck has stepped out of the ferns.'], // (nothing is saved, so this slice never reaches it)
 };
 // Glim's Light's card (Lake and Fen at Dusk). Walk-scoped (nothing is saved), so it is the same card at every start: the first lines, never a word about what is still to come.
 /** @type {import('../types/placestory.js').StoryCardDef} */
