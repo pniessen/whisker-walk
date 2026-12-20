@@ -1,5 +1,11 @@
 # Whisker Walk — corner map (design)
 
+> **Status (2026-12-18): built, in use.** Checked line by line in `docs/reviews/2026-12-18-minimap-spec.md`. The claims below
+> are the 2026-10-31 design and are left as written. What differs today: the rim badge is an "N" with E/S/W letters, not an
+> arrow; the per-area radius hook exists but every area uses 35 m; the static layer is redrawn from data, not cached offscreen;
+> the camp mark and cue pin pulse (tutorial and opt-in); markers, a keyboard path and a split-screen copy were added. The
+> walk-around map (`src/worldwalk/`) is a separate "choose a place" world map and replaced none of this.
+
 2026-10-31. Owner's idea, shaped with him in chat; mockups at
 https://claude.ai/artifact/4AneAJNHCzqF7tHZr4n7ZH (private to the owner).
 

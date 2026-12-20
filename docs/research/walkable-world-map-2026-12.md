@@ -1,7 +1,7 @@
 # Walkable world map: research (2026-12-06)
 
 **Status 2026-12-18:** Option B was built (`src/worldwalk/`: path graph, tap and key travel, baked thumbnails, LIST with last place, gates as locks).
-Options A and C were not taken. Row-by-row: `docs/reviews/2026-12-18-overworld-research.md`.
+Options A and C were not taken. Row-by-row: `docs/reviews/2026-12-18-walkable-map-research.md` (this page) and `docs/reviews/2026-12-18-overworld-research.md` (the other research page).
 
 Research only. No code changed. Method: web search and page fetches. Claims marked **[read]** come from a page I fetched
 or a search snippet (link given); **[knowledge]** means my own recollection of the games, not checked online today;

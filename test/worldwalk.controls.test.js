@@ -255,6 +255,16 @@ describe('looking around', () => {
     h.down({ id: 1, x: 0, y: 0, type: 'mouse', button: 0, grab: true });
     expect(h.move({ id: 1, x: 80, y: 0 })).toEqual([{ pan: { dx: 80, dy: 0 } }]);
   });
+  it('a one-finger touch drag over the map looks around and does not walk her', async () => {
+    const t = await open();
+    const finger = { pointerId: 7, pointerType: 'touch', button: 0, target: null };
+    t.view.fire('pointerdown', { ...finger, clientX: 300, clientY: 200 });
+    t.view.fire('pointermove', { ...finger, clientX: 200, clientY: 200 });
+    t.view.fire('pointerup', { ...finger, clientX: 200, clientY: 200 });
+    t.run();
+    expect(t.cam.pan.x).toBeGreaterThan(1); // the finger went left: the view looks east, as the mouse's right drag does
+    expect(t.map.walker.moving).toBe(false);
+  });
   it('a trackpad scroll over the map pans it', async () => {
     const t = await open();
     t.view.fire('wheel', { deltaX: 30, deltaY: 0, deltaMode: 0, wheelDeltaY: 0, timeStamp: 1000 });

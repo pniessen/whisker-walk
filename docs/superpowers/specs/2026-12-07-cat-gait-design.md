@@ -4,6 +4,49 @@ The owner's standing goal: more lifelike cats, with more lifelike motion. This p
 separate: branches `cat-jump`, `cat-jump-2`). Round 1 is built (`src/cat/gait.js`); round 2 waits for a decision because it
 changes things round 1 had to leave alone.
 
+## Status (audit, 2026-12-19; the design text below is unchanged)
+
+Checked against `src/cat/gait.js` and `src/cat/animator.js` on `main`. The header above ("round 2 waits for a decision") is out of
+date: round 1 is built, round 3 (the bound) is built, and **items 1, 2, 4 and 5 of round 2 are built** (some by a different route than
+the one written below). Items 3, 6, 7, 8 and 9 still wait.
+
+**Round 1: built** (PR #319, commit `a5f317ca2`). Its constants still match the text: `trotFrom` 1.8 and
+`trotTo` 2.8 (`gait.js:52`), `walkBob` 0.8 cm and `trotBob` 2.8 cm (`:53`), `track` 0.1 / 0.08 rad (`:55`), `settle` 0.18 s (`:56`).
+`gait.js` is now 179 lines, not "~90" (it also holds round 2 items 1-2, the bound, the kitten and the elder cat).
+
+**Round 2, by item number:**
+
+| # | Item | State | Where |
+|---|---|---|---|
+| 1 | Plant the paws | **Built**, PR #434 (kitten version: #1605) | `gait.js:38-47` (the idea), `:81-107` `strideFor` (freq = pi x duty x speed / (leg x sin amp)), `:144-164` `walkTrot` |
+| 2 | Longer stance than swing | **Built**, PR #434 | `duty` 0.65 walking, 0.5 trotting (`gait.js:57`, `:101`); the phase warp is `legPose` (`:113-117`) |
+| 3 | Roll once a stride toward the planted side, spine flex (yaw), shoulders rising and falling | **Waits** | The roll is still `sin(t * freq * 0.5) * 0.03` (`animator.js:922`). The bound's pitch (`gaitPitch`, `gait.js:135`, PR #1747) is a spine rock in the bound only; it is not the walk or trot spine flex. No shoulder-blade morph exists |
+| 4 | Turning: head, then shoulders, then hips | **Built**, PR #336, by drawn parts only | `src/cat/turn.js` (`turnCat`, called at `animator.js:119`; the heading `rotation.y` is never written, so the bump needed no unblock) |
+| 5 | Starting and stopping weight shift | **Built**, PR #596, drawn parts only | `src/cat/startstop.js` (`startStopCat`, `animator.js:119`); the stop settle of round 1 is `settleLegs` (`gait.js:169`) |
+| 6 | Head bob and steadiness | **Waits** | `headlife.js:3` states the head is held still by design; no counter-turn against the roll |
+| 7 | Gallop (5.4-7 m/s) | **Waits** (partly met) | The trot-to-bound blend (round 3, PR #1747) stops at her full pace 3.5 m/s (`boundTo`, `gait.js:52`); no rotary gallop for zoomies or chases |
+| 8 | The roll's own clock | **Waits** | Same line, `animator.js:922`: still on `t x freq x 0.5`, not `gaitClock.ph` |
+| 9 | Tail locked to the stride | **Waits** | The tail's sway is `0.1 + moveSpeed * 0.03` on its own clock (`animator.js:929`); `taillife.js` reads no stride phase. (The stride's clock it needs exists: `userData.gaitClock`, also read by `trotskip.js:89` and `stairclimb.js:97`.) |
+
+No open pull request claims a waiting item. Open "cat motion" PR #1740 is the sunny roll (a lying-down roll, not the walk's roll). The
+trot-skip (#1311) is round 2 of the *other* series (`2026-12-10-cat-motion-round-2-design.md`), not this spec's item 2.
+
+**The measured table below no longer describes the game.** It is the state before round 1. Today, by the code (formulas, not re-measured
+with `tools/verify/cat-gait.html`): the walk's bob is 0.8 cm, not 2.8 cm; the planted paw moves back at the ground speed by construction
+(slip about 0, was 0.33-0.38); the hind legs slide to a trot between 1.8 and 2.8 m/s, so the "same lateral walk at 3.5 m/s" row is gone
+(she trots, then bounds); the legs run on the stride's clock, so they no longer spin at a start or stop; stopping settles over 0.18 s.
+Still true: the roll runs once per two strides at +-0.03 rad (item 8), the head does not bob (item 6), the tail sways on its own clock (item 9).
+The strides' sound is untouched: `avatar.js:493` `stepPhase` is still separate from the stride's clock.
+
+**Decisions the owner must make for what waits:**
+
+- **Items 3 and 8** (the roll toward the planted side, spine yaw, shoulders, and the roll on the stride's clock): they move the body's matrix
+  that `playermove.js` bumps people with. Choose: (a) let the bump read the cat's rest pose, a one-time change HQ must sign off (the original
+  proposal), or (b) do them as drawn parts only, the way turning and starting were done, leaving the bump alone. Without either, they stay waiting.
+- **Item 6** (head bob): it moves the head that the mouth's carry and people's gaze read; same choice as above, or leave the head still.
+- **Item 7** (gallop): whether zoomies and chases, above her 3.5 m/s walking pace, should look different from the bound at all; it needs item 3's spine flex to read.
+- **Item 9** (tail): whether the tail should lock to the stride (the clock exists) or keep its own sway; a small, low-risk look change.
+
 ## How she walks today (measured)
 
 The strips come from `tools/verify/cat-gait.html` (one stride in 12 frames, side, 3/4 and rear views, a scrolling ground, paws in
@@ -58,6 +101,15 @@ In priority order (biggest win first):
 Where: cats with folds (every cat, not Hagrid), in a walking `follow` and the walking shake. The stalk, the wade, the swim, the
 fights and Hagrid keep today's gait. `animator.js` keeps its line count (the code is in `src/cat/gait.js`, ~90 lines, in the
 start-up bundle because every cat walks from the first frame).
+
+## Round 3 (built, 2026-12-18): look only: the bound
+
+Above `trotTo` (2.8 m/s) up to her full pace (3.5 m/s), the trot gives way to a bound by smooth share
+(like `trotShare`): all four paws reach out and push together (the leg pairs stay in phase from the trot),
+the spine flexes and extends with the stride (pitch rocking), the body bobs higher as the energy increases,
+and the tail streams out behind. The head stays level, and nothing a bump, a carried thing or a person reads moves
+(the body's x, z, turn and roll, the head's place are unchanged). Stalk, wade, swim, fights and Hagrid keep today's.
+Reduced motion drops the pitch and body bob.
 
 ## Round 2 (needs a decision: each changes something round 1 froze)
 

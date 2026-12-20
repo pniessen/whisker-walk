@@ -5,6 +5,7 @@
 // =============================================================================
 import { registerStepFx, registerActor, atGround, REPEAT } from '../kindslive.js';
 import { keepClear, buildPool } from '../fx.js';
+import { twinkle } from '../../cuemarks.js';
 import { registerEnding } from '../shared.js';
 import { cuddle } from '../cuddle.js';
 import { stayWith } from '../stay.js';
@@ -168,6 +169,16 @@ function homeEnding(/** @type {EndingCtx} */ ctx) {
 
 // ---- the glitter job ------------------------------------------------------------------------------------------------------------------------------
 const crystalsOf = (/** @type {JobKit} */ k) => CRYSTALS.map((_, i) => k.cast?.actors?.get(`c${i}`) ?? null);
+// Step 1: crystals wake when she arrives at the cave mouth: they glow softly and chime once
+/** @typedef {{ k: import('../../types/jobs.js').JobKit; done: boolean; }} CrystalsAwakeState */
+/** @type {import('../../types/jobs.js').StepFx<CrystalsAwakeState>} */
+const crystalsAwake = {
+  enter(/** @type {JobKit} */ k) {
+    crystalsOf(k).forEach((c) => c?.light(true));
+    k.cues.play('chime', CRYSTALS[0], { loop: false, volume: 0.6 });
+    return { k, done: true };
+  },
+};
 // While the repeat step runs, the crystal the pattern is showing (or the one just touched in the right order) is lit; a wrong touch darkens them all, then the order plays again.
 export const litNow = (/** @type {import('../../types/jobs.js').StepHandle['r']} */ r, /** @type {readonly number[]} */ order) => {
   if (!r) return -1;
@@ -192,6 +203,20 @@ const chimes = {
 const allLit = {
   enter(/** @type {JobKit} */ k) { crystalsOf(k).forEach((c) => c?.light(true)); return k; },
   exit(/** @type {JobKit} */ k) { crystalsOf(k).forEach((c) => c?.light(false)); },
+};
+// Step 3: goal mark on the gold-flecked stone
+/** @typedef {{ k: import('../../types/jobs.js').JobKit; mark: ReturnType<typeof twinkle> | null; }} GoldMarkState */
+/** @type {import('../../types/jobs.js').StepFx<GoldMarkState>} */
+const goldMark = {
+  enter(/** @type {JobKit} */ k) {
+    let mark = /** @type {ReturnType<typeof twinkle> | null} */ (null);
+    if (k.cue) {
+      mark = twinkle(GOLD_STONE, { size: 0.4, job: true, tag: { cls: 2 } });
+      k.scene.add(mark.obj);
+    }
+    return { k, mark };
+  },
+  exit(f) { f.mark?.dispose(); },
 };
 // The finish: the whole cave glows warm gold and the chimes play a short tune.
 function glowEnding(/** @type {EndingCtx} */ ctx) {
@@ -273,6 +298,8 @@ export function registerGorgeActs() {
   registerActor('gorge-toy', (/** @type {JobActorCtx} */ actorCtx, /** @type {PlaceOpts} */ opts) => makeToy(actorCtx, opts));
   registerStepFx('gorge-chimes', chimes);
   registerStepFx('gorge-all-lit', allLit);
+  registerStepFx('gorge-crystals-awake', crystalsAwake);
+  registerStepFx('gorge-gold-mark', goldMark);
   registerStepFx('gorge-toy-tag', toyTag);
   registerStepFx('gorge-away-toy', toyInHand);
   registerEnding('gorge-glow', glowEnding);

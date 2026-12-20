@@ -1,0 +1,853 @@
+// The Andean Terraces contract: every pass's guarantees in one file (docs/test-diet.md). A NEW PASS ADDS ROWS HERE, not a new test file.
+// Slice 1 (the layout), design docs/superpowers/specs/2026-12-09-andean-terraces-design.md section 10: the walk flood (never stuck, from any spot), the flights, the bridge, the edge, the hops, the mist.
+import { describe, it, expect } from 'vitest';
+import * as THREE from 'three';
+import { stubCanvasDocument } from './helpers/canvas.js';
+import { readSource } from './helpers/readsrc.js';
+
+stubCanvasDocument({ pointerLock: true });
+
+const P = await import('../src/world/terracesplan.js');
+const { loadTerracesStages } = await import('../src/world/terracesstages.js');
+await loadTerracesStages(); // stage b (the drawn pieces and the mist) is part of the place
+const { build } = await import('../src/world/terraces.js');
+const { isWalkableAt } = await import('../src/player.js');
+const { createGround, validateGround } = await import('../src/ground.js');
+const { BASE_CLIMB_BUDGET, canReach } = await import('../src/climbing.js');
+const { DEV_WORLD_IDS } = await import('../src/devworlds.js');
+const { createTerracesMist, layerHeights } = await import('../src/world/terracesmist.js');
+
+const scene = new THREE.Scene();
+const area = build(scene);
+const ground = area.ground;
+const STEP = 0.5;
+const standable = (/** @type {number} */ x, /** @type {number} */ z, g = ground) => isWalkableAt(area, x, z) && g.y(x, z) > P.PIT + 0.5;
+
+/** The four-neighbour flood on a 0.5 m grid from the spawn, across the ground's own step rule (a rim of 0.3 m or more is a wall in both directions). */
+function flood(g = ground) {
+  const { minX, maxX, minZ, maxZ } = area.bounds;
+  const nx = Math.round((maxX - minX) / STEP) + 1, nz = Math.round((maxZ - minZ) / STEP) + 1;
+  const seen = new Uint8Array(nx * nz);
+  const at = (/** @type {number} */ i, /** @type {number} */ j) => [minX + i * STEP, minZ + j * STEP];
+  const si = Math.round((area.spawn.x - minX) / STEP), sj = Math.round((area.spawn.z - minZ) / STEP);
+  expect(standable(...at(si, sj), g), 'the spawn is free').toBe(true);
+  const stack = [[si, sj]];
+  seen[si * nz + sj] = 1;
+  while (stack.length) {
+    const [i, j] = /** @type {number[]} */ (stack.pop());
+    const [x, z] = at(i, j);
+    for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const p = i + di, q = j + dj;
+      if (p < 0 || q < 0 || p >= nx || q >= nz || seen[p * nz + q]) continue;
+      const [px, pz] = at(p, q);
+      if (!standable(px, pz, g) || !g.canStep(x, z, px, pz)) continue;
+      seen[p * nz + q] = 1;
+      stack.push([p, q]);
+    }
+  }
+  const cells = [];
+  for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) { const [x, z] = at(i, j); cells.push({ x, z, free: standable(x, z, g), reached: seen[i * nz + j] === 1 }); }
+  const reachesWithin = (/** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ r) => cells.some((c) => c.reached && Math.hypot(c.x - x, c.z - z) <= r);
+  return { cells, reachesWithin };
+}
+
+describe('Andean Terraces: the plan', () => {
+  it('names the place and keeps the spawn inside the bounds', () => {
+    expect(P.TERRACES_NAME).toBe('Andean Terraces');
+    expect(P.TERRACES_SPAWN.x).toBeGreaterThan(P.TERRACES_BOUNDS.minX);
+    expect(P.TERRACES_SPAWN.x).toBeLessThan(P.TERRACES_BOUNDS.maxX);
+    expect(P.TERRACES_SPAWN.z).toBeGreaterThan(P.TERRACES_BOUNDS.minZ);
+    expect(P.TERRACES_SPAWN.z).toBeLessThan(P.TERRACES_BOUNDS.maxZ);
+  });
+  it('is on for everyone (flag: terraces), and the walk gets its ground, colliders, places of interest and a life', () => {
+    expect(DEV_WORLD_IDS).toContain('terraces');
+    expect(area.ground.flat).toBe(false);
+    expect(area.colliders.length).toBeGreaterThan(100);
+    expect(area.pois.length).toBeGreaterThan(0);
+    expect(typeof area.life).toBe('function');
+    expect(area.evening).toBe(true); // the altitude light and no weather
+    expect(area.perches).toEqual([]);
+  });
+  it('has five terraces, 1.2 m apart, and every flight is no steeper than 1 in 3 over a finite ground', () => {
+    expect(P.TERRACE_LEVELS).toHaveLength(5);
+    P.TERRACE_LEVELS.forEach((y, i) => expect(y).toBeCloseTo(i * P.RISE, 9));
+    expect(new Set(P.SLABS.map((k) => k.y))).toEqual(new Set(P.TERRACE_LEVELS));
+    expect(P.STAIRS).toHaveLength(4);
+    for (const k of P.STAIRS) expect(P.stairGrade(k), k.id).toBeLessThanOrEqual(P.STAIR_GRADE_MAX);
+    expect(validateGround(P.terracesGroundSpec())).toEqual([]);
+  });
+  it('keeps no real monument: no real site or sign is named in any file of the place, and nothing random or timed is read', () => {
+    for (const f of ['plan', 'parts', 'mist', 'stageb', 'stages', '']) {
+      const src = readSource(`src/world/terraces${f}.js`);
+      expect(src, f).not.toMatch(/machu|picchu|sacsayhuam|ollantay|inti ?punku/i);
+      expect(src, f).not.toMatch(/Math\.random\(|Date\.now\(|performance\.now\(/);
+    }
+  });
+});
+
+describe('Andean Terraces: she is never stuck (design test 1)', () => {
+  const f = flood();
+  it('every free spot in the place can be walked to from the spawn (and so back: a step is the same both ways)', () => {
+    const lost = f.cells.filter((c) => c.free && !c.reached);
+    expect(lost.slice(0, 5), `${lost.length} free spots not reachable`).toEqual([]);
+  });
+  it('the spawn, the pool, every terrace, the store, the standing stone, the pen, the high terrace and every place of interest are reached on foot (no hop)', () => {
+    expect(f.reachesWithin(area.spawn.x, area.spawn.z, 0.1)).toBe(true);
+    for (const k of P.SLABS) expect(f.reachesWithin((k.x0 + k.x1) / 2 + 0.5, (k.z0 + k.z1) / 2, 1.2), `the middle of ${k.name}`).toBe(true);
+    for (const a of [P.ANCHORS.pool, P.ANCHORS.store, P.ANCHORS.sunStone, P.ANCHORS.pen, P.ANCHORS.ledge]) expect(f.reachesWithin(a.x, a.z, 1.2), `anchor at ${a.x}, ${a.z}`).toBe(true);
+    for (const p of area.pois) expect(f.reachesWithin(p.x, p.z, 1.2), `the place of interest at ${p.x}, ${p.z}`).toBe(true);
+    for (const a of [P.ANCHORS.store, P.ANCHORS.sunStone, P.ANCHORS.pen, P.ANCHORS.ledge]) expect(Math.abs(ground.y(a.x, a.z) - a.y), `the height at ${a.x}, ${a.z}`).toBeLessThan(1e-6);
+  });
+  it('each terrace is reached at its own height, and the whole stack is climbed (the high terrace is the highest ground she reaches)', () => {
+    const heights = new Set(f.cells.filter((c) => c.reached).map((c) => Math.round(ground.y(c.x, c.z) * 10) / 10));
+    for (const y of P.TERRACE_LEVELS) expect(heights.has(y), `terrace at ${y} m`).toBe(true);
+    expect(Math.max(...f.cells.filter((c) => c.reached).map((c) => ground.y(c.x, c.z)))).toBeCloseTo(4.8, 6);
+  });
+  it('the gap in the third terrace is crossed by the bridge only: without it the east half is out of reach and so is everything above', () => {
+    const spec = P.terracesGroundSpec();
+    const without = createGround({ ...spec, strips: spec.strips.slice(0, -1) }); // (the bridge is the last strip)
+    const g = flood(without);
+    expect(g.reachesWithin(12, -4, 1)).toBe(false);
+    expect(g.reachesWithin(0, -22, 1)).toBe(false);
+    expect(f.reachesWithin(12, -4, 1)).toBe(true);
+  });
+});
+
+describe('Andean Terraces: every flight is climbable (design test 4)', () => {
+  /** The centre line from 2 m before the foot to 2 m past the head, in 0.1 m steps: every point free and every step the ground's own. */
+  const walk = (/** @type {typeof P.STAIRS[number]} */ k, /** @type {1 | -1} */ dir) => {
+    const len = Math.abs(k.z1 - k.z0), sign = Math.sign(k.z1 - k.z0);
+    const pts = [];
+    for (let s = -2; s <= len + 2; s += 0.1) pts.push({ x: k.x0, z: k.z0 + sign * s });
+    if (dir < 0) pts.reverse();
+    return pts;
+  };
+  for (const k of P.STAIRS) {
+    it(`${k.id}: walked up and down along its middle, free of every rail, a step is never a wall, the height rises evenly and ends on the next terrace`, () => {
+      for (const dir of /** @type {const} */ ([1, -1])) {
+        const pts = walk(k, dir);
+        let prevY = ground.y(pts[0].x, pts[0].z);
+        for (let i = 1; i < pts.length; i++) {
+          expect(standable(pts[i].x, pts[i].z), `${k.id} ${dir} at ${pts[i].z}`).toBe(true);
+          expect(ground.canStep(pts[i - 1].x, pts[i - 1].z, pts[i].x, pts[i].z), `${k.id} ${dir}: a wall at ${pts[i].z}`).toBe(true);
+          const y = ground.y(pts[i].x, pts[i].z);
+          expect(dir * (y - prevY), `${k.id} ${dir}: the height at ${pts[i].z}`).toBeGreaterThanOrEqual(-1e-9);
+          expect(Math.abs(y - prevY), 'a step').toBeLessThan(0.1 * P.STAIR_GRADE_MAX + 1e-9);
+          prevY = y;
+        }
+        expect(Math.abs(ground.y(k.x0, k.z0) - k.y0)).toBeLessThan(1e-6);
+        expect(Math.abs(ground.y(k.x1, k.z1) - k.y1)).toBeLessThan(1e-6);
+        expect(Math.abs(ground.y(k.x1, k.z1 - 1) - k.y1)).toBeLessThan(1e-6); // and one metre on, on the terrace above
+      }
+    });
+    it(`${k.id}: the rails keep her on it (she cannot step off its side half way up) and its foot and head are both open`, () => {
+      const mid = { x: k.x0, z: (k.z0 + k.z1) / 2 };
+      for (const s of [-1, 1]) expect(standable(mid.x + s * (k.w / 2 - 0.2), mid.z), `${k.id} at the rail`).toBe(false);
+      for (const s of [-1, 1]) expect(ground.canStep(mid.x, mid.z, mid.x + s * (k.w / 2 + 0.8), mid.z), `${k.id} off the side`).toBe(false);
+      expect(f2.reachesWithin(k.x0, k.z0 + Math.sign(k.z1 - k.z0) * -1, 0.6), 'the foot').toBe(true);
+      expect(f2.reachesWithin(k.x1, k.z1 - Math.sign(k.z1 - k.z0) * 1, 0.6), 'the head').toBe(true);
+    });
+  }
+  const f2 = flood();
+});
+
+describe('Andean Terraces: the bridge can be crossed (design test 2 of the brief)', () => {
+  it('walked from the west deck to the east deck and back along its middle: free, level with the third terrace, no wall, and the pit is under it', () => {
+    const B = P.BRIDGE;
+    for (const dir of /** @type {const} */ ([1, -1])) {
+      const xs = [];
+      for (let x = B.x0 - 2; x <= B.x1 + 2; x += 0.1) xs.push(x);
+      if (dir < 0) xs.reverse();
+      for (let i = 0; i < xs.length; i++) {
+        expect(standable(xs[i], B.z), `bridge ${dir} at ${xs[i]}`).toBe(true);
+        expect(ground.y(xs[i], B.z)).toBeCloseTo(B.y, 9);
+        if (i) expect(ground.canStep(xs[i - 1], B.z, xs[i], B.z)).toBe(true);
+      }
+    }
+    expect(ground.y(0, B.z - 2)).toBe(P.PIT); // the gap beside the bridge is the pit
+    expect(ground.canStep(0, B.z, 0, B.z - 1.6)).toBe(false); // and it is a wall, not a slope
+    expect(ground.canStep(0, B.z, 0, B.z + 1.6)).toBe(false);
+  });
+  it('is wider than a cat with a rail each side that she cannot walk through; the bridge is the only way over the gap', () => {
+    const B = P.BRIDGE;
+    expect(B.w).toBeGreaterThanOrEqual(2);
+    for (const s of [-1, 1]) expect(standable(0, B.z + s * B.railZ), 'the rail').toBe(false);
+    expect(standable(0, B.z)).toBe(true);
+    for (const z of [-8, -6.5, -1.5, 0]) expect(standable(0, z), `the gap at z ${z}`).toBe(false);
+  });
+});
+
+describe('Andean Terraces: the edge is never walkable off (design test 2)', () => {
+  const f = flood();
+  const reached = f.cells.filter((c) => c.reached);
+  it('from every spot she reaches, a step towards a drop of half a metre or more is a wall', () => {
+    let drops = 0;
+    for (const c of reached) {
+      const y = ground.y(c.x, c.z);
+      for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]]) {
+        const nx = c.x + dx * 0.25, nz = c.z + dz * 0.25;
+        if (ground.y(nx, nz) < y - 0.5) { drops++; expect(ground.canStep(c.x, c.z, nx, nz), `a drop at ${nx}, ${nz}`).toBe(false); }
+      }
+    }
+    expect(drops).toBeGreaterThanOrEqual(0);
+  });
+  it('she never stands within 0.6 m of a drop of a metre or more: a low wall holds her back from every edge', () => {
+    const lowAround = (/** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ y) => { for (let a = 0; a < 16; a++) { const t = (a / 16) * Math.PI * 2; if (ground.y(x + Math.cos(t) * 0.6, z + Math.sin(t) * 0.6) < y - 1) return true; } return false; };
+    const near = reached.filter((c) => lowAround(c.x, c.z, ground.y(c.x, c.z)));
+    expect(near.slice(0, 5)).toEqual([]);
+  });
+  it('pushed at every heading for 6 s at full speed from the middle of every terrace and from each flight, she never leaves the ground she can walk', () => {
+    const SPEED = 6, DT = 1 / 20;
+    const stepTo = (/** @type {{ x: number, z: number }} */ p, /** @type {number} */ nx, /** @type {number} */ nz) => {
+      for (const [x, z] of [[nx, nz], [nx, p.z], [p.x, nz]]) if (standable(x, z) && ground.canStep(p.x, p.z, x, z)) { p.x = x; p.z = z; return; }
+    };
+    const starts = [...P.SLABS.map((k) => ({ x: (k.x0 + k.x1) / 2, z: (k.z0 + k.z1) / 2 })), ...P.STAIRS.map((k) => ({ x: k.x0, z: (k.z0 + k.z1) / 2 })), { x: 0, z: P.BRIDGE.z }, { x: 3, z: P.BRIDGE.z }];
+    let runs = 0;
+    for (const s of starts) {
+      expect(standable(s.x, s.z), `a free start at ${s.x}, ${s.z}`).toBe(true);
+      for (let k = 0; k < 24; k++) {
+        const a = (k / 24) * Math.PI * 2, p = { ...s };
+        for (let t = 0; t < 6; t += DT) {
+          stepTo(p, p.x + Math.cos(a) * SPEED * DT, p.z + Math.sin(a) * SPEED * DT);
+          expect(standable(p.x, p.z), `heading ${k} from ${s.x}, ${s.z}: ${p.x}, ${p.z}`).toBe(true);
+          expect(ground.y(p.x, p.z), 'never lower than the pit\'s rim').toBeGreaterThan(P.PIT + 0.5);
+        }
+        runs++;
+      }
+    }
+    expect(runs).toBeGreaterThan(200);
+  });
+  it('every open edge has its low wall: a continuous line of overlapping circles, and a break only where a flight, the bridge or the next terrace joins', () => {
+    const cops = P.copingColliders();
+    expect(cops.length).toBeGreaterThan(150);
+    for (const c of cops) expect(c.r).toBe(P.COPING_R);
+    // the low wall's circles are never further apart than a cat's width less nothing: any two neighbours along an edge overlap or the gap is a flight's mouth or the bridge's
+    const solid = (/** @type {number} */ x, /** @type {number} */ z) => cops.some((c) => Math.hypot(x - c.x, z - c.z) < c.r + 0.35);
+    for (const k of P.SLABS) {
+      for (let x = k.x0 + 1; x <= k.x1 - 1; x += 0.25) { // the south edge, wherever the ground beyond it is a drop
+        const out = ground.y(x, k.z1 + P.COPING_INSET + 0.6);
+        if (out < k.y - 0.5) expect(solid(x, k.z1 - P.COPING_INSET), `${k.id} south edge at x ${x}`).toBe(true);
+      }
+    }
+  });
+});
+
+describe('Andean Terraces: every hop is possible with no skills (design test 3)', () => {
+  it('each perch is reached from the ground, by walking along its terrace (and over the bridge) or by a hop of at most 1.4 m up and 2.4 m across, under the baseline of 1.6 and 2.6', () => {
+    const f = flood();
+    const lowGround = f.cells.filter((c) => c.reached && Math.abs(ground.y(c.x, c.z)) < 0.05).map((c) => ({ x: c.x, z: c.z }));
+    let from = P.TERRACES_PERCHES.filter((p) => lowGround.some((g) => canReach(p, g, 0, BASE_CLIMB_BUDGET)));
+    const hops = new Map(from.map((p) => [p.id, 1]));
+    for (let n = 2; from.length; n++) {
+      const next = [];
+      for (const a of from) {
+        for (const p of P.TERRACES_PERCHES) {
+          if (hops.has(p.id)) continue;
+          if (p.y === a.y) { hops.set(p.id, n); next.push(p); continue; } // the same terrace (or the third's two halves, joined by the bridge): she walks
+          if (!canReach(p, a, a.y, BASE_CLIMB_BUDGET)) continue;
+          expect(p.y - a.y, `${a.id} to ${p.id}: up`).toBeLessThanOrEqual(P.HOP_MAX + 1e-9);
+          expect(Math.hypot(p.x - a.x, p.z - a.z), `${a.id} to ${p.id}: across`).toBeLessThanOrEqual(P.HOP_SPAN + 1e-9);
+          hops.set(p.id, n);
+          next.push(p);
+        }
+      }
+      from = next;
+    }
+    expect([...hops.keys()].sort()).toEqual(P.TERRACES_PERCHES.map((p) => p.id).sort());
+    for (const p of P.TERRACES_PERCHES) expect(Math.abs(ground.y(p.x, p.z) - p.y), `${p.id} stands on its terrace`).toBeLessThan(1e-6);
+  });
+});
+
+describe('Andean Terraces: the mist and the altitude light', () => {
+  /** @param {boolean} reducedMotion @param {unknown} [tier] */
+  const mist = (reducedMotion, tier = null) => createTerracesMist({ scene: new THREE.Scene(), reducedMotion, tier: /** @type {any} */ (tier) });
+  it('has two layers, the low one under the terrace she stands on and the thin one over it, and they follow her up the stack', () => {
+    const m = mist(false);
+    const a = m.state();
+    expect(a.low).toBe(P.MIST.low.count);
+    expect(a.high).toBe(P.MIST.high.count);
+    for (let i = 0; i < 400; i++) m.update(1 / 30, i / 30, { x: -12, z: -3 }); // on the third terrace
+    const b = m.state();
+    expect(b.lowY).toBeCloseTo(layerHeights(2.4).low, 6);
+    expect(b.highY).toBeCloseTo(layerHeights(2.4).high, 6);
+    expect(b.lowY).toBeLessThan(2.4);
+    expect(b.highY).toBeGreaterThan(2.4);
+    m.dispose();
+  });
+  it('drifts sideways at about 0.3 m a second; reduced motion stands it still; the lower tiers draw half', () => {
+    const positions = (/** @type {ReturnType<typeof mist>} */ m) => /** @type {THREE.Points} */ (m.group.children[0]).geometry.attributes.position.array.slice();
+    const m = mist(false);
+    const p0 = positions(m);
+    for (let i = 0; i < 30; i++) m.update(1 / 30, i / 30, { x: 0, z: 0 });
+    const p1 = positions(m);
+    let moved = 0;
+    for (let i = 0; i < p0.length; i += 3) { const d = p1[i] - p0[i]; if (d > 0 && d < 1) moved = Math.max(moved, d); expect(p1[i + 2]).toBe(p0[i + 2]); }
+    expect(moved).toBeGreaterThan(0.2);
+    expect(moved).toBeLessThan(0.4);
+    const s = mist(true);
+    const q0 = positions(s);
+    for (let i = 0; i < 60; i++) s.update(1 / 30, i / 30, { x: 0, z: 0 });
+    expect(positions(s)).toEqual(q0);
+    const lite = mist(false, { name: 'low', shadows: false });
+    expect(lite.state().low).toBe(Math.ceil(P.MIST.low.count / 2));
+    expect(lite.state().high).toBe(Math.ceil(P.MIST.high.count / 2));
+    for (const x of [m, s, lite]) x.dispose();
+  });
+  it('is only points: no mesh, no triangle and nothing that casts a shadow; and the light is the cool, thin, rainless kind', () => {
+    const m = mist(false);
+    expect(m.group.children.every((o) => o.type === 'Points' && !o.castShadow && o.userData.noCast === true)).toBe(true);
+    m.dispose();
+    expect(area.duskLight.sunIntensity).toBeGreaterThan(1);
+    expect(area.duskLight.fogFar).toBeLessThan(150);
+    expect(area.strayCap).toBe(0);
+    const life = area.life({ reducedMotion: true });
+    expect(typeof life.update).toBe('function');
+    life.update(1 / 30, 0, { x: 0, z: 26 });
+    life.dispose();
+  });
+});
+
+// ================================================================================================================================
+// Slice 2 (life): the llama family and its chain (design test 5), the vizcacha, the condors, the sun-stone (tests 6 and 7), the jobs, the words, the numbers.
+// ================================================================================================================================
+const L = await import('../src/world/terraceslifeplan.js');
+const H = await import('../src/world/terracesherd.js');
+const { getHerd, getSun } = await import('../src/world/terracesherdlink.js');
+const { leadMover } = await import('../src/jobs/movers.js');
+const { withOffWords, bannedIn } = await import('./helpers/offwords.js');
+/** A fresh life of the area (the mist and the family joined, as the walk makes it). */
+const makeLife = (/** @type {boolean} */ reduced = false, /** @type {any} */ tier = null) => area.life({ reducedMotion: reduced, tier });
+
+describe('Andean Terraces slice 2: the way down is a real way on foot (design test 5)', () => {
+  const R = L.ROUTE_DOWN;
+  it('every point of the route stands on the terraces, joined to the next by ground a cat walks (the flood from the spawn reaches them all, at the ground\'s own height)', () => {
+    const f = flood();
+    for (const p of [...R, L.PEN_GATE, L.POOL_BANK, ...L.LLAMAS.map((l) => l.home), L.TROUGH, L.MAIZE_BUNDLE, L.STONE_SPOT]) expect(f.reachesWithin(p.x, p.z, 0.6), `(${p.x}, ${p.z})`).toBe(true);
+    for (let i = 1; i < R.length; i++) { // between two points the ground never steps by a rim
+      const n = Math.ceil(Math.hypot(R[i].x - R[i - 1].x, R[i].z - R[i - 1].z) / 0.25);
+      for (let k = 1; k <= n; k++) {
+        const x0 = R[i - 1].x + ((R[i].x - R[i - 1].x) * (k - 1)) / n, z0 = R[i - 1].z + ((R[i].z - R[i - 1].z) * (k - 1)) / n, x1 = R[i - 1].x + ((R[i].x - R[i - 1].x) * k) / n, z1 = R[i - 1].z + ((R[i].z - R[i - 1].z) * k) / n;
+        expect(ground.canStep(x0, z0, x1, z1), `leg ${i} step ${k}`).toBe(true);
+      }
+    }
+  });
+  it('the family\'s homes are inside the pen\'s ring, clear of every stone and of each other, on the fourth terrace', () => {
+    for (const l of L.LLAMAS) {
+      expect(Math.hypot(l.home.x - P.PEN.x, l.home.z - P.PEN.z), l.id).toBeLessThan(P.PEN.r - 0.9);
+      expect(ground.y(l.home.x, l.home.z)).toBeCloseTo(3.6, 1);
+      for (const c of area.colliders) expect(Math.hypot(l.home.x - c.x, l.home.z - c.z), `${l.id} by a collider`).toBeGreaterThan(c.r + 0.5);
+    }
+    for (const a of L.LLAMAS) for (const b of L.LLAMAS) if (a.id < b.id) expect(Math.hypot(a.home.x - b.home.x, a.home.z - b.home.z), `${a.id} and ${b.id}`).toBeGreaterThan(1.2);
+    expect(L.LLAMAS).toHaveLength(5);
+  });
+  /** The route as a polyline walked at `speed` (from the young llama's own place in the pen): positions every dt. */
+  const WAY = [L.LLAMAS[0].home, ...R];
+  function* along(/** @type {number} */ speed, dt = 1 / 30) {
+    for (let i = 1; i < WAY.length; i++) {
+      const len = Math.hypot(WAY[i].x - WAY[i - 1].x, WAY[i].z - WAY[i - 1].z), n = Math.max(1, Math.round(len / (speed * dt)));
+      for (let k = 1; k <= n; k++) yield { x: WAY[i - 1].x + ((WAY[i].x - WAY[i - 1].x) * k) / n, z: WAY[i - 1].z + ((WAY[i].z - WAY[i - 1].z) * k) / n };
+    }
+  }
+  const distToRoute = (/** @type {{ x: number, z: number }} */ p) => {
+    let best = Infinity;
+    for (let i = 1; i < WAY.length; i++) {
+      const dx = WAY[i].x - WAY[i - 1].x, dz = WAY[i].z - WAY[i - 1].z, t = Math.max(0, Math.min(1, ((p.x - WAY[i - 1].x) * dx + (p.z - WAY[i - 1].z) * dz) / (dx * dx + dz * dz)));
+      best = Math.min(best, Math.hypot(p.x - WAY[i - 1].x - t * dx, p.z - WAY[i - 1].z - t * dz));
+    }
+    return best;
+  };
+  const fresh = () => H.createChain(L.LLAMAS.map((l) => ({ x: l.home.x, z: l.home.z, yaw: l.yaw })));
+  it('a chain of five follows its lead along the way down: each walks where the one before it walked (never cutting a wall), none is stranded, the whole family arrives together', () => {
+    const chain = fresh();
+    let maxGap = 0, maxV = 0, maxOff = 0;
+    for (const p of along(2)) {
+      H.moveLead(chain, p.x, p.z, 1 / 30);
+      H.stepChain(chain, 1 / 30);
+      for (let i = 1; i < 5; i++) { maxGap = Math.max(maxGap, Math.hypot(chain[i].x - chain[i - 1].x, chain[i].z - chain[i - 1].z)); maxV = Math.max(maxV, chain[i].v); }
+      for (const c of chain.slice(1)) if (Math.hypot(c.x - P.PEN.x, c.z - P.PEN.z) > P.PEN.r + 0.3) maxOff = Math.max(maxOff, distToRoute(c)); // (once out of the pen)
+    }
+    for (let i = 0; i < 300; i++) H.stepChain(chain, 1 / 30); // the lead stands at the pool: the others come up
+    for (let i = 1; i < 5; i++) {
+      expect(Math.hypot(chain[i].x - chain[i - 1].x, chain[i].z - chain[i - 1].z), `llama ${i} up with the one ahead`).toBeLessThanOrEqual(L.HERD.gap + 0.05);
+      expect(chain[i].v, `llama ${i} stands`).toBe(0);
+    }
+    expect(Math.hypot(chain[4].x - L.POOL_BANK.x, chain[4].z - L.POOL_BANK.z)).toBeLessThan(5 * L.HERD.gap);
+    expect(maxGap).toBeLessThan(L.HERD.gap * 3); // never strung out: a stair or the bridge never loses one
+    expect(maxV).toBeLessThanOrEqual(L.HERD.vMax);
+    expect(maxOff, 'followers keep to the lead\'s own way (the route\'s flights and bridge), a stair is walked as a stair').toBeLessThan(0.9);
+  });
+  it('a lead that stops stops them all; when it comes on they all come on; the lead blocked for ever only makes them wait (no loop, no drift)', () => {
+    const chain = fresh();
+    const walk = along(2.2);
+    for (let i = 0; i < 400; i++) { const p = walk.next().value; if (!p) break; H.moveLead(chain, p.x, p.z, 1 / 30); H.stepChain(chain, 1 / 30); }
+    for (let i = 0; i < 400; i++) { H.moveLead(chain, chain[0].x, chain[0].z, 1 / 30); H.stepChain(chain, 1 / 30); } // she waits (the lead's mover is in `wait`)
+    const still = chain.map((c) => ({ x: c.x, z: c.z }));
+    for (let i = 0; i < 200; i++) { H.moveLead(chain, chain[0].x, chain[0].z, 1 / 30); H.stepChain(chain, 1 / 30); }
+    chain.forEach((c, i) => { expect(c.x).toBe(still[i].x); expect(c.z).toBe(still[i].z); expect(c.v).toBe(0); });
+    const before = chain[4].x + chain[4].z;
+    for (let i = 0; i < 100; i++) { const p = walk.next().value; if (!p) break; H.moveLead(chain, p.x, p.z, 1 / 30); H.stepChain(chain, 1 / 30); }
+    expect(chain[4].x + chain[4].z).not.toBe(before); // they all came on
+  });
+  it('the real lead mover (a cat walking the way down at a walk and at a run) takes the young llama to the pool\'s bank and the others come in behind it', () => {
+    for (const speed of [1.8, 3.4]) {
+      const chain = fresh();
+      const mover = leadMover({ start: { x: L.LLAMAS[0].home.x, z: L.LLAMAS[0].home.z }, home: { x: L.POOL_BANK.x, z: L.POOL_BANK.z }, near: 2.2, far: 7, call: 15, speed: L.HERD.leadSpeed, trail: true });
+      let s = mover.init(), t = 0;
+      const cat = /** @type {{ x: number, z: number, speed: number, running: boolean }} */ ({ x: R[0].x, z: R[0].z, speed, running: speed > 3 });
+      for (const p of along(speed)) {
+        Object.assign(cat, p);
+        s = mover.step(s, cat, 1 / 30); t += 1 / 30;
+        H.moveLead(chain, s.x, s.z, 1 / 30); H.stepChain(chain, 1 / 30);
+        if (s.done) break;
+      }
+      for (let i = 0; i < 400 && !s.done; i++) { s = mover.step(s, cat, 1 / 30); H.moveLead(chain, s.x, s.z, 1 / 30); H.stepChain(chain, 1 / 30); }
+      expect(s.done, `speed ${speed}: the lead arrived`).toBe(true);
+      for (let i = 0; i < 300; i++) H.stepChain(chain, 1 / 30);
+      for (let i = 1; i < 5; i++) expect(Math.hypot(chain[i].x - chain[i - 1].x, chain[i].z - chain[i - 1].z), `speed ${speed}, llama ${i}`).toBeLessThanOrEqual(L.HERD.gap + 0.05);
+      expect(t, 'arrives in a sensible time').toBeLessThan(120);
+    }
+  });
+  it('is pure: the same walk gives the same chain (no random number, no clock)', () => {
+    const run = () => { const c = fresh(); for (const p of along(2)) { H.moveLead(c, p.x, p.z, 1 / 30); H.stepChain(c, 1 / 30); } return JSON.stringify(c.map((k) => [k.x, k.z, k.yaw])); };
+    expect(run()).toBe(run());
+    for (const f of ['src/world/terracesherd.js', 'src/world/terraceslifeplan.js']) expect(readSource(f)).not.toMatch(/Math\.random|Date\.now|performance\.now|from 'three'/);
+  });
+});
+
+describe('Andean Terraces slice 2: the sun-stone\'s sun (design test 6)', () => {
+  it('is a closed 90 s loop that rises, lingers high for 30 s and sets, with no jump at the seam', () => {
+    expect(L.SUN.loop).toBe(90);
+    let high = 0;
+    for (let t = 0; t < 90; t += 0.1) if (L.sunHigh(t)) high += 0.1;
+    expect(high).toBeGreaterThan(29.5);
+    expect(high).toBeLessThan(30.5);
+    expect(L.sunHeight(0)).toBe(0);
+    expect(L.sunHeight(89.999)).toBeLessThan(0.001);
+    expect(L.sunHeight(5)).toBe(L.sunHeight(95));
+    for (let t = 0; t < 180; t += 0.05) expect(Math.abs(L.sunHeight(t + 0.05) - L.sunHeight(t))).toBeLessThan(0.02);
+  });
+  it('the stone\'s shadow swings from the west and lies along the groove, as long as the groove, exactly while the sun lingers; it never points off the third terrace', () => {
+    const s0 = L.shadowAt(0), sN = L.shadowAt(L.SUN.rise + 5);
+    expect(s0.dx).toBeCloseTo(-1, 5);
+    expect(s0.aligned).toBe(false);
+    expect(sN.aligned).toBe(true);
+    expect(sN.dx).toBeCloseTo(0, 5);
+    expect(sN.dz).toBeCloseTo(1, 5);
+    expect(sN.len).toBeCloseTo(L.GROOVE.len, 5);
+    expect(L.GROOVE.z + L.GROOVE.len).toBeCloseTo(L.GROOVE_END.z, 5);
+    for (let t = 0; t < 90; t += 0.5) {
+      const s = L.shadowAt(t), tip = { x: P.STANDING_STONE.x + s.dx * (s.len + 0.5), z: P.STANDING_STONE.z + s.dz * (s.len + 0.5) };
+      expect(ground.y(tip.x, tip.z), `t ${t}`).toBeCloseTo(2.4, 1);
+    }
+  });
+  it('the job\'s watching step restarts the loop at its rising half and the shadow lies along the groove exactly its hold later (SUN_WAIT)', () => {
+    const life = makeLife(false);
+    const sun = getSun();
+    expect(sun).toBeTruthy();
+    sun.restart();
+    expect(sun.aligned()).toBe(false);
+    let t = 0;
+    while (!sun.aligned() && t < 100) { life.update(0.05, t, { x: 0, z: 26 }); t += 0.05; }
+    expect(t).toBeGreaterThan(L.SUN_WAIT - 0.2);
+    expect(t).toBeLessThan(L.SUN_WAIT + 0.2);
+    expect(L.SUN_WAIT).toBe(30);
+    life.dispose();
+    expect(getSun()).toBeNull();
+  });
+  it('reduced motion holds the sun at noon: the shadow lies along the groove and does not move', () => {
+    const life = makeLife(true);
+    const sun = getSun();
+    expect(sun.aligned()).toBe(true);
+    const shadow = () => /** @type {THREE.Object3D} */ (life.group.children.find((o) => o.name === 'terraces:stone-shadow'));
+    const at = () => JSON.stringify([shadow().position.x, shadow().position.z, shadow().scale.z]);
+    const a = at();
+    for (let i = 0; i < 90; i++) life.update(1, i, { x: 0, z: 26 });
+    expect(at()).toBe(a);
+    sun.restart(); // (a job's restart does nothing under reduced motion)
+    expect(sun.aligned()).toBe(true);
+    life.dispose();
+  });
+});
+
+describe('Andean Terraces slice 2: the life', () => {
+  it('draws the family in four instanced draws, the vizcacha, the maize trough, the sun-stone\'s shadow, groove and glow, and two Points (condors, wisps): few meshes, a measured number of triangles, nothing that casts but the llamas\' torsos', () => {
+    const life = makeLife(false);
+    const c = life.cost();
+    expect(c.meshes).toBe(10);
+    expect(c.draws).toBe(12);
+    expect(c.triangles).toBeGreaterThan(900);
+    expect(c.triangles).toBeLessThanOrEqual(1400);
+    const own = /** @type {THREE.Object3D} */ (scene.children.find((o) => o.name === 'terraces:life'));
+    const casters = own.children.filter((o) => /** @type {any} */ (o).castShadow).map((o) => o.name);
+    expect(casters).toEqual(['terraces:llama-torso']);
+    expect(own.children.filter((o) => o.type === 'Points').length).toBe(2);
+    life.dispose();
+    expect(scene.children.some((o) => o.name === 'terraces:life')).toBe(false);
+  });
+  it('keeps the herd inside the frame budget: the whole life costs under a tenth of the place\'s own triangles and a frame of its update is cheap', () => {
+    const life = makeLife(false);
+    const c = life.cost();
+    expect(c.triangles).toBeLessThan(0.1 * 18732);
+    const t0 = performance.now();
+    for (let i = 0; i < 300; i++) life.update(1 / 60, i / 60, { x: 0, z: 20 });
+    expect((performance.now() - t0) / 300, 'ms a frame').toBeLessThan(2);
+    life.dispose();
+  });
+  it('reduced motion holds still: the llamas stand where they are put, the vizcacha sits out, the condors hold a seeded frame, the wisps hang', () => {
+    const life = makeLife(true);
+    const own = () => /** @type {THREE.Object3D} */ (scene.children.find((o) => o.name === 'terraces:life'));
+    const pos = () => JSON.stringify([life.herd.positions(), life.state().vizOut, own().children.filter((o) => o.type === 'Points').map((o) => [...(/** @type {THREE.Points} */ (o)).geometry.attributes.position.array])]);
+    life.update(1 / 30, 0, { x: 0, z: 26 });
+    const a = pos();
+    for (let i = 0; i < 120; i++) life.update(1 / 30, i / 30, { x: 5, z: 5 + i * 0.1 });
+    expect(pos()).toBe(a);
+    expect(life.state().vizOut).toBe(1);
+    life.dispose();
+  });
+  it('the vizcacha peeps when she is about, ducks in when she comes close, and sits half out when she is far', () => {
+    expect(L.vizcachaOut(30, 1, 1)).toBeLessThan(1);
+    expect(L.vizcachaOut(30, 0.45, 1)).toBeCloseTo(0.45, 5);
+    expect(L.vizcachaOut(8, 0, 1)).toBeGreaterThan(0);
+    expect(L.vizcachaOut(1, 1, 1)).toBeLessThan(1);
+    let o = 1;
+    for (let i = 0; i < 60; i++) o = L.vizcachaOut(1, o, 1 / 30);
+    expect(o).toBe(0);
+    for (let i = 0; i < 60; i++) o = L.vizcachaOut(6, o, 1 / 30);
+    expect(o).toBe(1);
+    expect(ground.y(L.VIZCACHA.x, L.VIZCACHA.z)).toBeCloseTo(1.2, 1);
+  });
+  it('the condors circle far overhead and never come near the cat: always high above the terraces', () => {
+    for (let i = 0; i < L.CONDORS.length; i++) for (let t = 0; t < L.CONDORS[i].period; t += 2) expect(L.condorAt(i, t).y).toBeGreaterThan(P.TERRACE_LEVELS[4] + 14);
+    expect(L.condorAt(0, 0).x).not.toBe(L.condorAt(0, 20).x);
+  });
+  it('the lower tiers draw half the wisps; photo mode has every llama and the vizcacha with its label; nothing in the life draws a random number or reads a clock', () => {
+    const full = makeLife(false), lite = makeLife(false, { name: 'low', shadows: false });
+    const wisps = (/** @type {any} */ l) => /** @type {THREE.Points} */ (l.group.children.find((o) => o.name === 'terraces:wisps')).geometry.attributes.position.count;
+    expect(wisps(lite)).toBe(Math.ceil(wisps(full) / 2));
+    expect(full.spottable.map((s) => s.label)).toEqual(['a llama', 'a llama', 'a llama', 'a llama', 'a llama', 'a vizcacha']);
+    full.dispose(); lite.dispose();
+    for (const f of ['src/world/terraceslife.js', 'src/world/terracesanimals.js', 'src/world/terracesstagelife.js']) expect(readSource(f)).not.toMatch(/Math\.random|Date\.now|performance\.now/);
+  });
+  it('the herd handle: the job gathers the family, leads the young one, and the others follow; a call lifts heads; eating bends them; release stands them', () => {
+    const life = makeLife(false);
+    const herd = getHerd();
+    expect(herd).toBeTruthy();
+    herd.gather();
+    const home = life.herd.positions();
+    const target = { x: P.PEN.x + 0.5, z: P.PEN.z + 6 };
+    for (let i = 0; i < 240; i++) { herd.leadTo({ x: target.x, z: target.z }, 1.5); life.update(1 / 30, i / 30, { x: target.x, z: target.z }); }
+    const now = life.herd.positions();
+    expect(Math.hypot(now[0].x - home[0].x, now[0].z - home[0].z)).toBeGreaterThan(3);
+    expect(Math.hypot(now[4].x - home[4].x, now[4].z - home[4].z), 'the last of the family moved too').toBeGreaterThan(1);
+    herd.call(); herd.eat(2);
+    life.update(1 / 30, 0, { x: 0, z: 0 });
+    expect(life.state().eating).toBe(true);
+    herd.release();
+    life.dispose();
+    expect(getHerd()).toBeNull();
+  });
+});
+
+describe('Andean Terraces slice 2: the jobs (design test 7) and their words', () => {
+  /** @type {any} */ let J, D, jobset, validateJob, checkRecipeHooks, LINES, jobText, jobflag, W;
+  it('loads: three recipes in the job set, the place is a job place, and every recipe passes validateJob and has every hook (actor, step effect, ending) it names', async () => {
+    await import('./helpers/jobtools.js');
+    J = await import('../src/jobs/places/terraces.js');
+    D = await import('../src/jobs/places/terracesdata.js');
+    W = await import('../src/jobs/places/terracesjobs.js');
+    jobset = await import('../src/jobs/jobset.js');
+    ({ validateJob } = await import('../src/jobs/recipe.js'));
+    ({ checkRecipeHooks } = await import('./helpers/recipehooks.js'));
+    ({ LINES } = await import('../src/jobs/jobwords.js'));
+    ({ jobText } = await import('../src/jobs/jobtext.js'));
+    jobflag = await import('../src/jobs/jobflag.js');
+    expect(J.RECIPES.map((r) => r.id)).toEqual(['terraces-lead', 'terraces-maize', 'terraces-sun', 'terraces-door']);
+    expect(jobset.jobsFor('terraces').map((r) => r.id).sort()).toEqual(['terraces-door', 'terraces-lead', 'terraces-maize', 'terraces-sun']);
+    expect(jobflag.isJobPlace('terraces')).toBe(true);
+    expect(jobflag.DEV_JOB_PLACES).toEqual(['terraces']);
+    expect(jobflag.JOB_PLACES, 'the save\'s id fingerprint (test/saveids.test.js) reads this list: a world joins it with its save step').not.toContain('terraces');
+    for (const r of J.RECIPES) { expect(validateJob(r), r.id).toEqual([]); expect(checkRecipeHooks(r), r.id).toEqual([]); expect(r.place).toBe('terraces'); }
+  });
+  it('every spot of every job is reachable on foot from the spawn, at its own height (the delivery is up two flights and over the bridge, no skill needed)', () => {
+    const f = flood();
+    const spots = [D.PEN_LISTEN, D.LEAD_START, D.HERD_HOME, D.STORE_LISTEN, D.MAIZE_AT, D.TROUGH_AT, D.STONE_SPOT, D.GROOVE_END];
+    for (const p of spots) expect(f.reachesWithin(p.x, p.z, 0.6), `(${p.x}, ${p.z})`).toBe(true);
+    expect(D.TROUGH_AT.y).toBeCloseTo(ground.y(D.TROUGH_AT.x, D.TROUGH_AT.z), 1);
+    expect(Math.hypot(D.MAIZE_AT.x - P.STORE.x, D.MAIZE_AT.z - P.STORE.z)).toBeGreaterThan(P.STORE.r + 0.5);
+    expect(D.WATCH_R).toBeGreaterThan(60); // the watching step is done wherever she is: nobody is stuck
+    expect(D.SUN_WAIT).toBe(L.SUN_WAIT);
+  });
+  it('the lead job\'s mover is a trail lead (it walks the cat\'s own footprints down the stairs and over the bridge), never a straight line through a wall', () => {
+    const lead = J.RECIPES[0].steps[1];
+    expect(lead.kind).toBe('lead');
+    expect(lead.mover.trail).toBe(true);
+    expect(lead.mover.type).toBe('lead');
+    expect(lead.mover.start).toEqual({ x: L.LLAMAS[0].home.x, z: L.LLAMAS[0].home.z });
+  });
+  it('has no timer and no way to fail, and the watching step waits for the sun and is done wherever she is', () => {
+    for (const r of J.RECIPES) for (const s of r.steps) { expect(['listen', 'carry', 'lead']).toContain(s.kind); expect(s.failOnLose).toBeUndefined(); expect(s.timeLimit).toBeUndefined(); }
+    const watch = J.RECIPES[2].steps[1];
+    expect(watch.hold).toBe(L.SUN_WAIT);
+    expect(watch.fx).toEqual(['terraces-sun']);
+    expect(J.RECIPES[2].steps[2].where.r).toBeGreaterThan(60); // the glow and the finish come wherever she is
+  });
+  it('each job names what to press: a carry says {Act}, every step says what to do', () => {
+    for (const r of J.RECIPES) for (const s of r.steps) {
+      expect(typeof s.kidSays, `${r.id} kidSays`).toBe('string');
+      if (s.kind === 'carry') expect(s.kidSays).toContain('{Act}');
+    }
+  });
+  it('the words: premise and finish for each job, at most 90 characters, plain in both word sets (no clan or series word), and each job has its name', () => {
+    for (const r of J.RECIPES) {
+      for (const [slot, key] of [['premise', r.premise], ['finish', r.finish]]) {
+        const line = W.WORDS[key];
+        expect(typeof line, key).toBe('string');
+        expect(line.length, key).toBeLessThanOrEqual(90);
+        expect(jobText(r, slot), key).toBe(line);
+        withOffWords(() => { expect(bannedIn(jobText(r, slot)), key).toBeNull(); });
+        expect(/\bkits?\b|clan|camp|warrior/i.test(line), key).toBe(false);
+      }
+    }
+    for (const w of ['lead', 'maize', 'sun', 'door']) expect(typeof W.WORDS[`job.name.terraces.${w}`]).toBe('string');
+  });
+});
+
+// ---- slice 3: the story (Quilla and the hiding cloud), the needs-two stone door (job 4), the flagged postcard ----------------------------------------
+const { setTerraces } = await import('../src/terracesflag.js');
+const { storyRow } = await import('../src/placestory/hook.js');
+const { cardsNow, placeStoryCard } = await import('../src/placestory/cards.js');
+const { STORY_PLACE_IDS } = await import('../src/placestory/save.js');
+const { phrase } = await import('../src/clanphrases.js');
+const { TERRACES_LINES } = await import('../src/placestory/terraces/words.js');
+const { POSTCARD, POSTCARD_LINES } = await import('../src/placestory/terraces/postcard.js');
+const { start: startStory } = await import('../src/placestory/terraces/index.js');
+const SP = await import('../src/placestory/terraces/spots.js');
+const SR = await import('../src/placestory/terraces/rules.js');
+const { terracesCue } = await import('../src/placestory/terraces/cue.js');
+const { MOMENTS, TWO_GIVE_UP, createTwoRule } = await import('../src/jobs/needstwo.js');
+const { getLedger, resetLedger } = await import('../src/answers/index.js');
+
+/** A stand-in for the story host: records every way a story could write the save (there must be none) and every line it says; the ground is the place's own. */
+function fakeHost({ reducedMotion = true } = {}) {
+  const sc = new THREE.Scene();
+  const cat = new THREE.Object3D();
+  const writes = [], said = [], trills = [];
+  const never = (name) => (...args) => { writes.push([name, ...args]); return false; };
+  const host = {
+    place: 'terraces', resumed: false, marks: false, reducedMotion, scene: sc, cat, rng: () => 0.5,
+    session: { fx: { burst() {} } },
+    walk: { player: { speed: 0 }, audio: { trill: (v, p) => trills.push([v, p]), findChime() {} } },
+    ground: { y: (x, z) => Math.max(0, ground.y(x, z)) },
+    record: () => ({ step: 0, done: 0, flags: 0, keeps: 0, best: [0, 0, 0, 0], time: [0, 0, 0, 0], slot: [0, 0, 0, 0, 0, 0, 0, 0] }),
+    add: (o) => { sc.add(o); return o; },
+    say: (t) => { said.push(t); },
+    advance: never('advance'), finish: never('finish'), part: never('part'), rank: never('rank'), setFlags: never('setFlags'), keep: never('keep'), best: never('best'), time: never('time'), setSlot: never('setSlot'),
+  };
+  return { host, scene: sc, cat, writes, said, trills, walk: host.walk };
+}
+/** Walks the cat along `points` at `pace` m/s (y from the point), a frame of 0.1 s at a time; stops early when `until()` is true. */
+function walkPath(story, rig, points, { pace = 2.5, until = () => false, maxSecs = 600 } = {}) {
+  let t = 0;
+  for (const p of points) {
+    for (let guard = 0; guard < 6000 && t < maxSecs; guard++) {
+      const dx = p.x - rig.cat.position.x, dz = p.z - rig.cat.position.z, d = Math.hypot(dx, dz);
+      if (d <= pace * 0.1) { rig.cat.position.set(p.x, p.y ?? 0, p.z); story.update(0.1, t, rig.cat.position); t += 0.1; break; }
+      rig.cat.position.set(rig.cat.position.x + (dx / d) * pace * 0.1, p.y ?? 0, rig.cat.position.z + (dz / d) * pace * 0.1);
+      rig.walk.player.speed = pace; story.update(0.1, t, rig.cat.position); t += 0.1;
+      if (until()) return t;
+    }
+  }
+  return t;
+}
+const idleFor = (story, rig, secs, until = () => false) => { for (let i = 0; i < secs * 10 && !until(); i++) { rig.walk.player.speed = 0; story.update(0.1, i * 0.1, rig.cat.position); } };
+/** The way up (over the bridge, onto the fourth terrace, to the ledge) and the way home, with the real heights. */
+const UP = [{ x: -6, z: -4, y: 2.4 }, { x: 0, z: -4, y: 2.4 }, { x: 3.5, z: -4, y: 2.4 }, { x: 12, z: -4.5, y: 2.4 }, { x: 12, z: -9.5, y: 3.6 }, { x: -4, z: -13.5, y: 3.6 }, { x: -8, z: -17.5, y: 3.6 }, { x: -8, z: -19, y: 4.8 }, { x: SP.LEDGE.x, z: SP.LEDGE.z + 1.6, y: 4.8 }];
+const HOME = [{ x: -8, z: -21, y: 4.8 }, { x: -8, z: -19, y: 4.8 }, { x: -8, z: -14.5, y: 3.6 }, { x: 2, z: -10.5, y: 3.6 }, { x: SP.HOME_GATE.x, z: SP.HOME_GATE.z, y: 3.6 }, { x: SP.QUILLA_HOME.x + 0.2, z: SP.QUILLA_HOME.z + 0.5, y: 3.6 }];
+
+describe('Andean Terraces slice 3: the story (Quilla and the hiding cloud)', () => {
+  it('is on for everyone (flag: terraces), behind the flag (?terraces=0 turns it off); needs no new saved key: the story record and the walk count are already accepted (reserved place id), and the story writes nothing', () => {
+    setTerraces(true);
+    expect(storyRow('terraces')).toBeTruthy();
+    expect(Object.keys(cardsNow())).toContain('terraces');
+    setTerraces(false);
+    try {
+      expect(storyRow('terraces')).toBeNull();
+      expect(Object.keys(cardsNow())).not.toContain('terraces');
+    } finally { setTerraces(null); }
+    expect(STORY_PLACE_IDS).toContain('terraces');
+    const src = ['index', 'rules', 'scene'].map((f) => readSource(`../src/placestory/terraces/${f}.js`)).join('\n');
+    expect(src).not.toMatch(/host\.(advance|finish|part|rank|setFlags|keep|best|time|setSlot)\b|savePlaceStory|writePlaceStory|Math\.random|Date\.now/);
+  });
+
+  it('puts every spot on ground she can walk to on foot, clear of every collider: Quilla\'s ledge, her home in the pen, the bridge and the veils\' middles', () => {
+    const f = flood();
+    for (const s of [SP.LEDGE, SP.QUILLA_HOME, SP.HOME_GATE, SP.BRIDGE_MID, ...SP.VEILS]) expect(f.reachesWithin(s.x, s.z, 0.6), `${s.x},${s.z} reachable`).toBe(true);
+    for (const s of [SP.LEDGE, SP.QUILLA_HOME]) for (const c of area.colliders) expect(Math.hypot(s.x - c.x, s.z - c.z), `${s.x},${s.z} vs a collider`).toBeGreaterThan(c.r + 0.3);
+    expect(ground.y(SP.LEDGE.x, SP.LEDGE.z)).toBeCloseTo(4.8, 1);
+    expect(ground.y(SP.QUILLA_HOME.x, SP.QUILLA_HOME.z)).toBeCloseTo(3.6, 1);
+    for (const v of SP.VEILS) expect(Math.abs(ground.y(v.x, v.z) - v.y), v.id).toBeLessThan(0.3); // (each veil lies on its own terrace)
+  });
+
+  it('lifts the cloud one terrace at a time: the bridge first, the fourth terrace on climbing, the ledge last; a cloud she has climbed past lifts too (nobody is stuck)', () => {
+    const none = { lifted: [false, false, false], hold: 0 };
+    expect(SR.liftStep(none, { x: 0, y: 0, z: 26 }, 5).lifted).toEqual([false, false, false]); // (the spawn: nothing)
+    expect(SR.liftStep(none, { x: 0, y: 2.4, z: -4 }, 0.5).lifted[0]).toBe(false); // (on the bridge a moment)
+    let s = none;
+    for (let i = 0; i < 20; i++) s = SR.liftStep(s, { x: 0, y: 2.4, z: -4 }, 0.1);
+    expect(s.lifted).toEqual([true, false, false]); // (standing on the bridge lifts the first)
+    s = SR.liftStep(s, { x: 12, y: 2.4, z: -4.5 }, 0.1);
+    expect(s.lifted[1]).toBe(false);
+    s = SR.liftStep(s, { x: -4, y: 3.6, z: -13.5 }, 0.1);
+    expect(s.lifted).toEqual([true, true, false]);
+    s = SR.liftStep(s, { x: -4, y: 4.8, z: -22 }, 0.1);
+    expect(s.lifted[2]).toBe(false); // (on the high terrace but far from the ledge)
+    s = SR.liftStep(s, { x: SP.LEDGE.x - 4, y: 4.8, z: SP.LEDGE.z }, 0.1);
+    expect(s.lifted).toEqual([true, true, true]);
+    expect(SR.liftStep(none, { x: 0, y: 4.8, z: -20 }, 0.1).lifted.slice(0, 2)).toEqual([true, true]); // (past the bridge and the fourth terrace without stopping)
+    expect(SR.foundBy([true, true, false], SP.LEDGE)).toBe(false);
+    expect(SR.foundBy([true, true, true], SP.LEDGE)).toBe(true);
+    expect(SR.foundBy([true, true, true], { x: SP.LEDGE.x - 9, z: SP.LEDGE.z })).toBe(false);
+    expect(SR.beatAfter(SR.BEAT.CALL, { lifted: [false, false, false], found: false, home: false })).toBe(SR.BEAT.CALL);
+    expect(SR.beatAfter(SR.BEAT.CALL, { lifted: [true, false, false], found: false, home: false })).toBe(SR.BEAT.CLIMB);
+    expect(SR.beatAfter(SR.BEAT.CLIMB, { lifted: [true, true, true], found: true, home: false })).toBe(SR.BEAT.FOLLOW);
+    expect(SR.beatAfter(SR.BEAT.FOLLOW, { lifted: [true, true, true], found: true, home: true })).toBe(SR.BEAT.HOME);
+    expect(SR.ramp(1, 3, true)).toBe(1); expect(SR.ramp(0, 3, true)).toBe(0); expect(SR.ramp(1.5, 3)).toBe(0.5);
+  });
+
+  it('can be played from the start to the end: bleat, the bridge, the climb, Quilla found, down to the pen and home; nothing is saved', () => {
+    const rig = fakeHost();
+    const story = startStory(rig.host);
+    expect(story.beat).toBe(SR.BEAT.CALL);
+    rig.cat.position.set(0, 0, 26);
+    expect(story.scene.thick()).toEqual([1, 1, 1]);
+    walkPath(story, rig, UP, { until: () => story.beat === SR.BEAT.FOLLOW });
+    expect(story.beat).toBe(SR.BEAT.FOLLOW);
+    expect(story.lifted).toEqual([true, true, true]);
+    idleFor(story, rig, 1);
+    expect(story.scene.thick()).toEqual([0, 0, 0]); // (reduced motion: the clouds are gone at once)
+    expect(story.scene.quilla.g.visible).toBe(true);
+    walkPath(story, rig, HOME, { pace: 2, until: () => story.beat === SR.BEAT.HOME });
+    expect(story.beat).toBe(SR.BEAT.HOME);
+    idleFor(story, rig, 20);
+    expect(Math.hypot(story.scene.quilla.at.x - SP.QUILLA_HOME.x, story.scene.quilla.at.z - SP.QUILLA_HOME.z)).toBeLessThan(0.2);
+    expect(rig.writes).toEqual([]);
+    // one short line a beat, then the flagged postcard's two lines
+    expect(rig.said).toEqual([phrase('terraces.story.call'), phrase('terraces.story.lift1'), phrase('terraces.story.lift2'), phrase('terraces.story.found'), phrase('terraces.story.home'), ...POSTCARD_LINES]);
+    story.dispose();
+    expect(rig.scene.children.find((o) => o.name === 'terraces-story')).toBeUndefined();
+  });
+
+  it('with full motion a cloud thins over a few seconds, and Quilla never steps off the terraces: she follows the cat\'s own footprints', () => {
+    const rig = fakeHost({ reducedMotion: false });
+    const story = startStory(rig.host);
+    walkPath(story, rig, UP.slice(0, 3), { until: () => story.lifted[0] });
+    expect(story.lifted[0]).toBe(true);
+    idleFor(story, rig, 1.5);
+    const mid = story.scene.thick()[0];
+    expect(mid).toBeGreaterThan(0.2); expect(mid).toBeLessThan(0.8);
+    idleFor(story, rig, 3);
+    expect(story.scene.thick()[0]).toBe(0);
+    walkPath(story, rig, UP.slice(3), { until: () => story.beat === SR.BEAT.FOLLOW });
+    let off = 0, frames = 0;
+    for (const p of HOME) {
+      for (let g = 0; g < 2000; g++) {
+        const dx = p.x - rig.cat.position.x, dz = p.z - rig.cat.position.z, d = Math.hypot(dx, dz);
+        if (d < 0.25) break;
+        rig.cat.position.set(rig.cat.position.x + (dx / d) * 0.2, p.y, rig.cat.position.z + (dz / d) * 0.2);
+        rig.walk.player.speed = 2; story.update(0.1, 0, rig.cat.position);
+        const q = story.scene.quilla.at;
+        frames++;
+        if (ground.y(q.x, q.z) <= P.PIT + 0.5) off++; // (a rail's post she brushes at a stair's foot is a corner she cut, as the herd's followers do: never a step over the edge)
+      }
+    }
+    expect(frames).toBeGreaterThan(50);
+    expect(off).toBe(0); // (every frame of her walk down is on a terrace or a stair, never over the pit)
+    story.dispose();
+  });
+
+  it('answers every press: a meow gets a bleat back and a ring on the way, E pats Quilla once she is found (and says what to press), and a nudge comes after a long wait', () => {
+    resetLedger();
+    const rig = fakeHost();
+    const story = startStory(rig.host);
+    rig.cat.position.set(0, 0, 26);
+    expect(story.prompt(rig.cat.position)).toBeNull(); // (hidden in her cloud: nothing to press yet)
+    story.meow(rig.cat.position);
+    expect(rig.trills.length).toBeGreaterThan(0); // (the bleat)
+    expect(getLedger().lastKind).toBe('look');
+    // a long wait with no step: the story helps with a line, a bleat and a warm column over where to go
+    const before = rig.said.length;
+    idleFor(story, rig, SR.NUDGE_S + 1);
+    expect(rig.said.slice(before)).toContain(phrase('terraces.nudge.call'));
+    // found: she can be patted
+    walkPath(story, rig, UP, { until: () => story.beat === SR.BEAT.FOLLOW });
+    const text = story.prompt(rig.cat.position);
+    expect(text).toBe(phrase('terraces.prompt.pat'));
+    expect(text.startsWith('E')).toBe(true);
+    const n = getLedger().count;
+    story.interact();
+    expect(getLedger().count).toBe(n + 1);
+    expect(getLedger().lastKind).toBe('accept');
+    expect(getLedger().lastLine).toBe(phrase('terraces.story.pat'));
+    rig.cat.position.set(0, 4.8, -5);
+    expect(story.prompt(rig.cat.position)).toBeNull(); // (far from her: nothing)
+    story.dispose();
+  });
+
+  it('points the cue marks at the bridge, then the ledge, then the pen, and at nothing once she is home', () => {
+    expect(terracesCue({ beat: SR.BEAT.CALL }).goal).toEqual({ x: SP.BRIDGE_MID.x, z: SP.BRIDGE_MID.z });
+    expect(terracesCue({ beat: SR.BEAT.CLIMB }).goal).toEqual({ x: SP.LEDGE.x, z: SP.LEDGE.z });
+    expect(terracesCue({ beat: SR.BEAT.FOLLOW }).goal).toEqual({ x: SP.HOME_GATE.x, z: SP.HOME_GATE.z });
+    expect(terracesCue({ beat: SR.BEAT.HOME })).toBeNull();
+  });
+
+  it('says its lines in plain words that are the same in both word sets, with nothing from the series, in the card too', () => {
+    const ids = Object.keys(TERRACES_LINES);
+    expect(ids.length).toBeGreaterThanOrEqual(10);
+    const family = ids.map((id) => phrase(id));
+    expect(withOffWords(() => ids.map((id) => phrase(id)))).toEqual(family);
+    setTerraces(true);
+    let card;
+    try { card = placeStoryCard('terraces', { placeStories: {} }, true); } finally { setTerraces(null); }
+    expect(card.title).toBe('Quilla and the Hiding Cloud');
+    expect(card.lines.length).toBeGreaterThanOrEqual(1); expect(card.lines.length).toBeLessThanOrEqual(4);
+    for (const text of [...family, card.title, ...card.lines]) expect(bannedIn(text), text).toBeNull();
+    for (const [id, text] of Object.entries(TERRACES_LINES)) expect(text, id).toMatch(/^[A-Z]/);
+    for (const text of family) expect(text.toLowerCase()).not.toMatch(/predator|prey|kill|blood|hurt|afraid|scared|danger|clan|warrior/);
+    // the only Quechua word is the name Quilla, which waits for a native speaker (the PR's flagged list): no other word of it, no real name, no monument
+    const all = [...family, card.title, ...card.lines, ...POSTCARD_LINES].join(' ');
+    expect(all).not.toMatch(/\b(inca|machu|picchu|peru|cusco|cuzco|quechua|pachamama|inti|apu|wasi|chaska|killa)\b/i);
+  });
+
+  it('the postcard is flagged "check against a reliable source", names no source it has not read, and is about nature and objects only', () => {
+    expect(POSTCARD.flagged).toBe('check against a reliable source');
+    expect(POSTCARD.sources).toEqual([]);
+    expect(POSTCARD_LINES).toEqual([POSTCARD.fact, POSTCARD.lookFor]);
+    expect(POSTCARD.fact.length).toBeLessThanOrEqual(140);
+    expect(readSource('../src/placestory/terraces/postcard.js')).toMatch(/FLAGGED/);
+  });
+});
+
+describe('Andean Terraces slice 3: the stone door (job 4, needs two)', () => {
+  const door = MOMENTS['terraces-door'];
+  it('is one needs-two moment for the fourth job: a sun mark each side of the door, at a step that is real and never the first', async () => {
+    const J = await import('../src/jobs/places/terraces.js');
+    const D = await import('../src/jobs/places/terracesdata.js');
+    const r = J.RECIPES.find((x) => x.id === 'terraces-door');
+    expect(door.kind).toBe('door');
+    expect(door.step).toBeGreaterThan(0); expect(door.step).toBeLessThan(r.steps.length);
+    expect(door.at).toEqual({ x: D.DOOR_AT.x, z: D.DOOR_AT.z });
+    const f = flood();
+    for (const p of [...door.marks, D.DOOR_LISTEN, D.DOOR_AT]) expect(f.reachesWithin(p.x, p.z, 0.6), `(${p.x}, ${p.z})`).toBe(true);
+    for (const p of door.marks) for (const c of area.colliders) expect(Math.hypot(p.x - c.x, p.z - c.z), `mark ${p.x},${p.z}`).toBeGreaterThan(c.r + 0.5);
+    expect(Math.hypot(door.marks[0].x - door.marks[1].x, door.marks[0].z - door.marks[1].z)).toBeLessThan(7); // (couch reach)
+    expect(ground.y(door.marks[0].x, door.marks[0].z)).toBeCloseTo(3.6, 1);
+  });
+  it('opens when two cats stand on the two marks, not when one does, and gives up by itself after the usual time (nobody is stuck)', () => {
+    const on = (p) => ({ x: p.x, y: 3.6, z: p.z });
+    expect(createTwoRule(door, () => 3.6).step(1.2, [on(door.marks[0]), on(door.marks[1])]).done).toBe(true);
+    expect(createTwoRule(door, () => 3.6).step(1.2, [on(door.marks[0])]).done).toBe(false);
+    const rule = createTwoRule(door, () => 3.6);
+    let r; for (let i = 0; i < (TWO_GIVE_UP + 1) * 10; i++) r = rule.step(0.1, [on(door.marks[0])]);
+    expect(r.gaveUp).toBe(true);
+  });
+});

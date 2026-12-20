@@ -1,0 +1,132 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Andean Terraces slice 2: the life, from the cat's eye</title>
+<style>html,body{margin:0;overflow:hidden;background:#000}</style>
+<!-- Andean Terraces slice 2 (life). The built place with its life (the llama family, the vizcacha, the condors, the sun-stone's shadow, the pool's wisps) drawn with the game's renderer settings, the altitude
+     light, sky, fog, mist, cat and follow camera (src/player.js, headless). Driven by tools/verify/terraces-life-shots.mjs: window.__shot(name). Not the whole walk: no post effects, HUD or sound.
+     A spot is { at: [x, z, view yaw degrees], sun?: seconds to watch after a restart, walk?: seconds the cat leads the family down the way (the young llama follows), reduced?: true } or { eye, look }. -->
+<script type="module">
+  import * as THREE from 'three';
+  import { setUpRenderer } from '/src/boot/rendersetup.js';
+  import { createSun, createFill } from '/src/render/rig.js';
+  import { createPlayer } from '/src/player.js';
+  import { buildCat } from '/src/cat/model.js';
+  import { loadTerracesStages } from '/src/world/terracesstages.js';
+  import { build } from '/src/world/terraces.js';
+  import { getHerd, getSun } from '/src/world/terracesherdlink.js';
+  import { ROUTE_DOWN, LLAMAS } from '/src/world/terraceslifeplan.js';
+  import { applyDusk, duskEnv } from '/src/render/dusk.js';
+
+  const q = new URLSearchParams(location.search);
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  document.body.append(renderer.domElement);
+  const env = setUpRenderer(renderer, true);
+  renderer.setPixelRatio(1);
+  await loadTerracesStages();
+  const scene = new THREE.Scene();
+  const area = build(scene);
+  scene.environment = env;
+  scene.environmentIntensity = 0.5;
+  const sun = createSun();
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  Object.assign(sun.shadow.camera, { left: -42, right: 42, top: 42, bottom: -42, near: 1, far: 160 });
+  const fill = createFill(area.groundBounce);
+  scene.add(sun, fill);
+  const look = applyDusk({ scene, sun, fill, areaData: area });
+  scene.environmentIntensity = duskEnv(0.5, look);
+  const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.1, 300);
+  const player = createPlayer(camera, null, { headless: true });
+  const cat = buildCat('tabby');
+  scene.add(cat);
+  let life = area.life({ reducedMotion: false, tier: null });
+  const N = 0, E = -90, S = 180, W = 90; // view yaw in degrees (0 looks north, -z)
+  const SPOTS = {
+    'pen-from-gate': { at: [8, -8.2, N] },
+    'pen-close': { at: [8, -10.4, N + 25] },
+    'family-grazing': { at: [3.4, -12, E] },
+    'high-terrace-view': { at: [4, -21, S - 20] },
+    'herd-on-the-stairs': { walk: 9.5, at: [0, 0, N] },
+    'herd-on-the-bridge': { walk: 17, at: [0, 0, E] },
+    'herd-down-the-flights': { walk: 29, at: [0, 0, S] },
+    'herd-at-the-pool': { walk: 52, at: [0, 0, W] },
+    'sun-stone-low': { at: [-14.8, -3.2, W], sun: 0 },
+    'sun-stone-rising': { at: [-14.8, -3.2, W], sun: 20 },
+    'sun-stone-noon': { at: [-14.8, -3.2, W], sun: 31 },
+    'sun-stone-wide': { eye: [-8, 7.5, 6], look: [-17, 2.4, -2], sun: 31 },
+    vizcacha: { at: [6.6, 6.2, N], sun: 0 },
+    'condors-up': { eye: [0, 5.5, -20], look: [16, 26, -34] },
+    'condors-from-below': { eye: [-6, 1.5, 24], look: [4, 20, -30] },
+    'pool-wisps': { at: [-9, 17, W + 40] },
+    'store-and-maize': { at: [14, 9, E + 10] },
+    'reduced-motion': { at: [8, -8.2, N], reduced: true },
+    'stack-from-below': { eye: [0, 7.5, 40], look: [0, 2, -12] },
+    'stack-from-side': { eye: [-44, 9, 12], look: [0, 2, -6] },
+  };
+  window.__spots = Object.keys(SPOTS);
+  const dt = 1 / 30;
+  const place = (x, z, deg) => {
+    const y = area.ground.y(x, z);
+    cat.position.set(x, y, z);
+    cat.rotation.y = (deg * Math.PI) / 180 + Math.PI;
+    return y;
+  };
+  /** The cat walks the way down from the pen's gate (at 2 m/s) and the family follows: `seconds` of it. Returns where she is. */
+  function walkDown(seconds) {
+    const way = [LLAMAS[0].home, ...ROUTE_DOWN];
+    let seg = 1, pos = { x: way[0].x, z: way[0].z }, left = seconds, t = 0, heading = 0;
+    const herd = getHerd();
+    herd.gather();
+    pos = { x: way[1].x, z: way[1].z }; seg = 2; // (she starts at the gate: the young llama is a few steps behind her)
+    while (left > 0 && seg < way.length) {
+      const d = Math.hypot(way[seg].x - pos.x, way[seg].z - pos.z), step = Math.min(2 * dt, d);
+      if (d > 1e-6) { heading = Math.atan2(way[seg].x - pos.x, way[seg].z - pos.z); pos = { x: pos.x + ((way[seg].x - pos.x) / d) * step, z: pos.z + ((way[seg].z - pos.z) / d) * step }; }
+      if (d - step < 1e-6) seg++;
+      // the lead mover's job, in short: the young llama comes up behind her at a walk
+      const yl = life.herd.positions()[0], gap = Math.hypot(pos.x - yl.x, pos.z - yl.z);
+      if (gap > 2.4) herd.leadTo({ x: yl.x + ((pos.x - yl.x) / gap) * Math.min(2.2 * dt * 30, gap - 2.4) * 0.1, z: yl.z + ((pos.z - yl.z) / gap) * Math.min(2.2 * dt * 30, gap - 2.4) * 0.1 }, 2.2);
+      life.update(dt, t, pos);
+      t += dt; left -= dt;
+    }
+    return { pos, heading };
+  }
+  window.__shot = (name) => {
+    const s = SPOTS[name];
+    camera.aspect = innerWidth / innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(innerWidth, innerHeight);
+    if (s.reduced !== !!life.__reduced) { life.dispose(); life = area.life({ reducedMotion: !!s.reduced, tier: null }); life.__reduced = !!s.reduced; }
+    if (s.sun !== undefined) { getSun().restart(); for (let t = 0; t < s.sun; t += dt) life.update(dt, t, { x: -14.8, z: -3.2 }); }
+    if (s.walk !== undefined) {
+      const { pos, heading } = walkDown(s.walk);
+      const [, , deg] = s.at;
+      const y = place(pos.x, pos.z, deg);
+      player.setAvatar(cat, 3.5); player.setGround(area.ground); player.setViewYaw((deg * Math.PI) / 180); player.enable();
+      for (let i = 0; i < 60; i++) { player.update(dt, area.colliders, area.bounds, area.waters); cat.position.set(pos.x, y, pos.z); }
+      cat.visible = true;
+    } else if (s.at) {
+      const [x, z, deg] = s.at;
+      const y = place(x, z, deg);
+      player.setAvatar(cat, 3.5);
+      player.setGround(area.ground);
+      cat.visible = true;
+      player.setViewYaw((deg * Math.PI) / 180);
+      player.enable();
+      for (let i = 0; i < 120; i++) {
+        player.update(dt, area.colliders, area.bounds, area.waters);
+        cat.position.set(x, y, z);
+        life.update(dt, i / 30, { x, z });
+      }
+      if (s.lookUp) { camera.rotateX(s.lookUp); }
+    } else {
+      cat.visible = false; // (the free camera shows the place; the cat would be a speck)
+      for (let i = 0; i < 120; i++) life.update(dt, i / 30, { x: 0, z: 26 });
+      camera.position.set(...s.eye);
+      camera.lookAt(...s.look);
+    }
+    renderer.render(scene, camera);
+    return name;
+  };
+  window.__stats = () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, life: life.cost() });
+  window.__ready = true;
+</script>

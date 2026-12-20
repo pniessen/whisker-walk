@@ -10,8 +10,10 @@ import { buildPool } from '../fx.js';
 import { createCritterActor } from '../actors.js';
 import { makeOwl, makeFrog, featherMesh } from './pinesprops.js';
 import { buildItemMesh, itemLabel, boxGeo, geometry } from '../itemmeshes.js';
+import { twinkle } from '../../cuemarks.js';
+import { CUE } from '../../cues.js';
 import { THREE, litMaterial, phrase } from '../tools.js';
-import { EGG, FUSS_R, NEST, NEST_MUM, FEATHER, STONES_SPOT, OWL_AT, FROG_WAY, FROG_CHOIR, STONE_PERCH } from './pinesdata.js';
+import { EGG, FUSS_R, NEST, NEST_MUM, FEATHER, STONES_SPOT, OWL_AT, FROG_WAY, FROG_CHOIR, STONE_PERCH, BRIDGE_FOOT, BRIDGE_ISLAND_END } from './pinesdata.js';
 /** @typedef {import('../../types/jobs.js').JobSession} JobSession */
 /** @typedef {import('../../types/jobs.js').XZ} XZ */
 /** @typedef {import('../../types/jobs.js').PlaceActorOpts} PlaceOpts */
@@ -19,6 +21,8 @@ import { EGG, FUSS_R, NEST, NEST_MUM, FEATHER, STONES_SPOT, OWL_AT, FROG_WAY, FR
 /** @typedef {import('../../types/jobs.js').JobKit} JobKit */
 /** @typedef {import('../../types/jobs.js').EndingCtx} EndingCtx */
 /** @typedef {import('../../types/jobs.js').JobPoint} JobPoint */
+/** @typedef {import('../../types/jobs.js').JobStep} JobStep */
+/** @typedef {import('../../types/jobs.js').StepHandle} StepHandle */
 
 export const EGG_ID = 'pines-egg'; // the carried item's id (the recipe's carry steps name it)
 export const FEATHER_ID = 'pines-feather';
@@ -58,7 +62,7 @@ function makeEgg(/** @type {JobActorCtx} */ actorCtx, /** @type {PlaceOpts} */ o
   let base = /** @type {number | null} */ (null), t = 0;
   const lying = () => items.list?.find((it) => it.id === EGG_ID && it.onGround) ?? null;
   const made = items.addHidden({ id: EGG_ID, kind: 'egg', x: at.x, z: at.z, label: itemLabel('egg'), mesh: items.list?.some((it) => it.id === EGG_ID) ? undefined : buildItemMesh('egg') });
-  if (made?.mesh) items.placeAt(EGG_ID, at.x, at.z);
+  if (made?.mesh) { items.placeAt(EGG_ID, at.x, at.z); made.mesh.scale.setScalar(1.5); } // larger in the shallows, pale against water
   return {
     group: { position: { x: at.x, y: 0, z: at.z } }, // (the actor API's group: the egg's own mesh is the item's)
     update(/** @type {number} */ dt) {
@@ -66,7 +70,7 @@ function makeEgg(/** @type {JobActorCtx} */ actorCtx, /** @type {PlaceOpts} */ o
       if (!it) { base = null; return; }
       t += dt;
       base ??= /** @type {NonNullable<typeof it.mesh>} */ (it.mesh).position.y;
-      /** @type {NonNullable<typeof it.mesh>} */ (it.mesh).position.y = /** @type {number} */ (base) + (reduced ? 0 : 0.03 * Math.sin(t * 2.2));
+      /** @type {NonNullable<typeof it.mesh>} */ (it.mesh).position.y = /** @type {number} */ (base) + (reduced ? 0 : 0.045 * Math.sin(t * 2.2));
       /** @type {NonNullable<typeof it.mesh>} */ (it.mesh).rotation.z = reduced ? 0 : 0.18 * Math.sin(t * 1.7);
     },
     dispose() { if (lying()) items.take(EGG_ID); },
@@ -98,6 +102,33 @@ function makeNest(/** @type {JobActorCtx} */ _actorCtx, /** @type {PlaceOpts} */
   items.showAt('pines-nest', at.x ?? NEST.x, at.z ?? NEST.z);
   return { group: { position: group.position }, update() {}, dispose() {} };
 }
+
+// Goal marks on the island and bridge during the carry step, so she knows where to go
+const _eggAt = new THREE.Vector3();
+/** @typedef {{ k: import('../../types/jobs.js').JobKit; h: import('../../types/jobs.js').StepHandle; marks: { dispose(): void } | null; own: number; carried: boolean; }} EggCarryState */
+/** @type {import('../../types/jobs.js').StepFx<EggCarryState>} */
+const eggCarry = {
+  enter(/** @type {JobKit} */ k, /** @type {JobStep} */ _step, /** @type {StepHandle} */ h) {
+    const bridge = twinkle(BRIDGE_FOOT, { size: 0.4, job: true, tag: { cls: 2 } });
+    const island = twinkle(BRIDGE_ISLAND_END, { size: 0.4, job: true, tag: { cls: 2 } });
+    k.scene.add(bridge.obj, island.obj);
+    return { k, h, marks: { dispose() { bridge.dispose(); island.dispose(); } }, own: 0, carried: false };
+  },
+  update(f, /** @type {number} */ dt) {
+    const { k, h } = f;
+    const it = k.session?.carry?.items?.list?.find?.((it) => it.id === h.itemId) ?? null;
+    const holding = !!h.itemId && k.session?.carry?.mouth?.held?.id === h.itemId;
+    if (it?.mesh) f.own ||= it.mesh.scale.x;
+    if (it?.mesh && holding) { // in her mouth: its own size (carryfit draws it across her face), and the glint on it
+      if (!f.carried) it.mesh.scale.setScalar(f.own);
+      it.mesh.getWorldPosition(_eggAt);
+      k.sparkle.show('egg-glint', { x: _eggAt.x, y: _eggAt.y - 0.1, z: _eggAt.z });
+    }
+    if (holding && !f.carried) f.carried = true;
+    if (!holding && f.carried) { f.carried = false; k.sparkle.hide('egg-glint'); }
+  },
+  exit(f) { f.k.sparkle.hide('egg-glint'); f.marks?.dispose(); },
+};
 
 // The daily race's hoop can stand on one of the Pines' points of interest (the truce path passes two of them): out of the way for the step, back when it ends.
 /** @typedef {{ g: import('three').Object3D | undefined; was: boolean | null; }} HushState */
@@ -142,6 +173,8 @@ function nestEnding(/** @type {EndingCtx} */ ctx) {
   const egg = ctx.cast?.adopt?.('egg') ?? null;
   const items = ctx.session.carry?.items;
   // the egg goes into the middle of the nest, however near she put it down
+  const eggMesh = items?.list?.find((it) => it.id === EGG_ID)?.mesh;
+  if (eggMesh) eggMesh.renderOrder = 1; // behind the mother
   /** @type {{ showAt?: (id: string, x: number, z: number) => void } | undefined} */ (ctx.session?.carry?.items)?.showAt?.(EGG_ID, NEST.x, NEST.z);
   const view = shotView(ctx, NEST, { dist: 3.2, height: 1.4 }), ROUND = roundOf(view);
   let t = 0, cheered = false, young = /** @type {ReturnType<typeof hatch> | null} */ (null), aside = false, turn = 0, next = 0, base = /** @type {number | null} */ (null);
@@ -149,7 +182,8 @@ function nestEnding(/** @type {EndingCtx} */ ctx) {
   const born = () => { items?.take?.(EGG_ID); young = hatch(ctx); mum.call(); ctx.cues?.play('squeak', NEST, { loop: false, volume: 0.6 }); };
   if (reduced) {
     for (const [d, p] of /** @type {[import('../../types/jobs.js').PlacedActor, XZ][]} */ ([[mum, ROUND[0]], [two, SIDE_2], [three, SIDE_3]])) { d.group.position.set(p.x, gy(ctx, p.x, p.z), p.z); d.faceTo(NEST); }
-    born(); mum.sit(); aside = true;
+    mum.group.position.set(NEST.x, gy(ctx, NEST.x, NEST.z) - SINK, NEST.z); // settle on the egg
+    mum.sit(); born(); aside = true;
     young?.kid.group.position.set(NEST.x + 0.2, gy(ctx, NEST.x, NEST.z), NEST.z + 0.2);
   } else { mum.walkTo(NEST, 0.9); two.walkTo(SIDE_2, 1.6); three.walkTo(SIDE_3, 1.6); }
   const life = (/** @type {number} */ dt) => {
@@ -311,6 +345,7 @@ export function registerPinesActs() {
   registerActor('pines-duck', (/** @type {JobActorCtx} */ actorCtx, /** @type {PlaceOpts} */ opts) => makeDuck(actorCtx, opts));
   registerActor('pines-egg', (/** @type {JobActorCtx} */ actorCtx, /** @type {PlaceOpts} */ opts, /** @type {JobKit} */ k) => makeEgg(actorCtx, opts, k));
   registerActor('pines-nest-twigs', makeNest);
+  registerStepFx('pines-egg-carry', eggCarry);
   registerStepFx('pines-hush', hush);
   registerEnding('pines-nest', nestEnding);
   registerActor('pines-owl', (/** @type {JobActorCtx} */ actorCtx, /** @type {PlaceOpts} */ opts) => makeOwl(actorCtx, opts));

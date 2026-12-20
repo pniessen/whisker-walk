@@ -1,7 +1,10 @@
 // What a hand on the world map means. Pure: pointer, wheel, key and pad readings in, plain intents out (no DOM, no camera),
 // so the tests can play gestures through it. index.js feeds it the events and carries out what comes back.
 //
-//   one finger (or the left mouse button)  drag: walk her like a stick ({ walk }); a short still touch: a tap ({ tap })
+//   one finger on a touch screen            drag: look around ({ pan }), the ground follows the finger; a short still touch: a tap
+//                                           ({ tap }), which sends her to the place or path (index.js)
+//   left mouse button                       drag: walk her like a stick ({ walk }); a short still click: a tap ({ tap })
+//   (`oneFingerPans: false` puts a touch back to the stick: walk her ({ walk }), the old reading, for a test or a pad)
 //   two fingers                             pinch: zoom ({ zoom }) and drag: look around ({ pan }) together; moved straight up
 //                                           or down side by side: tilt ({ tilt }), fingers up lower, down toward a paper map
 //   right or middle mouse drag, Space+drag  look around ({ pan })
@@ -34,11 +37,15 @@ export const PAD_TILT = 1.1; // radians a second on a shoulder button
 /** @typedef {{ walk?: { x: number, z: number, mag: number } | null, tap?: { x: number, y: number }, stop?: true, pan?: { dx: number, dy: number }, zoom?: number, smooth?: true, tilt?: number, home?: true }} Intent */
 /** @typedef {{ id: number, x: number, y: number, type?: string, button?: number, grab?: boolean }} Pt */
 
-export function createGestures({ now = () => Date.now() } = {}) {
+/**
+ * @param {{ now?: () => number, oneFingerPans?: boolean }} [o] `oneFingerPans` (on by default): a touch's one-finger drag looks around;
+ * off, it walks her like a stick, as the left mouse button does.
+ */
+export function createGestures({ now = () => Date.now(), oneFingerPans = true } = {}) {
   /** @type {Map<number, { x: number, y: number, x0: number, y0: number }>} */
   const pts = new Map();
-  let mode = /** @type {'none' | 'one' | 'two' | 'tilt' | 'pinch' | 'mouse' | 'spent'} */ ('none');
-  let oneId = -1, t0 = 0;
+  let mode = /** @type {'none' | 'one' | 'pan' | 'two' | 'tilt' | 'pinch' | 'mouse' | 'spent'} */ ('none');
+  let oneId = -1, t0 = 0, oneTouch = false; // (oneTouch: the one finger landed by touch, not the mouse; decided at the press)
   let mouseId = -1;
   const two = () => [...pts.values()].slice(0, 2);
   const centre = (/** @type {{ x: number, y: number }} */ a, /** @type {{ x: number, y: number }} */ b) => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
@@ -67,10 +74,10 @@ export function createGestures({ now = () => Date.now() } = {}) {
       if (p.button !== undefined && p.button > 0) return [];
       if (mode === 'none') {
         pts.set(p.id, { x: p.x, y: p.y, x0: p.x, y0: p.y });
-        mode = 'one'; oneId = p.id; t0 = now();
+        mode = 'one'; oneId = p.id; oneTouch = p.type !== 'mouse'; t0 = now();
         return [{ stop: true }];
       }
-      if (mode === 'one' && p.type !== 'mouse') { // the second finger: the stick lets go, the camera takes over
+      if ((mode === 'one' || mode === 'pan') && p.type !== 'mouse') { // the second finger: the stick (or the pan) lets go, the camera takes over
         pts.set(p.id, { x: p.x, y: p.y, x0: p.x, y0: p.y });
         for (const q of pts.values()) { q.x0 = q.x; q.y0 = q.y; }
         mode = 'two';
@@ -83,8 +90,14 @@ export function createGestures({ now = () => Date.now() } = {}) {
       const q = pts.get(p.id);
       if (!q) return [];
       const was = { x: q.x, y: q.y };
-      if (mode === 'one') {
+      if (mode === 'one' || mode === 'pan') {
         q.x = p.x; q.y = p.y;
+        if (mode === 'pan' || (oneFingerPans && oneTouch)) { // a touch's finger looks around, and the ground follows it
+          if (mode === 'pan') return [{ pan: { dx: p.x - was.x, dy: p.y - was.y } }];
+          if (Math.hypot(p.x - q.x0, p.y - q.y0) <= TAP_PX) return []; // still a tap, so far
+          mode = 'pan';
+          return [{ pan: { dx: p.x - q.x0, dy: p.y - q.y0 } }]; // (from where it landed, so no step is lost)
+        }
         const vx = p.x - q.x0, vy = p.y - q.y0, n = Math.hypot(vx, vy);
         if (n <= TAP_PX) return [{ walk: null }];
         return [{ walk: { x: vx / n, z: vy / n, mag: Math.min(1, (n - TAP_PX) / DRAG_FULL + 0.35) } }]; // screen right is east, down is south
@@ -115,9 +128,10 @@ export function createGestures({ now = () => Date.now() } = {}) {
       const q = pts.get(p.id);
       if (!q) return [];
       pts.delete(p.id);
-      if (mode === 'one') {
+      if (mode === 'one' || mode === 'pan') {
+        const panned = mode === 'pan'; // a finger that has looked around is no tap
         mode = 'none';
-        const still = Math.hypot(p.x - q.x0, p.y - q.y0) <= TAP_PX && now() - t0 <= TAP_MS;
+        const still = !panned && Math.hypot(p.x - q.x0, p.y - q.y0) <= TAP_PX && now() - t0 <= TAP_MS;
         return still ? [{ walk: null }, { tap: { x: p.x, y: p.y } }] : [{ walk: null }];
       }
       mode = pts.size ? 'spent' : 'none';
