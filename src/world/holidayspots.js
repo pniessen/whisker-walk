@@ -347,6 +347,10 @@ export const WINTER_STRINGS = Object.freeze({
   bamboo: Object.freeze([
     { points: [[-2.2, 2.6, 22], [2.2, 2.6, 22]], sag: 0.2 },
   ]),
+  // Lavender Valley (src/world/lavender.js): a string of lights along the farmhouse's north eave, over the door the cart track ends at
+  lavender: Object.freeze([
+    { points: [[29.6, 4.0, -6.0], [34.4, 4.0, -6.0]], sag: 0.2 },
+  ]),
   // Greece (src/world/silverleaf.js): a string of lights along the quay's rail (its top is 1.9 m up), between two of its posts
   silverleaf: Object.freeze([
     { points: [[8, 2.05, 39.8], [24, 2.05, 39.8]], sag: 0.3 },

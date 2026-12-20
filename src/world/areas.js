@@ -117,6 +117,8 @@ const loaders = {
   polder: () => Promise.all([import('./polder.js'), import('./polderstages.js').then((s) => s.loadPolderStages())]).then(([w]) => own('polder', w)),
   // Bamboo Mist (?bamboo=1 only: no catalog row, no gate; src/world/bamboostages.js).
   bamboo: () => Promise.all([import('./bamboo.js'), import('./bamboostages.js').then((s) => s.loadBambooStages())]).then(([w]) => own('bamboo', w)),
+  // Lavender Valley (?lavender=1 only: no catalog row, no gate; src/world/lavenderstages.js).
+  lavender: () => Promise.all([import('./lavender.js'), import('./lavenderstages.js').then((s) => s.loadLavenderStages())]).then(([w]) => own('lavender', w)),
   // Greece (?silverleaf=1 only: no catalog row, no gate; src/world/silverleafstages.js).
   silverleaf: () => Promise.all([import('./silverleaf.js'), import('./silverleafstages.js').then((s) => s.loadSilverleafStages())]).then(([w]) => own('silverleaf', w)),
   // Australia (?wattle=1 only: no catalog row, no gate; src/world/wattlestages.js).
@@ -183,6 +185,7 @@ const entryModules = {
   polder: Object.freeze(['src/world/polder.js']), // stage A; the one stage is in STAGED_AREAS (scripts/buildjson.mjs), loaded with it by the loader above
   bamboo: Object.freeze(['src/world/bamboo.js']), // stage A; the one stage is in STAGED_AREAS (scripts/buildjson.mjs), loaded with it by the loader above
   silverleaf: Object.freeze(['src/world/silverleaf.js']), // stage A; the one stage is in STAGED_AREAS (scripts/buildjson.mjs), loaded with it by the loader above
+  lavender: Object.freeze(['src/world/lavender.js']), // stage A; the one stage is in STAGED_AREAS (scripts/buildjson.mjs), loaded with it by the loader above
   wattle: Object.freeze(['src/world/wattle.js']), // stage A; the one stage is in STAGED_AREAS (scripts/buildjson.mjs), loaded with it by the loader above
   kettlequay: Object.freeze(['src/world/kettlequay.js']), // stage A; the one stage is in STAGED_AREAS (scripts/buildjson.mjs), loaded with it by the loader above
   souk: Object.freeze(['src/world/souk.js']), // stage A; the one stage is in STAGED_AREAS (scripts/buildjson.mjs), loaded with it by the loader above
