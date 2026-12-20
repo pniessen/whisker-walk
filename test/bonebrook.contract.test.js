@@ -214,7 +214,7 @@ describe('Bonebrook Valley: the life (slice 2)', () => {
 });
 
 describe('Bonebrook Valley: the seams', () => {
-  it('is its own lazy download, with one stage, behind ?bonebrook=1 and nothing else', () => {
+  it('is its own lazy download, with one stage; ?bonebrook=1 still starts a solo walk there', () => {
     expect(typeof AREA_LOADERS.bonebrook).toBe('function');
     expect(AREA_ENTRY_MODULES.bonebrook).toEqual(['src/world/bonebrook.js']);
     const search = (q) => { globalThis.location = /** @type {Location} */ (/** @type {unknown} */ ({ search: q })); return devWorldShortcut(); };
@@ -224,6 +224,19 @@ describe('Bonebrook Valley: the seams', () => {
       expect(search('?bonebrook=0')).toBeNull();
       expect(search('?hollow=1')).toBe('hollow');
     } finally { delete (/** @type {any} */ (globalThis)).location; }
+  });
+  it('the switch: on in a browser address (no value, =1), off only with ?bonebrook=0, a forced value wins, off with no address bar', async () => {
+    const { bonebrookOn } = await import('../src/bonebrookflag.js');
+    const at = (q) => { globalThis.location = /** @type {Location} */ (/** @type {unknown} */ ({ search: q })); return bonebrookOn(); };
+    try {
+      expect(at('')).toBe(true);
+      expect(at('?bonebrook=1')).toBe(true);
+      expect(at('?other=1')).toBe(true);
+      expect(at('?bonebrook=0')).toBe(false);
+      setBonebrook(false); expect(at('')).toBe(false);
+      setBonebrook(true); expect(at('?bonebrook=0')).toBe(true);
+    } finally { setBonebrook(null); delete (/** @type {any} */ (globalThis)).location; }
+    expect(bonebrookOn()).toBe(false); // (no address bar, as in node tests: off unless a test forces it)
   });
   it('adds no save key (main already reserves its walk count and its story record: slice 3 is walk-scoped); its map step spreads it into the maps only with its flag (test/bonebrookmap.test.js)', async () => {
     const { readFileSync } = await import('node:fs');
@@ -286,7 +299,7 @@ function storyRig({ reducedMotion = true } = {}) {
 const nearTo = (p, d = 1.2) => ({ x: p.x, z: p.z + d });
 
 describe('Bonebrook Valley: the story (Dottie Finds Her Herd, stages 1 and 2)', () => {
-  it('is behind ?bonebrook=1 and needs no new saved key: the story record and the walk count are already accepted (reserved place id), and the story writes nothing', () => {
+  it('is on for everyone (?bonebrook=0 turns it off) and needs no new saved key: the story record and the walk count are already accepted (reserved place id), and the story writes nothing', () => {
     setBonebrook(false);
     expect(storyRow('bonebrook')).toBeNull();
     expect(Object.keys(cardsNow())).not.toContain('bonebrook');
