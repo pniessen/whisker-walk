@@ -174,3 +174,112 @@ describe("Castle Hill: the layout, on the walk's ground", async () => {
     expect(tris).toBeLessThan(60000);
   });
 });
+
+// ---- slice 2, the life: ambient creatures from the life plan, one clock, gentle reactions, existing sounds only ------------------------------------------------------------------
+describe('Castle Hill: the life (slice 2)', async () => {
+  const THREE = await import('three');
+  const { stubCanvasDocument } = await import('./helpers/canvas.js');
+  const { readSource } = await import('./helpers/readsrc.js');
+  stubCanvasDocument({ pointerLock: true });
+  const LP = await import('../src/world/castlehilllifeplan.js');
+  const S = await import('../src/world/castlehilllifepose.js');
+  const { build } = await import('../src/world/castlehill.js');
+  await (await import('../src/world/castlehillstages.js')).loadCastlehillStages();
+  const mk = (ctx = {}) => { const scene = new THREE.Scene(), life = build(scene).life(ctx); return { scene, life }; };
+  const at = (x, z, y = 6) => ({ x, z, y });
+  const run = (life, secs, cat) => { for (let i = 0; i < secs * 10; i++) life.update(0.1, i * 0.1, cat); };
+  const names = (life) => { const n = []; life.group.traverse((o) => n.push(o.name)); return n; };
+
+  it('keeps the life plain: no THREE in the plan or poses, no clock, no Math.random, no new sound files', () => {
+    for (const f of ['src/world/castlehilllifepose.js', 'src/world/castlehilllife.js']) expect(readSource(f), f).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(/);
+    for (const f of ['src/world/castlehilllifeplan.js', 'src/world/castlehilllifepose.js']) expect(readSource(f), f).not.toMatch(/from 'three'/);
+    expect(readSource('src/world/castlehilllife.js')).not.toMatch(/\.(mp3|ogg|wav|m4a)\b/);
+  });
+  it('is the plan: every creature is drawn, counted as the spec says, and the poses stay inside the world and are repeatable', () => {
+    expect(LP.LIFE_COUNTS).toEqual({ merlon: 1, strays: 2, jackdaws: 6, swallows: 4, gardeners: 1 });
+    const { life } = mk(), n = names(life);
+    for (const k of ['castlehill:merlon', 'castlehill:stray:ginger', 'castlehill:stray:bw', 'castlehill:gardener', 'castlehill:leaf-puffs', 'castlehill:critters']) expect(n, k).toContain(k);
+    expect(n.filter((s) => /^castlehill:jackdaw:\d$/.test(s))).toHaveLength(6);
+    expect(n.filter((s) => /^castlehill:swallow:\d$/.test(s))).toHaveLength(4);
+    for (const T of [0, 7.3, 37.7, 90, 400]) {
+      for (let i = 0; i < 6; i++) { const o = {}, p = {}; S.jackdawPose(i, T, undefined, o); S.jackdawPose(i, T, undefined, p); expect(o).toEqual(p); expect(inside(o.x, o.z), `jackdaw ${i} at ${T}`).toBe(true); }
+      const o = {};
+      for (let i = 0; i < 4; i++) { S.swallowPose(i, T, o); expect(inside(o.x, o.z), `swallow ${i} at ${T}`).toBe(true); }
+      for (let i = 0; i < 6; i++) { const c = {}; S.critterPose(i, T, c); expect(inside(c.x, c.z), `critter ${i} at ${T}`).toBe(true); }
+      S.merlonPose(T, undefined, o); expect(inside(o.x, o.z)).toBe(true);
+      S.gardenerPose(T, undefined, o); expect(inside(o.x, o.z)).toBe(true);
+    }
+  });
+  it("stands the cats at the plan's spots (Merlon naps at hers and later walks; the strays sit still)", () => {
+    const o = {};
+    S.merlonPose(1, undefined, o);
+    expect([o.x, o.z, o.asleep]).toEqual([LP.MERLON.spot.x, LP.MERLON.spot.z, true]);
+    S.strayPose(0, 5, undefined, o); expect([o.x, o.z]).toEqual([LP.STRAY_GINGER.x, LP.STRAY_GINGER.z]);
+    S.strayPose(1, 5, undefined, o); expect([o.x, o.z]).toEqual([LP.STRAY_BW.x, LP.STRAY_BW.z]);
+    let walked = false;
+    for (let T = 0; T < 80; T += 0.5) { S.merlonPose(T, undefined, o); if (o.walking) walked = true; }
+    expect(walked).toBe(true);
+  });
+  it('lifts a jackdaw away as the cat comes near and settles it again; a cat in the yard below the wall is far', () => {
+    const o = {};
+    S.jackdawPose(0, 1, undefined, o);
+    const rest = { x: o.x, y: o.y, z: o.z };
+    S.jackdawPose(0, 1, at(rest.x + 0.5, rest.z, S.Y.wall), o);
+    expect(o.lift).toBeGreaterThan(0.8);
+    expect(o.y).toBeGreaterThan(rest.y + 0.8);
+    S.jackdawPose(0, 1, at(rest.x + 9, rest.z, S.Y.wall), o);
+    expect(o.lift).toBe(0);
+    expect(o.y).toBeCloseTo(rest.y, 1);
+    S.jackdawPose(0, 1, at(rest.x + 0.5, rest.z, 6), o);
+    expect(o.lift).toBe(0);
+  });
+  it("wakes Merlon with the existing mew once as the cat comes near, greets from the strays, and chirps softly as a jackdaw lifts: all through the game's own meow", () => {
+    const heard = [];
+    const { life } = mk({ audio: { meow: (...a) => heard.push(a[3]) } });
+    run(life, 1, at(LP.MERLON.spot.x, LP.MERLON.spot.z + 8));
+    expect(heard).toEqual([]);
+    run(life, 2, at(LP.MERLON.spot.x + 1, LP.MERLON.spot.z + 1));
+    expect(life.state().merlon.look).toBeGreaterThan(0.5);
+    expect(life.state().merlon.asleep).toBe(false);
+    expect(heard).toEqual(['mew']);
+    run(life, 3, at(LP.MERLON.spot.x + 1, LP.MERLON.spot.z + 1));
+    expect(heard).toEqual(['mew']);
+    run(life, 2, at(LP.STRAY_GINGER.x + 1, LP.STRAY_GINGER.z + 1));
+    expect(life.state().strays[0].greet).toBe(true);
+    expect(heard.filter((k) => k === 'mew').length).toBeGreaterThanOrEqual(2);
+    const j = LP.JACKDAWS[2].spot;
+    run(life, 2, at(j.x, j.z + 1, S.Y.wall));
+    expect(heard).toContain('chirp');
+    expect(life.state().jackdawsUp).toBeGreaterThan(0);
+    life.dispose();
+  });
+  it('puffs the leaves when the cat hops into a pile, and the gardener waves when she is near', () => {
+    const { life } = mk();
+    const p = LP.LEAF_PILES[1];
+    run(life, 1, at(p.x + 6, p.z + 6));
+    expect(life.state().puffing).toBe(0);
+    run(life, 0.5, at(p.x, p.z));
+    expect(life.state().puffing).toBe(1);
+    run(life, 3, at(p.x, p.z + 3));
+    expect(life.state().gardener.waving).toBeGreaterThan(0);
+    life.dispose();
+  });
+  it('moves with the clock and holds still under reduced motion', () => {
+    const snap = (life) => JSON.stringify([...life.group.children.map((c) => c.position.toArray()), ...[...life.group.children].filter((c) => c.isPoints).map((c) => Array.from(c.geometry.attributes.position.array))]);
+    const live = mk().life, held = mk({ reducedMotion: true }).life;
+    const a = snap(live), b = snap(held);
+    run(live, 30, undefined); run(held, 30, undefined);
+    expect(snap(live)).not.toBe(a);
+    expect(snap(held)).toBe(b);
+    live.dispose(); held.dispose();
+  });
+  it('disposes cleanly, twice, and stays a handful of draws (small meshes, one draw each for the leaves and the far critters)', () => {
+    const scene = new THREE.Scene(), area = build(scene), before = scene.children.length, life = area.life({});
+    expect(scene.children.length).toBe(before + 1);
+    let draws = 0;
+    life.group.traverse((o) => { if (o.isMesh || o.isPoints) draws++; });
+    expect(draws).toBeLessThanOrEqual(56);
+    expect(() => { life.update(0.016, 0, at(0, 20)); life.dispose(); life.dispose(); life.update(0.016, 0, undefined); }).not.toThrow();
+    expect(scene.children.length).toBe(before);
+  });
+});

@@ -2,6 +2,7 @@
 // Every world in AREA_LOADERS that is not on the OLDER list below is built, so a new world from scripts/newworld.mjs is checked the day it lands.
 // The worlds merge their props into a few meshes, so each mesh is split back into its connected pieces; a piece that stands in the cat's height
 // band and is wide enough to look solid must not have any ground under its middle that the cat can stand on.
+import { readdirSync, readFileSync } from 'node:fs';
 import { describe, it, expect } from 'vitest';
 import * as THREE from 'three';
 import { stubCanvasDocument } from './helpers/canvas.js';
@@ -21,7 +22,14 @@ const TALL = 0.3; // lower than this is litter, a plank or a paw-high drift: wal
 const WIDE = 0.4; // narrower than this both ways is a stem or a post
 const MIDDLE = 0.65; // the part of the piece's footprint (about its centre) the cat must not stand in
 // Drawn soft on purpose, so walking a little way into it is fine. By mesh name, with the reason; never for a thing that looks hard.
-const SOFT = /^skyreach:rim$|^granite:mist$|^wattle:soft$/; // Wattle Creek's soft bucket: the north edge's tall dry grass, the tussocks and the dry shrubs (thin spikes and brittle scrub she walks through; the plan gives them no collider); the cloud rim round each island: the puffs are the edge's colliders, drawn fluffier than they are solid; Granite Valley's mist: a few see-through plates at the falls' foot
+// Each world lists its own soft meshes in test/fixtures/solidsoft/<id>.json ({ names, reason }), so two world pull requests never edit the same line.
+const SOFT_NAMES = new Set(readdirSync(new URL('./fixtures/solidsoft/', import.meta.url)).filter((n) => n.endsWith('.json'))
+  .flatMap((n) => JSON.parse(readFileSync(new URL(`./fixtures/solidsoft/${n}`, import.meta.url), 'utf8')).names));
+for (const n of readdirSync(new URL('./fixtures/solidsoft/', import.meta.url))) { // a soft mesh needs its written reason, and only exact mesh names
+  const j = JSON.parse(readFileSync(new URL(`./fixtures/solidsoft/${n}`, import.meta.url), 'utf8'));
+  if (!j.reason || !Array.isArray(j.names) || !j.names.every((/** @type {string} */ x) => /^[a-z]+:[a-z0-9]+$/.test(x))) throw new Error(`test/fixtures/solidsoft/${n}: needs "reason" and "names" (exact mesh names like world:part)`);
+}
+const SOFT = { test: (/** @type {string} */ name) => SOFT_NAMES.has(name) };
 // The far horizon ring (builder.horizonBand, named 'horizonBand'): it starts past the world's bounds (lakefen: radius 46, bounds ±38), so the open lawn inside it is not a prop.
 const BACKDROP = 'horizonBand';
 

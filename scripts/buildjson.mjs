@@ -137,6 +137,9 @@ export const STAGED_AREAS = Object.freeze([
     ['fairlive', 'live', ['src/fairlive.js']], // the rides' clock, the crowd and the beauty pass's small life: out of the landing (fairstages.js)
     ['fairshow', 'show', ['src/fairshow.js']], // the games, the visitors and the stall show
   ] },
+  { id: 'canallock', label: 'canallock stages', stageCeiling: 65, totalCeiling: 150, stages: [
+    ['canallockb', 'b', ['src/world/canallockstageb.js']], // the drawn pieces: out of the landing
+  ] },
   { id: 'canyon', label: 'canyon stages ', stageCeiling: 65, totalCeiling: 150, stages: [
     ['canyonb', 'b', ['src/world/canyonstageb.js']], // the drawn pieces: out of the landing
   ] },
@@ -217,14 +220,29 @@ export const STAGED_AREAS = Object.freeze([
   { id: 'nightmarket', label: 'nightmarket stages', stageCeiling: 65, totalCeiling: 150, stages: [
     ['nightmarketb', 'b', ['src/world/nightmarketstageb.js']], // the drawn pieces: out of the landing
   ] },
+  { id: 'fjord', label: 'fjord stages  ', stageCeiling: 65, totalCeiling: 150, stages: [
+    ['fjordb', 'b', ['src/world/fjordstageb.js']], // the drawn pieces: out of the landing
+  ] },
+  { id: 'sunreed', label: 'sunreed stages', stageCeiling: 65, totalCeiling: 150, stages: [
+    ['sunreedb', 'b', ['src/world/sunreedstageb.js']], // the drawn pieces: out of the landing
+  ] },
   { id: 'alpine', label: 'alpine stages ', stageCeiling: 65, totalCeiling: 150, stages: [
     ['alpineb', 'b', ['src/world/alpinestageb.js']], // the drawn pieces: out of the landing
   ] },
   { id: 'polder', label: 'polder stages ', stageCeiling: 65, totalCeiling: 150, stages: [
     ['polderb', 'b', ['src/world/polderstageb.js']], // the drawn pieces: out of the landing
   ] },
+  { id: 'kettle', label: 'kettle stages ', stageCeiling: 65, totalCeiling: 150, stages: [
+    ['kettleb', 'b', ['src/world/kettlestageb.js']], // the drawn pieces: out of the landing
+  ] },
+  { id: 'cenote', label: 'cenote stages ', stageCeiling: 65, totalCeiling: 150, stages: [
+    ['cenoteb', 'b', ['src/world/cenotestageb.js']], // the drawn pieces: out of the landing
+  ] },
   { id: 'bamboo', label: 'bamboo stages ', stageCeiling: 65, totalCeiling: 150, stages: [
     ['bamboob', 'b', ['src/world/bamboostageb.js']], // the drawn pieces: out of the landing
+  ] },
+  { id: 'lavender', label: 'lavender stages', stageCeiling: 65, totalCeiling: 150, stages: [
+    ['lavenderb', 'b', ['src/world/lavenderstageb.js']], // the drawn pieces: out of the landing
   ] },
   { id: 'silverleaf', label: 'silverleaf stages', stageCeiling: 65, totalCeiling: 150, stages: [
     ['silverleafb', 'b', ['src/world/silverleafstageb.js']], // the drawn pieces: out of the landing
