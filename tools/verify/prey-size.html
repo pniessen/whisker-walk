@@ -23,7 +23,8 @@
 
   const OLD = { mouse: 3.5, rabbit: 1.5, bird: 2.65 };
   const q = new URLSearchParams(location.search);
-  const id = q.get('area') || 'neighborhood';
+  const wanted = q.get('area') || 'neighborhood';
+  const id = Object.prototype.hasOwnProperty.call(AREA_LOADERS, wanted) ? wanted : 'neighborhood';
   const [W, H] = (q.get('size') || '1280x800').split('x').map(Number);
   const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
   renderer.setSize(W, H);
