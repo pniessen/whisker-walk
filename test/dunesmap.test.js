@@ -40,7 +40,7 @@ describe('Dune Oasis on the maps: switch off (?dunes=0)', () => {
     expect(wm.STREET_LAND.dunes).toBeUndefined();
     expect(wm.GATEWAYS.map((g) => g.id)).not.toContain('river-dunes');
     expect(areaShown(CATALOG.areas.dunes)).toBe(false);
-    expect(gw.GATEWAY_ENDS.river).toBeUndefined();
+    if (gw.GATEWAY_ENDS.river) expect(gw.GATEWAY_ENDS.river.map((e) => e.id)).not.toContain('river-dunes');
     expect(gw.GATEWAY_ENDS.dunes).toBeUndefined();
     expect(regions.regionOf('dunes')).toBeNull();
     expect(icons.STREET_ICON.dunes).toBeUndefined();

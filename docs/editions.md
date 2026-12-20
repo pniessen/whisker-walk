@@ -10,12 +10,12 @@ Status: on | off | flag (off by default, behind a switch; ios/android have no ad
 
 | Edition | missing | flag-only | differs |
 |---|---|---|---|
-| web | 0 | 41 | 0 |
-| ios | 0 | 37 | 0 |
-| android | 0 | 37 | 0 |
-| board | 0 | 37 | 0 |
-| family | 0 | 41 | 0 |
-| swift | 70 | 0 | 4 |
+| web | 0 | 42 | 0 |
+| ios | 0 | 38 | 0 |
+| android | 0 | 38 | 0 |
+| board | 0 | 38 | 0 |
+| family | 0 | 42 | 0 |
+| swift | 73 | 0 | 4 |
 
 ## All entries
 
@@ -90,10 +90,13 @@ Status: on | off | flag (off by default, behind a switch; ios/android have no ad
 | world-venice | ?venice (on for everyone (on the map); ?venice=0 turns it off; ?venice=1 still starts a solo walk there) | on | on | on | on | on | missing |
 | world-bonebrook | ?bonebrook (off; ?bonebrook=1 starts a solo walk there (a dev switch, not in the menu)) | flag | flag | flag | flag | flag | missing |
 | world-dunes | ?dunes (on for everyone (on the map); ?dunes=0 turns it off; ?dunes=1 still starts a solo walk there) | on | on | on | on | on | missing |
-| world-granite | ?granite (off; ?granite=1 starts a solo walk there (a dev switch, not in the menu)) | flag | flag | flag | flag | flag | missing |
-| world-greatwall | ?greatwall (off; ?greatwall=1 starts a solo walk there (a dev switch, not in the menu)) | flag | flag | flag | flag | flag | missing |
+| world-granite | ?granite (on for everyone; ?granite=0 turns it off; ?granite=1 still starts a solo walk there) | on | on | on | on | on | missing |
+| world-greatwall | ?greatwall (on for everyone (on the map); ?greatwall=0 turns it off; ?greatwall=1 still starts a solo walk there) | on | on | on | on | on | missing |
 | world-terraces | ?terraces (off; ?terraces=1 starts a solo walk there (a dev switch, not in the menu)) | flag | flag | flag | flag | flag | missing |
 | world-polder | ?polder (off; ?polder=1 starts a solo walk there (a dev switch, not in the menu)) | flag | flag | flag | flag | flag | missing |
+| world-bamboo | ?bamboo (off; ?bamboo=1 starts a solo walk there (a dev switch, not in the menu)) | flag | flag | flag | flag | flag | missing |
+| world-wattle | ?wattle (off; ?wattle=1 starts a solo walk there (a dev switch, not in the menu)) | flag | flag | flag | flag | flag | missing |
+| world-souk | ?souk (off; ?souk=1 starts a solo walk there (a dev switch, not in the menu)) | flag | flag | flag | flag | flag | missing |
 | den-upstairs | ?upstairs (off; ?upstairs=1 turns it on) | flag | flag | flag | flag | flag | missing |
 | den-style-packs | ?denpacks (off; ?denpacks=1 turns it on) | flag | flag | flag | flag | flag | missing |
 | place-dunes | ?dunes (on for everyone; ?dunes=0 turns it off) | on | on | on | on | on | missing |

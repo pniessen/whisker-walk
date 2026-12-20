@@ -22,22 +22,7 @@
    "  ] },"
   ],
   "features/worlds.json": [
-   "      \"id\": \"testmeadow\",",
-   "        \"src/world/testmeadow.js\"",
-   "      \"jobs\": null,",
-   "      \"map\": null,",
-   "      \"nameKey\": null,",
-   "      \"region\": null,",
-   "      \"storyPlace\": false,",
-   "      \"storyRecord\": null,",
-   "      \"walksKey\": null",
-   "      \"budget\": \"staged\",",
-   "    },",
-   "    {",
-   "      \"flag\": null,",
-   "      \"gate\": null,",
-   "      \"modules\": [",
-   "      ],",
+   "    {\"budget\":\"staged\",\"flag\":null,\"gate\":null,\"id\":\"testmeadow\",\"jobs\":null,\"map\":null,\"modules\":[\"src/world/testmeadow.js\"],\"nameKey\":null,\"region\":null,\"storyPlace\":false,\"storyRecord\":null,\"walksKey\":null},",
    ""
   ],
   "features/editions.json": [

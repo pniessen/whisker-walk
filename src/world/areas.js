@@ -95,14 +95,20 @@ const loaders = {
   bonebrook: () => Promise.all([import('./bonebrook.js'), import('./bonebrookstages.js').then((s) => s.loadBonebrookStages())]).then(([w]) => own('bonebrook', w)),
   // Dune Oasis (its catalog row, map circle follow the switch, ?dunes=0 turns it off: src/dunesflag.js; src/world/dunesstages.js).
   dunes: () => Promise.all([import('./dunes.js'), import('./dunesstages.js').then((s) => s.loadDunesStages())]).then(([w]) => own('dunes', w)),
-  // Granite Valley (?granite=1 only: no catalog row, no gate; src/world/granitestages.js).
+  // Granite Valley (its catalog row and signpost follow the switch, ?granite=0 turns it off: src/graniteflag.js; src/world/granitestages.js).
   granite: () => Promise.all([import('./granite.js'), import('./granitestages.js').then((s) => s.loadGraniteStages())]).then(([w]) => own('granite', w)),
-  // The Great Wall (?greatwall=1 only: no catalog row, no gate; src/world/greatwallstages.js).
+  // The Great Wall (on for everyone, ?greatwall=0 turns it off; no catalog row, no gate; src/world/greatwallstages.js).
   greatwall: () => Promise.all([import('./greatwall.js'), import('./greatwallstages.js').then((s) => s.loadGreatwallStages())]).then(([w]) => own('greatwall', w)),
   // Andean Terraces (?terraces=1 only: no catalog row, no gate; src/world/terracesstages.js).
   terraces: () => Promise.all([import('./terraces.js'), import('./terracesstages.js').then((s) => s.loadTerracesStages())]).then(([w]) => own('terraces', w)),
   // Tulip Polder (?polder=1 only: no catalog row, no gate; src/world/polderstages.js).
   polder: () => Promise.all([import('./polder.js'), import('./polderstages.js').then((s) => s.loadPolderStages())]).then(([w]) => own('polder', w)),
+  // Bamboo Mist (?bamboo=1 only: no catalog row, no gate; src/world/bamboostages.js).
+  bamboo: () => Promise.all([import('./bamboo.js'), import('./bamboostages.js').then((s) => s.loadBambooStages())]).then(([w]) => own('bamboo', w)),
+  // Australia (?wattle=1 only: no catalog row, no gate; src/world/wattlestages.js).
+  wattle: () => Promise.all([import('./wattle.js'), import('./wattlestages.js').then((s) => s.loadWattleStages())]).then(([w]) => own('wattle', w)),
+  // Marrakech Souk (?souk=1 only: no catalog row, no gate; src/world/soukstages.js).
+  souk: () => Promise.all([import('./souk.js'), import('./soukstages.js').then((s) => s.loadSoukStages())]).then(([w]) => own('souk', w)),
 };
 
 // The private family edition (vite --mode family) registers its one place here; in every other build
@@ -153,6 +159,9 @@ const entryModules = {
   greatwall: Object.freeze(['src/world/greatwall.js']), // stage A; the one stage is in STAGED_AREAS (scripts/buildjson.mjs), loaded with it by the loader above
   terraces: Object.freeze(['src/world/terraces.js']), // stage A; the one stage is in STAGED_AREAS (scripts/buildjson.mjs), loaded with it by the loader above
   polder: Object.freeze(['src/world/polder.js']), // stage A; the one stage is in STAGED_AREAS (scripts/buildjson.mjs), loaded with it by the loader above
+  bamboo: Object.freeze(['src/world/bamboo.js']), // stage A; the one stage is in STAGED_AREAS (scripts/buildjson.mjs), loaded with it by the loader above
+  wattle: Object.freeze(['src/world/wattle.js']), // stage A; the one stage is in STAGED_AREAS (scripts/buildjson.mjs), loaded with it by the loader above
+  souk: Object.freeze(['src/world/souk.js']), // stage A; the one stage is in STAGED_AREAS (scripts/buildjson.mjs), loaded with it by the loader above
 };
 if (typeof __PRIVATE_FAMILY__ !== 'undefined' && __PRIVATE_FAMILY__) {
   entryModules.family = Object.freeze(['src/family/index.js']);

@@ -40,6 +40,9 @@ const { build: buildDunes } = await import('../src/world/dunes.js');
 const { loadGraniteStages } = await import('../src/world/granitestages.js');
 await loadGraniteStages(); // Granite Valley's stage b (the ramps, camp, grove, trees and the far dome) is part of its build
 const { build: buildGranite } = await import('../src/world/granite.js');
+const { loadSoukStages } = await import('../src/world/soukstages.js');
+await loadSoukStages(); // the Souk's stage b (the walls, the shops, the roof, the courtyard and the fountain) is part of its build
+const { build: buildSouk } = await import('../src/world/souk.js');
 const { loadGreatwallStages } = await import('../src/world/greatwallstages.js');
 await loadGreatwallStages(); // the Great Wall's stage b (the hill, the wall, the towers, the court, the pines and the far ridges) is part of its build
 const { build: buildGreatwall } = await import('../src/world/greatwall.js');
@@ -59,6 +62,9 @@ const { build: buildHollow } = await import('../src/world/hollow.js');
 const { loadPolderStages } = await import('../src/world/polderstages.js');
 await loadPolderStages(); // Tulip Polder's stage b (the dyke, fields, ditches, paths, mill, barn, bridges, barge and trees) is part of its build
 const { build: buildPolder } = await import('../src/world/polder.js');
+const { loadWattleStages } = await import('../src/world/wattlestages.js');
+await loadWattleStages(); // Wattle Creek's stage b (the bluff, trees, scatter, Station corner and fences) is part of its build
+const { build: buildWattle } = await import('../src/world/wattle.js');
 const { HOUSE_LEVELS } = await import('../src/world/houseplan.js');
 const { measureHouse } = await import('./helpers/housebudget.js');
 const { mergeStaticProps } = await import('../src/render/mergeprops.js');
@@ -466,10 +472,12 @@ const AREA_BUILDERS = {
   savanna: buildSavanna,
   hollow: buildHollow,
   granite: buildGranite,
+  souk: buildSouk,
   greatwall: buildGreatwall,
   bonebrook: buildBonebrook,
   terraces: buildTerraces,
   polder: buildPolder,
+  wattle: buildWattle,
 };
 const AREAS = JSON.parse(readFileSync(new URL('./fixtures/area-budgets.json', import.meta.url), 'utf8')).areas
   .map((r) => [r.name, AREA_BUILDERS[r.name], r.meshes, r.casters, r.triangles]); // rows and their history notes: test/fixtures/area-budgets.json
