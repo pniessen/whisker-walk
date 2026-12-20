@@ -10,9 +10,15 @@
 
     {"budget":"staged","flag":null,"gate":null,"id":"bonebrook","jobs":null,"map":null,"modules":["src/world/bonebrook.js"],"nameKey":null,"region":null,"storyPlace":false,"storyRecord":null,"walksKey":"bonebrook"},
 
+    {"budget":"staged","flag":null,"gate":null,"id":"canallock","jobs":null,"map":null,"modules":["src/world/canallock.js"],"nameKey":null,"region":null,"storyPlace":false,"storyRecord":null,"walksKey":"canallock"},
+
     {"budget":"staged","flag":null,"gate":null,"id":"canyon","jobs":null,"map":null,"modules":["src/world/canyon.js"],"nameKey":null,"region":null,"storyPlace":false,"storyRecord":null,"walksKey":"canyon"},
 
     {"budget":"staged","flag":null,"gate":null,"id":"castlehill","jobs":null,"map":null,"modules":["src/world/castlehill.js"],"nameKey":null,"region":null,"storyPlace":false,"storyRecord":null,"walksKey":"castlehill"},
+
+    {"budget":"staged","flag":null,"gate":null,"id":"cenote","jobs":null,"map":null,"modules":["src/world/cenote.js"],"nameKey":null,"region":null,"storyPlace":false,"storyRecord":null,"walksKey":"cenote"},
+
+    {"budget":"staged","flag":null,"gate":null,"id":"chimneyvale","jobs":null,"map":null,"modules":["src/world/chimneyvale.js"],"nameKey":null,"region":null,"storyPlace":false,"storyRecord":null,"walksKey":"chimneyvale"},
 
     {"budget":"staged","flag":null,"gate":null,"id":"clockbend","jobs":null,"map":null,"modules":["src/world/clockbend.js"],"nameKey":null,"region":null,"storyPlace":false,"storyRecord":null,"walksKey":"clockbend"},
 
@@ -27,6 +33,8 @@
     {"budget":"staged","flag":null,"gate":null,"id":"fair","jobs":"src/jobs/places/fair.js","map":{"node":"fair","table":"STREET_PLACES"},"modules":["src/world/fair.js","src/people/index.js"],"nameKey":"CATALOG.areas.fair.name","region":"suburban","storyPlace":true,"storyRecord":"fair","walksKey":"fair"},
 
     {"budget":"area","flag":null,"gate":null,"id":"farm","jobs":"src/jobs/places/farm.js","map":{"node":"farm","table":"STREET_PLACES"},"modules":["src/world/farm.js","src/farmanimals.js"],"nameKey":"CATALOG.areas.farm.name","region":"suburban","storyPlace":true,"storyRecord":"farm","walksKey":"farm"},
+
+    {"budget":"staged","flag":null,"gate":null,"id":"fjord","jobs":null,"map":null,"modules":["src/world/fjord.js"],"nameKey":null,"region":null,"storyPlace":false,"storyRecord":null,"walksKey":"fjord"},
 
     {"budget":"staged","flag":null,"gate":null,"id":"floatingmarket","jobs":null,"map":null,"modules":["src/world/floatingmarket.js"],"nameKey":null,"region":null,"storyPlace":false,"storyRecord":null,"walksKey":"floatingmarket"},
 
@@ -45,6 +53,8 @@
     {"budget":"staged","flag":null,"gate":null,"id":"house","jobs":"src/jobs/places/house.js","map":{"node":"house","table":"TOWN_PLACES"},"modules":["src/world/house.js"],"nameKey":"PLACE_WORDS.house","region":"suburban","storyPlace":true,"storyRecord":"house","walksKey":"house"},
 
     {"budget":"staged","flag":"jungle","gate":"tele","id":"jungle","jobs":"src/jobs/places/jungle.js","map":{"node":"jungle","table":"GATE_PLACES"},"modules":["src/world/jungle.js"],"nameKey":"CATALOG.areas.jungle.name","region":"other","storyPlace":false,"storyRecord":null,"walksKey":"jungle"},
+
+    {"budget":"staged","flag":null,"gate":null,"id":"kettle","jobs":null,"map":null,"modules":["src/world/kettle.js"],"nameKey":null,"region":null,"storyPlace":false,"storyRecord":null,"walksKey":"kettle"},
 
     {"budget":"staged","flag":null,"gate":null,"id":"kettlequay","jobs":null,"map":null,"modules":["src/world/kettlequay.js"],"nameKey":null,"region":null,"storyPlace":false,"storyRecord":null,"walksKey":"kettlequay"},
 
@@ -88,6 +98,8 @@
 
     {"budget":"staged","flag":null,"gate":null,"id":"souk","jobs":null,"map":null,"modules":["src/world/souk.js"],"nameKey":null,"region":null,"storyPlace":false,"storyRecord":null,"walksKey":"souk"},
 
+    {"budget":"staged","flag":null,"gate":null,"id":"sunreed","jobs":null,"map":null,"modules":["src/world/sunreed.js"],"nameKey":null,"region":null,"storyPlace":false,"storyRecord":null,"walksKey":"sunreed"},
+
     {"budget":"staged","flag":"terraces","gate":null,"id":"terraces","jobs":"src/jobs/places/terraces.js","map":{"node":"terraces","table":"STREET_PLACES"},"modules":["src/world/terraces.js"],"nameKey":"CATALOG.areas.terraces.name","region":"other","storyPlace":true,"storyRecord":"terraces","walksKey":"terraces"},
 
     {"budget":"staged","flag":"treehouse","gate":null,"id":"treehouse","jobs":"src/jobs/places/treehouse.js","map":{"node":"treehouse","table":"STREET_PLACES"},"modules":["src/world/treehouse.js"],"nameKey":"CATALOG.areas.treehouse.name","region":"suburban","storyPlace":false,"storyRecord":null,"walksKey":"treehouse"},
@@ -97,6 +109,8 @@
     {"budget":"staged","flag":"venice","gate":"tele","id":"venice","jobs":"src/jobs/places/venice.js","map":{"node":"venice","table":"GATE_PLACES"},"modules":["src/world/venice.js"],"nameKey":"CATALOG.areas.venice.name","region":"other","storyPlace":true,"storyRecord":"venice","walksKey":"venice"},
 
     {"budget":"staged","flag":null,"gate":null,"id":"wattle","jobs":null,"map":null,"modules":["src/world/wattle.js"],"nameKey":null,"region":null,"storyPlace":false,"storyRecord":null,"walksKey":"wattle"},
+
+    {"budget":"staged","flag":null,"gate":null,"id":"windisle","jobs":null,"map":null,"modules":["src/world/windisle.js"],"nameKey":null,"region":null,"storyPlace":false,"storyRecord":null,"walksKey":"windisle"},
 
     {"budget":"area","flag":null,"gate":null,"id":"woods","jobs":"src/jobs/places/woods.js","map":{"node":"woods","table":"TERRITORIES"},"modules":["src/world/woods.js"],"nameKey":"CATALOG.areas.woods.name","region":"wild","storyPlace":true,"storyRecord":"longdry","walksKey":"woods"}
   ]

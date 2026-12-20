@@ -25,6 +25,7 @@
   aurora: false, // a dev-switch world (?aurora=1, src/devworlds.js): a solo place
   venice: true, // a dev-switch world (?venice=1, src/devworlds.js): couch play for the gondola ride (test/coopm5venice.test.js)
   bonebrook: false, // a dev-switch world (?bonebrook=1, src/devworlds.js): a solo place
+  canallock: false, // a dev-switch world (?canallock=1, src/devworlds.js): a solo place
   canyon: false, // a dev-switch world (?canyon=1, src/devworlds.js): a solo place
   castlehill: false, // a dev-switch world (?castlehill=1, src/devworlds.js): a solo place
   clockbend: false, // a dev-switch world (?clockbend=1, src/devworlds.js): a solo place
@@ -32,8 +33,14 @@
   granite: false, // on the map (--promote), a solo place until it has its own couch tests
   greatwall: false, // on for everyone since 2026-12-19 (src/greatwallflag.js; ?greatwall=0 turns it off): a solo place
   terraces: false, // Andean Terraces (src/terracesflag.js): a solo place
+  windisle: false, // a dev-switch world (?windisle=1, src/devworlds.js): a solo place
+  sunreed: false, // a dev-switch world (?sunreed=1, src/devworlds.js): a solo place
   alpine: false, // a dev-switch world (?alpine=1, src/devworlds.js): a solo place
+  fjord: false, // a dev-switch world (?fjord=1, src/devworlds.js): a solo place
   polder: false, // a dev-switch world (?polder=1, src/devworlds.js): a solo place
+  chimneyvale: false, // a dev-switch world (?chimneyvale=1, src/devworlds.js): a solo place
+  cenote: false, // a dev-switch world (?cenote=1, src/devworlds.js): a solo place
+  kettle: false, // a dev-switch world (?kettle=1, src/devworlds.js): a solo place
   bamboo: false, // a dev-switch world (?bamboo=1, src/devworlds.js): a solo place
   silverleaf: false, // a dev-switch world (?silverleaf=1, src/devworlds.js): a solo place
   lavender: false, // a dev-switch world (?lavender=1, src/devworlds.js): a solo place
