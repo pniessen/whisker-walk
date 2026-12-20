@@ -303,6 +303,23 @@
       "budget": "staged",
       "flag": null,
       "gate": null,
+      "id": "kettle",
+      "jobs": null,
+      "map": null,
+      "modules": [
+        "src/world/kettle.js"
+      ],
+      "nameKey": null,
+      "region": null,
+      "storyPlace": false,
+      "storyRecord": null,
+      "walksKey": "kettle"
+    },
+
+    {
+      "budget": "staged",
+      "flag": null,
+      "gate": null,
       "id": "lakefen",
       "jobs": null,
       "map": null,
