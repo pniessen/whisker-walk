@@ -20,6 +20,7 @@
   hollow: false, // a dev-switch world (?hollow=1, src/devworlds.js): a solo place
   lakefen: false, // Lake and Fen at Dusk: a solo world (on for everyone; ?lakefen=0 turns it off; src/lakefenflag.js)
   savanna: false, // a dev-switch world (?savanna=1, src/devworlds.js): a solo place
+  arches: false, // a dev-switch world (?arches=1, src/devworlds.js): a solo place
   aurora: false, // a dev-switch world (?aurora=1, src/devworlds.js): a solo place
   venice: true, // a dev-switch world (?venice=1, src/devworlds.js): couch play for the gondola ride (test/coopm5venice.test.js)
   bonebrook: false, // a dev-switch world (?bonebrook=1, src/devworlds.js): a solo place
