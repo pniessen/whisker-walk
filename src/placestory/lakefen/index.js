@@ -2,7 +2,7 @@
 // Glim, a young firefly, sits dim by an unlit paper lantern. The cat meows and one spark answers from far off; she carries it to the lantern, and it glows. Then three sparks rest on a ring of lily pads: she hops the
 // pads (the new lily-pad bounce: a soft splash and a small bounce, never a fall; a missed pad is only wading back) and carries them, one by one, to the little lanterns along the boardwalk, each lighting the planks ahead.
 // WALK-SCOPED: nothing is saved (no record, no step, no keepsake), so the story plays again on every walk; nothing is lost, nobody is chased and the path never goes dark (rules.js GLOW.floor).
-// Stages 3 to 5 (the frog choir, the sleeping heron, the lantern walk) are later slices: this one ends cleanly after the third lantern. Behind ?lakefen=1 (lakefenflag.js; hook.js storyRow).
+// Stages 3 to 5 (the frog choir, the sleeping heron, the lantern walk) are later slices: this one ends cleanly after the third lantern. Behind lakefenOn() (on for everyone; ?lakefen=0 turns it off; src/lakefenflag.js; hook.js storyRow).
 import { createRideLeap } from '../../game/rideleap.js';
 import { phrase } from '../../clanphrases.js';
 import { storyAnswers } from '../../answers/index.js';

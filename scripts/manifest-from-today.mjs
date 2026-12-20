@@ -70,10 +70,10 @@ function row(id) {
 
 export const worldRows = () => Object.keys(AREA_ENTRY_MODULES).sort().map(row);
 
-// A blank line between rows, so two pull requests that each touch a row seldom touch the same lines.
+// One row per line, sorted by id, with a blank line between rows: a new world adds two lines next to its id's neighbours (not 17 at the end), two
+// pull requests that each touch a row touch different lines, and the file stays far under 800 lines (it was 766 with 45 worlds, one per 17 lines).
 export function manifestText(rows = worldRows()) {
-  const blocks = rows.map((r) => JSON.stringify(r, null, 2).replace(/^/gm, '    '));
-  return `{\n  "worlds": [\n${blocks.join(',\n\n')}\n  ]\n}\n`;
+  return `{\n  "worlds": [\n${rows.map((r) => `    ${JSON.stringify(r)}`).join(',\n\n')}\n  ]\n}\n`;
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {

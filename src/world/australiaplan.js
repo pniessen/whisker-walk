@@ -40,7 +40,8 @@ export const EDGES = freeze({ south: 'fence', east: 'fence', north: 'grass', wes
 // ---- the water (shallow and wadeable, never a barrier) ----------------------------------------------------------------------------------------------------------------------------------------------------
 export const CREEK = freeze({ width: 6, points: freeze([[-41, -36], [-41, -20], [-38, -12], [-24, -10], [-16, 0], [-17, 12], [-16, 18]].map((p) => freeze(p))), slopeMax: 0.17 }); // the dry creek bed: a 6 m wide pale-sand channel from the north-west corner, running west of the bluff, bending east below its foot, down to the billabong, sloped under 10 degrees on both sides, always walkable
 export const BILLABONG = freeze({ x: -22, z: 26, rx: 9, rz: 5, depth: 0.6, ring: true }); // an 18 x 10 m pool left in a bend of the creek, wade only (0.6 m deep at most), its muddy ring level with the plain (no dig, no drop); it fills in beat 3 (a later slice): a flat disc that grows radially, never rises over walking ground
-export const ROCK_POOL = freeze({ x: -25, z: -22.5, rx: 3, rz: 1.5, depth: 0.3, wade: true }); // the rock pool (6 x 3 m, 0.3 m deep, wade-only) in the shaded hollow at the foot of the bluff, inside the boulder ring: the seep point of beat 3 (a later slice)
+export const ROCK_POOL = freeze({ x: -25, z: -16, // was z -22.5, inside the bluff's footprint (z -35 to -21) and so walled in; moved south of its wall by slice 1
+ rx: 3, rz: 1.5, depth: 0.3, wade: true }); // the rock pool (6 x 3 m, 0.3 m deep, wade-only) in the shaded hollow at the foot of the bluff, inside the boulder ring: the seep point of beat 3 (a later slice)
 
 // ---- the landmarks: positions only -----------------------------------------------------------------------------------------------------------------------------------------------------------
 export const LEANING_ROCK = freeze({ x: -25, z: -28, h: 14, w: 22, d: 14, cleft: true, hollow: true, boulders: 5, lowBoulder: 1.2 }); // the tilted, cracked, craggy bluff: 14 m high, footprint about 22 x 14 m, a cleft you can see into, a shaded hollow at its foot, ringed by boulders and a ghost gum; NEVER climbed (a continuous collider), never a smooth dome, never the horizon
@@ -141,11 +142,11 @@ export function groveGums() {
   /** @type {{ x: number, z: number, s: number, colour: number }[]} */
   const out = [];
   for (let i = 0; i < 900 && out.length < GROVE.gums; i++) { // the twelve tall blue gums of the grove
-    const a = rnd() * Math.PI * 2, rr = 2 + rnd() * 7;
+    const a = rnd() * Math.PI * 2, rr = 3 + rnd() * 10; // a ring of 3 to 13 m: a 9 m disc with whole crowns kept clear was too tight for twelve (the plan placed only four)
     const x = GROVE.x + Math.cos(a) * rr, z = GROVE.z + Math.sin(a) * rr;
     const s = 2 + rnd() * 0.8;
-    if (!room(x, z, 1.4 * s)) continue;
-    if (out.some((p) => Math.hypot(x - p.x, z - p.z) < 1.4 * s + 1.4 * p.s + 1.5)) continue;
+    if (!room(x, z, 0.8 * s)) continue; // the trunk's room; the crown may overhang a path
+    if (out.some((p) => Math.hypot(x - p.x, z - p.z) < s + p.s + 0.4)) continue;
     out.push(freeze({ x: round2(x), z: round2(z), s: round2(s), colour: CROWN[Math.floor(rnd() * CROWN.length)] }));
   }
   return out;
@@ -225,8 +226,9 @@ export function australiaColliders() {
   const out = [];
   const L = LEANING_ROCK; // the bluff: a wall all round its footprint (never climbed); the cleft and the hollow are drawn, and the foot is walkable ground around it
   const hw = L.w / 2 + 0.4, hd = L.d / 2 + 0.4;
-  for (let x = -hw; x <= hw + 0.01; x += 1.4) { out.push({ x: round2(L.x + x), z: round2(L.z - hd), r: 0.7 }); out.push({ x: round2(L.x + x), z: round2(L.z + hd), r: 0.7 }); }
-  for (let z = -hd + 1.4; z <= hd - 1.4 + 0.01; z += 1.4) { out.push({ x: round2(L.x - hw), z: round2(L.z + z), r: 0.7 }); out.push({ x: round2(L.x + hw), z: round2(L.z + z), r: 0.7 }); }
+  const along = (/** @type {number} */ a, /** @type {number} */ b) => { const n = Math.ceil((b - a) / 1.4); return Array.from({ length: n + 1 }, (_, i) => a + ((b - a) * i) / n); }; // evenly spaced from end to end, never over 1.4 m apart: two r 0.7 circles then always touch, so no gap a cat can slip through (the old stepping left a 0.8 m gap in both side walls)
+  for (const x of along(-hw, hw)) { out.push({ x: round2(L.x + x), z: round2(L.z - hd), r: 0.7 }); out.push({ x: round2(L.x + x), z: round2(L.z + hd), r: 0.7 }); }
+  for (const z of along(-hd, hd).slice(1, -1)) { out.push({ x: round2(L.x - hw), z: round2(L.z + z), r: 0.7 }); out.push({ x: round2(L.x + hw), z: round2(L.z + z), r: 0.7 }); }
   for (const b of boulderRing()) out.push({ x: b.x, z: b.z, r: round2(0.7 * b.s) }); // the boulder ring
   for (const g of groveGums()) out.push({ x: g.x, z: g.z, r: round2(0.8 * g.s) }); // the grove's gums: trunks she can walk around
   out.push({ x: GROVE.x + 3, z: GROVE.z + 3, r: 1.2 }); // the bench-like fallen log in the grove
