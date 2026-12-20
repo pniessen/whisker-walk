@@ -1,0 +1,186 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Bonebrook Valley: the story (stages 1 and 2), from the cat's eye</title>
+<style>html,body{margin:0;overflow:hidden;background:#000}</style>
+<!-- Bonebrook Valley slice 3 (Dottie Finds Her Herd, stages 1 and 2). The built place with its life (as verify-bonebrook-life.html), and the REAL story started through src/placestory/hook.js and the story host, a scripted cat playing it:
+     Digby's map, the glint, the dust heap and the toe bone, the frame's glow, the big footprints, the long shadow, Dottie behind her tree, her head rising, her step out, and the story card. Needs ?bonebrook=1.
+     Driven by tools/verify/bonebrook-story-shot.mjs: window.__shot(name) plays the script forward to the named moment (names in order), window.__stats(). Not the whole walk: no post effects, HUD or sound. -->
+<script type="module">
+  import * as THREE from 'three';
+  import { setUpRenderer } from '/src/boot/rendersetup.js';
+  import { createSun, createFill } from '/src/render/rig.js';
+  import { buildCat } from '/src/cat/model.js';
+  import { loadBonebrookStages } from '/src/world/bonebrookstages.js';
+  import { build } from '/src/world/bonebrook.js';
+  import { startPlaceStory, loadPlaceStory } from '/src/placestory/hook.js';
+  import { createStoryCard } from '/src/ui/storycard.js';
+  import * as SP from '/src/placestory/bonebrook/spots.js';
+  import * as SR from '/src/placestory/bonebrook/rules.js';
+  import * as P from '/src/world/bonebrookplan.js';
+
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  document.body.append(renderer.domElement);
+  const env = setUpRenderer(renderer, true);
+  renderer.setPixelRatio(1);
+  await loadBonebrookStages();
+  const scene = new THREE.Scene();
+  const area = build(scene, {});
+  scene.environment = env;
+  scene.environmentIntensity = 0.45;
+  const sun = createSun();
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  Object.assign(sun.shadow.camera, { left: -45, right: 45, top: 45, bottom: -45, near: 1, far: 160 });
+  sun.position.setLength(60);
+  const fill = createFill(area.groundBounce);
+  scene.add(sun, fill);
+  const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.1, 300);
+  const cat = buildCat('tabby');
+  scene.add(cat);
+  const life = area.life({ reducedMotion: false });
+
+  // a small stand-in for the walk's carry list: things lie where they are put, and the held one follows the cat's mouth
+  const things = new Map();
+  const mouth = { held: null, grip: 0 };
+  const carry = {
+    mouth,
+    items: {
+      list: [],
+      addHidden(c) { const it = { ...c, story: false, onGround: false }; it.mesh.visible = false; scene.add(it.mesh); things.set(c.id, it); this.list.push(it); return it; },
+      placeAt(id, x, z) { const it = things.get(id); it.mesh.position.set(x, 0, z); it.mesh.visible = true; it.onGround = true; },
+      showAt() {}, hold() {},
+      take(id) { const it = things.get(id); if (!it) return; it.mesh.removeFromParent(); things.delete(id); this.list.splice(this.list.indexOf(it), 1); },
+    },
+  };
+
+  // the real story, through the register and the host
+  const state = { placeStories: {}, walks: { bonebrook: 0 } };
+  const toasts = [];
+  const walk = {
+    scene, areaData: area, ground: { y: () => 0 }, reducedMotion: false, seed: 11, camera,
+    progression: { state, savePlaceStory: () => false },
+    hud: { toast: (text, pts, opts) => { toasts.push(text); opts?.onShown?.(); }, setToastHold() {} },
+    log: { awardOnce: () => 0 }, audio: {},
+  };
+  const session = { cat, carry, story: null, fx: { burst() {} }, pounceTime: 0, sniffTime: 0, areaLife: life };
+  await loadPlaceStory('bonebrook', false);
+  startPlaceStory(session, { sessionStore: { isCurrent: () => true }, areaId: 'bonebrook', note: (where, err) => console.error(where, err), walk });
+  const story = session.story;
+  if (!story) throw new Error('no story: is ?bonebrook=1 in the address?');
+  const { running } = await import('/src/placestory/bonebrook/index.js');
+
+  let clock = 0, heading = 0, fixed = null;
+  const place = () => {
+    const c = cat.position;
+    if (fixed) { camera.position.set(fixed.at[0], fixed.at[1], fixed.at[2]); camera.lookAt(fixed.look[0], fixed.look[1], fixed.look[2]); return; }
+    const sx = Math.sin(heading), cz = Math.cos(heading);
+    camera.position.set(c.x - sx * 4.6 + cz * 1.2, c.y + 2.3, c.z - cz * 4.6 - sx * 1.2);
+    camera.lookAt(c.x + sx * 3, c.y + 0.8, c.z + cz * 3);
+  };
+  const frame = (dt) => {
+    for (const [id, it] of things) if (mouth.held?.id === id) it.mesh.position.set(cat.position.x + Math.sin(heading) * 0.55, 0.3, cat.position.z + Math.cos(heading) * 0.55);
+    place();
+    life.update(dt, clock, cat.position, camera);
+    story.update(dt, (clock += dt), cat.position);
+  };
+  const wait = (secs, until = () => false) => { for (let i = 0; i < secs * 30 && !until(); i++) frame(1 / 30); };
+  const toward = (p) => { heading = Math.atan2(p.x - cat.position.x, p.z - cat.position.z); cat.rotation.y = heading + Math.PI; }; // (the cat model faces -z at yaw 0)
+  const put = (p) => { cat.position.set(p.x, 0, p.z); };
+  const press = () => { story.offer({ cat: { position: cat.position }, prompt: null }, () => {}); story.interact(); };
+  const catAt = (p, face, secs = 0.6) => { put(p); toward(face); wait(secs); };
+  const through = () => running.now.state;
+
+  const SHOTS = {
+    'digby-map': () => { // the arrival at the tent: Digby with his map (his picture), looking at the cliff
+      catAt({ x: 14.6, z: -4.4 }, { x: 18.3, z: -2.4 }, 1.2);
+      fixed = { at: [13.2, 1.8, -5.4], look: [18.3, 0.9, -2.4] };
+      wait(0.5);
+    },
+    'glint-in-the-cliff': () => { // the glint in the dig cliff, by the great skull: the prompt's spot
+      fixed = null;
+      catAt({ x: SP.DIG_SPOT.x + 1.6, z: SP.DIG_SPOT.z + 2.2 }, SP.GLINT, 0.6);
+      fixed = { at: [SP.DIG_SPOT.x + 3.4, 2.1, SP.DIG_SPOT.z + 5.2], look: [SP.GLINT.x - 1.6, 1.8, SP.GLINT.z] };
+      wait(0.5);
+    },
+    'dust-heap': () => { // she has sniffed the cliff: a heap of dust to dig
+      fixed = null;
+      catAt(SP.DIG_SPOT, SP.GLINT, 0.2);
+      press(); wait(SR.SNIFF_S + 0.4);
+      fixed = { at: [SP.DIG_SPOT.x + 2.4, 1.7, SP.DIG_SPOT.z + 3.2], look: [SP.DIG_SPOT.x - 0.4, 0.5, SP.DIG_SPOT.z - 0.6] };
+      wait(0.3);
+    },
+    'toe-bone': () => { // dug out: a toe bone lies in the dust
+      press(); wait(SR.DIG_S * 0.55);
+      wait(SR.DIG_S, () => running.now.beat === SR.BEAT.CARRY);
+      wait(0.8);
+    },
+    'carrying-to-the-frame': () => { // she carries it down the east path to the museum frame
+      fixed = null;
+      put(SP.BONE_SPOT); mouth.held = { id: 'story-bonebrook-toebone' }; wait(0.3);
+      catAt({ x: P.FRAME.x - 3.6, z: P.FRAME.z + 1.6 }, P.FRAME, 0.4);
+    },
+    'frame-glow': () => { // the toe bone clicks in and a glow runs along the frame
+      catAt({ x: P.FRAME.x - 0.4, z: P.FRAME.z + 2.5 }, P.FRAME, 0.2);
+      press(); mouth.held = null; wait(0.1);
+      fixed = { at: [P.FRAME.x + 1.2, 1.8, P.FRAME.z + 6.2], look: [P.FRAME.x - 0.4, 1.3, P.FRAME.z] };
+      wait(SR.GLOW_S * 0.45);
+    },
+    'toes-in-place': () => { // the glow has run its course; the toe is fitted, Digby cheers (a spark in his bubble)
+      wait(SR.GLOW_S * 0.5);
+      fixed = { at: [P.FRAME.x - 2.8, 1.0, P.FRAME.z + 3.6], look: [TOEX(), 0.4, P.FRAME.z + 0.6] };
+      wait(0.2);
+    },
+    'first-footprint': () => { // the footprints: the next one glows faintly; Digby points
+      wait(SR.GLOW_S, () => running.now.beat === SR.BEAT.PRINTS);
+      fixed = null;
+      catAt({ x: SP.PRINTS[0].x - 1.8, z: SP.PRINTS[0].z + 0.8 }, SP.PRINTS[0], 0.4);
+      fixed = { at: [SP.PRINTS[0].x - 4.6, 2.4, SP.PRINTS[0].z + 3.4], look: [SP.PRINTS[0].x + 1.4, 0, SP.PRINTS[0].z - 1.4] };
+      wait(0.3);
+    },
+    'following-the-prints': () => { // sniffed and lit; she follows them past the ferns
+      fixed = null;
+      catAt({ x: SP.PRINTS[0].x - 0.9, z: SP.PRINTS[0].z + 0.4 }, SP.PRINTS[0], 0.2);
+      press(); wait(0.8);
+      for (let i = 1; i < 6; i++) catAt({ x: SP.PRINTS[i].x - 0.8, z: SP.PRINTS[i].z + 0.5 }, SP.PRINTS[i + 1] ?? SP.PRINTS[i], 0.25);
+      wait(0.4);
+    },
+    'long-shadow': () => { // a long shadow slides over the mud and stops by a tree
+      for (let i = 6; i < 8; i++) catAt({ x: SP.PRINTS[i].x - 0.8, z: SP.PRINTS[i].z + 0.5 }, SP.PRINTS[i + 1], 0.25);
+      wait(SR.SHADOW_S * 0.9);
+      fixed = { at: [SP.SHADOW_FROM.x - 1.4, 4.2, SP.SHADOW_FROM.z + 7.2], look: [SP.SHADOW_TO.x - 0.4, 0.3, SP.SHADOW_TO.z - 0.4] };
+      wait(0.1);
+    },
+    'behind-the-tree': () => { // a shy head behind the tree; she sits still (the picture waits, a little way in)
+      fixed = null;
+      const by = { x: SP.TREE.x - 3.2, z: SP.TREE.z + 0.6 };
+      catAt(by, SP.TREE, 0.6);
+      wait(SR.STILL_NEED_S * 0.2, () => false);
+      fixed = { at: [by.x - 1.6, 1.7, by.z + 2.6], look: [SP.TREE.x + 1.6, 2.4, SP.TREE.z - 0.4] };
+      wait(0.1);
+    },
+    'head-rises': () => { // sitting still: a long neck rises, slowly, and a head looks over the tree
+      wait(SR.STILL_NEED_S, () => running.now.state.still >= SR.STILL_NEED_S * 0.93);
+      fixed = { at: [SP.TREE.x - 5.4, 2.0, SP.TREE.z + 4.6], look: [SP.TREE.x + 1.8, 3.1, SP.TREE.z - 0.8] };
+      wait(0.1);
+    },
+    'dottie-steps-out': () => { // she has waited long enough: Dottie steps out, rumbles hello, and a heart
+      wait(SR.STILL_NEED_S, () => running.now.beat >= SR.BEAT.EMERGE);
+      wait(SR.EMERGE_S + 0.9, () => running.now.beat === SR.BEAT.TOLD);
+      fixed = { at: [SP.OUT.x - 6.2, 2.4, SP.OUT.z + 4.0], look: [SP.OUT.x - 0.4, 1.9, SP.OUT.z] };
+      wait(1.2);
+    },
+  };
+  const TOEX = () => SP.TOE.x;
+  window.__spots = [...Object.keys(SHOTS), 'card'];
+  window.__shot = (name) => {
+    if (name === 'card') {
+      const card = createStoryCard({ place: 'bonebrook', progression: { state }, touch: innerWidth < 600 });
+      card.open();
+      document.title = 'card';
+    } else SHOTS[name]();
+    renderer.render(scene, camera);
+    return name;
+  };
+  window.__stats = () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, beat: running.now.beat, toasts: toasts.length, state: JSON.stringify({ lit: through().lit, still: +through().still.toFixed(1) }) });
+  window.__ready = true;
+</script>

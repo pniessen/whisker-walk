@@ -106,6 +106,11 @@ export const PLACE_STORIES = {
     module: 'src/placestory/hollow/index.js',
     load: () => import('./hollow/index.js'),
   },
+  // Dottie Finds Her Herd, the first half (Bonebrook Valley, stages 1-2): only with ?bonebrook=1 (hook.js storyRow; src/bonebrookflag.js). Walk-scoped: nothing of it is saved, so it has no journal page and no keepsake (the Fossil Gallery is a later job).
+  bonebrook: {
+    module: 'src/placestory/bonebrook/index.js',
+    load: () => import('./bonebrook/index.js'),
+  },
   // Glim's Light (Lake and Fen at Dusk, stages 1-2): on for everyone; ?lakefen=0 turns it off (hook.js storyRow; src/lakefenflag.js). Walk-scoped like the savanna's: nothing of it is saved (the reserved id's record stays empty).
   lakefen: {
     module: 'src/placestory/lakefen/index.js',
