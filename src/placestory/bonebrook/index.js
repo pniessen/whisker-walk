@@ -4,7 +4,7 @@
 //   1 The Bone Map      Digby has a map but cannot see the glints. She sniffs the cliff (the glint), digs a heap of dust, carries the toe bone to the museum frame, and it clicks in: a glow runs along the frame.
 //   2 Big Footprints    Huge footprints cross the mud. She sniffs the first and follows them past the ferns; a long shadow slides over the mud and stops; Dottie's head rises behind a tree, and she steps out
 //                       when the cat has sat still long enough (no new verb: her stillness is the walk's own).
-// WALK-SCOPED: nothing is saved (no record is written, no step, no keepsake), so the story plays again on every walk; no danger, no chase, no loss, and a missed day costs nothing. Behind ?bonebrook=1 (hook.js storyRow).
+// WALK-SCOPED: nothing is saved (no record is written, no step, no keepsake), so the story plays again on every walk; no danger, no chase, no loss, and a missed day costs nothing. On for everyone, ?bonebrook=0 turns it off (hook.js storyRow).
 // It cannot stall: 90 seconds without a step forward and the story takes the next step (a little breeze, Digby's own paws). Digby and Dottie are the life's (src/world/bonebrooklife.js); the story only moves them (life.story).
 import { storyAnswers } from '../../answers/index.js';
 import { phrase } from '../../clanphrases.js';
