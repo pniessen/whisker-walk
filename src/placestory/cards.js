@@ -242,7 +242,7 @@ const BURDOCK_CARD = {
   lines: () => [BURDOCK_CARD.preview, 'Hop beside a tree trunk, and see what falls.'],
   done: ['Burdock has her apples and a full pantry, and she hums.'], // (the story is walk-scoped and never saved as done; the line keeps the card's shape)
 };
-// Dottie Finds Her Herd's card (Bonebrook Valley), only with ?bonebrook=1 (read through the register's row, like the terraces'). Walk-scoped (nothing is saved): the first lines, never a word about what is still to come.
+// Dottie Finds Her Herd's card (Bonebrook Valley), on for everyone; ?bonebrook=0 turns it off (read through the register's row, like the terraces'). Walk-scoped (nothing is saved): the first lines, never a word about what is still to come.
 /** @type {import('../types/placestory.js').StoryCardDef} */
 const DIGBY_CARD = {
   title: 'Dottie Finds Her Herd',

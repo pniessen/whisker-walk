@@ -106,7 +106,7 @@ export const PLACE_STORIES = {
     module: 'src/placestory/hollow/index.js',
     load: () => import('./hollow/index.js'),
   },
-  // Dottie Finds Her Herd, the first half (Bonebrook Valley, stages 1-2): only with ?bonebrook=1 (hook.js storyRow; src/bonebrookflag.js). Walk-scoped: nothing of it is saved, so it has no journal page and no keepsake (the Fossil Gallery is a later job).
+  // Dottie Finds Her Herd, the first half (Bonebrook Valley, stages 1-2): on for everyone; ?bonebrook=0 turns it off (hook.js storyRow; src/bonebrookflag.js). Walk-scoped: nothing of it is saved, so it has no journal page and no keepsake (the Fossil Gallery is a later job).
   bonebrook: {
     module: 'src/placestory/bonebrook/index.js',
     load: () => import('./bonebrook/index.js'),
