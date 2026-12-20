@@ -70,7 +70,7 @@ describe('Tulip Polder: the plan', () => {
 });
 
 describe('Tulip Polder: the layout (slice 1)', () => {
-  it('is a dev-switch place (?polder=1 only) with no life, no story, no jobs, no catalogue row and no save key of its own', () => {
+  it('is a dev-switch place (?polder=1 only) with a lazy life (slice 2) but no story, no jobs, no catalogue row and no save key of its own', () => {
     expect(DEV_WORLD_IDS).toContain('polder');
     expect(area.ground.flat).toBe(false);
     expect(area.colliders).toEqual(P.polderColliders());
@@ -80,7 +80,7 @@ describe('Tulip Polder: the layout (slice 1)', () => {
     expect(area.perches).toEqual([]);
     expect(area.collectibles).toEqual([]);
     expect(area.critterSpawns).toEqual([]);
-    expect(area.life).toBeUndefined(); // nothing alive: no lambs, storks or ducks (slice 2)
+    expect(typeof area.life).toBe('function'); // the life (slice 2) is its own lazy stage; the story and jobs are later slices
   });
   it('stands on a finite ground whose strips are no steeper than 1 in 3', () => {
     expect(validateGround(P.polderGroundSpec())).toEqual([]);
@@ -163,5 +163,81 @@ describe('Tulip Polder: the layout (slice 1)', () => {
   });
   it('reads no clock and draws no random number', () => {
     for (const f of ['polder.js', 'polderplan.js', 'polderland.js', 'polderparts.js', 'polderstageb.js']) expect(readSource(`src/world/${f}`)).not.toMatch(/Math\.random\(|Date\.now\(|performance\.now\(/);
+  });
+});
+
+// Slice 2 (the life): Wiek, the lambs and ewes, the storks, the duck pairs and the sound spots, from tulippolderlifeplan.js.
+describe('Tulip Polder: the life (slice 2)', async () => {
+  const LP = await import('../src/world/tulippolderlifeplan.js');
+  const M = await import('../src/world/polderlifemove.js');
+  const inB = (/** @type {number} */ x, /** @type {number} */ z) => x >= B.minX && x <= B.maxX && z >= B.minZ && z <= B.maxZ;
+  const everyRoute = () => /** @type {[string, any, number][]} */ ([['wiek', LP.WIEK.route, M.SPEED.wiek], ...LP.LAMBS.map((c, i) => [`lamb${i}`, c.route, M.SPEED.lamb]), ...LP.EWES.map((c, i) => [`ewe${i}`, c.route, M.SPEED.ewe]), ...LP.DUCK_PAIRS.map((c, i) => [`duck${i}`, M.trimRoute(c.route, P.polderColliders()), M.SPEED.duck])]);
+  it('keeps every walker on its route: inside the bounds, off the colliders and out of the water, the same at the same T', () => {
+    for (const [name, route, speed] of everyRoute()) for (let T = 0; T < 300; T += 3.7) {
+      const a = M.routePose(route, speed, T, { x: 0, z: 0, yaw: 0 }), b = M.routePose(route, speed, T, { x: 9, z: 9, yaw: 9 });
+      expect(a, name).toEqual(b);
+      expect(inB(a.x, a.z), `${name} at ${T}`).toBe(true);
+      expect(P.inWater(a.x, a.z), `${name} water at ${T}`).toBe(false);
+      for (const c of area.colliders) expect(Math.hypot(a.x - c.x, a.z - c.z) - c.r, `${name} collider at ${T}`).toBeGreaterThan(0);
+    }
+  });
+  it('flies the storks one long loop that circles the mill, lands on the nest at 7 m, and comes back to where it began', () => {
+    const o = { x: 0, y: 0, z: 0, yaw: 0, perched: false, flap: 0 };
+    let perched = 0, circled = false, nearNest = 99;
+    for (let T = 0; T < 200; T += 0.25) for (const w of [0, 1]) {
+      M.storkPose(w, T, o);
+      expect(Number.isFinite(o.x + o.y + o.z + o.yaw), `stork ${w} at ${T}`).toBe(true);
+      expect(o.y).toBeGreaterThanOrEqual(M.FLIGHT.nestY - 0.01);
+      if (o.perched) { perched++; expect(o.y).toBe(M.FLIGHT.nestY); nearNest = Math.min(nearNest, Math.hypot(o.x - LP.STORK_NEST.x, o.z - LP.STORK_NEST.z)); }
+      if (Math.abs(Math.hypot(o.x - P.MILL.x, o.z - P.MILL.z) - M.FLIGHT.ring) < 0.5) circled = true;
+    }
+    expect(perched).toBeGreaterThan(20);
+    expect(nearNest).toBeLessThan(0.01);
+    expect(circled).toBe(true);
+    const F = M.FLIGHT, total = F.route + F.glide + F.circle + F.descend + F.perch + F.lift, a = { ...M.storkPose(0, 5, o), flap: 0 }, b = { ...M.storkPose(0, 5 + total, o), flap: 0 };
+    expect(b).toEqual(a);
+  });
+  it('notices the cat gently: a smooth weight that is 0 out of reach and 1 close, never a position change', () => {
+    expect(M.notice(0, 0, undefined, 6)).toBe(0);
+    expect(M.notice(0, 0, { x: 20, z: 0 }, 6)).toBe(0);
+    expect(M.notice(0, 0, { x: 1, z: 0 }, 6)).toBe(1);
+    const mid = M.notice(0, 0, { x: 4.5, z: 0 }, 6);
+    expect(mid).toBeGreaterThan(0); expect(mid).toBeLessThan(1);
+  });
+  it('builds a handful of draws that dispose cleanly twice, keep the stage\'s budget, and hold still under reduced motion', () => {
+    const s = new THREE.Scene(), a = build(s), before = s.children.length;
+    const life = a.life({});
+    expect(s.children.length).toBe(before + 1);
+    let draws = 0, tris = 0;
+    life.group.traverse((o) => { const m = /** @type {THREE.InstancedMesh} */ (o); if (m.isMesh) { draws++; const g = m.geometry; tris += ((g.index ? g.index.count : g.attributes.position.count) / 3) * (m.isInstancedMesh ? m.count : 1); } });
+    expect(draws).toBeLessThanOrEqual(LP.LIFE_COUNTS.lifeMeshes);
+    expect(tris).toBeLessThan(LP.LIFE_COUNTS.lifeTris);
+    const cat = { x: -36, z: -12 }, snap = (/** @type {any} */ l) => l.group.children.map((/** @type {any} */ c) => (c.isInstancedMesh ? Array.from(c.instanceMatrix.array).join() : c.position.toArray().join())).join('|');
+    const live = a.life({ reducedMotion: false }), held = a.life({ reducedMotion: true });
+    const f0 = snap(live), h0 = snap(held);
+    for (let i = 0; i < 60; i++) { live.update(0.1, i * 0.1, cat); held.update(0.1, i * 0.1, cat); }
+    expect(snap(live)).not.toBe(f0);
+    expect(snap(held)).toBe(h0);
+    for (const l of [life, live, held]) expect(() => { l.update(0.016, 0, { x: 0, z: 20 }); l.dispose(); l.dispose(); l.update(0.016, 0, undefined); }).not.toThrow();
+    expect(s.children.length).toBe(before);
+  });
+  it('plays only existing sounds at its sound spots, while she stands near one, and nothing when she is away', () => {
+    const calls = /** @type {string[]} */ ([]);
+    const audio = { bleat: () => calls.push('bleat'), peep: () => calls.push('peep'), creak: () => calls.push('creak') };
+    const s = new THREE.Scene(), life = build(s).life({ audio });
+    for (let i = 0; i < 400; i++) life.update(0.1, i * 0.1, { x: 40, z: 50 });
+    expect(calls).toEqual([]);
+    const spot = /** @type {{ x: number, z: number }} */ (LP.SOUND_SPOTS.find((q) => q.kind === 'lambs'));
+    for (let i = 0; i < 400; i++) life.update(0.1, i * 0.1, { x: spot.x, z: spot.z });
+    expect(calls).toContain('bleat');
+    expect(M.soundsNear({ x: spot.x, z: spot.z }).map((q) => q.kind)).toContain('lambs');
+    expect(M.soundsNear({ x: 40, z: 50 })).toEqual([]);
+    life.dispose();
+  });
+  it('is plain and pure: no clock, no random number, no THREE in the movement file; the life is lazy, in the stage', () => {
+    for (const f of ['polderlifemove.js', 'polderlife.js']) expect(readSource(`src/world/${f}`), f).not.toMatch(/Math\.random\(|Date\.now\(|performance\.now\(/);
+    expect(readSource('src/world/polderlifemove.js')).not.toMatch(/from 'three'/);
+    expect(readSource('src/world/polderstageb.js')).toMatch(/polderlife\.js/);
+    expect(readSource('src/world/polder.js')).not.toMatch(/polderlife\.js/);
   });
 });
