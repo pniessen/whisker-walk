@@ -70,6 +70,10 @@ const KNOWN_GAPS = {
     catalog: DEVSWITCH('bamboo'), region: DEVSWITCH('bamboo'), map: DEVSWITCH('bamboo'), layout: DEVSWITCH('bamboo'), land: DEVSWITCH('bamboo'), icon: DEVSWITCH('bamboo'),
     jobplaces: DEVSWITCH('bamboo'), jobloader: DEVSWITCH('bamboo'), picture: DEVSWITCH('bamboo'), thumb: DEVSWITCH('bamboo'),
   },
+  wattle: { // (scripts/newworld.mjs writes this entry)
+    catalog: DEVSWITCH('wattle'), region: DEVSWITCH('wattle'), map: DEVSWITCH('wattle'), layout: DEVSWITCH('wattle'), land: DEVSWITCH('wattle'), icon: DEVSWITCH('wattle'),
+    jobplaces: DEVSWITCH('wattle'), jobloader: DEVSWITCH('wattle'), picture: DEVSWITCH('wattle'), thumb: DEVSWITCH('wattle'),
+  },
   polder: { // (scripts/newworld.mjs writes this entry)
     catalog: DEVSWITCH('polder'), region: DEVSWITCH('polder'), map: DEVSWITCH('polder'), layout: DEVSWITCH('polder'), land: DEVSWITCH('polder'), icon: DEVSWITCH('polder'),
     jobplaces: DEVSWITCH('polder'), jobloader: DEVSWITCH('polder'), picture: DEVSWITCH('polder'), thumb: DEVSWITCH('polder'),
@@ -92,9 +96,9 @@ const KNOWN_GAPS = {
   },
   venice: { // (scripts/newworld.mjs writes this entry)
   },
-  bonebrook: { // (scripts/newworld.mjs writes this entry)
-    catalog: DEVSWITCH('bonebrook'), region: DEVSWITCH('bonebrook'), map: DEVSWITCH('bonebrook'), layout: DEVSWITCH('bonebrook'), land: DEVSWITCH('bonebrook'),
-    icon: DEVSWITCH('bonebrook'), jobplaces: DEVSWITCH('bonebrook'), jobloader: DEVSWITCH('bonebrook'), picture: DEVSWITCH('bonebrook'), thumb: DEVSWITCH('bonebrook'),
+  bonebrook: { // (its map step spreads the catalog row, region, map, layout, land and icon in only with ?bonebrook=1; its jobs are a later slice)
+    catalog: MAPSTEP('bonebrook'), region: MAPSTEP('bonebrook'), map: MAPSTEP('bonebrook'), layout: MAPSTEP('bonebrook'), land: MAPSTEP('bonebrook'), icon: MAPSTEP('bonebrook'),
+    jobplaces: DEVSWITCH('bonebrook'), jobloader: DEVSWITCH('bonebrook'),
   },
   skyreach: {
     jobplaces: SKYREACH, jobloader: SKYREACH,
