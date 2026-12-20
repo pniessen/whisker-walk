@@ -13,6 +13,7 @@ import { treehouseOn } from './treehouseflag.js';
 import { jungleOn } from './jungleflag.js';
 import { veniceOn } from './venflag.js';
 import { savannaOn } from './savannaflag.js';
+import { hollowOn } from './hollowflag.js';
 import { lakefenOn } from './lakefenflag.js';
 import { skyreachOn } from './skyreachflag.js';
 import { graniteOn } from './graniteflag.js';
@@ -55,6 +56,7 @@ export function areaShown(entry) {
   if (entry && entry.flag === 'treehouse' && !treehouseOn()) return false; // the Treehouse village: behind its own switch until its release pass
   if (entry && entry.flag === 'jungle' && !jungleOn()) return false; // the Jungle lodge: behind its own switch until its release pass
   if (entry && entry.flag === 'venice' && !veniceOn()) return false; // Venice: on for everyone; ?venice=0 turns it off (src/venflag.js)
+  if (entry && entry.flag === 'hollow' && !hollowOn()) return false; // Harvest Hollow: on for everyone; ?hollow=0 turns it off (src/hollowflag.js)
   if (entry && entry.flag === 'savanna' && !savannaOn()) return false; // Sunset Savanna: on for everyone; ?savanna=0 turns it off (src/savannaflag.js)
   if (entry && entry.flag === 'lakefen' && !lakefenOn()) return false; // Lake and Fen at Dusk: on for everyone; ?lakefen=0 turns it off (src/lakefenflag.js)
   if (entry && entry.flag === 'skyreach' && !skyreachOn()) return false; // Skyreach: on for everyone; ?skyreach=0 turns it off (src/skyreachflag.js)

@@ -223,7 +223,7 @@ const ZURI_CARD = {
   preview: 'Something small and golden is hiding in the tall grass, and it is very good at keeping still.',
   lines: () => [ZURI_CARD.preview, 'Creep up softly, and you may make a friend.'],
 };
-// Burdock’s Long Sleep's card, only with ?hollow=1. Walk-scoped (nothing is saved), so it is the same card at every start: the first lines, never a word about what is still to come.
+// Burdock’s Long Sleep's card, on for everyone; ?hollow=0 turns it off. Walk-scoped (nothing is saved), so it is the same card at every start: the first lines, never a word about what is still to come.
 /** @type {import('../types/placestory.js').StoryCardDef} */
 const BURDOCK_CARD = {
   title: 'Burdock’s Long Sleep',

@@ -59,11 +59,11 @@ export const LAYOUT = Object.freeze({
   roofs: [600, 330], gorge: [870, 330], fair: [1130, 310], farm: [1430, 330],
   river: [260, 500], woods: [570, 520], town: [860, 540], park: [1130, 530], lighthouse: [1450, 550],
   crystal: [300, 760], house: [590, 740], docks: [860, 780], market: [1130, 770], seaside: [1430, 770],
-  reef: [1710, 740], moon: [1280, -135], venice: [100, 320], savanna: [1280, 650], lakefen: [1640, 360], terraces: [100, 826],
+  reef: [1710, 740], moon: [1280, -135], venice: [100, 320], savanna: [1280, 650], hollow: [90, 86], lakefen: [1640, 360], terraces: [100, 826],
   ...(DUNES ? { dunes: [130, 650] } : {}), // Dune Oasis (?dunes=1 in the address at load: the map step; docs/new-world.md)
   // Bonebrook Valley (?bonebrook=1 only): moved off the south-west corner, which Andean Terraces and Dune Oasis hold; south-east of the River, clear of every place by 178 (test/bonebrookmap.test.js needs 168).
   ...(BONEBROOK ? { bonebrook: [440, 644] } : {}),
-  ...(GREATWALL ? { greatwall: [1640, 560] } : {}), // The Great Wall (at load: the map step; on for everyone, ?greatwall=0 turns it off), on the east shore beside the Lighthouse (the north-west corner stays free for test/newworld.test.js); it moves when the bigger map lands
+  ...(GREATWALL ? { greatwall: [1640, 560] } : {}), // The Great Wall (at load: the map step; on for everyone, ?greatwall=0 turns it off), on the east shore beside the Lighthouse (the north-west corner went to Harvest Hollow; test/newworld.test.js now uses the gap at 370,360); it moves when the bigger map lands
   ...(IS_FAMILY ? { family: [1280, 410] } : {}), // the family build's own house (docs/family-private.md), between the Fairground, the Park and the Farm; moved from the east side (1690, 345) because Lake and Fen at Dusk is on the map for everyone at (1640, 360)
   ...(GRANITE ? { granite: [66, 490] } : {}), // the west edge past the River (it moves when the bigger map lands, docs/superpowers/specs/2026-12-10-world-map-expansion-design.md)
 });
@@ -81,6 +81,8 @@ export const STREET_PLACES = freezeAll([
   { id: 'greenhouse', areaId: 'greenhouse', ...at('greenhouse') },
   // The Treehouse village: shown only while its switch is on (the row's `flag: 'treehouse'`).
   { id: 'treehouse', areaId: 'treehouse', ...at('treehouse') },
+  // Harvest Hollow: shown unless ?hollow=0 (the row's `flag: 'hollow'`), in the north-west corner, the one open ground left (the west edge below it is full: Venice, Granite Valley, Dune Oasis and Andean Terraces hold it, 188 clear of every place); its road bends round Venice and the island's name. It moves when the bigger map lands.
+  { id: 'hollow', areaId: 'hollow', ...at('hollow') },
   // Sunset Savanna: shown unless ?savanna=0 (the row's `flag: 'savanna'`), in the open ground between the Roofs and the River (the south-west is full: Andean Terraces holds it, 168 clear of every place). It moves when the bigger map lands.
   { id: 'savanna', areaId: 'savanna', ...at('savanna') },
   // Dune Oasis (the map step): shown unless ?dunes=0 (the row's `flag: 'dunes'`), at the River's west edge; it moves when the bigger map lands.
@@ -108,6 +110,7 @@ export const STREET_LAND = Object.freeze({
   ...(GRANITE ? { granite: '#b9c4b0' } : {}),
   ...(GREATWALL ? { greatwall: '#d3c3a0' } : {}),
   greenhouse: '#bfe3b5',
+  hollow: '#d9a35a',
   lakefen: '#9fc9c4',
   lighthouse: '#cfdad2',
   park: '#b9dc8f',
@@ -172,6 +175,8 @@ export const GATEWAYS = Object.freeze([
   { id: 'seaside-lighthouse', from: 'seaside', to: 'lighthouse', road: [[1440, 686], [1445, 650], [1450, 640], [1450, 634]] },
   { id: 'town-house', from: 'neighborhood', to: 'house', road: [[800, 590], [770, 640], [740, 670], [712, 690]] },
   { id: 'farm-treehouse', from: 'farm', to: 'treehouse', road: [[1360, 290], [1300, 240], [1230, 150], [1200, 120]] },
+  // River to Harvest Hollow (on for everyone, ?hollow=0 turns it off: the model and the walkable map keep only the roads whose two places are shown).
+  { id: 'river-hollow', from: 'river', to: 'hollow', road: [[226, 421], [225, 340], [175, 255], [130, 162]] },
   // River to Sunset Savanna (on for everyone, ?savanna=0 turns it off: the model and the walkable map keep only the roads whose two places are shown).
   { id: 'river-savanna', from: 'river', to: 'savanna', road: [[343, 512], [440, 690], [900, 630], [1197, 638]] },
   { id: 'farm-lakefen', from: 'farm', to: 'lakefen', road: [[1514, 336], [1528, 342], [1542, 350], [1556, 358]] },
@@ -229,7 +234,7 @@ export function worldMapModel(state, catalog, /** @type {{ touch?: boolean }} */
     })),
   ];
   // The Savanna's map label says its lock short ("River 2 more"): the full line ("explore the River and Marshes 2 more times") is wide enough to touch the Market's label at its slot. Same requirement; the pop-up card keeps the long line.
-  for (const r of regions) if (r.id === 'savanna' && r.locked && typeof r.mapLine === 'string') r.mapLine = r.mapLine.replace(/^explore (?:the )?(\S+)(?: and \S+)?/i, (/** @type {string} */ m, /** @type {string} */ w) => w[0].toUpperCase() + w.slice(1)).replace(/ more times$/, ' more');
+  for (const r of regions) if ((r.id === 'savanna' || r.id === 'hollow') && r.locked && typeof r.mapLine === 'string') r.mapLine = r.mapLine.replace(/^explore (?:the )?(\S+)(?: and \S+)?/i, (/** @type {string} */ m, /** @type {string} */ w) => w[0].toUpperCase() + w.slice(1)).replace(/ more times$/, ' more');
   // Far: locked, and the place that opens it is not hers yet either. Unexplored land, no padlock (the next ones keep it).
   const mine = Array.isArray(state?.unlocked?.areas) ? state.unlocked.areas : [];
   for (const r of regions) /** @type {{ far?: boolean }} */ (r).far = r.locked && !mine.includes(areaOffer(state, catalog, r.areaId)?.requires?.area ?? '');
@@ -238,7 +243,7 @@ export function worldMapModel(state, catalog, /** @type {{ touch?: boolean }} */
   const next = markNext(state, regions); // the one "where next" cue (src/nextplace.js): at most one place carries it
   return {
     world: WORLD, regions, next, island: board.island, star: board.star, lake: board.lake, pond: board.pond,
-    river: board.river, paths: board.paths, bridge: board.bridge, coast: COAST, gateways: GATEWAYS.filter((g) => g.to !== 'savanna' || areaShown(catalog?.areas?.savanna)),
+    river: board.river, paths: board.paths, bridge: board.bridge, coast: COAST, gateways: GATEWAYS.filter((g) => (g.to !== 'savanna' || areaShown(catalog?.areas?.savanna)) && (g.to !== 'hollow' || areaShown(catalog?.areas?.hollow))),
   };
 }
 

@@ -96,6 +96,7 @@ export const STREET_ICON = {
   ...(graniteOn() ? { granite: '🏔️' } : {}),
   ...(greatwallOn() ? { greatwall: '🏯' } : {}),
   greenhouse: '🌿',
+  hollow: '🍂',
   house: '🕰️',
   jungle: '🌴',
   lakefen: '🏮',
