@@ -82,6 +82,14 @@ const KNOWN_GAPS = {
     catalog: DEVSWITCH('cenote'), region: DEVSWITCH('cenote'), map: DEVSWITCH('cenote'), layout: DEVSWITCH('cenote'), land: DEVSWITCH('cenote'), icon: DEVSWITCH('cenote'),
     jobplaces: DEVSWITCH('cenote'), jobloader: DEVSWITCH('cenote'), picture: DEVSWITCH('cenote'), thumb: DEVSWITCH('cenote'),
   },
+  windisle: { // (scripts/newworld.mjs writes this entry)
+    catalog: DEVSWITCH('windisle'), region: DEVSWITCH('windisle'), map: DEVSWITCH('windisle'), layout: DEVSWITCH('windisle'), land: DEVSWITCH('windisle'), icon: DEVSWITCH('windisle'),
+    jobplaces: DEVSWITCH('windisle'), jobloader: DEVSWITCH('windisle'), picture: DEVSWITCH('windisle'), thumb: DEVSWITCH('windisle'),
+  },
+  chimneyvale: { // (scripts/newworld.mjs writes this entry)
+    catalog: DEVSWITCH('chimneyvale'), region: DEVSWITCH('chimneyvale'), map: DEVSWITCH('chimneyvale'), layout: DEVSWITCH('chimneyvale'), land: DEVSWITCH('chimneyvale'), icon: DEVSWITCH('chimneyvale'),
+    jobplaces: DEVSWITCH('chimneyvale'), jobloader: DEVSWITCH('chimneyvale'), picture: DEVSWITCH('chimneyvale'), thumb: DEVSWITCH('chimneyvale'),
+  },
   lavender: { // (scripts/newworld.mjs writes this entry)
     catalog: DEVSWITCH('lavender'), region: DEVSWITCH('lavender'), map: DEVSWITCH('lavender'), layout: DEVSWITCH('lavender'), land: DEVSWITCH('lavender'), icon: DEVSWITCH('lavender'),
     jobplaces: DEVSWITCH('lavender'), jobloader: DEVSWITCH('lavender'), picture: DEVSWITCH('lavender'), thumb: DEVSWITCH('lavender'),

@@ -223,6 +223,9 @@ export const STAGED_AREAS = Object.freeze([
   { id: 'sunreed', label: 'sunreed stages', stageCeiling: 65, totalCeiling: 150, stages: [
     ['sunreedb', 'b', ['src/world/sunreedstageb.js']], // the drawn pieces: out of the landing
   ] },
+  { id: 'windisle', label: 'windisle stages', stageCeiling: 65, totalCeiling: 150, stages: [
+    ['windisleb', 'b', ['src/world/windislestageb.js']], // the drawn pieces: out of the landing
+  ] },
   { id: 'alpine', label: 'alpine stages ', stageCeiling: 65, totalCeiling: 150, stages: [
     ['alpineb', 'b', ['src/world/alpinestageb.js']], // the drawn pieces: out of the landing
   ] },
@@ -234,6 +237,9 @@ export const STAGED_AREAS = Object.freeze([
   ] },
   { id: 'cenote', label: 'cenote stages ', stageCeiling: 65, totalCeiling: 150, stages: [
     ['cenoteb', 'b', ['src/world/cenotestageb.js']], // the drawn pieces: out of the landing
+  ] },
+  { id: 'chimneyvale', label: 'chimneyvale stages', stageCeiling: 65, totalCeiling: 150, stages: [
+    ['chimneyvaleb', 'b', ['src/world/chimneyvalestageb.js']], // the drawn pieces: out of the landing
   ] },
   { id: 'bamboo', label: 'bamboo stages ', stageCeiling: 65, totalCeiling: 150, stages: [
     ['bamboob', 'b', ['src/world/bamboostageb.js']], // the drawn pieces: out of the landing
