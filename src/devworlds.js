@@ -17,6 +17,7 @@ const SWITCHES = {
   granite: (/** @type {URLSearchParams} */ q) => q.get('granite') === '1',
   greatwall: (/** @type {URLSearchParams} */ q) => q.get('greatwall') === '1',
   terraces: (/** @type {URLSearchParams} */ q) => q.get('terraces') === '1',
+  windisle: (/** @type {URLSearchParams} */ q) => q.get('windisle') === '1',
   sunreed: (/** @type {URLSearchParams} */ q) => q.get('sunreed') === '1',
   alpine: (/** @type {URLSearchParams} */ q) => q.get('alpine') === '1',
   fjord: (/** @type {URLSearchParams} */ q) => q.get('fjord') === '1',

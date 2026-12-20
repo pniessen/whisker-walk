@@ -347,6 +347,10 @@ export const WINTER_STRINGS = Object.freeze({
   sunreed: Object.freeze([
     { points: [[5.9, 2.25, 9], [10.1, 2.25, 9]], sag: 0.25 },
   ]),
+  // a dev-switch world (src/world/windisle.js): a string of lights across the arrival lane (move it when the place is drawn)
+  windisle: Object.freeze([
+    { points: [[-2.2, 2.6, 22], [2.2, 2.6, 22]], sag: 0.2 },
+  ]),
   // Alpine Village (a dev-switch world, src/world/alpine.js): a string across the lane between the two middle chalets, eave to eave (the ground is 3.2 m up there, on the slope)
   alpine: Object.freeze([
     { points: [[-2.0, 7.1, 17.5], [2.0, 7.1, 17.5]], sag: 0.3 },
