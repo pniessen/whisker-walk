@@ -146,6 +146,11 @@ export const PLACE_STORIES = {
     ],
     journal: { emoji: '🔔', title: 'The Bell Before Carnival', line: (rec) => (rec.done ? 'The glass bell rings across the lagoon, and the lamps light up at dusk.' : rec.step ? 'An old grey cat waits by an empty bell hook.' : null) },
   },
+  // The Quiet Clock (Clockbend, London): behind ?clockbend=1 (the place is reachable only there: src/devworlds.js). Walk-scoped: nothing of it is saved (the reserved id's record stays empty), so it has no journal page and no keepsake.
+  clockbend: {
+    module: 'src/placestory/clockbend/index.js',
+    load: () => import('./clockbend/index.js'),
+  },
   // One Quiet Nap (Granite Valley, a dev-switch world: ?granite=1). Four stages; no keepsake, no new save key (the reserved id's record). No journal page yet: its line would cost start-up bytes (a later pass).
   granite: {
     module: 'src/placestory/granite/index.js',
