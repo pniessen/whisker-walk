@@ -137,6 +137,9 @@ export const STAGED_AREAS = Object.freeze([
     ['fairlive', 'live', ['src/fairlive.js']], // the rides' clock, the crowd and the beauty pass's small life: out of the landing (fairstages.js)
     ['fairshow', 'show', ['src/fairshow.js']], // the games, the visitors and the stall show
   ] },
+  { id: 'castlehill', label: 'castlehill stages', stageCeiling: 65, totalCeiling: 150, stages: [
+    ['castlehillb', 'b', ['src/world/castlehillstageb.js']], // the drawn pieces: out of the landing
+  ] },
   { id: 'crystal', label: 'crystal stages ', stageCeiling: 65, totalCeiling: 123, stages: [ // 122 until the deeper errand cues (Twinkles and Pillars for tuning errands); 120 before leap/rideleap
     ['crystalwingc', 'wingc', ['src/world/crystalstagewingc.js']],
     ['crystalplay', 'play', ['src/world/crystalstageplay.js']],
@@ -201,6 +204,9 @@ export const STAGED_AREAS = Object.freeze([
   ] },
   { id: 'nightmarket', label: 'nightmarket stages', stageCeiling: 65, totalCeiling: 150, stages: [
     ['nightmarketb', 'b', ['src/world/nightmarketstageb.js']], // the drawn pieces: out of the landing
+  ] },
+  { id: 'alpine', label: 'alpine stages ', stageCeiling: 65, totalCeiling: 150, stages: [
+    ['alpineb', 'b', ['src/world/alpinestageb.js']], // the drawn pieces: out of the landing
   ] },
   { id: 'polder', label: 'polder stages ', stageCeiling: 65, totalCeiling: 150, stages: [
     ['polderb', 'b', ['src/world/polderstageb.js']], // the drawn pieces: out of the landing
