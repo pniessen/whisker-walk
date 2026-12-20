@@ -1,0 +1,3 @@
+{
+  "row": {"budget":"staged","flag":null,"gate":"tele","id":"snowville","jobs":"src/jobs/places/snowville.js","map":{"node":"snowville","table":"GATE_PLACES"},"modules":["src/world/snowville.js"],"nameKey":"CATALOG.areas.snowville.name","region":"other","storyPlace":true,"storyRecord":"snowville","walksKey":"snowville"}
+}

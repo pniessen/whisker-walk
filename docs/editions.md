@@ -5,17 +5,18 @@
 Editions: web (public site), ios and android (WebView shells of the same code), board (console build), family (private build), swift (separate native app, `../whisker-walk-native`).
 The android shell is planned (PR #376), not on main yet: until it lands there is no Android build, and anything built for it follows web.
 Status: on | off | flag (off by default, behind a switch; ios/android have no address bar) | na | differs (see why) | missing (not built there yet).
+The tables are features/editions.json. A world in the registry keeps its own line on its card (`features/worlds/<id>.json`, "edition"), so a new world edits neither that file nor this page; `npm run editions` lists every line, the cards' too.
 
 ## Gaps
 
 | Edition | missing | flag-only | differs |
 |---|---|---|---|
-| web | 0 | 48 | 0 |
-| ios | 0 | 44 | 0 |
-| android | 0 | 44 | 0 |
-| board | 0 | 44 | 0 |
-| family | 0 | 48 | 0 |
-| swift | 81 | 0 | 4 |
+| web | 0 | 31 | 0 |
+| ios | 0 | 27 | 0 |
+| android | 0 | 27 | 0 |
+| board | 0 | 27 | 0 |
+| family | 0 | 31 | 0 |
+| swift | 59 | 0 | 4 |
 
 ## All entries
 
@@ -36,13 +37,9 @@ Status: on | off | flag (off by default, behind a switch; ios/android have no ad
 | place-moon | ?moon (on; ?moon=0 turns it off) | on | on | on | on | on | on |
 | place-crystal | ?crystal (on; ?crystal=0 turns it off) | on | on | on | on | on | on |
 | feature-tour-balloon | ?tour (off; ?tour=1 shows the balloon on the world map) | flag | flag | flag | flag | flag | missing |
-| world-hollow | ?hollow (off; ?hollow=1 starts a solo walk there (a dev switch, not in the menu)) | flag | flag | flag | flag | flag | missing |
-| world-savanna | ?savanna (off; ?savanna=1 starts a solo walk there (a dev switch, not in the menu)) | flag | flag | flag | flag | flag | missing |
 | place-snowville | ?snowville (on; ?snowville=0 turns it off) | on | on | on | on | on | on |
 | place-jungle | ?jungle (on; ?jungle=0 turns it off) | on | on | on | on | on | on |
 | jungle-swing |  (on) | on | on | on | on | on | missing |
-| place-venice | ?venice (on for everyone; ?venice=0 turns it off) | on | on | on | on | on | missing |
-| place-terraces | ?terraces (on for everyone; ?terraces=0 turns it off) | on | on | on | on | on | missing |
 | feature-carnival | ?carnival (off; ?carnival=1 turns it on) | flag | flag | flag | flag | flag | missing |
 | place-docks |  | on | on | on | on | on | on |
 | place-woods |  | on | on | on | on | on | on |
@@ -85,27 +82,9 @@ Status: on | off | flag (off by default, behind a switch; ios/android have no ad
 | map-daynight | ?hour (the real clock; ?hour=21.5 shows another hour; off under the board map style) | on | on | on | on | on | missing |
 | map-locks | ?maplocks (all; ?maplocks=next or ?maplocks=hidden tries the others (remembered per device)) | flag | flag | flag | flag | flag | missing |
 | secret-garden |  | on | on | on | on | on | missing |
-| place-lakefen | ?lakefen (on for everyone; ?lakefen=0 turns it off) | on | on | on | on | on | missing |
 | world-lakefen | ?lakefen (on for everyone (on the map); ?lakefen=0 turns it off; ?lakefen=1 still starts a solo walk there) | on | on | on | on | on | missing |
-| world-arches | ?arches (off; ?arches=1 starts a solo walk there (a dev switch, not in the menu)) | flag | flag | flag | flag | flag | missing |
-| world-aurora | ?aurora (off; ?aurora=1 starts a solo walk there (a dev switch, not in the menu)) | flag | flag | flag | flag | flag | missing |
 | world-venice | ?venice (on for everyone (on the map); ?venice=0 turns it off; ?venice=1 still starts a solo walk there) | on | on | on | on | on | missing |
-| world-bonebrook | ?bonebrook (off; ?bonebrook=1 starts a solo walk there (a dev switch, not in the menu)) | flag | flag | flag | flag | flag | missing |
-| world-canyon | ?canyon (off; ?canyon=1 starts a solo walk there (a dev switch, not in the menu)) | flag | flag | flag | flag | flag | missing |
-| world-castlehill | ?castlehill (off; ?castlehill=1 starts a solo walk there (a dev switch, not in the menu)) | flag | flag | flag | flag | flag | missing |
-| world-clockbend | ?clockbend (off; ?clockbend=1 starts a solo walk there (a dev switch, not in the menu)) | flag | flag | flag | flag | flag | missing |
-| world-dunes | ?dunes (off; ?dunes=1 starts a solo walk there (a dev switch, not in the menu)) | flag | flag | flag | flag | flag | missing |
-| world-floatingmarket | ?floatingmarket (off; ?floatingmarket=1 starts a solo walk there (a dev switch, not in the menu)) | flag | flag | flag | flag | flag | missing |
-| world-granite | ?granite (on for everyone; ?granite=0 turns it off; ?granite=1 still starts a solo walk there) | on | on | on | on | on | missing |
-| world-greatwall | ?greatwall (on for everyone (on the map); ?greatwall=0 turns it off; ?greatwall=1 still starts a solo walk there) | on | on | on | on | on | missing |
 | world-terraces | ?terraces (on for everyone (on the map); ?terraces=0 turns it off) | on | on | on | on | on | missing |
-| world-alpine | ?alpine (off; ?alpine=1 starts a solo walk there (a dev switch, not in the menu)) | flag | flag | flag | flag | flag | missing |
-| world-polder | ?polder (off; ?polder=1 starts a solo walk there (a dev switch, not in the menu)) | flag | flag | flag | flag | flag | missing |
-| world-bamboo | ?bamboo (off; ?bamboo=1 starts a solo walk there (a dev switch, not in the menu)) | flag | flag | flag | flag | flag | missing |
-| world-silverleaf | ?silverleaf (off; ?silverleaf=1 starts a solo walk there (a dev switch, not in the menu)) | flag | flag | flag | flag | flag | missing |
-| world-wattle | ?wattle (off; ?wattle=1 starts a solo walk there (a dev switch, not in the menu)) | flag | flag | flag | flag | flag | missing |
-| world-kettlequay | ?kettlequay (off; ?kettlequay=1 starts a solo walk there (a dev switch, not in the menu)) | flag | flag | flag | flag | flag | missing |
-| world-souk | ?souk (off; ?souk=1 starts a solo walk there (a dev switch, not in the menu)) | flag | flag | flag | flag | flag | missing |
 | den-upstairs | ?upstairs (off; ?upstairs=1 turns it on) | flag | flag | flag | flag | flag | missing |
 | den-style-packs | ?denpacks (off; ?denpacks=1 turns it on) | flag | flag | flag | flag | flag | missing |
 | place-skyreach | ?skyreach (on for everyone; ?skyreach=0 turns it off) | on | on | on | on | on | missing |

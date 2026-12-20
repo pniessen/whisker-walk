@@ -205,7 +205,7 @@ describe('Venice: the seams', () => {
     } finally { delete (/** @type {any} */ (globalThis)).location; }
   });
   it('has a catalog row behind its own switch and a story record (S3); the save counts its walks', () => {
-    const row = JSON.parse(readSource('features/worlds.json')).worlds.find((/** @type {{ id: string }} */ r) => r.id === 'venice');
+    const row = JSON.parse(readSource('features/worlds/venice.json')).row;
     expect(row).toMatchObject({ budget: 'staged', gate: 'tele', flag: 'venice', storyPlace: true, storyRecord: 'venice', walksKey: 'venice', map: { node: 'venice', table: 'GATE_PLACES' } });
   });
 });
