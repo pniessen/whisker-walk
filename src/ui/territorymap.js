@@ -18,6 +18,7 @@ import { escapeHtml } from '../escapehtml.js';
 import { dunesOn } from '../dunesflag.js';
 import { graniteOn } from '../graniteflag.js';
 import { bonebrookOn } from '../bonebrookflag.js';
+import { floatingmarketOn } from '../floatingmarketflag.js';
 import { greatwallOn } from '../greatwallflag.js';
 import { phrase } from '../clanphrases.js';
 
@@ -93,6 +94,7 @@ export const STREET_ICON = {
   ...(dunesOn() ? { dunes: '🐪' } : {}),
   fair: '🎡',
   farm: '🚜',
+  ...(floatingmarketOn() ? { floatingmarket: '🛶' } : {}),
   ...(graniteOn() ? { granite: '🏔️' } : {}),
   ...(greatwallOn() ? { greatwall: '🏯' } : {}),
   greenhouse: '🌿',

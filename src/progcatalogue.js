@@ -56,6 +56,7 @@ import { IS_FAMILY, FAMILY_AREAS } from './familyflag.js';
 import { dunesOn } from './dunesflag.js';
 import { graniteOn } from './graniteflag.js';
 import { bonebrookOn } from './bonebrookflag.js';
+import { floatingmarketOn } from './floatingmarketflag.js';
 import { greatwallOn } from './greatwallflag.js';
 import { RESERVED_PLACE_IDS } from './reservedplaces.js';
 // The family build keeps its own save beside nothing else: another key, so a public save is never read
@@ -475,6 +476,8 @@ export const CATALOG = {
     ...(dunesOn() ? { dunes: { name: 'Dune Oasis', price: 0, requires: { area: 'river', walks: 2 }, flag: 'dunes' } } : {}),
     // Bonebrook Valley (map step): a free place of the Other region, after 2 River walks, entered by the River's south signpost. `flag: 'bonebrook'` keeps it out of every card, map circle and signpost unless ?bonebrook=1 (src/bonebrookflag.js, src/edition.js areaShown).
     ...(bonebrookOn() ? { bonebrook: { name: 'Bonebrook Valley', price: 0, requires: { area: 'river', walks: 2 }, flag: 'bonebrook' } } : {}),
+    // The Floating Market (map step, owner 2026-12-10): free, after 2 River walks, entered by the River's north signpost. `flag: 'floatingmarket'` keeps it out of every card, map circle and signpost until ?floatingmarket=1.
+    ...(floatingmarketOn() ? { floatingmarket: { name: 'Floating Market', price: 0, requires: { area: 'river', walks: 2 }, flag: 'floatingmarket' } } : {}),
     // The Great Wall (map step, owner 2026-12-10; a World Tour stop, Juniper's balloon: src/tour/stops.js): free and open from the start (the balloon needs no walks), no road, no teleport pair. `flag: 'greatwall'` on for everyone since 2026-12-19; ?greatwall=0 turns it off (src/greatwallflag.js).
     ...(greatwallOn() ? { greatwall: { name: 'The Great Wall', price: 0, flag: 'greatwall' } } : {}),
     // Andean Terraces (a World Tour stop, Juniper's balloon: src/tour/stops.js; behind the terraces flag, src/terracesflag.js): on the map and in the place list, free and open from the start (the balloon needs no walks), no teleport pair.

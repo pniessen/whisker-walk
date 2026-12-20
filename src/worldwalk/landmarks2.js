@@ -190,6 +190,17 @@ export const BOARD_LANDMARKS = {
     k.ball(x, y + 3.5, z - 0.4, 0.38, 0xf2a03a, 3, 5);
     k.fir(x - 3.6, z + 2.6, 1, 0x3f6a4a); k.fir(x + 3.4, z + 2.8, 1.1, 0x2f5a46); k.fir(x + 0.4, z + 3.2, 0.9, 0x3f6a4a);
   },
+  floatingmarket(k) { // The Floating Market: a green canal between a plank walk and a stilt-house bank, moored boats with fruit and flowers, a little arched bridge and a palm
+    const { x, y, z } = k;
+    k.disc(x, y + 0.02, z + 0.4, 4.9, 0x8fb56a, 20);
+    k.box(x, y + 0.1, z - 0.4, 8.4, 0.08, 2.6, 0x6f9c78); // (the canal)
+    k.box(x, y + 0.04, z + 1.6, 8.4, 0.1, 0.9, 0xb98f5a); // (the plank walk)
+    for (const [dx, c] of [[-3, 0xe7a23a], [-1.2, 0xd7583d], [0.8, 0xe9c85a], [2.8, 0xd9739a]]) { k.box(x + dx, y + 0.2, z - 0.3, 1.4, 0.22, 0.7, 0xa8784a); k.ball(x + dx, y + 0.5, z - 0.3, 0.32, c, 3, 6, 0.8); } // (the boats and their cargo)
+    k.box(x + 0.2, y + 0.5, z - 0.4, 1.2, 0.14, 2.6, 0x8a6a46); // (the bridge's deck, arching)
+    k.box(x + 0.2, y + 0.3, z - 1.55, 1.2, 0.5, 0.1, 0x8a6a46); k.box(x + 0.2, y + 0.3, z + 0.75, 1.2, 0.5, 0.1, 0x8a6a46);
+    for (let i = 0; i < 4; i++) { const hx = x - 3.6 + i * 2.4; k.box(hx, y + 0.3, z - 2.7, 0.14, 0.9, 0.14, 0x6f5238); k.house(hx, z - 2.7, 1.5, 1.2, 0.9, 0xd9b98a, 0x9c5a3a, { y: y + 1.0 }); } // (the stilt houses)
+    k.cone(x + 4.1, y, z + 2.6, 0.5, 1.6, 0x4d9a5a, 5); k.box(x + 4.1, y, z + 2.6, 0.16, 1.1, 0.16, 0x7a5a3a); // (a palm)
+  },
   lakefen(k) { // Lantern Lake and Fen: a dusk lake with Reed Island, a jetty and canoe, a camp tent and fire, firs and the fen's lanterns
     const { x, y, z } = k;
     k.disc(x, y + 0.02, z + 0.4, 4.8, 0x7fa56a, 20);

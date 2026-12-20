@@ -53,6 +53,7 @@ import { dunesOn } from './dunesflag.js';
 import { graniteOn } from './graniteflag.js';
 import { bonebrookOn } from './bonebrookflag.js';
 import { lakefenOn } from './lakefenflag.js';
+import { floatingmarketOn } from './floatingmarketflag.js';
 
 export const GATE_REACH = 1.6; // m, cat centre to gate centre
 // m: nearer than this to a gate she can go through or open, the place beyond
@@ -98,6 +99,7 @@ export function gatewayEnd(/** @type {GatewayEndRow} */ { id, gateway, x, z, fac
   });
 }
 const end = gatewayEnd;
+const RIVER_GRANITE_END = end({ id: 'river-granite', gateway: 'river-granite', x: -48, z: 42, faces: 'west', to: 'granite', twin: 'granite-river', look: 'signpost', sign: true }); // (also in the River's shared list while the Floating Market's switch is on)
 
 export const GATEWAY_ENDS = Object.freeze({
   neighborhood: Object.freeze([
@@ -155,9 +157,7 @@ export const GATEWAY_ENDS = Object.freeze({
   // Granite Valley's two ends exist only with ?granite=1 (src/graniteflag.js): without it the table is as it was.
   ...(graniteOn() ? {
     // The River's west edge, on the open ground south of the pools (bounds x -50): a signpost with its painted name board to Granite Valley.
-    river: Object.freeze([
-      end({ id: 'river-granite', gateway: 'river-granite', x: -48, z: 42, faces: 'west', to: 'granite', twin: 'granite-river', look: 'signpost', sign: true }),
-    ]),
+    river: Object.freeze([RIVER_GRANITE_END]),
     // On the overlook's west edge (bounds x -55, the terrace is 3 m up); she lands 3.6 m in at (-49.8, 29), facing east, the valley ahead (the spawn is (-47, 29)).
     granite: Object.freeze([
       end({ id: 'granite-river', gateway: 'river-granite', x: -53.4, z: 29, faces: 'west', to: 'river', twin: 'river-granite', look: 'signpost' }),
@@ -190,10 +190,15 @@ export const GATEWAY_ENDS = Object.freeze({
   // Dune Oasis (the map step; only with ?dunes=1 in the address, as its catalog row and map place are): the River's west edge (open ground 7 m from anything), a signpost with
   // its painted name board to the dunes, and the dunes' own way back. liveEndsFor also hides them while the switch is off.
   // Bonebrook Valley (only with ?bonebrook=1) shares the River's key: its signpost is on the River's south edge, on the open ground east of the long path.
-  ...(dunesOn() || bonebrookOn() ? { river: [
+  // The Floating Market (only with ?floatingmarket=1) shares it too: its signpost is on the River's north edge (bounds z -50), on open ground; Granite Valley's stays beside it.
+  ...(dunesOn() || bonebrookOn() || floatingmarketOn() ? { river: Object.freeze([
+    ...(floatingmarketOn() && graniteOn() ? [RIVER_GRANITE_END] : []),
+    ...(floatingmarketOn() ? [end({ id: 'river-floatingmarket', gateway: 'river-floatingmarket', x: -10, z: -47, faces: 'north', to: 'floatingmarket', twin: 'floatingmarket-river', look: 'signpost', sign: true })] : []),
     ...(dunesOn() ? [end({ id: 'river-dunes', gateway: 'river-dunes', x: -47, z: 18, faces: 'west', to: 'dunes', twin: 'dunes-river', look: 'signpost', sign: true })] : []),
     ...(bonebrookOn() ? [end({ id: 'river-bonebrook', gateway: 'river-bonebrook', x: 30, z: 48, faces: 'south', to: 'bonebrook', twin: 'bonebrook-river', look: 'signpost', sign: true })] : []),
-  ] } : {}),
+  ]) } : {}),
+  // The Floating Market's own end (the map step; only with ?floatingmarket=1): the near bank's west end, on the grass behind the plank walk (bounds x -36); she lands 3.6 m in, facing east along the canal.
+  ...(floatingmarketOn() ? { floatingmarket: [end({ id: 'floatingmarket-river', gateway: 'river-floatingmarket', x: -34, z: 16, faces: 'west', to: 'river', twin: 'river-floatingmarket', look: 'signpost' })] } : {}),
   // Lake and Fen at Dusk (the map step; on for everyone; ?lakefen=0 turns it off): the lake's own way back, on its south edge by the camp trail (the Farm's end is in its list above).
   ...(lakefenOn() ? { lakefen: [end({ id: 'lakefen-farm', gateway: 'farm-lakefen', x: 8, z: 34.5, faces: 'south', to: 'farm', twin: 'farm-lakefen', look: 'signpost' })] } : {}),
   ...(dunesOn() ? {
