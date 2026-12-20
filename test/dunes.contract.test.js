@@ -234,8 +234,13 @@ describe('Dune Oasis: the seams', () => {
   });
   it('has its catalog row (flag dunes, on for everyone) and no map place of its own; its story is walk-scoped (a row, saving nothing); its walk count is reserved (src/reservedplaces.js, save format 17); and the save is untouched', async () => {
     const { readFileSync } = await import('node:fs');
+<<<<<<< ours
+    const row = JSON.parse(readFileSync(new URL('../features/worlds/dunes.json', import.meta.url), 'utf8')).row;
+    expect(row).toMatchObject({ budget: 'staged', gate: null, flag: null, storyPlace: true, storyRecord: 'dunes', walksKey: 'dunes', map: null });
+=======
     const row = JSON.parse(readFileSync(new URL('../features/worlds.json', import.meta.url), 'utf8')).worlds.find((r) => r.id === 'dunes');
     expect(row).toMatchObject({ budget: 'staged', gate: null, flag: 'dunes', storyPlace: true, storyRecord: 'dunes', walksKey: 'dunes', map: null });
+>>>>>>> theirs
     const { defaultState } = await import('../src/progsanitize.js');
     expect(defaultState().walks.dunes).toBe(0); // already kept by format 17: this slice adds no key
     expect(readSource('src/reservedplaces.js')).toMatch(/dunes/);
