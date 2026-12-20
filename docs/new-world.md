@@ -63,7 +63,7 @@ A World Tour stop registers with the tour balloon instead of a road: add its row
 ## Steps
 
 1. Add the world's row to `features/worlds.json`, saying what the world **should** have. Keep rows sorted by `id`, keys in the
-   order below, and a blank line between rows.
+   order below, one row per line, and a blank line between rows (`manifestText` in `scripts/manifest-from-today.mjs` writes that layout).
 2. Run `npx vitest run test/worldmanifest.test.js` and add each line it asks for.
 3. Work through "What this test does not check" below.
 4. Run the gates in `CLAUDE.md`.
