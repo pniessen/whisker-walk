@@ -54,6 +54,7 @@ import { GIFT_CATALOG } from './foundwear/gifts.js';
 import { HOLIDAY_CATALOG } from './foundwear/holidaywear.js'; import { MONTHLY_CATALOG } from './monthly.js'; // monthly events (behind ?monthly=1)
 import { IS_FAMILY, FAMILY_AREAS } from './familyflag.js';
 import { dunesOn } from './dunesflag.js';
+import { bonebrookOn } from './bonebrookflag.js';
 import { lakefenOn } from './lakefenflag.js';
 import { greatwallOn } from './greatwallflag.js';
 import { RESERVED_PLACE_IDS } from './reservedplaces.js';
@@ -470,6 +471,8 @@ export const CATALOG = {
     venice: { name: 'Venice', price: 0, requires: { area: 'docks', walks: 2 }, gate: 'tele', flag: 'venice' },
     // Dune Oasis (map step, owner 2026-12-10): a street place at the river's west edge, free, after 2 River walks, entered by the River's west signpost (no gate, no teleport). `flag: 'dunes'` keeps it out of every card, map, signpost and walk until ?dunes=1 (src/edition.js areaShown, src/gateways.js liveEndsFor).
     ...(dunesOn() ? { dunes: { name: 'Dune Oasis', price: 0, requires: { area: 'river', walks: 2 }, flag: 'dunes' } } : {}),
+    // Bonebrook Valley (map step): a free place of the Other region, after 2 River walks, entered by the River's south signpost. `flag: 'bonebrook'` keeps it out of every card, map circle and signpost unless ?bonebrook=1 (src/bonebrookflag.js, src/edition.js areaShown).
+    ...(bonebrookOn() ? { bonebrook: { name: 'Bonebrook Valley', price: 0, requires: { area: 'river', walks: 2 }, flag: 'bonebrook' } } : {}),
     // Lantern Lake and Fen (map step, owner 2026-12-10): a street place on the east land past the Farm, free, after 2 Farm walks, entered by the Farm's east signpost (no gate, no teleport). `flag: 'lakefen'` keeps it out of every card, map, signpost and walk until ?lakefen=1.
     ...(lakefenOn() ? { lakefen: { name: 'Lantern Lake and Fen', price: 0, requires: { area: 'farm', walks: 2 }, flag: 'lakefen' } } : {}),
     // The Great Wall (map step, owner 2026-12-10; a World Tour stop, Juniper's balloon: src/tour/stops.js): free and open from the start (the balloon needs no walks), no road, no teleport pair. `flag: 'greatwall'` on for everyone since 2026-12-19; ?greatwall=0 turns it off (src/greatwallflag.js).

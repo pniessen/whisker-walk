@@ -277,7 +277,7 @@ export const WINTER_STRINGS = Object.freeze({
   ]),
   // a dev-switch world (src/world/hollow.js): a string of lights across the cart lane, in sight of the arrival
   hollow: Object.freeze([
-    { points: [[-2.2, 2.6, 22], [2.2, 2.6, 22]], sag: 0.2 },
+    { points: [[-39.1, 2.6, 33], [-36.9, 2.6, 33]], sag: 0.2 },
   ]),
   // Lake and Fen at Dusk (src/world/lakefen.js): a string of lights across the camp trail where she arrives
   lakefen: Object.freeze([
@@ -287,9 +287,9 @@ export const WINTER_STRINGS = Object.freeze({
   savanna: Object.freeze([
     { points: [[-42.4, 2.6, 44.2], [-37.6, 2.6, 44.2]], sag: 0.2 },
   ]),
-  // a dev-switch world (src/world/aurora.js): a string of lights across the arrival lane (move it when the place is drawn)
+  // a dev-switch world (src/world/aurora.js): a string of lights across the hut's doorstep court
   aurora: Object.freeze([
-    { points: [[-2.2, 2.6, 22], [2.2, 2.6, 22]], sag: 0.2 },
+    { points: [[-39.1, 2.6, 33], [-36.9, 2.6, 33]], sag: 0.2 },
   ]),
   // a dev-switch world (src/world/venice.js): a string of lights between the two houses either side of the arrival lane
   venice: Object.freeze([
@@ -303,25 +303,33 @@ export const WINTER_STRINGS = Object.freeze({
   dunes: Object.freeze([
     { points: [[-3.4, 1.9, 30.6], [3.4, 1.9, 30.6]], sag: 0.35 },
   ]),
-  // a dev-switch world (src/world/granite.js): a string of lights across the arrival lane (move it when the place is drawn)
+  // a dev-switch world (src/world/granite.js): a string of lights across the hut's doorstep court
   granite: Object.freeze([
-    { points: [[-2.2, 2.6, 22], [2.2, 2.6, 22]], sag: 0.2 },
+    { points: [[-39.1, 2.6, 33], [-36.9, 2.6, 33]], sag: 0.2 },
   ]),
   // the Great Wall (a dev-switch world, src/world/greatwall.js): a string across the Gate's arch (the wall's own lamps are the later slices'; the arch's posts are at x -50.5 and -45.5, the hill there is 0.4 m high)
   greatwall: Object.freeze([
     { points: [[-50.4, 4, 11.4], [-45.6, 4, 11.4]], sag: 0.2 },
   ]),
-  // a dev-switch world (src/world/terraces.js): a string of lights across the arrival lane (move it when the place is drawn)
+  // a dev-switch world (src/world/terraces.js): a string of lights across the hut's doorstep court
   terraces: Object.freeze([
-    { points: [[-2.2, 2.6, 22], [2.2, 2.6, 22]], sag: 0.2 },
+    { points: [[-39.1, 2.6, 33], [-36.9, 2.6, 33]], sag: 0.2 },
   ]),
   // Tulip Polder (src/world/polder.js): a string of lights along the lifting bridge's north beam, tower to tower
   polder: Object.freeze([
     { points: [[4, 3.9, -16.6], [10, 3.9, -16.6]], sag: 0.35 },
   ]),
-  // a dev-switch world (src/world/kettle.js): a string of lights across the arrival lane (move it when the place is drawn)
+  // a dev-switch world (src/world/kettle.js): a string of lights across the hut's doorstep court
   kettle: Object.freeze([
-    { points: [[-2.2, 2.6, 22], [2.2, 2.6, 22]], sag: 0.2 },
+    { points: [[-39.1, 2.6, 33], [-36.9, 2.6, 33]], sag: 0.2 },
+  ]),
+  // a dev-switch world (src/world/bamboo.js): a string of lights across the hut's doorstep court
+  bamboo: Object.freeze([
+    { points: [[-39.1, 2.6, 33], [-36.9, 2.6, 33]], sag: 0.2 },
+  ]),
+  // Wattle Creek (src/world/wattle.js): a string of lights along the homestead's veranda edge, between its end posts (the Station corner, on the way east)
+  wattle: Object.freeze([
+    { points: [[30.3, 2.3, 18.4], [30.3, 2.3, 21.6]], sag: 0.15 },
   ]),
 });
 
@@ -435,6 +443,7 @@ export const TREE_LIGHTS_NONE = Object.freeze({
   bonebrook: 'a dev-switch world (?bonebrook=1): its tree ferns are low fronds at a walking child\'s height, not crowns, and the dig tent\'s open front is strung instead (WINTER_STRINGS)',
   terraces: 'stone terraces (a dev-switch world, ?terraces=1): it has no trees yet, only ichu tufts and a thatched store; the string of lights is across the arrival lane',
   polder: 'a flat spring polder (a dev-switch world, ?polder=1): its poplars are 12 m rows and its pollard willows crown at 4 m, above a walking child\'s eye, and the rest is fields and water; the lifting bridge\'s beam is strung instead (WINTER_STRINGS)',
+  wattle: 'a red-earth bush place (a dev-switch world, ?wattle=1): its blue gums crown at 8 m and over and its ghost gums at 3 m, above a walking child\'s eye, and the rest is open plain; the homestead veranda is strung instead (WINTER_STRINGS)',
   treehouse: 'the one big old tree crowns at 15 m and over (the canopy overhead) and the forest rim stands outside the walk: no crown at a walking child\'s eye (its rails and bridges are lit instead: LINE_LIGHTS)',
 });
 

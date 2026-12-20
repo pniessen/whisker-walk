@@ -635,6 +635,10 @@ const YARN_SPOTS = {
     { x: -6, z: 8, where: 'on the soft grass' },
     { x: 6, z: -8, where: 'by the cloud rim' },
   ],
+  bonebrook: [
+    { x: 6, z: 20, where: 'by the lakeside trail' },
+    { x: -8, z: -8, where: 'by the dig path' },
+  ],
   terraces: [
     { x: 8, z: 20, where: 'by the pool' },
     { x: -5, z: 17, where: 'on the stones' },
