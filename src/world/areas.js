@@ -107,6 +107,8 @@ const loaders = {
   bamboo: () => Promise.all([import('./bamboo.js'), import('./bamboostages.js').then((s) => s.loadBambooStages())]).then(([w]) => own('bamboo', w)),
   // Australia (?wattle=1 only: no catalog row, no gate; src/world/wattlestages.js).
   wattle: () => Promise.all([import('./wattle.js'), import('./wattlestages.js').then((s) => s.loadWattleStages())]).then(([w]) => own('wattle', w)),
+  // Istanbul Cats (?kettlequay=1 only: no catalog row, no gate; src/world/kettlequaystages.js).
+  kettlequay: () => Promise.all([import('./kettlequay.js'), import('./kettlequaystages.js').then((s) => s.loadKettlequayStages())]).then(([w]) => own('kettlequay', w)),
 };
 
 // The private family edition (vite --mode family) registers its one place here; in every other build
@@ -159,6 +161,7 @@ const entryModules = {
   polder: Object.freeze(['src/world/polder.js']), // stage A; the one stage is in STAGED_AREAS (scripts/buildjson.mjs), loaded with it by the loader above
   bamboo: Object.freeze(['src/world/bamboo.js']), // stage A; the one stage is in STAGED_AREAS (scripts/buildjson.mjs), loaded with it by the loader above
   wattle: Object.freeze(['src/world/wattle.js']), // stage A; the one stage is in STAGED_AREAS (scripts/buildjson.mjs), loaded with it by the loader above
+  kettlequay: Object.freeze(['src/world/kettlequay.js']), // stage A; the one stage is in STAGED_AREAS (scripts/buildjson.mjs), loaded with it by the loader above
 };
 if (typeof __PRIVATE_FAMILY__ !== 'undefined' && __PRIVATE_FAMILY__) {
   entryModules.family = Object.freeze(['src/family/index.js']);

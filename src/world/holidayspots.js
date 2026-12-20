@@ -327,6 +327,10 @@ export const WINTER_STRINGS = Object.freeze({
   wattle: Object.freeze([
     { points: [[30.3, 2.3, 18.4], [30.3, 2.3, 21.6]], sag: 0.15 },
   ]),
+  // a dev-switch world (src/world/kettlequay.js): a string of lights across the spice lane, wall to wall below its cloth roof
+  kettlequay: Object.freeze([
+    { points: [[-13.9, 3.2, 12], [-6.1, 3.2, 12]], sag: 0.2 },
+  ]),
 });
 
 // The palette of string `i` of an area's list: its own `palette`, else alternating by position (the first warm, the second bluewhite...).

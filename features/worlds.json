@@ -320,6 +320,23 @@
       "budget": "staged",
       "flag": null,
       "gate": null,
+      "id": "kettlequay",
+      "jobs": null,
+      "map": null,
+      "modules": [
+        "src/world/kettlequay.js"
+      ],
+      "nameKey": null,
+      "region": null,
+      "storyPlace": false,
+      "storyRecord": null,
+      "walksKey": "kettlequay"
+    },
+
+    {
+      "budget": "staged",
+      "flag": null,
+      "gate": null,
       "id": "lakefen",
       "jobs": null,
       "map": null,
