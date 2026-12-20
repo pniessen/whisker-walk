@@ -221,6 +221,17 @@ export const BOARD_LANDMARKS = {
     for (let i = 0; i < 4; i++) k.ball(x - 3.8 + i * 1.1, y + 0.9, z + 0.2 - (i % 2) * 0.8, 0.5, 0x6f8a58, 3, 6, 0.9); // (the olives)
     k.fir(x + 4.2, z - 1.4, 0.9, 0x2f5a46); k.fir(x - 4.4, z - 2.4, 1, 0x3f6a4a);
   },
+  castlehill(k) { // Castle Hill: a grassy hill with a small stone castle on top (a gatehouse, two corner towers, a curtain wall), a winding path up and a few trees
+    const { x, y, z } = k;
+    k.disc(x, y + 0.02, z + 0.4, 5, 0x8fb46a, 20);
+    k.box(x, y + 0.7, z - 0.4, 6.4, 1.4, 5, 0x7fa35e); // (the hill)
+    k.box(x, y + 1.9, z - 0.6, 4.6, 1.0, 3.4, 0xb9b2a2); // (the curtain wall)
+    k.box(x, y + 2.0, z + 1.2, 1.2, 1.3, 0.6, 0xa39c8c); k.box(x, y + 1.7, z + 1.52, 0.5, 0.7, 0.06, 0x5a4a38); // (the gatehouse and its door)
+    for (const dx of [-2.3, 2.3]) { k.box(x + dx, y + 2.9, z - 2.1, 1.2, 2.2, 1.2, 0xc4bdad); k.box(x + dx, y + 4.1, z - 2.1, 1.4, 0.3, 1.4, 0xa8553f); } // (the two towers and their roofs)
+    k.box(x, y + 2.6, z - 2.1, 0.12, 1.1, 0.12, 0x6b5a44); k.box(x + 0.35, y + 3.0, z - 2.1, 0.7, 0.35, 0.05, 0xd05a4a); // (the flagpole and its flag)
+    for (let i = 0; i < 4; i++) k.box(x + (i % 2 ? 1.2 : -1.2) * (1 - i * 0.1), y + 0.08, z + 2.2 + i * 0.45, 1.2, 0.05, 0.4, 0xd9cfae); // (the winding path)
+    k.ball(x - 4, y + 0.9, z + 1.6, 0.6, 0x6f8a58, 3, 6, 0.9); k.fir(x + 4.2, z + 2.2, 0.9, 0x3f6a4a); k.fir(x - 4.4, z - 2.2, 1, 0x2f5a46);
+  },
   lakefen(k) { // Lantern Lake and Fen: a dusk lake with Reed Island, a jetty and canoe, a camp tent and fire, firs and the fen's lanterns
     const { x, y, z } = k;
     k.disc(x, y + 0.02, z + 0.4, 4.8, 0x7fa56a, 20);
