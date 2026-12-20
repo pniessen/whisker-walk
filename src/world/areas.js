@@ -101,6 +101,8 @@ const loaders = {
   greatwall: () => Promise.all([import('./greatwall.js'), import('./greatwallstages.js').then((s) => s.loadGreatwallStages())]).then(([w]) => own('greatwall', w)),
   // Andean Terraces (?terraces=1 only: no catalog row, no gate; src/world/terracesstages.js).
   terraces: () => Promise.all([import('./terraces.js'), import('./terracesstages.js').then((s) => s.loadTerracesStages())]).then(([w]) => own('terraces', w)),
+  // Alpine Village (?alpine=1 only: no catalog row, no gate; src/world/alpinestages.js).
+  alpine: () => Promise.all([import('./alpine.js'), import('./alpinestages.js').then((s) => s.loadAlpineStages())]).then(([w]) => own('alpine', w)),
 };
 
 // The private family edition (vite --mode family) registers its one place here; in every other build
@@ -150,6 +152,7 @@ const entryModules = {
   granite: Object.freeze(['src/world/granite.js']), // stage A; the one stage is in STAGED_AREAS (scripts/buildjson.mjs), loaded with it by the loader above
   greatwall: Object.freeze(['src/world/greatwall.js']), // stage A; the one stage is in STAGED_AREAS (scripts/buildjson.mjs), loaded with it by the loader above
   terraces: Object.freeze(['src/world/terraces.js']), // stage A; the one stage is in STAGED_AREAS (scripts/buildjson.mjs), loaded with it by the loader above
+  alpine: Object.freeze(['src/world/alpine.js']), // stage A; the one stage is in STAGED_AREAS (scripts/buildjson.mjs), loaded with it by the loader above
 };
 if (typeof __PRIVATE_FAMILY__ !== 'undefined' && __PRIVATE_FAMILY__) {
   entryModules.family = Object.freeze(['src/family/index.js']);
