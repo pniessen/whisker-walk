@@ -14,6 +14,7 @@
   lighthouse: true, // M5(d): test/coopm5lighthouse.test.js
   greenhouse: true, moon: true, reef: true, crystal: true,
   snowville: true, treehouse: true, jungle: true,
+  floatingmarket: false, // a dev-switch world (?floatingmarket=1, src/devworlds.js): a solo place
   garden: false, // the Secret Garden (behind the den's flap) is a solo place for now
   skyreach: false, // the glide prototype (?skyreach=1): solo only
   upstairs: false, playroom: false, // the den's Upstairs (?upstairs=1): solo places, like the garden
@@ -35,6 +36,8 @@
   polder: false, // a dev-switch world (?polder=1, src/devworlds.js): a solo place
   cenote: false, // a dev-switch world (?cenote=1, src/devworlds.js): a solo place
   bamboo: false, // a dev-switch world (?bamboo=1, src/devworlds.js): a solo place
+  silverleaf: false, // a dev-switch world (?silverleaf=1, src/devworlds.js): a solo place
+  lavender: false, // a dev-switch world (?lavender=1, src/devworlds.js): a solo place
   wattle: false, // a dev-switch world (?wattle=1, src/devworlds.js): a solo place
   kettlequay: false, // a dev-switch world (?kettlequay=1, src/devworlds.js): a solo place
   souk: false, // a dev-switch world (?souk=1, src/devworlds.js): a solo place
