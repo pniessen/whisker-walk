@@ -90,7 +90,7 @@ describe('The Great Wall on the maps: ?greatwall=0 (off)', () => {
     expect(icons.STREET_ICON.greatwall).toBeUndefined();
     expect(wm.worldMapModel(save(CATALOG), CATALOG).regions.map((r) => r.id)).not.toContain('greatwall');
     expect(model.walkMapModel(save(CATALOG), CATALOG).stops.map((s) => s.id)).not.toContain('greatwall');
-    expect(stops.openStops({ hollow: () => {}, greatwall: () => {} }, '?tour=1').map((s) => s.id)).toEqual(['practice']);
+    expect(stops.openStops({ hollow: () => {}, greatwall: () => {} }, '?tour=1&greatwall=0').map((s) => s.id)).toEqual(['practice']);
   });
 });
 
@@ -144,11 +144,12 @@ describe('The Great Wall on the maps: ?greatwall=1 (solo walk)', () => {
 });
 
 describe('The Great Wall as a stop of Juniper\'s balloon', () => {
-  it('is offered only with ?greatwall=1 and a loader, in its own words', async () => {
+  it('is offered by default, hidden with ?greatwall=0, and needs a loader, in its own words', async () => {
     const { stops, words } = await load('');
     const built = { hollow: () => {}, greatwall: () => {} };
-    expect(stops.openStops(built, '?tour=1&greatwall=1').map((s) => s.id)).toEqual(['greatwall']);
-    expect(stops.openStops({ hollow: () => {} }, '?greatwall=1').map((s) => s.id)).toEqual(['practice']);
+    expect(stops.openStops(built, '?tour=1').map((s) => s.id)).toEqual(['greatwall']);
+    expect(stops.openStops(built, '?tour=1&greatwall=0').map((s) => s.id)).toEqual(['practice']);
+    expect(stops.openStops({ hollow: () => {} }, '').map((s) => s.id)).toEqual(['practice']);
     expect(words.tourWords('off').names.greatwall).toBe('The Great Wall');
     expect(words.tourWords('on').names.greatwall).toBe('The Great Wall');
   });
