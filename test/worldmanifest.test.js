@@ -70,6 +70,18 @@ const KNOWN_GAPS = {
     catalog: DEVSWITCH('kettle'), region: DEVSWITCH('kettle'), map: DEVSWITCH('kettle'), layout: DEVSWITCH('kettle'), land: DEVSWITCH('kettle'), icon: DEVSWITCH('kettle'),
     jobplaces: DEVSWITCH('kettle'), jobloader: DEVSWITCH('kettle'), picture: DEVSWITCH('kettle'), thumb: DEVSWITCH('kettle'),
   },
+  kettlequay: { // (scripts/newworld.mjs writes this entry)
+    catalog: DEVSWITCH('kettlequay'), region: DEVSWITCH('kettlequay'), map: DEVSWITCH('kettlequay'), layout: DEVSWITCH('kettlequay'), land: DEVSWITCH('kettlequay'), icon: DEVSWITCH('kettlequay'),
+    jobplaces: DEVSWITCH('kettlequay'), jobloader: DEVSWITCH('kettlequay'), picture: DEVSWITCH('kettlequay'), thumb: DEVSWITCH('kettlequay'),
+  },
+  alpine: { // (scripts/newworld.mjs writes this entry)
+    catalog: DEVSWITCH('alpine'), region: DEVSWITCH('alpine'), map: DEVSWITCH('alpine'), layout: DEVSWITCH('alpine'), land: DEVSWITCH('alpine'), icon: DEVSWITCH('alpine'),
+    jobplaces: DEVSWITCH('alpine'), jobloader: DEVSWITCH('alpine'), picture: DEVSWITCH('alpine'), thumb: DEVSWITCH('alpine'),
+  },
+  souk: { // (scripts/newworld.mjs writes this entry)
+    catalog: DEVSWITCH('souk'), region: DEVSWITCH('souk'), map: DEVSWITCH('souk'), layout: DEVSWITCH('souk'), land: DEVSWITCH('souk'), icon: DEVSWITCH('souk'),
+    jobplaces: DEVSWITCH('souk'), jobloader: DEVSWITCH('souk'), picture: DEVSWITCH('souk'), thumb: DEVSWITCH('souk'),
+  },
   bamboo: { // (scripts/newworld.mjs writes this entry)
     catalog: DEVSWITCH('bamboo'), region: DEVSWITCH('bamboo'), map: DEVSWITCH('bamboo'), layout: DEVSWITCH('bamboo'), land: DEVSWITCH('bamboo'), icon: DEVSWITCH('bamboo'),
     jobplaces: DEVSWITCH('bamboo'), jobloader: DEVSWITCH('bamboo'), picture: DEVSWITCH('bamboo'), thumb: DEVSWITCH('bamboo'),
@@ -86,13 +98,16 @@ const KNOWN_GAPS = {
     catalog: MAPSTEP('dunes'), region: MAPSTEP('dunes'), map: MAPSTEP('dunes'), layout: MAPSTEP('dunes'), land: MAPSTEP('dunes'), icon: MAPSTEP('dunes'),
     jobplaces: DEVSWITCH('dunes'), jobloader: DEVSWITCH('dunes'),
   },
-  granite: { // (scripts/newworld.mjs writes this entry)
-    catalog: DEVSWITCH('granite'), region: DEVSWITCH('granite'), map: DEVSWITCH('granite'), layout: DEVSWITCH('granite'), land: DEVSWITCH('granite'), icon: DEVSWITCH('granite'),
-    picture: DEVSWITCH('granite'), thumb: DEVSWITCH('granite'),
+  granite: { // (Granite Valley's map step; docs/new-world.md)
+    catalog: MAPSTEP('granite'), region: MAPSTEP('granite'), map: MAPSTEP('granite'), layout: MAPSTEP('granite'), land: MAPSTEP('granite'), icon: MAPSTEP('granite'),
   },
   greatwall: { // (scripts/newworld.mjs writes this entry)
     catalog: MAPSTEP('greatwall'), region: MAPSTEP('greatwall'), map: MAPSTEP('greatwall'), layout: MAPSTEP('greatwall'), land: MAPSTEP('greatwall'), icon: MAPSTEP('greatwall'),
     jobplaces: DEVSWITCH('greatwall'), jobloader: DEVSWITCH('greatwall'),
+  },
+  arches: { // (scripts/newworld.mjs writes this entry)
+    catalog: DEVSWITCH('arches'), region: DEVSWITCH('arches'), map: DEVSWITCH('arches'), layout: DEVSWITCH('arches'), land: DEVSWITCH('arches'), icon: DEVSWITCH('arches'),
+    jobplaces: DEVSWITCH('arches'), jobloader: DEVSWITCH('arches'), picture: DEVSWITCH('arches'), thumb: DEVSWITCH('arches'),
   },
   aurora: { // (scripts/newworld.mjs writes this entry)
     catalog: DEVSWITCH('aurora'), walks: DEVSWITCH('aurora'), region: DEVSWITCH('aurora'), map: DEVSWITCH('aurora'), layout: DEVSWITCH('aurora'), land: DEVSWITCH('aurora'),
@@ -107,9 +122,8 @@ const KNOWN_GAPS = {
   skyreach: {
     jobplaces: SKYREACH, jobloader: SKYREACH,
   },
-  lakefen: { // (scripts/newworld.mjs writes this entry)
-    catalog: MAPSTEP('lakefen'), region: MAPSTEP('lakefen'), map: MAPSTEP('lakefen'), layout: MAPSTEP('lakefen'), land: MAPSTEP('lakefen'),
-    icon: MAPSTEP('lakefen'), jobplaces: DEVSWITCH('lakefen'), jobloader: DEVSWITCH('lakefen'),
+  lakefen: { // (scripts/newworld.mjs writes this entry; on for everyone since 2026-12-19, so only its jobs are still to come)
+    jobplaces: DEVSWITCH('lakefen'), jobloader: DEVSWITCH('lakefen'),
   },
   hollow: { // (scripts/newworld.mjs writes this entry)
     catalog: DEVSWITCH('hollow'), region: DEVSWITCH('hollow'), map: DEVSWITCH('hollow'), layout: DEVSWITCH('hollow'), land: DEVSWITCH('hollow'),
@@ -118,6 +132,18 @@ const KNOWN_GAPS = {
   savanna: { // (slice 2a has its place jobs; scripts/newworld.mjs writes this entry)
     catalog: DEVSWITCH('savanna'), region: DEVSWITCH('savanna'), map: DEVSWITCH('savanna'), layout: DEVSWITCH('savanna'), land: DEVSWITCH('savanna'),
     icon: DEVSWITCH('savanna'), picture: DEVSWITCH('savanna'), thumb: DEVSWITCH('savanna'),
+  },
+  canyon: { // (scripts/newworld.mjs writes this entry)
+    catalog: DEVSWITCH('canyon'), region: DEVSWITCH('canyon'), map: DEVSWITCH('canyon'), layout: DEVSWITCH('canyon'), land: DEVSWITCH('canyon'), icon: DEVSWITCH('canyon'),
+    jobplaces: DEVSWITCH('canyon'), jobloader: DEVSWITCH('canyon'), picture: DEVSWITCH('canyon'), thumb: DEVSWITCH('canyon'),
+  },
+  castlehill: { // (scripts/newworld.mjs writes this entry)
+    catalog: DEVSWITCH('castlehill'), region: DEVSWITCH('castlehill'), map: DEVSWITCH('castlehill'), layout: DEVSWITCH('castlehill'), land: DEVSWITCH('castlehill'), icon: DEVSWITCH('castlehill'),
+    jobplaces: DEVSWITCH('castlehill'), jobloader: DEVSWITCH('castlehill'), picture: DEVSWITCH('castlehill'), thumb: DEVSWITCH('castlehill'),
+  },
+  clockbend: { // (scripts/newworld.mjs writes this entry)
+    catalog: DEVSWITCH('clockbend'), region: DEVSWITCH('clockbend'), map: DEVSWITCH('clockbend'), layout: DEVSWITCH('clockbend'), land: DEVSWITCH('clockbend'), icon: DEVSWITCH('clockbend'),
+    jobplaces: DEVSWITCH('clockbend'), jobloader: DEVSWITCH('clockbend'), picture: DEVSWITCH('clockbend'), thumb: DEVSWITCH('clockbend'),
   },
   den: {
     catalog: HOME, region: HOME, map: HOME, layout: HOME, land: HOME, icon: HOME, jobplaces: `${HOME}; jobs never apply in the den`, jobloader: HOME,
