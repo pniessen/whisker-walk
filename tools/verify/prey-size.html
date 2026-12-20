@@ -24,7 +24,9 @@
   const OLD = { mouse: 3.5, rabbit: 1.5, bird: 2.65 };
   const q = new URLSearchParams(location.search);
   const wanted = q.get('area') || 'neighborhood';
-  const id = Object.prototype.hasOwnProperty.call(AREA_LOADERS, wanted) ? wanted : 'neighborhood';
+  const asked = Object.prototype.hasOwnProperty.call(AREA_LOADERS, wanted) ? AREA_LOADERS[wanted] : null;
+  const id = typeof asked === 'function' ? wanted : 'neighborhood';   // only ever call a real loader (CodeQL js/unvalidated-dynamic-method-call)
+  const load = typeof asked === 'function' ? asked : AREA_LOADERS.neighborhood;
   const [W, H] = (q.get('size') || '1280x800').split('x').map(Number);
   const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
   renderer.setSize(W, H);
@@ -35,7 +37,7 @@
   scene.environment = buildEnvMap(renderer);
   scene.environmentIntensity = 0.45;
   scene.add(createSun());
-  const pack = await AREA_LOADERS[id]();
+  const pack = await load();
   const area = pack.world.build(scene, { water: { quality: { name: 'high' }, reducedMotion: true }, wind: createWind({ reducedMotion: true }) });
   scene.add(createFill(area.groundBounce));
 
