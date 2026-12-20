@@ -651,6 +651,23 @@
 
     {
       "budget": "staged",
+      "flag": null,
+      "gate": null,
+      "id": "souk",
+      "jobs": null,
+      "map": null,
+      "modules": [
+        "src/world/souk.js"
+      ],
+      "nameKey": null,
+      "region": null,
+      "storyPlace": false,
+      "storyRecord": null,
+      "walksKey": "souk"
+    },
+
+    {
+      "budget": "staged",
       "flag": "terraces",
       "gate": null,
       "id": "terraces",
