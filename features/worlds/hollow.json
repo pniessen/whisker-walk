@@ -1,7 +1,7 @@
 {
-  "row": {"budget":"staged","flag":null,"gate":null,"id":"hollow","jobs":null,"map":null,"modules":["src/world/hollow.js"],"nameKey":null,"region":null,"storyPlace":true,"storyRecord":"hollow","walksKey":"hollow"},
+  "row": {"budget":"staged","flag":"hollow","gate":null,"id":"hollow","jobs":null,"map":{"node":"hollow","table":"STREET_PLACES"},"modules":["src/world/hollow.js"],"nameKey":"CATALOG.areas.hollow.name","region":"suburban","storyPlace":true,"storyRecord":"hollow","walksKey":"hollow"},
   "edition": {"id":"world-hollow","kind":"feature","desc":"Harvest Hollow (the autumn orchard: slice 1 the place, slice 2 its life, slice 3 the story Burdock’s Long Sleep, stages 1 and 2: the apples and the pantry)","switches":["?hollow"],"default":"off; ?hollow=1 starts a solo walk there (a dev switch, not in the menu)","status":{"web":"flag","ios":"flag","android":"flag","board":"flag","family":"flag","swift":"missing"},"note":"swift: not built"},
-  "gaps": {"catalog":"devswitch","region":"devswitch","map":"devswitch","layout":"devswitch","land":"devswitch","icon":"devswitch","jobplaces":"devswitch","jobloader":"devswitch","picture":"devswitch","thumb":"devswitch"},
+  "gaps": {"jobplaces":"devswitch","jobloader":"devswitch"},
   "coop": false,
   "life": true,
   "staged": {"label":"hollow stages ","stageCeiling":65,"totalCeiling":150,"stages":[["hollowb","b",["src/world/hollowstageb.js"],"the orchard, the pumpkin patch, the scarecrow and the burrow (the landing holds the ground, the paths and the tree ring)"]]},

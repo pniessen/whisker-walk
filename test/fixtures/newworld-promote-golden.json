@@ -7,7 +7,7 @@
    "    testmeadow: { name: 'Test Meadow', price: 0, requires: { area: 'farm', walks: 2 }, gate: 'tele' },"
   ],
   "src/worldmap.js": [
-   "  testmeadow: [100, 90],",
+   "  testmeadow: [370, 360],",
    "  { id: 'testmeadow', areaId: 'testmeadow', ...at('testmeadow') },",
    "  testmeadow: '#cfe3a0',"
   ],
