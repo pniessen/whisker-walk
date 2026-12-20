@@ -91,6 +91,8 @@ const loaders = {
   lakefen: () => Promise.all([import('./lakefen.js'), import('./lakefenstages.js').then((s) => s.loadLakefenStages())]).then(([w]) => own('lakefen', w)),
   // Sunset Savanna (?savanna=1 only: no catalog row, no gate, no walks key; slice 1 is layout + trail; src/world/savannastages.js).
   savanna: () => Promise.all([import('./savanna.js'), import('./savannastages.js').then((s) => s.loadSavannaStages())]).then(([w]) => own('savanna', w)),
+  // Arches (?arches=1 only: no catalog row, no gate; src/world/archesstages.js).
+  arches: () => Promise.all([import('./arches.js'), import('./archesstages.js').then((s) => s.loadArchesStages())]).then(([w]) => own('arches', w)),
   // Aurora Ice Bay (?aurora=1 only: no catalog row, no gate, no walks key; src/world/aurorastages.js).
   aurora: () => Promise.all([import('./aurora.js'), import('./aurorastages.js').then((s) => s.loadAuroraStages())]).then(([w]) => own('aurora', w)),
   // Venice (its catalog row, gate and map circle follow the switch, ?venice=0 turns it off: src/venflag.js; src/world/venicestages.js).
@@ -103,7 +105,7 @@ const loaders = {
   granite: () => Promise.all([import('./granite.js'), import('./granitestages.js').then((s) => s.loadGraniteStages())]).then(([w]) => own('granite', w)),
   // The Great Wall (on for everyone, ?greatwall=0 turns it off; no catalog row, no gate; src/world/greatwallstages.js).
   greatwall: () => Promise.all([import('./greatwall.js'), import('./greatwallstages.js').then((s) => s.loadGreatwallStages())]).then(([w]) => own('greatwall', w)),
-  // Andean Terraces (?terraces=1 only: no catalog row, no gate; src/world/terracesstages.js).
+  // Andean Terraces (its catalog row, map circle and story follow the switch, ?terraces=0 turns it off: src/terracesflag.js; src/world/terracesstages.js).
   terraces: () => Promise.all([import('./terraces.js'), import('./terracesstages.js').then((s) => s.loadTerracesStages())]).then(([w]) => own('terraces', w)),
   // Alpine Village (?alpine=1 only: no catalog row, no gate; src/world/alpinestages.js).
   alpine: () => Promise.all([import('./alpine.js'), import('./alpinestages.js').then((s) => s.loadAlpineStages())]).then(([w]) => own('alpine', w)),
@@ -159,6 +161,7 @@ const entryModules = {
   hollow: Object.freeze(['src/world/hollow.js']), // stage A; the one stage is in STAGED_AREAS (scripts/buildjson.mjs), loaded with it by the loader above
   lakefen: Object.freeze(['src/world/lakefen.js']), // stage A; the one stage is in STAGED_AREAS (scripts/buildjson.mjs), loaded with it by the loader above
   savanna: Object.freeze(['src/world/savanna.js']), // stage A; the one stage is in STAGED_AREAS (scripts/buildjson.mjs), loaded with it by the loader above
+  arches: Object.freeze(['src/world/arches.js']), // stage A; the one stage is in STAGED_AREAS (scripts/buildjson.mjs), loaded with it by the loader above
   aurora: Object.freeze(['src/world/aurora.js']), // stage A; the one stage is in STAGED_AREAS (scripts/buildjson.mjs), loaded with it by the loader above
   venice: Object.freeze(['src/world/venice.js']), // stage A; the one stage is in STAGED_AREAS (scripts/buildjson.mjs), loaded with it by the loader above
   bonebrook: Object.freeze(['src/world/bonebrook.js']), // stage A; the one stage is in STAGED_AREAS (scripts/buildjson.mjs), loaded with it by the loader above
