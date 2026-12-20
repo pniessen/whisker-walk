@@ -150,7 +150,7 @@ export const GATEWAYS = Object.freeze([
   { id: 'town-house', from: 'neighborhood', to: 'house', road: [[800, 590], [770, 640], [740, 670], [712, 690]] },
   { id: 'farm-treehouse', from: 'farm', to: 'treehouse', road: [[1360, 290], [1300, 240], [1230, 150], [1200, 120]] },
   // River to Sunset Savanna (behind ?savanna=1: the model and the walkable map keep only the roads whose two places are shown).
-  { id: 'river-savanna', from: 'river', to: 'savanna', road: [[343, 512], [640, 530], [960, 580], [1197, 638]] },
+  { id: 'river-savanna', from: 'river', to: 'savanna', road: [[343, 512], [440, 690], [900, 630], [1197, 638]] },
   { id: 'farm-lakefen', from: 'farm', to: 'lakefen', road: [[1514, 336], [1528, 342], [1542, 350], [1556, 358]] },
   ...(DUNES ? [{ id: 'river-dunes', from: 'river', to: 'dunes', road: [[205, 563], [198, 571], [192, 579], [185, 587]] }] : []),
   ...(GRANITE ? [{ id: 'river-granite', from: 'river', to: 'granite', road: [[176, 496], [169, 495], [160, 495], [150, 494]] }] : []),
@@ -205,6 +205,8 @@ export function worldMapModel(state, catalog, /** @type {{ touch?: boolean }} */
       ...placeState(state, catalog, p.areaId, { touch }),
     })),
   ];
+  // The Savanna's map label says its lock short ("River 2 more"): the full line ("explore the River and Marshes 2 more times") is wide enough to touch the Market's label at its slot. Same requirement; the pop-up card keeps the long line.
+  for (const r of regions) if (r.id === 'savanna' && r.locked && typeof r.mapLine === 'string') r.mapLine = r.mapLine.replace(/^explore (?:the )?(\S+)(?: and \S+)?/i, (/** @type {string} */ m, /** @type {string} */ w) => w[0].toUpperCase() + w.slice(1)).replace(/ more times$/, ' more');
   // Far: locked, and the place that opens it is not hers yet either. Unexplored land, no padlock (the next ones keep it).
   const mine = Array.isArray(state?.unlocked?.areas) ? state.unlocked.areas : [];
   for (const r of regions) /** @type {{ far?: boolean }} */ (r).far = r.locked && !mine.includes(areaOffer(state, catalog, r.areaId)?.requires?.area ?? '');

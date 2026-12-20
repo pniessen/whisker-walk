@@ -570,6 +570,7 @@ describe('world map: places whose card, price and unlock are unchanged', () => {
     for (const a of on.regions) if (a.id !== 'savanna') expect(Math.hypot(a.x - LAYOUT.savanna[0], a.y - LAYOUT.savanna[1]), a.id).toBeGreaterThanOrEqual(2 * PLACE_R);
     const walked = (n) => ({ ...fresh(), walks: { ...fresh().walks, river: n }, unlocked: { ...fresh().unlocked, areas: ['neighborhood', 'river'] } });
     expect(regionOf(worldMapModel(walked(1), CATALOG), 'savanna')).toMatchObject({ locked: true, price: 0 });
+    expect(regionOf(worldMapModel(walked(1), CATALOG), 'savanna').mapLine).toBe('River once more'); // (the map's short wording; the requirement is the same and the card keeps the long line)
     expect(regionOf(worldMapModel(walked(2), CATALOG), 'savanna')).toMatchObject({ locked: false, price: 0 });
     setSavanna(null);
   });
