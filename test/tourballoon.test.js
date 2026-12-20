@@ -8,6 +8,7 @@ import { STOPS, openStops, MAP_HIT_R } from '../src/tour/stops.js';
 import { tourWords } from '../src/tour/words.js';
 import { buildBalloon } from '../src/tour/balloon.js';
 import { openCard, flight, markMap, FLIGHT_MS, FADE_MS } from '../src/tour/ui.js';
+import { postcardArt } from '../src/tour/art.js';
 import { HOME_NEAR, DROP_SECS } from '../src/tour/land.js';
 import { install } from '../src/tour/index.js';
 import { createTourBalloon } from '../src/worldwalk/tourballoon.js';
@@ -185,6 +186,42 @@ describe('the marks on the maps', () => {
     expect(tourSeam.open).toHaveBeenCalled();
     f.dispose();
     expect(view.children).toHaveLength(0);
+  });
+});
+
+// Each stop's postcard is its own flat picture (src/tour/art.js): the Andean Terraces, the Great Wall, and the default hills for the practice stop.
+describe('the postcards: each stop its own picture', () => {
+  const SHAPES = new Set(['svg', 'g', 'rect', 'circle', 'ellipse', 'path', 'line', 'polygon', 'polyline']);
+  const tags = (/** @type {any} */ el) => [el.tagName, ...el.children.flatMap(tags)];
+  const shape = (/** @type {any} */ el) => JSON.stringify([el.tagName, [...el.attrs].sort(), el.children.map(shape)]);
+  const art = (/** @type {string} */ id) => postcardArt(page().doc, id);
+  it.each(['practice', 'terraces', 'greatwall'])('%s: one 160 by 100 svg of shapes only, with no text', (id) => {
+    const el = art(id);
+    expect(el.tagName).toBe('svg');
+    expect(el.attrs.get('viewBox')).toBe('0 0 160 100');
+    expect(tags(el).every((t) => SHAPES.has(t)), 'only svg shapes').toBe(true);
+    expect(tags(el).length).toBeGreaterThan(5);
+    expect(tags(el)).not.toContain('text');
+  });
+  it('the Terraces and the Great Wall are drawn apart from each other and from the default hills', () => {
+    const drawn = new Set(['practice', 'terraces', 'greatwall'].map((id) => shape(art(id))));
+    expect(drawn.size).toBe(3);
+  });
+  it('a stop with no picture of its own, and no stop at all, get the default hills', () => {
+    expect(shape(art('silverleaf'))).toBe(shape(art('practice')));
+    expect(shape(art('polder'))).toBe(shape(art('practice')));
+    expect(shape(art('constructor')), 'a prototype name is not a picture').toBe(shape(art('practice')));
+    expect(shape(postcardArt(page().doc))).toBe(shape(art('practice')));
+  });
+  it('the stop card shows each open stop with its own picture', () => {
+    const { doc } = page();
+    openCard({ doc, words: tourWords('off'), stops: openStops({ hollow: 1, terraces: 1, greatwall: 1 }, ''), onPick: () => {} });
+    const pics = doc.body.querySelectorAll('[data-tour-stop]').map((b) => shape(b.querySelector('svg')));
+    expect(pics).toHaveLength(2);
+    expect(new Set(pics).size).toBe(2);
+    expect(pics).toContain(shape(art('terraces')));
+    expect(pics).toContain(shape(art('greatwall')));
+    tourSeam.close();
   });
 });
 
