@@ -137,6 +137,15 @@ export const STAGED_AREAS = Object.freeze([
     ['fairlive', 'live', ['src/fairlive.js']], // the rides' clock, the crowd and the beauty pass's small life: out of the landing (fairstages.js)
     ['fairshow', 'show', ['src/fairshow.js']], // the games, the visitors and the stall show
   ] },
+  { id: 'canyon', label: 'canyon stages ', stageCeiling: 65, totalCeiling: 150, stages: [
+    ['canyonb', 'b', ['src/world/canyonstageb.js']], // the drawn pieces: out of the landing
+  ] },
+  { id: 'castlehill', label: 'castlehill stages', stageCeiling: 65, totalCeiling: 150, stages: [
+    ['castlehillb', 'b', ['src/world/castlehillstageb.js']], // the drawn pieces: out of the landing
+  ] },
+  { id: 'clockbend', label: 'clockbend stages', stageCeiling: 65, totalCeiling: 150, stages: [
+    ['clockbendb', 'b', ['src/world/clockbendstageb.js']], // the drawn pieces: out of the landing
+  ] },
   { id: 'crystal', label: 'crystal stages ', stageCeiling: 65, totalCeiling: 123, stages: [ // 122 until the deeper errand cues (Twinkles and Pillars for tuning errands); 120 before leap/rideleap
     ['crystalwingc', 'wingc', ['src/world/crystalstagewingc.js']],
     ['crystalplay', 'play', ['src/world/crystalstageplay.js']],
@@ -174,6 +183,9 @@ export const STAGED_AREAS = Object.freeze([
   { id: 'lakefen', label: 'lakefen stages', stageCeiling: 65, totalCeiling: 150, stages: [
     ['lakefenb', 'b', ['src/world/lakefenstageb.js']], // the camp, the canoe and the fen's things (the landing holds the ground, the water, the paths, the jetty and the trees)
   ] },
+  { id: 'arches', label: 'arches stages ', stageCeiling: 65, totalCeiling: 150, stages: [
+    ['archesb', 'b', ['src/world/archesstageb.js']], // the drawn pieces: out of the landing
+  ] },
   { id: 'aurora', label: 'aurora stages ', stageCeiling: 65, totalCeiling: 150, stages: [
     ['aurorab', 'b', ['src/world/aurorastageb.js']], // the drawn pieces: out of the landing
     ['aurorac', 'c', ['src/world/aurorastagec.js']], // the slide ride and her belly pose (slice 2)
@@ -186,6 +198,9 @@ export const STAGED_AREAS = Object.freeze([
   ] },
   { id: 'dunes', label: 'dunes stages  ', stageCeiling: 65, totalCeiling: 150, stages: [
     ['dunesb', 'b', ['src/world/dunesstageb.js']], // the drawn pieces: out of the landing
+  ] },
+  { id: 'floatingmarket', label: 'floatingmarket stages', stageCeiling: 65, totalCeiling: 150, stages: [
+    ['floatingmarketb', 'b', ['src/world/floatingmarketstageb.js']], // the drawn pieces: out of the landing
   ] },
   { id: 'granite', label: 'granite stages', stageCeiling: 65, totalCeiling: 150, stages: [
     ['graniteb', 'b', ['src/world/granitestageb.js']], // the drawn pieces: out of the landing
@@ -208,8 +223,17 @@ export const STAGED_AREAS = Object.freeze([
   { id: 'bamboo', label: 'bamboo stages ', stageCeiling: 65, totalCeiling: 150, stages: [
     ['bamboob', 'b', ['src/world/bamboostageb.js']], // the drawn pieces: out of the landing
   ] },
+  { id: 'lavender', label: 'lavender stages', stageCeiling: 65, totalCeiling: 150, stages: [
+    ['lavenderb', 'b', ['src/world/lavenderstageb.js']], // the drawn pieces: out of the landing
+  ] },
+  { id: 'silverleaf', label: 'silverleaf stages', stageCeiling: 65, totalCeiling: 150, stages: [
+    ['silverleafb', 'b', ['src/world/silverleafstageb.js']], // the drawn pieces: out of the landing
+  ] },
   { id: 'wattle', label: 'wattle stages ', stageCeiling: 65, totalCeiling: 150, stages: [
     ['wattleb', 'b', ['src/world/wattlestageb.js']], // the drawn pieces: out of the landing
+  ] },
+  { id: 'kettlequay', label: 'kettlequay stages', stageCeiling: 65, totalCeiling: 150, stages: [
+    ['kettlequayb', 'b', ['src/world/kettlequaystageb.js']], // the drawn pieces: out of the landing
   ] },
   { id: 'souk', label: 'souk stages   ', stageCeiling: 65, totalCeiling: 150, stages: [
     ['soukb', 'b', ['src/world/soukstageb.js']], // the drawn pieces: out of the landing

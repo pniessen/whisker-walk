@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import {
   GATE_REACH, GATE_HALF, GATE_POST_R, ARRIVE_IN, GATE_LOOKS, PLACEMENTS, INWARD_YAW,
   GATEWAY_ENDS, gatewayEnd, endsFor, endById, liveEndsFor, gatewayNear, arrivalFor,
@@ -70,15 +70,25 @@ describe('gateways', () => {
     ]);
     expect(Object.values(GATEWAY_ENDS).flat().filter((e) => e.look === 'none').map((e) => e.id)).toEqual(['town-house', 'house-town']);
   });
-  it('every map road has one end on each side, and the two ends twin each other', () => {
+  it('every map road has one end on each side, and the two ends twin each other', async () => {
     expect(GATEWAYS.map((g) => g.id)).toContain('town-roofs');
     expect(GATEWAYS.map((g) => g.id)).toContain('town-market');
     expect(GATEWAYS.map((g) => g.id)).toContain('town-house');
-    for (const g of GATEWAYS) {
-      const ends = Object.entries(GATEWAY_ENDS).flatMap(([a, es]) => es.filter((e) => e.gateway === g.id).map((e) => ({ a, e })));
-      expect(ends.map(({ a, e }) => `${a}>${e.to}`).sort(), g.id).toEqual([`${g.from}>${g.to}`, `${g.to}>${g.from}`].sort());
-      const [p, q] = ends.map(({ e }) => e);
-      expect([p.twin, q.twin]).toEqual([q.id, p.id]);
+    // The walk's ends are read when their module loads (src/gateways.js: the Lake and Fen ends follow its switch), so the roads are
+    // checked under a browser-like address, where that switch is on for everyone; a fresh load, as test/lakefenmap.test.js does.
+    vi.resetModules();
+    vi.stubGlobal('location', { search: '' });
+    try {
+      const gw = await import('../src/gateways.js');
+      const wm = await import('../src/worldmap.js');
+      for (const g of wm.GATEWAYS) {
+        const ends = Object.entries(gw.GATEWAY_ENDS).flatMap(([a, es]) => es.filter((e) => e.gateway === g.id).map((e) => ({ a, e })));
+        expect(ends.map(({ a, e }) => `${a}>${e.to}`).sort(), g.id).toEqual([`${g.from}>${g.to}`, `${g.to}>${g.from}`].sort());
+        const [p, q] = ends.map(({ e }) => e);
+        expect([p.twin, q.twin]).toEqual([q.id, p.id]);
+      }
+    } finally {
+      vi.unstubAllGlobals();
     }
   });
   it('a bad row throws and names itself', () => {

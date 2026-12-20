@@ -21,6 +21,8 @@
   await loadPolderStages();
   const scene = new THREE.Scene();
   const area = build(scene);
+  const lifeStill = area.life({ reducedMotion: true }), lifeLater = area.life({ reducedMotion: false }); // slice 2: one held at the seeded still frame, one run 20 s on
+  for (let i = 0; i < 200; i++) lifeLater.update(0.1, i * 0.1, { x: 0, z: 0 });
   const fog = scene.fog;
   scene.environment = env;
   scene.environmentIntensity = 0.5;
@@ -58,10 +60,18 @@
     'dyke-from-field': { eye: [-30, 3, 5], look: [-56, 4, -10] },
     'mill-near': { eye: [-24, 3, 8], look: [-38, 8, -18] },
     'plan-view': { eye: [0, 150, 8], look: [0, 0, 0] },
+    'life-lambs': [-27, 36, W],
+    'life-lambs-near': [-40, 33, W],
+    'life-wiek': [-31, -8, N],
+    'life-ducks': { eye: [-5, 2.2, -42], look: [-10, 0.3, -47] },
+    'life-storks-down': { eye: [26, 2.5, 12], look: [32, 8.5, 24] },
+    'life-storks-perched': { eye: [30, 2.5, 15], look: [34, 7.5, 25], later: true },
+    'life-nest-cat': [30, 31, E + 40],
   };
   window.__spots = Object.keys(SPOTS);
   window.__shot = (name) => {
     const s = SPOTS[name];
+    lifeStill.group.visible = !s.later; lifeLater.group.visible = !!s.later;
     scene.fog = Array.isArray(s) ? fog : null; // (the overview shots are clear of the haze)
     camera.aspect = innerWidth / innerHeight;
     camera.updateProjectionMatrix();
@@ -85,6 +95,8 @@
       camera.position.set(...s.eye);
       camera.lookAt(...s.look);
     }
+    const at = Array.isArray(s) ? { x: cat.position.x, z: cat.position.z } : undefined;
+    for (const l of [lifeStill, lifeLater]) l.update(0, 0, at);
     renderer.render(scene, camera);
     return name;
   };

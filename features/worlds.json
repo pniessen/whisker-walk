@@ -2,11 +2,19 @@
   "worlds": [
     {"budget":"staged","flag":null,"gate":null,"id":"alpine","jobs":null,"map":null,"modules":["src/world/alpine.js"],"nameKey":null,"region":null,"storyPlace":false,"storyRecord":null,"walksKey":"alpine"},
 
+    {"budget":"staged","flag":null,"gate":null,"id":"arches","jobs":null,"map":null,"modules":["src/world/arches.js"],"nameKey":null,"region":null,"storyPlace":false,"storyRecord":null,"walksKey":"arches"},
+
     {"budget":"staged","flag":null,"gate":null,"id":"aurora","jobs":null,"map":null,"modules":["src/world/aurora.js"],"nameKey":null,"region":null,"storyPlace":false,"storyRecord":null,"walksKey":null},
 
     {"budget":"staged","flag":null,"gate":null,"id":"bamboo","jobs":null,"map":null,"modules":["src/world/bamboo.js"],"nameKey":null,"region":null,"storyPlace":false,"storyRecord":null,"walksKey":"bamboo"},
 
     {"budget":"staged","flag":null,"gate":null,"id":"bonebrook","jobs":null,"map":null,"modules":["src/world/bonebrook.js"],"nameKey":null,"region":null,"storyPlace":false,"storyRecord":null,"walksKey":"bonebrook"},
+
+    {"budget":"staged","flag":null,"gate":null,"id":"canyon","jobs":null,"map":null,"modules":["src/world/canyon.js"],"nameKey":null,"region":null,"storyPlace":false,"storyRecord":null,"walksKey":"canyon"},
+
+    {"budget":"staged","flag":null,"gate":null,"id":"castlehill","jobs":null,"map":null,"modules":["src/world/castlehill.js"],"nameKey":null,"region":null,"storyPlace":false,"storyRecord":null,"walksKey":"castlehill"},
+
+    {"budget":"staged","flag":null,"gate":null,"id":"clockbend","jobs":null,"map":null,"modules":["src/world/clockbend.js"],"nameKey":null,"region":null,"storyPlace":false,"storyRecord":null,"walksKey":"clockbend"},
 
     {"budget":"staged","flag":null,"gate":"tele","id":"crystal","jobs":"src/jobs/places/crystal.js","map":{"node":"crystal","table":"GATE_PLACES"},"modules":["src/world/crystal.js"],"nameKey":"CATALOG.areas.crystal.name","region":"other","storyPlace":false,"storyRecord":null,"walksKey":"crystal"},
 
@@ -19,6 +27,8 @@
     {"budget":"staged","flag":null,"gate":null,"id":"fair","jobs":"src/jobs/places/fair.js","map":{"node":"fair","table":"STREET_PLACES"},"modules":["src/world/fair.js","src/people/index.js"],"nameKey":"CATALOG.areas.fair.name","region":"suburban","storyPlace":true,"storyRecord":"fair","walksKey":"fair"},
 
     {"budget":"area","flag":null,"gate":null,"id":"farm","jobs":"src/jobs/places/farm.js","map":{"node":"farm","table":"STREET_PLACES"},"modules":["src/world/farm.js","src/farmanimals.js"],"nameKey":"CATALOG.areas.farm.name","region":"suburban","storyPlace":true,"storyRecord":"farm","walksKey":"farm"},
+
+    {"budget":"staged","flag":null,"gate":null,"id":"floatingmarket","jobs":null,"map":null,"modules":["src/world/floatingmarket.js"],"nameKey":null,"region":null,"storyPlace":false,"storyRecord":null,"walksKey":"floatingmarket"},
 
     {"budget":"garden","flag":null,"gate":null,"id":"garden","jobs":null,"map":null,"modules":["src/world/garden.js"],"nameKey":"DEN_HOP.name","region":null,"storyPlace":false,"storyRecord":null,"walksKey":null},
 
@@ -36,7 +46,11 @@
 
     {"budget":"staged","flag":"jungle","gate":"tele","id":"jungle","jobs":"src/jobs/places/jungle.js","map":{"node":"jungle","table":"GATE_PLACES"},"modules":["src/world/jungle.js"],"nameKey":"CATALOG.areas.jungle.name","region":"other","storyPlace":false,"storyRecord":null,"walksKey":"jungle"},
 
-    {"budget":"staged","flag":null,"gate":null,"id":"lakefen","jobs":null,"map":null,"modules":["src/world/lakefen.js"],"nameKey":null,"region":null,"storyPlace":true,"storyRecord":"lakefen","walksKey":"lakefen"},
+    {"budget":"staged","flag":null,"gate":null,"id":"kettlequay","jobs":null,"map":null,"modules":["src/world/kettlequay.js"],"nameKey":null,"region":null,"storyPlace":false,"storyRecord":null,"walksKey":"kettlequay"},
+
+    {"budget":"staged","flag":"lakefen","gate":null,"id":"lakefen","jobs":null,"map":{"node":"lakefen","table":"STREET_PLACES"},"modules":["src/world/lakefen.js"],"nameKey":"CATALOG.areas.lakefen.name","region":"other","storyPlace":true,"storyRecord":"lakefen","walksKey":"lakefen"},
+
+    {"budget":"staged","flag":null,"gate":null,"id":"lavender","jobs":null,"map":null,"modules":["src/world/lavender.js"],"nameKey":null,"region":null,"storyPlace":false,"storyRecord":null,"walksKey":"lavender"},
 
     {"budget":"staged","flag":null,"gate":null,"id":"lighthouse","jobs":"src/jobs/places/lighthouse.js","map":{"node":"lighthouse","table":"STREET_PLACES"},"modules":["src/world/lighthouse.js"],"nameKey":"CATALOG.areas.lighthouse.name","region":"shore","storyPlace":true,"storyRecord":"lighthouse","walksKey":"lighthouse"},
 
@@ -65,6 +79,8 @@
     {"budget":"staged","flag":"savanna","gate":null,"id":"savanna","jobs":"src/jobs/places/savanna.js","map":{"node":"savanna","table":"STREET_PLACES"},"modules":["src/world/savanna.js"],"nameKey":"CATALOG.areas.savanna.name","region":"other","storyPlace":true,"storyRecord":"savanna","walksKey":"savanna"},
 
     {"budget":"area","flag":null,"gate":null,"id":"seaside","jobs":"src/jobs/places/seaside.js","map":{"node":"seaside","table":"STREET_PLACES"},"modules":["src/world/seaside.js","src/people/index.js"],"nameKey":"CATALOG.areas.seaside.name","region":"shore","storyPlace":true,"storyRecord":"seaside","walksKey":"seaside"},
+
+    {"budget":"staged","flag":null,"gate":null,"id":"silverleaf","jobs":null,"map":null,"modules":["src/world/silverleaf.js"],"nameKey":null,"region":null,"storyPlace":false,"storyRecord":null,"walksKey":"silverleaf"},
 
     {"budget":"area","flag":"skyreach","gate":null,"id":"skyreach","jobs":null,"map":{"node":"skyreach","table":"FLAG_PLACES"},"modules":["src/world/skyreach.js"],"nameKey":"CATALOG.areas.skyreach.name","region":"other","storyPlace":false,"storyRecord":null,"walksKey":"skyreach"},
 
