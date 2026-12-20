@@ -1,6 +1,6 @@
-// The world generator (scripts/newworld.mjs, docs/new-world.md): a fixture world, 'testmeadow', is generated from the repo's own tables and compared with a golden file.
-// The golden file holds the five files the generator creates (whole) and, for each table it edits, only the lines it adds (it removes none), so the tests do not
-// break when another world is added. To change the generator on purpose, regenerate the golden file with `node scripts/newworld.mjs --write-golden --id testmeadow --name "Test Meadow" --desc "Test Meadow (a fixture world)"` and read the diff.
+// The world generator (scripts/newworld.mjs, docs/new-world.md): a fixture world, 'testmeadow', is generated from the repo's own files and compared with a golden file.
+// The golden file holds the nine files the generator creates (whole). It edits no file (a new world adds only its own files, so two world pull requests never
+// touch the same line: scripts/worldmerge-check.mjs proves it on two branches), and the tests do not break when another world is added. To change the generator on purpose, regenerate the golden file with `node scripts/newworld.mjs --write-golden --id testmeadow --name "Test Meadow" --desc "Test Meadow (a fixture world)"` and read the diff.
 import { describe, it, expect, beforeAll } from 'vitest';
 import { readFileSync, existsSync, mkdtempSync, writeFileSync, mkdirSync, readdirSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -11,6 +11,7 @@ import { promote, parseGate, fixtureTree, FIXTURE_OPTS } from '../scripts/newwor
 import { WORLD, PLACE_R } from '../src/worldmap.js';
 import { RESERVED_PLACE_IDS } from '../src/reservedplaces.js';
 import { REGIONS } from '../src/regions.js';
+import { cardText, worldRows } from '../scripts/worldcards.mjs';
 
 const ROOT = new URL('../', import.meta.url).pathname;
 const read = (/** @type {string} */ p) => readFileSync(join(ROOT, p), 'utf8');
@@ -39,49 +40,52 @@ function fixtureOwnMap(/** @type {(p: string) => string} */ base) {
 }
 
 const result = generate(FIXTURE, read, exists);
+const CARD = `features/worlds/${FIXTURE.id}.json`;
+const cardOf = (/** @type {{ edits: Record<string, string>, creates: Record<string, string> }} */ out) => JSON.parse(out.edits[CARD] ?? out.creates[CARD]);
 
 describe('scripts/newworld.mjs: a reserved id (src/reservedplaces.js)', () => {
   it('keeps the walk count the save already has: the row says so and no walks gap is written', () => {
     const reservedToo = (/** @type {string} */ p) => (p === 'src/reservedplaces.js' ? read(p).replace("'hollow',", "'hollow', 'testmeadow',") : read(p));
-    const { edits } = generate(FIXTURE, reservedToo, exists);
-    const row = JSON.parse(edits['features/worlds.json']).worlds.find((/** @type {{ id: string }} */ r) => r.id === FIXTURE.id);
-    expect(row.walksKey).toBe(FIXTURE.id);
-    expect(edits['test/worldmanifest.test.js']).not.toContain(`walks: DEVSWITCH('${FIXTURE.id}')`);
+    const card = cardOf(generate(FIXTURE, reservedToo, exists));
+    expect(card.row.walksKey).toBe(FIXTURE.id);
+    expect(card.gaps.walks).toBeUndefined();
+    expect(cardOf(result).gaps.walks).toBe('devswitch');
   });
 });
 
 describe('scripts/newworld.mjs: the golden fixture world', () => {
   const golden = JSON.parse(read(GOLDEN_FILE));
-  it('creates the same five files as the golden file', () => {
+  it('creates the same nine files as the golden file', () => {
     expect(Object.keys(result.creates).sort()).toEqual(Object.keys(golden.creates).sort());
+    expect(Object.keys(result.creates)).toHaveLength(9);
     for (const [p, text] of Object.entries(result.creates)) expect(text, p).toBe(golden.creates[p]);
   });
-  it('adds the same lines to each table as the golden file, and removes none', () => {
-    expect(Object.keys(result.edits).sort()).toEqual(Object.keys(golden.added).sort());
-    for (const [p, text] of Object.entries(result.edits)) {
-      const d = addedLines(read(p), text);
-      expect(d.lost, `${p}: lines removed`).toBe(0);
-      expect(d.out, p).toEqual(golden.added[p]);
+  it('edits no file: every file it writes is new and is the world\'s own (its id is in the path), so two worlds never touch the same line', () => {
+    expect(result.edits).toEqual({});
+    expect(golden.added).toEqual({});
+    for (const p of Object.keys(result.creates)) {
+      expect(exists(p), `${p} is already there`).toBe(false);
+      expect(p.split('/').pop(), p).toMatch(new RegExp(`^${FIXTURE.id}[a-z]*\\.(contract\\.test\\.js|js|json)$`));
     }
   });
-  it('writes JavaScript that parses, and tables that keep their shape (the manifest stays sorted and laid out as manifest-from-today.mjs writes it)', () => {
+  it('writes JavaScript that parses, and a card laid out as scripts/worldcards.mjs writes it, with the world\'s editions line', () => {
     const dir = mkdtempSync(join(tmpdir(), 'newworld-'));
     apply(result, dir);
-    for (const p of [...Object.keys(result.creates), 'src/world/areas.js', 'src/devworlds.js']) {
+    for (const p of Object.keys(result.creates).filter((f) => f.endsWith('.js'))) {
       const copy = join(dir, 'check', p.replace(/\//g, '_').replace(/\.js$/, '.mjs'));
       mkdirSync(dirname(copy), { recursive: true });
       writeFileSync(copy, readFileSync(join(dir, p), 'utf8'));
       expect(() => execFileSync(process.execPath, ['--check', copy], { stdio: 'pipe' }), p).not.toThrow();
     }
-    const ids = JSON.parse(result.edits['features/worlds.json']).worlds.map((/** @type {{ id: string }} */ r) => r.id);
-    expect(ids).toEqual([...ids].sort());
-    expect(ids).toContain(FIXTURE.id);
-    expect(JSON.parse(result.edits['features/editions.json']).entries.some((/** @type {{ id: string }} */ e) => e.id === `world-${FIXTURE.id}`)).toBe(true);
+    const card = cardOf(result);
+    expect(result.creates[CARD]).toBe(cardText(card));
+    expect(card.row.id).toBe(FIXTURE.id);
+    expect(card.edition).toMatchObject({ id: `world-${FIXTURE.id}`, switches: [`?${FIXTURE.id}`] });
+    expect(card).toMatchObject({ coop: false, life: true, staged: { stages: [[`${FIXTURE.id}b`, 'b', [`src/world/${FIXTURE.id}stageb.js`], expect.any(String)]] } });
   });
   it('is never a save change: no walks key, no story record, no catalog row', () => {
-    const row = JSON.parse(result.edits['features/worlds.json']).worlds.find((/** @type {{ id: string }} */ r) => r.id === FIXTURE.id);
-    expect(row).toMatchObject({ budget: 'staged', flag: null, gate: null, map: null, storyPlace: false, storyRecord: null, walksKey: null });
-    for (const p of Object.keys(result.edits)) expect(p, 'the generator must not touch the save').not.toMatch(/prog|placestory|supabase/);
+    expect(cardOf(result).row).toMatchObject({ budget: 'staged', flag: null, gate: null, map: null, storyPlace: false, storyRecord: null, walksKey: null });
+    for (const p of [...Object.keys(result.edits), ...Object.keys(result.creates)]) expect(p, 'the generator must not touch the save').not.toMatch(/prog|placestory|supabase/);
   });
 });
 
@@ -122,7 +126,7 @@ describe('scripts/newworld.mjs --promote: the golden fixture world', () => {
   /** @type {ReturnType<typeof promote>} */ let out;
   beforeAll(() => { out = promote(FIXTURE_OPTS, tree.read, tree.exists); });
   const golden = JSON.parse(read('test/fixtures/newworld-promote-golden.json'));
-  const row = () => JSON.parse(out.edits['features/worlds.json']).worlds.find((/** @type {{ id: string }} */ r) => r.id === FIXTURE.id);
+  const row = () => cardOf(out).row;
   it('makes the same changes as the golden file: lines added whole, lines changed in place counted', () => {
     expect(out.creates).toEqual({});
     expect(Object.keys(out.edits).sort()).toEqual([...Object.keys(golden.added), ...Object.keys(golden.inplace)].sort());
@@ -144,7 +148,7 @@ describe('scripts/newworld.mjs --promote: the golden fixture world', () => {
   it('a road gate is a street place with a price', () => {
     const road = promote({ ...FIXTURE_OPTS, gate: 'road:park:2:75' }, tree.read, tree.exists);
     expect(road.edits['src/progcatalogue.js']).toContain("testmeadow: { name: 'Test Meadow', price: 75, requires: { area: 'park', walks: 2 } },");
-    expect(JSON.parse(road.edits['features/worlds.json']).worlds.find((/** @type {{ id: string }} */ r) => r.id === FIXTURE.id)).toMatchObject({ gate: null, map: { table: 'STREET_PLACES' } });
+    expect(cardOf(road).row).toMatchObject({ gate: null, map: { table: 'STREET_PLACES' } });
   });
   it('a real world placed near the fixture spot: the file still loads, and the fixture leaves that place out of its own layout', () => {
     const near = (/** @type {string} */ p) => (p === 'src/worldmap.js' ? read(p).replace('export const LAYOUT = Object.freeze({', 'export const LAYOUT = Object.freeze({\n  pretend: [100, 150],') : read(p));
@@ -198,16 +202,16 @@ describe('scripts/newworld.mjs --promote: refusals', () => {
   it('the generator keeps a reserved id\'s walk count in its row, and asks for no gap there', () => {
     // a made-up reserved id, not a real world: greatwall's own row is on the map now, so the generator refuses it as already a world
     const reservedMeadow = (/** @type {string} */ p) => (p === 'src/reservedplaces.js' ? read(p).replace("'hollow',", "'hollow', 'testmeadow',") : read(p));
-    const made = generate({ id: 'testmeadow', name: 'Test meadow' }, reservedMeadow, exists);
-    expect(JSON.parse(made.edits['features/worlds.json']).worlds.find((/** @type {{ id: string }} */ r) => r.id === 'testmeadow')).toMatchObject({ walksKey: 'testmeadow' });
-    expect(made.edits['test/worldmanifest.test.js']).not.toContain("walks: DEVSWITCH('testmeadow')");
+    const made = cardOf(generate({ id: 'testmeadow', name: 'Test meadow' }, reservedMeadow, exists));
+    expect(made.row).toMatchObject({ walksKey: 'testmeadow' });
+    expect(made.gaps).not.toHaveProperty('walks');
   });
 });
 
 describe('the wild region is the five clan lands only (docs/new-world.md)', () => {
   const CLANS = ['woods', 'river', 'moor', 'pines', 'gorge'];
   it('no other world is filed there, in the manifest or in src/regions.js', () => {
-    const rows = JSON.parse(read('features/worlds.json')).worlds.filter((/** @type {{ region: string | null }} */ r) => r.region === 'wild').map((/** @type {{ id: string }} */ r) => r.id);
+    const rows = worldRows().filter((/** @type {{ region: string | null }} */ r) => r.region === 'wild').map((/** @type {{ id: string }} */ r) => r.id);
     const members = REGIONS.filter((r) => r.id === 'wild').flatMap((r) => r.members);
     for (const id of [...rows, ...members]) expect(CLANS, `'${id}' is not a clan land: give it another region`).toContain(id);
   });
@@ -295,7 +299,7 @@ describe('scripts/newworld.mjs: the command line refuses what it does not know, 
     const before = snapshot(dir);
     const dry = cli([...PROMOTE_ARGS, '--dry', '--root', dir]);
     expect(dry.status, dry.stderr).toBe(0);
-    expect(dry.stdout).toContain('edit   features/worlds.json');
+    expect(dry.stdout).toContain(`edit   ${CARD}`);
     expect(snapshot(dir)).toEqual(before);
     const out = promote(FIXTURE_OPTS, tree.read, tree.exists);
     const written = cli([...PROMOTE_ARGS, '--root', dir]);

@@ -119,7 +119,7 @@ describe('Aurora Ice Bay: the seams', () => {
   });
   it('has no save key, no catalog row, no story record (the manifest row says so)', async () => {
     const { readFileSync } = await import('node:fs');
-    const row = JSON.parse(readFileSync(new URL('../features/worlds.json', import.meta.url), 'utf8')).worlds.find((/** @type {{ id: string }} */ r) => r.id === 'aurora');
+    const row = JSON.parse(readFileSync(new URL('../features/worlds/aurora.json', import.meta.url), 'utf8')).row;
     expect(row).toMatchObject({ budget: 'staged', gate: null, flag: null, storyPlace: false, storyRecord: null, walksKey: null, map: null });
   });
 });

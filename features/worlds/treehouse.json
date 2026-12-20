@@ -1,0 +1,3 @@
+{
+  "row": {"budget":"staged","flag":"treehouse","gate":null,"id":"treehouse","jobs":"src/jobs/places/treehouse.js","map":{"node":"treehouse","table":"STREET_PLACES"},"modules":["src/world/treehouse.js"],"nameKey":"CATALOG.areas.treehouse.name","region":"suburban","storyPlace":false,"storyRecord":null,"walksKey":"treehouse"}
+}
