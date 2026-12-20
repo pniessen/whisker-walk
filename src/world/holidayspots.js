@@ -347,6 +347,10 @@ export const WINTER_STRINGS = Object.freeze({
   polder: Object.freeze([
     { points: [[4, 3.9, -16.6], [10, 3.9, -16.6]], sag: 0.35 },
   ]),
+  // a dev-switch world (src/world/kettle.js): a string of lights across the hut's doorstep court
+  kettle: Object.freeze([
+    { points: [[-39.1, 2.6, 33], [-36.9, 2.6, 33]], sag: 0.2 },
+  ]),
   // a dev-switch world (src/world/bamboo.js): a string of lights across the arrival lane (move it when the place is drawn)
   bamboo: Object.freeze([
     { points: [[-2.2, 2.6, 22], [2.2, 2.6, 22]], sag: 0.2 },

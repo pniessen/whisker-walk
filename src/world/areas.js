@@ -117,6 +117,8 @@ const loaders = {
   alpine: () => Promise.all([import('./alpine.js'), import('./alpinestages.js').then((s) => s.loadAlpineStages())]).then(([w]) => own('alpine', w)),
   // Tulip Polder (?polder=1 only: no catalog row, no gate; src/world/polderstages.js).
   polder: () => Promise.all([import('./polder.js'), import('./polderstages.js').then((s) => s.loadPolderStages())]).then(([w]) => own('polder', w)),
+  // Geyser Basin (?kettle=1 only: no catalog row, no gate; src/world/kettlestages.js).
+  kettle: () => Promise.all([import('./kettle.js'), import('./kettlestages.js').then((s) => s.loadKettleStages())]).then(([w]) => own('kettle', w)),
   // Bamboo Mist (?bamboo=1 only: no catalog row, no gate; src/world/bamboostages.js).
   bamboo: () => Promise.all([import('./bamboo.js'), import('./bamboostages.js').then((s) => s.loadBambooStages())]).then(([w]) => own('bamboo', w)),
   // Lavender Valley (?lavender=1 only: no catalog row, no gate; src/world/lavenderstages.js).
@@ -186,6 +188,7 @@ const entryModules = {
   alpine: Object.freeze(['src/world/alpine.js']), // stage A; the one stage is in STAGED_AREAS (scripts/buildjson.mjs), loaded with it by the loader above
   fjord: Object.freeze(['src/world/fjord.js']), // stage A; the one stage is in STAGED_AREAS (scripts/buildjson.mjs), loaded with it by the loader above
   polder: Object.freeze(['src/world/polder.js']), // stage A; the one stage is in STAGED_AREAS (scripts/buildjson.mjs), loaded with it by the loader above
+  kettle: Object.freeze(['src/world/kettle.js']), // stage A; the one stage is in STAGED_AREAS (scripts/buildjson.mjs), loaded with it by the loader above
   bamboo: Object.freeze(['src/world/bamboo.js']), // stage A; the one stage is in STAGED_AREAS (scripts/buildjson.mjs), loaded with it by the loader above
   silverleaf: Object.freeze(['src/world/silverleaf.js']), // stage A; the one stage is in STAGED_AREAS (scripts/buildjson.mjs), loaded with it by the loader above
   lavender: Object.freeze(['src/world/lavender.js']), // stage A; the one stage is in STAGED_AREAS (scripts/buildjson.mjs), loaded with it by the loader above

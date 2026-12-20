@@ -70,6 +70,10 @@ const KNOWN_GAPS = {
     catalog: DEVSWITCH('fjord'), region: DEVSWITCH('fjord'), map: DEVSWITCH('fjord'), layout: DEVSWITCH('fjord'), land: DEVSWITCH('fjord'), icon: DEVSWITCH('fjord'),
     jobplaces: DEVSWITCH('fjord'), jobloader: DEVSWITCH('fjord'), picture: DEVSWITCH('fjord'), thumb: DEVSWITCH('fjord'),
   },
+  kettle: { // (scripts/newworld.mjs writes this entry)
+    catalog: DEVSWITCH('kettle'), region: DEVSWITCH('kettle'), map: DEVSWITCH('kettle'), layout: DEVSWITCH('kettle'), land: DEVSWITCH('kettle'), icon: DEVSWITCH('kettle'),
+    jobplaces: DEVSWITCH('kettle'), jobloader: DEVSWITCH('kettle'), picture: DEVSWITCH('kettle'), thumb: DEVSWITCH('kettle'),
+  },
   lavender: { // (scripts/newworld.mjs writes this entry)
     catalog: DEVSWITCH('lavender'), region: DEVSWITCH('lavender'), map: DEVSWITCH('lavender'), layout: DEVSWITCH('lavender'), land: DEVSWITCH('lavender'), icon: DEVSWITCH('lavender'),
     jobplaces: DEVSWITCH('lavender'), jobloader: DEVSWITCH('lavender'), picture: DEVSWITCH('lavender'), thumb: DEVSWITCH('lavender'),

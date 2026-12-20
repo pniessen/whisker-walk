@@ -10,12 +10,12 @@ Status: on | off | flag (off by default, behind a switch; ios/android have no ad
 
 | Edition | missing | flag-only | differs |
 |---|---|---|---|
-| web | 0 | 50 | 0 |
-| ios | 0 | 46 | 0 |
-| android | 0 | 46 | 0 |
-| board | 0 | 46 | 0 |
-| family | 0 | 50 | 0 |
-| swift | 83 | 0 | 4 |
+| web | 0 | 51 | 0 |
+| ios | 0 | 47 | 0 |
+| android | 0 | 47 | 0 |
+| board | 0 | 47 | 0 |
+| family | 0 | 51 | 0 |
+| swift | 84 | 0 | 4 |
 
 ## All entries
 
@@ -102,6 +102,7 @@ Status: on | off | flag (off by default, behind a switch; ios/android have no ad
 | world-alpine | ?alpine (off; ?alpine=1 starts a solo walk there (a dev switch, not in the menu)) | flag | flag | flag | flag | flag | missing |
 | world-fjord | ?fjord (off; ?fjord=1 starts a solo walk there (a dev switch, not in the menu)) | flag | flag | flag | flag | flag | missing |
 | world-polder | ?polder (off; ?polder=1 starts a solo walk there (a dev switch, not in the menu)) | flag | flag | flag | flag | flag | missing |
+| world-kettle | ?kettle (off; ?kettle=1 starts a solo walk there (a dev switch, not in the menu)) | flag | flag | flag | flag | flag | missing |
 | world-bamboo | ?bamboo (off; ?bamboo=1 starts a solo walk there (a dev switch, not in the menu)) | flag | flag | flag | flag | flag | missing |
 | world-silverleaf | ?silverleaf (off; ?silverleaf=1 starts a solo walk there (a dev switch, not in the menu)) | flag | flag | flag | flag | flag | missing |
 | world-lavender | ?lavender (off; ?lavender=1 starts a solo walk there (a dev switch, not in the menu)) | flag | flag | flag | flag | flag | missing |
