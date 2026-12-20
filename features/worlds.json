@@ -610,6 +610,23 @@
     },
 
     {
+      "budget": "staged",
+      "flag": null,
+      "gate": null,
+      "id": "silverleaf",
+      "jobs": null,
+      "map": null,
+      "modules": [
+        "src/world/silverleaf.js"
+      ],
+      "nameKey": null,
+      "region": null,
+      "storyPlace": false,
+      "storyRecord": null,
+      "walksKey": "silverleaf"
+    },
+
+    {
       "budget": "area",
       "flag": "skyreach",
       "gate": null,

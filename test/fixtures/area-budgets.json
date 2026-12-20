@@ -224,6 +224,13 @@
       "casters": 4,
       "triangles": 40500,
       "note": "Tulip Polder slice 1 (2026-12-19, the layout behind ?polder=1): measured 6 meshes (the lawn, the horizon band, the canal and river water, and two merged stage buckets: what casts and the flat painted detail), 3 casters (as test/budget.test.js counts them) and 36,064 triangles built (the dyke and ramps, 160 tulip rows as ridges on leaf strips, sixteen ditch rings painted flat, the mill with static sails, the barn and its racks, bridges, barge, 42 poplars, 12 willows, fences and paths), +12%: 7 / 4 / 40,500. The design est. was 15 meshes, 6 casters and about 37,000 triangles for the built place (section 7.2); the life (lambs, storks, ducks, Wiek) is slice 2 and not in this count."
+    },
+    {
+      "name": "silverleaf",
+      "meshes": 27,
+      "casters": 20,
+      "triangles": 43600,
+      "note": "Greece (Silverleaf) slice 1 (2026-12-19, the layout behind ?silverleaf=1): measured 24 meshes (the hill heightfield, the Amphitheatre tiers, the sea, two flat island cards, and 20 merged stage buckets), 18 casters and 38,894 triangles built (hill 15.7k and tiers 4.9k on a 1.2 m grid and a 0.3 m polar one, the rest the quay rail, boat, five hamlet cubes, 24 olives, cypresses and pines, the maze walls, statues, drums, court wall and the temple), +12%: 27 / 20 / 43,600. Nothing alive: no life, goats or gulls (a later slice)."
     }
   ]
 }
