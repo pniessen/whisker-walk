@@ -10,6 +10,8 @@
 
     {"budget":"staged","flag":null,"gate":null,"id":"bonebrook","jobs":null,"map":null,"modules":["src/world/bonebrook.js"],"nameKey":null,"region":null,"storyPlace":false,"storyRecord":null,"walksKey":"bonebrook"},
 
+    {"budget":"staged","flag":null,"gate":null,"id":"canyon","jobs":null,"map":null,"modules":["src/world/canyon.js"],"nameKey":null,"region":null,"storyPlace":false,"storyRecord":null,"walksKey":"canyon"},
+
     {"budget":"staged","flag":null,"gate":null,"id":"castlehill","jobs":null,"map":null,"modules":["src/world/castlehill.js"],"nameKey":null,"region":null,"storyPlace":false,"storyRecord":null,"walksKey":"castlehill"},
 
     {"budget":"staged","flag":null,"gate":null,"id":"clockbend","jobs":null,"map":null,"modules":["src/world/clockbend.js"],"nameKey":null,"region":null,"storyPlace":false,"storyRecord":null,"walksKey":"clockbend"},
@@ -41,6 +43,8 @@
     {"budget":"staged","flag":null,"gate":null,"id":"house","jobs":"src/jobs/places/house.js","map":{"node":"house","table":"TOWN_PLACES"},"modules":["src/world/house.js"],"nameKey":"PLACE_WORDS.house","region":"suburban","storyPlace":true,"storyRecord":"house","walksKey":"house"},
 
     {"budget":"staged","flag":"jungle","gate":"tele","id":"jungle","jobs":"src/jobs/places/jungle.js","map":{"node":"jungle","table":"GATE_PLACES"},"modules":["src/world/jungle.js"],"nameKey":"CATALOG.areas.jungle.name","region":"other","storyPlace":false,"storyRecord":null,"walksKey":"jungle"},
+
+    {"budget":"staged","flag":null,"gate":null,"id":"kettlequay","jobs":null,"map":null,"modules":["src/world/kettlequay.js"],"nameKey":null,"region":null,"storyPlace":false,"storyRecord":null,"walksKey":"kettlequay"},
 
     {"budget":"staged","flag":null,"gate":null,"id":"lakefen","jobs":null,"map":null,"modules":["src/world/lakefen.js"],"nameKey":null,"region":null,"storyPlace":true,"storyRecord":"lakefen","walksKey":"lakefen"},
 
