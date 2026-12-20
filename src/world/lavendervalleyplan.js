@@ -49,6 +49,7 @@ export const CROSSINGS = freeze([ // four in the T1/T2 wall (z 15) and four in t
   CROSS('t1t2-b', -12, 15, 0, 1.3),
   CROSS('t1t2-c', 10, 15, 0, 1.3),
   CROSS('t1t2-d', 30, 15, 0, 1.3),
+  CROSS('track-a', 5, 15, 0, 1.3), // the cart track's own ramp in the T1/T2 wall (the track met the wall at x 3.3, 7 m from any crossing; it also met the T2/T3 wall at x 11, 3 m from t2t3-c: now it climbs by t2t3-c)
   CROSS('t2t3-a', -36, -12, 1.3, 2.6),
   CROSS('t2t3-b', -14, -12, 1.3, 2.6),
   CROSS('t2t3-c', 8, -12, 1.3, 2.6),
@@ -67,12 +68,12 @@ export const VILLAGE = freeze({ x: 0, z: -60, painted: true }); // the hilltop v
 // ---- the paths: [x1, z1, x2, z2] segments by width (metres) ----------------------------------------------------------------------------------------------------------------------------------------------------
 const group = (/** @type {number} */ w, /** @type {number[][]} */ segs) => freeze({ w, segs: freeze(segs.map((s) => freeze(s))) });
 export const PATHS = freeze([
-  group(2.5, [[44, 40, 34, 34], [34, 34, 24, 28], [24, 28, 14, 24], [14, 24, 8, 20], [8, 20, 4, 16], [4, 16, 2, 12], [2, 12, 1, 10]]), // the cart track's climb from the spawn (44, 40) SE corner up to the bridge (1, 10)
+  group(2.5, [[44, 40, 34, 34], [34, 34, 24, 28], [24, 28, 14, 24], [14, 24, 8, 22], [8, 22, 5, 21], [5, 21, 5, 15], [5, 15, 3, 12], [3, 12, 1, 10]]), // the cart track's climb from the spawn (44, 40) SE corner up to the bridge (1, 10); it climbs the T1/T2 wall on its own ramp 'track-a' (5, 15)
   group(2.5, [[1, 10, 6, 6], [6, 6, 14, 2], [14, 2, 22, -1], [22, -1, 28, -3], [28, -3, 28.6, -3.2]]), // the cart track on from the bridge to the farmhouse's door (32, -4): the leg stops at the shell's edge
-  group(2.5, [[29.1, -5.9, 26, -8], [26, -8, 16, -11], [16, -11, 6, -13], [6, -13, -4, -16], [-4, -16, -14, -20], [-14, -20, -22, -23], [-22, -23, -25.3, -24.2]]), // the cart track's last climb from the farmhouse's door (29.1, -5.9) to the drying barn's door (-25.3, -24.2): both legs stop at their shells' edges
+  group(2.5, [[29.1, -5.9, 26, -8], [26, -8, 16, -8], [16, -8, 8, -7], [8, -7, 8, -14], [8, -14, -4, -17], [-4, -17, -14, -20], [-14, -20, -22, -23], [-22, -23, -25.3, -24.2]]), // the cart track's last climb from the farmhouse's door (29.1, -5.9) to the drying barn's door (-25.3, -24.2): both legs stop at their shells' edges
   group(1.6, [[1, 10, 1, 0], [1, 0, 1, -12], [1, -12, 1, -24]]), // the stream's east bank path: from the bridge north along the dry stream to the barn's foot
   group(1.6, [[28, -8, 28, -14], [28, -14, 25, -20], [25, -20, 22, -27], [22, -27, 20, -33], [20, -33, 20, -40]]), // the farmhouse-to-bench path on T2 and T3: from the track's side up to the view bench (20, -40)
-  group(1.6, [[44, 40, 34, 42], [34, 42, 20, 42], [20, 42, 6, 42], [6, 42, -8, 42], [-8, 42, -22, 42], [-22, 42, -34, 40], [-34, 40, -42, 38], [-42, 38, -43, 37]]), // the valley-floor lane on T1: from the spawn west to the hidden hive's foot (-43, 37), a step short of the tree
+  group(1.6, [[44, 40, 34, 42], [34, 42, 20, 42], [20, 42, 6, 42], [6, 42, -8, 42], [-8, 42, -22, 42], [-22, 42, -34, 40], [-34, 40, -41.8, 37.9]]), // the valley-floor lane on T1: from the spawn west to the hidden hive's foot (-41.8, 37.9), a step short of the tree (it ended at (-43, 37), 1.4 m from the olive's centre: the path's round end lay 0.59 m inside the olive's collider)
   group(1.6, [[-34, 15, -34, 8], [-34, 8, -30, 4]]), // a crossing path at the T1/T2 wall (x -34): the stair or ramp's own line, down to the valley floor
   group(1.6, [[10, 15, 10, 8], [10, 8, 14, 4]]), // a crossing path at the T1/T2 wall (x 10)
   group(1.6, [[-14, -12, -14, -19], [-14, -19, -18, -23]]), // a crossing path at the T2/T3 wall (x -14): up to the top terrace
@@ -187,7 +188,7 @@ export const LAVENDERVALLEY_POIS = freeze([
   [1, 10], // the stone bridge
   [29.1, -5.9], // the farmhouse's doorstep, where the track ends
   [-25.3, -24.2], // the drying barn's doorstep, where the track ends
-  [-44, 36], // the hidden hive
+  [-41.8, 37.9], // the hidden hive's foot, where the lane ends (it was the olive's own centre (-44, 36): 0 m inside its 1.2 m collider, so nothing could stand or be hidden there)
   [20, -40], // the view bench
   [1, -24], // the stream's north end
   [-14, -12], // a crossing at the T2/T3 wall

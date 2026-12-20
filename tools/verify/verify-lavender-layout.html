@@ -1,0 +1,85 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Lavender Valley slice 1: pictures from the cat's eye</title>
+<style>html,body{margin:0;overflow:hidden;background:#000}</style>
+<!-- Lavender Valley slice 1 (the layout). The built place drawn with the game's renderer settings, sun, sky, cat and follow camera (src/player.js), one frame per picture.
+     Driven by tools/verify/lavender-layout-shot.mjs: window.__shot(name), window.__stats(). Not the whole walk: no post effects, weather, HUD or sound. -->
+<script type="module">
+  import * as THREE from 'three';
+  import { setUpRenderer } from '/src/boot/rendersetup.js';
+  import { createSun, createFill } from '/src/render/rig.js';
+  import { createPlayer } from '/src/player.js';
+  import { applyDusk } from '/src/render/dusk.js';
+  import { buildCat } from '/src/cat/model.js';
+  import { loadLavenderStages } from '/src/world/lavenderstages.js';
+  import { build } from '/src/world/lavender.js';
+
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  document.body.append(renderer.domElement);
+  const env = setUpRenderer(renderer, true);
+  renderer.setPixelRatio(1);
+  await loadLavenderStages();
+  const scene = new THREE.Scene();
+  const area = build(scene, {});
+  scene.environment = env;
+  const sun = createSun();
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  Object.assign(sun.shadow.camera, { left: -60, right: 60, top: 60, bottom: -60, near: 1, far: 200 });
+  sun.position.setLength(70);
+  const fill = createFill(area.groundBounce);
+  scene.add(sun, fill);
+  const look = applyDusk({ scene, sun, fill, areaData: area }); // the place's own light (evening: true), as the walk applies it
+  scene.environmentIntensity = look.envScale;
+  const fogFar = scene.fog.far;
+  const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.1, 400);
+  const player = createPlayer(camera, null, { headless: true });
+  const cat = buildCat('tabby');
+  scene.add(cat);
+
+  const N = 0, E = -90, S = 180, W = 90; // view yaw in degrees (0 looks north, -z)
+  // [x, z, yaw, up] from the cat's eye; AERIAL spots are [camera x, y, z, look-at x, y, z]
+  const SPOTS = {
+    arrival: [44, 40, 45], 'arrival-up': [44, 40, 45, 0.15], ramp: [5, 21, N], 'bridge-from-track': [9, 13, W], bridge: [-6, 10, E], stream: [0, -2, N], 'stream-south': [0, 30, N],
+    farmhouse: [22, -3, E], 'farmhouse-door': [26, -9, 40], barn: [-12, -20, W], 'barn-door': [-20, -22, W], bench: [20, -34, N], 'top-down': [18, -30, S], hive: [-31, 40, W], 'hive-lane': [-30, 40, 70],
+    'valley-floor': [-20, 40, N], 'middle-terrace': [-20, 5, N], 'top-terrace': [-10, -25, N],
+  };
+  const AERIAL = {
+    'aerial-sw': [-75, 48, 85, 0, 0, -5], 'aerial-se': [75, 40, 70, -5, 0, -10], 'aerial-north': [0, 60, -85, 0, 0, 20],
+  };
+  window.__spots = [...Object.keys(SPOTS), ...Object.keys(AERIAL)];
+  const render = () => { renderer.render(scene, camera); };
+  window.__shot = (name) => {
+    if (AERIAL[name]) {
+      const [cx, cy, cz, lx, ly, lz] = AERIAL[name];
+      cat.visible = false;
+      scene.fog.far = 2000; // a bird's-eye view is not the walk's haze
+      camera.position.set(cx, cy, cz);
+      camera.lookAt(lx, ly, lz);
+      camera.updateMatrixWorld();
+      render();
+      return name;
+    }
+    cat.visible = true;
+    scene.fog.far = fogFar;
+    const [x, z, deg, up] = SPOTS[name];
+    player.setAvatar(cat, 3.5);
+    player.setGround(area.ground);
+    cat.position.set(x, area.ground.y(x, z), z);
+    cat.rotation.y = (deg * Math.PI) / 180;
+    player.setViewYaw((deg * Math.PI) / 180);
+    player.enable();
+    for (let i = 0; i < 120; i++) {
+      player.update(1 / 30, area.colliders, area.bounds, area.waters);
+      cat.position.y = area.ground.y(cat.position.x, cat.position.z);
+    }
+    if (up !== undefined) { // look up (or down) by `up` radians from the follow camera's own view: a child dragging the view up
+      const d = new THREE.Vector3(); camera.getWorldDirection(d); d.y = 0; d.normalize();
+      camera.lookAt(camera.position.x + d.x * 10, camera.position.y + Math.tan(up) * 10, camera.position.z + d.z * 10);
+    }
+    render();
+    return name;
+  };
+  window.__stats = () => { let meshes = 0, tris = 0; scene.traverse((o) => { if (o.isMesh && o !== cat && !cat.getObjectById(o.id)) { meshes += 1; const g = o.geometry; tris += (g.index ? g.index.count : g.attributes.position.count) / 3; } }); return { calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, placeMeshes: meshes, placeTriangles: Math.round(tris) }; };
+  window.__ready = true;
+</script>
