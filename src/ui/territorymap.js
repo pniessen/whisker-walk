@@ -18,7 +18,6 @@ import { escapeHtml } from '../escapehtml.js';
 import { dunesOn } from '../dunesflag.js';
 import { graniteOn } from '../graniteflag.js';
 import { bonebrookOn } from '../bonebrookflag.js';
-import { lakefenOn } from '../lakefenflag.js';
 import { greatwallOn } from '../greatwallflag.js';
 import { phrase } from '../clanphrases.js';
 
@@ -99,7 +98,7 @@ export const STREET_ICON = {
   greenhouse: '🌿',
   house: '🕰️',
   jungle: '🌴',
-  ...(lakefenOn() ? { lakefen: '🏮' } : {}),
+  lakefen: '🏮',
   lighthouse: '🗼',
   market: '🧺',
   moon: '🌙',
