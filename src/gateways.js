@@ -130,7 +130,7 @@ export const GATEWAY_ENDS = Object.freeze({
     end({ id: 'farm-park', gateway: 'park-farm', x: -8, z: 45, faces: 'south', to: 'park', twin: 'park-farm', look: 'farmgate' }),
     // The Farm's far edge (north), on the open ground east of the wheat: a signpost with its painted name board to the Treehouse village (suburban to rural to forest).
     end({ id: 'farm-treehouse', gateway: 'farm-treehouse', x: 30, z: -41, faces: 'north', to: 'treehouse', twin: 'treehouse-farm', look: 'signpost', sign: true }),
-    // Lantern Lake and Fen (the map step; only with ?lakefen=1): the Farm's east edge, open ground, a signpost with its name board.
+    // Lake and Fen at Dusk (the map step; on for everyone; ?lakefen=0 turns it off): the Farm's east edge, open ground, a signpost with its name board.
     ...(lakefenOn() ? [end({ id: 'farm-lakefen', gateway: 'farm-lakefen', x: 41, z: -14, faces: 'east', to: 'lakefen', twin: 'lakefen-farm', look: 'signpost', sign: true })] : []),
   ]),
   docks: Object.freeze([
@@ -184,7 +184,7 @@ export const GATEWAY_ENDS = Object.freeze({
     // lands 3.65 m in, facing north into the hall.
     end({ id: 'house-town', gateway: 'town-house', x: 0, z: 11.6, faces: 'south', to: 'neighborhood', twin: 'town-house', look: 'none', placement: 'inside', arrive: { x: 0, z: 7.95, yaw: 0 } }),
   ]),
-  // Dune Oasis (the map step; only with ?dunes=1 in the address, as its catalog row and map place are): the River's west edge (open ground 7 m from anything), a signpost with
+  // Dune Oasis (the map step; on for everyone; ?dunes=0 turns it off, as its catalog row and map place are): the River's west edge (open ground 7 m from anything), a signpost with
   // its painted name board to the dunes, and the dunes' own way back. liveEndsFor also hides them while the switch is off.
   // Granite Valley (only with ?granite=1 or on by default): the River's west edge, on the open ground south of the pools (bounds x -50): a signpost with its painted name board to Granite Valley.
   // All the River's signposts share the River's key, so they live in one list (a second `river:` key would replace the first).
@@ -193,7 +193,7 @@ export const GATEWAY_ENDS = Object.freeze({
     ...(bonebrookOn() ? [end({ id: 'river-bonebrook', gateway: 'river-bonebrook', x: 30, z: 48, faces: 'south', to: 'bonebrook', twin: 'bonebrook-river', look: 'signpost', sign: true })] : []),
     ...(graniteOn() ? [end({ id: 'river-granite', gateway: 'river-granite', x: -48, z: 42, faces: 'west', to: 'granite', twin: 'granite-river', look: 'signpost', sign: true })] : []),
   ]) } : {}),
-  // Lantern Lake and Fen (the map step; only with ?lakefen=1): the lake's own way back, on its south edge by the camp trail (the Farm's end is in its list above).
+  // Lake and Fen at Dusk (the map step; on for everyone; ?lakefen=0 turns it off): the lake's own way back, on its south edge by the camp trail (the Farm's end is in its list above).
   ...(lakefenOn() ? { lakefen: [end({ id: 'lakefen-farm', gateway: 'farm-lakefen', x: 8, z: 34.5, faces: 'south', to: 'farm', twin: 'farm-lakefen', look: 'signpost' })] } : {}),
   ...(dunesOn() ? {
     // On the dunes' south edge (bounds z 42), facing south; she lands 3.6 m in, facing north, as the spawn (0, 35) does.

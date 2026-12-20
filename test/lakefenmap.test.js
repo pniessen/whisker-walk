@@ -1,5 +1,5 @@
-// Lantern Lake and Fen on the maps (the map step, owner 2026-12-10), only while ?lakefen=1 is in the address: its spot, road, icon, land, catalog row, region,
-// the Farm's east signpost and the lake's own, the 3-D map's stop, landmark and way (stick, pad and tap). With the switch off, none of it is anywhere.
+// Lantern Lake and Fen on the maps (the map step, owner 2026-12-10; on for everyone since 2026-12-19, ?lakefen=0 turns it off): its spot, road, icon, land, catalog row, region,
+// the Farm's east signpost and the lake's own, the 3-D map's stop, landmark and way (stick, pad and tap). With the switch off (?lakefen=0), none of it is shown.
 // The tables spread it in at load (like the family build's house), so each half imports fresh modules under its own address.
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import * as THREE from 'three';
@@ -31,19 +31,14 @@ const save = (CATALOG, farmWalks) => ({
 beforeEach(() => { vi.unstubAllGlobals(); });
 afterEach(() => { vi.unstubAllGlobals(); });
 
-describe('Lantern Lake and Fen on the maps: switch off', () => {
-  it('is in no table, road, sign, region or icon list', async () => {
-    const { wm, CATALOG, gw, regions, icons } = await load('');
-    expect(wm.LAYOUT.lakefen).toBeUndefined();
-    expect(wm.STREET_PLACES.map((p) => p.id)).not.toContain('lakefen');
-    expect(wm.STREET_LAND.lakefen).toBeUndefined();
-    expect(wm.GATEWAYS.map((g) => g.id)).not.toContain('farm-lakefen');
-    expect(CATALOG.areas.lakefen).toBeUndefined();
+describe('Lantern Lake and Fen on the maps: ?lakefen=0 (the switch off)', () => {
+  // On for everyone since 2026-12-19: the static tables (LAYOUT, STREET_PLACES, GATEWAYS, the catalog row) always list it, and
+  // the switch hides it wherever the player sees a place. So with the switch off, this checks what is shown and what is walkable.
+  it('is in no shown list: not on the 2-D map, not a Farm signpost, not a gateway end', async () => {
+    const { wm, CATALOG, gw } = await load('?lakefen=0');
+    expect(wm.worldMapModel(save(CATALOG, 9), CATALOG).regions.map((r) => r.id)).not.toContain('lakefen');
     expect(gw.GATEWAY_ENDS.farm.map((/** @type {{ id: string }} */ e) => e.id)).not.toContain('farm-lakefen');
     expect(gw.GATEWAY_ENDS.lakefen).toBeUndefined();
-    expect(regions.regionOf('lakefen')).toBeNull();
-    expect(icons.STREET_ICON.lakefen).toBeUndefined();
-    expect(wm.worldMapModel(save(CATALOG, 9), CATALOG).regions.map((r) => r.id)).not.toContain('lakefen');
   });
 });
 
