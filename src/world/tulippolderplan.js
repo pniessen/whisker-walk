@@ -30,7 +30,7 @@ const deck = (/** @type {number} */ minX, /** @type {number} */ maxX, /** @type 
 // ---- the dyke: the west edge, base 10 m, top path 2.5 m wide at y 3.5, 100 m straight; two ramps up (1 in 5, about 18 m) ----------------
 export const DYKE = freeze({
   minX: -60, maxX: -50, minZ: -50, maxZ: 50, topY: 3.5, topPathW: 2.5, topX: -55,
-  ramps: freeze([freeze({ z: -30, fromX: -37.5, toX: -55, w: 2.5, rise: 3.5 }), freeze({ z: 35, fromX: -37.5, toX: -55, w: 2.5, rise: 3.5 })]),
+  ramps: freeze([freeze({ z: -30, fromX: -36.25, toX: -53.75, w: 2.5, rise: 3.5 }), freeze({ z: 35, fromX: -36.25, toX: -53.75, w: 2.5, rise: 3.5 })]), // 17.5 m long, meeting the top path at its east edge (a ramp that ended at the path's middle left a 0.25 m step at the edge)
   rail: freeze([-60, -50, -60, 50]), // the white rail on the river side: no gap (the ramps meet the top from the east, never the rail)
 });
 /** The river the dyke holds back: a water plane beyond the west edge, seen only from the dyke top and the gallery; out of bounds, never entered. */
@@ -96,7 +96,7 @@ export const PATHS = freeze([
   group(2.4, [[10, -44, 10, 36]]), // the canal's east bank path: from the north landing's end to the barn quay
   group(2.4, [[10, -44, 9.2, -44]]), // the spur to the north landing's jetty
   group(2.4, [[10, 36, 17.8, 36]]), // the spur from the bank path to the barn's door, stopping short of its shell
-  group(2.4, [[-37.5, -30, -45, -30], [-45, -30, -45, 35], [-37.5, 35, -45, 35]]), // the dyke-foot path: joins both ramp feet and crosses the farm track, so both ramps are walkable
+  group(2.4, [[-36.25, -30, -45, -30], [-45, -30, -45, 35], [-36.25, 35, -45, 35]]), // the dyke-foot path: joins both ramp feet and crosses the farm track, so both ramps are walkable
   group(2.5, [[-55, -48, -55, 48]]), // the dyke-top path: the long straight promenade, 100 m, raised 3.5 m
 ]);
 
@@ -127,13 +127,13 @@ function room(/** @type {number} */ x, /** @type {number} */ z, /** @type {numbe
   if (Math.hypot(x - TULIPPOLDER_SPAWN.x, z - TULIPPOLDER_SPAWN.z) < 4) return false;
   return true;
 }
-function scatter(/** @type {number} */ seed, /** @type {number} */ count, /** @type {(i: number) => [number, number]} */ spot) {
+function scatter(/** @type {number} */ seed, /** @type {number} */ count, /** @type {(i: number) => [number, number]} */ spot, jitter = 1.6) {
   const rnd = mulberry32(seed);
   /** @type {{ x: number, z: number, s: number, colour: number }[]} */
   const out = [];
   for (let i = 0; i < count; i++) {
     const [bx, bz] = spot(i);
-    const x = bx + (rnd() - 0.5) * 1.6, z = bz + (rnd() - 0.5) * 1.6;
+    const x = bx + (rnd() - 0.5) * jitter, z = bz + (rnd() - 0.5) * jitter;
     const s = 1.6 + rnd() * 0.8;
     if (!room(x, z, 0.45 * s)) continue;
     out.push(freeze({ x: round2(x), z: round2(z), s: round2(s), colour: GREENS[Math.floor(rnd() * GREENS.length)] }));
@@ -141,12 +141,14 @@ function scatter(/** @type {number} */ seed, /** @type {number} */ count, /** @t
   return out;
 }
 export function poplars() {
-  const north = scatter(0xb0a, 12, (i) => [-45 + i * 9, -48]);
-  const east = scatter(0xe5, 12, (i) => [58, -44 + i * 8]);
-  return [...north, ...east];
+  // the rows stand inside room()'s edge margin (a row on the edge itself lost 21 of its 24 trees): the north row between the fields' ditches and the edge, the east a double row
+  const north = scatter(0xb0a, 18, (i) => [-44 + i * 6, -47.2], 0.5);
+  const east = scatter(0xe5, 15, (i) => [57, -44 + i * 6], 0.5);
+  const east2 = scatter(0xe6, 15, (i) => [53.5, -41 + i * 6], 0.5);
+  return [...north, ...east, ...east2];
 }
 export function willows() {
-  return scatter(0x7c1, 8, (i) => [-44 + i * 12, 48]);
+  return scatter(0x7c1, 14, (i) => [-44 + i * 7, 46.8], 0.5);
 }
 
 // ---- everything solid ---------------------------------------------------------------------------------------------------------------
