@@ -81,7 +81,7 @@ export const STREET_PLACES = freezeAll([
   { id: 'greenhouse', areaId: 'greenhouse', ...at('greenhouse') },
   // The Treehouse village: shown only while its switch is on (the row's `flag: 'treehouse'`).
   { id: 'treehouse', areaId: 'treehouse', ...at('treehouse') },
-  // Sunset Savanna: shown only while ?savanna=1 is on (the row's `flag: 'savanna'`), in the open ground between the Roofs and the River (the south-west is full: Andean Terraces holds it, 168 clear of every place). It moves when the bigger map lands.
+  // Sunset Savanna: shown unless ?savanna=0 (the row's `flag: 'savanna'`), in the open ground between the Roofs and the River (the south-west is full: Andean Terraces holds it, 168 clear of every place). It moves when the bigger map lands.
   { id: 'savanna', areaId: 'savanna', ...at('savanna') },
   // Dune Oasis (the map step): shown unless ?dunes=0 (the row's `flag: 'dunes'`), at the River's west edge; it moves when the bigger map lands.
   ...(DUNES ? [{ id: 'dunes', areaId: 'dunes', ...at('dunes') }] : []),
@@ -172,7 +172,7 @@ export const GATEWAYS = Object.freeze([
   { id: 'seaside-lighthouse', from: 'seaside', to: 'lighthouse', road: [[1440, 686], [1445, 650], [1450, 640], [1450, 634]] },
   { id: 'town-house', from: 'neighborhood', to: 'house', road: [[800, 590], [770, 640], [740, 670], [712, 690]] },
   { id: 'farm-treehouse', from: 'farm', to: 'treehouse', road: [[1360, 290], [1300, 240], [1230, 150], [1200, 120]] },
-  // River to Sunset Savanna (behind ?savanna=1: the model and the walkable map keep only the roads whose two places are shown).
+  // River to Sunset Savanna (on for everyone, ?savanna=0 turns it off: the model and the walkable map keep only the roads whose two places are shown).
   { id: 'river-savanna', from: 'river', to: 'savanna', road: [[343, 512], [440, 690], [900, 630], [1197, 638]] },
   { id: 'farm-lakefen', from: 'farm', to: 'lakefen', road: [[1514, 336], [1528, 342], [1542, 350], [1556, 358]] },
   ...(DUNES ? [{ id: 'river-dunes', from: 'river', to: 'dunes', road: [[205, 563], [198, 571], [192, 579], [185, 587]] }] : []),

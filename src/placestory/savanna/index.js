@@ -1,7 +1,7 @@
 // ZURI AND THE DUST STORM, Sunset Savanna's story (a lazy chunk on the place story host, docs/story-host.md; the design is slice 3 of docs/superpowers/specs/2026-12-09-sunset-savanna-design.md).
 // Zuri, a lion cub, hides in the grass: creep up on her, climb the kopje together, then a dust storm fills the plain and the cat brings the herd home by Zuri's glow. The storm
 // ends in a golden hour. WALK-SCOPED: nothing is saved (no record is written, no step, no keepsake), so the story plays again on every walk; nothing is lost and nobody is hurt or chased.
-// Behind ?savanna=1 (savannaflag.js; hook.js storyRow). The beats are beats.js, the rules rules.js, the drawing scene.js.
+// On for everyone, ?savanna=0 turns it off (savannaflag.js; hook.js storyRow). The beats are beats.js, the rules rules.js, the drawing scene.js.
 import { createSavannaScene } from './scene.js';
 import { createSneak, createClimb, createStorm } from './beats.js';
 import { BEAT, beatAfter } from './rules.js';

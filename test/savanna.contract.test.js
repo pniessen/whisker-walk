@@ -194,7 +194,7 @@ describe('Sunset Savanna: the walk simulation', () => {
 });
 
 describe('Sunset Savanna: the seams', () => {
-  it('is its own lazy download, behind ?savanna=1 and nothing else', async () => {
+  it('is its own lazy download; ?savanna=1 still starts a solo walk there', async () => {
     expect(typeof AREA_LOADERS.savanna).toBe('function');
     expect(AREA_ENTRY_MODULES.savanna).toEqual(['src/world/savanna.js']);
     const search = (q) => { globalThis.location = /** @type {Location} */ (/** @type {unknown} */ ({ search: q })); return devWorldShortcut(); };
@@ -827,12 +827,26 @@ describe('Sunset Savanna: the story on the real story host', () => {
   });
 });
 
-// ---- the map step: Sunset Savanna on both maps and a way in, behind ?savanna=1 only ----------------------------------------------------------
-describe('Sunset Savanna: on the maps and a way in, behind ?savanna=1', () => {
+// ---- the map step: Sunset Savanna on both maps and a way in, on for everyone (?savanna=0 turns it off) ----------------------------------------------------------
+describe('Sunset Savanna: on the maps and a way in, on for everyone; ?savanna=0 turns it off', () => {
+  it('the switch: on in a browser address (no value, =1), off only with ?savanna=0, a forced value wins, off with no address bar', async () => {
+    const { savannaOn } = await import('../src/savannaflag.js');
+    const at = (q) => { globalThis.location = /** @type {Location} */ (/** @type {unknown} */ ({ search: q })); return savannaOn(); };
+    try {
+      expect(at('')).toBe(true);
+      expect(at('?savanna=1')).toBe(true);
+      expect(at('?other=1')).toBe(true);
+      expect(at('?savanna=0')).toBe(false);
+      setSavanna(false); expect(at('')).toBe(false);
+      setSavanna(true); expect(at('?savanna=0')).toBe(true);
+    } finally { setSavanna(null); delete (/** @type {any} */ (globalThis)).location; }
+    expect(savannaOn()).toBe(false); // (no address bar, as in node tests: off unless a test forces it)
+  });
+
   const ids = async () => Object.keys((await import('../src/progression.js')).CATALOG.areas);
   const save = async () => ({ edition: 'canon', points: 5000, walks: Object.fromEntries([...(await ids()), 'den'].map((id) => [id, 9])), area: 'neighborhood', unlocked: { cats: ['tabby'], accessories: [], areas: await ids() }, equipped: { cat: 'tabby' } });
 
-  it('without the flag: no stop, no road, no signpost, not a shown area; the catalog row stays (a reserved id with a flag)', async () => {
+  it('with ?savanna=0: no stop, no road, no signpost, not a shown area; the catalog row stays (a reserved id with a flag)', async () => {
     const { CATALOG } = await import('../src/progression.js');
     const { walkMapModel } = await import('../src/worldwalk/model.js');
     const { liveEndsFor } = await import('../src/gateways.js');
