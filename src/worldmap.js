@@ -77,7 +77,7 @@ export const STREET_PLACES = freezeAll([
   { id: 'treehouse', areaId: 'treehouse', ...at('treehouse') },
   // Dune Oasis (the map step): only with ?dunes=1 in the address (the row's `flag: 'dunes'`), at the River's west edge; it moves when the bigger map lands.
   ...(DUNES ? [{ id: 'dunes', areaId: 'dunes', ...at('dunes') }] : []),
-  // Andean Terraces: shown only while ?terraces=1 is on (the row's `flag: 'terraces'`); the balloon's stop, with no road of its own; it moves when the bigger map lands.
+  // Andean Terraces: on the map (flag: 'terraces' in src/edition.js); Juniper's balloon is its way in, so no road of its own; it moves when the bigger map lands.
   { id: 'terraces', areaId: 'terraces', ...at('terraces') },
   // Lantern Lake and Fen (the map step): only with ?lakefen=1 (the row's `flag: 'lakefen'`), east of the Farm; it moves when the bigger map lands.
   ...(LAKEFEN ? [{ id: 'lakefen', areaId: 'lakefen', ...at('lakefen') }] : []),

@@ -311,7 +311,7 @@ export const WINTER_STRINGS = Object.freeze({
   greatwall: Object.freeze([
     { points: [[-50.4, 4, 11.4], [-45.6, 4, 11.4]], sag: 0.2 },
   ]),
-  // a dev-switch world (src/world/terraces.js): a string of lights across the arrival lane (move it when the place is drawn)
+  // Andean Terraces (src/terracesflag.js, src/world/terraces.js): a string of lights across the arrival lane (move it when the place is drawn)
   terraces: Object.freeze([
     { points: [[-2.2, 2.6, 22], [2.2, 2.6, 22]], sag: 0.2 },
   ]),
@@ -425,7 +425,7 @@ export const TREE_LIGHTS_NONE = Object.freeze({
   granite: 'a wild valley (a dev-switch world, ?granite=1): its pines and six giants crown far above a walking child, and its wall and falls are no place for bulbs (the one string by the arrival, WINTER_STRINGS, is all it has)',
   greatwall: 'a misty wall walk (a dev-switch world, ?greatwall=1): its pines are tall hill trees above a walking child\'s eye and the rest is stone and sky; the Gate\'s arch is strung instead (WINTER_STRINGS)',
   bonebrook: 'a dev-switch world (?bonebrook=1): its tree ferns are low fronds at a walking child\'s height, not crowns, and the dig tent\'s open front is strung instead (WINTER_STRINGS)',
-  terraces: 'stone terraces (a dev-switch world, ?terraces=1): it has no trees yet, only ichu tufts and a thatched store; the string of lights is across the arrival lane',
+  terraces: 'stone terraces (Andean Terraces, src/terracesflag.js): they have no trees yet, only ichu tufts and a thatched store; the string of lights is across the arrival lane',
   treehouse: 'the one big old tree crowns at 15 m and over (the canopy overhead) and the forest rim stands outside the walk: no crown at a walking child\'s eye (its rails and bridges are lit instead: LINE_LIGHTS)',
 });
 

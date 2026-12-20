@@ -239,7 +239,7 @@ const GLIM_CARD = {
   lines: () => [GLIM_CARD.preview, 'Meow softly, and a spark may answer.'],
   done: ['Every lantern along the boardwalk is lit, and Glim blinks her thanks.'], // (nothing is saved, so this slice never reaches it: the place has no usual card yet)
 };
-// Quilla and the Hiding Cloud's card, only with ?terraces=1. Walk-scoped (nothing is saved), so it is the same card at every start: the first lines, never a word about what is still to come. FLAGGED: the name Quilla needs a native-speaker check.
+// Quilla and the Hiding Cloud's card, behind the terraces switch (src/terracesflag.js). Walk-scoped (nothing is saved), so it is the same card at every start: the first lines, never a word about what is still to come. The name Quilla was checked by a native speaker (2026-12-19).
 /** @type {import('../types/placestory.js').StoryCardDef} */
 const QUILLA_CARD = {
   title: 'Quilla and the Hiding Cloud',
