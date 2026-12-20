@@ -152,6 +152,11 @@ export const PLACE_STORIES = {
     load: () => import('./granite/index.js'),
     quiet: ['granite-hay'], // (Hay Day borrows stage 2's hay and the sleeping bear: it waits until the story is told)
   },
+  // The Canyon Lamp (Rock Canyon, a dev-switch world: ?canyon=1). Four beats, walk-scoped: nothing is saved (the reserved id's record is never written). No journal page, no card.
+  canyon: {
+    module: 'src/placestory/canyon/index.js',
+    load: () => import('./canyon/index.js'),
+  },
   woods: {
     ...longDry('woods', () => import('./longdry/woods.js')),
     // (the one page of the five: how many clans trust her, and after the ceremony the title and stick)

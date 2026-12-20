@@ -116,5 +116,6 @@ coverage-dup/
 playtest-out/
 !verify-savanna.html
 !verify-hollow-story.html
+!verify-canyon-story.html
 !verify-terraces-story.html
 !verify-greatwall-story.html

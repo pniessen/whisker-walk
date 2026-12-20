@@ -131,6 +131,12 @@ export const STORY_CARDS = {
     ].slice(-3),
     done: ['Bramwell napped at last, on the lookout, with three pikas on his tummy.', ...POSTCARD_LINES],
   },
+  // The Canyon Lamp (Rock Canyon, ?canyon=1): walk-scoped, so the card is the same at every start; the done lines keep its shape.
+  canyon: {
+    title: 'The Canyon Lamp',
+    preview: 'The canyon lamp has gone out. A fox cub points at the water.',
+    done: ['The lamp glows again.'],
+  },
 };
 
 // The Long Dry: one card for all five territories, saying what is due on this walk (longdry/rules.js), or none. A chapter whose

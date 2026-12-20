@@ -266,3 +266,138 @@ describe('Rock Canyon: the switch', () => {
     } finally { delete (/** @type {any} */ (globalThis)).location; }
   });
 });
+
+// ---- slice 3: the story (The Canyon Lamp, src/placestory/canyon/) -----------------------------------------------------------------------------------------------------------------------
+const { storyRow } = await import('../src/placestory/hook.js');
+const { STORY_PLACE_IDS, cleanPlaceStories } = await import('../src/placestory/save.js');
+const { start: startStory } = await import('../src/placestory/canyon/index.js');
+const SR = await import('../src/placestory/canyon/rules.js');
+const SS = await import('../src/placestory/canyon/spots.js');
+const { CANYON_LINES } = await import('../src/placestory/canyon/words.js');
+
+/** A stand-in for the story host: records every way a story could write the save (there must be none), every line it says, and what lies in the world. */
+function storyRig({ reducedMotion = true, rng = () => 0.5 } = {}) {
+  const scene = new THREE.Scene();
+  const area = build(scene);
+  const life = area.life({ reducedMotion });
+  const cat = new THREE.Object3D();
+  const writes = [], said = [], colliders = [], items = new Map(), trills = [];
+  const held = { id: null };
+  const session = { fx: { burst() {} }, areaLife: life };
+  const never = (name) => (...args) => { writes.push([name, ...args]); return false; };
+  const host = {
+    place: 'canyon', resumed: false, marks: false, reducedMotion, scene, cat, rng, session,
+    walk: { audio: { chime() {}, trill: (v) => trills.push(v), findChime() {} } },
+    ground: area.ground,
+    record: () => ({ step: 0, done: 0, flags: 0, keeps: 0, best: [0, 0, 0, 0], time: [0, 0, 0, 0], slot: [0, 0, 0, 0, 0, 0, 0, 0] }),
+    add: (o) => { scene.add(o); return o; },
+    say: (t) => { said.push(t); },
+    addCollider: (c) => { colliders.push(c); },
+    addItem: (it) => { items.set(it.id, { x: it.x, z: it.z }); return true; },
+    removeItem: (id) => { items.delete(id); if (held.id === id) held.id = null; },
+    holding: () => held.id,
+    advance: never('advance'), finish: never('finish'), part: never('part'), rank: never('rank'), setFlags: never('setFlags'), keep: never('keep'), best: never('best'), time: never('time'), setSlot: never('setSlot'),
+  };
+  let t = 0;
+  const story = startStory(host);
+  const frame = (dt = 0.1) => { story.update(dt, t, cat.position); life.update(dt, t, { x: cat.position.x, z: cat.position.z }); t += dt; };
+  return {
+    host, scene, life, cat, writes, said, colliders, items, held, story, frame, trills, area,
+    frames: (secs, dt = 0.1) => { for (let i = 0; i < secs / dt; i++) frame(dt); },
+    at: (p) => { cat.position.set(p.x, 0, p.z); frame(); },
+    pick(id) { const it = items.get(id); cat.position.set(it.x, 0, it.z); held.id = id; frame(); },
+    press() { const line = story.prompt(cat.position); if (line) story.interact(); return line; },
+    /** the whole story, by the player's own steps; `wrong` touches a wrong stone once first */
+    play({ wrong = false } = {}) {
+      SS.GLINT_SPOTS.forEach((p) => this.at(p));
+      this.at(SS.RIM); this.press(); this.frames(SR.BRIM_S + 0.5);
+      this.at(SS.STONE_SPOTS[1]); this.frames(SR.showLength(story.order) + 1);
+      if (wrong) { this.at(SS.STONE_SPOTS[story.order[0] === 0 ? 1 : 0]); this.press(); this.frames(SR.SHOW_AGAIN_S + 4); }
+      for (const i of story.order) { this.at(SS.STONE_SPOTS[i]); this.press(); }
+      this.frames(0.3); this.pick('jar'); this.at(SS.JAR_DOWN); this.press();
+      this.at(SS.LAMP); this.press(); this.frames(SR.LIGHT_S + 0.5);
+    },
+  };
+}
+
+describe('Rock Canyon: the story (The Canyon Lamp)', () => {
+  it('is registered like the other dev-switch stories, needs no new saved key (the reserved id), and writes nothing', () => {
+    expect(storyRow('canyon')).toBeTruthy();
+    expect(STORY_PLACE_IDS).toContain('canyon');
+    expect(Object.keys(cleanPlaceStories({ canyon: { step: 2, flags: 1 } }))).toEqual(['canyon']);
+    const src = ['index', 'rules', 'props', 'cue', 'spots', 'words'].map((f) => readSource(`src/placestory/canyon/${f}.js`)).join('\n');
+    expect(src).not.toMatch(/host\.(advance|finish|part|rank|setFlags|keep|best|time|setSlot)\b|savePlaceStory|writePlaceStory/);
+    expect(src).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(/);
+    expect(readSource('src/placestory/canyon/rules.js')).not.toMatch(/from 'three'/);
+    expect(readSource('src/placestory/canyon/words.js') + readSource('src/placestory/canyon/index.js').replace(/\/\/.*$/gm, '')).not.toMatch(/\b(Petra|tomb|grave|burial|Nabata)/i);
+  });
+  it('has every spot on ground she can reach, clear of every collider, and the stones apart so one press touches one stone', () => {
+    const rig = storyRig();
+    const spots = { ...Object.fromEntries(SS.GLINT_SPOTS.map((p, i) => [`glint${i}`, p])), rim: SS.RIM, jar: SS.JAR_SPOT, down: SS.JAR_DOWN, lamp: SS.LAMP, door: SS.DOOR, ...Object.fromEntries(SS.STONE_SPOTS.map((p, i) => [`stone${i}`, p])) };
+    const solid = [...colliders, ...rig.colliders];
+    for (const [name, p] of Object.entries(spots)) {
+      expect(P.canWalk(p.x, p.z), name).toBe(true);
+      expect(solid.some((c) => Math.hypot(p.x - c.x, p.z - c.z) < c.r), `${name} stands in a collider`).toBe(false);
+    }
+    SS.STONE_SPOTS.forEach((a, i) => SS.STONE_SPOTS.forEach((b, j) => { if (i !== j) expect(Math.hypot(a.x - b.x, a.z - b.z)).toBeGreaterThan(SS.STONE_REACH); }));
+  });
+  it('plays whole, in the story\'s order, with no save write', () => {
+    const rig = storyRig();
+    expect(rig.said[0]).toBe(CANYON_LINES['canyon.story.look']);
+    expect(rig.story.beat).toBe(SR.BEAT.WATER);
+    rig.play();
+    expect(rig.story.beat).toBe(SR.BEAT.TOLD);
+    expect(rig.story.state).toMatchObject({ rimmed: true, door: true, jarred: true, lit: true });
+    expect(rig.writes).toEqual([]);
+    expect(rig.said).toEqual(expect.arrayContaining([CANYON_LINES['canyon.story.brim'], CANYON_LINES['canyon.story.door'], CANYON_LINES['canyon.story.lamp'], CANYON_LINES['canyon.story.postcard']]));
+    rig.frames(5);
+    expect(rig.said.at(-1)).toBe(CANYON_LINES['canyon.story.lookfor']);
+    expect(rig.story.prompt(rig.cat.position)).toBeNull();
+  });
+  it('dims and shows the tune again on a wrong stone; a right one is the next in the order', () => {
+    const rig = storyRig({ rng: () => 0.2 });
+    rig.play({ wrong: true });
+    expect(rig.story.beat).toBe(SR.BEAT.TOLD);
+    expect(rig.trills.length).toBe(SR.STONES * 3); // (the tune shown, shown again after the wrong touch, then her three right ones)
+    expect(SR.orderFrom(() => 0.2).slice().sort()).toEqual([0, 1, 2]);
+    expect(SR.touch([2, 0, 1], 0, 2)).toEqual({ kind: 'right', got: 1, done: false });
+    expect(SR.touch([2, 0, 1], 1, 1)).toEqual({ kind: 'wrong', got: 0, done: false });
+    expect(SR.touch([2, 0, 1], 2, 1)).toEqual({ kind: 'right', got: 3, done: true });
+  });
+  it('says what to press at each thing, and never before the thing is ready', () => {
+    const rig = storyRig();
+    rig.at(SS.RIM);
+    expect(rig.story.prompt(rig.cat.position)).toBeNull(); // (the glints come first)
+    SS.GLINT_SPOTS.forEach((p) => rig.at(p));
+    rig.at(SS.RIM);
+    expect(rig.story.prompt(rig.cat.position)).toBe(CANYON_LINES['canyon.prompt.rim']);
+    for (const [id, line] of Object.entries(CANYON_LINES)) { if (id.includes('prompt')) expect(line, id).toMatch(/^E — /); }
+  });
+  it('cannot stall: 90 s of doing nothing takes each next step, to the postcard', () => {
+    const rig = storyRig();
+    rig.at(SS.SHELF);
+    rig.frames(SR.NUDGE_S * 12, 0.25);
+    expect(rig.story.beat).toBe(SR.BEAT.TOLD);
+    expect(rig.writes).toEqual([]);
+  });
+  it('hums each stone in one of the existing pitches, once per stone in the shown tune', () => {
+    const rig = storyRig({ reducedMotion: false });
+    SS.GLINT_SPOTS.forEach((p) => rig.at(p));
+    rig.at(SS.RIM); rig.press(); rig.frames(SR.BRIM_S + 0.5);
+    rig.at(SS.STONE_SPOTS[1]); rig.frames(4);
+    expect(rig.trills.length).toBe(SR.STONES);
+    for (const v of rig.trills) expect(SR.PITCH).toContain(v);
+  });
+  it('gives the cue marks a goal at every beat and none once the lamp is lit', () => {
+    const rig = storyRig();
+    expect(rig.story.cue().goal).toEqual(SS.GLINT_SPOTS[0]);
+    rig.play();
+    expect(rig.story.cue()).toBeNull();
+  });
+  it('has every line in the phrase table (no series words) and disposes twice', async () => {
+    const { phrase } = await import('../src/clanphrases.js');
+    for (const id of Object.keys(CANYON_LINES)) expect(phrase(id), id).toBe(CANYON_LINES[id]);
+    const rig = storyRig();
+    expect(() => { rig.story.dispose(); rig.story.dispose(); rig.story.update(0.1, 0, rig.cat.position); }).not.toThrow();
+  });
+});
