@@ -104,7 +104,7 @@ export const BOARD_LANDMARKS = {
     for (const [dx, dz, r] of [[0.4, 1, 0.8], [-1.4, 2.4, 0.5], [3.8, 2.6, 0.6]]) k.ring(x + dx, y + 0.04, z + dz, r * 0.6, r, 0xa8a8b0, 10); // (craters: flat)
     k.part('earth', [x + 4, y + 7.2, z - 1.6], () => { k.ball(x + 4, y + 7.2, z - 1.6, 0.9, 0x3d8fe0, 4, 8); k.ball(x + 4.2, y + 7.5, z - 1.05, 0.45, 0x4cc38a, 2, 5, 0.4); });
   },
-  skyreach(k) { // Skyreach (?skyreach=1): a cloud island of puffs with a grassy top, two sky-flowers, a bell on a post, and Wisp the baby cloud above
+  skyreach(k) { // Skyreach: a cloud island of puffs with a grassy top, two sky-flowers, a bell on a post, and Wisp the baby cloud above
     const { x, y, z } = k;
     for (const [dx, dz, r] of [[-3, 0.4, 1.7], [-1.2, 1.6, 1.9], [1.2, 1.7, 1.8], [3.1, 0.6, 1.6], [3.3, -1.8, 1.5], [0.3, -2.8, 1.8], [-2.8, -2, 1.6]]) k.ball(x + dx, y + 0.3, z + dz, r, 0xf6f9fd, 4, 8, 0.7);
     k.drum(x, y + 0.9, y + 1.1, z - 0.4, 3.3, 0x9fd68a, 0xf6f9fd, 14);

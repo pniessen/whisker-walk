@@ -1,5 +1,5 @@
-// Skyreach on the maps (the map step, behind ?skyreach=1): with the switch off nothing of it shows on the 2-D map, the place list or the 3-D map;
-// with it on it is a place in the sky over the Treehouse village, reached by a beam of cloud, open after two Treehouse walks, and the cat walks there and back.
+// Skyreach on the maps (the map step): with ?skyreach=0 nothing of it shows on the 2-D map, the place list or the 3-D map;
+// with the default or ?skyreach=1 it is a place in the sky over the Treehouse village, reached by a beam of cloud, open after two Treehouse walks, and the cat walks there and back.
 import { describe, it, expect, afterEach } from 'vitest';
 import { CATALOG } from '../src/progression.js';
 import { setSkyreach } from '../src/skyreachflag.js';

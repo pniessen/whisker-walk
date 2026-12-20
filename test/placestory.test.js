@@ -7,6 +7,7 @@ import { walkHarness, areas, fakeDocument } from './helpers/walkharness.js';
 import { memoryStorage } from './helpers/storage.js';
 import { withOffWords, bannedIn } from './helpers/offwords.js';
 import * as TEST from './helpers/teststory.js';
+import { SAVE_FORMAT } from '../src/saveformat.js';
 import { PLACE_STORIES } from '../src/placestory/list.js';
 import { STORY_PLACE_IDS, LIMITS, cleanRecord, cleanPlaceStories, storyAccessories, storyBegun } from '../src/placestory/save.js';
 import { writePlaceStory, storyRecord } from '../src/placestory/change.js';
@@ -463,7 +464,7 @@ describe('format 15: the story `seen` bits', () => {
   it('a format-14 save loads unchanged (no seen), says 16, and round-trips', () => {
     const old = JSON.parse(readFileSync(new URL('./fixtures/saves/save-format14-2026-12-14.json', import.meta.url), 'utf8'));
     const once = sanitizeSave(old);
-    expect(once.format).toBe(18);
+    expect(once.format).toBe(SAVE_FORMAT);
     expect(once.placeStories).toEqual(old.placeStories);
     for (const r of Object.values(once.placeStories)) expect(r).not.toHaveProperty('seen');
     expect(once.unlocked.accessories.filter((a) => ['tideboots', 'goldmask', 'moonmask', 'foxmask', 'glassbell', 'bellribbon'].includes(a))).toEqual([]);
