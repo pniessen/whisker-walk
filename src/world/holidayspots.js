@@ -319,6 +319,10 @@ export const WINTER_STRINGS = Object.freeze({
   windisle: Object.freeze([
     { points: [[-2.2, 2.6, 22], [2.2, 2.6, 22]], sag: 0.2 },
   ]),
+  // Alpine Village (a dev-switch world, src/world/alpine.js): a string across the lane between the two middle chalets, eave to eave (the ground is 3.2 m up there, on the slope)
+  alpine: Object.freeze([
+    { points: [[-2.0, 7.1, 17.5], [2.0, 7.1, 17.5]], sag: 0.3 },
+  ]),
   // Tulip Polder (src/world/polder.js): a string of lights along the lifting bridge's north beam, tower to tower
   polder: Object.freeze([
     { points: [[4, 3.9, -16.6], [10, 3.9, -16.6]], sag: 0.35 },

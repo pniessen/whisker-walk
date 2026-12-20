@@ -10,12 +10,12 @@ Status: on | off | flag (off by default, behind a switch; ios/android have no ad
 
 | Edition | missing | flag-only | differs |
 |---|---|---|---|
-| web | 0 | 44 | 0 |
-| ios | 0 | 40 | 0 |
-| android | 0 | 40 | 0 |
-| board | 0 | 40 | 0 |
-| family | 0 | 44 | 0 |
-| swift | 73 | 0 | 4 |
+| web | 0 | 45 | 0 |
+| ios | 0 | 41 | 0 |
+| android | 0 | 41 | 0 |
+| board | 0 | 41 | 0 |
+| family | 0 | 45 | 0 |
+| swift | 74 | 0 | 4 |
 
 ## All entries
 
@@ -94,6 +94,7 @@ Status: on | off | flag (off by default, behind a switch; ios/android have no ad
 | world-greatwall | ?greatwall (on for everyone (on the map); ?greatwall=0 turns it off; ?greatwall=1 still starts a solo walk there) | on | on | on | on | on | missing |
 | world-terraces | ?terraces (off; ?terraces=1 starts a solo walk there (a dev switch, not in the menu)) | flag | flag | flag | flag | flag | missing |
 | world-windisle | ?windisle (off; ?windisle=1 starts a solo walk there (a dev switch, not in the menu)) | flag | flag | flag | flag | flag | missing |
+| world-alpine | ?alpine (off; ?alpine=1 starts a solo walk there (a dev switch, not in the menu)) | flag | flag | flag | flag | flag | missing |
 | world-polder | ?polder (off; ?polder=1 starts a solo walk there (a dev switch, not in the menu)) | flag | flag | flag | flag | flag | missing |
 | world-bamboo | ?bamboo (off; ?bamboo=1 starts a solo walk there (a dev switch, not in the menu)) | flag | flag | flag | flag | flag | missing |
 | world-wattle | ?wattle (off; ?wattle=1 starts a solo walk there (a dev switch, not in the menu)) | flag | flag | flag | flag | flag | missing |

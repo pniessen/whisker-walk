@@ -70,6 +70,10 @@ const KNOWN_GAPS = {
     catalog: DEVSWITCH('windisle'), region: DEVSWITCH('windisle'), map: DEVSWITCH('windisle'), layout: DEVSWITCH('windisle'), land: DEVSWITCH('windisle'), icon: DEVSWITCH('windisle'),
     jobplaces: DEVSWITCH('windisle'), jobloader: DEVSWITCH('windisle'), picture: DEVSWITCH('windisle'), thumb: DEVSWITCH('windisle'),
   },
+  alpine: { // (scripts/newworld.mjs writes this entry)
+    catalog: DEVSWITCH('alpine'), region: DEVSWITCH('alpine'), map: DEVSWITCH('alpine'), layout: DEVSWITCH('alpine'), land: DEVSWITCH('alpine'), icon: DEVSWITCH('alpine'),
+    jobplaces: DEVSWITCH('alpine'), jobloader: DEVSWITCH('alpine'), picture: DEVSWITCH('alpine'), thumb: DEVSWITCH('alpine'),
+  },
   souk: { // (scripts/newworld.mjs writes this entry)
     catalog: DEVSWITCH('souk'), region: DEVSWITCH('souk'), map: DEVSWITCH('souk'), layout: DEVSWITCH('souk'), land: DEVSWITCH('souk'), icon: DEVSWITCH('souk'),
     jobplaces: DEVSWITCH('souk'), jobloader: DEVSWITCH('souk'), picture: DEVSWITCH('souk'), thumb: DEVSWITCH('souk'),
