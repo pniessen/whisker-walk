@@ -118,9 +118,8 @@ const KNOWN_GAPS = {
   skyreach: {
     jobplaces: SKYREACH, jobloader: SKYREACH,
   },
-  lakefen: { // (scripts/newworld.mjs writes this entry)
-    catalog: MAPSTEP('lakefen'), region: MAPSTEP('lakefen'), map: MAPSTEP('lakefen'), layout: MAPSTEP('lakefen'), land: MAPSTEP('lakefen'),
-    icon: MAPSTEP('lakefen'), jobplaces: DEVSWITCH('lakefen'), jobloader: DEVSWITCH('lakefen'),
+  lakefen: { // (scripts/newworld.mjs writes this entry; on for everyone since 2026-12-19, so only its jobs are still to come)
+    jobplaces: DEVSWITCH('lakefen'), jobloader: DEVSWITCH('lakefen'),
   },
   hollow: { // (scripts/newworld.mjs writes this entry)
     catalog: DEVSWITCH('hollow'), region: DEVSWITCH('hollow'), map: DEVSWITCH('hollow'), layout: DEVSWITCH('hollow'), land: DEVSWITCH('hollow'),

@@ -10,12 +10,12 @@ Status: on | off | flag (off by default, behind a switch; ios/android have no ad
 
 | Edition | missing | flag-only | differs |
 |---|---|---|---|
-| web | 0 | 47 | 0 |
-| ios | 0 | 43 | 0 |
-| android | 0 | 43 | 0 |
-| board | 0 | 43 | 0 |
-| family | 0 | 47 | 0 |
-| swift | 78 | 0 | 4 |
+| web | 0 | 46 | 0 |
+| ios | 0 | 42 | 0 |
+| android | 0 | 42 | 0 |
+| board | 0 | 42 | 0 |
+| family | 0 | 46 | 0 |
+| swift | 79 | 0 | 4 |
 
 ## All entries
 
@@ -85,7 +85,8 @@ Status: on | off | flag (off by default, behind a switch; ios/android have no ad
 | map-daynight | ?hour (the real clock; ?hour=21.5 shows another hour; off under the board map style) | on | on | on | on | on | missing |
 | map-locks | ?maplocks (all; ?maplocks=next or ?maplocks=hidden tries the others (remembered per device)) | flag | flag | flag | flag | flag | missing |
 | secret-garden |  | on | on | on | on | on | missing |
-| world-lakefen | ?lakefen (off; ?lakefen=1 starts a solo walk there (a dev switch, not in the menu)) | flag | flag | flag | flag | flag | missing |
+| place-lakefen | ?lakefen (on for everyone; ?lakefen=0 turns it off) | on | on | on | on | on | missing |
+| world-lakefen | ?lakefen (on for everyone (on the map); ?lakefen=0 turns it off; ?lakefen=1 still starts a solo walk there) | on | on | on | on | on | missing |
 | world-arches | ?arches (off; ?arches=1 starts a solo walk there (a dev switch, not in the menu)) | flag | flag | flag | flag | flag | missing |
 | world-aurora | ?aurora (off; ?aurora=1 starts a solo walk there (a dev switch, not in the menu)) | flag | flag | flag | flag | flag | missing |
 | world-venice | ?venice (on for everyone (on the map); ?venice=0 turns it off; ?venice=1 still starts a solo walk there) | on | on | on | on | on | missing |
