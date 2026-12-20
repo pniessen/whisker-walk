@@ -10,12 +10,12 @@ Status: on | off | flag (off by default, behind a switch; ios/android have no ad
 
 | Edition | missing | flag-only | differs |
 |---|---|---|---|
-| web | 0 | 45 | 0 |
-| ios | 0 | 41 | 0 |
-| android | 0 | 41 | 0 |
-| board | 0 | 41 | 0 |
-| family | 0 | 45 | 0 |
-| swift | 76 | 0 | 4 |
+| web | 0 | 47 | 0 |
+| ios | 0 | 43 | 0 |
+| android | 0 | 43 | 0 |
+| board | 0 | 43 | 0 |
+| family | 0 | 47 | 0 |
+| swift | 80 | 0 | 4 |
 
 ## All entries
 
@@ -85,12 +85,15 @@ Status: on | off | flag (off by default, behind a switch; ios/android have no ad
 | map-daynight | ?hour (the real clock; ?hour=21.5 shows another hour; off under the board map style) | on | on | on | on | on | missing |
 | map-locks | ?maplocks (all; ?maplocks=next or ?maplocks=hidden tries the others (remembered per device)) | flag | flag | flag | flag | flag | missing |
 | secret-garden |  | on | on | on | on | on | missing |
-| world-lakefen | ?lakefen (off; ?lakefen=1 starts a solo walk there (a dev switch, not in the menu)) | flag | flag | flag | flag | flag | missing |
+| place-lakefen | ?lakefen (on for everyone; ?lakefen=0 turns it off) | on | on | on | on | on | missing |
+| world-lakefen | ?lakefen (on for everyone (on the map); ?lakefen=0 turns it off; ?lakefen=1 still starts a solo walk there) | on | on | on | on | on | missing |
 | world-arches | ?arches (off; ?arches=1 starts a solo walk there (a dev switch, not in the menu)) | flag | flag | flag | flag | flag | missing |
 | world-aurora | ?aurora (off; ?aurora=1 starts a solo walk there (a dev switch, not in the menu)) | flag | flag | flag | flag | flag | missing |
 | world-venice | ?venice (on for everyone (on the map); ?venice=0 turns it off; ?venice=1 still starts a solo walk there) | on | on | on | on | on | missing |
 | world-bonebrook | ?bonebrook (off; ?bonebrook=1 starts a solo walk there (a dev switch, not in the menu)) | flag | flag | flag | flag | flag | missing |
+| world-canyon | ?canyon (off; ?canyon=1 starts a solo walk there (a dev switch, not in the menu)) | flag | flag | flag | flag | flag | missing |
 | world-castlehill | ?castlehill (off; ?castlehill=1 starts a solo walk there (a dev switch, not in the menu)) | flag | flag | flag | flag | flag | missing |
+| world-clockbend | ?clockbend (off; ?clockbend=1 starts a solo walk there (a dev switch, not in the menu)) | flag | flag | flag | flag | flag | missing |
 | world-dunes | ?dunes (off; ?dunes=1 starts a solo walk there (a dev switch, not in the menu)) | flag | flag | flag | flag | flag | missing |
 | world-granite | ?granite (on for everyone; ?granite=0 turns it off; ?granite=1 still starts a solo walk there) | on | on | on | on | on | missing |
 | world-greatwall | ?greatwall (on for everyone (on the map); ?greatwall=0 turns it off; ?greatwall=1 still starts a solo walk there) | on | on | on | on | on | missing |
@@ -100,6 +103,7 @@ Status: on | off | flag (off by default, behind a switch; ios/android have no ad
 | world-polder | ?polder (off; ?polder=1 starts a solo walk there (a dev switch, not in the menu)) | flag | flag | flag | flag | flag | missing |
 | world-bamboo | ?bamboo (off; ?bamboo=1 starts a solo walk there (a dev switch, not in the menu)) | flag | flag | flag | flag | flag | missing |
 | world-wattle | ?wattle (off; ?wattle=1 starts a solo walk there (a dev switch, not in the menu)) | flag | flag | flag | flag | flag | missing |
+| world-kettlequay | ?kettlequay (off; ?kettlequay=1 starts a solo walk there (a dev switch, not in the menu)) | flag | flag | flag | flag | flag | missing |
 | world-souk | ?souk (off; ?souk=1 starts a solo walk there (a dev switch, not in the menu)) | flag | flag | flag | flag | flag | missing |
 | den-upstairs | ?upstairs (off; ?upstairs=1 turns it on) | flag | flag | flag | flag | flag | missing |
 | den-style-packs | ?denpacks (off; ?denpacks=1 turns it on) | flag | flag | flag | flag | flag | missing |

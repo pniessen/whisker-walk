@@ -4,6 +4,7 @@ import { describe, it, expect, afterEach } from 'vitest';
 import { setTele } from '../src/teleflag.js';
 import { setJungle } from '../src/jungleflag.js';
 import { setVenice } from '../src/venflag.js';
+import { setLakefen } from '../src/lakefenflag.js';
 import { CATALOG } from '../src/progression.js';
 import { WORLD, LAYOUT, GATE_PLACES, GATE_LAND, COAST, GATEWAYS, ISLAND_HIT_R, worldMapModel, tapTargets } from '../src/worldmap.js';
 import { renderWorldMapHtml } from '../src/ui/territorymap.js';
@@ -14,13 +15,13 @@ import { pickNext } from '../src/gamepadnavcore.js';
 
 const save = (walks = {}, edition = 'canon') => ({
   edition, points: 0,
-  walks: { neighborhood: 0, park: 0, seaside: 0, den: 0, docks: 0, woods: 0, reef: 0, crystal: 0, moon: 0, ...walks },
-  unlocked: { cats: ['tabby'], accessories: [], areas: ['neighborhood', 'park', 'docks', 'seaside', 'reef', 'crystal', 'moon'] },
+  walks: { neighborhood: 0, park: 0, seaside: 0, den: 0, docks: 0, woods: 0, reef: 0, crystal: 0, moon: 0, lakefen: 0, ...walks },
+  unlocked: { cats: ['tabby'], accessories: [], areas: ['neighborhood', 'park', 'docks', 'seaside', 'reef', 'crystal', 'moon', 'lakefen'] },
   equipped: { cat: 'tabby' }, area: 'neighborhood',
 });
 const find = (m, id) => m.regions.find((r) => r.id === id);
 const dist = (ax, ay, bx, by) => Math.hypot(ax - bx, ay - by);
-afterEach(() => { setTele(null); setJungle(null); setVenice(null); });
+afterEach(() => { setTele(null); setJungle(null); setVenice(null); setLakefen(null); });
 
 // Each row of a place's label boxed from its baseline, as test/worldmap.test.js (Chalkboard SE widths, an unlisted glyph 0.8 em).
 const EM = { a: 0.56, b: 0.58, c: 0.51, d: 0.6, e: 0.55, f: 0.45, g: 0.55, h: 0.57, i: 0.27, j: 0.41, k: 0.55, l: 0.32, m: 0.76, n: 0.53, o: 0.51, p: 0.55, q: 0.54, r: 0.46, s: 0.45, t: 0.48, u: 0.55, v: 0.49, w: 0.74, x: 0.58, y: 0.56, z: 0.56,
@@ -67,6 +68,12 @@ describe('world map: gate place circles (I1)', () => {
     expect(find(worldMapModel(save({ venice: 1 }), CATALOG), 'venice')).toBeTruthy();
     setVenice(false);
     expect(find(worldMapModel(save({ venice: 1 }), CATALOG), 'venice')).toBeUndefined();
+  });
+  it('Lake and Fen at Dusk: its circle is drawn once she has walked it, and only while its switch is on (on for everyone; ?lakefen=0 turns it off)', () => {
+    setLakefen(true);
+    expect(find(worldMapModel(save({ lakefen: 1 }), CATALOG), 'lakefen')).toBeTruthy();
+    setLakefen(false);
+    expect(find(worldMapModel(save({ lakefen: 1 }), CATALOG), 'lakefen')).toBeUndefined();
   });
   it('nothing is drawn or tappable for an unwalked place, nor while the gates switch is off', () => {
     setTele(true);

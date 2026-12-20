@@ -8,7 +8,9 @@ const SWITCHES = {
   venice: (/** @type {URLSearchParams} */ q) => q.get('venice') === '1',
   bonebrook: (/** @type {URLSearchParams} */ q) => q.get('bonebrook') === '1',
   savanna: (/** @type {URLSearchParams} */ q) => q.get('savanna') === '1',
+  canyon: (/** @type {URLSearchParams} */ q) => q.get('canyon') === '1',
   castlehill: (/** @type {URLSearchParams} */ q) => q.get('castlehill') === '1',
+  clockbend: (/** @type {URLSearchParams} */ q) => q.get('clockbend') === '1',
   dunes: (/** @type {URLSearchParams} */ q) => q.get('dunes') === '1',
   granite: (/** @type {URLSearchParams} */ q) => q.get('granite') === '1',
   greatwall: (/** @type {URLSearchParams} */ q) => q.get('greatwall') === '1',
@@ -18,6 +20,7 @@ const SWITCHES = {
   polder: (/** @type {URLSearchParams} */ q) => q.get('polder') === '1',
   bamboo: (/** @type {URLSearchParams} */ q) => q.get('bamboo') === '1',
   wattle: (/** @type {URLSearchParams} */ q) => q.get('wattle') === '1',
+  kettlequay: (/** @type {URLSearchParams} */ q) => q.get('kettlequay') === '1',
   souk: (/** @type {URLSearchParams} */ q) => q.get('souk') === '1',
 };
 /** The ids of every dev-switch world (the tests that list the places read them here). */
