@@ -21,6 +21,7 @@ import { bonebrookOn } from '../bonebrookflag.js';
 import { greatwallOn } from '../greatwallflag.js';
 import { silverleafOn } from '../silverleafflag.js';
 import { castlehillOn } from '../castlehillflag.js';
+import { archesOn } from '../archesflag.js';
 import { polderOn } from '../polderflag.js';
 import { phrase } from '../clanphrases.js';
 
@@ -99,6 +100,7 @@ export const STREET_ICON = {
   ...(graniteOn() ? { granite: '🏔️' } : {}),
   ...(greatwallOn() ? { greatwall: '🏯' } : {}), ...(silverleafOn() ? { silverleaf: '🏛️' } : {}), ...(polderOn() ? { polder: '🌷' } : {}),
   ...(castlehillOn() ? { castlehill: '🏰' } : {}),
+  ...(archesOn() ? { arches: '🪨' } : {}),
   greenhouse: '🌿',
   hollow: '🍂',
   house: '🕰️',

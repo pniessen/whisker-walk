@@ -221,6 +221,17 @@ export const BOARD_LANDMARKS = {
     for (let i = 0; i < 4; i++) k.ball(x - 3.8 + i * 1.1, y + 0.9, z + 0.2 - (i % 2) * 0.8, 0.5, 0x6f8a58, 3, 6, 0.9); // (the olives)
     k.fir(x + 4.2, z - 1.4, 0.9, 0x2f5a46); k.fir(x - 4.4, z - 2.4, 1, 0x3f6a4a);
   },
+  arches(k) { // Arches: a red slickrock shelf with a tall freestanding stone arch, two fins, a balanced rock and a cairn
+    const { x, y, z } = k;
+    k.disc(x, y + 0.02, z + 0.4, 5, 0xc9835a, 20);
+    k.box(x, y + 0.35, z + 0.3, 6.6, 0.7, 4.6, 0xb8694a); // (the slickrock shelf)
+    for (const dx of [-1.6, 1.6]) k.box(x + dx, y + 1.9, z - 0.8, 0.9, 2.4, 1.1, 0xc4724f); // (the arch's two legs)
+    k.box(x, y + 3.3, z - 0.8, 4.2, 0.8, 1.1, 0xc4724f); k.box(x, y + 2.95, z - 0.8, 2.3, 0.35, 1.0, 0xd88a62); // (the span and its underside)
+    k.box(x - 3.6, y + 1.3, z + 1, 0.8, 1.8, 3, 0xa85b40); k.box(x + 3.7, y + 1.1, z + 0.4, 0.8, 1.4, 2.6, 0xa85b40); // (two fins)
+    k.box(x + 1.2, y + 0.95, z + 2.1, 0.5, 0.5, 0.5, 0xc4724f); k.ball(x + 1.2, y + 1.5, z + 2.1, 0.5, 0xd88a62, 3, 6, 0.9); // (the balanced rock)
+    k.box(x - 1.4, y + 0.85, z + 2, 0.4, 0.3, 0.4, 0xb7aa96); k.box(x - 1.4, y + 1.12, z + 2, 0.3, 0.25, 0.3, 0xc7baa6); // (the cairn)
+    k.ball(x - 4.4, y + 0.6, z - 2, 0.5, 0x7d8a52, 3, 6, 0.8);
+  },
   castlehill(k) { // Castle Hill: a grassy hill with a small stone castle on top (a gatehouse, two corner towers, a curtain wall), a winding path up and a few trees
     const { x, y, z } = k;
     k.disc(x, y + 0.02, z + 0.4, 5, 0x8fb46a, 20);
