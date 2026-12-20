@@ -5,6 +5,7 @@ import { createKit } from './hollowkit.js';
 import * as K from './polderland.js';
 import * as S from './polderparts.js';
 import * as P from './polderplan.js';
+import { createPolderLife } from './polderlife.js';
 
 ST.b = Object.freeze({
   draw(/** @type {import('three').Scene} */ scene) {
@@ -29,4 +30,5 @@ ST.b = Object.freeze({
     for (const m of kit.meshes()) scene.add(m);
   },
   colliders: () => [],
+  life: createPolderLife,
 });
