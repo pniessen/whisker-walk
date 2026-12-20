@@ -72,7 +72,8 @@
   };
 
   // Only the page's own shots are run: the name comes from the URL hash, which is user input
-  const shotOf = (name) => (Object.prototype.hasOwnProperty.call(controls, name) ? controls[name] : undefined);
+  // the shot is picked from this page's own names, so the address only ever selects one of them (CodeQL js/unvalidated-dynamic-method-call)
+  const shotOf = (name) => { const key = Object.keys(controls).find((k) => k === name); return key === undefined ? undefined : controls[key]; };
 
   // Get the shot name from the URL hash or use default
   const params = new URLSearchParams(window.location.hash.slice(1));
