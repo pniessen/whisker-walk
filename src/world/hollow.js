@@ -2,7 +2,7 @@
 // HARVEST HOLLOW (slice 1: the place). A sleepy hollow in full autumn, 60 x 60 m: a ring of red and gold trees round a green, the cart lane she arrives on, an apple orchard to
 // the west, a pumpkin patch with its scarecrow to the east and Burdock's burrow under the great oak to the north, all on dry gold-green grass under a low orange sun. The landing
 // (this file) holds the sky, the ground, the paths and the ring of trees; the orchard, the patch, the scarecrow and the burrow are the lazy stage (hollowstageb.js).
-// Behind ?hollow=1 only: no catalog row, no map place, no gate, no walk count, no save key. Always the low warm light (the walk's "evening" switch: no weather). Draws no random number
+// On for everyone (?hollow=0 turns it off); no walk count, no save key. Always the low warm light (the walk's "evening" switch: no weather). Draws no random number
 // and reads no clock; builds in withLocalUuids. Slice 2 adds ambient life only (leaves, Burdock, a squirrel: hollowlife.js, lazy); the story, the leap and the jobs are later slices (docs/research/2026-12-08-great-outdoors-stories-jobs.md section 3).
 // =============================================================================
 

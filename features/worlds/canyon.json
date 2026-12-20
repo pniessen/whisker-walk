@@ -1,6 +1,6 @@
 {
-  "row": {"budget":"staged","flag":null,"gate":null,"id":"canyon","jobs":null,"map":null,"modules":["src/world/canyon.js"],"nameKey":null,"region":null,"storyPlace":false,"storyRecord":null,"walksKey":"canyon"},
-  "edition": {"id":"world-canyon","kind":"feature","desc":"Rock Canyon (a new world, behind a dev switch)","switches":["?canyon"],"default":"off; ?canyon=1 starts a solo walk there (a dev switch, not in the menu)","status":{"web":"flag","ios":"flag","android":"flag","board":"flag","family":"flag","swift":"missing"},"note":"swift: not built"},
+  "row": {"budget":"staged","flag":null,"gate":null,"id":"canyon","jobs":null,"map":null,"modules":["src/world/canyon.js"],"nameKey":null,"region":null,"storyPlace":true,"storyRecord":"canyon","walksKey":"canyon"},
+  "edition": {"id":"world-canyon","kind":"feature","desc":"Rock Canyon (a new world, behind a dev switch: the place, its life and its walk-scoped story The Canyon Lamp: follow the water, hum the stones back, carry a jar, light the lamp)","switches":["?canyon"],"default":"off; ?canyon=1 starts a solo walk there (a dev switch, not in the menu)","status":{"web":"flag","ios":"flag","android":"flag","board":"flag","family":"flag","swift":"missing"},"note":"swift: not built"},
   "gaps": {"catalog":"mapstep","region":"mapstep","map":"mapstep","layout":"mapstep","land":"mapstep","icon":"mapstep","jobplaces":"devswitch","jobloader":"devswitch"},
   "coop": false,
   "life": true,

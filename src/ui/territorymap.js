@@ -20,6 +20,7 @@ import { graniteOn } from '../graniteflag.js';
 import { bonebrookOn } from '../bonebrookflag.js';
 import { greatwallOn } from '../greatwallflag.js';
 import { canyonOn } from '../canyonflag.js';
+import { silverleafOn } from '../silverleafflag.js';
 import { phrase } from '../clanphrases.js';
 
 const n = (v) => Math.round(v * 10) / 10;
@@ -95,7 +96,7 @@ export const STREET_ICON = {
   fair: '🎡',
   farm: '🚜',
   ...(graniteOn() ? { granite: '🏔️' } : {}),
-  ...(greatwallOn() ? { greatwall: '🏯' } : {}),
+  ...(greatwallOn() ? { greatwall: '🏯' } : {}), ...(silverleafOn() ? { silverleaf: '🏛️' } : {}),
   ...(canyonOn() ? { canyon: '🏜️' } : {}),
   greenhouse: '🌿',
   hollow: '🍂',

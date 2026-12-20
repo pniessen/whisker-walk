@@ -101,10 +101,15 @@ export const PLACE_STORIES = {
     module: 'src/placestory/savanna/index.js',
     load: () => import('./savanna/index.js'),
   },
-  // Burdock’s Long Sleep, the first half (Harvest Hollow): only with ?hollow=1 (hook.js storyRow; src/hollowflag.js). Walk-scoped: nothing of it is saved, so it has no journal page and no keepsake (the Acorn Patch is a later job).
+  // Burdock’s Long Sleep, the first half (Harvest Hollow): on for everyone; ?hollow=0 turns it off (hook.js storyRow; src/hollowflag.js). Walk-scoped: nothing of it is saved, so it has no journal page and no keepsake (the Acorn Patch is a later job).
   hollow: {
     module: 'src/placestory/hollow/index.js',
     load: () => import('./hollow/index.js'),
+  },
+  // Dottie Finds Her Herd, the first half (Bonebrook Valley, stages 1-2): only with ?bonebrook=1 (hook.js storyRow; src/bonebrookflag.js). Walk-scoped: nothing of it is saved, so it has no journal page and no keepsake (the Fossil Gallery is a later job).
+  bonebrook: {
+    module: 'src/placestory/bonebrook/index.js',
+    load: () => import('./bonebrook/index.js'),
   },
   // Glim's Light (Lake and Fen at Dusk, stages 1-2): on for everyone; ?lakefen=0 turns it off (hook.js storyRow; src/lakefenflag.js). Walk-scoped like the savanna's: nothing of it is saved (the reserved id's record stays empty).
   lakefen: {
@@ -151,6 +156,11 @@ export const PLACE_STORIES = {
     module: 'src/placestory/granite/index.js',
     load: () => import('./granite/index.js'),
     quiet: ['granite-hay'], // (Hay Day borrows stage 2's hay and the sleeping bear: it waits until the story is told)
+  },
+  // The Canyon Lamp (Rock Canyon, a dev-switch world: ?canyon=1). Four beats, walk-scoped: nothing is saved (the reserved id's record is never written). No journal page, no card.
+  canyon: {
+    module: 'src/placestory/canyon/index.js',
+    load: () => import('./canyon/index.js'),
   },
   woods: {
     ...longDry('woods', () => import('./longdry/woods.js')),
