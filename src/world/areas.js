@@ -97,7 +97,7 @@ const loaders = {
   dunes: () => Promise.all([import('./dunes.js'), import('./dunesstages.js').then((s) => s.loadDunesStages())]).then(([w]) => own('dunes', w)),
   // Granite Valley (?granite=1 only: no catalog row, no gate; src/world/granitestages.js).
   granite: () => Promise.all([import('./granite.js'), import('./granitestages.js').then((s) => s.loadGraniteStages())]).then(([w]) => own('granite', w)),
-  // The Great Wall (?greatwall=1 only: no catalog row, no gate; src/world/greatwallstages.js).
+  // The Great Wall (on for everyone, ?greatwall=0 turns it off; no catalog row, no gate; src/world/greatwallstages.js).
   greatwall: () => Promise.all([import('./greatwall.js'), import('./greatwallstages.js').then((s) => s.loadGreatwallStages())]).then(([w]) => own('greatwall', w)),
   // Andean Terraces (?terraces=1 only: no catalog row, no gate; src/world/terracesstages.js).
   terraces: () => Promise.all([import('./terraces.js'), import('./terracesstages.js').then((s) => s.loadTerracesStages())]).then(([w]) => own('terraces', w)),
