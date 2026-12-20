@@ -95,6 +95,7 @@ Status: on | off | flag (off by default, behind a switch; ios/android have no ad
 | world-castlehill | ?castlehill (off; ?castlehill=1 starts a solo walk there (a dev switch, not in the menu)) | flag | flag | flag | flag | flag | missing |
 | world-clockbend | ?clockbend (off; ?clockbend=1 starts a solo walk there (a dev switch, not in the menu)) | flag | flag | flag | flag | flag | missing |
 | world-dunes | ?dunes (off; ?dunes=1 starts a solo walk there (a dev switch, not in the menu)) | flag | flag | flag | flag | flag | missing |
+| world-floatingmarket | ?floatingmarket (off; ?floatingmarket=1 starts a solo walk there (a dev switch, not in the menu)) | flag | flag | flag | flag | flag | missing |
 | world-granite | ?granite (on for everyone; ?granite=0 turns it off; ?granite=1 still starts a solo walk there) | on | on | on | on | on | missing |
 | world-greatwall | ?greatwall (on for everyone (on the map); ?greatwall=0 turns it off; ?greatwall=1 still starts a solo walk there) | on | on | on | on | on | missing |
 | world-terraces | ?terraces (on for everyone (on the map); ?terraces=0 turns it off) | on | on | on | on | on | missing |

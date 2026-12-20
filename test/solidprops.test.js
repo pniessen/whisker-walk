@@ -61,6 +61,7 @@ function standsIn(area, flood, /** @type {THREE.Box3} */ box) {
   for (let i = -nx; i <= nx; i++) {
     for (let j = -nz; j <= nz; j++) {
       const x = mid.x + (half.x * i) / nx, z = mid.z + (half.z * j) / nz;
+      if (area.ground && !area.ground.flat && area.ground.y(x, z) > box.max.y) continue; // the walk's raised ground is over the piece there (a bridge over a boat): she is above it, not in it
       if (isWadeableAt(area, x, z) && flood.reachesWithin(x, z, 0.6)) return { x, z };
     }
   }

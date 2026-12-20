@@ -12,6 +12,7 @@ const SWITCHES = {
   castlehill: (/** @type {URLSearchParams} */ q) => q.get('castlehill') === '1',
   clockbend: (/** @type {URLSearchParams} */ q) => q.get('clockbend') === '1',
   dunes: (/** @type {URLSearchParams} */ q) => q.get('dunes') === '1',
+  floatingmarket: (/** @type {URLSearchParams} */ q) => q.get('floatingmarket') === '1',
   granite: (/** @type {URLSearchParams} */ q) => q.get('granite') === '1',
   greatwall: (/** @type {URLSearchParams} */ q) => q.get('greatwall') === '1',
   terraces: (/** @type {URLSearchParams} */ q) => q.get('terraces') === '1',
