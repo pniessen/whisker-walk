@@ -91,9 +91,9 @@ const KNOWN_GAPS = {
   },
   venice: { // (scripts/newworld.mjs writes this entry)
   },
-  bonebrook: { // (scripts/newworld.mjs writes this entry)
-    catalog: DEVSWITCH('bonebrook'), region: DEVSWITCH('bonebrook'), map: DEVSWITCH('bonebrook'), layout: DEVSWITCH('bonebrook'), land: DEVSWITCH('bonebrook'),
-    icon: DEVSWITCH('bonebrook'), jobplaces: DEVSWITCH('bonebrook'), jobloader: DEVSWITCH('bonebrook'), picture: DEVSWITCH('bonebrook'), thumb: DEVSWITCH('bonebrook'),
+  bonebrook: { // (its map step spreads the catalog row, region, map, layout, land and icon in only with ?bonebrook=1; its jobs are a later slice)
+    catalog: MAPSTEP('bonebrook'), region: MAPSTEP('bonebrook'), map: MAPSTEP('bonebrook'), layout: MAPSTEP('bonebrook'), land: MAPSTEP('bonebrook'), icon: MAPSTEP('bonebrook'),
+    jobplaces: DEVSWITCH('bonebrook'), jobloader: DEVSWITCH('bonebrook'),
   },
   skyreach: {
     jobplaces: SKYREACH, jobloader: SKYREACH,
