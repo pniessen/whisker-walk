@@ -277,7 +277,7 @@ export const WINTER_STRINGS = Object.freeze({
   ]),
   // a dev-switch world (src/world/hollow.js): a string of lights across the cart lane, in sight of the arrival
   hollow: Object.freeze([
-    { points: [[-39.1, 2.6, 33], [-36.9, 2.6, 33]], sag: 0.2 },
+    { points: [[-2.2, 2.6, 22], [2.2, 2.6, 22]], sag: 0.2 },
   ]),
   // Lake and Fen at Dusk (src/world/lakefen.js): a string of lights across the camp trail where she arrives
   lakefen: Object.freeze([
@@ -287,9 +287,9 @@ export const WINTER_STRINGS = Object.freeze({
   savanna: Object.freeze([
     { points: [[-42.4, 2.6, 44.2], [-37.6, 2.6, 44.2]], sag: 0.2 },
   ]),
-  // a dev-switch world (src/world/aurora.js): a string of lights across the hut's doorstep court
+  // a dev-switch world (src/world/aurora.js): a string of lights across the arrival lane (move it when the place is drawn)
   aurora: Object.freeze([
-    { points: [[-39.1, 2.6, 33], [-36.9, 2.6, 33]], sag: 0.2 },
+    { points: [[-2.2, 2.6, 22], [2.2, 2.6, 22]], sag: 0.2 },
   ]),
   // a dev-switch world (src/world/venice.js): a string of lights between the two houses either side of the arrival lane
   venice: Object.freeze([
@@ -303,17 +303,17 @@ export const WINTER_STRINGS = Object.freeze({
   dunes: Object.freeze([
     { points: [[-3.4, 1.9, 30.6], [3.4, 1.9, 30.6]], sag: 0.35 },
   ]),
-  // a dev-switch world (src/world/granite.js): a string of lights across the hut's doorstep court
+  // a dev-switch world (src/world/granite.js): a string of lights across the arrival lane (move it when the place is drawn)
   granite: Object.freeze([
-    { points: [[-39.1, 2.6, 33], [-36.9, 2.6, 33]], sag: 0.2 },
+    { points: [[-2.2, 2.6, 22], [2.2, 2.6, 22]], sag: 0.2 },
   ]),
   // the Great Wall (a dev-switch world, src/world/greatwall.js): a string across the Gate's arch (the wall's own lamps are the later slices'; the arch's posts are at x -50.5 and -45.5, the hill there is 0.4 m high)
   greatwall: Object.freeze([
     { points: [[-50.4, 4, 11.4], [-45.6, 4, 11.4]], sag: 0.2 },
   ]),
-  // a dev-switch world (src/world/terraces.js): a string of lights across the hut's doorstep court
+  // a dev-switch world (src/world/terraces.js): a string of lights across the arrival lane (move it when the place is drawn)
   terraces: Object.freeze([
-    { points: [[-39.1, 2.6, 33], [-36.9, 2.6, 33]], sag: 0.2 },
+    { points: [[-2.2, 2.6, 22], [2.2, 2.6, 22]], sag: 0.2 },
   ]),
   // Tulip Polder (src/world/polder.js): a string of lights along the lifting bridge's north beam, tower to tower
   polder: Object.freeze([
@@ -323,9 +323,9 @@ export const WINTER_STRINGS = Object.freeze({
   kettle: Object.freeze([
     { points: [[-39.1, 2.6, 33], [-36.9, 2.6, 33]], sag: 0.2 },
   ]),
-  // a dev-switch world (src/world/bamboo.js): a string of lights across the hut's doorstep court
+  // a dev-switch world (src/world/bamboo.js): a string of lights across the arrival lane (move it when the place is drawn)
   bamboo: Object.freeze([
-    { points: [[-39.1, 2.6, 33], [-36.9, 2.6, 33]], sag: 0.2 },
+    { points: [[-2.2, 2.6, 22], [2.2, 2.6, 22]], sag: 0.2 },
   ]),
   // Wattle Creek (src/world/wattle.js): a string of lights along the homestead's veranda edge, between its end posts (the Station corner, on the way east)
   wattle: Object.freeze([
