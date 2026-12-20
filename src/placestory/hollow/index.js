@@ -3,7 +3,7 @@
 //   1 The Apples   Burdock stands under an apple tree with an empty cart, looks up, looks at the cat. A hop beside the trunk shakes three apples down (the NEW shake-a-tree verb: rules.js shakeApples); she carries
 //                  them to the cart; a first red leaf drifts down and the cart gets a bell.
 //   2 The Pantry   a trail of acorns (no arrows) leads under the great oak; she carries four acorns, one at a time, to the shelf at Burdock's door; the squirrel watches, then leaves a nut on the shelf.
-// WALK-SCOPED: nothing is saved (no record is written, no step, no keepsake), so the story plays again on every walk; no danger, no chase, no loss, and a missed day costs nothing. Behind ?hollow=1 (hollowflag.js; hook.js storyRow).
+// WALK-SCOPED: nothing is saved (no record is written, no step, no keepsake), so the story plays again on every walk; no danger, no chase, no loss, and a missed day costs nothing. On for everyone, ?hollow=0 turns it off (hollowflag.js; hook.js storyRow).
 // It cannot stall: 90 seconds without a step forward and the story takes the next step (a gust, Burdock's own paws). Burdock and the squirrel are the life's (src/world/hollowlife.js); the story only moves them (life.story).
 import { storyAnswers } from '../../answers/index.js';
 import { phrase } from '../../clanphrases.js';

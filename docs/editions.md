@@ -40,7 +40,7 @@ The tables are features/editions.json. A world in the registry keeps its own lin
 | place-snowville | ?snowville (on; ?snowville=0 turns it off) | on | on | on | on | on | on |
 | place-jungle | ?jungle (on; ?jungle=0 turns it off) | on | on | on | on | on | on |
 | jungle-swing |  (on) | on | on | on | on | on | missing |
-| place-hollow | ?hollow (off; ?hollow=1 shows it on both maps and opens the way in) | flag | flag | flag | flag | flag | missing |
+| place-hollow | ?hollow (on for everyone; ?hollow=0 turns it off) | on | on | on | on | on | missing |
 | place-savanna | ?savanna (on for everyone; ?savanna=0 turns it off) | on | on | on | on | on | missing |
 | feature-carnival | ?carnival (off; ?carnival=1 turns it on) | flag | flag | flag | flag | flag | missing |
 | place-docks |  | on | on | on | on | on | on |

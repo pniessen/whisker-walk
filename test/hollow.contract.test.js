@@ -201,7 +201,7 @@ describe('Harvest Hollow: the life (slice 2)', () => {
 });
 
 describe('Harvest Hollow: the seams', () => {
-  it('is its own lazy download, with one stage, behind ?hollow=1 and nothing else', async () => {
+  it('is its own lazy download, with one stage; ?hollow=1 still starts a solo walk there', async () => {
     expect(typeof AREA_LOADERS.hollow).toBe('function');
     expect(AREA_ENTRY_MODULES.hollow).toEqual(['src/world/hollow.js']);
     const search = (q) => { globalThis.location = /** @type {Location} */ (/** @type {unknown} */ ({ search: q })); return devWorldShortcut(); };
@@ -281,7 +281,7 @@ function storyRig({ reducedMotion = true } = {}) {
 const nearTo = (p, d = 1.2) => ({ x: p.x, z: p.z + d });
 
 describe('Harvest Hollow: the story (Burdock\'s Long Sleep, stages 1 and 2)', () => {
-  it('is behind ?hollow=1 and needs no new saved key: the story record and the walk count are already accepted (reserved place id), and the story writes nothing', () => {
+  it('is on for everyone (?hollow=0 turns it off) and needs no new saved key: the story record and the walk count are already accepted (reserved place id), and the story writes nothing', () => {
     setHollow(false);
     expect(storyRow('hollow')).toBeNull();
     expect(Object.keys(cardsNow())).not.toContain('hollow');
@@ -560,13 +560,26 @@ describe('Harvest Hollow: the story (Burdock\'s Long Sleep, stages 1 and 2)', ()
   });
 });
 
-// ---- the map step: Harvest Hollow on both maps and a way in, behind ?hollow=1 only ----------------------------------------------------------
-describe('Harvest Hollow: on the maps and a way in, behind ?hollow=1', () => {
+// ---- the map step: Harvest Hollow on both maps and a way in, on for everyone (?hollow=0 turns it off) ----------------------------------------------------------
+describe('Harvest Hollow: on the maps and a way in, on for everyone; ?hollow=0 turns it off', () => {
   const ids = () => Object.keys(CATALOG.areas);
   const save = () => ({ edition: 'canon', points: 5000, walks: Object.fromEntries([...ids(), 'den'].map((id) => [id, 9])), area: 'neighborhood', unlocked: { cats: ['tabby'], accessories: [], areas: ids() }, equipped: { cat: 'tabby' } });
   afterEach(() => { setHollow(null); });
 
-  it('without the flag: no stop, no road, no signpost, not a shown area; the catalog row stays (a reserved id with a flag)', async () => {
+  it('the switch: on in a browser address (no value, =1), off only with ?hollow=0, a forced value wins, off with no address bar', async () => {
+    const { hollowOn } = await import('../src/hollowflag.js');
+    const at = (q) => { globalThis.location = /** @type {Location} */ (/** @type {unknown} */ ({ search: q })); return hollowOn(); };
+    try {
+      expect(at('')).toBe(true);
+      expect(at('?hollow=1')).toBe(true);
+      expect(at('?other=1')).toBe(true);
+      expect(at('?hollow=0')).toBe(false);
+      setHollow(false); expect(at('')).toBe(false);
+      setHollow(true); expect(at('?hollow=0')).toBe(true);
+    } finally { setHollow(null); delete (/** @type {any} */ (globalThis)).location; }
+    expect(hollowOn()).toBe(false); // (no address bar, as in node tests: off unless a test forces it)
+  });
+  it('with ?hollow=0: no stop, no road, no signpost, not a shown area; the catalog row stays (a reserved id with a flag)', async () => {
     const { walkMapModel } = await import('../src/worldwalk/model.js');
     const { liveEndsFor } = await import('../src/gateways.js');
     const { areaShown } = await import('../src/edition.js');
