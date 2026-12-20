@@ -1,6 +1,6 @@
 // The Lake and Fen at Dusk contract: every pass's guarantees in one file (docs/test-diet.md). A NEW PASS ADDS ROWS HERE, not a new test file.
 // Slice 1 (the place): the plan's numbers, that the cat's arrival is on a path, that no path runs into the water, and that the built place is what the plan says.
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, afterEach } from 'vitest';
 import * as THREE from 'three';
 import { readFileSync } from 'node:fs';
 import { stubCanvasDocument } from './helpers/canvas.js';
@@ -134,6 +134,25 @@ describe('Lake and Fen at Dusk: the built place', () => {
   });
 });
 
+describe('Lake and Fen at Dusk: the switch (on for everyone; ?lakefen=0 turns it off)', () => {
+  const at = (/** @type {string} */ search) => { globalThis.location = /** @type {Location} */ (/** @type {unknown} */ ({ search })); };
+  it('on by default in a browser-like address; ?lakefen=0 turns it off; no address bar (node) stays off', () => {
+    at(''); expect(lakefenOn()).toBe(true);
+    at('?lakefen=1'); expect(lakefenOn()).toBe(true);
+    at('?lakefen=0'); expect(lakefenOn()).toBe(false);
+    delete (/** @type {any} */ (globalThis)).location; expect(lakefenOn()).toBe(false);
+  });
+  it('a forced value (setLakefen) wins over the address bar, both ways', () => {
+    at(''); setLakefen(false); expect(lakefenOn()).toBe(false);
+    at('?lakefen=0'); setLakefen(true); expect(lakefenOn()).toBe(true);
+  });
+  it('the catalog row follows the switch', () => {
+    setLakefen(true); expect(areaShown(CATALOG.areas.lakefen)).toBe(true);
+    setLakefen(false); expect(areaShown(CATALOG.areas.lakefen)).toBe(false);
+  });
+  afterEach(() => { delete (/** @type {any} */ (globalThis)).location; setLakefen(null); });
+});
+
 describe('Lake and Fen at Dusk: the seams', () => {
   it('is its own lazy download, with one stage, behind ?lakefen=1 and nothing else', () => {
     expect(typeof AREA_LOADERS.lakefen).toBe('function');
@@ -148,9 +167,9 @@ describe('Lake and Fen at Dusk: the seams', () => {
       expect(search('?lakefen=0')).toBeNull();
     } finally { delete (/** @type {any} */ (globalThis)).location; }
   });
-  it('has no save key of its own and no catalog row; its story (slice 3) is the reserved record, walk-scoped (the manifest row says so)', () => {
+  it('has no save key of its own; its story (slice 3) is the reserved record, walk-scoped (the manifest row says so)', () => {
     const row = JSON.parse(readFileSync(new URL('../features/worlds.json', import.meta.url), 'utf8')).worlds.find((/** @type {{ id: string }} */ r) => r.id === 'lakefen');
-    expect(row).toMatchObject({ budget: 'staged', gate: null, flag: null, storyPlace: true, storyRecord: 'lakefen', walksKey: 'lakefen', map: null });
+    expect(row).toMatchObject({ budget: 'staged', gate: null, flag: 'lakefen', storyPlace: true, storyRecord: 'lakefen', walksKey: 'lakefen', map: { node: 'lakefen', table: 'STREET_PLACES' } });
   });
 });
 
@@ -264,7 +283,9 @@ describe('Lake and Fen at Dusk: the life (slice 2)', () => {
 });
 
 // ---- slice 3: the story (Glim's Light, stages 1 and 2: the dark lantern and the lily steps) -------------------------------------------------------
-const { setLakefen } = await import('../src/lakefenflag.js');
+const { lakefenOn, setLakefen } = await import('../src/lakefenflag.js');
+const { areaShown } = await import('../src/edition.js');
+const { CATALOG } = await import('../src/progression.js');
 const { storyRow } = await import('../src/placestory/hook.js');
 const { cardsNow, placeStoryCard } = await import('../src/placestory/cards.js');
 const { phrase } = await import('../src/clanphrases.js');
@@ -332,7 +353,7 @@ function playAll(story, rig) {
 }
 
 describe('Lake and Fen at Dusk: the story (Glim\'s Light, stages 1 and 2)', () => {
-  it('is behind ?lakefen=1 and needs no new saved key: the id is already a reserved story record, and the story writes nothing', () => {
+  it('is on for everyone (controlled by lakefenOn) and needs no new saved key: the id is already a reserved story record, and the story writes nothing', () => {
     setLakefen(false);
     expect(storyRow('lakefen')).toBeNull();
     expect(Object.keys(cardsNow())).not.toContain('lakefen');
