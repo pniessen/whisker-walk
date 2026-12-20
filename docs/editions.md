@@ -10,12 +10,12 @@ Status: on | off | flag (off by default, behind a switch; ios/android have no ad
 
 | Edition | missing | flag-only | differs |
 |---|---|---|---|
-| web | 0 | 52 | 0 |
-| ios | 0 | 48 | 0 |
-| android | 0 | 48 | 0 |
-| board | 0 | 48 | 0 |
-| family | 0 | 52 | 0 |
-| swift | 85 | 0 | 4 |
+| web | 0 | 53 | 0 |
+| ios | 0 | 49 | 0 |
+| android | 0 | 49 | 0 |
+| board | 0 | 49 | 0 |
+| family | 0 | 53 | 0 |
+| swift | 86 | 0 | 4 |
 
 ## All entries
 
@@ -91,6 +91,7 @@ Status: on | off | flag (off by default, behind a switch; ios/android have no ad
 | world-aurora | ?aurora (off; ?aurora=1 starts a solo walk there (a dev switch, not in the menu)) | flag | flag | flag | flag | flag | missing |
 | world-venice | ?venice (on for everyone (on the map); ?venice=0 turns it off; ?venice=1 still starts a solo walk there) | on | on | on | on | on | missing |
 | world-bonebrook | ?bonebrook (off; ?bonebrook=1 starts a solo walk there (a dev switch, not in the menu)) | flag | flag | flag | flag | flag | missing |
+| world-canallock | ?canallock (off; ?canallock=1 starts a solo walk there (a dev switch, not in the menu)) | flag | flag | flag | flag | flag | missing |
 | world-canyon | ?canyon (off; ?canyon=1 starts a solo walk there (a dev switch, not in the menu)) | flag | flag | flag | flag | flag | missing |
 | world-castlehill | ?castlehill (off; ?castlehill=1 starts a solo walk there (a dev switch, not in the menu)) | flag | flag | flag | flag | flag | missing |
 | world-clockbend | ?clockbend (off; ?clockbend=1 starts a solo walk there (a dev switch, not in the menu)) | flag | flag | flag | flag | flag | missing |
