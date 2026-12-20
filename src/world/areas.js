@@ -105,6 +105,8 @@ const loaders = {
   windisle: () => Promise.all([import('./windisle.js'), import('./windislestages.js').then((s) => s.loadWindisleStages())]).then(([w]) => own('windisle', w)),
   // Tulip Polder (?polder=1 only: no catalog row, no gate; src/world/polderstages.js).
   polder: () => Promise.all([import('./polder.js'), import('./polderstages.js').then((s) => s.loadPolderStages())]).then(([w]) => own('polder', w)),
+  // Bamboo Mist (?bamboo=1 only: no catalog row, no gate; src/world/bamboostages.js).
+  bamboo: () => Promise.all([import('./bamboo.js'), import('./bamboostages.js').then((s) => s.loadBambooStages())]).then(([w]) => own('bamboo', w)),
 };
 
 // The private family edition (vite --mode family) registers its one place here; in every other build
@@ -156,6 +158,7 @@ const entryModules = {
   terraces: Object.freeze(['src/world/terraces.js']), // stage A; the one stage is in STAGED_AREAS (scripts/buildjson.mjs), loaded with it by the loader above
   windisle: Object.freeze(['src/world/windisle.js']), // stage A; the one stage is in STAGED_AREAS (scripts/buildjson.mjs), loaded with it by the loader above
   polder: Object.freeze(['src/world/polder.js']), // stage A; the one stage is in STAGED_AREAS (scripts/buildjson.mjs), loaded with it by the loader above
+  bamboo: Object.freeze(['src/world/bamboo.js']), // stage A; the one stage is in STAGED_AREAS (scripts/buildjson.mjs), loaded with it by the loader above
 };
 if (typeof __PRIVATE_FAMILY__ !== 'undefined' && __PRIVATE_FAMILY__) {
   entryModules.family = Object.freeze(['src/family/index.js']);

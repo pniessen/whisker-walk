@@ -323,6 +323,10 @@ export const WINTER_STRINGS = Object.freeze({
   polder: Object.freeze([
     { points: [[4, 3.9, -16.6], [10, 3.9, -16.6]], sag: 0.35 },
   ]),
+  // a dev-switch world (src/world/bamboo.js): a string of lights across the arrival lane (move it when the place is drawn)
+  bamboo: Object.freeze([
+    { points: [[-2.2, 2.6, 22], [2.2, 2.6, 22]], sag: 0.2 },
+  ]),
 });
 
 // The palette of string `i` of an area's list: its own `palette`, else alternating by position (the first warm, the second bluewhite...).
