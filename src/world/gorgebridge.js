@@ -26,6 +26,35 @@ const WOOD_B = new THREE.Color(0x82603c);
 const ROPE = new THREE.Color(0xd2b784);
 const POST = new THREE.Color(0x5f4429);
 
+// Palette for worn planks: aged browns, greys, and two replacement planks
+const PLANK_PALETTE = [
+  0x9a7a4e, 0x8f7245, 0x85663c, 0x7a5e34, 0x8b6f47, 0x96845c, 0x7a6a52,
+  0x6f5c48, 0x9b7d55, 0x87714a, 0x726050, 0x8c7a63, 0x9d8c72, 0x78684f,
+  0x6b5a45, 0xa0896b, 0x85744c, 0x7d6d55, 0x91805f, 0x837057, // worn browns
+  0x6e6e6e, 0x757575, 0x636363, 0x5a5a5a, 0x747474, 0x6a6a6a, 0x696969, // greys
+  0xb5a897, 0xc4b9a0, // pale replacement planks
+];
+
+/** @param {number} idx plank index */
+function plankColor(idx) {
+  const color = new THREE.Color(PLANK_PALETTE[idx % PLANK_PALETTE.length]);
+  return color;
+}
+
+/** Darken rope toward posts and where stays meet rock @param {number} x */
+function ropeAtX(x) {
+  const u = (x - BRIDGE.x0) / (BRIDGE.x1 - BRIDGE.x0);
+  if (u < 0.15 || u > 0.85) return 0.65; // dark near posts
+  if (Math.abs(u - 0.5) < 0.08) return 0.75; // slightly dark at mid-span
+  return 1.0; // normal
+}
+
+/** Wet tone overlay for mid-span planks @param {number} u normalized position */
+function wetTone(u) {
+  if (Math.abs(u - 0.5) < 0.12) return 0.08; // slight brown tone at mid
+  return 0;
+}
+
 /** @typedef {number[]} P3 */
 
 function builder() {
@@ -60,15 +89,24 @@ function builder() {
 
 export function bridgeGeometry() {
   const { pos, col, box, rope } = builder();
-  const rng = mulberry32(seedFromCode('gorge-hanging-bridge'));
   const Z = BRIDGE.z;
   const wood = new THREE.Color();
-  for (const { x, len } of PLANKS) {
-    const w = x - len / 2, e = x + len / 2, half = 0.76 + 0.05 * rng();
+  for (let idx = 0; idx < PLANKS.length; idx++) {
+    const { x, len } = PLANKS[idx];
+    const w = x - len / 2, e = x + len / 2, half = 0.76;
     const yw = bridgeY(w), ye = bridgeY(e);
+    const u = (x - BRIDGE.x0) / (BRIDGE.x1 - BRIDGE.x0);
+    const pColor = plankColor(idx);
+    const wet = wetTone(u);
+    pColor.r += wet;
+    pColor.g += wet * 0.5;
+    pColor.b -= wet * 0.3;
+    pColor.r = Math.min(pColor.r, 1);
+    pColor.g = Math.min(pColor.g, 1);
+    pColor.b = Math.max(pColor.b, 0);
     /** @param {number} drop */
     const ring = (drop) => [[w, yw - drop, Z - half], [e, ye - drop, Z - half], [e, ye - drop, Z + half], [w, yw - drop, Z + half]];
-    box(wood.copy(WOOD_A).lerp(WOOD_B, rng()), ring(0), ring(PLANK_T));
+    box(pColor, ring(0), ring(PLANK_T));
   }
   const ends = [
     { x: BRIDGE.x0 - HAND.postBack, y: BRIDGE.yWest, back: -1 },
@@ -79,9 +117,20 @@ export function bridgeGeometry() {
     const hand = BRIDGE_NODES.map((n) => [n.x, n.y + HAND.height, Z + side * HAND.z]);
     const zp = Z + side * HAND.postZ;
     const [west, east] = ends.map((p) => [p.x, p.y + HAND.postHeight - 0.15, zp]);
-    for (let i = 1; i < under.length; i++) rope(ROPE, under[i - 1], under[i], 0.05);
+    // Under-deck ropes: darken toward posts
+    const underRope = new THREE.Color();
+    for (let i = 1; i < under.length; i++) {
+      underRope.copy(ROPE).multiplyScalar(ropeAtX(under[i - 1][0]));
+      rope(underRope, under[i - 1], under[i], 0.05);
+    }
+    // Handrails: darken toward posts
     const rail = [west, ...hand, east];
-    for (let i = 1; i < rail.length; i++) rope(ROPE, rail[i - 1], rail[i], 0.045);
+    const railRope = new THREE.Color();
+    for (let i = 1; i < rail.length; i++) {
+      railRope.copy(ROPE).multiplyScalar(ropeAtX((rail[i - 1][0] + rail[i][0]) / 2));
+      rope(railRope, rail[i - 1], rail[i], 0.045);
+    }
+    // Ties
     for (let k = 1; k <= HAND.ties; k++) {
       const x = BRIDGE.x0 + ((BRIDGE.x1 - BRIDGE.x0) * k) / (HAND.ties + 1);
       rope(ROPE, [x, bridgeY(x) - 0.09, Z + side * ROPE_Z], [x, bridgeY(x) + HAND.height, Z + side * HAND.z], 0.025);
@@ -90,7 +139,9 @@ export function bridgeGeometry() {
       /** @param {number} y */
       const ring = (y) => [[p.x - 0.09, y, zp - 0.09], [p.x + 0.09, y, zp - 0.09], [p.x + 0.09, y, zp + 0.09], [p.x - 0.09, y, zp + 0.09]];
       box(POST, ring(p.y + HAND.postHeight), ring(p.y - 0.4));
-      rope(ROPE, [p.x, p.y + HAND.postHeight - 0.1, zp], [p.x + p.back, p.y, zp], 0.035);
+      // Stay rope from post to rock: very dark
+      const stayRope = new THREE.Color(ROPE).multiplyScalar(0.5);
+      rope(stayRope, [p.x, p.y + HAND.postHeight - 0.1, zp], [p.x + p.back, p.y, zp], 0.035);
     }
   }
   const g = new THREE.BufferGeometry();

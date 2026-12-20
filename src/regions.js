@@ -10,7 +10,7 @@
 // The names are literal phrase ids, registered in the phrase table when this file loads (the lazy files' way); they read the
 // same in both word sets except the Clan lands, which the everyday set calls the wild lands.
 import { addPhrases, phrase } from './clanphrases.js';
-import { dunesOn } from './dunesflag.js';
+import { dunesIconOn } from './dunesflag.js';
 import { graniteOn } from './graniteflag.js';
 import { bonebrookOn } from './bonebrookflag.js';
 import { greatwallOn } from './greatwallflag.js';
@@ -30,11 +30,12 @@ export const REGIONS = Object.freeze([
   { id: 'suburban', members: ['farm', 'fair', 'house', 'treehouse'] },
   { id: 'shore', members: ['docks', 'seaside', 'lighthouse'] },
   { id: 'wild', members: ['woods', 'river', 'moor', 'pines', 'gorge'] },
-  { id: 'other', members: ['moon', 'reef', 'crystal', 'snowville', 'jungle', 'venice', 'skyreach', 'terraces', 'lakefen', ...(dunesOn() ? ['dunes'] : []), ...(graniteOn() ? ['granite'] : []), ...(bonebrookOn() ? ['bonebrook'] : []), ...(greatwallOn() ? ['greatwall'] : [])] },
+  { id: 'other', members: ['moon', 'reef', 'crystal', 'snowville', 'jungle', 'venice', 'skyreach', 'savanna', 'terraces', 'lakefen', 'dunes', ...(graniteOn() ? ['granite'] : []), ...(bonebrookOn() ? ['bonebrook'] : []), ...(greatwallOn() ? ['greatwall'] : [])] },
 ].map((r) => Object.freeze({ ...r, members: Object.freeze(r.members) })));
 
 // The region id of a place id, or null for a place in none (own-property read: '__proto__' is nothing).
 export function regionOf(/** @type {unknown} */ areaId) {
+  if (areaId === 'dunes' && !dunesIconOn()) return null; // Dune Oasis is in no region while ?dunes=0 (src/dunesflag.js)
   const hit = typeof areaId === 'string' ? REGIONS.find((r) => r.members.includes(areaId)) : null;
   return hit ? hit.id : null;
 }

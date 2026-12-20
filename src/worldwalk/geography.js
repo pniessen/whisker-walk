@@ -2,6 +2,7 @@
 // lake, island, pond, bridge and camps in src/territories.js) and put in scene units, so there is ONE geography:
 // test/worldwalk.geography.test.js holds the two pictures together. Pure: no THREE, no DOM.
 import { COAST as MAP_COAST, LAYOUT, AFAR_IDS } from '../worldmap.js';
+import { LAND_LAYOUT } from './landset.js';
 import { RIVER as MAP_RIVER, LAKE, ISLAND, POND as MAP_POND, BRIDGE as MAP_BRIDGE, CAMP_AT, TERRITORIES } from '../territories.js';
 
 const S = 0.1; // scene units per map unit (graph.js's SCALE)
@@ -78,7 +79,7 @@ export const POND = { x: MAP_POND.x * S, z: MAP_POND.y * S, r: MAP_POND.r * S };
 export const BRIDGE = MAP_BRIDGE.map(scaled);
 
 /** The places on the mainland, in scene units. */
-const PLACES = Object.entries(LAYOUT).filter(([id]) => !AFAR_IDS.includes(id)).map(([, p]) => scaled(p));
+const PLACES = Object.entries(LAND_LAYOUT).filter(([id]) => !AFAR_IDS.includes(id)).map(([, p]) => scaled(p));
 const RIVER_OFF = 6.5; // the river's middle keeps this far from a plaza's (graph.js's PLAZA_R is 5): it goes round, not under
 
 /** Her river: the paper map's line, bent round any plaza it would run under. */

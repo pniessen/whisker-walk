@@ -49,6 +49,7 @@
 // 'inside' and look 'none' (Old House step 4).
 
 import { treehouseOn } from './treehouseflag.js';
+import { savannaOn } from './savannaflag.js';
 import { dunesOn } from './dunesflag.js';
 import { graniteOn } from './graniteflag.js';
 import { bonebrookOn } from './bonebrookflag.js';
@@ -152,12 +153,24 @@ export const GATEWAY_ENDS = Object.freeze({
     // On the roots' south edge (bounds z 32), facing south; she lands 3.6 m in at (0, 25.9), facing north, the great oak ahead (the spawn is (0, 25)).
     end({ id: 'treehouse-farm', gateway: 'farm-treehouse', x: 0, z: 29.5, faces: 'south', to: 'farm', twin: 'farm-treehouse', look: 'signpost' }),
   ]),
-  // Granite Valley's two ends exist only with ?granite=1 (src/graniteflag.js): without it the table is as it was.
+  // Sunset Savanna (behind ?savanna=1: liveEndsFor hides both ends while it is off). The River's west edge (bounds x -50), on open ground south of the log bridge's water: a signpost with its painted name board;
+  // the Savanna's end is on its west edge (bounds x -55) where the dusty track comes in: she lands 3.6 m in at (-50.9, 50.2), facing east along the track.
+  // The River's list also carries Dune Oasis's, Bonebrook Valley's and Granite Valley's ends below, each spread in only with its own switch (one key, so no later spread can replace this list).
+  river: Object.freeze([
+    end({ id: 'river-savanna', gateway: 'river-savanna', x: -49.5, z: 18, faces: 'west', to: 'savanna', twin: 'savanna-river', look: 'signpost', sign: true }),
+    // Dune Oasis (the map step; on for everyone; ?dunes=0 turns it off, as its catalog row and map place are): the River's west edge (open ground 7 m from anything), a signpost with
+    // its painted name board to the dunes, and the dunes' own way back. liveEndsFor also hides them while the switch is off.
+    ...(dunesOn() ? [end({ id: 'river-dunes', gateway: 'river-dunes', x: -47, z: 18, faces: 'west', to: 'dunes', twin: 'dunes-river', look: 'signpost', sign: true })] : []),
+    // Bonebrook Valley (only with ?bonebrook=1) shares the River's key: its signpost is on the River's south edge, on the open ground east of the long path.
+    ...(bonebrookOn() ? [end({ id: 'river-bonebrook', gateway: 'river-bonebrook', x: 30, z: 48, faces: 'south', to: 'bonebrook', twin: 'bonebrook-river', look: 'signpost', sign: true })] : []),
+    // Granite Valley (on by default; ?granite=0 turns it off, src/graniteflag.js): the River's west edge, on the open ground south of the pools (bounds x -50): a signpost with its painted name board to Granite Valley.
+    ...(graniteOn() ? [end({ id: 'river-granite', gateway: 'river-granite', x: -48, z: 42, faces: 'west', to: 'granite', twin: 'granite-river', look: 'signpost', sign: true })] : []),
+  ]),
+  savanna: Object.freeze([
+    end({ id: 'savanna-river', gateway: 'river-savanna', x: -54.5, z: 50.2, faces: 'west', to: 'river', twin: 'river-savanna', look: 'signpost' }),
+  ]),
+  // Granite Valley's own way back (its River end is in the River's list above): the table is as it was when its switch is off.
   ...(graniteOn() ? {
-    // The River's west edge, on the open ground south of the pools (bounds x -50): a signpost with its painted name board to Granite Valley.
-    river: Object.freeze([
-      end({ id: 'river-granite', gateway: 'river-granite', x: -48, z: 42, faces: 'west', to: 'granite', twin: 'granite-river', look: 'signpost', sign: true }),
-    ]),
     // On the overlook's west edge (bounds x -55, the terrace is 3 m up); she lands 3.6 m in at (-49.8, 29), facing east, the valley ahead (the spawn is (-47, 29)).
     granite: Object.freeze([
       end({ id: 'granite-river', gateway: 'river-granite', x: -53.4, z: 29, faces: 'west', to: 'river', twin: 'river-granite', look: 'signpost' }),
@@ -187,13 +200,7 @@ export const GATEWAY_ENDS = Object.freeze({
     // lands 3.65 m in, facing north into the hall.
     end({ id: 'house-town', gateway: 'town-house', x: 0, z: 11.6, faces: 'south', to: 'neighborhood', twin: 'town-house', look: 'none', placement: 'inside', arrive: { x: 0, z: 7.95, yaw: 0 } }),
   ]),
-  // Dune Oasis (the map step; only with ?dunes=1 in the address, as its catalog row and map place are): the River's west edge (open ground 7 m from anything), a signpost with
-  // its painted name board to the dunes, and the dunes' own way back. liveEndsFor also hides them while the switch is off.
-  // Bonebrook Valley (only with ?bonebrook=1) shares the River's key: its signpost is on the River's south edge, on the open ground east of the long path.
-  ...(dunesOn() || bonebrookOn() ? { river: [
-    ...(dunesOn() ? [end({ id: 'river-dunes', gateway: 'river-dunes', x: -47, z: 18, faces: 'west', to: 'dunes', twin: 'dunes-river', look: 'signpost', sign: true })] : []),
-    ...(bonebrookOn() ? [end({ id: 'river-bonebrook', gateway: 'river-bonebrook', x: 30, z: 48, faces: 'south', to: 'bonebrook', twin: 'bonebrook-river', look: 'signpost', sign: true })] : []),
-  ] } : {}),
+  // Dune Oasis's own way back (its River end is in the River's list above). liveEndsFor also hides it while the switch is off.
   // Lake and Fen at Dusk (the map step; on for everyone; ?lakefen=0 turns it off): the lake's own way back, on its south edge by the camp trail (the Farm's end is in its list above).
   ...(lakefenOn() ? { lakefen: [end({ id: 'lakefen-farm', gateway: 'farm-lakefen', x: 8, z: 34.5, faces: 'south', to: 'farm', twin: 'farm-lakefen', look: 'signpost' })] } : {}),
   ...(dunesOn() ? {
@@ -219,7 +226,8 @@ export function endById(/** @type {string} */ id, table = /** @type {Readonly<Re
 export function liveEndsFor(/** @type {unknown} */ areaId, /** @type {GateCatalog} */ catalog, table = /** @type {Readonly<Record<string, readonly ReturnType<typeof gatewayEnd>[]>>} */ (GATEWAY_ENDS)) {
   const areas = /** @type {Record<string, { flag?: string }>} */ (catalog && catalog.areas);
   // a place behind its own switch (the Treehouse village, `flag: 'treehouse'`; Bonebrook Valley, `flag: 'bonebrook'`) has no live end until the switch is on, and nor has the end inside it
-  return endsFor(areaId, table).filter((e) => own(areas, e.to) && !(areas[e.to].flag === 'treehouse' && !treehouseOn()) && (bonebrookOn() || (areas[e.to].flag !== 'bonebrook' && areaId !== 'bonebrook')));
+  // (Dune Oasis's ends are spread in only while ?dunes=1 is, below; Sunset Savanna's while ?savanna=1 is)
+  return endsFor(areaId, table).filter((e) => own(areas, e.to) && !(areas[e.to].flag === 'treehouse' && !treehouseOn()) && (savannaOn() || (areas[e.to].flag !== 'savanna' && areaId !== 'savanna')) && (bonebrookOn() || (areas[e.to].flag !== 'bonebrook' && areaId !== 'bonebrook')));
 }
 
 export function gatewayNear(/** @type {string} */ areaId, /** @type {number} */ x, /** @type {number} */ z, /** @type {GateCatalog} */ catalog, { reach = GATE_REACH, table = GATEWAY_ENDS } = /** @type {{ reach?: number, table?: typeof GATEWAY_ENDS }} */ ({})) {

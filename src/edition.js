@@ -12,11 +12,13 @@ import { teleOn } from './teleflag.js';
 import { treehouseOn } from './treehouseflag.js';
 import { jungleOn } from './jungleflag.js';
 import { veniceOn } from './venflag.js';
+import { savannaOn } from './savannaflag.js';
 import { lakefenOn } from './lakefenflag.js';
 import { skyreachOn } from './skyreachflag.js';
 import { graniteOn } from './graniteflag.js';
 import { bonebrookOn } from './bonebrookflag.js';
 import { terracesOn } from './terracesflag.js';
+import { dunesOn } from './dunesflag.js';
 import { greatwallOn } from './greatwallflag.js';
 import { RESERVED_PLACE_IDS } from './reservedplaces.js';
 
@@ -53,8 +55,10 @@ export function areaShown(entry) {
   if (entry && entry.flag === 'treehouse' && !treehouseOn()) return false; // the Treehouse village: behind its own switch until its release pass
   if (entry && entry.flag === 'jungle' && !jungleOn()) return false; // the Jungle lodge: behind its own switch until its release pass
   if (entry && entry.flag === 'venice' && !veniceOn()) return false; // Venice: on for everyone; ?venice=0 turns it off (src/venflag.js)
+  if (entry && entry.flag === 'savanna' && !savannaOn()) return false; // Sunset Savanna: behind ?savanna=1 until its release pass (src/savannaflag.js)
   if (entry && entry.flag === 'lakefen' && !lakefenOn()) return false; // Lake and Fen at Dusk: on for everyone; ?lakefen=0 turns it off (src/lakefenflag.js)
   if (entry && entry.flag === 'skyreach' && !skyreachOn()) return false; // Skyreach: on for everyone; ?skyreach=0 turns it off (src/skyreachflag.js)
+  if (entry && entry.flag === 'dunes' && !dunesOn()) return false; // Dune Oasis: on for everyone; ?dunes=0 turns it off (src/dunesflag.js)
   if (entry && entry.flag === 'granite' && !graniteOn()) return false; // Granite Valley: on for everyone; ?granite=0 turns it off (src/graniteflag.js)
   if (entry && entry.flag === 'bonebrook' && !bonebrookOn()) return false; // Bonebrook Valley: behind ?bonebrook=1 until its release pass (src/bonebrookflag.js)
   if (entry && entry.flag === 'terraces' && !terracesOn()) return false; // Andean Terraces: on for everyone; ?terraces=0 turns it off (src/terracesflag.js)

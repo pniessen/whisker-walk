@@ -33,7 +33,7 @@ describe('Granite Valley on the maps: with ?granite=0 nothing shows', () => {
     expect(wm.worldMapModel(s, CATALOG).regions.some((r) => r.areaId === 'granite')).toBe(false);
     expect(ui.renderWorldMapHtml(wm.worldMapModel(s, CATALOG))).not.toContain('granite');
     expect(model.walkMapModel(s, CATALOG).stops.some((x) => x.id === 'granite')).toBe(false);
-    expect(gw.liveEndsFor('river', CATALOG)).toEqual([]);
+    expect(gw.liveEndsFor('river', CATALOG).filter((e) => e.to === 'granite')).toEqual([]); // (the River's other signposts, Dune Oasis's, may show)
     expect(gw.endById('river-granite')).toBe(null);
   });
 });
@@ -87,7 +87,7 @@ describe('Granite Valley on the maps: by default (on for everyone)', () => {
 
   it('has a signpost at each end that points at the other, and a name board on the River\'s', async () => {
     const { CATALOG, gw } = await load('');
-    const out = gw.liveEndsFor('river', CATALOG);
+    const out = gw.liveEndsFor('river', CATALOG).filter((e) => e.to === 'granite'); // (the River's other signposts, Dune Oasis's, may show too)
     expect(out.map((e) => e.id)).toEqual(['river-granite']);
     expect(out[0]).toMatchObject({ to: 'granite', twin: 'granite-river', sign: true });
     const back = gw.liveEndsFor('granite', CATALOG);

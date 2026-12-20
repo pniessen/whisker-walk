@@ -1,5 +1,5 @@
 // =============================================================================
-// DUNE OASIS (slice 1: the place). Behind ?dunes=1 only: no catalog row, no map place, no gate, no walk count, no save key. The landing (this file) holds the sky, the sand (one
+// DUNE OASIS (slice 1: the place). Its catalog row, map place, gate and walk count are behind the switch (?dunes=0 turns it off; src/dunesflag.js). The landing (this file) holds the sky, the sand (one
 // heightfield, dunesground.js), the pool and the solid things' colliders; the palms, the caravan camp, the ruined gate, the rocks, the tufts and the far buttes are the lazy stage
 // (dunesstageb.js, with slice 2's board and dig life). Always a hot bright day with no weather (the walk's "evening" switch carries a daylight look, as Snowville's does). Draws no random number and reads no clock;
 // builds in withLocalUuids. The plan's numbers are dunesplan.js. Slice 2 adds the sand board and the dig (dunesboardplan.js, dunesboardlive.js, in the stage); Slice 3 (life, behind the same switch) adds the camels, the wind in the plants and the glints and blown sand (duneslife.js, in the stage); Sahar and the story are later slices.

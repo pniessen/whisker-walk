@@ -27,7 +27,7 @@ afterEach(() => { vi.unstubAllGlobals(); });
 describe('Bonebrook Valley on the maps: switch off', () => {
   it('is in no table, road, sign, region or icon list', async () => {
     const { gw, wm, CATALOG, regions, icons } = await load('');
-    if (gw.GATEWAY_ENDS.river) expect(gw.GATEWAY_ENDS.river.map((e) => e.id)).not.toContain('river-bonebrook');
+    expect(gw.GATEWAY_ENDS.river?.map((e) => e.id) ?? []).not.toContain('river-bonebrook'); // (the River's table also holds Sunset Savanna's and Granite Valley's ends, always or by default; dunesmap.test.js does the same)
     expect(gw.GATEWAY_ENDS.bonebrook).toBeUndefined();
     expect(wm.LAYOUT.bonebrook).toBeUndefined();
     expect(wm.STREET_PLACES.map((p) => p.id)).not.toContain('bonebrook');
@@ -58,13 +58,13 @@ describe('Bonebrook Valley on the maps: ?bonebrook=1', () => {
   });
 
   it('the River has a named signpost to it, the Valley a way back, both live; with Dune Oasis on the River keeps both', async () => {
-    const { gw, CATALOG } = await load('?bonebrook=1');
+    const { gw, CATALOG } = await load('?bonebrook=1&dunes=0&granite=0'); // (dunes=0: Dune Oasis is on by default and its River end would be live; granite=0: Granite Valley's River end is on by default and would be live too)
     expect(gw.liveEndsFor('river', CATALOG)).toMatchObject([{ id: 'river-bonebrook', to: 'bonebrook', look: 'signpost', sign: true, x: 30, z: 48, faces: 'south' }]);
     expect(gw.liveEndsFor('bonebrook', CATALOG)).toMatchObject([{ id: 'bonebrook-river', to: 'river', look: 'signpost', x: 0, z: 29.5, faces: 'south' }]);
     expect(gw.arrivalFor('river-bonebrook')?.areaId).toBe('bonebrook');
     expect(gw.arrivalFor('bonebrook-river')?.areaId).toBe('river');
-    const both = await load('?bonebrook=1&dunes=1');
-    expect(both.gw.endsFor('river').map((e) => e.id)).toEqual(['river-dunes', 'river-bonebrook']);
+    const both = await load('?bonebrook=1&dunes=1&granite=0');
+    expect(both.gw.endsFor('river').map((e) => e.id)).toEqual(['river-savanna', 'river-dunes', 'river-bonebrook']); // (Sunset Savanna's end is always in the River's list; liveEndsFor hides it while ?savanna=1 is off)
   });
 
   it('is a stop of the 3-D map joined to the River; the stick, the pad and a tap all go there and back', async () => {
