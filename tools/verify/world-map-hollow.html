@@ -1,0 +1,46 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Harvest Hollow on both maps (?hollow=1)</title>
+<!-- Dev only. Pass ?hollow=1 (the real flag, read from the address) to see Harvest Hollow; without it the maps are as before.
+     node scripts/record-page.mjs --url "http://localhost:5199/tools/verify/world-map-hollow.html?hollow=1" --size 1840x1160 --out tools/verify/map-hollow --shots flat
+     node scripts/record-page.mjs --url "http://localhost:5199/tools/verify/world-map-hollow.html?hollow=1&view=3d" --size 1280x800 --out tools/verify/map-hollow --shots overview,landmark,road -->
+<style>html,body{margin:0;background:#1c2431} #f{position:relative;width:1840px;height:1160px} #host{position:fixed;inset:0} canvas{width:100%;height:100%;display:block}</style>
+<div id="f" class="wm-frame"></div><div id="host"></div>
+<script>window.addEventListener('error', (e) => { document.body.insertAdjacentHTML('beforeend', '<pre style="color:#f88;white-space:pre-wrap;position:fixed;top:0">' + String(e.message) + '</pre>'); window.__ready = true; });</script>
+<script type="module">
+  import '/src/style.css';
+  import { setTele } from '/src/teleflag.js';
+  import { CATALOG } from '/src/progression.js';
+  import { worldMapModel } from '/src/worldmap.js';
+  import { renderWorldMapHtml } from '/src/ui/territorymap.js';
+  import { walkMapModel } from '/src/worldwalk/model.js';
+  import { createWorldScene } from '/src/worldwalk/scene.js';
+  import { drawLandmark } from '/src/worldwalk/places.js';
+  import { buildCat } from '/src/cat/model.js';
+  const q = new URLSearchParams(location.search);
+  setTele(true);
+  const ids = Object.keys(CATALOG.areas);
+  const state = { edition: 'canon', points: 999, walks: Object.fromEntries([...ids, 'den'].map((k) => [k, 3])), unlocked: { cats: ['tabby'], accessories: [], areas: ids }, equipped: { cat: 'tabby' }, area: 'neighborhood', jobs: { done: {}, last: {}, album: {} }, placeStories: {} };
+  if (q.get('view') !== '3d') {
+    document.getElementById('host').remove();
+    document.getElementById('f').innerHTML = renderWorldMapHtml(worldMapModel(state, CATALOG));
+    document.querySelector('svg').style.cssText = 'position:absolute;inset:0;width:100%;height:100%';
+    window.__shot = (name) => name;
+  } else {
+    document.getElementById('f').remove();
+    const model = walkMapModel(state, CATALOG);
+    const sc = createWorldScene({ reduced: true, landmarks: drawLandmark });
+    document.getElementById('host').append(sc.canvas);
+    sc.resize(innerWidth, innerHeight);
+    sc.setModel(model);
+    sc.setCat(buildCat('tabby', {}));
+    const stop = (id) => model.stops.find((s) => s.id === id);
+    const shots = {
+      overview() { const s = stop('neighborhood'); sc.putCat(s.x, s.z, s.h, 0); sc.setOverview(true); },
+      landmark() { const s = stop('hollow') ?? stop('neighborhood'); sc.putCat(s.x, s.z, s.h, 0); sc.setOverview(false); sc.follow(s.x, s.z, s.h); },
+      road() { const l = model.links.find((k) => (k.a === 'river' && k.b === 'hollow') || (k.a === 'hollow' && k.b === 'river')); const i = l ? Math.floor(l.pts.length * 0.5) : 0; const p = l ? l.pts[i] : [0, 0, 0], n = l ? l.pts[i + 1] : [0, 1, 0]; sc.putCat(p[0], p[1], p[2], Math.atan2(-(n[0] - p[0]), -(n[1] - p[1]))); sc.setOverview(false); sc.follow(p[0], p[1] - 4, p[2]); },
+    };
+    window.__shot = async (name) => { shots[name]?.(); for (let i = 0; i < 3; i++) sc.step(1); sc.render(0); await new Promise((r) => setTimeout(r, 300)); return name; };
+  }
+  window.__ready = true;
+</script>
