@@ -27,6 +27,8 @@ verify-*.html
 !verify-venice-beauty.html
 # Granite Valley slice 1's pictures (tools/verify/granite-layout-shot.mjs drives it).
 !verify-granite-layout.html
+# Lavender Valley slice 1 (the layout): its pictures (tools/verify/lavender-layout-shot.mjs drives it).
+!verify-lavender-layout.html
 !verify-docks.html
 !verify-seaside.html
 # Dune Oasis slice 1's pictures (tools/verify/dunes-layout-shot.mjs drives it).

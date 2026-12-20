@@ -337,6 +337,23 @@
       "budget": "staged",
       "flag": null,
       "gate": null,
+      "id": "lavender",
+      "jobs": null,
+      "map": null,
+      "modules": [
+        "src/world/lavender.js"
+      ],
+      "nameKey": null,
+      "region": null,
+      "storyPlace": false,
+      "storyRecord": null,
+      "walksKey": "lavender"
+    },
+
+    {
+      "budget": "staged",
+      "flag": null,
+      "gate": null,
       "id": "lighthouse",
       "jobs": "src/jobs/places/lighthouse.js",
       "map": {
