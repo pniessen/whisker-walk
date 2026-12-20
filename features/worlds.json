@@ -730,6 +730,23 @@
     },
 
     {
+      "budget": "staged",
+      "flag": null,
+      "gate": null,
+      "id": "wattle",
+      "jobs": null,
+      "map": null,
+      "modules": [
+        "src/world/wattle.js"
+      ],
+      "nameKey": null,
+      "region": null,
+      "storyPlace": false,
+      "storyRecord": null,
+      "walksKey": "wattle"
+    },
+
+    {
       "budget": "area",
       "flag": null,
       "gate": null,
