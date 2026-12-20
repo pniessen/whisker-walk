@@ -224,6 +224,13 @@
       "casters": 6,
       "triangles": 20900,
       "note": "Fjord Harbour slice 1 (2026-12-19, the layout behind ?fjord=1): measured 28 meshes (the ground, 25 path segments and the trail strip, the water, the walls, the falls, spray and ridges, and nine merged stage buckets), 5 casters and 18,666 triangles built (ground 8,192, shore rocks 4,560, walls 3,060, village 436 + windows 492, jetty 356, rocks 474, tufts 576, water 240, falls and spray 136, ridges 50), +12%: 32 / 6 / 20,900. The design estimated about 31,000 triangles (ceiling 35,000) with rock walls at 11,000: the walls here are plain columns and the boat, life and plants are later slices, so the ceiling is set from what is built and is never raised."
+    },
+    {
+      "name": "polder",
+      "meshes": 7,
+      "casters": 4,
+      "triangles": 40500,
+      "note": "Tulip Polder slice 1 (2026-12-19, the layout behind ?polder=1): measured 6 meshes (the lawn, the horizon band, the canal and river water, and two merged stage buckets: what casts and the flat painted detail), 3 casters (as test/budget.test.js counts them) and 36,064 triangles built (the dyke and ramps, 160 tulip rows as ridges on leaf strips, sixteen ditch rings painted flat, the mill with static sails, the barn and its racks, bridges, barge, 42 poplars, 12 willows, fences and paths), +12%: 7 / 4 / 40,500. The design est. was 15 meshes, 6 casters and about 37,000 triangles for the built place (section 7.2); the life (lambs, storks, ducks, Wiek) is slice 2 and not in this count."
     }
   ]
 }

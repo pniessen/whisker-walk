@@ -70,6 +70,14 @@ const KNOWN_GAPS = {
     catalog: DEVSWITCH('fjord'), region: DEVSWITCH('fjord'), map: DEVSWITCH('fjord'), layout: DEVSWITCH('fjord'), land: DEVSWITCH('fjord'), icon: DEVSWITCH('fjord'),
     jobplaces: DEVSWITCH('fjord'), jobloader: DEVSWITCH('fjord'), picture: DEVSWITCH('fjord'), thumb: DEVSWITCH('fjord'),
   },
+  bamboo: { // (scripts/newworld.mjs writes this entry)
+    catalog: DEVSWITCH('bamboo'), region: DEVSWITCH('bamboo'), map: DEVSWITCH('bamboo'), layout: DEVSWITCH('bamboo'), land: DEVSWITCH('bamboo'), icon: DEVSWITCH('bamboo'),
+    jobplaces: DEVSWITCH('bamboo'), jobloader: DEVSWITCH('bamboo'), picture: DEVSWITCH('bamboo'), thumb: DEVSWITCH('bamboo'),
+  },
+  polder: { // (scripts/newworld.mjs writes this entry)
+    catalog: DEVSWITCH('polder'), region: DEVSWITCH('polder'), map: DEVSWITCH('polder'), layout: DEVSWITCH('polder'), land: DEVSWITCH('polder'), icon: DEVSWITCH('polder'),
+    jobplaces: DEVSWITCH('polder'), jobloader: DEVSWITCH('polder'), picture: DEVSWITCH('polder'), thumb: DEVSWITCH('polder'),
+  },
   dunes: { // (scripts/newworld.mjs writes this entry)
     catalog: MAPSTEP('dunes'), region: MAPSTEP('dunes'), map: MAPSTEP('dunes'), layout: MAPSTEP('dunes'), land: MAPSTEP('dunes'), icon: MAPSTEP('dunes'),
     jobplaces: DEVSWITCH('dunes'), jobloader: DEVSWITCH('dunes'),
