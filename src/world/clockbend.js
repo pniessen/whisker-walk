@@ -57,7 +57,6 @@ export function build(/** @type {import('three').Scene} */ scene, { water = /** 
       puddles: [],
       groundBounce: P.LOOK.lawn,
       skyDusk: { ...DUSK },
-      life: () => ({ update() {}, dispose() {} }),
     };
   });
 }
