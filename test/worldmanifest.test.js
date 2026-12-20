@@ -70,6 +70,10 @@ const KNOWN_GAPS = {
     catalog: DEVSWITCH('silverleaf'), region: DEVSWITCH('silverleaf'), map: DEVSWITCH('silverleaf'), layout: DEVSWITCH('silverleaf'), land: DEVSWITCH('silverleaf'), icon: DEVSWITCH('silverleaf'),
     jobplaces: DEVSWITCH('silverleaf'), jobloader: DEVSWITCH('silverleaf'), picture: DEVSWITCH('silverleaf'), thumb: DEVSWITCH('silverleaf'),
   },
+  kettlequay: { // (scripts/newworld.mjs writes this entry)
+    catalog: DEVSWITCH('kettlequay'), region: DEVSWITCH('kettlequay'), map: DEVSWITCH('kettlequay'), layout: DEVSWITCH('kettlequay'), land: DEVSWITCH('kettlequay'), icon: DEVSWITCH('kettlequay'),
+    jobplaces: DEVSWITCH('kettlequay'), jobloader: DEVSWITCH('kettlequay'), picture: DEVSWITCH('kettlequay'), thumb: DEVSWITCH('kettlequay'),
+  },
   alpine: { // (scripts/newworld.mjs writes this entry)
     catalog: DEVSWITCH('alpine'), region: DEVSWITCH('alpine'), map: DEVSWITCH('alpine'), layout: DEVSWITCH('alpine'), land: DEVSWITCH('alpine'), icon: DEVSWITCH('alpine'),
     jobplaces: DEVSWITCH('alpine'), jobloader: DEVSWITCH('alpine'), picture: DEVSWITCH('alpine'), thumb: DEVSWITCH('alpine'),

@@ -10,12 +10,12 @@ Status: on | off | flag (off by default, behind a switch; ios/android have no ad
 
 | Edition | missing | flag-only | differs |
 |---|---|---|---|
-| web | 0 | 46 | 0 |
-| ios | 0 | 42 | 0 |
-| android | 0 | 42 | 0 |
-| board | 0 | 42 | 0 |
-| family | 0 | 46 | 0 |
-| swift | 77 | 0 | 4 |
+| web | 0 | 47 | 0 |
+| ios | 0 | 43 | 0 |
+| android | 0 | 43 | 0 |
+| board | 0 | 43 | 0 |
+| family | 0 | 47 | 0 |
+| swift | 78 | 0 | 4 |
 
 ## All entries
 
@@ -102,6 +102,7 @@ Status: on | off | flag (off by default, behind a switch; ios/android have no ad
 | world-bamboo | ?bamboo (off; ?bamboo=1 starts a solo walk there (a dev switch, not in the menu)) | flag | flag | flag | flag | flag | missing |
 | world-silverleaf | ?silverleaf (off; ?silverleaf=1 starts a solo walk there (a dev switch, not in the menu)) | flag | flag | flag | flag | flag | missing |
 | world-wattle | ?wattle (off; ?wattle=1 starts a solo walk there (a dev switch, not in the menu)) | flag | flag | flag | flag | flag | missing |
+| world-kettlequay | ?kettlequay (off; ?kettlequay=1 starts a solo walk there (a dev switch, not in the menu)) | flag | flag | flag | flag | flag | missing |
 | world-souk | ?souk (off; ?souk=1 starts a solo walk there (a dev switch, not in the menu)) | flag | flag | flag | flag | flag | missing |
 | den-upstairs | ?upstairs (off; ?upstairs=1 turns it on) | flag | flag | flag | flag | flag | missing |
 | den-style-packs | ?denpacks (off; ?denpacks=1 turns it on) | flag | flag | flag | flag | flag | missing |

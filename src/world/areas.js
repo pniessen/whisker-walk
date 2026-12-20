@@ -119,6 +119,8 @@ const loaders = {
   silverleaf: () => Promise.all([import('./silverleaf.js'), import('./silverleafstages.js').then((s) => s.loadSilverleafStages())]).then(([w]) => own('silverleaf', w)),
   // Australia (?wattle=1 only: no catalog row, no gate; src/world/wattlestages.js).
   wattle: () => Promise.all([import('./wattle.js'), import('./wattlestages.js').then((s) => s.loadWattleStages())]).then(([w]) => own('wattle', w)),
+  // Istanbul Cats (?kettlequay=1 only: no catalog row, no gate; src/world/kettlequaystages.js).
+  kettlequay: () => Promise.all([import('./kettlequay.js'), import('./kettlequaystages.js').then((s) => s.loadKettlequayStages())]).then(([w]) => own('kettlequay', w)),
   // Marrakech Souk (?souk=1 only: no catalog row, no gate; src/world/soukstages.js).
   souk: () => Promise.all([import('./souk.js'), import('./soukstages.js').then((s) => s.loadSoukStages())]).then(([w]) => own('souk', w)),
 };
@@ -179,6 +181,7 @@ const entryModules = {
   bamboo: Object.freeze(['src/world/bamboo.js']), // stage A; the one stage is in STAGED_AREAS (scripts/buildjson.mjs), loaded with it by the loader above
   silverleaf: Object.freeze(['src/world/silverleaf.js']), // stage A; the one stage is in STAGED_AREAS (scripts/buildjson.mjs), loaded with it by the loader above
   wattle: Object.freeze(['src/world/wattle.js']), // stage A; the one stage is in STAGED_AREAS (scripts/buildjson.mjs), loaded with it by the loader above
+  kettlequay: Object.freeze(['src/world/kettlequay.js']), // stage A; the one stage is in STAGED_AREAS (scripts/buildjson.mjs), loaded with it by the loader above
   souk: Object.freeze(['src/world/souk.js']), // stage A; the one stage is in STAGED_AREAS (scripts/buildjson.mjs), loaded with it by the loader above
 };
 if (typeof __PRIVATE_FAMILY__ !== 'undefined' && __PRIVATE_FAMILY__) {

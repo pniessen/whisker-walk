@@ -351,6 +351,10 @@ export const WINTER_STRINGS = Object.freeze({
   wattle: Object.freeze([
     { points: [[30.3, 2.3, 18.4], [30.3, 2.3, 21.6]], sag: 0.15 },
   ]),
+  // a dev-switch world (src/world/kettlequay.js): a string of lights across the spice lane, wall to wall below its cloth roof
+  kettlequay: Object.freeze([
+    { points: [[-13.9, 3.2, 12], [-6.1, 3.2, 12]], sag: 0.2 },
+  ]),
   // a dev-switch world (src/world/souk.js): a string of lights across the arrival lane (move it when the place is drawn)
   souk: Object.freeze([
     { points: [[-2.2, 2.6, 22], [2.2, 2.6, 22]], sag: 0.2 },

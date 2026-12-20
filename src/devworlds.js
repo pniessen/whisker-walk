@@ -20,6 +20,7 @@ const SWITCHES = {
   bamboo: (/** @type {URLSearchParams} */ q) => q.get('bamboo') === '1',
   silverleaf: (/** @type {URLSearchParams} */ q) => q.get('silverleaf') === '1',
   wattle: (/** @type {URLSearchParams} */ q) => q.get('wattle') === '1',
+  kettlequay: (/** @type {URLSearchParams} */ q) => q.get('kettlequay') === '1',
   souk: (/** @type {URLSearchParams} */ q) => q.get('souk') === '1',
 };
 /** The ids of every dev-switch world (the tests that list the places read them here). */

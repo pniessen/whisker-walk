@@ -36,6 +36,7 @@
   bamboo: false, // a dev-switch world (?bamboo=1, src/devworlds.js): a solo place
   silverleaf: false, // a dev-switch world (?silverleaf=1, src/devworlds.js): a solo place
   wattle: false, // a dev-switch world (?wattle=1, src/devworlds.js): a solo place
+  kettlequay: false, // a dev-switch world (?kettlequay=1, src/devworlds.js): a solo place
   souk: false, // a dev-switch world (?souk=1, src/devworlds.js): a solo place
 };
 
