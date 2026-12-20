@@ -1,7 +1,7 @@
 // =============================================================================
 // SUNSET SAVANNA (slice 1: layout + trail). Golden grass to the horizon, a watering hole at the centre with a pale mud ring, a kopje
 // (a rock outcrop of three hops) to climb, flat-topped acacias, the tall-grass patch, the gazelle ribbon line, the safari trail loop and
-// Zuri's den at the kopje's foot, all under a low orange sun. Behind ?savanna=1 only: no catalog row, no map place, no gate, no walk
+// Zuri's den at the kopje's foot, all under a low orange sun. On for everyone (?savanna=0 turns it off): its catalog row, map place, gate and walk
 // count, no save key. Always the low warm light (the walk's "evening" switch: no weather). Draws no random number and reads no clock;
 // builds in withLocalUuids. Slice 2a adds the herds (stage b, savannaherd.js and savannalife.js) and three place jobs (src/jobs/places/savanna.js);
 // the story, the dust storm and the safari's animals (slice 2b) are later slices (design 2026-12-09, sections 10 and 13.8).

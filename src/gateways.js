@@ -156,7 +156,7 @@ export const GATEWAY_ENDS = Object.freeze({
   ]),
   // Harvest Hollow (behind ?hollow=1: liveEndsFor hides both ends while it is off) shares the River's key below: its signpost is on the River's south edge, on the open ground west of the long path, with its painted name board;
   // the Hollow's end is on its south edge (bounds z 30), where its cart lane comes in: she lands 3.6 m in at (0, 25.9), facing north up the lane, the spawn's view.
-  // Sunset Savanna (behind ?savanna=1: liveEndsFor hides both ends while it is off). The River's west edge (bounds x -50), on open ground south of the log bridge's water: a signpost with its painted name board;
+  // Sunset Savanna (on for everyone; with ?savanna=0 liveEndsFor hides both ends). The River's west edge (bounds x -50), on open ground south of the log bridge's water: a signpost with its painted name board;
   // the Savanna's end is on its west edge (bounds x -55) where the dusty track comes in: she lands 3.6 m in at (-50.9, 50.2), facing east along the track.
   // The River's list also carries Dune Oasis's, Bonebrook Valley's and Granite Valley's ends below, each spread in only with its own switch (one key, so no later spread can replace this list).
   river: Object.freeze([
@@ -233,7 +233,7 @@ export function endById(/** @type {string} */ id, table = /** @type {Readonly<Re
 export function liveEndsFor(/** @type {unknown} */ areaId, /** @type {GateCatalog} */ catalog, table = /** @type {Readonly<Record<string, readonly ReturnType<typeof gatewayEnd>[]>>} */ (GATEWAY_ENDS)) {
   const areas = /** @type {Record<string, { flag?: string }>} */ (catalog && catalog.areas);
   // a place behind its own switch (the Treehouse village, `flag: 'treehouse'`; Bonebrook Valley, `flag: 'bonebrook'`) has no live end until the switch is on, and nor has the end inside it
-  // (Dune Oasis's ends are spread in only while ?dunes=1 is, below; Sunset Savanna's while ?savanna=1 is; Harvest Hollow's while ?hollow=1 is)
+  // (Dune Oasis's ends are spread in only while ?dunes=0 is not, below; Sunset Savanna's while ?savanna=0 is not; Harvest Hollow's while ?hollow=1 is)
   return endsFor(areaId, table).filter((e) => own(areas, e.to) && !(areas[e.to].flag === 'treehouse' && !treehouseOn()) && (savannaOn() || (areas[e.to].flag !== 'savanna' && areaId !== 'savanna')) && (hollowOn() || (areas[e.to].flag !== 'hollow' && areaId !== 'hollow')) && (bonebrookOn() || (areas[e.to].flag !== 'bonebrook' && areaId !== 'bonebrook')));
 }
 

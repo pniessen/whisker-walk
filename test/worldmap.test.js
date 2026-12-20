@@ -244,7 +244,7 @@ describe('world map: the world as data', () => {
     const html = renderWorldMapHtml(m);
     const at = (areaId) => m.regions.find((r) => r.areaId === areaId);
     const rows = Object.fromEntries(m.regions.map((r) => [r.id, rowsOf(html, r.id)]));
-    expect(m.gateways.map((g) => g.id)).toEqual(GATEWAYS.map((g) => g.id)); // (everything() has ?savanna=1 on, so the Savanna's road is drawn too)
+    expect(m.gateways.map((g) => g.id)).toEqual(GATEWAYS.map((g) => g.id)); // (everything() forces the Savanna on, so the Savanna's road is drawn too)
     for (const g of m.gateways) {
       const [a, b] = [at(g.from), at(g.to)];
       const [p0, , , p3] = g.road;
@@ -262,7 +262,7 @@ describe('world map: the world as data', () => {
         }
       }
     }
-    expect((html.match(/class="wm-road"/g) || []).length).toBe(13); // (the eleven, and the Savanna's and the Hollow's roads: everything() has ?savanna=1 and ?hollow=1 on)
+    expect((html.match(/class="wm-road"/g) || []).length).toBe(13); // (the eleven, and the Savanna's and the Hollow's roads: everything() forces both on)
     expect((html.match(/class="wm-gate"/g) || []).length).toBe(13);
     // the Park, Fairground, Farm and Seaside are entered from their south side, as their walks are
     for (const id of ['park-fair', 'park-farm', 'docks-seaside', 'seaside-lighthouse']) {
@@ -599,7 +599,7 @@ describe('world map: places whose card, price and unlock are unchanged', () => {
     expect(regionOf(worldMapModel(walked(2), CATALOG), 'hollow')).toMatchObject({ locked: false, price: 0 });
     setHollow(null);
   });
-  it('Sunset Savanna: nothing on the map without ?savanna=1; with it a street place of the Other worlds region, free after 2 River walks, with a road from the River', () => {
+  it('Sunset Savanna: nothing on the map with ?savanna=0 (forced off); otherwise a street place of the Other worlds region, free after 2 River walks, with a road from the River', () => {
     const offState = everything();
     setSavanna(false); // (after everything(), which switches the Savanna on)
     const off = worldMapModel(offState, CATALOG);
