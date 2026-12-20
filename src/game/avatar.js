@@ -33,6 +33,7 @@ import { markRest } from '../cat/restlook.js';
 import { isWalkableAt } from '../player.js';
 import { stickTakesOff } from '../climbing.js';
 import { deviceStill } from '../reducedmotion.js';
+import { isIndoor } from '../indoor.js';
 /** @typedef {import('../types/gameplay.js').PlaySession} PlaySession */
 /** @typedef {import('../types/gameplay.js').SessionArg} SessionArg */
 /** @typedef {import('../types/gameplay.js').Player} Player */
@@ -541,7 +542,7 @@ export function createAvatarUpdater({
       sm.swimStep(swim, floating, player.floatY, dt, reducedMotion);
       cat.userData.swimDo ??= (/** @type {THREE.Object3D} */ c, /** @type {number} */ tt) => sm.swimDo(c, swim, tt);
     }
-    markRest(cat, s, pose); cat.userData.napIn = pose === 'requestPet' && !(s.boxTime > 1) ? napAt - s.idleTime : -1; const drawn = waterPose(pose, floating ? FLOAT_STATE : ws, { hagrid: cat.userData.breed === 'hagrid', reducedMotion }); cat.userData.walkOf = (s.ofWalk ??= () => s); // her own cat glances about (cat/headlife.js); at water or food the sniff wears its own look (cat/restlook.js); napIn: s to an idle sit's nap (cat/sleepnod.js)
+    markRest(cat, s, pose); cat.userData.napIn = pose === 'requestPet' && !(s.boxTime > 1) ? napAt - s.idleTime : -1; const drawn = waterPose(pose, floating ? FLOAT_STATE : ws, { hagrid: cat.userData.breed === 'hagrid', reducedMotion }); cat.userData.walkOf = (s.ofWalk ??= () => s); cat.userData.sunny = (/** @type {WS} */ (/** @type {unknown} */ (s)).weather?.condition === 'clear' && !(/** @type {WS} */ (/** @type {unknown} */ (s)).duskActive) && !isIndoor(s.areaId)); // her own cat glances about (cat/headlife.js); at water or food the sniff wears its own look (cat/restlook.js); napIn: s to an idle sit's nap (cat/sleepnod.js)
     // Hagrid draws a fight's states as his hen ones (cat/henfight.js); the wire
     // pose above is untouched, so every other build sees the usual fight states.
     animateCat(cat, s.fight && cat.userData.breed === 'hagrid' ? henFightState(drawn) : drawn, t, speed, reducedMotion, amount, jumpProgress(cat, s, drawn, dt, player));

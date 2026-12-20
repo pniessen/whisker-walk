@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Cat motion: the sunny roll</title>
+<!-- Real strips, not mock-ups: a cat posed by the real animateCat() with installCatLife() on a sunny day.
+     Top row "today" (the sunny flag off), bottom row "new" (the game, the sunny flag on).
+     URL params: mode=span (six frames across one roll) | fps30 (six frames in a row at 30 a second)
+                 breed=tabby|persian  rm=1 (reduced motion)  view=side|threequarter.
+     Photographed by cat-sunny-roll-shot.mjs. -->
+<style>
+  html, body { margin: 0; background: #d9dce0; overflow: hidden; }
+  canvas { position: fixed; left: 0; top: 0; }
+</style>
+</head>
+<body>
+<script type="module">
+  import * as THREE from 'three';
+  import { buildCat } from '/src/cat/model.js';
+  import { animateCat } from '/src/cat/animator.js';
+  import { installCatLife } from '/src/cat/catlife.js';
+  import { slotEvent } from '/src/cat/idlelife.js';
+  import { SUNNY_ROLL } from '/src/cat/sunnyroll.js';
+  import { SALTS } from '/src/cat/salts.js';
+  installCatLife();
+
+  const params = new URLSearchParams(location.search);
+  const mode = params.get('mode') || 'span', breed = params.get('breed') || 'tabby';
+  const rm = params.has('rm'), view = params.get('view') || 'side';
+  const SEED = 12345, DT = 1 / 60;
+  const open = (t) => slotEvent(SEED, SALTS.rest, SUNNY_ROLL.rest.every, SUNNY_ROLL.rest.p, [SUNNY_ROLL.rest.win, SUNNY_ROLL.rest.win], t) >= 0;
+  let T0 = 1; while (!(open(T0 + 0.5) && !open(T0))) T0 += 0.5;
+
+  function make(sunny) {
+    const cat = buildCat(breed);
+    const s = { started: true, weather: { condition: sunny ? 'clear' : 'rain' }, duskActive: false, areaId: 'neighborhood', speed: 0 };
+    cat.userData.walkOf = () => s;
+    cat.userData.sunny = sunny;
+    Object.assign(cat.userData, { idleSeed: SEED, idleRate: 1, idleStart: 0 });
+    const step = (t) => {
+      animateCat(cat, 'follow', t, 0, rm);
+    };
+    return { cat, step };
+  }
+  /** run both cats, calling each(frames since the roll began, today, new) from then on; frame -1 is the one before */
+  function run(each) {
+    const today = make(false), newer = make(true);
+    let f = -1;
+    for (let frame = 0; frame < 200; frame++) {
+      const t = T0 - 2 + frame * DT;
+      today.step(t); newer.step(t);
+      const roll = newer.cat.userData.sunnyRoll;
+      if (roll?.on) { if (f < 0) f = frame; each(frame - f, today.cat, newer.cat); if (frame - f > 180) break; }
+      else if (f >= 0) each(-1, today.cat, newer.cat); // finished
+    }
+  }
+
+  const cv = document.querySelector('canvas') || (() => { const c = document.createElement('canvas'); document.body.appendChild(c); return c; })();
+  const W = 1280, H = 800, DX = W / 2;
+  cv.width = W; cv.height = H;
+  const ctx = cv.getContext('2d');
+  const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: false });
+  renderer.setPixelRatio(1); renderer.setSize(DX, H);
+  const scene = new THREE.Scene(); scene.background = new THREE.Color(0xd9dce0);
+  const light = new THREE.DirectionalLight(0xffffff, 1);
+  light.position.set(1, 1, 1); scene.add(light);
+
+  function snap(cat, x, y, label) {
+    cat.position.set(0, 0, view === 'threequarter' ? -0.4 : -0.5);
+    cat.rotation.order = 'YXZ';
+    cat.rotation.set(0, view === 'threequarter' ? 0.4 : 0, 0);
+    renderer.render(scene, new THREE.PerspectiveCamera(45, DX / H, 0.1, 1000));
+    const cv2 = renderer.domElement;
+    ctx.drawImage(cv2, x, y, DX, H);
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.5)'; ctx.font = '12px sans-serif'; ctx.fillText(label, x + 5, y + 15);
+  }
+
+  ctx.fillStyle = '#d9dce0'; ctx.fillRect(0, 0, W, H);
+  if (mode === 'span') {
+    run((frame, today, newer) => {
+      if (frame < 0) return;
+      snap(today, 0, 0, `today ${frame.toFixed(1)}s`);
+      snap(newer, DX, 0, `${frame.toFixed(1)}s`);
+      ctx.save(); ctx.globalAlpha = 0.3; ctx.fillStyle = '#000';
+      ctx.fillRect(0, H / 2 - 1, W, 2); ctx.restore();
+    });
+  } else { // fps30
+    const frames = [];
+    run((frame, today, newer) => {
+      if (frame < 0 || frame % 2 !== 0) return; // every other frame for 30 fps
+      frames.push([today, newer]);
+    });
+    for (let i = 0; i < 6 && i < frames.length; i++) {
+      snap(frames[i][0], i * DX / 3, 0, `today`);
+      snap(frames[i][1], i * DX / 3 + DX / 2, 0, `new`);
+    }
+  }
+</script>
+</body>
+</html>

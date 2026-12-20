@@ -106,6 +106,7 @@ export const STREET_ICON = {
   park: '⛲',
   reef: '🐠',
   roofs: '🕊️',
+  savanna: '🦁',
   seaside: '🏖️',
   skyreach: '☁️',
   snowville: '❄️',
