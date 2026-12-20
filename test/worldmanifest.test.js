@@ -70,6 +70,10 @@ const KNOWN_GAPS = {
     catalog: DEVSWITCH('fjord'), region: DEVSWITCH('fjord'), map: DEVSWITCH('fjord'), layout: DEVSWITCH('fjord'), land: DEVSWITCH('fjord'), icon: DEVSWITCH('fjord'),
     jobplaces: DEVSWITCH('fjord'), jobloader: DEVSWITCH('fjord'), picture: DEVSWITCH('fjord'), thumb: DEVSWITCH('fjord'),
   },
+  souk: { // (scripts/newworld.mjs writes this entry)
+    catalog: DEVSWITCH('souk'), region: DEVSWITCH('souk'), map: DEVSWITCH('souk'), layout: DEVSWITCH('souk'), land: DEVSWITCH('souk'), icon: DEVSWITCH('souk'),
+    jobplaces: DEVSWITCH('souk'), jobloader: DEVSWITCH('souk'), picture: DEVSWITCH('souk'), thumb: DEVSWITCH('souk'),
+  },
   bamboo: { // (scripts/newworld.mjs writes this entry)
     catalog: DEVSWITCH('bamboo'), region: DEVSWITCH('bamboo'), map: DEVSWITCH('bamboo'), layout: DEVSWITCH('bamboo'), land: DEVSWITCH('bamboo'), icon: DEVSWITCH('bamboo'),
     jobplaces: DEVSWITCH('bamboo'), jobloader: DEVSWITCH('bamboo'), picture: DEVSWITCH('bamboo'), thumb: DEVSWITCH('bamboo'),
@@ -86,9 +90,8 @@ const KNOWN_GAPS = {
     catalog: MAPSTEP('dunes'), region: MAPSTEP('dunes'), map: MAPSTEP('dunes'), layout: MAPSTEP('dunes'), land: MAPSTEP('dunes'), icon: MAPSTEP('dunes'),
     jobplaces: DEVSWITCH('dunes'), jobloader: DEVSWITCH('dunes'),
   },
-  granite: { // (scripts/newworld.mjs writes this entry)
-    catalog: DEVSWITCH('granite'), region: DEVSWITCH('granite'), map: DEVSWITCH('granite'), layout: DEVSWITCH('granite'), land: DEVSWITCH('granite'), icon: DEVSWITCH('granite'),
-    picture: DEVSWITCH('granite'), thumb: DEVSWITCH('granite'),
+  granite: { // (Granite Valley's map step; docs/new-world.md)
+    catalog: MAPSTEP('granite'), region: MAPSTEP('granite'), map: MAPSTEP('granite'), layout: MAPSTEP('granite'), land: MAPSTEP('granite'), icon: MAPSTEP('granite'),
   },
   greatwall: { // (scripts/newworld.mjs writes this entry)
     catalog: MAPSTEP('greatwall'), region: MAPSTEP('greatwall'), map: MAPSTEP('greatwall'), layout: MAPSTEP('greatwall'), land: MAPSTEP('greatwall'), icon: MAPSTEP('greatwall'),

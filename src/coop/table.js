@@ -24,13 +24,14 @@
   venice: true, // a dev-switch world (?venice=1, src/devworlds.js): couch play for the gondola ride (test/coopm5venice.test.js)
   bonebrook: false, // a dev-switch world (?bonebrook=1, src/devworlds.js): a solo place
   dunes: false, // a dev-switch world (?dunes=1, src/devworlds.js): a solo place
-  granite: false, // a dev-switch world (?granite=1, src/devworlds.js): a solo place
+  granite: false, // on the map (--promote), a solo place until it has its own couch tests
   greatwall: false, // on for everyone since 2026-12-19 (src/greatwallflag.js; ?greatwall=0 turns it off): a solo place
   terraces: false, // a dev-switch world (?terraces=1, src/devworlds.js): a solo place
   fjord: false, // a dev-switch world (?fjord=1, src/devworlds.js): a solo place
   polder: false, // a dev-switch world (?polder=1, src/devworlds.js): a solo place
   bamboo: false, // a dev-switch world (?bamboo=1, src/devworlds.js): a solo place
   wattle: false, // a dev-switch world (?wattle=1, src/devworlds.js): a solo place
+  souk: false, // a dev-switch world (?souk=1, src/devworlds.js): a solo place
 };
 
 export const coopReady = (/** @type {string} */ areaId) => COOP_READY[areaId] === true;
