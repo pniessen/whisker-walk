@@ -2,7 +2,7 @@
 // A baby llama, Quilla, has wandered onto the high terrace and a cloud keeps hiding the way. Her bleat drifts down; standing on the plank bridge lifts the first cloud, the climb lifts the next two, and at the ledge she is found.
 // She trots after the cat down to the llama pen, the family hums, and a postcard (flagged, postcard.js) says one true thing about terraces.
 // WALK-SCOPED: nothing is saved (no record, no step, no keepsake), so the story plays again on every walk; nothing is lost, nobody is chased and the child may ignore all of it and just walk.
-// Behind ?terraces=1 (terracesflag.js; hook.js storyRow). The beats are rules.js, the drawing scene.js, the words words.js. FLAGGED for a native-speaker check: the name Quilla.
+// Behind the terraces flag (terracesflag.js; hook.js storyRow). The beats are rules.js, the drawing scene.js, the words words.js. The name Quilla was checked by a native speaker (2026-12-19).
 import { leadMover } from '../../jobs/movers.js';
 import { phrase } from '../../clanphrases.js';
 import { storyAnswers } from '../../answers/index.js';

@@ -130,7 +130,7 @@ export const GATEWAY_ENDS = Object.freeze({
     end({ id: 'farm-park', gateway: 'park-farm', x: -8, z: 45, faces: 'south', to: 'park', twin: 'park-farm', look: 'farmgate' }),
     // The Farm's far edge (north), on the open ground east of the wheat: a signpost with its painted name board to the Treehouse village (suburban to rural to forest).
     end({ id: 'farm-treehouse', gateway: 'farm-treehouse', x: 30, z: -41, faces: 'north', to: 'treehouse', twin: 'treehouse-farm', look: 'signpost', sign: true }),
-    // Lantern Lake and Fen (the map step; only with ?lakefen=1): the Farm's east edge, open ground, a signpost with its name board.
+    // Lake and Fen at Dusk (the map step; on for everyone; ?lakefen=0 turns it off): the Farm's east edge, open ground, a signpost with its name board.
     ...(lakefenOn() ? [end({ id: 'farm-lakefen', gateway: 'farm-lakefen', x: 41, z: -14, faces: 'east', to: 'lakefen', twin: 'lakefen-farm', look: 'signpost', sign: true })] : []),
   ]),
   docks: Object.freeze([
@@ -194,7 +194,7 @@ export const GATEWAY_ENDS = Object.freeze({
     ...(dunesOn() ? [end({ id: 'river-dunes', gateway: 'river-dunes', x: -47, z: 18, faces: 'west', to: 'dunes', twin: 'dunes-river', look: 'signpost', sign: true })] : []),
     ...(bonebrookOn() ? [end({ id: 'river-bonebrook', gateway: 'river-bonebrook', x: 30, z: 48, faces: 'south', to: 'bonebrook', twin: 'bonebrook-river', look: 'signpost', sign: true })] : []),
   ] } : {}),
-  // Lantern Lake and Fen (the map step; only with ?lakefen=1): the lake's own way back, on its south edge by the camp trail (the Farm's end is in its list above).
+  // Lake and Fen at Dusk (the map step; on for everyone; ?lakefen=0 turns it off): the lake's own way back, on its south edge by the camp trail (the Farm's end is in its list above).
   ...(lakefenOn() ? { lakefen: [end({ id: 'lakefen-farm', gateway: 'farm-lakefen', x: 8, z: 34.5, faces: 'south', to: 'farm', twin: 'farm-lakefen', look: 'signpost' })] } : {}),
   ...(dunesOn() ? {
     // On the dunes' south edge (bounds z 42), facing south; she lands 3.6 m in, facing north, as the spawn (0, 35) does.
