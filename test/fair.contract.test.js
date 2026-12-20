@@ -12,7 +12,7 @@ import { SPOTS, WIND, BEAT, PALS, bedWeights, createFairPals, syncToBeat } from 
 import { BALE_SEATS, MGR_AT, GATE_AT, GATE_HALF, STALLS, FERRIS_AT, TEACUPS_AT, HELTER_AT, BOAT_AT, STATION_DECK, FAIR_BOUNDS, COASTER_TRACK } from '../src/world/fair.js';
 import { FERRIS, MGR, TEACUPS, BOAT } from '../src/world/fairrides.js';
 import { RIDE } from '../src/fairsimconst.js';
-import { TUNE, gondolaSwing } from '../src/fairlive.js';
+import { TUNE, gondolaSwing, poseRides } from '../src/fairlive.js';
 import { FAIR_CLOCK, setFairClock, setFairSeason, seasonOf } from '../src/world/fairkit.js';
 import { BALLOON_SWAY, BALLOON_CLOCK, balloonOffset } from '../src/world/fairballoonsway.js';
 import { createFairAlive, ALIVE } from '../src/fairalive.js';
@@ -657,6 +657,22 @@ describe('fair pass 10', () => {
       // all phases should be different (or very rarely the same by coincidence)
       const unique = new Set(phases.map((p) => p.toFixed(6)));
       expect(unique.size).toBeGreaterThan(1); // at least 2 different phases
+    });
+
+    it('swings the tub about its bar, never the gondola: the seat stays upright and where the ride puts her, and the tub she rides holds still', () => {
+      const G = () => { const g = new THREE.Group(); g.add(new THREE.Group()); return g; };
+      const spin = () => ({ rotation: new THREE.Euler() });
+      const rides = { merryGoRound: { turn: spin(), horses: [], musicBoxDrum: spin() }, wheel: { turn: spin(), gondolas: Array.from({ length: 8 }, G) },
+        teacups: { turn: spin(), cups: [] }, boat: { swing: spin() }, coaster: { cars: [] } };
+      const sim = { angles: { mgr: 0, mgrBob: [], mgrDrum: 0, wheel: 1.1, cups: 0, cupSpin: 0, boat: 0 }, mgr: { deckY: 0 }, cups: { list: [] }, coaster: { cars: [] } };
+      poseRides(/** @type {any} */ (rides), /** @type {any} */ (sim), { now: () => 100.3, still: 'wheel-gondola-2' });
+      const g = rides.wheel.gondolas;
+      for (const gg of g) expect(gg.rotation.z).toBe(-1.1);   // the gondola (its seat) turns back by exactly the wheel's angle
+      expect(g[0].children[0].rotation.z).toBe(gondolaSwing(100.3, 0, 1.1, false, 8));
+      expect(g[0].children[0].rotation.z).not.toBe(0);
+      expect(g[2].children[0].rotation.z).toBe(0);   // the one she rides
+      poseRides(/** @type {any} */ (rides), /** @type {any} */ (sim), { now: () => 100.3, reducedMotion: true });
+      for (const gg of g) expect(gg.children[0].rotation.z).toBe(0);
     });
 
     it('swings more when the wheel is stationary and less when rotating', () => {

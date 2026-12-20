@@ -62,7 +62,9 @@ export function gondolaSwing(T, i, wheelAngle, reducedMotion, numGondolas) {
   return baseSwing * speedFactor;
 }
 
-export function poseRides(rides, sim, { now = wallClock, reducedMotion = false } = {}) {
+// poseRides(rides, sim, opts): the models, where the simulation says they are. Only ever sets the position or rotation of the
+// Groups step 1 built to move, and the gondolas' tubs (opts.still: the seat id she rides, whose tub holds still under her).
+export function poseRides(rides, sim, { now = wallClock, reducedMotion = false, still = /** @type {string | null} */ (null) } = {}) {
   const A = sim.angles;
   const m = rides.merryGoRound;
   m.turn.rotation.y = A.mgr;
@@ -71,10 +73,12 @@ export function poseRides(rides, sim, { now = wallClock, reducedMotion = false }
   // the wheel turns about its hub; each gondola turns back by as much, and so hangs upright
   const w = rides.wheel;
   w.turn.rotation.z = A.wheel;
+  // the swing is the tub's, about the bar it hangs from: the gondola (and its seat, where the cat sits) stays exactly upright
   const T = now();
   for (let i = 0; i < w.gondolas.length; i++) {
-    const swing = gondolaSwing(T, i, A.wheel, reducedMotion, w.gondolas.length);
-    w.gondolas[i].rotation.z = -A.wheel + swing;
+    w.gondolas[i].rotation.z = -A.wheel;
+    const tub = w.gondolas[i].children[0];
+    if (tub) tub.rotation.z = still === `wheel-gondola-${i}` ? 0 : gondolaSwing(T, i, A.wheel, reducedMotion, w.gondolas.length);
   }
   // the teacups' floor turns one way, each cup on it the other
   const c = rides.teacups;
@@ -294,7 +298,7 @@ export function createFairLive(scene, area, { camera = null, reducedMotion = fal
     update(dt, t, { cat, player, session }) {
       const T = now();
       sim.setTime(T);
-      poseRides(rides, sim, { now, reducedMotion });
+      poseRides(rides, sim, { now, reducedMotion, still: riding?.id ?? null });
       // the bulbs' chase and the bunting's flutter run on the same clock (none with reduced motion)
       setFairClock(T, reducedMotion);
       setFairCat(cat.position.x, cat.position.z, T, TUNE.NOTE, reducedMotion);
