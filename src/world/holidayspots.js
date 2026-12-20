@@ -315,7 +315,7 @@ export const WINTER_STRINGS = Object.freeze({
   greatwall: Object.freeze([
     { points: [[-50.4, 4, 11.4], [-45.6, 4, 11.4]], sag: 0.2 },
   ]),
-  // a dev-switch world (src/world/terraces.js): a string of lights across the arrival lane (move it when the place is drawn)
+  // Andean Terraces (src/terracesflag.js, src/world/terraces.js): a string of lights across the arrival lane (move it when the place is drawn)
   terraces: Object.freeze([
     { points: [[-2.2, 2.6, 22], [2.2, 2.6, 22]], sag: 0.2 },
   ]),
@@ -449,7 +449,7 @@ export const TREE_LIGHTS_NONE = Object.freeze({
   granite: 'a wild valley (on for everyone; ?granite=0 turns it off; src/graniteflag.js): its pines and six giants crown far above a walking child, and its wall and falls are no place for bulbs (the one string by the arrival, WINTER_STRINGS, is all it has)',
   greatwall: 'a misty wall walk (on for everyone since 2026-12-19; src/greatwallflag.js; ?greatwall=0 turns it off): its pines are tall hill trees above a walking child\'s eye and the rest is stone and sky; the Gate\'s arch is strung instead (WINTER_STRINGS)',
   bonebrook: 'a dev-switch world (?bonebrook=1): its tree ferns are low fronds at a walking child\'s height, not crowns, and the dig tent\'s open front is strung instead (WINTER_STRINGS)',
-  terraces: 'stone terraces (a dev-switch world, ?terraces=1): it has no trees yet, only ichu tufts and a thatched store; the string of lights is across the arrival lane',
+  terraces: 'stone terraces (Andean Terraces, src/terracesflag.js): they have no trees yet, only ichu tufts and a thatched store; the string of lights is across the arrival lane',
   polder: 'a flat spring polder (a dev-switch world, ?polder=1): its poplars are 12 m rows and its pollard willows crown at 4 m, above a walking child\'s eye, and the rest is fields and water; the lifting bridge\'s beam is strung instead (WINTER_STRINGS)',
   castlehill: 'a meadow round a hilltop castle (a dev-switch world, ?castlehill=1): its old trees stand at the meadow\'s edge, 5 to 7 m tall, far from the walk, and the apple tree is in the courtyard; the gate\'s arch is strung instead (WINTER_STRINGS)',
   wattle: 'a red-earth bush place (a dev-switch world, ?wattle=1): its blue gums crown at 8 m and over and its ghost gums at 3 m, above a walking child\'s eye, and the rest is open plain; the homestead veranda is strung instead (WINTER_STRINGS)',
