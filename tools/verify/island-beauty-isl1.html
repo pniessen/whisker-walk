@@ -71,13 +71,17 @@
     },
   };
 
+  // Only the page's own shots are run: the name comes from the URL hash, which is user input
+  const shotOf = (name) => (Object.prototype.hasOwnProperty.call(controls, name) ? controls[name] : undefined);
+
   // Get the shot name from the URL hash or use default
   const params = new URLSearchParams(window.location.hash.slice(1));
   const shotName = params.get('shot') || 'stones-walk';
 
   window.__shot = (name) => {
-    if (controls[name]) {
-      controls[name]();
+    const shot = shotOf(name);
+    if (shot) {
+      shot();
       shadowFit.update(scene.children);
       renderer.render(scene, camera);
     }
@@ -87,11 +91,7 @@
 
   // Initial render with the requested shot
   setTimeout(() => {
-    if (controls[shotName]) {
-      controls[shotName]();
-    } else {
-      controls['stones-walk']();
-    }
+    (shotOf(shotName) || controls['stones-walk'])();
     shadowFit.update(scene.children);
     renderer.render(scene, camera);
     document.getElementById('hud').textContent = 'ready';
