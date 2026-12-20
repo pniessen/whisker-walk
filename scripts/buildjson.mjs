@@ -137,6 +137,9 @@ export const STAGED_AREAS = Object.freeze([
     ['fairlive', 'live', ['src/fairlive.js']], // the rides' clock, the crowd and the beauty pass's small life: out of the landing (fairstages.js)
     ['fairshow', 'show', ['src/fairshow.js']], // the games, the visitors and the stall show
   ] },
+  { id: 'castlehill', label: 'castlehill stages', stageCeiling: 65, totalCeiling: 150, stages: [
+    ['castlehillb', 'b', ['src/world/castlehillstageb.js']], // the drawn pieces: out of the landing
+  ] },
   { id: 'crystal', label: 'crystal stages ', stageCeiling: 65, totalCeiling: 123, stages: [ // 122 until the deeper errand cues (Twinkles and Pillars for tuning errands); 120 before leap/rideleap
     ['crystalwingc', 'wingc', ['src/world/crystalstagewingc.js']],
     ['crystalplay', 'play', ['src/world/crystalstageplay.js']],
@@ -174,6 +177,9 @@ export const STAGED_AREAS = Object.freeze([
   { id: 'lakefen', label: 'lakefen stages', stageCeiling: 65, totalCeiling: 150, stages: [
     ['lakefenb', 'b', ['src/world/lakefenstageb.js']], // the camp, the canoe and the fen's things (the landing holds the ground, the water, the paths, the jetty and the trees)
   ] },
+  { id: 'arches', label: 'arches stages ', stageCeiling: 65, totalCeiling: 150, stages: [
+    ['archesb', 'b', ['src/world/archesstageb.js']], // the drawn pieces: out of the landing
+  ] },
   { id: 'aurora', label: 'aurora stages ', stageCeiling: 65, totalCeiling: 150, stages: [
     ['aurorab', 'b', ['src/world/aurorastageb.js']], // the drawn pieces: out of the landing
     ['aurorac', 'c', ['src/world/aurorastagec.js']], // the slide ride and her belly pose (slice 2)
@@ -198,6 +204,9 @@ export const STAGED_AREAS = Object.freeze([
   { id: 'terraces', label: 'terraces stages', stageCeiling: 65, totalCeiling: 150, stages: [
     ['terracesb', 'b', ['src/world/terracesstageb.js']], // the drawn pieces: out of the landing
     ['terracesl', 'life', ['src/world/terracesstagelife.js']], // the life (slice 2): the llama family, the vizcacha, the condors, the sun-stone's shadow
+  ] },
+  { id: 'alpine', label: 'alpine stages ', stageCeiling: 65, totalCeiling: 150, stages: [
+    ['alpineb', 'b', ['src/world/alpinestageb.js']], // the drawn pieces: out of the landing
   ] },
   { id: 'polder', label: 'polder stages ', stageCeiling: 65, totalCeiling: 150, stages: [
     ['polderb', 'b', ['src/world/polderstageb.js']], // the drawn pieces: out of the landing
