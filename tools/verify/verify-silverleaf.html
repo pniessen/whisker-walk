@@ -1,0 +1,105 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Greece (Silverleaf): pictures from the cat's eye</title>
+<style>html,body{margin:0;overflow:hidden;background:#000}</style>
+<!-- Greece slice 1 (the layout). The built place drawn with the game's renderer settings, a clear-day sun and fill, sky, fog, cat and follow camera (src/player.js, headless).
+     Driven by tools/verify/silverleaf-shots.mjs: window.__shot(name). Not the whole walk: no post effects, HUD or sound.
+     A spot is [x, z, yaw degrees] or { eye, look } for a free camera (the whole stack). -->
+<script type="module">
+  import * as THREE from 'three';
+  import { setUpRenderer } from '/src/boot/rendersetup.js';
+  import { createSun, createFill } from '/src/render/rig.js';
+  import { createPlayer } from '/src/player.js';
+  import { buildCat } from '/src/cat/model.js';
+  import { loadSilverleafStages } from '/src/world/silverleafstages.js';
+  import { build } from '/src/world/silverleaf.js';
+
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  document.body.append(renderer.domElement);
+  const env = setUpRenderer(renderer, true);
+  renderer.setPixelRatio(1);
+  await loadSilverleafStages();
+  const scene = new THREE.Scene();
+  const area = build(scene);
+  const fog = scene.fog;
+  scene.environment = env;
+  scene.environmentIntensity = 0.5;
+  const sun = createSun();
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(4096, 4096);
+  Object.assign(sun.shadow.camera, { left: -70, right: 70, top: 70, bottom: -70, near: 1, far: 260 });
+  const fill = createFill(area.groundBounce);
+  scene.add(sun, fill);
+  const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.1, 400);
+  const player = createPlayer(camera, null, { headless: true });
+  const cat = buildCat('tabby');
+  scene.add(cat);
+  const N = 0, E = -90, S = 180, W = 90; // view yaw in degrees (0 looks north, -z)
+  const SPOTS = {
+    spawn: [0, 36, N],
+    'quay-east': [10, 36.5, E + 10],
+    'quay-west': [-8, 35.5, W - 10],
+    boat: [-5, 34.5, S],
+    cove: [-33, 33, W + 20],
+    hamlet: [26, 35, E + 40],
+    'spine-grove': [0, 22, N],
+    grove: [-3, 11, N + 25],
+    'press-house': [5, 18, E - 10],
+    'west-fork': [-18, 9, W],
+    'east-fork': [6, 9, E],
+    'gate-lane': [-34, 6, N],
+    gate: [-34, 1.5, N],
+    'maze-court': [-34, -14, N],
+    'maze-bowl': [-34, -5, N],
+    'overlook-view': [-34, -26, S],
+    'overlook-edge': [-30, -23.5, S - 30],
+    'yard-climb': [-34, -19.5, N],
+    yard: [-32, -29, W + 20],
+    'yard-drums': [-34, -26, N + 30],
+    'amph-stage': [24, -5, N + 15],
+    'amph-up': [28, -9, N],
+    'amph-top': [28, -19, S],
+    'amph-path': [14, -3, E],
+    steps: [0, -3, N],
+    'steps-top': [0, -17, N],
+    'court-gap': [0, -21, N],
+    'temple-porch': [0, -25, N],
+    'court-bench': [6, -22, S - 20],
+    'from-above': { eye: [-10, 70, 90], look: [0, 0, -2] },
+    'from-sea': { eye: [-20, 4, 60], look: [0, 6, 0] },
+    'plan-view': { eye: [0, 140, 8], look: [0, 0, 0] },
+    'maze-above': { eye: [-34, 40, -3], look: [-34, 3, -13] },
+    'amph-above': { eye: [28, 28, 14], look: [28, 4, -8] },
+  };
+  window.__spots = Object.keys(SPOTS);
+  window.__shot = (name) => {
+    const s = SPOTS[name];
+    scene.fog = Array.isArray(s) ? fog : null; // (the overview shots are clear of the haze)
+    camera.aspect = innerWidth / innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(innerWidth, innerHeight);
+    if (Array.isArray(s)) {
+      const [x, z, deg] = s;
+      const y = area.ground.y(x, z);
+      player.setAvatar(cat, 3.5);
+      player.setGround(area.ground);
+      cat.position.set(x, y, z);
+      cat.rotation.y = (deg * Math.PI) / 180 + Math.PI;
+      cat.visible = true;
+      player.setViewYaw((deg * Math.PI) / 180);
+      player.enable();
+      for (let i = 0; i < 120; i++) {
+        player.update(1 / 30, area.colliders, area.bounds, area.waters);
+        cat.position.set(x, y, z);
+      }
+    } else {
+      cat.visible = false; // (the free camera shows the place; the cat would be a speck)
+      camera.position.set(...s.eye);
+      camera.lookAt(...s.look);
+    }
+    renderer.render(scene, camera);
+    return name;
+  };
+  window.__stats = () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles });
+  window.__ready = true;
+</script>
