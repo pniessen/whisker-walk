@@ -99,7 +99,23 @@ export const STREET_PLACES = freezeAll([
 
 
 // Land colours for the street places, as territories.js's LAND is for hers.
-export const STREET_LAND = Object.freeze({ park: '#b9dc8f', fair: '#e9b7c9', farm: '#e3cf7e', treehouse: '#a6cf86', savanna: '#e0b562', docks: '#b7b9bf', seaside: '#ecdca8', lighthouse: '#cfdad2', greenhouse: '#bfe3b5', ...(DUNES ? { dunes: '#ecd9a4' } : {}), ...(GRANITE ? { granite: '#b9c4b0' } : {}), lakefen: '#9fc9c4', terraces: '#c9c29a', ...(BONEBROOK ? { bonebrook: '#d8c9a0' } : {}), ...(GREATWALL ? { greatwall: '#d3c3a0' } : {}) });
+export const STREET_LAND = Object.freeze({
+  ...(BONEBROOK ? { bonebrook: '#d8c9a0' } : {}),
+  docks: '#b7b9bf',
+  ...(DUNES ? { dunes: '#ecd9a4' } : {}),
+  fair: '#e9b7c9',
+  farm: '#e3cf7e',
+  ...(GRANITE ? { granite: '#b9c4b0' } : {}),
+  ...(GREATWALL ? { greatwall: '#d3c3a0' } : {}),
+  greenhouse: '#bfe3b5',
+  lakefen: '#9fc9c4',
+  lighthouse: '#cfdad2',
+  park: '#b9dc8f',
+  savanna: '#e0b562',
+  seaside: '#ecdca8',
+  terraces: '#c9c29a',
+  treehouse: '#a6cf86',
+});
 
 // Places she reaches by a teleport gate and may then go back to by the map: drawn ONLY once she has walked the place
 // (state.walks[id] >= 1), so the map never gives away a gate before she finds it. Snowville (the cold north) and the Jungle
@@ -113,7 +129,14 @@ export const GATE_PLACES = freezeAll([
   { id: 'snowville', areaId: 'snowville', ...at('snowville') },
   { id: 'venice', areaId: 'venice', ...at('venice') },
 ]);
-export const GATE_LAND = Object.freeze({ reef: '#7fc3cc', crystal: '#d9c4ec', moon: '#cfd3e6', jungle: '#72b86c', snowville: '#e4eef6', venice: '#a8c8d9' });
+export const GATE_LAND = Object.freeze({
+  crystal: '#d9c4ec',
+  jungle: '#72b86c',
+  moon: '#cfd3e6',
+  reef: '#7fc3cc',
+  snowville: '#e4eef6',
+  venice: '#a8c8d9',
+});
 // The places not on the mainland: the Reef's patch of deep water, and the Moon's rock in the sky.
 export const AFAR_IDS = Object.freeze(['reef', 'moon']);
 

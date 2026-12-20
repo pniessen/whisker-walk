@@ -1,0 +1,3 @@
+{
+  "row": {"budget":"area","flag":null,"gate":null,"id":"gorge","jobs":"src/jobs/places/gorge.js","map":{"node":"gorge","table":"TERRITORIES"},"modules":["src/world/gorge.js"],"nameKey":"CATALOG.areas.gorge.name","region":"wild","storyPlace":true,"storyRecord":"longdry","walksKey":"gorge"}
+}

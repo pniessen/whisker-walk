@@ -177,7 +177,7 @@ describe('Granite Valley: the seams', () => {
   });
   it('has no catalog row or map place; its walk count and story record are reserved (src/reservedplaces.js); and the save is untouched', async () => {
     const { readFileSync } = await import('node:fs');
-    const row = JSON.parse(readFileSync(new URL('../features/worlds.json', import.meta.url), 'utf8')).worlds.find((/** @type {{ id: string }} */ r) => r.id === 'granite');
+    const row = JSON.parse(readFileSync(new URL('../features/worlds/granite.json', import.meta.url), 'utf8')).row;
     expect(row).toMatchObject({ budget: 'staged', gate: null, flag: null, storyPlace: true, storyRecord: 'granite', walksKey: 'granite', map: null, jobs: 'src/jobs/places/granite.js' });
   });
   it('uses only its own names: no real park, mark or show name in the place\'s files', () => {
@@ -545,7 +545,7 @@ describe('Granite Valley life: the whole frame, the clean-up and the rules of th
     const { ST } = await import('../src/world/granitestages.js');
     expect(typeof ST.life.create).toBe('function');
     const { readFileSync } = await import('node:fs');
-    const row = JSON.parse(readFileSync(new URL('../features/worlds.json', import.meta.url), 'utf8')).worlds.find((r) => r.id === 'granite');
+    const row = JSON.parse(readFileSync(new URL('../features/worlds/granite.json', import.meta.url), 'utf8')).row;
     expect(row).toMatchObject({ map: null, region: null, nameKey: null });
   });
 });

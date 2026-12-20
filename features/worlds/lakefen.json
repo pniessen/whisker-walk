@@ -1,0 +1,8 @@
+{
+  "row": {"budget":"staged","flag":"lakefen","gate":null,"id":"lakefen","jobs":null,"map":{"node":"lakefen","table":"STREET_PLACES"},"modules":["src/world/lakefen.js"],"nameKey":"CATALOG.areas.lakefen.name","region":"other","storyPlace":true,"storyRecord":"lakefen","walksKey":"lakefen"},
+  "edition": {"id":"place-lakefen","kind":"place","desc":"Lake and Fen at Dusk (a dusk lake, the fen's lanterns, Glim's story)","area":"lakefen","switches":["?lakefen"],"default":"on for everyone; ?lakefen=0 turns it off","status":{"web":"on","ios":"on","android":"on","board":"on","family":"on","swift":"missing"},"note":"swift: not built"},
+  "gaps": {"jobplaces":"devswitch","jobloader":"devswitch"},
+  "coop": false,
+  "life": true,
+  "staged": {"label":"lakefen stages","stageCeiling":65,"totalCeiling":150,"stages":[["lakefenb","b",["src/world/lakefenstageb.js"],"the camp, the canoe and the fen's things (the landing holds the ground, the water, the paths, the jetty and the trees)"]]}
+}

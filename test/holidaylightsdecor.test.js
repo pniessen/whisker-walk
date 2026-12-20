@@ -176,7 +176,7 @@ describe('Winter Lights strings in every area', () => {
     });
     // a world with no line above (scripts/newworld.mjs writes none) is checked against its plan's own <ID>_BOUNDS
     /** @type {{ id: string }[]} */
-    const rows = JSON.parse(readFileSync(new URL('../features/worlds.json', import.meta.url), 'utf8')).worlds;
+    const rows = (await import('../scripts/worldcards.mjs')).worldRows();
     for (const { id } of rows.filter((r) => !bounds[r.id] && existsSync(new URL(`../src/world/${r.id}plan.js`, import.meta.url)))) {
       bounds[id] = (await import(`../src/world/${id}plan.js`))[`${id.toUpperCase()}_BOUNDS`];
     }

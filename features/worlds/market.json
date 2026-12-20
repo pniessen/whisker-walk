@@ -1,0 +1,3 @@
+{
+  "row": {"budget":"staged","flag":null,"gate":null,"id":"market","jobs":"src/jobs/places/market.js","map":{"node":"market","table":"TOWN_PLACES"},"modules":["src/world/market.js","src/people/index.js"],"nameKey":"PLACE_WORDS.market","region":"urban","storyPlace":true,"storyRecord":"market","walksKey":"market"}
+}

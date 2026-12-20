@@ -1,0 +1,9 @@
+{
+  "row": {"budget":"staged","flag":null,"gate":null,"id":"bonebrook","jobs":null,"map":null,"modules":["src/world/bonebrook.js"],"nameKey":null,"region":null,"storyPlace":false,"storyRecord":null,"walksKey":"bonebrook"},
+  "edition": {"id":"world-bonebrook","kind":"feature","desc":"A warm valley of cliffs, bones and a stream.","switches":["?bonebrook"],"default":"off; ?bonebrook=1 starts a solo walk there (a dev switch, not in the menu)","status":{"web":"flag","ios":"flag","android":"flag","board":"flag","family":"flag","swift":"missing"},"note":"swift: not built"},
+  "gaps": {"catalog":"mapstep","region":"mapstep","map":"mapstep","layout":"mapstep","land":"mapstep","icon":"mapstep","jobplaces":"devswitch","jobloader":"devswitch"},
+  "coop": false,
+  "life": true,
+  "staged": {"label":"bonebrook stages","stageCeiling":65,"totalCeiling":150,"stages":[["bonebrookb","b",["src/world/bonebrookstageb.js"],"the drawn pieces: out of the landing"]]},
+  "budget": {"meshes":34,"casters":18,"triangles":35500,"note":"Bonebrook Valley (2026-12-18, slice 2: the life). Measured 30 meshes, 16 casters and 31,678 triangles built (the place: ground, paths, brook, cliffs and the stage's merged buckets), +12%: 34 / 18 / 35,500. The herd (four long-necks in two InstancedMeshes) and Digby are the walk's life, built per walk and not in this count; they cost 2,204 triangles (test/bonebrook.contract.test.js keeps them under 2,500). The meadows' tree ferns moved out of the herd's way, count unchanged."}
+}

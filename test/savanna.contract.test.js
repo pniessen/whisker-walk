@@ -208,7 +208,7 @@ describe('Sunset Savanna: the seams', () => {
 
   it('is a catalog row and a map place behind its flag (the map step); its walk count and its story record are reserved (src/reservedplaces.js), the story is walk-scoped', async () => {
     const { readFileSync } = await import('node:fs');
-    const row = JSON.parse(readFileSync(new URL('../features/worlds.json', import.meta.url), 'utf8')).worlds.find((/** @type {{ id: string }} */ r) => r.id === 'savanna');
+    const row = JSON.parse(readFileSync(new URL('../features/worlds/savanna.json', import.meta.url), 'utf8')).row;
     expect(row).toMatchObject({ budget: 'staged', gate: null, flag: 'savanna', storyPlace: true, storyRecord: 'savanna', walksKey: 'savanna', map: { node: 'savanna', table: 'STREET_PLACES' }, region: 'other', jobs: 'src/jobs/places/savanna.js' });
   });
 });

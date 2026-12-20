@@ -1,0 +1,3 @@
+{
+  "row": {"budget":"staged","flag":null,"gate":null,"id":"fair","jobs":"src/jobs/places/fair.js","map":{"node":"fair","table":"STREET_PLACES"},"modules":["src/world/fair.js","src/people/index.js"],"nameKey":"CATALOG.areas.fair.name","region":"suburban","storyPlace":true,"storyRecord":"fair","walksKey":"fair"}
+}
