@@ -27,7 +27,7 @@ afterEach(() => { vi.unstubAllGlobals(); });
 describe('Bonebrook Valley on the maps: switch off', () => {
   it('is in no table, road, sign, region or icon list', async () => {
     const { gw, wm, CATALOG, regions, icons } = await load('');
-    expect(gw.GATEWAY_ENDS.river).toBeUndefined();
+    expect(gw.GATEWAY_ENDS.river?.map((e) => e.id) ?? []).not.toContain('river-bonebrook'); // (the River's table also holds Sunset Savanna's end, always present; dunesmap.test.js does the same)
     expect(gw.GATEWAY_ENDS.bonebrook).toBeUndefined();
     expect(wm.LAYOUT.bonebrook).toBeUndefined();
     expect(wm.STREET_PLACES.map((p) => p.id)).not.toContain('bonebrook');
@@ -64,7 +64,7 @@ describe('Bonebrook Valley on the maps: ?bonebrook=1', () => {
     expect(gw.arrivalFor('river-bonebrook')?.areaId).toBe('bonebrook');
     expect(gw.arrivalFor('bonebrook-river')?.areaId).toBe('river');
     const both = await load('?bonebrook=1&dunes=1');
-    expect(both.gw.endsFor('river').map((e) => e.id)).toEqual(['river-dunes', 'river-bonebrook']);
+    expect(both.gw.endsFor('river').map((e) => e.id)).toEqual(['river-savanna', 'river-dunes', 'river-bonebrook']); // (Sunset Savanna's end is always in the River's list; liveEndsFor hides it while ?savanna=1 is off)
   });
 
   it('is a stop of the 3-D map joined to the River; the stick, the pad and a tap all go there and back', async () => {

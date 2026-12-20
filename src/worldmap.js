@@ -57,7 +57,7 @@ export const LAYOUT = Object.freeze({
   roofs: [600, 330], gorge: [870, 330], fair: [1130, 310], farm: [1430, 330],
   river: [260, 500], woods: [570, 520], town: [860, 540], park: [1130, 530], lighthouse: [1450, 550],
   crystal: [300, 760], house: [590, 740], docks: [860, 780], market: [1130, 770], seaside: [1430, 770],
-  reef: [1710, 740], moon: [1280, -135], venice: [100, 320], savanna: [110, 830], terraces: [100, 826],
+  reef: [1710, 740], moon: [1280, -135], venice: [100, 320], savanna: [1280, 650], terraces: [100, 826],
   ...(DUNES ? { dunes: [130, 650] } : {}), // Dune Oasis (?dunes=1 in the address at load: the map step; docs/new-world.md)
   // Bonebrook Valley (?bonebrook=1 only): moved off the south-west corner, which Andean Terraces and Dune Oasis hold; south-east of the River, clear of every place by 178 (test/bonebrookmap.test.js needs 168).
   ...(BONEBROOK ? { bonebrook: [440, 644] } : {}),
@@ -79,7 +79,7 @@ export const STREET_PLACES = freezeAll([
   { id: 'greenhouse', areaId: 'greenhouse', ...at('greenhouse') },
   // The Treehouse village: shown only while its switch is on (the row's `flag: 'treehouse'`).
   { id: 'treehouse', areaId: 'treehouse', ...at('treehouse') },
-  // Sunset Savanna: shown only while ?savanna=1 is on (the row's `flag: 'savanna'`), out on the south-west edge beyond the River. It moves when the bigger map lands.
+  // Sunset Savanna: shown only while ?savanna=1 is on (the row's `flag: 'savanna'`), in the open ground between the Roofs and the River (the south-west is full: Andean Terraces holds it, 168 clear of every place). It moves when the bigger map lands.
   { id: 'savanna', areaId: 'savanna', ...at('savanna') },
   // Dune Oasis (the map step): only with ?dunes=1 in the address (the row's `flag: 'dunes'`), at the River's west edge; it moves when the bigger map lands.
   ...(DUNES ? [{ id: 'dunes', areaId: 'dunes', ...at('dunes') }] : []),
@@ -146,7 +146,7 @@ export const GATEWAYS = Object.freeze([
   { id: 'town-house', from: 'neighborhood', to: 'house', road: [[800, 590], [770, 640], [740, 670], [712, 690]] },
   { id: 'farm-treehouse', from: 'farm', to: 'treehouse', road: [[1360, 290], [1300, 240], [1230, 150], [1200, 120]] },
   // River to Sunset Savanna (behind ?savanna=1: the model and the walkable map keep only the roads whose two places are shown).
-  { id: 'river-savanna', from: 'river', to: 'savanna', road: [[223, 576], [200, 625], [170, 700], [147, 754]] },
+  { id: 'river-savanna', from: 'river', to: 'savanna', road: [[343, 512], [640, 530], [960, 580], [1197, 638]] },
   ...(LAKEFEN ? [{ id: 'farm-lakefen', from: 'farm', to: 'lakefen', road: [[1514, 336], [1548, 339], [1582, 341], [1616, 344]] }] : []),
   ...(DUNES ? [{ id: 'river-dunes', from: 'river', to: 'dunes', road: [[205, 563], [198, 571], [192, 579], [185, 587]] }] : []),
   // River to Bonebrook Valley (behind ?bonebrook=1: the model and the walkable map keep only the roads whose two places are shown).
