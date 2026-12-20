@@ -46,7 +46,7 @@ const loaders = {
   // The den's Upstairs (?upstairs=1 only): the landing, behind the den's painted north door, and the Playroom behind the landing's first door. No catalog row, no map entry.
   upstairs: () => import('./upstairs.js').then((w) => own('upstairs', w)),
   playroom: () => import('./playroom.js').then((w) => own('playroom', w)),
-  // Skyreach (?skyreach=1 only, the save-free glide prototype): two cloud islands to walk. No catalog row, map entry or gate.
+  // Skyreach (its catalog row and map circle follow the switch, ?skyreach=0 turns it off: src/skyreachflag.js).
   skyreach: () => import('./skyreach.js').then((w) => own('skyreach', w)),
   docks: () => withPeople('docks', import('./docks.js')),
   woods: () => import('./woods.js').then((w) => own('woods', w)),

@@ -1,5 +1,9 @@
 # Play-testing a place with an AI player
 
+Checked 2026-12-18 against `scripts/playtest/` on `main`: the command lines and flags, the place list, the parts table, the report and output
+paths and the Limits all match the code (read, not run: nothing here calls `claude` or costs money). The pilot cost and time below are the
+12-10 pilot's own figures, not re-measured. Where the harness has moved on, the sentence says so. PR #1222 (open) is said to widen the places the harness knows; that is not described here until it lands.
+
 Can someone finish a place's job with only what the game shows them? `scripts/playtest/` has an AI player try, and a judge watch.
 
 ```
@@ -39,6 +43,7 @@ Add its job to `places.mjs`. Check the step kinds read well in `report.mjs`.
 ## Limits
 
 - One run is one sample. Run again before believing that a barrier is gone.
+- A session ends after 150 player actions (`MAX_ACTIONS`, `session.mjs`), and the player has no way to click on the picture itself: photo mode (a "click to snap" button on the picture) cannot be finished, so a barrier next to it is the harness's limit, not the game's (`2026-12-11-triage.md`).
 - The player sees still pictures, so it misses movement. Ambient place sounds made directly with Web Audio have no caption.
 - It reads better and more patiently than a young child: a pass is weak evidence, a barrier is strong enough to look at.
 
