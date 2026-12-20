@@ -202,6 +202,9 @@ export const STAGED_AREAS = Object.freeze([
   { id: 'canyon', label: 'canyon stages ', stageCeiling: 65, totalCeiling: 150, stages: [
     ['canyonb', 'b', ['src/world/canyonstageb.js']], // the drawn pieces: out of the landing
   ] },
+  { id: 'polder', label: 'polder stages ', stageCeiling: 65, totalCeiling: 150, stages: [
+    ['polderb', 'b', ['src/world/polderstageb.js']], // the drawn pieces: out of the landing
+  ] },
 ]);
 /** A staged place's stage entry modules, { [stage name]: [files] }, in the shape areaDownloads and lazyProblems take. */
 export const stageEntryModules = (area) => Object.fromEntries(area.stages.map(([name, , files]) => [name, Object.freeze([...files])]));

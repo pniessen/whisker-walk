@@ -497,6 +497,23 @@
     {
       "budget": "staged",
       "flag": null,
+      "gate": null,
+      "id": "polder",
+      "jobs": null,
+      "map": null,
+      "modules": [
+        "src/world/polder.js"
+      ],
+      "nameKey": null,
+      "region": null,
+      "storyPlace": false,
+      "storyRecord": null,
+      "walksKey": "polder"
+    },
+
+    {
+      "budget": "staged",
+      "flag": null,
       "gate": "tele",
       "id": "reef",
       "jobs": "src/jobs/places/reef.js",
