@@ -24,6 +24,7 @@ const {
 const { GORGE_CAVES, CORRIDOR_HEADROOM, CAMP_DEN, CAMP_DEN_HEADROOM, GORGE_DENS, DEN_HEADROOM, gorgeGround } = await import('../src/world/gorgeshape.js');
 const { castsFromBox, isTransparentMat } = await import('../src/render/rig.js');
 const { CAM_CEIL_CLEAR } = await import('../src/camzoom.js');
+const { bridgeGeometry } = await import('../src/world/gorgebridge.js');
 
 // One Gorge build shared by every row below.
 const scene = new THREE.Scene();
@@ -735,8 +736,6 @@ describe('Gorge clifftop colour patches (was gorgemeadow-contrast.test.js)', () 
 });
 
 describe('bridge beauty pass (worn planks and aged ropes)', () => {
-  const { bridgeGeometry } = await import('../src/world/gorgebridge.js');
-
   it('keeps the bridge geometry unchanged (same position and vertex count)', () => {
     const geo1 = bridgeGeometry();
     const geo2 = bridgeGeometry();
