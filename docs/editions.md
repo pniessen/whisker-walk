@@ -10,12 +10,12 @@ Status: on | off | flag (off by default, behind a switch; ios/android have no ad
 
 | Edition | missing | flag-only | differs |
 |---|---|---|---|
-| web | 0 | 47 | 0 |
-| ios | 0 | 43 | 0 |
-| android | 0 | 43 | 0 |
-| board | 0 | 43 | 0 |
-| family | 0 | 47 | 0 |
-| swift | 78 | 0 | 4 |
+| web | 0 | 48 | 0 |
+| ios | 0 | 44 | 0 |
+| android | 0 | 44 | 0 |
+| board | 0 | 44 | 0 |
+| family | 0 | 48 | 0 |
+| swift | 79 | 0 | 4 |
 
 ## All entries
 
