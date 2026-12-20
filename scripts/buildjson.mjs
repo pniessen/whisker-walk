@@ -137,6 +137,9 @@ export const STAGED_AREAS = Object.freeze([
     ['fairlive', 'live', ['src/fairlive.js']], // the rides' clock, the crowd and the beauty pass's small life: out of the landing (fairstages.js)
     ['fairshow', 'show', ['src/fairshow.js']], // the games, the visitors and the stall show
   ] },
+  { id: 'canyon', label: 'canyon stages ', stageCeiling: 65, totalCeiling: 150, stages: [
+    ['canyonb', 'b', ['src/world/canyonstageb.js']], // the drawn pieces: out of the landing
+  ] },
   { id: 'castlehill', label: 'castlehill stages', stageCeiling: 65, totalCeiling: 150, stages: [
     ['castlehillb', 'b', ['src/world/castlehillstageb.js']], // the drawn pieces: out of the landing
   ] },

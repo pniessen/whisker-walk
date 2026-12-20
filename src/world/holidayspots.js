@@ -184,6 +184,10 @@ export const WINTER_STRINGS = Object.freeze({
     { points: [[-0.2, 4.6, -29.5], [5, 4.6, -29.5], [10.2, 4.6, -29.5]], sag: 0.15 },
     { points: [[29.2, 2.6, -33], [33.3, 4.2, -33.2], [37.3, 6.6, -33.5], [41, 4.2, -33.2], [44.8, 2.5, -33]], sag: 0.3 },
   ]),
+  // Rock Canyon (src/world/canyon.js, ?canyon=1): a string of lights across the entrance, wall to wall, over the arrival lane
+  canyon: Object.freeze([
+    { points: [[-50, 3.2, -5.6], [-50, 3.4, 0], [-50, 3.2, 5.6]], sag: 0.3 },
+  ]),
   // Castle Hill (src/world/castlehill.js, ?castlehill=1): a string of lights across the gate's arch, pier to pier, on the passage's front face
   castlehill: Object.freeze([
     { points: [[-2, 8.4, 3.2], [2, 8.4, 3.2]], sag: 0.3 },
