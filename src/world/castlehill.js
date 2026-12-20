@@ -1,6 +1,6 @@
 // =============================================================================
 // CASTLE HILL (slice 1: the place). A hilltop castle the plants have taken back, read as a garden: a meadow, a winding path up a round hill, the dry ditch, the drawbridge down for
-// good, a courtyard with a lidded well and an apple tree, the curtain wall's walk with its stairs, three lookout nooks and the Bell Tower. Walkable and nothing alive: no life, no
+// good, a courtyard with a lidded well and an apple tree, the curtain wall's walk with its stairs, three lookout nooks and the Bell Tower. Walkable; slice 2 adds ambient life only (castlehilllife.js, lazy): no
 // story, no jobs. Behind ?castlehill=1 only: no catalog row, no map place, no gate, no walk count beyond the reserved id, no save change.
 // Draws no random number and reads no clock; builds in withLocalUuids. The plan's numbers are castlehillplan.js (the ground is made from the same pieces the stage draws); the drawn
 // pieces come from the lazy stage (castlehillstages.js).
@@ -37,6 +37,7 @@ export function build(/** @type {import('three').Scene} */ scene) {
       tippables: [],
       boxes: [],
       critterSpawns: [],
+      life: (/** @type {{ audio?: { meow?: (v?: number, p?: number, voice?: object, kind?: string) => void } | null, reducedMotion?: boolean, tier?: { bare?: boolean, rung?: number } | null } | undefined} */ ctx) => ST.b?.life?.({ scene, audio: ctx?.audio ?? null, reducedMotion: !!ctx?.reducedMotion, tier: ctx?.tier }) ?? { update() {}, dispose() {} },
       moments: [],
       puddles: [],
       groundBounce: P.LOOK.grass,

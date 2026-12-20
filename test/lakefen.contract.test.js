@@ -168,7 +168,7 @@ describe('Lake and Fen at Dusk: the seams', () => {
     } finally { delete (/** @type {any} */ (globalThis)).location; }
   });
   it('has no save key of its own; its story (slice 3) is the reserved record, walk-scoped (the manifest row says so)', () => {
-    const row = JSON.parse(readFileSync(new URL('../features/worlds.json', import.meta.url), 'utf8')).worlds.find((/** @type {{ id: string }} */ r) => r.id === 'lakefen');
+    const row = JSON.parse(readFileSync(new URL('../features/worlds/lakefen.json', import.meta.url), 'utf8')).row;
     expect(row).toMatchObject({ budget: 'staged', gate: null, flag: 'lakefen', storyPlace: true, storyRecord: 'lakefen', walksKey: 'lakefen', map: { node: 'lakefen', table: 'STREET_PLACES' } });
   });
 });

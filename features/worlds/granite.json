@@ -1,0 +1,9 @@
+{
+  "row": {"budget":"staged","flag":null,"gate":null,"id":"granite","jobs":"src/jobs/places/granite.js","map":null,"modules":["src/world/granite.js"],"nameKey":null,"region":null,"storyPlace":true,"storyRecord":"granite","walksKey":"granite"},
+  "edition": {"id":"world-granite","kind":"feature","desc":"Granite Valley (slices 1 to 3: the place, its life and its story One Quiet Nap, with three jobs: a big wall with falls, a meadow and river, an overlook, a camp, a grove and ledge ramps; Bramwell the bear, three pikas, deer, jays, a marmot, the log-raft float, the locker's latch and four gadgets, the falls' mist and dusk glow; the four-stage story and Snack Safe, Fish Supper and Hay Day)","switches":["?granite"],"default":"on for everyone; ?granite=0 turns it off; ?granite=1 still starts a solo walk there","status":{"web":"on","ios":"on","android":"on","board":"on","family":"on","swift":"missing"},"note":"swift: not built"},
+  "gaps": {"catalog":"mapstep","region":"mapstep","map":"mapstep","layout":"mapstep","land":"mapstep","icon":"mapstep"},
+  "coop": false,
+  "life": true,
+  "staged": {"label":"granite stages","stageCeiling":65,"totalCeiling":150,"stages":[["graniteb","b",["src/world/granitestageb.js"],"the drawn pieces: out of the landing"],["granitelife","life",["src/world/granitestagelife.js"],"the life (slice 2): the cast, the gags, the float"]]},
+  "budget": {"meshes":27,"casters":3,"triangles":20800,"note":"Granite Valley slice 1 (2026-12-17, the layout behind ?granite=1): measured 24 meshes (13 path segments and the trail strip, the water, the wall, the falls and mist, four merged stage buckets), 3 casters and 18,503 triangles built (wall 4,274, trees 5,154, rocks 1,600, camp 516, flora 1,040, far dome and ridges 713, water 476), +12%: 27 / 3 / 20,800. The design estimated about 39,000 triangles and 8 meshes (the paths are the generic one-mesh-a-segment ribbons the walk merges)."}
+}

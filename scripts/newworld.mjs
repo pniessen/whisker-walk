@@ -1,16 +1,18 @@
 // The world generator (docs/new-world.md): `node scripts/newworld.mjs --id hollow --name "Harvest Hollow" [--desc "..."] [--root DIR] [--dry | --write-golden]`.
-// It writes the steps that are the same for every new world, behind a dev switch (?<id>=1; no catalog row, no map place, no gate, no save change; a reserved id, src/reservedplaces.js, already has its walk count):
-//   edits:   src/world/areas.js (loader and entry modules), src/devworlds.js (the switch), scripts/buildjson.mjs (a STAGED_AREAS row), features/worlds.json (the row),
-//            features/editions.json (the line), test/worldmanifest.test.js (KNOWN_GAPS: the tables a dev-switch world has no line in), src/coop/table.js (a solo place),
-//            src/world/holidayspots.js (one string of Winter Lights). The tests that look at every area read features/worlds.json and the plans, so they are not edited.
-//   creates: src/world/<id>.js (a bare walkable place), <id>plan.js (the numbers), <id>stages.js and <id>stageb.js (the lazy stage), test/<id>.contract.test.js (the contract stub)
-// It was extracted from the Hollow's own seams commit (bce8eb4f; src/devworlds.js, its one line in walk.js and DEVSWITCH in test/worldmanifest.test.js were its one-off platform pieces), and test/newworld.test.js runs it on a fixture world; test/newworld.smoke.test.js runs it against today's files. It refuses an id that is already a world or a ?switch (features/editions.json).
+// It writes the steps that are the same for every new world, behind a dev switch (?<id>=1; no catalog row, no map place, no gate, no save change; a reserved id, src/reservedplaces.js, already has its walk count).
+// It writes NEW FILES ONLY (docs/new-world.md, "One world, its own files"), so two worlds built at the same time never touch the same line:
+//   src/world/registry/<id>.js (the loader; src/world/areas.js finds it, and it makes ?<id>=1 a dev switch, src/devworlds.js), src/world/winter/<id>.js (one string of
+//   Winter Lights), features/worlds/<id>.json (the card: the manifest row, the editions line, the manifest test's gaps, couch play, life, the STAGED_AREAS row),
+//   src/world/<id>.js (a bare walkable place), <id>plan.js (the numbers), <id>stages.js and <id>stageb.js (the lazy stage), test/<id>.contract.test.js (the contract stub),
+//   test/budgetworlds/<id>.js (its builder for test/budget.test.js; its row goes on the card with scripts/recordbudgets.mjs once it is measured).
+// It was extracted from the Hollow's own seams commit (bce8eb4f), and test/newworld.test.js runs it on a fixture world; test/newworld.smoke.test.js runs it against today's files;
+// scripts/worldmerge-check.mjs makes two worlds on two branches and merges them. It refuses an id that is already a world or a ?switch (features/editions.json).
 // The second command, `--promote <id> --region <r> --map <x,y> --gate <rule>` (scripts/newworld-promote.mjs), puts a dev-switch world on the map as a real place.
 // Anything it cannot place (a missing anchor) stops it with a message: nothing is written until every edit has a place. It never touches the save, a secret or Supabase.
 import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { manifestText } from './manifest-from-today.mjs';
+import { cardText, registryText, winterText } from './worldcards.mjs';
 
 /** Inserts `text` before the first `\n};` or `\n]);` (`close`) after `open`, in `src`; stops with a message if the anchors are not there. */
 export function insertInside(src, open, close, text, file) {
@@ -20,7 +22,15 @@ export function insertInside(src, open, close, text, file) {
   if (end < 0) throw new Error(`${file}: cannot find the end (${JSON.stringify(close)}) of \`${open}\``);
   return src.slice(0, end) + text + src.slice(end);
 }
-const ENTRY = /^  (?:\{ id: '([a-z]+)'|([a-z]+):)/; // a table's own row: `  key: ...` or `  { id: 'key', ...` (two spaces in)
+// a table's own row, two spaces in: `  key: ...`, `  { id: 'key', ...`, `  'key',`, or one behind a switch, `  ...(FLAG ? { key: ...` / `  ...(FLAG ? [{ id: 'key', ...`
+const ENTRY = /^  (?:\{ id: '([a-z]+)'|([a-z]+):|'([a-z]+)',|\.\.\.\([^?\n]*\? (?:\{ ([a-z]+):|\[\{ id: '([a-z]+)'))/;
+const entryKey = (/** @type {RegExpExecArray} */ m) => m[1] ?? m[2] ?? m[3] ?? m[4] ?? m[5];
+/** The ids of a table's rows, in the table's order (the rows between `open` and the first `close` after it). */
+export function rowIds(/** @type {string} */ src, /** @type {string} */ open, /** @type {string} */ close) {
+  const at = src.indexOf(open), end = src.indexOf(close, at);
+  if (at < 0 || end < 0) return [];
+  return src.slice(src.indexOf('\n', at) + 1, end).split('\n').map((l) => ENTRY.exec(l)).filter((m) => m !== null).map((m) => entryKey(m));
+}
 /**
  * Like insertInside, but puts `text` (which starts with `\n`) in id order: before the row whose id comes next after `id` (with the comment lines just above it),
  * or after the row whose id comes just before it. Two worlds built at the same time then edit different spots of each table, so their pull requests merge
@@ -41,7 +51,7 @@ export function insertById(src, open, close, text, id, file) {
     const line = src.slice(pos, lineEnd);
     if (line.startsWith('  //')) { if (comments < 0) comments = pos; } else {
       const m = ENTRY.exec(line);
-      if (m) rows.push({ key: m[1] ?? m[2], start: comments < 0 ? pos : comments });
+      if (m) rows.push({ key: entryKey(m), start: comments < 0 ? pos : comments });
       comments = -1;
     }
     pos = lineEnd + 1;
@@ -62,58 +72,55 @@ export function reservedIds(read) {
   return [...m[1].matchAll(/'([a-z]+)'/g)].map((x) => x[1]);
 }
 
-/** The files a world needs, as { edits: { path: newText }, creates: { path: text } }. `read(path)` gives a repo file's text; `exists(path)` says whether it is there. */
+/** The files a world needs, as { edits: {}, creates: { path: text } }: new files only, never an edit (docs/new-world.md). `read(path)` gives a repo file's text; `exists(path)` says whether it is there. */
 export function generate({ id, name, desc = `${name} (a new world, behind a dev switch)` }, read, exists) {
   if (!/^[a-z]{3,20}$/.test(id)) throw new Error(`id '${id}': use 3 to 20 lowercase letters (it is the file name and the switch)`);
   // the name is also written inside single quotes (the plan, the contract test); desc only goes into JSON, so it may hold an apostrophe
   if (!name || /['"\\\r\n]/.test(name) || /["\\\r\n]/.test(desc)) throw new Error('name and desc: one line of plain text, no quotes or backslashes (no apostrophe in the name)');
-  const rows = JSON.parse(read('features/worlds.json')).worlds;
-  if (rows.some((r) => r.id === id)) throw new Error(`'${id}' is already a world (features/worlds.json)`);
+  if (exists(`features/worlds/${id}.json`)) throw new Error(`'${id}' is already a world (features/worlds/${id}.json)`);
   // an old ?switch of the same name would start the new world whenever that flag is on (src/devworlds.js)
   const taken = JSON.parse(read('features/editions.json')).entries.find((e) => e.switches?.includes(`?${id}`));
   if (taken) throw new Error(`'${id}' is already a ?switch (features/editions.json, '${taken.id}'): choose another id`);
-  // two things the written lines lean on without editing them: walk.js reading the switch, and the manifest test's DEVSWITCH reason
-  for (const [file, anchor] of [['src/game/walk.js', 'devWorldShortcut()'], ['test/worldmanifest.test.js', 'const DEVSWITCH = ']]) {
+  // what the new files lean on without editing it: walk.js reading the switch, the registry and winter folders being read, and the manifest test's words for the gaps
+  for (const [file, anchor] of [['src/game/walk.js', 'devWorldShortcut()'], ['src/devworlds.js', 'REGISTRY_IDS'], ['src/world/areas.js', "import.meta.glob('./registry/*.js'"],
+    ['src/world/holidayspots.js', "import.meta.glob('./winter/*.js'"], ['test/worldmanifest.test.js', 'devswitch: DEVSWITCH']]) {
     if (!read(file).includes(anchor)) throw new Error(`${file}: cannot find \`${anchor}\``);
   }
+  const reserved = reservedIds(read).includes(id); // a reserved id is in the save already: its walk count is kept
+  const card = {
+    row: { budget: 'staged', flag: null, gate: null, id, jobs: null, map: null, modules: [`src/world/${id}.js`], nameKey: null, region: null, storyPlace: false, storyRecord: null, walksKey: reserved ? id : null },
+    edition: { id: `world-${id}`, kind: 'feature', desc, switches: [`?${id}`], default: `off; ?${id}=1 starts a solo walk there (a dev switch, not in the menu)`,
+      status: { web: 'flag', ios: 'flag', android: 'flag', board: 'flag', family: 'flag', swift: 'missing' }, note: 'swift: not built' },
+    // the tables a dev-switch world has no line in (test/worldmanifest.test.js: 'devswitch' is its DEVSWITCH reason)
+    gaps: Object.fromEntries(['catalog', 'walks', 'region', 'map', 'layout', 'land', 'icon', 'jobplaces', 'jobloader', 'picture', 'thumb'].filter((k) => !(reserved && k === 'walks')).map((k) => [k, 'devswitch'])),
+    coop: false, // a solo place (src/coop/table.js: no line)
+    life: true, // the bare world hands the walk a life (test/gorgelife.test.js); set it false if a slice takes it away
+    staged: { label: `${id} stages`.padEnd(14), stageCeiling: 65, totalCeiling: 150, stages: [[`${id}b`, 'b', [`src/world/${id}stageb.js`], 'the drawn pieces: out of the landing']] },
+  };
   const creates = {
     [`src/world/${id}plan.js`]: planText(id, name),
     [`src/world/${id}stages.js`]: stagesText(id, name),
     [`src/world/${id}stageb.js`]: stageBText(id, name),
     [`src/world/${id}.js`]: worldText(id, name),
     [`test/${id}.contract.test.js`]: contractText(id, name),
+    [`src/world/registry/${id}.js`]: registryText(id, `// ${name} (?${id}=1 only: no catalog row, no gate${reserved ? '' : ', no walks key'}; src/world/${id}stages.js).`),
+    [`src/world/winter/${id}.js`]: winterText(id, [`// a dev-switch world (src/world/${id}.js): a string of lights across the arrival lane (move it when the place is drawn)`,
+      'export const STRINGS = [', '  { points: [[-2.2, 2.6, 22], [2.2, 2.6, 22]], sag: 0.2 },', '];']),
+    [`features/worlds/${id}.json`]: cardText(card),
+    [`test/budgetworlds/${id}.js`]: budgetText(id, name),
   };
   for (const p of Object.keys(creates)) if (exists(p)) throw new Error(`${p} is already there`);
+  return { edits: {}, creates };
+}
 
-  const reserved = reservedIds(read).includes(id); // a reserved id is in the save already: its walk count is kept
-  const edits = {};
-  let s = read('src/world/areas.js');
-  s = insertById(s, 'const loaders = {', '\n};', `\n  // ${name} (?${id}=1 only: no catalog row, no gate${reserved ? '' : ', no walks key'}; src/world/${id}stages.js).\n  ${id}: () => Promise.all([import('./${id}.js'), import('./${id}stages.js').then((s) => s.load${cap(id)}Stages())]).then(([w]) => own('${id}', w)),`, id, 'src/world/areas.js');
-  s = insertById(s, 'const entryModules = {', '\n};', `\n  ${id}: Object.freeze(['src/world/${id}.js']), // stage A; the one stage is in STAGED_AREAS (scripts/buildjson.mjs), loaded with it by the loader above`, id, 'src/world/areas.js');
-  edits['src/world/areas.js'] = s;
-  edits['src/devworlds.js'] = insertById(read('src/devworlds.js'), 'const SWITCHES = {', '\n};', `\n  ${id}: (/** @type {URLSearchParams} */ q) => q.get('${id}') === '1',`, id, 'src/devworlds.js');
-  edits['scripts/buildjson.mjs'] = insertById(read('scripts/buildjson.mjs'), 'export const STAGED_AREAS = Object.freeze([', '\n]);',
-    `\n  { id: '${id}', label: '${`${id} stages`.padEnd(14)}', stageCeiling: 65, totalCeiling: 150, stages: [\n    ['${id}b', 'b', ['src/world/${id}stageb.js']], // the drawn pieces: out of the landing\n  ] },`, id, 'scripts/buildjson.mjs');
-  const worlds = [...rows, { budget: 'staged', flag: null, gate: null, id, jobs: null, map: null, modules: [`src/world/${id}.js`], nameKey: null, region: null, storyPlace: false, storyRecord: null, walksKey: reserved ? id : null }]
-    .sort((a, b) => (a.id < b.id ? -1 : 1));
-  edits['features/worlds.json'] = manifestText(worlds);
-  const ed = read('features/editions.json');
-  // in id order among the world lines (as insertById does), so two new worlds' lines land apart; with no world line yet, before den-upstairs
-  const worldLines = [...ed.matchAll(/^    \{"id":"world-([a-z]+)",.*\n/gm)].map((m) => ({ key: m[1], start: /** @type {number} */ (m.index), end: /** @type {number} */ (m.index) + m[0].length }));
-  const nextLine = worldLines.filter((w) => w.key > id).sort((a, b) => (a.key < b.key ? -1 : 1))[0];
-  const prevLine = worldLines.filter((w) => w.key < id).sort((a, b) => (a.key < b.key ? -1 : 1)).pop();
-  const den = ed.indexOf('    {"id":"den-upstairs"');
-  if (den < 0) throw new Error('features/editions.json: cannot find the den-upstairs line to insert before');
-  const anchor = nextLine ? nextLine.start : prevLine && ed.startsWith('    {"id":', prevLine.end) ? prevLine.end : den;
-  const line = `    {"id":"world-${id}","kind":"feature","desc":"${desc}","switches":["?${id}"],"default":"off; ?${id}=1 starts a solo walk there (a dev switch, not in the menu)","status":{"web":"flag","ios":"flag","android":"flag","board":"flag","family":"flag","swift":"missing"},"note":"swift: not built"},\n`;
-  edits['features/editions.json'] = ed.slice(0, anchor) + line + ed.slice(anchor);
-  edits['src/coop/table.js'] = insertById(read('src/coop/table.js'), 'export const COOP_READY', '\n};', `\n  ${id}: false, // a dev-switch world (?${id}=1, src/devworlds.js): a solo place`, id, 'src/coop/table.js');
-  edits['src/world/holidayspots.js'] = insertById(read('src/world/holidayspots.js'), 'export const WINTER_STRINGS = Object.freeze({', '\n});',
-    `\n  // a dev-switch world (src/world/${id}.js): a string of lights across the arrival lane (move it when the place is drawn)\n  ${id}: Object.freeze([\n    { points: [[-2.2, 2.6, 22], [2.2, 2.6, 22]], sag: 0.2 },\n  ]),`, id, 'src/world/holidayspots.js');
-  const gaps = ['catalog', 'walks', 'region', 'map', 'layout', 'land', 'icon', 'jobplaces', 'jobloader', 'picture', 'thumb'].filter((k) => !(reserved && k === 'walks')).map((k) => `${k}: DEVSWITCH('${id}')`);
-  const t = read('test/worldmanifest.test.js');
-  edits['test/worldmanifest.test.js'] = insertById(t, 'const KNOWN_GAPS = {\n', '\n};', `\n  ${id}: { // (scripts/newworld.mjs writes this entry)\n    ${gaps.slice(0, 6).join(', ')},\n    ${gaps.slice(6).join(', ')},\n  },`, id, 'test/worldmanifest.test.js');
-  return { edits, creates };
+/** test/budgetworlds/<id>.js: the world's entry in test/budget.test.js (a file of its own, so two worlds never edit the same lines there). */
+function budgetText(id, name) {
+  const C = id[0].toUpperCase() + id.slice(1);
+  return `// ${id}'s entry in test/budget.test.js (one file per world, so two world pull requests never edit the same lines; scripts/newworld.mjs writes it).
+const { load${C}Stages } = await import('../../src/world/${id}stages.js');
+await load${C}Stages(); // ${name}'s stage b is part of its build
+export { build } from '../../src/world/${id}.js';
+`;
 }
 
 function planText(id, name) {

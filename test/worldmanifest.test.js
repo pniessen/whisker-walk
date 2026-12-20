@@ -1,12 +1,14 @@
-// The world manifest's contract (docs/new-world.md): features/worlds.json and the hand tables must name the same worlds.
+// The world manifest's contract (docs/new-world.md): the world cards' rows (features/worlds/<id>.json, "row") and the hand tables must name the same worlds.
 // It only COMPARES. No table is built from the manifest, and in particular not the save's `walks` keys or STORY_PLACE_IDS:
 // those allow-lists decide what a child's save may hold and stay written by hand.
 //
-// A failure says which line is missing from which file. A table a world rightly has no line in goes in KNOWN_GAPS, with why.
+// A failure says which line is missing from which file. A table a world rightly has no line in goes in KNOWN_GAPS, with why
+// (a world in the registry says it on its card, "gaps", so a new world edits no line of this file).
 import { describe, it, expect } from 'vitest';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { readSource } from './helpers/readsrc.js';
-import { AREA_LOADERS, AREA_ENTRY_MODULES } from '../src/world/areas.js';
+import { AREA_LOADERS, AREA_ENTRY_MODULES, REGISTRY_IDS } from '../src/world/areas.js';
+import { COOP_READY, coopReady } from '../src/coop/table.js';
 import { CATALOG } from '../src/progression.js';
 import { defaultState } from '../src/progsanitize.js';
 import { RESERVED_PLACE_IDS } from '../src/reservedplaces.js';
@@ -23,12 +25,12 @@ import { PLACE_WORDS as CLAN_PLACE_WORDS } from '../src/clanwords.js';
 import { PLACE_WORDS as OFF_PLACE_WORDS } from '../src/offclanwords.js';
 import { DEN_HOP } from '../src/world/denflap.js';
 import { STAGED_AREAS } from '../scripts/buildjson.mjs';
-import { manifestText } from '../scripts/manifest-from-today.mjs';
+import { readCards, registryIds, cardText, CARD_KEYS, GAP_WORDS } from '../scripts/worldcards.mjs';
 
-const FILE = 'features/worlds.json';
-const TEXT = readFileSync(new URL(`../${FILE}`, import.meta.url), 'utf8');
+const FILE = 'features/worlds/<id>.json';
+const CARDS = readCards();
 /** @type {import('../src/types/worlds').WorldRow[]} */
-const ROWS = JSON.parse(TEXT).worlds;
+const ROWS = CARDS.map((c) => c.card.row);
 const IDS = ROWS.map((r) => r.id);
 
 const FIELDS = ['budget', 'flag', 'gate', 'id', 'jobs', 'map', 'modules', 'nameKey', 'region', 'storyPlace', 'storyRecord', 'walksKey'];
@@ -65,89 +67,9 @@ const DEVSWITCH = (/** @type {string} */ sw) => `a dev-switch world (?${sw}=1, s
 // A world on the maps only while its switch is in the address (the map step): its catalog row, region, map place, spot, land and icon are spread into those tables at load only with ?<id>=1 (test/dunesmap.test.js reads them with it on), so with the switch off nothing of it is in them.
 const MAPSTEP = (/** @type {string} */ sw) => `on the maps only with ?${sw}=1 in the address (tables spread at load; the map step): the switch-off tables are byte-for-byte as before`;
 /** @type {Record<string, Record<string, string>>} */
-const KNOWN_GAPS = {
-  lavender: { // (scripts/newworld.mjs writes this entry)
-    catalog: DEVSWITCH('lavender'), region: DEVSWITCH('lavender'), map: DEVSWITCH('lavender'), layout: DEVSWITCH('lavender'), land: DEVSWITCH('lavender'), icon: DEVSWITCH('lavender'),
-    jobplaces: DEVSWITCH('lavender'), jobloader: DEVSWITCH('lavender'), picture: DEVSWITCH('lavender'), thumb: DEVSWITCH('lavender'),
-  },
-  silverleaf: { // (scripts/newworld.mjs writes this entry)
-    catalog: DEVSWITCH('silverleaf'), region: DEVSWITCH('silverleaf'), map: DEVSWITCH('silverleaf'), layout: DEVSWITCH('silverleaf'), land: DEVSWITCH('silverleaf'), icon: DEVSWITCH('silverleaf'),
-    jobplaces: DEVSWITCH('silverleaf'), jobloader: DEVSWITCH('silverleaf'), picture: DEVSWITCH('silverleaf'), thumb: DEVSWITCH('silverleaf'),
-  },
-  kettlequay: { // (scripts/newworld.mjs writes this entry)
-    catalog: DEVSWITCH('kettlequay'), region: DEVSWITCH('kettlequay'), map: DEVSWITCH('kettlequay'), layout: DEVSWITCH('kettlequay'), land: DEVSWITCH('kettlequay'), icon: DEVSWITCH('kettlequay'),
-    jobplaces: DEVSWITCH('kettlequay'), jobloader: DEVSWITCH('kettlequay'), picture: DEVSWITCH('kettlequay'), thumb: DEVSWITCH('kettlequay'),
-  },
-  alpine: { // (scripts/newworld.mjs writes this entry)
-    catalog: DEVSWITCH('alpine'), region: DEVSWITCH('alpine'), map: DEVSWITCH('alpine'), layout: DEVSWITCH('alpine'), land: DEVSWITCH('alpine'), icon: DEVSWITCH('alpine'),
-    jobplaces: DEVSWITCH('alpine'), jobloader: DEVSWITCH('alpine'), picture: DEVSWITCH('alpine'), thumb: DEVSWITCH('alpine'),
-  },
-  souk: { // (scripts/newworld.mjs writes this entry)
-    catalog: DEVSWITCH('souk'), region: DEVSWITCH('souk'), map: DEVSWITCH('souk'), layout: DEVSWITCH('souk'), land: DEVSWITCH('souk'), icon: DEVSWITCH('souk'),
-    jobplaces: DEVSWITCH('souk'), jobloader: DEVSWITCH('souk'), picture: DEVSWITCH('souk'), thumb: DEVSWITCH('souk'),
-  },
-  bamboo: { // (scripts/newworld.mjs writes this entry)
-    catalog: DEVSWITCH('bamboo'), region: DEVSWITCH('bamboo'), map: DEVSWITCH('bamboo'), layout: DEVSWITCH('bamboo'), land: DEVSWITCH('bamboo'), icon: DEVSWITCH('bamboo'),
-    jobplaces: DEVSWITCH('bamboo'), jobloader: DEVSWITCH('bamboo'), picture: DEVSWITCH('bamboo'), thumb: DEVSWITCH('bamboo'),
-  },
-  wattle: { // (scripts/newworld.mjs writes this entry)
-    catalog: DEVSWITCH('wattle'), region: DEVSWITCH('wattle'), map: DEVSWITCH('wattle'), layout: DEVSWITCH('wattle'), land: DEVSWITCH('wattle'), icon: DEVSWITCH('wattle'),
-    jobplaces: DEVSWITCH('wattle'), jobloader: DEVSWITCH('wattle'), picture: DEVSWITCH('wattle'), thumb: DEVSWITCH('wattle'),
-  },
-  polder: { // (scripts/newworld.mjs writes this entry)
-    catalog: DEVSWITCH('polder'), region: DEVSWITCH('polder'), map: DEVSWITCH('polder'), layout: DEVSWITCH('polder'), land: DEVSWITCH('polder'), icon: DEVSWITCH('polder'),
-    jobplaces: DEVSWITCH('polder'), jobloader: DEVSWITCH('polder'), picture: DEVSWITCH('polder'), thumb: DEVSWITCH('polder'),
-  },
-  dunes: { // (scripts/newworld.mjs writes this entry)
-    catalog: MAPSTEP('dunes'), region: MAPSTEP('dunes'), map: MAPSTEP('dunes'), layout: MAPSTEP('dunes'), land: MAPSTEP('dunes'), icon: MAPSTEP('dunes'),
-    jobplaces: DEVSWITCH('dunes'), jobloader: DEVSWITCH('dunes'),
-  },
-  granite: { // (Granite Valley's map step; docs/new-world.md)
-    catalog: MAPSTEP('granite'), region: MAPSTEP('granite'), map: MAPSTEP('granite'), layout: MAPSTEP('granite'), land: MAPSTEP('granite'), icon: MAPSTEP('granite'),
-  },
-  greatwall: { // (scripts/newworld.mjs writes this entry)
-    catalog: MAPSTEP('greatwall'), region: MAPSTEP('greatwall'), map: MAPSTEP('greatwall'), layout: MAPSTEP('greatwall'), land: MAPSTEP('greatwall'), icon: MAPSTEP('greatwall'),
-    jobplaces: DEVSWITCH('greatwall'), jobloader: DEVSWITCH('greatwall'),
-  },
-  arches: { // (scripts/newworld.mjs writes this entry)
-    catalog: DEVSWITCH('arches'), region: DEVSWITCH('arches'), map: DEVSWITCH('arches'), layout: DEVSWITCH('arches'), land: DEVSWITCH('arches'), icon: DEVSWITCH('arches'),
-    jobplaces: DEVSWITCH('arches'), jobloader: DEVSWITCH('arches'), picture: DEVSWITCH('arches'), thumb: DEVSWITCH('arches'),
-  },
-  aurora: { // (scripts/newworld.mjs writes this entry)
-    catalog: DEVSWITCH('aurora'), walks: DEVSWITCH('aurora'), region: DEVSWITCH('aurora'), map: DEVSWITCH('aurora'), layout: DEVSWITCH('aurora'), land: DEVSWITCH('aurora'),
-    icon: DEVSWITCH('aurora'), jobplaces: DEVSWITCH('aurora'), jobloader: DEVSWITCH('aurora'), picture: DEVSWITCH('aurora'), thumb: DEVSWITCH('aurora'),
-  },
-  venice: { // (scripts/newworld.mjs writes this entry)
-  },
-  bonebrook: { // (its map step spreads the catalog row, region, map, layout, land and icon in only with ?bonebrook=1; its jobs are a later slice)
-    catalog: MAPSTEP('bonebrook'), region: MAPSTEP('bonebrook'), map: MAPSTEP('bonebrook'), layout: MAPSTEP('bonebrook'), land: MAPSTEP('bonebrook'), icon: MAPSTEP('bonebrook'),
-    jobplaces: DEVSWITCH('bonebrook'), jobloader: DEVSWITCH('bonebrook'),
-  },
+const HAND_GAPS = {
   skyreach: {
     jobplaces: SKYREACH, jobloader: SKYREACH,
-  },
-  lakefen: { // (scripts/newworld.mjs writes this entry; on for everyone since 2026-12-19, so only its jobs are still to come)
-    jobplaces: DEVSWITCH('lakefen'), jobloader: DEVSWITCH('lakefen'),
-  },
-  hollow: { // (scripts/newworld.mjs writes this entry)
-    catalog: DEVSWITCH('hollow'), region: DEVSWITCH('hollow'), map: DEVSWITCH('hollow'), layout: DEVSWITCH('hollow'), land: DEVSWITCH('hollow'),
-    icon: DEVSWITCH('hollow'), jobplaces: DEVSWITCH('hollow'), jobloader: DEVSWITCH('hollow'), picture: DEVSWITCH('hollow'), thumb: DEVSWITCH('hollow'),
-  },
-  savanna: { // (slice 2a has its place jobs; scripts/newworld.mjs writes this entry)
-    catalog: DEVSWITCH('savanna'), region: DEVSWITCH('savanna'), map: DEVSWITCH('savanna'), layout: DEVSWITCH('savanna'), land: DEVSWITCH('savanna'),
-    icon: DEVSWITCH('savanna'), picture: DEVSWITCH('savanna'), thumb: DEVSWITCH('savanna'),
-  },
-  canyon: { // (scripts/newworld.mjs writes this entry)
-    catalog: DEVSWITCH('canyon'), region: DEVSWITCH('canyon'), map: DEVSWITCH('canyon'), layout: DEVSWITCH('canyon'), land: DEVSWITCH('canyon'), icon: DEVSWITCH('canyon'),
-    jobplaces: DEVSWITCH('canyon'), jobloader: DEVSWITCH('canyon'), picture: DEVSWITCH('canyon'), thumb: DEVSWITCH('canyon'),
-  },
-  castlehill: { // (scripts/newworld.mjs writes this entry)
-    catalog: DEVSWITCH('castlehill'), region: DEVSWITCH('castlehill'), map: DEVSWITCH('castlehill'), layout: DEVSWITCH('castlehill'), land: DEVSWITCH('castlehill'), icon: DEVSWITCH('castlehill'),
-    jobplaces: DEVSWITCH('castlehill'), jobloader: DEVSWITCH('castlehill'), picture: DEVSWITCH('castlehill'), thumb: DEVSWITCH('castlehill'),
-  },
-  clockbend: { // (scripts/newworld.mjs writes this entry)
-    catalog: DEVSWITCH('clockbend'), region: DEVSWITCH('clockbend'), map: DEVSWITCH('clockbend'), layout: DEVSWITCH('clockbend'), land: DEVSWITCH('clockbend'), icon: DEVSWITCH('clockbend'),
-    jobplaces: DEVSWITCH('clockbend'), jobloader: DEVSWITCH('clockbend'), picture: DEVSWITCH('clockbend'), thumb: DEVSWITCH('clockbend'),
   },
   den: {
     catalog: HOME, region: HOME, map: HOME, layout: HOME, land: HOME, icon: HOME, jobplaces: `${HOME}; jobs never apply in the den`, jobloader: HOME,
@@ -158,15 +80,17 @@ const KNOWN_GAPS = {
   playroom: {
     catalog: UPSTAIRS, walks: UPSTAIRS, region: UPSTAIRS, map: UPSTAIRS, layout: UPSTAIRS, land: UPSTAIRS, icon: UPSTAIRS, jobplaces: UPSTAIRS, jobloader: UPSTAIRS, picture: UPSTAIRS, thumb: UPSTAIRS,
   },
-  floatingmarket: { // (scripts/newworld.mjs writes this entry)
-    catalog: DEVSWITCH('floatingmarket'), region: DEVSWITCH('floatingmarket'), map: DEVSWITCH('floatingmarket'), layout: DEVSWITCH('floatingmarket'), land: DEVSWITCH('floatingmarket'), icon: DEVSWITCH('floatingmarket'),
-    jobplaces: DEVSWITCH('floatingmarket'), jobloader: DEVSWITCH('floatingmarket'), picture: DEVSWITCH('floatingmarket'), thumb: DEVSWITCH('floatingmarket'),
-  },
   garden: {
     catalog: FLAP, walks: `${FLAP}; it counts no walks (progression.completeWalk, countArea false)`, region: FLAP, map: FLAP, layout: FLAP,
     land: FLAP, icon: FLAP, jobplaces: FLAP, jobloader: FLAP, picture: FLAP, thumb: FLAP,
   },
 };
+// and the registry's worlds' own gaps, from their cards: 'devswitch' and 'mapstep' stand for the two reasons above, any other text is the reason itself
+const GAP_REASON = { devswitch: DEVSWITCH, mapstep: MAPSTEP };
+/** @type {Record<string, Record<string, string>>} */
+const CARD_GAPS = Object.fromEntries(CARDS.filter((c) => c.card.gaps).map(({ id, card }) => [id, Object.fromEntries(Object.entries(card.gaps)
+  .map(([key, why]) => [key, GAP_REASON[/** @type {keyof typeof GAP_REASON} */ (why)]?.(id) ?? why]))]));
+const KNOWN_GAPS = { ...HAND_GAPS, ...CARD_GAPS };
 // A story record id the save keeps that no src/placestory/list.js row writes.
 /** @type {Record<string, string>} */
 const KNOWN_RECORD_GAPS = {
@@ -184,14 +108,18 @@ const KNOWN_PRIVATE_LOADERS = { family: 'the private family build only (__PRIVAT
 
 const gap = (id, key) => KNOWN_GAPS[id]?.[key];
 
-describe('the world manifest: the file', () => {
+describe('the world manifest: the cards', () => {
   it('has the same fields on every row, sorted, and one row per id in order', () => {
     for (const r of ROWS) expect(Object.keys(r), `${FILE}: row ${r.id}`).toEqual(FIELDS);
+    for (const c of CARDS) expect(c.card.row.id, `features/worlds/${c.id}.json holds another world's row`).toBe(c.id);
     expect(IDS, `${FILE}: rows sorted by id, none twice`).toEqual([...new Set(IDS)].sort());
   });
-  it('is laid out as scripts/manifest-from-today.mjs writes it, and under 800 lines', () => {
-    expect(TEXT).toBe(manifestText(ROWS));
-    expect(TEXT.split('\n').length, `${FILE} is too long: split it per pack`).toBeLessThanOrEqual(800);
+  it('is laid out as scripts/worldcards.mjs writes it, and each card under 800 lines', () => {
+    for (const c of CARDS) {
+      expect(c.text, `features/worlds/${c.id}.json`).toBe(cardText(c.card));
+      expect(c.text.split('\n').length, `features/worlds/${c.id}.json is too long`).toBeLessThanOrEqual(800);
+    }
+    expect(existsSync(new URL('../features/worlds.json', import.meta.url)), 'the one-file manifest is gone: each world has its card').toBe(false);
   });
   it('is never read by the game (it costs start-up nothing)', () => {
     const root = new URL('../src/', import.meta.url);
@@ -199,6 +127,37 @@ describe('the world manifest: the file', () => {
       .filter((f) => /\.(js|mjs|json)$/.test(f) && !f.startsWith('family/private'))
       .filter((f) => /import[^\n]*worlds\.json|['"`][^'"`\n]*features\/worlds/.test(readSource(`src/${f}`)));
     expect(readers, 'src/ must not import features/worlds.json').toEqual([]);
+  });
+});
+
+describe('the world registry and its cards (one world, its own files)', () => {
+  const reg = new Set(REGISTRY_IDS);
+  it('the game finds the same registry files as the build scripts (Vite\'s glob and the folder)', () => {
+    expect([...REGISTRY_IDS]).toEqual(registryIds());
+    expect(REGISTRY_IDS.length).toBeGreaterThan(0);
+  });
+  it('a world in the registry has a card that says its couch play and its life; any other card holds only its row', () => {
+    for (const { id, card } of CARDS) {
+      if (reg.has(id)) {
+        expect(typeof card.coop, `features/worlds/${id}.json: "coop" (true or false)`).toBe('boolean');
+        expect(typeof card.life, `features/worlds/${id}.json: "life" (true or false)`).toBe('boolean');
+      } else expect(Object.keys(card), `features/worlds/${id}.json: '${id}' is not in the registry (src/world/registry/), so its lines are in the hand tables`).toEqual(['row']);
+      for (const k of Object.keys(card)) expect(CARD_KEYS, `features/worlds/${id}.json: ${k}`).toContain(k);
+    }
+    for (const id of reg) expect(IDS, `src/world/registry/${id}.js has no card (features/worlds/${id}.json)`).toContain(id);
+  });
+  it('a card\'s couch play is the game\'s, and a solo world has no line in src/coop/table.js', () => {
+    for (const { id, card } of CARDS.filter((c) => reg.has(c.id))) {
+      expect(coopReady(id), `features/worlds/${id}.json: "coop"`).toBe(card.coop);
+      expect(Object.hasOwn(COOP_READY, id), `src/coop/table.js: ${card.coop ? 'a ready world keeps its `true` line' : `'${id}' is solo: its line is the card's`}`).toBe(card.coop);
+    }
+  });
+  it('a card\'s gaps use the two words or a reason, and never twice', () => {
+    for (const { id, card } of CARDS.filter((c) => c.card.gaps)) {
+      expect(HAND_GAPS[id], `${id}: in HAND_GAPS and on its card`).toBeUndefined();
+      expect(Object.keys(card.gaps).length, `features/worlds/${id}.json: an empty "gaps" (leave it out)`).toBeGreaterThan(0);
+      for (const why of Object.values(card.gaps)) expect(GAP_WORDS.includes(why) || why.length > 10, `features/worlds/${id}.json: gap reason '${why}'`).toBe(true);
+    }
   });
 });
 
