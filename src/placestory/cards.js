@@ -216,7 +216,7 @@ const MOONFLOWER_CARD = {
   ].slice(-3),
   lines: (rec) => (rec?.done ? null : rec && rec.step ? MOONFLOWER_CARD.soFar?.(rec) ?? null : [MOONFLOWER_CARD.preview]),
 };
-// Zuri and the Golden Dust's card, only with ?savanna=1. Walk-scoped (nothing is saved), so it is the same card at every start: the first lines, never a word about what is still to come.
+// Zuri and the Golden Dust's card, on for everyone; ?savanna=0 turns it off. Walk-scoped (nothing is saved), so it is the same card at every start: the first lines, never a word about what is still to come.
 /** @type {import('../types/placestory.js').StoryCardDef} */
 const ZURI_CARD = {
   title: 'Zuri and the Golden Dust',
