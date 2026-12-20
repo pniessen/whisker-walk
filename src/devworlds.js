@@ -21,6 +21,7 @@ const SWITCHES = {
   alpine: (/** @type {URLSearchParams} */ q) => q.get('alpine') === '1',
   fjord: (/** @type {URLSearchParams} */ q) => q.get('fjord') === '1',
   polder: (/** @type {URLSearchParams} */ q) => q.get('polder') === '1',
+  cenote: (/** @type {URLSearchParams} */ q) => q.get('cenote') === '1',
   kettle: (/** @type {URLSearchParams} */ q) => q.get('kettle') === '1',
   bamboo: (/** @type {URLSearchParams} */ q) => q.get('bamboo') === '1',
   silverleaf: (/** @type {URLSearchParams} */ q) => q.get('silverleaf') === '1',

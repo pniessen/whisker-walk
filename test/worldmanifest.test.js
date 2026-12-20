@@ -78,6 +78,10 @@ const KNOWN_GAPS = {
     catalog: DEVSWITCH('sunreed'), region: DEVSWITCH('sunreed'), map: DEVSWITCH('sunreed'), layout: DEVSWITCH('sunreed'), land: DEVSWITCH('sunreed'), icon: DEVSWITCH('sunreed'),
     jobplaces: DEVSWITCH('sunreed'), jobloader: DEVSWITCH('sunreed'), picture: DEVSWITCH('sunreed'), thumb: DEVSWITCH('sunreed'),
   },
+  cenote: { // (scripts/newworld.mjs writes this entry)
+    catalog: DEVSWITCH('cenote'), region: DEVSWITCH('cenote'), map: DEVSWITCH('cenote'), layout: DEVSWITCH('cenote'), land: DEVSWITCH('cenote'), icon: DEVSWITCH('cenote'),
+    jobplaces: DEVSWITCH('cenote'), jobloader: DEVSWITCH('cenote'), picture: DEVSWITCH('cenote'), thumb: DEVSWITCH('cenote'),
+  },
   lavender: { // (scripts/newworld.mjs writes this entry)
     catalog: DEVSWITCH('lavender'), region: DEVSWITCH('lavender'), map: DEVSWITCH('lavender'), layout: DEVSWITCH('lavender'), land: DEVSWITCH('lavender'), icon: DEVSWITCH('lavender'),
     jobplaces: DEVSWITCH('lavender'), jobloader: DEVSWITCH('lavender'), picture: DEVSWITCH('lavender'), thumb: DEVSWITCH('lavender'),

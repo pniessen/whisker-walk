@@ -37,6 +37,7 @@
   alpine: false, // a dev-switch world (?alpine=1, src/devworlds.js): a solo place
   fjord: false, // a dev-switch world (?fjord=1, src/devworlds.js): a solo place
   polder: false, // a dev-switch world (?polder=1, src/devworlds.js): a solo place
+  cenote: false, // a dev-switch world (?cenote=1, src/devworlds.js): a solo place
   kettle: false, // a dev-switch world (?kettle=1, src/devworlds.js): a solo place
   bamboo: false, // a dev-switch world (?bamboo=1, src/devworlds.js): a solo place
   silverleaf: false, // a dev-switch world (?silverleaf=1, src/devworlds.js): a solo place
