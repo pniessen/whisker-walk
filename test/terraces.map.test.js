@@ -75,10 +75,7 @@ describe('Andean Terraces as a stop of Juniper\'s balloon', () => {
   const built = { hollow: () => {}, terraces: () => {} };
   it('is offered by default, and hidden only with ?terraces=0, in its own words', () => {
     expect(openStops(built, '?tour=1').map((s) => s.id)).toEqual(['terraces']);
-    setTerraces(false);
-    try {
-      expect(openStops(built, '?tour=1').map((s) => s.id)).toEqual(['practice']);
-    } finally { setTerraces(null); }
+    expect(openStops(built, '?tour=1&terraces=0').map((s) => s.id)).toEqual(['practice']);
     expect(tourWords('off').names.terraces).toBe('Andean Terraces');
     expect(tourWords('on').names.terraces).toBe('Andean Terraces');
   });
