@@ -81,7 +81,7 @@ export const STREET_PLACES = freezeAll([
   { id: 'greenhouse', areaId: 'greenhouse', ...at('greenhouse') },
   // The Treehouse village: shown only while its switch is on (the row's `flag: 'treehouse'`).
   { id: 'treehouse', areaId: 'treehouse', ...at('treehouse') },
-  // Harvest Hollow: shown only while ?hollow=1 is on (the row's `flag: 'hollow'`), in the north-west corner, the one open ground left (the west edge below it is full: Venice, Granite Valley, Dune Oasis and Andean Terraces hold it, 188 clear of every place); its road bends round Venice and the island's name. It moves when the bigger map lands.
+  // Harvest Hollow: shown unless ?hollow=0 (the row's `flag: 'hollow'`), in the north-west corner, the one open ground left (the west edge below it is full: Venice, Granite Valley, Dune Oasis and Andean Terraces hold it, 188 clear of every place); its road bends round Venice and the island's name. It moves when the bigger map lands.
   { id: 'hollow', areaId: 'hollow', ...at('hollow') },
   // Sunset Savanna: shown unless ?savanna=0 (the row's `flag: 'savanna'`), in the open ground between the Roofs and the River (the south-west is full: Andean Terraces holds it, 168 clear of every place). It moves when the bigger map lands.
   { id: 'savanna', areaId: 'savanna', ...at('savanna') },
@@ -175,7 +175,7 @@ export const GATEWAYS = Object.freeze([
   { id: 'seaside-lighthouse', from: 'seaside', to: 'lighthouse', road: [[1440, 686], [1445, 650], [1450, 640], [1450, 634]] },
   { id: 'town-house', from: 'neighborhood', to: 'house', road: [[800, 590], [770, 640], [740, 670], [712, 690]] },
   { id: 'farm-treehouse', from: 'farm', to: 'treehouse', road: [[1360, 290], [1300, 240], [1230, 150], [1200, 120]] },
-  // River to Harvest Hollow (behind ?hollow=1: the model and the walkable map keep only the roads whose two places are shown).
+  // River to Harvest Hollow (on for everyone, ?hollow=0 turns it off: the model and the walkable map keep only the roads whose two places are shown).
   { id: 'river-hollow', from: 'river', to: 'hollow', road: [[226, 421], [225, 340], [175, 255], [130, 162]] },
   // River to Sunset Savanna (on for everyone, ?savanna=0 turns it off: the model and the walkable map keep only the roads whose two places are shown).
   { id: 'river-savanna', from: 'river', to: 'savanna', road: [[343, 512], [440, 690], [900, 630], [1197, 638]] },
