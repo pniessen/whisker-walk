@@ -70,6 +70,14 @@ const KNOWN_GAPS = {
     catalog: DEVSWITCH('silverleaf'), region: DEVSWITCH('silverleaf'), map: DEVSWITCH('silverleaf'), layout: DEVSWITCH('silverleaf'), land: DEVSWITCH('silverleaf'), icon: DEVSWITCH('silverleaf'),
     jobplaces: DEVSWITCH('silverleaf'), jobloader: DEVSWITCH('silverleaf'), picture: DEVSWITCH('silverleaf'), thumb: DEVSWITCH('silverleaf'),
   },
+  alpine: { // (scripts/newworld.mjs writes this entry)
+    catalog: DEVSWITCH('alpine'), region: DEVSWITCH('alpine'), map: DEVSWITCH('alpine'), layout: DEVSWITCH('alpine'), land: DEVSWITCH('alpine'), icon: DEVSWITCH('alpine'),
+    jobplaces: DEVSWITCH('alpine'), jobloader: DEVSWITCH('alpine'), picture: DEVSWITCH('alpine'), thumb: DEVSWITCH('alpine'),
+  },
+  souk: { // (scripts/newworld.mjs writes this entry)
+    catalog: DEVSWITCH('souk'), region: DEVSWITCH('souk'), map: DEVSWITCH('souk'), layout: DEVSWITCH('souk'), land: DEVSWITCH('souk'), icon: DEVSWITCH('souk'),
+    jobplaces: DEVSWITCH('souk'), jobloader: DEVSWITCH('souk'), picture: DEVSWITCH('souk'), thumb: DEVSWITCH('souk'),
+  },
   bamboo: { // (scripts/newworld.mjs writes this entry)
     catalog: DEVSWITCH('bamboo'), region: DEVSWITCH('bamboo'), map: DEVSWITCH('bamboo'), layout: DEVSWITCH('bamboo'), land: DEVSWITCH('bamboo'), icon: DEVSWITCH('bamboo'),
     jobplaces: DEVSWITCH('bamboo'), jobloader: DEVSWITCH('bamboo'), picture: DEVSWITCH('bamboo'), thumb: DEVSWITCH('bamboo'),
@@ -92,6 +100,10 @@ const KNOWN_GAPS = {
   greatwall: { // (scripts/newworld.mjs writes this entry)
     catalog: MAPSTEP('greatwall'), region: MAPSTEP('greatwall'), map: MAPSTEP('greatwall'), layout: MAPSTEP('greatwall'), land: MAPSTEP('greatwall'), icon: MAPSTEP('greatwall'),
     jobplaces: DEVSWITCH('greatwall'), jobloader: DEVSWITCH('greatwall'),
+  },
+  arches: { // (scripts/newworld.mjs writes this entry)
+    catalog: DEVSWITCH('arches'), region: DEVSWITCH('arches'), map: DEVSWITCH('arches'), layout: DEVSWITCH('arches'), land: DEVSWITCH('arches'), icon: DEVSWITCH('arches'),
+    jobplaces: DEVSWITCH('arches'), jobloader: DEVSWITCH('arches'), picture: DEVSWITCH('arches'), thumb: DEVSWITCH('arches'),
   },
   aurora: { // (scripts/newworld.mjs writes this entry)
     catalog: DEVSWITCH('aurora'), walks: DEVSWITCH('aurora'), region: DEVSWITCH('aurora'), map: DEVSWITCH('aurora'), layout: DEVSWITCH('aurora'), land: DEVSWITCH('aurora'),
@@ -117,6 +129,18 @@ const KNOWN_GAPS = {
   savanna: { // (slice 2a has its place jobs; scripts/newworld.mjs writes this entry)
     catalog: DEVSWITCH('savanna'), region: DEVSWITCH('savanna'), map: DEVSWITCH('savanna'), layout: DEVSWITCH('savanna'), land: DEVSWITCH('savanna'),
     icon: DEVSWITCH('savanna'), picture: DEVSWITCH('savanna'), thumb: DEVSWITCH('savanna'),
+  },
+  canyon: { // (scripts/newworld.mjs writes this entry)
+    catalog: DEVSWITCH('canyon'), region: DEVSWITCH('canyon'), map: DEVSWITCH('canyon'), layout: DEVSWITCH('canyon'), land: DEVSWITCH('canyon'), icon: DEVSWITCH('canyon'),
+    jobplaces: DEVSWITCH('canyon'), jobloader: DEVSWITCH('canyon'), picture: DEVSWITCH('canyon'), thumb: DEVSWITCH('canyon'),
+  },
+  castlehill: { // (scripts/newworld.mjs writes this entry)
+    catalog: DEVSWITCH('castlehill'), region: DEVSWITCH('castlehill'), map: DEVSWITCH('castlehill'), layout: DEVSWITCH('castlehill'), land: DEVSWITCH('castlehill'), icon: DEVSWITCH('castlehill'),
+    jobplaces: DEVSWITCH('castlehill'), jobloader: DEVSWITCH('castlehill'), picture: DEVSWITCH('castlehill'), thumb: DEVSWITCH('castlehill'),
+  },
+  clockbend: { // (scripts/newworld.mjs writes this entry)
+    catalog: DEVSWITCH('clockbend'), region: DEVSWITCH('clockbend'), map: DEVSWITCH('clockbend'), layout: DEVSWITCH('clockbend'), land: DEVSWITCH('clockbend'), icon: DEVSWITCH('clockbend'),
+    jobplaces: DEVSWITCH('clockbend'), jobloader: DEVSWITCH('clockbend'), picture: DEVSWITCH('clockbend'), thumb: DEVSWITCH('clockbend'),
   },
   den: {
     catalog: HOME, region: HOME, map: HOME, layout: HOME, land: HOME, icon: HOME, jobplaces: `${HOME}; jobs never apply in the den`, jobloader: HOME,
