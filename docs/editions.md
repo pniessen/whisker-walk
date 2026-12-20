@@ -10,12 +10,12 @@ Status: on | off | flag (off by default, behind a switch; ios/android have no ad
 
 | Edition | missing | flag-only | differs |
 |---|---|---|---|
-| web | 0 | 41 | 0 |
-| ios | 0 | 37 | 0 |
-| android | 0 | 37 | 0 |
-| board | 0 | 37 | 0 |
-| family | 0 | 41 | 0 |
-| swift | 71 | 0 | 4 |
+| web | 0 | 42 | 0 |
+| ios | 0 | 38 | 0 |
+| android | 0 | 38 | 0 |
+| board | 0 | 38 | 0 |
+| family | 0 | 42 | 0 |
+| swift | 72 | 0 | 4 |
 
 ## All entries
 
@@ -96,6 +96,7 @@ Status: on | off | flag (off by default, behind a switch; ios/android have no ad
 | world-polder | ?polder (off; ?polder=1 starts a solo walk there (a dev switch, not in the menu)) | flag | flag | flag | flag | flag | missing |
 | world-bamboo | ?bamboo (off; ?bamboo=1 starts a solo walk there (a dev switch, not in the menu)) | flag | flag | flag | flag | flag | missing |
 | world-wattle | ?wattle (off; ?wattle=1 starts a solo walk there (a dev switch, not in the menu)) | flag | flag | flag | flag | flag | missing |
+| world-souk | ?souk (off; ?souk=1 starts a solo walk there (a dev switch, not in the menu)) | flag | flag | flag | flag | flag | missing |
 | den-upstairs | ?upstairs (off; ?upstairs=1 turns it on) | flag | flag | flag | flag | flag | missing |
 | den-style-packs | ?denpacks (off; ?denpacks=1 turns it on) | flag | flag | flag | flag | flag | missing |
 | place-skyreach | ?skyreach (on for everyone; ?skyreach=0 turns it off) | on | on | on | on | on | missing |
