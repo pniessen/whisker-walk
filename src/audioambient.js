@@ -395,6 +395,12 @@ export function buildAmbient(areaKey, { dusk = false, rain = false }, Ly) {
       layers.push(windLayer({ gain: 0.022, cutoff: 190 }));
       if (rain) layers.push(rainLayer());
       else if (!dusk) layers.push(birdsongLayer());
+    } else if (areaKey === 'alpine') {
+      // Alpine Village: a soft high-meadow wind and the fountain's trickle (a low water lap), birdsong by day, rain's wash in rain. The herd's bells are a later slice.
+      layers.push(windLayer({ gain: 0.03, cutoff: 380 }));
+      layers.push(waterLapLayer());
+      if (rain) layers.push(rainLayer());
+      else if (!dusk) layers.push(birdsongLayer());
     } else if (areaKey === 'moon') {
       // The Moon has no air: nothing here (moonbaselive.js also stops the ambience, but never let wind or crickets start first).
     } else if (areaKey === 'reef') {

@@ -168,6 +168,73 @@ describe('Alpine Village: the seams', () => {
   });
   it('uses only its own names: no real resort, street or person in the place\'s files', () => {
     const banned = /zermatt|matterhorn|innsbruck|chamonix|st\.? moritz|heidi|swiss|tirol|davos/i;
-    for (const f of ['alpineplan', 'alpinevillageplan', 'alpine', 'alpinestageb', 'alpinestages', 'alpinekit', 'alpinebuildings']) expect(readSource(`src/world/${f}.js`), f).not.toMatch(banned);
+    for (const f of ['alpineplan', 'alpinevillageplan', 'alpine', 'alpinestageb', 'alpinestages', 'alpinekit', 'alpinebuildings', 'alpinelife', 'alpinelifemove']) expect(readSource(`src/world/${f}.js`), f).not.toMatch(banned);
+  });
+});
+
+describe('Alpine Village: the life (slice 2)', () => {
+  const at = (/** @type {number} */ x, /** @type {number} */ z) => ({ x, z });
+  const inside = (/** @type {number} */ x, /** @type {number} */ z) => x >= B.minX && x <= B.maxX && z >= B.minZ && z <= B.maxZ;
+  it('keeps every creature in the world, at every time, and gives the same pose for the same T', async () => {
+    const M = await import('../src/world/alpinelifemove.js');
+    const L = await import('../src/world/alpinevillagelifeplan.js');
+    const o = /** @type {any} */ (M.newPose());
+    for (let T = 0; T < 600; T += 7.3) {
+      for (const h of L.HERD) { M.herdPose(h, T, undefined, o); expect(inside(o.x, o.z), `herd at ${T}`).toBe(true); const a = { ...o }; M.herdPose(h, T, undefined, o); expect(o).toEqual(a); }
+      for (const s of L.SWALLOWS) { M.swallowPose(s, T, o); expect(inside(o.x, o.z), `swallow at ${T}`).toBe(true); }
+      M.eaglePose(T, o); expect(inside(o.x, o.z), `eagle at ${T}`).toBe(true);
+      for (const c of [L.CHEESEMAKER_DAIRY, L.CHEESEMAKER_FOUNTAIN]) { M.cheesemakerPose(c, T, undefined, o); expect(inside(o.x, o.z)).toBe(true); expect(free(o.x, o.z), `cheesemaker at ${T}`).toBe(true); }
+    }
+    M.roundPose(L.HERD[0], 0, 0.35, 9, o);
+    expect([o.x, o.z]).toEqual([L.HERD[0].spot.x, L.HERD[0].spot.z]); // a round starts at its spot
+  });
+  it('lets the animals look up at the cat within their radius, gently: no one runs, flees or is chased', async () => {
+    const M = await import('../src/world/alpinelifemove.js');
+    const L = await import('../src/world/alpinevillagelifeplan.js');
+    const o = /** @type {any} */ (M.newPose());
+    const h = L.HERD[0];
+    const rest = 8 + Math.hypot(h.route[0].x - h.spot.x, h.route[0].z - h.spot.z) / 0.35 - 7; // a moment into its first rest, standing
+    M.herdPose(h, rest, undefined, o);
+    const cat = at(o.x, o.z + 3);
+    M.herdPose(h, rest, cat, o);
+    expect(o.moving).toBe(0);
+    expect(o.near && o.look > 0.9).toBe(true);
+    expect(o.yaw).toBeCloseTo(0, 5); // she is due south of it: it faces her
+    M.herdPose(h, rest, at(o.x, o.z + 30), o);
+    expect(o.near || o.look > 0.01).toBe(false);
+    const m = /** @type {any} */ (M.newPose());
+    M.marmotPose(0, at(L.MARMOT.x + 4, L.MARMOT.z), m);
+    expect(m.near && m.look > 0.9).toBe(true);
+    const a = /** @type {any} */ (M.newPose()), b = /** @type {any} */ (M.newPose()); // the herd's pace is a stroll
+    for (let T = 0; T < 200; T += 0.5) { M.roundPose(h, T, 0.35, 9, a); M.roundPose(h, T + 0.5, 0.35, 9, b); expect(Math.hypot(b.x - a.x, b.z - a.z) / 0.5).toBeLessThanOrEqual(0.36); }
+  });
+  it('keeps the marmot off every path and the herd in the pasture, with the counts the spec names', async () => {
+    const L = await import('../src/world/alpinevillagelifeplan.js');
+    expect(P.pathGap(L.MARMOT.x, L.MARMOT.z)).toBeGreaterThanOrEqual(3);
+    for (const h of L.HERD) for (const p of [h.spot, ...h.route]) expect(p.x >= P.PASTURE.minX && p.x <= P.PASTURE.maxX && p.z >= P.PASTURE.minZ && p.z <= P.PASTURE.maxZ).toBe(true);
+    expect(L.LIFE_COUNTS).toEqual({ cows: 3, goats: 2, swallows: 3, eagles: 1, marmots: 1, cheesemakers: 2 });
+  });
+  it('draws the herd, birds, marmot and cheesemakers; moves with the clock; holds still under reduced motion; disposes twice', () => {
+    const run = (/** @type {boolean} */ reducedMotion, /** @type {{ x: number, z: number }} */ cat) => {
+      const s = new THREE.Scene(), life = build(s).life({ reducedMotion });
+      const poses = () => JSON.stringify({ ...life.state(), frames: 0 });
+      const first = poses();
+      for (let i = 0; i < 60; i++) life.update(0.1, i * 0.1, cat);
+      const out = { first, last: poses(), names: life.group.children.map((/** @type {THREE.Object3D} */ c) => c.name), state: life.state() };
+      life.dispose(); life.dispose(); life.update(0.016, 0, undefined);
+      return out;
+    };
+    const far = at(B.maxX - 2, B.minZ + 2), live = run(false, far), held = run(true, far), greeted = run(false, at(P.FOUNTAIN.x + 3, P.FOUNTAIN.z));
+    for (const k of ['alpine:cow:0', 'alpine:cow:2', 'alpine:goat:3', 'alpine:goat:4', 'alpine:swallow:0', 'alpine:swallow:2', 'alpine:eagle', 'alpine:marmot', 'alpine:cheesemaker:0', 'alpine:cheesemaker:1']) expect(live.names, k).toContain(k);
+    expect(live.last).not.toBe(live.first);
+    expect(held.last).toBe(held.first);
+    expect(greeted.state.cheesemakers[1].look).toBeGreaterThan(0.5); // the fountain's cheesemaker greets her when she comes near
+  });
+  it('is pure and seeded, loads with the stage chunk behind the one flag, and its sound is the existing ambient layers', () => {
+    for (const f of ['src/world/alpinelifemove.js', 'src/world/alpinelife.js']) expect(readSource(f), f).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(/);
+    expect(readSource('src/world/alpinelifemove.js')).not.toMatch(/from 'three'/);
+    expect(readSource('src/world/alpine.js')).not.toMatch(/alpinelife\.js/);
+    expect(readSource('src/world/alpinestageb.js')).toMatch(/createAlpineLife/);
+    expect(readSource('src/audioambient.js')).toMatch(/areaKey === 'alpine'/);
   });
 });

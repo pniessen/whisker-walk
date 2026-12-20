@@ -10,12 +10,12 @@ Status: on | off | flag (off by default, behind a switch; ios/android have no ad
 
 | Edition | missing | flag-only | differs |
 |---|---|---|---|
-| web | 0 | 43 | 0 |
-| ios | 0 | 39 | 0 |
-| android | 0 | 39 | 0 |
-| board | 0 | 39 | 0 |
-| family | 0 | 43 | 0 |
-| swift | 74 | 0 | 4 |
+| web | 0 | 44 | 0 |
+| ios | 0 | 40 | 0 |
+| android | 0 | 40 | 0 |
+| board | 0 | 40 | 0 |
+| family | 0 | 44 | 0 |
+| swift | 75 | 0 | 4 |
 
 ## All entries
 
@@ -86,6 +86,7 @@ Status: on | off | flag (off by default, behind a switch; ios/android have no ad
 | map-locks | ?maplocks (all; ?maplocks=next or ?maplocks=hidden tries the others (remembered per device)) | flag | flag | flag | flag | flag | missing |
 | secret-garden |  | on | on | on | on | on | missing |
 | world-lakefen | ?lakefen (off; ?lakefen=1 starts a solo walk there (a dev switch, not in the menu)) | flag | flag | flag | flag | flag | missing |
+| world-arches | ?arches (off; ?arches=1 starts a solo walk there (a dev switch, not in the menu)) | flag | flag | flag | flag | flag | missing |
 | world-aurora | ?aurora (off; ?aurora=1 starts a solo walk there (a dev switch, not in the menu)) | flag | flag | flag | flag | flag | missing |
 | world-venice | ?venice (on for everyone (on the map); ?venice=0 turns it off; ?venice=1 still starts a solo walk there) | on | on | on | on | on | missing |
 | world-bonebrook | ?bonebrook (off; ?bonebrook=1 starts a solo walk there (a dev switch, not in the menu)) | flag | flag | flag | flag | flag | missing |

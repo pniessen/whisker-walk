@@ -291,6 +291,10 @@ export const WINTER_STRINGS = Object.freeze({
   savanna: Object.freeze([
     { points: [[-42.4, 2.6, 44.2], [-37.6, 2.6, 44.2]], sag: 0.2 },
   ]),
+  // a dev-switch world (src/world/arches.js): a string of lights across the landing shelf, beside the spawn
+  arches: Object.freeze([
+    { points: [[-42.2, 2.6, 24], [-37.8, 2.6, 24]], sag: 0.2 },
+  ]),
   // a dev-switch world (src/world/aurora.js): a string of lights across the arrival lane (move it when the place is drawn)
   aurora: Object.freeze([
     { points: [[-2.2, 2.6, 22], [2.2, 2.6, 22]], sag: 0.2 },
@@ -444,6 +448,7 @@ export const TREE_LIGHTS_NONE = Object.freeze({
   house: 'indoors: a wonder tree in the nursery only, and the Christmas decor tree has its own lights',
   gorge: 'no room: the Gorge is 69,542 triangles built against its 70,000 row, so two trees at most',
   savanna: 'the acacias are flat crowns at 4 m and over, above a walking child\'s eye, and the wide plain is bare: its arrival track is strung instead (WINTER_STRINGS); a lit tree is for the life slice',
+  arches: 'a dev-switch world (?arches=1): a red-rock desert with no tree at all (slickrock, fins and arches); its landing shelf is strung instead (WINTER_STRINGS)',
   hollow: 'a dev-switch world (?hollow=1): its autumn trees are bare-trunked red and gold crowns above a walking child\'s eye and the hollow keeps its own low warm light; lit trees are for a later slice',
   dunes: 'palms crown at 4 m and over, above a walking child\'s eye, and the dunes are bare sand: the arrival cairns are strung instead (WINTER_STRINGS); a lit tree is for the life slice',
   granite: 'a wild valley (on for everyone; ?granite=0 turns it off; src/graniteflag.js): its pines and six giants crown far above a walking child, and its wall and falls are no place for bulbs (the one string by the arrival, WINTER_STRINGS, is all it has)',
