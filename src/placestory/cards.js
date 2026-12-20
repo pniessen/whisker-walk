@@ -137,6 +137,12 @@ export const STORY_CARDS = {
     preview: 'The canyon lamp has gone out. A fox cub points at the water.',
     done: ['The lamp glows again.'],
   },
+  // The Storks Come Home (Tulip Polder, ?polder=1): walk-scoped, so the card is the same at every start.
+  polder: {
+    title: 'The Storks Come Home',
+    preview: 'The mill has stood still all winter. Wiek, the mill\'s cat, points at a rope.',
+    done: ['The storks are home on the new nest.'],
+  },
 };
 
 // The Long Dry: one card for all five territories, saying what is due on this walk (longdry/rules.js), or none. A chapter whose
