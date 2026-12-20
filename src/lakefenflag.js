@@ -1,6 +1,6 @@
 // DEFAULT: ON for everyone in a browser; ?lakefen=0 turns it off. (Lake and Fen at Dusk is built and on the map.)
-// The Lake and Fen switch: the catalog row, the map circle, the place and the walk are all behind it (src/edition.js areaShown,
-// src/worldmap.js, src/teleport.js). UNDO: change `!== '0'` on the return line below to `=== '1'` (the old default, ON only with ?lakefen=1).
+// The Lake and Fen switch: the map circle, the Farm's signpost, the region and the walk are behind it (src/edition.js areaShown,
+// src/worldmap.js, src/gateways.js, src/regions.js); the catalog row and the static tables always list it. UNDO: change `!== '0'` on the return line below to `=== '1'` (the old default, ON only with ?lakefen=1).
 // Without an address bar (node tests) it stays off unless a test forces it. A forced value (setLakefen) always wins.
 /** @type {boolean | null} */ let forced = null;
 export function lakefenOn() {

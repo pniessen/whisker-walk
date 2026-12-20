@@ -21,6 +21,23 @@
       "budget": "staged",
       "flag": null,
       "gate": null,
+      "id": "bamboo",
+      "jobs": null,
+      "map": null,
+      "modules": [
+        "src/world/bamboo.js"
+      ],
+      "nameKey": null,
+      "region": null,
+      "storyPlace": false,
+      "storyRecord": null,
+      "walksKey": "bamboo"
+    },
+
+    {
+      "budget": "staged",
+      "flag": null,
+      "gate": null,
       "id": "bonebrook",
       "jobs": null,
       "map": null,
@@ -301,16 +318,19 @@
 
     {
       "budget": "staged",
-      "flag": null,
+      "flag": "lakefen",
       "gate": null,
       "id": "lakefen",
       "jobs": null,
-      "map": null,
+      "map": {
+        "node": "lakefen",
+        "table": "STREET_PLACES"
+      },
       "modules": [
         "src/world/lakefen.js"
       ],
-      "nameKey": null,
-      "region": null,
+      "nameKey": "CATALOG.areas.lakefen.name",
+      "region": "other",
       "storyPlace": true,
       "storyRecord": "lakefen",
       "walksKey": "lakefen"
@@ -475,6 +495,23 @@
       "storyPlace": false,
       "storyRecord": null,
       "walksKey": null
+    },
+
+    {
+      "budget": "staged",
+      "flag": null,
+      "gate": null,
+      "id": "polder",
+      "jobs": null,
+      "map": null,
+      "modules": [
+        "src/world/polder.js"
+      ],
+      "nameKey": null,
+      "region": null,
+      "storyPlace": false,
+      "storyRecord": null,
+      "walksKey": "polder"
     },
 
     {

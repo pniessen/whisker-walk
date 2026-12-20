@@ -1,7 +1,7 @@
 // MOMO AND THE COLD BEACONS, the Great Wall's story (a lazy chunk on the place story host, docs/story-host.md; the design is slice 3 of docs/superpowers/specs/2026-12-09-great-wall-design.md, rows 6 and 12).
 // Momo, the wall-keeper's cat, cannot climb all the stairs of her wall, and its three beacons went out last winter. The cat lights them (the life's own job: greatwalllive.js, any order); when the third burns Momo trots
 // east along the shoulder to the end of the ridge and a magpie hops on ahead, five hops, waiting for the cat; at the end of the ridge they watch the wall glow. A greeting, never an alarm: no soldier, no enemy, nothing scary.
-// WALK-SCOPED: nothing is saved (no record, no step, no keepsake), so the story plays again on every walk; the child may ignore all of it and just walk. Behind ?greatwall=1 (greatwallflag.js; hook.js storyRow).
+// WALK-SCOPED: nothing is saved (no record, no step, no keepsake), so the story plays again on every walk; the child may ignore all of it and just walk. On for everyone since 2026-12-19 (greatwallflag.js; ?greatwall=0 turns it off; hook.js storyRow).
 // The beats are rules.js, the drawing scene.js, the words words.js. FLAGGED for a native-speaker check: the name Momo (settled with one on 2026-12-19). The postcard is left out (its facts have no reliable source yet).
 import { phrase } from '../../clanphrases.js';
 import { storyAnswers } from '../../answers/index.js';
