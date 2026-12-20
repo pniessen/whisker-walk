@@ -1,23 +1,15 @@
 // Dev-switch worlds: a world that is built but not on the map yet is reached with ?<id>=1 in the address (a solo walk there, never in a room; walk.js beginWalkFromHomebase).
-// One line per world; scripts/newworld.mjs adds it. Read at call time, never at import. Tiny on purpose: it is in the start-up download.
-const SWITCHES = {
-  hollow: (/** @type {URLSearchParams} */ q) => q.get('hollow') === '1',
-  lakefen: (/** @type {URLSearchParams} */ q) => q.get('lakefen') === '1',
-  aurora: (/** @type {URLSearchParams} */ q) => q.get('aurora') === '1',
-  venice: (/** @type {URLSearchParams} */ q) => q.get('venice') === '1',
-  bonebrook: (/** @type {URLSearchParams} */ q) => q.get('bonebrook') === '1',
-  savanna: (/** @type {URLSearchParams} */ q) => q.get('savanna') === '1',
-  dunes: (/** @type {URLSearchParams} */ q) => q.get('dunes') === '1',
-  granite: (/** @type {URLSearchParams} */ q) => q.get('granite') === '1',
-  greatwall: (/** @type {URLSearchParams} */ q) => q.get('greatwall') === '1',
-};
+// Every world in the registry (src/world/registry/<id>.js, one file each: scripts/newworld.mjs writes it) is one, so a new world edits no line here.
+// Read at call time, never at import. Tiny on purpose: it is in the start-up download.
+import { REGISTRY_IDS } from './world/areas.js';
+
 /** The ids of every dev-switch world (the tests that list the places read them here). */
-export const DEV_WORLD_IDS = Object.keys(SWITCHES);
+export const DEV_WORLD_IDS = [...REGISTRY_IDS];
 /** The id of the dev-switch world the address names, or null. */
 export function devWorldShortcut() {
   try {
     const q = new URLSearchParams(globalThis.location?.search ?? '');
-    return Object.keys(SWITCHES).find((id) => /** @type {Record<string, (q: URLSearchParams) => boolean>} */ (SWITCHES)[id](q)) ?? null;
+    return DEV_WORLD_IDS.find((id) => q.get(id) === '1') ?? null;
   } catch {
     return null;
   }

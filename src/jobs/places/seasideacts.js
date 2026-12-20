@@ -50,6 +50,11 @@ export const FISHER_DRESS = Object.freeze({
   hat: { kind: 'cap', color: 0x8a7a5a }, glasses: true, shoes: 0x5a3a28,
 });
 
+// ---- the castle-kneeling boy's look ----
+export const CASTLE_KID_DRESS = Object.freeze({
+  sex: 'm', skin: 0xefcfb4, top: { kind: 'tshirt', color: 0x4a9ad0 }, bottom: { kind: 'shorts', color: 0xe2433a }, shoes: 0xefcfb4, hat: { kind: 'sunhat', color: 0xe8b83a }, glasses: false,
+});
+
 // ---- the gull's body ----------------------------------------------------------------------------------------------------
 // gullshape.js's gull, turned to face -z. Stands on y = 0. -> { root, head, wings: [right, left] pivots, flag } (the flag, when the gull has it, is a child of the head).
 const behind = (/** @type {readonly number[]} */ p) => /** @type {[number, number, number]} */ ([-p[0], p[1], -p[2]]); // a joint, in the turned gull's frame
@@ -244,8 +249,9 @@ const boyRuns = {
   exit() {},
 };
 
-// The flag falls where the gull was caught, and the gull flies off, unharmed. Until it is picked up the sparkle marks it; once it is in her mouth the sparkle goes to the boy.
-/** @typedef {{ k: import('../../types/jobs.js').JobKit; step: import('../../types/jobs.js').JobStep; h: import('../../types/jobs.js').StepHandle; at: { x: number; z: number; }; placed: boolean; carried: boolean; t: number; base: number | null; kid: import('../../types/jobs.js').PlacedActor | null; wave: number; trot: boolean; }} DropState */
+// The flag falls where the gull was caught, and the gull flies off, unharmed. Until it is picked up the sparkle marks it; once it is in her mouth the sparkle goes to the boy,
+// and the flag keeps its full size with a glint riding on it (gone when she lets go).
+/** @typedef {{ k: import('../../types/jobs.js').JobKit; step: import('../../types/jobs.js').JobStep; h: import('../../types/jobs.js').StepHandle; at: { x: number; z: number; }; placed: boolean; carried: boolean; t: number; base: number | null; kid: import('../../types/jobs.js').PlacedActor | null; wave: number; trot: boolean; o: number; v: import('three').Vector3; }} DropState */
 /** @type {import('../../types/jobs.js').StepFx<DropState>} */
 const drop = {
   enter(/** @type {JobKit} */ k, /** @type {JobStep} */ step, /** @type {StepHandle} */ h) {
@@ -256,7 +262,7 @@ const drop = {
     k.cues?.play('gull', at, { loop: false });
     const kid = k.cast?.actors?.get('kid') ?? null;
     kid?.walkTo?.(KID_WAVE, KID_RUN_SPEED);
-    return { k, step, h, at, placed: false, carried: false, t: 0, base: null, kid, wave: 0, trot: false };
+    return { k, step, h, at, placed: false, carried: false, t: 0, base: null, kid, wave: 0, trot: false, o: 0, v: new THREE.Vector3() };
   },
   update(f, /** @type {number} */ dt) {
     f.t += dt;
@@ -275,10 +281,13 @@ const drop = {
     const holding = h.itemId && heldNow(k, h.itemId);
     boyActs(f, dt, /** @type {boolean} */ (holding));
     if (holding) f.base = null; // put down again it floats over the ground it is on
+    const m = it?.mesh, v = f.v;
+    if (m) f.o ||= m.scale.x;
+    if (m && holding) { if (!f.carried) m.scale.setScalar(f.o); m.getWorldPosition(v); k.sparkle.show('flag-glint', { x: v.x, y: v.y - 0.1, z: v.z }); }
     if (holding && !f.carried) { f.carried = true; k.sparkle.show(`step${h.i}`, atGround(k, f.step.where, 0.4)); }
-    if (!holding && f.carried) { f.carried = false; k.sparkle.hide(`step${h.i}`); } // dropped on the way (kindslive.js marks where)
+    if (!holding && f.carried) { f.carried = false; k.sparkle.hide(`step${h.i}`); k.sparkle.hide('flag-glint'); } // dropped on the way (kindslive.js marks where)
   },
-  exit() {},
+  exit(f) { f.k.sparkle.hide('flag-glint'); },
 };
 
 // The boy waves at the pier's landward end until she has the flag; then he trots back to his castle ahead of her, and waits (looking back, waving) whenever she falls behind: following him is the step.
@@ -301,7 +310,7 @@ function boyActs(/** @type {DropState} */ f, /** @type {number} */ dt, /** @type
 // The boy kneels at his mound and plants the flag on it: it rises from his hands to the top of the castle, and a bell rings. Reduced motion: the flag simply stands there.
 function plantEnding(/** @type {EndingCtx} */ ctx) {
   const { reduced, session, cues, scene, actorCtx, cast } = ctx;
-  const kid = cast?.adopt?.('kid') ?? createPersonActor(actorCtx, { kind: 'child', at: KID_KNEEL, yaw: yawTo(KID_KNEEL.x, KID_KNEEL.z, CASTLE.x, CASTLE.z) });
+  const kid = cast?.adopt?.('kid') ?? createPersonActor(actorCtx, { kind: 'child', at: KID_KNEEL, yaw: yawTo(KID_KNEEL.x, KID_KNEEL.z, CASTLE.x, CASTLE.z), dress: CASTLE_KID_DRESS });
   const p = kid.group.position;
   if (Math.hypot(p.x - KID_KNEEL.x, p.z - KID_KNEEL.z) > 1.2) { p.x = KID_KNEEL.x; p.z = KID_KNEEL.z; } // a resumed walk: he was elsewhere
   kid.faceTo(CASTLE);
@@ -315,13 +324,15 @@ function plantEnding(/** @type {EndingCtx} */ ctx) {
   const hand = { x: KID_KNEEL.x, y: 0.45, z: KID_KNEEL.z - 0.35 };
   const put = (/** @type {number} */ u) => /** @type {NonNullable<typeof flag>} */ (flag).position.set(hand.x + (top.x - hand.x) * u, hand.y + (top.y - hand.y) * u + (reduced ? 0 : 0.18 * Math.sin(u * Math.PI)), hand.z + (top.z - hand.z) * u);
   put(reduced ? 1 : 0);
-  let t = 0, waved = false, rang = false;
+  const cat = session.cat.position;
+  let t = 0, waved = false, rang = false, glanced = false;
   return {
     // he kneels on by his castle and its flag, and cheers now and then
     stay: stayWith(ctx, { at: CASTLE, actors: [kid], folk: true, lift: 1.5 }),
     update(/** @type {number} */ dt) {
       t += dt;
       if (!reduced) {
+        if (t > 0.15 && !glanced) { glanced = true; kid.lookAt(cat); }
         if (t > 0.3 && !waved) { waved = true; kid.call(); }
         put(clamp01((t - 0.5) / 1.0));
         if (t > 1.5 && !rang) { rang = true; cues?.play('chime', { x: CASTLE.x, y: 0.3, z: CASTLE.z }, { loop: false, volume: 0.7 }); }

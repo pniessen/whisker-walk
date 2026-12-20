@@ -8,7 +8,7 @@ import { spotHash, spotKind, personFor, pairFor, bodyDims } from '../src/people/
 import { blinkAt } from '../src/people/gaze.js';
 import { createPeopleKit, LOD, lodNearFor, pose, createGaze } from '../src/people/index.js';
 import { LOW_RUNG } from '../src/render/quality.js';
-import { FISHER_DRESS } from '../src/jobs/places/seasideacts.js';
+import { FISHER_DRESS, CASTLE_KID_DRESS } from '../src/jobs/places/seasideacts.js';
 
 const mat = () => new THREE.MeshStandardMaterial({ vertexColors: true });
 // the spot's own hash decides what stands on it, so find one of each
@@ -120,6 +120,64 @@ describe('people contract: figure', () => {
     expect(sf).toHaveBeenCalledTimes(1);
     expect(ss).toHaveBeenCalledTimes(1);
     expect(st).toHaveBeenCalledTimes(1);
+  });
+
+  it('the Lighthouse keeper dress (people pass)', async () => {
+    const { KEEPER_DRESS } = await import('../src/jobs/places/lighthouseacts.js');
+    expect(Object.isFrozen(KEEPER_DRESS)).toBe(true);
+    expect(KEEPER_DRESS.glasses).toBe(true);
+    expect(KEEPER_DRESS.hairStyle).toBe('bob');
+    expect(KEEPER_DRESS.top.kind).toBe('cardigan');
+    expect(KEEPER_DRESS.hair).not.toBe(undefined);
+    expect(KEEPER_DRESS.top.color).not.toBe(undefined);
+  });
+
+  it('every field in KEEPER_DRESS is one the people builder accepts', async () => {
+    const { KEEPER_DRESS } = await import('../src/jobs/places/lighthouseacts.js');
+    const kit = createPeopleKit({ camera: makeCamera() });
+    const keeper = kit.buildSpot({ ...KEEPER_DRESS, x: 0, z: 0, kind: 'adult' });
+    expect(keeper.people.length).toBeGreaterThan(0);
+    keeper.people[0].dispose();
+    kit.dispose();
+  });
+
+  it('two builds with KEEPER_DRESS compare equal (deterministic)', async () => {
+    const { KEEPER_DRESS } = await import('../src/jobs/places/lighthouseacts.js');
+    const kit = createPeopleKit({ camera: makeCamera() });
+    const a = kit.buildSpot({ ...KEEPER_DRESS, x: 15.5, z: -22, kind: 'adult' });
+    const b = kit.buildSpot({ ...KEEPER_DRESS, x: 15.5, z: -22, kind: 'adult' });
+    expect(a.people[0].look).toEqual(b.people[0].look);
+    a.people[0].dispose();
+    b.people[0].dispose();
+    kit.dispose();
+  });
+
+  it('the castle boy dress (people pass)', async () => {
+    expect(Object.isFrozen(CASTLE_KID_DRESS)).toBe(true);
+    expect(CASTLE_KID_DRESS.sex).toBe('m');
+    expect(CASTLE_KID_DRESS.top.kind).toBe('tshirt');
+    expect(CASTLE_KID_DRESS.bottom.kind).toBe('shorts');
+    expect(CASTLE_KID_DRESS.hat.kind).toBe('sunhat');
+  });
+
+  it('the castle boy is a hand-made child with custom clothing', () => {
+    const kidDef = { ...CASTLE_KID_DRESS, kind: 'child', x: 10, z: 5 };
+    const kid = personFor(kidDef);
+    expect(kid.kind).toBe('child');
+    expect(kid.sex).toBe('m');
+    expect(kid.top.kind).toBe('tshirt');
+    expect(kid.bottom.kind).toBe('shorts');
+    expect(kid.hat?.kind).toBe('sunhat');
+  });
+
+  it('two builds with CASTLE_KID_DRESS compare equal (deterministic)', async () => {
+    const kit = createPeopleKit({ camera: makeCamera() });
+    const a = kit.buildSpot({ ...CASTLE_KID_DRESS, x: 10, z: 5, kind: 'child' });
+    const b = kit.buildSpot({ ...CASTLE_KID_DRESS, x: 10, z: 5, kind: 'child' });
+    expect(a.people[0].look).toEqual(b.people[0].look);
+    a.people[0].dispose();
+    b.people[0].dispose();
+    kit.dispose();
   });
 
   it('an explicit kind decides the pair, not the spot hash', () => {

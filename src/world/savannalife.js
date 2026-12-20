@@ -49,7 +49,7 @@ export function createSavannaLife(/** @type {{ scene: import('three').Scene, red
   const far = new THREE.Points(farGeo, farMat);
   far.name = 'savanna:far'; far.frustumCulled = false; far.userData.noMerge = true;
   group.add(far);
-  const dot = (/** @type {number} */ sp) => new THREE.Color(A.LOOKS[NAMES[sp]].coat).multiplyScalar(0.55);
+  const farColor = NAMES.map((n) => new THREE.Color(A.LOOKS[n].coat).multiplyScalar(0.55)); // the far dot's colour, one per species, made once here
 
   // ---- the butterflies over the tall grass (one instanced pair of wings) --------------------------------------------------------------
   const wing = new THREE.BufferGeometry();
@@ -64,7 +64,8 @@ export function createSavannaLife(/** @type {{ scene: import('three').Scene, red
   /** @type {{ type: string, label: string, pos: THREE.Vector3 }[]} */ const spottable = H.ANIMALS.map((a) => ({ type: `savanna-${NAMES[a.species]}`, label: LABELS[a.species], pos: new THREE.Vector3() }));
 
   // ---- per frame ------------------------------------------------------------------------------------------------------------------------
-  const o = { x: 0, z: 0, yaw: 0 }, w = { near: 0, mid: 0, far: 0 }, dummy = new THREE.Object3D(), color = new THREE.Color();
+  const o = { x: 0, z: 0, yaw: 0 }, w = { near: 0, mid: 0, far: 0 }, dummy = new THREE.Object3D();
+  const nearOf = new Int32Array(3), midOf = new Int32Array(3); // this frame's count per species, reset each frame (no new arrays per frame)
   const dist = new Float32Array(H.ANIMALS.length);
   const rank = /** @type {number[]} */ ([]); // the animals under the near border, nearest first, at most nearCap
   const lastCounts = /** @type {Counts} */ ({ near: 0, mid: 0, far: 0 });
@@ -81,10 +82,14 @@ export function createSavannaLife(/** @type {{ scene: import('three').Scene, red
       if (d < H.LOD.nearMax) { // the nearest few get the 3-D body: an insertion into a short sorted list
         let k = rank.length;
         while (k > 0 && dist[rank[k - 1]] > d) k--;
-        if (k < H.LOD.nearCap) { rank.splice(k, 0, i); if (rank.length > H.LOD.nearCap) rank.pop(); }
+        if (k < H.LOD.nearCap) { // shift the tail up one place (a full list drops its last); splice would make a new array each time
+          const top = rank.length < H.LOD.nearCap ? rank.length + 1 : rank.length;
+          for (let m = top - 1; m > k; m--) rank[m] = rank[m - 1];
+          rank[k] = i; rank.length = top;
+        }
       }
     }
-    const nearOf = [0, 0, 0], midOf = [0, 0, 0];
+    nearOf.fill(0); midOf.fill(0);
     let farN = 0;
     lastCamYaw = Math.atan2(camX - cx, camZ - cz);
     for (let i = 0; i < H.ANIMALS.length; i++) {
@@ -108,7 +113,7 @@ export function createSavannaLife(/** @type {{ scene: import('three').Scene, red
         dummy.updateMatrix();
         midMesh[sp].setMatrixAt(midOf[sp]++, dummy.matrix);
       }
-      if (w.far > 0.5) { farPos.set([o.x, 0.9, o.z], farN * 3); color.copy(dot(sp)); farCol.set([color.r, color.g, color.b], farN * 3); farN++; }
+      if (w.far > 0.5) { const k = farN * 3, c = farColor[sp]; farPos[k] = o.x; farPos[k + 1] = 0.9; farPos[k + 2] = o.z; farCol[k] = c.r; farCol[k + 1] = c.g; farCol[k + 2] = c.b; farN++; }
     }
     for (let s = 0; s < 3; s++) {
       nearMesh[s].count = nearOf[s]; nearMesh[s].instanceMatrix.needsUpdate = true;

@@ -1,6 +1,6 @@
 // The Granite Valley contract: every pass's guarantees in one file (docs/test-diet.md). A NEW PASS ADDS ROWS HERE, not a new test file.
 // Slice 1 (the layout): the plan's numbers, the walk (every free point reachable from the overlook, the ledges never drop her, every "Hop off" spot free), the built place and its budget, the seams.
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, afterEach } from 'vitest';
 import * as THREE from 'three';
 import { stubCanvasDocument } from './helpers/canvas.js';
 import { readSource } from './helpers/readsrc.js';
@@ -14,6 +14,12 @@ const { AREA_LOADERS, AREA_ENTRY_MODULES } = await import('../src/world/areas.js
 const { devWorldShortcut } = await import('../src/devworlds.js');
 const { createGoals, GOAL_POOL, goalFits } = await import('../src/goals.js');
 const { isWalkableAt } = await import('../src/player.js');
+const { graniteOn, setGranite } = await import('../src/graniteflag.js');
+const { setTele } = await import('../src/teleflag.js');
+const { areaShown } = await import('../src/edition.js');
+const { CATALOG } = await import('../src/progression.js');
+const { teleKit } = await import('./helpers/tele.js');
+const T = await teleKit();
 
 const inside = (x, z, m = 0) => x >= P.GRANITE_BOUNDS.minX + m && x <= P.GRANITE_BOUNDS.maxX - m && z >= P.GRANITE_BOUNDS.minZ + m && z <= P.GRANITE_BOUNDS.maxZ - m;
 const G = P.GRANITE_GROUND;
@@ -171,7 +177,7 @@ describe('Granite Valley: the seams', () => {
   });
   it('has no catalog row or map place; its walk count and story record are reserved (src/reservedplaces.js); and the save is untouched', async () => {
     const { readFileSync } = await import('node:fs');
-    const row = JSON.parse(readFileSync(new URL('../features/worlds.json', import.meta.url), 'utf8')).worlds.find((/** @type {{ id: string }} */ r) => r.id === 'granite');
+    const row = JSON.parse(readFileSync(new URL('../features/worlds/granite.json', import.meta.url), 'utf8')).row;
     expect(row).toMatchObject({ budget: 'staged', gate: null, flag: null, storyPlace: true, storyRecord: 'granite', walksKey: 'granite', map: null, jobs: 'src/jobs/places/granite.js' });
   });
   it('uses only its own names: no real park, mark or show name in the place\'s files', () => {
@@ -439,6 +445,10 @@ describe('Granite Valley life: the four gadgets, each a short kind show', () => 
     expect(u(0)).toBe(0); expect(u(4.2)).toBeCloseTo(u(6.1), 1); expect(u(4.2)).toBeGreaterThan(0.4); expect(u(6.1)).toBeLessThan(0.6); expect(u(12.2)).toBeGreaterThan(0.95); expect(u(16)).toBe(0);
     expect(L.pulleyPose(1).hat).toBe(true);
   });
+  it('keeps the per-frame life update allocation-free: pufferPose gives the same numbers into a reused pose as with none, and the update builds no key list or state literal', () => {
+    for (const t of [null, -1, 0, 1.7, 3.2, 4.8, 5.6, 6]) { const o = { puff: 9, lift: 9 }; expect(L.pufferPose(t, o)).toBe(o); expect(o).toEqual(L.pufferPose(t)); }
+    expect(lifeSrc('granitelive')).not.toMatch(/Object\.keys\(shows\)/); expect(lifeSrc('granitelive')).toMatch(/for \(let i = 0; i < SHOW_IDS\.length; i\+\+\)/); // the update walks a fixed id list by index
+  });
   it('draws the maker\'s coiled-spring ring (blue) and no park or show mark; the pulley\'s rope reaches the lookout\'s height', () => {
     const { life } = makeLife();
     const pl = life.parts.pulley;
@@ -535,7 +545,7 @@ describe('Granite Valley life: the whole frame, the clean-up and the rules of th
     const { ST } = await import('../src/world/granitestages.js');
     expect(typeof ST.life.create).toBe('function');
     const { readFileSync } = await import('node:fs');
-    const row = JSON.parse(readFileSync(new URL('../features/worlds.json', import.meta.url), 'utf8')).worlds.find((r) => r.id === 'granite');
+    const row = JSON.parse(readFileSync(new URL('../features/worlds/granite.json', import.meta.url), 'utf8')).row;
     expect(row).toMatchObject({ map: null, region: null, nameKey: null });
   });
 });
@@ -556,6 +566,21 @@ const jobSrc = (f) => readSource(`src/jobs/places/${f}.js`);
 const storyFiles = ['index', 'rules', 'cue', 'layout', 'props'];
 const jobFiles = ['granite', 'graniteacts', 'granitedata', 'granitejobs'];
 const near = (x, z, r = 0.7) => walked.some((c) => Math.hypot(c.x - x, c.z - z) <= r);
+
+describe('Granite Valley: the switch (on for everyone; ?granite=0 turns it off)', () => {
+  const at = (/** @type {string} */ search) => { globalThis.location = /** @type {Location} */ (/** @type {unknown} */ ({ search })); };
+  afterEach(() => { delete (/** @type {any} */ (globalThis)).location; setGranite(null); });
+  it('on by default in a browser-like address; ?granite=0 turns it off; no address bar (node) stays off', () => {
+    at(''); expect(graniteOn()).toBe(true);
+    at('?granite=1'); expect(graniteOn()).toBe(true);
+    at('?granite=0'); expect(graniteOn()).toBe(false);
+    delete (/** @type {any} */ (globalThis)).location; expect(graniteOn()).toBe(false);
+  });
+  it('a forced value (setGranite) wins over the address bar, both ways', () => {
+    at(''); setGranite(false); expect(graniteOn()).toBe(false);
+    at('?granite=0'); setGranite(true); expect(graniteOn()).toBe(true);
+  });
+});
 
 describe('Granite Valley story: where things are (free ground, reached from the overlook)', () => {
   it('has every story point on open ground a cat walks to, clear of the colliders', () => {

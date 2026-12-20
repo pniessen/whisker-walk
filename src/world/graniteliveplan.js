@@ -155,12 +155,14 @@ export function lifterPose(/** @type {number | null} */ t) {
   const reach = k(0, 1.4) * (1 - k(3.2, 3.6)) + k(4.2, 5) * (1 - k(8, 8.8)) + tapping;
   return { yaw, reach: Math.max(0, Math.min(1.05, reach)), lid: k(5, 5.8) * (1 - k(7.4, 8)), pop: k(5.6, 6.2) * (1 - k(7, 7.5)) };
 }
-/** The Nap Puffer: how puffed the pillow is (0..1) and the bear's lift (a paw's width, 0.09 m) at `t` into its show. */
-export function pufferPose(/** @type {number | null} */ t) {
-  if (t === null || t < 0) return { puff: 0, lift: 0 };
+/** The Nap Puffer: how puffed the pillow is (0..1) and the bear's lift (a paw's width, 0.09 m) at `t` into its show. Pass `out` to reuse one scratch pose per frame (no allocation); without it a new pose is returned. */
+export function pufferPose(/** @type {number | null} */ t, /** @type {{ puff: number, lift: number } | undefined} */ out) {
+  const o = out ?? { puff: 0, lift: 0 };
+  if (t === null || t < 0) { o.puff = 0; o.lift = 0; return o; }
   const k = (/** @type {number} */ a, /** @type {number} */ b) => Math.min(1, Math.max(0, (t - a) / (b - a)));
   const puff = k(0, 3.2) * (1 - k(4.2, 5.6));
-  return { puff, lift: 0.09 * puff };
+  o.puff = puff; o.lift = 0.09 * puff;
+  return o;
 }
 /** The Pinecone Pitcher at `t`: the arm's swing (0..1), and for each cone [x, y, z, shown] (lobbed one every 1.1 s into the basket; the basket fills with pinecones, never a fish). */
 export function pitcherShow(/** @type {number | null} */ t) {

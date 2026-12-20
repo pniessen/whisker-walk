@@ -23,8 +23,12 @@
 //
 // An AreaPack is { id, world, life }: world is the builder module, life the
 // area's live-animal factories ({} when it has none). This file imports
-// nothing statically and touches no browser global, so a build script can
-// read AREA_ENTRY_MODULES in plain Node.
+// nothing statically but the registry's files (below) and touches no browser
+// global, so a build script can read AREA_ENTRY_MODULES in plain Node (with
+// the registry's lines from scripts/worldcards.mjs).
+//
+// A new world is not added here: scripts/newworld.mjs writes its own file in
+// src/world/registry/ (below), which counts as steps 1 and 2.
 
 // The five places with people carry the figure (src/people/) in their own
 // download, never in start-up.
@@ -46,7 +50,7 @@ const loaders = {
   // The den's Upstairs (?upstairs=1 only): the landing, behind the den's painted north door, and the Playroom behind the landing's first door. No catalog row, no map entry.
   upstairs: () => import('./upstairs.js').then((w) => own('upstairs', w)),
   playroom: () => import('./playroom.js').then((w) => own('playroom', w)),
-  // Skyreach (?skyreach=1 only, the save-free glide prototype): two cloud islands to walk. No catalog row, map entry or gate.
+  // Skyreach (its catalog row and map circle follow the switch, ?skyreach=0 turns it off: src/skyreachflag.js).
   skyreach: () => import('./skyreach.js').then((w) => own('skyreach', w)),
   docks: () => withPeople('docks', import('./docks.js')),
   woods: () => import('./woods.js').then((w) => own('woods', w)),
@@ -81,24 +85,6 @@ const loaders = {
   // The Jungle lodge (?jungle=1 and a catalog row behind the gates switch; milestone J1 is the jungle world: the lodge, the ring, the river and the rain).
   jungle: () => Promise.all([import('./jungle.js'), import('./junglestages.js').then((s) => s.loadJungleStages())]).then(([w]) => own('jungle', w)),
   snowville: () => Promise.all([import('./snowville.js'), import('./snowvillestages.js').then((s) => s.loadSnowvilleStages())]).then(([w]) => own('snowville', w)),
-  // Harvest Hollow (?hollow=1 only: no catalog row, no gate, no walks key; slice 1 is the walkable place; src/world/hollowstages.js).
-  hollow: () => Promise.all([import('./hollow.js'), import('./hollowstages.js').then((s) => s.loadHollowStages())]).then(([w]) => own('hollow', w)),
-  // Lake and Fen at Dusk (?lakefen=1 only: no catalog row, no gate, no walks key; src/world/lakefenstages.js).
-  lakefen: () => Promise.all([import('./lakefen.js'), import('./lakefenstages.js').then((s) => s.loadLakefenStages())]).then(([w]) => own('lakefen', w)),
-  // Sunset Savanna (?savanna=1 only: no catalog row, no gate, no walks key; slice 1 is layout + trail; src/world/savannastages.js).
-  savanna: () => Promise.all([import('./savanna.js'), import('./savannastages.js').then((s) => s.loadSavannaStages())]).then(([w]) => own('savanna', w)),
-  // Aurora Ice Bay (?aurora=1 only: no catalog row, no gate, no walks key; src/world/aurorastages.js).
-  aurora: () => Promise.all([import('./aurora.js'), import('./aurorastages.js').then((s) => s.loadAuroraStages())]).then(([w]) => own('aurora', w)),
-  // Venice (its catalog row, gate and map circle follow the switch, ?venice=0 turns it off: src/venflag.js; src/world/venicestages.js).
-  venice: () => Promise.all([import('./venice.js'), import('./venicestages.js').then((s) => s.loadVeniceStages())]).then(([w]) => own('venice', w)),
-  // Bonebrook Valley (?bonebrook=1 only: no catalog row, no gate, no walks key; src/world/bonebrookstages.js).
-  bonebrook: () => Promise.all([import('./bonebrook.js'), import('./bonebrookstages.js').then((s) => s.loadBonebrookStages())]).then(([w]) => own('bonebrook', w)),
-  // Dune Oasis (?dunes=1 only: no catalog row, no gate; src/world/dunesstages.js).
-  dunes: () => Promise.all([import('./dunes.js'), import('./dunesstages.js').then((s) => s.loadDunesStages())]).then(([w]) => own('dunes', w)),
-  // Granite Valley (?granite=1 only: no catalog row, no gate; src/world/granitestages.js).
-  granite: () => Promise.all([import('./granite.js'), import('./granitestages.js').then((s) => s.loadGraniteStages())]).then(([w]) => own('granite', w)),
-  // The Great Wall (?greatwall=1 only: no catalog row, no gate; src/world/greatwallstages.js).
-  greatwall: () => Promise.all([import('./greatwall.js'), import('./greatwallstages.js').then((s) => s.loadGreatwallStages())]).then(([w]) => own('greatwall', w)),
 };
 
 // The private family edition (vite --mode family) registers its one place here; in every other build
@@ -108,7 +94,19 @@ if (typeof __PRIVATE_FAMILY__ !== 'undefined' && __PRIVATE_FAMILY__) {
   loaders.family = () => Promise.all([import('../family/index.js'), import('./housestages.js').then((s) => s.loadHouseStages())]).then(([w]) => own('family', w));
 }
 
-export const AREA_LOADERS = Object.freeze(loaders);
+// The worlds in the registry: one file each, src/world/registry/<id>.js (scripts/newworld.mjs writes it), so a new world edits no line of this file
+// (docs/new-world.md). Its default export loads the world and its stages; its download is its builder module alone; and ?<id>=1 starts a solo walk
+// there (src/devworlds.js reads REGISTRY_IDS). Vite's glob imports each file statically, and each imports nothing statically. Plain Node has no glob,
+// so there the list is empty and a build script lists the folder instead (scripts/worldcards.mjs).
+/** @type {Record<string, () => Promise<unknown>>} */ let registered = {};
+try {
+  registered = /** @type {Record<string, () => Promise<unknown>>} */ (import.meta.glob('./registry/*.js', { eager: true, import: 'default' }));
+} catch { /* plain Node */ }
+/** The ids of the worlds in the registry, sorted. */
+export const REGISTRY_IDS = Object.freeze(Object.keys(registered).map((p) => p.slice('./registry/'.length, -'.js'.length)).sort());
+const fromRegistry = (/** @type {string} */ id) => () => registered[`./registry/${id}.js`]().then((w) => own(id, w));
+
+export const AREA_LOADERS = Object.freeze({ ...loaders, ...Object.fromEntries(REGISTRY_IDS.map((id) => [id, fromRegistry(id)])) });
 
 const entryModules = {
   neighborhood: Object.freeze(['src/world/neighborhood.js', 'src/people/index.js']),
@@ -138,17 +136,8 @@ const entryModules = {
   crystal: Object.freeze(['src/world/crystal.js']), // stage A; the two stages are CRYSTAL_STAGE_ENTRY_MODULES (scripts/buildjson.mjs), loaded with it by the loader above
   jungle: Object.freeze(['src/world/jungle.js']), // stage A; the two stages are JUNGLE_STAGE_ENTRY_MODULES (scripts/buildjson.mjs), loaded with it by the loader above
   snowville: Object.freeze(['src/world/snowville.js']), // stage A; the two stages are SNOWVILLE_STAGE_ENTRY_MODULES (scripts/buildjson.mjs), loaded with it by the loader above
-  hollow: Object.freeze(['src/world/hollow.js']), // stage A; the one stage is in STAGED_AREAS (scripts/buildjson.mjs), loaded with it by the loader above
-  lakefen: Object.freeze(['src/world/lakefen.js']), // stage A; the one stage is in STAGED_AREAS (scripts/buildjson.mjs), loaded with it by the loader above
-  savanna: Object.freeze(['src/world/savanna.js']), // stage A; the one stage is in STAGED_AREAS (scripts/buildjson.mjs), loaded with it by the loader above
-  aurora: Object.freeze(['src/world/aurora.js']), // stage A; the one stage is in STAGED_AREAS (scripts/buildjson.mjs), loaded with it by the loader above
-  venice: Object.freeze(['src/world/venice.js']), // stage A; the one stage is in STAGED_AREAS (scripts/buildjson.mjs), loaded with it by the loader above
-  bonebrook: Object.freeze(['src/world/bonebrook.js']), // stage A; the one stage is in STAGED_AREAS (scripts/buildjson.mjs), loaded with it by the loader above
-  dunes: Object.freeze(['src/world/dunes.js']), // stage A; the one stage is in STAGED_AREAS (scripts/buildjson.mjs), loaded with it by the loader above
-  granite: Object.freeze(['src/world/granite.js']), // stage A; the one stage is in STAGED_AREAS (scripts/buildjson.mjs), loaded with it by the loader above
-  greatwall: Object.freeze(['src/world/greatwall.js']), // stage A; the one stage is in STAGED_AREAS (scripts/buildjson.mjs), loaded with it by the loader above
 };
 if (typeof __PRIVATE_FAMILY__ !== 'undefined' && __PRIVATE_FAMILY__) {
   entryModules.family = Object.freeze(['src/family/index.js']);
 }
-export const AREA_ENTRY_MODULES = Object.freeze(entryModules);
+export const AREA_ENTRY_MODULES = Object.freeze({ ...entryModules, ...Object.fromEntries(REGISTRY_IDS.map((id) => [id, Object.freeze([`src/world/${id}.js`])])) });

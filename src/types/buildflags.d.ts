@@ -4,5 +4,6 @@ declare const __PRIVATE_FAMILY__: boolean;
 declare const __BOARD__: boolean;
 // False only when features/editions.json turns the `dadShowSigns` line off for this build's edition (src/world/dadshow.js).
 declare const __DAD_SHOW_SIGNS__: boolean;
-// Vite's glob import (src/family/index.js reads the private submodule through it, so a checkout without it still builds).
-interface ImportMeta { glob(pattern: string, options?: { eager?: boolean }): Record<string, unknown>; }
+// Vite's glob import (src/family/index.js reads the private submodule through it, so a checkout without it still builds; src/world/areas.js and
+// holidayspots.js read the worlds' own files through it, docs/new-world.md).
+interface ImportMeta { glob(pattern: string, options?: { eager?: boolean, import?: string }): Record<string, unknown>; }

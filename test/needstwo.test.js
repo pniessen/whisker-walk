@@ -14,12 +14,17 @@ const { startJob } = await import('../src/jobs/live.js');
 const { createJobSet } = await import('../src/jobs/notice.js');
 const { isWalkableAt } = await import('../src/player.js');
 const places = { farm: await import('../src/world/farm.js'), docks: await import('../src/world/docks.js'), park: await import('../src/world/park.js') };
+// Terraces (slice 3): its stone-door moment, its recipes and its stage
+const { loadTerracesStages } = await import('../src/world/terracesstages.js');
+await loadTerracesStages();
+places.terraces = await import('../src/world/terraces.js');
 // Venice (S4): its two-cat moments, its recipes and its stage (the place is built only after its stage loads)
 const { loadVeniceStages } = await import('../src/world/venicestages.js');
 await loadVeniceStages();
 places.venice = await import('../src/world/venice.js');
 await loadTwo();
 await loadPlace('venice');
+await loadPlace('terraces');
 
 const recipeOf = (id) => { const r = RECIPES_BY_PLACE[id.split('-')[0]].find((x) => x.id === id); return typeof r.resolve === 'function' ? r.resolve(1) : r; };
 const at = (p) => ({ x: p.x, y: 0, z: p.z });
@@ -68,9 +73,9 @@ describe('the rule', () => {
 });
 
 describe('the three places', () => {
-  it('are one job in each of four places (Docks, Farm, Park, Venice), never at the first step, with the marks within couch reach (under the 8 m follow)', () => {
+  it('are one job in each of five places (Docks, Farm, Park, Venice, Terraces), never at the first step, with the marks within couch reach (under the 8 m follow)', () => {
     const ids = Object.keys(MOMENTS);
-    expect(new Set(ids.map((i) => i.split('-')[0])).size).toBe(4);
+    expect(new Set(ids.map((i) => i.split('-')[0])).size).toBe(5);
     for (const id of ids) {
       const m = MOMENTS[id];
       expect(m.step).toBeGreaterThan(0);

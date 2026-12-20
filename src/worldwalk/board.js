@@ -243,6 +243,7 @@ function drawPlace(/** @type {import('./soup.js').Soup} */ soup, /** @type {{ id
   paw(soup, s.x, s.h + SPACE_TOP + 0.02, s.z, 1, WHITE);
   if (s.selected) soup.ring(s.x, s.h + 0.05, s.z, PLAZA_TOP - 0.1, PLAZA_TOP + 0.9, GOLD, 16);
   if (s.id === 'moon') soup.cone(s.x, s.h - 6, s.z, PLAZA_R + 1, 6, shade(rgb(0xb7bad0), 0.9), 8);
+  if (s.id === 'skyreach') soup.cone(s.x, s.h - 6, s.z, PLAZA_R + 1, 6, shade(rgb(0xe4edf8), 0.9), 8);
   const a = freeAngle(s, links);
   const tx = s.x + Math.sin(a) * TOKEN_D, tz = s.z + Math.cos(a) * TOKEN_D;
   ngon(soup, tx + 0.6, s.h + 0.03, tz + 0.9, TOKEN_R + 0.4, 10, [0.2, 0.3, 0.12]); // its shadow

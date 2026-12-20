@@ -1,5 +1,5 @@
 // The Aurora Ice Bay contract: every pass's guarantees in one file (docs/test-diet.md). A NEW PASS ADDS ROWS HERE, not a new test file.
-// Slice 1 (the place): the plan's numbers, that the cat's arrival is on a path, that every landmark can be walked to, and that the built place is what the plan says.
+// Slice 1 (the place) and slice 2 (the belly pose and the slide ride, below): the plan's numbers, that the cat's arrival is on a path, that every landmark can be walked to, and that the built place is what the plan says.
 import { describe, it, expect } from 'vitest';
 import * as THREE from 'three';
 import { stubCanvasDocument } from './helpers/canvas.js';
@@ -119,7 +119,7 @@ describe('Aurora Ice Bay: the seams', () => {
   });
   it('has no save key, no catalog row, no story record (the manifest row says so)', async () => {
     const { readFileSync } = await import('node:fs');
-    const row = JSON.parse(readFileSync(new URL('../features/worlds.json', import.meta.url), 'utf8')).worlds.find((/** @type {{ id: string }} */ r) => r.id === 'aurora');
+    const row = JSON.parse(readFileSync(new URL('../features/worlds/aurora.json', import.meta.url), 'utf8')).row;
     expect(row).toMatchObject({ budget: 'staged', gate: null, flag: null, storyPlace: false, storyRecord: null, walksKey: null, map: null });
   });
 });
@@ -129,5 +129,224 @@ describe('Aurora Ice Bay: today\'s errands', () => {
     const area = build(new THREE.Scene());
     expect(GOAL_POOL.filter((g) => goalFits(g, area)).map((g) => g.type).sort()).toEqual(['friend', 'photo', 'treasure']); // no animals yet: no spotting errand
     for (const r of [0, 0.3, 0.6, 0.99]) expect(createGoals(() => r, area).goals).toHaveLength(3);
+  });
+});
+
+// ---- slice 2: the belly pose and the slide ride ----------------------------------------------------------------------------------------
+const SP = await import('../src/world/auroraslideplan.js');
+const { createPathRide, stepPath, SPECS } = await import('../src/world/pathride.js');
+const { createSlideLive } = await import('../src/world/auroraslidelive.js');
+const { ST: AST } = await import('../src/world/aurorastages.js');
+const { phrase } = await import('../src/clanphrases.js');
+const { withOffWords, bannedIn } = await import('./helpers/offwords.js');
+const { buildCat } = await import('../src/cat/model.js');
+const { animateCat } = await import('../src/cat/animator.js');
+const { LATE_POSES } = await import('../src/cat/posestates.js');
+const { poseBelly, BELLY } = await import('../src/cat/bellypose.js');
+const { wirePose } = await import('../src/fightactions.js');
+const { mulberry32 } = await import('../src/rng.js');
+const { bus } = await import('../src/events.js');
+
+const DT = 1 / 30;
+const fakePlayer = () => {
+  const p = { inputActive: false, perchY: 0, dir: { x: 0, z: 0 }, inputDirection: () => ({ x: p.dir.x, z: p.dir.z }), halt() {}, push(x, z) { p.dir.x = x; p.dir.z = z; p.inputActive = x !== 0 || z !== 0; } };
+  return p;
+};
+/** The slide on its own, driven in the walk's order: the life's frame, then session.fair.update with the player. */
+function rig({ reducedMotion = false } = {}) {
+  const cat = new THREE.Object3D();
+  cat.position.set(SP.SLIDE_PATH[0].x, 0, SP.SLIDE_PATH[0].z);
+  const player = fakePlayer();
+  const bursts = [], chimes = [];
+  const session = { cat, perched: null, perchHold: null, idleTime: 0, ground: { y: () => 0 }, fx: { burst: (at, color, n) => bursts.push([at.x, color, n]) }, fair: { update() {}, late() {}, jump: () => 'orig-jump', pawKind: () => 'orig-paw', canBoard: () => true, groundSpot: () => null, riding: null } };
+  const origFair = session.fair;
+  const slide = createSlideLive({ reducedMotion, audio: { chime: () => chimes.push(1), fanfare() {} } });
+  const camera = new THREE.PerspectiveCamera();
+  camera.position.set(cat.position.x, 3, cat.position.z + 6);
+  const tick = (n = 1) => { for (let i = 0; i < n; i++) { slide.frame(DT, 0, cat.position, camera, session); session.fair.update?.(DT, 0, { cat, player, session }); } };
+  const press = () => { const line = slide.promptAt(cat.position); const kind = slide.interact(); return { line, kind }; };
+  return { cat, player, session, slide, camera, tick, press, bursts, chimes, origFair };
+}
+
+describe('Aurora Ice Bay slice 2: the slide plan', () => {
+  it('is a 60 m open run along the painted groove, ending by the colony, with six gates in order down it', () => {
+    expect(SP.SLIDE_LEN).toBeGreaterThan(55);
+    expect(SP.SLIDE_LEN).toBeLessThan(68);
+    const g = SP.gateDistances();
+    expect(g).toHaveLength(6);
+    expect(g.every((d, i) => d > 0 && d < SP.SLIDE_LEN && (i === 0 || d > g[i - 1]))).toBe(true);
+    expect(SP.SLIDE_SPEC).toMatchObject({ id: 'slide', loop: false, bumpers: false, vMin: 4, vMax: 9 });
+    expect(SP.SLIDE_SPEC.laneHalf).toBeLessThan(P.SLIDE_WIDTH / 2); // she stays between the banks
+  });
+  it('has a free, walkable hop-off spot near every part of the run, on both sides, and one by the finish', () => {
+    const reach = walkable();
+    expect(SP.HOP_SPOTS.length).toBeGreaterThan(12);
+    for (const s of SP.HOP_SPOTS) { expect(free(s.x, s.z), `free ${s.x},${s.z}`).toBe(true); expect(reach(s.x, s.z), `reach ${s.x},${s.z}`).toBe(true); expect(P.slideGap(s.x, s.z), `off the groove ${s.x},${s.z}`).toBeGreaterThan(0.5); }
+    for (let i = 0; i < SP.SLIDE_PATH.length; i++) {
+      const p = SP.SLIDE_PATH[i];
+      const near = Math.min(...SP.HOP_SPOTS.map((s) => Math.hypot(s.x - p.x, s.z - p.z)));
+      expect(near, `a spot within 7 m of point ${i}`).toBeLessThan(7);
+    }
+    const end = SP.SLIDE_PATH[SP.SLIDE_PATH.length - 1];
+    expect(Math.min(...SP.HOP_SPOTS.map((s) => Math.hypot(s.x - end.x, s.z - end.z)))).toBeLessThan(4);
+  });
+  it('always ends, at every stick, inside the speed range and the lean limit, never off the groove', () => {
+    const rnd = mulberry32(7);
+    for (const mode of ['slow', 'fast', 'random', 'left', 'right']) {
+      let r = createPathRide(SP.SLIDE_PATH, SP.SLIDE_SPEC, 0), t = 0;
+      while (r.s < SP.SLIDE_LEN - 0.01 && t < 40) {
+        const input = mode === 'slow' ? { fwd: -1, side: 0 } : mode === 'fast' ? { fwd: 1, side: 0 } : mode === 'left' ? { fwd: 0, side: -1 } : mode === 'right' ? { fwd: 0, side: 1 } : { fwd: rnd() * 2 - 1, side: rnd() * 2 - 1 };
+        r = stepPath(r, input, DT, SP.SLIDE_SPEC, SP.SLIDE_PATH);
+        t += DT;
+        expect(r.v).toBeLessThanOrEqual(SPECS.slide.vMax + 1e-6);
+        expect(Math.abs(r.lat)).toBeLessThanOrEqual(SPECS.slide.laneHalf + 1e-6);
+        expect(P.slideGap(r.x, r.z)).toBeLessThan(0);
+        expect(inside(r.x, r.z)).toBe(true);
+      }
+      expect(r.s, `${mode} reaches the finish`).toBeGreaterThanOrEqual(SP.SLIDE_LEN - 0.02);
+      expect(t, `${mode} under 16 s`).toBeLessThan(16);
+    }
+  });
+});
+
+describe('Aurora Ice Bay slice 2: the belly pose', () => {
+  it('is hooked in only by the stage, lies flat (body low, forelegs ahead, hind legs back) and is the same every time', () => {
+    const lie = (u, lean) => {
+      const cat = buildCat('tabby');
+      cat.userData.bellyU = u; cat.userData.bellyLean = lean;
+      animateCat(cat, 'belly', 1.3, 0, false);
+      const { body, legs } = cat.userData.parts;
+      return { y: body.position.y, roll: body.rotation.z, fore: legs[0].rotation.x, hind: legs[2].rotation.x, sy: body.scale.y };
+    };
+    delete LATE_POSES.belly;
+    const stood = lie(1, 0);
+    LATE_POSES.belly = poseBelly;
+    try {
+      const flat = lie(1, 0);
+      expect(flat.y).toBeLessThan(stood.y - BELLY.drop * 0.8);
+      expect(flat.fore).toBeGreaterThan(1);
+      expect(flat.hind).toBeLessThan(-1);
+      expect(flat.sy).toBeLessThan(stood.sy);
+      expect(JSON.stringify(lie(1, 0.5))).toBe(JSON.stringify(lie(1, 0.5)));
+      expect(lie(1, 1).roll).toBeGreaterThan(0.2);
+      expect(lie(1, -1).roll).toBeLessThan(-0.2);
+      const dive = [0, 0.25, 0.5, 0.75, 1].map((u) => lie(u, 0).y);
+      for (let i = 1; i < dive.length; i++) expect(dive[i], 'the dive only goes down').toBeLessThanOrEqual(dive[i - 1] + 1e-9); // standing to flat, smoothly
+      expect(lie(0, 0).y).toBeCloseTo(stood.y, 3);
+    } finally { delete LATE_POSES.belly; }
+  });
+  it('holds still in reduced motion (no lean, no tail stream) and goes over the wire as itself', () => {
+    LATE_POSES.belly = poseBelly;
+    try {
+      const at = (t) => { const cat = buildCat('tabby'); cat.userData.bellyLean = 1; animateCat(cat, 'belly', t, 0, true); const { body, tailPivots } = cat.userData.parts; return JSON.stringify([body.rotation.z, tailPivots.map((p) => p.rotation.y)]); };
+      expect(at(0.2)).toBe(at(3.7));
+      expect(JSON.parse(at(1))[0]).toBe(0);
+    } finally { delete LATE_POSES.belly; }
+    expect(wirePose('belly')).toBe('belly'); // the partner in the same place (its stage is in too) sees her flat on the ice; a build without the pose stands her up
+  });
+  it('is never in the start-up bundle: only the slide stage and the dispatcher name it', () => {
+    expect(readSource('src/cat/animator.js')).not.toMatch(/bellypose/);
+    expect(readSource('src/cat/posestates.js')).not.toMatch(/from '\.\/bellypose/);
+  });
+});
+
+describe('Aurora Ice Bay slice 2: sliding on a walk', () => {
+  it('offers "Slide down the ice" at the start mark and nowhere else, and the press starts the slide', () => {
+    const r = rig();
+    r.cat.position.set(0, 0, 29);
+    r.tick();
+    expect(r.slide.promptAt(r.cat.position)).toBeNull();
+    r.cat.position.set(SP.SLIDE_PATH[0].x, 0, SP.SLIDE_PATH[0].z + 1);
+    expect(r.press()).toEqual({ line: 'Slide down the ice', kind: 'on' });
+    r.tick();
+    expect(r.slide.riding).toBe(true);
+    expect(r.session.perched).toMatchObject({ pose: 'belly' }); // the walk draws her lying down
+    expect(r.session.fair.riding).toEqual({ id: 'aurora-slide' }); // the partner can see she rides
+    expect(r.slide.promptAt({ x: 0, y: 0, z: 0 })).toBe('Hop off'); // anywhere
+  });
+  it('dives, glides on the groove with the stick leaning her, answers each gate, and ends at the finish with a cheer and a hop off', () => {
+    const r = rig();
+    const said = [];
+    const un = bus.on('discovery', (d) => said.push(d.label));
+    r.press(); r.tick();
+    expect(r.cat.userData.bellyU).toBeLessThan(1); // diving
+    r.tick(10);
+    expect(r.cat.userData.bellyU).toBe(1); // flat
+    r.player.push(1, 0);
+    let t = 0, maxLat = 0;
+    while (r.slide.riding && t < 20 * 30) { r.tick(); t++; maxLat = Math.max(maxLat, Math.abs(r.slide.state.lat)); }
+    expect(t / 30).toBeLessThan(16);
+    expect(maxLat).toBeGreaterThan(0.5); // the stick leaned her
+    expect(r.chimes).toHaveLength(6); // every gate chimed ...
+    expect(r.bursts).toHaveLength(6); // ... and puffed gold
+    expect(r.bursts.every((b) => b[1] === 0xffcc4a)).toBe(true);
+    expect(said.some((l) => l.includes('Wheee'))).toBe(true);
+    r.tick(90); // the hop off lands
+    expect(r.slide.mode).toBe('waiting');
+    expect(r.session.perched).toBeNull();
+    expect(r.session.fair.riding).toBeNull();
+    expect(SP.HOP_SPOTS.some((s) => Math.hypot(s.x - r.cat.position.x, s.z - r.cat.position.z) < 0.01)).toBe(true); // set down on a free spot
+    un?.();
+  });
+  it('lets her hop off anywhere on the run, onto a free spot, and hands the walk\'s own fair back while she is not sliding', () => {
+    const r = rig();
+    expect(r.session.fair.jump()).toBe('orig-jump');
+    r.press(); r.tick(41);
+    expect(r.slide.riding).toBe(true);
+    expect(r.session.fair.jump()).toBe(false); // no hop on the slide
+    expect(r.session.fair.pawKind()).toBe('none');
+    const spot = r.session.fair.groundSpot(); // a walk that ends here is saved on a free spot
+    expect(free(spot.x, spot.z)).toBe(true);
+    expect(r.press()).toEqual({ line: 'Hop off', kind: 'off' });
+    r.tick(90);
+    expect(r.slide.mode).toBe('waiting');
+    expect(r.session.perched).toBeNull();
+    expect(free(r.cat.position.x, r.cat.position.z)).toBe(true);
+    expect(r.session.fair.jump()).toBe('orig-jump');
+  });
+  it('sets her down and puts the walk\'s fair back when the walk ends mid-slide', () => {
+    const r = rig();
+    r.press(); r.tick(40);
+    r.slide.dispose();
+    expect(r.session.perched).toBeNull();
+    expect(r.session.fair).toBe(r.origFair);
+  });
+  it('gives no puff in reduced motion, never touches the save, and never reaches for a clock or a random number', () => {
+    const r = rig({ reducedMotion: true });
+    r.press(); r.tick(300);
+    expect(r.bursts).toHaveLength(0);
+    expect(r.chimes.length).toBeGreaterThan(0);
+    const src = readSource('src/world/auroraslidelive.js') + readSource('src/world/auroraslideplan.js');
+    expect(src).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(/);
+    expect(src).not.toMatch(/recordSighting|localStorage|saveGame|progression/);
+  });
+});
+
+describe('Aurora Ice Bay slice 2: the seams', () => {
+  it('lives in the place through its stage: the life answers the button, and is quiet without the stage', () => {
+    expect(typeof AST.c?.slide).toBe('function');
+    const area = build(new THREE.Scene());
+    const life = area.life({ reducedMotion: false });
+    const cat = { x: SP.SLIDE_PATH[0].x, y: 0, z: SP.SLIDE_PATH[0].z };
+    expect(life.promptAt(cat)).toBe('Slide down the ice');
+    expect(life.interact()).toBe('on');
+    life.dispose();
+    const saved = AST.c;
+    try {
+      delete AST.c;
+      const bare = build(new THREE.Scene()).life({});
+      expect(bare.promptAt(cat)).toBeNull();
+      expect(bare.interact()).toBeNull();
+      expect(() => { bare.update(0.03, 0, cat, null, null); bare.dispose(); }).not.toThrow();
+    } finally { AST.c = saved; }
+  });
+  it('words the slide plainly in both word sets, with no series word and no banned word', () => {
+    const keys = Object.values(SP.SLIDE_KEYS);
+    const plain = keys.map((k) => phrase(k));
+    expect(plain.every((l, i) => typeof l === 'string' && l.length > 0 && l !== keys[i])).toBe(true);
+    withOffWords(() => {
+      expect(keys.map((k) => phrase(k))).toEqual(plain);
+      for (const l of plain) expect(bannedIn(l), l).toBeNull();
+    });
   });
 });
