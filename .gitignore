@@ -33,6 +33,8 @@ verify-*.html
 !verify-arches-layout.html
 # Marrakech Souk slice 1's pictures (tools/verify/souk-layout-shot.mjs drives it).
 !verify-souk-layout.html
+# Floating Market slice 1's pictures (tools/verify/floatingmarket-layout-shot.mjs drives it).
+!verify-floatingmarket-layout.html
 !verify-docks.html
 !verify-seaside.html
 # Dune Oasis slice 1's pictures (tools/verify/dunes-layout-shot.mjs drives it).

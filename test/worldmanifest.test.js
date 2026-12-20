@@ -70,6 +70,10 @@ const KNOWN_GAPS = {
     catalog: DEVSWITCH('lavender'), region: DEVSWITCH('lavender'), map: DEVSWITCH('lavender'), layout: DEVSWITCH('lavender'), land: DEVSWITCH('lavender'), icon: DEVSWITCH('lavender'),
     jobplaces: DEVSWITCH('lavender'), jobloader: DEVSWITCH('lavender'), picture: DEVSWITCH('lavender'), thumb: DEVSWITCH('lavender'),
   },
+  silverleaf: { // (scripts/newworld.mjs writes this entry)
+    catalog: DEVSWITCH('silverleaf'), region: DEVSWITCH('silverleaf'), map: DEVSWITCH('silverleaf'), layout: DEVSWITCH('silverleaf'), land: DEVSWITCH('silverleaf'), icon: DEVSWITCH('silverleaf'),
+    jobplaces: DEVSWITCH('silverleaf'), jobloader: DEVSWITCH('silverleaf'), picture: DEVSWITCH('silverleaf'), thumb: DEVSWITCH('silverleaf'),
+  },
   kettlequay: { // (scripts/newworld.mjs writes this entry)
     catalog: DEVSWITCH('kettlequay'), region: DEVSWITCH('kettlequay'), map: DEVSWITCH('kettlequay'), layout: DEVSWITCH('kettlequay'), land: DEVSWITCH('kettlequay'), icon: DEVSWITCH('kettlequay'),
     jobplaces: DEVSWITCH('kettlequay'), jobloader: DEVSWITCH('kettlequay'), picture: DEVSWITCH('kettlequay'), thumb: DEVSWITCH('kettlequay'),
@@ -153,6 +157,10 @@ const KNOWN_GAPS = {
   },
   playroom: {
     catalog: UPSTAIRS, walks: UPSTAIRS, region: UPSTAIRS, map: UPSTAIRS, layout: UPSTAIRS, land: UPSTAIRS, icon: UPSTAIRS, jobplaces: UPSTAIRS, jobloader: UPSTAIRS, picture: UPSTAIRS, thumb: UPSTAIRS,
+  },
+  floatingmarket: { // (scripts/newworld.mjs writes this entry)
+    catalog: DEVSWITCH('floatingmarket'), region: DEVSWITCH('floatingmarket'), map: DEVSWITCH('floatingmarket'), layout: DEVSWITCH('floatingmarket'), land: DEVSWITCH('floatingmarket'), icon: DEVSWITCH('floatingmarket'),
+    jobplaces: DEVSWITCH('floatingmarket'), jobloader: DEVSWITCH('floatingmarket'), picture: DEVSWITCH('floatingmarket'), thumb: DEVSWITCH('floatingmarket'),
   },
   garden: {
     catalog: FLAP, walks: `${FLAP}; it counts no walks (progression.completeWalk, countArea false)`, region: FLAP, map: FLAP, layout: FLAP,
