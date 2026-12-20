@@ -131,6 +131,11 @@ export const STORY_CARDS = {
     ].slice(-3),
     done: ['Bramwell napped at last, on the lookout, with three pikas on his tummy.', ...POSTCARD_LINES],
   },
+  clockbend: { // (The Quiet Clock: walk-scoped, behind ?clockbend=1, nothing is saved, so the card is the same at every start)
+    title: 'The Quiet Clock',
+    preview: 'The clock on the tower has stopped, and Tuppence the cat is pointing at it.',
+    done: ['The key is on its hook, and the clock keeps time again.'],
+  },
   // The Canyon Lamp (Rock Canyon, ?canyon=1): walk-scoped, so the card is the same at every start; the done lines keep its shape.
   canyon: {
     title: 'The Canyon Lamp',
