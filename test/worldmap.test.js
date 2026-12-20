@@ -151,9 +151,9 @@ describe('world map: the world as data', () => {
 
   it('every place in the catalog is on the map exactly once; the gate places only when their switch is on and walked', () => {
     const plain = worldMapModel(fresh(), CATALOG);
-    expect(plain.regions.map((r) => r.areaId).sort()).toEqual(Object.keys(CATALOG.areas).filter((id) => !['greenhouse', 'treehouse', 'snowville', 'jungle', 'reef', 'crystal', 'moon', 'venice', 'skyreach', 'granite', 'terraces'].includes(id)).sort()); // (skyreach, granite, terraces: behind their switches)
+    expect(plain.regions.map((r) => r.areaId).sort()).toEqual(Object.keys(CATALOG.areas).filter((id) => !['greenhouse', 'treehouse', 'snowville', 'jungle', 'reef', 'crystal', 'moon', 'venice', 'skyreach', 'granite', 'terraces', 'dunes'].includes(id)).sort()); // (skyreach, granite, terraces: behind their switches; dunes: on the map only with ?dunes=0 not in the address, test/dunesmap.test.js)
     const all = worldMapModel(everything(), CATALOG);
-    expect(all.regions.map((r) => r.areaId).sort()).toEqual(Object.keys(CATALOG.areas).filter((id) => id !== 'den' && id !== 'skyreach' && id !== 'granite').sort()); // (Granite Valley only with ?granite=1: test/granitemap.test.js)
+    expect(all.regions.map((r) => r.areaId).sort()).toEqual(Object.keys(CATALOG.areas).filter((id) => id !== 'den' && id !== 'skyreach' && id !== 'granite' && id !== 'dunes').sort()); // (Granite Valley only with ?granite=1: test/granitemap.test.js; Dune Oasis's map step is read in test/dunesmap.test.js)
     expect(all.world).toEqual(WORLD);
   });
 
