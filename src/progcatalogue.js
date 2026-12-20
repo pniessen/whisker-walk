@@ -57,6 +57,7 @@ import { graniteOn } from './graniteflag.js';
 import { bonebrookOn } from './bonebrookflag.js';
 import { greatwallOn } from './greatwallflag.js';
 import { silverleafOn } from './silverleafflag.js';
+import { castlehillOn } from './castlehillflag.js';
 import { polderOn } from './polderflag.js';
 import { RESERVED_PLACE_IDS } from './reservedplaces.js';
 // The family build keeps its own save beside nothing else: another key, so a public save is never read
@@ -484,6 +485,8 @@ export const CATALOG = {
     ...(greatwallOn() ? { greatwall: { name: 'The Great Wall', price: 0, flag: 'greatwall' } } : {}),
     // Greece (map step, owner 2026-12-10; a World Tour stop, Juniper's balloon: src/tour/stops.js): free and open from the start, no road. `flag: 'silverleaf'` keeps it out of every card, map and walk until ?silverleaf=1.
     ...(silverleafOn() ? { silverleaf: { name: 'Silverleaf', price: 0, flag: 'silverleaf' } } : {}),
+    // Castle Hill (map step, owner 2026-12-10; a World Tour stop, Juniper's balloon: src/tour/stops.js): free and open from the start, no road. `flag: 'castlehill'` keeps it out of every card, map and walk until ?castlehill=1.
+    ...(castlehillOn() ? { castlehill: { name: 'Castle Hill', price: 0, flag: 'castlehill' } } : {}),
     // Tulip Polder (map step, owner 2026-12-10; a World Tour stop, Juniper's balloon: src/tour/stops.js): free and open from the start, no road. `flag: 'polder'` keeps it out of every card, map and walk until ?polder=1.
     ...(polderOn() ? { polder: { name: 'Tulip Polder', price: 0, flag: 'polder' } } : {}),
     // Andean Terraces (a World Tour stop, Juniper's balloon: src/tour/stops.js; behind the terraces flag, src/terracesflag.js): on the map and in the place list, free and open from the start (the balloon needs no walks), no teleport pair.
