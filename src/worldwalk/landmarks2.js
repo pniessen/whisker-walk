@@ -219,6 +219,17 @@ export const BOARD_LANDMARKS = {
     k.ball(x, y + 3.5, z - 0.4, 0.38, 0xf2a03a, 3, 5);
     k.fir(x - 3.6, z + 2.6, 1, 0x3f6a4a); k.fir(x + 3.4, z + 2.8, 1.1, 0x2f5a46); k.fir(x + 0.4, z + 3.2, 0.9, 0x3f6a4a);
   },
+  silverleaf(k) { // Silverleaf (Greece): a terraced hill from a stone quay up to a small plain temple, white cubes with blue doors, an olive grove and cypresses
+    const { x, y, z } = k;
+    k.disc(x, y + 0.02, z + 0.4, 5, 0x9fb27a, 20);
+    k.box(x, y + 0.2, z + 3.4, 8, 0.4, 1.6, 0xd9d2c0); k.box(x - 1.6, y + 0.55, z + 3.9, 1.8, 0.35, 0.7, 0x8a5a2b); // (the quay and its boat)
+    for (const [dx, dz] of [[2.6, 1.6], [3.8, 2.4], [1.8, 2.6]]) { k.box(x + dx, y + 0.7, z + dz, 1.1, 1.0, 1.1, 0xf4f1ea); k.box(x + dx, y + 0.45, z + dz + 0.56, 0.3, 0.6, 0.06, 0x3d6fb0); } // (the hamlet cubes)
+    for (let i = 0; i < 3; i++) k.box(x - 2.4 + i * 0.4, y + 0.5 + i * 0.5, z - 0.2 - i * 0.6, 3.6 - i * 0.6, 0.5, 1.2, 0xe4dcc8); // (the amphitheatre tiers / steps)
+    k.box(x, y + 2.5, z - 2.4, 3, 0.2, 1.5, 0xe9e1cf); k.box(x, y + 3.2, z - 2.4, 3.2, 0.3, 1.7, 0xc9b79a); // (the temple floor and its low roof)
+    for (let i = 0; i < 4; i++) k.box(x - 1.2 + i * 0.8, y + 2.85, z - 1.8, 0.2, 0.7, 0.2, 0xf2ede0); // (the four front columns)
+    for (let i = 0; i < 4; i++) k.ball(x - 3.8 + i * 1.1, y + 0.9, z + 0.2 - (i % 2) * 0.8, 0.5, 0x6f8a58, 3, 6, 0.9); // (the olives)
+    k.fir(x + 4.2, z - 1.4, 0.9, 0x2f5a46); k.fir(x - 4.4, z - 2.4, 1, 0x3f6a4a);
+  },
   lakefen(k) { // Lantern Lake and Fen: a dusk lake with Reed Island, a jetty and canoe, a camp tent and fire, firs and the fen's lanterns
     const { x, y, z } = k;
     k.disc(x, y + 0.02, z + 0.4, 4.8, 0x7fa56a, 20);

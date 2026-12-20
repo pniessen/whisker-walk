@@ -34,6 +34,8 @@ const CLOCKBEND = clockbendOn(); // Clockbend's map step: its spot, place, land 
 const DUNES = dunesOn(); // Dune Oasis's map step: its spot, place, land and road exist only while ?dunes=0 is not in the address
 import { graniteOn } from './graniteflag.js';
 import { greatwallOn } from './greatwallflag.js';
+import { silverleafOn } from './silverleafflag.js';
+const SILVERLEAF = silverleafOn(); // Greece's map step: its spot, place and land exist only while ?silverleaf=1 is in the address (a World Tour stop: no road)
 const GREATWALL = greatwallOn(); // The Great Wall's map step: the same, only while ?greatwall=0 is NOT in the address (a World Tour stop: no road; on for everyone since 2026-12-19)
 import { markNext } from './nextplace.js';
 import { STAR, territoryMapModel, placeState } from './territories.js';
@@ -66,6 +68,7 @@ export const LAYOUT = Object.freeze({
   // Bonebrook Valley (?bonebrook=1 only): moved off the south-west corner, which Andean Terraces and Dune Oasis hold; south-east of the River, clear of every place by 178 (test/bonebrookmap.test.js needs 168).
   ...(BONEBROOK ? { bonebrook: [440, 644] } : {}),
   ...(CLOCKBEND ? { clockbend: [424, 20] } : {}), // Clockbend (?clockbend=1 only): the one open ground left on today's map, the north edge between the Pines and the Moor, 198 clear of both (test/clockbendmap.test.js needs 188); it moves when the bigger map lands (docs/superpowers/specs/2026-12-10-world-map-expansion-design.md)
+  ...(SILVERLEAF ? { silverleaf: [440, 860] } : {}), // Greece (?silverleaf=1 at load: the map step), in the open ground south of the Bonebrook spot, between the Crystal Cave and the Old House (about 180 from each; the lake in the north-west is full); it moves when the bigger map lands
   ...(GREATWALL ? { greatwall: [1640, 560] } : {}), // The Great Wall (at load: the map step; on for everyone, ?greatwall=0 turns it off), on the east shore beside the Lighthouse (the north-west corner went to Harvest Hollow; test/newworld.test.js now uses the gap at 370,360); it moves when the bigger map lands
   ...(IS_FAMILY ? { family: [1280, 410] } : {}), // the family build's own house (docs/family-private.md), between the Fairground, the Park and the Farm; moved from the east side (1690, 345) because Lake and Fen at Dusk is on the map for everyone at (1640, 360)
   ...(GRANITE ? { granite: [66, 490] } : {}), // the west edge past the River (it moves when the bigger map lands, docs/superpowers/specs/2026-12-10-world-map-expansion-design.md)
@@ -84,7 +87,7 @@ export const STREET_PLACES = freezeAll([
   { id: 'greenhouse', areaId: 'greenhouse', ...at('greenhouse') },
   // The Treehouse village: shown only while its switch is on (the row's `flag: 'treehouse'`).
   { id: 'treehouse', areaId: 'treehouse', ...at('treehouse') },
-  // Harvest Hollow: shown only while ?hollow=1 is on (the row's `flag: 'hollow'`), in the north-west corner, the one open ground left (the west edge below it is full: Venice, Granite Valley, Dune Oasis and Andean Terraces hold it, 188 clear of every place); its road bends round Venice and the island's name. It moves when the bigger map lands.
+  // Harvest Hollow: shown unless ?hollow=0 (the row's `flag: 'hollow'`), in the north-west corner, the one open ground left (the west edge below it is full: Venice, Granite Valley, Dune Oasis and Andean Terraces hold it, 188 clear of every place); its road bends round Venice and the island's name. It moves when the bigger map lands.
   { id: 'hollow', areaId: 'hollow', ...at('hollow') },
   // Sunset Savanna: shown unless ?savanna=0 (the row's `flag: 'savanna'`), in the open ground between the Roofs and the River (the south-west is full: Andean Terraces holds it, 168 clear of every place). It moves when the bigger map lands.
   { id: 'savanna', areaId: 'savanna', ...at('savanna') },
@@ -102,6 +105,8 @@ export const STREET_PLACES = freezeAll([
   ...(CLOCKBEND ? [{ id: 'clockbend', areaId: 'clockbend', ...at('clockbend') }] : []),
   // The Great Wall (the map step): on for everyone, ?greatwall=0 turns it off (the row's `flag: 'greatwall'`); Juniper's balloon is its way in, so no road of its own.
   ...(GREATWALL ? [{ id: 'greatwall', areaId: 'greatwall', ...at('greatwall') }] : []),
+  // Greece (the map step): only with ?silverleaf=1 (the row's `flag: 'silverleaf'`); Juniper's balloon is its way in, so no road of its own.
+  ...(SILVERLEAF ? [{ id: 'silverleaf', areaId: 'silverleaf', ...at('silverleaf') }] : []),
 ]);
 
 
@@ -115,6 +120,7 @@ export const STREET_LAND = Object.freeze({
   farm: '#e3cf7e',
   ...(GRANITE ? { granite: '#b9c4b0' } : {}),
   ...(GREATWALL ? { greatwall: '#d3c3a0' } : {}),
+  ...(SILVERLEAF ? { silverleaf: '#d6dcc0' } : {}),
   greenhouse: '#bfe3b5',
   hollow: '#d9a35a',
   lakefen: '#9fc9c4',
@@ -181,7 +187,7 @@ export const GATEWAYS = Object.freeze([
   { id: 'seaside-lighthouse', from: 'seaside', to: 'lighthouse', road: [[1440, 686], [1445, 650], [1450, 640], [1450, 634]] },
   { id: 'town-house', from: 'neighborhood', to: 'house', road: [[800, 590], [770, 640], [740, 670], [712, 690]] },
   { id: 'farm-treehouse', from: 'farm', to: 'treehouse', road: [[1360, 290], [1300, 240], [1230, 150], [1200, 120]] },
-  // River to Harvest Hollow (behind ?hollow=1: the model and the walkable map keep only the roads whose two places are shown).
+  // River to Harvest Hollow (on for everyone, ?hollow=0 turns it off: the model and the walkable map keep only the roads whose two places are shown).
   { id: 'river-hollow', from: 'river', to: 'hollow', road: [[226, 421], [225, 340], [175, 255], [130, 162]] },
   // River to Sunset Savanna (on for everyone, ?savanna=0 turns it off: the model and the walkable map keep only the roads whose two places are shown).
   { id: 'river-savanna', from: 'river', to: 'savanna', road: [[343, 512], [440, 690], [900, 630], [1197, 638]] },
