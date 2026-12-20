@@ -1,5 +1,5 @@
 // The next job or story step (src/nextjob/pointer.js), and the home line and end card that name it (fun review, change 1).
-import { describe, it, expect, beforeAll, afterEach, afterAll } from 'vitest';
+import { describe, it, expect, beforeAll, afterEach, afterAll, vi } from 'vitest';
 import { nextOpen } from '../src/nextjob/pointer.js';
 import { STORY_HOOKS } from '../src/nextjob/nextjobwords.js';
 import { nextThing, nextSummaryHtml, loadPointer } from '../src/ui/nextthing.js';
@@ -138,5 +138,25 @@ describe('the home line and the end card', () => {
   it('the walk summary ends with what to do next time', () => {
     expect(nextSummaryHtml(save(base(['park'])))).toContain('Next time 🧺 City Park: the feather crown');
     expect(nextSummaryHtml(save(base(['park'], { tutorial: { first: 'part' } })))).toBe('');
+  });
+});
+
+describe('the next-job pointer when its job rows do not load', () => {
+  it('notes the failure once, still resolves, and finds no rows (the empty state)', async () => {
+    vi.resetModules();
+    vi.doMock('../src/jobs/allrows.js', () => { throw new Error('rows chunk lost'); });
+    try {
+      const { diagnostics } = await import('../src/diagnostics.js'); // (the same instance the module below notes to, from this registry)
+      const areaNotes = () => diagnostics.entries().filter((e) => e.kind === 'area').reduce((n, e) => n + e.count, 0);
+      const before = areaNotes(); // (taken before the module loads: its failed import is noted as it comes)
+      const fresh = await import('../src/nextjob/pointer.js');
+      const { JOB_SET: rows } = await import('../src/jobs/jobset.js');
+      await expect(fresh.rowsReady).resolves.toBeUndefined();
+      expect(areaNotes() - before).toBe(1);
+      expect(rows).toHaveLength(0);
+    } finally {
+      vi.doUnmock('../src/jobs/allrows.js');
+      vi.resetModules();
+    }
   });
 });
