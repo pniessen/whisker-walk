@@ -101,6 +101,8 @@ const loaders = {
   greatwall: () => Promise.all([import('./greatwall.js'), import('./greatwallstages.js').then((s) => s.loadGreatwallStages())]).then(([w]) => own('greatwall', w)),
   // Andean Terraces (?terraces=1 only: no catalog row, no gate; src/world/terracesstages.js).
   terraces: () => Promise.all([import('./terraces.js'), import('./terracesstages.js').then((s) => s.loadTerracesStages())]).then(([w]) => own('terraces', w)),
+  // Alpine Village (?alpine=1 only: no catalog row, no gate; src/world/alpinestages.js).
+  alpine: () => Promise.all([import('./alpine.js'), import('./alpinestages.js').then((s) => s.loadAlpineStages())]).then(([w]) => own('alpine', w)),
   // Tulip Polder (?polder=1 only: no catalog row, no gate; src/world/polderstages.js).
   polder: () => Promise.all([import('./polder.js'), import('./polderstages.js').then((s) => s.loadPolderStages())]).then(([w]) => own('polder', w)),
   // Bamboo Mist (?bamboo=1 only: no catalog row, no gate; src/world/bamboostages.js).
@@ -156,6 +158,7 @@ const entryModules = {
   granite: Object.freeze(['src/world/granite.js']), // stage A; the one stage is in STAGED_AREAS (scripts/buildjson.mjs), loaded with it by the loader above
   greatwall: Object.freeze(['src/world/greatwall.js']), // stage A; the one stage is in STAGED_AREAS (scripts/buildjson.mjs), loaded with it by the loader above
   terraces: Object.freeze(['src/world/terraces.js']), // stage A; the one stage is in STAGED_AREAS (scripts/buildjson.mjs), loaded with it by the loader above
+  alpine: Object.freeze(['src/world/alpine.js']), // stage A; the one stage is in STAGED_AREAS (scripts/buildjson.mjs), loaded with it by the loader above
   polder: Object.freeze(['src/world/polder.js']), // stage A; the one stage is in STAGED_AREAS (scripts/buildjson.mjs), loaded with it by the loader above
   bamboo: Object.freeze(['src/world/bamboo.js']), // stage A; the one stage is in STAGED_AREAS (scripts/buildjson.mjs), loaded with it by the loader above
   wattle: Object.freeze(['src/world/wattle.js']), // stage A; the one stage is in STAGED_AREAS (scripts/buildjson.mjs), loaded with it by the loader above
