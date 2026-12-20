@@ -12,6 +12,7 @@ const SWITCHES = {
   greatwall: (/** @type {URLSearchParams} */ q) => q.get('greatwall') === '1',
   terraces: (/** @type {URLSearchParams} */ q) => q.get('terraces') === '1',
   windisle: (/** @type {URLSearchParams} */ q) => q.get('windisle') === '1',
+  polder: (/** @type {URLSearchParams} */ q) => q.get('polder') === '1',
 };
 /** The ids of every dev-switch world (the tests that list the places read them here). */
 export const DEV_WORLD_IDS = Object.keys(SWITCHES);
