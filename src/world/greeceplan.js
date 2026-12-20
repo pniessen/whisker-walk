@@ -51,7 +51,7 @@ export const EDGES = freeze({ north: 'ridge-and-cypresses', east: 'rock-face-and
 
 // ---- the landmarks: positions only -----------------------------------------------------------------------------------------------------------------------------------------------------------
 export const QUAY = freeze({ z0: 32, z1: 40, wide: 8, rail: 1.1, bollards: 4, ropeCoils: 3, fishCrates: 2 }); // the stone quay 8 m wide along the south edge: a rail 1.1 m high on the sea side (a continuous collider), bollards, rope coils, fish crates
-export const BOAT = freeze({ x: -2, z: 33, moored: true }); // the old oared boat moored at the quay steps: a seated ride (a later slice)
+export const BOAT = freeze({ x: -5, z: 38.2, moored: true }); // the old oared boat moored at the quay steps: a seated ride (a later slice). Slice 1 moved it from (-2, 33), dry quay 7 m from any water, to a slip at the rail's gap
 export const COVE = freeze({ x: -40, z: 34, r: 6, shallow: 0.3 }); // a cove at the quay's west end with a 0.3 m shallows band (wade only)
 export const HAMLET = freeze( // five white flat-roofed cubes with small blue doors at the harbour's east end (our own; no blue domes, no bell tower, no church)
   /** @type {{ x: number, z: number, w: number }[]} */ ([
@@ -59,12 +59,16 @@ export const HAMLET = freeze( // five white flat-roofed cubes with small blue do
   ].map((h) => freeze(h))))
 export const GROVE = freeze({ x0: -15, x1: 15, z0: -2, z1: 20, trees: 24 }); // the olive grove: about 24 olive trees in loose rows; the goat path and the owl sit here at dusk (a later slice)
 export const PRESS_HOUSE = freeze({ x: 10, z: 14, w: 4, d: 6, millstone: true }); // a small stone press house 4 x 6 m, a round millstone outside, no inside
-export const BENCHES = freeze([[-6, 8], [6, 4]]); // two stone benches in the grove: a place to sit under silver leaves
-export const MAZE = freeze({ x0: -44, x1: -24, z0: -21, z1: -1, wall: 1.0, gap: 2.2, forks: 3, deadEnds: 2, gatePost: true, gatePostAt: freeze([-34, -1]), statues: 3, statueAt: freeze([[-38, -17], [-30, -17], [-34, -9]]), bowl: true, bowlAt: freeze({ x: -34, z: -11, r: 1.2 }) }); // the Thread Garden: the labyrinth, low stone walls 1.0 m with solid colliders, about 2.2 m between walls, three forks and two dead ends, one gate post at the south entrance, a marble cat statue at each fork, a round stone bowl at the centre (positions only, so no colliders)
+export const QUAY_PROPS = freeze({ bollards: freeze([[-22, 38.4], [-12, 38.4], [14, 38.4], [26, 38.4]]), coils: freeze([[-14, 37.2], [8, 38.2], [20, 37.4]]), crates: freeze([[12, 37.4], [13.1, 38.3]]) }); // slice 1 gave the quay's 4 bollards, 3 rope coils and 2 fish crates their places (the plan held the counts only); the bollards and crates are solid, the coils lie flat
+export const COURT_WALL = freeze([[-13, -38, 13, -38], [13, -38, 13, -20], [-13, -38, -13, -20], [-13, -20, -2, -20], [2, -20, 13, -20]].map((w) => freeze(w))); // the court's low wall (0.6 m) as runs [x1, z1, x2, z2], open at x -2..2 where the steps arrive (slice 1 gave the wall its runs, and solid circles: the plan held neither)
+export const BENCHES = freeze([[-6, 5.4], [6, 4]]); // (slice 1 moved the west bench from (-6, 8), which is on the west fork's path, 2.6 m north of it) // two stone benches in the grove: a place to sit under silver leaves
+export const MAZE = freeze({ x0: -44, x1: -24, z0: -21, z1: -1, wall: 1.0, gap: 2.2, forks: 3, deadEnds: 2, gatePost: true, gatePostAt: freeze([-34, -1]), statues: 3, statueAt: freeze([[-36.4, -17], [-31.6, -17], [-34, -9.2]]), bowl: true, bowlAt: freeze({ x: -34, z: -11, r: 1.2 }) }); // the Thread Garden: the labyrinth, low stone walls 1.0 m with solid colliders, about 2.2 m between walls, three forks and two dead ends, one gate post at the south entrance, a marble cat statue at each fork, a round stone bowl at the centre (positions only, so no colliders)
 export const TUMBLE_YARD = freeze({ x0: -44, x1: -24, z0: -38, z1: -27, drums: 5, brokenWall: 1.2 }); // the Tumble Yard: fallen column drums (0.4, 0.8, 1.2 m high, 1.6 to 2 m across), a broken wall 1.2 m; a ruined terrace, nothing that reads as a tomb
 export const OVERLOOK = freeze({ x0: -44, x1: -24, z0: -27, z1: -21, up: 2 }); // the Overlook: a stone ledge 2 m up at the Thread Garden's north edge, reached from the Tumble Yard, so a child can look down on the whole maze before going in
 export const AMPH = freeze({ x0: 12, x1: 44, z0: -20, z1: 6, tiers: 9, tierH: 0.35, tierD: 0.9, stage: 8, opens: 'south' }); // the Amphitheatre: a half bowl of 9 stone tiers, each 0.35 m high and 0.9 m deep (walkable as stairs), opening south toward the sea, a round stage 8 m across at the bottom
 export const COURT = freeze({ x0: -13, x1: 13, z0: -38, z1: -20, wall: true, bench: true, cypresses: 2 }); // the Temple Court: a 26 x 18 m terrace, a low wall round the court with a gap where the steps arrive, a bench, two cypress trees: the view
+export const COURT_BENCH = freeze({ x: 8, z: -23.5 }); // the court's bench, facing south over the hill and the sea (slice 1 gave it a place)
+export const COURT_CYPRESSES = freeze([[-10, -35], [10, -35]]); // the court's two cypress trees (slice 1 gave them places)
 export const TEMPLE = freeze({ x: 0, z: -30, w: 12, d: 6, front: 4, side: 6, plain: true }); // one small plain temple: 4 columns across the front and 6 along the side, 12 x 6 m, plain unfluted columns with a square cap, a low roof, no sculpture, no frieze; never named
 
 // ---- the paths: [x1, z1, x2, z2] segments by width (metres) ----------------------------------------------------------------------------------------------------------------------------------------------------
@@ -121,9 +125,9 @@ export const zoneAt = (/** @type {number} */ x, /** @type {number} */ z) => ZONE
 export function quayRail() {
   /** @type {[number, number][]} */
   const out = [];
-  for (let x = -45; x <= 45; x += 0.9) {
+  for (let x = -46; x <= 46; x += 0.9) {
     if (Math.abs(x - BOAT.x) < 1.4) continue; // the gap where the quay steps meet the water at the boat's mooring
-    out.push([round2(x), 39.6]);
+    out.push([round2(x), 39.8]); // (slice 1: 0.2 m nearer the bounds, which left a 0.4 m strip behind the rail that a cat could stand in)
   }
   return out;
 }
@@ -135,9 +139,9 @@ export const MAZE_WALLS = freeze([
   [-44, -21, -44, -1], // the west outer wall
   [-24, -21, -24, -1], // the east outer wall
   [-44, -1, -35.6, -1], [-32.4, -1, -24, -1], // the north outer wall with the overlook's gap at x -34
-  [-38, -21, -38, -13], [-30, -21, -30, -13], // the first two forks' walls: the south entrance splits three ways
+  [-38, -21, -38, -17], [-30, -21, -30, -13], // the first two forks' walls (slice 1: the west one stops at z -17, leaving a 4 m door into the west court, which was closed on all four sides)
   [-44, -13, -36, -13], [-28, -13, -24, -13], // the middle band's walls: the forks' turns
-  [-38, -13, -38, -7], [-30, -13, -30, -7], // the forks' inner walls: two dead ends off the middle band
+  [-38, -13, -38, -10], [-30, -13, -30, -7], // the forks' inner walls (slice 1: the west one stops at z -10, a 3 m door into the second west court, closed on all four sides before): the dead ends off the middle band
   [-44, -7, -34, -7], [-26, -7, -24, -7], // the north band's walls: the bowl's approach
 ].map((w) => freeze(w)));
 // ---- the seeded scatters: olive trees, cypresses, pines ---------------------------------------------------------------------------------------------------------------------------------------
@@ -201,6 +205,26 @@ export function pines() {
 }
 
 // ---- everything solid ------------------------------------------------------------------------------------------------------------------------------------------------------------------
+/** The circles that fill a w x d box (a footprint a cat must not enter, with no pocket inside it to stand in): centres at most 1.5 m apart, r 0.75, reaching the box's edge. */
+export function boxSolid(/** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ w, /** @type {number} */ d) {
+  const along = (/** @type {number} */ len) => { const n = Math.max(1, Math.ceil((len - 1.5) / 1.5)); return Array.from({ length: n + 1 }, (_, i) => -(len / 2 - 0.75) + ((len - 1.5) * i) / n); };
+  const out = [];
+  for (const u of along(w)) for (const v of along(d)) out.push({ x: round2(x + u), z: round2(z + v), r: 0.75 });
+  return out;
+}
+/** The temple's columns as [x, z] feet: 4 along the front and back (x), 6 down each side (z), 16 in all, on the 12 x 6 m stylobate. */
+export function templeColumns() {
+  /** @type {[number, number][]} */
+  const out = [];
+  const ex = TEMPLE.w / 2 - 0.5, ez = TEMPLE.d / 2 - 0.4;
+  for (let i = 0; i < TEMPLE.front; i++) for (const s of [-1, 1]) out.push([round2(TEMPLE.x - ex + (2 * ex * i) / (TEMPLE.front - 1)), round2(TEMPLE.z + s * ez)]);
+  for (let i = 1; i < TEMPLE.side - 1; i++) for (const s of [-1, 1]) out.push([round2(TEMPLE.x + s * ex), round2(TEMPLE.z - ez + (2 * ez * i) / (TEMPLE.side - 1))]);
+  return out;
+}
+/** The temple's solid parts: the 16 column feet (r 0.4) and the cella (a closed block inside the colonnade, 10.4 x 4 m: no inside). The porch and the steps stay floor she may walk and sit on. */
+export function templeColliders() {
+  return [...boxSolid(TEMPLE.x, TEMPLE.z, TEMPLE.w - 1.6, TEMPLE.d - 2), ...templeColumns().map(([x, z]) => ({ x, z, r: 0.4 }))];
+}
 /** The quay's rail posts, the maze's wall runs (as chains of circles), the Tumble Yard's fallen drums and broken wall, the press house, the hamlet's cubes, the olive trees, cypress rows and pines as { x, z, r } circles; the paths, the water, the bowl, the gate post, the statues, the boat, the benches and the temple (the porch and steps are floor she may walk and sit on; the roof and columns carry no jump-onto collider) are not solid, so these are the only solid structures; nothing solid stands on a path, and the sea, the island cards and the edges are drawn data (EDGES), not colliders. */
 export function greeceColliders() {
   const out = [];
@@ -211,13 +235,25 @@ export function greeceColliders() {
     for (let i = 0; i <= n; i++) out.push({ x: round2(x1 + (x2 - x1) * (i / n)), z: round2(z1 + (z2 - z1) * (i / n)), r: 0.3 });
   }
   out.push({ x: -40, z: -30, r: 0.9 }); // the Tumble Yard's first drum (0.4 m high)
-  out.push({ x: -36, z: -33, r: 1.0 }); // the second drum (0.8 m high)
+  out.push({ x: -37.2, z: -33.2, r: 1.0 }); // the second drum (0.8 m high; slice 1 moved it from (-36, -33), which overlapped the yard's climb by 0.2 m)
   out.push({ x: -31, z: -30, r: 1.1 }); // the third drum (1.2 m high)
   out.push({ x: -27, z: -34, r: 0.8 }); // the fourth drum (0.8 m high)
+  out.push({ x: -42, z: -35, r: 0.8 }); // the fifth drum (0.4 m high; the plan said five and held four)
   out.push({ x: -33, z: -36, r: 0.6 }); // the broken wall 1.2 m: its west end
   out.push({ x: -29, z: -36, r: 0.6 }); // the broken wall 1.2 m: its east end
-  out.push({ x: PRESS_HOUSE.x, z: PRESS_HOUSE.z, r: round2(PRESS_HOUSE.w * 0.5) }); // the press house: 4 x 6 m held by one circle
-  for (const h of HAMLET) out.push({ x: h.x, z: h.z, r: round2(h.w * 0.5) }); // the hamlet's cubes: one storey, flat roofs
+  out.push({ x: -31, z: -36, r: 0.6 }); // the broken wall's middle (it runs 4 m: two end circles left a 2 m gap to walk through)
+  out.push(...boxSolid(PRESS_HOUSE.x, PRESS_HOUSE.z, PRESS_HOUSE.w, PRESS_HOUSE.d)); // the press house, filled
+  for (const h of HAMLET) out.push(...boxSolid(h.x, h.z, h.w, h.w)); // the hamlet's cubes, filled (one circle left their corners walkable)
+  out.push({ x: BOAT.x, z: BOAT.z, r: 1.1 }); // the moored boat in its slip
+  for (const [x, z] of QUAY_PROPS.bollards) out.push({ x, z, r: 0.22 });
+  for (const [x, z] of QUAY_PROPS.crates) out.push({ x, z, r: 0.5 });
+  for (const [x1, z1, x2, z2] of COURT_WALL) { // the court's low wall: a chain of circles along each run, 0.9 m apart
+    const n = Math.max(1, Math.round(Math.hypot(x2 - x1, z2 - z1) / 0.9));
+    for (let i = 0; i <= n; i++) out.push({ x: round2(x1 + (x2 - x1) * (i / n)), z: round2(z1 + (z2 - z1) * (i / n)), r: 0.3 });
+  }
+  for (const [x, z] of COURT_CYPRESSES) out.push({ x, z, r: 0.7 });
+  for (const [x, z] of MAZE.statueAt) out.push({ x, z, r: 0.45 }); // the three marble cats (they stood on the walls in the plan, and were not solid)
+  out.push(...templeColliders());
   for (const t of oliveTrees()) out.push({ x: t.x, z: t.z, r: round2(0.8 * t.s) }); // the olive grove's trees
   for (const c of cypressRows()) out.push({ x: c.x, z: c.z, r: round2(0.8 * c.s) }); // the cypress rows
   for (const p of pines()) out.push({ x: p.x, z: p.z, r: round2(0.8 * p.s) }); // the east rock face's pines
@@ -234,14 +270,14 @@ export const LOOK = freeze({
 });
 export const GREECE_POIS = freeze([
   [GREECE_SPAWN.x, GREECE_SPAWN.z], // the spawn: on the quay, the hill and the temple above
-  [BOAT.x, BOAT.z], // the old oared boat moored at the quay steps
+  [BOAT.x, BOAT.z - 2.2], // the old oared boat moored at the quay steps, where she stands to board it (slice 1 moved it off the boat itself)
   [COVE.x, COVE.z], // the cove: its 0.3 m shallows band (wade only)
-  [37, 26], // the harbour hamlet: the white cubes with small blue doors
-  [PRESS_HOUSE.x, PRESS_HOUSE.z], // the press house: a round millstone outside
+  [36, 34], // the harbour hamlet: the white cubes with small blue doors, seen from the quay in front of them (slice 1 moved it from (37, 26), inside a cube)
+  [PRESS_HOUSE.x - PRESS_HOUSE.w / 2 - 1.5, PRESS_HOUSE.z - 0.5], // the press house: a round millstone outside, where she stands (slice 1 moved it from the house's middle, which is its solid walls)
   [MAZE.gatePostAt[0], MAZE.gatePostAt[1]], // the Thread Garden's gate post: where the yarn is tied
   [MAZE.bowlAt.x, MAZE.bowlAt.z], // the round stone bowl at the maze's centre
   [-34, -24], // the Overlook: the stone ledge 2 m up, the whole maze below
   [28, -7], // the Amphitheatre: the round stage at the bottom, a meow answered from the top row
-  [TEMPLE.x, TEMPLE.z], // the temple: one small plain temple, never named
-  [0, -29], // Temple Court: the bench and the two cypress trees, the view
+  [TEMPLE.x, TEMPLE.z + 4.4], // the temple: one small plain temple, never named, seen from its porch (slice 1 moved it from the temple's middle, inside the closed cella)
+  [COURT_BENCH.x, COURT_BENCH.z + 1.2], // Temple Court: the bench and the two cypress trees, the view (slice 1 moved it from (0, -29), inside the temple)
 ].map(([x, z]) => freeze({ x, z })));

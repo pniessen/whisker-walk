@@ -6,6 +6,7 @@ import * as P from './canyonplan.js';
 import * as K from './hollowkit.js';
 import { drawLand } from './canyonland.js';
 import { drawProps } from './canyonprops.js';
+import { createCanyonLife } from './canyonlife.js';
 
 ST.b = Object.freeze({
   draw(/** @type {import('three').Scene} */ scene) {
@@ -16,4 +17,5 @@ ST.b = Object.freeze({
     for (const m of kit.meshes()) scene.add(m);
   },
   colliders: () => P.canyonColliders(),
+  life: createCanyonLife,
 });

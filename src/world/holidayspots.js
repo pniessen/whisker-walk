@@ -225,6 +225,10 @@ export const WINTER_STRINGS = Object.freeze({
     { points: [[1.4, 3.1, -5.5], [7.9, 3.1, -5.5]], sag: 0.2 },
     { points: [[-2.2, 2.8, -8.0], [2.2, 2.8, -8.0]], sag: 0.15 },
   ]),
+  // a dev-switch world (src/world/floatingmarket.js): a string of lights across the arrival lane (move it when the place is drawn)
+  floatingmarket: Object.freeze([
+    { points: [[-2.2, 2.6, 22], [2.2, 2.6, 22]], sag: 0.2 },
+  ]),
   // the Secret Garden: along the east and west walls
   garden: Object.freeze([
     { points: [[-9.4, 2.4, -8], [-9.4, 2.5, 0]], sag: 0.2 },
@@ -342,6 +346,14 @@ export const WINTER_STRINGS = Object.freeze({
   // a dev-switch world (src/world/bamboo.js): a string of lights across the arrival lane (move it when the place is drawn)
   bamboo: Object.freeze([
     { points: [[-2.2, 2.6, 22], [2.2, 2.6, 22]], sag: 0.2 },
+  ]),
+  // Lavender Valley (src/world/lavender.js): a string of lights along the farmhouse's north eave, over the door the cart track ends at
+  lavender: Object.freeze([
+    { points: [[29.6, 4.0, -6.0], [34.4, 4.0, -6.0]], sag: 0.2 },
+  ]),
+  // Greece (src/world/silverleaf.js): a string of lights along the quay's rail (its top is 1.9 m up), between two of its posts
+  silverleaf: Object.freeze([
+    { points: [[8, 2.05, 39.8], [24, 2.05, 39.8]], sag: 0.3 },
   ]),
   // Wattle Creek (src/world/wattle.js): a string of lights along the homestead's veranda edge, between its end posts (the Station corner, on the way east)
   wattle: Object.freeze([
@@ -468,6 +480,7 @@ export const TREE_LIGHTS_NONE = Object.freeze({
   bonebrook: 'a dev-switch world (?bonebrook=1): its tree ferns are low fronds at a walking child\'s height, not crowns, and the dig tent\'s open front is strung instead (WINTER_STRINGS)',
   terraces: 'stone terraces (Andean Terraces, src/terracesflag.js): they have no trees yet, only ichu tufts and a thatched store; the string of lights is across the arrival lane',
   polder: 'a flat spring polder (a dev-switch world, ?polder=1): its poplars are 12 m rows and its pollard willows crown at 4 m, above a walking child\'s eye, and the rest is fields and water; the lifting bridge\'s beam is strung instead (WINTER_STRINGS)',
+  silverleaf: 'a hillside harbour (a dev-switch world, ?silverleaf=1): its olives crown at 2 m and its cypresses are narrow spires, not crowns at a walking child\'s eye, and the rest is stone and open hill; the quay rail is strung instead (WINTER_STRINGS)',
   canyon: 'a sandstone canyon (a dev-switch world, ?canyon=1): no tree at all, only sand, rock walls and a little oleander at the spring; the entrance is strung instead, wall to wall (WINTER_STRINGS)',
   castlehill: 'a meadow round a hilltop castle (a dev-switch world, ?castlehill=1): its old trees stand at the meadow\'s edge, 5 to 7 m tall, far from the walk, and the apple tree is in the courtyard; the gate\'s arch is strung instead (WINTER_STRINGS)',
   wattle: 'a red-earth bush place (a dev-switch world, ?wattle=1): its blue gums crown at 8 m and over and its ghost gums at 3 m, above a walking child\'s eye, and the rest is open plain; the homestead veranda is strung instead (WINTER_STRINGS)',
