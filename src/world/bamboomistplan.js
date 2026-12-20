@@ -26,6 +26,7 @@
 // =============================================================================
 
 import { mulberry32 } from '../rng.js';
+import { createGround } from '../ground.js';
 
 export const BAMBOOMIST_NAME = 'Bamboo Mist'; // a placeholder; the place is our own invention (the spec's respect section)
 export const BAMBOOMIST_BOUNDS = Object.freeze({ minX: -42, maxX: 42, minZ: -33, maxZ: 33 });
@@ -41,8 +42,8 @@ export const BAMBOO_WALL = freeze({ h: 12, dense: true }); // a dense bamboo wal
 // ---- the water (shallow and wadeable, never a barrier) ------------------------------------------------------------------------------------------------------------------------------------
 export const STREAM = freeze({ width: 3, depthM: 0.5, points: freeze([[-42, 5], [-14, 4], [14, 3], [42, 2]].map((p) => freeze(p))) }); // enters the west edge near z 5, bends east, leaves the east edge near z 2
 export const POND = freeze({ x: 14, z: 17, r: 6 }); // a lily-pad pond in the SE; the frogs sit on its pads (a later slice)
-export const HERON_POST = freeze({ x: -17, z: 4, h: 2 }); // the heron's post, 3 m upstream of the bridge at a bend (a landmark; the heron is a later slice)
-export const CHIME_POSTS = freeze([[-3, -23], [13, 0], [-38, 17]].map(([x, z]) => freeze({ x, z, h: 2.4 }))); // three empty posts with a hook, one near each of the three finds; the chimes are gone (a later slice)
+export const HERON_POST = freeze({ x: -17, z: 2.6, h: 2 }); // the heron's post, in the stream just north of the bridge boards (at z 4 it stood on the boards) (a landmark; the heron is a later slice)
+export const CHIME_POSTS = freeze([[-1.2, -23], [13, 0], [-38, 17]].map(([x, z]) => freeze({ x, z, h: 2.4 }))); // three empty posts with a hook, one near each of the three finds; the chimes are gone (a later slice)
 
 // ---- the paths: [x1, z1, x2, z2] segments by width (metres) ---------------------------------------------------------------------------------------------------------------------------------
 const group = (/** @type {number} */ w, /** @type {number[][]} */ segs) => freeze({ w, segs: freeze(segs.map((s) => freeze(s))) });
@@ -58,8 +59,8 @@ export const PATHS = freeze([
     [14, -14, 26, -6], // east, turning south
     [26, -6, 24, 6], // south, clear of the pond (a metre east of its edge)
     [24, 6, 22, 16],
-    [22, 16, 20, 24],
-    [20, 24, 4, 26], // back along the south
+    [22, 16, 19, 23],
+    [19, 23, 4, 26], // back along the south (the corner is 19, 23, not 20, 24: the hut's north-west stilt foot stood on the boards)
     [4, 26, -18, 28],
     [-18, 28, -34, 22], // back to the landing's foot
   ]),
@@ -183,12 +184,43 @@ export const LOOK = freeze({
 export const BAMBOOMIST_POIS = freeze([
   [-34, 26], // the spawn, on the arrival landing
   [-14, 3], // the stream crossing and the bridge
-  [-17, 4], // the heron post
+  [-17, 2.6], // the heron post
   [-4, -24], // the grove lookout
   [14, -14], // the fog bank
   [20.4, 26], // the tea hut's veranda
   [14, 17], // the pond
-  [-3, -23], // chime post A
+  [-1.2, -23], // chime post A (at -3, -23 it stood on the lookout platform)
   [13, 0], // chime post B, on the stream's near bank
   [-38, 17], // chime post C
 ].map(([x, z]) => freeze({ x, z })));
+
+// ---- the ground: the boards are a low raised deck the walk reads (src/ground.js) ----------------------------------------------------------------------------------------------------------
+export const FOG_PAD = freeze({ x: 14, z: -14, w: 3 }); // the fog bank's pad of boards, a 3 x 3 m square at the loop's far corner
+export const BOARD_Y = 0.1; // the boards stand 0.1 m above the ground (the spec says 0.35): a rim under 0.12 m is a legal step, so she walks on and off the boards freely and nothing is a wall; a 0.35 m rim would be one
+/** Every strip of boards as a ground record, with a disc at each bend so a corner has no notch; the lookout's 3 x 3 platform and the hut's deck are strips too. */
+export function bambooMistGroundSpec() {
+  const strips = [];
+  const discs = [];
+  for (const g of PATHS) {
+    for (const [x0, z0, x1, z1] of g.segs) strips.push({ x0, z0, x1, z1, width: g.w, y: BOARD_Y });
+    for (const [x0, z0, x1, z1] of g.segs) for (const [x, z] of [[x0, z0], [x1, z1]]) discs.push({ x, z, r: g.w / 2, y: BOARD_Y });
+  }
+  const L = LOOKOUT;
+  strips.push({ x0: L.x, z0: L.z - L.platform.d / 2, x1: L.x, z1: L.z + L.platform.d / 2, width: L.platform.w, y: BOARD_Y });
+  strips.push({ x0: FOG_PAD.x, z0: FOG_PAD.z - FOG_PAD.w / 2, x1: FOG_PAD.x, z1: FOG_PAD.z + FOG_PAD.w / 2, width: FOG_PAD.w, y: BOARD_Y });
+  strips.push({ x0: HUT.x - HUT.deck.w / 2, z0: HUT.z, x1: HUT.x + HUT.deck.w / 2, z1: HUT.z, width: HUT.deck.d, y: BOARD_Y });
+  return { base: 0, strips, discs, ceilings: [] };
+}
+export const BAMBOOMIST_GROUND = createGround(bambooMistGroundSpec());
+
+/** How far (x, z) is past the stream's edge (negative: in it); the stream's banks are where the boardwalk's rails go. */
+export function streamGap(/** @type {number} */ x, /** @type {number} */ z) {
+  let best = Infinity;
+  for (let i = 0; i < STREAM.points.length - 1; i++) {
+    const [ax, az] = STREAM.points[i];
+    const [bx, bz] = STREAM.points[i + 1];
+    const t = clamp01(((x - ax) * (bx - ax) + (z - az) * (bz - az)) / ((bx - ax) ** 2 + (bz - az) ** 2));
+    best = Math.min(best, Math.hypot(x - (ax + (bx - ax) * t), z - (az + (bz - az) * t)) - STREAM.width / 2);
+  }
+  return best;
+}
