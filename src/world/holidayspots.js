@@ -315,6 +315,14 @@ export const WINTER_STRINGS = Object.freeze({
   terraces: Object.freeze([
     { points: [[-2.2, 2.6, 22], [2.2, 2.6, 22]], sag: 0.2 },
   ]),
+  // Tulip Polder (src/world/polder.js): a string of lights along the lifting bridge's north beam, tower to tower
+  polder: Object.freeze([
+    { points: [[4, 3.9, -16.6], [10, 3.9, -16.6]], sag: 0.35 },
+  ]),
+  // a dev-switch world (src/world/bamboo.js): a string of lights across the arrival lane (move it when the place is drawn)
+  bamboo: Object.freeze([
+    { points: [[-2.2, 2.6, 22], [2.2, 2.6, 22]], sag: 0.2 },
+  ]),
 });
 
 // The palette of string `i` of an area's list: its own `palette`, else alternating by position (the first warm, the second bluewhite...).
@@ -423,9 +431,10 @@ export const TREE_LIGHTS_NONE = Object.freeze({
   hollow: 'a dev-switch world (?hollow=1): its autumn trees are bare-trunked red and gold crowns above a walking child\'s eye and the hollow keeps its own low warm light; lit trees are for a later slice',
   dunes: 'palms crown at 4 m and over, above a walking child\'s eye, and the dunes are bare sand: the arrival cairns are strung instead (WINTER_STRINGS); a lit tree is for the life slice',
   granite: 'a wild valley (a dev-switch world, ?granite=1): its pines and six giants crown far above a walking child, and its wall and falls are no place for bulbs (the one string by the arrival, WINTER_STRINGS, is all it has)',
-  greatwall: 'a misty wall walk (a dev-switch world, ?greatwall=1): its pines are tall hill trees above a walking child\'s eye and the rest is stone and sky; the Gate\'s arch is strung instead (WINTER_STRINGS)',
+  greatwall: 'a misty wall walk (on for everyone since 2026-12-19; src/greatwallflag.js; ?greatwall=0 turns it off): its pines are tall hill trees above a walking child\'s eye and the rest is stone and sky; the Gate\'s arch is strung instead (WINTER_STRINGS)',
   bonebrook: 'a dev-switch world (?bonebrook=1): its tree ferns are low fronds at a walking child\'s height, not crowns, and the dig tent\'s open front is strung instead (WINTER_STRINGS)',
   terraces: 'stone terraces (a dev-switch world, ?terraces=1): it has no trees yet, only ichu tufts and a thatched store; the string of lights is across the arrival lane',
+  polder: 'a flat spring polder (a dev-switch world, ?polder=1): its poplars are 12 m rows and its pollard willows crown at 4 m, above a walking child\'s eye, and the rest is fields and water; the lifting bridge\'s beam is strung instead (WINTER_STRINGS)',
   treehouse: 'the one big old tree crowns at 15 m and over (the canopy overhead) and the forest rim stands outside the walk: no crown at a walking child\'s eye (its rails and bridges are lit instead: LINE_LIGHTS)',
 });
 

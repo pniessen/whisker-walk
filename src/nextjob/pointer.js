@@ -21,12 +21,14 @@ import { hasSkill } from '../skills.js';
 import { growOn } from '../grow.js';
 import { areaShown, placeName } from '../edition.js';
 import { STORY_HOOKS } from './nextjobwords.js';
+import { note } from '../diagnostics.js';
 
 export { NEXT_TIME } from './nextjobwords.js';
 
 // Every place's job rows and names come in a lazy file of their own (a new place adds nothing here); ui/nextthing.js takes this chunk as ready once they are in.
 // (a promise, not a top-level await: the bundler pulls a chunk with one into start-up)
-export const rowsReady = import('../jobs/allrows.js').then((m) => m.loadAllRows(), () => {});
+// (a chunk that does not come is noted in the diagnostics, and the pointer then finds no rows: it still resolves)
+export const rowsReady = import('../jobs/allrows.js').then((m) => m.loadAllRows(), (err) => { note('area', err); });
 
 /** @typedef {import('../types/save.js').State} State */
 /** @typedef {typeof import('../progression.js').CATALOG} Catalog */

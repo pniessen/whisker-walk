@@ -28,7 +28,7 @@ const THEME = {
   park: [['tree', 0.28], ['flowers', 0.18]], moor: [['heather', 0.36], ['rock', 0.1]], gorge: [['rock', 0.22], ['fir', 0.16]],
   jungle: [['palm', 0.4], ['bush', 0.3]], seaside: [['palm', 0.2]], lighthouse: [['rock', 0.2]], docks: [['crates', 0.08], ['rock', 0.08]],
   farm: [['hay', 0.12], ['tree', 0.08]], fair: [['tent', 0.1], ['tree', 0.12]], greenhouse: [['flowers', 0.26], ['bush', 0.12]],
-  treehouse: [['bigtree', 0.45]], savanna: [['tree', 0.1], ['rock', 0.14]], crystal: [['crystal', 0.28], ['rock', 0.08]], neighborhood: [['tree', 0.16], ['bush', 0.1]],
+  treehouse: [['bigtree', 0.45]], savanna: [['tree', 0.1], ['rock', 0.14]], bonebrook: [['rock', 0.18], ['bush', 0.1]], crystal: [['crystal', 0.28], ['rock', 0.08]], neighborhood: [['tree', 0.16], ['bush', 0.1]],
   roofs: [['tree', 0.1]], market: [['tree', 0.12]], house: [['tree', 0.2], ['bush', 0.1]], family: [['tree', 0.2], ['flowers', 0.12]],
 };
 const OPEN = new Set(['seaside', 'moor', 'docks', 'market']); // (open places: their own things only)

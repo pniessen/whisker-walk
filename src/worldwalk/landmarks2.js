@@ -104,7 +104,7 @@ export const BOARD_LANDMARKS = {
     for (const [dx, dz, r] of [[0.4, 1, 0.8], [-1.4, 2.4, 0.5], [3.8, 2.6, 0.6]]) k.ring(x + dx, y + 0.04, z + dz, r * 0.6, r, 0xa8a8b0, 10); // (craters: flat)
     k.part('earth', [x + 4, y + 7.2, z - 1.6], () => { k.ball(x + 4, y + 7.2, z - 1.6, 0.9, 0x3d8fe0, 4, 8); k.ball(x + 4.2, y + 7.5, z - 1.05, 0.45, 0x4cc38a, 2, 5, 0.4); });
   },
-  skyreach(k) { // Skyreach (?skyreach=1): a cloud island of puffs with a grassy top, two sky-flowers, a bell on a post, and Wisp the baby cloud above
+  skyreach(k) { // Skyreach: a cloud island of puffs with a grassy top, two sky-flowers, a bell on a post, and Wisp the baby cloud above
     const { x, y, z } = k;
     for (const [dx, dz, r] of [[-3, 0.4, 1.7], [-1.2, 1.6, 1.9], [1.2, 1.7, 1.8], [3.1, 0.6, 1.6], [3.3, -1.8, 1.5], [0.3, -2.8, 1.8], [-2.8, -2, 1.6]]) k.ball(x + dx, y + 0.3, z + dz, r, 0xf6f9fd, 4, 8, 0.7);
     k.drum(x, y + 0.9, y + 1.1, z - 0.4, 3.3, 0x9fd68a, 0xf6f9fd, 14);
@@ -168,6 +168,16 @@ export const BOARD_LANDMARKS = {
     for (let i = 0; i < 4; i++) k.quad([x + 3 - 1 + i * 0.5, y + 1.7, z + 3.2], [x + 3 - 0.5 + i * 0.5, y + 1.7, z + 3.2], [x + 3 - 0.5 + i * 0.5, y + 0.1, z + 2], [x + 3 - 1 + i * 0.5, y + 0.1, z + 2], i % 2 ? 0xf3e8d0 : 0xc0563a);
     for (const dx of [-1, 1]) k.box(x - 3.6 + dx * 0.7, y, z + 2.6, 0.5, 2.4 - (dx > 0 ? 0.8 : 0), 0.5, 0xb59a6a);
     k.box(x - 3.6, y + 2.2, z + 2.6, 1.9, 0.4, 0.5, 0xb59a6a);
+  },
+  bonebrook(k) { // Bonebrook Valley: a great ribcage arching over a path, a dig tent, a skull rock, a little brook
+    const { x, y, z } = k;
+    k.box(x, y + 0.04, z + 0.4, 1.6, 0.06, 6.4, 0xd8c9a0); // (the trail)
+    k.box(x, y + 1.6, z - 2.4, 0.3, 0.3, 4.6, 0xefe6cc); // (the spine)
+    for (let i = 0; i < 5; i++) for (const s of [-1, 1]) { const dz = -4 + i * 1.8; k.box(x + s * 0.9, y + 1.1, z + dz, 0.18, 1.2, 0.18, 0xefe6cc); k.box(x + s * 1.5, y + 0.4, z + dz, 0.18, 0.8, 0.18, 0xefe6cc); }
+    k.ball(x + 3.6, y + 0.6, z - 1.2, 1.1, 0xc9bfa6, 3, 7, 0.8); k.ball(x + 3.6, y + 0.5, z - 0.3, 0.6, 0xefe6cc, 3, 6, 0.8); // (the skull rock)
+    k.cone(x - 3.6, y + 0.1, z + 0.6, 1.6, 1.7, 0xc0392b, 4); k.box(x - 3.6, y + 0.02, z + 0.6, 2, 0.04, 2, 0x7a5a2b); // (the dig tent)
+    k.box(x - 1.6, y + 0.03, z + 2.8, 6, 0.04, 0.9, 0x7fc3cc); // (the brook)
+    k.tree(x - 4.8, z - 2.8, 0.8, 0x58b35a); k.ball(x + 4.2, y, z + 2.4, 0.6, 0x9aa69a, 3, 6, 0.7);
   },
   greatwall(k) { // The Great Wall: a stone wall climbing a ridge, its gate arch, three beacon towers (the middle one lit) and pines on the shoulder
     const { x, y, z } = k;
