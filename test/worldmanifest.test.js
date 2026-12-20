@@ -70,6 +70,10 @@ const KNOWN_GAPS = {
     catalog: DEVSWITCH('chimneyvale'), region: DEVSWITCH('chimneyvale'), map: DEVSWITCH('chimneyvale'), layout: DEVSWITCH('chimneyvale'), land: DEVSWITCH('chimneyvale'), icon: DEVSWITCH('chimneyvale'),
     jobplaces: DEVSWITCH('chimneyvale'), jobloader: DEVSWITCH('chimneyvale'), picture: DEVSWITCH('chimneyvale'), thumb: DEVSWITCH('chimneyvale'),
   },
+  alpine: { // (scripts/newworld.mjs writes this entry)
+    catalog: DEVSWITCH('alpine'), region: DEVSWITCH('alpine'), map: DEVSWITCH('alpine'), layout: DEVSWITCH('alpine'), land: DEVSWITCH('alpine'), icon: DEVSWITCH('alpine'),
+    jobplaces: DEVSWITCH('alpine'), jobloader: DEVSWITCH('alpine'), picture: DEVSWITCH('alpine'), thumb: DEVSWITCH('alpine'),
+  },
   souk: { // (scripts/newworld.mjs writes this entry)
     catalog: DEVSWITCH('souk'), region: DEVSWITCH('souk'), map: DEVSWITCH('souk'), layout: DEVSWITCH('souk'), land: DEVSWITCH('souk'), icon: DEVSWITCH('souk'),
     jobplaces: DEVSWITCH('souk'), jobloader: DEVSWITCH('souk'), picture: DEVSWITCH('souk'), thumb: DEVSWITCH('souk'),
