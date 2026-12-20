@@ -68,6 +68,8 @@
 
     {"budget":"staged","flag":null,"gate":"tele","id":"snowville","jobs":"src/jobs/places/snowville.js","map":{"node":"snowville","table":"GATE_PLACES"},"modules":["src/world/snowville.js"],"nameKey":"CATALOG.areas.snowville.name","region":"other","storyPlace":true,"storyRecord":"snowville","walksKey":"snowville"},
 
+    {"budget":"staged","flag":null,"gate":null,"id":"souk","jobs":null,"map":null,"modules":["src/world/souk.js"],"nameKey":null,"region":null,"storyPlace":false,"storyRecord":null,"walksKey":"souk"},
+
     {"budget":"staged","flag":"terraces","gate":null,"id":"terraces","jobs":"src/jobs/places/terraces.js","map":{"node":"terraces","table":"STREET_PLACES"},"modules":["src/world/terraces.js"],"nameKey":"CATALOG.areas.terraces.name","region":"other","storyPlace":true,"storyRecord":"terraces","walksKey":"terraces"},
 
     {"budget":"staged","flag":"treehouse","gate":null,"id":"treehouse","jobs":"src/jobs/places/treehouse.js","map":{"node":"treehouse","table":"STREET_PLACES"},"modules":["src/world/treehouse.js"],"nameKey":"CATALOG.areas.treehouse.name","region":"suburban","storyPlace":false,"storyRecord":null,"walksKey":"treehouse"},

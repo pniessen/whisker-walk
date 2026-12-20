@@ -40,6 +40,9 @@ const { build: buildDunes } = await import('../src/world/dunes.js');
 const { loadGraniteStages } = await import('../src/world/granitestages.js');
 await loadGraniteStages(); // Granite Valley's stage b (the ramps, camp, grove, trees and the far dome) is part of its build
 const { build: buildGranite } = await import('../src/world/granite.js');
+const { loadSoukStages } = await import('../src/world/soukstages.js');
+await loadSoukStages(); // the Souk's stage b (the walls, the shops, the roof, the courtyard and the fountain) is part of its build
+const { build: buildSouk } = await import('../src/world/souk.js');
 const { loadGreatwallStages } = await import('../src/world/greatwallstages.js');
 await loadGreatwallStages(); // the Great Wall's stage b (the hill, the wall, the towers, the court, the pines and the far ridges) is part of its build
 const { build: buildGreatwall } = await import('../src/world/greatwall.js');
@@ -469,6 +472,7 @@ const AREA_BUILDERS = {
   savanna: buildSavanna,
   hollow: buildHollow,
   granite: buildGranite,
+  souk: buildSouk,
   greatwall: buildGreatwall,
   bonebrook: buildBonebrook,
   terraces: buildTerraces,
