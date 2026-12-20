@@ -1,7 +1,7 @@
 // =============================================================================
 // ANDEAN TERRACES (slice 1: the layout). Five stone terraces climbing a mountainside, 1.2 m apart, joined by four flights of stairs and (on the third) a plank bridge over a narrow gap; a pool on the
 // lowest, a store, a standing stone and a pen on the way up; cool thin light, a glacier-blue sky and two layers of mist drifting across the steps. Walkable; the life (terraceslife.js: the llama family, the vizcacha, the condors, the sun-stone's shadow, its own lazy
-// stage) and the jobs (src/jobs/places/terraces*.js) are slice 2. No story, no postcard yet. Behind ?terraces=1 only: no catalog row, no map place, no gate, no walk count, no save key. Every edge is a rim of 1.2 m or more with a low wall inside it: nothing falls, nothing leaps.
+// stage) and the jobs (src/jobs/places/terraces*.js) are slice 2. The story is Quilla and the hiding cloud (src/placestory/terraces/). Behind the terraces flag (?terraces=0 turns it off): a catalog row, a map place and Juniper's World Tour stop (src/tour/stops.js), all in src/progcatalogue.js. Every edge is a rim of 1.2 m or more with a low wall inside it: nothing falls, nothing leaps.
 // Draws no random number and reads no clock; builds in withLocalUuids. The plan's numbers are terracesplan.js; the drawn pieces and the mist come from the lazy stage (terracesstages.js).
 // Design: docs/superpowers/specs/2026-12-09-andean-terraces-design.md.
 // =============================================================================
