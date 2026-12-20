@@ -1,6 +1,7 @@
 // The Aurora Ice Bay contract: every pass's guarantees in one file (docs/test-diet.md). A NEW PASS ADDS ROWS HERE, not a new test file.
 // Slice 1 (the place) and slice 2 (the belly pose and the slide ride, below): the plan's numbers, that the cat's arrival is on a path, that every landmark can be walked to, and that the built place is what the plan says.
 import { describe, it, expect } from 'vitest';
+import { loadWorlds } from '../scripts/worldmanifest.mjs';
 import * as THREE from 'three';
 import { stubCanvasDocument } from './helpers/canvas.js';
 import { readSource } from './helpers/readsrc.js';
@@ -118,8 +119,7 @@ describe('Aurora Ice Bay: the seams', () => {
     } finally { delete (/** @type {any} */ (globalThis)).location; }
   });
   it('has no save key, no catalog row, no story record (the manifest row says so)', async () => {
-    const { readFileSync } = await import('node:fs');
-    const row = JSON.parse(readFileSync(new URL('../features/worlds.json', import.meta.url), 'utf8')).worlds.find((/** @type {{ id: string }} */ r) => r.id === 'aurora');
+    const row = loadWorlds().worlds.find((/** @type {{ id: string }} */ r) => r.id === 'aurora');
     expect(row).toMatchObject({ budget: 'staged', gate: null, flag: null, storyPlace: false, storyRecord: null, walksKey: null, map: null });
   });
 });

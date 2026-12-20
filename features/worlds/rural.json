@@ -1,0 +1,85 @@
+{
+  "worlds": [
+    {
+      "budget": "staged",
+      "flag": null,
+      "gate": null,
+      "id": "fair",
+      "jobs": "src/jobs/places/fair.js",
+      "map": {
+        "node": "fair",
+        "table": "STREET_PLACES"
+      },
+      "modules": [
+        "src/world/fair.js",
+        "src/people/index.js"
+      ],
+      "nameKey": "CATALOG.areas.fair.name",
+      "region": "suburban",
+      "storyPlace": true,
+      "storyRecord": "fair",
+      "walksKey": "fair"
+    },
+
+    {
+      "budget": "area",
+      "flag": null,
+      "gate": null,
+      "id": "farm",
+      "jobs": "src/jobs/places/farm.js",
+      "map": {
+        "node": "farm",
+        "table": "STREET_PLACES"
+      },
+      "modules": [
+        "src/world/farm.js",
+        "src/farmanimals.js"
+      ],
+      "nameKey": "CATALOG.areas.farm.name",
+      "region": "suburban",
+      "storyPlace": true,
+      "storyRecord": "farm",
+      "walksKey": "farm"
+    },
+
+    {
+      "budget": "staged",
+      "flag": null,
+      "gate": null,
+      "id": "house",
+      "jobs": "src/jobs/places/house.js",
+      "map": {
+        "node": "house",
+        "table": "TOWN_PLACES"
+      },
+      "modules": [
+        "src/world/house.js"
+      ],
+      "nameKey": "PLACE_WORDS.house",
+      "region": "suburban",
+      "storyPlace": true,
+      "storyRecord": "house",
+      "walksKey": "house"
+    },
+
+    {
+      "budget": "staged",
+      "flag": "treehouse",
+      "gate": null,
+      "id": "treehouse",
+      "jobs": "src/jobs/places/treehouse.js",
+      "map": {
+        "node": "treehouse",
+        "table": "STREET_PLACES"
+      },
+      "modules": [
+        "src/world/treehouse.js"
+      ],
+      "nameKey": "CATALOG.areas.treehouse.name",
+      "region": "suburban",
+      "storyPlace": false,
+      "storyRecord": null,
+      "walksKey": "treehouse"
+    }
+  ]
+}

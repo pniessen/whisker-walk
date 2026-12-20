@@ -1,6 +1,7 @@
 // The Venice contract: every pass's guarantees in one file (docs/test-diet.md). A NEW PASS ADDS ROWS HERE, not a new test file.
 // Slice 1 (the place): the plan's numbers, that the cat's arrival is on a path, that the paths are dry and clear, and that the built place is what the plan says.
 import { describe, it, expect, afterEach, vi } from 'vitest';
+import { loadWorlds } from '../scripts/worldmanifest.mjs';
 import * as THREE from 'three';
 import { stubCanvasDocument } from './helpers/canvas.js';
 import { readSource } from './helpers/readsrc.js';
@@ -205,7 +206,7 @@ describe('Venice: the seams', () => {
     } finally { delete (/** @type {any} */ (globalThis)).location; }
   });
   it('has a catalog row behind its own switch and a story record (S3); the save counts its walks', () => {
-    const row = JSON.parse(readSource('features/worlds.json')).worlds.find((/** @type {{ id: string }} */ r) => r.id === 'venice');
+    const row = loadWorlds().worlds.find((/** @type {{ id: string }} */ r) => r.id === 'venice');
     expect(row).toMatchObject({ budget: 'staged', gate: 'tele', flag: 'venice', storyPlace: true, storyRecord: 'venice', walksKey: 'venice', map: { node: 'venice', table: 'GATE_PLACES' } });
   });
 });

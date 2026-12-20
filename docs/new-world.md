@@ -1,7 +1,19 @@
 # Adding a world
 
-A world (a walkable place) needs a line in several hand-written tables. `features/worlds.json`, the **world manifest**, has one
-row per world, and `test/worldmanifest.test.js` compares it with those tables. A failure names the missing line and its file.
+A world (a walkable place) needs a line in several hand-written tables. The **world manifest** has one row per world, and
+`test/worldmanifest.test.js` compares it with those tables. A failure names the missing line and its file.
+
+The manifest is split per pack, `features/worlds/<pack>.json`, so no file grows past the test's 800-line limit and two pull requests that
+each add a world never edit the same file. Every reader goes through one loader, `loadWorlds()` in `scripts/worldmanifest.mjs`, which returns
+what the single file used to hold: `{ worlds: [...] }`, every pack's rows sorted by `id`. The packs today:
+
+- `home.json` (den, Secret Garden, Upstairs, playroom), `town.json`, `rural.json`, `shore.json`, `clans.json` (the five clan lands) and
+  `gates.json` (the gate worlds, Skyreach, the Terraces): the hand-built worlds, grouped by where they sit.
+- `<id>.json`: **one pack per world the generator made** (Aurora, Bonebrook, Venice and the other ladder worlds). A new world gets its own.
+
+A world never has a row in two packs (the loader stops). Moving a row to another pack changes nothing a reader sees. Each pack file is laid out as
+`manifestText()` in `scripts/manifest-from-today.mjs` writes it (rows sorted by `id`, a blank line between rows) and stays under 800 lines;
+`features/worlds.json` is gone for good (the test fails if it comes back).
 
 The manifest is only a checklist the test can read:
 
@@ -14,13 +26,13 @@ The manifest is only a checklist the test can read:
 
 `node scripts/newworld.mjs --id <id> --name "<Name>" [--desc "..."] [--root DIR] [--dry]` does the steps below that are the same for every new world, for a world reached only
 with `?<id>=1` (no catalog row, map place, gate or save change; no walks key unless the id is reserved, below): the loader and entry-module lines (`src/world/areas.js`), the switch (`src/devworlds.js`,
-which `walk.js` reads, so `walk.js` is never edited again), a `STAGED_AREAS` row (`scripts/buildjson.mjs`), the manifest row, the `features/editions.json` line, the
+which `walk.js` reads, so `walk.js` is never edited again), a `STAGED_AREAS` row (`scripts/buildjson.mjs`), the manifest row in a pack of its own (`features/worlds/<id>.json`), the `features/editions.json` line, the
 `KNOWN_GAPS` entry in `test/worldmanifest.test.js`, a solo-place row in `src/coop/table.js`, a Winter Lights string in `src/world/holidayspots.js`, and the files `src/world/<id>.js` (a bare walkable place), `<id>plan.js`, `<id>stages.js`, `<id>stageb.js` and
 `test/<id>.contract.test.js`. It refuses an id that is already a world or a `?switch` name in `features/editions.json`, and a name with a quote, apostrophe or backslash, and writes nothing if a table has lost its anchor. `test/newworld.test.js` builds a fixture world
 with it and compares the golden file `test/fixtures/newworld-golden.json` (regenerate with `--write-golden`, see the test's header, and read the diff).
 `test/newworld.smoke.test.js` keeps the generator from rotting: it runs it against the current files (a failure names the file and the anchor that moved), then writes
 the world into a temporary copy of the repo and runs the noImplicitAny check, the manifest contract and the other tests that look at every area on it. Those tests read
-`features/worlds.json` (and a new world's `<ID>_BOUNDS`), so the generator edits no hand list in them; when you give a dev-switch world no life, add it to the short
+the manifest through `loadWorlds()` (and a new world's `<ID>_BOUNDS`), so the generator edits no hand list in them; when you give a dev-switch world no life, add it to the short
 exception list in `test/gorgelife.test.js`.
 
 The bare world has two places of interest (never leave `pois` empty: a walk hides a gnome at one and would crash) and a `goalTypes` list of the errands that can be
@@ -33,7 +45,7 @@ not part of this command (see `--promote` below). The generator was made from th
 
 - `--region`: an id in `src/regions.js`. `--map`: its spot on the world map (1840 x 920, at least 168 from every other place).
 - `--gate`: `tele:<host>:<walks>` (a gate place, free, drawn once walked, like the Reef) or `road:<host>:<walks>:<price>` (a street place, like the Farm).
-- It writes the catalog row (the name is the plan's `<ID>_NAME`), the region, map place, land colour, icon, manifest and editions rows, the coop comment, and the test lists that name places. `?<id>=1` keeps working.
+- It writes the catalog row (the name is the plan's `<ID>_NAME`), the region, map place, land colour, icon, manifest row (in whichever pack holds it) and editions row, the coop comment, and the test lists that name places. `?<id>=1` keeps working.
 - **It writes no save code and needs no new format number**, so the id must already be reserved in `src/reservedplaces.js` (save formats 13, 14 and 17, "Reserved ids" below). Its story goes in `placeStories`, never a new per-world key. An id not on that list is a save-format step of its own.
 - **Still by hand** (it prints them): the road or teleport ends, the card picture and thumb, jobs, a story row, yarn spots and finds. The full suite walks every catalog place, so it names what is missing, and some tests pin the places on the map by count or by words (homebase.map, dressingroom, placecard, traversalwiring, the series-words fixtures, the world's own contract test); do those in the same pull request, and read `test/editions.test.js` and the owner's rules before merging.
 
@@ -59,8 +71,9 @@ A World Tour stop registers with the tour balloon instead of a road: add its row
 
 ## Steps
 
-1. Add the world's row to `features/worlds.json`, saying what the world **should** have. Keep rows sorted by `id`, keys in the
-   order below, and a blank line between rows.
+1. Add the world's row, saying what the world **should** have: a new world in its own pack, `features/worlds/<id>.json` (copy a one-world pack such as
+   `features/worlds/aurora.json`); a hand-built world may join a themed pack instead. Within a pack keep rows sorted by `id`, keys in the order below,
+   and a blank line between rows.
 2. Run `npx vitest run test/worldmanifest.test.js` and add each line it asks for.
 3. Work through "What this test does not check" below.
 4. Run the gates in `CLAUDE.md`.
@@ -159,5 +172,12 @@ ceilings from `scripts/buildjson.mjs`; never raise one). A new world must add no
 
 ## `scripts/manifest-from-today.mjs`
 
-It made the first manifest from the tables. `node scripts/manifest-from-today.mjs` prints what the tables say today, which helps
-you compare. Rewriting the file with `--write` would record a forgotten line as "this world has none", so read the diff if you do.
+It made the first manifest from the tables. `node scripts/manifest-from-today.mjs` prints what the tables say today, pack by pack, which helps
+you compare. `--write` rewrites each pack (a world in no pack gets its own file); it would record a forgotten line as "this world has none", so read the diff if you do.
+
+## An open pull request from before the split
+
+A pull request that added or changed a row of `features/worlds.json` rebases by moving that hunk: a new world's row becomes its own file,
+`features/worlds/<id>.json` (the row inside `{ "worlds": [ ... ] }`, laid out as `node scripts/manifest-from-today.mjs` prints it), and a change to an
+existing row is made in the pack that holds it (`grep -l '"id": "<id>"' features/worlds/*.json`). Delete the branch's `features/worlds.json`.
+A test that read the file reads `loadWorlds().worlds` from `scripts/worldmanifest.mjs`.

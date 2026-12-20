@@ -6,6 +6,7 @@
 // Slice 3 (the life, without Sahar): the camels (their lines, one rig, the shade task, never at her), the wind in the plants, the glints and the blown sand, the lower rungs and reduced motion.
 // Rows are added at the end of this file; the slice-1 rows above only changed where the place now has a life.
 import { describe, it, expect } from 'vitest';
+import { loadWorlds } from '../scripts/worldmanifest.mjs';
 import * as THREE from 'three';
 import { stubCanvasDocument } from './helpers/canvas.js';
 import { readSource } from './helpers/readsrc.js';
@@ -230,8 +231,7 @@ describe('Dune Oasis: the seams', () => {
     setDunes(true); expect(dunesOn()).toBe(true); setDunes(null); expect(dunesOn()).toBe(false);
   });
   it('has no catalog row or map place; its story is walk-scoped (a row, saving nothing); its walk count is reserved (src/reservedplaces.js, save format 17); and the save is untouched', async () => {
-    const { readFileSync } = await import('node:fs');
-    const row = JSON.parse(readFileSync(new URL('../features/worlds.json', import.meta.url), 'utf8')).worlds.find((r) => r.id === 'dunes');
+    const row = loadWorlds().worlds.find((r) => r.id === 'dunes');
     expect(row).toMatchObject({ budget: 'staged', gate: null, flag: null, storyPlace: true, storyRecord: 'dunes', walksKey: 'dunes', map: null });
     const { defaultState } = await import('../src/progsanitize.js');
     expect(defaultState().walks.dunes).toBe(0); // already kept by format 17: this slice adds no key

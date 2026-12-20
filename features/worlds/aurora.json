@@ -1,0 +1,20 @@
+{
+  "worlds": [
+    {
+      "budget": "staged",
+      "flag": null,
+      "gate": null,
+      "id": "aurora",
+      "jobs": null,
+      "map": null,
+      "modules": [
+        "src/world/aurora.js"
+      ],
+      "nameKey": null,
+      "region": null,
+      "storyPlace": false,
+      "storyRecord": null,
+      "walksKey": null
+    }
+  ]
+}

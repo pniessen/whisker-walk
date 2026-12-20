@@ -1,0 +1,20 @@
+{
+  "worlds": [
+    {
+      "budget": "staged",
+      "flag": null,
+      "gate": null,
+      "id": "granite",
+      "jobs": "src/jobs/places/granite.js",
+      "map": null,
+      "modules": [
+        "src/world/granite.js"
+      ],
+      "nameKey": null,
+      "region": null,
+      "storyPlace": true,
+      "storyRecord": "granite",
+      "walksKey": "granite"
+    }
+  ]
+}

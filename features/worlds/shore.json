@@ -1,0 +1,65 @@
+{
+  "worlds": [
+    {
+      "budget": "area",
+      "flag": null,
+      "gate": null,
+      "id": "docks",
+      "jobs": "src/jobs/places/docks.js",
+      "map": {
+        "node": "docks",
+        "table": "STREET_PLACES"
+      },
+      "modules": [
+        "src/world/docks.js",
+        "src/people/index.js"
+      ],
+      "nameKey": "CATALOG.areas.docks.name",
+      "region": "shore",
+      "storyPlace": true,
+      "storyRecord": "docks",
+      "walksKey": "docks"
+    },
+
+    {
+      "budget": "staged",
+      "flag": null,
+      "gate": null,
+      "id": "lighthouse",
+      "jobs": "src/jobs/places/lighthouse.js",
+      "map": {
+        "node": "lighthouse",
+        "table": "STREET_PLACES"
+      },
+      "modules": [
+        "src/world/lighthouse.js"
+      ],
+      "nameKey": "CATALOG.areas.lighthouse.name",
+      "region": "shore",
+      "storyPlace": true,
+      "storyRecord": "lighthouse",
+      "walksKey": "lighthouse"
+    },
+
+    {
+      "budget": "area",
+      "flag": null,
+      "gate": null,
+      "id": "seaside",
+      "jobs": "src/jobs/places/seaside.js",
+      "map": {
+        "node": "seaside",
+        "table": "STREET_PLACES"
+      },
+      "modules": [
+        "src/world/seaside.js",
+        "src/people/index.js"
+      ],
+      "nameKey": "CATALOG.areas.seaside.name",
+      "region": "shore",
+      "storyPlace": true,
+      "storyRecord": "seaside",
+      "walksKey": "seaside"
+    }
+  ]
+}

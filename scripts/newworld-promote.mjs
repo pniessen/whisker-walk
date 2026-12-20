@@ -6,6 +6,7 @@
 // Nothing is written until every edit has a place.
 import { manifestText } from './manifest-from-today.mjs';
 import { generate, insertInside, reservedIds } from './newworld.mjs';
+import { packOf, defaultList } from './worldmanifest.mjs';
 
 const MAP = Object.freeze({ w: 1840, h: 920, r: 84 }); // src/worldmap.js WORLD and PLACE_R (test/newworld.test.js holds them equal)
 export const GATE_RULES = 'tele:<host>:<walks> (a gate place, free, drawn once walked) or road:<host>:<walks>:<price> (a street place)';
@@ -30,14 +31,15 @@ function layout(text) {
 
 /**
  * @param {{ id: string, region: string, map: string, gate: string, icon?: string, land?: string }} opts
- * @param {(path: string) => string} read @param {(path: string) => boolean} exists
+ * @param {(path: string) => string} read @param {(path: string) => boolean} exists @param {(dir: string) => string[]} [list] a folder's file names (the manifest's packs)
  * @returns {{ edits: Record<string, string>, creates: Record<string, string> }}
  */
-export function promote({ id, region, map, gate, icon = '🏞️', land = '#b9dc8f' }, read, exists) {
-  const rows = JSON.parse(read('features/worlds.json')).worlds;
+export function promote({ id, region, map, gate, icon = '🏞️', land = '#b9dc8f' }, read, exists, list = undefined) {
+  const pack = packOf(id, read, list); // the pack file that holds the row (scripts/worldmanifest.mjs)
+  const rows = pack ? JSON.parse(read(pack)).worlds : [];
   const row = rows.find((r) => r.id === id);
   if (!row) throw new Error(`'${id}' is not a world yet: make it first (--id ${id} --name "...")`);
-  if (row.map || row.region) throw new Error(`'${id}' is already a place (features/worlds.json)`);
+  if (row.map || row.region) throw new Error(`'${id}' is already a place (${pack})`);
   if (!reservedIds(read).includes(id)) throw new Error(`'${id}' is not reserved in the save (src/reservedplaces.js): reserving it is a save-format step of its own (docs/save-format.md); do that first`);
   const rule = parseGate(gate);
   if (!/^[a-z]+$/.test(region ?? '')) throw new Error(`--region '${region}': lowercase letters (a region id in src/regions.js)`);
@@ -78,7 +80,7 @@ export function promote({ id, region, map, gate, icon = '🏞️', land = '#b9dc
   change('src/ui/territorymap.js', /(export const STREET_ICON = \{[^\n]*?)( \};)/, (_m, a, b) => `${a}, ${id}: '${icon}'${b}`);
 
   const done = { ...row, gate: rule.kind === 'tele' ? 'tele' : null, map: { node: id, table }, nameKey: `CATALOG.areas.${id}.name`, region, storyRecord: id, walksKey: id };
-  edits['features/worlds.json'] = manifestText(rows.map((r) => (r.id === id ? done : r)));
+  edits[/** @type {string} */ (pack)] = manifestText(rows.map((r) => (r.id === id ? done : r)));
   const status = '{"web":"on","ios":"on","android":"on","board":"on","family":"on","swift":"missing"}';
   change('features/editions.json', new RegExp(`^ {4}\\{"id":"world-${id}",.*$`, 'm'), () => `    {"id":"place-${id}","kind":"place","desc":"${name}","area":"${id}","switches":["?${id}"],"default":"on; ?${id}=1 also starts a solo walk there","status":${status},"note":"swift: not built"},`);
   change('src/coop/table.js', new RegExp(`^ {2}${id}: false,.*$`, 'm'), () => `  ${id}: false, // on the map (--promote), a solo place until it has its own couch tests`);
@@ -99,7 +101,7 @@ export function promote({ id, region, map, gate, icon = '🏞️', land = '#b9dc
 /** What --promote leaves to a person: printed after it. */
 export const nextSteps = (/** @type {string} */ id, /** @type {string} */ gate) => [
   `The way in: ${parseGate(gate).kind === 'tele' ? 'the two teleport ends (TELE_ENDS in src/teleport.js, look, arrival and walk count)' : 'the map road (GATEWAYS in src/worldmap.js) and a gate end in each place (src/gateways.js)'}: the spots are drawn by hand.`,
-  `Card picture and thumb (scripts/bake-places.mjs), then take '${id}' out of NO_PICTURE and KNOWN_GAPS (test/worldwalk.thumbs.test.js reads features/worlds.json, so it wants the thumb from now on).`,
+  `Card picture and thumb (scripts/bake-places.mjs), then take '${id}' out of NO_PICTURE and KNOWN_GAPS (test/worldwalk.thumbs.test.js reads the world manifest, so it wants the thumb from now on).`,
   `Jobs, a story row (src/placestory/list.js), yarn spots and finds: content. New journal pages or things to wear are a save-format step of their own.`,
   'Run the full suite: the tests that walk every catalog place now walk this one and name what it still needs.',
 ];
@@ -107,10 +109,11 @@ export const nextSteps = (/** @type {string} */ id, /** @type {string} */ gate) 
 /** The throwaway world the golden file and the tests promote: made by the first command, its id reserved in memory only. Never written to the repo. */
 export const FIXTURE = Object.freeze({ id: 'testmeadow', name: 'Test Meadow', desc: 'Test Meadow (a fixture world)' });
 export const FIXTURE_OPTS = Object.freeze({ id: 'testmeadow', region: 'suburban', map: '100,90', gate: 'tele:farm:2', icon: '🌼', land: '#cfe3a0' });
-/** @param {(path: string) => string} read @param {(path: string) => boolean} exists */
-export function fixtureTree(read, exists) {
+/** @param {(path: string) => string} read @param {(path: string) => boolean} exists @param {(dir: string) => string[]} [list] */
+export function fixtureTree(read, exists, list = undefined) {
   const reserved = read('src/reservedplaces.js').replace(/(RESERVED_PLACE_IDS = Object\.freeze\(\[[^\]]*)(\]\))/, `$1, '${FIXTURE.id}'$2`);
-  const made = generate(FIXTURE, (p) => (p === 'src/reservedplaces.js' ? reserved : read(p)), exists);
+  const made = generate(FIXTURE, (p) => (p === 'src/reservedplaces.js' ? reserved : read(p)), exists, list);
   /** @type {Record<string, string>} */ const files = { 'src/reservedplaces.js': reserved, ...made.edits, ...made.creates };
-  return { read: (/** @type {string} */ p) => files[p] ?? read(p), exists: (/** @type {string} */ p) => p in files || exists(p) };
+  const listed = (/** @type {string} */ dir) => [...new Set([...(list ?? defaultList)(dir), ...Object.keys(files).filter((p) => p.startsWith(`${dir}/`) && !p.slice(dir.length + 1).includes('/')).map((p) => p.slice(dir.length + 1))])];
+  return { read: (/** @type {string} */ p) => files[p] ?? read(p), exists: (/** @type {string} */ p) => p in files || exists(p), list: listed };
 }

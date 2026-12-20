@@ -1,0 +1,20 @@
+{
+  "worlds": [
+    {
+      "budget": "staged",
+      "flag": null,
+      "gate": null,
+      "id": "hollow",
+      "jobs": null,
+      "map": null,
+      "modules": [
+        "src/world/hollow.js"
+      ],
+      "nameKey": null,
+      "region": null,
+      "storyPlace": true,
+      "storyRecord": "hollow",
+      "walksKey": "hollow"
+    }
+  ]
+}

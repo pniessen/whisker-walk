@@ -1,0 +1,20 @@
+{
+  "worlds": [
+    {
+      "budget": "staged",
+      "flag": null,
+      "gate": null,
+      "id": "greatwall",
+      "jobs": null,
+      "map": null,
+      "modules": [
+        "src/world/greatwall.js"
+      ],
+      "nameKey": null,
+      "region": null,
+      "storyPlace": true,
+      "storyRecord": "greatwall",
+      "walksKey": "greatwall"
+    }
+  ]
+}

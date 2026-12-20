@@ -1,0 +1,104 @@
+{
+  "worlds": [
+    {
+      "budget": "area",
+      "flag": null,
+      "gate": null,
+      "id": "gorge",
+      "jobs": "src/jobs/places/gorge.js",
+      "map": {
+        "node": "gorge",
+        "table": "TERRITORIES"
+      },
+      "modules": [
+        "src/world/gorge.js"
+      ],
+      "nameKey": "CATALOG.areas.gorge.name",
+      "region": "wild",
+      "storyPlace": true,
+      "storyRecord": "longdry",
+      "walksKey": "gorge"
+    },
+
+    {
+      "budget": "area",
+      "flag": null,
+      "gate": null,
+      "id": "moor",
+      "jobs": "src/jobs/places/moor.js",
+      "map": {
+        "node": "moor",
+        "table": "TERRITORIES"
+      },
+      "modules": [
+        "src/world/moor.js"
+      ],
+      "nameKey": "CATALOG.areas.moor.name",
+      "region": "wild",
+      "storyPlace": true,
+      "storyRecord": "longdry",
+      "walksKey": "moor"
+    },
+
+    {
+      "budget": "area",
+      "flag": null,
+      "gate": null,
+      "id": "pines",
+      "jobs": "src/jobs/places/pines.js",
+      "map": {
+        "node": "pines",
+        "table": "TERRITORIES"
+      },
+      "modules": [
+        "src/world/pines.js",
+        "src/world/birthdaygathering.js"
+      ],
+      "nameKey": "CATALOG.areas.pines.name",
+      "region": "wild",
+      "storyPlace": true,
+      "storyRecord": "longdry",
+      "walksKey": "pines"
+    },
+
+    {
+      "budget": "area",
+      "flag": null,
+      "gate": null,
+      "id": "river",
+      "jobs": "src/jobs/places/river.js",
+      "map": {
+        "node": "river",
+        "table": "TERRITORIES"
+      },
+      "modules": [
+        "src/world/river.js"
+      ],
+      "nameKey": "CATALOG.areas.river.name",
+      "region": "wild",
+      "storyPlace": true,
+      "storyRecord": "longdry",
+      "walksKey": "river"
+    },
+
+    {
+      "budget": "area",
+      "flag": null,
+      "gate": null,
+      "id": "woods",
+      "jobs": "src/jobs/places/woods.js",
+      "map": {
+        "node": "woods",
+        "table": "TERRITORIES"
+      },
+      "modules": [
+        "src/world/woods.js"
+      ],
+      "nameKey": "CATALOG.areas.woods.name",
+      "region": "wild",
+      "storyPlace": true,
+      "storyRecord": "longdry",
+      "walksKey": "woods"
+    }
+  ]
+}

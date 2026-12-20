@@ -1,0 +1,20 @@
+{
+  "worlds": [
+    {
+      "budget": "staged",
+      "flag": null,
+      "gate": null,
+      "id": "dunes",
+      "jobs": null,
+      "map": null,
+      "modules": [
+        "src/world/dunes.js"
+      ],
+      "nameKey": null,
+      "region": null,
+      "storyPlace": true,
+      "storyRecord": "dunes",
+      "walksKey": "dunes"
+    }
+  ]
+}

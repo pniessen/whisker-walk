@@ -1,0 +1,106 @@
+{
+  "worlds": [
+    {
+      "budget": "area",
+      "flag": null,
+      "gate": "tele",
+      "id": "greenhouse",
+      "jobs": "src/jobs/places/greenhouse.js",
+      "map": {
+        "node": "greenhouse",
+        "table": "STREET_PLACES"
+      },
+      "modules": [
+        "src/world/greenhouse.js"
+      ],
+      "nameKey": "CATALOG.areas.greenhouse.name",
+      "region": "urban",
+      "storyPlace": true,
+      "storyRecord": "greenhouse",
+      "walksKey": "greenhouse"
+    },
+
+    {
+      "budget": "staged",
+      "flag": null,
+      "gate": null,
+      "id": "market",
+      "jobs": "src/jobs/places/market.js",
+      "map": {
+        "node": "market",
+        "table": "TOWN_PLACES"
+      },
+      "modules": [
+        "src/world/market.js",
+        "src/people/index.js"
+      ],
+      "nameKey": "PLACE_WORDS.market",
+      "region": "urban",
+      "storyPlace": true,
+      "storyRecord": "market",
+      "walksKey": "market"
+    },
+
+    {
+      "budget": "area",
+      "flag": null,
+      "gate": null,
+      "id": "neighborhood",
+      "jobs": "src/jobs/places/neighborhood.js",
+      "map": {
+        "node": "town",
+        "table": "TERRITORIES"
+      },
+      "modules": [
+        "src/world/neighborhood.js",
+        "src/people/index.js"
+      ],
+      "nameKey": "PLACE_WORDS.town",
+      "region": "urban",
+      "storyPlace": true,
+      "storyRecord": "neighborhood",
+      "walksKey": "neighborhood"
+    },
+
+    {
+      "budget": "area",
+      "flag": null,
+      "gate": null,
+      "id": "park",
+      "jobs": "src/jobs/places/park.js",
+      "map": {
+        "node": "park",
+        "table": "STREET_PLACES"
+      },
+      "modules": [
+        "src/world/park.js",
+        "src/people/index.js"
+      ],
+      "nameKey": "CATALOG.areas.park.name",
+      "region": "urban",
+      "storyPlace": true,
+      "storyRecord": "park",
+      "walksKey": "park"
+    },
+
+    {
+      "budget": "area",
+      "flag": null,
+      "gate": null,
+      "id": "roofs",
+      "jobs": "src/jobs/places/roofs.js",
+      "map": {
+        "node": "roofs",
+        "table": "TOWN_PLACES"
+      },
+      "modules": [
+        "src/world/roofs.js"
+      ],
+      "nameKey": "PLACE_WORDS.roofs",
+      "region": "urban",
+      "storyPlace": true,
+      "storyRecord": "roofs",
+      "walksKey": "roofs"
+    }
+  ]
+}

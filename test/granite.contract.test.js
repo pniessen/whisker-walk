@@ -1,6 +1,7 @@
 // The Granite Valley contract: every pass's guarantees in one file (docs/test-diet.md). A NEW PASS ADDS ROWS HERE, not a new test file.
 // Slice 1 (the layout): the plan's numbers, the walk (every free point reachable from the overlook, the ledges never drop her, every "Hop off" spot free), the built place and its budget, the seams.
 import { describe, it, expect } from 'vitest';
+import { loadWorlds } from '../scripts/worldmanifest.mjs';
 import * as THREE from 'three';
 import { stubCanvasDocument } from './helpers/canvas.js';
 import { readSource } from './helpers/readsrc.js';
@@ -170,8 +171,7 @@ describe('Granite Valley: the seams', () => {
     } finally { delete (/** @type {any} */ (globalThis)).location; }
   });
   it('has no catalog row or map place; its walk count and story record are reserved (src/reservedplaces.js); and the save is untouched', async () => {
-    const { readFileSync } = await import('node:fs');
-    const row = JSON.parse(readFileSync(new URL('../features/worlds.json', import.meta.url), 'utf8')).worlds.find((/** @type {{ id: string }} */ r) => r.id === 'granite');
+    const row = loadWorlds().worlds.find((/** @type {{ id: string }} */ r) => r.id === 'granite');
     expect(row).toMatchObject({ budget: 'staged', gate: null, flag: null, storyPlace: true, storyRecord: 'granite', walksKey: 'granite', map: null, jobs: 'src/jobs/places/granite.js' });
   });
   it('uses only its own names: no real park, mark or show name in the place\'s files', () => {
@@ -538,8 +538,7 @@ describe('Granite Valley life: the whole frame, the clean-up and the rules of th
     expect(GRANITE_STAGE_MODULES).toContain('src/world/granitestagelife.js');
     const { ST } = await import('../src/world/granitestages.js');
     expect(typeof ST.life.create).toBe('function');
-    const { readFileSync } = await import('node:fs');
-    const row = JSON.parse(readFileSync(new URL('../features/worlds.json', import.meta.url), 'utf8')).worlds.find((r) => r.id === 'granite');
+    const row = loadWorlds().worlds.find((r) => r.id === 'granite');
     expect(row).toMatchObject({ map: null, region: null, nameKey: null });
   });
 });

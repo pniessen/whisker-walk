@@ -1,16 +1,16 @@
-// Writes features/worlds.json, the world manifest (docs/new-world.md), from today's hand tables.
+// Writes the world manifest (docs/new-world.md), features/worlds/<pack>.json, from today's hand tables. manifestText() is the layout of
+// every pack file (scripts/worldmanifest.mjs reads them).
 //
-//   node scripts/manifest-from-today.mjs            print the manifest (compare it with the checked-in file)
-//   node scripts/manifest-from-today.mjs --write    write features/worlds.json
+//   node scripts/manifest-from-today.mjs            print each pack (compare it with the checked-in files)
+//   node scripts/manifest-from-today.mjs --write    rewrite each pack's rows; a world in no pack gets its own (features/worlds/<id>.json)
 //
 // It made the first file. From now on the rows are edited by hand: a new world's row says what the world SHOULD have, and
 // test/worldmanifest.test.js says which hand table is still missing its line. Re-writing the file from the tables would
 // copy a forgotten line into the manifest as "not there", so read the diff if you ever do.
 //
 // Build-time only: nothing in src/ reads the manifest, and nothing here (or anywhere) writes a hand table from it.
-import { writeFileSync, mkdirSync } from 'node:fs';
+import { writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { dirname, join } from 'node:path';
 import { AREA_ENTRY_MODULES } from '../src/world/areas.js';
 import { CATALOG } from '../src/progression.js';
 import { defaultState } from '../src/progsanitize.js';
@@ -23,6 +23,7 @@ import { regionOf } from '../src/regions.js';
 import { PLACE_WORDS } from '../src/offclanwords.js';
 import { DEN_HOP } from '../src/world/denflap.js';
 import { STAGED_AREAS } from './buildjson.mjs';
+import { readPacks, ownPack } from './worldmanifest.mjs';
 
 const MAP_TABLES = { TERRITORIES, STREET_PLACES, GATE_PLACES, TOWN_PLACES };
 
@@ -76,12 +77,20 @@ export function manifestText(rows = worldRows()) {
   return `{\n  "worlds": [\n${blocks.join(',\n\n')}\n  ]\n}\n`;
 }
 
+// Today's rows, laid out per pack: { 'features/worlds/<pack>.json': text }. A world keeps the pack it is in.
+export function packTexts(rows = worldRows()) {
+  const packs = readPacks();
+  const home = (id) => packs.find((p) => p.rows.some((r) => r.id === id))?.file ?? ownPack(id);
+  const by = {};
+  for (const r of rows) (by[home(r.id)] ??= []).push(r);
+  return Object.fromEntries(Object.entries(by).map(([file, list]) => [file, manifestText(list)]));
+}
+
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  if (!process.argv.includes('--write')) process.stdout.write(manifestText());
+  const out = packTexts();
+  if (!process.argv.includes('--write')) for (const [file, text] of Object.entries(out)) process.stdout.write(`// ${file}\n${text}`);
   else {
-    const out = join(dirname(fileURLToPath(import.meta.url)), '..', 'features', 'worlds.json');
-    mkdirSync(dirname(out), { recursive: true });
-    writeFileSync(out, manifestText());
-    console.log(`wrote ${out} (${worldRows().length} rows)`);
+    for (const [file, text] of Object.entries(out)) writeFileSync(fileURLToPath(new URL(`../${file}`, import.meta.url)), text);
+    console.log(`wrote ${Object.keys(out).length} packs (${worldRows().length} rows)`);
   }
 }

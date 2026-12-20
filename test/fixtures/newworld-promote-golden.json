@@ -11,7 +11,7 @@
   "src/regions.js": 1,
   "src/worldmap.js": 1,
   "src/ui/territorymap.js": 1,
-  "features/worlds.json": 5,
+  "features/worlds/testmeadow.json": 5,
   "features/editions.json": 1,
   "src/coop/table.js": 1,
   "test/worldmanifest.test.js": 3,

@@ -1,6 +1,7 @@
 // The Bonebrook Valley contract: every pass's guarantees in one file (docs/test-diet.md). A NEW PASS ADDS ROWS HERE, not a new test file.
 // Slice 2 (the life): the herd's plan, Digby, the life's disposal. Slice 1 (the place): the plan's numbers, that the cat's arrival is on a path, that nothing solid sits on a path, and that the built place is what the plan says.
 import { describe, it, expect } from 'vitest';
+import { loadWorlds } from '../scripts/worldmanifest.mjs';
 import * as THREE from 'three';
 import { stubCanvasDocument } from './helpers/canvas.js';
 import { readSource } from './helpers/readsrc.js';
@@ -225,8 +226,7 @@ describe('Bonebrook Valley: the seams', () => {
     } finally { delete (/** @type {any} */ (globalThis)).location; }
   });
   it('adds no save key (main already reserves its walk count) and no story record; its map step spreads it into the maps only with its flag (test/bonebrookmap.test.js)', async () => {
-    const { readFileSync } = await import('node:fs');
-    const row = JSON.parse(readFileSync(new URL('../features/worlds.json', import.meta.url), 'utf8')).worlds.find((/** @type {{ id: string }} */ r) => r.id === 'bonebrook');
+    const row = loadWorlds().worlds.find((/** @type {{ id: string }} */ r) => r.id === 'bonebrook');
     expect(row).toMatchObject({ budget: 'staged', gate: null, flag: null, storyPlace: false, storyRecord: null, walksKey: 'bonebrook', map: null });
   });
 });

@@ -1,6 +1,7 @@
 // The Sunset Savanna contract: every pass's guarantees in one file. Slice 1 (layout + trail): the plan's numbers, the cat's arrival,
 // that the bounds are walkable, that nothing sticks, a scripted walk round the landmarks, and that the built place is what the plan says.
 import { describe, it, expect } from 'vitest';
+import { loadWorlds } from '../scripts/worldmanifest.mjs';
 import * as THREE from 'three';
 import { stubCanvasDocument } from './helpers/canvas.js';
 import { readSource } from './helpers/readsrc.js';
@@ -207,8 +208,7 @@ describe('Sunset Savanna: the seams', () => {
   });
 
   it('has no catalog row or map place yet; its walk count and its story record are reserved (src/reservedplaces.js), the story is walk-scoped', async () => {
-    const { readFileSync } = await import('node:fs');
-    const row = JSON.parse(readFileSync(new URL('../features/worlds.json', import.meta.url), 'utf8')).worlds.find((/** @type {{ id: string }} */ r) => r.id === 'savanna');
+    const row = loadWorlds().worlds.find((/** @type {{ id: string }} */ r) => r.id === 'savanna');
     expect(row).toMatchObject({ budget: 'staged', gate: null, flag: null, storyPlace: true, storyRecord: 'savanna', walksKey: 'savanna', map: null, jobs: 'src/jobs/places/savanna.js' });
   });
 });

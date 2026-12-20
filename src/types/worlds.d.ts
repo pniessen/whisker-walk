@@ -1,4 +1,4 @@
-// The shape of one row of the world manifest, features/worlds.json (docs/new-world.md). The manifest is a build-time list:
+// The shape of one row of the world manifest, features/worlds/<pack>.json (docs/new-world.md; scripts/worldmanifest.mjs reads it). The manifest is a build-time list:
 // nothing the game runs reads it; test/worldmanifest.test.js compares it with the hand tables.
 
 export interface WorldMapNode {

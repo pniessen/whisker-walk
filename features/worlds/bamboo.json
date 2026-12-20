@@ -1,0 +1,20 @@
+{
+  "worlds": [
+    {
+      "budget": "staged",
+      "flag": null,
+      "gate": null,
+      "id": "bamboo",
+      "jobs": null,
+      "map": null,
+      "modules": [
+        "src/world/bamboo.js"
+      ],
+      "nameKey": null,
+      "region": null,
+      "storyPlace": false,
+      "storyRecord": null,
+      "walksKey": "bamboo"
+    }
+  ]
+}

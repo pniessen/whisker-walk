@@ -1,10 +1,10 @@
-// The world manifest's contract (docs/new-world.md): features/worlds.json and the hand tables must name the same worlds.
+// The world manifest's contract (docs/new-world.md): the manifest (features/worlds/<pack>.json, read through scripts/worldmanifest.mjs) and the hand tables must name the same worlds.
 // It only COMPARES. No table is built from the manifest, and in particular not the save's `walks` keys or STORY_PLACE_IDS:
 // those allow-lists decide what a child's save may hold and stay written by hand.
 //
 // A failure says which line is missing from which file. A table a world rightly has no line in goes in KNOWN_GAPS, with why.
 import { describe, it, expect } from 'vitest';
-import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { existsSync, readdirSync } from 'node:fs';
 import { readSource } from './helpers/readsrc.js';
 import { AREA_LOADERS, AREA_ENTRY_MODULES } from '../src/world/areas.js';
 import { CATALOG } from '../src/progression.js';
@@ -24,11 +24,12 @@ import { PLACE_WORDS as OFF_PLACE_WORDS } from '../src/offclanwords.js';
 import { DEN_HOP } from '../src/world/denflap.js';
 import { STAGED_AREAS } from '../scripts/buildjson.mjs';
 import { manifestText } from '../scripts/manifest-from-today.mjs';
+import { loadWorlds, readPacks, WORLDS_DIR } from '../scripts/worldmanifest.mjs';
 
-const FILE = 'features/worlds.json';
-const TEXT = readFileSync(new URL(`../${FILE}`, import.meta.url), 'utf8');
+const FILE = `${WORLDS_DIR}/`; // (one file per pack)
+const PACKS = readPacks();
 /** @type {import('../src/types/worlds').WorldRow[]} */
-const ROWS = JSON.parse(TEXT).worlds;
+const ROWS = loadWorlds().worlds;
 const IDS = ROWS.map((r) => r.id);
 
 const FIELDS = ['budget', 'flag', 'gate', 'id', 'jobs', 'map', 'modules', 'nameKey', 'region', 'storyPlace', 'storyRecord', 'walksKey'];
@@ -149,17 +150,30 @@ describe('the world manifest: the file', () => {
   it('has the same fields on every row, sorted, and one row per id in order', () => {
     for (const r of ROWS) expect(Object.keys(r), `${FILE}: row ${r.id}`).toEqual(FIELDS);
     expect(IDS, `${FILE}: rows sorted by id, none twice`).toEqual([...new Set(IDS)].sort());
+    for (const p of PACKS) expect(p.rows.map((r) => r.id), `${p.file}: rows sorted by id`).toEqual(p.rows.map((r) => r.id).sort());
   });
   it('is laid out as scripts/manifest-from-today.mjs writes it, and under 800 lines', () => {
-    expect(TEXT).toBe(manifestText(ROWS));
-    expect(TEXT.split('\n').length, `${FILE} is too long: split it per pack`).toBeLessThanOrEqual(800);
+    for (const p of PACKS) {
+      expect(p.text, p.file).toBe(manifestText(p.rows));
+      expect(p.text.split('\n').length, `${p.file} is too long: split it per pack`).toBeLessThanOrEqual(800);
+    }
+  });
+  it('is split per pack: every pack holds a row, and the one loader gives them all as one manifest, sorted', () => {
+    expect(PACKS.length, `${FILE}: no packs`).toBeGreaterThan(1);
+    for (const p of PACKS) expect(p.rows.length, `${p.file}: an empty pack`).toBeGreaterThan(0);
+    expect(IDS).toEqual(PACKS.flatMap((p) => p.rows.map((r) => r.id)).sort());
+    expect(existsSync(new URL('../features/worlds.json', import.meta.url)), 'features/worlds.json is back: move its rows into features/worlds/<pack>.json').toBe(false);
+  });
+  it('the loader stops on a world with a row in two packs', () => {
+    const twice = { 'features/worlds/a.json': manifestText([ROWS[0]]), 'features/worlds/b.json': manifestText([ROWS[0]]) };
+    expect(() => loadWorlds((p) => twice[p], () => ['a.json', 'b.json'])).toThrow(`'${ROWS[0].id}' has a row in two packs`);
   });
   it('is never read by the game (it costs start-up nothing)', () => {
     const root = new URL('../src/', import.meta.url);
     const readers = readdirSync(root, { recursive: true, encoding: 'utf8' })
       .filter((f) => /\.(js|mjs|json)$/.test(f) && !f.startsWith('family/private'))
-      .filter((f) => /import[^\n]*worlds\.json|['"`][^'"`\n]*features\/worlds/.test(readSource(`src/${f}`)));
-    expect(readers, 'src/ must not import features/worlds.json').toEqual([]);
+      .filter((f) => /import[^\n]*worlds\.json|import[^\n]*worldmanifest|['"`][^'"`\n]*features\/worlds/.test(readSource(`src/${f}`)));
+    expect(readers, 'src/ must not import the world manifest (features/worlds/, scripts/worldmanifest.mjs)').toEqual([]);
   });
 });
 

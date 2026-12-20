@@ -1,0 +1,71 @@
+{
+  "worlds": [
+    {
+      "budget": "area",
+      "flag": null,
+      "gate": null,
+      "id": "den",
+      "jobs": null,
+      "map": null,
+      "modules": [
+        "src/world/den.js"
+      ],
+      "nameKey": null,
+      "region": null,
+      "storyPlace": false,
+      "storyRecord": null,
+      "walksKey": "den"
+    },
+
+    {
+      "budget": "garden",
+      "flag": null,
+      "gate": null,
+      "id": "garden",
+      "jobs": null,
+      "map": null,
+      "modules": [
+        "src/world/garden.js"
+      ],
+      "nameKey": "DEN_HOP.name",
+      "region": null,
+      "storyPlace": false,
+      "storyRecord": null,
+      "walksKey": null
+    },
+
+    {
+      "budget": "area",
+      "flag": null,
+      "gate": null,
+      "id": "playroom",
+      "jobs": null,
+      "map": null,
+      "modules": [
+        "src/world/playroom.js"
+      ],
+      "nameKey": null,
+      "region": null,
+      "storyPlace": false,
+      "storyRecord": null,
+      "walksKey": null
+    },
+
+    {
+      "budget": "area",
+      "flag": null,
+      "gate": null,
+      "id": "upstairs",
+      "jobs": null,
+      "map": null,
+      "modules": [
+        "src/world/upstairs.js"
+      ],
+      "nameKey": null,
+      "region": null,
+      "storyPlace": false,
+      "storyRecord": null,
+      "walksKey": null
+    }
+  ]
+}

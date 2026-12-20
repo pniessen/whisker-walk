@@ -1,0 +1,20 @@
+{
+  "worlds": [
+    {
+      "budget": "staged",
+      "flag": null,
+      "gate": null,
+      "id": "bonebrook",
+      "jobs": null,
+      "map": null,
+      "modules": [
+        "src/world/bonebrook.js"
+      ],
+      "nameKey": null,
+      "region": null,
+      "storyPlace": false,
+      "storyRecord": null,
+      "walksKey": "bonebrook"
+    }
+  ]
+}

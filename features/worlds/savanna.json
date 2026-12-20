@@ -1,0 +1,20 @@
+{
+  "worlds": [
+    {
+      "budget": "staged",
+      "flag": null,
+      "gate": null,
+      "id": "savanna",
+      "jobs": "src/jobs/places/savanna.js",
+      "map": null,
+      "modules": [
+        "src/world/savanna.js"
+      ],
+      "nameKey": null,
+      "region": null,
+      "storyPlace": true,
+      "storyRecord": "savanna",
+      "walksKey": "savanna"
+    }
+  ]
+}

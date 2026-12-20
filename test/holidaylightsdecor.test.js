@@ -2,8 +2,9 @@
 // vertex colour in the one glow mesh, thirds, the tree only at three, the flames never touched, the ripple, strings in every area
 // in the window at one draw, and the table's points inside their areas.
 import { describe, it, expect, vi } from 'vitest';
+import { loadWorlds } from '../scripts/worldmanifest.mjs';
 import * as THREE from 'three';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync } from 'node:fs';
 import { stubCanvasDocument } from './helpers/canvas.js';
 import { readSource } from './helpers/readsrc.js';
 
@@ -176,7 +177,7 @@ describe('Winter Lights strings in every area', () => {
     });
     // a world with no line above (scripts/newworld.mjs writes none) is checked against its plan's own <ID>_BOUNDS
     /** @type {{ id: string }[]} */
-    const rows = JSON.parse(readFileSync(new URL('../features/worlds.json', import.meta.url), 'utf8')).worlds;
+    const rows = loadWorlds().worlds;
     for (const { id } of rows.filter((r) => !bounds[r.id] && existsSync(new URL(`../src/world/${r.id}plan.js`, import.meta.url)))) {
       bounds[id] = (await import(`../src/world/${id}plan.js`))[`${id.toUpperCase()}_BOUNDS`];
     }

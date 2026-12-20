@@ -1,6 +1,7 @@
 // The Harvest Hollow contract: every pass's guarantees in one file (docs/test-diet.md). A NEW PASS ADDS ROWS HERE, not a new test file.
 // Slice 1 (the place): the plan's numbers, that the cat's arrival is on a path, that nothing is planted on a path, and that the built place is what the plan says.
 import { describe, it, expect } from 'vitest';
+import { loadWorlds } from '../scripts/worldmanifest.mjs';
 import * as THREE from 'three';
 import { stubCanvasDocument } from './helpers/canvas.js';
 import { readSource } from './helpers/readsrc.js';
@@ -213,8 +214,7 @@ describe('Harvest Hollow: the seams', () => {
     } finally { delete (/** @type {any} */ (globalThis)).location; }
   });
   it('has no catalog row or map place; its walk count and its story record are reserved (src/reservedplaces.js); the story is walk-scoped (slice 3)', async () => {
-    const { readFileSync } = await import('node:fs');
-    const row = JSON.parse(readFileSync(new URL('../features/worlds.json', import.meta.url), 'utf8')).worlds.find((/** @type {{ id: string }} */ r) => r.id === 'hollow');
+    const row = loadWorlds().worlds.find((/** @type {{ id: string }} */ r) => r.id === 'hollow');
     expect(row).toMatchObject({ budget: 'staged', gate: null, flag: null, storyPlace: true, storyRecord: 'hollow', walksKey: 'hollow', map: null });
   });
 });
