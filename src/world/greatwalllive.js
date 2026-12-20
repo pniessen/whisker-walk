@@ -1,5 +1,5 @@
 // =============================================================================
-// THE GREAT WALL, SLICE 2: THE LIFE. Built once a walk by greatwallstagelife.js (greatwall.js's life(ctx)); behind ?greatwall=1 like the place. Told in one walk and saved NOWHERE.
+// THE GREAT WALL, SLICE 2: THE LIFE. Built once a walk by greatwallstagelife.js (greatwall.js's life(ctx)); on for everyone like the place (src/greatwallflag.js; ?greatwall=0 turns it off). Told in one walk and saved NOWHERE.
 //   * THREE BEACONS, one on each tower: E lights one (any order). Each answers with a flare and the lamps of the stretch toward the next tower, 0.9 s apart (relayAt, greatwallrelay.js); the sky
 //     warms a step with each. The third starts the finale: the lamps of the whole wall, the six far towers one by one into the haze, a bell, once.
 //   * THE SCROLL: E takes it from the stand at the Gate, E puts it on the first tower's shelf, E takes it on, E puts it on the third tower's shelf (greatwalljobs.js).
