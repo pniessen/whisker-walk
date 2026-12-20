@@ -1,0 +1,3 @@
+{
+  "row": {"budget":"staged","flag":null,"gate":"tele","id":"moon","jobs":"src/jobs/places/moon.js","map":{"node":"moon","table":"GATE_PLACES"},"modules":["src/world/moon.js"],"nameKey":"CATALOG.areas.moon.name","region":"other","storyPlace":false,"storyRecord":null,"walksKey":"moon"}
+}

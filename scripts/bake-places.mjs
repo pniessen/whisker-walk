@@ -13,6 +13,7 @@ import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { AREA_LOADERS } from '../src/world/areas.js';
+import { registryIds } from './worldcards.mjs';
 import { pickChrome } from './chromepath.mjs';
 import { runBrowser } from './browserclose.mjs';
 import { placeHash, viewOf, readSources, staleIds } from './placehash.mjs';
@@ -22,7 +23,7 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const args = process.argv.slice(2);
 const opt = (name, dflt) => { const i = args.indexOf(name); return i >= 0 ? args[i + 1] : dflt; };
 const out = opt('--out', join(root, 'public/places/thumb'));
-const everyId = Object.keys(AREA_LOADERS).filter((k) => !['garden', 'upstairs', 'playroom', 'hollow', 'skyreach'].includes(k)); // the places with a card
+const everyId = [...new Set([...Object.keys(AREA_LOADERS), ...registryIds()])].filter((k) => !['garden', 'upstairs', 'playroom', 'hollow', 'skyreach'].includes(k)); // the places with a card (in plain Node the registry's worlds come from its folder)
 if (args.includes('--list-stale')) { console.log(staleIds(everyId, out).join('\n')); process.exit(0); }
 const ids = args.includes('--stale') ? staleIds(everyId, out) : (opt('--only', '') || everyId.join(',')).split(',').filter(Boolean);
 if (!ids.length) { console.log('every picture is up to date'); process.exit(0); }

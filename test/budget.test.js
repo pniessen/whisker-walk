@@ -447,8 +447,11 @@ const AREA_BUILDERS = {
   jungle: buildJungle,
   snowville: buildSnowville,
 };
-const AREAS = JSON.parse(readFileSync(new URL('./fixtures/area-budgets.json', import.meta.url), 'utf8')).areas
-  .map((r) => [r.name, AREA_BUILDERS[r.name], r.meshes, r.casters, r.triangles]); // rows and their history notes: test/fixtures/area-budgets.json
+// A world in the registry keeps its row on its card (features/worlds/<id>.json, "budget"; scripts/recordbudgets.mjs writes it), so a new world edits no line here either.
+const { cardBudgets } = await import('../scripts/worldcards.mjs');
+const AREAS = [...JSON.parse(readFileSync(new URL('./fixtures/area-budgets.json', import.meta.url), 'utf8')).areas, ...cardBudgets()]
+  .map((r) => [r.name, AREA_BUILDERS[r.name], r.meshes, r.casters, r.triangles]); // rows and their history notes: test/fixtures/area-budgets.json and the cards
+for (const [name, build] of AREAS) if (typeof build !== 'function') throw new Error(`${name}: a budget row and no builder (test/budgetworlds/${name}.js)`);
 
 // ---------------------------------------------------------------------------
 // WAVE 3.1's half of the same budget.

@@ -1,0 +1,3 @@
+{
+  "row": {"budget":"staged","flag":null,"gate":null,"id":"house","jobs":"src/jobs/places/house.js","map":{"node":"house","table":"TOWN_PLACES"},"modules":["src/world/house.js"],"nameKey":"PLACE_WORDS.house","region":"suburban","storyPlace":true,"storyRecord":"house","walksKey":"house"}
+}
