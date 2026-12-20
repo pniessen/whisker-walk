@@ -75,8 +75,12 @@ const loaders = {
   reef: () => Promise.all([import('./reef.js'), import('./reefstages.js').then((s) => s.loadReefStages())]).then(([w]) => own('reef', w)),
   // Canal Lock (?canallock=1 only: no catalog row, no gate; src/world/canallockstages.js).
   canallock: () => Promise.all([import('./canallock.js'), import('./canallockstages.js').then((s) => s.loadCanallockStages())]).then(([w]) => own('canallock', w)),
+  // Rock Canyon (?canyon=1 only: no catalog row, no gate; src/world/canyonstages.js).
+  canyon: () => Promise.all([import('./canyon.js'), import('./canyonstages.js').then((s) => s.loadCanyonStages())]).then(([w]) => own('canyon', w)),
   // Castle Hill (?castlehill=1 only: no catalog row, no gate; src/world/castlehillstages.js).
   castlehill: () => Promise.all([import('./castlehill.js'), import('./castlehillstages.js').then((s) => s.loadCastlehillStages())]).then(([w]) => own('castlehill', w)),
+  // Clockbend (?clockbend=1 only: no catalog row, no gate; src/world/clockbendstages.js).
+  clockbend: () => Promise.all([import('./clockbend.js'), import('./clockbendstages.js').then((s) => s.loadClockbendStages())]).then(([w]) => own('clockbend', w)),
   // The Crystal Cave (?crystal=1 and a catalog row behind the gates switch; milestone C0 is the seams and a stub floor).
   crystal: () => Promise.all([import('./crystal.js'), import('./crystalstages.js').then((s) => s.loadCrystalStages())]).then(([w]) => own('crystal', w)),
   // The Treehouse village (a catalog row, an ordinary place after the Farm; milestone T1 is the tree world and two empty stage slots).
@@ -154,7 +158,9 @@ const entryModules = {
   reef: Object.freeze(['src/world/reef.js']), // stage A; the three stages are REEF_STAGE_ENTRY_MODULES (scripts/buildjson.mjs), loaded with it by the loader above
   treehouse: Object.freeze(['src/world/treehouse.js']), // stage A; the two stages are TREEHOUSE_STAGE_ENTRY_MODULES (scripts/buildjson.mjs), loaded with it by the loader above
   canallock: Object.freeze(['src/world/canallock.js']), // stage A; the one stage is in STAGED_AREAS (scripts/buildjson.mjs), loaded with it by the loader above
+  canyon: Object.freeze(['src/world/canyon.js']), // stage A; the one stage is in STAGED_AREAS (scripts/buildjson.mjs), loaded with it by the loader above
   castlehill: Object.freeze(['src/world/castlehill.js']), // stage A; the one stage is in STAGED_AREAS (scripts/buildjson.mjs), loaded with it by the loader above
+  clockbend: Object.freeze(['src/world/clockbend.js']), // stage A; the one stage is in STAGED_AREAS (scripts/buildjson.mjs), loaded with it by the loader above
   crystal: Object.freeze(['src/world/crystal.js']), // stage A; the two stages are CRYSTAL_STAGE_ENTRY_MODULES (scripts/buildjson.mjs), loaded with it by the loader above
   jungle: Object.freeze(['src/world/jungle.js']), // stage A; the two stages are JUNGLE_STAGE_ENTRY_MODULES (scripts/buildjson.mjs), loaded with it by the loader above
   snowville: Object.freeze(['src/world/snowville.js']), // stage A; the two stages are SNOWVILLE_STAGE_ENTRY_MODULES (scripts/buildjson.mjs), loaded with it by the loader above

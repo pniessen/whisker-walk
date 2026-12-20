@@ -10,12 +10,12 @@ Status: on | off | flag (off by default, behind a switch; ios/android have no ad
 
 | Edition | missing | flag-only | differs |
 |---|---|---|---|
-| web | 0 | 45 | 0 |
-| ios | 0 | 41 | 0 |
-| android | 0 | 41 | 0 |
-| board | 0 | 41 | 0 |
-| family | 0 | 45 | 0 |
-| swift | 76 | 0 | 4 |
+| web | 0 | 47 | 0 |
+| ios | 0 | 43 | 0 |
+| android | 0 | 43 | 0 |
+| board | 0 | 43 | 0 |
+| family | 0 | 47 | 0 |
+| swift | 78 | 0 | 4 |
 
 ## All entries
 
@@ -91,7 +91,9 @@ Status: on | off | flag (off by default, behind a switch; ios/android have no ad
 | world-venice | ?venice (on for everyone (on the map); ?venice=0 turns it off; ?venice=1 still starts a solo walk there) | on | on | on | on | on | missing |
 | world-bonebrook | ?bonebrook (off; ?bonebrook=1 starts a solo walk there (a dev switch, not in the menu)) | flag | flag | flag | flag | flag | missing |
 | world-canallock | ?canallock (off; ?canallock=1 starts a solo walk there (a dev switch, not in the menu)) | flag | flag | flag | flag | flag | missing |
+| world-canyon | ?canyon (off; ?canyon=1 starts a solo walk there (a dev switch, not in the menu)) | flag | flag | flag | flag | flag | missing |
 | world-castlehill | ?castlehill (off; ?castlehill=1 starts a solo walk there (a dev switch, not in the menu)) | flag | flag | flag | flag | flag | missing |
+| world-clockbend | ?clockbend (off; ?clockbend=1 starts a solo walk there (a dev switch, not in the menu)) | flag | flag | flag | flag | flag | missing |
 | world-dunes | ?dunes (off; ?dunes=1 starts a solo walk there (a dev switch, not in the menu)) | flag | flag | flag | flag | flag | missing |
 | world-granite | ?granite (on for everyone; ?granite=0 turns it off; ?granite=1 still starts a solo walk there) | on | on | on | on | on | missing |
 | world-greatwall | ?greatwall (on for everyone (on the map); ?greatwall=0 turns it off; ?greatwall=1 still starts a solo walk there) | on | on | on | on | on | missing |
