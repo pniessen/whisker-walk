@@ -62,6 +62,9 @@ const { build: buildPolder } = await import('../src/world/polder.js');
 const { loadSilverleafStages } = await import('../src/world/silverleafstages.js');
 await loadSilverleafStages(); // Greece's stage b (the quay, boat, hamlet, grove, garden, yard, court, temple and edges) is part of its build
 const { build: buildSilverleaf } = await import('../src/world/silverleaf.js');
+const { loadWattleStages } = await import('../src/world/wattlestages.js');
+await loadWattleStages(); // Wattle Creek's stage b (the bluff, trees, scatter, Station corner and fences) is part of its build
+const { build: buildWattle } = await import('../src/world/wattle.js');
 const { HOUSE_LEVELS } = await import('../src/world/houseplan.js');
 const { measureHouse } = await import('./helpers/housebudget.js');
 const { mergeStaticProps } = await import('../src/render/mergeprops.js');
@@ -474,6 +477,7 @@ const AREA_BUILDERS = {
   terraces: buildTerraces,
   polder: buildPolder,
   silverleaf: buildSilverleaf,
+  wattle: buildWattle,
 };
 const AREAS = JSON.parse(readFileSync(new URL('./fixtures/area-budgets.json', import.meta.url), 'utf8')).areas
   .map((r) => [r.name, AREA_BUILDERS[r.name], r.meshes, r.casters, r.triangles]); // rows and their history notes: test/fixtures/area-budgets.json

@@ -207,6 +207,8 @@ export const STAGED_AREAS = Object.freeze([
   ] },
   { id: 'silverleaf', label: 'silverleaf stages', stageCeiling: 65, totalCeiling: 150, stages: [
     ['silverleafb', 'b', ['src/world/silverleafstageb.js']], // the drawn pieces: out of the landing
+  { id: 'wattle', label: 'wattle stages ', stageCeiling: 65, totalCeiling: 150, stages: [
+    ['wattleb', 'b', ['src/world/wattlestageb.js']], // the drawn pieces: out of the landing
   ] },
 ]);
 /** A staged place's stage entry modules, { [stage name]: [files] }, in the shape areaDownloads and lazyProblems take. */
