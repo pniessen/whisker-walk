@@ -28,6 +28,7 @@
   greatwall: false, // on for everyone since 2026-12-19 (src/greatwallflag.js; ?greatwall=0 turns it off): a solo place
   terraces: false, // a dev-switch world (?terraces=1, src/devworlds.js): a solo place
   polder: false, // a dev-switch world (?polder=1, src/devworlds.js): a solo place
+  cenote: false, // a dev-switch world (?cenote=1, src/devworlds.js): a solo place
 };
 
 export const coopReady = (/** @type {string} */ areaId) => COOP_READY[areaId] === true;

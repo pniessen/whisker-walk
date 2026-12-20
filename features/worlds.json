@@ -37,6 +37,23 @@
     {
       "budget": "staged",
       "flag": null,
+      "gate": null,
+      "id": "cenote",
+      "jobs": null,
+      "map": null,
+      "modules": [
+        "src/world/cenote.js"
+      ],
+      "nameKey": null,
+      "region": null,
+      "storyPlace": false,
+      "storyRecord": null,
+      "walksKey": "cenote"
+    },
+
+    {
+      "budget": "staged",
+      "flag": null,
       "gate": "tele",
       "id": "crystal",
       "jobs": "src/jobs/places/crystal.js",
