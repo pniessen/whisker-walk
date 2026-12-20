@@ -1,5 +1,5 @@
 // The Clockbend contract: every pass's guarantees in one file (docs/test-diet.md). A NEW PASS ADDS ROWS HERE, not a new test file.
-// Slice 1 (the place, plan data only): the numbers, the spawn on a path, nothing planted in the river, and that the whole place can be walked.
+// Slice 1 (the place): the numbers, the spawn on a path, nothing planted in the river, and that the whole place can be walked: with the drawn walls, rails and buildings (clockbendSolids) in the way.
 import { describe, it, expect } from 'vitest';
 import * as P from '../src/world/clockbendplan.js';
 
@@ -10,20 +10,20 @@ const colliders = () => (cached ??= P.clockbendColliders());
 const B = P.CLOCKBEND_BOUNDS;
 const inside = (x, z) => x >= B.minX && x <= B.maxX && z >= B.minZ && z <= B.maxZ;
 
-/** Colliders as segments: the river wall pieces (the bridges and the ramp gap are where they stop) and the tree, tower and box circles. */
+const CAT = 0.3; // how far from a solid box a cell centre must be (her middle is 0.35 m, the grid is 0.5 m)
+const solids = P.clockbendSolids();
+/** True where the cat could stand: inside the bounds, out of the water, clear of the drawn solids (boxes grown by her size, the keep's drum) and of the collider circles. */
 function walkable(x, z) {
   if (!inside(x, z) || P.inWater(x, z)) return false;
-  if (P.RIVER_WALL.some(([ax, az, bx, bz]) => az === bz && Math.abs(z - az) < 0.3 && x >= Math.min(ax, bx) && x <= Math.max(ax, bx))) return false; // the wall itself
-  for (const c of colliders()) if (Math.hypot(x - c.x, z - c.z) < c.r) return false;
+  for (const s of solids) {
+    if ('r1' in s ? Math.hypot(x - s.x, z - s.z) < s.r1 + CAT : x > s.x0 - CAT && x < s.x1 + CAT && z > s.z0 - CAT && z < s.z1 + CAT) return false;
+  }
+  for (const c of colliders()) if (Math.hypot(x - c.x, z - c.z) < c.r + CAT) return false;
   return true;
 }
-/** Flood fill on a 0.5 m grid from the spawn; a cell step is refused when it crosses a wall piece. */
+/** Flood fill on a 0.5 m grid from the spawn. */
 function flood() {
   const step = 0.5;
-  const crossesWall = (x1, z1, x2, z2) => P.RIVER_WALL.some(([ax, az, bx, bz]) => {
-    if (az !== bz) return false;
-    return (z1 - az) * (z2 - az) < 0 && Math.max(x1, x2) >= Math.min(ax, bx) && Math.min(x1, x2) <= Math.max(ax, bx);
-  });
   const seen = new Set();
   const q = [[Math.round(P.CLOCKBEND_SPAWN.x / step), Math.round(P.CLOCKBEND_SPAWN.z / step)]];
   while (q.length) {
@@ -31,9 +31,7 @@ function flood() {
     const k = `${i},${j}`;
     if (seen.has(k) || !walkable(i * step, j * step)) continue;
     seen.add(k);
-    for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
-      if (!crossesWall(i * step, j * step, (i + a) * step, (j + b) * step)) q.push([i + a, j + b]);
-    }
+    for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) q.push([i + a, j + b]);
   }
   return (x, z) => seen.has(`${Math.round(x / step)},${Math.round(z / step)}`);
 }
@@ -70,5 +68,57 @@ describe('Clockbend: the plan', () => {
     expect(Math.atan2(r.drop, Math.abs(r.fromZ - r.toZ)) * 180 / Math.PI).toBeLessThan(10);
     const wall = P.RIVER_WALL.filter(([, az, , bz]) => az === 8 && bz === 8);
     expect(wall.some(([ax, , bx]) => Math.min(ax, bx) <= r.x && r.x <= Math.max(ax, bx))).toBe(false);
+  });
+
+  it('can reach every free cell of the place from the spawn (nothing is walled in) and keeps her out of the river', () => {
+    const reach = flood();
+    const lost = [];
+    let free = 0, reached = 0;
+    for (let x = B.minX; x <= B.maxX; x += 1) {
+      for (let z = B.minZ; z <= B.maxZ; z += 1) {
+        if (!walkable(x, z)) continue;
+        free += 1;
+        if (reach(x, z)) reached += 1; else if (Math.abs(x) < B.maxX) lost.push([x, z]); // (the river's two end lines at x = bounds are its closed edge, never a place to stand)
+      }
+    }
+    expect(free).toBeGreaterThan(3000);
+    expect(lost).toEqual([]);
+    expect(reached).toBeGreaterThan(3000);
+    // the river: no cell of the water is within her reach
+    for (let x = B.minX; x <= B.maxX; x += 0.5) for (let z = -10; z <= 8; z += 0.5) if (P.inWater(x, z)) expect(reach(x, z)).toBe(false);
+  });
+  it('stands nothing on a path: no solid, tree, lamp or box lies on a path centreline (her width kept clear)', () => {
+    const off = [];
+    for (const g of P.PATHS) for (const [ax, az, bx, bz] of g.segs) {
+      const n = Math.ceil(Math.hypot(bx - ax, bz - az) / 0.25);
+      for (let i = 0; i <= n; i++) {
+        const x = ax + ((bx - ax) * i) / n, z = az + ((bz - az) * i) / n;
+        if (!walkable(x, z)) off.push([x, z]);
+      }
+    }
+    expect(off).toEqual([]);
+    const onWall = (k) => P.RIVER_WALL.some(([ax, az, bx]) => k.z === az && k.x >= Math.min(ax, bx) && k.x <= Math.max(ax, bx)); // (the wall ends flush with a bridge rail at a path edge, on purpose)
+    for (const c of colliders().filter((k) => k.r < 1 && !onWall(k))) expect(P.pathGap(c.x, c.z)).toBeGreaterThan(c.r - 0.05); // (the tower's circle is where the east path ends, on purpose)
+  });
+  it('keeps the foreshore ramp clear and open: the cat walks down it from the embankment to the strip, never dropped (flat ground, slope under 10 degrees)', () => {
+    const reach = flood();
+    const r = P.FORESHORE.ramp;
+    for (let z = r.fromZ; z >= r.toZ; z -= 0.5) expect(reach(r.x, z)).toBe(true);
+    expect(reach(r.x, P.FORESHORE.minZ + 1.5)).toBe(true);
+    expect(reach(P.LANDING.x, P.LANDING.z + P.LANDING.d / 2 + 0.5)).toBe(true); // the top of the landing steps
+  });
+  it('closes the north edge with the terrace, gives every bridge a rail on each side, and keeps every drawn piece inside the bounds, dry, and the points of interest standable', () => {
+    for (const d of Object.values(P.DECKS)) {
+      const rails = P.bridgeRails().filter((s) => s.x0 >= d.minX - 0.01 && s.x1 <= d.maxX + 0.01);
+      expect(new Set(rails.map((r) => r.x0)).size).toBe(2); // one rail line on each long side (the westfoot's stops where it crosses the foreshore strip)
+      expect(rails.some((r) => r.z0 === d.minZ)).toBe(true);
+    }
+    expect(solids.some((s) => 'x0' in s && s.x0 <= B.minX && s.x1 >= B.maxX && s.z1 >= P.TERRACE.maxZ)).toBe(true);
+    for (const p of [P.KEEP, P.BUS, P.MARKET_HALL, ...P.LAMPS]) {
+      const x = p.x ?? (p.minX + p.maxX) / 2, z = p.z ?? (p.minZ + p.maxZ) / 2;
+      expect(inside(x, z)).toBe(true);
+      expect(P.inWater(x, z)).toBe(false);
+    }
+    for (const p of P.CLOCKBEND_POIS) expect(walkable(p.x, p.z)).toBe(true);
   });
 });
