@@ -15,7 +15,7 @@ Status: on | off | flag (off by default, behind a switch; ios/android have no ad
 | android | 0 | 38 | 0 |
 | board | 0 | 38 | 0 |
 | family | 0 | 42 | 0 |
-| swift | 68 | 0 | 4 |
+| swift | 69 | 0 | 4 |
 
 ## All entries
 
@@ -42,6 +42,7 @@ Status: on | off | flag (off by default, behind a switch; ios/android have no ad
 | place-jungle | ?jungle (on; ?jungle=0 turns it off) | on | on | on | on | on | on |
 | jungle-swing |  (on) | on | on | on | on | on | missing |
 | place-venice | ?venice (on for everyone; ?venice=0 turns it off) | on | on | on | on | on | missing |
+| place-terraces | ?terraces (off; ?terraces=1 shows it on the maps) | flag | flag | flag | flag | flag | missing |
 | feature-carnival | ?carnival (off; ?carnival=1 turns it on) | flag | flag | flag | flag | flag | missing |
 | place-docks |  | on | on | on | on | on | on |
 | place-woods |  | on | on | on | on | on | on |
@@ -95,7 +96,7 @@ Status: on | off | flag (off by default, behind a switch; ios/android have no ad
 | world-terraces | ?terraces (off; ?terraces=1 starts a solo walk there (a dev switch, not in the menu)) | flag | flag | flag | flag | flag | missing |
 | den-upstairs | ?upstairs (off; ?upstairs=1 turns it on) | flag | flag | flag | flag | flag | missing |
 | den-style-packs | ?denpacks (off; ?denpacks=1 turns it on) | flag | flag | flag | flag | flag | missing |
-| place-skyreach | ?skyreach (off; ?skyreach=1 turns it on (?skyreach=b arrives on ledge B)) | flag | flag | flag | flag | flag | missing |
+| place-skyreach | ?skyreach (on for everyone; ?skyreach=0 turns it off) | on | on | on | on | on | missing |
 | bonus-moonflower | ?teasel ?moonday (off) | flag | flag | flag | flag | flag | missing |
 | bonus-roundup | ?roundup ?roundupday (off; ?roundup=1 turns it on; ?roundupday=1 makes every Farm walk a new day (builders and playtests only)) | flag | flag | flag | flag | flag | missing |
 | bonus-pocket | ?pocket ?pocketday (off; ?pocket=1 turns it on; ?pocketday=1 makes every Snowville walk a new day (builders and playtests only)) | flag | flag | flag | flag | flag | missing |

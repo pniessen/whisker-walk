@@ -439,6 +439,10 @@ describe('Granite Valley life: the four gadgets, each a short kind show', () => 
     expect(u(0)).toBe(0); expect(u(4.2)).toBeCloseTo(u(6.1), 1); expect(u(4.2)).toBeGreaterThan(0.4); expect(u(6.1)).toBeLessThan(0.6); expect(u(12.2)).toBeGreaterThan(0.95); expect(u(16)).toBe(0);
     expect(L.pulleyPose(1).hat).toBe(true);
   });
+  it('keeps the per-frame life update allocation-free: pufferPose gives the same numbers into a reused pose as with none, and the update builds no key list or state literal', () => {
+    for (const t of [null, -1, 0, 1.7, 3.2, 4.8, 5.6, 6]) { const o = { puff: 9, lift: 9 }; expect(L.pufferPose(t, o)).toBe(o); expect(o).toEqual(L.pufferPose(t)); }
+    expect(lifeSrc('granitelive')).not.toMatch(/Object\.keys\(shows\)/); expect(lifeSrc('granitelive')).toMatch(/for \(let i = 0; i < SHOW_IDS\.length; i\+\+\)/); // the update walks a fixed id list by index
+  });
   it('draws the maker\'s coiled-spring ring (blue) and no park or show mark; the pulley\'s rope reaches the lookout\'s height', () => {
     const { life } = makeLife();
     const pl = life.parts.pulley;

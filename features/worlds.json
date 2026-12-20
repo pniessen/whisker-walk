@@ -104,8 +104,8 @@
       ],
       "nameKey": null,
       "region": null,
-      "storyPlace": false,
-      "storyRecord": null,
+      "storyPlace": true,
+      "storyRecord": "dunes",
       "walksKey": "dunes"
     },
 
@@ -217,8 +217,8 @@
       ],
       "nameKey": null,
       "region": null,
-      "storyPlace": false,
-      "storyRecord": null,
+      "storyPlace": true,
+      "storyRecord": "greatwall",
       "walksKey": "greatwall"
     },
 
@@ -311,8 +311,8 @@
       ],
       "nameKey": null,
       "region": null,
-      "storyPlace": false,
-      "storyRecord": null,
+      "storyPlace": true,
+      "storyRecord": "lakefen",
       "walksKey": "lakefen"
     },
 
@@ -577,16 +577,19 @@
 
     {
       "budget": "area",
-      "flag": null,
+      "flag": "skyreach",
       "gate": null,
       "id": "skyreach",
       "jobs": null,
-      "map": null,
+      "map": {
+        "node": "skyreach",
+        "table": "FLAG_PLACES"
+      },
       "modules": [
         "src/world/skyreach.js"
       ],
-      "nameKey": null,
-      "region": null,
+      "nameKey": "CATALOG.areas.skyreach.name",
+      "region": "other",
       "storyPlace": false,
       "storyRecord": null,
       "walksKey": "skyreach"
@@ -614,18 +617,21 @@
 
     {
       "budget": "staged",
-      "flag": null,
+      "flag": "terraces",
       "gate": null,
       "id": "terraces",
-      "jobs": null,
-      "map": null,
+      "jobs": "src/jobs/places/terraces.js",
+      "map": {
+        "node": "terraces",
+        "table": "STREET_PLACES"
+      },
       "modules": [
         "src/world/terraces.js"
       ],
-      "nameKey": null,
-      "region": null,
-      "storyPlace": false,
-      "storyRecord": null,
+      "nameKey": "CATALOG.areas.terraces.name",
+      "region": "other",
+      "storyPlace": true,
+      "storyRecord": "terraces",
       "walksKey": "terraces"
     },
 

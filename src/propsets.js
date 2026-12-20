@@ -631,6 +631,14 @@ const YARN_SPOTS = {
     { x: 8, z: 12, where: 'by the well' },
     { x: -8, z: 18, where: 'by the lane' },
   ],
+  skyreach: [ // (the home island)
+    { x: -6, z: 8, where: 'on the soft grass' },
+    { x: 6, z: -8, where: 'by the cloud rim' },
+  ],
+  terraces: [
+    { x: 8, z: 20, where: 'by the pool' },
+    { x: -5, z: 17, where: 'on the stones' },
+  ],
   moon: [
     { x: -12, z: 6, where: 'on the open moon dust' },
     { x: 20, z: 0, where: 'on the flat grey plain' },

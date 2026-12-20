@@ -1,0 +1,84 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Dune Oasis slice 3: the life (camels, wind, glints), from the cat's eye</title>
+<style>html,body{margin:0;overflow:hidden;background:#000}#hud{position:fixed;left:8px;top:8px;font:600 14px/1.3 system-ui;color:#fff;background:#0007;padding:4px 8px;border-radius:6px}</style>
+<div id="hud"></div>
+<!-- Dune Oasis slice 3 (the life). The built place and its life drawn with the game's renderer settings, sun, sky and cat (the same set-up as verify-dunes-slide.html). The camera is the page's own: each spot
+     places it, and runs the life a number of walk seconds so a camel has walked or lain down. Driven by tools/verify/dunes-life-shot.mjs: window.__shot(name, withLife), window.__stats().
+     withLife=false hides the life group and holds the wind still: the "before" picture of the same spot. No post effects, weather or sound. -->
+<script type="module">
+  import * as THREE from 'three';
+  import { setUpRenderer } from '/src/boot/rendersetup.js';
+  import { createSun, createFill } from '/src/render/rig.js';
+  import { applyDusk } from '/src/render/dusk.js';
+  import { buildCat } from '/src/cat/model.js';
+  import { loadDunesStages } from '/src/world/dunesstages.js';
+  import { build } from '/src/world/dunes.js';
+  import { CAMELS, drinkDip } from '/src/world/dunescamel.js';
+  import { grainAt } from '/src/world/duneslife.js';
+
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  document.body.append(renderer.domElement);
+  const env = setUpRenderer(renderer, true);
+  renderer.setPixelRatio(1);
+  await loadDunesStages();
+  const scene = new THREE.Scene();
+  const area = build(scene, {});
+  scene.environment = env;
+  scene.environmentIntensity = 0.45;
+  const sun = createSun();
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  Object.assign(sun.shadow.camera, { left: -45, right: 45, top: 45, bottom: -45, near: 1, far: 160 });
+  sun.position.setLength(60);
+  const fill = createFill(area.groundBounce);
+  scene.add(sun, fill);
+  applyDusk({ scene, sun, fill, areaData: area });
+  const phone = innerWidth < 600;
+  const camera = new THREE.PerspectiveCamera(phone ? 62 : 70, innerWidth / innerHeight, 0.1, 300);
+  const cat = buildCat('tabby');
+  scene.add(cat);
+  const life = area.life({ scene, reducedMotion: false, tier: null });
+  const G = area.ground;
+  const hud = document.getElementById('hud');
+  let clock = 0;
+  const standAt = (x, z, deg) => { cat.position.set(x, G.y(x, z), z); cat.rotation.y = (deg * Math.PI) / 180; };
+  const tick = (dt = 1 / 30) => { clock += dt; life.update(dt, clock, cat.position, camera, null); };
+  const run = (secs) => { for (let i = 0; i < secs * 30; i++) tick(); };
+  const look = (fx, fy, fz, tx, ty, tz) => { camera.position.set(fx, G.y(fx, fz) + fy, fz); camera.lookAt(tx, G.y(tx, tz) + ty, tz); };
+  const camel = (i) => life.life.camels[i].rig.group.position;
+  const far = () => standAt(0, 36, 0); // she is far from everything: the camels stand at home
+  const wake = () => { far(); run(60); }; // all home again
+
+  // the t at which the camp's camel has its head down at the trough
+  let drinkT = 0; for (let t = 0; t < 40; t += 0.05) if (drinkDip(t, 0) > 0.98) { drinkT = t; break; }
+  const spots = {
+    // the camp's camel at the trough, head down (she is far, so it stays home); a camera close by
+    'camel-drinks': () => { far(); clock = Math.floor(clock / 30) * 30 + drinkT - 0.001; tick(); look(-7.5, 1.6, 14.2, camel(0).x, 1.5, camel(0).z); },
+    // she walks up: the camel gets up and goes to its shade and lies down; the camera sees it lying there with the camp's tents beyond
+    'camel-lies': () => { standAt(-5, 19, 90); run(45); look(-9.5, 2.0, 2.6, camel(0).x, 0.9, camel(0).z); },
+    'camel-walking': () => { standAt(-5, 19, 90); run(9); look(-8, 1.8, 10.5, camel(0).x, 1.2, camel(0).z); },
+    // the pool from its south beach: glints on the water, the second camel standing at the water's edge
+    'pool-glints': () => { far(); run(2.3); look(14, 2.6, 33, 22, 0.5, 17); },
+    'pool-camel': () => { far(); run(2.3); look(14.5, 1.8, 29.5, camel(1).x, 1.3, camel(1).z); },
+    'gate-camel': () => { far(); run(2); look(26, 2.2, -6, camel(2).x, 1.2, camel(2).z); },
+    // sand blown off a dune top
+    'blown-sand': () => { far(); run(4.5); const g = grainAt(0, 3, clock); look(g.x + 5, 2.4, g.z + 5.5, g.x, 0.6, g.z); },
+    // the camp from above and behind: three signs of life at once (a camel at the trough, the flames and pennants lean, glints are out of frame)
+    'camp-overview': () => { far(); clock += 2; tick(); look(-3, 9, 31, -17, 0.5, 16); },
+    'oasis-overview': () => { far(); run(3); look(2, 7.5, 40, 20, 0.5, 17); },
+  };
+  window.__spots = Object.keys(spots);
+  window.__shot = (name, withLife = true) => {
+    life.life.group.visible = true;
+    wake();
+    spots[name]();
+    if (!withLife) { life.life.group.visible = false; const w = scene.getObjectByName('dunes:soft').userData.wind; w.uWindAmp.value = 0; }
+    for (const w of area.waterFx) w.update?.(2);
+    hud.textContent = name + (withLife ? '' : ' (before: no life)');
+    renderer.render(scene, camera);
+    return name;
+  };
+  window.__stats = () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, camels: life.life.camels.map((c) => [c.state.u.toFixed(2), c.state.lie.toFixed(2)]) });
+  window.__ready = true;
+</script>

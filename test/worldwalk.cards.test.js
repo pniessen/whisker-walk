@@ -181,3 +181,23 @@ describe('the card\'s download', () => {
     expect(readSource('src/worldwalk/index.js')).not.toMatch(/^import .*'\.\/card\.js'/m);
   });
 });
+
+describe('the map card when its job rows do not load', () => {
+  it('notes the failure once, still resolves, and has no rows (the empty state)', async () => {
+    vi.resetModules();
+    vi.doMock('../src/jobs/allrows.js', () => { throw new Error('rows chunk lost'); });
+    try {
+      const { diagnostics } = await import('../src/diagnostics.js'); // (the same instance the module below notes to, from this registry)
+      const areaNotes = () => diagnostics.entries().filter((e) => e.kind === 'area').reduce((n, e) => n + e.count, 0);
+      const before = areaNotes(); // (taken before the module loads: its failed import is noted as it comes)
+      const fresh = await import('../src/worldwalk/card.js');
+      const { JOB_SET: rows } = await import('../src/jobs/jobset.js');
+      await expect(fresh.rowsReady).resolves.toBeUndefined();
+      expect(areaNotes() - before).toBe(1);
+      expect(rows).toHaveLength(0);
+    } finally {
+      vi.doUnmock('../src/jobs/allrows.js');
+      vi.resetModules();
+    }
+  });
+});

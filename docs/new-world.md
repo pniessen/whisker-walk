@@ -39,6 +39,20 @@ not part of this command (see `--promote` below). The generator was made from th
 
 Tests: `test/newworld.test.js` promotes a throwaway world in memory and compares `test/fixtures/newworld-promote-golden.json` (regenerate with `--promote testmeadow --write-golden`).
 
+## The map step for a flagged world (Dune Oasis is the first)
+
+A world's first slice sits behind `?<id>=1`; its map step puts it on both maps and gives it a way in, still only while that switch is in the address, so
+nothing changes without it. The recipe `test/dunesmap.test.js` pins:
+
+- Every new line is spread in **at load** only while the switch is on (`...(dunesOn() ? { ... } : {})`), as the family build's house is: the `LAYOUT` spot, the
+  `STREET_PLACES` row, the land colour, the road in `GATEWAYS`, the catalog row (with its `flag`), the region member, the icon, and the two signposts in `GATEWAY_ENDS`.
+  With the switch off every table, the map, the unlock order and every fixture are byte-for-byte as before. The manifest row keeps `map: null` and a `MAPSTEP` gap
+  in `test/worldmanifest.test.js` says why (the tests read the switch-off tables).
+- The 3-D map needs only its landmark (`src/worldwalk/landmarks2.js`); the stop, the road and the gate come from the 2-D model.
+- Pictures: `public/places/<id>.jpg` and `thumb/<id>.webp`, with its hash in `thumb/sources.json` (`scripts/bake-places.mjs`; the build box has no `cwebp`, so
+  a headless-Chrome `Page.captureScreenshot` with `format: 'webp'` made the webp).
+- A page: `tools/verify/dunes-map.html?dunes=1` (pictures of the walkable map).
+
 ## A World Tour stop
 
 A World Tour stop registers with the tour balloon instead of a road: add its row to `STOPS` in `src/tour/stops.js` (area id, its flag, where the balloon sets down and where the cat steps out) and its name in `src/tour/words.js`. The balloon offers it once the world has a loader and the flag is on (all behind `?tour=1`).
@@ -120,7 +134,7 @@ Other tests catch some of these; the list is a reminder, not a promise that it i
 - How a child gets there: roads (`GATEWAYS` in `src/worldmap.js`), signposts (`src/gateways.js`) or a teleport pair (`src/teleport.js`).
 - A switch: `src/<id>flag.js` and `areaShown` in `src/edition.js`.
 - The story card for a place with jobs or a mission (`src/ui/storycard.js`, `storycardwords.js`; `src/game/walkcards.js`).
-- A story that jobs wait for: `STORY_DONE_STEP` in `src/jobs/jobflag.js`. The jobs recipe key: `JOBS_KEY`, same file.
+- A story that jobs wait for: `STORY_DONE_STEP` in `src/jobs/jobflag.js`. The jobs recipe key: `JOBS_KEY`, same file, worked out from the pins in `src/jobs/pins/`.
 - Journal pages, finds and things to wear (`src/progcatalogue.js`).
 - Per-stage ceilings and any extra lazy chunk (`scripts/buildjson.mjs`).
 
@@ -138,7 +152,7 @@ ceilings from `scripts/buildjson.mjs`; never raise one). A new world must add no
   there gets its rows and words (`loadPlace` fetches the file beside the recipes), and how the map card's flags and the next-job pointer see every place's jobs (`loadAllRows`).
   `allrows.js` is its own lazy chunk, so its new line grows no ceilinged chunk. Do **not** import the jobs file from the recipes file `places/<id>.js`: that would count its bytes
   against the place's own ceiling (`JOBS_PLACE_GZIP_CEILING_KB`), which Rooftops and the Seaside are already near. Tests get every place's rows and words through `test/setup/jobrows.js`.
-- **Bump `JOBS_KEY`** (`src/jobs/jobflag.js`) and the pinned hash in `test/jobskey.test.js` when a recipe changes, as before.
+- **Re-pin the place's jobs** when a recipe changes or a place gets jobs: `JOBPINS_WRITE=1 npx vitest run test/jobskey.test.js` writes `src/jobs/pins/<place>.json`; `JOBS_KEY` follows from the pins by itself (no shared line to edit, so job pull requests in different places do not conflict).
 - **The co-op table (`src/coop/table.js`) stays one line per world.** Each `COOP_READY` line costs about 10 bytes gzipped; the co-op chunk has 0.7 kB of room for
   the 14 worlds still to come, so the table was not split. If `npm run headroom` ever shows it TIGHT (under 3 kB spare is `TIGHT`), tell the owner before adding a world.
 - Check the three rows of `npm run headroom` in the world's pull request text.

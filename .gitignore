@@ -33,6 +33,8 @@ verify-*.html
 !verify-dunes-layout.html
 # Dune Oasis slice 2 (the slide): its pictures (tools/verify/dunes-slide-shot.mjs drives it).
 !verify-dunes-slide.html
+# Dune Oasis slice 3 (the life): its pictures (tools/verify/dunes-life-shot.mjs drives it).
+!verify-dunes-life.html
 !verify-neighborhood.html
 # These three import the stage/controller/rig too: the dressing room's sign-off record and the source of the place pictures.
 !verify-dressingroom-mockup.html
@@ -112,3 +114,5 @@ coverage-dup/
 playtest-out/
 !verify-savanna.html
 !verify-hollow-story.html
+!verify-terraces-story.html
+!verify-greatwall-story.html

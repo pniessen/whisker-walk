@@ -13,7 +13,11 @@
 import { clanName } from '../clanhomes.js';
 import { LAND } from '../territories.js';
 import { STREET_LAND, TOWN_LAND, GATE_LAND, ISLAND_HIT_R, MOON_BEAM } from '../worldmap.js';
+import { FLAG_LAND, SKY_BEAM } from '../flagplaces.js';
 import { escapeHtml } from '../escapehtml.js';
+import { dunesOn } from '../dunesflag.js';
+import { lakefenOn } from '../lakefenflag.js';
+import { greatwallOn } from '../greatwallflag.js';
 import { phrase } from '../clanphrases.js';
 
 const n = (v) => Math.round(v * 10) / 10;
@@ -81,7 +85,7 @@ function wrap(text, max) {
 
 export const ICON = { town: '🏠', woods: '🌳', moor: '🌾', river: '🌿', pines: '🌲', gorge: '⛰️' };
 // The world map's icons for the places that are not her board's.
-export const STREET_ICON = { park: '⛲', fair: '🎡', farm: '🚜', docks: '⚓', seaside: '🏖️', roofs: '🕊️', market: '🧺', house: '🕰️', lighthouse: '🗼', greenhouse: '🌿', treehouse: '🌳', reef: '🐠', crystal: '💎', moon: '🌙', snowville: '❄️', jungle: '🌴', venice: '⛵' };
+export const STREET_ICON = { park: '⛲', fair: '🎡', farm: '🚜', docks: '⚓', seaside: '🏖️', roofs: '🕊️', market: '🧺', house: '🕰️', lighthouse: '🗼', greenhouse: '🌿', treehouse: '🌳', reef: '🐠', crystal: '💎', moon: '🌙', snowville: '❄️', jungle: '🌴', venice: '⛵', skyreach: '☁️', terraces: '⛰️', ...(dunesOn() ? { dunes: '🐪' } : {}), ...(lakefenOn() ? { lakefen: '🏮' } : {}), ...(greatwallOn() ? { greatwall: '🏯' } : {}) };
 
 // A place's name: its icon, the lock, its name and its line, centred on its
 // anchor. A small place (the world map's street places and the Gorge) gets
@@ -307,13 +311,14 @@ export function renderWorldMapHtml(model) {
   const onLand = (r) => !r.afar;
   const patches = landPatches(m.regions.filter(onLand));
   const landClass = (r) => `tm-land ${(r.kind === 'street' || r.kind === 'town' || r.kind === 'gate' ? 'street ' : '') + (onLand(r) ? 'wm-cell ' : 'wm-afar ')}${stateClasses(r)}`;
-  const fillOf = (r) => (r.kind === 'town' ? TOWN_LAND[r.id] : r.kind === 'street' ? STREET_LAND[r.id] : r.kind === 'gate' ? GATE_LAND[r.id] : LAND[r.id]) ?? '#c8b98f';
+  const fillOf = (r) => (r.kind === 'town' ? TOWN_LAND[r.id] : r.kind === 'street' ? STREET_LAND[r.id] ?? FLAG_LAND[r.id] : r.kind === 'gate' ? GATE_LAND[r.id] : LAND[r.id]) ?? '#c8b98f';
   const shapeOf = (r) => (onLand(r) ? patches[r.id] ?? '' : r.id === 'reef' ? wavyPath(r.x, r.y, r.r * 1.3) : blobPath(r.id, r.x, r.y, r.r * 1.05));
   const land = m.regions.filter(onLand).map((r) => `<path class="${landClass(r)}" fill="${fillOf(r)}" d="${shapeOf(r)}"${cueAttrs(r)}/>`).join('');
   const borders = `<path class="wm-border" d="${m.regions.filter(onLand).map((r) => patches[r.id] ?? '').join('')}"/>`;
   const glows = m.regions.filter(onLand).map((/** @type {{ canOpen?: boolean }} */ r) => openGlowHtml(r, shapeOf(r))).join('');
   const afar = m.regions.filter((r) => !onLand(r)).map((r) => `<path class="${landClass(r)}" fill="${fillOf(r)}" d="${shapeOf(r)}"${cueAttrs(r)}/>${r.id === 'reef' ? bubblesHtml(r) : ''}`).join('');
   const beam = m.regions.some((r) => r.id === 'moon') ? `<path class="wm-beam" d="M${pt(MOON_BEAM[0])} C${pt(MOON_BEAM[1])} ${pt(MOON_BEAM[2])} ${pt(MOON_BEAM[3])}"/>` : '';
+  const skyBeam = m.regions.some((/** @type {{ id: string }} */ r) => r.id === 'skyreach') ? `<path class="wm-beam" d="M${pt(SKY_BEAM[0])} C${pt(SKY_BEAM[1])} ${pt(SKY_BEAM[2])} ${pt(SKY_BEAM[3])}"/>` : '';
   const water = `<path class="tm-river-bank" d="${smoothPath(m.river, false)}"/><path class="tm-river" d="${smoothPath(m.river, false)}"/>`
     + `<path class="tm-lake" d="${smoothPath(m.lake, true)}"/>`
     + `<circle class="tm-pond" cx="${m.pond.x}" cy="${m.pond.y}" r="${m.pond.r}"/>`;
@@ -342,7 +347,7 @@ export function renderWorldMapHtml(model) {
     + `<defs><clipPath id="wm-land"><path d="${mainland}"/></clipPath></defs>`
     + `<rect class="tm-paper" x="${-BEYOND}" y="${-BEYOND}" width="${w + 2 * BEYOND}" height="${h + 2 * BEYOND}"/>${sea}`
     + `<g class="wm-continent" clip-path="url(#wm-land)"><path class="wm-ground" d="${mainland}"/><g class="tm-lands">${land}</g>${borders}${glows}</g>`
-    + `${skyHtml()}${afar}${beam}<g class="tm-water">${water}</g><g class="tm-paths">${paths}${bridge}</g>`
+    + `${skyHtml()}${afar}${beam}${skyBeam}<g class="tm-water">${water}</g><g class="tm-paths">${paths}${bridge}</g>`
     + `<g class="wm-roads">${roads}</g>${places}${island}`
     + '</svg>';
 }

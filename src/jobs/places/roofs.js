@@ -114,7 +114,7 @@ const KITE_JOB = Object.freeze({
     { // 2. up to the chimney stack and along the ridge to the kite
       kind: 'reach', where: { x: KITE_REACH.x, z: KITE_REACH.z, y: KITE_REACH.y, r: KITE_REACH.r }, below: 2.2, retry: at2(KITE_RETRY),
       handoff: { sight: 'The kite tugs harder on its chimney and whistles', at: at3(KITE_STACK), sound: 'rattle' },
-      beacon: { sight: 'twinkles climb to the chimney stack and the ridge leads along to the kite', at: at3(KITE_STACK), stairs: KITE_STAIRS.map(at3) },
+      beacon: { sight: 'twinkles climb to the chimney stack and the ridge leads along to the kite', at: at3(KITE_STACK), stairs: KITE_STAIRS.map(at3), spot: [{ ...at3(KITE_STACK), h: 8 }] },
       notice: { x: KITE_STACK.x, y: 9, z: KITE_STACK.z }, state: 'she is on the ridge beside the kite', stamp: '🧗',
       kidSays: 'The kite is up on the chimney. {Act} to climb.',
       fx: ['stairglow', 'clearzone'],
@@ -123,7 +123,7 @@ const KITE_JOB = Object.freeze({
       kind: 'hunt', where: { x: KITE_RUN[3].x, z: KITE_RUN[3].z, y: KITE_RUN[3].y, r: 1.5 }, retry: at2(KITE_RETRY),
       mover: { type: 'flee', spots: KITE_RUN.map(at2), actor: { who: 'kite' } },
       handoff: { sight: 'A gust tugs the kite free and it skips away along the ridge, whistling', at: at3(KITE_RUN[0]), sound: 'rattle' },
-      beacon: { sight: 'a twinkle where the kite lands next, each gust a little further downwind', at: at3(KITE_RUN[3]) },
+      beacon: { sight: 'a twinkle where the kite lands next, each gust a little further downwind', at: at3(KITE_RUN[3]), spot: [{ ...at3(KITE_RUN[3]), h: 6 }] },
       notice: { x: KITE_RUN[0].x, y: 8.9, z: KITE_RUN[0].z }, state: 'she has pinned the kite', stamp: '💨',
       kidSays: 'Get close to the kite and {act} to catch it.',
       fx: ['roofs-gust', 'clearzone'],

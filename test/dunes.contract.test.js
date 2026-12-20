@@ -2,7 +2,9 @@
 // Slice 1 (the layout): the plan's numbers, the sand (never steeper than 30 degrees, rounded tops, flat places), the walk (never stuck: a flood and a walk simulation), the built place and
 // its budget, the seams (the switch, the lazy download, no save change).
 // Slice 2 (the slide): the board's plan (three runs and a fork off the crest, their mounds, the free hop-off spots), the pure ride, the live on a walk (boarding, the ride, hop-off, spray,
-// co-walk, the dig), the arbiter and the words in both sets. Rows are added at the end of this file; the slice-1 rows above only changed where the place now has a life.
+// co-walk, the dig), the arbiter and the words in both sets.
+// Slice 3 (the life, without Sahar): the camels (their lines, one rig, the shade task, never at her), the wind in the plants, the glints and the blown sand, the lower rungs and reduced motion.
+// Rows are added at the end of this file; the slice-1 rows above only changed where the place now has a life.
 import { describe, it, expect } from 'vitest';
 import * as THREE from 'three';
 import { stubCanvasDocument } from './helpers/canvas.js';
@@ -199,10 +201,10 @@ describe('Dune Oasis: the built place', () => {
     const [gx, gz] = P.gateToWorld(0, 0);
     expect(near(gx, gz, 0.9)).toBe(true);
   });
-  it('has a life of its own (the board and the dig, slice 2; no animals or story yet) that draws three small meshes and disposes cleanly', () => {
+  it('has a life of its own (the board and the dig, slice 2, and the camels, glints and blown sand in one group, slice 3; no Sahar or story yet) and disposes cleanly', () => {
     const s2 = new THREE.Scene();
     const life = area.life({ scene: s2, reducedMotion: false, tier: null });
-    expect(s2.children.map((c) => c.name).sort()).toEqual(['dunes:board', 'dunes:digpieces', 'dunes:grains']);
+    expect(s2.children.map((c) => c.name).sort()).toEqual(['dunes:board', 'dunes:digpieces', 'dunes:grains', 'dunes:life']);
     expect(() => { life.update(0.03, 1, new THREE.Vector3(0, 0, 30), new THREE.PerspectiveCamera(), null); life.dispose(); }).not.toThrow();
     expect(s2.children.length).toBe(0);
   });
@@ -227,10 +229,10 @@ describe('Dune Oasis: the seams', () => {
     try { expect(dunesOn()).toBe(true); expect(dunesShortcut()).toBe(true); } finally { delete (/** @type {any} */ (globalThis)).location; }
     setDunes(true); expect(dunesOn()).toBe(true); setDunes(null); expect(dunesOn()).toBe(false);
   });
-  it('has no catalog row, map place or story yet; its walk count is reserved (src/reservedplaces.js, save format 17); and the save is untouched', async () => {
+  it('has no catalog row or map place; its story is walk-scoped (a row, saving nothing); its walk count is reserved (src/reservedplaces.js, save format 17); and the save is untouched', async () => {
     const { readFileSync } = await import('node:fs');
     const row = JSON.parse(readFileSync(new URL('../features/worlds.json', import.meta.url), 'utf8')).worlds.find((r) => r.id === 'dunes');
-    expect(row).toMatchObject({ budget: 'staged', gate: null, flag: null, storyPlace: false, storyRecord: null, walksKey: 'dunes', map: null });
+    expect(row).toMatchObject({ budget: 'staged', gate: null, flag: null, storyPlace: true, storyRecord: 'dunes', walksKey: 'dunes', map: null });
     const { defaultState } = await import('../src/progsanitize.js');
     expect(defaultState().walks.dunes).toBe(0); // already kept by format 17: this slice adds no key
     expect(readSource('src/reservedplaces.js')).toMatch(/dunes/);
@@ -635,5 +637,676 @@ describe('Dune Oasis slide: the arbiter and the words', () => {
   });
   it('the slide adds no save key and no walk count (the board and the dig are the walk\'s own)', () => {
     for (const f of ['dunesboardplan', 'dunesboardparts', 'dunesboardlive', 'dunesboardwords']) expect(readSource(`src/world/${f}.js`), f).not.toMatch(/localStorage|progression|saveState|walks\./);
+  });
+});
+
+// ---- slice 3 (life, without Sahar): the camels and their shade, the wind in the plants, the glints and blown sand --------------------------------
+const CM = await import('../src/world/dunescamel.js');
+const CP = await import('../src/world/dunescamelparts.js');
+const LF = await import('../src/world/duneslife.js');
+const SW = await import('../src/world/dunessway.js');
+const solidsAll = () => [...P.dunesColliders(), ...BP.boardColliders()];
+const lineSamples = (d, n = 40) => Array.from({ length: n + 1 }, (_, i) => CM.camelAt(d, i / n));
+const lifeScene = () => { const sc = new THREE.Scene(); const a = build(sc); return { sc, a }; };
+const runLife = (opts = {}) => { const { sc, a } = lifeScene(); const life = a.life({ scene: sc, reducedMotion: false, tier: null, ...opts }); return { sc, a, life, inner: life.life }; };
+const awayFrom = (d, m) => ({ x: d.home.x + ((d.home.x - d.shade.x) / d.len) * m, z: d.home.z + ((d.home.z - d.shade.z) / d.len) * m });
+
+describe('Dune Oasis life: the camels', () => {
+  it('each camel lives on a line that is clear of every solid thing, every run and every hop-off spot, out of the water and in bounds', () => {
+    expect(CM.CAMELS.length).toBe(CM.CAMEL_COUNTS.high);
+    for (const d of CM.CAMELS) {
+      expect(d.len, 'a real amble').toBeGreaterThan(4);
+      for (const p of lineSamples(d)) {
+        for (const c of solidsAll()) expect(Math.hypot(p.x - c.x, p.z - c.z) - c.r, `camel at ${p.x},${p.z} near a solid`).toBeGreaterThan(1.3); // (the camp's camel stands a body's length from its trough)
+        expect(BP.runDist(p.x, p.z) - BP.BOARD_SPEC.laneHalf, 'a run').toBeGreaterThan(1.5);
+        for (const h of BP.HOP_SPOTS) expect(Math.hypot(p.x - h.x, p.z - h.z), 'a hop-off spot').toBeGreaterThan(1.5);
+        expect(P.inPool(p.x, p.z, 0.5)).toBe(false);
+        expect(inside(p.x, p.z, 3)).toBe(true);
+      }
+    }
+  });
+  it('one rig: five meshes a camel, the same geometry objects in every camel, about 700 triangles each, only the blanket differs', () => {
+    const { life, sc, inner } = runLife();
+    const cs = inner.camels;
+    expect(cs.length).toBe(3);
+    const geoIds = (c) => c.rig.rig.children.map((m) => m.geometry.uuid).join();
+    expect(cs.every((c) => c.rig.rig.children.length === 5)).toBe(true);
+    expect(new Set(cs.map(geoIds)).size, 'one geometry set for all').toBe(1);
+    const tris = CP.camelTriangles(CP.camelGeometries());
+    expect(tris).toBeGreaterThan(300);
+    expect(tris).toBeLessThanOrEqual(850);
+    expect(new Set(cs.map((c) => c.rig.cloth.material.color.getHex())).size).toBe(3);
+    life.dispose();
+    expect(sc.getObjectByName('dunes:life')).toBeUndefined();
+  });
+  it('the shade task: she walks near and it goes to its shade and lies down; she goes far away and it gets up and goes home; no timeout, no press', () => {
+    for (const d of CM.CAMELS) {
+      const s = CM.camelState(d);
+      const cat = awayFrom(d, 7); // 7 m from home on the side away from the shade
+      for (let i = 0; i < 30 * 40; i++) CM.stepCamel(d, s, 1 / 30, cat);
+      expect(s.u, 'at its shade').toBe(1);
+      expect(s.lie, 'lying down').toBe(1);
+      for (let i = 0; i < 30 * 600; i++) CM.stepCamel(d, s, 1 / 30, cat); // ten minutes: it stays
+      expect(s.u).toBe(1);
+      expect(s.lie).toBe(1);
+      for (let i = 0; i < 30 * 40; i++) CM.stepCamel(d, s, 1 / 30, { x: 0, z: -40 });
+      expect(s.u, 'home again').toBe(0);
+      expect(s.lie).toBe(0);
+      expect(Math.abs(Math.atan2(Math.sin(s.yaw - d.yaw), Math.cos(s.yaw - d.yaw)))).toBeLessThan(0.05);
+    }
+  });
+  it('it never comes at her: a still cat anywhere on a grid round the camel never finds it closer than 2.5 m (or than she started); close up, it steps away', () => {
+    for (const d of CM.CAMELS) {
+      for (let gx = -12; gx <= 12; gx += 3) for (let gz = -12; gz <= 12; gz += 3) {
+        const cat = { x: (d.home.x + d.shade.x) / 2 + gx, z: (d.home.z + d.shade.z) / 2 + gz };
+        const s = CM.camelState(d);
+        const d0 = Math.hypot(cat.x - d.home.x, cat.z - d.home.z);
+        let least = d0;
+        for (let i = 0; i < 30 * 45; i++) { CM.stepCamel(d, s, 1 / 30, cat); const p = CM.camelAt(d, s.u); least = Math.min(least, Math.hypot(cat.x - p.x, cat.z - p.z)); }
+        expect(least, `cat ${gx},${gz}`).toBeGreaterThanOrEqual(Math.min(d0, CM.CAMEL.keep) - 1e-6);
+      }
+    }
+    const d = CM.CAMELS[1]; const s = CM.camelState(d);
+    const cat = { x: d.home.x + 1.6, z: d.home.z + 0.4 }; // beside the camel at home
+    const before = Math.hypot(cat.x - d.home.x, cat.z - d.home.z);
+    for (let i = 0; i < 30; i++) CM.stepCamel(d, s, 1 / 30, cat);
+    const p = CM.camelAt(d, s.u);
+    expect(Math.hypot(cat.x - p.x, cat.z - p.z)).toBeGreaterThanOrEqual(before - 1e-9);
+  });
+  it('the camp\'s camel drinks at the trough now and then (head down only while standing at home), the others do not; lying, the rig is lowered and the legs fold', () => {
+    const d = CM.CAMELS[0]; const s = CM.camelState(d);
+    let most = 0; let least = 1;
+    for (let t = 0; t < 60; t += 0.25) { const p = CM.camelPose(d, s, t, 0); most = Math.max(most, p.neck); least = Math.min(least, p.neck); }
+    expect(most).toBeGreaterThan(0.7);
+    expect(least).toBeLessThan(0.2);
+    for (let t = 0; t < 60; t += 0.25) expect(CM.camelPose(CM.CAMELS[1], CM.camelState(CM.CAMELS[1]), t, 1).neck).toBeLessThan(0.2);
+    const { life, inner } = runLife();
+    const c = inner.camels[0];
+    Object.assign(c.state, { u: 1, want: 1, lie: 1, still: 9 });
+    inner.update(1 / 30, 3, awayFrom(c.def, 7)); // (the cat is near, so it stays in its shade, lying)
+    expect(c.rig.rig.position.y).toBeCloseTo(-CP.RIG.lieDrop, 1);
+    expect(c.rig.legsL.scale.y).toBeCloseTo(CP.RIG.lieLegScale, 1);
+    life.dispose();
+  });
+});
+
+describe('Dune Oasis life: the wind, the glints and the blown sand', () => {
+  it('the soft bucket carries a sway weight in 0..1: the palms\' fronds and the low plants move, the far buttes, the bare sand and the trunks do not', () => {
+    const { sc } = lifeScene();
+    const soft = sc.getObjectByName('dunes:soft');
+    const w = soft.geometry.attributes.aSway;
+    const pos = soft.geometry.attributes.position;
+    expect(w.count).toBe(pos.count);
+    let moving = 0; let outsideMoving = 0;
+    for (let i = 0; i < w.count; i++) {
+      const v = w.getX(i);
+      expect(v >= 0 && v <= 1).toBe(true);
+      if (v > 0) { moving++; if (!inside(pos.getX(i), pos.getZ(i))) outsideMoving++; }
+    }
+    expect(moving).toBeGreaterThan(500);
+    expect(outsideMoving).toBe(0);
+    expect(SW.swayWeight(60, 20, -50)).toBe(0); // a butte's top
+    expect(SW.swayWeight(0, P.duneY(0, 35), 35)).toBe(0); // the bare court
+    for (let i = 0; i < w.count; i++) { // nothing high moves unless it is a frond (near a palm's top) or a pennant
+      if (w.getX(i) === 0 || pos.getY(i) - P.duneY(pos.getX(i), pos.getZ(i)) < 1.6) continue;
+      const nearTop = P.PALMS.some((p) => Math.hypot(pos.getX(i) - p.x, pos.getZ(i) - p.z) < 6 + p.lean * p.h * P.LEAN_K);
+      expect(nearTop || Math.abs(pos.getZ(i) - P.CAIRNS[0].z) < 0.4, `a high vertex at ${pos.getX(i)},${pos.getZ(i)} moves`).toBe(true);
+    }
+    expect(soft.material.customProgramCacheKey()).toBe('dunes-sway');
+    expect(soft.userData.wind.uWindAmp.value).toBe(0); // still until the life runs
+  });
+  it('the life drives the wind (a gust that always stays in 0..1) and the glints twinkle; reduced motion holds all of it still', () => {
+    for (let t = 0; t < 300; t += 0.7) { const g = SW.windAt(t); expect(g >= 0 && g <= 1).toBe(true); }
+    const { sc, inner } = runLife();
+    const wind = sc.getObjectByName('dunes:soft').userData.wind;
+    inner.update(1 / 30, 4, { x: 0, z: 35 });
+    expect(wind.uWindAmp.value).toBeGreaterThan(0.25);
+    expect(wind.uWindT.value).toBe(4);
+    const sizes = (t) => Array.from({ length: LF.GLINTS.high }, (_, i) => LF.glintAt(i, t).size);
+    expect(sizes(0.3)).not.toEqual(sizes(2.9));
+    for (let i = 0; i < LF.GLINTS.high; i++) { const g = LF.glintAt(i, 1.7); expect(P.inPool(g.x, g.z)).toBe(true); expect(g.size).toBeGreaterThan(0.05); }
+    const still = runLife({ reducedMotion: true });
+    still.inner.update(1 / 30, 4, { x: 0, z: 35 });
+    expect(still.sc.getObjectByName('dunes:soft').userData.wind.uWindAmp.value).toBe(0);
+    expect(still.inner.camels.every((c) => c.state.u === 0 && c.state.lie === 0)).toBe(true);
+    const snap = () => Array.from(still.inner.motes.instanceMatrix.array);
+    const a = snap();
+    still.inner.update(1, 9, { x: -11, z: 17.8 });
+    expect(snap()).toEqual(a);
+    expect(Array.from({ length: LF.GLINTS.high }, (_, i) => LF.glintAt(i, 0, true).size)).toEqual(Array.from({ length: LF.GLINTS.high }, (_, i) => LF.glintAt(i, 77, true).size));
+  });
+  it('the blown sand stays low, inside the walk and over the sand, and fades at both ends of its drift', () => {
+    for (let w = 0; w < LF.WISPS.high; w++) {
+      for (let k = 0; k < LF.GRAINS_PER_WISP; k++) {
+        for (let t = 0; t < 30; t += 0.37) {
+          const g = LF.grainAt(w, k, t);
+          expect(inside(g.x, g.z), `${g.x},${g.z}`).toBe(true);
+          expect(g.y - P.duneY(g.x, g.z)).toBeGreaterThan(0);
+          expect(g.y - P.duneY(g.x, g.z)).toBeLessThan(0.4);
+          expect(g.size).toBeGreaterThanOrEqual(0);
+          expect(g.size).toBeLessThan(0.25);
+        }
+      }
+    }
+  });
+});
+
+describe('Dune Oasis life: the lower rungs and the walk\'s hooks', () => {
+  it('fewer camels, glints and sand on the lower rungs: three, two, one camels; the lite rung has no blown sand', () => {
+    expect(LF.lifeRung(null)).toBe('high');
+    expect(LF.lifeRung({ name: 'low' })).toBe('low');
+    expect(LF.lifeRung({ shadows: false })).toBe('lite');
+    const n = (tier) => { const r = runLife({ tier }); const o = { camels: r.inner.camels.length, motes: r.inner.motes.count }; r.inner.dispose(); return o; };
+    expect(n(null)).toEqual({ camels: 3, motes: LF.GLINTS.high + LF.WISPS.high * LF.GRAINS_PER_WISP });
+    expect(n({ name: 'low' })).toEqual({ camels: 2, motes: LF.GLINTS.low + LF.WISPS.low * LF.GRAINS_PER_WISP });
+    expect(n({ name: 'lite', shadows: false })).toEqual({ camels: 1, motes: LF.GLINTS.lite });
+  });
+  it('the whole life stays small (under 2,900 triangles on the high rung), is never solid, and leaves the area\'s colliders as slice 2 had them', () => {
+    const { a, inner } = runLife();
+    let tris = 0;
+    inner.group.traverse((o) => { if (o.isMesh) { const g = o.geometry; tris += ((g.index ? g.index.count : g.attributes.position.count) / 3) * (o.isInstancedMesh ? o.count : 1); } });
+    expect(tris).toBeLessThan(2900);
+    expect(a.colliders.length).toBe(P.dunesColliders().length + BP.boardColliders().length);
+    inner.dispose();
+  });
+  it('three minutes with the cat wandering keep every number finite and the camels on their lines; dispose leaves nothing behind', () => {
+    const { sc, life } = runLife();
+    const cat = new THREE.Object3D();
+    const cam = new THREE.PerspectiveCamera();
+    let t = 0;
+    for (let i = 0; i < 30 * 180; i++) {
+      t += 1 / 30;
+      cat.position.set(Math.sin(t * 0.13) * 30, 0, Math.cos(t * 0.11) * 30);
+      life.update(1 / 30, t, cat.position, cam, null);
+    }
+    for (const c of life.life.camels) {
+      for (const v of [c.rig.group.position.x, c.rig.group.position.y, c.rig.group.position.z, c.rig.group.rotation.y, c.rig.neck.rotation.x, c.rig.legsL.rotation.x]) expect(Number.isFinite(v)).toBe(true);
+      const p = c.rig.group.position;
+      expect(Math.min(...lineSamples(c.def, 80).map((q) => Math.hypot(q.x - p.x, q.z - p.z)))).toBeLessThan(0.1);
+    }
+    life.dispose();
+    expect(sc.getObjectByName('dunes:life')).toBeUndefined();
+  });
+  it('the life reads no clock and no random number, has no words or presses, no save key, and puts no text into HTML', () => {
+    for (const f of ['dunescamel', 'dunescamelparts', 'duneslife', 'dunessway']) {
+      expect(readSource(`src/world/${f}.js`), f).not.toMatch(/Math\.random|Date\.now|performance\.now|new Date|localStorage|progression|saveState|walks\.|innerHTML|insertAdjacentHTML|phrase\(/);
+    }
+  });
+});
+
+// ---- slice 4 (the story): Sahar and the Cracked Jar ---------------------------------------------------------------------------------------------
+const { setDunes } = await import('../src/dunesflag.js');
+const { storyRow } = await import('../src/placestory/hook.js');
+const { cardsNow, placeStoryCard } = await import('../src/placestory/cards.js');
+const { DUNES_LINES } = await import('../src/placestory/dunes/words.js');
+const { withPublicWords } = await import('./helpers/offwords.js');
+const { start: startStory } = await import('../src/placestory/dunes/index.js');
+const SP = await import('../src/placestory/dunes/spots.js');
+const SR = await import('../src/placestory/dunes/rules.js');
+const { dunesCue } = await import('../src/placestory/dunes/cue.js');
+const { STORY_PLACE_IDS } = await import('../src/placestory/save.js');
+const { getLedger, resetLedger } = await import('../src/answers/index.js');
+const { mulberry32 } = await import('../src/rng.js');
+const RUN_IDS = ['west', 'mid', 'east'];
+
+/** A stand-in for the story host: records every way a story could write the save (there must be none), every line it says and the colliders it was given. */
+function storyRig({ reduced = true, seed = 7, areaLife = null } = {}) {
+  setDunes(true); // (the story starts only with ?dunes=1)
+  const sc = new THREE.Scene();
+  sc.fog = new THREE.Fog(0xf3dcae, 55, 190);
+  const sun = new THREE.DirectionalLight(0xfff0d2, 0.72); const hemi = new THREE.HemisphereLight(0xd9e6f6, 0xdfb77a, 0.55);
+  sc.add(sun, hemi);
+  const cat = new THREE.Object3D();
+  const writes = []; const said = []; const bursts = [];
+  const colliders = [...P.dunesColliders(), ...BP.boardColliders()].map((c) => ({ ...c }));
+  const never = (name) => (...args) => { writes.push([name, ...args]); return false; };
+  const host = {
+    place: 'dunes', resumed: false, marks: false, reducedMotion: reduced, scene: sc, cat, rng: mulberry32(seed),
+    session: { fx: { burst: (p, c, n) => bursts.push([p, c, n]) }, areaLife },
+    walk: { player: { halt() {} }, audio: { trill() {}, findChime() {}, chime() {}, peep() {}, tick() {}, landThump() {} } },
+    ground: G, areaData: { colliders },
+    add: (o) => { sc.add(o); return o; }, addCollider: (c) => { colliders.push(c); }, say: (t) => { said.push(t); },
+    advance: never('advance'), finish: never('finish'), part: never('part'), rank: never('rank'), setFlags: never('setFlags'), keep: never('keep'), best: never('best'), time: never('time'), setSlot: never('setSlot'),
+  };
+  return { host, sc, cat, writes, said, bursts, colliders, sun, hemi };
+}
+/** A board with the dig's three mounds, as the story reads it (found, riding, mounds). */
+function fakeBoard() {
+  const b = { found: [], riding: false, st: ['buried', 'buried', 'buried'], mounds: () => [...b.st], dig(i) { b.st[i] = 'dug'; b.found.push(RUN_IDS[i]); } };
+  return b;
+}
+let clock = 0;
+const sTick = (story, rig, secs = 0.1) => { for (let i = 0; i < Math.round(secs * 10); i++) story.update(0.1, (clock += 0.1), rig.cat.position); };
+const goTo = (rig, p) => rig.cat.position.set(p.x, G.y(p.x, p.z), p.z);
+const press = (story, rig) => { const line = story.prompt(rig.cat.position); story.interact(); sTick(story, rig, 0.1); return line; };
+/** The metres of the shortest walk from a to b on the flood's grid (-1 when there is none). */
+const metres = (a, b) => {
+  const d = flood(...cell(a.x, a.z)); const [i, j] = cell(b.x, b.z); let best = -1;
+  for (let di = -2; di <= 2; di++) for (let dj = -2; dj <= 2; dj++) { const v = d[(i + di) * nz + (j + dj)]; if (v >= 0 && (best < 0 || v < best)) best = v; }
+  return best < 0 ? -1 : best * STEP;
+};
+const segmentsClear = (pts, margin) => {
+  const bad = [];
+  for (let k = 0; k + 1 < pts.length; k++) {
+    const a = pts[k]; const b = pts[k + 1]; const n = Math.ceil(Math.hypot(b.x - a.x, b.z - a.z) / 0.5);
+    for (let i = 0; i <= n; i++) {
+      const x = a.x + ((b.x - a.x) * i) / n; const z = a.z + ((b.z - a.z) * i) / n;
+      for (const c of solidsAll()) if (Math.hypot(x - c.x, z - c.z) < c.r + margin) bad.push([x, z]);
+    }
+  }
+  return bad;
+};
+
+describe('Dune Oasis story: the seams', () => {
+  it('is behind ?dunes=1 and needs no new saved key: the id is already a reserved story record, and the story writes nothing', () => {
+    const off = storyRig(); // (builds a rig with the switch on; it goes off for the next lines)
+    setDunes(false);
+    try {
+      expect(Object.keys(cardsNow())).not.toContain('dunes'); // (no start card without the switch)
+      expect(startStory(off.host)).toBeNull(); // (and no story: nothing drawn, nothing started)
+      expect(off.sc.getObjectByName('dunes-story')).toBeUndefined();
+    } finally { setDunes(null); }
+    setDunes(true);
+    try { expect(storyRow('dunes')).toBeTruthy(); expect(Object.keys(cardsNow())).toContain('dunes'); } finally { setDunes(null); }
+    expect(STORY_PLACE_IDS).toContain('dunes');
+    expect(readSource('src/reservedplaces.js')).toMatch(/'dunes'/);
+    const src = ['index', 'scene', 'rules', 'cue', 'spots', 'shape', 'words'].map((f) => readSource(`src/placestory/dunes/${f}.js`)).join('\n');
+    expect(src).not.toMatch(/host\.(advance|finish|part|rank|setFlags|keep|best|time|setSlot|record)\b|savePlaceStory|writePlaceStory|localStorage|progression/);
+    expect(src).not.toMatch(/Math\.random|Date\.now|performance\.now|new Date|innerHTML|insertAdjacentHTML/);
+  });
+  it('loads only as its own lazy chunk (the register\'s row), never in start-up', () => {
+    expect(readSource('src/placestory/list.js')).toMatch(/dunes: \{\s*module: 'src\/placestory\/dunes\/index\.js',\s*load: \(\) => import\('\.\/dunes\/index\.js'\)/);
+    expect(readSource('src/placestory/hook.js')).not.toMatch(/placestory\/dunes\/|from '\.\/dunes\//);
+  });
+  it('says its lines in plain words that are the same in both word sets, with nothing from the series, in the card too', () => {
+    const ids = Object.keys(DUNES_LINES);
+    expect(ids.length).toBeGreaterThanOrEqual(25);
+    const family = ids.map((id) => phrase(id));
+    expect(withOffWords(() => ids.map((id) => phrase(id)))).toEqual(family);
+    expect(withPublicWords(() => ids.map((id) => phrase(id)))).toEqual(family);
+    setDunes(true);
+    let card;
+    try { card = placeStoryCard('dunes', { placeStories: {} }, true); } finally { setDunes(null); }
+    expect(card.title).toBe('Sahar and the Cracked Jar');
+    expect(card.lines.length).toBeGreaterThanOrEqual(1); expect(card.lines.length).toBeLessThanOrEqual(4);
+    for (const text of [...family, card.title, ...card.lines]) expect(bannedIn(text), text).toBeNull();
+    for (const [id, text] of Object.entries(DUNES_LINES)) expect(text, id).toMatch(/^[A-Z]/);
+    for (const text of family) expect(text.toLowerCase()).not.toMatch(/scary|afraid|scared|danger|hurt|monster|chase|dark|lost forever|trapped|stuck|collapse/);
+    for (const id of ids.filter((k) => k.startsWith('dunes.prompt.'))) expect(DUNES_LINES[id], id).toMatch(/^E — /); // every usable thing says what to press
+  });
+  it('uses one name from another language, the spec\'s own (Sahar, "dawn"), and no real person, place or legend', () => {
+    const lines = Object.values(DUNES_LINES).join(' ');
+    expect(lines).toMatch(/Sahar/);
+    const capitals = new Set([...lines.matchAll(/(?<=[a-z,;] )[A-Z][a-z]+/g)].map((m) => m[0])); // (a capital in the middle of a sentence is a name)
+    for (const w of capitals) expect(['Sahar'], `an unexpected name: ${w}`).toContain(w);
+    expect(readSource('src/placestory/dunes/index.js') + readSource('src/placestory/dunes/scene.js')).not.toMatch(/sahara|dubai|aladdin|arabian|lawrence|atreides|arrakis|genie|sultan/i);
+  });
+});
+
+describe('Dune Oasis story: the places and the pure rules', () => {
+  it('puts the springs on open, reachable sand, off the runs and the mounds and apart from each other; Sahar, her jar and the stone stand clear and reachable', () => {
+    const fromCourt = flood(...cell(P.DUNES_SPAWN.x, P.DUNES_SPAWN.z));
+    const reached = (p) => { const [i, j] = cell(p.x, p.z); for (let di = -2; di <= 2; di++) for (let dj = -2; dj <= 2; dj++) if (fromCourt[(i + di) * nz + (j + dj)] >= 0) return true; return false; };
+    expect(SP.SPRINGS).toHaveLength(3);
+    for (const s of SP.SPRINGS) {
+      expect(inside(s.x, s.z, 2), `${s.x},${s.z}`).toBe(true);
+      expect(isWalkableAt(area, s.x, s.z)).toBe(true);
+      expect(reached(s), `${s.x},${s.z} reachable`).toBe(true);
+      expect(slopeAt(s.x, s.z)).toBeLessThan(0.3);
+      for (const c of solidsAll()) expect(Math.hypot(s.x - c.x, s.z - c.z), `${s.x},${s.z} vs a solid`).toBeGreaterThan(c.r + SP.SPRING_R + 0.5);
+      for (const m of BP.MOUNDS) expect(Math.hypot(s.x - m.x, s.z - m.z)).toBeGreaterThan(8);
+      expect(BP.runDist(s.x, s.z) - BP.BOARD_SPEC.laneHalf).toBeGreaterThan(2);
+      expect(P.inPool(s.x, s.z, 2)).toBe(false);
+    }
+    for (const [i, a] of SP.SPRINGS.entries()) for (const b of SP.SPRINGS.slice(i + 1)) expect(Math.hypot(a.x - b.x, a.z - b.z)).toBeGreaterThan(30);
+    const fire = SP.FIRE_AT;
+    expect(Math.hypot(SP.SAHAR.x - fire.x, SP.SAHAR.z - fire.z)).toBeGreaterThan(2);
+    for (const [p, r] of [[SP.SAHAR, SP.SAHAR_R], [SP.JAR, SP.JAR_R], [SP.STONE, SP.STONE_R]]) {
+      expect(isWalkableAt(area, p.x, p.z)).toBe(true);
+      expect(reached(p)).toBe(true);
+      for (const c of solidsAll()) expect(Math.hypot(p.x - c.x, p.z - c.z), `${p.x},${p.z}`).toBeGreaterThan(c.r + r + 0.6);
+    }
+    expect(Math.hypot(SP.SAHAR.x - SP.JAR.x, SP.SAHAR.z - SP.JAR.z)).toBeGreaterThan(SP.SAHAR_R + SP.JAR_R + 0.4);
+    expect(slopeAt(SP.STONE.x, SP.STONE.z)).toBeLessThan(0.1); // (on the top of its dune)
+    expect(Math.hypot(SP.SAHAR.x - SP.SPRINGS[0].x, SP.SAHAR.z - SP.SPRINGS[0].z)).toBeGreaterThan(15); // (the first spring is a walk, not a step)
+  });
+  it('keeps the paw prints, Sahar\'s way and the camel\'s way off every solid thing, and the prints lead from the camp to the first spring', () => {
+    expect(segmentsClear(SP.TRAIL, 0.6)).toEqual([]);
+    expect(segmentsClear([SP.SAHAR, ...SP.EXIT], 0.6)).toEqual([]);
+    expect(segmentsClear([CM.CAMELS[0].home, ...SP.CAMEL_JOIN, ...SP.EXIT.slice(2)], 0.6)).toEqual([]);
+    expect(Math.hypot(SP.TRAIL[0].x - SP.SAHAR.x, SP.TRAIL[0].z - SP.SAHAR.z)).toBeLessThan(4);
+    expect(SP.TRAIL[SP.TRAIL.length - 1]).toEqual(SP.SPRINGS[0]);
+    expect(SP.EXIT[SP.EXIT.length - 1].x).toBeLessThan(B.minX - 8); // (over the far dunes)
+  });
+  it('steps the beats in order and no further: spring by spring, then the mended jar, then dawn; springs come in turn', () => {
+    const f = (springs, mended = false) => ({ springs, mended });
+    expect(SR.beatAfter(SR.BEAT.CRACK, f(0))).toBe(SR.BEAT.CRACK);
+    expect(SR.beatAfter(SR.BEAT.CRACK, f(1))).toBe(SR.BEAT.SHADOW);
+    expect(SR.beatAfter(SR.BEAT.SHADOW, f(1))).toBe(SR.BEAT.SHADOW);
+    expect(SR.beatAfter(SR.BEAT.SHADOW, f(2))).toBe(SR.BEAT.STAR);
+    expect(SR.beatAfter(SR.BEAT.STAR, f(3))).toBe(SR.BEAT.MEND);
+    expect(SR.beatAfter(SR.BEAT.MEND, f(3))).toBe(SR.BEAT.MEND);
+    expect(SR.beatAfter(SR.BEAT.MEND, f(3, true))).toBe(SR.BEAT.DAWN);
+    expect(SR.beatAfter(SR.BEAT.DAWN, f(3, true))).toBe(SR.BEAT.DAWN);
+    expect([0, 1, 2, 3].map(SR.openSpring)).toEqual([0, 1, 2, -1]);
+    expect(SR.jarMended(3, 2)).toBe(false); expect(SR.jarMended(2, 3)).toBe(false); expect(SR.jarMended(3, 3)).toBe(true);
+    expect(SR.nudgeDue(SR.NUDGE_S - 1)).toBe(false); expect(SR.nudgeDue(SR.NUDGE_S)).toBe(true);
+  });
+  it('has the sky\'s three looks (and dawn), eased by the beat: never dark (sun and sky light stay over half, the fog far over 100 m), the star only at dusk, instant under reduced motion', () => {
+    expect([0, 1, 2, 3, 3].map((b, i) => SR.levelOf(i))).toEqual([0, 1, 2, 2, 3]); // (beats 0-4: the jar being mended is still dusk)
+    const n = SR.LOOKS.length;
+    expect(n).toBe(4);
+    for (let l = 0; l <= 3; l += 0.25) {
+      const L = SR.lookAt(l);
+      expect(L.sunMul).toBeGreaterThanOrEqual(0.55); expect(L.hemiMul).toBeGreaterThanOrEqual(0.7); expect(L.fogMul * 190).toBeGreaterThan(100);
+      expect(L.domeA).toBeLessThanOrEqual(0.85);
+    }
+    expect(SR.lookAt(0)).toMatchObject({ domeA: 0, star: 0, fogK: 0, sunMul: 1 });
+    expect(SR.lookAt(2).star).toBe(1);
+    expect(SR.lookAt(1).star).toBe(0);
+    expect(SR.hexMix(0x000000, 0xffffff, 0.5)).toBe(0x808080);
+    let l = 0; let secs = 0;
+    while (l < 2 && secs < 100) { l = SR.easeLevel(l, 2, 0.1); secs += 0.1; }
+    expect(secs).toBeCloseTo(2 * SR.LOOK_S, 0);
+    expect(SR.easeLevel(0, 3, 0.1, true)).toBe(3);
+    expect(SR.easeLevel(2, 0, 0.1)).toBeLessThan(2);
+  });
+  it('points the guide star at the third spring from wherever she stands, low, and lifts it overhead as she comes close', () => {
+    for (const [x, z] of [[0, 35], [-30, -20], [20, 0], [40, 10]]) {
+      const d = SR.starDir({ x, z }, SP.SPRINGS[2], SP.STAR);
+      expect(Math.hypot(d.x, d.y, d.z)).toBeCloseTo(1, 5);
+      expect(d.y).toBeCloseTo(Math.sin(SP.STAR.elev), 5);
+      const az = Math.atan2(SP.SPRINGS[2].z - z, SP.SPRINGS[2].x - x);
+      expect(Math.atan2(d.z, d.x)).toBeCloseTo(az, 5);
+    }
+    expect(SR.starDir({ x: SP.SPRINGS[2].x - 1, z: SP.SPRINGS[2].z }, SP.SPRINGS[2], SP.STAR).y).toBeGreaterThan(0.85);
+  });
+  it('chooses the scratch-here patches from a seeded stream: five on open sand, the same for the same seed, different for another', () => {
+    const open = (x, z) => solidsAll().every((c) => Math.hypot(x - c.x, z - c.z) >= c.r + SP.PATCHES.fromSolid) && slopeAt(x, z) <= SP.PATCHES.maxSlope;
+    const pick = (seed) => SR.patchSpots(mulberry32(seed), B, open, SP.MOUND_AT, SP.PATCHES);
+    const a = pick(11);
+    expect(a).toHaveLength(SP.PATCHES.count);
+    expect(pick(11)).toEqual(a);
+    expect(pick(12)).not.toEqual(a);
+    for (const seed of [1, 2, 3, 4, 5, 6]) {
+      const ps = pick(seed);
+      expect(ps).toHaveLength(SP.PATCHES.count);
+      for (const p of ps) {
+        expect(inside(p.x, p.z, SP.PATCHES.margin - 0.01)).toBe(true);
+        expect(isWalkableAt(area, p.x, p.z)).toBe(true);
+        expect(metres(P.DUNES_SPAWN, p), `${p.x},${p.z}`).toBeGreaterThanOrEqual(0);
+        for (const m of SP.MOUND_AT) expect(Math.hypot(p.x - m.x, p.z - m.z)).toBeGreaterThanOrEqual(SP.PATCHES.fromMound);
+        for (const o of ps) if (o !== p) expect(Math.hypot(p.x - o.x, p.z - o.z)).toBeGreaterThanOrEqual(SP.PATCHES.fromEachOther);
+      }
+    }
+  });
+  it('walks a path by distance: the start, the corners, the end (and the way it faces)', () => {
+    const path = [{ x: 0, z: 0 }, { x: 0, z: 10 }, { x: 10, z: 10 }];
+    expect(SR.pathLength(path)).toBe(20);
+    expect(SR.along(path, 0)).toMatchObject({ x: 0, z: 0, end: false });
+    expect(SR.along(path, 5)).toMatchObject({ x: 0, z: 5, yaw: 0 });
+    expect(SR.along(path, 15)).toMatchObject({ x: 5, z: 10 });
+    expect(SR.along(path, 15).yaw).toBeCloseTo(Math.PI / 2, 5);
+    expect(SR.along(path, 99)).toMatchObject({ x: 10, z: 10, end: true });
+  });
+});
+
+describe('Dune Oasis story: on a walk', () => {
+  /** The whole story with a fake stick: the legs are the flood's shortest walks at 3 m/s and a third slower in soft sand. */
+  function playThrough({ giveEarly = false, reduced = true } = {}) {
+    const board = fakeBoard();
+    const { inner } = runLife();
+    const rig = storyRig({ reduced, areaLife: { board, life: inner } });
+    const story = startStory(rig.host);
+    resetLedger();
+    let fake = 0; let at = P.DUNES_SPAWN;
+    const beats = [story.beat];
+    const note = () => { if (beats[beats.length - 1] !== story.beat) beats.push(story.beat); };
+    const leg = (to0) => { const to = typeof to0 === 'number' ? { x: SP.MOUND_AT[to0].x + 2.2, z: SP.MOUND_AT[to0].z + 0.4 } : to0; const m = metres(at, to); expect(m, `${at.x},${at.z} to ${to.x},${to.z}`).toBeGreaterThanOrEqual(0); const s = m / (3 * 0.65); sTick(story, rig, Math.min(s, 30)); fake += s; goTo(rig, to); at = to; sTick(story, rig, 0.1); note(); };
+    goTo(rig, at);
+    expect(rig.said).toHaveLength(1); // the first line only: nothing about what is to come
+    const sahar = { x: SP.SAHAR.x + 1.2, z: SP.SAHAR.z + 1.2 };
+    leg(sahar);
+    expect(press(story, rig)).toBe('E — Talk to Sahar');
+    expect(getLedger().count).toBe(1);
+    if (giveEarly) { for (let i = 0; i < 3; i++) { leg(i); board.dig(i); sTick(story, rig, 0.2); } leg(sahar); expect(press(story, rig)).toBe('E — Give Sahar the jar pieces'); expect(story.given).toBe(3); expect(story.mended).toBe(false); }
+    for (let k = 0; k < 3; k++) {
+      leg(SP.SPRINGS[k]);
+      expect(story.springs).toBe(k + 1);
+      expect(story.scene.springs.geometry.drawRange.count).toBe((k + 1) * 144);
+    }
+    expect(story.beat).toBe(SR.BEAT.MEND);
+    if (!giveEarly) {
+      for (let i = 0; i < 3; i++) { leg(i); board.dig(i); sTick(story, rig, 0.2); if (i === 0) { leg(sahar); expect(press(story, rig)).toBe('E — Give Sahar the jar piece'); expect(story.given).toBe(1); leg(1); } }
+      leg(sahar);
+      expect(press(story, rig)).toBe('E — Give Sahar the jar pieces');
+    }
+    expect(story.given).toBe(3);
+    sTick(story, rig, 0.2); note();
+    return { story, rig, board, inner, beats, fake, note };
+  }
+  it('can be played from the start to the dawn: every beat is reachable in order, within bounded fake time, with nothing saved; the group goes away on dispose', () => {
+    const { story, rig, beats, fake } = playThrough();
+    expect(beats).toEqual([SR.BEAT.CRACK, SR.BEAT.SHADOW, SR.BEAT.STAR, SR.BEAT.MEND, SR.BEAT.DAWN]);
+    sTick(story, rig, 90);
+    expect(story.gone).toBe(true);
+    expect(fake).toBeLessThan(600);
+    expect(rig.writes).toEqual([]);
+    expect(rig.said.length).toBeGreaterThanOrEqual(8);
+    expect(rig.sc.getObjectByName('dunes-story')).toBeTruthy();
+    story.dispose();
+    expect(rig.writes).toEqual([]);
+  });
+  it('can be played with the jar\'s pieces brought first: they are kept, and the jar is mended the moment the third spring is found', () => {
+    const { story, beats } = playThrough({ giveEarly: true });
+    expect(beats).toContain(SR.BEAT.DAWN);
+    expect(story.mended).toBe(true);
+    story.dispose();
+  });
+  it('lights each spring when its turn comes, and a wanderer onto a later one finds nothing yet', () => {
+    const rig = storyRig({ areaLife: { board: fakeBoard() } });
+    const story = startStory(rig.host);
+    goTo(rig, SP.SPRINGS[2]); sTick(story, rig, 1);
+    goTo(rig, SP.SPRINGS[1]); sTick(story, rig, 1);
+    expect(story.springs).toBe(0);
+    expect(story.beat).toBe(SR.BEAT.CRACK);
+    goTo(rig, { x: SP.SPRINGS[0].x + SR.FIND_R - 0.3, z: SP.SPRINGS[0].z }); sTick(story, rig, 0.2);
+    expect(story.springs).toBe(1);
+    expect(story.scene.prints.visible).toBe(false); // (the prints have done their work)
+    expect(story.scene.shadow.visible).toBe(true);
+    story.dispose();
+  });
+  it('eases the sky with the beats (noon, afternoon, dusk, dawn) and puts the walk\'s own fog, sun and sky back on dispose', () => {
+    const rig = storyRig({ reduced: false, areaLife: { board: fakeBoard() } });
+    const was = { near: rig.sc.fog.near, far: rig.sc.fog.far, fog: rig.sc.fog.color.getHex(), sun: rig.sun.intensity, sunC: rig.sun.color.getHex(), hemi: rig.hemi.intensity, hemiC: rig.hemi.color.getHex() };
+    const story = startStory(rig.host);
+    const seen = [];
+    for (let k = 0; k < 3; k++) {
+      goTo(rig, SP.SPRINGS[k]); sTick(story, rig, 0.2);
+      if (k < 2) expect(story.level, 'eases, not at once').toBeLessThan(k + 1);
+      sTick(story, rig, SR.LOOK_S + 0.5);
+      expect(story.level).toBeCloseTo([1, 2, 2][k], 6); // (the jar being mended is still dusk)
+      seen.push([rig.sc.fog.far, rig.sun.intensity]);
+    }
+    expect(seen[0][0]).toBeLessThan(was.far); expect(seen[1][0]).toBeLessThan(seen[0][0]);
+    expect(seen[2][1]).toBeLessThan(was.sun);
+    expect(seen[2][1]).toBeGreaterThan(was.sun * 0.55 - 1e-9);
+    expect(story.scene.star.visible).toBe(true);
+    story.dispose();
+    expect(rig.sc.fog.near).toBe(was.near); expect(rig.sc.fog.far).toBe(was.far); expect(rig.sc.fog.color.getHex()).toBe(was.fog);
+    expect(rig.sun.intensity).toBe(was.sun); expect(rig.sun.color.getHex()).toBe(was.sunC); expect(rig.hemi.intensity).toBe(was.hemi); expect(rig.hemi.color.getHex()).toBe(was.hemiC);
+  });
+  it('helps after a quiet while at every beat: a line and a beam over what is wanted, and the beam goes when she makes progress', () => {
+    const board = fakeBoard();
+    const rig = storyRig({ areaLife: { board } });
+    const story = startStory(rig.host);
+    goTo(rig, P.DUNES_SPAWN);
+    const before = rig.said.length;
+    sTick(story, rig, SR.NUDGE_S - 2);
+    expect(rig.said.length).toBe(before);
+    sTick(story, rig, 3);
+    expect(rig.said.length).toBe(before + 1);
+    expect(rig.said[before]).toBe(phrase('dunes.nudge.0'));
+    expect(story.scene.beam.visible).toBe(true);
+    expect(story.scene.beam.position.x).toBeCloseTo(SP.SPRINGS[0].x, 3);
+    goTo(rig, SP.SPRINGS[0]); sTick(story, rig, 0.2);
+    expect(story.scene.beam.visible).toBe(false);
+    sTick(story, rig, SR.NUDGE_S + 1);
+    expect(rig.said.at(-1)).toBe(phrase('dunes.nudge.1'));
+    goTo(rig, SP.SPRINGS[1]); sTick(story, rig, 0.2); sTick(story, rig, SR.NUDGE_S + 1);
+    expect(rig.said.at(-1)).toBe(phrase('dunes.nudge.2'));
+    goTo(rig, SP.SPRINGS[2]); sTick(story, rig, 0.2); sTick(story, rig, SR.NUDGE_S + 1);
+    expect(rig.said.at(-1)).toBe(phrase('dunes.nudge.3')); // (no piece dug yet: the slide and the dig)
+    expect(story.scene.beam.position.x).toBeCloseTo(SP.MOUND_AT[0].x, 3);
+    board.dig(1);
+    goTo(rig, P.DUNES_SPAWN); sTick(story, rig, SR.NUDGE_S + 1);
+    expect(rig.said.at(-1)).toBe(phrase('dunes.nudge.3b')); // (a piece in hand: take it to Sahar)
+    expect(story.scene.beam.position.x).toBeCloseTo(SP.SAHAR.x, 3);
+    story.dispose();
+  });
+  it('answers every press: Sahar\'s talk, her thanks for a piece, a dig and its find each add one answer, and every offer says what to press', () => {
+    const board = fakeBoard();
+    const rig = storyRig({ areaLife: { board } });
+    const story = startStory(rig.host);
+    resetLedger();
+    goTo(rig, { x: SP.SAHAR.x + 1.5, z: SP.SAHAR.z });
+    const lines = [];
+    lines.push(press(story, rig)); expect(getLedger().count).toBe(1); expect(getLedger().lastKind).toBe('look');
+    expect(getLedger().lastLine).toBe(phrase('dunes.talk.0'));
+    board.dig(0);
+    lines.push(press(story, rig)); expect(getLedger().count).toBe(2); expect(getLedger().lastKind).toBe('give');
+    expect(rig.said.at(-1)).toBe(phrase('dunes.story.give'));
+    expect(story.given).toBe(1);
+    for (const l of lines) expect(l).toMatch(/^E — /);
+    // nothing offered away from Sahar and the patches; nothing offered while she rides
+    goTo(rig, SP.SPRINGS[1]);
+    expect(story.prompt(rig.cat.position)).toBeNull();
+    goTo(rig, { x: SP.SAHAR.x + 1.5, z: SP.SAHAR.z });
+    board.riding = true;
+    expect(story.prompt(rig.cat.position)).toBeNull();
+    board.riding = false;
+    expect(story.prompt(rig.cat.position)).toBe('E — Talk to Sahar');
+    story.dispose();
+  });
+  it('lets her scratch a patch: about two seconds of sand, then one gentle find; a second press gives nothing more; walking off stops it; the patches are the same for the same seed', () => {
+    const rig = storyRig({ seed: 31, areaLife: { board: fakeBoard() } });
+    const story = startStory(rig.host);
+    const again = startStory(storyRig({ seed: 31, areaLife: { board: fakeBoard() } }).host);
+    expect(again.patches).toEqual(story.patches);
+    again.dispose();
+    expect(story.patches).toHaveLength(SP.PATCHES.count);
+    const p = story.patches[0];
+    goTo(rig, { x: p.x + 1.5, z: p.z });
+    expect(story.prompt(rig.cat.position)).toBe('E — Dig here');
+    resetLedger();
+    story.interact(); sTick(story, rig, 1);
+    expect(story.digging).toBeTruthy();
+    expect(story.prompt(rig.cat.position)).toBeNull(); // (while she digs there is nothing to press)
+    expect(story.patches[0].dug).toBe(false);
+    goTo(rig, { x: p.x + 20, z: p.z }); sTick(story, rig, 0.5);
+    expect(story.digging).toBeNull();
+    expect(story.patches[0].dug).toBe(false); // (she walked off: nothing found, nothing lost)
+    goTo(rig, { x: p.x + 1.5, z: p.z });
+    expect(press(story, rig)).toBe('E — Dig here');
+    sTick(story, rig, SP.PATCHES.secs + 0.5);
+    expect(story.patches[0].dug).toBe(true);
+    expect(getLedger().lastKind).toBe('success');
+    expect(Object.values(DUNES_LINES).filter((t) => t === getLedger().lastLine)).toHaveLength(1);
+    expect(story.prompt(rig.cat.position)).toBeNull(); // (a dug patch is not offered again: one find only)
+    expect(story.patches.filter((q) => q.dug)).toHaveLength(1);
+    story.dispose();
+  });
+  it('ends at dawn: Sahar takes the jar and walks off by the camp\'s north gap, the camp\'s camel follows over the far dunes, nothing is left to walk into, and the camel is given back on dispose', () => {
+    const { story, rig, inner } = playThrough({ reduced: false });
+    expect(story.dawn).toBeTruthy();
+    expect(story.gone).toBe(false);
+    const camel = inner.camels[0];
+    const start = { x: camel.pos.x, z: camel.pos.z };
+    sTick(story, rig, SR.DAWN_WALK_S + 1);
+    expect(story.scene.sahar.position.distanceTo(new THREE.Vector3(SP.SAHAR.x, story.scene.sahar.position.y, SP.SAHAR.z))).toBeGreaterThan(0.5); // (she has set off)
+    expect(story.scene.sahar.children.includes(story.scene.jar)).toBe(true); // (the jar is in her arms)
+    expect(rig.colliders.filter((c) => c.r === 0)).toHaveLength(0);
+    let n = 0;
+    while (!story.gone && n++ < 1200) sTick(story, rig, 0.5);
+    expect(story.gone).toBe(true);
+    sTick(story, rig, SR.LOOK_S + 1);
+    expect(story.level).toBeCloseTo(3, 6);
+    expect(story.scene.sahar.visible).toBe(false);
+    expect(camel.rig.group.visible).toBe(false);
+    expect(rig.colliders.filter((c) => c.r === 0)).toHaveLength(2); // (Sahar and her jar: the camp is open; the stone stays)
+    expect(Math.hypot(start.x - camel.pos.x, start.z - camel.pos.z)).toBeGreaterThan(20);
+    expect(rig.said.at(-1)).toBe(phrase('dunes.story.dawn'));
+    expect(story.prompt({ x: SP.SAHAR.x + 1, z: SP.SAHAR.z })).toBeNull();
+    story.dispose();
+    expect(camel.led).toBeNull();
+    expect(camel.rig.group.visible).toBe(true);
+  });
+  it('under reduced motion the dawn comes at once: the caravan is away, the sky is dawn, the camel is put away', () => {
+    const { story, rig, inner } = playThrough();
+    expect(story.gone).toBe(true);
+    expect(story.level).toBe(3);
+    expect(inner.camels[0].rig.group.visible).toBe(false);
+    expect(rig.said.at(-1)).toBe(phrase('dunes.story.dawn'));
+    story.dispose();
+  });
+  it('plays with the real dig: three digs at the slides\' feet bring up three pieces that Sahar takes (the board\'s own found list, riding and mounds)', () => {
+    const r = rig();
+    r.tick();
+    for (const m of BP.MOUNDS) { standAt(r, m.x + 2.2, m.z + 0.4); expect(pressIt(r)).toBe('Dig'); for (let i = 0; i < 80; i++) r.tick(); }
+    expect(r.live.found).toHaveLength(3);
+    const srig = storyRig({ areaLife: { board: r.live, life: null } });
+    const story = startStory(srig.host);
+    goTo(srig, { x: SP.SAHAR.x + 1.5, z: SP.SAHAR.z });
+    expect(press(story, srig)).toBe('E — Give Sahar the jar pieces');
+    expect(story.given).toBe(3);
+    story.dispose();
+    r.live.dispose();
+  });
+  it('asks the cue marks for the right goal at each beat', () => {
+    const f = (o) => ({ beat: 0, held: 0, given: 0, mounds: RUN_IDS, ...o });
+    expect(dunesCue(f({ beat: SR.BEAT.CRACK }))).toMatchObject({ key: 'dunes-prints', goal: { x: SP.SPRINGS[0].x, z: SP.SPRINGS[0].z } });
+    expect(dunesCue(f({ beat: SR.BEAT.SHADOW }))).toMatchObject({ key: 'dunes-shadow', goal: { x: SP.SPRINGS[1].x } });
+    expect(dunesCue(f({ beat: SR.BEAT.STAR }))).toMatchObject({ key: 'dunes-star', goal: { x: SP.SPRINGS[2].x } });
+    expect(dunesCue(f({ beat: SR.BEAT.MEND, held: 1 }))).toMatchObject({ goal: { x: SP.SAHAR.x } });
+    expect(dunesCue(f({ beat: SR.BEAT.MEND, mounds: ['east'] }))).toMatchObject({ goal: { x: SP.MOUND_AT[2].x } });
+    expect(dunesCue(f({ beat: SR.BEAT.MEND, given: 3 }))).toBeNull();
+    expect(dunesCue(f({ beat: SR.BEAT.DAWN }))).toBeNull();
+  });
+  it('stays small: a handful of flat things and two small shapes, nothing that casts a shadow, under 3,000 triangles', () => {
+    const rig = storyRig({ areaLife: { board: fakeBoard() } });
+    const story = startStory(rig.host);
+    const root = rig.sc.getObjectByName('dunes-story');
+    let meshes = 0; let tris = 0; let casters = 0;
+    root.traverse((o) => {
+      if (!(o.isMesh || o.isPoints)) return;
+      meshes++;
+      if (o.isMesh) tris += (o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count) / 3;
+      if (o.castShadow) casters++;
+    });
+    expect(meshes).toBeLessThanOrEqual(11);
+    expect(tris).toBeLessThan(3000);
+    expect(casters).toBe(0);
+    story.dispose();
+  });
+});
+
+describe('Dune Oasis story: the camel\'s lead (slice 3\'s life, one small hook)', () => {
+  it('walks a led camel where it is told with its legs swinging, puts it away when told, and gives it back to its own ways on null', () => {
+    const { inner } = runLife();
+    const c = inner.camels[0];
+    const cat = new THREE.Vector3(0, 0, 35);
+    expect(inner.lead(0, { x: -20, z: 8, yaw: 1, walking: true })).toBe(true);
+    for (let i = 0; i < 30; i++) inner.update(0.1, i * 0.1, cat);
+    expect(c.rig.group.position.x).toBeCloseTo(-20, 5); expect(c.rig.group.position.z).toBeCloseTo(8, 5);
+    expect(c.rig.group.rotation.y).toBeCloseTo(1, 5);
+    expect(c.state.gait).toBeGreaterThan(1);
+    expect(Math.abs(c.rig.legsL.rotation.x)).toBeGreaterThan(0.01);
+    inner.lead(0, { x: -60, z: -5, yaw: 1, walking: false, hidden: true });
+    expect(c.rig.group.visible).toBe(false);
+    inner.lead(0, null);
+    expect(c.rig.group.visible).toBe(true);
+    for (let i = 0; i < 30; i++) inner.update(0.1, 3 + i * 0.1, cat);
+    expect(Math.hypot(c.rig.group.position.x - CM.CAMELS[0].home.x, c.rig.group.position.z - CM.CAMELS[0].home.z)).toBeLessThan(0.1);
+    expect(inner.lead(9, null)).toBe(false);
   });
 });

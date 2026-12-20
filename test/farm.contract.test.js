@@ -151,6 +151,32 @@ describe('the Farm: the first hay bale can be jumped onto without hunting for th
     for (let r = 0.05; r < 1.5; r += 0.05) if (free(perch.x, perch.z + r) && canReach(perch, { x: perch.x, z: perch.z + r }, 0, BASE_CLIMB_BUDGET)) depth += 0.05;
     expect(depth).toBeGreaterThan(0.5);
   });
+
+  it('the hay bale pass (twine, a worn side, loose straw) costs at most 8 triangles more, and every new bit stays inside the bales\' solid circles', async () => {
+    const { hayBales } = await import('../src/world/farmparts.js');
+    const { BARN_BALES, ROUND_BALES } = await import('../src/world/farm.js');
+    const geo = hayBales([...BARN_BALES, ...ROUND_BALES]).geometry;
+    const pos = geo.getAttribute('position');
+    // before the pass: 4 square bales of 36 triangles and 2 round ones of 144 = 432; the Farm had 41 to spare
+    expect(pos.count / 3).toBeGreaterThan(432);
+    expect(pos.count / 3).toBeLessThanOrEqual(440);
+    // between ankle and head height, nothing reaches past a ground bale's solid circle (0.55 + her body 0.2) or a round one's (0.8 + 0.2)
+    const v = new THREE.Vector3();
+    for (let i = 0; i < pos.count; i++) {
+      v.fromBufferAttribute(pos, i);
+      if (v.y < 0.23 || v.y > 0.75) continue;
+      const near = BARN_BALES.some((b) => !b.y && Math.hypot(v.x - b.x, v.z - b.z) <= 0.75) || ROUND_BALES.some((b) => Math.hypot(v.x - b.x, v.z - b.z) <= 1.0);
+      expect(near, `hay at ${v.x.toFixed(2)}, ${v.y.toFixed(2)}, ${v.z.toFixed(2)}`).toBe(true);
+    }
+  });
+
+  it('the bales are built from their positions alone: the same twice', async () => {
+    const { hayBales } = await import('../src/world/farmparts.js');
+    const { BARN_BALES, ROUND_BALES } = await import('../src/world/farm.js');
+    const a = hayBales([...BARN_BALES, ...ROUND_BALES]).geometry.getAttribute('position').array;
+    const b = hayBales([...BARN_BALES, ...ROUND_BALES]).geometry.getAttribute('position').array;
+    expect(Array.from(a)).toEqual(Array.from(b));
+  });
 });
 
 });
