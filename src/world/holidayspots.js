@@ -134,6 +134,10 @@ export const WINTER_STRINGS = Object.freeze({
     { points: [[9.22, 2.74, 32.36], [12, 4.98, 32.36]], n: 8 },
     { points: [[14.78, 2.74, 32.36], [12, 4.98, 32.36]], n: 8 },
   ]),
+  // a dev-switch world (src/world/nightmarket.js): a string of lights across the arrival lane (move it when the place is drawn)
+  nightmarket: Object.freeze([
+    { points: [[-1.6, 3, 24.5], [1.6, 3, 24.5]], sag: 0.2 }, // across the gate lane, just inside the arch
+  ]),
   // along the top of the billboard (4.5 wide, its top edge at 4.2; the post tops are hidden behind the board), and the nearest lamp post's top out to its near corner
   park: Object.freeze([
     { points: [[4.24, 4.55, 37.04], [7.76, 4.55, 38.96]], sag: 0.15 },
@@ -510,6 +514,7 @@ export const TREE_LIGHTS_NONE = Object.freeze({
   bonebrook: 'a dev-switch world (?bonebrook=1): its tree ferns are low fronds at a walking child\'s height, not crowns, and the dig tent\'s open front is strung instead (WINTER_STRINGS)',
   terraces: 'stone terraces (Andean Terraces, src/terracesflag.js): they have no trees yet, only ichu tufts and a thatched store; the string of lights is across the arrival lane',
   sunreed: 'a riverbank village (a dev-switch world, ?sunreed=1): its date palms crown at 4 m and over, above a walking child\'s eye, and the sand is bare; Market Lane is strung instead (WINTER_STRINGS)',
+  nightmarket: 'a lantern-lit night market of lanes and stalls (a dev-switch world, ?nightmarket=1): no tree stands in it but one pole with a ring of paper lanterns, and the lanes are strung with lanterns already (the one string by the gate, WINTER_STRINGS, is all it adds)',
   polder: 'a flat spring polder (a dev-switch world, ?polder=1): its poplars are 12 m rows and its pollard willows crown at 4 m, above a walking child\'s eye, and the rest is fields and water; the lifting bridge\'s beam is strung instead (WINTER_STRINGS)',
   silverleaf: 'a hillside harbour (a dev-switch world, ?silverleaf=1): its olives crown at 2 m and its cypresses are narrow spires, not crowns at a walking child\'s eye, and the rest is stone and open hill; the quay rail is strung instead (WINTER_STRINGS)',
   canyon: 'a sandstone canyon (a dev-switch world, ?canyon=1): no tree at all, only sand, rock walls and a little oleander at the spring; the entrance is strung instead, wall to wall (WINTER_STRINGS)',

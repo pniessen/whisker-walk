@@ -10,12 +10,12 @@ Status: on | off | flag (off by default, behind a switch; ios/android have no ad
 
 | Edition | missing | flag-only | differs |
 |---|---|---|---|
-| web | 0 | 56 | 0 |
-| ios | 0 | 52 | 0 |
-| android | 0 | 52 | 0 |
-| board | 0 | 52 | 0 |
-| family | 0 | 56 | 0 |
-| swift | 90 | 0 | 4 |
+| web | 0 | 57 | 0 |
+| ios | 0 | 53 | 0 |
+| android | 0 | 53 | 0 |
+| board | 0 | 53 | 0 |
+| family | 0 | 57 | 0 |
+| swift | 91 | 0 | 4 |
 
 ## All entries
 
@@ -102,6 +102,7 @@ Status: on | off | flag (off by default, behind a switch; ios/android have no ad
 | world-terraces | ?terraces (on for everyone (on the map); ?terraces=0 turns it off) | on | on | on | on | on | missing |
 | world-windisle | ?windisle (off; ?windisle=1 starts a solo walk there (a dev switch, not in the menu)) | flag | flag | flag | flag | flag | missing |
 | world-sunreed | ?sunreed (off; ?sunreed=1 starts a solo walk there (a dev switch, not in the menu)) | flag | flag | flag | flag | flag | missing |
+| world-nightmarket | ?nightmarket (off; ?nightmarket=1 starts a solo walk there (a dev switch, not in the menu)) | flag | flag | flag | flag | flag | missing |
 | world-alpine | ?alpine (off; ?alpine=1 starts a solo walk there (a dev switch, not in the menu)) | flag | flag | flag | flag | flag | missing |
 | world-fjord | ?fjord (off; ?fjord=1 starts a solo walk there (a dev switch, not in the menu)) | flag | flag | flag | flag | flag | missing |
 | world-polder | ?polder (off; ?polder=1 starts a solo walk there (a dev switch, not in the menu)) | flag | flag | flag | flag | flag | missing |
