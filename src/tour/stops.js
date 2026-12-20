@@ -18,6 +18,8 @@ export const STOPS = Object.freeze([
   { id: 'greatwall', areaId: 'greatwall', flag: (search) => new URLSearchParams(search).get('greatwall') !== '0', balloon: { x: -38, z: 13 }, arrive: { x: -38, z: 18, yaw: 0 } },
   // Greece (Silverleaf; docs/superpowers/specs/2026-12-10-greece-design.md): the balloon sets down on the quay east of the spawn, the cat steps out a few steps south of it. Behind ?silverleaf=1.
   { id: 'silverleaf', areaId: 'silverleaf', flag: (search) => new URLSearchParams(search).get('silverleaf') === '1', balloon: { x: 8, z: 33.5 }, arrive: { x: 8, z: 37, yaw: 0 } },
+  // Tulip Polder (docs/superpowers/specs/2026-12-10-tulip-polder-design.md): the balloon sets down on the entry track a few steps north of the spawn, the cat steps out toward the spawn. Behind ?polder=1.
+  { id: 'polder', areaId: 'polder', flag: (search) => new URLSearchParams(search).get('polder') === '1', balloon: { x: 50, z: 38 }, arrive: { x: 50, z: 42, yaw: 0 } },
 ]);
 
 /** The stops on offer. @param {Record<string, unknown>} built the area loaders @param {string} [search] @param {readonly Stop[]} [list] */
