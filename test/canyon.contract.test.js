@@ -173,9 +173,83 @@ describe('Rock Canyon: the built place', () => {
   it('has no NaN in any mesh (a bad corner would draw nothing and say nothing)', () => {
     scene.traverse((o) => { const m = /** @type {THREE.Mesh} */ (o); if (m.isMesh) for (const v of m.geometry.attributes.position.array) if (!Number.isFinite(v)) throw new Error(`${m.name} has a NaN`); });
   });
-  it('has nothing alive yet: no life, no jobs, no story (later slices)', () => {
-    expect(area.life).toBeUndefined();
+  it('has life (slice 2) but no jobs and no story yet (later slices)', () => {
+    expect(typeof area.life).toBe('function');
     expect(area.jobFlags).toBeUndefined();
+  });
+});
+
+describe('Rock Canyon: the life (slice 2)', () => {
+  const poseMod = import('../src/world/canyonlifepose.js');
+  it('puts the animals on the plan\'s spots when still, and nowhere else', async () => {
+    const Zp = await poseMod, plan = await import('../src/world/rockcanyonlifeplan.js');
+    const out = { x: 0, z: 0, yaw: 0, look: 0, moving: false, wag: 0 };
+    Zp.kitPose(0, undefined, out);
+    expect([out.x, out.z]).toEqual([plan.FOX_KIT.spot.x, plan.FOX_KIT.spot.z]);
+    Zp.camelPose(plan.CAMEL_CALF, 0, undefined, out);
+    expect([out.x, out.z]).toEqual([plan.CAMEL_CALF.spot.x, plan.CAMEL_CALF.spot.z]);
+    plan.FAR_CAMELS.forEach((c) => { Zp.camelPose(c, 0, undefined, out); expect([out.x, out.z]).toEqual([c.spot.x, c.spot.z]); });
+  });
+  it('keeps every animal on its route, inside the bounds, for a long stretch of the clock (a pure function of T)', async () => {
+    const Zp = await poseMod, plan = await import('../src/world/rockcanyonlifeplan.js');
+    const B = R.ROCKCANYON_BOUNDS, out = { x: 0, z: 0, yaw: 0, look: 0, moving: false, wag: 0 }, again = { ...out };
+    for (let T = 0; T < 600; T += 1.7) {
+      for (const f of [() => Zp.kitPose(T, undefined, out), () => Zp.camelPose(plan.CAMEL_CALF, T, undefined, out), ...plan.FAR_CAMELS.map((c) => () => Zp.camelPose(c, T, undefined, out))]) {
+        f();
+        expect(Number.isFinite(out.x + out.z + out.yaw)).toBe(true);
+        expect(out.x >= B.minX && out.x <= B.maxX && out.z >= B.minZ && out.z <= B.maxZ).toBe(true);
+      }
+      Zp.kitPose(T, undefined, out); Zp.kitPose(T, undefined, again);
+      expect(again).toEqual(out);
+    }
+  });
+  it('moves the kit along its route and gently turns its head to her within the radius, never beyond it', async () => {
+    const Zp = await poseMod, plan = await import('../src/world/rockcanyonlifeplan.js');
+    const a = { x: 0, z: 0, yaw: 0, look: 0, moving: false, wag: 0 }, b = { ...a };
+    Zp.kitPose(0, undefined, a); Zp.kitPose(10, undefined, b);
+    expect(Math.hypot(a.x - b.x, a.z - b.z)).toBeGreaterThan(5);
+    Zp.kitPose(10, { x: b.x + 3, z: b.z + 3 }, a);
+    expect([a.x, a.z]).toEqual([b.x, b.z]); // (she never changes where it is: nothing chases, nothing flees)
+    expect(a.look).not.toBe(0);
+    expect(Math.abs(a.look)).toBeLessThanOrEqual(1);
+    Zp.kitPose(10, { x: b.x + Zp.LOOK_R + 1, z: b.z }, a);
+    expect(a.look).toBe(0);
+    expect(plan.CAST_COUNTS.people).toBe(0);
+  });
+  it('keeps every camel the plan\'s 1.5 m from her, whatever the time', async () => {
+    const Zp = await poseMod, plan = await import('../src/world/rockcanyonlifeplan.js');
+    const out = { x: 0, z: 0, yaw: 0, look: 0, moving: false, wag: 0 };
+    for (const c of [plan.CAMEL_CALF, ...plan.FAR_CAMELS]) for (let T = 0; T < 200; T += 7) {
+      Zp.camelPose(c, T, undefined, out);
+      const cat = { x: out.x - 0.4, z: out.z };
+      Zp.camelPose(c, T, cat, out);
+      expect(Math.hypot(out.x - cat.x, out.z - cat.z)).toBeGreaterThanOrEqual(plan.CAMEL_CARE.keepDistance - 1e-9);
+    }
+  });
+  it('builds, holds still under reduced motion, plays only existing quiet sounds, and disposes twice', async () => {
+    const plan = await import('../src/world/rockcanyonlifeplan.js');
+    const play = (reducedMotion, audio) => {
+      const s = new THREE.Scene(), life = build(s).life({ reducedMotion, audio });
+      for (let i = 0; i < 80; i++) life.update(0.1, i * 0.1, { x: plan.FOX_KIT.spot.x + 1, z: plan.FOX_KIT.spot.z });
+      const st = life.state();
+      expect(life.group.children.map((c) => c.name)).toEqual(expect.arrayContaining(['canyon:fox-cub', 'canyon:camel-calf', 'canyon:trough', 'canyon:far-camel-0', 'canyon:far-camel-1']));
+      life.group.traverse((o) => { const m = /** @type {THREE.Mesh} */ (o); if (m.isMesh) for (const v of m.geometry.attributes.position.array) if (!Number.isFinite(v)) throw new Error(`${m.name} has a NaN`); });
+      expect(() => { life.dispose(); life.dispose(); life.update(0.1, 0, undefined); }).not.toThrow();
+      return st;
+    };
+    const calls = [];
+    const audio = { meow: (...a) => calls.push(a), cluck() {}, crow() {} };
+    const moving = play(false, audio), still = play(true, undefined);
+    expect([still.kit.x, still.kit.z]).toEqual([plan.FOX_KIT.spot.x, plan.FOX_KIT.spot.z]);
+    expect(moving.kit.x === still.kit.x && moving.kit.z === still.kit.z).toBe(false);
+    expect(calls.length).toBeGreaterThan(0);
+    for (const [vol] of calls) expect(vol).toBeLessThanOrEqual(0.2);
+    expect(moving.sounds).toBe(calls.length);
+  });
+  it('is pure: no clock, no random number, no THREE in the pose file, nothing frightening in the sources', () => {
+    for (const f of ['src/world/canyonlifepose.js', 'src/world/canyonlife.js']) expect(readSource(f), f).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(/);
+    expect(readSource('src/world/canyonlifepose.js')).not.toMatch(/from 'three'/);
+    expect(readSource('src/world/canyonlife.js').replace(/\/\/.*$/gm, '')).not.toMatch(/\b(whip|rider|saddle|caravan|tent)\b/i);
   });
 });
 
