@@ -41,6 +41,8 @@ const loaders = {
   park: () => withPeople('park', import('./park.js')),
   seaside: () => withPeople('seaside', import('./seaside.js')),
   den: () => import('./den.js').then((w) => own('den', w)),
+  // Floating Market (?floatingmarket=1 only: no catalog row, no gate; src/world/floatingmarketstages.js).
+  floatingmarket: () => Promise.all([import('./floatingmarket.js'), import('./floatingmarketstages.js').then((s) => s.loadFloatingmarketStages())]).then(([w]) => own('floatingmarket', w)),
   // The Secret Garden: behind the den's hidden cat flap (src/world/denflap.js). No catalog row, no map entry, no gate: only the flap reaches it.
   garden: () => import('./garden.js').then((w) => own('garden', w)),
   // The den's Upstairs (?upstairs=1 only): the landing, behind the den's painted north door, and the Playroom behind the landing's first door. No catalog row, no map entry.
@@ -89,7 +91,7 @@ const loaders = {
   snowville: () => Promise.all([import('./snowville.js'), import('./snowvillestages.js').then((s) => s.loadSnowvilleStages())]).then(([w]) => own('snowville', w)),
   // Harvest Hollow (?hollow=1 only: no catalog row, no gate, no walks key; slice 1 is the walkable place; src/world/hollowstages.js).
   hollow: () => Promise.all([import('./hollow.js'), import('./hollowstages.js').then((s) => s.loadHollowStages())]).then(([w]) => own('hollow', w)),
-  // Lake and Fen at Dusk (?lakefen=1 only: no catalog row, no gate, no walks key; src/world/lakefenstages.js).
+  // Lake and Fen at Dusk (on for everyone; ?lakefen=0 turns it off; src/world/lakefenstages.js).
   lakefen: () => Promise.all([import('./lakefen.js'), import('./lakefenstages.js').then((s) => s.loadLakefenStages())]).then(([w]) => own('lakefen', w)),
   // Sunset Savanna (?savanna=1 only: no catalog row, no gate, no walks key; slice 1 is layout + trail; src/world/savannastages.js).
   savanna: () => Promise.all([import('./savanna.js'), import('./savannastages.js').then((s) => s.loadSavannaStages())]).then(([w]) => own('savanna', w)),
@@ -117,8 +119,14 @@ const loaders = {
   chimneyvale: () => Promise.all([import('./chimneyvale.js'), import('./chimneyvalestages.js').then((s) => s.loadChimneyvaleStages())]).then(([w]) => own('chimneyvale', w)),
   // Bamboo Mist (?bamboo=1 only: no catalog row, no gate; src/world/bamboostages.js).
   bamboo: () => Promise.all([import('./bamboo.js'), import('./bamboostages.js').then((s) => s.loadBambooStages())]).then(([w]) => own('bamboo', w)),
+  // Lavender Valley (?lavender=1 only: no catalog row, no gate; src/world/lavenderstages.js).
+  lavender: () => Promise.all([import('./lavender.js'), import('./lavenderstages.js').then((s) => s.loadLavenderStages())]).then(([w]) => own('lavender', w)),
+  // Greece (?silverleaf=1 only: no catalog row, no gate; src/world/silverleafstages.js).
+  silverleaf: () => Promise.all([import('./silverleaf.js'), import('./silverleafstages.js').then((s) => s.loadSilverleafStages())]).then(([w]) => own('silverleaf', w)),
   // Australia (?wattle=1 only: no catalog row, no gate; src/world/wattlestages.js).
   wattle: () => Promise.all([import('./wattle.js'), import('./wattlestages.js').then((s) => s.loadWattleStages())]).then(([w]) => own('wattle', w)),
+  // Istanbul Cats (?kettlequay=1 only: no catalog row, no gate; src/world/kettlequaystages.js).
+  kettlequay: () => Promise.all([import('./kettlequay.js'), import('./kettlequaystages.js').then((s) => s.loadKettlequayStages())]).then(([w]) => own('kettlequay', w)),
   // Marrakech Souk (?souk=1 only: no catalog row, no gate; src/world/soukstages.js).
   souk: () => Promise.all([import('./souk.js'), import('./soukstages.js').then((s) => s.loadSoukStages())]).then(([w]) => own('souk', w)),
 };
@@ -137,6 +145,7 @@ const entryModules = {
   park: Object.freeze(['src/world/park.js', 'src/people/index.js']),
   seaside: Object.freeze(['src/world/seaside.js', 'src/people/index.js']),
   den: Object.freeze(['src/world/den.js']),
+  floatingmarket: Object.freeze(['src/world/floatingmarket.js']), // stage A; the one stage is in STAGED_AREAS (scripts/buildjson.mjs), loaded with it by the loader above
   garden: Object.freeze(['src/world/garden.js']),
   upstairs: Object.freeze(['src/world/upstairs.js']),
   playroom: Object.freeze(['src/world/playroom.js']),
@@ -178,7 +187,10 @@ const entryModules = {
   polder: Object.freeze(['src/world/polder.js']), // stage A; the one stage is in STAGED_AREAS (scripts/buildjson.mjs), loaded with it by the loader above
   chimneyvale: Object.freeze(['src/world/chimneyvale.js']), // stage A; the one stage is in STAGED_AREAS (scripts/buildjson.mjs), loaded with it by the loader above
   bamboo: Object.freeze(['src/world/bamboo.js']), // stage A; the one stage is in STAGED_AREAS (scripts/buildjson.mjs), loaded with it by the loader above
+  silverleaf: Object.freeze(['src/world/silverleaf.js']), // stage A; the one stage is in STAGED_AREAS (scripts/buildjson.mjs), loaded with it by the loader above
+  lavender: Object.freeze(['src/world/lavender.js']), // stage A; the one stage is in STAGED_AREAS (scripts/buildjson.mjs), loaded with it by the loader above
   wattle: Object.freeze(['src/world/wattle.js']), // stage A; the one stage is in STAGED_AREAS (scripts/buildjson.mjs), loaded with it by the loader above
+  kettlequay: Object.freeze(['src/world/kettlequay.js']), // stage A; the one stage is in STAGED_AREAS (scripts/buildjson.mjs), loaded with it by the loader above
   souk: Object.freeze(['src/world/souk.js']), // stage A; the one stage is in STAGED_AREAS (scripts/buildjson.mjs), loaded with it by the loader above
 };
 if (typeof __PRIVATE_FAMILY__ !== 'undefined' && __PRIVATE_FAMILY__) {
