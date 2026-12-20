@@ -12,6 +12,7 @@ const mesh = (/** @type {THREE.BufferGeometry} */ geo, /** @type {THREE.Material
   into.add(o);
   return o;
 };
+const move = (/** @type {THREE.Object3D} */ o, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z) => { o.position.set(x, y, z); };
 const WOOD = 0x8a5a32, ROPE = 0xd9c08a, TWIG = 0x7a5a36, RED = 0xb8352a, WHITE = 0xf6f3ec, SKY = 0x7fb4d8;
 
 /** The brake rope: a post by the door with a thick rope hanging from a beam and a red knob at its end, about 2.4 m tall. `pull(k)` 0..1 lowers the rope a little and swings it. */
@@ -21,7 +22,7 @@ export function brakeRope() {
   mesh(new THREE.BoxGeometry(0.16, 2.4, 0.16), lit(WOOD), 0, 1.2, 0, g);
   mesh(new THREE.BoxGeometry(0.9, 0.14, 0.14), lit(WOOD), 0.4, 2.35, 0, g);
   const rope = new THREE.Group();
-  rope.position.set(0.75, 2.3, 0);
+  move(rope, 0.75, 2.3, 0);
   mesh(new THREE.CylinderGeometry(0.05, 0.05, 1.5, 6), lit(ROPE), 0, -0.75, 0, rope);
   mesh(new THREE.SphereGeometry(0.14, 8, 6), lit(RED), 0, -1.55, 0, rope);
   g.add(rope);
@@ -34,7 +35,7 @@ export function winchWheel() {
   g.name = 'polder-story:wheel';
   mesh(new THREE.BoxGeometry(0.2, 1.4, 0.2), lit(WOOD), 0, 0.7, 0, g);
   const wheel = new THREE.Group();
-  wheel.position.set(0, 1.4, 0.18);
+  move(wheel, 0, 1.4, 0.18);
   mesh(new THREE.TorusGeometry(0.65, 0.06, 6, 20), lit(WOOD), 0, 0, 0, wheel);
   for (let i = 0; i < 4; i++) { const s = mesh(new THREE.BoxGeometry(1.3, 0.07, 0.07), lit(WOOD), 0, 0, 0, wheel); s.rotation.z = (i * Math.PI) / 4; }
   mesh(new THREE.SphereGeometry(0.12, 8, 6), lit(RED), 0.65, 0, 0.1, wheel);
@@ -48,14 +49,14 @@ export function windvane() {
   g.name = 'polder-story:vane';
   mesh(new THREE.CylinderGeometry(0.07, 0.1, 3.6, 6), lit(WOOD), 0, 1.8, 0, g);
   const arrow = new THREE.Group();
-  arrow.position.set(0, 3.7, 0);
+  move(arrow, 0, 3.7, 0);
   mesh(new THREE.BoxGeometry(0.08, 0.08, 1.4), lit(RED), 0, 0, 0, arrow);
   const head = mesh(new THREE.ConeGeometry(0.16, 0.4, 5), lit(RED), 0, 0, 0.85, arrow);
   head.rotation.x = Math.PI / 2;
   mesh(new THREE.BoxGeometry(0.04, 0.4, 0.4), lit(WHITE), 0, 0, -0.65, arrow);
   g.add(arrow);
   const wheel = new THREE.Group();
-  wheel.position.set(0, 3.0, 0.2);
+  move(wheel, 0, 3.0, 0.2);
   for (let i = 0; i < 4; i++) { const b = mesh(new THREE.BoxGeometry(0.9, 0.34, 0.03), lit(i % 2 ? WHITE : SKY), 0, 0, 0, wheel); b.position.set(Math.cos((i * Math.PI) / 2) * 0.4, Math.sin((i * Math.PI) / 2) * 0.4, 0); b.rotation.z = (i * Math.PI) / 2 + Math.PI / 2; }
   g.add(wheel);
   g.scale.setScalar(1.5); // (a child must see it from the mill door)
