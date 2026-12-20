@@ -73,6 +73,8 @@ const loaders = {
   moon: () => import('./moon.js').then((w) => own('moon', w)),
   // The Reef (a catalog row, behind the gates switch, and the Seaside's rock cleft since its milestone R6; ?reef=1 stays a developer shortcut).
   reef: () => Promise.all([import('./reef.js'), import('./reefstages.js').then((s) => s.loadReefStages())]).then(([w]) => own('reef', w)),
+  // Rock Canyon (?canyon=1 only: no catalog row, no gate; src/world/canyonstages.js).
+  canyon: () => Promise.all([import('./canyon.js'), import('./canyonstages.js').then((s) => s.loadCanyonStages())]).then(([w]) => own('canyon', w)),
   // Castle Hill (?castlehill=1 only: no catalog row, no gate; src/world/castlehillstages.js).
   castlehill: () => Promise.all([import('./castlehill.js'), import('./castlehillstages.js').then((s) => s.loadCastlehillStages())]).then(([w]) => own('castlehill', w)),
   // Clockbend (?clockbend=1 only: no catalog row, no gate; src/world/clockbendstages.js).
@@ -153,6 +155,7 @@ const entryModules = {
   moon: Object.freeze(['src/world/moon.js']), // stage A, the only one the loader waits for; the three later stages and the late arrivals' code are MOON_STAGE_ENTRY_MODULES (scripts/buildjson.mjs), fetched in the background after it
   reef: Object.freeze(['src/world/reef.js']), // stage A; the three stages are REEF_STAGE_ENTRY_MODULES (scripts/buildjson.mjs), loaded with it by the loader above
   treehouse: Object.freeze(['src/world/treehouse.js']), // stage A; the two stages are TREEHOUSE_STAGE_ENTRY_MODULES (scripts/buildjson.mjs), loaded with it by the loader above
+  canyon: Object.freeze(['src/world/canyon.js']), // stage A; the one stage is in STAGED_AREAS (scripts/buildjson.mjs), loaded with it by the loader above
   castlehill: Object.freeze(['src/world/castlehill.js']), // stage A; the one stage is in STAGED_AREAS (scripts/buildjson.mjs), loaded with it by the loader above
   clockbend: Object.freeze(['src/world/clockbend.js']), // stage A; the one stage is in STAGED_AREAS (scripts/buildjson.mjs), loaded with it by the loader above
   crystal: Object.freeze(['src/world/crystal.js']), // stage A; the two stages are CRYSTAL_STAGE_ENTRY_MODULES (scripts/buildjson.mjs), loaded with it by the loader above
