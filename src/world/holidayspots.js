@@ -444,6 +444,7 @@ export const TREE_LIGHTS_NONE = Object.freeze({
   terraces: 'stone terraces (a dev-switch world, ?terraces=1): it has no trees yet, only ichu tufts and a thatched store; the string of lights is across the arrival lane',
   polder: 'a flat spring polder (a dev-switch world, ?polder=1): its poplars are 12 m rows and its pollard willows crown at 4 m, above a walking child\'s eye, and the rest is fields and water; the lifting bridge\'s beam is strung instead (WINTER_STRINGS)',
   wattle: 'a red-earth bush place (a dev-switch world, ?wattle=1): its blue gums crown at 8 m and over and its ghost gums at 3 m, above a walking child\'s eye, and the rest is open plain; the homestead veranda is strung instead (WINTER_STRINGS)',
+  souk: 'a covered market lane and a tiled courtyard (a dev-switch world, ?souk=1): its four orange trees in pots are too few and too low for a string of bulbs, and the lane is roofed with slats (the one string by the gate, WINTER_STRINGS, is all it has)',
   treehouse: 'the one big old tree crowns at 15 m and over (the canopy overhead) and the forest rim stands outside the walk: no crown at a walking child\'s eye (its rails and bridges are lit instead: LINE_LIGHTS)',
 });
 
