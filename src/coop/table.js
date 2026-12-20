@@ -25,9 +25,10 @@
   bonebrook: false, // a dev-switch world (?bonebrook=1, src/devworlds.js): a solo place
   dunes: false, // a dev-switch world (?dunes=1, src/devworlds.js): a solo place
   granite: false, // a dev-switch world (?granite=1, src/devworlds.js): a solo place
-  greatwall: false, // a dev-switch world (?greatwall=1, src/devworlds.js): a solo place
+  greatwall: false, // on for everyone since 2026-12-19 (src/greatwallflag.js; ?greatwall=0 turns it off): a solo place
   terraces: false, // a dev-switch world (?terraces=1, src/devworlds.js): a solo place
   sunreed: false, // a dev-switch world (?sunreed=1, src/devworlds.js): a solo place
+  polder: false, // a dev-switch world (?polder=1, src/devworlds.js): a solo place
 };
 
 export const coopReady = (/** @type {string} */ areaId) => COOP_READY[areaId] === true;

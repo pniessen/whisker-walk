@@ -70,6 +70,10 @@ const KNOWN_GAPS = {
     catalog: DEVSWITCH('sunreed'), region: DEVSWITCH('sunreed'), map: DEVSWITCH('sunreed'), layout: DEVSWITCH('sunreed'), land: DEVSWITCH('sunreed'), icon: DEVSWITCH('sunreed'),
     jobplaces: DEVSWITCH('sunreed'), jobloader: DEVSWITCH('sunreed'), picture: DEVSWITCH('sunreed'), thumb: DEVSWITCH('sunreed'),
   },
+  polder: { // (scripts/newworld.mjs writes this entry)
+    catalog: DEVSWITCH('polder'), region: DEVSWITCH('polder'), map: DEVSWITCH('polder'), layout: DEVSWITCH('polder'), land: DEVSWITCH('polder'), icon: DEVSWITCH('polder'),
+    jobplaces: DEVSWITCH('polder'), jobloader: DEVSWITCH('polder'), picture: DEVSWITCH('polder'), thumb: DEVSWITCH('polder'),
+  },
   dunes: { // (scripts/newworld.mjs writes this entry)
     catalog: MAPSTEP('dunes'), region: MAPSTEP('dunes'), map: MAPSTEP('dunes'), layout: MAPSTEP('dunes'), land: MAPSTEP('dunes'), icon: MAPSTEP('dunes'),
     jobplaces: DEVSWITCH('dunes'), jobloader: DEVSWITCH('dunes'),

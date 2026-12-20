@@ -224,6 +224,13 @@
       "casters": 15,
       "triangles": 32600,
       "note": "Harvest Hollow (2026-12-18). Measured 24 / 13 / 29,095 built (the ground, paths, ring of trees, orchard, patch, scarecrow, burrow, leaf piles and litter in merged buckets), +12%. Slice 2 (life, 2026-12-18) adds nothing to the built count: its leaves, Burdock, her bubble and the squirrel are the walk's life (about 9 more draws and 2,200 triangles in a picture, not in this count)."
+    },
+    {
+      "name": "polder",
+      "meshes": 7,
+      "casters": 4,
+      "triangles": 40500,
+      "note": "Tulip Polder slice 1 (2026-12-19, the layout behind ?polder=1): measured 6 meshes (the lawn, the horizon band, the canal and river water, and two merged stage buckets: what casts and the flat painted detail), 3 casters (as test/budget.test.js counts them) and 36,064 triangles built (the dyke and ramps, 160 tulip rows as ridges on leaf strips, sixteen ditch rings painted flat, the mill with static sails, the barn and its racks, bridges, barge, 42 poplars, 12 willows, fences and paths), +12%: 7 / 4 / 40,500. The design est. was 15 meshes, 6 casters and about 37,000 triangles for the built place (section 7.2); the life (lambs, storks, ducks, Wiek) is slice 2 and not in this count."
     }
   ]
 }
