@@ -38,6 +38,8 @@ const own = (id, world) => walkExtras().then((walk) => ({ id, world, life: { wal
 
 const loaders = {
   neighborhood: () => withPeople('neighborhood', import('./neighborhood.js')),
+  // Night Market (?nightmarket=1 only: no catalog row, no gate; src/world/nightmarketstages.js).
+  nightmarket: () => Promise.all([import('./nightmarket.js'), import('./nightmarketstages.js').then((s) => s.loadNightmarketStages())]).then(([w]) => own('nightmarket', w)),
   park: () => withPeople('park', import('./park.js')),
   seaside: () => withPeople('seaside', import('./seaside.js')),
   den: () => import('./den.js').then((w) => own('den', w)),
@@ -154,6 +156,7 @@ export const AREA_LOADERS = Object.freeze(loaders);
 
 const entryModules = {
   neighborhood: Object.freeze(['src/world/neighborhood.js', 'src/people/index.js']),
+  nightmarket: Object.freeze(['src/world/nightmarket.js']), // stage A; the one stage is in STAGED_AREAS (scripts/buildjson.mjs), loaded with it by the loader above
   park: Object.freeze(['src/world/park.js', 'src/people/index.js']),
   seaside: Object.freeze(['src/world/seaside.js', 'src/people/index.js']),
   den: Object.freeze(['src/world/den.js']),

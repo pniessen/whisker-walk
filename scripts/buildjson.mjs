@@ -217,6 +217,9 @@ export const STAGED_AREAS = Object.freeze([
     ['terracesb', 'b', ['src/world/terracesstageb.js']], // the drawn pieces: out of the landing
     ['terracesl', 'life', ['src/world/terracesstagelife.js']], // the life (slice 2): the llama family, the vizcacha, the condors, the sun-stone's shadow
   ] },
+  { id: 'nightmarket', label: 'nightmarket stages', stageCeiling: 65, totalCeiling: 150, stages: [
+    ['nightmarketb', 'b', ['src/world/nightmarketstageb.js']], // the drawn pieces: out of the landing
+  ] },
   { id: 'fjord', label: 'fjord stages  ', stageCeiling: 65, totalCeiling: 150, stages: [
     ['fjordb', 'b', ['src/world/fjordstageb.js']], // the drawn pieces: out of the landing
   ] },

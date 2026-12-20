@@ -72,6 +72,8 @@
 
     {"budget":"area","flag":null,"gate":null,"id":"neighborhood","jobs":"src/jobs/places/neighborhood.js","map":{"node":"town","table":"TERRITORIES"},"modules":["src/world/neighborhood.js","src/people/index.js"],"nameKey":"PLACE_WORDS.town","region":"urban","storyPlace":true,"storyRecord":"neighborhood","walksKey":"neighborhood"},
 
+    {"budget":"staged","flag":null,"gate":null,"id":"nightmarket","jobs":null,"map":null,"modules":["src/world/nightmarket.js"],"nameKey":null,"region":null,"storyPlace":false,"storyRecord":null,"walksKey":"nightmarket"},
+
     {"budget":"area","flag":null,"gate":null,"id":"park","jobs":"src/jobs/places/park.js","map":{"node":"park","table":"STREET_PLACES"},"modules":["src/world/park.js","src/people/index.js"],"nameKey":"CATALOG.areas.park.name","region":"urban","storyPlace":true,"storyRecord":"park","walksKey":"park"},
 
     {"budget":"area","flag":null,"gate":null,"id":"pines","jobs":"src/jobs/places/pines.js","map":{"node":"pines","table":"TERRITORIES"},"modules":["src/world/pines.js","src/world/birthdaygathering.js"],"nameKey":"CATALOG.areas.pines.name","region":"wild","storyPlace":true,"storyRecord":"longdry","walksKey":"pines"},

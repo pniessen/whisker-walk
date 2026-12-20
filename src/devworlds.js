@@ -19,6 +19,7 @@ const SWITCHES = {
   terraces: (/** @type {URLSearchParams} */ q) => q.get('terraces') === '1',
   windisle: (/** @type {URLSearchParams} */ q) => q.get('windisle') === '1',
   sunreed: (/** @type {URLSearchParams} */ q) => q.get('sunreed') === '1',
+  nightmarket: (/** @type {URLSearchParams} */ q) => q.get('nightmarket') === '1',
   alpine: (/** @type {URLSearchParams} */ q) => q.get('alpine') === '1',
   fjord: (/** @type {URLSearchParams} */ q) => q.get('fjord') === '1',
   polder: (/** @type {URLSearchParams} */ q) => q.get('polder') === '1',
