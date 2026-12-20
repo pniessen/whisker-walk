@@ -10,12 +10,12 @@ Status: on | off | flag (off by default, behind a switch; ios/android have no ad
 
 | Edition | missing | flag-only | differs |
 |---|---|---|---|
-| web | 0 | 50 | 0 |
-| ios | 0 | 46 | 0 |
-| android | 0 | 46 | 0 |
-| board | 0 | 46 | 0 |
-| family | 0 | 50 | 0 |
-| swift | 83 | 0 | 4 |
+| web | 0 | 55 | 0 |
+| ios | 0 | 51 | 0 |
+| android | 0 | 51 | 0 |
+| board | 0 | 51 | 0 |
+| family | 0 | 55 | 0 |
+| swift | 88 | 0 | 4 |
 
 ## All entries
 
@@ -92,6 +92,7 @@ Status: on | off | flag (off by default, behind a switch; ios/android have no ad
 | world-aurora | ?aurora (off; ?aurora=1 starts a solo walk there (a dev switch, not in the menu)) | flag | flag | flag | flag | flag | missing |
 | world-venice | ?venice (on for everyone (on the map); ?venice=0 turns it off; ?venice=1 still starts a solo walk there) | on | on | on | on | on | missing |
 | world-bonebrook | ?bonebrook (off; ?bonebrook=1 starts a solo walk there (a dev switch, not in the menu)) | flag | flag | flag | flag | flag | missing |
+| world-canallock | ?canallock (off; ?canallock=1 starts a solo walk there (a dev switch, not in the menu)) | flag | flag | flag | flag | flag | missing |
 | world-canyon | ?canyon (off; ?canyon=1 starts a solo walk there (a dev switch, not in the menu)) | flag | flag | flag | flag | flag | missing |
 | world-castlehill | ?castlehill (off; ?castlehill=1 starts a solo walk there (a dev switch, not in the menu)) | flag | flag | flag | flag | flag | missing |
 | world-clockbend | ?clockbend (off; ?clockbend=1 starts a solo walk there (a dev switch, not in the menu)) | flag | flag | flag | flag | flag | missing |
@@ -100,8 +101,12 @@ Status: on | off | flag (off by default, behind a switch; ios/android have no ad
 | world-granite | ?granite (on for everyone; ?granite=0 turns it off; ?granite=1 still starts a solo walk there) | on | on | on | on | on | missing |
 | world-greatwall | ?greatwall (on for everyone (on the map); ?greatwall=0 turns it off; ?greatwall=1 still starts a solo walk there) | on | on | on | on | on | missing |
 | world-terraces | ?terraces (on for everyone (on the map); ?terraces=0 turns it off) | on | on | on | on | on | missing |
+| world-sunreed | ?sunreed (off; ?sunreed=1 starts a solo walk there (a dev switch, not in the menu)) | flag | flag | flag | flag | flag | missing |
 | world-alpine | ?alpine (off; ?alpine=1 starts a solo walk there (a dev switch, not in the menu)) | flag | flag | flag | flag | flag | missing |
+| world-fjord | ?fjord (off; ?fjord=1 starts a solo walk there (a dev switch, not in the menu)) | flag | flag | flag | flag | flag | missing |
 | world-polder | ?polder (off; ?polder=1 starts a solo walk there (a dev switch, not in the menu)) | flag | flag | flag | flag | flag | missing |
+| world-cenote | ?cenote (off; ?cenote=1 starts a solo walk there (a dev switch, not in the menu)) | flag | flag | flag | flag | flag | missing |
+| world-kettle | ?kettle (off; ?kettle=1 starts a solo walk there (a dev switch, not in the menu)) | flag | flag | flag | flag | flag | missing |
 | world-bamboo | ?bamboo (off; ?bamboo=1 starts a solo walk there (a dev switch, not in the menu)) | flag | flag | flag | flag | flag | missing |
 | world-silverleaf | ?silverleaf (off; ?silverleaf=1 starts a solo walk there (a dev switch, not in the menu)) | flag | flag | flag | flag | flag | missing |
 | world-lavender | ?lavender (off; ?lavender=1 starts a solo walk there (a dev switch, not in the menu)) | flag | flag | flag | flag | flag | missing |
