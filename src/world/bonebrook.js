@@ -2,7 +2,7 @@
 // BONEBROOK VALLEY (slice 1: the place). A warm valley of pale stone, 68 x 64 m: she comes in by the lakeside trail from the south, steps over a shallow brook and finds the
 // crossroads: the tall dig cliff with great bones in it to the north-west, the dig tent and the museum frame to the east, the walk-through ribs on the way to the pass and a nest to
 // the west. The landing (this file) holds the sky, the ground, the paths, the brook and the cliffs; the bones, the tent, the ribs, the nest and the ferns are the lazy stage
-// (bonebrookstageb.js). Behind ?bonebrook=1 only: no catalog row, no map place, no gate, no walk count, no save key. Draws no random number and reads no clock; builds in
+// (bonebrookstageb.js). On for everyone (?bonebrook=0 turns it off): no gate, no walk count, no save key. Draws no random number and reads no clock; builds in
 // withLocalUuids. The plan's numbers are bonebrookplan.js. Slice 2 adds the life (the herd and Digby: stage b, bonebrookherd.js and bonebrooklife.js); the story and the jobs are later slices.
 // =============================================================================
 
