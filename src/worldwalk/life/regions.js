@@ -24,6 +24,7 @@ export const REGIONS = Object.freeze({
     'skyreach',
     'alpine',
     'aurora',
+    'fjord',
   ],
   east: [
     'greenhouse',

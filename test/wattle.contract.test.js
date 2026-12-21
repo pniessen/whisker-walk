@@ -60,7 +60,7 @@ describe('Wattle Creek: the plan', () => {
 });
 
 describe('Wattle Creek: the layout (slice 1)', () => {
-  it('is a dev-switch place (?wattle=1 only) with no life, no story, no jobs, no catalogue row and no save key of its own', () => {
+  it('is a dev-switch place (?wattle=1 only) with no story, no jobs, no catalogue row and no save key of its own', () => {
     expect(DEV_WORLD_IDS).toContain('wattle');
     expect(area.colliders).toEqual(P.wattleColliders());
     expect(area.pois).toEqual(P.AUSTRALIA_POIS);
@@ -69,7 +69,7 @@ describe('Wattle Creek: the layout (slice 1)', () => {
     expect(area.perches).toEqual([]);
     expect(area.collectibles).toEqual([]);
     expect(area.critterSpawns).toEqual([]);
-    expect(area.life).toBeUndefined(); // nothing alive: no mob, koalas, kookaburra or cows (slice 2)
+    expect(typeof area.life).toBe('function'); // the ambient animals are slice 2 (the describe below); the story and the jobs are later
   });
   it('keeps the ground flat (no ground record, so there is no step or drop anywhere), the rolled swell being paint only', () => {
     expect(area.ground).toBeUndefined();
@@ -117,5 +117,88 @@ describe('Wattle Creek: the layout (slice 1)', () => {
   });
   it('reads no clock and draws no random number', () => {
     for (const f of ['wattle.js', 'wattleplan.js', 'wattleland.js', 'wattleparts.js', 'wattlestageb.js']) expect(readSource(`src/world/${f}`)).not.toMatch(/Math\.random\(|Date\.now\(|performance\.now\(/);
+  });
+});
+
+describe('Wattle Creek: the life (slice 2)', () => {
+  const names = (/** @type {any} */ life) => life.group.children.length;
+  const at = (/** @type {number} */ x, /** @type {number} */ z) => ({ x, z });
+  it('makes the cast the plan counts: Dusty, six roos, four koalas, one kookaburra, two cows', async () => {
+    const L = await import('../src/world/australialifeplan.js');
+    const life = build(new THREE.Scene()).life({});
+    expect(names(life)).toBe(1 + L.LIFE_COUNTS.roos + L.LIFE_COUNTS.koalas + L.LIFE_COUNTS.kookaburras + L.LIFE_COUNTS.cows);
+    life.dispose();
+  });
+  it('keeps every animal on free ground, off the colliders and the water, at every moment of the routes (the walkers; the koalas are in the trees)', async () => {
+    const Q = await import('../src/world/wattlelifepose.js');
+    const pose = { x: 0, z: 0, yaw: 0, go: false };
+    const bad = [];
+    for (let T = 0; T < 600; T += 0.5) {
+      Q.routePose(Q.DUSTY_STOPS, Q.SPEED.dusty, false, T, 0, pose);
+      if (!standable(pose.x, pose.z) || P.inWater(pose.x, pose.z)) bad.push(['dusty', T, pose.x, pose.z]);
+      for (let i = 0; i < Q.MOB.length; i++) { Q.rooPose(i, T, pose); if (!standable(pose.x, pose.z) || P.inWater(pose.x, pose.z)) bad.push(['roo', i, T, pose.x, pose.z]); }
+    }
+    expect(bad.slice(0, 5)).toEqual([]);
+    const L = await import('../src/world/australialifeplan.js');
+    for (const s of [...L.COWS, ...L.KOOKABURRA, ...L.SOUND_SPOTS, L.LOG_SIT]) expect(inside(s.x, s.z), `${s.x}, ${s.z}`).toBe(true);
+    for (const s of L.COWS) expect(standable(s.x, s.z), `cow ${s.x}, ${s.z}`).toBe(true);
+    for (let i = 0; i < 4; i++) { const k = Q.koalaFork(i); expect(k.y).toBeGreaterThanOrEqual(1.8); expect(k.y).toBeLessThanOrEqual(2.4); expect(inside(k.x, k.z)).toBe(true); }
+  });
+  it('moves the mob along its seeded route as a pure function of one clock, and holds everything still under reduced motion', () => {
+    const run = (/** @type {boolean} */ reducedMotion) => {
+      const life = build(new THREE.Scene()).life({ reducedMotion });
+      const first = JSON.stringify(life.state().mob);
+      for (let i = 0; i < 300; i++) life.update(0.1, i * 0.1, at(-30, 4));
+      const out = { first, last: JSON.stringify(life.state().mob) };
+      life.dispose();
+      return out;
+    };
+    const a = run(false), b = run(false), still = run(true);
+    expect(a.last).not.toBe(a.first);
+    expect(a.last).toBe(b.last); // seeded: the same every time
+    expect(still.last).toBe(still.first);
+  });
+  it('lets the animals look at the cat when she is near and never run from her: they keep their own routes', () => {
+    const life = build(new THREE.Scene()).life({});
+    life.update(0.1, 0, at(40, 0));
+    const far = life.state().noticed.dusty;
+    const d = life.state().dusty;
+    life.update(0.1, 0.1, at(d.x + 2, d.z));
+    expect(far).toBe(0);
+    expect(life.state().noticed.dusty).toBeGreaterThan(0.9);
+    expect(Math.hypot(life.state().dusty.x - d.x, life.state().dusty.z - d.z)).toBeLessThan(0.5); // she did not flee
+    life.dispose();
+  });
+  it('rings only the sounds the game already has (trill, creak), softly, and only when the cat is near a spot', async () => {
+    const Q = await import('../src/world/wattlelifepose.js');
+    const L = await import('../src/world/australialifeplan.js');
+    const real = (await import('../src/audiosounds.js'));
+    expect(real).toBeTruthy();
+    for (const pick of Q.SOUND_OF) if (pick) { expect(['trill', 'creak']).toContain(pick[0]); expect(pick[1]).toBeLessThanOrEqual(0.5); }
+    const played = /** @type {string[]} */ ([]);
+    const audio = { trill: () => played.push('trill'), creak: () => played.push('creak') };
+    const life = build(new THREE.Scene()).life({ audio });
+    for (let i = 0; i < 400; i++) life.update(0.1, i * 0.1, at(-40, 30)); // far from every ringing spot
+    expect(played).toEqual([]);
+    const s = L.SOUND_SPOTS[2];
+    for (let i = 0; i < 400; i++) life.update(0.1, i * 0.1, at(s.x, s.z));
+    expect(played).toContain('creak');
+    life.dispose();
+  });
+  it('disposes cleanly, twice, and draws a handful of meshes', () => {
+    const s = new THREE.Scene(), life = build(s).life({});
+    let meshes = 0;
+    life.group.traverse((/** @type {any} */ o) => { if (o.isMesh) meshes++; });
+    expect(meshes).toBeLessThan(260);
+    expect(() => { life.dispose(); life.dispose(); life.update(0.016, 0, undefined); }).not.toThrow();
+    expect(s.getObjectByName('wattle:life')).toBeUndefined();
+  });
+  it('has no people, no brand, no frightening animal and no new words: the life files name only English animals and read no clock or random number', () => {
+    for (const f of ['wattlelife.js', 'wattlelifepose.js']) {
+      const src = readSource(`src/world/${f}`);
+      expect(src, f).not.toMatch(/Math\.random\(|Date\.now\(|performance\.now\(/);
+      expect(src.replace(/\/\/.*$/gm, ''), f).not.toMatch(/\b(snake|spider|crocodile|dingo|emu|fire|smoke|boomerang|didgeridoo|flee|chase|ride|saddle)\b/i);
+    }
+    expect(readSource('src/world/wattlelifepose.js')).not.toMatch(/from 'three'/);
   });
 });
