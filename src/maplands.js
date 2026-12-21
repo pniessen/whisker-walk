@@ -11,6 +11,7 @@ import { sunreedOn } from './sunreedflag.js';
 import { cenoteOn } from './cenoteflag.js';
 import { windisleOn } from './windisleflag.js';
 import { lavenderOn } from './lavenderflag.js';
+import { hillpathOn } from './hillpathflag.js';
 
 export const MAPLANDS = Object.freeze({
   homeLand: Object.freeze({
@@ -26,11 +27,11 @@ export const MAPLANDS = Object.freeze({
       [-70, 320], // Hollow slot
       [-400, 430], // Bonebrook slot
       [-100, 650], // Lake and Fen slot
-      [-640, 250], // Hill Path slot
+      [-640, 250], // Hill Path slot (taken by The Long Hill's map step, ?hillpath=1)
       [-280, 500], // Lavender Valley slot (was spare 1: hill terraces and a stone farm, the Wilds' south-west; checked origin/main and open map-step PRs #2018 #2025 #2026 #2035, none claims it)
       [-580, 150], // spare 2
     ],
-    ids: lavenderOn() ? ['lavender'] : [], // Lavender Valley takes the first spare slot (its map step, ?lavender=1)
+    ids: [...(hillpathOn() ? ['hillpath'] : []), ...(lavenderOn() ? ['lavender'] : [])], // The Long Hill takes its own reserved slot (Hill Path, its map step, ?hillpath=1), Lavender Valley the first spare (its map step, ?lavender=1)
   }),
   coldNorth: Object.freeze({
     name: 'The Cold North',

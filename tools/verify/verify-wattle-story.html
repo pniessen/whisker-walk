@@ -1,0 +1,136 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Wattle Creek slice 3: the story (The Creek Runs), from the cat's eye</title>
+<style>html,body{margin:0;overflow:hidden;background:#000}</style>
+<!-- Wattle Creek slice 3 (the story). The built place with its life (Dusty and the mob) and the layout page's clear-day light, and the REAL story started through src/placestory/hook.js and the story host, a scripted cat playing it:
+     Dusty and her ear picture, the mob walking up the creek, the rock pool and the thread running down the dry creek, the billabong filling and the mob drinking.
+     Driven by tools/verify/wattle-story-shot.mjs: window.__shot(name) plays the script forward to the named moment (names in order), window.__stats(). Not the whole walk: no post effects, HUD or sound. -->
+<script type="module">
+  import * as THREE from 'three';
+  import { setUpRenderer } from '/src/boot/rendersetup.js';
+  import { createSun, createFill } from '/src/render/rig.js';
+  import { buildCat } from '/src/cat/model.js';
+  import { loadWattleStages } from '/src/world/wattlestages.js';
+  import { build } from '/src/world/wattle.js';
+  import { startPlaceStory, loadPlaceStory } from '/src/placestory/hook.js';
+  import * as SR from '/src/placestory/wattle/beats.js';
+
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  document.body.append(renderer.domElement);
+  const env = setUpRenderer(renderer, true);
+  renderer.setPixelRatio(1);
+  await loadWattleStages();
+  const scene = new THREE.Scene();
+  const area = build(scene);
+  scene.environment = env;
+  scene.environmentIntensity = 0.5;
+  const sun = createSun();
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  Object.assign(sun.shadow.camera, { left: -45, right: 45, top: 45, bottom: -45, near: 1, far: 200 });
+  const fill = createFill(area.groundBounce);
+  scene.add(sun, fill);
+  const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.1, 300);
+  const cat = buildCat('tabby');
+  scene.add(cat);
+  const life = area.life({ scene, reducedMotion: false, audio: null });
+
+  const state = { placeStories: {}, walks: { wattle: 0 } };
+  const walk = {
+    scene, areaData: area, ground: { y: () => 0 }, reducedMotion: false, seed: 11, camera,
+    progression: { state, savePlaceStory: () => false },
+    hud: { toast() {}, setToastHold() {} }, log: { awardOnce: () => 0 }, audio: {},
+  };
+  const session = { cat, carry: { mouth: { held: null }, items: { list: [], addHidden() {}, placeAt() {}, showAt() {}, hold() {}, take() {} } }, story: null, fx: { burst() {} }, pounceTime: 0, areaLife: life };
+  await loadPlaceStory('wattle', false);
+  startPlaceStory(session, { sessionStore: { isCurrent: () => true }, areaId: 'wattle', note: (where, err) => console.error(where, err), walk });
+  const story = session.story;
+  if (!story) throw new Error('no story for wattle');
+  const { running } = await import('/src/placestory/wattle/index.js');
+
+  let clock = 0, heading = 0, fixed = null;
+  const place = () => {
+    const c = cat.position;
+    if (fixed) { camera.position.set(fixed.at[0], fixed.at[1], fixed.at[2]); camera.lookAt(fixed.look[0], fixed.look[1], fixed.look[2]); return; }
+    const sx = Math.sin(heading), cz = Math.cos(heading);
+    camera.position.set(c.x - sx * 4.6 + cz * 1.2, c.y + 2.3, c.z - cz * 4.6 - sx * 1.2);
+    camera.lookAt(c.x + sx * 3, c.y + 0.8, c.z + cz * 3);
+  };
+  const frame = (dt) => { story.update(dt, (clock += dt), cat.position); life.update(dt, clock, cat.position); };
+  const wait = (secs, until = () => false) => { for (let i = 0; i < secs * 30 && !until(); i++) frame(1 / 30); };
+  const toward = (p) => { heading = Math.atan2(p.x - cat.position.x, p.z - cat.position.z); cat.rotation.y = heading + Math.PI; };
+  const put = (p) => { cat.position.set(p.x, 0, p.z); };
+  const press = () => { story.offer({ cat: { position: cat.position }, prompt: null }, () => {}); story.interact(); };
+  const catAt = (p, face, secs = 0.6) => { put(p); toward(face); wait(secs); };
+  // a cat walking to a place, stepping 0.4 m a frame-pair so the story and the life see her go
+  const walkTo = (p, secs = 0) => { const a = { x: cat.position.x, z: cat.position.z }, n = Math.max(1, Math.ceil(Math.hypot(p.x - a.x, p.z - a.z) / 0.1)); toward(p); for (let i = 1; i <= n; i++) { put({ x: a.x + (p.x - a.x) * i / n, z: a.z + (p.z - a.z) * i / n }); wait(0.0334); } wait(secs); };
+  const cam = (at, lk, widen = true) => { const f = widen && innerWidth < 600 ? 1.5 : 1; fixed = { at: [lk[0] + (at[0] - lk[0]) * f, at[1] + (f - 1) * 1.2, lk[2] + (at[2] - lk[2]) * f], look: lk }; place(); };
+  const D = () => running.now.dusty;
+  const SHOTS = {
+    'arrival': () => { // Dusty on the creek bank, the ear picture over her head, a kookaburra laughing somewhere near
+      fixed = null;
+      catAt({ x: D().x - 3.4, z: D().z - 1.6 }, D(), 0.5);
+      cam([D().x - 6.2, 2.3, D().z - 3.2], [D().x + 0.5, 1.0, D().z]);
+    },
+    'hello': () => { // she listens with Dusty: her ears go up and she sets off
+      fixed = null;
+      catAt({ x: D().x - 1.2, z: D().z - 1.4 }, D(), 0.3);
+      press(); wait(2.2);
+      cam([D().x - 4.5, 2.8, D().z + 6.5], [D().x, 1.0, D().z - 1.0]);
+    },
+    'the-mob-follows': () => { // the mob is hurrying up to join Dusty on the creek bed
+      fixed = null;
+      for (const p of SR.DUSTY_ROUTE.slice(1, 3)) walkTo({ x: D().x, z: D().z }, 0);
+      wait(4);
+      cam([-33.5, 4.6, 12], [-30.5, 0.9, -1]);
+    },
+    'at-the-rock': () => { // Dusty at the foot of Leaning Rock, the ear over the pool
+      fixed = null;
+      for (let i = 0; i < 80 && running.now.beat === 2; i++) walkTo({ x: D().x - 1.4, z: D().z + 1.4 }, 0.05);
+      wait(1);
+      cam([-33, 4.2, -2.5], [-26.5, 1.4, -14.5]);
+    },
+    'pool-fills': () => { // she listens at the pool: it fills and the silver thread slips out
+      fixed = null;
+      walkTo({ x: SR.POOL_AT.x, z: SR.POOL_AT.z + 3 }, 0.3);
+      press(); wait(3.5);
+      cam([-20, 3.2, -7], [-25, 0.4, -14.5]);
+    },
+    'the-thread-runs': () => { // the thread, three metres ahead of her, running down the dry creek
+      fixed = null;
+      for (const s of [4, 8, 12, 16, 20]) { const a = SR.along(SR.THREAD_ROUTE, s); walkTo(a, 0.2); }
+      wait(1.5);
+      const a = SR.along(SR.THREAD_ROUTE, 22);
+      cam([a.x - 7, 3.2, a.z - 2], [a.x + 2, 0.3, a.z + 4]);
+    },
+    'the-thread-from-above': () => { // the whole creek: the silver line from the rock to the billabong
+      for (const s of [24, 28, 32, 36, 40]) { const a = SR.along(SR.THREAD_ROUTE, s); walkTo(a, 0.1); }
+      fixed = null;
+      wait(1);
+      cam([-6, 30, 26], [-20, 0, 6], false);
+    },
+    'billabong-fills': () => { // the thread reaches the billabong, and it fills
+      fixed = null;
+      wait(4);
+      cam([-8, 3.6, 18], [-20, 0.3, 25], true);
+    },
+    'the-drink': () => { // the mob steps in and drinks; she wades in beside Dusty
+      fixed = null;
+      wait(8);
+      walkTo({ x: D().x + 1.4, z: D().z - 1.6 }, 0.4);
+      press(); wait(2.5);
+      cam([D().x + 5.5, 2.6, D().z - 5.2], [D().x - 3.5, 0.9, D().z + 2.5]);
+    },
+  };
+  window.__spots = Object.keys(SHOTS);
+  window.__shot = (name) => {
+    camera.aspect = innerWidth / innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(innerWidth, innerHeight);
+    SHOTS[name]();
+    renderer.render(scene, camera);
+    return name;
+  };
+  window.__stats = () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, beat: running.now.beat, front: running.now.front, state: running.now.state });
+  window.__ready = true;
+</script>

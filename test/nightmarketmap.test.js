@@ -33,7 +33,7 @@ afterEach(() => { vi.unstubAllGlobals(); });
 
 describe('Night Market on the maps: ?nightmarket=0 (switched off, nothing changes)', () => {
   it('is in no table, road, sign, region, icon, land or map model', async () => {
-    for (const search of ['?nightmarket=0']) {
+    for (const search of ['?nightmarket=0&windisle=0']) {
       const { gw, wm, CATALOG, regions, icons, model, lands } = await load(search);
       expect(gw.GATEWAY_ENDS.nightmarket).toBeUndefined();
       expect((gw.GATEWAY_ENDS.lakefen ?? []).map((e) => e.id)).not.toContain('lakefen-nightmarket');
@@ -51,7 +51,7 @@ describe('Night Market on the maps: ?nightmarket=0 (switched off, nothing change
   });
 
   it('the land is the grid and the pan outline it was (no island, no spur)', async () => {
-    await load('?aurora=0&nightmarket=0');
+    await load('?aurora=0&nightmarket=0&cenote=0&fjord=0&windisle=0&sunreed=0');
     const t = await import('../src/worldwalk/terrain.js');
     expect(t.PAN_LAND).toBe(t.COAST);
     expect(t.groundH(200, 40)).toBeLessThan(0);
@@ -60,7 +60,7 @@ describe('Night Market on the maps: ?nightmarket=0 (switched off, nothing change
 
 describe('Night Market on the maps: ?nightmarket=1', () => {
   it('takes the first East Sea slot, clear of every place, with a land colour, an icon, a region and a road from Lake and Fen; open after two Lake and Fen walks', async () => {
-    const { wm, CATALOG, regions, icons, lands } = await load('?nightmarket=1');
+    const { wm, CATALOG, regions, icons, lands } = await load('?nightmarket=1&windisle=0');
     const [x, y] = wm.LAYOUT.nightmarket;
     expect([x, y]).toEqual(lands.MAPLANDS.eastSea.slots[0]);
     expect(lands.MAPLANDS.eastSea.ids).toEqual(['nightmarket']);
@@ -85,7 +85,7 @@ describe('Night Market on the maps: ?nightmarket=1', () => {
   });
 
   it('Lake and Fen has a named signpost to it beside the Farm\'s, the market a way back, both live, each on open ground inside its bounds', async () => {
-    const { gw, CATALOG } = await load('?nightmarket=1');
+    const { gw, CATALOG } = await load('?nightmarket=1&windisle=0');
     expect(gw.liveEndsFor('lakefen', CATALOG).map((e) => e.id).sort()).toEqual(['lakefen-farm', 'lakefen-nightmarket']);
     expect(gw.liveEndsFor('lakefen', CATALOG).find((e) => e.id === 'lakefen-nightmarket')).toMatchObject({ to: 'nightmarket', look: 'signpost', sign: true, x: 33, z: -4, faces: 'east' });
     expect(gw.liveEndsFor('nightmarket', CATALOG)).toMatchObject([{ id: 'nightmarket-lakefen', to: 'lakefen', look: 'signpost', x: 8, z: 29, faces: 'south' }]);
@@ -108,7 +108,7 @@ describe('Night Market on the maps: ?nightmarket=1', () => {
   });
 
   it('is a stop of the 3-D map joined to Lake and Fen; the stick, the pad and a tap all go there and back', async () => {
-    const { CATALOG, model, graph } = await load('?nightmarket=1');
+    const { CATALOG, model, graph } = await load('?nightmarket=1&windisle=0');
     const m = model.walkMapModel(save(CATALOG, 2), CATALOG);
     const stop = m.stops.find((s) => s.id === 'nightmarket');
     if (!stop) throw new Error('missing stop');
@@ -128,7 +128,7 @@ describe('Night Market on the maps: ?nightmarket=1', () => {
   });
 
   it('the island lifts it out of the sea, with a causeway to it; the pan outline reaches east to it and stays a simple loop', async () => {
-    await load('?nightmarket=1&aurora=0');
+    await load('?nightmarket=1&aurora=0&cenote=0&fjord=0&windisle=0&sunreed=0');
     const t = await import('../src/worldwalk/terrain.js');
     expect(t.groundH(200, 40)).toBeGreaterThan(0.3);
     expect(t.groundH(188, 39)).toBeGreaterThan(0.3); // (the causeway, over the water between the coast and the island)
@@ -137,7 +137,7 @@ describe('Night Market on the maps: ?nightmarket=1', () => {
   });
 
   it('has its own small cheap landmark, not the signpost every unmodelled place gets', async () => {
-    await load('?nightmarket=1');
+    await load('?nightmarket=1&windisle=0');
     const { drawLandmark } = await import('../src/worldwalk/landmarks.js');
     const { Soup } = await import('../src/worldwalk/soup.js');
     const draw = (/** @type {string} */ id) => { const soup = new Soup(); drawLandmark(soup, { id, x: 0, z: 0, h: 0 }, () => [0.5, 0.5, 0.5]); return soup; };

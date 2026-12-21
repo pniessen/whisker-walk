@@ -75,6 +75,7 @@ import { sunreedOn } from './sunreedflag.js';
 import { cenoteOn } from './cenoteflag.js';
 import { windisleOn } from './windisleflag.js';
 import { lavenderOn } from './lavenderflag.js';
+import { hillpathOn } from './hillpathflag.js';
 import { soukOn } from './soukflag.js';
 import { RESERVED_PLACE_IDS } from './reservedplaces.js';
 // The family build keeps its own save beside nothing else: another key, so a public save is never read
@@ -538,6 +539,8 @@ export const CATALOG = {
     ...(windisleOn() ? { windisle: { name: 'Gull Crater Isle', price: 0, requires: { area: 'lakefen', walks: 2 }, flag: 'windisle' } } : {}),
     // Lavender Valley (map step, owner 2026-12-10; its own spot in the Wilds, 2026-12-21): a free place of the Other region, after 2 Granite Valley walks, entered by Granite Valley's west signpost (no gate, no teleport). `flag: 'lavender'` keeps it out of every card, map, signpost and walk until ?lavender=1.
     ...(lavenderOn() ? { lavender: { name: 'Lavender Valley', price: 0, requires: { area: 'granite', walks: 2 }, flag: 'lavender' } } : {}),
+    // The Long Hill (Hill Path; map step, owner 2026-12-10; its own spot in the Wilds, 2026-12-21): a free place of the Other region, after 2 Harvest Hollow walks, entered by the Hollow's west signpost (no gate, no teleport). `flag: 'hillpath'` keeps it out of every card, map, signpost and walk until ?hillpath=1.
+    ...(hillpathOn() ? { hillpath: { name: 'The Long Hill', price: 0, requires: { area: 'hollow', walks: 2 }, flag: 'hillpath' } } : {}),
     // The Lantern Souk (map step, owner 2026-12-10): a free place of the Urban region, after 2 Market Square walks, entered by the Square's east signpost (no gate, no teleport). `flag: 'souk'` keeps it out of every card, map, signpost and walk until ?souk=1.
     ...(soukOn() ? { souk: { name: 'The Lantern Souk', price: 0, requires: { area: 'market', walks: 2 }, flag: 'souk' } } : {}),
     // Andean Terraces (a World Tour stop, Juniper's balloon: src/tour/stops.js; behind the terraces flag, src/terracesflag.js): on the map and in the place list, free and open from the start (the balloon needs no walks), no teleport pair.

@@ -161,11 +161,21 @@ export const PLACE_STORIES = {
     module: 'src/placestory/castlehill/index.js',
     load: () => import('./castlehill/index.js'),
   },
+  // Four Floats (Gull Crater Isle, a dev-switch world: ?windisle=1). Six beats, walk-scoped: nothing is saved (the reserved id's record is never written). No journal page, no keepsake.
+  windisle: {
+    module: 'src/placestory/windisle/index.js',
+    load: () => import('./windisle/index.js'),
+  },
   // One Quiet Nap (Granite Valley, a dev-switch world: ?granite=1). Four stages; no keepsake, no new save key (the reserved id's record). No journal page yet: its line would cost start-up bytes (a later pass).
   granite: {
     module: 'src/placestory/granite/index.js',
     load: () => import('./granite/index.js'),
     quiet: ['granite-hay'], // (Hay Day borrows stage 2's hay and the sleeping bear: it waits until the story is told)
+  },
+  // The Creek Runs (Wattle Creek, a dev-switch world: ?wattle=1). Four beats, walk-scoped: nothing is saved (the reserved id's record is never written). No journal page, no keepsake, no card.
+  wattle: {
+    module: 'src/placestory/wattle/index.js',
+    load: () => import('./wattle/index.js'),
   },
   // The Jar in the Thread Garden (Silverleaf, a dev-switch world: ?silverleaf=1). Five beats, walk-scoped: nothing is saved (the reserved id's record is never written). No journal page, no keepsake.
   silverleaf: {
@@ -181,6 +191,11 @@ export const PLACE_STORIES = {
   fjord: {
     module: 'src/placestory/fjord/index.js',
     load: () => import('./fjord/index.js'),
+  },
+  // The Tea Tray (The Long Hill, a dev-switch world: ?hillpath=1). Four beats, walk-scoped: nothing is saved (the reserved id's record is never written). No journal page, no keepsake.
+  hillpath: {
+    module: 'src/placestory/hillpath/index.js',
+    load: () => import('./hillpath/index.js'),
   },
   // The Bells of the Village (Alpine Village: on for everyone, ?alpine=0 turns it off). Three bells, walk-scoped: nothing is saved (the reserved id's record is never written). No journal page, no paw (a card only).
   alpine: {

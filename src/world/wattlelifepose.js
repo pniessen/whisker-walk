@@ -23,7 +23,7 @@ export const notice = (/** @type {number} */ x, /** @type {number} */ z, /** @ty
 /** Turns `own` toward `want` by the fraction `w` along the short way round. */
 export const turnToward = (/** @type {number} */ own, /** @type {number} */ want, /** @type {number} */ w) => { let d = (want - own) % (Math.PI * 2); if (d > Math.PI) d -= Math.PI * 2; if (d < -Math.PI) d += Math.PI * 2; return own + d * w; };
 
-/** @typedef {{ x: number, z: number, yaw: number, go: boolean }} Pose */
+/** @typedef {{ x: number, z: number, yaw: number, go: boolean, led?: boolean }} Pose */
 /**
  * Along a path of stops at `speed`, standing GRAZE seconds at each; `loop` closes it into a ring, otherwise it goes there and back. `phase` (seconds) offsets the start so a group is not in step.
  * Fills `out`.
@@ -82,4 +82,14 @@ export function koalaFork(/** @type {number} */ i) {
 export function soundsNear(/** @type {{ x: number, z: number } | null | undefined} */ cat) {
   if (!cat) return [];
   return L.SOUND_SPOTS.map((s, i) => (SOUND_OF[i] && Math.hypot(cat.x - s.x, cat.z - s.z) < SOUND_REACH ? i : -1)).filter((i) => i >= 0);
+}
+
+export const FOLLOW_SPEED = 3; // metres a second a roo walks to the place the story gives it (a hurry-up walk, never a flight)
+/** Eases a held spot `cur` ({ x, z }, NaN at first: it starts where the pose is) toward `want` by up to FOLLOW_SPEED * dt (dt 0: arrives at once), then writes it to `out`; the roo faces the way it walks. */
+export function easeTo(/** @type {{ x: number, z: number }} */ cur, /** @type {{ x: number, z: number }} */ want, /** @type {number} */ dt, /** @type {Pose} */ out) {
+  if (Number.isNaN(cur.x)) { cur.x = out.x; cur.z = out.z; }
+  const d = Math.hypot(want.x - cur.x, want.z - cur.z), step = dt > 0 ? Math.min(d, FOLLOW_SPEED * dt) : d;
+  if (d > 0.001 && step > 0) { out.yaw = Math.atan2(want.x - cur.x, want.z - cur.z); cur.x += ((want.x - cur.x) / d) * step; cur.z += ((want.z - cur.z) / d) * step; }
+  out.x = cur.x; out.z = cur.z; out.go = d > 0.05 && dt > 0; out.led = true;
+  return out;
 }
