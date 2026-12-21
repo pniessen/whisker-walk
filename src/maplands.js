@@ -1,0 +1,84 @@
+// Lands on the bigger world map (docs/superpowers/specs/2026-12-10-world-map-expansion-design.md, M0).
+// Each land holds a shape (bounds), its slot coordinates, and the place ids in it.
+// New worlds' map steps add their id to their land's list and take the next free slot.
+// LAYOUT keeps its 22 entries; worldMapModel reads new places from maplands.js.
+
+export const MAPLANDS = Object.freeze({
+  homeLand: Object.freeze({
+    name: 'Home Land',
+    bounds: { x: 100, y: -60, w: 1760, h: 1010 }, // unchanged, x 100 to 1860, y -60 to 950
+    slots: [],
+    ids: [],
+  }),
+  wilds: Object.freeze({
+    name: 'The Wilds',
+    bounds: { x: -800, y: -60, w: 910, h: 1010 }, // west, x -800 to 110, y -60 to 950
+    slots: [
+      [-70, 320], // Hollow slot
+      [-400, 430], // Bonebrook slot
+      [-100, 650], // Lake and Fen slot
+      [-640, 250], // Hill Path slot
+      [-280, 500], // spare 1
+      [-580, 150], // spare 2
+    ],
+    ids: [],
+  }),
+  coldNorth: Object.freeze({
+    name: 'The Cold North',
+    bounds: { x: 100, y: -640, w: 1760, h: 580 }, // north, over pass from Snowville, y -640 to -60
+    slots: [
+      [650, -400], // Aurora Ice Bay slot
+      [1100, -350], // spare 1
+      [1500, -450], // spare 2
+    ],
+    ids: [],
+  }),
+  sky: Object.freeze({
+    name: 'The Sky',
+    bounds: { x: 1240, y: -640, w: 620, h: 580 }, // NE, round the Moon, x 1240 to 1860, y -640 to -60
+    slots: [
+      [1620, -390], // Skyreach slot
+    ],
+    ids: [],
+  }),
+  sunlands: Object.freeze({
+    name: 'The Sunlands',
+    bounds: { x: -800, y: 950, w: 2600, h: 750 }, // south sea, x -800 to 1800, y 950 to 1700
+    slots: [
+      [150, 1440], // Sunset Savanna slot
+      [560, 1500], // Dune Oasis slot
+      [1010, 1430], // Rock Canyon slot
+      [1440, 1480], // red-rock desert slot
+      [100, 1250], // spare 1
+      [1200, 1280], // spare 2
+    ],
+    ids: [],
+  }),
+  eastSea: Object.freeze({
+    name: 'The East Sea',
+    bounds: { x: 1860, y: -60, w: 840, h: 1010 }, // east, x 1860 to 2700, y -60 to 950
+    slots: [
+      [2000, 400], // spare 1 (island slot)
+      [2500, 300], // spare 2 (island slot)
+    ],
+    ids: [],
+  }),
+  atlas: Object.freeze({
+    name: 'World Tour atlas',
+    bounds: { x: 0, y: 0, w: 0, h: 0 }, // virtual, opened by the balloon
+    slots: [],
+    ids: [],
+  }),
+});
+
+// Badge positions for the world tier (at 0.108 px per unit on a phone, the world tier).
+// Each badge is 44 px or more, centred on its land. The spec names and approximate centres.
+export const LANDS = Object.freeze([
+  { key: 'homeLand', name: 'Home Land', badgePos: [980, 445] },
+  { key: 'wilds', name: 'The Wilds', badgePos: [-345, 445] },
+  { key: 'coldNorth', name: 'The Cold North', badgePos: [600, -350] },
+  { key: 'sky', name: 'The Sky', badgePos: [1550, -350] },
+  { key: 'sunlands', name: 'The Sunlands', badgePos: [500, 1150] },
+  { key: 'eastSea', name: 'The East Sea', badgePos: [2000, 445] },
+  { key: 'atlas', name: 'World Tour', badgePos: [0, 0] }, // virtual, opened by balloon
+]);
