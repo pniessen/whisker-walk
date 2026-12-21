@@ -29,6 +29,7 @@ import { polderOn } from '../polderflag.js';
 import { canallockOn } from '../canallockflag.js';
 import { alpineOn } from '../alpineflag.js';
 import { bambooOn } from '../bambooflag.js';
+import { wattleOn } from '../wattleflag.js';
 import { auroraOn } from '../auroraflag.js';
 import { soukOn } from '../soukflag.js';
 import { phrase } from '../clanphrases.js';
@@ -115,6 +116,7 @@ export const STREET_ICON = {
   ...(canallockOn() ? { canallock: '🚣' } : {}),
   ...(auroraOn() ? { aurora: '🐧' } : {}),
   ...(bambooOn() ? { bamboo: '🎍' } : {}),
+  ...(wattleOn() ? { wattle: '🦘' } : {}),
   ...(soukOn() ? { souk: '🏮' } : {}),
   ...(castlehillOn() ? { castlehill: '🏰' } : {}),
   ...(archesOn() ? { arches: '🪨' } : {}),

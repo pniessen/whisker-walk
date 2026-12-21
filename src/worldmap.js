@@ -48,6 +48,8 @@ import { canallockOn } from './canallockflag.js';
 const CANALLOCK = canallockOn(); // Canal Lock's map step: its spot, place and land exist only while ?canallock=1 is in the address (a World Tour stop: no road)
 import { alpineOn } from './alpineflag.js';
 import { bambooOn } from './bambooflag.js';
+import { wattleOn } from './wattleflag.js';
+const WATTLE = wattleOn(); // Wattle Creek's map step: its spot, place, land and road exist only while ?wattle=1 is in the address
 import { soukOn } from './soukflag.js';
 const SOUK = soukOn(); // The Lantern Souk's map step: its spot, place, land and road exist only while ?souk=1 is in the address
 const BAMBOO = bambooOn(); // Bamboo Mist's map step: its spot, place, land and road exist only while ?bamboo=1 is in the address
@@ -102,6 +104,7 @@ export const LAYOUT = Object.freeze({
   ...(AURORA ? { aurora: [650, -400] } : {}), // Aurora Ice Bay (?aurora=1 at load: the map step), in its own slot in the Cold North, north over the pass from Snowville (src/maplands.js, docs/superpowers/specs/2026-12-10-world-map-expansion-design.md)
   ...(SOUK ? { souk: [1000, 650] } : {}), // The Lantern Souk (?souk=1 at load: the map step), in the open ground between the Park, the Town and the Market Square (177 from each); it moves when the bigger map lands
   ...(BAMBOO ? { bamboo: [1760, -40] } : {}), // Bamboo Mist (on for everyone, ?bamboo=0 at load turns it off: the map step), on the north-east edge above the Jungle Lodge (218 from it, 184 from Canal Lock, which holds [1590,30]); it moves when the bigger map lands
+  ...(WATTLE ? { wattle: [1280, 900] } : {}), // Wattle Creek (?wattle=1 at load: the map step), on the south edge below Sunset Savanna, between the Market Square and the Seaside (198 from each neighbour, 250 from the Savanna); it moves when the bigger map lands
   ...(GREATWALL ? { greatwall: [1640, 560] } : {}), // The Great Wall (at load: the map step; on for everyone, ?greatwall=0 turns it off), on the east shore beside the Lighthouse (the north-west corner went to Harvest Hollow; test/newworld.test.js now uses the gap at 370,360); it moves when the bigger map lands
   ...(IS_FAMILY ? { family: [1280, 410] } : {}), // the family build's own house (docs/family-private.md), between the Fairground, the Park and the Farm; moved from the east side (1690, 345) because Lake and Fen at Dusk is on the map for everyone at (1640, 360)
   ...(GRANITE ? { granite: [66, 490] } : {}), // the west edge past the River (it moves when the bigger map lands, docs/superpowers/specs/2026-12-10-world-map-expansion-design.md)
@@ -156,6 +159,8 @@ export const STREET_PLACES = freezeAll([
   ...(ALPINE ? [{ id: 'alpine', areaId: 'alpine', ...at('alpine') }] : []),
   // Bamboo Mist (the map step): only with ?bamboo=1 (the row's `flag: 'bamboo'`), reached by the Jungle Lodge's north signpost.
   ...(BAMBOO ? [{ id: 'bamboo', areaId: 'bamboo', ...at('bamboo') }] : []),
+  // Wattle Creek (the map step): only with ?wattle=1 (the row's `flag: 'wattle'`), reached by Sunset Savanna's south signpost.
+  ...(WATTLE ? [{ id: 'wattle', areaId: 'wattle', ...at('wattle') }] : []),
   // Aurora Ice Bay (the map step): only with ?aurora=1 (the row's `flag: 'aurora'`), in the Cold North, reached by Snowville's north signpost.
   ...(AURORA ? [{ id: 'aurora', areaId: 'aurora', ...at('aurora') }] : []),
   // The Lantern Souk (the map step): only with ?souk=1 (the row's `flag: 'souk'`), reached by the Market Square's east signpost.
@@ -182,6 +187,7 @@ export const STREET_LAND = Object.freeze({
   ...(CANALLOCK ? { canallock: '#c3d6cf' } : {}),
   ...(ALPINE ? { alpine: '#c9dfae' } : {}),
   ...(BAMBOO ? { bamboo: '#bfd9c6' } : {}),
+  ...(WATTLE ? { wattle: '#e3b48a' } : {}),
   ...(AURORA ? { aurora: '#cfe4f2' } : {}),
   ...(SOUK ? { souk: '#e3c08c' } : {}),
   greenhouse: '#bfe3b5',
@@ -268,6 +274,8 @@ export const GATEWAYS = Object.freeze([
   ...(ALPINE ? [{ id: 'snowville-alpine', from: 'snowville', to: 'alpine', road: [[805, 163], [803, 165], [802, 166], [800, 167]] }] : []),
   // Jungle Lodge to Bamboo Mist (behind ?bamboo=1: the model and the walkable map keep only the roads whose two places are shown).
   ...(BAMBOO ? [{ id: 'jungle-bamboo', from: 'jungle', to: 'bamboo', road: [[1648, 104], [1646, 101], [1644, 99], [1642, 96]] }] : []),
+  // Sunset Savanna to Wattle Creek (behind ?wattle=1: the model and the walkable map keep only the roads whose two places are shown).
+  ...(WATTLE ? [{ id: 'savanna-wattle', from: 'savanna', to: 'wattle', road: [[1280, 736], [1280, 765], [1280, 790], [1280, 814]] }] : []),
   // Snowville to Aurora Ice Bay (behind ?aurora=1): north over the pass, through the gap between Clockbend and the cloud island, into the Cold North.
   ...(AURORA ? [{ id: 'snowville-aurora', from: 'snowville', to: 'aurora', road: [[870, 26], [845, -60], [790, -250], [670, -318]] }] : []),
   // Market Square to The Lantern Souk (behind ?souk=1: the model and the walkable map keep only the roads whose two places are shown).

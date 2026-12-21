@@ -31,6 +31,7 @@ import { polderOn } from './polderflag.js';
 import { canallockOn } from './canallockflag.js';
 import { alpineOn } from './alpineflag.js';
 import { bambooOn } from './bambooflag.js';
+import { wattleOn } from './wattleflag.js';
 import { auroraOn } from './auroraflag.js';
 import { soukOn } from './soukflag.js';
 import { RESERVED_PLACE_IDS } from './reservedplaces.js';
@@ -86,6 +87,7 @@ export function areaShown(entry) {
   if (entry && entry.flag === 'polder' && !polderOn()) return false; // Tulip Polder: on for everyone; ?polder=0 turns it off (src/polderflag.js)
   if (entry && entry.flag === 'canallock' && !canallockOn()) return false; // Canal Lock: on for everyone; ?canallock=0 turns it off (src/canallockflag.js)
   if (entry && entry.flag === 'bamboo' && !bambooOn()) return false; // Bamboo Mist: on for everyone; ?bamboo=0 turns it off (src/bambooflag.js)
+  if (entry && entry.flag === 'wattle' && !wattleOn()) return false; // Wattle Creek (Australia): behind ?wattle=1 (src/wattleflag.js)
   if (entry && entry.flag === 'aurora' && !auroraOn()) return false; // Aurora Ice Bay: behind ?aurora=1 (src/auroraflag.js)
   if (entry && entry.flag === 'souk' && !soukOn()) return false; // The Lantern Souk: behind ?souk=1 (src/soukflag.js)
   if (entry && entry.flag === 'alpine' && !alpineOn()) return false; // Alpine Village: on for everyone; ?alpine=0 turns it off (src/alpineflag.js)

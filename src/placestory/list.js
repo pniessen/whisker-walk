@@ -202,6 +202,11 @@ export const PLACE_STORIES = {
     module: 'src/placestory/nightmarket/index.js',
     load: () => import('./nightmarket/index.js'),
   },
+  // The Blue Skein (the Lantern Souk, a dev-switch world: ?souk=1). Four stages, walk-scoped: nothing is saved (the reserved id's record is never written). No journal page, no keepsake.
+  souk: {
+    module: 'src/placestory/souk/index.js',
+    load: () => import('./souk/index.js'),
+  },
   woods: {
     ...longDry('woods', () => import('./longdry/woods.js')),
     // (the one page of the five: how many clans trust her, and after the ceremony the title and stick)

@@ -232,6 +232,15 @@ export const BOARD_LANDMARKS = {
     k.box(x + 3.4, y + 0.1, z + 2.6, 2.4, 0.16, 1.6, 0x7fb856); k.box(x + 3.4, y + 0.38, z + 2.6, 0.7, 0.4, 0.3, 0xf7f2e8); // (the pasture and a cow)
     k.fir(x - 4.4, z + 2.8, 0.8, 0x2f5a46); k.fir(x + 4.5, z + 3.6, 0.9, 0x3a6a4a);
   },
+  wattle(k) { // Wattle Creek: red earth, a tilted craggy bluff (Leaning Rock), a blue gum, a billabong and a tin-roofed station hut with a windmill
+    const { x, y, z } = k;
+    k.disc(x, y + 0.02, z + 0.4, 5, 0xc98a5e, 20);
+    k.box(x - 2.4, y + 1.5, z - 1.8, 2.6, 3, 1.8, 0x9c6a4a, 0.3); k.box(x - 2, y + 3.1, z - 1.9, 1.6, 0.8, 1.2, 0x8a5a40, 0.5); // (the bluff)
+    k.disc(x - 1.4, y + 0.04, z + 2.6, 1.7, 0x7fa0a8, 12); // (the billabong)
+    k.box(x + 3, y + 0.5, z + 1.4, 2.2, 1, 1.6, 0xe7dcc4); k.box(x + 3, y + 1.1, z + 1.4, 2.6, 0.2, 2, 0x9aa4a8); // (the hut and its tin roof)
+    k.box(x + 4.4, y + 2.1, z - 0.4, 0.14, 4.2, 0.14, 0x8a8f92); k.box(x + 4.4, y + 4.1, z - 0.4, 1.3, 0.1, 0.1, 0xb8bcbe); // (the windmill)
+    k.box(x + 1.2, y + 1.5, z - 0.6, 0.22, 3, 0.22, 0xd9d4c8); k.ball(x + 1.2, y + 3.2, z - 0.6, 1.1, 0x6f9a86, 3, 6, 0.8); // (a gum tree)
+  },
   bamboo(k) { // Bamboo Mist: a boardwalk across misty wet ground, a stand of tall bamboo, a stilt tea hut, a pond and a bank of mist
     const { x, y, z } = k;
     k.disc(x, y + 0.02, z + 0.4, 5, 0x9fc4a8, 20);
