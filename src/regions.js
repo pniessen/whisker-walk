@@ -33,6 +33,7 @@ import { sunreedOn } from './sunreedflag.js';
 import { cenoteOn } from './cenoteflag.js';
 import { windisleOn } from './windisleflag.js';
 import { lavenderOn } from './lavenderflag.js';
+import { parisOn } from './parisflag.js';
 import { hillpathOn } from './hillpathflag.js';
 import { soukOn } from './soukflag.js';
 import { seriesMode, SERIES_ON, words } from './wordset.js'; // (the borrowed word comes through the word-table seam)
@@ -85,6 +86,7 @@ export const REGIONS = Object.freeze([
     ...(cenoteOn() ? ['cenote'] : []),
     ...(windisleOn() ? ['windisle'] : []),
     ...(lavenderOn() ? ['lavender'] : []),
+    ...(parisOn() ? ['paris'] : []),
     ...(hillpathOn() ? ['hillpath'] : []),
   ] },
 ].map((r) => Object.freeze({ ...r, members: Object.freeze(r.members) })));

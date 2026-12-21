@@ -40,6 +40,7 @@ import { sunreedOn } from './sunreedflag.js';
 import { cenoteOn } from './cenoteflag.js';
 import { windisleOn } from './windisleflag.js';
 import { lavenderOn } from './lavenderflag.js';
+import { parisOn } from './parisflag.js';
 import { hillpathOn } from './hillpathflag.js';
 import { soukOn } from './soukflag.js';
 import { RESERVED_PLACE_IDS } from './reservedplaces.js';
@@ -102,6 +103,7 @@ export function areaShown(entry) {
   if (entry && entry.flag === 'fjord' && !fjordOn()) return false; // Fjord Harbour: on for everyone; ?fjord=0 turns it off (src/fjordflag.js)
   if (entry && entry.flag === 'sunreed' && !sunreedOn()) return false; // Sunreed (Pyramids): on for everyone; ?sunreed=0 turns it off (src/sunreedflag.js)
   if (entry && entry.flag === 'cenote' && !cenoteOn()) return false; // Cenote Pueblo: on for everyone; ?cenote=0 turns it off (src/cenoteflag.js)
+  if (entry && entry.flag === 'paris' && !parisOn()) return false; // The Zinc Quays (Paris): behind ?paris=1 (src/parisflag.js)
   if (entry && entry.flag === 'windisle' && !windisleOn()) return false; // Gull Crater Isle: on for everyone; ?windisle=0 turns it off (src/windisleflag.js)
   if (entry && entry.flag === 'hillpath' && !hillpathOn()) return false; // The Long Hill: behind ?hillpath=1 (src/hillpathflag.js)
   if (entry && entry.flag === 'lavender' && !lavenderOn()) return false; // Lavender Valley: behind ?lavender=1 (src/lavenderflag.js)

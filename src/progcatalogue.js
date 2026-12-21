@@ -75,6 +75,7 @@ import { sunreedOn } from './sunreedflag.js';
 import { cenoteOn } from './cenoteflag.js';
 import { windisleOn } from './windisleflag.js';
 import { lavenderOn } from './lavenderflag.js';
+import { parisOn } from './parisflag.js';
 import { hillpathOn } from './hillpathflag.js';
 import { soukOn } from './soukflag.js';
 import { RESERVED_PLACE_IDS } from './reservedplaces.js';
@@ -536,6 +537,8 @@ export const CATALOG = {
     // Cenote Pueblo (map step, owner 2026-12-10; its own spot in the Sunlands, 2026-12-21): a free place of the Other region, after 2 Seaside walks, entered by the Seaside's south signpost (no gate, no teleport). `flag: 'cenote'` keeps it out of every card, map, signpost and walk until ?cenote=1.
     ...(cenoteOn() ? { cenote: { name: 'Cenote Pueblo', price: 0, requires: { area: 'seaside', walks: 2 }, flag: 'cenote' } } : {}),
     // Gull Crater Isle (map step, owner 2026-12-10; its own spot in the East Sea, 2026-12-21): a free place of the Other region, after 2 Lake and Fen walks, entered by the lake's east signpost (no gate, no teleport). `flag: 'windisle'` keeps it out of every card, map, signpost and walk until ?windisle=1.
+    // The Zinc Quays (Paris; map step, owner 2026-12-10; its own island slot in the East Sea, 2026-12-21): a World Tour stop (Juniper's balloon: src/tour/stops.js), free and open from the start, no road. `flag: 'paris'` keeps it out of every card, map circle and walk until ?paris=1.
+    ...(parisOn() ? { paris: { name: 'Paris', price: 0, flag: 'paris' } } : {}),
     ...(windisleOn() ? { windisle: { name: 'Gull Crater Isle', price: 0, requires: { area: 'lakefen', walks: 2 }, flag: 'windisle' } } : {}),
     // Lavender Valley (map step, owner 2026-12-10; its own spot in the Wilds, 2026-12-21): a free place of the Other region, after 2 Granite Valley walks, entered by Granite Valley's west signpost (no gate, no teleport). `flag: 'lavender'` keeps it out of every card, map, signpost and walk until ?lavender=1.
     ...(lavenderOn() ? { lavender: { name: 'Lavender Valley', price: 0, requires: { area: 'granite', walks: 2 }, flag: 'lavender' } } : {}),
