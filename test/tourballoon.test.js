@@ -110,7 +110,7 @@ describe('the flag', () => {
 describe('the stops', () => {
   const real = { id: 'venice', areaId: 'venice', flag: (s) => s.includes('venice=1'), balloon: { x: 0, z: 0 }, arrive: { x: 0, z: 4, yaw: 0 } };
   it('offers the practice stop while no real stop is open', () => {
-    expect(openStops(AREA_LOADERS, '?terraces=0&greatwall=0&castlehill=0&polder=0&clockbend=0').map((s) => s.id)).toEqual(['practice']); // terraces, greatwall, castlehill, polder and clockbend are on by default: turn them off here
+    expect(openStops(AREA_LOADERS, '?terraces=0&greatwall=0&castlehill=0&polder=0&clockbend=0&canallock=0').map((s) => s.id)).toEqual(['practice']); // terraces, greatwall, castlehill, polder, clockbend and canallock are on by default: turn them off here
     expect(openStops({ hollow: 1 }, '?venice=1', [...STOPS, real]).map((s) => s.id)).toEqual(['practice']); // not built
     expect(openStops({ hollow: 1, venice: 1 }, '', [...STOPS, real]).map((s) => s.id)).toEqual(['practice']); // flag off
   });
@@ -275,7 +275,7 @@ describe('the card and the flight', () => {
 describe('a trip there and home', () => {
   it('flies to the stop, sets down, and Juniper flies her home; the save gains nothing', async () => {
     const { doc, win } = page();
-    go('?terraces=0&greatwall=0&castlehill=0&polder=0&clockbend=0'); // terraces, greatwall, castlehill, polder and clockbend are on by default; this trip is to the practice stop (Harvest Hollow)
+    go('?terraces=0&greatwall=0&castlehill=0&polder=0&clockbend=0&canallock=0'); // terraces, greatwall, castlehill, polder, clockbend and canallock are on by default; this trip is to the practice stop (Harvest Hollow)
     vi.stubGlobal('document', fakeDocument()); // the walk's own
     const h = walkHarness();
     const before = structuredClone(h.progression.state);
