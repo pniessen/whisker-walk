@@ -1,6 +1,6 @@
 // =============================================================================
 // CANAL LOCK (slice 1: the place). Behind ?canallock=1 only: no catalog row, no map place, no gate, no walk count. The landing (this file) holds the sky and the mist, the meadow, the flat paths and the two pounds of water; the terrace, the stone lock,
-// the boats, the cottage, the willows, reeds, hedge and the far fields are the lazy stage (canallockstageb.js). Nothing is alive: no life, no story, no jobs. Draws no random number and reads no clock; builds in withLocalUuids.
+// the boats, the cottage, the willows, reeds, hedge and the far fields are the lazy stage (canallockstageb.js). Slice 2 adds ambient life only (in the lazy stage); no story, no jobs. Draws no random number and reads no clock; builds in withLocalUuids.
 // The plan's numbers are canallockplan.js (the heights, the ground and the water the walk reads are canallockground.js).
 // =============================================================================
 
@@ -68,7 +68,7 @@ export function build(/** @type {import('three').Scene} */ scene, { water = /** 
       puddles: [],
       groundBounce: GRASS,
       skyDusk: { top: 0x2b3a5c, horizon: 0x8a6a70 },
-      life: () => ({ update() {}, dispose() {} }),
+      life: (/** @type {Record<string, unknown>} */ ctx) => ST.b?.life?.({ scene, reducedMotion: !!ctx?.reducedMotion, tier: ctx?.tier }) ?? { update() {}, dispose() {} },
     };
   });
 }

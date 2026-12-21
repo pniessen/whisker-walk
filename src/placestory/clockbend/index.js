@@ -1,6 +1,6 @@
 // CLOCKBEND'S STORY, "The Quiet Clock" (a lazy chunk on the place story host, docs/story-host.md; the design is section 7 of docs/superpowers/specs/2026-12-09-london-design.md; beats.js has the four beats).
 // Tuppence the ginger tabby and the oldest raven never talk: they point, nod and flap, with a picture in a bubble (a clock, a key). No danger, no chase, no loss: a missed day costs nothing.
-// WALK-SCOPED: nothing is saved (no record is written, no step, no keepsake), so the story plays again on every walk. Clockbend is reachable only by ?clockbend=1 (src/devworlds.js).
+// WALK-SCOPED: nothing is saved (no record is written, no step, no keepsake), so the story plays again on every walk. Clockbend is on for everyone (?clockbend=0 turns it off; ?clockbend=1 still starts a solo walk: src/devworlds.js).
 // The cast is the life's (src/world/clockbendlife.js: 'clockbend:tuppence', 'clockbend:raven0' by name in the scene); the story only reads where they stand, and swaps the oldest raven for its own while it flies.
 // It cannot stall: 90 seconds with no step forward and the story takes the next one itself. No random number, no clock (the caller's dt).
 import { storyAnswers } from '../../answers/index.js';
