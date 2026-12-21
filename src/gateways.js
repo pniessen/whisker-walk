@@ -59,6 +59,7 @@ import { alpineOn } from './alpineflag.js';
 import { bambooOn } from './bambooflag.js';
 import { wattleOn } from './wattleflag.js';
 import { auroraOn } from './auroraflag.js';
+import { nightmarketOn } from './nightmarketflag.js';
 import { fjordOn } from './fjordflag.js';
 import { cenoteOn } from './cenoteflag.js';
 import { soukOn } from './soukflag.js';
@@ -238,7 +239,11 @@ export const GATEWAY_ENDS = Object.freeze({
   // The Floating Market's own end (the map step; only with ?floatingmarket=1): the near bank's west end, on the grass behind the plank walk (bounds x -36); she lands 3.6 m in, facing east along the canal.
   ...(floatingmarketOn() ? { floatingmarket: [end({ id: 'floatingmarket-river', gateway: 'river-floatingmarket', x: -34, z: 16, faces: 'west', to: 'river', twin: 'river-floatingmarket', look: 'signpost' })] } : {}),
   // Lake and Fen at Dusk (the map step; on for everyone; ?lakefen=0 turns it off): the lake's own way back, on its south edge by the camp trail (the Farm's end is in its list above).
-  ...(lakefenOn() ? { lakefen: [end({ id: 'lakefen-farm', gateway: 'farm-lakefen', x: 8, z: 34.5, faces: 'south', to: 'farm', twin: 'farm-lakefen', look: 'signpost' })] } : {}),
+  // Night Market's signpost (only with ?nightmarket=1) stands on the lake's east edge (bounds x 38), on open ground, with its painted name board; she lands 3.6 m in at (29.4, -4), facing west.
+  ...(lakefenOn() ? { lakefen: [
+    end({ id: 'lakefen-farm', gateway: 'farm-lakefen', x: 8, z: 34.5, faces: 'south', to: 'farm', twin: 'farm-lakefen', look: 'signpost' }),
+    ...(nightmarketOn() ? [end({ id: 'lakefen-nightmarket', gateway: 'lakefen-nightmarket', x: 33, z: -4, faces: 'east', to: 'nightmarket', twin: 'nightmarket-lakefen', look: 'signpost', sign: true })] : []),
+  ] } : {}),
   ...(dunesOn() ? {
     // On the dunes' south edge (bounds z 42), facing south; she lands 3.6 m in, facing north, as the spawn (0, 35) does.
     dunes: [end({ id: 'dunes-river', gateway: 'river-dunes', x: 0, z: 38.5, faces: 'south', to: 'river', twin: 'river-dunes', look: 'signpost' })],
@@ -260,6 +265,9 @@ export const GATEWAY_ENDS = Object.freeze({
   // The village's own way back (the map step): on open ground just west of the lane, 4 m above the cenote's north apron (the spawn is (0, 31.4)); she lands 3.6 m in at (-4, 23.4), facing north up the lane to the plaza.
   ...(cenoteOn() ? { cenote: [end({ id: 'cenote-seaside', gateway: 'seaside-cenote', x: -4, z: 27, faces: 'south', to: 'seaside', twin: 'seaside-cenote', look: 'signpost' })] } : {}),
   ...(auroraOn() ? { aurora: [end({ id: 'aurora-snowville', gateway: 'snowville-aurora', x: -5, z: 29.5, faces: 'south', to: 'snowville', twin: 'snowville-aurora', look: 'signpost' })] } : {}),
+  // Night Market (the map step; only with ?nightmarket=1): Lake and Fen's east edge (bounds x 38), on open ground, a signpost with its painted name board; the market's own way back is on its south edge beside the gate lane
+  // (bounds z 30): she lands 3.6 m in at (8, 25.4), facing north, the lane ahead.
+  ...(nightmarketOn() ? { nightmarket: [end({ id: 'nightmarket-lakefen', gateway: 'lakefen-nightmarket', x: 8, z: 29, faces: 'south', to: 'lakefen', twin: 'lakefen-nightmarket', look: 'signpost' })] } : {}),
   // Bamboo Mist (the map step; only with ?bamboo=1): the Jungle Lodge's north edge (bounds z -38), a signpost with its painted name board; the grove's own way back is on its south edge (bounds z 33),
   // beside the boardwalk's foot: she lands 3.6 m in at (-34, 25.9), facing north, the spawn's view.
   ...(bambooOn() ? {
@@ -292,7 +300,7 @@ export function liveEndsFor(/** @type {unknown} */ areaId, /** @type {GateCatalo
   const areas = /** @type {Record<string, { flag?: string }>} */ (catalog && catalog.areas);
   // a place behind its own switch (the Treehouse village, `flag: 'treehouse'`; Bonebrook Valley, `flag: 'bonebrook'`) has no live end until the switch is on, and nor has the end inside it
   // (Dune Oasis's ends are spread in only while ?dunes=0 is not, below; Sunset Savanna's while ?savanna=0 is not; Harvest Hollow's while ?hollow=0 is not)
-  return endsFor(areaId, table).filter((e) => own(areas, e.to) && !(areas[e.to].flag === 'treehouse' && !treehouseOn()) && (savannaOn() || (areas[e.to].flag !== 'savanna' && areaId !== 'savanna')) && (hollowOn() || (areas[e.to].flag !== 'hollow' && areaId !== 'hollow')) && (bonebrookOn() || (areas[e.to].flag !== 'bonebrook' && areaId !== 'bonebrook')) && (alpineOn() || (areas[e.to].flag !== 'alpine' && areaId !== 'alpine')) && (bambooOn() || (areas[e.to].flag !== 'bamboo' && areaId !== 'bamboo')) && (auroraOn() || (areas[e.to].flag !== 'aurora' && areaId !== 'aurora')) && (fjordOn() || (areas[e.to].flag !== 'fjord' && areaId !== 'fjord')) && (cenoteOn() || (areas[e.to].flag !== 'cenote' && areaId !== 'cenote')) && (soukOn() || (areas[e.to].flag !== 'souk' && areaId !== 'souk')) && (wattleOn() || (areas[e.to].flag !== 'wattle' && areaId !== 'wattle')));
+  return endsFor(areaId, table).filter((e) => own(areas, e.to) && !(areas[e.to].flag === 'treehouse' && !treehouseOn()) && (savannaOn() || (areas[e.to].flag !== 'savanna' && areaId !== 'savanna')) && (hollowOn() || (areas[e.to].flag !== 'hollow' && areaId !== 'hollow')) && (bonebrookOn() || (areas[e.to].flag !== 'bonebrook' && areaId !== 'bonebrook')) && (alpineOn() || (areas[e.to].flag !== 'alpine' && areaId !== 'alpine')) && (bambooOn() || (areas[e.to].flag !== 'bamboo' && areaId !== 'bamboo')) && (auroraOn() || (areas[e.to].flag !== 'aurora' && areaId !== 'aurora')) && (fjordOn() || (areas[e.to].flag !== 'fjord' && areaId !== 'fjord')) && (soukOn() || (areas[e.to].flag !== 'souk' && areaId !== 'souk')) && (wattleOn() || (areas[e.to].flag !== 'wattle' && areaId !== 'wattle')) && (nightmarketOn() || (areas[e.to].flag !== 'nightmarket' && areaId !== 'nightmarket')) && (cenoteOn() || (areas[e.to].flag !== 'cenote' && areaId !== 'cenote')));
 }
 
 export function gatewayNear(/** @type {string} */ areaId, /** @type {number} */ x, /** @type {number} */ z, /** @type {GateCatalog} */ catalog, { reach = GATE_REACH, table = GATEWAY_ENDS } = /** @type {{ reach?: number, table?: typeof GATEWAY_ENDS }} */ ({})) {
