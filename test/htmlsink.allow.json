@@ -19,9 +19,9 @@
   },
   {
    "file": "src/ui/dressingroom.js",
-   "why": "frameHtml is the world map door's own constant markup (walkmaphook.js createWalkMapDoor.html, a map glyph); no player text reaches it. zoom and pan are constant button markup built from literals in renderPlacesSheetHtml; card is escaped by renderPlaceCardHtml. Checked 2026-12-06; pan added 2026-12-21.",
+   "why": "frameHtml is the world map door's own constant markup (walkmaphook.js createWalkMapDoor.html, a map glyph); no player text reaches it. Checked 2026-12-06.",
    "items": {
-    "renderPlacesSheetHtml::frameHtml || `${renderWorldMapHtml(m.worldMap)}${zoom}${pan}${card}`": 1
+    "renderPlacesSheetHtml::frameHtml || `${renderWorldMapHtml(m.worldMap)}${zoom}${card}`": 1
    }
   },
   {

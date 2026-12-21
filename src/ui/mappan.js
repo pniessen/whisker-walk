@@ -54,6 +54,7 @@ const same = (a, b) => a.x === b.x && a.y === b.y && a.w === b.w && a.h === b.h;
 // The six land badges, built on the first look from afar so today's map text is unchanged (the strings come from maplands.js, escaped).
 function drawBadges(/** @type {SVGElement} */ svg) {
   const doc = svg.ownerDocument;
+  if (typeof globalThis.DOMParser !== 'function') return; // (a page without DOMParser, such as the test page, draws no badges)
   const parsed = new globalThis.DOMParser().parseFromString(`<svg xmlns="http://www.w3.org/2000/svg">${badgesHtml()}</svg>`, 'image/svg+xml');
   const g = parsed.documentElement.firstElementChild;
   if (g) svg.appendChild(doc.importNode(g, true));
@@ -281,31 +282,8 @@ export function attachMapPan(frame, { world = WORLD_VIEW, targets = [], focus = 
     const badge = e.target?.closest?.('.wm-badge');
     if (badge) { flyToLand(badge.getAttribute?.('data-land')); return; }
     const btn = e.target?.closest?.('[data-wm-zoom]');
-    if (btn) { zoomStep(btn.dataset?.wmZoom ?? btn.getAttribute?.('data-wm-zoom')); return; }
-    const panBtn = e.target?.closest?.('[data-wm-pan]');
-    if (!panBtn) return;
-    panStep(panBtn.dataset?.wmPan ?? panBtn.getAttribute?.('data-wm-pan'));
-  }
-
-  // Pan by a screen fraction (direction: 'up', 'down', 'left', 'right', 'home').
-  function panStep(/** @type {string | undefined} */ dir) {
-    const b = readBox();
-    if (!b || !api.view) return;
-    const v = api.view;
-    const fraction = 0.3; // pan by 30% of the screen
-    const panDist = {
-      up: [0, -v.h * fraction],
-      down: [0, v.h * fraction],
-      left: [-v.w * fraction, 0],
-      right: [v.w * fraction, 0],
-      home: null,
-    }[/** @type {string} */ (dir)];
-    if (panDist === null && dir === 'home') {
-      // Centre on the cat's current place (focus)
-      change(clampView({ x: (focus ?? [ox(world) + world.w / 2, oy(world) + world.h / 2])[0] - v.w / 2, y: (focus ?? [ox(world) + world.w / 2, oy(world) + world.h / 2])[1] - v.h / 2, w: v.w, h: v.h }, world));
-    } else if (panDist) {
-      change(panView(api.view, panDist[0], panDist[1], b, world));
-    }
+    if (!btn) return;
+    zoomStep(btn.dataset?.wmZoom ?? btn.getAttribute?.('data-wm-zoom'));
   }
 
   // The pad: scrollBy-like (a positive dx moves the view right), clamped to

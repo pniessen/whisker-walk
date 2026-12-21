@@ -378,13 +378,13 @@ describe('attachMapPan', () => {
     const v0 = pan.view;
     const centre = [v0.x + v0.w / 2, v0.y + v0.h / 2];
     frame.fire('click', ev({ target: zoomBtn('in') }));
-    expect(scaleOf(pan.view, PHONE)).toBeCloseTo(k * ZOOM_STEP, 9);
+    expect(scaleOf(pan.view, PHONE)).toBeCloseTo(MAX_ZOOM * landTierScale(WORLD, PHONE), 9); // (M3: + steps a tier, the land tier -> the place tier at MAX_ZOOM times the land scale, not one ZOOM_STEP)
     expect(pan.view.x + pan.view.w / 2).toBeCloseTo(centre[0], 6);
     expect(pan.view.y + pan.view.h / 2).toBeCloseTo(centre[1], 6);
     expect(onView).toHaveBeenCalledTimes(1);
     expect(svg.attrs.viewBox).toBe(viewBoxAttr(pan.view));
     frame.fire('click', ev({ target: zoomBtn('out') }));
-    expect(scaleOf(pan.view, PHONE)).toBeCloseTo(k, 9);
+    expect(scaleOf(pan.view, PHONE)).toBeCloseTo(landTierScale(WORLD, PHONE), 9); // (M3: - steps back to the land tier's own scale, 44/92 rounded, not exactly the start)
     // out again: scale decreases, can reach lower than land tier (world tier with more clicks)
     const scale1 = scaleOf(pan.view, PHONE);
     frame.fire('click', ev({ target: zoomBtn('out') }));
@@ -575,8 +575,9 @@ describe('attachMapPan pad api', () => {
     }
     const c = attached(); const before = { ...c.pan.view };
     c.pan.zoom('in');
-    expect(c.pan.view.w).toBeCloseTo(before.w / ZOOM_STEP, 6);
+    const inW = PHONE.w / (MAX_ZOOM * landTierScale(WORLD, PHONE)); // (M3: one tier step in from the land tier lands at MAX_ZOOM times the land scale, not one ZOOM_STEP)
+    expect(c.pan.view.w).toBeCloseTo(inW, 6);
     c.pan.zoom('sideways');
-    expect(c.pan.view.w).toBeCloseTo(before.w / ZOOM_STEP, 6);
+    expect(c.pan.view.w).toBeCloseTo(inW, 6);
   });
 });

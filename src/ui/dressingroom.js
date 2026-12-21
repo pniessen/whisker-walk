@@ -552,13 +552,6 @@ export function renderPlacesSheetHtml(model, /** @type {{ clanLineHtml?: string,
   const card = m.placeCard ? renderPlaceCardHtml(m.placeCard, { picture: PLACE_PICTURE(m.placeCard.id) }) : '';
   const zoom = '<div class="wm-zoom"><button type="button" class="wm-zoom-in" data-wm-zoom="in" aria-label="Zoom in">＋</button>'
     + '<button type="button" class="wm-zoom-out" data-wm-zoom="out" aria-label="Zoom out">－</button></div>';
-  const pan = '<div class="wm-pan">'
-    + '<button type="button" class="wm-pan-up" data-wm-pan="up" aria-label="Pan up">▲</button>'
-    + '<button type="button" class="wm-pan-left" data-wm-pan="left" aria-label="Pan left">◀</button>'
-    + '<button type="button" class="wm-pan-right" data-wm-pan="right" aria-label="Pan right">▶</button>'
-    + '<button type="button" class="wm-pan-down" data-wm-pan="down" aria-label="Pan down">▼</button>'
-    + '<button type="button" class="wm-pan-home" data-wm-pan="home" aria-label="Back to cat">🐱</button>'
-    + '</div>';
   // (frameHtml: the walkable map, src/worldwalk/, fills the frame in place of the pannable one)
-  return `<div class="dr-where">${clanLineHtml}${hintHtml}<div class="wm-frame${frameHtml ? ' wwm-host' : ''}"${frameHtml ? ' data-wwm-host' : ''}>${frameHtml || `${renderWorldMapHtml(m.worldMap)}${zoom}${pan}${card}`}</div></div>`;
+  return `<div class="dr-where">${clanLineHtml}${hintHtml}<div class="wm-frame${frameHtml ? ' wwm-host' : ''}"${frameHtml ? ' data-wwm-host' : ''}>${frameHtml || `${renderWorldMapHtml(m.worldMap)}${zoom}${card}`}</div></div>`;
 }
