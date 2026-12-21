@@ -161,6 +161,11 @@ export const PLACE_STORIES = {
     module: 'src/placestory/castlehill/index.js',
     load: () => import('./castlehill/index.js'),
   },
+  // Four Floats (Gull Crater Isle, a dev-switch world: ?windisle=1). Six beats, walk-scoped: nothing is saved (the reserved id's record is never written). No journal page, no keepsake.
+  windisle: {
+    module: 'src/placestory/windisle/index.js',
+    load: () => import('./windisle/index.js'),
+  },
   // One Quiet Nap (Granite Valley, a dev-switch world: ?granite=1). Four stages; no keepsake, no new save key (the reserved id's record). No journal page yet: its line would cost start-up bytes (a later pass).
   granite: {
     module: 'src/placestory/granite/index.js',

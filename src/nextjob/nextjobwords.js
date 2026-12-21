@@ -41,6 +41,7 @@ export const STORY_HOOKS = Object.freeze({
   nightmarket: 'a stall cat has lost the bell from her collar', // (on for everyone; ?nightmarket=0 turns it off; Kumquat’s Bell)
   fjord: 'an otter points at empty fish racks by a boathouse', // (a dev-switch world: nothing points here yet; The Drying Day, ?fjord=1)
   silverleaf: 'a harbour cat points up the hill at a garden maze', // (a dev-switch world: nothing points here yet; The Jar in the Thread Garden, ?silverleaf=1)
+  windisle: 'an old grey cat points up the windy hill, looking for four floats', // (a dev-switch world: nothing points here yet; Four Floats, ?windisle=1)
   cenote: 'a village cat sits by a bell with no rope', // (a dev-switch world: nothing points here yet; The Bell Has No Rope, ?cenote=1)
   floatingmarket: 'a grandmother on the far walk would like one mango', // (a dev-switch world: nothing points here yet; A Lunch for Gran, ?floatingmarket=1)
   souk: 'a wool dyer\'s skein has rolled into the shade', // (a dev-switch world: nothing points here yet; The Blue Skein, ?souk=1)
