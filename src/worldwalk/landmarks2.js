@@ -303,6 +303,16 @@ export const BOARD_LANDMARKS = {
     k.box(x + 1.1, y + 1.2, z - 0.4, 0.14, 2.4, 0.14, 0x6a5238); k.ball(x + 1.1, y + 2.3, z - 0.4, 0.22, 0xd2a43c, 3, 6); // (the bell post and its bell)
     k.ball(x - 3.2, y + 2.2, z + 1.2, 1.2, 0x6f9a52, 3, 6, 0.9); k.box(x - 3.2, y + 0.9, z + 1.2, 0.2, 1.8, 0.2, 0x6a5238); // (a fig tree)
   },
+  hillpath(k) { // The Long Hill: a green hill with a packed-earth path climbing it, two plain red post-and-beam gates, a small tea house at the foot, cedars and a bamboo clump
+    const { x, y, z } = k;
+    k.disc(x, y + 0.02, z, 5.2, 0x9cc27a, 20);
+    k.cone(x + 0.4, y + 1.6, z - 1.2, 3.8, 3.4, 0x7fae62, 10); // (the hill)
+    k.box(x + 0.4, y + 0.1, z + 3.0, 1.0, 0.1, 2.6, 0xc9ab7a); k.box(x - 0.4, y + 1.3, z + 0.6, 0.9, 0.1, 2.4, 0xc9ab7a, 0.5); k.box(x + 0.5, y + 2.7, z - 1.4, 0.8, 0.1, 2.0, 0xc9ab7a, -0.4); // (the path's three legs)
+    for (const [gx, gz] of [[0.4, 2.4], [-0.3, 0.2]]) { k.box(gx + x - 0.7, y + 0.8, z + gz, 0.14, 1.6, 0.14, 0xb83a2e); k.box(gx + x + 0.7, y + 0.8, z + gz, 0.14, 1.6, 0.14, 0xb83a2e); k.box(gx + x, y + 1.62, z + gz, 1.7, 0.14, 0.16, 0xb83a2e); } // (two plain red gates)
+    k.box(x - 3.0, y + 0.6, z + 2.6, 1.6, 1.2, 1.2, 0xd8bf94); k.box(x - 3.0, y + 1.35, z + 2.6, 1.9, 0.3, 1.5, 0x6a4a3a); // (the tea house)
+    k.cone(x + 3.0, y + 1.0, z + 1.4, 0.7, 2.2, 0x3f7a4a, 6); k.cone(x + 3.6, y + 0.9, z - 0.6, 0.6, 1.9, 0x3f7a4a, 6); // (cedars)
+    for (let i = 0; i < 4; i++) k.box(x - 3.2 + i * 0.25, y + 0.9, z - 1.8 + (i % 2) * 0.3, 0.07, 1.8, 0.07, 0x8fbf5a); // (bamboo)
+  },
   windisle(k) { // Gull Crater Isle: a green oval island round a crater lake, a windy hill with a pennant, a landing jetty with a boat hut and a few gulls
     const { x, y, z } = k;
     k.disc(x, y + 0.02, z, 5.2, 0x9ccf7a, 20);
