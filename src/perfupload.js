@@ -15,7 +15,7 @@ export const UPLOAD_KEY = 'whisker-walk-perf-upload';
 export const RUNG_ROWS_PER_SESSION = 10;
 const DAY_MS = 86400000;
 
-/** @typedef {{ kind?: string, time?: string, device?: string, build?: string, memoryGB?: number | null | undefined, app?: boolean, place?: string, rung?: number | null | undefined, tier?: string, medianMs?: number | null | undefined, p95Ms?: number | null | undefined, slowShare?: number | null | undefined, frames?: number, thermal?: string, lowPower?: boolean, draws?: number | null | undefined, triangles?: number | null | undefined, firstFrameS?: number | null | undefined, firstWalkS?: number | null | undefined }} PerfLogRow */
+/** @typedef {{ kind?: string, time?: string, device?: string, build?: string, memoryGB?: number | null | undefined, app?: boolean, place?: string, rung?: number | null | undefined, tier?: string, medianMs?: number | null | undefined, p95Ms?: number | null | undefined, slowShare?: number | null | undefined, frames?: number, thermal?: string, lowPower?: boolean, draws?: number | null | undefined, triangles?: number | null | undefined, firstFrameS?: number | null | undefined, firstWalkS?: number | null | undefined, headroom?: number | null | undefined }} PerfLogRow */
 /** @typedef {{ getItem(k: string): string | null, setItem(k: string, v: string): void }} PerfStorage */
 
 const THERMAL = ['nominal', 'fair', 'serious', 'critical'];
@@ -54,7 +54,7 @@ function writeState(storage, st) {
 export function toPerfRow(raw, token) {
   /** @type {PerfLogRow} */ const r = raw && typeof raw === 'object' ? raw : {};
   return {
-    kind: r.kind === 'summary' ? 'summary' : 'rung',
+    kind: r.kind === 'summary' ? 'summary' : r.kind === 'bench' ? 'bench' : 'rung',
     time: txt(r.time, /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}Z$/),
     device: txt(r.device, /^[A-Za-z0-9,_-]{1,32}$/),
     memory_gb: num(r.memoryGB, 0.1, 4095, 1),
@@ -123,28 +123,33 @@ export function createPerfUploader({ enabled, send, storage, now = () => Date.no
     offer(row) {
       try {
         const walk = /** @type {PerfLogRow} */ (row);
-        if (!enabled() || typeof send !== 'function' || !walk || walk.kind !== 'walk') return false;
-        const st = readState(storage);
+        if (!enabled() || typeof send !== 'function' || !walk || (walk.kind !== 'walk' && walk.kind !== 'bench')) return false;
         let sent = false;
-        // the daily summary, once per calendar day (UTC) per install
-        const today = minuteStamp(now()).slice(0, 10);
-        if (today && st.day !== today) {
-          const sum = dailySummary(/** @type {PerfLogRow[]} */ (loadRows(storage)), now());
-          if (sum) {
-            st.day = today;
-            writeState(storage, st);
-            push(toPerfRow({ ...sum, app: isApp || sum.app }, ''));
+        if (walk.kind === 'bench') {
+          push(toPerfRow(walk, ''));
+          sent = true;
+        } else {
+          const st = readState(storage);
+          // the daily summary, once per calendar day (UTC) per install
+          const today = minuteStamp(now()).slice(0, 10);
+          if (today && st.day !== today) {
+            const sum = dailySummary(/** @type {PerfLogRow[]} */ (loadRows(storage)), now());
+            if (sum) {
+              st.day = today;
+              writeState(storage, st);
+              push(toPerfRow({ ...sum, app: isApp || sum.app }, ''));
+              sent = true;
+            }
+          }
+          // a setting change: the first window only sets the baseline
+          const rung = num(walk.rung, 0, 7, 0);
+          const changed = lastRung !== null && rung !== null && rung !== lastRung;
+          if (rung !== null) lastRung = rung;
+          if (changed && rungRows < limit) {
+            rungRows += 1;
+            push(toPerfRow({ ...walk, kind: 'rung', app: isApp }, ''));
             sent = true;
           }
-        }
-        // a setting change: the first window only sets the baseline
-        const rung = num(walk.rung, 0, 7, 0);
-        const changed = lastRung !== null && rung !== null && rung !== lastRung;
-        if (rung !== null) lastRung = rung;
-        if (changed && rungRows < limit) {
-          rungRows += 1;
-          push(toPerfRow({ ...walk, kind: 'rung', app: isApp }, ''));
-          sent = true;
         }
         return sent;
       } catch { return false; }

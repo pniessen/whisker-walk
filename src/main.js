@@ -142,14 +142,17 @@ if (!renderer) {
 }
 
 /**
- * The URL-switched test seams, loaded only when asked for: `?soak=1` (soakseam.js) and
- * `?playtest=1` (playtestseam.js, the play-test harness: scripts/playtest/, docs/playtest.md).
+ * The URL-switched test seams, loaded only when asked for: `?soak=1` (soakseam.js),
+ * `?playtest=1` (playtestseam.js, the play-test harness: scripts/playtest/, docs/playtest.md),
+ * and `?bench=1` (benchseam.js, the headroom probe).
  * @param {Parameters<typeof import('./soakseam.js').install>[0]} soak
  * @param {Parameters<typeof import('./playtestseam.js').install>[0]} playtest
+ * @param {Parameters<typeof import('./benchseam.js').install>[0]} bench
  */
-function installTestSeams(soak, playtest) {
+function installTestSeams(soak, playtest, bench) {
   if (/[?&]soak=1\b/.test(location.search)) import('./soakseam.js').then((m) => m.install(soak));
   if (/[?&]playtest=1\b/.test(location.search) && '__ptClock' in window) import('./playtestseam.js').then((m) => m.install(playtest));
+  if (/[?&]bench=1\b/.test(location.search)) import('./benchseam.js').then((m) => m.install(bench));
 }
 
 function init() {
@@ -335,7 +338,7 @@ function init() {
   const clock = new THREE.Timer(); // not connect()ed: the frame clamp already covers a hidden tab, as it did with THREE.Clock
 
   const sessionStore = createSessionStore(); let session = /** @type {import('./types/session.js').WalkSession | null} */ (null); sessionStore.onChange((next) => { session = /** @type {typeof session} */ (next); }); // the store is the one writer; `session` mirrors it for the direct reads below
-  installTestSeams({ renderer, getSession: sessionStore.get, diagnostics, getRung: () => qualityAdapter.status?.rung }, { audio, player, getSession: sessionStore.get });
+  installTestSeams({ renderer, getSession: sessionStore.get, diagnostics, getRung: () => qualityAdapter.status?.rung }, { audio, player, getSession: sessionStore.get }, { getSession: sessionStore.get, getPerfLog: () => perfLog });
   // Development server only (import.meta.env.DEV is false in every build, so
   // this line is not in one): a handle for checking a walk by script from the
   // browser's console. Nothing in the game reads it.
