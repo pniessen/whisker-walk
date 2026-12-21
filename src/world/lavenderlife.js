@@ -42,7 +42,7 @@ export function createLavenderLife(/** @type {{ scene: import('three').Scene, re
 
   // ---- the apprentice: a drawn figure in a straw hat, a blue smock and a linen skirt; no face detail, no name ---------------------------------------------------------------------------
   const apprentice = new THREE.Group(), body = new THREE.Group(), arm = new THREE.Group(), bunch = new THREE.Group();
-  apprentice.name = 'lavender:apprentice';
+  apprentice.name = 'lavender:picker';
   body.add(meshOf([
     bit(new THREE.CylinderGeometry(0.2, 0.3, 0.8, 8), 0xe8dfc8, 0, 0.5, 0), // the linen skirt
     bit(new THREE.CylinderGeometry(0.2, 0.2, 0.55, 8), 0x5a7ab0, 0, 1.2, 0), // the blue smock
