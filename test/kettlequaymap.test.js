@@ -170,6 +170,13 @@ describe('Kettle Quay on the maps: ?kettlequay=1', () => {
     }
   });
 
+  it('with Cenote Pueblo\'s and the East Sea islands on too, the island, its causeway and the other islands all still stand above the sea', async () => {
+    const { wm } = await load('?kettlequay=1&cenote=1&nightmarket=1&windisle=1');
+    const t = await import('../src/worldwalk/terrain.js');
+    for (const id of ['kettlequay', 'cenote', 'nightmarket', 'windisle']) expect(t.groundH(wm.LAYOUT[id][0] * 0.1, wm.LAYOUT[id][1] * 0.1), id).toBeGreaterThan(t.SEA_Y + 0.5);
+    expect(t.PAN_LAND.some((p) => p[0] < 0)).toBe(true);
+  });
+
   it('has its own small cheap landmark, not the signpost every unmodelled place gets', async () => {
     await load('?kettlequay=1');
     const { drawLandmark } = await import('../src/worldwalk/landmarks.js');
