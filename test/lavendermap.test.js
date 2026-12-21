@@ -34,7 +34,7 @@ afterEach(() => { vi.unstubAllGlobals(); });
 
 describe('Lavender Valley on the maps: switch off (nothing changes)', () => {
   it('is in no table, road, sign, region, icon, land or map model, and the land grid is the old size', async () => {
-    const { gw, wm, CATALOG, regions, icons, model, lands, terrain } = await load('?aurora=0&nightmarket=0'); // (Aurora Ice Bay and Night Market are on for everyone: off here, so only the valley's absence is judged)
+    const { gw, wm, CATALOG, regions, icons, model, lands, terrain } = await load('?aurora=0&nightmarket=0&cenote=0&fjord=0&windisle=0&sunreed=0'); // (Aurora Ice Bay, Night Market, Cenote Pueblo, Fjord Harbour, Gull Crater Isle and Sunreed are on for everyone: off here, so only the valley's absence is judged)
     expect(gw.GATEWAY_ENDS.lavender).toBeUndefined();
     expect((gw.GATEWAY_ENDS.granite ?? []).map((e) => e.id)).toEqual(['granite-river']);
     expect(wm.LAYOUT.lavender).toBeUndefined();
@@ -129,6 +129,24 @@ describe('Lavender Valley on the maps: ?lavender=1', () => {
       const t = k / 40, u = 1 - t, w = [u * u * u, 3 * u * u * t, 3 * u * t * t, t * t * t];
       const px = w.reduce((a, wk, q) => a + wk * road[q][0], 0) / 10, pz = w.reduce((a, wk, q) => a + wk * road[q][1], 0) / 10;
       expect(terrain.groundH(px, pz), `t ${t}`).toBeGreaterThan(terrain.SEA_Y);
+    }
+  });
+
+  it('shares the west shore with The Long Hill (both switches): one pan outline holds both islands, each above the sea, and both roads stand over land', async () => {
+    const { terrain, wm } = await load('?lavender=1&hillpath=1');
+    const { inside } = await import('../src/worldwalk/camera.js');
+    for (const id of ['lavender', 'hillpath']) {
+      const [x, z] = [wm.LAYOUT[id][0] / 10, wm.LAYOUT[id][1] / 10];
+      expect(inside(terrain.PAN_LAND, x, z), id).toBe(true);
+      expect(terrain.groundH(x, z), id).toBeGreaterThan(terrain.SEA_Y + 0.5);
+    }
+    for (const id of ['granite-lavender', 'hollow-hillpath']) {
+      const road = wm.GATEWAYS.find((g) => g.id === id).road;
+      for (let k = 4; k <= 40; k++) {
+        const t = k / 40, u = 1 - t, w = [u * u * u, 3 * u * u * t, 3 * u * t * t, t * t * t];
+        const px = w.reduce((a, wk, q) => a + wk * road[q][0], 0) / 10, pz = w.reduce((a, wk, q) => a + wk * road[q][1], 0) / 10;
+        expect(terrain.groundH(px, pz), `${id} t ${t}`).toBeGreaterThan(terrain.SEA_Y);
+      }
     }
   });
 
