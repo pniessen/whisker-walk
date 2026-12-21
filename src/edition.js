@@ -69,7 +69,7 @@ export function areaShown(entry) {
   if (entry && entry.flag === 'skyreach' && !skyreachOn()) return false; // Skyreach: on for everyone; ?skyreach=0 turns it off (src/skyreachflag.js)
   if (entry && entry.flag === 'dunes' && !dunesOn()) return false; // Dune Oasis: on for everyone; ?dunes=0 turns it off (src/dunesflag.js)
   if (entry && entry.flag === 'granite' && !graniteOn()) return false; // Granite Valley: on for everyone; ?granite=0 turns it off (src/graniteflag.js)
-  if (entry && entry.flag === 'clockbend' && !clockbendOn()) return false; // Clockbend: behind ?clockbend=1 until its release pass (src/clockbendflag.js)
+  if (entry && entry.flag === 'clockbend' && !clockbendOn()) return false; // Clockbend: on for everyone, ?clockbend=0 turns it off (src/clockbendflag.js)
   if (entry && entry.flag === 'bonebrook' && !bonebrookOn()) return false; // Bonebrook Valley: on for everyone; ?bonebrook=0 turns it off (src/bonebrookflag.js)
   if (entry && entry.flag === 'terraces' && !terracesOn()) return false; // Andean Terraces: on for everyone; ?terraces=0 turns it off (src/terracesflag.js)
   if (entry && entry.flag === 'greatwall' && !greatwallOn()) return false; // The Great Wall: on for everyone; ?greatwall=0 turns it off (src/greatwallflag.js)
