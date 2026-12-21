@@ -1,7 +1,7 @@
 // =============================================================================
 // FJORD HARBOUR (slice 1: the place). Behind ?fjord=1 only: no catalog row, no map place, no gate, no walk count, no save key. The landing (this file) holds the sky, the ground and its paths,
 // the water, the rock walls, the three falls and the far ridges; the village, the jetty, the shelf path's stone, the niche, the bluff, the cove and the scatter are the lazy stage (fjordstageb.js).
-// Nothing is alive here yet (the boat, the otter, the gulls, the jobs and the story are later slices). Draws no random number and reads no clock; builds in withLocalUuids.
+// Slice 2 adds ambient life only (gulls, a dipper, an otter, all in the lazy stage); the boat, the jobs and the story are later slices. Draws no random number and reads no clock; builds in withLocalUuids.
 // The plan's numbers are fjordharbourplan.js (fjordplan.js is its generator-named face).
 // =============================================================================
 
@@ -81,7 +81,7 @@ export function build(/** @type {import('three').Scene} */ scene) {
       skySunset: { top: SKY.top, horizon: SKY.horizon },
       duskLight: { ...DUSK_LIGHT },
       evening: true, // the walk's one switch for "always the dusk look, no weather": a fixed blue hour at every clock time
-      life: () => ({ update() {}, dispose() {} }),
+      life: (/** @type {Record<string, unknown>} */ ctx) => ST.b?.life?.({ scene, reducedMotion: !!ctx?.reducedMotion, tier: ctx?.tier }) ?? { update() {}, dispose() {} },
     };
   });
 }
