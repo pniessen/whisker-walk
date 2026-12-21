@@ -1,0 +1,179 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Castle Hill: the story (The Supper Bell), from the cat's eye</title>
+<style>html,body{margin:0;overflow:hidden;background:#000}</style>
+<!-- Castle Hill slice 3 (The Supper Bell). The built place with its life, and the REAL story started through src/placestory/hook.js and the story host, a scripted cat playing it:
+     hello to Merlon, the Gate nook, the Lookout nook and the nest, the gardener's twine, the swap, the rope up the Bell Tower, the ring, the jackdaws' lap and the saucers by the well.
+     Driven by tools/verify/castlehill-story-shot.mjs: window.__shot(name) plays the script forward to the named moment (names in order), window.__stats(). Not the whole walk: no post effects, HUD or sound.
+     The walk's carry list is a small stand-in here (things lie where they are put and follow the cat's mouth). -->
+<script type="module">
+  import * as THREE from 'three';
+  import { setUpRenderer } from '/src/boot/rendersetup.js';
+  import { createSun, createFill } from '/src/render/rig.js';
+  import { buildCat } from '/src/cat/model.js';
+  import { loadCastlehillStages } from '/src/world/castlehillstages.js';
+  import { build } from '/src/world/castlehill.js';
+  import { startPlaceStory, loadPlaceStory } from '/src/placestory/hook.js';
+  import * as SP from '/src/placestory/castlehill/spots.js';
+  import * as SR from '/src/placestory/castlehill/beats.js';
+
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  document.body.append(renderer.domElement);
+  const env = setUpRenderer(renderer, true);
+  renderer.setPixelRatio(1);
+  await loadCastlehillStages();
+  const scene = new THREE.Scene();
+  const area = build(scene, {});
+  scene.environment = env;
+  scene.environmentIntensity = 0.45;
+  const sun = createSun();
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  Object.assign(sun.shadow.camera, { left: -60, right: 60, top: 60, bottom: -60, near: 1, far: 200 });
+  sun.position.setLength(60);
+  const fill = createFill(area.groundBounce);
+  scene.add(sun, fill);
+  const camera = new THREE.PerspectiveCamera(innerWidth < innerHeight ? 78 : 66, innerWidth / innerHeight, 0.1, 400);
+  const cat = buildCat('tabby');
+  scene.add(cat);
+  const life = area.life({ reducedMotion: false, tier: { bare: false } });
+  const gy = (x, z) => area.ground.y(x, z);
+
+  // a small stand-in for the walk's carry list: things lie where they are put, and the held one follows the cat's mouth
+  const things = new Map();
+  const mouth = { held: null, grip: 0, dropped: new Map() };
+  const carry = {
+    mouth,
+    items: {
+      list: [],
+      addHidden(c) { const it = { ...c, story: false, onGround: false }; it.mesh.visible = false; scene.add(it.mesh); things.set(c.id, it); this.list.push(it); return it; },
+      placeAt(id, x, z) { const it = things.get(id); it.mesh.position.set(x, gy(x, z), z); it.mesh.visible = true; it.onGround = true; },
+      showAt() {}, hold() {},
+      take(id) { const it = things.get(id); if (!it) return; it.mesh.removeFromParent(); things.delete(id); this.list.splice(this.list.indexOf(it), 1); },
+    },
+  };
+
+  // the real story, through the register and the host
+  const state = { placeStories: {}, walks: { castlehill: 0 } };
+  const toasts = [];
+  const chimes = [];
+  const walk = {
+    scene, areaData: area, ground: area.ground, reducedMotion: false, seed: 11, camera,
+    progression: { state, savePlaceStory: () => false },
+    hud: { toast: (text, pts, opts) => { toasts.push(text); opts?.onShown?.(); }, setToastHold() {} },
+    log: { awardOnce: () => 0 }, audio: { chime: () => chimes.push(1), findChime() {}, trill() {} },
+  };
+  const session = { cat, carry, story: null, fx: { burst() {} }, pounceTime: 0, areaLife: life };
+  await loadPlaceStory('castlehill', false);
+  startPlaceStory(session, { sessionStore: { isCurrent: () => true }, areaId: 'castlehill', note: (where, err) => console.error(where, err), walk });
+  const story = session.story;
+  if (!story) throw new Error('no story started');
+  const { running } = await import('/src/placestory/castlehill/index.js');
+
+  let clock = 0, heading = 0, fixed = null;
+  const place = () => {
+    const c = cat.position;
+    if (fixed) { camera.position.set(...fixed.at); camera.lookAt(...fixed.look); return; }
+    const sx = Math.sin(heading), cz = Math.cos(heading);
+    camera.position.set(c.x - sx * 4.6 + cz * 1.2, c.y + 2.3, c.z - cz * 4.6 - sx * 1.2);
+    camera.lookAt(c.x + sx * 3, c.y + 0.8, c.z + cz * 3);
+  };
+  const frame = (dt) => {
+    for (const [id, it] of things) {
+      if (mouth.held?.id === id) it.mesh.position.set(cat.position.x + Math.sin(heading) * 0.55, cat.position.y + 0.3, cat.position.z + Math.cos(heading) * 0.55);
+    }
+    place();
+    life.update(dt, clock, cat.position, camera);
+    story.update(dt, (clock += dt), cat.position);
+  };
+  const wait = (secs, until = () => false) => { for (let i = 0; i < secs * 30 && !until(); i++) frame(1 / 30); };
+  const toward = (p) => { heading = Math.atan2(p.x - cat.position.x, p.z - cat.position.z); cat.rotation.y = heading + Math.PI; }; // (the cat model faces -z at yaw 0)
+  const put = (p) => { cat.position.set(p.x, gy(p.x, p.z), p.z); };
+  const press = () => { story.offer({ cat: { position: cat.position }, prompt: null }, () => {}); story.interact(); };
+  const catAt = (p, face, secs = 0.6) => { put(p); toward(face); wait(secs); };
+  const merlonAt = () => life.group.getObjectByName('castlehill:merlon').position;
+  const hold = (id) => { mouth.held = { id: 'story-castlehill-' + id }; };
+  const tw = SP.TWINE_AT, nest = SP.NEST_AT;
+
+  const SHOTS = {
+    'merlon-bell-bubble': () => { // the arrival in the yard: Merlon by the well, the bell picture over her head, the still bell on the tower
+      fixed = null;
+      const m = merlonAt();
+      catAt({ x: m.x - 3.2, z: m.z + 2.4 }, m, 1.2);
+      fixed = { at: [m.x + 3.0, m.y + 1.5, m.z + 5.2], look: [m.x - 1.0, m.y + 1.0, m.z] };
+      wait(0.3);
+    },
+    'hello': () => { // E by Merlon: she hums and points at the tall tower
+      fixed = null;
+      const m = merlonAt();
+      catAt({ x: m.x - 1.4, z: m.z + 1.6 }, m, 0.3);
+      press();
+      fixed = { at: [m.x + 3.4, m.y + 1.5, m.z + 3.6], look: [m.x - 0.8, m.y + 0.9, m.z + 0.6] };
+      wait(0.8);
+    },
+    'gate-nook': () => { // in the Gate nook, high on the wall: E says sit and look; the way she came is below
+      fixed = null;
+      const n = SP.GATE_AT;
+      catAt({ x: n.x, z: n.z }, { x: 0, z: 30 }, 0.4);
+      fixed = { at: [n.x + 5.0, gy(n.x, n.z) + 2.8, n.z - 5.6], look: [n.x - 0.4, gy(n.x, n.z) + 1.2, n.z + 0.4] };
+      press();
+      wait(0.6);
+    },
+    'lookout-nook': () => { // the Lookout nook: the ball-of-twine picture; the jackdaws' corner with the rope's end hanging from the nest is in view
+      fixed = null;
+      const n = SP.LOOKOUT_AT;
+      catAt({ x: n.x, z: n.z }, nest, 0.4);
+      fixed = { at: [n.x - 5.0, gy(n.x, n.z) + 2.8, n.z - 5.6], look: [n.x + 0.4, gy(n.x, n.z) + 1.2, n.z + 0.4] };
+      press();
+      wait(0.6);
+    },
+    'nest-rope': () => { // the jackdaws' stump close by: the nest and the rope's end
+      fixed = { at: [nest.x - 3.6, 14.2, nest.z + 5.2], look: [nest.x - 0.4, gy(nest.x, nest.z) + 0.3, nest.z] };
+      wait(0.3);
+    },
+    'twine-in-yard': () => { // the gardener's ball of twine lying in the yard, with its bubble
+      fixed = null;
+      catAt({ x: tw.x - 2.2, z: tw.z + 2.4 }, tw, 0.3);
+      fixed = { at: [tw.x - 2.4, gy(tw.x, tw.z) + 1.8, tw.z + 3.8], look: [tw.x, gy(tw.x, tw.z) + 0.4, tw.z] };
+      wait(0.4);
+    },
+    'twine-swap': () => { // twine in her mouth at the nest: E says swap the twine for the rope, then the rope is hers
+      fixed = null;
+      const it = things.get('story-castlehill-twine');
+      if (!it) throw new Error('no twine item');
+      put(tw); hold('twine'); wait(0.3);
+      catAt({ x: nest.x - 1.2, z: nest.z + 0.4 }, nest, 0.3);
+      fixed = { at: [nest.x - 4.2, 14.2, nest.z + 5.0], look: [nest.x - 1.0, gy(nest.x, nest.z) + 0.3, nest.z + 0.3] };
+      press();
+      wait(0.8);
+    },
+    'rope-at-bell': () => { // the rope in her mouth at the top of the Bell Tower, the bell above her
+      fixed = null;
+      const t = SP.BELL_AT;
+      catAt({ x: t.x + 0.4, z: t.z + 1.4 }, { x: t.x, z: t.z }, 0.4);
+      fixed = { at: [t.x + 3.4, gy(t.x, t.z) + 1.7, t.z + 4.6], look: [t.x, gy(t.x, t.z) + 1.5, t.z] };
+      wait(0.5);
+    },
+    'ring': () => { // E: the bell rings; the jackdaws begin their lap round the castle
+      fixed = null;
+      press();
+      fixed = { at: [0, 7.4, -1], look: [-4, 17, -22] };
+      wait(SR.WHEEL_S * 0.35);
+    },
+    'supper': () => { // the lap done: saucers by the well, Merlon near them
+      wait(SR.WHEEL_S + 2, () => running.now.state.saucers && running.now.state.wheel > SR.WHEEL_S);
+      wait(2.2);
+      const w = SP.SAUCERS[1], m = merlonAt();
+      fixed = { at: [w.x - 5.2, 7.6, w.z + 7], look: [w.x + 1.5, 6.3, w.z - 0.8] };
+      wait(0.3);
+    },
+  };
+  window.__spots = Object.keys(SHOTS);
+  window.__shot = (name) => {
+    SHOTS[name]();
+    renderer.render(scene, camera);
+    return name;
+  };
+  window.__stats = () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, beat: running.now.beat, toasts: toasts.length, chimes: chimes.length, cat: cat.position.toArray().map((v) => +v.toFixed(2)), nestY: gy(nest.x, nest.z), catGround: gy(cat.position.x, cat.position.z), cam: camera.position.toArray().map((v) => +v.toFixed(1)) });
+  window.__ready = true;
+</script>

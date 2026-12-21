@@ -156,6 +156,11 @@ export const PLACE_STORIES = {
     module: 'src/placestory/clockbend/index.js',
     load: () => import('./clockbend/index.js'),
   },
+  // The Supper Bell (Castle Hill, a dev-switch world: ?castlehill=1). Walk-scoped: nothing of it is saved (the reserved id's record stays empty), so it has no journal page and no keepsake.
+  castlehill: {
+    module: 'src/placestory/castlehill/index.js',
+    load: () => import('./castlehill/index.js'),
+  },
   // One Quiet Nap (Granite Valley, a dev-switch world: ?granite=1). Four stages; no keepsake, no new save key (the reserved id's record). No journal page yet: its line would cost start-up bytes (a later pass).
   granite: {
     module: 'src/placestory/granite/index.js',
