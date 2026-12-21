@@ -239,3 +239,164 @@ describe('Gull Crater Isle: the life (slice 2)', () => {
     expect(Object.keys(L).filter((k) => /PERSON|PEOPLE|FOLK|VILLAGER/i.test(k))).toEqual([]);
   });
 });
+
+// ---- slice 3: the story (Four floats: walk-scoped, nothing saved) ----
+describe('Gull Crater Isle: the story (Four floats, slice 3)', () => {
+  const SP = () => import('../src/placestory/windisle/spots.js');
+  const SR = () => import('../src/placestory/windisle/rules.js');
+
+  /** A stand-in for the story host: records every way a story could write the save (there must be none), every line it says, and what lies in the world. */
+  async function rig() {
+    const { start } = await import('../src/placestory/windisle/index.js');
+    const { phrase } = await import('../src/clanphrases.js');
+    const w = await world();
+    const scene = new THREE.Scene();
+    const life = w && (await import('../src/world/windisle.js')).build(scene).life({ reducedMotion: true });
+    const cat = new THREE.Object3D();
+    const writes = [], said = [], colliders = [], items = new Map(), held = { id: null }, bursts = [];
+    const session = { fx: { burst: (...a) => bursts.push(a) }, areaLife: life };
+    const never = (name) => (...args) => { writes.push([name, ...args]); return false; };
+    const host = {
+      place: 'windisle', resumed: false, marks: false, reducedMotion: true, scene, cat, rng: () => 0.5, session,
+      walk: { audio: { chime() {}, trill() {}, findChime() {} } },
+      ground: { y: () => 0 },
+      add: (o) => { scene.add(o); return o; },
+      say: (t) => { said.push(t); },
+      addCollider: (c) => { colliders.push(c); },
+      addItem: (it) => { items.set(it.id, { x: it.x, z: it.z, mesh: it.mesh }); return true; },
+      removeItem: (id) => { items.delete(id); if (held.id === id) held.id = null; },
+      holding: () => held.id,
+      advance: never('advance'), finish: never('finish'), part: never('part'), rank: never('rank'), setFlags: never('setFlags'), keep: never('keep'), best: never('best'), time: never('time'), setSlot: never('setSlot'),
+    };
+    let t = 0;
+    const story = start(host);
+    const frame = (dt = 0.1) => { story.update(dt, t, cat.position); life.update(dt, t, { x: cat.position.x, z: cat.position.z }); t += dt; };
+    return {
+      cat, writes, said, colliders, items, held, story, frame, bursts, phrase, scene, life,
+      frames: (secs, dt = 0.1) => { for (let i = 0; i < secs / dt; i++) frame(dt); },
+      at: (p) => cat.position.set(p.x, 0, p.z),
+      pick(id) { const it = items.get(id); cat.position.set(it.x, 0, it.z); held.id = id; frame(); },
+      press() { const line = story.prompt(cat.position); if (line) story.interact(); return line; },
+      pumice: () => life.state().pumice,
+    };
+  }
+
+  it('is registered like the other place stories, needs no saved key (the record is reserved) and writes nothing', async () => {
+    const { PLACE_STORIES } = await import('../src/placestory/list.js');
+    const { STORY_PLACE_IDS, cleanPlaceStories } = await import('../src/placestory/save.js');
+    const { readSource } = await import('./helpers/readsrc.js');
+    expect(PLACE_STORIES.windisle.module).toBe('src/placestory/windisle/index.js');
+    expect(STORY_PLACE_IDS).toContain('windisle');
+    expect(Object.keys(cleanPlaceStories({ windisle: { step: 2, flags: 1 } }))).toEqual(['windisle']);
+    const src = ['index', 'rules', 'props', 'cue', 'spots'].map((f) => readSource(`src/placestory/windisle/${f}.js`)).join('\n');
+    expect(src).not.toMatch(/host\.(advance|finish|part|rank|setFlags|keep|best|time|setSlot)\b|savePlaceStory|writePlaceStory/);
+    expect(src).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(/);
+    expect(readSource('src/placestory/windisle/rules.js')).not.toMatch(/from 'three'/);
+  });
+
+  it('puts every float, the basket and the net where she can reach them: off every collider, the first two on dry reached ground, the lake float in the wadeable band, the cove float a short lean from the deck', async () => {
+    const { FLOATS, FLOAT_EASY, BASKET, NET_AT } = await SP();
+    const { shallowExcess } = await import('../src/world/water.js');
+    const w = await world();
+    const fl = await flood();
+    const solid = (p) => w.colliders.some((c) => Math.hypot(p.x - c.x, p.z - c.z) < c.r + 0.3);
+    for (const p of [...FLOATS, ...FLOAT_EASY, BASKET]) { expect(solid(p), JSON.stringify(p)).toBe(false); expect(P.inSea(p.x, p.z)).toBe(false); }
+    for (const p of [FLOATS[0], FLOATS[1], FLOAT_EASY[0], FLOAT_EASY[1], FLOAT_EASY[2], FLOAT_EASY[3], BASKET]) { expect(wet(w.waters, p.x, p.z), JSON.stringify(p)).toBe(false); expect(fl.reach(p.x, p.z), JSON.stringify(p)).toBe(true); }
+    expect(wet(w.waters, FLOATS[2].x, FLOATS[2].z)).toBe(true);
+    expect(shallowExcess(w.waters, FLOATS[2].x, FLOATS[2].z)).toBeLessThanOrEqual(0); // (every cat wades there)
+    expect(Math.hypot(FLOATS[2].x - P.RAFTS[0].x, FLOATS[2].z - P.RAFTS[0].z)).toBeLessThan(2.5); // (beside the near raft)
+    expect(P.zoneAt(FLOATS[0].x, FLOATS[0].z)).toBe('hill');
+    expect(P.zoneAt(FLOATS[1].x, FLOATS[1].z)).toBe('lookout');
+    expect(P.zoneAt(FLOATS[2].x, FLOATS[2].z)).toBe('lake');
+    expect(P.inWater(FLOATS[3].x, FLOATS[3].z)).toBe(true);
+    const d = P.JETTY.deck; // the cove float lies under 1 m off the deck's side, and the easy spot is on the deck
+    expect(FLOATS[3].x - d.maxX).toBeLessThan(1);
+    expect(FLOATS[3].z).toBeGreaterThan(d.minZ); expect(FLOATS[3].z).toBeLessThan(d.maxZ);
+    expect(NET_AT.x).toBeGreaterThan(d.maxX + 1);
+    expect(P.inWater(NET_AT.x, NET_AT.z)).toBe(true);
+  });
+
+  it('plays the arc end to end from the arrival: Pumice asks, four floats come one at a time, every press answers and names its key, then the net goes out; nothing is written', async () => {
+    const { FLOATS, BASKET } = await SP();
+    const { BEAT } = await SR();
+    const r = await rig();
+    const { story } = r;
+    expect(story.beat).toBe(BEAT.ASK);
+    expect(r.said[0]).toBe(r.phrase('windisle.story.look'));
+    r.at(P.WINDISLE_SPAWN); r.frames(1);
+    expect(story.state.lying).toEqual([]); // (no float is out before Pumice has asked)
+    r.at(r.pumice()); r.frame();
+    expect(story.beat).toBe(BEAT.HILL);
+    expect(r.said).toContain(r.phrase('windisle.story.ask'));
+    for (let i = 0; i < 4; i++) {
+      expect(story.beat).toBe(BEAT.HILL + i);
+      expect(story.state.lying).toEqual([`float${i}`]); // (one float at a time)
+      r.at(BASKET); expect(r.press()).toBeNull(); // (nothing in her mouth: nothing to say)
+      r.pick(`float${i}`);
+      r.at({ x: BASKET.x + 5, z: BASKET.z }); expect(r.press()).toBeNull();
+      r.at({ x: BASKET.x + 1, z: BASKET.z });
+      expect(r.press()).toBe(r.phrase('windisle.prompt.basket')); // (the press names its key)
+      expect(r.held.id).toBeNull();
+      if (i < 3) expect(r.said.at(-1)).toBe(r.phrase(`windisle.story.basket${i + 1}`)); // (and answers in the world)
+      r.frame();
+    }
+    expect(story.state.floats).toBe(4);
+    expect(story.beat).toBe(BEAT.NET);
+    expect(story.net.group.visible).toBe(false);
+    r.at(P.WINDISLE_SPAWN); r.frames(6);
+    expect(story.beat).toBe(BEAT.NET); // (she must sit beside Pumice)
+    r.at(r.pumice()); r.frames(5);
+    expect(story.beat).toBe(BEAT.TOLD);
+    expect(story.net.group.visible).toBe(true);
+    r.frames(4);
+    expect(r.bursts.length).toBeGreaterThanOrEqual(5);
+    expect(new Set(r.bursts.map((b) => b[1])).size).toBeGreaterThanOrEqual(4); // (white and many colours)
+    expect(r.bursts.some((b) => b[1] === 0xffd700)).toBe(false); // (never gold stars)
+    expect(r.said.at(-1)).toBe(r.phrase('windisle.story.told'));
+    expect(r.writes).toEqual([]);
+    expect(FLOATS).toHaveLength(4);
+    story.dispose();
+  });
+
+  it('cannot stall and loses nothing: a float she never takes drifts to an easy spot after 90 s, and one she holds is never taken away', async () => {
+    const { FLOAT_EASY } = await SP();
+    const { BEAT } = await SR();
+    const r = await rig();
+    r.at(r.pumice()); r.frame();
+    expect(r.story.beat).toBe(BEAT.HILL);
+    r.at(P.WINDISLE_SPAWN); r.frames(95);
+    expect(r.items.get('float0')).toMatchObject({ x: FLOAT_EASY[0].x, z: FLOAT_EASY[0].z });
+    expect(r.said).toContain(r.phrase('windisle.story.drift'));
+    r.pick('float0'); r.frames(200);
+    expect(r.held.id).toBe('float0'); // (a float in her mouth stays there: a dropped one stays where it fell)
+    expect(r.story.beat).toBe(BEAT.HILL);
+  });
+
+  it('says the same in both word sets, in plain short words with no danger, and keeps every line tidy', async () => {
+    const { WINDISLE_LINES } = await import('../src/placestory/windisle/words.js');
+    const { phrase } = await import('../src/clanphrases.js');
+    const { withOffWords, withPublicWords, bannedIn } = await import('./helpers/offwords.js');
+    const ids = Object.keys(WINDISLE_LINES);
+    const family = ids.map((id) => phrase(id));
+    expect(withOffWords(() => ids.map((id) => phrase(id)))).toEqual(family);
+    expect(withPublicWords(() => ids.map((id) => phrase(id)))).toEqual(family);
+    for (const text of family) expect(bannedIn(text), text).toBeNull();
+    for (const text of withOffWords(() => ids.map((id) => phrase(id)))) expect(bannedIn(text), text).toBeNull();
+    for (const [id, text] of Object.entries(WINDISLE_LINES)) { expect(text, id).toMatch(/^(E — )?[A-Z]/); expect(text.length, id).toBeLessThanOrEqual(140); }
+    for (const text of family) expect(text.toLowerCase()).not.toMatch(/predator|prey|kill|blood|hurt|afraid|scared|danger|chase|lost|gold/);
+  });
+
+  it('draws its things small and lit, frees them with the walk, and hands the cue marks the open step with Pumice as the caller', async () => {
+    const { windisleCue } = await import('../src/placestory/windisle/cue.js');
+    const { BEAT } = await SR();
+    const { FLOATS, BASKET } = await SP();
+    const r = await rig();
+    expect(r.colliders).toHaveLength(1);
+    expect(r.scene.getObjectByName('windisle-story:basket')).toBeTruthy();
+    const pu = { x: 2, z: 30 };
+    expect(windisleCue({ beat: BEAT.ASK, pumice: pu, holding: null, lying: [], floats: 0 })).toMatchObject({ caller: pu, goal: pu });
+    expect(windisleCue({ beat: BEAT.LAKE, pumice: pu, holding: null, lying: [{ id: 'float2', ...FLOATS[2] }], floats: 2 })).toMatchObject({ goal: FLOATS[2], caller: pu, n: 2 });
+    expect(windisleCue({ beat: BEAT.LAKE, pumice: pu, holding: 'float2', lying: [], floats: 2 })).toMatchObject({ goal: { x: BASKET.x, z: BASKET.z } });
+    expect(windisleCue({ beat: BEAT.TOLD, pumice: pu, holding: null, lying: [], floats: 4 })).toBeNull();
+  });
+});

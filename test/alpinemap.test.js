@@ -32,7 +32,7 @@ afterEach(() => { vi.unstubAllGlobals(); });
 
 describe('Alpine Village on the maps: ?alpine=0 (switched off, nothing changes)', () => {
   it('is in no table, road, sign, region, icon or map model', async () => {
-    const { gw, wm, CATALOG, regions, icons, model } = await load('?alpine=0&aurora=0');
+    const { gw, wm, CATALOG, regions, icons, model } = await load('?alpine=0&aurora=0&fjord=0');
     expect(gw.GATEWAY_ENDS.snowville).toBeUndefined();
     expect(gw.GATEWAY_ENDS.alpine).toBeUndefined();
     expect(wm.LAYOUT.alpine).toBeUndefined();
@@ -68,7 +68,7 @@ describe('Alpine Village on the maps: on for everyone', () => {
   });
 
   it('Snowville has a named signpost to it, the village a way back, both live, each on open ground inside its bounds', async () => {
-    const { gw, CATALOG } = await load('?alpine=1&aurora=0');
+    const { gw, CATALOG } = await load('?alpine=1&aurora=0&fjord=0');
     expect(gw.liveEndsFor('snowville', CATALOG)).toMatchObject([{ id: 'snowville-alpine', to: 'alpine', look: 'signpost', sign: true, x: -36, z: 18, faces: 'west' }]);
     expect(gw.liveEndsFor('alpine', CATALOG)).toMatchObject([{ id: 'alpine-snowville', to: 'snowville', look: 'signpost', x: 44.5, z: 20, faces: 'east' }]);
     expect(gw.arrivalFor('snowville-alpine')?.areaId).toBe('alpine');
