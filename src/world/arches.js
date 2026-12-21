@@ -2,7 +2,7 @@
 // ARCHES (slice 1: the place). Behind ?arches=1 only: no catalog row, no map place, no gate, no walk count, no save key. A red-rock desert of slickrock, sandstone fins and stone windows, 100 x 80 m:
 // the landing (this file) holds the warm sky, the red-rock ground, the light slickrock paths and the solid things' colliders; the fins, the arches, Balanced Rock, the bowl, the dry potholes, the
 // crust gardens, the rim, the north wall and the far mountains are the lazy stage (archesstageb.js, archesparts.js). Always a bright desert day with no weather (the walk's "evening" switch carries
-// a daylight look, as the Dune Oasis does). Draws no random number and reads no clock; builds in withLocalUuids. The plan's numbers are archesplan.js; the life, the story and the jobs are later slices.
+// a daylight look, as the Dune Oasis does). Draws no random number and reads no clock; builds in withLocalUuids. The plan's numbers are archesplan.js; slice 2 adds the ambient animals (archeslife.js, lazy); the story and the jobs are later slices.
 // =============================================================================
 
 import * as THREE from 'three';
@@ -71,7 +71,7 @@ export function build(/** @type {import('three').Scene} */ scene) {
       duskLight: { ...DAY_LIGHT },
       evening: true, // the walk's one switch for "no weather": no rain in the desert (the shower is a later slice)
       strayCap: 0,
-      life: () => ({ update() {}, dispose() {} }),
+      life: (/** @type {Record<string, unknown>} */ ctx) => ST.b?.life?.({ scene, reducedMotion: !!ctx?.reducedMotion, audio: ctx?.audio, tier: ctx?.tier }) ?? { update() {}, dispose() {} },
     };
   });
 }
