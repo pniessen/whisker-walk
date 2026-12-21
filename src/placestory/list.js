@@ -182,6 +182,11 @@ export const PLACE_STORIES = {
     module: 'src/placestory/polder/index.js',
     load: () => import('./polder/index.js'),
   },
+  // The Quiet Chimes (Bamboo Mist, a dev-switch world: ?bamboo=1). Three finds, in any order; walk-scoped: nothing is saved (the reserved id's record is never written). No journal page, no keepsake.
+  bamboo: {
+    module: 'src/placestory/bamboo/index.js',
+    load: () => import('./bamboo/index.js'),
+  },
   woods: {
     ...longDry('woods', () => import('./longdry/woods.js')),
     // (the one page of the five: how many clans trust her, and after the ceremony the title and stick)
