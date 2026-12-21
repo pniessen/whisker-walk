@@ -48,7 +48,11 @@ describe('the Floating Market on the maps: without ?floatingmarket=1', () => {
 
   it('leaves the River\'s other signposts as they were (Granite Valley\'s is still there)', async () => {
     const { gw } = await load('');
-    expect(gw.GATEWAY_ENDS.river.map((/** @type {{ id: string }} */ e) => e.id)).toEqual(['river-granite']);
+    // (the River's list has grown since: Harvest Hollow, Sunset Savanna, Dune Oasis and Bonebrook share it; what matters is Granite's is there and no Floating Market end is)
+    const ids = gw.GATEWAY_ENDS.river.map((/** @type {{ id: string }} */ e) => e.id);
+    expect(ids).toContain('river-granite');
+    expect(ids).not.toContain('river-floatingmarket');
+    expect(ids.filter((/** @type {string} */ id) => id.includes('floatingmarket'))).toEqual([]);
   });
 
   it('is not on the 3-D map', async () => {
