@@ -209,7 +209,7 @@ describe('Sunreed on the maps: ?sunreed=1', () => {
   });
 
   it('with the switch off the pan outline is the coast itself', async () => {
-    await load('?aurora=0'); // (Aurora Ice Bay is on for everyone since main; its spur is a separate thing)
+    await load('?aurora=0&nightmarket=0'); // (Aurora Ice Bay and Night Market are on for everyone since main; their spurs are a separate thing)
     const t = await import('../src/worldwalk/terrain.js');
     expect(t.PAN_LAND).toBe(t.COAST);
   });
