@@ -226,7 +226,7 @@ export function attachMapPan(frame, { world = WORLD_VIEW, targets = [], focus = 
   }
 
   // One zoom step about the box centre: step one tier (world -> land -> place or vice versa).
-  function zoomStep(dir) {
+  function zoomStep(/** @type {string | undefined} */ dir) {
     if (dir !== 'in' && dir !== 'out') return;
     const b = readBox();
     if (!b || !api.view) return;
@@ -264,7 +264,7 @@ export function attachMapPan(frame, { world = WORLD_VIEW, targets = [], focus = 
   }
 
   // Pan by a screen fraction (direction: 'up', 'down', 'left', 'right', 'home').
-  function panStep(dir) {
+  function panStep(/** @type {string | undefined} */ dir) {
     const b = readBox();
     if (!b || !api.view) return;
     const v = api.view;
@@ -275,7 +275,7 @@ export function attachMapPan(frame, { world = WORLD_VIEW, targets = [], focus = 
       left: [-v.w * fraction, 0],
       right: [v.w * fraction, 0],
       home: null,
-    }[dir];
+    }[/** @type {string} */ (dir)];
     if (panDist === null && dir === 'home') {
       // Centre on the cat's current place (focus)
       change(clampView({ x: (focus ?? [ox(world) + world.w / 2, oy(world) + world.h / 2])[0] - v.w / 2, y: (focus ?? [ox(world) + world.w / 2, oy(world) + world.h / 2])[1] - v.h / 2, w: v.w, h: v.h }, world));
@@ -287,7 +287,7 @@ export function attachMapPan(frame, { world = WORLD_VIEW, targets = [], focus = 
   // The pad: scrollBy-like (a positive dx moves the view right), clamped to
   // the world; scale() is screen px per board unit, for callers that think in
   // board units.
-  api.pan = (dxPx, dyPx) => {
+  /** @type {any} */ (api).pan = (/** @type {number} */ dxPx, /** @type {number} */ dyPx) => {
     const b = readBox() ?? box;
     const scale = b.w / /** @type {NonNullable<typeof api.view>} */ (api.view).w;
     change(clampView({ x: /** @type {NonNullable<typeof api.view>} */ (api.view).x + dxPx / scale, y: /** @type {NonNullable<typeof api.view>} */ (api.view).y + dyPx / scale, w: /** @type {NonNullable<typeof api.view>} */ (api.view).w, h: /** @type {NonNullable<typeof api.view>} */ (api.view).h }, world));
