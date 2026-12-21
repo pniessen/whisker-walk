@@ -201,6 +201,12 @@ export const STORY_CARDS = {
     preview: 'Saffron, the harbour cat, waits on the quay. A little jar has rolled into the garden maze.',
     done: ['The old stone lamp is lit, and the hill glows.'],
   },
+  // Four Floats (Gull Crater Isle, ?windisle=1): walk-scoped, so the card is the same at every start.
+  windisle: {
+    title: 'Four Floats',
+    preview: 'Pumice, an old grey cat, waits on the jetty. A windy night blew four cork floats off her boat.',
+    done: ['The net is out, the floats bob in the cove, and the supper boat can sail.'],
+  },
 };
 
 // The Long Dry: one card for all five territories, saying what is due on this walk (longdry/rules.js), or none. A chapter whose
