@@ -147,7 +147,6 @@ export function buildLinks(/** @type {WalkStop[]} */ stops, /** @type {Record<st
   if (by.has('park') && by.has('moon')) add('park', 'moon', 'beam', beamPts(stopOf('park'), stopOf('moon')));
   if (by.has(SKY_BEAM_FROM) && by.has('skyreach')) add(SKY_BEAM_FROM, 'skyreach', 'beam', beamPts(stopOf(SKY_BEAM_FROM), stopOf('skyreach'), SKY_BEAM));
   if (by.has('seaside') && by.has('reef')) add('seaside', 'reef', 'pier');
-  if (by.has('docks') && by.has('savanna')) add('docks', 'savanna', 'ferry');
   // a straight road that would run through a third place is not wanted
   const nearAnother = (/** @type {string} */ a, /** @type {string} */ b) => {
     const pts = [xz(a), xz(b)];
@@ -174,6 +173,8 @@ export function buildLinks(/** @type {WalkStop[]} */ stops, /** @type {Record<st
     if (!best) break;
     add(best.a, best.b, 'road');
   }
+  // the ferry (M3) comes last, an extra link: added before the roads, it joined the Docks and the Savanna early and a road was left out
+  if (by.has('docks') && by.has('savanna')) add('docks', 'savanna', 'ferry');
   for (const l of links) l.pts = drape(l.pts, l.kind);
   return links;
 }
