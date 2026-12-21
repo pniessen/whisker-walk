@@ -1,0 +1,165 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>The Long Hill slice 3: the story (The Tea Tray), from the cat's eye</title>
+<style>html,body{margin:0;overflow:hidden;background:#000}</style>
+<!-- The Long Hill slice 3 (the story). The built place and its life, and the REAL story started through src/placestory/hook.js and the story host, a scripted cat playing it: the tea-house cat and the tray bubble,
+     the young fox on the path, a fallen leaf on the side track, the hidden grove, the tea tray on its stand, the tray carried up, and the tray set down by the old cat at the lookout.
+     Driven by tools/verify/hillpath-story-shot.mjs: window.__shot(name) plays the script forward to the named moment (names in order), window.__stats(). Not the whole walk: no post effects, HUD or sound.
+     The walk's carry list is a small stand-in here (things lie where they are put and follow the cat's mouth). -->
+<script type="module">
+  import * as THREE from 'three';
+  import { setUpRenderer } from '/src/boot/rendersetup.js';
+  import { createSun, createFill } from '/src/render/rig.js';
+  import { buildCat } from '/src/cat/model.js';
+  import { loadHillpathStages } from '/src/world/hillpathstages.js';
+  import { build } from '/src/world/hillpath.js';
+  import { startPlaceStory, loadPlaceStory } from '/src/placestory/hook.js';
+  import { createStoryCard } from '/src/ui/storycard.js';
+  import * as FB from '/src/placestory/hillpath/beats.js';
+
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  document.body.append(renderer.domElement);
+  const env = setUpRenderer(renderer, true);
+  renderer.setPixelRatio(1);
+  await loadHillpathStages();
+  const scene = new THREE.Scene();
+  const area = build(scene, {});
+  scene.environment = env;
+  scene.environmentIntensity = 0.45;
+  const sun = createSun();
+  sun.color.setHex(area.duskLight.sunColor);
+  sun.intensity = area.duskLight.sunIntensity * 2.2;
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  Object.assign(sun.shadow.camera, { left: -50, right: 50, top: 50, bottom: -50, near: 1, far: 200 });
+  sun.position.setLength(70);
+  const fill = createFill(area.groundBounce);
+  scene.add(sun, fill);
+  const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.1, 400);
+  const cat = buildCat('tabby');
+  scene.add(cat);
+  const gy = (x, z) => area.ground.y(x, z);
+  const life = area.life({ reducedMotion: false, tier: null, audio: null });
+
+  const things = new Map();
+  const mouth = { held: null };
+  const carry = {
+    mouth,
+    items: {
+      list: [],
+      addHidden(c) { const it = { ...c, story: false, onGround: false }; it.mesh.visible = false; scene.add(it.mesh); things.set(c.id, it); this.list.push(it); return it; },
+      placeAt(id, x, z) { const it = things.get(id); it.mesh.position.set(x, gy(x, z), z); it.mesh.visible = true; it.onGround = true; },
+      showAt() {}, hold() {},
+      take(id) { const it = things.get(id); if (!it) return; it.mesh.removeFromParent(); things.delete(id); this.list.splice(this.list.indexOf(it), 1); },
+    },
+  };
+
+  const state = { placeStories: {}, walks: { hillpath: 0 } };
+  const toasts = [];
+  const walk = {
+    scene, areaData: area, ground: area.ground, reducedMotion: false, seed: 11, camera,
+    progression: { state, savePlaceStory: () => false },
+    hud: { toast: (text, pts, opts) => { toasts.push(text); opts?.onShown?.(); }, setToastHold() {} },
+    log: { awardOnce: () => 0 }, audio: {},
+  };
+  const session = { cat, carry, story: null, fx: { burst() {} }, pounceTime: 0, areaLife: life };
+  await loadPlaceStory('hillpath', false);
+  startPlaceStory(session, { sessionStore: { isCurrent: () => true }, areaId: 'hillpath', note: (where, err) => console.error(where, err), walk });
+  const story = session.story;
+  if (!story) throw new Error('no story for hillpath');
+  const { running } = await import('/src/placestory/hillpath/index.js');
+
+  let clock = 0, heading = 0, fixed = null;
+  const place = () => {
+    const c = cat.position;
+    if (fixed) { camera.position.set(fixed.at[0], fixed.at[1], fixed.at[2]); camera.lookAt(fixed.look[0], fixed.look[1], fixed.look[2]); return; }
+    const sx = Math.sin(heading), cz = Math.cos(heading);
+    camera.position.set(c.x - sx * 4.6 + cz * 1.2, c.y + 2.3, c.z - cz * 4.6 - sx * 1.2);
+    camera.lookAt(c.x + sx * 3, c.y + 0.8, c.z + cz * 3);
+  };
+  const frame = (dt) => {
+    for (const [id, it] of things) {
+      if (mouth.held?.id === id) it.mesh.position.set(cat.position.x + Math.sin(heading) * 0.55, cat.position.y + 0.3, cat.position.z + Math.cos(heading) * 0.55);
+    }
+    life.update(dt, clock, cat.position);
+    place();
+    story.update(dt, (clock += dt), cat.position);
+  };
+  const wait = (secs, until = () => false) => { for (let i = 0; i < secs * 30 && !until(); i++) frame(1 / 30); };
+  const toward = (p) => { heading = Math.atan2(p.x - cat.position.x, p.z - cat.position.z); cat.rotation.y = heading + Math.PI; };
+  const put = (p) => { cat.position.set(p.x, gy(p.x, p.z), p.z); };
+  const press = () => { story.offer({ cat: { position: cat.position }, prompt: null }, () => {}); story.interact(); };
+  const catAt = (p, face, secs = 0.6) => { put(p); toward(face); wait(secs); };
+  const who = (id) => life.state().animals[id];
+  // heights are metres above the ground under each point (the hill climbs 24 m)
+  const cam = (at, lk, widen = true) => { const f = widen && innerWidth < 600 ? 1.6 : 1; const ax = lk[0] + (at[0] - lk[0]) * f, az = lk[2] + (at[2] - lk[2]) * f; fixed = { at: [ax, Math.max(gy(ax, az), cat.position.y - 0.4) + at[1] + (f - 1) * 1.2, az], look: [lk[0], gy(lk[0], lk[2]) + lk[1], lk[2]] }; place(); };
+  const SHOTS = {
+    'arrival': () => { // the tea-house cat in the yard, the tray picture over her head
+      fixed = null;
+      const k = who('teahouseCat');
+      catAt({ x: k.x + 3, z: k.z - 3 }, k, 0.4);
+      cam([k.x + 4, 2.1, k.z - 5], [k.x - 0.3, 0.9, k.z]);
+    },
+    'hello': () => { // she says hello: the cat nods and points up the hill
+      fixed = null;
+      const k = who('teahouseCat');
+      catAt({ x: k.x + 1.8, z: k.z - 1.2 }, k, 0.3);
+      press(); wait(0.8);
+      const j = who('teahouseCat');
+      cam([j.x + 3.4, 1.9, j.z - 4.4], [j.x - 0.4, 0.9, j.z]);
+    },
+    'fox-sit': () => { // she sits beside the young fox, the soft ring on the earth
+      fixed = null;
+      const f = who('fox');
+      catAt({ x: f.x + 1.6, z: f.z - 1 }, f, 0.3);
+      press(); wait(1.6);
+      const g = who('fox');
+      cam([g.x + 3.6, 1.7, g.z - 3.2], [g.x - 0.2, 0.5, g.z]);
+    },
+    'leaf': () => { // a fallen leaf on the side track, the leaf bubble over it
+      fixed = null;
+      const p = FB.LEAF_SPOTS[0];
+      catAt({ x: p.x + 2.4, z: p.z + 2.4 }, p, 0.5);
+      cam([p.x + 4.2, 2.1, p.z + 4.6], [p.x, 0.4, p.z]);
+    },
+    'grove': () => { // the last leaf found, the hidden grove ahead
+      fixed = null;
+      for (const p of FB.LEAF_SPOTS) { catAt(p, FB.GROVE_AT, 0.2); press(); wait(0.3); }
+      catAt({ x: FB.GROVE_AT.x + 2, z: FB.GROVE_AT.z + 2 }, FB.GROVE_AT, 0.6);
+      press(); wait(0.6);
+      cam([FB.GROVE_AT.x + 7, 2.4, FB.GROVE_AT.z + 7], [FB.GROVE_AT.x, 1.4, FB.GROVE_AT.z]);
+    },
+    'tray-stand': () => { // the tea tray on its stand in the yard, the bubble over it
+      fixed = null;
+      catAt({ x: FB.TRAY_AT.x + 2.2, z: FB.TRAY_AT.z + 1.6 }, FB.TRAY_AT, 0.6);
+      cam([FB.TRAY_AT.x + 4, 2.1, FB.TRAY_AT.z + 3.2], [FB.TRAY_AT.x, 0.4, FB.TRAY_AT.z]);
+    },
+    'tray-carry': () => { // the tray in her mouth, on the way up
+      fixed = null;
+      const it = things.get('story-hillpath-tray0'); put(it.mesh.position); mouth.held = { id: 'story-hillpath-tray0' };
+      catAt({ x: 4, z: 40 }, { x: 4, z: 30 }, 0.8);
+    },
+    'tray-set': () => { // the tray set down by the old cat at the lookout, the whole valley below
+      fixed = null;
+      const o = who('oldCat');
+      catAt({ x: o.x + 1.4, z: o.z + 1 }, o, 0.3);
+      press(); mouth.held = null; wait(1);
+      cam([FB.TRAY_SET.x + 5, 2.4, FB.TRAY_SET.z + 5.5], [FB.TRAY_SET.x, 0.8, FB.TRAY_SET.z]);
+    },
+  };
+  window.__spots = [...Object.keys(SHOTS), 'card'];
+  window.__shot = (name) => {
+    camera.aspect = innerWidth / innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(innerWidth, innerHeight);
+    if (name === 'card') {
+      const card = createStoryCard({ place: 'hillpath', progression: { state }, touch: innerWidth < 600 });
+      card.open();
+      document.title = 'card';
+    } else SHOTS[name]();
+    renderer.render(scene, camera);
+    return name;
+  };
+  window.__stats = () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, beat: running.now.beat, toasts: toasts.length, state: running.now.state });
+  window.__ready = true;
+</script>

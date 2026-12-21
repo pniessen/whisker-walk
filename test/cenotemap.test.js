@@ -1,5 +1,5 @@
 // Cenote Pueblo on the maps and its way in (the map step): its own slot in the Sunlands, road, icon, land, catalog row, region, the Seaside's signpost and the village's own,
-// the 3-D map's stop, landmark and way (stick, pad and tap). All exist only with ?cenote=1 in the address (the tables spread them in at load),
+// the 3-D map's stop, landmark and way (stick, pad and tap). All exist unless ?cenote=0 is in the address (the tables spread them in at load),
 // so each test imports fresh modules under its own address.
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
@@ -31,9 +31,9 @@ const save = (CATALOG, seaWalks) => ({
 beforeEach(() => { vi.unstubAllGlobals(); });
 afterEach(() => { vi.unstubAllGlobals(); });
 
-describe('Cenote Pueblo on the maps: switch off (nothing changes)', () => {
+describe('Cenote Pueblo on the maps: ?cenote=0 (switched off, nothing changes)', () => {
   it('is in no table, road, sign, region, icon, land or map model', async () => {
-    const { gw, wm, CATALOG, regions, icons, model, lands } = await load('?sunreed=0');
+    const { gw, wm, CATALOG, regions, icons, model, lands } = await load('?cenote=0&sunreed=0');
     expect(gw.GATEWAY_ENDS.cenote).toBeUndefined();
     expect((gw.GATEWAY_ENDS.seaside ?? []).map((e) => e.id)).not.toContain('seaside-cenote');
     expect(wm.LAYOUT.cenote).toBeUndefined();
@@ -110,7 +110,7 @@ describe('Cenote Pueblo on the maps: ?cenote=1', () => {
   });
 
   it('the cenote signposts are in no list without the switch, and the live list drops them', async () => {
-    const off = await load('?sunreed=0');
+    const off = await load('?cenote=0&sunreed=0');
     expect(off.gw.liveEndsFor('seaside', off.CATALOG).map((e) => e.id)).toEqual(['seaside-docks', 'seaside-lighthouse']);
   });
 
@@ -137,12 +137,12 @@ describe('Cenote Pueblo on the maps: ?cenote=1', () => {
   });
 
   it('the 3-D land reaches the island: ground under the village, its causeway, and the pan outline with a spur; without the switch, none', async () => {
-    await load('?cenote=1&aurora=0&nightmarket=0&sunreed=0');
+    await load('?cenote=1&aurora=0&nightmarket=0&windisle=0&sunreed=0');
     const t = await import('../src/worldwalk/terrain.js');
     expect(t.groundH(120, 128)).toBeGreaterThan(0.3); // (the island lifts the village out of the sea)
     expect(t.groundH(120, 148)).toBeLessThan(0.3);
     expect(t.PAN_LAND.length).toBeGreaterThan(t.COAST.length);
-    await load('?aurora=0&nightmarket=0&sunreed=0'); // (Night Market's spur is on by default too; Aurora's own spur is on for everyone now: switch it off so only the cenote's is judged)
+    await load('?cenote=0&aurora=0&nightmarket=0&fjord=0&windisle=0&sunreed=0'); // (Night Market's spur is on by default too; Aurora's own spur is on for everyone now: switch it off so only the cenote's is judged)
     const off = await import('../src/worldwalk/terrain.js');
     expect(off.groundH(120, 128)).toBeLessThan(0.3);
     expect(off.PAN_LAND).toBe(off.COAST);
@@ -157,5 +157,21 @@ describe('Cenote Pueblo on the maps: ?cenote=1', () => {
     expect(village.tris).toBeGreaterThan(draw('nowhere').tris);
     expect(village.tris).toBeLessThan(1500);
     expect(village.p.every(Number.isFinite)).toBe(true);
+  });
+});
+
+describe('Cenote Pueblo on the maps: the switch', () => {
+  it('is on in a browser address (no value, =1), off only with ?cenote=0, a forced value wins, off with no address bar', async () => {
+    const { cenoteOn, setCenote } = await import('../src/cenoteflag.js');
+    const at = (/** @type {string} */ q) => { vi.stubGlobal('location', { search: q }); return cenoteOn(); };
+    try {
+      expect(at('')).toBe(true);
+      expect(at('?other=1')).toBe(true);
+      expect(at('?cenote=0')).toBe(false);
+      expect(at('?cenote=1')).toBe(true);
+      setCenote(false); expect(at('?cenote=1')).toBe(false);
+      setCenote(true); expect(at('?cenote=0')).toBe(true);
+    } finally { setCenote(null); vi.unstubAllGlobals(); }
+    expect(cenoteOn()).toBe(false);
   });
 });
