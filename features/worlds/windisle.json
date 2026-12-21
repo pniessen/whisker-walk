@@ -1,6 +1,6 @@
 {
-  "row": {"budget":"staged","flag":null,"gate":null,"id":"windisle","jobs":null,"map":null,"modules":["src/world/windisle.js"],"nameKey":null,"region":null,"storyPlace":false,"storyRecord":null,"walksKey":"windisle"},
-  "edition": {"id":"world-windisle","kind":"feature","desc":"Gull Crater Isle (slice 1: the place only: an oval island in open sea with a crater lake in its rim, a windy hill with a pennant, a seabird lookout and a landing cove with a jetty; walkable, nothing alive)","switches":["?windisle"],"default":"off; ?windisle=1 starts a solo walk there (a dev switch, not in the menu)","status":{"web":"flag","ios":"flag","android":"flag","board":"flag","family":"flag","swift":"missing"},"note":"swift: not built"},
+  "row": {"budget":"staged","flag":null,"gate":null,"id":"windisle","jobs":null,"map":null,"modules":["src/world/windisle.js"],"nameKey":null,"region":null,"storyPlace":true,"storyRecord":"windisle","walksKey":"windisle"},
+  "edition": {"id":"world-windisle","kind":"feature","desc":"Gull Crater Isle (slices 1 to 3: an oval island in open sea with a crater lake in its rim, a windy hill with a pennant, a seabird lookout and a landing cove with a jetty; Pumice, the seabirds and a crab; the walk-scoped story Four floats)","switches":["?windisle"],"default":"off; ?windisle=1 starts a solo walk there (a dev switch, not in the menu)","status":{"web":"flag","ios":"flag","android":"flag","board":"flag","family":"flag","swift":"missing"},"note":"swift: not built"},
   "gaps": {"catalog":"mapstep","region":"mapstep","map":"mapstep","layout":"mapstep","land":"mapstep","icon":"mapstep","jobplaces":"devswitch","jobloader":"devswitch"},
   "coop": false,
   "life": true,
