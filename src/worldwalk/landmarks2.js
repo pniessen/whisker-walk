@@ -259,6 +259,18 @@ export const BOARD_LANDMARKS = {
     for (let i = 0; i < 3; i++) k.ball(x - 3.2 + i * 0.6, y + 0.35, z + 2.4 - (i % 2) * 0.5, 0.3, i % 2 ? 0x2a2f3c : 0x353b4a, 3, 6, 1.6); // (penguins)
     for (let i = 0; i < 4; i++) k.quad([x - 3 + i * 2, y + 6, z - 3], [x - 2 + i * 2, y + 6, z - 3], [x - 2 + i * 2, y + 3.6, z - 3], [x - 3 + i * 2, y + 3.6, z - 3], i % 2 ? 0x6fe0a8 : 0x8fd0f0); // (the northern lights)
   },
+  nightmarket(k) { // Night Market: a small island lane of two rows of striped stalls under a string of glowing lanterns, a red gate arch, a tall tenement behind and a steaming pot
+    const { x, y, z } = k;
+    k.disc(x, y + 0.02, z + 0.4, 5, 0x6a5a68, 20);
+    k.box(x, y + 0.05, z - 0.2, 1.6, 0.06, 7.4, 0xd9b46a); // (the lane)
+    for (const sx of [-1, 1]) for (let i = 0; i < 3; i++) {
+      k.box(x + sx * 1.9, y + 0.5, z - 2.4 + i * 2.3, 1.2, 1, 1.5, 0x5a3f34); k.box(x + sx * 1.9, y + 1.35, z - 2.4 + i * 2.3, 1.5, 0.14, 1.8, (i + (sx > 0 ? 1 : 0)) % 2 ? 0xf2e6cf : 0xc8443a); // (the stalls and their awnings)
+    }
+    k.box(x - 1.3, y + 1.4, z + 3.6, 0.4, 2.8, 0.4, 0xb8332e); k.box(x + 1.3, y + 1.4, z + 3.6, 0.4, 2.8, 0.4, 0xb8332e); k.box(x, y + 2.9, z + 3.6, 3.4, 0.4, 0.5, 0xb8332e); // (the gate arch)
+    k.box(x - 3.6, y + 2.6, z - 2.6, 1.8, 5.2, 2.2, 0x4a4660); // (the tenement behind)
+    k.glow(() => { for (let i = 0; i < 6; i++) k.ball(x - 2.5 + i, y + 2.7 - (i % 2) * 0.25, z + 0.4, 0.2, 0xffb84a, 3, 5, 1); k.box(x - 3.6, y + 3.4, z - 1.48, 0.5, 0.6, 0.05, 0xffe9a0); }); // (the lanterns, glowing, and a lit window)
+    k.ball(x + 0.1, y + 0.45, z + 2.2, 0.4, 0xe9e4da, 3, 6, 0.8); // (a steaming pot)
+  },
   fjord(k) { // Fjord Harbour: a quay on a blue inlet between two rock walls, a waterfall, red and ochre boathouses and a small boat
     const { x, y, z } = k;
     k.disc(x, y + 0.02, z + 0.6, 5, 0x9fb59a, 20);
@@ -277,6 +289,17 @@ export const BOARD_LANDMARKS = {
     k.box(x - 3.6, y + 0.7, z + 2.9, 1.5, 1.2, 1.3, 0x8a5a3a); k.box(x - 3.6, y + 1.5, z + 2.9, 1.8, 0.35, 1.6, 0x5a3f2a); // (the ranger hut)
     k.cone(x + 2.2, y, z - 0.6, 1.4, 1.2, 0xc9a45a, 10); // (the geyser's cone)
     k.ball(x + 2.2, y + 2.4, z - 0.6, 0.55, 0xf4f6f8, 3, 6); k.ball(x + 2.3, y + 3.6, z - 0.6, 0.85, 0xf4f6f8, 3, 6); k.ball(x + 2.1, y + 5.0, z - 0.6, 1.2, 0xf4f6f8, 3, 6); // (the plume, three puffs)
+  },
+  cenote(k) { // Cenote Pueblo: a sun-baked ochre hill with whitewashed houses and a bell post, round the green pool of the cenote in its cream limestone rim
+    const { x, y, z } = k;
+    k.disc(x, y + 0.02, z + 0.4, 5, 0xe4cfa0, 20);
+    k.ball(x, y + 0.2, z - 1.6, 3.6, 0xd9b27a, 3, 8, 0.45); // (the hill)
+    k.disc(x + 0.4, y + 0.06, z + 2.2, 2.3, 0xe8e0c8, 16); k.disc(x + 0.4, y + 0.1, z + 2.2, 1.7, 0x4fb3a0, 16); // (the limestone rim and the cenote's green water)
+    k.box(x - 1.8, y + 0.9, z - 1.8, 1.6, 1.2, 1.4, 0xf4efe4); k.box(x + 0.2, y + 1.3, z - 2.4, 1.8, 1.4, 1.5, 0xf1d9b8); k.box(x + 2.2, y + 1.6, z - 2.2, 1.5, 1.2, 1.3, 0xf4efe4); // (three small houses, stepping up)
+    k.box(x - 1.8, y + 1.6, z - 1.8, 1.8, 0.16, 1.6, 0xb5694a); k.box(x + 2.2, y + 2.3, z - 2.2, 1.7, 0.16, 1.5, 0xb5694a); // (terracotta roofs)
+    k.box(x - 1.3, y + 0.5, z - 1.1, 0.45, 0.9, 0.08, 0x4a7ab8); // (the blue door)
+    k.box(x + 1.1, y + 1.2, z - 0.4, 0.14, 2.4, 0.14, 0x6a5238); k.ball(x + 1.1, y + 2.3, z - 0.4, 0.22, 0xd2a43c, 3, 6); // (the bell post and its bell)
+    k.ball(x - 3.2, y + 2.2, z + 1.2, 1.2, 0x6f9a52, 3, 6, 0.9); k.box(x - 3.2, y + 0.9, z + 1.2, 0.2, 1.8, 0.2, 0x6a5238); // (a fig tree)
   },
   greatwall(k) { // The Great Wall: a stone wall climbing a ridge, its gate arch, three beacon towers (the middle one lit) and pines on the shoulder
     const { x, y, z } = k;

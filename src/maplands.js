@@ -4,8 +4,10 @@
 // LAYOUT keeps its 22 entries; worldMapModel reads new places from maplands.js.
 
 import { auroraOn } from './auroraflag.js';
+import { nightmarketOn } from './nightmarketflag.js';
 import { fjordOn } from './fjordflag.js';
 import { kettleOn } from './kettleflag.js';
+import { cenoteOn } from './cenoteflag.js';
 
 export const MAPLANDS = Object.freeze({
   homeLand: Object.freeze({
@@ -54,18 +56,18 @@ export const MAPLANDS = Object.freeze({
       [1010, 1430], // Rock Canyon slot
       [1440, 1480], // red-rock desert slot
       [100, 1250], // spare 1
-      [1200, 1280], // spare 2
+      [1200, 1280], // Cenote Pueblo slot (was spare 2: the sun-baked hill village fits the sunlands, and this slot is the nearest to the Seaside)
     ],
-    ids: [],
+    ids: cenoteOn() ? ['cenote'] : [], // Cenote Pueblo takes the last slot (its map step, ?cenote=1)
   }),
   eastSea: Object.freeze({
     name: 'The East Sea',
     bounds: { x: 1860, y: -60, w: 840, h: 1010 }, // east, x 1860 to 2700, y -60 to 950
     slots: [
-      [2000, 400], // spare 1 (island slot)
+      [2000, 400], // Night Market slot (was spare 1, an island slot: an evening market on a lit island, a causeway east from Lake and Fen)
       [2500, 300], // spare 2 (island slot)
     ],
-    ids: [],
+    ids: nightmarketOn() ? ['nightmarket'] : [], // Night Market takes the first slot (its map step, ?nightmarket=1)
   }),
   atlas: Object.freeze({
     name: 'World Tour atlas',
