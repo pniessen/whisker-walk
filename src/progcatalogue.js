@@ -488,7 +488,7 @@ export const CATALOG = {
     ...(silverleafOn() ? { silverleaf: { name: 'Silverleaf', price: 0, flag: 'silverleaf' } } : {}),
     // Castle Hill (map step, owner 2026-12-10; a World Tour stop, Juniper's balloon: src/tour/stops.js): free and open from the start, no road. `flag: 'castlehill'` keeps it out of every card, map and walk until ?castlehill=1.
     ...(castlehillOn() ? { castlehill: { name: 'Castle Hill', price: 0, flag: 'castlehill' } } : {}),
-    // Tulip Polder (map step, owner 2026-12-10; a World Tour stop, Juniper's balloon: src/tour/stops.js): free and open from the start, no road. `flag: 'polder'` keeps it out of every card, map and walk until ?polder=1.
+    // Tulip Polder (map step, owner 2026-12-10; a World Tour stop, Juniper's balloon: src/tour/stops.js): free and open from the start, no road. `flag: 'polder'` keeps it out of every card, map and walk when ?polder=0 is in the address.
     ...(polderOn() ? { polder: { name: 'Tulip Polder', price: 0, flag: 'polder' } } : {}),
     // Alpine Village (map step, owner 2026-12-10): a free place of the Other region, after 2 Snowville walks, entered by Snowville's west signpost (no gate, no teleport). `flag: 'alpine'` keeps it out of every card, map, signpost and walk until ?alpine=1.
     ...(alpineOn() ? { alpine: { name: 'Alpine Village', price: 0, requires: { area: 'snowville', walks: 2 }, flag: 'alpine' } } : {}),

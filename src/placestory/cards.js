@@ -147,7 +147,7 @@ export const STORY_CARDS = {
     preview: 'The canyon lamp has gone out. A fox cub points at the water.',
     done: ['The lamp glows again.'],
   },
-  // The Storks Come Home (Tulip Polder, ?polder=1): walk-scoped, so the card is the same at every start.
+  // The Storks Come Home (Tulip Polder, on for everyone; ?polder=0 turns it off): walk-scoped, so the card is the same at every start.
   polder: {
     title: 'The Storks Come Home',
     preview: 'The mill has stood still all winter. Wiek, the mill\'s cat, points at a rope.',
