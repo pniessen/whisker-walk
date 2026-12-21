@@ -57,6 +57,7 @@ import { archesOn } from './archesflag.js';
 import { bonebrookOn } from './bonebrookflag.js';
 import { alpineOn } from './alpineflag.js';
 import { bambooOn } from './bambooflag.js';
+import { wattleOn } from './wattleflag.js';
 import { soukOn } from './soukflag.js';
 import { lakefenOn } from './lakefenflag.js';
 import { floatingmarketOn } from './floatingmarketflag.js';
@@ -190,6 +191,8 @@ export const GATEWAY_ENDS = Object.freeze({
   ]),
   savanna: Object.freeze([
     end({ id: 'savanna-river', gateway: 'river-savanna', x: -54.5, z: 50.2, faces: 'west', to: 'river', twin: 'river-savanna', look: 'signpost' }),
+    // Wattle Creek's way in (the map step; only with ?wattle=1): the south edge (bounds z 55), a signpost with its painted name board.
+    ...(wattleOn() ? [end({ id: 'savanna-wattle', gateway: 'savanna-wattle', x: 20, z: 51.5, faces: 'south', to: 'wattle', twin: 'wattle-savanna', look: 'signpost', sign: true })] : []),
   ]),
   // Granite Valley's own way back (its River end is in the River's list above): the table is as it was when its switch is off.
   ...(graniteOn() ? {
@@ -247,6 +250,8 @@ export const GATEWAY_ENDS = Object.freeze({
     jungle: [end({ id: 'jungle-bamboo', gateway: 'jungle-bamboo', x: 0, z: -34.5, faces: 'north', to: 'bamboo', twin: 'bamboo-jungle', look: 'signpost', sign: true })],
     bamboo: [end({ id: 'bamboo-jungle', gateway: 'jungle-bamboo', x: -34, z: 29.5, faces: 'south', to: 'jungle', twin: 'jungle-bamboo', look: 'signpost' })],
   } : {}),
+  // Wattle Creek's own way back (the map step; only with ?wattle=1): the west edge by the Creek Crossing (bounds x -46); she lands 3.6 m in, facing east, the plain ahead.
+  ...(wattleOn() ? { wattle: [end({ id: 'wattle-savanna', gateway: 'savanna-wattle', x: -43.5, z: 9, faces: 'west', to: 'savanna', twin: 'savanna-wattle', look: 'signpost' })] } : {}),
   // The Lantern Souk's own way back (the map step; only with ?souk=1; its Square end is in the Square's list above): at its gate's arch (bounds z 26): she lands 3.6 m in up the lane, facing north, the spawn's view.
   ...(soukOn() ? {
     souk: [end({ id: 'souk-market', gateway: 'market-souk', x: 0, z: 25.4, faces: 'south', to: 'market', twin: 'market-souk', look: 'signpost' })],
@@ -271,7 +276,7 @@ export function liveEndsFor(/** @type {unknown} */ areaId, /** @type {GateCatalo
   const areas = /** @type {Record<string, { flag?: string }>} */ (catalog && catalog.areas);
   // a place behind its own switch (the Treehouse village, `flag: 'treehouse'`; Bonebrook Valley, `flag: 'bonebrook'`) has no live end until the switch is on, and nor has the end inside it
   // (Dune Oasis's ends are spread in only while ?dunes=0 is not, below; Sunset Savanna's while ?savanna=0 is not; Harvest Hollow's while ?hollow=0 is not)
-  return endsFor(areaId, table).filter((e) => own(areas, e.to) && !(areas[e.to].flag === 'treehouse' && !treehouseOn()) && (savannaOn() || (areas[e.to].flag !== 'savanna' && areaId !== 'savanna')) && (hollowOn() || (areas[e.to].flag !== 'hollow' && areaId !== 'hollow')) && (bonebrookOn() || (areas[e.to].flag !== 'bonebrook' && areaId !== 'bonebrook')) && (alpineOn() || (areas[e.to].flag !== 'alpine' && areaId !== 'alpine')) && (bambooOn() || (areas[e.to].flag !== 'bamboo' && areaId !== 'bamboo')) && (soukOn() || (areas[e.to].flag !== 'souk' && areaId !== 'souk')));
+  return endsFor(areaId, table).filter((e) => own(areas, e.to) && !(areas[e.to].flag === 'treehouse' && !treehouseOn()) && (savannaOn() || (areas[e.to].flag !== 'savanna' && areaId !== 'savanna')) && (hollowOn() || (areas[e.to].flag !== 'hollow' && areaId !== 'hollow')) && (bonebrookOn() || (areas[e.to].flag !== 'bonebrook' && areaId !== 'bonebrook')) && (alpineOn() || (areas[e.to].flag !== 'alpine' && areaId !== 'alpine')) && (bambooOn() || (areas[e.to].flag !== 'bamboo' && areaId !== 'bamboo')) && (soukOn() || (areas[e.to].flag !== 'souk' && areaId !== 'souk')) && (wattleOn() || (areas[e.to].flag !== 'wattle' && areaId !== 'wattle')));
 }
 
 export function gatewayNear(/** @type {string} */ areaId, /** @type {number} */ x, /** @type {number} */ z, /** @type {GateCatalog} */ catalog, { reach = GATE_REACH, table = GATEWAY_ENDS } = /** @type {{ reach?: number, table?: typeof GATEWAY_ENDS }} */ ({})) {
