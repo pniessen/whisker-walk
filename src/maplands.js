@@ -5,6 +5,7 @@
 
 import { auroraOn } from './auroraflag.js';
 import { chimneyvaleOn } from './chimneyvaleflag.js';
+import { nightmarketOn } from './nightmarketflag.js';
 import { fjordOn } from './fjordflag.js';
 
 export const MAPLANDS = Object.freeze({
@@ -62,10 +63,10 @@ export const MAPLANDS = Object.freeze({
     name: 'The East Sea',
     bounds: { x: 1860, y: -60, w: 840, h: 1010 }, // east, x 1860 to 2700, y -60 to 950
     slots: [
-      [2000, 400], // spare 1 (island slot)
+      [2000, 400], // Night Market slot (was spare 1, an island slot: an evening market on a lit island, a causeway east from Lake and Fen)
       [2500, 300], // spare 2 (island slot)
     ],
-    ids: [],
+    ids: nightmarketOn() ? ['nightmarket'] : [], // Night Market takes the first slot (its map step, ?nightmarket=1)
   }),
   atlas: Object.freeze({
     name: 'World Tour atlas',

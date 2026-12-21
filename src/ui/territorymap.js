@@ -32,6 +32,7 @@ import { bambooOn } from '../bambooflag.js';
 import { wattleOn } from '../wattleflag.js';
 import { auroraOn } from '../auroraflag.js';
 import { chimneyvaleOn } from '../chimneyvaleflag.js';
+import { nightmarketOn } from '../nightmarketflag.js';
 import { fjordOn } from '../fjordflag.js';
 import { soukOn } from '../soukflag.js';
 import { phrase } from '../clanphrases.js';
@@ -118,6 +119,7 @@ export const STREET_ICON = {
   ...(canallockOn() ? { canallock: '🚣' } : {}),
   ...(auroraOn() ? { aurora: '🐧' } : {}),
   ...(chimneyvaleOn() ? { chimneyvale: '🎈' } : {}),
+  ...(nightmarketOn() ? { nightmarket: '🍢' } : {}),
   ...(fjordOn() ? { fjord: '⛵' } : {}),
   ...(bambooOn() ? { bamboo: '🎍' } : {}),
   ...(wattleOn() ? { wattle: '🦘' } : {}),
@@ -366,7 +368,7 @@ export function renderWorldMapHtml(model) {
   // the mainland, west of the coast
   const mainland = `M${LAND_BOX[0]} ${LAND_BOX[1]} L${pt(c0)}${chain} L${LAND_BOX[0]} ${n(south[1])} Z`;
 
-  const onLand = (r) => !r.afar && !(r.id === 'aurora' || r.id === 'fjord' || r.id === 'chimneyvale'); // (Aurora Ice Bay's, Fjord Harbour's and Chimney Valley's own islands stand beyond the coast: their patches are drawn as blobs, as the sky and sea places are)
+  const onLand = (r) => !r.afar && !(r.id === 'aurora' || r.id === 'fjord' || r.id === 'nightmarket' || r.id === 'chimneyvale'); // (Aurora Ice Bay's, Fjord Harbour's, Night Market's and Chimney Valley's own islands stand beyond the coast: their patches are drawn as blobs, as the sky and sea places are)
   const patches = landPatches(m.regions.filter(onLand));
   const landClass = (r) => `tm-land ${(r.kind === 'street' || r.kind === 'town' || r.kind === 'gate' ? 'street ' : '') + (onLand(r) ? 'wm-cell ' : 'wm-afar ')}${stateClasses(r)}`;
   const fillOf = (r) => (r.kind === 'town' ? TOWN_LAND[r.id] : r.kind === 'street' ? STREET_LAND[r.id] ?? FLAG_LAND[r.id] : r.kind === 'gate' ? GATE_LAND[r.id] : LAND[r.id]) ?? '#c8b98f';

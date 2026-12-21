@@ -266,6 +266,18 @@ export const BOARD_LANDMARKS = {
     k.ball(x + 2.4, y + 0.55, z + 2.2, 0.9, 0xe0d2be, 3, 8, 0.7); k.ball(x - 1.4, y + 0.45, z + 2.8, 0.75, 0xcdbda6, 3, 8, 0.7); // (the round houses)
     for (const [dx, c] of [[2.6, 0xe5484d], [3.9, 0xf0b73c]]) { k.ball(x + dx, y + 5.2 + (dx > 3 ? 0.8 : 0), z - 1.4, 0.9, c, 4, 8, 1.15); k.box(x + dx, y + 3.7 + (dx > 3 ? 0.8 : 0), z - 1.4, 0.35, 0.3, 0.35, 0x8a6a3a); } // (two balloons and their baskets)
   },
+  nightmarket(k) { // Night Market: a small island lane of two rows of striped stalls under a string of glowing lanterns, a red gate arch, a tall tenement behind and a steaming pot
+    const { x, y, z } = k;
+    k.disc(x, y + 0.02, z + 0.4, 5, 0x6a5a68, 20);
+    k.box(x, y + 0.05, z - 0.2, 1.6, 0.06, 7.4, 0xd9b46a); // (the lane)
+    for (const sx of [-1, 1]) for (let i = 0; i < 3; i++) {
+      k.box(x + sx * 1.9, y + 0.5, z - 2.4 + i * 2.3, 1.2, 1, 1.5, 0x5a3f34); k.box(x + sx * 1.9, y + 1.35, z - 2.4 + i * 2.3, 1.5, 0.14, 1.8, (i + (sx > 0 ? 1 : 0)) % 2 ? 0xf2e6cf : 0xc8443a); // (the stalls and their awnings)
+    }
+    k.box(x - 1.3, y + 1.4, z + 3.6, 0.4, 2.8, 0.4, 0xb8332e); k.box(x + 1.3, y + 1.4, z + 3.6, 0.4, 2.8, 0.4, 0xb8332e); k.box(x, y + 2.9, z + 3.6, 3.4, 0.4, 0.5, 0xb8332e); // (the gate arch)
+    k.box(x - 3.6, y + 2.6, z - 2.6, 1.8, 5.2, 2.2, 0x4a4660); // (the tenement behind)
+    k.glow(() => { for (let i = 0; i < 6; i++) k.ball(x - 2.5 + i, y + 2.7 - (i % 2) * 0.25, z + 0.4, 0.2, 0xffb84a, 3, 5, 1); k.box(x - 3.6, y + 3.4, z - 1.48, 0.5, 0.6, 0.05, 0xffe9a0); }); // (the lanterns, glowing, and a lit window)
+    k.ball(x + 0.1, y + 0.45, z + 2.2, 0.4, 0xe9e4da, 3, 6, 0.8); // (a steaming pot)
+  },
   fjord(k) { // Fjord Harbour: a quay on a blue inlet between two rock walls, a waterfall, red and ochre boathouses and a small boat
     const { x, y, z } = k;
     k.disc(x, y + 0.02, z + 0.6, 5, 0x9fb59a, 20);
