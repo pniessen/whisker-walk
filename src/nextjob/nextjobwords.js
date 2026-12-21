@@ -40,6 +40,7 @@ export const STORY_HOOKS = Object.freeze({
   canallock: 'a boat is stuck below a lock', // (only with ?canallock=1; The Boat That Must Reach the Top)
   nightmarket: 'a stall cat has lost the bell from her collar', // (on for everyone; ?nightmarket=0 turns it off; Kumquat’s Bell)
   fjord: 'an otter points at empty fish racks by a boathouse', // (a dev-switch world: nothing points here yet; The Drying Day, ?fjord=1)
+  hillpath: 'a tea-house cat points up a long hill at a young fox', // (a dev-switch world: nothing points here yet; The Tea Tray, ?hillpath=1)
   silverleaf: 'a harbour cat points up the hill at a garden maze', // (a dev-switch world: nothing points here yet; The Jar in the Thread Garden, ?silverleaf=1)
   cenote: 'a village cat sits by a bell with no rope', // (a dev-switch world: nothing points here yet; The Bell Has No Rope, ?cenote=1)
   floatingmarket: 'a grandmother on the far walk would like one mango', // (a dev-switch world: nothing points here yet; A Lunch for Gran, ?floatingmarket=1)

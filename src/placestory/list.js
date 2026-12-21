@@ -182,6 +182,11 @@ export const PLACE_STORIES = {
     module: 'src/placestory/fjord/index.js',
     load: () => import('./fjord/index.js'),
   },
+  // The Tea Tray (The Long Hill, a dev-switch world: ?hillpath=1). Four beats, walk-scoped: nothing is saved (the reserved id's record is never written). No journal page, no keepsake.
+  hillpath: {
+    module: 'src/placestory/hillpath/index.js',
+    load: () => import('./hillpath/index.js'),
+  },
   // The Bells of the Village (Alpine Village: on for everyone, ?alpine=0 turns it off). Three bells, walk-scoped: nothing is saved (the reserved id's record is never written). No journal page, no paw (a card only).
   alpine: {
     module: 'src/placestory/alpine/index.js',
