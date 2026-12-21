@@ -145,7 +145,7 @@ export const GATEWAY_ENDS = Object.freeze({
     // a last post in the water at z -1.9 (ruling R20): nobody walks or wades
     // round it, so the gate is the way through.
     end({ id: 'docks-seaside', gateway: 'docks-seaside', x: 35, z: -20, faces: 'east', to: 'seaside', twin: 'seaside-docks', look: 'promenade', wings: [18.6, 16.7] }),
-    // Rock Canyon (the map step; only with ?canyon=1): the Docks' south-west edge (bounds x -38), a signpost with its painted name board.
+    // Rock Canyon (the map step; on for everyone, ?canyon=0 turns it off): the Docks' south-west edge (bounds x -38), a signpost with its painted name board.
     ...(canyonOn() ? [end({ id: 'docks-canyon', gateway: 'docks-canyon', x: -35.5, z: 30, faces: 'west', to: 'canyon', twin: 'canyon-docks', look: 'signpost', sign: true })] : []),
   ]),
   seaside: Object.freeze([
@@ -212,7 +212,7 @@ export const GATEWAY_ENDS = Object.freeze({
     end({ id: 'house-town', gateway: 'town-house', x: 0, z: 11.6, faces: 'south', to: 'neighborhood', twin: 'town-house', look: 'none', placement: 'inside', arrive: { x: 0, z: 7.95, yaw: 0 } }),
   ]),
   // Dune Oasis's own way back (its River end is in the River's list above). liveEndsFor also hides it while the switch is off.
-  // Rock Canyon's own way back (the map step; only with ?canyon=1): the entrance end of the canyon floor (bounds x -55); she lands 3.6 m in, facing east, down the canyon.
+  // Rock Canyon's own way back (the map step; on for everyone, ?canyon=0 turns it off): the entrance end of the canyon floor (bounds x -55); she lands 3.6 m in, facing east, down the canyon.
   ...(canyonOn() ? { canyon: [end({ id: 'canyon-docks', gateway: 'docks-canyon', x: -53.4, z: 10, faces: 'west', to: 'docks', twin: 'docks-canyon', look: 'signpost' })] } : {}),
   // Lake and Fen at Dusk (the map step; on for everyone; ?lakefen=0 turns it off): the lake's own way back, on its south edge by the camp trail (the Farm's end is in its list above).
   ...(lakefenOn() ? { lakefen: [end({ id: 'lakefen-farm', gateway: 'farm-lakefen', x: 8, z: 34.5, faces: 'south', to: 'farm', twin: 'farm-lakefen', look: 'signpost' })] } : {}),
@@ -220,7 +220,7 @@ export const GATEWAY_ENDS = Object.freeze({
     // On the dunes' south edge (bounds z 42), facing south; she lands 3.6 m in, facing north, as the spawn (0, 35) does.
     dunes: [end({ id: 'dunes-river', gateway: 'river-dunes', x: 0, z: 38.5, faces: 'south', to: 'river', twin: 'river-dunes', look: 'signpost' })],
   } : {}),
-  // Alpine Village (the map step; only with ?alpine=1): Snowville's west edge (bounds x -40), on open ground 6 m from anything between the pond and the court, a signpost with its painted name board;
+  // Alpine Village (the map step; on for everyone, ?alpine=0 turns it off): Snowville's west edge (bounds x -40), on open ground 6 m from anything between the pond and the court, a signpost with its painted name board;
   // the village's own way back is on its east edge (bounds x 48), on open ground 8 m from anything: she lands 3.6 m in at (40.9, 20), facing west, the village ahead.
   ...(alpineOn() ? {
     snowville: [end({ id: 'snowville-alpine', gateway: 'snowville-alpine', x: -36, z: 18, faces: 'west', to: 'alpine', twin: 'alpine-snowville', look: 'signpost', sign: true })],

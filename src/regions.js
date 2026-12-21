@@ -13,11 +13,13 @@ import { addPhrases, phrase } from './clanphrases.js';
 import { dunesIconOn } from './dunesflag.js';
 import { graniteOn } from './graniteflag.js';
 import { bonebrookOn } from './bonebrookflag.js';
+import { clockbendOn } from './clockbendflag.js';
 import { greatwallOn } from './greatwallflag.js';
 import { canyonOn } from './canyonflag.js';
 import { silverleafOn } from './silverleafflag.js';
 import { castlehillOn } from './castlehillflag.js';
 import { polderOn } from './polderflag.js';
+import { canallockOn } from './canallockflag.js';
 import { alpineOn } from './alpineflag.js';
 import { seriesMode, SERIES_ON, words } from './wordset.js'; // (the borrowed word comes through the word-table seam)
 
@@ -35,7 +37,29 @@ export const REGIONS = Object.freeze([
   { id: 'suburban', members: ['farm', 'fair', 'house', 'treehouse', 'hollow'] },
   { id: 'shore', members: ['docks', 'seaside', 'lighthouse'] },
   { id: 'wild', members: ['woods', 'river', 'moor', 'pines', 'gorge'] },
-  { id: 'other', members: ['moon', 'reef', 'crystal', 'snowville', 'jungle', 'venice', 'skyreach', 'savanna', 'terraces', 'lakefen', 'dunes', ...(graniteOn() ? ['granite'] : []), ...(bonebrookOn() ? ['bonebrook'] : []), ...(greatwallOn() ? ['greatwall'] : []), ...(silverleafOn() ? ['silverleaf'] : []), ...(polderOn() ? ['polder'] : []), ...(castlehillOn() ? ['castlehill'] : []), ...(alpineOn() ? ['alpine'] : []), ...(canyonOn() ? ['canyon'] : [])] },
+  { id: 'other', members: [
+    'moon',
+    'reef',
+    'crystal',
+    'snowville',
+    'jungle',
+    'venice',
+    'skyreach',
+    'savanna',
+    'terraces',
+    'lakefen',
+    'dunes',
+    ...(graniteOn() ? ['granite'] : []),
+    ...(bonebrookOn() ? ['bonebrook'] : []),
+    ...(clockbendOn() ? ['clockbend'] : []),
+    ...(greatwallOn() ? ['greatwall'] : []),
+    ...(silverleafOn() ? ['silverleaf'] : []),
+    ...(polderOn() ? ['polder'] : []),
+    ...(castlehillOn() ? ['castlehill'] : []),
+    ...(alpineOn() ? ['alpine'] : []),
+    ...(canallockOn() ? ['canallock'] : []),
+    ...(canyonOn() ? ['canyon'] : []),
+  ] },
 ].map((r) => Object.freeze({ ...r, members: Object.freeze(r.members) })));
 
 // The region id of a place id, or null for a place in none (own-property read: '__proto__' is nothing).

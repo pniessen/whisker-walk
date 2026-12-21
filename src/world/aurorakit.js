@@ -6,7 +6,7 @@ import { litMaterial } from '../render/materials.js';
 const _c = new THREE.Color();
 
 /** A geometry painted one colour (non-indexed, with position, normal and colour so any two merge). */
-function paint(/** @type {THREE.BufferGeometry} */ geo, /** @type {number} */ hex) {
+export function paint(/** @type {THREE.BufferGeometry} */ geo, /** @type {number} */ hex) {
   const g = geo.index ? geo.toNonIndexed() : geo;
   if (g !== geo) geo.dispose();
   g.deleteAttribute('uv');
