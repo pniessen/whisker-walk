@@ -33,6 +33,7 @@ export const STORY_HOOKS = Object.freeze({
   castlehill: 'the bell on the tall tower is silent', // (The Supper Bell; a dev-switch world: no catalog row, so nothing points here yet)
   terraces: 'a baby llama is lost in the mist above the stairs', // (Quilla and the hiding cloud; src/terracesflag.js)
   canyon: 'the lamp on a canyon wall has gone out', // (a dev-switch world: no catalog row, so nothing points here yet; The Canyon Lamp, ?canyon=1)
+  alpine: 'a bell rings far up the meadow', // (The Bells of the Village; a dev-switch world: no catalog row, so nothing points here yet; ?alpine=1)
   polder: 'a mill cat waits beside a mill that has stood still all winter', // (on for everyone, ?polder=0 turns it off; The Storks Come Home)
   hollow: 'a hedgehog stands by an empty cart', // (Burdock’s Long Sleep; on for everyone, ?hollow=0 turns it off)
   bonebrook: 'a mole squints at a map of old bones', // (Dottie Finds Her Herd, ?bonebrook=1)

@@ -163,7 +163,7 @@ describe('Alpine Village: the seams', () => {
   it('has no catalog row, map place or jobs; its walk count is the reserved one (src/reservedplaces.js) and the save is untouched', async () => {
     const { readFileSync } = await import('node:fs');
     const row = JSON.parse(readFileSync(new URL('../features/worlds/alpine.json', import.meta.url), 'utf8')).row;
-    expect(row).toMatchObject({ budget: 'staged', gate: null, flag: null, storyPlace: false, map: null, jobs: null, walksKey: 'alpine' });
+    expect(row).toMatchObject({ budget: 'staged', gate: null, flag: null, storyPlace: true, storyRecord: 'alpine', map: null, jobs: null, walksKey: 'alpine' });
     expect(readSource('src/reservedplaces.js')).toMatch(/\balpine\b/);
   });
   it('uses only its own names: no real resort, street or person in the place\'s files', () => {
@@ -236,5 +236,152 @@ describe('Alpine Village: the life (slice 2)', () => {
     expect(readSource('src/world/alpine.js')).not.toMatch(/alpinelife\.js/);
     expect(readSource('src/world/alpinestageb.js')).toMatch(/createAlpineLife/);
     expect(readSource('src/audioambient.js')).toMatch(/areaKey === 'alpine'/);
+  });
+});
+
+// ---- slice 4: the story (The Bells of the Village, src/placestory/alpine/) -----------------------------------------------------------------------------------------------------------------------
+const { storyRow } = await import('../src/placestory/hook.js');
+const { STORY_PLACE_IDS, cleanPlaceStories } = await import('../src/placestory/save.js');
+const { start: startStory } = await import('../src/placestory/alpine/index.js');
+const SR = await import('../src/placestory/alpine/rules.js');
+const SS = await import('../src/placestory/alpine/spots.js');
+const { ALPINE_LINES } = await import('../src/placestory/alpine/words.js');
+const { phrase } = await import('../src/clanphrases.js');
+
+/** A stand-in for the story host: records every way a story could write the save (there must be none), every line it says, and what lies in the world. */
+function storyRig({ reducedMotion = true } = {}) {
+  const scene = new THREE.Scene();
+  const area = build(scene);
+  const life = area.life({ reducedMotion });
+  const cat = new THREE.Object3D();
+  const writes = /** @type {any[]} */ ([]), said = /** @type {string[]} */ ([]), trills = /** @type {number[]} */ ([]);
+  const never = (/** @type {string} */ name) => (/** @type {any[]} */ ...args) => { writes.push([name, ...args]); return false; };
+  const host = /** @type {any} */ ({
+    place: 'alpine', resumed: false, marks: false, reducedMotion, scene, cat, rng: () => 0.5, session: { fx: { burst() {} }, areaLife: life },
+    walk: { audio: { chime() {}, trill: (/** @type {number} */ v) => trills.push(v), findChime() {} } },
+    ground: area.ground,
+    add: (/** @type {any} */ o) => { scene.add(o); return o; },
+    say: (/** @type {string} */ t) => { said.push(t); },
+    advance: never('advance'), finish: never('finish'), part: never('part'), rank: never('rank'), setFlags: never('setFlags'), keep: never('keep'), best: never('best'), time: never('time'), setSlot: never('setSlot'),
+  });
+  let t = 0;
+  const story = startStory(host);
+  const frame = (dt = 0.1) => { story.update(dt, t, cat.position); life.update(dt, t, { x: cat.position.x, z: cat.position.z }); t += dt; };
+  const rig = {
+    scene, cat, writes, said, story, frame, trills, area,
+    frames: (/** @type {number} */ secs, dt = 0.1) => { for (let i = 0; i < secs / dt; i++) frame(dt); },
+    at: (/** @type {{ x: number, z: number }} */ p) => { cat.position.set(p.x, 0, p.z); frame(); },
+    press() { const line = story.prompt(cat.position); if (line) story.interact(); return line; },
+    /** walks the cat from where she is to `p` in 1 m steps (the animal keeps her steps) */
+    walkTo(/** @type {{ x: number, z: number }} */ p) {
+      const n = Math.max(1, Math.ceil(Math.hypot(p.x - cat.position.x, p.z - cat.position.z) / 1));
+      const x0 = cat.position.x, z0 = cat.position.z;
+      for (let i = 1; i <= n; i++) { cat.position.set(x0 + ((p.x - x0) * i) / n, 0, z0 + ((p.z - z0) * i) / n); frame(0.25); }
+    },
+    /** one animal: to its meadow, call it, home by the way she came */
+    bring(/** @type {number} */ i) {
+      this.walkTo({ x: SS.ANIMALS[i].at.x + 2, z: SS.ANIMALS[i].at.z });
+      const line = this.press();
+      this.walkTo({ x: SS.HOME.x, z: SS.HOME.z });
+      this.frames(4);
+      return line;
+    },
+  };
+  return rig;
+}
+
+describe('Alpine Village: the story (The Bells of the Village)', () => {
+  it('is registered like the other dev-switch stories, needs no new saved key (the reserved id), and writes nothing', () => {
+    expect(storyRow('alpine')).toBeTruthy();
+    expect(STORY_PLACE_IDS).toContain('alpine');
+    expect(Object.keys(cleanPlaceStories({ alpine: { step: 2, flags: 1 } }))).toEqual(['alpine']);
+    const src = ['index', 'rules', 'props', 'cue', 'spots', 'words'].map((f) => readSource(`src/placestory/alpine/${f}.js`)).join('\n');
+    expect(src).not.toMatch(/host\.(advance|finish|part|rank|setFlags|keep|best|time|setSlot)\b|savePlaceStory|writePlaceStory/);
+    expect(src).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(/);
+    expect(readSource('src/placestory/alpine/rules.js')).not.toMatch(/from 'three'/);
+  });
+  it('keeps its words plain: no banned word, every id in the phrase table (both word sets share it), nothing that names a real place', () => {
+    const banned = /\b(scary|dark|lost|trapped|hurt|dead|grave|haunted|fight|fall|falls|drop|edge|cliff|storm|avalanche|swiss|alps|yodel)\b/i;
+    for (const [id, text] of Object.entries(ALPINE_LINES)) {
+      expect(text, id).not.toMatch(banned);
+      expect(phrase(id), id).toBe(text);
+    }
+  });
+  it('has every spot on ground she can reach and clear of every collider', () => {
+    const solid = [...P.ALPINE_COLLIDERS()];
+    const spots = { ...Object.fromEntries(SS.ANIMALS.flatMap((a) => [[`${a.id}`, a.at], [`${a.id}-rest`, a.rest]])), home: SS.HOME, bell: SS.BELL_POST, cheese: SS.CHEESE };
+    for (const [name, p] of Object.entries(spots)) {
+      expect(walkedTo(p.x, p.z), `${name} is reached`).toBe(true);
+      if (name !== 'bell' && name !== 'cheese') expect(solid.some((c) => Math.hypot(p.x - c.x, p.z - c.z) < c.r), `${name} stands in a collider`).toBe(false);
+    }
+    expect(solid.some((c) => Math.hypot(SS.BELL_POST.x - c.x, SS.BELL_POST.z - c.z) < c.r + 1.2), 'the bell post is clear of every collider').toBe(false);
+  });
+  it('plays whole, in the story\'s order, with no save write, and each animal ends up at home', () => {
+    const rig = storyRig();
+    expect(rig.said[0]).toBe(ALPINE_LINES['alpine.story.look']);
+    expect(rig.story.beat).toBe(SR.BEAT.BRUNA);
+    expect(rig.bring(0)).toBe(ALPINE_LINES['alpine.prompt.call1']);
+    expect(rig.story.beat).toBe(SR.BEAT.HEIDI);
+    expect(rig.story.state).toMatchObject({ home: 1, cheese: true, fountain: false });
+    expect(rig.bring(1)).toBe(ALPINE_LINES['alpine.prompt.call2']);
+    expect(rig.story.state).toMatchObject({ home: 2, fountain: true });
+    expect(rig.bring(2)).toBe(ALPINE_LINES['alpine.prompt.call3']);
+    expect(rig.story.beat).toBe(SR.BEAT.TOLD);
+    expect(rig.story.state.toll).toBeGreaterThanOrEqual(0);
+    rig.frames(SR.TOLL_S + 1);
+    expect(rig.said).toEqual(expect.arrayContaining([ALPINE_LINES['alpine.story.home1'], ALPINE_LINES['alpine.story.home2'], ALPINE_LINES['alpine.story.home3'], ALPINE_LINES['alpine.story.thanks']]));
+    expect(rig.said.at(-1)).toBe(ALPINE_LINES['alpine.story.thanks']);
+    expect(rig.story.herd.every((h) => h.phase === 'home')).toBe(true);
+    expect(rig.story.herd.every((h, i) => Math.hypot(h.x - SS.ANIMALS[i].rest.x, h.z - SS.ANIMALS[i].rest.z) < 0.1)).toBe(true);
+    expect(rig.writes).toEqual([]);
+    expect(rig.story.prompt(rig.cat.position)).toBeNull();
+  });
+  it('offers the call only for the bell that rings, only near it, and says what to press', () => {
+    const rig = storyRig();
+    rig.at(SS.ANIMALS[1].at); // (Heidi's meadow: her bell is not ringing yet)
+    expect(rig.story.prompt(rig.cat.position)).toBeNull();
+    rig.at({ x: SS.ANIMALS[0].at.x + SS.CALL_R + 3, z: SS.ANIMALS[0].at.z });
+    expect(rig.story.prompt(rig.cat.position)).toBeNull();
+    rig.at({ x: SS.ANIMALS[0].at.x + 2, z: SS.ANIMALS[0].at.z });
+    expect(rig.story.prompt(rig.cat.position)).toMatch(/^E — call /);
+  });
+  it('rings its bell (sooner as she nears), and a glow shows where it is after the wait, never before', () => {
+    const rig = storyRig({ reducedMotion: false });
+    rig.at({ x: SS.ANIMALS[0].at.x + 30, z: SS.ANIMALS[0].at.z });
+    rig.frames(20);
+    expect(rig.trills.length).toBeGreaterThan(0);
+    expect(rig.trills.every((v) => v === SS.ANIMALS[0].pitch)).toBe(true);
+    expect(SR.ringEvery(2)).toBeLessThan(SR.ringEvery(60));
+    expect(rig.story.state.shimmer).toBe(false);
+    rig.frames(SR.SHIMMER_S);
+    expect(rig.story.state.shimmer).toBe(true);
+  });
+  it('cannot be stalled: a walk that does nothing sees each animal brought home by the story', () => {
+    const rig = storyRig();
+    rig.at({ x: 0, z: 36 });
+    rig.frames(SR.NUDGE_S * 3 + 10, 0.25);
+    expect(rig.story.beat).toBe(SR.BEAT.TOLD);
+    expect(rig.story.state.home).toBe(3);
+    expect(rig.writes).toEqual([]);
+  });
+  it('lets an animal follow only along her own steps, never ahead of her and never closer than the gap', () => {
+    const cat = { x: 0, z: 0 };
+    const f = SR.newFollow({ x: -4, z: 0 }, cat);
+    for (let i = 0; i < 400; i++) {
+      cat.x += 0.5; cat.z = Math.sin(cat.x * 0.3) * 3; // a wiggling walk
+      SR.followStep(f, cat, 0.25);
+      expect(f.x).toBeLessThanOrEqual(cat.x + 1e-6);
+      expect(SR.pathLeft(f, cat)).toBeGreaterThanOrEqual(SR.GAP - 1e-6);
+    }
+    expect(Math.hypot(cat.x - f.x, cat.z - f.z)).toBeLessThan(12);
+  });
+  it('draws its things as plain meshes the host can free, and holds still under reduced motion', () => {
+    const rig = storyRig({ reducedMotion: true });
+    const names = /** @type {string[]} */ ([]);
+    rig.scene.traverse((o) => { if (o.name.startsWith('alpine-story:')) names.push(o.name); });
+    for (const n of ['cow', 'goat', 'shimmer', 'bubble', 'cheese', 'sparkle', 'village-bell']) expect(names, n).toContain(`alpine-story:${n}`);
+    const first = rig.story.herd.map((h) => `${h.x},${h.z}`).join();
+    rig.frames(30);
+    expect(rig.story.herd.map((h) => `${h.x},${h.z}`).join()).toBe(first);
   });
 });
