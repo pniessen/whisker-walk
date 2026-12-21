@@ -1,7 +1,7 @@
 // =============================================================================
 // WATTLE CREEK (slice 1: the place). A red-earth bush place with a gum-tree creek and a billabong, about 92 x 80 m: the landing on the dry creek's bank in the west, Leaning Rock (a tilted craggy
 // bluff) in the north-west, the billabong in the south-west, twelve blue gums in the north-east and a small cattle-station corner in the south-east, joined by a worn track across the red plain.
-// Walkable and quiet: nothing alive, no story, no jobs, no map circle, no catalogue row (the mob and the hop are slice 2, the story slice 3). This landing holds the sky, the haze, the red ground,
+// Walkable; slice 2 adds the ambient animals (wattlelife.js, lazy; the hop gait is a later gated step); no story, no jobs, no map circle, no catalogue row (the story is slice 3). This landing holds the sky, the haze, the red ground,
 // the paths, the dry creek, the pools, the edges and the far ridges; the rock, the trees and the Station are the lazy stage (wattlestageb.js).
 // Behind ?wattle=1 only: no catalog row, no map place, no gate, no save key (the id is reserved already, src/reservedplaces.js). Draws no random number and reads no clock; builds in
 // withLocalUuids. The plan's numbers are australiaplan.js (via wattleplan.js); the drawn pieces come from the lazy stage (wattlestages.js).
@@ -71,6 +71,7 @@ export function build(/** @type {import('three').Scene} */ scene) {
       duskLight: { ...SUN_LIGHT },
       evening: true, // the walk's one switch for "no weather": no rain on the red plain
       strayCap: 0,
+      life: (/** @type {Record<string, unknown>} */ ctx) => ST.b?.life?.({ scene, reducedMotion: !!ctx?.reducedMotion, audio: ctx?.audio, tier: ctx?.tier }) ?? { update() {}, dispose() {} },
     };
   });
 }
