@@ -4,6 +4,7 @@
 // LAYOUT keeps its 22 entries; worldMapModel reads new places from maplands.js.
 
 import { auroraOn } from './auroraflag.js';
+import { cenoteOn } from './cenoteflag.js';
 
 export const MAPLANDS = Object.freeze({
   homeLand: Object.freeze({
@@ -52,9 +53,9 @@ export const MAPLANDS = Object.freeze({
       [1010, 1430], // Rock Canyon slot
       [1440, 1480], // red-rock desert slot
       [100, 1250], // spare 1
-      [1200, 1280], // spare 2
+      [1200, 1280], // Cenote Pueblo slot (was spare 2: the sun-baked hill village fits the sunlands, and this slot is the nearest to the Seaside)
     ],
-    ids: [],
+    ids: cenoteOn() ? ['cenote'] : [], // Cenote Pueblo takes the last slot (its map step, ?cenote=1)
   }),
   eastSea: Object.freeze({
     name: 'The East Sea',

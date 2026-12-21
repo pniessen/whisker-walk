@@ -10,13 +10,21 @@ import { LAYOUT, AFAR_IDS } from '../worldmap.js';
 import { LAND_LAYOUT, LAND_GATEWAYS } from './landset.js';
 import { COAST, RIVER, lineDist, polyDist, riverDist, lakeDist } from './geography.js';
 import { auroraOn } from '../auroraflag.js';
+import { cenoteOn } from '../cenoteflag.js';
 
 const S = 0.1; // scene units per map unit (graph.js's SCALE)
 // Aurora Ice Bay's map step (?aurora=1 at load): its own slot is out in the Cold North, beyond the north coast, so the land grid reaches north to it and a small snowy island lifts it out of the sea
 // (the road to it is a causeway, below). Switch off: no island, the grid and the pan outline are exactly as before.
 const AURORA_AT = auroraOn() && LAYOUT.aurora ? /** @type {[number, number]} */ ([LAYOUT.aurora[0] * S, LAYOUT.aurora[1] * S]) : null;
-/** The outline the camera's pan keeps over: the coast, and with the switch on a spur north over the pass to the island. */
-export const PAN_LAND = AURORA_AT ? [COAST[0], [48, 2], [48, -58], [98, -58], [98, 2], ...COAST.slice(1)] : COAST;
+// Cenote Pueblo's map step (?cenote=1 at load): its own slot is out in the Sunlands, south across the water from the Seaside, so the land grid reaches south to it and a small ochre island lifts it out of the sea
+// (the road to it is a causeway, as Aurora's). Switch off: no island, the grid and the pan outline are exactly as before.
+const CENOTE_AT = cenoteOn() && LAYOUT.cenote ? /** @type {[number, number]} */ ([LAYOUT.cenote[0] * S, LAYOUT.cenote[1] * S]) : null;
+/** The outline the camera's pan keeps over: the coast, and with a switch on a spur north over the pass to Aurora's island and/or one south over the water to Cenote Pueblo's. */
+export const PAN_LAND = (() => {
+  /** @type {number[][]} */ let out = AURORA_AT ? [COAST[0], [48, 2], [48, -58], [98, -58], [98, 2], ...COAST.slice(1)] : COAST;
+  if (CENOTE_AT) out = [...out.slice(0, -3), [138, 92], [138, 152], [102, 152], [102, 92.5], ...out.slice(-2)]; // (the coast's last three points are the south shore's east end, its middle and the corner)
+  return out;
+})();
 // The coast, her river and her lake are the paper map's own (geography.js): one geography for the two maps.
 export { COAST, RIVER, lineDist };
 export const FLAT_IN = 7.9; // a place's terrace is flat this far from its centre (the plaza is PLAZA_R = 5)
@@ -91,6 +99,7 @@ function shaped(x, z) {
   h += (LAKE_Y - h) * smooth(-7, -2.9, lakeDist(x, z)); // (flat a grid cell past the shore, so the water lies on it)
   let land = -2.4 + (h + 2.4) * smooth(-4.5, 4, coastDist(x, z)); // (the shore comes out at the paper map's line)
   if (AURORA_AT) land = Math.max(land, -2.4 + 3.3 * (1 - smooth(10, 18, Math.hypot(x - AURORA_AT[0], z - AURORA_AT[1])))); // (Aurora Ice Bay's island)
+  if (CENOTE_AT) land = Math.max(land, -2.4 + 3.3 * (1 - smooth(10, 18, Math.hypot(x - CENOTE_AT[0], z - CENOTE_AT[1])))); // (Cenote Pueblo's island)
   return land < 0.4 ? Math.max(land, 0.4 - 3.2 * smooth(3, 7, nearWay(x, z))) : land;
 }
 
@@ -110,7 +119,7 @@ function fieldH(x, z) {
 
 // The land's grid: its corners' heights, worked out once. Every height on the map is read from these triangles, so the roads,
 // the plazas, the scenery and the cat stand exactly on the land that is drawn.
-const X0 = 2, Z0 = AURORA_AT ? -64 : -8, NX = 97, NZ = AURORA_AT ? 85 : 57; // (the same far edge, z 106)
+const X0 = 2, Z0 = AURORA_AT ? -64 : -8, NX = 97, NZ = ((CENOTE_AT ? 152 : 106) - Z0) / STEP; // (the far edge is z 106, or 152 with Cenote Pueblo's island: 57 rows without a switch, 85 with Aurora's)
 /** @type {Float64Array | null} */ let grid = null;
 /** @type {Float64Array | null} */ let normals = null; // (each corner's smooth normal, from the shaped land)
 /** @type {(x: number, z: number, e: number) => number[]} */
@@ -161,7 +170,7 @@ export function slopeAt(x, z) {
 }
 
 const GRASS = [0.58, 0.82, 0.46], GRASS2 = [0.5, 0.76, 0.42], UPLAND = [0.64, 0.74, 0.45];
-const ROCK = [0.74, 0.6, 0.45], SAND = [0.93, 0.86, 0.65], WET = [0.76, 0.7, 0.54], SNOW = [0.95, 0.97, 1];
+const ROCK = [0.74, 0.6, 0.45], SAND = [0.93, 0.86, 0.65], WET = [0.76, 0.7, 0.54], SNOW = [0.95, 0.97, 1], OCHRE = [0.88, 0.72, 0.46];
 /** @type {(a: number[], b: number[], t: number) => number[]} */
 const mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
 /** @type {(hex: string) => number[]} */
@@ -178,6 +187,7 @@ export function landColor(x, z, tints = /** @type {{ x: number, z: number, rgb: 
   for (const t of tints) { const d = Math.hypot(x - t.x, z - t.z); if (d < 13) col = mix(col, t.rgb, 0.4 * (1 - smooth(6, 13, d))); }
   if (slope > 0.75) col = mix(col, ROCK, smooth(0.75, 1.3, slope));
   if (h > 5.2 && z < 24 && x > 66 && x < 110) col = mix(col, SNOW, smooth(5.2, 6.6, h)); // (Snowville's peaks only)
+  if (CENOTE_AT) col = mix(col, OCHRE, 0.8 * (1 - smooth(7, 14, Math.hypot(x - CENOTE_AT[0], z - CENOTE_AT[1])))); // (Cenote Pueblo's island is warm ochre earth)
   if (AURORA_AT) col = mix(col, SNOW, 0.85 * (1 - smooth(7, 14, Math.hypot(x - AURORA_AT[0], z - AURORA_AT[1])))); // (Aurora Ice Bay's island is snow)
   if (c < 8) col = mix(col, SAND, smooth(1.2, 0.5, h) * smooth(8, 4, c));
   if (h < SEA_Y + 0.3) col = mix(col, WET, smooth(SEA_Y + 0.3, SEA_Y - 0.3, h));
