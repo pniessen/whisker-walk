@@ -82,7 +82,7 @@ export function areaShown(entry) {
   if (entry && entry.flag === 'floatingmarket' && !floatingmarketOn()) return false; // The Floating Market: behind ?floatingmarket=1 until its release pass (src/floatingmarketflag.js)
   if (entry && entry.flag === 'canyon' && !canyonOn()) return false; // Rock Canyon: on for everyone; ?canyon=0 turns it off (src/canyonflag.js)
   if (entry && entry.flag === 'silverleaf' && !silverleafOn()) return false; // Greece: on for everyone; ?silverleaf=0 turns it off (src/silverleafflag.js)
-  if (entry && entry.flag === 'arches' && !archesOn()) return false; // Arches: behind ?arches=1 (src/archesflag.js)
+  if (entry && entry.flag === 'arches' && !archesOn()) return false; // Arches: on for everyone; ?arches=0 turns it off (src/archesflag.js)
   if (entry && entry.flag === 'castlehill' && !castlehillOn()) return false; // Castle Hill: on for everyone; ?castlehill=0 turns it off (src/castlehillflag.js)
   if (entry && entry.flag === 'polder' && !polderOn()) return false; // Tulip Polder: on for everyone; ?polder=0 turns it off (src/polderflag.js)
   if (entry && entry.flag === 'canallock' && !canallockOn()) return false; // Canal Lock: on for everyone; ?canallock=0 turns it off (src/canallockflag.js)
