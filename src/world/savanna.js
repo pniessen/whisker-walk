@@ -16,6 +16,7 @@ import { createWater } from '../render/water.js';
 import { hash01 } from './hashmath.js';
 import * as P from './savannaplan.js';
 import * as K from './savannakit.js';
+import { addDecor, decorColliders } from './savannadecor.js';
 import { ST } from './savannastages.js'; // the stage's slot (filled by its chunk, loaded with this one: areas.js)
 
 export { SAVANNA_NAME, SAVANNA_BOUNDS, SAVANNA_SPAWN } from './savannaplan.js';
@@ -81,14 +82,15 @@ export function build(/** @type {import('three').Scene} */ scene, /** @type {{ q
     K.pole(kit, M, R.x2, R.z2, 2.2);
     K.ribbon(kit, M, R.x1, R.x2, R.z1, 1.7);
     addTufts(kit, M);
-    for (const m of kit.meshes()) scene.add(m);
+    addDecor(kit, M);
+    for (const m of kit.meshes()) { if (!m.castShadow) m.userData.noCast = true; scene.add(m); } // (the budget test leaves non-casting meshes out of its caster count)
     ST.b?.draw?.(scene);
 
     return {
       name: P.SAVANNA_NAME,
       bounds: { ...P.SAVANNA_BOUNDS },
       spawn: { ...P.SAVANNA_SPAWN },
-      colliders: P.savannaColliders(),
+      colliders: [...P.savannaColliders(), ...decorColliders()],
       waters: [HOLE_WATER],
       waterFx: [hole],
       perches: P.savannaPerches(),

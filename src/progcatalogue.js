@@ -55,6 +55,7 @@ import { HOLIDAY_CATALOG } from './foundwear/holidaywear.js'; import { MONTHLY_C
 import { IS_FAMILY, FAMILY_AREAS } from './familyflag.js';
 import { graniteOn } from './graniteflag.js';
 import { bonebrookOn } from './bonebrookflag.js';
+import { floatingmarketOn } from './floatingmarketflag.js';
 import { clockbendOn } from './clockbendflag.js';
 import { greatwallOn } from './greatwallflag.js';
 import { canyonOn } from './canyonflag.js';
@@ -487,6 +488,8 @@ export const CATALOG = {
     dunes: { name: 'Dune Oasis', price: 0, requires: { area: 'river', walks: 2 }, flag: 'dunes' },
     // Bonebrook Valley (map step): a free place of the Other region, after 2 River walks, entered by the River's south signpost. `flag: 'bonebrook'` keeps it out of every card, map circle and signpost when ?bonebrook=0 (src/bonebrookflag.js, src/edition.js areaShown).
     ...(bonebrookOn() ? { bonebrook: { name: 'Bonebrook Valley', price: 0, requires: { area: 'river', walks: 2 }, flag: 'bonebrook' } } : {}),
+    // The Floating Market (map step, owner 2026-12-10): free, after 2 River walks, entered by the River's north signpost. `flag: 'floatingmarket'` keeps it out of every card, map circle and signpost until ?floatingmarket=1.
+    ...(floatingmarketOn() ? { floatingmarket: { name: 'Floating Market', price: 0, requires: { area: 'river', walks: 2 }, flag: 'floatingmarket' } } : {}),
     // Clockbend (map step; a World Tour stop, Juniper's balloon: src/tour/stops.js): free and open from the start, no road. `flag: 'clockbend'` keeps it out of every card, map circle and walk unless ?clockbend=1 (src/clockbendflag.js, src/edition.js areaShown).
     ...(clockbendOn() ? { clockbend: { name: 'Clockbend', price: 0, flag: 'clockbend' } } : {}),
     // The Great Wall (map step, owner 2026-12-10; a World Tour stop, Juniper's balloon: src/tour/stops.js): free and open from the start (the balloon needs no walks), no road, no teleport pair. `flag: 'greatwall'` on for everyone since 2026-12-19; ?greatwall=0 turns it off (src/greatwallflag.js).
