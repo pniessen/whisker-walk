@@ -34,7 +34,7 @@ afterEach(() => { vi.unstubAllGlobals(); });
 
 describe('The Long Hill on the maps: switch off (nothing changes)', () => {
   it('is in no table, road, sign, region, icon, land or map model, and the land grid is the old size', async () => {
-    const { gw, wm, CATALOG, regions, icons, model, lands, terrain } = await load('?aurora=0');
+    const { gw, wm, CATALOG, regions, icons, model, lands, terrain } = await load('?aurora=0&nightmarket=0'); // (Aurora Ice Bay and Night Market are on for everyone: off here, so only the hill's absence is judged)
     expect(gw.GATEWAY_ENDS.hillpath).toBeUndefined();
     expect((gw.GATEWAY_ENDS.hollow ?? []).map((e) => e.id)).toEqual(['hollow-river']);
     expect(wm.LAYOUT.hillpath).toBeUndefined();
