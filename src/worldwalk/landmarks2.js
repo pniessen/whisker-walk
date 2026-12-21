@@ -259,6 +259,17 @@ export const BOARD_LANDMARKS = {
     for (let i = 0; i < 3; i++) k.ball(x - 3.2 + i * 0.6, y + 0.35, z + 2.4 - (i % 2) * 0.5, 0.3, i % 2 ? 0x2a2f3c : 0x353b4a, 3, 6, 1.6); // (penguins)
     for (let i = 0; i < 4; i++) k.quad([x - 3 + i * 2, y + 6, z - 3], [x - 2 + i * 2, y + 6, z - 3], [x - 2 + i * 2, y + 3.6, z - 3], [x - 3 + i * 2, y + 3.6, z - 3], i % 2 ? 0x6fe0a8 : 0x8fd0f0); // (the northern lights)
   },
+  sunreed(k) { // Sunreed: a sandy bank beside a wide river, a felucca with a pale sail, date palms, a mud-brick house, and the Sphinx and a pyramid beyond
+    const { x, y, z } = k;
+    k.disc(x, y + 0.02, z + 0.4, 5, 0xe6cf98, 20);
+    k.box(x, y + 0.05, z + 2.2, 6.4, 0.06, 2, 0x4f9fb8); // (the river)
+    k.boat('felucca', x - 1.4, z + 2.2, 0.2, 0x8a5a3a, 2.4, 1);
+    k.palm(x - 3.2, z - 0.4, 0.2, 1); k.palm(x + 3.4, z + 0.2, -0.25, 0.9);
+    k.house(x + 1.6, z - 1.2, 2.2, 1.8, 1.6, 0xd9b27a, 0xc79a5c, { door: 0x5a3a22, win: 1 });
+    const px = x - 0.6, pz = z - 3.4, s = 2.6, top = y + 3.4; // (the pyramid: four sloped faces)
+    for (const [ax, az, bx, bz] of [[-s, -s, s, -s], [s, -s, s, s], [s, s, -s, s], [-s, s, -s, -s]]) k.tri([px + ax, y, pz + az], [px + bx, y, pz + bz], [px, top, pz], 0xe3c47e);
+    k.box(x + 3.6, y + 0.35, z - 3.2, 1.8, 0.7, 0.9, 0xd8b878); k.ball(x + 2.7, y + 0.8, z - 3.2, 0.4, 0xd8b878, 3, 6); // (the Sphinx: body and head)
+  },
   greatwall(k) { // The Great Wall: a stone wall climbing a ridge, its gate arch, three beacon towers (the middle one lit) and pines on the shoulder
     const { x, y, z } = k;
     k.disc(x, y + 0.02, z + 0.8, 4.9, 0x8aa562, 20);

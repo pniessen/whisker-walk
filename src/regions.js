@@ -26,6 +26,7 @@ import { alpineOn } from './alpineflag.js';
 import { bambooOn } from './bambooflag.js';
 import { wattleOn } from './wattleflag.js';
 import { auroraOn } from './auroraflag.js';
+import { sunreedOn } from './sunreedflag.js';
 import { soukOn } from './soukflag.js';
 import { seriesMode, SERIES_ON, words } from './wordset.js'; // (the borrowed word comes through the word-table seam)
 
@@ -70,6 +71,7 @@ export const REGIONS = Object.freeze([
     ...(archesOn() ? ['arches'] : []),
     ...(floatingmarketOn() ? ['floatingmarket'] : []),
     ...(auroraOn() ? ['aurora'] : []),
+    ...(sunreedOn() ? ['sunreed'] : []),
   ] },
 ].map((r) => Object.freeze({ ...r, members: Object.freeze(r.members) })));
 

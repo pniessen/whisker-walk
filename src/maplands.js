@@ -4,6 +4,7 @@
 // LAYOUT keeps its 22 entries; worldMapModel reads new places from maplands.js.
 
 import { auroraOn } from './auroraflag.js';
+import { sunreedOn } from './sunreedflag.js';
 
 export const MAPLANDS = Object.freeze({
   homeLand: Object.freeze({
@@ -52,9 +53,9 @@ export const MAPLANDS = Object.freeze({
       [1010, 1430], // Rock Canyon slot
       [1440, 1480], // red-rock desert slot
       [100, 1250], // spare 1
-      [1200, 1280], // spare 2
+      [1200, 1280], // spare 2 (Sunreed takes it: the Pyramids' own sea slot, as the World Tour atlas land is virtual)
     ],
-    ids: [],
+    ids: sunreedOn() ? ['sunreed'] : [], // Sunreed takes the second spare slot (its map step, ?sunreed=1)
   }),
   eastSea: Object.freeze({
     name: 'The East Sea',
