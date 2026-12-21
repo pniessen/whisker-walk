@@ -111,6 +111,8 @@ export function attachMapPan(frame, { world = WORLD_VIEW, targets = [], focus = 
   const api = { view: /** @type {{ x: number, y: number, w: number, h: number } | null} */ (null), tier: 'land', detach };
   const names = keepNamesIn(svg, minScale);
   let boxPx = box0.w; // the map's width on screen
+  let box = box0; // initialize before show() uses it
+
   const show = (v) => {
     api.view = v;
     const scale = box.w / v.w;
@@ -134,7 +136,6 @@ export function attachMapPan(frame, { world = WORLD_VIEW, targets = [], focus = 
 
   // Pointers down on the map, by id; the box is read once per gesture.
   const pointers = new Map();
-  let box = box0;
   let start = /** @type {{ x: number, y: number } | null} */ (null); // where the first pointer went down
   let dragging = false; // moved past DRAG_PX, or a second finger: not a tap
   let swallow = false; // stop the click that ends a drag
