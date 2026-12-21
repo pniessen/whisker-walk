@@ -149,7 +149,7 @@ describe('Gull Crater Isle on the maps: ?windisle=1', () => {
   it('shares the East Sea with Night Market (?nightmarket=1&windisle=1): two slots, two islands, two roads, a land grid that reaches both', async () => {
     const { wm, lands, terrain, gw, CATALOG } = await load('?nightmarket=1&windisle=1');
     const [nx, ny] = wm.LAYOUT.nightmarket, [wx, wy] = wm.LAYOUT.windisle;
-    expect([[nx, ny], [wx, wy]]).toEqual(lands.MAPLANDS.eastSea.slots);
+    expect([[nx, ny], [wx, wy]]).toEqual(lands.MAPLANDS.eastSea.slots.slice(0, 2)); // (the East Sea now has a third slot, The Zinc Quays', 2026-12-21: the two islands hold the first two)
     expect(lands.MAPLANDS.eastSea.ids).toEqual(['nightmarket', 'windisle']);
     expect(Math.hypot(nx - wx, ny - wy)).toBeGreaterThanOrEqual(168);
     expect(wm.GATEWAYS.map((g) => g.id)).toEqual(expect.arrayContaining(['lakefen-nightmarket', 'lakefen-windisle']));

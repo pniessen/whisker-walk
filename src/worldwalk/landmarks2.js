@@ -329,6 +329,17 @@ export const BOARD_LANDMARKS = {
     k.box(x + 2.8, y + 0.7, z + 2.2, 1.6, 1.2, 1.2, 0xc9a77a); k.box(x + 2.8, y + 1.45, z + 2.2, 1.9, 0.3, 1.5, 0x8a4a3a); // (the boat hut)
     for (let i = 0; i < 3; i++) k.ball(x + 1.4 + i * 0.5, y + 0.3, z - 3.2 + (i % 2) * 0.5, 0.25, 0xf4f4f0, 3, 6, 1.4); // (gulls)
   },
+  paris(k) { // The Zinc Quays (Paris): a cream stone quay on a green river, a mansard block with a grey zinc roof, a little iron footbridge with a lamp, a striped cafe awning, a booksellers' box and a far iron tower in haze
+    const { x, y, z } = k;
+    k.disc(x, y + 0.02, z, 5.2, 0xc9c0a8, 20);
+    k.box(x, y + 0.08, z + 2.6, 10, 0.1, 3.4, 0x6f9e8c); // (the river along the front)
+    k.box(x - 2.2, y + 1.3, z - 1.8, 3.6, 2.6, 2.4, 0xf0e6cf); k.box(x - 2.2, y + 2.9, z - 1.8, 4.0, 0.7, 2.8, 0x7d8896); // (the mansard block and its zinc roof)
+    for (let i = 0; i < 3; i++) k.box(x - 3.4 + i * 1.2, y + 1.5, z - 0.55, 0.45, 0.8, 0.06, 0x5a6a7a); // (tall windows)
+    k.box(x + 2.4, y + 0.3, z + 0.3, 3.6, 0.14, 0.9, 0x8a8478); k.box(x + 0.7, y + 0.7, z + 0.3, 0.1, 0.9, 0.1, 0x3a3a3a); k.ball(x + 0.7, y + 1.25, z + 0.3, 0.2, 0xf6d98a, 3, 6); // (the footbridge and a lamp)
+    k.box(x + 2.8, y + 0.7, z - 1.4, 1.5, 0.14, 1.0, 0xe9604a); k.box(x + 2.8, y + 0.35, z - 1.4, 1.3, 0.7, 0.8, 0xe9d9b8); // (the cafe awning over a table)
+    k.box(x + 0.4, y + 0.35, z - 0.6, 0.9, 0.5, 0.4, 0x3f5a3f); // (a bookseller's green box)
+    k.cone(x + 4.4, y + 0.3, z - 3.6, 0.9, 6.0, 0xb4bccb, 4); k.box(x + 4.4, y + 3.0, z - 3.6, 1.2, 0.12, 1.2, 0xb4bccb); // (the far tower in haze)
+  },
   greatwall(k) { // The Great Wall: a stone wall climbing a ridge, its gate arch, three beacon towers (the middle one lit) and pines on the shoulder
     const { x, y, z } = k;
     k.disc(x, y + 0.02, z + 0.8, 4.9, 0x8aa562, 20);
