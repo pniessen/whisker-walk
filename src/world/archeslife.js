@@ -108,6 +108,7 @@ export function createArchesLife(/** @type {{ scene: import('three').Scene, redu
   /** @type {number[]} */ const beat = L.SOUND_SPOTS.map(() => -1);
   let T = Q.STILL_T, S = 0, frames = 0, disposed = false;
   /** @type {Record<string, number>} */ const noticed = {};
+  /** @type {Record<string, { x: number, z: number, yaw: number, go?: boolean }>} */ const placed = {}; // the story's hand (placestory/arches): where it has sent Rusk or one of the herd, by name
 
   function update(/** @type {number} */ dt, /** @type {number} */ _t, /** @type {{ x: number, z: number } | undefined} */ cat) {
     if (disposed) return;
@@ -116,7 +117,8 @@ export function createArchesLife(/** @type {{ scene: import('three').Scene, redu
     if (!still) T += step;
     frames++;
     for (const c of cast) {
-      Q.routePose(c.route, c.speed, T, c.which, pose);
+      const hand = placed[c.name];
+      if (hand) { pose.x = hand.x; pose.z = hand.z; pose.yaw = hand.yaw; pose.go = !!hand.go; } else Q.routePose(c.route, c.speed, T, c.which, pose);
       const w = noticed[c.name] = Q.notice(pose.x, pose.z, cat, c.reach);
       const f = c.fig;
       // the fox is shy: she keeps to her own short route up the slope and only turns to watch; she never comes closer (nothing here chases or frightens)
@@ -155,6 +157,8 @@ export function createArchesLife(/** @type {{ scene: import('three').Scene, redu
   return {
     update,
     group,
+    /** The story's hand (docs/story-host.md): `place(name, at)` sends 'rusk' or 'bighorn0'..'bighorn2' to a spot (yaw in radians, go: walking); `place(name, null)` gives them back to their own route. */
+    story: { place(/** @type {string} */ name, /** @type {{ x: number, z: number, yaw: number, go?: boolean } | null} */ at) { if (at) placed[name] = at; else delete placed[name]; } },
     /** What the last frame shows (a test and the picture sheet read it): each walker's place and how much it noticed the cat, and the frame count. */
     state: () => ({ frames, noticed: { ...noticed }, animals: cast.map((c) => ({ name: c.name, x: c.fig.root.position.x, z: c.fig.root.position.z, yaw: c.fig.root.rotation.y })), ravens: ravens.map((f) => ({ x: f.root.position.x, y: f.root.position.y, z: f.root.position.z })), wren: { x: wrenFig.root.position.x, z: wrenFig.root.position.z } }),
     dispose() {

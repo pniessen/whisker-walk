@@ -43,7 +43,7 @@ describe('Fjord Harbour on the maps: switch off (nothing changes)', () => {
     expect(CATALOG.areas.fjord).toBeUndefined();
     expect(regions.regionOf('fjord')).toBeNull();
     expect(icons.STREET_ICON.fjord).toBeUndefined();
-    expect(lands.MAPLANDS.coldNorth.ids).toEqual([]);
+    expect(lands.MAPLANDS.coldNorth.ids).not.toContain('fjord'); // (Aurora Ice Bay is on unless ?aurora=0, so the list may hold it)
     expect(wm.worldMapModel(save(CATALOG, 9), CATALOG).regions.map((r) => r.id)).not.toContain('fjord');
     expect(model.walkMapModel(save(CATALOG, 9), CATALOG).stops.map((s) => s.id)).not.toContain('fjord');
   });
@@ -51,7 +51,7 @@ describe('Fjord Harbour on the maps: switch off (nothing changes)', () => {
 
 describe('Fjord Harbour on the maps: ?fjord=1', () => {
   it('takes the second Cold North slot, clear of every place, with a land colour, an icon, a region and a road from Snowville; open after two Snowville walks', async () => {
-    const { wm, CATALOG, regions, icons, lands } = await load('?fjord=1&canallock=0');
+    const { wm, CATALOG, regions, icons, lands } = await load('?fjord=1&aurora=0&canallock=0');
     const [x, y] = wm.LAYOUT.fjord;
     expect([x, y]).toEqual(lands.MAPLANDS.coldNorth.slots[1]);
     expect(lands.MAPLANDS.coldNorth.ids).toEqual(['fjord']);
@@ -89,7 +89,7 @@ describe('Fjord Harbour on the maps: ?fjord=1', () => {
   });
 
   it('Snowville has a named signpost to it (beside Alpine\'s and Aurora\'s, in one list), the harbour a way back, both live, each on open ground inside its bounds', async () => {
-    const { gw, CATALOG } = await load('?fjord=1');
+    const { gw, CATALOG } = await load('?fjord=1&aurora=0');
     expect(gw.liveEndsFor('snowville', CATALOG).find((e) => e.id === 'snowville-fjord')).toMatchObject({ to: 'fjord', look: 'signpost', sign: true, x: 14, z: -33, faces: 'north' });
     expect(gw.liveEndsFor('fjord', CATALOG)).toMatchObject([{ id: 'fjord-snowville', to: 'snowville', look: 'signpost', x: 6, z: 50, faces: 'south' }]);
     expect(gw.arrivalFor('snowville-fjord')?.areaId).toBe('fjord');
@@ -105,15 +105,15 @@ describe('Fjord Harbour on the maps: ?fjord=1', () => {
     }
   });
 
-  it('with ?alpine=0 Snowville still has the Fjord signpost, and with Alpine and Aurora on too, all three', async () => {
-    const off = await load('?fjord=1&alpine=0');
+  it('with ?alpine=0 Snowville still has the Fjord signpost, and with Alpine and Aurora on too (Aurora is on unless ?aurora=0), all three', async () => {
+    const off = await load('?fjord=1&aurora=0&alpine=0');
     expect(off.gw.liveEndsFor('snowville', off.CATALOG).map((e) => e.id)).toEqual(['snowville-fjord']);
-    const both = await load('?fjord=1&aurora=1');
+    const both = await load('?fjord=1');
     expect(both.gw.liveEndsFor('snowville', both.CATALOG).map((e) => e.id).sort()).toEqual(['snowville-alpine', 'snowville-aurora', 'snowville-fjord']);
   });
 
   it('with Aurora Ice Bay on too, both take their own Cold North slots and both are stops of the 3-D map', async () => {
-    const { wm, CATALOG, model, lands } = await load('?fjord=1&aurora=1&canallock=0');
+    const { wm, CATALOG, model, lands } = await load('?fjord=1&canallock=0');
     expect(lands.MAPLANDS.coldNorth.ids).toEqual(['aurora', 'fjord']);
     expect(wm.LAYOUT.aurora).toEqual(lands.MAPLANDS.coldNorth.slots[0]);
     expect(wm.LAYOUT.fjord).toEqual(lands.MAPLANDS.coldNorth.slots[1]);
@@ -123,7 +123,7 @@ describe('Fjord Harbour on the maps: ?fjord=1', () => {
   });
 
   it('is a stop of the 3-D map joined to Snowville; the stick, the pad and a tap all go there and back', async () => {
-    const { CATALOG, model, graph } = await load('?fjord=1&canallock=0');
+    const { CATALOG, model, graph } = await load('?fjord=1&aurora=0&canallock=0');
     const m = model.walkMapModel(save(CATALOG, 2), CATALOG);
     const stop = m.stops.find((s) => s.id === 'fjord');
     const snow = m.stops.find((s) => s.id === 'snowville');
@@ -145,7 +145,7 @@ describe('Fjord Harbour on the maps: ?fjord=1', () => {
   });
 
   it('has its own small cheap landmark, not the signpost every unmodelled place gets', async () => {
-    await load('?fjord=1&canallock=0');
+    await load('?fjord=1&aurora=0&canallock=0');
     const { drawLandmark } = await import('../src/worldwalk/landmarks.js');
     const { Soup } = await import('../src/worldwalk/soup.js');
     const draw = (/** @type {string} */ id) => { const soup = new Soup(); drawLandmark(soup, { id, x: 0, z: 0, h: 0 }, () => [0.5, 0.5, 0.5]); return soup; };

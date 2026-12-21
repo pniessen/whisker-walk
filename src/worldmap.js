@@ -56,7 +56,7 @@ const BAMBOO = bambooOn(); // Bamboo Mist's map step: its spot, place, land and 
 import { auroraOn } from './auroraflag.js';
 import { fjordOn } from './fjordflag.js';
 const FJORD = fjordOn(); // Fjord Harbour's map step: its spot, place, land and road exist only while ?fjord=1 is in the address (its own slot in the Cold North, src/maplands.js)
-const AURORA = auroraOn(); // Aurora Ice Bay's map step: its spot, place, land and road exist only while ?aurora=1 is in the address (its own slot in the Cold North, src/maplands.js)
+const AURORA = auroraOn(); // Aurora Ice Bay's map step: its spot, place, land and road exist unless ?aurora=0 is in the address (its own slot in the Cold North, src/maplands.js)
 const ALPINE = alpineOn(); // Alpine Village's map step: its spot, place, land and road exist unless ?alpine=0 is in the address (on for everyone)
 const POLDER = polderOn(); // Tulip Polder's map step: its spot, place and land exist unless ?polder=0 is in the address (a World Tour stop: no road)
 const SILVERLEAF = silverleafOn(); // Greece's map step: its spot, place and land exist only while ?silverleaf=1 is in the address (a World Tour stop: no road)

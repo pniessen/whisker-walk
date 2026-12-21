@@ -1,4 +1,4 @@
-// Arches on the maps, only while ?arches=1 is in the address (src/archesflag.js): the 2-D map, the walkable map and the Pines' signpost.
+// Arches on the maps, unless ?arches=0 is in the address (src/archesflag.js): the 2-D map, the walkable map and the Pines' signpost.
 // The tables spread it in at load, so each half imports fresh modules under its own address (as test/castlehillmap.test.js).
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
@@ -30,9 +30,9 @@ const save = (CATALOG, pinesWalks) => ({
 beforeEach(() => { vi.unstubAllGlobals(); });
 afterEach(() => { vi.unstubAllGlobals(); });
 
-describe('Arches on the maps: no switch (nothing changes)', () => {
+describe('Arches on the maps: ?arches=0 (switched off, nothing changes)', () => {
   it('is in no table, road, sign, region, icon list, map model or tour', async () => {
-    const { wm, CATALOG, gw, regions, icons, model, stops } = await load('');
+    const { wm, CATALOG, gw, regions, icons, model, stops } = await load('?arches=0');
     expect(wm.LAYOUT.arches).toBeUndefined();
     expect(wm.STREET_PLACES.map((p) => p.id)).not.toContain('arches');
     expect(wm.STREET_LAND.arches).toBeUndefined();
@@ -132,5 +132,21 @@ describe('Arches on the maps: ?arches=1', () => {
     expect(rock.tris).toBeGreaterThan(draw('nowhere').tris);
     expect(rock.tris).toBeLessThan(1500);
     expect(rock.p.every(Number.isFinite)).toBe(true);
+  });
+});
+
+describe('Arches: the switch', () => {
+  it('is on in a browser address (no value, =1), off only with ?arches=0, a forced value wins, off with no address bar', async () => {
+    const { archesOn, setArches } = await import('../src/archesflag.js');
+    const at = (/** @type {string} */ q) => { vi.stubGlobal('location', { search: q }); return archesOn(); };
+    try {
+      expect(at('')).toBe(true);
+      expect(at('?arches=1')).toBe(true);
+      expect(at('?other=1')).toBe(true);
+      expect(at('?arches=0')).toBe(false);
+      setArches(false); expect(at('')).toBe(false);
+      setArches(true); expect(at('?arches=0')).toBe(true);
+    } finally { setArches(null); vi.unstubAllGlobals(); }
+    expect(archesOn()).toBe(false);
   });
 });
