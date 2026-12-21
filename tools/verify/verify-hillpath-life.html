@@ -1,0 +1,79 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>The Long Hill slice 2: the life, pictures</title>
+<style>html,body{margin:0;overflow:hidden;background:#000}</style>
+<!-- The Long Hill slice 2 (the life). The built place and its three animals, drawn with the game's renderer settings and the pale daylight; one frame per picture. Each spot runs the life for a set number of
+     seconds first (so the animals have walked their routes), then looks at one animal from a free camera or from the cat's follow camera. ?nolife=1 leaves the life out (the "before" pictures).
+     Driven by tools/verify/hillpath-life-shot.mjs: window.__shot(name), window.__stats(). Not the whole walk: no post effects, weather, HUD or sound. -->
+<script type="module">
+  import * as THREE from 'three';
+  import { setUpRenderer } from '/src/boot/rendersetup.js';
+  import { createSun, createFill } from '/src/render/rig.js';
+  import { createPlayer } from '/src/player.js';
+  import { buildCat } from '/src/cat/model.js';
+  import { loadHillpathStages } from '/src/world/hillpathstages.js';
+  import { build } from '/src/world/hillpath.js';
+  import * as LP from '/src/world/hillpathlifeplan.js';
+
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  document.body.append(renderer.domElement);
+  const env = setUpRenderer(renderer, true);
+  renderer.setPixelRatio(1);
+  await loadHillpathStages();
+  const scene = new THREE.Scene();
+  const area = build(scene, {});
+  const nolife = new URLSearchParams(location.search).has('nolife');
+  const life = nolife ? null : area.life({ reducedMotion: false, tier: null, audio: null });
+  scene.environment = env;
+  scene.environmentIntensity = 0.45;
+  const sun = createSun();
+  sun.color.setHex(area.duskLight.sunColor);
+  sun.intensity = area.duskLight.sunIntensity * 2.2;
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  Object.assign(sun.shadow.camera, { left: -50, right: 50, top: 50, bottom: -50, near: 1, far: 200 });
+  sun.position.setLength(70);
+  const fill = createFill(area.groundBounce);
+  scene.add(sun, fill);
+  const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.1, 400);
+  const player = createPlayer(camera, null, { headless: true });
+  const cat = buildCat('tabby');
+  scene.add(cat);
+
+  const run = (seconds, at) => { if (life) for (let t = 0; t < seconds; t += 0.1) life.update(0.1, 0, at); };
+  let ran = 0;
+  const TC = LP.TEAHOUSE_CAT.spot, OC = LP.OLD_CAT.spot, FX = LP.FOX.spot;
+  // [clock seconds to reach, camera eye offset from the animal, animal, look height]
+  const SPOTS = {
+    'teahouse-cat': { t: 4, key: 'teahouseCat', off: [2.6, 1.4, 3.2] },
+    'teahouse-cat-later': { t: 24, key: 'teahouseCat', off: [2.6, 1.4, 3.2] },
+    'old-cat': { t: 4, key: 'oldCat', off: [-2.4, 1.3, 3.2] },
+    'old-cat-later': { t: 30, key: 'oldCat', off: [-2.4, 1.3, 3.2] },
+    fox: { t: 4, key: 'fox', off: [2.4, 1.2, 3.0] },
+    'fox-later': { t: 20, key: 'fox', off: [2.4, 1.2, 3.0] },
+    'fox-watching': { t: 4, key: 'fox', off: [1.6, 1.0, 2.2], cat: 1.8 },
+    'yard-wide': { t: 4, wide: [TC.x - 5, 3.6, TC.z + 9], at: [TC.x, 1, TC.z] },
+    'top-wide': { t: 4, wide: [OC.x + 7, 3.4, OC.z + 10], at: [OC.x, 1.2, OC.z - 2] },
+  };
+  window.__spots = Object.keys(SPOTS);
+  window.__shot = (name) => {
+    const s = SPOTS[name];
+    if (life && s.t > ran) { run(s.t - ran, undefined); ran = s.t; } else if (life && s.t < ran) { life.update(s.t - ran + 400, 0, undefined); ran = s.t + 400; }
+    const st = life?.state().animals;
+    if (s.wide) {
+      cat.visible = false;
+      camera.position.set(...s.wide); camera.lookAt(...s.at);
+      renderer.render(scene, camera);
+      return name;
+    }
+    const a = st?.[s.key] ?? { x: s.key === 'fox' ? FX.x : s.key === 'oldCat' ? OC.x : TC.x, y: 0, z: s.key === 'fox' ? FX.z : s.key === 'oldCat' ? OC.z : TC.z };
+    cat.visible = !!s.cat;
+    if (s.cat) { cat.position.set(a.x + s.cat, a.y, a.z + s.cat * 0.4); cat.rotation.y = -2.2; life?.update(0.1, 0, { x: cat.position.x, z: cat.position.z }); }
+    camera.position.set(a.x + s.off[0], a.y + s.off[1], a.z + s.off[2]);
+    camera.lookAt(a.x, a.y + 0.35, a.z);
+    renderer.render(scene, camera);
+    return name;
+  };
+  window.__stats = () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, life: life ? life.state().animals : null });
+  window.__ready = true;
+</script>
