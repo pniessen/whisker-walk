@@ -23,9 +23,11 @@ import { greatwallOn } from '../greatwallflag.js';
 import { canyonOn } from '../canyonflag.js';
 import { silverleafOn } from '../silverleafflag.js';
 import { castlehillOn } from '../castlehillflag.js';
+import { archesOn } from '../archesflag.js';
 import { polderOn } from '../polderflag.js';
 import { canallockOn } from '../canallockflag.js';
 import { alpineOn } from '../alpineflag.js';
+import { bambooOn } from '../bambooflag.js';
 import { phrase } from '../clanphrases.js';
 
 const n = (v) => Math.round(v * 10) / 10;
@@ -107,7 +109,9 @@ export const STREET_ICON = {
   ...(polderOn() ? { polder: '🌷' } : {}),
   ...(alpineOn() ? { alpine: '🐄' } : {}),
   ...(canallockOn() ? { canallock: '🚣' } : {}),
+  ...(bambooOn() ? { bamboo: '🎍' } : {}),
   ...(castlehillOn() ? { castlehill: '🏰' } : {}),
+  ...(archesOn() ? { arches: '🪨' } : {}),
   ...(canyonOn() ? { canyon: '🏜️' } : {}),
   greenhouse: '🌿',
   hollow: '🍂',
