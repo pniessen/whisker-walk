@@ -4,6 +4,15 @@ import { describe, it, expect } from 'vitest';
 import * as P from '../src/world/cenoteplan.js';
 import * as Q from '../src/world/cenotepuebloplan.js';
 import { MAX_PATH_GRADE, STEP_MAX } from '../src/ground.js';
+import * as THREE from 'three';
+import { stubCanvasDocument } from './helpers/canvas.js';
+import { readSource } from './helpers/readsrc.js';
+import * as LP from '../src/world/cenotelifeplan.js';
+
+stubCanvasDocument();
+const { loadCenoteStages } = await import('../src/world/cenotestages.js');
+await loadCenoteStages();
+const { build } = await import('../src/world/cenote.js');
 
 const CAT_R = 0.35; // CAT_RADIUS (src/playermove.js)
 const B = P.CENOTE_BOUNDS;
@@ -97,5 +106,125 @@ describe('Cenote Pueblo: the layout', () => {
     expect(Math.min(...angles)).toBeGreaterThan(0);
     expect(Math.max(...angles)).toBeLessThan(180);
     expect(P.RIM.inner).toBeGreaterThanOrEqual(Q.APRON.rMax + 0.5);
+  });
+});
+
+// ---- Slice 2: the life (the dog, the iguanas, the motmot, the swallows, the fish; no people: the spec's care rule C1) ----
+describe('Cenote Pueblo: the life (slice 2)', () => {
+  const at = (x, z) => ({ x, z });
+  const out = () => ({ x: 0, y: 0, z: 0, yaw: 0, lift: 0, shuffle: 0, breath: 0, head: 0, tail: 0, flying: false, bank: 0 });
+  const Ts = [0, 3.3, 14.9, 15.7, 23.7, 31.9, 120, 999.5];
+  const sources = ['src/world/cenotelifeplan.js', 'src/world/cenotelife.js'];
+
+  it('keeps the plan plain: no THREE, no clock, no Math.random; a pure function of T and the cat', () => {
+    for (const f of sources) expect(readSource(f), f).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(/);
+    expect(readSource(sources[0])).not.toMatch(/from 'three'/);
+    for (const T of Ts) expect(LP.dogPose(T, at(-22, -3), out())).toEqual(LP.dogPose(T, at(-22, -3), { ...out(), x: 9 }));
+  });
+  it('shows only the care rules\' cast (real animals), and no people kit, signs or writing in the life', () => {
+    expect(LP.CAST).toEqual(['dog', 'iguana', 'motmot', 'swallow', 'fish']);
+    for (const f of sources) {
+      const src = readSource(f);
+      expect(src, f).not.toMatch(/src\/people|people\/|CanvasTexture|emissive|createElement|fillText/);
+    }
+    const life = build(new THREE.Scene()).life({});
+    const names = [];
+    life.group.traverse((o) => names.push(o.name));
+    for (const n of names.filter((x) => x.startsWith('cenote:') && x !== 'cenote:life')) expect(LP.CAST.some((c) => n.includes(c)), n).toBe(true);
+    life.dispose();
+  });
+  it('stands the dog on her step and the sound spots on dry, clear, reachable ground', () => {
+    const { near } = flood();
+    const dog = LP.dogPose(0, undefined, out());
+    expect(inside(dog.x, dog.z) && !inPool(dog.x, dog.z)).toBe(true);
+    expect(near(dog.x, dog.z, 1.5)).toBe(true); // the lane side of her step is walkable
+    expect(dog.y).toBeCloseTo(P.hillY(dog.z) + 0.15, 5);
+    for (const s of LP.SOUND_SPOTS) {
+      expect(walkable(s.x, s.z), `${s.kind} ${s.x},${s.z}`).toBe(true);
+      expect(near(s.x, s.z, 0.5), `${s.kind} reachable`).toBe(true);
+    }
+  });
+  it('keeps the iguanas on the wall\'s coping, five of them, never two on one spot, over every moment', () => {
+    const I = Q.IGUANA_WALL, a = out(), b = out();
+    expect(LP.IGUANAS).toHaveLength(5);
+    for (let T = 0; T < 400; T += 0.7) {
+      for (let i = 0; i < 5; i++) {
+        LP.iguanaPose(i, T, undefined, a);
+        expect(Math.abs(a.x - I.x)).toBeLessThanOrEqual(I.len / 2 - 0.3);
+        expect(a.z).toBe(I.z);
+        expect(a.y).toBeCloseTo(P.hillY(I.z) + I.h + 0.12, 5);
+        for (let j = i + 1; j < 5; j++) { LP.iguanaPose(j, T, undefined, b); expect(Math.abs(a.x - b.x), `${i}/${j} at ${T}`).toBeGreaterThan(0.5); }
+      }
+    }
+    expect(walkable(I.x, I.z + 2)).toBe(true); // the wall's foot, where she looks up from
+  });
+  it('sits the motmot on the plaza trees\' sunny edges and flits it across, inside the box, above the ground', () => {
+    const m = out(), seen = new Set();
+    for (let T = 0; T < 70; T += 0.25) {
+      LP.motmotPose(T, undefined, m);
+      expect(inside(m.x, m.z)).toBe(true);
+      expect(m.y).toBeGreaterThan(P.hillY(m.z) + 2);
+      seen.add(m.flying ? 'flying' : Math.round(m.x));
+    }
+    expect(seen.has('flying')).toBe(true);
+    expect(seen.size).toBe(3); // both perches and the flight between
+  });
+  it('keeps the swallows over the pool and the lane\'s foot, and the fish inside the clear water, at every moment, cat or no cat', () => {
+    const s = out();
+    for (let T = 0; T < 300; T += 0.9) {
+      for (let i = 0; i < LP.SWALLOWS.length; i++) { LP.swallowPose(i, T, s); expect(inside(s.x, s.z)).toBe(true); expect(s.y).toBeGreaterThan(P.hillY(s.z) + 2); }
+      for (const cat of [undefined, at(0, 36), at(3, 40), at(-6, 44)]) for (let i = 0; i < LP.FISH.length; i++) {
+        LP.fishPose(i, T, cat, s);
+        expect(Math.hypot(s.x - Q.CENOTE.x, s.z - Q.CENOTE.z), `fish ${i} at ${T}`).toBeLessThanOrEqual(LP.FISH_LIMIT + 1e-9);
+        expect(s.y).toBeLessThanOrEqual(0.06); // the back at the surface (the water's top is 0.02; the fish is 0.2 tall)
+      }
+    }
+  });
+  it('reacts gently: the dog lifts her head, the iguanas and the fish notice within their radius, none beyond it, nothing moves toward the cat', () => {
+    const d = out(), far = at(0, 0), nearDog = at(LP.DOG.x + 3, LP.DOG.z);
+    expect(LP.dogPose(5, far, d).head).toBe(0);
+    expect(LP.dogPose(5, nearDog, d).head).toBeGreaterThan(0.9);
+    expect(LP.NOTICE.dog).toBeLessThanOrEqual(6);
+    const ig = out();
+    LP.iguanaPose(2, 20, at(0, 0), ig); const quiet = ig.lift;
+    LP.iguanaPose(2, 20, at(ig.x, ig.z + 2), ig);
+    expect(ig.lift).toBeGreaterThan(quiet);
+    const f = out(), p = LP.fishPose(0, 7, undefined, f), x0 = p.x, z0 = p.z;
+    const cat = at(x0 + 1, z0);
+    LP.fishPose(0, 7, cat, f);
+    expect(Math.hypot(f.x - cat.x, f.z - cat.z)).toBeGreaterThan(Math.hypot(x0 - cat.x, z0 - cat.z)); // eased away, never toward
+    expect(LP.notice(0, 0, at(40, 40), 6)).toBe(0);
+  });
+  it('plays only existing sounds, only near a spot, and holds still under reduced motion', () => {
+    const src = readSource('src/audiosounds.js');
+    for (const s of LP.SOUND_SPOTS) expect(src, s.call).toMatch(new RegExp(`\\b${s.call}\\(volume`));
+    expect(new Set(LP.SOUND_SPOTS.map((s) => s.call))).toEqual(new Set(['peep', 'tick']));
+    const heard = [], audio = { peep: (v) => heard.push(['peep', v]), tick: (v) => heard.push(['tick', v]) };
+    const spot = LP.SOUND_SPOTS[2], life = build(new THREE.Scene()).life({ audio });
+    for (let i = 0; i < 300; i++) life.update(0.1, i * 0.1, at(0, 0));
+    expect(heard).toHaveLength(0); // far from every spot: silence
+    for (let i = 0; i < 300; i++) life.update(0.1, i * 0.1, at(spot.x, spot.z));
+    expect(heard.length).toBeGreaterThan(0);
+    life.dispose();
+    const run = (reducedMotion) => {
+      const l = build(new THREE.Scene()).life({ reducedMotion }), mesh = () => l.group.getObjectByName('cenote:fish').instanceMatrix.array.join();
+      const first = mesh();
+      for (let i = 0; i < 40; i++) l.update(0.1, i * 0.1, at(0, 30));
+      const r = { first, last: mesh() };
+      l.dispose();
+      return r;
+    };
+    const still = run(true), moving = run(false);
+    expect(still.last).toBe(still.first);
+    expect(moving.last).not.toBe(moving.first);
+  });
+  it('draws the life in at most eight meshes, disposes cleanly twice, and leaves nothing in the scene after', () => {
+    const s = new THREE.Scene(), a = build(s), before = s.children.length, life = a.life({});
+    let draws = 0;
+    life.group.traverse((o) => { if (o.isMesh) draws++; });
+    expect(draws).toBeLessThanOrEqual(8);
+    expect(s.children.length).toBe(before + 1);
+    expect(() => { life.update(0.016, 0, at(0, 36)); life.dispose(); life.dispose(); life.update(0.016, 0, undefined); }).not.toThrow();
+    expect(s.children.length).toBe(before);
   });
 });

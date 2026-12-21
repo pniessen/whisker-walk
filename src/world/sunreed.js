@@ -1,7 +1,7 @@
 // =============================================================================
 // SUNREED (slice 1: the place). Behind ?sunreed=1 only: no catalog row, no map place, no gate, no walk count beyond the reserved key. The landing (this file) holds the sky and the dawn light, the ground and its
 // slope, the paths, the river, the rail, the jetties and the wall; the village, the palms and the monuments are the lazy stage (sunreedstageb.js). The plan's numbers are pyramidsplan.js (through
-// sunreedplan.js). Nothing is alive here yet: the felucca, the animals and the story are later slices. Draws no random number and reads no clock; builds in withLocalUuids.
+// sunreedplan.js). Slice 2 adds the ambient animals (sunreedlife.js, lazy); the felucca and the story are later slices. Draws no random number and reads no clock; builds in withLocalUuids.
 // =============================================================================
 
 import * as THREE from 'three';
@@ -70,7 +70,8 @@ export function build(/** @type {import('three').Scene} */ scene) {
       skySunset: { ...SKY },
       duskLight: { ...DAWN_LIGHT },
       evening: true, // the walk's one switch for "no weather": a dry riverbank
-      strayCap: 0, // nothing alive yet: no life (the felucca, the animals and the story are later slices)
+      strayCap: 0, // no strays: the village's own animals are the life below (the felucca and the story are later slices)
+      life: (/** @type {Record<string, unknown>} */ ctx) => ST.b?.life?.({ scene, reducedMotion: !!ctx?.reducedMotion, audio: ctx?.audio, tier: ctx?.tier }) ?? { update() {}, dispose() {} },
     };
   });
 }
