@@ -1,7 +1,7 @@
 // The Wattle Creek contract: every pass's guarantees in one file (docs/test-diet.md). A NEW PASS ADDS ROWS HERE, not a new test file.
 // Slice 1 (the layout), design docs/superpowers/specs/2026-12-10-australia-design.md: the walk flood over the real build (every free point reachable from the spawn), nothing standing on a path,
 // no gap in the bluff's wall and no way onto it, the ground flat (so nothing can drop her). The plan's own numbers are pinned in test/australia.contract.test.js.
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, beforeAll } from 'vitest';
 import * as THREE from 'three';
 import { stubCanvasDocument } from './helpers/canvas.js';
 import { readSource } from './helpers/readsrc.js';
@@ -60,7 +60,7 @@ describe('Wattle Creek: the plan', () => {
 });
 
 describe('Wattle Creek: the layout (slice 1)', () => {
-  it('is a dev-switch place (?wattle=1 only) with no story, no jobs, no catalogue row and no save key of its own', () => {
+  it('is a dev-switch place (?wattle=1 only) with no jobs, no catalogue row and no save key of its own', () => {
     expect(DEV_WORLD_IDS).toContain('wattle');
     expect(area.colliders).toEqual(P.wattleColliders());
     expect(area.pois).toEqual(P.AUSTRALIA_POIS);
@@ -200,5 +200,199 @@ describe('Wattle Creek: the life (slice 2)', () => {
       expect(src.replace(/\/\/.*$/gm, ''), f).not.toMatch(/\b(snake|spider|crocodile|dingo|emu|fire|smoke|boomerang|didgeridoo|flee|chase|ride|saddle)\b/i);
     }
     expect(readSource('src/world/wattlelifepose.js')).not.toMatch(/from 'three'/);
+  });
+});
+
+// ---- slice 3: the story (The Creek Runs, src/placestory/wattle/) -----------------------------------------------------------------------------------------------------------------------
+describe('Wattle Creek: the story (The Creek Runs, slice 3)', () => {
+  /** @type {any} */ let SR, lines, startStory, phraseOf, hook, saveMod, LifeMod;
+  beforeAll(async () => {
+    SR = await import('../src/placestory/wattle/beats.js');
+    ({ WATTLE_LINES: lines } = await import('../src/placestory/wattle/words.js'));
+    ({ start: startStory } = await import('../src/placestory/wattle/index.js'));
+    ({ phrase: phraseOf } = await import('../src/clanphrases.js'));
+    hook = await import('../src/placestory/hook.js');
+    saveMod = await import('../src/placestory/save.js');
+    LifeMod = await import('../src/world/wattlelife.js');
+  });
+  const flat = { y: () => 0 };
+  const free = (/** @type {{ x: number, z: number }} */ q, m = 0.3) => area.colliders.every((/** @type {any} */ c) => Math.hypot(q.x - c.x, q.z - c.z) - c.r > m);
+
+  /** A stand-in for the story host (nothing it could write to the save is allowed to happen) with the real life behind it. */
+  function storyRig({ reducedMotion = true } = {}) {
+    const sc = new THREE.Scene();
+    const cat = new THREE.Object3D();
+    /** @type {any[]} */ const writes = [], said = [], heard = [];
+    const never = (/** @type {string} */ name) => (/** @type {any[]} */ ...args) => { writes.push([name, ...args]); return false; };
+    const life = LifeMod.createWattleLife({ scene: sc, reducedMotion });
+    const session = { fx: { burst() {} }, areaLife: life };
+    const host = {
+      place: 'wattle', resumed: false, marks: false, reducedMotion, scene: sc, cat, rng: () => 0.5, session,
+      walk: { audio: { trill() { heard.push('trill'); }, chime() { heard.push('chime'); }, findChime() { heard.push('findChime'); } } },
+      ground: flat,
+      record: () => ({ step: 0, done: 0, flags: 0, keeps: 0, best: [0, 0, 0, 0], time: [0, 0, 0, 0], slot: [0, 0, 0, 0, 0, 0, 0, 0] }),
+      add: (/** @type {any} */ o) => { sc.add(o); return o; },
+      say: (/** @type {string} */ t) => { said.push(t); },
+      addCollider: () => {}, addItem: () => true, removeItem: () => {}, holding: () => null,
+      advance: never('advance'), finish: never('finish'), part: never('part'), rank: never('rank'), setFlags: never('setFlags'), keep: never('keep'), best: never('best'), time: never('time'), setSlot: never('setSlot'),
+    };
+    let t = 0;
+    const story = startStory(/** @type {any} */ (host));
+    const frame = (dt = 0.1) => { story.update(dt, t, cat.position); life.update(dt, t, cat.position); t += dt; };
+    return {
+      sc, cat, writes, said, heard, story, life, frame,
+      frames(/** @type {number} */ secs, dt = 0.1) { for (let i = 0; i < secs / dt; i++) frame(dt); },
+      at(/** @type {{ x: number, z: number }} */ p) { cat.position.set(p.x, 0, p.z); frame(); },
+      press() { const line = story.prompt(cat.position); if (line) { story.interact(); frame(); } return line; },
+      /** the whole story, by the player's own steps */
+      play() {
+        this.at({ x: story.dusty.x + 1, z: story.dusty.z + 1 }); this.press();
+        for (let i = 0; i < 400 && story.beat === SR.BEAT.FOLLOW; i++) this.at({ x: story.dusty.x + 1.5, z: story.dusty.z + 1.5 });
+        this.at({ x: SR.POOL_AT.x, z: SR.POOL_AT.z + 3 }); this.press();
+        for (let s = 0; s <= SR.THREAD_LENGTH + 4 && story.beat === SR.BEAT.RUN; s += 0.5) { const a = SR.along(SR.THREAD_ROUTE, s); this.at({ x: a.x, z: a.z }); }
+        this.frames(8); // (Dusty and the mob walk down to the water behind the front)
+        this.at({ x: story.dusty.x - 1.5, z: story.dusty.z - 1.5 }); this.press(); this.frames(2);
+      },
+    };
+  }
+
+  it('is registered like the other dev-switch stories, needs no new saved key (the reserved id), and writes nothing', () => {
+    expect(hook.storyRow('wattle')).toBeTruthy();
+    expect(saveMod.STORY_PLACE_IDS).toContain('wattle');
+    expect(Object.keys(saveMod.cleanPlaceStories({ wattle: { step: 2, flags: 1 } }))).toEqual(['wattle']);
+    const src = ['index', 'beats', 'props', 'cue', 'words'].map((f) => readSource(`src/placestory/wattle/${f}.js`)).join('\n');
+    expect(src).not.toMatch(/host\.(advance|finish|part|rank|setFlags|keep|best|time|setSlot)\b|savePlaceStory|writePlaceStory/);
+    expect(src).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(/);
+    expect(readSource('src/placestory/wattle/beats.js')).not.toMatch(/from 'three'/);
+  });
+  it('keeps every spot on ground she can reach and clear of every collider: Dusty\'s way, the pool, the thread\'s way down the creek, the mob\'s places and the drinking spots', () => {
+    const spots = [...SR.DUSTY_ROUTE, SR.POOL_AT, SR.DUSTY_DRINK, ...SR.DRINK_SPOTS];
+    for (let s = 0; s <= SR.THREAD_LENGTH; s += 1) spots.push(SR.along(SR.THREAD_ROUTE, s));
+    for (let s = 0; s <= 40; s += 1) spots.push(SR.along(SR.DUSTY_ROUTE, s));
+    for (const q of spots) {
+      expect(F.reachesWithin(q.x, q.z, 0.75), `${q.x}, ${q.z} is reached`).toBe(true);
+      if (!P.inWater(q.x, q.z) || q === SR.POOL_AT) expect(free(q), `${q.x}, ${q.z} is clear`).toBe(true);
+    }
+    for (let s = 0; s <= 40; s += 1) for (const o of SR.MOB_OFFSETS) { const a = SR.along(SR.DUSTY_ROUTE, s); expect(free({ x: a.x + o.x, z: a.z + o.z }, 0), `mob at ${s}`).toBe(true); }
+    expect(P.inWater(SR.DUSTY_DRINK.x, SR.DUSTY_DRINK.z)).toBe(true);
+    for (const q of SR.DRINK_SPOTS) expect(P.inWater(q.x, q.z), `${q.x}, ${q.z} in the billabong`).toBe(true);
+  });
+  it('runs the water\'s front as a pure function: about 3 m ahead of her, never back, never past the end, left alone when she is off the creek', () => {
+    expect(SR.frontAt(0, { x: SR.THREAD_ROUTE[0].x, z: SR.THREAD_ROUTE[0].z })).toBeCloseTo(SR.AHEAD, 1);
+    const a = SR.along(SR.THREAD_ROUTE, 20);
+    expect(SR.frontAt(0, a)).toBeCloseTo(23, 0);
+    expect(SR.frontAt(30, a)).toBe(30); // (she went back: the water waits where it is)
+    expect(SR.frontAt(5, { x: 40, z: 30 })).toBe(5); // (far off the creek)
+    const end = SR.THREAD_ROUTE[SR.THREAD_ROUTE.length - 1];
+    expect(SR.frontAt(0, end)).toBe(SR.THREAD_LENGTH);
+  });
+  it('plays whole, in the story\'s order, with no save write and an answer in the world for each press', () => {
+    const rig = storyRig();
+    expect(rig.said[0]).toBe(lines['wattle.story.look']);
+    expect(rig.story.beat).toBe(SR.BEAT.EAR);
+    rig.play();
+    expect(rig.story.beat).toBe(SR.BEAT.TOLD);
+    expect(rig.story.state).toMatchObject({ heard: true, arrived: true, seeped: true, drank: true });
+    expect(rig.writes).toEqual([]);
+    expect(rig.said).toEqual(expect.arrayContaining(['look', 'heard', 'seep', 'drink', 'told'].map((k) => lines[`wattle.story.${k}`])));
+    expect(rig.heard).toContain('trill');
+    expect(rig.story.prompt(rig.cat.position)).toBeNull();
+    expect(rig.story.cue()).toBeNull();
+    expect(rig.sc.getObjectByName('wattle-story:thread')).toBeTruthy();
+    rig.story.dispose();
+    expect(rig.story.dusty).toBeTruthy();
+  });
+  it('says what to press, only beside the thing, and not again once pressed', () => {
+    const rig = storyRig();
+    rig.at({ x: 20, z: 20 });
+    expect(rig.story.prompt(rig.cat.position)).toBeNull();
+    rig.at({ x: rig.story.dusty.x + 1, z: rig.story.dusty.z + 1 });
+    expect(rig.story.prompt(rig.cat.position)).toBe(lines['wattle.prompt.listen']);
+    rig.press();
+    expect(rig.story.prompt(rig.cat.position)).toBeNull();
+    expect(rig.story.beat).toBe(SR.BEAT.FOLLOW);
+    for (let i = 0; i < 400 && rig.story.beat === SR.BEAT.FOLLOW; i++) rig.at({ x: rig.story.dusty.x + 1.5, z: rig.story.dusty.z + 1.5 });
+    expect(rig.story.beat).toBe(SR.BEAT.SEEP);
+    rig.at({ x: 20, z: 20 });
+    expect(rig.story.prompt(rig.cat.position)).toBeNull();
+    rig.at({ x: SR.POOL_AT.x, z: SR.POOL_AT.z + 3 });
+    expect(rig.story.prompt(rig.cat.position)).toBe(lines['wattle.prompt.seep']);
+  });
+  it('waits for her: Dusty stands still when she is far behind, and the water\'s front stays put when she stops', () => {
+    const rig = storyRig();
+    rig.at({ x: rig.story.dusty.x + 1, z: rig.story.dusty.z + 1 }); rig.press();
+    rig.at({ x: 10, z: 30 });
+    const where = { ...rig.story.dusty };
+    rig.frames(20);
+    expect(rig.story.dusty.x).toBe(where.x);
+    expect(rig.story.dusty.z).toBe(where.z);
+    expect(rig.said).toContain(lines['wattle.story.wait']);
+    const rig2 = storyRig();
+    rig2.at({ x: rig2.story.dusty.x + 1, z: rig2.story.dusty.z + 1 }); rig2.press();
+    for (let i = 0; i < 400 && rig2.story.beat === SR.BEAT.FOLLOW; i++) rig2.at({ x: rig2.story.dusty.x + 1.5, z: rig2.story.dusty.z + 1.5 });
+    rig2.at({ x: SR.POOL_AT.x, z: SR.POOL_AT.z + 3 }); rig2.press();
+    const a = SR.along(SR.THREAD_ROUTE, 10);
+    rig2.at({ x: a.x, z: a.z });
+    const f = rig2.story.front;
+    rig2.frames(10);
+    expect(rig2.story.front).toBe(f);
+    expect(f).toBeCloseTo(13, 0);
+  });
+  it('takes the cast by the hand and gives it back: the mob stands beside Dusty, then in the billabong; nothing flees or is hurt', () => {
+    const rig = storyRig();
+    const before = rig.life.state().mob.map((/** @type {any} */ m) => ({ ...m }));
+    rig.play();
+    const s = rig.life.state();
+    expect(Math.hypot(s.dusty.x - SR.DUSTY_DRINK.x, s.dusty.z - SR.DUSTY_DRINK.z)).toBeLessThan(0.5);
+    s.mob.forEach((/** @type {any} */ m, /** @type {number} */ i) => expect(Math.hypot(m.x - SR.DRINK_SPOTS[i].x, m.z - SR.DRINK_SPOTS[i].z), `roo ${i}`).toBeLessThan(0.5));
+    expect(before).toHaveLength(6);
+    rig.story.dispose();
+    rig.frame();
+    expect(rig.life.state().mob.map((/** @type {any} */ m) => m.x)).not.toEqual(s.mob.map((/** @type {any} */ m) => m.x));
+  });
+  it('lets the water arrive in the world: the rock pool and the billabong are filled at the end, the thread drawn the whole way', () => {
+    const rig = storyRig();
+    rig.play();
+    for (const name of ['pool', 'billabong']) { const m = /** @type {any} */ (rig.sc.getObjectByName(`wattle-story:${name}`)); expect(m.visible, name).toBe(true); expect(m.scale.x, name).toBeGreaterThan(P[name === 'pool' ? 'ROCK_POOL' : 'BILLABONG'].rx * 0.95); }
+    const th = /** @type {any} */ (rig.sc.getObjectByName('wattle-story:thread'));
+    expect(th.geometry.drawRange.count).toBeGreaterThan(0);
+  });
+  it('cannot stall: 90 s of doing nothing takes each next step, to the creek running', () => {
+    const rig = storyRig();
+    rig.at({ x: SR.DUSTY_BANK.x - 1, z: SR.DUSTY_BANK.z });
+    rig.frames(SR.NUDGE_S * 8, 0.25);
+    expect(rig.story.beat).toBe(SR.BEAT.TOLD);
+    expect(rig.writes).toEqual([]);
+  });
+  it('gives the cue marks a goal at every beat, Dusty as the caller, and none once it is told', () => {
+    const rig = storyRig();
+    expect(rig.story.cue().goal).toEqual({ x: rig.story.dusty.x, z: rig.story.dusty.z });
+    rig.at({ x: rig.story.dusty.x + 1, z: rig.story.dusty.z + 1 }); rig.press();
+    expect(rig.story.cue().key).toBe('2.follow');
+    for (let i = 0; i < 400 && rig.story.beat === SR.BEAT.FOLLOW; i++) rig.at({ x: rig.story.dusty.x + 1.5, z: rig.story.dusty.z + 1.5 });
+    expect(rig.story.cue().goal).toEqual({ x: SR.POOL_AT.x, z: SR.POOL_AT.z });
+    rig.at({ x: SR.POOL_AT.x, z: SR.POOL_AT.z + 3 }); rig.press(); rig.frame();
+    expect(rig.story.cue().key).toBe('4.run');
+    rig.play();
+    expect(rig.story.cue()).toBeNull();
+  });
+  it('plays the same under full motion (the pools fill over seconds, not at once)', () => {
+    const rig = storyRig({ reducedMotion: false });
+    rig.play();
+    expect(rig.story.beat).toBe(SR.BEAT.TOLD);
+    const m = /** @type {any} */ (rig.sc.getObjectByName('wattle-story:billabong'));
+    expect(m.scale.x).toBeGreaterThan(P.BILLABONG.rx * 0.15);
+    expect(m.scale.x).toBeLessThanOrEqual(P.BILLABONG.rx);
+    rig.frames(SR.FILL_S + 1);
+    expect(m.scale.x).toBeCloseTo(P.BILLABONG.rx, 5);
+  });
+  it('keeps every line in plain words: no foreign word, no real name, no danger, a prompt that says what to press', () => {
+    for (const [id, line] of Object.entries(lines)) {
+      expect(typeof line).toBe('string');
+      expect(phraseOf(id), id).toBe(line);
+      expect(line, id).not.toMatch(/[^\x20-\x7e—’]/); // (plain letters; the one dash of a prompt)
+      expect(line, id).not.toMatch(/\b(dreaming|dreamtime|ceremony|sacred|snake|spider|crocodile|dingo|fire|danger|chase|lost|hurt|australia|uluru|aboriginal)\b/i);
+    }
+    for (const id of Object.keys(lines).filter((k) => k.includes('.prompt.'))) expect(lines[id]).toMatch(/^E — /);
   });
 });

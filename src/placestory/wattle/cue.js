@@ -1,0 +1,18 @@
+// What the Wattle Creek story wants of her, for the cue marks (?cues=1; placestory/cuestory.js): the goal is where she goes next, and Dusty is who calls. No arrows in the world: the shared marks only.
+import { BEAT, POOL_AT, THREAD_ROUTE, along } from './beats.js';
+
+/** @typedef {import('../cuestory.js').Cue} Cue */
+
+/**
+ * @param {{ beat: number, dusty: { x: number, z: number }, front: number }} n what the story is doing now (where Dusty stands, how far the water has run)
+ * @returns {Cue | null}
+ */
+export function wattleCue(n) {
+  const caller = { x: n.dusty.x, z: n.dusty.z };
+  if (n.beat === BEAT.EAR) return { key: '1.ear', goal: caller, caller, cueText: 'Dusty, on the creek bank' };
+  if (n.beat === BEAT.FOLLOW) return { key: '2.follow', goal: caller, caller, cueText: 'Dusty, walking up the dry creek toward Leaning Rock' };
+  if (n.beat === BEAT.SEEP) return { key: '3.seep', goal: { x: POOL_AT.x, z: POOL_AT.z }, caller: { x: POOL_AT.x, z: POOL_AT.z }, cueText: 'The rock pool at the foot of Leaning Rock' };
+  if (n.beat === BEAT.RUN) { const f = along(THREAD_ROUTE, n.front); return { key: '4.run', goal: { x: f.x, z: f.z }, caller, cueText: 'The silver thread, running down the creek' }; }
+  if (n.beat === BEAT.DRINK) return { key: '5.drink', goal: caller, caller, cueText: 'Dusty, drinking in the billabong' };
+  return null; // (the creek runs: she only watches)
+}

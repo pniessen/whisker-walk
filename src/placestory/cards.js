@@ -195,6 +195,12 @@ export const STORY_CARDS = {
     preview: 'Rusk, a little bighorn lamb, calls from the fins. The herd has gone up to wait for rain, and the pools are dry.',
     done: ['The pools are full, the herd has had a drink, and the sun shines through the arch.'],
   },
+  // The Creek Runs (Wattle Creek, ?wattle=1): walk-scoped, so the card is the same at every start.
+  wattle: {
+    title: 'The Creek Runs',
+    preview: 'Dusty, a young kangaroo, stands on the dry creek bank with her ears up. Something far away is coming.',
+    done: ['The billabong is full, and the creek runs again.'],
+  },
   // The Jar in the Thread Garden (Silverleaf, ?silverleaf=1): walk-scoped, so the card is the same at every start.
   silverleaf: {
     title: 'The Jar in the Thread Garden',
