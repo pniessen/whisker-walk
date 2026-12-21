@@ -34,7 +34,7 @@ afterEach(() => { vi.unstubAllGlobals(); });
 
 describe('Gull Crater Isle on the maps: switch off (nothing changes)', () => {
   it('is in no table, road, sign, region, icon, land or map model, and the land grid is the old size', async () => {
-    const { gw, wm, CATALOG, regions, icons, model, lands, terrain } = await load('');
+    const { gw, wm, CATALOG, regions, icons, model, lands, terrain } = await load('?aurora=0'); // (Aurora Ice Bay is on for everyone: ?aurora=0 keeps its spur out of the pan outline)
     expect(gw.GATEWAY_ENDS.windisle).toBeUndefined();
     expect((gw.GATEWAY_ENDS.lakefen ?? []).map((e) => e.id)).not.toContain('lakefen-windisle');
     expect(wm.LAYOUT.windisle).toBeUndefined();
