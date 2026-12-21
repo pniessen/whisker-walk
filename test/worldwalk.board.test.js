@@ -56,9 +56,10 @@ describe('the board\'s spaces and tokens', () => {
   const m = walkMapModel(full(), CATALOG);
   const b = buildBoard(m);
   // M4: board draws only the current land's places and roads, so filter expectations accordingly.
+  // Coordinates are in scene units (SCALE = 0.1), so convert for landAt.
   const selected = m.stops.find((s) => s.selected);
-  const currentLand = selected ? landAt(selected.x, selected.z) : 'homeLand';
-  const landStops = m.stops.filter((s) => landAt(s.x, s.z) === currentLand);
+  const currentLand = selected ? landAt(selected.x / 0.1, selected.z / 0.1) : 'homeLand';
+  const landStops = m.stops.filter((s) => landAt(s.x / 0.1, s.z / 0.1) === currentLand);
   const landLinks = m.links.filter((l) => {
     const aLand = m.stops.find((s) => s.id === l.a);
     const bLand = m.stops.find((s) => s.id === l.b);
@@ -214,8 +215,8 @@ describe('the board in the scene', () => {
       for (let i = 0; i < 300; i++) sc.step(1 / 30);
       // M4: board draws only the current land's places, so check only those
       const selected = m.stops.find((s) => s.selected);
-      const currentLand = selected ? landAt(selected.x, selected.z) : 'homeLand';
-      const landStops = m.stops.filter((s) => landAt(s.x, s.z) === currentLand);
+      const currentLand = selected ? landAt(selected.x / 0.1, selected.z / 0.1) : 'homeLand';
+      const landStops = m.stops.filter((s) => landAt(s.x / 0.1, s.z / 0.1) === currentLand);
       for (const s of landStops) {
         const a = sc.anchor(s);
         expect(a).not.toBeNull();
@@ -306,8 +307,8 @@ describe('a screen taller than wide', () => {
     expect(style.turned).toBe(true);
     // M4: board draws only the current land's places
     const selected = m.stops.find((s) => s.selected);
-    const currentLand = selected ? landAt(selected.x, selected.z) : 'homeLand';
-    const landStops = m.stops.filter((s) => landAt(s.x, s.z) === currentLand);
+    const currentLand = selected ? landAt(selected.x / 0.1, selected.z / 0.1) : 'homeLand';
+    const landStops = m.stops.filter((s) => landAt(s.x / 0.1, s.z / 0.1) === currentLand);
     expect(spread(sc, landStops, 'y')).toBeGreaterThan(spread(sc, landStops, 'x'));
     const b = style.bounds(); // the board's near edge reaches across the screen
     const [left, right] = [b.x0, b.x1].map((x) => { const [mx, mz] = unturnPoint(x, b.z1); return sc.project(mx, mz, -0.6).x; });
