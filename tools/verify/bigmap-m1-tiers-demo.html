@@ -1,0 +1,103 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Bigger map: M1 tier system demo (world/land/place)</title>
+<!-- M1 tier demonstration: zoom levels showing world tier (badges), land tier (pins), and place tier (details). -->
+<style>
+  html, body { margin: 0; background: #1c2431; font-family: system-ui; color: #fff; }
+  .demo { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 1em; padding: 2em; }
+  .demo > div { border: 1px solid #666; padding: 1em; border-radius: 0.5em; }
+  .demo h3 { margin: 0 0 1em 0; }
+  #frame { position: relative; width: 390px; height: 844px; background: #d4e3b1; border: 1px solid #999; }
+  svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .info { font-size: 0.9em; color: #bbb; margin-top: 1em; }
+</style>
+<div class="demo">
+  <div>
+    <h3>World tier</h3>
+    <p>All 7 badges visible, no place pins. Scale ~0.108 px/unit.</p>
+    <div id="frame-world" class="frame"></div>
+    <div class="info">Shows all lands at once, allowing navigation to any region.</div>
+  </div>
+  <div>
+    <h3>Land tier (home)</h3>
+    <p>Place pins visible for home land. Scale ~0.478 px/unit (today's floor).</p>
+    <div id="frame-land" class="frame"></div>
+    <div class="info">The familiar view: home land places and their names.</div>
+  </div>
+  <div>
+    <h3>Place tier (zoomed)</h3>
+    <p>All details visible, all place names. Scale ~1.9 px/unit (4x zoom).</p>
+    <div id="frame-place" class="frame"></div>
+    <div class="info">Fully zoomed in for detailed navigation.</div>
+  </div>
+</div>
+
+<script type="module">
+  import '/src/style.css';
+  import { setTele } from '/src/teleflag.js';
+  import { setTreehouse } from '/src/treehouseflag.js';
+  import { setJungle } from '/src/jungleflag.js';
+  import { CATALOG } from '/src/progression.js';
+  import { worldMapModel, WORLD } from '/src/worldmap.js';
+  import { renderWorldMapHtml, WORLD_VIEW } from '/src/ui/territorymap.js';
+  import { attachMapPan, LAND_TIER_SCALE } from '/src/ui/mappan.js';
+
+  setTele(true);
+  setTreehouse(true);
+  setJungle(true);
+
+  const ids = Object.keys(CATALOG.areas);
+  const walks = Object.fromEntries(ids.map((k) => [k, 2]));
+  const state = {
+    edition: 'canon', points: 999, walks,
+    unlocked: { cats: ['tabby'], accessories: [], areas: ids },
+    equipped: { cat: 'tabby' }, area: 'neighborhood',
+    clanPick: { mine: 'woods' }
+  };
+
+  const model = worldMapModel(state, CATALOG);
+  const html = renderWorldMapHtml(model);
+
+  function setup(frameId, viewInit) {
+    const frame = document.getElementById(frameId);
+    frame.innerHTML = html;
+    const svg = frame.querySelector('svg');
+    svg.style.cssText = 'position:absolute;inset:0;width:100%;height:100%';
+    attachMapPan(frame, {
+      world: WORLD_VIEW,
+      targets: model.regions,
+      focus: [980, 445], // center of world
+      view: viewInit,
+    });
+  }
+
+  const box = { w: 390, h: 844 };
+  const world = WORLD_VIEW;
+  const lo = Math.min(box.w / world.w, box.h / world.h);
+  const landScale = Math.max(lo, LAND_TIER_SCALE);
+
+  // World tier: all 7 badges visible
+  setup('frame-world', { x: -900, y: -640, w: 3600, h: 2340 });
+
+  // Land tier: home land zoomed to floor
+  const homeX = 980, homeY = 445, homeW = 1760, homeH = 1010;
+  const scale1 = box.w / homeW;
+  setup('frame-land', {
+    x: homeX - (box.w / scale1) / 2,
+    y: homeY - (box.h / scale1) / 2,
+    w: box.w / scale1,
+    h: box.h / scale1,
+  });
+
+  // Place tier: zoomed in 2x
+  const scale2 = box.w / (homeW / 2);
+  setup('frame-place', {
+    x: homeX - (box.w / scale2) / 2,
+    y: homeY - (box.h / scale2) / 2,
+    w: box.w / scale2,
+    h: box.h / scale2,
+  });
+
+  window.__shot = (name) => name === 'screen' ? true : false;
+  window.__ready = true;
+</script>

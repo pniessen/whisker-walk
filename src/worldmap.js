@@ -1,9 +1,9 @@
 // The world map: every place in one picture, as data, and the model Change
 // place draws. Pure: no DOM, no THREE, nothing written to the save.
 //
-// The world is 1840 x 920 board units, one continent with the sea along its
-// east and south-east, the Moon up in the sky above it and the Reef out at
-// sea (docs/superpowers/specs/2026-11-28-map-rework-design.md). Her territory
+// The world is 3600 x 2340 board units, spanning six lands (Home Land, Wilds,
+// Cold North, Sky, Sunlands, East Sea) plus the World Tour atlas, with the sea
+// and sky around and between them (docs/superpowers/specs/2026-12-10-world-map-expansion-design.md, M0). Her territory
 // board's river, lake, island, paths and bridge (src/territories.js) are read
 // from there as she drew them; her six places keep to her order and stand
 // about where she drew them, at the same size as every other place.
@@ -60,7 +60,7 @@ import { mochiOn } from './placestory/hook.js';
 import { areaOffer } from './areaoffer.js';
 import { FLAG_PLACES } from './flagplaces.js';
 
-export const WORLD = Object.freeze({ w: 1840, h: 920 });
+export const WORLD = Object.freeze({ x: -900, y: -640, w: 3600, h: 2340 });
 
 // Granite Valley is on the map only with ?granite=1 (read once, at load: the address does not change within a page). Without it nothing below mentions it, so both maps and the walkable map's land and roads stay as they were.
 const GRANITE = graniteOn();

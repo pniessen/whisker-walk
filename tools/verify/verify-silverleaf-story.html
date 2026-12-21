@@ -1,0 +1,178 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Silverleaf slice 3: the story (The Jar in the Thread Garden), from the cat's eye</title>
+<style>html,body{margin:0;overflow:hidden;background:#000}</style>
+<!-- Silverleaf slice 3 (the story). The built place with the layout page's clear-day light, and the REAL story started through src/placestory/hook.js and the story host, a scripted cat playing it:
+     Saffron and her jar picture, the Overlook looking down the maze, the thread inside the garden, the jar in its bowl, Saffron at the gate, the lamp on the stage unlit and lit.
+     Driven by tools/verify/silverleaf-story-shot.mjs: window.__shot(name) plays the script forward to the named moment (names in order), window.__stats(). Not the whole walk: no post effects, HUD or sound.
+     The walk's carry list is a small stand-in here (things lie where they are put and follow the cat's mouth). -->
+<script type="module">
+  import * as THREE from 'three';
+  import { setUpRenderer } from '/src/boot/rendersetup.js';
+  import { createSun, createFill } from '/src/render/rig.js';
+  import { buildCat } from '/src/cat/model.js';
+  import { loadSilverleafStages } from '/src/world/silverleafstages.js';
+  import { build } from '/src/world/silverleaf.js';
+  import { startPlaceStory, loadPlaceStory } from '/src/placestory/hook.js';
+  import { createStoryCard } from '/src/ui/storycard.js';
+  import * as SR from '/src/placestory/silverleaf/beats.js';
+
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  document.body.append(renderer.domElement);
+  const env = setUpRenderer(renderer, true);
+  renderer.setPixelRatio(1);
+  await loadSilverleafStages();
+  const scene = new THREE.Scene();
+  const area = build(scene);
+  scene.environment = env;
+  scene.environmentIntensity = 0.5;
+  const sun = createSun();
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  Object.assign(sun.shadow.camera, { left: -70, right: 70, top: 70, bottom: -70, near: 1, far: 260 });
+  const fill = createFill(area.groundBounce);
+  scene.add(sun, fill);
+  const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.1, 400);
+  const cat = buildCat('tabby');
+  scene.add(cat);
+  const gy = (x, z) => area.ground.y(x, z);
+
+  const things = new Map();
+  const mouth = { held: null };
+  const carry = {
+    mouth,
+    items: {
+      list: [],
+      addHidden(c) { const it = { ...c, story: false, onGround: false }; it.mesh.visible = false; scene.add(it.mesh); things.set(c.id, it); this.list.push(it); return it; },
+      placeAt(id, x, z) { const it = things.get(id); it.mesh.position.set(x, gy(x, z), z); it.mesh.visible = true; it.onGround = true; },
+      showAt() {}, hold() {},
+      take(id) { const it = things.get(id); if (!it) return; it.mesh.removeFromParent(); things.delete(id); this.list.splice(this.list.indexOf(it), 1); },
+    },
+  };
+
+  const state = { placeStories: {}, walks: { silverleaf: 0 } };
+  const toasts = [];
+  const walk = {
+    scene, areaData: area, ground: area.ground, reducedMotion: false, seed: 11, camera,
+    progression: { state, savePlaceStory: () => false },
+    hud: { toast: (text, pts, opts) => { toasts.push(text); opts?.onShown?.(); }, setToastHold() {} },
+    log: { awardOnce: () => 0 }, audio: {},
+  };
+  const session = { cat, carry, story: null, fx: { burst() {} }, pounceTime: 0 };
+  await loadPlaceStory('silverleaf', false);
+  startPlaceStory(session, { sessionStore: { isCurrent: () => true }, areaId: 'silverleaf', note: (where, err) => console.error(where, err), walk });
+  const story = session.story;
+  if (!story) throw new Error('no story for silverleaf');
+  const { running } = await import('/src/placestory/silverleaf/index.js');
+
+  let clock = 0, heading = 0, fixed = null;
+  const place = () => {
+    const c = cat.position;
+    if (fixed) { camera.position.set(fixed.at[0], fixed.at[1], fixed.at[2]); camera.lookAt(fixed.look[0], fixed.look[1], fixed.look[2]); return; }
+    const sx = Math.sin(heading), cz = Math.cos(heading);
+    camera.position.set(c.x - sx * 4.6 + cz * 1.2, c.y + 2.3, c.z - cz * 4.6 - sx * 1.2);
+    camera.lookAt(c.x + sx * 3, c.y + 0.8, c.z + cz * 3);
+  };
+  const frame = (dt) => {
+    for (const [id, it] of things) {
+      if (mouth.held?.id === id) it.mesh.position.set(cat.position.x + Math.sin(heading) * 0.55, cat.position.y + 0.3, cat.position.z + Math.cos(heading) * 0.55);
+    }
+    place();
+    story.update(dt, (clock += dt), cat.position);
+  };
+  const wait = (secs, until = () => false) => { for (let i = 0; i < secs * 30 && !until(); i++) frame(1 / 30); };
+  const toward = (p) => { heading = Math.atan2(p.x - cat.position.x, p.z - cat.position.z); cat.rotation.y = heading + Math.PI; };
+  const put = (p) => { cat.position.set(p.x, gy(p.x, p.z), p.z); };
+  const press = () => { story.offer({ cat: { position: cat.position }, prompt: null }, () => {}); story.interact(); };
+  const catAt = (p, face, secs = 0.6) => { put(p); toward(face); wait(secs); };
+  const walkTo = (pts) => { for (const p of pts) { const a = { x: cat.position.x, z: cat.position.z }, n = Math.max(1, Math.ceil(Math.hypot(p.x - a.x, p.z - a.z) / 0.4)); toward(p); for (let i = 1; i <= n; i++) { put({ x: a.x + (p.x - a.x) * i / n, z: a.z + (p.z - a.z) * i / n }); wait(0.05); } } };
+  const cam = (at, lk, widen = true) => { const f = widen && innerWidth < 600 ? 1.6 : 1; fixed = { at: [lk[0] + (at[0] - lk[0]) * f, at[1] + (f - 1) * 1.2, lk[2] + (at[2] - lk[2]) * f], look: lk }; place(); };
+  const sf = () => running.now.saffron;
+  const ROUTE = [[-34, 4], [-34, 0], [-34, -2.5], [-34, -5], [-34, -7]].map(([x, z]) => ({ x, z }));
+  const SHOTS = {
+    'arrival': () => { // Saffron on the quay by the rope, the jar picture over her head
+      fixed = null;
+      const k = sf();
+      catAt({ x: k.x - 2.2, z: k.z - 2.4 }, { x: k.x, z: k.z }, 0.5);
+      cam([k.x - 3.6, gy(k.x, k.z) + 2.1, k.z - 6.4], [k.x + 0.3, gy(k.x, k.z) + 0.9, k.z]);
+    },
+    'hello': () => { // she says hello: Saffron's nod, and the way up the hill
+      fixed = null;
+      const k = sf();
+      catAt({ x: k.x - 1.2, z: k.z - 1.4 }, { x: k.x, z: k.z }, 0.3);
+      press(); wait(0.8);
+      cam([k.x - 2.8, gy(k.x, k.z) + 1.7, k.z - 4.2], [k.x + 0.3, gy(k.x, k.z) + 0.8, k.z + 0.2]);
+    },
+    'yard-up': () => { // the up-arrow over the Overlook, seen from the Tumble Yard's climb
+      fixed = null;
+      catAt({ x: -34, z: -19.5 }, { x: -34, z: -26 }, 0.5);
+      cam([-31, 11.5, -12], [-34, 9.4, -25], false);
+    },
+    'overlook': () => { // on the ledge: the maze lies open below, the jar glinting in its bowl
+      fixed = null;
+      catAt({ x: -34, z: -24.5 }, { x: -34, z: -15 }, 0.8);
+      cam([-34.6, 11.2, -27.5], [-34, 6.2, -9], false);
+    },
+    'gate': () => { // at the gate post: the thread begins
+      fixed = null;
+      catAt({ x: -34, z: 2.2 }, { x: -34, z: -4 }, 0.4);
+      walkTo(ROUTE);
+      cam([-33, 8.4, -0.5], [-34, 5.6, -8], false);
+    },
+    'thread-bowl': () => { // inside the garden: the blue thread behind her, the jar at the stone bowl
+      fixed = null;
+      walkTo([-34, -9.5, -12].map((z) => ({ x: -34, z })));
+      wait(0.4);
+      cam([-34.4, 10.2, 2.6], [-34, 6.6, -10], false);
+    },
+    'jar': () => { // the jar in her mouth: the way back along the thread
+      fixed = null;
+      const it = [...things.values()][0];
+      put(it.mesh.position); mouth.held = { id: it.id }; toward({ x: -34, z: 0 }); wait(0.5);
+      cam([-31, 8.8, -9.5], [-34, 6.9, -12.4], false);
+    },
+    'reel-in': () => { // carrying it out: the thread is taken in behind her
+      fixed = null;
+      walkTo([-12, -9, -6, -3, -1].map((z) => ({ x: -34, z })));
+      cam([-34.4, 9.8, 3.6], [-34, 6.4, -6], false);
+    },
+    'saffron-gate': () => { // Saffron waits at the garden's gate
+      fixed = null;
+      const k = sf();
+      catAt({ x: k.x + 1.6, z: k.z + 1.6 }, { x: k.x, z: k.z }, 0.5);
+      cam([k.x + 3.4, k.y ?? gy(k.x, k.z) + 2.0, k.z + 5], [k.x - 0.2, gy(k.x, k.z) + 0.9, k.z]);
+      press(); wait(0.8);
+    },
+    'stage-lamp': () => { // on the stage by the unlit lamp: Saffron waits, the flame picture over the lamp
+      fixed = null;
+      catAt({ x: SR.LAMP.x - 0.5, z: SR.LAMP.z + 1.7 }, SR.LAMP, 0.6);
+      cam([SR.LAMP.x + 4.6, gy(SR.LAMP.x, SR.LAMP.z) + 2.4, SR.LAMP.z + 7], [SR.LAMP.x - 0.2, gy(SR.LAMP.x, SR.LAMP.z) + 1.0, SR.LAMP.z]);
+    },
+    'lamp-lit': () => { // the oil is poured and the lamp is lit
+      fixed = null;
+      mouth.held = { id: [...things.keys()][0] };
+      press(); mouth.held = null; wait(5);
+      cam([SR.LAMP.x + 4.0, gy(SR.LAMP.x, SR.LAMP.z) + 2.2, SR.LAMP.z + 6], [SR.LAMP.x - 0.2, gy(SR.LAMP.x, SR.LAMP.z) + 1.0, SR.LAMP.z]);
+    },
+    'night-glow': () => { // the hill from the stage's edge: Saffron beside the lit lamp
+      fixed = null;
+      const k = sf();
+      cam([SR.LAMP.x - 1.5, gy(SR.LAMP.x, SR.LAMP.z) + 2.0, SR.LAMP.z + 6.2], [SR.LAMP.x + 1.1, gy(SR.LAMP.x, SR.LAMP.z) + 0.9, SR.LAMP.z]);
+    },
+  };
+  window.__spots = [...Object.keys(SHOTS), 'card'];
+  window.__shot = (name) => {
+    camera.aspect = innerWidth / innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(innerWidth, innerHeight);
+    if (name === 'card') {
+      const card = createStoryCard({ place: 'silverleaf', progression: { state }, touch: innerWidth < 600 });
+      card.open();
+      document.title = 'card';
+    } else SHOTS[name]();
+    renderer.render(scene, camera);
+    return name;
+  };
+  window.__stats = () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, beat: running.now.beat, toasts: toasts.length, state: running.now.state, thread: running.now.thread });
+  window.__ready = true;
+</script>
