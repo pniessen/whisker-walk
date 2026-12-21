@@ -53,6 +53,8 @@ const WATTLE = wattleOn(); // Wattle Creek's map step: its spot, place, land and
 import { soukOn } from './soukflag.js';
 const SOUK = soukOn(); // The Lantern Souk's map step: its spot, place, land and road exist only while ?souk=1 is in the address
 const BAMBOO = bambooOn(); // Bamboo Mist's map step: its spot, place, land and road exist only while ?bamboo=1 is in the address
+import { auroraOn } from './auroraflag.js';
+const AURORA = auroraOn(); // Aurora Ice Bay's map step: its spot, place, land and road exist only while ?aurora=1 is in the address (its own slot in the Cold North, src/maplands.js)
 const ALPINE = alpineOn(); // Alpine Village's map step: its spot, place, land and road exist unless ?alpine=0 is in the address (on for everyone)
 const POLDER = polderOn(); // Tulip Polder's map step: its spot, place and land exist unless ?polder=0 is in the address (a World Tour stop: no road)
 const SILVERLEAF = silverleafOn(); // Greece's map step: its spot, place and land exist only while ?silverleaf=1 is in the address (a World Tour stop: no road)
@@ -99,6 +101,7 @@ export const LAYOUT = Object.freeze({
   ...(POLDER ? { polder: [1280, 210] } : {}), // Tulip Polder (on for everyone, ?polder=0 turns it off: the map step), in the open ground between the Treehouse, the Greenhouse, the Fairground and the Farm (180 from each); it moves when the bigger map lands
   ...(CANALLOCK ? { canallock: [1590, 30] } : {}), // Canal Lock (?canallock=1 at load: the map step), on the north edge east of the Greenhouse and north of the Jungle (170 or more from each; the Farm's neighbours are full); it moves when the bigger map lands
   ...(ALPINE ? { alpine: [735, 220] } : {}), // Alpine Village (on for everyone, ?alpine=0 at load turns it off: the map step), in the open ground in the middle of the top grid, 174 from Snowville, the Moor, the Rooftops and the Gorge; it moves when the bigger map lands
+  ...(AURORA ? { aurora: [650, -400] } : {}), // Aurora Ice Bay (?aurora=1 at load: the map step), in its own slot in the Cold North, north over the pass from Snowville (src/maplands.js, docs/superpowers/specs/2026-12-10-world-map-expansion-design.md)
   ...(SOUK ? { souk: [1000, 650] } : {}), // The Lantern Souk (?souk=1 at load: the map step), in the open ground between the Park, the Town and the Market Square (177 from each); it moves when the bigger map lands
   ...(BAMBOO ? { bamboo: [1760, -40] } : {}), // Bamboo Mist (on for everyone, ?bamboo=0 at load turns it off: the map step), on the north-east edge above the Jungle Lodge (218 from it, 184 from Canal Lock, which holds [1590,30]); it moves when the bigger map lands
   ...(WATTLE ? { wattle: [1280, 900] } : {}), // Wattle Creek (?wattle=1 at load: the map step), on the south edge below Sunset Savanna, between the Market Square and the Seaside (198 from each neighbour, 250 from the Savanna); it moves when the bigger map lands
@@ -158,6 +161,8 @@ export const STREET_PLACES = freezeAll([
   ...(BAMBOO ? [{ id: 'bamboo', areaId: 'bamboo', ...at('bamboo') }] : []),
   // Wattle Creek (the map step): only with ?wattle=1 (the row's `flag: 'wattle'`), reached by Sunset Savanna's south signpost.
   ...(WATTLE ? [{ id: 'wattle', areaId: 'wattle', ...at('wattle') }] : []),
+  // Aurora Ice Bay (the map step): only with ?aurora=1 (the row's `flag: 'aurora'`), in the Cold North, reached by Snowville's north signpost.
+  ...(AURORA ? [{ id: 'aurora', areaId: 'aurora', ...at('aurora') }] : []),
   // The Lantern Souk (the map step): only with ?souk=1 (the row's `flag: 'souk'`), reached by the Market Square's east signpost.
   ...(SOUK ? [{ id: 'souk', areaId: 'souk', ...at('souk') }] : []),
 ]);
@@ -183,6 +188,7 @@ export const STREET_LAND = Object.freeze({
   ...(ALPINE ? { alpine: '#c9dfae' } : {}),
   ...(BAMBOO ? { bamboo: '#bfd9c6' } : {}),
   ...(WATTLE ? { wattle: '#e3b48a' } : {}),
+  ...(AURORA ? { aurora: '#cfe4f2' } : {}),
   ...(SOUK ? { souk: '#e3c08c' } : {}),
   greenhouse: '#bfe3b5',
   hollow: '#d9a35a',
@@ -270,6 +276,8 @@ export const GATEWAYS = Object.freeze([
   ...(BAMBOO ? [{ id: 'jungle-bamboo', from: 'jungle', to: 'bamboo', road: [[1648, 104], [1646, 101], [1644, 99], [1642, 96]] }] : []),
   // Sunset Savanna to Wattle Creek (behind ?wattle=1: the model and the walkable map keep only the roads whose two places are shown).
   ...(WATTLE ? [{ id: 'savanna-wattle', from: 'savanna', to: 'wattle', road: [[1280, 736], [1280, 765], [1280, 790], [1280, 814]] }] : []),
+  // Snowville to Aurora Ice Bay (behind ?aurora=1): north over the pass, through the gap between Clockbend and the cloud island, into the Cold North.
+  ...(AURORA ? [{ id: 'snowville-aurora', from: 'snowville', to: 'aurora', road: [[870, 26], [845, -60], [790, -250], [670, -318]] }] : []),
   // Market Square to The Lantern Souk (behind ?souk=1: the model and the walkable map keep only the roads whose two places are shown).
   ...(SOUK ? [{ id: 'market-souk', from: 'market', to: 'souk', road: [[1068, 713], [1066, 711], [1064, 709], [1062, 707]] }] : []),
 ].map((g) => Object.freeze({ ...g, road: pts(g.road) })));
