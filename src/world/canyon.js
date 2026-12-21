@@ -2,7 +2,7 @@
 // ROCK CANYON (slice 1: the place). A winding sandstone canyon, 110 x 70 m, one way in and one way up: a chain of seven-metre-wide floors rolling a little under her feet, a spring at the
 // entrance, a narrow water channel along the wall foot to a round cistern, a carved stair (0.2 m risers, walked) up to a terrace with a plain hall, three echo pads and a lamp niche, and twelve
 // painted facades on the leaning walls under a pale strip of sky. The numbers are rockcanyonplan.js's (the plan), through canyonplan.js; the land is drawn by the lazy stage (canyonstageb.js).
-// Behind ?canyon=1 only: no catalog row, no map place, no gate, no walk count, no save key. Always the warm low light (the walk's "evening" switch: no weather). Slice 2 adds the animals (canyonlife.js, lazy); no
+// On for everyone (?canyon=0 turns it off): a catalog row and map place after two Docks walks, no walk count of its own, no save key. Always the warm low light (the walk's "evening" switch: no weather). Slice 2 adds the animals (canyonlife.js, lazy); no
 // story, no jobs. Draws no random number and reads no clock; builds in withLocalUuids.
 // =============================================================================
 

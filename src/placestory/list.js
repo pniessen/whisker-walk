@@ -167,12 +167,17 @@ export const PLACE_STORIES = {
     load: () => import('./granite/index.js'),
     quiet: ['granite-hay'], // (Hay Day borrows stage 2's hay and the sleeping bear: it waits until the story is told)
   },
-  // The Canyon Lamp (Rock Canyon, a dev-switch world: ?canyon=1). Four beats, walk-scoped: nothing is saved (the reserved id's record is never written). No journal page, no card.
+  // The Bells of the Village (Alpine Village, a dev-switch world: ?alpine=1). Three bells, walk-scoped: nothing is saved (the reserved id's record is never written). No journal page, no paw (a card only).
+  alpine: {
+    module: 'src/placestory/alpine/index.js',
+    load: () => import('./alpine/index.js'),
+  },
+  // The Canyon Lamp (Rock Canyon: on for everyone, ?canyon=0 turns it off). Four beats, walk-scoped: nothing is saved (the reserved id's record is never written). No journal page, no card.
   canyon: {
     module: 'src/placestory/canyon/index.js',
     load: () => import('./canyon/index.js'),
   },
-  // The Storks Come Home (Tulip Polder, a dev-switch world: ?polder=1). Four beats, walk-scoped: nothing is saved (the reserved id's record is never written). No journal page.
+  // The Storks Come Home (Tulip Polder, on for everyone; ?polder=0 turns it off). Four beats, walk-scoped: nothing is saved (the reserved id's record is never written). No journal page.
   polder: {
     module: 'src/placestory/polder/index.js',
     load: () => import('./polder/index.js'),

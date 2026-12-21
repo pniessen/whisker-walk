@@ -19,9 +19,11 @@ import { dunesIconOn } from '../dunesflag.js';
 import { graniteOn } from '../graniteflag.js';
 import { bonebrookOn } from '../bonebrookflag.js';
 import { greatwallOn } from '../greatwallflag.js';
+import { canyonOn } from '../canyonflag.js';
 import { silverleafOn } from '../silverleafflag.js';
 import { castlehillOn } from '../castlehillflag.js';
 import { polderOn } from '../polderflag.js';
+import { canallockOn } from '../canallockflag.js';
 import { alpineOn } from '../alpineflag.js';
 import { bambooOn } from '../bambooflag.js';
 import { phrase } from '../clanphrases.js';
@@ -99,8 +101,9 @@ export const STREET_ICON = {
   fair: '🎡',
   farm: '🚜',
   ...(graniteOn() ? { granite: '🏔️' } : {}),
-  ...(greatwallOn() ? { greatwall: '🏯' } : {}), ...(silverleafOn() ? { silverleaf: '🏛️' } : {}), ...(polderOn() ? { polder: '🌷' } : {}), ...(alpineOn() ? { alpine: '🐄' } : {}), ...(bambooOn() ? { bamboo: '🎍' } : {}),
+  ...(greatwallOn() ? { greatwall: '🏯' } : {}), ...(silverleafOn() ? { silverleaf: '🏛️' } : {}), ...(polderOn() ? { polder: '🌷' } : {}), ...(alpineOn() ? { alpine: '🐄' } : {}), ...(canallockOn() ? { canallock: '🚣' } : {}), ...(bambooOn() ? { bamboo: '🎍' } : {}),
   ...(castlehillOn() ? { castlehill: '🏰' } : {}),
+  ...(canyonOn() ? { canyon: '🏜️' } : {}),
   greenhouse: '🌿',
   hollow: '🍂',
   house: '🕰️',

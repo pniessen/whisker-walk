@@ -254,7 +254,7 @@ describe('Rock Canyon: the life (slice 2)', () => {
 });
 
 describe('Rock Canyon: the switch', () => {
-  it('is reached only by ?canyon=1, through a loader and an entry module', () => {
+  it('is reached by ?canyon=1 (on for everyone, ?canyon=0 turns the world off), through a loader and an entry module', () => {
     expect(typeof AREA_LOADERS.canyon).toBe('function');
     expect(AREA_ENTRY_MODULES.canyon).toEqual(['src/world/canyon.js']);
     const search = (q) => { globalThis.location = /** @type {Location} */ (/** @type {unknown} */ ({ search: q })); return devWorldShortcut(); };
