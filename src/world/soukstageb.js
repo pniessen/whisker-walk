@@ -8,6 +8,7 @@ import * as P from './soukplan.js';
 import * as K from './hollowkit.js';
 import { litMaterial } from '../render/materials.js';
 import { hash01 } from './hashmath.js';
+import { createSoukLife } from './souklife.js';
 
 const WALL = [0xb9783f, 0xb06c3a, 0xc08a50], TERRA = 0xc4683a, CREAM = 0xefd9b0, BLUE = 0x2f6f9f, TILE = 0xe6d3a8, WOOD = 0x7a5430, BRASS = 0xc9a23a, LEAF = 0x4f8a3c;
 const FAR = [0xb98a5a, 0xa87a4c, 0xc29668];
@@ -175,4 +176,4 @@ function draw(/** @type {THREE.Scene} */ scene) {
   addKit(scene, kit);
 }
 
-ST.b = Object.freeze({ draw });
+ST.b = Object.freeze({ draw, life: createSoukLife });

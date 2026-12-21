@@ -1,4 +1,4 @@
-// Silverleaf (Greece) on the maps, only while ?silverleaf=1 is in the address (src/silverleafflag.js): the 2-D map, the walkable map and Juniper's balloon.
+// Silverleaf (Greece) on the maps, on unless ?silverleaf=0 is in the address (src/silverleafflag.js): the 2-D map, the walkable map and Juniper's balloon.
 // The tables spread it in at load, so each half imports fresh modules under its own address (as test/greatwallmap.test.js).
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
@@ -30,9 +30,9 @@ const save = (CATALOG) => ({
 beforeEach(() => { vi.unstubAllGlobals(); });
 afterEach(() => { vi.unstubAllGlobals(); });
 
-describe('Silverleaf on the maps: no switch (nothing changes)', () => {
+describe('Silverleaf on the maps: ?silverleaf=0 (switched off)', () => {
   it('is in no table, region, icon list, map model, stop list or tour', async () => {
-    const { wm, CATALOG, regions, icons, model, stops } = await load('');
+    const { wm, CATALOG, regions, icons, model, stops } = await load('?silverleaf=0');
     expect(wm.LAYOUT.silverleaf).toBeUndefined();
     expect(wm.STREET_PLACES.map((p) => p.id)).not.toContain('silverleaf');
     expect(wm.STREET_LAND.silverleaf).toBeUndefined();
@@ -41,7 +41,7 @@ describe('Silverleaf on the maps: no switch (nothing changes)', () => {
     expect(icons.STREET_ICON.silverleaf).toBeUndefined();
     expect(wm.worldMapModel(save(CATALOG), CATALOG).regions.map((r) => r.id)).not.toContain('silverleaf');
     expect(model.walkMapModel(save(CATALOG), CATALOG).stops.map((s) => s.id)).not.toContain('silverleaf');
-    expect(stops.openStops({ hollow: () => {}, silverleaf: () => {} }, '?tour=1').map((s) => s.id)).not.toContain('silverleaf');
+    expect(stops.openStops({ hollow: () => {}, silverleaf: () => {} }, '?tour=1&silverleaf=0').map((s) => s.id)).not.toContain('silverleaf');
   });
 });
 
@@ -96,10 +96,12 @@ describe('Silverleaf on the maps: ?silverleaf=1', () => {
 });
 
 describe('Silverleaf as a stop of Juniper\'s balloon', () => {
-  it('is offered only with ?silverleaf=1 and a loader, in its own words', async () => {
+  it('is offered unless ?silverleaf=0, and only with a loader, in its own words', async () => {
     const { stops, words } = await load('');
     const built = { hollow: () => {}, silverleaf: () => {} };
     expect(stops.openStops(built, '?tour=1&silverleaf=1').map((s) => s.id)).toEqual(['silverleaf']);
+    expect(stops.openStops(built, '?tour=1').map((s) => s.id)).toEqual(['silverleaf']);
+    expect(stops.openStops(built, '?tour=1&silverleaf=0').map((s) => s.id)).not.toContain('silverleaf');
     expect(stops.openStops({ hollow: () => {} }, '?silverleaf=1').map((s) => s.id)).toEqual(['practice']);
     expect(words.tourWords('off').names.silverleaf).toBe('Silverleaf');
     expect(words.tourWords('on').names.silverleaf).toBe('Silverleaf');
@@ -119,5 +121,21 @@ describe('Silverleaf as a stop of Juniper\'s balloon', () => {
       expect(Math.hypot(c.x - stop.balloon.x, c.z - stop.balloon.z), JSON.stringify(c)).toBeGreaterThan(c.r + 0.75 + 0.5);
       expect(Math.hypot(c.x - stop.arrive.x, c.z - stop.arrive.z), JSON.stringify(c)).toBeGreaterThan(c.r + 0.5);
     }
+  });
+});
+
+describe('Silverleaf: the switch', () => {
+  it('is on in a browser address (no value, =1), off only with ?silverleaf=0, a forced value wins, off with no address bar', async () => {
+    const { silverleafOn, setSilverleaf } = await import('../src/silverleafflag.js');
+    const at = (/** @type {string} */ q) => { vi.stubGlobal('location', { search: q }); return silverleafOn(); };
+    try {
+      expect(at('')).toBe(true);
+      expect(at('?silverleaf=1')).toBe(true);
+      expect(at('?other=1')).toBe(true);
+      expect(at('?silverleaf=0')).toBe(false);
+      setSilverleaf(false); expect(at('')).toBe(false);
+      setSilverleaf(true); expect(at('?silverleaf=0')).toBe(true);
+    } finally { setSilverleaf(null); vi.unstubAllGlobals(); }
+    expect(silverleafOn()).toBe(false);
   });
 });

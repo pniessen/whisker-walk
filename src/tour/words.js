@@ -4,8 +4,10 @@ import { seriesMode } from '../wordset.js';
 
 const OFF = Object.freeze({
   balloon: 'Juniper’s balloon',
+  atlas: 'World Tour',
   ask: 'Where shall we float today?',
   later: 'Not now',
+  back: 'Back',
   alone: 'The balloon flies when you are playing on your own.',
   skip: 'Skip',
   flying: 'Up and away…',
