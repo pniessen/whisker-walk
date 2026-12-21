@@ -52,10 +52,10 @@ describe('Gull Crater Isle on the maps: switch off (nothing changes)', () => {
 });
 
 describe('Gull Crater Isle on the maps: ?windisle=1', () => {
-  it('takes the first East Sea slot, clear of every place, with a land colour, an icon, a region and a road from Lake and Fen; open after two Lake and Fen walks', async () => {
+  it('takes the second East Sea slot (the first is Night Market), clear of every place, with a land colour, an icon, a region and a road from Lake and Fen; open after two Lake and Fen walks', async () => {
     const { wm, CATALOG, regions, icons, lands } = await load('?windisle=1');
     const [x, y] = wm.LAYOUT.windisle;
-    expect([x, y]).toEqual(lands.MAPLANDS.eastSea.slots[0]);
+    expect([x, y]).toEqual(lands.MAPLANDS.eastSea.slots[1]);
     expect(lands.MAPLANDS.eastSea.ids).toEqual(['windisle']);
     const b = lands.MAPLANDS.eastSea.bounds;
     expect(x - 84).toBeGreaterThanOrEqual(b.x);
@@ -144,5 +144,27 @@ describe('Gull Crater Isle on the maps: ?windisle=1', () => {
     expect(isle.tris).toBeGreaterThan(draw('nowhere').tris);
     expect(isle.tris).toBeLessThan(1500);
     expect(isle.p.every(Number.isFinite)).toBe(true);
+  });
+
+  it('shares the East Sea with Night Market (?nightmarket=1&windisle=1): two slots, two islands, two roads, a land grid that reaches both', async () => {
+    const { wm, lands, terrain, gw, CATALOG } = await load('?nightmarket=1&windisle=1');
+    const [nx, ny] = wm.LAYOUT.nightmarket, [wx, wy] = wm.LAYOUT.windisle;
+    expect([[nx, ny], [wx, wy]]).toEqual(lands.MAPLANDS.eastSea.slots);
+    expect(lands.MAPLANDS.eastSea.ids).toEqual(['nightmarket', 'windisle']);
+    expect(Math.hypot(nx - wx, ny - wy)).toBeGreaterThanOrEqual(168);
+    expect(wm.GATEWAYS.map((g) => g.id)).toEqual(expect.arrayContaining(['lakefen-nightmarket', 'lakefen-windisle']));
+    expect(gw.liveEndsFor('lakefen', CATALOG).map((e) => e.id).sort()).toEqual(['lakefen-farm', 'lakefen-nightmarket', 'lakefen-windisle']);
+    // both islands stand out of the sea, and the sea lies between them
+    expect(terrain.groundH(nx / 10, ny / 10 - 3)).toBeGreaterThan(terrain.SEA_Y);
+    expect(terrain.groundH(wx / 10, wy / 10)).toBeGreaterThan(terrain.SEA_Y);
+    expect(terrain.groundH((nx + wx) / 20, (ny + wy) / 20 + 8)).toBeLessThan(terrain.SEA_Y);
+    // the road to Gull Crater Isle keeps clear of Night Market's island
+    const road = wm.GATEWAYS.find((g) => g.id === 'lakefen-windisle').road;
+    for (let k = 0; k <= 40; k++) {
+      const t = k / 40, u = 1 - t, w = [u * u * u, 3 * u * u * t, 3 * u * t * t, t * t * t];
+      const px = w.reduce((a, wk, q) => a + wk * road[q][0], 0), py = w.reduce((a, wk, q) => a + wk * road[q][1], 0);
+      if (px > 1820) expect(Math.hypot(px - nx, py - ny), `t ${t}`).toBeGreaterThan(190);
+    }
+    expect(terrain.PAN_LAND.some((p) => p[0] >= 270)).toBe(true);
   });
 });

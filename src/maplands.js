@@ -4,6 +4,7 @@
 // LAYOUT keeps its 22 entries; worldMapModel reads new places from maplands.js.
 
 import { auroraOn } from './auroraflag.js';
+import { nightmarketOn } from './nightmarketflag.js';
 import { fjordOn } from './fjordflag.js';
 import { windisleOn } from './windisleflag.js';
 
@@ -62,10 +63,10 @@ export const MAPLANDS = Object.freeze({
     name: 'The East Sea',
     bounds: { x: 1860, y: -60, w: 840, h: 1010 }, // east, x 1860 to 2700, y -60 to 950
     slots: [
-      [2000, 400], // spare 1 (island slot)
-      [2500, 300], // spare 2 (island slot)
+      [2000, 400], // Night Market slot (was spare 1, an island slot: an evening market on a lit island, a causeway east from Lake and Fen)
+      [2500, 300], // Gull Crater Isle slot (was spare 2, an island slot: a windswept crater isle out in the East Sea)
     ],
-    ids: windisleOn() ? ['windisle'] : [], // Gull Crater Isle takes the first island slot (its map step, ?windisle=1; the atlas land is virtual, so the island has its own sea slot)
+    ids: [...(nightmarketOn() ? ['nightmarket'] : []), ...(windisleOn() ? ['windisle'] : [])], // Night Market takes the first slot (its map step, ?nightmarket=1), Gull Crater Isle the second (its map step, ?windisle=1; the atlas land is virtual, so the island has its own sea slot)
   }),
   atlas: Object.freeze({
     name: 'World Tour atlas',

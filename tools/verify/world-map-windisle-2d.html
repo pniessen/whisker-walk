@@ -24,6 +24,6 @@
   document.getElementById('f').innerHTML = renderWorldMapHtml(worldMapModel(state, CATALOG));
   document.querySelector('svg').style.cssText = 'position:absolute;inset:0;width:100%;height:100%';
   // `east`: the same map framed on the East Sea (Gull Crater Isle's slot) and Lake and Fen, as the real map's pan and zoom reach it
-  window.__shot = (name) => { if (name === 'east') document.querySelector('svg').setAttribute('viewBox', '1380 60 1000 700'); return name; };
+  window.__shot = (name) => { if (name === 'east') document.querySelector('svg').setAttribute('viewBox', '1400 0 1300 700'); return name; };
   window.__ready = true;
 </script>

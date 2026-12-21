@@ -26,6 +26,7 @@ import { alpineOn } from './alpineflag.js';
 import { bambooOn } from './bambooflag.js';
 import { wattleOn } from './wattleflag.js';
 import { auroraOn } from './auroraflag.js';
+import { nightmarketOn } from './nightmarketflag.js';
 import { fjordOn } from './fjordflag.js';
 import { windisleOn } from './windisleflag.js';
 import { soukOn } from './soukflag.js';
@@ -72,6 +73,7 @@ export const REGIONS = Object.freeze([
     ...(archesOn() ? ['arches'] : []),
     ...(floatingmarketOn() ? ['floatingmarket'] : []),
     ...(auroraOn() ? ['aurora'] : []),
+    ...(nightmarketOn() ? ['nightmarket'] : []),
     ...(fjordOn() ? ['fjord'] : []),
     ...(windisleOn() ? ['windisle'] : []),
   ] },
