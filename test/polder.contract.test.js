@@ -70,7 +70,7 @@ describe('Tulip Polder: the plan', () => {
 });
 
 describe('Tulip Polder: the layout (slice 1)', () => {
-  it('is a dev-switch place (?polder=1 only) with a lazy life (slice 2) and a walk-scoped story (slice 3) but no jobs, no catalogue row and no save key of its own', () => {
+  it('is a place on for everyone (?polder=0 turns it off; ?polder=1 still starts a solo walk) with a lazy life (slice 2) and a walk-scoped story (slice 3) but no jobs, no catalogue row and no save key of its own', () => {
     expect(DEV_WORLD_IDS).toContain('polder');
     expect(area.ground.flat).toBe(false);
     expect(area.colliders).toEqual(P.polderColliders());

@@ -1,0 +1,28 @@
+// Aurora Ice Bay, stage d: the colony, Fizz, the seal pup and the lookout's northern-lights show (slice 3). Fills ST.d when it loads (aurorastages.js); aurora.js's life reads it with `?.`.
+import { ST } from './aurorastages.js';
+import { createColony } from './auroracolony.js';
+
+/** @typedef {ReturnType<typeof import('./auroraslidelive.js').createSlideLive>} SlideLive */
+/** The life of the place: the slide's own life (stage c) and the colony's, answering the one button between them (the slide first: "Hop off" is always the offer while she slides). */
+function life(/** @type {{ scene: import('three').Scene, slide?: SlideLive | null, reducedMotion?: boolean, audio?: { chime?: () => void, fanfare?: () => void } | null }} */ ctx) {
+  const { slide = null } = ctx;
+  const colony = createColony({ ...ctx, slide });
+  /** @type {{ interact: () => string | null }} */ let asked = colony;
+  return {
+    colony,
+    update(/** @type {number} */ dt = 0, /** @type {number} */ t = 0, /** @type {import('./auroraslidelive.js').CatPos | null} */ catPos = null, /** @type {import('three').Camera | null} */ camera = null, /** @type {import('./auroraslidelive.js').SSession | null} */ session = null) {
+      slide?.frame(dt, t, catPos, camera, session);
+      colony.frame(dt, t, catPos, camera, session);
+    },
+    promptAt(/** @type {import('./auroraslidelive.js').CatPos | null} */ catPos) {
+      const line = slide?.promptAt(catPos);
+      if (line && slide) { asked = slide; return line; }
+      asked = colony;
+      return colony.promptAt(catPos);
+    },
+    interact: () => asked.interact(),
+    dispose() { slide?.dispose(); colony.dispose(); },
+  };
+}
+
+ST.d = Object.freeze({ life });

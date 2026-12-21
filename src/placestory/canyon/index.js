@@ -1,4 +1,4 @@
-// THE CANYON LAMP HAS GONE OUT (Rock Canyon's story, design section 8; a lazy chunk on the place story host, docs/story-host.md; behind ?canyon=1, the only way into the canyon). Nobody speaks: the fox kit points (its bubble: a drop, a note, a jar, a flame),
+// THE CANYON LAMP HAS GONE OUT (Rock Canyon's story, design section 8; a lazy chunk on the place story host, docs/story-host.md; on for everyone, ?canyon=0 turns it off). Nobody speaks: the fox kit points (its bubble: a drop, a note, a jar, a flame),
 // the stones hum, the lamp glows. The four jobs' order is the story's order, and any order of doing still ends well:
 //   1 Follow the water  three glints along the channel, then the cistern's rim stone: the cistern brims      2 Echo the door  three stones hum a tune, she touches them back; the lamp bowl by the hall door glows
 //   3 Carry the jar     the clay jar from the potter's shelf, up the stair, set down on the terrace         4 Light the lamp  one press at the lamp wall (alone: no friend is ever waited for)

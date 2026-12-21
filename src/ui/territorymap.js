@@ -24,6 +24,7 @@ import { canyonOn } from '../canyonflag.js';
 import { silverleafOn } from '../silverleafflag.js';
 import { castlehillOn } from '../castlehillflag.js';
 import { polderOn } from '../polderflag.js';
+import { canallockOn } from '../canallockflag.js';
 import { alpineOn } from '../alpineflag.js';
 import { phrase } from '../clanphrases.js';
 
@@ -101,7 +102,7 @@ export const STREET_ICON = {
   fair: '🎡',
   farm: '🚜',
   ...(graniteOn() ? { granite: '🏔️' } : {}),
-  ...(greatwallOn() ? { greatwall: '🏯' } : {}), ...(silverleafOn() ? { silverleaf: '🏛️' } : {}), ...(polderOn() ? { polder: '🌷' } : {}), ...(alpineOn() ? { alpine: '🐄' } : {}),
+  ...(greatwallOn() ? { greatwall: '🏯' } : {}), ...(silverleafOn() ? { silverleaf: '🏛️' } : {}), ...(polderOn() ? { polder: '🌷' } : {}), ...(alpineOn() ? { alpine: '🐄' } : {}), ...(canallockOn() ? { canallock: '🚣' } : {}),
   ...(castlehillOn() ? { castlehill: '🏰' } : {}),
   ...(canyonOn() ? { canyon: '🏜️' } : {}),
   greenhouse: '🌿',
