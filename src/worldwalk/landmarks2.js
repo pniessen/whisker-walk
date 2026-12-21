@@ -201,6 +201,15 @@ export const BOARD_LANDMARKS = {
     k.box(x - 1.6, y + 0.03, z + 2.8, 6, 0.04, 0.9, 0x7fc3cc); // (the brook)
     k.tree(x - 4.8, z - 2.8, 0.8, 0x58b35a); k.ball(x + 4.2, y, z + 2.4, 0.6, 0x9aa69a, 3, 6, 0.7);
   },
+  clockbend(k) { // Clockbend: a grey river bend with an iron footbridge, a square cream clock tower, a parked red bus and a plane tree
+    const { x, y, z } = k;
+    k.disc(x, y + 0.02, z + 0.4, 4.8, 0x9aa88a, 20);
+    k.box(x - 4.6, y + 0.04, z - 0.4, 9.2, 0.06, 1.8, 0x6f95b0); // (the river)
+    k.box(x + 1.2, y + 0.3, z - 0.4, 1, 0.14, 2.2, 0x4a4f58); for (const dz of [-1.4, 0.6]) k.box(x + 1.2, y + 0.44, z + dz, 1, 0.3, 0.06, 0x4a4f58); // (the footbridge and its rails)
+    k.box(x + 2.6, y, z - 2.8, 1.3, 3.4, 1.3, 0xe8dcc0); k.cone(x + 3.25, y + 3.4, z - 2.15, 1.1, 1, 0x6f7f8a, 4); k.box(x + 2.6, y + 2.5, z - 1.48, 0.8, 0.8, 0.05, 0xf8f4e8); // (the clock tower)
+    k.box(x - 2.8, y + 0.25, z + 2.6, 2.2, 0.8, 0.8, 0xc83a36); k.box(x - 2.7, y + 0.8, z + 2.6, 2, 0.5, 0.76, 0xe0524a); // (the bus)
+    k.tree(x - 3.4, z - 2.4, 0.9, 0x6f8f56);
+  },
   alpine(k) { // Alpine Village: a green meadow under a grey rock wall and snowy peaks, three chalets, a fountain, a cable-car pylon and a pasture with a cow
     const { x, y, z } = k;
     k.disc(x, y + 0.02, z + 0.6, 5, 0x8fc66a, 20);

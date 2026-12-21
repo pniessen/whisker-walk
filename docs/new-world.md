@@ -72,6 +72,8 @@ Tests: `test/newworld.test.js` promotes a throwaway world in memory and compares
 A world's first slice sits behind `?<id>=1`; its map step puts it on both maps and gives it a way in, still only while that switch is in the address, so
 nothing changes without it. The recipe `test/dunesmap.test.js` pins:
 
+The shared lists a map step edits (`src/regions.js` members, `src/worldwalk/life/regions.js` groups, the icon table in `src/ui/territorymap.js`, the `LAYOUT`/`STREET_PLACES`/`STREET_LAND`/`GATEWAYS` spreads in `src/worldmap.js`, the tour names in `src/tour/words.js`) are **one world per line**, so parallel map steps merge cleanly: a new world adds its own line and never edits a neighbour's.
+
 - Every new line is spread in **at load** only while the switch is on (`...(dunesOn() ? { ... } : {})`), as the family build's house is: the `LAYOUT` spot, the
   `STREET_PLACES` row, the land colour, the road in `GATEWAYS`, the catalog row (with its `flag`), the region member, the icon, and the two signposts in `GATEWAY_ENDS`.
   With the switch off every table, the map, the unlock order and every fixture are byte-for-byte as before. The manifest row keeps `map: null` and a `MAPSTEP` gap

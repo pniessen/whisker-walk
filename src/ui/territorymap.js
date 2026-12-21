@@ -18,6 +18,7 @@ import { escapeHtml } from '../escapehtml.js';
 import { dunesIconOn } from '../dunesflag.js';
 import { graniteOn } from '../graniteflag.js';
 import { bonebrookOn } from '../bonebrookflag.js';
+import { clockbendOn } from '../clockbendflag.js';
 import { greatwallOn } from '../greatwallflag.js';
 import { canyonOn } from '../canyonflag.js';
 import { silverleafOn } from '../silverleafflag.js';
@@ -95,13 +96,19 @@ export const ICON = { town: '🏠', woods: '🌳', moor: '🌾', river: '🌿', 
 // The world map's icons for the places that are not her board's.
 export const STREET_ICON = {
   ...(bonebrookOn() ? { bonebrook: '🦴' } : {}),
+  ...(clockbendOn() ? { clockbend: '🕰️' } : {}),
   crystal: '💎',
   docks: '⚓',
   ...(dunesIconOn() ? { dunes: '🐪' } : {}),
   fair: '🎡',
   farm: '🚜',
   ...(graniteOn() ? { granite: '🏔️' } : {}),
-  ...(greatwallOn() ? { greatwall: '🏯' } : {}), ...(silverleafOn() ? { silverleaf: '🏛️' } : {}), ...(polderOn() ? { polder: '🌷' } : {}), ...(alpineOn() ? { alpine: '🐄' } : {}), ...(canallockOn() ? { canallock: '🚣' } : {}), ...(bambooOn() ? { bamboo: '🎍' } : {}),
+  ...(greatwallOn() ? { greatwall: '🏯' } : {}),
+  ...(silverleafOn() ? { silverleaf: '🏛️' } : {}),
+  ...(polderOn() ? { polder: '🌷' } : {}),
+  ...(alpineOn() ? { alpine: '🐄' } : {}),
+  ...(canallockOn() ? { canallock: '🚣' } : {}),
+  ...(bambooOn() ? { bamboo: '🎍' } : {}),
   ...(castlehillOn() ? { castlehill: '🏰' } : {}),
   ...(canyonOn() ? { canyon: '🏜️' } : {}),
   greenhouse: '🌿',
