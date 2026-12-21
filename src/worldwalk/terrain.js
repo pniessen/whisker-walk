@@ -17,6 +17,7 @@ import { cenoteOn } from '../cenoteflag.js';
 import { chimneyvaleOn } from '../chimneyvaleflag.js';
 import { windisleOn } from '../windisleflag.js';
 import { parisOn } from '../parisflag.js';
+import { hillpathOn } from '../hillpathflag.js';
 
 const S = 0.1; // scene units per map unit (graph.js's SCALE)
 // Far-north map steps (Aurora Ice Bay with ?aurora=1, Fjord Harbour with ?fjord=1, at load): their slots are out in the Cold North, beyond the north coast, so the land grid reaches north to them and a small island
@@ -39,6 +40,8 @@ const CENOTE_AT = cenoteOn() && LAYOUT.cenote ? /** @type {[number, number]} */ 
 // Sunreed's map step (?sunreed=1 at load): its own slot is out at sea in the Sunlands, south-west of the Docks, so the land grid reaches south and west to it (z 152, x -10) and a small sandy island lifts it out of the sea.
 // Cenote Pueblo's island is 110 units east of it: the two islands, and their spurs below, never touch. Switch off: nothing changes.
 const SUNREED_AT = sunreedOn() && LAYOUT.sunreed ? /** @type {[number, number]} */ ([LAYOUT.sunreed[0] * S, LAYOUT.sunreed[1] * S]) : null;
+// The Long Hill's map step (?hillpath=1 at load): its slot is the Wilds' Hill Path slot, out west over the water past Harvest Hollow, so the land grid reaches west to it (x -84) and a small green island lifts it out of the sea (the road to it is a causeway too).
+const HILLPATH_AT = hillpathOn() && LAYOUT.hillpath ? /** @type {[number, number]} */ ([LAYOUT.hillpath[0] * S, LAYOUT.hillpath[1] * S]) : null;
 // Chimney Valley's map step (?chimneyvale=1 at load): its slot is at the Sunlands' east end, out in the sea south-east of the Seaside, so the land grid reaches south to it and a small sandy island lifts it out of the sea
 // (the road to it from the Seaside is a causeway, as Aurora's). Switch off: no island, the grid and the pan outline are exactly as before.
 const CHIMNEYVALE_AT = chimneyvaleOn() && LAYOUT.chimneyvale ? /** @type {[number, number]} */ ([LAYOUT.chimneyvale[0] * S, LAYOUT.chimneyvale[1] * S]) : null;
@@ -52,9 +55,10 @@ export const PAN_LAND = (() => {
   }) : PAN_BASE;
   if (PARIS_AT) out = out.flatMap((p) => (p === COAST[12] ? [p, [238, 66], [238, 92], ...(CHIMNEYVALE_AT ? [[188, 92], [188, 150], [150, 150]] : []), [150, 92]] : COAST.slice(13, 17).includes(p) ? [] : [p])); // (The Zinc Quays' spur: a rectangle out east over the water, in place of the four shore points from (157, 70) to (148, 88), joining the south shore at (140, 91)) With Chimney Valley on too, its spur leaves the Quays' south edge instead (the shore point it starts from is one of the four).
   else if (CHIMNEYVALE_AT) { const k = out.findIndex((p) => p[0] === 140.328125); out = [...out.slice(0, k), [188, 91], [188, 150], [150, 150], [150, 92], ...out.slice(k)]; } // (Chimney Valley's spur south-east over the water, out of the south shore's east end and back, before the point at (140, 91))
-  if (!CENOTE_AT && !SUNREED_AT) return out;
+  const west = HILLPATH_AT ? [[12, 44], [-90, 44], [-90, 6], [12, 6]] : []; // (The Long Hill's spur: a rectangle out west from the west edge, between the coast's last point and its first)
+  if (!CENOTE_AT && !SUNREED_AT) return HILLPATH_AT ? [...out, ...west] : out;
   // The south shore's last three points are its east end [130, 92.5], its middle [71, 92.5] and the corner [12, 92.5]; each south switch swaps one of the first two for a rectangle out over the water (east to west: Cenote's x 102 to 138, Sunreed's x -6 to 96 on the west).
-  out = [...out.slice(0, -3), ...(CENOTE_AT ? [[138, 92], [138, 152], [102, 152], [102, 92.5]] : [COAST[COAST.length - 3]]), ...(SUNREED_AT ? [[96, 92.5], [96, 150], [-6, 150], [-6, 92.5]] : [COAST[COAST.length - 2]]), COAST[COAST.length - 1]];
+  out = [...out.slice(0, -3), ...(CENOTE_AT ? [[138, 92], [138, 152], [102, 152], [102, 92.5]] : [COAST[COAST.length - 3]]), ...(SUNREED_AT ? [[96, 92.5], [96, 150], [-6, 150], [-6, 92.5]] : [COAST[COAST.length - 2]]), COAST[COAST.length - 1], ...west];
   return out;
 })();
 // The coast, her river and her lake are the paper map's own (geography.js): one geography for the two maps.
@@ -136,6 +140,7 @@ function shaped(x, z) {
   if (CENOTE_AT) land = Math.max(land, -2.4 + 3.3 * (1 - smooth(10, 18, Math.hypot(x - CENOTE_AT[0], z - CENOTE_AT[1])))); // (Cenote Pueblo's island)
   if (PARIS_AT) land = Math.max(land, -2.4 + 3.1 * (1 - smooth(9, 17, Math.hypot(x - PARIS_AT[0], z - PARIS_AT[1])))); // (The Zinc Quays' island)
   if (WINDISLE_AT) land = Math.max(land, -2.4 + 3.1 * (1 - smooth(9, 17, Math.hypot(x - WINDISLE_AT[0], z - WINDISLE_AT[1])))); // (Gull Crater Isle's island)
+  if (HILLPATH_AT) land = Math.max(land, -2.4 + 3.3 * (1 - smooth(10, 18, Math.hypot(x - HILLPATH_AT[0], z - HILLPATH_AT[1])))); // (The Long Hill's island)
   if (SUNREED_AT) land = Math.max(land, -2.4 + 3.3 * (1 - smooth(10, 18, Math.hypot(x - SUNREED_AT[0], z - SUNREED_AT[1])))); // (Sunreed's island)
   return land < 0.4 ? Math.max(land, 0.4 - 3.2 * smooth(3, 7, nearWay(x, z))) : land;
 }
@@ -156,7 +161,7 @@ function fieldH(x, z) {
 
 // The land's grid: its corners' heights, worked out once. Every height on the map is read from these triangles, so the roads,
 // the plazas, the scenery and the cat stand exactly on the land that is drawn.
-const X0 = SUNREED_AT ? -10 : 2, Z0 = FAR_NORTH ? -64 : -8, NX = (WINDISLE_AT ? 138 : PARIS_AT ? 118 : NIGHT_AT ? 112 : 97) + (SUNREED_AT ? 6 : 0), NZ = ((CENOTE_AT || SUNREED_AT || CHIMNEYVALE_AT ? 152 : 106) - Z0) / STEP; // (the far edges: z 106, or 152 with a Sunlands island; x 226 with Night Market's island, x 278 with Gull Crater Isle's; Sunreed's island also reaches west to x -10)
+const X0 = HILLPATH_AT ? -84 : SUNREED_AT ? -10 : 2, Z0 = FAR_NORTH ? -64 : -8, NX = (2 + 2 * (WINDISLE_AT ? 138 : PARIS_AT ? 118 : NIGHT_AT ? 112 : 97) - X0) / STEP, NZ = ((CENOTE_AT || SUNREED_AT || CHIMNEYVALE_AT ? 152 : 106) - Z0) / STEP; // (the far edges: z 106, or 152 with a Sunlands island; x 226 with Night Market's island, x 238 with the Zinc Quays', x 278 with Gull Crater Isle's; Sunreed's island also reaches west to x -10, The Long Hill's to x -84)
 /** @type {Float64Array | null} */ let grid = null;
 /** @type {Float64Array | null} */ let normals = null; // (each corner's smooth normal, from the shaped land)
 /** @type {(x: number, z: number, e: number) => number[]} */
