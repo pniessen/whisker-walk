@@ -37,6 +37,8 @@ import { castlehillOn } from './castlehillflag.js';
 const CASTLEHILL = castlehillOn(); // Castle Hill's map step: its spot, place and land exist unless ?castlehill=0 is in the address (on for everyone) (a World Tour stop: no road)
 import { polderOn } from './polderflag.js';
 import { alpineOn } from './alpineflag.js';
+import { bambooOn } from './bambooflag.js';
+const BAMBOO = bambooOn(); // Bamboo Mist's map step: its spot, place, land and road exist only while ?bamboo=1 is in the address
 const ALPINE = alpineOn(); // Alpine Village's map step: its spot, place, land and road exist only while ?alpine=1 is in the address
 const POLDER = polderOn(); // Tulip Polder's map step: its spot, place and land exist only while ?polder=1 is in the address (a World Tour stop: no road)
 const SILVERLEAF = silverleafOn(); // Greece's map step: its spot, place and land exist only while ?silverleaf=1 is in the address (a World Tour stop: no road)
@@ -75,6 +77,7 @@ export const LAYOUT = Object.freeze({
   ...(CASTLEHILL ? { castlehill: [440, 40] } : {}), // Castle Hill (on for everyone, ?castlehill=0 at load turns it off: the map step), on the north edge between Harvest Hollow, the Pines and the Moor (175 or more from each; every gap inland is taken: the polder holds the north-east one and test/newworld.test.js reserves 370,360); it moves when the bigger map lands
   ...(POLDER ? { polder: [1280, 210] } : {}), // Tulip Polder (?polder=1 at load: the map step), in the open ground between the Treehouse, the Greenhouse, the Fairground and the Farm (180 from each); it moves when the bigger map lands
   ...(ALPINE ? { alpine: [735, 220] } : {}), // Alpine Village (?alpine=1 at load: the map step), in the open ground in the middle of the top grid, 174 from Snowville, the Moor, the Rooftops and the Gorge; it moves when the bigger map lands
+  ...(BAMBOO ? { bamboo: [1590, 30] } : {}), // Bamboo Mist (?bamboo=1 at load: the map step), on the north edge beside the Jungle Lodge (170 from it, 178 from the Greenhouse; the one open spot there); it moves when the bigger map lands
   ...(GREATWALL ? { greatwall: [1640, 560] } : {}), // The Great Wall (at load: the map step; on for everyone, ?greatwall=0 turns it off), on the east shore beside the Lighthouse (the north-west corner went to Harvest Hollow; test/newworld.test.js now uses the gap at 370,360); it moves when the bigger map lands
   ...(IS_FAMILY ? { family: [1280, 410] } : {}), // the family build's own house (docs/family-private.md), between the Fairground, the Park and the Farm; moved from the east side (1690, 345) because Lake and Fen at Dusk is on the map for everyone at (1640, 360)
   ...(GRANITE ? { granite: [66, 490] } : {}), // the west edge past the River (it moves when the bigger map lands, docs/superpowers/specs/2026-12-10-world-map-expansion-design.md)
@@ -117,6 +120,8 @@ export const STREET_PLACES = freezeAll([
   ...(POLDER ? [{ id: 'polder', areaId: 'polder', ...at('polder') }] : []),
   // Alpine Village (the map step): only with ?alpine=1 (the row's `flag: 'alpine'`), reached by Snowville's west signpost.
   ...(ALPINE ? [{ id: 'alpine', areaId: 'alpine', ...at('alpine') }] : []),
+  // Bamboo Mist (the map step): only with ?bamboo=1 (the row's `flag: 'bamboo'`), reached by the Jungle Lodge's north signpost.
+  ...(BAMBOO ? [{ id: 'bamboo', areaId: 'bamboo', ...at('bamboo') }] : []),
 ]);
 
 
@@ -133,6 +138,7 @@ export const STREET_LAND = Object.freeze({
   ...(CASTLEHILL ? { castlehill: '#c9d3b4' } : {}),
   ...(POLDER ? { polder: '#e8cdd6' } : {}),
   ...(ALPINE ? { alpine: '#c9dfae' } : {}),
+  ...(BAMBOO ? { bamboo: '#bfd9c6' } : {}),
   greenhouse: '#bfe3b5',
   hollow: '#d9a35a',
   lakefen: '#9fc9c4',
@@ -210,6 +216,8 @@ export const GATEWAYS = Object.freeze([
   ...(BONEBROOK ? [{ id: 'river-bonebrook', from: 'river', to: 'bonebrook', road: [[326, 553], [345, 568], [358, 580], [374, 592]] }] : []),
   // Snowville to Alpine Village (behind ?alpine=1: the model and the walkable map keep only the roads whose two places are shown).
   ...(ALPINE ? [{ id: 'snowville-alpine', from: 'snowville', to: 'alpine', road: [[805, 163], [803, 165], [802, 166], [800, 167]] }] : []),
+  // Jungle Lodge to Bamboo Mist (behind ?bamboo=1: the model and the walkable map keep only the roads whose two places are shown).
+  ...(BAMBOO ? [{ id: 'jungle-bamboo', from: 'jungle', to: 'bamboo', road: [[1648, 104], [1646, 101], [1644, 99], [1642, 96]] }] : []),
 ].map((g) => Object.freeze({ ...g, road: pts(g.road) })));
 
 // The Moon's beam: a dotted line from the Park (where its gate is) up through the gap between the Fairground and the
