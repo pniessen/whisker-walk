@@ -66,6 +66,8 @@ const SUNREED = sunreedOn(); // Sunreed's map step: its spot, place, land and ro
 import { nightmarketOn } from './nightmarketflag.js';
 const NIGHTMARKET = nightmarketOn(); // Night Market's map step: its spot, place, land and road exist only while ?nightmarket=1 is in the address (its own island slot in the East Sea, src/maplands.js)
 import { windisleOn } from './windisleflag.js';
+import { parisOn } from './parisflag.js';
+const PARIS = parisOn(); // The Zinc Quays (Paris) map step: its spot, place and land exist only while ?paris=1 is in the address (its own island slot in the East Sea, src/maplands.js; a World Tour stop: no road)
 const WINDISLE = windisleOn(); // Gull Crater Isle's map step: its spot, place, land and road exist only while ?windisle=1 is in the address (its own sea slot in the East Sea, src/maplands.js)
 import { hillpathOn } from './hillpathflag.js';
 const HILLPATH = hillpathOn(); // The Long Hill's map step: its spot, place, land and road exist only while ?hillpath=1 is in the address (its reserved Wilds slot, src/maplands.js)
@@ -121,6 +123,7 @@ export const LAYOUT = Object.freeze({
   ...(SUNREED ? { sunreed: [100, 1250] } : {}), // Sunreed (?sunreed=1 at load: the map step), in the Sunlands' first spare slot out at sea south-west of the Docks, clear of Cenote Pueblo's slot (src/maplands.js, docs/superpowers/specs/2026-12-10-world-map-expansion-design.md)
   ...(CENOTE ? { cenote: [1200, 1280] } : {}), // Cenote Pueblo (?cenote=1 at load: the map step), in the last Sunlands slot across the water south of the Seaside (src/maplands.js, docs/superpowers/specs/2026-12-10-world-map-expansion-design.md)
   ...(WINDISLE ? { windisle: [2500, 300] } : {}), // Gull Crater Isle (?windisle=1 at load: the map step), in the East Sea's second island slot, out over the water past Night Market's island (src/maplands.js, docs/superpowers/specs/2026-12-10-world-map-expansion-design.md)
+  ...(PARIS ? { paris: [2150, 760] } : {}), // The Zinc Quays, Paris (?paris=1 at load: the map step), on a free island position in the East Sea south of Night Market's slot (nobody claimed it), out over the water east of the Reef; Juniper's balloon is its way in (src/maplands.js)
   ...(HILLPATH ? { hillpath: [-640, 250] } : {}), // The Long Hill (?hillpath=1 at load: the map step), in the Wilds' reserved Hill Path slot, out west over the water past Harvest Hollow (src/maplands.js, docs/superpowers/specs/2026-12-10-world-map-expansion-design.md)
   ...(SOUK ? { souk: [1000, 650] } : {}), // The Lantern Souk (?souk=1 at load: the map step), in the open ground between the Park, the Town and the Market Square (177 from each); it moves when the bigger map lands
   ...(CHIMNEYVALE ? { chimneyvale: [1650, 1250] } : {}), // Chimney Valley (?chimneyvale=1 at load: the map step), at the Sunlands' east end across the water from the Seaside, beside Cenote Pueblo's slot (src/maplands.js, docs/superpowers/specs/2026-12-10-world-map-expansion-design.md)
@@ -197,6 +200,8 @@ export const STREET_PLACES = freezeAll([
   // The Lantern Souk (the map step): only with ?souk=1 (the row's `flag: 'souk'`), reached by the Market Square's east signpost.
   // Gull Crater Isle (the map step): only with ?windisle=1 (the row's `flag: 'windisle'`), in the East Sea, reached by Lake and Fen's east signpost.
   ...(WINDISLE ? [{ id: 'windisle', areaId: 'windisle', ...at('windisle') }] : []),
+  // The Zinc Quays, Paris (the map step): only with ?paris=1 (the row's `flag: 'paris'`), in the East Sea; Juniper's balloon is its way in, so no road of its own.
+  ...(PARIS ? [{ id: 'paris', areaId: 'paris', ...at('paris') }] : []),
   // The Long Hill (the map step): only with ?hillpath=1 (the row's `flag: 'hillpath'`), in the Wilds, reached by Harvest Hollow's west signpost.
   ...(HILLPATH ? [{ id: 'hillpath', areaId: 'hillpath', ...at('hillpath') }] : []),
   ...(SOUK ? [{ id: 'souk', areaId: 'souk', ...at('souk') }] : []),
@@ -230,6 +235,7 @@ export const STREET_LAND = Object.freeze({
   ...(SUNREED ? { sunreed: '#ecd29a' } : {}),
   ...(CENOTE ? { cenote: '#e8c9a0' } : {}),
   ...(WINDISLE ? { windisle: '#bcd9a6' } : {}),
+  ...(PARIS ? { paris: '#d3c9d9' } : {}),
   ...(HILLPATH ? { hillpath: '#b7cf9a' } : {}),
   ...(SOUK ? { souk: '#e3c08c' } : {}),
   greenhouse: '#bfe3b5',
