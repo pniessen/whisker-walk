@@ -147,7 +147,7 @@ export const STORY_CARDS = {
     preview: 'The canyon lamp has gone out. A fox cub points at the water.',
     done: ['The lamp glows again.'],
   },
-  // The Bells of the Village (Alpine Village, ?alpine=1): walk-scoped, so the card is the same at every start; the done lines keep its shape.
+  // The Bells of the Village (Alpine Village: on for everyone, ?alpine=0 turns it off): walk-scoped, so the card is the same at every start; the done lines keep its shape.
   alpine: {
     title: 'The Bells of the Village',
     preview: 'Three animals have wandered up the slope. A bell rings far away.',
