@@ -273,6 +273,17 @@ export const BOARD_LANDMARKS = {
     k.box(x + 3.4, y + 0.6, z - 2.2, 2.4, 1.2, 1.4, 0xb5533c); k.box(x + 3.4, y + 1.35, z - 2.2, 2.6, 0.3, 1.6, 0x6b4a3a); // (the bulb barn)
     for (let i = 0; i < 3; i++) k.fir(x - 4.4 + i * 0.9, z + 3.3, 0.8, 0x4f8a4a); // (the poplars)
   },
+  canallock(k) { // Canal Lock: a green bank with a canal in two levels, a stone lock between them with its gate beams, a towpath, a footbridge, a cottage and willows
+    const { x, y, z } = k;
+    k.disc(x, y + 0.02, z + 0.4, 5, 0x9fc47a, 20);
+    k.box(x - 2.4, y + 0.06, z - 0.6, 3.6, 0.06, 1.3, 0x7fb6c4); k.box(x + 2.6, y + 0.4, z - 0.6, 3.2, 0.06, 1.3, 0x7fb6c4); // (the lower and upper pounds)
+    k.box(x + 0.1, y + 0.3, z - 0.6, 1.7, 0.7, 1.7, 0x9a9a92); // (the stone lock)
+    k.box(x - 0.8, y + 0.8, z - 0.6, 0.18, 0.14, 1.9, 0x5a4636); k.box(x + 1, y + 0.8, z - 0.6, 0.18, 0.14, 1.9, 0x5a4636); // (the gate beams)
+    k.box(x, y + 0.08, z + 1.1, 9, 0.05, 0.6, 0xc9b48c); // (the towpath)
+    k.box(x - 3.6, y + 0.35, z - 0.6, 0.9, 0.08, 1.5, 0xf2ece0); // (the footbridge)
+    k.box(x + 3.6, y + 0.6, z + 2.6, 2.2, 1.2, 1.5, 0xe8dcc0); k.cone(x + 3.6, y + 1.5, z + 2.6, 1.7, 0.8, 0x8a4a3a, 4); // (the cottage)
+    k.tree(x - 4.4, z + 2.6, 0.9, 0x7fa86a); k.tree(x - 4.6, z - 2.4, 0.8, 0x7fa86a); // (the willows)
+  },
   lakefen(k) { // Lantern Lake and Fen: a dusk lake with Reed Island, a jetty and canoe, a camp tent and fire, firs and the fen's lanterns
     const { x, y, z } = k;
     k.disc(x, y + 0.02, z + 0.4, 4.8, 0x7fa56a, 20);
