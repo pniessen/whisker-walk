@@ -17,8 +17,8 @@ if (q.get('w')) document.documentElement.style.setProperty('--w', `${q.get('w')}
 if (q.get('h')) document.documentElement.style.setProperty('--h', `${q.get('h')}px`);
 const state = {
   edition: 'canon', points: Number(q.get('points') ?? 120), area: q.get('area') ?? 'farm',
-  walks: { neighborhood: 6, park: 3, docks: 1, farm: 3, fair: 0, seaside: 0, savanna: 3, den: 0 },
-  unlocked: { cats: ['tabby'], accessories: [], areas: ['neighborhood', 'park', 'docks', 'farm', 'savanna', 'chimneyvale'] },
+  walks: { neighborhood: 6, park: 3, docks: 1, farm: 3, fair: 0, seaside: 0, seaside: 3, den: 0 },
+  unlocked: { cats: ['tabby'], accessories: [], areas: ['neighborhood', 'park', 'docks', 'farm', 'seaside', 'chimneyvale'] },
   equipped: { cat: 'tabby' }, jobs: { done: { 'park-picnic': 2 }, last: {}, album: {} }, placeStories: {},
 };
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));

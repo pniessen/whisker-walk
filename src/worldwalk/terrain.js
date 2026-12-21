@@ -11,33 +11,42 @@ import { LAND_LAYOUT, LAND_GATEWAYS } from './landset.js';
 import { COAST, RIVER, lineDist, polyDist, riverDist, lakeDist } from './geography.js';
 import { auroraOn } from '../auroraflag.js';
 import { fjordOn } from '../fjordflag.js';
-import { chimneyvaleOn } from '../chimneyvaleflag.js';
 import { nightmarketOn } from '../nightmarketflag.js';
+import { cenoteOn } from '../cenoteflag.js';
+import { chimneyvaleOn } from '../chimneyvaleflag.js';
+import { windisleOn } from '../windisleflag.js';
 
 const S = 0.1; // scene units per map unit (graph.js's SCALE)
 // Far-north map steps (Aurora Ice Bay with ?aurora=1, Fjord Harbour with ?fjord=1, at load): their slots are out in the Cold North, beyond the north coast, so the land grid reaches north to them and a small island
 // lifts each out of the sea (the road to it is a causeway, below). Switch off: no island, the grid and the pan outline are exactly as before.
-/** @type {{ at: [number, number], snow: boolean, sand?: boolean, spur: number[][], south?: number[][] }[]} */
+/** @type {{ at: [number, number], snow: boolean, spur: number[][] }[]} */
 const ISLANDS = [];
 if (auroraOn() && LAYOUT.aurora) ISLANDS.push({ at: [LAYOUT.aurora[0] * S, LAYOUT.aurora[1] * S], snow: true, spur: [[48, 2], [48, -58], [98, -58], [98, 2]] });
 if (fjordOn() && LAYOUT.fjord) ISLANDS.push({ at: [LAYOUT.fjord[0] * S, LAYOUT.fjord[1] * S], snow: false, spur: [[100, 2], [100, -58], [124, -58], [124, 2]] }); // (Fjord Harbour's island is grey rock and moss)
-// Chimney Valley's map step (?chimneyvale=1 at load): its slot is in the Sunlands, south over the sea past the south coast (z 92.5), so the grid reaches south to it and a small sandy island lifts it out of the sea (a causeway is its road).
-if (chimneyvaleOn() && LAYOUT.chimneyvale) ISLANDS.push({ at: [LAYOUT.chimneyvale[0] * S, LAYOUT.chimneyvale[1] * S], snow: false, sand: true, spur: [], south: [[130, 148], [110, 148], [110, 92.5]] });
-const FAR_NORTH = ISLANDS.some((i) => i.spur.length > 0);
-const FAR_SOUTH = ISLANDS.some((i) => i.south);
-/** The outline the camera's pan keeps over: the coast, and with a far-north switch on a spur north over the pass to each far-north island and south over the sea to Chimney Valley's. */
-const PAN_BASE = (() => {
-  /** @type {number[][]} */
-  let out = FAR_NORTH ? [COAST[0], ...ISLANDS.flatMap((i) => i.spur), ...COAST.slice(1)] : COAST;
-  const south = ISLANDS.flatMap((i) => i.south ?? []); // (a spur south over the sea, out of the south shore's [130, 92.5] corner and back to [110, 92.5])
-  if (south.length) { const k = out.findIndex((p) => p[0] === 130 && p[1] === 92.5); out = [...out.slice(0, k + 1), ...south, ...out.slice(k + 1)]; }
-  return out;
-})();
+const FAR_NORTH = ISLANDS.length > 0;
 // Night Market's map step (?nightmarket=1 at load): its island slot is out in the East Sea, past the east coast, so the land grid reaches east to it and a small island lifts it out of the sea
 // (the road to it from Lake and Fen is a causeway, below). Switch off: no island, the grid and the pan outline are exactly as before.
 const NIGHT_AT = nightmarketOn() && LAYOUT.nightmarket ? /** @type {[number, number]} */ ([LAYOUT.nightmarket[0] * S, LAYOUT.nightmarket[1] * S]) : null;
-/** The pan outline with Night Market's spur east over the causeway (?nightmarket=1): it replaces one coast point (COAST[4]) with a loop out to the island and back. */
-export const PAN_LAND = NIGHT_AT ? PAN_BASE.flatMap((p) => (p === COAST[3] ? [p, [226, 18], [226, 62], [178, 62]] : p === COAST[4] ? [] : [p])) : PAN_BASE;
+// Gull Crater Isle's map step (?windisle=1 at load): its slot is the East Sea's second island slot, further east again, so the land grid reaches out to it and a small green island lifts it out of the sea (the road to it is a causeway too, round the north of Night Market's island).
+const WINDISLE_AT = windisleOn() && LAYOUT.windisle ? /** @type {[number, number]} */ ([LAYOUT.windisle[0] * S, LAYOUT.windisle[1] * S]) : null;
+/** The outline the camera's pan keeps over: the coast, and with a far-north switch on a spur north over the pass to each island. */
+const PAN_BASE = FAR_NORTH ? [COAST[0], ...ISLANDS.flatMap((i) => i.spur), ...COAST.slice(1)] : COAST;
+// Cenote Pueblo's map step (?cenote=1 at load): its own slot is out in the Sunlands, south across the water from the Seaside, so the land grid reaches south to it and a small ochre island lifts it out of the sea
+// (the road to it is a causeway, as Aurora's). Switch off: no island, the grid and the pan outline are exactly as before.
+const CENOTE_AT = cenoteOn() && LAYOUT.cenote ? /** @type {[number, number]} */ ([LAYOUT.cenote[0] * S, LAYOUT.cenote[1] * S]) : null;
+// Chimney Valley's map step (?chimneyvale=1 at load): its slot is at the Sunlands' east end, out in the sea south-east of the Seaside, so the land grid reaches south to it and a small sandy island lifts it out of the sea
+// (the road to it from the Seaside is a causeway, as Aurora's). Switch off: no island, the grid and the pan outline are exactly as before.
+const CHIMNEYVALE_AT = chimneyvaleOn() && LAYOUT.chimneyvale ? /** @type {[number, number]} */ ([LAYOUT.chimneyvale[0] * S, LAYOUT.chimneyvale[1] * S]) : null;
+/** The pan outline: an East Sea spur over the causeways (Night Market's, ?nightmarket=1, replaces one coast point, COAST[4], with a loop out to its island and back; Gull Crater Isle's, ?windisle=1, reaches further east along the north of Night Market's island), and Cenote Pueblo's south over the water (?cenote=1). */
+export const PAN_LAND = (() => {
+  /** @type {number[][]} */ let out = NIGHT_AT || WINDISLE_AT ? PAN_BASE.flatMap((p) => {
+    if (p === COAST[3]) return [p, ...(WINDISLE_AT ? [[192, 8], [272, 8], [272, NIGHT_AT ? 62 : 52]] : [[226, 18], [226, 62]]), ...(NIGHT_AT ? [[178, 62]] : [[181, 40]])];
+    return p === COAST[4] && NIGHT_AT ? [] : [p];
+  }) : PAN_BASE;
+  if (CENOTE_AT) out = [...out.slice(0, -3), [138, 92], [138, 152], [102, 152], [102, 92.5], ...out.slice(-2)]; // (the coast's last three points are the south shore's east end, its middle and the corner)
+  if (CHIMNEYVALE_AT) { const k = out.findIndex((p) => p[0] === 140.328125); out = [...out.slice(0, k), [188, 91], [188, 150], [150, 150], [150, 92], ...out.slice(k)]; } // (Chimney Valley's spur south-east over the water, out of the south shore's east end and back, before the point at (140, 91))
+  return out;
+})();
 // The coast, her river and her lake are the paper map's own (geography.js): one geography for the two maps.
 export { COAST, RIVER, lineDist };
 export const FLAT_IN = 7.9; // a place's terrace is flat this far from its centre (the plaza is PLAZA_R = 5)
@@ -113,6 +122,9 @@ function shaped(x, z) {
   let land = -2.4 + (h + 2.4) * smooth(-4.5, 4, coastDist(x, z)); // (the shore comes out at the paper map's line)
   for (const i of ISLANDS) land = Math.max(land, -2.4 + 3.3 * (1 - smooth(10, 18, Math.hypot(x - i.at[0], z - i.at[1])))); // (the far-north islands)
   if (NIGHT_AT) land = Math.max(land, -2.4 + 3.3 * (1 - smooth(10, 18, Math.hypot(x - NIGHT_AT[0], z - NIGHT_AT[1])))); // (Night Market's island)
+  if (CHIMNEYVALE_AT) land = Math.max(land, -2.4 + 3.3 * (1 - smooth(10, 18, Math.hypot(x - CHIMNEYVALE_AT[0], z - CHIMNEYVALE_AT[1])))); // (Chimney Valley's island)
+  if (CENOTE_AT) land = Math.max(land, -2.4 + 3.3 * (1 - smooth(10, 18, Math.hypot(x - CENOTE_AT[0], z - CENOTE_AT[1])))); // (Cenote Pueblo's island)
+  if (WINDISLE_AT) land = Math.max(land, -2.4 + 3.1 * (1 - smooth(9, 17, Math.hypot(x - WINDISLE_AT[0], z - WINDISLE_AT[1])))); // (Gull Crater Isle's island)
   return land < 0.4 ? Math.max(land, 0.4 - 3.2 * smooth(3, 7, nearWay(x, z))) : land;
 }
 
@@ -132,7 +144,7 @@ function fieldH(x, z) {
 
 // The land's grid: its corners' heights, worked out once. Every height on the map is read from these triangles, so the roads,
 // the plazas, the scenery and the cat stand exactly on the land that is drawn.
-const X0 = 2, Z0 = FAR_NORTH ? -64 : -8, NX = NIGHT_AT ? 112 : 97, NZ = ((FAR_SOUTH ? 150 : 106) - Z0) / STEP; // (the far edge is z 106, or 150 with Chimney Valley's island; 112 columns east with Night Market's)
+const X0 = 2, Z0 = FAR_NORTH ? -64 : -8, NX = WINDISLE_AT ? 138 : NIGHT_AT ? 112 : 97, NZ = ((CENOTE_AT || CHIMNEYVALE_AT ? 152 : 106) - Z0) / STEP; // (the far edges: z 106, or 152 with Cenote Pueblo's island; x 226 with Night Market's island, x 278 with Gull Crater Isle's)
 /** @type {Float64Array | null} */ let grid = null;
 /** @type {Float64Array | null} */ let normals = null; // (each corner's smooth normal, from the shaped land)
 /** @type {(x: number, z: number, e: number) => number[]} */
@@ -183,7 +195,7 @@ export function slopeAt(x, z) {
 }
 
 const GRASS = [0.58, 0.82, 0.46], GRASS2 = [0.5, 0.76, 0.42], UPLAND = [0.64, 0.74, 0.45];
-const ROCK = [0.74, 0.6, 0.45], SAND = [0.93, 0.86, 0.65], WET = [0.76, 0.7, 0.54], SNOW = [0.95, 0.97, 1];
+const ROCK = [0.74, 0.6, 0.45], SAND = [0.93, 0.86, 0.65], WET = [0.76, 0.7, 0.54], SNOW = [0.95, 0.97, 1], OCHRE = [0.88, 0.72, 0.46];
 /** @type {(a: number[], b: number[], t: number) => number[]} */
 const mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
 /** @type {(hex: string) => number[]} */
@@ -200,8 +212,9 @@ export function landColor(x, z, tints = /** @type {{ x: number, z: number, rgb: 
   for (const t of tints) { const d = Math.hypot(x - t.x, z - t.z); if (d < 13) col = mix(col, t.rgb, 0.4 * (1 - smooth(6, 13, d))); }
   if (slope > 0.75) col = mix(col, ROCK, smooth(0.75, 1.3, slope));
   if (h > 5.2 && z < 24 && x > 66 && x < 110) col = mix(col, SNOW, smooth(5.2, 6.6, h)); // (Snowville's peaks only)
+  if (CHIMNEYVALE_AT) col = mix(col, SAND, 0.85 * (1 - smooth(7, 14, Math.hypot(x - CHIMNEYVALE_AT[0], z - CHIMNEYVALE_AT[1])))); // (Chimney Valley's island is pale sand)
+  if (CENOTE_AT) col = mix(col, OCHRE, 0.8 * (1 - smooth(7, 14, Math.hypot(x - CENOTE_AT[0], z - CENOTE_AT[1])))); // (Cenote Pueblo's island is warm ochre earth)
   for (const i of ISLANDS) if (i.snow) col = mix(col, SNOW, 0.85 * (1 - smooth(7, 14, Math.hypot(x - i.at[0], z - i.at[1])))); // (Aurora Ice Bay's island is snow)
-  for (const i of ISLANDS) if (i.sand) col = mix(col, SAND, 0.85 * (1 - smooth(7, 14, Math.hypot(x - i.at[0], z - i.at[1])))); // (Chimney Valley's island is pale sand)
   if (c < 8) col = mix(col, SAND, smooth(1.2, 0.5, h) * smooth(8, 4, c));
   if (h < SEA_Y + 0.3) col = mix(col, WET, smooth(SEA_Y + 0.3, SEA_Y - 0.3, h));
   // baked shade: the hollows are a little darker (the light has no shadow map)

@@ -71,6 +71,8 @@ import { auroraOn } from './auroraflag.js';
 import { chimneyvaleOn } from './chimneyvaleflag.js';
 import { nightmarketOn } from './nightmarketflag.js';
 import { fjordOn } from './fjordflag.js';
+import { cenoteOn } from './cenoteflag.js';
+import { windisleOn } from './windisleflag.js';
 import { soukOn } from './soukflag.js';
 import { RESERVED_PLACE_IDS } from './reservedplaces.js';
 // The family build keeps its own save beside nothing else: another key, so a public save is never read
@@ -520,12 +522,16 @@ export const CATALOG = {
     ...(wattleOn() ? { wattle: { name: 'Wattle Creek', price: 0, requires: { area: 'savanna', walks: 2 }, flag: 'wattle' } } : {}),
     // Aurora Ice Bay (map step, owner 2026-12-10; its own spot in the Cold North, 2026-12-21): a free place of the Other region, after 2 Snowville walks, entered by Snowville's north signpost (no gate, no teleport). `flag: 'aurora'` keeps it out of every card, map, signpost and walk until ?aurora=1.
     ...(auroraOn() ? { aurora: { name: 'Aurora Ice Bay', price: 0, requires: { area: 'snowville', walks: 2 }, flag: 'aurora' } } : {}),
-    // Chimney Valley (map step, owner 2026-12-10; its own spot in the Sunlands, 2026-12-21): a free place of the Other region, after 2 Sunset Savanna walks, entered by the Savanna's second south signpost (no gate, no teleport). `flag: 'chimneyvale'` keeps it out of every card, map, signpost and walk until ?chimneyvale=1.
-    ...(chimneyvaleOn() ? { chimneyvale: { name: 'Chimney Valley', price: 0, requires: { area: 'savanna', walks: 2 }, flag: 'chimneyvale' } } : {}),
+    // Chimney Valley (map step, owner 2026-12-10; its own spot in the Sunlands, 2026-12-21): a free place of the Other region, after 2 Seaside walks, entered by the Seaside's second south signpost (no gate, no teleport). `flag: 'chimneyvale'` keeps it out of every card, map, signpost and walk until ?chimneyvale=1.
+    ...(chimneyvaleOn() ? { chimneyvale: { name: 'Chimney Valley', price: 0, requires: { area: 'seaside', walks: 2 }, flag: 'chimneyvale' } } : {}),
     // Night Market (map step, owner 2026-12-10; its own island slot in the East Sea, 2026-12-21): a free place of the Urban region, after 2 Lake and Fen walks, entered by Lake and Fen's east signpost (no gate, no teleport). `flag: 'nightmarket'` keeps it out of every card, map, signpost and walk until ?nightmarket=1.
     ...(nightmarketOn() ? { nightmarket: { name: 'Night Market', price: 0, requires: { area: 'lakefen', walks: 2 }, flag: 'nightmarket' } } : {}),
     // Fjord Harbour (map step, owner 2026-12-10; its own spot in the Cold North, 2026-12-21): a free place of the Other region, after 2 Snowville walks, entered by Snowville's north signpost beside Aurora's (no gate, no teleport). `flag: 'fjord'` keeps it out of every card, map, signpost and walk until ?fjord=1.
     ...(fjordOn() ? { fjord: { name: 'Fjord Harbour', price: 0, requires: { area: 'snowville', walks: 2 }, flag: 'fjord' } } : {}),
+    // Cenote Pueblo (map step, owner 2026-12-10; its own spot in the Sunlands, 2026-12-21): a free place of the Other region, after 2 Seaside walks, entered by the Seaside's south signpost (no gate, no teleport). `flag: 'cenote'` keeps it out of every card, map, signpost and walk until ?cenote=1.
+    ...(cenoteOn() ? { cenote: { name: 'Cenote Pueblo', price: 0, requires: { area: 'seaside', walks: 2 }, flag: 'cenote' } } : {}),
+    // Gull Crater Isle (map step, owner 2026-12-10; its own spot in the East Sea, 2026-12-21): a free place of the Other region, after 2 Lake and Fen walks, entered by the lake's east signpost (no gate, no teleport). `flag: 'windisle'` keeps it out of every card, map, signpost and walk until ?windisle=1.
+    ...(windisleOn() ? { windisle: { name: 'Gull Crater Isle', price: 0, requires: { area: 'lakefen', walks: 2 }, flag: 'windisle' } } : {}),
     // The Lantern Souk (map step, owner 2026-12-10): a free place of the Urban region, after 2 Market Square walks, entered by the Square's east signpost (no gate, no teleport). `flag: 'souk'` keeps it out of every card, map, signpost and walk until ?souk=1.
     ...(soukOn() ? { souk: { name: 'The Lantern Souk', price: 0, requires: { area: 'market', walks: 2 }, flag: 'souk' } } : {}),
     // Andean Terraces (a World Tour stop, Juniper's balloon: src/tour/stops.js; behind the terraces flag, src/terracesflag.js): on the map and in the place list, free and open from the start (the balloon needs no walks), no teleport pair.

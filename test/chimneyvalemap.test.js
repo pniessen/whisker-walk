@@ -1,4 +1,4 @@
-// Chimney Valley on the maps and its way in (the map step): its own slot in the Sunlands (the second spare one, src/maplands.js), road from Sunset Savanna, icon, land, catalog row, region,
+// Chimney Valley on the maps and its way in (the map step): its own slot in the Sunlands (a free position at the Sunlands' east end, src/maplands.js), road from the Seaside, icon, land, catalog row, region,
 // the signposts at both ends, the 3-D map's stop, landmark and way (stick, pad and tap). All exist only with ?chimneyvale=1 in the address (the tables spread them in at load),
 // so each test imports fresh modules under its own address.
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
@@ -22,9 +22,9 @@ async function load(search) {
   return { gw, wm, CATALOG, regions, icons, model, graph, lands };
 }
 
-/** @param {Record<string, any>} CATALOG @param {number} savannaWalks */
-const save = (CATALOG, savannaWalks) => ({
-  edition: 'canon', points: 500, area: 'savanna', walks: Object.fromEntries([...Object.keys(CATALOG.areas), 'den'].map((id) => [id, id === 'savanna' ? savannaWalks : 3])),
+/** @param {Record<string, any>} CATALOG @param {number} seasideWalks */
+const save = (CATALOG, seasideWalks) => ({
+  edition: 'canon', points: 500, area: 'seaside', walks: Object.fromEntries([...Object.keys(CATALOG.areas), 'den'].map((id) => [id, id === 'seaside' ? seasideWalks : 3])),
   unlocked: { cats: ['tabby'], accessories: [], areas: Object.keys(CATALOG.areas) }, equipped: { cat: 'tabby' },
 });
 
@@ -35,11 +35,11 @@ describe('Chimney Valley on the maps: no switch (nothing changes)', () => {
   it('is in no table, road, sign, region, icon, land or map model', async () => {
     const { gw, wm, CATALOG, regions, icons, model, lands } = await load('');
     expect(gw.GATEWAY_ENDS.chimneyvale).toBeUndefined();
-    expect((gw.GATEWAY_ENDS.savanna ?? []).map((e) => e.id)).not.toContain('savanna-chimneyvale');
+    expect((gw.GATEWAY_ENDS.seaside ?? []).map((e) => e.id)).not.toContain('seaside-chimneyvale');
     expect(wm.LAYOUT.chimneyvale).toBeUndefined();
     expect(wm.STREET_PLACES.map((p) => p.id)).not.toContain('chimneyvale');
     expect(wm.STREET_LAND.chimneyvale).toBeUndefined();
-    expect(wm.GATEWAYS.map((g) => g.id)).not.toContain('savanna-chimneyvale');
+    expect(wm.GATEWAYS.map((g) => g.id)).not.toContain('seaside-chimneyvale');
     expect(CATALOG.areas.chimneyvale).toBeUndefined();
     expect(regions.regionOf('chimneyvale')).toBeNull();
     expect(icons.STREET_ICON.chimneyvale).toBeUndefined();
@@ -56,10 +56,10 @@ describe('Chimney Valley on the maps: no switch (nothing changes)', () => {
 });
 
 describe('Chimney Valley on the maps: ?chimneyvale=1', () => {
-  it('takes the Sunlands\' second spare slot, clear of every place, with a land colour, an icon, a region and a road from Sunset Savanna; open after two Savanna walks', async () => {
+  it('takes the Sunlands\' extra slot, clear of every place, with a land colour, an icon, a region and a road from the Seaside; open after two Seaside walks', async () => {
     const { wm, CATALOG, regions, icons, lands } = await load('?chimneyvale=1');
     const [x, y] = wm.LAYOUT.chimneyvale;
-    expect([x, y]).toEqual(lands.MAPLANDS.sunlands.slots[5]);
+    expect([x, y]).toEqual(lands.MAPLANDS.sunlands.slots[6]);
     expect(lands.MAPLANDS.sunlands.ids).toEqual(['chimneyvale']);
     expect(lands.landAt(x, y)).toBe('sunlands');
     const b = lands.MAPLANDS.sunlands.bounds;
@@ -72,7 +72,7 @@ describe('Chimney Valley on the maps: ?chimneyvale=1', () => {
     expect(icons.STREET_ICON.chimneyvale).toBeTruthy();
     expect(CATALOG.areas.chimneyvale).toMatchObject({ name: 'Chimney Valley', price: 0, flag: 'chimneyvale' });
     expect(regions.regionOf('chimneyvale')).toBe('other');
-    expect(wm.GATEWAYS.find((g) => g.id === 'savanna-chimneyvale')).toMatchObject({ from: 'savanna', to: 'chimneyvale' });
+    expect(wm.GATEWAYS.find((g) => g.id === 'seaside-chimneyvale')).toMatchObject({ from: 'seaside', to: 'chimneyvale' });
     const model = wm.worldMapModel(save(CATALOG, 2), CATALOG);
     const open = model.regions.find((r) => r.id === 'chimneyvale');
     expect(open).toMatchObject({ kind: 'street', name: 'Chimney Valley', status: 'built' });
@@ -82,26 +82,27 @@ describe('Chimney Valley on the maps: ?chimneyvale=1', () => {
     expect(shut?.locked).toBe(true);
   });
 
-  it('the road keeps clear of the places it passes (Wattle Creek, the Seaside, the Docks, the Market Square)', async () => {
-    const { wm } = await load('?chimneyvale=1&wattle=1&canyon=1');
-    const road = wm.GATEWAYS.find((g) => g.id === 'savanna-chimneyvale')?.road ?? [];
+  it('the road keeps clear of the places it passes (the Reef, the Lighthouse, the Docks, Cenote Pueblo)', async () => {
+    const { wm } = await load('?chimneyvale=1&cenote=1');
+    const road = wm.GATEWAYS.find((g) => g.id === 'seaside-chimneyvale')?.road ?? [];
     const bez = (/** @type {number} */ t) => { const u = 1 - t; return [0, 1].map((i) => u ** 3 * road[0][i] + 3 * u * u * t * road[1][i] + 3 * u * t * t * road[2][i] + t ** 3 * road[3][i]); };
     for (let t = 0.1; t < 0.9; t += 0.05) {
       const [px, py] = bez(t);
-      for (const id of ['wattle', 'seaside', 'market', 'docks', 'canyon']) if (wm.LAYOUT[id]) expect(Math.hypot(px - wm.LAYOUT[id][0], py - wm.LAYOUT[id][1]), `${id} at ${t.toFixed(2)}`).toBeGreaterThan(84);
+      for (const id of ['reef', 'lighthouse', 'docks', 'cenote']) if (wm.LAYOUT[id]) expect(Math.hypot(px - wm.LAYOUT[id][0], py - wm.LAYOUT[id][1]), `${id} at ${t.toFixed(2)}`).toBeGreaterThan(84);
     }
+    const cenote = wm.GATEWAYS.find((g) => g.id === 'seaside-cenote')?.road ?? [];
+    for (const [x, y] of road) for (const [cx, cy] of cenote) expect(Math.hypot(x - cx, y - cy)).toBeGreaterThan(60); // (the two roads out of the Seaside do not run together)
   });
 
-  it('Sunset Savanna has a named signpost to it (beside Wattle\'s, in one list), the valley a way back, both live, each on open ground inside its bounds', async () => {
-    const { gw, CATALOG } = await load('?chimneyvale=1&wattle=1');
-    expect(gw.liveEndsFor('savanna', CATALOG).find((e) => e.id === 'savanna-chimneyvale')).toMatchObject({ to: 'chimneyvale', look: 'signpost', sign: true, x: -12, z: 51.5, faces: 'south' });
-    expect(gw.liveEndsFor('savanna', CATALOG).map((e) => e.id).sort()).toEqual(['savanna-chimneyvale', 'savanna-river', 'savanna-wattle']);
-    expect(gw.liveEndsFor('chimneyvale', CATALOG)).toMatchObject([{ id: 'chimneyvale-savanna', to: 'savanna', look: 'signpost', x: -40, z: 38.4, faces: 'south' }]);
-    expect(gw.arrivalFor('savanna-chimneyvale')?.areaId).toBe('chimneyvale');
-    expect(gw.arrivalFor('chimneyvale-savanna')?.areaId).toBe('savanna');
-    const sp = await import('../src/world/savannaplan.js');
-    for (const c of sp.savannaColliders()) expect(Math.hypot(c.x - -12, c.z - 51.5), JSON.stringify(c)).toBeGreaterThan(c.r + 1.5);
-    expect(sp.trailDistance(-12, 51.5)).toBeGreaterThan(0);
+  it('the Seaside has a named signpost to it (beside Cenote Pueblo\'s, in one list), the valley a way back, both live, each on open ground inside its bounds', async () => {
+    const { gw, CATALOG } = await load('?chimneyvale=1&cenote=1');
+    const ends = gw.liveEndsFor('seaside', CATALOG);
+    expect(ends.find((e) => e.id === 'seaside-chimneyvale')).toMatchObject({ to: 'chimneyvale', look: 'signpost', sign: true, x: -14, z: 45, faces: 'south' });
+    expect(ends.map((e) => e.id).sort()).toEqual(['seaside-cenote', 'seaside-chimneyvale', 'seaside-docks', 'seaside-lighthouse']);
+    for (const e of ends) if (e.id !== 'seaside-chimneyvale') expect(Math.hypot(e.x - -14, e.z - 45), e.id).toBeGreaterThan(8);
+    expect(gw.liveEndsFor('chimneyvale', CATALOG)).toMatchObject([{ id: 'chimneyvale-seaside', to: 'seaside', look: 'signpost', x: -40, z: 38.4, faces: 'south' }]);
+    expect(gw.arrivalFor('seaside-chimneyvale')?.areaId).toBe('chimneyvale');
+    expect(gw.arrivalFor('chimneyvale-seaside')?.areaId).toBe('seaside');
     const cp = await import('../src/world/chimneyvaleplan.js');
     expect(38.4).toBeLessThan(cp.CHIMNEYVALE_BOUNDS.maxZ);
     for (const [x, z] of [[-40, 38.4], [-40, 34.8]]) {
@@ -111,39 +112,39 @@ describe('Chimney Valley on the maps: ?chimneyvale=1', () => {
   });
 
   it('is gone with the switch: no signpost, no way back', async () => {
-    const { gw, CATALOG } = await load('?wattle=1');
-    expect(gw.liveEndsFor('savanna', CATALOG).map((e) => e.id).sort()).toEqual(['savanna-river', 'savanna-wattle']);
+    const { gw, CATALOG } = await load('?cenote=1');
+    expect(gw.liveEndsFor('seaside', CATALOG).map((e) => e.id).sort()).toEqual(['seaside-cenote', 'seaside-docks', 'seaside-lighthouse']);
   });
 
-  it('is a stop of the 3-D map joined to Sunset Savanna; the stick, the pad and a tap all go there and back', async () => {
+  it('is a stop of the 3-D map joined to the Seaside; the stick, the pad and a tap all go there and back', async () => {
     const { CATALOG, model, graph } = await load('?chimneyvale=1');
     const m = model.walkMapModel(save(CATALOG, 2), CATALOG);
     const stop = m.stops.find((s) => s.id === 'chimneyvale');
-    const sav = m.stops.find((s) => s.id === 'savanna');
+    const sav = m.stops.find((s) => s.id === 'seaside');
     if (!stop || !sav) throw new Error('missing stop');
     expect(stop).toMatchObject({ name: 'Chimney Valley', open: true });
     expect(m.blocked).not.toContain('chimneyvale');
-    const link = m.links.find((l) => (l.a === 'savanna' && l.b === 'chimneyvale') || (l.a === 'chimneyvale' && l.b === 'savanna'));
+    const link = m.links.find((l) => (l.a === 'seaside' && l.b === 'chimneyvale') || (l.a === 'chimneyvale' && l.b === 'seaside'));
     expect(link).toBeTruthy();
     // the stick follows the road's own heading out of each end (what a player sees)
-    const pts = link?.a === 'savanna' ? link.pts : [...(link?.pts ?? [])].reverse();
+    const pts = link?.a === 'seaside' ? link.pts : [...(link?.pts ?? [])].reverse();
     const head = (/** @type {number[]} */ p, /** @type {number[]} */ q) => { const ex = q[0] - p[0], ez = q[1] - p[1], len = Math.hypot(ex, ez); return [ex / len, ez / len]; };
     const [dx, dz] = head(pts[0], pts[1]);
     const [bx, bz] = head(pts[pts.length - 1], pts[pts.length - 2]);
-    expect(graph.stepFrom(m.graph, 'savanna', dx, dz)).toBe('chimneyvale');
-    expect(graph.stepFrom(m.graph, 'chimneyvale', bx, bz)).toBe('savanna');
-    expect(model.tripTo(m, graph.atNode(m.graph, 'savanna'), 'chimneyvale')?.to).toBe(model.targetNode(m, 'chimneyvale'));
-    expect(model.tripTo(m, graph.atNode(m.graph, 'chimneyvale'), 'savanna')?.to).toBe('savanna');
-    expect(model.tripToPoint(m, graph.atNode(m.graph, 'savanna'), stop.x, stop.z, graph.TAP_SNAP)?.to).toBe('chimneyvale');
+    expect(graph.stepFrom(m.graph, 'seaside', dx, dz)).toBe('chimneyvale');
+    expect(graph.stepFrom(m.graph, 'chimneyvale', bx, bz)).toBe('seaside');
+    expect(model.tripTo(m, graph.atNode(m.graph, 'seaside'), 'chimneyvale')?.to).toBe(model.targetNode(m, 'chimneyvale'));
+    expect(model.tripTo(m, graph.atNode(m.graph, 'chimneyvale'), 'seaside')?.to).toBe('seaside');
+    expect(model.tripToPoint(m, graph.atNode(m.graph, 'seaside'), stop.x, stop.z, graph.TAP_SNAP)?.to).toBe('chimneyvale');
   });
 
   it('the 3-D land reaches the island: the grid is longer, the pan outline has a spur south, the island stands above the sea and so does the causeway', async () => {
     const { wm } = await load('?chimneyvale=1&aurora=0');
     const t = await import('../src/worldwalk/terrain.js');
-    expect(t.PAN_LAND.length).toBe(t.COAST.length + 3);
+    expect(t.PAN_LAND.length).toBe(t.COAST.length + 4);
     const [cx, cz] = [wm.LAYOUT.chimneyvale[0] * 0.1, wm.LAYOUT.chimneyvale[1] * 0.1];
     expect(t.groundH(cx, cz)).toBeGreaterThan(t.SEA_Y + 0.5);
-    const road = wm.GATEWAYS.find((g) => g.id === 'savanna-chimneyvale')?.road ?? [];
+    const road = wm.GATEWAYS.find((g) => g.id === 'seaside-chimneyvale')?.road ?? [];
     for (const f of [0.55, 0.7, 0.85]) {
       const i = Math.floor(f * (road.length - 1)), p = road[i];
       expect(t.groundH(p[0] * 0.1, p[1] * 0.1), `the road at ${f}`).toBeGreaterThan(t.SEA_Y);

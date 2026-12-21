@@ -7,6 +7,8 @@ import { auroraOn } from './auroraflag.js';
 import { chimneyvaleOn } from './chimneyvaleflag.js';
 import { nightmarketOn } from './nightmarketflag.js';
 import { fjordOn } from './fjordflag.js';
+import { cenoteOn } from './cenoteflag.js';
+import { windisleOn } from './windisleflag.js';
 
 export const MAPLANDS = Object.freeze({
   homeLand: Object.freeze({
@@ -55,18 +57,19 @@ export const MAPLANDS = Object.freeze({
       [1010, 1430], // Rock Canyon slot
       [1440, 1480], // red-rock desert slot
       [100, 1250], // spare 1
-      [1200, 1280], // spare 2 (Chimney Valley's: dry soft-rock country beside the Rock Canyon, a road down from Sunset Savanna)
+      [1200, 1280], // Cenote Pueblo slot (was spare 2: the sun-baked hill village fits the sunlands, and this slot is the nearest to the Seaside)
+      [1650, 1250], // Chimney Valley's: a free position at the Sunlands' east end (the spares were taken), across the water from the Seaside, 300 from the red-rock slot and 450 from Cenote Pueblo, inside the bounds with the name's room
     ],
-    ids: chimneyvaleOn() ? ['chimneyvale'] : [], // Chimney Valley takes spare 2 (its map step, ?chimneyvale=1)
+    ids: [...(cenoteOn() ? ['cenote'] : []), ...(chimneyvaleOn() ? ['chimneyvale'] : [])], // Cenote Pueblo takes the last spare slot (its map step, ?cenote=1), Chimney Valley the extra one beside it (?chimneyvale=1)
   }),
   eastSea: Object.freeze({
     name: 'The East Sea',
     bounds: { x: 1860, y: -60, w: 840, h: 1010 }, // east, x 1860 to 2700, y -60 to 950
     slots: [
       [2000, 400], // Night Market slot (was spare 1, an island slot: an evening market on a lit island, a causeway east from Lake and Fen)
-      [2500, 300], // spare 2 (island slot)
+      [2500, 300], // Gull Crater Isle slot (was spare 2, an island slot: a windswept crater isle out in the East Sea)
     ],
-    ids: nightmarketOn() ? ['nightmarket'] : [], // Night Market takes the first slot (its map step, ?nightmarket=1)
+    ids: [...(nightmarketOn() ? ['nightmarket'] : []), ...(windisleOn() ? ['windisle'] : [])], // Night Market takes the first slot (its map step, ?nightmarket=1), Gull Crater Isle the second (its map step, ?windisle=1; the atlas land is virtual, so the island has its own sea slot)
   }),
   atlas: Object.freeze({
     name: 'World Tour atlas',
