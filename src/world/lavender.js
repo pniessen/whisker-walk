@@ -2,7 +2,7 @@
 // LAVENDER VALLEY (slice 1: the layout). A pale summer valley on a still gold afternoon: three stone-walled terraces climb north (1.3 m risers, each with ramps), a dry stream (never water) runs down the middle under
 // a small stone bridge, a sandy cart track climbs from the south-east corner to a stone farmhouse with blue shutters and on to a drying barn, a hidden hive (an old olive behind a rosemary hedge) lies in the south-west
 // and a bench on the top terrace looks north to a painted hilltop village. Curving rows of lavender follow the terraces' contours. Walkable and quiet: nothing alive, no story, no jobs, no map circle, no catalogue row
-// (the bees, the hum and the apprentice are slice 2). This landing holds the sky, the ground and the light; the rest is the lazy stage (lavenderstageb.js).
+// (slice 2 adds the ambient life: lavenderlife.js, lazy; the story, jobs and map are later slices). This landing holds the sky, the ground and the light; the rest is the lazy stage (lavenderstageb.js).
 // Behind ?lavender=1 only: no catalog row, no map place, no gate, no save key (the id is reserved already, src/reservedplaces.js). Draws no random number and reads no clock; builds in withLocalUuids.
 // The plan's numbers are lavendervalleyplan.js (via lavenderplan.js); the drawn pieces come from the lazy stage (lavenderstages.js). Design: docs/superpowers/specs/2026-12-10-lavender-valley-design.md.
 // =============================================================================
@@ -52,6 +52,7 @@ export function build(/** @type {import('three').Scene} */ scene) {
       colliders: P.lavenderColliders(), // the plan's farmhouse, barn, trees, hedge and wall, and the hedge and wall's own run
       waters: [], // none: the stream is dry, the one thing that cannot hurt her
       waterFx: [],
+      life: (/** @type {Record<string, unknown>} */ ctx) => ST.b?.life?.({ scene, reducedMotion: !!ctx?.reducedMotion, audio: ctx?.audio, tier: ctx?.tier }) ?? { update() {}, dispose() {} },
       perches: [],
       pois: P.LAVENDER_POIS.map((p) => ({ ...p })),
       collectibles: [],
