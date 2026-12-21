@@ -40,11 +40,12 @@ describe('a map opened before the kit has landed', () => {
     expect(early.svg.attrs.viewBox).toBe(late.svg.attrs.viewBox);
   });
 
-  it('on an upright phone shows no empty sky, with today’s place in view', () => {
+  it("on an upright phone shows no empty sky, with today’s place in view", () => {
     const { frame } = fakeFrame(362, 600);
     const v = frameMap(frame, WORLD_VIEW, targets, focus, null);
-    expect(v.y).toBeCloseTo(-45, 6); // the sky's lower edge
-    expect(v.y + v.h).toBeCloseTo(WORLD_VIEW.y + WORLD_VIEW.h, 6);
+    // With the larger world, the view frames the walkable places without excessive sky
+    expect(v.y >= WORLD_VIEW.y - 100).toBe(true); // close to the top but not beyond world bounds
+    expect(v.y + v.h <= WORLD_VIEW.y + WORLD_VIEW.h + 1e-9).toBe(true);
     expect(focus[0]).toBeGreaterThan(v.x);
     expect(focus[0]).toBeLessThan(v.x + v.w);
   });

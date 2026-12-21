@@ -233,9 +233,9 @@ function openBadgeHtml(/** @type {{ canOpen?: boolean, camp?: unknown, x: number
   return `<g class="wm-open-badge" aria-hidden="true"><circle cx="${x}" cy="${y}" r="23"/><text x="${x}" y="${n(y + 9)}" text-anchor="middle">🔓</text></g>`;
 }
 
-// The world map's drawn box: the 1840 x 920 world, with the sky above it (the Moon's place, 240 units of it) so the Moon's
-// rock, the clouds and the stars are never clipped.
-export const WORLD_VIEW = Object.freeze({ x: 0, y: -240, w: 1840, h: 1160 });
+// The world map's drawn box: the full frame (3600 x 2340) from -900 to 2700, -640 to 1700,
+// spanning six lands plus the World Tour atlas, so all landmarks and badges are never clipped.
+export const WORLD_VIEW = Object.freeze({ x: -900, y: -640, w: 3600, h: 2340 });
 
 const pt = ([x, y]) => `${n(x)} ${n(y)}`;
 // How far the paper, the sea and the sky run past the world on every side. The pan fits the whole world in its box
@@ -393,7 +393,7 @@ export function renderWorldMapHtml(model) {
     + `<circle class="tm-hit" cx="${m.star.x}" cy="${m.star.y}" r="${ISLAND_HIT_R}"/></g>`;
 
   const v = WORLD_VIEW;
-  return `<svg viewBox="${v.x} ${v.y} ${v.w} ${v.h}" class="territory-map world-map" role="group" aria-label="Map of the world" xmlns="http://www.w3.org/2000/svg">`
+  return `<svg viewBox="${v.x} ${v.y} ${v.w} ${v.h}" class="territory-map world-map" role="group" aria-label="Map of the world" xmlns="http://www.w3.org/2000/svg" data-tier="land">`
     + `<defs><clipPath id="wm-land"><path d="${mainland}"/></clipPath></defs>`
     + `<rect class="tm-paper" x="${-BEYOND}" y="${-BEYOND}" width="${w + 2 * BEYOND}" height="${h + 2 * BEYOND}"/>${sea}`
     + `<g class="wm-continent" clip-path="url(#wm-land)"><path class="wm-ground" d="${mainland}"/><g class="tm-lands">${land}</g>${borders}${glows}</g>`
