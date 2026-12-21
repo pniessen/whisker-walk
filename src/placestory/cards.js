@@ -136,7 +136,7 @@ export const STORY_CARDS = {
     preview: 'The clock on the tower has stopped, and Tuppence the cat is pointing at it.',
     done: ['The key is on its hook, and the clock keeps time again.'],
   },
-  castlehill: { // (The Supper Bell: walk-scoped, behind ?castlehill=1, nothing is saved, so the card is the same at every start)
+  castlehill: { // (The Supper Bell: walk-scoped, on for everyone (?castlehill=0 turns it off), nothing is saved, so the card is the same at every start)
     title: 'The Supper Bell',
     preview: 'The bell on the tall tower is silent, and Merlon the old cat is pointing at it.',
     done: ['The bell rings again, and saucers sit by the well.'],
