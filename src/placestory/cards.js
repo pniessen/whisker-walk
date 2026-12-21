@@ -218,6 +218,12 @@ export const STORY_CARDS = {
     title: 'The Jar in the Thread Garden',
     preview: 'Saffron, the harbour cat, waits on the quay. A little jar has rolled into the garden maze.',
     done: ['The old stone lamp is lit, and the hill glows.'],
+  },
+  // The Slow Afternoon (Lavender Valley, ?lavender=1): walk-scoped, so the card is the same at every start.
+  lavender: {
+    title: 'The Slow Afternoon',
+    preview: 'The lavender picker waves from the rows. The hive is empty, and the bees have wandered off.',
+    done: ['The bees are back in the rows, and the bell rings from the village.'],
   },  // The Bell Has No Rope (Cenote Pueblo, ?cenote=1): walk-scoped, so the card is the same at every start.
   cenote: {
     title: 'The Bell Has No Rope',

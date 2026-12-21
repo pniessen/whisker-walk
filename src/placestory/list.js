@@ -167,6 +167,11 @@ export const PLACE_STORIES = {
     load: () => import('./granite/index.js'),
     quiet: ['granite-hay'], // (Hay Day borrows stage 2's hay and the sleeping bear: it waits until the story is told)
   },
+  // The Slow Afternoon (Lavender Valley, a dev-switch world: ?lavender=1). Four beats, walk-scoped: nothing is saved (the reserved id's record is never written). No journal page, no keepsake.
+  lavender: {
+    module: 'src/placestory/lavender/index.js',
+    load: () => import('./lavender/index.js'),
+  },
   // The Jar in the Thread Garden (Silverleaf, a dev-switch world: ?silverleaf=1). Five beats, walk-scoped: nothing is saved (the reserved id's record is never written). No journal page, no keepsake.
   silverleaf: {
     module: 'src/placestory/silverleaf/index.js',
