@@ -1,5 +1,5 @@
 // Alpine Village on the maps and its way in (the map step): the spot, road, icon, land, catalog row, region, Snowville's signpost and the village's own,
-// the 3-D map's stop, landmark and way (stick, pad and tap). All exist only with ?alpine=1 in the address (the tables spread them in at load),
+// the 3-D map's stop, landmark and way (stick, pad and tap). All exist unless ?alpine=0 is in the address (on for everyone; the tables spread them in at load),
 // so each test imports fresh modules under its own address.
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
@@ -30,9 +30,9 @@ const save = (CATALOG, snowWalks) => ({
 beforeEach(() => { vi.unstubAllGlobals(); });
 afterEach(() => { vi.unstubAllGlobals(); });
 
-describe('Alpine Village on the maps: switch off (nothing changes)', () => {
+describe('Alpine Village on the maps: ?alpine=0 (switched off, nothing changes)', () => {
   it('is in no table, road, sign, region, icon or map model', async () => {
-    const { gw, wm, CATALOG, regions, icons, model } = await load('');
+    const { gw, wm, CATALOG, regions, icons, model } = await load('?alpine=0');
     expect(gw.GATEWAY_ENDS.snowville).toBeUndefined();
     expect(gw.GATEWAY_ENDS.alpine).toBeUndefined();
     expect(wm.LAYOUT.alpine).toBeUndefined();
@@ -47,7 +47,7 @@ describe('Alpine Village on the maps: switch off (nothing changes)', () => {
   });
 });
 
-describe('Alpine Village on the maps: ?alpine=1', () => {
+describe('Alpine Village on the maps: on for everyone', () => {
   it('has a spot clear of every place, a land colour, an icon, a region and a road from Snowville; open after two Snowville walks', async () => {
     const { wm, CATALOG, regions, icons } = await load('?alpine=1');
     const [x, y] = wm.LAYOUT.alpine;
@@ -109,5 +109,21 @@ describe('Alpine Village on the maps: ?alpine=1', () => {
     expect(village.tris).toBeGreaterThan(draw('nowhere').tris);
     expect(village.tris).toBeLessThan(1500);
     expect(village.p.every(Number.isFinite)).toBe(true);
+  });
+});
+
+describe('Alpine Village: the switch', () => {
+  it('is on in a browser address (no value, =1), off only with ?alpine=0, a forced value wins, off with no address bar', async () => {
+    const { alpineOn, setAlpine } = await import('../src/alpineflag.js');
+    const at = (/** @type {string} */ q) => { vi.stubGlobal('location', { search: q }); return alpineOn(); };
+    try {
+      expect(at('')).toBe(true);
+      expect(at('?alpine=1')).toBe(true);
+      expect(at('?other=1')).toBe(true);
+      expect(at('?alpine=0')).toBe(false);
+      setAlpine(false); expect(at('')).toBe(false);
+      setAlpine(true); expect(at('?alpine=0')).toBe(true);
+    } finally { setAlpine(null); vi.unstubAllGlobals(); }
+    expect(alpineOn()).toBe(false); // (no address bar, as in node tests: off unless a test forces it)
   });
 });

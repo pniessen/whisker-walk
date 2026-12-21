@@ -1,4 +1,4 @@
-// THE BELLS OF THE VILLAGE (Alpine Village's story, design section 7; a lazy chunk on the place story host, docs/story-host.md; behind ?alpine=1, the only way into the village). Nobody speaks: the cheesemakers wave and point
+// THE BELLS OF THE VILLAGE (Alpine Village's story, design section 7; a lazy chunk on the place story host, docs/story-host.md; on for everyone (?alpine=0 turns it off)). Nobody speaks: the cheesemakers wave and point
 // (a bubble with a bell in it), the animals ring, the village bell tolls. Three animals have wandered off to the far meadows, one bell at a time, always in this order:
 //   1 Bruna the cow (west meadow)   2 Heidi the goat (mid meadow)   3 the tan cow (east meadow): the bell rings until she is found; one press calls her, and she follows the cat's own steps to the pasture gate.
 //   Home: the first starts a new cheese, the second makes the fountain sparkle, the third rings the village bell. Then it is told.
