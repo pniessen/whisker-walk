@@ -47,7 +47,7 @@ describe('Rock Canyon on the maps: ?canyon=0 (switched off)', () => {
   });
 
   it('leaves the Docks other ends as they were', async () => {
-    const { gw } = await load('?canyon=0');
+    const { gw } = await load('?canyon=0&sunreed=0');
     expect(gw.GATEWAY_ENDS.docks.map((/** @type {{ id: string }} */ e) => e.id)).toEqual(['docks-town', 'docks-seaside']);
   });
 
