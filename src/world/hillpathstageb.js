@@ -9,6 +9,7 @@ import * as K from './hollowkit.js';
 import { hash01 } from './hashmath.js';
 import { terrainY } from './hillpathground.js';
 import { litMaterial } from '../render/materials.js';
+import { createHillpathLife } from './hillpathlife.js';
 
 const WOOD = 0x7a5a3c, DARK_WOOD = 0x4a3426, PLASTER = 0xe3d8bf, SLATE = 0x4f5558, BRONZE = 0x6f5430;
 const Y = new THREE.Vector3(0, 1, 0);
@@ -144,4 +145,5 @@ ST.b = Object.freeze({
     drawBamboo(scene);
   },
   colliders: () => [],
+  life: createHillpathLife,
 });
