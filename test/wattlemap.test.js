@@ -1,5 +1,5 @@
 // Wattle Creek (Australia) on the maps and its way in (the map step): the spot, road, icon, land, catalog row, region, Sunset Savanna's signpost and the creek's own,
-// the 3-D map's stop, landmark and way (stick, pad and tap). All exist only with ?wattle=1 in the address (the tables spread them in at load),
+// the 3-D map's stop, landmark and way (stick, pad and tap). All exist unless ?wattle=0 is in the address (the tables spread them in at load),
 // so each test imports fresh modules under its own address.
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
@@ -32,7 +32,7 @@ afterEach(() => { vi.unstubAllGlobals(); });
 
 describe('Wattle Creek on the maps: switch off (nothing changes)', () => {
   it('is in no table, road, sign, region, icon or map model', async () => {
-    const { gw, wm, CATALOG, regions, icons, model } = await load('');
+    const { gw, wm, CATALOG, regions, icons, model } = await load('?wattle=0');
     expect(gw.GATEWAY_ENDS.wattle).toBeUndefined();
     expect(gw.GATEWAY_ENDS.savanna.map((e) => e.id)).toEqual(['savanna-river']);
     expect(wm.LAYOUT.wattle).toBeUndefined();
@@ -117,5 +117,21 @@ describe('Wattle Creek on the maps: ?wattle=1', () => {
     expect(place.tris).toBeGreaterThan(draw('nowhere').tris);
     expect(place.tris).toBeLessThan(1500);
     expect(place.p.every(Number.isFinite)).toBe(true);
+  });
+});
+
+describe('Wattle Creek on the maps: the switch', () => {
+  it('is on in a browser address (no value, =1), off only with ?wattle=0, a forced value wins, off with no address bar', async () => {
+    const { wattleOn, setWattle } = await import('../src/wattleflag.js');
+    const at = (/** @type {string} */ q) => { vi.stubGlobal('location', { search: q }); return wattleOn(); };
+    try {
+      expect(at('')).toBe(true);
+      expect(at('?other=1')).toBe(true);
+      expect(at('?wattle=0')).toBe(false);
+      expect(at('?wattle=1')).toBe(true);
+      setWattle(false); expect(at('?wattle=1')).toBe(false);
+      setWattle(true); expect(at('?wattle=0')).toBe(true);
+    } finally { setWattle(null); vi.unstubAllGlobals(); }
+    expect(wattleOn()).toBe(false);
   });
 });

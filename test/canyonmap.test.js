@@ -33,7 +33,7 @@ afterEach(() => { vi.unstubAllGlobals(); });
 
 describe('Rock Canyon on the maps: ?canyon=0 (switched off)', () => {
   it('is in no table: not on the maps, not in the catalog, not a region member, not a signpost, not a gateway end', async () => {
-    const { wm, CATALOG, gw, regions, icons } = await load('?canyon=0');
+    const { wm, CATALOG, gw, regions, icons } = await load('?canyon=0&sunreed=0');
     expect(wm.LAYOUT).not.toHaveProperty('canyon');
     expect(wm.STREET_PLACES.map((p) => p.id)).not.toContain('canyon');
     expect(wm.STREET_LAND).not.toHaveProperty('canyon');
@@ -47,7 +47,7 @@ describe('Rock Canyon on the maps: ?canyon=0 (switched off)', () => {
   });
 
   it('leaves the Docks other ends as they were', async () => {
-    const { gw } = await load('?canyon=0');
+    const { gw } = await load('?canyon=0&sunreed=0');
     expect(gw.GATEWAY_ENDS.docks.map((/** @type {{ id: string }} */ e) => e.id)).toEqual(['docks-town', 'docks-seaside']);
   });
 

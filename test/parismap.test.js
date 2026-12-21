@@ -34,7 +34,7 @@ afterEach(() => { vi.unstubAllGlobals(); });
 
 describe('The Zinc Quays on the maps: switch off (nothing changes)', () => {
   it('is in no table, region, icon, land, stop or map model, and the land grid is the old size', async () => {
-    const { wm, CATALOG, regions, icons, model, lands, terrain, stops } = await load('?aurora=0&nightmarket=0');
+    const { wm, CATALOG, regions, icons, model, lands, terrain, stops } = await load('?aurora=0&nightmarket=0&cenote=0&fjord=0&windisle=0&sunreed=0'); // (Aurora Ice Bay, Night Market, Cenote Pueblo, Fjord Harbour, Gull Crater Isle and Sunreed are on for everyone: off here, so only the Quays' absence is judged)
     expect(wm.LAYOUT.paris).toBeUndefined();
     expect(wm.STREET_PLACES.map((p) => p.id)).not.toContain('paris');
     expect(wm.STREET_LAND.paris).toBeUndefined();
@@ -51,7 +51,7 @@ describe('The Zinc Quays on the maps: switch off (nothing changes)', () => {
 
 describe('The Zinc Quays on the maps: ?paris=1', () => {
   it('takes a free East Sea slot, clear of every place and every claimed slot, with a land colour, an icon, a region and a catalog row; open from the start', async () => {
-    const { wm, CATALOG, regions, icons, lands } = await load('?paris=1&nightmarket=0');
+    const { wm, CATALOG, regions, icons, lands } = await load('?paris=1&nightmarket=0&windisle=0'); // (Gull Crater Isle is on for everyone: off here so the East Sea holds the Quays alone)
     const [x, y] = wm.LAYOUT.paris;
     expect(lands.MAPLANDS.eastSea.slots).toContainEqual([x, y]);
     expect(lands.MAPLANDS.eastSea.ids).toEqual(['paris']);
@@ -117,5 +117,16 @@ describe('The Zinc Quays on the maps: ?paris=1', () => {
     expect(lands.MAPLANDS.eastSea.ids).toEqual(['nightmarket', 'windisle', 'paris']);
     expect(lands.MAPLANDS.eastSea.slots).toHaveLength(3);
     for (const id of ['nightmarket', 'windisle', 'paris']) expect(terrain.groundH(wm.LAYOUT[id][0] / 10, wm.LAYOUT[id][1] / 10), id).toBeGreaterThan(terrain.SEA_Y);
+  });
+
+  it('shares the south-east shore with Chimney Valley (both switches): one pan outline holds both islands, each above the sea', async () => {
+    const { wm, terrain } = await load('?paris=1&chimneyvale=1');
+    const { inside } = await import('../src/worldwalk/camera.js');
+    for (const id of ['paris', 'chimneyvale']) {
+      const [x, z] = [wm.LAYOUT[id][0] / 10, wm.LAYOUT[id][1] / 10];
+      expect(inside(terrain.PAN_LAND, x, z), id).toBe(true);
+      expect(terrain.groundH(x, z), id).toBeGreaterThan(terrain.SEA_Y + 0.5);
+    }
+    expect(terrain.PAN_LAND.some((p) => p[0] >= 238)).toBe(true);
   });
 });
