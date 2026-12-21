@@ -207,11 +207,23 @@ export const STORY_CARDS = {
     preview: 'Rusk, a little bighorn lamb, calls from the fins. The herd has gone up to wait for rain, and the pools are dry.',
     done: ['The pools are full, the herd has had a drink, and the sun shines through the arch.'],
   },
+  // The Creek Runs (Wattle Creek, ?wattle=1): walk-scoped, so the card is the same at every start.
+  wattle: {
+    title: 'The Creek Runs',
+    preview: 'Dusty, a young kangaroo, stands on the dry creek bank with her ears up. Something far away is coming.',
+    done: ['The billabong is full, and the creek runs again.'],
+  },
   // The Drying Day (Fjord Harbour, ?fjord=1): walk-scoped, so the card is the same at every start.
   fjord: {
     title: 'The Drying Day',
     preview: 'Tangle, the otter by the boathouse, points at the empty drying racks. The morning boat has come in.',
     done: ['The racks are full, the floats shine on the rail, and the fjord answers.'],
+  },
+  // The Tea Tray (The Long Hill, ?hillpath=1): walk-scoped, so the card is the same at every start.
+  hillpath: {
+    title: 'The Tea Tray',
+    preview: 'The tea-house cat points up the long hill. A young fox sits on the path, shy of the way up, and a tea tray waits in the yard.',
+    done: ['The tea has reached the top, the hidden grove is found, and the young fox is no longer shy.'],
   },
   // The Jar in the Thread Garden (Silverleaf, ?silverleaf=1): walk-scoped, so the card is the same at every start.
   silverleaf: {
@@ -229,6 +241,12 @@ export const STORY_CARDS = {
     title: 'Zinc\'s Postcards',
     preview: 'Zinc, the booksellers\' cat, wakes by the last green box. The wind has blown the day\'s postcards away.',
     done: ['The postcards are home, the lamps are lit, and Zinc has stamped your card.'],
+  },
+  // Four Floats (Gull Crater Isle, ?windisle=1): walk-scoped, so the card is the same at every start.
+  windisle: {
+    title: 'Four Floats',
+    preview: 'Pumice, an old grey cat, waits on the jetty. A windy night blew four cork floats off her boat.',
+    done: ['The net is out, the floats bob in the cove, and the supper boat can sail.'],
   },
 };
 

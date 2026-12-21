@@ -293,3 +293,206 @@ describe('Hill Path: the life (slice 2)', () => {
     expect(readSource('src/world/hillpathlife.js')).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(/);
   });
 });
+
+// ---- slice 3: the story (The Tea Tray, src/placestory/hillpath/) --------------------------------------------------------------------------------------------------------------
+describe('The Long Hill: the story (The Tea Tray, slice 3)', () => {
+  let FB, lines, startStory, hook, saveMod, cardsMod, cueMod;
+  const flood = () => {
+    const step = 0.5, seen = new Set(), cols = colliders();
+    const free = (x, z) => inside(x, z) && G.HILLPATH_GROUND.y(x, z) > G.FLOOR + 1 && !cols.some((c) => Math.hypot(x - c.x, z - c.z) < c.r + CAT_R);
+    const q = [[Math.round(P.HILLPATH_SPAWN.x / step), Math.round(P.HILLPATH_SPAWN.z / step)]];
+    seen.add(q[0].join());
+    while (q.length) {
+      const [i, j] = q.pop();
+      for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const k = `${i + a},${j + b}`;
+        if (seen.has(k) || !free((i + a) * step, (j + b) * step) || !G.HILLPATH_GROUND.canStep(i * step, j * step, (i + a) * step, (j + b) * step)) continue;
+        seen.add(k); q.push([i + a, j + b]);
+      }
+    }
+    return (x, z) => [[0, 0], [0.5, 0], [-0.5, 0], [0, 0.5], [0, -0.5]].some(([dx, dz]) => seen.has(`${Math.round((x + dx) / step)},${Math.round((z + dz) / step)}`));
+  };
+
+  /** A stand-in for the story host: records every way a story could write the save (there must be none), every line it says, and what lies in the world. */
+  function storyRig({ reducedMotion = true, animals = null } = {}) {
+    const sc = new THREE.Scene();
+    const cat = new THREE.Object3D();
+    const writes = [], said = [], heard = [];
+    const items = new Map(), held = { id: null };
+    const never = (name) => (...args) => { writes.push([name, ...args]); return false; };
+    const host = {
+      place: 'hillpath', resumed: false, marks: false, reducedMotion, scene: sc, cat, rng: () => 0.5, session: { fx: { burst() {} }, areaLife: animals ? { state: () => ({ animals }) } : undefined },
+      walk: { audio: { chime() { heard.push('chime'); }, findChime() { heard.push('findChime'); } } },
+      ground: G.HILLPATH_GROUND,
+      record: () => ({ step: 0, done: 0, flags: 0, keeps: 0, best: [0, 0, 0, 0], time: [0, 0, 0, 0], slot: [0, 0, 0, 0, 0, 0, 0, 0] }),
+      add: (o) => { sc.add(o); return o; },
+      say: (t) => { said.push(t); },
+      addCollider: () => {},
+      addItem: (it) => { items.set(it.id, { x: it.x, z: it.z }); return true; },
+      removeItem: (id) => { items.delete(id); if (held.id === id) held.id = null; },
+      holding: () => held.id,
+      advance: never('advance'), finish: never('finish'), part: never('part'), rank: never('rank'), setFlags: never('setFlags'), keep: never('keep'), best: never('best'), time: never('time'), setSlot: never('setSlot'),
+    };
+    let t = 0;
+    const story = startStory(host);
+    const frame = (dt = 0.1) => { story.update(dt, t, cat.position); t += dt; };
+    const rig = {
+      sc, cat, writes, said, items, held, heard, story, frame,
+      frames: (secs, dt = 0.1) => { for (let i = 0; i < secs / dt; i++) frame(dt); },
+      at: (p) => { cat.position.set(p.x, G.HILLPATH_GROUND.y(p.x, p.z), p.z); frame(); },
+      pick(id) { const it = items.get(id); cat.position.set(it.x, G.HILLPATH_GROUND.y(it.x, it.z), it.z); held.id = id; frame(); },
+      press() { const line = story.prompt(cat.position); if (line) { story.interact(); frame(); } return line; }, // (a press is seen by the next frame)
+      beside: (p) => ({ x: p.x + 1.5, z: p.z - 1 }),
+      /** the whole story, by the player's own steps */
+      play() {
+        this.at(this.beside(FB.TEA_CAT)); this.press();
+        this.at(this.beside(FB.KIT)); this.press();
+        FB.LEAF_SPOTS.forEach((p) => { this.at(p); this.press(); });
+        this.at(FB.GROVE_AT); this.press();
+        this.pick('tray0'); this.at(this.beside(FB.OLD)); this.press();
+      },
+    };
+    return rig;
+  }
+  const beforeAll_ = async () => {
+    FB = await import('../src/placestory/hillpath/beats.js');
+    ({ HILLPATH_LINES: lines } = await import('../src/placestory/hillpath/words.js'));
+    ({ start: startStory } = await import('../src/placestory/hillpath/index.js'));
+    hook = await import('../src/placestory/hook.js');
+    saveMod = await import('../src/placestory/save.js');
+    cardsMod = await import('../src/placestory/cards.js');
+    cueMod = await import('../src/placestory/hillpath/cue.js');
+  };
+  it('is registered like the other dev-switch stories, needs no new saved key (the reserved id), and writes nothing', async () => {
+    await beforeAll_();
+    expect(hook.storyRow('hillpath')).toBeTruthy();
+    expect(saveMod.STORY_PLACE_IDS).toContain('hillpath');
+    expect(Object.keys(saveMod.cleanPlaceStories({ hillpath: { step: 2, flags: 1 } }))).toEqual(['hillpath']);
+    const src = ['index', 'beats', 'props', 'cue', 'words'].map((f) => readSource(`src/placestory/hillpath/${f}.js`)).join('\n');
+    expect(src).not.toMatch(/host\.(advance|finish|part|rank|setFlags|keep|best|time|setSlot)\b|savePlaceStory|writePlaceStory/);
+    expect(src).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(/);
+    expect(readSource('src/placestory/hillpath/beats.js')).not.toMatch(/from 'three'/);
+    expect(cardsMod.STORY_CARDS.hillpath.title).toBe('The Tea Tray');
+  });
+  it('has every spot dry, on the walkable ground and clear of every collider, and the tray stand and the lookout flat', async () => {
+    await beforeAll_();
+    const reach = flood();
+    const near = (p, r) => { for (let a = 0; a < 16; a++) for (let d = 0.5; d <= r; d += 0.5) if (reach(p.x + Math.cos(a * Math.PI / 8) * d, p.z + Math.sin(a * Math.PI / 8) * d)) return true; return false; };
+    for (const [name, p, r] of [['teaCat', FB.TEA_CAT, FB.GREET_REACH], ['kit', FB.KIT, FB.SIT_REACH], ['old', FB.OLD, FB.DELIVER_REACH]]) expect(near(p, r - 0.3), `${name} met on foot`).toBe(true); // (animals stand where they like: she needs only to come within reach)
+    const spots = { tray: FB.TRAY_AT, traySet: FB.TRAY_SET, grove: FB.GROVE_AT, ...Object.fromEntries(FB.LEAF_SPOTS.map((p, i) => [`leaf${i}`, p])) };
+    for (const [name, p] of Object.entries(spots)) {
+      expect(P.inWater(p.x, p.z), `${name} dry`).toBe(false);
+      expect(reach(p.x, p.z), `${name} reached`).toBe(true);
+      for (const c of colliders()) expect(Math.hypot(p.x - c.x, p.z - c.z) - c.r, `${name} clear of ${c.x},${c.z}`).toBeGreaterThan(0.3);
+    }
+    for (let i = 1; i < FB.LEAF_SPOTS.length; i++) expect(Math.hypot(FB.LEAF_SPOTS[i].x - FB.LEAF_SPOTS[i - 1].x, FB.LEAF_SPOTS[i].z - FB.LEAF_SPOTS[i - 1].z)).toBeLessThan(8); // (each leaf in sight of the next)
+    expect(Math.hypot(FB.GROVE_AT.x - P.HIDDEN_GROVE.x, FB.GROVE_AT.z - P.HIDDEN_GROVE.z)).toBeLessThan(FB.GROVE_R);
+  });
+  it('plays whole, in the story\'s order, with no save write and an answer in the world for each press', async () => {
+    await beforeAll_();
+    const { getLedger } = await import('../src/answers/index.js');
+    const rig = storyRig();
+    const before = getLedger()?.count ?? 0;
+    expect(rig.said[0]).toBe(lines['hillpath.story.look']);
+    expect(rig.story.beat).toBe(FB.BEAT.HELLO);
+    rig.at(FB.GROVE_AT);
+    expect(rig.story.state.grove).toBe(false); // (the cat comes first; leaves never count out of order)
+    rig.play();
+    expect(rig.story.beat).toBe(FB.BEAT.TOLD);
+    expect(rig.story.state).toMatchObject({ met: true, sat: true, leaves: 3, grove: true, served: true });
+    expect(rig.writes).toEqual([]);
+    expect(rig.said).toEqual(expect.arrayContaining(['look', 'tray', 'told'].map((k) => lines[`hillpath.story.${k}`])));
+    expect(getLedger().count - before).toBeGreaterThanOrEqual(7); // (hello, sit, three leaves, the grove, the tray)
+    expect(rig.heard).toContain('findChime');
+    expect(rig.items.size).toBe(0);
+    expect(rig.story.prompt(rig.cat.position)).toBeNull();
+    expect(rig.story.cue()).toBeNull();
+    for (const n of ['hillpath-story:tray', 'hillpath-story:bubble', 'hillpath-story:sit']) expect(rig.sc.getObjectByName(n), n).toBeTruthy();
+    expect(rig.sc.getObjectByName('hillpath-story:tray').visible).toBe(true);
+  });
+  it('says what to press at each thing, and never before the thing is ready', async () => {
+    await beforeAll_();
+    const rig = storyRig();
+    rig.at(rig.beside(FB.KIT));
+    expect(rig.story.prompt(rig.cat.position)).toBeNull(); // (the cat first)
+    rig.at(rig.beside(FB.TEA_CAT));
+    expect(rig.story.prompt(rig.cat.position)).toBe(lines['hillpath.prompt.greet']);
+    rig.press();
+    expect(rig.story.prompt(rig.cat.position)).toBeNull(); // (said hello once)
+    rig.at(rig.beside(FB.KIT));
+    expect(rig.story.prompt(rig.cat.position)).toBe(lines['hillpath.prompt.sit']);
+    rig.press();
+    rig.at(FB.GROVE_AT);
+    expect(rig.story.prompt(rig.cat.position)).toBeNull(); // (the leaves lead the way first)
+    rig.at(FB.LEAF_SPOTS[1]);
+    expect(rig.story.prompt(rig.cat.position)).toBe(lines['hillpath.prompt.leaf']);
+    for (const p of FB.LEAF_SPOTS) { rig.at(p); rig.press(); }
+    rig.at(FB.GROVE_AT);
+    expect(rig.story.prompt(rig.cat.position)).toBe(lines['hillpath.prompt.grove']);
+    rig.press();
+    expect(rig.story.beat).toBe(FB.BEAT.TRAY);
+    expect(rig.items.has('tray0')).toBe(true);
+    rig.at(rig.beside(FB.OLD));
+    expect(rig.story.prompt(rig.cat.position)).toBeNull(); // (no tray in her mouth: nothing to set down)
+    rig.pick('tray0'); rig.at(rig.beside(FB.OLD));
+    expect(rig.story.prompt(rig.cat.position)).toBe(lines['hillpath.prompt.serve']);
+    for (const [id, line] of Object.entries(lines)) { if (id.includes('prompt')) expect(line, id).toMatch(/^E — /); }
+  });
+  it('asks the life where the animals stand, and cannot stall: 90 s of doing nothing takes each next step, to the day told', async () => {
+    await beforeAll_();
+    const moved = storyRig({ animals: { teahouseCat: { x: -8, z: 55 }, oldCat: { x: 5, z: -54 }, fox: { x: 11, z: 51 } } });
+    moved.at(moved.beside({ x: -8, z: 55 }));
+    expect(moved.story.prompt(moved.cat.position)).toBe(lines['hillpath.prompt.greet']); // (the cat has strolled from her spot)
+    const rig = storyRig();
+    rig.at(FB.TEA_CAT);
+    rig.frames(FB.NUDGE_S * 12, 0.25);
+    expect(rig.story.beat).toBe(FB.BEAT.TOLD);
+    expect(rig.writes).toEqual([]);
+    expect(rig.story.state).toMatchObject({ met: true, sat: true, leaves: 3, grove: true, served: true });
+    expect(rig.items.size).toBe(0);
+    expect(rig.sc.getObjectByName('hillpath-story:tray').visible).toBe(true);
+  });
+  it('gives the cue marks a goal at every beat, a thing to take, and none once it is told', async () => {
+    await beforeAll_();
+    const rig = storyRig();
+    expect(rig.story.cue().goal).toEqual(FB.TEA_CAT);
+    rig.at(rig.beside(FB.TEA_CAT)); rig.press(); rig.frame();
+    expect(rig.story.cue().goal).toEqual(FB.KIT);
+    rig.at(rig.beside(FB.KIT)); rig.press();
+    expect(rig.story.cue().goal).toEqual(FB.LEAF_SPOTS[0]);
+    for (const p of FB.LEAF_SPOTS) { rig.at(p); rig.press(); }
+    expect(rig.story.cue().goal).toEqual(FB.GROVE_AT);
+    rig.at(FB.GROVE_AT); rig.press();
+    expect(rig.story.cue().take.map((t) => t.id)).toEqual(['tray0']);
+    rig.pick('tray0');
+    expect(rig.story.cue().goal).toEqual(FB.OLD);
+    rig.at(rig.beside(FB.OLD)); rig.press();
+    expect(rig.story.cue()).toBeNull();
+    expect(cueMod.hillpathCue({ beat: FB.BEAT.TOLD, teaCat: FB.TEA_CAT, fox: FB.KIT, oldCat: FB.OLD, holding: null, leaves: [], trayOut: false })).toBeNull();
+  });
+  it('keeps the sit-ring whole under reduced motion, and grows it over time otherwise', async () => {
+    await beforeAll_();
+    const still = storyRig({ reducedMotion: true });
+    still.at(still.beside(FB.TEA_CAT)); still.press(); still.at(still.beside(FB.KIT)); still.press(); still.frame();
+    expect(still.sc.getObjectByName('hillpath-story:sit').children[0].scale.x).toBeCloseTo(1.2, 5);
+    const move = storyRig({ reducedMotion: false });
+    const ring = move.sc.getObjectByName('hillpath-story:sit');
+    expect(ring.visible).toBe(false);
+    move.at(move.beside(FB.TEA_CAT)); move.press(); move.at(move.beside(FB.KIT)); move.press();
+    expect(ring.visible).toBe(true);
+  });
+  it('keeps its words plain and its rules: both word sets read the same, no series word, no foreign word, no rite, no writing, no glow, no people', async () => {
+    await beforeAll_();
+    const { phrase } = await import('../src/clanphrases.js');
+    const banned = /worship|pray|shrine|temple|sacred|offering|\bbow(s|ed|ing)?\b|\bclap|charm|fortune|altar|priest|monk|kyoto|japan|torii|\bfox statue/i;
+    for (const [id, line] of Object.entries(lines)) {
+      expect(phrase(id), id).toBe(line);
+      expect(line, id).not.toMatch(/\b(clan|warrior|apprentice|leader|medicine|kittypet)\b/i);
+      expect(line, id).not.toMatch(banned);
+    }
+    for (const f of ['index', 'beats', 'props', 'cue', 'words']) {
+      const src = readSource(`src/placestory/hillpath/${f}.js`);
+      expect(src, f).not.toMatch(/canvas|CanvasTexture|fillText|TextGeometry|src\/people|createPeopleKit|emissive|PointLight|innerHTML/i);
+    }
+  });
+});
