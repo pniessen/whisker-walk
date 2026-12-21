@@ -173,6 +173,8 @@ export function buildLinks(/** @type {WalkStop[]} */ stops, /** @type {Record<st
     if (!best) break;
     add(best.a, best.b, 'road');
   }
+  // the ferry (M3) comes last, an extra link: added before the roads, it joined the Docks and the Savanna early and a road was left out
+  if (by.has('docks') && by.has('savanna')) add('docks', 'savanna', 'ferry');
   for (const l of links) l.pts = drape(l.pts, l.kind);
   return links;
 }
