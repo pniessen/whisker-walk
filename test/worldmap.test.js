@@ -163,7 +163,7 @@ describe('world map: the world as data', () => {
   });
 
   it('the world, the layout, the places and the coast are fixed data', () => {
-    expect(WORLD).toEqual({ w: 1840, h: 920 });
+    expect(WORLD).toEqual({ x: -900, y: -640, w: 3600, h: 2340 });
     expect(PLACE_R).toBe(84);
     for (const list of [STREET_PLACES, TOWN_PLACES, GATE_PLACES, COAST, GATEWAYS, MOON_BEAM, LAYOUT]) expect(Object.isFrozen(list)).toBe(true);
     expect(STREET_PLACES.map((p) => p.id)).toEqual(WANT_STREET_PLACES);
@@ -190,14 +190,14 @@ describe('world map: the world as data', () => {
     const rs = m.regions.map((r) => r.r);
     expect(Math.max(...rs) / Math.min(...rs)).toBeLessThanOrEqual(1.25);
     for (const r of m.regions) {
-      expect(r.x - r.r >= 0 && r.x + r.r <= WORLD.w && r.y + r.r <= WORLD.h, r.id).toBe(true);
+      expect(r.x - r.r >= WORLD.x && r.x + r.r <= WORLD.x + WORLD.w && r.y + r.r <= WORLD.y + WORLD.h, r.id).toBe(true);
       // only the Moon stands above the land: up in the sky
-      expect(r.y - r.r >= 0 || r.id === 'moon', r.id).toBe(true);
+      expect(r.y - r.r >= WORLD.y || r.id === 'moon', r.id).toBe(true);
     }
     const view = WORLD_VIEW;
-    expect(view.x).toBe(0);
-    expect(view.x + view.w).toBeGreaterThanOrEqual(WORLD.w);
-    expect(view.y + view.h).toBeGreaterThanOrEqual(WORLD.h);
+    expect(view.x).toBe(-900);
+    expect(view.x + view.w).toBeGreaterThanOrEqual(WORLD.x + WORLD.w);
+    expect(view.y + view.h).toBeGreaterThanOrEqual(WORLD.y + WORLD.h);
     expect(view.y).toBeLessThanOrEqual(regionOf(m, 'moon').y - regionOf(m, 'moon').r - 4);
   });
 
