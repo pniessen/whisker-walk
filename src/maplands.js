@@ -5,6 +5,7 @@
 
 import { auroraOn } from './auroraflag.js';
 import { fjordOn } from './fjordflag.js';
+import { kettlequayOn } from './kettlequayflag.js';
 
 export const MAPLANDS = Object.freeze({
   homeLand: Object.freeze({
@@ -52,10 +53,10 @@ export const MAPLANDS = Object.freeze({
       [560, 1500], // Dune Oasis slot
       [1010, 1430], // Rock Canyon slot
       [1440, 1480], // red-rock desert slot
-      [100, 1250], // spare 1
+      [100, 1250], // spare 1 (Kettle Quay's: a harbour city on a strait, the sea-facing west end of the south sea, a road over the water from the Docks)
       [1200, 1280], // spare 2
     ],
-    ids: [],
+    ids: kettlequayOn() ? ['kettlequay'] : [], // Kettle Quay takes spare 1 (its map step, ?kettlequay=1)
   }),
   eastSea: Object.freeze({
     name: 'The East Sea',

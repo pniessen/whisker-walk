@@ -60,6 +60,7 @@ import { bambooOn } from './bambooflag.js';
 import { wattleOn } from './wattleflag.js';
 import { auroraOn } from './auroraflag.js';
 import { fjordOn } from './fjordflag.js';
+import { kettlequayOn } from './kettlequayflag.js';
 import { soukOn } from './soukflag.js';
 import { lakefenOn } from './lakefenflag.js';
 import { floatingmarketOn } from './floatingmarketflag.js';
@@ -154,6 +155,8 @@ export const GATEWAY_ENDS = Object.freeze({
     // round it, so the gate is the way through.
     end({ id: 'docks-seaside', gateway: 'docks-seaside', x: 35, z: -20, faces: 'east', to: 'seaside', twin: 'seaside-docks', look: 'promenade', wings: [18.6, 16.7] }),
     // Rock Canyon (the map step; on for everyone, ?canyon=0 turns it off): the Docks' south-west edge (bounds x -38), a signpost with its painted name board.
+    // Kettle Quay (the map step; only with ?kettlequay=1): the Docks' south edge (bounds z 40), a signpost with its painted name board.
+    ...(kettlequayOn() ? [end({ id: 'docks-kettlequay', gateway: 'docks-kettlequay', x: -28, z: 38, faces: 'south', to: 'kettlequay', twin: 'kettlequay-docks', look: 'signpost', sign: true })] : []),
     ...(canyonOn() ? [end({ id: 'docks-canyon', gateway: 'docks-canyon', x: -35.5, z: 30, faces: 'west', to: 'canyon', twin: 'canyon-docks', look: 'signpost', sign: true })] : []),
   ]),
   seaside: Object.freeze([
@@ -253,6 +256,8 @@ export const GATEWAY_ENDS = Object.freeze({
   } : {}),
   ...(alpineOn() ? { alpine: [end({ id: 'alpine-snowville', gateway: 'snowville-alpine', x: 44.5, z: 20, faces: 'east', to: 'snowville', twin: 'snowville-alpine', look: 'signpost' })] } : {}),
   // Fjord Harbour's own way back (only with ?fjord=1): the south shore beside the jetty's foot, on open ground 6 m from anything: she lands 3.6 m in at (6, 46.4), facing north, the fjord's head ahead.
+  // Kettle Quay's own way back (only with ?kettlequay=1): the quay's east end (bounds x 48), on the promenade: she lands 3.6 m in at (44.4, 29), facing west, the whole quay ahead.
+  ...(kettlequayOn() ? { kettlequay: [end({ id: 'kettlequay-docks', gateway: 'docks-kettlequay', x: 48, z: 29, faces: 'east', to: 'docks', twin: 'docks-kettlequay', look: 'signpost' })] } : {}),
   ...(fjordOn() ? { fjord: [end({ id: 'fjord-snowville', gateway: 'snowville-fjord', x: 6, z: 50, faces: 'south', to: 'snowville', twin: 'snowville-fjord', look: 'signpost' })] } : {}),
   ...(auroraOn() ? { aurora: [end({ id: 'aurora-snowville', gateway: 'snowville-aurora', x: -5, z: 29.5, faces: 'south', to: 'snowville', twin: 'snowville-aurora', look: 'signpost' })] } : {}),
   // Bamboo Mist (the map step; only with ?bamboo=1): the Jungle Lodge's north edge (bounds z -38), a signpost with its painted name board; the grove's own way back is on its south edge (bounds z 33),
@@ -287,7 +292,7 @@ export function liveEndsFor(/** @type {unknown} */ areaId, /** @type {GateCatalo
   const areas = /** @type {Record<string, { flag?: string }>} */ (catalog && catalog.areas);
   // a place behind its own switch (the Treehouse village, `flag: 'treehouse'`; Bonebrook Valley, `flag: 'bonebrook'`) has no live end until the switch is on, and nor has the end inside it
   // (Dune Oasis's ends are spread in only while ?dunes=0 is not, below; Sunset Savanna's while ?savanna=0 is not; Harvest Hollow's while ?hollow=0 is not)
-  return endsFor(areaId, table).filter((e) => own(areas, e.to) && !(areas[e.to].flag === 'treehouse' && !treehouseOn()) && (savannaOn() || (areas[e.to].flag !== 'savanna' && areaId !== 'savanna')) && (hollowOn() || (areas[e.to].flag !== 'hollow' && areaId !== 'hollow')) && (bonebrookOn() || (areas[e.to].flag !== 'bonebrook' && areaId !== 'bonebrook')) && (alpineOn() || (areas[e.to].flag !== 'alpine' && areaId !== 'alpine')) && (bambooOn() || (areas[e.to].flag !== 'bamboo' && areaId !== 'bamboo')) && (auroraOn() || (areas[e.to].flag !== 'aurora' && areaId !== 'aurora')) && (fjordOn() || (areas[e.to].flag !== 'fjord' && areaId !== 'fjord')) && (soukOn() || (areas[e.to].flag !== 'souk' && areaId !== 'souk')) && (wattleOn() || (areas[e.to].flag !== 'wattle' && areaId !== 'wattle')));
+  return endsFor(areaId, table).filter((e) => own(areas, e.to) && !(areas[e.to].flag === 'treehouse' && !treehouseOn()) && (savannaOn() || (areas[e.to].flag !== 'savanna' && areaId !== 'savanna')) && (hollowOn() || (areas[e.to].flag !== 'hollow' && areaId !== 'hollow')) && (bonebrookOn() || (areas[e.to].flag !== 'bonebrook' && areaId !== 'bonebrook')) && (alpineOn() || (areas[e.to].flag !== 'alpine' && areaId !== 'alpine')) && (bambooOn() || (areas[e.to].flag !== 'bamboo' && areaId !== 'bamboo')) && (auroraOn() || (areas[e.to].flag !== 'aurora' && areaId !== 'aurora')) && (fjordOn() || (areas[e.to].flag !== 'fjord' && areaId !== 'fjord')) && (kettlequayOn() || (areas[e.to].flag !== 'kettlequay' && areaId !== 'kettlequay')) && (soukOn() || (areas[e.to].flag !== 'souk' && areaId !== 'souk')) && (wattleOn() || (areas[e.to].flag !== 'wattle' && areaId !== 'wattle')));
 }
 
 export function gatewayNear(/** @type {string} */ areaId, /** @type {number} */ x, /** @type {number} */ z, /** @type {GateCatalog} */ catalog, { reach = GATE_REACH, table = GATEWAY_ENDS } = /** @type {{ reach?: number, table?: typeof GATEWAY_ENDS }} */ ({})) {

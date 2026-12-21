@@ -11,17 +11,26 @@ import { LAND_LAYOUT, LAND_GATEWAYS } from './landset.js';
 import { COAST, RIVER, lineDist, polyDist, riverDist, lakeDist } from './geography.js';
 import { auroraOn } from '../auroraflag.js';
 import { fjordOn } from '../fjordflag.js';
+import { kettlequayOn } from '../kettlequayflag.js';
 
 const S = 0.1; // scene units per map unit (graph.js's SCALE)
 // Far-north map steps (Aurora Ice Bay with ?aurora=1, Fjord Harbour with ?fjord=1, at load): their slots are out in the Cold North, beyond the north coast, so the land grid reaches north to them and a small island
 // lifts each out of the sea (the road to it is a causeway, below). Switch off: no island, the grid and the pan outline are exactly as before.
-/** @type {{ at: [number, number], snow: boolean, spur: number[][] }[]} */
+/** @type {{ at: [number, number], snow: boolean, sand?: boolean, spur: number[][] }[]} */
 const ISLANDS = [];
 if (auroraOn() && LAYOUT.aurora) ISLANDS.push({ at: [LAYOUT.aurora[0] * S, LAYOUT.aurora[1] * S], snow: true, spur: [[48, 2], [48, -58], [98, -58], [98, 2]] });
 if (fjordOn() && LAYOUT.fjord) ISLANDS.push({ at: [LAYOUT.fjord[0] * S, LAYOUT.fjord[1] * S], snow: false, spur: [[100, 2], [100, -58], [124, -58], [124, 2]] }); // (Fjord Harbour's island is grey rock and moss)
-const FAR_NORTH = ISLANDS.length > 0;
+// Kettle Quay's map step (?kettlequay=1 at load): its slot is in the Sunlands, south and west over the sea past the south-west corner of the coast, so the grid reaches south and west to it and a small sandy island lifts it out of the sea (a causeway is its road).
+if (kettlequayOn() && LAYOUT.kettlequay) ISLANDS.push({ at: [LAYOUT.kettlequay[0] * S, LAYOUT.kettlequay[1] * S], snow: false, sand: true, spur: [[64, 140], [-8, 140], [-8, 92.5]] });
+const FAR_NORTH = ISLANDS.some((i) => i.at[1] < 0);
+const FAR_SOUTH = ISLANDS.some((i) => i.at[1] > 100);
 /** The outline the camera's pan keeps over: the coast, and with a far-north switch on a spur north over the pass to each island. */
-export const PAN_LAND = FAR_NORTH ? [COAST[0], ...ISLANDS.flatMap((i) => i.spur), ...COAST.slice(1)] : COAST;
+export const PAN_LAND = (() => {
+  /** @type {number[][]} */
+  let out = FAR_NORTH ? [COAST[0], ...ISLANDS.filter((i) => i.at[1] < 0).flatMap((i) => i.spur), ...COAST.slice(1)] : COAST;
+  if (FAR_SOUTH) { const k = out.findIndex((p) => p[0] === 71 && p[1] === 92.5); out = [...out.slice(0, k + 1), ...ISLANDS.filter((i) => i.at[1] > 100).flatMap((i) => i.spur), ...out.slice(k + 1)]; }
+  return out;
+})();
 // The coast, her river and her lake are the paper map's own (geography.js): one geography for the two maps.
 export { COAST, RIVER, lineDist };
 export const FLAT_IN = 7.9; // a place's terrace is flat this far from its centre (the plaza is PLAZA_R = 5)
@@ -115,7 +124,7 @@ function fieldH(x, z) {
 
 // The land's grid: its corners' heights, worked out once. Every height on the map is read from these triangles, so the roads,
 // the plazas, the scenery and the cat stand exactly on the land that is drawn.
-const X0 = 2, Z0 = FAR_NORTH ? -64 : -8, NX = 97, NZ = FAR_NORTH ? 85 : 57; // (the same far edge, z 106)
+const X0 = FAR_SOUTH ? -14 : 2, Z0 = FAR_NORTH ? -64 : -8, NX = (196 - X0) / STEP, NZ = ((FAR_SOUTH ? 150 : 106) - Z0) / STEP; // (the same far edges, x 196 and z 106, or z 150 with Kettle Quay's island; the grid starts at x -14 with it)
 /** @type {Float64Array | null} */ let grid = null;
 /** @type {Float64Array | null} */ let normals = null; // (each corner's smooth normal, from the shaped land)
 /** @type {(x: number, z: number, e: number) => number[]} */
@@ -184,6 +193,7 @@ export function landColor(x, z, tints = /** @type {{ x: number, z: number, rgb: 
   if (slope > 0.75) col = mix(col, ROCK, smooth(0.75, 1.3, slope));
   if (h > 5.2 && z < 24 && x > 66 && x < 110) col = mix(col, SNOW, smooth(5.2, 6.6, h)); // (Snowville's peaks only)
   for (const i of ISLANDS) if (i.snow) col = mix(col, SNOW, 0.85 * (1 - smooth(7, 14, Math.hypot(x - i.at[0], z - i.at[1])))); // (Aurora Ice Bay's island is snow)
+  for (const i of ISLANDS) if (i.sand) col = mix(col, SAND, 0.85 * (1 - smooth(7, 14, Math.hypot(x - i.at[0], z - i.at[1])))); // (Kettle Quay's island is pale sand)
   if (c < 8) col = mix(col, SAND, smooth(1.2, 0.5, h) * smooth(8, 4, c));
   if (h < SEA_Y + 0.3) col = mix(col, WET, smooth(SEA_Y + 0.3, SEA_Y - 0.3, h));
   // baked shade: the hollows are a little darker (the light has no shadow map)

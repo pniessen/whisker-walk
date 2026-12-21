@@ -71,6 +71,7 @@ export const REGIONS = Object.freeze({
     'lighthouse',
     'reef',
     'canyon',
+    'kettlequay',
   ],
   moon: [
     'moon',

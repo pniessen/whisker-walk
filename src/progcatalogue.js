@@ -69,6 +69,7 @@ import { bambooOn } from './bambooflag.js';
 import { wattleOn } from './wattleflag.js';
 import { auroraOn } from './auroraflag.js';
 import { fjordOn } from './fjordflag.js';
+import { kettlequayOn } from './kettlequayflag.js';
 import { soukOn } from './soukflag.js';
 import { RESERVED_PLACE_IDS } from './reservedplaces.js';
 // The family build keeps its own save beside nothing else: another key, so a public save is never read
@@ -519,6 +520,8 @@ export const CATALOG = {
     // Aurora Ice Bay (map step, owner 2026-12-10; its own spot in the Cold North, 2026-12-21): a free place of the Other region, after 2 Snowville walks, entered by Snowville's north signpost (no gate, no teleport). `flag: 'aurora'` keeps it out of every card, map, signpost and walk until ?aurora=1.
     ...(auroraOn() ? { aurora: { name: 'Aurora Ice Bay', price: 0, requires: { area: 'snowville', walks: 2 }, flag: 'aurora' } } : {}),
     // Fjord Harbour (map step, owner 2026-12-10; its own spot in the Cold North, 2026-12-21): a free place of the Other region, after 2 Snowville walks, entered by Snowville's north signpost beside Aurora's (no gate, no teleport). `flag: 'fjord'` keeps it out of every card, map, signpost and walk until ?fjord=1.
+    // Kettle Quay (map step, owner 2026-12-10; its own spot in the Sunlands, 2026-12-21): a free place of the Other region, after 2 Docks walks, entered by the Docks' west signpost (no gate, no teleport). `flag: 'kettlequay'` keeps it out of every card, map, signpost and walk until ?kettlequay=1.
+    ...(kettlequayOn() ? { kettlequay: { name: 'Kettle Quay', price: 0, requires: { area: 'docks', walks: 2 }, flag: 'kettlequay' } } : {}),
     ...(fjordOn() ? { fjord: { name: 'Fjord Harbour', price: 0, requires: { area: 'snowville', walks: 2 }, flag: 'fjord' } } : {}),
     // The Lantern Souk (map step, owner 2026-12-10): a free place of the Urban region, after 2 Market Square walks, entered by the Square's east signpost (no gate, no teleport). `flag: 'souk'` keeps it out of every card, map, signpost and walk until ?souk=1.
     ...(soukOn() ? { souk: { name: 'The Lantern Souk', price: 0, requires: { area: 'market', walks: 2 }, flag: 'souk' } } : {}),

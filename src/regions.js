@@ -27,6 +27,7 @@ import { bambooOn } from './bambooflag.js';
 import { wattleOn } from './wattleflag.js';
 import { auroraOn } from './auroraflag.js';
 import { fjordOn } from './fjordflag.js';
+import { kettlequayOn } from './kettlequayflag.js';
 import { soukOn } from './soukflag.js';
 import { seriesMode, SERIES_ON, words } from './wordset.js'; // (the borrowed word comes through the word-table seam)
 
@@ -72,6 +73,7 @@ export const REGIONS = Object.freeze([
     ...(floatingmarketOn() ? ['floatingmarket'] : []),
     ...(auroraOn() ? ['aurora'] : []),
     ...(fjordOn() ? ['fjord'] : []),
+    ...(kettlequayOn() ? ['kettlequay'] : []),
   ] },
 ].map((r) => Object.freeze({ ...r, members: Object.freeze(r.members) })));
 

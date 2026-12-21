@@ -55,6 +55,8 @@ const SOUK = soukOn(); // The Lantern Souk's map step: its spot, place, land and
 const BAMBOO = bambooOn(); // Bamboo Mist's map step: its spot, place, land and road exist only while ?bamboo=1 is in the address
 import { auroraOn } from './auroraflag.js';
 import { fjordOn } from './fjordflag.js';
+import { kettlequayOn } from './kettlequayflag.js';
+const KETTLEQUAY = kettlequayOn(); // Kettle Quay's map step: its spot, place, land and road exist only while ?kettlequay=1 is in the address (its own slot in the Sunlands, src/maplands.js)
 const FJORD = fjordOn(); // Fjord Harbour's map step: its spot, place, land and road exist only while ?fjord=1 is in the address (its own slot in the Cold North, src/maplands.js)
 const AURORA = auroraOn(); // Aurora Ice Bay's map step: its spot, place, land and road exist unless ?aurora=0 is in the address (its own slot in the Cold North, src/maplands.js)
 const ALPINE = alpineOn(); // Alpine Village's map step: its spot, place, land and road exist unless ?alpine=0 is in the address (on for everyone)
@@ -104,6 +106,7 @@ export const LAYOUT = Object.freeze({
   ...(CANALLOCK ? { canallock: [1590, 30] } : {}), // Canal Lock (?canallock=1 at load: the map step), on the north edge east of the Greenhouse and north of the Jungle (170 or more from each; the Farm's neighbours are full); it moves when the bigger map lands
   ...(ALPINE ? { alpine: [735, 220] } : {}), // Alpine Village (on for everyone, ?alpine=0 at load turns it off: the map step), in the open ground in the middle of the top grid, 174 from Snowville, the Moor, the Rooftops and the Gorge; it moves when the bigger map lands
   ...(AURORA ? { aurora: [650, -400] } : {}), // Aurora Ice Bay (?aurora=1 at load: the map step), in its own slot in the Cold North, north over the pass from Snowville (src/maplands.js, docs/superpowers/specs/2026-12-10-world-map-expansion-design.md)
+  ...(KETTLEQUAY ? { kettlequay: [100, 1250] } : {}), // Kettle Quay (?kettlequay=1 at load: the map step), in the Sunlands' first spare slot, across the south sea to the south-west of the Docks (src/maplands.js, docs/superpowers/specs/2026-12-10-world-map-expansion-design.md)
   ...(FJORD ? { fjord: [1100, -350] } : {}), // Fjord Harbour (?fjord=1 at load: the map step), in the second slot of the Cold North, north of the Treehouse and the Moon's side of Snowville (src/maplands.js)
   ...(SOUK ? { souk: [1000, 650] } : {}), // The Lantern Souk (?souk=1 at load: the map step), in the open ground between the Park, the Town and the Market Square (177 from each); it moves when the bigger map lands
   ...(BAMBOO ? { bamboo: [1760, -40] } : {}), // Bamboo Mist (on for everyone, ?bamboo=0 at load turns it off: the map step), on the north-east edge above the Jungle Lodge (218 from it, 184 from Canal Lock, which holds [1590,30]); it moves when the bigger map lands
@@ -168,6 +171,8 @@ export const STREET_PLACES = freezeAll([
   ...(AURORA ? [{ id: 'aurora', areaId: 'aurora', ...at('aurora') }] : []),
   // Fjord Harbour (the map step): only with ?fjord=1 (the row's `flag: 'fjord'`), in the Cold North, reached by Snowville's north signpost.
   ...(FJORD ? [{ id: 'fjord', areaId: 'fjord', ...at('fjord') }] : []),
+  // Kettle Quay (the map step): only with ?kettlequay=1 (the row's `flag: 'kettlequay'`), in the Sunlands, reached by the Docks' south-west signpost.
+  ...(KETTLEQUAY ? [{ id: 'kettlequay', areaId: 'kettlequay', ...at('kettlequay') }] : []),
   // The Lantern Souk (the map step): only with ?souk=1 (the row's `flag: 'souk'`), reached by the Market Square's east signpost.
   ...(SOUK ? [{ id: 'souk', areaId: 'souk', ...at('souk') }] : []),
 ]);
@@ -195,6 +200,7 @@ export const STREET_LAND = Object.freeze({
   ...(WATTLE ? { wattle: '#e3b48a' } : {}),
   ...(AURORA ? { aurora: '#cfe4f2' } : {}),
   ...(FJORD ? { fjord: '#b9d3d6' } : {}),
+  ...(KETTLEQUAY ? { kettlequay: '#c9b5a0' } : {}),
   ...(SOUK ? { souk: '#e3c08c' } : {}),
   greenhouse: '#bfe3b5',
   hollow: '#d9a35a',
@@ -285,6 +291,8 @@ export const GATEWAYS = Object.freeze([
   // Snowville to Aurora Ice Bay (behind ?aurora=1): north over the pass, through the gap between Clockbend and the cloud island, into the Cold North.
   ...(AURORA ? [{ id: 'snowville-aurora', from: 'snowville', to: 'aurora', road: [[870, 26], [845, -60], [790, -250], [670, -318]] }] : []),
   // Snowville to Fjord Harbour (behind ?fjord=1): up between the cloud island and the Moon, into the Cold North.
+  // Docks to Kettle Quay (behind ?kettlequay=1): south from the Docks over the sea on a causeway, west to the Sunlands' harbour city.
+  ...(KETTLEQUAY ? [{ id: 'docks-kettlequay', from: 'docks', to: 'kettlequay', road: [[825, 855], [760, 1050], [420, 1260], [185, 1235]] }] : []),
   ...(FJORD ? [{ id: 'snowville-fjord', from: 'snowville', to: 'fjord', road: [[915, 40], [1040, -20], [1100, -170], [1100, -285]] }] : []),
   // Market Square to The Lantern Souk (behind ?souk=1: the model and the walkable map keep only the roads whose two places are shown).
   ...(SOUK ? [{ id: 'market-souk', from: 'market', to: 'souk', road: [[1068, 713], [1066, 711], [1064, 709], [1062, 707]] }] : []),
