@@ -484,7 +484,7 @@ export const CATALOG = {
     // Bonebrook Valley (map step): a free place of the Other region, after 2 River walks, entered by the River's south signpost. `flag: 'bonebrook'` keeps it out of every card, map circle and signpost when ?bonebrook=0 (src/bonebrookflag.js, src/edition.js areaShown).
     ...(bonebrookOn() ? { bonebrook: { name: 'Bonebrook Valley', price: 0, requires: { area: 'river', walks: 2 }, flag: 'bonebrook' } } : {}),
     // The Great Wall (map step, owner 2026-12-10; a World Tour stop, Juniper's balloon: src/tour/stops.js): free and open from the start (the balloon needs no walks), no road, no teleport pair. `flag: 'greatwall'` on for everyone since 2026-12-19; ?greatwall=0 turns it off (src/greatwallflag.js).
-    // Rock Canyon (map step, owner 2026-12-10): free, after 2 Docks walks, entered by the Docks' south-west signpost. `flag: 'canyon'` keeps it out of every card, map circle and signpost until ?canyon=1 (src/canyonflag.js).
+    // Rock Canyon (map step, owner 2026-12-10): free, after 2 Docks walks, entered by the Docks' south-west signpost. `flag: 'canyon'` keeps it out of every card, map circle and signpost while ?canyon=0 is in the address (on for everyone; src/canyonflag.js).
     ...(canyonOn() ? { canyon: { name: 'Rock Canyon', price: 0, requires: { area: 'docks', walks: 2 }, flag: 'canyon' } } : {}),
     ...(greatwallOn() ? { greatwall: { name: 'The Great Wall', price: 0, flag: 'greatwall' } } : {}),
     // Greece (map step, owner 2026-12-10; a World Tour stop, Juniper's balloon: src/tour/stops.js): free and open from the start, no road. `flag: 'silverleaf'` keeps it out of every card, map and walk until ?silverleaf=1.
