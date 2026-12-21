@@ -18,11 +18,13 @@ import { escapeHtml } from '../escapehtml.js';
 import { dunesIconOn } from '../dunesflag.js';
 import { graniteOn } from '../graniteflag.js';
 import { bonebrookOn } from '../bonebrookflag.js';
+import { floatingmarketOn } from '../floatingmarketflag.js';
 import { clockbendOn } from '../clockbendflag.js';
 import { greatwallOn } from '../greatwallflag.js';
 import { canyonOn } from '../canyonflag.js';
 import { silverleafOn } from '../silverleafflag.js';
 import { castlehillOn } from '../castlehillflag.js';
+import { archesOn } from '../archesflag.js';
 import { polderOn } from '../polderflag.js';
 import { canallockOn } from '../canallockflag.js';
 import { alpineOn } from '../alpineflag.js';
@@ -102,6 +104,7 @@ export const STREET_ICON = {
   ...(dunesIconOn() ? { dunes: '🐪' } : {}),
   fair: '🎡',
   farm: '🚜',
+  ...(floatingmarketOn() ? { floatingmarket: '🛶' } : {}),
   ...(graniteOn() ? { granite: '🏔️' } : {}),
   ...(greatwallOn() ? { greatwall: '🏯' } : {}),
   ...(silverleafOn() ? { silverleaf: '🏛️' } : {}),
@@ -110,6 +113,7 @@ export const STREET_ICON = {
   ...(canallockOn() ? { canallock: '🚣' } : {}),
   ...(bambooOn() ? { bamboo: '🎍' } : {}),
   ...(castlehillOn() ? { castlehill: '🏰' } : {}),
+  ...(archesOn() ? { arches: '🪨' } : {}),
   ...(canyonOn() ? { canyon: '🏜️' } : {}),
   greenhouse: '🌿',
   hollow: '🍂',

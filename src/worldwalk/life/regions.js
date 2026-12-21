@@ -17,6 +17,7 @@ export const REGIONS = Object.freeze({
   hills: [
     'pines',
     'moor',
+    'arches',
     'castlehill',
     'snowville',
     'treehouse',
@@ -57,6 +58,7 @@ export const REGIONS = Object.freeze({
     'terraces',
     'bonebrook',
     'silverleaf',
+    'floatingmarket',
   ],
   shore: [
     'docks',

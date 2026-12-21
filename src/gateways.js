@@ -53,10 +53,12 @@ import { savannaOn } from './savannaflag.js';
 import { hollowOn } from './hollowflag.js';
 import { dunesOn } from './dunesflag.js';
 import { graniteOn } from './graniteflag.js';
+import { archesOn } from './archesflag.js';
 import { bonebrookOn } from './bonebrookflag.js';
 import { alpineOn } from './alpineflag.js';
 import { bambooOn } from './bambooflag.js';
 import { lakefenOn } from './lakefenflag.js';
+import { floatingmarketOn } from './floatingmarketflag.js';
 import { canyonOn } from './canyonflag.js';
 
 export const GATE_REACH = 1.6; // m, cat centre to gate centre
@@ -103,6 +105,7 @@ export function gatewayEnd(/** @type {GatewayEndRow} */ { id, gateway, x, z, fac
   });
 }
 const end = gatewayEnd;
+const RIVER_GRANITE_END = end({ id: 'river-granite', gateway: 'river-granite', x: -48, z: 42, faces: 'west', to: 'granite', twin: 'granite-river', look: 'signpost', sign: true }); // (also in the River's shared list while the Floating Market's switch is on)
 
 export const GATEWAY_ENDS = Object.freeze({
   neighborhood: Object.freeze([
@@ -174,7 +177,13 @@ export const GATEWAY_ENDS = Object.freeze({
     ...(bonebrookOn() ? [end({ id: 'river-bonebrook', gateway: 'river-bonebrook', x: 30, z: 48, faces: 'south', to: 'bonebrook', twin: 'bonebrook-river', look: 'signpost', sign: true })] : []),
     // Granite Valley (on by default; ?granite=0 turns it off, src/graniteflag.js): the River's west edge, on the open ground south of the pools (bounds x -50): a signpost with its painted name board to Granite Valley.
     ...(graniteOn() ? [end({ id: 'river-granite', gateway: 'river-granite', x: -48, z: 42, faces: 'west', to: 'granite', twin: 'granite-river', look: 'signpost', sign: true })] : []),
+    // The Floating Market (only with ?floatingmarket=1): its signpost is on the River's north edge (bounds z -50), on open ground.
+    ...(floatingmarketOn() ? [end({ id: 'river-floatingmarket', gateway: 'river-floatingmarket', x: -10, z: -47, faces: 'north', to: 'floatingmarket', twin: 'floatingmarket-river', look: 'signpost', sign: true })] : []),
   ]),
+  // Arches (the map step; ?arches=1 only): the Pines' list is spread in only while the switch is on, so the table is as it was without it.
+  ...(archesOn() ? { pines: Object.freeze([end({ id: 'pines-arches', gateway: 'pines-arches', x: -2, z: -46, faces: 'north', to: 'arches', twin: 'arches-pines', look: 'signpost', sign: true })]) } : {}),
+  // Arches' own way back, on its landing shelf's west edge (bounds x -50), facing west; she lands 3.6 m in, facing east, the shelf ahead (the spawn is (-40, 26)).
+  ...(archesOn() ? { arches: Object.freeze([end({ id: 'arches-pines', gateway: 'pines-arches', x: -47, z: 26, faces: 'west', to: 'pines', twin: 'pines-arches', look: 'signpost' })]) } : {}),
   hollow: Object.freeze([
     end({ id: 'hollow-river', gateway: 'river-hollow', x: 0, z: 29.5, faces: 'south', to: 'river', twin: 'river-hollow', look: 'signpost' }),
   ]),
@@ -215,6 +224,8 @@ export const GATEWAY_ENDS = Object.freeze({
   // Dune Oasis's own way back (its River end is in the River's list above). liveEndsFor also hides it while the switch is off.
   // Rock Canyon's own way back (the map step; on for everyone, ?canyon=0 turns it off): the entrance end of the canyon floor (bounds x -55); she lands 3.6 m in, facing east, down the canyon.
   ...(canyonOn() ? { canyon: [end({ id: 'canyon-docks', gateway: 'docks-canyon', x: -53.4, z: 10, faces: 'west', to: 'docks', twin: 'docks-canyon', look: 'signpost' })] } : {}),
+  // The Floating Market's own end (the map step; only with ?floatingmarket=1): the near bank's west end, on the grass behind the plank walk (bounds x -36); she lands 3.6 m in, facing east along the canal.
+  ...(floatingmarketOn() ? { floatingmarket: [end({ id: 'floatingmarket-river', gateway: 'river-floatingmarket', x: -34, z: 16, faces: 'west', to: 'river', twin: 'river-floatingmarket', look: 'signpost' })] } : {}),
   // Lake and Fen at Dusk (the map step; on for everyone; ?lakefen=0 turns it off): the lake's own way back, on its south edge by the camp trail (the Farm's end is in its list above).
   ...(lakefenOn() ? { lakefen: [end({ id: 'lakefen-farm', gateway: 'farm-lakefen', x: 8, z: 34.5, faces: 'south', to: 'farm', twin: 'farm-lakefen', look: 'signpost' })] } : {}),
   ...(dunesOn() ? {

@@ -34,10 +34,14 @@ const CLOCKBEND = clockbendOn(); // Clockbend's map step: its spot, place, land 
 const DUNES = dunesOn(); // Dune Oasis's map step: its spot, place, land and road exist only while ?dunes=0 is not in the address
 import { graniteOn } from './graniteflag.js';
 import { greatwallOn } from './greatwallflag.js';
+import { floatingmarketOn } from './floatingmarketflag.js';
+const FLOATINGMARKET = floatingmarketOn(); // The Floating Market's map step: its spot, place, land and road exist only while ?floatingmarket=1 is in the address
 import { canyonOn } from './canyonflag.js';
 const CANYON = canyonOn(); // Rock Canyon's map step: its spot, place, land and road exist unless ?canyon=0 is in the address (on for everyone)
 import { silverleafOn } from './silverleafflag.js';
 import { castlehillOn } from './castlehillflag.js';
+import { archesOn } from './archesflag.js';
+const ARCHES = archesOn(); // Arches' map step: its spot, place, land and road exist only while ?arches=1 is in the address (a road from the Pines: not a World Tour stop)
 const CASTLEHILL = castlehillOn(); // Castle Hill's map step: its spot, place and land exist unless ?castlehill=0 is in the address (on for everyone) (a World Tour stop: no road)
 import { polderOn } from './polderflag.js';
 import { canallockOn } from './canallockflag.js';
@@ -79,11 +83,14 @@ export const LAYOUT = Object.freeze({
   ...(DUNES ? { dunes: [130, 650] } : {}), // Dune Oasis (?dunes=1 in the address at load: the map step; docs/new-world.md)
   // Bonebrook Valley (on for everyone; ?bonebrook=0 turns it off): moved off the south-west corner, which Andean Terraces and Dune Oasis hold; south-east of the River, clear of every place by 178 (test/bonebrookmap.test.js needs 168).
   ...(BONEBROOK ? { bonebrook: [440, 644] } : {}),
+  // The Floating Market (?floatingmarket=1 only): open ground north-east of the River, 189 clear of every place; it moves when the bigger map lands.
+  ...(FLOATINGMARKET ? { floatingmarket: [420, 400] } : {}),
   // Clockbend (on for everyone, ?clockbend=0 turns it off): a World Tour stop above the north edge, over the Moor and Snowville, 201 clear of every place (test/clockbendmap.test.js needs 188); Juniper's balloon is its way in, no road; it moves when the bigger map lands (docs/superpowers/specs/2026-12-10-world-map-expansion-design.md)
   ...(CLOCKBEND ? { clockbend: [736, -40] } : {}),
   // Rock Canyon (on for everyone, ?canyon=0 turns it off): the south edge west of the Docks, 178 clear of every place; it moves when the bigger map lands (the design puts it in the Sunlands, ferry from the Docks).
   ...(CANYON ? { canyon: [700, 880] } : {}),
   ...(SILVERLEAF ? { silverleaf: [440, 860] } : {}), // Greece (?silverleaf=1 at load: the map step), in the open ground south of the Bonebrook spot, between the Crystal Cave and the Old House (about 180 from each; the lake in the north-west is full); it moves when the bigger map lands
+  ...(ARCHES ? { arches: [240, -20] } : {}), // Arches (?arches=1 at load: the map step), on the north edge between Harvest Hollow, the Pines and Castle Hill (184 or more from each; every gap inland is taken); it moves when the bigger map lands
   ...(CASTLEHILL ? { castlehill: [440, 40] } : {}), // Castle Hill (on for everyone, ?castlehill=0 at load turns it off: the map step), on the north edge between Harvest Hollow, the Pines and the Moor (175 or more from each; every gap inland is taken: the polder holds the north-east one and test/newworld.test.js reserves 370,360); it moves when the bigger map lands
   ...(POLDER ? { polder: [1280, 210] } : {}), // Tulip Polder (on for everyone, ?polder=0 turns it off: the map step), in the open ground between the Treehouse, the Greenhouse, the Fairground and the Farm (180 from each); it moves when the bigger map lands
   ...(CANALLOCK ? { canallock: [1590, 30] } : {}), // Canal Lock (?canallock=1 at load: the map step), on the north edge east of the Greenhouse and north of the Jungle (170 or more from each; the Farm's neighbours are full); it moves when the bigger map lands
@@ -121,6 +128,8 @@ export const STREET_PLACES = freezeAll([
   { id: 'terraces', areaId: 'terraces', ...at('terraces') },
   // Bonebrook Valley: shown unless ?bonebrook=0 (the row's `flag: 'bonebrook'`), south-east of the River, reached by its south-east road.
   ...(BONEBROOK ? [{ id: 'bonebrook', areaId: 'bonebrook', ...at('bonebrook') }] : []),
+  // The Floating Market (the map step): only with ?floatingmarket=1 (the row's `flag: 'floatingmarket'`), north-east of the River, reached by its north road; it moves when the bigger map lands.
+  ...(FLOATINGMARKET ? [{ id: 'floatingmarket', areaId: 'floatingmarket', ...at('floatingmarket') }] : []),
   // Clockbend: shown unless ?clockbend=0 (the row's `flag: 'clockbend'`), above the north edge; Juniper's balloon is its way in, so no road of its own.
   ...(CLOCKBEND ? [{ id: 'clockbend', areaId: 'clockbend', ...at('clockbend') }] : []),
   // Rock Canyon (the map step): unless ?canyon=0 (the row's `flag: 'canyon'`), at the south edge, reached by the Docks' south-west road; it moves when the bigger map lands.
@@ -130,6 +139,8 @@ export const STREET_PLACES = freezeAll([
   // Greece (the map step): only with ?silverleaf=1 (the row's `flag: 'silverleaf'`); Juniper's balloon is its way in, so no road of its own.
   ...(SILVERLEAF ? [{ id: 'silverleaf', areaId: 'silverleaf', ...at('silverleaf') }] : []),
   // Castle Hill (the map step): unless ?castlehill=0 (the row's `flag: 'castlehill'`); Juniper's balloon is its way in, so no road of its own.
+  // Arches (the map step): only with ?arches=1 (the row's `flag: 'arches'`); a road from the Pines, its nearest neighbour.
+  ...(ARCHES ? [{ id: 'arches', areaId: 'arches', ...at('arches') }] : []),
   ...(CASTLEHILL ? [{ id: 'castlehill', areaId: 'castlehill', ...at('castlehill') }] : []),
   // Tulip Polder (the map step): unless ?polder=0 (the row's `flag: 'polder'`); Juniper's balloon is its way in, so no road of its own.
   ...(POLDER ? [{ id: 'polder', areaId: 'polder', ...at('polder') }] : []),
@@ -151,10 +162,12 @@ export const STREET_LAND = Object.freeze({
   fair: '#e9b7c9',
   farm: '#e3cf7e',
   ...(GRANITE ? { granite: '#b9c4b0' } : {}),
+  ...(FLOATINGMARKET ? { floatingmarket: '#b8d6a8' } : {}),
   ...(CANYON ? { canyon: '#d9a07a' } : {}),
   ...(GREATWALL ? { greatwall: '#d3c3a0' } : {}),
   ...(SILVERLEAF ? { silverleaf: '#d6dcc0' } : {}),
   ...(CASTLEHILL ? { castlehill: '#c9d3b4' } : {}),
+  ...(ARCHES ? { arches: '#e0b48f' } : {}),
   ...(POLDER ? { polder: '#e8cdd6' } : {}),
   ...(CANALLOCK ? { canallock: '#c3d6cf' } : {}),
   ...(ALPINE ? { alpine: '#c9dfae' } : {}),
@@ -233,8 +246,11 @@ export const GATEWAYS = Object.freeze([
   // Docks to Rock Canyon (on for everyone): out of the Docks' south-west corner to the red rock.
   ...(CANYON ? [{ id: 'docks-canyon', from: 'docks', to: 'canyon', road: [[789, 825], [783, 829], [777, 832], [771, 836]] }] : []),
   ...(DUNES ? [{ id: 'river-dunes', from: 'river', to: 'dunes', road: [[205, 563], [198, 571], [192, 579], [185, 587]] }] : []),
+  // River to the Floating Market (behind ?floatingmarket=1): up from the River's north edge to the canal market.
+  ...(FLOATINGMARKET ? [{ id: 'river-floatingmarket', from: 'river', to: 'floatingmarket', road: [[331, 456], [337, 452], [343, 448], [349, 444]] }] : []),
   ...(GRANITE ? [{ id: 'river-granite', from: 'river', to: 'granite', road: [[176, 496], [169, 495], [160, 495], [150, 494]] }] : []),
   // River to Bonebrook Valley (on for everyone, ?bonebrook=0 turns it off: the model and the walkable map keep only the roads whose two places are shown).
+  ...(ARCHES ? [{ id: 'pines-arches', from: 'pines', to: 'arches', road: [[269, 89], [267, 82], [264, 72], [261, 61]] }] : []),
   ...(BONEBROOK ? [{ id: 'river-bonebrook', from: 'river', to: 'bonebrook', road: [[326, 553], [345, 568], [358, 580], [374, 592]] }] : []),
   // Snowville to Alpine Village (on for everyone, ?alpine=0 turns it off: the model and the walkable map keep only the roads whose two places are shown).
   ...(ALPINE ? [{ id: 'snowville-alpine', from: 'snowville', to: 'alpine', road: [[805, 163], [803, 165], [802, 166], [800, 167]] }] : []),

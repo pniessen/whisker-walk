@@ -13,11 +13,13 @@ import { addPhrases, phrase } from './clanphrases.js';
 import { dunesIconOn } from './dunesflag.js';
 import { graniteOn } from './graniteflag.js';
 import { bonebrookOn } from './bonebrookflag.js';
+import { floatingmarketOn } from './floatingmarketflag.js';
 import { clockbendOn } from './clockbendflag.js';
 import { greatwallOn } from './greatwallflag.js';
 import { canyonOn } from './canyonflag.js';
 import { silverleafOn } from './silverleafflag.js';
 import { castlehillOn } from './castlehillflag.js';
+import { archesOn } from './archesflag.js';
 import { polderOn } from './polderflag.js';
 import { canallockOn } from './canallockflag.js';
 import { alpineOn } from './alpineflag.js';
@@ -61,6 +63,8 @@ export const REGIONS = Object.freeze([
     ...(canallockOn() ? ['canallock'] : []),
     ...(canyonOn() ? ['canyon'] : []),
     ...(bambooOn() ? ['bamboo'] : []),
+    ...(archesOn() ? ['arches'] : []),
+    ...(floatingmarketOn() ? ['floatingmarket'] : []),
   ] },
 ].map((r) => Object.freeze({ ...r, members: Object.freeze(r.members) })));
 

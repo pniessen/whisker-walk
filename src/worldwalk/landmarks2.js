@@ -239,6 +239,17 @@ export const BOARD_LANDMARKS = {
     k.ball(x, y + 3.5, z - 0.4, 0.38, 0xf2a03a, 3, 5);
     k.fir(x - 3.6, z + 2.6, 1, 0x3f6a4a); k.fir(x + 3.4, z + 2.8, 1.1, 0x2f5a46); k.fir(x + 0.4, z + 3.2, 0.9, 0x3f6a4a);
   },
+  floatingmarket(k) { // The Floating Market: a green canal between a plank walk and a stilt-house bank, moored boats with fruit and flowers, a little arched bridge and a palm
+    const { x, y, z } = k;
+    k.disc(x, y + 0.02, z + 0.4, 4.9, 0x8fb56a, 20);
+    k.box(x, y + 0.1, z - 0.4, 8.4, 0.08, 2.6, 0x6f9c78); // (the canal)
+    k.box(x, y + 0.04, z + 1.6, 8.4, 0.1, 0.9, 0xb98f5a); // (the plank walk)
+    for (const [dx, c] of [[-3, 0xe7a23a], [-1.2, 0xd7583d], [0.8, 0xe9c85a], [2.8, 0xd9739a]]) { k.box(x + dx, y + 0.2, z - 0.3, 1.4, 0.22, 0.7, 0xa8784a); k.ball(x + dx, y + 0.5, z - 0.3, 0.32, c, 3, 6, 0.8); } // (the boats and their cargo)
+    k.box(x + 0.2, y + 0.5, z - 0.4, 1.2, 0.14, 2.6, 0x8a6a46); // (the bridge's deck, arching)
+    k.box(x + 0.2, y + 0.3, z - 1.55, 1.2, 0.5, 0.1, 0x8a6a46); k.box(x + 0.2, y + 0.3, z + 0.75, 1.2, 0.5, 0.1, 0x8a6a46);
+    for (let i = 0; i < 4; i++) { const hx = x - 3.6 + i * 2.4; k.box(hx, y + 0.3, z - 2.7, 0.14, 0.9, 0.14, 0x6f5238); k.house(hx, z - 2.7, 1.5, 1.2, 0.9, 0xd9b98a, 0x9c5a3a, { y: y + 1.0 }); } // (the stilt houses)
+    k.cone(x + 4.1, y, z + 2.6, 0.5, 1.6, 0x4d9a5a, 5); k.box(x + 4.1, y, z + 2.6, 0.16, 1.1, 0.16, 0x7a5a3a); // (a palm)
+  },
   canyon(k) { // Rock Canyon: two stepped red-rock walls with a floor of sand between, a thin stream, a natural arch, stone stairs and a hanging pine
     const { x, y, z } = k;
     k.disc(x, y + 0.02, z + 0.4, 4.9, 0xd9b48a, 20);
@@ -258,6 +269,17 @@ export const BOARD_LANDMARKS = {
     for (let i = 0; i < 4; i++) k.box(x - 1.2 + i * 0.8, y + 2.85, z - 1.8, 0.2, 0.7, 0.2, 0xf2ede0); // (the four front columns)
     for (let i = 0; i < 4; i++) k.ball(x - 3.8 + i * 1.1, y + 0.9, z + 0.2 - (i % 2) * 0.8, 0.5, 0x6f8a58, 3, 6, 0.9); // (the olives)
     k.fir(x + 4.2, z - 1.4, 0.9, 0x2f5a46); k.fir(x - 4.4, z - 2.4, 1, 0x3f6a4a);
+  },
+  arches(k) { // Arches: a red slickrock shelf with a tall freestanding stone arch, two fins, a balanced rock and a cairn
+    const { x, y, z } = k;
+    k.disc(x, y + 0.02, z + 0.4, 5, 0xc9835a, 20);
+    k.box(x, y + 0.35, z + 0.3, 6.6, 0.7, 4.6, 0xb8694a); // (the slickrock shelf)
+    for (const dx of [-1.6, 1.6]) k.box(x + dx, y + 1.9, z - 0.8, 0.9, 2.4, 1.1, 0xc4724f); // (the arch's two legs)
+    k.box(x, y + 3.3, z - 0.8, 4.2, 0.8, 1.1, 0xc4724f); k.box(x, y + 2.95, z - 0.8, 2.3, 0.35, 1.0, 0xd88a62); // (the span and its underside)
+    k.box(x - 3.6, y + 1.3, z + 1, 0.8, 1.8, 3, 0xa85b40); k.box(x + 3.7, y + 1.1, z + 0.4, 0.8, 1.4, 2.6, 0xa85b40); // (two fins)
+    k.box(x + 1.2, y + 0.95, z + 2.1, 0.5, 0.5, 0.5, 0xc4724f); k.ball(x + 1.2, y + 1.5, z + 2.1, 0.5, 0xd88a62, 3, 6, 0.9); // (the balanced rock)
+    k.box(x - 1.4, y + 0.85, z + 2, 0.4, 0.3, 0.4, 0xb7aa96); k.box(x - 1.4, y + 1.12, z + 2, 0.3, 0.25, 0.3, 0xc7baa6); // (the cairn)
+    k.ball(x - 4.4, y + 0.6, z - 2, 0.5, 0x7d8a52, 3, 6, 0.8);
   },
   castlehill(k) { // Castle Hill: a grassy hill with a small stone castle on top (a gatehouse, two corner towers, a curtain wall), a winding path up and a few trees
     const { x, y, z } = k;
