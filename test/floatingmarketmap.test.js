@@ -1,4 +1,4 @@
-// The Floating Market on the maps (the map step, owner 2026-12-10; only while ?floatingmarket=1 is in the address): its spot, road, icon, land colour, catalog row, region,
+// The Floating Market on the maps (the map step, owner 2026-12-10; unless ?floatingmarket=0 is in the address): its spot, road, icon, land colour, catalog row, region,
 // the River's north signpost and the market's own, the 3-D map's stop, landmark and way (stick, pad and tap). Without the switch none of it exists in any table.
 // The tables spread it in at load (like the family build's house), so each half imports fresh modules under its own address.
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
@@ -31,9 +31,9 @@ const save = (CATALOG, riverWalks) => ({
 beforeEach(() => { vi.unstubAllGlobals(); });
 afterEach(() => { vi.unstubAllGlobals(); });
 
-describe('the Floating Market on the maps: without ?floatingmarket=1', () => {
+describe('the Floating Market on the maps: ?floatingmarket=0 (switched off)', () => {
   it('is in no table: not on the maps, not in the catalog, not a region member, not a signpost, not a gateway end', async () => {
-    const { wm, CATALOG, gw, regions, icons } = await load('');
+    const { wm, CATALOG, gw, regions, icons } = await load('?floatingmarket=0');
     expect(wm.LAYOUT).not.toHaveProperty('floatingmarket');
     expect(wm.STREET_PLACES.map((p) => p.id)).not.toContain('floatingmarket');
     expect(wm.STREET_LAND).not.toHaveProperty('floatingmarket');
@@ -47,7 +47,7 @@ describe('the Floating Market on the maps: without ?floatingmarket=1', () => {
   });
 
   it('leaves the River\'s other signposts as they were (Granite Valley\'s is still there)', async () => {
-    const { gw } = await load('');
+    const { gw } = await load('?floatingmarket=0');
     // (the River's list has grown since: Harvest Hollow, Sunset Savanna, Dune Oasis and Bonebrook share it; what matters is Granite's is there and no Floating Market end is)
     const ids = gw.GATEWAY_ENDS.river.map((/** @type {{ id: string }} */ e) => e.id);
     expect(ids).toContain('river-granite');
@@ -56,7 +56,7 @@ describe('the Floating Market on the maps: without ?floatingmarket=1', () => {
   });
 
   it('is not on the 3-D map', async () => {
-    const { CATALOG, model } = await load('');
+    const { CATALOG, model } = await load('?floatingmarket=0');
     expect(model.walkMapModel(save(CATALOG, 9), CATALOG).stops.map((s) => s.id)).not.toContain('floatingmarket');
   });
 });
@@ -164,5 +164,21 @@ describe('the Floating Market on the maps: ?floatingmarket=1', () => {
     expect(market.tris).toBeGreaterThan(draw('nowhere').tris);
     expect(market.tris).toBeLessThan(1500); // (about 1,140 a place on the whole map: docs/superpowers/specs/2026-12-10-world-map-expansion-design.md)
     expect(market.p.every(Number.isFinite)).toBe(true);
+  });
+});
+
+describe('Floating Market: the switch', () => {
+  it('is on in a browser address (no value, =1), off only with ?floatingmarket=0, a forced value wins, off with no address bar', async () => {
+    const { floatingmarketOn, setFloatingmarket } = await import('../src/floatingmarketflag.js');
+    const at = (/** @type {string} */ q) => { vi.stubGlobal('location', { search: q }); return floatingmarketOn(); };
+    try {
+      expect(at('')).toBe(true);
+      expect(at('?floatingmarket=1')).toBe(true);
+      expect(at('?other=1')).toBe(true);
+      expect(at('?floatingmarket=0')).toBe(false);
+      setFloatingmarket(false); expect(at('')).toBe(false);
+      setFloatingmarket(true); expect(at('?floatingmarket=0')).toBe(true);
+    } finally { setFloatingmarket(null); vi.unstubAllGlobals(); }
+    expect(floatingmarketOn()).toBe(false);
   });
 });

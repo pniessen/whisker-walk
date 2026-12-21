@@ -1,6 +1,6 @@
 {
   "row": {"budget":"staged","flag":null,"gate":null,"id":"floatingmarket","jobs":null,"map":null,"modules":["src/world/floatingmarket.js"],"nameKey":null,"region":null,"storyPlace":true,"storyRecord":"floatingmarket","walksKey":"floatingmarket"},
-  "edition": {"id":"world-floatingmarket","kind":"feature","desc":"Floating Market (a new world, behind a dev switch; its walk-scoped story A Lunch for Gran: carry a mango over the bridge to Gran, fetch herbs for the noodle seller, and set lunch on the mat)","switches":["?floatingmarket"],"default":"off; ?floatingmarket=1 starts a solo walk there (a dev switch, not in the menu)","status":{"web":"flag","ios":"flag","android":"flag","board":"flag","family":"flag","swift":"missing"},"note":"swift: not built"},
+  "edition": {"id":"world-floatingmarket","kind":"feature","desc":"Floating Market (a new world, on the maps; its walk-scoped story A Lunch for Gran: carry a mango over the bridge to Gran, fetch herbs for the noodle seller, and set lunch on the mat)","switches":["?floatingmarket"],"default":"on for everyone (on the maps); ?floatingmarket=0 turns it off; ?floatingmarket=1 still starts a solo walk there","status":{"web":"on","ios":"on","android":"on","board":"on","family":"on","swift":"missing"},"note":"swift: not built"},
   "gaps": {"catalog":"mapstep","region":"mapstep","map":"mapstep","layout":"mapstep","land":"mapstep","icon":"mapstep","jobplaces":"devswitch","jobloader":"devswitch"},
   "coop": false,
   "life": true,
