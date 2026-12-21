@@ -246,11 +246,18 @@ export function createWalkMap(deps) {
     if (!t) return;
     if (t.hasAttribute('data-wwm-stop')) { visit(/** @type {string} */ (t.getAttribute('data-wwm-stop'))); return; }
     if (t.hasAttribute('data-wwm-close')) { closeCard(); return; }
+    if (t.hasAttribute('data-wwm-lands') || t.hasAttribute('data-wwm-land') || t.hasAttribute('data-wwm-lands-close') || t.hasAttribute('data-wwm-land-close')) { landsClick(t); return; }
     if (t.hasAttribute('data-wwm-list')) { setList(!listOpen); return; }
     if (t.hasAttribute('data-wwm-list-close')) { setList(false); return; }
     if (t.hasAttribute('data-wwm-whole')) { closeCard(); scene?.setOverview(!scene.overview); scene?.follow(walker.x, walker.z, walker.h); drawBar(); loop.invalidate(); return; }
     if (t.hasAttribute('data-wwm-show')) { const id = /** @type {string} */ (t.getAttribute('data-wwm-show')); setList(false); visit(id); }
   });
+  /** The Lands list and a land's card (lands.js, a lazy chunk; src/landsflag.js): drawn into the list and card slots. */
+  function landsClick(/** @type {Element} */ t) {
+    const key = t.getAttribute('data-wwm-land');
+    if (t.hasAttribute('data-wwm-lands-close') || t.hasAttribute('data-wwm-land-close')) { cardSlot.innerHTML = ''; listSlot.innerHTML = ''; paintLayers(); return; }
+    import('./lands.js').then((m) => { if (disposed) return; if (key) { listSlot.innerHTML = ''; cardSlot.innerHTML = m.landCardHtml(key); } else { cardSlot.innerHTML = ''; listSlot.innerHTML = m.landsListHtml(); } }, (err) => note('ui', err));
+  }
   // ---- the controller ----------------------------------------------------------------------------------------------
   const api = {
     root,
