@@ -7,7 +7,7 @@
 import { cardText } from './worldcards.mjs';
 import { generate, insertById, reservedIds, rowIds } from './newworld.mjs';
 
-const MAP = Object.freeze({ w: 1840, h: 920, r: 84 }); // src/worldmap.js WORLD and PLACE_R (test/newworld.test.js holds them equal)
+const MAP = Object.freeze({ w: 3600, h: 2340, r: 84 }); // src/worldmap.js WORLD and PLACE_R (test/newworld.test.js holds them equal)
 export const GATE_RULES = 'tele:<host>:<walks> (a gate place, free, drawn once walked) or road:<host>:<walks>:<price> (a street place)';
 
 /** A command-line value as literal text inside a pattern. */

@@ -334,7 +334,7 @@ function badgesHtml() {
     if (land.badgePos[0] === 0 && land.badgePos[1] === 0) return ''; // skip virtual lands
     const [x, y] = land.badgePos;
     const r = 700; // 150 px on screen at world tier
-    return `<g class="wm-badge" data-land="${land.key}"><circle cx="${n(x)}" cy="${n(y)}" r="${n(r)}" class="wm-badge-bg"/><text x="${n(x)}" y="${n(y + 50)}" text-anchor="middle" class="wm-badge-text">${escapeHtml(land.name)}</text></g>`;
+    return `<g class="wm-badge" data-land="${escapeHtml(land.key)}"><circle cx="${n(x)}" cy="${n(y)}" r="${n(r)}" class="wm-badge-bg"/><text x="${n(x)}" y="${n(y + 50)}" text-anchor="middle" class="wm-badge-text">${escapeHtml(land.name)}</text></g>`;
   });
   return `<g class="wm-badges">${badges.join('')}</g>`;
 }

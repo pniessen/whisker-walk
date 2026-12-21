@@ -43,8 +43,11 @@ describe('a map opened before the kit has landed', () => {
   it('on an upright phone shows no empty sky, with today’s place in view', () => {
     const { frame } = fakeFrame(362, 600);
     const v = frameMap(frame, WORLD_VIEW, targets, focus, null);
-    expect(v.y).toBeCloseTo(-45, 6); // the sky's lower edge
-    expect(v.y + v.h).toBeCloseTo(WORLD_VIEW.y + WORLD_VIEW.h, 6);
+    // (the bigger world no longer fits a phone's height at the 44 px floor: the view keeps below the sky's lower edge, inside the world)
+    expect(v.y).toBeGreaterThanOrEqual(-45 - 1e-6);
+    expect(v.y + v.h).toBeLessThanOrEqual(WORLD_VIEW.y + WORLD_VIEW.h + 1e-6);
+    expect(focus[1]).toBeGreaterThan(v.y);
+    expect(focus[1]).toBeLessThan(v.y + v.h);
     expect(focus[0]).toBeGreaterThan(v.x);
     expect(focus[0]).toBeLessThan(v.x + v.w);
   });
