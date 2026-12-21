@@ -51,7 +51,7 @@ describe('Geyser Basin on the maps: switch off (nothing changes)', () => {
 
 describe('Geyser Basin on the maps: ?kettle=1', () => {
   it('takes the third Cold North slot, clear of every place, with a land colour, an icon, a region and a road from Snowville; open after two Snowville walks', async () => {
-    const { wm, CATALOG, regions, icons, lands } = await load('?kettle=1&aurora=0&canallock=0');
+    const { wm, CATALOG, regions, icons, lands } = await load('?kettle=1&aurora=0&fjord=0&canallock=0'); // (Fjord Harbour is on for everyone: off here so the Cold North holds Geyser Basin alone)
     const [x, y] = wm.LAYOUT.kettle;
     expect([x, y]).toEqual(lands.MAPLANDS.coldNorth.slots[2]);
     expect(lands.MAPLANDS.coldNorth.ids).toEqual(['kettle']);
@@ -106,11 +106,11 @@ describe('Geyser Basin on the maps: ?kettle=1', () => {
     }
   });
 
-  it('with ?alpine=0 Snowville still has the Geyser Basin signpost, and with Alpine and Aurora on too (Aurora is on unless ?aurora=0), all three', async () => {
-    const off = await load('?kettle=1&aurora=0&alpine=0');
+  it('with ?alpine=0 Snowville still has the Geyser Basin signpost, and with Alpine, Aurora and Fjord Harbour on too (Aurora and Fjord are on unless ?aurora=0 / ?fjord=0), all four', async () => {
+    const off = await load('?kettle=1&aurora=0&fjord=0&alpine=0');
     expect(off.gw.liveEndsFor('snowville', off.CATALOG).map((e) => e.id)).toEqual(['snowville-kettle']);
     const both = await load('?kettle=1');
-    expect(both.gw.liveEndsFor('snowville', both.CATALOG).map((e) => e.id).sort()).toEqual(['snowville-alpine', 'snowville-aurora', 'snowville-kettle']);
+    expect(both.gw.liveEndsFor('snowville', both.CATALOG).map((e) => e.id).sort()).toEqual(['snowville-alpine', 'snowville-aurora', 'snowville-fjord', 'snowville-kettle']);
   });
 
   it('with Aurora Ice Bay and Fjord Harbour on too, each takes its own Cold North slot and all are stops of the 3-D map', async () => {
