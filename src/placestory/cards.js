@@ -136,7 +136,7 @@ export const STORY_CARDS = {
     preview: 'The clock on the tower has stopped, and Tuppence the cat is pointing at it.',
     done: ['The key is on its hook, and the clock keeps time again.'],
   },
-  castlehill: { // (The Supper Bell: walk-scoped, behind ?castlehill=1, nothing is saved, so the card is the same at every start)
+  castlehill: { // (The Supper Bell: walk-scoped, on for everyone (?castlehill=0 turns it off), nothing is saved, so the card is the same at every start)
     title: 'The Supper Bell',
     preview: 'The bell on the tall tower is silent, and Merlon the old cat is pointing at it.',
     done: ['The bell rings again, and saucers sit by the well.'],
@@ -147,7 +147,13 @@ export const STORY_CARDS = {
     preview: 'The canyon lamp has gone out. A fox cub points at the water.',
     done: ['The lamp glows again.'],
   },
-  // The Storks Come Home (Tulip Polder, ?polder=1): walk-scoped, so the card is the same at every start.
+  // The Bells of the Village (Alpine Village, ?alpine=1): walk-scoped, so the card is the same at every start; the done lines keep its shape.
+  alpine: {
+    title: 'The Bells of the Village',
+    preview: 'Three animals have wandered up the slope. A bell rings far away.',
+    done: ['All three came home, and the village bell rang.'],
+  },
+  // The Storks Come Home (Tulip Polder, on for everyone; ?polder=0 turns it off): walk-scoped, so the card is the same at every start.
   polder: {
     title: 'The Storks Come Home',
     preview: 'The mill has stood still all winter. Wiek, the mill\'s cat, points at a rope.',
