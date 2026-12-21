@@ -225,18 +225,63 @@ export function attachMapPan(frame, { world = WORLD_VIEW, targets = [], focus = 
     change(zoomView(api.view, Math.exp(-dy * WHEEL_RATE), [pp(e).x - b.left, pp(e).y - b.top], b, world, minScale));
   }
 
-  // One zoom step about the box centre: the zoom buttons and the pad's L1/R1.
+  // One zoom step about the box centre: step one tier (world -> land -> place or vice versa).
   function zoomStep(dir) {
     if (dir !== 'in' && dir !== 'out') return;
     const b = readBox();
-    if (!b) return;
-    change(zoomView(api.view, dir === 'in' ? ZOOM_STEP : 1 / ZOOM_STEP, [b.w / 2, b.h / 2], b, world, minScale));
+    if (!b || !api.view) return;
+    const scale = b.w / api.view.w;
+    const worldScale = worldTierScale(world, b);
+    const landScale = landTierScale(world, b);
+    const curTier = tierOf(scale, worldScale, landScale);
+
+    let targetScale;
+    if (dir === 'in') {
+      // world -> land -> place
+      if (curTier === 'world') targetScale = landScale;
+      else if (curTier === 'land') targetScale = MAX_ZOOM * landScale;
+      else targetScale = scale * ZOOM_STEP; // place tier: zoom further in
+    } else {
+      // place -> land -> world
+      if (curTier === 'place' && scale > landScale * 1.1) targetScale = landScale;
+      else if (curTier === 'land' || (curTier === 'place' && scale <= landScale * 1.1)) targetScale = worldScale;
+      else targetScale = scale / ZOOM_STEP; // already at world: zoom out more
+    }
+
+    const factor = targetScale / scale;
+    change(zoomView(api.view, factor, [b.w / 2, b.h / 2], b, world, minScale));
   }
 
   function onFrameClick(e) {
-    const btn = e.target?.closest?.('[data-wm-zoom]');
-    if (!btn) return;
-    zoomStep(btn.dataset?.wmZoom ?? btn.getAttribute?.('data-wm-zoom'));
+    const zoomBtn = e.target?.closest?.('[data-wm-zoom]');
+    if (zoomBtn) {
+      zoomStep(zoomBtn.dataset?.wmZoom ?? zoomBtn.getAttribute?.('data-wm-zoom'));
+      return;
+    }
+    const panBtn = e.target?.closest?.('[data-wm-pan]');
+    if (!panBtn) return;
+    panStep(panBtn.dataset?.wmPan ?? panBtn.getAttribute?.('data-wm-pan'));
+  }
+
+  // Pan by a screen fraction (direction: 'up', 'down', 'left', 'right', 'home').
+  function panStep(dir) {
+    const b = readBox();
+    if (!b || !api.view) return;
+    const v = api.view;
+    const fraction = 0.3; // pan by 30% of the screen
+    const panDist = {
+      up: [0, -v.h * fraction],
+      down: [0, v.h * fraction],
+      left: [-v.w * fraction, 0],
+      right: [v.w * fraction, 0],
+      home: null,
+    }[dir];
+    if (panDist === null && dir === 'home') {
+      // Centre on the cat's current place (focus)
+      change(clampView({ x: (focus ?? [ox(world) + world.w / 2, oy(world) + world.h / 2])[0] - v.w / 2, y: (focus ?? [ox(world) + world.w / 2, oy(world) + world.h / 2])[1] - v.h / 2, w: v.w, h: v.h }, world));
+    } else if (panDist) {
+      change(panView(api.view, panDist[0], panDist[1], b, world));
+    }
   }
 
   // The pad: scrollBy-like (a positive dx moves the view right), clamped to

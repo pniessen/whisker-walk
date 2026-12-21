@@ -147,6 +147,7 @@ export function buildLinks(/** @type {WalkStop[]} */ stops, /** @type {Record<st
   if (by.has('park') && by.has('moon')) add('park', 'moon', 'beam', beamPts(stopOf('park'), stopOf('moon')));
   if (by.has(SKY_BEAM_FROM) && by.has('skyreach')) add(SKY_BEAM_FROM, 'skyreach', 'beam', beamPts(stopOf(SKY_BEAM_FROM), stopOf('skyreach'), SKY_BEAM));
   if (by.has('seaside') && by.has('reef')) add('seaside', 'reef', 'pier');
+  if (by.has('docks') && by.has('savanna')) add('docks', 'savanna', 'ferry');
   // a straight road that would run through a third place is not wanted
   const nearAnother = (/** @type {string} */ a, /** @type {string} */ b) => {
     const pts = [xz(a), xz(b)];
