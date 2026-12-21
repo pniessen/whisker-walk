@@ -17,6 +17,7 @@ import { createBoardStyle, boardScene } from '../src/worldwalk/boardstyle.js';
 import { createSettings } from '../src/settings.js';
 import { memoryStorage } from '../src/safestorage.js';
 import { walkMapStyle } from '../src/ui/walkmaphook.js';
+import { landAt } from '../src/maplands.js';
 import { readSource } from './helpers/readsrc.js';
 import { globSync } from 'node:fs';
 
@@ -54,6 +55,15 @@ describe('the board style\'s budget', () => {
 describe('the board\'s spaces and tokens', () => {
   const m = walkMapModel(full(), CATALOG);
   const b = buildBoard(m);
+  // M4: board draws only the current land's places and roads, so filter expectations accordingly.
+  const selected = m.stops.find((s) => s.selected);
+  const currentLand = selected ? landAt(selected.x, selected.z) : 'homeLand';
+  const landStops = m.stops.filter((s) => landAt(s.x, s.z) === currentLand);
+  const landLinks = m.links.filter((l) => {
+    const aLand = m.stops.find((s) => s.id === l.a);
+    const bLand = m.stops.find((s) => s.id === l.b);
+    return aLand && bLand && landAt(aLand.x, aLand.z) === currentLand && landAt(bLand.x, bLand.z) === currentLand;
+  });
   it('spaces a road evenly, clear of the plazas at both ends', () => {
     for (const len of [8, 14, 20, 37.5, 90]) {
       const ds = spaceDistances(len);
@@ -63,7 +73,7 @@ describe('the board\'s spaces and tokens', () => {
     expect(spaceDistances(PLAZA_R * 2)).toEqual([]);
   });
   it('lands her on every road: from one place, space by space, to the other, never on a third place\'s plaza', () => {
-    expect(b.hops.length).toBe(m.links.length);
+    expect(b.hops.length).toBe(landLinks.length);
     for (const h of b.hops) {
       expect(h.ds[0]).toBe(0);
       expect(h.ds[h.ds.length - 1]).toBeCloseTo(h.cum[h.cum.length - 1], 6);
@@ -71,11 +81,11 @@ describe('the board\'s spaces and tokens', () => {
     }
   });
   it('stands each place\'s token beside its plaza, off its roads', () => {
-    for (const s of m.stops) {
+    for (const s of landStops) {
       const t = b.tokens.get(s.id);
       expect(t).toBeDefined();
       expect(Math.hypot(t.x - s.x, t.z - s.z)).toBeGreaterThan(PLAZA_R + 2);
-      const own = m.links.filter((l) => l.a === s.id || l.b === s.id);
+      const own = landLinks.filter((l) => l.a === s.id || l.b === s.id);
       const near = Math.min(...own.flatMap((l) => l.pts.slice(1).map((p, i) => segDist(l.pts[i], p, t.x, t.z))));
       expect(near).toBeGreaterThan(2.5);
     }
@@ -202,7 +212,11 @@ describe('the board in the scene', () => {
       sc.setModel(m);
       sc.setOverview(true);
       for (let i = 0; i < 300; i++) sc.step(1 / 30);
-      for (const s of m.stops) {
+      // M4: board draws only the current land's places, so check only those
+      const selected = m.stops.find((s) => s.selected);
+      const currentLand = selected ? landAt(selected.x, selected.z) : 'homeLand';
+      const landStops = m.stops.filter((s) => landAt(s.x, s.z) === currentLand);
+      for (const s of landStops) {
         const a = sc.anchor(s);
         expect(a).not.toBeNull();
         const p = sc.project(a.x, a.z, a.h);
@@ -277,7 +291,7 @@ describe('a screen taller than wide', () => {
     for (let i = 0; i < 300; i++) sc.step(1 / 30);
     return { sc, m, style: /** @type {ReturnType<typeof createBoardStyle>} */ (/** @type {unknown} */ (sc.style)) };
   };
-  const spread = (sc, m, k) => { const v = m.stops.map((s) => sc.project(s.x, s.z, s.h)[k]); return Math.max(...v) - Math.min(...v); };
+  const spread = (sc, stops, k) => { const v = stops.map((s) => sc.project(s.x, s.z, s.h)[k]); return Math.max(...v) - Math.min(...v); };
 
   it('turns the board a quarter, east end up, and only there', () => {
     const board = { x0: 0, x1: 192, z0: -8, z1: 104 };
@@ -290,11 +304,15 @@ describe('a screen taller than wide', () => {
   it('shows the places spread down the screen, filling its width, and comes back when the screen turns to its side', () => {
     const { sc, m, style } = upright(374, 740);
     expect(style.turned).toBe(true);
-    expect(spread(sc, m, 'y')).toBeGreaterThan(spread(sc, m, 'x'));
+    // M4: board draws only the current land's places
+    const selected = m.stops.find((s) => s.selected);
+    const currentLand = selected ? landAt(selected.x, selected.z) : 'homeLand';
+    const landStops = m.stops.filter((s) => landAt(s.x, s.z) === currentLand);
+    expect(spread(sc, landStops, 'y')).toBeGreaterThan(spread(sc, landStops, 'x'));
     const b = style.bounds(); // the board's near edge reaches across the screen
     const [left, right] = [b.x0, b.x1].map((x) => { const [mx, mz] = unturnPoint(x, b.z1); return sc.project(mx, mz, -0.6).x; });
     expect(right - left).toBeGreaterThan(374 * 0.9);
-    for (const s of m.stops) {
+    for (const s of landStops) {
       const a = sc.anchor(s), p = sc.project(a.x, a.z, a.h);
       expect(p.x).toBeGreaterThan(0); expect(p.x).toBeLessThan(374);
       expect(p.y).toBeGreaterThan(0); expect(p.y).toBeLessThan(740);
