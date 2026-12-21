@@ -82,3 +82,13 @@ export const LANDS = Object.freeze([
   { key: 'eastSea', name: 'The East Sea', badgePos: [2280, 445] },
   { key: 'atlas', name: 'World Tour', badgePos: [0, 0] }, // virtual, opened by balloon
 ]);
+
+/** Find which land a point (x, y in world units) belongs to, or null if it's outside all lands. */
+export function landAt(/** @type {number} */ x, /** @type {number} */ y) {
+  for (const [key, land] of Object.entries(MAPLANDS)) {
+    if (key === 'atlas') continue; // virtual land
+    const b = land.bounds;
+    if (x >= b.x && x < b.x + b.w && y >= b.y && y < b.y + b.h) return key;
+  }
+  return null;
+}
