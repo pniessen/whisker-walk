@@ -1,6 +1,6 @@
 // The Marrakech Souk contract: every pass's guarantees in one file (docs/test-diet.md). A NEW PASS ADDS ROWS HERE, not a new test file.
 // Slice 1 (the layout) walks the plan's own ground with the walk's rules: the flood below asks the ground's canStep and the colliders for every 0.25 m step.
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, beforeAll } from 'vitest';
 import * as P from '../src/world/soukplan.js';
 import * as LP from '../src/world/marrakechsouklifeplan.js';
 import * as Z from '../src/world/soukpose.js';
@@ -245,5 +245,191 @@ describe('Marrakech Souk: the life (slice 2)', () => {
     await life.folk.ready;
     expect(() => { life.update(0.016, 0, at(0, 20)); life.dispose(); life.dispose(); life.update(0.016, 0, undefined); }).not.toThrow();
     expect(scene.getObjectByName('souk:life')).toBeUndefined();
+  });
+});
+
+// ---- slice 3: the story (The Blue Skein, src/placestory/souk/) -------------------------------------------------------------------------------------------------------------
+describe('Marrakech Souk: the story (The Blue Skein, slice 3)', () => {
+  let THREE, SR, lines, startStory, build, phraseOf, hook, saveMod;
+  beforeAll(async () => {
+    const { loadSoukStages } = await import('../src/world/soukstages.js');
+    await loadSoukStages();
+    THREE = await import('three');
+    ({ build } = await import('../src/world/souk.js'));
+    SR = await import('../src/placestory/souk/beats.js');
+    ({ SOUK_LINES: lines } = await import('../src/placestory/souk/words.js'));
+    ({ start: startStory } = await import('../src/placestory/souk/index.js'));
+    ({ phrase: phraseOf } = await import('../src/clanphrases.js'));
+    hook = await import('../src/placestory/hook.js');
+    saveMod = await import('../src/placestory/save.js');
+  });
+
+  /** A stand-in for the story host: records every way a story could write the save (there must be none), every line it says, and what lies in the world. */
+  function storyRig({ reducedMotion = true } = {}) {
+    const sc = new THREE.Scene();
+    const a = build(sc);
+    const life = a.life({ reducedMotion });
+    const cat = new THREE.Object3D();
+    const writes = [], said = [], items = new Map(), held = { id: null }, heard = [];
+    const never = (name) => (...args) => { writes.push([name, ...args]); return false; };
+    const host = {
+      place: 'souk', resumed: false, marks: false, reducedMotion, scene: sc, cat, rng: () => 0.5, session: { fx: { burst() {} }, areaLife: life },
+      walk: { audio: { chime() { heard.push('chime'); }, findChime() { heard.push('findChime'); } } },
+      ground: a.ground,
+      record: () => ({ step: 0, done: 0, flags: 0, keeps: 0, best: [0, 0, 0, 0], time: [0, 0, 0, 0], slot: [0, 0, 0, 0, 0, 0, 0, 0] }),
+      add: (o) => { sc.add(o); return o; },
+      say: (t) => { said.push(t); },
+      addCollider: () => {},
+      addItem: (it) => { items.set(it.id, { x: it.x, z: it.z }); return true; },
+      removeItem: (id) => { items.delete(id); if (held.id === id) held.id = null; },
+      holding: () => held.id,
+      advance: never('advance'), finish: never('finish'), part: never('part'), rank: never('rank'), setFlags: never('setFlags'), keep: never('keep'), best: never('best'), time: never('time'), setSlot: never('setSlot'),
+    };
+    let t = 0;
+    const story = startStory(host);
+    const frame = (dt = 0.1) => { story.update(dt, t, cat.position); life.update(dt, t, { x: cat.position.x, z: cat.position.z }); t += dt; };
+    const rig = {
+      sc, life, cat, writes, said, items, held, heard, story, frame,
+      frames: (secs, dt = 0.1) => { for (let i = 0; i < secs / dt; i++) frame(dt); },
+      at: (p) => { cat.position.set(p.x, a.ground.y(p.x, p.z), p.z); frame(); },
+      pick(id) { const it = items.get(id); cat.position.set(it.x, 0, it.z); held.id = id; frame(); },
+      press() { const line = story.prompt(cat.position); if (line) { story.interact(); frame(); } return line; }, // (a press is seen by the next frame)
+      /** the whole story, by the player's own steps */
+      play() {
+        this.at(SR.COURTYARD);
+        this.at(SR.TRAYS.court); this.press(); this.frames(SR.SPOT_S + 0.5);
+        this.pick('skein'); this.at(SR.DYER_LINE); this.press();
+        this.at(SR.TRAYS.roof); this.press(); this.frames(SR.SPOT_S + 0.5);
+        for (const k of SR.TRAY_KEYS) { this.at(SR.TRAYS[k]); this.press(); }
+        this.frames(2);
+      },
+    };
+    return rig;
+  }
+
+  it('is registered like the other dev-switch stories, needs no new saved key (the reserved id), and writes nothing', () => {
+    expect(hook.storyRow('souk')).toBeTruthy();
+    expect(saveMod.STORY_PLACE_IDS).toContain('souk');
+    expect(Object.keys(saveMod.cleanPlaceStories({ souk: { step: 2, flags: 1 } }))).toEqual(['souk']);
+    const src = ['index', 'beats', 'props', 'cue', 'words'].map((f) => readSource(`src/placestory/souk/${f}.js`)).join('\n');
+    expect(src).not.toMatch(/host\.(advance|finish|part|rank|setFlags|keep|best|time|setSlot)\b|savePlaceStory|writePlaceStory/);
+    expect(src).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(/);
+    expect(readSource('src/placestory/souk/beats.js')).not.toMatch(/from 'three'/);
+  });
+  it('has every spot on ground she can reach, clear of every collider, and the roof tray up on the roof', () => {
+    const w = walk();
+    const spots = { court: SR.COURTYARD, trayC: SR.TRAYS.court, trayR: SR.TRAYS.roof, trayL: SR.TRAYS.lane, corner: SR.SKEIN_CORNER, dyer: SR.DYER_LINE, ...Object.fromEntries(SR.LOST.map((l) => [l.id, l])), ...Object.fromEntries(SR.LAMPS.map((l) => [`lamp-${l.tray}`, l])) };
+    for (const [name, p] of Object.entries(spots)) {
+      expect(p.x > B.minX && p.x < B.maxX && p.z > B.minZ && p.z < B.maxZ, `${name} inside`).toBe(true);
+      expect(w.near(p.x, p.z, 0.75), `${name} is reached`).toBe(true);
+      expect(w.colliders.every((c) => Math.hypot(p.x - c.x, p.z - c.z) - c.r > 0.3), `${name} clear of a collider`).toBe(true);
+    }
+    expect(G.y(SR.TRAYS.roof.x, SR.TRAYS.roof.z)).toBe(P.ROOF.up);
+    expect(SR.TRAYS.roof.y).toBe(P.ROOF.up);
+    for (const p of [SR.TRAYS.court, SR.TRAYS.lane, SR.SKEIN_CORNER, SR.DYER_LINE, ...SR.LOST, ...SR.LAMPS]) expect(G.y(p.x, p.z)).toBe(0);
+    expect(SR.TRAY_KEYS.map((k) => SR.LAMPS.find((l) => l.tray === k)?.tray)).toEqual(SR.TRAY_KEYS); // (a lamp for each tray)
+  });
+  it('plays whole, in the story\'s order, with no save write and an answer for each press', async () => {
+    const { getLedger } = await import('../src/answers/index.js');
+    const rig = storyRig();
+    const before = getLedger()?.count ?? 0;
+    expect(rig.said[0]).toBe(lines['souk.story.look']);
+    expect(rig.story.beat).toBe(SR.BEAT.WARM);
+    rig.at(SR.TRAYS.court);
+    expect(rig.story.prompt(rig.cat.position)).toBeNull(); // (the courtyard comes first)
+    rig.play();
+    expect(rig.story.beat).toBe(SR.BEAT.TOLD);
+    expect(rig.story.state).toMatchObject({ arrived: true, tipped: true, hung: true, found: true, lit: 3 });
+    expect(rig.writes).toEqual([]);
+    expect(rig.said).toEqual(expect.arrayContaining(['court', 'skein', 'roof', 'late'].map((k) => lines[`souk.story.${k}`])));
+    expect(getLedger().count - before).toBeGreaterThanOrEqual(6); // (the tip, the hang, the roof tip and the three trays, each answered in the world)
+    expect(rig.heard).toContain('findChime');
+    expect(rig.items.size).toBe(0);
+    expect(rig.story.prompt(rig.cat.position)).toBeNull();
+    expect(rig.story.cue()).toBeNull();
+  });
+  it('says what to press at each thing, and never before the thing is ready', () => {
+    const rig = storyRig();
+    rig.at(SR.COURTYARD);
+    rig.at(SR.TRAYS.roof);
+    expect(rig.story.prompt(rig.cat.position)).toBeNull(); // (not the roof yet)
+    rig.at(SR.TRAYS.court);
+    expect(rig.story.prompt(rig.cat.position)).toBe(lines['souk.prompt.tip']);
+    rig.press();
+    expect(rig.story.prompt(rig.cat.position)).toBeNull(); // (tipped once)
+    expect(rig.items.get('skein')).toEqual({ x: SR.SKEIN_CORNER.x, z: SR.SKEIN_CORNER.z });
+    rig.at(SR.DYER_LINE);
+    expect(rig.story.prompt(rig.cat.position)).toBeNull(); // (the skein is not in her mouth yet)
+    rig.pick('skein'); rig.at(SR.DYER_LINE);
+    expect(rig.story.prompt(rig.cat.position)).toBe(lines['souk.prompt.hang']);
+    rig.press();
+    expect(rig.story.beat).toBe(SR.BEAT.ROOF);
+    rig.at(SR.TRAYS.roof);
+    expect(rig.story.prompt(rig.cat.position)).toBe(lines['souk.prompt.roof']);
+    rig.press();
+    rig.at(SR.TRAYS.lane);
+    expect(rig.story.prompt(rig.cat.position)).toBe(lines['souk.prompt.set']);
+    for (const [id, line] of Object.entries(lines)) { if (id.includes('prompt')) expect(line, id).toMatch(/^E — /); }
+  });
+  it('shows the roof tray only to a cat on the roof, and the spot grows slowly from nothing to full size', () => {
+    const rig = storyRig({ reducedMotion: false });
+    rig.at(SR.COURTYARD); rig.at(SR.TRAYS.court); rig.press();
+    rig.at(SR.DYER_LINE); rig.pick('skein'); rig.at(SR.DYER_LINE); rig.press();
+    rig.at({ x: SR.TRAYS.roof.x, z: -2 }); // (the lane below the roof's stair: not up)
+    expect(rig.story.prompt(rig.cat.position)).toBeNull();
+    expect(rig.story.state.found).toBe(false);
+    rig.at(SR.TRAYS.roof); rig.press();
+    expect(rig.sc.getObjectByName('souk-story:spot')).toBeTruthy();
+    expect(rig.story.state.found).toBe(true);
+    expect(SR.spotAt(0)).toBe(0);
+    expect(SR.spotAt(SR.SPOT_S)).toBe(1);
+    expect(SR.spotAt(SR.SPOT_S / 2)).toBeCloseTo(0.5, 6);
+    expect(SR.beamAt(0)).toBe(0);
+    expect(SR.beamAt(SR.BEAM_S)).toBe(0);
+    expect(SR.beamAt(SR.BEAM_S / 2)).toBeCloseTo(1, 6);
+  });
+  it('cannot stall: 90 s of doing nothing takes each next step, to the lamps glowing', () => {
+    const rig = storyRig();
+    rig.at(SR.TRAYS.court);
+    rig.frames(SR.NUDGE_S * 10, 0.25);
+    expect(rig.story.beat).toBe(SR.BEAT.TOLD);
+    expect(rig.writes).toEqual([]);
+  });
+  it('gives the cue marks a goal at every beat, Cumin as the caller, and none once it is told', () => {
+    const rig = storyRig();
+    expect(rig.story.cue().goal).toEqual(SR.COURTYARD);
+    expect(rig.story.cue().caller).toEqual({ x: rig.life.state().cumin.x, z: rig.life.state().cumin.z });
+    rig.at(SR.COURTYARD);
+    expect(rig.story.cue().goal).toEqual(SR.TRAYS.court);
+    rig.at(SR.TRAYS.court); rig.press();
+    expect(rig.story.cue().goal).toEqual(SR.SKEIN_CORNER);
+    rig.pick('skein');
+    expect(rig.story.cue().goal).toEqual(SR.DYER_LINE);
+    rig.at(SR.DYER_LINE); rig.press();
+    expect(rig.story.cue().goal).toEqual(SR.TRAYS.roof);
+    rig.at(SR.TRAYS.roof); rig.press();
+    expect(rig.story.cue().goal).toEqual(SR.TRAYS.court);
+    for (const k of SR.TRAY_KEYS) { rig.at(SR.TRAYS[k]); rig.press(); }
+    rig.frames(1);
+    expect(rig.story.cue()).toBeNull();
+  });
+  it('lights the lamps in any order, and reduced motion shows the end state (no glint, every lamp lit)', () => {
+    const rig = storyRig({ reducedMotion: true });
+    rig.play();
+    const beams = rig.sc.getObjectsByProperty('name', 'souk-story:beam');
+    expect(beams.every((b) => !b.visible)).toBe(true);
+    expect(rig.sc.getObjectsByProperty('name', 'souk-story:lamp').length).toBe(SR.LAMPS.length + 1); // (the three of stage 4, and the one the roof tray finds)
+    const rig2 = storyRig();
+    rig2.at(SR.COURTYARD); rig2.at(SR.TRAYS.court); rig2.press(); rig2.at(SR.DYER_LINE); rig2.pick('skein'); rig2.at(SR.DYER_LINE); rig2.press(); rig2.at(SR.TRAYS.roof); rig2.press();
+    for (const k of ['lane', 'roof', 'court']) { rig2.at(SR.TRAYS[k]); rig2.press(); }
+    expect(rig2.story.beat).toBe(SR.BEAT.TOLD);
+  });
+  it('has every line in the phrase table (no series words, no foreign word) and disposes twice', () => {
+    for (const id of Object.keys(lines)) expect(phraseOf(id), id).toBe(lines[id]);
+    const all = Object.values(lines).join(' ');
+    expect(all).not.toMatch(/\b(clan|warrior|StarClan|leader|apprentice)\b/i);
+    expect(all.replace(/—/g, '-')).toMatch(/^[\x20-\x7e]+$/); // (plain English: no borrowed word, no real script)
+    const rig = storyRig();
+    expect(() => { rig.story.dispose(); rig.story.dispose(); rig.story.update(0.1, 0, rig.cat.position); }).not.toThrow();
   });
 });
