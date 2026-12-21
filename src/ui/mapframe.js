@@ -6,7 +6,9 @@ export const MIN_TARGET_PX = 44;
 export const WORLD_TIER_SCALE = 0.108; // scale for the world tier (all 7 badges visible)
 export const LAND_TIER_SCALE = 0.478; // today's floor scale (land tier with place pins)
 export const floorScale = (world, box, minScale) => Math.max(Math.min(box.w / world.w, box.h / world.h), minScale);
+/** @type {(world: { w: number, h: number }, box: { w: number, h: number }) => number} */
 export const worldTierScale = (world, box) => floorScale(world, box, WORLD_TIER_SCALE);
+/** @type {(world: { w: number, h: number }, box: { w: number, h: number }) => number} */
 export const landTierScale = (world, box) => floorScale(world, box, LAND_TIER_SCALE);
 
 // Screen px per board unit at which the smallest target (2 r across) is minPx.

@@ -334,7 +334,7 @@ function badgesHtml() {
     if (land.badgePos[0] === 0 && land.badgePos[1] === 0) return ''; // skip virtual lands
     const [x, y] = land.badgePos;
     const r = 700; // 150 px on screen at world tier
-    return `<g class="wm-badge" data-land="${land.key}"><circle cx="${n(x)}" cy="${n(y)}" r="${n(r)}" class="wm-badge-bg"/><text x="${n(x)}" y="${n(y + 50)}" text-anchor="middle" class="wm-badge-text">${escapeHtml(land.name)}</text></g>`;
+    return `<g class="wm-badge" data-land="${escapeHtml(land.key)}"><circle cx="${n(x)}" cy="${n(y)}" r="${n(r)}" class="wm-badge-bg"/><text x="${n(x)}" y="${n(y + 50)}" text-anchor="middle" class="wm-badge-text">${escapeHtml(land.name)}</text></g>`;
   });
   return `<g class="wm-badges">${badges.join('')}</g>`;
 }
@@ -402,7 +402,7 @@ export function renderWorldMapHtml(model) {
     + `<circle class="tm-hit" cx="${m.star.x}" cy="${m.star.y}" r="${ISLAND_HIT_R}"/></g>`;
 
   // Balloon marker on the Fairground (M3 travel): a small marker for the tour balloon pad
-  const fair = m.regions.find((/** @type {any} */ r) => r.id === 'fair');
+  const fair = m.regions.find((/** @type {{ id: string, x: number, y: number }} */ r) => r.id === 'fair');
   const balloonMarker = fair ? `<g class="wm-balloon-marker" data-map-spot="balloon" data-x="${n(fair.x)}" data-y="${n(fair.y - 60)}" role="button" tabindex="0" aria-label="Tour balloon"><circle cx="${n(fair.x)}" cy="${n(fair.y - 60)}" r="20" fill="rgba(255, 100, 100, 0.8)"/><text x="${n(fair.x)}" y="${n(fair.y - 50)}" text-anchor="middle" font-size="24">🎈</text></g>` : '';
 
   const v = WORLD_VIEW;

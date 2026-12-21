@@ -287,7 +287,7 @@ export function attachMapPan(frame, { world = WORLD_VIEW, targets = [], focus = 
   // The pad: scrollBy-like (a positive dx moves the view right), clamped to
   // the world; scale() is screen px per board unit, for callers that think in
   // board units.
-  /** @type {any} */ (api).pan = (/** @type {number} */ dxPx, /** @type {number} */ dyPx) => {
+  /** @type {typeof api & { pan: (dxPx: number, dyPx: number) => void }} */ (api).pan = (dxPx, dyPx) => {
     const b = readBox() ?? box;
     const scale = b.w / /** @type {NonNullable<typeof api.view>} */ (api.view).w;
     change(clampView({ x: /** @type {NonNullable<typeof api.view>} */ (api.view).x + dxPx / scale, y: /** @type {NonNullable<typeof api.view>} */ (api.view).y + dyPx / scale, w: /** @type {NonNullable<typeof api.view>} */ (api.view).w, h: /** @type {NonNullable<typeof api.view>} */ (api.view).h }, world));
