@@ -137,12 +137,12 @@ describe('Cenote Pueblo on the maps: ?cenote=1', () => {
   });
 
   it('the 3-D land reaches the island: ground under the village, its causeway, and the pan outline with a spur; without the switch, none', async () => {
-    await load('?cenote=1&aurora=0&nightmarket=0');
+    await load('?cenote=1&aurora=0&nightmarket=0&windisle=0');
     const t = await import('../src/worldwalk/terrain.js');
     expect(t.groundH(120, 128)).toBeGreaterThan(0.3); // (the island lifts the village out of the sea)
     expect(t.groundH(120, 148)).toBeLessThan(0.3);
     expect(t.PAN_LAND.length).toBeGreaterThan(t.COAST.length);
-    await load('?aurora=0&nightmarket=0'); // (Night Market's spur is on by default too; Aurora's own spur is on for everyone now: switch it off so only the cenote's is judged)
+    await load('?aurora=0&nightmarket=0&windisle=0'); // (Night Market's spur is on by default too; Aurora's own spur is on for everyone now: switch it off so only the cenote's is judged)
     const off = await import('../src/worldwalk/terrain.js');
     expect(off.groundH(120, 128)).toBeLessThan(0.3);
     expect(off.PAN_LAND).toBe(off.COAST);
