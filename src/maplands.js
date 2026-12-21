@@ -72,13 +72,12 @@ export const MAPLANDS = Object.freeze({
 });
 
 // Badge positions for the world tier (at 0.108 px per unit on a phone, the world tier).
-// Each badge is 44 px or more, centred on its land. The spec names and approximate centres.
+// Each badge is 44 px or more, centred on its land. The spec names and approximate centres. (The World Tour atlas is virtual, opened by the balloon: no badge.)
 export const LANDS = Object.freeze([
-  { key: 'homeLand', name: 'Home Land', badgePos: [980, 445] },
-  { key: 'wilds', name: 'The Wilds', badgePos: [45, 445] },
-  { key: 'coldNorth', name: 'The Cold North', badgePos: [980, -350] },
-  { key: 'sky', name: 'The Sky', badgePos: [1550, -350] },
-  { key: 'sunlands', name: 'The Sunlands', badgePos: [600, 1325] },
-  { key: 'eastSea', name: 'The East Sea', badgePos: [2280, 445] },
-  { key: 'atlas', name: 'World Tour', badgePos: [0, 0] }, // virtual, opened by balloon
+  { name: 'Home Land', badgePos: [980, 445] },
+  { name: 'The Wilds', badgePos: [45, 445] },
+  { name: 'The Cold North', badgePos: [980, -350] },
+  { name: 'The Sky', badgePos: [1550, -350] },
+  { name: 'The Sunlands', badgePos: [600, 1325] },
+  { name: 'The East Sea', badgePos: [2280, 445] },
 ]);

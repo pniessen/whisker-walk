@@ -20,8 +20,15 @@ import './worldmap.css';
 import { keepNamesIn } from './mapnames.js';
 import { WORLD_VIEW } from './territorymap.js';
 import { pagePoint } from '../touchinput.js';
-import { MIN_TARGET_PX, floorScale, minScaleFor, clampView, startView, viewBoxAttr, WORLD_TIER_SCALE, LAND_TIER_SCALE, worldTierScale, landTierScale } from './mapframe.js';
-export { MIN_TARGET_PX, minScaleFor, clampView, startView, viewBoxAttr, WORLD_TIER_SCALE, LAND_TIER_SCALE, worldTierScale, landTierScale };
+import { MIN_TARGET_PX, floorScale, minScaleFor, clampView, startView, viewBoxAttr } from './mapframe.js';
+export { MIN_TARGET_PX, minScaleFor, clampView, startView, viewBoxAttr };
+
+// Tiers: world (0.108 px/unit), land (0.478 px/unit), place (zoomed in up to MAX_ZOOM * land). Here, not in mapframe.js: start-up does not need them.
+export const WORLD_TIER_SCALE = 0.108; // scale for the world tier (all 7 badges visible)
+export const LAND_TIER_SCALE = 0.478; // today's floor scale (land tier with place pins)
+export const worldTierScale = (/** @type {{ x?: number, y?: number, w: number, h: number }} */ world, /** @type {{ w: number, h: number }} */ box) => floorScale(world, box, WORLD_TIER_SCALE);
+export const landTierScale = (/** @type {{ x?: number, y?: number, w: number, h: number }} */ world, /** @type {{ w: number, h: number }} */ box) => floorScale(world, box, LAND_TIER_SCALE);
+
 
 // The page may be turned around (html.flipped, the Board console): fingers and the map's box are then read in the
 // page's own frame (pagePoint), so a drag moves the map the way the finger goes for the child facing it.

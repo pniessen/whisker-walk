@@ -332,13 +332,8 @@ function skyHtml() {
 // The world tier badges (M1): one for each land plus the atlas. Hidden by default, shown only in world tier.
 // Badge size: at world tier (0.108 px/unit), a 150 px badge on screen ≈ 1400 board units diameter.
 function badgesHtml() {
-  const badges = LANDS.map((land) => {
-    if (land.badgePos[0] === 0 && land.badgePos[1] === 0) return ''; // skip virtual lands
-    const [x, y] = land.badgePos;
-    const r = 700; // 150 px on screen at world tier
-    return `<g class="wm-badge" data-land="${escapeHtml(land.key)}"><circle cx="${n(x)}" cy="${n(y)}" r="${n(r)}" class="wm-badge-bg"/><text x="${n(x)}" y="${n(y + 50)}" text-anchor="middle" class="wm-badge-text">${escapeHtml(land.name)}</text></g>`;
-  });
-  return `<g class="wm-badges">${badges.join('')}</g>`;
+  const badges = LANDS.map(({ name, badgePos: [x, y] }) => `<g class="wm-badge"><circle cx="${x}" cy="${y}" r="700"/><text x="${x}" y="${y + 50}">${escapeHtml(name)}</text></g>`); // 700 = 150 px on screen at world tier
+  return `<g class="wm-badges" font-size="120">${badges.join('')}</g>`;
 }
 
 // The world map (Change place): her board's river, lake, island, paths and
@@ -404,7 +399,7 @@ export function renderWorldMapHtml(model) {
     + `<circle class="tm-hit" cx="${m.star.x}" cy="${m.star.y}" r="${ISLAND_HIT_R}"/></g>`;
 
   const v = WORLD_VIEW;
-  return `<svg viewBox="${v.x} ${v.y} ${v.w} ${v.h}" class="territory-map world-map" role="group" aria-label="Map of the world" xmlns="http://www.w3.org/2000/svg" data-tier="land">`
+  return `<svg viewBox="${v.x} ${v.y} ${v.w} ${v.h}" class="territory-map world-map" role="group" aria-label="Map of the world" xmlns="http://www.w3.org/2000/svg">`
     + `<defs><clipPath id="wm-land"><path d="${mainland}"/></clipPath></defs>`
     + `<rect class="tm-paper" x="${-BEYOND}" y="${-BEYOND}" width="${w + 2 * BEYOND}" height="${h + 2 * BEYOND}"/>${sea}`
     + `<g class="wm-continent" clip-path="url(#wm-land)"><path class="wm-ground" d="${mainland}"/><g class="tm-lands">${land}</g>${borders}${glows}</g>`
