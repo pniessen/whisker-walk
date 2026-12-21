@@ -1,0 +1,176 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Night Market slice 3: the story (Kumquat's Bell), from the cat's eye</title>
+<style>html,body{margin:0;overflow:hidden;background:#000}</style>
+<!-- Night Market slice 3 (the story). The built place with its life and the always-evening grade (as verify-nightmarket-layout.html), and the REAL story started through src/placestory/hook.js and the story host, a scripted cat playing it:
+     Kumquat's crate picture, the crate and the red ribbon, the washing basket on the roof, the bell behind the middle tank, the bell rolling, the bell by the gutter grate, the ringing and the lantern wave, the glow that stays.
+     Driven by tools/verify/nightmarket-story-shot.mjs: window.__shot(name) plays the script forward to the named moment (names in order), window.__stats(). Not the whole walk: no post effects, HUD or sound.
+     The walk's carry list is a small stand-in here (things lie where they are put and follow the cat's mouth). -->
+<script type="module">
+  import * as THREE from 'three';
+  import { setUpRenderer } from '/src/boot/rendersetup.js';
+  import { createSun, createFill } from '/src/render/rig.js';
+  import { applyDusk } from '/src/render/dusk.js';
+  import { buildCat } from '/src/cat/model.js';
+  import { loadNightmarketStages } from '/src/world/nightmarketstages.js';
+  import { build } from '/src/world/nightmarket.js';
+  import { startPlaceStory, loadPlaceStory } from '/src/placestory/hook.js';
+  import { createStoryCard } from '/src/ui/storycard.js';
+  import * as SR from '/src/placestory/nightmarket/beats.js';
+
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  document.body.append(renderer.domElement);
+  const env = setUpRenderer(renderer, true);
+  renderer.setPixelRatio(1);
+  await loadNightmarketStages();
+  const scene = new THREE.Scene();
+  const area = build(scene, {});
+  scene.environment = env;
+  const sun = createSun();
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  Object.assign(sun.shadow.camera, { left: -45, right: 45, top: 45, bottom: -45, near: 1, far: 160 });
+  sun.position.setLength(60);
+  const fill = createFill(area.groundBounce);
+  scene.add(sun, fill);
+  const look = applyDusk({ scene, sun, fill, areaData: area });
+  scene.environmentIntensity = look.envScale;
+  const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.1, 300);
+  const cat = buildCat('tabby');
+  scene.add(cat);
+  const life = area.life({ reducedMotion: false });
+  const gy = (x, z) => area.ground.y(x, z);
+
+  // a small stand-in for the walk's carry list: things lie where they are put, and the held one follows the cat's mouth
+  const things = new Map();
+  const mouth = { held: null, grip: 0 };
+  const carry = {
+    mouth,
+    items: {
+      list: [],
+      addHidden(c) { const it = { ...c, story: false, onGround: false }; it.mesh.visible = false; scene.add(it.mesh); things.set(c.id, it); this.list.push(it); return it; },
+      placeAt(id, x, z) { const it = things.get(id); it.mesh.position.set(x, gy(x, z), z); it.mesh.visible = true; it.onGround = true; },
+      showAt() {}, hold() {},
+      take(id) { const it = things.get(id); if (!it) return; it.mesh.removeFromParent(); things.delete(id); this.list.splice(this.list.indexOf(it), 1); },
+    },
+  };
+
+  // the real story, through the register and the host
+  const state = { placeStories: {}, walks: { nightmarket: 0 } };
+  const toasts = [];
+  const walk = {
+    scene, areaData: area, ground: area.ground, reducedMotion: false, seed: 11, camera,
+    progression: { state, savePlaceStory: () => false },
+    hud: { toast: (text, pts, opts) => { toasts.push(text); opts?.onShown?.(); }, setToastHold() {} },
+    log: { awardOnce: () => 0 }, audio: {},
+  };
+  const session = { cat, carry, story: null, fx: { burst() {} }, pounceTime: 0, areaLife: life };
+  await loadPlaceStory('nightmarket', false);
+  startPlaceStory(session, { sessionStore: { isCurrent: () => true }, areaId: 'nightmarket', note: (where, err) => console.error(where, err), walk });
+  const story = session.story;
+  if (!story) throw new Error('no story for the night market');
+  const { running } = await import('/src/placestory/nightmarket/index.js');
+
+  let clock = 0, heading = 0, fixed = null;
+  const place = () => {
+    const c = cat.position;
+    if (fixed) { camera.position.set(fixed.at[0], fixed.at[1], fixed.at[2]); camera.lookAt(fixed.look[0], fixed.look[1], fixed.look[2]); return; }
+    const sx = Math.sin(heading), cz = Math.cos(heading);
+    camera.position.set(c.x - sx * 4.6 + cz * 1.2, c.y + 2.3, c.z - cz * 4.6 - sx * 1.2);
+    camera.lookAt(c.x + sx * 3, c.y + 0.8, c.z + cz * 3);
+  };
+  const frame = (dt) => {
+    for (const [id, it] of things) {
+      if (mouth.held?.id === id) it.mesh.position.set(cat.position.x + Math.sin(heading) * 0.55, cat.position.y + 0.3, cat.position.z + Math.cos(heading) * 0.55);
+    }
+    place();
+    life.update(dt, clock, { x: cat.position.x, z: cat.position.z }, camera);
+    story.update(dt, (clock += dt), cat.position);
+  };
+  const wait = (secs, until = () => false) => { for (let i = 0; i < secs * 30 && !until(); i++) frame(1 / 30); };
+  const toward = (p) => { heading = Math.atan2(p.x - cat.position.x, p.z - cat.position.z); cat.rotation.y = heading + Math.PI; }; // (the cat model faces -z at yaw 0)
+  const put = (p) => { cat.position.set(p.x, gy(p.x, p.z), p.z); };
+  const press = () => { story.offer({ cat: { position: cat.position }, prompt: null }, () => {}); story.interact(); };
+  const catAt = (p, face, secs = 0.6) => { put(p); toward(face); wait(secs); };
+  const cam = (at, lk, widen = true) => { const f = widen && innerWidth < 600 ? 1.5 : 1; fixed = { at: [lk[0] + (at[0] - lk[0]) * f, at[1] + (f - 1) * 0.8, lk[2] + (at[2] - lk[2]) * f], look: lk }; place(); };
+  const kq = () => life.state().kumquat;
+  const SHOTS = {
+    'arrival': () => { // Kumquat by the lantern tree with her crate picture over her head
+      fixed = null;
+      const k = kq();
+      catAt({ x: k.x + 2.6, z: k.z + 3.4 }, { x: k.x, z: k.z }, 0.5);
+      cam([k.x + 3.2, 2.1, k.z + 6.6], [k.x - 0.8, 1.1, k.z - 0.4]);
+    },
+    'crate': () => { // the crate under the first noodle stall, the red ribbon lying on it
+      fixed = null;
+      catAt({ x: SR.CRATE.x - 1.3, z: SR.CRATE.z + 1.2 }, SR.CRATE, 0.4);
+      press(); wait(0.6);
+      cam([SR.CRATE.x - 2.2, 1.6, SR.CRATE.z + 3.2], [SR.CRATE.x + 0.2, 0.5, SR.CRATE.z]);
+    },
+    'roof-basket': () => { // up on the roof: the washing basket on its rope, the picture over it
+      fixed = null;
+      catAt({ x: SR.BASKET.x - 2.2, z: SR.BASKET.z + 2.6 }, SR.BASKET, 0.4);
+      wait(0.5);
+      cam([SR.BASKET.x - 5.2, gy(SR.BASKET.x, SR.BASKET.z) + 3.8, SR.BASKET.z + 6.2], [SR.BASKET.x + 0.6, gy(SR.BASKET.x, SR.BASKET.z) + 2.4, SR.BASKET.z - 0.6]);
+    },
+    'bell-behind-tank': () => { // the bell behind the middle tank's ladder foot, the bell picture over it
+      fixed = null;
+      catAt({ x: SR.BELL_HID.x + 1.8, z: SR.BELL_HID.z + 1.4 }, SR.BELL_HID, 0.5);
+      cam([SR.BELL_HID.x + 3.4, gy(SR.BELL_HID.x, SR.BELL_HID.z) + 2.0, SR.BELL_HID.z + 3.6], [SR.BELL_HID.x - 0.6, gy(SR.BELL_HID.x, SR.BELL_HID.z) + 0.6, SR.BELL_HID.z - 0.2]);
+    },
+    'bell-rolling': () => { // nudged: it rolls across the roof toward the drainpipe
+      fixed = null;
+      press(); wait(SR.ROLL_S * 0.4);
+      cat.visible = true;
+      cam([-29.5, 7.6, -9.8], [-32.4, 5.4, -16], false);
+    },
+    'bell-at-grate': () => { // it landed by the gutter grate in the Lantern Square
+      fixed = null;
+      wait(SR.ROLL_S, () => running.now.state.rolled);
+      wait(0.5);
+      catAt({ x: SR.GRATE.x - 0.4, z: SR.GRATE.z + 1.8 }, SR.GRATE, 0.5);
+      cam([SR.GRATE.x + 3.6, 1.9, SR.GRATE.z - 3.6], [SR.GRATE.x - 0.2, 0.3, SR.GRATE.z]);
+    },
+    'ring-wave': () => { // she carries the bell to Kumquat and hangs it on the collar: the lanterns glow in a wave from the tree
+      fixed = null;
+      const it = [...things.values()][0];
+      put(it.mesh.position); mouth.held = { id: it.id }; wait(0.3);
+      const k = kq();
+      catAt({ x: k.x + 0.9, z: k.z + 1.2 }, { x: k.x, z: k.z }, 0.3);
+      press(); mouth.held = null; wait(1.4);
+      cam([k.x + 3.6, 2.6, k.z + 6.8], [k.x - 2, 2.6, k.z - 3]);
+    },
+    'collar-bell': () => { // close: the little bell on Kumquat's collar
+      fixed = null;
+      const k = kq();
+      cat.visible = false;
+      cam([k.x + 0.9, 0.9, k.z + 1.5], [k.x, 0.4, k.z], false);
+    },
+    'wave-lane': () => { // the wave runs on along the main lane, the stalls puffing steam
+      fixed = null;
+      cat.visible = true;
+      wait(1.4);
+      cam([-6, 2.4, 6], [10, 2.8, 6], false);
+    },
+    'glow-after': () => { // everything has settled: the market glows a little warmer
+      fixed = null;
+      wait(SR.WAVE_END_S);
+      const k = kq();
+      cat.visible = true;
+      catAt({ x: k.x + 2.6, z: k.z + 3.4 }, { x: k.x, z: k.z }, 0.5);
+      cam([k.x + 3.2, 2.1, k.z + 6.6], [k.x - 0.8, 1.6, k.z - 0.4]);
+    },
+  };
+  window.__spots = [...Object.keys(SHOTS), 'card'];
+  window.__shot = (name) => {
+    if (name === 'card') {
+      const card = createStoryCard({ place: 'nightmarket', progression: { state }, touch: innerWidth < 600 });
+      card.open();
+      document.title = 'card';
+    } else SHOTS[name]();
+    renderer.render(scene, camera);
+    return name;
+  };
+  window.__stats = () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, beat: running.now.beat, toasts: toasts.length, state: running.now.state });
+  window.__ready = true;
+</script>

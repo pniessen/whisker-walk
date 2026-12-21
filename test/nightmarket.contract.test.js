@@ -1,6 +1,6 @@
 // The Night Market contract: every pass's guarantees in one file (docs/test-diet.md). A NEW PASS ADDS ROWS HERE, not a new test file.
 // Slice 1 (the layout) walks the plan's own ground with the walk's rules: the flood below asks the ground's canStep and the colliders for every 0.25 m step.
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, beforeAll } from 'vitest';
 import * as P from '../src/world/nightmarketplan.js';
 import * as LP from '../src/world/nightmarketlifeplan.js';
 import { readSource } from './helpers/readsrc.js';
@@ -270,5 +270,194 @@ describe('Night Market: the life (slice 2)', () => {
     for (const k of live.kinds) expect(['peep', 'creak']).toContain(k);
     expect(still.moved).toBe(false);
     expect(still.calls).toBe(0);
+  });
+});
+
+// ---- slice 3: the story (Kumquat's Bell, src/placestory/nightmarket/) -------------------------------------------------------------------------------------------------------------
+describe('Night Market: the story (Kumquat\'s Bell, slice 3)', () => {
+  let THREE, SR, lines, startStory, build, phraseOf, hook, saveMod;
+  beforeAll(async () => {
+    const { loadNightmarketStages } = await import('../src/world/nightmarketstages.js');
+    await loadNightmarketStages();
+    THREE = await import('three');
+    ({ build } = await import('../src/world/nightmarket.js'));
+    SR = await import('../src/placestory/nightmarket/beats.js');
+    ({ NIGHTMARKET_LINES: lines } = await import('../src/placestory/nightmarket/words.js'));
+    ({ start: startStory } = await import('../src/placestory/nightmarket/index.js'));
+    ({ phrase: phraseOf } = await import('../src/clanphrases.js'));
+    hook = await import('../src/placestory/hook.js');
+    saveMod = await import('../src/placestory/save.js');
+  });
+
+  /** A stand-in for the story host: records every way a story could write the save (there must be none), every line it says, and what lies in the world. */
+  function storyRig({ reducedMotion = true } = {}) {
+    const sc = new THREE.Scene();
+    const a = build(sc);
+    const life = a.life({ reducedMotion });
+    const cat = new THREE.Object3D();
+    const writes = [], said = [], items = new Map(), held = { id: null }, heard = [];
+    const never = (name) => (...args) => { writes.push([name, ...args]); return false; };
+    const host = {
+      place: 'nightmarket', resumed: false, marks: false, reducedMotion, scene: sc, cat, rng: () => 0.5, session: { fx: { burst() {} }, areaLife: life },
+      walk: { audio: { chime() { heard.push('chime'); }, findChime() { heard.push('findChime'); }, creak() {} } },
+      ground: a.ground,
+      record: () => ({ step: 0, done: 0, flags: 0, keeps: 0, best: [0, 0, 0, 0], time: [0, 0, 0, 0], slot: [0, 0, 0, 0, 0, 0, 0, 0] }),
+      add: (o) => { sc.add(o); return o; },
+      say: (t) => { said.push(t); },
+      addCollider: () => {},
+      addItem: (it) => { items.set(it.id, { x: it.x, z: it.z }); return true; },
+      removeItem: (id) => { items.delete(id); if (held.id === id) held.id = null; },
+      holding: () => held.id,
+      advance: never('advance'), finish: never('finish'), part: never('part'), rank: never('rank'), setFlags: never('setFlags'), keep: never('keep'), best: never('best'), time: never('time'), setSlot: never('setSlot'),
+    };
+    let t = 0;
+    const story = startStory(host);
+    const frame = (dt = 0.1) => { story.update(dt, t, cat.position); life.update(dt, t, { x: cat.position.x, z: cat.position.z }); t += dt; };
+    const rig = {
+      sc, life, cat, writes, said, items, held, heard, story, frame,
+      frames: (secs, dt = 0.1) => { for (let i = 0; i < secs / dt; i++) frame(dt); },
+      at: (p) => { cat.position.set(p.x, a.ground.y(p.x, p.z), p.z); frame(); },
+      atKumquat() { const k = life.state().kumquat; this.at({ x: k.x + 0.8, z: k.z + 0.8 }); },
+      pick(id) { const it = items.get(id); cat.position.set(it.x, 0, it.z); held.id = id; frame(); },
+      press() { const line = story.prompt(cat.position); if (line) { story.interact(); frame(); } return line; }, // (a press is seen by the next frame)
+      /** the whole story, by the player's own steps */
+      play() {
+        this.at(SR.CRATE); this.press();
+        this.at(SR.BASKET);
+        this.at(SR.BELL_HID); this.press(); this.frames(SR.ROLL_S + 0.5);
+        this.pick('bell'); this.atKumquat(); this.press(); this.frames(2);
+      },
+    };
+    return rig;
+  }
+
+  it('is registered like the other dev-switch stories, needs no new saved key (the reserved id), and writes nothing', () => {
+    expect(hook.storyRow('nightmarket')).toBeTruthy();
+    expect(saveMod.STORY_PLACE_IDS).toContain('nightmarket');
+    expect(Object.keys(saveMod.cleanPlaceStories({ nightmarket: { step: 2, flags: 1 } }))).toEqual(['nightmarket']);
+    const src = ['index', 'beats', 'props', 'cue', 'words'].map((f) => readSource(`src/placestory/nightmarket/${f}.js`)).join('\n');
+    expect(src).not.toMatch(/host\.(advance|finish|part|rank|setFlags|keep|best|time|setSlot)\b|savePlaceStory|writePlaceStory/);
+    expect(src).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(/);
+    expect(readSource('src/placestory/nightmarket/beats.js')).not.toMatch(/from 'three'/);
+  });
+  it('has every spot on ground she can reach, clear of every collider, and the roof spots up on the roof', () => {
+    const w = walk();
+    const spots = { crate: SR.CRATE, basket: SR.BASKET, bell: SR.BELL_HID, grate: SR.GRATE, pipe: SR.PIPE };
+    for (const [name, p] of Object.entries(spots)) {
+      expect(inside(p.x, p.z), `${name} inside`).toBe(true);
+      if (name !== 'pipe') expect(w.near(p.x, p.z, 0.75), `${name} is reached`).toBe(true);
+      expect(w.colliders.every((c) => Math.hypot(p.x - c.x, p.z - c.z) - c.r > 0.3), `${name} clear of a collider`).toBe(true);
+    }
+    for (const p of [SR.BASKET, SR.BELL_HID, SR.PIPE]) expect(G.y(p.x, p.z), 'on the roof').toBe(P.ROOF.up);
+    expect(G.y(SR.CRATE.x, SR.CRATE.z)).toBe(0);
+    expect(G.y(SR.GRATE.x, SR.GRATE.z)).toBe(0);
+    expect(Math.hypot(SR.BELL_HID.x - SR.MIDDLE_TANK.x, SR.BELL_HID.z - SR.MIDDLE_TANK.z)).toBeLessThan(2.2); // (behind the middle tank)
+    expect(SR.TREE).toEqual({ x: P.LANTERN_TREE.x, z: P.LANTERN_TREE.z });
+  });
+  it('plays whole, in the story\'s order, with no save write and a chime for each find', async () => {
+    const { getLedger } = await import('../src/answers/index.js');
+    const rig = storyRig();
+    const before = getLedger()?.count ?? 0;
+    expect(rig.said[0]).toBe(lines['nightmarket.story.look']);
+    expect(rig.story.beat).toBe(SR.BEAT.CRATE);
+    rig.at(SR.BELL_HID);
+    expect(rig.story.prompt(rig.cat.position)).toBeNull(); // (the crate comes first)
+    rig.play();
+    expect(rig.story.beat).toBe(SR.BEAT.TOLD);
+    expect(rig.story.state).toMatchObject({ ribbon: true, roof: true, rolled: true, rung: true });
+    expect(rig.writes).toEqual([]);
+    expect(rig.said).toEqual(expect.arrayContaining(['look', 'roof', 'told'].map((k) => lines[`nightmarket.story.${k}`])));
+    expect(getLedger().count - before).toBeGreaterThanOrEqual(4); // (the crate, the nudge, the landing and the ring each answered in the world)
+    expect(rig.heard).toContain('findChime');
+    expect(rig.items.size).toBe(0); // (the bell is on her collar, nothing left lying)
+    expect(rig.story.prompt(rig.cat.position)).toBeNull();
+    expect(rig.story.cue()).toBeNull();
+  });
+  it('says what to press at each thing, and never before the thing is ready', () => {
+    const rig = storyRig();
+    rig.at(SR.GRATE);
+    expect(rig.story.prompt(rig.cat.position)).toBeNull();
+    rig.at(SR.CRATE);
+    expect(rig.story.prompt(rig.cat.position)).toBe(lines['nightmarket.prompt.crate']);
+    rig.press();
+    expect(rig.story.prompt(rig.cat.position)).toBeNull(); // (looked once)
+    rig.at(SR.BASKET); rig.at(SR.BELL_HID);
+    expect(rig.story.prompt(rig.cat.position)).toBe(lines['nightmarket.prompt.bell']);
+    rig.press(); rig.frames(SR.ROLL_S + 0.5);
+    expect(rig.items.has('bell')).toBe(true);
+    rig.atKumquat();
+    expect(rig.story.prompt(rig.cat.position)).toBeNull(); // (the bell is not in her mouth yet)
+    rig.pick('bell'); rig.atKumquat();
+    expect(rig.story.prompt(rig.cat.position)).toBe(lines['nightmarket.prompt.ring']);
+    for (const [id, line] of Object.entries(lines)) { if (id.includes('prompt')) expect(line, id).toMatch(/^E — /); }
+  });
+  it('only climbs when she is up on the roof, and the bell rolls toward the pipe, then lands at the grate', () => {
+    const rig = storyRig({ reducedMotion: false });
+    rig.at(SR.CRATE); rig.press();
+    rig.at({ x: SR.BASKET.x, z: -11 }); // (the lane below the roof, 13 m off: not up)
+    rig.frames(1);
+    expect(rig.story.state.roof).toBe(false);
+    rig.at(SR.BASKET);
+    expect(rig.story.beat).toBe(SR.BEAT.TANK);
+    rig.at(SR.BELL_HID); rig.press();
+    const bell = rig.sc.getObjectByName('nightmarket-story:bell');
+    rig.frames(SR.ROLL_S * 0.3);
+    expect(rig.story.state.rolled).toBe(false);
+    expect(bell.position.x).toBeLessThan(SR.BELL_HID.x); // (rolling toward the pipe)
+    rig.frames(SR.ROLL_S);
+    expect(rig.story.state.rolled).toBe(true);
+    expect(rig.items.get('bell')).toEqual({ x: SR.GRATE.x, z: SR.GRATE.z });
+  });
+  it('cannot stall: 90 s of doing nothing takes each next step, to the lanterns glowing', () => {
+    const rig = storyRig();
+    rig.at(SR.CRATE);
+    rig.frames(SR.NUDGE_S * 8 + SR.ROLL_S, 0.25);
+    expect(rig.story.beat).toBe(SR.BEAT.TOLD);
+    expect(rig.writes).toEqual([]);
+  });
+  it('gives the cue marks a goal at every beat, Kumquat as the caller, and none once it is told', () => {
+    const rig = storyRig();
+    expect(rig.story.cue().goal).toEqual(SR.CRATE);
+    rig.at(SR.CRATE); rig.press(); rig.frame();
+    expect(rig.story.cue().goal).toEqual(SR.BASKET);
+    rig.at(SR.BASKET);
+    expect(rig.story.cue().goal).toEqual(SR.BELL_HID);
+    rig.at(SR.BELL_HID); rig.press(); rig.frames(SR.ROLL_S + 0.5);
+    expect(rig.story.cue().goal).toEqual(SR.GRATE);
+    rig.pick('bell');
+    expect(rig.story.cue().goal).toEqual({ x: rig.life.state().kumquat.x, z: rig.life.state().kumquat.z });
+    rig.atKumquat(); rig.press(); rig.frames(1);
+    expect(rig.story.cue()).toBeNull();
+  });
+  it('lights the lanterns by a slow pure wave from the tree: dark first, a soft pulse, then a settled glow; reduced motion shows the end state', () => {
+    for (const l of SR.LAMPS) {
+      expect(SR.showAt(0, l.d)).toBe(0);
+      expect(SR.showAt(1e6, l.d)).toBeCloseTo(SR.SETTLE, 6);
+      let prev = 0;
+      for (let t = 0; t < SR.WAVE_END_S + 2; t += 0.05) {
+        const v = SR.showAt(t, l.d);
+        expect(v).toBeGreaterThanOrEqual(0); expect(v).toBeLessThanOrEqual(1);
+        expect(Math.abs(v - prev), 'no flicker: no jump faster than the pulse allows').toBeLessThan(0.1);
+        prev = v;
+      }
+    }
+    expect(SR.WAVE_END_S).toBeLessThan(15);
+    for (const c of SR.COUNTERS) { expect(SR.puffAt(0, c.d)).toBeNull(); expect(SR.puffAt(1e6, c.d)).toBeNull(); }
+    expect(SR.puffAt(SR.COUNTERS[0].d / SR.WAVE_SPEED + SR.PUFF_S / 2, SR.COUNTERS[0].d).fade).toBeCloseTo(1, 6);
+    const rig = storyRig({ reducedMotion: true });
+    rig.play();
+    const lights = rig.sc.getObjectByName('nightmarket-story:lights');
+    expect(lights.visible).toBe(true);
+    const col = lights.children[0].geometry.attributes.color.array;
+    expect(Math.min(...col.filter((_v, i) => i % 3 === 0))).toBeCloseTo(SR.SETTLE, 4); // (all settled at once)
+    expect(Math.max(...lights.children[1].geometry.attributes.color.array)).toBe(0); // (no puff)
+  });
+  it('has every line in the phrase table (no series words, no foreign word) and disposes twice', () => {
+    for (const id of Object.keys(lines)) expect(phraseOf(id), id).toBe(lines[id]);
+    const all = Object.values(lines).join(' ');
+    expect(all).not.toMatch(/\b(clan|warrior|StarClan|leader|apprentice)\b/i);
+    expect(all.replace(/—/g, '-')).toMatch(/^[\x20-\x7e]+$/); // (plain English: no borrowed word, no real script)
+    const rig = storyRig();
+    expect(() => { rig.story.dispose(); rig.story.dispose(); rig.story.update(0.1, 0, rig.cat.position); }).not.toThrow();
   });
 });

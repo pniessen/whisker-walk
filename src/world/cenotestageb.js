@@ -9,6 +9,7 @@ import { paint, place, createKit, blob } from './hollowkit.js';
 import { hash01 } from './hashmath.js';
 import { litMaterial } from '../render/materials.js';
 import { createWater, PARK_POND_LOOK } from '../render/water.js';
+import { createCenoteLife } from './cenotelife.js';
 
 const WALL = { whitewash: Q.LOOK.whitewash, ochre: Q.LOOK.ochre, palepink: 0xe6c4c0, paleblue: 0xc4d4e0 };
 const ROOF = { terracotta: Q.LOOK.terracotta };
@@ -115,4 +116,5 @@ ST.b = Object.freeze({
     return pond;
   },
   colliders: () => [],
+  life: createCenoteLife,
 });

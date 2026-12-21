@@ -2,7 +2,7 @@
 // Slice 1 (the layout), design docs/superpowers/specs/2026-12-10-greece-design.md: the world is built from src/world/greeceplan.js (its numbers are pinned in test/greece.contract.test.js) and
 // src/world/silverleafheight.js (the hill); here are the walk flood over the real ground (every free point reachable from the spawn), the stairs and the ledge she can climb and never be dropped from,
 // nothing standing on a path, and the drawn place under its budget.
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, beforeAll } from 'vitest';
 import * as THREE from 'three';
 import { stubCanvasDocument } from './helpers/canvas.js';
 
@@ -153,5 +153,188 @@ describe('Greece: the layout (slice 1)', () => {
     scene.traverse((o) => { const m = /** @type {THREE.Mesh} */ (o); if (m.isMesh) tris += (m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count) / 3; });
     expect(tris, `triangles ${tris}`).toBeLessThan(40000);
     expect(scene.children.length).toBeLessThan(40);
+  });
+});
+
+// ---- slice 3: the story (The Jar in the Thread Garden, src/placestory/silverleaf/) -------------------------------------------------------------------------------------------------
+describe('Greece: the story (The Jar in the Thread Garden, slice 3)', () => {
+  /** @type {any} */ let SR, lines, startStory, phraseOf, hook, saveMod, readSource;
+  beforeAll(async () => {
+    SR = await import('../src/placestory/silverleaf/beats.js');
+    ({ SILVERLEAF_LINES: lines } = await import('../src/placestory/silverleaf/words.js'));
+    ({ start: startStory } = await import('../src/placestory/silverleaf/index.js'));
+    ({ phrase: phraseOf } = await import('../src/clanphrases.js'));
+    hook = await import('../src/placestory/hook.js');
+    saveMod = await import('../src/placestory/save.js');
+    ({ readSource } = await import('./helpers/readsrc.js'));
+  });
+
+  /** A stand-in for the story host: records every way a story could write the save (there must be none), every line it says, and what lies in the world. */
+  function storyRig({ reducedMotion = true } = {}) {
+    const sc = new THREE.Scene();
+    const cat = new THREE.Object3D();
+    /** @type {any[]} */ const writes = [], said = [], heard = [];
+    const items = new Map(), held = { id: /** @type {string | null} */ (null) };
+    const never = (/** @type {string} */ name) => (/** @type {any[]} */ ...args) => { writes.push([name, ...args]); return false; };
+    const host = {
+      place: 'silverleaf', resumed: false, marks: false, reducedMotion, scene: sc, cat, rng: () => 0.5, session: { fx: { burst() {} } },
+      walk: { audio: { chime() { heard.push('chime'); }, findChime() { heard.push('findChime'); } } },
+      ground,
+      record: () => ({ step: 0, done: 0, flags: 0, keeps: 0, best: [0, 0, 0, 0], time: [0, 0, 0, 0], slot: [0, 0, 0, 0, 0, 0, 0, 0] }),
+      add: (/** @type {any} */ o) => { sc.add(o); return o; },
+      say: (/** @type {string} */ t) => { said.push(t); },
+      addCollider: () => {},
+      addItem: (/** @type {any} */ it) => { items.set(it.id, { x: it.x, z: it.z }); return true; },
+      removeItem: (/** @type {string} */ id) => { items.delete(id); if (held.id === id) held.id = null; },
+      holding: () => held.id,
+      advance: never('advance'), finish: never('finish'), part: never('part'), rank: never('rank'), setFlags: never('setFlags'), keep: never('keep'), best: never('best'), time: never('time'), setSlot: never('setSlot'),
+    };
+    let t = 0;
+    const story = startStory(/** @type {any} */ (host));
+    const frame = (dt = 0.1) => { story.update(dt, t, cat.position); t += dt; };
+    const rig = {
+      sc, cat, writes, said, items, held, heard, story, frame,
+      frames: (/** @type {number} */ secs, dt = 0.1) => { for (let i = 0; i < secs / dt; i++) frame(dt); },
+      at: (/** @type {{ x: number, z: number }} */ p) => { cat.position.set(p.x, ground.y(p.x, p.z), p.z); frame(); },
+      pick(/** @type {string} */ id) { const it = items.get(id); cat.position.set(it.x, ground.y(it.x, it.z), it.z); held.id = id; frame(); },
+      press() { const line = story.prompt(cat.position); if (line) { story.interact(); frame(); } return line; }, // (a press is seen by the next frame)
+      /** the whole story, by the player's own steps */
+      play() {
+        const s = SR.SPOTS;
+        this.at({ x: s.QUAY.x + 1, z: s.QUAY.z + 1 }); this.press();
+        this.at({ x: -34, z: -24 });
+        for (const [x, z] of [[-34, 3], [-34, -1.5], [-34, -7], [s.JAR.x, s.JAR.z]]) this.at({ x, z });
+        this.pick('jar'); this.frames(0.3);
+        for (const [x, z] of [[-34, -7], [-34, -1.5], [-34, 2.6]]) this.at({ x, z });
+        this.press();
+        this.pick('jar'); this.at({ x: SR.LAMP.x, z: SR.LAMP.z + 1.5 }); this.press(); this.frames(2);
+      },
+    };
+    return rig;
+  }
+
+  it('is registered like the other dev-switch stories, needs no new saved key (the reserved id), and writes nothing', () => {
+    expect(hook.storyRow('silverleaf')).toBeTruthy();
+    expect(saveMod.STORY_PLACE_IDS).toContain('silverleaf');
+    expect(Object.keys(saveMod.cleanPlaceStories({ silverleaf: { step: 2, flags: 1 } }))).toEqual(['silverleaf']);
+    const src = ['index', 'beats', 'props', 'cue', 'words'].map((f) => readSource(`src/placestory/silverleaf/${f}.js`)).join('\n');
+    expect(src).not.toMatch(/host\.(advance|finish|part|rank|setFlags|keep|best|time|setSlot)\b|savePlaceStory|writePlaceStory/);
+    expect(src).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(/);
+    expect(readSource('src/placestory/silverleaf/beats.js')).not.toMatch(/from 'three'/);
+  });
+  it('has every spot on ground she can reach and clear of every collider, the Overlook up and the lamp off the echo mark', () => {
+    const s = SR.SPOTS;
+    for (const [name, p] of Object.entries({ quay: s.QUAY, gate: s.GATE, stage: s.STAGE, jar: s.JAR, jarOut: s.JAR_OUT, jarStage: s.JAR_STAGE, lamp: s.LAMP, overlook: s.OVERLOOK, gatepost: s.GATEPOST })) {
+      const q = /** @type {{ x: number, z: number }} */ (p);
+      expect(F.reachesWithin(q.x, q.z, 0.75), `${name} is reached`).toBe(true);
+      if (name !== 'gatepost') expect(area.colliders.every((/** @type {any} */ c) => Math.hypot(q.x - c.x, q.z - c.z) - c.r > 0.3), `${name} clear of a collider`).toBe(true);
+    }
+    expect(ground.y(SR.OVERLOOK_AT.x, SR.OVERLOOK_AT.z) - ground.y(-34, -18)).toBeGreaterThan(SR.OVERLOOK_UP);
+    expect(Math.hypot(SR.LAMP.x - H.BOWL.x, SR.LAMP.z - H.BOWL.z)).toBeGreaterThan(1.5); // (the stage's centre mark stays free for the echo)
+  });
+  it('plays whole, in the story\'s order, with no save write and an answer in the world for each find', async () => {
+    const { getLedger } = await import('../src/answers/index.js');
+    const rig = storyRig();
+    const before = getLedger()?.count ?? 0;
+    expect(rig.said[0]).toBe(lines['silverleaf.story.look']);
+    expect(rig.story.beat).toBe(SR.BEAT.QUAY);
+    rig.at(SR.OVERLOOK_AT);
+    expect(rig.story.state.looked).toBe(false); // (Saffron comes first)
+    rig.play();
+    expect(rig.story.beat).toBe(SR.BEAT.TOLD);
+    expect(rig.story.state).toMatchObject({ met: true, looked: true, jarTaken: true, shown: true, poured: true });
+    expect(rig.writes).toEqual([]);
+    expect(rig.said).toEqual(expect.arrayContaining(['look', 'overlook', 'thread', 'out', 'stage', 'told'].map((k) => lines[`silverleaf.story.${k}`])));
+    expect(getLedger().count - before).toBeGreaterThanOrEqual(4);
+    expect(rig.heard).toContain('findChime');
+    expect(rig.items.size).toBe(0); // (the jar is poured, nothing left lying)
+    expect(rig.story.prompt(rig.cat.position)).toBeNull();
+    expect(rig.story.cue()).toBeNull();
+    expect(rig.sc.getObjectByName('silverleaf-story:lamp')).toBeTruthy();
+  });
+  it('says what to press at each thing, and never before the thing is ready', () => {
+    const rig = storyRig();
+    rig.at(SR.LAMP);
+    expect(rig.story.prompt(rig.cat.position)).toBeNull();
+    rig.at({ x: SR.SAFFRON_QUAY.x + 1, z: SR.SAFFRON_QUAY.z + 1 });
+    expect(rig.story.prompt(rig.cat.position)).toBe(lines['silverleaf.prompt.greet']);
+    rig.press();
+    expect(rig.story.prompt(rig.cat.position)).toBeNull(); // (said hello once)
+    rig.at({ x: -34, z: -24 });
+    expect(rig.story.beat).toBe(SR.BEAT.THREAD);
+    expect(rig.items.has('jar')).toBe(true);
+    rig.pick('jar'); rig.frames(0.3);
+    expect(rig.story.beat).toBe(SR.BEAT.HOME);
+    rig.at({ x: SR.SAFFRON_GATE.x + 1, z: SR.SAFFRON_GATE.z + 1 });
+    expect(rig.story.prompt(rig.cat.position)).toBe(lines['silverleaf.prompt.jar']);
+    rig.press();
+    expect(rig.story.beat).toBe(SR.BEAT.NIGHT);
+    rig.at({ x: SR.LAMP.x, z: SR.LAMP.z + 1.5 });
+    expect(rig.story.prompt(rig.cat.position)).toBe(lines['silverleaf.prompt.lamp']);
+    rig.held.id = null; // (the jar is put down: nothing to pour)
+    expect(rig.story.prompt(rig.cat.position)).toBeNull();
+    for (const [id, line] of Object.entries(lines)) { if (id.includes('prompt')) expect(line, id).toMatch(/^E — /); }
+  });
+  it('counts the Overlook only when she is up on the ledge, not on the maze floor below', () => {
+    const rig = storyRig();
+    rig.at({ x: SR.SAFFRON_QUAY.x + 1, z: SR.SAFFRON_QUAY.z + 1 }); rig.press();
+    rig.at({ x: -34, z: -18 }); // (the garden's north edge, 6 m below)
+    expect(rig.story.state.looked).toBe(false);
+    rig.at(SR.OVERLOOK_AT);
+    expect(rig.story.state.looked).toBe(true);
+  });
+  it('lays a thread only inside the garden, reels it in on the way back with the jar, and clears it for the night', () => {
+    expect(SR.threadStep([], { x: 0, z: 30 }, false)).toEqual([]); // (the quay: no thread)
+    let pts = [];
+    for (let z = -1; z > -9; z -= 0.3) pts = SR.threadStep(pts, { x: -34, z }, false);
+    expect(pts.length).toBeGreaterThan(8);
+    expect(SR.threadStep(pts, { x: -34, z: -9 }, false).length).toBe(pts.length); // (no new point within a step)
+    expect(SR.threadStep(pts, { x: -30, z: -5 }, true).length).toBe(pts.length); // (far from the end: nothing reeled)
+    const end = pts[pts.length - 1];
+    expect(SR.threadStep(pts, { x: end.x, z: end.z + 0.4 }, true).length).toBe(pts.length - 1);
+    let full = [];
+    for (let i = 0; i < SR.THREAD_MAX + 50; i++) full = SR.threadStep(full, { x: -44 + (i % 2 ? 19 : 1) , z: -10 + (i % 3) * 0.1 }, false);
+    expect(full.length).toBeLessThanOrEqual(SR.THREAD_MAX);
+    const rig = storyRig();
+    rig.at({ x: SR.SAFFRON_QUAY.x + 1, z: SR.SAFFRON_QUAY.z + 1 }); rig.press(); rig.at({ x: -34, z: -24 });
+    for (let z = 3; z > -9; z -= 0.5) rig.at({ x: -34, z });
+    expect(rig.story.thread).toBeGreaterThan(3);
+    rig.pick('jar');
+    for (let z = -9; z < 2; z += 0.5) rig.at({ x: -34, z });
+    expect(rig.story.thread).toBeLessThan(3);
+    const s = SR.SAFFRON_GATE;
+    rig.at({ x: s.x + 1, z: s.z + 1 }); rig.press();
+    expect(rig.story.thread).toBe(0);
+  });
+  it('cannot stall: 90 s of doing nothing takes each next step, to the lamp lit', () => {
+    const rig = storyRig();
+    rig.at(SR.SAFFRON_QUAY);
+    rig.frames(SR.NUDGE_S * 6, 0.25);
+    expect(rig.story.beat).toBe(SR.BEAT.TOLD);
+    expect(rig.writes).toEqual([]);
+    expect(rig.items.size).toBe(0);
+  });
+  it('gives the cue marks a goal at every beat, Saffron as the caller, a thing to take, and none once it is told', () => {
+    const rig = storyRig();
+    expect(rig.story.cue().goal).toEqual(rig.story.saffron);
+    rig.at({ x: SR.SAFFRON_QUAY.x + 1, z: SR.SAFFRON_QUAY.z + 1 }); rig.press(); rig.frame();
+    expect(rig.story.cue().goal).toEqual(SR.OVERLOOK_AT);
+    rig.at({ x: -34, z: -24 });
+    expect(rig.story.cue().goal).toEqual(SR.JAR);
+    expect(rig.story.cue().take).toEqual([{ x: SR.JAR.x, z: SR.JAR.z, id: 'jar' }]);
+    rig.pick('jar'); rig.frames(0.3);
+    expect(rig.story.cue().goal).toEqual({ x: SR.SAFFRON_GATE.x, z: SR.SAFFRON_GATE.z });
+    rig.at({ x: SR.SAFFRON_GATE.x + 1, z: SR.SAFFRON_GATE.z + 1 }); rig.press();
+    expect(rig.story.cue().goal).toEqual(SR.LAMP);
+    rig.at({ x: SR.LAMP.x, z: SR.LAMP.z + 1.5 }); rig.press(); rig.frames(1);
+    expect(rig.story.cue()).toBeNull();
+  });
+  it('keeps every line in plain words: no foreign word, no god, hero or monster, no named person, a prompt that says what to press', () => {
+    for (const [id, line] of Object.entries(lines)) {
+      expect(typeof line).toBe('string');
+      expect(phraseOf(id), id).toBe(line);
+      expect(line, id).not.toMatch(/[^\x20-\x7e—’]/); // (plain letters; the one dash of a prompt)
+      expect(line, id).not.toMatch(/\b(god|goddess|hero|monster|zeus|athena|athens|greece|greek|parthenon)\b/i);
+    }
   });
 });

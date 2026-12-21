@@ -249,3 +249,147 @@ describe('Bamboo Mist: the life (slice 2)', async () => {
     expect(readSource('src/world/bamboomistlifemove.js')).not.toMatch(/from 'three'/);
   });
 });
+
+// ---- slice 3: the story (The Quiet Chimes, src/placestory/bamboo/) --------------------------------------------------------------------------------------------------------------------------------
+const { readSource } = await import('./helpers/readsrc.js');
+const { storyRow } = await import('../src/placestory/hook.js');
+const { STORY_PLACE_IDS, cleanPlaceStories } = await import('../src/placestory/save.js');
+const { start: startStory } = await import('../src/placestory/bamboo/index.js');
+const SB = await import('../src/placestory/bamboo/beats.js');
+const { BAMBOO_LINES } = await import('../src/placestory/bamboo/words.js');
+
+/** A stand-in for the story host: records every way a story could write the save (there must be none), every line it says, and what lies in the world. */
+function storyRig({ reducedMotion = true } = {}) {
+  const sc = new THREE.Scene();
+  const a = build(sc);
+  const life = a.life({ reducedMotion });
+  const cat = new THREE.Object3D();
+  const writes = /** @type {unknown[][]} */ ([]), said = /** @type {string[]} */ ([]), items = new Map(), held = { id: /** @type {string | null} */ (null) }, rings = { n: 0 };
+  const never = (/** @type {string} */ name) => (/** @type {unknown[]} */ ...args) => { writes.push([name, ...args]); return false; };
+  const host = /** @type {any} */ ({
+    place: 'bamboo', resumed: false, marks: false, reducedMotion, scene: sc, cat, rng: () => 0.5, session: { fx: { burst() {} }, areaLife: life },
+    walk: { audio: { chime() { rings.n++; }, findChime() {}, peep() {}, trill() {} } },
+    ground: a.ground,
+    record: () => ({ step: 0, done: 0, flags: 0, keeps: 0, best: [0, 0, 0, 0], time: [0, 0, 0, 0], slot: [0, 0, 0, 0, 0, 0, 0, 0] }),
+    add: (/** @type {THREE.Object3D} */ o) => { sc.add(o); return o; },
+    say: (/** @type {string} */ t) => { said.push(t); },
+    addCollider: () => {},
+    addItem: (/** @type {{ id: string, x: number, z: number }} */ it) => { items.set(it.id, { x: it.x, z: it.z }); return true; },
+    removeItem: (/** @type {string} */ id) => { items.delete(id); if (held.id === id) held.id = null; },
+    holding: () => held.id,
+    advance: never('advance'), finish: never('finish'), part: never('part'), rank: never('rank'), setFlags: never('setFlags'), keep: never('keep'), best: never('best'), time: never('time'), setSlot: never('setSlot'),
+  });
+  let t = 0;
+  const story = startStory(host);
+  const frame = (dt = 0.1) => { story.update(dt, t, cat.position); life.update(dt, t, { x: cat.position.x, z: cat.position.z }); t += dt; };
+  return {
+    sc, life, cat, writes, said, items, held, story, frame, rings,
+    frames(/** @type {number} */ secs, dt = 0.1) { for (let i = 0; i < secs / dt; i++) frame(dt); },
+    at(/** @type {{ x: number, z: number }} */ p) { cat.position.set(p.x, 0, p.z); frame(); },
+    pick(/** @type {string} */ id) { const it = items.get(id); cat.position.set(it.x, 0, it.z); held.id = id; frame(); },
+    press() { const line = story.prompt(cat.position); if (line) story.interact(); return line; },
+    /** one find, by the player's own steps: uncover it, carry its chime to the nearest free post and hang it */
+    find(/** @type {number} */ i) {
+      if (i === SB.FIND.FROG) this.at(SB.FROG_SPOT);
+      else if (i === SB.FIND.HERON) this.at(SB.HERON_FOOT);
+      else { this.at(SB.BASKET_AT); this.press(); }
+      this.frames(SB.GLIDE_S + SB.STRETCH_S + SB.STEP_S + 0.5);
+      this.pick(SB.CHIME_ID[i]);
+      const post = SB.freePost(cat.position, story.state.hung);
+      this.at(P.CHIME_POSTS[post]);
+      return this.press();
+    },
+  };
+}
+
+describe('Bamboo Mist: the story (The Quiet Chimes, slice 3)', () => {
+  it('is registered like the other dev-switch stories, needs no new saved key (the reserved id), and writes nothing', () => {
+    expect(storyRow('bamboo')).toBeTruthy();
+    expect(STORY_PLACE_IDS).toContain('bamboo');
+    expect(Object.keys(cleanPlaceStories({ bamboo: { step: 2, flags: 1 } }))).toEqual(['bamboo']);
+    const src = ['index', 'beats', 'props', 'cue', 'words'].map((f) => readSource(`src/placestory/bamboo/${f}.js`)).join('\n');
+    expect(src).not.toMatch(/host\.(advance|finish|part|rank|setFlags|keep|best|time|setSlot)\b|savePlaceStory|writePlaceStory/);
+    expect(src).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(/);
+    expect(readSource('src/placestory/bamboo/beats.js')).not.toMatch(/from 'three'/);
+  });
+  it('has every spot on ground she can reach, clear of every collider (the heron wades; the frog\'s pad is at the water\'s edge)', () => {
+    const spots = { reeds: SB.REEDS, frog: SB.FROG_SPOT, pad: SB.FROG_PAD, heronChime: SB.HERON_CHIME, basket: SB.BASKET_AT, rail: SB.RAIL };
+    for (const [name, p] of Object.entries(spots)) {
+      expect(F.reachesWithin(p.x, p.z, 0.75), `${name} is reached`).toBe(true);
+      for (const c of area.colliders) expect(Math.hypot(p.x - c.x, p.z - c.z) - c.r, `${name} clear of a collider`).toBeGreaterThan(0.3);
+    }
+    for (const p of [SB.REEDS, SB.HERON_CHIME, SB.FROG_PAD]) expect(P.inWater(p.x, p.z), 'dry').toBe(false);
+    expect(F.reachesWithin(SB.HERON_FOOT.x, SB.HERON_FOOT.z, 1.5)).toBe(true);
+  });
+  it('plays whole, the three finds in ANY order, with no save write, ending told with the figure and the heron home', () => {
+    for (const order of [[0, 1, 2], [2, 1, 0], [1, 2, 0], [2, 0, 1]]) {
+      const rig = storyRig();
+      expect(rig.said[0]).toBe(BAMBOO_LINES['bamboo.story.look']);
+      for (const i of order) expect(rig.find(i)).toBe(BAMBOO_LINES['bamboo.prompt.hang']);
+      rig.frames(SB.TOLD_S + 1);
+      expect(rig.story.state).toMatchObject({ hung: [true, true, true], done: [true, true, true], told: true, purred: true });
+      const own = readSource('src/placestory/bamboo/index.js');
+      for (const id of Object.keys(BAMBOO_LINES)) expect(own, `${id} is said by the story`).toContain(id);
+      expect(rig.rings.n).toBeGreaterThanOrEqual(6); // one note, a pair, then the three-note figure
+      expect(rig.story.prompt(rig.cat.position)).toBeNull();
+      expect(rig.story.cue()).toBeNull();
+      expect(rig.writes).toEqual([]);
+      rig.story.dispose();
+    }
+  });
+  it('says what to press at the basket, and offers nothing at a post with nothing in her mouth', () => {
+    const rig = storyRig();
+    rig.at(SB.BASKET_AT);
+    expect(rig.story.prompt(rig.cat.position)).toBe(BAMBOO_LINES['bamboo.prompt.sit']);
+    rig.find(SB.FIND.FROG);
+    rig.find(SB.FIND.HERON);
+    const hung = rig.story.state.hung;
+    expect(hung.filter(Boolean)).toHaveLength(2);
+    rig.at(P.CHIME_POSTS[hung.indexOf(true)]);
+    expect(rig.story.prompt(rig.cat.position)).toBeNull();
+  });
+  it('cannot stall: ninety seconds of nothing and the story takes the next step, until it is told', () => {
+    const rig = storyRig();
+    rig.at({ x: P.BAMBOO_SPAWN.x, z: P.BAMBOO_SPAWN.z });
+    for (let k = 0; k < 12 && !rig.story.state.told; k++) rig.frames(SB.NUDGE_S + 1);
+    expect(rig.story.state.hung).toEqual([true, true, true]);
+    rig.frames(SB.TOLD_S + 1);
+    expect(rig.story.state.told).toBe(true);
+    expect(rig.writes).toEqual([]);
+  });
+  it('keeps a missed day free: a new walk plays the story again from the start (nothing is stored)', () => {
+    const a = storyRig(); a.find(SB.FIND.FROG); a.story.dispose();
+    const b = storyRig();
+    expect(b.story.state.open).toEqual([true, true, true]);
+    expect(b.story.state.hung).toEqual([false, false, false]);
+  });
+  it('moves the guides only through the life\'s hooks: the heron glides to the pond and ends on the ground, the tabby ends on the veranda, and both go home when the walk ends', () => {
+    const rig = storyRig({ reducedMotion: false });
+    rig.at(SB.HERON_FOOT); rig.frames(SB.GLIDE_S + 0.5);
+    const heron = rig.life.group.getObjectByName('bamboo:heron');
+    expect(Math.hypot(heron.position.x - SB.POND_SPOT.x, heron.position.z - SB.POND_SPOT.z)).toBeLessThan(0.1);
+    expect(heron.position.y).toBeLessThan(0.1);
+    rig.at(SB.BASKET_AT); rig.press(); rig.frames(SB.STRETCH_S + SB.STEP_S + 0.5);
+    const tabby = rig.life.group.getObjectByName('bamboo:tabby');
+    expect(Math.hypot(tabby.position.x - SB.RAIL.x, tabby.position.z - SB.RAIL.z)).toBeLessThan(0.1);
+    rig.story.dispose(); rig.frame();
+    expect(Math.hypot(heron.position.x - P.HERON_POST.x, heron.position.z - P.HERON_POST.z)).toBeLessThan(0.1);
+    expect(heron.position.y).toBeCloseTo(P.HERON_POST.h, 3);
+  });
+  it('gives the cue marks a goal at each step: the reeds, the chime to take, a free post to hang it on', () => {
+    const rig = storyRig();
+    expect(rig.story.cue().goal).toEqual(SB.REEDS);
+    rig.at(SB.FROG_SPOT); rig.frames(SB.HOP_S + 0.3);
+    expect(rig.story.cue().take.map((t) => t.id)).toEqual(['chime0']);
+    rig.pick('chime0');
+    const g = rig.story.cue().goal;
+    expect(P.CHIME_POSTS.some((q) => q.x === g.x && q.z === g.z)).toBe(true);
+  });
+  it('has every line in the phrase table (no series words, no foreign words) and disposes twice', async () => {
+    const { phrase } = await import('../src/clanphrases.js');
+    for (const id of Object.keys(BAMBOO_LINES)) expect(phrase(id), id).toBe(BAMBOO_LINES[id]);
+    expect(Object.values(BAMBOO_LINES).join(' ')).not.toMatch(/\b(clan|warrior|StarClan|temple|shrine|gong|zen|koi|lantern)\b/i);
+    const rig = storyRig();
+    expect(() => { rig.story.dispose(); rig.story.dispose(); rig.story.update(0.1, 0, rig.cat.position); }).not.toThrow();
+  });
+});

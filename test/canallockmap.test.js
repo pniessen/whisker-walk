@@ -1,4 +1,4 @@
-// Canal Lock on the maps, only while ?canallock=1 is in the address (src/canallockflag.js): the 2-D map, the walkable map and Juniper's balloon.
+// Canal Lock on the maps, on unless ?canallock=0 is in the address (src/canallockflag.js): the 2-D map, the walkable map and Juniper's balloon.
 // The tables spread it in at load, so each half imports fresh modules under its own address (as test/greatwallmap.test.js).
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
@@ -30,9 +30,9 @@ const save = (CATALOG) => ({
 beforeEach(() => { vi.unstubAllGlobals(); });
 afterEach(() => { vi.unstubAllGlobals(); });
 
-describe('Canal Lock on the maps: no switch (nothing changes)', () => {
+describe('Canal Lock on the maps: ?canallock=0 (switched off)', () => {
   it('is in no table, region, icon list, map model, stop list or tour', async () => {
-    const { wm, CATALOG, regions, icons, model, stops } = await load('');
+    const { wm, CATALOG, regions, icons, model, stops } = await load('?canallock=0');
     expect(wm.LAYOUT.canallock).toBeUndefined();
     expect(wm.STREET_PLACES.map((p) => p.id)).not.toContain('canallock');
     expect(wm.STREET_LAND.canallock).toBeUndefined();
@@ -41,7 +41,7 @@ describe('Canal Lock on the maps: no switch (nothing changes)', () => {
     expect(icons.STREET_ICON.canallock).toBeUndefined();
     expect(wm.worldMapModel(save(CATALOG), CATALOG).regions.map((r) => r.id)).not.toContain('canallock');
     expect(model.walkMapModel(save(CATALOG), CATALOG).stops.map((s) => s.id)).not.toContain('canallock');
-    expect(stops.openStops({ hollow: () => {}, canallock: () => {} }, '?tour=1').map((s) => s.id)).not.toContain('canallock');
+    expect(stops.openStops({ hollow: () => {}, canallock: () => {} }, '?tour=1&canallock=0').map((s) => s.id)).not.toContain('canallock');
   });
 });
 
@@ -96,10 +96,12 @@ describe('Canal Lock on the maps: ?canallock=1', () => {
 });
 
 describe('Canal Lock as a stop of Juniper\'s balloon', () => {
-  it('is offered only with ?canallock=1 and a loader, in its own words', async () => {
+  it('is offered unless ?canallock=0, and only with a loader, in its own words', async () => {
     const { stops, words } = await load('');
     const built = { hollow: () => {}, canallock: () => {} };
     expect(stops.openStops(built, '?tour=1&canallock=1').map((s) => s.id)).toEqual(['canallock']);
+    expect(stops.openStops(built, '?tour=1').map((s) => s.id)).toEqual(['canallock']);
+    expect(stops.openStops(built, '?tour=1&canallock=0').map((s) => s.id)).not.toContain('canallock');
     expect(stops.openStops({ hollow: () => {} }, '?canallock=1').map((s) => s.id)).toEqual(['practice']);
     expect(words.tourWords('off').names.canallock).toBe('Canal Lock');
     expect(words.tourWords('on').names.canallock).toBe('Canal Lock');
@@ -120,5 +122,21 @@ describe('Canal Lock as a stop of Juniper\'s balloon', () => {
       expect(Math.hypot(c.x - stop.balloon.x, c.z - stop.balloon.z), JSON.stringify(c)).toBeGreaterThan(c.r + 0.75 + 0.5);
       expect(Math.hypot(c.x - stop.arrive.x, c.z - stop.arrive.z), JSON.stringify(c)).toBeGreaterThan(c.r + 0.5);
     }
+  });
+});
+
+describe('Canal Lock: the switch', () => {
+  it('is on in a browser address (no value, =1), off only with ?canallock=0, a forced value wins, off with no address bar', async () => {
+    const { canallockOn, setCanallock } = await import('../src/canallockflag.js');
+    const at = (/** @type {string} */ q) => { vi.stubGlobal('location', { search: q }); return canallockOn(); };
+    try {
+      expect(at('')).toBe(true);
+      expect(at('?canallock=1')).toBe(true);
+      expect(at('?other=1')).toBe(true);
+      expect(at('?canallock=0')).toBe(false);
+      setCanallock(false); expect(at('')).toBe(false);
+      setCanallock(true); expect(at('?canallock=0')).toBe(true);
+    } finally { setCanallock(null); vi.unstubAllGlobals(); }
+    expect(canallockOn()).toBe(false);
   });
 });

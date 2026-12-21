@@ -271,6 +271,6 @@ html.tv .dr-story-text b { font-size: calc(24px * var(--tv-s, 1)) !important; }
 html.tv .dr-story-text span { font-size: calc(24px * var(--tv-s, 1)) !important; }
 html.tv .wm-card-storyline .dr-story-text b { font-size: calc(24px * var(--tv-s, 1)) !important; }
 html.tv .wm-card-storyline .dr-story-text span { font-size: calc(24px * var(--tv-s, 1)) !important; }
-html.tv .wm-badge-text { font-size: calc(120px * var(--tv-s, 1)) !important; }
+html.tv .wm-badge-text { font-size: calc(150px * var(--tv-s, 1)) !important; }
 html.tv .summary-more { font-size: calc(24px * var(--tv-s, 1)) !important; }
 html.tv .summary-body .best-line { font-size: calc(24px * var(--tv-s, 1)) !important; }
