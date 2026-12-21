@@ -153,7 +153,7 @@ export const STORY_CARDS = {
     preview: 'Three animals have wandered up the slope. A bell rings far away.',
     done: ['All three came home, and the village bell rang.'],
   },
-  // The Storks Come Home (Tulip Polder, ?polder=1): walk-scoped, so the card is the same at every start.
+  // The Storks Come Home (Tulip Polder, on for everyone; ?polder=0 turns it off): walk-scoped, so the card is the same at every start.
   polder: {
     title: 'The Storks Come Home',
     preview: 'The mill has stood still all winter. Wiek, the mill\'s cat, points at a rope.',

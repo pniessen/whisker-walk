@@ -73,7 +73,7 @@ export function areaShown(entry) {
   if (entry && entry.flag === 'canyon' && !canyonOn()) return false; // Rock Canyon: behind ?canyon=1 until its release pass (src/canyonflag.js)
   if (entry && entry.flag === 'silverleaf' && !silverleafOn()) return false; // Greece: behind ?silverleaf=1 (src/silverleafflag.js)
   if (entry && entry.flag === 'castlehill' && !castlehillOn()) return false; // Castle Hill: on for everyone; ?castlehill=0 turns it off (src/castlehillflag.js)
-  if (entry && entry.flag === 'polder' && !polderOn()) return false; // Tulip Polder: behind ?polder=1 (src/polderflag.js)
+  if (entry && entry.flag === 'polder' && !polderOn()) return false; // Tulip Polder: on for everyone; ?polder=0 turns it off (src/polderflag.js)
   if (entry && entry.flag === 'alpine' && !alpineOn()) return false; // Alpine Village: on for everyone; ?alpine=0 turns it off (src/alpineflag.js)
   return true;
 }
