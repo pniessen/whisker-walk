@@ -70,7 +70,7 @@ describe('Tulip Polder: the plan', () => {
 });
 
 describe('Tulip Polder: the layout (slice 1)', () => {
-  it('is a dev-switch place (?polder=1 only) with a lazy life (slice 2) but no story, no jobs, no catalogue row and no save key of its own', () => {
+  it('is a place on for everyone (?polder=0 turns it off; ?polder=1 still starts a solo walk) with a lazy life (slice 2) and a walk-scoped story (slice 3) but no jobs, no catalogue row and no save key of its own', () => {
     expect(DEV_WORLD_IDS).toContain('polder');
     expect(area.ground.flat).toBe(false);
     expect(area.colliders).toEqual(P.polderColliders());
@@ -80,7 +80,7 @@ describe('Tulip Polder: the layout (slice 1)', () => {
     expect(area.perches).toEqual([]);
     expect(area.collectibles).toEqual([]);
     expect(area.critterSpawns).toEqual([]);
-    expect(typeof area.life).toBe('function'); // the life (slice 2) is its own lazy stage; the story and jobs are later slices
+    expect(typeof area.life).toBe('function'); // the life (slice 2) is its own lazy stage; the jobs are a later slice
   });
   it('stands on a finite ground whose strips are no steeper than 1 in 3', () => {
     expect(validateGround(P.polderGroundSpec())).toEqual([]);
@@ -239,5 +239,141 @@ describe('Tulip Polder: the life (slice 2)', async () => {
     expect(readSource('src/world/polderlifemove.js')).not.toMatch(/from 'three'/);
     expect(readSource('src/world/polderstageb.js')).toMatch(/polderlife\.js/);
     expect(readSource('src/world/polder.js')).not.toMatch(/polderlife\.js/);
+  });
+});
+
+// ---- slice 3: the story (The Storks Come Home, src/placestory/polder/) ----------------------------------------------------------------------------------------------------------------
+const { storyRow } = await import('../src/placestory/hook.js');
+const { STORY_PLACE_IDS, cleanPlaceStories } = await import('../src/placestory/save.js');
+const { start: startStory } = await import('../src/placestory/polder/index.js');
+const SR = await import('../src/placestory/polder/beats.js');
+const { POLDER_LINES } = await import('../src/placestory/polder/words.js');
+
+/** A stand-in for the story host: records every way a story could write the save (there must be none), every line it says, and what lies in the world. */
+function storyRig({ reducedMotion = true } = {}) {
+  const sc = new THREE.Scene();
+  const a = build(sc);
+  const life = a.life({ reducedMotion });
+  const cat = new THREE.Object3D();
+  const writes = /** @type {unknown[][]} */ ([]), said = /** @type {string[]} */ ([]), items = new Map(), held = { id: /** @type {string | null} */ (null) };
+  const never = (/** @type {string} */ name) => (/** @type {unknown[]} */ ...args) => { writes.push([name, ...args]); return false; };
+  const host = /** @type {any} */ ({
+    place: 'polder', resumed: false, marks: false, reducedMotion, scene: sc, cat, rng: () => 0.5, session: { fx: { burst() {} }, areaLife: life },
+    walk: { audio: { chime() {}, findChime() {}, creak() {} } },
+    ground: a.ground,
+    record: () => ({ step: 0, done: 0, flags: 0, keeps: 0, best: [0, 0, 0, 0], time: [0, 0, 0, 0], slot: [0, 0, 0, 0, 0, 0, 0, 0] }),
+    add: (/** @type {THREE.Object3D} */ o) => { sc.add(o); return o; },
+    say: (/** @type {string} */ t) => { said.push(t); },
+    addCollider: () => {},
+    addItem: (/** @type {{ id: string, x: number, z: number }} */ it) => { items.set(it.id, { x: it.x, z: it.z }); return true; },
+    removeItem: (/** @type {string} */ id) => { items.delete(id); if (held.id === id) held.id = null; },
+    holding: () => held.id,
+    advance: never('advance'), finish: never('finish'), part: never('part'), rank: never('rank'), setFlags: never('setFlags'), keep: never('keep'), best: never('best'), time: never('time'), setSlot: never('setSlot'),
+  });
+  let t = 0;
+  const story = startStory(host);
+  const frame = (dt = 0.1) => { story.update(dt, t, cat.position); life.update(dt, t, { x: cat.position.x, z: cat.position.z }); t += dt; };
+  const rig = {
+    sc, life, cat, writes, said, items, held, story, frame,
+    frames: (/** @type {number} */ secs, dt = 0.1) => { for (let i = 0; i < secs / dt; i++) frame(dt); },
+    at: (/** @type {{ x: number, z: number }} */ p) => { cat.position.set(p.x, 0, p.z); frame(); },
+    pick(/** @type {string} */ id) { const it = items.get(id); cat.position.set(it.x, 0, it.z); held.id = id; frame(); },
+    press() { const line = story.prompt(cat.position); if (line) story.interact(); return line; },
+    /** the whole story, by the player's own steps */
+    play() {
+      this.at(SR.ROPE); this.press();
+      this.at(SR.WHEEL); this.press(); this.frames(SR.TURN_S + 0.5);
+      this.pick('twigs'); this.at(SR.NEST_FOOT); this.press();
+      this.at(SR.BENCH); this.press(); this.frames(SR.LANDED_S + 1);
+    },
+  };
+  return rig;
+}
+
+describe('Tulip Polder: the story (The Storks Come Home, slice 3)', () => {
+  it('is registered like the other dev-switch stories, needs no new saved key (the reserved id), and writes nothing', () => {
+    expect(storyRow('polder')).toBeTruthy();
+    expect(STORY_PLACE_IDS).toContain('polder');
+    expect(Object.keys(cleanPlaceStories({ polder: { step: 2, flags: 1 } }))).toEqual(['polder']);
+    const src = ['index', 'beats', 'props', 'cue', 'words'].map((f) => readSource(`src/placestory/polder/${f}.js`)).join('\n');
+    expect(src).not.toMatch(/host\.(advance|finish|part|rank|setFlags|keep|best|time|setSlot)\b|savePlaceStory|writePlaceStory/);
+    expect(src).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(/);
+    expect(readSource('src/placestory/polder/beats.js')).not.toMatch(/from 'three'/);
+  });
+  it('has every spot on ground she can reach, clear of every collider and out of the water', () => {
+    const spots = { rope: SR.ROPE, wheel: SR.WHEEL, vane: SR.VANE, twigs: SR.TWIGS, nest: SR.NEST_FOOT, bench: SR.BENCH, seat: SR.WIEK_SEAT };
+    for (const [name, p] of Object.entries(spots)) {
+      expect(F.reachesWithin(p.x, p.z, 0.75), `${name} is reached`).toBe(true);
+      expect(P.inWater(p.x, p.z), `${name} is dry`).toBe(false);
+      for (const c of area.colliders) expect(Math.hypot(p.x - c.x, p.z - c.z) - c.r, `${name} clear of a collider`).toBeGreaterThan(0.3);
+    }
+    expect(Math.hypot(SR.ROPE.x - SR.WHEEL.x, SR.ROPE.z - SR.WHEEL.z)).toBeGreaterThan(SR.ROPE_REACH + SR.WHEEL_REACH); // (one press, one thing)
+  });
+  it('plays whole, in the story\'s order, with no save write', () => {
+    const rig = storyRig();
+    expect(rig.said[0]).toBe(POLDER_LINES['polder.story.look']);
+    expect(rig.story.beat).toBe(SR.BEAT.ROPE);
+    rig.at(SR.BENCH);
+    expect(rig.story.prompt(rig.cat.position)).toBeNull(); // (the rope comes first)
+    rig.play();
+    expect(rig.story.beat).toBe(SR.BEAT.TOLD);
+    expect(rig.story.state).toMatchObject({ roped: true, winded: true, nested: true, sat: true, landed: true });
+    expect(rig.writes).toEqual([]);
+    expect(rig.said).toEqual(expect.arrayContaining(['twigs', 'fly', 'home'].map((k) => POLDER_LINES[`polder.story.${k}`])));
+    expect(rig.story.prompt(rig.cat.position)).toBeNull();
+    expect(rig.story.cue()).toBeNull();
+  });
+  it('keeps the storks hidden until she sits, lets them fly, and leaves them on the nest', () => {
+    const rig = storyRig({ reducedMotion: false });
+    const storks = /** @type {THREE.InstancedMesh} */ (rig.life.group.children.find((c) => c.name === 'polder:storks'));
+    const m = new THREE.Matrix4(), size = () => { storks.getMatrixAt(0, m); return new THREE.Vector3().setFromMatrixColumn(m, 0).length(); };
+    rig.frames(1);
+    expect(size()).toBe(0); // away
+    rig.at(SR.ROPE); rig.press(); rig.at(SR.WHEEL); rig.press(); rig.frames(SR.TURN_S + 0.5); rig.pick('twigs'); rig.at(SR.NEST_FOOT); rig.press();
+    expect(size()).toBe(0);
+    rig.at(SR.BENCH); rig.press(); rig.frames(5);
+    expect(size()).toBeGreaterThan(0.9); // flying
+    rig.frames(SR.LANDED_S + 1);
+    expect(rig.story.beat).toBe(SR.BEAT.TOLD);
+    rig.story.dispose();
+    rig.frames(1);
+    expect(size()).toBeGreaterThan(0.9);
+  });
+  it('says what to press at each thing, and never before the thing is ready', () => {
+    const rig = storyRig();
+    rig.at(SR.WHEEL);
+    expect(rig.story.prompt(rig.cat.position)).toBeNull(); // (the rope comes first)
+    rig.at(SR.ROPE);
+    expect(rig.story.prompt(rig.cat.position)).toBe(POLDER_LINES['polder.prompt.rope']);
+    for (const [id, line] of Object.entries(POLDER_LINES)) { if (id.includes('prompt')) expect(line, id).toMatch(/^E — /); }
+  });
+  it('cannot stall: 90 s of doing nothing takes each next step, to the storks home', () => {
+    const rig = storyRig();
+    rig.at(SR.ROPE);
+    rig.frames(SR.NUDGE_S * 8 + SR.LANDED_S, 0.25);
+    expect(rig.story.beat).toBe(SR.BEAT.TOLD);
+    expect(rig.writes).toEqual([]);
+  });
+  it('gives the cue marks a goal at every beat, Wiek as the caller, and none once the storks are home', () => {
+    const rig = storyRig();
+    expect(rig.story.cue().goal).toEqual(SR.ROPE);
+    rig.at(SR.ROPE); rig.press(); rig.frame();
+    expect(rig.story.cue().goal).toEqual(SR.WHEEL);
+    rig.at(SR.WHEEL); rig.press(); rig.frames(SR.TURN_S + 0.5);
+    expect(rig.story.cue().goal).toEqual(SR.TWIGS);
+    rig.pick('twigs');
+    expect(rig.story.cue().goal).toEqual(SR.NEST_FOOT);
+    rig.at(SR.NEST_FOOT); rig.press(); rig.frame();
+    expect(rig.story.cue().goal).toEqual(SR.BENCH);
+    expect(rig.story.cue().caller).toEqual({ x: SR.WIEK_SEAT.x, z: SR.WIEK_SEAT.z });
+    rig.at(SR.BENCH); rig.press(); rig.frames(SR.LANDED_S + 1);
+    expect(rig.story.cue()).toBeNull();
+  });
+  it('has every line in the phrase table (no series words) and disposes twice', async () => {
+    const { phrase } = await import('../src/clanphrases.js');
+    for (const id of Object.keys(POLDER_LINES)) expect(phrase(id), id).toBe(POLDER_LINES[id]);
+    expect(Object.values(POLDER_LINES).join(' ')).not.toMatch(/\b(clan|warrior|StarClan)\b/i);
+    const rig = storyRig();
+    expect(() => { rig.story.dispose(); rig.story.dispose(); rig.story.update(0.1, 0, rig.cat.position); }).not.toThrow();
   });
 });

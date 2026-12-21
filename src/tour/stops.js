@@ -14,8 +14,18 @@ export const STOPS = Object.freeze([
   { id: 'practice', areaId: 'hollow', practice: true, flag: () => true, balloon: { x: 0, z: 18 }, arrive: { x: 0, z: 24, yaw: 0 } },
   // Andean Terraces (docs/superpowers/specs/2026-12-09-andean-terraces-design.md): the balloon sets down on the water terrace, by the spawn. On for everyone; ?terraces=0 turns it off (src/terracesflag.js).
   { id: 'terraces', areaId: 'terraces', flag: (search) => new URLSearchParams(search).get('terraces') !== '0', balloon: { x: 0, z: 20 }, arrive: { x: 0, z: 26, yaw: 0 } },
-  // The Great Wall (docs/superpowers/specs/2026-12-09-great-wall-design.md): the balloon sets down on the south shoulder east of the Gate stair, the cat steps out south of it.
-  { id: 'greatwall', areaId: 'greatwall', flag: (search) => new URLSearchParams(search).get('greatwall') === '1', balloon: { x: -38, z: 13 }, arrive: { x: -38, z: 18, yaw: 0 } },
+  // The Great Wall (docs/superpowers/specs/2026-12-09-great-wall-design.md): the balloon sets down on the south shoulder east of the Gate stair, the cat steps out south of it. On for everyone; ?greatwall=0 turns it off (src/greatwallflag.js).
+  { id: 'greatwall', areaId: 'greatwall', flag: (search) => new URLSearchParams(search).get('greatwall') !== '0', balloon: { x: -38, z: 13 }, arrive: { x: -38, z: 18, yaw: 0 } },
+  // Greece (Silverleaf; docs/superpowers/specs/2026-12-10-greece-design.md): the balloon sets down on the quay east of the spawn, the cat steps out a few steps south of it. Behind ?silverleaf=1.
+  { id: 'silverleaf', areaId: 'silverleaf', flag: (search) => new URLSearchParams(search).get('silverleaf') === '1', balloon: { x: 8, z: 33.5 }, arrive: { x: 8, z: 37, yaw: 0 } },
+  // Castle Hill (slice 1: the meadow below the hill): the balloon sets down in the meadow west of the path's foot, the cat steps out a few steps south of it. On for everyone; ?castlehill=0 turns it off (src/castlehillflag.js).
+  { id: 'castlehill', areaId: 'castlehill', flag: (search) => new URLSearchParams(search).get('castlehill') !== '0', balloon: { x: -7, z: 34 }, arrive: { x: -7, z: 38, yaw: 0 } },
+  // Clockbend (the clock-tower river town): the balloon sets down on the embankment path west of the landing, the cat steps out a few steps south of it, looking back at the basket and the river beyond. On for everyone; ?clockbend=0 turns it off (src/clockbendflag.js).
+  { id: 'clockbend', areaId: 'clockbend', flag: (search) => new URLSearchParams(search).get('clockbend') !== '0', balloon: { x: -8, z: 10.8 }, arrive: { x: -8, z: 14.3, yaw: 0 } },
+  // Tulip Polder (docs/superpowers/specs/2026-12-10-tulip-polder-design.md): the balloon sets down on the entry track a few steps north of the spawn, the cat steps out toward the spawn. On for everyone; ?polder=0 turns it off (src/polderflag.js).
+  { id: 'polder', areaId: 'polder', flag: (search) => new URLSearchParams(search).get('polder') !== '0', balloon: { x: 50, z: 38 }, arrive: { x: 50, z: 42, yaw: 0 } },
+  // Canal Lock (docs/superpowers/specs/2026-12-10-canal-lock-design.md): the balloon sets down on the meadow path a few steps north of the spawn, the cat steps out at the spawn. Behind ?canallock=1.
+  { id: 'canallock', areaId: 'canallock', flag: (search) => new URLSearchParams(search).get('canallock') === '1', balloon: { x: -52, z: 23 }, arrive: { x: -52, z: 28, yaw: 0 } },
 ]);
 
 /** The stops on offer. @param {Record<string, unknown>} built the area loaders @param {string} [search] @param {readonly Stop[]} [list] */

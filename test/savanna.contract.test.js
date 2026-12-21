@@ -194,7 +194,7 @@ describe('Sunset Savanna: the walk simulation', () => {
 });
 
 describe('Sunset Savanna: the seams', () => {
-  it('is its own lazy download, behind ?savanna=1 and nothing else', async () => {
+  it('is its own lazy download; ?savanna=1 still starts a solo walk there', async () => {
     expect(typeof AREA_LOADERS.savanna).toBe('function');
     expect(AREA_ENTRY_MODULES.savanna).toEqual(['src/world/savanna.js']);
     const search = (q) => { globalThis.location = /** @type {Location} */ (/** @type {unknown} */ ({ search: q })); return devWorldShortcut(); };
@@ -206,10 +206,10 @@ describe('Sunset Savanna: the seams', () => {
     } finally { delete (/** @type {any} */ (globalThis)).location; }
   });
 
-  it('has no catalog row or map place yet; its walk count and its story record are reserved (src/reservedplaces.js), the story is walk-scoped', async () => {
+  it('is a catalog row and a map place behind its flag (the map step); its walk count and its story record are reserved (src/reservedplaces.js), the story is walk-scoped', async () => {
     const { readFileSync } = await import('node:fs');
     const row = JSON.parse(readFileSync(new URL('../features/worlds/savanna.json', import.meta.url), 'utf8')).row;
-    expect(row).toMatchObject({ budget: 'staged', gate: null, flag: null, storyPlace: true, storyRecord: 'savanna', walksKey: 'savanna', map: null, jobs: 'src/jobs/places/savanna.js' });
+    expect(row).toMatchObject({ budget: 'staged', gate: null, flag: 'savanna', storyPlace: true, storyRecord: 'savanna', walksKey: 'savanna', map: { node: 'savanna', table: 'STREET_PLACES' }, region: 'other', jobs: 'src/jobs/places/savanna.js' });
   });
 });
 
@@ -824,5 +824,68 @@ describe('Sunset Savanna: the story on the real story host', () => {
       expect(scene.fog.near).toBe(before.near); expect(scene.fog.far).toBe(before.far);
       expect(scene.getObjectByName('savanna-story')).toBeUndefined(); // (everything the story added went with it)
     } finally { setSavanna(null); }
+  });
+});
+
+// ---- the map step: Sunset Savanna on both maps and a way in, on for everyone (?savanna=0 turns it off) ----------------------------------------------------------
+describe('Sunset Savanna: on the maps and a way in, on for everyone; ?savanna=0 turns it off', () => {
+  it('the switch: on in a browser address (no value, =1), off only with ?savanna=0, a forced value wins, off with no address bar', async () => {
+    const { savannaOn } = await import('../src/savannaflag.js');
+    const at = (q) => { globalThis.location = /** @type {Location} */ (/** @type {unknown} */ ({ search: q })); return savannaOn(); };
+    try {
+      expect(at('')).toBe(true);
+      expect(at('?savanna=1')).toBe(true);
+      expect(at('?other=1')).toBe(true);
+      expect(at('?savanna=0')).toBe(false);
+      setSavanna(false); expect(at('')).toBe(false);
+      setSavanna(true); expect(at('?savanna=0')).toBe(true);
+    } finally { setSavanna(null); delete (/** @type {any} */ (globalThis)).location; }
+    expect(savannaOn()).toBe(false); // (no address bar, as in node tests: off unless a test forces it)
+  });
+
+  const ids = async () => Object.keys((await import('../src/progression.js')).CATALOG.areas);
+  const save = async () => ({ edition: 'canon', points: 5000, walks: Object.fromEntries([...(await ids()), 'den'].map((id) => [id, 9])), area: 'neighborhood', unlocked: { cats: ['tabby'], accessories: [], areas: await ids() }, equipped: { cat: 'tabby' } });
+
+  it('with ?savanna=0: no stop, no road, no signpost, not a shown area; the catalog row stays (a reserved id with a flag)', async () => {
+    const { CATALOG } = await import('../src/progression.js');
+    const { walkMapModel } = await import('../src/worldwalk/model.js');
+    const { liveEndsFor } = await import('../src/gateways.js');
+    const { areaShown } = await import('../src/edition.js');
+    expect(CATALOG.areas.savanna).toMatchObject({ name: 'Sunset Savanna', price: 0, flag: 'savanna', requires: { area: 'river', walks: 2 } });
+    setSavanna(false);
+    try {
+      const m = walkMapModel(await save(), CATALOG);
+      expect(m.stops.some((st) => st.id === 'savanna')).toBe(false);
+      expect(m.links.some((l) => l.a === 'savanna' || l.b === 'savanna')).toBe(false);
+      expect(liveEndsFor('river', CATALOG)).toEqual([]);
+      expect(liveEndsFor('savanna', CATALOG)).toEqual([]);
+      expect(areaShown(CATALOG.areas.savanna)).toBe(false);
+    } finally { setSavanna(null); }
+  });
+  it('with the flag: a stop on the walkable map joined to the River by the road, a name, a landmark; both ends of the way in are live', async () => {
+    const { CATALOG } = await import('../src/progression.js');
+    const { walkMapModel } = await import('../src/worldwalk/model.js');
+    const { buildGraph, reachable } = await import('../src/worldwalk/graph.js');
+    const { BOARD_LANDMARKS } = await import('../src/worldwalk/landmarks2.js');
+    const { liveEndsFor } = await import('../src/gateways.js');
+    setSavanna(true);
+    try {
+      const m = walkMapModel(await save(), CATALOG);
+      expect(m.stops.find((st) => st.id === 'savanna')).toMatchObject({ name: 'Sunset Savanna', open: true });
+      expect(m.links.some((l) => (l.a === 'river' && l.b === 'savanna') || (l.a === 'savanna' && l.b === 'river'))).toBe(true);
+      expect(reachable(buildGraph(m.stops, m.links, []), 'neighborhood').has('savanna')).toBe(true);
+      expect(typeof BOARD_LANDMARKS.savanna).toBe('function');
+      expect(liveEndsFor('river', CATALOG).map((e) => e.id)).toEqual(['river-savanna']);
+      expect(liveEndsFor('savanna', CATALOG).map((e) => e.id)).toEqual(['savanna-river']);
+    } finally { setSavanna(null); }
+  });
+  it('the way in lands on the dusty track; the picture and thumbnail are baked; the walks key is the reserved one (no save change)', async () => {
+    const { existsSync } = await import('node:fs');
+    const { GATEWAY_ENDS } = await import('../src/gateways.js');
+    const e = GATEWAY_ENDS.savanna[0];
+    expect(e.x).toBeLessThanOrEqual(P.SAVANNA_BOUNDS.minX + 1);
+    expect(existsSync('public/places/savanna.jpg') && existsSync('public/places/thumb/savanna.webp')).toBe(true);
+    const { defaultState } = await import('../src/progsanitize.js');
+    expect(defaultState().walks.savanna).toBe(0);
   });
 });

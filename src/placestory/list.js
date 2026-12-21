@@ -96,15 +96,20 @@ export const PLACE_STORIES = {
     wear: [{ id: 'haresscarf', name: 'Hare’s Scarf', slot: 'neck', bit: 0 }],
     journal: { emoji: '🐇', title: 'Pocket and the Snow', book: { where: 'Snowville', days: 5, keep: 'Hare’s Scarf', keepEmoji: '🧣', colour: '#5b86b0' }, line: (rec) => (rec.done ? 'Pocket and the little fox found you. She gave you her scarf.' : rec.step ? `A shy hare keeps hiding. Days of the game done: ${rec.step}.` : null) },
   },
-  // Zuri and the Golden Dust (Sunset Savanna): only with ?savanna=1 (hook.js storyRow; src/savannaflag.js). Walk-scoped: nothing of it is saved, so it has no journal page and no keepsake.
+  // Zuri and the Golden Dust (Sunset Savanna): on for everyone, ?savanna=0 turns it off (hook.js storyRow; src/savannaflag.js). Walk-scoped: nothing of it is saved, so it has no journal page and no keepsake.
   savanna: {
     module: 'src/placestory/savanna/index.js',
     load: () => import('./savanna/index.js'),
   },
-  // Burdock’s Long Sleep, the first half (Harvest Hollow): only with ?hollow=1 (hook.js storyRow; src/hollowflag.js). Walk-scoped: nothing of it is saved, so it has no journal page and no keepsake (the Acorn Patch is a later job).
+  // Burdock’s Long Sleep, the first half (Harvest Hollow): on for everyone; ?hollow=0 turns it off (hook.js storyRow; src/hollowflag.js). Walk-scoped: nothing of it is saved, so it has no journal page and no keepsake (the Acorn Patch is a later job).
   hollow: {
     module: 'src/placestory/hollow/index.js',
     load: () => import('./hollow/index.js'),
+  },
+  // Dottie Finds Her Herd, the first half (Bonebrook Valley, stages 1-2): on for everyone; ?bonebrook=0 turns it off (hook.js storyRow; src/bonebrookflag.js). Walk-scoped: nothing of it is saved, so it has no journal page and no keepsake (the Fossil Gallery is a later job).
+  bonebrook: {
+    module: 'src/placestory/bonebrook/index.js',
+    load: () => import('./bonebrook/index.js'),
   },
   // Glim's Light (Lake and Fen at Dusk, stages 1-2): on for everyone; ?lakefen=0 turns it off (hook.js storyRow; src/lakefenflag.js). Walk-scoped like the savanna's: nothing of it is saved (the reserved id's record stays empty).
   lakefen: {
@@ -146,11 +151,36 @@ export const PLACE_STORIES = {
     ],
     journal: { emoji: '🔔', title: 'The Bell Before Carnival', line: (rec) => (rec.done ? 'The glass bell rings across the lagoon, and the lamps light up at dusk.' : rec.step ? 'An old grey cat waits by an empty bell hook.' : null) },
   },
+  // The Quiet Clock (Clockbend, London): on for everyone, ?clockbend=0 turns it off (?clockbend=1 still starts a solo walk: src/devworlds.js). Walk-scoped: nothing of it is saved (the reserved id's record stays empty), so it has no journal page and no keepsake.
+  clockbend: {
+    module: 'src/placestory/clockbend/index.js',
+    load: () => import('./clockbend/index.js'),
+  },
+  // The Supper Bell (Castle Hill: on for everyone, ?castlehill=0 turns it off). Walk-scoped: nothing of it is saved (the reserved id's record stays empty), so it has no journal page and no keepsake.
+  castlehill: {
+    module: 'src/placestory/castlehill/index.js',
+    load: () => import('./castlehill/index.js'),
+  },
   // One Quiet Nap (Granite Valley, a dev-switch world: ?granite=1). Four stages; no keepsake, no new save key (the reserved id's record). No journal page yet: its line would cost start-up bytes (a later pass).
   granite: {
     module: 'src/placestory/granite/index.js',
     load: () => import('./granite/index.js'),
     quiet: ['granite-hay'], // (Hay Day borrows stage 2's hay and the sleeping bear: it waits until the story is told)
+  },
+  // The Bells of the Village (Alpine Village: on for everyone, ?alpine=0 turns it off). Three bells, walk-scoped: nothing is saved (the reserved id's record is never written). No journal page, no paw (a card only).
+  alpine: {
+    module: 'src/placestory/alpine/index.js',
+    load: () => import('./alpine/index.js'),
+  },
+  // The Canyon Lamp (Rock Canyon: on for everyone, ?canyon=0 turns it off). Four beats, walk-scoped: nothing is saved (the reserved id's record is never written). No journal page, no card.
+  canyon: {
+    module: 'src/placestory/canyon/index.js',
+    load: () => import('./canyon/index.js'),
+  },
+  // The Storks Come Home (Tulip Polder, on for everyone; ?polder=0 turns it off). Four beats, walk-scoped: nothing is saved (the reserved id's record is never written). No journal page.
+  polder: {
+    module: 'src/placestory/polder/index.js',
+    load: () => import('./polder/index.js'),
   },
   woods: {
     ...longDry('woods', () => import('./longdry/woods.js')),

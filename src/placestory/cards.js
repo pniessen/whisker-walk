@@ -131,6 +131,34 @@ export const STORY_CARDS = {
     ].slice(-3),
     done: ['Bramwell napped at last, on the lookout, with three pikas on his tummy.', ...POSTCARD_LINES],
   },
+  clockbend: { // (The Quiet Clock: walk-scoped, on for everyone, nothing is saved, so the card is the same at every start)
+    title: 'The Quiet Clock',
+    preview: 'The clock on the tower has stopped, and Tuppence the cat is pointing at it.',
+    done: ['The key is on its hook, and the clock keeps time again.'],
+  },
+  castlehill: { // (The Supper Bell: walk-scoped, on for everyone (?castlehill=0 turns it off), nothing is saved, so the card is the same at every start)
+    title: 'The Supper Bell',
+    preview: 'The bell on the tall tower is silent, and Merlon the old cat is pointing at it.',
+    done: ['The bell rings again, and saucers sit by the well.'],
+  },
+  // The Canyon Lamp (Rock Canyon, on for everyone, ?canyon=0 turns it off): walk-scoped, so the card is the same at every start; the done lines keep its shape.
+  canyon: {
+    title: 'The Canyon Lamp',
+    preview: 'The canyon lamp has gone out. A fox cub points at the water.',
+    done: ['The lamp glows again.'],
+  },
+  // The Bells of the Village (Alpine Village: on for everyone, ?alpine=0 turns it off): walk-scoped, so the card is the same at every start; the done lines keep its shape.
+  alpine: {
+    title: 'The Bells of the Village',
+    preview: 'Three animals have wandered up the slope. A bell rings far away.',
+    done: ['All three came home, and the village bell rang.'],
+  },
+  // The Storks Come Home (Tulip Polder, on for everyone; ?polder=0 turns it off): walk-scoped, so the card is the same at every start.
+  polder: {
+    title: 'The Storks Come Home',
+    preview: 'The mill has stood still all winter. Wiek, the mill\'s cat, points at a rope.',
+    done: ['The storks are home on the new nest.'],
+  },
 };
 
 // The Long Dry: one card for all five territories, saying what is due on this walk (longdry/rules.js), or none. A chapter whose
@@ -216,20 +244,28 @@ const MOONFLOWER_CARD = {
   ].slice(-3),
   lines: (rec) => (rec?.done ? null : rec && rec.step ? MOONFLOWER_CARD.soFar?.(rec) ?? null : [MOONFLOWER_CARD.preview]),
 };
-// Zuri and the Golden Dust's card, only with ?savanna=1. Walk-scoped (nothing is saved), so it is the same card at every start: the first lines, never a word about what is still to come.
+// Zuri and the Golden Dust's card, on for everyone; ?savanna=0 turns it off. Walk-scoped (nothing is saved), so it is the same card at every start: the first lines, never a word about what is still to come.
 /** @type {import('../types/placestory.js').StoryCardDef} */
 const ZURI_CARD = {
   title: 'Zuri and the Golden Dust',
   preview: 'Something small and golden is hiding in the tall grass, and it is very good at keeping still.',
   lines: () => [ZURI_CARD.preview, 'Creep up softly, and you may make a friend.'],
 };
-// Burdock’s Long Sleep's card, only with ?hollow=1. Walk-scoped (nothing is saved), so it is the same card at every start: the first lines, never a word about what is still to come.
+// Burdock’s Long Sleep's card, on for everyone; ?hollow=0 turns it off. Walk-scoped (nothing is saved), so it is the same card at every start: the first lines, never a word about what is still to come.
 /** @type {import('../types/placestory.js').StoryCardDef} */
 const BURDOCK_CARD = {
   title: 'Burdock’s Long Sleep',
   preview: 'A round little hedgehog stands under an apple tree. Her cart is empty, and she is humming.',
   lines: () => [BURDOCK_CARD.preview, 'Hop beside a tree trunk, and see what falls.'],
   done: ['Burdock has her apples and a full pantry, and she hums.'], // (the story is walk-scoped and never saved as done; the line keeps the card's shape)
+};
+// Dottie Finds Her Herd's card (Bonebrook Valley), on for everyone; ?bonebrook=0 turns it off (read through the register's row, like the terraces'). Walk-scoped (nothing is saved): the first lines, never a word about what is still to come.
+/** @type {import('../types/placestory.js').StoryCardDef} */
+const DIGBY_CARD = {
+  title: 'Dottie Finds Her Herd',
+  preview: 'A mole in goggles has a map of old bones, but cannot see where they hide.',
+  lines: () => [DIGBY_CARD.preview, 'Sniff the pale cliff, and dig where it glints.'],
+  done: ['A shy long-neck has stepped out of the ferns.'], // (nothing is saved, so this slice never reaches it)
 };
 // Glim's Light's card (Lake and Fen at Dusk). Walk-scoped (nothing is saved), so it is the same card at every start: the first lines, never a word about what is still to come.
 /** @type {import('../types/placestory.js').StoryCardDef} */
@@ -264,7 +300,7 @@ const MOMO_CARD = {
   done: ['The beacons burn, and Momo watches her wall glow.'], // (nothing is saved, so this never shows; the line keeps the card's shape)
 };
 /** @returns {Record<string, import('../types/placestory.js').StoryCardDef>} */
-export const cardsNow = () => (raftOn() || roundupOn() || teaselOn() || pocketOn() || savannaOn() || hollowOn() || lakefenOn() || dunesOn() || greatwallOn() || storyRow('terraces') ? { ...STORY_CARDS, ...(raftOn() ? { seaside: RAFT_CARD } : {}), ...(roundupOn() ? { farm: ROUNDUP_CARD } : {}), ...(teaselOn() ? { greenhouse: MOONFLOWER_CARD } : {}), ...(pocketOn() ? { snowville: POCKET_CARD } : {}), ...(savannaOn() ? { savanna: ZURI_CARD } : {}), ...(hollowOn() ? { hollow: BURDOCK_CARD } : {}), ...(lakefenOn() ? { lakefen: GLIM_CARD } : {}), ...(dunesOn() ? { dunes: SAHAR_CARD } : {}), ...(greatwallOn() ? { greatwall: MOMO_CARD } : {}), ...(storyRow('terraces') ? { terraces: QUILLA_CARD } : {}) } : STORY_CARDS);
+export const cardsNow = () => (raftOn() || roundupOn() || teaselOn() || pocketOn() || savannaOn() || hollowOn() || lakefenOn() || dunesOn() || greatwallOn() || storyRow('terraces') || storyRow('bonebrook') ? { ...STORY_CARDS, ...(raftOn() ? { seaside: RAFT_CARD } : {}), ...(roundupOn() ? { farm: ROUNDUP_CARD } : {}), ...(teaselOn() ? { greenhouse: MOONFLOWER_CARD } : {}), ...(pocketOn() ? { snowville: POCKET_CARD } : {}), ...(savannaOn() ? { savanna: ZURI_CARD } : {}), ...(hollowOn() ? { hollow: BURDOCK_CARD } : {}), ...(lakefenOn() ? { lakefen: GLIM_CARD } : {}), ...(dunesOn() ? { dunes: SAHAR_CARD } : {}), ...(greatwallOn() ? { greatwall: MOMO_CARD } : {}), ...(storyRow('terraces') ? { terraces: QUILLA_CARD } : {}), ...(storyRow('bonebrook') ? { bonebrook: DIGBY_CARD } : {}) } : STORY_CARDS);
 
 const say = (/** @type {import('../types/placestory.js').StoryText} */ t) => (typeof t === 'function' ? t() : t);
 

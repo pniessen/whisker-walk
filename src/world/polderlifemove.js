@@ -15,6 +15,8 @@ export const NOTICE = Object.freeze({ wiek: 7, lamb: 6, ewe: 5, duck: 4, stork: 
 export const SPEED = Object.freeze({ wiek: 0.5, lamb: 1.6, ewe: 0.25, duck: 0.3 });
 /** The stork's flight: seconds in each leg, the ring round the mill, the heights. */
 export const FLIGHT = Object.freeze({ route: 10, glide: 12, circle: 22, turns: 1.5, ring: 14, descend: 14, perch: 20, lift: 14, high: 9, nestY: 7, lag: 2 });
+/** The clock a stork perched on the nest reads (the story keeps them there once they are home; the second reads `FLIGHT.lag` more). */
+export const HOME_T = FLIGHT.route + FLIGHT.glide + FLIGHT.circle + FLIGHT.descend + 4;
 const FLIGHT_TOTAL = FLIGHT.route + FLIGHT.glide + FLIGHT.circle + FLIGHT.descend + FLIGHT.perch + FLIGHT.lift;
 
 /** @typedef {{ x: number, z: number, yaw: number }} Pose */
@@ -73,7 +75,7 @@ export function trimRoute(/** @type {readonly (readonly { x: number, z: number }
 /** Pose of a stork at T (`which` 0 or 1; the second flies FLIGHT.lag seconds behind). Fills `out`. */
 export function storkPose(/** @type {number} */ which, /** @type {number} */ T, /** @type {StorkPose} */ out) {
   const F = FLIGHT, route = L.STORKS[which].route[0], t = mod(T - which * F.lag, FLIGHT_TOTAL);
-  const start = route[0], end = route[route.length - 1], nest = L.STORK_NEST;
+  const start = route[0], end = route[route.length - 1], nest = { x: L.STORK_NEST.x, z: L.STORK_NEST.z + which * 0.7 }; // (the pair stands side by side on the nest)
   const a0 = Math.atan2(end.z - MILL.z, end.x - MILL.x), enter = { x: MILL.x + Math.cos(a0) * F.ring, z: MILL.z + Math.sin(a0) * F.ring };
   const a1 = a0 + F.turns * TAU, exit = { x: MILL.x + Math.cos(a1) * F.ring, z: MILL.z + Math.sin(a1) * F.ring };
   let x = start.x, z = start.z, y = /** @type {number} */ (F.high), yaw = 0, perched = false, leg = t;

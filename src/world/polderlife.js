@@ -62,6 +62,7 @@ export function createPolderLife(/** @type {{ scene: import('three').Scene, redu
   const heads = { pitch: 0 }; // (reused by the head matrix below)
   let T = M.STILL_T, S = 0, disposed = false, frames = 0;
   /** @type {number[]} */ const beat = L.SOUND_SPOTS.map(() => -1);
+  const told = { storks: /** @type {'away' | 'fly' | 'home' | null} */ (null), flown: 0, wiek: /** @type {{ x: number, y: number, z: number } | null} */ (null) }; // (the story's say over the storks and Wiek; null: the life's own)
   const noticed = { wiek: 0, lamb: 0, ewe: 0, duck: 0, stork: 0 };
   const SOUND_OF = /** @type {Record<string, [string, number] | undefined>} */ ({ lambs: ['bleat', 0.5], ducks: ['peep', 0.5], barge: ['creak', 0.4], quay: ['creak', 0.3] });
   const PERIOD = 11;
@@ -77,8 +78,9 @@ export function createPolderLife(/** @type {{ scene: import('three').Scene, redu
     frames++;
     // ---- Wiek: paces the farm track; stops to look at the cat, tail up, and gives a small hop of welcome ----
     M.routePose(L.WIEK.route, M.SPEED.wiek, T, pose);
+    if (told.wiek) { pose.x = told.wiek.x; pose.z = told.wiek.z; }
     const wn = noticed.wiek = M.notice(pose.x, pose.z, cat, M.NOTICE.wiek);
-    wiek.position.set(pose.x, still ? 0 : Math.abs(Math.sin(T * 2)) * 0.03 * wn, pose.z);
+    wiek.position.set(pose.x, (told.wiek?.y ?? 0) + (still ? 0 : Math.abs(Math.sin(T * 2)) * 0.03 * wn), pose.z);
     wiek.rotation.y = facing(pose.yaw, pose.x, pose.z, wn, cat);
     tail.rotation.x = -0.3 - wn * 0.9 + (still ? 0 : Math.sin(T * 1.5) * 0.1);
     // ---- the lambs and ewes: lambs race their circles and hop when she is near; ewes graze and lift their heads ----
@@ -117,17 +119,18 @@ export function createPolderLife(/** @type {{ scene: import('three').Scene, redu
     duckMesh.instanceMatrix.needsUpdate = true;
     // ---- the storks: one long loop (the circling line, the ring round the mill, down to the nest, a perch, away); perched, they turn to her and clatter their beaks ----
     let storkN = 0;
+    if (told.storks === 'fly') told.flown += step;
     for (let i = 0; i < 2; i++) {
-      M.storkPose(i, T, sp);
+      M.storkPose(i, told.storks === 'home' || (told.storks === 'fly' && still) ? M.HOME_T + i * M.FLIGHT.lag : told.storks === 'fly' ? told.flown : T, sp);
       const w = sp.perched ? M.notice(sp.x, sp.z, cat, M.NOTICE.stork) : 0;
       storkN = Math.max(storkN, w);
       dummy.position.set(sp.x, sp.y, sp.z);
       dummy.rotation.set(sp.perched ? 0 : -0.15, facing(sp.yaw, sp.x, sp.z, w, cat), 0);
-      dummy.scale.setScalar(1);
+      dummy.scale.setScalar(told.storks === 'away' ? 0 : 1);
       dummy.position.y += (sp.perched ? 0 : -0.9) + (sp.perched && w > 0 && !still ? Math.abs(Math.sin(T * 9 + i)) * 0.04 * w : 0); // (the body hangs from its flight height; on the nest the feet are on it)
       dummy.updateMatrix();
       storkMesh.setMatrixAt(i, dummy.matrix);
-      dummy.scale.set(sp.perched ? 0.3 : 0.55 + 0.45 * sp.flap, 1, 1);
+      dummy.scale.set(told.storks === 'away' ? 0 : sp.perched ? 0.3 : 0.55 + 0.45 * sp.flap, 1, 1);
       dummy.updateMatrix();
       wingMesh.setMatrixAt(i, dummy.matrix);
     }
@@ -147,6 +150,12 @@ export function createPolderLife(/** @type {{ scene: import('three').Scene, redu
   return {
     update,
     group,
+    /** The story's say (src/placestory/polder): the storks 'away' (hidden), 'fly' (the flight from its start; perched at once under reduced motion), 'home' (on the nest), null (the life's own loop); where Wiek stands (null: she paces). */
+    story: {
+      storks(/** @type {'away' | 'fly' | 'home' | null} */ mode) { told.storks = mode; told.flown = 0; },
+      flown: () => told.flown,
+      wiek(/** @type {{ x: number, y: number, z: number } | null} */ at) { told.wiek = at; },
+    },
     /** What the last frame shows (a test and the picture sheet read it): how strongly each kind has noticed the cat, and the frame count. */
     state: () => ({ frames, noticed: { ...noticed }, wiek: { x: wiek.position.x, z: wiek.position.z, yaw: wiek.rotation.y } }),
     dispose() {

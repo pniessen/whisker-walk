@@ -631,6 +631,14 @@ const YARN_SPOTS = {
     { x: 8, z: 12, where: 'by the well' },
     { x: -8, z: 18, where: 'by the lane' },
   ],
+  hollow: [
+    { x: -7, z: 15, where: 'in the fallen leaves' },
+    { x: 14, z: -14, where: 'by the pumpkin patch' },
+  ],
+  savanna: [
+    { x: -18, z: 22, where: 'by the dusty track' },
+    { x: 18, z: -16, where: 'in the golden grass' },
+  ],
   skyreach: [ // (the home island)
     { x: -6, z: 8, where: 'on the soft grass' },
     { x: 6, z: -8, where: 'by the cloud rim' },
@@ -646,6 +654,10 @@ const YARN_SPOTS = {
   terraces: [
     { x: 8, z: 20, where: 'by the pool' },
     { x: -5, z: 17, where: 'on the stones' },
+  ],
+  dunes: [ // (Dune Oasis: the two spots pass the yarn test's rules; test/yarnspots.test.js)
+    { x: -25, z: 15, where: 'on the warm sand' },
+    { x: 21, z: 27, where: 'in the soft dune sand' },
   ],
   moon: [
     { x: -12, z: 6, where: 'on the open moon dust' },
