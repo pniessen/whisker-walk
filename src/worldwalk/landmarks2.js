@@ -303,6 +303,15 @@ export const BOARD_LANDMARKS = {
     k.box(x + 1.1, y + 1.2, z - 0.4, 0.14, 2.4, 0.14, 0x6a5238); k.ball(x + 1.1, y + 2.3, z - 0.4, 0.22, 0xd2a43c, 3, 6); // (the bell post and its bell)
     k.ball(x - 3.2, y + 2.2, z + 1.2, 1.2, 0x6f9a52, 3, 6, 0.9); k.box(x - 3.2, y + 0.9, z + 1.2, 0.2, 1.8, 0.2, 0x6a5238); // (a fig tree)
   },
+  windisle(k) { // Gull Crater Isle: a green oval island round a crater lake, a windy hill with a pennant, a landing jetty with a boat hut and a few gulls
+    const { x, y, z } = k;
+    k.disc(x, y + 0.02, z, 5.2, 0x9ccf7a, 20);
+    k.disc(x + 0.4, y + 0.06, z - 0.6, 2.2, 0x6fb4c2, 14); // (the crater lake)
+    k.cone(x - 2.6, y + 1.2, z - 1.6, 2.2, 2.4, 0x7fb86a, 8); k.box(x - 2.6, y + 3.2, z - 1.6, 0.08, 1.8, 0.08, 0xdedede); k.box(x - 2.2, y + 3.7, z - 1.6, 0.7, 0.4, 0.05, 0xe9604a); // (the windy hill, its pole and pennant)
+    k.box(x + 0.4, y + 0.3, z + 3.6, 0.7, 0.2, 2.4, 0x9a7a52); // (the jetty)
+    k.box(x + 2.8, y + 0.7, z + 2.2, 1.6, 1.2, 1.2, 0xc9a77a); k.box(x + 2.8, y + 1.45, z + 2.2, 1.9, 0.3, 1.5, 0x8a4a3a); // (the boat hut)
+    for (let i = 0; i < 3; i++) k.ball(x + 1.4 + i * 0.5, y + 0.3, z - 3.2 + (i % 2) * 0.5, 0.25, 0xf4f4f0, 3, 6, 1.4); // (gulls)
+  },
   greatwall(k) { // The Great Wall: a stone wall climbing a ridge, its gate arch, three beacon towers (the middle one lit) and pines on the shoulder
     const { x, y, z } = k;
     k.disc(x, y + 0.02, z + 0.8, 4.9, 0x8aa562, 20);
