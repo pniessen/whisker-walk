@@ -177,11 +177,23 @@ export const STORY_CARDS = {
     preview: 'Kumquat, the stall cat, has lost the bell from her collar. She points at a crate.',
     done: ['The bell rings again, and the lanterns glow.'],
   },
+  // A Lunch for Gran (the Floating Market, ?floatingmarket=1): walk-scoped, so the card is the same at every start.
+  floatingmarket: {
+    title: 'A Lunch for Gran',
+    preview: 'The fruit seller holds up a mango and points over the bridge. Gran, on the far walk, would like one fruit.',
+    done: ['Everyone shares lunch on the far walk, and Gran has kept the warmest mat for you.'],
+  },
   // The Blue Skein (the Lantern Souk, ?souk=1): walk-scoped, so the card is the same at every start.
   souk: {
     title: 'The Blue Skein',
     preview: 'Cumin, the lamp maker\'s cat, wakes in the warm stripe. The wool dyer\'s skein has rolled into the shade.',
     done: ['The skein is blue again, and the courtyard lamps glow.'],
+  },
+  // Rain on the Rocks (Arches, ?arches=1): walk-scoped, so the card is the same at every start.
+  arches: {
+    title: 'Rain on the Rocks',
+    preview: 'Rusk, a little bighorn lamb, calls from the fins. The herd has gone up to wait for rain, and the pools are dry.',
+    done: ['The pools are full, the herd has had a drink, and the sun shines through the arch.'],
   },
   // The Jar in the Thread Garden (Silverleaf, ?silverleaf=1): walk-scoped, so the card is the same at every start.
   silverleaf: {
