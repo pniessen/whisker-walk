@@ -172,7 +172,7 @@ export const PLACE_STORIES = {
     module: 'src/placestory/alpine/index.js',
     load: () => import('./alpine/index.js'),
   },
-  // The Canyon Lamp (Rock Canyon, a dev-switch world: ?canyon=1). Four beats, walk-scoped: nothing is saved (the reserved id's record is never written). No journal page, no card.
+  // The Canyon Lamp (Rock Canyon: on for everyone, ?canyon=0 turns it off). Four beats, walk-scoped: nothing is saved (the reserved id's record is never written). No journal page, no card.
   canyon: {
     module: 'src/placestory/canyon/index.js',
     load: () => import('./canyon/index.js'),
