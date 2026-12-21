@@ -131,11 +131,27 @@ export const STORY_CARDS = {
     ].slice(-3),
     done: ['Bramwell napped at last, on the lookout, with three pikas on his tummy.', ...POSTCARD_LINES],
   },
+  clockbend: { // (The Quiet Clock: walk-scoped, behind ?clockbend=1, nothing is saved, so the card is the same at every start)
+    title: 'The Quiet Clock',
+    preview: 'The clock on the tower has stopped, and Tuppence the cat is pointing at it.',
+    done: ['The key is on its hook, and the clock keeps time again.'],
+  },
+  castlehill: { // (The Supper Bell: walk-scoped, behind ?castlehill=1, nothing is saved, so the card is the same at every start)
+    title: 'The Supper Bell',
+    preview: 'The bell on the tall tower is silent, and Merlon the old cat is pointing at it.',
+    done: ['The bell rings again, and saucers sit by the well.'],
+  },
   // The Canyon Lamp (Rock Canyon, ?canyon=1): walk-scoped, so the card is the same at every start; the done lines keep its shape.
   canyon: {
     title: 'The Canyon Lamp',
     preview: 'The canyon lamp has gone out. A fox cub points at the water.',
     done: ['The lamp glows again.'],
+  },
+  // The Storks Come Home (Tulip Polder, ?polder=1): walk-scoped, so the card is the same at every start.
+  polder: {
+    title: 'The Storks Come Home',
+    preview: 'The mill has stood still all winter. Wiek, the mill\'s cat, points at a rope.',
+    done: ['The storks are home on the new nest.'],
   },
 };
 
@@ -237,7 +253,7 @@ const BURDOCK_CARD = {
   lines: () => [BURDOCK_CARD.preview, 'Hop beside a tree trunk, and see what falls.'],
   done: ['Burdock has her apples and a full pantry, and she hums.'], // (the story is walk-scoped and never saved as done; the line keeps the card's shape)
 };
-// Dottie Finds Her Herd's card (Bonebrook Valley), only with ?bonebrook=1 (read through the register's row, like the terraces'). Walk-scoped (nothing is saved): the first lines, never a word about what is still to come.
+// Dottie Finds Her Herd's card (Bonebrook Valley), on for everyone; ?bonebrook=0 turns it off (read through the register's row, like the terraces'). Walk-scoped (nothing is saved): the first lines, never a word about what is still to come.
 /** @type {import('../types/placestory.js').StoryCardDef} */
 const DIGBY_CARD = {
   title: 'Dottie Finds Her Herd',

@@ -106,7 +106,7 @@ export const PLACE_STORIES = {
     module: 'src/placestory/hollow/index.js',
     load: () => import('./hollow/index.js'),
   },
-  // Dottie Finds Her Herd, the first half (Bonebrook Valley, stages 1-2): only with ?bonebrook=1 (hook.js storyRow; src/bonebrookflag.js). Walk-scoped: nothing of it is saved, so it has no journal page and no keepsake (the Fossil Gallery is a later job).
+  // Dottie Finds Her Herd, the first half (Bonebrook Valley, stages 1-2): on for everyone; ?bonebrook=0 turns it off (hook.js storyRow; src/bonebrookflag.js). Walk-scoped: nothing of it is saved, so it has no journal page and no keepsake (the Fossil Gallery is a later job).
   bonebrook: {
     module: 'src/placestory/bonebrook/index.js',
     load: () => import('./bonebrook/index.js'),
@@ -151,6 +151,16 @@ export const PLACE_STORIES = {
     ],
     journal: { emoji: '🔔', title: 'The Bell Before Carnival', line: (rec) => (rec.done ? 'The glass bell rings across the lagoon, and the lamps light up at dusk.' : rec.step ? 'An old grey cat waits by an empty bell hook.' : null) },
   },
+  // The Quiet Clock (Clockbend, London): behind ?clockbend=1 (the place is reachable only there: src/devworlds.js). Walk-scoped: nothing of it is saved (the reserved id's record stays empty), so it has no journal page and no keepsake.
+  clockbend: {
+    module: 'src/placestory/clockbend/index.js',
+    load: () => import('./clockbend/index.js'),
+  },
+  // The Supper Bell (Castle Hill, a dev-switch world: ?castlehill=1). Walk-scoped: nothing of it is saved (the reserved id's record stays empty), so it has no journal page and no keepsake.
+  castlehill: {
+    module: 'src/placestory/castlehill/index.js',
+    load: () => import('./castlehill/index.js'),
+  },
   // One Quiet Nap (Granite Valley, a dev-switch world: ?granite=1). Four stages; no keepsake, no new save key (the reserved id's record). No journal page yet: its line would cost start-up bytes (a later pass).
   granite: {
     module: 'src/placestory/granite/index.js',
@@ -161,6 +171,11 @@ export const PLACE_STORIES = {
   canyon: {
     module: 'src/placestory/canyon/index.js',
     load: () => import('./canyon/index.js'),
+  },
+  // The Storks Come Home (Tulip Polder, a dev-switch world: ?polder=1). Four beats, walk-scoped: nothing is saved (the reserved id's record is never written). No journal page.
+  polder: {
+    module: 'src/placestory/polder/index.js',
+    load: () => import('./polder/index.js'),
   },
   woods: {
     ...longDry('woods', () => import('./longdry/woods.js')),

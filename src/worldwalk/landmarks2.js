@@ -210,6 +210,17 @@ export const BOARD_LANDMARKS = {
     k.box(x - 2.8, y + 0.25, z + 2.6, 2.2, 0.8, 0.8, 0xc83a36); k.box(x - 2.7, y + 0.8, z + 2.6, 2, 0.5, 0.76, 0xe0524a); // (the bus)
     k.tree(x - 3.4, z - 2.4, 0.9, 0x6f8f56);
   },
+  alpine(k) { // Alpine Village: a green meadow under a grey rock wall and snowy peaks, three chalets, a fountain, a cable-car pylon and a pasture with a cow
+    const { x, y, z } = k;
+    k.disc(x, y + 0.02, z + 0.6, 5, 0x8fc66a, 20);
+    k.box(x, y + 0.9, z - 3.4, 9, 1.8, 0.8, 0x8a8a90); // (the rock wall)
+    for (let i = 0; i < 3; i++) k.cone(x - 3 + i * 3, y + 1.7, z - 4.2, 1.8 - (i % 2) * 0.3, 2.6 + (i % 2) * 0.8, 0xf4f6fa, 5); // (the snowy peaks)
+    for (let i = 0; i < 3; i++) { const cx = x - 3.2 + i * 2.6, cz = z + 0.2 - (i % 2) * 0.8; k.box(cx, y + 0.5, cz, 1.6, 1, 1.3, 0x9a6a3c); k.cone(cx, y + 1, cz, 1.3, 0.8, 0x7a3b2a, 4); } // (the chalets)
+    k.ball(x + 0.2, y + 0.2, z + 2.2, 0.55, 0xb9c4cc, 3, 6, 0.6); // (the fountain)
+    k.box(x + 4, y + 1.1, z - 1.4, 0.14, 2.2, 0.14, 0x555a60); k.box(x + 4, y + 2.2, z - 1.4, 1.2, 0.1, 0.1, 0x555a60); // (the cable-car pylon)
+    k.box(x + 3.4, y + 0.1, z + 2.6, 2.4, 0.16, 1.6, 0x7fb856); k.box(x + 3.4, y + 0.38, z + 2.6, 0.7, 0.4, 0.3, 0xf7f2e8); // (the pasture and a cow)
+    k.fir(x - 4.4, z + 2.8, 0.8, 0x2f5a46); k.fir(x + 4.5, z + 3.6, 0.9, 0x3a6a4a);
+  },
   greatwall(k) { // The Great Wall: a stone wall climbing a ridge, its gate arch, three beacon towers (the middle one lit) and pines on the shoulder
     const { x, y, z } = k;
     k.disc(x, y + 0.02, z + 0.8, 4.9, 0x8aa562, 20);
@@ -229,6 +240,27 @@ export const BOARD_LANDMARKS = {
     for (let i = 0; i < 4; i++) k.box(x - 1.2 + i * 0.8, y + 2.85, z - 1.8, 0.2, 0.7, 0.2, 0xf2ede0); // (the four front columns)
     for (let i = 0; i < 4; i++) k.ball(x - 3.8 + i * 1.1, y + 0.9, z + 0.2 - (i % 2) * 0.8, 0.5, 0x6f8a58, 3, 6, 0.9); // (the olives)
     k.fir(x + 4.2, z - 1.4, 0.9, 0x2f5a46); k.fir(x - 4.4, z - 2.4, 1, 0x3f6a4a);
+  },
+  castlehill(k) { // Castle Hill: a grassy hill with a small stone castle on top (a gatehouse, two corner towers, a curtain wall), a winding path up and a few trees
+    const { x, y, z } = k;
+    k.disc(x, y + 0.02, z + 0.4, 5, 0x8fb46a, 20);
+    k.box(x, y + 0.7, z - 0.4, 6.4, 1.4, 5, 0x7fa35e); // (the hill)
+    k.box(x, y + 1.9, z - 0.6, 4.6, 1.0, 3.4, 0xb9b2a2); // (the curtain wall)
+    k.box(x, y + 2.0, z + 1.2, 1.2, 1.3, 0.6, 0xa39c8c); k.box(x, y + 1.7, z + 1.52, 0.5, 0.7, 0.06, 0x5a4a38); // (the gatehouse and its door)
+    for (const dx of [-2.3, 2.3]) { k.box(x + dx, y + 2.9, z - 2.1, 1.2, 2.2, 1.2, 0xc4bdad); k.box(x + dx, y + 4.1, z - 2.1, 1.4, 0.3, 1.4, 0xa8553f); } // (the two towers and their roofs)
+    k.box(x, y + 2.6, z - 2.1, 0.12, 1.1, 0.12, 0x6b5a44); k.box(x + 0.35, y + 3.0, z - 2.1, 0.7, 0.35, 0.05, 0xd05a4a); // (the flagpole and its flag)
+    for (let i = 0; i < 4; i++) k.box(x + (i % 2 ? 1.2 : -1.2) * (1 - i * 0.1), y + 0.08, z + 2.2 + i * 0.45, 1.2, 0.05, 0.4, 0xd9cfae); // (the winding path)
+    k.ball(x - 4, y + 0.9, z + 1.6, 0.6, 0x6f8a58, 3, 6, 0.9); k.fir(x + 4.2, z + 2.2, 0.9, 0x3f6a4a); k.fir(x - 4.4, z - 2.2, 1, 0x2f5a46);
+  },
+  polder(k) { // Tulip Polder: a flat green pancake with four striped tulip fields, a canal, a windmill with sails, a bulb barn and a row of poplars
+    const { x, y, z } = k;
+    k.disc(x, y + 0.02, z + 0.4, 5, 0x9ccb74, 20);
+    for (let i = 0; i < 4; i++) k.box(x - 3.2 + (i % 2) * 3.4, y + 0.08, z + 0.2 + Math.floor(i / 2) * 2.2, 3, 0.1, 1.8, [0xe5476b, 0xf4d03f, 0xf7f2e8, 0xa24fb0][i]); // (the tulip fields)
+    k.box(x, y + 0.06, z + 1.3, 9, 0.06, 0.5, 0x7fb6d6); // (the canal)
+    k.box(x - 3.4, y + 1.4, z - 2.4, 1.3, 2.8, 1.3, 0xf2ece0); k.ball(x - 3.4, y + 3, z - 2.4, 0.9, 0xb5533c, 3, 6, 0.8); // (the mill and its cap)
+    k.box(x - 3.4, y + 2.4, z - 1.7, 3.4, 0.14, 0.12, 0xe8dcc0); k.box(x - 3.4, y + 2.4, z - 1.7, 0.12, 3.4, 0.12, 0xe8dcc0); // (the sails)
+    k.box(x + 3.4, y + 0.6, z - 2.2, 2.4, 1.2, 1.4, 0xb5533c); k.box(x + 3.4, y + 1.35, z - 2.2, 2.6, 0.3, 1.6, 0x6b4a3a); // (the bulb barn)
+    for (let i = 0; i < 3; i++) k.fir(x - 4.4 + i * 0.9, z + 3.3, 0.8, 0x4f8a4a); // (the poplars)
   },
   lakefen(k) { // Lantern Lake and Fen: a dusk lake with Reed Island, a jetty and canoe, a camp tent and fire, firs and the fen's lanterns
     const { x, y, z } = k;

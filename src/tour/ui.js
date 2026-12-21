@@ -32,7 +32,7 @@ export function openCard({ doc, words, stops, blocked = false, onPick }) {
   for (const stop of blocked ? [] : stops) {
     const b = make(doc, 'button', { type: 'button', 'data-tour-stop': stop.id }, `${BUTTON}display:block;width:100%;margin:0 0 10px;background:#ffe3a3;padding:8px`);
     const pic = make(doc, 'span', {}, 'display:block;border:5px solid #fff;border-radius:6px;overflow:hidden;line-height:0');
-    pic.appendChild(postcardArt(doc));
+    pic.appendChild(postcardArt(doc, stop.id));
     b.appendChild(pic);
     b.appendChild(make(doc, 'span', {}, 'display:block;padding-top:6px', words.names[stop.id] ?? stop.id));
     b.addEventListener('click', () => { close(); onPick(stop); });
