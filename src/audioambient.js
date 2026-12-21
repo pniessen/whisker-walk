@@ -352,6 +352,12 @@ export function buildAmbient(areaKey, { dusk = false, rain = false }, Ly) {
       layers.push(waterLapLayer());
       if (rain) layers.push(rainLayer());
       else if (!dusk) layers.push(birdsongLayer());
+    } else if (areaKey === 'fjord') {
+      // Fjord Harbour: wind between the walls, the water's lap and a few gulls over the racks (existing layers only); no birdsong in the blue hour.
+      layers.push(windLayer({ gain: 0.03, cutoff: 280 }));
+      layers.push(waterLapLayer());
+      layers.push(gullLayer());
+      if (rain) layers.push(rainLayer());
     } else if (areaKey === 'moor') {
       // The Moor: open ground, so a stronger wind (owner's decision), then
       // birdsong or rain by the generic rule. No water, so no lap.
