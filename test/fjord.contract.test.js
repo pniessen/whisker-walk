@@ -136,7 +136,7 @@ describe('Fjord Harbour: the built place', () => {
     expect(by('fjord:mist').material.transparent).toBe(true);
     expect(by('fjordb:glow').material.isMeshBasicMaterial).toBe(true);
   });
-  it('is quiet in slice 1 (nothing alive: no animals, no boat, no story) and disposes cleanly', () => {
+  it('builds its life with no arguments (no boat, no story yet) and disposes cleanly', () => {
     const life = area.life();
     expect(() => { life.update(); life.dispose(); }).not.toThrow();
   });
@@ -161,6 +161,90 @@ describe('Fjord Harbour: the seams', () => {
   });
   it('uses only its own names: no real fjord, village, flag or people in the place\'s files (the spec\'s section 2)', () => {
     const banned = /s[aá]mi|reindeer|lapland|norway|norwegian|sognefjord|geiranger|flam\b|bergen|flag\b/i;
-    for (const f of ['fjordplan', 'fjord', 'fjordwall', 'fjordkit', 'fjordstageb', 'fjordstages']) expect(readSource(`src/world/${f}.js`).replace(/"Norway-inspired"/g, ''), f).not.toMatch(banned);
+    for (const f of ['fjordplan', 'fjord', 'fjordwall', 'fjordkit', 'fjordstageb', 'fjordstages', 'fjordlife', 'fjordlifeplan', 'fjordlifepose']) expect(readSource(`src/world/${f}.js`).replace(/"Norway-inspired"/g, ''), f).not.toMatch(banned);
+  });
+});
+
+// ---- Slice 2: the life (ambient animals; behind ?fjord=1; src/world/fjordlife.js, fjordlifepose.js, fjordlifeplan.js) ----
+import * as LP from '../src/world/fjordlifeplan.js';
+import * as Q from '../src/world/fjordlifepose.js';
+
+describe('Fjord Harbour: the life (slice 2)', () => {
+  const run = (reducedMotion, cat, steps = 40) => {
+    const s = new THREE.Scene(), life = build(s).life({ reducedMotion });
+    const strip = (x) => JSON.stringify({ ...x, frames: 0 }), first = strip(life.state());
+    for (let i = 0; i < steps; i++) life.update(0.1, i * 0.1, cat);
+    const out = { first, last: strip(life.state()), state: life.state() };
+    life.dispose();
+    return out;
+  };
+  it('keeps every spot, route point and sound spot inside the bounds, dry, off every collider and reachable on foot', () => {
+    for (const p of LP.LIFE_POINTS) {
+      expect(inside(p.x, p.z, 1), `${p.x},${p.z} inside`).toBe(true);
+      expect(P.inWater(p.x, p.z), `${p.x},${p.z} water`).toBe(false);
+      for (const c of colliders) expect(Math.hypot(p.x - c.x, p.z - c.z) - c.r, `${p.x},${p.z} on collider ${c.x},${c.z}`).toBeGreaterThan(0.35);
+      expect(walked.some((w) => Math.hypot(w.x - p.x, w.z - p.z) <= 0.25), `${p.x},${p.z} reachable`).toBe(true);
+    }
+    expect(LP.SOUND_SPOTS).toHaveLength(5);
+    expect(LP.SOUND_SPOTS.every((s) => ['water', 'gull', 'wind'].includes(s.kind))).toBe(true);
+  });
+  it('places three rack gulls, two shore gulls, the dipper and the otter in the world, on their plan, and disposes cleanly, twice', () => {
+    const s = new THREE.Scene(), a = build(s), before = s.children.length;
+    const life = a.life({});
+    expect(s.children.length).toBe(before + 1);
+    expect(life.group.children.map((c) => c.name)).toEqual([...LP.RACK_GULLS.map((_, i) => `fjord:gull:rack:${i}`), ...LP.SHORE_GULLS.map((_, i) => `fjord:gull:shore:${i}`), 'fjord:dipper', 'fjord:otter']);
+    const st = life.state();
+    expect([st.rackGulls.length, st.shoreGulls.length]).toEqual([LP.LIFE_COUNTS.rackGulls, LP.LIFE_COUNTS.shoreGulls]);
+    st.rackGulls.forEach((g, i) => { expect(g.x).toBe(LP.RACK_GULLS[i].spot.x); expect(g.y).toBe(LP.RACK_BAR_Y); });
+    expect(() => { life.update(0.016, 0, { x: 0, z: 46 }); life.dispose(); life.dispose(); life.update(0.016, 0, undefined); }).not.toThrow();
+    expect(s.children.length).toBe(before);
+  });
+  it('is a pure function of the one clock: the same clock and cat give the same poses, and every pose stays dry, on its route\'s box', () => {
+    expect(Q.shoreGullPose(1, 31.7, undefined, {})).toEqual(Q.shoreGullPose(1, 31.7, undefined, {}));
+    const inBox = (p, G) => { const pts = [G.spot, ...G.route]; return p.x >= Math.min(...pts.map((q) => q.x)) - 1e-9 && p.x <= Math.max(...pts.map((q) => q.x)) + 1e-9 && p.z >= Math.min(...pts.map((q) => q.z)) - 1e-9 && p.z <= Math.max(...pts.map((q) => q.z)) + 1e-9; };
+    for (let T = 0; T < 200; T += 3.7) {
+      LP.SHORE_GULLS.forEach((G, i) => expect(inBox(Q.shoreGullPose(i, T, undefined), G)).toBe(true));
+      expect(inBox(Q.dipperPose(T, undefined), LP.DIPPER)).toBe(true);
+      expect(inBox(Q.otterPose(T, undefined), LP.OTTER)).toBe(true);
+      for (const p of [Q.otterPose(T, undefined), Q.dipperPose(T, undefined), Q.shoreGullPose(0, T, undefined)]) expect(P.inWater(p.x, p.z)).toBe(false);
+    }
+  });
+  it('moves with the clock, and holds perfectly still under reduced motion', () => {
+    const moving = run(false, undefined, 400), still = run(true, undefined, 400);
+    expect(moving.last).not.toBe(moving.first);
+    expect(still.last).toBe(still.first);
+  });
+  it('answers the cat gently, only within the radii: a gull looks and ruffles, the dipper bobs faster, the otter lifts a paw; far away they carry on', () => {
+    const at = (p, d) => ({ x: p.x + d, z: p.z });
+    const g = LP.RACK_GULLS[0].spot;
+    expect(Q.rackGullPose(0, 5, at(g, 2)).near).toBe(true);
+    expect(Q.rackGullPose(0, 5, at(g, 2)).ruffle).toBeGreaterThanOrEqual(0);
+    expect(Q.rackGullPose(0, 5, at(g, 40)).near).toBe(false);
+    expect(Q.rackGullPose(0, 5, at(g, 40)).ruffle).toBe(0);
+    const o = Q.otterPose(5, undefined);
+    const on = Q.otterPose(5, at(o, 2)), far = Q.otterPose(5, at(o, 40));
+    expect([on.near, on.moving, far.near, far.paw]).toEqual([true, false, false, 0]);
+    expect(on.paw).toBeGreaterThanOrEqual(0); expect(on.paw).toBeLessThanOrEqual(1);
+    const d = Q.dipperPose(1.2, undefined);
+    expect(Q.dipperPose(1.2, at(d, 2)).near).toBe(true);
+    expect(Q.dipperPose(1.2, at(d, 40)).near).toBe(false);
+    expect(run(false, at(g, 2), 5).state.rackGulls[0].y).toBe(LP.RACK_BAR_Y); // she keeps her perch: nothing flees
+  });
+  it('lights the sound spots by nearness (existing ambient layers only, no new sound files)', () => {
+    const m = Q.soundMix(LP.SOUND_SPOTS[0]);
+    expect(m).toHaveLength(LP.SOUND_SPOTS.length);
+    expect(m[0]).toBe(1);
+    expect(Q.soundMix({ x: 1000, z: 1000 }).every((v) => v === 0)).toBe(true);
+    expect(Q.soundMix(undefined).every((v) => v === 0)).toBe(true);
+    const amb = readSource('src/audioambient.js');
+    expect(amb).toMatch(/areaKey === 'fjord'/);
+    expect(amb.split("areaKey === 'fjord'")[1].split('areaKey ===')[0]).toMatch(/windLayer[\s\S]*waterLapLayer[\s\S]*gullLayer/);
+  });
+  it('keeps the life seeded, pure, lazy and wordless: no clock, no random, no words, no three in the pose or plan file, only in the stage chunk', () => {
+    for (const f of ['fjordlife', 'fjordlifepose', 'fjordlifeplan']) expect(readSource(`src/world/${f}.js`), f).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(/);
+    for (const f of ['fjordlifepose', 'fjordlifeplan']) expect(readSource(`src/world/${f}.js`), f).not.toMatch(/from 'three'/);
+    expect(readSource('src/world/fjordlife.js')).not.toMatch(/innerHTML|fillText|speak|\bsay\(/);
+    expect(readSource('src/world/fjord.js')).not.toMatch(/fjordlife\.js|fjordlifepose|fjordlifeplan/);
+    expect(readSource('src/world/fjordstageb.js')).toMatch(/fjordlife\.js/);
   });
 });
