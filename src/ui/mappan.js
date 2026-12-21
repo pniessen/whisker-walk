@@ -19,6 +19,7 @@ import './wherenextring.css';
 import './worldmap.css';
 import { keepNamesIn } from './mapnames.js';
 import { WORLD_VIEW } from './territorymap.js';
+import { badgesHtml } from './mapbadges.js';
 import { pagePoint } from '../touchinput.js';
 import { MIN_TARGET_PX, floorScale, minScaleFor, clampView, startView, viewBoxAttr, WORLD_TIER_SCALE, LAND_TIER_SCALE, worldTierScale, landTierScale } from './mapframe.js';
 export { MIN_TARGET_PX, minScaleFor, clampView, startView, viewBoxAttr, WORLD_TIER_SCALE, LAND_TIER_SCALE, worldTierScale, landTierScale };
@@ -49,6 +50,14 @@ const finite = (v) => v && [v.x, v.y, v.w, v.h].every(Number.isFinite) && v.w > 
 const same = (a, b) => a.x === b.x && a.y === b.y && a.w === b.w && a.h === b.h;
 
 // A finger moving right moves the view left.
+// The six land badges, built on the first look from afar so today's map text is unchanged (the strings come from maplands.js, escaped).
+function drawBadges(/** @type {SVGElement} */ svg) {
+  const doc = svg.ownerDocument;
+  const parsed = new globalThis.DOMParser().parseFromString(`<svg xmlns="http://www.w3.org/2000/svg">${badgesHtml()}</svg>`, 'image/svg+xml');
+  const g = parsed.documentElement.firstElementChild;
+  if (g) svg.appendChild(doc.importNode(g, true));
+}
+
 export function panView(view, dxPx, dyPx, box, world) {
   const scale = box.w / view.w;
   return clampView({ x: view.x - dxPx / scale, y: view.y - dyPx / scale, w: view.w, h: view.h }, world);
@@ -124,6 +133,7 @@ export function attachMapPan(frame, { world = WORLD_VIEW, targets = [], focus = 
     if (newTier !== api.tier) {
       api.tier = newTier;
       svg.setAttribute?.('data-tier', newTier);
+      if (newTier === 'world' && !svg.querySelector?.('.wm-badges')) drawBadges(svg); // drawn on the first look from afar, so today's map text is unchanged
     }
     svg.setAttribute?.('viewBox', viewBoxAttr(v));
     names(v, boxPx);
