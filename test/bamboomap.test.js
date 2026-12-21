@@ -1,5 +1,5 @@
 // Bamboo Mist on the maps and its way in (the map step): the spot, road, icon, land, catalog row, region, Jungle Lodge's signpost and the village's own,
-// the 3-D map's stop, landmark and way (stick, pad and tap). All exist only with ?bamboo=1 in the address (the tables spread them in at load),
+// the 3-D map's stop, landmark and way (stick, pad and tap). All exist unless ?bamboo=0 is in the address (the tables spread them in at load),
 // so each test imports fresh modules under its own address.
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
@@ -30,9 +30,9 @@ const save = (CATALOG, jungleWalks) => ({
 beforeEach(() => { vi.unstubAllGlobals(); });
 afterEach(() => { vi.unstubAllGlobals(); });
 
-describe('Bamboo Mist on the maps: switch off (nothing changes)', () => {
+describe('Bamboo Mist on the maps: ?bamboo=0 (switched off)', () => {
   it('is in no table, road, sign, region, icon or map model', async () => {
-    const { gw, wm, CATALOG, regions, icons, model } = await load('');
+    const { gw, wm, CATALOG, regions, icons, model } = await load('?bamboo=0');
     expect(gw.GATEWAY_ENDS.jungle).toBeUndefined();
     expect(gw.GATEWAY_ENDS.bamboo).toBeUndefined();
     expect(wm.LAYOUT.bamboo).toBeUndefined();
@@ -49,7 +49,7 @@ describe('Bamboo Mist on the maps: switch off (nothing changes)', () => {
 
 describe('Bamboo Mist on the maps: ?bamboo=1', () => {
   it('has a spot clear of every place, a land colour, an icon, a region and a road from Jungle Lodge; open after two Jungle Lodge walks', async () => {
-    const { wm, CATALOG, regions, icons } = await load('?bamboo=1&canallock=0');
+    const { wm, CATALOG, regions, icons } = await load('?bamboo=1');
     const [x, y] = wm.LAYOUT.bamboo;
     for (const [id, [px, py]] of Object.entries(wm.LAYOUT)) if (id !== 'bamboo' && id !== 'moon') expect(Math.hypot(x - px, y - py), id).toBeGreaterThanOrEqual(168);
     expect(Math.hypot(x - 100, y - 150), 'the fixture world of test/newworld.test.js').toBeGreaterThan(2 * 84);
@@ -68,7 +68,7 @@ describe('Bamboo Mist on the maps: ?bamboo=1', () => {
   });
 
   it('Jungle Lodge has a named signpost to it, the village a way back, both live, each on open ground inside its bounds', async () => {
-    const { gw, CATALOG } = await load('?bamboo=1&canallock=0');
+    const { gw, CATALOG } = await load('?bamboo=1');
     expect(gw.liveEndsFor('jungle', CATALOG).map((e) => e.id)).toContain('jungle-bamboo');
     expect(gw.liveEndsFor('jungle', CATALOG).find((e) => e.id === 'jungle-bamboo')).toMatchObject({ to: 'bamboo', look: 'signpost', sign: true, x: 0, z: -34.5, faces: 'north' });
     expect(gw.liveEndsFor('bamboo', CATALOG)).toMatchObject([{ id: 'bamboo-jungle', to: 'jungle', look: 'signpost', x: -34, z: 29.5, faces: 'south' }]);
@@ -88,7 +88,7 @@ describe('Bamboo Mist on the maps: ?bamboo=1', () => {
   });
 
   it('is a stop of the 3-D map joined to Jungle Lodge; the stick, the pad and a tap all go there and back', async () => {
-    const { CATALOG, model, graph } = await load('?bamboo=1&canallock=0');
+    const { CATALOG, model, graph } = await load('?bamboo=1');
     const m = model.walkMapModel(save(CATALOG, 2), CATALOG);
     const stop = m.stops.find((s) => s.id === 'bamboo');
     const snow = m.stops.find((s) => s.id === 'jungle');
@@ -105,7 +105,7 @@ describe('Bamboo Mist on the maps: ?bamboo=1', () => {
   });
 
   it('has its own small cheap landmark, not the signpost every unmodelled place gets', async () => {
-    await load('?bamboo=1&canallock=0');
+    await load('?bamboo=1');
     const { drawLandmark } = await import('../src/worldwalk/landmarks.js');
     const { Soup } = await import('../src/worldwalk/soup.js');
     const draw = (/** @type {string} */ id) => { const soup = new Soup(); drawLandmark(soup, { id, x: 0, z: 0, h: 0 }, () => [0.5, 0.5, 0.5]); return soup; };
@@ -113,5 +113,21 @@ describe('Bamboo Mist on the maps: ?bamboo=1', () => {
     expect(village.tris).toBeGreaterThan(draw('nowhere').tris);
     expect(village.tris).toBeLessThan(1500);
     expect(village.p.every(Number.isFinite)).toBe(true);
+  });
+});
+
+describe('Bamboo Mist: the switch', () => {
+  it('is on in a browser address (no value, =1), off only with ?bamboo=0, a forced value wins, off with no address bar', async () => {
+    const { bambooOn, setBamboo } = await import('../src/bambooflag.js');
+    const at = (/** @type {string} */ q) => { vi.stubGlobal('location', { search: q }); return bambooOn(); };
+    try {
+      expect(at('')).toBe(true);
+      expect(at('?bamboo=1')).toBe(true);
+      expect(at('?other=1')).toBe(true);
+      expect(at('?bamboo=0')).toBe(false);
+      setBamboo(false); expect(at('')).toBe(false);
+      setBamboo(true); expect(at('?bamboo=0')).toBe(true);
+    } finally { setBamboo(null); vi.unstubAllGlobals(); }
+    expect(bambooOn()).toBe(false);
   });
 });

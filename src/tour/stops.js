@@ -16,8 +16,8 @@ export const STOPS = Object.freeze([
   { id: 'terraces', areaId: 'terraces', flag: (search) => new URLSearchParams(search).get('terraces') !== '0', balloon: { x: 0, z: 20 }, arrive: { x: 0, z: 26, yaw: 0 } },
   // The Great Wall (docs/superpowers/specs/2026-12-09-great-wall-design.md): the balloon sets down on the south shoulder east of the Gate stair, the cat steps out south of it. On for everyone; ?greatwall=0 turns it off (src/greatwallflag.js).
   { id: 'greatwall', areaId: 'greatwall', flag: (search) => new URLSearchParams(search).get('greatwall') !== '0', balloon: { x: -38, z: 13 }, arrive: { x: -38, z: 18, yaw: 0 } },
-  // Greece (Silverleaf; docs/superpowers/specs/2026-12-10-greece-design.md): the balloon sets down on the quay east of the spawn, the cat steps out a few steps south of it. Behind ?silverleaf=1.
-  { id: 'silverleaf', areaId: 'silverleaf', flag: (search) => new URLSearchParams(search).get('silverleaf') === '1', balloon: { x: 8, z: 33.5 }, arrive: { x: 8, z: 37, yaw: 0 } },
+  // Greece (Silverleaf; docs/superpowers/specs/2026-12-10-greece-design.md): the balloon sets down on the quay east of the spawn, the cat steps out a few steps south of it. On for everyone; ?silverleaf=0 turns it off (src/silverleafflag.js).
+  { id: 'silverleaf', areaId: 'silverleaf', flag: (search) => new URLSearchParams(search).get('silverleaf') !== '0', balloon: { x: 8, z: 33.5 }, arrive: { x: 8, z: 37, yaw: 0 } },
   // Castle Hill (slice 1: the meadow below the hill): the balloon sets down in the meadow west of the path's foot, the cat steps out a few steps south of it. On for everyone; ?castlehill=0 turns it off (src/castlehillflag.js).
   { id: 'castlehill', areaId: 'castlehill', flag: (search) => new URLSearchParams(search).get('castlehill') !== '0', balloon: { x: -7, z: 34 }, arrive: { x: -7, z: 38, yaw: 0 } },
   // Clockbend (the clock-tower river town): the balloon sets down on the embankment path west of the landing, the cat steps out a few steps south of it, looking back at the basket and the river beyond. On for everyone; ?clockbend=0 turns it off (src/clockbendflag.js).
