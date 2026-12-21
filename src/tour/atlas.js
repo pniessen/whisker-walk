@@ -69,7 +69,7 @@ export function openAtlas({ doc, words, stops, onPick }) {
   for (const stop of stops) {
     const coords = Object.hasOwn(ATLAS_COORDS, stop.id) ? ATLAS_COORDS[/** @type {keyof typeof ATLAS_COORDS} */ (stop.id)] : undefined;
     const name = coords?.name ?? words.names?.[stop.id] ?? stop.id;
-    const btn = make(doc, 'button', { type: 'button', 'data-atlas-stop': stop.id }, 'font:inherit;font-weight:800;border:2px solid #8b7355;border-radius:10px;padding:10px;background:#ffe3a3;color:#33261c;cursor:pointer;min-height:44px');
+    const btn = make(doc, 'button', { type: 'button', 'data-tour-stop': stop.id }, 'font:inherit;font-weight:800;border:2px solid #8b7355;border-radius:10px;padding:10px;background:#ffe3a3;color:#33261c;cursor:pointer;min-height:44px');
     btn.textContent = name;
     btn.addEventListener('click', () => { close(); onPick(stop); });
     buttonsContainer.appendChild(btn);

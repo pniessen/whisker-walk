@@ -5,21 +5,16 @@
 function svg(doc, tag, attrs, children = []) {
   const el = doc.createElementNS('http://www.w3.org/2000/svg', tag);
   for (const [k, v] of Object.entries(attrs)) {
-    el.setAttributeNS(null, k, String(v));
+    el.setAttribute(k, String(v)); // (the same as setAttributeNS(null, ...) for SVG attributes, and the test page has it)
   }
-  // Handle children as string, element, or array
+  // Children: a string is the element's text; elements are appended. (No createTextNode or Node: plain text and plain objects work on every page.)
   if (typeof children === 'string') {
-    el.appendChild(doc.createTextNode(children));
-  } else if (Array.isArray(children)) {
-    for (const child of children) {
-      if (typeof child === 'string') {
-        el.appendChild(doc.createTextNode(child));
-      } else if (child instanceof Node) {
-        el.appendChild(child);
-      }
+    el.textContent = children;
+  } else {
+    for (const child of Array.isArray(children) ? children : [children]) {
+      if (typeof child === 'string') el.textContent = (el.textContent ?? '') + child;
+      else if (child && typeof child === 'object') el.appendChild(child);
     }
-  } else if (children instanceof Node) {
-    el.appendChild(children);
   }
   return el;
 }
