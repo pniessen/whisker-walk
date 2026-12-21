@@ -1,6 +1,6 @@
 {
   "row": {"budget":"staged","flag":null,"gate":null,"id":"cenote","jobs":null,"map":null,"modules":["src/world/cenote.js"],"nameKey":null,"region":null,"storyPlace":true,"storyRecord":"cenote","walksKey":"cenote"},
-  "edition": {"id":"world-cenote","kind":"feature","desc":"Cenote Pueblo (a new world, behind a dev switch; the place, its life and its walk-scoped story The Bell Has No Rope: say hello to Miel, carry a cord, an iron hook and a wooden handle up the lane to the bell post, and the bell rings)","switches":["?cenote"],"default":"off; ?cenote=1 starts a solo walk there (a dev switch, not in the menu)","status":{"web":"flag","ios":"flag","android":"flag","board":"flag","family":"flag","swift":"missing"},"note":"swift: not built"},
+  "edition": {"id":"world-cenote","kind":"feature","desc":"Cenote Pueblo (a new world, on the maps; the place, its life and its walk-scoped story The Bell Has No Rope: say hello to Miel, carry a cord, an iron hook and a wooden handle up the lane to the bell post, and the bell rings)","switches":["?cenote"],"default":"on for everyone (on the maps); ?cenote=0 turns it off; ?cenote=1 still starts a solo walk there","status":{"web":"on","ios":"on","android":"on","board":"on","family":"on","swift":"missing"},"note":"swift: not built"},
   "gaps": {"catalog":"mapstep","region":"mapstep","map":"mapstep","layout":"mapstep","land":"mapstep","icon":"mapstep","jobplaces":"devswitch","jobloader":"devswitch"},
   "coop": false,
   "life": true,
