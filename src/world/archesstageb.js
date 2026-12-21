@@ -6,6 +6,7 @@ import { ST } from './archesstages.js';
 import * as P from './archesplan.js';
 import * as K from './hollowkit.js';
 import { hash01 } from './hashmath.js';
+import { createArchesLife } from './archeslife.js';
 import { strata, finGeometries, archGeometry, rockBlob, disc, cairn, offPath } from './archesparts.js';
 
 const L = P.LOOK;
@@ -136,4 +137,5 @@ ST.b = Object.freeze({
     for (const m of kit.meshes()) scene.add(m);
   },
   colliders: () => [],
+  life: createArchesLife,
 });

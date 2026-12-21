@@ -1,6 +1,6 @@
 // =============================================================================
 // MARRAKECH SOUK (slice 1: the place). Behind ?souk=1 only: no catalog row, no map place, no gate, no walk count, no save key. The landing (this file) holds the sky, the paving, the paths and the walk's own raised ground
-// (the roof stair, the roof terrace and the plank); the walls, the lane's floor and slats, the shops, the courtyard, the fountain and the roof's dressing are the lazy stage (soukstageb.js). Nothing alive, no story, no jobs.
+// (the roof stair, the roof terrace and the plank); the walls, the lane's floor and slats, the shops, the courtyard, the fountain and the roof's dressing are the lazy stage (soukstageb.js). Slice 2 adds the life (souklife.js, lazy, with the stage); no story, no jobs.
 // Draws no random number and reads no clock; builds in withLocalUuids. The plan's numbers are marrakechsoukplan.js (through soukplan.js).
 // =============================================================================
 
@@ -43,7 +43,7 @@ export function build(/** @type {import('three').Scene} */ scene) {
       puddles: [],
       groundBounce: PAVING,
       skyDusk: { top: 0x2b3a5c, horizon: 0x8a6a70 },
-      life: () => ({ update() {}, dispose() {} }),
+      life: (/** @type {Record<string, unknown>} */ ctx) => ST.b?.life?.({ scene, reducedMotion: !!ctx?.reducedMotion, audio: /** @type {Record<string, ((...a: number[]) => void) | undefined> | null | undefined} */ (ctx?.audio) }) ?? { update() {}, dispose() {} },
     };
   });
 }

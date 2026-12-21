@@ -5,6 +5,8 @@ import * as THREE from 'three';
 import { stubCanvasDocument } from './helpers/canvas.js';
 import { readSource } from './helpers/readsrc.js';
 import * as P from '../src/world/archesplan.js';
+import * as LP from '../src/world/archeslifeplan.js';
+import * as Q from '../src/world/archeslifepose.js';
 
 stubCanvasDocument();
 const { loadArchesStages } = await import('../src/world/archesstages.js');
@@ -131,5 +133,90 @@ describe('Arches: the layout (slice 1)', () => {
       expect(search('')).toBeNull();
       expect(search('?arches=0')).toBeNull();
     } finally { delete (/** @type {any} */ (globalThis)).location; }
+  });
+});
+
+describe('Arches: the life (slice 2)', () => {
+  const mk = (opts = {}) => { const scene = new THREE.Scene(); const w = build(scene); return { scene, w, life: w.life({ reducedMotion: false, ...opts }) }; };
+  const gardens = () => P.crustGardens();
+  const okSpot = (x, z) => inside(x, z) && !hit(x, z, 0.2) && !gardens().some((g) => Math.hypot(x - g.x, z - g.z) < g.r + CRUST_KEEP);
+  const CRUST_KEEP = P.CRUST.keepOff;
+  it('places the plan\'s counts: Rusk, three bighorn, a lizard, a fox, two ravens, a wren', () => {
+    const { life } = mk();
+    const names = life.group.children.map((c) => c.name);
+    expect(names.filter((n) => n === 'arches:rusk')).toHaveLength(LP.LIFE_COUNTS.rusks);
+    expect(names.filter((n) => /^arches:bighorn/.test(n))).toHaveLength(LP.LIFE_COUNTS.bighorn);
+    expect(names.filter((n) => /^arches:lizard/.test(n))).toHaveLength(LP.LIFE_COUNTS.lizards);
+    expect(names.filter((n) => n === 'arches:fox')).toHaveLength(LP.LIFE_COUNTS.foxes);
+    expect(names.filter((n) => /^arches:raven/.test(n))).toHaveLength(LP.LIFE_COUNTS.ravens);
+    expect(names.filter((n) => n === 'arches:wren')).toHaveLength(LP.LIFE_COUNTS.wrens);
+    life.dispose();
+  });
+  it('keeps every creature, at every second of its routes, inside the world, off the colliders and off the crust', () => {
+    const p = { x: 0, z: 0, yaw: 0, go: false };
+    for (const [name, route, speed] of [['rusk', Q.RUSK_ROUTE, Q.SPEED.rusk], ['fox', Q.FOX_ROUTE, Q.SPEED.fox]]) {
+      for (let T = 0; T < 400; T += 0.5) { Q.routePose(route, speed, T, 0, p); expect([name, T, okSpot(p.x, p.z)]).toEqual([name, T, true]); }
+    }
+    for (const s of [...LP.HERD, ...LP.LIZARDS, ...LP.WREN_SPOTS]) expect(okSpot(s.x, s.z)).toBe(true);
+    const r = { x: 0, y: 0, z: 0, yaw: 0 };
+    for (let i = 0; i < LP.RAVENS.length; i++) for (let T = 0; T < 200; T += 1) { Q.ravenPose(i, T, r); expect(inside(r.x, r.z)).toBe(true); expect(r.y).toBeGreaterThan(2); }
+  });
+  it('is a pure function of one clock: the same T gives the same pose, and reduced motion holds still', () => {
+    const a = { x: 0, z: 0, yaw: 0, go: false }, b = { x: 9, z: 9, yaw: 9, go: true };
+    expect(Q.routePose(Q.RUSK_ROUTE, Q.SPEED.rusk, 37.3, 0, a)).toEqual(Q.routePose(Q.RUSK_ROUTE, Q.SPEED.rusk, 37.3, 0, b));
+    const { life } = mk({ reducedMotion: true });
+    const first = JSON.stringify(life.state());
+    for (let i = 0; i < 50; i++) life.update(0.1, i * 0.1, undefined);
+    expect(JSON.stringify({ ...life.state(), frames: 0 })).toBe(JSON.stringify({ ...JSON.parse(first), frames: 0 }));
+    const moving = mk(); const before = JSON.stringify(moving.life.state().animals);
+    for (let i = 0; i < 100; i++) moving.life.update(0.1, i * 0.1, undefined);
+    expect(JSON.stringify(moving.life.state().animals)).not.toBe(before); // Rusk and the fox do walk
+    life.dispose(); moving.life.dispose();
+  });
+  it('notices the cat gently: Rusk and the herd turn toward it within their radius and not beyond; the fox only watches and never closes in', () => {
+    const { life } = mk({ reducedMotion: true });
+    const h = LP.HERD[0];
+    life.update(0.1, 0, { x: h.x + 5, z: h.z });
+    expect(life.state().noticed.bighorn0).toBeGreaterThan(0.5);
+    life.update(0.1, 0, { x: h.x + 60, z: h.z });
+    expect(life.state().noticed.bighorn0).toBe(0);
+    const fox = life.state().animals.find((a) => a.name === 'fox');
+    life.update(0.1, 0, { x: fox.x + 3, z: fox.z });
+    const after = life.state().animals.find((a) => a.name === 'fox');
+    expect(Math.hypot(after.x - fox.x, after.z - fox.z)).toBe(0); // she does not move toward or away: she holds her place
+    life.dispose();
+  });
+  it('rings only EXISTING sounds, only near a spot, softly, and never with the cat far away', () => {
+    const names = Object.keys(/** @type {object} */ (readSource('src/audiosounds.js').match(/^\s{4}(\w+)\(/gm) ?? [])).length; // (just to read the file: the names below are checked by text)
+    expect(names).toBeGreaterThan(0);
+    const src = readSource('src/audiosounds.js');
+    for (const pick of Q.SOUND_OF) if (pick) { expect(src).toMatch(new RegExp(`\\b${pick[0]}\\(`)); expect(pick[1]).toBeLessThanOrEqual(1); }
+    expect(Q.SOUND_OF).toHaveLength(LP.SOUND_SPOTS.length);
+    /** @type {string[]} */ const rung = [];
+    const audio = new Proxy({}, { get: (_t, k) => () => rung.push(String(k)) });
+    const { life } = mk({ audio });
+    life.update(0.1, 0, { x: -45, z: -45 }); life.update(20, 0, { x: -45, z: -45 });
+    expect(rung).toEqual([]);
+    const spot = LP.SOUND_SPOTS[2];
+    for (let i = 0; i < 40; i++) life.update(0.5, 0, { x: spot.x + 1, z: spot.z });
+    expect(rung).toContain('trill');
+    life.dispose();
+  });
+  it('is behind the stage: the life ships in archesstageb, base arches.js has none of it; no people, no rock art, no clock, no random number, no new words', () => {
+    expect(readSource('src/world/archesstageb.js')).toMatch(/life: createArchesLife/);
+    expect(readSource('src/world/arches.js')).not.toMatch(/from '\.\/archeslife/);
+    for (const f of ['archeslife', 'archeslifepose', 'archeslifeplan']) {
+      const src = readSource(`src/world/${f}.js`);
+      expect(src, f).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(/);
+      expect(src.replace(/\/\/.*$/gm, ''), f).not.toMatch(/petroglyph|pictograph|ranger|tourist|flag/i);
+    }
+    expect(readSource('src/world/archeslifepose.js')).not.toMatch(/from 'three'/);
+  });
+  it('disposes cleanly and leaves the scene as it found it', () => {
+    const { scene, life } = mk();
+    const n = scene.children.length;
+    life.update(0.1, 0, { x: 0, z: 0 });
+    life.dispose(); life.dispose();
+    expect(scene.children.length).toBe(n - 1);
   });
 });
