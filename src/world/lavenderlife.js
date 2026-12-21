@@ -105,7 +105,7 @@ export function createLavenderLife(/** @type {{ scene: import('three').Scene, re
     const an = noticed.apprentice = Q.notice(ap.x, ap.z, cat, Q.NOTICE.apprentice);
     apprentice.position.set(ap.x, ground.y(ap.x, ap.z) + (still || !ap.go ? 0 : Math.abs(Math.sin(T * 4)) * 0.03), ap.z);
     apprentice.rotation.y = cat && an > 0 ? Q.turnToward(ap.yaw, Math.atan2(cat.x - ap.x, cat.z - ap.z), an * 0.8) : ap.yaw;
-    body.rotation.x = still || ap.go || an > 0.3 ? 0 : 0.35 + Math.sin(T * 1.2) * 0.04; // tending the rows: bent over them while she is at a stop
+    body.rotation.x = still || ap.go || an > 0.3 ? 0 : 0.16 + Math.sin(T * 1.2) * 0.03; // tending the rows: bent over them while she is at a stop
     arm.rotation.z = an > 0.3 ? -2.4 + (still ? 0 : Math.sin(T * 5) * 0.25) : 0;
     bunch.visible = Q.carrying(ap);
     // the bees
