@@ -156,7 +156,7 @@ export const PLACE_STORIES = {
     module: 'src/placestory/clockbend/index.js',
     load: () => import('./clockbend/index.js'),
   },
-  // The Supper Bell (Castle Hill, a dev-switch world: ?castlehill=1). Walk-scoped: nothing of it is saved (the reserved id's record stays empty), so it has no journal page and no keepsake.
+  // The Supper Bell (Castle Hill: on for everyone, ?castlehill=0 turns it off). Walk-scoped: nothing of it is saved (the reserved id's record stays empty), so it has no journal page and no keepsake.
   castlehill: {
     module: 'src/placestory/castlehill/index.js',
     load: () => import('./castlehill/index.js'),

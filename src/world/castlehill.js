@@ -1,7 +1,7 @@
 // =============================================================================
 // CASTLE HILL (slice 1: the place). A hilltop castle the plants have taken back, read as a garden: a meadow, a winding path up a round hill, the dry ditch, the drawbridge down for
 // good, a courtyard with a lidded well and an apple tree, the curtain wall's walk with its stairs, three lookout nooks and the Bell Tower. Walkable; slice 2 adds ambient life only (castlehilllife.js, lazy): no
-// story, no jobs. Behind ?castlehill=1 only: no catalog row, no map place, no gate, no walk count beyond the reserved id, no save change.
+// story, no jobs. On for everyone (?castlehill=0 turns it off): no catalog row, no map place, no gate, no walk count beyond the reserved id, no save change.
 // Draws no random number and reads no clock; builds in withLocalUuids. The plan's numbers are castlehillplan.js (the ground is made from the same pieces the stage draws); the drawn
 // pieces come from the lazy stage (castlehillstages.js).
 // =============================================================================

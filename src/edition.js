@@ -70,7 +70,7 @@ export function areaShown(entry) {
   if (entry && entry.flag === 'terraces' && !terracesOn()) return false; // Andean Terraces: on for everyone; ?terraces=0 turns it off (src/terracesflag.js)
   if (entry && entry.flag === 'greatwall' && !greatwallOn()) return false; // The Great Wall: on for everyone; ?greatwall=0 turns it off (src/greatwallflag.js)
   if (entry && entry.flag === 'silverleaf' && !silverleafOn()) return false; // Greece: behind ?silverleaf=1 (src/silverleafflag.js)
-  if (entry && entry.flag === 'castlehill' && !castlehillOn()) return false; // Castle Hill: behind ?castlehill=1 (src/castlehillflag.js)
+  if (entry && entry.flag === 'castlehill' && !castlehillOn()) return false; // Castle Hill: on for everyone; ?castlehill=0 turns it off (src/castlehillflag.js)
   if (entry && entry.flag === 'polder' && !polderOn()) return false; // Tulip Polder: on for everyone; ?polder=0 turns it off (src/polderflag.js)
   if (entry && entry.flag === 'alpine' && !alpineOn()) return false; // Alpine Village: behind ?alpine=1 (src/alpineflag.js)
   return true;

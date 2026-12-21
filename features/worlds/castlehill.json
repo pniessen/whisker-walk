@@ -1,6 +1,6 @@
 {
   "row": {"budget":"staged","flag":null,"gate":null,"id":"castlehill","jobs":null,"map":null,"modules":["src/world/castlehill.js"],"nameKey":null,"region":null,"storyPlace":true,"storyRecord":"castlehill","walksKey":"castlehill"},
-  "edition": {"id":"world-castlehill","kind":"feature","desc":"Castle Hill (a new world, behind a dev switch; slice 3 its story The Supper Bell: a ball of twine, a nest, the bell rope and the bell)","switches":["?castlehill"],"default":"off; ?castlehill=1 starts a solo walk there (a dev switch, not in the menu)","status":{"web":"flag","ios":"flag","android":"flag","board":"flag","family":"flag","swift":"missing"},"note":"swift: not built"},
+  "edition": {"id":"world-castlehill","kind":"feature","desc":"Castle Hill (a new world, on for everyone; slice 3 its story The Supper Bell: a ball of twine, a nest, the bell rope and the bell)","switches":["?castlehill"],"default":"on for everyone (on the map); ?castlehill=0 turns it off; ?castlehill=1 still starts a solo walk there","status":{"web":"on","ios":"on","android":"on","board":"on","family":"on","swift":"missing"},"note":"swift: not built"},
   "gaps": {"catalog":"mapstep","region":"mapstep","map":"mapstep","layout":"mapstep","land":"mapstep","icon":"mapstep","jobplaces":"devswitch","jobloader":"devswitch"},
   "coop": false,
   "life": true,

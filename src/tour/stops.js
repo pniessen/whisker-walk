@@ -18,8 +18,8 @@ export const STOPS = Object.freeze([
   { id: 'greatwall', areaId: 'greatwall', flag: (search) => new URLSearchParams(search).get('greatwall') !== '0', balloon: { x: -38, z: 13 }, arrive: { x: -38, z: 18, yaw: 0 } },
   // Greece (Silverleaf; docs/superpowers/specs/2026-12-10-greece-design.md): the balloon sets down on the quay east of the spawn, the cat steps out a few steps south of it. Behind ?silverleaf=1.
   { id: 'silverleaf', areaId: 'silverleaf', flag: (search) => new URLSearchParams(search).get('silverleaf') === '1', balloon: { x: 8, z: 33.5 }, arrive: { x: 8, z: 37, yaw: 0 } },
-  // Castle Hill (slice 1: the meadow below the hill): the balloon sets down in the meadow west of the path's foot, the cat steps out a few steps south of it. Behind ?castlehill=1.
-  { id: 'castlehill', areaId: 'castlehill', flag: (search) => new URLSearchParams(search).get('castlehill') === '1', balloon: { x: -7, z: 34 }, arrive: { x: -7, z: 38, yaw: 0 } },
+  // Castle Hill (slice 1: the meadow below the hill): the balloon sets down in the meadow west of the path's foot, the cat steps out a few steps south of it. On for everyone; ?castlehill=0 turns it off (src/castlehillflag.js).
+  { id: 'castlehill', areaId: 'castlehill', flag: (search) => new URLSearchParams(search).get('castlehill') !== '0', balloon: { x: -7, z: 34 }, arrive: { x: -7, z: 38, yaw: 0 } },
   // Tulip Polder (docs/superpowers/specs/2026-12-10-tulip-polder-design.md): the balloon sets down on the entry track a few steps north of the spawn, the cat steps out toward the spawn. On for everyone; ?polder=0 turns it off (src/polderflag.js).
   { id: 'polder', areaId: 'polder', flag: (search) => new URLSearchParams(search).get('polder') !== '0', balloon: { x: 50, z: 38 }, arrive: { x: 50, z: 42, yaw: 0 } },
 ]);
