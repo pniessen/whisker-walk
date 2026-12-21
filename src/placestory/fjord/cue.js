@@ -1,0 +1,29 @@
+// What the Fjord story wants of her, for the cue marks (?cues=1; placestory/cuestory.js): the goal is where she goes next, and Tangle is who calls. No arrows in the world: the shared marks only.
+import { BEAT, LEDGE_AT, RACK_STAND, FLOAT_SPOTS, FISH_SPOTS } from './beats.js';
+
+/** @typedef {import('../cuestory.js').Cue} Cue */
+
+/**
+ * @param {{ beat: number, tangle: { x: number, z: number }, holding: string | null, hung: boolean[], floats: boolean[], fishOut: boolean[] }} n what the story is doing now (hung: which racks are full; floats: which are found; fishOut: which fish still lie by the crate)
+ * @returns {Cue | null}
+ */
+export function fjordCue(n) {
+  const caller = { x: n.tangle.x, z: n.tangle.z };
+  if (n.beat === BEAT.HELLO) return { key: '1.hello', goal: caller, caller, cueText: 'Tangle, by the boathouse door' };
+  if (n.beat === BEAT.FISH) {
+    const hung = n.hung.filter(Boolean).length;
+    if (n.holding?.startsWith('fish')) {
+      const i = n.hung.findIndex((h) => !h);
+      return { key: `2.rack.${hung}`, goal: RACK_STAND[i < 0 ? 0 : i], caller, cueText: 'An empty drying rack' };
+    }
+    const take = FISH_SPOTS.flatMap((p, i) => (n.fishOut[i] ? [{ x: p.x, z: p.z, id: `fish${i}` }] : []));
+    return { key: `2.fish.${hung}`, goal: take[0] ?? FISH_SPOTS[0], caller, take, cueText: 'The morning boat\'s fish, by the crate' };
+  }
+  if (n.beat === BEAT.FLOATS) {
+    const found = n.floats.filter(Boolean).length;
+    const next = FLOAT_SPOTS[n.floats.findIndex((f) => !f)] ?? FLOAT_SPOTS[0];
+    return { key: `3.float.${found}`, goal: next, caller, cueText: 'A glass float in the grass' };
+  }
+  if (n.beat === BEAT.LEDGE) return { key: '4.ledge', goal: LEDGE_AT, caller, cueText: 'Curtain Ledge, up the shelf path behind the fall' };
+  return null; // (the day is done: she only listens)
+}

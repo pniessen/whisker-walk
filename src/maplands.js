@@ -4,11 +4,17 @@
 // LAYOUT keeps its 22 entries; worldMapModel reads new places from maplands.js.
 
 import { auroraOn } from './auroraflag.js';
+import { chimneyvaleOn } from './chimneyvaleflag.js';
 import { nightmarketOn } from './nightmarketflag.js';
 import { fjordOn } from './fjordflag.js';
 import { kettlequayOn } from './kettlequayflag.js';
+import { kettleOn } from './kettleflag.js';
+import { sunreedOn } from './sunreedflag.js';
 import { cenoteOn } from './cenoteflag.js';
 import { windisleOn } from './windisleflag.js';
+import { lavenderOn } from './lavenderflag.js';
+import { parisOn } from './parisflag.js';
+import { hillpathOn } from './hillpathflag.js';
 
 export const MAPLANDS = Object.freeze({
   homeLand: Object.freeze({
@@ -24,11 +30,11 @@ export const MAPLANDS = Object.freeze({
       [-70, 320], // Hollow slot
       [-400, 430], // Bonebrook slot
       [-100, 650], // Lake and Fen slot
-      [-640, 250], // Hill Path slot
-      [-280, 500], // spare 1
+      [-640, 250], // Hill Path slot (taken by The Long Hill's map step, ?hillpath=1)
+      [-280, 500], // Lavender Valley slot (was spare 1: hill terraces and a stone farm, the Wilds' south-west; checked origin/main and open map-step PRs #2018 #2025 #2026 #2035, none claims it)
       [-580, 150], // spare 2
     ],
-    ids: [],
+    ids: [...(hillpathOn() ? ['hillpath'] : []), ...(lavenderOn() ? ['lavender'] : [])], // The Long Hill takes its own reserved slot (Hill Path, its map step, ?hillpath=1), Lavender Valley the first spare (its map step, ?lavender=1)
   }),
   coldNorth: Object.freeze({
     name: 'The Cold North',
@@ -36,9 +42,9 @@ export const MAPLANDS = Object.freeze({
     slots: [
       [650, -400], // Aurora Ice Bay slot
       [1100, -350], // Fjord Harbour slot (was spare 1)
-      [1500, -450], // spare 2
+      [1500, -450], // Geyser Basin slot (was spare 2)
     ],
-    ids: [...(auroraOn() ? ['aurora'] : []), ...(fjordOn() ? ['fjord'] : [])], // Aurora Ice Bay takes the first slot (its map step, ?aurora=1), Fjord Harbour the second (?fjord=1: a fjord is a northern coast, so the Cold North; the World Tour atlas is virtual)
+    ids: [...(auroraOn() ? ['aurora'] : []), ...(fjordOn() ? ['fjord'] : []), ...(kettleOn() ? ['kettle'] : [])], // Geyser Basin takes the third (?kettle=1: geysers are a northern volcanic-plateau place, so the Cold North, and the atlas is virtual);  Aurora Ice Bay takes the first slot (its map step, ?aurora=1), Fjord Harbour the second (?fjord=1: a fjord is a northern coast, so the Cold North; the World Tour atlas is virtual)
   }),
   sky: Object.freeze({
     name: 'The Sky',
@@ -56,10 +62,11 @@ export const MAPLANDS = Object.freeze({
       [560, 1500], // Dune Oasis slot
       [1010, 1430], // Rock Canyon slot
       [1440, 1480], // red-rock desert slot
-      [100, 1250], // spare 1 (Kettle Quay's: a harbour city on a strait, the sea-facing west end of the south sea, a road over the water from the Docks)
+      [100, 1250], // Sunreed slot (was spare 1: the Pyramids' river land, the west end of the Sunlands, clear of Cenote Pueblo's slot)
       [1200, 1280], // Cenote Pueblo slot (was spare 2: the sun-baked hill village fits the sunlands, and this slot is the nearest to the Seaside)
+      [1650, 1250], // Chimney Valley's: a free position at the Sunlands' east end (the spares were taken), across the water from the Seaside, 300 from the red-rock slot and 450 from Cenote Pueblo, inside the bounds with the name's room
     ],
-    ids: [...(cenoteOn() ? ['cenote'] : []), ...(kettlequayOn() ? ['kettlequay'] : [])], // Cenote Pueblo takes the last slot (its map step, ?cenote=1), Kettle Quay spare 1 (?kettlequay=1)
+    ids: [...(sunreedOn() ? ['sunreed'] : []), ...(cenoteOn() ? ['cenote'] : []), ...(chimneyvaleOn() ? ['chimneyvale'] : []), ...(kettlequayOn() ? ['kettlequay'] : [])], // Sunreed takes the first slot, Cenote Pueblo the last (their map steps, ?sunreed=1, ?cenote=1), Chimney Valley the extra one beside it (?chimneyvale=1)
   }),
   eastSea: Object.freeze({
     name: 'The East Sea',
@@ -67,8 +74,9 @@ export const MAPLANDS = Object.freeze({
     slots: [
       [2000, 400], // Night Market slot (was spare 1, an island slot: an evening market on a lit island, a causeway east from Lake and Fen)
       [2500, 300], // Gull Crater Isle slot (was spare 2, an island slot: a windswept crater isle out in the East Sea)
+      [2150, 760], // The Zinc Quays (Paris) slot: a free position in the East Sea (both spares were taken; the atlas land is virtual, so the World Tour stop gets its own sea slot), south of Night Market's, 390 from it and 440 from the Reef, clear of every claimed slot
     ],
-    ids: [...(nightmarketOn() ? ['nightmarket'] : []), ...(windisleOn() ? ['windisle'] : [])], // Night Market takes the first slot (its map step, ?nightmarket=1), Gull Crater Isle the second (its map step, ?windisle=1; the atlas land is virtual, so the island has its own sea slot)
+    ids: [...(nightmarketOn() ? ['nightmarket'] : []), ...(windisleOn() ? ['windisle'] : []), ...(parisOn() ? ['paris'] : [])], // Night Market takes the first slot (its map step, ?nightmarket=1), Gull Crater Isle the second (its map step, ?windisle=1; the atlas land is virtual, so the island has its own sea slot)
   }),
   atlas: Object.freeze({
     name: 'World Tour atlas',

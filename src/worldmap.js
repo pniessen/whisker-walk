@@ -54,17 +54,29 @@ import { soukOn } from './soukflag.js';
 const SOUK = soukOn(); // The Lantern Souk's map step: its spot, place, land and road exist only while ?souk=1 is in the address
 const BAMBOO = bambooOn(); // Bamboo Mist's map step: its spot, place, land and road exist only while ?bamboo=1 is in the address
 import { auroraOn } from './auroraflag.js';
+import { chimneyvaleOn } from './chimneyvaleflag.js';
+const CHIMNEYVALE = chimneyvaleOn(); // Chimney Valley's map step: its spot, place, land and road exist only while ?chimneyvale=1 is in the address (its own slot in the Sunlands, src/maplands.js)
 import { fjordOn } from './fjordflag.js';
 import { kettlequayOn } from './kettlequayflag.js';
 const KETTLEQUAY = kettlequayOn(); // Kettle Quay's map step: its spot, place, land and road exist only while ?kettlequay=1 is in the address (its own slot in the Sunlands, src/maplands.js)
+import { kettleOn } from './kettleflag.js';
+const KETTLE = kettleOn(); // Geyser Basin's map step: its spot, place, land and road exist only while ?kettle=1 is in the address (its own slot in the Cold North, src/maplands.js)
 import { cenoteOn } from './cenoteflag.js';
 const FJORD = fjordOn(); // Fjord Harbour's map step: its spot, place, land and road exist only while ?fjord=1 is in the address (its own slot in the Cold North, src/maplands.js)
 const CENOTE = cenoteOn(); // Cenote Pueblo's map step: its spot, place, land and road exist only while ?cenote=1 is in the address (its own slot in the Sunlands, src/maplands.js)
 const AURORA = auroraOn(); // Aurora Ice Bay's map step: its spot, place, land and road exist unless ?aurora=0 is in the address (its own slot in the Cold North, src/maplands.js)
+import { sunreedOn } from './sunreedflag.js';
+const SUNREED = sunreedOn(); // Sunreed's map step: its spot, place, land and road exist only while ?sunreed=1 is in the address (its own sea slot in the Sunlands, src/maplands.js)
 import { nightmarketOn } from './nightmarketflag.js';
 const NIGHTMARKET = nightmarketOn(); // Night Market's map step: its spot, place, land and road exist only while ?nightmarket=1 is in the address (its own island slot in the East Sea, src/maplands.js)
 import { windisleOn } from './windisleflag.js';
+import { parisOn } from './parisflag.js';
+const PARIS = parisOn(); // The Zinc Quays (Paris) map step: its spot, place and land exist only while ?paris=1 is in the address (its own island slot in the East Sea, src/maplands.js; a World Tour stop: no road)
 const WINDISLE = windisleOn(); // Gull Crater Isle's map step: its spot, place, land and road exist only while ?windisle=1 is in the address (its own sea slot in the East Sea, src/maplands.js)
+import { lavenderOn } from './lavenderflag.js';
+const LAVENDER = lavenderOn(); // Lavender Valley's map step: its spot, place, land and road exist only while ?lavender=1 is in the address (its spare Wilds slot, src/maplands.js)
+import { hillpathOn } from './hillpathflag.js';
+const HILLPATH = hillpathOn(); // The Long Hill's map step: its spot, place, land and road exist only while ?hillpath=1 is in the address (its reserved Wilds slot, src/maplands.js)
 const ALPINE = alpineOn(); // Alpine Village's map step: its spot, place, land and road exist unless ?alpine=0 is in the address (on for everyone)
 const POLDER = polderOn(); // Tulip Polder's map step: its spot, place and land exist unless ?polder=0 is in the address (a World Tour stop: no road)
 const SILVERLEAF = silverleafOn(); // Greece's map step: its spot, place and land exist only while ?silverleaf=1 is in the address (a World Tour stop: no road)
@@ -113,11 +125,17 @@ export const LAYOUT = Object.freeze({
   ...(ALPINE ? { alpine: [735, 220] } : {}), // Alpine Village (on for everyone, ?alpine=0 at load turns it off: the map step), in the open ground in the middle of the top grid, 174 from Snowville, the Moor, the Rooftops and the Gorge; it moves when the bigger map lands
   ...(AURORA ? { aurora: [650, -400] } : {}), // Aurora Ice Bay (?aurora=1 at load: the map step), in its own slot in the Cold North, north over the pass from Snowville (src/maplands.js, docs/superpowers/specs/2026-12-10-world-map-expansion-design.md)
   ...(KETTLEQUAY ? { kettlequay: [100, 1250] } : {}), // Kettle Quay (?kettlequay=1 at load: the map step), in the Sunlands' first spare slot, across the south sea to the south-west of the Docks (src/maplands.js, docs/superpowers/specs/2026-12-10-world-map-expansion-design.md)
+  ...(KETTLE ? { kettle: [1500, -450] } : {}), // Geyser Basin (?kettle=1 at load: the map step), in the third slot of the Cold North (geysers are a northern, volcanic-plateau thing), north-east of the Moon (src/maplands.js)
   ...(NIGHTMARKET ? { nightmarket: [2000, 400] } : {}), // Night Market (?nightmarket=1 at load: the map step), on the first East Sea island slot, east of Lake and Fen over a causeway (src/maplands.js, docs/superpowers/specs/2026-12-10-world-map-expansion-design.md)
   ...(FJORD ? { fjord: [1100, -350] } : {}), // Fjord Harbour (?fjord=1 at load: the map step), in the second slot of the Cold North, north of the Treehouse and the Moon's side of Snowville (src/maplands.js)
+  ...(SUNREED ? { sunreed: [100, 1250] } : {}), // Sunreed (?sunreed=1 at load: the map step), in the Sunlands' first spare slot out at sea south-west of the Docks, clear of Cenote Pueblo's slot (src/maplands.js, docs/superpowers/specs/2026-12-10-world-map-expansion-design.md)
   ...(CENOTE ? { cenote: [1200, 1280] } : {}), // Cenote Pueblo (?cenote=1 at load: the map step), in the last Sunlands slot across the water south of the Seaside (src/maplands.js, docs/superpowers/specs/2026-12-10-world-map-expansion-design.md)
   ...(WINDISLE ? { windisle: [2500, 300] } : {}), // Gull Crater Isle (?windisle=1 at load: the map step), in the East Sea's second island slot, out over the water past Night Market's island (src/maplands.js, docs/superpowers/specs/2026-12-10-world-map-expansion-design.md)
+  ...(LAVENDER ? { lavender: [-280, 500] } : {}), // Lavender Valley (?lavender=1 at load: the map step), in the Wilds' first spare slot out west over the water past Granite Valley (src/maplands.js, docs/superpowers/specs/2026-12-10-world-map-expansion-design.md)
+  ...(PARIS ? { paris: [2150, 760] } : {}), // The Zinc Quays, Paris (?paris=1 at load: the map step), on a free island position in the East Sea south of Night Market's slot (nobody claimed it), out over the water east of the Reef; Juniper's balloon is its way in (src/maplands.js)
+  ...(HILLPATH ? { hillpath: [-640, 250] } : {}), // The Long Hill (?hillpath=1 at load: the map step), in the Wilds' reserved Hill Path slot, out west over the water past Harvest Hollow (src/maplands.js, docs/superpowers/specs/2026-12-10-world-map-expansion-design.md)
   ...(SOUK ? { souk: [1000, 650] } : {}), // The Lantern Souk (?souk=1 at load: the map step), in the open ground between the Park, the Town and the Market Square (177 from each); it moves when the bigger map lands
+  ...(CHIMNEYVALE ? { chimneyvale: [1650, 1250] } : {}), // Chimney Valley (?chimneyvale=1 at load: the map step), at the Sunlands' east end across the water from the Seaside, beside Cenote Pueblo's slot (src/maplands.js, docs/superpowers/specs/2026-12-10-world-map-expansion-design.md)
   ...(BAMBOO ? { bamboo: [1760, -40] } : {}), // Bamboo Mist (on for everyone, ?bamboo=0 at load turns it off: the map step), on the north-east edge above the Jungle Lodge (218 from it, 184 from Canal Lock, which holds [1590,30]); it moves when the bigger map lands
   ...(WATTLE ? { wattle: [1280, 900] } : {}), // Wattle Creek (?wattle=1 at load: the map step), on the south edge below Sunset Savanna, between the Market Square and the Seaside (198 from each neighbour, 250 from the Savanna); it moves when the bigger map lands
   ...(GREATWALL ? { greatwall: [1640, 560] } : {}), // The Great Wall (at load: the map step; on for everyone, ?greatwall=0 turns it off), on the east shore beside the Lighthouse (the north-west corner went to Harvest Hollow; test/newworld.test.js now uses the gap at 370,360); it moves when the bigger map lands
@@ -178,17 +196,29 @@ export const STREET_PLACES = freezeAll([
   ...(WATTLE ? [{ id: 'wattle', areaId: 'wattle', ...at('wattle') }] : []),
   // Aurora Ice Bay (the map step): only with ?aurora=1 (the row's `flag: 'aurora'`), in the Cold North, reached by Snowville's north signpost.
   ...(AURORA ? [{ id: 'aurora', areaId: 'aurora', ...at('aurora') }] : []),
+  // Chimney Valley (the map step): only with ?chimneyvale=1 (the row's `flag: 'chimneyvale'`), in the Sunlands, reached by the Seaside's second south signpost.
+  ...(CHIMNEYVALE ? [{ id: 'chimneyvale', areaId: 'chimneyvale', ...at('chimneyvale') }] : []),
   // Night Market (the map step): only with ?nightmarket=1 (the row's `flag: 'nightmarket'`), in the East Sea, reached by Lake and Fen's east signpost.
   ...(NIGHTMARKET ? [{ id: 'nightmarket', areaId: 'nightmarket', ...at('nightmarket') }] : []),
   // Fjord Harbour (the map step): only with ?fjord=1 (the row's `flag: 'fjord'`), in the Cold North, reached by Snowville's north signpost.
   ...(FJORD ? [{ id: 'fjord', areaId: 'fjord', ...at('fjord') }] : []),
   // Kettle Quay (the map step): only with ?kettlequay=1 (the row's `flag: 'kettlequay'`), in the Sunlands, reached by the Docks' south-west signpost.
   ...(KETTLEQUAY ? [{ id: 'kettlequay', areaId: 'kettlequay', ...at('kettlequay') }] : []),
+  // Geyser Basin (the map step): only with ?kettle=1 (the row's `flag: 'kettle'`), in the Cold North, reached by Snowville's north signpost.
+  ...(KETTLE ? [{ id: 'kettle', areaId: 'kettle', ...at('kettle') }] : []),
+  // Sunreed (the map step): only with ?sunreed=1 (the row's `flag: 'sunreed'`), in the Sunlands, reached by the Docks' west signpost.
+  ...(SUNREED ? [{ id: 'sunreed', areaId: 'sunreed', ...at('sunreed') }] : []),
   // Cenote Pueblo (the map step): only with ?cenote=1 (the row's `flag: 'cenote'`), in the Sunlands, reached by the Seaside's south signpost.
   ...(CENOTE ? [{ id: 'cenote', areaId: 'cenote', ...at('cenote') }] : []),
   // The Lantern Souk (the map step): only with ?souk=1 (the row's `flag: 'souk'`), reached by the Market Square's east signpost.
   // Gull Crater Isle (the map step): only with ?windisle=1 (the row's `flag: 'windisle'`), in the East Sea, reached by Lake and Fen's east signpost.
   ...(WINDISLE ? [{ id: 'windisle', areaId: 'windisle', ...at('windisle') }] : []),
+  // Lavender Valley (the map step): only with ?lavender=1 (the row's `flag: 'lavender'`), in the Wilds, reached by Granite Valley's west signpost.
+  ...(LAVENDER ? [{ id: 'lavender', areaId: 'lavender', ...at('lavender') }] : []),
+  // The Zinc Quays, Paris (the map step): only with ?paris=1 (the row's `flag: 'paris'`), in the East Sea; Juniper's balloon is its way in, so no road of its own.
+  ...(PARIS ? [{ id: 'paris', areaId: 'paris', ...at('paris') }] : []),
+  // The Long Hill (the map step): only with ?hillpath=1 (the row's `flag: 'hillpath'`), in the Wilds, reached by Harvest Hollow's west signpost.
+  ...(HILLPATH ? [{ id: 'hillpath', areaId: 'hillpath', ...at('hillpath') }] : []),
   ...(SOUK ? [{ id: 'souk', areaId: 'souk', ...at('souk') }] : []),
 ]);
 
@@ -214,11 +244,17 @@ export const STREET_LAND = Object.freeze({
   ...(BAMBOO ? { bamboo: '#bfd9c6' } : {}),
   ...(WATTLE ? { wattle: '#e3b48a' } : {}),
   ...(AURORA ? { aurora: '#cfe4f2' } : {}),
+  ...(CHIMNEYVALE ? { chimneyvale: '#e6d3b8' } : {}),
   ...(NIGHTMARKET ? { nightmarket: '#e8c47a' } : {}),
   ...(FJORD ? { fjord: '#b9d3d6' } : {}),
   ...(KETTLEQUAY ? { kettlequay: '#c9b5a0' } : {}),
+  ...(KETTLE ? { kettle: '#e6d9a8' } : {}),
+  ...(SUNREED ? { sunreed: '#ecd29a' } : {}),
   ...(CENOTE ? { cenote: '#e8c9a0' } : {}),
   ...(WINDISLE ? { windisle: '#bcd9a6' } : {}),
+  ...(LAVENDER ? { lavender: '#cdbfe0' } : {}),
+  ...(PARIS ? { paris: '#d3c9d9' } : {}),
+  ...(HILLPATH ? { hillpath: '#b7cf9a' } : {}),
   ...(SOUK ? { souk: '#e3c08c' } : {}),
   greenhouse: '#bfe3b5',
   hollow: '#d9a35a',
@@ -314,12 +350,22 @@ export const GATEWAYS = Object.freeze([
   // Docks to Kettle Quay (behind ?kettlequay=1): south from the Docks over the sea on a causeway, west to the Sunlands' harbour city.
   ...(KETTLEQUAY ? [{ id: 'docks-kettlequay', from: 'docks', to: 'kettlequay', road: [[825, 855], [760, 1050], [420, 1260], [185, 1235]] }] : []),
   ...(FJORD ? [{ id: 'snowville-fjord', from: 'snowville', to: 'fjord', road: [[915, 40], [1040, -20], [1100, -170], [1100, -285]] }] : []),
+  // Snowville to Geyser Basin (behind ?kettle=1): east through the lane between the Treehouse village and the Moon, then north into the Cold North (it crosses Fjord Harbour's road once, on open ground).
+  ...(KETTLE ? [{ id: 'snowville-kettle', from: 'snowville', to: 'kettle', road: [[915, 25], [1200, -5], [1500, 0], [1500, -365]] }] : []),
+  // The Docks to Sunreed (behind ?sunreed=1): south off the shore then south-west over the sea, past Rock Canyon's spot (134 clear), to the island in the Sunlands.
+  ...(SUNREED ? [{ id: 'docks-sunreed', from: 'docks', to: 'sunreed', road: [[850, 865], [850, 1020], [480, 1190], [184, 1248]] }] : []),
   // Seaside to Cenote Pueblo (behind ?cenote=1): south over the water, east of Wattle Creek's spot, to the Sunlands.
   ...(CENOTE ? [{ id: 'seaside-cenote', from: 'seaside', to: 'cenote', road: [[1396, 847], [1440, 960], [1380, 1120], [1234, 1203]] }] : []),
   // Lake and Fen to Gull Crater Isle (behind ?windisle=1): east over the water by a causeway round the north of Night Market's island.
   ...(WINDISLE ? [{ id: 'lakefen-windisle', from: 'lakefen', to: 'windisle', road: [[1730, 372], [1780, 120], [2150, 40], [2460, 295]] }] : []),
+  // Granite Valley to Lavender Valley (behind ?lavender=1): west from the valley's edge over the water to the Wilds' island.
+  ...(LAVENDER ? [{ id: 'granite-lavender', from: 'granite', to: 'lavender', road: [[-10, 491], [-90, 488], [-170, 505], [-244, 500]] }] : []),
+  // Harvest Hollow to The Long Hill (behind ?hillpath=1): west from the Hollow's edge over the water to the Wilds' island.
+  ...(HILLPATH ? [{ id: 'hollow-hillpath', from: 'hollow', to: 'hillpath', road: [[40, 100], [-120, 150], [-400, 215], [-600, 245]] }] : []),
   // Market Square to The Lantern Souk (behind ?souk=1: the model and the walkable map keep only the roads whose two places are shown).
   ...(SOUK ? [{ id: 'market-souk', from: 'market', to: 'souk', road: [[1068, 713], [1066, 711], [1064, 709], [1062, 707]] }] : []),
+  // Seaside to Chimney Valley (behind ?chimneyvale=1): south over the water, east of Cenote Pueblo's road, to the Sunlands' east end.
+  ...(CHIMNEYVALE ? [{ id: 'seaside-chimneyvale', from: 'seaside', to: 'chimneyvale', road: [[1476, 846], [1560, 980], [1650, 1100], [1650, 1166]] }] : []),
 ].map((g) => Object.freeze({ ...g, road: pts(g.road) })));
 
 // The Moon's beam: a dotted line from the Park (where its gate is) up through the gap between the Fairground and the

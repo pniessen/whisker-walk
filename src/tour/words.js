@@ -23,6 +23,7 @@ const OFF = Object.freeze({
     castlehill: 'Castle Hill',
     canallock: 'Canal Lock',
     clockbend: 'Clockbend',
+    paris: 'Paris',
   })),
 });
 const ON = Object.freeze({
