@@ -33,7 +33,7 @@ afterEach(() => { vi.unstubAllGlobals(); });
 
 describe('Chimney Valley on the maps: no switch (nothing changes)', () => {
   it('is in no table, road, sign, region, icon, land or map model', async () => {
-    const { gw, wm, CATALOG, regions, icons, model, lands } = await load('');
+    const { gw, wm, CATALOG, regions, icons, model, lands } = await load('?cenote=0'); // (Cenote Pueblo is on for everyone: off here so the Sunlands hold no island)
     expect(gw.GATEWAY_ENDS.chimneyvale).toBeUndefined();
     expect((gw.GATEWAY_ENDS.seaside ?? []).map((e) => e.id)).not.toContain('seaside-chimneyvale');
     expect(wm.LAYOUT.chimneyvale).toBeUndefined();
@@ -49,7 +49,7 @@ describe('Chimney Valley on the maps: no switch (nothing changes)', () => {
   });
 
   it('the 3-D map keeps today\'s land: the same grid and pan outline as without the island', async () => {
-    await load('?aurora=0&nightmarket=0'); // (Aurora Ice Bay and Night Market are on for everyone since main; off here so the pan outline is the coast's alone)
+    await load('?aurora=0&nightmarket=0&cenote=0&fjord=0'); // (Aurora Ice Bay, Night Market, Cenote Pueblo and Fjord Harbour are on for everyone since main; off here so the pan outline is the coast's alone)
     const t = await import('../src/worldwalk/terrain.js');
     expect(t.PAN_LAND).toBe(t.COAST);
   });
@@ -57,7 +57,7 @@ describe('Chimney Valley on the maps: no switch (nothing changes)', () => {
 
 describe('Chimney Valley on the maps: ?chimneyvale=1', () => {
   it('takes the Sunlands\' extra slot, clear of every place, with a land colour, an icon, a region and a road from the Seaside; open after two Seaside walks', async () => {
-    const { wm, CATALOG, regions, icons, lands } = await load('?chimneyvale=1');
+    const { wm, CATALOG, regions, icons, lands } = await load('?chimneyvale=1&cenote=0'); // (Cenote Pueblo is on for everyone: off here so the Sunlands hold Chimney Valley alone)
     const [x, y] = wm.LAYOUT.chimneyvale;
     expect([x, y]).toEqual(lands.MAPLANDS.sunlands.slots[6]);
     expect(lands.MAPLANDS.sunlands.ids).toEqual(['chimneyvale']);
@@ -139,7 +139,7 @@ describe('Chimney Valley on the maps: ?chimneyvale=1', () => {
   });
 
   it('the 3-D land reaches the island: the grid is longer, the pan outline has a spur south, the island stands above the sea and so does the causeway', async () => {
-    const { wm } = await load('?chimneyvale=1&aurora=0&nightmarket=0'); // (Night Market is on for everyone: off here so the spur is Chimney Valley's alone)
+    const { wm } = await load('?chimneyvale=1&aurora=0&nightmarket=0&cenote=0&fjord=0'); // (Night Market, Cenote Pueblo and Fjord Harbour are on for everyone: off here so the spur is Chimney Valley's alone)
     const t = await import('../src/worldwalk/terrain.js');
     expect(t.PAN_LAND.length).toBe(t.COAST.length + 4);
     const [cx, cz] = [wm.LAYOUT.chimneyvale[0] * 0.1, wm.LAYOUT.chimneyvale[1] * 0.1];
