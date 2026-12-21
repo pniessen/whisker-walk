@@ -72,6 +72,7 @@ export function toPerfRow(raw, token) {
     triangles: num(r.triangles, 0, 1e9, 0),
     first_frame_s: num(r.firstFrameS, 0, 3600, 1),
     first_walk_s: num(r.firstWalkS, 0, 86400, 1),
+    headroom: num(r.headroom, 0.1, 100, 1),
     token: txt(token, /^[0-9a-f]{32}$/),
     product: PRODUCT,
   };
