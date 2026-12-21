@@ -57,6 +57,7 @@ import { graniteOn } from './graniteflag.js';
 import { bonebrookOn } from './bonebrookflag.js';
 import { clockbendOn } from './clockbendflag.js';
 import { greatwallOn } from './greatwallflag.js';
+import { canyonOn } from './canyonflag.js';
 import { silverleafOn } from './silverleafflag.js';
 import { castlehillOn } from './castlehillflag.js';
 import { polderOn } from './polderflag.js';
@@ -483,9 +484,11 @@ export const CATALOG = {
     dunes: { name: 'Dune Oasis', price: 0, requires: { area: 'river', walks: 2 }, flag: 'dunes' },
     // Bonebrook Valley (map step): a free place of the Other region, after 2 River walks, entered by the River's south signpost. `flag: 'bonebrook'` keeps it out of every card, map circle and signpost when ?bonebrook=0 (src/bonebrookflag.js, src/edition.js areaShown).
     ...(bonebrookOn() ? { bonebrook: { name: 'Bonebrook Valley', price: 0, requires: { area: 'river', walks: 2 }, flag: 'bonebrook' } } : {}),
-    // Clockbend (map step): a free place of the Other region, after 2 River walks, entered by the River's north signpost. `flag: 'clockbend'` keeps it out of every card, map circle and signpost unless ?clockbend=1 (src/clockbendflag.js, src/edition.js areaShown).
-    ...(clockbendOn() ? { clockbend: { name: 'Clockbend', price: 0, requires: { area: 'river', walks: 2 }, flag: 'clockbend' } } : {}),
+    // Clockbend (map step; a World Tour stop, Juniper's balloon: src/tour/stops.js): free and open from the start, no road. `flag: 'clockbend'` keeps it out of every card, map circle and walk unless ?clockbend=1 (src/clockbendflag.js, src/edition.js areaShown).
+    ...(clockbendOn() ? { clockbend: { name: 'Clockbend', price: 0, flag: 'clockbend' } } : {}),
     // The Great Wall (map step, owner 2026-12-10; a World Tour stop, Juniper's balloon: src/tour/stops.js): free and open from the start (the balloon needs no walks), no road, no teleport pair. `flag: 'greatwall'` on for everyone since 2026-12-19; ?greatwall=0 turns it off (src/greatwallflag.js).
+    // Rock Canyon (map step, owner 2026-12-10): free, after 2 Docks walks, entered by the Docks' south-west signpost. `flag: 'canyon'` keeps it out of every card, map circle and signpost until ?canyon=1 (src/canyonflag.js).
+    ...(canyonOn() ? { canyon: { name: 'Rock Canyon', price: 0, requires: { area: 'docks', walks: 2 }, flag: 'canyon' } } : {}),
     ...(greatwallOn() ? { greatwall: { name: 'The Great Wall', price: 0, flag: 'greatwall' } } : {}),
     // Greece (map step, owner 2026-12-10; a World Tour stop, Juniper's balloon: src/tour/stops.js): free and open from the start, no road. `flag: 'silverleaf'` keeps it out of every card, map and walk until ?silverleaf=1.
     ...(silverleafOn() ? { silverleaf: { name: 'Silverleaf', price: 0, flag: 'silverleaf' } } : {}),

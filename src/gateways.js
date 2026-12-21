@@ -54,9 +54,9 @@ import { hollowOn } from './hollowflag.js';
 import { dunesOn } from './dunesflag.js';
 import { graniteOn } from './graniteflag.js';
 import { bonebrookOn } from './bonebrookflag.js';
-import { clockbendOn } from './clockbendflag.js';
 import { alpineOn } from './alpineflag.js';
 import { lakefenOn } from './lakefenflag.js';
+import { canyonOn } from './canyonflag.js';
 
 export const GATE_REACH = 1.6; // m, cat centre to gate centre
 // m: nearer than this to a gate she can go through or open, the place beyond
@@ -145,6 +145,8 @@ export const GATEWAY_ENDS = Object.freeze({
     // a last post in the water at z -1.9 (ruling R20): nobody walks or wades
     // round it, so the gate is the way through.
     end({ id: 'docks-seaside', gateway: 'docks-seaside', x: 35, z: -20, faces: 'east', to: 'seaside', twin: 'seaside-docks', look: 'promenade', wings: [18.6, 16.7] }),
+    // Rock Canyon (the map step; only with ?canyon=1): the Docks' south-west edge (bounds x -38), a signpost with its painted name board.
+    ...(canyonOn() ? [end({ id: 'docks-canyon', gateway: 'docks-canyon', x: -35.5, z: 30, faces: 'west', to: 'canyon', twin: 'canyon-docks', look: 'signpost', sign: true })] : []),
   ]),
   seaside: Object.freeze([
     end({ id: 'seaside-docks', gateway: 'docks-seaside', x: 10, z: 45, faces: 'south', to: 'docks', twin: 'docks-seaside', look: 'promenade' }),
@@ -169,8 +171,6 @@ export const GATEWAY_ENDS = Object.freeze({
     ...(dunesOn() ? [end({ id: 'river-dunes', gateway: 'river-dunes', x: -47, z: 18, faces: 'west', to: 'dunes', twin: 'dunes-river', look: 'signpost', sign: true })] : []),
     // Bonebrook Valley (on for everyone; ?bonebrook=0 hides it) shares the River's key: its signpost is on the River's south edge, on the open ground east of the long path.
     ...(bonebrookOn() ? [end({ id: 'river-bonebrook', gateway: 'river-bonebrook', x: 30, z: 48, faces: 'south', to: 'bonebrook', twin: 'bonebrook-river', look: 'signpost', sign: true })] : []),
-    // Clockbend (only with ?clockbend=1) shares the River's key: its signpost is on the River's north edge, with its painted name board.
-    ...(clockbendOn() ? [end({ id: 'river-clockbend', gateway: 'river-clockbend', x: 10, z: -47, faces: 'north', to: 'clockbend', twin: 'clockbend-river', look: 'signpost', sign: true })] : []),
     // Granite Valley (on by default; ?granite=0 turns it off, src/graniteflag.js): the River's west edge, on the open ground south of the pools (bounds x -50): a signpost with its painted name board to Granite Valley.
     ...(graniteOn() ? [end({ id: 'river-granite', gateway: 'river-granite', x: -48, z: 42, faces: 'west', to: 'granite', twin: 'granite-river', look: 'signpost', sign: true })] : []),
   ]),
@@ -212,6 +212,8 @@ export const GATEWAY_ENDS = Object.freeze({
     end({ id: 'house-town', gateway: 'town-house', x: 0, z: 11.6, faces: 'south', to: 'neighborhood', twin: 'town-house', look: 'none', placement: 'inside', arrive: { x: 0, z: 7.95, yaw: 0 } }),
   ]),
   // Dune Oasis's own way back (its River end is in the River's list above). liveEndsFor also hides it while the switch is off.
+  // Rock Canyon's own way back (the map step; only with ?canyon=1): the entrance end of the canyon floor (bounds x -55); she lands 3.6 m in, facing east, down the canyon.
+  ...(canyonOn() ? { canyon: [end({ id: 'canyon-docks', gateway: 'docks-canyon', x: -53.4, z: 10, faces: 'west', to: 'docks', twin: 'docks-canyon', look: 'signpost' })] } : {}),
   // Lake and Fen at Dusk (the map step; on for everyone; ?lakefen=0 turns it off): the lake's own way back, on its south edge by the camp trail (the Farm's end is in its list above).
   ...(lakefenOn() ? { lakefen: [end({ id: 'lakefen-farm', gateway: 'farm-lakefen', x: 8, z: 34.5, faces: 'south', to: 'farm', twin: 'farm-lakefen', look: 'signpost' })] } : {}),
   ...(dunesOn() ? {
@@ -225,8 +227,6 @@ export const GATEWAY_ENDS = Object.freeze({
     alpine: [end({ id: 'alpine-snowville', gateway: 'snowville-alpine', x: 44.5, z: 20, faces: 'east', to: 'snowville', twin: 'snowville-alpine', look: 'signpost' })],
   } : {}),
   // Bonebrook Valley's own end, on the lakeside trail's south edge (bounds z 32): she lands 3.6 m in at (0, 25.9), facing north up the trail, the spawn's view.
-  // Clockbend's own end, on the south bank's lawn by its south hedge (bounds z 38): she lands 3.6 m in, facing north across the river at the clock tower, the spawn's view.
-  ...(clockbendOn() ? { clockbend: [end({ id: 'clockbend-river', gateway: 'river-clockbend', x: -8, z: 34.5, faces: 'south', to: 'river', twin: 'river-clockbend', look: 'signpost' })] } : {}),
   ...(bonebrookOn() ? { bonebrook: [end({ id: 'bonebrook-river', gateway: 'river-bonebrook', x: 0, z: 29.5, faces: 'south', to: 'river', twin: 'river-bonebrook', look: 'signpost' })] } : {}),
 });
 
