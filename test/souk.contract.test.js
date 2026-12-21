@@ -2,6 +2,9 @@
 // Slice 1 (the layout) walks the plan's own ground with the walk's rules: the flood below asks the ground's canStep and the colliders for every 0.25 m step.
 import { describe, it, expect } from 'vitest';
 import * as P from '../src/world/soukplan.js';
+import * as LP from '../src/world/marrakechsouklifeplan.js';
+import * as Z from '../src/world/soukpose.js';
+import { readSource } from './helpers/readsrc.js';
 
 const CAT_R = 0.35; // CAT_RADIUS (src/playermove.js)
 const B = P.SOUK_BOUNDS;
@@ -127,7 +130,7 @@ describe('Marrakech Souk: the layout (slice 1)', () => {
 });
 
 describe('Marrakech Souk: the built place', () => {
-  it('builds a walkable place behind the switch: its ground is the plan\'s, and it has nothing alive', async () => {
+  it('builds a walkable place behind the switch: its ground is the plan\'s, and its life comes from the lazy stage (slice 2: the rows below)', async () => {
     const { loadSoukStages } = await import('../src/world/soukstages.js');
     await loadSoukStages();
     const THREE = await import('three');
@@ -142,5 +145,105 @@ describe('Marrakech Souk: the built place', () => {
     expect(area.critterSpawns).toEqual([]);
     expect(area.ground.y(area.spawn.x, area.spawn.z)).toBe(0);
     expect(scene.children.length).toBeGreaterThan(10);
+  });
+});
+
+// Slice 2 (the life): Cumin, the roof cats, the doves, the three grown-ups and the sound spots, all from marrakechsouklifeplan.js, all a pure function of one clock.
+describe('Marrakech Souk: the life (slice 2)', () => {
+  const THREE_P = import('three');
+  const make = async (opts = {}) => {
+    const { loadSoukStages } = await import('../src/world/soukstages.js');
+    await loadSoukStages();
+    const THREE = await THREE_P;
+    const { build } = await import('../src/world/souk.js');
+    const scene = new THREE.Scene();
+    const life = build(scene).life({ reducedMotion: false, ...opts });
+    return { scene, life };
+  };
+  const at = (x, z) => ({ x, z });
+
+  it('is pure and seeded: no clock, no random number, no THREE in the poses, and it only imports the plan', () => {
+    for (const f of ['src/world/soukpose.js', 'src/world/souklife.js', 'src/world/soukfolk.js']) expect(readSource(f), f).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(/);
+    expect(readSource('src/world/soukpose.js')).not.toMatch(/from 'three'/);
+    expect(Z.cuminPose(5, {}).x).toBe(Z.cuminPose(5, {}).x);
+  });
+  it('starts Cumin asleep at her spot, strolls her route and is back asleep at the end of the cycle', () => {
+    const o = { x: 0, z: 0, yaw: 0, awake: 0, moving: false };
+    Z.cuminPose(Z.STILL_T, o);
+    expect([o.x, o.z, o.awake]).toEqual([LP.CUMIN.spot.x, LP.CUMIN.spot.z, 0]);
+    const end = LP.CUMIN.route.at(-1);
+    let reached = false, moved = false;
+    for (let t = 0; t < Z.CUMIN_CYCLE; t += 0.25) { Z.cuminPose(t, o); if (Math.hypot(o.x - end.x, o.z - end.z) < 0.05) reached = true; if (o.moving) moved = true; expect(Number.isFinite(o.x + o.z + o.yaw)).toBe(true); }
+    expect(reached && moved).toBe(true);
+    Z.cuminPose(Z.CUMIN_CYCLE - 0.01, o);
+    expect(Math.hypot(o.x - LP.CUMIN.spot.x, o.z - LP.CUMIN.spot.z)).toBeLessThan(0.05);
+    expect(o.awake).toBeLessThan(0.05);
+  });
+  it('keeps every creature inside the bounds and off the colliders, all along its route', () => {
+    const cols = P.marrakechSoukColliders(), o = { x: 0, z: 0, yaw: 0, awake: 0, moving: false };
+    for (let t = 0; t < Z.CUMIN_CYCLE; t += 0.5) { Z.cuminPose(t, o); expect(cols.every((c) => Math.hypot(o.x - c.x, o.z - c.z) >= c.r + 0.1), `cumin ${t}`).toBe(true); expect(o.x >= B.minX && o.x <= B.maxX && o.z >= B.minZ && o.z <= B.maxZ).toBe(true); }
+    for (let i = 0; i < Z.DOVES; i++) { const d = { x: 0, y: 0, z: 0, yaw: 0, flap: 0 }; for (let t = 0; t < 120; t += 3) { Z.dovePose(i, t, d); expect(d.x >= B.minX && d.x <= B.maxX && d.z >= B.minZ && d.z <= B.maxZ && d.y > 4.5).toBe(true); } }
+  });
+  it('draws the life behind the world: Cumin, three roof cats, four doves, three grown-ups without hats, no names', async () => {
+    const { life } = await make();
+    await life.folk.ready;
+    const names = [];
+    life.group.traverse((o) => names.push(o.name));
+    expect(names).toContain('souk:cumin');
+    expect(names.filter((n) => /^souk:roofcat:\d$/.test(n))).toHaveLength(LP.LIFE_COUNTS.roofCats);
+    expect(names.filter((n) => /^souk:dove:\d$/.test(n))).toHaveLength(Z.DOVES);
+    expect(life.folk.folk.map((f) => f.id)).toEqual(['spice', 'wool', 'lamp']);
+    expect(life.folk.folk).toHaveLength(LP.LIFE_COUNTS.grownUps);
+    const { FOLK } = await import('../src/world/soukfolk.js');
+    for (const f of FOLK) { expect(f.look.hat).toBeNull(); expect(['adult', 'older']).toContain(f.look.kind); expect(Object.keys(f)).not.toContain('name'); }
+    for (const f of life.folk.folk) { const pt = LP[{ spice: 'SPICE_SELLER', wool: 'WOOL_DYER', lamp: 'LAMP_MAKER' }[f.id]]; expect(f.holder.position.x).toBe(pt.x); expect(f.holder.position.z).toBe(pt.z); }
+    life.dispose();
+  });
+  it('holds still under reduced motion, and moves over time otherwise', async () => {
+    const run = async (reducedMotion) => {
+      const { life } = await make({ reducedMotion });
+      const first = JSON.stringify(life.state());
+      for (let i = 0; i < 400; i++) life.update(0.1, i * 0.1, at(8, 20));
+      const out = [first, JSON.stringify(life.state())];
+      life.dispose();
+      return out;
+    };
+    const [a0, a1] = await run(true);
+    expect(a1.replace(/"frames":\d+/, '')).toBe(a0.replace(/"frames":\d+/, ''));
+    const [b0, b1] = await run(false);
+    expect(b1).not.toBe(b0);
+  });
+  it('puts roof cats on the ground the plan stands them on, and lets them notice a cat that comes near, gently', async () => {
+    const { life } = await make();
+    for (let i = 0; i < 3; i++) expect(life.state().roofCats[i].y).toBeCloseTo(G.y(LP.ROOF_CATS[i].x, LP.ROOF_CATS[i].z), 6);
+    life.update(0.1, 0, at(LP.ROOF_CATS[0].x + 1.5, LP.ROOF_CATS[0].z));
+    expect(life.state().roofCats[0].noticed).toBeGreaterThan(0.5);
+    expect(life.state().roofCats[2].noticed).toBe(0);
+    life.update(0.1, 0, at(0, 24)); // the arrival: Cumin is a few steps away and stirs
+    expect(life.state().cumin.noticed).toBeGreaterThan(0.3);
+    life.update(0.1, 0, at(0, -25));
+    expect(life.state().cumin.noticed).toBe(0);
+    life.dispose();
+  });
+  it('rings only EXISTING sounds, and only while the cat is near a sound spot', async () => {
+    const sounds = readSource('src/audiosounds.js');
+    for (const [name] of Z.SOUND_OF) expect(sounds, name).toMatch(new RegExp(`\\b${name}\\(`));
+    expect(Z.SOUND_OF).toHaveLength(LP.SOUND_SPOTS.length);
+    const heard = [];
+    const audio = new Proxy({}, { get: (_, k) => (...a) => heard.push([String(k), ...a]) });
+    const { life } = await make({ audio });
+    life.update(0.1, 0, at(60, 60));
+    for (let i = 0; i < 100; i++) life.update(0.1, 0, at(60, 60));
+    expect(heard).toEqual([]);
+    for (let i = 0; i < 200; i++) life.update(0.1, 0, at(0, -12.5));
+    expect(heard.length).toBeGreaterThan(0);
+    for (const h of heard) expect(Z.SOUND_OF.map((p) => p[0])).toContain(h[0]);
+    life.dispose();
+  });
+  it('disposes cleanly, twice, and answers after it', async () => {
+    const { scene, life } = await make();
+    await life.folk.ready;
+    expect(() => { life.update(0.016, 0, at(0, 20)); life.dispose(); life.dispose(); life.update(0.016, 0, undefined); }).not.toThrow();
+    expect(scene.getObjectByName('souk:life')).toBeUndefined();
   });
 });
