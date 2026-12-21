@@ -29,7 +29,9 @@ import { auroraOn } from './auroraflag.js';
 import { nightmarketOn } from './nightmarketflag.js';
 import { fjordOn } from './fjordflag.js';
 import { kettleOn } from './kettleflag.js';
+import { sunreedOn } from './sunreedflag.js';
 import { cenoteOn } from './cenoteflag.js';
+import { windisleOn } from './windisleflag.js';
 import { soukOn } from './soukflag.js';
 import { seriesMode, SERIES_ON, words } from './wordset.js'; // (the borrowed word comes through the word-table seam)
 
@@ -77,7 +79,9 @@ export const REGIONS = Object.freeze([
     ...(nightmarketOn() ? ['nightmarket'] : []),
     ...(fjordOn() ? ['fjord'] : []),
     ...(kettleOn() ? ['kettle'] : []),
+    ...(sunreedOn() ? ['sunreed'] : []),
     ...(cenoteOn() ? ['cenote'] : []),
+    ...(windisleOn() ? ['windisle'] : []),
   ] },
 ].map((r) => Object.freeze({ ...r, members: Object.freeze(r.members) })));
 

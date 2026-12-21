@@ -36,7 +36,9 @@ import { auroraOn } from './auroraflag.js';
 import { nightmarketOn } from './nightmarketflag.js';
 import { fjordOn } from './fjordflag.js';
 import { kettleOn } from './kettleflag.js';
+import { sunreedOn } from './sunreedflag.js';
 import { cenoteOn } from './cenoteflag.js';
+import { windisleOn } from './windisleflag.js';
 import { soukOn } from './soukflag.js';
 import { RESERVED_PLACE_IDS } from './reservedplaces.js';
 
@@ -93,10 +95,12 @@ export function areaShown(entry) {
   if (entry && entry.flag === 'bamboo' && !bambooOn()) return false; // Bamboo Mist: on for everyone; ?bamboo=0 turns it off (src/bambooflag.js)
   if (entry && entry.flag === 'wattle' && !wattleOn()) return false; // Wattle Creek (Australia): behind ?wattle=1 (src/wattleflag.js)
   if (entry && entry.flag === 'aurora' && !auroraOn()) return false; // Aurora Ice Bay: on for everyone; ?aurora=0 turns it off (src/auroraflag.js)
-  if (entry && entry.flag === 'nightmarket' && !nightmarketOn()) return false; // Night Market: behind ?nightmarket=1 (src/nightmarketflag.js)
+  if (entry && entry.flag === 'nightmarket' && !nightmarketOn()) return false; // Night Market: on for everyone; ?nightmarket=0 turns it off (src/nightmarketflag.js)
   if (entry && entry.flag === 'fjord' && !fjordOn()) return false; // Fjord Harbour: behind ?fjord=1 (src/fjordflag.js)
   if (entry && entry.flag === 'kettle' && !kettleOn()) return false; // Geyser Basin: behind ?kettle=1 (src/kettleflag.js)
+  if (entry && entry.flag === 'sunreed' && !sunreedOn()) return false; // Sunreed (Pyramids): behind ?sunreed=1 (src/sunreedflag.js)
   if (entry && entry.flag === 'cenote' && !cenoteOn()) return false; // Cenote Pueblo: behind ?cenote=1 (src/cenoteflag.js)
+  if (entry && entry.flag === 'windisle' && !windisleOn()) return false; // Gull Crater Isle: behind ?windisle=1 (src/windisleflag.js)
   if (entry && entry.flag === 'souk' && !soukOn()) return false; // The Lantern Souk: on for everyone; ?souk=0 turns it off (src/soukflag.js)
   if (entry && entry.flag === 'alpine' && !alpineOn()) return false; // Alpine Village: on for everyone; ?alpine=0 turns it off (src/alpineflag.js)
   return true;

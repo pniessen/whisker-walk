@@ -290,6 +290,17 @@ export const BOARD_LANDMARKS = {
     k.cone(x + 2.2, y, z - 0.6, 1.4, 1.2, 0xc9a45a, 10); // (the geyser's cone)
     k.ball(x + 2.2, y + 2.4, z - 0.6, 0.55, 0xf4f6f8, 3, 6); k.ball(x + 2.3, y + 3.6, z - 0.6, 0.85, 0xf4f6f8, 3, 6); k.ball(x + 2.1, y + 5.0, z - 0.6, 1.2, 0xf4f6f8, 3, 6); // (the plume, three puffs)
   },
+  sunreed(k) { // Sunreed: a sandy bank beside a wide river, a felucca with a pale sail, date palms, a mud-brick house, and the Sphinx and a pyramid beyond
+    const { x, y, z } = k;
+    k.disc(x, y + 0.02, z + 0.4, 5, 0xe6cf98, 20);
+    k.box(x, y + 0.05, z + 2.2, 6.4, 0.06, 2, 0x4f9fb8); // (the river)
+    k.boat('felucca', x - 1.4, z + 2.2, 0.2, 0x8a5a3a, 2.4, 1);
+    k.palm(x - 3.2, z - 0.4, 0.2, 1); k.palm(x + 3.4, z + 0.2, -0.25, 0.9);
+    k.house(x + 1.6, z - 1.2, 2.2, 1.8, 1.6, 0xd9b27a, 0xc79a5c, { door: 0x5a3a22, win: 1 });
+    const px = x - 0.6, pz = z - 3.4, s = 2.6, top = y + 3.4; // (the pyramid: four sloped faces)
+    for (const [ax, az, bx, bz] of [[-s, -s, s, -s], [s, -s, s, s], [s, s, -s, s], [-s, s, -s, -s]]) k.tri([px + ax, y, pz + az], [px + bx, y, pz + bz], [px, top, pz], 0xe3c47e);
+    k.box(x + 3.6, y + 0.35, z - 3.2, 1.8, 0.7, 0.9, 0xd8b878); k.ball(x + 2.7, y + 0.8, z - 3.2, 0.4, 0xd8b878, 3, 6); // (the Sphinx: body and head)
+  },
   cenote(k) { // Cenote Pueblo: a sun-baked ochre hill with whitewashed houses and a bell post, round the green pool of the cenote in its cream limestone rim
     const { x, y, z } = k;
     k.disc(x, y + 0.02, z + 0.4, 5, 0xe4cfa0, 20);
@@ -300,6 +311,15 @@ export const BOARD_LANDMARKS = {
     k.box(x - 1.3, y + 0.5, z - 1.1, 0.45, 0.9, 0.08, 0x4a7ab8); // (the blue door)
     k.box(x + 1.1, y + 1.2, z - 0.4, 0.14, 2.4, 0.14, 0x6a5238); k.ball(x + 1.1, y + 2.3, z - 0.4, 0.22, 0xd2a43c, 3, 6); // (the bell post and its bell)
     k.ball(x - 3.2, y + 2.2, z + 1.2, 1.2, 0x6f9a52, 3, 6, 0.9); k.box(x - 3.2, y + 0.9, z + 1.2, 0.2, 1.8, 0.2, 0x6a5238); // (a fig tree)
+  },
+  windisle(k) { // Gull Crater Isle: a green oval island round a crater lake, a windy hill with a pennant, a landing jetty with a boat hut and a few gulls
+    const { x, y, z } = k;
+    k.disc(x, y + 0.02, z, 5.2, 0x9ccf7a, 20);
+    k.disc(x + 0.4, y + 0.06, z - 0.6, 2.2, 0x6fb4c2, 14); // (the crater lake)
+    k.cone(x - 2.6, y + 1.2, z - 1.6, 2.2, 2.4, 0x7fb86a, 8); k.box(x - 2.6, y + 3.2, z - 1.6, 0.08, 1.8, 0.08, 0xdedede); k.box(x - 2.2, y + 3.7, z - 1.6, 0.7, 0.4, 0.05, 0xe9604a); // (the windy hill, its pole and pennant)
+    k.box(x + 0.4, y + 0.3, z + 3.6, 0.7, 0.2, 2.4, 0x9a7a52); // (the jetty)
+    k.box(x + 2.8, y + 0.7, z + 2.2, 1.6, 1.2, 1.2, 0xc9a77a); k.box(x + 2.8, y + 1.45, z + 2.2, 1.9, 0.3, 1.5, 0x8a4a3a); // (the boat hut)
+    for (let i = 0; i < 3; i++) k.ball(x + 1.4 + i * 0.5, y + 0.3, z - 3.2 + (i % 2) * 0.5, 0.25, 0xf4f4f0, 3, 6, 1.4); // (gulls)
   },
   greatwall(k) { // The Great Wall: a stone wall climbing a ridge, its gate arch, three beacon towers (the middle one lit) and pines on the shoulder
     const { x, y, z } = k;
