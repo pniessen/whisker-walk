@@ -3,6 +3,7 @@
 import { ST } from './wattlestages.js';
 import { createKit, hollowMaterials } from './hollowkit.js';
 import { drawFences, drawFar } from './wattleland.js';
+import { createWattleLife } from './wattlelife.js';
 import { drawRock, drawTrees, drawScatter, drawStation } from './wattleparts.js';
 
 const SOFT = new Set(['tussock', 'shrub']); // the parts that go in the soft bucket
@@ -22,4 +23,5 @@ ST.b = Object.freeze({
     for (const m of kit.meshes()) scene.add(m);
   },
   colliders: () => [],
+  life: createWattleLife,
 });
