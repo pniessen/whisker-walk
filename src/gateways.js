@@ -53,6 +53,7 @@ import { savannaOn } from './savannaflag.js';
 import { hollowOn } from './hollowflag.js';
 import { dunesOn } from './dunesflag.js';
 import { graniteOn } from './graniteflag.js';
+import { archesOn } from './archesflag.js';
 import { bonebrookOn } from './bonebrookflag.js';
 import { alpineOn } from './alpineflag.js';
 import { bambooOn } from './bambooflag.js';
@@ -179,6 +180,10 @@ export const GATEWAY_ENDS = Object.freeze({
     // The Floating Market (only with ?floatingmarket=1): its signpost is on the River's north edge (bounds z -50), on open ground.
     ...(floatingmarketOn() ? [end({ id: 'river-floatingmarket', gateway: 'river-floatingmarket', x: -10, z: -47, faces: 'north', to: 'floatingmarket', twin: 'floatingmarket-river', look: 'signpost', sign: true })] : []),
   ]),
+  // Arches (the map step; ?arches=1 only): the Pines' list is spread in only while the switch is on, so the table is as it was without it.
+  ...(archesOn() ? { pines: Object.freeze([end({ id: 'pines-arches', gateway: 'pines-arches', x: -2, z: -46, faces: 'north', to: 'arches', twin: 'arches-pines', look: 'signpost', sign: true })]) } : {}),
+  // Arches' own way back, on its landing shelf's west edge (bounds x -50), facing west; she lands 3.6 m in, facing east, the shelf ahead (the spawn is (-40, 26)).
+  ...(archesOn() ? { arches: Object.freeze([end({ id: 'arches-pines', gateway: 'pines-arches', x: -47, z: 26, faces: 'west', to: 'pines', twin: 'pines-arches', look: 'signpost' })]) } : {}),
   hollow: Object.freeze([
     end({ id: 'hollow-river', gateway: 'river-hollow', x: 0, z: 29.5, faces: 'south', to: 'river', twin: 'river-hollow', look: 'signpost' }),
   ]),
