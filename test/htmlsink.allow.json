@@ -463,13 +463,16 @@
   },
   {
    "file": "src/ui/territorymap.js",
-   "why": "World-map SVG built from computed geometry (region coordinates, BEYOND padding) and constant icon/fill tables; no player text reaches it.",
+   "why": "World-map SVG built from computed geometry (region coordinates, BEYOND padding) and constant icon/fill tables and the LANDS badge coordinates (numbers in src/maplands.js); no player text reaches it.",
    "items": {
     "labelHtml::iconX": 1,
     "labelHtml::ICON[r.id] ?? STREET_ICON[r.id] ?? ''": 1,
     "labelHtml::r.x": 3,
     "campHtml::c.x": 3,
     "campHtml::c.y": 2,
+    "badgesHtml::x": 2,
+    "badgesHtml::y": 1,
+    "badgesHtml::y + 50": 1,
     "renderWorldMapHtml::chain": 1,
     "renderWorldMapHtml::h + BEYOND": 2,
     "renderWorldMapHtml::w + BEYOND": 2,
