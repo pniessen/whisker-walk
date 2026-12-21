@@ -16,7 +16,7 @@ const NAMES = {
 export const REGIONS = Object.freeze({
   hills: ['pines', 'moor', 'castlehill', 'snowville', 'treehouse', 'skyreach', 'alpine'],
   east: ['greenhouse', 'jungle', 'farm', 'family', 'lakefen', 'greatwall', 'polder', 'canallock'],
-  town: ['neighborhood', 'roofs', 'gorge', 'fair', 'park'],
+  town: ['neighborhood', 'roofs', 'gorge', 'fair', 'park', 'clockbend'], // (clockbend is conditional; north-east of the River, the Rooftops are its nearest neighbour)
   woods: ['river', 'woods', 'crystal', 'house', 'venice', 'savanna', 'hollow', 'dunes', 'granite', 'terraces', 'bonebrook', 'silverleaf'], // (venice is on the west edge by the river: the nearest group; savanna, dunes, granite, terraces and bonebrook are conditional; bonebrook is south-east of the River, the nearest one there)
   shore: ['docks', 'market', 'seaside', 'lighthouse', 'reef', 'canyon'],
   moon: ['moon'],
