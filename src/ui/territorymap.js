@@ -13,6 +13,7 @@
 import { clanName } from '../clanhomes.js';
 import { LAND } from '../territories.js';
 import { STREET_LAND, TOWN_LAND, GATE_LAND, ISLAND_HIT_R, MOON_BEAM } from '../worldmap.js';
+import { LANDS } from '../maplands.js';
 import { FLAG_LAND, SKY_BEAM } from '../flagplaces.js';
 import { escapeHtml } from '../escapehtml.js';
 import { dunesIconOn } from '../dunesflag.js';
@@ -229,9 +230,9 @@ function openBadgeHtml(/** @type {{ canOpen?: boolean, camp?: unknown, x: number
   return `<g class="wm-open-badge" aria-hidden="true"><circle cx="${x}" cy="${y}" r="23"/><text x="${x}" y="${n(y + 9)}" text-anchor="middle">🔓</text></g>`;
 }
 
-// The world map's drawn box: the 1840 x 920 world, with the sky above it (the Moon's place, 240 units of it) so the Moon's
-// rock, the clouds and the stars are never clipped.
-export const WORLD_VIEW = Object.freeze({ x: 0, y: -240, w: 1840, h: 1160 });
+// The world map's drawn box: the full frame (3600 x 2340) from -900 to 2700, -640 to 1700,
+// spanning six lands plus the World Tour atlas, so all landmarks and badges are never clipped.
+export const WORLD_VIEW = Object.freeze({ x: -900, y: -640, w: 3600, h: 2340 });
 
 const pt = ([x, y]) => `${n(x)} ${n(y)}`;
 // How far the paper, the sea and the sky run past the world on every side. The pan fits the whole world in its box
@@ -326,6 +327,18 @@ function skyHtml() {
     + `<g class="wm-stars">${stars.join('')}</g><g class="wm-clouds">${clouds.join('')}</g></g>`;
 }
 
+// The world tier badges (M1): one for each land plus the atlas. Hidden by default, shown only in world tier.
+// Badge size: at world tier (0.108 px/unit), a 150 px badge on screen ≈ 1400 board units diameter.
+function badgesHtml() {
+  const badges = LANDS.map((land) => {
+    if (land.badgePos[0] === 0 && land.badgePos[1] === 0) return ''; // skip virtual lands
+    const [x, y] = land.badgePos;
+    const r = 700; // 150 px on screen at world tier
+    return `<g class="wm-badge" data-land="${land.key}"><circle cx="${n(x)}" cy="${n(y)}" r="${n(r)}" class="wm-badge-bg"/><text x="${n(x)}" y="${n(y + 50)}" text-anchor="middle" class="wm-badge-text">${escapeHtml(land.name)}</text></g>`;
+  });
+  return `<g class="wm-badges">${badges.join('')}</g>`;
+}
+
 // The world map (Change place): her board's river, lake, island, paths and
 // bridge, drawn over one continent whose patches are the places, with the
 // coast and the sea, the sky and the Moon above, the Reef's deep water at sea
@@ -389,11 +402,11 @@ export function renderWorldMapHtml(model) {
     + `<circle class="tm-hit" cx="${m.star.x}" cy="${m.star.y}" r="${ISLAND_HIT_R}"/></g>`;
 
   const v = WORLD_VIEW;
-  return `<svg viewBox="${v.x} ${v.y} ${v.w} ${v.h}" class="territory-map world-map" role="group" aria-label="Map of the world" xmlns="http://www.w3.org/2000/svg">`
+  return `<svg viewBox="${v.x} ${v.y} ${v.w} ${v.h}" class="territory-map world-map" role="group" aria-label="Map of the world" xmlns="http://www.w3.org/2000/svg" data-tier="land">`
     + `<defs><clipPath id="wm-land"><path d="${mainland}"/></clipPath></defs>`
     + `<rect class="tm-paper" x="${-BEYOND}" y="${-BEYOND}" width="${w + 2 * BEYOND}" height="${h + 2 * BEYOND}"/>${sea}`
     + `<g class="wm-continent" clip-path="url(#wm-land)"><path class="wm-ground" d="${mainland}"/><g class="tm-lands">${land}</g>${borders}${glows}</g>`
     + `${skyHtml()}${afar}${beam}${skyBeam}<g class="tm-water">${water}</g><g class="tm-paths">${paths}${bridge}</g>`
-    + `<g class="wm-roads">${roads}</g>${places}${island}`
+    + `<g class="wm-roads">${roads}</g>${places}${island}${badgesHtml()}`
     + '</svg>';
 }
