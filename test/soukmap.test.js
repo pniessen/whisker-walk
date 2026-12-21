@@ -1,5 +1,5 @@
 // The Lantern Souk (Marrakech Souk) on the maps and its way in (the map step): the spot, road, icon, land, catalog row, region, the Market Square's signpost and the souk's own,
-// the 3-D map's stop, landmark and way (stick, pad and tap). All exist only with ?souk=1 in the address (the tables spread them in at load),
+// the 3-D map's stop, landmark and way (stick, pad and tap). All exist unless ?souk=0 is in the address (the tables spread them in at load),
 // so each test imports fresh modules under its own address.
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
@@ -30,9 +30,9 @@ const save = (CATALOG, marketWalks) => ({
 beforeEach(() => { vi.unstubAllGlobals(); });
 afterEach(() => { vi.unstubAllGlobals(); });
 
-describe('The Lantern Souk on the maps: switch off (nothing changes)', () => {
+describe('The Lantern Souk on the maps: ?souk=0 (switched off, nothing changes)', () => {
   it('is in no table, road, sign, region, icon or map model', async () => {
-    const { gw, wm, CATALOG, regions, icons, model } = await load('');
+    const { gw, wm, CATALOG, regions, icons, model } = await load('?souk=0');
     expect(gw.GATEWAY_ENDS.souk).toBeUndefined();
     expect(gw.GATEWAY_ENDS.market?.map((e) => e.id)).toEqual(['market-town']);
     expect(wm.LAYOUT.souk).toBeUndefined();
@@ -113,5 +113,21 @@ describe('The Lantern Souk on the maps: ?souk=1', () => {
     expect(souk.tris).toBeGreaterThan(draw('nowhere').tris);
     expect(souk.tris).toBeLessThan(1500);
     expect(souk.p.every(Number.isFinite)).toBe(true);
+  });
+});
+
+describe('The Lantern Souk: the switch', () => {
+  it('is on in a browser address (no value, =1), off only with ?souk=0, a forced value wins, off with no address bar', async () => {
+    const { soukOn, setSouk } = await import('../src/soukflag.js');
+    const at = (/** @type {string} */ q) => { vi.stubGlobal('location', { search: q }); return soukOn(); };
+    try {
+      expect(at('')).toBe(true);
+      expect(at('?souk=1')).toBe(true);
+      expect(at('?other=1')).toBe(true);
+      expect(at('?souk=0')).toBe(false);
+      setSouk(false); expect(at('')).toBe(false);
+      setSouk(true); expect(at('?souk=0')).toBe(true);
+    } finally { setSouk(null); vi.unstubAllGlobals(); }
+    expect(soukOn()).toBe(false);
   });
 });
