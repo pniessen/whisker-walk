@@ -352,6 +352,12 @@ export function buildAmbient(areaKey, { dusk = false, rain = false }, Ly) {
       layers.push(waterLapLayer());
       if (rain) layers.push(rainLayer());
       else if (!dusk) layers.push(birdsongLayer());
+    } else if (areaKey === 'floatingmarket') {
+      // Floating Market: soft wind, the canal's lap, birdsong by day (existing layers only; the wind chime is floatingmarketlifepose.js soundMix()).
+      layers.push(windLayer({ gain: 0.03, cutoff: 260 }));
+      layers.push(waterLapLayer());
+      if (rain) layers.push(rainLayer());
+      else if (!dusk) layers.push(birdsongLayer());
     } else if (areaKey === 'fjord') {
       // Fjord Harbour: wind between the walls, the water's lap and a few gulls over the racks (existing layers only); no birdsong in the blue hour.
       layers.push(windLayer({ gain: 0.03, cutoff: 280 }));

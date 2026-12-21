@@ -1,7 +1,7 @@
 // =============================================================================
 // FLOATING MARKET (slice 1: the place). A wide slow brown-green canal on a bright morning that never ends: a plank walkway on the near bank, a bridge arching over the middle, boats moored close
 // together, stilt houses on the far bank. The landing (this file) holds the sky, the lawn and the canal; the walkways, rails, boats, bridge, houses and trees are the lazy stage (floatingmarketstageb.js).
-// Behind ?floatingmarket=1 only: no catalog row, no map place, no gate, no walk count, no save key. Walkable and empty: no life, no story, no jobs (later slices). The cat never enters the water: the rails
+// Behind ?floatingmarket=1 only: no catalog row, no map place, no gate, no walk count, no save key. Slice 2 adds ambient life only (floatingmarketlife.js, lazy, in the stage); no story, no jobs (later slices). The cat never enters the water: the rails
 // are colliders for every cat (Sea Legs included) and the boats are drawn pads, not ground. Draws no random number and reads no clock; builds in withLocalUuids. The numbers are floatingmarketplan.js.
 // =============================================================================
 
@@ -60,7 +60,7 @@ export function build(/** @type {import('three').Scene} */ scene) {
       groundBounce: GRASS,
       skyDusk: { ...SKY },
       strayCap: 0, // strays are bounds-only and would stroll on the canal (spec section 5)
-      life: () => ({ update() {}, dispose() {} }),
+      life: (/** @type {Record<string, unknown>} */ ctx) => ST.b?.life?.({ scene, reducedMotion: !!ctx?.reducedMotion, tier: ctx?.tier }) ?? { update() {}, dispose() {} },
     };
   });
 }
