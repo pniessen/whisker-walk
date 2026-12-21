@@ -5,6 +5,7 @@
 
 import { auroraOn } from './auroraflag.js';
 import { fjordOn } from './fjordflag.js';
+import { kettleOn } from './kettleflag.js';
 
 export const MAPLANDS = Object.freeze({
   homeLand: Object.freeze({
@@ -32,9 +33,9 @@ export const MAPLANDS = Object.freeze({
     slots: [
       [650, -400], // Aurora Ice Bay slot
       [1100, -350], // Fjord Harbour slot (was spare 1)
-      [1500, -450], // spare 2
+      [1500, -450], // Geyser Basin slot (was spare 2)
     ],
-    ids: [...(auroraOn() ? ['aurora'] : []), ...(fjordOn() ? ['fjord'] : [])], // Aurora Ice Bay takes the first slot (its map step, ?aurora=1), Fjord Harbour the second (?fjord=1: a fjord is a northern coast, so the Cold North; the World Tour atlas is virtual)
+    ids: [...(auroraOn() ? ['aurora'] : []), ...(fjordOn() ? ['fjord'] : []), ...(kettleOn() ? ['kettle'] : [])], // Geyser Basin takes the third (?kettle=1: geysers are a northern volcanic-plateau place, so the Cold North, and the atlas is virtual);  Aurora Ice Bay takes the first slot (its map step, ?aurora=1), Fjord Harbour the second (?fjord=1: a fjord is a northern coast, so the Cold North; the World Tour atlas is virtual)
   }),
   sky: Object.freeze({
     name: 'The Sky',

@@ -11,14 +11,16 @@ import { LAND_LAYOUT, LAND_GATEWAYS } from './landset.js';
 import { COAST, RIVER, lineDist, polyDist, riverDist, lakeDist } from './geography.js';
 import { auroraOn } from '../auroraflag.js';
 import { fjordOn } from '../fjordflag.js';
+import { kettleOn } from '../kettleflag.js';
 
 const S = 0.1; // scene units per map unit (graph.js's SCALE)
-// Far-north map steps (Aurora Ice Bay with ?aurora=1, Fjord Harbour with ?fjord=1, at load): their slots are out in the Cold North, beyond the north coast, so the land grid reaches north to them and a small island
+// Far-north map steps (Aurora Ice Bay with ?aurora=1, Fjord Harbour with ?fjord=1, Geyser Basin with ?kettle=1, at load): their slots are out in the Cold North, beyond the north coast, so the land grid reaches north to them and a small island
 // lifts each out of the sea (the road to it is a causeway, below). Switch off: no island, the grid and the pan outline are exactly as before.
 /** @type {{ at: [number, number], snow: boolean, spur: number[][] }[]} */
 const ISLANDS = [];
 if (auroraOn() && LAYOUT.aurora) ISLANDS.push({ at: [LAYOUT.aurora[0] * S, LAYOUT.aurora[1] * S], snow: true, spur: [[48, 2], [48, -58], [98, -58], [98, 2]] });
 if (fjordOn() && LAYOUT.fjord) ISLANDS.push({ at: [LAYOUT.fjord[0] * S, LAYOUT.fjord[1] * S], snow: false, spur: [[100, 2], [100, -58], [124, -58], [124, 2]] }); // (Fjord Harbour's island is grey rock and moss)
+if (kettleOn() && LAYOUT.kettle) ISLANDS.push({ at: [LAYOUT.kettle[0] * S, LAYOUT.kettle[1] * S], snow: false, spur: [[138, 2], [138, -58], [162, -58], [162, 2]] }); // (Geyser Basin's island is pale plain)
 const FAR_NORTH = ISLANDS.length > 0;
 /** The outline the camera's pan keeps over: the coast, and with a far-north switch on a spur north over the pass to each island. */
 export const PAN_LAND = FAR_NORTH ? [COAST[0], ...ISLANDS.flatMap((i) => i.spur), ...COAST.slice(1)] : COAST;
