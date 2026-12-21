@@ -251,7 +251,7 @@ describe('scripts/newworld.mjs: the command line refuses what it does not know, 
   const FIX_ARGS = ['--id', FIXTURE.id, '--name', FIXTURE.name, '--desc', FIXTURE.desc];
   const PROMOTE_ARGS = ['--promote', FIXTURE_OPTS.id, '--region', FIXTURE_OPTS.region, '--map', FIXTURE_OPTS.map, '--gate', FIXTURE_OPTS.gate, '--icon', FIXTURE_OPTS.icon, '--land', FIXTURE_OPTS.land];
   const newRoot = () => tempRootFor(read, exists, (r, e) => generate(FIXTURE, r, e));
-  const tree = fixtureTree(read, exists);
+  const tree = fixtureOwnMap(read); // (the fixture's spot kept free, as for the other tests: a real world put near it later cannot stop these; the overlap refusal has its own test)
   const promoteRoot = () => tempRootFor(tree.read, tree.exists, (r, e) => promote(FIXTURE_OPTS, r, e));
 
   it('refuses an unknown, mistyped or value-less option, a --flag=value form and a stray word: the option is named and no file changes', () => {
