@@ -3,6 +3,8 @@
 // New worlds' map steps add their id to their land's list and take the next free slot.
 // LAYOUT keeps its 22 entries; worldMapModel reads new places from maplands.js.
 
+import { auroraOn } from './auroraflag.js';
+
 export const MAPLANDS = Object.freeze({
   homeLand: Object.freeze({
     name: 'Home Land',
@@ -31,7 +33,7 @@ export const MAPLANDS = Object.freeze({
       [1100, -350], // spare 1
       [1500, -450], // spare 2
     ],
-    ids: [],
+    ids: auroraOn() ? ['aurora'] : [], // Aurora Ice Bay takes the first slot (its map step, ?aurora=1)
   }),
   sky: Object.freeze({
     name: 'The Sky',

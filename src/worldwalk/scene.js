@@ -10,7 +10,7 @@ import {
 import { PLAZA_R } from './graph.js';
 import { burrowMarks } from './tunnels.js';
 import { Soup, shade } from './soup.js';
-import { groundH, slopeAt, drawLand, placeTints, SEA_Y, COAST } from './terrain.js';
+import { groundH, slopeAt, drawLand, placeTints, SEA_Y, COAST, PAN_LAND } from './terrain.js';
 import { placeScenery, drawScenery, drawRiver } from './scenery.js';
 import { createCameraRig, NEAR } from './camera.js';
 
@@ -113,7 +113,7 @@ const smooth = (/** @type {number} */ t) => t * t * (3 - 2 * t);
 
 const LM_TOP = 9 * LM_SCALE + 0.6; // how tall a landmark stands over its plaza (camera.js keeps out of it)
 const LM_REACH = 8; // and how far from the plaza's middle it reaches (a little more, then it eases off)
-const LAND = COAST; // (the coast the camera's pan keeps over: terrain.js's outline, before its coves)
+const LAND = PAN_LAND; // (the coast the camera's pan keeps over: terrain.js's outline, before its coves; with ?aurora=1 a spur north to the Cold North's island)
 
 /**
  * The ONE seam for "how high is it here" (the camera keeps above it): the land's height (terrain.js groundH, the hills as drawn;

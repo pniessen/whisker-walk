@@ -9,8 +9,14 @@
 import { LAYOUT, AFAR_IDS } from '../worldmap.js';
 import { LAND_LAYOUT, LAND_GATEWAYS } from './landset.js';
 import { COAST, RIVER, lineDist, polyDist, riverDist, lakeDist } from './geography.js';
+import { auroraOn } from '../auroraflag.js';
 
 const S = 0.1; // scene units per map unit (graph.js's SCALE)
+// Aurora Ice Bay's map step (?aurora=1 at load): its own slot is out in the Cold North, beyond the north coast, so the land grid reaches north to it and a small snowy island lifts it out of the sea
+// (the road to it is a causeway, below). Switch off: no island, the grid and the pan outline are exactly as before.
+const AURORA_AT = auroraOn() && LAYOUT.aurora ? /** @type {[number, number]} */ ([LAYOUT.aurora[0] * S, LAYOUT.aurora[1] * S]) : null;
+/** The outline the camera's pan keeps over: the coast, and with the switch on a spur north over the pass to the island. */
+export const PAN_LAND = AURORA_AT ? [COAST[0], [48, 2], [48, -58], [98, -58], [98, 2], ...COAST.slice(1)] : COAST;
 // The coast, her river and her lake are the paper map's own (geography.js): one geography for the two maps.
 export { COAST, RIVER, lineDist };
 export const FLAT_IN = 7.9; // a place's terrace is flat this far from its centre (the plaza is PLAZA_R = 5)
@@ -83,7 +89,8 @@ function shaped(x, z) {
   if (rd < 9) h -= 1.25 * Math.exp(-(rd * rd) / 10);
   if (h < 0.3) h = 0.3 + (h - 0.3) * 0.25; // (the land's low places stay just above the water)
   h += (LAKE_Y - h) * smooth(-7, -2.9, lakeDist(x, z)); // (flat a grid cell past the shore, so the water lies on it)
-  const land = -2.4 + (h + 2.4) * smooth(-4.5, 4, coastDist(x, z)); // (the shore comes out at the paper map's line)
+  let land = -2.4 + (h + 2.4) * smooth(-4.5, 4, coastDist(x, z)); // (the shore comes out at the paper map's line)
+  if (AURORA_AT) land = Math.max(land, -2.4 + 3.3 * (1 - smooth(10, 18, Math.hypot(x - AURORA_AT[0], z - AURORA_AT[1])))); // (Aurora Ice Bay's island)
   return land < 0.4 ? Math.max(land, 0.4 - 3.2 * smooth(3, 7, nearWay(x, z))) : land;
 }
 
@@ -103,7 +110,7 @@ function fieldH(x, z) {
 
 // The land's grid: its corners' heights, worked out once. Every height on the map is read from these triangles, so the roads,
 // the plazas, the scenery and the cat stand exactly on the land that is drawn.
-const X0 = 2, Z0 = -8, NX = 97, NZ = 57;
+const X0 = 2, Z0 = AURORA_AT ? -64 : -8, NX = 97, NZ = AURORA_AT ? 85 : 57; // (the same far edge, z 106)
 /** @type {Float64Array | null} */ let grid = null;
 /** @type {Float64Array | null} */ let normals = null; // (each corner's smooth normal, from the shaped land)
 /** @type {(x: number, z: number, e: number) => number[]} */
@@ -171,6 +178,7 @@ export function landColor(x, z, tints = /** @type {{ x: number, z: number, rgb: 
   for (const t of tints) { const d = Math.hypot(x - t.x, z - t.z); if (d < 13) col = mix(col, t.rgb, 0.4 * (1 - smooth(6, 13, d))); }
   if (slope > 0.75) col = mix(col, ROCK, smooth(0.75, 1.3, slope));
   if (h > 5.2 && z < 24 && x > 66 && x < 110) col = mix(col, SNOW, smooth(5.2, 6.6, h)); // (Snowville's peaks only)
+  if (AURORA_AT) col = mix(col, SNOW, 0.85 * (1 - smooth(7, 14, Math.hypot(x - AURORA_AT[0], z - AURORA_AT[1])))); // (Aurora Ice Bay's island is snow)
   if (c < 8) col = mix(col, SAND, smooth(1.2, 0.5, h) * smooth(8, 4, c));
   if (h < SEA_Y + 0.3) col = mix(col, WET, smooth(SEA_Y + 0.3, SEA_Y - 0.3, h));
   // baked shade: the hollows are a little darker (the light has no shadow map)
