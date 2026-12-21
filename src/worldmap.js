@@ -38,6 +38,8 @@ import { silverleafOn } from './silverleafflag.js';
 import { castlehillOn } from './castlehillflag.js';
 const CASTLEHILL = castlehillOn(); // Castle Hill's map step: its spot, place and land exist unless ?castlehill=0 is in the address (on for everyone) (a World Tour stop: no road)
 import { polderOn } from './polderflag.js';
+import { canallockOn } from './canallockflag.js';
+const CANALLOCK = canallockOn(); // Canal Lock's map step: its spot, place and land exist only while ?canallock=1 is in the address (a World Tour stop: no road)
 import { alpineOn } from './alpineflag.js';
 const ALPINE = alpineOn(); // Alpine Village's map step: its spot, place, land and road exist only while ?alpine=1 is in the address
 const POLDER = polderOn(); // Tulip Polder's map step: its spot, place and land exist unless ?polder=0 is in the address (a World Tour stop: no road)
@@ -78,6 +80,7 @@ export const LAYOUT = Object.freeze({
   ...(SILVERLEAF ? { silverleaf: [440, 860] } : {}), // Greece (?silverleaf=1 at load: the map step), in the open ground south of the Bonebrook spot, between the Crystal Cave and the Old House (about 180 from each; the lake in the north-west is full); it moves when the bigger map lands
   ...(CASTLEHILL ? { castlehill: [440, 40] } : {}), // Castle Hill (on for everyone, ?castlehill=0 at load turns it off: the map step), on the north edge between Harvest Hollow, the Pines and the Moor (175 or more from each; every gap inland is taken: the polder holds the north-east one and test/newworld.test.js reserves 370,360); it moves when the bigger map lands
   ...(POLDER ? { polder: [1280, 210] } : {}), // Tulip Polder (on for everyone, ?polder=0 turns it off: the map step), in the open ground between the Treehouse, the Greenhouse, the Fairground and the Farm (180 from each); it moves when the bigger map lands
+  ...(CANALLOCK ? { canallock: [1590, 30] } : {}), // Canal Lock (?canallock=1 at load: the map step), on the north edge east of the Greenhouse and north of the Jungle (170 or more from each; the Farm's neighbours are full); it moves when the bigger map lands
   ...(ALPINE ? { alpine: [735, 220] } : {}), // Alpine Village (?alpine=1 at load: the map step), in the open ground in the middle of the top grid, 174 from Snowville, the Moor, the Rooftops and the Gorge; it moves when the bigger map lands
   ...(GREATWALL ? { greatwall: [1640, 560] } : {}), // The Great Wall (at load: the map step; on for everyone, ?greatwall=0 turns it off), on the east shore beside the Lighthouse (the north-west corner went to Harvest Hollow; test/newworld.test.js now uses the gap at 370,360); it moves when the bigger map lands
   ...(IS_FAMILY ? { family: [1280, 410] } : {}), // the family build's own house (docs/family-private.md), between the Fairground, the Park and the Farm; moved from the east side (1690, 345) because Lake and Fen at Dusk is on the map for everyone at (1640, 360)
@@ -121,6 +124,8 @@ export const STREET_PLACES = freezeAll([
   ...(CASTLEHILL ? [{ id: 'castlehill', areaId: 'castlehill', ...at('castlehill') }] : []),
   // Tulip Polder (the map step): unless ?polder=0 (the row's `flag: 'polder'`); Juniper's balloon is its way in, so no road of its own.
   ...(POLDER ? [{ id: 'polder', areaId: 'polder', ...at('polder') }] : []),
+  // Canal Lock (the map step): only with ?canallock=1 (the row's `flag: 'canallock'`); Juniper's balloon is its way in, so no road of its own.
+  ...(CANALLOCK ? [{ id: 'canallock', areaId: 'canallock', ...at('canallock') }] : []),
   // Alpine Village (the map step): only with ?alpine=1 (the row's `flag: 'alpine'`), reached by Snowville's west signpost.
   ...(ALPINE ? [{ id: 'alpine', areaId: 'alpine', ...at('alpine') }] : []),
 ]);
@@ -139,6 +144,7 @@ export const STREET_LAND = Object.freeze({
   ...(SILVERLEAF ? { silverleaf: '#d6dcc0' } : {}),
   ...(CASTLEHILL ? { castlehill: '#c9d3b4' } : {}),
   ...(POLDER ? { polder: '#e8cdd6' } : {}),
+  ...(CANALLOCK ? { canallock: '#c3d6cf' } : {}),
   ...(ALPINE ? { alpine: '#c9dfae' } : {}),
   greenhouse: '#bfe3b5',
   hollow: '#d9a35a',
