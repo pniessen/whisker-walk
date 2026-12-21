@@ -34,7 +34,26 @@ export const REGIONS = Object.freeze([
   { id: 'suburban', members: ['farm', 'fair', 'house', 'treehouse', 'hollow'] },
   { id: 'shore', members: ['docks', 'seaside', 'lighthouse'] },
   { id: 'wild', members: ['woods', 'river', 'moor', 'pines', 'gorge'] },
-  { id: 'other', members: ['moon', 'reef', 'crystal', 'snowville', 'jungle', 'venice', 'skyreach', 'savanna', 'terraces', 'lakefen', 'dunes', ...(graniteOn() ? ['granite'] : []), ...(bonebrookOn() ? ['bonebrook'] : []), ...(greatwallOn() ? ['greatwall'] : []), ...(silverleafOn() ? ['silverleaf'] : []), ...(polderOn() ? ['polder'] : []), ...(castlehillOn() ? ['castlehill'] : []), ...(alpineOn() ? ['alpine'] : [])] },
+  { id: 'other', members: [
+    'moon',
+    'reef',
+    'crystal',
+    'snowville',
+    'jungle',
+    'venice',
+    'skyreach',
+    'savanna',
+    'terraces',
+    'lakefen',
+    'dunes',
+    ...(graniteOn() ? ['granite'] : []),
+    ...(bonebrookOn() ? ['bonebrook'] : []),
+    ...(greatwallOn() ? ['greatwall'] : []),
+    ...(silverleafOn() ? ['silverleaf'] : []),
+    ...(polderOn() ? ['polder'] : []),
+    ...(castlehillOn() ? ['castlehill'] : []),
+    ...(alpineOn() ? ['alpine'] : []),
+  ] },
 ].map((r) => Object.freeze({ ...r, members: Object.freeze(r.members) })));
 
 // The region id of a place id, or null for a place in none (own-property read: '__proto__' is nothing).
