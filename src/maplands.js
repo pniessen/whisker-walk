@@ -7,6 +7,7 @@ import { auroraOn } from './auroraflag.js';
 import { chimneyvaleOn } from './chimneyvaleflag.js';
 import { nightmarketOn } from './nightmarketflag.js';
 import { fjordOn } from './fjordflag.js';
+import { sunreedOn } from './sunreedflag.js';
 import { cenoteOn } from './cenoteflag.js';
 import { windisleOn } from './windisleflag.js';
 
@@ -56,11 +57,11 @@ export const MAPLANDS = Object.freeze({
       [560, 1500], // Dune Oasis slot
       [1010, 1430], // Rock Canyon slot
       [1440, 1480], // red-rock desert slot
-      [100, 1250], // spare 1
+      [100, 1250], // Sunreed slot (was spare 1: the Pyramids' river land, the west end of the Sunlands, clear of Cenote Pueblo's slot)
       [1200, 1280], // Cenote Pueblo slot (was spare 2: the sun-baked hill village fits the sunlands, and this slot is the nearest to the Seaside)
       [1650, 1250], // Chimney Valley's: a free position at the Sunlands' east end (the spares were taken), across the water from the Seaside, 300 from the red-rock slot and 450 from Cenote Pueblo, inside the bounds with the name's room
     ],
-    ids: [...(cenoteOn() ? ['cenote'] : []), ...(chimneyvaleOn() ? ['chimneyvale'] : [])], // Cenote Pueblo takes the last spare slot (its map step, ?cenote=1), Chimney Valley the extra one beside it (?chimneyvale=1)
+    ids: [...(sunreedOn() ? ['sunreed'] : []), ...(cenoteOn() ? ['cenote'] : []), ...(chimneyvaleOn() ? ['chimneyvale'] : [])], // Sunreed takes the first slot, Cenote Pueblo the last (their map steps, ?sunreed=1, ?cenote=1), Chimney Valley the extra one beside it (?chimneyvale=1)
   }),
   eastSea: Object.freeze({
     name: 'The East Sea',
