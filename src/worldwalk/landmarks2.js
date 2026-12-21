@@ -268,6 +268,7 @@ export const BOARD_LANDMARKS = {
     k.box(x, y + 0.2, z + 2.4, 1.2, 0.12, 1.8, 0x9a7a52); // (the quay)
     k.box(x - 1.6, y + 0.6, z + 3.2, 1.3, 1.1, 1.1, 0xb8452f); k.box(x + 1.6, y + 0.6, z + 3.4, 1.3, 1.1, 1.1, 0xd9a24a); // (the boathouses)
     k.box(x + 0.2, y + 0.14, z - 1.2, 0.5, 0.18, 1.1, 0xf0efe8); // (the boat)
+  },
   cenote(k) { // Cenote Pueblo: a sun-baked ochre hill with whitewashed houses and a bell post, round the green pool of the cenote in its cream limestone rim
     const { x, y, z } = k;
     k.disc(x, y + 0.02, z + 0.4, 5, 0xe4cfa0, 20);
