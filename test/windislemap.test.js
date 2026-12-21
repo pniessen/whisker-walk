@@ -1,5 +1,5 @@
 // Gull Crater Isle on the maps and its way in (the map step): its own island slot in the East Sea, road, icon, land, catalog row, region, Lake and Fen's east signpost and the jetty's own,
-// the 3-D map's stop, landmark and way (stick, pad and tap). All exist only with ?windisle=1 in the address (the tables spread them in at load),
+// the 3-D map's stop, landmark and way (stick, pad and tap). All exist unless ?windisle=0 is in the address (the tables spread them in at load),
 // so each test imports fresh modules under its own address.
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
@@ -34,7 +34,7 @@ afterEach(() => { vi.unstubAllGlobals(); });
 
 describe('Gull Crater Isle on the maps: switch off (nothing changes)', () => {
   it('is in no table, road, sign, region, icon, land or map model, and the land grid is the old size', async () => {
-    const { gw, wm, CATALOG, regions, icons, model, lands, terrain } = await load('?aurora=0&nightmarket=0'); // (Aurora Ice Bay and Night Market are on for everyone: ?aurora=0&nightmarket=0 keep their spurs and places out, so only the isle's absence is judged)
+    const { gw, wm, CATALOG, regions, icons, model, lands, terrain } = await load('?aurora=0&nightmarket=0&windisle=0'); // (Aurora Ice Bay and Night Market are on for everyone: ?aurora=0&nightmarket=0 keep their spurs and places out, so only the isle's absence is judged)
     expect(gw.GATEWAY_ENDS.windisle).toBeUndefined();
     expect((gw.GATEWAY_ENDS.lakefen ?? []).map((e) => e.id)).not.toContain('lakefen-windisle');
     expect(wm.LAYOUT.windisle).toBeUndefined();
@@ -108,7 +108,7 @@ describe('Gull Crater Isle on the maps: ?windisle=1', () => {
     const off = await load('?windisle=1&lakefen=0&nightmarket=0');
     expect(off.gw.GATEWAY_ENDS.windisle).toBeUndefined();
     expect(off.gw.liveEndsFor('lakefen', off.CATALOG)).toEqual([]);
-    const none = await load('?nightmarket=0'); // (Night Market's signpost is on for everyone: off here so the list is the lake's own)
+    const none = await load('?nightmarket=0&windisle=0'); // (Night Market's signpost is on for everyone: off here so the list is the lake's own)
     expect(none.gw.liveEndsFor('lakefen', none.CATALOG).map((e) => e.id)).toEqual(['lakefen-farm']);
   });
 
@@ -166,5 +166,21 @@ describe('Gull Crater Isle on the maps: ?windisle=1', () => {
       if (px > 1820) expect(Math.hypot(px - nx, py - ny), `t ${t}`).toBeGreaterThan(190);
     }
     expect(terrain.PAN_LAND.some((p) => p[0] >= 270)).toBe(true);
+  });
+});
+
+describe('Gull Crater Isle on the maps: the switch', () => {
+  it('is on in a browser address (no value, =1), off only with ?windisle=0, a forced value wins, off with no address bar', async () => {
+    const { windisleOn, setWindisle } = await import('../src/windisleflag.js');
+    const at = (/** @type {string} */ q) => { vi.stubGlobal('location', { search: q }); return windisleOn(); };
+    try {
+      expect(at('')).toBe(true);
+      expect(at('?other=1')).toBe(true);
+      expect(at('?windisle=0')).toBe(false);
+      expect(at('?windisle=1')).toBe(true);
+      setWindisle(false); expect(at('?windisle=1')).toBe(false);
+      setWindisle(true); expect(at('?windisle=0')).toBe(true);
+    } finally { setWindisle(null); vi.unstubAllGlobals(); }
+    expect(windisleOn()).toBe(false);
   });
 });
