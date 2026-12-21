@@ -36,7 +36,7 @@ import { graniteOn } from './graniteflag.js';
 import { greatwallOn } from './greatwallflag.js';
 import { silverleafOn } from './silverleafflag.js';
 import { castlehillOn } from './castlehillflag.js';
-const CASTLEHILL = castlehillOn(); // Castle Hill's map step: its spot, place and land exist only while ?castlehill=1 is in the address (a World Tour stop: no road)
+const CASTLEHILL = castlehillOn(); // Castle Hill's map step: its spot, place and land exist unless ?castlehill=0 is in the address (on for everyone) (a World Tour stop: no road)
 import { polderOn } from './polderflag.js';
 import { alpineOn } from './alpineflag.js';
 const ALPINE = alpineOn(); // Alpine Village's map step: its spot, place, land and road exist only while ?alpine=1 is in the address
@@ -75,7 +75,7 @@ export const LAYOUT = Object.freeze({
   ...(BONEBROOK ? { bonebrook: [440, 644] } : {}),
   ...(CLOCKBEND ? { clockbend: [424, 20] } : {}), // Clockbend (?clockbend=1 only): the one open ground left on today's map, the north edge between the Pines and the Moor, 198 clear of both (test/clockbendmap.test.js needs 188); it moves when the bigger map lands (docs/superpowers/specs/2026-12-10-world-map-expansion-design.md)
   ...(SILVERLEAF ? { silverleaf: [440, 860] } : {}), // Greece (?silverleaf=1 at load: the map step), in the open ground south of the Bonebrook spot, between the Crystal Cave and the Old House (about 180 from each; the lake in the north-west is full); it moves when the bigger map lands
-  ...(CASTLEHILL ? { castlehill: [440, 40] } : {}), // Castle Hill (?castlehill=1 at load: the map step), on the north edge between Harvest Hollow, the Pines and the Moor (175 or more from each; every gap inland is taken: the polder holds the north-east one and test/newworld.test.js reserves 370,360); it moves when the bigger map lands
+  ...(CASTLEHILL ? { castlehill: [440, 40] } : {}), // Castle Hill (on for everyone, ?castlehill=0 at load turns it off: the map step), on the north edge between Harvest Hollow, the Pines and the Moor (175 or more from each; every gap inland is taken: the polder holds the north-east one and test/newworld.test.js reserves 370,360); it moves when the bigger map lands
   ...(POLDER ? { polder: [1280, 210] } : {}), // Tulip Polder (?polder=1 at load: the map step), in the open ground between the Treehouse, the Greenhouse, the Fairground and the Farm (180 from each); it moves when the bigger map lands
   ...(ALPINE ? { alpine: [735, 220] } : {}), // Alpine Village (?alpine=1 at load: the map step), in the open ground in the middle of the top grid, 174 from Snowville, the Moor, the Rooftops and the Gorge; it moves when the bigger map lands
   ...(GREATWALL ? { greatwall: [1640, 560] } : {}), // The Great Wall (at load: the map step; on for everyone, ?greatwall=0 turns it off), on the east shore beside the Lighthouse (the north-west corner went to Harvest Hollow; test/newworld.test.js now uses the gap at 370,360); it moves when the bigger map lands
@@ -116,7 +116,7 @@ export const STREET_PLACES = freezeAll([
   ...(GREATWALL ? [{ id: 'greatwall', areaId: 'greatwall', ...at('greatwall') }] : []),
   // Greece (the map step): only with ?silverleaf=1 (the row's `flag: 'silverleaf'`); Juniper's balloon is its way in, so no road of its own.
   ...(SILVERLEAF ? [{ id: 'silverleaf', areaId: 'silverleaf', ...at('silverleaf') }] : []),
-  // Castle Hill (the map step): only with ?castlehill=1 (the row's `flag: 'castlehill'`); Juniper's balloon is its way in, so no road of its own.
+  // Castle Hill (the map step): unless ?castlehill=0 (the row's `flag: 'castlehill'`); Juniper's balloon is its way in, so no road of its own.
   ...(CASTLEHILL ? [{ id: 'castlehill', areaId: 'castlehill', ...at('castlehill') }] : []),
   // Tulip Polder (the map step): only with ?polder=1 (the row's `flag: 'polder'`); Juniper's balloon is its way in, so no road of its own.
   ...(POLDER ? [{ id: 'polder', areaId: 'polder', ...at('polder') }] : []),

@@ -1,4 +1,4 @@
-// Castle Hill on the maps, only while ?castlehill=1 is in the address (src/castlehillflag.js): the 2-D map, the walkable map and Juniper's balloon.
+// Castle Hill on the maps, unless ?castlehill=0 is in the address (on for everyone; src/castlehillflag.js): the 2-D map, the walkable map and Juniper's balloon.
 // The tables spread it in at load, so each half imports fresh modules under its own address (as test/greatwallmap.test.js).
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
@@ -30,9 +30,9 @@ const save = (CATALOG) => ({
 beforeEach(() => { vi.unstubAllGlobals(); });
 afterEach(() => { vi.unstubAllGlobals(); });
 
-describe('Castle Hill on the maps: no switch (nothing changes)', () => {
+describe('Castle Hill on the maps: ?castlehill=0 (switched off)', () => {
   it('is in no table, region, icon list, map model, stop list or tour', async () => {
-    const { wm, CATALOG, regions, icons, model, stops } = await load('');
+    const { wm, CATALOG, regions, icons, model, stops } = await load('?castlehill=0');
     expect(wm.LAYOUT.castlehill).toBeUndefined();
     expect(wm.STREET_PLACES.map((p) => p.id)).not.toContain('castlehill');
     expect(wm.STREET_LAND.castlehill).toBeUndefined();
@@ -41,11 +41,11 @@ describe('Castle Hill on the maps: no switch (nothing changes)', () => {
     expect(icons.STREET_ICON.castlehill).toBeUndefined();
     expect(wm.worldMapModel(save(CATALOG), CATALOG).regions.map((r) => r.id)).not.toContain('castlehill');
     expect(model.walkMapModel(save(CATALOG), CATALOG).stops.map((s) => s.id)).not.toContain('castlehill');
-    expect(stops.openStops({ hollow: () => {}, castlehill: () => {} }, '?tour=1').map((s) => s.id)).not.toContain('castlehill');
+    expect(stops.openStops({ hollow: () => {}, castlehill: () => {} }, '?tour=1&castlehill=0').map((s) => s.id)).not.toContain('castlehill');
   });
 });
 
-describe('Castle Hill on the maps: ?castlehill=1', () => {
+describe('Castle Hill on the maps: on for everyone', () => {
   it('has a spot clear of every place, a land colour, an icon, a free catalog row with its flag and a region', async () => {
     const { wm, CATALOG, regions, icons } = await load('?castlehill=1');
     const [x, y] = wm.LAYOUT.castlehill;
@@ -96,10 +96,12 @@ describe('Castle Hill on the maps: ?castlehill=1', () => {
 });
 
 describe('Castle Hill as a stop of Juniper\'s balloon', () => {
-  it('is offered only with ?castlehill=1 and a loader, in its own words', async () => {
+  it('is offered unless ?castlehill=0, and only with a loader, in its own words', async () => {
     const { stops, words } = await load('');
     const built = { hollow: () => {}, castlehill: () => {} };
     expect(stops.openStops(built, '?tour=1&castlehill=1').map((s) => s.id)).toEqual(['castlehill']);
+    expect(stops.openStops(built, '?tour=1').map((s) => s.id)).toEqual(['castlehill']);
+    expect(stops.openStops(built, '?tour=1&castlehill=0').map((s) => s.id)).not.toContain('castlehill');
     expect(stops.openStops({ hollow: () => {} }, '?castlehill=1').map((s) => s.id)).toEqual(['practice']);
     expect(words.tourWords('off').names.castlehill).toBe('Castle Hill');
     expect(words.tourWords('on').names.castlehill).toBe('Castle Hill');
@@ -119,5 +121,21 @@ describe('Castle Hill as a stop of Juniper\'s balloon', () => {
       expect(Math.hypot(c.x - stop.balloon.x, c.z - stop.balloon.z), JSON.stringify(c)).toBeGreaterThan(c.r + 0.75 + 0.5);
       expect(Math.hypot(c.x - stop.arrive.x, c.z - stop.arrive.z), JSON.stringify(c)).toBeGreaterThan(c.r + 0.5);
     }
+  });
+});
+
+describe('Castle Hill: the switch', () => {
+  it('is on in a browser address (no value, =1), off only with ?castlehill=0, a forced value wins, off with no address bar', async () => {
+    const { castlehillOn, setCastlehill } = await import('../src/castlehillflag.js');
+    const at = (/** @type {string} */ q) => { vi.stubGlobal('location', { search: q }); return castlehillOn(); };
+    try {
+      expect(at('')).toBe(true);
+      expect(at('?castlehill=1')).toBe(true);
+      expect(at('?other=1')).toBe(true);
+      expect(at('?castlehill=0')).toBe(false);
+      setCastlehill(false); expect(at('')).toBe(false);
+      setCastlehill(true); expect(at('?castlehill=0')).toBe(true);
+    } finally { setCastlehill(null); vi.unstubAllGlobals(); }
+    expect(castlehillOn()).toBe(false); // (no address bar, as in node tests: off unless a test forces it)
   });
 });
