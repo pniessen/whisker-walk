@@ -16,6 +16,7 @@ import { createWater } from '../render/water.js';
 import { hash01 } from './hashmath.js';
 import * as P from './savannaplan.js';
 import * as K from './savannakit.js';
+import { addDecor } from './savannadecor.js';
 import { ST } from './savannastages.js'; // the stage's slot (filled by its chunk, loaded with this one: areas.js)
 
 export { SAVANNA_NAME, SAVANNA_BOUNDS, SAVANNA_SPAWN } from './savannaplan.js';
@@ -81,6 +82,7 @@ export function build(/** @type {import('three').Scene} */ scene, /** @type {{ q
     K.pole(kit, M, R.x2, R.z2, 2.2);
     K.ribbon(kit, M, R.x1, R.x2, R.z1, 1.7);
     addTufts(kit, M);
+    addDecor(kit, M);
     for (const m of kit.meshes()) scene.add(m);
     ST.b?.draw?.(scene);
 
