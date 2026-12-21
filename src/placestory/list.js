@@ -187,6 +187,16 @@ export const PLACE_STORIES = {
     module: 'src/placestory/bamboo/index.js',
     load: () => import('./bamboo/index.js'),
   },
+  // The Boat That Must Reach the Top (Canal Lock: only with ?canallock=1, which the story's own start checks). Four stages, walk-scoped: nothing is saved (the reserved id's record is never written). No journal page, no keepsake.
+  canallock: {
+    module: 'src/placestory/canallock/index.js',
+    load: () => import('./canallock/index.js'),
+  },
+  // Kumquat's Bell (the Lantern Night Market, a dev-switch world: ?nightmarket=1). Four beats, walk-scoped: nothing is saved (the reserved id's record is never written). No journal page, no keepsake.
+  nightmarket: {
+    module: 'src/placestory/nightmarket/index.js',
+    load: () => import('./nightmarket/index.js'),
+  },
   woods: {
     ...longDry('woods', () => import('./longdry/woods.js')),
     // (the one page of the five: how many clans trust her, and after the ceremony the title and stick)

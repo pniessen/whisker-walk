@@ -165,6 +165,18 @@ export const STORY_CARDS = {
     preview: 'The grove is very quiet. Three posts hold three empty hooks.',
     done: ['Three chimes hang in the grove, and the wind plays them.'],
   },
+  // The Boat That Must Reach the Top (Canal Lock, only with ?canallock=1): walk-scoped, so the card is the same at every start.
+  canallock: {
+    title: 'The Boat That Must Reach the Top',
+    preview: 'The boat Wren is stuck below the lock. Tansy points at the reeds.',
+    done: ['The lanterns glow.'],
+  },
+  // Kumquat's Bell (the Lantern Night Market, ?nightmarket=1): walk-scoped, so the card is the same at every start.
+  nightmarket: {
+    title: 'Kumquat\'s Bell',
+    preview: 'Kumquat, the stall cat, has lost the bell from her collar. She points at a crate.',
+    done: ['The bell rings again, and the lanterns glow.'],
+  },
 };
 
 // The Long Dry: one card for all five territories, saying what is due on this walk (longdry/rules.js), or none. A chapter whose
