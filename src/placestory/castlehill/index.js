@@ -1,6 +1,6 @@
 // CASTLE HILL'S STORY, "The Supper Bell" (a lazy chunk on the place story host, docs/story-host.md; the design is section 6 of docs/superpowers/specs/2026-12-10-castle-hill-design.md; beats.js has the beats).
 // Merlon the old grey cat and the jackdaws never talk: they point, hum and tilt their heads, with a picture in a bubble (a bell, a ball of twine). No danger, no chase, no loss: a missed day costs nothing.
-// WALK-SCOPED: nothing is saved (no record is written, no step, no keepsake), so the story plays again on every walk. Castle Hill is reachable only by ?castlehill=1 (src/devworlds.js).
+// WALK-SCOPED: nothing is saved (no record is written, no step, no keepsake), so the story plays again on every walk. Castle Hill is on for everyone (?castlehill=0 turns it off; src/castlehillflag.js).
 // The cast is the life's (src/world/castlehilllife.js: 'castlehill:merlon' by name in the scene); the story only reads where Merlon stands. It cannot stall: 90 seconds with no step forward and the story takes the next one itself.
 // No random number, no clock (the caller's dt). After the story the bell stays easy to ring.
 import { storyAnswers } from '../../answers/index.js';
