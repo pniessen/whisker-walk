@@ -65,6 +65,7 @@ import { fjordOn } from './fjordflag.js';
 import { sunreedOn } from './sunreedflag.js';
 import { cenoteOn } from './cenoteflag.js';
 import { windisleOn } from './windisleflag.js';
+import { hillpathOn } from './hillpathflag.js';
 import { soukOn } from './soukflag.js';
 import { lakefenOn } from './lakefenflag.js';
 import { floatingmarketOn } from './floatingmarketflag.js';
@@ -201,7 +202,11 @@ export const GATEWAY_ENDS = Object.freeze({
   ...(archesOn() ? { arches: Object.freeze([end({ id: 'arches-pines', gateway: 'pines-arches', x: -47, z: 26, faces: 'west', to: 'pines', twin: 'pines-arches', look: 'signpost' })]) } : {}),
   hollow: Object.freeze([
     end({ id: 'hollow-river', gateway: 'river-hollow', x: 0, z: 29.5, faces: 'south', to: 'river', twin: 'river-hollow', look: 'signpost' }),
+    // The Long Hill (the map step; only with ?hillpath=1): the west path's far end, at the orchard's edge (bounds x -30), facing west, a signpost with its painted name board; she lands 3.6 m in on the path, facing east.
+    ...(hillpathOn() ? [end({ id: 'hollow-hillpath', gateway: 'hollow-hillpath', x: -27.5, z: 0, faces: 'west', to: 'hillpath', twin: 'hillpath-hollow', look: 'signpost', sign: true })] : []),
   ]),
+  // The Long Hill's own way back: the foot of the path by the tea house (bounds z 65), facing south; she lands 3.6 m in at (-3.5, 58.8), facing north up the climb, as the spawn (2.7, 61) does.
+  ...(hillpathOn() ? { hillpath: [end({ id: 'hillpath-hollow', gateway: 'hollow-hillpath', x: -3.5, z: 62.4, faces: 'south', to: 'hollow', twin: 'hollow-hillpath', look: 'signpost' })] } : {}),
   savanna: Object.freeze([
     end({ id: 'savanna-river', gateway: 'river-savanna', x: -54.5, z: 50.2, faces: 'west', to: 'river', twin: 'river-savanna', look: 'signpost' }),
     // Wattle Creek's way in (the map step; only with ?wattle=1): the south edge (bounds z 55), a signpost with its painted name board.
@@ -315,7 +320,7 @@ export function liveEndsFor(/** @type {unknown} */ areaId, /** @type {GateCatalo
   const areas = /** @type {Record<string, { flag?: string }>} */ (catalog && catalog.areas);
   // a place behind its own switch (the Treehouse village, `flag: 'treehouse'`; Bonebrook Valley, `flag: 'bonebrook'`) has no live end until the switch is on, and nor has the end inside it
   // (Dune Oasis's ends are spread in only while ?dunes=0 is not, below; Sunset Savanna's while ?savanna=0 is not; Harvest Hollow's while ?hollow=0 is not)
-  return endsFor(areaId, table).filter((e) => own(areas, e.to) && !(areas[e.to].flag === 'treehouse' && !treehouseOn()) && (savannaOn() || (areas[e.to].flag !== 'savanna' && areaId !== 'savanna')) && (hollowOn() || (areas[e.to].flag !== 'hollow' && areaId !== 'hollow')) && (bonebrookOn() || (areas[e.to].flag !== 'bonebrook' && areaId !== 'bonebrook')) && (alpineOn() || (areas[e.to].flag !== 'alpine' && areaId !== 'alpine')) && (bambooOn() || (areas[e.to].flag !== 'bamboo' && areaId !== 'bamboo')) && (auroraOn() || (areas[e.to].flag !== 'aurora' && areaId !== 'aurora')) && (fjordOn() || (areas[e.to].flag !== 'fjord' && areaId !== 'fjord')) && (soukOn() || (areas[e.to].flag !== 'souk' && areaId !== 'souk')) && (wattleOn() || (areas[e.to].flag !== 'wattle' && areaId !== 'wattle')) && (nightmarketOn() || (areas[e.to].flag !== 'nightmarket' && areaId !== 'nightmarket')) && (cenoteOn() || (areas[e.to].flag !== 'cenote' && areaId !== 'cenote')) && (windisleOn() || (areas[e.to].flag !== 'windisle' && areaId !== 'windisle')) && (sunreedOn() || (areas[e.to].flag !== 'sunreed' && areaId !== 'sunreed')) && (chimneyvaleOn() || (areas[e.to].flag !== 'chimneyvale' && areaId !== 'chimneyvale')));
+  return endsFor(areaId, table).filter((e) => own(areas, e.to) && !(areas[e.to].flag === 'treehouse' && !treehouseOn()) && (savannaOn() || (areas[e.to].flag !== 'savanna' && areaId !== 'savanna')) && (hollowOn() || (areas[e.to].flag !== 'hollow' && areaId !== 'hollow')) && (bonebrookOn() || (areas[e.to].flag !== 'bonebrook' && areaId !== 'bonebrook')) && (alpineOn() || (areas[e.to].flag !== 'alpine' && areaId !== 'alpine')) && (bambooOn() || (areas[e.to].flag !== 'bamboo' && areaId !== 'bamboo')) && (auroraOn() || (areas[e.to].flag !== 'aurora' && areaId !== 'aurora')) && (fjordOn() || (areas[e.to].flag !== 'fjord' && areaId !== 'fjord')) && (soukOn() || (areas[e.to].flag !== 'souk' && areaId !== 'souk')) && (wattleOn() || (areas[e.to].flag !== 'wattle' && areaId !== 'wattle')) && (nightmarketOn() || (areas[e.to].flag !== 'nightmarket' && areaId !== 'nightmarket')) && (cenoteOn() || (areas[e.to].flag !== 'cenote' && areaId !== 'cenote')) && (windisleOn() || (areas[e.to].flag !== 'windisle' && areaId !== 'windisle')) && (hillpathOn() || (areas[e.to].flag !== 'hillpath' && areaId !== 'hillpath')) && (sunreedOn() || (areas[e.to].flag !== 'sunreed' && areaId !== 'sunreed')) && (chimneyvaleOn() || (areas[e.to].flag !== 'chimneyvale' && areaId !== 'chimneyvale')));
 }
 
 export function gatewayNear(/** @type {string} */ areaId, /** @type {number} */ x, /** @type {number} */ z, /** @type {GateCatalog} */ catalog, { reach = GATE_REACH, table = GATEWAY_ENDS } = /** @type {{ reach?: number, table?: typeof GATEWAY_ENDS }} */ ({})) {

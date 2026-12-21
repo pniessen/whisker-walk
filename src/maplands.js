@@ -10,6 +10,7 @@ import { fjordOn } from './fjordflag.js';
 import { sunreedOn } from './sunreedflag.js';
 import { cenoteOn } from './cenoteflag.js';
 import { windisleOn } from './windisleflag.js';
+import { hillpathOn } from './hillpathflag.js';
 
 export const MAPLANDS = Object.freeze({
   homeLand: Object.freeze({
@@ -25,11 +26,11 @@ export const MAPLANDS = Object.freeze({
       [-70, 320], // Hollow slot
       [-400, 430], // Bonebrook slot
       [-100, 650], // Lake and Fen slot
-      [-640, 250], // Hill Path slot
+      [-640, 250], // Hill Path slot (taken by The Long Hill's map step, ?hillpath=1)
       [-280, 500], // spare 1
       [-580, 150], // spare 2
     ],
-    ids: [],
+    ids: hillpathOn() ? ['hillpath'] : [], // The Long Hill takes its own reserved slot (Hill Path, its map step, ?hillpath=1)
   }),
   coldNorth: Object.freeze({
     name: 'The Cold North',
