@@ -68,6 +68,7 @@ import { alpineOn } from './alpineflag.js';
 import { bambooOn } from './bambooflag.js';
 import { wattleOn } from './wattleflag.js';
 import { auroraOn } from './auroraflag.js';
+import { chimneyvaleOn } from './chimneyvaleflag.js';
 import { nightmarketOn } from './nightmarketflag.js';
 import { fjordOn } from './fjordflag.js';
 import { sunreedOn } from './sunreedflag.js';
@@ -523,6 +524,8 @@ export const CATALOG = {
     ...(wattleOn() ? { wattle: { name: 'Wattle Creek', price: 0, requires: { area: 'savanna', walks: 2 }, flag: 'wattle' } } : {}),
     // Aurora Ice Bay (map step, owner 2026-12-10; its own spot in the Cold North, 2026-12-21): a free place of the Other region, after 2 Snowville walks, entered by Snowville's north signpost (no gate, no teleport). `flag: 'aurora'` keeps it out of every card, map, signpost and walk until ?aurora=1.
     ...(auroraOn() ? { aurora: { name: 'Aurora Ice Bay', price: 0, requires: { area: 'snowville', walks: 2 }, flag: 'aurora' } } : {}),
+    // Chimney Valley (map step, owner 2026-12-10; its own spot in the Sunlands, 2026-12-21): a free place of the Other region, after 2 Seaside walks, entered by the Seaside's second south signpost (no gate, no teleport). `flag: 'chimneyvale'` keeps it out of every card, map, signpost and walk until ?chimneyvale=1.
+    ...(chimneyvaleOn() ? { chimneyvale: { name: 'Chimney Valley', price: 0, requires: { area: 'seaside', walks: 2 }, flag: 'chimneyvale' } } : {}),
     // Night Market (map step, owner 2026-12-10; its own island slot in the East Sea, 2026-12-21): a free place of the Urban region, after 2 Lake and Fen walks, entered by Lake and Fen's east signpost (no gate, no teleport). `flag: 'nightmarket'` keeps it out of every card, map, signpost and walk until ?nightmarket=1.
     ...(nightmarketOn() ? { nightmarket: { name: 'Night Market', price: 0, requires: { area: 'lakefen', walks: 2 }, flag: 'nightmarket' } } : {}),
     // Fjord Harbour (map step, owner 2026-12-10; its own spot in the Cold North, 2026-12-21): a free place of the Other region, after 2 Snowville walks, entered by Snowville's north signpost beside Aurora's (no gate, no teleport). `flag: 'fjord'` keeps it out of every card, map, signpost and walk until ?fjord=1.

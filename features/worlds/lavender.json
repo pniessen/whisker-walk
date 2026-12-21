@@ -1,8 +1,8 @@
 {
   "row": {"budget":"staged","flag":null,"gate":null,"id":"lavender","jobs":null,"map":null,"modules":["src/world/lavender.js"],"nameKey":null,"region":null,"storyPlace":false,"storyRecord":null,"walksKey":"lavender"},
-  "edition": {"id":"world-lavender","kind":"feature","desc":"Lavender Valley (slice 1: the place only. A pale summer valley of three stone-walled terraces with ramps, a dry stream under a small stone bridge, curving lavender rows, a stone farmhouse, a drying barn, a hidden hive tree and a view bench; walkable and quiet, nothing alive, no jobs, no story)","switches":["?lavender"],"default":"off; ?lavender=1 starts a solo walk there (a dev switch, not in the menu)","status":{"web":"flag","ios":"flag","android":"flag","board":"flag","family":"flag","swift":"missing"},"note":"swift: not built"},
+  "edition": {"id":"world-lavender","kind":"feature","desc":"Lavender Valley (slice 2: the place and its life. A pale summer valley of three stone-walled terraces with ramps, a dry stream under a small stone bridge, curving lavender rows, a stone farmhouse, a drying barn, a hidden hive tree and a view bench; walkable and quiet; an unnamed apprentice tending the rows, 80 friendly bees, 12 butterflies, a lizard and four swallows; no jobs, no story)","switches":["?lavender"],"default":"off; ?lavender=1 starts a solo walk there (a dev switch, not in the menu)","status":{"web":"flag","ios":"flag","android":"flag","board":"flag","family":"flag","swift":"missing"},"note":"swift: not built"},
   "gaps": {"catalog":"mapstep","region":"mapstep","map":"mapstep","layout":"mapstep","land":"mapstep","icon":"mapstep","jobplaces":"devswitch","jobloader":"devswitch"},
   "coop": false,
-  "life": false,
+  "life": true,
   "staged": {"label":"lavender stages","stageCeiling":65,"totalCeiling":150,"stages":[["lavenderb","b",["src/world/lavenderstageb.js"],"the drawn pieces: out of the landing"]]}
 }
