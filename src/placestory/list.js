@@ -172,6 +172,11 @@ export const PLACE_STORIES = {
     module: 'src/placestory/canyon/index.js',
     load: () => import('./canyon/index.js'),
   },
+  // The Storks Come Home (Tulip Polder, a dev-switch world: ?polder=1). Four beats, walk-scoped: nothing is saved (the reserved id's record is never written). No journal page.
+  polder: {
+    module: 'src/placestory/polder/index.js',
+    load: () => import('./polder/index.js'),
+  },
   woods: {
     ...longDry('woods', () => import('./longdry/woods.js')),
     // (the one page of the five: how many clans trust her, and after the ceremony the title and stick)

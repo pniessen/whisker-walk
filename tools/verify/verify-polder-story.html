@@ -1,0 +1,164 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Tulip Polder slice 3: the story (The Storks Come Home), from the cat's eye</title>
+<style>html,body{margin:0;overflow:hidden;background:#000}</style>
+<!-- Tulip Polder slice 3 (the story). The built place with its life (as verify-polder.html), and the REAL story started through src/placestory/hook.js and the story host, a scripted cat playing it:
+     Wiek's picture over her head, the brake rope, the winch wheel and the windvane, the wheel of twigs at the north landing, the nest on the stork pole, the dyke bench, the storks circling and home, and the story card.
+     Driven by tools/verify/polder-story-shot.mjs: window.__shot(name) plays the script forward to the named moment (names in order), window.__stats(). Not the whole walk: no post effects, HUD or sound.
+     The walk's carry list is a small stand-in here (things lie where they are put and follow the cat's mouth). -->
+<script type="module">
+  import * as THREE from 'three';
+  import { setUpRenderer } from '/src/boot/rendersetup.js';
+  import { createSun, createFill } from '/src/render/rig.js';
+  import { buildCat } from '/src/cat/model.js';
+  import { loadPolderStages } from '/src/world/polderstages.js';
+  import { build } from '/src/world/polder.js';
+  import { startPlaceStory, loadPlaceStory } from '/src/placestory/hook.js';
+  import { createStoryCard } from '/src/ui/storycard.js';
+  import * as SR from '/src/placestory/polder/beats.js';
+
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  document.body.append(renderer.domElement);
+  const env = setUpRenderer(renderer, true);
+  renderer.setPixelRatio(1);
+  await loadPolderStages();
+  const scene = new THREE.Scene();
+  const area = build(scene);
+  scene.environment = env;
+  scene.environmentIntensity = 0.5;
+  const sun = createSun();
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  Object.assign(sun.shadow.camera, { left: -45, right: 45, top: 45, bottom: -45, near: 1, far: 200 });
+  const fill = createFill(area.groundBounce);
+  scene.add(sun, fill);
+  const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.1, 300);
+  const cat = buildCat('tabby');
+  scene.add(cat);
+  const life = area.life({ reducedMotion: false });
+  const gy = (x, z) => area.ground.y(x, z);
+
+  // a small stand-in for the walk's carry list: things lie where they are put, and the held one follows the cat's mouth
+  const things = new Map();
+  const mouth = { held: null, grip: 0 };
+  const carry = {
+    mouth,
+    items: {
+      list: [],
+      addHidden(c) { const it = { ...c, story: false, onGround: false }; it.mesh.visible = false; scene.add(it.mesh); things.set(c.id, it); this.list.push(it); return it; },
+      placeAt(id, x, z) { const it = things.get(id); it.mesh.position.set(x, gy(x, z), z); it.mesh.visible = true; it.onGround = true; },
+      showAt() {}, hold() {},
+      take(id) { const it = things.get(id); if (!it) return; it.mesh.removeFromParent(); things.delete(id); this.list.splice(this.list.indexOf(it), 1); },
+    },
+  };
+
+  // the real story, through the register and the host
+  const state = { placeStories: {}, walks: { polder: 0 } };
+  const toasts = [];
+  const walk = {
+    scene, areaData: area, ground: area.ground, reducedMotion: false, seed: 11, camera,
+    progression: { state, savePlaceStory: () => false },
+    hud: { toast: (text, pts, opts) => { toasts.push(text); opts?.onShown?.(); }, setToastHold() {} },
+    log: { awardOnce: () => 0 }, audio: {},
+  };
+  const session = { cat, carry, story: null, fx: { burst() {} }, pounceTime: 0, areaLife: life };
+  await loadPlaceStory('polder', false);
+  startPlaceStory(session, { sessionStore: { isCurrent: () => true }, areaId: 'polder', note: (where, err) => console.error(where, err), walk });
+  const story = session.story;
+  if (!story) throw new Error('no story for the polder');
+  const { running } = await import('/src/placestory/polder/index.js');
+
+  let clock = 0, heading = 0, fixed = null;
+  const place = () => {
+    const c = cat.position;
+    if (fixed) { camera.position.set(fixed.at[0], fixed.at[1], fixed.at[2]); camera.lookAt(fixed.look[0], fixed.look[1], fixed.look[2]); return; }
+    const sx = Math.sin(heading), cz = Math.cos(heading);
+    camera.position.set(c.x - sx * 4.6 + cz * 1.2, c.y + 2.3, c.z - cz * 4.6 - sx * 1.2);
+    camera.lookAt(c.x + sx * 3, c.y + 0.8, c.z + cz * 3);
+  };
+  const frame = (dt) => {
+    for (const [id, it] of things) {
+      if (mouth.held?.id === id) it.mesh.position.set(cat.position.x + Math.sin(heading) * 0.55, cat.position.y + 0.3, cat.position.z + Math.cos(heading) * 0.55);
+    }
+    place();
+    life.update(dt, clock, { x: cat.position.x, z: cat.position.z }, camera);
+    story.update(dt, (clock += dt), cat.position);
+  };
+  const wait = (secs, until = () => false) => { for (let i = 0; i < secs * 30 && !until(); i++) frame(1 / 30); };
+  const toward = (p) => { heading = Math.atan2(p.x - cat.position.x, p.z - cat.position.z); cat.rotation.y = heading + Math.PI; }; // (the cat model faces -z at yaw 0)
+  const put = (p) => { cat.position.set(p.x, gy(p.x, p.z), p.z); };
+  const press = () => { story.offer({ cat: { position: cat.position }, prompt: null }, () => {}); story.interact(); };
+  const catAt = (p, face, secs = 0.6) => { put(p); toward(face); wait(secs); };
+  const cam = (at, lk, widen = true) => { const f = widen && innerWidth < 600 ? 1.5 : 1; fixed = { at: [lk[0] + (at[0] - lk[0]) * f, at[1] + (f - 1) * 0.8, lk[2] + (at[2] - lk[2]) * f], look: lk }; place(); };
+  const SHOTS = {
+    'arrival': () => { // the mill, Wiek at its door with her rope picture over her head, the brake rope beside the door
+      fixed = null;
+      const w = life.state().wiek;
+      catAt({ x: w.x + 3.6, z: w.z + 4 }, { x: w.x, z: w.z }, 0.5);
+      cam([SR.ROPE.x + 1.5, 2.4, SR.ROPE.z + 8.5], [SR.ROPE.x - 1.6, 1.2, SR.ROPE.z]);
+    },
+    'rope-pulled': () => { // pulled: the brake creaks off, the sails stay still
+      fixed = null;
+      catAt({ x: SR.ROPE.x + 1.2, z: SR.ROPE.z + 1.3 }, SR.ROPE, 0.4);
+      press(); wait(0.5);
+      cam([SR.ROPE.x + 4.5, 2.6, SR.ROPE.z + 6.5], [SR.ROPE.x - 2.5, 3.2, SR.ROPE.z - 2]);
+    },
+    'wheel-turning': () => { // the winch wheel, the windvane swinging into the wind behind it
+      fixed = null;
+      catAt({ x: SR.WHEEL.x + 1.2, z: SR.WHEEL.z + 1.3 }, SR.WHEEL, 0.4);
+      press(); wait(SR.TURN_S * 0.5);
+      cam([SR.WHEEL.x + 3, 2.4, SR.WHEEL.z + 5], [SR.WHEEL.x + 2, 1.7, SR.WHEEL.z - 1]);
+    },
+    'pinwheel': () => { // the arrow settled, the pinwheel spinning, the mill beyond
+      fixed = null;
+      wait(SR.TURN_S + 0.5, () => running.now.state.winded);
+      wait(0.4);
+      cat.visible = false;
+      cam([SR.VANE.x - 2, 3.6, SR.VANE.z + 8], [SR.VANE.x, 3.6, SR.VANE.z]);
+    },
+    'twigs-landing': () => { // the wheel of twigs lying on the bank by the north landing, Wiek's picture on a twig ring
+      fixed = null;
+      cat.visible = true;
+      catAt({ x: SR.TWIGS.x - 2.2, z: SR.TWIGS.z + 2 }, SR.TWIGS, 0.6);
+      cam([SR.TWIGS.x - 3.2, 2.1, SR.TWIGS.z + 4.5], [SR.TWIGS.x, 0.5, SR.TWIGS.z]);
+    },
+    'nest-on-pole': () => { // carried to the stork pole and lifted on: the new nest on top
+      fixed = null;
+      const it = things.get('story-polder-twigs') ?? [...things.values()][0];
+      put(it.mesh.position); mouth.held = { id: it.id }; wait(0.3);
+      catAt({ x: SR.NEST_FOOT.x, z: SR.NEST_FOOT.z }, { x: SR.NEST_FOOT.x, z: SR.NEST_FOOT.z + 1.4 }, 0.4);
+      press(); mouth.held = null; wait(0.6);
+      cam([SR.NEST_FOOT.x - 5, 4.5, SR.NEST_FOOT.z - 6], [SR.NEST_FOOT.x, 6.2, SR.NEST_FOOT.z + 1.4]);
+    },
+    'bench-wiek': () => { // up on the dyke: Wiek on the top path by the bench, the river beyond
+      fixed = null;
+      cat.visible = true;
+      catAt({ x: SR.BENCH.x, z: SR.BENCH.z - 1.4 }, SR.BENCH, 0.8);
+      cam([SR.BENCH.x, gy(SR.BENCH.x, SR.BENCH.z) + 2.3, SR.BENCH.z + 8.5], [SR.BENCH.x - 0.3, gy(SR.BENCH.x, SR.BENCH.z) + 1, SR.BENCH.z + 1]);
+    },
+    'storks-circling': () => { // she sits: two storks circle the turning mill
+      fixed = null;
+      put(SR.BENCH); toward({ x: SR.BENCH.x + 10, z: SR.BENCH.z - 3 }); press(); wait(20);
+      cat.visible = false;
+      cam([SR.BENCH.x + 6, 5.5, SR.BENCH.z + 14], [-22, 8, -12], false);
+    },
+    'storks-home': () => { // down on the new nest, beaks clattering
+      fixed = null;
+      wait(SR.LANDED_S + 1, () => running.now.beat === SR.BEAT.TOLD);
+      wait(1.5);
+      cam([30, 3.2, 14], [34, 7.2, 25], false);
+    },
+  };
+  window.__spots = [...Object.keys(SHOTS), 'card'];
+  window.__shot = (name) => {
+    if (name === 'card') {
+      const card = createStoryCard({ place: 'polder', progression: { state }, touch: innerWidth < 600 });
+      card.open();
+      document.title = 'card';
+    } else SHOTS[name]();
+    renderer.render(scene, camera);
+    return name;
+  };
+  window.__stats = () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, beat: running.now.beat, toasts: toasts.length, state: running.now.state });
+  window.__ready = true;
+</script>
