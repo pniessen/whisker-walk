@@ -17,7 +17,7 @@ mkdirSync(out, { recursive: true });
 
 const server = await createServer({ root: ROOT, server: { port: 0, host: '127.0.0.1' }, logLevel: 'error' });
 await server.listen();
-const url = `${server.resolvedUrls?.local[0]}tools/verify/verify-aurora-slide.html${process.env.AURORA_QUERY ?? (process.argv[5] === 'nolife' ? '?nolife=1' : '')}`;
+const url = `${server.resolvedUrls?.local[0]}tools/verify/${process.argv[6] ?? process.env.AURORA_PAGE ?? 'verify-aurora-slide.html'}${process.env.AURORA_QUERY ?? (process.argv[5] === 'nolife' ? '?nolife=1' : '')}`;
 const chrome = await launchChrome({ chrome: findChrome(process.env.WW_CHROME), headed: false, gpu: undefined, angle: null, audio: 'off', plant: null, ...size });
 try {
   const tab = await openTab(chrome.port, url);

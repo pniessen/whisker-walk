@@ -110,14 +110,15 @@ function drawFloesAndLamps(/** @type {Kit} */ kit) {
 
 // ---- the sky: still ribbons of light over the open water, and stars. Hung far off, additive, no fog (black adds nothing, so the edges fade out). ----
 const AURORA_STOPS = /** @type {const} */ ([[0, 0x000000], [0.14, 0x3cf2a0], [0.45, 0x1f9c96], [0.75, 0x5a3fae], [1, 0x000000]]);
-function drawRibbon(/** @type {THREE.Scene} */ scene, /** @type {number} */ z, /** @type {number} */ base, /** @type {number} */ tall, /** @type {number} */ phase) {
-  const N = 48, rows = AURORA_STOPS.length, pos = new Float32Array((N + 1) * rows * 3), col = new Float32Array(pos.length);
+/** One ribbon of light over the water, added to the scene and returned (stops: [height 0..1, colour] rows; the lookout's rose ribbon, auroracolony.js, is made with the same code). */
+function drawRibbon(/** @type {THREE.Scene} */ scene, /** @type {number} */ z, /** @type {number} */ base, /** @type {number} */ tall, /** @type {number} */ phase, /** @type {readonly (readonly [number, number])[]} */ stops = AURORA_STOPS) {
+  const N = 48, rows = stops.length, pos = new Float32Array((N + 1) * rows * 3), col = new Float32Array(pos.length);
   /** @type {number[]} */ const idx = [];
   const c = new THREE.Color();
   for (let i = 0; i <= N; i++) {
     const u = i / N, x = -100 + u * 200, y0 = base + 4 * Math.sin(u * 9 + phase) + 2 * Math.sin(u * 23 + phase * 2);
     const bright = Math.sin(u * Math.PI) * (0.7 + 0.3 * Math.sin(u * 61 + phase * 3));
-    AURORA_STOPS.forEach(([v, hex], j) => {
+    stops.forEach(([v, hex], j) => {
       const k = (i * rows + j) * 3;
       pos[k] = x + v * 5 * Math.sin(u * 5 + phase); pos[k + 1] = y0 + v * tall; pos[k + 2] = z + 8 * Math.sin(u * 6 + phase);
       c.setHex(hex).multiplyScalar(bright * 0.55); // (the two ribbons add: any more washes out to white)
@@ -133,6 +134,7 @@ function drawRibbon(/** @type {THREE.Scene} */ scene, /** @type {number} */ z, /
   m.name = 'aurorab:sky';
   Object.assign(m.userData, { noContactShadow: true, noMerge: true });
   scene.add(m);
+  return m;
 }
 
 function drawStars(/** @type {THREE.Scene} */ scene) {
@@ -162,4 +164,5 @@ ST.b = Object.freeze({
     drawStars(scene);
   },
   colliders: () => [],
+  ribbon: drawRibbon, // for the lookout's rose ribbon (auroracolony.js reaches it here, so this file stays its own chunk)
 });
