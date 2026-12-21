@@ -38,6 +38,7 @@ export const REGIONS = Object.freeze({
     'greatwall',
     'polder',
     'canallock',
+    'windisle',
   ],
   // (clockbend is conditional; north-east of the River, the Rooftops are its nearest neighbour)
   town: [

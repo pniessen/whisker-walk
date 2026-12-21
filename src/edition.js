@@ -36,6 +36,7 @@ import { auroraOn } from './auroraflag.js';
 import { nightmarketOn } from './nightmarketflag.js';
 import { fjordOn } from './fjordflag.js';
 import { cenoteOn } from './cenoteflag.js';
+import { windisleOn } from './windisleflag.js';
 import { soukOn } from './soukflag.js';
 import { RESERVED_PLACE_IDS } from './reservedplaces.js';
 
@@ -95,6 +96,7 @@ export function areaShown(entry) {
   if (entry && entry.flag === 'nightmarket' && !nightmarketOn()) return false; // Night Market: behind ?nightmarket=1 (src/nightmarketflag.js)
   if (entry && entry.flag === 'fjord' && !fjordOn()) return false; // Fjord Harbour: behind ?fjord=1 (src/fjordflag.js)
   if (entry && entry.flag === 'cenote' && !cenoteOn()) return false; // Cenote Pueblo: behind ?cenote=1 (src/cenoteflag.js)
+  if (entry && entry.flag === 'windisle' && !windisleOn()) return false; // Gull Crater Isle: behind ?windisle=1 (src/windisleflag.js)
   if (entry && entry.flag === 'souk' && !soukOn()) return false; // The Lantern Souk: on for everyone; ?souk=0 turns it off (src/soukflag.js)
   if (entry && entry.flag === 'alpine' && !alpineOn()) return false; // Alpine Village: on for everyone; ?alpine=0 turns it off (src/alpineflag.js)
   return true;

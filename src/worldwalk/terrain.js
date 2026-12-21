@@ -13,6 +13,7 @@ import { auroraOn } from '../auroraflag.js';
 import { fjordOn } from '../fjordflag.js';
 import { nightmarketOn } from '../nightmarketflag.js';
 import { cenoteOn } from '../cenoteflag.js';
+import { windisleOn } from '../windisleflag.js';
 
 const S = 0.1; // scene units per map unit (graph.js's SCALE)
 // Far-north map steps (Aurora Ice Bay with ?aurora=1, Fjord Harbour with ?fjord=1, at load): their slots are out in the Cold North, beyond the north coast, so the land grid reaches north to them and a small island
@@ -22,17 +23,22 @@ const ISLANDS = [];
 if (auroraOn() && LAYOUT.aurora) ISLANDS.push({ at: [LAYOUT.aurora[0] * S, LAYOUT.aurora[1] * S], snow: true, spur: [[48, 2], [48, -58], [98, -58], [98, 2]] });
 if (fjordOn() && LAYOUT.fjord) ISLANDS.push({ at: [LAYOUT.fjord[0] * S, LAYOUT.fjord[1] * S], snow: false, spur: [[100, 2], [100, -58], [124, -58], [124, 2]] }); // (Fjord Harbour's island is grey rock and moss)
 const FAR_NORTH = ISLANDS.length > 0;
-/** The outline the camera's pan keeps over: the coast, and with a far-north switch on a spur north over the pass to each island. */
-const PAN_BASE = FAR_NORTH ? [COAST[0], ...ISLANDS.flatMap((i) => i.spur), ...COAST.slice(1)] : COAST;
 // Night Market's map step (?nightmarket=1 at load): its island slot is out in the East Sea, past the east coast, so the land grid reaches east to it and a small island lifts it out of the sea
 // (the road to it from Lake and Fen is a causeway, below). Switch off: no island, the grid and the pan outline are exactly as before.
 const NIGHT_AT = nightmarketOn() && LAYOUT.nightmarket ? /** @type {[number, number]} */ ([LAYOUT.nightmarket[0] * S, LAYOUT.nightmarket[1] * S]) : null;
+// Gull Crater Isle's map step (?windisle=1 at load): its slot is the East Sea's second island slot, further east again, so the land grid reaches out to it and a small green island lifts it out of the sea (the road to it is a causeway too, round the north of Night Market's island).
+const WINDISLE_AT = windisleOn() && LAYOUT.windisle ? /** @type {[number, number]} */ ([LAYOUT.windisle[0] * S, LAYOUT.windisle[1] * S]) : null;
+/** The outline the camera's pan keeps over: the coast, and with a far-north switch on a spur north over the pass to each island. */
+const PAN_BASE = FAR_NORTH ? [COAST[0], ...ISLANDS.flatMap((i) => i.spur), ...COAST.slice(1)] : COAST;
 // Cenote Pueblo's map step (?cenote=1 at load): its own slot is out in the Sunlands, south across the water from the Seaside, so the land grid reaches south to it and a small ochre island lifts it out of the sea
 // (the road to it is a causeway, as Aurora's). Switch off: no island, the grid and the pan outline are exactly as before.
 const CENOTE_AT = cenoteOn() && LAYOUT.cenote ? /** @type {[number, number]} */ ([LAYOUT.cenote[0] * S, LAYOUT.cenote[1] * S]) : null;
-/** The pan outline with Night Market's spur east over the causeway (?nightmarket=1: it replaces one coast point, COAST[4], with a loop out to the island and back) and Cenote Pueblo's south over the water (?cenote=1). */
+/** The pan outline: an East Sea spur over the causeways (Night Market's, ?nightmarket=1, replaces one coast point, COAST[4], with a loop out to its island and back; Gull Crater Isle's, ?windisle=1, reaches further east along the north of Night Market's island), and Cenote Pueblo's south over the water (?cenote=1). */
 export const PAN_LAND = (() => {
-  /** @type {number[][]} */ let out = NIGHT_AT ? PAN_BASE.flatMap((p) => (p === COAST[3] ? [p, [226, 18], [226, 62], [178, 62]] : p === COAST[4] ? [] : [p])) : PAN_BASE;
+  /** @type {number[][]} */ let out = NIGHT_AT || WINDISLE_AT ? PAN_BASE.flatMap((p) => {
+    if (p === COAST[3]) return [p, ...(WINDISLE_AT ? [[192, 8], [272, 8], [272, NIGHT_AT ? 62 : 52]] : [[226, 18], [226, 62]]), ...(NIGHT_AT ? [[178, 62]] : [[181, 40]])];
+    return p === COAST[4] && NIGHT_AT ? [] : [p];
+  }) : PAN_BASE;
   if (CENOTE_AT) out = [...out.slice(0, -3), [138, 92], [138, 152], [102, 152], [102, 92.5], ...out.slice(-2)]; // (the coast's last three points are the south shore's east end, its middle and the corner)
   return out;
 })();
@@ -112,6 +118,7 @@ function shaped(x, z) {
   for (const i of ISLANDS) land = Math.max(land, -2.4 + 3.3 * (1 - smooth(10, 18, Math.hypot(x - i.at[0], z - i.at[1])))); // (the far-north islands)
   if (NIGHT_AT) land = Math.max(land, -2.4 + 3.3 * (1 - smooth(10, 18, Math.hypot(x - NIGHT_AT[0], z - NIGHT_AT[1])))); // (Night Market's island)
   if (CENOTE_AT) land = Math.max(land, -2.4 + 3.3 * (1 - smooth(10, 18, Math.hypot(x - CENOTE_AT[0], z - CENOTE_AT[1])))); // (Cenote Pueblo's island)
+  if (WINDISLE_AT) land = Math.max(land, -2.4 + 3.1 * (1 - smooth(9, 17, Math.hypot(x - WINDISLE_AT[0], z - WINDISLE_AT[1])))); // (Gull Crater Isle's island)
   return land < 0.4 ? Math.max(land, 0.4 - 3.2 * smooth(3, 7, nearWay(x, z))) : land;
 }
 
@@ -131,7 +138,7 @@ function fieldH(x, z) {
 
 // The land's grid: its corners' heights, worked out once. Every height on the map is read from these triangles, so the roads,
 // the plazas, the scenery and the cat stand exactly on the land that is drawn.
-const X0 = 2, Z0 = FAR_NORTH ? -64 : -8, NX = NIGHT_AT ? 112 : 97, NZ = ((CENOTE_AT ? 152 : 106) - Z0) / STEP; // (the far edge is z 106, or 152 with Cenote Pueblo's island: 57 rows without a switch, 85 with a far-north island)
+const X0 = 2, Z0 = FAR_NORTH ? -64 : -8, NX = WINDISLE_AT ? 138 : NIGHT_AT ? 112 : 97, NZ = ((CENOTE_AT ? 152 : 106) - Z0) / STEP; // (the far edges: z 106, or 152 with Cenote Pueblo's island; x 226 with Night Market's island, x 278 with Gull Crater Isle's)
 /** @type {Float64Array | null} */ let grid = null;
 /** @type {Float64Array | null} */ let normals = null; // (each corner's smooth normal, from the shaped land)
 /** @type {(x: number, z: number, e: number) => number[]} */
