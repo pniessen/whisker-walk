@@ -24,6 +24,8 @@ function fresh() {
 const targets = tapTargets(worldMapModel(fresh(), CATALOG));
 const k = minScaleFor(targets); // 44 / 92
 const PHONE = { w: 343, h: 420 };
+// The map OPENS framed to the Home Land (today's map and its sky: 1840 x 1160) wherever the wider frame is, and zooms in from that floor.
+const homeFloor = (w, h) => Math.max(Math.min(w / 1840, h / 1160), k);
 const scaleOf = (v, box) => box.w / v.w;
 const inside = (v, world) => {
   const wx = world.x ?? 0; const wy = world.y ?? 0;
@@ -50,18 +52,18 @@ it("a phone starts zoomed in round today's place, inside the world", () => {
   expect(v.x + v.w / 2).toBeCloseTo(1080, 6); // centred on it where the edges allow
 });
 
-it('an iPad and a desktop see the world at floor scale', () => {
-  // With the new 3600x2340 world, devices at floor scale show a large portion of the world
+it('an iPad and a desktop see the Home Land at floor scale', () => {
+  // The opening view is the Home Land as before the frame grew (no blank sea); the rest of the frame shows when zooming out
   const ipad = startView(WORLD, { w: 900, h: 480 }, [843, 566], k);
-  expect(ipad.w).toBeCloseTo(900 / k, 6); // iPad width at floor scale
+  expect(ipad.w).toBeCloseTo(900 / homeFloor(900, 480), 6); // the whole Home Land across
   expect(ipad.x + ipad.w <= WORLD.x + WORLD.w + 1e-9).toBe(true); // doesn't exceed world bounds
   const medium = startView(WORLD, { w: 820, h: 432 }, [843, 566], k);
-  expect(medium.w).toBeCloseTo(820 / k, 6);
+  expect(medium.w).toBeCloseTo(820 / homeFloor(820, 432), 6);
   expect(medium.x + medium.w <= WORLD.x + WORLD.w + 1e-9).toBe(true);
   // An even larger desktop at floor scale shows most of the world width
   const desktop = startView(WORLD, { w: 1190, h: 595 }, [843, 566], k);
-  expect(desktop.w).toBeCloseTo(1190 / k, 6);
-  expect(desktop.h).toBeCloseTo(595 / k, 6);
+  expect(desktop.w).toBeCloseTo(1190 / homeFloor(1190, 595), 6);
+  expect(desktop.h).toBeCloseTo(595 / homeFloor(1190, 595), 6);
   expect(desktop.x + desktop.w <= WORLD.x + WORLD.w + 1e-9).toBe(true);
 });
 
@@ -98,8 +100,8 @@ it("within WORLD_VIEW the view reaches the Moor's top margin and the whole view 
   const deskBox = { w: 1190, h: 595 };
   const desk = startView(WORLD_VIEW, deskBox, [843, 566], k);
   // Desktop at floor scale shows a large portion but not necessarily starting at world bounds
-  expect(desk.w).toBeCloseTo(1190 / Math.max(Math.min(1190 / WORLD_VIEW.w, 595 / WORLD_VIEW.h), k), 6);
-  expect(desk.h).toBeCloseTo(595 / Math.max(Math.min(1190 / WORLD_VIEW.w, 595 / WORLD_VIEW.h), k), 6);
+  expect(desk.w).toBeCloseTo(1190 / homeFloor(1190, 595), 6);
+  expect(desk.h).toBeCloseTo(595 / homeFloor(1190, 595), 6);
   expect(desk.x >= WORLD_VIEW.x && desk.x + desk.w <= WORLD_VIEW.x + WORLD_VIEW.w + 1e-9).toBe(true);
   expect(desk.y >= WORLD_VIEW.y && desk.y + desk.h <= WORLD_VIEW.y + WORLD_VIEW.h + 1e-9).toBe(true);
 });
@@ -163,7 +165,7 @@ it('zooming keeps the point under the fingers and stops at both limits', () => {
   const deskBox = { w: 1190, h: 616 };
   const desk = startView(WORLD, deskBox, [843, 566], k);
   expect(scaleOf(zoomView(desk, 0.001, [600, 308], deskBox, WORLD, k), deskBox)).toBeCloseTo(worldTierScale(WORLD, deskBox), 9);
-  expect(scaleOf(zoomView(desk, 100, [600, 308], deskBox, WORLD, k), { w: 1190 })).toBeCloseTo(MAX_ZOOM * Math.max(Math.min(1190 / WORLD.w, 616 / WORLD.h), k), 9);
+  expect(scaleOf(zoomView(desk, 100, [600, 308], deskBox, WORLD, k), { w: 1190 })).toBeCloseTo(MAX_ZOOM * homeFloor(1190, 616), 9);
 });
 
 it('viewBoxAttr rounds to one decimal', () => {
@@ -251,8 +253,8 @@ describe('attachMapPan', () => {
     expect(off.pan.view.x).toBe(WORLD.x);
     // a kept view from a wider box is refitted to this box, at the floor at least
     const wide = attached({ attach: { view: { x: 0, y: -20, w: 1500, h: 900 } } });
-    expect(scaleOf(wide.pan.view, PHONE)).toBeCloseTo(k, 9);
-    expect(wide.pan.view.h).toBeCloseTo(420 / k, 6);
+    expect(scaleOf(wide.pan.view, PHONE)).toBeGreaterThanOrEqual(worldTierScale(WORLD_VIEW, PHONE) - 1e-9); // (zoomed out to the world tier is allowed)
+    expect(wide.pan.view.h).toBeCloseTo(420 / scaleOf(wide.pan.view, PHONE), 6);
   });
 
   it('defaults to WORLD_VIEW, so the sky at the top is accessible by zooming', () => {
@@ -483,7 +485,7 @@ describe('attachMapPan', () => {
         observe() {}
         disconnect() {}
       });
-      const landFloor = (b) => Math.max(Math.min(b.width / WORLD_VIEW.w, b.height / WORLD_VIEW.h), k);
+      const landFloor = (b) => homeFloor(b.width, b.height);
       // an iPad: starts at floor scale, maintains its zoom ratio when turned
       const ipad = attached({ box: { width: 728, height: 739 } });
       const scale0 = 728 / ipad.pan.view.w;
@@ -496,19 +498,20 @@ describe('attachMapPan', () => {
       expect(ipad.pan.view.w / ipad.pan.view.h).toBeCloseTo(922 / 560, 9);
       // a phone at its floor (44 px targets), turned: still at the floor
       const phone = attached({ box: { width: 347, height: 539 } });
-      phone.frame.fire('click', ev({ target: zoomBtn('out') })); // (it opens framed on her places, a little in from the floor)
+      phone.frame.fire('click', ev({ target: zoomBtn('out') })); // (it opens framed on her places; one step out goes toward the world tier)
+      const before = (347 / phone.pan.view.w) / homeFloor(347, 539);
       phone.svg.size = { width: 772, height: 260 };
       observers.at(-1).fn([]);
-      expect(772 / phone.pan.view.w).toBeCloseTo(k, 9);
+      expect((772 / phone.pan.view.w) / homeFloor(772, 260)).toBeCloseTo(before, 9); // the same distance from its floor
       // zoomed in twice past the floor, turned: twice past the new floor
       const zoomed = attached({ box: { width: 347, height: 539 } });
       zoomed.frame.fire('click', ev({ target: zoomBtn('in') }));
       zoomed.frame.fire('click', ev({ target: zoomBtn('in') }));
-      const z = (347 / zoomed.pan.view.w) / k;
+      const z = (347 / zoomed.pan.view.w) / homeFloor(347, 539);
       expect(z).toBeGreaterThan(1.5);
       zoomed.svg.size = { width: 772, height: 260 };
       observers.at(-1).fn([]);
-      expect((772 / zoomed.pan.view.w) / k).toBeCloseTo(z, 9);
+      expect((772 / zoomed.pan.view.w) / homeFloor(772, 260)).toBeCloseTo(z, 9);
       expect(zoomed.pan.view.w / zoomed.pan.view.h).toBeCloseTo(772 / 260, 9);
     });
 

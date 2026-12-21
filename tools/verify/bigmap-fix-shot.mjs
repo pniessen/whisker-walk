@@ -75,6 +75,10 @@ try {
           await sleep(1200);
           await save('2-zoomedout');
           console.log(name, mode, 'out', JSON.stringify(await evaluate(cdp, info)));
+          await evaluate(cdp, `(() => { const e = document.querySelector('.wm-badge[data-land="sunlands"]'); e.dispatchEvent(new MouseEvent('click', { bubbles: true })); return !!e; })()`);
+          await sleep(1000);
+          await save('2b-tapped-sunlands');
+          console.log(name, mode, 'tapped', JSON.stringify(await evaluate(cdp, info)).slice(0, 120));
           for (let i = 0; i < 12; i++) { await click(cdp, '[data-wm-zoom="in"]'); await sleep(150); }
           await sleep(1200);
           await save('3-zoomedin');

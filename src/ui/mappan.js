@@ -20,8 +20,9 @@ import './worldmap.css';
 import { keepNamesIn } from './mapnames.js';
 import { WORLD_VIEW } from './territorymap.js';
 import { badgesHtml } from './mapbadges.js';
+import { MAPLANDS } from '../maplands.js';
 import { pagePoint } from '../touchinput.js';
-import { MIN_TARGET_PX, floorScale, minScaleFor, clampView, startView, viewBoxAttr, WORLD_TIER_SCALE, LAND_TIER_SCALE, worldTierScale, landTierScale } from './mapframe.js';
+import { MIN_TARGET_PX, floorScale, minScaleFor, clampView, startView, viewBoxAttr, WORLD_TIER_SCALE, LAND_TIER_SCALE, worldTierScale, landTierScale, homeFloor } from './mapframe.js';
 export { MIN_TARGET_PX, minScaleFor, clampView, startView, viewBoxAttr, WORLD_TIER_SCALE, LAND_TIER_SCALE, worldTierScale, landTierScale };
 
 // The page may be turned around (html.flipped, the Board console): fingers and the map's box are then read in the
@@ -67,7 +68,7 @@ export function panView(view, dxPx, dyPx, box, world) {
 // stays under it, within the scale limits.
 export function zoomView(view, factor, [px, py], box, world, minScale) {
   const scale = box.w / view.w;
-  const landFloor = floorScale(world, box, minScale);
+  const landFloor = homeFloor(box, minScale);
   const worldFloor = worldTierScale(world, box);
   const lo = Math.min(landFloor, worldFloor);
   const next = clamp(scale * factor, lo, MAX_ZOOM * landFloor);
@@ -84,13 +85,14 @@ export function zoomView(view, factor, [px, py], box, world, minScale) {
 // new box's floor. Without it the scale is the view's width in this box.
 const shapedFor = (view, box) => Math.abs(view.w * box.h - view.h * box.w) <= 1e-6 * view.w * box.h;
 function refit(view, box, world, minScale, from = /** @type {{ w: number, h: number } | null} */ (null)) {
-  const lo = floorScale(world, box, minScale);
+  const home = homeFloor(box, minScale);
+  const lo = Math.min(home, worldTierScale(world, box));
   let scale = box.w / view.w;
-  if (shapedFor(view, box) && scale >= lo - 1e-9 && scale <= MAX_ZOOM * lo + 1e-9) return clampView(view, world);
+  if (shapedFor(view, box) && scale >= lo - 1e-9 && scale <= MAX_ZOOM * home + 1e-9) return clampView(view, world);
   if (from && from.w > 0 && from.h > 0 && shapedFor(view, from)) {
-    scale = lo * ((from.w / view.w) / floorScale(world, from, minScale));
+    scale = home * ((from.w / view.w) / homeFloor(from, minScale));
   }
-  const s = clamp(scale, lo, MAX_ZOOM * lo);
+  const s = clamp(scale, lo, MAX_ZOOM * home);
   const w = box.w / s;
   const h = box.h / s;
   return clampView({ x: view.x + view.w / 2 - w / 2, y: view.y + view.h / 2 - h / 2, w, h }, world);
@@ -245,7 +247,20 @@ export function attachMapPan(frame, { world = WORLD_VIEW, targets = [], focus = 
     change(zoomView(api.view, dir === 'in' ? ZOOM_STEP : 1 / ZOOM_STEP, [b.w / 2, b.h / 2], b, world, minScale));
   }
 
+  // A tap on a land's badge (world tier): the view comes in to that land at the land tier, centred on it.
+  function flyToLand(/** @type {string | null | undefined} */ key) {
+    const land = key ? /** @type {Record<string, { bounds: { x: number, y: number, w: number, h: number } }>} */ (MAPLANDS)[key] : null;
+    const b = readBox();
+    if (!land || !b) return;
+    const s = homeFloor(b, minScale);
+    const w = b.w / s;
+    const h = b.h / s;
+    change(clampView({ x: land.bounds.x + land.bounds.w / 2 - w / 2, y: land.bounds.y + land.bounds.h / 2 - h / 2, w, h }, world));
+  }
+
   function onFrameClick(e) {
+    const badge = e.target?.closest?.('.wm-badge');
+    if (badge) { flyToLand(badge.getAttribute?.('data-land')); return; }
     const btn = e.target?.closest?.('[data-wm-zoom]');
     if (!btn) return;
     zoomStep(btn.dataset?.wmZoom ?? btn.getAttribute?.('data-wm-zoom'));
