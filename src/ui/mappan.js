@@ -58,8 +58,10 @@ export function panView(view, dxPx, dyPx, box, world) {
 // stays under it, within the scale limits.
 export function zoomView(view, factor, [px, py], box, world, minScale) {
   const scale = box.w / view.w;
-  const lo = floorScale(world, box, minScale);
-  const next = clamp(scale * factor, lo, MAX_ZOOM * lo);
+  const landFloor = floorScale(world, box, minScale);
+  const worldFloor = worldTierScale(world, box);
+  const lo = Math.min(landFloor, worldFloor);
+  const next = clamp(scale * factor, lo, MAX_ZOOM * landFloor);
   const bx = view.x + px / scale;
   const by = view.y + py / scale;
   return clampView({ x: bx - px / next, y: by - py / next, w: box.w / next, h: box.h / next }, world);
