@@ -285,3 +285,153 @@ describe('Canal Lock: the life (slice 2)', () => {
     expect(readSource('src/world/canallockstageb.js')).toMatch(/canallocklife\.js/);
   });
 });
+
+// ---- slice 3: the story (The Boat That Must Reach the Top, src/placestory/canallock/) --------------------------------------------------------------------------------------------------
+const { storyRow } = await import('../src/placestory/hook.js');
+const { STORY_PLACE_IDS, cleanPlaceStories } = await import('../src/placestory/save.js');
+const { start: startStory } = await import('../src/placestory/canallock/index.js');
+const SR = await import('../src/placestory/canallock/beats.js');
+const { CANALLOCK_LINES } = await import('../src/placestory/canallock/words.js');
+const { setCanallock } = await import('../src/canallockflag.js');
+
+describe('Canal Lock: the story (The Boat That Must Reach the Top, slice 3)', () => {
+
+  /** A stand-in for the story host: records every way a story could write the save (there must be none), every line it says, and what lies in the world. */
+  function storyRig({ reducedMotion = true } = {}) {
+    setCanallock(true);
+    const sc = new THREE.Scene();
+    const a = build(sc);
+    const life = a.life({ reducedMotion });
+    const cat = new THREE.Object3D();
+    const writes = [], said = [], items = new Map(), held = { id: null };
+    const never = (name) => (...args) => { writes.push([name, ...args]); return false; };
+    const host = {
+      place: 'canallock', resumed: false, marks: false, reducedMotion, scene: sc, cat, rng: () => 0.5, session: { fx: { burst() {} }, areaLife: life },
+      walk: { audio: { chime() {}, findChime() {}, creak() {} } },
+      ground: a.ground,
+      record: () => ({ step: 0, done: 0, flags: 0, keeps: 0, best: [0, 0, 0, 0], time: [0, 0, 0, 0], slot: [0, 0, 0, 0, 0, 0, 0, 0] }),
+      add: (o) => { sc.add(o); return o; },
+      say: (t) => { said.push(t); },
+      addCollider: () => {},
+      addItem: (it) => { items.set(it.id, { x: it.x, z: it.z }); return true; },
+      removeItem: (id) => { items.delete(id); if (held.id === id) held.id = null; },
+      holding: () => held.id,
+      advance: never('advance'), finish: never('finish'), part: never('part'), rank: never('rank'), setFlags: never('setFlags'), keep: never('keep'), best: never('best'), time: never('time'), setSlot: never('setSlot'),
+    };
+    let t = 0;
+    const story = startStory(host);
+    const frame = (dt = 0.1) => { story.update(dt, t, cat.position); life.update(dt, t, { x: cat.position.x, z: cat.position.z }); t += dt; };
+    const rig = {
+      a, sc, life, cat, writes, said, items, held, story, frame,
+      frames: (secs, dt = 0.1) => { for (let i = 0; i < secs / dt; i++) frame(dt); },
+      at: (p) => { cat.position.set(p.x, 0, p.z); frame(); },
+      pick(id) { const it = items.get(id); cat.position.set(it.x, 0, it.z); held.id = id; frame(); },
+      press() { const line = story.prompt(cat.position); if (line) story.interact(); return line; },
+      /** the whole story, by the player's own steps */
+      play() {
+        this.pick('crank'); this.at(SR.WINDLASS); this.press();
+        this.at(SR.WINDLASS); this.press(); this.at(SR.BEAM); this.press(); this.frames(SR.RISE_S + 0.5);
+        this.at(SR.TOP); this.frame();
+        for (const l of SR.LANTERNS) { this.at(l); this.press(); }
+        this.at(SR.BOWL); this.press(); this.frames(4);
+      },
+    };
+    return rig;
+  }
+
+  it('is registered like the other walk-scoped stories, behind ?canallock=1, needs no new saved key (the reserved id), and writes nothing', () => {
+    expect(storyRow('canallock')).toBeTruthy();
+    expect(STORY_PLACE_IDS).toContain('canallock');
+    expect(Object.keys(cleanPlaceStories({ canallock: { step: 2, flags: 1 } }))).toEqual(['canallock']);
+    const src = ['index', 'beats', 'props', 'cue', 'words'].map((f) => readSource(`src/placestory/canallock/${f}.js`)).join('\n');
+    expect(src).not.toMatch(/host\.(advance|finish|part|rank|setFlags|keep|best|time|setSlot)\b|savePlaceStory|writePlaceStory/);
+    expect(src).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(/);
+    expect(readSource('src/placestory/canallock/beats.js')).not.toMatch(/from 'three'/);
+    setCanallock(false);
+    expect(startStory({ place: 'canallock' })).toBeNull(); // (the switch is off: no story, nothing touched)
+    setCanallock(null);
+  });
+  it('has every spot on dry ground she can walk to, clear of every collider', () => {
+    const rig = storyRig();
+    const spots = { crank: SR.CRANK, top: SR.TOP, bowl: SR.BOWL, ...Object.fromEntries(SR.LANTERNS.map((l, i) => [`lamp${i}`, l])) };
+    const F = flood();
+    for (const [name, p] of Object.entries({ ...spots, windlass: SR.WINDLASS, beam: SR.BEAM, gauge: SR.GAUGE })) expect(F.near(p.x, p.z, 1.5), `${name} is reached from the spawn`).toBe(true);
+    for (const [name, p] of Object.entries(spots)) {
+      expect(P.inWater(p.x, p.z), `${name} is dry`).toBe(false);
+      expect(isWalkableAt(rig.a, p.x, p.z), `${name} is walkable`).toBe(true);
+    }
+    for (const [name, p] of Object.entries({ crank: SR.CRANK, top: SR.TOP, bowl: SR.BOWL, ...Object.fromEntries(SR.LANTERNS.map((l, i) => [`lamp${i}`, l])) })) {
+      for (const c of rig.a.colliders) expect(Math.hypot(p.x - c.x, p.z - c.z) - c.r, `${name} clear of a collider`).toBeGreaterThan(0.5);
+    }
+    for (const [name, p] of [['windlass', SR.WINDLASS], ['beam', SR.BEAM]]) { // (the posts are solid: she stands beside them, within the press reach)
+      expect([0, 1, 2, 3, 4, 5, 6, 7].some((k) => isWalkableAt(rig.a, p.x + 1.2 * Math.cos(k * Math.PI / 4), p.z + 1.2 * Math.sin(k * Math.PI / 4))), `${name} has a free side`).toBe(true);
+    }
+    for (const p of [SR.WINDLASS, SR.BEAM]) expect(Math.hypot(p.x - SR.GAUGE.x, p.z - SR.GAUGE.z)).toBeGreaterThan(SR.POST_REACH);
+    expect(Math.hypot(SR.WINDLASS.x - SR.BEAM.x, SR.WINDLASS.z - SR.BEAM.z)).toBeGreaterThan(SR.POST_REACH * 2); // (one press, one post)
+  });
+  it('plays whole, in the story\'s order, with no save write', () => {
+    const rig = storyRig();
+    expect(rig.said[0]).toBe(CANALLOCK_LINES['canallock.story.look']);
+    expect(rig.story.beat).toBe(SR.BEAT.CRANK);
+    rig.at(SR.WINDLASS);
+    expect(rig.story.prompt(rig.cat.position)).toBeNull(); // (the crank comes first)
+    rig.play();
+    expect(rig.story.beat).toBe(SR.BEAT.TOLD);
+    expect(rig.story.state).toMatchObject({ fitted: true, wound: true, beamed: true, risen: true, topped: true, lit: [true, true, true], supper: true });
+    expect(rig.writes).toEqual([]);
+    expect(rig.said).toEqual(expect.arrayContaining(['crank', 'water', 'top', 'told'].map((k) => CANALLOCK_LINES[`canallock.story.${k}`])));
+    expect(rig.story.prompt(rig.cat.position)).toBeNull();
+    expect(rig.story.cue()).toBeNull();
+    setCanallock(null);
+  });
+  it('says what to press at each thing, never before it is ready, and the beam answers "not yet" before the windlass is wound', () => {
+    const rig = storyRig();
+    rig.pick('crank'); rig.at(SR.WINDLASS);
+    expect(rig.story.prompt(rig.cat.position)).toBe(CANALLOCK_LINES['canallock.prompt.fit']);
+    rig.press();
+    rig.at(SR.BEAM);
+    expect(rig.press()).toBe(CANALLOCK_LINES['canallock.prompt.beam']);
+    expect(rig.story.state.beamed).toBe(false);
+    expect(rig.said.length).toBeGreaterThan(0);
+    rig.at(SR.WINDLASS);
+    expect(rig.story.prompt(rig.cat.position)).toBe(CANALLOCK_LINES['canallock.prompt.wind']);
+    for (const [id, line] of Object.entries(CANALLOCK_LINES)) { if (id.includes('prompt')) expect(line, id).toMatch(/^E — /); }
+    setCanallock(null);
+  });
+  it('cannot stall: 90 s of doing nothing takes each next step, to the lanterns lit', () => {
+    const rig = storyRig();
+    rig.at(SR.CRANK);
+    rig.frames(SR.NUDGE_S * 12, 0.25);
+    expect(rig.story.beat).toBe(SR.BEAT.TOLD);
+    expect(rig.writes).toEqual([]);
+    setCanallock(null);
+  });
+  it('gives the cue marks a goal at every beat, Tansy as the caller, and none once the lanterns glow', () => {
+    const rig = storyRig();
+    expect(rig.story.cue().goal).toEqual(SR.CRANK);
+    rig.pick('crank');
+    expect(rig.story.cue().goal).toEqual(SR.WINDLASS);
+    rig.at(SR.WINDLASS); rig.press(); rig.frame();
+    expect(rig.story.cue().goal).toEqual(SR.WINDLASS);
+    rig.press(); rig.frame();
+    expect(rig.story.cue().goal).toEqual(SR.BEAM);
+    expect(rig.story.cue().caller).toEqual(expect.objectContaining({ x: expect.any(Number), z: expect.any(Number) }));
+    rig.at(SR.BEAM); rig.press(); rig.frames(SR.RISE_S + 0.5);
+    expect(rig.story.cue().goal).toEqual(SR.TOP);
+    rig.at(SR.TOP); rig.frame();
+    expect(rig.story.cue().goal).toEqual(SR.LANTERNS[0]);
+    for (const l of SR.LANTERNS) { rig.at(l); rig.press(); }
+    expect(rig.story.cue().goal).toEqual(SR.BOWL);
+    rig.at(SR.BOWL); rig.press(); rig.frames(1);
+    expect(rig.story.cue()).toBeNull();
+    setCanallock(null);
+  });
+  it('has every line in the phrase table (no series words, no foreign words) and disposes twice', async () => {
+    const { phrase } = await import('../src/clanphrases.js');
+    for (const id of Object.keys(CANALLOCK_LINES)) expect(phrase(id), id).toBe(CANALLOCK_LINES[id]);
+    expect(Object.values(CANALLOCK_LINES).join(' ')).not.toMatch(/\b(clan|warrior|StarClan)\b/i);
+    const rig = storyRig();
+    expect(() => { rig.story.dispose(); rig.story.dispose(); rig.story.update(0.1, 0, rig.cat.position); }).not.toThrow();
+    setCanallock(null);
+  });
+});
