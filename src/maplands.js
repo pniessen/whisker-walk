@@ -4,6 +4,7 @@
 // LAYOUT keeps its 22 entries; worldMapModel reads new places from maplands.js.
 
 import { auroraOn } from './auroraflag.js';
+import { chimneyvaleOn } from './chimneyvaleflag.js';
 
 export const MAPLANDS = Object.freeze({
   homeLand: Object.freeze({
@@ -52,9 +53,9 @@ export const MAPLANDS = Object.freeze({
       [1010, 1430], // Rock Canyon slot
       [1440, 1480], // red-rock desert slot
       [100, 1250], // spare 1
-      [1200, 1280], // spare 2
+      [1200, 1280], // spare 2 (Chimney Valley's: dry soft-rock country beside the Rock Canyon, a road down from Sunset Savanna)
     ],
-    ids: [],
+    ids: chimneyvaleOn() ? ['chimneyvale'] : [], // Chimney Valley takes spare 2 (its map step, ?chimneyvale=1)
   }),
   eastSea: Object.freeze({
     name: 'The East Sea',
