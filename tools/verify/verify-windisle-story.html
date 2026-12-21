@@ -1,0 +1,143 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Gull Crater Isle slice 3: the story (Four floats), from the cat's eye</title>
+<style>html,body{margin:0;overflow:hidden;background:#000}</style>
+<!-- Gull Crater Isle slice 3 (Four floats). The built place with its life (as verify-windisle-layout.html), and the REAL story started through src/placestory/hook.js and the story host, a scripted cat playing it:
+     Pumice asks, the four floats (hill, lookout, lake, cove) one at a time to the net basket, then the net goes out. Driven by tools/verify/windisle-story-shot.mjs: window.__shot(name) plays the script forward to the named
+     moment (names in order), window.__stats(). Not the whole walk: no post effects, HUD or sound. The walk's carry list is a small stand-in here (things lie where they are put and follow the cat's mouth). -->
+<script type="module">
+  import * as THREE from 'three';
+  import { setUpRenderer } from '/src/boot/rendersetup.js';
+  import { createSun, createFill } from '/src/render/rig.js';
+  import { buildCat } from '/src/cat/model.js';
+  import { loadWindisleStages } from '/src/world/windislestages.js';
+  import { build } from '/src/world/windisle.js';
+  import { startPlaceStory, loadPlaceStory } from '/src/placestory/hook.js';
+  import * as SP from '/src/placestory/windisle/spots.js';
+  import * as SR from '/src/placestory/windisle/rules.js';
+
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  document.body.append(renderer.domElement);
+  const env = setUpRenderer(renderer, true);
+  renderer.setPixelRatio(1);
+  await loadWindisleStages();
+  const scene = new THREE.Scene();
+  const area = build(scene, {});
+  scene.environment = env;
+  scene.environmentIntensity = 0.45;
+  const sun = createSun();
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  Object.assign(sun.shadow.camera, { left: -55, right: 55, top: 55, bottom: -55, near: 1, far: 200 });
+  sun.position.setLength(60);
+  const fill = createFill(area.groundBounce);
+  scene.add(sun, fill);
+  const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.1, 300);
+  const cat = buildCat('tabby');
+  scene.add(cat);
+  const life = area.life({ reducedMotion: false, tier: { bare: false } });
+
+  // a small stand-in for the walk's carry list: things lie where they are put, and the held one follows the cat's mouth
+  const things = new Map();
+  const mouth = { held: null, grip: 0 };
+  const carry = {
+    mouth,
+    items: {
+      list: [],
+      addHidden(c) { const it = { ...c, story: false, onGround: false }; it.mesh.visible = false; scene.add(it.mesh); things.set(c.id, it); this.list.push(it); return it; },
+      placeAt(id, x, z) { const it = things.get(id); it.mesh.position.set(x, area.ground.y(x, z), z); it.mesh.visible = true; it.onGround = true; },
+      showAt() {}, hold() {},
+      take(id) { const it = things.get(id); if (!it) return; it.mesh.removeFromParent(); things.delete(id); this.list.splice(this.list.indexOf(it), 1); },
+    },
+  };
+
+  const state = { placeStories: {}, walks: { windisle: 0 } };
+  const toasts = [];
+  const walk = {
+    scene, areaData: area, ground: area.ground, reducedMotion: false, seed: 11, camera,
+    progression: { state, savePlaceStory: () => false },
+    hud: { toast: (text, pts, opts) => { toasts.push(text); opts?.onShown?.(); }, setToastHold() {} },
+    log: { awardOnce: () => 0 }, audio: {},
+  };
+  const session = { cat, carry, story: null, fx: { burst() {} }, pounceTime: 0, areaLife: life };
+  await loadPlaceStory('windisle', false);
+  startPlaceStory(session, { sessionStore: { isCurrent: () => true }, areaId: 'windisle', note: (where, err) => console.error(where, err), walk });
+  const story = session.story;
+  if (!story) throw new Error('no story');
+  const { running } = await import('/src/placestory/windisle/index.js');
+
+  let clock = 0, heading = 0, fixed = null;
+  const place = () => {
+    const c = cat.position;
+    if (fixed) { camera.position.set(fixed.at[0], fixed.at[1], fixed.at[2]); camera.lookAt(fixed.look[0], fixed.look[1], fixed.look[2]); return; }
+    const sx = Math.sin(heading), cz = Math.cos(heading);
+    camera.position.set(c.x - sx * 4.6 + cz * 1.2, c.y + 2.3, c.z - cz * 4.6 - sx * 1.2);
+    camera.lookAt(c.x + sx * 3, c.y + 0.8, c.z + cz * 3);
+  };
+  const frame = (dt) => {
+    for (const [id, it] of things) if (mouth.held?.id === id) it.mesh.position.set(cat.position.x + Math.sin(heading) * 0.55, 0.3, cat.position.z + Math.cos(heading) * 0.55), it.mesh.position.y = cat.position.y + 0.3;
+    place();
+    for (const w of area.waterFx) w.update?.(clock);
+    life.update(dt, clock, cat.position, camera);
+    story.update(dt, (clock += dt), cat.position);
+  };
+  const wait = (secs, until = () => false) => { for (let i = 0; i < secs * 30 && !until(); i++) frame(1 / 30); };
+  const toward = (p) => { heading = Math.atan2(p.x - cat.position.x, p.z - cat.position.z); cat.rotation.y = heading + Math.PI; };
+  const put = (p) => { cat.position.set(p.x, area.ground.y(p.x, p.z), p.z); };
+  const press = () => { story.offer({ cat: { position: cat.position }, prompt: null }, () => {}); story.interact(); };
+  const pumice = () => life.state().pumice;
+  const carryFloat = (i) => {
+    const id = `story-windisle-float${i}`, at = SP.FLOATS[i];
+    put({ x: at.x, z: at.z }); toward(SP.BASKET); wait(0.4);
+    mouth.held = { id }; wait(0.3);
+    put({ x: SP.BASKET.x - 0.2, z: SP.BASKET.z - 1.4 }); toward(SP.BASKET); wait(0.4);
+    press(); mouth.held = null; wait(0.4);
+  };
+  // a fixed picture: the camera stands `back` metres from the target on the side `deg` (0 = south of it, looking north), `up` metres above it
+  const shotOf = (target, deg, back, up, lookUp = 0.5) => { const a = (deg * Math.PI) / 180; const cx = target.x + Math.sin(a) * back, cz = target.z + Math.cos(a) * back; fixed = { at: [cx, area.ground.y(cx, cz) + up, cz], look: [target.x, area.ground.y(target.x, target.z) + lookUp, target.z] }; wait(0.3); };
+
+  const SHOTS = {
+    'pumice-asks': () => { // the arrival: Pumice at the jetty's end looks at the empty boat, then at the cat
+      put({ x: 2, z: 27.2 }); toward(pumice()); wait(1);
+      { const q = pumice(); put({ x: q.x, z: q.z - 3.2 }); toward(q); shotOf(q, 150, 6.5, 2.4, 0.5); }
+    },
+    'float-hill': () => { // float 1, snagged in the grass up the windy hill (the pennant points at it)
+      fixed = null; put({ x: 2, z: 27 }); wait(0.5);
+      const p = pumice(); put({ x: p.x, z: p.z - 1.5 }); wait(0.4);
+      put({ x: 14.5, z: 7 }); toward(SP.FLOATS[0]); wait(0.5);
+      put({ x: 17.6, z: 6.6 }); toward(SP.FLOATS[0]); shotOf({ x: 15.6, z: 4.2 }, 95, 8, 2.4, 1.5);
+    },
+    'basket-one': () => { // carried to the net basket by the jetty
+      fixed = null; carryFloat(0);
+      shotOf(SP.BASKET, 240, 4.5, 2.2, 0.3);
+    },
+    'float-lookout': () => { // float 2 beside the lookout path, a tropicbird circling
+      fixed = null; put({ x: 28, z: -9 }); toward(SP.FLOATS[1]); wait(1);
+      shotOf({ x: 31, z: -12.2 }, 200, 5, 2.4, 0.8);
+    },
+    'float-lake': () => { // float 3 on the reeds by the near raft: she wades in
+      fixed = null; carryFloat(1);
+      put({ x: -19.5, z: -19.2 }); toward(SP.FLOATS[2]); wait(0.5);
+      shotOf({ x: -23, z: -15.6 }, 40, 5, 3, 0.2);
+    },
+    'float-cove': () => { // float 4 bobbing in the cove beside the jetty's end
+      fixed = null; carryFloat(2);
+      put({ x: 2.4, z: 28.8 }); toward(SP.FLOATS[3]); wait(0.5);
+      shotOf({ x: 4, z: 29.4 }, 270, 4.5, 2.2, 0.3);
+    },
+    'basket-full': () => { // all four in the basket
+      fixed = null; carryFloat(3);
+      shotOf(SP.BASKET, 240, 4.5, 2.2, 0.3);
+    },
+    'net-out': () => { // she sits beside Pumice and the net goes out on the water
+      fixed = null; const p = pumice(); put({ x: p.x, z: p.z - 1.3 }); toward(p);
+      for (let i = 0; i < (SR.SIT_S + 1) * 30 && running.now.beat !== SR.BEAT.TOLD; i++) { const q = pumice(); put({ x: q.x, z: q.z - 1.3 }); frame(1 / 30); }
+      wait(SR.NET_S + 0.5);
+      shotOf(SP.NET_AT, 280, 6.5, 3.6, 0.2);
+    },
+  };
+  window.__spots = Object.keys(SHOTS);
+  window.__shot = (name) => { SHOTS[name](); renderer.render(scene, camera); return name; };
+  window.__stats = () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, beat: running.now.beat, state: JSON.stringify(running.now.state), pumice: pumice(), cat: [cat.position.x, cat.position.z] });
+  window.__ready = true;
+</script>
