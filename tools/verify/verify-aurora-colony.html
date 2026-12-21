@@ -1,0 +1,82 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Aurora Ice Bay slice 3: the colony, Fizz, the seal pup and the lookout's lights</title>
+<style>html,body{margin:0;overflow:hidden;background:#000}</style>
+<!-- Aurora Ice Bay slice 3. The built place and the colony (auroracolony.js) driven by a fake slide whose run count each picture sets, with the game's renderer settings and a held-night light, one frame per picture.
+     Driven by tools/verify/aurora-slide-shot.mjs with AURORA_PAGE=verify-aurora-colony.html: window.__shot(name), window.__spots, window.__stats(). Not the whole walk: no post effects, HUD or sound. -->
+<script type="module">
+  import * as THREE from 'three';
+  import { setUpRenderer } from '/src/boot/rendersetup.js';
+  import { createSun, createFill } from '/src/render/rig.js';
+  import { buildCat } from '/src/cat/model.js';
+  import { animateCat } from '/src/cat/animator.js';
+  import { loadAuroraStages, ST } from '/src/world/aurorastages.js';
+  import { build } from '/src/world/aurora.js';
+  import * as CP from '/src/world/auroracolonyplan.js';
+
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  document.body.append(renderer.domElement);
+  const env = setUpRenderer(renderer, true);
+  renderer.setPixelRatio(1);
+  await loadAuroraStages();
+  const scene = new THREE.Scene();
+  const area = build(scene);
+  scene.environment = env;
+  scene.environmentIntensity = 0.45;
+  const L = area.duskLight;
+  scene.fog = new THREE.Fog(area.skyDusk.horizon, L.fogNear, L.fogFar);
+  const sun = createSun();
+  sun.color.setHex(L.sunColor);
+  sun.intensity = L.sunIntensity;
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  Object.assign(sun.shadow.camera, { left: -45, right: 45, top: 45, bottom: -45, near: 1, far: 160 });
+  sun.position.setLength(60);
+  const fill = createFill(area.groundBounce);
+  scene.add(sun, fill);
+  const phone = innerWidth < 600;
+  const camera = new THREE.PerspectiveCamera(phone ? 62 : 55, innerWidth / innerHeight, 0.1, 300);
+  const cat = buildCat('tabby');
+  scene.add(cat);
+
+  const DT = 1 / 30;
+  const session = { cat, fx: { burst() {} } };
+  const slide = { runs: 0, frame() {}, promptAt: () => null, interact: () => null, dispose() {} };
+  const at = (x, y, z, tx, ty, tz) => { camera.position.set(x, y, z); camera.lookAt(tx, ty, tz); };
+  let life = null;
+  const run = (secs, where = cat.position) => { for (let i = 0; i < Math.round(secs * 30); i++) { life.update(DT, i * DT, where, camera, session); animateCat(cat, 'follow', 10 + i * DT, 0, false); } };
+  const place = (x, z, yaw) => { cat.position.set(x, 0, z); cat.rotation.y = yaw; animateCat(cat, 'follow', 10, 0); };
+  const fizz = () => life.colony.actors[life.colony.actors.length - 1];
+  const SPOTS = {
+    // the colony on its ledges, from the finish side
+    'colony': () => { place(-10, 3, Math.PI * 1.5); at(-8, 2.6, 9.5, -22, 0.7, 4); run(0.5); },
+    // the line waiting by the start mark, with Fizz beside the banner
+    'queue': () => { place(19, 14.5, Math.PI * 1.5); at(18.4, 2, 18.5, 24.5, 0.5, 14); run(0.5); },
+    // run 1: the four slide down the groove, Fizz only watches
+    'line-slide': () => { slide.runs = 1; run(CP.BEAT_DELAY + 3.2, { x: 0, z: 29 }); place(26, 19, Math.PI); at(28.5, 4.6, 19, 21.4, 0.2, 9); },
+    // run 2: Fizz at the edge of the groove
+    'fizz-lip': () => { slide.runs = 2; run(CP.BEAT_DELAY + 4, { x: 0, z: 29 }); place(20, 18, Math.PI * 1.25); at(19.7, 1.5, 17.4, 22, 0.35, 14.4); },
+    // run 3: she slides a little way and tumbles softly
+    'fizz-tumble': () => { slide.runs = 3; for (let i = 0; i < 30 * 30 && fizz().state !== 'tumble'; i++) run(DT, { x: 0, z: 29 }); run(0.5, { x: 0, z: 29 }); place(17, 8, Math.PI * 1.4); const f = fizz(); at(f.x - 4.2, 2.2, f.z + 3.4, f.x, 0.3, f.z); },
+    // run 4: Fizz arrives last, the line standing at the finish
+    'fizz-full': () => { slide.runs = 4; for (let i = 0; i < 30 * 60 && fizz().state !== 'landed'; i++) run(DT, { x: 0, z: 29 }); run(0.6, { x: 0, z: 29 }); place(-10, 6, Math.PI * 1.5); at(-9, 2.2, 10.5, -16.3, 0.4, 3.8); },
+    // press by the pup: it flaps and sprays
+    'pup': () => { place(CP.PUP.x + 0.3, CP.PUP.z + 2.2, 0); life.colony.promptAt(cat.position); life.colony.interact(); run(0.4, cat.position); at(CP.PUP.x + 3.4, 1.6, CP.PUP.z + 4.6, CP.PUP.x, 0.2, CP.PUP.z + 0.5); },
+    // the lookout: she stands at the bench and the sky holds its show
+    'lights': () => { place(CP.LIGHTS.x, CP.LIGHTS.z, 0); life.colony.promptAt(cat.position); life.colony.interact(); run(8, cat.position); at(CP.LIGHTS.x - 2.8, 1.5, CP.LIGHTS.z + 4.4, CP.LIGHTS.x + 1, 5, CP.LIGHTS.z - 24); },
+    'lights-before': () => { place(CP.LIGHTS.x, CP.LIGHTS.z, 0); run(0.1, cat.position); at(CP.LIGHTS.x - 2.8, 1.5, CP.LIGHTS.z + 4.4, CP.LIGHTS.x + 1, 5, CP.LIGHTS.z - 24); },
+    'overview': () => { place(0, 29, Math.PI); run(0.5); at(0, 46, 52, 0, 0, 0); },
+  };
+  window.__spots = Object.keys(SPOTS);
+  window.__shot = (name) => {
+    life?.dispose();
+    slide.runs = 0;
+    life = ST.d.life({ scene, slide, reducedMotion: false, audio: null });
+    life.update(0, 0, { x: 99, z: 99 }, camera, session);
+    SPOTS[name]();
+    renderer.render(scene, camera);
+    return name;
+  };
+  window.__stats = () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, meshes: scene.children.length });
+  window.__ready = true;
+</script>
