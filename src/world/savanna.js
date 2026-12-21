@@ -83,7 +83,7 @@ export function build(/** @type {import('three').Scene} */ scene, /** @type {{ q
     K.ribbon(kit, M, R.x1, R.x2, R.z1, 1.7);
     addTufts(kit, M);
     addDecor(kit, M);
-    for (const m of kit.meshes()) scene.add(m);
+    for (const m of kit.meshes()) { if (!m.castShadow) m.userData.noCast = true; scene.add(m); } // (the budget test leaves non-casting meshes out of its caster count)
     ST.b?.draw?.(scene);
 
     return {
