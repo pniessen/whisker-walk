@@ -5,6 +5,7 @@
 
 import { auroraOn } from './auroraflag.js';
 import { chimneyvaleOn } from './chimneyvaleflag.js';
+import { fjordOn } from './fjordflag.js';
 
 export const MAPLANDS = Object.freeze({
   homeLand: Object.freeze({
@@ -31,10 +32,10 @@ export const MAPLANDS = Object.freeze({
     bounds: { x: 100, y: -640, w: 1760, h: 580 }, // north, over pass from Snowville, y -640 to -60
     slots: [
       [650, -400], // Aurora Ice Bay slot
-      [1100, -350], // spare 1
+      [1100, -350], // Fjord Harbour slot (was spare 1)
       [1500, -450], // spare 2
     ],
-    ids: auroraOn() ? ['aurora'] : [], // Aurora Ice Bay takes the first slot (its map step, ?aurora=1)
+    ids: [...(auroraOn() ? ['aurora'] : []), ...(fjordOn() ? ['fjord'] : [])], // Aurora Ice Bay takes the first slot (its map step, ?aurora=1), Fjord Harbour the second (?fjord=1: a fjord is a northern coast, so the Cold North; the World Tour atlas is virtual)
   }),
   sky: Object.freeze({
     name: 'The Sky',

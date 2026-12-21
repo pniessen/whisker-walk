@@ -34,6 +34,7 @@ import { bambooOn } from './bambooflag.js';
 import { wattleOn } from './wattleflag.js';
 import { auroraOn } from './auroraflag.js';
 import { chimneyvaleOn } from './chimneyvaleflag.js';
+import { fjordOn } from './fjordflag.js';
 import { soukOn } from './soukflag.js';
 import { RESERVED_PLACE_IDS } from './reservedplaces.js';
 
@@ -91,6 +92,7 @@ export function areaShown(entry) {
   if (entry && entry.flag === 'wattle' && !wattleOn()) return false; // Wattle Creek (Australia): behind ?wattle=1 (src/wattleflag.js)
   if (entry && entry.flag === 'chimneyvale' && !chimneyvaleOn()) return false; // Chimney Valley: behind ?chimneyvale=1 (src/chimneyvaleflag.js)
   if (entry && entry.flag === 'aurora' && !auroraOn()) return false; // Aurora Ice Bay: on for everyone; ?aurora=0 turns it off (src/auroraflag.js)
+  if (entry && entry.flag === 'fjord' && !fjordOn()) return false; // Fjord Harbour: behind ?fjord=1 (src/fjordflag.js)
   if (entry && entry.flag === 'souk' && !soukOn()) return false; // The Lantern Souk: on for everyone; ?souk=0 turns it off (src/soukflag.js)
   if (entry && entry.flag === 'alpine' && !alpineOn()) return false; // Alpine Village: on for everyone; ?alpine=0 turns it off (src/alpineflag.js)
   return true;

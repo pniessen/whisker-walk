@@ -266,6 +266,16 @@ export const BOARD_LANDMARKS = {
     k.ball(x + 2.4, y + 0.55, z + 2.2, 0.9, 0xe0d2be, 3, 8, 0.7); k.ball(x - 1.4, y + 0.45, z + 2.8, 0.75, 0xcdbda6, 3, 8, 0.7); // (the round houses)
     for (const [dx, c] of [[2.6, 0xe5484d], [3.9, 0xf0b73c]]) { k.ball(x + dx, y + 5.2 + (dx > 3 ? 0.8 : 0), z - 1.4, 0.9, c, 4, 8, 1.15); k.box(x + dx, y + 3.7 + (dx > 3 ? 0.8 : 0), z - 1.4, 0.35, 0.3, 0.35, 0x8a6a3a); } // (two balloons and their baskets)
   },
+  fjord(k) { // Fjord Harbour: a quay on a blue inlet between two rock walls, a waterfall, red and ochre boathouses and a small boat
+    const { x, y, z } = k;
+    k.disc(x, y + 0.02, z + 0.6, 5, 0x9fb59a, 20);
+    k.box(x, y + 0.06, z - 0.6, 3, 0.12, 5, 0x6fa6c8); // (the inlet)
+    k.box(x - 3.6, y + 1.6, z - 0.6, 1.8, 3.2, 5.4, 0x77797c); k.box(x + 3.6, y + 1.6, z - 0.6, 1.8, 3.2, 5.4, 0x6f7276); // (the rock walls)
+    k.box(x - 2.9, y + 2.2, z - 1.4, 0.3, 2.4, 0.5, 0xe8f2f8); // (the waterfall)
+    k.box(x, y + 0.2, z + 2.4, 1.2, 0.12, 1.8, 0x9a7a52); // (the quay)
+    k.box(x - 1.6, y + 0.6, z + 3.2, 1.3, 1.1, 1.1, 0xb8452f); k.box(x + 1.6, y + 0.6, z + 3.4, 1.3, 1.1, 1.1, 0xd9a24a); // (the boathouses)
+    k.box(x + 0.2, y + 0.14, z - 1.2, 0.5, 0.18, 1.1, 0xf0efe8); // (the boat)
+  },
   greatwall(k) { // The Great Wall: a stone wall climbing a ridge, its gate arch, three beacon towers (the middle one lit) and pines on the shoulder
     const { x, y, z } = k;
     k.disc(x, y + 0.02, z + 0.8, 4.9, 0x8aa562, 20);
