@@ -154,3 +154,88 @@ describe('Gull Crater Isle: the layout (slice 1)', () => {
     expect(G.y(P.HUT.x, P.HUT.z)).toBe(0);
   });
 });
+
+// ---- slice 2: the life (Pumice, two tropicbirds, three gulls, a crab; animals only, no people) ----
+describe('Gull Crater Isle: the life (slice 2)', () => {
+  it('walks every walker on its plan route, off the colliders and out of the water; the crab sidesteps along its own route', async () => {
+    const L = await import('../src/world/easterislandlifeplan.js');
+    const M = await import('../src/world/windislelifemove.js');
+    const w = await world();
+    const pose = { x: 0, z: 0, yaw: 0 };
+    for (const [name, route, speed] of [['pumice', M.PUMICE_ROUTE, M.SPEED.pumice], ...L.GULLS.map((g, i) => ['gull' + i, g.route, M.SPEED.gull])]) {
+      for (let T = 0; T < 300; T += 1.7) {
+        M.routePose(route, speed, T, pose);
+        expect([name, wet(w.waters, pose.x, pose.z)]).toEqual([name, false]);
+        expect([name, rocks.some((c) => Math.hypot(pose.x - c.x, pose.z - c.z) < c.r)]).toEqual([name, false]);
+      }
+    }
+    const cp = { x: 0, z: 0, yaw: 0, k: 0 };
+    expect(M.crabPose(undefined, cp).k).toBe(0);
+    expect(M.crabPose({ x: L.CRAB.spot.x, z: L.CRAB.spot.z }, cp).k).toBe(1);
+    expect(wet(w.waters, cp.x, cp.z)).toBe(false);
+  });
+
+  it('notices the cat gently within its radius: out of reach nothing changes; close by the birds glide lower but stay up', async () => {
+    const m = await import('../src/world/windislelifemove.js');
+    expect(m.notice(0, 0, undefined, 5)).toBe(0);
+    expect(m.notice(0, 0, { x: 20, z: 0 }, 5)).toBe(0);
+    expect(m.notice(0, 0, { x: 0.5, z: 0 }, 5)).toBe(1);
+    const far = { x: 0, y: 0, z: 0, yaw: 0, flap: 0, w: 0 }, near = { ...far };
+    m.birdPose(0, 12, undefined, far);
+    m.birdPose(0, 12, { x: far.x, z: far.z }, near);
+    expect(near.y).toBeLessThan(far.y);
+    expect(near.y).toBeGreaterThan(1);
+  });
+
+  it('builds a life of animals only that moves, holds still under reduced motion, and disposes cleanly, twice', async () => {
+    await world();
+    const { build } = await import('../src/world/windisle.js');
+    const s = new THREE.Scene(), a = build(s), before = s.children.length;
+    const cat = { x: 2, z: 20 };
+    const snap = (l) => l.group.children.map((c) => c.position.toArray().join() + c.rotation.toArray().join()).join('|');
+    const live = a.life({ reducedMotion: false }), held = a.life({ reducedMotion: true });
+    expect(live.group.children.map((c) => c.name)).toEqual(['windisle:pumice', 'windisle:tropicbird:0', 'windisle:tropicbird:1', 'windisle:gull:0', 'windisle:gull:1', 'windisle:gull:2', 'windisle:crab']);
+    const f0 = snap(live), h0 = snap(held);
+    const away = { x: -40, z: 40 };
+    for (let i = 0; i < 60; i++) { live.update(0.1, i * 0.1, away); held.update(0.1, i * 0.1, away); }
+    expect(snap(live)).not.toBe(f0);
+    expect(snap(held)).toBe(h0);
+    for (let i = 0; i < 5; i++) live.update(0.1, i * 0.1, cat);
+    expect(live.state().noticed.gull).toBeGreaterThan(0);
+    for (const l of [live, held]) expect(() => { l.update(0.016, 0, { x: 0, z: 20 }); l.dispose(); l.dispose(); l.update(0.016, 0, undefined); }).not.toThrow();
+    expect(s.children.length).toBe(before);
+    const bare = a.life({ tier: { bare: true } });
+    expect(bare.group.children.length).toBe(6);
+    bare.dispose();
+  });
+
+  it('plays only existing sounds at its sound spots, while she stands near one, and nothing when she is away', async () => {
+    const L = await import('../src/world/easterislandlifeplan.js');
+    const M = await import('../src/world/windislelifemove.js');
+    const calls = [];
+    const audio = { creak: () => calls.push('creak'), peep: () => calls.push('peep'), trill: () => calls.push('trill') };
+    await world();
+    const { build } = await import('../src/world/windisle.js');
+    const life = build(new THREE.Scene()).life({ audio });
+    for (let i = 0; i < 400; i++) life.update(0.1, i * 0.1, { x: -30, z: 30 });
+    expect(calls).toEqual([]);
+    for (const kind of ['jetty', 'cove', 'lookout']) {
+      const spot = L.SOUND_SPOTS.find((q) => q.kind === kind);
+      for (let i = 0; i < 400; i++) life.update(0.1, i * 0.1, { x: spot.x, z: spot.z });
+      expect(M.soundsNear({ x: spot.x, z: spot.z }).map((q) => q.kind)).toContain(kind);
+    }
+    expect(new Set(calls)).toEqual(new Set(['creak', 'peep', 'trill']));
+    expect(M.soundsNear({ x: -30, z: 30 })).toEqual([]);
+    life.dispose();
+  });
+
+  it('is plain and pure: no clock, no random number, no THREE in the movement file; no people; the life is lazy, in the stage', async () => {
+    const { readSource } = await import('./helpers/readsrc.js');
+    for (const f of ['windislelifemove.js', 'windislelife.js']) expect(readSource(`src/world/${f}`), f).not.toMatch(/Math\.random\(|Date\.now\(|performance\.now\(/);
+    expect(readSource('src/world/windislelifemove.js')).not.toMatch(/from 'three'/);
+    expect(readSource('src/world/windislestageb.js')).toMatch(/windislelife\.js/);
+    expect(readSource('src/world/windisle.js')).not.toMatch(/windislelife\.js/);
+    const L = await import('../src/world/easterislandlifeplan.js');
+    expect(Object.keys(L).filter((k) => /PERSON|PEOPLE|FOLK|VILLAGER/i.test(k))).toEqual([]);
+  });
+});
