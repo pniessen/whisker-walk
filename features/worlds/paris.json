@@ -1,0 +1,9 @@
+{
+  "row": {"budget":"staged","flag":null,"gate":null,"id":"paris","jobs":null,"map":null,"modules":["src/world/paris.js"],"nameKey":null,"region":null,"storyPlace":false,"storyRecord":null,"walksKey":"paris"},
+  "edition": {"id":"world-paris","kind":"feature","desc":"The Zinc Quays (slice 1: the place, a Paris-inspired river town at golden hour: an upper quay and a towpath joined by two stairs, a river nobody swims, eight booksellers' boxes, a footbridge with four lamps, a carousel garden with a cafe terrace, a bakery, a mansard block with a zinc roof and a far tower in haze; walkable, nothing alive yet)","switches":["?paris"],"default":"off; ?paris=1 starts a solo walk there (a dev switch, not in the menu)","status":{"web":"flag","ios":"flag","android":"flag","board":"flag","family":"flag","swift":"missing"},"note":"swift: not built; slice 1 has no life, story, jobs, map circle or catalogue row"},
+  "gaps": {"catalog":"devswitch","region":"devswitch","map":"devswitch","layout":"devswitch","land":"devswitch","icon":"devswitch","jobplaces":"devswitch","jobloader":"devswitch","picture":"devswitch","thumb":"devswitch"},
+  "coop": false,
+  "life": true,
+  "staged": {"label":"paris stages  ","stageCeiling":65,"totalCeiling":150,"stages":[["parisb","b",["src/world/parisstageb.js"],"the drawn pieces: out of the landing"]]},
+  "budget": {"meshes":35,"casters":24,"triangles":22300,"note":"The Zinc Quays slice 1 (2026-12-20, the layout behind ?paris=1): measured 31 meshes (the lawn, 3 trail strips, the river, 4 land buckets, 19 stage buckets, the far cards), about 20 casters and 19,915 triangles built (lawn 4,608, leaves 6,480, glow globes 1,840, cafe 1,056, iron 1,584, stone 1,112), +12%: 35 / 24 / 22,300. The design estimated 240 / 180 / 52,000 for the whole place with life and story."}
+}
