@@ -68,6 +68,7 @@ import { alpineOn } from './alpineflag.js';
 import { bambooOn } from './bambooflag.js';
 import { wattleOn } from './wattleflag.js';
 import { auroraOn } from './auroraflag.js';
+import { fjordOn } from './fjordflag.js';
 import { cenoteOn } from './cenoteflag.js';
 import { soukOn } from './soukflag.js';
 import { RESERVED_PLACE_IDS } from './reservedplaces.js';
@@ -518,6 +519,8 @@ export const CATALOG = {
     ...(wattleOn() ? { wattle: { name: 'Wattle Creek', price: 0, requires: { area: 'savanna', walks: 2 }, flag: 'wattle' } } : {}),
     // Aurora Ice Bay (map step, owner 2026-12-10; its own spot in the Cold North, 2026-12-21): a free place of the Other region, after 2 Snowville walks, entered by Snowville's north signpost (no gate, no teleport). `flag: 'aurora'` keeps it out of every card, map, signpost and walk until ?aurora=1.
     ...(auroraOn() ? { aurora: { name: 'Aurora Ice Bay', price: 0, requires: { area: 'snowville', walks: 2 }, flag: 'aurora' } } : {}),
+    // Fjord Harbour (map step, owner 2026-12-10; its own spot in the Cold North, 2026-12-21): a free place of the Other region, after 2 Snowville walks, entered by Snowville's north signpost beside Aurora's (no gate, no teleport). `flag: 'fjord'` keeps it out of every card, map, signpost and walk until ?fjord=1.
+    ...(fjordOn() ? { fjord: { name: 'Fjord Harbour', price: 0, requires: { area: 'snowville', walks: 2 }, flag: 'fjord' } } : {}),
     // Cenote Pueblo (map step, owner 2026-12-10; its own spot in the Sunlands, 2026-12-21): a free place of the Other region, after 2 Seaside walks, entered by the Seaside's south signpost (no gate, no teleport). `flag: 'cenote'` keeps it out of every card, map, signpost and walk until ?cenote=1.
     ...(cenoteOn() ? { cenote: { name: 'Cenote Pueblo', price: 0, requires: { area: 'seaside', walks: 2 }, flag: 'cenote' } } : {}),
     // The Lantern Souk (map step, owner 2026-12-10): a free place of the Urban region, after 2 Market Square walks, entered by the Square's east signpost (no gate, no teleport). `flag: 'souk'` keeps it out of every card, map, signpost and walk until ?souk=1.

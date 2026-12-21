@@ -1,5 +1,5 @@
 // =============================================================================
-// THE LONG HILL (slice 1: the place). Behind ?hillpath=1 only: no catalog row, no map place, no gate, no walk count beyond the reserved key. Nothing is alive here yet: no animals, no story, no jobs.
+// THE LONG HILL (slice 1: the place). Behind ?hillpath=1 only: no catalog row, no map place, no gate, no walk count beyond the reserved key. Slice 2 adds the ambient life (a tea-house cat, an old cat and a fox kit: hillpathlife.js, lazy, animals only); no story and no jobs yet.
 // The landing (this file) holds the sky and the pale daylight, the hill's ground and the packed-earth paths; the red posts, the tea house with its yard and bell, the bench, the cedars, the mossy rocks and the bamboo are
 // the lazy stage (hillpathstageb.js). The plan's numbers are hillpathplan.js (the walk's own height is hillpathground.js). Draws no random number and reads no clock; builds in withLocalUuids.
 // =============================================================================
@@ -59,8 +59,8 @@ export function build(/** @type {import('three').Scene} */ scene) {
       skySunset: { ...SKY },
       duskLight: { ...DAY_LIGHT },
       evening: true, // the walk's one switch for "no weather": a dry, calm hill
-      strayCap: 0, // nothing alive in slice 1
-      life: () => ({ update() {}, dispose() {} }),
+      strayCap: 0, // no strays: the hill's own three animals are the life
+      life: (/** @type {Record<string, unknown>} */ ctx) => ST.b?.life?.({ scene, reducedMotion: !!ctx?.reducedMotion, tier: ctx?.tier, audio: ctx?.audio ?? null }) ?? { update() {}, dispose() {} },
     };
   });
 }

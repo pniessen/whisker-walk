@@ -6,6 +6,8 @@ import * as THREE from 'three';
 import { stubCanvasDocument } from './helpers/canvas.js';
 import { readSource } from './helpers/readsrc.js';
 import * as P from '../src/world/hillpathplan.js';
+import * as L from '../src/world/hillpathlifeplan.js';
+import * as M from '../src/world/hillpathlifemove.js';
 
 stubCanvasDocument();
 const { loadHillpathStages } = await import('../src/world/hillpathstages.js');
@@ -205,5 +207,89 @@ describe('The Long Hill: the built place', () => {
       expect(search('')).toBeNull();
       expect(search('?hillpath=0')).toBeNull();
     } finally { delete (/** @type {any} */ (globalThis)).location; }
+  });
+});
+
+// Slice 2 (the life, behind ?hillpath=1): three animals at their plan spots, moved by one clock, held still under reduced motion, gentle with the cat; sound spots use the game's own sounds; animals only.
+describe('Hill Path: the life (slice 2)', () => {
+  const LP = L;
+  const mk = async (opts = {}) => {
+    const { createHillpathLife } = await import('../src/world/hillpathlife.js');
+    const s = new THREE.Scene();
+    const calls = [];
+    const audio = new Proxy({}, { get: (_, k) => (v) => calls.push([k, v]) });
+    return { s, calls, life: createHillpathLife({ scene: s, audio, ...opts }) };
+  };
+  const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
+  it('is wired through the area and the lazy stage, and draws three animals', async () => {
+    const sc = new THREE.Scene();
+    const area = build(sc);
+    const life = area.life({ reducedMotion: false });
+    expect(life.state().frames).toBe(1);
+    expect(['teahouseCat', 'oldCat', 'fox']).toEqual(Object.keys(life.state().animals));
+    life.dispose();
+  });
+  it('puts each animal on its plan spot at the held moment and every route stop inside the world, off colliders', () => {
+    for (const [id, def] of [['teahouseCat', LP.TEAHOUSE_CAT], ['oldCat', LP.OLD_CAT], ['fox', LP.FOX]]) {
+      const loop = M.LOOPS[id];
+      expect(loop.stops[0], id).toEqual(def.spot);
+      for (const s of loop.stops) expect([id, inside(s.x, s.z) && !P.inWater(s.x, s.z)]).toEqual([id, true]);
+    }
+  });
+  it('is a pure function of T: the same T gives the same pose, and the animals stay near their stops', () => {
+    for (const id of ['teahouseCat', 'oldCat', 'fox']) {
+      const a = {}, b = {}, loop = M.LOOPS[id];
+      for (let T = 0; T < 400; T += 7.3) {
+        M.poseAt(loop, T, undefined, a); M.poseAt(loop, T, undefined, b);
+        expect(a).toEqual(b);
+        const nearest = Math.min(...loop.stops.map((s) => dist(a, s)));
+        expect(nearest, id).toBeLessThan(Math.max(...loop.legs) + 0.01);
+        expect(inside(a.x, a.z)).toBe(true);
+      }
+    }
+  });
+  it('holds still under reduced motion, and moves with the clock otherwise', async () => {
+    const still = await mk({ reducedMotion: true });
+    const before = JSON.stringify(still.life.state().animals);
+    for (let i = 0; i < 50; i++) still.life.update(0.5, 0, { x: 0, z: 40 });
+    expect(JSON.stringify(still.life.state().animals).replace(/"head":[-\d.e]+/g, '')).toBe(before.replace(/"head":[-\d.e]+/g, ''));
+    expect(still.calls).toEqual([]);
+    const live = await mk({ reducedMotion: false });
+    const start = JSON.stringify(live.life.state().animals);
+    for (let i = 0; i < 400; i++) live.life.update(0.1, 0, undefined);
+    expect(JSON.stringify(live.life.state().animals)).not.toBe(start);
+  });
+  it('is gentle: the head turns toward a cat within the notice radius, the fox sits to watch nearby and never steps toward her', () => {
+    const loop = M.LOOPS.oldCat, far = {}, near = {};
+    M.poseAt(loop, 20, { x: -200, z: 0 }, far);
+    expect(far.head).toBe(0);
+    const at = { x: far.x + 2, z: far.z };
+    M.poseAt(loop, 20, at, near);
+    expect(near.x).toBeCloseTo(far.x, 6); expect(near.z).toBeCloseTo(far.z, 6); // the animal's spot does not depend on the cat
+    expect(Math.abs(near.head) + Math.abs(near.yaw - far.yaw)).toBeGreaterThan(0.1);
+    const f1 = {}, f2 = {};
+    M.foxPose(11, undefined, f1);
+    M.foxPose(11, { x: f1.x + 1, z: f1.z }, f2);
+    expect(f2.watching).toBe(true); expect(f2.walking).toBe(false); expect(f2.x).toBeCloseTo(f1.x, 6);
+  });
+  it('plays only the game\'s own sounds, quietly, at the plan\'s sound spots, and only within earshot', async () => {
+    expect(M.SPOT_SOUNDS.length).toBe(LP.SOUND_SPOTS.length);
+    for (const n of M.SPOT_SOUNDS) expect(['creak', 'step', 'peep', 'tick']).toContain(n);
+    for (const v of M.SPOT_VOLUME) expect(v).toBeLessThanOrEqual(0.6);
+    const away = await mk({ reducedMotion: false });
+    for (let i = 0; i < 1500; i++) away.life.update(0.1, 0, { x: -300, z: 0 });
+    expect(away.calls).toEqual([]);
+    const spot = LP.SOUND_SPOTS[3], by = await mk({ reducedMotion: false });
+    for (let i = 0; i < 1500; i++) by.life.update(0.1, 0, { x: spot.x, z: spot.z });
+    expect(by.calls.some(([k]) => k === 'peep')).toBe(true);
+    for (const [, v] of by.calls) expect(v).toBeLessThanOrEqual(0.6);
+    for (const k of ['peep', 'step', 'creak', 'tick']) expect(readSource('src/audiosounds.js'), k).toContain(`    ${k}(`); // each is a sound the game already has
+  });
+  it('is animals only and plain: no people kit, no text, no clock, no random number, no new sound file', () => {
+    for (const f of ['src/world/hillpathlife.js', 'src/world/hillpathlifemove.js']) {
+      expect(readSource(f), f).not.toMatch(/canvas|CanvasTexture|fillText|src\/people|createPeopleKit|worship|shrine|sacred|pray|temple|statue|\.mp3|\.ogg|\.wav/i);
+    }
+    expect(readSource('src/world/hillpathlifemove.js')).not.toMatch(/from 'three'|Date\.now\(|performance\.now\(|Math\.random\(/);
+    expect(readSource('src/world/hillpathlife.js')).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(/);
   });
 });
