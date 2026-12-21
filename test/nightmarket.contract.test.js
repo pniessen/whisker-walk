@@ -2,6 +2,8 @@
 // Slice 1 (the layout) walks the plan's own ground with the walk's rules: the flood below asks the ground's canStep and the colliders for every 0.25 m step.
 import { describe, it, expect } from 'vitest';
 import * as P from '../src/world/nightmarketplan.js';
+import * as LP from '../src/world/nightmarketlifeplan.js';
+import { readSource } from './helpers/readsrc.js';
 
 const CAT_R = 0.35; // CAT_RADIUS (src/playermove.js)
 const B = P.NIGHTMARKET_BOUNDS;
@@ -185,5 +187,88 @@ describe('Night Market: the built place', () => {
     expect(area.waters).toEqual([]);
     expect(area.ground.y(area.spawn.x, area.spawn.z)).toBe(0);
     expect(scene.children.length).toBeGreaterThan(5);
+  });
+});
+
+describe('Night Market: the life (slice 2)', () => {
+  const at = (x, z) => ({ x, z });
+  const pose0 = () => ({ x: 0, z: 0, yaw: 0, walking: false, u: 0 });
+  it('puts every creature and person on a spot inside the bounds, off every collider, out of water and reachable on foot', () => {
+    const w = walk();
+    const pts = LP.lifePoints();
+    expect(pts.length).toBeGreaterThan(40);
+    for (const p of pts) {
+      expect(inside(p.x, p.z), p.id).toBe(true);
+      expect(clear(p.x, p.z, w.colliders) ?? null, `${p.id} ${p.x},${p.z}`).toBeNull();
+      expect(w.colliders.every((c) => Math.hypot(p.x - c.x, p.z - c.z) >= c.r + 0.1), p.id).toBe(true);
+      expect(P.inWater(p.x, p.z), p.id).toBe(false);
+      expect(w.near(p.x, p.z, 0.4), `${p.id} ${p.x},${p.z} is reachable`).toBe(true);
+    }
+  });
+  it('moves along its routes as a pure function of the clock, and holds still at the still frame', () => {
+    for (const r of [LP.KUMQUAT.route, ...LP.LANE_PIGEONS.map((p) => p.route), ...LP.STROLLERS.map((s) => s.route)]) {
+      for (const T of [0, 7.5, 33, 190.2]) { expect(LP.routePose(r, T, pose0())).toEqual(LP.routePose(r, T, { ...pose0(), x: 9 })); }
+      const a = LP.routePose(r, 0, pose0()), b = LP.routePose(r, (LP.routeLength(r) / r.speed) * 0.5 + 0.0, pose0());
+      expect(Math.hypot(a.x - b.x, a.z - b.z)).toBeGreaterThan(0.01); // it does move
+      let prev = LP.routePose(r, 0, pose0());
+      for (let T = 0.1; T < 120; T += 0.1) { const c = LP.routePose(r, T, pose0()); expect(Math.hypot(c.x - prev.x, c.z - prev.z)).toBeLessThan(r.speed * 0.1 + 1e-6); prev = { ...c }; } // never a jump, never faster than its pace
+    }
+    expect(LP.STILL_T).toBeGreaterThan(0);
+  });
+  it('reacts gently to the cat inside the data\'s radius and not outside it, and never runs away', () => {
+    const k = { ...pose0(), look: 0, head: 0, tail: 0, sit: true };
+    LP.kumquatPose(10, at(0, 25), k); expect(k.look).toBe(0);
+    LP.kumquatPose(10, at(-15.2, 3.6 + 3), k); expect(k.look).toBeGreaterThan(0.9);
+    const o = { x: 0, z: 0, yaw: 0, peck: 0, step: 0 };
+    LP.roofPigeonPose(0, 5, at(-24.8, -5), o); expect(o.step).toBe(0);
+    LP.roofPigeonPose(0, 5, at(-24.8, -16.4 + 1), o); expect(o.step).toBeGreaterThan(0.9);
+    const home = LP.ROOF_PIGEONS[0].home; expect(Math.hypot(o.x - home.x, o.z - home.z)).toBeLessThan(1.2); // one short step, never a flight
+    const f = { x: 0, z: 0, yaw: 0, sway: 0, walking: false, look: 0 };
+    LP.stallholderPose(0, 5, at(30, -20), f); expect(f.look).toBe(0);
+    LP.stallholderPose(0, 5, at(LP.STALLHOLDERS[0].at.x, LP.STALLHOLDERS[0].at.z + 2), f); expect(f.look).toBeGreaterThan(0.9);
+  });
+  it('uses only the game\'s existing sounds, at a low volume, and never the bell or the chime (the story\'s)', () => {
+    for (const s of LP.SOUND_SPOTS) { expect(['peep', 'creak']).toContain(s.call); expect(s.volume).toBeLessThanOrEqual(0.5); expect(inside(s.x, s.z)).toBe(true); }
+    const src = readSource('src/world/nightmarketlife.js') + readSource('src/world/nightmarketlifeplan.js');
+    expect(src).not.toMatch(/\.(bell|chime)\(/);
+    expect(src).not.toMatch(/new Audio|\.mp3|\.ogg|\.wav/);
+  });
+  it('is pure and stays behind the stage: no clock, no random number, no THREE in the plan, no words, loaded only by the lazy stage', () => {
+    for (const f of ['src/world/nightmarketlifeplan.js', 'src/world/nightmarketlife.js']) expect(readSource(f), f).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(/);
+    expect(readSource('src/world/nightmarketlifeplan.js')).not.toMatch(/from 'three'/);
+    expect(readSource('src/world/nightmarketlife.js')).not.toMatch(/fillText|textContent|innerHTML/);
+    expect(readSource('src/world/nightmarketstageb.js')).toMatch(/nightmarketlife\.js/);
+    expect(readSource('src/world/nightmarket.js')).not.toMatch(/nightmarketlife\.js/);
+    for (const s of LP.STALLHOLDERS) expect(P.STALLS.some((st) => st.id === s.stall), s.id).toBe(true);
+    for (const s of LP.STALLHOLDERS) expect(P.zoneAt(s.at.x, s.at.z)).not.toBe('temple'); // nobody stands at the temple step: no ritual, no one at prayer
+  });
+  it('builds a life that draws a handful of meshes, holds still under reduced motion, and disposes twice', async () => {
+    const { loadNightmarketStages } = await import('../src/world/nightmarketstages.js');
+    await loadNightmarketStages();
+    const THREE = await import('three');
+    const { build } = await import('../src/world/nightmarket.js');
+    const run = (reducedMotion) => {
+      const s = new THREE.Scene(), area = build(s), before = s.children.length;
+      const calls = [];
+      const life = area.life({ reducedMotion, audio: { peep: (v) => calls.push(['peep', v]), creak: (v) => calls.push(['creak', v]) } });
+      expect(s.children.length).toBe(before + 1);
+      let draws = 0;
+      life.group.traverse((o) => { if (o.isMesh || o.isPoints || o.isSprite) draws++; });
+      const sig = () => life.group.children.map((c) => c.name + ':' + c.position.toArray().join()).join('|') + life.group.getObjectByName('nightmarket:steam').geometry.attributes.position.array.join() + life.group.getObjectByName('nightmarket:people').instanceMatrix.array.join();
+      const first = sig();
+      for (let i = 0; i < 400; i++) life.update(0.1, i * 0.1, at(-24.5, -16.8));
+      const out = { draws, moved: sig() !== first, calls: calls.length, kinds: [...new Set(calls.map((c) => c[0]))] };
+      life.dispose(); life.dispose();
+      expect(() => life.update(0.1, 0, undefined)).not.toThrow();
+      expect(s.children.length).toBe(before);
+      return out;
+    };
+    const live = run(false), still = run(true);
+    expect(live.draws).toBeLessThanOrEqual(8);
+    expect(live.moved).toBe(true);
+    expect(live.calls).toBeGreaterThan(0);
+    for (const k of live.kinds) expect(['peep', 'creak']).toContain(k);
+    expect(still.moved).toBe(false);
+    expect(still.calls).toBe(0);
   });
 });

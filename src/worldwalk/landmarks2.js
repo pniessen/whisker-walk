@@ -201,6 +201,15 @@ export const BOARD_LANDMARKS = {
     k.box(x - 1.6, y + 0.03, z + 2.8, 6, 0.04, 0.9, 0x7fc3cc); // (the brook)
     k.tree(x - 4.8, z - 2.8, 0.8, 0x58b35a); k.ball(x + 4.2, y, z + 2.4, 0.6, 0x9aa69a, 3, 6, 0.7);
   },
+  clockbend(k) { // Clockbend: a grey river bend with an iron footbridge, a square cream clock tower, a parked red bus and a plane tree
+    const { x, y, z } = k;
+    k.disc(x, y + 0.02, z + 0.4, 4.8, 0x9aa88a, 20);
+    k.box(x - 4.6, y + 0.04, z - 0.4, 9.2, 0.06, 1.8, 0x6f95b0); // (the river)
+    k.box(x + 1.2, y + 0.3, z - 0.4, 1, 0.14, 2.2, 0x4a4f58); for (const dz of [-1.4, 0.6]) k.box(x + 1.2, y + 0.44, z + dz, 1, 0.3, 0.06, 0x4a4f58); // (the footbridge and its rails)
+    k.box(x + 2.6, y, z - 2.8, 1.3, 3.4, 1.3, 0xe8dcc0); k.cone(x + 3.25, y + 3.4, z - 2.15, 1.1, 1, 0x6f7f8a, 4); k.box(x + 2.6, y + 2.5, z - 1.48, 0.8, 0.8, 0.05, 0xf8f4e8); // (the clock tower)
+    k.box(x - 2.8, y + 0.25, z + 2.6, 2.2, 0.8, 0.8, 0xc83a36); k.box(x - 2.7, y + 0.8, z + 2.6, 2, 0.5, 0.76, 0xe0524a); // (the bus)
+    k.tree(x - 3.4, z - 2.4, 0.9, 0x6f8f56);
+  },
   alpine(k) { // Alpine Village: a green meadow under a grey rock wall and snowy peaks, three chalets, a fountain, a cable-car pylon and a pasture with a cow
     const { x, y, z } = k;
     k.disc(x, y + 0.02, z + 0.6, 5, 0x8fc66a, 20);
@@ -212,6 +221,15 @@ export const BOARD_LANDMARKS = {
     k.box(x + 3.4, y + 0.1, z + 2.6, 2.4, 0.16, 1.6, 0x7fb856); k.box(x + 3.4, y + 0.38, z + 2.6, 0.7, 0.4, 0.3, 0xf7f2e8); // (the pasture and a cow)
     k.fir(x - 4.4, z + 2.8, 0.8, 0x2f5a46); k.fir(x + 4.5, z + 3.6, 0.9, 0x3a6a4a);
   },
+  bamboo(k) { // Bamboo Mist: a boardwalk across misty wet ground, a stand of tall bamboo, a stilt tea hut, a pond and a bank of mist
+    const { x, y, z } = k;
+    k.disc(x, y + 0.02, z + 0.4, 5, 0x9fc4a8, 20);
+    k.box(x - 0.4, y + 0.1, z + 0.6, 7, 0.14, 1.1, 0xa98c62); // (the boardwalk)
+    for (let i = 0; i < 6; i++) k.box(x - 4 + (i % 3) * 0.7 + (i > 2 ? 1.6 : 0), y + 1.9, z - 2.4 - (i % 2) * 0.8, 0.22, 3.8, 0.22, 0x6fae5a); // (the bamboo)
+    k.box(x + 3.2, y + 0.8, z + 2.4, 2.2, 1.2, 1.8, 0x8d6a45); k.cone(x + 3.2, y + 1.6, z + 2.4, 1.9, 0.9, 0x6a5a3c, 4); // (the stilt hut)
+    k.disc(x - 2.6, y + 0.04, z + 2.8, 1.6, 0x7fb3b8, 12); // (the pond)
+    k.ball(x, y + 0.5, z - 0.6, 3.2, 0xdfe8e2, 3, 6, 0.3); // (a bank of mist)
+  },
   greatwall(k) { // The Great Wall: a stone wall climbing a ridge, its gate arch, three beacon towers (the middle one lit) and pines on the shoulder
     const { x, y, z } = k;
     k.disc(x, y + 0.02, z + 0.8, 4.9, 0x8aa562, 20);
@@ -220,6 +238,17 @@ export const BOARD_LANDMARKS = {
     for (const [i, dx] of [[0, -3.2], [1, 0], [2, 3.2]]) { k.box(x + dx, y + 1.2 + i * 0.7, z - 0.4, 1.5, 1.9, 1.5, 0xc8b89c); k.box(x + dx, y + 2.4 + i * 0.7, z - 0.4, 1.8, 0.3, 1.8, 0xa5755a); }
     k.ball(x, y + 3.5, z - 0.4, 0.38, 0xf2a03a, 3, 5);
     k.fir(x - 3.6, z + 2.6, 1, 0x3f6a4a); k.fir(x + 3.4, z + 2.8, 1.1, 0x2f5a46); k.fir(x + 0.4, z + 3.2, 0.9, 0x3f6a4a);
+  },
+  floatingmarket(k) { // The Floating Market: a green canal between a plank walk and a stilt-house bank, moored boats with fruit and flowers, a little arched bridge and a palm
+    const { x, y, z } = k;
+    k.disc(x, y + 0.02, z + 0.4, 4.9, 0x8fb56a, 20);
+    k.box(x, y + 0.1, z - 0.4, 8.4, 0.08, 2.6, 0x6f9c78); // (the canal)
+    k.box(x, y + 0.04, z + 1.6, 8.4, 0.1, 0.9, 0xb98f5a); // (the plank walk)
+    for (const [dx, c] of [[-3, 0xe7a23a], [-1.2, 0xd7583d], [0.8, 0xe9c85a], [2.8, 0xd9739a]]) { k.box(x + dx, y + 0.2, z - 0.3, 1.4, 0.22, 0.7, 0xa8784a); k.ball(x + dx, y + 0.5, z - 0.3, 0.32, c, 3, 6, 0.8); } // (the boats and their cargo)
+    k.box(x + 0.2, y + 0.5, z - 0.4, 1.2, 0.14, 2.6, 0x8a6a46); // (the bridge's deck, arching)
+    k.box(x + 0.2, y + 0.3, z - 1.55, 1.2, 0.5, 0.1, 0x8a6a46); k.box(x + 0.2, y + 0.3, z + 0.75, 1.2, 0.5, 0.1, 0x8a6a46);
+    for (let i = 0; i < 4; i++) { const hx = x - 3.6 + i * 2.4; k.box(hx, y + 0.3, z - 2.7, 0.14, 0.9, 0.14, 0x6f5238); k.house(hx, z - 2.7, 1.5, 1.2, 0.9, 0xd9b98a, 0x9c5a3a, { y: y + 1.0 }); } // (the stilt houses)
+    k.cone(x + 4.1, y, z + 2.6, 0.5, 1.6, 0x4d9a5a, 5); k.box(x + 4.1, y, z + 2.6, 0.16, 1.1, 0.16, 0x7a5a3a); // (a palm)
   },
   canyon(k) { // Rock Canyon: two stepped red-rock walls with a floor of sand between, a thin stream, a natural arch, stone stairs and a hanging pine
     const { x, y, z } = k;
@@ -240,6 +269,17 @@ export const BOARD_LANDMARKS = {
     for (let i = 0; i < 4; i++) k.box(x - 1.2 + i * 0.8, y + 2.85, z - 1.8, 0.2, 0.7, 0.2, 0xf2ede0); // (the four front columns)
     for (let i = 0; i < 4; i++) k.ball(x - 3.8 + i * 1.1, y + 0.9, z + 0.2 - (i % 2) * 0.8, 0.5, 0x6f8a58, 3, 6, 0.9); // (the olives)
     k.fir(x + 4.2, z - 1.4, 0.9, 0x2f5a46); k.fir(x - 4.4, z - 2.4, 1, 0x3f6a4a);
+  },
+  arches(k) { // Arches: a red slickrock shelf with a tall freestanding stone arch, two fins, a balanced rock and a cairn
+    const { x, y, z } = k;
+    k.disc(x, y + 0.02, z + 0.4, 5, 0xc9835a, 20);
+    k.box(x, y + 0.35, z + 0.3, 6.6, 0.7, 4.6, 0xb8694a); // (the slickrock shelf)
+    for (const dx of [-1.6, 1.6]) k.box(x + dx, y + 1.9, z - 0.8, 0.9, 2.4, 1.1, 0xc4724f); // (the arch's two legs)
+    k.box(x, y + 3.3, z - 0.8, 4.2, 0.8, 1.1, 0xc4724f); k.box(x, y + 2.95, z - 0.8, 2.3, 0.35, 1.0, 0xd88a62); // (the span and its underside)
+    k.box(x - 3.6, y + 1.3, z + 1, 0.8, 1.8, 3, 0xa85b40); k.box(x + 3.7, y + 1.1, z + 0.4, 0.8, 1.4, 2.6, 0xa85b40); // (two fins)
+    k.box(x + 1.2, y + 0.95, z + 2.1, 0.5, 0.5, 0.5, 0xc4724f); k.ball(x + 1.2, y + 1.5, z + 2.1, 0.5, 0xd88a62, 3, 6, 0.9); // (the balanced rock)
+    k.box(x - 1.4, y + 0.85, z + 2, 0.4, 0.3, 0.4, 0xb7aa96); k.box(x - 1.4, y + 1.12, z + 2, 0.3, 0.25, 0.3, 0xc7baa6); // (the cairn)
+    k.ball(x - 4.4, y + 0.6, z - 2, 0.5, 0x7d8a52, 3, 6, 0.8);
   },
   castlehill(k) { // Castle Hill: a grassy hill with a small stone castle on top (a gatehouse, two corner towers, a curtain wall), a winding path up and a few trees
     const { x, y, z } = k;

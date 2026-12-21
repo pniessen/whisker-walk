@@ -1,7 +1,7 @@
 // =============================================================================
 // ALPINE VILLAGE (slice 1: the place). A high mountain-meadow village on one green slope, 96 x 84 m, climbing 10 m from the arrival lane at the south to a 3 m rock wall at the north with the snowy
 // peaks standing behind it: six chalets, the dairy and the fountain in the village core, the home pasture, four hay huts, three far meadows joined by a path loop, and the cable car's two stations.
-// Behind ?alpine=1 only: no catalog row, no map place, no gate, no walk-count change, no save change. The landing (this file) holds the sky, the sloped lawn, the paths and the walk's ground;
+// On for everyone (?alpine=0 turns it off): no gate, no walk-count change, no save change. The landing (this file) holds the sky, the sloped lawn, the paths and the walk's ground;
 // the peaks, the wall, the rim, the pines, the boulders, the flowers and every building are the lazy stage (alpinestageb.js). Draws no random number and reads no clock; builds in withLocalUuids.
 // The plan's numbers are alpinevillageplan.js (read through alpineplan.js). Nothing here is alive yet: the herd, the bells, the story and the ride are later slices.
 // =============================================================================

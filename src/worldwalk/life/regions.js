@@ -14,12 +14,63 @@ const NAMES = {
 
 /** Every place of the map is in exactly one (the Moon floats on its own, so it has its own chip). */
 export const REGIONS = Object.freeze({
-  hills: ['pines', 'moor', 'castlehill', 'snowville', 'treehouse', 'skyreach', 'alpine'],
-  east: ['greenhouse', 'jungle', 'farm', 'family', 'lakefen', 'greatwall', 'polder', 'canallock'],
-  town: ['neighborhood', 'roofs', 'gorge', 'fair', 'park'],
-  woods: ['river', 'woods', 'crystal', 'house', 'venice', 'savanna', 'hollow', 'dunes', 'granite', 'terraces', 'bonebrook', 'silverleaf'], // (venice is on the west edge by the river: the nearest group; savanna, dunes, granite, terraces and bonebrook are conditional; bonebrook is south-east of the River, the nearest one there)
-  shore: ['docks', 'market', 'seaside', 'lighthouse', 'reef', 'canyon'],
-  moon: ['moon'],
+  hills: [
+    'pines',
+    'moor',
+    'arches',
+    'castlehill',
+    'snowville',
+    'treehouse',
+    'skyreach',
+    'alpine',
+  ],
+  east: [
+    'greenhouse',
+    'jungle',
+    'bamboo',
+    'farm',
+    'family',
+    'lakefen',
+    'greatwall',
+    'polder',
+    'canallock',
+  ],
+  // (clockbend is conditional; north-east of the River, the Rooftops are its nearest neighbour)
+  town: [
+    'neighborhood',
+    'roofs',
+    'gorge',
+    'fair',
+    'park',
+    'clockbend',
+  ],
+  // (venice is on the west edge by the river: the nearest group; savanna, dunes, granite, terraces and bonebrook are conditional; bonebrook is south-east of the River, the nearest one there)
+  woods: [
+    'river',
+    'woods',
+    'crystal',
+    'house',
+    'venice',
+    'savanna',
+    'hollow',
+    'dunes',
+    'granite',
+    'terraces',
+    'bonebrook',
+    'silverleaf',
+    'floatingmarket',
+  ],
+  shore: [
+    'docks',
+    'market',
+    'seaside',
+    'lighthouse',
+    'reef',
+    'canyon',
+  ],
+  moon: [
+    'moon',
+  ],
 });
 export const NEAR_BELOW = 0.35, FAR_ABOVE = 0.7;
 /** @param {number} t camera.js's zoomT: 0 the close view, 1 the whole map */
