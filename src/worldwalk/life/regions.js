@@ -26,6 +26,7 @@ export const REGIONS = Object.freeze({
   east: [
     'greenhouse',
     'jungle',
+    'bamboo',
     'farm',
     'family',
     'lakefen',

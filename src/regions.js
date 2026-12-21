@@ -21,6 +21,7 @@ import { castlehillOn } from './castlehillflag.js';
 import { polderOn } from './polderflag.js';
 import { canallockOn } from './canallockflag.js';
 import { alpineOn } from './alpineflag.js';
+import { bambooOn } from './bambooflag.js';
 import { seriesMode, SERIES_ON, words } from './wordset.js'; // (the borrowed word comes through the word-table seam)
 
 export const REGION_LINES = Object.freeze({
@@ -59,6 +60,7 @@ export const REGIONS = Object.freeze([
     ...(alpineOn() ? ['alpine'] : []),
     ...(canallockOn() ? ['canallock'] : []),
     ...(canyonOn() ? ['canyon'] : []),
+    ...(bambooOn() ? ['bamboo'] : []),
   ] },
 ].map((r) => Object.freeze({ ...r, members: Object.freeze(r.members) })));
 
