@@ -24,6 +24,8 @@ export const STOPS = Object.freeze([
   { id: 'clockbend', areaId: 'clockbend', flag: (search) => new URLSearchParams(search).get('clockbend') !== '0', balloon: { x: -8, z: 10.8 }, arrive: { x: -8, z: 14.3, yaw: 0 } },
   // Tulip Polder (docs/superpowers/specs/2026-12-10-tulip-polder-design.md): the balloon sets down on the entry track a few steps north of the spawn, the cat steps out toward the spawn. On for everyone; ?polder=0 turns it off (src/polderflag.js).
   { id: 'polder', areaId: 'polder', flag: (search) => new URLSearchParams(search).get('polder') !== '0', balloon: { x: 50, z: 38 }, arrive: { x: 50, z: 42, yaw: 0 } },
+  // The Zinc Quays, Paris (slice 1: the place): the balloon sets down on the little paved square, the cat steps out at the spawn a few steps south of it. Only with ?paris=1 (src/parisflag.js).
+  { id: 'paris', areaId: 'paris', flag: (search) => new URLSearchParams(search).get('paris') === '1', balloon: { x: 0, z: 26 }, arrive: { x: 0, z: 31, yaw: 0 } },
   // Canal Lock (docs/superpowers/specs/2026-12-10-canal-lock-design.md): the balloon sets down on the meadow path a few steps north of the spawn, the cat steps out at the spawn. On for everyone; ?canallock=0 turns it off (src/canallockflag.js).
   { id: 'canallock', areaId: 'canallock', flag: (search) => new URLSearchParams(search).get('canallock') !== '0', balloon: { x: -52, z: 23 }, arrive: { x: -52, z: 28, yaw: 0 } },
 ]);
