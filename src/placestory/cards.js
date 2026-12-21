@@ -24,6 +24,7 @@ import { storyRow } from './hook.js'; // (the terraces' switch is read through t
 import { TERRITORIES, dueOn } from './longdry/rules.js';
 import { cardHint } from './park/help.js';
 import { POSTCARD_LINES } from './granite/postcard.js';
+import { POSTCARD_LINES as SUNREED_POSTCARD } from './sunreed/postcard.js';
 
 const PARK_PREVIEW = 'Two blackbirds are building in the oak. The wind keeps undoing it.';
 // (the last three lines of the season so far)
@@ -130,6 +131,17 @@ export const STORY_CARDS = {
       ...(rec.step >= 3 ? ['You have shared a trout supper at the campsite.'] : []),
     ].slice(-3),
     done: ['Bramwell napped at last, on the lookout, with three pikas on his tummy.', ...POSTCARD_LINES],
+  },
+  sunreed: {
+    title: 'The Grain Watch',
+    preview: 'Mishmish keeps the watch by the grain stores, and a sack has a hole with grain spilled along the bank.',
+    soFar: (rec) => [
+      'Mishmish keeps the grain watch every evening, and a sack has a hole.',
+      ...(rec.step >= 1 ? ['The spilled grain led to a soaked reed nest and a mouse family.'] : []),
+      ...(rec.step >= 2 ? ['You found them dry reeds and a corner of their own.'] : []),
+      ...(rec.step >= 3 ? ['The mice are home, with a basket of grain.'] : []),
+    ].slice(-3),
+    done: ['The lamps lit by the wall, and the watch is kept.', ...SUNREED_POSTCARD],
   },
   clockbend: { // (The Quiet Clock: walk-scoped, on for everyone, nothing is saved, so the card is the same at every start)
     title: 'The Quiet Clock',

@@ -59,6 +59,7 @@ export function createSunreedLife(/** @type {{ scene: import('three').Scene, red
   /** @type {number[]} */ const beat = L.SOUND_SPOTS.map(() => -1);
   /** @type {Record<string, number>} */ const noticed = {};
   let T = M.STILL_T, S = 0, disposed = false, frames = 0;
+  /** @type {readonly { x: number, z: number, yaw: number }[] | null} */ let family = null; // the story leads the three mice (placestory/sunreed): null leaves them to their own rounds
 
   function update(/** @type {number} */ dt, /** @type {number} */ _t, /** @type {{ x: number, z: number } | undefined} */ cat) {
     if (disposed) return;
@@ -66,7 +67,8 @@ export function createSunreedLife(/** @type {{ scene: import('three').Scene, red
     frames++;
     for (const k of Object.keys(noticed)) noticed[k] = 0;
     for (const f of folk) {
-      if (f.speed > 0) M.routePose(f.route, f.speed, T, pose, f.lag); else { pose.x = f.spot.x; pose.z = f.spot.z; pose.yaw = 0.6 + f.phase; } // the doorway cats stay by their doors
+      const led = f.kind === 'mouse' ? family?.[f.phase] : undefined;
+      if (led) { pose.x = led.x; pose.z = led.z; pose.yaw = led.yaw; } else if (f.speed > 0) M.routePose(f.route, f.speed, T, pose, f.lag); else { pose.x = f.spot.x; pose.z = f.spot.z; pose.yaw = 0.6 + f.phase; } // the doorway cats stay by their doors
       const w = M.notice(pose.x, pose.z, cat, M.NOTICE[f.kind]);
       noticed[f.kind] = Math.max(noticed[f.kind] ?? 0, w);
       const yaw = cat && w > 0 ? M.turnToward(pose.yaw, Math.atan2(cat.x - pose.x, cat.z - pose.z), w * 0.85) : pose.yaw;
@@ -95,6 +97,8 @@ export function createSunreedLife(/** @type {{ scene: import('three').Scene, red
   return {
     update,
     group,
+    /** The story's call: the three mice (mother first) stand where it says, or null gives them back to their rounds. */
+    setFamily(/** @type {readonly { x: number, z: number, yaw: number }[] | null} */ spots) { family = spots; },
     /** What the last frame shows (a test and the picture sheet read it): how strongly each kind has noticed the cat, and the frame count. */
     state: () => ({ frames, noticed: { ...noticed }, creatures: folk.length, mishmish: { x: folk[0].mesh.position.x, z: folk[0].mesh.position.z, yaw: folk[0].mesh.rotation.y } }),
     dispose() {

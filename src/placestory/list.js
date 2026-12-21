@@ -222,6 +222,11 @@ export const PLACE_STORIES = {
     module: 'src/placestory/floatingmarket/index.js',
     load: () => import('./floatingmarket/index.js'),
   },
+  // The Grain Watch (Sunreed, a dev-switch world: ?sunreed=1). Four stages; no keepsake, no new save key (the reserved id's record). No journal page yet: its line would cost start-up bytes (a later pass).
+  sunreed: {
+    module: 'src/placestory/sunreed/index.js',
+    load: () => import('./sunreed/index.js'),
+  },
   woods: {
     ...longDry('woods', () => import('./longdry/woods.js')),
     // (the one page of the five: how many clans trust her, and after the ceremony the title and stick)
