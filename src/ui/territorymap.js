@@ -33,6 +33,7 @@ import { wattleOn } from '../wattleflag.js';
 import { auroraOn } from '../auroraflag.js';
 import { nightmarketOn } from '../nightmarketflag.js';
 import { fjordOn } from '../fjordflag.js';
+import { cenoteOn } from '../cenoteflag.js';
 import { windisleOn } from '../windisleflag.js';
 import { soukOn } from '../soukflag.js';
 import { phrase } from '../clanphrases.js';
@@ -120,6 +121,7 @@ export const STREET_ICON = {
   ...(auroraOn() ? { aurora: '🐧' } : {}),
   ...(nightmarketOn() ? { nightmarket: '🍢' } : {}),
   ...(fjordOn() ? { fjord: '⛵' } : {}),
+  ...(cenoteOn() ? { cenote: '🦎' } : {}),
   ...(windisleOn() ? { windisle: '🪶' } : {}),
   ...(bambooOn() ? { bamboo: '🎍' } : {}),
   ...(wattleOn() ? { wattle: '🦘' } : {}),
@@ -368,7 +370,7 @@ export function renderWorldMapHtml(model) {
   // the mainland, west of the coast
   const mainland = `M${LAND_BOX[0]} ${LAND_BOX[1]} L${pt(c0)}${chain} L${LAND_BOX[0]} ${n(south[1])} Z`;
 
-  const onLand = (r) => !r.afar && !(r.id === 'aurora' || r.id === 'fjord' || r.id === 'nightmarket' || r.id === 'windisle'); // (Night Market's own island stands out in the East Sea, beyond the east coast, drawn as a blob too; Aurora Ice Bay's own ice island stands in the Cold North, beyond the coast: its patch is drawn as a blob, as the sky and sea places are)
+  const onLand = (r) => !r.afar && !(r.id === 'aurora' || r.id === 'fjord' || r.id === 'nightmarket' || r.id === 'cenote' || r.id === 'windisle'); // (Night Market's own island stands out in the East Sea, beyond the east coast, drawn as a blob too, as is Gull Crater Isle's further east, as is Cenote Pueblo's in the Sunlands; Aurora Ice Bay's own ice island stands in the Cold North, beyond the coast: its patch is drawn as a blob, as the sky and sea places are)
   const patches = landPatches(m.regions.filter(onLand));
   const landClass = (r) => `tm-land ${(r.kind === 'street' || r.kind === 'town' || r.kind === 'gate' ? 'street ' : '') + (onLand(r) ? 'wm-cell ' : 'wm-afar ')}${stateClasses(r)}`;
   const fillOf = (r) => (r.kind === 'town' ? TOWN_LAND[r.id] : r.kind === 'street' ? STREET_LAND[r.id] ?? FLAG_LAND[r.id] : r.kind === 'gate' ? GATE_LAND[r.id] : LAND[r.id]) ?? '#c8b98f';
