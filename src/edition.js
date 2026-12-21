@@ -33,6 +33,7 @@ import { alpineOn } from './alpineflag.js';
 import { bambooOn } from './bambooflag.js';
 import { wattleOn } from './wattleflag.js';
 import { auroraOn } from './auroraflag.js';
+import { chimneyvaleOn } from './chimneyvaleflag.js';
 import { nightmarketOn } from './nightmarketflag.js';
 import { fjordOn } from './fjordflag.js';
 import { sunreedOn } from './sunreedflag.js';
@@ -93,6 +94,7 @@ export function areaShown(entry) {
   if (entry && entry.flag === 'canallock' && !canallockOn()) return false; // Canal Lock: on for everyone; ?canallock=0 turns it off (src/canallockflag.js)
   if (entry && entry.flag === 'bamboo' && !bambooOn()) return false; // Bamboo Mist: on for everyone; ?bamboo=0 turns it off (src/bambooflag.js)
   if (entry && entry.flag === 'wattle' && !wattleOn()) return false; // Wattle Creek (Australia): behind ?wattle=1 (src/wattleflag.js)
+  if (entry && entry.flag === 'chimneyvale' && !chimneyvaleOn()) return false; // Chimney Valley: behind ?chimneyvale=1 (src/chimneyvaleflag.js)
   if (entry && entry.flag === 'aurora' && !auroraOn()) return false; // Aurora Ice Bay: on for everyone; ?aurora=0 turns it off (src/auroraflag.js)
   if (entry && entry.flag === 'nightmarket' && !nightmarketOn()) return false; // Night Market: on for everyone; ?nightmarket=0 turns it off (src/nightmarketflag.js)
   if (entry && entry.flag === 'fjord' && !fjordOn()) return false; // Fjord Harbour: on for everyone; ?fjord=0 turns it off (src/fjordflag.js)

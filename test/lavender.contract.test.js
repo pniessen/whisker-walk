@@ -62,7 +62,7 @@ describe('Lavender Valley: the plan', () => {
 });
 
 describe('Lavender Valley: the layout (slice 1)', () => {
-  it('is a dev-switch place (?lavender=1 only) with no life, no story, no jobs, no catalogue row and no save key of its own', () => {
+  it('is a dev-switch place (?lavender=1 only) with ambient life only (slice 2), no story, no jobs, no catalogue row and no save key of its own', () => {
     expect(DEV_WORLD_IDS).toContain('lavender');
     expect(area.ground.flat).toBe(false);
     expect(area.colliders).toEqual(P.lavenderColliders());
@@ -72,7 +72,7 @@ describe('Lavender Valley: the layout (slice 1)', () => {
     expect(area.perches).toEqual([]);
     expect(area.collectibles).toEqual([]);
     expect(area.critterSpawns).toEqual([]);
-    expect(area.life).toBeUndefined(); // nothing alive: no bees, no apprentice (slice 2)
+    expect(typeof area.life).toBe('function'); // the ambient life is slice 2 (the describe at the end); the story and the jobs are later
   });
   it('stands on a finite ground whose strips are no steeper than 1 in 3', () => {
     expect(validateGround(P.lavenderGroundSpec())).toEqual([]);
@@ -170,5 +170,106 @@ describe('Lavender Valley: the layout (slice 1)', () => {
   });
   it('reads no clock and draws no random number', () => {
     for (const f of ['lavender.js', 'lavenderplan.js', 'lavenderland.js', 'lavenderparts.js', 'lavenderstageb.js']) expect(readSource(`src/world/${f}`)).not.toMatch(/Math\.random\(|Date\.now\(|performance\.now\(/);
+  });
+});
+
+describe('Lavender Valley: the life (slice 2)', async () => {
+  const at = (/** @type {number} */ x, /** @type {number} */ z) => ({ x, z });
+  const inside = (/** @type {number} */ x, /** @type {number} */ z) => x >= B.minX && x <= B.maxX && z >= B.minZ && z <= B.maxZ;
+  const LP = await import('../src/world/lavendervalleylifeplan.js');
+  const Q = await import('../src/world/lavenderlifemove.js');
+  it('makes the cast the plan counts: the apprentice, 80 bees, 12 butterflies, one lizard, four swallows (a handful of draws)', () => {
+    const life = build(new THREE.Scene()).life({});
+    expect(life.state()).toMatchObject({ bees: LP.LIFE_COUNTS.bees, butterflies: LP.LIFE_COUNTS.butterflies, swallows: LP.LIFE_COUNTS.swallows });
+    expect(Q.BEE_TOTAL).toBe(LP.LIFE_COUNTS.bees);
+    let meshes = 0;
+    life.group.traverse((/** @type {any} */ o) => { if (o.isMesh) meshes++; });
+    expect(meshes).toBeLessThan(12);
+    expect(life.group.getObjectByName('lavender:lizard')).toBeTruthy();
+    life.dispose();
+  });
+  it('keeps the apprentice on free walkable ground the whole round, and the lizard and sound spots on ground', () => {
+    const pose = { x: 0, z: 0, yaw: 0, go: false, leg: 0 };
+    const bad = [];
+    for (let T = 0; T < 400; T += 0.5) { Q.roundPose(T, pose); if (!standable(pose.x, pose.z)) bad.push([T, pose.x, pose.z]); }
+    expect(bad.slice(0, 5)).toEqual([]);
+    for (const s of [LP.LIZARD, LP.MARKED_ROW, LP.APPRENTICE_SPOT, LP.BUNCH_BASKET, ...Object.values(LP.SOUND_SPOTS)]) expect(standable(s.x, s.z), `${s.x}, ${s.z}`).toBe(true);
+  });
+  it('carries a bunch from the basket to the racks and puts it down there', () => {
+    const pose = { x: 0, z: 0, yaw: 0, go: false, leg: 0 };
+    const seen = new Set();
+    for (let T = 0; T < 200; T += 0.5) { Q.roundPose(T, pose); seen.add(Q.carrying(pose)); }
+    expect([...seen].sort()).toEqual([false, true]);
+    Q.roundPose(Q.PAUSE + 1, pose);
+    expect(Q.carrying(pose)).toBe(false);
+  });
+  it('moves as a pure function of one clock (the same every time) and holds everything still under reduced motion', () => {
+    const run = (/** @type {boolean} */ reducedMotion) => {
+      const life = build(new THREE.Scene()).life({ reducedMotion });
+      const first = JSON.stringify(life.state().apprentice);
+      const bees = () => Array.from(/** @type {THREE.InstancedMesh} */ (life.group.getObjectByName('lavender:bees')).instanceMatrix.array).join();
+      const b0 = bees();
+      for (let i = 0; i < 300; i++) life.update(0.1, i * 0.1, at(-60, 0));
+      const out = { first, last: JSON.stringify(life.state().apprentice), b0, b1: bees() };
+      life.dispose();
+      return out;
+    };
+    const a = run(false), b = run(false), still = run(true);
+    expect(a.last).not.toBe(a.first);
+    expect(a.b1).not.toBe(a.b0);
+    expect(a.last).toBe(b.last);
+    expect(a.b1).toBe(b.b1);
+    expect(still.last).toBe(still.first);
+    expect(still.b1).toBe(still.b0);
+  });
+  it('keeps every bee, butterfly and swallow inside the world, bees low and swallows high, at every moment', () => {
+    const p = { x: 0, y: 0, z: 0, yaw: 0 };
+    for (let T = 0; T < 300; T += 3) {
+      for (let i = 0; i < Q.BEE_TOTAL; i++) { Q.beePose(i, T, undefined, p); expect(p.y).toBeGreaterThan(0.2); expect(p.y).toBeLessThan(2.5); expect(inside(p.x, p.z), `bee ${i} ${p.x}, ${p.z}`).toBe(true); }
+      for (let i = 0; i < LP.LIFE_COUNTS.butterflies; i++) { Q.butterflyPose(i, T, p); expect(inside(p.x, p.z), `butterfly ${i} ${p.x}, ${p.z}`).toBe(true); }
+      for (let i = 0; i < LP.LIFE_COUNTS.swallows; i++) { Q.swallowPose(i, T, p); expect(p.y).toBeGreaterThanOrEqual(5); expect(inside(p.x, p.z), `swallow ${i} ${p.x}, ${p.z}`).toBe(true); }
+    }
+  });
+  it('lets the creatures look at the cat when she is near and never run from her or come at her', () => {
+    const life = build(new THREE.Scene()).life({});
+    life.update(0.1, 0, at(-60, 0));
+    expect(life.state().noticed.lizard).toBe(0);
+    const l = life.state().lizard;
+    life.update(0.1, 0.1, at(l.x + 1.5, l.z));
+    expect(life.state().noticed.lizard).toBeGreaterThan(0.9);
+    expect(life.state().lizard).toEqual(l); // it did not run
+    const pose = { x: 0, y: 0, z: 0 };
+    Q.beePose(0, 5, undefined, pose);
+    const y0 = pose.y;
+    Q.beePose(0, 5, at(LP.MARKED_ROW.x, LP.MARKED_ROW.z), pose);
+    expect(pose.y - y0).toBeLessThanOrEqual(0.4 + 1e-9); // a near cat only lifts a swarm a little
+    expect(Q.humAt(LP.MARKED_ROW.x, LP.MARKED_ROW.z, 0)).toBeGreaterThan(Q.humAt(LP.MARKED_ROW.x + 30, LP.MARKED_ROW.z, 0));
+    life.dispose();
+  });
+  it('rings only the sounds the game already has (trill, tick, creak), softly, and only when the cat is near a spot', async () => {
+    const real = await import('../src/audiosounds.js');
+    expect(real).toBeTruthy();
+    for (const pick of Object.values(Q.SOUND_OF)) { expect(['trill', 'tick', 'creak']).toContain(pick[0]); expect(pick[1]).toBeLessThanOrEqual(0.5); }
+    const played = /** @type {string[]} */ ([]);
+    const audio = { trill: () => played.push('trill'), tick: () => played.push('tick'), creak: () => played.push('creak') };
+    const life = build(new THREE.Scene()).life({ audio });
+    for (let i = 0; i < 400; i++) life.update(0.1, i * 0.1, at(-40, 0)); // far from every ringing spot
+    expect(played).toEqual([]);
+    for (let i = 0; i < 400; i++) life.update(0.1, i * 0.1, at(LP.SOUND_SPOTS.barn.x, LP.SOUND_SPOTS.barn.z));
+    expect(played).toContain('creak');
+    life.dispose();
+  });
+  it('disposes cleanly, twice', () => {
+    const s = new THREE.Scene(), life = build(s).life({});
+    expect(() => { life.dispose(); life.dispose(); life.update(0.016, 0, undefined); }).not.toThrow();
+    expect(s.getObjectByName('lavender:life')).toBeUndefined();
+  });
+  it('is gentle: no sting, no fright, no farmer, and no random number or clock in the life files', () => {
+    for (const f of ['lavenderlife.js', 'lavenderlifemove.js']) {
+      const src = readSource(`src/world/${f}`);
+      expect(src, f).not.toMatch(/Math\.random\(|Date\.now\(|performance\.now\(/);
+      expect(src.replace(/\/\/.*$/gm, '').replace(/\/\*\*.*?\*\//g, ''), f).not.toMatch(/\b(sting|stung|scream|flee|chase|attack|hurt|health|farmer)\b/i);
+    }
+    expect(readSource('src/world/lavenderlifemove.js')).not.toMatch(/from 'three'/);
   });
 });
