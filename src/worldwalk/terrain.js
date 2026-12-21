@@ -11,6 +11,7 @@ import { LAND_LAYOUT, LAND_GATEWAYS } from './landset.js';
 import { COAST, RIVER, lineDist, polyDist, riverDist, lakeDist } from './geography.js';
 import { auroraOn } from '../auroraflag.js';
 import { fjordOn } from '../fjordflag.js';
+import { nightmarketOn } from '../nightmarketflag.js';
 
 const S = 0.1; // scene units per map unit (graph.js's SCALE)
 // Far-north map steps (Aurora Ice Bay with ?aurora=1, Fjord Harbour with ?fjord=1, at load): their slots are out in the Cold North, beyond the north coast, so the land grid reaches north to them and a small island
@@ -21,7 +22,12 @@ if (auroraOn() && LAYOUT.aurora) ISLANDS.push({ at: [LAYOUT.aurora[0] * S, LAYOU
 if (fjordOn() && LAYOUT.fjord) ISLANDS.push({ at: [LAYOUT.fjord[0] * S, LAYOUT.fjord[1] * S], snow: false, spur: [[100, 2], [100, -58], [124, -58], [124, 2]] }); // (Fjord Harbour's island is grey rock and moss)
 const FAR_NORTH = ISLANDS.length > 0;
 /** The outline the camera's pan keeps over: the coast, and with a far-north switch on a spur north over the pass to each island. */
-export const PAN_LAND = FAR_NORTH ? [COAST[0], ...ISLANDS.flatMap((i) => i.spur), ...COAST.slice(1)] : COAST;
+const PAN_BASE = FAR_NORTH ? [COAST[0], ...ISLANDS.flatMap((i) => i.spur), ...COAST.slice(1)] : COAST;
+// Night Market's map step (?nightmarket=1 at load): its island slot is out in the East Sea, past the east coast, so the land grid reaches east to it and a small island lifts it out of the sea
+// (the road to it from Lake and Fen is a causeway, below). Switch off: no island, the grid and the pan outline are exactly as before.
+const NIGHT_AT = nightmarketOn() && LAYOUT.nightmarket ? /** @type {[number, number]} */ ([LAYOUT.nightmarket[0] * S, LAYOUT.nightmarket[1] * S]) : null;
+/** The pan outline with Night Market's spur east over the causeway (?nightmarket=1): it replaces one coast point (COAST[4]) with a loop out to the island and back. */
+export const PAN_LAND = NIGHT_AT ? PAN_BASE.flatMap((p) => (p === COAST[3] ? [p, [226, 18], [226, 62], [178, 62]] : p === COAST[4] ? [] : [p])) : PAN_BASE;
 // The coast, her river and her lake are the paper map's own (geography.js): one geography for the two maps.
 export { COAST, RIVER, lineDist };
 export const FLAT_IN = 7.9; // a place's terrace is flat this far from its centre (the plaza is PLAZA_R = 5)
@@ -96,6 +102,7 @@ function shaped(x, z) {
   h += (LAKE_Y - h) * smooth(-7, -2.9, lakeDist(x, z)); // (flat a grid cell past the shore, so the water lies on it)
   let land = -2.4 + (h + 2.4) * smooth(-4.5, 4, coastDist(x, z)); // (the shore comes out at the paper map's line)
   for (const i of ISLANDS) land = Math.max(land, -2.4 + 3.3 * (1 - smooth(10, 18, Math.hypot(x - i.at[0], z - i.at[1])))); // (the far-north islands)
+  if (NIGHT_AT) land = Math.max(land, -2.4 + 3.3 * (1 - smooth(10, 18, Math.hypot(x - NIGHT_AT[0], z - NIGHT_AT[1])))); // (Night Market's island)
   return land < 0.4 ? Math.max(land, 0.4 - 3.2 * smooth(3, 7, nearWay(x, z))) : land;
 }
 
@@ -115,7 +122,7 @@ function fieldH(x, z) {
 
 // The land's grid: its corners' heights, worked out once. Every height on the map is read from these triangles, so the roads,
 // the plazas, the scenery and the cat stand exactly on the land that is drawn.
-const X0 = 2, Z0 = FAR_NORTH ? -64 : -8, NX = 97, NZ = FAR_NORTH ? 85 : 57; // (the same far edge, z 106)
+const X0 = 2, Z0 = FAR_NORTH ? -64 : -8, NX = NIGHT_AT ? 112 : 97, NZ = FAR_NORTH ? 85 : 57; // (the same far edge, z 106)
 /** @type {Float64Array | null} */ let grid = null;
 /** @type {Float64Array | null} */ let normals = null; // (each corner's smooth normal, from the shaped land)
 /** @type {(x: number, z: number, e: number) => number[]} */
