@@ -217,3 +217,222 @@ describe('Sunreed: the life (slice 2)', async () => {
     expect(readSource('src/world/sunreed.js')).not.toMatch(/from '\.\/sunreedlife/);
   });
 });
+
+// Slice 3 (the story): The Grain Watch, four stages on the place-story host (src/placestory/sunreed/), with no save key.
+describe('Sunreed: the story (slice 3)', async () => {
+  const SL = await import('../src/placestory/sunreed/layout.js');
+  const SR = await import('../src/placestory/sunreed/rules.js');
+  const { sunreedCue } = await import('../src/placestory/sunreed/cue.js');
+  const { POSTCARD, POSTCARD_LINES } = await import('../src/placestory/sunreed/postcard.js');
+  const story = await import('../src/placestory/sunreed/index.js');
+  const { STORY_CARDS } = await import('../src/placestory/cards.js');
+  const { PLACE_STORIES } = await import('../src/placestory/list.js');
+  const { createSunreedLife } = await import('../src/world/sunreedlife.js');
+  const { bannedLeaks, bannedIn, withOffWords } = await import('./helpers/offwords.js');
+  const storySrc = (/** @type {string} */ f) => readSource(`src/placestory/sunreed/${f}.js`);
+  const storyFiles = ['index', 'rules', 'cue', 'layout', 'props'];
+
+  const area = build(new THREE.Scene());
+  const reach = new Set();
+  const stack = [[Math.round((P.SUNREED_SPAWN.x - B.minX) / STEP), Math.round((P.SUNREED_SPAWN.z - B.minZ) / STEP)]];
+  const nx = Math.round((B.maxX - B.minX) / STEP), nz = Math.round((B.maxZ - B.minZ) / STEP);
+  while (stack.length) {
+    const [i, j] = stack.pop() ?? [0, 0];
+    const k = i * 10000 + j;
+    if (reach.has(k) || i < 0 || j < 0 || i > nx || j > nz || !isWalkableAt(area, B.minX + i * STEP, B.minZ + j * STEP)) continue;
+    reach.add(k);
+    for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, -1], [1, -1], [-1, 1]]) stack.push([i + a, j + b]);
+  }
+  const reached = (/** @type {{ x: number, z: number }} */ p, r = 0) => { for (let a = -r; a <= r + 1e-9; a += STEP) for (let c = -r; c <= r + 1e-9; c += STEP) if (reach.has(Math.round((p.x + a - B.minX) / STEP) * 10000 + Math.round((p.z + c - B.minZ) / STEP))) return true; return false; };
+
+  it('has every story point on open ground a cat walks to (the mat, the trail, the nest, the reeds on jetty C, the dry corner, the lamps, the lookout)', () => {
+    const pts = { mat: SL.MAT, nest: SL.NEST, reeds: SL.REEDS_AT, home: SL.HOME, basket: SL.BASKET, lookout: SL.LOOKOUT, ...Object.fromEntries(SL.TRAIL.map((p, i) => [`trail${i}`, p])), ...Object.fromEntries(SL.NEST_MICE.map((p, i) => [`nestMouse${i}`, p])), ...Object.fromEntries(SL.HOME_MICE.map((p, i) => [`homeMouse${i}`, p])), ...Object.fromEntries(SL.LAMPS.map((p, i) => [`lamp${i}`, p])) };
+    for (const [name, p] of Object.entries(pts)) {
+      expect(p.x > B.minX + 1 && p.x < B.maxX - 1 && p.z > B.minZ + 1 && p.z < B.maxZ - 1, name).toBe(true);
+      expect(P.inWater(p.x, p.z), name).toBe(false);
+      expect(reached(p, 0.5), `${name} ${p.x},${p.z} is reached`).toBe(true);
+    }
+    for (const n of ['mat', 'reeds', 'home', 'lookout']) { expect(isWalkableAt(area, pts[n].x, pts[n].z), n).toBe(true); expect(reached(pts[n]), n).toBe(true); }
+    expect(SL.REEDS_AT.x).toBeGreaterThan(P.JETTIES[2].deck.minX);
+    expect(SL.REEDS_AT.x).toBeLessThan(P.JETTIES[2].deck.maxX);
+    expect(SL.REEDS_AT.z).toBeGreaterThan(P.JETTIES[2].deck.minZ);
+    expect(SL.REEDS_AT.z).toBeLessThan(P.JETTIES[2].deck.maxZ); // on jetty C's deck
+    expect(Math.hypot(SL.HOME.x - P.GRAIN_YARD.x, SL.HOME.z - P.GRAIN_YARD.z)).toBeLessThan(P.GRAIN_YARD.r); // the dry corner is in the grain yard
+    for (const p of SL.LAMPS) expect(p.x, 'every lamp is clear of the wall').toBeGreaterThan(PP.WALL.x + 3);
+  });
+  it('leads along the bank: the trail runs from the yard to the nest, never in the water', () => {
+    expect(Math.hypot(SL.TRAIL[0].x - SL.MAT.x, SL.TRAIL[0].z - SL.MAT.z)).toBeLessThan(P.GRAIN_YARD.r);
+    expect(Math.hypot(SL.TRAIL.at(-1).x - SL.NEST.x, SL.TRAIL.at(-1).z - SL.NEST.z)).toBeLessThan(SL.NEST_REACH + 1);
+    for (const p of SL.TRAIL) expect(P.inWater(p.x, p.z)).toBe(false);
+  });
+
+  const rec0 = () => ({ step: 0, done: 0, flags: 0, keeps: 0, best: [0, 0, 0, 0], time: [0, 0, 0, 0], slot: [0, 0, 0, 0, 0, 0, 0, 0] });
+  function fakeHost({ rec = rec0(), life = null } = {}) {
+    const scene = new THREE.Scene();
+    const cat = new THREE.Object3D();
+    cat.position.set(P.SUNREED_SPAWN.x, 0, P.SUNREED_SPAWN.z);
+    const out = { toasts: /** @type {string[]} */ ([]), items: new Map(), held: /** @type {string | null} */ (null), finished: 0 };
+    const host = {
+      scene, cat, ground: area.ground, areaData: {}, reducedMotion: false, resumed: false,
+      session: { cat, areaLife: life, carry: null },
+      walk: { audio: { chime() {}, trill() {} } },
+      record: () => rec, step: () => rec.step, isDone: () => !!rec.done,
+      advance: (/** @type {number} */ n) => { rec.step = Math.max(rec.step, n); return true; },
+      finish: () => { rec.done = 1; out.finished += 1; return true; },
+      setFlags: (/** @type {number} */ f) => { rec.flags |= f; return true; }, hasFlags: (/** @type {number} */ f) => (rec.flags & f) === f,
+      setSlot: (/** @type {number} */ i, /** @type {number} */ v) => { rec.slot[i] = v; return true; }, slot: (/** @type {number} */ i) => rec.slot[i] ?? 0,
+      keep: () => true, say: (/** @type {string} */ t) => { out.toasts.push(t); },
+      add: (/** @type {THREE.Object3D} */ o) => { scene.add(o); return o; },
+      addItem: ({ id, x, z }) => { out.items.set(id, { x, z }); return true; },
+      removeItem: (/** @type {string} */ id) => { out.items.delete(id); if (out.held === id) out.held = null; },
+      holding: () => out.held, hold: (/** @type {string} */ id) => { out.held = id; return true; },
+      addPerch() {}, addCollider() {},
+    };
+    return { host, out, rec, cat, scene };
+  }
+  const standAt = (t, p) => t.cat.position.set(p.x, area.ground.y(p.x, p.z), p.z);
+  const press = (t, live, p) => { standAt(t, p); const line = live.prompt(t.cat.position); if (line) live.interact(); return line; };
+  const FPS = 1 / 30;
+
+  it('finishes The Grain Watch: sit, follow the grain, reeds, the mice home and the lamps; saved only as step, flags and one slot, paid once', () => {
+    const life = createSunreedLife({ scene: new THREE.Scene() });
+    const t = fakeHost({ life });
+    const live = story.story.start(t.host);
+    const tick = (/** @type {number} */ secs) => { for (let i = 0; i < Math.round(secs / FPS); i++) { life.update(FPS, i * FPS, t.cat.position); live.update(FPS, i * FPS, t.cat.position); } };
+    const grain = () => t.scene.children.filter((c) => c.name === 'sunreed-story:grain');
+    // stage 1: she sits by Mishmish (the press is answered); the grain shows after
+    expect(live.cue().key).toBe('1.sit');
+    expect(grain().every((g) => !g.visible)).toBe(true);
+    standAt(t, P.SUNREED_SPAWN);
+    expect(live.prompt(t.cat.position)).toBeNull(); // nothing to press at the landing
+    expect(press(t, live, SL.MAT)).toBe('E — sit beside Mishmish');
+    expect(t.rec.step).toBe(1);
+    expect(grain().every((g) => g.visible)).toBe(true);
+    // stage 2: the trail ends at the nest, which she only has to reach
+    expect(live.cue().key).toBe('2.grain');
+    standAt(t, SL.NEST);
+    tick(0.2);
+    expect(t.rec.step).toBe(2);
+    expect([...t.out.items.keys()]).toEqual(['reeds']);
+    // stage 3: the bundle on jetty C goes to the dry corner (it only works with the bundle in her mouth)
+    expect(live.cue().key).toBe('3.reeds');
+    expect(live.cue().take[0].id).toBe('reeds');
+    standAt(t, SL.HOME);
+    expect(live.prompt(t.cat.position)).toBeNull();
+    t.out.held = 'reeds';
+    tick(0.2);
+    expect(live.cue().key).toBe('3.corner');
+    expect(press(t, live, SL.HOME)).toBe('E — lay the reeds in the dry corner');
+    expect(t.rec.step).toBe(3);
+    expect(t.out.items.size).toBe(0);
+    // stage 4: back to the nest; the three mice follow her (they trail, they wait), and arrive after her
+    expect(live.cue().key).toBe('4.call');
+    standAt(t, SL.NEST);
+    tick(0.2);
+    expect(live.cue().key).toBe('4.home');
+    const way = [SL.NEST, ...SL.TRAIL.slice().reverse(), SL.TRAIL[0], { x: 14, z: 18 }, SL.HOME];
+    for (let w = 0; w < way.length - 1; w++) {
+      const a = way[w], b = way[w + 1], n = Math.ceil(Math.hypot(b.x - a.x, b.z - a.z) / 0.1);
+      for (let i = 0; i < n; i++) { standAt(t, { x: a.x + ((b.x - a.x) * i) / n, z: a.z + ((b.z - a.z) * i) / n }); live.update(FPS / 3, 0, t.cat.position); }
+    }
+    expect(live.state.home).toBe(false); // she ran ahead: they were not there yet
+    tick(20); // she waits at the dry corner and they come
+    expect(live.state.home).toBe(true);
+    expect(t.rec.slot[0]).toBe(1);
+    expect(t.rec.step).toBe(3); // not told yet: the lookout is left
+    expect(t.out.toasts.at(-1)).toBe(story.LINES.home);
+    expect(live.cue().key).toBe('4.lookout');
+    expect(press(t, live, SL.LOOKOUT)).toBe('E — sit with Mishmish and look');
+    expect(t.rec.step).toBe(4);
+    expect(t.rec.done).toBe(1);
+    expect(t.out.finished).toBe(1);
+    expect(t.rec.flags).toBe(SR.FLAG.SIT | SR.FLAG.NEST | SR.FLAG.REEDS | SR.FLAG.LAMPS);
+    expect(t.out.toasts.slice(-2)).toEqual([...POSTCARD_LINES]);
+    expect(live.cue()).toBeNull();
+    live.dispose();
+    life.dispose();
+  });
+  it('lets the mice wait: they trail her at a walk, stop when she stops, and are never ahead of her', () => {
+    const life = createSunreedLife({ scene: new THREE.Scene(), reducedMotion: true });
+    const t = fakeHost({ life, rec: { ...rec0(), step: 3 } });
+    const live = story.story.start(t.host);
+    standAt(t, SL.NEST);
+    const step = () => { live.update(FPS, 0, t.cat.position); life.update(0, 0, t.cat.position); };
+    step();
+    const mice = () => life.group.children.slice(1, 4).map((c) => ({ x: c.position.x, z: c.position.z }));
+    for (let i = 0; i < 60; i++) { standAt(t, { x: SL.NEST.x, z: SL.NEST.z + i * 0.1 }); step(); }
+    standAt(t, { x: SL.NEST.x, z: SL.NEST.z + 6 });
+    for (let i = 0; i < 90; i++) step();
+    const still = mice();
+    for (let i = 0; i < 90; i++) step(); // she stands still: they do not move on
+    expect(mice()).toEqual(still);
+    for (const m of still) { expect(m.z, 'behind her').toBeLessThanOrEqual(SL.NEST.z + 6.01); expect(P.inWater(m.x, m.z)).toBe(false); }
+    live.dispose();
+    life.dispose();
+  });
+  it('picks a half-told story up where it stood: the reeds are laid again, the family is home, the lamps stand', () => {
+    const a = fakeHost({ rec: { ...rec0(), step: 2, flags: 3 } });
+    story.story.start(a.host);
+    expect([...a.out.items.keys()]).toEqual(['reeds']);
+    const life = createSunreedLife({ scene: new THREE.Scene(), reducedMotion: true });
+    const b = fakeHost({ life, rec: { ...rec0(), step: 3, flags: 7, slot: [1, 0, 0, 0, 0, 0, 0, 0] } });
+    const live = story.story.start(b.host);
+    expect(live.state.home).toBe(true);
+    life.update(0, 0, { x: 0, z: 0 });
+    life.group.children.slice(1, 4).forEach((m, i) => { expect(Math.hypot(m.position.x - SL.HOME_MICE[i].x, m.position.z - SL.HOME_MICE[i].z)).toBeLessThan(0.01); });
+    expect(live.cue().key).toBe('4.lookout');
+    expect(b.scene.children.filter((c) => c.name === 'sunreed-story:lamp').every((l) => l.visible)).toBe(true);
+    live.dispose();
+    life.dispose();
+  });
+  it('gives each stage a cue from the shared marks only (a place to reach, a caller, a Twinkle on the reeds) and none once told', () => {
+    const base = { holding: null, leading: false };
+    const st = (step, extra = {}) => ({ step, flags: 0, home: false, ...extra });
+    expect(sunreedCue(st(0), base).goal).toEqual(SL.MAT);
+    expect(sunreedCue(st(1), base).goal).toEqual(SL.NEST);
+    expect(sunreedCue(st(2), base).take).toHaveLength(1);
+    expect(sunreedCue(st(2), { ...base, holding: 'reeds' }).goal).toEqual(SL.HOME);
+    expect(sunreedCue(st(3), base).goal).toEqual(SL.NEST);
+    expect(sunreedCue(st(3), { ...base, leading: true }).goal).toEqual(SL.HOME);
+    expect(sunreedCue(st(3, { home: true }), base).goal).toEqual(SL.LOOKOUT);
+    expect(sunreedCue(st(4), base)).toBeNull();
+    expect(storySrc('cue')).not.toMatch(/pillar\(|twinkle\(|callRings\(/);
+  });
+  it('is gentle and plain: no chase, hunt, danger or loss; no writing, tomb, god or curse; no clock or random number; the monuments are never a goal', () => {
+    const code = (/** @type {string} */ s) => s.replace(/^\s*\/\/.*$/gm, '').replace(/\s\/\/ .*$/gm, '');
+    for (const f of storyFiles) {
+      expect(code(storySrc(f)), f).not.toMatch(/\bchas(e|es|ed|ing)\b|\bhunt|\bflee|\bcurse|\btomb|\bmumm|\bpharaoh|\bgod\b|\bhieroglyph|\bscorpion|\bsnake|\bcrocodile|Math\.random\(|Date\.now\(|performance\.now\(/i);
+      expect(storySrc(f), f).not.toMatch(/localStorage|saveState|\.walks\b|STORY_PLACE/);
+    }
+    const goals = [SL.MAT, SL.NEST, SL.REEDS_AT, SL.HOME, SL.LOOKOUT, ...SL.TRAIL, ...SL.LAMPS];
+    for (const m of [PP.SPHINX, ...PP.PYRAMID_SHAPES]) for (const g of goals) expect(Math.hypot(g.x - m.x, g.z - m.z)).toBeGreaterThan(25);
+    expect(storySrc('rules')).not.toMatch(/from 'three'/);
+  });
+  it('has plain words, the same in both word sets, none of the series\'; the postcard names the real place and its sources, and leaves the tomb out', () => {
+    const texts = { lines: story.LINES, card: [STORY_CARDS.sunreed.title, STORY_CARDS.sunreed.preview], soFar: STORY_CARDS.sunreed.soFar({ step: 3, flags: 0, slot: [] }), done: STORY_CARDS.sunreed.done, postcard: POSTCARD_LINES };
+    expect(bannedLeaks(texts)).toEqual([]);
+    expect(withOffWords(() => JSON.stringify(texts))).toBe(JSON.stringify(texts));
+    for (const f of storyFiles) for (const m of storySrc(f).matchAll(/'(E — [^']+)'|cueText: '([^']+)'/g)) expect(bannedIn(m[1] ?? m[2]), m[0]).toBeNull();
+    expect(POSTCARD.fact).toMatch(/Nile/);
+    expect(POSTCARD.title).toMatch(/Giza/);
+    expect(POSTCARD_LINES.join(' ')).not.toMatch(/tomb|mumm|pharaoh|god\b|curse/i);
+    expect(JSON.stringify(story.LINES)).not.toMatch(/Giza|Egypt|tomb|pyramid|sphinx/i); // the real name lives on the postcard only
+    expect(POSTCARD.sources.every((u) => /^https:\/\//.test(u))).toBe(true);
+  });
+  it('is in the story register with no wear item and no new save key, with a card with a title, a hook and an end; the record is the reserved id\'s', async () => {
+    expect(PLACE_STORIES.sunreed.wear).toBeUndefined();
+    expect(PLACE_STORIES.sunreed.module).toBe('src/placestory/sunreed/index.js');
+    const c = STORY_CARDS.sunreed;
+    expect(c.title).toBe('The Grain Watch');
+    expect(c.preview.length).toBeGreaterThan(20);
+    expect(c.soFar({ step: 3, flags: 0, slot: [] }).length).toBeLessThanOrEqual(3);
+    expect(c.done.length).toBeGreaterThanOrEqual(2);
+    expect(SR.readState({ step: 9, flags: 99, slot: [255] })).toEqual({ step: 4, flags: 99, home: false });
+    expect(SR.readState({ step: 1, flags: 0, slot: [1] }).home).toBe(true);
+    expect(SR.slotsOf({ home: true })).toEqual([1]);
+    const row = JSON.parse(readSource('features/worlds/sunreed.json')).row;
+    expect(row).toMatchObject({ storyPlace: true, storyRecord: 'sunreed', walksKey: 'sunreed', map: null });
+    const { STORY_PLACE_IDS } = await import('../src/placestory/save.js');
+    expect(STORY_PLACE_IDS).toContain('sunreed');
+  });
+});

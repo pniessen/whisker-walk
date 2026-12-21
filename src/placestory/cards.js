@@ -24,6 +24,7 @@ import { storyRow } from './hook.js'; // (the terraces' switch is read through t
 import { TERRITORIES, dueOn } from './longdry/rules.js';
 import { cardHint } from './park/help.js';
 import { POSTCARD_LINES } from './granite/postcard.js';
+import { POSTCARD_LINES as SUNREED_POSTCARD } from './sunreed/postcard.js';
 
 const PARK_PREVIEW = 'Two blackbirds are building in the oak. The wind keeps undoing it.';
 // (the last three lines of the season so far)
@@ -131,6 +132,17 @@ export const STORY_CARDS = {
     ].slice(-3),
     done: ['Bramwell napped at last, on the lookout, with three pikas on his tummy.', ...POSTCARD_LINES],
   },
+  sunreed: {
+    title: 'The Grain Watch',
+    preview: 'Mishmish keeps the watch by the grain stores, and a sack has a hole with grain spilled along the bank.',
+    soFar: (rec) => [
+      'Mishmish keeps the grain watch every evening, and a sack has a hole.',
+      ...(rec.step >= 1 ? ['The spilled grain led to a soaked reed nest and a mouse family.'] : []),
+      ...(rec.step >= 2 ? ['You found them dry reeds and a corner of their own.'] : []),
+      ...(rec.step >= 3 ? ['The mice are home, with a basket of grain.'] : []),
+    ].slice(-3),
+    done: ['The lamps lit by the wall, and the watch is kept.', ...SUNREED_POSTCARD],
+  },
   clockbend: { // (The Quiet Clock: walk-scoped, on for everyone, nothing is saved, so the card is the same at every start)
     title: 'The Quiet Clock',
     preview: 'The clock on the tower has stopped, and Tuppence the cat is pointing at it.',
@@ -194,6 +206,12 @@ export const STORY_CARDS = {
     title: 'Rain on the Rocks',
     preview: 'Rusk, a little bighorn lamb, calls from the fins. The herd has gone up to wait for rain, and the pools are dry.',
     done: ['The pools are full, the herd has had a drink, and the sun shines through the arch.'],
+  },
+  // The Drying Day (Fjord Harbour, ?fjord=1): walk-scoped, so the card is the same at every start.
+  fjord: {
+    title: 'The Drying Day',
+    preview: 'Tangle, the otter by the boathouse, points at the empty drying racks. The morning boat has come in.',
+    done: ['The racks are full, the floats shine on the rail, and the fjord answers.'],
   },
   // The Jar in the Thread Garden (Silverleaf, ?silverleaf=1): walk-scoped, so the card is the same at every start.
   silverleaf: {
