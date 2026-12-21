@@ -29,6 +29,7 @@ import { polderOn } from '../polderflag.js';
 import { canallockOn } from '../canallockflag.js';
 import { alpineOn } from '../alpineflag.js';
 import { bambooOn } from '../bambooflag.js';
+import { wattleOn } from '../wattleflag.js';
 import { phrase } from '../clanphrases.js';
 
 const n = (v) => Math.round(v * 10) / 10;
@@ -112,6 +113,7 @@ export const STREET_ICON = {
   ...(alpineOn() ? { alpine: '🐄' } : {}),
   ...(canallockOn() ? { canallock: '🚣' } : {}),
   ...(bambooOn() ? { bamboo: '🎍' } : {}),
+  ...(wattleOn() ? { wattle: '🦘' } : {}),
   ...(castlehillOn() ? { castlehill: '🏰' } : {}),
   ...(archesOn() ? { arches: '🪨' } : {}),
   ...(canyonOn() ? { canyon: '🏜️' } : {}),
