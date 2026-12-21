@@ -3,7 +3,7 @@
 // when the Lands button is pressed). Pure strings: every word through the phrase table, every name through escapeHtml.
 import { escapeHtml } from '../escapehtml.js';
 import { addPhrases, phrase } from '../clanphrases.js';
-import { LAND_LINES } from '../maplandwords.js';
+import { LAND_LINES, landName } from '../maplandwords.js';
 import { MAPLANDS } from '../maplands.js';
 import { CARD_LINES } from './cardwords.js';
 
@@ -21,7 +21,7 @@ const lineOf = (/** @type {string} */ key) => {
 /** The list: one row for each land; a row opens that land's card. */
 export function landsListHtml() {
   const rows = landKeys().map((k) => `<li><button type="button" class="wwm-row" data-wwm-land="${escapeHtml(k)}"><span class="wwm-row-pin" aria-hidden="true">🗺️</span>`
-    + `<span class="wwm-row-name">${escapeHtml(phrase(`land.name.${k}`))}</span><small>${escapeHtml(lineOf(k))}</small></button></li>`);
+    + `<span class="wwm-row-name">${escapeHtml(landName(k))}</span><small>${escapeHtml(lineOf(k))}</small></button></li>`);
   return `<div class="wwm-list wwm-lands" role="dialog" aria-labelledby="wwm-lands-title"><div class="wwm-list-head"><h3 id="wwm-lands-title">${escapeHtml(phrase('wwm.lands.title'))}</h3>`
     + `<button type="button" class="wwm-x" data-wwm-lands-close aria-label="${escapeHtml(phrase('wwm.close'))}">✕</button></div><ul>${rows.join('')}</ul></div>`;
 }
@@ -30,6 +30,6 @@ export function landsListHtml() {
 export function landCardHtml(/** @type {string} */ key) {
   if (!landKeys().includes(key)) return '';
   return `<div class="wwm-card wwm-landcard" role="dialog" aria-labelledby="wwm-card-name" data-wwm-land-card="${escapeHtml(key)}"><div class="wwm-pic wwm-land-pic" style="--wwm-flag:#8fb7cf"></div>`
-    + `<div class="wwm-card-body"><h3 id="wwm-card-name">${escapeHtml(phrase(`land.name.${key}`))}</h3><p class="wwm-card-line">${escapeHtml(lineOf(key))}</p></div>`
+    + `<div class="wwm-card-body"><h3 id="wwm-card-name">${escapeHtml(landName(key))}</h3><p class="wwm-card-line">${escapeHtml(lineOf(key))}</p></div>`
     + `<button type="button" class="wwm-x" data-wwm-land-close aria-label="${escapeHtml(phrase('wwm.close'))}">✕</button></div>`;
 }

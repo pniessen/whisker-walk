@@ -1,14 +1,13 @@
 import { LANDS, MAPLANDS } from '../maplands.js';
 import { escapeHtml } from '../escapehtml.js';
 import { addPhrases, phrase } from '../clanphrases.js';
-import { LAND_LINES } from '../maplandwords.js';
+import { LAND_LINES, landName } from '../maplandwords.js';
 import { HOME_LAND } from './mapframe.js';
 import { landsOn } from '../landsflag.js';
 
 addPhrases(LAND_LINES);
 
 const n = (/** @type {number} */ v) => Math.round(v * 10) / 10;
-const landName = (/** @type {string} */ key) => phrase(`land.name.${key}`);
 
 // The world tier badges (M1): one for each land plus the atlas. Hidden by default, shown only in world tier.
 // Badge size: at the phone's world tier (about 0.1 px/unit) a 260-unit disc is 52 px across, over the 44 px a finger needs; the name sits under it.
