@@ -40,6 +40,7 @@ export const STORY_HOOKS = Object.freeze({
   nightmarket: 'a stall cat has lost the bell from her collar', // (a dev-switch world: nothing points here yet; Kumquat’s Bell, ?nightmarket=1)
   silverleaf: 'a harbour cat points up the hill at a garden maze', // (a dev-switch world: nothing points here yet; The Jar in the Thread Garden, ?silverleaf=1)
   souk: 'a wool dyer\'s skein has rolled into the shade', // (a dev-switch world: nothing points here yet; The Blue Skein, ?souk=1)
+  arches: 'a bighorn lamb calls from the fins and the pools are dry', // (a dev-switch world: nothing points here yet; Rain on the Rocks, ?arches=1)
   hollow: 'a hedgehog stands by an empty cart', // (Burdock’s Long Sleep; on for everyone, ?hollow=0 turns it off)
   bonebrook: 'a mole squints at a map of old bones', // (Dottie Finds Her Herd, ?bonebrook=1)
   greatwall: 'three beacons on a misty wall have gone cold', // (no catalog row, so nothing points here yet; Momo and the Cold Beacons; on for everyone since 2026-12-19, src/greatwallflag.js; ?greatwall=0 turns it off)

@@ -183,6 +183,12 @@ export const STORY_CARDS = {
     preview: 'Cumin, the lamp maker\'s cat, wakes in the warm stripe. The wool dyer\'s skein has rolled into the shade.',
     done: ['The skein is blue again, and the courtyard lamps glow.'],
   },
+  // Rain on the Rocks (Arches, ?arches=1): walk-scoped, so the card is the same at every start.
+  arches: {
+    title: 'Rain on the Rocks',
+    preview: 'Rusk, a little bighorn lamb, calls from the fins. The herd has gone up to wait for rain, and the pools are dry.',
+    done: ['The pools are full, the herd has had a drink, and the sun shines through the arch.'],
+  },
   // The Jar in the Thread Garden (Silverleaf, ?silverleaf=1): walk-scoped, so the card is the same at every start.
   silverleaf: {
     title: 'The Jar in the Thread Garden',

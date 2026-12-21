@@ -1,0 +1,185 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Arches slice 3: the story (Rain on the Rocks), from the cat's eye</title>
+<style>html,body{margin:0;overflow:hidden;background:#000}</style>
+<!-- Arches slice 3 (the story). The built place with its life (as verify-arches-life.html), and the REAL story started through src/placestory/hook.js and the story host, a scripted cat playing it:
+     Rusk's arrow bubble at the ramp, the far side of the fins, the little window, the Balanced Rock's shade, the clouds, the soft shower, the filled dishes, the rainbow, the herd drinking, the frame stone and the sun in the arch.
+     Driven by tools/verify/arches-story-shot.mjs: window.__shot(name) plays the script forward to the named moment (names in order), window.__stats(). Not the whole walk: no post effects, HUD or sound. -->
+<script type="module">
+  import * as THREE from 'three';
+  import { setUpRenderer } from '/src/boot/rendersetup.js';
+  import { createSun, createFill } from '/src/render/rig.js';
+  import { buildCat } from '/src/cat/model.js';
+  import { applyDusk } from '/src/render/dusk.js';
+  import { loadArchesStages } from '/src/world/archesstages.js';
+  import { build } from '/src/world/arches.js';
+  import { startPlaceStory, loadPlaceStory } from '/src/placestory/hook.js';
+  import { createStoryCard } from '/src/ui/storycard.js';
+  import * as SR from '/src/placestory/arches/beats.js';
+
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  document.body.append(renderer.domElement);
+  const env = setUpRenderer(renderer, true);
+  renderer.setPixelRatio(1);
+  await loadArchesStages();
+  const scene = new THREE.Scene();
+  const area = build(scene, {});
+  scene.environment = env;
+  scene.environmentIntensity = 0.45;
+  const sun = createSun();
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  Object.assign(sun.shadow.camera, { left: -60, right: 60, top: 60, bottom: -60, near: 1, far: 200 });
+  sun.position.setLength(60);
+  const fill = createFill(area.groundBounce);
+  scene.add(sun, fill);
+  const look = applyDusk({ scene, sun, fill, areaData: area });
+  scene.environmentIntensity = 0.45 * look.envScale;
+  const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.1, 400);
+  const cat = buildCat('tabby');
+  scene.add(cat);
+  const life = area.life({ reducedMotion: false });
+  const gy = () => 0;
+  area.ground = { y: () => 0 };
+
+  // a small stand-in for the walk's carry list: things lie where they are put, and the held one follows the cat's mouth
+  const things = new Map();
+  const mouth = { held: null, grip: 0 };
+  const carry = {
+    mouth,
+    items: {
+      list: [],
+      addHidden(c) { const it = { ...c, story: false, onGround: false }; it.mesh.visible = false; scene.add(it.mesh); things.set(c.id, it); this.list.push(it); return it; },
+      placeAt(id, x, z) { const it = things.get(id); it.mesh.position.set(x, gy(x, z), z); it.mesh.visible = true; it.onGround = true; },
+      showAt() {}, hold() {},
+      take(id) { const it = things.get(id); if (!it) return; it.mesh.removeFromParent(); things.delete(id); this.list.splice(this.list.indexOf(it), 1); },
+    },
+  };
+
+  // the real story, through the register and the host
+  const state = { placeStories: {}, walks: { arches: 0 } };
+  const toasts = [];
+  const walk = {
+    scene, areaData: area, ground: area.ground, reducedMotion: false, seed: 11, camera,
+    progression: { state, savePlaceStory: () => false },
+    hud: { toast: (text, pts, opts) => { toasts.push(text); opts?.onShown?.(); }, setToastHold() {} },
+    log: { awardOnce: () => 0 }, audio: {},
+  };
+  const session = { cat, carry, story: null, fx: { burst() {} }, pounceTime: 0, areaLife: life };
+  await loadPlaceStory('arches', false);
+  startPlaceStory(session, { sessionStore: { isCurrent: () => true }, areaId: 'arches', note: (where, err) => console.error(where, err), walk });
+  const story = session.story;
+  if (!story) throw new Error('no story for arches');
+  const { running } = await import('/src/placestory/arches/index.js');
+
+  let clock = 0, heading = 0, fixed = null;
+  const place = () => {
+    const c = cat.position;
+    if (fixed) { camera.position.set(fixed.at[0], fixed.at[1], fixed.at[2]); camera.lookAt(fixed.look[0], fixed.look[1], fixed.look[2]); return; }
+    const sx = Math.sin(heading), cz = Math.cos(heading);
+    camera.position.set(c.x - sx * 4.6 + cz * 1.2, c.y + 2.3, c.z - cz * 4.6 - sx * 1.2);
+    camera.lookAt(c.x + sx * 3, c.y + 0.8, c.z + cz * 3);
+  };
+  const frame = (dt) => {
+    for (const [id, it] of things) {
+      if (mouth.held?.id === id) it.mesh.position.set(cat.position.x + Math.sin(heading) * 0.55, cat.position.y + 0.3, cat.position.z + Math.cos(heading) * 0.55);
+    }
+    place();
+    life.update(dt, clock, { x: cat.position.x, z: cat.position.z }, camera);
+    story.update(dt, (clock += dt), cat.position);
+  };
+  const wait = (secs, until = () => false) => { for (let i = 0; i < secs * 30 && !until(); i++) frame(1 / 30); };
+  const toward = (p) => { heading = Math.atan2(p.x - cat.position.x, p.z - cat.position.z); cat.rotation.y = heading + Math.PI; }; // (the cat model faces -z at yaw 0)
+  const put = (p) => { cat.position.set(p.x, gy(p.x, p.z), p.z); };
+  const press = () => { story.offer({ cat: { position: cat.position }, prompt: null }, () => {}); story.interact(); };
+  const catAt = (p, face, secs = 0.6) => { put(p); toward(face); wait(secs); };
+  const cam = (at, lk, widen = true) => { const f = widen && innerWidth < 600 ? (widen === 2 ? 2.6 : 1.6) : 1; fixed = { at: [lk[0] + (at[0] - lk[0]) * f, at[1] + (f - 1) * 0.8, lk[2] + (at[2] - lk[2]) * f], look: lk }; place(); };
+  const rush = () => life.state().animals.find((x) => x.name === 'rusk');
+  const SHOTS = {
+    'ramp': () => { // Rusk by the first fin's ramp, her arrow bubble over the fins' far side
+      fixed = null;
+      const r = rush();
+      catAt({ x: r.x + 3.4, z: r.z - 4.2 }, { x: r.x, z: r.z }, 0.5);
+      cam([r.x - 2.2, 2.9, r.z - 11.5], [r.x + 0.4, 1.3, r.z - 2]);
+    },
+    'fins-far': () => { // across: the far side of the fins, the wren's song begins
+      fixed = null;
+      catAt(SR.RAMP, SR.FAR_SIDE, 0.4);
+      catAt({ x: SR.FAR_SIDE.x - 0.8, z: SR.FAR_SIDE.z }, { x: SR.FAR_SIDE.x - 8, z: SR.FAR_SIDE.z }, 0.6);
+      cam([SR.FAR_SIDE.x + 6.5, 3.0, SR.FAR_SIDE.z + 5], [SR.FAR_SIDE.x - 3, 1.4, SR.FAR_SIDE.z - 1]);
+    },
+    'window': () => { // the cat-sized window at the fins' west end, its picture over it
+      fixed = null;
+      catAt({ x: SR.WINDOW_LOOK.x - 0.4, z: SR.WINDOW_LOOK.z }, { x: 2.5, z: 4 }, 0.5);
+      cam([SR.WINDOW_LOOK.x - 4.2, 1.9, SR.WINDOW_LOOK.z + 3.4], [2.6, 0.9, 4]);
+    },
+    'through-window': () => { // she looked through it: the herd waits on its ledge, far off
+      fixed = null;
+      press(); wait(0.8);
+      cam([-0.6, 1.0, 4.0], [-8, 1.0, 2.2], 2);
+    },
+    'rock-shade': () => { // the Balanced Rock, the flat sitting stone in its shade, the cloud picture over it
+      fixed = null;
+      catAt({ x: SR.ROCK_SHADE.x - 1.0, z: SR.ROCK_SHADE.z + 0.3 }, SR.BALANCED_AT, 0.5);
+      cam([SR.ROCK_SHADE.x - 7.5, 2.8, SR.ROCK_SHADE.z + 8.5], [SR.BALANCED_AT.x + 1.5, 3.2, SR.BALANCED_AT.z]);
+    },
+    'clouds': () => { // she sat, and white clouds gather over the rock
+      fixed = null;
+      catAt(SR.ROCK_SHADE, { x: SR.BALANCED_AT.x, z: SR.BALANCED_AT.z }, 0.3);
+      press(); wait(SR.CLOUD_S - 0.5);
+      cam([SR.ROCK_SHADE.x - 11, 3.6, SR.ROCK_SHADE.z + 13], [SR.BALANCED_AT.x + 2.5, 6.5, SR.BALANCED_AT.z], 2);
+    },
+    'shower': () => { // the soft, short shower
+      fixed = null;
+      wait(SR.SHOWER_S * 0.5);
+      cam([SR.ROCK_SHADE.x - 8.5, 2.6, SR.ROCK_SHADE.z + 8.5], [SR.BALANCED_AT.x + 3, 4.8, SR.BALANCED_AT.z], 2);
+    },
+    'dishes-full': () => { // the shower is over: the dishes hold water, the tiny life shows in two of them
+      fixed = null;
+      wait(SR.SHOWER_S * 0.5 + SR.FILL_S + 3);
+      const p = SR.POOLS[0];
+      catAt({ x: p.x + 1.5, z: p.z + 2.2 }, p, 0.4);
+      cam([p.x + 2.3, 1.7, p.z + 3.3], [p.x - 0.1, 0.1, p.z]);
+    },
+    'herd-drinks': () => { // she sat by the pools; the herd walked down to drink
+      fixed = null;
+      for (const p of SR.POOLS) { catAt(p, SR.DRINK[0], 0.3); press(); }
+      wait(20);
+      const p = SR.POOLS[0];
+      cam([p.x + 8, 7.5, p.z + 10], [p.x + 0.5, 0.8, p.z - 1.2], 2);
+    },
+    'rainbow': () => { // the rainbow over the Long Span, from the path under it
+      fixed = null;
+      catAt({ x: -17, z: -26 }, { x: -19, z: -36 }, 0.4);
+      cam([-17, 2.2, -19], [-19, 8, -36], 2);
+    },
+    'frame-stone': () => { // the worn frame stone on the bowl's east rim, the sun picture over it, the arch across the bowl
+      fixed = null;
+      catAt({ x: SR.FRAME_AT.x + 0.3, z: SR.FRAME_AT.z + 0.4 }, SR.ARCH_MID, 0.5);
+      cam([SR.FRAME_AT.x + 3.2, 4.4, SR.FRAME_AT.z + 5.5], [SR.FRAME_AT.x - 8, 2.2, SR.FRAME_AT.z - 2.2]);
+    },
+    'sun-in-arch': () => { // she sat: the sun sinks into the arch and Rusk steps into the frame
+      fixed = null;
+      catAt(SR.FRAME_AT, SR.ARCH_MID, 0.3);
+      press(); wait(SR.GLOW_S + 6);
+      cam([SR.FRAME_AT.x + 1.5, 5.6, SR.FRAME_AT.z + 5.5], [SR.ARCH_MID.x + 3, 2.6, SR.ARCH_MID.z + 0.5], 2);
+    },
+    'sun-wide': () => { // the whole bowl: Rusk in the light, the arch aglow
+      fixed = null;
+      cam([SR.FRAME_AT.x + 4.5, 7.5, SR.FRAME_AT.z + 11], [SR.ARCH_MID.x + 6, 2.6, SR.ARCH_MID.z], 2);
+    },
+  };
+  window.__spots = [...Object.keys(SHOTS), 'card'];
+  window.__shot = (name) => {
+    if (name === 'card') {
+      const card = createStoryCard({ place: 'arches', progression: { state }, touch: innerWidth < 600 });
+      card.open();
+      document.title = 'card';
+    } else SHOTS[name]();
+    renderer.render(scene, camera);
+    return name;
+  };
+  window.__stats = () => ({ w: innerWidth, cam: camera.position.toArray().map((v) => Math.round(v * 10) / 10), calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, beat: running.now.beat, toasts: toasts.length, state: running.now.state });
+  window.__ready = true;
+</script>
