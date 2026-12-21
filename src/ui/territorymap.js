@@ -19,6 +19,7 @@ import { escapeHtml } from '../escapehtml.js';
 import { dunesIconOn } from '../dunesflag.js';
 import { graniteOn } from '../graniteflag.js';
 import { bonebrookOn } from '../bonebrookflag.js';
+import { floatingmarketOn } from '../floatingmarketflag.js';
 import { clockbendOn } from '../clockbendflag.js';
 import { greatwallOn } from '../greatwallflag.js';
 import { canyonOn } from '../canyonflag.js';
@@ -104,6 +105,7 @@ export const STREET_ICON = {
   ...(dunesIconOn() ? { dunes: '🐪' } : {}),
   fair: '🎡',
   farm: '🚜',
+  ...(floatingmarketOn() ? { floatingmarket: '🛶' } : {}),
   ...(graniteOn() ? { granite: '🏔️' } : {}),
   ...(greatwallOn() ? { greatwall: '🏯' } : {}),
   ...(silverleafOn() ? { silverleaf: '🏛️' } : {}),
