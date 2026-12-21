@@ -23,6 +23,7 @@ import { silverleafOn } from '../silverleafflag.js';
 import { castlehillOn } from '../castlehillflag.js';
 import { archesOn } from '../archesflag.js';
 import { polderOn } from '../polderflag.js';
+import { alpineOn } from '../alpineflag.js';
 import { phrase } from '../clanphrases.js';
 
 const n = (v) => Math.round(v * 10) / 10;
@@ -98,7 +99,7 @@ export const STREET_ICON = {
   fair: '🎡',
   farm: '🚜',
   ...(graniteOn() ? { granite: '🏔️' } : {}),
-  ...(greatwallOn() ? { greatwall: '🏯' } : {}), ...(silverleafOn() ? { silverleaf: '🏛️' } : {}), ...(polderOn() ? { polder: '🌷' } : {}),
+  ...(greatwallOn() ? { greatwall: '🏯' } : {}), ...(silverleafOn() ? { silverleaf: '🏛️' } : {}), ...(polderOn() ? { polder: '🌷' } : {}), ...(alpineOn() ? { alpine: '🐄' } : {}),
   ...(castlehillOn() ? { castlehill: '🏰' } : {}),
   ...(archesOn() ? { arches: '🪨' } : {}),
   greenhouse: '🌿',

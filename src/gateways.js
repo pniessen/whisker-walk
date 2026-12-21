@@ -55,6 +55,7 @@ import { dunesOn } from './dunesflag.js';
 import { graniteOn } from './graniteflag.js';
 import { archesOn } from './archesflag.js';
 import { bonebrookOn } from './bonebrookflag.js';
+import { alpineOn } from './alpineflag.js';
 import { lakefenOn } from './lakefenflag.js';
 
 export const GATE_REACH = 1.6; // m, cat centre to gate centre
@@ -219,6 +220,12 @@ export const GATEWAY_ENDS = Object.freeze({
     // On the dunes' south edge (bounds z 42), facing south; she lands 3.6 m in, facing north, as the spawn (0, 35) does.
     dunes: [end({ id: 'dunes-river', gateway: 'river-dunes', x: 0, z: 38.5, faces: 'south', to: 'river', twin: 'river-dunes', look: 'signpost' })],
   } : {}),
+  // Alpine Village (the map step; only with ?alpine=1): Snowville's west edge (bounds x -40), on open ground 6 m from anything between the pond and the court, a signpost with its painted name board;
+  // the village's own way back is on its east edge (bounds x 48), on open ground 8 m from anything: she lands 3.6 m in at (40.9, 20), facing west, the village ahead.
+  ...(alpineOn() ? {
+    snowville: [end({ id: 'snowville-alpine', gateway: 'snowville-alpine', x: -36, z: 18, faces: 'west', to: 'alpine', twin: 'alpine-snowville', look: 'signpost', sign: true })],
+    alpine: [end({ id: 'alpine-snowville', gateway: 'snowville-alpine', x: 44.5, z: 20, faces: 'east', to: 'snowville', twin: 'snowville-alpine', look: 'signpost' })],
+  } : {}),
   // Bonebrook Valley's own end, on the lakeside trail's south edge (bounds z 32): she lands 3.6 m in at (0, 25.9), facing north up the trail, the spawn's view.
   ...(bonebrookOn() ? { bonebrook: [end({ id: 'bonebrook-river', gateway: 'river-bonebrook', x: 0, z: 29.5, faces: 'south', to: 'river', twin: 'river-bonebrook', look: 'signpost' })] } : {}),
 });
@@ -239,7 +246,7 @@ export function liveEndsFor(/** @type {unknown} */ areaId, /** @type {GateCatalo
   const areas = /** @type {Record<string, { flag?: string }>} */ (catalog && catalog.areas);
   // a place behind its own switch (the Treehouse village, `flag: 'treehouse'`; Bonebrook Valley, `flag: 'bonebrook'`) has no live end until the switch is on, and nor has the end inside it
   // (Dune Oasis's ends are spread in only while ?dunes=0 is not, below; Sunset Savanna's while ?savanna=0 is not; Harvest Hollow's while ?hollow=0 is not)
-  return endsFor(areaId, table).filter((e) => own(areas, e.to) && !(areas[e.to].flag === 'treehouse' && !treehouseOn()) && (savannaOn() || (areas[e.to].flag !== 'savanna' && areaId !== 'savanna')) && (hollowOn() || (areas[e.to].flag !== 'hollow' && areaId !== 'hollow')) && (bonebrookOn() || (areas[e.to].flag !== 'bonebrook' && areaId !== 'bonebrook')));
+  return endsFor(areaId, table).filter((e) => own(areas, e.to) && !(areas[e.to].flag === 'treehouse' && !treehouseOn()) && (savannaOn() || (areas[e.to].flag !== 'savanna' && areaId !== 'savanna')) && (hollowOn() || (areas[e.to].flag !== 'hollow' && areaId !== 'hollow')) && (bonebrookOn() || (areas[e.to].flag !== 'bonebrook' && areaId !== 'bonebrook')) && (alpineOn() || (areas[e.to].flag !== 'alpine' && areaId !== 'alpine')));
 }
 
 export function gatewayNear(/** @type {string} */ areaId, /** @type {number} */ x, /** @type {number} */ z, /** @type {GateCatalog} */ catalog, { reach = GATE_REACH, table = GATEWAY_ENDS } = /** @type {{ reach?: number, table?: typeof GATEWAY_ENDS }} */ ({})) {

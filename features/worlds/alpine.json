@@ -1,7 +1,7 @@
 {
   "row": {"budget":"staged","flag":null,"gate":null,"id":"alpine","jobs":null,"map":null,"modules":["src/world/alpine.js"],"nameKey":null,"region":null,"storyPlace":false,"storyRecord":null,"walksKey":"alpine"},
   "edition": {"id":"world-alpine","kind":"feature","desc":"Alpine Village (slice 1, the place: a green mountain-meadow village on a 10 m slope under a rock wall and snowy peaks, six chalets, a fountain, a dairy, a pasture, four hay huts, three far meadows, the cable car stations; slice 2 the life: three cows and two goats with bells, swallows, an eagle, a marmot and two cheesemakers who greet her, wind and fountain sound from the existing ambient layers)","switches":["?alpine"],"default":"off; ?alpine=1 starts a solo walk there (a dev switch, not in the menu)","status":{"web":"flag","ios":"flag","android":"flag","board":"flag","family":"flag","swift":"missing"},"note":"swift: not built"},
-  "gaps": {"catalog":"devswitch","region":"devswitch","map":"devswitch","layout":"devswitch","land":"devswitch","icon":"devswitch","jobplaces":"devswitch","jobloader":"devswitch","picture":"devswitch","thumb":"devswitch"},
+  "gaps": {"catalog":"mapstep","region":"mapstep","map":"mapstep","layout":"mapstep","land":"mapstep","icon":"mapstep","jobplaces":"devswitch","jobloader":"devswitch"},
   "coop": false,
   "life": true,
   "staged": {"label":"alpine stages ","stageCeiling":65,"totalCeiling":150,"stages":[["alpineb","b",["src/world/alpinestageb.js"],"the drawn pieces: out of the landing"]]}

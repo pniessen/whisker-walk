@@ -156,6 +156,11 @@ export const PLACE_STORIES = {
     module: 'src/placestory/clockbend/index.js',
     load: () => import('./clockbend/index.js'),
   },
+  // The Supper Bell (Castle Hill: on for everyone, ?castlehill=0 turns it off). Walk-scoped: nothing of it is saved (the reserved id's record stays empty), so it has no journal page and no keepsake.
+  castlehill: {
+    module: 'src/placestory/castlehill/index.js',
+    load: () => import('./castlehill/index.js'),
+  },
   // One Quiet Nap (Granite Valley, a dev-switch world: ?granite=1). Four stages; no keepsake, no new save key (the reserved id's record). No journal page yet: its line would cost start-up bytes (a later pass).
   granite: {
     module: 'src/placestory/granite/index.js',
@@ -166,6 +171,11 @@ export const PLACE_STORIES = {
   canyon: {
     module: 'src/placestory/canyon/index.js',
     load: () => import('./canyon/index.js'),
+  },
+  // The Storks Come Home (Tulip Polder, a dev-switch world: ?polder=1). Four beats, walk-scoped: nothing is saved (the reserved id's record is never written). No journal page.
+  polder: {
+    module: 'src/placestory/polder/index.js',
+    load: () => import('./polder/index.js'),
   },
   woods: {
     ...longDry('woods', () => import('./longdry/woods.js')),

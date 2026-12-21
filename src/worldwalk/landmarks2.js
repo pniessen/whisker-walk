@@ -201,6 +201,17 @@ export const BOARD_LANDMARKS = {
     k.box(x - 1.6, y + 0.03, z + 2.8, 6, 0.04, 0.9, 0x7fc3cc); // (the brook)
     k.tree(x - 4.8, z - 2.8, 0.8, 0x58b35a); k.ball(x + 4.2, y, z + 2.4, 0.6, 0x9aa69a, 3, 6, 0.7);
   },
+  alpine(k) { // Alpine Village: a green meadow under a grey rock wall and snowy peaks, three chalets, a fountain, a cable-car pylon and a pasture with a cow
+    const { x, y, z } = k;
+    k.disc(x, y + 0.02, z + 0.6, 5, 0x8fc66a, 20);
+    k.box(x, y + 0.9, z - 3.4, 9, 1.8, 0.8, 0x8a8a90); // (the rock wall)
+    for (let i = 0; i < 3; i++) k.cone(x - 3 + i * 3, y + 1.7, z - 4.2, 1.8 - (i % 2) * 0.3, 2.6 + (i % 2) * 0.8, 0xf4f6fa, 5); // (the snowy peaks)
+    for (let i = 0; i < 3; i++) { const cx = x - 3.2 + i * 2.6, cz = z + 0.2 - (i % 2) * 0.8; k.box(cx, y + 0.5, cz, 1.6, 1, 1.3, 0x9a6a3c); k.cone(cx, y + 1, cz, 1.3, 0.8, 0x7a3b2a, 4); } // (the chalets)
+    k.ball(x + 0.2, y + 0.2, z + 2.2, 0.55, 0xb9c4cc, 3, 6, 0.6); // (the fountain)
+    k.box(x + 4, y + 1.1, z - 1.4, 0.14, 2.2, 0.14, 0x555a60); k.box(x + 4, y + 2.2, z - 1.4, 1.2, 0.1, 0.1, 0x555a60); // (the cable-car pylon)
+    k.box(x + 3.4, y + 0.1, z + 2.6, 2.4, 0.16, 1.6, 0x7fb856); k.box(x + 3.4, y + 0.38, z + 2.6, 0.7, 0.4, 0.3, 0xf7f2e8); // (the pasture and a cow)
+    k.fir(x - 4.4, z + 2.8, 0.8, 0x2f5a46); k.fir(x + 4.5, z + 3.6, 0.9, 0x3a6a4a);
+  },
   greatwall(k) { // The Great Wall: a stone wall climbing a ridge, its gate arch, three beacon towers (the middle one lit) and pines on the shoulder
     const { x, y, z } = k;
     k.disc(x, y + 0.02, z + 0.8, 4.9, 0x8aa562, 20);

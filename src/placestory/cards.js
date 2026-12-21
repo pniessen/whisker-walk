@@ -136,11 +136,22 @@ export const STORY_CARDS = {
     preview: 'The clock on the tower has stopped, and Tuppence the cat is pointing at it.',
     done: ['The key is on its hook, and the clock keeps time again.'],
   },
+  castlehill: { // (The Supper Bell: walk-scoped, on for everyone (?castlehill=0 turns it off), nothing is saved, so the card is the same at every start)
+    title: 'The Supper Bell',
+    preview: 'The bell on the tall tower is silent, and Merlon the old cat is pointing at it.',
+    done: ['The bell rings again, and saucers sit by the well.'],
+  },
   // The Canyon Lamp (Rock Canyon, ?canyon=1): walk-scoped, so the card is the same at every start; the done lines keep its shape.
   canyon: {
     title: 'The Canyon Lamp',
     preview: 'The canyon lamp has gone out. A fox cub points at the water.',
     done: ['The lamp glows again.'],
+  },
+  // The Storks Come Home (Tulip Polder, ?polder=1): walk-scoped, so the card is the same at every start.
+  polder: {
+    title: 'The Storks Come Home',
+    preview: 'The mill has stood still all winter. Wiek, the mill\'s cat, points at a rope.',
+    done: ['The storks are home on the new nest.'],
   },
 };
 
