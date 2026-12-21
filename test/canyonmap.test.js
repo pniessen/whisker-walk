@@ -33,7 +33,7 @@ afterEach(() => { vi.unstubAllGlobals(); });
 
 describe('Rock Canyon on the maps: ?canyon=0 (switched off)', () => {
   it('is in no table: not on the maps, not in the catalog, not a region member, not a signpost, not a gateway end', async () => {
-    const { wm, CATALOG, gw, regions, icons } = await load('?canyon=0');
+    const { wm, CATALOG, gw, regions, icons } = await load('?canyon=0&sunreed=0');
     expect(wm.LAYOUT).not.toHaveProperty('canyon');
     expect(wm.STREET_PLACES.map((p) => p.id)).not.toContain('canyon');
     expect(wm.STREET_LAND).not.toHaveProperty('canyon');
