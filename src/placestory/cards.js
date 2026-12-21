@@ -159,6 +159,12 @@ export const STORY_CARDS = {
     preview: 'The mill has stood still all winter. Wiek, the mill\'s cat, points at a rope.',
     done: ['The storks are home on the new nest.'],
   },
+  // The Quiet Chimes (Bamboo Mist, behind ?bamboo=1): walk-scoped, so the card is the same at every start.
+  bamboo: {
+    title: 'The Quiet Chimes',
+    preview: 'The grove is very quiet. Three posts hold three empty hooks.',
+    done: ['Three chimes hang in the grove, and the wind plays them.'],
+  },
   // The Boat That Must Reach the Top (Canal Lock, only with ?canallock=1): walk-scoped, so the card is the same at every start.
   canallock: {
     title: 'The Boat That Must Reach the Top',
