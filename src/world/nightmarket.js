@@ -1,7 +1,7 @@
 // =============================================================================
 // NIGHT MARKET (slice 1: the place). Behind ?nightmarket=1 only: no catalog row, no map place, no gate, no walk count, no save key. The landing (this file) holds the always-evening sky and light, the wet stone
 // floor, the lanes and the walk's own raised ground (the iron stairs, the roof and the temple step); the blocks, stalls, stairs, roof, temple step and the lantern field are the lazy stage (nightmarketstageb.js).
-// Nothing alive, no story, no jobs. Draws no random number and reads no clock; builds in withLocalUuids. The plan's numbers are nightmarketplan.js.
+// Slice 2 adds ambient life only (Kumquat, pigeons, stallholders, strollers, steam and quiet sounds: the lazy stage); no story, no jobs. Draws no random number and reads no clock; builds in withLocalUuids. The plan's numbers are nightmarketplan.js.
 // =============================================================================
 
 import * as THREE from 'three';
@@ -54,7 +54,7 @@ export function build(/** @type {import('three').Scene} */ scene) {
       duskLight: { ...NIGHT_LIGHT },
       evening: true, // the walk's one switch for "always evening, no weather": the place's own light
       strays: false,
-      life: () => ({ update() {}, dispose() {} }),
+      life: (/** @type {Record<string, unknown>} */ ctx) => ST.b?.life?.({ scene, reducedMotion: !!ctx?.reducedMotion, tier: ctx?.tier, audio: ctx?.audio }) ?? { update() {}, dispose() {} },
     };
   });
 }

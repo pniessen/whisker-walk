@@ -19,6 +19,8 @@ const OFF = Object.freeze({
     silverleaf: 'Silverleaf',
     polder: 'Tulip Polder',
     castlehill: 'Castle Hill',
+    canallock: 'Canal Lock',
+    clockbend: 'Clockbend',
   })),
 });
 const ON = Object.freeze({

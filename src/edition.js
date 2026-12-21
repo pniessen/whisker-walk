@@ -18,6 +18,7 @@ import { lakefenOn } from './lakefenflag.js';
 import { skyreachOn } from './skyreachflag.js';
 import { graniteOn } from './graniteflag.js';
 import { bonebrookOn } from './bonebrookflag.js';
+import { clockbendOn } from './clockbendflag.js';
 import { terracesOn } from './terracesflag.js';
 import { dunesOn } from './dunesflag.js';
 import { greatwallOn } from './greatwallflag.js';
@@ -25,6 +26,7 @@ import { canyonOn } from './canyonflag.js';
 import { silverleafOn } from './silverleafflag.js';
 import { castlehillOn } from './castlehillflag.js';
 import { polderOn } from './polderflag.js';
+import { canallockOn } from './canallockflag.js';
 import { alpineOn } from './alpineflag.js';
 import { RESERVED_PLACE_IDS } from './reservedplaces.js';
 
@@ -67,14 +69,16 @@ export function areaShown(entry) {
   if (entry && entry.flag === 'skyreach' && !skyreachOn()) return false; // Skyreach: on for everyone; ?skyreach=0 turns it off (src/skyreachflag.js)
   if (entry && entry.flag === 'dunes' && !dunesOn()) return false; // Dune Oasis: on for everyone; ?dunes=0 turns it off (src/dunesflag.js)
   if (entry && entry.flag === 'granite' && !graniteOn()) return false; // Granite Valley: on for everyone; ?granite=0 turns it off (src/graniteflag.js)
+  if (entry && entry.flag === 'clockbend' && !clockbendOn()) return false; // Clockbend: behind ?clockbend=1 until its release pass (src/clockbendflag.js)
   if (entry && entry.flag === 'bonebrook' && !bonebrookOn()) return false; // Bonebrook Valley: on for everyone; ?bonebrook=0 turns it off (src/bonebrookflag.js)
   if (entry && entry.flag === 'terraces' && !terracesOn()) return false; // Andean Terraces: on for everyone; ?terraces=0 turns it off (src/terracesflag.js)
   if (entry && entry.flag === 'greatwall' && !greatwallOn()) return false; // The Great Wall: on for everyone; ?greatwall=0 turns it off (src/greatwallflag.js)
-  if (entry && entry.flag === 'canyon' && !canyonOn()) return false; // Rock Canyon: behind ?canyon=1 until its release pass (src/canyonflag.js)
+  if (entry && entry.flag === 'canyon' && !canyonOn()) return false; // Rock Canyon: on for everyone; ?canyon=0 turns it off (src/canyonflag.js)
   if (entry && entry.flag === 'silverleaf' && !silverleafOn()) return false; // Greece: behind ?silverleaf=1 (src/silverleafflag.js)
   if (entry && entry.flag === 'castlehill' && !castlehillOn()) return false; // Castle Hill: on for everyone; ?castlehill=0 turns it off (src/castlehillflag.js)
-  if (entry && entry.flag === 'polder' && !polderOn()) return false; // Tulip Polder: behind ?polder=1 (src/polderflag.js)
-  if (entry && entry.flag === 'alpine' && !alpineOn()) return false; // Alpine Village: behind ?alpine=1 (src/alpineflag.js)
+  if (entry && entry.flag === 'polder' && !polderOn()) return false; // Tulip Polder: on for everyone; ?polder=0 turns it off (src/polderflag.js)
+  if (entry && entry.flag === 'canallock' && !canallockOn()) return false; // Canal Lock: behind ?canallock=1 (src/canallockflag.js)
+  if (entry && entry.flag === 'alpine' && !alpineOn()) return false; // Alpine Village: on for everyone; ?alpine=0 turns it off (src/alpineflag.js)
   return true;
 }
 

@@ -201,6 +201,15 @@ export const BOARD_LANDMARKS = {
     k.box(x - 1.6, y + 0.03, z + 2.8, 6, 0.04, 0.9, 0x7fc3cc); // (the brook)
     k.tree(x - 4.8, z - 2.8, 0.8, 0x58b35a); k.ball(x + 4.2, y, z + 2.4, 0.6, 0x9aa69a, 3, 6, 0.7);
   },
+  clockbend(k) { // Clockbend: a grey river bend with an iron footbridge, a square cream clock tower, a parked red bus and a plane tree
+    const { x, y, z } = k;
+    k.disc(x, y + 0.02, z + 0.4, 4.8, 0x9aa88a, 20);
+    k.box(x - 4.6, y + 0.04, z - 0.4, 9.2, 0.06, 1.8, 0x6f95b0); // (the river)
+    k.box(x + 1.2, y + 0.3, z - 0.4, 1, 0.14, 2.2, 0x4a4f58); for (const dz of [-1.4, 0.6]) k.box(x + 1.2, y + 0.44, z + dz, 1, 0.3, 0.06, 0x4a4f58); // (the footbridge and its rails)
+    k.box(x + 2.6, y, z - 2.8, 1.3, 3.4, 1.3, 0xe8dcc0); k.cone(x + 3.25, y + 3.4, z - 2.15, 1.1, 1, 0x6f7f8a, 4); k.box(x + 2.6, y + 2.5, z - 1.48, 0.8, 0.8, 0.05, 0xf8f4e8); // (the clock tower)
+    k.box(x - 2.8, y + 0.25, z + 2.6, 2.2, 0.8, 0.8, 0xc83a36); k.box(x - 2.7, y + 0.8, z + 2.6, 2, 0.5, 0.76, 0xe0524a); // (the bus)
+    k.tree(x - 3.4, z - 2.4, 0.9, 0x6f8f56);
+  },
   alpine(k) { // Alpine Village: a green meadow under a grey rock wall and snowy peaks, three chalets, a fountain, a cable-car pylon and a pasture with a cow
     const { x, y, z } = k;
     k.disc(x, y + 0.02, z + 0.6, 5, 0x8fc66a, 20);
@@ -261,6 +270,17 @@ export const BOARD_LANDMARKS = {
     k.box(x - 3.4, y + 2.4, z - 1.7, 3.4, 0.14, 0.12, 0xe8dcc0); k.box(x - 3.4, y + 2.4, z - 1.7, 0.12, 3.4, 0.12, 0xe8dcc0); // (the sails)
     k.box(x + 3.4, y + 0.6, z - 2.2, 2.4, 1.2, 1.4, 0xb5533c); k.box(x + 3.4, y + 1.35, z - 2.2, 2.6, 0.3, 1.6, 0x6b4a3a); // (the bulb barn)
     for (let i = 0; i < 3; i++) k.fir(x - 4.4 + i * 0.9, z + 3.3, 0.8, 0x4f8a4a); // (the poplars)
+  },
+  canallock(k) { // Canal Lock: a green bank with a canal in two levels, a stone lock between them with its gate beams, a towpath, a footbridge, a cottage and willows
+    const { x, y, z } = k;
+    k.disc(x, y + 0.02, z + 0.4, 5, 0x9fc47a, 20);
+    k.box(x - 2.4, y + 0.06, z - 0.6, 3.6, 0.06, 1.3, 0x7fb6c4); k.box(x + 2.6, y + 0.4, z - 0.6, 3.2, 0.06, 1.3, 0x7fb6c4); // (the lower and upper pounds)
+    k.box(x + 0.1, y + 0.3, z - 0.6, 1.7, 0.7, 1.7, 0x9a9a92); // (the stone lock)
+    k.box(x - 0.8, y + 0.8, z - 0.6, 0.18, 0.14, 1.9, 0x5a4636); k.box(x + 1, y + 0.8, z - 0.6, 0.18, 0.14, 1.9, 0x5a4636); // (the gate beams)
+    k.box(x, y + 0.08, z + 1.1, 9, 0.05, 0.6, 0xc9b48c); // (the towpath)
+    k.box(x - 3.6, y + 0.35, z - 0.6, 0.9, 0.08, 1.5, 0xf2ece0); // (the footbridge)
+    k.box(x + 3.6, y + 0.6, z + 2.6, 2.2, 1.2, 1.5, 0xe8dcc0); k.cone(x + 3.6, y + 1.5, z + 2.6, 1.7, 0.8, 0x8a4a3a, 4); // (the cottage)
+    k.tree(x - 4.4, z + 2.6, 0.9, 0x7fa86a); k.tree(x - 4.6, z - 2.4, 0.8, 0x7fa86a); // (the willows)
   },
   lakefen(k) { // Lantern Lake and Fen: a dusk lake with Reed Island, a jetty and canoe, a camp tent and fire, firs and the fen's lanterns
     const { x, y, z } = k;

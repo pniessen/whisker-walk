@@ -31,13 +31,16 @@ export const REGIONS = Object.freeze({
     'lakefen',
     'greatwall',
     'polder',
+    'canallock',
   ],
+  // (clockbend is conditional; north-east of the River, the Rooftops are its nearest neighbour)
   town: [
     'neighborhood',
     'roofs',
     'gorge',
     'fair',
     'park',
+    'clockbend',
   ],
   // (venice is on the west edge by the river: the nearest group; savanna, dunes, granite, terraces and bonebrook are conditional; bonebrook is south-east of the River, the nearest one there)
   woods: [

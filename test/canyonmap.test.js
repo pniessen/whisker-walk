@@ -1,4 +1,4 @@
-// Rock Canyon on the maps (the map step, owner 2026-12-10; only while ?canyon=1 is in the address): its spot, road, icon, land colour, catalog row, region,
+// Rock Canyon on the maps (the map step, owner 2026-12-10; unless ?canyon=0 is in the address; on for everyone): its spot, road, icon, land colour, catalog row, region,
 // the Docks' south-west signpost and the canyon's own, the 3-D map's stop, landmark and way (stick, pad and tap). Without the switch none of it exists in any table.
 // The tables spread it in at load (like the family build's house), so each half imports fresh modules under its own address.
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
@@ -31,9 +31,9 @@ const save = (CATALOG, docksWalks) => ({
 beforeEach(() => { vi.unstubAllGlobals(); });
 afterEach(() => { vi.unstubAllGlobals(); });
 
-describe('Rock Canyon on the maps: without ?canyon=1', () => {
+describe('Rock Canyon on the maps: ?canyon=0 (switched off)', () => {
   it('is in no table: not on the maps, not in the catalog, not a region member, not a signpost, not a gateway end', async () => {
-    const { wm, CATALOG, gw, regions, icons } = await load('');
+    const { wm, CATALOG, gw, regions, icons } = await load('?canyon=0');
     expect(wm.LAYOUT).not.toHaveProperty('canyon');
     expect(wm.STREET_PLACES.map((p) => p.id)).not.toContain('canyon');
     expect(wm.STREET_LAND).not.toHaveProperty('canyon');
@@ -47,17 +47,17 @@ describe('Rock Canyon on the maps: without ?canyon=1', () => {
   });
 
   it('leaves the Docks other ends as they were', async () => {
-    const { gw } = await load('');
+    const { gw } = await load('?canyon=0');
     expect(gw.GATEWAY_ENDS.docks.map((/** @type {{ id: string }} */ e) => e.id)).toEqual(['docks-town', 'docks-seaside']);
   });
 
   it('is not on the 3-D map', async () => {
-    const { CATALOG, model } = await load('');
+    const { CATALOG, model } = await load('?canyon=0');
     expect(model.walkMapModel(save(CATALOG, 9), CATALOG).stops.map((s) => s.id)).not.toContain('canyon');
   });
 });
 
-describe('Rock Canyon on the maps: ?canyon=1', () => {
+describe('Rock Canyon on the maps: on for everyone', () => {
   it('has a spot clear of every place, a land colour, an icon, a catalog row with its flag and a region', async () => {
     const { wm, CATALOG, regions, icons } = await load('?canyon=1');
     const [x, y] = wm.LAYOUT.canyon;
@@ -160,5 +160,21 @@ describe('Rock Canyon on the maps: ?canyon=1', () => {
     expect(canyonLm.tris).toBeGreaterThan(draw('nowhere').tris);
     expect(canyonLm.tris).toBeLessThan(1500); // (about 1,140 a place on the whole map: docs/superpowers/specs/2026-12-10-world-map-expansion-design.md)
     expect(canyonLm.p.every(Number.isFinite)).toBe(true);
+  });
+});
+
+describe('Rock Canyon: the switch', () => {
+  it('is on in a browser address (no value, =1), off only with ?canyon=0, a forced value wins, off with no address bar', async () => {
+    const { canyonOn, setCanyon } = await import('../src/canyonflag.js');
+    const at = (/** @type {string} */ q) => { vi.stubGlobal('location', { search: q }); return canyonOn(); };
+    try {
+      expect(at('')).toBe(true);
+      expect(at('?canyon=1')).toBe(true);
+      expect(at('?other=1')).toBe(true);
+      expect(at('?canyon=0')).toBe(false);
+      setCanyon(false); expect(at('')).toBe(false);
+      setCanyon(true); expect(at('?canyon=0')).toBe(true);
+    } finally { setCanyon(null); vi.unstubAllGlobals(); }
+    expect(canyonOn()).toBe(false); // (no address bar, as in node tests: off unless a test forces it)
   });
 });
