@@ -26,3 +26,9 @@
 .world-map .tm-region[data-open] .tm-line { fill: #6b3d00; font-weight: 800; }
 /* (a name stays 14 px or more on a phone: 30 board units at the least zoom) */
 .world-map .tm-small.wm-isle { font-size: 30px; font-weight: 700; }
+/* the land plates (src/ui/mapbadges.js): a land's name and a calm line, shown once she is in from the world tier */
+.wm-landplates { display: none; }
+.world-map[data-tier="land"] .wm-landplates, .world-map[data-tier="place"] .wm-landplates { display: block; }
+.wm-landplate-bg { fill: rgba(255, 255, 255, 0.14); stroke: rgba(90, 80, 50, 0.45); stroke-width: 8; stroke-dasharray: 36 24; }
+.wm-landplate-name { font-size: 64px; font-weight: 700; fill: #2d2d1f; paint-order: stroke; stroke: #fff; stroke-width: 14px; stroke-linejoin: round; }
+.wm-landplate-line { font-size: 48px; font-weight: 600; fill: #3d3a28; paint-order: stroke; stroke: #fff; stroke-width: 11px; stroke-linejoin: round; }
