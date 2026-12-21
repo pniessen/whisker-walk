@@ -25,6 +25,7 @@ import { canallockOn } from './canallockflag.js';
 import { alpineOn } from './alpineflag.js';
 import { bambooOn } from './bambooflag.js';
 import { wattleOn } from './wattleflag.js';
+import { soukOn } from './soukflag.js';
 import { seriesMode, SERIES_ON, words } from './wordset.js'; // (the borrowed word comes through the word-table seam)
 
 export const REGION_LINES = Object.freeze({
@@ -37,7 +38,7 @@ export const REGION_LINES = Object.freeze({
 addPhrases(REGION_LINES);
 
 export const REGIONS = Object.freeze([
-  { id: 'urban', members: ['neighborhood', 'park', 'roofs', 'market', 'greenhouse'] },
+  { id: 'urban', members: ['neighborhood', 'park', 'roofs', 'market', 'greenhouse', ...(soukOn() ? ['souk'] : [])] },
   { id: 'suburban', members: ['farm', 'fair', 'house', 'treehouse', 'hollow'] },
   { id: 'shore', members: ['docks', 'seaside', 'lighthouse'] },
   { id: 'wild', members: ['woods', 'river', 'moor', 'pines', 'gorge'] },

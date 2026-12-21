@@ -58,6 +58,7 @@ import { bonebrookOn } from './bonebrookflag.js';
 import { alpineOn } from './alpineflag.js';
 import { bambooOn } from './bambooflag.js';
 import { wattleOn } from './wattleflag.js';
+import { soukOn } from './soukflag.js';
 import { lakefenOn } from './lakefenflag.js';
 import { floatingmarketOn } from './floatingmarketflag.js';
 import { canyonOn } from './canyonflag.js';
@@ -218,6 +219,8 @@ export const GATEWAY_ENDS = Object.freeze({
     // inside the gap. She lands on the cobbles facing north into the square,
     // 3.7 m in front of it (the spawn's view, with the gate behind her).
     end({ id: 'market-town', gateway: 'town-market', x: 0, z: 23.6, faces: 'south', to: 'neighborhood', twin: 'town-market', look: 'signpost', placement: 'inside', arrive: { x: 0, z: 19.9, yaw: 0 } }),
+    // The Lantern Souk's signpost (only with ?souk=1): the square's east edge (bounds x 21), with its painted name board, on open ground (4.9 m from anything).
+    ...(soukOn() ? [end({ id: 'market-souk', gateway: 'market-souk', x: 19.5, z: 0, faces: 'east', to: 'souk', twin: 'souk-market', look: 'signpost', sign: true })] : []),
   ]),
   house: Object.freeze([
     // Just inside the hall's front door (houseplan.js HOUSE_FRONT_DOOR, z 12); she
@@ -249,6 +252,10 @@ export const GATEWAY_ENDS = Object.freeze({
   } : {}),
   // Wattle Creek's own way back (the map step; only with ?wattle=1): the west edge by the Creek Crossing (bounds x -46); she lands 3.6 m in, facing east, the plain ahead.
   ...(wattleOn() ? { wattle: [end({ id: 'wattle-savanna', gateway: 'savanna-wattle', x: -43.5, z: 9, faces: 'west', to: 'savanna', twin: 'savanna-wattle', look: 'signpost' })] } : {}),
+  // The Lantern Souk's own way back (the map step; only with ?souk=1; its Square end is in the Square's list above): at its gate's arch (bounds z 26): she lands 3.6 m in up the lane, facing north, the spawn's view.
+  ...(soukOn() ? {
+    souk: [end({ id: 'souk-market', gateway: 'market-souk', x: 0, z: 25.4, faces: 'south', to: 'market', twin: 'market-souk', look: 'signpost' })],
+  } : {}),
   // Bonebrook Valley's own end, on the lakeside trail's south edge (bounds z 32): she lands 3.6 m in at (0, 25.9), facing north up the trail, the spawn's view.
   ...(bonebrookOn() ? { bonebrook: [end({ id: 'bonebrook-river', gateway: 'river-bonebrook', x: 0, z: 29.5, faces: 'south', to: 'river', twin: 'river-bonebrook', look: 'signpost' })] } : {}),
 });
@@ -269,7 +276,7 @@ export function liveEndsFor(/** @type {unknown} */ areaId, /** @type {GateCatalo
   const areas = /** @type {Record<string, { flag?: string }>} */ (catalog && catalog.areas);
   // a place behind its own switch (the Treehouse village, `flag: 'treehouse'`; Bonebrook Valley, `flag: 'bonebrook'`) has no live end until the switch is on, and nor has the end inside it
   // (Dune Oasis's ends are spread in only while ?dunes=0 is not, below; Sunset Savanna's while ?savanna=0 is not; Harvest Hollow's while ?hollow=0 is not)
-  return endsFor(areaId, table).filter((e) => own(areas, e.to) && !(areas[e.to].flag === 'treehouse' && !treehouseOn()) && (savannaOn() || (areas[e.to].flag !== 'savanna' && areaId !== 'savanna')) && (hollowOn() || (areas[e.to].flag !== 'hollow' && areaId !== 'hollow')) && (bonebrookOn() || (areas[e.to].flag !== 'bonebrook' && areaId !== 'bonebrook')) && (alpineOn() || (areas[e.to].flag !== 'alpine' && areaId !== 'alpine')) && (bambooOn() || (areas[e.to].flag !== 'bamboo' && areaId !== 'bamboo')) && (wattleOn() || (areas[e.to].flag !== 'wattle' && areaId !== 'wattle')));
+  return endsFor(areaId, table).filter((e) => own(areas, e.to) && !(areas[e.to].flag === 'treehouse' && !treehouseOn()) && (savannaOn() || (areas[e.to].flag !== 'savanna' && areaId !== 'savanna')) && (hollowOn() || (areas[e.to].flag !== 'hollow' && areaId !== 'hollow')) && (bonebrookOn() || (areas[e.to].flag !== 'bonebrook' && areaId !== 'bonebrook')) && (alpineOn() || (areas[e.to].flag !== 'alpine' && areaId !== 'alpine')) && (bambooOn() || (areas[e.to].flag !== 'bamboo' && areaId !== 'bamboo')) && (soukOn() || (areas[e.to].flag !== 'souk' && areaId !== 'souk')) && (wattleOn() || (areas[e.to].flag !== 'wattle' && areaId !== 'wattle')));
 }
 
 export function gatewayNear(/** @type {string} */ areaId, /** @type {number} */ x, /** @type {number} */ z, /** @type {GateCatalog} */ catalog, { reach = GATE_REACH, table = GATEWAY_ENDS } = /** @type {{ reach?: number, table?: typeof GATEWAY_ENDS }} */ ({})) {
