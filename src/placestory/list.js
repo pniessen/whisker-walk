@@ -172,6 +172,11 @@ export const PLACE_STORIES = {
     module: 'src/placestory/silverleaf/index.js',
     load: () => import('./silverleaf/index.js'),
   },
+  // The Bell Has No Rope (Cenote Pueblo, a dev-switch world: ?cenote=1). Four stages as five beats, walk-scoped: nothing is saved (the reserved id's record is never written). No journal page, no keepsake.
+  cenote: {
+    module: 'src/placestory/cenote/index.js',
+    load: () => import('./cenote/index.js'),
+  },
   // The Bells of the Village (Alpine Village: on for everyone, ?alpine=0 turns it off). Three bells, walk-scoped: nothing is saved (the reserved id's record is never written). No journal page, no paw (a card only).
   alpine: {
     module: 'src/placestory/alpine/index.js',
