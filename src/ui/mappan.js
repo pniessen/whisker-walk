@@ -33,7 +33,7 @@ export const MAX_ZOOM = 4;
 export const ZOOM_STEP = 1.25;
 
 // Tier calculation: determine which tier (world, land, place) we're at based on scale.
-export const tierOf = (scale, worldScale, landScale) => {
+export const tierOf = (/** @type {number} */ scale, /** @type {number} */ worldScale, /** @type {number} */ landScale) => {
   if (scale <= worldScale * 1.1) return 'world';
   if (scale <= landScale * 1.1) return 'land';
   return 'place';
