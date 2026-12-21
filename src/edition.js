@@ -34,6 +34,7 @@ import { bambooOn } from './bambooflag.js';
 import { wattleOn } from './wattleflag.js';
 import { auroraOn } from './auroraflag.js';
 import { nightmarketOn } from './nightmarketflag.js';
+import { fjordOn } from './fjordflag.js';
 import { soukOn } from './soukflag.js';
 import { RESERVED_PLACE_IDS } from './reservedplaces.js';
 
@@ -80,7 +81,7 @@ export function areaShown(entry) {
   if (entry && entry.flag === 'bonebrook' && !bonebrookOn()) return false; // Bonebrook Valley: on for everyone; ?bonebrook=0 turns it off (src/bonebrookflag.js)
   if (entry && entry.flag === 'terraces' && !terracesOn()) return false; // Andean Terraces: on for everyone; ?terraces=0 turns it off (src/terracesflag.js)
   if (entry && entry.flag === 'greatwall' && !greatwallOn()) return false; // The Great Wall: on for everyone; ?greatwall=0 turns it off (src/greatwallflag.js)
-  if (entry && entry.flag === 'floatingmarket' && !floatingmarketOn()) return false; // The Floating Market: behind ?floatingmarket=1 until its release pass (src/floatingmarketflag.js)
+  if (entry && entry.flag === 'floatingmarket' && !floatingmarketOn()) return false; // The Floating Market: on for everyone; ?floatingmarket=0 turns it off (src/floatingmarketflag.js)
   if (entry && entry.flag === 'canyon' && !canyonOn()) return false; // Rock Canyon: on for everyone; ?canyon=0 turns it off (src/canyonflag.js)
   if (entry && entry.flag === 'silverleaf' && !silverleafOn()) return false; // Greece: on for everyone; ?silverleaf=0 turns it off (src/silverleafflag.js)
   if (entry && entry.flag === 'arches' && !archesOn()) return false; // Arches: on for everyone; ?arches=0 turns it off (src/archesflag.js)
@@ -91,6 +92,7 @@ export function areaShown(entry) {
   if (entry && entry.flag === 'wattle' && !wattleOn()) return false; // Wattle Creek (Australia): behind ?wattle=1 (src/wattleflag.js)
   if (entry && entry.flag === 'aurora' && !auroraOn()) return false; // Aurora Ice Bay: on for everyone; ?aurora=0 turns it off (src/auroraflag.js)
   if (entry && entry.flag === 'nightmarket' && !nightmarketOn()) return false; // Night Market: behind ?nightmarket=1 (src/nightmarketflag.js)
+  if (entry && entry.flag === 'fjord' && !fjordOn()) return false; // Fjord Harbour: behind ?fjord=1 (src/fjordflag.js)
   if (entry && entry.flag === 'souk' && !soukOn()) return false; // The Lantern Souk: on for everyone; ?souk=0 turns it off (src/soukflag.js)
   if (entry && entry.flag === 'alpine' && !alpineOn()) return false; // Alpine Village: on for everyone; ?alpine=0 turns it off (src/alpineflag.js)
   return true;

@@ -42,3 +42,4 @@
 @media (max-width: 600px) and (min-height: 500px) {
   .wwm-card-line { display: none; }
 }
+.wwm-land-pic { aspect-ratio: 16 / 3; max-height: 10vh; background: linear-gradient(#2b3a6b, #8fb7cf 55%, #cfe6ee); }

@@ -16,7 +16,7 @@ The tables are features/editions.json. A world in the registry keeps its own lin
 | android | 0 | 26 | 0 |
 | board | 0 | 26 | 0 |
 | family | 0 | 30 | 0 |
-| swift | 62 | 0 | 4 |
+| swift | 63 | 0 | 4 |
 
 ## All entries
 
@@ -73,6 +73,7 @@ The tables are features/editions.json. A world in the registry keeps its own lin
 | teleport-gates | ?gates ?suit (on; ?gates=0 turns it off; ?suit=space|dive previews a gate suit) | on | on | on | on | on | differs (the teleport swirl is browser CSS; swift has its own gateways without it) |
 | loading-screen-flat | ?splash (on; 3D is the default; ?splash=flat forces Drawn for one page load; ?splash=off gives today's splash) | on | on | on | on | on | missing |
 | market-shops | ?shops (off) | flag | flag | flag | flag | flag | missing |
+| feature-lands-on | ?lands (on for everyone; ?lands=0 turns it off) | on | on | on | on | on | missing |
 | secret-tunnels | ?tunnels (off) | flag | flag | flag | flag | flag | missing |
 | loading-screen-choice | ?splash (on; 3D is the default without a stored choice; 3D falls back to Drawn if too slow or unavailable; ?splash=flat|3d|off forces one for a page load) | on | on | on | on | on | na |
 | splash-3d | ?splash (on; this is the default; ?splash=3d forces it, ?splash=flat forces Drawn, ?splash=off gives today's splash) | on | on | on | on | on | na |

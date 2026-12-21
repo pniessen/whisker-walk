@@ -1,7 +1,7 @@
 {
   "row": {"budget":"staged","flag":null,"gate":null,"id":"fjord","jobs":null,"map":null,"modules":["src/world/fjord.js"],"nameKey":null,"region":null,"storyPlace":false,"storyRecord":null,"walksKey":"fjord"},
   "edition": {"id":"world-fjord","kind":"feature","desc":"Fjord Harbour (slice 1, the place: a village on the south shore with a jetty, a fjord between rock walls with three falls, a shelf path up to Curtain Ledge behind a fall, a cove, a fixed blue hour; nothing alive yet)","switches":["?fjord"],"default":"off; ?fjord=1 starts a solo walk there (a dev switch, not in the menu)","status":{"web":"flag","ios":"flag","android":"flag","board":"flag","family":"flag","swift":"missing"},"note":"swift: not built"},
-  "gaps": {"catalog":"devswitch","region":"devswitch","map":"devswitch","layout":"devswitch","land":"devswitch","icon":"devswitch","jobplaces":"devswitch","jobloader":"devswitch","picture":"devswitch","thumb":"devswitch"},
+  "gaps": {"catalog":"mapstep","region":"mapstep","map":"mapstep","layout":"mapstep","land":"mapstep","icon":"mapstep","jobplaces":"devswitch","jobloader":"devswitch"},
   "coop": false,
   "life": true,
   "staged": {"label":"fjord stages  ","stageCeiling":65,"totalCeiling":150,"stages":[["fjordb","b",["src/world/fjordstageb.js"],"the drawn pieces: out of the landing"]]},
