@@ -165,6 +165,12 @@ export const STORY_CARDS = {
     preview: 'Kumquat, the stall cat, has lost the bell from her collar. She points at a crate.',
     done: ['The bell rings again, and the lanterns glow.'],
   },
+  // The Jar in the Thread Garden (Silverleaf, ?silverleaf=1): walk-scoped, so the card is the same at every start.
+  silverleaf: {
+    title: 'The Jar in the Thread Garden',
+    preview: 'Saffron, the harbour cat, waits on the quay. A little jar has rolled into the garden maze.',
+    done: ['The old stone lamp is lit, and the hill glows.'],
+  },
 };
 
 // The Long Dry: one card for all five territories, saying what is due on this walk (longdry/rules.js), or none. A chapter whose
