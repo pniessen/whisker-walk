@@ -1,4 +1,4 @@
-// THE STORKS COME HOME (Tulip Polder's story, design section 5; a lazy chunk on the place story host, docs/story-host.md; behind ?polder=1, the only way into the polder). Nobody speaks beyond the design's own two lines:
+// THE STORKS COME HOME (Tulip Polder's story, design section 5; a lazy chunk on the place story host, docs/story-host.md; on for everyone; ?polder=0 turns it off). Nobody speaks beyond the design's own two lines:
 // Wiek, the mill's cat, points (her bubble: a rope, a windvane, a nest of twigs, a stork), the winch creaks, the pinwheel spins. The four stages in order, any pace, always ending well:
 //   1 Pull the brake rope by the mill door      2 Turn the winch wheel: the windvane swings, the pinwheel spins      3 Carry a wheel of twigs from the north landing to the stork pole      4 Sit on the dyke bench beside Wiek: the storks come home
 // WALK-SCOPED: nothing is saved (no record, no step, no keepsake; the reserved place id is never written), so the story plays again on every walk; no danger, no chase, no loss, and a missed day costs nothing.
