@@ -31,9 +31,9 @@ const save = (CATALOG, seaWalks) => ({
 beforeEach(() => { vi.unstubAllGlobals(); });
 afterEach(() => { vi.unstubAllGlobals(); });
 
-describe('Sunreed on the maps: switch off (nothing changes)', () => {
+describe('Sunreed on the maps: ?sunreed=0 (switched off, nothing changes)', () => {
   it('is in no table, road, sign, region, icon, land or map model', async () => {
-    const { gw, wm, CATALOG, regions, icons, model, lands } = await load('');
+    const { gw, wm, CATALOG, regions, icons, model, lands } = await load('?sunreed=0');
     expect(gw.GATEWAY_ENDS.sunreed).toBeUndefined();
     expect((gw.GATEWAY_ENDS.docks ?? []).map((e) => e.id)).not.toContain('docks-sunreed');
     expect(wm.LAYOUT.sunreed).toBeUndefined();
@@ -209,8 +209,24 @@ describe('Sunreed on the maps: ?sunreed=1', () => {
   });
 
   it('with the switch off the pan outline is the coast itself', async () => {
-    await load('?aurora=0&nightmarket=0'); // (Aurora Ice Bay and Night Market are on for everyone since main; their spurs are a separate thing)
+    await load('?aurora=0&nightmarket=0&sunreed=0'); // (Aurora Ice Bay and Night Market are on for everyone since main; their spurs are a separate thing)
     const t = await import('../src/worldwalk/terrain.js');
     expect(t.PAN_LAND).toBe(t.COAST);
+  });
+});
+
+describe('Sunreed on the maps: the switch', () => {
+  it('is on in a browser address (no value, =1), off only with ?sunreed=0, a forced value wins, off with no address bar', async () => {
+    const { sunreedOn, setSunreed } = await import('../src/sunreedflag.js');
+    const at = (/** @type {string} */ q) => { vi.stubGlobal('location', { search: q }); return sunreedOn(); };
+    try {
+      expect(at('')).toBe(true);
+      expect(at('?other=1')).toBe(true);
+      expect(at('?sunreed=0')).toBe(false);
+      expect(at('?sunreed=1')).toBe(true);
+      setSunreed(false); expect(at('?sunreed=1')).toBe(false);
+      setSunreed(true); expect(at('?sunreed=0')).toBe(true);
+    } finally { setSunreed(null); vi.unstubAllGlobals(); }
+    expect(sunreedOn()).toBe(false);
   });
 });
