@@ -27,6 +27,7 @@ export const STORY_HOOKS = Object.freeze({
   venice: 'three lamps by the quay are dark',
   lakefen: 'a tiny firefly sits by a paper lantern that will not light', // (a dev-switch world: no catalog row, so nothing points here yet; the line is for when the map step lands)
   savanna: 'a little lion cub is hiding in the tall grass', // (a dev-switch world: no catalog row, so nothing points here yet; the line is for when the map step lands)
+  sunreed: 'a grain sack has a hole and the grain leads away', // (a dev-switch world: no catalog row, so nothing points here yet; the line is for when the map step lands)
   dunes: "a traveller’s water jar has cracked", // (Sahar and the Cracked Jar story; src/dunesflag.js)
   granite: 'a bear tugs a squeaking locker',
   clockbend: 'the clock on the tower has stopped', // (The Quiet Clock; a dev-switch world: no catalog row, so nothing points here yet)
@@ -37,9 +38,11 @@ export const STORY_HOOKS = Object.freeze({
   polder: 'a mill cat waits beside a mill that has stood still all winter', // (on for everyone, ?polder=0 turns it off; The Storks Come Home)
   bamboo: 'three posts hold empty hooks in a quiet bamboo grove', // (behind ?bamboo=1; The Quiet Chimes)
   canallock: 'a boat is stuck below a lock', // (only with ?canallock=1; The Boat That Must Reach the Top)
-  nightmarket: 'a stall cat has lost the bell from her collar', // (a dev-switch world: nothing points here yet; Kumquat’s Bell, ?nightmarket=1)
+  nightmarket: 'a stall cat has lost the bell from her collar', // (on for everyone; ?nightmarket=0 turns it off; Kumquat’s Bell)
+  fjord: 'an otter points at empty fish racks by a boathouse', // (a dev-switch world: nothing points here yet; The Drying Day, ?fjord=1)
   silverleaf: 'a harbour cat points up the hill at a garden maze', // (a dev-switch world: nothing points here yet; The Jar in the Thread Garden, ?silverleaf=1)
   windisle: 'an old grey cat points up the windy hill, looking for four floats', // (a dev-switch world: nothing points here yet; Four Floats, ?windisle=1)
+  cenote: 'a village cat sits by a bell with no rope', // (a dev-switch world: nothing points here yet; The Bell Has No Rope, ?cenote=1)
   floatingmarket: 'a grandmother on the far walk would like one mango', // (a dev-switch world: nothing points here yet; A Lunch for Gran, ?floatingmarket=1)
   souk: 'a wool dyer\'s skein has rolled into the shade', // (a dev-switch world: nothing points here yet; The Blue Skein, ?souk=1)
   arches: 'a bighorn lamb calls from the fins and the pools are dry', // (a dev-switch world: nothing points here yet; Rain on the Rocks, ?arches=1)

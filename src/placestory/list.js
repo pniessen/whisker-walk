@@ -177,6 +177,16 @@ export const PLACE_STORIES = {
     module: 'src/placestory/silverleaf/index.js',
     load: () => import('./silverleaf/index.js'),
   },
+  // The Bell Has No Rope (Cenote Pueblo, a dev-switch world: ?cenote=1). Four stages as five beats, walk-scoped: nothing is saved (the reserved id's record is never written). No journal page, no keepsake.
+  cenote: {
+    module: 'src/placestory/cenote/index.js',
+    load: () => import('./cenote/index.js'),
+  },
+  // The Drying Day (Fjord Harbour, a dev-switch world: ?fjord=1). Four beats, walk-scoped: nothing is saved (the reserved id's record is never written). No journal page, no keepsake.
+  fjord: {
+    module: 'src/placestory/fjord/index.js',
+    load: () => import('./fjord/index.js'),
+  },
   // The Bells of the Village (Alpine Village: on for everyone, ?alpine=0 turns it off). Three bells, walk-scoped: nothing is saved (the reserved id's record is never written). No journal page, no paw (a card only).
   alpine: {
     module: 'src/placestory/alpine/index.js',
@@ -221,6 +231,11 @@ export const PLACE_STORIES = {
   floatingmarket: {
     module: 'src/placestory/floatingmarket/index.js',
     load: () => import('./floatingmarket/index.js'),
+  },
+  // The Grain Watch (Sunreed, a dev-switch world: ?sunreed=1). Four stages; no keepsake, no new save key (the reserved id's record). No journal page yet: its line would cost start-up bytes (a later pass).
+  sunreed: {
+    module: 'src/placestory/sunreed/index.js',
+    load: () => import('./sunreed/index.js'),
   },
   woods: {
     ...longDry('woods', () => import('./longdry/woods.js')),

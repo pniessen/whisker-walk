@@ -1,0 +1,175 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Fjord Harbour slice 3: the story (The Drying Day), from the cat's eye</title>
+<style>html,body{margin:0;overflow:hidden;background:#000}</style>
+<!-- Fjord Harbour slice 3 (the story). The built place and its life in the blue hour, and the REAL story started through src/placestory/hook.js and the story host, a scripted cat playing it:
+     Tangle and the fish bubble, the fish by the crate, a fish on a rack, three full racks, a float in the grass, the boathouse rail, the shelf path, and the splash seen from Curtain Ledge.
+     Driven by tools/verify/fjord-story-shot.mjs: window.__shot(name) plays the script forward to the named moment (names in order), window.__stats(). Not the whole walk: no post effects, HUD or sound.
+     The walk's carry list is a small stand-in here (things lie where they are put and follow the cat's mouth). -->
+<script type="module">
+  import * as THREE from 'three';
+  import { setUpRenderer } from '/src/boot/rendersetup.js';
+  import { createSun, createFill } from '/src/render/rig.js';
+  import { buildCat } from '/src/cat/model.js';
+  import { loadFjordStages } from '/src/world/fjordstages.js';
+  import { build } from '/src/world/fjord.js';
+  import { applyDusk } from '/src/render/dusk.js';
+  import { startPlaceStory, loadPlaceStory } from '/src/placestory/hook.js';
+  import { createStoryCard } from '/src/ui/storycard.js';
+  import * as FB from '/src/placestory/fjord/beats.js';
+
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  document.body.append(renderer.domElement);
+  const env = setUpRenderer(renderer, true);
+  renderer.setPixelRatio(1);
+  await loadFjordStages();
+  const scene = new THREE.Scene();
+  const area = build(scene, {});
+  scene.environment = env;
+  scene.environmentIntensity = 0.45;
+  const sun = createSun();
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  Object.assign(sun.shadow.camera, { left: -45, right: 45, top: 45, bottom: -45, near: 1, far: 160 });
+  sun.position.setLength(60);
+  const fill = createFill(area.groundBounce);
+  scene.add(sun, fill);
+  applyDusk({ scene, sun, fill, areaData: area });
+  const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.1, 300);
+  const cat = buildCat('tabby');
+  scene.add(cat);
+  const gy = (x, z) => area.ground.y(x, z);
+  const life = area.life({});
+
+  const things = new Map();
+  const mouth = { held: null };
+  const carry = {
+    mouth,
+    items: {
+      list: [],
+      addHidden(c) { const it = { ...c, story: false, onGround: false }; it.mesh.visible = false; scene.add(it.mesh); things.set(c.id, it); this.list.push(it); return it; },
+      placeAt(id, x, z) { const it = things.get(id); it.mesh.position.set(x, gy(x, z), z); it.mesh.visible = true; it.onGround = true; },
+      showAt() {}, hold() {},
+      take(id) { const it = things.get(id); if (!it) return; it.mesh.removeFromParent(); things.delete(id); this.list.splice(this.list.indexOf(it), 1); },
+    },
+  };
+
+  const state = { placeStories: {}, walks: { fjord: 0 } };
+  const toasts = [];
+  const walk = {
+    scene, areaData: area, ground: area.ground, reducedMotion: false, seed: 11, camera,
+    progression: { state, savePlaceStory: () => false },
+    hud: { toast: (text, pts, opts) => { toasts.push(text); opts?.onShown?.(); }, setToastHold() {} },
+    log: { awardOnce: () => 0 }, audio: {},
+  };
+  const session = { cat, carry, story: null, fx: { burst() {} }, pounceTime: 0, areaLife: life };
+  await loadPlaceStory('fjord', false);
+  startPlaceStory(session, { sessionStore: { isCurrent: () => true }, areaId: 'fjord', note: (where, err) => console.error(where, err), walk });
+  const story = session.story;
+  if (!story) throw new Error('no story for fjord');
+  const { running } = await import('/src/placestory/fjord/index.js');
+
+  let clock = 0, heading = 0, fixed = null;
+  const place = () => {
+    const c = cat.position;
+    if (fixed) { camera.position.set(fixed.at[0], fixed.at[1], fixed.at[2]); camera.lookAt(fixed.look[0], fixed.look[1], fixed.look[2]); return; }
+    const sx = Math.sin(heading), cz = Math.cos(heading);
+    camera.position.set(c.x - sx * 4.6 + cz * 1.2, c.y + 2.3, c.z - cz * 4.6 - sx * 1.2);
+    camera.lookAt(c.x + sx * 3, c.y + 0.8, c.z + cz * 3);
+  };
+  const frame = (dt) => {
+    for (const [id, it] of things) {
+      if (mouth.held?.id === id) it.mesh.position.set(cat.position.x + Math.sin(heading) * 0.55, cat.position.y + 0.3, cat.position.z + Math.cos(heading) * 0.55);
+    }
+    life.update(dt, clock, cat.position);
+    place();
+    story.update(dt, (clock += dt), cat.position);
+  };
+  const wait = (secs, until = () => false) => { for (let i = 0; i < secs * 30 && !until(); i++) frame(1 / 30); };
+  const toward = (p) => { heading = Math.atan2(p.x - cat.position.x, p.z - cat.position.z); cat.rotation.y = heading + Math.PI; };
+  const put = (p) => { cat.position.set(p.x, gy(p.x, p.z), p.z); };
+  const press = () => { story.offer({ cat: { position: cat.position }, prompt: null }, () => {}); story.interact(); };
+  const catAt = (p, face, secs = 0.6) => { put(p); toward(face); wait(secs); };
+  const tangle = () => life.state().otter;
+  const cam = (at, lk, widen = true) => { const f = widen && innerWidth < 600 ? 1.6 : 1; fixed = { at: [lk[0] + (at[0] - lk[0]) * f, at[1] + (f - 1) * 1.2, lk[2] + (at[2] - lk[2]) * f], look: lk }; place(); };
+  const hold = (id) => { const it = things.get(id); put(it.mesh.position); mouth.held = { id }; };
+  const hangOn = (i) => { hold(`story-fjord-fish${i}`); catAt(FB.RACK_STAND[i], FB.RACK_AT[i], 0.3); press(); mouth.held = null; };
+  const SHOTS = {
+    'arrival': () => { // Tangle by the boathouse door, the fish picture over the head
+      fixed = null;
+      const k = tangle();
+      catAt({ x: k.x + 3.2, z: k.z - 3.2 }, k, 0.4);
+      cam([k.x + 4.2, 2.1, k.z - 5.2], [k.x - 0.3, 0.9, k.z]);
+    },
+    'hello': () => { // she says hello: Tangle nods, and the racks are pointed at
+      fixed = null;
+      const k = tangle();
+      catAt({ x: k.x + 1.8, z: k.z - 1.2 }, k, 0.3);
+      press(); wait(0.8);
+      const j = tangle();
+      cam([j.x + 3.4, 1.9, j.z - 4.4], [j.x - 0.4, 0.9, j.z]);
+    },
+    'fish-crate': () => { // the morning boat's fish by the crate, the bubble over them
+      fixed = null;
+      catAt({ x: 13.4, z: 54.4 }, { x: 15.8, z: 57.6 }, 0.5);
+      cam([12.6, 2.3, 53.4], [15.8, 0.6, 57.6]);
+    },
+    'fish-carry': () => { // a fish in her mouth on the way to the rack, the bubble over the empty rack
+      fixed = null;
+      hold('story-fjord-fish0'); catAt({ x: 15.5, z: 56.2 }, FB.RACK_AT[0], 0.6);
+      cam([14.4, 2.4, 57.8], [17.5, 1.7, 52.2]);
+    },
+    'rack-one': () => { // the first rack is filled
+      fixed = null;
+      catAt(FB.RACK_STAND[0], FB.RACK_AT[0], 0.3); press(); mouth.held = null; wait(0.9);
+      cam([14.5, 2.2, 57.6], [18.5, 1.6, 52]);
+    },
+    'racks-full': () => { // all three racks are full, the gulls watching from the bars
+      fixed = null;
+      hangOn(1); hangOn(2); wait(1);
+      cam([19.5, 2.2, 59.5], [21, 1.7, 52]);
+    },
+    'float-grass': () => { // a green glass float glints on the west bank
+      fixed = null;
+      catAt({ x: -17.8, z: 41.6 }, FB.FLOAT_SPOTS[0], 0.5);
+      cam([-15.6, 1.9, 41.6], [-18, 0.4, 38]);
+    },
+    'float-rail': () => { // the floats found, strung on the boathouse rail
+      fixed = null;
+      for (const p of FB.FLOAT_SPOTS) { catAt(p, p, 0.2); press(); wait(0.4); }
+      catAt({ x: -15.4, z: 54.2 }, FB.RAIL[1], 0.6);
+      cam([-14.2, 1.9, 53.8], [-17.6, 1.1, 50.9]);
+    },
+    'shelf-up': () => { // the shelf path up the west wall, Curtain Fall ahead
+      fixed = null;
+      catAt({ x: -13, z: -10 }, { x: -13, z: -26 }, 0.5);
+      cam([-11, 4.6, 0], [-13, 3, -22], false);
+    },
+    'echo': () => { // on the ledge behind the fall: a ring spreads on the water below, seen from across the fjord
+      fixed = null;
+      catAt(FB.LEDGE_AT, FB.ECHO_AT, 0.3);
+      wait(2.6);
+      cam([2.5, 2.6, -12], [-10.5, 2.4, -22.5], false);
+    },
+    'told': () => { // the day is done: the shelf path and the fall, the racks far down the fjord
+      fixed = null;
+      wait(1);
+      cam([-6, 4.4, -8], [-14, 3, -24], false);
+    },
+  };
+  window.__spots = [...Object.keys(SHOTS), 'card'];
+  window.__shot = (name) => {
+    camera.aspect = innerWidth / innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(innerWidth, innerHeight);
+    if (name === 'card') {
+      const card = createStoryCard({ place: 'fjord', progression: { state }, touch: innerWidth < 600 });
+      card.open();
+      document.title = 'card';
+    } else SHOTS[name]();
+    renderer.render(scene, camera);
+    return name;
+  };
+  window.__stats = () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, beat: running.now.beat, toasts: toasts.length, state: running.now.state });
+  window.__ready = true;
+</script>
