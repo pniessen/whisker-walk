@@ -97,7 +97,7 @@ export function areaShown(entry) {
   if (entry && entry.flag === 'nightmarket' && !nightmarketOn()) return false; // Night Market: on for everyone; ?nightmarket=0 turns it off (src/nightmarketflag.js)
   if (entry && entry.flag === 'fjord' && !fjordOn()) return false; // Fjord Harbour: behind ?fjord=1 (src/fjordflag.js)
   if (entry && entry.flag === 'sunreed' && !sunreedOn()) return false; // Sunreed (Pyramids): behind ?sunreed=1 (src/sunreedflag.js)
-  if (entry && entry.flag === 'cenote' && !cenoteOn()) return false; // Cenote Pueblo: behind ?cenote=1 (src/cenoteflag.js)
+  if (entry && entry.flag === 'cenote' && !cenoteOn()) return false; // Cenote Pueblo: on for everyone; ?cenote=0 turns it off (src/cenoteflag.js)
   if (entry && entry.flag === 'windisle' && !windisleOn()) return false; // Gull Crater Isle: behind ?windisle=1 (src/windisleflag.js)
   if (entry && entry.flag === 'souk' && !soukOn()) return false; // The Lantern Souk: on for everyone; ?souk=0 turns it off (src/soukflag.js)
   if (entry && entry.flag === 'alpine' && !alpineOn()) return false; // Alpine Village: on for everyone; ?alpine=0 turns it off (src/alpineflag.js)
