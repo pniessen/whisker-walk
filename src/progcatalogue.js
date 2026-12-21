@@ -66,6 +66,7 @@ import { polderOn } from './polderflag.js';
 import { canallockOn } from './canallockflag.js';
 import { alpineOn } from './alpineflag.js';
 import { bambooOn } from './bambooflag.js';
+import { soukOn } from './soukflag.js';
 import { RESERVED_PLACE_IDS } from './reservedplaces.js';
 // The family build keeps its own save beside nothing else: another key, so a public save is never read
 // by it and the reverse (private edition; src/familyflag.js).
@@ -510,6 +511,8 @@ export const CATALOG = {
     ...(alpineOn() ? { alpine: { name: 'Alpine Village', price: 0, requires: { area: 'snowville', walks: 2 }, flag: 'alpine' } } : {}),
     // Bamboo Mist (map step, owner 2026-12-10): a free place of the Other region, after 2 Jungle Lodge walks, entered by the Lodge's north signpost (no gate, no teleport). `flag: 'bamboo'` keeps it out of every card, map, signpost and walk until ?bamboo=1.
     ...(bambooOn() ? { bamboo: { name: 'Bamboo Mist', price: 0, requires: { area: 'jungle', walks: 2 }, flag: 'bamboo' } } : {}),
+    // The Lantern Souk (map step, owner 2026-12-10): a free place of the Urban region, after 2 Market Square walks, entered by the Square's east signpost (no gate, no teleport). `flag: 'souk'` keeps it out of every card, map, signpost and walk until ?souk=1.
+    ...(soukOn() ? { souk: { name: 'The Lantern Souk', price: 0, requires: { area: 'market', walks: 2 }, flag: 'souk' } } : {}),
     // Andean Terraces (a World Tour stop, Juniper's balloon: src/tour/stops.js; behind the terraces flag, src/terracesflag.js): on the map and in the place list, free and open from the start (the balloon needs no walks), no teleport pair.
     terraces: { name: 'Andean Terraces', price: 0, flag: 'terraces' },
     // v18 Task 2.6 — the fourth walk area. The catalog is the ONLY place an

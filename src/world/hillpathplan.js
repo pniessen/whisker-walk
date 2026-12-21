@@ -98,7 +98,7 @@ export const ZONES = freeze([
 export const zoneAt = (/** @type {number} */ x, /** @type {number} */ z) => ZONES.find((k) => Math.hypot(x - k.x, z - k.z) <= k.r)?.id ?? null;
 
 // ---- the gates: about 70, one every ~2.8 m along the climb, each a little different ----------------------------------------------------------------------------------------------
-const POSTS = freeze({ off: 1.5, r: 0.15 }); // the posts stand at the path's edges: a 2.7 m clear opening, and colliders only on the two feet (never a perch)
+export const POSTS = freeze({ off: 1.5, r: 0.15 }); // the posts stand at the path's edges: a 2.7 m clear opening, and colliders only on the two feet (never a perch)
 export function gates() {
   const rnd = mulberry32(0xb111);
   const segs = PATHS[0].segs;
@@ -194,12 +194,18 @@ export function bambooStalks() {
 }
 
 // ---- everything solid -----------------------------------------------------------------------------------------------------------------------------------------------------------
+/** The tea house's 6 x 5 m plan as a grid of circles: one circle of r 3 left a corner 0.9 m outside it, which the cat could walk into (the layout slice's fix). */
+export function teahouseColliders() {
+  const r = 1.5, out = [];
+  for (const dx of [-2.25, -0.75, 0.75, 2.25]) for (const dz of [-1, 1]) out.push({ x: round2(TEAHOUSE.x + dx), z: round2(TEAHOUSE.z + dz), r });
+  return out;
+}
 /** Tree trunks, the mossy rocks, the tea house, the work bell's post and the bench, as { x, z, r } circles. The ground itself and the drawn path are not colliders here; the gate feet are, and only the feet (never a perch). */
 export function hillPathColliders() {
   return [
     ...hillTrees().map((t) => ({ x: t.x, z: t.z, r: round2(0.4 * t.s) })),
     ...hillRocks().map((k) => ({ x: k.x, z: k.z, r: k.r })),
-    { x: TEAHOUSE.x, z: TEAHOUSE.z, r: 3 }, // the small building: a circle that holds its 6 x 5 m plan
+    ...teahouseColliders(),
     { x: WORKBELL.x, z: WORKBELL.z, r: WORKBELL.r },
     { x: BENCH.x, z: BENCH.z, r: 0.6 },
     ...gates().flatMap((g) => [

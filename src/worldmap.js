@@ -48,6 +48,8 @@ import { canallockOn } from './canallockflag.js';
 const CANALLOCK = canallockOn(); // Canal Lock's map step: its spot, place and land exist only while ?canallock=1 is in the address (a World Tour stop: no road)
 import { alpineOn } from './alpineflag.js';
 import { bambooOn } from './bambooflag.js';
+import { soukOn } from './soukflag.js';
+const SOUK = soukOn(); // The Lantern Souk's map step: its spot, place, land and road exist only while ?souk=1 is in the address
 const BAMBOO = bambooOn(); // Bamboo Mist's map step: its spot, place, land and road exist only while ?bamboo=1 is in the address
 const ALPINE = alpineOn(); // Alpine Village's map step: its spot, place, land and road exist unless ?alpine=0 is in the address (on for everyone)
 const POLDER = polderOn(); // Tulip Polder's map step: its spot, place and land exist unless ?polder=0 is in the address (a World Tour stop: no road)
@@ -95,6 +97,7 @@ export const LAYOUT = Object.freeze({
   ...(POLDER ? { polder: [1280, 210] } : {}), // Tulip Polder (on for everyone, ?polder=0 turns it off: the map step), in the open ground between the Treehouse, the Greenhouse, the Fairground and the Farm (180 from each); it moves when the bigger map lands
   ...(CANALLOCK ? { canallock: [1590, 30] } : {}), // Canal Lock (?canallock=1 at load: the map step), on the north edge east of the Greenhouse and north of the Jungle (170 or more from each; the Farm's neighbours are full); it moves when the bigger map lands
   ...(ALPINE ? { alpine: [735, 220] } : {}), // Alpine Village (on for everyone, ?alpine=0 at load turns it off: the map step), in the open ground in the middle of the top grid, 174 from Snowville, the Moor, the Rooftops and the Gorge; it moves when the bigger map lands
+  ...(SOUK ? { souk: [1000, 650] } : {}), // The Lantern Souk (?souk=1 at load: the map step), in the open ground between the Park, the Town and the Market Square (177 from each); it moves when the bigger map lands
   ...(BAMBOO ? { bamboo: [1590, 30] } : {}), // Bamboo Mist (?bamboo=1 at load: the map step), on the north edge beside the Jungle Lodge (170 from it, 178 from the Greenhouse; the one open spot there); it moves when the bigger map lands
   ...(GREATWALL ? { greatwall: [1640, 560] } : {}), // The Great Wall (at load: the map step; on for everyone, ?greatwall=0 turns it off), on the east shore beside the Lighthouse (the north-west corner went to Harvest Hollow; test/newworld.test.js now uses the gap at 370,360); it moves when the bigger map lands
   ...(IS_FAMILY ? { family: [1280, 410] } : {}), // the family build's own house (docs/family-private.md), between the Fairground, the Park and the Farm; moved from the east side (1690, 345) because Lake and Fen at Dusk is on the map for everyone at (1640, 360)
@@ -150,6 +153,8 @@ export const STREET_PLACES = freezeAll([
   ...(ALPINE ? [{ id: 'alpine', areaId: 'alpine', ...at('alpine') }] : []),
   // Bamboo Mist (the map step): only with ?bamboo=1 (the row's `flag: 'bamboo'`), reached by the Jungle Lodge's north signpost.
   ...(BAMBOO ? [{ id: 'bamboo', areaId: 'bamboo', ...at('bamboo') }] : []),
+  // The Lantern Souk (the map step): only with ?souk=1 (the row's `flag: 'souk'`), reached by the Market Square's east signpost.
+  ...(SOUK ? [{ id: 'souk', areaId: 'souk', ...at('souk') }] : []),
 ]);
 
 
@@ -172,6 +177,7 @@ export const STREET_LAND = Object.freeze({
   ...(CANALLOCK ? { canallock: '#c3d6cf' } : {}),
   ...(ALPINE ? { alpine: '#c9dfae' } : {}),
   ...(BAMBOO ? { bamboo: '#bfd9c6' } : {}),
+  ...(SOUK ? { souk: '#e3c08c' } : {}),
   greenhouse: '#bfe3b5',
   hollow: '#d9a35a',
   lakefen: '#9fc9c4',
@@ -256,6 +262,8 @@ export const GATEWAYS = Object.freeze([
   ...(ALPINE ? [{ id: 'snowville-alpine', from: 'snowville', to: 'alpine', road: [[805, 163], [803, 165], [802, 166], [800, 167]] }] : []),
   // Jungle Lodge to Bamboo Mist (behind ?bamboo=1: the model and the walkable map keep only the roads whose two places are shown).
   ...(BAMBOO ? [{ id: 'jungle-bamboo', from: 'jungle', to: 'bamboo', road: [[1648, 104], [1646, 101], [1644, 99], [1642, 96]] }] : []),
+  // Market Square to The Lantern Souk (behind ?souk=1: the model and the walkable map keep only the roads whose two places are shown).
+  ...(SOUK ? [{ id: 'market-souk', from: 'market', to: 'souk', road: [[1068, 713], [1066, 711], [1064, 709], [1062, 707]] }] : []),
 ].map((g) => Object.freeze({ ...g, road: pts(g.road) })));
 
 // The Moon's beam: a dotted line from the Park (where its gate is) up through the gap between the Fairground and the

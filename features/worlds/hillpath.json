@@ -1,0 +1,9 @@
+{
+  "row": {"budget":"staged","flag":null,"gate":null,"id":"hillpath","jobs":null,"map":null,"modules":["src/world/hillpath.js"],"nameKey":null,"region":null,"storyPlace":false,"storyRecord":null,"walksKey":"hillpath"},
+  "edition": {"id":"world-hillpath","kind":"feature","desc":"The Long Hill (a new world, behind a dev switch)","switches":["?hillpath"],"default":"off; ?hillpath=1 starts a solo walk there (a dev switch, not in the menu)","status":{"web":"flag","ios":"flag","android":"flag","board":"flag","family":"flag","swift":"missing"},"note":"swift: not built"},
+  "gaps": {"catalog":"devswitch","region":"devswitch","map":"devswitch","layout":"devswitch","land":"devswitch","icon":"devswitch","jobplaces":"devswitch","jobloader":"devswitch","picture":"devswitch","thumb":"devswitch"},
+  "coop": false,
+  "life": true,
+  "staged": {"label":"hillpath stages","stageCeiling":65,"totalCeiling":150,"stages":[["hillpathb","b",["src/world/hillpathstageb.js"],"the drawn pieces: out of the landing"]]},
+  "budget": {"meshes":17,"casters":13,"triangles":16800,"note":"The Long Hill slice 1 (2026-12-21). Built (instances counted once): about 15 meshes, 11 casters, 15,000 triangles (the ground, the earth ribbons, the cedars and rocks, the tea house, the bell, the bench in merged buckets; the 64 posts and 320 bamboo stalks are one instanced mesh each: 6,144 and 5,120 drawn), +12%."}
+}
