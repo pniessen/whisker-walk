@@ -59,7 +59,7 @@ export function lamp() {
   part(new THREE.CylinderGeometry(0.2, 0.13, 0.16, 8), 0xb98a58, 0, 0.88, 0, g);
   const flame = part(new THREE.SphereGeometry(0.1, 8, 6), 0x5a5048, 0, 1.03, 0, g);
   const halo = new THREE.Mesh(new THREE.SphereGeometry(0.42, 10, 8), new THREE.MeshBasicMaterial({ color: 0xffe9b0, transparent: true, opacity: 0.4, depthWrite: false }));
-  halo.position.set(0, 1.03, 0);
+  halo.position.copy(flame.position); // (the flame's own spot: the lamp's group is what stands on the ground)
   halo.visible = false;
   halo.userData.noCast = true;
   g.add(halo);
