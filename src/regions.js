@@ -18,6 +18,7 @@ import { greatwallOn } from './greatwallflag.js';
 import { canyonOn } from './canyonflag.js';
 import { silverleafOn } from './silverleafflag.js';
 import { castlehillOn } from './castlehillflag.js';
+import { archesOn } from './archesflag.js';
 import { polderOn } from './polderflag.js';
 import { canallockOn } from './canallockflag.js';
 import { alpineOn } from './alpineflag.js';
@@ -61,6 +62,7 @@ export const REGIONS = Object.freeze([
     ...(canallockOn() ? ['canallock'] : []),
     ...(canyonOn() ? ['canyon'] : []),
     ...(bambooOn() ? ['bamboo'] : []),
+    ...(archesOn() ? ['arches'] : []),
   ] },
 ].map((r) => Object.freeze({ ...r, members: Object.freeze(r.members) })));
 
