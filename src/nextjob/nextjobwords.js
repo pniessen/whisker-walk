@@ -27,6 +27,7 @@ export const STORY_HOOKS = Object.freeze({
   venice: 'three lamps by the quay are dark',
   lakefen: 'a tiny firefly sits by a paper lantern that will not light', // (a dev-switch world: no catalog row, so nothing points here yet; the line is for when the map step lands)
   savanna: 'a little lion cub is hiding in the tall grass', // (a dev-switch world: no catalog row, so nothing points here yet; the line is for when the map step lands)
+  sunreed: 'a grain sack has a hole and the grain leads away', // (a dev-switch world: no catalog row, so nothing points here yet; the line is for when the map step lands)
   dunes: "a traveller’s water jar has cracked", // (Sahar and the Cracked Jar story; src/dunesflag.js)
   granite: 'a bear tugs a squeaking locker',
   clockbend: 'the clock on the tower has stopped', // (The Quiet Clock; a dev-switch world: no catalog row, so nothing points here yet)
