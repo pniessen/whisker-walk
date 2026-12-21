@@ -30,7 +30,7 @@ import { dunesOn } from './dunesflag.js';
 import { bonebrookOn } from './bonebrookflag.js';
 const BONEBROOK = bonebrookOn(); // Bonebrook Valley's map step: its spot, place, land and road exist unless ?bonebrook=0 is in the address
 import { clockbendOn } from './clockbendflag.js';
-const CLOCKBEND = clockbendOn(); // Clockbend's map step: its spot, place, land and road exist only while ?clockbend=1 is in the address
+const CLOCKBEND = clockbendOn(); // Clockbend's map step: its spot, place, land and road exist unless ?clockbend=0 is in the address (on for everyone)
 const DUNES = dunesOn(); // Dune Oasis's map step: its spot, place, land and road exist only while ?dunes=0 is not in the address
 import { graniteOn } from './graniteflag.js';
 import { greatwallOn } from './greatwallflag.js';
@@ -38,11 +38,15 @@ import { canyonOn } from './canyonflag.js';
 const CANYON = canyonOn(); // Rock Canyon's map step: its spot, place, land and road exist unless ?canyon=0 is in the address (on for everyone)
 import { silverleafOn } from './silverleafflag.js';
 import { castlehillOn } from './castlehillflag.js';
+import { archesOn } from './archesflag.js';
+const ARCHES = archesOn(); // Arches' map step: its spot, place, land and road exist only while ?arches=1 is in the address (a road from the Pines: not a World Tour stop)
 const CASTLEHILL = castlehillOn(); // Castle Hill's map step: its spot, place and land exist unless ?castlehill=0 is in the address (on for everyone) (a World Tour stop: no road)
 import { polderOn } from './polderflag.js';
 import { canallockOn } from './canallockflag.js';
 const CANALLOCK = canallockOn(); // Canal Lock's map step: its spot, place and land exist only while ?canallock=1 is in the address (a World Tour stop: no road)
 import { alpineOn } from './alpineflag.js';
+import { bambooOn } from './bambooflag.js';
+const BAMBOO = bambooOn(); // Bamboo Mist's map step: its spot, place, land and road exist only while ?bamboo=1 is in the address
 const ALPINE = alpineOn(); // Alpine Village's map step: its spot, place, land and road exist unless ?alpine=0 is in the address (on for everyone)
 const POLDER = polderOn(); // Tulip Polder's map step: its spot, place and land exist unless ?polder=0 is in the address (a World Tour stop: no road)
 const SILVERLEAF = silverleafOn(); // Greece's map step: its spot, place and land exist only while ?silverleaf=1 is in the address (a World Tour stop: no road)
@@ -77,15 +81,17 @@ export const LAYOUT = Object.freeze({
   ...(DUNES ? { dunes: [130, 650] } : {}), // Dune Oasis (?dunes=1 in the address at load: the map step; docs/new-world.md)
   // Bonebrook Valley (on for everyone; ?bonebrook=0 turns it off): moved off the south-west corner, which Andean Terraces and Dune Oasis hold; south-east of the River, clear of every place by 178 (test/bonebrookmap.test.js needs 168).
   ...(BONEBROOK ? { bonebrook: [440, 644] } : {}),
-  // Clockbend (?clockbend=1 only): a World Tour stop above the north edge, over the Moor and Snowville, 201 clear of every place (test/clockbendmap.test.js needs 188); Juniper's balloon is its way in, no road; it moves when the bigger map lands (docs/superpowers/specs/2026-12-10-world-map-expansion-design.md)
+  // Clockbend (on for everyone, ?clockbend=0 turns it off): a World Tour stop above the north edge, over the Moor and Snowville, 201 clear of every place (test/clockbendmap.test.js needs 188); Juniper's balloon is its way in, no road; it moves when the bigger map lands (docs/superpowers/specs/2026-12-10-world-map-expansion-design.md)
   ...(CLOCKBEND ? { clockbend: [736, -40] } : {}),
   // Rock Canyon (on for everyone, ?canyon=0 turns it off): the south edge west of the Docks, 178 clear of every place; it moves when the bigger map lands (the design puts it in the Sunlands, ferry from the Docks).
   ...(CANYON ? { canyon: [700, 880] } : {}),
   ...(SILVERLEAF ? { silverleaf: [440, 860] } : {}), // Greece (?silverleaf=1 at load: the map step), in the open ground south of the Bonebrook spot, between the Crystal Cave and the Old House (about 180 from each; the lake in the north-west is full); it moves when the bigger map lands
+  ...(ARCHES ? { arches: [240, -20] } : {}), // Arches (?arches=1 at load: the map step), on the north edge between Harvest Hollow, the Pines and Castle Hill (184 or more from each; every gap inland is taken); it moves when the bigger map lands
   ...(CASTLEHILL ? { castlehill: [440, 40] } : {}), // Castle Hill (on for everyone, ?castlehill=0 at load turns it off: the map step), on the north edge between Harvest Hollow, the Pines and the Moor (175 or more from each; every gap inland is taken: the polder holds the north-east one and test/newworld.test.js reserves 370,360); it moves when the bigger map lands
   ...(POLDER ? { polder: [1280, 210] } : {}), // Tulip Polder (on for everyone, ?polder=0 turns it off: the map step), in the open ground between the Treehouse, the Greenhouse, the Fairground and the Farm (180 from each); it moves when the bigger map lands
   ...(CANALLOCK ? { canallock: [1590, 30] } : {}), // Canal Lock (?canallock=1 at load: the map step), on the north edge east of the Greenhouse and north of the Jungle (170 or more from each; the Farm's neighbours are full); it moves when the bigger map lands
   ...(ALPINE ? { alpine: [735, 220] } : {}), // Alpine Village (on for everyone, ?alpine=0 at load turns it off: the map step), in the open ground in the middle of the top grid, 174 from Snowville, the Moor, the Rooftops and the Gorge; it moves when the bigger map lands
+  ...(BAMBOO ? { bamboo: [1590, 30] } : {}), // Bamboo Mist (?bamboo=1 at load: the map step), on the north edge beside the Jungle Lodge (170 from it, 178 from the Greenhouse; the one open spot there); it moves when the bigger map lands
   ...(GREATWALL ? { greatwall: [1640, 560] } : {}), // The Great Wall (at load: the map step; on for everyone, ?greatwall=0 turns it off), on the east shore beside the Lighthouse (the north-west corner went to Harvest Hollow; test/newworld.test.js now uses the gap at 370,360); it moves when the bigger map lands
   ...(IS_FAMILY ? { family: [1280, 410] } : {}), // the family build's own house (docs/family-private.md), between the Fairground, the Park and the Farm; moved from the east side (1690, 345) because Lake and Fen at Dusk is on the map for everyone at (1640, 360)
   ...(GRANITE ? { granite: [66, 490] } : {}), // the west edge past the River (it moves when the bigger map lands, docs/superpowers/specs/2026-12-10-world-map-expansion-design.md)
@@ -118,7 +124,7 @@ export const STREET_PLACES = freezeAll([
   { id: 'terraces', areaId: 'terraces', ...at('terraces') },
   // Bonebrook Valley: shown unless ?bonebrook=0 (the row's `flag: 'bonebrook'`), south-east of the River, reached by its south-east road.
   ...(BONEBROOK ? [{ id: 'bonebrook', areaId: 'bonebrook', ...at('bonebrook') }] : []),
-  // Clockbend: shown only while ?clockbend=1 is on (the row's `flag: 'clockbend'`), above the north edge; Juniper's balloon is its way in, so no road of its own.
+  // Clockbend: shown unless ?clockbend=0 (the row's `flag: 'clockbend'`), above the north edge; Juniper's balloon is its way in, so no road of its own.
   ...(CLOCKBEND ? [{ id: 'clockbend', areaId: 'clockbend', ...at('clockbend') }] : []),
   // Rock Canyon (the map step): unless ?canyon=0 (the row's `flag: 'canyon'`), at the south edge, reached by the Docks' south-west road; it moves when the bigger map lands.
   ...(CANYON ? [{ id: 'canyon', areaId: 'canyon', ...at('canyon') }] : []),
@@ -127,6 +133,8 @@ export const STREET_PLACES = freezeAll([
   // Greece (the map step): only with ?silverleaf=1 (the row's `flag: 'silverleaf'`); Juniper's balloon is its way in, so no road of its own.
   ...(SILVERLEAF ? [{ id: 'silverleaf', areaId: 'silverleaf', ...at('silverleaf') }] : []),
   // Castle Hill (the map step): unless ?castlehill=0 (the row's `flag: 'castlehill'`); Juniper's balloon is its way in, so no road of its own.
+  // Arches (the map step): only with ?arches=1 (the row's `flag: 'arches'`); a road from the Pines, its nearest neighbour.
+  ...(ARCHES ? [{ id: 'arches', areaId: 'arches', ...at('arches') }] : []),
   ...(CASTLEHILL ? [{ id: 'castlehill', areaId: 'castlehill', ...at('castlehill') }] : []),
   // Tulip Polder (the map step): unless ?polder=0 (the row's `flag: 'polder'`); Juniper's balloon is its way in, so no road of its own.
   ...(POLDER ? [{ id: 'polder', areaId: 'polder', ...at('polder') }] : []),
@@ -134,6 +142,8 @@ export const STREET_PLACES = freezeAll([
   ...(CANALLOCK ? [{ id: 'canallock', areaId: 'canallock', ...at('canallock') }] : []),
   // Alpine Village (the map step): unless ?alpine=0 (the row's `flag: 'alpine'`), reached by Snowville's west signpost.
   ...(ALPINE ? [{ id: 'alpine', areaId: 'alpine', ...at('alpine') }] : []),
+  // Bamboo Mist (the map step): only with ?bamboo=1 (the row's `flag: 'bamboo'`), reached by the Jungle Lodge's north signpost.
+  ...(BAMBOO ? [{ id: 'bamboo', areaId: 'bamboo', ...at('bamboo') }] : []),
 ]);
 
 
@@ -150,9 +160,11 @@ export const STREET_LAND = Object.freeze({
   ...(GREATWALL ? { greatwall: '#d3c3a0' } : {}),
   ...(SILVERLEAF ? { silverleaf: '#d6dcc0' } : {}),
   ...(CASTLEHILL ? { castlehill: '#c9d3b4' } : {}),
+  ...(ARCHES ? { arches: '#e0b48f' } : {}),
   ...(POLDER ? { polder: '#e8cdd6' } : {}),
   ...(CANALLOCK ? { canallock: '#c3d6cf' } : {}),
   ...(ALPINE ? { alpine: '#c9dfae' } : {}),
+  ...(BAMBOO ? { bamboo: '#bfd9c6' } : {}),
   greenhouse: '#bfe3b5',
   hollow: '#d9a35a',
   lakefen: '#9fc9c4',
@@ -229,9 +241,12 @@ export const GATEWAYS = Object.freeze([
   ...(DUNES ? [{ id: 'river-dunes', from: 'river', to: 'dunes', road: [[205, 563], [198, 571], [192, 579], [185, 587]] }] : []),
   ...(GRANITE ? [{ id: 'river-granite', from: 'river', to: 'granite', road: [[176, 496], [169, 495], [160, 495], [150, 494]] }] : []),
   // River to Bonebrook Valley (on for everyone, ?bonebrook=0 turns it off: the model and the walkable map keep only the roads whose two places are shown).
+  ...(ARCHES ? [{ id: 'pines-arches', from: 'pines', to: 'arches', road: [[269, 89], [267, 82], [264, 72], [261, 61]] }] : []),
   ...(BONEBROOK ? [{ id: 'river-bonebrook', from: 'river', to: 'bonebrook', road: [[326, 553], [345, 568], [358, 580], [374, 592]] }] : []),
   // Snowville to Alpine Village (on for everyone, ?alpine=0 turns it off: the model and the walkable map keep only the roads whose two places are shown).
   ...(ALPINE ? [{ id: 'snowville-alpine', from: 'snowville', to: 'alpine', road: [[805, 163], [803, 165], [802, 166], [800, 167]] }] : []),
+  // Jungle Lodge to Bamboo Mist (behind ?bamboo=1: the model and the walkable map keep only the roads whose two places are shown).
+  ...(BAMBOO ? [{ id: 'jungle-bamboo', from: 'jungle', to: 'bamboo', road: [[1648, 104], [1646, 101], [1644, 99], [1642, 96]] }] : []),
 ].map((g) => Object.freeze({ ...g, road: pts(g.road) })));
 
 // The Moon's beam: a dotted line from the Park (where its gate is) up through the gap between the Fairground and the

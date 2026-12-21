@@ -1,5 +1,5 @@
 // Clockbend on the maps (the map step): its spot (a World Tour stop above the north edge, no road, no signposts), icon, land, catalog row, region,
-// the 3-D map's stop, landmark, and Juniper's balloon stop. Only with ?clockbend=1 in the address; without it nothing of it is in any table.
+// the 3-D map's stop, landmark, and Juniper's balloon stop. On unless ?clockbend=0 is in the address (on for everyone); with ?clockbend=0 nothing of it is in any table.
 // The tables spread it in at load (like Bonebrook Valley), so each test imports fresh modules under its own address.
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import * as THREE from 'three';
@@ -33,9 +33,9 @@ const save = (CATALOG, riverWalks) => ({
 beforeEach(() => { vi.unstubAllGlobals(); });
 afterEach(() => { vi.unstubAllGlobals(); });
 
-describe('Clockbend on the maps: switch off (the default)', () => {
+describe('Clockbend on the maps: ?clockbend=0 (switched off)', () => {
   it('is in no table, road, sign, region or icon list, on neither map', async () => {
-    const { wm, CATALOG, gw, regions, icons, model, stops } = await load('');
+    const { wm, CATALOG, gw, regions, icons, model, stops } = await load('?clockbend=0');
     expect(wm.LAYOUT.clockbend).toBeUndefined();
     expect(wm.STREET_PLACES.map((p) => p.id)).not.toContain('clockbend');
     expect(wm.STREET_LAND.clockbend).toBeUndefined();
@@ -48,11 +48,11 @@ describe('Clockbend on the maps: switch off (the default)', () => {
     expect(wm.worldMapModel(s, CATALOG).regions.map((r) => r.id)).not.toContain('clockbend');
     expect(icons.renderWorldMapHtml(wm.worldMapModel(s, CATALOG))).not.toContain('clockbend');
     expect(model.walkMapModel(s, CATALOG).stops.map((x) => x.id)).not.toContain('clockbend');
-    expect(stops.openStops({ hollow: () => {}, clockbend: () => {} }, '?tour=1').map((x) => x.id)).not.toContain('clockbend');
+    expect(stops.openStops({ hollow: () => {}, clockbend: () => {} }, '?tour=1&clockbend=0').map((x) => x.id)).not.toContain('clockbend');
   });
 });
 
-describe('Clockbend on the maps: ?clockbend=1', () => {
+describe('Clockbend on the maps: on for everyone', () => {
   it('has a spot clear of every place, a land colour, an icon and a region', async () => {
     const { wm, CATALOG, regions, icons } = await load('?clockbend=1&bonebrook=1&dunes=1&granite=1&greatwall=1');
     const [x, y] = wm.LAYOUT.clockbend;
@@ -99,12 +99,13 @@ describe('Clockbend on the maps: ?clockbend=1', () => {
 });
 
 describe('Clockbend as a stop of Juniper\'s balloon', () => {
-  it('is offered only with ?clockbend=1 and a loader, in its own words', async () => {
+  it('is offered unless ?clockbend=0, and only with a loader, in its own words', async () => {
     const { stops } = await load('');
     const { tourWords } = await import('../src/tour/words.js');
     const built = { hollow: () => {}, clockbend: () => {} };
     expect(stops.openStops(built, '?tour=1&clockbend=1').map((s) => s.id)).toEqual(['clockbend']);
-    expect(stops.openStops(built, '?tour=1').map((s) => s.id)).not.toContain('clockbend');
+    expect(stops.openStops(built, '?tour=1').map((s) => s.id)).toEqual(['clockbend']);
+    expect(stops.openStops(built, '?tour=1&clockbend=0').map((s) => s.id)).not.toContain('clockbend');
     expect(stops.openStops({ hollow: () => {} }, '?clockbend=1').map((s) => s.id)).toEqual(['practice']);
     expect(tourWords('off').names.clockbend).toBe('Clockbend');
     expect(tourWords('on').names.clockbend).toBe('Clockbend');
@@ -126,5 +127,21 @@ describe('Clockbend as a stop of Juniper\'s balloon', () => {
       expect(Math.hypot(c.x - stop.balloon.x, c.z - stop.balloon.z), JSON.stringify(c)).toBeGreaterThan(c.r + 0.75 + 0.5);
       expect(Math.hypot(c.x - stop.arrive.x, c.z - stop.arrive.z), JSON.stringify(c)).toBeGreaterThan(c.r + 0.5);
     }
+  });
+});
+
+describe('Clockbend: the switch', () => {
+  it('is on in a browser address (no value, =1), off only with ?clockbend=0, a forced value wins, off with no address bar', async () => {
+    const { clockbendOn, setClockbend } = await import('../src/clockbendflag.js');
+    const at = (/** @type {string} */ q) => { vi.stubGlobal('location', { search: q }); return clockbendOn(); };
+    try {
+      expect(at('')).toBe(true);
+      expect(at('?clockbend=1')).toBe(true);
+      expect(at('?other=1')).toBe(true);
+      expect(at('?clockbend=0')).toBe(false);
+      setClockbend(false); expect(at('')).toBe(false);
+      setClockbend(true); expect(at('?clockbend=0')).toBe(true);
+    } finally { setClockbend(null); vi.unstubAllGlobals(); }
+    expect(clockbendOn()).toBe(false);
   });
 });

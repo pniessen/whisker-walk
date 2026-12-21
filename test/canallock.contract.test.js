@@ -177,7 +177,7 @@ describe('Canal Lock: the built place', () => {
     expect(scene.children.length).toBeLessThan(50);
     expect(/** @type {THREE.Mesh} */ (scene.getObjectByName('canallock:far')).material.fog).toBe(false);
   });
-  it('is nothing alive: no life, no story, no jobs, no finds, no map circle', () => {
+  it('has no story: no jobs, no finds, no map circle', () => {
     expect(area.collectibles).toEqual([]);
     expect(area.critterSpawns).toEqual([]);
     expect(area.perches).toEqual([]);
@@ -211,5 +211,77 @@ describe('Canal Lock: the seams', () => {
   it('uses only its own names: no real canal, lock, boat, brand or place in the place\'s files', () => {
     const banned = /grand union|regent's|kennet|llangollen|monmouth|braunston|foxton|devizes|caen hill|thames/i;
     for (const f of ['canallockplan', 'canallockground', 'canallock', 'canallockbuild', 'canallockscenery', 'canallockkit', 'canallockstageb', 'canallockstages']) expect(readSource(`src/world/${f}.js`), f).not.toMatch(banned);
+  });
+});
+
+// ---- Slice 2: the life (ambient animals and people; behind ?canallock=1; src/world/canallocklife.js, canallocklifepose.js) ----
+import * as LP from '../src/world/canallocklifeplan.js';
+import * as Q from '../src/world/canallocklifepose.js';
+
+describe('Canal Lock: the life (slice 2)', () => {
+  const run = (reducedMotion, cat, steps = 40) => {
+    const s = new THREE.Scene(), life = build(s).life({ reducedMotion });
+    const strip = (s) => JSON.stringify({ ...s, frames: 0 }), first = strip(life.state());
+    for (let i = 0; i < steps; i++) life.update(0.1, i * 0.1, cat);
+    const out = { first, last: strip(life.state()), state: life.state(), names: life.group.children.map((c) => c.name) };
+    life.dispose();
+    return out;
+  };
+  it('places six ducks, the heron, Tansy and the keeper in the world, on their plan, and disposes cleanly, twice', () => {
+    const s = new THREE.Scene(), a = build(s), before = s.children.length;
+    const life = a.life({});
+    expect(s.children.length).toBe(before + 1);
+    expect(life.group.children.map((c) => c.name)).toEqual([...LP.DUCKS.map((_, i) => `canallock:duck:${i}`), 'canallock:heron', 'canallock:tansy', 'canallock:keeper']);
+    expect(life.state().ducks).toHaveLength(LP.LIFE_COUNTS.ducks);
+    expect(() => { life.update(0.016, 0, { x: -52, z: 28 }); life.dispose(); life.dispose(); life.update(0.016, 0, undefined); }).not.toThrow();
+    expect(s.children.length).toBe(before);
+  });
+  it('is a pure function of the one clock: the same clock and cat give the same poses, and the heron and Tansy never leave their plan\'s ground', () => {
+    const a = {}, b = {};
+    expect(Q.duckPose(2, 31.7, undefined, a)).toEqual(Q.duckPose(2, 31.7, undefined, b));
+    for (let T = 0; T < 200; T += 3.7) {
+      for (let i = 0; i < LP.DUCKS.length; i++) {
+        const p = Q.duckPose(i, T, undefined), pts = [LP.DUCKS[i].spot, ...LP.DUCKS[i].route];
+        const x0 = Math.min(...pts.map((q) => q.x)), x1 = Math.max(...pts.map((q) => q.x)), z0 = Math.min(...pts.map((q) => q.z)), z1 = Math.max(...pts.map((q) => q.z));
+        expect([i, p.x >= x0 - 1e-9 && p.x <= x1 + 1e-9 && p.z >= z0 - 1e-9 && p.z <= z1 + 1e-9]).toEqual([i, true]); // never off the route's own box: on dry bank
+      }
+      const t = Q.tansyPose(T, undefined), k = Q.keeperPose(T, undefined);
+      expect(Number.isFinite(t.x + t.z + k.x + k.z)).toBe(true);
+      expect(P.inWater(t.x, t.z) || P.inWater(k.x, k.z)).toBe(false);
+    }
+  });
+  it('moves with the clock, and holds perfectly still under reduced motion', () => {
+    const moving = run(false, undefined, 400), still = run(true, undefined, 400);
+    expect(moving.last).not.toBe(moving.first);
+    expect(still.last).toBe(still.first);
+  });
+  it('answers the cat gently, only within the radii: the heron freezes, Tansy lifts her tail, the keeper waves, a duck turns; far away they carry on', () => {
+    const at = (p, d) => ({ x: p.x + d, z: p.z });
+    expect(Q.heronPose(5, at(LP.HERON, 3)).freeze).toBeGreaterThan(0.4);
+    expect(Q.heronPose(5, at(LP.HERON, 30)).freeze).toBe(0);
+    const t = Q.tansyPose(5, at(Q.tansyPose(5, undefined), 2)), tf = Q.tansyPose(5, at(Q.tansyPose(5, undefined), 40));
+    expect(t.tail).toBe(1); expect(t.moving).toBe(false); expect(tf.tail).toBeLessThan(1);
+    const k = Q.keeperPose(5, at(Q.keeperPose(5, undefined), 3));
+    expect(k.near).toBe(true); expect(k.wave).toBeGreaterThanOrEqual(0); expect(k.wave).toBeLessThanOrEqual(1);
+    expect(Q.keeperPose(5, at(Q.keeperPose(5, undefined), 40)).wave).toBe(0);
+    const d = Q.duckPose(0, 5, undefined), dn = Q.duckPose(0, 5, at(d, 2));
+    expect(dn.near).toBe(true); expect(Q.duckPose(0, 5, at(d, 40)).near).toBe(false);
+    const r = run(false, at(LP.HERON, 2), 5).state;
+    expect(r.heron.freeze).toBeGreaterThan(0);
+  });
+  it('lights the sound spots by nearness (existing ambient layers only, no new sound files)', () => {
+    const m = Q.soundMix(LP.SOUND_SPOTS[0]);
+    expect(m).toHaveLength(LP.SOUND_SPOTS.length);
+    expect(m[0]).toBe(1);
+    expect(Q.soundMix({ x: 1000, z: 1000 }).every((v) => v === 0)).toBe(true);
+    expect(Q.soundMix(undefined).every((v) => v === 0)).toBe(true);
+    expect(readSource('src/audioambient.js')).toMatch(/areaKey === 'canallock'/);
+  });
+  it('keeps the life seeded, pure, lazy and wordless: no clock, no random, no words, no real names, no three in the pose file, not in the start-up chunk', () => {
+    for (const f of ['canallocklife', 'canallocklifepose', 'canallocklifeplan']) expect(readSource(`src/world/${f}.js`), f).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(/);
+    expect(readSource('src/world/canallocklifepose.js')).not.toMatch(/from 'three'/);
+    expect(readSource('src/world/canallocklife.js')).not.toMatch(/innerHTML|fillText|speak|\bsay\(/);
+    expect(readSource('src/world/canallock.js')).not.toMatch(/canallocklife/);
+    expect(readSource('src/world/canallockstageb.js')).toMatch(/canallocklife\.js/);
   });
 });
