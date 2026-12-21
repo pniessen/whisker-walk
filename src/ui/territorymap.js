@@ -391,12 +391,16 @@ export function renderWorldMapHtml(model) {
     + `<text class="tm-label tm-small" x="${ISLAND_WORDS_AT[0]}" y="${ISLAND_WORDS_AT[1] + 36}" text-anchor="middle">${escapeHtml(ISLAND_WHERE)}</text></g>`
     + `<circle class="tm-hit" cx="${m.star.x}" cy="${m.star.y}" r="${ISLAND_HIT_R}"/></g>`;
 
+  // Balloon marker on the Fairground (M3 travel): a small marker for the tour balloon pad
+  const fair = m.regions.find((r) => r.id === 'fair');
+  const balloonMarker = fair ? `<g class="wm-balloon-marker" data-map-spot="balloon" data-x="${n(fair.x)}" data-y="${n(fair.y - 60)}" role="button" tabindex="0" aria-label="Tour balloon"><circle cx="${n(fair.x)}" cy="${n(fair.y - 60)}" r="20" fill="rgba(255, 100, 100, 0.8)"/><text x="${n(fair.x)}" y="${n(fair.y - 50)}" text-anchor="middle" font-size="24">🎈</text></g>` : '';
+
   const v = WORLD_VIEW;
   return `<svg viewBox="${v.x} ${v.y} ${v.w} ${v.h}" class="territory-map world-map" role="group" aria-label="Map of the world" xmlns="http://www.w3.org/2000/svg" data-tier="land">`
     + `<defs><clipPath id="wm-land"><path d="${mainland}"/></clipPath></defs>`
     + `<rect class="tm-paper" x="${-BEYOND}" y="${-BEYOND}" width="${w + 2 * BEYOND}" height="${h + 2 * BEYOND}"/>${sea}`
     + `<g class="wm-continent" clip-path="url(#wm-land)"><path class="wm-ground" d="${mainland}"/><g class="tm-lands">${land}</g>${borders}${glows}</g>`
     + `${skyHtml()}${afar}${beam}${skyBeam}<g class="tm-water">${water}</g><g class="tm-paths">${paths}${bridge}</g>`
-    + `<g class="wm-roads">${roads}</g>${places}${island}${badgesHtml()}`
+    + `<g class="wm-roads">${roads}</g>${places}${island}${balloonMarker}${badgesHtml()}`
     + '</svg>';
 }
