@@ -111,6 +111,10 @@ export function createBambooLife(/** @type {{ scene: import('three').Scene, redu
 
   // ---- per frame ----
   const hp = { x: 0, y: 0, z: 0, yaw: 0, neck: 0, head: 0, near: false }, tp = { breathe: 0, ear: 0, tail: 0, near: false }, wp = { x: 0, y: 0, z: 0 };
+  // the story's hooks (src/placestory/bamboo/): where it has put the heron and the tabby (null: their own spots), and the tabby's stretch 0..1
+  /** @type {{ x: number, y: number, z: number, yaw: number } | null} */ let heronAt = null;
+  /** @type {{ x: number, z: number, yaw: number } | null} */ let tabbyAt = null;
+  let stretch = 0;
   let T = M.STILL_T, drawn = 0, disposed = false, lastCroak = M.croakIndex(T), lastPeep = M.peepIndex(T), peeps = 0, croaks = 0;
 
   function update(/** @type {number} */ dt, /** @type {number} */ _t, /** @type {{ x: number, z: number } | undefined} */ cat) {
@@ -118,8 +122,8 @@ export function createBambooLife(/** @type {{ scene: import('three').Scene, redu
     if (!still) T += Math.min(dt, 0.1);
     drawn++;
     M.heronPose(T, cat, hp);
-    heron.position.set(hp.x, HERON_POST.h, hp.z);
-    heron.rotation.y = hp.yaw;
+    heron.position.set(heronAt ? heronAt.x : hp.x, heronAt ? heronAt.y : HERON_POST.h, heronAt ? heronAt.z : hp.z);
+    heron.rotation.y = heronAt ? heronAt.yaw : hp.yaw;
     neck.scale.y = 0.55 + 0.45 * hp.neck; neck.rotation.y = hp.head; neck.rotation.x = 0.08 - 0.12 * hp.neck;
     for (const f of frogs) {
       if (!still && f.hopT0 < 0 && M.frogWants(f.onPad, f.home, cat) !== f.onPad) { // she came near (hop out to the pad) or went well away (hop home)
@@ -135,7 +139,9 @@ export function createBambooLife(/** @type {{ scene: import('three').Scene, redu
       f.m.rotation.y = f.pose.yaw;
     }
     M.tabbyPose(T, cat, tp);
-    tabby.scale.set(1, 1 + tp.breathe, 1 + tp.breathe * 0.6);
+    tabby.scale.set(1, 1 + tp.breathe + stretch * 0.25, 1 + tp.breathe * 0.6 + stretch * 0.35);
+    tabby.position.set(tabbyAt ? tabbyAt.x : L.TABBY.x, BOARD_Y + 0.06, tabbyAt ? tabbyAt.z : L.TABBY.z);
+    tabby.rotation.y = tabbyAt ? tabbyAt.yaw : -0.6;
     ear.rotation.z = -tp.ear; ear.rotation.y = tp.near ? 0.5 : 0;
     tail.position.z = 0.3 + tp.tail;
     for (let i = 0; i < nW; i++) { M.wispPose(i, T, wp); wPos[i * 3] = wp.x; wPos[i * 3 + 1] = wp.y; wPos[i * 3 + 2] = wp.z; }
@@ -151,6 +157,11 @@ export function createBambooLife(/** @type {{ scene: import('three').Scene, redu
   return {
     update,
     group,
+    /** The story's hooks: put the heron or the tabby somewhere (null: back to their own spots); the tabby's stretch 0..1. */
+    story: {
+      heron(/** @type {{ x: number, y: number, z: number, yaw: number } | null} */ at) { heronAt = at; },
+      tabby(/** @type {{ x: number, z: number, yaw: number } | null} */ at, /** @type {number} */ k = 0) { tabbyAt = at; stretch = k; },
+    },
     /** What the last frame shows (a test and the picture sheet read it). */
     state: () => ({ frames: drawn, heron: { yaw: hp.yaw, neck: hp.neck }, frogs: frogs.map((f) => ({ x: f.pose.x, y: f.pose.y, z: f.pose.z, onPad: f.onPad, hopping: f.hopT0 >= 0 })), tabby: { near: tp.near, ear: tp.ear }, wisps: nW, sounds: { peeps, croaks } }),
     dispose() {
