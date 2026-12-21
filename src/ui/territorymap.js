@@ -23,6 +23,7 @@ import { greatwallOn } from '../greatwallflag.js';
 import { canyonOn } from '../canyonflag.js';
 import { silverleafOn } from '../silverleafflag.js';
 import { castlehillOn } from '../castlehillflag.js';
+import { archesOn } from '../archesflag.js';
 import { polderOn } from '../polderflag.js';
 import { canallockOn } from '../canallockflag.js';
 import { alpineOn } from '../alpineflag.js';
@@ -110,6 +111,7 @@ export const STREET_ICON = {
   ...(canallockOn() ? { canallock: '🚣' } : {}),
   ...(bambooOn() ? { bamboo: '🎍' } : {}),
   ...(castlehillOn() ? { castlehill: '🏰' } : {}),
+  ...(archesOn() ? { arches: '🪨' } : {}),
   ...(canyonOn() ? { canyon: '🏜️' } : {}),
   greenhouse: '🌿',
   hollow: '🍂',
