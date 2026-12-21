@@ -3,13 +3,15 @@
 import { seriesMode } from '../wordset.js';
 
 const OFF = Object.freeze({
-  balloon: 'Juniper’s balloon',
+  balloon: "Juniper's balloon",
+  atlas: 'World Tour',
   ask: 'Where shall we float today?',
   later: 'Not now',
+  back: 'Back',
   alone: 'The balloon flies when you are playing on your own.',
   skip: 'Skip',
-  flying: 'Up and away…',
-  homeward: 'Home we go…',
+  flying: 'Up and away...',
+  homeward: 'Home we go...',
   home: 'Fly home with Juniper',
   arrive: 'Juniper: Here we are. Have a lovely look round!',
   names: Object.freeze(/** @type {Record<string, string>} */ ({
