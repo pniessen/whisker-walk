@@ -177,6 +177,12 @@ export const STORY_CARDS = {
     preview: 'Kumquat, the stall cat, has lost the bell from her collar. She points at a crate.',
     done: ['The bell rings again, and the lanterns glow.'],
   },
+  // A Lunch for Gran (the Floating Market, ?floatingmarket=1): walk-scoped, so the card is the same at every start.
+  floatingmarket: {
+    title: 'A Lunch for Gran',
+    preview: 'The fruit seller holds up a mango and points over the bridge. Gran, on the far walk, would like one fruit.',
+    done: ['Everyone shares lunch on the far walk, and Gran has kept the warmest mat for you.'],
+  },
   // The Blue Skein (the Lantern Souk, ?souk=1): walk-scoped, so the card is the same at every start.
   souk: {
     title: 'The Blue Skein',
