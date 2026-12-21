@@ -259,6 +259,13 @@ export const BOARD_LANDMARKS = {
     for (let i = 0; i < 3; i++) k.ball(x - 3.2 + i * 0.6, y + 0.35, z + 2.4 - (i % 2) * 0.5, 0.3, i % 2 ? 0x2a2f3c : 0x353b4a, 3, 6, 1.6); // (penguins)
     for (let i = 0; i < 4; i++) k.quad([x - 3 + i * 2, y + 6, z - 3], [x - 2 + i * 2, y + 6, z - 3], [x - 2 + i * 2, y + 3.6, z - 3], [x - 3 + i * 2, y + 3.6, z - 3], i % 2 ? 0x6fe0a8 : 0x8fd0f0); // (the northern lights)
   },
+  chimneyvale(k) { // Chimney Valley: pale sand with a cluster of soft-rock cone chimneys (doors cut in), two round houses and two hot-air balloons rising over the launch field
+    const { x, y, z } = k;
+    k.disc(x, y + 0.02, z + 0.4, 5, 0xe6d3b8, 20);
+    for (const [dx, dz, r, h] of [[-2.6, -0.8, 1.1, 4.4], [-0.9, -1.8, 0.9, 3.4], [-3.6, 1.2, 0.8, 2.8], [0.6, -0.4, 1, 3.8]]) { k.cone(x + dx, y, z + dz, r, h, 0xd8c9b4, 8); k.box(x + dx, y + 0.4, z + dz + r * 0.85, 0.3, 0.6, 0.12, 0x6a5440); } // (the cones and their doors)
+    k.ball(x + 2.4, y + 0.55, z + 2.2, 0.9, 0xe0d2be, 3, 8, 0.7); k.ball(x - 1.4, y + 0.45, z + 2.8, 0.75, 0xcdbda6, 3, 8, 0.7); // (the round houses)
+    for (const [dx, c] of [[2.6, 0xe5484d], [3.9, 0xf0b73c]]) { k.ball(x + dx, y + 5.2 + (dx > 3 ? 0.8 : 0), z - 1.4, 0.9, c, 4, 8, 1.15); k.box(x + dx, y + 3.7 + (dx > 3 ? 0.8 : 0), z - 1.4, 0.35, 0.3, 0.35, 0x8a6a3a); } // (two balloons and their baskets)
+  },
   nightmarket(k) { // Night Market: a small island lane of two rows of striped stalls under a string of glowing lanterns, a red gate arch, a tall tenement behind and a steaming pot
     const { x, y, z } = k;
     k.disc(x, y + 0.02, z + 0.4, 5, 0x6a5a68, 20);
