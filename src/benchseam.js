@@ -8,14 +8,16 @@ const HEADROOM_WINDOW_MS = 30000; // 30 seconds per load step
 const FPS_60_MS = 16.7;
 const LOAD_STEPS = [1.0, 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.7, 1.8, 1.9, 2.0, 2.2, 2.4, 2.6, 2.8, 3.0];
 
+/** @typedef {{ kind?: string, draws?: number | null, triangles?: number | null, medianMs?: number | null, multiplier?: number }} BenchRow */
 /** deps: { getSession, getPerfLog } */
+/** @param {{ getSession?: () => unknown, getPerfLog?: () => unknown }} deps */
 export function install(deps) {
   const { getSession, getPerfLog } = deps;
-  const perfLog = getPerfLog?.();
+  const perfLog = /** @type {{ onSample?: (row: BenchRow) => unknown } | null | undefined} */ (getPerfLog?.());
 
   if (!perfLog) return; // perf log not available
 
-  /** @type {{ active: boolean, placeIndex: number, loadStep: number, baselineMeasured: boolean, multiplier: number, baselineData: { draws: number | null, triangles: number | null, medianMs: number | null | undefined } | null, headroomRecorded: boolean }} */
+  /** @type {{ active: boolean, placeIndex: number, loadStep: number, baselineMeasured: boolean, multiplier: number, baselineData: { draws: number | null | undefined, triangles: number | null | undefined, medianMs: number | null | undefined } | null, headroomRecorded: boolean }} */
   let benchState = {
     active: false,
     placeIndex: 0,
@@ -26,6 +28,7 @@ export function install(deps) {
     headroomRecorded: false,
   };
 
+  /** @param {BenchRow[]} benchRows */
   function findHeadroom(benchRows) {
     // Find the load multiplier where medianMs exceeds FPS_60_MS
     // Returns { multiplier, medianMs } or null
@@ -47,6 +50,7 @@ export function install(deps) {
   // Hook into the perf log's sample function to intercept bench measurements
   if (perfLog?.onSample) {
     const originalOnSample = perfLog.onSample;
+    /** @param {BenchRow} row */
     perfLog.onSample = function (row) {
       if (benchState.active && row.kind === 'walk') {
         // Attach benchmark metadata
@@ -63,7 +67,7 @@ export function install(deps) {
 
   // Install a global bench controller
   if (typeof globalThis !== 'undefined') {
-    globalThis.__benchProbe = {
+    /** @type {typeof globalThis & { __benchProbe?: object }} */ (globalThis).__benchProbe = {
       start() {
         benchState.active = true;
         benchState.placeIndex = 0;
