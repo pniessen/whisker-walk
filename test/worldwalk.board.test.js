@@ -324,7 +324,7 @@ describe('a screen taller than wide', () => {
     sc.resize(1164, 740);
     for (let i = 0; i < 300; i++) sc.step(1 / 30);
     expect(style.turned).toBe(false);
-    expect(spread(sc, m, 'x')).toBeGreaterThan(spread(sc, m, 'y'));
+    expect(spread(sc, landStops, 'x')).toBeGreaterThan(spread(sc, landStops, 'y'));
     sc.dispose();
   });
   it('a tap lands on the map point it shows, and a push up the screen walks up the picture', () => {

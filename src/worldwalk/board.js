@@ -310,15 +310,18 @@ function drawScenery(/** @type {import('./soup.js').Soup} */ soup, /** @type {Re
  */
 export function buildBoard(model, at = asItLies) {
   const soup = new Soup();
-  // Filter to only the land the cat is in (the selected stop).
+  // Filter to only the land the cat is in (the selected stop). Which land a place is in is a fact of the map, so it is
+  // read where the place lies, not where a turned board draws it (`at` is turnPoint then): unturnPoint takes it back.
+  const flat = (/** @type {{ x: number, z: number }} */ p) => (at === asItLies ? [p.x, p.z] : unturnPoint(p.x, p.z));
+  const landOf = (/** @type {{ x: number, z: number }} */ p) => { const [x, z] = flat(p); return landAt(x / SCALE, z / SCALE); };
   // Coordinates are in scene units (SCALE of map units), so convert back for landAt.
   const selected = model.stops.find((s) => s.selected);
-  const currentLand = selected ? landAt(selected.x / SCALE, selected.z / SCALE) : 'homeLand';
-  const landStops = model.stops.filter((s) => landAt(s.x / SCALE, s.z / SCALE) === currentLand);
+  const currentLand = selected ? landOf(selected) : 'homeLand';
+  const landStops = model.stops.filter((s) => landOf(s) === currentLand);
   const landLinks = model.links.filter((l) => {
     const aLand = model.stops.find((s) => s.id === l.a);
     const bLand = model.stops.find((s) => s.id === l.b);
-    return aLand && bLand && landAt(aLand.x, aLand.z) === currentLand && landAt(bLand.x, bLand.z) === currentLand;
+    return aLand && bLand && landAt(flat(aLand)[0], flat(aLand)[1]) === currentLand && landAt(flat(bLand)[0], flat(bLand)[1]) === currentLand;
   });
   const board = boardBounds(landStops, turned(COAST, at));
   drawBoard(soup, board, at);
