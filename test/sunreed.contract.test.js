@@ -143,3 +143,77 @@ describe('Sunreed: the walk (a cat-sized flood from the arrival, as the walk jud
     for (const s of P.STORES) expect(Math.hypot(s.x - P.GRAIN_YARD.x, s.z - P.GRAIN_YARD.z) + s.r).toBeLessThan(P.GRAIN_YARD.r + 0.5);
   });
 });
+
+// Slice 2 (the life): Mishmish, the mice, the hoopoe, the ducks, the two village cats and the sound spots, from pyramidslifeplan.js.
+describe('Sunreed: the life (slice 2)', async () => {
+  const LP = await import('../src/world/pyramidslifeplan.js');
+  const LM = await import('../src/world/sunreedlifemove.js');
+  const { createSunreedLife } = await import('../src/world/sunreedlife.js');
+  const mk = (/** @type {Record<string, unknown>} */ o = {}) => createSunreedLife({ scene: new THREE.Scene(), ...o });
+  const cats = [LP.MISHMISH, ...LP.MICE, LP.HOOPOE, ...LP.DUCKS, ...LP.VILLAGE_CATS];
+
+  it('is the world\'s own lazy life: nine animals, none a person, built from the plan', () => {
+    const life = mk();
+    expect(life.state().creatures).toBe(cats.length);
+    expect(life.group.children.length).toBe(9);
+    const area = build(new THREE.Scene());
+    expect(typeof area.life).toBe('function');
+    expect(area.strayCap).toBe(0);
+    expect(readSource('src/world/sunreedstageb.js')).toMatch(/life: createSunreedLife/);
+    life.dispose();
+  });
+  it('walks every route along the plan\'s own points, a pure function of the clock', () => {
+    const p = { x: 0, z: 0, yaw: 0 };
+    for (const c of cats.filter((k) => k.route[0].length > 1)) {
+      const xs = c.route[0].map((q) => q.x), zs = c.route[0].map((q) => q.z);
+      for (let T = 0; T < 200; T += 7.3) {
+        LM.routePose(c.route, 0.4, T, p);
+        expect(p.x).toBeGreaterThanOrEqual(Math.min(...xs) - 1e-9); expect(p.x).toBeLessThanOrEqual(Math.max(...xs) + 1e-9);
+        expect(p.z).toBeGreaterThanOrEqual(Math.min(...zs) - 1e-9); expect(p.z).toBeLessThanOrEqual(Math.max(...zs) + 1e-9);
+      }
+    }
+    const a = LM.routePose(LP.MISHMISH.route, 0.35, 41, { x: 0, z: 0, yaw: 0 }), b = LM.routePose(LP.MISHMISH.route, 0.35, 41, { x: 0, z: 0, yaw: 0 });
+    expect(a).toEqual(b);
+  });
+  it('holds every creature still under reduced motion, and moves them otherwise', () => {
+    const calm = mk({ reducedMotion: true }), live = mk();
+    const at = (/** @type {ReturnType<typeof mk>} */ l) => l.group.children.map((c) => `${c.position.x.toFixed(4)},${c.position.z.toFixed(4)}`).join('|');
+    const before = at(calm), start = at(live);
+    for (let i = 0; i < 100; i++) { calm.update(0.1, 0, undefined); live.update(0.1, 0, undefined); }
+    expect(at(calm)).toBe(before);
+    expect(at(live)).not.toBe(start);
+    calm.dispose(); live.dispose();
+  });
+  it('notices the cat gently: turns or sits up near, nothing when far, nobody leaves its route or runs', () => {
+    const life = mk({ reducedMotion: true });
+    life.update(0, 0, { x: -200, z: -200 });
+    expect(Object.values(life.state().noticed).every((w) => w === 0)).toBe(true);
+    const m = LP.MICE[0].spot;
+    life.update(0, 0, { x: m.x + 1, z: m.z });
+    expect(life.state().noticed.mouse).toBeGreaterThan(0.5);
+    const mice = life.group.children.slice(1, 4);
+    expect(Math.min(...mice.map((c) => c.rotation.x))).toBeLessThan(0); // a mouse sits up
+    for (const c of mice) expect(Math.hypot(c.position.x - m.x, c.position.z - m.z)).toBeLessThan(6); // and none of them runs off
+    life.dispose();
+  });
+  it('plays existing sounds only, near a spot, at most once a period, and never the lookout\'s wind', () => {
+    const calls = /** @type {string[]} */ ([]);
+    const names = ['peep', 'tick', 'trill', 'creak', 'cluck', 'bleat', 'moo', 'meow'];
+    const audio = Object.fromEntries(names.map((n) => [n, () => calls.push(n)]));
+    const life = mk({ audio });
+    for (let i = 0; i < 400; i++) life.update(0.1, 0, { x: -200, z: 0 });
+    expect(calls).toEqual([]); // out of earshot
+    const yard = /** @type {{ x: number, z: number }} */ (LP.SOUND_SPOTS.find((s) => s.kind === 'yard'));
+    for (let i = 0; i < 300; i++) life.update(0.1, 0, { x: yard.x, z: yard.z });
+    expect(calls.length).toBeGreaterThan(0);
+    expect(calls.length).toBeLessThan((5 * 30) / LM.PERIOD + 2);
+    expect(LM.SOUND_OF.lookout).toBeUndefined();
+    for (const pick of Object.values(LM.SOUND_OF)) expect(names).toContain(pick?.[0]);
+    life.dispose();
+  });
+  it('is gentle, quiet and lazy: no random number or clock, no hunting, no new sound files, no start-up import', () => {
+    for (const f of ['sunreedlifemove.js', 'sunreedlife.js']) expect(readSource(`src/world/${f}`), f).not.toMatch(/Math\.random\(|Date\.now\(|performance\.now\(/);
+    expect(readSource('src/world/sunreedlife.js')).not.toMatch(/\bhunt\w*\(|\bchase\w*\(|\.wav|\.mp3|\.ogg/i);
+    expect(readSource('src/world/sunreed.js')).not.toMatch(/from '\.\/sunreedlife/);
+  });
+});
