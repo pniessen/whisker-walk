@@ -159,6 +159,12 @@ export const STORY_CARDS = {
     preview: 'The mill has stood still all winter. Wiek, the mill\'s cat, points at a rope.',
     done: ['The storks are home on the new nest.'],
   },
+  // Kumquat's Bell (the Lantern Night Market, ?nightmarket=1): walk-scoped, so the card is the same at every start.
+  nightmarket: {
+    title: 'Kumquat\'s Bell',
+    preview: 'Kumquat, the stall cat, has lost the bell from her collar. She points at a crate.',
+    done: ['The bell rings again, and the lanterns glow.'],
+  },
 };
 
 // The Long Dry: one card for all five territories, saying what is due on this walk (longdry/rules.js), or none. A chapter whose
