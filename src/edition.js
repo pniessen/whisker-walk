@@ -84,7 +84,7 @@ export function areaShown(entry) {
   if (entry && entry.flag === 'castlehill' && !castlehillOn()) return false; // Castle Hill: on for everyone; ?castlehill=0 turns it off (src/castlehillflag.js)
   if (entry && entry.flag === 'polder' && !polderOn()) return false; // Tulip Polder: on for everyone; ?polder=0 turns it off (src/polderflag.js)
   if (entry && entry.flag === 'canallock' && !canallockOn()) return false; // Canal Lock: on for everyone; ?canallock=0 turns it off (src/canallockflag.js)
-  if (entry && entry.flag === 'bamboo' && !bambooOn()) return false; // Bamboo Mist: behind ?bamboo=1 (src/bambooflag.js)
+  if (entry && entry.flag === 'bamboo' && !bambooOn()) return false; // Bamboo Mist: on for everyone; ?bamboo=0 turns it off (src/bambooflag.js)
   if (entry && entry.flag === 'souk' && !soukOn()) return false; // The Lantern Souk: behind ?souk=1 (src/soukflag.js)
   if (entry && entry.flag === 'alpine' && !alpineOn()) return false; // Alpine Village: on for everyone; ?alpine=0 turns it off (src/alpineflag.js)
   return true;
