@@ -4,8 +4,11 @@
 // LAYOUT keeps its 22 entries; worldMapModel reads new places from maplands.js.
 
 import { auroraOn } from './auroraflag.js';
+import { nightmarketOn } from './nightmarketflag.js';
 import { fjordOn } from './fjordflag.js';
 import { kettlequayOn } from './kettlequayflag.js';
+import { cenoteOn } from './cenoteflag.js';
+import { windisleOn } from './windisleflag.js';
 
 export const MAPLANDS = Object.freeze({
   homeLand: Object.freeze({
@@ -54,18 +57,18 @@ export const MAPLANDS = Object.freeze({
       [1010, 1430], // Rock Canyon slot
       [1440, 1480], // red-rock desert slot
       [100, 1250], // spare 1 (Kettle Quay's: a harbour city on a strait, the sea-facing west end of the south sea, a road over the water from the Docks)
-      [1200, 1280], // spare 2
+      [1200, 1280], // Cenote Pueblo slot (was spare 2: the sun-baked hill village fits the sunlands, and this slot is the nearest to the Seaside)
     ],
-    ids: kettlequayOn() ? ['kettlequay'] : [], // Kettle Quay takes spare 1 (its map step, ?kettlequay=1)
+    ids: [...(cenoteOn() ? ['cenote'] : []), ...(kettlequayOn() ? ['kettlequay'] : [])], // Cenote Pueblo takes the last slot (its map step, ?cenote=1), Kettle Quay spare 1 (?kettlequay=1)
   }),
   eastSea: Object.freeze({
     name: 'The East Sea',
     bounds: { x: 1860, y: -60, w: 840, h: 1010 }, // east, x 1860 to 2700, y -60 to 950
     slots: [
-      [2000, 400], // spare 1 (island slot)
-      [2500, 300], // spare 2 (island slot)
+      [2000, 400], // Night Market slot (was spare 1, an island slot: an evening market on a lit island, a causeway east from Lake and Fen)
+      [2500, 300], // Gull Crater Isle slot (was spare 2, an island slot: a windswept crater isle out in the East Sea)
     ],
-    ids: [],
+    ids: [...(nightmarketOn() ? ['nightmarket'] : []), ...(windisleOn() ? ['windisle'] : [])], // Night Market takes the first slot (its map step, ?nightmarket=1), Gull Crater Isle the second (its map step, ?windisle=1; the atlas land is virtual, so the island has its own sea slot)
   }),
   atlas: Object.freeze({
     name: 'World Tour atlas',
