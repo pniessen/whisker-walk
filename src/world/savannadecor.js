@@ -19,7 +19,7 @@ export function addDecor(/** @type {Kit} */ kit, /** @type {Mats} */ M) {
     if (d.kind === 'grass-tuft' || d.kind === 'reed-clump') {
       const reed = d.kind === 'reed-clump', n = reed ? 5 : 4;
       for (let i = 0; i < n; i++) {
-        const a = hash01(x, z, 30 + i) * 6.28, r = 0.12 * s * (i ? 1 : 0), lean = 0.08 + hash01(x, z, 40 + i) * 0.14, h = (reed ? 1.3 : 0.7) * s * (0.8 + 0.3 * hash01(x, z, 50 + i));
+        const a = hash01(x, z, 30 + i) * 6.28, r = 0.12 * s * (i ? 1 : 0), lean = 0.08 + hash01(x, z, 40 + i) * 0.14, h = Math.min(reed ? 99 : 1.1, (reed ? 1.3 : 0.7) * s * (0.8 + 0.3 * hash01(x, z, 50 + i))); // (a tuft never stands taller than 1.1 m: the cat's ears stay clear)
         const g = new THREE.ConeGeometry(reed ? 0.05 : 0.06, h, 3, 1, true);
         g.translate(0, h / 2, 0);
         soft(place(g, x + Math.cos(a) * r, 0, z + Math.sin(a) * r, { pitch: Math.cos(a) * lean, roll: Math.sin(a) * lean }), reed ? C.reedSage : C.strawTuft);
