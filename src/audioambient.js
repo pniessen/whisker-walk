@@ -340,6 +340,18 @@ export function buildAmbient(areaKey, { dusk = false, rain = false }, Ly) {
       layers.push(waterLapLayer());
       if (rain) layers.push(rainLayer());
       else if (!dusk) layers.push(birdsongLayer());
+    } else if (areaKey === 'polder') {
+      // Tulip Polder: a soft wind over the flat fields, the canal's quiet lap, birdsong by day (the lambs, ducks and barge sounds are the life's own, polderlife.js).
+      layers.push(windLayer({ gain: 0.03, cutoff: 260 }));
+      layers.push(waterLapLayer());
+      if (rain) layers.push(rainLayer());
+      else if (!dusk) layers.push(birdsongLayer());
+    } else if (areaKey === 'canallock') {
+      // Canal Lock: soft wind, the pounds' lap, birdsong by day (the ducks' and the lock's own sounds are later slices).
+      layers.push(windLayer({ gain: 0.03, cutoff: 260 }));
+      layers.push(waterLapLayer());
+      if (rain) layers.push(rainLayer());
+      else if (!dusk) layers.push(birdsongLayer());
     } else if (areaKey === 'moor') {
       // The Moor: open ground, so a stronger wind (owner's decision), then
       // birdsong or rain by the generic rule. No water, so no lap.
@@ -387,6 +399,12 @@ export function buildAmbient(areaKey, { dusk = false, rain = false }, Ly) {
       // birdsong by day (none in rain or at dusk, as everywhere else). Its creaks and chimes are the place's own (treehousecritters.js).
       layers.push(windLayer({ gain: 0.026, cutoff: 700 }));
       layers.push(windLayer({ gain: 0.022, cutoff: 190 }));
+      if (rain) layers.push(rainLayer());
+      else if (!dusk) layers.push(birdsongLayer());
+    } else if (areaKey === 'alpine') {
+      // Alpine Village: a soft high-meadow wind and the fountain's trickle (a low water lap), birdsong by day, rain's wash in rain. The herd's bells are a later slice.
+      layers.push(windLayer({ gain: 0.03, cutoff: 380 }));
+      layers.push(waterLapLayer());
       if (rain) layers.push(rainLayer());
       else if (!dusk) layers.push(birdsongLayer());
     } else if (areaKey === 'moon') {

@@ -1,12 +1,19 @@
 // What a hand on the world map means. Pure: pointer, wheel, key and pad readings in, plain intents out (no DOM, no camera),
 // so the tests can play gestures through it. index.js feeds it the events and carries out what comes back.
 //
-//   one finger (or the left mouse button)  drag: walk her like a stick ({ walk }); a short still touch: a tap ({ tap })
+//   one finger on a touch screen            drag: look around ({ pan }), the ground follows the finger; a short still touch: a tap
+//                                           ({ tap }), which sends her to the place or path (index.js)
+//   left mouse button                       drag: walk her like a stick ({ walk }); a short still click: a tap ({ tap })
+//   (`oneFingerPans: false` puts a touch back to the stick: walk her ({ walk }), the old reading, for a test or a pad)
 //   two fingers                             pinch: zoom ({ zoom }) and drag: look around ({ pan }) together; moved straight up
 //                                           or down side by side: tilt ({ tilt }), fingers up lower, down toward a paper map
-//   right or middle mouse drag              look around ({ pan })
-//   wheel (a trackpad pinch too)            zoom; with Shift: tilt
+//   right or middle mouse drag, Space+drag  look around ({ pan })
+//   mouse wheel, trackpad pinch             zoom; with Shift: tilt
+//   trackpad two-finger scroll              look around ({ pan })
 //   + or =, -                               zoom in, out
+//   PageUp or ], PageDown or [              tilt toward a paper map, lower
+//   C or Home                               back to the cat ({ home })
+//   the round buttons on the map (controls.js): zoom, tilt and back to the cat, the same intents
 //   pad: right stick look around, L2 / R2 zoom out / in, L1 / R1 tilt lower / toward a paper map
 // A second finger landing mid-drag stops the walking stick at once (she stops where she is, no jump), and the finger left
 // after a two-finger gesture does nothing until every finger is up.
@@ -21,18 +28,24 @@ export const WHEEL_ZOOM = 0.0015; // per pixel of wheel: a notch (100 px) is abo
 export const PINCH_WHEEL_ZOOM = 0.01; // a trackpad pinch arrives as a wheel with ctrl held, in small steps
 export const WHEEL_TILT = 0.003;
 export const KEY_ZOOM = 1.25;
+export const KEY_TILT = 0.2; // radians a key press or a button step (about 11 degrees)
+const NOTCH_PX = 40; // a wheel event this big, whole and straight up or down, is a mouse wheel's notch; smaller is a trackpad
 export const PAD_PAN_PX = 700; // px a second at full right stick
 export const PAD_ZOOM = 1.6; // e-folds a second at a full trigger
 export const PAD_TILT = 1.1; // radians a second on a shoulder button
 
-/** @typedef {{ walk?: { x: number, z: number, mag: number } | null, tap?: { x: number, y: number }, stop?: true, pan?: { dx: number, dy: number }, zoom?: number, smooth?: true, tilt?: number }} Intent */
-/** @typedef {{ id: number, x: number, y: number, type?: string, button?: number }} Pt */
+/** @typedef {{ walk?: { x: number, z: number, mag: number } | null, tap?: { x: number, y: number }, stop?: true, pan?: { dx: number, dy: number }, zoom?: number, smooth?: true, tilt?: number, home?: true }} Intent */
+/** @typedef {{ id: number, x: number, y: number, type?: string, button?: number, grab?: boolean }} Pt */
 
-export function createGestures({ now = () => Date.now() } = {}) {
+/**
+ * @param {{ now?: () => number, oneFingerPans?: boolean }} [o] `oneFingerPans` (on by default): a touch's one-finger drag looks around;
+ * off, it walks her like a stick, as the left mouse button does.
+ */
+export function createGestures({ now = () => Date.now(), oneFingerPans = true } = {}) {
   /** @type {Map<number, { x: number, y: number, x0: number, y0: number }>} */
   const pts = new Map();
-  let mode = /** @type {'none' | 'one' | 'two' | 'tilt' | 'pinch' | 'mouse' | 'spent'} */ ('none');
-  let oneId = -1, t0 = 0;
+  let mode = /** @type {'none' | 'one' | 'pan' | 'two' | 'tilt' | 'pinch' | 'mouse' | 'spent'} */ ('none');
+  let oneId = -1, t0 = 0, oneTouch = false; // (oneTouch: the one finger landed by touch, not the mouse; decided at the press)
   let mouseId = -1;
   const two = () => [...pts.values()].slice(0, 2);
   const centre = (/** @type {{ x: number, y: number }} */ a, /** @type {{ x: number, y: number }} */ b) => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
@@ -53,7 +66,7 @@ export function createGestures({ now = () => Date.now() } = {}) {
     get mode() { return mode; },
     /** @param {Pt} p @returns {Intent[]} */
     down(p) {
-      if (p.type === 'mouse' && (p.button === 1 || p.button === 2)) {
+      if (p.type === 'mouse' && (p.button === 1 || p.button === 2 || (p.grab && !p.button))) { // (grab: Space is held)
         if (mode !== 'none') return [];
         mode = 'mouse'; mouseId = p.id; pts.set(p.id, { x: p.x, y: p.y, x0: p.x, y0: p.y });
         return [];
@@ -61,10 +74,10 @@ export function createGestures({ now = () => Date.now() } = {}) {
       if (p.button !== undefined && p.button > 0) return [];
       if (mode === 'none') {
         pts.set(p.id, { x: p.x, y: p.y, x0: p.x, y0: p.y });
-        mode = 'one'; oneId = p.id; t0 = now();
+        mode = 'one'; oneId = p.id; oneTouch = p.type !== 'mouse'; t0 = now();
         return [{ stop: true }];
       }
-      if (mode === 'one' && p.type !== 'mouse') { // the second finger: the stick lets go, the camera takes over
+      if ((mode === 'one' || mode === 'pan') && p.type !== 'mouse') { // the second finger: the stick (or the pan) lets go, the camera takes over
         pts.set(p.id, { x: p.x, y: p.y, x0: p.x, y0: p.y });
         for (const q of pts.values()) { q.x0 = q.x; q.y0 = q.y; }
         mode = 'two';
@@ -77,8 +90,14 @@ export function createGestures({ now = () => Date.now() } = {}) {
       const q = pts.get(p.id);
       if (!q) return [];
       const was = { x: q.x, y: q.y };
-      if (mode === 'one') {
+      if (mode === 'one' || mode === 'pan') {
         q.x = p.x; q.y = p.y;
+        if (mode === 'pan' || (oneFingerPans && oneTouch)) { // a touch's finger looks around, and the ground follows it
+          if (mode === 'pan') return [{ pan: { dx: p.x - was.x, dy: p.y - was.y } }];
+          if (Math.hypot(p.x - q.x0, p.y - q.y0) <= TAP_PX) return []; // still a tap, so far
+          mode = 'pan';
+          return [{ pan: { dx: p.x - q.x0, dy: p.y - q.y0 } }]; // (from where it landed, so no step is lost)
+        }
         const vx = p.x - q.x0, vy = p.y - q.y0, n = Math.hypot(vx, vy);
         if (n <= TAP_PX) return [{ walk: null }];
         return [{ walk: { x: vx / n, z: vy / n, mag: Math.min(1, (n - TAP_PX) / DRAG_FULL + 0.35) } }]; // screen right is east, down is south
@@ -109,9 +128,10 @@ export function createGestures({ now = () => Date.now() } = {}) {
       const q = pts.get(p.id);
       if (!q) return [];
       pts.delete(p.id);
-      if (mode === 'one') {
+      if (mode === 'one' || mode === 'pan') {
+        const panned = mode === 'pan'; // a finger that has looked around is no tap
         mode = 'none';
-        const still = Math.hypot(p.x - q.x0, p.y - q.y0) <= TAP_PX && now() - t0 <= TAP_MS;
+        const still = !panned && Math.hypot(p.x - q.x0, p.y - q.y0) <= TAP_PX && now() - t0 <= TAP_MS;
         return still ? [{ walk: null }, { tap: { x: p.x, y: p.y } }] : [{ walk: null }];
       }
       mode = pts.size ? 'spent' : 'none';
@@ -131,19 +151,32 @@ export function createGestures({ now = () => Date.now() } = {}) {
   return g;
 }
 
-/** A wheel turn: zoom (a trackpad pinch is a wheel with ctrl), or with Shift a tilt. @returns {Intent | null} */
-export function wheelIntent({ deltaX = 0, deltaY = 0, deltaMode = 0, shiftKey = false, ctrlKey = false }) {
+/**
+ * A wheel event. Browsers report a trackpad's pinch as a wheel with ctrl held (zoom), its two-finger scroll as small, sideways
+ * or fractional pixel steps (look around), and a mouse wheel as whole lines or one big step (zoom). With Shift: a tilt.
+ * `scrolling`: a trackpad scroll was seen a moment ago, so a fast part of the same swipe does not zoom.
+ * (deltaMode is read first: Firefox gives lines only to a page that asks for the mode before the deltas.)
+ * @returns {Intent | null}
+ */
+export function wheelIntent({ deltaMode = 0, deltaX = 0, deltaY = 0, wheelDeltaY = 0, shiftKey = false, ctrlKey = false }, scrolling = false) {
   const unit = deltaMode === 1 ? 16 : deltaMode === 2 ? 400 : 1;
   const dy = (deltaY || 0) * unit, dx = (deltaX || 0) * unit;
   if (shiftKey) { const v = dy || dx; return v ? { tilt: v * WHEEL_TILT, smooth: true } : null; } // (some browsers turn a Shift wheel sideways)
-  if (!dy) return null;
-  return ctrlKey ? { zoom: Math.exp(dy * PINCH_WHEEL_ZOOM) } : { zoom: Math.exp(dy * WHEEL_ZOOM), smooth: true };
+  if (ctrlKey) return dy ? { zoom: Math.exp(dy * PINCH_WHEEL_ZOOM) } : null;
+  // a mouse notch in Chrome and Safari: wheelDelta in 120s, and not just the trackpad's "three times the delta"
+  const notch = !dx && !!wheelDeltaY && wheelDeltaY % 120 === 0 && Math.abs(wheelDeltaY + 3 * dy) > 3;
+  const swipe = !deltaMode && !notch && (dx !== 0 || (dy !== 0 && (scrolling || !Number.isInteger(dy) || Math.abs(dy) < NOTCH_PX)));
+  if (swipe) return { pan: { dx: 0 - dx, dy: 0 - dy } }; // (the view goes where the fingers scroll)
+  return dy ? { zoom: Math.exp(dy * WHEEL_ZOOM), smooth: true } : null;
 }
 
-/** A key's zoom (+ or = in, - out), or null. @returns {Intent | null} */
+/** A key's meaning: + or = zoom in, - out; PageUp or ] look from higher, PageDown or [ lower; C or Home back to the cat. @returns {Intent | null} */
 export function keyIntent(/** @type {string} */ key) {
   if (key === '+' || key === '=') return { zoom: 1 / KEY_ZOOM, smooth: true };
   if (key === '-' || key === '_') return { zoom: KEY_ZOOM, smooth: true };
+  if (key === 'PageUp' || key === ']') return { tilt: KEY_TILT, smooth: true };
+  if (key === 'PageDown' || key === '[') return { tilt: -KEY_TILT, smooth: true };
+  if (key === 'Home' || key === 'c' || key === 'C') return { home: true };
   return null;
 }
 

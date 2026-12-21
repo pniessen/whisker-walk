@@ -47,7 +47,7 @@ export function newSession(areaId, { ground = FLAT_GROUND } = {}) {
   };
 }
 
-export function rig({ areaId = 'neighborhood', profile = 'tv', unlocked = ['tabby', 'siamese'], clanFight = null, ctxExtra = {}, sessionExtra = {} } = {}) {
+export function rig({ areaId = 'neighborhood', profile = 'tv', unlocked = ['tabby', 'siamese'], clanFight = null, ctxExtra = {}, sessionExtra = {}, padExtra = {} } = {}) {
   const progression = createProgression(memoryStorage());
   progression.state.unlocked.cats = unlocked;
   progression.state.petName = 'Mochi';
@@ -69,8 +69,9 @@ export function rig({ areaId = 'neighborhood', profile = 'tv', unlocked = ['tabb
   const resumed = { n: 0 };
   const presses = [];
   let current = session;
+  const plugListeners = /** @type {Record<string, Function[]>} */ ({}); // the window's gamepadconnected / gamepaddisconnected listeners
   const g = createGamepad({
-    win: { addEventListener() {}, removeEventListener() {} }, nav: { getGamepads: () => pads }, doc: null,
+    win: { addEventListener(t, f) { (plugListeners[t] ??= []).push(f); }, removeEventListener() {} }, nav: { getGamepads: () => pads }, doc: null,
     menuNav: { enter() {}, step() {}, alt() {}, press() { presses.push(1); }, scroll() {}, settle() {} },
     getEngaged: () => player.engaged, toast() {},
     isFighting: () => current?.clanFight?.uiShowing === 'fight',
@@ -78,6 +79,7 @@ export function rig({ areaId = 'neighborhood', profile = 'tv', unlocked = ['tabb
     onOrbit: (dx, dy) => player.addOrbit(dx, dy),
     onAction: (n) => { if (n === 'pause') player.setTouchEngaged(false); else if (n === 'interact' || n === 'meow') { if (!answer(current?.clanFight, n)) acts.push(n); } else acts.push(n); },
     onResume: () => player.setTouchEngaged(true), canResume: () => true,
+    ...padExtra,
   });
   const answer = (cf, name) => { if (cf?.uiShowing !== 'challenge') return false; cf.key(name === 'interact' ? 'e' : 'q'); return true; }; // ui/fightui.js answerChallenge, as main.js calls it
   const ctx = {
@@ -113,6 +115,7 @@ export function rig({ areaId = 'neighborhood', profile = 'tv', unlocked = ['tabb
       }
     },
     two() { return current.remotes.list.find((e) => e.playerId === SECOND_ID); },
+    emit(type, gamepad) { for (const f of plugListeners[type] ?? []) f({ gamepad }); }, // the browser's own plug event, to the gamepad glue
   };
   return r;
 }
@@ -122,6 +125,15 @@ export const pad = (index, down = [], axes = [0, 0, 0, 0]) => ({
   buttons: Array.from({ length: 17 }, (_, i) => ({ pressed: down.includes(i), value: down.includes(i) ? 1 : 0 })),
 });
 export const set = (r, ...list) => { r.pads.length = 0; r.pads.push(...list); };
+// Like set, but as a browser does it: each pad sits in its own slot (getGamepads()[index], an empty slot is a hole), a pad
+// that leaves fires gamepaddisconnected, and one that comes back fires gamepadconnected.
+export function plugTo(r, ...list) {
+  const was = [...r.pads].filter(Boolean);
+  for (const p of was) if (!list.some((q) => q.index === p.index)) r.emit('gamepaddisconnected', p);
+  r.pads.length = 0;
+  for (const p of list) r.pads[p.index] = p;
+  for (const p of list) if (!was.some((q) => q.index === p.index)) r.emit('gamepadconnected', p);
+}
 export function joined(opts) {
   const r = rig(opts);
   set(r, pad(0, [PAD_BUTTONS.X]), pad(1)); r.tick(2);
@@ -131,4 +143,4 @@ export function joined(opts) {
   return r;
 }
 export const find = (doc, cls) => doc.body.children.find((c) => c.className === cls);
-export const reset = () => { coop.poll = null; coop.two = false; coop.pad = null; coop.frame = null; coop.late = null; };
+export const reset = () => { coop.poll = null; coop.two = false; coop.shared = false; coop.lost = false; coop.pad = null; coop.frame = null; coop.late = null; };

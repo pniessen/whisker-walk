@@ -1,6 +1,6 @@
 # How the people walk and wait: a few more gaits, no more draws (design)
 
-Status: DESIGN ONLY, 2026-12-10 (lane E3, people pass). No game code, no test and no save change in this pull request. Players: a girl of 11 and a boy of 9; the people in the game are the grown-ups, children and older neighbours the cats meet.
+Status: DESIGN ONLY, 2026-12-10 (lane E3, people pass). No game code, no test and no save change in this pull request. Players: two children; the people in the game are the grown-ups, children and older neighbours the cats meet.
 
 **Read this first.** The pictures are **2-D side-view mock-ups with a hand-made leg**, not the game's solver and not the real figure (section 9). They show the idea of each gait, not its final look. Nothing here has been seen on the jointed figure yet; the first slice's own pictures of the real figure are the thing the owner approves.
 

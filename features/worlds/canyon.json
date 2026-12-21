@@ -1,0 +1,9 @@
+{
+  "row": {"budget":"staged","flag":null,"gate":null,"id":"canyon","jobs":null,"map":null,"modules":["src/world/canyon.js"],"nameKey":null,"region":null,"storyPlace":true,"storyRecord":"canyon","walksKey":"canyon"},
+  "edition": {"id":"world-canyon","kind":"feature","desc":"Rock Canyon (a new world, on for everyone: the place, its life and its walk-scoped story The Canyon Lamp: follow the water, hum the stones back, carry a jar, light the lamp)","switches":["?canyon"],"default":"on for everyone (on the map after two Docks walks); ?canyon=0 turns it off; ?canyon=1 still starts a solo walk there","status":{"web":"on","ios":"on","android":"on","board":"on","family":"on","swift":"missing"},"note":"swift: not built"},
+  "gaps": {"catalog":"mapstep","region":"mapstep","map":"mapstep","layout":"mapstep","land":"mapstep","icon":"mapstep","jobplaces":"devswitch","jobloader":"devswitch"},
+  "coop": false,
+  "life": true,
+  "staged": {"label":"canyon stages ","stageCeiling":65,"totalCeiling":150,"stages":[["canyonb","b",["src/world/canyonstageb.js"],"the drawn pieces: out of the landing"]]},
+  "budget": {"meshes":14,"casters":12,"triangles":10600,"note":"Rock Canyon slice 1 (2026-12-20, the layout behind ?canyon=1): measured 12 meshes (the rolling floor, the terrace, the stair block, the leaning wall ribbon and 8 merged prop buckets: facade, water, lining, rocks, stone, hall, leaves, blossom), 9,470 triangles built and, as the budget test counts them, 11 casters, +12%: 14 / 12 / 10,600. The life, the story and the jobs are later slices and not in this count."}
+}

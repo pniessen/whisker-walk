@@ -1,0 +1,557 @@
+// The Aurora Ice Bay contract: every pass's guarantees in one file (docs/test-diet.md). A NEW PASS ADDS ROWS HERE, not a new test file.
+// Slice 1 (the place) and slice 2 (the belly pose and the slide ride, below): the plan's numbers, that the cat's arrival is on a path, that every landmark can be walked to, and that the built place is what the plan says.
+import { describe, it, expect } from 'vitest';
+import * as THREE from 'three';
+import { stubCanvasDocument } from './helpers/canvas.js';
+import { readSource } from './helpers/readsrc.js';
+import * as P from '../src/world/auroraplan.js';
+
+stubCanvasDocument();
+const { loadAuroraStages } = await import('../src/world/aurorastages.js');
+await loadAuroraStages();
+const { build } = await import('../src/world/aurora.js');
+const { AREA_LOADERS, AREA_ENTRY_MODULES } = await import('../src/world/areas.js');
+const { devWorldShortcut } = await import('../src/devworlds.js');
+const { createGoals, GOAL_POOL, goalFits } = await import('../src/goals.js');
+
+const B = P.AURORA_BOUNDS;
+const inside = (x, z, m = 0) => x >= B.minX + m && x <= B.maxX - m && z >= B.minZ + m && z <= B.maxZ - m;
+const CAT = 0.3;
+const free = (x, z) => inside(x, z) && P.auroraColliders().every((c) => Math.hypot(c.x - x, c.z - z) >= c.r + CAT);
+/** The half-metre grid cells a cat can walk to from the arrival. */
+function walkable() {
+  const key = (x, z) => `${x * 2},${z * 2}`;
+  const seen = new Set([key(P.AURORA_SPAWN.x, P.AURORA_SPAWN.z)]);
+  const todo = [[P.AURORA_SPAWN.x, P.AURORA_SPAWN.z]];
+  while (todo.length) {
+    const [x, z] = todo.pop();
+    for (const [dx, dz] of [[0.5, 0], [-0.5, 0], [0, 0.5], [0, -0.5]]) {
+      const nx = x + dx, nz = z + dz;
+      if (!seen.has(key(nx, nz)) && free(nx, nz)) { seen.add(key(nx, nz)); todo.push([nx, nz]); }
+    }
+  }
+  return (x, z) => seen.has(key(Math.round(x * 2) / 2, Math.round(z * 2) / 2));
+}
+
+describe('Aurora Ice Bay: the plan', () => {
+  it('names the place and pins the numbers', () => {
+    expect(P.AURORA_NAME).toBe('Aurora Ice Bay');
+    expect(B).toEqual({ minX: -32, maxX: 32, minZ: -32, maxZ: 34 });
+    expect(P.AURORA_SPAWN).toEqual({ x: 0, z: 29 });
+    expect(P.SLIDE_WIDTH).toBe(3.4);
+    expect(P.slideGates()).toHaveLength(6);
+    expect(P.slideLength()).toBeGreaterThan(55);
+    expect(P.slideLength()).toBeLessThan(68);
+    expect(P.FLOES).toHaveLength(10);
+    expect(P.LEDGES).toHaveLength(5);
+    expect(P.LOOKOUT).toEqual({ x: 21, z: -21, r: 4 });
+    expect(P.CAVE).toEqual({ x: -21, z: -26, r: 3.2, mouth: 2.2 });
+    expect(P.SHORE_Z).toBeLessThan(B.minZ);
+  });
+  it('puts the arrival ON a path, a metre inside its edge, with the bounds around it', () => {
+    expect(inside(P.AURORA_SPAWN.x, P.AURORA_SPAWN.z, 1)).toBe(true);
+    expect(P.onPath(P.AURORA_SPAWN.x, P.AURORA_SPAWN.z)).toBe(true);
+    expect(P.pathGap(P.AURORA_SPAWN.x, P.AURORA_SPAWN.z)).toBeLessThanOrEqual(-1);
+  });
+  it('lets her walk from the arrival to every landmark, the whole slide and every place of interest', () => {
+    const reach = walkable();
+    for (const p of P.AURORA_POIS) expect(reach(p.x, p.z), `poi ${p.x},${p.z}`).toBe(true);
+    for (const [x, z] of P.SLIDE) expect(reach(x, z), `slide ${x},${z}`).toBe(true);
+    for (const g of P.PATHS) for (const [ax, az] of g.segs) if (inside(ax, az)) expect(reach(ax, az), `path ${ax},${az}`).toBe(true);
+    expect(reach(P.LOOKOUT.x, P.LOOKOUT.z)).toBe(true);
+    expect(reach(P.CAVE.x, P.CAVE.z + 3)).toBe(true);
+    for (const f of P.FLOES) expect(inside(f.x, f.z) || f.z + f.r < P.SHORE_Z, `floe ${f.x},${f.z} is either walkable or out on the water`).toBe(true);
+  });
+  it('starts the slide by the east trail, ends it by the colony, and keeps it on the bay and the snow inside the bounds', () => {
+    expect(P.onPath(...P.SLIDE[0])).toBe(true);
+    const [fx, fz] = P.SLIDE[P.SLIDE.length - 1];
+    expect(Math.hypot(fx - P.COLONY.x, fz - P.COLONY.z)).toBeLessThan(P.COLONY.r + 3);
+    for (const [x, z] of P.SLIDE) expect(inside(x, z, 2), `${x},${z}`).toBe(true);
+    expect(P.SLIDE.filter(([x, z]) => P.onIce(x, z)).length).toBeGreaterThan(P.SLIDE.length * 0.7);
+  });
+  it('is the same every time, and is plain data (no THREE, no clock, no Math.random)', () => {
+    expect(JSON.stringify(P.ridge())).toBe(JSON.stringify(P.ridge()));
+    expect(readSource('src/world/auroraplan.js')).not.toMatch(/from 'three'|Date\.now\(|performance\.now\(|Math\.random\(/);
+  });
+});
+
+describe('Aurora Ice Bay: the built place', () => {
+  const scene = new THREE.Scene();
+  const area = build(scene);
+  it('is the plan\'s place: name, bounds, spawn, colliders, the held night, no weather and no strays', () => {
+    expect(area.name).toBe('Aurora Ice Bay');
+    expect(area.bounds).toEqual(B);
+    expect(area.spawn).toEqual(P.AURORA_SPAWN);
+    expect(area.colliders).toEqual(P.auroraColliders());
+    expect(area.evening).toBe(true);
+    expect(area.strayCap).toBe(0);
+    expect(area.pois).toHaveLength(5);
+  });
+  it('draws the shore, the trails, the landmarks and the northern lights in a handful of meshes under a triangle ceiling', () => {
+    const names = scene.children.map((c) => c.name);
+    for (const k of ['aurora:snow', 'aurora:ice', 'aurora:water', 'pathTrail', 'aurorab:groove', 'aurorab:ledges', 'aurorab:deck', 'aurorab:glow', 'aurorab:floes', 'aurorab:sky', 'aurorab:stars']) expect(names, k).toContain(k);
+    let tris = 0;
+    scene.traverse((o) => { const m = /** @type {THREE.Mesh} */ (o); if (m.isMesh) tris += (m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count) / 3; });
+    expect(tris).toBeLessThan(20000);
+    expect(scene.children.length).toBeLessThan(40);
+  });
+  it('faces the groove up (it can be seen from above) and lays it between the ice and the trails', () => {
+    const groove = /** @type {THREE.Mesh} */ (scene.getObjectByName('aurorab:groove'));
+    const n = groove.geometry.attributes.normal, p = groove.geometry.attributes.position;
+    for (let i = 0; i < n.count; i++) { expect(n.getY(i)).toBeGreaterThan(0.99); expect(p.getY(i)).toBeLessThan(0.01); }
+  });
+  it('life is quiet in slice 1 (no penguins, no ride yet) and disposes cleanly', () => {
+    const life = area.life();
+    expect(() => { life.update(); life.dispose(); }).not.toThrow();
+  });
+});
+
+describe('Aurora Ice Bay: the seams', () => {
+  it('is its own lazy download, with one stage, behind ?aurora=1 and nothing else', () => {
+    expect(typeof AREA_LOADERS.aurora).toBe('function');
+    expect(AREA_ENTRY_MODULES.aurora).toEqual(['src/world/aurora.js']);
+    const search = (q) => { globalThis.location = /** @type {Location} */ (/** @type {unknown} */ ({ search: q })); return devWorldShortcut(); };
+    try {
+      expect(search('?aurora=1')).toBe('aurora');
+      expect(search('')).toBeNull();
+      expect(search('?aurora=0')).toBeNull();
+    } finally { delete (/** @type {any} */ (globalThis)).location; }
+  });
+  it('has no save key, no catalog row, no story record (the manifest row says so)', async () => {
+    const { readFileSync } = await import('node:fs');
+    const row = JSON.parse(readFileSync(new URL('../features/worlds/aurora.json', import.meta.url), 'utf8')).row;
+    expect(row).toMatchObject({ budget: 'staged', gate: null, flag: null, storyPlace: false, storyRecord: null, walksKey: null, map: null });
+  });
+});
+
+describe('Aurora Ice Bay: today\'s errands', () => {
+  it('offers only errands that can be finished here', () => {
+    const area = build(new THREE.Scene());
+    expect(GOAL_POOL.filter((g) => goalFits(g, area)).map((g) => g.type).sort()).toEqual(['friend', 'photo', 'treasure']); // no animals yet: no spotting errand
+    for (const r of [0, 0.3, 0.6, 0.99]) expect(createGoals(() => r, area).goals).toHaveLength(3);
+  });
+});
+
+// ---- slice 2: the belly pose and the slide ride ----------------------------------------------------------------------------------------
+const SP = await import('../src/world/auroraslideplan.js');
+const { createPathRide, stepPath, SPECS } = await import('../src/world/pathride.js');
+const { createSlideLive } = await import('../src/world/auroraslidelive.js');
+const { ST: AST } = await import('../src/world/aurorastages.js');
+const { phrase } = await import('../src/clanphrases.js');
+const { withOffWords, bannedIn } = await import('./helpers/offwords.js');
+const { buildCat } = await import('../src/cat/model.js');
+const { animateCat } = await import('../src/cat/animator.js');
+const { LATE_POSES } = await import('../src/cat/posestates.js');
+const { poseBelly, BELLY } = await import('../src/cat/bellypose.js');
+const { wirePose } = await import('../src/fightactions.js');
+const { mulberry32 } = await import('../src/rng.js');
+const { bus } = await import('../src/events.js');
+
+const DT = 1 / 30;
+const fakePlayer = () => {
+  const p = { inputActive: false, perchY: 0, dir: { x: 0, z: 0 }, inputDirection: () => ({ x: p.dir.x, z: p.dir.z }), halt() {}, push(x, z) { p.dir.x = x; p.dir.z = z; p.inputActive = x !== 0 || z !== 0; } };
+  return p;
+};
+/** The slide on its own, driven in the walk's order: the life's frame, then session.fair.update with the player. */
+function rig({ reducedMotion = false } = {}) {
+  const cat = new THREE.Object3D();
+  cat.position.set(SP.SLIDE_PATH[0].x, 0, SP.SLIDE_PATH[0].z);
+  const player = fakePlayer();
+  const bursts = [], chimes = [];
+  const session = { cat, perched: null, perchHold: null, idleTime: 0, ground: { y: () => 0 }, fx: { burst: (at, color, n) => bursts.push([at.x, color, n]) }, fair: { update() {}, late() {}, jump: () => 'orig-jump', pawKind: () => 'orig-paw', canBoard: () => true, groundSpot: () => null, riding: null } };
+  const origFair = session.fair;
+  const slide = createSlideLive({ reducedMotion, audio: { chime: () => chimes.push(1), fanfare() {} } });
+  const camera = new THREE.PerspectiveCamera();
+  camera.position.set(cat.position.x, 3, cat.position.z + 6);
+  const tick = (n = 1) => { for (let i = 0; i < n; i++) { slide.frame(DT, 0, cat.position, camera, session); session.fair.update?.(DT, 0, { cat, player, session }); } };
+  const press = () => { const line = slide.promptAt(cat.position); const kind = slide.interact(); return { line, kind }; };
+  return { cat, player, session, slide, camera, tick, press, bursts, chimes, origFair };
+}
+
+describe('Aurora Ice Bay slice 2: the slide plan', () => {
+  it('is a 60 m open run along the painted groove, ending by the colony, with six gates in order down it', () => {
+    expect(SP.SLIDE_LEN).toBeGreaterThan(55);
+    expect(SP.SLIDE_LEN).toBeLessThan(68);
+    const g = SP.gateDistances();
+    expect(g).toHaveLength(6);
+    expect(g.every((d, i) => d > 0 && d < SP.SLIDE_LEN && (i === 0 || d > g[i - 1]))).toBe(true);
+    expect(SP.SLIDE_SPEC).toMatchObject({ id: 'slide', loop: false, bumpers: false, vMin: 4, vMax: 9 });
+    expect(SP.SLIDE_SPEC.laneHalf).toBeLessThan(P.SLIDE_WIDTH / 2); // she stays between the banks
+  });
+  it('has a free, walkable hop-off spot near every part of the run, on both sides, and one by the finish', () => {
+    const reach = walkable();
+    expect(SP.HOP_SPOTS.length).toBeGreaterThan(12);
+    for (const s of SP.HOP_SPOTS) { expect(free(s.x, s.z), `free ${s.x},${s.z}`).toBe(true); expect(reach(s.x, s.z), `reach ${s.x},${s.z}`).toBe(true); expect(P.slideGap(s.x, s.z), `off the groove ${s.x},${s.z}`).toBeGreaterThan(0.5); }
+    for (let i = 0; i < SP.SLIDE_PATH.length; i++) {
+      const p = SP.SLIDE_PATH[i];
+      const near = Math.min(...SP.HOP_SPOTS.map((s) => Math.hypot(s.x - p.x, s.z - p.z)));
+      expect(near, `a spot within 7 m of point ${i}`).toBeLessThan(7);
+    }
+    const end = SP.SLIDE_PATH[SP.SLIDE_PATH.length - 1];
+    expect(Math.min(...SP.HOP_SPOTS.map((s) => Math.hypot(s.x - end.x, s.z - end.z)))).toBeLessThan(4);
+  });
+  it('always ends, at every stick, inside the speed range and the lean limit, never off the groove', () => {
+    const rnd = mulberry32(7);
+    for (const mode of ['slow', 'fast', 'random', 'left', 'right']) {
+      let r = createPathRide(SP.SLIDE_PATH, SP.SLIDE_SPEC, 0), t = 0;
+      while (r.s < SP.SLIDE_LEN - 0.01 && t < 40) {
+        const input = mode === 'slow' ? { fwd: -1, side: 0 } : mode === 'fast' ? { fwd: 1, side: 0 } : mode === 'left' ? { fwd: 0, side: -1 } : mode === 'right' ? { fwd: 0, side: 1 } : { fwd: rnd() * 2 - 1, side: rnd() * 2 - 1 };
+        r = stepPath(r, input, DT, SP.SLIDE_SPEC, SP.SLIDE_PATH);
+        t += DT;
+        expect(r.v).toBeLessThanOrEqual(SPECS.slide.vMax + 1e-6);
+        expect(Math.abs(r.lat)).toBeLessThanOrEqual(SPECS.slide.laneHalf + 1e-6);
+        expect(P.slideGap(r.x, r.z)).toBeLessThan(0);
+        expect(inside(r.x, r.z)).toBe(true);
+      }
+      expect(r.s, `${mode} reaches the finish`).toBeGreaterThanOrEqual(SP.SLIDE_LEN - 0.02);
+      expect(t, `${mode} under 16 s`).toBeLessThan(16);
+    }
+  });
+});
+
+describe('Aurora Ice Bay slice 2: the belly pose', () => {
+  it('is hooked in only by the stage, lies flat (body low, forelegs ahead, hind legs back) and is the same every time', () => {
+    const lie = (u, lean) => {
+      const cat = buildCat('tabby');
+      cat.userData.bellyU = u; cat.userData.bellyLean = lean;
+      animateCat(cat, 'belly', 1.3, 0, false);
+      const { body, legs } = cat.userData.parts;
+      return { y: body.position.y, roll: body.rotation.z, fore: legs[0].rotation.x, hind: legs[2].rotation.x, sy: body.scale.y };
+    };
+    delete LATE_POSES.belly;
+    const stood = lie(1, 0);
+    LATE_POSES.belly = poseBelly;
+    try {
+      const flat = lie(1, 0);
+      expect(flat.y).toBeLessThan(stood.y - BELLY.drop * 0.8);
+      expect(flat.fore).toBeGreaterThan(1);
+      expect(flat.hind).toBeLessThan(-1);
+      expect(flat.sy).toBeLessThan(stood.sy);
+      expect(JSON.stringify(lie(1, 0.5))).toBe(JSON.stringify(lie(1, 0.5)));
+      expect(lie(1, 1).roll).toBeGreaterThan(0.2);
+      expect(lie(1, -1).roll).toBeLessThan(-0.2);
+      const dive = [0, 0.25, 0.5, 0.75, 1].map((u) => lie(u, 0).y);
+      for (let i = 1; i < dive.length; i++) expect(dive[i], 'the dive only goes down').toBeLessThanOrEqual(dive[i - 1] + 1e-9); // standing to flat, smoothly
+      expect(lie(0, 0).y).toBeCloseTo(stood.y, 3);
+    } finally { delete LATE_POSES.belly; }
+  });
+  it('holds still in reduced motion (no lean, no tail stream) and goes over the wire as itself', () => {
+    LATE_POSES.belly = poseBelly;
+    try {
+      const at = (t) => { const cat = buildCat('tabby'); cat.userData.bellyLean = 1; animateCat(cat, 'belly', t, 0, true); const { body, tailPivots } = cat.userData.parts; return JSON.stringify([body.rotation.z, tailPivots.map((p) => p.rotation.y)]); };
+      expect(at(0.2)).toBe(at(3.7));
+      expect(JSON.parse(at(1))[0]).toBe(0);
+    } finally { delete LATE_POSES.belly; }
+    expect(wirePose('belly')).toBe('belly'); // the partner in the same place (its stage is in too) sees her flat on the ice; a build without the pose stands her up
+  });
+  it('is never in the start-up bundle: only the slide stage and the dispatcher name it', () => {
+    expect(readSource('src/cat/animator.js')).not.toMatch(/bellypose/);
+    expect(readSource('src/cat/posestates.js')).not.toMatch(/from '\.\/bellypose/);
+  });
+});
+
+describe('Aurora Ice Bay slice 2: sliding on a walk', () => {
+  it('offers "Slide down the ice" at the start mark and nowhere else, and the press starts the slide', () => {
+    const r = rig();
+    r.cat.position.set(0, 0, 29);
+    r.tick();
+    expect(r.slide.promptAt(r.cat.position)).toBeNull();
+    r.cat.position.set(SP.SLIDE_PATH[0].x, 0, SP.SLIDE_PATH[0].z + 1);
+    expect(r.press()).toEqual({ line: 'Slide down the ice', kind: 'on' });
+    r.tick();
+    expect(r.slide.riding).toBe(true);
+    expect(r.session.perched).toMatchObject({ pose: 'belly' }); // the walk draws her lying down
+    expect(r.session.fair.riding).toEqual({ id: 'aurora-slide' }); // the partner can see she rides
+    expect(r.slide.promptAt({ x: 0, y: 0, z: 0 })).toBe('Hop off'); // anywhere
+  });
+  it('dives, glides on the groove with the stick leaning her, answers each gate, and ends at the finish with a cheer and a hop off', () => {
+    const r = rig();
+    const said = [];
+    const un = bus.on('discovery', (d) => said.push(d.label));
+    r.press(); r.tick();
+    expect(r.cat.userData.bellyU).toBeLessThan(1); // diving
+    r.tick(10);
+    expect(r.cat.userData.bellyU).toBe(1); // flat
+    r.player.push(1, 0);
+    let t = 0, maxLat = 0;
+    while (r.slide.riding && t < 20 * 30) { r.tick(); t++; maxLat = Math.max(maxLat, Math.abs(r.slide.state.lat)); }
+    expect(t / 30).toBeLessThan(16);
+    expect(maxLat).toBeGreaterThan(0.5); // the stick leaned her
+    expect(r.chimes).toHaveLength(6); // every gate chimed ...
+    expect(r.bursts).toHaveLength(6); // ... and puffed gold
+    expect(r.bursts.every((b) => b[1] === 0xffcc4a)).toBe(true);
+    expect(said.some((l) => l.includes('Wheee'))).toBe(true);
+    r.tick(90); // the hop off lands
+    expect(r.slide.mode).toBe('waiting');
+    expect(r.session.perched).toBeNull();
+    expect(r.session.fair.riding).toBeNull();
+    expect(SP.HOP_SPOTS.some((s) => Math.hypot(s.x - r.cat.position.x, s.z - r.cat.position.z) < 0.01)).toBe(true); // set down on a free spot
+    un?.();
+  });
+  it('lets her hop off anywhere on the run, onto a free spot, and hands the walk\'s own fair back while she is not sliding', () => {
+    const r = rig();
+    expect(r.session.fair.jump()).toBe('orig-jump');
+    r.press(); r.tick(41);
+    expect(r.slide.riding).toBe(true);
+    expect(r.session.fair.jump()).toBe(false); // no hop on the slide
+    expect(r.session.fair.pawKind()).toBe('none');
+    const spot = r.session.fair.groundSpot(); // a walk that ends here is saved on a free spot
+    expect(free(spot.x, spot.z)).toBe(true);
+    expect(r.press()).toEqual({ line: 'Hop off', kind: 'off' });
+    r.tick(90);
+    expect(r.slide.mode).toBe('waiting');
+    expect(r.session.perched).toBeNull();
+    expect(free(r.cat.position.x, r.cat.position.z)).toBe(true);
+    expect(r.session.fair.jump()).toBe('orig-jump');
+  });
+  it('sets her down and puts the walk\'s fair back when the walk ends mid-slide', () => {
+    const r = rig();
+    r.press(); r.tick(40);
+    r.slide.dispose();
+    expect(r.session.perched).toBeNull();
+    expect(r.session.fair).toBe(r.origFair);
+  });
+  it('gives no puff in reduced motion, never touches the save, and never reaches for a clock or a random number', () => {
+    const r = rig({ reducedMotion: true });
+    r.press(); r.tick(300);
+    expect(r.bursts).toHaveLength(0);
+    expect(r.chimes.length).toBeGreaterThan(0);
+    const src = readSource('src/world/auroraslidelive.js') + readSource('src/world/auroraslideplan.js');
+    expect(src).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(/);
+    expect(src).not.toMatch(/recordSighting|localStorage|saveGame|progression/);
+  });
+});
+
+describe('Aurora Ice Bay slice 2: the seams', () => {
+  it('lives in the place through its stage: the life answers the button, and is quiet without the stage', () => {
+    expect(typeof AST.c?.slide).toBe('function');
+    const area = build(new THREE.Scene());
+    const life = area.life({ reducedMotion: false });
+    const cat = { x: SP.SLIDE_PATH[0].x, y: 0, z: SP.SLIDE_PATH[0].z };
+    expect(life.promptAt(cat)).toBe('Slide down the ice');
+    expect(life.interact()).toBe('on');
+    life.dispose();
+    const saved = AST.c;
+    try {
+      delete AST.c;
+      const bare = build(new THREE.Scene()).life({});
+      expect(bare.promptAt(cat)).toBeNull();
+      expect(bare.interact()).toBeNull();
+      expect(() => { bare.update(0.03, 0, cat, null, null); bare.dispose(); }).not.toThrow();
+    } finally { AST.c = saved; }
+  });
+  it('words the slide plainly in both word sets, with no series word and no banned word', () => {
+    const keys = Object.values(SP.SLIDE_KEYS);
+    const plain = keys.map((k) => phrase(k));
+    expect(plain.every((l, i) => typeof l === 'string' && l.length > 0 && l !== keys[i])).toBe(true);
+    withOffWords(() => {
+      expect(keys.map((k) => phrase(k))).toEqual(plain);
+      for (const l of plain) expect(bannedIn(l), l).toBeNull();
+    });
+  });
+});
+
+// ---- slice 3: the colony, Fizz, the seal pup and the lookout's lights ------------------------------------------------------------------------
+const CP = await import('../src/world/auroracolonyplan.js');
+const { createColony } = await import('../src/world/auroracolony.js');
+
+/** The colony beside a fake slide whose run count the test sets. */
+function colonyRig({ reducedMotion = false } = {}) {
+  const scene = new THREE.Scene();
+  scene.add(Object.assign(new THREE.Mesh(new THREE.PlaneGeometry(), new THREE.MeshBasicMaterial()), { name: 'aurorab:sky' }));
+  const slide = { runs: 0 };
+  const said = [], bursts = [], chimes = [];
+  const un = bus.on('discovery', (d) => said.push(d.label));
+  const colony = createColony({ scene, slide, reducedMotion, audio: { chime: () => chimes.push(1) } });
+  const session = { fx: { burst: (at, color, n) => bursts.push([at.x, color, n]) } };
+  const far = { x: 0, y: 0, z: 29 };
+  const tick = (secs, at = far) => { for (let i = 0; i < Math.round(secs * 30); i++) colony.frame(DT, 0, at, null, session); };
+  return { scene, slide, colony, said, bursts, chimes, tick, far, done: () => { colony.dispose(); un?.(); } };
+}
+
+describe('Aurora Ice Bay slice 3: the colony\'s plan', () => {
+  it('stands twelve penguins and Fizz inside the bounds, the line and Fizz off the groove, the others on their ledges', () => {
+    expect(CP.COLONY_COUNT).toBe(12);
+    expect(CP.LEDGE_SPOTS).toHaveLength(8);
+    expect(CP.QUEUE).toHaveLength(4);
+    for (const s of [...CP.LEDGE_SPOTS, ...CP.QUEUE, ...CP.LANDING, CP.FIZZ.home, CP.FIZZ.lip]) expect(inside(s.x, s.z, 1), `${s.x},${s.z}`).toBe(true);
+    for (const s of [...CP.QUEUE, CP.FIZZ.home]) expect(P.slideGap(s.x, s.z), 'waits off the groove').toBeGreaterThan(0.3);
+    for (const s of CP.LEDGE_SPOTS) expect(P.LEDGES.some((k) => Math.hypot(k.x - s.x, k.z - s.z) < k.r * 0.5), 'on its ledge').toBe(true);
+  });
+  it('puts the pup on a floe she can walk to and the lights\' place in front of the bench, both reachable', () => {
+    const reach = walkable();
+    expect(P.FLOES.some((f) => Math.hypot(f.x - CP.PUP.x, f.z - CP.PUP.z) < f.r)).toBe(true);
+    expect(reach(CP.PUP.x, CP.PUP.z + 1.5)).toBe(true);
+    expect(free(CP.LIGHTS.x, CP.LIGHTS.z)).toBe(true);
+    expect(reach(CP.LIGHTS.x, CP.LIGHTS.z)).toBe(true);
+    expect(CP.LIGHTS.hold).toBe(90);
+  });
+  it('brings Fizz\'s four beats in order and keeps the fourth from then on, with a point on the groove at every distance', () => {
+    expect([1, 2, 3, 4, 5, 9].map((r) => CP.beatFor(r).fizz)).toEqual(['watch', 'lip', 'tumble', 'full', 'full', 'full']);
+    expect(CP.beatFor(0).fizz).toBe('watch');
+    const a = CP.slideAt(0), z = CP.slideAt(1e6);
+    expect([a.x, a.z]).toEqual([...P.SLIDE[0]]);
+    expect([z.x, z.z]).toEqual([...P.SLIDE[P.SLIDE.length - 1]]);
+    for (let s = 0; s <= CP.SLIDE_END; s += 2) expect(P.slideGap(CP.slideAt(s).x, CP.slideAt(s).z)).toBeLessThan(0);
+  });
+  it('has plain lines in both word sets, none a series word or a banned one, and is plain data (no clock, no random number)', () => {
+    const keys = Object.values(CP.COLONY_KEYS);
+    const plain = keys.map((k) => phrase(k));
+    expect(plain.every((l, i) => typeof l === 'string' && l.length > 0 && l !== keys[i])).toBe(true);
+    withOffWords(() => {
+      expect(keys.map((k) => phrase(k))).toEqual(plain);
+      for (const l of plain) expect(bannedIn(l), l).toBeNull();
+    });
+    expect(readSource('src/world/auroracolonyplan.js')).not.toMatch(/from 'three'|Date\.now\(|performance\.now\(|Math\.random\(/);
+  });
+});
+
+describe('Aurora Ice Bay slice 3: the colony on a walk', () => {
+  it('draws the colony as one instanced mesh and the pup as one more, a few thousand triangles in all', () => {
+    const r = colonyRig();
+    const birds = r.scene.getObjectByName('aurorad:penguins'), pup = r.scene.getObjectByName('aurorad:pup');
+    expect(birds.count).toBe(12); // (Fizz is a lighter chick of her own)
+    expect(r.scene.getObjectByName('aurorad:fizz')).toBeDefined();
+    expect(birds.castShadow).toBe(false);
+    const tris = (m) => m.geometry.attributes.position.count / 3;
+    expect(tris(birds) * 13 + tris(pup)).toBeLessThan(6000);
+    r.done();
+  });
+  it('slides the colony\'s four in a line on her first run while Fizz only watches, then home again', () => {
+    const r = colonyRig();
+    r.tick(1);
+    r.slide.runs = 1;
+    r.tick(CP.BEAT_DELAY + 1);
+    expect(r.said.some((l) => l.includes('Fizz just watches'))).toBe(true);
+    const line = r.colony.actors.filter((a) => a.line);
+    r.tick(3);
+    const sliding = line.filter((a) => a.state === 'slide');
+    expect(sliding.length).toBeGreaterThan(0);
+    for (const a of sliding) { expect(P.slideGap(a.x, a.z), 'on the groove').toBeLessThan(0); expect(a.lie).toBeGreaterThan(0.5); }
+    const fizz = r.colony.actors[r.colony.actors.length - 1];
+    expect(fizz.state).toBe('home');
+    r.tick(14);
+    expect(line.every((a) => a.state === 'landed' || a.state === 'leave'), 'the line comes to rest at the finish').toBe(true);
+    for (const a of line.filter((x) => x.state === 'landed')) expect(Math.hypot(a.x - P.COLONY.x, a.z - P.COLONY.z)).toBeLessThan(P.COLONY.r + 3);
+    r.tick(CP.STAND_FOR + 6);
+    expect(line.every((a) => a.state === 'home')).toBe(true);
+    expect(line.every((a, i) => a.x === CP.QUEUE[i].x && a.z === CP.QUEUE[i].z)).toBe(true);
+    r.done();
+  });
+  it('runs Fizz\'s story: run 2 she shuffles to the edge, run 3 she slides a little way and tumbles, run 4 she slides all the way, last, with a chime and a puff', () => {
+    const r = colonyRig();
+    const fizz = r.colony.actors[r.colony.actors.length - 1];
+    r.slide.runs = 1; r.tick(CP.BEAT_DELAY + 40); r.tick(CP.STAND_FOR + 6);
+    r.slide.runs = 2; r.tick(CP.BEAT_DELAY + 3.5);
+    expect(['walk', 'perch']).toContain(fizz.state);
+    expect(r.said.some((l) => l.includes('shuffles'))).toBe(true);
+    r.tick(30);
+    r.slide.runs = 3;
+    let tumbled = false, far = 0;
+    for (let i = 0; i < 30 * 40; i++) { r.tick(1 / 30); if (fizz.state === 'tumble') tumbled = true; far = Math.max(far, fizz.s); }
+    expect(tumbled).toBe(true);
+    expect(far).toBeLessThan(CP.FIZZ.tumbleAt + 1);
+    expect(r.said.some((l) => l.includes('tumbles softly'))).toBe(true);
+    r.tick(20);
+    expect(fizz.state).toBe('home'); // and she is back by the banner
+    const chimes0 = r.chimes.length;
+    r.slide.runs = 4;
+    const order = [];
+    for (let i = 0; i < 30 * 50; i++) { r.tick(1 / 30); for (const a of r.colony.actors) if (a.state === 'landed' && !order.includes(a)) order.push(a); }
+    expect(order[order.length - 1]).toBe(fizz); // last in the line
+    expect(r.chimes.length).toBe(chimes0 + 1);
+    expect(r.said.some((l) => l.includes('all the way'))).toBe(true);
+    expect(r.bursts.some((b) => b[1] === 0xffffff)).toBe(true);
+    r.done();
+  });
+  it('says what to press for the pup and the lights, answers each press in the world, and answers nothing far away', () => {
+    const r = colonyRig();
+    expect(r.colony.promptAt(r.far)).toBeNull();
+    const pupAt = { x: CP.PUP.x, y: 0, z: CP.PUP.z + 1.5 };
+    expect(r.colony.promptAt(pupAt)).toBe('Say hello to the seal pup');
+    expect(r.colony.interact()).toBe('pup');
+    const pup = r.scene.getObjectByName('aurorad:pup');
+    r.tick(0.3, pupAt);
+    expect(r.said.some((l) => l.includes('seal pup flaps'))).toBe(true);
+    expect(r.bursts.length).toBeGreaterThan(0);
+    expect(Math.abs(pup.rotation.z)).toBeGreaterThan(0);
+    r.tick(2, pupAt);
+    expect(pup.rotation.z).toBe(0);
+    const bench = { x: CP.LIGHTS.x, y: 0, z: CP.LIGHTS.z };
+    expect(r.colony.promptAt(bench)).toBe('Watch the northern lights');
+    expect(r.colony.interact()).toBe('lights');
+    r.tick(0.2, bench);
+    expect(r.said.some((l) => l.includes('sky glows'))).toBe(true);
+    expect(r.colony.promptAt(bench)).toBeNull(); // the show is on
+    r.done();
+  });
+  it('holds the northern lights for 90 s: rose and brighter, eased in and out, then the sky is as it was', () => {
+    const r = colonyRig();
+    const sky = r.scene.getObjectByName('aurorab:sky'), rose = r.scene.getObjectByName('aurorad:rose');
+    const bench = { x: CP.LIGHTS.x, y: 0, z: CP.LIGHTS.z };
+    expect(rose.visible).toBe(false);
+    r.colony.promptAt(bench); r.colony.interact();
+    r.tick(1, bench);
+    const early = rose.material.opacity;
+    expect(early).toBeGreaterThan(0);
+    r.tick(5, bench);
+    expect(rose.material.opacity).toBeGreaterThan(early); // eased in
+    expect(rose.material.opacity).toBeCloseTo(CP.LIGHTS.rose, 2);
+    expect(sky.material.color.r).toBeCloseTo(CP.LIGHTS.brighten, 3);
+    r.tick(CP.LIGHTS.hold - 10, bench);
+    expect(rose.visible).toBe(true);
+    r.tick(CP.LIGHTS.fadeOut + 6, bench);
+    expect(rose.visible).toBe(false);
+    expect(sky.material.color.r).toBe(1);
+    expect(r.colony.promptAt(bench)).toBe('Watch the northern lights'); // and it can be watched again
+    r.done();
+  });
+  it('in reduced motion: no puff, no tumble, no easing, and the colony still slides and Fizz still gets there', () => {
+    const r = colonyRig({ reducedMotion: true });
+    const fizz = r.colony.actors[r.colony.actors.length - 1];
+    r.slide.runs = 4;
+    r.tick(CP.BEAT_DELAY + 40);
+    expect(r.said.some((l) => l.includes('all the way'))).toBe(true);
+    expect(r.bursts).toHaveLength(0);
+    expect(fizz.roll).toBe(0);
+    const pupAt = { x: CP.PUP.x, y: 0, z: CP.PUP.z + 1.5 };
+    r.colony.promptAt(pupAt); r.colony.interact(); r.tick(0.5, pupAt);
+    expect(r.scene.getObjectByName('aurorad:pup').rotation.z).toBe(0);
+    expect(r.bursts).toHaveLength(0);
+    r.done();
+  });
+  it('never saves, never reaches for a clock or a random number, and takes its pieces away when the walk ends', () => {
+    const src = readSource('src/world/auroracolony.js') + readSource('src/world/aurorastaged.js') + readSource('src/world/auroracolonywords.js');
+    expect(src).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(/);
+    expect(src).not.toMatch(/recordSighting|localStorage|saveGame|progression|sessionStorage/);
+    const r = colonyRig();
+    r.done();
+    expect(r.scene.getObjectByName('aurorad:penguins')).toBeUndefined();
+    expect(r.scene.getObjectByName('aurorad:pup')).toBeUndefined();
+    expect(r.scene.getObjectByName('aurorad:rose')).toBeUndefined();
+    expect(r.scene.getObjectByName('aurorad:fizz')).toBeUndefined();
+  });
+});
+
+describe('Aurora Ice Bay slice 3: the seams', () => {
+  it('is its own lazy stage, in the place\'s life with the slide, the slide first for the one button', () => {
+    expect(typeof AST.d?.life).toBe('function');
+    const area = build(new THREE.Scene());
+    const life = area.life({ reducedMotion: false });
+    const start = { x: SP.SLIDE_PATH[0].x, y: 0, z: SP.SLIDE_PATH[0].z };
+    expect(life.promptAt(start)).toBe('Slide down the ice');
+    expect(life.interact()).toBe('on');
+    expect(life.promptAt({ x: CP.PUP.x, y: 0, z: CP.PUP.z + 1.5 })).toBe('Say hello to the seal pup');
+    expect(life.interact()).toBe('pup');
+    expect(life.promptAt({ x: 0, y: 0, z: 29 })).toBeNull();
+    expect(life.interact()).toBeNull();
+    expect(() => { life.update(0.03, 0, start, null, null); life.dispose(); }).not.toThrow();
+    const saved = AST.d;
+    try {
+      delete AST.d;
+      const bare = build(new THREE.Scene()).life({});
+      expect(bare.promptAt(start)).toBe('Slide down the ice');
+      expect(() => { bare.update(0.03, 0, start, null, null); bare.dispose(); }).not.toThrow();
+    } finally { AST.d = saved; }
+  });
+});

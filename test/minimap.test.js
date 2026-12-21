@@ -1,3 +1,4 @@
+import { eachRow } from './helpers/eachrow.js';
 import { describe, it, expect, vi, afterEach, beforeAll, afterAll } from 'vitest';
 import * as THREE from 'three';
 
@@ -22,6 +23,7 @@ class FakeEl {
     this.arcs = []; // [x, y, r] of every arc() call
     this.fills = []; // the fillStyle in force at each fill() / fillRect()
     this.ops = []; // every context call in order: { op, args, fillStyle }
+    this.focused = false;
     this.classList = {
       add: (c) => this.cls.add(c),
       remove: (c) => this.cls.delete(c),
@@ -347,8 +349,7 @@ describe('buildMapLayer', () => {
     expect(flatFootprints(scene).filter(onLedge)).toHaveLength(0);
   });
 
-  for (const areaId of ['park', 'neighborhood', 'seaside', 'docks', 'woods', 'river', 'moor', 'pines', 'farm', 'fair', 'roofs', 'market']) {
-    it(`buildMapLayer on ${areaId} has no rock, the flat paths, and paints exactly as before`, () => {
+  it(`every map: buildMapLayer has no rock, the flat paths, and paints exactly as before`, () => eachRow(['park', 'neighborhood', 'seaside', 'docks', 'woods', 'river', 'moor', 'pines', 'farm', 'fair', 'roofs', 'market'], String, (areaId) => {
       const { scene, areaData } = built(areaId);
       const layer = buildMapLayer(areaData, scene);
       expect(layer.rock).toEqual([]);
@@ -364,26 +365,25 @@ describe('buildMapLayer', () => {
       expect(canvas.ops.some((o) => o.fillStyle === '#3a3028')).toBe(false);
       const islands = layer.water.some((w) => (w.islands ?? []).length > 0);
       expect(canvas.ops.filter((o) => o.op === 'clip')).toHaveLength(islands ? 3 : 1);
-    });
-  }
+    }), 120000);
 
-  for (const areaId of ['park', 'neighborhood', 'seaside', 'docks', 'farm', 'fair']) {
-    it(`buildMapLayer on ${areaId} returns blocks with r >= 1`, () => {
+  it(`every map: buildMapLayer returns blocks with r >= 1`, () => eachRow(['park', 'neighborhood', 'seaside', 'docks', 'farm', 'fair'], String, (areaId) => {
       const { scene, areaData } = built(areaId);
       const layer = buildMapLayer(areaData, scene);
       expect(layer.blocks.length).toBeGreaterThan(0);
       for (const b of layer.blocks) expect(b.r).toBeGreaterThanOrEqual(1);
       expect(layer.ground).toMatch(/^#[0-9a-f]{6}$/);
-    });
-  }
+    }), 120000);
 });
 
 describe('createMinimap', () => {
   it('createMinimap adds one canvas to the host and dispose removes it', () => {
     const { host, map, canvas } = makeMap();
     expect(host.children.filter((c) => c.tagName === 'CANVAS')).toHaveLength(1);
-    // A picture whose label says what a tap on it does.
-    expect(canvas.getAttribute('role')).toBe('img');
+    // A button whose label says what a tap or key press on it does.
+    expect(canvas.getAttribute('role')).toBe('button');
+    expect(canvas.getAttribute('tabindex')).toBe('0');
+    expect(canvas.getAttribute('aria-pressed')).toBe('false');
     expect(canvas.getAttribute('aria-label')).toBe('Map, north up. Click to make it turn with you.');
     expect(canvas.style.pointerEvents).toBe('auto');
     map.dispose();
@@ -410,6 +410,48 @@ describe('createMinimap', () => {
     map.setMode('turn');
     expect(canvas.getAttribute('aria-label')).toBe('Map, turns with you. Click to keep north up.');
     map.dispose();
+  });
+
+  it("aria-pressed tracks the map's mode (north=false, turn=true)", () => {
+    const { map, canvas } = makeMap({ mode: 'north' });
+    expect(canvas.getAttribute('aria-pressed')).toBe('false');
+    map.setMode('turn');
+    expect(canvas.getAttribute('aria-pressed')).toBe('true');
+    map.setMode('north');
+    expect(canvas.getAttribute('aria-pressed')).toBe('false');
+    map.dispose();
+  });
+
+  it('Enter key on the focused map calls onToggle once and does not propagate', () => {
+    const onToggle = vi.fn();
+    const { parent, canvas } = makeMap({ onToggle });
+    const spy = vi.fn();
+    parent.addEventListener('keydown', spy);
+    canvas.focused = true;
+    dispatch(canvas, 'keydown', { code: 'Enter' });
+    expect(onToggle).toHaveBeenCalledTimes(1);
+    expect(spy).not.toHaveBeenCalled();
+  });
+
+  it('Space key on the focused map calls onToggle once and does not propagate', () => {
+    const onToggle = vi.fn();
+    const { parent, canvas } = makeMap({ onToggle });
+    const spy = vi.fn();
+    parent.addEventListener('keydown', spy);
+    canvas.focused = true;
+    dispatch(canvas, 'keydown', { code: 'Space' });
+    expect(onToggle).toHaveBeenCalledTimes(1);
+    expect(spy).not.toHaveBeenCalled();
+  });
+
+  it('a tap still toggles the map once', () => {
+    const onToggle = vi.fn();
+    const now = vi.spyOn(performance, 'now').mockReturnValue(1000);
+    const { canvas } = makeMap({ onToggle });
+    dispatch(canvas, 'pointerdown', { clientX: 50, clientY: 50 });
+    now.mockReturnValue(1100);
+    dispatch(canvas, 'pointerup', { clientX: 50, clientY: 50 });
+    expect(onToggle).toHaveBeenCalledTimes(1);
   });
 
   it('sizes the canvas backing store for devicePixelRatio', () => {

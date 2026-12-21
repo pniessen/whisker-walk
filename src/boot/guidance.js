@@ -5,6 +5,7 @@ import { pauseCardFor, pauseSoundOf } from '../game/walk.js';
 import { createTips } from '../game/tips.js';
 import { createGuideWalk } from '../game/guidewalk.js';
 import { createGuideBubble } from '../ui/guidebubble.js';
+import { deviceStill } from '../reducedmotion.js';
 
 /** @param {import('../types/bootdeps.js').GuidanceDeps} d */
 export function createGuidance(d) {
@@ -26,7 +27,7 @@ export function createGuidance(d) {
   // The guided first walk and the first camp walk (src/game/guidewalk.js) use
   // the same bubble, with a ring round the real control (ui/guidebubble.js);
   // the hints begin, update and end them (their `coach`).
-  const bubble = createGuideBubble({ hud, getIsTouch, getReduced: () => settings.get('reducedMotion') === true });
+  const bubble = createGuideBubble({ hud, getIsTouch, getReduced: () => settings.get('reducedMotion') === true || deviceStill(getSession()) });
   const guideWalk = createGuideWalk({
     player, progression, settings, hud, audio, bubble, touchUI, camera, // (the camera is not on the session: the follow step turns the view to the guide)
     getIsTouch,

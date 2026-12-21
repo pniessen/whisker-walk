@@ -9,6 +9,7 @@
 import { createPadState, stepPad, applyDeadZone, isPressed, PAD_BUTTONS } from './gamepadinput.js';
 import { repeatGate } from './gamepadnavcore.js';
 import { line } from './tutorialwords.js';
+import { coop } from './coopseam.js';
 
 const DPAD = /** @type {Record<string, string>} */ ({ 12: 'up', 13: 'down', 14: 'left', 15: 'right' });
 const STICK_NAV = 0.5; // a menu step needs a firm push
@@ -18,7 +19,7 @@ const LOOK_RAD_PER_SEC = 3.2; // the hero cat's turn at full right-stick push
 /** @param {import('./types/padglue.js').PadGlueOptions} opts */
 export function createGamepad({
   win = window, nav = navigator,
-  getEngaged, getCameraMode, isFighting, isWalkingOn, canResume,
+  getEngaged, getCameraMode, isFighting, isWalkingOn, canResume, stickWalks,
   onMove, onOrbit, onAction, onKick, onResume, toast, onPadUse, onPadConnect, onPadDisconnect, onMenuButton, onLook,
   menuNav: menuNavIn = /** @type {{ alt: (d: string) => void, step: (d: string, clock: number) => void, scroll: (x: number, y: number) => void, press: () => void, zoom?: (d: string) => void, settle?: () => void, enter: () => void } | null} */ (null), menuNavFactory = /** @type {(() => { alt: (d: string) => void, step: (d: string, clock: number) => void, scroll: (x: number, y: number) => void, press: () => void, zoom?: (d: string) => void, settle?: () => void, enter: () => void }) | null} */ (null), padBack = /** @type {(() => void) | null} */ (null), doc = typeof document === 'undefined' ? null : document,
 }) {
@@ -48,10 +49,20 @@ export function createGamepad({
   // { id, vendor } of a pad: Chrome's id reads "... (STANDARD GAMEPAD Vendor: 054c Product: 0ce6)", Firefox's "054c-0ce6-...".
   const infoOf = (/** @type {{ id?: string }} */ p) => ({ id: p.id, vendor: (/Vendor:\s*(\w{4})/i.exec(/** @type {string} */ (p.id)) || /^(\w{4})-\w{4}-/.exec(/** @type {string} */ (p.id)) || [])[1] ?? null });
 
+  // The pad is gone (unplugged, or found missing by pick()): let go of everything it held, once, and forget
+  // its menu buttons, so a button down at the unplug does not swallow the next pad's first press.
+  const release = () => {
+    if (state.moving) onMove?.(null);
+    if (state.kick) onKick?.(false);
+    state = createPadState();
+    gate = null; prevDir = null; held = new Set(); prevDown = new Set();
+  };
+
   const pick = () => {
     let pads;
     try { pads = nav.getGamepads() || []; } catch { return null; }
     if (activeIndex != null && pads[activeIndex]?.connected) return pads[activeIndex];
+    if (activeIndex != null) release(); // lost before (or without) the disconnect event
     for (const p of pads) {
       if (p && p.connected && p.mapping === 'standard') { activeIndex = p.index; state = createPadState(); return p; }
     }
@@ -63,16 +74,14 @@ export function createGamepad({
     win.addEventListener?.('gamepadconnected', (e) => {
       if (e.gamepad?.mapping !== 'standard') return; // unknown layout: do nothing rather than guess
       if (activeIndex == null) { activeIndex = e.gamepad.index; state = createPadState(); }
-      onPadConnect?.(/** @type {never} */ (infoOf(e.gamepad)));
+      onPadConnect?.(infoOf(e.gamepad));
       if (!announced) { announced = true; toast?.(line('pad.connected')); }
     });
     win.addEventListener?.('gamepaddisconnected', (e) => {
       if (e.gamepad?.index !== activeIndex) return;
       activeIndex = null;
-      onPadDisconnect?.(/** @type {never} */ (infoOf(e.gamepad)));
-      // Let go of the stick if it was held when the cable came out.
-      if (state.moving) onMove?.(null);
-      state = createPadState();
+      onPadDisconnect?.(infoOf(e.gamepad));
+      release();
     });
   }
 
@@ -85,6 +94,9 @@ export function createGamepad({
     return getEngaged?.() ? 'walk' : 'menu';
   };
 
+  // Couch play's lost-controller card is over the pause card: nothing walks on from under it.
+  const mayResume = () => !coop.lost && canResume?.();
+
   // One frame in menu mode. `down` = the pad's buttons as booleans, armed ones only.
   /** @param {import('./types/coop.js').PadSnapshot} pad @param {boolean[]} down @param {number} dt */
   function menuFrame(pad, down, dt) {
@@ -92,7 +104,7 @@ export function createGamepad({
     const edge = (/** @type {number} */ i) => down[i] && !prevDown.has(i);
     let dir = /** @type {string | null} */ (null);
     for (const i of Object.keys(DPAD)) if (down[/** @type {number} */ (/** @type {unknown} */ (i))]) dir = DPAD[i];
-    if (!dir) {
+    if (!dir && !stickWalks?.()) { // on the walk-around map the stick walks her (worldwalk/input.js), it does not also hop focus
       const x = axes[0] || 0, y = axes[1] || 0;
       if (Math.hypot(x, y) > STICK_NAV) dir = Math.abs(x) >= Math.abs(y) ? (x < 0 ? 'left' : 'right') : (y < 0 ? 'up' : 'down');
     }
@@ -115,7 +127,7 @@ export function createGamepad({
     if ((sx || sy) && !spun) menuNav.scroll(sx, sy);
     if (edge(PAD_BUTTONS.A)) {
       // Keep exploring needs pointer lock, which a pad press cannot ask for: resume like Start does.
-      if (doc?.activeElement?.id === 'btn-resume' && canResume?.()) onResume?.();
+      if (doc?.activeElement?.id === 'btn-resume' && mayResume()) onResume?.();
       else menuNav.press();
     }
     if (edge(PAD_BUTTONS.B)) padBack?.();
@@ -125,7 +137,7 @@ export function createGamepad({
     taken(PAD_BUTTONS.Y); // on a den walk's pause card, Y opens the den panel here too
     if (edge(PAD_BUTTONS.L1) && !taken(PAD_BUTTONS.L1)) menuNav.zoom?.('out');
     if (edge(PAD_BUTTONS.R1) && !taken(PAD_BUTTONS.R1)) menuNav.zoom?.('in');
-    if (edge(PAD_BUTTONS.START) && !taken(PAD_BUTTONS.START) && canResume?.()) onResume?.();
+    if (edge(PAD_BUTTONS.START) && !taken(PAD_BUTTONS.START) && mayResume()) onResume?.();
     // A card or screen that opened while the pad is the active input starts ringed.
     if (doc?.body?.classList?.contains?.('pad-focus')) menuNav.settle?.();
   }
@@ -166,7 +178,7 @@ export function createGamepad({
       if (onPadUse && clock - lastUse >= USE_EVERY_MS
         && (buttons.some(Boolean) || Math.hypot(pad.axes?.[0] || 0, pad.axes?.[1] || 0) > STICK_NAV || Math.hypot(pad.axes?.[2] || 0, pad.axes?.[3] || 0) > STICK_NAV)) {
         lastUse = clock;
-        onPadUse(/** @type {never} */ (infoOf(pad)));
+        onPadUse(infoOf(pad));
       }
       if (mode === 'none') return;
       if (mode === 'menu') {
@@ -182,7 +194,7 @@ export function createGamepad({
       if (r.orbit) onOrbit?.(r.orbit.dx, r.orbit.dy);
       if (r.kick !== undefined) onKick?.(r.kick);
       for (const name of r.actions) {
-        if (name === 'pause' && !engaged) { if (canResume?.()) onResume?.(); }
+        if (name === 'pause' && !engaged) { if (mayResume()) onResume?.(); }
         else onAction?.(name);
       }
     },

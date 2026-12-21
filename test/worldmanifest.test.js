@@ -1,19 +1,23 @@
-// The world manifest's contract (docs/new-world.md): features/worlds.json and the hand tables must name the same worlds.
+// The world manifest's contract (docs/new-world.md): the world cards' rows (features/worlds/<id>.json, "row") and the hand tables must name the same worlds.
 // It only COMPARES. No table is built from the manifest, and in particular not the save's `walks` keys or STORY_PLACE_IDS:
 // those allow-lists decide what a child's save may hold and stay written by hand.
 //
-// A failure says which line is missing from which file. A table a world rightly has no line in goes in KNOWN_GAPS, with why.
+// A failure says which line is missing from which file. A table a world rightly has no line in goes in KNOWN_GAPS, with why
+// (a world in the registry says it on its card, "gaps", so a new world edits no line of this file).
 import { describe, it, expect } from 'vitest';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { readSource } from './helpers/readsrc.js';
-import { AREA_LOADERS, AREA_ENTRY_MODULES } from '../src/world/areas.js';
+import { AREA_LOADERS, AREA_ENTRY_MODULES, REGISTRY_IDS } from '../src/world/areas.js';
+import { COOP_READY, coopReady } from '../src/coop/table.js';
 import { CATALOG } from '../src/progression.js';
 import { defaultState } from '../src/progsanitize.js';
+import { RESERVED_PLACE_IDS } from '../src/reservedplaces.js';
 import { STORY_PLACE_IDS } from '../src/placestory/save.js';
 import { PLACE_STORIES } from '../src/placestory/list.js';
-import { JOB_PLACES } from '../src/jobs/jobflag.js';
+import { JOB_PLACES, DEV_JOB_PLACES } from '../src/jobs/jobflag.js';
 import { PLACE_LOADERS } from '../src/jobs/places/registry.js';
 import { TERRITORIES, LAND } from '../src/territories.js';
+import { FLAG_PLACES, FLAG_LAND, FLAG_IDS } from '../src/flagplaces.js';
 import { LAYOUT, STREET_PLACES, GATE_PLACES, TOWN_PLACES, STREET_LAND, GATE_LAND, TOWN_LAND } from '../src/worldmap.js';
 import { REGIONS } from '../src/regions.js';
 import { ICON, STREET_ICON } from '../src/ui/territorymap.js';
@@ -21,30 +25,31 @@ import { PLACE_WORDS as CLAN_PLACE_WORDS } from '../src/clanwords.js';
 import { PLACE_WORDS as OFF_PLACE_WORDS } from '../src/offclanwords.js';
 import { DEN_HOP } from '../src/world/denflap.js';
 import { STAGED_AREAS } from '../scripts/buildjson.mjs';
-import { manifestText } from '../scripts/manifest-from-today.mjs';
+import { readCards, registryIds, cardText, CARD_KEYS, GAP_WORDS } from '../scripts/worldcards.mjs';
 
-const FILE = 'features/worlds.json';
-const TEXT = readFileSync(new URL(`../${FILE}`, import.meta.url), 'utf8');
+const FILE = 'features/worlds/<id>.json';
+const CARDS = readCards();
 /** @type {import('../src/types/worlds').WorldRow[]} */
-const ROWS = JSON.parse(TEXT).worlds;
+const ROWS = CARDS.map((c) => c.card.row);
 const IDS = ROWS.map((r) => r.id);
 
 const FIELDS = ['budget', 'flag', 'gate', 'id', 'jobs', 'map', 'modules', 'nameKey', 'region', 'storyPlace', 'storyRecord', 'walksKey'];
-const MAP_TABLES = { TERRITORIES, STREET_PLACES, GATE_PLACES, TOWN_PLACES };
+const MAP_TABLES = { TERRITORIES, STREET_PLACES, GATE_PLACES, TOWN_PLACES, FLAG_PLACES }; // (FLAG_PLACES: the places a ?switch keeps off the map, src/flagplaces.js)
 const nodeOf = (id) => ROWS.find((r) => r.id === id)?.map?.node ?? id; // (the Neighbourhood is 'town' on the map)
+const unbuilt = (id) => RESERVED_PLACE_IDS.includes(id) && !IDS.includes(id); // the save keeps its id before its world has a row
 
 // One entry per hand table that every world has a line in. `ids` reads the table as it is today.
 const TABLES = [
   { key: 'loader', file: 'src/world/areas.js', table: 'AREA_LOADERS', ids: () => Object.keys(AREA_LOADERS) },
   { key: 'modules', file: 'src/world/areas.js', table: 'AREA_ENTRY_MODULES', ids: () => Object.keys(AREA_ENTRY_MODULES) },
   { key: 'catalog', file: 'src/progcatalogue.js', table: 'CATALOG.areas', ids: () => Object.keys(CATALOG.areas) },
-  { key: 'walks', file: 'src/progsanitize.js', table: 'defaultState().walks', ids: () => Object.keys(defaultState().walks) },
+  { key: 'walks', file: 'src/progsanitize.js', table: 'defaultState().walks', ids: () => Object.keys(defaultState().walks).filter((k) => !unbuilt(k)) },
   { key: 'region', file: 'src/regions.js', table: 'REGIONS members', ids: () => REGIONS.flatMap((r) => [...r.members]) },
-  { key: 'map', file: 'src/worldmap.js or src/territories.js', table: 'TERRITORIES / STREET_PLACES / GATE_PLACES / TOWN_PLACES', ids: () => Object.values(MAP_TABLES).flatMap((l) => l.map((p) => p.areaId)) },
-  { key: 'layout', file: 'src/worldmap.js', table: 'LAYOUT', ids: () => Object.keys(LAYOUT), as: nodeOf },
-  { key: 'land', file: 'src/worldmap.js or src/territories.js', table: 'LAND / STREET_LAND / GATE_LAND / TOWN_LAND', ids: () => Object.keys({ ...LAND, ...STREET_LAND, ...GATE_LAND, ...TOWN_LAND }), as: nodeOf },
+  { key: 'map', file: 'src/worldmap.js or src/territories.js', table: 'TERRITORIES / STREET_PLACES / GATE_PLACES / TOWN_PLACES / FLAG_PLACES', ids: () => Object.values(MAP_TABLES).flatMap((l) => l.map((p) => p.areaId)) },
+  { key: 'layout', file: 'src/worldmap.js', table: 'LAYOUT', ids: () => [...Object.keys(LAYOUT), ...FLAG_IDS], as: nodeOf },
+  { key: 'land', file: 'src/worldmap.js or src/territories.js', table: 'LAND / STREET_LAND / GATE_LAND / TOWN_LAND', ids: () => Object.keys({ ...LAND, ...STREET_LAND, ...GATE_LAND, ...TOWN_LAND, ...FLAG_LAND }), as: nodeOf },
   { key: 'icon', file: 'src/ui/territorymap.js', table: 'ICON / STREET_ICON', ids: () => Object.keys({ ...ICON, ...STREET_ICON }), as: nodeOf },
-  { key: 'jobplaces', file: 'src/jobs/jobflag.js', table: 'JOB_PLACES', ids: () => [...JOB_PLACES] },
+  { key: 'jobplaces', file: 'src/jobs/jobflag.js', table: 'JOB_PLACES', ids: () => [...JOB_PLACES, ...DEV_JOB_PLACES] },
   { key: 'jobloader', file: 'src/jobs/places/registry.js', table: 'PLACE_LOADERS', ids: () => Object.keys(PLACE_LOADERS) },
   { key: 'picture', file: 'public/places/', table: '<id>.jpg', ids: () => pictures('public/places', '.jpg') },
   { key: 'thumb', file: 'public/places/thumb/, baked by scripts/bake-places.mjs', table: '<id>.webp', ids: () => pictures('public/places/thumb', '.webp') },
@@ -57,16 +62,14 @@ function pictures(dir, ext) {
 const HOME = 'home, not a place to unlock: built from the home screen';
 const UPSTAIRS = 'the den\'s Upstairs (?upstairs=1): a room behind the den\'s north door, no catalog row, map entry, picture or walk count';
 const FLAP = 'the Secret Garden: reached only by the den\'s hidden cat flap, so that it stays a secret';
-const SKYREACH = 'Skyreach: a flagged prototype, reached only by ?skyreach=1 (no catalog row, map entry, gate, picture or walk count; save-free)';
+const SKYREACH = 'Skyreach: on the maps only behind ?skyreach=1 (map step); no jobs yet';
 const DEVSWITCH = (/** @type {string} */ sw) => `a dev-switch world (?${sw}=1, src/devworlds.js): no catalog row, map entry, picture or walk count until the owner puts it on the map`;
+// A world on the maps only while its switch is in the address (the map step): its catalog row, region, map place, spot, land and icon are spread into those tables at load only with ?<id>=1 (test/dunesmap.test.js reads them with it on), so with the switch off nothing of it is in them.
+const MAPSTEP = (/** @type {string} */ sw) => `on the maps only with ?${sw}=1 in the address (tables spread at load; the map step): the switch-off tables are byte-for-byte as before`;
 /** @type {Record<string, Record<string, string>>} */
-const KNOWN_GAPS = {
+const HAND_GAPS = {
   skyreach: {
-    catalog: SKYREACH, walks: SKYREACH, region: SKYREACH, map: SKYREACH, layout: SKYREACH, land: SKYREACH, icon: SKYREACH, jobplaces: SKYREACH, jobloader: SKYREACH, picture: SKYREACH, thumb: SKYREACH,
-  },
-  hollow: { // (scripts/newworld.mjs writes this entry)
-    catalog: DEVSWITCH('hollow'), walks: DEVSWITCH('hollow'), region: DEVSWITCH('hollow'), map: DEVSWITCH('hollow'), layout: DEVSWITCH('hollow'), land: DEVSWITCH('hollow'),
-    icon: DEVSWITCH('hollow'), jobplaces: DEVSWITCH('hollow'), jobloader: DEVSWITCH('hollow'), picture: DEVSWITCH('hollow'), thumb: DEVSWITCH('hollow'),
+    jobplaces: SKYREACH, jobloader: SKYREACH,
   },
   den: {
     catalog: HOME, region: HOME, map: HOME, layout: HOME, land: HOME, icon: HOME, jobplaces: `${HOME}; jobs never apply in the den`, jobloader: HOME,
@@ -82,27 +85,40 @@ const KNOWN_GAPS = {
     land: FLAP, icon: FLAP, jobplaces: FLAP, jobloader: FLAP, picture: FLAP, thumb: FLAP,
   },
 };
+// and the registry's worlds' own gaps, from their cards: 'devswitch' and 'mapstep' stand for the two reasons above, any other text is the reason itself
+const GAP_REASON = { devswitch: DEVSWITCH, mapstep: MAPSTEP };
+/** @type {Record<string, Record<string, string>>} */
+const CARD_GAPS = Object.fromEntries(CARDS.filter((c) => c.card.gaps).map(({ id, card }) => [id, Object.fromEntries(Object.entries(card.gaps)
+  .map(([key, why]) => [key, GAP_REASON[/** @type {keyof typeof GAP_REASON} */ (why)]?.(id) ?? why]))]));
+const KNOWN_GAPS = { ...HAND_GAPS, ...CARD_GAPS };
 // A story record id the save keeps that no src/placestory/list.js row writes.
 /** @type {Record<string, string>} */
 const KNOWN_RECORD_GAPS = {
 };
 // A story record that belongs to no single world.
 /** @type {Record<string, string>} */
-const NOT_A_WORLD_RECORD = { mochi: 'Mochi Grows Up follows the kitten across places (src/placestory/mochi/), not one world' };
+const NOT_A_WORLD_RECORD = {
+  mochi: 'Mochi Grows Up follows the kitten across places (src/placestory/mochi/), not one world',
+  // reserved place ids (src/reservedplaces.js): in the save before the place is on the map. --promote takes a line out.
+};
 // A loader added outside AREA_LOADERS' object, which Node cannot see.
 /** @type {Record<string, string>} */
 const KNOWN_PRIVATE_LOADERS = { family: 'the private family build only (__PRIVATE_FAMILY__): not in the public game, so not in the manifest' };
 
 const gap = (id, key) => KNOWN_GAPS[id]?.[key];
 
-describe('the world manifest: the file', () => {
+describe('the world manifest: the cards', () => {
   it('has the same fields on every row, sorted, and one row per id in order', () => {
     for (const r of ROWS) expect(Object.keys(r), `${FILE}: row ${r.id}`).toEqual(FIELDS);
+    for (const c of CARDS) expect(c.card.row.id, `features/worlds/${c.id}.json holds another world's row`).toBe(c.id);
     expect(IDS, `${FILE}: rows sorted by id, none twice`).toEqual([...new Set(IDS)].sort());
   });
-  it('is laid out as scripts/manifest-from-today.mjs writes it, and under 800 lines', () => {
-    expect(TEXT).toBe(manifestText(ROWS));
-    expect(TEXT.split('\n').length, `${FILE} is too long: split it per pack`).toBeLessThanOrEqual(800);
+  it('is laid out as scripts/worldcards.mjs writes it, and each card under 800 lines', () => {
+    for (const c of CARDS) {
+      expect(c.text, `features/worlds/${c.id}.json`).toBe(cardText(c.card));
+      expect(c.text.split('\n').length, `features/worlds/${c.id}.json is too long`).toBeLessThanOrEqual(800);
+    }
+    expect(existsSync(new URL('../features/worlds.json', import.meta.url)), 'the one-file manifest is gone: each world has its card').toBe(false);
   });
   it('is never read by the game (it costs start-up nothing)', () => {
     const root = new URL('../src/', import.meta.url);
@@ -110,6 +126,37 @@ describe('the world manifest: the file', () => {
       .filter((f) => /\.(js|mjs|json)$/.test(f) && !f.startsWith('family/private'))
       .filter((f) => /import[^\n]*worlds\.json|['"`][^'"`\n]*features\/worlds/.test(readSource(`src/${f}`)));
     expect(readers, 'src/ must not import features/worlds.json').toEqual([]);
+  });
+});
+
+describe('the world registry and its cards (one world, its own files)', () => {
+  const reg = new Set(REGISTRY_IDS);
+  it('the game finds the same registry files as the build scripts (Vite\'s glob and the folder)', () => {
+    expect([...REGISTRY_IDS]).toEqual(registryIds());
+    expect(REGISTRY_IDS.length).toBeGreaterThan(0);
+  });
+  it('a world in the registry has a card that says its couch play and its life; any other card holds only its row', () => {
+    for (const { id, card } of CARDS) {
+      if (reg.has(id)) {
+        expect(typeof card.coop, `features/worlds/${id}.json: "coop" (true or false)`).toBe('boolean');
+        expect(typeof card.life, `features/worlds/${id}.json: "life" (true or false)`).toBe('boolean');
+      } else expect(Object.keys(card), `features/worlds/${id}.json: '${id}' is not in the registry (src/world/registry/), so its lines are in the hand tables`).toEqual(['row']);
+      for (const k of Object.keys(card)) expect(CARD_KEYS, `features/worlds/${id}.json: ${k}`).toContain(k);
+    }
+    for (const id of reg) expect(IDS, `src/world/registry/${id}.js has no card (features/worlds/${id}.json)`).toContain(id);
+  });
+  it('a card\'s couch play is the game\'s, and a solo world has no line in src/coop/table.js', () => {
+    for (const { id, card } of CARDS.filter((c) => reg.has(c.id))) {
+      expect(coopReady(id), `features/worlds/${id}.json: "coop"`).toBe(card.coop);
+      expect(Object.hasOwn(COOP_READY, id), `src/coop/table.js: ${card.coop ? 'a ready world keeps its `true` line' : `'${id}' is solo: its line is the card's`}`).toBe(card.coop);
+    }
+  });
+  it('a card\'s gaps use the two words or a reason, and never twice', () => {
+    for (const { id, card } of CARDS.filter((c) => c.card.gaps)) {
+      expect(HAND_GAPS[id], `${id}: in HAND_GAPS and on its card`).toBeUndefined();
+      expect(Object.keys(card.gaps).length, `features/worlds/${id}.json: an empty "gaps" (leave it out)`).toBeGreaterThan(0);
+      for (const why of Object.values(card.gaps)) expect(GAP_WORDS.includes(why) || why.length > 10, `features/worlds/${id}.json: gap reason '${why}'`).toBe(true);
+    }
   });
 });
 
@@ -122,7 +169,7 @@ describe('the world manifest: every hand table and the manifest name the same wo
         .map((r) => `${t.file}: ${t.table} has no line for '${as(r.id)}' (a row of ${FILE})`);
       expect(missing).toEqual([]);
       const known = new Set(IDS.map(as));
-      const unlisted = [...have].filter((k) => !known.has(k))
+      const unlisted = [...have].filter((k) => !known.has(k) && !(t.key === 'walks' && RESERVED_PLACE_IDS.includes(k))) // (a reserved id is counted before its world exists)
         .map((k) => `${FILE}: no row for '${k}', which ${t.table} (${t.file}) names`);
       expect(unlisted).toEqual([]);
       const stale = IDS.filter((id) => gap(id, t.key) && have.has(as(id))).map((id) => `KNOWN_GAPS.${id}.${t.key} is no longer true: remove it`);
@@ -220,7 +267,7 @@ describe('the world manifest: stories (compare only: STORY_PLACE_IDS is the save
   });
   it('every STORY_PLACE_IDS entry is a world\'s record', () => {
     const records = new Set(ROWS.map((r) => r.storyRecord));
-    const orphans = STORY_PLACE_IDS.filter((id) => !records.has(id) && !NOT_A_WORLD_RECORD[id])
+    const orphans = STORY_PLACE_IDS.filter((id) => !records.has(id) && !NOT_A_WORLD_RECORD[id] && !RESERVED_PLACE_IDS.includes(id))
       .map((id) => `${FILE}: no row has storyRecord '${id}', which STORY_PLACE_IDS (src/placestory/save.js) names`);
     expect(orphans).toEqual([]);
     for (const id of Object.keys(NOT_A_WORLD_RECORD)) {

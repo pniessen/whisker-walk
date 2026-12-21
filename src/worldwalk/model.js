@@ -6,9 +6,11 @@ import { STREET_LAND, GATE_LAND, TOWN_LAND } from '../worldmap.js';
 import { SCALE, MOON_H, buildLinks, buildGraph, atNode, nearest, route, reachable } from './graph.js';
 import { foundPairs, addTunnelEdges } from './tunnels.js';
 import { groundH } from './terrain.js';
+import { campSites } from './geography.js';
+import { FLAG_LAND, SKY_H } from '../flagplaces.js';
 
 /** @type {Record<string, string>} */
-const LANDS = { ...LAND, ...STREET_LAND, ...GATE_LAND, ...TOWN_LAND };
+const LANDS = { ...LAND, ...STREET_LAND, ...GATE_LAND, ...TOWN_LAND, ...FLAG_LAND };
 
 // Can she walk to this place now? A place she owns, today's place, or a free one that is open. Everything else (a gate
 // still shut, one that costs paws, one not built yet) stands behind a gate on its road.
@@ -40,7 +42,7 @@ export function walkMapModel(/** @type {import('../types/save.js').State | null 
   const wm = worldMapModel(state, catalog, { touch });
   const stops = wm.regions.map((r) => ({
     id: r.areaId, regionId: r.id, name: r.name, kind: r.kind,
-    x: r.x * SCALE, z: r.y * SCALE, h: r.id === 'moon' ? MOON_H : r.afar ? 0 : groundH(r.x * SCALE, r.y * SCALE), // (on its terrace)
+    x: r.x * SCALE, z: r.y * SCALE, h: r.id === 'moon' ? MOON_H : r.id === 'skyreach' ? SKY_H : r.afar ? 0 : groundH(r.x * SCALE, r.y * SCALE), // (on its terrace)
     afar: !!r.afar, owned: !!r.owned, selected: !!r.selected, locked: !!r.locked, canOpen: !!r.canOpen, price: r.price, status: r.status,
     line: r.line, mapLine: r.mapLine, next: !!r.next, upNext: !!r.next, // markNext marks the region itself (wm.next is that region, not an id), so read the mark
     color: LANDS[r.id] ?? '#b9dc8f',
@@ -55,7 +57,7 @@ export function walkMapModel(/** @type {import('../types/save.js').State | null 
   const tunnels = foundPairs(state); // a found secret tunnel is also a road between its two places (?tunnels=1)
   if (tunnels.length) addTunnelEdges(graph, stops, tunnels);
   const at = stops.find((s) => s.selected) ?? stops.find((s) => s.id === 'neighborhood') ?? stops[0];
-  return { wm, stops, links, graph, blocked, start: at.id, requires, tunnels };
+  return { wm, stops, links, graph, blocked, start: at.id, requires, tunnels, camps: campSites(wm, links) };
 }
 
 /** The node a trip to this place ends at: the place itself, or its gate while it is shut. */

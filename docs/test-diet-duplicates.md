@@ -19,6 +19,8 @@ The full measurement (every test file, 2026-12-10), and what was done with it. M
 - **Next job:** the rows marked "left for the next job". Several are covered only by a file about something else (move them to a better home, or leave them), some have a golden fixture or a named pin (`catgolden`, `profilepin`), and some are already in `test/heavy.js` (`stalktail`).
 - The table below is the measurement **before** the folds (the "also covered by" names are as measured).
 - Coverage after the folds (`node scripts/testdiet.mjs --check`): lines 97.51 % (baseline 97.37), branches 89.72 % (89.46).
+- **Checked again 2026-12-17** (`docs/reviews/2026-12-17-test-diet-duplicates-doc.md`): the 24 "folded" files are gone and their containers exist; every other file in the table still exists under its name (no test file was deleted or renamed since 2026-12-10), so each "left for the next job" and "kept" row still holds, and no further folds have landed. The tree now has 1306 `test/*.test.js` files (1313 with the `test/*/` folders), so the counts above are of 2026-12-10. The 97.51 % / 89.72 % figures are that day's measurement and were not re-run (it is a full coverage run); the baseline file (`test/fixtures/test-diet-baseline.json`, recorded 2026-12-08, not re-recorded) still reads lines 97.37, branches 89.46, as quoted.
+- In `test/heavy.js` today: `areas` (row 1) and `scarmesh` (the container of row 45) are in the heavy table; `platformaudit` (row 1's container) and `stalktail` (row 31) are in the mid table.
 
 ## Result
 
@@ -133,3 +135,117 @@ Wholly contained in another file, but the diet rules protect them. The largest 3
 | `test/boardcloud.test.js` | 104 | 56 | save / sanitizer / cloud |
 | `test/postdeploysmoke.test.js` | 35 | 6 | smoke |
 
+## Status (checked 2026-12-18)
+
+Read-only check against `main` at `9b9e3097b`: `ls test`, `git log --diff-filter=DR` since the fold commit, `git log` per file, and `test/heavy.js`. `testdup.mjs --run` was **not** run; no test, baseline or fixture was touched.
+
+**Summary of the 93 rows:** 24 FOLDED (all by `3a584bbed`; every one is gone from `test/`, every container exists), 0 GONE by any other route (no candidate was deleted or renamed outside that commit), 69 STILL THERE (37 "left for the next job", and 32 kept on purpose: 3 frozen traces, 20 parallel shards of `catcape.*` / `catbackitems.*`, 9 that test `scripts/`). No row has been folded, moved or edited since 2026-12-10; the rows with a named pin (`catgolden`, `profilepin`) or in `heavy.js` (`areas`, `stalktail`) are unchanged too.
+
+| # | File | Status |
+|---|---|---|
+| 1 | `test/areas.test.js` | STILL THERE, still open (no commit since 2026-12-10 touches it) |
+| 2 | `test/growtrace.moor.off.test.js` | STILL THERE, kept on purpose (frozen trace) |
+| 3 | `test/areaimport.test.js` | STILL THERE, still open (no commit since 2026-12-10 touches it) |
+| 4 | `test/horizonwater.test.js` | STILL THERE, still open (no commit since 2026-12-10 touches it) |
+| 5 | `test/growtrace.off.test.js` | STILL THERE, kept on purpose (frozen trace) |
+| 6 | `test/woodsgrowtrace.off.test.js` | STILL THERE, kept on purpose (frozen trace) |
+| 7 | `test/minimaptrees.test.js` | FOLDED: `3a584bbed` (2026-12-10, step 5, "fold 24 duplicate test files"); file gone, container `minimap` exists |
+| 8 | `test/silhouette.test.js` | STILL THERE, still open (no commit since 2026-12-10 touches it) |
+| 9 | `test/sheen.test.js` | STILL THERE, still open (no commit since 2026-12-10 touches it) |
+| 10 | `test/canopies.test.js` | STILL THERE, still open (no commit since 2026-12-10 touches it) |
+| 11 | `test/lighthousewords.test.js` | FOLDED: `3a584bbed` (2026-12-10, step 5, "fold 24 duplicate test files"); file gone, container `lighthousefinds` exists |
+| 12 | `test/fairstalls.test.js` | STILL THERE, still open (no commit since 2026-12-10 touches it) |
+| 13 | `test/catbackitems.flowerbasket.test.js` | STILL THERE, kept on purpose (parallel shard) |
+| 14 | `test/catbackitems.haybalepack.test.js` | STILL THERE, kept on purpose (parallel shard) |
+| 15 | `test/catbackitems.backpack.test.js` | STILL THERE, kept on purpose (parallel shard) |
+| 16 | `test/catbackitems.jetpack.test.js` | STILL THERE, kept on purpose (parallel shard) |
+| 17 | `test/catcape.tie.confetticape.test.js` | STILL THERE, kept on purpose (parallel shard) |
+| 18 | `test/catcape.tie.doormatcape.test.js` | STILL THERE, kept on purpose (parallel shard) |
+| 19 | `test/catcape.tie.cape.test.js` | STILL THERE, kept on purpose (parallel shard) |
+| 20 | `test/catgolden.test.js` | STILL THERE, still open (no commit since 2026-12-10 touches it) |
+| 21 | `test/catcape.tail.confetticape.test.js` | STILL THERE, kept on purpose (parallel shard) |
+| 22 | `test/catcape.fur.confetticape.test.js` | STILL THERE, kept on purpose (parallel shard) |
+| 23 | `test/catcape.tie.beachtowelcape.test.js` | STILL THERE, kept on purpose (parallel shard) |
+| 24 | `test/catcape.tail.doormatcape.test.js` | STILL THERE, kept on purpose (parallel shard) |
+| 25 | `test/catcape.fur.doormatcape.test.js` | STILL THERE, kept on purpose (parallel shard) |
+| 26 | `test/catcape.fur.cape.test.js` | STILL THERE, kept on purpose (parallel shard) |
+| 27 | `test/catcape.tail.cape.test.js` | STILL THERE, kept on purpose (parallel shard) |
+| 28 | `test/catcape.fur.beachtowelcape.test.js` | STILL THERE, kept on purpose (parallel shard) |
+| 29 | `test/catcape.tail.beachtowelcape.test.js` | STILL THERE, kept on purpose (parallel shard) |
+| 30 | `test/reefdecor.test.js` | STILL THERE, still open (no commit since 2026-12-10 touches it) |
+| 31 | `test/stalktail.test.js` | STILL THERE, still open (no commit since 2026-12-10 touches it) |
+| 32 | `test/catcape.sit.confetticape.test.js` | STILL THERE, kept on purpose (parallel shard) |
+| 33 | `test/catcape.sit.doormatcape.test.js` | STILL THERE, kept on purpose (parallel shard) |
+| 34 | `test/catcape.sit.cape.test.js` | STILL THERE, kept on purpose (parallel shard) |
+| 35 | `test/catcape.sit.beachtowelcape.test.js` | STILL THERE, kept on purpose (parallel shard) |
+| 36 | `test/catnames.test.js` | FOLDED: `3a584bbed` (2026-12-10, step 5, "fold 24 duplicate test files"); file gone, container `straycats` exists |
+| 37 | `test/phonequarter.test.js` | FOLDED: `3a584bbed` (2026-12-10, step 5, "fold 24 duplicate test files"); file gone, container `phonehud` exists |
+| 38 | `test/greenhousegoals.test.js` | FOLDED: `3a584bbed` (2026-12-10, step 5, "fold 24 duplicate test files"); file gone, container `greenhouse.contract` exists |
+| 39 | `test/glasses.test.js` | FOLDED: `3a584bbed` (2026-12-10, step 5, "fold 24 duplicate test files"); file gone, container `catmodel` exists |
+| 40 | `test/tailplume.test.js` | FOLDED: `3a584bbed` (2026-12-10, step 5, "fold 24 duplicate test files"); file gone, container `catmodel` exists |
+| 41 | `test/walkcombatlazy.test.js` | STILL THERE, still open (no commit since 2026-12-10 touches it) |
+| 42 | `test/jobskey.test.js` | STILL THERE, still open (no commit since 2026-12-10 touches it) |
+| 43 | `test/seaside-visuals.test.js` | STILL THERE, still open (no commit since 2026-12-10 touches it) |
+| 44 | `test/seasidedusksky.test.js` | STILL THERE, still open (no commit since 2026-12-10 touches it) |
+| 45 | `test/catfaces.test.js` | STILL THERE, still open (no commit since 2026-12-10 touches it) |
+| 46 | `test/warehouselook.test.js` | STILL THERE, still open (no commit since 2026-12-10 touches it) |
+| 47 | `test/persianears.test.js` | STILL THERE, still open (no commit since 2026-12-10 touches it) |
+| 48 | `test/waterfoam.test.js` | STILL THERE, still open (no commit since 2026-12-10 touches it) |
+| 49 | `test/crossinglock.test.js` | FOLDED: `3a584bbed` (2026-12-10, step 5, "fold 24 duplicate test files"); file gone, container `crossing` exists |
+| 50 | `test/arealeaves.test.js` | STILL THERE, still open (no commit since 2026-12-10 touches it) |
+| 51 | `test/newbest.test.js` | FOLDED: `3a584bbed` (2026-12-10, step 5, "fold 24 duplicate test files"); file gone, container `walkon` exists |
+| 52 | `test/petnameload.test.js` | STILL THERE, still open (no commit since 2026-12-10 touches it) |
+| 53 | `test/pausestable.test.js` | FOLDED: `3a584bbed` (2026-12-10, step 5, "fold 24 duplicate test files"); file gone, container `pausecard` exists |
+| 54 | `test/holidayjudaica.test.js` | FOLDED: `3a584bbed` (2026-12-10, step 5, "fold 24 duplicate test files"); file gone, container `holidaybling` exists |
+| 55 | `test/island.contract.test.js` | STILL THERE, still open (no commit since 2026-12-10 touches it) |
+| 56 | `test/territories.test.js` | FOLDED: `3a584bbed` (2026-12-10, step 5, "fold 24 duplicate test files"); file gone, container `worldmap` exists |
+| 57 | `test/pricedids.test.js` | STILL THERE, still open (no commit since 2026-12-10 touches it) |
+| 58 | `test/placepictures.test.js` | STILL THERE, still open (no commit since 2026-12-10 touches it) |
+| 59 | `test/shrubs.test.js` | FOLDED: `3a584bbed` (2026-12-10, step 5, "fold 24 duplicate test files"); file gone, container `builder` exists |
+| 60 | `test/redeemcodes.test.js` | FOLDED: `3a584bbed` (2026-12-10, step 5, "fold 24 duplicate test files"); file gone, container `redeem` exists |
+| 61 | `test/brain.test.js` | STILL THERE, still open (no commit since 2026-12-10 touches it) |
+| 62 | `test/editions.test.js` | STILL THERE, still open (no commit since 2026-12-10 touches it) |
+| 63 | `test/plankbridge.test.js` | STILL THERE, still open (no commit since 2026-12-10 touches it) |
+| 64 | `test/islandgold.test.js` | STILL THERE, still open (no commit since 2026-12-10 touches it) |
+| 65 | `test/housewalls.test.js` | FOLDED: `3a584bbed` (2026-12-10, step 5, "fold 24 duplicate test files"); file gone, container `housecamera` exists |
+| 66 | `test/marketrules.test.js` | FOLDED: `3a584bbed` (2026-12-10, step 5, "fold 24 duplicate test files"); file gone, container `marketlive` exists |
+| 67 | `test/reefkitblending.test.js` | FOLDED: `3a584bbed` (2026-12-10, step 5, "fold 24 duplicate test files"); file gone, container `reeflab` exists |
+| 68 | `test/reefbubbles.test.js` | FOLDED: `3a584bbed` (2026-12-10, step 5, "fold 24 duplicate test files"); file gone, container `reef.contract` exists |
+| 69 | `test/clanwords.test.js` | FOLDED: `3a584bbed` (2026-12-10, step 5, "fold 24 duplicate test files"); file gone, container `serieswords` exists |
+| 70 | `test/jobsboot.test.js` | STILL THERE, still open (no commit since 2026-12-10 touches it) |
+| 71 | `test/colonysql.test.js` | STILL THERE, still open (no commit since 2026-12-10 touches it) |
+| 72 | `test/snowvillesolid.test.js` | STILL THERE, still open (no commit since 2026-12-10 touches it) |
+| 73 | `test/freshcat.words.test.js` | FOLDED: `3a584bbed` (2026-12-10, step 5, "fold 24 duplicate test files"); file gone, container `allwords` exists |
+| 74 | `test/coopframing.test.js` | FOLDED: `3a584bbed` (2026-12-10, step 5, "fold 24 duplicate test files"); file gone, container `coopplay` exists |
+| 75 | `test/padkeys.scan.test.js` | STILL THERE, still open (no commit since 2026-12-10 touches it) |
+| 76 | `test/wordids.test.js` | FOLDED: `3a584bbed` (2026-12-10, step 5, "fold 24 duplicate test files"); file gone, container `wordset` exists |
+| 77 | `test/alltext.test.js` | STILL THERE, still open (no commit since 2026-12-10 touches it) |
+| 78 | `test/soakslow.test.js` | STILL THERE, still open (no commit since 2026-12-10 touches it) |
+| 79 | `test/holidayseason.test.js` | FOLDED: `3a584bbed` (2026-12-10, step 5, "fold 24 duplicate test files"); file gone, container `holidays` exists |
+| 80 | `test/supabase-schema.test.js` | STILL THERE, still open (no commit since 2026-12-10 touches it) |
+| 81 | `test/soakprofile.test.js` | STILL THERE, still open (no commit since 2026-12-10 touches it) |
+| 82 | `test/profilepin.test.js` | STILL THERE, still open (no commit since 2026-12-10 touches it) |
+| 83 | `test/platformaudit.fixture.test.js` | STILL THERE, still open (no commit since 2026-12-10 touches it) |
+| 84 | `test/settingsadvanced.test.js` | FOLDED: `3a584bbed` (2026-12-10, step 5, "fold 24 duplicate test files"); file gone, container `profile` exists |
+| 85 | `test/telechunk.test.js` | STILL THERE, kept on purpose (tests `scripts/`) |
+| 86 | `test/coopchunk.test.js` | STILL THERE, kept on purpose (tests `scripts/`) |
+| 87 | `test/iosbundle.test.js` | STILL THERE, kept on purpose (tests `scripts/`) |
+| 88 | `test/lazybuild.test.js` | STILL THERE, kept on purpose (tests `scripts/`) |
+| 89 | `test/tvchunk.test.js` | STILL THERE, kept on purpose (tests `scripts/`) |
+| 90 | `test/tvoffline.test.js` | STILL THERE, kept on purpose (tests `scripts/`) |
+| 91 | `test/headroom.test.js` | STILL THERE, kept on purpose (tests `scripts/`) |
+| 92 | `test/buildsize.test.js` | STILL THERE, kept on purpose (tests `scripts/`) |
+| 93 | `test/buildscan.test.js` | STILL THERE, kept on purpose (tests `scripts/`) |
+
+### Are the counts still the numbers the doc's rules would give?
+
+- **1260 files measured:** no. Today `ls test/*.test.js` gives 1317 (1327 with the `test/*/` folders; the 2026-12-17 review of `~/tripq/out/code-review/2026-12-17.md` counted 1316). `docs/test-count-reconcile-2026-12.md` puts 1263 at 2026-12-10, so about 54 files are new since (80 added, 26 deleted, as listed there).
+- **24 folded:** yes, still true: all 24 are gone and their containers exist. The count of folded files has not grown.
+- **2258 tests in the 52 / 28 files:** not re-derived (it needs a vitest run). Two later test-diet commits (`725bddd3c`, `31421c6af`, table tests, same day) and later edits to `catmodel` and `minimap` (e.g. `6446a8ba5`) changed those containers, so the figure is of 2026-12-10.
+- **Candidate list itself (93 rows, 96 contained, 3 protected):** a measurement of 2026-12-10. About 80 test files are new since and some containers changed, so rows 1-93 would shift under a re-measure; "also covered by" names are as measured.
+
+### Verdict: is a re-measure worth the 75 minutes?
+
+1. Not now for the table: all 69 open or kept rows still stand and nothing moved, so a re-run would mostly repeat it.
+2. It is worth it only as a start to a "next job" fold pass, because about 80 new files (many beauty-pass contracts) have never been checked for wholly-contained coverage; do it then, on the box, with the 30 "left" rows as the first worklist.
+3. The "left" rows need a human choice (move to a better home or leave), not a new measurement, and rule (b)/(c) of `docs/test-diet.md` still apply to every fold.

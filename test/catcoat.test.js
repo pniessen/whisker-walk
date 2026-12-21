@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { buildCat } from '../src/cat/model.js';
 import { tabbyMix, furShade, furDetail } from '../src/cat/coat.js';
 import { PRESETS, samples, nearest, legacyDir, colourDistance, lum } from './helpers/catfingerprint.js';
+import { rowsIt } from './helpers/table.js';
 
 // Task 4: the coats are painted into the torso's vertex colours. Every check
 // reads the built geometry's colour attribute, not the STYLE table.
@@ -210,7 +211,7 @@ describe('the underside eases into the coat', async () => {
   const RIM = { chest: (v) => Math.abs(v.dist) < 0.006, belly: (v) => Math.abs(v.dist) < 0.006 && v.cd >= 0.35 };
 
   for (const part of ['chest', 'belly']) {
-    it.each(CASES)(`the ${part} has no hard edge: its rim takes the coat under it (%s)`, (label, breed, opts) => {
+    rowsIt(`every row: the ${part} has no hard edge: its rim takes the coat under it`, CASES, (label, breed, opts) => {
       const { verts, pale } = read(breed, opts, part);
       const rim = verts.filter(RIM[part]);
       expect(rim.length, label).toBeGreaterThan(0);
@@ -227,7 +228,7 @@ describe('the underside eases into the coat', async () => {
     // the torso, which the rim test above covers. What is checked instead is
     // the share of the pale-to-coat change one edge carries (its blend weight,
     // read back from the colours): never the whole step at once.
-    it.each(CASES)(`the ${part} colour changes smoothly (%s)`, (label, breed, opts) => {
+    rowsIt(`every row: the ${part} colour changes smoothly`, CASES, (label, breed, opts) => {
       const { verts, edges, pale } = read(breed, opts, part);
       const P = new THREE.Color(pale);
       // 1 = pale, 0 = the coat under it; null where the two are too alike to tell

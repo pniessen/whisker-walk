@@ -9,6 +9,7 @@ import { atNode, PLAZA_R } from '../src/worldwalk/graph.js';
 import { createWalker } from '../src/worldwalk/walker.js';
 import { Soup } from '../src/worldwalk/soup.js';
 import { buildTerrain, ROAD_LIFT } from '../src/worldwalk/scene.js';
+import { drawLandmark } from '../src/worldwalk/places.js';
 import { groundH, drawLand, lineDist, RIVER, STEP, SEA_Y, TERRACES, FLAT_IN } from '../src/worldwalk/terrain.js';
 import { placeScenery, footprint, ROAD_CLEAR } from '../src/worldwalk/scenery.js';
 import { setTele } from '../src/teleflag.js';
@@ -25,11 +26,13 @@ const full = () => ({
   journal: { tngorgepark: 1 },
 });
 
-// Triangles: before this pass the whole map was 6,920 (every place shown). The ceiling is 40,000: the iPad 7 draws the game's own
-// areas at up to 75,000 triangles with a shadow pass on top; the map has no shadow map (its shadows are baked into the colours) and
-// is one merged mesh plus a few small parts, so it may use about half an area's budget and no more.
+// Triangles: before this pass the whole map was 6,920 (every place shown). The ceiling is 50,000: the owner raised it to 50,000
+// on 2026-12-17 (14 more worlds need map room; whole map is 33,010 triangles with 7,000 under the new ceiling). iPad 7 / iPhone
+// frame-time reading has not yet confirmed the new number. The iPad 7 draws the game's own areas at up to 75,000 triangles with
+// a shadow pass on top; the map has no shadow map (its shadows are baked into the colours) and is one merged mesh plus a few
+// small parts, so it may use about half an area's budget and no more.
 const BEFORE_TRIS = 6920;
-const TRI_CEILING = 40000;
+const TRI_CEILING = 50000;
 
 /** The land as drawn: its triangles binned by grid cell, and the height of the drawn surface at (x, z) (null off the land). */
 function drawnLand() {
@@ -133,7 +136,7 @@ describe('the scenery', () => {
   });
   it('is the same picture every time', () => {
     expect(placeScenery(walkMapModel(full(), CATALOG))).toEqual(things);
-    const a = buildTerrain(m).getAttribute('position').array, b = buildTerrain(walkMapModel(full(), CATALOG)).getAttribute('position').array;
+    const a = buildTerrain(m, null, null, drawLandmark).getAttribute('position').array, b = buildTerrain(walkMapModel(full(), CATALOG), null, null, drawLandmark).getAttribute('position').array;
     expect(a.length).toBe(b.length);
     expect(a.every((v, i) => v === b[i])).toBe(true);
   });
@@ -142,7 +145,7 @@ describe('the scenery', () => {
 describe('the triangles', () => {
   const m = walkMapModel(full(), CATALOG);
   it(`the whole map is about twice the detail it was and stays under its ceiling (${TRI_CEILING})`, () => {
-    const tris = buildTerrain(m).getAttribute('position').count / 3;
+    const tris = buildTerrain(m, null, null, drawLandmark).getAttribute('position').count / 3;
     expect(m.stops.length).toBeGreaterThanOrEqual(22);
     expect(tris).toBeGreaterThan(BEFORE_TRIS * 2);
     expect(tris).toBeLessThanOrEqual(TRI_CEILING);
@@ -150,8 +153,8 @@ describe('the triangles', () => {
   it('the moving parts are their own small meshes, and nothing is lost or doubled by drawing them apart', () => {
     /** @type {{ id: string, pivot: number[], geometry: import('three').BufferGeometry }[]} */
     const parts = [];
-    const main = buildTerrain(m, parts).getAttribute('position').count;
-    const all = buildTerrain(m).getAttribute('position').count;
+    const main = buildTerrain(m, parts, null, drawLandmark).getAttribute('position').count;
+    const all = buildTerrain(m, null, null, drawLandmark).getAttribute('position').count;
     expect(main + parts.reduce((n, p) => n + p.geometry.getAttribute('position').count, 0)).toBe(all);
     const names = parts.map((p) => p.id);
     for (const id of ['fair:wheel', 'fair:carousel', 'docks:boat', 'docks:boat2', 'lighthouse:lamp', 'market:bunting']) expect(names, id).toContain(id);

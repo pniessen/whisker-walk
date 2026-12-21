@@ -1,0 +1,9 @@
+{
+  "row": {"budget":"staged","flag":null,"gate":null,"id":"canallock","jobs":null,"map":null,"modules":["src/world/canallock.js"],"nameKey":null,"region":null,"storyPlace":false,"storyRecord":null,"walksKey":"canallock"},
+  "edition": {"id":"world-canallock","kind":"feature","desc":"Canal Lock (a new world, behind a dev switch)","switches":["?canallock"],"default":"off; ?canallock=1 starts a solo walk there (a dev switch, not in the menu)","status":{"web":"flag","ios":"flag","android":"flag","board":"flag","family":"flag","swift":"missing"},"note":"swift: not built"},
+  "gaps": {"catalog":"mapstep","region":"mapstep","map":"mapstep","layout":"mapstep","land":"mapstep","icon":"mapstep","jobplaces":"devswitch","jobloader":"devswitch"},
+  "coop": false,
+  "life": true,
+  "staged": {"label":"canallock stages","stageCeiling":65,"totalCeiling":150,"stages":[["canallockb","b",["src/world/canallockstageb.js"],"the drawn pieces: out of the landing"]]},
+  "budget": {"meshes":38,"casters":17,"triangles":40000,"note":"Canal Lock slice 1 (2026-12-20, the layout behind ?canallock=1): measured 34 meshes (the 200 m lawn 8,192, three flat trail pieces and the trail strip, two water planes, 26 merged buckets), 15 casters and 35,674 triangles built (willow crowns 8,640, hedge 3,880, stone 2,208, whips 2,592, reeds 2,880, far fields 2,100, iron ladders 576), +12%: 38 / 17 / 40,000. The design estimated about 33,000 triangles."}
+}

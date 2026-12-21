@@ -126,6 +126,12 @@ export const SNOWVILLE = Object.freeze({
 //     collider and none is reachable to climb: they are look-only. Two to five strings a place are plenty (the draw is one mesh whatever
 //     the number; a place with no decor of its own pays one extra draw, the six decor places pay none).
 //   * Water and space places: hang them as lanterns or glowing buoys strung on what is there (a rail, a mast, a pole).
+// A world in the registry keeps its strings in a file of its own, src/world/winter/<id>.js (STRINGS, in this format, and TREE_LIGHTS_NONE below when it
+// has no tree for bulbs), so a new world edits no line of this file (docs/new-world.md). Those files are data only, with no imports.
+const WORLD_WINTER = /** @type {Record<string, { STRINGS?: { points: number[][], n?: number, sag?: number }[], TREE_LIGHTS_NONE?: string }>} */ (import.meta.glob('./winter/*.js', { eager: true }));
+/** One export of the winter files, by world id. */
+const fromWorlds = (/** @type {'STRINGS' | 'TREE_LIGHTS_NONE'} */ key) => Object.fromEntries(Object.entries(WORLD_WINTER).filter(([, m]) => m[key] !== undefined)
+  .map(([p, m]) => [p.slice('./winter/'.length, -'.js'.length), key === 'STRINGS' ? Object.freeze(m.STRINGS) : m.TREE_LIGHTS_NONE]));
 export const WINTER_STRINGS = Object.freeze({
   // both rakes of the two front gables near the spawn (the bargeboards at z 32.36, eaves 2.74 up to the ridge 4.98)
   neighborhood: Object.freeze([
@@ -275,10 +281,7 @@ export const WINTER_STRINGS = Object.freeze({
     { points: [[-3, 3.0, 44.5], [-3, 2.6, 34.4]], sag: 0.25 },
     { points: [[-31.9, 1.4, 38.6], [-31.9, 4.2, 29.6]], sag: 0.05 },
   ]),
-  // a dev-switch world (src/world/hollow.js): a string of lights across the cart lane, in sight of the arrival
-  hollow: Object.freeze([
-    { points: [[-2.2, 2.6, 22], [2.2, 2.6, 22]], sag: 0.2 },
-  ]),
+  ...fromWorlds('STRINGS'), // the registry's worlds (src/world/winter/)
 });
 
 // The palette of string `i` of an area's list: its own `palette`, else alternating by position (the first warm, the second bluewhite...).
@@ -384,6 +387,7 @@ export const TREE_LIGHTS_NONE = Object.freeze({
   house: 'indoors: a wonder tree in the nursery only, and the Christmas decor tree has its own lights',
   gorge: 'no room: the Gorge is 69,542 triangles built against its 70,000 row, so two trees at most',
   treehouse: 'the one big old tree crowns at 15 m and over (the canopy overhead) and the forest rim stands outside the walk: no crown at a walking child\'s eye (its rails and bridges are lit instead: LINE_LIGHTS)',
+  ...fromWorlds('TREE_LIGHTS_NONE'), // the registry's worlds (src/world/winter/)
 });
 
 // THE FAIRGROUND'S RIDES (lights-trees): where the Winter Lights bulbs go on the rides (src/world/holidaytrees.js draws them). Copied from

@@ -1,0 +1,73 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Lake and Fen at Dusk slice 2: the life, pictures from the cat's eye</title>
+<style>html,body{margin:0;overflow:hidden;background:#000}</style>
+<!-- Lake and Fen at Dusk slice 2 (the life). The built place and its life (lakefenlife.js), drawn with the game's renderer settings, the place's own dusk light, the cat and the follow camera (src/player.js), one frame per picture.
+     ?nolife=1 draws the layout only (the "before" pictures). Driven by tools/verify/lakefen-life-shot.mjs: window.__shot(name), window.__stats(). Not the whole walk: no post effects, HUD or sound. -->
+<script type="module">
+  import * as THREE from 'three';
+  import { setUpRenderer } from '/src/boot/rendersetup.js';
+  import { createSun, createFill } from '/src/render/rig.js';
+  import { createPlayer } from '/src/player.js';
+  import { buildCat } from '/src/cat/model.js';
+  import { loadLakefenStages } from '/src/world/lakefenstages.js';
+  import { build } from '/src/world/lakefen.js';
+
+  const q = new URLSearchParams(location.search);
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  document.body.append(renderer.domElement);
+  const env = setUpRenderer(renderer, true);
+  renderer.setPixelRatio(1);
+  await loadLakefenStages();
+  const scene = new THREE.Scene();
+  const area = build(scene, {});
+  const D = area.duskLight;
+  scene.environment = env;
+  scene.environmentIntensity = D.envScale;
+  scene.fog = new THREE.Fog(area.skyDusk.horizon, D.fogNear, D.fogFar);
+  const sun = createSun();
+  sun.color.set(D.sunColor);
+  sun.intensity = D.sunIntensity;
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  Object.assign(sun.shadow.camera, { left: -45, right: 45, top: 45, bottom: -45, near: 1, far: 160 });
+  sun.position.setLength(60);
+  const fill = createFill(area.groundBounce);
+  const hemi = new THREE.HemisphereLight(D.hemiSky, area.groundBounce, D.hemiIntensity * 0.5);
+  scene.add(sun, fill, hemi);
+  const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.1, 300);
+  const player = createPlayer(camera, null, { headless: true });
+  const cat = buildCat('tabby');
+  scene.add(cat);
+
+  const N = 0, E = -90, S = 180, W = 90; // view yaw in degrees (0 looks north, -z)
+  // [x, z, view yaw degrees, seconds the life runs first]
+  const SPOTS = {
+    'fen-flies': [5, -19, N, 3], 'fen-flies-wide': [-4, -18, 20, 9],
+    'glim': [0, -28.5, N, 3.3], 'glim-spark': [0, -28.5, N, 6.6], 'glim-far': [2, -20, N, 2],
+    'frogs': [-10, -26.5, W, 2], 'frogs-hop': [-13.6, -27, W, 1.2],
+    'camp-marn': [7.5, 27.5, E, 2], 'camp-marn-near': [11.5, 29.5, E - 25, 4],
+  };
+  const reduced = q.get('reduced') === '1';
+  const life = q.get('nolife') === '1' ? null : area.life({ reducedMotion: reduced });
+  window.__life = life;
+  window.__spots = Object.keys(SPOTS);
+  window.__shot = (name) => {
+    const [x, z, deg, secs] = SPOTS[name];
+    player.setAvatar(cat, 3.5);
+    cat.position.set(x, 0, z);
+    cat.rotation.y = (deg * Math.PI) / 180;
+    player.setViewYaw((deg * Math.PI) / 180);
+    player.enable();
+    for (let i = 0; i < Math.round(secs * 30); i++) {
+      player.update(1 / 30, area.colliders, area.bounds, area.waters);
+      life?.update(1 / 30, 0, { x: cat.position.x, z: cat.position.z }, camera);
+    }
+    life?.update(0.01, 0, { x: cat.position.x, z: cat.position.z }, camera);
+    for (const w of area.waterFx) w.update?.(2);
+    renderer.render(scene, camera);
+    return name;
+  };
+  window.__stats = () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, bubble: life?.state.bubble ?? null, hopping: life?.state.hopping ?? null });
+  window.__ready = true;
+</script>

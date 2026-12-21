@@ -4,7 +4,7 @@ import { describe, it, expect } from 'vitest';
 import { withOffWords, bannedIn } from './helpers/offwords.js';
 import { JOB_SET, jobsFor, promoteJob, STATS } from '../src/jobs/jobset.js';
 import { RECIPES_BY_PLACE, loadPlace } from '../src/jobs/index.js';
-import { JOB_PLACES } from '../src/jobs/jobflag.js';
+import { JOB_PLACES, DEV_JOB_PLACES } from '../src/jobs/jobflag.js';
 import { phrase } from '../src/clanphrases.js';
 import { sanitizeJobs, freshJobs, recordJobDone, recordFinish, mergeJobs } from '../src/jobs/jobsave.js';
 import { FARM_JOB_IDS } from '../src/farmjobids.js';
@@ -20,12 +20,12 @@ import { ERRAND_KINDS as TREE_KINDS } from '../src/world/treehousejob.js';
 import { ERRAND_KINDS as JUNGLE_KINDS } from '../src/world/junglejob.js';
 
 // (the shared helper loads most places; these two it leaves out)
-await loadPlace('neighborhood'); await loadPlace('fair');
+await loadPlace('neighborhood'); await loadPlace('fair'); await loadPlace('venice'); await loadPlace('savanna'); await loadPlace('granite'); await loadPlace('terraces');
 const count = (p) => jobsFor(p).length;
 
 describe('the job set: one row per job today', () => {
   it('has the per-place counts of spec section 3', () => {
-    const want = { neighborhood: 3, park: 3, seaside: 3, docks: 3, woods: 3, river: 3, moor: 3, pines: 3, gorge: 3, farm: 5, fair: 3, roofs: 4, market: 7, house: 3, lighthouse: 3, greenhouse: 3, moon: 7, reef: 9, crystal: 11, treehouse: 6, jungle: 7, snowville: 6 };
+    const want = { neighborhood: 3, park: 3, seaside: 3, docks: 3, woods: 3, river: 3, moor: 3, pines: 3, gorge: 3, farm: 5, fair: 3, roofs: 4, market: 7, house: 3, lighthouse: 3, greenhouse: 3, moon: 7, reef: 9, crystal: 11, treehouse: 6, jungle: 7, snowville: 6, venice: 3, savanna: 4, granite: 3 };
     for (const p of JOB_PLACES) expect(count(p), p).toBe(want[p]);
     expect(Object.keys(want).sort()).toEqual([...JOB_PLACES].sort());
     expect(jobsFor('docks')).toHaveLength(3);
@@ -34,7 +34,7 @@ describe('the job set: one row per job today', () => {
     const ids = JOB_SET.map((r) => r.id);
     expect(new Set(ids).size).toBe(ids.length);
     for (const r of JOB_SET) {
-      expect(JOB_PLACES, r.id).toContain(r.place);
+      expect([...JOB_PLACES, ...DEV_JOB_PLACES], r.id).toContain(r.place);
       expect(['recipe', 'farm', 'market', 'lighthouse', 'greenhouse', 'errand-of-day'], r.id).toContain(r.source);
       expect(r.stats.length, r.id).toBeGreaterThanOrEqual(1);
       expect(r.stats.length, r.id).toBeLessThanOrEqual(2);

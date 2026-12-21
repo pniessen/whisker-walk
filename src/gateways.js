@@ -49,6 +49,15 @@
 // 'inside' and look 'none' (Old House step 4).
 
 import { treehouseOn } from './treehouseflag.js';
+import { savannaOn } from './savannaflag.js';
+import { hollowOn } from './hollowflag.js';
+import { dunesOn } from './dunesflag.js';
+import { graniteOn } from './graniteflag.js';
+import { bonebrookOn } from './bonebrookflag.js';
+import { alpineOn } from './alpineflag.js';
+import { bambooOn } from './bambooflag.js';
+import { lakefenOn } from './lakefenflag.js';
+import { canyonOn } from './canyonflag.js';
 
 export const GATE_REACH = 1.6; // m, cat centre to gate centre
 // m: nearer than this to a gate she can go through or open, the place beyond
@@ -69,11 +78,12 @@ const FACINGS = ['north', 'south', 'east', 'west'];
 // Unit step through the gate, per facing, as [dx, dz].
 const THROUGH = { north: [0, -1], south: [0, 1], east: [1, 0], west: [-1, 0] };
 
-const own = (o, k) => o != null && Object.prototype.hasOwnProperty.call(o, k);
+const own = (/** @type {unknown} */ o, /** @type {string} */ k) => o != null && Object.prototype.hasOwnProperty.call(o, k);
 
 // Any other key a row names is kept as given: a teleport gate's own fields (kind, suit, wake, edition, needWalks:
 // src/teleport.js teleRow, which defaults and checks them), so no map row gained a key.
-export function gatewayEnd({ id, gateway, x, z, faces, to, twin, look, placement = 'edge', lane = /** @type {number[] | null} */ (null), laneLook = 'gravel', arrive = /** @type {{ x: number, z: number, yaw: number } | null} */ (null), wings = /** @type {number[] | null} */ (null), sign = false, ...more }) {
+/** @typedef {{ id: string, gateway: string, x: number, z: number, faces: string, to: any, twin: string, look: string, kind?: string, suit?: string | null, wake?: boolean, edition?: string, needWalks?: number, own?: boolean, placement?: string, lane?: number[] | null, laneLook?: string, arrive?: { x: number, z: number, yaw: number } | null, wings?: number[] | null, sign?: boolean, [more: string]: unknown }} GatewayEndRow */
+export function gatewayEnd(/** @type {GatewayEndRow} */ { id, gateway, x, z, faces, to, twin, look, placement = 'edge', lane = /** @type {number[] | null} */ (null), laneLook = 'gravel', arrive = /** @type {{ x: number, z: number, yaw: number } | null} */ (null), wings = /** @type {number[] | null} */ (null), sign = false, ...more }) {
   if (!FACINGS.includes(faces)) throw new Error(`gateway end ${id}: faces "${faces}" is not one of ${FACINGS.join(', ')}`);
   if (!GATE_LOOKS.includes(look)) throw new Error(`gateway end ${id}: look "${look}" is not one of ${GATE_LOOKS.join(', ')}`);
   if (!PLACEMENTS.includes(placement)) throw new Error(`gateway end ${id}: placement "${placement}" is not one of ${PLACEMENTS.join(', ')}`);
@@ -125,6 +135,8 @@ export const GATEWAY_ENDS = Object.freeze({
     end({ id: 'farm-park', gateway: 'park-farm', x: -8, z: 45, faces: 'south', to: 'park', twin: 'park-farm', look: 'farmgate' }),
     // The Farm's far edge (north), on the open ground east of the wheat: a signpost with its painted name board to the Treehouse village (suburban to rural to forest).
     end({ id: 'farm-treehouse', gateway: 'farm-treehouse', x: 30, z: -41, faces: 'north', to: 'treehouse', twin: 'treehouse-farm', look: 'signpost', sign: true }),
+    // Lake and Fen at Dusk (the map step; on for everyone; ?lakefen=0 turns it off): the Farm's east edge, open ground, a signpost with its name board.
+    ...(lakefenOn() ? [end({ id: 'farm-lakefen', gateway: 'farm-lakefen', x: 41, z: -14, faces: 'east', to: 'lakefen', twin: 'lakefen-farm', look: 'signpost', sign: true })] : []),
   ]),
   docks: Object.freeze([
     end({ id: 'docks-town', gateway: 'town-docks', x: -10, z: -37, faces: 'north', to: 'neighborhood', twin: 'town-docks', look: 'signpost' }),
@@ -134,6 +146,8 @@ export const GATEWAY_ENDS = Object.freeze({
     // a last post in the water at z -1.9 (ruling R20): nobody walks or wades
     // round it, so the gate is the way through.
     end({ id: 'docks-seaside', gateway: 'docks-seaside', x: 35, z: -20, faces: 'east', to: 'seaside', twin: 'seaside-docks', look: 'promenade', wings: [18.6, 16.7] }),
+    // Rock Canyon (the map step; on for everyone, ?canyon=0 turns it off): the Docks' south-west edge (bounds x -38), a signpost with its painted name board.
+    ...(canyonOn() ? [end({ id: 'docks-canyon', gateway: 'docks-canyon', x: -35.5, z: 30, faces: 'west', to: 'canyon', twin: 'canyon-docks', look: 'signpost', sign: true })] : []),
   ]),
   seaside: Object.freeze([
     end({ id: 'seaside-docks', gateway: 'docks-seaside', x: 10, z: 45, faces: 'south', to: 'docks', twin: 'docks-seaside', look: 'promenade' }),
@@ -145,6 +159,35 @@ export const GATEWAY_ENDS = Object.freeze({
     // On the roots' south edge (bounds z 32), facing south; she lands 3.6 m in at (0, 25.9), facing north, the great oak ahead (the spawn is (0, 25)).
     end({ id: 'treehouse-farm', gateway: 'farm-treehouse', x: 0, z: 29.5, faces: 'south', to: 'farm', twin: 'farm-treehouse', look: 'signpost' }),
   ]),
+  // Harvest Hollow (on for everyone; with ?hollow=0 liveEndsFor hides both ends) shares the River's key below: its signpost is on the River's south edge, on the open ground west of the long path, with its painted name board;
+  // the Hollow's end is on its south edge (bounds z 30), where its cart lane comes in: she lands 3.6 m in at (0, 25.9), facing north up the lane, the spawn's view.
+  // Sunset Savanna (on for everyone; with ?savanna=0 liveEndsFor hides both ends). The River's west edge (bounds x -50), on open ground south of the log bridge's water: a signpost with its painted name board;
+  // the Savanna's end is on its west edge (bounds x -55) where the dusty track comes in: she lands 3.6 m in at (-50.9, 50.2), facing east along the track.
+  // The River's list also carries Dune Oasis's, Bonebrook Valley's and Granite Valley's ends below, each spread in only with its own switch (one key, so no later spread can replace this list).
+  river: Object.freeze([
+    end({ id: 'river-hollow', gateway: 'river-hollow', x: -30, z: 48, faces: 'south', to: 'hollow', twin: 'hollow-river', look: 'signpost', sign: true }),
+    end({ id: 'river-savanna', gateway: 'river-savanna', x: -49.5, z: 18, faces: 'west', to: 'savanna', twin: 'savanna-river', look: 'signpost', sign: true }),
+    // Dune Oasis (the map step; on for everyone; ?dunes=0 turns it off, as its catalog row and map place are): the River's west edge (open ground 7 m from anything), a signpost with
+    // its painted name board to the dunes, and the dunes' own way back. liveEndsFor also hides them while the switch is off.
+    ...(dunesOn() ? [end({ id: 'river-dunes', gateway: 'river-dunes', x: -47, z: 18, faces: 'west', to: 'dunes', twin: 'dunes-river', look: 'signpost', sign: true })] : []),
+    // Bonebrook Valley (on for everyone; ?bonebrook=0 hides it) shares the River's key: its signpost is on the River's south edge, on the open ground east of the long path.
+    ...(bonebrookOn() ? [end({ id: 'river-bonebrook', gateway: 'river-bonebrook', x: 30, z: 48, faces: 'south', to: 'bonebrook', twin: 'bonebrook-river', look: 'signpost', sign: true })] : []),
+    // Granite Valley (on by default; ?granite=0 turns it off, src/graniteflag.js): the River's west edge, on the open ground south of the pools (bounds x -50): a signpost with its painted name board to Granite Valley.
+    ...(graniteOn() ? [end({ id: 'river-granite', gateway: 'river-granite', x: -48, z: 42, faces: 'west', to: 'granite', twin: 'granite-river', look: 'signpost', sign: true })] : []),
+  ]),
+  hollow: Object.freeze([
+    end({ id: 'hollow-river', gateway: 'river-hollow', x: 0, z: 29.5, faces: 'south', to: 'river', twin: 'river-hollow', look: 'signpost' }),
+  ]),
+  savanna: Object.freeze([
+    end({ id: 'savanna-river', gateway: 'river-savanna', x: -54.5, z: 50.2, faces: 'west', to: 'river', twin: 'river-savanna', look: 'signpost' }),
+  ]),
+  // Granite Valley's own way back (its River end is in the River's list above): the table is as it was when its switch is off.
+  ...(graniteOn() ? {
+    // On the overlook's west edge (bounds x -55, the terrace is 3 m up); she lands 3.6 m in at (-49.8, 29), facing east, the valley ahead (the spawn is (-47, 29)).
+    granite: Object.freeze([
+      end({ id: 'granite-river', gateway: 'river-granite', x: -53.4, z: 29, faces: 'west', to: 'river', twin: 'river-granite', look: 'signpost' }),
+    ]),
+  } : {}),
   lighthouse: Object.freeze([
     // On the cove's south edge (bounds z 44), facing south; she lands 3.65 m in at (14, 37.4), facing north,
     // the tower ahead of her as at the spawn (14, 36).
@@ -169,26 +212,51 @@ export const GATEWAY_ENDS = Object.freeze({
     // lands 3.65 m in, facing north into the hall.
     end({ id: 'house-town', gateway: 'town-house', x: 0, z: 11.6, faces: 'south', to: 'neighborhood', twin: 'town-house', look: 'none', placement: 'inside', arrive: { x: 0, z: 7.95, yaw: 0 } }),
   ]),
+  // Dune Oasis's own way back (its River end is in the River's list above). liveEndsFor also hides it while the switch is off.
+  // Rock Canyon's own way back (the map step; on for everyone, ?canyon=0 turns it off): the entrance end of the canyon floor (bounds x -55); she lands 3.6 m in, facing east, down the canyon.
+  ...(canyonOn() ? { canyon: [end({ id: 'canyon-docks', gateway: 'docks-canyon', x: -53.4, z: 10, faces: 'west', to: 'docks', twin: 'docks-canyon', look: 'signpost' })] } : {}),
+  // Lake and Fen at Dusk (the map step; on for everyone; ?lakefen=0 turns it off): the lake's own way back, on its south edge by the camp trail (the Farm's end is in its list above).
+  ...(lakefenOn() ? { lakefen: [end({ id: 'lakefen-farm', gateway: 'farm-lakefen', x: 8, z: 34.5, faces: 'south', to: 'farm', twin: 'farm-lakefen', look: 'signpost' })] } : {}),
+  ...(dunesOn() ? {
+    // On the dunes' south edge (bounds z 42), facing south; she lands 3.6 m in, facing north, as the spawn (0, 35) does.
+    dunes: [end({ id: 'dunes-river', gateway: 'river-dunes', x: 0, z: 38.5, faces: 'south', to: 'river', twin: 'river-dunes', look: 'signpost' })],
+  } : {}),
+  // Alpine Village (the map step; on for everyone, ?alpine=0 turns it off): Snowville's west edge (bounds x -40), on open ground 6 m from anything between the pond and the court, a signpost with its painted name board;
+  // the village's own way back is on its east edge (bounds x 48), on open ground 8 m from anything: she lands 3.6 m in at (40.9, 20), facing west, the village ahead.
+  ...(alpineOn() ? {
+    snowville: [end({ id: 'snowville-alpine', gateway: 'snowville-alpine', x: -36, z: 18, faces: 'west', to: 'alpine', twin: 'alpine-snowville', look: 'signpost', sign: true })],
+    alpine: [end({ id: 'alpine-snowville', gateway: 'snowville-alpine', x: 44.5, z: 20, faces: 'east', to: 'snowville', twin: 'snowville-alpine', look: 'signpost' })],
+  } : {}),
+  // Bamboo Mist (the map step; only with ?bamboo=1): the Jungle Lodge's north edge (bounds z -38), a signpost with its painted name board; the grove's own way back is on its south edge (bounds z 33),
+  // beside the boardwalk's foot: she lands 3.6 m in at (-34, 25.9), facing north, the spawn's view.
+  ...(bambooOn() ? {
+    jungle: [end({ id: 'jungle-bamboo', gateway: 'jungle-bamboo', x: 0, z: -34.5, faces: 'north', to: 'bamboo', twin: 'bamboo-jungle', look: 'signpost', sign: true })],
+    bamboo: [end({ id: 'bamboo-jungle', gateway: 'jungle-bamboo', x: -34, z: 29.5, faces: 'south', to: 'jungle', twin: 'jungle-bamboo', look: 'signpost' })],
+  } : {}),
+  // Bonebrook Valley's own end, on the lakeside trail's south edge (bounds z 32): she lands 3.6 m in at (0, 25.9), facing north up the trail, the spawn's view.
+  ...(bonebrookOn() ? { bonebrook: [end({ id: 'bonebrook-river', gateway: 'river-bonebrook', x: 0, z: 29.5, faces: 'south', to: 'river', twin: 'river-bonebrook', look: 'signpost' })] } : {}),
 });
 
-export function endsFor(areaId, table = /** @type {Readonly<Record<string, readonly ReturnType<typeof gatewayEnd>[]>>} */ (GATEWAY_ENDS)) {
+export function endsFor(/** @type {unknown} */ areaId, table = /** @type {Readonly<Record<string, readonly ReturnType<typeof gatewayEnd>[]>>} */ (GATEWAY_ENDS)) {
   return typeof areaId === 'string' && own(table, areaId) ? table[areaId] : [];
 }
 
-export function endById(id, table = /** @type {Readonly<Record<string, readonly ReturnType<typeof gatewayEnd>[]>>} */ (GATEWAY_ENDS)) {
+export function endById(/** @type {string} */ id, table = /** @type {Readonly<Record<string, readonly ReturnType<typeof gatewayEnd>[]>>} */ (GATEWAY_ENDS)) {
   for (const areaId of Object.keys(table)) {
     for (const e of table[areaId]) if (e.id === id) return { areaId, end: e };
   }
   return null;
 }
 
-export function liveEndsFor(areaId, catalog, table = /** @type {Readonly<Record<string, readonly ReturnType<typeof gatewayEnd>[]>>} */ (GATEWAY_ENDS)) {
-  const areas = catalog && catalog.areas;
-  // a place behind its own switch (the Treehouse village, `flag: 'treehouse'`) has no live end until the switch is on
-  return endsFor(areaId, table).filter((e) => own(areas, e.to) && !(areas[e.to].flag === 'treehouse' && !treehouseOn()));
+/** @typedef {{ areas?: object | null } | null | undefined} GateCatalog */
+export function liveEndsFor(/** @type {unknown} */ areaId, /** @type {GateCatalog} */ catalog, table = /** @type {Readonly<Record<string, readonly ReturnType<typeof gatewayEnd>[]>>} */ (GATEWAY_ENDS)) {
+  const areas = /** @type {Record<string, { flag?: string }>} */ (catalog && catalog.areas);
+  // a place behind its own switch (the Treehouse village, `flag: 'treehouse'`; Bonebrook Valley, `flag: 'bonebrook'`) has no live end until the switch is on, and nor has the end inside it
+  // (Dune Oasis's ends are spread in only while ?dunes=0 is not, below; Sunset Savanna's while ?savanna=0 is not; Harvest Hollow's while ?hollow=0 is not)
+  return endsFor(areaId, table).filter((e) => own(areas, e.to) && !(areas[e.to].flag === 'treehouse' && !treehouseOn()) && (savannaOn() || (areas[e.to].flag !== 'savanna' && areaId !== 'savanna')) && (hollowOn() || (areas[e.to].flag !== 'hollow' && areaId !== 'hollow')) && (bonebrookOn() || (areas[e.to].flag !== 'bonebrook' && areaId !== 'bonebrook')) && (alpineOn() || (areas[e.to].flag !== 'alpine' && areaId !== 'alpine')) && (bambooOn() || (areas[e.to].flag !== 'bamboo' && areaId !== 'bamboo')));
 }
 
-export function gatewayNear(areaId, x, z, catalog, { reach = GATE_REACH, table = GATEWAY_ENDS } = /** @type {any} */ ({})) {
+export function gatewayNear(/** @type {string} */ areaId, /** @type {number} */ x, /** @type {number} */ z, /** @type {GateCatalog} */ catalog, { reach = GATE_REACH, table = GATEWAY_ENDS } = /** @type {{ reach?: number, table?: typeof GATEWAY_ENDS }} */ ({})) {
   if (!Number.isFinite(x) || !Number.isFinite(z)) return null;
   let best = /** @type {ReturnType<typeof liveEndsFor>[number] | null} */ (null);
   let bestD = Infinity;
@@ -199,7 +267,7 @@ export function gatewayNear(areaId, x, z, catalog, { reach = GATE_REACH, table =
   return best;
 }
 
-export function arrivalFor(viaId, table = /** @type {Readonly<Record<string, readonly ReturnType<typeof gatewayEnd>[]>>} */ (GATEWAY_ENDS)) {
+export function arrivalFor(/** @type {string} */ viaId, table = /** @type {Readonly<Record<string, readonly ReturnType<typeof gatewayEnd>[]>>} */ (GATEWAY_ENDS)) {
   const via = endById(viaId, table);
   if (!via) return null;
   const hit = endById(via.end.twin, table);
@@ -211,9 +279,9 @@ export function arrivalFor(viaId, table = /** @type {Readonly<Record<string, rea
 
 // { x, z, yaw }: ARRIVE_IN m inside something standing at (x, z) on an edge
 // it faces out of, facing in. A gate end, and a border post (Task 10).
-export function inwardOf({ x, z, faces }) {
-  const [dx, dz] = THROUGH[faces];
-  return { x: x - dx * ARRIVE_IN, z: z - dz * ARRIVE_IN, yaw: INWARD_YAW[faces] };
+export function inwardOf(/** @type {{ x: number, z: number, faces: string }} */ { x, z, faces }) {
+  const [dx, dz] = THROUGH[/** @type {keyof typeof THROUGH} */ (faces)];
+  return { x: x - dx * ARRIVE_IN, z: z - dz * ARRIVE_IN, yaw: INWARD_YAW[/** @type {keyof typeof INWARD_YAW} */ (faces)] };
 }
 
 // m, centre to centre: how far the fence's last post stands beyond a gate's
@@ -230,14 +298,15 @@ export const GATE_FENCE_GAP = 0.25;
 // walk.js hands them, the very ends it then draws (Clan Edition only), so a
 // gate set into a fence and the gap in that fence can never drift apart, and a
 // Legacy walk keeps its fence whole.
-export function cutForGates(runs, ends) {
-  const out = [];
+/** @typedef {{ a: number[], b: number[], style?: 'picket' | 'rail' | 'wire', [more: string]: unknown }} FenceRun */
+export function cutForGates(/** @type {readonly { a: number[], b: number[], style?: string }[]} */ runs, /** @type {{ x: number, z: number, faces: string }[]} */ ends) {
+  const out = /** @type {FenceRun[]} */ ([]);
   const cut = GATE_HALF + GATE_FENCE_GAP;
   for (const run of runs) {
     const [ax, az] = run.a;
     const [bx, bz] = run.b;
     const alongX = az === bz;
-    if (!alongX && ax !== bx) { out.push(run); continue; }
+    if (!alongX && ax !== bx) { out.push(/** @type {FenceRun} */ (run)); continue; }
     const line = alongX ? az : ax;
     const u0 = alongX ? ax : az;
     const u1 = alongX ? bx : bz;
@@ -250,9 +319,9 @@ export function cutForGates(runs, ends) {
       .filter((c) => c > lo && c < hi)
       .map((c) => [c - cut, c + cut])
       .sort((p, q) => p[0] - q[0]);
-    if (!holes.length) { out.push(run); continue; }
+    if (!holes.length) { out.push(/** @type {FenceRun} */ (run)); continue; }
     // The pieces left, in the run's own direction.
-    const pieces = [];
+    const pieces = /** @type {number[][]} */ ([]);
     let from = lo;
     for (const [h0, h1] of holes) {
       if (h0 - from > 0.05) pieces.push([from, h0]);
@@ -261,7 +330,7 @@ export function cutForGates(runs, ends) {
     if (hi - from > 0.05) pieces.push([from, hi]);
     if (u0 > u1) { pieces.reverse(); for (const pc of pieces) pc.reverse(); }
     for (const [p0, p1] of pieces) {
-      out.push({ ...run, a: alongX ? [p0, line] : [line, p0], b: alongX ? [p1, line] : [line, p1] });
+      out.push(/** @type {FenceRun} */ ({ ...run, a: alongX ? [p0, line] : [line, p0], b: alongX ? [p1, line] : [line, p1] }));
     }
   }
   return out;

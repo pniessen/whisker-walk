@@ -353,6 +353,27 @@ describe('the Moor job: the young cat is seen only from the tor, and the first s
   });
 });
 
+describe('the Moor job: clarity checks (steps 1–3)', () => {
+  it('step 1: the guide cat waits visible after the step and faces the player', () => {
+    const s1 = step(0);
+    expect(s1.beacon.at).toMatchObject({ x: M.STOP_A.x, z: M.STOP_A.z });
+    expect(s1.beacon.actor.act).toBe('look');
+    expect(s1.notice).toMatchObject({ x: M.STOP_A.x, z: M.STOP_A.z });
+  });
+  it('step 2: the tall rock (High Tor) is marked with a shaft so it is visible from afar', () => {
+    const s2 = step(1);
+    expect(s2.beacon.shaft).toMatchObject({ x: M.TOR.x, z: M.TOR.z });
+    expect(s2.beacon.shaftScale).toBeGreaterThan(1);
+    expect(s2.notice).toMatchObject({ x: M.STOP_B.x, z: M.STOP_B.z });
+  });
+  it('step 3: the rock\'s mark changes on arrival: stairs glow and rings spread at the summit', () => {
+    const s3 = step(2);
+    expect(s3.beacon.stairs).toBeDefined();
+    expect(s3.beacon.ringAt).toMatchObject({ x: M.TOR.x, z: M.TOR.z });
+    expect(s3.notice).toMatchObject({ x: M.TOR.x, z: M.TOR.z });
+  });
+});
+
 describe('the Moor job: the daily race\'s hoop is put out of the way and always comes back', () => {
   it('hidden while a step runs, visible again when it ends, when the job is disposed early, and on a walk resumed as done', () => {
     const race = { group: new THREE.Group() };

@@ -12,8 +12,8 @@
       "name": "park",
       "meshes": 210,
       "casters": 170,
-      "triangles": 40000,
-      "note": ""
+      "triangles": 40050,
+      "note": "2026-12-17, PRK-4 picnic (parkpicnic.js, folded into the parkBeauty mesh): 40,000 -> 40,050. With the most holiday decor the Park was 39,989 without the picnic, so no picnic fits under 40,000; the picnic's high tier adds 54 triangles (checked blanket, basket and cloth, thermos, cups, kite), measured 40,043."
     },
     {
       "name": "docks",
@@ -111,7 +111,7 @@
       "meshes": 280,
       "casters": 210,
       "triangles": 62000,
-      "note": "The Market Square (Market step 1, 2026-11-21), measured 101 / 27 / 37,943 after Task 6's rework and its review (the square drawn in, its clutter in one kit; 79 / 26 / 33,005 before, 79 / 30 before the shop fronts stopped casting); 111 / 27 / 39,335 after step 3's Task 8 (the caf\u00e9 front, the flower tubs' blooms, the chalkboard; 109 / 27 / 38,329 before it) (test/market.test.js pins the exact numbers). The Farm's ceilings (spec, 2026-11-20), never raised; the place aims for 180 / 110 / 45,000."
+      "note": "The Market Square (Market step 1, 2026-11-21), measured 101 / 27 / 37,943 after Task 6's rework and its review (the square drawn in, its clutter in one kit; 79 / 26 / 33,005 before, 79 / 30 before the shop fronts stopped casting); 111 / 27 / 39,335 after step 3's Task 8 (the café front, the flower tubs' blooms, the chalkboard; 109 / 27 / 38,329 before it) (test/market.test.js pins the exact numbers). The Farm's ceilings (spec, 2026-11-20), never raised; the place aims for 180 / 110 / 45,000."
     },
     {
       "name": "lighthouse",

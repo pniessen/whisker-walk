@@ -41,6 +41,10 @@
    "touch": "Tap the paw to jump up.",
    "keys": "Press Space to jump up."
   },
+  "hint.float": {
+   "touch": "Hold the paw to swim up.",
+   "keys": "Hold Space to swim up."
+  },
   "hint.hop": {
    "touch": "Tap the paw again to hop down.",
    "keys": "Press Space again to hop down."
@@ -500,6 +504,10 @@
    "touch": "Tap the paw to jump up.",
    "keys": "Press Space to jump up."
   },
+  "hint.float": {
+   "touch": "Hold the paw to swim up.",
+   "keys": "Hold Space to swim up."
+  },
   "hint.hop": {
    "touch": "Tap the paw again to hop down.",
    "keys": "Press Space again to hop down."
@@ -946,6 +954,11 @@
     "crystal": "rule 7: Explore here again to open Seaside!",
     "snowville": "rule 12: 150 🐾 more to become a Yard Prowler.",
     "jungle": "rule 12: 150 🐾 more to become a Yard Prowler.",
+    "venice": "rule 7: Explore here again to open Seaside!",
+    "hollow": "rule 12: 150 🐾 more to become a Yard Prowler.",
+    "savanna": "rule 7: Explore here again to open the Pines and Swamp!",
+    "dunes": "rule 7: Explore here again to open the Pines and Swamp!",
+    "lakefen": "rule 12: 150 🐾 more to become a Yard Prowler.",
     "docks": "rule 7: Explore here again to open Appletree Farm, the Fairground and the Old Docks!",
     "woods": "rule 7: Explore here again to open City Park and the Market Square!",
     "river": "rule 7: Explore here again to open the River and Marshes!",

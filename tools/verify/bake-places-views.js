@@ -12,6 +12,7 @@ export const PLACE_VIEWS = {
   river: '-26,1,17,-30,0.3,12|thin:0.3',
   moor: '-4,3,-12,-18,3,-30|thin:0.3',
   pines: '-2,2.5,-4,-14,3.5,-26|thin:0.3',
+  canyon: '-48,3,4,-20,4,-1|thin:0.3',
   gorge: '-4,2,-8,-9,0.5,-16|thin:0.3',
   farm: '12,2.8,-3,0,2,-15|thin:0.3',
   fair: '7,1.5,6,0,2,0|thin:0.3',
@@ -26,6 +27,9 @@ export const PLACE_VIEWS = {
   treehouse: '6,2,10,0,6,0|thin:0.3',
   jungle: '-14,1.6,24,-8,3.5,15|thin:0.3',
   snowville: '5,1.5,6,0,1.5,0|thin:0.3',
+  savanna: '-8,2.2,-4,-27,2.2,-25|thin:0.3',
+  skyreach: '14,9,26,20,0,-2',
+  granite: '-50,6,30,12,12,-30|thin:0.3',
 };
 
 /** @param {{ x: number, z: number } | undefined} spawn */

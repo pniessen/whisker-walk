@@ -6,6 +6,8 @@ import type { WalkTier } from './walkdeps.js';
 
 /** The place's built record (pack.world.build): only what the slices read. */
 export interface WalkArea {
+  floors?: readonly import('../floors.js').Floor[];
+  ground?: ReturnType<typeof import('../ground.js').groundOf>;
   name: string;
   bounds: { minX: number; maxX: number; minZ: number; maxZ: number };
   colliders: { x: number; z: number; r: number }[];
@@ -141,7 +143,7 @@ export interface WalkArgs {
   critters: ReturnType<typeof import('../critters.js').createCritters>;
   decals: Omit<ReturnType<typeof import('../render/contactshadows.js').createContactShadows>, 'follow'> & { follow(object: THREE.Object3D, radius?: number): unknown };
   denCats: ReturnType<typeof import('../game/walkdencats.js').createHomeCats>;
-  denShop: { setActive(on: boolean): void } | null;
+  denShop: { setActive(on: boolean): void, paid?(): void } | null;
   dressing: ReturnType<typeof import('../world/borderpost.js').addBorderDressing> | null;
   duskActive: boolean;
   duskGround: THREE.Object3D[];

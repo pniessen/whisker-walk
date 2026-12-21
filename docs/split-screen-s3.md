@@ -1,6 +1,8 @@
 # Split screen, S3: a HUD for each half (`?split=1`)
 
-Builds on S1 (`docs/split-screen-s1.md`). Default off; without `?split=1` nothing here loads. Start-up 678.4 kB gzipped (S1: 678.3; +0.1 from three one-line seams); the new code is one lazy chunk, `splithud` (about 3.0 kB gzipped, CSS included, injected as a `<style>` when the split first comes up).
+Builds on S1 (`docs/split-screen-s1.md`). Default off; without `?split=1` nothing here loads. Start-up was 678.4 kB gzipped at the time (S1: 678.3; +0.1 from three one-line seams); today it is 619.3 kB (ceiling 720). The new code is one lazy chunk, `splithud` (about 3.0 kB gzipped at the time, 3.1 kB today, CSS included, injected as a `<style>` when the split first comes up).
+
+Checked against 64d064e10 on 2026-12-17: the statements and names below match the code; the two sizes above are from `npm run build` and `npm run headroom` on that commit.
 
 ## What it does (`src/coop/splithud.js`, called from `splitview.draw` each frame)
 - While the rule says active: `html.coop-split`, plus `coop-split-slide` (0 < t < 1) or `coop-split-full` (t = 1), and `--sp-t`. In shared mode no class, no element: the HUD is exactly as today.
@@ -12,7 +14,7 @@ Builds on S1 (`docs/split-screen-s1.md`). Default off; without `?split=1` nothin
 - Seams added elsewhere: `coop.secondPos` (index.js, cat two's position), `session.minimapKit` (walk.js, documented in session.js), the `text` argument of `chipShow`.
 
 ## Picture
-`tools/verify/verify-split-s3.html` (`?place=reef` for the Reef; drives the game with two fake pads, then puts a prompt in each slot and a find toast up). Sheet: `tools/verify/split-s3-contact.png` (top: 1920x1080 scaled to half, bottom: 1280x720; left Neighborhood, right Reef; `html.tv` on).
+`tools/verify/verify-split-s3.html` (a throwaway page; it is not in the repository today; `?place=reef` for the Reef; drives the game with two fake pads, then puts a prompt in each slot and a find toast up). Sheet: `tools/verify/split-s3-contact.png` (gitignored, so not in the repository either; top: 1920x1080 scaled to half, bottom: 1280x720; left Neighborhood, right Reef; `html.tv` on).
 
 ## Not verified / known
 - No real pads or TV; headless Chrome on this Mac only. A toast for cat one while cat two's toast is up was only seen for cat two (the coop queue paces them).

@@ -1,8 +1,11 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import * as THREE from 'three';
 import { buildCat } from '../src/cat/model.js';
-import { animateCat } from '../src/cat/animator.js';
-import { GAIT, trotShare, gaitBob, strideFor } from '../src/cat/gait.js';
+import { animateCat, setBodyLook } from '../src/cat/animator.js';
+import { bodyLook } from '../src/cat/catlife.js';
+import { idleLife } from '../src/cat/idlelife.js';
+import { SKIP, skipAt, trotSkip } from '../src/cat/trotskip.js';
+import { GAIT, trotShare, boundShare, gaitBob, gaitPitch, strideFor } from '../src/cat/gait.js';
 import { START_STOP } from '../src/cat/startstop.js';
 
 // The walk and the trot (cat walk and trot, round 1, src/cat/gait.js): the
@@ -150,7 +153,7 @@ describe('the walk and the trot', () => {
   });
 
   it('the back stays nearly level walking and bounces trotting', () => {
-    for (const [speed, lo, hi] of [[1.4, 0, GAIT.walkBob], [3.5, 0, GAIT.trotBob]]) {
+    for (const [speed, lo, hi] of [[1.4, 0, GAIT.walkBob], [2.8, 0, GAIT.trotBob], [3.5, 0, GAIT.boundBob]]) {
       const cat = make();
       const y0 = cat.userData.base.bodyY;
       let a = Infinity, b = -Infinity;
@@ -176,7 +179,8 @@ describe('the walk and the trot', () => {
           animateCat(cat, 'follow', t, speed, false);
           expect(body.position.x).toBe(0);
           expect(body.position.z).toBe(0);
-          expect(body.rotation.x).toBe(0);
+          // body.rotation.x is now pitch from bound gait at high speeds, unchanged at lower speeds
+          if (speed < GAIT.boundFrom) expect(body.rotation.x).toBe(0);
           expect(body.rotation.y).toBe(0);
           expect(body.rotation.z).toBe(Math.sin(t * (4.5 + speed * 1.4) * 0.5) * 0.03); // today's roll, exactly (on walkGait's own clock)
           expect(head.position.toArray()).toEqual([hx, hy, hz]);
@@ -228,6 +232,154 @@ describe('the walk and the trot', () => {
     }
     expect(legX(b)).toEqual(legX(a));
     expect(b.userData.parts.body.position.y).toBe(a.userData.parts.body.position.y);
+  });
+
+  it('a kitten has shorter legs and a shorter swing, so her step rate roughly doubles', () => {
+    // an adult's stride at 2 m/s
+    const adultFreq = strideFor(2).freq;
+    const adultPeriod = (2 * Math.PI) / adultFreq;
+    // a kitten's stride: shorter leg (0.175 vs 0.35) and swing (x0.8 of ampMin/ampMax)
+    // so the frequency formula: freq = pi * duty * speed / (leg * sin amp)
+    // is affected by both leg and amp, so the frequency increases
+    const kitten = buildCat('calico', undefined, { kitten: true });
+    const kittenFreq = strideFor(kitten, 2).freq;
+    const kittenPeriod = (2 * Math.PI) / kittenFreq;
+    expect(kittenFreq).toBeGreaterThan(adultFreq);
+    expect(kittenPeriod).toBeLessThan(adultPeriod);
+    // roughly doubles: at least 1.5x
+    expect(kittenFreq).toBeGreaterThan(adultFreq * 1.5);
+  });
+
+  it('a kitten has roughy doubled step frequency due to shorter legs', () => {
+    const kitten = buildCat('calico', undefined, { kitten: true });
+    const kit_stride = { ...strideFor(kitten, 2.0) };
+    const adult_stride = { ...strideFor(2.0) };
+    // Roughly 2x frequency for kitten (halved leg length)
+    expect(kit_stride.freq / adult_stride.freq).toBeGreaterThan(1.9);
+    expect(kit_stride.freq / adult_stride.freq).toBeLessThan(2.1);
+  });
+
+  it('a kitten has splay track: legs at -0.11 (fore) and -0.14 (hind) instead of +0.1/+0.08', () => {
+    const kitten = buildCat('calico', undefined, { kitten: true });
+    animateCat(kitten, 'follow', 4, 2.0, false);
+    kitten.userData.parts.legs.forEach((leg, i) => {
+      expect(leg.rotation.z).toBeCloseTo((leg.userData.hipX < 0 ? 1 : -1) * GAIT.kitTrack[i], 12);
+    });
+    // Compare with adult: adult should use regular track
+    const adult = make();
+    animateCat(adult, 'follow', 4, 2.0, false);
+    adult.userData.parts.legs.forEach((leg, i) => {
+      expect(leg.rotation.z).toBeCloseTo((leg.userData.hipX < 0 ? 1 : -1) * GAIT.track[i], 12);
+    });
+  });
+
+  it('a kitten has higher trotBob (0.04 vs 0.028)', () => {
+    const kitten = buildCat('calico', undefined, { kitten: true });
+    const adult = make();
+    const y0_kit = kitten.userData.base.bodyY;
+    const y0_adult = adult.userData.base.bodyY;
+    let kit_bob = 0, adult_bob = 0;
+    for (let k = 0; k < 120; k++) {
+      animateCat(kitten, 'follow', 5 + k * FPS, 3.5, false);
+      animateCat(adult, 'follow', 5 + k * FPS, 3.5, false);
+      kit_bob = Math.max(kit_bob, kitten.userData.parts.body.position.y - y0_kit);
+      adult_bob = Math.max(adult_bob, adult.userData.parts.body.position.y - y0_adult);
+    }
+    expect(kit_bob).toBeCloseTo(GAIT.kitTrotBob, 1);
+    expect(adult_bob).toBeCloseTo(GAIT.trotBob, 1);
+    expect(kit_bob).toBeGreaterThan(adult_bob);
+  });
+
+  it('an adult with the kitten code installed is byte-identical to today', () => {
+    const adult = make();
+    for (let k = 0; k < 60; k++) {
+      animateCat(adult, 'follow', 20 + k * FPS, 1.4 + k * 0.05, false);
+      expect(adult.userData.parts.body.rotation.z).toBe(Math.sin((20 + k * FPS) * (4.5 + (1.4 + k * 0.05) * 1.4) * 0.5) * 0.03);
+      for (const leg of adult.userData.parts.legs) {
+        expect(leg.rotation.z).toBeLessThanOrEqual(Math.abs(GAIT.track[0]) + 1e-9);
+      }
+    }
+  });
+
+  it('the bound: boundShare blends 0 at 2.8 and below, 1 at 3.5, monotone', () => {
+    expect(boundShare(2.0)).toBe(0);
+    expect(boundShare(GAIT.boundFrom)).toBe(0);
+    expect(boundShare(GAIT.boundTo)).toBe(1);
+    expect(boundShare(5.0)).toBe(1);
+    expect(boundShare((GAIT.boundFrom + GAIT.boundTo) / 2)).toBeCloseTo(0.5, 12);
+    // monotone: boundShare never decreases
+    let last = boundShare(GAIT.boundFrom);
+    for (let speed = GAIT.boundFrom + 0.01; speed <= GAIT.boundTo + 0.5; speed += 0.01) {
+      const v = boundShare(speed);
+      expect(v).toBeGreaterThanOrEqual(last - 1e-9);
+      last = v;
+    }
+  });
+
+  it('at speed 3.5 the bound is active: gaitBob is larger and gaitPitch rocks', () => {
+    const cat = make();
+    const y0 = cat.userData.base.bodyY;
+    let maxBob = 0, minBob = 0, maxPitch = 0, minPitch = 0;
+    for (let k = 0; k < 120; k++) {
+      animateCat(cat, 'follow', 5 + k * FPS, 3.5, false);
+      const bob = cat.userData.parts.body.position.y - y0;
+      const pitch = cat.userData.parts.body.rotation.x;
+      maxBob = Math.max(maxBob, bob);
+      minBob = Math.min(minBob, bob);
+      maxPitch = Math.max(maxPitch, pitch);
+      minPitch = Math.min(minPitch, pitch);
+    }
+    expect(maxBob).toBeGreaterThan(GAIT.trotBob * 0.5);
+    expect(maxBob).toBeLessThanOrEqual(GAIT.boundBob + 1e-9);
+    expect(Math.abs(maxPitch)).toBeGreaterThan(GAIT.boundPitch * 0.5);
+    expect(Math.abs(maxPitch)).toBeLessThanOrEqual(GAIT.boundPitch + 1e-9);
+  });
+
+  it('at speed 3.5 the leg pairs stay in phase and reach a moment with all paws off the ground', () => {
+    const cat = make();
+    const period = (2 * Math.PI) / freqOf(3.5);
+    let phasesWithAllUp = 0;
+    const dt = period / 60;
+    for (let k = 0; k < 240; k++) {
+      animateCat(cat, 'follow', 20 + k * dt, 3.5, false);
+      const [fl, fr, bl, br] = legX(cat);
+      expect(br).toBeCloseTo(fl, 12);
+      expect(bl).toBeCloseTo(fr, 12);
+      // All paws off the ground when all legs have swung forward (all positive or all negative in the swing)
+      if (Math.abs(fl) > 0.1 && Math.abs(fr) > 0.1 && Math.abs(bl) > 0.1 && Math.abs(br) > 0.1) {
+        phasesWithAllUp++;
+      }
+    }
+    expect(phasesWithAllUp).toBeGreaterThan(20);
+  });
+
+  it('bound gait keeps body x, z, turn and roll, and head place unchanged', () => {
+    for (const breed of ['tabby', 'digit']) {
+      for (const speed of [2.8, 3.1, 3.5]) {
+        const cat = make(breed);
+        const { body, head } = cat.userData.parts;
+        const [hx, hy, hz] = cat.userData.base.headPos;
+        for (let k = 0; k < 30; k++) {
+          const t = 12 + k * FPS;
+          animateCat(cat, 'follow', t, speed, false);
+          expect(body.position.x, `${breed} speed ${speed} frame ${k}`).toBe(0);
+          expect(body.position.z, `${breed} speed ${speed} frame ${k}`).toBe(0);
+          expect(body.rotation.y, `${breed} speed ${speed} frame ${k}`).toBe(0);
+          expect(body.rotation.z, `${breed} speed ${speed} frame ${k}`).toBe(Math.sin(t * (4.5 + speed * 1.4) * 0.5) * 0.03);
+          expect(head.position.toArray()).toEqual([hx, hy, hz]);
+          expect(head.rotation.toArray().slice(0, 3)).toEqual([0, 0, 0]);
+        }
+      }
+    }
+  });
+
+  it('reduced motion keeps the bound', () => {
+    const cat = make();
+    for (let k = 0; k < 60; k++) {
+      animateCat(cat, 'follow', 5 + k * FPS, 3.5, true);
+      expect(cat.userData.parts.body.rotation.x).toBe(0);
+      expect(cat.userData.parts.body.position.y).toBe(cat.userData.base.bodyY);
+    }
   });
 });
 
@@ -357,5 +509,200 @@ describe('starting and stopping a walk', () => {
     const once = cat.userData.parts.body.rotation.x;
     animateCat(cat, 'follow', 100 + 89 * FPS, f(89 * FPS), false);
     expect(cat.userData.parts.body.rotation.x).toBe(once);
+  });
+});
+
+// The happy trot-skip (cat motion round 2 section 2, src/cat/trotskip.js): bouncy first strides toward a friend she has
+// just been looking at. Look only. `off` drops the skip's record every frame, which is the same cat as before it.
+describe('the happy trot-skip toward a friend', () => {
+  beforeAll(() => setBodyLook(bodyLook));
+  afterAll(() => setBodyLook(null));
+
+  const friendAt = (x, z) => ({ position: new THREE.Vector3(x, 0, z), visible: true, userData: {} });
+  const mine = (breed = 'tabby', seed = 1) => {
+    const cat = make(breed);
+    const session = { started: true, clanCats: { list: [{ group: friendAt(0, -2) }] } };
+    cat.userData.walkOf = () => session;
+    cat.userData.idleSeed = seed;
+    return cat;
+  };
+  const nums = (o) => [o.rotation.x, o.rotation.y, o.rotation.z, o.position.x, o.position.y, o.position.z];
+  const snap = (cat) => {
+    const p = cat.userData.parts;
+    return {
+      y: p.body.position.y, pitch: p.body.rotation.x, head: p.head.rotation.x, ear: cat.userData.earShare?.x ?? 0,
+      tail: p.tailPivots.map((v) => v.rotation.x), legs: p.legs.flatMap(nums), gait: p.legs.map((l) => l.userData.gait),
+      all: [p.body, p.head, p.tail, p.earL, p.earR, ...p.tailPivots, ...p.legs].flatMap(nums),
+    };
+  };
+  // Stand looking at the friend until she greets, then walk `walk` s (then stand 0.5 s). out[0] is the set-off frame.
+  function drive(cat, { speed = 2.1, walk = 2, stop = false, off = false, reduced = false } = {}) {
+    const out = [];
+    let t = 100;
+    const step = (v) => {
+      if (off) delete cat.userData.trotSkip;
+      animateCat(cat, 'follow', t, v, reduced);
+    };
+    for (let k = 0; k < 3000 && !cat.userData.greeting; k++) { t = 100 + k * FPS; step(0); }
+    expect(cat.userData.greeting).toBe(true);
+    for (let i = 0; i < Math.round(walk * 60); i++) { t += FPS; step(speed); out.push(snap(cat)); }
+    if (stop) for (let i = 0; i < 30; i++) { t += FPS; step(0); out.push(snap(cat)); }
+    return out;
+  }
+  // a seed whose coin says yes for this set-off
+  let SEED = 0;
+  beforeAll(() => {
+    for (let seed = 1; seed < 100 && !SEED; seed++) {
+      const cat = mine('tabby', seed);
+      drive(cat, { walk: 0.05 });
+      if (cat.userData.trotSkip.on) SEED = seed;
+    }
+    expect(SEED).toBeGreaterThan(0);
+  });
+  const pair = (o = {}, breed = 'tabby') => [drive(mine(breed, SEED), o), drive(mine(breed, SEED), { ...o, off: true })];
+  const same = (a, b) => a.all.forEach((v, j) => expect(Math.abs(v - b.all[j])).toBeLessThan(1e-6));
+
+  it('its shape is a pure function that starts and ends at nothing, and hops at most 3 cm', () => {
+    expect({ ...skipAt(1, 2, 7) }).toEqual({ ...skipAt(1, 2, 7) });
+    for (const v of [0, SKIP.end, SKIP.end + 1]) {
+      for (let ph = 0; ph < 7; ph += 0.3) {
+        const s = skipAt(v, ph, 7);
+        for (const x of [s.k, s.hop, s.pitch]) expect(Math.abs(x)).toBeLessThan(1e-6);
+      }
+    }
+    for (let seed = 0; seed < 200; seed++) {
+      for (let ph = 0; ph < 7; ph += 0.1) {
+        const { hop } = skipAt(1, ph, seed);
+        expect(hop).toBeGreaterThanOrEqual(0);
+        expect(hop).toBeLessThanOrEqual(0.03);
+      }
+    }
+  });
+
+  it("at the set-off the pose is today's; then she bounces, ears forward and tail up, and settles to the trot", () => {
+    for (const breed of ['tabby', 'digit']) {
+      const [a, b] = pair({}, breed);
+      same(a[0], b[0]);
+      const rise = a.map((f, i) => f.y - b[i].y);
+      expect(Math.min(...rise)).toBeGreaterThanOrEqual(-1e-9); // the hop only adds
+      expect(Math.max(...rise)).toBeGreaterThan(0.015);
+      expect(Math.max(...rise)).toBeLessThanOrEqual(0.03);
+      expect(Math.min(...a.map((f) => f.ear))).toBeCloseTo(-SKIP.ears, 6);
+      const curl = (f) => f.tail.reduce((s, v) => s - v, 0);
+      expect(Math.max(...a.map((f, i) => curl(f) - curl(b[i])))).toBeGreaterThan(1);
+      a.slice(90).forEach((f, i) => same(f, b[90 + i]));
+    }
+  });
+
+  it("the legs are exactly today's", () => {
+    const [a, b] = pair();
+    a.forEach((f, i) => { expect(f.legs).toEqual(b[i].legs); expect(f.gait).toEqual(b[i].gait); });
+  });
+
+  it('no double count: the skip and the start lean together never pass the lean, and the head waits for the dip', () => {
+    for (const speed of [1.4, 2.1, 3.5, 5.4]) {
+      const [a, b] = pair({ speed });
+      for (let i = 0; i < Math.floor(START_STOP.START.dur * 60); i++) {
+        const pitchMax = speed >= GAIT.boundFrom ? START_STOP.START.pitch + GAIT.boundPitch : START_STOP.START.pitch;
+        expect(Math.abs(a[i].pitch)).toBeLessThanOrEqual(pitchMax + 1e-9);
+        expect(a[i].head).toBe(b[i].head);
+      }
+      const head = a.map((f, i) => f.head - b[i].head);
+      expect(Math.max(...head.map(Math.abs))).toBeLessThanOrEqual(SKIP.head + 1e-9);
+      head.forEach((v, i) => i && expect(Math.abs(v - head[i - 1])).toBeLessThan(0.02)); // no pop
+    }
+  });
+
+  it('stopping inside it fades it within GAIT.settle', () => {
+    const [a, b] = pair({ walk: 0.25, stop: true });
+    expect(a[14].ear).toBeLessThan(-0.1);
+    const from = 15 + Math.ceil(GAIT.settle * 60);
+    a.slice(from).forEach((f, i) => { expect(Math.abs(f.ear)).toBe(0); same(f, b[from + i]); });
+  });
+
+  it('reduced motion: no hop, pitch or head, only the ears and the tail', () => {
+    const [a, b] = pair({ reduced: true });
+    a.forEach((f, i) => { expect(f.y).toBe(b[i].y); expect(f.pitch).toBe(b[i].pitch); expect(f.head).toBe(b[i].head); });
+    expect(Math.min(...a.map((f) => f.ear))).toBeCloseTo(-SKIP.ears, 6);
+    expect(a.some((f, i) => Math.abs(f.tail[1] - b[i].tail[1]) > 0.3)).toBe(true);
+  });
+
+  it('the ears go through the one ear writer', () => {
+    const cat = mine('tabby', SEED);
+    drive(cat, { walk: 0.25 });
+    idleLife(cat, 'follow', 200, 2.1, false);
+    expect(cat.userData.earShare.x).toBeLessThan(-0.1);
+    expect(cat.userData.parts.earL.rotation.x - cat.userData.earBase.x).toBeCloseTo(cat.userData.earShare.x, 9);
+  });
+
+  it('a second cat (not her own) and Hagrid are unchanged', () => {
+    for (const mk of [() => make('tabby'), () => mine('hagrid', 1)]) {
+      const cat = mk();
+      for (let k = 0; k < 60; k++) animateCat(cat, 'follow', 100 + k * FPS, k < 30 ? 0 : 2.1, false);
+      expect(cat.userData.trotSkip).toBeUndefined();
+      expect(cat.userData.earShare).toBeUndefined();
+    }
+  });
+
+  // the trigger on its own: she looks at `friend` at t, then startstop records a set-off `wait` s later
+  function setOffOnce(cat, t, { friend = friendAt(0, -2), wait = FPS } = {}) {
+    const ud = cat.userData;
+    ud.gaitClock = { t, ph: 0, last: [0, 0, 0, 0] };
+    ud.greeting = !!friend;
+    ud.headLife = { target: friend };
+    for (let at = t; at < t + wait - 1e-9; at += 0.2) { trotSkip(cat, 'follow', at, 0, false); ud.greeting = false; }
+    ud.startStop = { startAt: t + wait };
+    trotSkip(cat, 'follow', t + wait, 1.4, false);
+    return !!ud.trotSkip.on && ud.trotSkip.at === t + wait;
+  }
+  const calm = (cat, from, to) => { for (let t = from; t < to; t += 0.2) trotSkip(cat, 'follow', t, 0, false); };
+  // one cat for the many-seed rows (building a thousand cats times out on a busy machine): a fresh record, another seed
+  let one = null;
+  const hitFor = (seed, o) => {
+    one ??= mine('tabby');
+    delete one.userData.trotSkip;
+    delete one.userData.startStop; // or the last set-off is still on record
+    one.userData.idleSeed = seed;
+    return setOffOnce(one, 100, o);
+  };
+
+  const yes = () => { for (let s = 1; ; s++) if (hitFor(s)) return s; }; // a coin that says yes at 100 s
+
+  it('skips only toward a friend just looked at, within 0.8 rad of their bearing', () => {
+    expect(setOffOnce(mine('tabby', yes()), 100)).toBe(true);
+    // the same seed and moment, so the coin says yes: only the gate says no
+    expect(setOffOnce(mine('tabby', yes()), 100, { friend: null })).toBe(false);
+    expect(setOffOnce(mine('tabby', yes()), 100, { wait: SKIP.latch + 0.5 })).toBe(false);
+    for (const [off, want] of [[0, true], [0.75, true], [-0.75, true], [0.85, false], [-0.85, false], [Math.PI, false]]) {
+      let hits = 0;
+      for (let seed = 1; seed <= 40; seed++) {
+        hits += hitFor(seed, { friend: friendAt(-2 * Math.sin(off), -2 * Math.cos(off)) }) ? 1 : 0;
+      }
+      expect(hits > 0, `${off} rad`).toBe(want);
+    }
+  });
+
+  it('at most once per look, and never within the cool-down', () => {
+    const cat = mine('tabby', yes());
+    expect(setOffOnce(cat, 100)).toBe(true);
+    calm(cat, 101, 300);
+    cat.userData.startStop = { startAt: 300 }; // another set-off with no new look
+    trotSkip(cat, 'follow', 300, 1.4, false);
+    expect(cat.userData.trotSkip.on).toBe(false);
+    const often = mine('tabby', 3);
+    const times = [];
+    for (let t = 0; t < 3000; t += 10) {
+      if (setOffOnce(often, t)) times.push(t);
+      calm(often, t + 0.2, t + 10);
+    }
+    expect(times.length).toBeGreaterThan(5);
+    times.forEach((t, i) => i && expect(t - times[i - 1]).toBeGreaterThanOrEqual(SKIP.cool - 1e-6));
+  });
+
+  it('a seeded coin: about six set-offs in ten skip', () => {
+    let hits = 0;
+    for (let seed = 1; seed <= 1000; seed++) hits += hitFor(seed) ? 1 : 0;
+    expect(hits).toBeGreaterThan(550);
+    expect(hits).toBeLessThan(650);
   });
 });

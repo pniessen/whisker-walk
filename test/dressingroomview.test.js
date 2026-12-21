@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { reduceDressingUi, createDressingRoom, INITIAL_DRESSING_UI } from '../src/ui/dressingroomview.js';
+import { readSource } from './helpers/readsrc.js';
 
 const base = () => ({ wardrobe: false, moreCats: false, openSlot: null, previewCat: null, tryOn: null });
 
@@ -136,5 +137,24 @@ describe('createDressingRoom closeWardrobe', () => {
     const room = createDressingRoom({ progression: { state: { equipped: {}, unlocked: {} } } });
     expect(room.setPill).toBeUndefined();
     expect(typeof room.placesHtml).toBe('function');
+  });
+});
+
+describe('a locked dressing-room row (src/style.css)', () => {
+  const css = readSource('src/style.css');
+  const found = (re) => { const m = css.match(re); expect(m, String(re)).toBeTruthy(); return m[1]; };
+  const variable = (name) => found(new RegExp(`#homebase \\{[^}]*${name}: (#[0-9a-f]{6});`));
+  const colour = (v) => (v.startsWith('var(') ? variable(v.slice(4, -1)) : v);
+  const lum = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255)
+    .map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4))
+    .reduce((sum, c, i) => sum + c * [0.2126, 0.7152, 0.0722][i], 0);
+
+  it('its "Try on" and "can\'t afford" words reach 4.5:1 on the row, and stay plainer than a trying one', () => {
+    const words = colour(found(/\.dr-pick\.locked \.act \{ color: ([^;]+);/));
+    const row = colour(found(/\.dr \.dr-pick \{ background: ([^;]+);/));
+    expect((lum(words) + 0.05) / (lum(row) + 0.05)).toBeGreaterThanOrEqual(4.5);
+    // Still reads as locked: dimmer than the cream a tried-on row turns, and never the gold of "Wear".
+    expect(lum(words)).toBeLessThan(lum(variable('--cream')));
+    expect(words).not.toBe(variable('--gold'));
   });
 });

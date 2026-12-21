@@ -1,0 +1,475 @@
+// The Castle Hill contract: every pass's guarantees in one file (docs/test-diet.md). A NEW PASS ADDS ROWS HERE, not a new test file.
+// Slice 1 (the place, plan data only): the numbers, the spawn on a path, trees off paths and the hill, a dry ditch crossed by the drawbridge, and that the place can be walked.
+import { describe, it, expect } from 'vitest';
+import * as P from '../src/world/castlehillplan.js';
+
+// built once: rebuilding every tree and rock for each cell of the flood timed out on CI (30 s)
+let cached;
+const colliders = () => (cached ??= P.castleHillColliders());
+
+const CAT_R = 0.35; // CAT_RADIUS (src/playermove.js): the walk keeps the cat's centre this far outside every collider
+const B = P.CASTLEHILL_BOUNDS;
+const inside = (x, z) => x >= B.minX && x <= B.maxX && z >= B.minZ && z <= B.maxZ;
+const inRect = (r, x, z) => x >= r.minX && x <= r.maxX && z >= r.minZ && z <= r.maxZ;
+const onBridge = (x, z) => Math.abs(x - P.DRAWBRIDGE.x) <= P.DRAWBRIDGE.w / 2 && Math.abs(z - P.DRAWBRIDGE.z) <= P.DRAWBRIDGE.d / 2;
+/** The meadow is free ground; the hill's grassy sides are not (the hill is climbed by the path, the ditch crossed by the drawbridge), the top is. */
+function walkable(x, z) {
+  if (!inside(x, z)) return false;
+  const hillFootprint = x > P.HILL.top.minX - 4 && x < P.HILL.top.maxX + 4 && z > P.HILL.top.minZ - 4 && z < P.DITCH.maxZ + 1;
+  const ground = inRect(P.HILL.top, x, z) || onBridge(x, z) || P.onPath(x, z) || !hillFootprint;
+  if (!ground) return false;
+  if (inRect(P.DITCH, x, z) && !onBridge(x, z)) return false;
+  return !colliders().some((c) => Math.hypot(x - c.x, z - c.z) < c.r + CAT_R);
+}
+function flood() {
+  const step = 0.5;
+  const seen = new Set();
+  const q = [[Math.round(P.CASTLEHILL_SPAWN.x / step), Math.round(P.CASTLEHILL_SPAWN.z / step)]];
+  while (q.length) {
+    const [i, j] = q.pop();
+    const k = `${i},${j}`;
+    if (seen.has(k) || !walkable(i * step, j * step)) continue;
+    seen.add(k);
+    for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) q.push([i + a, j + b]);
+  }
+  return { reach: (x, z) => seen.has(`${Math.round(x / step)},${Math.round(z / step)}`), size: seen.size };
+}
+
+describe('Castle Hill: the plan', () => {
+  it('names the place and pins the numbers (an invented hilltop garden-castle, nothing warlike)', () => {
+    expect(P.CASTLEHILL_NAME).toBe('Castle Hill');
+    expect(B).toEqual({ minX: -48, maxX: 48, minZ: -42, maxZ: 42 });
+    expect(P.CASTLEHILL_SPAWN).toEqual({ x: 0, z: 36 });
+    expect(P.HOP_DOWNS).toHaveLength(3);
+    expect(P.meadowTrees()).toEqual(P.meadowTrees()); // seeded: the same every time
+  });
+  it('puts the arrival on the winding path, 1 m inside its edge', () => {
+    expect(P.pathGap(P.CASTLEHILL_SPAWN.x, P.CASTLEHILL_SPAWN.z)).toBeLessThanOrEqual(-1);
+    expect(P.inWater(P.CASTLEHILL_SPAWN.x, P.CASTLEHILL_SPAWN.z)).toBe(false);
+  });
+  it('keeps the ditch dry and the drawbridge spanning it, flush with the courtyard', () => {
+    expect(P.DRAWBRIDGE.z - P.DRAWBRIDGE.d / 2).toBeLessThanOrEqual(P.DITCH.minZ);
+    expect(P.DRAWBRIDGE.z + P.DRAWBRIDGE.d / 2).toBeGreaterThanOrEqual(P.DITCH.maxZ);
+    expect(P.DRAWBRIDGE.y).toBe(P.HILL.y);
+  });
+  it('keeps trees and points of interest inside the bounds, off the paths, the hill and the ditch', () => {
+    for (const t of P.meadowTrees()) { expect(inside(t.x, t.z)).toBe(true); expect(P.onPath(t.x, t.z)).toBe(false); expect(inRect(P.HILL.top, t.x, t.z)).toBe(false); expect(inRect(P.DITCH, t.x, t.z)).toBe(false); }
+    for (const p of P.CASTLEHILL_POIS) expect(inside(p.x, p.z)).toBe(true);
+  });
+  it('lets the cat walk up the meadow path, over the drawbridge and through the gate, to the courtyard and every point of interest', () => {
+    const { reach, size } = flood();
+    expect(size).toBeGreaterThan(10000);
+    expect(reach(P.DRAWBRIDGE.x, P.DRAWBRIDGE.z)).toBe(true);
+    expect(reach(0, 1)).toBe(true); // inside the gate, in the courtyard
+    for (const p of P.CASTLEHILL_POIS) expect(reach(p.x, p.z) || colliders().some((c) => Math.hypot(p.x - c.x, p.z - c.z) < c.r + CAT_R)).toBe(true);
+  });
+});
+
+// ---- slice 1, the layout: the walk's own ground (strips and discs, src/ground.js), not the flat flood above ------------------------------------------------------------------------
+describe("Castle Hill: the layout, on the walk's ground", async () => {
+  const THREE = await import('three');
+  const { stubCanvasDocument } = await import('./helpers/canvas.js');
+  stubCanvasDocument({ pointerLock: true });
+  const { build } = await import('../src/world/castlehill.js');
+  await (await import('../src/world/castlehillstages.js')).loadCastlehillStages();
+  const { validateGround } = await import('../src/ground.js');
+  const { isWalkableAt } = await import('../src/player.js');
+  const { DEV_WORLD_IDS } = await import('../src/devworlds.js');
+  const area = build(new THREE.Scene());
+  const ground = area.ground;
+  const STEP = 0.5;
+  const standable = (x, z) => isWalkableAt(area, x, z) && ground.y(x, z) > P.PIT + 0.5;
+  /** The four-neighbour flood from the spawn across the ground's own step rule (a rim of 0.3 m or more is a wall both ways). */
+  function floodGround() {
+    const nx = Math.round((B.maxX - B.minX) / STEP) + 1, nz = Math.round((B.maxZ - B.minZ) / STEP) + 1, seen = new Uint8Array(nx * nz);
+    const at = (i, j) => [B.minX + i * STEP, B.minZ + j * STEP];
+    const si = Math.round((area.spawn.x - B.minX) / STEP), sj = Math.round((area.spawn.z - B.minZ) / STEP);
+    const stack = [[si, sj]];
+    seen[si * nz + sj] = 1;
+    while (stack.length) {
+      const [i, j] = stack.pop();
+      const [x, z] = at(i, j);
+      for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const p = i + di, q = j + dj;
+        if (p < 0 || q < 0 || p >= nx || q >= nz || seen[p * nz + q]) continue;
+        const [px, pz] = at(p, q);
+        if (!standable(px, pz) || !ground.canStep(x, z, px, pz)) continue;
+        seen[p * nz + q] = 1;
+        stack.push([p, q]);
+      }
+    }
+    const free = [], lost = [];
+    for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) { const [x, z] = at(i, j); if (standable(x, z)) { free.push([x, z]); if (!seen[i * nz + j]) lost.push([x, z]); } }
+    return { free, lost, reached: (x, z) => seen[Math.round((x - B.minX) / STEP) * nz + Math.round((z - B.minZ) / STEP)] === 1 };
+  }
+  const flooded = floodGround();
+
+  it("is a dev-switch place with the plan's ground, colliders and points of interest, and no life", () => {
+    expect(DEV_WORLD_IDS).toContain('castlehill');
+    expect(area.ground.flat).toBe(false);
+    expect(area.colliders).toEqual(P.castleHillColliders());
+    expect(area.pois).toEqual(P.CASTLEHILL_POIS);
+    expect(area.collectibles).toEqual([]);
+    expect(area.critterSpawns).toEqual([]);
+  });
+  it('lays every stair, flight and slope at 1 in 3 or gentler, and every number is finite', () => {
+    expect(validateGround(P.castleHillGroundSpec())).toEqual([]);
+  });
+  it('every free point is reachable from the spawn by walking (the stairs, the nooks, the Bell Tower, the stump, both ends of the north wall)', () => {
+    expect(flooded.free.length).toBeGreaterThan(20000);
+    expect(flooded.lost, `unreached: ${flooded.lost.slice(0, 8).join(' | ')}`).toEqual([]);
+    for (const p of P.CASTLEHILL_POIS) expect(flooded.reached(p.x, p.z), `${p.x},${p.z}`).toBe(true);
+    for (const [x, z] of [[-20, -26], [-20, -15], [20, -28], [-2, -28], [-13, 0], [13, 0]]) expect(flooded.reached(x, z), `${x},${z}`).toBe(true);
+  });
+  it("stands her at the plan's heights: the spawn on the meadow, the courtyard and bridge at 6, the walk at 9, the nooks, the tower, the stump, the ledge", () => {
+    const y = (x, z) => ground.y(x, z);
+    expect(y(P.CASTLEHILL_SPAWN.x, P.CASTLEHILL_SPAWN.z)).toBe(0);
+    expect(y(P.DRAWBRIDGE.x, P.DRAWBRIDGE.z)).toBe(P.HILL.y);
+    expect(y(0, -10)).toBe(P.HILL.y);
+    expect(y(0, 12)).toBeCloseTo(P.HILL.y, 6); // the path arrives level with the bridge
+    expect(y(10, 2)).toBe(P.WALL.y);
+    expect(y(P.NOOK_GATE.x, P.NOOK_GATE.z)).toBe(P.NOOK_GATE.floorY);
+    expect(y(P.NOOK_LOOKOUT.x, P.NOOK_LOOKOUT.z)).toBe(P.NOOK_LOOKOUT.floorY);
+    expect(y(P.BELL_TOWER.x, P.BELL_TOWER.z)).toBe(P.BELL_TOWER.floorY);
+    expect(y(P.BELL_TOWER.x, -15)).toBe(P.BELL_TOWER.landingY);
+    expect(y(P.BROKEN_CORNER.x, P.BROKEN_CORNER.z)).toBe(P.BROKEN_CORNER.stumpY);
+    expect(y(-2, -28)).toBeCloseTo(P.CRUMBLED_GAP.ledgeY, 6);
+  });
+  it('never drops her: every edge off the walk, the stairs, the bridge and the flights is a rim she cannot step over, and no step the ground allows is more than 0.3 m', () => {
+    const blocked = (x0, z0, x1, z1) => !ground.canStep(x0, z0, x1, z1);
+    const climb = P.winding();
+    for (let i = 0; i + 1 < climb.length; i++) expect(ground.canStep(climb[i][0], climb[i][1], climb[i + 1][0], climb[i + 1][1]), `the path's leg ${i}`).toBe(true); // the causeway climbs without a step
+    expect(blocked(-7, 21.75, -7, 25.5)).toBe(true); // off the bank's edge
+    expect(blocked(-5, 2, -5, 4)).toBe(true); // off the south wall's outer edge
+    expect(blocked(-10, 2, -10, 0.5)).toBe(true); // off its inner edge, onto the courtyard
+    expect(blocked(1, 9.5, 2.5, 9.5)).toBe(true); // off the bridge into the ditch
+    expect(blocked(-8, 0, -8, -2)).toBe(true); // off a wall stair
+    expect(blocked(-20, -20, -22, -20)).toBe(true); // off the Bell Tower's flight
+    let bad = 0;
+    for (const [x, z] of flooded.free) for (const [dx, dz] of [[STEP, 0], [0, STEP]]) {
+      const nx = x + dx, nz = z + dz;
+      if (standable(nx, nz) && Math.abs(ground.y(nx, nz) - ground.y(x, z)) > 0.3 && ground.canStep(x, z, nx, nz)) bad++;
+    }
+    expect(bad).toBe(0);
+  });
+  it("puts nothing solid on the path, the bridge or the gate's passage", () => {
+    for (const c of area.colliders) {
+      const isPillar = P.GATEHOUSE.pillars.some((p) => p.x === c.x && p.z === c.z);
+      if (!isPillar && P.pathGap(c.x, c.z) < -0.5 - c.r + 1 && P.pathGap(c.x, c.z) < 0) expect.fail(`a collider at ${c.x},${c.z} stands on a path`);
+    }
+    for (const p of [[0, 36], [0, 12], [0, 9.5], [0, 3], [0, 0], [-8, 0], [8, 0]]) for (const c of area.colliders) expect(Math.hypot(p[0] - c.x, p[1] - c.z), `${p} against ${c.x},${c.z}`).toBeGreaterThan(c.r + CAT_R);
+  });
+  it("draws the place from the plan: the hill follows the ground where she stands, and the stage adds the castle in a handful of meshes", () => {
+    for (const [x, z] of flooded.free) { // the drawn hill is under her feet on the meadow and the hilltop, and never over them
+      const gy = ground.y(x, z);
+      if (gy === 0) expect(P.hillY(x, z), `meadow ${x},${z}`).toBe(0);
+      if (gy === P.HILL.y && z < P.HILL.top.maxZ) expect(P.hillY(x, z), `hilltop ${x},${z}`).toBeGreaterThan(5.99);
+    }
+    const scene = new THREE.Scene();
+    build(scene);
+    let meshes = 0, tris = 0;
+    scene.traverse((o) => { if (o.isMesh) { meshes++; tris += (o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count) / 3; } });
+    expect(meshes).toBeGreaterThan(8);
+    expect(meshes).toBeLessThan(40);
+    expect(tris).toBeLessThan(60000);
+  });
+});
+
+// ---- slice 2, the life: ambient creatures from the life plan, one clock, gentle reactions, existing sounds only ------------------------------------------------------------------
+describe('Castle Hill: the life (slice 2)', async () => {
+  const THREE = await import('three');
+  const { stubCanvasDocument } = await import('./helpers/canvas.js');
+  const { readSource } = await import('./helpers/readsrc.js');
+  stubCanvasDocument({ pointerLock: true });
+  const LP = await import('../src/world/castlehilllifeplan.js');
+  const S = await import('../src/world/castlehilllifepose.js');
+  const { build } = await import('../src/world/castlehill.js');
+  await (await import('../src/world/castlehillstages.js')).loadCastlehillStages();
+  const mk = (ctx = {}) => { const scene = new THREE.Scene(), life = build(scene).life(ctx); return { scene, life }; };
+  const at = (x, z, y = 6) => ({ x, z, y });
+  const run = (life, secs, cat) => { for (let i = 0; i < secs * 10; i++) life.update(0.1, i * 0.1, cat); };
+  const names = (life) => { const n = []; life.group.traverse((o) => n.push(o.name)); return n; };
+
+  it('keeps the life plain: no THREE in the plan or poses, no clock, no Math.random, no new sound files', () => {
+    for (const f of ['src/world/castlehilllifepose.js', 'src/world/castlehilllife.js']) expect(readSource(f), f).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(/);
+    for (const f of ['src/world/castlehilllifeplan.js', 'src/world/castlehilllifepose.js']) expect(readSource(f), f).not.toMatch(/from 'three'/);
+    expect(readSource('src/world/castlehilllife.js')).not.toMatch(/\.(mp3|ogg|wav|m4a)\b/);
+  });
+  it('is the plan: every creature is drawn, counted as the spec says, and the poses stay inside the world and are repeatable', () => {
+    expect(LP.LIFE_COUNTS).toEqual({ merlon: 1, strays: 2, jackdaws: 6, swallows: 4, gardeners: 1 });
+    const { life } = mk(), n = names(life);
+    for (const k of ['castlehill:merlon', 'castlehill:stray:ginger', 'castlehill:stray:bw', 'castlehill:gardener', 'castlehill:leaf-puffs', 'castlehill:critters']) expect(n, k).toContain(k);
+    expect(n.filter((s) => /^castlehill:jackdaw:\d$/.test(s))).toHaveLength(6);
+    expect(n.filter((s) => /^castlehill:swallow:\d$/.test(s))).toHaveLength(4);
+    for (const T of [0, 7.3, 37.7, 90, 400]) {
+      for (let i = 0; i < 6; i++) { const o = {}, p = {}; S.jackdawPose(i, T, undefined, o); S.jackdawPose(i, T, undefined, p); expect(o).toEqual(p); expect(inside(o.x, o.z), `jackdaw ${i} at ${T}`).toBe(true); }
+      const o = {};
+      for (let i = 0; i < 4; i++) { S.swallowPose(i, T, o); expect(inside(o.x, o.z), `swallow ${i} at ${T}`).toBe(true); }
+      for (let i = 0; i < 6; i++) { const c = {}; S.critterPose(i, T, c); expect(inside(c.x, c.z), `critter ${i} at ${T}`).toBe(true); }
+      S.merlonPose(T, undefined, o); expect(inside(o.x, o.z)).toBe(true);
+      S.gardenerPose(T, undefined, o); expect(inside(o.x, o.z)).toBe(true);
+    }
+  });
+  it("stands the cats at the plan's spots (Merlon naps at hers and later walks; the strays sit still)", () => {
+    const o = {};
+    S.merlonPose(1, undefined, o);
+    expect([o.x, o.z, o.asleep]).toEqual([LP.MERLON.spot.x, LP.MERLON.spot.z, true]);
+    S.strayPose(0, 5, undefined, o); expect([o.x, o.z]).toEqual([LP.STRAY_GINGER.x, LP.STRAY_GINGER.z]);
+    S.strayPose(1, 5, undefined, o); expect([o.x, o.z]).toEqual([LP.STRAY_BW.x, LP.STRAY_BW.z]);
+    let walked = false;
+    for (let T = 0; T < 80; T += 0.5) { S.merlonPose(T, undefined, o); if (o.walking) walked = true; }
+    expect(walked).toBe(true);
+  });
+  it('lifts a jackdaw away as the cat comes near and settles it again; a cat in the yard below the wall is far', () => {
+    const o = {};
+    S.jackdawPose(0, 1, undefined, o);
+    const rest = { x: o.x, y: o.y, z: o.z };
+    S.jackdawPose(0, 1, at(rest.x + 0.5, rest.z, S.Y.wall), o);
+    expect(o.lift).toBeGreaterThan(0.8);
+    expect(o.y).toBeGreaterThan(rest.y + 0.8);
+    S.jackdawPose(0, 1, at(rest.x + 9, rest.z, S.Y.wall), o);
+    expect(o.lift).toBe(0);
+    expect(o.y).toBeCloseTo(rest.y, 1);
+    S.jackdawPose(0, 1, at(rest.x + 0.5, rest.z, 6), o);
+    expect(o.lift).toBe(0);
+  });
+  it("wakes Merlon with the existing mew once as the cat comes near, greets from the strays, and chirps softly as a jackdaw lifts: all through the game's own meow", () => {
+    const heard = [];
+    const { life } = mk({ audio: { meow: (...a) => heard.push(a[3]) } });
+    run(life, 1, at(LP.MERLON.spot.x, LP.MERLON.spot.z + 8));
+    expect(heard).toEqual([]);
+    run(life, 2, at(LP.MERLON.spot.x + 1, LP.MERLON.spot.z + 1));
+    expect(life.state().merlon.look).toBeGreaterThan(0.5);
+    expect(life.state().merlon.asleep).toBe(false);
+    expect(heard).toEqual(['mew']);
+    run(life, 3, at(LP.MERLON.spot.x + 1, LP.MERLON.spot.z + 1));
+    expect(heard).toEqual(['mew']);
+    run(life, 2, at(LP.STRAY_GINGER.x + 1, LP.STRAY_GINGER.z + 1));
+    expect(life.state().strays[0].greet).toBe(true);
+    expect(heard.filter((k) => k === 'mew').length).toBeGreaterThanOrEqual(2);
+    const j = LP.JACKDAWS[2].spot;
+    run(life, 2, at(j.x, j.z + 1, S.Y.wall));
+    expect(heard).toContain('chirp');
+    expect(life.state().jackdawsUp).toBeGreaterThan(0);
+    life.dispose();
+  });
+  it('puffs the leaves when the cat hops into a pile, and the gardener waves when she is near', () => {
+    const { life } = mk();
+    const p = LP.LEAF_PILES[1];
+    run(life, 1, at(p.x + 6, p.z + 6));
+    expect(life.state().puffing).toBe(0);
+    run(life, 0.5, at(p.x, p.z));
+    expect(life.state().puffing).toBe(1);
+    run(life, 3, at(p.x, p.z + 3));
+    expect(life.state().gardener.waving).toBeGreaterThan(0);
+    life.dispose();
+  });
+  it('moves with the clock and holds still under reduced motion', () => {
+    const snap = (life) => JSON.stringify([...life.group.children.map((c) => c.position.toArray()), ...[...life.group.children].filter((c) => c.isPoints).map((c) => Array.from(c.geometry.attributes.position.array))]);
+    const live = mk().life, held = mk({ reducedMotion: true }).life;
+    const a = snap(live), b = snap(held);
+    run(live, 30, undefined); run(held, 30, undefined);
+    expect(snap(live)).not.toBe(a);
+    expect(snap(held)).toBe(b);
+    live.dispose(); held.dispose();
+  });
+  it('disposes cleanly, twice, and stays a handful of draws (small meshes, one draw each for the leaves and the far critters)', () => {
+    const scene = new THREE.Scene(), area = build(scene), before = scene.children.length, life = area.life({});
+    expect(scene.children.length).toBe(before + 1);
+    let draws = 0;
+    life.group.traverse((o) => { if (o.isMesh || o.isPoints) draws++; });
+    expect(draws).toBeLessThanOrEqual(56);
+    expect(() => { life.update(0.016, 0, at(0, 20)); life.dispose(); life.dispose(); life.update(0.016, 0, undefined); }).not.toThrow();
+    expect(scene.children.length).toBe(before);
+  });
+});
+
+// ---- slice 3, the story ("The Supper Bell"): walk-scoped (nothing saved), every line the same in both word sets, every spot on open ground she can reach, and a full play-through with presses ------------------------------
+describe('Castle Hill: the story (The Supper Bell, slice 3)', async () => {
+  const THREE = await import('three');
+  const { stubCanvasDocument } = await import('./helpers/canvas.js');
+  const { readSource } = await import('./helpers/readsrc.js');
+  stubCanvasDocument();
+  await (await import('../src/world/castlehillstages.js')).loadCastlehillStages();
+  const { build } = await import('../src/world/castlehill.js');
+  const SR = await import('../src/placestory/castlehill/beats.js');
+  const SP = await import('../src/placestory/castlehill/spots.js');
+  const { start } = await import('../src/placestory/castlehill/index.js');
+  const { phrase } = await import('../src/clanphrases.js');
+  const dir = 'src/placestory/castlehill';
+  const files = ['index', 'beats', 'props', 'cue', 'spots', 'words'];
+  const near = (p, d = 1.2) => ({ x: p.x, z: p.z + d });
+  /** A stand-in for the story host: records every way a story could write the save (there must be none), every line it says, and what lies in the world. */
+  function rig({ reducedMotion = true } = {}) {
+    const scene = new THREE.Scene(), area = build(scene), life = area.life({ reducedMotion });
+    const cat = new THREE.Object3D();
+    const writes = [], said = [], items = new Map(), held = { id: null }, chimes = [];
+    const never = (name) => (...args) => { writes.push([name, ...args]); return false; };
+    const host = {
+      place: 'castlehill', resumed: false, marks: false, reducedMotion, scene, cat, rng: () => 0.5, session: { fx: { burst() {} } },
+      walk: { audio: { chime: () => chimes.push('chime'), trill() {}, findChime() {} } },
+      ground: area.ground,
+      add: (o) => { scene.add(o); return o; },
+      say: (t) => { said.push(t); },
+      addCollider() {},
+      addItem: (it) => { items.set(it.id, { x: it.x, z: it.z }); return true; },
+      removeItem: (id) => { items.delete(id); if (held.id === id) held.id = null; },
+      holding: () => held.id,
+      hold: (id) => { if (!items.has(id)) return false; held.id = id; return true; },
+      advance: never('advance'), finish: never('finish'), part: never('part'), rank: never('rank'), setFlags: never('setFlags'), keep: never('keep'), best: never('best'), time: never('time'), setSlot: never('setSlot'),
+    };
+    let t = 0;
+    const story = start(host);
+    const frame = (dt = 0.1) => { story.update(dt, t, cat.position); life.update(dt, t, { x: cat.position.x, z: cat.position.z }); t += dt; };
+    return {
+      scene, life, cat, writes, said, items, held, chimes, story, frame,
+      frames: (secs, dt = 0.1) => { for (let i = 0; i < secs / dt; i++) frame(dt); },
+      at: (p, y = area.ground.y(p.x, p.z)) => cat.position.set(p.x, y, p.z),
+      pick(id) { const it = items.get(id); cat.position.set(it.x, area.ground.y(it.x, it.z), it.z); held.id = id; frame(); },
+      press() { const line = story.prompt(cat.position); if (line) story.interact(); return line; },
+    };
+  }
+
+  it('is registered, needs no new saved key (the reserved id already holds the record) and writes nothing, no clock and no random number', async () => {
+    const { PLACE_STORIES } = await import('../src/placestory/list.js');
+    const { STORY_PLACE_IDS, cleanPlaceStories } = await import('../src/placestory/save.js');
+    expect(PLACE_STORIES.castlehill.module).toBe(dir + '/index.js');
+    expect(STORY_PLACE_IDS).toContain('castlehill');
+    expect(Object.keys(cleanPlaceStories({ castlehill: { step: 2, flags: 1 } }))).toEqual(['castlehill']);
+    const src = files.map((f) => readSource(dir + '/' + f + '.js')).join('\n');
+    expect(src).not.toMatch(/host\.(advance|finish|part|rank|setFlags|keep|best|time|setSlot)\b|savePlaceStory|writePlaceStory/);
+    expect(src).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(/);
+    expect(readSource(dir + '/beats.js')).not.toMatch(/from 'three'/);
+  });
+  it('puts every story spot on open ground she can reach: the twine in the yard, the saucers by the well, the nook, nest and bell on the heights the plan gives them', async () => {
+    const area = build(new THREE.Scene());
+    const cols = P.castleHillColliders();
+    const { reach } = flood();
+    for (const [name, p] of Object.entries({ twine: SP.TWINE_AT, ...Object.fromEntries(SP.SAUCERS.map((s, i) => ['saucer' + i, s])) })) {
+      expect(reach(p.x, p.z), name + ' is reached').toBe(true);
+      for (const c of cols) expect(Math.hypot(p.x - c.x, p.z - c.z), name + ' clear of a solid at ' + c.x + ',' + c.z).toBeGreaterThan(c.r + CAT_R);
+    }
+    const y = (p) => area.ground.y(p.x, p.z);
+    expect(y(SP.GATE_AT)).toBe(P.NOOK_GATE.floorY);
+    expect(y(SP.LOOKOUT_AT)).toBe(P.NOOK_LOOKOUT.floorY);
+    expect(y(SP.NEST_AT)).toBe(P.BROKEN_CORNER.stumpY);
+    expect(y(SP.BELL_AT)).toBe(P.BELL_TOWER.floorY);
+    expect(y(SP.TWINE_AT)).toBe(P.HILL.y);
+    for (const p of [SP.GATE_AT, SP.LOOKOUT_AT, SP.NEST_AT, SP.BELL_AT, SP.MERLON_AT, SP.ROPE_AT]) expect(reach(p.x, p.z) || cols.some((c) => Math.hypot(p.x - c.x, p.z - c.z) < c.r + CAT_R), `${p.x},${p.z}`).toBe(true);
+    expect(SP.WHEEL.height).toBeGreaterThan(P.BELL_TOWER.floorY);
+  });
+  it('says its lines in plain words that are the same in both word sets, with nothing from the series, short, without danger, with no foreign word and no name but Merlon’s', async () => {
+    const { CASTLEHILL_LINES } = await import('../src/placestory/castlehill/words.js');
+    const { withOffWords, withPublicWords, bannedIn } = await import('./helpers/offwords.js');
+    const ids = Object.keys(CASTLEHILL_LINES);
+    expect(ids.length).toBeGreaterThanOrEqual(14);
+    const family = ids.map((id) => phrase(id));
+    expect(withOffWords(() => ids.map((id) => phrase(id)))).toEqual(family);
+    expect(withPublicWords(() => ids.map((id) => phrase(id)))).toEqual(family);
+    for (const text of family) expect(bannedIn(text), text).toBeNull();
+    for (const [id, text] of Object.entries(CASTLEHILL_LINES)) expect(text, id).toMatch(/^(E — )?[A-Z]/);
+    for (const text of family) expect(text.toLowerCase()).not.toMatch(/predator|prey|kill|blood|hurt|afraid|scared|danger|drown|lost|stole|thief|ruin|dungeon|siege|sword|soldier|ghost/);
+    for (const id of ids.filter((k) => k.startsWith('castlehill.story.'))) expect(phrase(id).length, id).toBeLessThanOrEqual(130);
+  });
+  it('knows a nook by where she stands (not the yard far below it), runs the jackdaws one lap round the ring, and never skips a beat (pure)', () => {
+    const N = P.NOOK_GATE;
+    expect(SR.inNook({ x: N.x, y: N.floorY, z: N.z }, N)).toBe(true);
+    expect(SR.inNook({ x: N.x, y: P.HILL.y, z: N.z }, N)).toBe(false);
+    expect(SR.inNook({ x: N.x + 4, y: N.floorY, z: N.z }, N)).toBe(false);
+    const c = { x: 0, z: 0 }, a = SR.wheelAt(c, 10, 18, 0, 6, 0), b = SR.wheelAt(c, 10, 18, 0, 6, 1);
+    expect(b.x).toBeCloseTo(a.x, 6);
+    expect(b.z).toBeCloseTo(a.z, 6);
+    expect(Math.hypot(a.x, a.z)).toBeCloseTo(10, 6);
+    expect(SR.beatAfter(SR.BEAT.HELLO, { greeted: false, gate: true, lookout: true, twine: true, swapped: true, rung: true })).toBe(SR.BEAT.HELLO);
+  });
+  it('plays from the start to the end with presses: hello, both nooks, the twine, the swap at the nest, the rope up the tower, the ring, jackdaws and saucers; nothing is saved; the bell rings again after', () => {
+    const r = rig({ reducedMotion: false });
+    const { story } = r;
+    r.at(SP.MERLON_AT); r.frame();
+    expect(story.beat).toBe(SR.BEAT.HELLO);
+    expect(r.said[0]).toBe(phrase('castlehill.story.look'));
+    r.at({ x: 0, z: 30 });
+    expect(story.prompt(r.cat.position)).toBeNull();
+    r.at(near(SP.MERLON_AT, 1.5));
+    expect(r.press()).toBe(phrase('castlehill.prompt.hello'));
+    r.frame();
+    expect(story.beat).toBe(SR.BEAT.GATE);
+    r.at(near(SP.MERLON_AT, 1.5));
+    expect(story.prompt(r.cat.position)).toBeNull(); // (hello is said once)
+    r.at(SP.GATE_AT, P.HILL.y); // (in the yard under the nook: no press)
+    expect(story.prompt(r.cat.position)).toBeNull();
+    r.at(SP.GATE_AT);
+    expect(r.press()).toBe(phrase('castlehill.prompt.gate'));
+    r.frame();
+    expect(story.beat).toBe(SR.BEAT.LOOKOUT);
+    expect(story.prompt(r.cat.position)).toBeNull(); // (the other nook is not this one)
+    r.at(SP.LOOKOUT_AT);
+    expect(r.press()).toBe(phrase('castlehill.prompt.lookout'));
+    r.frame();
+    expect(story.beat).toBe(SR.BEAT.TWINE);
+    expect([...r.items.keys()]).toEqual(['twine']);
+    r.at(near(SP.NEST_AT, 1));
+    expect(story.prompt(r.cat.position)).toBeNull(); // (nothing to swap with empty paws)
+    r.pick('twine');
+    expect(story.beat).toBe(SR.BEAT.SWAP);
+    expect(r.said).toContain(phrase('castlehill.story.twine'));
+    r.at(near(SP.BELL_AT, 1));
+    expect(story.prompt(r.cat.position)).toBeNull();
+    r.at(near(SP.NEST_AT, 1), P.HILL.y); // (the yard under the stump: too far below)
+    expect(story.prompt(r.cat.position)).toBeNull();
+    r.at(near(SP.NEST_AT, 1));
+    expect(r.press()).toBe(phrase('castlehill.prompt.swap'));
+    r.frame();
+    expect(story.beat).toBe(SR.BEAT.BELL);
+    expect(r.items.has('twine')).toBe(false);
+    expect(r.held.id).toBe('rope');
+    expect(r.scene.getObjectByName('castlehill-story:nestrope').visible).toBe(false);
+    r.at(near(SP.BELL_AT, 5));
+    expect(story.prompt(r.cat.position)).toBeNull();
+    r.at(near(SP.BELL_AT, 1), P.HILL.y); // (the yard under the tower)
+    expect(story.prompt(r.cat.position)).toBeNull();
+    r.at(near(SP.BELL_AT, 1));
+    expect(r.press()).toBe(phrase('castlehill.prompt.ring'));
+    expect(story.state.rung).toBe(true);
+    r.frames(SR.WHEEL_S + 2);
+    expect(r.chimes).toHaveLength(3);
+    expect(story.beat).toBe(SR.BEAT.TOLD);
+    expect(r.said.at(-1)).toBe(phrase('castlehill.story.told'));
+    expect(story.state.saucers).toBe(true);
+    expect(r.scene.getObjectByName('castlehill-story:saucers').children).toHaveLength(SP.SAUCERS.length);
+    expect(story.state.birdsUp).toBe(0); // (the lap is done: the birds are home)
+    expect(r.items.has('rope')).toBe(false);
+    r.at(near(SP.BELL_AT, 1));
+    expect(r.press()).toBe(phrase('castlehill.prompt.again')); // (after the story the bell stays easy to ring)
+    r.frames(3);
+    expect(r.chimes).toHaveLength(6);
+    expect(story.beat).toBe(SR.BEAT.TOLD);
+    expect(r.writes).toEqual([]);
+    story.dispose();
+    r.life.dispose();
+  });
+  it('puts the jackdaws and the saucers away until the ring, and under reduced motion shows no wheeling birds, only the saucers', () => {
+    const r = rig({ reducedMotion: true });
+    expect(r.story.state.birdsUp).toBe(0);
+    expect(r.scene.getObjectByName('castlehill-story:saucers').visible).toBe(false);
+    expect(r.scene.getObjectByName('castlehill-story:bellrope').visible).toBe(false);
+    r.story.dispose();
+  });
+  it('cannot stall: ninety seconds with no step forward and the story takes the next one itself, all the way to the end, from the start and writing nothing', () => {
+    const r = rig({ reducedMotion: true });
+    r.at({ x: 0, z: 30 });
+    for (let i = 0; i < 400 && r.story.beat !== SR.BEAT.TOLD; i++) r.frames(SR.NUDGE_S + 1);
+    expect(r.story.beat).toBe(SR.BEAT.TOLD);
+    expect(r.chimes.length).toBeGreaterThanOrEqual(3);
+    expect(r.writes).toEqual([]);
+    r.story.dispose();
+  });
+  it('gives a cue for every step but the last, with the thing to take marked, and none once it is told', async () => {
+    const { castlehillCue } = await import('../src/placestory/castlehill/cue.js');
+    const m = { x: 4, z: -12 };
+    for (const beat of [SR.BEAT.HELLO, SR.BEAT.GATE, SR.BEAT.LOOKOUT, SR.BEAT.TWINE, SR.BEAT.SWAP, SR.BEAT.BELL]) expect(castlehillCue({ beat, merlon: m, holding: null, lying: ['twine', 'rope'] })?.goal, 'beat ' + beat).toBeTruthy();
+    expect(castlehillCue({ beat: SR.BEAT.TWINE, merlon: m, holding: null, lying: ['twine'] })?.take).toHaveLength(1);
+    expect(castlehillCue({ beat: SR.BEAT.BELL, merlon: m, holding: 'rope', lying: [] })?.goal).toMatchObject({ x: SP.BELL_AT.x, z: SP.BELL_AT.z });
+    expect(castlehillCue({ beat: SR.BEAT.TOLD, merlon: m, holding: null, lying: [] })).toBeNull();
+  });
+});

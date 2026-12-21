@@ -415,7 +415,13 @@ function budgetStats(scene) {
   return { meshes, casters, triangles: Math.round(triangles) };
 }
 
+// The newer worlds each have their own file in test/budgetworlds/<id>.js (it loads the world's stage and exports build), so two world pull requests never edit the same lines here.
+const worldFiles = import.meta.glob('./budgetworlds/*.js');
+/** @type {Record<string, Function>} */
+const WORLD_BUILDERS = {};
+for (const [path, load] of Object.entries(worldFiles)) WORLD_BUILDERS[/\/([a-z]+)\.js$/.exec(path)?.[1] ?? path] = (/** @type {{ build: Function }} */ (await load())).build;
 const AREA_BUILDERS = {
+  ...WORLD_BUILDERS,
   neighborhood: buildNeighborhood,
   park: buildPark,
   docks: buildDocks,
@@ -441,8 +447,11 @@ const AREA_BUILDERS = {
   jungle: buildJungle,
   snowville: buildSnowville,
 };
-const AREAS = JSON.parse(readFileSync(new URL('./fixtures/area-budgets.json', import.meta.url), 'utf8')).areas
-  .map((r) => [r.name, AREA_BUILDERS[r.name], r.meshes, r.casters, r.triangles]); // rows and their history notes: test/fixtures/area-budgets.json
+// A world in the registry keeps its row on its card (features/worlds/<id>.json, "budget"; scripts/recordbudgets.mjs writes it), so a new world edits no line here either.
+const { cardBudgets } = await import('../scripts/worldcards.mjs');
+const AREAS = [...JSON.parse(readFileSync(new URL('./fixtures/area-budgets.json', import.meta.url), 'utf8')).areas, ...cardBudgets()]
+  .map((r) => [r.name, AREA_BUILDERS[r.name], r.meshes, r.casters, r.triangles]); // rows and their history notes: test/fixtures/area-budgets.json and the cards
+for (const [name, build] of AREAS) if (typeof build !== 'function') throw new Error(`${name}: a budget row and no builder (test/budgetworlds/${name}.js)`);
 
 // ---------------------------------------------------------------------------
 // WAVE 3.1's half of the same budget.

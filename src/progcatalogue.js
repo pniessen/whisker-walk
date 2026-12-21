@@ -53,6 +53,18 @@ import { FOUND_CATALOG } from './foundwear/index.js';
 import { GIFT_CATALOG } from './foundwear/gifts.js';
 import { HOLIDAY_CATALOG } from './foundwear/holidaywear.js'; import { MONTHLY_CATALOG } from './monthly.js'; // monthly events (behind ?monthly=1)
 import { IS_FAMILY, FAMILY_AREAS } from './familyflag.js';
+import { graniteOn } from './graniteflag.js';
+import { bonebrookOn } from './bonebrookflag.js';
+import { clockbendOn } from './clockbendflag.js';
+import { greatwallOn } from './greatwallflag.js';
+import { canyonOn } from './canyonflag.js';
+import { silverleafOn } from './silverleafflag.js';
+import { castlehillOn } from './castlehillflag.js';
+import { polderOn } from './polderflag.js';
+import { canallockOn } from './canallockflag.js';
+import { alpineOn } from './alpineflag.js';
+import { bambooOn } from './bambooflag.js';
+import { RESERVED_PLACE_IDS } from './reservedplaces.js';
 // The family build keeps its own save beside nothing else: another key, so a public save is never read
 // by it and the reverse (private edition; src/familyflag.js).
 export const SAVE_KEY = IS_FAMILY ? 'whisker-walk-family-save' : 'whisker-walk-save';
@@ -118,7 +130,7 @@ export const JOURNAL_TYPES = ['bird', 'squirrel', 'butterfly', 'duck', 'seagull'
   // Milestone N0 (docs/superpowers/plans/2026-11-27-connect-and-areas-decisions.md): 17 empty-ready ids per new area, appended as blocks
   // (sv1..sv9 + sw1..sw8 Snowville, th/tl the Treehouse, jl/jw the Jungle). Nothing shows or earns them yet.
   ...[['sv', 'sw'], ['th', 'tl'], ['jl', 'jw']].flatMap(([a, b]) => [...Array(9)].map((_, i) => a + (i + 1)).concat([...Array(8)].map((_, i) => b + (i + 1)))),
-  // The Crystal Cave's second story (src/crystalpages.js CRYSTAL_DEEP_PAGES; ids reserved in its milestone C0): the wall, the Deep, the prisms, Tink, the chime charms. And the four secret tunnels' pages (src/tunnelpairs.js TUNNEL_IDS: trips made through each).
+  // The Crystal Cave's second story (src/crystalpages.js CRYSTAL_DEEP_PAGES; ids reserved in its milestone C0): the wall, the Deep, the prisms, Tink, the chime charms. And the four secret tunnels' pages (src/tunnelfound.js TUNNEL_IDS: trips made through each).
   'ccwall', 'ccdeep', 'ccprism', 'cctink', 'ccchimes', 'tnriverseaside', 'tnpinesfarm', 'tnmoorlight', 'tngorgepark'];
 // The animals at the front of the list (everything from the first fair page on is a place's page: a ride, find, job or mission step).
 export const CRITTER_TYPES = JOURNAL_TYPES.slice(0, Math.max(0, JOURNAL_TYPES.indexOf('gamecans')));
@@ -463,6 +475,37 @@ export const CATALOG = {
     // reached by the Greenhouse's mossy stone ring (src/teleport.js), free, after 2 Greenhouse walks, both editions; hidden while the gates switch is off. `flag: 'jungle'` keeps it out of
     // every card, map circle and gate until its release pass (src/edition.js areaShown, src/teleport.js liveTeleEnds).
     jungle: { name: 'The Jungle Lodge', price: 0, requires: { area: 'greenhouse', walks: 2 }, gate: 'tele', flag: 'jungle' },
+    venice: { name: 'Venice', price: 0, requires: { area: 'docks', walks: 2 }, gate: 'tele', flag: 'venice' },
+    // Harvest Hollow (map step, docs/superpowers/specs/2026-12-09-world-build-ladder-design.md): an ordinary street place of the Suburban and rural region, free, after 2 Farm walks, entered by the River's south signpost. `flag: 'hollow'` keeps it out of every card, map circle and signpost when ?hollow=0 (src/hollowflag.js, src/edition.js areaShown).
+    hollow: { name: 'Harvest Hollow', price: 0, requires: { area: 'farm', walks: 2 }, flag: 'hollow' },
+    // Sunset Savanna (map step): a free street place of the Other worlds region, after 2 River walks, entered by the River's west signpost. `flag: 'savanna'` keeps it out of every card, map circle and signpost when ?savanna=0 (src/savannaflag.js, src/edition.js areaShown).
+    savanna: { name: 'Sunset Savanna', price: 0, requires: { area: 'river', walks: 2 }, flag: 'savanna' },
+    // Lake and Fen at Dusk (map step): on for everyone; ?lakefen=0 turns it off (src/lakefenflag.js, src/edition.js areaShown).
+    lakefen: { name: 'Lantern Lake and Fen', price: 0, requires: { area: 'farm', walks: 2 }, flag: 'lakefen' },
+    // Dune Oasis (map step, owner 2026-12-10): a street place at the river's west edge, free, after 2 River walks, entered by the River's west signpost (no gate, no teleport). `flag: 'dunes'` keeps it out of every card, map, signpost and walk when ?dunes=0 (src/edition.js areaShown, src/gateways.js liveEndsFor).
+    dunes: { name: 'Dune Oasis', price: 0, requires: { area: 'river', walks: 2 }, flag: 'dunes' },
+    // Bonebrook Valley (map step): a free place of the Other region, after 2 River walks, entered by the River's south signpost. `flag: 'bonebrook'` keeps it out of every card, map circle and signpost when ?bonebrook=0 (src/bonebrookflag.js, src/edition.js areaShown).
+    ...(bonebrookOn() ? { bonebrook: { name: 'Bonebrook Valley', price: 0, requires: { area: 'river', walks: 2 }, flag: 'bonebrook' } } : {}),
+    // Clockbend (map step; a World Tour stop, Juniper's balloon: src/tour/stops.js): free and open from the start, no road. `flag: 'clockbend'` keeps it out of every card, map circle and walk unless ?clockbend=1 (src/clockbendflag.js, src/edition.js areaShown).
+    ...(clockbendOn() ? { clockbend: { name: 'Clockbend', price: 0, flag: 'clockbend' } } : {}),
+    // The Great Wall (map step, owner 2026-12-10; a World Tour stop, Juniper's balloon: src/tour/stops.js): free and open from the start (the balloon needs no walks), no road, no teleport pair. `flag: 'greatwall'` on for everyone since 2026-12-19; ?greatwall=0 turns it off (src/greatwallflag.js).
+    // Rock Canyon (map step, owner 2026-12-10): free, after 2 Docks walks, entered by the Docks' south-west signpost. `flag: 'canyon'` keeps it out of every card, map circle and signpost while ?canyon=0 is in the address (on for everyone; src/canyonflag.js).
+    ...(canyonOn() ? { canyon: { name: 'Rock Canyon', price: 0, requires: { area: 'docks', walks: 2 }, flag: 'canyon' } } : {}),
+    ...(greatwallOn() ? { greatwall: { name: 'The Great Wall', price: 0, flag: 'greatwall' } } : {}),
+    // Greece (map step, owner 2026-12-10; a World Tour stop, Juniper's balloon: src/tour/stops.js): free and open from the start, no road. `flag: 'silverleaf'` keeps it out of every card, map and walk until ?silverleaf=1.
+    ...(silverleafOn() ? { silverleaf: { name: 'Silverleaf', price: 0, flag: 'silverleaf' } } : {}),
+    // Castle Hill (map step, owner 2026-12-10; a World Tour stop, Juniper's balloon: src/tour/stops.js): free and open from the start, no road. `flag: 'castlehill'` keeps it out of every card, map and walk while ?castlehill=0 is in the address (on for everyone).
+    ...(castlehillOn() ? { castlehill: { name: 'Castle Hill', price: 0, flag: 'castlehill' } } : {}),
+    // Tulip Polder (map step, owner 2026-12-10; a World Tour stop, Juniper's balloon: src/tour/stops.js): free and open from the start, no road. `flag: 'polder'` keeps it out of every card, map and walk when ?polder=0 is in the address.
+    ...(polderOn() ? { polder: { name: 'Tulip Polder', price: 0, flag: 'polder' } } : {}),
+    // Canal Lock (map step, owner 2026-12-10; a World Tour stop, Juniper's balloon: src/tour/stops.js): free and open from the start, no road. `flag: 'canallock'` keeps it out of every card, map and walk until ?canallock=1.
+    ...(canallockOn() ? { canallock: { name: 'Canal Lock', price: 0, flag: 'canallock' } } : {}),
+    // Alpine Village (map step, owner 2026-12-10): a free place of the Other region, after 2 Snowville walks, entered by Snowville's west signpost (no gate, no teleport). `flag: 'alpine'` keeps it out of every card, map, signpost and walk while ?alpine=0 is in the address (on for everyone).
+    ...(alpineOn() ? { alpine: { name: 'Alpine Village', price: 0, requires: { area: 'snowville', walks: 2 }, flag: 'alpine' } } : {}),
+    // Bamboo Mist (map step, owner 2026-12-10): a free place of the Other region, after 2 Jungle Lodge walks, entered by the Lodge's north signpost (no gate, no teleport). `flag: 'bamboo'` keeps it out of every card, map, signpost and walk until ?bamboo=1.
+    ...(bambooOn() ? { bamboo: { name: 'Bamboo Mist', price: 0, requires: { area: 'jungle', walks: 2 }, flag: 'bamboo' } } : {}),
+    // Andean Terraces (a World Tour stop, Juniper's balloon: src/tour/stops.js; behind the terraces flag, src/terracesflag.js): on the map and in the place list, free and open from the start (the balloon needs no walks), no teleport pair.
+    terraces: { name: 'Andean Terraces', price: 0, flag: 'terraces' },
     // v18 Task 2.6 — the fourth walk area. The catalog is the ONLY place an
     // area has to be registered for the home-base picker: homebase.js renders
     // a card per CATALOG.areas entry, canBuy reads price + requires, and
@@ -477,6 +520,10 @@ export const CATALOG = {
     moor: { name: 'The Moor', price: 0, requires: { area: 'woods', walks: 2 }, edition: 'canon' },
     pines: { name: 'The Pines and Swamp', price: 0, requires: { area: 'river', walks: 2 }, edition: 'canon' },
     gorge: { name: 'The Gorge', price: 0, requires: { area: 'moor', walks: 2 }, edition: 'canon' },
+    // Skyreach (map step): two cloud islands in the sky, up a beam of cloud from the Treehouse village; free, after 2 Treehouse walks. `flag: 'skyreach'` follows the switch (src/edition.js areaShown).
+    skyreach: { name: 'Skyreach', price: 0, requires: { area: 'treehouse', walks: 2 }, flag: 'skyreach' },
+    // Granite Valley: a street place on the west edge past the River, free after 2 River walks; `flag: 'granite'` follows the switch (src/edition.js areaShown, src/graniteflag.js).
+    ...(graniteOn() ? { granite: { name: 'Granite Valley', price: 0, requires: { area: 'river', walks: 2 }, flag: 'granite' } } : {}), // (the row exists only with ?granite=0 off, so every table built from CATALOG is byte-for-byte as before when it is off)
     ...FAMILY_AREAS, // the private family build's own house (familyflag.js); empty in every other build
   },
 };
@@ -487,7 +534,9 @@ export const CATALOG = {
 // entry. Declared after CATALOG rather than up with the other sanitize
 // bounds because a `const` is in its temporal dead zone until its own
 // initializer runs.
-export const KNOWN_AREA_IDS = new Set(Object.keys(CATALOG.areas));
+export const KNOWN_AREA_IDS = new Set([...Object.keys(CATALOG.areas), ...RESERVED_PLACE_IDS]); // every place id the save keeps
+/** A reserved id whose world is not in the catalog yet (src/reservedplaces.js): kept in the save, never shown or walked to. @param {string} id */
+export const isDarkPlace = (id) => RESERVED_PLACE_IDS.includes(id) && !Object.hasOwn(CATALOG.areas, id);
 export const HOLIDAY_AREAS = new Set([...KNOWN_AREA_IDS, 'den']); // the places a Winter Lights thirds record may name (the den is lit too)
 
 // v21 Stream 2. Accessory ids, for the colony sanitizer (a cat's `wear`, the

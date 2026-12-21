@@ -3,6 +3,7 @@
 // never under the ground or inside a landmark; one finger walks, two fingers move the camera, the wheel, the keys and the pad.
 import { describe, it, expect } from 'vitest';
 import { createCameraRig, clampToLand, inside, NEAR, TILT_MIN, TILT_MAX, TILT_START, CLEAR, PAN_SHOWN } from '../src/worldwalk/camera.js';
+import { createHopper } from '../src/worldwalk/boardhop.js';
 import { createGestures, wheelIntent, keyIntent, padCamera, TAP_PX, TILT_PER_PX } from '../src/worldwalk/gestures.js';
 import { groundHeight } from '../src/worldwalk/scene.js';
 import { groundH, SEA_Y } from '../src/worldwalk/terrain.js';
@@ -97,6 +98,38 @@ describe('the camera rig', () => {
     expect(r.pose().look.z).toBeCloseTo(36, 2);
     expect(r.panned).toBe(false);
   });
+  it('gives the same pose and hop over a scripted glide, into a reused pose or a fresh one (finding 12: no garbage per frame)', () => {
+    // [pos x, y, z, look x, y, z, tilt, dist, hop], recorded before the per-frame objects were reused
+    const WAS = [
+      [84.86353, 47.62434, 76.78064, 84.86353, 0, 43.67591, 0.96335, 58, 0],
+      [46.06181, 52.03667, 109.50891, 46.06181, 0, 83.89281, 1.11335, 58, 0.63525],
+      [57.69485, 91.7483, 110.54125, 57.69485, 0, 76.27434, 1.21335, 97.93861, 0.561],
+      [36.06536, 94.51031, 146.49806, 36.06536, 0, 80.80187, 0.96335, 115.10078, 1.09725],
+      [16.35945, 80.43845, 173.06037, 16.35945, 0, 89.54227, 0.76662, 115.95523, 0.704],
+      [18.63901, 53.40688, 192.95037, 18.63901, 0, 89.97607, 0.47845, 116, 0.48125],
+    ];
+    const r = createCameraRig({ land: LAND, groundAt: (x, z) => (z > 110 && z < 160 ? 90 : 0) });
+    r.setRange(NEAR, FAR); r.follow(60, 30, 0);
+    const h = createHopper();
+    h.setRoads([{ pts: [[20, 80], [80, 80]], cum: [0, 60], ds: [0, 8, 16, 24, 32, 40, 48, 60] }]);
+    const mine = r.pose(), { pos, look } = mine;
+    for (let i = 0; i <= 90; i++) {
+      const x = 40 + i * 0.3;
+      r.follow(x, 80, 0);
+      if (i === 30) r.zoomBy(2);
+      if (i === 50) r.panBy(-500, 500);
+      if (i === 70) r.tiltBy(-0.5);
+      r.step(1 / 30);
+      const y = h.lift(x, 80); h.step(1 / 30);
+      if (i % 18) continue;
+      const fresh = r.pose();
+      expect(r.pose(mine)).toBe(mine);
+      expect([mine.pos, mine.look]).toEqual([pos, look]);
+      expect([mine.pos, mine.look]).toEqual([fresh.pos, fresh.look]);
+      expect(fresh.pos).not.toBe(pos);
+      [fresh.pos.x, fresh.pos.y, fresh.pos.z, fresh.look.x, fresh.look.y, fresh.look.z, fresh.tilt, fresh.dist, y].forEach((v, k) => expect(v, `frame ${i}, value ${k}`).toBeCloseTo(WAS[i / 18][k], 4));
+    }
+  });
   it('clamps the land to the nearest point of the coast', () => {
     expect(clampToLand(LAND, 50, 50)).toEqual({ x: 50, z: 50 });
     expect(clampToLand(LAND, 50, -20)).toEqual({ x: 50, z: 2 });
@@ -130,9 +163,9 @@ describe('the camera rig', () => {
 
 describe('what a hand means', () => {
   const pt = (id, x, y, o = {}) => ({ id, x, y, type: 'touch', ...o });
-  it('one finger walks like a stick, and a short still touch is a tap', () => {
+  it('with oneFingerPans off, one finger walks like a stick, and a short still touch is a tap', () => {
     let t = 0;
-    const g = createGestures({ now: () => t });
+    const g = createGestures({ now: () => t, oneFingerPans: false });
     expect(g.down(pt(1, 100, 100))).toEqual([{ stop: true }]);
     expect(g.move(pt(1, 104, 100))).toEqual([{ walk: null }]); // still inside the tap
     const [w] = g.move(pt(1, 100 + TAP_PX + 30, 100));
@@ -143,6 +176,38 @@ describe('what a hand means', () => {
     expect(g.up(pt(2, 52, 61))).toEqual([{ walk: null }, { tap: { x: 52, y: 61 } }]);
     g.down(pt(3, 50, 60)); t += 2000;
     expect(g.up(pt(3, 50, 60)).some((i) => i.tap)).toBe(false); // too long a press
+  });
+  it('one finger drags to look around by default: the ground follows it, nobody is walked, and a drag is no tap', () => {
+    let t = 0;
+    const g = createGestures({ now: () => t });
+    expect(g.down(pt(1, 100, 100))).toEqual([{ stop: true }]);
+    expect(g.move(pt(1, 104, 100))).toEqual([]); // still inside the tap: nothing yet
+    expect(g.move(pt(1, 130, 100))).toEqual([{ pan: { dx: 30, dy: 0 } }]); // from where it landed, so no step is lost
+    expect(g.mode).toBe('pan');
+    const rest = [...g.move(pt(1, 140, 110)), ...g.move(pt(1, 90, 120))];
+    expect(rest.every((i) => !i.walk && !i.tap)).toBe(true);
+    const sum = [{ pan: { dx: 30, dy: 0 } }, ...rest].reduce((s, i) => ({ dx: s.dx + i.pan.dx, dy: s.dy + i.pan.dy }), { dx: 0, dy: 0 });
+    expect(sum).toEqual({ dx: -10, dy: 20 }); // the finger ends 10 left and 20 down of where it landed: the pans add up to that
+    t += 100;
+    expect(g.up(pt(1, 90, 120))).toEqual([{ walk: null }]); // a drag is no tap
+    expect(g.mode).toBe('none');
+  });
+  it('a finger that wandered out and came back to its start is still no tap, and a still touch is one by default', () => {
+    let t = 0;
+    const g = createGestures({ now: () => t });
+    g.down(pt(1, 100, 100)); g.move(pt(1, 130, 100)); g.move(pt(1, 100, 100));
+    expect(g.up(pt(1, 100, 100)).some((i) => i.tap)).toBe(false);
+    g.down(pt(2, 50, 60)); t += 100;
+    expect(g.up(pt(2, 52, 61))).toEqual([{ walk: null }, { tap: { x: 52, y: 61 } }]);
+  });
+  it('a second finger landing on a one-finger pan takes the camera (no walk), and the mouse still walks', () => {
+    const g = createGestures();
+    g.down(pt(1, 100, 100)); g.move(pt(1, 140, 100));
+    expect(g.down(pt(2, 300, 100))).toEqual([{ walk: null }]);
+    expect(g.mode).toBe('two');
+    const m = createGestures();
+    m.down({ id: 1, x: 0, y: 0, type: 'mouse', button: 0 });
+    expect(m.move({ id: 1, x: 80, y: 0 })[0].walk).toBeTruthy(); // a mouse's left drag walks her, as before
   });
   it('a second finger mid-drag lets go of the stick at once, and the camera takes over', () => {
     const g = createGestures();

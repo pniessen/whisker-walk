@@ -1,0 +1,9 @@
+{
+  "row": {"budget":"staged","flag":"hollow","gate":null,"id":"hollow","jobs":null,"map":{"node":"hollow","table":"STREET_PLACES"},"modules":["src/world/hollow.js"],"nameKey":"CATALOG.areas.hollow.name","region":"suburban","storyPlace":true,"storyRecord":"hollow","walksKey":"hollow"},
+  "edition": {"id":"world-hollow","kind":"feature","desc":"Harvest Hollow (the autumn orchard: slice 1 the place, slice 2 its life, slice 3 the story Burdock’s Long Sleep, stages 1 and 2: the apples and the pantry)","switches":["?hollow"],"default":"on for everyone (on the map); ?hollow=0 turns it off; ?hollow=1 still starts a solo walk there","status":{"web":"on","ios":"on","android":"on","board":"on","family":"on","swift":"missing"},"note":"swift: not built"},
+  "gaps": {"jobplaces":"devswitch","jobloader":"devswitch"},
+  "coop": false,
+  "life": true,
+  "staged": {"label":"hollow stages ","stageCeiling":65,"totalCeiling":150,"stages":[["hollowb","b",["src/world/hollowstageb.js"],"the orchard, the pumpkin patch, the scarecrow and the burrow (the landing holds the ground, the paths and the tree ring)"]]},
+  "budget": {"meshes":27,"casters":15,"triangles":32600,"note":"Harvest Hollow (2026-12-18). Measured 24 / 13 / 29,095 built (the ground, paths, ring of trees, orchard, patch, scarecrow, burrow, leaf piles and litter in merged buckets), +12%. Slice 2 (life, 2026-12-18) adds nothing to the built count: its leaves, Burdock, her bubble and the squirrel are the walk's life (about 9 more draws and 2,200 triangles in a picture, not in this count)."}
+}

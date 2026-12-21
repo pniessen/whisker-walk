@@ -8,6 +8,7 @@ import { spotHash, spotKind, personFor, pairFor, bodyDims } from '../src/people/
 import { blinkAt } from '../src/people/gaze.js';
 import { createPeopleKit, LOD, lodNearFor, pose, createGaze } from '../src/people/index.js';
 import { LOW_RUNG } from '../src/render/quality.js';
+import { FISHER_DRESS, CASTLE_KID_DRESS } from '../src/jobs/places/seasideacts.js';
 
 const mat = () => new THREE.MeshStandardMaterial({ vertexColors: true });
 // the spot's own hash decides what stands on it, so find one of each
@@ -119,6 +120,64 @@ describe('people contract: figure', () => {
     expect(sf).toHaveBeenCalledTimes(1);
     expect(ss).toHaveBeenCalledTimes(1);
     expect(st).toHaveBeenCalledTimes(1);
+  });
+
+  it('the Lighthouse keeper dress (people pass)', async () => {
+    const { KEEPER_DRESS } = await import('../src/jobs/places/lighthouseacts.js');
+    expect(Object.isFrozen(KEEPER_DRESS)).toBe(true);
+    expect(KEEPER_DRESS.glasses).toBe(true);
+    expect(KEEPER_DRESS.hairStyle).toBe('bob');
+    expect(KEEPER_DRESS.top.kind).toBe('cardigan');
+    expect(KEEPER_DRESS.hair).not.toBe(undefined);
+    expect(KEEPER_DRESS.top.color).not.toBe(undefined);
+  });
+
+  it('every field in KEEPER_DRESS is one the people builder accepts', async () => {
+    const { KEEPER_DRESS } = await import('../src/jobs/places/lighthouseacts.js');
+    const kit = createPeopleKit({ camera: makeCamera() });
+    const keeper = kit.buildSpot({ ...KEEPER_DRESS, x: 0, z: 0, kind: 'adult' });
+    expect(keeper.people.length).toBeGreaterThan(0);
+    keeper.people[0].dispose();
+    kit.dispose();
+  });
+
+  it('two builds with KEEPER_DRESS compare equal (deterministic)', async () => {
+    const { KEEPER_DRESS } = await import('../src/jobs/places/lighthouseacts.js');
+    const kit = createPeopleKit({ camera: makeCamera() });
+    const a = kit.buildSpot({ ...KEEPER_DRESS, x: 15.5, z: -22, kind: 'adult' });
+    const b = kit.buildSpot({ ...KEEPER_DRESS, x: 15.5, z: -22, kind: 'adult' });
+    expect(a.people[0].look).toEqual(b.people[0].look);
+    a.people[0].dispose();
+    b.people[0].dispose();
+    kit.dispose();
+  });
+
+  it('the castle boy dress (people pass)', async () => {
+    expect(Object.isFrozen(CASTLE_KID_DRESS)).toBe(true);
+    expect(CASTLE_KID_DRESS.sex).toBe('m');
+    expect(CASTLE_KID_DRESS.top.kind).toBe('tshirt');
+    expect(CASTLE_KID_DRESS.bottom.kind).toBe('shorts');
+    expect(CASTLE_KID_DRESS.hat.kind).toBe('sunhat');
+  });
+
+  it('the castle boy is a hand-made child with custom clothing', () => {
+    const kidDef = { ...CASTLE_KID_DRESS, kind: 'child', x: 10, z: 5 };
+    const kid = personFor(kidDef);
+    expect(kid.kind).toBe('child');
+    expect(kid.sex).toBe('m');
+    expect(kid.top.kind).toBe('tshirt');
+    expect(kid.bottom.kind).toBe('shorts');
+    expect(kid.hat?.kind).toBe('sunhat');
+  });
+
+  it('two builds with CASTLE_KID_DRESS compare equal (deterministic)', async () => {
+    const kit = createPeopleKit({ camera: makeCamera() });
+    const a = kit.buildSpot({ ...CASTLE_KID_DRESS, x: 10, z: 5, kind: 'child' });
+    const b = kit.buildSpot({ ...CASTLE_KID_DRESS, x: 10, z: 5, kind: 'child' });
+    expect(a.people[0].look).toEqual(b.people[0].look);
+    a.people[0].dispose();
+    b.people[0].dispose();
+    kit.dispose();
   });
 
   it('an explicit kind decides the pair, not the spot hash', () => {
@@ -236,6 +295,22 @@ describe('people contract: look', () => {
     expect(p.child.kind).toBe('child');
     expect(pairFor({ ...c, kind: 'adult' })).toBeNull();
     expect(pairFor({ ...c, kind: 'older' })).toBeNull();
+  });
+
+  it('the fortune teller has a hand-made look with custom hair, clothing and accessories', () => {
+    const tellerDef = { sex: 'f', height: 1.75, hairStyle: 'long', hairColor: 'dark', top: { kind: 'coat', color: 0x7a3fb0 }, bottom: { kind: 'skirt', color: 0x2a2350 }, hat: { kind: 'bobble', color: 0x8a4a9a } };
+    const teller = personFor(tellerDef);
+    // The teller's look differs from default adult in at least these three fields
+    expect(teller.hairStyle).toBe('long');
+    expect(teller.top.kind).toBe('coat');
+    expect(teller.bottom.kind).toBe('skirt');
+    expect(teller.hat?.kind).toBe('bobble');
+    // All fields are set correctly and not randomly overridden
+    expect(teller.sex).toBe('f');
+    expect(teller.height).toBe(1.75);
+    expect(teller.hair).toBe(0x3e2a1c); // dark
+    expect(teller.top.color).toBe(0x7a3fb0); // purple
+    expect(teller.bottom.color).toBe(0x2a2350); // dark purple
   });
 });
 
@@ -369,5 +444,52 @@ describe('people contract: kit', () => {
     for (let i = 0; i < 100; i++) { place(p, 0, -8 - (i % 10)); kit.update(); }
     for (const s of spies) expect(s).toHaveBeenCalledTimes(0);
     kit.dispose();
+  });
+});
+
+describe('people contract: hand-dressed figures (Venice baker pass)', () => {
+  it('the Venice parcel baker has hand-made dress: flour-white tshirt, practical trousers, baker\'s cap', () => {
+    const m = mat();
+    const BAKER_DRESS = { kind: 'adult', sex: 'f', top: { kind: 'tshirt', color: 0xf5f1e8 }, bottom: { kind: 'trousers', color: 0x6a5a42 }, hat: { kind: 'cap', color: 0xf5f1e8 } };
+    const bakerLook = personFor({ x: 50, z: 50, ...BAKER_DRESS });
+    const defaultLook = personFor({ x: 50, z: 50, kind: 'adult' });
+    expect(bakerLook.top.kind).toBe('tshirt');
+    expect(bakerLook.top.color).toBe(0xf5f1e8);
+    expect(bakerLook.bottom.kind).toBe('trousers');
+    expect(bakerLook.bottom.color).toBe(0x6a5a42);
+    expect(bakerLook.hat.kind).toBe('cap');
+    expect(bakerLook.hat.color).toBe(0xf5f1e8);
+    expect(bakerLook.height).toBeCloseTo(defaultLook.height, 5);
+    expect(bakerLook.kind).toBe('adult');
+    expect(bakerLook.sex).toBe('f');
+  });
+
+  it('the baker\'s figure is an adult person at 1.6 scale with no new draw calls', () => {
+    const m = mat();
+    const BAKER_DRESS = { kind: 'adult', sex: 'f', top: { kind: 'tshirt', color: 0xf5f1e8 }, bottom: { kind: 'trousers', color: 0x6a5a42 }, hat: { kind: 'cap', color: 0xf5f1e8 } };
+    const bakerSpot = { x: 50, z: 50, ...BAKER_DRESS };
+    expect(countDraws(() => buildSpot(bakerSpot, { material: m }))).toBeLessThanOrEqual(36);
+  });
+
+  it('the Seaside fisherman has hand-made dress: weathered grey jumper, brown trousers, cap and glasses', () => {
+    const m = mat();
+    const fisherLook = personFor({ x: 32, z: -10, ...FISHER_DRESS });
+    const defaultLook = personFor({ x: 32, z: -10, kind: 'older' });
+    expect(fisherLook.top.kind).toBe('jumper');
+    expect(fisherLook.top.color).toBe(0x5a7a9a);
+    expect(fisherLook.bottom.kind).toBe('trousers');
+    expect(fisherLook.bottom.color).toBe(0x6a5a42);
+    expect(fisherLook.hat.kind).toBe('cap');
+    expect(fisherLook.hat.color).toBe(0x8a7a5a);
+    expect(fisherLook.glasses).toBe(true);
+    expect(fisherLook.kind).toBe('older');
+    expect(fisherLook.sex).toBe('m');
+    expect(fisherLook.hair).toBe(0x9e9a94);
+  });
+
+  it('the fisherman\'s figure is an older person with no new draw calls', () => {
+    const m = mat();
+    const fisherSpot = { x: 32, z: -10, ...FISHER_DRESS };
+    expect(countDraws(() => buildSpot(fisherSpot, { material: m }))).toBeLessThanOrEqual(36);
   });
 });

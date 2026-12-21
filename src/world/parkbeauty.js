@@ -202,13 +202,16 @@ function meadow(k, rnd) {
   }
 }
 
-// Called once from build(), after the trees and benches are planted.
-/** @param {THREE.Object3D} scene */
-export function addParkBeauty(scene) {
+// Called once from build(), after the trees and benches are planted. `extra` is more flat
+// coloured pieces to fold in (the PRK-4 picnic, parkpicnic.js), so they cost no mesh of their own.
+/** @param {THREE.Object3D} scene
+ * @param {THREE.BufferGeometry[]} [extra] */
+export function addParkBeauty(scene, extra = []) {
   const k = kit();
   const rnd = mulberry32(seedFromCode('park-beauty'));
   const mesh = withLocalUuids('park-beauty', () => {
     benches(k); lamps(k); fountainBeds(k, rnd); pond(k, rnd); treeFeet(k, rnd); meadow(k, rnd);
+    k.parts.push(...extra);
     const m = dressMesh([mergeGeometries(k.parts, false)], { name: 'parkBeauty', side: THREE.FrontSide, roughness: 0.9 });
     m.userData.noMerge = true;
     return m;

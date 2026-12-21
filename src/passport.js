@@ -8,6 +8,7 @@
 // this chunk imports nothing heavy and splits no start-up module apart. Hostile saves read as unvisited: only a finite count of 1 or more makes a stamp.
 import { REGIONS, regionName } from './regions.js';
 import { addPhrases, phrase } from './clanphrases.js';
+import { dunesIconOn } from './dunesflag.js';
 
 export const PASSPORT_LINES = Object.freeze({
   'passport.title': 'Passport',
@@ -18,7 +19,7 @@ addPhrases(PASSPORT_LINES);
 // The place ids she has a stamp for, from the walks table alone.
 export function stampedIds(walks) {
   const w = walks && typeof walks === 'object' ? walks : {};
-  return REGIONS.flatMap((r) => r.members).filter((id) => Object.hasOwn(w, id) && Number.isFinite(w[id]) && w[id] >= 1);
+  return REGIONS.flatMap((r) => r.members).filter((id) => (id !== 'dunes' || dunesIconOn()) && Object.hasOwn(w, id) && Number.isFinite(w[id]) && w[id] >= 1);
 }
 
 // renderPassportHtml(state, kit) -> the Journal's passport section; kit = { icons, name(id), esc }. Reads state.walks only.

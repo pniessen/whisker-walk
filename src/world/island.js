@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import * as b from './builder.js';
+import * as b from './builder.js'; import { tread } from './water.js';
 import { litMaterial, surfaceProps } from '../render/materials.js';
 import { GOLD_MICE } from '../goldmice.js';
 import { mulberry32, seedFromCode } from '../rng.js';
@@ -36,7 +36,7 @@ const [islandEnd, landEnd] = bridgeEnds('pines');
 export const BRIDGE_DECK = freeze({
   x1: islandEnd.x, z1: islandEnd.z, x2: landEnd.x, z2: landEnd.z,
   halfW: BRIDGE_PLANK.w / 2 - 0.1,
-});
+}); tread(BRIDGE_DECK, BRIDGE_PLANK.y + BRIDGE_PLANK.thick / 2); // the plank top: she walks on it
 
 // The lake and the bay round the island, as plain boxes. pines.js builds its
 // `lake` and `lake-bay` waters from these, and the keep-out below uses the
@@ -70,7 +70,7 @@ export const ISLAND_KEEP_OUT = freeze({
 // Every label is in our own words, never a place name from her books.
 // =============================================================================
 
-const freezeAll = (list) => freeze(list.map((r) => freeze(r)));
+/** @template T @param {T[]} list */ const freezeAll = (list) => freeze(list.map((r) => freeze(r)));
 
 // The Old Ash: the big tree every shore shows, at the island's centre, at the
 // size the neighbours paint it (lake.js's treeScale).
@@ -177,8 +177,8 @@ const ISLAND_RECORDS = freeze([
 // 3 m clearance left 15 clumps, too thin to read as a reedy shore. More
 // candidates, rather than a looser clearance, keep every find in the open.
 const REED_RING = freeze({ r: 12.6, step: 2, jitter: 0.15 });
-const r2 = (v) => Math.round(v * 100) / 100;
-const deckDist = (x, z) => segDist(x, z, BRIDGE_DECK.x1, BRIDGE_DECK.z1, BRIDGE_DECK.x2, BRIDGE_DECK.z2);
+const r2 = (/** @type {number} */ v) => Math.round(v * 100) / 100;
+const deckDist = (/** @type {number} */ x, /** @type {number} */ z) => segDist(x, z, BRIDGE_DECK.x1, BRIDGE_DECK.z1, BRIDGE_DECK.x2, BRIDGE_DECK.z2);
 export function islandReeds() {
   const rng = mulberry32(seedFromCode('island-reeds'));
   const n = Math.round((2 * Math.PI * REED_RING.r) / REED_RING.step);
@@ -189,7 +189,7 @@ export function islandReeds() {
     const x = r2(ISLAND_LAND.x + Math.cos(a) * rad);
     const z = r2(ISLAND_LAND.z + Math.sin(a) * rad);
     if (deckDist(x, z) < 2) continue;
-    if (ISLAND_RECORDS.some((p) => Math.hypot(x - p.x, z - p.z) < 3)) continue;
+    if (ISLAND_RECORDS.some((/** @type {{ x: number, z: number }} */ p) => Math.hypot(x - p.x, z - p.z) < 3)) continue;
     spots.push({ x, z });
   }
   return spots;
@@ -212,7 +212,7 @@ export function islandInnerReeds() {
     const x = r2(ISLAND_LAND.x + Math.cos(a) * rad);
     const z = r2(ISLAND_LAND.z + Math.sin(a) * rad);
     if (deckDist(x, z) < 2.5) continue;
-    if (ISLAND_RECORDS.some((p) => Math.hypot(x - p.x, z - p.z) < 2.5)) continue;
+    if (ISLAND_RECORDS.some((/** @type {{ x: number, z: number }} */ p) => Math.hypot(x - p.x, z - p.z) < 2.5)) continue;
     spots.push({ x, z });
   }
   return spots;
@@ -225,6 +225,18 @@ export const ISLAND_DRESSING = freeze({
   toadstools: freezeAll([{ x: 24.9, z: 26.2 }, { x: 32, z: 35 }, { x: 36.4, z: 31.6 }]),
   log: freeze({ x: 37.5, z: 33, length: 2.2, yaw: -0.49 }),
   reeds: freezeAll(islandInnerReeds()),
+});
+
+// ISL-1 beauty pass: wear, damp, leaves. The meeting stones show use (worn top,
+// damp foot), the puddle has an edge, and leaves/needles nest on the bridge.
+// Every spot hashed from its index (b.hash01).
+export const ISLAND_BEAUTY = freeze({
+  stoneFoot: freezeAll(MEETING_STONES.map((/** @type {{ x: number, z: number }} */ s, /** @type {number} */ i) => ({ ...s, i }))),  // dark damp skirt
+  stoneTop: freezeAll(MEETING_STONES.map((/** @type {{ x: number, z: number }} */ s, /** @type {number} */ i) => ({ ...s, i }))),   // pale worn patch
+  puddleEdge: freeze({ ...ISLAND_PUDDLES[0], i: 0 }),                  // faint darkening
+  bridgeLeaves: freezeAll([
+    { x: 19, z: 15.5, i: 0 }, { x: 16, z: 11.5, i: 1 }, { x: 13, z: 7.5, i: 2 },
+  ]),  // caught in deck, on the bridge from island to shore
 });
 
 // A mossy boulder, the first step of each chain: builder.rock's shape and
@@ -254,8 +266,8 @@ const BOULDER = {
   lichen: 0xc4c094,
   lichenShare: 0.12,
 };
-const h4 = (a, y, c, salt) => b.hash01(a + 3.7 * y, c - 1.3 * y, salt);
-function boulderGeometry(x, z) {
+const h4 = (/** @type {number} */ a, /** @type {number} */ y, /** @type {number} */ c, /** @type {number} */ salt) => b.hash01(a + 3.7 * y, c - 1.3 * y, salt);
+function boulderGeometry(/** @type {number} */ x, /** @type {number} */ z) {
   const g = new THREE.DodecahedronGeometry(0.5, 0);
   const pos = g.attributes.position;
   const nrm = g.attributes.normal;
@@ -263,7 +275,7 @@ function boulderGeometry(x, z) {
   const sq = BOULDER.narrow + (1 - BOULDER.narrow) * h4(x, 1, z, 72);
   const c = Math.cos(yaw), s = Math.sin(yaw);
   const base = new THREE.Color(MOSSY);
-  const over = (hex) => { const k = new THREE.Color(hex); return [k.r / base.r, k.g / base.g, k.b / base.b]; };
+  const over = (/** @type {number} */ hex) => { const k = new THREE.Color(hex); return [k.r / base.r, k.g / base.g, k.b / base.b]; };
   const moss = over(BOULDER.moss);
   const olive = over(BOULDER.olive);
   const lichen = over(BOULDER.lichen);
@@ -307,12 +319,15 @@ function boulderGeometry(x, z) {
 // (the cap's centre always a little mossy, so a patch spreads from it). The
 // side's corners share their place with no cap corner, so hard rims stay.
 const STONE_TOP = 0.9;
-function shadeStone(g, x, z, base, salt) {
+// Wear and damp beauty: pale worn patches at the top where cats sit, darker
+// damp ring at the foot. Use beauty salt offset for deterministic enhancement.
+const STONE_BEAUTY = { wearLight: 1.15, dampDark: 0.5, wearSpread: 0.3, dampSpread: 0.4 };
+/** @param {THREE.CylinderGeometry} g @param {number} x @param {number} z @param {number} base @param {number} salt @param {boolean} [enhance] */ function shadeStone(g, x, z, base, salt, enhance) {
   const pos = g.attributes.position;
   const nrm = g.attributes.normal;
   const h = g.parameters.height;
   const c0 = new THREE.Color(base);
-  const over = (hex) => { const k = new THREE.Color(hex); return [k.r / c0.r, k.g / c0.g, k.b / c0.b]; };
+  const over = (/** @type {number} */ hex) => { const k = new THREE.Color(hex); return [k.r / c0.r, k.g / c0.g, k.b / c0.b]; };
   const moss = over(BOULDER.moss);
   const olive = over(BOULDER.olive);
   const col = new Float32Array(pos.count * 3);
@@ -321,7 +336,20 @@ function shadeStone(g, x, z, base, salt) {
     const t = vy / h + 0.5;
     const wx = vx + x, wz = vz + z;
     // a pale stone: its top a little under the boulders' (STONE_TOP)
-    const grey = (BOULDER.foot + (STONE_TOP - BOULDER.foot) * t) * (1 + (h4(wx, vy, wz, salt) - 0.5) * BOULDER.speck);
+    let grey = (BOULDER.foot + (STONE_TOP - BOULDER.foot) * t) * (1 + (h4(wx, vy, wz, salt) - 0.5) * BOULDER.speck);
+    // ISL-1: enhance with wear (top lighter) and damp (foot darker)
+    if (enhance) {
+      if (t > 1 - STONE_BEAUTY.wearSpread) {
+        const wearT = (t - (1 - STONE_BEAUTY.wearSpread)) / STONE_BEAUTY.wearSpread;
+        const wearMask = (0.5 + 0.5 * Math.cos(wearT * Math.PI)) * (0.6 + 0.4 * h4(wx, 1, wz, 92));
+        grey = grey * (1 + (STONE_BEAUTY.wearLight - 1) * wearMask * 0.3);
+      }
+      if (t < STONE_BEAUTY.dampSpread) {
+        const dampT = t / STONE_BEAUTY.dampSpread;
+        const dampMask = (1 - Math.cos((1 - dampT) * Math.PI) * 0.5) * (0.7 + 0.3 * h4(wx, -1, wz, 93));
+        grey = grey * (1 - (1 - STONE_BEAUTY.dampDark) * dampMask * 0.4);
+      }
+    }
     let k = [grey, grey, grey];
     if (nrm.getY(i) > 0.9) {
       const centre = Math.hypot(vx, vz) < 1e-6;
@@ -334,18 +362,44 @@ function shadeStone(g, x, z, base, salt) {
   g.setAttribute('color', new THREE.BufferAttribute(col, 3));
   return g;
 }
-function mossyBoulder(x, z, material) {
+function mossyBoulder(/** @type {number} */ x, /** @type {number} */ z, /** @type {THREE.Material} */ material) {
   const m = new THREE.Mesh(boulderGeometry(x, z), material);
   m.position.set(x, 0.3, z);
   return m;
 }
 
+// ISL-1: fallen leaves and pine needles on the bridge deck, caught between
+// planks. A simple sheet per spot, rotated by its hash and scattered slightly.
+function bridgeLeaves(/** @type {{ x: number, z: number, i: number }[]} */ spots) {
+  const geoms = [];
+  const leafMat = litMaterial(0x5a4a2a, surfaceProps('grass'));
+  for (const { x, z, i } of spots) {
+    const tris = new THREE.BufferGeometry();
+    const verts = [];
+    const r = 0.1 + 0.08 * b.hash01(i, 1, 101);  // leaf size
+    const rot = b.hash01(i, 2, 102) * Math.PI;    // rotation
+    const c = Math.cos(rot), s = Math.sin(rot);
+    // lean toward the gap: narrow leaf drifted by wind
+    const drift = (b.hash01(i, 3, 103) - 0.5) * 0.08;
+    verts.push([0, 0.005, 0], [r * c - drift * s, 0.005, r * s + drift * c], [drift * c - r * s, 0.005, drift * s + r * c]);
+    const col = [0.6 + 0.2 * b.hash01(i, 4, 104), 0.5 + 0.2 * b.hash01(i, 5, 105), 0.3 + 0.2 * b.hash01(i, 6, 106)];
+    tris.setAttribute('position', new THREE.BufferAttribute(new Float32Array(verts.flat()), 3));
+    tris.setAttribute('color', new THREE.BufferAttribute(new Float32Array([col, col, col].flat()), 3));
+    const m = new THREE.Mesh(tris, leafMat);
+    m.position.set(x, 0.045, z);
+    geoms.push(m);
+  }
+  const merged = new THREE.Group();
+  for (const m of geoms) merged.add(m);
+  return merged;
+}
+
 // Builds the island's landmarks and bushes into the scene, and returns their
 // colliders and perches for pines.js to append to its own. Every mesh a test
 // looks for is named.
-export function buildIsland(scene, { wind } = /** @type {any} */ ({})) {
+export function buildIsland(/** @type {THREE.Scene} */ scene, { wind } = /** @type {{ wind?: NonNullable<Parameters<typeof b.bush>[2]>['wind'] }} */ ({})) {
   const colliders = [];
-  const perches = ISLAND_PERCHES.map((p) => ({ ...p }));
+  const perches = ISLAND_PERCHES.map((/** @type {{ x: number, z: number, y: number, kind: string, label?: string, vantage?: boolean }} */ p) => ({ ...p }));
 
   // The Old Ash, and the limb the golden mouse sits out on. The limb is a
   // child of the tree, in its scaled frame, so it sways with it: it reaches
@@ -394,9 +448,9 @@ export function buildIsland(scene, { wind } = /** @type {any} */ ({})) {
   // The Meeting Ring: the six stones merged into one mesh, one draw call. It
   // is 0.4 m tall, so it casts shadows. It gets no contact shadow, though:
   // merged, it is 12 m across, over contactshadows.js's MAX_SPAN, and a
-  // 0.4 m stone sits fine on the grass without one.
-  const parts = MEETING_STONES.map(({ x, z }) => {
-    const g = shadeStone(new THREE.CylinderGeometry(STONE.rTop, STONE.rBottom, STONE.h, STONE.sides), x, z, STONE.color, 85);
+  // 0.4 m stone sits fine on the grass without one. ISL-1 beauty: worn and damp.
+  const parts = MEETING_STONES.map((/** @type {{ x: number, z: number }} */ { x, z }) => {
+    const g = shadeStone(new THREE.CylinderGeometry(STONE.rTop, STONE.rBottom, STONE.h, STONE.sides), x, z, STONE.color, 85, true);
     g.rotateY(h4(x, 0, z, 88) * Math.PI);
     g.translate(x, STONE.h / 2, z);
     return g;
@@ -418,7 +472,7 @@ export function buildIsland(scene, { wind } = /** @type {any} */ ({})) {
   // the Pines' draw count and the flat trace where they were.
   withLocalUuids('island-dressing', () => {
     const { ferns, toadstools, log, reeds } = ISLAND_DRESSING;
-    const add = (obj, name) => {
+    const add = (/** @type {THREE.Object3D} */ obj, /** @type {string} */ name) => {
       obj.name = name;
       obj.traverse((o) => {
         if (o.isMesh) { o.castShadow = false; o.userData.noCast = true; }
@@ -429,6 +483,8 @@ export function buildIsland(scene, { wind } = /** @type {any} */ ({})) {
     add(b.toadstools(toadstools, seedFromCode('island-toadstools')), 'islandToadstools');
     add(b.fallenLog(log.x, log.z, log.length, log.yaw), 'islandLog');
     add(b.reedBed(reeds, seedFromCode('island-reeds2')), 'islandReeds2');
+    // ISL-1: bridge leaves and needles caught in the deck
+    add(bridgeLeaves(ISLAND_BEAUTY.bridgeLeaves), 'islandBridgeLeaves');
   });
 
   return { colliders, perches };

@@ -99,7 +99,7 @@ describe('a tap on a place', () => {
   const make = (o = {}) => {
     const p = page();
     const map = createWalkMap({ state: save(), catalog: CATALOG, doc: p.doc, features: { loaders: [] }, cards: async () => cards, ...o });
-    return { map, root: p.root, slot: () => p.root.querySelector('.wwm-card-slot').innerHTML };
+    return { map, root: p.root, slot: () => p.root.querySelector('.wwm-card-slot').innerHTML, status: () => p.root.querySelector('.wwm-status')?.textContent ?? '' };
   };
   it('has its card up at once, while the cat is still walking', async () => {
     const { map, root, slot } = make();
@@ -132,11 +132,72 @@ describe('a tap on a place', () => {
   });
 });
 
+describe('the card announcement', () => {
+  const make = (o = {}) => {
+    const p = page();
+    const map = createWalkMap({ state: save(), catalog: CATALOG, doc: p.doc, features: { loaders: [] }, cards: async () => cards, ...o });
+    return { map, root: p.root, status: () => p.root.querySelector('.wwm-status')?.textContent ?? '' };
+  };
+  it('announcing an open place says its name is open', () => {
+    const { map, root, status } = make();
+    const s = map.model.stops.find((x) => x.id === 'neighborhood');
+    root.fire('click', press('data-wwm-stop', 'neighborhood'));
+    expect(status()).toContain(s.name);
+    expect(status()).toContain('open');
+  });
+  it('announcing a locked place says its name is locked', () => {
+    const { map, root, status } = make();
+    const s = map.model.stops.find((x) => x.id === 'lighthouse');
+    root.fire('click', press('data-wwm-stop', 'lighthouse'));
+    expect(status()).toContain(s.name);
+    expect(status()).toContain('locked');
+  });
+  it('arrives at a place and announces it', async () => {
+    const { map, root, status } = make();
+    const s = map.model.stops.find((x) => x.id === 'neighborhood');
+    map.visit('neighborhood');
+    walkOut(map);
+    await settle();
+    expect(status()).toContain(s.name);
+    expect(status()).toContain('open');
+  });
+  it('replaces the announcement on the next card', async () => {
+    const { map, root, status } = make();
+    const s1 = map.model.stops.find((x) => x.id === 'neighborhood');
+    const s2 = map.model.stops.find((x) => x.id === 'docks');
+    root.fire('click', press('data-wwm-stop', 'neighborhood'));
+    expect(status()).toContain(s1.name);
+    root.fire('click', press('data-wwm-stop', 'docks'));
+    expect(status()).toContain(s2.name);
+    expect(status()).not.toContain(s1.name);
+  });
+});
+
 describe('the card\'s download', () => {
   it('is its own lazy chunk with its own ceiling', () => {
     expect(bj.MAPCARD_ENTRY_MODULES).toEqual({ mapcard: ['src/worldwalk/card.js'] });
     expect(bj.MAPCARD_GZIP_CEILING_KB).toBe(6);
     expect(readSource('scripts/buildjson.mjs')).toContain('lazyProblems(manifest, MAPCARD_ENTRY_MODULES)');
     expect(readSource('src/worldwalk/index.js')).not.toMatch(/^import .*'\.\/card\.js'/m);
+  });
+});
+
+describe('the map card when its job rows do not load', () => {
+  it('notes the failure once, still resolves, and has no rows (the empty state)', async () => {
+    vi.resetModules();
+    vi.doMock('../src/jobs/allrows.js', () => { throw new Error('rows chunk lost'); });
+    try {
+      const { diagnostics } = await import('../src/diagnostics.js'); // (the same instance the module below notes to, from this registry)
+      const areaNotes = () => diagnostics.entries().filter((e) => e.kind === 'area').reduce((n, e) => n + e.count, 0);
+      const before = areaNotes(); // (taken before the module loads: its failed import is noted as it comes)
+      const fresh = await import('../src/worldwalk/card.js');
+      const { JOB_SET: rows } = await import('../src/jobs/jobset.js');
+      await expect(fresh.rowsReady).resolves.toBeUndefined();
+      expect(areaNotes() - before).toBe(1);
+      expect(rows).toHaveLength(0);
+    } finally {
+      vi.doUnmock('../src/jobs/allrows.js');
+      vi.resetModules();
+    }
   });
 });

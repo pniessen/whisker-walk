@@ -1,5 +1,22 @@
 # Clan territory job premises: River, Moor, Pines, Gorge (8 new jobs)
 
+Status (checked 2026-12-17; the text below is the 2026-12-03 draft and is unchanged). Verify any row with `grep -n "id: '<job>'" -r src/jobs/places`.
+
+| Premise | Status | Where in src/ |
+|---|---|---|
+| `river-kingfisher` | built (`stats: senses, stealth`) | `src/jobs/places/river.js:99` |
+| `river-dragonfly` | built (`stats: agility, senses`) | `src/jobs/places/river.js:136` |
+| `moor-skylark` | built (the `moor-kite` idea was replaced by the skylark before approval) | `src/jobs/places/moor.js:99` |
+| `moor-warren` | built | `src/jobs/places/moor.js:152` |
+| `pines-owl` | built | `src/jobs/places/pines.js:100` |
+| `pines-frog` | built | `src/jobs/places/pines.js:141` |
+| `gorge-glitter` | built (its listen step also has lit pads showing the way up, `gorge.js:6`) | `src/jobs/places/gorge.js:124` |
+| `gorge-toy` | built | `src/jobs/places/gorge.js:141` |
+
+Built 8, not built 0, superseded 0.
+
+> Also see [the review](../reviews/2026-12-17-job-premises-clan-fair-doc.md) (main, 2026-12-17): coordinates and line numbers in the 2026-12-03 draft are partly stale.
+
 Status: premises for the owner to OK or change **before** anything is built (`job-sets-and-errands-design.md` §6). Each place gets a second and third job (it has one now), so its set reaches 3.
 
 How to read this:
@@ -24,7 +41,7 @@ How to read this:
 - **Differs:** the duckling leads by walking toward the cat and ends in a lead; this is a shy wild bird that keeps its distance and ends in the water, with no creature to bring home. Long Dry: no heron, no fish pool raid, no channel; the bird is a visitor, not a threat.
 
 ### river-dragonfly
-- **Premise:** "Dragonflies are dancing over the stepping stones. Hop along in their order!" (80)
+- **Premise:** "Watch which stones the dragonflies land on. Then hop on them in the same order!" (79)
 - **Steps:** `listen` (a shimmering cloud hums over the stones), `repeat` (the dragonflies settle on three of the stones one by one; she hops onto the same stones in that order; a wrong stone and they lift and dance it again), `reach` (the cloud flies up to the low warm rock by the east bank and hovers; she hops up to it).
 - **Where:** the 14 stepping stones across river-east (`RIVER_STONES`, x 28, z -15 to -8; `river.js:273`), ending on the warm pebble rock `river-find-5` `(34, -26, y 0.72)` (one hop, `river.js:212`).
 - **Reuses:** `dragonflies(homes)` and `riverDragonflyHomes()` (`src/world/marshlife.js:231,331`) for the cloud (a `river-flies` actor drives them for the job); the repeat step machine and its `facts.repeat` live part (`src/jobs/kinds.js`, `kindslive.js`; the Reef's glowfish use it); the stones are a deck, so nothing is wet.
@@ -68,7 +85,7 @@ How to read this:
 - **Reuses:** the watcher machinery (`src/jobs/watcher.js`), where the owl turns its head with a chin-lift tell; a new `pines-owl` actor in `pinesacts.js` built from the `bird` critter, drawn larger and pale (no owl model exists in `critters.js`); `grab` carry with item `'pin'` re-skinned as a feather, or a new `feather` in `itemmeshes.js`; the dark under-canopy light (`pinesshafts.js`) for mood. Camp disc `(-38, 41)` is 60+ m away.
 - **Stats:** Courage + Stealth (dark woods, a big owl).
 - **World shows:** 1) a hoot from the right and a round pale shape on a branch; 2) the owl's head swings slowly, a chin lift just before it turns; 3) a pale feather glints on the dark needles under the tree. Finish: she lays it on the stone and it glows briefly; the owl hoots softly.
-- **Blind-test risk:** the owl's rhythm must be legible from one picture; the owl must never look scary enough to upset an 8-year-old (round eyes, slow, a sleepy blink). If the owl model does not exist, a pale large bird must be built before this job, which is the biggest cost of the eight.
+- **Blind-test risk:** the owl's rhythm must be legible from one picture; the owl must never look scary enough to upset a young reader (round eyes, slow, a sleepy blink). If the owl model does not exist, a pale large bird must be built before this job, which is the biggest cost of the eight.
 - **Differs:** the egg is a daytime, social, water job with ducks and a bridge; this is a solitary dim-wood sneak with no water. Long Dry: the nursery job is carrying kits across logs near the camp; this one is a feather with no kits, no logs, no flood, 55 m from the camp.
 
 ### pines-frog

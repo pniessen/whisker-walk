@@ -1,7 +1,8 @@
 import * as THREE from 'three';
-import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { litMaterial } from '../render/materials.js';
-import { SKULL } from './torso.js'; import { CART_CAPS, CART_BRIMS, CART_HAT_IDS, cartHatBuild } from './cartwear.js';
+import { SA, SB, SC, rgb, mix, shade, skullNormal, skullY, drape, ringPoint, upSkull, grid, orient, backFace, tube, blob, finish, bow } from './hatfit.js';
+import { crown, leafcrown, WREATH, LAUREL } from './hatwreath.js';
+import { CART_CAPS, CART_BRIMS, CART_HAT_IDS, cartHatBuild } from './cartwear.js';
+import { starfishclip, featherplume, partyhat, birthdayhat, crystalcirclet, pearlcrown, reindeerantlers, starfishAt, featherAt, CLIPS_SHAPES } from './hatclips.js';
 
 // HATS THAT SIT ON THE HEAD (accessories polish Task 1, 2026-11-03).
 //
@@ -23,7 +24,7 @@ export const HAT_IDS = ['crown', 'tophat', 'beanie', 'wizard', 'partycrown', 'le
 // Palette. The three shop hats' colours are model.js's own (it imports these
 // for Hagrid's hats); the prize colours are the same hexes as model.js's
 // PRIZE_* rows.
-/** @import { Paint, GridVertex, TubeOpts, BrimRow, BrimSpec, CapLook } from '../types/catwear.js' */ /** @typedef {ReturnType<typeof hatFrame>} HatFrame */ export const HAT_BLACK = 0x1c1c22;
+/** @import { Paint, BrimRow, BrimSpec, CapLook } from '../types/catwear.js' */ /** @typedef {ReturnType<typeof hatFrame>} HatFrame */ export const HAT_BLACK = 0x1c1c22;
 export const BEANIE_COLOR = 0xd6602f;
 export const WIZARD_COLOR = 0x4a3b8c;
 const HAT_BAND = 0xd8303c;
@@ -31,151 +32,12 @@ const STAR_GOLD = 0xf2c14e;          // model.js CAPE_ACCENT, the old wizard sta
 const PRIZE_GOLD = 0xf5c518;
 const PRIZE_RIBBON = 0xe0405a;
 const PRIZE_TEAL = 0x4ec9d4;
-const PRIZE_LEAF = [0x3f9e4d, 0x6cc070, 0x2f7d3e];
-const TWIG = 0x6b4a2a;
 const PRIZE_CAKE = 0xf2a0c0;
 const CAKE_JAM = 0xd8607e;
 const PRIZE_FROSTING = 0xfff4e0;
 const PRIZE_FLAME = 0xffb02e;
 const FLAME_TIP = 0xfff2a0;
 const POMPOM = 0xf5f5f5;
-const FLOWERS = [[0xf2a0c0, 0xf2c14e], [0xf2e04e, 0xe0862e], [0xffffff, 0xf2c14e]]; // [petal, centre]
-
-// The skull ellipsoid (model.js buildCat: ball(SKULL.R) scaled by SKULL.SCALE).
-const SA = SKULL.R * SKULL.SCALE[0];
-const SB = SKULL.R * SKULL.SCALE[1];
-const SC = SKULL.R * SKULL.SCALE[2];
-
-/** @type {Map<THREE.ColorRepresentation, THREE.Color>} */ const colourCache = new Map();
-function rgb(/** @type {THREE.ColorRepresentation} */ hex) {
-  if (hex instanceof THREE.Color) return hex;
-  let c = colourCache.get(hex);
-  if (!c) { c = new THREE.Color(hex); colourCache.set(hex, c); }
-  return c;
-}
-const mix = (/** @type {THREE.ColorRepresentation} */ a, /** @type {THREE.ColorRepresentation} */ b, /** @type {number} */ t) => rgb(a).clone().lerp(rgb(b), t);
-const shade = (/** @type {THREE.ColorRepresentation} */ hex, /** @type {number} */ k) => rgb(hex).clone().multiplyScalar(k);
-
-// --- the skull ------------------------------------------------------------
-
-const skullRho = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z) => Math.hypot(x / SA, y / SB, z / SC);
-function skullNormal(/** @type {THREE.Vector3} */ p) {
-  return new THREE.Vector3(p.x / (SA * SA), p.y / (SB * SB), p.z / (SC * SC)).normalize();
-}
-// The skull's height over (x, z) (0 off the skull).
-const skullY = (/** @type {number} */ x, /** @type {number} */ z) => SB * Math.sqrt(Math.max(0, 1 - (x / SA) ** 2 - (z / SC) ** 2));
-// A point near the skull carried radially onto it, then `d` out along the
-// surface normal there. Returns [point, normal].
-function drape(/** @type {THREE.Vector3} */ q, d = 0) {
-  const r = skullRho(q.x, q.y, q.z);
-  const p = q.clone().divideScalar(r);
-  const n = skullNormal(p);
-  return [p.addScaledVector(n, d), n];
-}
-// The skull's ring at height y: azimuth phi 0 is the front (-z), +pi/2 is +x.
-function ringPoint(/** @type {number} */ phi, /** @type {number} */ y) {
-  const s = Math.sqrt(Math.max(0, 1 - (y / SB) ** 2));
-  return new THREE.Vector3(SA * s * Math.sin(phi), y, -SC * s * Math.cos(phi));
-}
-// The surface direction up the skull (toward the crown) at a point.
-function upSkull(/** @type {THREE.Vector3} */ p, /** @type {THREE.Vector3} */ n) {
-  return new THREE.Vector3(0, 1, 0).addScaledVector(n, -n.y).normalize();
-}
-
-// --- geometry builders ----------------------------------------------------
-
-// A grid of nu × nv vertices: f(i, j) -> { p: Vector3, c: colour, out?: Vector3 }.
-// `out` hints which way that vertex's face should point; the winding is
-// flipped if the hints disagree with it. Indexed, with position/normal/color.
-/** @param {number} nu @param {number} nv @param {{ wrapU?: boolean, wrapV?: boolean }} opts @param {(i: number, j: number) => GridVertex} f */ function grid(nu, nv, { wrapU = false, wrapV = false } = {}, f) {
-  const pos = new Float32Array(nu * nv * 3), col = new Float32Array(nu * nv * 3);
-  const hints = /** @type {[number, THREE.Vector3][]} */ ([]);
-  for (let i = 0; i < nu; i++) {
-    for (let j = 0; j < nv; j++) {
-      const k = i * nv + j, v = f(i, j), c = rgb(v.c);
-      pos[k * 3] = v.p.x; pos[k * 3 + 1] = v.p.y; pos[k * 3 + 2] = v.p.z;
-      col[k * 3] = c.r; col[k * 3 + 1] = c.g; col[k * 3 + 2] = c.b;
-      if (v.out) hints.push([k, v.out]);
-    }
-  }
-  const idx = [];
-  const iu = wrapU ? nu : nu - 1, jv = wrapV ? nv : nv - 1;
-  for (let i = 0; i < iu; i++) {
-    for (let j = 0; j < jv; j++) {
-      const a = i * nv + j, b = ((i + 1) % nu) * nv + j;
-      const c = ((i + 1) % nu) * nv + ((j + 1) % nv), d = i * nv + ((j + 1) % nv);
-      idx.push(a, b, d, b, c, d);
-    }
-  }
-  const geo = new THREE.BufferGeometry();
-  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-  geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
-  geo.setIndex(idx);
-  geo.computeVertexNormals();
-  return orient(geo, hints);
-}
-
-function orient(/** @type {THREE.BufferGeometry} */ geo, /** @type {[number, THREE.Vector3][]} */ hints) {
-  if (!hints.length) return geo;
-  const n = geo.attributes.normal;
-  let vote = 0;
-  for (const [k, out] of hints) vote += n.getX(k) * out.x + n.getY(k) * out.y + n.getZ(k) * out.z;
-  if (vote < 0) flip(geo);
-  return geo;
-}
-function flip(/** @type {THREE.BufferGeometry} */ geo) {
-  const ix = /** @type {THREE.BufferAttribute} */ (geo.index).array;
-  for (let t = 0; t < ix.length; t += 3) { const s = ix[t + 1]; ix[t + 1] = ix[t + 2]; ix[t + 2] = s; }
-  /** @type {THREE.BufferAttribute} */ (geo.index).needsUpdate = true;
-  geo.computeVertexNormals();
-  return geo;
-}
-
-// The same surface facing the other way (separate vertices, so each side
-// keeps its own normals): a thin band that is seen from inside and out.
-function backFace(/** @type {THREE.BufferGeometry} */ geo) {
-  const g = geo.clone();
-  g.index = /** @type {THREE.BufferAttribute} */ (geo.index).clone();
-  return flip(g);
-}
-
-// A tube through `centres` (Vector3[]), its section turned by `normals` (the
-// skull normal under each centre): radius(i, a) and colour(i, a) per vertex.
-/** @param {THREE.Vector3[]} centres @param {THREE.Vector3[]} normals @param {TubeOpts} opts */ function tube(centres, normals, { closed = false, sides, radius, colour }) {
-  const n = centres.length;
-  const T = /** @type {THREE.Vector3[]} */ ([]), N = /** @type {THREE.Vector3[]} */ ([]), Bn = /** @type {THREE.Vector3[]} */ ([]);
-  for (let i = 0; i < n; i++) {
-    const a = centres[closed ? (i - 1 + n) % n : Math.max(0, i - 1)];
-    const b = centres[closed ? (i + 1) % n : Math.min(n - 1, i + 1)];
-    const t = b.clone().sub(a).normalize();
-    const bn = new THREE.Vector3().crossVectors(t, normals[i]).normalize();
-    T.push(t); Bn.push(bn); N.push(new THREE.Vector3().crossVectors(bn, t).normalize());
-  }
-  return grid(n, sides, { wrapU: closed, wrapV: true }, (i, j) => {
-    const a = (j / sides) * Math.PI * 2;
-    const dir = N[i].clone().multiplyScalar(Math.cos(a)).addScaledVector(Bn[i], Math.sin(a));
-    return { p: centres[i].clone().addScaledVector(dir, radius(i, a)), c: colour(i, a), out: dir };
-  });
-}
-
-// A small ball (any part with no seam to hide): SphereGeometry, its uv
-// dropped, scaled, placed, and painted colour(y) by its unit-sphere height.
-/** @param {number} r @param {number} w @param {number} h @param {THREE.Vector3} at @param {number[]} scale @param {THREE.ColorRepresentation | ((uy: number) => THREE.ColorRepresentation)} colour @param {(x: number, y: number, z: number) => number[]} [shape] */ function blob(r, w, h, at, scale, colour, shape) {
-  const geo = new THREE.SphereGeometry(r, w, h);
-  geo.deleteAttribute('uv');
-  const p = geo.attributes.position, col = new Float32Array(p.count * 3);
-  for (let i = 0; i < p.count; i++) {
-    const uy = p.getY(i) / r;
-    if (shape) { const v = shape(p.getX(i), p.getY(i), p.getZ(i)); p.setXYZ(i, v[0], v[1], v[2]); }
-    const c = rgb(typeof colour === 'function' ? colour(uy) : colour);
-    col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b;
-  }
-  geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
-  geo.scale(.../** @type {[number, number, number]} */ (scale));
-  geo.translate(at.x, at.y, at.z);
-  geo.computeVertexNormals();
-  return geo;
-}
 
 // A flat five-pointed star at `at`, facing `n`, `up` its first point, with a
 // slight dome front and back (12 vertices: two centres and the rim twice).
@@ -236,14 +98,6 @@ function hatFrame(/** @type {THREE.Vector3} */ base, /** @type {THREE.Vector3} *
   const x = new THREE.Vector3(1, 0, 0).addScaledVector(y, -y.x).normalize();
   const z = new THREE.Vector3().crossVectors(x, y).normalize(); // +z: toward the back
   return { base, x, y, z, at: (/** @type {THREE.Vector3} */ v) => base.clone().addScaledVector(x, v.x).addScaledVector(y, v.y).addScaledVector(z, v.z) };
-}
-
-function finish(/** @type {string} */ id, /** @type {THREE.BufferGeometry[]} */ parts) {
-  const geo = mergeGeometries(parts);
-  const mesh = new THREE.Mesh(geo, litMaterial(0xffffff, { vertexColors: true }));
-  mesh.userData.hat = id;
-  mesh.name = `hat:${id}`;
-  return mesh;
 }
 
 // --- the hats -------------------------------------------------------------
@@ -384,144 +238,6 @@ function beanie(/** @type {boolean} */ simple, id = 'beanie', L = BEANIE_LOOK) {
   return finish(id, [shell, cuff, pom]);
 }
 
-// THE WREATH (polish-crown, 2026-11-06). The flower and leaf crowns used to
-// ride a band round the head at the brow (front 0.12): on the home stage,
-// whose camera looks down on a sitting cat, and at phone size the band and
-// its leaves lay across the brow and the tops of the eyes and read as green
-// goggles. They now sit ON TOP of the head like a wreath: a ring draped on the
-// skull round (0, cz), WREATH.rx across (between the ears) and rz long, so its
-// front is high on the forehead (y ~0.17, the eyes top out at 0.071) and its
-// back tips down behind the ears, as a laurel is worn.
-const WREATH = { cz: 0.03, rx: 0.07, rz: 0.125 };
-// The skull point under the wreath at parameter a (0 front, +pi/2 the +x side,
-// pi the back), `out` along the skull normal there. Returns [point, normal].
-function wreathAt(/** @type {number} */ a, out = 0) {
-  const x = WREATH.rx * Math.sin(a), z = WREATH.cz - WREATH.rz * Math.cos(a);
-  return drape(new THREE.Vector3(x, skullY(x, z), z), out);
-}
-// Even spacing along the ring: s in [0, 1) of the way round (0 the front,
-// increasing toward +x) to the parameter a (a table of the draped ring's length).
-const WREATH_ARC = (() => {
-  const N = 720, len = [0];
-  let prev = wreathAt(0)[0];
-  for (let i = 1; i <= N; i++) {
-    const p = wreathAt((i / N) * Math.PI * 2)[0];
-    len.push(len[i - 1] + p.distanceTo(prev)); prev = p;
-  }
-  return { N, len, total: len[N] };
-})();
-function wreathParam(/** @type {number} */ s) {
-  const { N, len, total } = WREATH_ARC;
-  const want = (((s % 1) + 1) % 1) * total;
-  let lo = 0, hi = N;
-  while (hi - lo > 1) { const m = (lo + hi) >> 1; if (len[m] <= want) lo = m; else hi = m; }
-  const f = (want - len[lo]) / (len[hi] - len[lo] || 1);
-  return ((lo + f) / N) * Math.PI * 2;
-}
-// A frame on the ring at s: the point, the skull normal, the ring's direction
-// of travel (toward +x at the front) and `inward` (across the ring, toward its
-// middle on top of the head).
-function wreathFrame(/** @type {number} */ s, out = 0) {
-  const a = wreathParam(s);
-  const [p, n] = wreathAt(a, out);
-  const t = wreathAt(a + 1e-3, out)[0].sub(wreathAt(a - 1e-3, out)[0]);
-  t.addScaledVector(n, -t.dot(n)).normalize();
-  const inward = new THREE.Vector3().crossVectors(n, t).normalize();
-  const mid = new THREE.Vector3(0, p.y, WREATH.cz);
-  if (inward.dot(mid.sub(p)) < 0) inward.negate();
-  return { p, n, t, inward };
-}
-function wreathRing(/** @type {number} */ segs, /** @type {number} */ out) {
-  const centres = [], normals = [];
-  for (let i = 0; i < segs; i++) {
-    const { p, n } = wreathFrame(i / segs, out);
-    centres.push(p); normals.push(n);
-  }
-  return { centres, normals };
-}
-
-// One flower lying on the skull at s of the way round the wreath: five petals
-// (each a low lens) round a domed centre, facing out of the head.
-// polish-startpad: `tilt` (radians) turns the whole flower outward about the
-// ring's direction, pivoting near its outer edge (which stays on the skull)
-// so its inner edge rests up on the vine: from side-on it shows its face.
-/** @param {number} s @param {readonly THREE.ColorRepresentation[]} colours @param {number} size @param {boolean} simple */ function flower(s, [petalHex, centreHex], size, simple, tilt = 0) {
-  const { p: c, n, inward: up } = wreathFrame(s);
-  const phi = s * Math.PI * 2;
-  const side = new THREE.Vector3().crossVectors(up, n).normalize();
-  const parts = [];
-  const rim = simple ? 4 : 6;
-  const petalDark = shade(petalHex, 0.85);
-  for (let k = 0; k < 5; k++) {
-    const a = (k / 5) * Math.PI * 2 + phi * 0.7;
-    const dir = up.clone().multiplyScalar(Math.cos(a)).addScaledVector(side, Math.sin(a));
-    const across = new THREE.Vector3().crossVectors(n, dir);
-    const mid = c.clone().addScaledVector(dir, size * 0.55);
-    // a lens: rim on the skull at 7 mm, crest at 10 mm; the rim's points
-    // round the petal's outline, each draped so the petal follows the head
-    const pos = [], cols = [], idx = [];
-    const [crest] = drape(mid, 0.0105);
-    pos.push(crest); cols.push(rgb(petalHex));
-    for (let m = 0; m < rim; m++) {
-      const b = (m / rim) * Math.PI * 2;
-      const q = mid.clone().addScaledVector(dir, Math.cos(b) * size * 0.5).addScaledVector(across, Math.sin(b) * size * 0.3);
-      // polish-catlight: the petal tips cup up, so a flower lying on top of
-      // the head still has some height from exactly side-on
-      // (a petal pointing forward lifts less: it must not reach toward the face)
-      const [pq] = drape(q, 0.0068 + FLOWER_CUP * Math.max(0, Math.cos(b)) * (dir.z < 0 ? 0.4 : 1));
-      pos.push(pq); cols.push(Math.cos(b) < -0.3 ? petalDark : rgb(petalHex));
-    }
-    for (let m = 0; m < rim; m++) idx.push(0, 1 + m, 1 + ((m + 1) % rim));
-    const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(pos.flatMap((v) => [v.x, v.y, v.z])), 3));
-    g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(cols.flatMap((cc) => [cc.r, cc.g, cc.b])), 3));
-    g.setIndex(idx);
-    g.computeVertexNormals();
-    parts.push(orient(g, [[0, n]]));
-  }
-  const [cc] = drape(c, 0.009);
-  const centre = blob(size * 0.32, simple ? 4 : 5, simple ? 2 : 3, new THREE.Vector3(), [1, 0.55, 1], centreHex);
-  // turn the squashed ball to face out of the head
-  centre.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), n));
-  centre.translate(cc.x, cc.y, cc.z);
-  parts.push(centre);
-  if (tilt) {
-    // the turn that takes n toward the outside of the ring (-up)
-    let q = new THREE.Quaternion().setFromAxisAngle(side, tilt);
-    if (n.clone().applyQuaternion(q).dot(up) > 0) q = new THREE.Quaternion().setFromAxisAngle(side, -tilt);
-    const pivot = c.clone().addScaledVector(up, -size * FLOWER_PIVOT);
-    const m = new THREE.Matrix4().makeTranslation(pivot.x, pivot.y, pivot.z)
-      .multiply(new THREE.Matrix4().makeRotationFromQuaternion(q))
-      .multiply(new THREE.Matrix4().makeTranslation(-pivot.x, -pivot.y, -pivot.z));
-    for (const g of parts) g.applyMatrix4(m);
-  }
-  return parts;
-}
-
-// Flower Crown: a twisted green vine round the wreath on top of the head,
-// seven flowers along it: five across the front of the crown and two at the
-// back, where the walk camera sees them (s: the share of the way round).
-const FLOWER_AT = [0, 0.095, -0.095, 0.185, -0.185, 0.4, -0.4];
-const FLOWER_SIZE = 0.044;
-const FLOWER_CUP = 0.014; // how far a petal's tip lifts off the skull (polish-catlight 0.011; polish-startpad 0.014)
-// polish-startpad: the two side flowers (s +-0.185) tilt 25 degrees outward so
-// a side view sees a face, not an edge; the rest lie on the skull as before.
-const FLOWER_TILT = [0, 0, 0, 0.44, 0.44, 0, 0];
-const FLOWER_PIVOT = 0.8; // the tilt's hinge: this share of `size` out from the centre
-function crown(/** @type {boolean} */ simple) {
-  const segs = simple ? 16 : 28, sides = simple ? 4 : 5, tubeR = 0.0068;
-  const { centres, normals } = wreathRing(segs, 0.0064);
-  const twists = 14;
-  const vine = tube(centres, normals, {
-    closed: true, sides,
-    radius: (i, a) => tubeR * (1 + 0.18 * Math.cos(2 * (a + (twists * i * Math.PI * 2) / segs))),
-    colour: (i, a) => (Math.cos(2 * (a + (twists * i * Math.PI * 2) / segs)) > 0 ? PRIZE_LEAF[0] : PRIZE_LEAF[2]),
-  });
-  const parts = [vine];
-  FLOWER_AT.forEach((at, k) => parts.push(...flower(/** @type {any} */ (at), /** @type {any} */ (FLOWERS[k % 3]), FLOWER_SIZE, simple, FLOWER_TILT[k])));
-  return finish('crown', parts);
-}
-
 // Party Crown: one gold band, its bottom edge on the skull ring at y 0.14,
 // its top zig-zagging up into five points 8 cm tall, flared a little outward;
 // seen from inside too (both windings). A jewel on each point and one on the
@@ -586,61 +302,6 @@ function papercrown(/** @type {boolean} */ simple) {
     return { p, c: j === 1 && !simple ? mix(paper, 0xffffff, 0.35) : rgb(paper), out: radial };
   });
   return finish('papercrown', [outer, backFace(outer)]);
-}
-
-// Leaf Crown: laurel. A brown twig round the wreath on top of the head, and
-// twenty pointed leaves lying on it in two overlapping rows, ten a side, each
-// leaf's stem on the twig and the leaf running back from it toward the nape.
-// The inner row lies on the top of the head, the outer row droops outward
-// over the twig. (Before polish-crown it rode a band at the brow, front 0.12,
-// and its lower leaves came down to the eyes: green goggles on the stage.) The
-// leaves run all round: the last pair's stems a short V apart at the back.
-// polish-catlight (Pass 10): from exactly side-on the leaves lay flat on the
-// skull and the wreath read as a line. Each leaf now curls higher toward its
-// tip (curl) and stands its far edge up off the twig (stand), so the wreath has
-// a ~2.5 cm profile from the side. Same leaves, same triangles.
-const LAUREL = { perSide: 10, from: 0.01, step: 0.0485, len: 0.064, width: 0.028, rowOff: 0.003, slant: 0.42, curl: 0.019, stand: 0.007 };
-/** @param {number} s @param {number} side @param {number} row @param {THREE.ColorRepresentation} hex @param {boolean} simple */ function leaf(s, side, row, hex, simple) {
-  const { p: c0, n: n0, t, inward } = wreathFrame(s);
-  // the ring's direction toward the back on this side
-  const back = t.clone().multiplyScalar(side);
-  const dir = back.clone().multiplyScalar(Math.cos(LAUREL.slant)).addScaledVector(inward, row * Math.sin(LAUREL.slant)).normalize();
-  const across = new THREE.Vector3().crossVectors(n0, dir).normalize();
-  // the stem on the twig, the leaf running back from it
-  const mid = c0.clone().addScaledVector(inward, row * LAUREL.rowOff).addScaledVector(dir, LAUREL.len * 0.5);
-  const nu = simple ? 4 : 6, lift = row > 0 ? 0.002 : 0;
-  const light = shade(hex, 1.12), dark = shade(hex, 0.82);
-  // the leaf's edge away from the twig (toward `inward` for the inner row,
-  // away from it for the outer) is the one that stands up
-  const far = Math.sign(across.dot(inward)) * row || 1;
-  return grid(nu, 3, {}, (i, j) => {
-    const u = (i / (nu - 1)) * 2 - 1;        // -1 stem .. 1 tip
-    const w = j - 1;                          // -1, 0 (midrib), 1
-    const half = (LAUREL.width / 2) * Math.max(0, 1 - u * u) ** 0.8 * (1 - 0.25 * u);
-    const q = mid.clone().addScaledVector(dir, (u * LAUREL.len) / 2).addScaledVector(across, w * half);
-    // each leaf curls up off the head toward its tip, so the wreath has some
-    // height and reads from the front, not only from above
-    const curl = LAUREL.curl * ((u + 1) / 2) ** 2;
-    const stand = LAUREL.stand * Math.max(0, w * far) * (0.4 + 0.6 * (u + 1) / 2);
-    const [p, n] = drape(q, (w === 0 ? 0.0075 : 0.004) + lift + curl + stand);
-    return { p, c: w === 0 ? light : (w > 0 ? hex : dark), out: n };
-  });
-}
-function leafcrown(/** @type {boolean} */ simple) {
-  const segs = simple ? 14 : 28, sides = simple ? 4 : 5;
-  const { centres, normals } = wreathRing(segs, 0.006);
-  const twig = tube(centres, normals, {
-    closed: true, sides, radius: () => 0.0052,
-    colour: (i, a) => (Math.cos(a) > 0 ? TWIG : shade(TWIG, 0.75)),
-  });
-  const parts = [twig];
-  for (const side of [-1, 1]) {
-    for (let k = 0; k < LAUREL.perSide; k++) {
-      const at = side * (LAUREL.from + k * LAUREL.step);
-      parts.push(leaf(at, side, k % 2 ? -1 : 1, PRIZE_LEAF[(k + (side > 0 ? 1 : 0)) % 3], simple));
-    }
-  }
-  return finish('leafcrown', parts);
 }
 
 // Candle hat: the little birthday cake seated on the crown of the head (its
@@ -717,23 +378,6 @@ function candlehat(/** @type {boolean} */ simple) {
   geo.setIndex(idx);
   geo.computeVertexNormals();
   return orient(geo, [[f, n]]);
-}
-
-// A ribbon bow at `at` facing out along `n`, `up` its up: two flattened
-// loops either side, a knot, two short tails. Blobs, so it is round from
-// every side; built along the axes, then turned into place.
-/** @param {THREE.Vector3} at @param {THREE.Vector3} n @param {THREE.Vector3} up @param {THREE.ColorRepresentation} hex @param {number} size @param {boolean} simple */ function bow(at, n, up, hex, size, simple) {
-  const [w, h] = simple ? [5, 3] : [6, 4];
-  const parts = [-1, 1].map((s) => blob(size, w, h, new THREE.Vector3(size * 0.2, size * 0.15, s * size * 0.95), [0.38, 0.62, 1.05],
-    (uy) => mix(hex, shade(hex, 0.7), Math.max(0, -uy) * 0.8)));
-  parts.push(blob(size * 0.42, w - 1, h - 1, new THREE.Vector3(size * 0.35, 0, 0), [0.7, 0.9, 0.9], shade(hex, 0.85)));
-  if (!simple) for (const s of [-1, 1]) {
-    parts.push(blob(size * 0.5, 4, 3, new THREE.Vector3(size * 0.25, -size * 0.75, s * size * 0.45), [0.3, 1.3, 0.55], shade(hex, 0.92)));
-  }
-  const z = new THREE.Vector3().crossVectors(n, up).normalize(), y = new THREE.Vector3().crossVectors(z, n).normalize();
-  const m = new THREE.Matrix4().makeBasis(n.clone().normalize(), y, z).setPosition(at);
-  for (const g of parts) { g.applyMatrix4(m); g.computeVertexNormals(); }
-  return parts;
 }
 
 // Acorn Cap (found outfits step 1; beauty pass): an acorn's cup worn as a cap.
@@ -1047,246 +691,6 @@ const keepercap = (/** @type {boolean} */ simple) => peakedCap('keepercap', simp
 const canopycap = (/** @type {boolean} */ simple) => peakedCap('canopycap', simple);
 const snowhelmet = (/** @type {boolean} */ simple) => peakedCap('snowhelmet', simple), detectivecap = (/** @type {boolean} */ simple) => peakedCap('detectivecap', simple), kindnesscap = (/** @type {boolean} */ simple) => peakedCap('kindnesscap', simple), clovercap = (/** @type {boolean} */ simple) => peakedCap('clovercap', simple);
 
-// --- clips (found outfits step 2, lane H, Task 3; beauty pass) ---------------
-//
-// Neither is a hat: each is a small thing clipped on the skull, still one
-// vertex-coloured mesh in head space.
-
-// Starfish Clip: five plump tapered arms lying on the skull (tube()s lifted
-// with drape, their tips curling up a little) round a centre at the skull
-// direction `dir` (right of the crown, in front of the ear's middle): orange
-// on top, deeper coral down the flanks, a row of pale bumps along each arm's
-// ridge and a pale knob in the middle.
-const STARFISH = { dir: [0.55, 0.8, -0.25], reach: 0.046, radius: 0.0098, lift: 0.003, turn: 0.83, curl: 0.003 };
-const STARFISH_ORANGE = 0xf28a3c, STARFISH_DOT = 0xf7c08a, STARFISH_DEEP = 0xd9582b;
-const starfishAt = () => {
-  const dir = new THREE.Vector3(...STARFISH.dir).normalize();
-  return drape(new THREE.Vector3(dir.x * SA, dir.y * SB, dir.z * SC), 0);
-};
-function starfishclip(/** @type {boolean} */ simple) {
-  const [centre, n0] = starfishAt();
-  const up = upSkull(centre, n0);
-  const right = new THREE.Vector3().crossVectors(up, n0).normalize();
-  const steps = simple ? 3 : 6, sides = simple ? 4 : 6;
-  const parts = [];
-  for (let k = 0; k < 5; k++) {
-    const a = STARFISH.turn + (k / 5) * Math.PI * 2;
-    const along = up.clone().multiplyScalar(Math.cos(a)).addScaledVector(right, Math.sin(a));
-    const centres = [], normals = [];
-    for (let i = 0; i < steps; i++) {
-      const t = i / (steps - 1);
-      const [p, n] = drape(centre.clone().addScaledVector(along, STARFISH.reach * t), STARFISH.lift + STARFISH.curl * t ** 3);
-      centres.push(p); normals.push(n);
-    }
-    parts.push(tube(centres, normals, {
-      sides,
-      radius: (i, ang) => STARFISH.radius * (1 - 0.78 * (i / (steps - 1)) ** 1.2) * (Math.cos(ang) < -0.3 ? 0.75 : 1),
-      colour: (i, ang) => (Math.cos(ang) > 0.55 ? (i > 0 && i < steps - 1 && i % 2 === 1 ? STARFISH_DOT : STARFISH_ORANGE) : Math.cos(ang) > -0.3 ? STARFISH_DEEP : shade(STARFISH_DEEP, 0.8)),
-    }));
-  }
-  const [hub, hubN] = drape(centre, STARFISH.lift + 0.004);
-  parts.push(blob(0.0105, simple ? 5 : 6, simple ? 3 : 4, hub.addScaledVector(hubN, 0.001), [1, 1, 1], (uy) => (uy > 0.2 ? STARFISH_DOT : STARFISH_ORANGE)));
-  return finish('starfishclip', parts);
-}
-
-// Feather Plume: a russet pheasant feather tucked behind the left ear. A 2 cm
-// band on the skull at `dir` (low behind the ear, where it shows beside the
-// head from the front) holds the quill, which rises between the skull's normal
-// and straight up (`upright`) and curves back (toward +z) by `bend` radians over `len` metres; the
-// vane runs from just above the band to the tip, wider on the trailing side,
-// its two halves cupped, barred dark across, russet at the root to dark brown
-// at the tip, with a notch on its leading edge.
-const FEATHER = { dir: [-0.8, 0.45, 0.35], len: 0.23, bend: 0.36, upright: 0.8, band: 0.02, bandR: 0.011, vaneW: 0.03, vaneFrom: 0.02 };
-const FEATHER_VANE = [0xa0522d, 0x3b2a20], FEATHER_QUILL = 0xf2e6c8, FEATHER_BAND = 0x5a3a1c, FEATHER_BAR = 0x5a2e18, FEATHER_EDGE = 0xd9a066;
-// The feather's frame: its foot on the skull, n0 the way it leans (between
-// the skull's normal and straight up), back the way it bends (toward +z),
-// side across its vane.
-function featherAt() {
-  const dir = new THREE.Vector3(...FEATHER.dir).normalize();
-  const [base, sn] = drape(new THREE.Vector3(dir.x * SA, dir.y * SB, dir.z * SC), 0);
-  const n0 = sn.clone().add(new THREE.Vector3(0, FEATHER.upright, 0)).normalize();
-  const back = new THREE.Vector3(0, 0, 1).addScaledVector(n0, -n0.z).normalize();
-  return { base, n0, back, side: new THREE.Vector3().crossVectors(n0, back).normalize() };
-}
-function featherplume(/** @type {boolean} */ simple) {
-  const { base, n0, back, side } = featherAt();
-  const steps = simple ? 5 : 10;
-  const spine = /** @type {THREE.Vector3[]} */ ([]);
-  const p = base.clone().addScaledVector(n0, -0.002);
-  for (let i = 0; i < steps; i++) {
-    spine.push(p.clone());
-    const t = (i + 0.5) / (steps - 1), ang = FEATHER.bend * t;
-    p.addScaledVector(n0.clone().multiplyScalar(Math.cos(ang)).addScaledVector(back, Math.sin(ang)), FEATHER.len / (steps - 1));
-  }
-  const quillN = spine.map(() => side.clone());
-  const quill = tube(spine, quillN, { sides: simple ? 3 : 4, radius: (i) => 0.0034 * (1 - 0.6 * (i / (steps - 1))), colour: () => FEATHER_QUILL });
-  // the vane: from vaneFrom up the spine, widest a third of the way up, to a point
-  const i0 = Math.max(1, Math.round(FEATHER.vaneFrom / FEATHER.len * (steps - 1)));
-  const vn = steps - i0, notch = Math.round(vn * 0.55);
-  const tipHex = rgb(FEATHER_VANE[1]);
-  const W = simple ? [-1, 0, 1] : [-1, -0.5, 0, 0.5, 1];
-  const vane = grid(vn, W.length, {}, (i, j) => {
-    const t = i / (vn - 1), e = W[j];
-    let w = FEATHER.vaneW * Math.sin(Math.PI * Math.min(1, 0.22 + 0.78 * t) ** 0.8) * (1 - t ** 4) * (e < 0 ? 0.7 : 1);
-    if (!simple && e === -1 && i === notch) w *= 0.45;
-    const along = spine[Math.min(steps - 1, i0 + i + 1)].clone().sub(spine[i0 + i]).normalize();
-    const pt = spine[i0 + i].clone().addScaledVector(side, e * w).addScaledVector(n0, e ? -Math.abs(e) * w * 0.28 : 0.0016)
-      .addScaledVector(along, Math.abs(e) * w * 0.35);
-    const bar = !simple && e !== 0 && i % 2 === 1 && t < 0.85;
-    const c = Math.abs(e) === 1 && !simple ? mix(FEATHER_EDGE, tipHex, t) : bar ? mix(FEATHER_BAR, tipHex, t) : mix(FEATHER_VANE[0], tipHex, t);
-    return { p: pt, c, out: back.clone().cross(side) };
-  });
-  // a little band round the quill's foot, resting on the skull, a bead on its front
-  const segs = simple ? 6 : 8;
-  const band = grid(segs, 2, { wrapU: true }, (i, j) => {
-    const a = (i / segs) * Math.PI * 2;
-    const q = base.clone().addScaledVector(side, Math.cos(a) * FEATHER.bandR).addScaledVector(back, Math.sin(a) * FEATHER.bandR);
-    const [pp, n] = drape(q, 0.002);
-    return { p: j ? pp.clone().addScaledVector(n0, FEATHER.band) : pp, c: FEATHER_BAND, out: q.clone().sub(base) };
-  });
-  const bead = blob(0.0055, 5, 3, base.clone().addScaledVector(n0, FEATHER.band * 0.55).addScaledVector(back, -FEATHER.bandR - 0.002), [1, 1, 1], 0xf2c14e);
-  return finish('featherplume', [quill, vane, backFace(vane), band, bead]);
-}
-
-// Party Hat (a gift outfit, src/foundwear/gifts.js: the birthday's): a paper
-// cone standing on the crown of the head, its tip leaning a little to her
-// right, with spiral stripes of teal, gold and purple, a white frill round its
-// foot lying on the skull and a white pompom on top.
-const PARTYHAT = { at: [0.008, 0.004], r: 0.05, h: 0.135, lean: 0.03, frill: 0.0065, pom: 0.019 };
-const PARTYHAT_STRIPES = [0x4ec9d4, 0xf5c518, 0x8a5cf0];
-const PARTYHAT_WHITE = 0xfdfaf2;
-function partyhat(/** @type {boolean} */ simple) {
-  const segs = simple ? 10 : 20, rows = simple ? 4 : 9;
-  const [cx, cz] = PARTYHAT.at, R = PARTYHAT.r;
-  const foot = (/** @type {number} */ i) => {
-    const th = (i / segs) * Math.PI * 2, x = cx + Math.sin(th) * R, z = cz - Math.cos(th) * R;
-    return drape(new THREE.Vector3(x, skullY(x, z), z), 0.002)[0];
-  };
-  const tip = new THREE.Vector3(cx + PARTYHAT.lean, skullY(cx, cz) + PARTYHAT.h, cz);
-  const axis = new THREE.Vector3(cx, skullY(cx, cz), cz);
-  const cone = grid(segs, rows, { wrapU: true }, (i, j) => {
-    const t = j / (rows - 1), p = foot(i).lerp(tip, t);
-    const band = Math.floor(t * 4.5 + (i / segs) * 3) % 3;
-    return { p, c: PARTYHAT_STRIPES[band], out: p.clone().sub(axis.clone().lerp(tip, t)) };
-  });
-  // the frill: a soft tube round the cone's foot, resting on the skull
-  const centres = [], normals = [];
-  for (let i = 0; i < segs; i++) {
-    const th = (i / segs) * Math.PI * 2, x = cx + Math.sin(th) * (R + 0.002), z = cz - Math.cos(th) * (R + 0.002);
-    const [p, n] = drape(new THREE.Vector3(x, skullY(x, z), z), PARTYHAT.frill + 0.001);
-    centres.push(p); normals.push(n);
-  }
-  const frill = tube(centres, normals, { closed: true, sides: simple ? 3 : 4, radius: (i) => PARTYHAT.frill * (simple ? 1 : 0.85 + 0.15 * (i % 2)), colour: () => PARTYHAT_WHITE });
-  const pom = blob(PARTYHAT.pom, simple ? 5 : 8, simple ? 4 : 6, tip.clone().add(new THREE.Vector3(0.002, PARTYHAT.pom * 0.6, 0)), [1, 1, 1], (uy) => mix(0xe8e0d0, PARTYHAT_WHITE, (uy + 1) / 2));
-  return finish('partyhat', [cone, frill, pom]);
-}
-
-// Birthday Hat (a gift outfit, hers alone: the birthday event gives it): a
-// real party hat, its wide foot sitting across the top of the head between
-// the ears, a lilac cone with straight sides narrowing to a slim tip, standing
-// straight up the head's own up axis (no sideways lean: the owner,
-// 2026-11-21; the tip raked back only a hair). Raised white and gold polka
-// dots, a gold trim round its foot on the skull, and a small fluffy tuft of
-// eight little lumps on the tip (not a scoop: the owner, 2026-11-21).
-// Measured from its rim, so the wider foot sitting lower on the dome does not
-// lift the tip past the shop picture's top.
-const BDAYHAT = { at: [0, 0.004], r: 0.068, h: 0.158, rake: 0.006, trim: 0.0066, dot: 0.012, taper: 1.18 };
-const BDAYHAT_LILAC = 0xc39be8, BDAYHAT_SHADE = 0xa97fd6, BDAYHAT_DOTS = [0xfffaf2, 0xfffaf2, 0xf5c518], BDAYHAT_TRIM = 0xf5c518;
-// the tuft: [x, y, z, r] round the tip, a low ring of five and three above
-const BDAYHAT_TUFT = [[0, 0.005, -0.009, 0.0102], [0.0086, 0.005, -0.0028, 0.0102], [0.0053, 0.005, 0.0073, 0.0102], [-0.0053, 0.005, 0.0073, 0.0102], [-0.0086, 0.005, -0.0028, 0.0102],
-  [0.0045, 0.0135, 0.002, 0.009], [-0.0045, 0.0135, 0.002, 0.009], [0, 0.0145, -0.0045, 0.009]];
-function birthdayhat(/** @type {boolean} */ simple) {
-  const segs = simple ? 10 : 20, rows = simple ? 4 : 6;
-  const [cx, cz] = BDAYHAT.at, R = BDAYHAT.r;
-  const footAt = (/** @type {number} */ th) => {
-    const x = cx + Math.sin(th) * R, z = cz - Math.cos(th) * R;
-    return drape(new THREE.Vector3(x, skullY(x, z), z), 0.002)[0];
-  };
-  const rimY = skullY(cx + R, cz);
-  const tip = new THREE.Vector3(cx, rimY + BDAYHAT.h, cz + BDAYHAT.rake);
-  const axis = new THREE.Vector3(cx, rimY, cz);
-  // straight up from the foot to the tip, the girth narrowing a little faster
-  // than a plain cone toward the top (taper), so the tip is slim
-  const surface = (/** @type {number} */ th, /** @type {number} */ t) => {
-    const foot = footAt(th), onAxis = axis.clone().lerp(tip, t);
-    const k = (1 - t) ** BDAYHAT.taper;
-    return onAxis.add(foot.sub(axis).multiplyScalar(k));
-  };
-  const outAt = (/** @type {THREE.Vector3} */ p, /** @type {number} */ t) => { const o = p.clone().sub(axis.clone().lerp(tip, t)); o.y = 0; return o; };
-  const cone = grid(segs, rows, { wrapU: true }, (i, j) => {
-    const t = j / (rows - 1), th = (i / segs) * Math.PI * 2, p = surface(th, t);
-    return { p, c: mix(BDAYHAT_SHADE, BDAYHAT_LILAC, Math.min(1, 0.4 + t)), out: outAt(p, t) };
-  });
-  // the trim: a soft gold tube round the cone's foot, resting on the skull
-  const centres = [], normals = [];
-  for (let i = 0; i < segs; i++) {
-    const th = (i / segs) * Math.PI * 2, x = cx + Math.sin(th) * (R + 0.002), z = cz - Math.cos(th) * (R + 0.002);
-    const [p, n] = drape(new THREE.Vector3(x, skullY(x, z), z), BDAYHAT.trim + 0.001);
-    centres.push(p); normals.push(n);
-  }
-  const trim = tube(centres, normals, { closed: true, sides: simple ? 3 : 4, radius: () => BDAYHAT.trim, colour: () => BDAYHAT_TRIM });
-  // the polka dots: raised beads half sunk in the cone, in staggered rings
-  const parts = [cone, trim];
-  const rings = simple ? [[0.18, 4], [0.45, 3]] : [[0.14, 6], [0.35, 5], [0.55, 4], [0.74, 2]];
-  let k = 0;
-  rings.forEach(([t, n], r) => {
-    for (let i = 0; i < n; i++) {
-      const th = ((i + (r % 2) * 0.5) / n) * Math.PI * 2 + 0.4;
-      const p = surface(th, t), out = outAt(p, t).normalize();
-      const size = BDAYHAT.dot * (1 - 0.4 * t);
-      parts.push(blob(size, simple ? 4 : 5, simple ? 2 : 3, p.addScaledVector(out, size * 0.15), [1, 1, 1], BDAYHAT_DOTS[k++ % BDAYHAT_DOTS.length]));
-    }
-  });
-  // the tuft: little soft lumps on the tip, creamy below and whiter on top
-  for (const [x, y, z, r] of simple ? BDAYHAT_TUFT.slice(0, 5) : BDAYHAT_TUFT) {
-    parts.push(blob(r, simple ? 4 : 5, 3, tip.clone().add(new THREE.Vector3(x, y, z)), [1, 0.9, 1], (uy) => mix(0xe6dcef, 0xfffcf6, (uy + 1) / 2)));
-  }
-  return finish('birthdayhat', parts);
-}
-
-// Crystal Circlet (the Crystal Cave's forge prize): a thin silver band, its bottom edge on the skull ring at the brow, three small crystals (sky, rose, gold) across the front.
-function crystalcirclet(/** @type {boolean} */ simple) {
-  const cols = simple ? 12 : 20, ring = (/** @type {number} */ phi, /** @type {number} */ h) => { const p = ringPoint(phi, 0.14), n = skullNormal(p); return p.addScaledVector(n, 0.003).add(new THREE.Vector3(0, h, 0)); };
-  const band = grid(cols, 2, { wrapU: true }, (i, j) => { const phi = (i / cols) * Math.PI * 2; return { p: ring(phi, j * 0.014), c: j ? 0xe4e9f2 : 0xaab3c4, out: new THREE.Vector3(Math.sin(phi), 0, -Math.cos(phi)) }; });
-  const gems = [-0.3, 0, 0.3].map((phi, k) => blob(k === 1 ? 0.016 : 0.012, simple ? 4 : 6, simple ? 3 : 4, ring(phi, 0.01 + (k === 1 ? 0.004 : 0)).addScaledVector(new THREE.Vector3(Math.sin(phi), 0, -Math.cos(phi)), 0.007), [1, 1.25, 0.8], [0x62b8ff, 0xff6fa8, 0xffc65a][k]));
-  return finish('crystalcirclet', [band, backFace(band), ...gems]);
-}
-
-// Pearl Crown (the Reef's Treasure Chest prize): a thin gold band at the brow with a ring of round pearls standing on it, the front one larger and the others rising and falling a little like a crown's points.
-function pearlcrown(/** @type {boolean} */ simple) {
-  const cols = simple ? 12 : 20, ring = (/** @type {number} */ phi, /** @type {number} */ h) => { const p = ringPoint(phi, 0.14), n = skullNormal(p); return p.addScaledVector(n, 0.003).add(new THREE.Vector3(0, h, 0)); };
-  const band = grid(cols, 2, { wrapU: true }, (i, j) => { const phi = (i / cols) * Math.PI * 2; return { p: ring(phi, j * 0.012), c: j ? 0xf4d27a : 0xc99a2e, out: new THREE.Vector3(Math.sin(phi), 0, -Math.cos(phi)) }; });
-  const n = simple ? 6 : 9;
-  const pearls = Array.from({ length: n }, (_, k) => {
-    const phi = (k / n) * Math.PI * 2 + (n % 2 ? 0 : 0.2), front = k === 0;
-    return blob(front ? 0.019 : 0.013, simple ? 4 : 6, simple ? 3 : 4, ring(phi, 0.022 + (k % 2 ? 0.0 : 0.01) + (front ? 0.008 : 0)).addScaledVector(new THREE.Vector3(Math.sin(phi), 0, -Math.cos(phi)), 0.004), [1, 1, 1], front ? 0xfffaf4 : 0xf6ecee);
-  });
-  return finish('pearlcrown', [band, backFace(band), ...pearls]);
-}
-
-// Reindeer Antlers (a Christmas shop item): a soft brown headband round the crown, two small antlers rising from it (a beam
-// curving up and out with two short tines), and a red ribbon bow tied at the front of the band. One vertex-coloured mesh.
-const ANTLER = 0xa5754a, ANTLER_TIP = 0xcfa06c, ANTLER_BAND = 0x6b4a2a, ANTLER_BOW = 0xd8303c;
-function reindeerantlers(/** @type {boolean} */ simple) {
-  const cols = simple ? 12 : 20, side = simple ? 3 : 4;
-  const ring = (/** @type {number} */ phi, /** @type {number} */ h) => { const p = ringPoint(phi, 0.135), n = skullNormal(p); return p.addScaledVector(n, 0.003).add(new THREE.Vector3(0, h, 0)); };
-  const band = grid(cols, 2, { wrapU: true }, (i, j) => { const phi = (i / cols) * Math.PI * 2; return { p: ring(phi, j * 0.012), c: ANTLER_BAND, out: new THREE.Vector3(Math.sin(phi), 0, -Math.cos(phi)) }; });
-  const parts = [band, backFace(band)];
-  const branch = (/** @type {THREE.Vector3} */ from, /** @type {number[][]} */ steps) => {
-    const pts = steps.map(([x, y, z]) => from.clone().add(new THREE.Vector3(x, y, z)));
-    return tube(pts, pts.map(() => new THREE.Vector3(0, 0, 1)), { sides: side, radius: (i) => 0.0075 * (1 - i / (pts.length + 1)), colour: (i) => (i > pts.length - 3 ? ANTLER_TIP : ANTLER) });
-  };
-  for (const s of [-1, 1]) {
-    const base = ring(s * 1.15, 0.006).add(new THREE.Vector3(0, 0.006, 0));
-    parts.push(branch(base, [[0, 0, 0], [s * 0.01, 0.03, 0], [s * 0.022, 0.056, 0.002], [s * 0.032, 0.082, 0.004], [s * 0.036, 0.1, 0.004]]));
-    parts.push(branch(base.clone().add(new THREE.Vector3(s * 0.011, 0.034, 0)), [[0, 0, 0], [-s * 0.012, 0.022, -0.004], [-s * 0.02, 0.04, -0.006]]));
-    if (!simple) parts.push(branch(base.clone().add(new THREE.Vector3(s * 0.026, 0.068, 0.003)), [[0, 0, 0], [s * 0.014, 0.014, 0.004], [s * 0.024, 0.03, 0.006]]));
-  }
-  const front = ring(0, 0.006);
-  parts.push(...bow(front.clone().add(new THREE.Vector3(0, 0.013, -0.005)), new THREE.Vector3(0, 0, -1), new THREE.Vector3(0, 1, 0), ANTLER_BOW, 0.026, simple));
-  return finish('reindeerantlers', parts);
-}
-
 const BUILD = { crown, tophat, beanie, wizard, partycrown, leafcrown, candlehat, papercrown, acorncap, paperboycap, buckethat, sailorcap, strawhat, stripedboater, starfishclip, featherplume, partyhat, birthdayhat, tradercap, keepercap, gardenerhat, crystalcirclet, pearlcrown, canopycap, redcozyhat, snowcap, reindeerantlers, bluestarbeanie, snowhelmet, detectivecap, cosybeanie, kindnesscap, clovercap, eggbonnet, pumpkinhat, ...cartHatBuild({ beanie, brimHat, peakedCap }) };
 
 // The clips' ground looks (src/foundwear/display.js): the clip as worn (the
@@ -1314,4 +718,7 @@ export function buildHat(/** @type {string | null | undefined} */ id, /** @type 
 }
 
 // for tests / tuning
-export const HAT_SHAPES = Object.freeze({ TOPHAT, WIZARD, BEANIE, PARTY, LAUREL, CAKE, WREATH, PAPER, ACORN, PAPERBOY, BRIM_HATS, STARFISH, FEATHER });
+export const HAT_SHAPES = Object.freeze({ TOPHAT, WIZARD, BEANIE, PARTY, LAUREL, CAKE, WREATH, PAPER, ACORN, PAPERBOY, BRIM_HATS, ...CLIPS_SHAPES });
+
+// re-exports: the clips now live in hatclips.js
+export { starfishclip, featherplume, partyhat, birthdayhat, crystalcirclet, pearlcrown, reindeerantlers };

@@ -71,35 +71,132 @@ export const STILL_EPS = 0.05; // m: her paws within this of where she came to r
 
 // Which of the three sets (0, 1, 2) the packets lie in; and which four pots droop. Pure: the room's seed or the walk
 // count, and the salts.
+/** @param {number | string | null | undefined} roomSeed @param {number | undefined} visits */
 function seedPair(roomSeed, visits) {
   const solo = roomSeed === undefined || roomSeed === null;
   return [solo ? Number(visits) || 0 : Number(roomSeed) % 9973, solo ? 3 : (Number(roomSeed) >>> 4) % 7919];
 }
+/** @param {number | string | null | undefined} roomSeed @param {number} [visits] */
 export function seedSetIndex(roomSeed, visits = 0) {
   const [a, b] = seedPair(roomSeed, visits);
   const i = Math.floor(hash01(a, b, GH_SEED_SALT) * P.SEED_SPOT_SETS.length);
   return Number.isFinite(i) ? Math.min(P.SEED_SPOT_SETS.length - 1, Math.max(0, i)) : 0;
 }
 // The rooms' sets (milestone G6): -1 for the stage-A sets above, else the index into ROOM_SEED_SPOT_SETS and ROOM_POT_SETS.
+/** @param {number | string | null | undefined} roomSeed @param {number} [visits] */
 export function roomSetIndex(roomSeed, visits = 0) {
   const [a, b] = seedPair(roomSeed, visits);
   const h = hash01(a, b, GH_ROOM_SALT);
   if (!(h < ROOM_SHARE)) return -1;
   return Math.min(P.ROOM_SEED_SPOT_SETS.length - 1, Math.floor((h / ROOM_SHARE) * P.ROOM_SEED_SPOT_SETS.length));
 }
+/** @param {number | string | null | undefined} roomSeed @param {number} [visits] */
 export function thirstyPots(roomSeed, visits = 0) {
   const [a, b] = seedPair(roomSeed, visits);
+  /** @param {number[]} ids */
   const rank = (ids) => ids.map((i) => [hash01(a + i, b, GH_WATER_SALT), i]).sort((p, q) => p[0] - q[0] || p[1] - q[1]).map((p) => p[1]);
   return [...rank([0, 1, 2, 3]).slice(0, THIRSTY / 2), ...rank([4, 5, 6, 7]).slice(0, THIRSTY / 2)].sort((p, q) => p - q);
 }
 
+/** @param {string} key @param {string} label */
 const say = (key, label) => bus.emit('discovery', { type: 'greenhousenote', key, label, points: 0, repeat: false });
+/** @param {{ x: number, z: number }} a @param {{ x: number, z: number }} b */
 const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 export const JOB_KEYS = Object.freeze({ seeds: 'greenhouse-job-seeds', water: 'greenhouse-job-water' });
+/** @param {number} k */
 const smooth = (k) => { const t = Math.min(1, Math.max(0, k)); return t * t * (3 - 2 * t); };
+
+/** @typedef {import('../types/greenhouselife.js').GreenhouseCtx} GreenhouseCtx */
+/** @param {number} k */
+const overshoot = (k) => (k < 1 ? smooth(k) * (1 + 0.18 * Math.sin(k * Math.PI)) : 1);
+
+function makeSprayMesh() {
+  const pos = [];
+  for (let k = 0; k < 8; k++) { const a = (k / 8) * Math.PI * 2; pos.push(Math.cos(a) * 0.12, 0, Math.sin(a) * 0.12, Math.cos(a) * 0.12 + 0.025, 0, Math.sin(a) * 0.12, Math.cos(a) * 0.12, 0.05, Math.sin(a) * 0.12); }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: 0xbfe4ff, transparent: true, opacity: 0.9, side: THREE.DoubleSide, depthWrite: false }));
+  m.name = 'ghSpray'; m.visible = false; m.userData.noCast = true; m.userData.noMerge = true; m.castShadow = false; m.frustumCulled = false;
+  return m;
+}
+
+// The shy orchid and the cactus flower open with a small overshoot, and stay open the walk.
+/** @param {Record<string, { mesh: THREE.Object3D | null, at: number }>} pops @param {number} clock @param {boolean} reducedMotion */
+function openPops(pops, clock, reducedMotion) {
+  for (const pop of Object.values(pops)) {
+    if (pop.at < 0 || !pop.mesh) continue;
+    const k = reducedMotion ? 1 : Math.min(1, (clock - pop.at) / POP_TIME);
+    pop.mesh.scale.setScalar(Math.max(0.001, overshoot(k)));
+  }
+}
+
+// Watered pots perk up; thirsty ones breathe a little, their clouds bob.
+/** @param {{ i: number, leaves: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial> | null, cloud: THREE.Object3D, watered: boolean, perkAt?: number }[]} pots @param {{ t: number, clock: number, reducedMotion: boolean, quiet: boolean }} o */
+function perkPots(pots, { t, clock, reducedMotion, quiet }) {
+  for (const p of pots) {
+    if (!p.leaves) continue;
+    if (p.watered) {
+      const k = reducedMotion ? 1 : smooth((clock - /** @type {number} */ (p.perkAt)) / PERK_TIME);
+      p.leaves.scale.set(1.3 - 0.3 * k, 0.4 + 0.6 * k, 1.3 - 0.3 * k);
+      p.leaves.material.color.set(THIRSTY_LEAF).lerp(new THREE.Color(0xffffff), k);
+    } else if (!reducedMotion && !quiet) {
+      p.leaves.scale.y = 0.4 + 0.015 * Math.sin(t * 1.3 + p.i);
+    }
+    if (!p.watered && !reducedMotion) p.cloud.position.y = 1.25 + 0.04 * Math.sin(t * 1.1 + p.i * 2);
+  }
+}
+
+// The sprinkle over a pot just watered; returns the pot still being sprinkled (null once done).
+/** @template {{ sp: { x: number, z: number } }} T @param {THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>} dropMesh @param {T | null} sprayPot @param {number} sprayAt @param {number} clock */
+function sprinkle(dropMesh, sprayPot, sprayAt, clock) {
+  if (!sprayPot) return sprayPot;
+  const k = (clock - sprayAt) / 0.9;
+  if (k >= 1) { dropMesh.visible = false; return null; }
+  dropMesh.visible = true;
+  dropMesh.position.set(sprayPot.sp.x, 0.9 - k * 0.6, sprayPot.sp.z);
+  dropMesh.scale.setScalar(0.6 + k);
+  dropMesh.material.opacity = 0.9 * (1 - k);
+  return sprayPot;
+}
+
+// Stillness starts again whenever she moves or a rest ends; the finds read it with her rest.
+/** @param {{ x: number, y: number, z: number, set: boolean, was: boolean }} restAt @param {{ still: number }} spot @param {{ x: number, y: number, z: number }} catPos @param {boolean} resting @param {number} dt */
+function trackStill(restAt, spot, catPos, resting, dt) {
+  const moved = !restAt.set || Math.hypot(catPos.x - restAt.x, catPos.y - restAt.y, catPos.z - restAt.z) >= STILL_EPS;
+  if (moved || (restAt.was && !resting)) {
+    restAt.x = catPos.x; restAt.y = catPos.y; restAt.z = catPos.z; restAt.set = true;
+    spot.still = 0;
+  } else spot.still += dt > 0 ? dt : 0;
+}
+
+// The house's light and mist by the weather, the day and her: the rain, the shafts' gain, the mist's warmth, the reaction to her paws.
+/** @param {{ react: { rain: number, gain: number, speed: number, x: number, z: number, has: boolean, on: number }, weather: { isRaining?: () => boolean } | null, wx: ReturnType<typeof createWeatherFx>, vistas: ReturnType<typeof createVistas>, day: ReturnType<typeof dayLook>, season: string, dusk: boolean, reducedMotion: boolean, shafts: THREE.Mesh | null, roomShafts: THREE.Mesh[], mist: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial> | null, roomMist: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial> | null }} e @param {number} dt @param {number} t @param {{ x: number, z: number } | null} catPos */
+function updateLight(e, dt, t, catPos) {
+  const { react, weather, wx, vistas, day, season, reducedMotion, shafts, roomShafts, mist, roomMist } = e;
+  const step = dt > 0 ? dt : 0;
+  const raining = !!weather?.isRaining?.();
+  react.rain += ((raining ? 1 : 0) - react.rain) * Math.min(1, step * 1.2);
+  G.RAIN_ON.value = reducedMotion ? (raining ? 1 : 0) : react.rain;
+  // sun shafts: a slow cloud passing, thin in rain, warm and low at dusk
+  wx.update(dt, t, raining, catPos);
+  const goal = (raining ? 0.4 : 1) * (e.dusk ? 0.7 : 1) * (1 + 0.22 * day.noon - 0.25 * day.morning + 0.7 * wx.state.sun);
+  react.gain += (goal - react.gain) * Math.min(1, step * 0.8);
+  const cloud = reducedMotion ? 1 : 0.84 + 0.16 * Math.sin(t * 0.11);
+  const gain = capGain(react.gain * cloud * (1 + 0.3 * vistas.state.k)); // pass 10: one shared cap on the shafts
+  const warm = e.dusk ? 1 : day.warm;
+  for (const sh of [shafts, ...roomShafts]) { if (sh) { sh.userData.shaft.uGain.value = gain; sh.userData.shaft.uWarm.value = warm; } }
+  for (const mm of [mist, roomMist]) if (mm) { mm.userData.mist.uWarm.value = Math.max(warm, season === 'winter' ? 0.65 : 0, wx.state.cosy, 0.3 * wx.state.haze, 0.4 * vistas.state.k); mm.material.opacity = 1 - 0.15 * day.noon; } // winter: the lamps' halos stay warm all day
+  if (catPos && !reducedMotion) {
+    const v = react.has && step > 0 ? Math.hypot(catPos.x - react.x, catPos.z - react.z) / step : 0;
+    react.speed += (Math.min(1, v / 3) - react.speed) * Math.min(1, step * 6);
+    react.x = catPos.x; react.z = catPos.z; react.has = true; react.on = 1;
+    G.CAT_NEAR.value.set(catPos.x, catPos.z, react.speed, 1);
+  } else G.CAT_NEAR.value.set(0, 0, 0, 0);
+}
 
 // ctx: { scene, ground, reducedMotion, roomSeed, visits, mist, shafts, koi, sound, rooms, roomMist, roomShafts, butterflies, shyOrchid, cactusFlower }
 // (`rooms` true turns the stage-B rooms on: their packet and pot sets, the butterflies, the two opening flowers)
+/** @param {GreenhouseCtx} ctx */
 export function createGreenhouseLife(ctx) {
   const { reducedMotion = false } = ctx;
   const scene = ctx.scene ?? new THREE.Scene();
@@ -108,7 +205,7 @@ export function createGreenhouseLife(ctx) {
   const roomSet = ctx.rooms ? roomSetIndex(ctx.roomSeed, ctx.visits ?? 0) : -1;
   const set = roomSet >= 0 ? P.ROOM_SEED_SPOT_SETS[roomSet] : P.SEED_SPOT_SETS[seedSetIndex(ctx.roomSeed, ctx.visits ?? 0)];
   const thirsty = roomSet >= 0 ? P.ROOM_POT_SETS[roomSet].slice() : thirstyPots(ctx.roomSeed, ctx.visits ?? 0);
-  const pops = { orchid: { mesh: shyOrchid, at: -1 }, cactus: { mesh: cactusFlower, at: -1 } };
+  const pops = /** @type {Record<string, { mesh: THREE.Object3D | null, at: number }>} */ ({ orchid: { mesh: shyOrchid, at: -1 }, cactus: { mesh: cactusFlower, at: -1 } });
   let disposed = false;
   let clock = 0;
   const gates = { seeds: jobGate('greenhouse-seeds'), water: jobGate('greenhouse-water') }; // one job at a time (jobgate.js)
@@ -120,8 +217,7 @@ export function createGreenhouseLife(ctx) {
   const { log = null, progression = null, weather = null } = ctx;
   const found = new Set(); // this walk's
   const spot = { x: 0, y: 0, z: 0, still: 0, rest: /** @type {{ kind?: string } | null} */ (null) };
-  const restAt = { x: 0, y: 0, z: 0, set: false };
-  let restWas = false;
+  const restAt = { x: 0, y: 0, z: 0, set: false, was: false }; // was: she was resting last frame
   let sheltered = false;
   // G5: the near sounds (greenhousesound.js); none without the walk's audio, silent while muted
   // beauty pass 4: the season (by the calendar; ctx.season or ctx.now for pictures and tests) and the rare surprise moments
@@ -133,7 +229,7 @@ export function createGreenhouseLife(ctx) {
   const day = dayLook((ctx.now ?? new Date()).getHours?.() + ((ctx.now ?? new Date()).getMinutes?.() ?? 0) / 60);
   const creatures = withLocalUuids('greenhouse-creatures', () => createCreatures({ scene, audio: ctx.audio ?? null, reducedMotion, lite: ctx.quality === 'low', dusk: !!ctx.dusk }));
   // beauty pass 9: night life (a dusk walk's grade, stars, moonbeams, glows; night creatures also at the real night hours); soundless here, the hoot goes to the sound below
-  const night = withLocalUuids('greenhouse-night', () => createNight({ pool: creatures.pool, scene, sun: ctx.sun ?? null, fill: ctx.fill ?? null, reducedMotion, lite: ctx.quality === 'low', dusk: !!ctx.dusk, hour: (ctx.now ?? new Date()).getHours?.() + ((ctx.now ?? new Date()).getMinutes?.() ?? 0) / 60, mist: [mist, roomMist].filter(Boolean), hoot: (lv) => sound?.hoot?.(lv), enabled: ctx.night !== false }));
+  const night = withLocalUuids('greenhouse-night', () => createNight({ pool: creatures.pool, scene, sun: ctx.sun ?? null, fill: ctx.fill ?? null, reducedMotion, lite: ctx.quality === 'low', dusk: !!ctx.dusk, hour: (ctx.now ?? new Date()).getHours?.() + ((ctx.now ?? new Date()).getMinutes?.() ?? 0) / 60, mist: [mist, roomMist].filter(Boolean), hoot: (/** @type {number} */ lv) => sound?.hoot?.(lv), enabled: ctx.night !== false }));
   // beauty pass 6: the weather as events (rain on glass, a sun burst, morning haze, dusk glow, a rare wind); ctx.fx forces values for pictures
   const wx = withLocalUuids('greenhouse-weather', () => createWeatherFx({ scene, reducedMotion, lite: ctx.quality === 'low', dusk: !!ctx.dusk, day, force: ctx.fx ?? null, audio: ctx.audio ?? null }));
   // beauty pass 7: five photogenic vistas (a warm grade, a halo on the focal point) and the golden moment (still 3+ s: pollen sparkles and a chime, once a walk)
@@ -144,7 +240,7 @@ export function createGreenhouseLife(ctx) {
   const grow = withLocalUuids('greenhouse-grow', () => createGrow({ scene, reducedMotion, lite: ctx.quality === 'low', visits: ctx.visits ?? 0 }));
   // beauty pass 12: the date's season in dots, the three story props (notebook, seed library, weather station), the sprinkler rainbow, the ladybird parade
   const nowD = ctx.now ?? new Date();
-  const seasons = withLocalUuids('greenhouse-seasons', () => createSeasons({ jobFlags: ctx.jobFlags ?? null, scene, season, reducedMotion, lite: ctx.quality === 'low', visits: ctx.visits ?? 0, dusk: !!ctx.dusk, hour: nowD.getHours?.() + (nowD.getMinutes?.() ?? 0) / 60, audio: ctx.audio ?? null, ground, fest: ctx.fest !== undefined ? ctx.fest : festivalOf(ctx.holidayDecor ?? 'auto', nowD, season), roll: ctx.fx?.rainbow ?? null, force: ctx.fx ?? null }));
+  const seasons = withLocalUuids('greenhouse-seasons', () => createSeasons({ jobFlags: ctx.jobFlags ?? null, scene, season, reducedMotion, lite: ctx.quality === 'low', visits: ctx.visits ?? 0, dusk: !!ctx.dusk, hour: nowD.getHours?.() + (nowD.getMinutes?.() ?? 0) / 60, audio: ctx.audio ?? null, ground, fest: ctx.fest !== undefined ? ctx.fest : festivalOf(ctx.holidayDecor ?? 'auto', /** @type {never} */ (nowD), /** @type {never} */ (season)), roll: ctx.fx?.rainbow ?? null, force: ctx.fx ?? null }));
   const walkSeed = ctx.roomSeed === undefined || ctx.roomSeed === null ? ctx.visits ?? 0 : Number(ctx.roomSeed) % 9973;
   const walkMoment = hash01(walkSeed, 5, Story.GH_STORY_SALT + 5) < Story.MOMENT_CHANCE.walk ? (ctx.dusk ? 'moonbloom' : 'sprinkler') : null;
   const walkMomentAt = 20 + 40 * hash01(walkSeed, 6, Story.GH_STORY_SALT + 5);
@@ -186,51 +282,50 @@ export function createGreenhouseLife(ctx) {
     cloud.position.set(sp.x, 1.25, sp.z);
     cloud.visible = !quiet;
     scene.add(cloud);
-    const st = { i, sp, leaves, cloud, watered: false, perk: 0 };
+    const st = /** @type {{ i: number, sp: { x: number, z: number }, leaves: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial> | null, cloud: THREE.Object3D, watered: boolean, perk: number, perkAt: number }} */ ({ i, sp, leaves, cloud, watered: false, perk: 0 });
     if (leaves && !quiet) { leaves.scale.set(1.3, 0.4, 1.3); leaves.material.color.set(THIRSTY_LEAF); }
     return st;
   });
-  const dropMesh = withLocalUuids('greenhouse-spray', () => {
-    const pos = [];
-    for (let k = 0; k < 8; k++) { const a = (k / 8) * Math.PI * 2; pos.push(Math.cos(a) * 0.12, 0, Math.sin(a) * 0.12, Math.cos(a) * 0.12 + 0.025, 0, Math.sin(a) * 0.12, Math.cos(a) * 0.12, 0.05, Math.sin(a) * 0.12); }
-    const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-    const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: 0xbfe4ff, transparent: true, opacity: 0.9, side: THREE.DoubleSide, depthWrite: false }));
-    m.name = 'ghSpray'; m.visible = false; m.userData.noCast = true; m.userData.noMerge = true; m.castShadow = false; m.frustumCulled = false;
-    return m;
-  });
+  const dropMesh = withLocalUuids('greenhouse-spray', makeSprayMesh);
   scene.add(dropMesh);
   let sprayAt = -1;
   let sprayPot = /** @type {(typeof pots)[number] | null} */ (null);
   let canOffered = false;
   let arrivedSaid = false;
   let allWatered = false;
-  let target = /** @type {{ kind: string, line: string, pot?: (typeof pots)[number] } | null} */ (null); // what the action button would do now: { kind, pot? }
+  let target = /** @type {{ kind: string, line: string, pot?: (typeof pots)[number], run?: () => unknown } | null} */ (null); // what the action button would do now: { kind, pot? }
 
   // a job done: pays AWARDS.greenhousejob once a walk (the walk's own once-a-walk rule: a resumed walk keeps it), counts its journal page when paid, and its line is the toast
-  function jobDone(job, page, key, label) {
+  function jobDone(/** @type {'seeds' | 'water'} */ job, /** @type {string} */ page, /** @type {string} */ key, /** @type {string} */ label) {
     gates[job].drop();
     noteFinish(progression, 'greenhouse', `greenhouse-${job}`, 'greenhouse');
     const paid = log ? log.awardOnce('greenhousejob', JOB_KEYS[job], label) : 0;
     if (paid > 0) { try { progression?.recordSighting?.(page); } catch { /* a stand-in save */ } } else if (!log) say(key, label);
   }
   const wateredCount = () => pots.filter((p) => p.watered).length;
-  const thirstyNear = (pos) => pots.find((p) => !p.watered && dist(pos, p.sp) < POT_R);
+  const thirstyNear = (/** @type {{ x: number, z: number }} */ pos) => pots.find((p) => !p.watered && dist(pos, p.sp) < POT_R);
 
-  function decide(catPos) {
-    if (disposed || !catPos || quiet) return null;
+  function makeFind(/** @type {string | null} */ here, /** @type {{ x: number, y: number, z: number } | null} */ catPos) { // a find made: by standing still in its zone (update), or by E at its star (cues.offer)
+    if (!here || disposed || found.has(here)) return;
+    found.add(here); withLocalUuids('greenhouse-cues', () => cues.setFound([here]));
+    if (log && progression) noteGreenhouseFind(here, { log, progression });
+    if (here === 'butterfly') butterflies?.land(/** @type {{ x: number, y: number, z: number }} */ (catPos)); else if (pops[here]?.mesh) { pops[here].at = clock; pops[here].mesh.visible = true; }
+  }
+  function decide(/** @type {{ x: number, z: number } | null | undefined} */ catPos) {
+    if (disposed || !catPos) return null;
+    const star = cues.offer(catPos), look = star ? { kind: 'look', line: star.line, run: star.run } : null; // E by a find's star says what it does, when the jobs here have nothing for the button
+    if (quiet) return look;
     if (gates.seeds.free() && seedState === 'looking' && seeds >= SEEDS && dist(catPos, P.POTTING.tray) < TRAY_R) return { kind: 'sow', line: phrase('greenhouse.seed.prompt') };
-    if (!gates.water.free()) return null;
-    if (held) {
-      const p = thirstyNear(catPos);
-      if (p) return { kind: 'water', pot: p, line: phrase('greenhouse.water.prompt') };
-    } else if (!allWatered && dist(catPos, can.position) < CAN_R) return { kind: 'can', line: phrase('greenhouse.can.prompt') };
-    return null;
+    if (!gates.water.free()) return look;
+    const p = held ? thirstyNear(catPos) : null;
+    if (p) return { kind: 'water', pot: p, line: phrase('greenhouse.water.prompt') };
+    if (!held && !allWatered && dist(catPos, can.position) < CAN_R) return { kind: 'can', line: phrase('greenhouse.can.prompt') };
+    return look;
   }
 
   // the finds' on-ground cue: gold motes at each find not yet made (this walk's, or any earlier walk's)
-  const cues = withLocalUuids('greenhouse-cues', () => createFindCues({ scene, ground, quality: ctx.quality, reducedMotion }));
-  const alreadyFound = () => Object.keys(P.GREENHOUSE_FIND_ZONES).filter((id) => log?.count?.(greenhouseFindKey(id)) > 0);
+  const cues = withLocalUuids('greenhouse-cues', () => createFindCues({ scene, ground, quality: ctx.quality, reducedMotion, look: (/** @type {string} */ id) => makeFind(id, spot) }));
+  const alreadyFound = () => Object.keys(P.GREENHOUSE_FIND_ZONES).filter((id) => /** @type {number} */ (log?.count?.(greenhouseFindKey(id))) > 0);
   withLocalUuids('greenhouse-cues', () => cues.setFound(alreadyFound()));
 
   const intro = createGreenhouseIntro({ quiet: !!ctx.jobActive, progression, visits: ctx.visits ?? 0, state: () => ({ seeds, watered: wateredCount() }) }); // the first-visit arrival card
@@ -254,10 +349,10 @@ export function createGreenhouseLife(ctx) {
     } } : {}),
     // the greenhouse's own jobs still to do (the welcome card, game/walkjobs.js)
     jobOffers: () => (quiet ? [] : [...(seedState === 'sown' ? [] : ['seeds']), ...(pots.every((p) => p.watered) ? [] : ['water'])]),
-    startMoment(kind, at) { return disposed ? false : moments.start(kind, clock, at); }, // (pictures and tests; the walk starts its own)
+    startMoment(/** @type {Parameters<typeof moments.start>[0]} */ kind, /** @type {Parameters<typeof moments.start>[2]} */ at) { return disposed ? false : moments.start(kind, clock, at); }, // (pictures and tests; the walk starts its own)
     get state() { return { seeds, seedState, held, watered: wateredCount(), thirsty: thirsty.slice(), set: set.map((s) => ({ ...s })), allWatered }; },
     get meshes() { return { cues: cues.mesh, packets, sprouts, can, pots: pots.map((p) => p.leaves), clouds: pots.map((p) => p.cloud) }; },
-    promptAt(catPos) {
+    promptAt(/** @type {{ x: number, z: number } | null | undefined} */ catPos) {
       target = decide(catPos);
       return target ? target.line : null;
     },
@@ -265,6 +360,7 @@ export function createGreenhouseLife(ctx) {
       if (!target || disposed) return null;
       const t = target;
       target = null;
+      if (t.kind === 'look') { t.run?.(); return t.kind; }
       if (!(t.kind === 'sow' ? gates.seeds : gates.water).take()) return null;
       if (t.kind === 'sow') {
         seedState = 'sown';
@@ -291,7 +387,7 @@ export function createGreenhouseLife(ctx) {
       }
       return t.kind;
     },
-    update(dt, t, catPos = /** @type {{ x: number, y: number, z: number } | null} */ (null), camera = /** @type {THREE.Camera | null} */ (null), session = /** @type {import('../types/walkdeps.js').LiveSession & { rest?: { kind?: string } | null } | null} */ (null)) {
+    update(/** @type {number} */ dt, /** @type {number} */ t, catPos = /** @type {{ x: number, y: number, z: number } | null} */ (null), camera = /** @type {THREE.Camera | null} */ (null), session = /** @type {import('../types/walkdeps.js').LiveSession & { rest?: { kind?: string } | null } | null} */ (null)) {
       void camera;
       if (disposed) return;
       gates.seeds.see(session); gates.water.see(session);
@@ -305,27 +401,7 @@ export function createGreenhouseLife(ctx) {
       if (shafts) { shafts.rotation.z = G.shaftAngle(t, reducedMotion); shafts.userData.shaft.uTime.value = tt; }
       for (const sh of roomShafts) { sh.rotation.z = G.shaftAngle(t, reducedMotion); sh.userData.shaft.uTime.value = tt; }
       butterflies?.update(dt, t, catPos);
-      {
-        const step = dt > 0 ? dt : 0;
-        const raining = !!weather?.isRaining?.();
-        react.rain += ((raining ? 1 : 0) - react.rain) * Math.min(1, step * 1.2);
-        G.RAIN_ON.value = reducedMotion ? (raining ? 1 : 0) : react.rain;
-        // sun shafts: a slow cloud passing, thin in rain, warm and low at dusk
-        wx.update(dt, t, raining, catPos);
-        const goal = (raining ? 0.4 : 1) * (ctx.dusk ? 0.7 : 1) * (1 + 0.22 * day.noon - 0.25 * day.morning + 0.7 * wx.state.sun);
-        react.gain += (goal - react.gain) * Math.min(1, step * 0.8);
-        const cloud = reducedMotion ? 1 : 0.84 + 0.16 * Math.sin(t * 0.11);
-        const gain = capGain(react.gain * cloud * (1 + 0.3 * vistas.state.k)); // pass 10: one shared cap on the shafts
-        const warm = ctx.dusk ? 1 : day.warm;
-        for (const sh of [shafts, ...roomShafts]) { if (sh) { sh.userData.shaft.uGain.value = gain; sh.userData.shaft.uWarm.value = warm; } }
-        for (const mm of [mist, roomMist]) if (mm) { mm.userData.mist.uWarm.value = Math.max(warm, season === 'winter' ? 0.65 : 0, wx.state.cosy, 0.3 * wx.state.haze, 0.4 * vistas.state.k); mm.material.opacity = 1 - 0.15 * day.noon; } // winter: the lamps' halos stay warm all day
-        if (catPos && !reducedMotion) {
-          const v = react.has && step > 0 ? Math.hypot(catPos.x - react.x, catPos.z - react.z) / step : 0;
-          react.speed += (Math.min(1, v / 3) - react.speed) * Math.min(1, step * 6);
-          react.x = catPos.x; react.z = catPos.z; react.has = true; react.on = 1;
-          G.CAT_NEAR.value.set(catPos.x, catPos.z, react.speed, 1);
-        } else G.CAT_NEAR.value.set(0, 0, 0, 0);
-      }
+      updateLight({ react, weather, wx, vistas, day, season, dusk: !!ctx.dusk, reducedMotion, shafts, roomShafts, mist, roomMist }, dt, t, catPos);
       // beauty pass 4: a rain's end may bring a rainbow; a walk may bring a sprinkler (day) or a night-blooming flower (dusk), once, when she is near
       if (wasRaining && !(weather?.isRaining?.())) {
         if (hash01(walkSeed, ++rainsEnded, Story.GH_STORY_SALT + 6) < Story.MOMENT_CHANCE.rainbow) moments.start('rainbow', clock);
@@ -343,25 +419,13 @@ export function createGreenhouseLife(ctx) {
       if (koi) koi.userData.koi.uTime.value = reducedMotion ? KOI_FROZEN_TIME : t;
 
       if (catPos) {
-        // stillness starts again whenever she moves or a rest ends; the finds read it with her rest
         const resting = !!session?.rest;
-        const moved = !restAt.set || Math.hypot(catPos.x - restAt.x, catPos.y - restAt.y, catPos.z - restAt.z) >= STILL_EPS;
-        if (moved || (restWas && !resting)) {
-          restAt.x = catPos.x; restAt.y = catPos.y; restAt.z = catPos.z; restAt.set = true;
-          spot.still = 0;
-        } else spot.still += dt > 0 ? dt : 0;
-        if (resting && !restWas && /** @type {NonNullable<typeof session.rest>} */ (session.rest).kind === 'eat' && P.CATNIP_BEDS.some((bd) => dist(catPos, bd) < 1.4)) say('greenhouse-catnip-purr', phrase('greenhouse.catnip.purr'));
-        restWas = resting;
+        trackStill(restAt, spot, catPos, resting, dt);
+        if (resting && !restAt.was && /** @type {NonNullable<typeof session.rest>} */ (session.rest).kind === 'eat' && P.CATNIP_BEDS.some((bd) => dist(catPos, bd) < 1.4)) say('greenhouse-catnip-purr', phrase('greenhouse.catnip.purr'));
+        restAt.was = resting;
         spot.x = catPos.x; spot.y = catPos.y; spot.z = catPos.z;
         spot.rest = session?.rest ?? null;
-        const here = findAt(spot);
-        if (here && !found.has(here)) {
-          found.add(here);
-          withLocalUuids('greenhouse-cues', () => cues.setFound([here]));
-          if (log && progression) noteGreenhouseFind(here, { log, progression });
-          if (here === 'butterfly') butterflies?.land(catPos);
-          else if (pops[here]?.mesh) { pops[here].at = clock; pops[here].mesh.visible = true; }
-        }
+        makeFind(findAt(spot), catPos);
         // the packets: walking to one picks it
         for (let i = 0; i < packets.length; i++) {
           const m = packets[i];
@@ -401,39 +465,11 @@ export function createGreenhouseLife(ctx) {
       sound?.update(dt, catPos, under, wx.state);
       beds?.update(dt, catPos, { under, raining: !!weather?.isRaining?.(), sun: wx.state.sun, wind: wx.state.wind, can: { x: can.position.x, z: can.position.z, home: !held } });
       // the shy orchid and the cactus flower open with a small overshoot, and stay open the walk
-      for (const pop of Object.values(pops)) {
-        if (pop.at < 0 || !pop.mesh) continue;
-        const k = reducedMotion ? 1 : Math.min(1, (clock - pop.at) / POP_TIME);
-        pop.mesh.scale.setScalar(Math.max(0.001, k < 1 ? smooth(k) * (1 + 0.18 * Math.sin(k * Math.PI)) : 1));
-      }
+      openPops(pops, clock, reducedMotion);
       // the sprouts pop up with a small overshoot
-      if (seedState === 'sown') {
-        const k = reducedMotion ? 1 : Math.min(1, (clock - sowAt) / SOW_TIME);
-        const over = k < 1 ? smooth(k) * (1 + 0.18 * Math.sin(k * Math.PI)) : 1;
-        sprouts.scale.setScalar(Math.max(0.001, over));
-      }
-      // watered pots perk up
-      for (const p of pots) {
-        if (!p.leaves) continue;
-        if (p.watered) {
-          const k = reducedMotion ? 1 : smooth((clock - p.perkAt) / PERK_TIME);
-          p.leaves.scale.set(1.3 - 0.3 * k, 0.4 + 0.6 * k, 1.3 - 0.3 * k);
-          p.leaves.material.color.set(THIRSTY_LEAF).lerp(new THREE.Color(0xffffff), k);
-        } else if (!reducedMotion && !quiet) {
-          p.leaves.scale.y = 0.4 + 0.015 * Math.sin(t * 1.3 + p.i);
-        }
-        if (!p.watered && !reducedMotion) p.cloud.position.y = 1.25 + 0.04 * Math.sin(t * 1.1 + p.i * 2);
-      }
-      // the sprinkle
-      if (sprayPot) {
-        const k = (clock - sprayAt) / 0.9;
-        if (k >= 1) { dropMesh.visible = false; sprayPot = null; } else {
-          dropMesh.visible = true;
-          dropMesh.position.set(sprayPot.sp.x, 0.9 - k * 0.6, sprayPot.sp.z);
-          dropMesh.scale.setScalar(0.6 + k);
-          dropMesh.material.opacity = 0.9 * (1 - k);
-        }
-      }
+      if (seedState === 'sown') sprouts.scale.setScalar(Math.max(0.001, overshoot(reducedMotion ? 1 : Math.min(1, (clock - sowAt) / SOW_TIME))));
+      perkPots(pots, { t, clock, reducedMotion, quiet });
+      sprayPot = sprinkle(dropMesh, sprayPot, sprayAt, clock);
     },
     dispose() {
       disposed = true;

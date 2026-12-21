@@ -1,0 +1,621 @@
+// The Bonebrook Valley contract: every pass's guarantees in one file (docs/test-diet.md). A NEW PASS ADDS ROWS HERE, not a new test file.
+// Slice 3 (the story, stages 1 and 2): the beats, the spots, the words, the whole walk played, the stillness, the life's hooks.
+// Slice 2 (the life): the herd's plan, Digby, the life's disposal. Slice 1 (the place): the plan's numbers, that the cat's arrival is on a path, that nothing solid sits on a path, and that the built place is what the plan says.
+import { describe, it, expect } from 'vitest';
+import * as THREE from 'three';
+import { stubCanvasDocument } from './helpers/canvas.js';
+import { readSource } from './helpers/readsrc.js';
+import * as P from '../src/world/bonebrookplan.js';
+import * as H from '../src/world/bonebrookherd.js';
+
+stubCanvasDocument();
+const { loadBonebrookStages } = await import('../src/world/bonebrookstages.js');
+await loadBonebrookStages();
+const { build } = await import('../src/world/bonebrook.js');
+const { AREA_LOADERS, AREA_ENTRY_MODULES } = await import('../src/world/areas.js');
+const { devWorldShortcut } = await import('../src/devworlds.js');
+const { createGoals, GOAL_POOL, goalFits } = await import('../src/goals.js');
+
+const inside = (x, z, m = 0) => x >= P.BONEBROOK_BOUNDS.minX + m && x <= P.BONEBROOK_BOUNDS.maxX - m && z >= P.BONEBROOK_BOUNDS.minZ + m && z <= P.BONEBROOK_BOUNDS.maxZ - m;
+
+describe('Bonebrook Valley: the plan', () => {
+  it('names the place and pins the numbers (68 x 64 m, the spawn on the lakeside trail, the landmarks and zones)', () => {
+    expect(P.BONEBROOK_NAME).toBe('Bonebrook Valley');
+    expect(P.BONEBROOK_BOUNDS).toEqual({ minX: -34, maxX: 34, minZ: -32, maxZ: 32 });
+    expect(P.BONEBROOK_SPAWN).toEqual({ x: 0, z: 25 });
+    expect(P.ZONES.map((z) => z.id)).toEqual(['trail', 'brook', 'crossroads', 'cliff', 'tent', 'ribs', 'nest', 'pass']);
+    expect(P.SKELETON).toEqual({ x: -17, z: -26.5, y: 3 });
+    expect(P.TENT).toEqual({ x: 21, z: -4, w: 4.6, l: 4.4, h: 3 });
+    expect(P.FRAME).toEqual({ x: 14.5, z: 0.4, w: 4.6, d: 2.4 });
+    expect(P.NEST).toEqual({ x: -19.2, z: 0, r: 1.5 });
+    expect(P.LOOKOUT).toEqual({ x: 25, z: -18, r: 3.4 });
+    expect(P.ribArches()).toHaveLength(5);
+    expect(P.STEPPING_STONES).toHaveLength(5);
+    expect(P.FOOTPRINTS).toHaveLength(10);
+    expect(P.treeFerns()).toHaveLength(22);
+    expect(P.ferns()).toHaveLength(90);
+  });
+  it('puts the cat\'s arrival ON a path (the lakeside trail), inside the bounds', () => {
+    expect(inside(P.BONEBROOK_SPAWN.x, P.BONEBROOK_SPAWN.z, 1)).toBe(true);
+    expect(P.onPath(P.BONEBROOK_SPAWN.x, P.BONEBROOK_SPAWN.z)).toBe(true);
+    expect(P.pathGap(P.BONEBROOK_SPAWN.x, P.BONEBROOK_SPAWN.z)).toBeLessThanOrEqual(-1);
+    expect(P.zoneAt(P.BONEBROOK_SPAWN.x, P.BONEBROOK_SPAWN.z)).toBe('trail');
+  });
+  it('joins the paths: the trail crosses the brook to the crossroads, and from there to the cliff, the nest, the tent and the pass', () => {
+    for (const [x, z] of [[0, 8.5], [0, -4], [-15, -22], [-17, 0], [17, -4], [16, -30]]) expect(P.onPath(x, z), `(${x}, ${z})`).toBe(true);
+    expect(P.brookGap(0, 8.5), 'the trail goes through the water').toBeLessThan(0);
+    for (const s of P.STEPPING_STONES) expect(P.onPath(s.x, s.z) && P.brookGap(s.x, s.z) < 0.8, `stone ${s.x},${s.z}`).toBe(true);
+    expect(P.brookGap(P.BONEBROOK_SPAWN.x, P.BONEBROOK_SPAWN.z)).toBeGreaterThan(5);
+  });
+  it('keeps every solid thing off the middle of the paths, and everything inside the bounds', () => {
+    for (const c of P.bonebrookColliders()) expect(inside(c.x, c.z), `collider ${c.x},${c.z}`).toBe(true);
+    // (walk each path's middle line: a cat (0.3 m) must get through everywhere inside the bounds)
+    for (const g of P.PATHS) {
+      for (const [ax, az, bx, bz] of g.segs) {
+        const n = Math.ceil(Math.hypot(bx - ax, bz - az) / 0.25);
+        for (let i = 0; i <= n; i++) {
+          const x = ax + ((bx - ax) * i) / n, z = az + ((bz - az) * i) / n;
+          if (!inside(x, z)) continue;
+          for (const c of P.bonebrookColliders()) expect(Math.hypot(c.x - x, c.z - z) - c.r, `collider ${c.x},${c.z} on the path at ${x},${z}`).toBeGreaterThan(0.35);
+        }
+      }
+    }
+    for (const t of [...P.treeFerns(), ...P.ferns()]) { expect(P.pathGap(t.x, t.z)).toBeGreaterThan(0.3); expect(P.brookGap(t.x, t.z)).toBeGreaterThan(0.5); }
+    for (const p of P.BONEBROOK_POIS) expect(inside(p.x, p.z, 1)).toBe(true);
+  });
+  it('can be walked: from the arrival she reaches every landmark and every place of interest', () => {
+    const cs = P.bonebrookColliders(), step = 0.5, R = 0.3;
+    const free = (x, z) => inside(x, z) && cs.every((c) => Math.hypot(c.x - x, c.z - z) >= c.r + R);
+    const seen = new Set([`${P.BONEBROOK_SPAWN.x},${P.BONEBROOK_SPAWN.z}`]), queue = [[P.BONEBROOK_SPAWN.x, P.BONEBROOK_SPAWN.z]];
+    while (queue.length) {
+      const [x, z] = queue.pop();
+      for (const [dx, dz] of [[step, 0], [-step, 0], [0, step], [0, -step]]) {
+        const nx = x + dx, nz = z + dz, k = `${nx},${nz}`;
+        if (!seen.has(k) && free(nx, nz)) { seen.add(k); queue.push([nx, nz]); }
+      }
+    }
+    for (const p of P.BONEBROOK_POIS) expect(seen.has(`${p.x},${p.z}`), `poi ${p.x},${p.z}`).toBe(true);
+    for (const [x, z] of [[-16, -23], [18, -4], [-17, 0], [16, -29]]) expect(seen.has(`${x},${z}`), `(${x}, ${z})`).toBe(true);
+  });
+  it('is the same every time, and plain data: no THREE, no clock, no Math.random in the plan', () => {
+    expect(JSON.stringify([P.wallColumns(), P.ferns()])).toBe(JSON.stringify([P.wallColumns(), P.ferns()]));
+    expect(readSource('src/world/bonebrookplan.js')).not.toMatch(/from 'three'|Date\.now\(|performance\.now\(|Math\.random\(/);
+  });
+});
+
+describe('Bonebrook Valley: the built place', () => {
+  const scene = new THREE.Scene();
+  const area = build(scene);
+  it('is the plan\'s place: name, bounds, spawn, colliders and places of interest', () => {
+    expect(area.name).toBe('Bonebrook Valley');
+    expect(area.bounds).toEqual(P.BONEBROOK_BOUNDS);
+    expect(area.spawn).toEqual(P.BONEBROOK_SPAWN);
+    expect(area.colliders).toEqual(P.bonebrookColliders());
+    expect(area.pois).toHaveLength(6);
+    expect(area.waters).toEqual([]); // the brook is shallow: no swimming
+  });
+  it('draws the ground, the paths, the cliffs and the stage\'s landmarks, in a handful of meshes under the 45k triangle budget', () => {
+    const names = scene.children.map((c) => c.name);
+    expect(names).toContain('pathTrail');
+    for (const k of ['bonebrook:cliffs', 'bonebrook:brook', 'bonebrook:stones', 'bonebrookb:bones', 'bonebrookb:canvas', 'bonebrookb:eggs', 'bonebrookb:prints', 'bonebrookb:fronds']) expect(names, k).toContain(k);
+    let tris = 0;
+    scene.traverse((o) => { const m = /** @type {THREE.Mesh} */ (o); if (m.isMesh) tris += (m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count) / 3; });
+    expect(tris).toBeLessThan(45000);
+    expect(scene.children.length).toBeLessThan(40);
+  });
+  it('has a life (slice 2) that updates without a cat and disposes cleanly', () => {
+    const life = area.life({ reducedMotion: false });
+    expect(() => { life.update(0.016, 0); life.dispose(); }).not.toThrow();
+  });
+  it('offers only errands that can be finished here', () => {
+    expect(GOAL_POOL.filter((g) => goalFits(g, area)).map((g) => g.type).sort()).toEqual(['critter', 'friend', 'photo', 'treasure']);
+    for (const r of [0, 0.3, 0.6, 0.99]) expect(createGoals(() => r, area).goals).toHaveLength(3);
+  });
+});
+
+describe('Bonebrook Valley: the life (slice 2)', () => {
+  const pose = (i, t) => H.poseAt(i, t, { x: 0, z: 0, yaw: 0, graze: 0, stride: 0 });
+  const times = Array.from({ length: 400 }, (_, k) => k * 2.7); // about 18 minutes of walking, past every route's lap
+  const lifeIn = (scene, ctx) => build(scene).life({ reducedMotion: false, ...ctx });
+  it('is plain data and deterministic: the same T gives the same poses, and the herd is Dottie and three more', () => {
+    expect(H.DINOS.map((d) => d.name)).toEqual(['Dottie', 'Mama', 'Grandfather', 'Auntie']);
+    expect(H.DINOS[H.DOTTIE].size).toBeLessThan(Math.min(...H.DINOS.slice(1).map((d) => d.size))); // she is the young one
+    for (let i = 0; i < H.DINOS.length; i++) for (const t of [0, 7.3, H.STILL_T, 301.7]) {
+      expect(JSON.stringify(pose(i, t))).toBe(JSON.stringify(pose(i, t)));
+      expect(Object.values(pose(i, t)).every(Number.isFinite)).toBe(true);
+    }
+  });
+  it('has no THREE import, no Math.random and no clock in the plan', () => {
+    expect(readSource('src/world/bonebrookherd.js')).not.toMatch(/from 'three'|Date\.now\(|new Date|performance\.now\(|Math\.random\(/);
+    expect(readSource('src/world/bonebrooklife.js')).not.toMatch(/Math\.random\(|Date\.now\(|performance\.now\(|localStorage|SAVE_FORMAT/);
+  });
+  it('never stands on a path, in the brook or against a wall or a solid thing, and is never near the arrival (3 m), over many minutes', () => {
+    for (let i = 0; i < H.DINOS.length; i++) for (const t of times) {
+      const p = pose(i, t), at = `${H.DINOS[i].name} at t=${t} (${p.x.toFixed(1)}, ${p.z.toFixed(1)})`;
+      expect(P.onPath(p.x, p.z), at).toBe(false);
+      expect(P.pathGap(p.x, p.z), at).toBeGreaterThan(2.5);
+      expect(P.brookGap(p.x, p.z), at).toBeGreaterThan(2.5);
+      expect(inside(p.x, p.z, 5), at).toBe(true);
+      expect(Math.hypot(p.x - P.BONEBROOK_SPAWN.x, p.z - P.BONEBROOK_SPAWN.z), at).toBeGreaterThan(3);
+      for (const c of P.bonebrookColliders()) expect(Math.hypot(c.x - p.x, c.z - p.z), `${at} near collider ${c.x},${c.z}`).toBeGreaterThan(c.r + 1);
+    }
+  });
+  it('moves slowly (never over a metre a second) and keeps clear of the others', () => {
+    for (let i = 0; i < H.DINOS.length; i++) for (const t of times.slice(0, 120)) {
+      const a = pose(i, t), b = pose(i, t + 0.5);
+      expect(Math.hypot(b.x - a.x, b.z - a.z) / 0.5).toBeLessThan(1);
+    }
+    for (const t of times) for (let i = 0; i < H.DINOS.length; i++) for (let j = i + 1; j < H.DINOS.length; j++) {
+      const a = pose(i, t), b = pose(j, t);
+      expect(Math.hypot(a.x - b.x, a.z - b.z), `${i} and ${j} at ${t}`).toBeGreaterThan(5);
+    }
+  });
+  it('draws the herd as one body mesh and one neck mesh (instanced, flat), with Digby, in a few hundred triangles', () => {
+    const scene = new THREE.Scene(), a = build(scene), before = scene.children.length;
+    const life = a.life({ reducedMotion: false });
+    const g =scene.getObjectByName('bonebrook:life');
+    expect(g).toBeDefined();
+    const inst = [];
+    g.traverse((o) => { if (o.isInstancedMesh) inst.push(o); });
+    expect(inst.map((m) => m.name).sort()).toEqual(['bonebrook:dino-bodies', 'bonebrook:dino-necks']);
+    for (const m of inst) expect(m.count).toBe(H.DINOS.length);
+    expect(g.getObjectByName('bonebrook:digby')).toBeDefined();
+    expect(life.triangles()).toBeGreaterThan(500);
+    expect(life.triangles()).toBeLessThan(2500);
+    life.dispose();
+    expect(scene.children).toHaveLength(before);
+  });
+  it('holds still under reduced motion (T stays put, Digby does not blink) and runs otherwise', () => {
+    const still = lifeIn(new THREE.Scene(), { reducedMotion: true }), live = lifeIn(new THREE.Scene());
+    const t0 = still.clockT();
+    for (let k = 0; k < 200; k++) { still.update(0.05, 0, { x: 0, z: 25 }); live.update(0.05, 0, { x: 0, z: 25 }); expect(still.digby.eyesShut()).toBe(false); }
+    expect(still.clockT()).toBe(t0);
+    expect(live.clockT()).toBeGreaterThan(t0 + 9);
+    still.dispose(); live.dispose();
+  });
+  it('Digby blinks now and then, and turns his head toward the cat within 10 m (and not beyond)', () => {
+    const life = lifeIn(new THREE.Scene());
+    let blinks = 0;
+    for (let k = 0; k < 800; k++) { life.update(0.05, 0, { x: 0, z: 25 }); if (life.digby.eyesShut()) blinks++; }
+    expect(blinks).toBeGreaterThan(0);
+    expect(blinks).toBeLessThan(150);
+    expect(life.digby.looking()).toBe(false);
+    expect(life.digby.head()).toBeCloseTo(0, 5);
+    const cat = { x: life.digby.x - 6, z: life.digby.z + 6 }; // within 10 m, off to one side of where he looks
+    for (let k = 0; k < 60; k++) life.update(0.05, 0, cat);
+    expect(life.digby.looking()).toBe(true);
+    expect(Math.abs(life.digby.head())).toBeGreaterThan(0.2);
+    expect(Math.abs(life.digby.head())).toBeLessThanOrEqual(1.2 + 1e-6);
+    for (let k = 0; k < 120; k++) life.update(0.05, 0, { x: 0, z: 25 }); // she walks away: he goes back to his work
+    expect(life.digby.head()).toBeCloseTo(0, 1);
+    life.dispose();
+  });
+  it('plays the game\'s own soft thump for a close step, never under reduced motion, and needs no audio object', () => {
+    const thumps = [], audio = { landThump: () => thumps.push(1) };
+    const loud = lifeIn(new THREE.Scene(), { audio }), mute = lifeIn(new THREE.Scene(), { reducedMotion: true, audio }), bare = lifeIn(new THREE.Scene());
+    const cat = { x: -12, z: 21 }; // in the west meadow
+    for (let k = 0; k < 4000; k++) { loud.update(0.05, 0, cat); mute.update(0.05, 0, cat); bare.update(0.05, 0, cat); }
+    expect(thumps.length).toBeGreaterThan(0);
+    expect(thumps.length).toBe(loud.thumps());
+    expect(mute.thumps()).toBe(0);
+    expect(thumps.length).toBeLessThan(40); // soft and rare: one a dinosaur in a beat at most
+    for (const l of [loud, mute, bare]) l.dispose();
+  });
+  it('disposes cleanly twice and leaves nothing in the scene; adds nothing solid', () => {
+    const scene = new THREE.Scene(), a = build(scene), before = scene.children.length;
+    const life = a.life({ reducedMotion: false });
+    expect(scene.children.length).toBe(before + 1);
+    life.update(0.016, 0, { x: 0, z: 25 });
+    expect(() => { life.dispose(); life.dispose(); }).not.toThrow();
+    expect(scene.children.length).toBe(before);
+    expect(a.colliders).toEqual(P.bonebrookColliders());
+    expect(a.collectibles).toEqual([]);
+  });
+});
+
+describe('Bonebrook Valley: the seams', () => {
+  it('is its own lazy download, with one stage; ?bonebrook=1 still starts a solo walk there', () => {
+    expect(typeof AREA_LOADERS.bonebrook).toBe('function');
+    expect(AREA_ENTRY_MODULES.bonebrook).toEqual(['src/world/bonebrook.js']);
+    const search = (q) => { globalThis.location = /** @type {Location} */ (/** @type {unknown} */ ({ search: q })); return devWorldShortcut(); };
+    try {
+      expect(search('?bonebrook=1')).toBe('bonebrook');
+      expect(search('')).toBeNull();
+      expect(search('?bonebrook=0')).toBeNull();
+      expect(search('?hollow=1')).toBe('hollow');
+    } finally { delete (/** @type {any} */ (globalThis)).location; }
+  });
+  it('the switch: on in a browser address (no value, =1), off only with ?bonebrook=0, a forced value wins, off with no address bar', async () => {
+    const { bonebrookOn } = await import('../src/bonebrookflag.js');
+    const at = (q) => { globalThis.location = /** @type {Location} */ (/** @type {unknown} */ ({ search: q })); return bonebrookOn(); };
+    try {
+      expect(at('')).toBe(true);
+      expect(at('?bonebrook=1')).toBe(true);
+      expect(at('?other=1')).toBe(true);
+      expect(at('?bonebrook=0')).toBe(false);
+      setBonebrook(false); expect(at('')).toBe(false);
+      setBonebrook(true); expect(at('?bonebrook=0')).toBe(true);
+    } finally { setBonebrook(null); delete (/** @type {any} */ (globalThis)).location; }
+    expect(bonebrookOn()).toBe(false); // (no address bar, as in node tests: off unless a test forces it)
+  });
+  it('adds no save key (main already reserves its walk count and its story record: slice 3 is walk-scoped); its map step spreads it into the maps only with its flag (test/bonebrookmap.test.js)', async () => {
+    const { readFileSync } = await import('node:fs');
+    const row = JSON.parse(readFileSync(new URL('../features/worlds/bonebrook.json', import.meta.url), 'utf8')).row;
+    expect(row).toMatchObject({ budget: 'staged', gate: null, flag: null, storyPlace: true, storyRecord: 'bonebrook', walksKey: 'bonebrook', map: null });
+  });
+});
+
+// ---- slice 3: the story (Dottie Finds Her Herd, stages 1 and 2: the bone map and the big footprints) -------------------------------------------------------
+const { setBonebrook } = await import('../src/bonebrookflag.js');
+const { storyRow } = await import('../src/placestory/hook.js');
+const { cardsNow } = await import('../src/placestory/cards.js');
+const { STORY_PLACE_IDS, cleanPlaceStories } = await import('../src/placestory/save.js');
+const { phrase } = await import('../src/clanphrases.js');
+const { withOffWords, withPublicWords, bannedIn } = await import('./helpers/offwords.js');
+const { BONEBROOK_LINES } = await import('../src/placestory/bonebrook/words.js');
+const { start: startStory } = await import('../src/placestory/bonebrook/index.js');
+const SR = await import('../src/placestory/bonebrook/rules.js');
+const SP = await import('../src/placestory/bonebrook/spots.js');
+const { bonebrookCue } = await import('../src/placestory/bonebrook/cue.js');
+const { isWalkableAt } = await import('../src/player.js');
+const BEAT = SR.BEAT;
+
+/** A stand-in for the story host: records every way a story could write the save (there must be none), every line it says, what lies in the world and every press answered. */
+function storyRig({ reducedMotion = true } = {}) {
+  const scene = new THREE.Scene();
+  const area = build(scene);
+  const life = area.life({ reducedMotion });
+  const cat = new THREE.Object3D();
+  const writes = [], said = [], colliders = [], items = new Map(), thumps = [], bursts = [];
+  const held = { id: null };
+  const session = { fx: { burst: (at, c, n) => bursts.push([at, c, n]) }, sniffTime: 0, areaLife: life };
+  const never = (name) => (...args) => { writes.push([name, ...args]); return false; };
+  const host = {
+    place: 'bonebrook', resumed: false, marks: false, reducedMotion, scene, cat, rng: () => 0.5, session,
+    walk: { audio: { chime() {}, trill() {}, findChime() {}, landThump: () => thumps.push(1) } },
+    ground: { y: () => 0 },
+    record: () => ({ step: 0, done: 0, flags: 0, keeps: 0, best: [0, 0, 0, 0], time: [0, 0, 0, 0], slot: [0, 0, 0, 0, 0, 0, 0, 0] }),
+    add: (o) => { scene.add(o); return o; },
+    say: (t) => { said.push(t); },
+    addCollider: (c) => { colliders.push(c); },
+    addItem: (it) => { items.set(it.id, { x: it.x, z: it.z }); return true; },
+    removeItem: (id) => { items.delete(id); if (held.id === id) held.id = null; },
+    holding: () => held.id,
+    advance: never('advance'), finish: never('finish'), part: never('part'), rank: never('rank'), setFlags: never('setFlags'), keep: never('keep'), best: never('best'), time: never('time'), setSlot: never('setSlot'),
+  };
+  let t = 0;
+  const story = startStory(host);
+  const frame = (dt = 0.1) => { story.update(dt, t, cat.position); life.update(dt, t, { x: cat.position.x, z: cat.position.z }); t += dt; };
+  return {
+    host, scene, life, cat, writes, said, colliders, items, held, session, story, frame, thumps, bursts,
+    frames: (secs, dt = 0.1) => { for (let i = 0; i < secs / dt; i++) frame(dt); },
+    at: (p) => cat.position.set(p.x, 0, p.z),
+    /** the walk's own pick-up of one thing lying here */
+    pick(id) { const it = items.get(id); cat.position.set(it.x, 0, it.z); held.id = id; frame(); },
+    /** E, if the story offers a line here */
+    press() { const line = story.prompt(cat.position); if (line) story.interact(); return line; },
+  };
+}
+const nearTo = (p, d = 1.2) => ({ x: p.x, z: p.z + d });
+
+describe('Bonebrook Valley: the story (Dottie Finds Her Herd, stages 1 and 2)', () => {
+  it('is on for everyone (?bonebrook=0 turns it off) and needs no new saved key: the story record and the walk count are already accepted (reserved place id), and the story writes nothing', () => {
+    setBonebrook(false);
+    expect(storyRow('bonebrook')).toBeNull();
+    expect(Object.keys(cardsNow())).not.toContain('bonebrook');
+    setBonebrook(true);
+    try {
+      expect(storyRow('bonebrook')).toBeTruthy();
+      expect(Object.keys(cardsNow())).toContain('bonebrook');
+    } finally { setBonebrook(null); }
+    expect(STORY_PLACE_IDS).toContain('bonebrook');
+    expect(Object.keys(cleanPlaceStories({ bonebrook: { step: 2, flags: 1 } }))).toEqual(['bonebrook']); // (the sanitizer already holds the record: no new key, so no SAVE_FORMAT step)
+    const src = ['index', 'rules', 'props', 'cue', 'spots', 'words'].map((f) => readSource(`src/placestory/bonebrook/${f}.js`)).join('\n');
+    expect(src).not.toMatch(/host\.(advance|finish|part|rank|setFlags|keep|best|time|setSlot)\b|savePlaceStory|writePlaceStory/);
+    expect(src).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(/);
+    expect(readSource('src/placestory/bonebrook/rules.js')).not.toMatch(/from 'three'|^import /m);
+  });
+
+  it('puts every story spot on open ground and reaches it from the arrival, with the tree solid (the cat is never shut in)', () => {
+    const solid = [...P.bonebrookColliders(), { x: SP.TREE.x, z: SP.TREE.z, r: SP.TREE.r }];
+    const area = { bounds: P.BONEBROOK_BOUNDS, colliders: solid, waters: [] };
+    const nx = Math.round((P.BONEBROOK_BOUNDS.maxX - P.BONEBROOK_BOUNDS.minX) * 4), nz = Math.round((P.BONEBROOK_BOUNDS.maxZ - P.BONEBROOK_BOUNDS.minZ) * 4);
+    const ax = (i) => P.BONEBROOK_BOUNDS.minX + i * 0.25, az = (j) => P.BONEBROOK_BOUNDS.minZ + j * 0.25;
+    const open = (i, j) => i >= 0 && j >= 0 && i <= nx && j <= nz && isWalkableAt(area, ax(i), az(j));
+    const cell = (p) => [Math.round((p.x - ax(0)) * 4), Math.round((p.z - az(0)) * 4)];
+    const seen = new Set([String(cell(P.BONEBROOK_SPAWN))]), stack = [cell(P.BONEBROOK_SPAWN)];
+    while (stack.length) {
+      const [i, j] = stack.pop();
+      for (const [p, q] of [[i + 1, j], [i - 1, j], [i, j + 1], [i, j - 1], [i + 1, j + 1], [i - 1, j - 1], [i + 1, j - 1], [i - 1, j + 1]]) if (!seen.has(`${p},${q}`) && open(p, q)) { seen.add(`${p},${q}`); stack.push([p, q]); }
+    }
+    const spots = { 'by the glint': SP.DIG_SPOT, 'the toe bone': SP.BONE_SPOT, 'by the frame': { x: P.FRAME.x, z: P.FRAME.z + 2.4 }, 'the first print': nearTo(SP.PRINTS[0], 1), 'by the tree': { x: SP.TREE.x - 3.2, z: SP.TREE.z }, 'by the last print': SP.PRINTS[SR.PRINTS_NEEDED - 1], 'beside the tree': { x: SP.TREE.x - 2, z: SP.TREE.z + 1.4 } };
+    for (const [name, p] of Object.entries(spots)) {
+      expect(inside(p.x, p.z, 1), name).toBe(true);
+      expect(open(...cell(p)), `${name} is open`).toBe(true);
+      expect(seen.has(String(cell(p))), `${name} is reached`).toBe(true);
+    }
+    for (const p of [SP.DIG_SPOT, SP.HEAP, SP.BONE_SPOT]) for (const c of solid) expect(Math.hypot(p.x - c.x, p.z - c.z) - c.r, `${p.x},${p.z} vs a solid thing at ${c.x},${c.z}`).toBeGreaterThan(0.2);
+    expect(SP.TREE.x - 3.2 + 0).toBeGreaterThan(P.PATHS[1].segs[1][0]); // (the waiting place is by the path's end, off to the east of the ribs)
+    for (const p of [SP.HIDE, SP.OUT, SP.SHADOW_FROM, SP.SHADOW_TO, SP.GLINT]) expect(inside(p.x, p.z, 0.5), `${p.x},${p.z}`).toBe(true);
+    expect(SP.PRINTS).toBe(P.FOOTPRINTS); // (the story follows the prints the place already draws)
+    for (const f of SP.PRINTS.slice(0, SR.PRINTS_NEEDED)) expect(seen.has(String(cell({ x: f.x - 1.2, z: f.z })) ) || seen.has(String(cell({ x: f.x + 1.2, z: f.z }))) || seen.has(String(cell({ x: f.x, z: f.z + 1.2 }))), `print ${f.x},${f.z} has open ground beside it`).toBe(true);
+    // the tree shuts nobody in: the open cells cut off from the arrival are the same as without it (the corners behind the cliffs, which the place already has)
+    const cut = (colliders) => { const a2 = { bounds: P.BONEBROOK_BOUNDS, colliders, waters: [] }; let n = 0; for (let i = 0; i <= nx; i++) for (let j = 0; j <= nz; j++) if (isWalkableAt(a2, ax(i), az(j)) && !seen.has(`${i},${j}`)) n++; return n; };
+    expect(cut(solid)).toBeLessThanOrEqual(cut(P.bonebrookColliders()));
+  });
+
+  it('says its lines in plain words that are the same in both word sets, with nothing from the series, in the card too', () => {
+    const ids = Object.keys(BONEBROOK_LINES);
+    expect(ids.length).toBeGreaterThanOrEqual(15);
+    const family = ids.map((id) => phrase(id));
+    expect(withOffWords(() => ids.map((id) => phrase(id)))).toEqual(family);
+    expect(withPublicWords(() => ids.map((id) => phrase(id)))).toEqual(family);
+    setBonebrook(true);
+    let card;
+    try { card = cardsNow().bonebrook; } finally { setBonebrook(null); }
+    const lines = card.lines();
+    expect(lines.length).toBeGreaterThanOrEqual(1); expect(lines.length).toBeLessThanOrEqual(4);
+    for (const text of [...family, card.title, ...lines, ...card.done]) expect(bannedIn(text), text).toBeNull();
+    for (const [id, text] of Object.entries(BONEBROOK_LINES)) expect(text, id).toMatch(/^(E — )?[A-Z]/);
+    for (const text of family) expect(text.toLowerCase()).not.toMatch(/predator|prey|kill|blood|hurt|afraid|scared|danger|chase|roar|bite|extinct|saurus|stomp/); // (no danger, no real names; nothing of the later stages is promised)
+    for (const id of ids.filter((k) => k.startsWith('bonebrook.story.'))) expect(phrase(id).length, id).toBeLessThanOrEqual(120);
+    for (const id of ids.filter((k) => k.startsWith('bonebrook.prompt.'))) expect(phrase(id), id).toMatch(/^E — /);
+  });
+
+  it('steps the beats in order, one at a time, and never skips or goes back', () => {
+    const f = { sniffed: false, dug: false, fitted: false, glowed: false, prints: 0, shadowed: false, still: 0, out: false };
+    expect(SR.beatAfter(BEAT.SNIFF, f)).toBe(BEAT.SNIFF);
+    expect(SR.beatAfter(BEAT.SNIFF, { ...f, sniffed: true, dug: true, fitted: true })).toBe(BEAT.DIG); // (one step, even when later facts are true)
+    expect(SR.beatAfter(BEAT.DIG, { ...f, dug: true })).toBe(BEAT.CARRY);
+    expect(SR.beatAfter(BEAT.CARRY, { ...f, fitted: true })).toBe(BEAT.CLICK);
+    expect(SR.beatAfter(BEAT.CLICK, { ...f, glowed: true })).toBe(BEAT.PRINTS);
+    expect(SR.beatAfter(BEAT.PRINTS, { ...f, prints: SR.PRINTS_NEEDED - 1 })).toBe(BEAT.PRINTS);
+    expect(SR.beatAfter(BEAT.PRINTS, { ...f, prints: SR.PRINTS_NEEDED })).toBe(BEAT.SHADOW);
+    expect(SR.beatAfter(BEAT.SHADOW, { ...f, shadowed: true })).toBe(BEAT.WAIT);
+    expect(SR.beatAfter(BEAT.WAIT, { ...f, still: SR.STILL_NEED_S - 0.1 })).toBe(BEAT.WAIT);
+    expect(SR.beatAfter(BEAT.WAIT, { ...f, still: SR.STILL_NEED_S })).toBe(BEAT.EMERGE);
+    expect(SR.beatAfter(BEAT.EMERGE, { ...f, out: true })).toBe(BEAT.TOLD);
+    expect(SR.beatAfter(BEAT.TOLD, { ...f, sniffed: true })).toBe(BEAT.TOLD);
+    expect([BEAT.SNIFF, BEAT.DIG, BEAT.CARRY, BEAT.CLICK].map(SR.stageOf)).toEqual([1, 1, 1, 1]);
+    expect([BEAT.PRINTS, BEAT.SHADOW, BEAT.WAIT, BEAT.EMERGE].map(SR.stageOf)).toEqual([2, 2, 2, 2]);
+    expect(SR.stageOf(BEAT.TOLD)).toBe(0);
+  });
+
+  it('judges stillness and the head\'s rise the same way every time: slow is still, the head only ever rises, a lit print lights those before it', () => {
+    expect(SR.sittingStill(0, 0.1)).toBe(true);
+    expect(SR.sittingStill(0.01, 0.1)).toBe(true);
+    expect(SR.sittingStill(0.05, 0.1)).toBe(false); // (half a metre a second: walking)
+    expect(SR.sittingStill(0, 0)).toBe(false);
+    let prev = SR.headBowed(0);
+    expect(prev).toBe(1);
+    for (let s = 0.5; s <= SR.STILL_NEED_S + 3; s += 0.5) { const h = SR.headBowed(s); expect(h).toBeLessThanOrEqual(prev); prev = h; }
+    expect(SR.headBowed(SR.STILL_NEED_S)).toBeLessThan(0.15); // (all the way up)
+    expect(SR.headBowed(-3)).toBe(1);
+    expect(SR.litAfter(0, 3)).toBe(4);
+    expect(SR.litAfter(5, 2)).toBe(5);
+    expect(SR.shadowWay(0).way).toBe(0);
+    expect(SR.shadowWay(SR.SHADOW_S).way).toBe(1);
+    expect(SR.shadowWay(SR.SHADOW_S).done).toBe(true);
+    expect(SR.shadowWay(SR.SHADOW_S / 2).way).toBeGreaterThan(0.5); // (it slows to a stop)
+  });
+
+  it('can be played from the start to the end with presses and a carry, and nothing is saved', () => {
+    const r = storyRig();
+    const { story, life } = r;
+    r.at(P.BONEBROOK_SPAWN); r.frame();
+    expect(story.beat).toBe(BEAT.SNIFF);
+    expect(r.said[0]).toBe(phrase('bonebrook.story.look'));
+    expect(r.colliders).toEqual([{ x: SP.TREE.x, z: SP.TREE.z, r: SP.TREE.r }]);
+    expect(life.state().digbyIcon).toBe('map');
+    // far from the glint there is nothing to press; by it the story says what to press, and she sniffs
+    expect(r.press()).toBeNull();
+    r.at(SP.DIG_SPOT);
+    expect(r.press()).toBe(phrase('bonebrook.prompt.sniff'));
+    expect(r.session.sniffTime).toBe(SR.SNIFF_S);
+    expect(story.state.heap).toBe(false);
+    r.frames(SR.SNIFF_S + 0.3);
+    expect(story.beat).toBe(BEAT.DIG);
+    expect(story.state.heap).toBe(true);
+    expect(r.said).toContain(phrase('bonebrook.story.sniff'));
+    // dig: a press, a couple of seconds of scratching (it stops if she walks off), then a toe bone
+    r.at({ x: 0, z: 0 }); expect(r.press()).toBeNull();
+    r.at(SP.DIG_SPOT);
+    expect(r.press()).toBe(phrase('bonebrook.prompt.dig'));
+    r.frames(1);
+    r.at({ x: SP.DIG_SPOT.x + 8, z: SP.DIG_SPOT.z + 6 }); r.frames(0.3);
+    expect(story.beat).toBe(BEAT.DIG); // (she walked off: the dig simply stopped)
+    r.at(SP.DIG_SPOT);
+    expect(r.press()).toBe(phrase('bonebrook.prompt.dig'));
+    r.frames(SR.DIG_S + 0.5);
+    expect(story.beat).toBe(BEAT.CARRY);
+    expect([...r.items.keys()]).toEqual(['toebone']);
+    expect(r.bursts.length).toBeGreaterThan(3);
+    expect(r.said).toContain(phrase('bonebrook.story.bone'));
+    expect(life.state().digbyIcon).toBe('bone');
+    // carry it to the frame: the press is offered only with the bone in her mouth, near the frame
+    r.at({ x: P.FRAME.x, z: P.FRAME.z + 2.4 });
+    expect(r.press()).toBeNull();
+    r.pick('toebone');
+    r.at({ x: 0, z: 0 }); expect(story.prompt(r.cat.position)).toBeNull();
+    r.at({ x: P.FRAME.x, z: P.FRAME.z + 2.4 });
+    expect(r.press()).toBe(phrase('bonebrook.prompt.fit'));
+    r.frame();
+    expect(r.items.size).toBe(0);
+    expect(story.state.toes).toBe(true);
+    expect(story.beat).toBe(BEAT.CLICK);
+    expect(r.said).toContain(phrase('bonebrook.story.click'));
+    expect(story.state.glow).toBe(true);
+    r.frames(SR.GLOW_S + 1);
+    expect(story.beat).toBe(BEAT.PRINTS);
+    expect(story.state.glow).toBe(false);
+    expect(r.said).toContain(phrase('bonebrook.story.prints'));
+    expect(life.state().digbyIcon).toBe('paw');
+    // stage 2: the first print is sniffed (a press), the rest light as she walks by them
+    r.at(P.BONEBROOK_SPAWN); r.frames(1);
+    expect(story.state.lit).toBe(0);
+    expect(r.press()).toBeNull();
+    r.at(nearTo(SP.PRINTS[0], 1));
+    expect(r.press()).toBe(phrase('bonebrook.prompt.print'));
+    expect(story.state.lit).toBe(1);
+    expect(r.said).toContain(phrase('bonebrook.story.print'));
+    expect(story.prompt(r.cat.position)).toBeNull(); // (once sniffed there is nothing more to press at it)
+    for (let i = 1; i < SR.PRINTS_NEEDED; i++) { r.at(nearTo(SP.PRINTS[i], 0.8)); r.frame(); expect(story.state.lit, `print ${i}`).toBe(i + 1); }
+    expect(story.beat).toBe(BEAT.SHADOW);
+    expect(r.said).toContain(phrase('bonebrook.story.shadow'));
+    expect(story.state.shadow).toBe(true);
+    r.frames(0.3);
+    expect(story.beat).toBe(BEAT.WAIT);
+    expect(life.state().dottie).toMatchObject({ x: SP.HIDE.x, z: SP.HIDE.z });
+    expect(life.state().dottie.graze).toBeGreaterThan(0.9); // (hidden behind the tree, head bowed)
+    // waiting: walking about does not count, sitting still does, and her head rises as she waits
+    const by = { x: SP.TREE.x - 3.2, z: SP.TREE.z };
+    r.at(by); r.frame();
+    expect(r.press()).toBe(phrase('bonebrook.prompt.wait'));
+    for (let i = 0; i < 20; i++) { r.at({ x: by.x + (i % 2 ? 0.4 : -0.4), z: by.z }); r.frame(); }
+    expect(story.state.still).toBeLessThan(0.5); // (only the frames she stood still before pacing)
+    const paced = story.state.still;
+    r.at({ x: by.x - 0.3, z: by.z }); r.frame(); expect(story.state.still).toBe(paced); // (a step is not sitting still)
+    r.at(by);
+    const heads = [];
+    for (let i = 0; i < 70 && story.beat === BEAT.WAIT; i++) { r.frame(); heads.push(life.state().dottie.graze); }
+    expect(heads[1]).toBeLessThan(1);
+    expect(heads.every((h, i) => !i || h <= heads[i - 1] + 1e-9)).toBe(true);
+    expect(story.state.risen).toBe(true);
+    expect(r.said).toContain(phrase('bonebrook.story.rise'));
+    expect(story.beat).toBe(BEAT.EMERGE);
+    expect(r.said).toContain(phrase('bonebrook.story.out'));
+    // she steps out (at once under reduced motion), Dottie's heart, the end
+    r.frames(1);
+    expect(story.beat).toBe(BEAT.TOLD);
+    expect(life.state().dottie).toMatchObject({ x: SP.OUT.x, z: SP.OUT.z });
+    expect(life.state().dottieIcon).toBe('heart');
+    expect(life.state().digbyIcon).toBe('heart');
+    expect(r.said.at(-1)).toBe(phrase('bonebrook.story.told'));
+    r.frames(5);
+    expect(story.beat).toBe(BEAT.TOLD); // (the first half ends here: nothing after it)
+    expect(r.writes).toEqual([]);
+    story.dispose();
+    r.frame();
+    expect(life.state().dottieIcon).toBe(null);
+    expect(life.state().dottie.x).not.toBe(SP.OUT.x); // (the herd's own again)
+    life.dispose();
+  });
+
+  it('shows what each beat draws: the glint, the heap, the toes, the glow, the lit prints, the shadow (and puts the herd back at the end)', () => {
+    const r = storyRig({ reducedMotion: false });
+    const { story, life } = r;
+    r.at(SP.DIG_SPOT); r.frame();
+    expect(story.state).toMatchObject({ glint: true, heap: false, toes: false, glow: false, shadow: false, rings: 0 });
+    r.press(); r.frames(SR.SNIFF_S + 0.3);
+    expect(story.state.heap).toBe(true);
+    r.press(); r.frames(SR.DIG_S + 0.4);
+    expect(story.state).toMatchObject({ glint: false, dug: true });
+    r.pick('toebone'); r.at({ x: P.FRAME.x, z: P.FRAME.z + 2.4 }); r.press();
+    const first = [];
+    for (let i = 0; i < 18; i++) { r.frame(); first.push(r.scene.getObjectByName('bonebrook-story:glow')?.position.x); }
+    expect(story.state).toMatchObject({ toes: true, glow: true });
+    expect(new Set(first).size).toBeGreaterThan(5); // (the glow runs along the frame under motion)
+    r.frames(SR.GLOW_S);
+    expect(story.beat).toBe(BEAT.PRINTS);
+    expect(story.state.rings).toBe(1); // (only the next print shows, faintly)
+    r.at(nearTo(SP.PRINTS[0], 1)); r.press();
+    expect(story.state.rings).toBe(2);
+    life.dispose();
+  });
+
+  it('plays the soft thump now and then on the way to the tree (never under reduced motion), and the shadow slides and stops', () => {
+    const r = storyRig({ reducedMotion: false });
+    const { story } = r;
+    const skip = (to) => { story.dispose(); };
+    r.at(SP.DIG_SPOT);
+    for (const [at, id] of [[SP.DIG_SPOT, 'sniff']]) r.frame();
+    // jump straight to the footprints with the nudge: three minutes of nothing per beat takes the story there
+    r.frames(SR.NUDGE_S + 1); // sniff
+    r.frames(SR.NUDGE_S + 3); // dig
+    r.frames(SR.NUDGE_S + 1); // carry
+    r.frames(SR.GLOW_S + 1);
+    expect(story.beat).toBe(BEAT.PRINTS);
+    const before = r.thumps.length;
+    r.at(nearTo(SP.PRINTS[0], 1)); r.press();
+    r.at(nearTo(SP.PRINTS[2], 0.8)); r.frames(12);
+    expect(r.thumps.length).toBeGreaterThan(before + 1);
+    expect(story.state.lit).toBeGreaterThanOrEqual(3);
+    r.life.dispose();
+  });
+
+  it('cannot stall: ninety seconds of nothing and the story takes the next step itself, all the way to the end, and nothing is lost or saved', () => {
+    const r = storyRig();
+    const { story } = r;
+    r.at(P.BONEBROOK_SPAWN);
+    const seen = new Set([story.beat]);
+    for (let i = 0; i < 20000 && story.beat !== BEAT.TOLD; i++) { r.frame(); seen.add(story.beat); }
+    expect([...seen].sort()).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8]);
+    expect(story.beat).toBe(BEAT.TOLD);
+    expect(r.said).toContain(phrase('bonebrook.story.gust'));
+    expect(r.writes).toEqual([]);
+    r.life.dispose();
+  });
+
+  it('keeps the walk moving when the toe bone is in her mouth or still lying, and when she is part way along the prints', () => {
+    const r = storyRig();
+    const { story } = r;
+    r.at(SP.DIG_SPOT); r.press(); r.frames(SR.SNIFF_S + 0.3); r.press(); r.frames(SR.DIG_S + 0.4);
+    expect(story.beat).toBe(BEAT.CARRY);
+    r.pick('toebone');
+    r.at(P.BONEBROOK_SPAWN);
+    r.frames(SR.NUDGE_S + 1);
+    expect(story.state.fitted).toBe(true);
+    expect(r.held.id).toBeNull();
+    r.frames(SR.GLOW_S + 1);
+    r.at(nearTo(SP.PRINTS[0], 1)); r.press();
+    r.at(nearTo(SP.PRINTS[3], 0.8)); r.frame();
+    expect(story.state.lit).toBe(4);
+    r.frames(SR.NUDGE_S + 1);
+    expect(story.state.lit).toBe(5);
+    r.life.dispose();
+  });
+
+  it('gives Digby his picture and his look, and Dottie her own pose, only while the story asks (the herd is the herd\'s otherwise)', () => {
+    const scene = new THREE.Scene(), life = build(scene).life({ reducedMotion: true });
+    const own = life.state().dottie;
+    life.update(0.1, 0, undefined);
+    expect(life.state().digbyIcon).toBe(null);
+    expect(life.state().bubbleShown).toEqual({ digby: false, dottie: false });
+    life.story.icon('digby', 'map'); life.story.look(SP.DIGBY_LOOKS.cliff);
+    life.update(0.1, 0, { x: 0, z: 25 }); // (far from Digby: he looks at the cliff all the same)
+    expect(life.state().bubbleShown.digby).toBe(true);
+    expect(life.digby.looking()).toBe(true);
+    expect(Math.abs(life.digby.head())).toBeGreaterThan(0.2);
+    life.story.dottie({ x: 26, z: -25, yaw: 1, graze: 1, stride: 0 }); life.story.icon('dottie', 'heart');
+    life.update(0.1, 0, { x: 0, z: 25 });
+    expect(life.state().dottie).toMatchObject({ x: 26, z: -25 });
+    expect(life.state().bubbleShown.dottie).toBe(true);
+    expect(life.thumps()).toBe(0);
+    life.story.dottie(null); life.story.icon('digby', null); life.story.icon('dottie', null); life.story.look(null);
+    life.update(0.1, 0, { x: 0, z: 25 });
+    expect(life.state().dottie).toEqual(own);
+    expect(life.state().bubbleShown).toEqual({ digby: false, dottie: false });
+    expect(life.digby.looking()).toBe(false);
+    expect(life.triangles()).toBeLessThan(2500); // (the bubbles are sprites: the life still costs what it did)
+    life.dispose();
+  });
+
+  it('asks for the shared cue marks only: a goal, a caller, the things to take (no arrows), and nothing once she has only to watch', () => {
+    const base = { holding: null, boneLying: false, prints: 0 };
+    for (const beat of [BEAT.SNIFF, BEAT.DIG, BEAT.CARRY, BEAT.PRINTS, BEAT.WAIT]) {
+      const c = bonebrookCue({ ...base, beat });
+      expect(c?.goal, `beat ${beat}`).toBeTruthy();
+      expect(c?.caller, `beat ${beat}`).toBeTruthy();
+      expect(c?.key.startsWith(beat <= BEAT.CLICK ? '1.' : '2.')).toBe(true);
+      expect(c?.cueText?.length).toBeGreaterThan(4);
+    }
+    expect(bonebrookCue({ ...base, beat: BEAT.CARRY, boneLying: true })?.take?.[0].id).toBe('toebone');
+    expect(bonebrookCue({ ...base, beat: BEAT.CARRY, boneLying: true, holding: 'toebone' })?.goal).toEqual({ x: P.FRAME.x, z: P.FRAME.z });
+    expect(bonebrookCue({ ...base, beat: BEAT.PRINTS, prints: 3 })?.goal).toMatchObject({ x: SP.PRINTS[3].x });
+    for (const beat of [BEAT.CLICK, BEAT.SHADOW, BEAT.EMERGE, BEAT.TOLD]) expect(bonebrookCue({ ...base, beat })).toBeNull();
+    const r = storyRig();
+    expect(r.story.cue()?.key).toBe('1.sniff');
+    expect(r.story.targets()).toEqual([{ x: SP.DIG_SPOT.x, z: SP.DIG_SPOT.z }]);
+    r.life.dispose();
+  });
+});

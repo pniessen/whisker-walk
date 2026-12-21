@@ -1,10 +1,11 @@
 // The Harvest Hollow contract: every pass's guarantees in one file (docs/test-diet.md). A NEW PASS ADDS ROWS HERE, not a new test file.
 // Slice 1 (the place): the plan's numbers, that the cat's arrival is on a path, that nothing is planted on a path, and that the built place is what the plan says.
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, afterEach } from 'vitest';
 import * as THREE from 'three';
 import { stubCanvasDocument } from './helpers/canvas.js';
 import { readSource } from './helpers/readsrc.js';
 import * as P from '../src/world/hollowplan.js';
+import * as LP from '../src/world/hollowlifeplan.js';
 
 stubCanvasDocument();
 const { loadHollowStages } = await import('../src/world/hollowstages.js');
@@ -13,6 +14,7 @@ const { build } = await import('../src/world/hollow.js');
 const { AREA_LOADERS, AREA_ENTRY_MODULES } = await import('../src/world/areas.js');
 const { devWorldShortcut } = await import('../src/devworlds.js');
 const { createGoals, GOAL_POOL, goalFits } = await import('../src/goals.js');
+const { isWalkableAt } = await import('../src/player.js');
 
 const inside = (x, z, m = 0) => x >= P.HOLLOW_BOUNDS.minX + m && x <= P.HOLLOW_BOUNDS.maxX - m && z >= P.HOLLOW_BOUNDS.minZ + m && z <= P.HOLLOW_BOUNDS.maxZ - m;
 
@@ -53,10 +55,28 @@ describe('Harvest Hollow: the plan', () => {
   });
   it('leaves the arrival, the green and the burrow door clear of every collider, and counts them', () => {
     const cs = P.hollowColliders();
-    expect(cs).toHaveLength(33 + 12 + 3);
+    expect(cs).toHaveLength(33 + 12 + 3 + 23 + 7); // ring, orchard, oak + mound + scarecrow, pumpkins, leaf piles
     for (const [x, z, r] of [[P.HOLLOW_SPAWN.x, P.HOLLOW_SPAWN.z, 1], [0, 0, P.GREEN.r - 0.5], [P.BURROW.x, P.BURROW.z + P.BURROW.r + 0.5, 0.6]]) {
       for (const c of cs) expect(Math.hypot(c.x - x, c.z - z) - c.r, `collider ${c.x},${c.z} at ${x},${z}`).toBeGreaterThan(r);
     }
+  });
+  it('makes every pumpkin and leaf pile solid where it is drawn (owner 2026-12-10: the cat walked through a pumpkin)', () => {
+    const cs = P.hollowColliders();
+    for (const p of [...P.pumpkins(), ...P.LEAF_PILES]) expect(cs.some((c) => c.x === p.x && c.z === p.z && c.r >= p.r), `${p.x},${p.z}`).toBe(true);
+  });
+  it('never sticks her: every open spot (a quarter-metre grid) is joined to the arrival, so the pumpkins close no pocket', () => {
+    const area = { bounds: P.HOLLOW_BOUNDS, colliders: P.hollowColliders(), waters: [] };
+    const n = 240, at = (i) => P.HOLLOW_BOUNDS.minX + i * 0.25; // the hollow is square, 60 m
+    const open = (i, j) => i >= 0 && j >= 0 && i <= n && j <= n && isWalkableAt(area, at(i), at(j));
+    const start = [Math.round((P.HOLLOW_SPAWN.x - at(0)) * 4), Math.round((P.HOLLOW_SPAWN.z - at(0)) * 4)];
+    const seen = new Set([String(start)]), stack = [start];
+    while (stack.length) {
+      const [i, j] = stack.pop() ?? start;
+      for (const [p, q] of [[i + 1, j], [i - 1, j], [i, j + 1], [i, j - 1], [i + 1, j + 1], [i - 1, j - 1], [i + 1, j - 1], [i - 1, j + 1]]) if (!seen.has(`${p},${q}`) && open(p, q)) { seen.add(`${p},${q}`); stack.push([p, q]); }
+    }
+    const stranded = [];
+    for (let i = 0; i <= n; i++) for (let j = 0; j <= n; j++) if (open(i, j) && !seen.has(`${i},${j}`)) stranded.push([at(i), at(j)]);
+    expect(stranded).toEqual([]);
   });
   it('is the same every time (seeded streams: the same trees, the same pumpkins)', () => {
     expect(JSON.stringify(P.ringTrees())).toBe(JSON.stringify(P.ringTrees()));
@@ -89,14 +109,99 @@ describe('Harvest Hollow: the built place', () => {
     expect(tris).toBeLessThan(30000);
     expect(scene.children.length).toBeLessThan(40);
   });
-  it('life is quiet in slice 1 (no Burdock, no jobs, no leaves yet) and disposes cleanly', () => {
-    const life = area.life();
-    expect(() => { life.update(); life.dispose(); }).not.toThrow();
+  it('has life (slice 2) that disposes cleanly, twice', () => {
+    const s = new THREE.Scene(), a = build(s), before = s.children.length;
+    const life = a.life({});
+    expect(s.children.length).toBe(before + 1);
+    expect(() => { life.update(0.016, 0, { x: 0, z: 20 }); life.dispose(); life.dispose(); life.update(0.016, 0, undefined); }).not.toThrow();
+    expect(s.children.length).toBe(before);
+  });
+});
+
+describe('Harvest Hollow: the life (slice 2)', () => {
+  const at = (x, z) => ({ x, z });
+  it('plans the leaves as plain, deterministic data: the same T gives the same pose, none outside the bounds, none below the ground', () => {
+    expect(LP.LEAF_PLAN).toHaveLength(LP.LEAVES.count);
+    expect(JSON.stringify(LP.LEAF_PLAN)).toBe(JSON.stringify(LP.LEAF_PLAN));
+    for (const T of [0, 3.3, 41.3, 500]) for (let i = 0; i < LP.LEAVES.count; i++) {
+      const a = LP.leafPose(i, T, { x: 0, y: 0, z: 0 }), b = LP.leafPose(i, T, { x: 9, y: 9, z: 9 });
+      expect(a).toEqual(b);
+      expect(inside(a.x, a.z), `leaf ${i} at ${T}`).toBe(true);
+      expect(a.y).toBeGreaterThanOrEqual(LP.LEAVES.ground);
+      expect(a.y).toBeLessThan(10);
+    }
+    const early = LP.leafPose(0, 1, { x: 0, y: 0, z: 0 }), later = LP.leafPose(0, 1.5, { x: 0, y: 0, z: 0 });
+    expect(early.y).not.toBe(later.y); // they do fall
+  });
+  it('keeps the animal plan plain: no THREE, no clock, no Math.random in the plans or the drawing', () => {
+    for (const f of ['src/world/hollowlifeplan.js', 'src/world/hollowlife.js']) expect(readSource(f), f).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(/);
+    expect(readSource('src/world/hollowlifeplan.js')).not.toMatch(/from 'three'/);
+  });
+  it('stands Burdock by her burrow, off every path and the cart lane, clear of every solid thing', () => {
+    expect(P.pathGap(LP.BURDOCK.x, LP.BURDOCK.z) - LP.BURDOCK.radius).toBeGreaterThan(1);
+    expect(P.zoneAt(LP.BURDOCK.x, LP.BURDOCK.z)).toBe('burrow');
+    expect(Math.hypot(LP.BURDOCK.x - P.BURROW.x, LP.BURDOCK.z - P.BURROW.z)).toBeLessThan(6);
+    for (const c of P.hollowColliders()) expect(Math.hypot(c.x - LP.BURDOCK.x, c.z - LP.BURDOCK.z) - c.r - LP.BURDOCK.radius, `collider ${c.x},${c.z}`).toBeGreaterThan(0.4);
+    expect(P.pathGap(LP.BURDOCK.x, LP.BURDOCK.z)).toBeGreaterThan(P.PATHS[0].w / 2 + 1); // and the lane is the first path
+  });
+  it('has Burdock look up at the oak, then at the cat within 10 m, with the apple bubble only then', () => {
+    const o = { x: 0, z: 0, yaw: 0, pitch: 0, bob: 0, look: 0, near: false, bubble: null };
+    LP.burdockPose(2, at(0, 26), o);
+    expect(o).toMatchObject({ near: false, bubble: null, look: 0 });
+    expect(o.pitch).toBeLessThan(-0.3); // head up
+    const upYaw = o.yaw;
+    LP.burdockPose(2, at(0, -15), o);
+    expect(o).toMatchObject({ near: true, bubble: 'apple', look: 1, pitch: 0 });
+    expect(o.yaw).toBeCloseTo(Math.atan2(0 - LP.BURDOCK.x, -15 - LP.BURDOCK.z), 5);
+    expect(o.yaw).not.toBeCloseTo(upYaw, 1);
+    LP.burdockPose(2, at(LP.BURDOCK.x, LP.BURDOCK.z + 10), o);
+    expect(o.near).toBe(true);
+    LP.burdockPose(2, at(LP.BURDOCK.x, LP.BURDOCK.z + 10.1), o);
+    expect(o.near).toBe(false);
+    LP.burdockPose(2, undefined, o);
+    expect(o.bubble).toBeNull();
+    expect(Math.abs(LP.burdockPose(1.7, undefined, o).bob)).toBeLessThan(0.05); // she hums, she does not wander
+    expect(o.x).toBe(LP.BURDOCK.x);
+  });
+  it('keeps the squirrel on its orchard branch, never on the ground, watching the cat; the tail flicks and rests', () => {
+    const o = { x: 0, y: 0, z: 0, yaw: 0, flick: 0, lift: 0 };
+    expect(P.zoneAt(LP.SQUIRREL.x, LP.SQUIRREL.z)).toBe('orchard');
+    expect(LP.SQUIRREL.y).toBeGreaterThan(1.5);
+    for (let T = 0; T < 60; T += 0.37) { LP.squirrelPose(T, at(0, 20), o); expect([o.x, o.y, o.z]).toEqual([LP.SQUIRREL.x, LP.SQUIRREL.y, LP.SQUIRREL.z]); }
+    LP.squirrelPose(2, at(0, 20), o);
+    expect(o.yaw).toBeCloseTo(Math.atan2(0 - LP.SQUIRREL.x, 20 - LP.SQUIRREL.z), 0);
+    let flicked = false, rested = false;
+    for (let T = 0; T < 9; T += 0.05) { LP.squirrelPose(T, undefined, o); if (Math.abs(o.flick) > 0.1) flicked = true; if (o.flick === 0) rested = true; }
+    expect(flicked && rested).toBe(true);
+  });
+  it('draws leaves, Burdock, her bubble, the squirrel and its branch; moves with the clock; holds still under reduced motion', () => {
+    const run = (reducedMotion) => {
+      const s = new THREE.Scene(), life = build(s).life({ reducedMotion });
+      const pts = () => Array.from(/** @type {THREE.Points} */ (life.group.getObjectByName('hollow:leaves-falling')).geometry.attributes.position.array).join();
+      const first = pts();
+      for (let i = 0; i < 40; i++) life.update(0.1, i * 0.1, at(-3, -14));
+      const out = { first, last: pts(), names: life.group.children.map((c) => c.name), bubble: life.state().bubble, look: life.state().burdockLook, sq: /** @type {THREE.Object3D} */ (life.group.getObjectByName('hollow:squirrel')).rotation.y };
+      life.dispose();
+      return out;
+    };
+    const live = run(false), held = run(true);
+    for (const k of ['hollow:leaves-falling', 'hollow:burdock', 'hollow:burdock:bubble', 'hollow:squirrel', 'hollow:squirrel:branch']) expect(live.names, k).toContain(k);
+    expect(live.last).not.toBe(live.first);
+    expect(held.last).toBe(held.first);
+    expect(live.bubble).toBe('apple');
+    expect(held.bubble).toBe('apple'); // the bubble is not motion
+  });
+  it('is the plan\'s numbers: the leaf pool is one draw under the stage\'s budget', () => {
+    const s = new THREE.Scene(), life = build(s).life({});
+    let draws = 0;
+    life.group.traverse((o) => { if (/** @type {THREE.Mesh} */ (o).isMesh || /** @type {THREE.Points} */ (o).isPoints || /** @type {THREE.Sprite} */ (o).isSprite) draws++; });
+    expect(draws).toBeLessThanOrEqual(8); // leaves, Burdock (2), bubble, branch, squirrel (2)
+    life.dispose();
   });
 });
 
 describe('Harvest Hollow: the seams', () => {
-  it('is its own lazy download, with one stage, behind ?hollow=1 and nothing else', async () => {
+  it('is its own lazy download, with one stage; ?hollow=1 still starts a solo walk there', async () => {
     expect(typeof AREA_LOADERS.hollow).toBe('function');
     expect(AREA_ENTRY_MODULES.hollow).toEqual(['src/world/hollow.js']);
     const search = (q) => { globalThis.location = /** @type {Location} */ (/** @type {unknown} */ ({ search: q })); return devWorldShortcut(); };
@@ -107,10 +212,10 @@ describe('Harvest Hollow: the seams', () => {
       expect(search('?snowville=1')).toBeNull();
     } finally { delete (/** @type {any} */ (globalThis)).location; }
   });
-  it('has no save key, no catalog row, no story record (the manifest row says so)', async () => {
+  it('is a catalog row and a map place behind its flag (the map step); its walk count and its story record are reserved (src/reservedplaces.js); the story is walk-scoped (slice 3)', async () => {
     const { readFileSync } = await import('node:fs');
-    const row = JSON.parse(readFileSync(new URL('../features/worlds.json', import.meta.url), 'utf8')).worlds.find((/** @type {{ id: string }} */ r) => r.id === 'hollow');
-    expect(row).toMatchObject({ budget: 'staged', gate: null, flag: null, storyPlace: false, storyRecord: null, walksKey: null, map: null });
+    const row = JSON.parse(readFileSync(new URL('../features/worlds/hollow.json', import.meta.url), 'utf8')).row;
+    expect(row).toMatchObject({ budget: 'staged', gate: null, flag: 'hollow', storyPlace: true, storyRecord: 'hollow', walksKey: 'hollow', map: { node: 'hollow', table: 'STREET_PLACES' }, region: 'suburban' });
   });
 });
 
@@ -120,4 +225,420 @@ describe('Harvest Hollow: today\'s errands', () => {
     expect(GOAL_POOL.filter((g) => goalFits(g, area)).map((g) => g.type).sort()).toEqual(['critter', 'friend', 'photo', 'treasure']);
     for (const r of [0, 0.3, 0.6, 0.99]) expect(createGoals(() => r, area).goals).toHaveLength(3);
   });
+});
+
+// ---- slice 3: the story (Burdock's Long Sleep, stages 1 and 2: the apples and the pantry) ----------------------------------------------------
+const { setHollow } = await import('../src/hollowflag.js');
+const { CATALOG } = await import('../src/progression.js');
+const { storyRow } = await import('../src/placestory/hook.js');
+const { cardsNow } = await import('../src/placestory/cards.js');
+const { STORY_PLACE_IDS, cleanPlaceStories } = await import('../src/placestory/save.js');
+const { phrase } = await import('../src/clanphrases.js');
+const { withOffWords, withPublicWords, bannedIn } = await import('./helpers/offwords.js');
+const { HOLLOW_LINES } = await import('../src/placestory/hollow/words.js');
+const { start: startStory } = await import('../src/placestory/hollow/index.js');
+const SR = await import('../src/placestory/hollow/rules.js');
+const SP = await import('../src/placestory/hollow/spots.js');
+
+/** A stand-in for the story host: records every way a story could write the save (there must be none), every line it says, and what lies in the world. */
+function storyRig({ reducedMotion = true } = {}) {
+  const scene = new THREE.Scene();
+  const area = build(scene);
+  const life = area.life({ reducedMotion });
+  const cat = new THREE.Object3D();
+  const writes = [], said = [], colliders = [], items = new Map();
+  const held = { id: null };
+  const session = { fx: { burst() {} }, pounceTime: 0, areaLife: life };
+  const never = (name) => (...args) => { writes.push([name, ...args]); return false; };
+  const host = {
+    place: 'hollow', resumed: false, marks: false, reducedMotion, scene, cat, rng: () => 0.5, session,
+    walk: { audio: { chime() {}, trill() {}, findChime() {} } },
+    ground: { y: () => 0 },
+    record: () => ({ step: 0, done: 0, flags: 0, keeps: 0, best: [0, 0, 0, 0], time: [0, 0, 0, 0], slot: [0, 0, 0, 0, 0, 0, 0, 0] }),
+    add: (o) => { scene.add(o); return o; },
+    say: (t) => { said.push(t); },
+    addCollider: (c) => { colliders.push(c); },
+    addItem: (it) => { items.set(it.id, { x: it.x, z: it.z }); return true; },
+    removeItem: (id) => { items.delete(id); if (held.id === id) held.id = null; },
+    holding: () => held.id,
+    advance: never('advance'), finish: never('finish'), part: never('part'), rank: never('rank'), setFlags: never('setFlags'), keep: never('keep'), best: never('best'), time: never('time'), setSlot: never('setSlot'),
+  };
+  let t = 0;
+  const story = startStory(host);
+  const frame = (dt = 0.1) => { story.update(dt, t, cat.position); life.update(dt, t, { x: cat.position.x, z: cat.position.z }); t += dt; };
+  return {
+    host, scene, life, cat, writes, said, colliders, items, held, session, story, frame,
+    frames: (secs, dt = 0.1) => { for (let i = 0; i < secs / dt; i++) frame(dt); },
+    at: (p) => cat.position.set(p.x, 0, p.z),
+    /** a hop that comes down at `p`: the pounce runs `secs`, then the paws are down */
+    hop(p, secs = 0.3) { cat.position.set(p.x, 0, p.z); session.pounceTime = secs; for (let i = 0; i < Math.round(secs / 0.1) || i < 1; i++) frame(secs < 0.1 ? secs : 0.1); session.pounceTime = 0; frame(); },
+    /** the walk's own pick-up of one thing lying here */
+    pick(id) { const it = items.get(id); cat.position.set(it.x, 0, it.z); held.id = id; frame(); },
+    /** E, if the story offers a line here */
+    press() { const line = story.prompt(cat.position); if (line) story.interact(); return line; },
+  };
+}
+const nearTo = (p, d = 1.2) => ({ x: p.x, z: p.z + d });
+
+describe('Harvest Hollow: the story (Burdock\'s Long Sleep, stages 1 and 2)', () => {
+  it('is on for everyone (?hollow=0 turns it off) and needs no new saved key: the story record and the walk count are already accepted (reserved place id), and the story writes nothing', () => {
+    setHollow(false);
+    expect(storyRow('hollow')).toBeNull();
+    expect(Object.keys(cardsNow())).not.toContain('hollow');
+    setHollow(true);
+    try {
+      expect(storyRow('hollow')).toBeTruthy();
+      expect(Object.keys(cardsNow())).toContain('hollow');
+    } finally { setHollow(null); }
+    expect(STORY_PLACE_IDS).toContain('hollow');
+    expect(Object.keys(cleanPlaceStories({ hollow: { step: 2, flags: 1 } }))).toEqual(['hollow']); // (the sanitizer already holds the record: no new key, so no SAVE_FORMAT step)
+    const src = ['index', 'rules', 'props', 'cue', 'spots'].map((f) => readSource(`src/placestory/hollow/${f}.js`)).join('\n');
+    expect(src).not.toMatch(/host\.(advance|finish|part|rank|setFlags|keep|best|time|setSlot)\b|savePlaceStory|writePlaceStory/);
+    expect(src).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(/);
+    expect(readSource('src/placestory/hollow/rules.js')).not.toMatch(/from 'three'/);
+  });
+
+  it('puts every story spot on open ground and reaches it from the arrival, with the cart and the shelf solid (the cat is never shut in)', () => {
+    const solid = [...P.hollowColliders(), { x: SP.CART.x, z: SP.CART.z, r: SP.CART.r }, { x: SP.SHELF.x, z: SP.SHELF.z, r: SP.SHELF.r }];
+    const area = { bounds: P.HOLLOW_BOUNDS, colliders: solid, waters: [] };
+    const n = 240, at = (i) => P.HOLLOW_BOUNDS.minX + i * 0.25;
+    const open = (i, j) => i >= 0 && j >= 0 && i <= n && j <= n && isWalkableAt(area, at(i), at(j));
+    const cell = (p) => [Math.round((p.x - at(0)) * 4), Math.round((p.z - at(0)) * 4)];
+    const seen = new Set([String(cell(P.HOLLOW_SPAWN))]), stack = [cell(P.HOLLOW_SPAWN)];
+    while (stack.length) {
+      const [i, j] = stack.pop();
+      for (const [p, q] of [[i + 1, j], [i - 1, j], [i, j + 1], [i, j - 1], [i + 1, j + 1], [i - 1, j - 1], [i + 1, j - 1], [i - 1, j + 1]]) if (!seen.has(`${p},${q}`) && open(p, q)) { seen.add(`${p},${q}`); stack.push([p, q]); }
+    }
+    const spots = { 'by the trunk': nearTo(SP.APPLE_TREE, 1.4), 'by the cart': nearTo(SP.CART), 'by the shelf': nearTo(SP.SHELF, 1.3), ...Object.fromEntries(SP.APPLE_SPOTS.map((s, i) => [`apple ${i}`, s])), ...Object.fromEntries(SP.ACORN_SPOTS.map((s, i) => [`acorn ${i}`, s])) };
+    for (const [name, p] of Object.entries(spots)) {
+      expect(inside(p.x, p.z, 1), name).toBe(true);
+      expect(open(...cell(p)), `${name} is open`).toBe(true);
+      expect(seen.has(String(cell(p))), `${name} is reached`).toBe(true);
+    }
+    for (const p of [...SP.APPLE_SPOTS, ...SP.ACORN_SPOTS, SP.BURDOCK_AT_TREE, SP.BURDOCK_AT_SHELF, ...SP.BURDOCK_ROUTE, ...SP.trailMarks()]) for (const c of solid) expect(Math.hypot(p.x - c.x, p.z - c.z) - c.r, `${p.x},${p.z} vs a solid thing at ${c.x},${c.z}`).toBeGreaterThan(0.2);
+    const stranded = [];
+    for (let i = 0; i <= n; i++) for (let j = 0; j <= n; j++) if (open(i, j) && !seen.has(`${i},${j}`)) stranded.push([at(i), at(j)]);
+    expect(stranded).toEqual([]);
+    expect(SP.trailMarks().length).toBeGreaterThanOrEqual(12);
+    expect(SP.trailMarks().every((m) => inside(m.x, m.z, 1))).toBe(true);
+    expect(SP.SQUIRREL_FROM.y).toBeGreaterThan(1.5); // (its branch)
+  });
+
+  it('says its lines in plain words that are the same in both word sets, with nothing from the series, in the card too', () => {
+    const ids = Object.keys(HOLLOW_LINES);
+    expect(ids.length).toBeGreaterThanOrEqual(12);
+    const family = ids.map((id) => phrase(id));
+    expect(withOffWords(() => ids.map((id) => phrase(id)))).toEqual(family);
+    expect(withPublicWords(() => ids.map((id) => phrase(id)))).toEqual(family);
+    setHollow(true);
+    let card;
+    try { card = cardsNow().hollow; } finally { setHollow(null); }
+    const lines = card.lines();
+    expect(lines.length).toBeGreaterThanOrEqual(1); expect(lines.length).toBeLessThanOrEqual(4);
+    for (const text of [...family, card.title, ...lines, ...card.done]) expect(bannedIn(text), text).toBeNull();
+    for (const text of withOffWords(() => ids.map((id) => phrase(id)))) expect(bannedIn(text), text).toBeNull();
+    for (const [id, text] of Object.entries(HOLLOW_LINES)) expect(text, id).toMatch(/^(E — )?[A-Z]/);
+    for (const text of family) expect(text.toLowerCase()).not.toMatch(/predator|prey|kill|blood|hurt|afraid|scared|danger|frost|winter|sleep/); // (no danger; nothing of the later stages is promised)
+    for (const id of ids.filter((k) => k.startsWith('hollow.story.'))) expect(phrase(id).length, id).toBeLessThanOrEqual(120);
+  });
+
+  it('shakes the tree the same way every time: three apples for a real hop that comes down by the trunk, and never otherwise', () => {
+    const tree = SP.APPLE_TREE, hop = (dx, dz, air = 0.3) => ({ x: tree.x + dx, z: tree.z + dz, air });
+    expect(SR.shakeApples(tree, hop(0.9, 0), false)).toBe(3);
+    for (let a = 0; a < 360; a += 15) for (const r of [0.8, 1.5, SR.SHAKE_R - 0.001]) expect(SR.shakeApples(tree, hop(Math.cos(a) * r, Math.sin(a) * r), false), `${a} deg at ${r} m`).toBe(3);
+    for (let a = 0; a < 360; a += 15) for (const r of [SR.SHAKE_R + 0.05, 4, 9, 30]) expect(SR.shakeApples(tree, hop(Math.cos(a) * r, Math.sin(a) * r), false), `${a} deg at ${r} m`).toBe(0); // (too far)
+    for (const air of [0, 0.05, SR.HOP_MIN_S - 0.01]) expect(SR.shakeApples(tree, hop(0.9, 0, air), false), `a hop of ${air} s`).toBe(0); // (a step is not a hop)
+    expect(SR.shakeApples(tree, hop(0.9, 0), true)).toBe(0); // (a tree shaken once holds no more)
+    expect(SR.shakeApples(tree, hop(0.9, 0), false)).toBe(SR.shakeApples(tree, hop(0.9, 0), false));
+    // the hop-watcher: the paws come down on the frame the pounce ends, with the time they were up
+    let h = { air: 0 }, landed = 0;
+    for (const pouncing of [false, true, true, true, false, false]) { const s = SR.hopStep(h, pouncing, 0.1); h = { air: s.air }; landed = landed || s.landed; }
+    expect(landed).toBeCloseTo(0.3, 5);
+    expect(SR.hopStep({ air: 0 }, false, 0.1).landed).toBe(0);
+    for (const t of [-1, 0, 0.3, SR.FALL_S, 5]) expect(SR.applePose(t, 3, 0)).toBeGreaterThanOrEqual(0);
+    expect(SR.applePose(0.3, 3, 0)).toBeLessThan(3);
+    expect(SR.applePose(5, 3, 0)).toBe(0);
+  });
+
+  it('reaches every beat from the start, in order, and ends the first half cleanly', () => {
+    const none = { shaken: false, carted: false, belled: false, shelved: false, nutted: false };
+    const order = ['shaken', 'carted', 'belled', 'shelved', 'nutted'];
+    let beat = SR.BEAT.SHAKE;
+    const seen = [beat];
+    for (const fact of order) {
+      expect(SR.beatAfter(beat, none), `${fact} not yet`).toBe(beat);
+      const facts = { ...none, ...Object.fromEntries(order.slice(0, order.indexOf(fact) + 1).map((f) => [f, true])) };
+      const next = SR.beatAfter(beat, facts);
+      expect(next).toBe(beat + 1);
+      beat = next; seen.push(beat);
+    }
+    expect(seen).toEqual(Object.values(SR.BEAT));
+    expect(SR.beatAfter(SR.BEAT.TOLD, { shaken: true, carted: true, belled: true, shelved: true, nutted: true })).toBe(SR.BEAT.TOLD); // (stage 2 ends the slice: nothing after it)
+    expect(SR.beatAfter(SR.BEAT.SHAKE, { ...none, nutted: true, shelved: true })).toBe(SR.BEAT.SHAKE); // (no skipping ahead)
+    expect(Object.values(SR.BEAT).map(SR.stageOf)).toEqual([1, 1, 1, 2, 2, 0]);
+    expect(SR.squirrelWay(0)).toEqual({ way: 0, nut: false, done: false });
+    expect(SR.squirrelWay(SR.WATCH_S + SR.RUN_S).way).toBe(1);
+    expect(SR.squirrelWay(SR.WATCH_S + SR.RUN_S + SR.LEAVE_S).nut).toBe(true);
+    expect(SR.squirrelWay(1000)).toEqual({ way: 0, nut: true, done: true });
+  });
+
+  it('can be played from the start to the end with hops and presses: three apples to the cart and a bell, a trail and four acorns to the shelf, the squirrel\'s nut; nothing is saved', () => {
+    const r = storyRig();
+    const { story, life } = r;
+    r.at(P.HOLLOW_SPAWN); r.frame();
+    expect(story.beat).toBe(SR.BEAT.SHAKE);
+    expect(r.said[0]).toBe(phrase('hollow.story.look'));
+    expect(life.state().burdock).toMatchObject({ x: SP.BURDOCK_AT_TREE.x, z: SP.BURDOCK_AT_TREE.z }); // (she stands under the apple tree, not at her door)
+    expect(life.state().bubble).toBe(null); // (the cat is across the hollow)
+    expect(r.colliders).toHaveLength(2); // the cart and the shelf
+    // a walk past the tree does nothing; a hop far from it does nothing
+    r.at(P.HOLLOW_SPAWN); r.frames(2);
+    r.hop({ x: 0, z: 10 });
+    expect(story.state.fallen).toBe(false);
+    r.hop(nearTo(SP.APPLE_TREE, 1.2), 0.05); // (too short to be a hop)
+    expect(story.state.fallen).toBe(false);
+    // by the trunk the story says what to press, and a real hop shakes the tree
+    r.at(nearTo(SP.APPLE_TREE, 1.2));
+    expect(story.prompt(r.cat.position)).toBe(phrase('hollow.prompt.shake'));
+    r.hop(nearTo(SP.APPLE_TREE, 1.2));
+    expect(story.state.fallen).toBe(true);
+    r.frames(2);
+    expect([...r.items.keys()].sort()).toEqual(['apple0', 'apple1', 'apple2']);
+    expect(story.state.falling).toBe(0);
+    expect(story.beat).toBe(SR.BEAT.CART);
+    // each apple to the cart, one at a time
+    r.at(nearTo(SP.CART, 1.2));
+    expect(story.prompt(r.cat.position)).toBeNull(); // (nothing in her mouth: nothing to say)
+    for (let i = 0; i < 3; i++) {
+      r.pick(`apple${i}`);
+      r.at(nearTo(SP.CART, 1.2));
+      expect(r.press(), `apple ${i}`).toBe(phrase('hollow.prompt.cart'));
+      r.frame();
+      expect(story.state.carted).toBe(i + 1);
+      expect(r.items.has(`apple${i}`)).toBe(false);
+    }
+    expect(r.said).toContain(phrase('hollow.story.cart'));
+    // the leaf and the bell, then the pantry opens
+    r.frames(1);
+    expect(story.state.bell).toBe(true);
+    expect(story.state.icon).toBe('leaf');
+    expect(r.said).toContain(phrase('hollow.story.leaf'));
+    r.frames(SR.BELL_S + 1);
+    expect(story.beat).toBe(SR.BEAT.PANTRY);
+    expect(story.state.trail).toBe(true);
+    expect(r.said).toContain(phrase('hollow.story.trail'));
+    expect([...r.items.keys()].sort()).toEqual(['acorn0', 'acorn1', 'acorn2', 'acorn3']);
+    expect(life.state().burdock).toMatchObject({ x: SP.BURDOCK_AT_SHELF.x, z: SP.BURDOCK_AT_SHELF.z }); // (reduced motion: she is at her door at once)
+    // four acorns, one at a time
+    for (let i = 0; i < 4; i++) {
+      r.pick(`acorn${i}`);
+      r.at(nearTo(SP.SHELF, 1.3));
+      expect(r.press(), `acorn ${i}`).toBe(phrase('hollow.prompt.shelf'));
+      r.frame();
+      expect(story.state.shelved).toBe(i + 1);
+    }
+    expect(story.beat).toBe(SR.BEAT.NUT);
+    expect(r.said).toContain(phrase('hollow.story.full'));
+    // the squirrel watches, then leaves a nut on the shelf
+    let atShelf = false;
+    for (let i = 0; i < 200 && story.beat !== SR.BEAT.TOLD; i++) { r.frame(); const q = life.state().squirrel; if (Math.hypot(q.x - SP.SQUIRREL_TO.x, q.z - SP.SQUIRREL_TO.z) < 0.5) atShelf = true; }
+    expect(atShelf).toBe(true);
+    expect(story.state.nut).toBe(true);
+    expect(r.said).toContain(phrase('hollow.story.nut'));
+    expect(story.beat).toBe(SR.BEAT.TOLD);
+    expect(r.said.at(-1)).toBe(phrase('hollow.story.told'));
+    const q = life.state().squirrel;
+    expect([q.x, q.y, q.z]).toEqual([LP.SQUIRREL.x, LP.SQUIRREL.y, LP.SQUIRREL.z]); // (home on its branch again)
+    r.frames(5);
+    expect(story.beat).toBe(SR.BEAT.TOLD); // (the first half ends here: nothing after it)
+    expect(r.writes).toEqual([]);
+    story.dispose();
+    r.frame();
+    expect(life.state().burdock).toMatchObject({ x: LP.BURDOCK.x, z: LP.BURDOCK.z }); // (the life is her own again)
+    life.dispose();
+  });
+
+  it('shakes the tree with E as well as with a hop, from anywhere near the trunk (the verb is a pure function of the hop and the tree)', () => {
+    const r = storyRig();
+    r.at({ x: SP.APPLE_TREE.x + SR.SHAKE_R + 0.4, z: SP.APPLE_TREE.z });
+    expect(r.press()).toBe(phrase('hollow.prompt.shake'));
+    r.frames(1);
+    expect(r.story.state.fallen).toBe(true);
+    r.at(nearTo(SP.APPLE_TREE, 1.2));
+    expect(r.story.prompt(r.cat.position)).toBeNull(); // (shaken: nothing more to shake)
+    r.hop(nearTo(SP.APPLE_TREE, 1.2));
+    expect(r.story.state.lying.length + r.story.state.falling).toBe(3); // (never more than three)
+    r.at({ x: SP.APPLE_TREE.x + SR.SHAKE_R + 3, z: SP.APPLE_TREE.z });
+    expect(r.story.prompt(r.cat.position)).toBeNull();
+    r.story.dispose(); r.life.dispose();
+  });
+
+  it('cannot stall: ninety seconds of nothing and the story takes the next step itself, all the way to the end, and nothing is lost or saved', () => {
+    const r = storyRig();
+    r.at(P.HOLLOW_SPAWN);
+    r.frames(SR.NUDGE_S - 5, 0.25);
+    expect(r.story.state.fallen).toBe(false); // (not yet)
+    r.frames(10, 0.25);
+    expect(r.story.state.fallen).toBe(true); // (the 90-second gust)
+    expect(r.said).toContain(phrase('hollow.story.gust'));
+    const beats = new Set();
+    for (let i = 0; i < 6000 && r.story.beat !== SR.BEAT.TOLD; i++) { r.frame(0.25); beats.add(r.story.beat); }
+    expect([...beats].sort()).toEqual([SR.BEAT.CART, SR.BEAT.BELL, SR.BEAT.PANTRY, SR.BEAT.NUT, SR.BEAT.TOLD].sort());
+    expect(r.story.state).toMatchObject({ carted: 3, shelved: 4, bell: true, nut: true });
+    expect(r.writes).toEqual([]);
+    r.story.dispose(); r.life.dispose();
+  });
+
+  it('keeps the walk moving when she is in the middle of a carry: a held apple is the one the nudge takes', () => {
+    const r = storyRig();
+    r.at(nearTo(SP.APPLE_TREE, 1.2)); r.hop(nearTo(SP.APPLE_TREE, 1.2)); r.frames(2);
+    r.pick('apple1');
+    for (let i = 0; i < 400 && r.story.state.carted === 0; i++) r.frame(0.25);
+    expect(r.story.state.carted).toBe(1);
+    expect(r.held.id).toBeNull(); // (the held apple went to the cart)
+    expect(r.items.has('apple1')).toBe(false);
+    r.story.dispose(); r.life.dispose();
+  });
+
+  it('gives Burdock her bubble (apple, then leaf, then acorn), walks her to the pantry under motion, and puts the life back at the end of the walk', () => {
+    const r = storyRig({ reducedMotion: false });
+    r.at({ x: SP.BURDOCK_AT_TREE.x + 4, z: SP.BURDOCK_AT_TREE.z + 4 });
+    r.frames(1);
+    expect(r.life.state().bubble).toBe('apple');
+    r.hop(nearTo(SP.APPLE_TREE, 1.2)); r.frames(0.3);
+    expect(r.story.state.falling).toBe(3); // (they fall, they do not just appear)
+    expect(r.items.size).toBe(0);
+    r.frames(1.5);
+    expect(r.items.size).toBe(3);
+    for (let i = 0; i < 3; i++) { r.pick(`apple${i}`); r.at(nearTo(SP.CART, 1.2)); r.press(); r.frame(); }
+    expect(r.story.state.bell).toBe(false); // (the leaf is still drifting down)
+    r.frames(SR.LEAF_S + 0.5);
+    expect(r.story.state.bell).toBe(true);
+    r.at({ x: SP.BURDOCK_AT_TREE.x + 4, z: SP.BURDOCK_AT_TREE.z + 4 });
+    r.frames(0.5);
+    expect(r.life.state().bubble).toBe('leaf');
+    r.frames(SR.BELL_S + 0.5);
+    expect(r.story.beat).toBe(SR.BEAT.PANTRY);
+    expect(r.story.state.walking).toBe(true);
+    r.frames(2);
+    expect(r.life.state().bubble).toBe('acorn');
+    expect(Number.isFinite(r.story.state.stand.heading)).toBe(true); // (she faces the way she walks)
+    let guard = 0;
+    while (r.story.state.walking && guard++ < 600) r.frame(0.25);
+    expect(r.story.state.walking).toBe(false);
+    expect(r.story.state.stand).toMatchObject({ x: SP.BURDOCK_AT_SHELF.x, z: SP.BURDOCK_AT_SHELF.z });
+    r.frame();
+    expect(Math.abs(r.life.state().burdock.x - SP.BURDOCK_AT_SHELF.x)).toBeLessThan(1e-6);
+    expect(r.writes).toEqual([]);
+    r.story.dispose(); r.frame();
+    expect(r.life.state().burdock.x).toBe(LP.BURDOCK.x);
+    r.life.dispose();
+  });
+
+  it('asks for the shared cue marks only: a goal, a caller, the things to take (no arrows)', async () => {
+    const { hollowCue } = await import('../src/placestory/hollow/cue.js');
+    const base = { burdock: { x: 1, z: 2 }, holding: null, apples: [], acorns: [], carted: 0, shelved: 0 };
+    expect(hollowCue({ ...base, beat: SR.BEAT.SHAKE })).toMatchObject({ key: '1.shake', goal: { x: SP.APPLE_TREE.x, z: SP.APPLE_TREE.z }, caller: { x: 1, z: 2 } });
+    expect(hollowCue({ ...base, beat: SR.BEAT.CART, apples: [{ id: 'apple0', x: -10, z: -3 }] })).toMatchObject({ key: '1.apples.0', take: [{ id: 'apple0' }] });
+    expect(hollowCue({ ...base, beat: SR.BEAT.CART, holding: 'apple0' })).toMatchObject({ key: '1.cart.0', goal: { x: SP.CART.x, z: SP.CART.z } });
+    expect(hollowCue({ ...base, beat: SR.BEAT.PANTRY, acorns: [{ id: 'acorn0', x: -7, z: -22 }] })).toMatchObject({ key: '2.acorns.0' });
+    expect(hollowCue({ ...base, beat: SR.BEAT.PANTRY, holding: 'acorn2', shelved: 2 })).toMatchObject({ key: '2.shelf.2', goal: { x: SP.SHELF.x, z: SP.SHELF.z } });
+    for (const b of [SR.BEAT.BELL, SR.BEAT.NUT, SR.BEAT.TOLD]) expect(hollowCue({ ...base, beat: b })).toBeNull();
+  });
+
+  it('keeps the life\'s own behaviour when no story asks: Burdock at her door, the squirrel on its branch, her apple picture', () => {
+    const s = new THREE.Scene(), life = build(s).life({ reducedMotion: true });
+    life.update(0.1, 0, { x: LP.BURDOCK.x, z: LP.BURDOCK.z + 4 });
+    expect(life.state()).toMatchObject({ bubble: 'apple', burdock: { x: LP.BURDOCK.x, z: LP.BURDOCK.z } });
+    life.story.stand({ x: -8, z: -3, lookX: -12, lookZ: -3 }); life.story.icon('acorn');
+    life.update(0.1, 0, { x: -8, z: 0 });
+    expect(life.state()).toMatchObject({ bubble: 'acorn', burdock: { x: -8, z: -3 } });
+    life.story.stand(undefined); life.story.icon(null);
+    life.update(0.1, 0, { x: LP.BURDOCK.x, z: LP.BURDOCK.z + 4 });
+    expect(life.state()).toMatchObject({ bubble: 'apple', burdock: { x: LP.BURDOCK.x, z: LP.BURDOCK.z } });
+    life.dispose();
+  });
+});
+
+// ---- the map step: Harvest Hollow on both maps and a way in, on for everyone (?hollow=0 turns it off) ----------------------------------------------------------
+describe('Harvest Hollow: on the maps and a way in, on for everyone; ?hollow=0 turns it off', () => {
+  const ids = () => Object.keys(CATALOG.areas);
+  const save = () => ({ edition: 'canon', points: 5000, walks: Object.fromEntries([...ids(), 'den'].map((id) => [id, 9])), area: 'neighborhood', unlocked: { cats: ['tabby'], accessories: [], areas: ids() }, equipped: { cat: 'tabby' } });
+  afterEach(() => { setHollow(null); });
+
+  it('the switch: on in a browser address (no value, =1), off only with ?hollow=0, a forced value wins, off with no address bar', async () => {
+    const { hollowOn } = await import('../src/hollowflag.js');
+    const at = (q) => { globalThis.location = /** @type {Location} */ (/** @type {unknown} */ ({ search: q })); return hollowOn(); };
+    try {
+      expect(at('')).toBe(true);
+      expect(at('?hollow=1')).toBe(true);
+      expect(at('?other=1')).toBe(true);
+      expect(at('?hollow=0')).toBe(false);
+      setHollow(false); expect(at('')).toBe(false);
+      setHollow(true); expect(at('?hollow=0')).toBe(true);
+    } finally { setHollow(null); delete (/** @type {any} */ (globalThis)).location; }
+    expect(hollowOn()).toBe(false); // (no address bar, as in node tests: off unless a test forces it)
+  });
+  it('with ?hollow=0: no stop, no road, no signpost, not a shown area; the catalog row stays (a reserved id with a flag)', async () => {
+    const { walkMapModel } = await import('../src/worldwalk/model.js');
+    const { liveEndsFor } = await import('../src/gateways.js');
+    const { areaShown } = await import('../src/edition.js');
+    expect(CATALOG.areas.hollow).toMatchObject({ name: 'Harvest Hollow', price: 0, flag: 'hollow', requires: { area: 'farm', walks: 2 } });
+    setHollow(false);
+    const m = walkMapModel(save(), CATALOG);
+    expect(m.stops.some((s) => s.id === 'hollow')).toBe(false);
+    expect(m.links.some((l) => l.a === 'hollow' || l.b === 'hollow')).toBe(false);
+    expect(liveEndsFor('river', CATALOG)).toEqual([]);
+    expect(liveEndsFor('hollow', CATALOG)).toEqual([]);
+    expect(areaShown(CATALOG.areas.hollow)).toBe(false);
+  });
+  it('with the flag: a stop on the walkable map joined to the River by the road, a label name, a landmark; both ends of the way in are live', async () => {
+    const { walkMapModel } = await import('../src/worldwalk/model.js');
+    const { buildGraph, reachable } = await import('../src/worldwalk/graph.js');
+    const { BOARD_LANDMARKS } = await import('../src/worldwalk/landmarks2.js');
+    const { liveEndsFor } = await import('../src/gateways.js');
+    setHollow(true);
+    const m = walkMapModel(save(), CATALOG);
+    expect(m.stops.find((s) => s.id === 'hollow')).toMatchObject({ name: 'Harvest Hollow', open: true });
+    expect(m.links.some((l) => (l.a === 'river' && l.b === 'hollow') || (l.a === 'hollow' && l.b === 'river'))).toBe(true);
+    const seen = reachable(buildGraph(m.stops, m.links, []), 'neighborhood');
+    expect(seen.has('hollow')).toBe(true);
+    expect(typeof BOARD_LANDMARKS.hollow).toBe('function');
+    expect(liveEndsFor('river', CATALOG).map((e) => e.id)).toEqual(['river-hollow']);
+    expect(liveEndsFor('hollow', CATALOG).map((e) => e.id)).toEqual(['hollow-river']);
+  });
+  it('the picture and the thumbnail are baked, and the walks key and story record are the reserved ones (no save change)', async () => {
+    const { existsSync } = await import('node:fs');
+    expect(existsSync('public/places/hollow.jpg') && existsSync('public/places/thumb/hollow.webp')).toBe(true);
+    const { defaultState } = await import('../src/progsanitize.js');
+    expect(defaultState().walks.hollow).toBe(0);
+    expect(STORY_PLACE_IDS).toContain('hollow');
+  });
+});
+
+describe('Harvest Hollow: the signposts stand on ground she can reach (the River end and the Hollow end)', () => {
+  it('each end has walkable ground within reach, reached on foot from its place\'s spawn, its posts clear of every collider, and the landing is walkable', async () => {
+    const { floodFrom } = await import('./helpers/flood.js');
+    const { endById, arrivalFor, GATE_REACH, GATE_HALF } = await import('../src/gateways.js');
+    const river = await import('../src/world/river.js');
+    const mods = { river: { world: river, spawn: river.SPAWN }, hollow: { world: { build }, spawn: P.HOLLOW_SPAWN } };
+    for (const [areaId, via] of [['river', 'river-hollow'], ['hollow', 'hollow-river']]) {
+      const e = endById(via).end;
+      const area = mods[areaId].world.build(new THREE.Scene(), { gateEnds: [e] });
+      const f = floodFrom(area, mods[areaId].spawn, (x, z) => isWalkableAt(area, x, z));
+      let spots = 0;
+      for (let dx = -GATE_REACH; dx <= GATE_REACH; dx += 0.1) for (let dz = -GATE_REACH; dz <= 0; dz += 0.1) {
+        const x = e.x + dx, z = e.z + dz;
+        if (Math.hypot(dx, dz) <= GATE_REACH - 0.05 && isWalkableAt(area, x, z) && f.reaches(x, z)) spots++;
+      }
+      expect(spots, `${via}: walkable spots within reach`).toBeGreaterThan(0);
+      for (const p of [{ x: e.x - GATE_HALF, z: e.z }, { x: e.x + GATE_HALF, z: e.z }]) for (const c of area.colliders) expect(Math.hypot(p.x - c.x, p.z - c.z) - c.r, `${via}: post (${p.x}, ${p.z}) vs collider (${c.x}, ${c.z})`).toBeGreaterThanOrEqual(1.2);
+      // she lands where this end's arrival says, inside its place, on ground that is walkable and reached from the spawn
+      const land = arrivalFor(e.id);
+      const toArea = mods[e.to].world.build(new THREE.Scene(), { gateEnds: [endById(e.twin).end] });
+      const g = floodFrom(toArea, mods[e.to].spawn, (x, z) => isWalkableAt(toArea, x, z));
+      expect(land.areaId).toBe(e.to);
+      expect(isWalkableAt(toArea, land.x, land.z) && g.reaches(land.x, land.z), `${e.id}: landing (${land.x}, ${land.z}) is walkable ground`).toBe(true);
+    }
+  }, 120000);
 });

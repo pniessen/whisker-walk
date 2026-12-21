@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import {
   GATE_REACH, GATE_HALF, GATE_POST_R, ARRIVE_IN, GATE_LOOKS, PLACEMENTS, INWARD_YAW,
   GATEWAY_ENDS, gatewayEnd, endsFor, endById, liveEndsFor, gatewayNear, arrivalFor,
@@ -30,6 +30,10 @@ const TABLE = [
   ['seaside', 'seaside-docks', 'docks-seaside', 10, 45, 'south', 'docks', 'docks-seaside', 'promenade', null],
   ['seaside', 'seaside-lighthouse', 'seaside-lighthouse', 12, -31.5, 'north', 'lighthouse', 'lighthouse-seaside', 'signpost', null],
   ['treehouse', 'treehouse-farm', 'farm-treehouse', 0, 29.5, 'south', 'farm', 'farm-treehouse', 'signpost', null],
+  ['river', 'river-hollow', 'river-hollow', -30, 48, 'south', 'hollow', 'hollow-river', 'signpost', null],
+  ['river', 'river-savanna', 'river-savanna', -49.5, 18, 'west', 'savanna', 'savanna-river', 'signpost', null],
+  ['hollow', 'hollow-river', 'river-hollow', 0, 29.5, 'south', 'river', 'river-hollow', 'signpost', null],
+  ['savanna', 'savanna-river', 'river-savanna', -54.5, 50.2, 'west', 'river', 'river-savanna', 'signpost', null],
   ['lighthouse', 'lighthouse-seaside', 'seaside-lighthouse', 14, 41, 'south', 'seaside', 'seaside-lighthouse', 'signpost', null],
   ['roofs', 'roofs-town', 'town-roofs', 14, 45.55, 'south', 'neighborhood', 'town-roofs', 'alleydoor', null],
   ['market', 'market-town', 'town-market', 0, 23.6, 'south', 'neighborhood', 'town-market', 'signpost', null],
@@ -45,11 +49,11 @@ describe('gateways', () => {
     expect(Object.values(GATEWAY_ENDS).flat().filter((e) => ['stonering', 'archway', 'hollow', 'cleft', 'grotto', 'hatch'].includes(e.look))).toEqual([]);
     expect(PLACEMENTS).toEqual(['edge', 'inside']);
     expect(INWARD_YAW).toEqual({ north: Math.PI, south: 0, east: Math.PI / 2, west: -Math.PI / 2 });
-    expect(Object.keys(GATEWAY_ENDS)).toEqual(['neighborhood', 'park', 'fair', 'farm', 'docks', 'seaside', 'treehouse', 'lighthouse', 'roofs', 'market', 'house']);
+    expect(Object.keys(GATEWAY_ENDS)).toEqual(['neighborhood', 'park', 'fair', 'farm', 'docks', 'seaside', 'treehouse', 'river', 'hollow', 'savanna', 'lighthouse', 'roofs', 'market', 'house']);
     expect(deepFrozen(GATEWAY_ENDS)).toBe(true);
     expect([GATE_LOOKS, PLACEMENTS, INWARD_YAW].every(Object.isFrozen)).toBe(true);
   });
-  it('the twenty ends stand where the table says', () => {
+  it('the twenty-four ends stand where the table says', () => {
     const rows = Object.entries(GATEWAY_ENDS).flatMap(([a, ends]) => ends.map((e) => [a, e.id, e.gateway, e.x, e.z, e.faces, e.to, e.twin, e.look, e.lane]));
     expect(rows).toEqual(TABLE);
     // the Park's lanes are gravel; the town's path to the Market is paved
@@ -68,15 +72,25 @@ describe('gateways', () => {
     ]);
     expect(Object.values(GATEWAY_ENDS).flat().filter((e) => e.look === 'none').map((e) => e.id)).toEqual(['town-house', 'house-town']);
   });
-  it('every map road has one end on each side, and the two ends twin each other', () => {
+  it('every map road has one end on each side, and the two ends twin each other', async () => {
     expect(GATEWAYS.map((g) => g.id)).toContain('town-roofs');
     expect(GATEWAYS.map((g) => g.id)).toContain('town-market');
     expect(GATEWAYS.map((g) => g.id)).toContain('town-house');
-    for (const g of GATEWAYS) {
-      const ends = Object.entries(GATEWAY_ENDS).flatMap(([a, es]) => es.filter((e) => e.gateway === g.id).map((e) => ({ a, e })));
-      expect(ends.map(({ a, e }) => `${a}>${e.to}`).sort(), g.id).toEqual([`${g.from}>${g.to}`, `${g.to}>${g.from}`].sort());
-      const [p, q] = ends.map(({ e }) => e);
-      expect([p.twin, q.twin]).toEqual([q.id, p.id]);
+    // The walk's ends are read when their module loads (src/gateways.js: the Lake and Fen ends follow its switch), so the roads are
+    // checked under a browser-like address, where that switch is on for everyone; a fresh load, as test/lakefenmap.test.js does.
+    vi.resetModules();
+    vi.stubGlobal('location', { search: '' });
+    try {
+      const gw = await import('../src/gateways.js');
+      const wm = await import('../src/worldmap.js');
+      for (const g of wm.GATEWAYS) {
+        const ends = Object.entries(gw.GATEWAY_ENDS).flatMap(([a, es]) => es.filter((e) => e.gateway === g.id).map((e) => ({ a, e })));
+        expect(ends.map(({ a, e }) => `${a}>${e.to}`).sort(), g.id).toEqual([`${g.from}>${g.to}`, `${g.to}>${g.from}`].sort());
+        const [p, q] = ends.map(({ e }) => e);
+        expect([p.twin, q.twin]).toEqual([q.id, p.id]);
+      }
+    } finally {
+      vi.unstubAllGlobals();
     }
   });
   it('a bad row throws and names itself', () => {
@@ -93,14 +107,14 @@ describe('gateways', () => {
     expect(gatewayEnd({ ...ok, look: 'promenade', wings: [2, 3] }).wings).toEqual([2, 3]);
     expect(endById('docks-seaside').end.wings).toEqual([18.6, 16.7]);
   });
-  it('only the signposts to the Rooftops, the Market, the Treehouse village and Lighthouse Point ask for a painted name board (sign)', () => {
+  it('only the signposts to the Rooftops, the Market, the Treehouse village, Lighthouse Point, Sunset Savanna and Harvest Hollow ask for a painted name board (sign)', () => {
     const ok = { id: 'x', gateway: 'g', x: 0, z: 0, faces: 'east', to: 'park', twin: 'y', look: 'signpost' };
     expect(gatewayEnd(ok).sign).toBe(false);
     expect(gatewayEnd({ ...ok, sign: true }).sign).toBe(true);
     expect(Object.isFrozen(gatewayEnd({ ...ok, sign: true }))).toBe(true);
     const signed = Object.values(GATEWAY_ENDS).flat().filter((e) => e.sign);
-    expect(signed.map((e) => e.id)).toEqual(['town-roofs', 'town-market', 'farm-treehouse', 'seaside-lighthouse']);
-    for (const e of Object.values(GATEWAY_ENDS).flat()) expect(e.sign, e.id).toBe(e.id === 'town-roofs' || e.id === 'town-market' || e.id === 'farm-treehouse' || e.id === 'seaside-lighthouse');
+    expect(signed.map((e) => e.id)).toEqual(['town-roofs', 'town-market', 'farm-treehouse', 'seaside-lighthouse', 'river-hollow', 'river-savanna']);
+    for (const e of Object.values(GATEWAY_ENDS).flat()) expect(e.sign, e.id).toBe(e.id === 'town-roofs' || e.id === 'town-market' || e.id === 'farm-treehouse' || e.id === 'seaside-lighthouse' || e.id === 'river-savanna' || e.id === 'river-hollow');
   });
   it('lookups', () => {
     expect(endsFor('island')).toEqual([]); expect(endsFor('__proto__')).toEqual([]); expect(endsFor(7)).toEqual([]);

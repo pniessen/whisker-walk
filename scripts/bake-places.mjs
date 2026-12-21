@@ -3,7 +3,9 @@
 // (tools/verify/bake-places-views.js) under the walk's own light, to public/places/thumb/<id>.webp (small, cosy, 400x225).
 // Re-run it when a place changes:  node scripts/bake-places.mjs [--only id,id | --stale] [--out dir] [--chrome path]
 // --stale bakes only the places whose world source changed since their picture was baked (hashes in <out>/sources.json,
-// scripts/placehash.mjs); --list-stale just prints them. test/worldwalk.thumbs.test.js fails while any picture is stale.
+// scripts/placehash.mjs: code only, so comment and JSDoc edits do not count); --list-stale just prints them.
+// test/worldwalk.thumbs.test.js only warns, naming the stale pictures: it never fails over one (it does fail on a missing
+// picture or a missing hash).
 // It starts its own Vite dev server (killed at the end, by its pid) and drives scripts/record-page.mjs, one Chrome per place.
 import { spawn, spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, rmSync, statSync, writeFileSync, readFileSync, copyFileSync } from 'node:fs';
@@ -11,6 +13,7 @@ import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { AREA_LOADERS } from '../src/world/areas.js';
+import { registryIds } from './worldcards.mjs';
 import { pickChrome } from './chromepath.mjs';
 import { runBrowser } from './browserclose.mjs';
 import { placeHash, viewOf, readSources, staleIds } from './placehash.mjs';
@@ -20,7 +23,7 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const args = process.argv.slice(2);
 const opt = (name, dflt) => { const i = args.indexOf(name); return i >= 0 ? args[i + 1] : dflt; };
 const out = opt('--out', join(root, 'public/places/thumb'));
-const everyId = Object.keys(AREA_LOADERS).filter((k) => !['garden', 'upstairs', 'playroom'].includes(k)); // the places with a card
+const everyId = [...new Set([...Object.keys(AREA_LOADERS), ...registryIds()])].filter((k) => !['garden', 'upstairs', 'playroom', 'skyreach'].includes(k)); // the places with a card (in plain Node the registry's worlds come from its folder)
 if (args.includes('--list-stale')) { console.log(staleIds(everyId, out).join('\n')); process.exit(0); }
 const ids = args.includes('--stale') ? staleIds(everyId, out) : (opt('--only', '') || everyId.join(',')).split(',').filter(Boolean);
 if (!ids.length) { console.log('every picture is up to date'); process.exit(0); }

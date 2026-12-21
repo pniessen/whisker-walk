@@ -1,0 +1,379 @@
+// The Tulip Polder contract: every pass's guarantees in one file (docs/test-diet.md). A NEW PASS ADDS ROWS HERE, not a new test file.
+// Slice 1 (the layout), design docs/superpowers/specs/2026-12-10-tulip-polder-design.md: the walk flood over the real ground (every free point reachable from the spawn), the dyke's ramps that
+// never drop her, nothing standing on a path, no gap in the dyke's wall. The plan's own numbers are pinned in test/tulippolder.contract.test.js.
+import { describe, it, expect } from 'vitest';
+import * as THREE from 'three';
+import { stubCanvasDocument } from './helpers/canvas.js';
+import { readSource } from './helpers/readsrc.js';
+
+stubCanvasDocument({ pointerLock: true });
+
+const P = await import('../src/world/polderplan.js');
+const { loadPolderStages } = await import('../src/world/polderstages.js');
+await loadPolderStages(); // stage b (the dyke, fields, mill, barn and trees) is part of the place
+const { build } = await import('../src/world/polder.js');
+const { isWalkableAt } = await import('../src/player.js');
+const { validateGround, STEP_MAX, MAX_PATH_GRADE } = await import('../src/ground.js');
+const { DEV_WORLD_IDS } = await import('../src/devworlds.js');
+
+const scene = new THREE.Scene();
+const area = build(scene);
+const ground = area.ground;
+const STEP = 0.5;
+const B = P.POLDER_BOUNDS;
+/** The plan's walkable ground: the polder floor east of the dyke's foot, the dyke's top path and its two ramps. */
+function inRegion(/** @type {number} */ x, /** @type {number} */ z) {
+  const D = P.DYKE;
+  if (x < B.minX || x > B.maxX || z < B.minZ || z > B.maxZ) return false;
+  if (x >= D.maxX) return true;
+  if (Math.abs(x - D.topX) <= D.topPathW / 2) return true;
+  return D.ramps.some((r) => Math.abs(z - r.z) <= r.w / 2 && x >= Math.min(r.fromX, r.toX) && x <= Math.max(r.fromX, r.toX));
+}
+const standable = (/** @type {number} */ x, /** @type {number} */ z) => isWalkableAt(area, x, z) && ground.y(x, z) > P.WALL_BASE + 0.5;
+
+/** The four-neighbour flood on a 0.5 m grid from the spawn, across the ground's own step rule (a rim of 0.3 m or more is a wall in both directions). */
+function flood() {
+  const nx = Math.round((B.maxX - B.minX) / STEP) + 1, nz = Math.round((B.maxZ - B.minZ) / STEP) + 1;
+  const seen = new Uint8Array(nx * nz);
+  const at = (/** @type {number} */ i, /** @type {number} */ j) => [B.minX + i * STEP, B.minZ + j * STEP];
+  const si = Math.round((area.spawn.x - B.minX) / STEP), sj = Math.round((area.spawn.z - B.minZ) / STEP);
+  expect(standable(...at(si, sj)), 'the spawn is free').toBe(true);
+  const stack = [[si, sj]];
+  seen[si * nz + sj] = 1;
+  while (stack.length) {
+    const [i, j] = /** @type {number[]} */ (stack.pop());
+    const [x, z] = at(i, j);
+    for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const p = i + di, q = j + dj;
+      if (p < 0 || q < 0 || p >= nx || q >= nz || seen[p * nz + q]) continue;
+      const [px, pz] = at(p, q);
+      if (!standable(px, pz) || !ground.canStep(x, z, px, pz)) continue;
+      seen[p * nz + q] = 1;
+      stack.push([p, q]);
+    }
+  }
+  const cells = [];
+  for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) { const [x, z] = at(i, j); cells.push({ x, z, free: standable(x, z), reached: seen[i * nz + j] === 1 }); }
+  const reachesWithin = (/** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ r) => cells.some((c) => c.reached && Math.hypot(c.x - x, c.z - z) <= r);
+  return { cells, reachesWithin };
+}
+const F = flood();
+
+describe('Tulip Polder: the plan', () => {
+  it('names the place and keeps the spawn inside the bounds', () => {
+    expect(P.POLDER_NAME).toBe('Tulip Polder');
+    expect(P.POLDER_SPAWN.x).toBeGreaterThan(B.minX);
+    expect(P.POLDER_SPAWN.x).toBeLessThan(B.maxX);
+    expect(P.POLDER_SPAWN.z).toBeGreaterThan(B.minZ);
+    expect(P.POLDER_SPAWN.z).toBeLessThan(B.maxZ);
+  });
+});
+
+describe('Tulip Polder: the layout (slice 1)', () => {
+  it('is a place on for everyone (?polder=0 turns it off; ?polder=1 still starts a solo walk) with a lazy life (slice 2) and a walk-scoped story (slice 3) but no jobs, no catalogue row and no save key of its own', () => {
+    expect(DEV_WORLD_IDS).toContain('polder');
+    expect(area.ground.flat).toBe(false);
+    expect(area.colliders).toEqual(P.polderColliders());
+    expect(area.pois).toEqual(P.TULIPPOLDER_POIS);
+    expect(area.waters).toBe(P.WATERS);
+    expect(area.waterFx).toHaveLength(2); // the canal and the river; the sixteen ditch rings are painted
+    expect(area.perches).toEqual([]);
+    expect(area.collectibles).toEqual([]);
+    expect(area.critterSpawns).toEqual([]);
+    expect(typeof area.life).toBe('function'); // the life (slice 2) is its own lazy stage; the jobs are a later slice
+  });
+  it('stands on a finite ground whose strips are no steeper than 1 in 3', () => {
+    expect(validateGround(P.polderGroundSpec())).toEqual([]);
+  });
+  it('keeps the polder floor flat at 0 m, the dyke top at 3.5 m and the dyke slope a rim of 4 m', () => {
+    for (const [x, z] of [[P.POLDER_SPAWN.x, P.POLDER_SPAWN.z], [30, -30], [-49.9, 0], [7, 0]]) expect(ground.y(x, z)).toBe(0);
+    expect(ground.y(P.DYKE.topX, 0)).toBe(P.DYKE.topY);
+    expect(ground.y(P.DYKE.topX, B.minZ)).toBe(P.DYKE.topY);
+    expect(ground.y(-52, 0)).toBe(P.WALL_BASE);
+    expect(ground.y(-58, 0)).toBe(P.WALL_BASE);
+  });
+  it('lets her reach every free point from the spawn (the walk flood over the real ground, colliders and cat width included)', () => {
+    const free = F.cells.filter((c) => c.free && inRegion(c.x, c.z));
+    expect(free.length).toBeGreaterThan(15000);
+    expect(free.filter((c) => !c.reached).map((c) => [c.x, c.z])).toEqual([]);
+    expect(F.cells.filter((c) => c.reached && !inRegion(c.x, c.z))).toEqual([]); // and nowhere else: never down the dyke's slope
+  });
+  it('reaches every point of interest, both ramps and their feet, the dyke top, every bridge, the quay, the jetty and every field', () => {
+    for (const p of [...P.POLDER_POIS, P.QUAY, P.NORTH_LANDING]) expect(F.reachesWithin(p.x, p.z, 0.75), `${p.x}, ${p.z}`).toBe(true);
+    for (const r of P.DYKE.ramps) for (const x of [r.fromX, (r.fromX + r.toX) / 2, P.DYKE.topX]) expect(F.reachesWithin(x, r.z, 0.75), `ramp ${r.z} at ${x}`).toBe(true);
+    for (const z of [-48, -20, 0, 20, 48]) expect(F.reachesWithin(P.DYKE.topX, z, 0.75), `dyke top at ${z}`).toBe(true);
+    expect(F.reachesWithin(P.LIFT_BRIDGE.x, P.LIFT_BRIDGE.z, 0.75)).toBe(true);
+    for (const f of P.FIELDS) expect(F.reachesWithin((f.minX + f.maxX) / 2, (f.minZ + f.maxZ) / 2, 0.75), f.id).toBe(true);
+    for (const w of P.WATERS) for (const d of w.decks) expect(F.reachesWithin((d.minX + d.maxX) / 2, (d.minZ + d.maxZ) / 2, 0.75), `${w.id} deck`).toBe(true);
+  });
+  it('crosses the canal only on the lifting bridge, the quay and the jetty, and every field only by its four plank bridges', () => {
+    // the canal's east and west banks are joined by the bridge: from the bank at (10, -15) a free walk reaches (4, -15), and no other crossing at the same z.
+    expect(F.reachesWithin(4, -15, 0.75) && F.reachesWithin(10, -15, 0.75)).toBe(true);
+    const nearDeck = (/** @type {number} */ x, /** @type {number} */ z) => P.WATERS.some((w) => w.decks.some((d) => Math.hypot(Math.max(d.minX - x, 0, x - d.maxX), Math.max(d.minZ - z, 0, z - d.maxZ)) <= 0.3));
+    const wet = F.cells.filter((c) => c.reached && P.inWater(c.x, c.z) && !nearDeck(c.x, c.z));
+    expect(wet).toEqual([]); // dry feet only: the flood never enters the water, except on a deck's own edge (a grid cell on the edge line)
+    for (const f of P.FIELDS) expect(P.ditches().filter((d) => d.id.startsWith(f.id) && d.decks.length === 1)).toHaveLength(4);
+  });
+  it('never drops her on a ramp: every step within the ground rule, a grade of 1 in 5, rising all the way from the floor to the top path', () => {
+    for (const r of P.DYKE.ramps) {
+      let prev = ground.y(r.fromX, r.z);
+      expect(prev).toBe(0);
+      for (let x = r.fromX; x >= r.toX - 1e-9; x -= 0.05) {
+        const y = ground.y(x, r.z);
+        expect(y, `x ${x}`).toBeGreaterThanOrEqual(prev - 1e-9);
+        expect(y - prev).toBeLessThanOrEqual(STEP_MAX);
+        expect(ground.canStep(x + 0.05, r.z, x, r.z)).toBe(true);
+        expect(ground.canStep(x, r.z, x + 0.05, r.z)).toBe(true);
+        prev = y;
+      }
+      expect(prev).toBeCloseTo(r.rise, 9);
+      expect(r.rise / Math.abs(r.fromX - r.toX)).toBeLessThanOrEqual(MAX_PATH_GRADE);
+    }
+  });
+  it('has no gap in the dyke: every step from the floor, a ramp or the top path into its slope is blocked, in both directions', () => {
+    let edges = 0;
+    for (let x = B.minX; x <= B.maxX; x += 0.25) for (let z = B.minZ; z <= B.maxZ; z += 0.25) {
+      if (!inRegion(x, z)) continue;
+      for (const [dx, dz] of [[0.25, 0], [-0.25, 0], [0, 0.25], [0, -0.25]]) {
+        if (inRegion(x + dx, z + dz)) continue;
+        if (x + dx < B.minX || x + dx > B.maxX || z + dz < B.minZ || z + dz > B.maxZ) continue; // the bounds are the walk's own edge
+        edges += 1;
+        expect(ground.canStep(x, z, x + dx, z + dz), `${x}, ${z} -> ${dx}, ${dz}`).toBe(false);
+        expect(ground.canStep(x + dx, z + dz, x, z)).toBe(false);
+      }
+    }
+    expect(edges).toBeGreaterThan(1000);
+  });
+  it('puts nothing solid on a path, and keeps every path and tree on walkable, dry ground', () => {
+    for (const c of area.colliders) {
+      if (c.r > 1.5) continue; // the barn's ring and the mill, checked below
+      expect(P.pathGap(c.x, c.z) - c.r, `collider ${c.x}, ${c.z}`).toBeGreaterThanOrEqual(-1e-9);
+    }
+    expect(P.pathGap(P.MILL.x, P.MILL.z) - (P.MILL.r + 0.3)).toBeGreaterThanOrEqual(0);
+    for (const c of area.colliders.filter((q) => q.r > 1.5 || Math.abs(q.x - P.BARN.x) < P.BARN.w / 2 + 1 && Math.abs(q.z - P.BARN.z) < P.BARN.d / 2 + 1)) expect(P.pathGap(c.x, c.z) - c.r, `solid ${c.x}, ${c.z}`).toBeGreaterThanOrEqual(-1e-9);
+    for (const g of P.PATHS) for (const [ax, az, bx, bz] of g.segs) for (let t = 0; t <= 1; t += 0.05) {
+      const x = ax + (bx - ax) * t, z = az + (bz - az) * t;
+      expect(ground.y(x, z), `path ${x}, ${z}`).toBeGreaterThan(P.WALL_BASE + 0.5);
+    }
+    for (const t of [...P.poplars(), ...P.willows()]) { expect(ground.y(t.x, t.z)).toBe(0); expect(P.inWater(t.x, t.z)).toBe(false); }
+  });
+  it('holds the places of interest apart from every collider, and keeps the stork pole and the winch post on dry ground', () => {
+    for (const p of P.POLDER_POIS) for (const c of area.colliders) expect(Math.hypot(p.x - c.x, p.z - c.z), `${p.x}, ${p.z}`).toBeGreaterThan(c.r);
+    for (const p of [P.STORK_POLE, P.WINCH_POST]) expect(P.inWater(p.x, p.z)).toBe(false);
+  });
+  it('reads no clock and draws no random number', () => {
+    for (const f of ['polder.js', 'polderplan.js', 'polderland.js', 'polderparts.js', 'polderstageb.js']) expect(readSource(`src/world/${f}`)).not.toMatch(/Math\.random\(|Date\.now\(|performance\.now\(/);
+  });
+});
+
+// Slice 2 (the life): Wiek, the lambs and ewes, the storks, the duck pairs and the sound spots, from tulippolderlifeplan.js.
+describe('Tulip Polder: the life (slice 2)', async () => {
+  const LP = await import('../src/world/tulippolderlifeplan.js');
+  const M = await import('../src/world/polderlifemove.js');
+  const inB = (/** @type {number} */ x, /** @type {number} */ z) => x >= B.minX && x <= B.maxX && z >= B.minZ && z <= B.maxZ;
+  const everyRoute = () => /** @type {[string, any, number][]} */ ([['wiek', LP.WIEK.route, M.SPEED.wiek], ...LP.LAMBS.map((c, i) => [`lamb${i}`, c.route, M.SPEED.lamb]), ...LP.EWES.map((c, i) => [`ewe${i}`, c.route, M.SPEED.ewe]), ...LP.DUCK_PAIRS.map((c, i) => [`duck${i}`, M.trimRoute(c.route, P.polderColliders()), M.SPEED.duck])]);
+  it('keeps every walker on its route: inside the bounds, off the colliders and out of the water, the same at the same T', () => {
+    for (const [name, route, speed] of everyRoute()) for (let T = 0; T < 300; T += 3.7) {
+      const a = M.routePose(route, speed, T, { x: 0, z: 0, yaw: 0 }), b = M.routePose(route, speed, T, { x: 9, z: 9, yaw: 9 });
+      expect(a, name).toEqual(b);
+      expect(inB(a.x, a.z), `${name} at ${T}`).toBe(true);
+      expect(P.inWater(a.x, a.z), `${name} water at ${T}`).toBe(false);
+      for (const c of area.colliders) expect(Math.hypot(a.x - c.x, a.z - c.z) - c.r, `${name} collider at ${T}`).toBeGreaterThan(0);
+    }
+  });
+  it('flies the storks one long loop that circles the mill, lands on the nest at 7 m, and comes back to where it began', () => {
+    const o = { x: 0, y: 0, z: 0, yaw: 0, perched: false, flap: 0 };
+    let perched = 0, circled = false, nearNest = 99;
+    for (let T = 0; T < 200; T += 0.25) for (const w of [0, 1]) {
+      M.storkPose(w, T, o);
+      expect(Number.isFinite(o.x + o.y + o.z + o.yaw), `stork ${w} at ${T}`).toBe(true);
+      expect(o.y).toBeGreaterThanOrEqual(M.FLIGHT.nestY - 0.01);
+      if (o.perched) { perched++; expect(o.y).toBe(M.FLIGHT.nestY); nearNest = Math.min(nearNest, Math.hypot(o.x - LP.STORK_NEST.x, o.z - LP.STORK_NEST.z)); }
+      if (Math.abs(Math.hypot(o.x - P.MILL.x, o.z - P.MILL.z) - M.FLIGHT.ring) < 0.5) circled = true;
+    }
+    expect(perched).toBeGreaterThan(20);
+    expect(nearNest).toBeLessThan(0.01);
+    expect(circled).toBe(true);
+    const F = M.FLIGHT, total = F.route + F.glide + F.circle + F.descend + F.perch + F.lift, a = { ...M.storkPose(0, 5, o), flap: 0 }, b = { ...M.storkPose(0, 5 + total, o), flap: 0 };
+    expect(b).toEqual(a);
+  });
+  it('notices the cat gently: a smooth weight that is 0 out of reach and 1 close, never a position change', () => {
+    expect(M.notice(0, 0, undefined, 6)).toBe(0);
+    expect(M.notice(0, 0, { x: 20, z: 0 }, 6)).toBe(0);
+    expect(M.notice(0, 0, { x: 1, z: 0 }, 6)).toBe(1);
+    const mid = M.notice(0, 0, { x: 4.5, z: 0 }, 6);
+    expect(mid).toBeGreaterThan(0); expect(mid).toBeLessThan(1);
+  });
+  it('builds a handful of draws that dispose cleanly twice, keep the stage\'s budget, and hold still under reduced motion', () => {
+    const s = new THREE.Scene(), a = build(s), before = s.children.length;
+    const life = a.life({});
+    expect(s.children.length).toBe(before + 1);
+    let draws = 0, tris = 0;
+    life.group.traverse((o) => { const m = /** @type {THREE.InstancedMesh} */ (o); if (m.isMesh) { draws++; const g = m.geometry; tris += ((g.index ? g.index.count : g.attributes.position.count) / 3) * (m.isInstancedMesh ? m.count : 1); } });
+    expect(draws).toBeLessThanOrEqual(LP.LIFE_COUNTS.lifeMeshes);
+    expect(tris).toBeLessThan(LP.LIFE_COUNTS.lifeTris);
+    const cat = { x: -36, z: -12 }, snap = (/** @type {any} */ l) => l.group.children.map((/** @type {any} */ c) => (c.isInstancedMesh ? Array.from(c.instanceMatrix.array).join() : c.position.toArray().join())).join('|');
+    const live = a.life({ reducedMotion: false }), held = a.life({ reducedMotion: true });
+    const f0 = snap(live), h0 = snap(held);
+    for (let i = 0; i < 60; i++) { live.update(0.1, i * 0.1, cat); held.update(0.1, i * 0.1, cat); }
+    expect(snap(live)).not.toBe(f0);
+    expect(snap(held)).toBe(h0);
+    for (const l of [life, live, held]) expect(() => { l.update(0.016, 0, { x: 0, z: 20 }); l.dispose(); l.dispose(); l.update(0.016, 0, undefined); }).not.toThrow();
+    expect(s.children.length).toBe(before);
+  });
+  it('plays only existing sounds at its sound spots, while she stands near one, and nothing when she is away', () => {
+    const calls = /** @type {string[]} */ ([]);
+    const audio = { bleat: () => calls.push('bleat'), peep: () => calls.push('peep'), creak: () => calls.push('creak') };
+    const s = new THREE.Scene(), life = build(s).life({ audio });
+    for (let i = 0; i < 400; i++) life.update(0.1, i * 0.1, { x: 40, z: 50 });
+    expect(calls).toEqual([]);
+    const spot = /** @type {{ x: number, z: number }} */ (LP.SOUND_SPOTS.find((q) => q.kind === 'lambs'));
+    for (let i = 0; i < 400; i++) life.update(0.1, i * 0.1, { x: spot.x, z: spot.z });
+    expect(calls).toContain('bleat');
+    expect(M.soundsNear({ x: spot.x, z: spot.z }).map((q) => q.kind)).toContain('lambs');
+    expect(M.soundsNear({ x: 40, z: 50 })).toEqual([]);
+    life.dispose();
+  });
+  it('is plain and pure: no clock, no random number, no THREE in the movement file; the life is lazy, in the stage', () => {
+    for (const f of ['polderlifemove.js', 'polderlife.js']) expect(readSource(`src/world/${f}`), f).not.toMatch(/Math\.random\(|Date\.now\(|performance\.now\(/);
+    expect(readSource('src/world/polderlifemove.js')).not.toMatch(/from 'three'/);
+    expect(readSource('src/world/polderstageb.js')).toMatch(/polderlife\.js/);
+    expect(readSource('src/world/polder.js')).not.toMatch(/polderlife\.js/);
+  });
+});
+
+// ---- slice 3: the story (The Storks Come Home, src/placestory/polder/) ----------------------------------------------------------------------------------------------------------------
+const { storyRow } = await import('../src/placestory/hook.js');
+const { STORY_PLACE_IDS, cleanPlaceStories } = await import('../src/placestory/save.js');
+const { start: startStory } = await import('../src/placestory/polder/index.js');
+const SR = await import('../src/placestory/polder/beats.js');
+const { POLDER_LINES } = await import('../src/placestory/polder/words.js');
+
+/** A stand-in for the story host: records every way a story could write the save (there must be none), every line it says, and what lies in the world. */
+function storyRig({ reducedMotion = true } = {}) {
+  const sc = new THREE.Scene();
+  const a = build(sc);
+  const life = a.life({ reducedMotion });
+  const cat = new THREE.Object3D();
+  const writes = /** @type {unknown[][]} */ ([]), said = /** @type {string[]} */ ([]), items = new Map(), held = { id: /** @type {string | null} */ (null) };
+  const never = (/** @type {string} */ name) => (/** @type {unknown[]} */ ...args) => { writes.push([name, ...args]); return false; };
+  const host = /** @type {any} */ ({
+    place: 'polder', resumed: false, marks: false, reducedMotion, scene: sc, cat, rng: () => 0.5, session: { fx: { burst() {} }, areaLife: life },
+    walk: { audio: { chime() {}, findChime() {}, creak() {} } },
+    ground: a.ground,
+    record: () => ({ step: 0, done: 0, flags: 0, keeps: 0, best: [0, 0, 0, 0], time: [0, 0, 0, 0], slot: [0, 0, 0, 0, 0, 0, 0, 0] }),
+    add: (/** @type {THREE.Object3D} */ o) => { sc.add(o); return o; },
+    say: (/** @type {string} */ t) => { said.push(t); },
+    addCollider: () => {},
+    addItem: (/** @type {{ id: string, x: number, z: number }} */ it) => { items.set(it.id, { x: it.x, z: it.z }); return true; },
+    removeItem: (/** @type {string} */ id) => { items.delete(id); if (held.id === id) held.id = null; },
+    holding: () => held.id,
+    advance: never('advance'), finish: never('finish'), part: never('part'), rank: never('rank'), setFlags: never('setFlags'), keep: never('keep'), best: never('best'), time: never('time'), setSlot: never('setSlot'),
+  });
+  let t = 0;
+  const story = startStory(host);
+  const frame = (dt = 0.1) => { story.update(dt, t, cat.position); life.update(dt, t, { x: cat.position.x, z: cat.position.z }); t += dt; };
+  const rig = {
+    sc, life, cat, writes, said, items, held, story, frame,
+    frames: (/** @type {number} */ secs, dt = 0.1) => { for (let i = 0; i < secs / dt; i++) frame(dt); },
+    at: (/** @type {{ x: number, z: number }} */ p) => { cat.position.set(p.x, 0, p.z); frame(); },
+    pick(/** @type {string} */ id) { const it = items.get(id); cat.position.set(it.x, 0, it.z); held.id = id; frame(); },
+    press() { const line = story.prompt(cat.position); if (line) story.interact(); return line; },
+    /** the whole story, by the player's own steps */
+    play() {
+      this.at(SR.ROPE); this.press();
+      this.at(SR.WHEEL); this.press(); this.frames(SR.TURN_S + 0.5);
+      this.pick('twigs'); this.at(SR.NEST_FOOT); this.press();
+      this.at(SR.BENCH); this.press(); this.frames(SR.LANDED_S + 1);
+    },
+  };
+  return rig;
+}
+
+describe('Tulip Polder: the story (The Storks Come Home, slice 3)', () => {
+  it('is registered like the other dev-switch stories, needs no new saved key (the reserved id), and writes nothing', () => {
+    expect(storyRow('polder')).toBeTruthy();
+    expect(STORY_PLACE_IDS).toContain('polder');
+    expect(Object.keys(cleanPlaceStories({ polder: { step: 2, flags: 1 } }))).toEqual(['polder']);
+    const src = ['index', 'beats', 'props', 'cue', 'words'].map((f) => readSource(`src/placestory/polder/${f}.js`)).join('\n');
+    expect(src).not.toMatch(/host\.(advance|finish|part|rank|setFlags|keep|best|time|setSlot)\b|savePlaceStory|writePlaceStory/);
+    expect(src).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(/);
+    expect(readSource('src/placestory/polder/beats.js')).not.toMatch(/from 'three'/);
+  });
+  it('has every spot on ground she can reach, clear of every collider and out of the water', () => {
+    const spots = { rope: SR.ROPE, wheel: SR.WHEEL, vane: SR.VANE, twigs: SR.TWIGS, nest: SR.NEST_FOOT, bench: SR.BENCH, seat: SR.WIEK_SEAT };
+    for (const [name, p] of Object.entries(spots)) {
+      expect(F.reachesWithin(p.x, p.z, 0.75), `${name} is reached`).toBe(true);
+      expect(P.inWater(p.x, p.z), `${name} is dry`).toBe(false);
+      for (const c of area.colliders) expect(Math.hypot(p.x - c.x, p.z - c.z) - c.r, `${name} clear of a collider`).toBeGreaterThan(0.3);
+    }
+    expect(Math.hypot(SR.ROPE.x - SR.WHEEL.x, SR.ROPE.z - SR.WHEEL.z)).toBeGreaterThan(SR.ROPE_REACH + SR.WHEEL_REACH); // (one press, one thing)
+  });
+  it('plays whole, in the story\'s order, with no save write', () => {
+    const rig = storyRig();
+    expect(rig.said[0]).toBe(POLDER_LINES['polder.story.look']);
+    expect(rig.story.beat).toBe(SR.BEAT.ROPE);
+    rig.at(SR.BENCH);
+    expect(rig.story.prompt(rig.cat.position)).toBeNull(); // (the rope comes first)
+    rig.play();
+    expect(rig.story.beat).toBe(SR.BEAT.TOLD);
+    expect(rig.story.state).toMatchObject({ roped: true, winded: true, nested: true, sat: true, landed: true });
+    expect(rig.writes).toEqual([]);
+    expect(rig.said).toEqual(expect.arrayContaining(['twigs', 'fly', 'home'].map((k) => POLDER_LINES[`polder.story.${k}`])));
+    expect(rig.story.prompt(rig.cat.position)).toBeNull();
+    expect(rig.story.cue()).toBeNull();
+  });
+  it('keeps the storks hidden until she sits, lets them fly, and leaves them on the nest', () => {
+    const rig = storyRig({ reducedMotion: false });
+    const storks = /** @type {THREE.InstancedMesh} */ (rig.life.group.children.find((c) => c.name === 'polder:storks'));
+    const m = new THREE.Matrix4(), size = () => { storks.getMatrixAt(0, m); return new THREE.Vector3().setFromMatrixColumn(m, 0).length(); };
+    rig.frames(1);
+    expect(size()).toBe(0); // away
+    rig.at(SR.ROPE); rig.press(); rig.at(SR.WHEEL); rig.press(); rig.frames(SR.TURN_S + 0.5); rig.pick('twigs'); rig.at(SR.NEST_FOOT); rig.press();
+    expect(size()).toBe(0);
+    rig.at(SR.BENCH); rig.press(); rig.frames(5);
+    expect(size()).toBeGreaterThan(0.9); // flying
+    rig.frames(SR.LANDED_S + 1);
+    expect(rig.story.beat).toBe(SR.BEAT.TOLD);
+    rig.story.dispose();
+    rig.frames(1);
+    expect(size()).toBeGreaterThan(0.9);
+  });
+  it('says what to press at each thing, and never before the thing is ready', () => {
+    const rig = storyRig();
+    rig.at(SR.WHEEL);
+    expect(rig.story.prompt(rig.cat.position)).toBeNull(); // (the rope comes first)
+    rig.at(SR.ROPE);
+    expect(rig.story.prompt(rig.cat.position)).toBe(POLDER_LINES['polder.prompt.rope']);
+    for (const [id, line] of Object.entries(POLDER_LINES)) { if (id.includes('prompt')) expect(line, id).toMatch(/^E — /); }
+  });
+  it('cannot stall: 90 s of doing nothing takes each next step, to the storks home', () => {
+    const rig = storyRig();
+    rig.at(SR.ROPE);
+    rig.frames(SR.NUDGE_S * 8 + SR.LANDED_S, 0.25);
+    expect(rig.story.beat).toBe(SR.BEAT.TOLD);
+    expect(rig.writes).toEqual([]);
+  });
+  it('gives the cue marks a goal at every beat, Wiek as the caller, and none once the storks are home', () => {
+    const rig = storyRig();
+    expect(rig.story.cue().goal).toEqual(SR.ROPE);
+    rig.at(SR.ROPE); rig.press(); rig.frame();
+    expect(rig.story.cue().goal).toEqual(SR.WHEEL);
+    rig.at(SR.WHEEL); rig.press(); rig.frames(SR.TURN_S + 0.5);
+    expect(rig.story.cue().goal).toEqual(SR.TWIGS);
+    rig.pick('twigs');
+    expect(rig.story.cue().goal).toEqual(SR.NEST_FOOT);
+    rig.at(SR.NEST_FOOT); rig.press(); rig.frame();
+    expect(rig.story.cue().goal).toEqual(SR.BENCH);
+    expect(rig.story.cue().caller).toEqual({ x: SR.WIEK_SEAT.x, z: SR.WIEK_SEAT.z });
+    rig.at(SR.BENCH); rig.press(); rig.frames(SR.LANDED_S + 1);
+    expect(rig.story.cue()).toBeNull();
+  });
+  it('has every line in the phrase table (no series words) and disposes twice', async () => {
+    const { phrase } = await import('../src/clanphrases.js');
+    for (const id of Object.keys(POLDER_LINES)) expect(phrase(id), id).toBe(POLDER_LINES[id]);
+    expect(Object.values(POLDER_LINES).join(' ')).not.toMatch(/\b(clan|warrior|StarClan)\b/i);
+    const rig = storyRig();
+    expect(() => { rig.story.dispose(); rig.story.dispose(); rig.story.update(0.1, 0, rig.cat.position); }).not.toThrow();
+  });
+});

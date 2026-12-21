@@ -10,6 +10,18 @@
 // The names are literal phrase ids, registered in the phrase table when this file loads (the lazy files' way); they read the
 // same in both word sets except the Clan lands, which the everyday set calls the wild lands.
 import { addPhrases, phrase } from './clanphrases.js';
+import { dunesIconOn } from './dunesflag.js';
+import { graniteOn } from './graniteflag.js';
+import { bonebrookOn } from './bonebrookflag.js';
+import { clockbendOn } from './clockbendflag.js';
+import { greatwallOn } from './greatwallflag.js';
+import { canyonOn } from './canyonflag.js';
+import { silverleafOn } from './silverleafflag.js';
+import { castlehillOn } from './castlehillflag.js';
+import { polderOn } from './polderflag.js';
+import { canallockOn } from './canallockflag.js';
+import { alpineOn } from './alpineflag.js';
+import { bambooOn } from './bambooflag.js';
 import { seriesMode, SERIES_ON, words } from './wordset.js'; // (the borrowed word comes through the word-table seam)
 
 export const REGION_LINES = Object.freeze({
@@ -23,14 +35,38 @@ addPhrases(REGION_LINES);
 
 export const REGIONS = Object.freeze([
   { id: 'urban', members: ['neighborhood', 'park', 'roofs', 'market', 'greenhouse'] },
-  { id: 'suburban', members: ['farm', 'fair', 'house', 'treehouse'] },
+  { id: 'suburban', members: ['farm', 'fair', 'house', 'treehouse', 'hollow'] },
   { id: 'shore', members: ['docks', 'seaside', 'lighthouse'] },
   { id: 'wild', members: ['woods', 'river', 'moor', 'pines', 'gorge'] },
-  { id: 'other', members: ['moon', 'reef', 'crystal', 'snowville', 'jungle'] },
+  { id: 'other', members: [
+    'moon',
+    'reef',
+    'crystal',
+    'snowville',
+    'jungle',
+    'venice',
+    'skyreach',
+    'savanna',
+    'terraces',
+    'lakefen',
+    'dunes',
+    ...(graniteOn() ? ['granite'] : []),
+    ...(bonebrookOn() ? ['bonebrook'] : []),
+    ...(clockbendOn() ? ['clockbend'] : []),
+    ...(greatwallOn() ? ['greatwall'] : []),
+    ...(silverleafOn() ? ['silverleaf'] : []),
+    ...(polderOn() ? ['polder'] : []),
+    ...(castlehillOn() ? ['castlehill'] : []),
+    ...(alpineOn() ? ['alpine'] : []),
+    ...(canallockOn() ? ['canallock'] : []),
+    ...(canyonOn() ? ['canyon'] : []),
+    ...(bambooOn() ? ['bamboo'] : []),
+  ] },
 ].map((r) => Object.freeze({ ...r, members: Object.freeze(r.members) })));
 
 // The region id of a place id, or null for a place in none (own-property read: '__proto__' is nothing).
 export function regionOf(/** @type {unknown} */ areaId) {
+  if (areaId === 'dunes' && !dunesIconOn()) return null; // Dune Oasis is in no region while ?dunes=0 (src/dunesflag.js)
   const hit = typeof areaId === 'string' ? REGIONS.find((r) => r.members.includes(areaId)) : null;
   return hit ? hit.id : null;
 }

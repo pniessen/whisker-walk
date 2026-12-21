@@ -1,0 +1,401 @@
+// The Clockbend contract: every pass's guarantees in one file (docs/test-diet.md). A NEW PASS ADDS ROWS HERE, not a new test file.
+// Slice 1 (the place): the numbers, the spawn on a path, nothing planted in the river, and that the whole place can be walked: with the drawn walls, rails and buildings (clockbendSolids) in the way.
+import { describe, it, expect } from 'vitest';
+import * as THREE from 'three';
+import { stubCanvasDocument } from './helpers/canvas.js';
+import { readSource } from './helpers/readsrc.js';
+import * as P from '../src/world/clockbendplan.js';
+import * as L from '../src/world/clockbendlifeplan.js';
+import * as LP from '../src/world/clockbendlife.js';
+
+// built once: rebuilding every tree and rock for each cell of the flood timed out on CI (30 s)
+let cached;
+const colliders = () => (cached ??= P.clockbendColliders());
+
+const B = P.CLOCKBEND_BOUNDS;
+const inside = (x, z) => x >= B.minX && x <= B.maxX && z >= B.minZ && z <= B.maxZ;
+
+const CAT = 0.3; // how far from a solid box a cell centre must be (her middle is 0.35 m, the grid is 0.5 m)
+const solids = P.clockbendSolids();
+/** True where the cat could stand: inside the bounds, out of the water, clear of the drawn solids (boxes grown by her size, the keep's drum) and of the collider circles. */
+function walkable(x, z) {
+  if (!inside(x, z) || P.inWater(x, z)) return false;
+  for (const s of solids) {
+    if ('r1' in s ? Math.hypot(x - s.x, z - s.z) < s.r1 + CAT : x > s.x0 - CAT && x < s.x1 + CAT && z > s.z0 - CAT && z < s.z1 + CAT) return false;
+  }
+  for (const c of colliders()) if (Math.hypot(x - c.x, z - c.z) < c.r + CAT) return false;
+  return true;
+}
+/** Flood fill on a 0.5 m grid from the spawn. */
+function flood() {
+  const step = 0.5;
+  const seen = new Set();
+  const q = [[Math.round(P.CLOCKBEND_SPAWN.x / step), Math.round(P.CLOCKBEND_SPAWN.z / step)]];
+  while (q.length) {
+    const [i, j] = q.pop();
+    const k = `${i},${j}`;
+    if (seen.has(k) || !walkable(i * step, j * step)) continue;
+    seen.add(k);
+    for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) q.push([i + a, j + b]);
+  }
+  return (x, z) => seen.has(`${Math.round(x / step)},${Math.round(z / step)}`);
+}
+
+describe('Clockbend: the plan', () => {
+  it('names the place and pins the numbers', () => {
+    expect(P.CLOCKBEND_NAME).toBe('Clockbend');
+    expect(B).toEqual({ minX: -44, maxX: 44, minZ: -38, maxZ: 38 });
+    expect(P.CLOCKBEND_SPAWN).toEqual({ x: 2, z: 12 });
+    expect(P.parkTrees()).toHaveLength(13);
+    expect(P.parkBenches()).toHaveLength(4);
+    expect(P.parkTrees()).toEqual(P.parkTrees()); // seeded: the same every time
+  });
+  it('puts the arrival on a path, 1 m inside its edge, not in the river', () => {
+    expect(P.pathGap(P.CLOCKBEND_SPAWN.x, P.CLOCKBEND_SPAWN.z)).toBeLessThanOrEqual(-1);
+    expect(P.inWater(P.CLOCKBEND_SPAWN.x, P.CLOCKBEND_SPAWN.z)).toBe(false);
+  });
+  it('keeps everything dry and inside the bounds, and trees off the paths', () => {
+    for (const t of P.parkTrees()) { expect(inside(t.x, t.z)).toBe(true); expect(P.inWater(t.x, t.z)).toBe(false); expect(P.onPath(t.x, t.z)).toBe(false); }
+    for (const b of P.parkBenches()) { expect(inside(b.x, b.z)).toBe(true); expect(P.inWater(b.x, b.z)).toBe(false); }
+    for (const p of [P.BUS_STOP, ...P.BUS_BOXES, P.TOWER, ...P.CLOCKBEND_POIS]) { expect(inside(p.x, p.z)).toBe(true); expect(P.inWater(p.x, p.z)).toBe(false); }
+  });
+  it('lets the cat walk to the tower, the bus stop, the north bank, every point of interest and the foreshore', () => {
+    const reach = flood();
+    expect(reach(P.TOWER.x, P.TOWER.z + P.TOWER.side)).toBe(true);
+    expect(reach(P.BUS_STOP.x, P.BUS_STOP.z + 1)).toBe(true);
+    expect(reach(26, -12)).toBe(true); // over the east bridge
+    expect(reach(-18, -12)).toBe(true); // over the west bridge
+    for (const p of P.CLOCKBEND_POIS) expect(reach(p.x, p.z)).toBe(true);
+    expect(reach(-20, 6.5)).toBe(true); // the foreshore, by the ramp
+  });
+  it('has a foreshore ramp under 10 degrees that goes through a gap in the river wall', () => {
+    const r = P.FORESHORE.ramp;
+    expect(Math.atan2(r.drop, Math.abs(r.fromZ - r.toZ)) * 180 / Math.PI).toBeLessThan(10);
+    const wall = P.RIVER_WALL.filter(([, az, , bz]) => az === 8 && bz === 8);
+    expect(wall.some(([ax, , bx]) => Math.min(ax, bx) <= r.x && r.x <= Math.max(ax, bx))).toBe(false);
+  });
+
+  it('can reach every free cell of the place from the spawn (nothing is walled in) and keeps her out of the river', () => {
+    const reach = flood();
+    const lost = [];
+    let free = 0, reached = 0;
+    for (let x = B.minX; x <= B.maxX; x += 1) {
+      for (let z = B.minZ; z <= B.maxZ; z += 1) {
+        if (!walkable(x, z)) continue;
+        free += 1;
+        if (reach(x, z)) reached += 1; else if (Math.abs(x) < B.maxX) lost.push([x, z]); // (the river's two end lines at x = bounds are its closed edge, never a place to stand)
+      }
+    }
+    expect(free).toBeGreaterThan(3000);
+    expect(lost).toEqual([]);
+    expect(reached).toBeGreaterThan(3000);
+    // the river: no cell of the water is within her reach
+    for (let x = B.minX; x <= B.maxX; x += 0.5) for (let z = -10; z <= 8; z += 0.5) if (P.inWater(x, z)) expect(reach(x, z)).toBe(false);
+  });
+  it('stands nothing on a path: no solid, tree, lamp or box lies on a path centreline (her width kept clear)', () => {
+    const off = [];
+    for (const g of P.PATHS) for (const [ax, az, bx, bz] of g.segs) {
+      const n = Math.ceil(Math.hypot(bx - ax, bz - az) / 0.25);
+      for (let i = 0; i <= n; i++) {
+        const x = ax + ((bx - ax) * i) / n, z = az + ((bz - az) * i) / n;
+        if (!walkable(x, z)) off.push([x, z]);
+      }
+    }
+    expect(off).toEqual([]);
+    const onWall = (k) => P.RIVER_WALL.some(([ax, az, bx]) => k.z === az && k.x >= Math.min(ax, bx) && k.x <= Math.max(ax, bx)); // (the wall ends flush with a bridge rail at a path edge, on purpose)
+    for (const c of colliders().filter((k) => k.r < 1 && !onWall(k))) expect(P.pathGap(c.x, c.z)).toBeGreaterThan(c.r - 0.05); // (the tower's circle is where the east path ends, on purpose)
+  });
+  it('keeps the foreshore ramp clear and open: the cat walks down it from the embankment to the strip, never dropped (flat ground, slope under 10 degrees)', () => {
+    const reach = flood();
+    const r = P.FORESHORE.ramp;
+    for (let z = r.fromZ; z >= r.toZ; z -= 0.5) expect(reach(r.x, z)).toBe(true);
+    expect(reach(r.x, P.FORESHORE.minZ + 1.5)).toBe(true);
+    expect(reach(P.LANDING.x, P.LANDING.z + P.LANDING.d / 2 + 0.5)).toBe(true); // the top of the landing steps
+  });
+  it('closes the north edge with the terrace, gives every bridge a rail on each side, and keeps every drawn piece inside the bounds, dry, and the points of interest standable', () => {
+    for (const d of Object.values(P.DECKS)) {
+      const rails = P.bridgeRails().filter((s) => s.x0 >= d.minX - 0.01 && s.x1 <= d.maxX + 0.01);
+      expect(new Set(rails.map((r) => r.x0)).size).toBe(2); // one rail line on each long side (the westfoot's stops where it crosses the foreshore strip)
+      expect(rails.some((r) => r.z0 === d.minZ)).toBe(true);
+    }
+    expect(solids.some((s) => 'x0' in s && s.x0 <= B.minX && s.x1 >= B.maxX && s.z1 >= P.TERRACE.maxZ)).toBe(true);
+    for (const p of [P.KEEP, P.BUS, P.MARKET_HALL, ...P.LAMPS]) {
+      const x = p.x ?? (p.minX + p.maxX) / 2, z = p.z ?? (p.minZ + p.maxZ) / 2;
+      expect(inside(x, z)).toBe(true);
+      expect(P.inWater(x, z)).toBe(false);
+    }
+    for (const p of P.CLOCKBEND_POIS) expect(walkable(p.x, p.z)).toBe(true);
+  });
+});
+
+// Slice 2 (the life): the animals are drawn from the life plan, stroll as a pure function of one clock, notice the cat, ring only existing sounds, and hold still under reduced motion.
+describe('Clockbend: the life (slice 2)', () => {
+  const at = (x, z) => ({ x, z });
+  const mk = async () => {
+    stubCanvasDocument();
+    await (await import('../src/world/clockbendstages.js')).loadClockbendStages();
+    const { build } = await import('../src/world/clockbend.js');
+    return build;
+  };
+  it('draws Tuppence, five ravens, two swans, two ducks and the two passengers, in a handful of meshes, and disposes twice cleanly', async () => {
+    const build = await mk();
+    const s = new THREE.Scene(), area = build(s), before = s.children.length, life = area.life({});
+    expect(s.children.length).toBe(before + 1);
+    expect(life.group.children).toHaveLength(1 + L.RAVENS.length + L.SWANS.length + L.DUCKS.length + L.PASSENGERS.length);
+    let meshes = 0;
+    life.group.traverse((o) => { if (o.isMesh) meshes++; });
+    expect(meshes).toBeLessThan(120);
+    expect(() => { life.update(0.016, 0, at(2, 14)); life.dispose(); life.dispose(); life.update(0.016, 0, undefined); }).not.toThrow();
+    expect(s.children.length).toBe(before);
+  });
+  it('strolls along the plan routes only, the same way for the same clock, inside the bounds and out of the water', () => {
+    const o = { x: 0, z: 0, yaw: 0 }, o2 = { x: 9, z: 9, yaw: 9 };
+    for (const r of [L.TUPPENCE, ...L.RAVENS, ...L.SWANS, ...L.DUCKS]) for (let T = 0; T < 120; T += 1.7) {
+      expect(LP.routePose(r.route, 0.3, T, 2, o)).toEqual(LP.routePose(r.route, 0.3, T, 2, o2));
+      const xs = r.route[0].map((p) => p.x), zs = r.route[0].map((p) => p.z);
+      expect(o.x).toBeGreaterThanOrEqual(Math.min(...xs) - 1e-9);
+      expect(o.x).toBeLessThanOrEqual(Math.max(...xs) + 1e-9);
+      expect(o.z).toBeGreaterThanOrEqual(Math.min(...zs) - 1e-9);
+      expect(o.z).toBeLessThanOrEqual(Math.max(...zs) + 1e-9);
+      expect(inside(o.x, o.z) && !P.inWater(o.x, o.z)).toBe(true);
+    }
+  });
+  it('turns each animal toward the cat inside its radius and not outside it', async () => {
+    const build = await mk();
+    const life = build(new THREE.Scene()).life({});
+    life.update(0.1, 0, at(-40, -35));
+    expect(life.state().animals.every((a) => a.noticed === 0)).toBe(true);
+    life.update(0.1, 0, at(L.TUPPENCE.spot.x, L.TUPPENCE.spot.z + 2));
+    const t = life.state().animals.find((a) => a.name === 'tuppence');
+    expect(t.noticed).toBe(1);
+    expect(Math.abs(t.yaw)).toBeLessThan(1.6); // she faces the cat, who is to her south-east of her spot (+z)
+    life.dispose();
+  });
+  it('holds still under reduced motion and moves with the clock otherwise', async () => {
+    const build = await mk();
+    const run = (reducedMotion) => {
+      const life = build(new THREE.Scene()).life({ reducedMotion });
+      const first = JSON.stringify(life.state().animals);
+      for (let i = 0; i < 100; i++) life.update(0.1, i * 0.1, at(40, 30));
+      const last = JSON.stringify(life.state().animals);
+      life.dispose();
+      return first === last;
+    };
+    expect(run(true)).toBe(true);
+    expect(run(false)).toBe(false);
+  });
+  it('rings only existing sounds at the plan sound spots, while the cat is near, and nothing when she is away', async () => {
+    const src = readSource('src/audiosounds.js');
+    for (const spot of L.SOUND_SPOTS) expect(src, spot.kind).toMatch(new RegExp('\\b' + LP.SOUND_OF[spot.kind][0] + '\\(volume'));
+    const build = await mk();
+    const calls = [];
+    const audioStub = new Proxy({}, { get: (_, k) => () => calls.push(k) });
+    const life = build(new THREE.Scene()).life({ audio: audioStub });
+    for (let i = 0; i < 400; i++) life.update(0.1, i * 0.1, at(40, 30));
+    expect(calls).toEqual([]);
+    for (let i = 0; i < 400; i++) life.update(0.1, i * 0.1, at(2, 14.3));
+    expect(calls.length).toBeGreaterThan(0);
+    life.dispose();
+  });
+  it('keeps the life plain: no clock, no random number, and the plan imports no THREE', () => {
+    for (const f of ['src/world/clockbendlifeplan.js', 'src/world/clockbendlife.js']) expect(readSource(f), f).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(/);
+    expect(readSource('src/world/clockbendlifeplan.js')).not.toMatch(/from 'three'/);
+  });
+});
+
+// Slice 3 (the story, "The Quiet Clock"): four beats, walk-scoped (nothing saved), every line the same in both word sets, every spot on open ground she can reach, and a full play-through with presses.
+describe('Clockbend: the story (The Quiet Clock, slice 3)', () => {
+  const dir = 'src/placestory/clockbend';
+  const files = ['index', 'beats', 'props', 'cue', 'spots', 'words'];
+  const near = (p, d = 1.2) => ({ x: p.x, z: p.z + d });
+  /** A stand-in for the story host: records every way a story could write the save (there must be none), every line it says, and what lies in the world. */
+  async function rig({ reducedMotion = true } = {}) {
+    stubCanvasDocument();
+    await (await import('../src/world/clockbendstages.js')).loadClockbendStages();
+    const { build } = await import('../src/world/clockbend.js');
+    const SR = await import('../src/placestory/clockbend/beats.js');
+    const SP = await import('../src/placestory/clockbend/spots.js');
+    const { start } = await import('../src/placestory/clockbend/index.js');
+    const { phrase } = await import('../src/clanphrases.js');
+    const scene = new THREE.Scene(), area = build(scene), life = area.life({ reducedMotion });
+    const cat = new THREE.Object3D();
+    const writes = [], said = [], colliders = [], items = new Map(), held = { id: null }, chimes = [];
+    const never = (name) => (...args) => { writes.push([name, ...args]); return false; };
+    const host = {
+      place: 'clockbend', resumed: false, marks: false, reducedMotion, scene, cat, rng: () => 0.5, session: { fx: { burst() {} } },
+      walk: { audio: { chime: () => chimes.push('chime'), trill() {}, findChime() {} } },
+      ground: { y: () => 0 },
+      add: (o) => { scene.add(o); return o; },
+      say: (t) => { said.push(t); },
+      addCollider: (c) => { colliders.push(c); },
+      addItem: (it) => { items.set(it.id, { x: it.x, z: it.z }); return true; },
+      removeItem: (id) => { items.delete(id); if (held.id === id) held.id = null; },
+      holding: () => held.id,
+      hold: (id) => { if (!items.has(id)) return false; held.id = id; return true; },
+      advance: never('advance'), finish: never('finish'), part: never('part'), rank: never('rank'), setFlags: never('setFlags'), keep: never('keep'), best: never('best'), time: never('time'), setSlot: never('setSlot'),
+    };
+    let t = 0;
+    const story = start(host);
+    const frame = (dt = 0.1) => { story.update(dt, t, cat.position); life.update(dt, t, { x: cat.position.x, z: cat.position.z }); t += dt; };
+    return {
+      SR, SP, phrase, scene, life, cat, writes, said, colliders, items, held, chimes, story, frame,
+      frames: (secs, dt = 0.1) => { for (let i = 0; i < secs / dt; i++) frame(dt); },
+      at: (p) => cat.position.set(p.x, 0, p.z),
+      pick(id) { const it = items.get(id); cat.position.set(it.x, 0, it.z); held.id = id; frame(); },
+      press() { const line = story.prompt(cat.position); if (line) story.interact(); return line; },
+    };
+  }
+
+  it('is registered, needs no new saved key (the reserved id already holds the record) and writes nothing, no clock and no random number', async () => {
+    const { PLACE_STORIES } = await import('../src/placestory/list.js');
+    const { STORY_PLACE_IDS, cleanPlaceStories } = await import('../src/placestory/save.js');
+    expect(PLACE_STORIES.clockbend.module).toBe(dir + '/index.js');
+    expect(STORY_PLACE_IDS).toContain('clockbend');
+    expect(Object.keys(cleanPlaceStories({ clockbend: { step: 2, flags: 1 } }))).toEqual(['clockbend']);
+    const src = files.map((f) => readSource(dir + '/' + f + '.js')).join('\n');
+    expect(src).not.toMatch(/host\.(advance|finish|part|rank|setFlags|keep|best|time|setSlot)\b|savePlaceStory|writePlaceStory/);
+    expect(src).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(/);
+    expect(readSource(dir + '/beats.js')).not.toMatch(/from 'three'/);
+  });
+  it('puts every story spot on open ground, reached from the arrival, with the key hook clear of everything solid; the finds are on the foreshore', async () => {
+    const SP = await import('../src/placestory/clockbend/spots.js');
+    const reach = flood();
+    const spots = { tuppence: near(SP.TUPPENCE_AT, 0.5), raven: near(SP.RAVEN_AT, 1), hook: near(SP.HOOK, 1.4), chip: SP.FINDS.chip, button: SP.FINDS.button, key: SP.FINDS.key, perch: SP.PERCH };
+    for (const [name, p] of Object.entries(spots)) { expect(walkable(p.x, p.z), name + ' is open').toBe(true); expect(reach(p.x, p.z), name + ' is reached').toBe(true); }
+    const F = P.FORESHORE;
+    for (const p of [SP.FINDS.chip, SP.FINDS.button, SP.FINDS.key, SP.PERCH]) expect(p.x >= F.minX && p.x <= F.maxX && p.z >= F.minZ && p.z <= F.maxZ).toBe(true);
+    for (const c of colliders()) expect(Math.hypot(SP.HOOK.x - c.x, SP.HOOK.z - c.z) - c.r, 'the hook post stands clear of a solid at ' + c.x + ',' + c.z).toBeGreaterThan(SP.HOOK_POST_R + 0.3);
+    expect(P.pathGap(SP.HOOK.x, SP.HOOK.z)).toBeGreaterThan(0.3); // (off the path: the post never shuts a path)
+  });
+  it('says its lines in plain words that are the same in both word sets, with nothing from the series, short and without danger', async () => {
+    const { CLOCKBEND_LINES } = await import('../src/placestory/clockbend/words.js');
+    const { phrase } = await import('../src/clanphrases.js');
+    const { withOffWords, withPublicWords, bannedIn } = await import('./helpers/offwords.js');
+    const ids = Object.keys(CLOCKBEND_LINES);
+    expect(ids.length).toBeGreaterThanOrEqual(12);
+    const family = ids.map((id) => phrase(id));
+    expect(withOffWords(() => ids.map((id) => phrase(id)))).toEqual(family);
+    expect(withPublicWords(() => ids.map((id) => phrase(id)))).toEqual(family);
+    for (const text of family) expect(bannedIn(text), text).toBeNull();
+    for (const [id, text] of Object.entries(CLOCKBEND_LINES)) expect(text, id).toMatch(/^(E — )?[A-Z]/);
+    for (const text of family) expect(text.toLowerCase()).not.toMatch(/predator|prey|kill|blood|hurt|afraid|scared|danger|drown|lost|stole|thief|london/);
+    for (const id of ids.filter((k) => k.startsWith('clockbend.story.'))) expect(phrase(id).length, id).toBeLessThanOrEqual(130);
+  });
+  it('moves the hands from five to four to four and the raven along a smooth arc that starts and ends on the ground (pure)', async () => {
+    const SR = await import('../src/placestory/clockbend/beats.js');
+    const a = SR.handAngles(0), b = SR.handAngles(1);
+    expect(a.minute).toBeCloseTo((55 / 60) * Math.PI * 2, 6);
+    expect(b.minute).toBeCloseTo(Math.PI * 2, 6);
+    expect(a.hour).toBeCloseTo(((3 + 55 / 60) / 12) * Math.PI * 2, 6);
+    expect(b.hour).toBeCloseTo((4 / 12) * Math.PI * 2, 6);
+    const A = { x: 0, z: 0 }, Z = { x: 10, z: -4 };
+    expect(SR.flightAt(A, Z, 0)).toEqual({ x: 0, z: 0, lift: 0 });
+    expect(SR.flightAt(A, Z, 1).lift).toBeCloseTo(0, 9);
+    expect(SR.flightAt(A, Z, 0.5).lift).toBeGreaterThan(1);
+    expect(SR.beatAfter(SR.BEAT.HELLO, { greeted: false, flown: true, keyTaken: true, hung: true })).toBe(SR.BEAT.HELLO); // (never skips a beat)
+  });
+  it('plays from the start to the end with presses: hello, the raven, the shiny things, the key on the hook, the clock moves and chimes, a rainbow; nothing is saved', async () => {
+    const r = await rig();
+    const { story, SR, SP, phrase } = r;
+    r.at(SP.TUPPENCE_AT); r.frame();
+    expect(story.beat).toBe(SR.BEAT.HELLO);
+    expect(r.said[0]).toBe(phrase('clockbend.story.look'));
+    expect(r.colliders).toHaveLength(1); // the hook's post
+    r.at({ x: 30, z: 30 });
+    expect(story.prompt(r.cat.position)).toBeNull();
+    r.at(near(SP.TUPPENCE_AT, 1.5));
+    expect(r.press()).toBe(phrase('clockbend.prompt.hello'));
+    r.frame();
+    expect(story.beat).toBe(SR.BEAT.RAVEN);
+    r.at(near(SP.TUPPENCE_AT, 1.5));
+    expect(story.prompt(r.cat.position)).toBeNull(); // (hello is said once)
+    r.at(near(SP.RAVEN_AT, 1.5));
+    expect(r.press()).toBe(phrase('clockbend.prompt.raven'));
+    expect(story.state.ravenOut).toBe(true);
+    expect(r.scene.getObjectByName('clockbend:raven0').visible).toBe(false); // (the life's oldest raven is out on its flight: not two of it)
+    r.frames(SR.FLY_S + 1);
+    expect(story.beat).toBe(SR.BEAT.KEY);
+    expect([...r.items.keys()].sort()).toEqual(['button', 'chip', 'key']);
+    expect(r.said).toContain(phrase('clockbend.story.landed'));
+    // a small find is simply kept; the key stays in her mouth
+    r.pick('chip');
+    expect(r.items.has('chip')).toBe(false);
+    expect(r.held.id).toBeNull();
+    expect(r.said).toContain(phrase('clockbend.story.chip'));
+    r.pick('button');
+    expect(r.said).toContain(phrase('clockbend.story.button'));
+    expect(story.beat).toBe(SR.BEAT.KEY);
+    r.pick('key');
+    expect(story.beat).toBe(SR.BEAT.HOOK);
+    expect(r.said).toContain(phrase('clockbend.story.key'));
+    // the hook says what to press, only by the hook and only with the key
+    r.at(near(SP.HOOK, 5));
+    expect(story.prompt(r.cat.position)).toBeNull();
+    r.at(near(SP.HOOK, 1.4));
+    expect(r.press()).toBe(phrase('clockbend.prompt.hook'));
+    expect(story.state.hung).toBe(true);
+    r.frames(SR.SWEEP_S + 0.5);
+    expect(r.said).toContain(phrase('clockbend.story.chime'));
+    r.frames(3);
+    expect(r.chimes).toHaveLength(3); // (the three notes of the clock's tune)
+    r.frames(SR.RAINBOW_S + 1);
+    expect(story.beat).toBe(SR.BEAT.TOLD);
+    expect(r.said.at(-1)).toBe(phrase('clockbend.story.told'));
+    expect(r.scene.getObjectByName('clockbend-story:rainbow').children[0].material.opacity).toBeGreaterThan(0.3);
+    r.frames(5);
+    expect(r.chimes).toHaveLength(3);
+    expect(r.writes).toEqual([]);
+    story.dispose();
+    expect(r.scene.getObjectByName('clockbend:raven0').visible).toBe(true); // (the life is its own again)
+    r.life.dispose();
+  });
+  it('cannot stall: ninety seconds of nothing and the story takes the next step itself, all the way to the end, and nothing is saved', async () => {
+    const r = await rig();
+    r.at(r.SP.TUPPENCE_AT);
+    for (let i = 0; i < 12 && r.story.beat !== r.SR.BEAT.TOLD; i++) r.frames(r.SR.NUDGE_S + 12);
+    expect(r.story.beat).toBe(r.SR.BEAT.TOLD);
+    expect(r.writes).toEqual([]);
+    r.story.dispose();
+    r.life.dispose();
+  });
+  it('moves the raven under motion, and draws the hands at five to four from the first frame', async () => {
+    const r = await rig({ reducedMotion: false });
+    const hands = r.scene.getObjectByName('clockbend-story:hands');
+    expect(hands.children).toHaveLength(4);
+    expect(hands.children[0].children[3].rotation.z).toBeCloseTo(-r.SR.handAngles(0).minute, 6);
+    r.at(r.SP.TUPPENCE_AT); r.press();
+    r.at(near(r.SP.RAVEN_AT, 1.5));
+    r.frame();
+    r.press();
+    const raven = r.scene.getObjectByName('clockbend-story:raven');
+    r.frames(r.SR.FLY_S / 2);
+    expect(raven.position.y).toBeGreaterThan(1);
+    expect(r.items.size).toBe(0); // (still flying: nothing lies on the pebbles yet)
+    r.frames(r.SR.FLY_S);
+    expect(r.items.size).toBe(3);
+    expect(raven.position.y).toBeCloseTo(0, 6);
+    r.story.dispose();
+    r.life.dispose();
+  });
+  it('asks for the shared cue marks only: a goal, a caller, and the key to take', async () => {
+    const r = await rig();
+    const { story, SR, SP } = r;
+    r.at(SP.TUPPENCE_AT); r.frame();
+    expect(story.cue()).toMatchObject({ key: '1.hello', goal: SP.TUPPENCE_AT });
+    r.at(near(SP.TUPPENCE_AT, 1.5)); r.press(); r.frame();
+    expect(story.cue()).toMatchObject({ key: '2.raven', goal: SP.RAVEN_AT });
+    r.at(near(SP.RAVEN_AT, 1.5)); r.press(); r.frames(SR.FLY_S + 1);
+    expect(story.beat).toBe(SR.BEAT.KEY);
+    expect(story.cue()).toMatchObject({ key: '3.finds', goal: SP.FINDS.key, take: [{ id: 'key' }] });
+    r.pick('key');
+    expect(story.cue()).toMatchObject({ key: '4.hook', goal: SP.HOOK });
+    r.story.dispose();
+    r.life.dispose();
+  });
+  it('is on the editions list as part of the Clockbend line, behind ?clockbend', () => {
+    const j = JSON.parse(readSource('features/worlds/clockbend.json'));
+    expect(j.row).toMatchObject({ storyPlace: true, storyRecord: 'clockbend', walksKey: 'clockbend' });
+    expect(j.edition.switches).toEqual(['?clockbend']);
+    expect(j.edition.desc).toMatch(/story/);
+  });
+});

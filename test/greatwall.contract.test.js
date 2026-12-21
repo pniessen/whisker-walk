@@ -1,0 +1,468 @@
+// The Great Wall contract (slice 1, the layout): every pass's guarantees in one file (docs/test-diet.md). A NEW PASS ADDS ROWS HERE, not a new test file.
+// Design: docs/superpowers/specs/2026-12-09-great-wall-design.md section 11, tests 1 (the never-stuck flood), 3 (parapet containment) and 6 (the camera). Pure Node.
+import { describe, it, expect, afterEach } from 'vitest';
+import * as THREE from 'three';
+import { stubCanvasDocument } from './helpers/canvas.js';
+import { readSource } from './helpers/readsrc.js';
+
+stubCanvasDocument({ pointerLock: true });
+
+const P = await import('../src/world/greatwallplan.js');
+const { build } = await import('../src/world/greatwall.js');
+const { isWalkableAt, createPlayer, PITCH_MAX } = await import('../src/player.js');
+const { CAT_RADIUS } = await import('../src/playermove.js');
+const { createGreatwallLife } = await import('../src/world/greatwalllife.js');
+const { cameraOffset } = await import('../src/catcam.js');
+const { DEV_WORLD_IDS } = await import('../src/devworlds.js');
+
+const area = build(new THREE.Scene());
+const ground = area.ground;
+const STEP = 0.5;
+const standable = (/** @type {number} */ x, /** @type {number} */ z) => isWalkableAt(area, x, z) && ground.y(x, z) > P.PIT + 0.5;
+const onDeck = (/** @type {number} */ x, /** @type {number} */ z) => Math.abs(z - P.DECK.z) <= P.DECK.w / 2 && Math.abs(ground.y(x, z) - P.deckY(x)) < 1e-6;
+
+/** The four-neighbour flood on a 0.5 m grid from the spawn, across the ground's own step rule (a rim of 0.3 m or more is a wall in both directions). */
+function flood() {
+  const { minX, maxX, minZ, maxZ } = area.bounds;
+  const nx = Math.round((maxX - minX) / STEP) + 1, nz = Math.round((maxZ - minZ) / STEP) + 1;
+  const seen = new Uint8Array(nx * nz);
+  const at = (/** @type {number} */ i, /** @type {number} */ j) => [minX + i * STEP, minZ + j * STEP];
+  const si = Math.round((area.spawn.x - minX) / STEP), sj = Math.round((area.spawn.z - minZ) / STEP);
+  expect(standable(...at(si, sj)), 'the spawn is free').toBe(true);
+  const stack = [[si, sj]];
+  seen[si * nz + sj] = 1;
+  while (stack.length) {
+    const [i, j] = /** @type {number[]} */ (stack.pop());
+    const [x, z] = at(i, j);
+    for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const p = i + di, q = j + dj;
+      if (p < 0 || q < 0 || p >= nx || q >= nz || seen[p * nz + q]) continue;
+      const [px, pz] = at(p, q);
+      if (!standable(px, pz) || !ground.canStep(x, z, px, pz)) continue;
+      seen[p * nz + q] = 1;
+      stack.push([p, q]);
+    }
+  }
+  const cells = [];
+  for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) { const [x, z] = at(i, j); cells.push({ x, z, free: standable(x, z), reached: seen[i * nz + j] === 1 }); }
+  const reachesWithin = (/** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ r) => cells.some((c) => c.reached && Math.hypot(c.x - x, c.z - z) <= r);
+  return { cells, reachesWithin };
+}
+
+describe('The Great Wall: the plan', () => {
+  it('names the place and keeps the spawn inside the bounds', () => {
+    expect(P.GREATWALL_NAME).toBe('The Great Wall');
+    expect(P.GREATWALL_SPAWN.x).toBeGreaterThan(P.GREATWALL_BOUNDS.minX);
+    expect(P.GREATWALL_SPAWN.x).toBeLessThan(P.GREATWALL_BOUNDS.maxX);
+    expect(P.GREATWALL_SPAWN.z).toBeGreaterThan(P.GREATWALL_BOUNDS.minZ);
+    expect(P.GREATWALL_SPAWN.z).toBeLessThan(P.GREATWALL_BOUNDS.maxZ);
+  });
+  it('is a dev-switch place: ?greatwall=1 only, and the walk gets its ground, colliders and a life', () => {
+    expect(DEV_WORLD_IDS).toContain('greatwall');
+    expect(area.ground.flat).toBe(false);
+    expect(area.colliders.length).toBeGreaterThan(100);
+    expect(area.pois.length).toBeGreaterThan(0);
+    expect(typeof area.life).toBe('function');
+  });
+  it('every stair is no steeper than 1 in 3 and the whole ground is finite', async () => {
+    const { validateGround } = await import('../src/ground.js');
+    expect(validateGround(P.greatwallGroundSpec())).toEqual([]);
+  });
+});
+
+describe('The Great Wall: she is never stuck (design test 1)', () => {
+  const f = flood();
+  it('every free spot in the place can be walked to from the spawn (and so back: a step is the same both ways)', () => {
+    const lost = f.cells.filter((c) => c.free && !c.reached);
+    expect(lost.slice(0, 5), `${lost.length} free spots not reachable`).toEqual([]);
+  });
+  it('the Gate stair, the whole deck, each tower stair and platform, the court and its pond edge are all reached', () => {
+    expect(f.reachesWithin(P.GATE.x, P.GATE.zFoot - 1, 0.6)).toBe(true);
+    expect(f.reachesWithin(P.GATE.x, P.GATE.zHead + 1, 0.6)).toBe(true);
+    for (let x = P.RIDGE.x0 + 2; x <= P.RIDGE.x1 - 2; x += 4) expect(f.reachesWithin(x, P.DECK.z, 0.6), `the deck at x ${x}`).toBe(true);
+    for (const cx of P.TOWER_XS) {
+      const c = P.platformCentre(cx);
+      expect(f.reachesWithin(cx, P.TOWER.zFoot + 2, 0.6), `tower ${cx}: the stair's foot`).toBe(true);
+      expect(f.reachesWithin(cx, P.TOWER.zHead - 1, 0.6), `tower ${cx}: the stair's head`).toBe(true);
+      expect(f.reachesWithin(c.x, c.z + 1, 0.6), `tower ${cx}: the platform`).toBe(true);
+      expect(Math.abs(ground.y(c.x, c.z + 1) - P.platformY(cx))).toBeLessThan(1e-6);
+    }
+    expect(f.reachesWithin(P.COURT.pond.x, P.COURT.pond.z + P.COURT.pond.r + 0.8, 0.6)).toBe(true);
+    expect(f.reachesWithin(P.COURT.bench.x, P.COURT.bench.z + 1.2, 0.6)).toBe(true);
+    for (const p of area.pois) expect(f.reachesWithin(p.x, p.z, 1.2), `the place of interest at ${p.x}, ${p.z}`).toBe(true);
+  });
+  it('the parapet line is closed: all she reaches on the deck is inside the parapets, and nothing but a stair leads off it', () => {
+    const reachedDeck = f.cells.filter((c) => c.reached && onDeck(c.x, c.z));
+    expect(reachedDeck.length).toBeGreaterThan(300);
+    const atStair = (/** @type {number} */ x) => [P.GATE.x, ...P.TOWER_XS].some((s) => Math.abs(x - s) <= 2.3); // the deck's south parapet opens there, onto a stair
+    for (const c of reachedDeck.filter((d) => !atStair(d.x))) expect(Math.abs(c.z - P.DECK.z), `deck cell ${c.x}, ${c.z}`).toBeLessThanOrEqual(P.DECK.w / 2 - 0.9);
+    // north of the wall nothing is walkable at all; south of it, nothing is reached higher than the shoulder except the stairs and platforms
+    expect(f.cells.filter((c) => c.reached && c.z < P.DECK.z - P.DECK.w / 2)).toEqual([]);
+    const high = f.cells.filter((c) => c.reached && !onDeck(c.x, c.z) && ground.y(c.x, c.z) > P.shoulderY(c.x) + 0.5);
+    for (const c of high) {
+      const gate = Math.abs(c.x - P.GATE.x) <= P.GATE.w / 2 + 0.01 && c.z <= P.GATE.zFoot && c.z >= P.GATE.zHead;
+      const towers = P.TOWER_XS.some((cx) => Math.abs(c.x - cx) <= P.TOWER.platW / 2 + 0.01 && c.z >= P.TOWER.zFoot && c.z <= P.TOWER.platZ1);
+      expect(gate || towers, `a raised cell off the stairs at ${c.x}, ${c.z}`).toBe(true);
+    }
+  });
+});
+
+describe('The Great Wall: the parapets are high and never a gap (design test 3)', () => {
+  it('the parapets are 1.3 m high, the platform parapets too, and the stair is the only break in a deck parapet', () => {
+    expect(P.DECK.parapetH).toBeGreaterThanOrEqual(1.3);
+    expect(P.TOWER.parapetH).toBeGreaterThanOrEqual(1.3);
+    for (const z of P.PARAPET_Z) {
+      const xs = P.parapetColliders().filter((c) => Math.abs(c.z - z) < 1e-9).map((c) => c.x).sort((a, b) => a - b);
+      const gaps = [];
+      for (let i = 1; i < xs.length; i++) if (xs[i] - xs[i - 1] - 2 * P.PARAPET_R > 2 * CAT_RADIUS - 0.2) gaps.push([xs[i - 1], xs[i]]);
+      if (z < P.DECK.z) expect(gaps, 'the north parapet has no gap').toEqual([]);
+      else {
+        const stairs = [P.GATE.x, ...P.TOWER_XS];
+        expect(gaps).toHaveLength(stairs.length);
+        gaps.forEach(([a, b], i) => { expect(a).toBeLessThan(stairs[i]); expect(b).toBeGreaterThan(stairs[i]); });
+      }
+    }
+  });
+  it('pushed at every heading for 5 s at full speed from every module of the deck, she never leaves it (but for the stairs)', () => {
+    const SPEED = 6, DT = 1 / 20;
+    const stairXs = [P.GATE.x, ...P.TOWER_XS];
+    const stepTo = (/** @type {{ x: number, z: number }} */ p, /** @type {number} */ nx, /** @type {number} */ nz) => {
+      for (const [x, z] of [[nx, nz], [nx, p.z], [p.x, nz]]) if (standable(x, z) && ground.canStep(p.x, p.z, x, z)) { p.x = x; p.z = z; return; }
+    };
+    let runs = 0;
+    for (let x = P.RIDGE.x0 + 2; x < P.RIDGE.x1; x += 4) {
+      if (stairXs.some((s) => Math.abs(s - x) < 4.5)) continue; // beside a stair she may rightly walk off onto it
+      for (let k = 0; k < 16; k++) {
+        const a = (k / 16) * Math.PI * 2, p = { x, z: P.DECK.z };
+        for (let t = 0; t < 5; t += DT) {
+          stepTo(p, p.x + Math.cos(a) * SPEED * DT, p.z + Math.sin(a) * SPEED * DT);
+          if (p.x > P.RIDGE.x1 - 1.5) break; // (the east end of the deck is its own closed end)
+          expect(onDeck(p.x, p.z) || stairXs.some((s) => Math.abs(p.x - s) <= 2.3), `heading ${k} from x ${x}: ${p.x}, ${p.z}`).toBe(true);
+        }
+        runs++;
+      }
+    }
+    expect(runs).toBeGreaterThan(200);
+  });
+});
+
+describe('The Great Wall: the camera never looks straight down (design test 6)', () => {
+  const harness = () => {
+    const camera = new THREE.PerspectiveCamera();
+    const player = createPlayer(camera, /** @type {any} */ ({ addEventListener() {} }));
+    player.setAvatar(new THREE.Object3D(), 3);
+    player.setReducedMotion(true);
+    player.enable();
+    return { camera, player };
+  };
+  it('with the Wall off the cap is the walk\'s 0.85 exactly; on, a stream of pitch-down input never goes below 0.45 and up is untouched; leaving gives 0.85 back', () => {
+    expect(PITCH_MAX).toBe(0.85);
+    expect(P.CAMERA_PITCH_MAX).toBe(0.45);
+    const { camera, player } = harness();
+    expect(player.pitchMax).toBe(0.85);
+    player.addOrbit(0, 100000);
+    const life = createGreatwallLife({ player: /** @type {any} */ (player) });
+    expect(player.pitchMax).toBe(0.45);
+    player.update(1 / 60);
+    const capped = cameraOffset(0, 0.45);
+    expect(camera.position.y).toBeCloseTo(capped.y, 6);
+    for (let i = 0; i < 50; i++) { player.addOrbit(0, 5000); player.update(1 / 60); expect(camera.position.y).toBeLessThanOrEqual(capped.y + 1e-6); }
+    player.addOrbit(0, -100000);
+    player.update(1 / 60);
+    expect(camera.position.y).toBeLessThan(capped.y);
+    life.dispose();
+    expect(player.pitchMax).toBe(0.85);
+  });
+  it('the cap is set only by this place\'s life (no other file lowers the walk\'s pitch for it) and the walk\'s constant is one line', () => {
+    expect(readSource('src/world/greatwalllife.js')).toMatch(/player\.pitchMax = CAMERA_PITCH_MAX/);
+    expect(readSource('src/player.js')).toMatch(/export const PITCH_MAX = 0\.85;/);
+    expect(readSource('src/world/greatwall.js')).not.toMatch(/pitchMax/);
+  });
+});
+
+// ---- slice 3: the story (Momo and the Cold Beacons) -----------------------------------------------------------------------------------------
+// Design: docs/superpowers/specs/2026-12-09-great-wall-design.md sections 6, 8 and 12 (row 3). Walk-scoped: nothing is saved. Pure Node, on a stand-in host.
+const { greatwallOn, setGreatwall } = await import('../src/greatwallflag.js');
+const { areaShown } = await import('../src/edition.js');
+const { CATALOG } = await import('../src/progression.js');
+const { storyRow } = await import('../src/placestory/hook.js');
+const { cardsNow, placeStoryCard } = await import('../src/placestory/cards.js');
+const { STORY_PLACE_IDS, cleanPlaceStories } = await import('../src/placestory/save.js');
+const { defaultState } = await import('../src/progsanitize.js');
+const { phrase } = await import('../src/clanphrases.js');
+const { GREATWALL_STORY_LINES } = await import('../src/placestory/greatwall/words.js');
+const { start: startStory } = await import('../src/placestory/greatwall/index.js');
+const SP = await import('../src/placestory/greatwall/spots.js');
+const SR = await import('../src/placestory/greatwall/rules.js');
+const { greatwallCue } = await import('../src/placestory/greatwall/cue.js');
+const { setWall, getWall } = await import('../src/world/greatwalllink.js');
+const { createGreatwallLive } = await import('../src/world/greatwalllive.js');
+const LP = await import('../src/world/greatwalllifeplan.js');
+const { withOffWords, bannedIn } = await import('./helpers/offwords.js');
+const { getLedger, resetLedger } = await import('../src/answers/index.js');
+
+/** A stand-in for the story host: records every way a story could write the save (there must be none) and every line it says; the ground is the place's own. */
+function fakeHost({ reducedMotion = true } = {}) {
+  const sc = new THREE.Scene();
+  const cat = new THREE.Object3D();
+  /** @type {any[]} */ const writes = [], said = [], trills = [];
+  const never = (/** @type {string} */ name) => (/** @type {any[]} */ ...args) => { writes.push([name, ...args]); return false; };
+  const host = /** @type {any} */ ({
+    place: 'greatwall', resumed: false, marks: false, reducedMotion, scene: sc, cat, rng: () => 0.5,
+    session: { fx: { burst() {} } },
+    walk: { player: { speed: 0 }, audio: { trill: (/** @type {number} */ v, /** @type {number} */ p) => trills.push([v, p]), findChime() {} } },
+    ground: { y: (/** @type {number} */ x, /** @type {number} */ z) => ground.y(x, z) },
+    record: () => ({ step: 0, done: 0, flags: 0, keeps: 0, best: [0, 0, 0, 0], time: [0, 0, 0, 0], slot: [0, 0, 0, 0, 0, 0, 0, 0] }),
+    add: (/** @type {THREE.Object3D} */ o) => { sc.add(o); return o; },
+    say: (/** @type {string} */ t) => { said.push(t); },
+    advance: never('advance'), finish: never('finish'), part: never('part'), rank: never('rank'), setFlags: never('setFlags'), keep: never('keep'), best: never('best'), time: never('time'), setSlot: never('setSlot'),
+  });
+  return { host, scene: sc, cat, writes, said, trills, walk: host.walk };
+}
+/** A pretend wall: how many beacons burn (the life's own handle, greatwalllink.js). */
+const pretendWall = (/** @type {boolean[]} */ on) => { setWall({ lit: () => on.filter(Boolean).length, litList: () => [...on] }); return on; };
+/** Walks the cat along `points` at `pace` m/s (frames of 0.1 s); stops early when `until()` is true. */
+function walkPath(/** @type {any} */ story, /** @type {any} */ rig, /** @type {any[]} */ points, { pace = 2.5, until = () => false, maxSecs = 900 } = {}) {
+  let t = 0;
+  for (const p of points) {
+    for (let guard = 0; guard < 9000 && t < maxSecs; guard++) {
+      const dx = p.x - rig.cat.position.x, dz = p.z - rig.cat.position.z, d = Math.hypot(dx, dz);
+      const y = p.y ?? ground.y(p.x, p.z);
+      if (d <= pace * 0.1) { rig.cat.position.set(p.x, y, p.z); story.update(0.1, t, rig.cat.position); t += 0.1; break; }
+      rig.cat.position.set(rig.cat.position.x + (dx / d) * pace * 0.1, y, rig.cat.position.z + (dz / d) * pace * 0.1);
+      rig.walk.player.speed = pace; story.update(0.1, t, rig.cat.position); t += 0.1;
+      if (until()) return t;
+    }
+  }
+  return t;
+}
+const idleFor = (/** @type {any} */ story, /** @type {any} */ rig, /** @type {number} */ secs, until = () => false) => { for (let i = 0; i < secs * 10 && !until(); i++) { rig.walk.player.speed = 0; story.update(0.1, i * 0.1, rig.cat.position); } };
+const at = (/** @type {{ x: number, z: number }} */ p) => ({ x: p.x, z: p.z });
+
+describe('The Great Wall: the switch (on for everyone; ?greatwall=0 turns it off)', () => {
+  const atLocation = (/** @type {string} */ search) => { globalThis.location = /** @type {Location} */ (/** @type {unknown} */ ({ search })); };
+  afterEach(() => { delete (/** @type {any} */ (globalThis)).location; setGreatwall(null); });
+  it('on by default in a browser-like address; ?greatwall=0 turns it off; no address bar (node) stays off', () => {
+    atLocation(''); expect(greatwallOn()).toBe(true);
+    atLocation('?greatwall=1'); expect(greatwallOn()).toBe(true);
+    atLocation('?greatwall=0'); expect(greatwallOn()).toBe(false);
+    delete (/** @type {any} */ (globalThis)).location; expect(greatwallOn()).toBe(false);
+  });
+  it('a forced value (setGreatwall) wins over the address bar, both ways', () => {
+    atLocation(''); setGreatwall(false); expect(greatwallOn()).toBe(false);
+    atLocation('?greatwall=0'); setGreatwall(true); expect(greatwallOn()).toBe(true);
+  });
+  it('the story row follows the switch', () => {
+    setGreatwall(true); expect(storyRow('greatwall')).toBeTruthy();
+    setGreatwall(false); expect(storyRow('greatwall')).toBeNull();
+  });
+});
+
+describe('The Great Wall slice 3: the story (Momo and the Cold Beacons)', () => {
+  it('needs no new saved key (the story record and the walk count are already accepted as reserved place id), and the story writes nothing', () => {
+    setGreatwall(false);
+    expect(storyRow('greatwall')).toBeNull();
+    expect(Object.keys(cardsNow())).not.toContain('greatwall');
+    setGreatwall(true);
+    try {
+      expect(storyRow('greatwall')).toBeTruthy();
+      expect(Object.keys(cardsNow())).toContain('greatwall');
+    } finally { setGreatwall(null); }
+    expect(STORY_PLACE_IDS).toContain('greatwall');
+    expect(Object.keys(cleanPlaceStories({ greatwall: { step: 2, done: 1 } }))).toEqual(['greatwall']); // (the sanitizer already keeps it: nothing new is needed)
+    expect(defaultState().walks).toHaveProperty('greatwall');
+    const src = ['index', 'rules', 'scene', 'cue', 'spots'].map((f) => readSource(`src/placestory/greatwall/${f}.js`)).join('\n');
+    expect(src).not.toMatch(/host\.(advance|finish|part|rank|setFlags|keep|best|time|setSlot)\b|savePlaceStory|writePlaceStory|Math\.random|Date\.now|fetch\(|localStorage/);
+    expect(readSource('src/world/greatwalllink.js')).not.toMatch(/import /); // (a pure handle: the story chunk takes none of the life with it)
+  });
+
+  it('puts Momo, the magpie\'s five perches and the end of the ridge on ground she can walk to on foot, clear of every collider, and Momo\'s way east is clear', () => {
+    const f = flood();
+    for (const s of [SP.MOMO_HOME, SP.RIDGE_END, ...SP.MAGPIE_SPOTS]) {
+      expect(f.reachesWithin(s.x, s.z, 0.6), `${s.x},${s.z} reachable`).toBe(true);
+      for (const c of area.colliders) expect(Math.hypot(s.x - c.x, s.z - c.z), `${s.x},${s.z} vs a collider`).toBeGreaterThan(c.r + 0.3);
+    }
+    for (let x = SP.MOMO_HOME.x; x <= SP.RIDGE_END.x; x += 0.5) { // (the straight trot along the shoulder)
+      expect(standable(x, SP.MOMO_HOME.z), `trot at ${x}`).toBe(true);
+      for (const c of area.colliders) expect(Math.hypot(x - c.x, SP.MOMO_HOME.z - c.z), `trot at ${x} vs a collider`).toBeGreaterThan(c.r + 0.2);
+    }
+    expect(SP.MAGPIE_SPOTS).toHaveLength(5);
+    expect(Math.hypot(SP.MOMO_HOME.x - area.spawn.x, SP.MOMO_HOME.z - area.spawn.z)).toBeLessThan(6); // (she is seen from the spawn)
+  });
+
+  it('sets the beats in order and never back: meet, light, follow, watch; lighting a beacon first is a hello enough', () => {
+    const f = (/** @type {Partial<{ met: boolean, lit: number, magpieThere: boolean, momoThere: boolean }>} */ o) => ({ met: false, lit: 0, magpieThere: false, momoThere: false, ...o });
+    expect(SR.beatAfter(SR.BEAT.MEET, f({}))).toBe(SR.BEAT.MEET);
+    expect(SR.beatAfter(SR.BEAT.MEET, f({ met: true }))).toBe(SR.BEAT.LIGHT);
+    expect(SR.beatAfter(SR.BEAT.MEET, f({ lit: 1 }))).toBe(SR.BEAT.LIGHT);
+    expect(SR.beatAfter(SR.BEAT.LIGHT, f({ met: true, lit: 2 }))).toBe(SR.BEAT.LIGHT);
+    expect(SR.beatAfter(SR.BEAT.LIGHT, f({ met: true, lit: 3 }))).toBe(SR.BEAT.FOLLOW);
+    expect(SR.beatAfter(SR.BEAT.FOLLOW, f({ lit: 3, magpieThere: true }))).toBe(SR.BEAT.FOLLOW); // (Momo is not there yet)
+    expect(SR.beatAfter(SR.BEAT.FOLLOW, f({ lit: 3, magpieThere: true, momoThere: true }))).toBe(SR.BEAT.WATCH);
+    expect(SR.beatAfter(SR.BEAT.WATCH, f({ lit: 0 }))).toBe(SR.BEAT.WATCH);
+    // Momo's trot never overshoots; the magpie waits for a far cat and hops on for a near one, never faster than a hop
+    expect(SR.trotStep({ x: 0, z: 0 }, { x: 10, z: 0 }, 1)).toEqual({ x: SR.TROT, z: 0, done: false });
+    expect(SR.trotStep({ x: 9.5, z: 0 }, { x: 10, z: 0 }, 1).done).toBe(true);
+    let s = { i: 0, hopT: -1, rest: 0 };
+    for (let i = 0; i < 100; i++) s = SR.magpieStep(s, { x: 0, z: 0 }, 0.1);
+    expect(s).toEqual({ i: 0, hopT: -1, rest: 0 }); // (the cat is far: she waits for ever)
+    s = SR.magpieStep(s, at(SP.MAGPIE_SPOTS[0]), 0.1);
+    expect(s.hopT).toBe(0);
+    for (let i = 0; i < 10; i++) s = SR.magpieStep(s, at(SP.MAGPIE_SPOTS[0]), 0.1);
+    expect(s.i).toBe(1);
+    expect(SR.magpieThere({ i: 4, hopT: -1 })).toBe(true);
+    expect(SR.magpieThere({ i: 4, hopT: 0.3 })).toBe(false);
+  });
+
+  it('can be played from the start to the end with the real life: hello, the three beacons in any order, Momo trots east, the magpie leads in five hops, they watch; nothing is saved', () => {
+    const rig = fakeHost();
+    const wall = createGreatwallLive({ scene: rig.scene, reducedMotion: true }, { ground });
+    expect(getWall()).toBeTruthy(); // (the life gives the story how the beacons stand)
+    const story = startStory(rig.host);
+    expect(story.beat).toBe(SR.BEAT.MEET);
+    walkPath(story, rig, [area.spawn, { x: SP.MOMO_HOME.x - 1.5, z: SP.MOMO_HOME.z - 0.5 }], { until: () => story.met });
+    idleFor(story, rig, 2); // (a moment by her says hello by itself)
+    expect(story.beat).toBe(SR.BEAT.LIGHT);
+    // light the beacons the way a child does: stand at one, the life offers it, E presses it (the last one first)
+    for (const i of [2, 0, 1]) {
+      const b = LP.beaconAt(i);
+      rig.cat.position.set(b.x, b.y, b.z);
+      expect(wall.promptAt(rig.cat.position)).toBe(phrase('greatwall.beacon'));
+      wall.interact();
+      wall.update(0.1, 0, rig.cat.position, null, undefined);
+      story.update(0.1, 0, rig.cat.position);
+      expect(getWall().lit()).toBe(i === 2 ? 1 : i === 0 ? 2 : 3);
+    }
+    expect(story.beat).toBe(SR.BEAT.FOLLOW);
+    expect(story.scene.momo.at).toEqual(at(SP.RIDGE_END)); // (reduced motion: she is at the end of the ridge at once)
+    expect(story.scene.bird.group.visible).toBe(true);
+    // the cat follows the magpie: it waits at each perch until she is near
+    walkPath(story, rig, [{ x: SP.MAGPIE_SPOTS[0].x - 3, z: 18 }, ...SP.MAGPIE_SPOTS.map(at), { x: SP.WATCH_AT.x, z: SP.WATCH_AT.z }], { until: () => story.beat === SR.BEAT.WATCH });
+    expect(story.perch).toBe(4);
+    idleFor(story, rig, 2);
+    expect(story.beat).toBe(SR.BEAT.WATCH);
+    expect(rig.writes).toEqual([]);
+    expect(rig.said).toEqual([phrase('greatwall.story.hello'), phrase('greatwall.story.meet'), phrase('greatwall.story.follow'), phrase('greatwall.story.hop'), phrase('greatwall.story.watch')]);
+    story.dispose();
+    expect(rig.scene.children.find((o) => o.name === 'greatwall-story')).toBeUndefined();
+    wall.dispose();
+    expect(getWall()).toBeNull(); // (the life clears the handle when the walk ends)
+  });
+
+  it('says hello by itself when she stands by Momo for a moment, and a child who lights all three first is never stuck', () => {
+    const rig = fakeHost();
+    const on = pretendWall([false, false, false]);
+    const story = startStory(rig.host);
+    rig.cat.position.set(SP.MOMO_HOME.x + 2, ground.y(SP.MOMO_HOME.x + 2, SP.MOMO_HOME.z), SP.MOMO_HOME.z);
+    idleFor(story, rig, 0.5);
+    expect(story.beat).toBe(SR.BEAT.MEET);
+    idleFor(story, rig, 2);
+    expect(story.beat).toBe(SR.BEAT.LIGHT);
+    const rig2 = fakeHost();
+    const story2 = startStory(rig2.host);
+    on[0] = on[1] = on[2] = true;
+    rig2.cat.position.set(0, 9, 0);
+    idleFor(story2, rig2, 0.3);
+    expect(story2.beat).toBe(SR.BEAT.FOLLOW); // (met and lit in one go)
+    story.dispose(); story2.dispose(); setWall(null);
+  });
+
+  it('with full motion Momo trots east along the shoulder at a walking pace and sits only when she is there; the magpie arcs through the air', () => {
+    const rig = fakeHost({ reducedMotion: false });
+    pretendWall([true, true, true]);
+    const story = startStory(rig.host);
+    rig.cat.position.set(0, 9, 0);
+    idleFor(story, rig, 0.3);
+    expect(story.beat).toBe(SR.BEAT.FOLLOW);
+    const x0 = story.scene.momo.at.x;
+    idleFor(story, rig, 5);
+    expect(story.scene.momo.at.x - x0).toBeGreaterThan(SR.TROT * 4);
+    expect(story.scene.momo.at.x - x0).toBeLessThan(SR.TROT * 5.2);
+    expect(story.scene.momo.pose).toBe('follow');
+    idleFor(story, rig, 40, () => story.scene.momo.at.x >= SP.RIDGE_END.x);
+    expect(story.scene.momo.at).toEqual(at(SP.RIDGE_END));
+    expect(story.scene.momo.pose).toBe('requestPet');
+    // the magpie hops when the cat is near, and in the air is above the ground
+    rig.cat.position.set(SP.MAGPIE_SPOTS[0].x, ground.y(SP.MAGPIE_SPOTS[0].x, 17), SP.MAGPIE_SPOTS[0].z);
+    let high = 0;
+    for (let i = 0; i < 12; i++) { story.update(0.1, 0, rig.cat.position); high = Math.max(high, story.scene.bird.group.position.y - ground.y(story.scene.bird.group.position.x, story.scene.bird.group.position.z)); }
+    expect(high).toBeGreaterThan(0.2);
+    story.dispose(); setWall(null);
+  });
+
+  it('answers every press: E says hello to Momo (and says what to press), a meow gets a purr and a ring (a chatter at the magpie), and a nudge comes after a long wait', () => {
+    resetLedger();
+    const rig = fakeHost();
+    const on = pretendWall([false, false, false]);
+    const story = startStory(rig.host);
+    rig.cat.position.set(0, 9, 0);
+    expect(story.prompt(rig.cat.position)).toBeNull(); // (far from everything: nothing to press)
+    story.meow(rig.cat.position);
+    expect(rig.trills.length).toBeGreaterThan(0);
+    expect(getLedger().lastKind).toBe('look');
+    const before = rig.said.length;
+    idleFor(story, rig, SR.NUDGE_S + 1);
+    expect(rig.said.slice(before)).toContain(phrase('greatwall.nudge.meet'));
+    rig.cat.position.set(SP.MOMO_HOME.x + 1.5, ground.y(SP.MOMO_HOME.x + 1.5, SP.MOMO_HOME.z), SP.MOMO_HOME.z);
+    const text = story.prompt(rig.cat.position);
+    expect(text).toBe(phrase('greatwall.prompt.hello'));
+    expect(text?.startsWith('E')).toBe(true);
+    let n = getLedger().count;
+    story.interact();
+    expect(getLedger().count).toBe(n + 1);
+    expect(getLedger().lastKind).toBe('accept');
+    story.update(0.1, 0, rig.cat.position);
+    expect(story.beat).toBe(SR.BEAT.LIGHT);
+    expect(story.prompt(rig.cat.position)).toBe(phrase('greatwall.prompt.pat'));
+    n = getLedger().count;
+    story.interact();
+    expect(getLedger().lastLine).toBe(phrase('greatwall.story.pat'));
+    expect(getLedger().count).toBe(n + 1);
+    const b = rig.said.length;
+    idleFor(story, rig, SR.NUDGE_S + 1);
+    expect(rig.said.slice(b)).toContain(phrase('greatwall.nudge.light'));
+    // the lead: the cat comes near the first perch, the magpie hops on by herself, and a meow gets a chatter and a ring at the next perch
+    on[0] = on[1] = on[2] = true;
+    rig.cat.position.set(SP.MAGPIE_SPOTS[0].x + 1, ground.y(SP.MAGPIE_SPOTS[0].x + 1, 17), 17);
+    story.update(0.1, 0, rig.cat.position);
+    expect(story.beat).toBe(SR.BEAT.FOLLOW);
+    story.meow(rig.cat.position);
+    expect(getLedger().lastKind).toBe('look');
+    expect(getLedger().lastLine).toBe(phrase('greatwall.story.chatter'));
+    for (let i = 0; i < 12; i++) story.update(0.1, 0, rig.cat.position);
+    expect(story.perch).toBeGreaterThanOrEqual(1);
+    story.dispose(); setWall(null);
+  });
+
+  it('points the cue marks at Momo, then each beacon not yet lit (its own height), then the magpie, then the end of the ridge, and at nothing once they watch', () => {
+    expect(greatwallCue({ beat: SR.BEAT.MEET }).goal).toEqual(at(SP.MOMO_HOME));
+    const first = greatwallCue({ beat: SR.BEAT.LIGHT, lit: [false, false, false] });
+    expect(first.goal).toMatchObject({ x: LP.beaconAt(0).x, z: LP.beaconAt(0).z, level: LP.beaconAt(0).y });
+    expect(greatwallCue({ beat: SR.BEAT.LIGHT, lit: [true, false, true] }).goal.x).toBe(LP.beaconAt(1).x);
+    expect(greatwallCue({ beat: SR.BEAT.LIGHT, lit: [true, true, true] })).toBeNull();
+    expect(greatwallCue({ beat: SR.BEAT.FOLLOW, perch: 0 }).goal).toEqual(at(SP.MAGPIE_SPOTS[0]));
+    expect(greatwallCue({ beat: SR.BEAT.FOLLOW, perch: 4 }).goal).toEqual(at(SP.RIDGE_END));
+    expect(greatwallCue({ beat: SR.BEAT.WATCH })).toBeNull();
+  });
+
+  it('says its lines in plain words that are the same in both word sets, with nothing from the series, in the card too; no real name, writing or fact about the real wall', () => {
+    const ids = Object.keys(GREATWALL_STORY_LINES);
+    expect(ids.length).toBeGreaterThanOrEqual(12);
+    const family = ids.map((id) => phrase(id));
+    expect(withOffWords(() => ids.map((id) => phrase(id)))).toEqual(family);
+    setGreatwall(true);
+    let card;
+    try { card = placeStoryCard('greatwall', { placeStories: {} }, true); } finally { setGreatwall(null); }
+    expect(card.title).toBe('Momo and the Cold Beacons');
+    expect(card.lines.length).toBeGreaterThanOrEqual(1); expect(card.lines.length).toBeLessThanOrEqual(4);
+    for (const text of [...family, card.title, ...card.lines]) expect(bannedIn(text), text).toBeNull();
+    for (const [id, text] of Object.entries(GREATWALL_STORY_LINES)) expect(text, id).toMatch(/^[A-Z]/);
+    for (const text of family) expect(text.toLowerCase()).not.toMatch(/predator|prey|kill|blood|hurt|afraid|scared|danger|clan|warrior|enemy|soldier|alarm|invade|attack|war\b/);
+    // the one name (Momo, settled with a native speaker, Latin spelling only); no other name, no real writing and no claim about the real wall (the postcard waits for a reliable source)
+    const all = [...family, card.title, ...card.lines].join(' ');
+    expect(all).not.toMatch(/[　-鿿＀-￯]/); // (no Chinese writing anywhere)
+    expect(all).not.toMatch(/\b(china|chinese|dynasty|emperor|qin|han|ming|space|centuries|kilometres?|miles?|years? old)\b/i);
+    expect(all).toMatch(/\bMomo\b/);
+    expect(readSource('src/placestory/greatwall/words.js')).toMatch(/FLAGGED/);
+  });
+});

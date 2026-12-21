@@ -2,9 +2,15 @@
 // One continent: her six places and the street places are patches of it, all the same size; the Moon is up in the sky and
 // the Reef is the one place at sea. Ids, unlock order and roads are as before.
 import { describe, it, expect, afterEach } from 'vitest';
+import { readSource } from './helpers/readsrc.js';
 import { setTele } from '../src/teleflag.js';
 import { setTreehouse } from '../src/treehouseflag.js';
 import { setJungle } from '../src/jungleflag.js';
+import { setVenice } from '../src/venflag.js';
+import { setSavanna } from '../src/savannaflag.js';
+import { setHollow } from '../src/hollowflag.js';
+import { setTerraces } from '../src/terracesflag.js';
+import { setLakefen } from '../src/lakefenflag.js';
 import { CATALOG } from '../src/progression.js';
 import {
   BOARD, TERRITORIES, LAKE, POND, RIVER, PATHS, BRIDGE, STAR, LAND, placeState, shortLockLine, opensAfterLine, ISLAND, CAMP_AT, territoryMapModel } from '../src/territories.js';
@@ -25,15 +31,15 @@ function fresh() {
     equipped: { cat: 'tabby' }, area: 'neighborhood',
   };
 }
-const GATE_IDS = ['moon', 'reef', 'crystal', 'snowville', 'jungle'];
+const GATE_IDS = ['moon', 'reef', 'crystal', 'snowville', 'jungle', 'venice'];
 // every switch on and every gate place walked, so every place is drawn
 function everything(extra = {}) {
-  setTele(true); setTreehouse(true); setJungle(true);
+  setTele(true); setTreehouse(true); setJungle(true); setVenice(true); setSavanna(true); setHollow(true); setTerraces(true); setLakefen(true);
   const s = fresh();
   for (const id of GATE_IDS) s.walks[id] = 1;
   return { ...s, ...extra };
 }
-afterEach(() => { setTele(null); setTreehouse(null); setJungle(null); });
+afterEach(() => { setTele(null); setTreehouse(null); setJungle(null); setVenice(null); setSavanna(null); setHollow(null); setTerraces(null); setLakefen(null); });
 
 const regionOf = (m, id) => m.regions.find((r) => r.id === id);
 function regionHtml(html, id) {
@@ -88,6 +94,64 @@ function rowsOf(html, id) {
 const gap = (a, b) => Math.max(b.x0 - a.x1, a.x0 - b.x1, b.y0 - a.y1, a.y0 - b.y1);
 const near = (q, x, y) => dist(Math.max(q.x0, Math.min(x, q.x1)), Math.max(q.y0, Math.min(y, q.y1)), x, y);
 
+// The map's street and gate places in their tables' own order, one id per line (HQ 2026-12-20): scripts/newworld.mjs --promote
+// adds a place after the row before it in src/worldmap.js, so two promotions edit different lines and merge without a conflict.
+const WANT_STREET_PLACES = [
+  'park',
+  'fair',
+  'farm',
+  'docks',
+  'seaside',
+  'lighthouse',
+  'greenhouse',
+  'treehouse',
+  'hollow',
+  'savanna',
+  'lakefen',
+  'terraces',
+];
+const WANT_GATE_PLACES = [
+  'reef',
+  'crystal',
+  'moon',
+  'jungle',
+  'snowville',
+  'venice',
+];
+
+// The territory map's place labels (style.css .tm-label, worldmap.css far labels): the words must read on the cream halo they sit in
+// (WCAG AA, 4.5:1), and a far place's words must not fade below 0.85 (the look change, docs/pin-tests.md: class B).
+describe('place labels read on the territory map (style.css, worldmap.css)', () => {
+  const css = readSource('src/style.css');
+  const wm = readSource('src/ui/worldmap.css');
+  const rule = (src, sel) => {
+    const m = src.match(new RegExp(`\\n${sel.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')} \\{([^}]*)\\}`));
+    expect(m, sel).not.toBeNull();
+    return m[1];
+  };
+  const hex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+  const lum = (c) => 0.2126 * lin(c[0]) + 0.7152 * lin(c[1]) + 0.0722 * lin(c[2]);
+  const lin = (v) => (v /= 255) <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+  const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
+  const PAPER = hex('#d4e3b1'); // the meadow under the labels (style.css .world-map .tm-paper)
+  const halo = (alpha) => [0, 1, 2].map((i) => alpha * hex('#f3e4c4')[i] + (1 - alpha) * PAPER[i]); // the cream halo, over the meadow
+  const fillOf = (sel) => hex(rule(css, sel).match(/fill: (#[0-9a-f]{6})/)[1]);
+  it('every label fill reads on the halo: 4.5:1 or more (the place, a soon place, a later place, the selected line)', () => {
+    const haloAt = halo(Number(rule(css, '.territory-map .tm-label').match(/stroke-opacity: ([\d.]+)/)[1]));
+    expect(ratio(fillOf('.territory-map .tm-label'), haloAt)).toBeGreaterThanOrEqual(4.5);
+    expect(ratio(fillOf('.territory-map .soon .tm-label'), haloAt)).toBeGreaterThanOrEqual(4.5);
+    expect(ratio(fillOf('.territory-map .later .tm-label'), haloAt)).toBeGreaterThanOrEqual(4.5);
+    expect(ratio(fillOf('.territory-map .sel .tm-line'), haloAt)).toBeGreaterThanOrEqual(4.5);
+  });
+  it('the halo is near-opaque (0.92 or more), so the words sit on cream, not on the terrain', () => {
+    expect(Number(rule(css, '.territory-map .tm-label').match(/stroke-opacity: ([\d.]+)/)[1])).toBeGreaterThanOrEqual(0.92);
+  });
+  it('a far place keeps its words at 0.85 or more (raised from 0.55), and a later place stays italic', () => {
+    expect(Number(rule(wm, '.world-map .tm-region[data-far] .wm-words').match(/opacity: ([\d.]+)/)[1])).toBeGreaterThanOrEqual(0.85);
+    expect(rule(css, '.territory-map .later .tm-label')).toMatch(/font-style: italic/);
+  });
+});
+
 describe('world map: the world as data', () => {
   it('her board is kept as she drew it: her river, lake, island, paths and bridge, her six places in her order', () => {
     const m = worldMapModel(fresh(), CATALOG);
@@ -102,12 +166,12 @@ describe('world map: the world as data', () => {
     expect(WORLD).toEqual({ w: 1840, h: 920 });
     expect(PLACE_R).toBe(84);
     for (const list of [STREET_PLACES, TOWN_PLACES, GATE_PLACES, COAST, GATEWAYS, MOON_BEAM, LAYOUT]) expect(Object.isFrozen(list)).toBe(true);
-    expect(STREET_PLACES.map((p) => p.id)).toEqual(['park', 'fair', 'farm', 'docks', 'seaside', 'lighthouse', 'greenhouse', 'treehouse']);
+    expect(STREET_PLACES.map((p) => p.id)).toEqual(WANT_STREET_PLACES);
     expect(TOWN_PLACES.map((p) => p.id)).toEqual(['roofs', 'market', 'house']);
-    expect(GATE_PLACES.map((p) => p.id)).toEqual(['reef', 'crystal', 'moon', 'jungle', 'snowville']);
+    expect(GATE_PLACES.map((p) => p.id)).toEqual(WANT_GATE_PLACES);
     expect(STREET_PLACES.every((p) => p.areaId === p.id) && TOWN_PLACES.every((p) => p.areaId === p.id) && GATE_PLACES.every((p) => p.areaId === p.id)).toBe(true);
     for (const p of [...STREET_PLACES, ...TOWN_PLACES, ...GATE_PLACES]) expect([p.x, p.y, p.r], p.id).toEqual([...LAYOUT[p.id], PLACE_R]);
-    expect(STREET_LAND).toEqual({ park: '#b9dc8f', fair: '#e9b7c9', farm: '#e3cf7e', docks: '#b7b9bf', seaside: '#ecdca8', lighthouse: '#cfdad2', greenhouse: '#bfe3b5', treehouse: '#a6cf86' });
+    expect(STREET_LAND).toEqual({ park: '#b9dc8f', fair: '#e9b7c9', farm: '#e3cf7e', docks: '#b7b9bf', seaside: '#ecdca8', lighthouse: '#cfdad2', greenhouse: '#bfe3b5', treehouse: '#a6cf86', hollow: '#d9a35a', savanna: '#e0b562', lakefen: '#9fc9c4', terraces: '#c9c29a' });
     expect(TOWN_LAND).toEqual({ roofs: '#8e9bb0', market: '#d8b48a', house: '#a3876a' });
     expect(Object.keys(GATE_LAND).sort()).toEqual([...GATE_IDS, 'moon'].filter((v, i, a) => a.indexOf(v) === i).sort());
     expect(ISLAND_HIT_R).toBe(46);
@@ -115,9 +179,9 @@ describe('world map: the world as data', () => {
 
   it('every place in the catalog is on the map exactly once; the gate places only when their switch is on and walked', () => {
     const plain = worldMapModel(fresh(), CATALOG);
-    expect(plain.regions.map((r) => r.areaId).sort()).toEqual(Object.keys(CATALOG.areas).filter((id) => !['greenhouse', 'treehouse', 'snowville', 'jungle', 'reef', 'crystal', 'moon'].includes(id)).sort());
+    expect(plain.regions.map((r) => r.areaId).sort()).toEqual(Object.keys(CATALOG.areas).filter((id) => !['greenhouse', 'treehouse', 'snowville', 'jungle', 'reef', 'crystal', 'moon', 'venice', 'hollow', 'skyreach', 'savanna', 'granite', 'terraces', 'lakefen', 'dunes'].includes(id)).sort()); // (skyreach, savanna, granite, terraces: behind their switches; lakefen: on for everyone, but a gate-less place the plain map leaves out, as Venice)
     const all = worldMapModel(everything(), CATALOG);
-    expect(all.regions.map((r) => r.areaId).sort()).toEqual(Object.keys(CATALOG.areas).filter((id) => id !== 'den').sort());
+    expect(all.regions.map((r) => r.areaId).sort()).toEqual(Object.keys(CATALOG.areas).filter((id) => id !== 'den' && id !== 'skyreach' && id !== 'granite' && id !== 'dunes').sort()); // (Sunset Savanna and Terraces behind ?savanna=1 and ?terraces=1, below; Granite Valley only with ?granite=1: test/granitemap.test.js)
     expect(all.world).toEqual(WORLD);
   });
 
@@ -171,16 +235,17 @@ describe('world map: the world as data', () => {
     expect(renderWorldMapHtml(worldMapModel(fresh(), CATALOG))).not.toContain('wm-beam');
   });
 
-  it('ten gateways join the places they always joined, each road from the edge of one place to the edge of the other, in the open', () => {
+  it('eleven gateways join the places they always joined, each road from the edge of one place to the edge of the other, in the open', () => {
     expect(GATEWAYS.map((g) => [g.id, g.from, g.to])).toEqual([
       ['town-park', 'neighborhood', 'park'], ['park-fair', 'park', 'fair'], ['park-farm', 'park', 'farm'], ['town-docks', 'neighborhood', 'docks'],
       ['docks-seaside', 'docks', 'seaside'], ['town-roofs', 'neighborhood', 'roofs'], ['town-market', 'neighborhood', 'market'],
-      ['seaside-lighthouse', 'seaside', 'lighthouse'], ['town-house', 'neighborhood', 'house'], ['farm-treehouse', 'farm', 'treehouse']]);
+      ['seaside-lighthouse', 'seaside', 'lighthouse'], ['town-house', 'neighborhood', 'house'], ['farm-treehouse', 'farm', 'treehouse'], ['river-hollow', 'river', 'hollow'], ['river-savanna', 'river', 'savanna'], ['farm-lakefen', 'farm', 'lakefen']]);
     const m = worldMapModel(everything(), CATALOG);
     const html = renderWorldMapHtml(m);
     const at = (areaId) => m.regions.find((r) => r.areaId === areaId);
     const rows = Object.fromEntries(m.regions.map((r) => [r.id, rowsOf(html, r.id)]));
-    for (const g of GATEWAYS) {
+    expect(m.gateways.map((g) => g.id)).toEqual(GATEWAYS.map((g) => g.id)); // (everything() forces the Savanna on, so the Savanna's road is drawn too)
+    for (const g of m.gateways) {
       const [a, b] = [at(g.from), at(g.to)];
       const [p0, , , p3] = g.road;
       // each end is at its place: on or just outside its circle, no further than its words reach
@@ -197,8 +262,8 @@ describe('world map: the world as data', () => {
         }
       }
     }
-    expect((html.match(/class="wm-road"/g) || []).length).toBe(10);
-    expect((html.match(/class="wm-gate"/g) || []).length).toBe(10);
+    expect((html.match(/class="wm-road"/g) || []).length).toBe(13); // (the eleven, and the Savanna's and the Hollow's roads: everything() forces both on)
+    expect((html.match(/class="wm-gate"/g) || []).length).toBe(13);
     // the Park, Fairground, Farm and Seaside are entered from their south side, as their walks are
     for (const id of ['park-fair', 'park-farm', 'docks-seaside', 'seaside-lighthouse']) {
       const g = GATEWAYS.find((x) => x.id === id), to = at(g.to), p3 = g.road[3];
@@ -340,7 +405,7 @@ describe('drawing the world', () => {
     expect(park).not.toMatch(/\blocked\b/);
     expect(tagAt(html, 'data-region="woods"')).toMatch(/class="tm-region built locked"/);
     expect(tagAt(html, 'data-region="town"')).toMatch(/class="tm-region built sel"/);
-    for (const [id, fill] of Object.entries(STREET_LAND).filter(([id]) => id !== 'greenhouse' && id !== 'treehouse')) {
+    for (const [id, fill] of Object.entries(STREET_LAND).filter(([id]) => id !== 'greenhouse' && id !== 'treehouse' && id !== 'hollow' && id !== 'savanna' && id !== 'terraces' && id !== 'lakefen')) {
       expect(html, id).toMatch(new RegExp(`<path class="tm-land street wm-cell built locked" fill="${fill}" d="M`));
     }
     expect(html).toContain(`<path class="tm-land wm-cell built locked" fill="${LAND.woods}" d="M`);
@@ -513,6 +578,64 @@ describe('world map: places whose card, price and unlock are unchanged', () => {
     const walked = (n) => ({ ...fresh(), walks: { ...fresh().walks, farm: n }, unlocked: { ...fresh().unlocked, areas: ['neighborhood', 'farm'] } });
     expect(regionOf(worldMapModel(walked(1), CATALOG), 'treehouse')).toMatchObject({ locked: true, price: 0 });
     expect(regionOf(worldMapModel(walked(2), CATALOG), 'treehouse')).toMatchObject({ locked: false, price: 0 });
+  });
+  it('Harvest Hollow: nothing on the map with ?hollow=0 (forced off); otherwise a street place of the Suburban and rural region, free after 2 Farm walks, with a road from the River', () => {
+    const offState = everything();
+    setHollow(false); // (after everything(), which switches the Hollow on)
+    const off = worldMapModel(offState, CATALOG);
+    expect(regionOf(off, 'hollow')).toBeUndefined();
+    expect(off.gateways).toEqual(GATEWAYS.filter((g) => g.id !== 'river-hollow'));
+    expect(renderWorldMapHtml(off)).not.toMatch(/hollow|Harvest/i);
+    setHollow(true);
+    const on = worldMapModel(everything(), CATALOG);
+    expect(regionOf(on, 'hollow')).toMatchObject({ kind: 'street', name: 'Harvest Hollow', status: 'built', x: LAYOUT.hollow[0], y: LAYOUT.hollow[1] });
+    expect(on.gateways.map((g) => g.id)).toContain('river-hollow');
+    const html = renderWorldMapHtml(on);
+    expect(html).toContain('data-region="hollow"');
+    expect(html).toContain(`fill="${STREET_LAND.hollow}"`);
+    for (const a of on.regions) if (a.id !== 'hollow') expect(Math.hypot(a.x - LAYOUT.hollow[0], a.y - LAYOUT.hollow[1]), a.id).toBeGreaterThanOrEqual(2 * PLACE_R);
+    const walked = (n) => ({ ...fresh(), walks: { ...fresh().walks, farm: n }, unlocked: { ...fresh().unlocked, areas: ['neighborhood', 'farm'] } });
+    expect(regionOf(worldMapModel(walked(1), CATALOG), 'hollow')).toMatchObject({ locked: true, price: 0 });
+    expect(regionOf(worldMapModel(walked(2), CATALOG), 'hollow')).toMatchObject({ locked: false, price: 0 });
+    setHollow(null);
+  });
+  it('Sunset Savanna: nothing on the map with ?savanna=0 (forced off); otherwise a street place of the Other worlds region, free after 2 River walks, with a road from the River', () => {
+    const offState = everything();
+    setSavanna(false); // (after everything(), which switches the Savanna on)
+    const off = worldMapModel(offState, CATALOG);
+    expect(regionOf(off, 'savanna')).toBeUndefined();
+    expect(off.gateways).toEqual(GATEWAYS.filter((g) => g.id !== 'river-savanna'));
+    expect(renderWorldMapHtml(off)).not.toMatch(/savanna/i);
+    setSavanna(true);
+    const on = worldMapModel(everything(), CATALOG);
+    expect(regionOf(on, 'savanna')).toMatchObject({ kind: 'street', name: 'Sunset Savanna', status: 'built', x: LAYOUT.savanna[0], y: LAYOUT.savanna[1] });
+    expect(on.gateways.map((g) => g.id)).toContain('river-savanna');
+    const html = renderWorldMapHtml(on);
+    expect(html).toContain('data-region="savanna"');
+    expect(html).toContain(`fill="${STREET_LAND.savanna}"`);
+    for (const a of on.regions) if (a.id !== 'savanna') expect(Math.hypot(a.x - LAYOUT.savanna[0], a.y - LAYOUT.savanna[1]), a.id).toBeGreaterThanOrEqual(2 * PLACE_R);
+    const walked = (n) => ({ ...fresh(), walks: { ...fresh().walks, river: n }, unlocked: { ...fresh().unlocked, areas: ['neighborhood', 'river'] } });
+    expect(regionOf(worldMapModel(walked(1), CATALOG), 'savanna')).toMatchObject({ locked: true, price: 0 });
+    expect(regionOf(worldMapModel(walked(1), CATALOG), 'savanna').mapLine).toBe('River once more'); // (the map's short wording; the requirement is the same and the card keeps the long line)
+    expect(regionOf(worldMapModel(walked(2), CATALOG), 'savanna')).toMatchObject({ locked: false, price: 0 });
+    setSavanna(null);
+  });
+  it('a padlock only one step away; places further off are quiet unexplored land', () => {
+    const m = worldMapModel(fresh(), CATALOG);
+    expect(m.regions.filter((r) => r.locked && !r.far).map((r) => r.id).sort()).toEqual(['market', 'park', 'woods']);
+    const html = renderWorldMapHtml(m);
+    expect(html.match(/🔒/g)).toHaveLength(3);
+    expect(tagAt(html, 'data-region="moor"')).toContain(' data-far');
+    expect(tagAt(html, 'data-region="woods"')).not.toContain(' data-far');
+    // the Woods becoming hers brings the next ones a step closer
+    const later = worldMapModel({ ...fresh(), unlocked: { ...fresh().unlocked, areas: ['neighborhood', 'woods'] } }, CATALOG);
+    expect(regionOf(later, 'moor')).toMatchObject({ locked: true, far: false });
+  });
+  it('a place she can open now carries the gold "you can open this" mark; a locked or unaffordable one does not', () => {
+    const html = renderWorldMapHtml(worldMapModel({ ...fresh(), walks: { ...fresh().walks, neighborhood: 2 } }, CATALOG));
+    expect(tagAt(html, 'data-region="woods"')).toContain(' data-open');
+    expect(regionHtml(html, 'woods')).toContain('wm-open-badge');
+    for (const id of ['park', 'moor', 'town']) expect(regionHtml(html, id), id).not.toContain('wm-open'); // 50 paws short, far, hers
   });
   it('a tap on a place picks it: every circle is the topmost under its own centre', () => {
     const t = tapTargets(worldMapModel(everything(), CATALOG));

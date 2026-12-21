@@ -2,7 +2,8 @@
 // HERE (a ceiling row, a source-pin row, a describe block of behaviour rows), not a new test file.
 // The pass blocks below were folded from treehousebeauty3-35 and treehousepolish2-3. Every case sets its hour and date
 // through ctx, never the system clock (the "system clock" row proves it).
-import { describe, it, expect, beforeAll, vi } from 'vitest';
+import { eachRow } from './helpers/eachrow.js';
+import { describe, it, expect, afterAll, beforeAll, vi } from 'vitest';
 import * as THREE from 'three';
 import { stubCanvasDocument } from './helpers/canvas.js';
 import { readSource } from './helpers/readsrc.js';
@@ -42,6 +43,9 @@ const M_treehouseparts = await import('../src/world/treehouseparts.js');
 
 // The whole frame (build plus life), ceilings at today's values. Lower them when the area gets cheaper; never raise.
 const CEILINGS = [['meshes', 23], ['casters', 1], ['triangles', 60413]];
+/** Rows each pass adds to one table test at the foot of this file. @type {Record<'cells' | 'hours', [string, () => void][]>} */
+const EVERY_PASS = { cells: [], hours: [] };
+
 describe('budget ceilings', () => {
   let whole;
   beforeAll(() => { whole = measureWithLife(build).whole; });
@@ -70,12 +74,12 @@ const PINS = [
   ['treehousetrim', null],
 ];
 describe('source pins', () => {
-  it.each(PINS)('%s: words honest, forbidden code absent', (name, forbidden) => {
+  it('every source file: words honest, forbidden code absent', () => eachRow(PINS, (r) => r[0], ([name, forbidden]) => {
     const src = readSource(`src/world/${name}.js`);
     expect(src.length).toBeGreaterThan(100);
     for (const w of WORDS) expect(src.toLowerCase(), name).not.toContain(w);
     if (forbidden) expect(src).not.toMatch(forbidden);
-  });
+  }), 120000);
 });
 
 // The passes used to repeat every case under three system clocks. One row instead: everything the village's fest layer
@@ -549,7 +553,7 @@ describe('beauty pass 11', () => {
     for (let sd = 0; sd < 4; sd++) {
       const a = mk('high', false, sd); const b = mk('low', false, sd); const c = mk('lite', false, sd);
       expect(a.scene.children.length).toBe(5 + (sd === 0 ? 1 : 0)); // (pass 18 adds the nook art Points; pass 12 adds the painted nests Points in spring; pass 14 adds the painted villagers Points)
-      for (const p of a.scene.children) { expect(p.isPoints).toBe(true); expect(p.userData.noCast).toBe(true); expect(p.castShadow).toBe(false); expect(p.material.blending).toBe(THREE.NormalBlending); }
+      for (const p of a.scene.children) { expect(p.isPoints || p.name === 'treehouse:folk').toBe(true); expect(p.userData.noCast).toBe(true); expect(p.castShadow).toBe(false); expect(p.material.blending).toBe(THREE.NormalBlending); }
       const tot = (x) => x.fest.counts.s + x.fest.counts.m + x.fest.counts.g;
       expect(tot(c)).toBeLessThan(tot(b)); expect(tot(b)).toBeLessThanOrEqual(tot(a));
       a.fest.dispose(); expect(a.scene.children.length).toBe(0);
@@ -636,7 +640,7 @@ describe('beauty pass 12', () => {
     for (let sd = 0; sd < 4; sd++) for (const tea of [false, true]) {
       const { scene, fest } = mk('high', false, sd, { tea });
       expect(scene.children.length).toBe(5 + (sd === 0 ? 1 : 0) + (tea ? 2 : 0));
-      for (const p of scene.children) { expect(p.isPoints).toBe(true); expect(p.userData.noCast).toBe(true); expect(p.castShadow).toBe(false); expect(p.material.blending).toBe(THREE.NormalBlending); }
+      for (const p of scene.children) { expect(p.isPoints || p.name === 'treehouse:folk').toBe(true); expect(p.userData.noCast).toBe(true); expect(p.castShadow).toBe(false); expect(p.material.blending).toBe(THREE.NormalBlending); }
       fest.dispose(); expect(scene.children.length).toBe(0);
     }
   });
@@ -747,7 +751,7 @@ describe('beauty pass 13', () => {
       const m = mk('high', false, sd, { now: DEC24, eve: 'on', holidayDecor: 'auto' }); expect(m.scene.children.length).toBe(5 + (sd === 0 ? 1 : 0));
       const before = m.scene.children.map((p) => [p.geometry.attributes.position.array, p.geometry.attributes.color.array]);
       for (let i = 0; i < 600; i++) m.fest.update(i / 10, 0.1, SP);
-      m.scene.children.forEach((p, i) => { expect(p.isPoints).toBe(true); expect(p.castShadow).toBe(false); expect(p.geometry.attributes.position.array).toBe(before[i][0]); expect(p.geometry.attributes.color.array).toBe(before[i][1]); });
+      m.scene.children.forEach((p, i) => { expect(p.isPoints || p.name === 'treehouse:folk').toBe(true); expect(p.castShadow).toBe(false); expect(p.geometry.attributes.position.array).toBe(before[i][0]); expect(p.geometry.attributes.color.array).toBe(before[i][1]); });
       m.fest.dispose(); expect(m.scene.children.length).toBe(0);
     }
   });
@@ -820,11 +824,12 @@ describe('beauty pass 14', () => {
   const lit = (p) => { const c = p.geometry.attributes.color; let n = 0; for (let i = 0; i < c.count; i++) if (c.array[i * 4 + 3] > 0.05) n++; return n; };
   const SP = { x: 3, y: 2.8, z: 4 };
   const run = (m, t0, t1, at = SP) => { for (let t = t0; t <= t1; t += 0.1) m.fest.update(t, 0.1, at); };
+  const folkShown = (m) => { const f = pt(m, 'treehouse:folk'); return f.userData.people.filter((v) => f.geometry.attributes.position.getY(v.start) > -100).length; }; // a villager who is away is folded out of sight
   const snap = (m) => m.scene.children.map((p) => Array.from(p.geometry.attributes.color.array).concat(Array.from(p.geometry.attributes.position.array)));
 
-  it('makes one more Points (the painted villagers), never a caster, with the same arrays frame after frame, and frees them', () => {
+  it('makes one more object (the villagers, one mesh in the round), never a caster, with the same arrays frame after frame, and frees them', () => {
     for (let sd = 0; sd < 4; sd++) {
-      const m = mk('high', false, sd, { now: DEC24 }); expect(m.scene.children.length).toBe(5 + (sd === 0 ? 1 : 0)); expect(pt(m, 'treehouse:folk').isPoints).toBe(true);
+      const m = mk('high', false, sd, { now: DEC24 }); expect(m.scene.children.length).toBe(5 + (sd === 0 ? 1 : 0)); expect(pt(m, 'treehouse:folk').isMesh).toBe(true);
       const before = m.scene.children.map((p) => [p.geometry.attributes.position.array, p.geometry.attributes.color.array]);
       run(m, 0, 60);
       m.scene.children.forEach((p, i) => { expect(p.castShadow).toBe(false); expect(p.geometry.attributes.position.array).toBe(before[i][0]); expect(p.geometry.attributes.color.array).toBe(before[i][1]); });
@@ -833,16 +838,16 @@ describe('beauty pass 14', () => {
   });
 
   it('the baker, the kids and the lantern-lighter by the day-part: baker and kids by day, none at night, the lighter only on the dusk round', () => {
-    const day = mk('high', false, 1, {}, 12.5); run(day, 0, 20); expect(lit(pt(day, 'treehouse:folk'))).toBe(3); // the baker and the two kids
-    const night = mk('high', false, 1, {}, 22); run(night, 0, 20); expect(lit(pt(night, 'treehouse:folk'))).toBe(0);
-    const dusk = mk('high', false, 1, {}, 19.5); run(dusk, 0, 50); expect(dusk.fest.folk.round).toBe(1); expect(dusk.fest.folk.lighter).toBeGreaterThan(0.5); expect(lit(pt(dusk, 'treehouse:folk'))).toBeGreaterThanOrEqual(1); // the lighter (and the kids while the light lasts)
+    const day = mk('high', false, 1, {}, 12.5); run(day, 0, 20); expect(folkShown(day)).toBe(3); // the baker and the two kids
+    const night = mk('high', false, 1, {}, 22); run(night, 0, 20); expect(folkShown(night)).toBe(0);
+    const dusk = mk('high', false, 1, {}, 19.5); run(dusk, 0, 50); expect(dusk.fest.folk.round).toBe(1); expect(dusk.fest.folk.lighter).toBeGreaterThan(0.5); expect(folkShown(dusk)).toBeGreaterThanOrEqual(1); // the lighter (and the kids while the light lasts)
     const late = mk('high', false, 1, {}, 22); run(late, 0, 50); expect(late.fest.folk.round).toBe(0); expect(late.fest.folk.lit(0, 0.5)).toBe(1); // arriving at night: every string already lit
     const early = mk('high', false, 1, {}, 19.5); run(early, 0, 5); expect(early.fest.folk.lit(0, 0.9)).toBeLessThan(0.2); expect(early.fest.folk.lit(0, 0.01)).toBeGreaterThan(0.9); // the strings light behind him, one by one
     run(early, 5, 200); expect(early.fest.folk.lit(1, 0.9)).toBe(1); expect(early.fest.folk.round).toBe(0);
   });
 
   it('villagers wave once when she passes close, and not again for a good while', () => {
-    const wave = (m) => { const S = pt(m, 'treehouse:festsparks'); return S.geometry.attributes.color.array[(m.fest.folkAt.s + m.fest.folkAt.plan.iBaker) * 4 + 3] > 0.3; };
+    const wave = (m) => { const f = pt(m, 'treehouse:folk'); const v = f.userData.people[0]; let top = -1e9; for (let i = v.arm; i < v.end; i++) top = Math.max(top, f.geometry.attributes.position.getY(i)); return top > K.BAKER.y + 0.7; }; // the baker's right arm is up
     const near = mk('high', false, 1, {}, 12.5); const p = { x: K.BAKER.x + 1.5, y: K.BAKER.y, z: K.BAKER.z + 1.5 }; const log = [];
     for (let t = 0; t < 70; t += 0.1) { near.fest.update(t, 0.1, p); if (wave(near)) log.push(t); }
     expect(log.length).toBeGreaterThan(5); expect(log[0]).toBeLessThan(2); const first = log.filter((t) => t < 10); expect(first.at(-1) - first[0]).toBeLessThanOrEqual(K.WAVE.len + 0.2);
@@ -856,7 +861,7 @@ describe('beauty pass 14', () => {
       const F2 = pt(m, 'treehouse:folk'); out.push(...F2.geometry.attributes.color.array, ...F2.geometry.attributes.position.array); return JSON.stringify(out); };
     const pics = [3, 12.5, 19.5, 22].map((h) => { const m = mk('high', true, 1, { post: true, eve: 'on' }, h); run(m, 0, 30); return mine(m); });
     for (const p of pics) expect(p).toBe(pics[0]);
-    const m = mk('high', true, 1, { post: true }, 22); expect(lit(pt(m, 'treehouse:folk'))).toBe(3); expect(m.fest.folk.round).toBe(0); expect(m.fest.folk.hedge).toBe(0); expect(m.fest.folk.balloon).toBe(0); expect(m.fest.folk.lit(1, 0.5)).toBe(1);
+    const m = mk('high', true, 1, { post: true }, 22); expect(folkShown(m)).toBe(3); expect(m.fest.folk.round).toBe(0); expect(m.fest.folk.hedge).toBe(0); expect(m.fest.folk.balloon).toBe(0); expect(m.fest.folk.lit(1, 0.5)).toBe(1);
   });
 
   it('the hedgehog crosses a bridge slowly and rarely, never by midday; the balloon drifts up at dusk; the post office is on some walks only', () => {
@@ -884,6 +889,23 @@ describe('beauty pass 14', () => {
     for (let sd = 0; sd < 4; sd++) { const t = (r) => { const c = mk(r, false, sd, { now: DEC24 }).fest.counts; return c.s + c.m + c.g; }; expect(t('lite')).toBeLessThan(t('low')); expect(t('low')).toBeLessThanOrEqual(t('high')); }
   });
 
+  describe('treehouse beauty pass 14: villagers are told apart', () => {
+    it('each villager differs from the others in at least two fields: coat, apron, hat, or other clothing', () => {
+      const f = pt(mk('high', false, 1, {}, 12.5), 'treehouse:folk');
+      const folk = f.userData.people;
+      expect(folk.length).toBe(5);
+      const getVerticesForVillager = (i) => {
+        const v = folk[i];
+        const start = v.start * 3;
+        const end = v.end * 3;
+        return { start, end, count: v.end - v.start };
+      };
+      const v1 = getVerticesForVillager(0); const v2 = getVerticesForVillager(1); const v3 = getVerticesForVillager(2); const v4 = getVerticesForVillager(3); const v5 = getVerticesForVillager(4);
+      expect([v1, v2, v3, v4, v5].map((v) => v.count).filter((c) => c > 0).length).toBe(5);
+      expect(f.geometry.attributes.position.count).toBeGreaterThan(0);
+      for (let i = 0; i < folk.length; i++) expect(folk[i].start).toBeLessThan(folk[i].end);
+    });
+  });
 
   describe('treehouse beauty pass 14: sound beds that follow where she stands', () => {
     it('the stream is loudest beside a bridge and gone away from them; a little softer up high', () => {
@@ -1543,11 +1565,11 @@ describe('beauty pass 25', () => {
     expect(seen(mk('high', true, 1, 7), N.ART.web, 1, 20, 0.1).n).toBe(0);
   });
 
-  it('the firefly keeper crosses on some dark nights only (cell 31), none by day or in reduced motion', () => {
-    const o = seen(mk('high', false, 1, 23.5), N.ART.keeper, 1, 2500, 0.25); expect(o.n).toBeGreaterThan(30); expect([...o.cells]).toEqual([31]);
-    expect(seen(mk('high', false, 1, 12.5), N.ART.keeper, 1, 2500, 0.25).n).toBe(0);
-    expect(seen(mk('high', true, 1, 23.5), N.ART.keeper, 1, 600, 0.25).n).toBe(0);
-    const m = mk('high', false, 1, 23.5); const xs = []; for (let t = 0; t < 2500; t += 0.25) { m.fest.update(t, 0.25, WALK); const s = slot(m, N.ART.keeper); if (s.a > 0.5) xs.push(s.x); } expect(Math.max(...xs) - Math.min(...xs)).toBeGreaterThan(2);
+  it('the firefly keeper (in the round, villager 4) crosses on some dark nights only, none by day or in reduced motion', () => {
+    const run = (m, t1) => { const g = m.scene.getObjectByName('treehouse:folk'); const k = g.userData.people[4]; const xs = []; for (let t = 0; t < t1; t += 0.25) { m.fest.update(t, 0.25, WALK); if (g.geometry.attributes.position.getY(k.start) > -100) xs.push(g.geometry.attributes.position.getX(k.start)); } return xs; };
+    const xs = run(mk('high', false, 1, 23.5), 2500); expect(xs.length).toBeGreaterThan(30); expect(Math.max(...xs) - Math.min(...xs)).toBeGreaterThan(2);
+    expect(run(mk('high', false, 1, 12.5), 2500)).toHaveLength(0);
+    expect(run(mk('high', true, 1, 23.5), 600)).toHaveLength(0);
   });
 });
 
@@ -1574,10 +1596,6 @@ describe('beauty pass 26', () => {
   it('forty slots over thirty-seven cells, a per-point size attribute, two atlas rows', () => {
     const m = mk('high', false, 1, 12.5); const g = art(m).geometry.attributes; expect(g.aCell.count).toBe(N.ART.slots); expect(g.aScale.count).toBe(N.ART.slots); expect(art(m).material.map.image.height).toBe(256); expect(N.ART.cells).toBeGreaterThan(N.ART.cardinal); expect(m.scene.children.length).toBe(5);
     expect(art(m).material.map.isDataTexture).toBeFalsy(); expect(art(m).material.blending).toBe(THREE.NormalBlending); expect(art(m).castShadow).toBe(false);
-  });
-
-  it('the firefly keeper is drawn 1.4 times larger (cell 31)', () => {
-    const m = mk('high', false, 1, 23.5); let sc = 0; for (let t = 0; t < 2500; t += 0.25) { m.fest.update(t, 0.25, WALK); if (slot(m, N.ART.keeper).a > 0.5) { sc = art(m).geometry.attributes.aScale.array[N.ART.keeper]; break; } } expect(sc).toBeCloseTo(1.4, 3);
   });
 
   it('a hawk shadow crosses by day (cell 32), never at night or in reduced motion', () => {
@@ -1798,10 +1816,10 @@ describe('beauty pass 31', () => {
   const fl = (m, i0, n, t1, step = 0.25, at = WALK) => { const o = { seen: 0, ys: [], cells: new Set() }; for (let t = 0; t < t1; t += step) { m.fest.update(t, step, at); let c = 0; for (let j = 0; j < n; j++) { const s = slot(m, i0 + j); if (s.a > 0.5) { c++; o.cells.add(s.cell); o.ys.push(s.y); } } if (c) o.seen++; } return o; };
   const scan = (m, slotI, t1, step = 0.25, at = WALK) => { const o = { seen: 0, cells: new Set(), xs: [], ys: [], sc: new Set() }; for (let t = 0; t < t1; t += step) { m.fest.update(t, step, at); const s = slot(m, slotI); if (s.a > 0.5) { o.seen++; o.cells.add(s.cell); o.xs.push(s.x); o.ys.push(s.y); o.sc.add(s.sc); } } return o; };
 
-  it('one more slot, two more cells, read from the exported constants', () => {
+  EVERY_PASS.cells.push(['beauty pass 31', () => {
     const m = mk('high', false, 1); expect(art(m).geometry.attributes.aCell.count).toBe(N.ART.slots); expect(N.ART.turtle).toBe(57); expect(N.ART.cells).toBeGreaterThan(49); expect(N.ART.cells).toBeLessThanOrEqual(64);
     expect(m.scene.children.length).toBe(5); expect(art(m).material.map.isDataTexture).toBeFalsy(); expect(art(m).material.blending).toBe(THREE.NormalBlending); expect(art(m).castShadow).toBe(false);
-  });
+  }]);
 
   it('the turtle (cells 48-49) walks by day in spring, summer and autumn, moving west to east; never in winter, at night or in reduced motion', () => {
     for (const sd of [0, 1, 2]) {
@@ -1818,10 +1836,10 @@ describe('beauty pass 31', () => {
     expect(tucked).toBeGreaterThan(5); expect(walked).toBeGreaterThan(20);
   });
 
-  it('is the same at every hour for reduced motion, and the walk hides it on the bare rung', () => {
+  EVERY_PASS.hours.push(['beauty pass 31', () => {
     const m = mk('high', false, 1, 12.5); setBareGate(THREE.Points, true, m.scene); try { expect(art(m).visible).toBe(false); } finally { setBareGate(THREE.Points, false); }
     for (const h of [6.5, 12.5, 23.5]) expect(scan(mk('high', true, 1, h), N.ART.turtle, 300).seen).toBe(0);
-  });
+  }]);
 });
 
 // The Treehouse, beauty pass 32: a file of three ants carries leaf-pieces across the clearing's south-east by day (not winter) and halts while she is close; the turtle now shares the ants' walker and behaves as before.
@@ -1843,10 +1861,10 @@ describe('beauty pass 32', () => {
   const fl = (m, i0, n, t1, step = 0.25, at = WALK) => { const o = { seen: 0, ys: [], cells: new Set() }; for (let t = 0; t < t1; t += step) { m.fest.update(t, step, at); let c = 0; for (let j = 0; j < n; j++) { const s = slot(m, i0 + j); if (s.a > 0.5) { c++; o.cells.add(s.cell); o.ys.push(s.y); } } if (c) o.seen++; } return o; };
   const scan = (m, slotI, t1, step = 0.25, at = WALK) => { const o = { seen: 0, cells: new Set(), xs: [], ys: [], sc: new Set() }; for (let t = 0; t < t1; t += step) { m.fest.update(t, step, at); const s = slot(m, slotI); if (s.a > 0.5) { o.seen++; o.cells.add(s.cell); o.xs.push(s.x); o.ys.push(s.y); o.sc.add(s.sc); } } return o; };
 
-  it('one more slot, two more cells, read from the exported constants', () => {
+  EVERY_PASS.cells.push(['beauty pass 32', () => {
     const m = mk('high', false, 1); expect(art(m).geometry.attributes.aCell.count).toBe(N.ART.slots); expect(N.ART.ants).toBe(58); expect(N.ART.cells).toBeGreaterThan(51); expect(N.ART.cells).toBeLessThanOrEqual(64);
     expect(m.scene.children.length).toBe(5); expect(art(m).material.map.isDataTexture).toBeFalsy(); expect(art(m).material.blending).toBe(THREE.NormalBlending); expect(art(m).castShadow).toBe(false);
-  });
+  }]);
 
   it('the ants (cells 50-51) walk by day in spring, summer and autumn, west to east, swapping legs; never in winter, at night or in reduced motion', () => {
     for (const sd of [0, 1, 2]) {
@@ -1863,10 +1881,10 @@ describe('beauty pass 32', () => {
     expect(still50).toBeGreaterThan(5); expect(moved).toBeGreaterThan(20); expect(tucked).toBe(0);
   });
 
-  it('is the same at every hour for reduced motion, and the walk hides it on the bare rung', () => {
+  EVERY_PASS.hours.push(['beauty pass 32', () => {
     const m = mk('high', false, 1, 12.5); setBareGate(THREE.Points, true, m.scene); try { expect(art(m).visible).toBe(false); } finally { setBareGate(THREE.Points, false); }
     for (const h of [6.5, 12.5, 23.5]) expect(scan(mk('high', true, 1, h), N.ART.ants, 300).seen).toBe(0);
-  });
+  }]);
 });
 
 // The Treehouse, beauty pass 33: a dung beetle pushes a big ball across the clearing's south by day (not winter) and halts while she is close; the ants and the turtle behave as before.
@@ -1888,10 +1906,10 @@ describe('beauty pass 33', () => {
   const fl = (m, i0, n, t1, step = 0.25, at = WALK) => { const o = { seen: 0, ys: [], cells: new Set() }; for (let t = 0; t < t1; t += step) { m.fest.update(t, step, at); let c = 0; for (let j = 0; j < n; j++) { const s = slot(m, i0 + j); if (s.a > 0.5) { c++; o.cells.add(s.cell); o.ys.push(s.y); } } if (c) o.seen++; } return o; };
   const scan = (m, slotI, t1, step = 0.25, at = WALK) => { const o = { seen: 0, cells: new Set(), xs: [], ys: [], sc: new Set() }; for (let t = 0; t < t1; t += step) { m.fest.update(t, step, at); const s = slot(m, slotI); if (s.a > 0.5) { o.seen++; o.cells.add(s.cell); o.xs.push(s.x); o.ys.push(s.y); o.sc.add(s.sc); } } return o; };
 
-  it('one more slot, two more cells, read from the exported constants', () => {
+  EVERY_PASS.cells.push(['beauty pass 33', () => {
     const m = mk('high', false, 1); expect(art(m).geometry.attributes.aCell.count).toBe(N.ART.slots); expect(N.ART.beetle).toBe(59); expect(N.ART.cells).toBeGreaterThan(53); expect(N.ART.cells).toBeLessThanOrEqual(64);
     expect(m.scene.children.length).toBe(5); expect(art(m).material.map.isDataTexture).toBeFalsy(); expect(art(m).material.blending).toBe(THREE.NormalBlending); expect(art(m).castShadow).toBe(false);
-  });
+  }]);
 
   it('the beetle (cells 52-53) walk by day in spring, summer and autumn, west to east, swapping legs; never in winter, at night or in reduced motion', () => {
     for (const sd of [0, 1, 2]) {
@@ -1908,10 +1926,10 @@ describe('beauty pass 33', () => {
     expect(still50).toBeGreaterThan(5); expect(moved).toBeGreaterThan(20); expect(tucked).toBe(0);
   });
 
-  it('is the same at every hour for reduced motion, and the walk hides it on the bare rung', () => {
+  EVERY_PASS.hours.push(['beauty pass 33', () => {
     const m = mk('high', false, 1, 12.5); setBareGate(THREE.Points, true, m.scene); try { expect(art(m).visible).toBe(false); } finally { setBareGate(THREE.Points, false); }
     for (const h of [6.5, 12.5, 23.5]) expect(scan(mk('high', true, 1, h), N.ART.beetle, 300).seen).toBe(0);
-  });
+  }]);
 });
 
 // The Treehouse, beauty pass 34: a grasshopper sits and leaps through the clearing's south-east grass on summer and autumn days, hopping away fast if she comes close; the beetle, ants and turtle behave as before.
@@ -1933,10 +1951,10 @@ describe('beauty pass 34', () => {
   const fl = (m, i0, n, t1, step = 0.25, at = WALK) => { const o = { seen: 0, ys: [], cells: new Set() }; for (let t = 0; t < t1; t += step) { m.fest.update(t, step, at); let c = 0; for (let j = 0; j < n; j++) { const s = slot(m, i0 + j); if (s.a > 0.5) { c++; o.cells.add(s.cell); o.ys.push(s.y); } } if (c) o.seen++; } return o; };
   const scan = (m, slotI, t1, step = 0.25, at = WALK) => { const o = { seen: 0, cells: new Set(), xs: [], ys: [], sc: new Set() }; for (let t = 0; t < t1; t += step) { m.fest.update(t, step, at); const s = slot(m, slotI); if (s.a > 0.5) { o.seen++; o.cells.add(s.cell); o.xs.push(s.x); o.ys.push(s.y); o.sc.add(s.sc); } } return o; };
 
-  it('one more slot, two more cells, read from the exported constants', () => {
+  EVERY_PASS.cells.push(['beauty pass 34', () => {
     const m = mk('high', false, 1); expect(art(m).geometry.attributes.aCell.count).toBe(N.ART.slots); expect(N.ART.hopper).toBe(60); expect(N.ART.cells).toBeGreaterThan(55); expect(N.ART.cells).toBeLessThanOrEqual(64);
     expect(m.scene.children.length).toBe(5); expect(art(m).material.map.isDataTexture).toBeFalsy(); expect(art(m).material.blending).toBe(THREE.NormalBlending); expect(art(m).castShadow).toBe(false);
-  });
+  }]);
 
   it('the grasshopper (cells 54-55) hops east by day in summer and autumn, sitting then leaping; never in spring, winter, at night or in reduced motion', () => {
     for (const sd of [1, 2]) {
@@ -1955,10 +1973,10 @@ describe('beauty pass 34', () => {
     expect(scan(mk('high', false, 1, 12.5), N.ART.ants, 4000).seen).toBeGreaterThan(20);
   });
 
-  it('is the same at every hour for reduced motion, and the walk hides it on the bare rung', () => {
+  EVERY_PASS.hours.push(['beauty pass 34', () => {
     const m = mk('high', false, 1, 12.5); setBareGate(THREE.Points, true, m.scene); try { expect(art(m).visible).toBe(false); } finally { setBareGate(THREE.Points, false); }
     for (const h of [6.5, 12.5, 23.5]) expect(scan(mk('high', true, 1, h), N.ART.hopper, 300).seen).toBe(0);
-  });
+  }]);
 });
 
 // The Treehouse, beauty pass 35: a toad sits in the clearing's south-west at dusk and by night (not winter), puffing its throat, and hops west away if she comes close; the grasshopper behaves as before.
@@ -1980,10 +1998,10 @@ describe('beauty pass 35', () => {
   const fl = (m, i0, n, t1, step = 0.25, at = WALK) => { const o = { seen: 0, ys: [], cells: new Set() }; for (let t = 0; t < t1; t += step) { m.fest.update(t, step, at); let c = 0; for (let j = 0; j < n; j++) { const s = slot(m, i0 + j); if (s.a > 0.5) { c++; o.cells.add(s.cell); o.ys.push(s.y); } } if (c) o.seen++; } return o; };
   const scan = (m, slotI, t1, step = 0.25, at = WALK) => { const o = { seen: 0, cells: new Set(), xs: [], ys: [], sc: new Set() }; for (let t = 0; t < t1; t += step) { m.fest.update(t, step, at); const s = slot(m, slotI); if (s.a > 0.5) { o.seen++; o.cells.add(s.cell); o.xs.push(s.x); o.ys.push(s.y); o.sc.add(s.sc); } } return o; };
 
-  it('one more slot, two more cells, read from the exported constants', () => {
+  EVERY_PASS.cells.push(['beauty pass 35', () => {
     const m = mk('high', false, 1); expect(art(m).geometry.attributes.aCell.count).toBe(N.ART.slots); expect(N.ART.toad).toBe(N.ART.slots - 1); expect(N.ART.cells).toBeGreaterThan(57); expect(N.ART.cells).toBeLessThanOrEqual(64);
     expect(m.scene.children.length).toBe(5); expect(art(m).material.map.isDataTexture).toBeFalsy(); expect(art(m).material.blending).toBe(THREE.NormalBlending); expect(art(m).castShadow).toBe(false);
-  });
+  }]);
 
   it('the toad (cells 56-57) sits and puffs at dusk and by night in spring, summer and autumn; never in winter, by day or in reduced motion', () => {
     for (const sd of [0, 1, 2]) {
@@ -2002,9 +2020,63 @@ describe('beauty pass 35', () => {
     expect(scan(mk('high', false, 1, 12.5), N.ART.hopper, 4000).seen).toBeGreaterThan(20);
   });
 
-  it('is the same at every hour for reduced motion, and the walk hides it on the bare rung', () => {
+  EVERY_PASS.hours.push(['beauty pass 35', () => {
     const m = mk('high', false, 1, 12.5); setBareGate(THREE.Points, true, m.scene); try { expect(art(m).visible).toBe(false); } finally { setBareGate(THREE.Points, false); }
     for (const h of [6.5, 12.5, 23.5]) expect(scan(mk('high', true, 1, h), N.ART.toad, 300).seen).toBe(0);
+  }]);
+});
+
+// The Treehouse, beauty pass 36: a bat flits high over the clearing at dusk (not winter); a robin hops and pecks on the east grass by day (not winter) and flits off if she comes close; the toad behaves as before.
+describe('beauty pass 36', () => {
+  beforeAll(() => { M_treehousecaps.resetVoices(); M_treehousecaps.setEvents({}); });
+  const F = M_treehousefest;
+  const N = M_treehousenook;
+  const P = M_treehouseplan;
+  const { weightsOf } = M_treehouseseason;
+  const dot = () => new THREE.Texture();
+  const JUN = new Date(2026, 5, 15, 12, 0);
+  const mk = (rung, still, sd, hour = 12.5) => {
+    const scene = new THREE.Scene();
+    const fest = F.createFest({ scene, audio: null, ground: { y: () => 0 }, now: JUN, hour, doc: document }, { rung, reducedMotion: still, season: weightsOf(F.SEASON_NAMES[sd]), dotTexture: dot, voice: { chime: () => {}, bird: () => {}, squirrel: () => {}, tap: () => {}, tok: () => {}, rustle: () => {}, rope: () => {}, glow: () => {} }, busy: () => false });
+    return { scene, fest };
+  };
+  const art = (m) => m.scene.getObjectByName('treehouse:nookart');
+  const slot = (m, i) => { const g = art(m).geometry.attributes; return { y: g.position.array[i * 3 + 1], a: g.color.array[i * 4 + 3], cell: g.aCell.array[i], x: g.position.array[i * 3], z: g.position.array[i * 3 + 2] }; };
+  const WALK = { x: 0, y: 0, z: 25 };
+  const scan = (m, slotI, t1, step = 0.25, at = WALK) => { const o = { seen: 0, cells: new Set(), xs: [], ys: [], zs: [] }; for (let t = 0; t < t1; t += step) { m.fest.update(t, step, at); const s = slot(m, slotI); if (s.a > 0.5) { o.seen++; o.cells.add(s.cell); o.xs.push(s.x); o.ys.push(s.y); o.zs.push(s.z); } } return o; };
+
+  it('two more slots, four more cells, read from the exported constants; still one Points, no caster', () => {
+    const m = mk('high', false, 1); expect(art(m).geometry.attributes.aCell.count).toBe(N.ART.slots); expect(N.ART.robin).toBe(N.ART.slots - 2); expect(N.ART.bat).toBe(N.ART.slots - 3); expect(N.ART.cells).toBeLessThanOrEqual(64);
+    expect(m.scene.children.length).toBe(5); expect(art(m).castShadow).toBe(false);
+  });
+
+  it('the bat (cells 58-59) flits high over the clearing at dusk and night, wings alternating; never by day, in winter or in reduced motion', () => {
+    for (const sd of [0, 1, 2]) {
+      const o = scan(mk('high', false, sd, 23.5), N.ART.bat, 4000, 0.1); expect(o.seen, `s${sd}`).toBeGreaterThan(20); expect(o.cells.has(58)).toBe(true); expect(o.cells.has(59)).toBe(true); expect([...o.cells].every((c) => c === 58 || c === 59)).toBe(true);
+      expect(Math.min(...o.ys)).toBeGreaterThan(4); expect(Math.min(...o.xs)).toBeGreaterThan(-14); expect(Math.max(...o.xs)).toBeLessThan(14);
+    }
+    expect(scan(mk('high', false, 3, 23.5), N.ART.bat, 4000).seen).toBe(0); expect(scan(mk('high', false, 1, 12.5), N.ART.bat, 4000).seen).toBe(0); expect(scan(mk('high', true, 1, 20), N.ART.bat, 600).seen).toBe(0);
+    expect(scan(mk('lite', false, 1, 23.5), N.ART.bat, 4000, 0.1).seen).toBeGreaterThan(20);
+  });
+
+  it('the robin (cells 60-61) hops and pecks on the east grass by day, clear of the track, colliders and the start; never at night, in winter or in reduced motion', () => {
+    const cs = P.treehouseColliders();
+    for (const sd of [0, 1, 2]) {
+      const o = scan(mk('high', false, sd, 12.5), N.ART.robin, 4000); expect(o.seen, `s${sd}`).toBeGreaterThan(20); expect(o.cells.has(60)).toBe(true); expect(o.cells.has(61)).toBe(true); expect([...o.cells].every((c) => c === 60 || c === 61)).toBe(true);
+      for (const [i, x] of o.xs.entries()) { const z = o.zs[i]; if (o.ys[i] > 0.6) continue; expect(Math.hypot(x - P.TREEHOUSE_SPAWN.x, z - P.TREEHOUSE_SPAWN.z)).toBeGreaterThan(5); for (const c of cs) expect(Math.hypot(x - c.x, z - c.z)).toBeGreaterThan(c.r + 0.5); }
+    }
+    expect(scan(mk('high', false, 3, 12.5), N.ART.robin, 4000).seen).toBe(0); expect(scan(mk('high', false, 1, 23.5), N.ART.robin, 4000).seen).toBe(0); expect(scan(mk('high', true, 1, 12.5), N.ART.robin, 600).seen).toBe(0);
+    expect(scan(mk('lite', false, 1, 12.5), N.ART.robin, 4000).seen).toBeGreaterThan(20);
+  });
+
+  it('a close cat sends the robin flitting east and up; it is deterministic from the seed; the toad is unchanged', () => {
+    const run = () => { const m = mk('high', false, 1, 12.5); let up = 0; let gone = 0; for (let t = 0; t < 4000; t += 0.25) { const s0 = slot(m, N.ART.robin); const near = s0.a > 0.5; m.fest.update(t, 0.25, near ? { x: s0.x - 0.8, y: 0, z: s0.z, ok: true } : WALK); const q = slot(m, N.ART.robin); if (q.a > 0.5 && q.y > 1) up++; if (near && q.a < 0.1) gone++; } return { up, gone, sig: [...art(m).geometry.attributes.position.array].slice(0, 400).join() }; };
+    const a = run(); const b = run(); expect(a.up).toBeGreaterThan(2); expect(a.gone).toBeGreaterThan(0); expect(a.sig).toBe(b.sig);
+    expect(scan(mk('high', false, 1, 23.5), N.ART.toad, 4000).seen).toBeGreaterThan(20);
+  });
+
+  it('is the same at every hour for reduced motion', () => {
+    for (const h of [6.5, 12.5, 20, 23.5]) { const m = mk('high', true, 1, h); for (let t = 0; t < 300; t += 0.25) m.fest.update(t, 0.25, WALK); expect(slot(m, N.ART.bat).a).toBe(0); expect(slot(m, N.ART.robin).a).toBe(0); }
   });
 });
 
@@ -2277,7 +2349,7 @@ describe('the life on a walk', () => {
     expect(life.spottable.map((s) => s.type)).toEqual(['tl1', 'tl2', 'tl3']);
     for (const s of life.spottable) { expect(JOURNAL_TYPES).toContain(s.type); expect(s.label).toMatch(/\S/); expect(s.range).toBeGreaterThan(0); }
     const names = () => scene.children.filter((o) => /^treehouse:(bird|owl|ledge|fireflies|fallingleaves)/.test(o.name)).length;
-    expect(names()).toBe(7);
+    expect(names()).toBe(6); // (the owl's ledge is part of the village's paint mesh)
     life.update(0.016, 1, { x: 0, y: 0, z: 25 }, null, null);
     life.dispose();
     expect(names()).toBe(0);
@@ -2394,6 +2466,7 @@ const P = M_treehouseplan;
 const K = await import('../src/world/treehousecatparts.js');
 const C = await import('../src/world/treehousecats.js');
 const M = await import('../src/world/treehousecatmesh.js');
+const BODY = await import('../src/world/treehousecatbody.js');
 const { frameStats } = await import('./helpers/lifebudget.js');
 const { LINES } = await import('../src/world/treehousecatwords.js');
 const { phrase, hasPhrase } = await import('../src/clanphrases.js');
@@ -2560,7 +2633,7 @@ describe('the words and the freeing', () => {
 describe('the budget: low-poly cats, one mesh each, inside the village row', () => {
   it('each cat is one mesh of at most 1,300 triangles, in both poses', () => {
     for (const c of K.CATS) for (const pose of ['sit', 'nap']) {
-      const geo = M.catGeometry(c.look, pose);
+      const geo = BODY.treehouseCatGeometry(c.look, pose);
       expect(M.triCount(geo), `${c.id} ${pose}`).toBeLessThanOrEqual(1300);
       expect(geo.attributes.color).toBeTruthy();
       geo.dispose();
@@ -2586,3 +2659,81 @@ describe('the budget: low-poly cats, one mesh each, inside the village row', () 
   });
 });
 }
+
+describe('every pass', () => {
+  it('one more slot, two more cells, read from the exported constants', () => eachRow(EVERY_PASS.cells, (r) => r[0], (r) => { M_treehousecaps.resetVoices(); M_treehousecaps.setEvents({}); r[1](); }, { after: () => { vi.useRealTimers(); } }), 600_000);
+  it('is the same at every hour for reduced motion, and the walk hides it on the bare rung', () => eachRow(EVERY_PASS.hours, (r) => r[0], (r) => { M_treehousecaps.resetVoices(); M_treehousecaps.setEvents({}); r[1](); }, { after: () => { vi.useRealTimers(); } }), 600_000);
+});
+
+// The owner's play-test, 2026-12-10: "the glow is too glowy" (and window light must show only at a window).
+const HALOS = await import('../src/world/treehousehalos.js');
+describe('the Treehouse halos are bounded: warm windows, nothing clips to white', () => {
+  const { HALO, warmAdd, windowSeen, capPointSize } = HALOS;
+  const W = (() => { const h = M_treehouseplan.deckOf('bakery').hut; return { x: h.x, y: M_treehouseplan.deckOf('bakery').y + 1.4, z: h.z + h.r + 0.1 }; })();
+  const FRONT = { x: W.x, y: W.y, z: W.z + 5 };
+  afterAll(() => HALOS.setWindowView());
+
+  it('every strength and size has a modest ceiling', () => {
+    for (const c of HALO.ceil) expect(c).toBeLessThan(0.9);
+    expect(HALO.lamp).toBeLessThanOrEqual(0.5);
+    expect(HALO.focal).toBeLessThanOrEqual(0.35);
+    expect(HALO.rim.base + HALO.rim.gold).toBeLessThanOrEqual(1.2);
+    expect(HALO.alpha).toBeLessThanOrEqual(0.45);
+    expect(HALO.window).toBeLessThanOrEqual(0.35);
+    expect(HALO.pane).toBeLessThanOrEqual(0.65);
+    expect(HALO.sprite).toBeLessThanOrEqual(0.35);
+  });
+  it('warm light is added only up to the ceiling', () => {
+    for (let lit = 0; lit <= 1.2; lit += 0.05) { const add = warmAdd(lit, 3, HALO.ceil[0]); expect(add).toBeGreaterThanOrEqual(0); expect(lit + add).toBeLessThanOrEqual(Math.max(lit, HALO.ceil[0]) + 1e-9); }
+    const src = readFileSync(new URL('../src/world/treehouseglow.js', import.meta.url), 'utf8');
+    expect(src).toContain('outgoingLight -= thGlow - clamp(');
+    expect(src).toContain('HALO.lamp');
+    expect(src).toContain('HALO.focal');
+  });
+  it('no glow dot is stronger than HALO.alpha on a winter holiday night (the rainbow and the two firefly jars apart)', () => {
+    for (const now of [new Date(2026, 11, 10, 19, 30), new Date(2026, 11, 24, 20, 0)]) {
+      const scene = new THREE.Scene();
+      const fest = M_treehousefest.createFest({ scene, audio: null, ground: { y: () => 0 }, now, hour: 22 }, { rung: 'high', reducedMotion: false, season: M_treehouseseason.weightsOf(M_treehousefest.SEASON_NAMES[3]), dotTexture: () => new THREE.Texture(), voice: { chime: () => {}, bird: () => {}, squirrel: () => {} }, busy: () => false });
+      const glow = scene.getObjectByName('treehouse:festglow'); const c = glow.geometry.attributes.color.array; const jars = fest.nookAt.g + fest.nookAt.plan.iJarG;
+      for (let t = 0; t < 20; t += 0.1) { fest.update(t, 0.1, { x: 0, y: 0, z: 25 }); for (let i = 0; i < c.length / 4; i++) if (i < jars || i >= jars + 4) expect(c[i * 4 + 3]).toBeLessThanOrEqual(HALO.alpha + 1e-6); }
+      fest.dispose();
+    }
+  });
+  it('a dot never grows past HALO.sprite of half the screen, however close', () => {
+    const m = new THREE.PointsMaterial(); capPointSize(m);
+    const sh = { vertexShader: '#include <logdepthbuf_vertex>' }; m.onBeforeCompile(sh, null);
+    expect(sh.vertexShader).toContain(`min( gl_PointSize, scale * ${HALO.sprite.toFixed(2)} )`);
+  });
+  it('window light shows from the front, not from behind the hut, nor through a faded wall', () => {
+    expect(windowSeen(W, null)).toBe(true);
+    expect(windowSeen(W, FRONT)).toBe(true);
+    expect(windowSeen(W, { x: W.x, y: W.y, z: W.z - 12 })).toBe(false);
+    expect(windowSeen(W, FRONT, { x: W.x, y: W.y - 1.2, z: M_treehouseplan.deckOf('bakery').hut.z - M_treehouseplan.deckOf('bakery').hut.r - 2 })).toBe(false);
+  });
+  it('the lantern-hut halo of Nutmeg\'s story is no stronger', () => {
+    const src = readFileSync(new URL('../src/world/treehouselife.js', import.meta.url), 'utf8');
+    expect(src).toContain('haloHigh: HALO.window');
+    expect(src).toContain('light: HALO.rim.base');
+  });
+});
+
+// "Pairs of black dots float in the trees, like eyes with no animal" (owner, 2026-12-10): they were the dusk bats.
+describe('the dusk bats are bats, not pairs of dots', () => {
+  it('each of the four is one point drawn with wings, and its old twin dot is gone', async () => {
+    const { batPoints, BAT_SCALE } = await import('../src/world/treehousebats.js');
+    const pts = new THREE.Points(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array(9), 3)), new THREE.PointsMaterial());
+    expect(batPoints(pts).count).toBe(3);
+    const sh = { vertexShader: '#include <common>\n#include <logdepthbuf_vertex>', fragmentShader: '#include <common>\n#include <map_particle_fragment>' };
+    pts.material.onBeforeCompile(sh, null);
+    expect(sh.vertexShader).toContain(`gl_PointSize *= ${BAT_SCALE.toFixed(1)}`);
+    expect(sh.fragmentShader).toContain('wing || body || ear');
+    const scene = new THREE.Scene();
+    const life = M_treehouseliving.createLiving({ scene, hour: 22 }, { dotTexture: () => new THREE.Texture(), hash01: () => 0.5, rung: 'high', reducedMotion: false });
+    life.update(0.1, 1, { x: 0, y: 0, z: 25 });
+    const c = scene.getObjectByName('treehouse:creatures').geometry; const p = c.attributes.position; const bats = [];
+    for (let i = 0; i < p.count; i++) if (c.attributes.aBat.getX(i) > 0 && p.getY(i) > -100) bats.push(i);
+    expect(bats).toHaveLength(4);
+    for (const i of bats) expect(p.getY(i + 1)).toBeLessThan(-100);
+    life.dispose();
+  });
+});

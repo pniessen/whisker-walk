@@ -46,9 +46,25 @@ export function wallClock() {
   return p && Number.isFinite(p.timeOrigin) ? (p.timeOrigin + p.now()) / 1000 : Date.now() / 1000;
 }
 
-// poseRides(rides, sim): the models, where the simulation says they are.
-// Only ever sets the position or rotation of the Groups step 1 built to move.
-export function poseRides(rides, sim) {
+/** @type {(T: number, i: number, wheelAngle: number, reducedMotion: boolean, numGondolas: number) => number} */
+// gondolaSwing(T, i, wheelAngle, reducedMotion) → the extra rotation (radians) for gondola i due to pendulum swing
+export function gondolaSwing(T, i, wheelAngle, reducedMotion, numGondolas) {
+  if (reducedMotion) return 0;
+  // swing frequency: 0.5 Hz (a 2 second period), giving a smooth oscillation
+  const swingFreq = 0.5;
+  // each gondola has a different phase based on its index
+  const phase = (i / numGondolas) * Math.PI * 2;
+  // base swing: a gentle oscillation (up to 0.06 radians ≈ 3.4 degrees)
+  const baseSwing = Math.sin(T * swingFreq * Math.PI * 2 + phase) * 0.06;
+  // modulate by wheel speed: more swing when stationary, less when rotating fast
+  const wheelSpeed = Math.abs(Math.sin(wheelAngle * 0.5));  // 0 to 1, peaks at quarter turns
+  const speedFactor = 1 - wheelSpeed * 0.7;  // 0.3 to 1: more swing at low speed
+  return baseSwing * speedFactor;
+}
+
+// poseRides(rides, sim, opts): the models, where the simulation says they are. Only ever sets the position or rotation of the
+// Groups step 1 built to move, and the gondolas' tubs (opts.still: the seat id she rides, whose tub holds still under her).
+export function poseRides(rides, sim, { now = wallClock, reducedMotion = false, still = /** @type {string | null} */ (null) } = {}) {
   const A = sim.angles;
   const m = rides.merryGoRound;
   m.turn.rotation.y = A.mgr;
@@ -57,7 +73,13 @@ export function poseRides(rides, sim) {
   // the wheel turns about its hub; each gondola turns back by as much, and so hangs upright
   const w = rides.wheel;
   w.turn.rotation.z = A.wheel;
-  for (let i = 0; i < w.gondolas.length; i++) w.gondolas[i].rotation.z = -A.wheel;
+  // the swing is the tub's, about the bar it hangs from: the gondola (and its seat, where the cat sits) stays exactly upright
+  const T = now();
+  for (let i = 0; i < w.gondolas.length; i++) {
+    w.gondolas[i].rotation.z = -A.wheel;
+    const tub = w.gondolas[i].children[0];
+    if (tub) tub.rotation.z = still === `wheel-gondola-${i}` ? 0 : gondolaSwing(T, i, A.wheel, reducedMotion, w.gondolas.length);
+  }
   // the teacups' floor turns one way, each cup on it the other
   const c = rides.teacups;
   c.turn.rotation.y = A.cups;
@@ -276,7 +298,7 @@ export function createFairLive(scene, area, { camera = null, reducedMotion = fal
     update(dt, t, { cat, player, session }) {
       const T = now();
       sim.setTime(T);
-      poseRides(rides, sim);
+      poseRides(rides, sim, { now, reducedMotion, still: riding?.id ?? null });
       // the bulbs' chase and the bunting's flutter run on the same clock (none with reduced motion)
       setFairClock(T, reducedMotion);
       setFairCat(cat.position.x, cat.position.z, T, TUNE.NOTE, reducedMotion);

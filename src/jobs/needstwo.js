@@ -13,13 +13,17 @@ export const TWO_GIVE_UP = 90; // seconds the moment waits before the job goes o
 //   push  both cats lean on a hay bale and it slides off the track
 //   gate  marks[0] is the plate that lifts the barrier while a cat stands on it; marks[1] is beyond the barrier, for the other cat
 //   calm  a stone each side of the fountain: with both taken, the spray over the feather drops
+//   door  a sun mark each side of a little stone door in a terrace wall: with both taken, the door slides down into the ground (the Terraces' store)
 /** @typedef {{ x: number, z: number, lift?: number }} Pt  (lift: how far above the ground the mark is drawn: a bridge deck) */
-/** @typedef {{ kind: 'push' | 'gate' | 'calm', step: number, hold: number, marks: readonly Pt[], at: Pt }} Moment */
+/** @typedef {{ kind: 'push' | 'gate' | 'calm' | 'door', step: number, hold: number, marks: readonly Pt[], at: Pt }} Moment */
 /** @type {Readonly<Record<string, Moment>>} */
 export const MOMENTS = Object.freeze({
   'farm-kitten': { kind: 'push', step: 1, hold: 1, marks: [{ x: 9.6, z: -22.9 }, { x: 11.4, z: -22.9 }], at: { x: 10.5, z: -24.2 } },
   'docks-kitten': { kind: 'gate', step: 3, hold: 0.4, marks: [{ x: 3.7, z: 9 }, { x: 0, z: 4, lift: 0.16 }], at: { x: 0, z: 7 } },
   'park-feathers': { kind: 'calm', step: 2, hold: 1, marks: [{ x: 4.8, z: 18.8 }, { x: 3.6, z: 25 }], at: { x: 2.8, z: 22.2 } },
+  'venice-parcel': { kind: 'gate', step: 2, hold: 0.4, marks: [{ x: -20, z: 16.5 }, { x: -20, z: 11 }], at: { x: -20, z: 14 } }, // the bar across the west lane, before the small bridge
+  'venice-lamp': { kind: 'calm', step: 2, hold: 1, marks: [{ x: 5, z: 1.4 }, { x: 11, z: 1.4 }], at: { x: 8, z: 4.6 } }, // a stone each side of the lamp's water
+  'terraces-door': { kind: 'door', step: 1, hold: 1, marks: [{ x: -2.8, z: -16.2 }, { x: 0.8, z: -16.2 }], at: { x: -1, z: -17.7 } }, // a sun mark each side of the store door in the fourth terrace's north wall
 });
 
 /** @typedef {{ x: number, y: number, z: number }} Cat */

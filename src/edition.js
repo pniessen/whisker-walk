@@ -11,6 +11,25 @@ import { phrase } from './clanphrases.js';
 import { teleOn } from './teleflag.js';
 import { treehouseOn } from './treehouseflag.js';
 import { jungleOn } from './jungleflag.js';
+import { veniceOn } from './venflag.js';
+import { savannaOn } from './savannaflag.js';
+import { hollowOn } from './hollowflag.js';
+import { lakefenOn } from './lakefenflag.js';
+import { skyreachOn } from './skyreachflag.js';
+import { graniteOn } from './graniteflag.js';
+import { bonebrookOn } from './bonebrookflag.js';
+import { clockbendOn } from './clockbendflag.js';
+import { terracesOn } from './terracesflag.js';
+import { dunesOn } from './dunesflag.js';
+import { greatwallOn } from './greatwallflag.js';
+import { canyonOn } from './canyonflag.js';
+import { silverleafOn } from './silverleafflag.js';
+import { castlehillOn } from './castlehillflag.js';
+import { polderOn } from './polderflag.js';
+import { canallockOn } from './canallockflag.js';
+import { alpineOn } from './alpineflag.js';
+import { bambooOn } from './bambooflag.js';
+import { RESERVED_PLACE_IDS } from './reservedplaces.js';
 
 export const DEFAULT_EDITION = 'canon';
 
@@ -44,6 +63,24 @@ export function areaShown(entry) {
   if (entry && entry.gate === 'tele' && !teleOn()) return false;
   if (entry && entry.flag === 'treehouse' && !treehouseOn()) return false; // the Treehouse village: behind its own switch until its release pass
   if (entry && entry.flag === 'jungle' && !jungleOn()) return false; // the Jungle lodge: behind its own switch until its release pass
+  if (entry && entry.flag === 'venice' && !veniceOn()) return false; // Venice: on for everyone; ?venice=0 turns it off (src/venflag.js)
+  if (entry && entry.flag === 'hollow' && !hollowOn()) return false; // Harvest Hollow: on for everyone; ?hollow=0 turns it off (src/hollowflag.js)
+  if (entry && entry.flag === 'savanna' && !savannaOn()) return false; // Sunset Savanna: on for everyone; ?savanna=0 turns it off (src/savannaflag.js)
+  if (entry && entry.flag === 'lakefen' && !lakefenOn()) return false; // Lake and Fen at Dusk: on for everyone; ?lakefen=0 turns it off (src/lakefenflag.js)
+  if (entry && entry.flag === 'skyreach' && !skyreachOn()) return false; // Skyreach: on for everyone; ?skyreach=0 turns it off (src/skyreachflag.js)
+  if (entry && entry.flag === 'dunes' && !dunesOn()) return false; // Dune Oasis: on for everyone; ?dunes=0 turns it off (src/dunesflag.js)
+  if (entry && entry.flag === 'granite' && !graniteOn()) return false; // Granite Valley: on for everyone; ?granite=0 turns it off (src/graniteflag.js)
+  if (entry && entry.flag === 'clockbend' && !clockbendOn()) return false; // Clockbend: on for everyone, ?clockbend=0 turns it off (src/clockbendflag.js)
+  if (entry && entry.flag === 'bonebrook' && !bonebrookOn()) return false; // Bonebrook Valley: on for everyone; ?bonebrook=0 turns it off (src/bonebrookflag.js)
+  if (entry && entry.flag === 'terraces' && !terracesOn()) return false; // Andean Terraces: on for everyone; ?terraces=0 turns it off (src/terracesflag.js)
+  if (entry && entry.flag === 'greatwall' && !greatwallOn()) return false; // The Great Wall: on for everyone; ?greatwall=0 turns it off (src/greatwallflag.js)
+  if (entry && entry.flag === 'canyon' && !canyonOn()) return false; // Rock Canyon: on for everyone; ?canyon=0 turns it off (src/canyonflag.js)
+  if (entry && entry.flag === 'silverleaf' && !silverleafOn()) return false; // Greece: behind ?silverleaf=1 (src/silverleafflag.js)
+  if (entry && entry.flag === 'castlehill' && !castlehillOn()) return false; // Castle Hill: on for everyone; ?castlehill=0 turns it off (src/castlehillflag.js)
+  if (entry && entry.flag === 'polder' && !polderOn()) return false; // Tulip Polder: on for everyone; ?polder=0 turns it off (src/polderflag.js)
+  if (entry && entry.flag === 'canallock' && !canallockOn()) return false; // Canal Lock: behind ?canallock=1 (src/canallockflag.js)
+  if (entry && entry.flag === 'bamboo' && !bambooOn()) return false; // Bamboo Mist: behind ?bamboo=1 (src/bambooflag.js)
+  if (entry && entry.flag === 'alpine' && !alpineOn()) return false; // Alpine Village: on for everyone; ?alpine=0 turns it off (src/alpineflag.js)
   return true;
 }
 
@@ -61,10 +98,11 @@ export function placeName(areaId, edition, catalog) {
 }
 
 // Where a walk actually happens: a gate-only place with the gates off (or a place behind its own switch) walks the town,
-// state.area itself is left alone.
+// state.area itself is left alone. A reserved place with no catalog row yet (a newer build's world, src/reservedplaces.js) walks the town too.
 export function effectiveArea(state, catalog) {
   const area = state.area;
   const areas = catalog && catalog.areas;
+  if (areas && !Object.hasOwn(areas, area) && RESERVED_PLACE_IDS.includes(area)) return 'neighborhood';
   if (areas && Object.hasOwn(areas, area) && !areaShown(areas[area])) return 'neighborhood';
   return area;
 }

@@ -5,6 +5,7 @@
 // =============================================================================
 import { registerActor, registerStepFx } from '../kindslive.js';
 import { registerEnding } from '../shared.js';
+import { stayWith } from '../stay.js';
 import { buildRings } from '../fx.js';
 import { buildItemMesh, geometry, prismGeo } from '../itemmeshes.js';
 import { jobChild } from '../props.js';
@@ -26,7 +27,7 @@ const dist = (/** @type {XZ} */ a, /** @type {XZ} */ b) => Math.hypot(a.x - b.x,
 const SNAG_LIFT = 0.75; // above the stack's top: over the pots
 function makeKite(/** @type {JobActorCtx} */ actorCtx, opts = /** @type {import('../../types/jobs.js').PlaceActorOpts} */ ({})) {
   const mesh = /** @type {import('three').Group} */ (buildItemMesh('kite'));
-  mesh.scale.multiplyScalar(2);
+  mesh.scale.multiplyScalar(3.5);
   mesh.traverse((o) => { if (/** @type {import('three').Mesh} */ (o).isMesh) { o.castShadow = false; o.userData.noCast = true; } });
   const group = new THREE.Group();
   group.name = 'roofs-kite';
@@ -44,7 +45,7 @@ function makeKite(/** @type {JobActorCtx} */ actorCtx, opts = /** @type {import(
     lookAt() {}, faceTo() {}, sit() {}, call() {}, act() {},
     update(/** @type {number} */ dt) { // the wind tugs it: it sways and its tail flaps, downwind
       t += dt;
-      if (!reduced) { mesh.rotation.z = Math.sin(t * 5) * 0.25; mesh.rotation.y = Math.sin(t * 2.3) * 0.3; }
+      if (!reduced) { mesh.rotation.z = Math.sin(t * 5) * 0.35; mesh.rotation.y = Math.sin(t * 2.3) * 0.45; }
     },
     dispose() {
       group.parent?.remove(group);
@@ -68,7 +69,7 @@ function makeChild(/** @type {JobActorCtx} */ actorCtx, opts = /** @type {import
   return {
     group: g, voice: 'call',
     walkTo() {}, lookAt() {}, faceTo() {}, sit() {}, call() {}, act() {},
-    update(/** @type {number} */ dt) { t += dt; g.position.y = /** @type {number} */ (opts.at.y) + (reduced ? 0 : Math.max(0, Math.sin(t * 5)) * 0.2); }, // bouncing and waving
+    update(/** @type {number} */ dt) { t += dt; g.position.y = /** @type {number} */ (opts.at.y) + (reduced ? 0 : Math.max(0, Math.sin(t * 4)) * 0.35); }, // bouncing and waving, more energetic
     dispose() { g.userData.dispose(); },
   };
 }
@@ -206,11 +207,13 @@ function kiteEnding(/** @type {EndingCtx} */ ctx) {
   const child = ctx.cast?.adopt?.('child') ?? makeChild(ctx.actorCtx, { at: KITE_CHILD });
   session.carry?.items?.take?.('roofs-kite-item');
   kite.group.visible = true;
-  const from = { x: EAVE.x, y: EAVE.y + 0.6, z: 3 }, to = { x: KITE_CHILD.x, y: KITE_CHILD.y + 2, z: KITE_CHILD.z };
+  const from = { x: EAVE.x, y: EAVE.y + 0.6, z: EAVE.z }, to = { x: KITE_CHILD.x, y: KITE_CHILD.y + 2, z: KITE_CHILD.z };
   kite.place(from.x, from.y, from.z);
   cues?.play('chime', from, { loop: false });
   let t = 0, got = false;
   return {
+    // the child keeps the kite, which dips and lifts in their hands
+    stay: stayWith(ctx, { at: KITE_CHILD, actors: [child, kite], tick: (_, s) => kite.place(to.x, to.y + (reduced ? 0 : 0.15 * Math.sin(s * 2)), to.z), lift: 1.6, dist: 3.6, height: 1.6 }),
     update(/** @type {number} */ dt) {
       t += dt;
       kite.update(dt); child.update(dt);
@@ -230,6 +233,8 @@ function chimneyEnding(/** @type {EndingCtx} */ ctx) {
   const smoke = buildSmoke(/** @type {import('../../types/jobs.js').JobKit} */ (/** @type {unknown} */ ({ scene, reduced })), WARM_STACK);
   let t = 0, n = 0;
   return {
+    // the leader stays on the warm stack, cooing as the rings go up
+    stay: stayWith(ctx, { at: WARM_STACK, actors: [bird], tick: (dt) => smoke.update(dt), cheer: () => { smoke.puff(); bird.call(); }, voice: 'call', every: 4, lift: 0.6, dist: 3, height: 1 }),
     update(/** @type {number} */ dt) {
       t += dt;
       if (n < 3 && t >= n * 0.7) { n++; smoke.puff(); bird.call(); cues?.play('call', WARM_STACK, { loop: false, volume: 0.6 }); }
@@ -309,8 +314,19 @@ function longLeapEnding(/** @type {LeapEndCtx} */ ctx) {
   if (reduced) guide.group.position.set(THIMBLE.x - 1, THIMBLE.y, THIMBLE.z + 0.6);
   else guide.walkTo({ x: THIMBLE.x - 1, y: THIMBLE.y, z: THIMBLE.z + 0.6 }, 3);
   const leave = { x: THIMBLE.x + 7, y: THIMBLE.y + 3, z: THIMBLE.z + 2 };
-  let t = 0, took = false, off = false;
+  let t = 0, took = false, off = false, back = false;
+  const nest = { x: THIMBLE.x - 1, y: THIMBLE.y, z: THIMBLE.z + 0.6 };
+  // after its happy loop the guide comes back and sits by the thimble it set down, and coos
+  const home = () => {
+    if (back || !took) return;
+    back = true;
+    gem.group.visible = true;
+    gem.place(THIMBLE.x, THIMBLE.y + 0.35, THIMBLE.z);
+    if (reduced) guide.group.position.set(nest.x, nest.y, nest.z);
+    else guide.walkTo(nest, 4);
+  };
   return {
+    stay: stayWith(/** @type {EndingCtx} */ (/** @type {unknown} */ (ctx)), { at: THIMBLE, actors: [guide, gem], tick: home, voice: 'call', every: 5, lift: 0.9, dist: 3, height: 1.2 }),
     update(/** @type {number} */ dt) {
       t += dt;
       guide.update(dt); gem.update(dt);

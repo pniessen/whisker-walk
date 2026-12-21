@@ -23,23 +23,27 @@
  *   remove(o: import('three').Object3D): void,
  *   readonly lights: SceneLights,
  *   readonly glowMat: import('three').MeshLambertMaterial,
+ *   readonly gateMat: import('three').MeshLambertMaterial,
  *   readonly parts: Map<string, import('three').Mesh>,
  *   partRest(id: string): { x: number, y: number, z: number } | null,
  *   setCue(on: boolean): void,
  *   anchorOf(stopId: string): Anchor | null,
  *   readonly coast: number[][] | null,
  *   playGate(node: GateNode): void,
+ *   refit(): void,
  *   readonly cam: ReturnType<typeof import('./camera.js').createCameraRig> }} WorldSceneApi
  *
  * style     the map style under the picture, or null (today's look)
  * add       put an object into the picture (remove takes it out; its geometry and material stay the feature's to dispose)
  * lights    change colours and intensities only (uniforms), never add lights
  * glowMat   the one material of the windows and lamp bulbs: black emissive by day
+ * gateMat   the gates' one material: black emissive by day
  * parts     the landmarks' moving parts by `<place>:<name>`; partRest is where one stands when it is still
  * setCue    false hides the gold "where next" gem
  * anchorOf  a place's spot, or null for a place the map does not show
  * coast     the land's outline ([x, z] pairs), or null where there is no coast to draw foam along
  * playGate  a gate swings open at this node and fades (the same one a newly opened place plays)
+ * refit     frame the whole map again (after a held tilt changed: a style frames its picture along the tilt)
  * cam       camera.js's rig: zoomT, lookAtPoint, lockTilt, backToCat
  */
 
