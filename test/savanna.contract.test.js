@@ -890,11 +890,11 @@ describe('Sunset Savanna: on the maps and a way in, on for everyone; ?savanna=0 
   });
 });
 
-describe('Sunset Savanna: decoration (data from savannadecorplan.js, drawn by savannadecor.js)', () => {
-  it('has 46 items of the seven allowed kinds, in bounds, off the trail, the pool and every collider, spaced 3 m from its own kind', async () => {
-    const { SAVANNA_DECOR } = await import('../src/world/savannadecorplan.js');
+describe('Sunset Savanna: decoration (data from savannadecor2plan.js, drawn by savannadecor.js)', () => {
+  it('has 76 items of the seven allowed kinds, in bounds, off the trail, the pool and every collider, spaced 2.5 m from its own kind', async () => {
+    const { SAVANNA_DECOR } = await import('../src/world/savannadecor2plan.js');
     const kinds = new Set(['grass-tuft', 'dry-log', 'small-stone', 'termite-mound', 'bone', 'flower-patch', 'reed-clump']);
-    expect(SAVANNA_DECOR).toHaveLength(46);
+    expect(SAVANNA_DECOR).toHaveLength(76);
     for (const d of SAVANNA_DECOR) {
       expect(kinds.has(d.kind), d.kind).toBe(true);
       expect(inside(d.x, d.z, 2), `${d.kind} ${d.x},${d.z}`).toBe(true);
@@ -902,7 +902,7 @@ describe('Sunset Savanna: decoration (data from savannadecorplan.js, drawn by sa
       if (d.kind !== 'reed-clump') expect(Math.hypot(d.x - P.HOLE.cx, d.z - P.HOLE.cz), `water ${d.x},${d.z}`).toBeGreaterThan(P.HOLE.r);
       for (const c of P.savannaColliders()) expect(Math.hypot(d.x - c.x, d.z - c.z) - c.r, `collider ${d.x},${d.z}`).toBeGreaterThan(0);
     }
-    for (const a of SAVANNA_DECOR) for (const b of SAVANNA_DECOR) if (a !== b && a.kind === b.kind) expect(Math.hypot(a.x - b.x, a.z - b.z)).toBeGreaterThanOrEqual(3);
+    for (const a of SAVANNA_DECOR) for (const b of SAVANNA_DECOR) if (a !== b && a.kind === b.kind) expect(Math.hypot(a.x - b.x, a.z - b.z)).toBeGreaterThanOrEqual(2.5);
   });
 
   it('draws it in two merged meshes; only the solid-looking litter (mounds, logs, stones) gets a collider', () => {
@@ -910,6 +910,6 @@ describe('Sunset Savanna: decoration (data from savannadecorplan.js, drawn by sa
     const w = build(scene);
     expect(scene.getObjectByName('savanna:decor')).toBeTruthy();
     expect(scene.getObjectByName('savanna:decorsoft')).toBeTruthy();
-    expect(w.colliders.length - P.savannaColliders().length).toBe(19);
+    expect(w.colliders.length - P.savannaColliders().length).toBe(27);
   });
 });

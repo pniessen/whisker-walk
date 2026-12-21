@@ -1,9 +1,9 @@
-// SUNSET SAVANNA: ground litter (grass tufts, logs, stones, termite mounds, bones, flowers, reeds), drawn from savannadecorplan.js.
+// SUNSET SAVANNA: ground litter (grass tufts, logs, stones, termite mounds, bones, flowers, reeds), drawn from savannadecor2plan.js.
 // Decoration only: no colliders, no save, no clock, no random. Two merged buckets (solid ones cast shadows, soft ones do not) = two draws.
 import * as THREE from 'three';
 import { hash01 } from './hashmath.js';
 import { paint, place, blob } from './hollowkit.js';
-import { SAVANNA_DECOR, SAVANNA_DECOR_PALETTE as C } from './savannadecorplan.js';
+import { SAVANNA_DECOR, SAVANNA_DECOR_PALETTE as C } from './savannadecor2plan.js';
 
 /** @typedef {import('./savannakit.js').Kit} Kit */
 /** @typedef {import('./savannakit.js').Mats} Mats */
@@ -22,15 +22,15 @@ export function addDecor(/** @type {Kit} */ kit, /** @type {Mats} */ M) {
         const a = hash01(x, z, 30 + i) * 6.28, r = 0.12 * s * (i ? 1 : 0), lean = 0.08 + hash01(x, z, 40 + i) * 0.14, h = (reed ? 1.3 : 0.7) * s * (0.8 + 0.3 * hash01(x, z, 50 + i));
         const g = new THREE.ConeGeometry(reed ? 0.05 : 0.06, h, 3, 1, true);
         g.translate(0, h / 2, 0);
-        soft(place(g, x + Math.cos(a) * r, 0, z + Math.sin(a) * r, { pitch: Math.cos(a) * lean, roll: Math.sin(a) * lean }), reed ? C.reedGreen : C.goldDry);
+        soft(place(g, x + Math.cos(a) * r, 0, z + Math.sin(a) * r, { pitch: Math.cos(a) * lean, roll: Math.sin(a) * lean }), reed ? C.reedSage : C.strawTuft);
       }
     } else if (d.kind === 'dry-log') {
       const g = new THREE.CylinderGeometry(0.13 * s, 0.16 * s, 1.7 * s, 6, 1);
-      solid(place(g, x, 0.14 * s, z, { roll: Math.PI / 2, yaw }), C.rustLog);
+      solid(place(g, x, 0.14 * s, z, { roll: Math.PI / 2, yaw }), C.dryBark);
     } else if (d.kind === 'small-stone') {
-      solid(blob(x, 0.12 * s, z, 0.4 * s, 71, { detail: 0, squash: 0.55 }), C.sunBleach);
+      solid(blob(x, 0.12 * s, z, 0.4 * s, 71, { detail: 0, squash: 0.55 }), C.dustStone);
     } else if (d.kind === 'termite-mound') {
-      solid(blob(x, 0.35 * s, z, 0.6 * s, 73, { detail: 1, squash: 1.1 }), C.clayMound);
+      solid(blob(x, 0.35 * s, z, 0.6 * s, 73, { detail: 1, squash: 1.1 }), C.dustMound);
     } else if (d.kind === 'bone') {
       const g = new THREE.CylinderGeometry(0.035 * s, 0.035 * s, 0.55 * s, 5, 1);
       soft(place(g, x, 0.04, z, { roll: Math.PI / 2, yaw }), C.boneIvory);
@@ -38,8 +38,8 @@ export function addDecor(/** @type {Kit} */ kit, /** @type {Mats} */ M) {
     } else if (d.kind === 'flower-patch') {
       for (let i = 0; i < 5; i++) {
         const a = hash01(x, z, 60 + i) * 6.28, r = (0.15 + hash01(x, z, 65 + i) * 0.35) * s;
-        soft(place(new THREE.SphereGeometry(0.07 * s, 5, 3), x + Math.cos(a) * r, 0.22 * s, z + Math.sin(a) * r), C.bloomRose);
-        soft(place(new THREE.CylinderGeometry(0.01, 0.01, 0.22 * s, 3, 1), x + Math.cos(a) * r, 0.11 * s, z + Math.sin(a) * r), C.reedGreen);
+        soft(place(new THREE.SphereGeometry(0.07 * s, 5, 3), x + Math.cos(a) * r, 0.22 * s, z + Math.sin(a) * r), C.bloomDust);
+        soft(place(new THREE.CylinderGeometry(0.01, 0.01, 0.22 * s, 3, 1), x + Math.cos(a) * r, 0.11 * s, z + Math.sin(a) * r), C.reedSage);
       }
     }
   }
