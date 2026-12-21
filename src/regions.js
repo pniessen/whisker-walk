@@ -28,6 +28,7 @@ import { wattleOn } from './wattleflag.js';
 import { auroraOn } from './auroraflag.js';
 import { nightmarketOn } from './nightmarketflag.js';
 import { fjordOn } from './fjordflag.js';
+import { sunreedOn } from './sunreedflag.js';
 import { cenoteOn } from './cenoteflag.js';
 import { windisleOn } from './windisleflag.js';
 import { soukOn } from './soukflag.js';
@@ -76,6 +77,7 @@ export const REGIONS = Object.freeze([
     ...(auroraOn() ? ['aurora'] : []),
     ...(nightmarketOn() ? ['nightmarket'] : []),
     ...(fjordOn() ? ['fjord'] : []),
+    ...(sunreedOn() ? ['sunreed'] : []),
     ...(cenoteOn() ? ['cenote'] : []),
     ...(windisleOn() ? ['windisle'] : []),
   ] },

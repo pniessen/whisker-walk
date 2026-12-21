@@ -1,7 +1,7 @@
 // =============================================================================
 // THE ZINC QUAYS (slice 1: the place). Behind ?paris=1 only: no catalog row, no map place, no gate, no walk count. The landing (this file) holds the sky, the lawn with its gravel garden and towpath, the river, the walls,
 // the upper quay with its two stairs, and the footbridge; the trees, boxes, carousel, cafe, pond, bakery, mansard block, lamps, benches, barge and the far cards are the lazy stage (parisstageb.js).
-// Draws no random number and reads no clock; builds in withLocalUuids. Every number is parisplan.js's.
+// Draws no random number and reads no clock; builds in withLocalUuids. Slice 2 adds the ambient animals (parislife.js, lazy). Every number is parisplan.js's.
 // =============================================================================
 
 import * as THREE from 'three';
@@ -109,7 +109,7 @@ export function build(/** @type {import('three').Scene} */ scene) {
       puddles: [],
       groundBounce: P.LOOK.grass,
       skyDusk: { top: 0x2b3a5c, horizon: 0x8a6a70 },
-      life: () => ({ update() {}, dispose() {} }),
+      life: (/** @type {Record<string, unknown>} */ ctx) => ST.b?.life?.({ scene, reducedMotion: !!ctx?.reducedMotion, audio: ctx?.audio, tier: ctx?.tier }) ?? { update() {}, dispose() {} },
     };
   });
 }
