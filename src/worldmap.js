@@ -65,6 +65,8 @@ import { nightmarketOn } from './nightmarketflag.js';
 const NIGHTMARKET = nightmarketOn(); // Night Market's map step: its spot, place, land and road exist only while ?nightmarket=1 is in the address (its own island slot in the East Sea, src/maplands.js)
 import { windisleOn } from './windisleflag.js';
 const WINDISLE = windisleOn(); // Gull Crater Isle's map step: its spot, place, land and road exist only while ?windisle=1 is in the address (its own sea slot in the East Sea, src/maplands.js)
+import { lavenderOn } from './lavenderflag.js';
+const LAVENDER = lavenderOn(); // Lavender Valley's map step: its spot, place, land and road exist only while ?lavender=1 is in the address (its spare Wilds slot, src/maplands.js)
 const ALPINE = alpineOn(); // Alpine Village's map step: its spot, place, land and road exist unless ?alpine=0 is in the address (on for everyone)
 const POLDER = polderOn(); // Tulip Polder's map step: its spot, place and land exist unless ?polder=0 is in the address (a World Tour stop: no road)
 const SILVERLEAF = silverleafOn(); // Greece's map step: its spot, place and land exist only while ?silverleaf=1 is in the address (a World Tour stop: no road)
@@ -117,6 +119,7 @@ export const LAYOUT = Object.freeze({
   ...(SUNREED ? { sunreed: [100, 1250] } : {}), // Sunreed (?sunreed=1 at load: the map step), in the Sunlands' first spare slot out at sea south-west of the Docks, clear of Cenote Pueblo's slot (src/maplands.js, docs/superpowers/specs/2026-12-10-world-map-expansion-design.md)
   ...(CENOTE ? { cenote: [1200, 1280] } : {}), // Cenote Pueblo (?cenote=1 at load: the map step), in the last Sunlands slot across the water south of the Seaside (src/maplands.js, docs/superpowers/specs/2026-12-10-world-map-expansion-design.md)
   ...(WINDISLE ? { windisle: [2500, 300] } : {}), // Gull Crater Isle (?windisle=1 at load: the map step), in the East Sea's second island slot, out over the water past Night Market's island (src/maplands.js, docs/superpowers/specs/2026-12-10-world-map-expansion-design.md)
+  ...(LAVENDER ? { lavender: [-280, 500] } : {}), // Lavender Valley (?lavender=1 at load: the map step), in the Wilds' first spare slot out west over the water past Granite Valley (src/maplands.js, docs/superpowers/specs/2026-12-10-world-map-expansion-design.md)
   ...(SOUK ? { souk: [1000, 650] } : {}), // The Lantern Souk (?souk=1 at load: the map step), in the open ground between the Park, the Town and the Market Square (177 from each); it moves when the bigger map lands
   ...(BAMBOO ? { bamboo: [1760, -40] } : {}), // Bamboo Mist (on for everyone, ?bamboo=0 at load turns it off: the map step), on the north-east edge above the Jungle Lodge (218 from it, 184 from Canal Lock, which holds [1590,30]); it moves when the bigger map lands
   ...(WATTLE ? { wattle: [1280, 900] } : {}), // Wattle Creek (?wattle=1 at load: the map step), on the south edge below Sunset Savanna, between the Market Square and the Seaside (198 from each neighbour, 250 from the Savanna); it moves when the bigger map lands
@@ -189,6 +192,8 @@ export const STREET_PLACES = freezeAll([
   // The Lantern Souk (the map step): only with ?souk=1 (the row's `flag: 'souk'`), reached by the Market Square's east signpost.
   // Gull Crater Isle (the map step): only with ?windisle=1 (the row's `flag: 'windisle'`), in the East Sea, reached by Lake and Fen's east signpost.
   ...(WINDISLE ? [{ id: 'windisle', areaId: 'windisle', ...at('windisle') }] : []),
+  // Lavender Valley (the map step): only with ?lavender=1 (the row's `flag: 'lavender'`), in the Wilds, reached by Granite Valley's west signpost.
+  ...(LAVENDER ? [{ id: 'lavender', areaId: 'lavender', ...at('lavender') }] : []),
   ...(SOUK ? [{ id: 'souk', areaId: 'souk', ...at('souk') }] : []),
 ]);
 
@@ -219,6 +224,7 @@ export const STREET_LAND = Object.freeze({
   ...(SUNREED ? { sunreed: '#ecd29a' } : {}),
   ...(CENOTE ? { cenote: '#e8c9a0' } : {}),
   ...(WINDISLE ? { windisle: '#bcd9a6' } : {}),
+  ...(LAVENDER ? { lavender: '#cdbfe0' } : {}),
   ...(SOUK ? { souk: '#e3c08c' } : {}),
   greenhouse: '#bfe3b5',
   hollow: '#d9a35a',
@@ -318,6 +324,8 @@ export const GATEWAYS = Object.freeze([
   ...(CENOTE ? [{ id: 'seaside-cenote', from: 'seaside', to: 'cenote', road: [[1396, 847], [1440, 960], [1380, 1120], [1234, 1203]] }] : []),
   // Lake and Fen to Gull Crater Isle (behind ?windisle=1): east over the water by a causeway round the north of Night Market's island.
   ...(WINDISLE ? [{ id: 'lakefen-windisle', from: 'lakefen', to: 'windisle', road: [[1730, 372], [1780, 120], [2150, 40], [2460, 295]] }] : []),
+  // Granite Valley to Lavender Valley (behind ?lavender=1): west from the valley's edge over the water to the Wilds' island.
+  ...(LAVENDER ? [{ id: 'granite-lavender', from: 'granite', to: 'lavender', road: [[-10, 491], [-90, 488], [-170, 505], [-244, 500]] }] : []),
   // Market Square to The Lantern Souk (behind ?souk=1: the model and the walkable map keep only the roads whose two places are shown).
   ...(SOUK ? [{ id: 'market-souk', from: 'market', to: 'souk', road: [[1068, 713], [1066, 711], [1064, 709], [1062, 707]] }] : []),
 ].map((g) => Object.freeze({ ...g, road: pts(g.road) })));
