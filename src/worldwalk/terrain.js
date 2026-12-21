@@ -12,6 +12,8 @@ import { COAST, RIVER, lineDist, polyDist, riverDist, lakeDist } from './geograp
 import { auroraOn } from '../auroraflag.js';
 import { fjordOn } from '../fjordflag.js';
 import { sunreedOn } from '../sunreedflag.js';
+import { nightmarketOn } from '../nightmarketflag.js';
+import { cenoteOn } from '../cenoteflag.js';
 
 const S = 0.1; // scene units per map unit (graph.js's SCALE)
 // Far-north map steps (Aurora Ice Bay with ?aurora=1, Fjord Harbour with ?fjord=1, at load): their slots are out in the Cold North, beyond the north coast, so the land grid reaches north to them and a small island
@@ -21,10 +23,25 @@ const ISLANDS = [];
 if (auroraOn() && LAYOUT.aurora) ISLANDS.push({ at: [LAYOUT.aurora[0] * S, LAYOUT.aurora[1] * S], snow: true, spur: [[48, 2], [48, -58], [98, -58], [98, 2]] });
 if (fjordOn() && LAYOUT.fjord) ISLANDS.push({ at: [LAYOUT.fjord[0] * S, LAYOUT.fjord[1] * S], snow: false, spur: [[100, 2], [100, -58], [124, -58], [124, 2]] }); // (Fjord Harbour's island is grey rock and moss)
 const FAR_NORTH = ISLANDS.length > 0;
-// Sunreed's map step (?sunreed=1 at load): its own slot is out at sea in the Sunlands, south of the coast, so the land grid reaches south to it (z 150) and a small sandy island lifts it out of the sea. Switch off: nothing changes.
+/** The outline the camera's pan keeps over: the coast, and with a far-north switch on a spur north over the pass to each island. */
+const PAN_BASE = FAR_NORTH ? [COAST[0], ...ISLANDS.flatMap((i) => i.spur), ...COAST.slice(1)] : COAST;
+// Night Market's map step (?nightmarket=1 at load): its island slot is out in the East Sea, past the east coast, so the land grid reaches east to it and a small island lifts it out of the sea
+// (the road to it from Lake and Fen is a causeway, below). Switch off: no island, the grid and the pan outline are exactly as before.
+const NIGHT_AT = nightmarketOn() && LAYOUT.nightmarket ? /** @type {[number, number]} */ ([LAYOUT.nightmarket[0] * S, LAYOUT.nightmarket[1] * S]) : null;
+// Cenote Pueblo's map step (?cenote=1 at load): its own slot is out in the Sunlands, south across the water from the Seaside, so the land grid reaches south to it and a small ochre island lifts it out of the sea
+// (the road to it is a causeway, as Aurora's). Switch off: no island, the grid and the pan outline are exactly as before.
+const CENOTE_AT = cenoteOn() && LAYOUT.cenote ? /** @type {[number, number]} */ ([LAYOUT.cenote[0] * S, LAYOUT.cenote[1] * S]) : null;
+// Sunreed's map step (?sunreed=1 at load): its own slot is out at sea in the Sunlands, south-west of the Docks, so the land grid reaches south and west to it (z 152, x -10) and a small sandy island lifts it out of the sea.
+// Cenote Pueblo's island is 110 units east of it: the two islands, and their spurs below, never touch. Switch off: nothing changes.
 const SUNREED_AT = sunreedOn() && LAYOUT.sunreed ? /** @type {[number, number]} */ ([LAYOUT.sunreed[0] * S, LAYOUT.sunreed[1] * S]) : null;
-/** The outline the camera's pan keeps over: the coast, with a far-north switch on a spur north over the pass to each island, and with Sunreed's one south to its island. */
-export const PAN_LAND = FAR_NORTH || SUNREED_AT ? [COAST[0], ...ISLANDS.flatMap((i) => i.spur), ...COAST.slice(1, -2), ...(SUNREED_AT ? [[SUNREED_AT[0] + 8, 92.5], [SUNREED_AT[0] + 8, 148], [SUNREED_AT[0] - 16, 148], [SUNREED_AT[0] - 16, 92.5]] : []), ...COAST.slice(-2)] : COAST;
+/** The pan outline with Night Market's spur east over the causeway (?nightmarket=1: it replaces one coast point, COAST[4], with a loop out to the island and back), Cenote Pueblo's south over the water (?cenote=1) and Sunreed's (?sunreed=1). */
+export const PAN_LAND = (() => {
+  /** @type {number[][]} */ let out = NIGHT_AT ? PAN_BASE.flatMap((p) => (p === COAST[3] ? [p, [226, 18], [226, 62], [178, 62]] : p === COAST[4] ? [] : [p])) : PAN_BASE;
+  if (!CENOTE_AT && !SUNREED_AT) return out;
+  // The south shore's last three points are its east end [130, 92.5], its middle [71, 92.5] and the corner [12, 92.5]; each south switch swaps one of the first two for a rectangle out over the water (east to west: Cenote's x 102 to 138, Sunreed's x -6 to 96 on the west).
+  out = [...out.slice(0, -3), ...(CENOTE_AT ? [[138, 92], [138, 152], [102, 152], [102, 92.5]] : [COAST[COAST.length - 3]]), ...(SUNREED_AT ? [[96, 92.5], [96, 150], [-6, 150], [-6, 92.5]] : [COAST[COAST.length - 2]]), COAST[COAST.length - 1]];
+  return out;
+})();
 // The coast, her river and her lake are the paper map's own (geography.js): one geography for the two maps.
 export { COAST, RIVER, lineDist };
 export const FLAT_IN = 7.9; // a place's terrace is flat this far from its centre (the plaza is PLAZA_R = 5)
@@ -99,6 +116,8 @@ function shaped(x, z) {
   h += (LAKE_Y - h) * smooth(-7, -2.9, lakeDist(x, z)); // (flat a grid cell past the shore, so the water lies on it)
   let land = -2.4 + (h + 2.4) * smooth(-4.5, 4, coastDist(x, z)); // (the shore comes out at the paper map's line)
   for (const i of ISLANDS) land = Math.max(land, -2.4 + 3.3 * (1 - smooth(10, 18, Math.hypot(x - i.at[0], z - i.at[1])))); // (the far-north islands)
+  if (NIGHT_AT) land = Math.max(land, -2.4 + 3.3 * (1 - smooth(10, 18, Math.hypot(x - NIGHT_AT[0], z - NIGHT_AT[1])))); // (Night Market's island)
+  if (CENOTE_AT) land = Math.max(land, -2.4 + 3.3 * (1 - smooth(10, 18, Math.hypot(x - CENOTE_AT[0], z - CENOTE_AT[1])))); // (Cenote Pueblo's island)
   if (SUNREED_AT) land = Math.max(land, -2.4 + 3.3 * (1 - smooth(10, 18, Math.hypot(x - SUNREED_AT[0], z - SUNREED_AT[1])))); // (Sunreed's island)
   return land < 0.4 ? Math.max(land, 0.4 - 3.2 * smooth(3, 7, nearWay(x, z))) : land;
 }
@@ -119,7 +138,7 @@ function fieldH(x, z) {
 
 // The land's grid: its corners' heights, worked out once. Every height on the map is read from these triangles, so the roads,
 // the plazas, the scenery and the cat stand exactly on the land that is drawn.
-const X0 = 2, Z0 = FAR_NORTH ? -64 : -8, NX = 97, NZ = ((SUNREED_AT ? 150 : 106) - Z0) / STEP; // (the far edge z 106, or z 150 with Sunreed: 57 rows without a switch, 85 with a far-north island)
+const X0 = SUNREED_AT ? -10 : 2, Z0 = FAR_NORTH ? -64 : -8, NX = (NIGHT_AT ? 112 : 97) + (SUNREED_AT ? 6 : 0), NZ = ((CENOTE_AT || SUNREED_AT ? 152 : 106) - Z0) / STEP; // (the far edge is z 106, or 152 with a Sunlands island; Sunreed's island also reaches the grid west to x -10, 6 cells: 57 rows without a switch, 85 with a far-north island)
 /** @type {Float64Array | null} */ let grid = null;
 /** @type {Float64Array | null} */ let normals = null; // (each corner's smooth normal, from the shaped land)
 /** @type {(x: number, z: number, e: number) => number[]} */
@@ -170,7 +189,7 @@ export function slopeAt(x, z) {
 }
 
 const GRASS = [0.58, 0.82, 0.46], GRASS2 = [0.5, 0.76, 0.42], UPLAND = [0.64, 0.74, 0.45];
-const ROCK = [0.74, 0.6, 0.45], SAND = [0.93, 0.86, 0.65], WET = [0.76, 0.7, 0.54], SNOW = [0.95, 0.97, 1];
+const ROCK = [0.74, 0.6, 0.45], SAND = [0.93, 0.86, 0.65], WET = [0.76, 0.7, 0.54], SNOW = [0.95, 0.97, 1], OCHRE = [0.88, 0.72, 0.46];
 /** @type {(a: number[], b: number[], t: number) => number[]} */
 const mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
 /** @type {(hex: string) => number[]} */
@@ -187,6 +206,7 @@ export function landColor(x, z, tints = /** @type {{ x: number, z: number, rgb: 
   for (const t of tints) { const d = Math.hypot(x - t.x, z - t.z); if (d < 13) col = mix(col, t.rgb, 0.4 * (1 - smooth(6, 13, d))); }
   if (slope > 0.75) col = mix(col, ROCK, smooth(0.75, 1.3, slope));
   if (h > 5.2 && z < 24 && x > 66 && x < 110) col = mix(col, SNOW, smooth(5.2, 6.6, h)); // (Snowville's peaks only)
+  if (CENOTE_AT) col = mix(col, OCHRE, 0.8 * (1 - smooth(7, 14, Math.hypot(x - CENOTE_AT[0], z - CENOTE_AT[1])))); // (Cenote Pueblo's island is warm ochre earth)
   for (const i of ISLANDS) if (i.snow) col = mix(col, SNOW, 0.85 * (1 - smooth(7, 14, Math.hypot(x - i.at[0], z - i.at[1])))); // (Aurora Ice Bay's island is snow)
   if (SUNREED_AT) col = mix(col, SAND, 0.85 * (1 - smooth(7, 14, Math.hypot(x - SUNREED_AT[0], z - SUNREED_AT[1])))); // (Sunreed's island is sand)
   if (c < 8) col = mix(col, SAND, smooth(1.2, 0.5, h) * smooth(8, 4, c));
