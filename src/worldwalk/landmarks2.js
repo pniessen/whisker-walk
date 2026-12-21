@@ -201,6 +201,15 @@ export const BOARD_LANDMARKS = {
     k.box(x - 1.6, y + 0.03, z + 2.8, 6, 0.04, 0.9, 0x7fc3cc); // (the brook)
     k.tree(x - 4.8, z - 2.8, 0.8, 0x58b35a); k.ball(x + 4.2, y, z + 2.4, 0.6, 0x9aa69a, 3, 6, 0.7);
   },
+  clockbend(k) { // Clockbend: a grey river bend with an iron footbridge, a square cream clock tower, a parked red bus and a plane tree
+    const { x, y, z } = k;
+    k.disc(x, y + 0.02, z + 0.4, 4.8, 0x9aa88a, 20);
+    k.box(x - 4.6, y + 0.04, z - 0.4, 9.2, 0.06, 1.8, 0x6f95b0); // (the river)
+    k.box(x + 1.2, y + 0.3, z - 0.4, 1, 0.14, 2.2, 0x4a4f58); for (const dz of [-1.4, 0.6]) k.box(x + 1.2, y + 0.44, z + dz, 1, 0.3, 0.06, 0x4a4f58); // (the footbridge and its rails)
+    k.box(x + 2.6, y, z - 2.8, 1.3, 3.4, 1.3, 0xe8dcc0); k.cone(x + 3.25, y + 3.4, z - 2.15, 1.1, 1, 0x6f7f8a, 4); k.box(x + 2.6, y + 2.5, z - 1.48, 0.8, 0.8, 0.05, 0xf8f4e8); // (the clock tower)
+    k.box(x - 2.8, y + 0.25, z + 2.6, 2.2, 0.8, 0.8, 0xc83a36); k.box(x - 2.7, y + 0.8, z + 2.6, 2, 0.5, 0.76, 0xe0524a); // (the bus)
+    k.tree(x - 3.4, z - 2.4, 0.9, 0x6f8f56);
+  },
   alpine(k) { // Alpine Village: a green meadow under a grey rock wall and snowy peaks, three chalets, a fountain, a cable-car pylon and a pasture with a cow
     const { x, y, z } = k;
     k.disc(x, y + 0.02, z + 0.6, 5, 0x8fc66a, 20);
@@ -211,6 +220,15 @@ export const BOARD_LANDMARKS = {
     k.box(x + 4, y + 1.1, z - 1.4, 0.14, 2.2, 0.14, 0x555a60); k.box(x + 4, y + 2.2, z - 1.4, 1.2, 0.1, 0.1, 0x555a60); // (the cable-car pylon)
     k.box(x + 3.4, y + 0.1, z + 2.6, 2.4, 0.16, 1.6, 0x7fb856); k.box(x + 3.4, y + 0.38, z + 2.6, 0.7, 0.4, 0.3, 0xf7f2e8); // (the pasture and a cow)
     k.fir(x - 4.4, z + 2.8, 0.8, 0x2f5a46); k.fir(x + 4.5, z + 3.6, 0.9, 0x3a6a4a);
+  },
+  bamboo(k) { // Bamboo Mist: a boardwalk across misty wet ground, a stand of tall bamboo, a stilt tea hut, a pond and a bank of mist
+    const { x, y, z } = k;
+    k.disc(x, y + 0.02, z + 0.4, 5, 0x9fc4a8, 20);
+    k.box(x - 0.4, y + 0.1, z + 0.6, 7, 0.14, 1.1, 0xa98c62); // (the boardwalk)
+    for (let i = 0; i < 6; i++) k.box(x - 4 + (i % 3) * 0.7 + (i > 2 ? 1.6 : 0), y + 1.9, z - 2.4 - (i % 2) * 0.8, 0.22, 3.8, 0.22, 0x6fae5a); // (the bamboo)
+    k.box(x + 3.2, y + 0.8, z + 2.4, 2.2, 1.2, 1.8, 0x8d6a45); k.cone(x + 3.2, y + 1.6, z + 2.4, 1.9, 0.9, 0x6a5a3c, 4); // (the stilt hut)
+    k.disc(x - 2.6, y + 0.04, z + 2.8, 1.6, 0x7fb3b8, 12); // (the pond)
+    k.ball(x, y + 0.5, z - 0.6, 3.2, 0xdfe8e2, 3, 6, 0.3); // (a bank of mist)
   },
   greatwall(k) { // The Great Wall: a stone wall climbing a ridge, its gate arch, three beacon towers (the middle one lit) and pines on the shoulder
     const { x, y, z } = k;
