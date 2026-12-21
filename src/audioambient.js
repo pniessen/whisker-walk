@@ -346,6 +346,12 @@ export function buildAmbient(areaKey, { dusk = false, rain = false }, Ly) {
       layers.push(waterLapLayer());
       if (rain) layers.push(rainLayer());
       else if (!dusk) layers.push(birdsongLayer());
+    } else if (areaKey === 'canallock') {
+      // Canal Lock: soft wind, the pounds' lap, birdsong by day (the ducks' and the lock's own sounds are later slices).
+      layers.push(windLayer({ gain: 0.03, cutoff: 260 }));
+      layers.push(waterLapLayer());
+      if (rain) layers.push(rainLayer());
+      else if (!dusk) layers.push(birdsongLayer());
     } else if (areaKey === 'moor') {
       // The Moor: open ground, so a stronger wind (owner's decision), then
       // birdsong or rain by the generic rule. No water, so no lap.

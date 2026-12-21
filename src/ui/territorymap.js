@@ -19,13 +19,16 @@ import { escapeHtml } from '../escapehtml.js';
 import { dunesIconOn } from '../dunesflag.js';
 import { graniteOn } from '../graniteflag.js';
 import { bonebrookOn } from '../bonebrookflag.js';
+import { clockbendOn } from '../clockbendflag.js';
 import { greatwallOn } from '../greatwallflag.js';
 import { canyonOn } from '../canyonflag.js';
 import { silverleafOn } from '../silverleafflag.js';
 import { castlehillOn } from '../castlehillflag.js';
+import { archesOn } from '../archesflag.js';
 import { polderOn } from '../polderflag.js';
 import { canallockOn } from '../canallockflag.js';
 import { alpineOn } from '../alpineflag.js';
+import { bambooOn } from '../bambooflag.js';
 import { phrase } from '../clanphrases.js';
 
 const n = (v) => Math.round(v * 10) / 10;
@@ -95,14 +98,21 @@ export const ICON = { town: '🏠', woods: '🌳', moor: '🌾', river: '🌿', 
 // The world map's icons for the places that are not her board's.
 export const STREET_ICON = {
   ...(bonebrookOn() ? { bonebrook: '🦴' } : {}),
+  ...(clockbendOn() ? { clockbend: '🕰️' } : {}),
   crystal: '💎',
   docks: '⚓',
   ...(dunesIconOn() ? { dunes: '🐪' } : {}),
   fair: '🎡',
   farm: '🚜',
   ...(graniteOn() ? { granite: '🏔️' } : {}),
-  ...(greatwallOn() ? { greatwall: '🏯' } : {}), ...(silverleafOn() ? { silverleaf: '🏛️' } : {}), ...(polderOn() ? { polder: '🌷' } : {}), ...(alpineOn() ? { alpine: '🐄' } : {}), ...(canallockOn() ? { canallock: '🚣' } : {}),
+  ...(greatwallOn() ? { greatwall: '🏯' } : {}),
+  ...(silverleafOn() ? { silverleaf: '🏛️' } : {}),
+  ...(polderOn() ? { polder: '🌷' } : {}),
+  ...(alpineOn() ? { alpine: '🐄' } : {}),
+  ...(canallockOn() ? { canallock: '🚣' } : {}),
+  ...(bambooOn() ? { bamboo: '🎍' } : {}),
   ...(castlehillOn() ? { castlehill: '🏰' } : {}),
+  ...(archesOn() ? { arches: '🪨' } : {}),
   ...(canyonOn() ? { canyon: '🏜️' } : {}),
   greenhouse: '🌿',
   hollow: '🍂',
