@@ -9,7 +9,7 @@ import { COAST as LAND_COAST } from './terrain.js';
 import { RIVER, triangulate, dryLand, riverDist, CAMP_R } from './geography.js';
 import { drawLake, drawCamp } from './water.js';
 import { unturnPoint } from './boardturn.js';
-import { PLAZA_R } from './graph.js';
+import { PLAZA_R, SCALE } from './graph.js';
 import { drawLandmark } from './landmarks.js';
 import { landAt } from '../maplands.js';
 
@@ -311,10 +311,10 @@ function drawScenery(/** @type {import('./soup.js').Soup} */ soup, /** @type {Re
 export function buildBoard(model, at = asItLies) {
   const soup = new Soup();
   // Filter to only the land the cat is in (the selected stop).
-  // Coordinates are in scene units (SCALE = 0.1 of map units), so convert back for landAt.
+  // Coordinates are in scene units (SCALE of map units), so convert back for landAt.
   const selected = model.stops.find((s) => s.selected);
-  const currentLand = selected ? landAt(selected.x / 0.1, selected.z / 0.1) : 'homeLand';
-  const landStops = model.stops.filter((s) => landAt(s.x / 0.1, s.z / 0.1) === currentLand);
+  const currentLand = selected ? landAt(selected.x / SCALE, selected.z / SCALE) : 'homeLand';
+  const landStops = model.stops.filter((s) => landAt(s.x / SCALE, s.z / SCALE) === currentLand);
   const landLinks = model.links.filter((l) => {
     const aLand = model.stops.find((s) => s.id === l.a);
     const bLand = model.stops.find((s) => s.id === l.b);
