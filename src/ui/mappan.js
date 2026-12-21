@@ -20,8 +20,8 @@ import './worldmap.css';
 import { keepNamesIn } from './mapnames.js';
 import { WORLD_VIEW } from './territorymap.js';
 import { pagePoint } from '../touchinput.js';
-import { MIN_TARGET_PX, floorScale, minScaleFor, clampView, startView, viewBoxAttr } from './mapframe.js';
-export { MIN_TARGET_PX, minScaleFor, clampView, startView, viewBoxAttr };
+import { MIN_TARGET_PX, floorScale, minScaleFor, clampView, startView, viewBoxAttr, WORLD_TIER_SCALE, LAND_TIER_SCALE, worldTierScale, landTierScale } from './mapframe.js';
+export { MIN_TARGET_PX, minScaleFor, clampView, startView, viewBoxAttr, WORLD_TIER_SCALE, LAND_TIER_SCALE, worldTierScale, landTierScale };
 
 // The page may be turned around (html.flipped, the Board console): fingers and the map's box are then read in the
 // page's own frame (pagePoint), so a drag moves the map the way the finger goes for the child facing it.
@@ -31,6 +31,13 @@ const pp = (e) => pagePoint(e.clientX, e.clientY, globalThis.innerWidth ?? 0, gl
 export const DRAG_PX = 8;
 export const MAX_ZOOM = 4;
 export const ZOOM_STEP = 1.25;
+
+// Tier calculation: determine which tier (world, land, place) we're at based on scale.
+export const tierOf = (scale, worldScale, landScale) => {
+  if (scale <= worldScale * 1.1) return 'world';
+  if (scale <= landScale * 1.1) return 'land';
+  return 'place';
+};
 
 // A trackpad pinch (a wheel with ctrlKey): zoom by e^(-deltaY / 100).
 const WHEEL_RATE = 0.01;
@@ -101,11 +108,19 @@ export function attachMapPan(frame, { world = WORLD_VIEW, targets = [], focus = 
   }
   const minScale = minScaleFor(targets);
 
-  const api = { view: /** @type {{ x: number, y: number, w: number, h: number } | null} */ (null), detach };
+  const api = { view: /** @type {{ x: number, y: number, w: number, h: number } | null} */ (null), tier: 'land', detach };
   const names = keepNamesIn(svg, minScale);
   let boxPx = box0.w; // the map's width on screen
   const show = (v) => {
     api.view = v;
+    const scale = box.w / v.w;
+    const worldScale = worldTierScale(world, box);
+    const landScale = landTierScale(world, box);
+    const newTier = tierOf(scale, worldScale, landScale);
+    if (newTier !== api.tier) {
+      api.tier = newTier;
+      svg.setAttribute?.('data-tier', newTier);
+    }
     svg.setAttribute?.('viewBox', viewBoxAttr(v));
     names(v, boxPx);
   };
@@ -146,7 +161,7 @@ export function attachMapPan(frame, { world = WORLD_VIEW, targets = [], focus = 
       const was = box;
       box = readBox() ?? box;
       boxPx = box.w;
-      // the box may have changed shape since the last gesture (rotation)
+      // the box may have changed shape since the last gesture (rotation); tier scales recalculated in show()
       change(refit(api.view, box, world, minScale, was));
     }
     pointers.set(e.pointerId, pp(e));

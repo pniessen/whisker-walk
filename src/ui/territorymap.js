@@ -13,6 +13,7 @@
 import { clanName } from '../clanhomes.js';
 import { LAND } from '../territories.js';
 import { STREET_LAND, TOWN_LAND, GATE_LAND, ISLAND_HIT_R, MOON_BEAM } from '../worldmap.js';
+import { LANDS } from '../maplands.js';
 import { FLAG_LAND, SKY_BEAM } from '../flagplaces.js';
 import { escapeHtml } from '../escapehtml.js';
 import { dunesIconOn } from '../dunesflag.js';
@@ -315,6 +316,18 @@ function skyHtml() {
     + `<g class="wm-stars">${stars.join('')}</g><g class="wm-clouds">${clouds.join('')}</g></g>`;
 }
 
+// The world tier badges (M1): one for each land plus the atlas. Hidden by default, shown only in world tier.
+// Badge size: at world tier (0.108 px/unit), a 150 px badge on screen ≈ 1400 board units diameter.
+function badgesHtml() {
+  const badges = LANDS.map((land) => {
+    if (land.badgePos[0] === 0 && land.badgePos[1] === 0) return ''; // skip virtual lands
+    const [x, y] = land.badgePos;
+    const r = 700; // 150 px on screen at world tier
+    return `<g class="wm-badge" data-land="${land.key}"><circle cx="${n(x)}" cy="${n(y)}" r="${n(r)}" class="wm-badge-bg"/><text x="${n(x)}" y="${n(y + 50)}" text-anchor="middle" class="wm-badge-text">${escapeHtml(land.name)}</text></g>`;
+  });
+  return `<g class="wm-badges">${badges.join('')}</g>`;
+}
+
 // The world map (Change place): her board's river, lake, island, paths and
 // bridge, drawn over one continent whose patches are the places, with the
 // coast and the sea, the sky and the Moon above, the Reef's deep water at sea
@@ -378,11 +391,11 @@ export function renderWorldMapHtml(model) {
     + `<circle class="tm-hit" cx="${m.star.x}" cy="${m.star.y}" r="${ISLAND_HIT_R}"/></g>`;
 
   const v = WORLD_VIEW;
-  return `<svg viewBox="${v.x} ${v.y} ${v.w} ${v.h}" class="territory-map world-map" role="group" aria-label="Map of the world" xmlns="http://www.w3.org/2000/svg">`
+  return `<svg viewBox="${v.x} ${v.y} ${v.w} ${v.h}" class="territory-map world-map" role="group" aria-label="Map of the world" xmlns="http://www.w3.org/2000/svg" data-tier="land">`
     + `<defs><clipPath id="wm-land"><path d="${mainland}"/></clipPath></defs>`
     + `<rect class="tm-paper" x="${-BEYOND}" y="${-BEYOND}" width="${w + 2 * BEYOND}" height="${h + 2 * BEYOND}"/>${sea}`
     + `<g class="wm-continent" clip-path="url(#wm-land)"><path class="wm-ground" d="${mainland}"/><g class="tm-lands">${land}</g>${borders}${glows}</g>`
     + `${skyHtml()}${afar}${beam}${skyBeam}<g class="tm-water">${water}</g><g class="tm-paths">${paths}${bridge}</g>`
-    + `<g class="wm-roads">${roads}</g>${places}${island}`
+    + `<g class="wm-roads">${roads}</g>${places}${island}${badgesHtml()}`
     + '</svg>';
 }

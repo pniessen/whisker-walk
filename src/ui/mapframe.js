@@ -1,8 +1,13 @@
 // How the world map is framed (Change place), apart from its pan: pure helpers, small enough for start-up so the map
 // opens round today's place before the lazy kit (sheetseam.js) lands. mappan.js builds the pan on these.
+// Tiers: world (0.108 px/unit), land (0.478 px/unit), place (zoomed in up to MAX_ZOOM * land).
 const clamp = (v, lo, hi) => Math.min(Math.max(v, lo), hi);
 export const MIN_TARGET_PX = 44;
+export const WORLD_TIER_SCALE = 0.108; // scale for the world tier (all 7 badges visible)
+export const LAND_TIER_SCALE = 0.478; // today's floor scale (land tier with place pins)
 export const floorScale = (world, box, minScale) => Math.max(Math.min(box.w / world.w, box.h / world.h), minScale);
+export const worldTierScale = (world, box) => floorScale(world, box, WORLD_TIER_SCALE);
+export const landTierScale = (world, box) => floorScale(world, box, LAND_TIER_SCALE);
 
 // Screen px per board unit at which the smallest target (2 r across) is minPx.
 export function minScaleFor(targets, minPx = MIN_TARGET_PX) {
