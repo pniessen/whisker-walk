@@ -6,6 +6,7 @@
 import { auroraOn } from './auroraflag.js';
 import { nightmarketOn } from './nightmarketflag.js';
 import { fjordOn } from './fjordflag.js';
+import { sunreedOn } from './sunreedflag.js';
 import { cenoteOn } from './cenoteflag.js';
 import { windisleOn } from './windisleflag.js';
 
@@ -55,10 +56,10 @@ export const MAPLANDS = Object.freeze({
       [560, 1500], // Dune Oasis slot
       [1010, 1430], // Rock Canyon slot
       [1440, 1480], // red-rock desert slot
-      [100, 1250], // spare 1
+      [100, 1250], // Sunreed slot (was spare 1: the Pyramids' river land, the west end of the Sunlands, clear of Cenote Pueblo's slot)
       [1200, 1280], // Cenote Pueblo slot (was spare 2: the sun-baked hill village fits the sunlands, and this slot is the nearest to the Seaside)
     ],
-    ids: cenoteOn() ? ['cenote'] : [], // Cenote Pueblo takes the last slot (its map step, ?cenote=1)
+    ids: [...(sunreedOn() ? ['sunreed'] : []), ...(cenoteOn() ? ['cenote'] : [])], // Sunreed takes the first slot, Cenote Pueblo the last (their map steps, ?sunreed=1, ?cenote=1)
   }),
   eastSea: Object.freeze({
     name: 'The East Sea',
