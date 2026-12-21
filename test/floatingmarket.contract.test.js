@@ -1,6 +1,7 @@
 // The Floating Market contract: every pass's guarantees in one file (docs/test-diet.md). A NEW PASS ADDS ROWS HERE, not a new test file.
 // Slice 1 (the place, plan data only): the numbers, the spawn on the plank lane, a canal the cat cannot enter (closed rails, one bridge), and that both banks can be walked.
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, beforeAll } from 'vitest';
+import { readSource } from './helpers/readsrc.js';
 import * as P from '../src/world/floatingmarketplan.js';
 import { MAX_PATH_GRADE } from '../src/ground.js';
 
@@ -153,5 +154,181 @@ describe('Floating Market: the layout (slice 1, the world builder)', () => {
   it('keeps the palms and far trees clear of the walks and the stilt houses at their count', () => {
     expect(P.stiltHouses()).toHaveLength(P.STILT_HOUSES.count);
     for (const t of [...P.palms(), ...P.farTrees()]) expect(P.pathGap(t.x, t.z)).toBeGreaterThan(0.8);
+  });
+});
+
+// ---- slice 3: the story (A Lunch for Gran, src/placestory/floatingmarket/) -------------------------------------------------------------------------------------------------
+describe('Floating Market: the story (A Lunch for Gran, slice 3)', () => {
+  let THREE, SR, lines, startStory, build, phraseOf, hook, saveMod;
+  beforeAll(async () => {
+    const { loadFloatingmarketStages } = await import('../src/world/floatingmarketstages.js');
+    await loadFloatingmarketStages();
+    THREE = await import('three');
+    ({ build } = await import('../src/world/floatingmarket.js'));
+    SR = await import('../src/placestory/floatingmarket/beats.js');
+    ({ FLOATINGMARKET_LINES: lines } = await import('../src/placestory/floatingmarket/words.js'));
+    ({ start: startStory } = await import('../src/placestory/floatingmarket/index.js'));
+    ({ phrase: phraseOf } = await import('../src/clanphrases.js'));
+    hook = await import('../src/placestory/hook.js');
+    saveMod = await import('../src/placestory/save.js');
+  });
+
+  /** A stand-in for the story host: records every way a story could write the save (there must be none), every line it says, and what lies in the world. */
+  function storyRig({ reducedMotion = true } = {}) {
+    const sc = new THREE.Scene();
+    const a = build(sc);
+    const life = a.life({ reducedMotion });
+    const cat = new THREE.Object3D();
+    const writes = [], said = [], items = new Map(), held = { id: null }, heard = [];
+    const never = (name) => (...args) => { writes.push([name, ...args]); return false; };
+    const host = {
+      place: 'floatingmarket', resumed: false, marks: false, reducedMotion, scene: sc, cat, rng: () => 0.5, session: { fx: { burst() {} }, areaLife: life },
+      walk: { audio: { chime() { heard.push('chime'); }, findChime() { heard.push('findChime'); } } },
+      ground: a.ground,
+      record: () => ({ step: 0, done: 0, flags: 0, keeps: 0, best: [0, 0, 0, 0], time: [0, 0, 0, 0], slot: [0, 0, 0, 0, 0, 0, 0, 0] }),
+      add: (o) => { sc.add(o); return o; },
+      say: (t) => { said.push(t); },
+      addCollider: () => {},
+      addItem: (it) => { items.set(it.id, { x: it.x, z: it.z }); return true; },
+      removeItem: (id) => { items.delete(id); if (held.id === id) held.id = null; },
+      holding: () => held.id,
+      advance: never('advance'), finish: never('finish'), part: never('part'), rank: never('rank'), setFlags: never('setFlags'), keep: never('keep'), best: never('best'), time: never('time'), setSlot: never('setSlot'),
+    };
+    let t = 0;
+    const story = startStory(host);
+    const frame = (dt = 0.1) => { story.update(dt, t, cat.position); life.update(dt, t, { x: cat.position.x, z: cat.position.z }); t += dt; };
+    const rig = {
+      sc, life, cat, writes, said, items, held, heard, story, frame,
+      frames: (secs, dt = 0.1) => { for (let i = 0; i < secs / dt; i++) frame(dt); },
+      at: (p) => { cat.position.set(p.x, a.ground.y(p.x, p.z), p.z); frame(); },
+      pick(id) { const it = items.get(id); cat.position.set(it.x, 0, it.z); held.id = id; frame(); },
+      press() { const line = story.prompt(cat.position); if (line) { story.interact(); frame(); } return line; }, // (a press is seen by the next frame)
+      /** the whole story, by the player's own steps */
+      play() {
+        this.pick('fruit'); this.at(SR.SELLERS.gran); this.press();
+        this.pick('herbs'); this.at(SR.SELLERS.noodles); this.press();
+        this.pick('posy'); this.at(SR.MAT); this.press();
+        this.pick('bowl'); this.at(SR.MAT); this.press();
+        this.frames(2.5);
+      },
+    };
+    return rig;
+  }
+
+  it('is registered like the other dev-switch stories, needs no new saved key (the reserved id), and writes nothing', () => {
+    expect(hook.storyRow('floatingmarket')).toBeTruthy();
+    expect(saveMod.STORY_PLACE_IDS).toContain('floatingmarket');
+    expect(Object.keys(saveMod.cleanPlaceStories({ floatingmarket: { step: 2, flags: 1 } }))).toEqual(['floatingmarket']);
+    const src = ['index', 'beats', 'props', 'cue', 'words'].map((f) => readSource(`src/placestory/floatingmarket/${f}.js`)).join('\n');
+    expect(src).not.toMatch(/host\.(advance|finish|part|rank|setFlags|keep|best|time|setSlot)\b|savePlaceStory|writePlaceStory/);
+    expect(src).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(/);
+    expect(readSource('src/placestory/floatingmarket/beats.js')).not.toMatch(/from 'three'/);
+  });
+  it('has every spot on dry ground she can walk to, clear of every collider, and none on the water', () => {
+    const w = flood();
+    const cols = colliders();
+    const spots = { ...SR.AT, mat: SR.MAT, cushion: SR.CUSHION, ...Object.fromEntries(Object.entries(SR.SELLERS).map(([k, p]) => [`seller-${k}`, p])) };
+    for (const [name, p] of Object.entries(spots)) {
+      expect(inside(p.x, p.z), `${name} inside`).toBe(true);
+      expect(P.inWater(p.x, p.z), `${name} on dry ground`).toBe(false);
+      expect(w.reach(p.x, p.z), `${name} is reached on foot`).toBe(true);
+      expect(cols.every((c) => Math.hypot(p.x - c.x, p.z - c.z) - c.r > 0.4), `${name} clear of a collider`).toBe(true);
+    }
+    // the loop closes by itself: the mango is on the near walk, Gran and the herbs on the far walk, the bridge between
+    expect(SR.AT.fruit.z).toBeGreaterThan(P.CANAL.maxZ);
+    expect(SR.AT.herbs.z).toBeLessThan(P.CANAL.minZ);
+    expect(SR.SELLERS.gran.z).toBeLessThan(P.CANAL.minZ);
+  });
+  it('plays whole, in the story\'s order, with no save write and an answer for each press', async () => {
+    const { getLedger } = await import('../src/answers/index.js');
+    const rig = storyRig();
+    const before = getLedger()?.count ?? 0;
+    expect(rig.said[0]).toBe(lines['floatingmarket.story.look']);
+    expect(rig.story.beat).toBe(SR.BEAT.FRUIT);
+    expect([...rig.items.keys()]).toEqual(['fruit']); // (only the mango lies out at first)
+    rig.at(SR.SELLERS.gran);
+    expect(rig.story.prompt(rig.cat.position)).toBeNull(); // (the mango is not in her mouth yet)
+    rig.play();
+    expect(rig.story.beat).toBe(SR.BEAT.TOLD);
+    expect(rig.story.state).toMatchObject({ fruit: true, herbs: true, bowl: true, posy: true });
+    expect(rig.writes).toEqual([]);
+    expect(rig.said).toEqual(expect.arrayContaining(['herbs', 'lunch'].map((k) => lines[`floatingmarket.story.${k}`])));
+    expect(getLedger().count - before).toBeGreaterThanOrEqual(4); // (the mango, the herbs, the bowl and the flowers, each answered in the world)
+    expect(rig.heard).toContain('findChime');
+    expect(rig.items.size).toBe(0);
+    expect(rig.story.prompt(rig.cat.position)).toBeNull();
+    expect(rig.story.cue()).toBeNull();
+  });
+  it('says what to press at each thing, and never before the thing is ready', () => {
+    const rig = storyRig();
+    rig.pick('fruit'); rig.at(SR.SELLERS.noodles);
+    expect(rig.story.prompt(rig.cat.position)).toBeNull(); // (the mango is for Gran)
+    rig.at(SR.SELLERS.gran);
+    expect(rig.story.prompt(rig.cat.position)).toBe(lines['floatingmarket.prompt.fruit']);
+    rig.press();
+    expect(rig.story.beat).toBe(SR.BEAT.HERBS);
+    expect([...rig.items.keys()]).toEqual(['herbs']);
+    rig.pick('herbs'); rig.at(SR.MAT);
+    expect(rig.story.prompt(rig.cat.position)).toBeNull(); // (the herbs are for the noodle seller)
+    rig.at(SR.SELLERS.noodles);
+    expect(rig.story.prompt(rig.cat.position)).toBe(lines['floatingmarket.prompt.herbs']);
+    rig.press();
+    expect(rig.story.beat).toBe(SR.BEAT.LUNCH);
+    expect([...rig.items.keys()].sort()).toEqual(['bowl', 'posy']);
+    rig.pick('bowl'); rig.at(SR.MAT);
+    expect(rig.story.prompt(rig.cat.position)).toBe(lines['floatingmarket.prompt.bowl']);
+    rig.press();
+    rig.pick('posy'); rig.at(SR.MAT);
+    expect(rig.story.prompt(rig.cat.position)).toBe(lines['floatingmarket.prompt.posy']);
+    for (const [id, line] of Object.entries(lines)) { if (id.includes('prompt')) expect(line, id).toMatch(/^E — /); }
+  });
+  it('cannot stall: 90 s of doing nothing takes each next step, to lunch shared', () => {
+    const rig = storyRig();
+    rig.at(SR.SELLERS.gran);
+    rig.frames(SR.NUDGE_S * 8, 0.25);
+    expect(rig.story.beat).toBe(SR.BEAT.TOLD);
+    expect(rig.writes).toEqual([]);
+    expect(rig.items.size).toBe(0);
+  });
+  it('gives the cue marks a goal at every beat, the one who asks as the caller, and none once lunch is shared', () => {
+    const rig = storyRig();
+    const sellers = rig.life.state().sellers;
+    expect(rig.story.cue().goal).toEqual(SR.AT.fruit);
+    expect(rig.story.cue().take).toEqual([{ x: SR.AT.fruit.x, z: SR.AT.fruit.z, id: 'fruit' }]);
+    expect(rig.story.cue().caller).toEqual({ x: sellers[0].x, z: sellers[0].z });
+    rig.pick('fruit');
+    expect(rig.story.cue().goal).toEqual(SR.SELLERS.gran);
+    rig.at(SR.SELLERS.gran); rig.press();
+    expect(rig.story.cue().goal).toEqual(SR.AT.herbs);
+    rig.pick('herbs');
+    expect(rig.story.cue().goal).toEqual(SR.SELLERS.noodles);
+    rig.at(SR.SELLERS.noodles); rig.press();
+    expect(rig.story.cue().goal).toEqual(SR.AT.bowl);
+    rig.pick('bowl');
+    expect(rig.story.cue().goal).toEqual(SR.MAT);
+    rig.at(SR.MAT); rig.press();
+    expect(rig.story.cue().goal).toEqual(SR.AT.posy);
+    rig.pick('posy'); rig.at(SR.MAT); rig.press();
+    rig.frames(1);
+    expect(rig.story.cue()).toBeNull();
+  });
+  it('sets the bowl and the flowers on the mat in either order, and reduced motion shows the end state at once', () => {
+    const rig = storyRig({ reducedMotion: true });
+    rig.pick('fruit'); rig.at(SR.SELLERS.gran); rig.press(); rig.pick('herbs'); rig.at(SR.SELLERS.noodles); rig.press();
+    rig.pick('posy'); rig.at(SR.MAT); rig.press();
+    expect(rig.story.beat).toBe(SR.BEAT.LUNCH);
+    rig.pick('bowl'); rig.at(SR.MAT); rig.press();
+    expect(rig.story.beat).toBe(SR.BEAT.TOLD);
+    expect(rig.sc.getObjectByName('floatingmarket-story:cushion').visible).toBe(true);
+  });
+  it('has every line in the phrase table (no series words, no foreign word, none from the banned list) and disposes twice', () => {
+    for (const id of Object.keys(lines)) expect(phraseOf(id), id).toBe(lines[id]);
+    const all = Object.values(lines).join(' ');
+    expect(all).not.toMatch(/\b(clan|warrior|StarClan|leader|apprentice)\b/i);
+    expect(all).not.toMatch(/\b(scary|dark|lost|trapped|hurt|dead|grave|haunted|fight|drown|sink|fall|falls|fell)\b/i); // (the spec's wording rule, section 7)
+    expect(all).not.toMatch(/\b(lotus|shrine|monk|garland|offering|flag)\b/i); // (what the spec leaves out on purpose)
+    expect(all.replace(/[—]/g, '-').replace(/[\u201c\u201d]/g, '"')).toMatch(/^[\x20-\x7e]+$/); // (plain English: no borrowed word, no real script)
+    const rig = storyRig();
+    expect(() => { rig.story.dispose(); rig.story.dispose(); rig.story.update(0.1, 0, rig.cat.position); }).not.toThrow();
   });
 });

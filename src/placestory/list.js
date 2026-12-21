@@ -207,6 +207,16 @@ export const PLACE_STORIES = {
     module: 'src/placestory/souk/index.js',
     load: () => import('./souk/index.js'),
   },
+  // Rain on the Rocks (Arches, a dev-switch world: ?arches=1). Six beats, walk-scoped: nothing is saved (the reserved id's record is never written). No journal page, no keepsake.
+  arches: {
+    module: 'src/placestory/arches/index.js',
+    load: () => import('./arches/index.js'),
+  },
+  // A Lunch for Gran (the Floating Market, a dev-switch world: ?floatingmarket=1). Three steps, walk-scoped: nothing is saved (the reserved id's record is never written). No journal page, no keepsake.
+  floatingmarket: {
+    module: 'src/placestory/floatingmarket/index.js',
+    load: () => import('./floatingmarket/index.js'),
+  },
   woods: {
     ...longDry('woods', () => import('./longdry/woods.js')),
     // (the one page of the five: how many clans trust her, and after the ceremony the title and stick)
