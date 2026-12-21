@@ -88,7 +88,7 @@ export function areaShown(entry) {
   if (entry && entry.flag === 'canallock' && !canallockOn()) return false; // Canal Lock: on for everyone; ?canallock=0 turns it off (src/canallockflag.js)
   if (entry && entry.flag === 'bamboo' && !bambooOn()) return false; // Bamboo Mist: on for everyone; ?bamboo=0 turns it off (src/bambooflag.js)
   if (entry && entry.flag === 'wattle' && !wattleOn()) return false; // Wattle Creek (Australia): behind ?wattle=1 (src/wattleflag.js)
-  if (entry && entry.flag === 'aurora' && !auroraOn()) return false; // Aurora Ice Bay: behind ?aurora=1 (src/auroraflag.js)
+  if (entry && entry.flag === 'aurora' && !auroraOn()) return false; // Aurora Ice Bay: on for everyone; ?aurora=0 turns it off (src/auroraflag.js)
   if (entry && entry.flag === 'souk' && !soukOn()) return false; // The Lantern Souk: on for everyone; ?souk=0 turns it off (src/soukflag.js)
   if (entry && entry.flag === 'alpine' && !alpineOn()) return false; // Alpine Village: on for everyone; ?alpine=0 turns it off (src/alpineflag.js)
   return true;
