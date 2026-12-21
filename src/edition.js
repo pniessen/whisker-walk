@@ -97,7 +97,7 @@ export function areaShown(entry) {
   if (entry && entry.flag === 'chimneyvale' && !chimneyvaleOn()) return false; // Chimney Valley: behind ?chimneyvale=1 (src/chimneyvaleflag.js)
   if (entry && entry.flag === 'aurora' && !auroraOn()) return false; // Aurora Ice Bay: on for everyone; ?aurora=0 turns it off (src/auroraflag.js)
   if (entry && entry.flag === 'nightmarket' && !nightmarketOn()) return false; // Night Market: on for everyone; ?nightmarket=0 turns it off (src/nightmarketflag.js)
-  if (entry && entry.flag === 'fjord' && !fjordOn()) return false; // Fjord Harbour: behind ?fjord=1 (src/fjordflag.js)
+  if (entry && entry.flag === 'fjord' && !fjordOn()) return false; // Fjord Harbour: on for everyone; ?fjord=0 turns it off (src/fjordflag.js)
   if (entry && entry.flag === 'sunreed' && !sunreedOn()) return false; // Sunreed (Pyramids): behind ?sunreed=1 (src/sunreedflag.js)
   if (entry && entry.flag === 'cenote' && !cenoteOn()) return false; // Cenote Pueblo: on for everyone; ?cenote=0 turns it off (src/cenoteflag.js)
   if (entry && entry.flag === 'windisle' && !windisleOn()) return false; // Gull Crater Isle: on for everyone; ?windisle=0 turns it off (src/windisleflag.js)
