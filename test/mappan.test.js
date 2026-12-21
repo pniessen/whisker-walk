@@ -65,6 +65,17 @@ it('an iPad and a desktop see the world at floor scale', () => {
   expect(desktop.x + desktop.w <= WORLD.x + WORLD.w + 1e-9).toBe(true);
 });
 
+// A view larger than the world on one axis (a tall phone at world-tier scale) is centred on that axis; otherwise it lies inside.
+function expectFitsOrCentred(v, world) {
+  for (const [p, d] of [['x', 'w'], ['y', 'h']]) {
+    if (v[d] > world[d] + 1e-6) expect(v[p] + v[d] / 2).toBeCloseTo(world[p] + world[d] / 2, 6);
+    else {
+      expect(v[p] >= world[p] - 1e-6).toBe(true);
+      expect(v[p] + v[d] <= world[p] + world[d] + 1e-6).toBe(true);
+    }
+  }
+}
+
 it("today's place at the world's edge is still in view", () => {
   for (const focus of [[1185, 680], [1060, 230], [308, 199]]) {
     const v = startView(WORLD, PHONE, focus, k);
@@ -82,16 +93,13 @@ it("within WORLD_VIEW the view reaches the Moor's top margin and the whole view 
   const zoomed = clampView({ x: WORLD_VIEW.x, y: WORLD_VIEW.y, w: PHONE.w / worldScale, h: PHONE.h / worldScale }, WORLD_VIEW);
   // The zoomed view might be taller than the world, so it gets centered when clamped
   // Verify bounds with appropriate tolerance for floating-point precision
-  expect(zoomed.x >= WORLD_VIEW.x - 1e-9).toBe(true);
-  expect(zoomed.y >= WORLD_VIEW.y - 1e-9).toBe(true);
-  expect(zoomed.x + zoomed.w <= WORLD_VIEW.x + WORLD_VIEW.w + 1e-6).toBe(true);
-  expect(zoomed.y + zoomed.h <= WORLD_VIEW.y + WORLD_VIEW.h + 1e-6).toBe(true);
+  expectFitsOrCentred(zoomed, WORLD_VIEW);
   // A large desktop at floor scale shows most but not all of the world
   const deskBox = { w: 1190, h: 595 };
   const desk = startView(WORLD_VIEW, deskBox, [843, 566], k);
   // Desktop at floor scale shows a large portion but not necessarily starting at world bounds
-  expect(desk.w).toBeCloseTo(1190 / landTierScale(WORLD_VIEW, deskBox), 6);
-  expect(desk.h).toBeCloseTo(595 / landTierScale(WORLD_VIEW, deskBox), 6);
+  expect(desk.w).toBeCloseTo(1190 / Math.max(Math.min(1190 / WORLD_VIEW.w, 595 / WORLD_VIEW.h), k), 6);
+  expect(desk.h).toBeCloseTo(595 / Math.max(Math.min(1190 / WORLD_VIEW.w, 595 / WORLD_VIEW.h), k), 6);
   expect(desk.x >= WORLD_VIEW.x && desk.x + desk.w <= WORLD_VIEW.x + WORLD_VIEW.w + 1e-9).toBe(true);
   expect(desk.y >= WORLD_VIEW.y && desk.y + desk.h <= WORLD_VIEW.y + WORLD_VIEW.h + 1e-9).toBe(true);
 });
@@ -150,12 +158,12 @@ it('zooming keeps the point under the fingers and stops at both limits', () => {
   // The view might exceed bounds in one dimension due to aspect ratio mismatch, so clamp it
   const clamped = clampView(least, WORLD);
   // Allow a small tolerance for floating-point precision
-  expect(clamped.x >= WORLD.x - 1e-6 && clamped.y >= WORLD.y - 1e-6 && clamped.x + clamped.w <= WORLD.x + WORLD.w + 1e-6 && clamped.y + clamped.h <= WORLD.y + WORLD.h + 1e-6).toBe(true);
-  // on a desktop the floor is the whole world (fit), above 44/92
+  expectFitsOrCentred(clamped, WORLD);
+  // on a desktop the opening view is the land tier, and zooming out reaches the world tier (the whole world fits)
   const deskBox = { w: 1190, h: 616 };
   const desk = startView(WORLD, deskBox, [843, 566], k);
-  expect(zoomView(desk, 0.5, [600, 308], deskBox, WORLD, k)).toEqual(desk);
-  expect(scaleOf(zoomView(desk, 100, [600, 308], deskBox, WORLD, k), { w: 1190 })).toBeCloseTo(MAX_ZOOM * (1190 / WORLD.w), 9);
+  expect(scaleOf(zoomView(desk, 0.001, [600, 308], deskBox, WORLD, k), deskBox)).toBeCloseTo(worldTierScale(WORLD, deskBox), 9);
+  expect(scaleOf(zoomView(desk, 100, [600, 308], deskBox, WORLD, k), { w: 1190 })).toBeCloseTo(MAX_ZOOM * Math.max(Math.min(1190 / WORLD.w, 616 / WORLD.h), k), 9);
 });
 
 it('viewBoxAttr rounds to one decimal', () => {
