@@ -11,7 +11,7 @@ The tables are features/editions.json. A world in the registry keeps its own lin
 
 | Edition | missing | flag-only | differs |
 |---|---|---|---|
-| web | 0 | 30 | 0 |
+| web | 0 | 31 | 0 |
 | ios | 0 | 26 | 0 |
 | android | 0 | 26 | 0 |
 | board | 0 | 26 | 0 |
@@ -148,3 +148,4 @@ The tables are features/editions.json. A world in the registry keeps its own lin
 | dev-quiet | ?mute ?sound (on for webdriver and the dev server) | flag | na | na | na | flag | na |
 | soak-seam | ?soak (off) | flag | na | na | na | flag | na |
 | playtest-seam | ?playtest (off) | flag | na | na | na | flag | na |
+| bench-headroom | ?bench (off; dev only, never saved) | flag | na | na | na | na | na |
