@@ -1,4 +1,4 @@
-// Tulip Polder (Tulip Polder) on the maps, only while ?polder=1 is in the address (src/polderflag.js): the 2-D map, the walkable map and Juniper's balloon.
+// Tulip Polder (Tulip Polder) on the maps, unless ?polder=0 is in the address (on for everyone; src/polderflag.js): the 2-D map, the walkable map and Juniper's balloon.
 // The tables spread it in at load, so each half imports fresh modules under its own address (as test/greatwallmap.test.js).
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
@@ -30,9 +30,9 @@ const save = (CATALOG) => ({
 beforeEach(() => { vi.unstubAllGlobals(); });
 afterEach(() => { vi.unstubAllGlobals(); });
 
-describe('Tulip Polder on the maps: no switch (nothing changes)', () => {
+describe('Tulip Polder on the maps: ?polder=0 (switched off; the default changed to on)', () => {
   it('is in no table, region, icon list, map model, stop list or tour', async () => {
-    const { wm, CATALOG, regions, icons, model, stops } = await load('');
+    const { wm, CATALOG, regions, icons, model, stops } = await load('?polder=0');
     expect(wm.LAYOUT.polder).toBeUndefined();
     expect(wm.STREET_PLACES.map((p) => p.id)).not.toContain('polder');
     expect(wm.STREET_LAND.polder).toBeUndefined();
@@ -41,11 +41,11 @@ describe('Tulip Polder on the maps: no switch (nothing changes)', () => {
     expect(icons.STREET_ICON.polder).toBeUndefined();
     expect(wm.worldMapModel(save(CATALOG), CATALOG).regions.map((r) => r.id)).not.toContain('polder');
     expect(model.walkMapModel(save(CATALOG), CATALOG).stops.map((s) => s.id)).not.toContain('polder');
-    expect(stops.openStops({ hollow: () => {}, polder: () => {} }, '?tour=1').map((s) => s.id)).not.toContain('polder');
+    expect(stops.openStops({ hollow: () => {}, polder: () => {} }, '?tour=1&polder=0').map((s) => s.id)).not.toContain('polder');
   });
 });
 
-describe('Tulip Polder on the maps: ?polder=1', () => {
+describe('Tulip Polder on the maps: on for everyone (an explicit ?polder=1 loads the same)', () => {
   it('has a spot clear of every place, a land colour, an icon, a free catalog row with its flag and a region', async () => {
     const { wm, CATALOG, regions, icons } = await load('?polder=1');
     const [x, y] = wm.LAYOUT.polder;
@@ -96,10 +96,11 @@ describe('Tulip Polder on the maps: ?polder=1', () => {
 });
 
 describe('Tulip Polder as a stop of Juniper\'s balloon', () => {
-  it('is offered only with ?polder=1 and a loader, in its own words', async () => {
+  it('is offered unless ?polder=0, and only with a loader, in its own words', async () => {
     const { stops, words } = await load('');
     const built = { hollow: () => {}, polder: () => {} };
     expect(stops.openStops(built, '?tour=1&polder=1').map((s) => s.id)).toEqual(['polder']);
+    expect(stops.openStops(built, '?tour=1&polder=0').map((s) => s.id)).toEqual(['practice']);
     expect(stops.openStops({ hollow: () => {} }, '?polder=1').map((s) => s.id)).toEqual(['practice']);
     expect(words.tourWords('off').names.polder).toBe('Tulip Polder');
     expect(words.tourWords('on').names.polder).toBe('Tulip Polder');
