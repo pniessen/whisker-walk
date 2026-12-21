@@ -10,13 +10,17 @@ import { LAYOUT, AFAR_IDS } from '../worldmap.js';
 import { LAND_LAYOUT, LAND_GATEWAYS } from './landset.js';
 import { COAST, RIVER, lineDist, polyDist, riverDist, lakeDist } from './geography.js';
 import { auroraOn } from '../auroraflag.js';
+import { windisleOn } from '../windisleflag.js';
 
 const S = 0.1; // scene units per map unit (graph.js's SCALE)
 // Aurora Ice Bay's map step (?aurora=1 at load): its own slot is out in the Cold North, beyond the north coast, so the land grid reaches north to it and a small snowy island lifts it out of the sea
 // (the road to it is a causeway, below). Switch off: no island, the grid and the pan outline are exactly as before.
 const AURORA_AT = auroraOn() && LAYOUT.aurora ? /** @type {[number, number]} */ ([LAYOUT.aurora[0] * S, LAYOUT.aurora[1] * S]) : null;
-/** The outline the camera's pan keeps over: the coast, and with the switch on a spur north over the pass to the island. */
-export const PAN_LAND = AURORA_AT ? [COAST[0], [48, 2], [48, -58], [98, -58], [98, 2], ...COAST.slice(1)] : COAST;
+// Gull Crater Isle's map step (?windisle=1 at load): its own slot is out in the East Sea, beyond the east coast, so the land grid reaches east to it and a small green island lifts it out of the sea (the road to it is a causeway too).
+const WINDISLE_AT = windisleOn() && LAYOUT.windisle ? /** @type {[number, number]} */ ([LAYOUT.windisle[0] * S, LAYOUT.windisle[1] * S]) : null;
+/** The outline the camera's pan keeps over: the coast, and with a switch on a spur north over the pass to Aurora's island, or east across the water to Gull Crater Isle. */
+const PAN_NORTH = AURORA_AT ? [COAST[0], [48, 2], [48, -58], [98, -58], [98, 2], ...COAST.slice(1)] : COAST;
+export const PAN_LAND = WINDISLE_AT ? [...PAN_NORTH.slice(0, PAN_NORTH.indexOf(COAST[3])), [190, 30], [226, 30], [226, 52], [181, 40], ...PAN_NORTH.slice(PAN_NORTH.indexOf(COAST[3]))] : PAN_NORTH;
 // The coast, her river and her lake are the paper map's own (geography.js): one geography for the two maps.
 export { COAST, RIVER, lineDist };
 export const FLAT_IN = 7.9; // a place's terrace is flat this far from its centre (the plaza is PLAZA_R = 5)
@@ -91,6 +95,7 @@ function shaped(x, z) {
   h += (LAKE_Y - h) * smooth(-7, -2.9, lakeDist(x, z)); // (flat a grid cell past the shore, so the water lies on it)
   let land = -2.4 + (h + 2.4) * smooth(-4.5, 4, coastDist(x, z)); // (the shore comes out at the paper map's line)
   if (AURORA_AT) land = Math.max(land, -2.4 + 3.3 * (1 - smooth(10, 18, Math.hypot(x - AURORA_AT[0], z - AURORA_AT[1])))); // (Aurora Ice Bay's island)
+  if (WINDISLE_AT) land = Math.max(land, -2.4 + 3.1 * (1 - smooth(9, 17, Math.hypot(x - WINDISLE_AT[0], z - WINDISLE_AT[1])))); // (Gull Crater Isle's island)
   return land < 0.4 ? Math.max(land, 0.4 - 3.2 * smooth(3, 7, nearWay(x, z))) : land;
 }
 
@@ -110,7 +115,7 @@ function fieldH(x, z) {
 
 // The land's grid: its corners' heights, worked out once. Every height on the map is read from these triangles, so the roads,
 // the plazas, the scenery and the cat stand exactly on the land that is drawn.
-const X0 = 2, Z0 = AURORA_AT ? -64 : -8, NX = 97, NZ = AURORA_AT ? 85 : 57; // (the same far edge, z 106)
+const X0 = 2, Z0 = AURORA_AT ? -64 : -8, NX = WINDISLE_AT ? 112 : 97, NZ = AURORA_AT ? 85 : 57; // (the same far edges: z 106, and x 196 without Gull Crater Isle)
 /** @type {Float64Array | null} */ let grid = null;
 /** @type {Float64Array | null} */ let normals = null; // (each corner's smooth normal, from the shaped land)
 /** @type {(x: number, z: number, e: number) => number[]} */

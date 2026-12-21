@@ -4,6 +4,7 @@
 // LAYOUT keeps its 22 entries; worldMapModel reads new places from maplands.js.
 
 import { auroraOn } from './auroraflag.js';
+import { windisleOn } from './windisleflag.js';
 
 export const MAPLANDS = Object.freeze({
   homeLand: Object.freeze({
@@ -63,7 +64,7 @@ export const MAPLANDS = Object.freeze({
       [2000, 400], // spare 1 (island slot)
       [2500, 300], // spare 2 (island slot)
     ],
-    ids: [],
+    ids: windisleOn() ? ['windisle'] : [], // Gull Crater Isle takes the first island slot (its map step, ?windisle=1; the atlas land is virtual, so the island has its own sea slot)
   }),
   atlas: Object.freeze({
     name: 'World Tour atlas',

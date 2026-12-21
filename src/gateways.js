@@ -59,6 +59,7 @@ import { alpineOn } from './alpineflag.js';
 import { bambooOn } from './bambooflag.js';
 import { wattleOn } from './wattleflag.js';
 import { auroraOn } from './auroraflag.js';
+import { windisleOn } from './windisleflag.js';
 import { soukOn } from './soukflag.js';
 import { lakefenOn } from './lakefenflag.js';
 import { floatingmarketOn } from './floatingmarketflag.js';
@@ -234,7 +235,13 @@ export const GATEWAY_ENDS = Object.freeze({
   // The Floating Market's own end (the map step; only with ?floatingmarket=1): the near bank's west end, on the grass behind the plank walk (bounds x -36); she lands 3.6 m in, facing east along the canal.
   ...(floatingmarketOn() ? { floatingmarket: [end({ id: 'floatingmarket-river', gateway: 'river-floatingmarket', x: -34, z: 16, faces: 'west', to: 'river', twin: 'river-floatingmarket', look: 'signpost' })] } : {}),
   // Lake and Fen at Dusk (the map step; on for everyone; ?lakefen=0 turns it off): the lake's own way back, on its south edge by the camp trail (the Farm's end is in its list above).
-  ...(lakefenOn() ? { lakefen: [end({ id: 'lakefen-farm', gateway: 'farm-lakefen', x: 8, z: 34.5, faces: 'south', to: 'farm', twin: 'farm-lakefen', look: 'signpost' })] } : {}),
+  // Gull Crater Isle (the map step; only with ?windisle=1, and Lake and Fen on): the lake's east edge (bounds x 38), open ground clear of the lake and the fen, a signpost with its painted name board, in the lake's one list with the way back to the Farm;
+  // the isle's own way back is the jetty's seaward end (the deck, bounds z 34): she lands 3.6 m in at (2, 27.5), facing north up the jetty, the spawn's view.
+  ...(lakefenOn() ? { lakefen: [
+    end({ id: 'lakefen-farm', gateway: 'farm-lakefen', x: 8, z: 34.5, faces: 'south', to: 'farm', twin: 'farm-lakefen', look: 'signpost' }),
+    ...(windisleOn() ? [end({ id: 'lakefen-windisle', gateway: 'lakefen-windisle', x: 36, z: 18, faces: 'east', to: 'windisle', twin: 'windisle-lakefen', look: 'signpost', sign: true })] : []),
+  ] } : {}),
+  ...(windisleOn() && lakefenOn() ? { windisle: [end({ id: 'windisle-lakefen', gateway: 'lakefen-windisle', x: 2, z: 31.1, faces: 'south', to: 'lakefen', twin: 'lakefen-windisle', look: 'signpost' })] } : {}),
   ...(dunesOn() ? {
     // On the dunes' south edge (bounds z 42), facing south; she lands 3.6 m in, facing north, as the spawn (0, 35) does.
     dunes: [end({ id: 'dunes-river', gateway: 'river-dunes', x: 0, z: 38.5, faces: 'south', to: 'river', twin: 'river-dunes', look: 'signpost' })],
@@ -283,7 +290,7 @@ export function liveEndsFor(/** @type {unknown} */ areaId, /** @type {GateCatalo
   const areas = /** @type {Record<string, { flag?: string }>} */ (catalog && catalog.areas);
   // a place behind its own switch (the Treehouse village, `flag: 'treehouse'`; Bonebrook Valley, `flag: 'bonebrook'`) has no live end until the switch is on, and nor has the end inside it
   // (Dune Oasis's ends are spread in only while ?dunes=0 is not, below; Sunset Savanna's while ?savanna=0 is not; Harvest Hollow's while ?hollow=0 is not)
-  return endsFor(areaId, table).filter((e) => own(areas, e.to) && !(areas[e.to].flag === 'treehouse' && !treehouseOn()) && (savannaOn() || (areas[e.to].flag !== 'savanna' && areaId !== 'savanna')) && (hollowOn() || (areas[e.to].flag !== 'hollow' && areaId !== 'hollow')) && (bonebrookOn() || (areas[e.to].flag !== 'bonebrook' && areaId !== 'bonebrook')) && (alpineOn() || (areas[e.to].flag !== 'alpine' && areaId !== 'alpine')) && (bambooOn() || (areas[e.to].flag !== 'bamboo' && areaId !== 'bamboo')) && (auroraOn() || (areas[e.to].flag !== 'aurora' && areaId !== 'aurora')) && (soukOn() || (areas[e.to].flag !== 'souk' && areaId !== 'souk')) && (wattleOn() || (areas[e.to].flag !== 'wattle' && areaId !== 'wattle')));
+  return endsFor(areaId, table).filter((e) => own(areas, e.to) && !(areas[e.to].flag === 'treehouse' && !treehouseOn()) && (savannaOn() || (areas[e.to].flag !== 'savanna' && areaId !== 'savanna')) && (hollowOn() || (areas[e.to].flag !== 'hollow' && areaId !== 'hollow')) && (bonebrookOn() || (areas[e.to].flag !== 'bonebrook' && areaId !== 'bonebrook')) && (alpineOn() || (areas[e.to].flag !== 'alpine' && areaId !== 'alpine')) && (bambooOn() || (areas[e.to].flag !== 'bamboo' && areaId !== 'bamboo')) && (auroraOn() || (areas[e.to].flag !== 'aurora' && areaId !== 'aurora')) && (windisleOn() || (areas[e.to].flag !== 'windisle' && areaId !== 'windisle')) && (soukOn() || (areas[e.to].flag !== 'souk' && areaId !== 'souk')) && (wattleOn() || (areas[e.to].flag !== 'wattle' && areaId !== 'wattle')));
 }
 
 export function gatewayNear(/** @type {string} */ areaId, /** @type {number} */ x, /** @type {number} */ z, /** @type {GateCatalog} */ catalog, { reach = GATE_REACH, table = GATEWAY_ENDS } = /** @type {{ reach?: number, table?: typeof GATEWAY_ENDS }} */ ({})) {
