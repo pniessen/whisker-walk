@@ -1,5 +1,5 @@
 // Aurora Ice Bay on the maps and its way in (the map step): its own slot in the Cold North, road, icon, land, catalog row, region, Snowville's signpost and the bay's own,
-// the 3-D map's stop, landmark and way (stick, pad and tap). All exist only with ?aurora=1 in the address (the tables spread them in at load),
+// the 3-D map's stop, landmark and way (stick, pad and tap). All exist unless ?aurora=0 is in the address (the tables spread them in at load),
 // so each test imports fresh modules under its own address.
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
@@ -31,9 +31,9 @@ const save = (CATALOG, snowWalks) => ({
 beforeEach(() => { vi.unstubAllGlobals(); });
 afterEach(() => { vi.unstubAllGlobals(); });
 
-describe('Aurora Ice Bay on the maps: switch off (nothing changes)', () => {
+describe('Aurora Ice Bay on the maps: ?aurora=0 (switched off, nothing changes)', () => {
   it('is in no table, road, sign, region, icon, land or map model', async () => {
-    const { gw, wm, CATALOG, regions, icons, model, lands } = await load('');
+    const { gw, wm, CATALOG, regions, icons, model, lands } = await load('?aurora=0');
     expect(gw.GATEWAY_ENDS.aurora).toBeUndefined();
     expect((gw.GATEWAY_ENDS.snowville ?? []).map((e) => e.id)).not.toContain('snowville-aurora');
     expect(wm.LAYOUT.aurora).toBeUndefined();
@@ -143,5 +143,21 @@ describe('Aurora Ice Bay on the maps: ?aurora=1', () => {
     expect(bay.tris).toBeGreaterThan(draw('nowhere').tris);
     expect(bay.tris).toBeLessThan(1500);
     expect(bay.p.every(Number.isFinite)).toBe(true);
+  });
+});
+
+describe('Aurora Ice Bay: the switch', () => {
+  it('is on in a browser address (no value, =1), off only with ?aurora=0, a forced value wins, off with no address bar', async () => {
+    const { auroraOn, setAurora } = await import('../src/auroraflag.js');
+    const at = (/** @type {string} */ q) => { vi.stubGlobal('location', { search: q }); return auroraOn(); };
+    try {
+      expect(at('')).toBe(true);
+      expect(at('?aurora=1')).toBe(true);
+      expect(at('?other=1')).toBe(true);
+      expect(at('?aurora=0')).toBe(false);
+      setAurora(false); expect(at('')).toBe(false);
+      setAurora(true); expect(at('?aurora=0')).toBe(true);
+    } finally { setAurora(null); vi.unstubAllGlobals(); }
+    expect(auroraOn()).toBe(false);
   });
 });
