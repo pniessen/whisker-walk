@@ -1,0 +1,186 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Marrakech Souk slice 3: the story (The Blue Skein), from the cat's eye</title>
+<style>html,body{margin:0;overflow:hidden;background:#000}</style>
+<!-- Marrakech Souk slice 3 (the story). The built place with its life (as verify-souk-life.html), and the REAL story started through src/placestory/hook.js and the story host, a scripted cat playing it:
+     Cumin's arrow bubble, the courtyard tray, the sun spot and the glint finding the skein, the skein hung blue, the roof tray, the three lost things found, the three lamps, the glow that stays.
+     Driven by tools/verify/souk-story-shot.mjs: window.__shot(name) plays the script forward to the named moment (names in order), window.__stats(). Not the whole walk: no post effects, HUD or sound.
+     The walk's carry list is a small stand-in here (things lie where they are put and follow the cat's mouth). -->
+<script type="module">
+  import * as THREE from 'three';
+  import { setUpRenderer } from '/src/boot/rendersetup.js';
+  import { createSun, createFill } from '/src/render/rig.js';
+  import { buildCat } from '/src/cat/model.js';
+  import { loadSoukStages } from '/src/world/soukstages.js';
+  import { build } from '/src/world/souk.js';
+  import { startPlaceStory, loadPlaceStory } from '/src/placestory/hook.js';
+  import { createStoryCard } from '/src/ui/storycard.js';
+  import * as SR from '/src/placestory/souk/beats.js';
+
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  document.body.append(renderer.domElement);
+  const env = setUpRenderer(renderer, true);
+  renderer.setPixelRatio(1);
+  await loadSoukStages();
+  const scene = new THREE.Scene();
+  const area = build(scene, {});
+  scene.environment = env;
+  scene.environmentIntensity = 0.45;
+  const sun = createSun();
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  Object.assign(sun.shadow.camera, { left: -45, right: 45, top: 45, bottom: -45, near: 1, far: 160 });
+  sun.position.setLength(60);
+  const fill = createFill(area.groundBounce);
+  scene.add(sun, fill);
+  const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.1, 300);
+  const cat = buildCat('tabby');
+  scene.add(cat);
+  const life = area.life({ reducedMotion: false });
+  const gy = (x, z) => area.ground.y(x, z);
+
+  // a small stand-in for the walk's carry list: things lie where they are put, and the held one follows the cat's mouth
+  const things = new Map();
+  const mouth = { held: null, grip: 0 };
+  const carry = {
+    mouth,
+    items: {
+      list: [],
+      addHidden(c) { const it = { ...c, story: false, onGround: false }; it.mesh.visible = false; scene.add(it.mesh); things.set(c.id, it); this.list.push(it); return it; },
+      placeAt(id, x, z) { const it = things.get(id); it.mesh.position.set(x, gy(x, z), z); it.mesh.visible = true; it.onGround = true; },
+      showAt() {}, hold() {},
+      take(id) { const it = things.get(id); if (!it) return; it.mesh.removeFromParent(); things.delete(id); this.list.splice(this.list.indexOf(it), 1); },
+    },
+  };
+
+  // the real story, through the register and the host
+  const state = { placeStories: {}, walks: { souk: 0 } };
+  const toasts = [];
+  const walk = {
+    scene, areaData: area, ground: area.ground, reducedMotion: false, seed: 11, camera,
+    progression: { state, savePlaceStory: () => false },
+    hud: { toast: (text, pts, opts) => { toasts.push(text); opts?.onShown?.(); }, setToastHold() {} },
+    log: { awardOnce: () => 0 }, audio: {},
+  };
+  const session = { cat, carry, story: null, fx: { burst() {} }, pounceTime: 0, areaLife: life };
+  await loadPlaceStory('souk', false);
+  startPlaceStory(session, { sessionStore: { isCurrent: () => true }, areaId: 'souk', note: (where, err) => console.error(where, err), walk });
+  const story = session.story;
+  if (!story) throw new Error('no story for the souk');
+  const { running } = await import('/src/placestory/souk/index.js');
+
+  let clock = 0, heading = 0, fixed = null;
+  const place = () => {
+    const c = cat.position;
+    if (fixed) { camera.position.set(fixed.at[0], fixed.at[1], fixed.at[2]); camera.lookAt(fixed.look[0], fixed.look[1], fixed.look[2]); return; }
+    const sx = Math.sin(heading), cz = Math.cos(heading);
+    camera.position.set(c.x - sx * 4.6 + cz * 1.2, c.y + 2.3, c.z - cz * 4.6 - sx * 1.2);
+    camera.lookAt(c.x + sx * 3, c.y + 0.8, c.z + cz * 3);
+  };
+  const frame = (dt) => {
+    for (const [id, it] of things) {
+      if (mouth.held?.id === id) it.mesh.position.set(cat.position.x + Math.sin(heading) * 0.55, cat.position.y + 0.3, cat.position.z + Math.cos(heading) * 0.55);
+    }
+    place();
+    life.update(dt, clock, { x: cat.position.x, z: cat.position.z }, camera);
+    story.update(dt, (clock += dt), cat.position);
+  };
+  const wait = (secs, until = () => false) => { for (let i = 0; i < secs * 30 && !until(); i++) frame(1 / 30); };
+  const toward = (p) => { heading = Math.atan2(p.x - cat.position.x, p.z - cat.position.z); cat.rotation.y = heading + Math.PI; }; // (the cat model faces -z at yaw 0)
+  const put = (p) => { cat.position.set(p.x, gy(p.x, p.z), p.z); };
+  const press = () => { story.offer({ cat: { position: cat.position }, prompt: null }, () => {}); story.interact(); };
+  const catAt = (p, face, secs = 0.6) => { put(p); toward(face); wait(secs); };
+  const cam = (at, lk, widen = true) => { const f = widen && innerWidth < 600 ? (widen === 2 ? 2.6 : 1.6) : 1; fixed = { at: [lk[0] + (at[0] - lk[0]) * f, at[1] + (f - 1) * 0.8, lk[2] + (at[2] - lk[2]) * f], look: lk }; place(); };
+  const T = SR.TRAYS;
+  const SHOTS = {
+    'arrival': () => { // Cumin by her stripe with her arrow bubble over her head
+      fixed = null;
+      const k = life.state().cumin;
+      catAt({ x: k.x - 0.2, z: k.z - 2.6 }, { x: k.x, z: k.z }, 0.5);
+      cam([k.x + 1.6, 1.9, k.z - 6.2], [k.x, 0.8, k.z + 0.4]);
+    },
+    'courtyard-tray': () => { // the courtyard tray by the west walk, the tray picture over it
+      fixed = null;
+      catAt({ x: SR.COURTYARD.x, z: SR.COURTYARD.z }, T.court, 0.5);
+      wait(0.5);
+      catAt({ x: T.court.x + 1.6, z: T.court.z + 1.2 }, T.court, 0.5);
+      cam([T.court.x + 4.0, 2.2, T.court.z + 5.6], [T.court.x - 1.0, 1.0, T.court.z]);
+    },
+    'spot-finds-skein': () => { // tipped: the glint runs across the courtyard and the spot of sun lies on the skein in the dark corner
+      fixed = null;
+      press(); wait(1.2);
+      const c = SR.SKEIN_CORNER;
+      cam([(T.court.x + c.x) / 2 + 3.5, 3.0, (T.court.z + c.z) / 2 + 6.5], [(T.court.x + c.x) / 2 - 1, 0.8, (T.court.z + c.z) / 2]);
+    },
+    'skein-lit': () => { // close on the skein in its spot
+      fixed = null;
+      wait(SR.SPOT_S);
+      const c = SR.SKEIN_CORNER;
+      cam([c.x + 2.0, 1.5, c.z + 2.6], [c.x, 0.2, c.z]);
+    },
+    'skein-hung': () => { // she carried it to the dyer and it hangs bright blue
+      fixed = null;
+      const it = [...things.values()][0];
+      put(it.mesh.position); mouth.held = { id: it.id }; wait(0.3);
+      catAt({ x: SR.DYER_LINE.x - 0.8, z: SR.DYER_LINE.z + 1.6 }, SR.DYER_LINE, 0.3);
+      press(); mouth.held = null; wait(0.8);
+      cam([SR.DYER_LINE.x - 3.0, 1.9, SR.DYER_LINE.z + 4.2], [SR.DYER_LINE.x, 1.0, SR.DYER_LINE.z - 0.4]);
+    },
+    'roof-tray': () => { // up on the roof by the roof tray, its picture over it
+      fixed = null;
+      catAt({ x: T.roof.x + 1.6, z: T.roof.z + 1.4 }, T.roof, 0.5);
+      cam([T.roof.x + 4.4, T.roof.y + 2.3, T.roof.z + 5.2], [T.roof.x - 0.6, T.roof.y + 0.9, T.roof.z]);
+    },
+    'found': () => { // tipped: the light drops into the courtyard and finds a tile picture, a lamp and a sleepy cat
+      fixed = null;
+      press(); wait(SR.SPOT_S + 0.4);
+      if (innerWidth < 600) cam([0, 13, -4], [-1, 0, -20], false); // (a phone is narrow: from high above the lane, so the whole courtyard shows)
+      else cam([-3.5, 5.4, -9], [-0.5, 0.2, -21], 2);
+    },
+    'found-near': () => { // the tile picture and the lamp, close
+      fixed = null;
+      cam([-4.0, 1.9, -15.2], [-6.4, 0.3, -20.4]);
+    },
+    'three-lamps': () => { // stage 4: three dark lamps in the courtyard, the lamp picture over one
+      fixed = null;
+      catAt({ x: 0, z: -12.5 }, { x: 0, z: -22 }, 0.5);
+      if (innerWidth < 600) cam([0, 13, -4], [0, 0, -20], false);
+      else cam([0, 4.4, -8.5], [0, 0.8, -20], 2);
+    },
+    'lamp-lit': () => { // the courtyard tray turned to its lamp: the glint and the glow
+      fixed = null;
+      catAt({ x: T.court.x + 1.4, z: T.court.z + 1.2 }, T.court, 0.4);
+      press(); wait(1.8);
+      cam([-3.2, 3.2, -9.5], [-7, 0.9, -21], 2);
+    },
+    'all-lit': () => { // the lane tray and the roof tray set too: every lamp glows, the courtyard shines
+      fixed = null;
+      catAt({ x: T.lane.x - 1.4, z: T.lane.z + 1.2 }, T.lane, 0.3);
+      press(); wait(0.5);
+      catAt({ x: T.roof.x + 1.6, z: T.roof.z + 1.4 }, T.roof, 0.3);
+      press(); wait(4.6);
+      catAt({ x: 0, z: -12.5 }, { x: 0, z: -22 }, 0.4);
+      if (innerWidth < 600) cam([0, 13, -4], [0, 0, -20], false);
+      else cam([0, 4.6, -8], [0, 1.0, -21], 2);
+    },
+    'glow-after': () => { // everything has settled: the courtyard glows
+      fixed = null;
+      wait(2);
+      if (innerWidth < 600) cam([0, 11, -9], [0, 0, -20], false);
+      else cam([2.5, 3.0, -9], [0, 1.2, -22], 2);
+    },
+  };
+  window.__spots = [...Object.keys(SHOTS), 'card'];
+  window.__shot = (name) => {
+    if (name === 'card') {
+      const card = createStoryCard({ place: 'souk', progression: { state }, touch: innerWidth < 600 });
+      card.open();
+      document.title = 'card';
+    } else SHOTS[name]();
+    renderer.render(scene, camera);
+    return name;
+  };
+  window.__stats = () => ({ w: innerWidth, cam: camera.position.toArray().map((v) => Math.round(v * 10) / 10), calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, beat: running.now.beat, toasts: toasts.length, state: running.now.state });
+  window.__ready = true;
+</script>

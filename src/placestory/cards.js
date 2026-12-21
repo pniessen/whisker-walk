@@ -177,6 +177,12 @@ export const STORY_CARDS = {
     preview: 'Kumquat, the stall cat, has lost the bell from her collar. She points at a crate.',
     done: ['The bell rings again, and the lanterns glow.'],
   },
+  // The Blue Skein (the Lantern Souk, ?souk=1): walk-scoped, so the card is the same at every start.
+  souk: {
+    title: 'The Blue Skein',
+    preview: 'Cumin, the lamp maker\'s cat, wakes in the warm stripe. The wool dyer\'s skein has rolled into the shade.',
+    done: ['The skein is blue again, and the courtyard lamps glow.'],
+  },
   // The Jar in the Thread Garden (Silverleaf, ?silverleaf=1): walk-scoped, so the card is the same at every start.
   silverleaf: {
     title: 'The Jar in the Thread Garden',
