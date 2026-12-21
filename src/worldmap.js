@@ -50,7 +50,7 @@ import { mochiOn } from './placestory/hook.js';
 import { areaOffer } from './areaoffer.js';
 import { FLAG_PLACES } from './flagplaces.js';
 
-export const WORLD = Object.freeze({ w: 1840, h: 920 });
+export const WORLD = Object.freeze({ x: -900, y: -640, w: 3600, h: 2340 });
 
 // Granite Valley is on the map only with ?granite=1 (read once, at load: the address does not change within a page). Without it nothing below mentions it, so both maps and the walkable map's land and roads stay as they were.
 const GRANITE = graniteOn();

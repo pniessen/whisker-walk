@@ -220,7 +220,7 @@ function openBadgeHtml(/** @type {{ canOpen?: boolean, camp?: unknown, x: number
 
 // The world map's drawn box: the 1840 x 920 world, with the sky above it (the Moon's place, 240 units of it) so the Moon's
 // rock, the clouds and the stars are never clipped.
-export const WORLD_VIEW = Object.freeze({ x: 0, y: -240, w: 1840, h: 1160 });
+export const WORLD_VIEW = Object.freeze({ x: -900, y: -640, w: 3600, h: 2340 });
 
 const pt = ([x, y]) => `${n(x)} ${n(y)}`;
 // How far the paper, the sea and the sky run past the world on every side. The pan fits the whole world in its box
