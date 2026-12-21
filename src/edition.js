@@ -80,7 +80,7 @@ export function areaShown(entry) {
   if (entry && entry.flag === 'bonebrook' && !bonebrookOn()) return false; // Bonebrook Valley: on for everyone; ?bonebrook=0 turns it off (src/bonebrookflag.js)
   if (entry && entry.flag === 'terraces' && !terracesOn()) return false; // Andean Terraces: on for everyone; ?terraces=0 turns it off (src/terracesflag.js)
   if (entry && entry.flag === 'greatwall' && !greatwallOn()) return false; // The Great Wall: on for everyone; ?greatwall=0 turns it off (src/greatwallflag.js)
-  if (entry && entry.flag === 'floatingmarket' && !floatingmarketOn()) return false; // The Floating Market: behind ?floatingmarket=1 until its release pass (src/floatingmarketflag.js)
+  if (entry && entry.flag === 'floatingmarket' && !floatingmarketOn()) return false; // The Floating Market: on for everyone; ?floatingmarket=0 turns it off (src/floatingmarketflag.js)
   if (entry && entry.flag === 'canyon' && !canyonOn()) return false; // Rock Canyon: on for everyone; ?canyon=0 turns it off (src/canyonflag.js)
   if (entry && entry.flag === 'silverleaf' && !silverleafOn()) return false; // Greece: on for everyone; ?silverleaf=0 turns it off (src/silverleafflag.js)
   if (entry && entry.flag === 'arches' && !archesOn()) return false; // Arches: on for everyone; ?arches=0 turns it off (src/archesflag.js)

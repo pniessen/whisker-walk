@@ -58,12 +58,12 @@ describe('Bonebrook Valley on the maps: on for everyone', () => {
   });
 
   it('the River has a named signpost to it, the Valley a way back, both live; with Dune Oasis on the River keeps both', async () => {
-    const { gw, CATALOG } = await load('?bonebrook=1&dunes=0&granite=0&savanna=0&hollow=0'); // (hollow=0: Harvest Hollow's River end is on by default too; savanna=0: Sunset Savanna's River end is on by default and would be live; dunes=0: Dune Oasis is on by default and its River end would be live; granite=0: Granite Valley's River end is on by default and would be live too)
+    const { gw, CATALOG } = await load('?bonebrook=1&dunes=0&granite=0&savanna=0&hollow=0&floatingmarket=0'); // (floatingmarket=0: the Floating Market's River end is on by default too; hollow=0: Harvest Hollow's River end is on by default too; savanna=0: Sunset Savanna's River end is on by default and would be live; dunes=0: Dune Oasis is on by default and its River end would be live; granite=0: Granite Valley's River end is on by default and would be live too)
     expect(gw.liveEndsFor('river', CATALOG)).toMatchObject([{ id: 'river-bonebrook', to: 'bonebrook', look: 'signpost', sign: true, x: 30, z: 48, faces: 'south' }]);
     expect(gw.liveEndsFor('bonebrook', CATALOG)).toMatchObject([{ id: 'bonebrook-river', to: 'river', look: 'signpost', x: 0, z: 29.5, faces: 'south' }]);
     expect(gw.arrivalFor('river-bonebrook')?.areaId).toBe('bonebrook');
     expect(gw.arrivalFor('bonebrook-river')?.areaId).toBe('river');
-    const both = await load('?bonebrook=1&dunes=1&granite=0');
+    const both = await load('?bonebrook=1&dunes=1&granite=0&floatingmarket=0');
     expect(both.gw.endsFor('river').map((e) => e.id)).toEqual(['river-hollow', 'river-savanna', 'river-dunes', 'river-bonebrook']); // (Harvest Hollow's and Sunset Savanna's ends are always in the River's list; liveEndsFor hides each while its switch is off)
   });
 
