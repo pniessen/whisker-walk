@@ -4,6 +4,7 @@ import { ST } from './silverleafstages.js';
 import * as K from './hollowkit.js';
 import { drawHarbourAndGrove } from './silverleafparts.js';
 import { drawGardenCourtAndEdges } from './silverleafparts2.js';
+import { createSilverleafLife } from './silverleaflife.js';
 
 /** @param {import('three').Scene} scene */
 function draw(scene) {
@@ -14,4 +15,4 @@ function draw(scene) {
   for (const m of kit.meshes()) { if (!m.castShadow) m.userData.noCast = true; scene.add(m); }
 }
 
-ST.b = Object.freeze({ draw, colliders: () => [] });
+ST.b = Object.freeze({ draw, colliders: () => [], life: createSilverleafLife });

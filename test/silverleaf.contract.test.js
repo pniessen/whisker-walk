@@ -15,6 +15,8 @@ await loadSilverleafStages(); // stage b (the quay, hamlet, grove, garden, yard,
 const { build } = await import('../src/world/silverleaf.js');
 const { isWalkableAt } = await import('../src/player.js');
 const { DEV_WORLD_IDS } = await import('../src/devworlds.js');
+const LP = await import('../src/world/greecelifeplan.js');
+const LM = await import('../src/world/silverleaflifemove.js');
 
 const scene = new THREE.Scene();
 const area = build(scene);
@@ -153,5 +155,65 @@ describe('Greece: the layout (slice 1)', () => {
     scene.traverse((o) => { const m = /** @type {THREE.Mesh} */ (o); if (m.isMesh) tris += (m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count) / 3; });
     expect(tris, `triangles ${tris}`).toBeLessThan(40000);
     expect(scene.children.length).toBeLessThan(40);
+  });
+});
+
+// ---- slice 2: the life (five goats, the live owl, two gulls, a tortoise; animals only, no people) ----
+describe('Greece: the life (slice 2)', () => {
+  it('walks every goat along its plan route, always on free ground, and holds each at rest on its spot under reduced motion', () => {
+    const pose = { x: 0, z: 0, yaw: 0 };
+    for (let i = 0; i < LP.GOATS.length; i++) {
+      for (let T = 0; T < 600; T += 3.1) { LM.goatPose(i, T, pose); expect([i, T, standable(pose.x, pose.z)]).toEqual([i, T, true]); }
+    }
+    for (const p of [LP.OWL, ...LP.GULLS, LP.TORTOISE, ...LP.SOUND_SPOTS]) expect(standable(p.x, p.z) || p === LP.OWL).toBe(true);
+  });
+  it('notices the cat gently within its radius: nothing out of reach, a head turn close by; the owl hops only when she is close and never leaves its perch', () => {
+    expect(LM.notice(0, 0, undefined, 5)).toBe(0);
+    expect(LM.notice(0, 0, { x: 20, z: 0 }, 5)).toBe(0);
+    expect(LM.notice(0, 0, { x: 0.5, z: 0 }, 5)).toBe(1);
+    expect(LM.owlLift(1, undefined)).toBe(0);
+    expect(LM.owlLift(1, { x: LP.OWL.x + 40, z: LP.OWL.z })).toBe(0);
+    let top = 0;
+    for (let T = 0; T < 10; T += 0.1) top = Math.max(top, LM.owlLift(T, { x: LP.OWL.x + 0.5, z: LP.OWL.z }));
+    expect(top).toBeGreaterThan(0.1);
+    expect(top).toBeLessThanOrEqual(LM.HOP.height);
+  });
+  it('builds a life of animals only that moves, holds still under reduced motion, and disposes cleanly, twice', () => {
+    const s = new THREE.Scene(), a = build(s), before = s.children.length;
+    const snap = (/** @type {any} */ l) => l.group.children.map((/** @type {any} */ c) => c.position.toArray().join() + c.rotation.toArray().join()).join('|');
+    const live = a.life({ reducedMotion: false }), held = a.life({ reducedMotion: true });
+    expect(live.group.children.map((/** @type {any} */ c) => c.name)).toEqual(['silverleaf:goat:0', 'silverleaf:goat:1', 'silverleaf:goat:2', 'silverleaf:goat:3', 'silverleaf:goat:4', 'silverleaf:owl', 'silverleaf:gull:0', 'silverleaf:gull:1', 'silverleaf:tortoise']);
+    const f0 = snap(live), h0 = snap(held), away = { x: -40, z: 30 };
+    for (let i = 0; i < 100; i++) { live.update(0.1, i * 0.1, away); held.update(0.1, i * 0.1, away); }
+    expect(snap(live)).not.toBe(f0);
+    expect(snap(held)).toBe(h0);
+    for (let i = 0; i < 5; i++) live.update(0.1, i * 0.1, { x: LP.GOATS[0].spot.x, z: LP.GOATS[0].spot.z });
+    expect(live.state().noticed.goat).toBeGreaterThan(0);
+    for (const l of [live, held]) expect(() => { l.update(0.016, 0, { x: 0, z: 20 }); l.dispose(); l.dispose(); l.update(0.016, 0, undefined); }).not.toThrow();
+    expect(s.children.length).toBe(before);
+    const bare = a.life({ tier: { bare: true } });
+    expect(bare.group.children.length).toBe(8);
+    bare.dispose();
+  });
+  it('plays only the existing soft trill at the cicadas\' spot, while she stands near it, and nothing when she is away', () => {
+    const calls = /** @type {string[]} */ ([]);
+    const audio = { trill: () => calls.push('trill'), creak: () => calls.push('creak'), peep: () => calls.push('peep'), meow: () => calls.push('meow') };
+    const life = build(new THREE.Scene()).life({ audio });
+    for (let i = 0; i < 400; i++) life.update(0.1, i * 0.1, { x: 30, z: 36 });
+    expect(calls).toEqual([]);
+    const spot = LP.SOUND_SPOTS[0];
+    for (let i = 0; i < 400; i++) life.update(0.1, i * 0.1, { x: spot.x, z: spot.z });
+    expect(LM.soundsNear({ x: spot.x, z: spot.z }).length).toBe(1);
+    expect(LM.soundsNear({ x: 30, z: 36 })).toEqual([]);
+    expect(new Set(calls)).toEqual(new Set(['trill']));
+    life.dispose();
+  });
+  it('is plain and pure: no clock, no random number, no THREE in the movement file; no people; the life is lazy, in the stage', async () => {
+    const { readSource } = await import('./helpers/readsrc.js');
+    for (const f of ['silverleaflifemove.js', 'silverleaflife.js']) expect(readSource(`src/world/${f}`), f).not.toMatch(/Math\.random\(|Date\.now\(|performance\.now\(/);
+    expect(readSource('src/world/silverleaflifemove.js')).not.toMatch(/from 'three'/);
+    expect(readSource('src/world/silverleafstageb.js')).toMatch(/silverleaflife\.js/);
+    expect(readSource('src/world/silverleaf.js')).not.toMatch(/silverleaflife\.js/);
+    expect(Object.keys(LP).filter((k) => /PERSON|PEOPLE|FOLK|VILLAGER/i.test(k))).toEqual([]);
   });
 });

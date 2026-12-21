@@ -1,7 +1,7 @@
 // =============================================================================
 // GREECE (slice 1: the place). Behind ?silverleaf=1 only: no catalog row, no map place, no gate, no walk count, no save key (the id is reserved already, src/reservedplaces.js). The landing (this file)
 // holds the sky and the haze, the hill (silverleafground.js: the heightfield's mesh, the tiers, the sea, two far islands) and the solid things' colliders; the quay, the hamlet, the grove, the Thread
-// Garden, the Tumble Yard, the court and the temple are the lazy stage (silverleafstageb.js). Walkable and quiet: nothing alive, no story, no jobs. A dry bright day with no weather. Draws no random
+// Garden, the Tumble Yard, the court and the temple are the lazy stage (silverleafstageb.js). Walkable and quiet; slice 2 adds ambient animals only (silverleaflife.js, lazy); no story, no jobs. A dry bright day with no weather. Draws no random
 // number and reads no clock; builds in withLocalUuids. The plan's numbers are greeceplan.js (via silverleafplan.js), the heights silverleafheight.js.
 // Design: docs/superpowers/specs/2026-12-10-greece-design.md.
 // =============================================================================
@@ -53,6 +53,7 @@ export function build(/** @type {import('three').Scene} */ scene) {
       duskLight: { ...SUN_LIGHT },
       evening: true, // the walk's one switch for "no weather": a dry coast
       strayCap: 0,
+      life: (/** @type {Record<string, unknown>} */ ctx) => ST.b?.life?.({ scene, reducedMotion: !!ctx?.reducedMotion, audio: ctx?.audio, tier: ctx?.tier }) ?? { update() {}, dispose() {} },
     };
   });
 }
