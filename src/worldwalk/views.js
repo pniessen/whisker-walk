@@ -3,8 +3,11 @@
 import { escapeHtml } from '../escapehtml.js';
 import { addPhrases, phrase } from '../clanphrases.js';
 import { LINES } from './words.js';
+import { landsOn } from '../landsflag.js';
+import { LAND_LINES } from '../maplandwords.js';
 
 addPhrases(LINES);
+addPhrases(LAND_LINES);
 
 /** @typedef {ReturnType<typeof import('./model.js').walkMapModel>['stops'][number]} Stop */
 
@@ -36,6 +39,7 @@ export function stopHtml(/** @type {Stop} */ s, seen = s.name) {
 export function barHtml(/** @type {{ listOpen?: boolean, whole?: boolean, hasScene?: boolean, listFirst?: boolean }} */ { listOpen, whole, hasScene, listFirst = false }) {
   const mapWord = listFirst && listOpen && hasScene; // the list-first trial: while the list is up, the same button is the way to the map
   return `<button type="button" class="wwm-btn" data-wwm-list aria-expanded="${!!listOpen}">${mapWord ? '🗺️' : '🗒️'} ${escapeHtml(phrase(mapWord ? 'wwm.map' : 'wwm.list'))}</button>`
+    + (landsOn() ? `<button type="button" class="wwm-btn" data-wwm-lands>🗺️ ${escapeHtml(phrase('wwm.lands'))}</button>` : '')
     + (hasScene ? `<button type="button" class="wwm-btn" data-wwm-whole>${whole ? '🐾' : '🔭'} ${escapeHtml(phrase(whole ? 'wwm.near' : 'wwm.whole'))}</button>` : '');
 }
 

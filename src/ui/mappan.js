@@ -56,8 +56,7 @@ function drawBadges(/** @type {SVGElement} */ svg) {
   const doc = svg.ownerDocument;
   if (typeof globalThis.DOMParser !== 'function') return; // (a page without DOMParser, such as the test page, draws no badges)
   const parsed = new globalThis.DOMParser().parseFromString(`<svg xmlns="http://www.w3.org/2000/svg">${badgesHtml()}</svg>`, 'image/svg+xml');
-  const g = parsed.documentElement.firstElementChild;
-  if (g) svg.appendChild(doc.importNode(g, true));
+  for (const g of [...parsed.documentElement.children]) svg.appendChild(doc.importNode(g, true));
 }
 
 export function panView(view, dxPx, dyPx, box, world) {
