@@ -9,8 +9,9 @@ import { COAST as LAND_COAST } from './terrain.js';
 import { RIVER, triangulate, dryLand, riverDist, CAMP_R } from './geography.js';
 import { drawLake, drawCamp } from './water.js';
 import { unturnPoint } from './boardturn.js';
-import { PLAZA_R } from './graph.js';
+import { PLAZA_R, SCALE } from './graph.js';
 import { drawLandmark } from './landmarks.js';
+import { landAt } from '../maplands.js';
 
 /**
  * A map style's hooks into scene.js (createWorldScene's `style`); none is today's look. boardstyle.js makes the board's.
@@ -309,16 +310,29 @@ function drawScenery(/** @type {import('./soup.js').Soup} */ soup, /** @type {Re
  */
 export function buildBoard(model, at = asItLies) {
   const soup = new Soup();
-  const board = boardBounds(model.stops, turned(COAST, at));
+  // Filter to only the land the cat is in (the selected stop). Which land a place is in is a fact of the map, so it is
+  // read where the place lies, not where a turned board draws it (`at` is turnPoint then): unturnPoint takes it back.
+  const flat = (/** @type {{ x: number, z: number }} */ p) => (at === asItLies ? [p.x, p.z] : unturnPoint(p.x, p.z));
+  const landOf = (/** @type {{ x: number, z: number }} */ p) => { const [x, z] = flat(p); return landAt(x / SCALE, z / SCALE); };
+  // Coordinates are in scene units (SCALE of map units), so convert back for landAt.
+  const selected = model.stops.find((s) => s.selected);
+  const currentLand = selected ? landOf(selected) : 'homeLand';
+  const landStops = model.stops.filter((s) => landOf(s) === currentLand);
+  const landLinks = model.links.filter((l) => {
+    const aLand = model.stops.find((s) => s.id === l.a);
+    const bLand = model.stops.find((s) => s.id === l.b);
+    return aLand && bLand && landAt(flat(aLand)[0], flat(aLand)[1]) === currentLand && landAt(flat(bLand)[0], flat(bLand)[1]) === currentLand;
+  });
+  const board = boardBounds(landStops, turned(COAST, at));
   drawBoard(soup, board, at);
   drawLand(soup, at);
-  for (const s of model.stops) if (s.afar && s.id === 'reef') ngon(soup, s.x, -0.5, s.z, 9.5, 12, rgb(0x3fd0d8));
-  drawScenery(soup, model, at);
-  const hops = drawSpaces(soup, model);
+  for (const s of landStops) if (s.afar && s.id === 'reef') ngon(soup, s.x, -0.5, s.z, 9.5, 12, rgb(0x3fd0d8));
+  drawScenery(soup, { ...model, stops: landStops }, at);
+  const hops = drawSpaces(soup, { ...model, stops: landStops, links: landLinks });
   /** @type {Map<string, { x: number, z: number, h: number, r: number }>} */
   const tokens = new Map();
-  for (const s of model.stops) tokens.set(s.id, drawPlace(soup, s, model.links));
-  drawCamps(soup, model, tokens, at);
+  for (const s of landStops) tokens.set(s.id, drawPlace(soup, s, landLinks));
+  drawCamps(soup, { ...model, stops: landStops }, tokens, at);
   return { soup, board, tokens, hops };
 }
 

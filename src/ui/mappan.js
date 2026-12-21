@@ -54,6 +54,7 @@ const same = (a, b) => a.x === b.x && a.y === b.y && a.w === b.w && a.h === b.h;
 // The six land badges, built on the first look from afar so today's map text is unchanged (the strings come from maplands.js, escaped).
 function drawBadges(/** @type {SVGElement} */ svg) {
   const doc = svg.ownerDocument;
+  if (typeof globalThis.DOMParser !== 'function') return; // (a page without DOMParser, such as the test page, draws no badges)
   const parsed = new globalThis.DOMParser().parseFromString(`<svg xmlns="http://www.w3.org/2000/svg">${badgesHtml()}</svg>`, 'image/svg+xml');
   const g = parsed.documentElement.firstElementChild;
   if (g) svg.appendChild(doc.importNode(g, true));
@@ -239,12 +240,31 @@ export function attachMapPan(frame, { world = WORLD_VIEW, targets = [], focus = 
     change(zoomView(api.view, Math.exp(-dy * WHEEL_RATE), [pp(e).x - b.left, pp(e).y - b.top], b, world, minScale));
   }
 
-  // One zoom step about the box centre: the zoom buttons and the pad's L1/R1.
-  function zoomStep(dir) {
+  // One zoom step about the box centre: step one tier (world -> land -> place or vice versa).
+  function zoomStep(/** @type {string | undefined} */ dir) {
     if (dir !== 'in' && dir !== 'out') return;
     const b = readBox();
-    if (!b) return;
-    change(zoomView(api.view, dir === 'in' ? ZOOM_STEP : 1 / ZOOM_STEP, [b.w / 2, b.h / 2], b, world, minScale));
+    if (!b || !api.view) return;
+    const scale = b.w / api.view.w;
+    const worldScale = worldTierScale(world, b);
+    const landScale = landTierScale(world, b);
+    const curTier = tierOf(scale, worldScale, landScale);
+
+    let targetScale;
+    if (dir === 'in') {
+      // world -> land -> place
+      if (curTier === 'world') targetScale = landScale;
+      else if (curTier === 'land') targetScale = MAX_ZOOM * landScale;
+      else targetScale = scale * ZOOM_STEP; // place tier: zoom further in
+    } else {
+      // place -> land -> world
+      if (curTier === 'place' && scale > landScale * 1.1) targetScale = landScale;
+      else if (curTier === 'land' || (curTier === 'place' && scale <= landScale * 1.1)) targetScale = worldScale;
+      else targetScale = scale / ZOOM_STEP; // already at world: zoom out more
+    }
+
+    const factor = targetScale / scale;
+    change(zoomView(api.view, factor, [b.w / 2, b.h / 2], b, world, minScale));
   }
 
   // A tap on a land's badge (world tier): the view comes in to that land at the land tier, centred on it.
@@ -269,7 +289,7 @@ export function attachMapPan(frame, { world = WORLD_VIEW, targets = [], focus = 
   // The pad: scrollBy-like (a positive dx moves the view right), clamped to
   // the world; scale() is screen px per board unit, for callers that think in
   // board units.
-  api.pan = (dxPx, dyPx) => {
+  /** @type {typeof api & { pan: (dxPx: number, dyPx: number) => void }} */ (api).pan = (dxPx, dyPx) => {
     const b = readBox() ?? box;
     const scale = b.w / /** @type {NonNullable<typeof api.view>} */ (api.view).w;
     change(clampView({ x: /** @type {NonNullable<typeof api.view>} */ (api.view).x + dxPx / scale, y: /** @type {NonNullable<typeof api.view>} */ (api.view).y + dyPx / scale, w: /** @type {NonNullable<typeof api.view>} */ (api.view).w, h: /** @type {NonNullable<typeof api.view>} */ (api.view).h }, world));

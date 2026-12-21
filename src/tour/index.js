@@ -4,9 +4,10 @@
 import { tourSeam } from '../tourflag.js';
 import { bus } from '../events.js';
 import { AREA_LOADERS } from '../world/areas.js';
-import { openStops } from './stops.js';
+import { openStops, STOPS } from './stops.js';
 import { tourWords } from './words.js';
 import { openCard, flight, markMap } from './ui.js';
+import { openAtlas } from './atlas.js';
 import { landBalloon } from './land.js';
 
 /**
@@ -54,7 +55,9 @@ export function install(/** @type {Doors} */ d) {
   function open() {
     if (busy || d.getSession()) return;
     tourSeam.close?.();
-    openCard({ doc, words: tourWords(), stops: openStops(d.built ?? AREA_LOADERS), blocked: !!d.getPendingRoom(), onPick: (stop) => { travel(stop); } });
+    const available = openStops(d.built ?? AREA_LOADERS);
+    // Use atlas page instead of card for the World Tour
+    openAtlas({ doc, words: tourWords(), stops: available, onPick: (stop) => { travel(stop); } });
   }
   tourSeam.open = open;
 
