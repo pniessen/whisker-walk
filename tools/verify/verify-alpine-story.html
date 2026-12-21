@@ -1,0 +1,161 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Alpine Village slice 4: the story (The Bells of the Village), from the cat's eye</title>
+<style>html,body{margin:0;overflow:hidden;background:#000}</style>
+<!-- Alpine Village slice 4 (the story). The built place with its life (as verify-alpine-layout.html), and the REAL story started through src/placestory/hook.js and the story host, a scripted cat playing it:
+     the cheesemaker's bell, the glow that shows a bell, each animal found, called, followed and brought home, the cheese, the fountain's sparkle and the village bell.
+     Driven by tools/verify/alpine-story-shot.mjs: window.__shot(name) plays the script forward to the named moment (names in order), window.__stats(). Not the whole walk: no post effects, HUD or sound. -->
+<script type="module">
+  import * as THREE from 'three';
+  import { setUpRenderer } from '/src/boot/rendersetup.js';
+  import { createSun, createFill } from '/src/render/rig.js';
+  import { buildCat } from '/src/cat/model.js';
+  import { loadAlpineStages } from '/src/world/alpinestages.js';
+  import { build } from '/src/world/alpine.js';
+  import { startPlaceStory, loadPlaceStory } from '/src/placestory/hook.js';
+  import * as SS from '/src/placestory/alpine/spots.js';
+  import * as SR from '/src/placestory/alpine/rules.js';
+
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  document.body.append(renderer.domElement);
+  const env = setUpRenderer(renderer, true);
+  renderer.setPixelRatio(1);
+  await loadAlpineStages();
+  const scene = new THREE.Scene();
+  const area = build(scene, {});
+  scene.environment = env;
+  scene.environmentIntensity = 0.45;
+  const sun = createSun();
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  Object.assign(sun.shadow.camera, { left: -70, right: 70, top: 70, bottom: -70, near: 1, far: 260 });
+  sun.position.setLength(100);
+  const fill = createFill(area.groundBounce);
+  scene.add(sun, fill);
+  const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.1, 300);
+  const cat = buildCat('tabby');
+  scene.add(cat);
+  const life = area.life({ reducedMotion: false, tier: { bare: false } });
+  const gy = (x, z) => area.ground.y(x, z);
+
+  const carry = { mouth: { held: null, grip: 0 }, items: { list: [], addHidden() { return null; }, placeAt() {}, showAt() {}, hold() {}, take() {} } };
+  const state = { placeStories: {}, walks: { alpine: 0 } };
+  const toasts = [];
+  const walk = {
+    scene, areaData: area, ground: area.ground, reducedMotion: false, seed: 11, camera,
+    progression: { state, savePlaceStory: () => false },
+    hud: { toast: (text, pts, opts) => { toasts.push(text); opts?.onShown?.(); }, setToastHold() {} },
+    log: { awardOnce: () => 0 }, audio: {},
+  };
+  const session = { cat, carry, story: null, fx: { burst() {} }, pounceTime: 0, areaLife: life };
+  await loadPlaceStory('alpine', false);
+  startPlaceStory(session, { sessionStore: { isCurrent: () => true }, areaId: 'alpine', note: (where, err) => console.error(where, err), walk });
+  const story = session.story;
+  if (!story) throw new Error('no story for the village');
+  const { running } = await import('/src/placestory/alpine/index.js');
+
+  // The camera is the walk's follow view (behind and a little above the cat), or fixed for one picture.
+  let clock = 0, heading = 0, fixed = null;
+  const place = () => {
+    const c = cat.position;
+    if (fixed) { camera.position.set(fixed.at[0], fixed.at[1], fixed.at[2]); camera.lookAt(fixed.look[0], fixed.look[1], fixed.look[2]); return; }
+    const sx = Math.sin(heading), cz = Math.cos(heading);
+    camera.position.set(c.x - sx * 4.6 + cz * 1.2, c.y + 2.3, c.z - cz * 4.6 - sx * 1.2);
+    camera.lookAt(c.x + sx * 3, c.y + 0.8, c.z + cz * 3);
+  };
+  const frame = (dt) => { place(); life.update(dt, clock, cat.position, camera); story.update(dt, (clock += dt), cat.position); };
+  const wait = (secs, until = () => false) => { for (let i = 0; i < secs * 30 && !until(); i++) frame(1 / 30); };
+  const toward = (p) => { heading = Math.atan2(p.x - cat.position.x, p.z - cat.position.z); cat.rotation.y = heading + Math.PI; }; // (the cat model faces -z at yaw 0)
+  const put = (p) => { cat.position.set(p.x, gy(p.x, p.z), p.z); };
+  const press = () => { story.offer({ cat: { position: cat.position }, prompt: null }, () => {}); story.interact(); };
+  const catAt = (p, face, secs = 0.6) => { put(p); toward(face); wait(secs); };
+  // the cat walks to p at 5 m a second (the animal keeps her steps)
+  const stroll = (p) => {
+    const d = Math.hypot(p.x - cat.position.x, p.z - cat.position.z), n = Math.max(1, Math.ceil(d / (5 / 30)));
+    const x0 = cat.position.x, z0 = cat.position.z;
+    for (let i = 1; i <= n; i++) { put({ x: x0 + ((p.x - x0) * i) / n, z: z0 + ((p.z - z0) * i) / n }); toward(p); frame(1 / 30); }
+  };
+  const cam = (at, lk, widen = true) => { const f = widen && innerWidth < 600 ? 1.5 : 1; fixed = { at: [lk[0] + (at[0] - lk[0]) * f, at[1] + (f - 1) * 0.8, lk[2] + (at[2] - lk[2]) * f], look: lk }; place(); };
+  const A = SS.ANIMALS;
+  const pos = (i) => running.now.herd[i];
+  // find the animal, call it and bring it home by the way she came (some of the walk is in between pictures)
+  const find = (i) => { fixed = null; stroll({ x: A[i].at.x + 3, z: A[i].at.z + 1 }); toward(A[i].at); wait(0.6); };
+  const bring = (i) => { press(); stroll({ x: SS.HOME.x, z: SS.HOME.z }); wait(6, () => running.now.state.phases[i] === 'home'); };
+
+  const SHOTS = {
+    'arrival': () => { // the dairy: the cheesemaker with a bell in the bubble, pointing up the slope
+      fixed = null;
+      const k = life.state().cheesemakers[0];
+      catAt({ x: k.x + 2.4, z: k.z + 2.4 }, k, 1.5);
+      cam([k.x + 4.4, 2.4, k.z + 4.6], [k.x - 0.5, 1.6, k.z - 0.4]);
+    },
+    'glow': () => { // forty seconds on, with the sound muted: a soft glow shows where the first bell is
+      fixed = null;
+      put({ x: -12, z: 30 }); wait(SR.SHIMMER_S + 1.5);
+      const p = pos(0);
+      cam([p.x + 9, gy(p.x, p.z) + 3.4, p.z + 12], [p.x, gy(p.x, p.z) + 1.4, p.z]);
+    },
+    'bruna-found': () => { // the west meadow: Bruna grazing, her bell in a bubble over her head
+      fixed = null;
+      find(0);
+      const p = pos(0);
+      cam([p.x + 3.2, gy(p.x, p.z) + 1.9, p.z + 4.2], [p.x - 0.3, gy(p.x, p.z) + 0.9, p.z]);
+    },
+    'bruna-follows': () => { // one press: she looks up and follows, a little behind the cat
+      fixed = null;
+      press();
+      stroll({ x: A[0].at.x + 12, z: A[0].at.z + 14 });
+      wait(0.3);
+      const c = cat.position, b = pos(0), mx = (c.x + b.x) / 2, mz = (c.z + b.z) / 2, nx = -(b.z - c.z), nz = b.x - c.x, nl = Math.hypot(nx, nz) || 1;
+      cam([mx + (nx / nl) * 5, gy(mx, mz) + 2.4, mz + (nz / nl) * 5], [mx, gy(mx, mz) + 0.8, mz]); // (from the side, both in view)
+    },
+    'bruna-home': () => { // at the pasture gate: the first cow home, the new cheese on its bench
+      fixed = null;
+      stroll({ x: SS.HOME.x, z: SS.HOME.z });
+      wait(1.2, () => running.now.state.home >= 1);
+      wait(3);
+      cam([-6.2, gy(-12, 24) + 3.2, 18.5], [-11, gy(-12, 27) + 0.8, 27]);
+    },
+    'cheese': () => { // the cheese by the dairy
+      fixed = null;
+      const k = life.state().cheesemakers[0];
+      cat.visible = false;
+      cam([k.x + 3.8, gy(k.x, k.z) + 2.0, k.z + 3.4], [SS.CHEESE.x, gy(SS.CHEESE.x, SS.CHEESE.z) + 0.8, SS.CHEESE.z]);
+    },
+    'heidi-found': () => { // the mid meadow: Heidi the goat
+      fixed = null; cat.visible = true;
+      find(1);
+      const p = pos(1);
+      cam([p.x + 3.2, gy(p.x, p.z) + 1.7, p.z + 4.2], [p.x - 0.3, gy(p.x, p.z) + 0.8, p.z]);
+    },
+    'heidi-home-fountain': () => { // Heidi is home: the fountain sparkles
+      bring(1);
+      fixed = null;
+      stroll({ x: 3.5, z: 29 }); wait(1.2);
+      cam([5.5, gy(0, 24) + 3, 30.5], [0, gy(0, 24) + 1.2, 24]);
+    },
+    'tan-found': () => { // the east meadow: the last bell
+      fixed = null;
+      find(2);
+      const p = pos(2);
+      cam([p.x - 3.4, gy(p.x, p.z) + 1.9, p.z + 4.2], [p.x + 0.3, gy(p.x, p.z) + 0.9, p.z]);
+    },
+    'village-bell': () => { // all three home: the village bell tolls
+      bring(2);
+      fixed = null;
+      wait(0.1, () => running.now.state.toll > 1.0);
+      const b = SS.BELL_POST;
+      cam([b.x - 3.6, gy(b.x, b.z) + 2.4, b.z + 5], [b.x, gy(b.x, b.z) + 1.9, b.z]);
+    },
+    'told': () => { // the three at home in the pasture; the village thanks her
+      wait(SR.TOLL_S + 2);
+      fixed = null;
+      stroll({ x: -12, z: 33.5 }); toward({ x: -12, z: 27 }); wait(1);
+      cam([-5.5, gy(-12, 33) + 3.4, 37], [-12, gy(-12, 28) + 0.8, 28.5]);
+    },
+  };
+  window.__spots = Object.keys(SHOTS);
+  window.__shot = (name) => { SHOTS[name](); renderer.render(scene, camera); return name; };
+  window.__stats = () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, beat: running.now.beat, toasts: toasts.length, state: running.now.state });
+  window.__ready = true;
+</script>

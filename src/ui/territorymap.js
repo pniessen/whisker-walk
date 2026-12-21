@@ -19,6 +19,7 @@ import { dunesIconOn } from '../dunesflag.js';
 import { graniteOn } from '../graniteflag.js';
 import { bonebrookOn } from '../bonebrookflag.js';
 import { greatwallOn } from '../greatwallflag.js';
+import { canyonOn } from '../canyonflag.js';
 import { silverleafOn } from '../silverleafflag.js';
 import { castlehillOn } from '../castlehillflag.js';
 import { polderOn } from '../polderflag.js';
@@ -103,6 +104,7 @@ export const STREET_ICON = {
   ...(polderOn() ? { polder: '🌷' } : {}),
   ...(alpineOn() ? { alpine: '🐄' } : {}),
   ...(castlehillOn() ? { castlehill: '🏰' } : {}),
+  ...(canyonOn() ? { canyon: '🏜️' } : {}),
   greenhouse: '🌿',
   hollow: '🍂',
   house: '🕰️',

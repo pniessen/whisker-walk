@@ -14,6 +14,7 @@ import { dunesIconOn } from './dunesflag.js';
 import { graniteOn } from './graniteflag.js';
 import { bonebrookOn } from './bonebrookflag.js';
 import { greatwallOn } from './greatwallflag.js';
+import { canyonOn } from './canyonflag.js';
 import { silverleafOn } from './silverleafflag.js';
 import { castlehillOn } from './castlehillflag.js';
 import { polderOn } from './polderflag.js';
@@ -53,6 +54,7 @@ export const REGIONS = Object.freeze([
     ...(polderOn() ? ['polder'] : []),
     ...(castlehillOn() ? ['castlehill'] : []),
     ...(alpineOn() ? ['alpine'] : []),
+    ...(canyonOn() ? ['canyon'] : []),
   ] },
 ].map((r) => Object.freeze({ ...r, members: Object.freeze(r.members) })));
 
