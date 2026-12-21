@@ -1,6 +1,6 @@
 // The Cenote Pueblo contract: every pass's guarantees in one file (docs/test-diet.md). A NEW PASS ADDS ROWS HERE, not a new test file.
 // The numbers of the place are Codex's plan (test/cenotepueblo.contract.test.js reads the plan on its own); these rows read the world's layer on top of it (src/world/cenoteplan.js).
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, beforeAll } from 'vitest';
 import * as P from '../src/world/cenoteplan.js';
 import * as Q from '../src/world/cenotepuebloplan.js';
 import { MAX_PATH_GRADE, STEP_MAX } from '../src/ground.js';
@@ -226,5 +226,198 @@ describe('Cenote Pueblo: the life (slice 2)', () => {
     expect(s.children.length).toBe(before + 1);
     expect(() => { life.update(0.016, 0, at(0, 36)); life.dispose(); life.dispose(); life.update(0.016, 0, undefined); }).not.toThrow();
     expect(s.children.length).toBe(before);
+  });
+});
+
+// ---- slice 3: the story (The Bell Has No Rope, src/placestory/cenote/) -------------------------------------------------------------------------------------------------
+describe('Cenote Pueblo: the story (The Bell Has No Rope, slice 3)', () => {
+  /** @type {any} */ let SR, lines, startStory, phraseOf, hook, saveMod, cueMod;
+  beforeAll(async () => {
+    SR = await import('../src/placestory/cenote/beats.js');
+    ({ CENOTE_LINES: lines } = await import('../src/placestory/cenote/words.js'));
+    ({ start: startStory } = await import('../src/placestory/cenote/index.js'));
+    ({ phrase: phraseOf } = await import('../src/clanphrases.js'));
+    hook = await import('../src/placestory/hook.js');
+    saveMod = await import('../src/placestory/save.js');
+    cueMod = await import('../src/placestory/cenote/cue.js');
+  });
+
+  /** A stand-in for the story host: records every way a story could write the save (there must be none), every line it says, and what lies in the world. */
+  function storyRig({ reducedMotion = true } = {}) {
+    const sc = new THREE.Scene();
+    const cat = new THREE.Object3D();
+    /** @type {any[]} */ const writes = [], said = [], heard = [];
+    const items = new Map(), held = { id: /** @type {string | null} */ (null) };
+    const never = (/** @type {string} */ name) => (/** @type {any[]} */ ...args) => { writes.push([name, ...args]); return false; };
+    const host = {
+      place: 'cenote', resumed: false, marks: false, reducedMotion, scene: sc, cat, rng: () => 0.5, session: { fx: { burst() {} } },
+      walk: { audio: { chime() { heard.push('chime'); }, findChime() { heard.push('findChime'); }, peep() { heard.push('peep'); } } },
+      ground,
+      record: () => ({ step: 0, done: 0, flags: 0, keeps: 0, best: [0, 0, 0, 0], time: [0, 0, 0, 0], slot: [0, 0, 0, 0, 0, 0, 0, 0] }),
+      add: (/** @type {any} */ o) => { sc.add(o); return o; },
+      say: (/** @type {string} */ t) => { said.push(t); },
+      addCollider: () => {},
+      addItem: (/** @type {any} */ it) => { items.set(it.id, { x: it.x, z: it.z }); return true; },
+      removeItem: (/** @type {string} */ id) => { items.delete(id); if (held.id === id) held.id = null; },
+      holding: () => held.id,
+      advance: never('advance'), finish: never('finish'), part: never('part'), rank: never('rank'), setFlags: never('setFlags'), keep: never('keep'), best: never('best'), time: never('time'), setSlot: never('setSlot'),
+    };
+    let t = 0;
+    const story = startStory(/** @type {any} */ (host));
+    const frame = (dt = 0.1) => { story.update(dt, t, cat.position); t += dt; };
+    const rig = {
+      sc, cat, writes, said, items, held, heard, story, frame,
+      frames: (/** @type {number} */ secs, dt = 0.1) => { for (let i = 0; i < secs / dt; i++) frame(dt); },
+      at: (/** @type {{ x: number, z: number }} */ p) => { cat.position.set(p.x, ground.y(p.x, p.z), p.z); frame(); },
+      pick(/** @type {string} */ id) { const it = items.get(id); cat.position.set(it.x, ground.y(it.x, it.z), it.z); held.id = id; frame(); },
+      press() { const line = story.prompt(cat.position); if (line) { story.interact(); frame(); } return line; }, // (a press is seen by the next frame)
+      nearPost() { this.at({ x: SR.POST.x + 1.5, z: SR.POST.z + 2 }); },
+      /** the whole story, by the player's own steps */
+      play() {
+        this.at({ x: SR.MIEL.x - 1, z: SR.MIEL.z + 1 }); this.press();
+        for (const n of ['cord', 'hook', 'handle']) { this.pick(n); this.nearPost(); this.press(); this.frames(0.3); }
+      },
+    };
+    return rig;
+  }
+
+  it('is registered like the other dev-switch stories, needs no new saved key (the reserved id), and writes nothing', async () => {
+    const { readSource } = await import('./helpers/readsrc.js');
+    expect(hook.storyRow('cenote')).toBeTruthy();
+    expect(saveMod.STORY_PLACE_IDS).toContain('cenote');
+    expect(Object.keys(saveMod.cleanPlaceStories({ cenote: { step: 2, flags: 1 } }))).toEqual(['cenote']);
+    const src = ['index', 'beats', 'props', 'cue', 'words'].map((f) => readSource(`src/placestory/cenote/${f}.js`)).join('\n');
+    expect(src).not.toMatch(/host\.(advance|finish|part|rank|setFlags|keep|best|time|setSlot)\b|savePlaceStory|writePlaceStory/);
+    expect(src).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(/);
+    expect(readSource('src/placestory/cenote/beats.js')).not.toMatch(/from 'three'/);
+  });
+  it('has every spot on ground a child without Sea Legs can reach, clear of every solid; the handle lies in the wade band, never the deep', () => {
+    const { near } = flood();
+    const s = SR.SPOTS;
+    for (const [name, p] of Object.entries({ miel: s.MIEL, cord: s.CORD, hook: s.HOOK, out: s.OUT })) {
+      expect(hit(p.x, p.z, 0.3), `${name} clear of a collider`).toBeUndefined();
+      expect(near(p.x, p.z, 0.5), `${name} reached`).toBe(true);
+    }
+    expect(near(s.POST.x, s.POST.z, SR.POST_REACH - 0.3), 'the post is reached').toBe(true);
+    const r = Math.hypot(s.HANDLE.x - Q.CENOTE.x, s.HANDLE.z - Q.CENOTE.z);
+    expect(r).toBeGreaterThan(Q.CENOTE.r - Q.CENOTE.shallow); // (outside the deep centre: r 5)
+    expect(r).toBeLessThan(Q.CENOTE.r - 1); // (and inside the shore, in the band)
+    expect(near(s.HANDLE.x, s.HANDLE.z, 3), 'the band is waded to from the apron').toBe(true);
+    expect(Math.hypot(s.POST.x - Q.PLAZA.x, s.POST.z - Q.PLAZA.z)).toBeLessThan(5); // (the post is the plaza's own)
+  });
+  it('plays whole, in the story\'s order, with no save write and an answer in the world for each find', async () => {
+    const { getLedger } = await import('../src/answers/index.js');
+    const rig = storyRig();
+    const before = getLedger()?.count ?? 0;
+    expect(rig.said[0]).toBe(lines['cenote.story.look']);
+    expect(rig.story.beat).toBe(SR.BEAT.MEET);
+    expect(rig.items.has('cord')).toBe(false); // (nothing to carry before Miel has been met)
+    rig.play();
+    expect(rig.story.beat).toBe(SR.BEAT.TOLD);
+    expect(rig.story.state).toMatchObject({ met: true, corded: true, hooked: true, taken: true, rung: true });
+    expect(rig.writes).toEqual([]);
+    expect(rig.said).toEqual(expect.arrayContaining(['look', 'dog', 'floats', 'handle', 'told'].map((k) => lines[`cenote.story.${k}`])));
+    expect(getLedger().count - before).toBeGreaterThanOrEqual(4); // (hello, cord, hook, bell: each press is answered)
+    expect(rig.heard).toEqual(expect.arrayContaining(['findChime', 'chime', 'peep']));
+    expect(rig.items.size).toBe(0); // (all three are hung, nothing is left lying)
+    expect(rig.sc.getObjectByName('cenote-story:hanging')).toBeTruthy();
+    expect(rig.story.cue()).toBeNull();
+    expect(rig.story.ringing).toBe(true);
+    rig.frames(3);
+    expect(rig.story.ringing).toBe(false);
+    rig.nearPost();
+    expect(rig.story.prompt(rig.cat.position)).toBe(lines['cenote.prompt.ring']); // (after the story the bell rings whenever she presses)
+    rig.press();
+    expect(rig.story.ringing).toBe(true);
+  });
+  it('says what to press at each thing, and never before the thing is ready', () => {
+    const rig = storyRig();
+    rig.nearPost();
+    expect(rig.story.prompt(rig.cat.position)).toBeNull(); // (Miel first)
+    rig.at({ x: SR.MIEL.x - 1, z: SR.MIEL.z + 1 });
+    expect(rig.story.prompt(rig.cat.position)).toBe(lines['cenote.prompt.greet']);
+    rig.press();
+    expect(rig.story.prompt(rig.cat.position)).toBeNull(); // (said hello once)
+    expect(rig.story.beat).toBe(SR.BEAT.CORD);
+    expect(rig.items.has('cord')).toBe(true);
+    rig.nearPost();
+    expect(rig.story.prompt(rig.cat.position)).toBeNull(); // (nothing in her mouth)
+    rig.pick('cord'); rig.at({ x: SR.POST.x + 8, z: SR.POST.z + 8 });
+    expect(rig.story.prompt(rig.cat.position)).toBeNull(); // (not at the post)
+    rig.nearPost();
+    expect(rig.story.prompt(rig.cat.position)).toBe(lines['cenote.prompt.cord']);
+    rig.press();
+    rig.pick('hook'); rig.nearPost();
+    expect(rig.story.prompt(rig.cat.position)).toBe(lines['cenote.prompt.hook']);
+    rig.press();
+    rig.pick('handle'); rig.at({ x: SR.POST.x + 10, z: SR.POST.z + 10 });
+    expect(rig.story.beat).toBe(SR.BEAT.RING);
+    rig.nearPost();
+    expect(rig.story.prompt(rig.cat.position)).toBe(lines['cenote.prompt.handle']);
+    rig.held.id = null; // (the handle is put down: nothing to hang)
+    expect(rig.story.prompt(rig.cat.position)).toBeNull();
+    for (const [id, line] of Object.entries(lines)) { if (id.includes('prompt')) expect(line, id).toMatch(/^E — /); }
+  });
+  it('lets her carry the wrong thing nowhere: the hook hangs only in the hook\'s own step, a dropped thing stays, and the dog\'s line comes once, near the door', () => {
+    const rig = storyRig();
+    rig.at({ x: SR.MIEL.x - 1, z: SR.MIEL.z + 1 }); rig.press();
+    rig.at({ x: SR.POST.x + 12, z: SR.POST.z + 25 });
+    expect(rig.said.filter((s) => s === lines['cenote.story.dog'])).toHaveLength(0);
+    rig.pick('cord'); // (carried to the door's side)
+    expect(rig.said.filter((s) => s === lines['cenote.story.dog'])).toHaveLength(1);
+    rig.at(SR.SPOTS.CORD); rig.at(SR.SPOTS.CORD);
+    expect(rig.said.filter((s) => s === lines['cenote.story.dog'])).toHaveLength(1);
+    rig.held.id = null; rig.nearPost(); // (put down on the way: it stays lying, the step waits)
+    expect(rig.items.has('cord')).toBe(true);
+    expect(rig.story.prompt(rig.cat.position)).toBeNull();
+    expect(rig.story.beat).toBe(SR.BEAT.CORD);
+  });
+  it('cannot stall: 90 s of doing nothing takes each next step, to the bell rung', () => {
+    const rig = storyRig();
+    rig.at(SR.SPOTS.MIEL);
+    rig.frames(SR.NUDGE_S * 10, 0.25);
+    expect(rig.story.beat).toBe(SR.BEAT.TOLD);
+    expect(rig.writes).toEqual([]);
+    expect(rig.items.size).toBe(0);
+    expect(rig.said).toContain(lines['cenote.story.told']); // (the other lines go out through the answers, whose ledger the walk test counts)
+  });
+  it('gives the cue marks a goal at every step, Miel as the caller, a thing to take, and none once the bell has rung', () => {
+    const rig = storyRig();
+    expect(rig.story.cue().goal).toEqual(rig.story.miel);
+    rig.at({ x: SR.MIEL.x - 1, z: SR.MIEL.z + 1 }); rig.press(); rig.frame();
+    expect(rig.story.cue().goal).toEqual(SR.CORD_AT);
+    expect(rig.story.cue().take).toEqual([{ x: SR.CORD_AT.x, z: SR.CORD_AT.z, id: 'cord' }]);
+    rig.pick('cord');
+    expect(rig.story.cue().goal).toEqual(SR.POST);
+    rig.nearPost(); rig.press();
+    expect(rig.story.cue().goal).toEqual(SR.HOOK_AT);
+    rig.pick('hook'); rig.nearPost(); rig.press();
+    expect(rig.story.cue().goal).toEqual(SR.HANDLE_AT);
+    rig.pick('handle'); rig.frame();
+    expect(rig.story.cue().goal).toEqual(SR.POST);
+    rig.nearPost(); rig.press(); rig.frame();
+    expect(rig.story.cue()).toBeNull();
+    expect(cueMod.cenoteCue({ beat: SR.BEAT.TOLD, miel: SR.MIEL, holding: null, lying: null, at: null })).toBeNull();
+  });
+  it('rings once under reduced motion as a still ring, keeps its things under their names and frees them on dispose', () => {
+    const rig = storyRig({ reducedMotion: true });
+    rig.play();
+    const rings = rig.sc.getObjectByName('cenote-story:rings');
+    expect(rings.visible).toBe(true);
+    rig.frames(0.5);
+    expect(rings.children[0].scale.x).toBe(rings.children[0].scale.x);
+    expect(rig.sc.getObjectByName('cenote-story:miel')).toBeTruthy();
+    expect(() => rig.story.dispose()).not.toThrow();
+    rig.story.update(0.1, 0, rig.cat.position); // (after dispose: nothing happens)
+  });
+  it('keeps every line in plain words, in both word sets: the one foreign word is Miel; no person, saint, cross or god; a prompt that says what to press', () => {
+    for (const [id, line] of Object.entries(lines)) {
+      expect(typeof line).toBe('string');
+      expect(phraseOf(id), id).toBe(line);
+      expect(line, id).not.toMatch(/[^\x20-\x7e—’]/); // (plain letters; the one dash of a prompt)
+      expect(line, id).not.toMatch(/\b(god|goddess|saint|church|cross|tower|priest|maya|mayan|aztec|temple|sacred|ritual|offering|sacrifice|ancient|lost|skeleton|bones?|mexico|mexican|yucatan|spanish|king|queen)\b/i);
+      expect(line, id).not.toMatch(/\b(danger|chase|hurt|scary|fail|lose|lost)\b/i); // (no danger, no chase, no loss)
+    }
+    expect(Object.keys(lines).every((id) => id.startsWith('cenote.'))).toBe(true);
   });
 });

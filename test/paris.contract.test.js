@@ -249,3 +249,88 @@ describe('The Zinc Quays (Paris): the seams', () => {
     for (const f of ['parisplan', 'paris', 'parisstageb', 'parisstages', 'pariskit', 'parisfar']) expect(readSource(`src/world/${f}.js`), f).not.toMatch(banned);
   });
 });
+
+// Slice 2 (the life): the animals, their moves, their looks at the cat, the sound spots, reduced motion.
+const LP = await import('../src/world/parislifeplan.js');
+const LM = await import('../src/world/parislifemove.js');
+describe('The Zinc Quays (Paris): the life (slice 2)', () => {
+  const pose = () => ({ x: 0, z: 0, yaw: 0, walk: 0, look: 0, near: false });
+  const sample = [0, 1, 7.3, 20, 41.9, 133.7, 1000, -5];
+  it('casts animals only: Zinc, the baker\'s cat, three pigeons and two sparrows, each on its plan spot', () => {
+    expect(LM.ANIMALS.map((a) => a.kind).sort()).toEqual(['cat', 'cat', 'pigeon', 'pigeon', 'pigeon', 'sparrow', 'sparrow']);
+    expect(LM.ANIMALS.filter((a) => a.kind === 'pigeon')).toHaveLength(LP.CAST_COUNTS.pigeons);
+    expect(LM.ANIMALS.filter((a) => a.kind === 'sparrow')).toHaveLength(LP.CAST_COUNTS.sparrows);
+    for (const a of LM.ANIMALS) {
+      const p = LM.animalPose(a, 0, undefined, pose(), true);
+      expect([a.id, p.x, p.z]).toEqual([a.id, a.route[0].x, a.route[0].z]);
+    }
+  });
+  it('moves every animal as a pure function of T: the same answer twice, always inside the bounds, within its route', () => {
+    for (const a of LM.ANIMALS) {
+      const xs = a.route.map((r) => r.x), zs = a.route.map((r) => r.z);
+      for (const T of sample) {
+        const p = LM.animalPose(a, T, undefined, pose()), q = LM.animalPose(a, T, undefined, pose());
+        expect(p).toEqual(q);
+        expect(inside(p.x, p.z), `${a.id} ${T}`).toBe(true);
+        expect(p.x).toBeGreaterThanOrEqual(Math.min(...xs) - 1e-9); expect(p.x).toBeLessThanOrEqual(Math.max(...xs) + 1e-9);
+        expect(p.z).toBeGreaterThanOrEqual(Math.min(...zs) - 1e-9); expect(p.z).toBeLessThanOrEqual(Math.max(...zs) + 1e-9);
+        expect(Number.isFinite(p.yaw)).toBe(true);
+      }
+      const seen = new Set(); for (let T = 0; T < 200; T += 1) { const p = LM.animalPose(a, T, undefined, pose()); seen.add(`${p.x.toFixed(2)},${p.z.toFixed(2)}`); }
+      expect(seen.size, `${a.id} moves`).toBeGreaterThan(1);
+    }
+    expect(LM.animalPose(LM.ANIMALS[0], NaN, undefined, pose())).toMatchObject({ x: LP.ZINC.spot.x, z: LP.ZINC.spot.z });
+  });
+  it('turns each animal gently to the cat inside its own radius and never outside it; nothing flees (its place does not change)', () => {
+    for (const a of LM.ANIMALS) {
+      const away = { x: a.route[0].x + a.near + 5, z: a.route[0].z }, close = { x: a.route[0].x + 1, z: a.route[0].z + 0.2 };
+      const T0 = -a.offset, far = LM.animalPose(a, T0, away, pose()), nearP = LM.animalPose(a, T0, close, pose()), none = LM.animalPose(a, T0, undefined, pose()); // T0: at rest at its spot
+      expect(far.near, a.id).toBe(false); expect(far.look).toBe(0);
+      expect(nearP.near, a.id).toBe(true); expect(nearP.look).toBeGreaterThan(0.5);
+      expect([nearP.x, nearP.z]).toEqual([none.x, none.z]);
+    }
+  });
+  it('holds every animal still under reduced motion, whatever T or the cat does', () => {
+    for (const a of LM.ANIMALS) {
+      const first = LM.animalPose(a, 0, undefined, pose(), true);
+      for (const T of sample) for (const cat of [undefined, { x: a.route[0].x + 0.5, z: a.route[0].z }]) expect({ ...LM.animalPose(a, T, cat, pose(), true), near: 0 }).toEqual({ ...first, near: 0 });
+    }
+  });
+  it('plays only existing sounds at the plan\'s spots, and only for a cat close by', async () => {
+    const { createSounds } = await import('../src/audiosounds.js');
+    const have = Object.keys(createSounds({ ensure() {}, tone() {}, vocal() {}, isMuted: () => true }));
+    for (const s of LP.SOUND_SPOTS) { const pick = LM.SOUND_OF[s.kind]; expect(pick === null || have.includes(pick[0]), s.kind).toBe(true); expect(s.kind in LM.SOUND_OF).toBe(true); }
+    expect(LM.soundsNear(undefined)).toEqual([]);
+    expect(LM.soundsNear({ x: LP.SOUND_SPOTS[0].x, z: LP.SOUND_SPOTS[0].z })).toContain(0);
+    expect(LM.soundsNear({ x: 1000, z: 1000 })).toEqual([]);
+  });
+  it('draws the life lazily with the stage: one group, two meshes an animal, the baker\'s cat at the quay\'s height, and it disposes twice without harm', () => {
+    const s = new THREE.Scene(), a = build(s), before = s.children.length, calls = [];
+    const life = a.life({ audio: new Proxy({}, { get: (_t, k) => (...args) => calls.push([k, ...args]) }) });
+    expect(s.children.length).toBe(before + 1);
+    let meshes = 0; life.group.traverse((o) => { if (o.isMesh) meshes++; });
+    expect(meshes).toBe(LM.ANIMALS.length * 2);
+    expect(life.state().animals.find((x) => x.id === 'baker').y).toBeCloseTo(P.LEVELS.quayY, 1);
+    for (let i = 0; i < 400; i++) life.update(0.1, i * 0.1, { x: 0, z: 9 });
+    expect(life.state().noticed.pigeon0).toBe(true);
+    expect(calls.length).toBeGreaterThan(0);
+    expect(() => { life.dispose(); life.dispose(); life.update(0.016, 0, undefined); }).not.toThrow();
+    expect(s.children.length).toBe(before);
+  });
+  it('holds still under reduced motion, and drops the extras on the lite rung', () => {
+    const s = new THREE.Scene(), a = build(s);
+    const life = a.life({ reducedMotion: true }), at = JSON.stringify(life.state().animals);
+    for (let i = 0; i < 50; i++) life.update(0.1, i * 0.1, { x: -30, z: 9 });
+    expect(JSON.stringify(life.state().animals)).toBe(at);
+    life.dispose();
+    const lite = a.life({ tier: { bare: true } });
+    expect(lite.state().animals.map((x) => x.id)).not.toContain('sparrow0');
+    lite.dispose();
+  });
+  it('stays plain: no clock, no random number, no THREE in the moves; none of the banned names', () => {
+    for (const f of ['parislifemove', 'parislife']) expect(readSource(`src/world/${f}.js`), f).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(/);
+    expect(readSource('src/world/parislifemove.js')).not.toMatch(/from 'three'/);
+    const banned = /eiffel|louvre|seine|montmartre|champs|notre.?dame|arc de triomphe|sacr[eé]|montparnasse|baguette|beret|moulin/i;
+    for (const f of ['parislifemove', 'parislife', 'parislifeplan']) expect(readSource(`src/world/${f}.js`), f).not.toMatch(banned);
+  });
+});

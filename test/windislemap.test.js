@@ -34,7 +34,7 @@ afterEach(() => { vi.unstubAllGlobals(); });
 
 describe('Gull Crater Isle on the maps: switch off (nothing changes)', () => {
   it('is in no table, road, sign, region, icon, land or map model, and the land grid is the old size', async () => {
-    const { gw, wm, CATALOG, regions, icons, model, lands, terrain } = await load('?aurora=0'); // (Aurora Ice Bay is on for everyone: ?aurora=0 keeps its spur out of the pan outline)
+    const { gw, wm, CATALOG, regions, icons, model, lands, terrain } = await load('?aurora=0&nightmarket=0'); // (Aurora Ice Bay and Night Market are on for everyone: ?aurora=0&nightmarket=0 keep their spurs and places out, so only the isle's absence is judged)
     expect(gw.GATEWAY_ENDS.windisle).toBeUndefined();
     expect((gw.GATEWAY_ENDS.lakefen ?? []).map((e) => e.id)).not.toContain('lakefen-windisle');
     expect(wm.LAYOUT.windisle).toBeUndefined();
@@ -53,7 +53,7 @@ describe('Gull Crater Isle on the maps: switch off (nothing changes)', () => {
 
 describe('Gull Crater Isle on the maps: ?windisle=1', () => {
   it('takes the second East Sea slot (the first is Night Market), clear of every place, with a land colour, an icon, a region and a road from Lake and Fen; open after two Lake and Fen walks', async () => {
-    const { wm, CATALOG, regions, icons, lands } = await load('?windisle=1');
+    const { wm, CATALOG, regions, icons, lands } = await load('?windisle=1&nightmarket=0'); // (Night Market is on for everyone: off here so the East Sea holds only the isle)
     const [x, y] = wm.LAYOUT.windisle;
     expect([x, y]).toEqual(lands.MAPLANDS.eastSea.slots[1]);
     expect(lands.MAPLANDS.eastSea.ids).toEqual(['windisle']);
@@ -78,7 +78,7 @@ describe('Gull Crater Isle on the maps: ?windisle=1', () => {
   });
 
   it('Lake and Fen has a named signpost to it (beside the Farm\'s way, in one list), the jetty a way back, both live, each on open ground inside its bounds', async () => {
-    const { gw, CATALOG } = await load('?windisle=1');
+    const { gw, CATALOG } = await load('?windisle=1&nightmarket=0'); // (Night Market's own Lake and Fen signpost is on for everyone: off here)
     expect(gw.liveEndsFor('lakefen', CATALOG).map((e) => e.id).sort()).toEqual(['lakefen-farm', 'lakefen-windisle']);
     expect(gw.liveEndsFor('lakefen', CATALOG).find((e) => e.id === 'lakefen-windisle')).toMatchObject({ to: 'windisle', look: 'signpost', sign: true, x: 36, z: 18, faces: 'east' });
     expect(gw.liveEndsFor('windisle', CATALOG)).toMatchObject([{ id: 'windisle-lakefen', to: 'lakefen', look: 'signpost', x: 2, z: 31.1, faces: 'south' }]);
@@ -105,15 +105,15 @@ describe('Gull Crater Isle on the maps: ?windisle=1', () => {
   });
 
   it('with ?lakefen=0 the isle has no way in (and no stray end), and the signpost needs the isle\'s switch', async () => {
-    const off = await load('?windisle=1&lakefen=0');
+    const off = await load('?windisle=1&lakefen=0&nightmarket=0');
     expect(off.gw.GATEWAY_ENDS.windisle).toBeUndefined();
     expect(off.gw.liveEndsFor('lakefen', off.CATALOG)).toEqual([]);
-    const none = await load('');
+    const none = await load('?nightmarket=0'); // (Night Market's signpost is on for everyone: off here so the list is the lake's own)
     expect(none.gw.liveEndsFor('lakefen', none.CATALOG).map((e) => e.id)).toEqual(['lakefen-farm']);
   });
 
   it('is a stop of the 3-D map joined to Lake and Fen on a raised island; the stick, the pad and a tap all go there and back', async () => {
-    const { CATALOG, model, graph, terrain, wm } = await load('?windisle=1');
+    const { CATALOG, model, graph, terrain, wm } = await load('?windisle=1&nightmarket=0');
     const m = model.walkMapModel(save(CATALOG, 2), CATALOG);
     const stop = m.stops.find((s) => s.id === 'windisle');
     const lake = m.stops.find((s) => s.id === 'lakefen');

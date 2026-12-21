@@ -1,5 +1,5 @@
 // Night Market on the maps and its way in (the map step): its own island slot in the East Sea, a causeway road from Lake and Fen, icon, land, catalog row, region,
-// Lake and Fen's east signpost and the market's own way back, the 3-D map's stop, landmark and way (stick, pad and tap). All exist ONLY with ?nightmarket=1 in the address
+// Lake and Fen's east signpost and the market's own way back, the 3-D map's stop, landmark and way (stick, pad and tap). All exist unless ?nightmarket=0 is in the address
 // (the tables spread them in at load), so each test imports fresh modules under its own address.
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
@@ -31,9 +31,9 @@ const save = (CATALOG, lakeWalks) => ({
 beforeEach(() => { vi.unstubAllGlobals(); });
 afterEach(() => { vi.unstubAllGlobals(); });
 
-describe('Night Market on the maps: without ?nightmarket=1 (nothing changes)', () => {
+describe('Night Market on the maps: ?nightmarket=0 (switched off, nothing changes)', () => {
   it('is in no table, road, sign, region, icon, land or map model', async () => {
-    for (const search of ['', '?nightmarket=0']) {
+    for (const search of ['?nightmarket=0']) {
       const { gw, wm, CATALOG, regions, icons, model, lands } = await load(search);
       expect(gw.GATEWAY_ENDS.nightmarket).toBeUndefined();
       expect((gw.GATEWAY_ENDS.lakefen ?? []).map((e) => e.id)).not.toContain('lakefen-nightmarket');
@@ -51,7 +51,7 @@ describe('Night Market on the maps: without ?nightmarket=1 (nothing changes)', (
   });
 
   it('the land is the grid and the pan outline it was (no island, no spur)', async () => {
-    await load('?aurora=0');
+    await load('?aurora=0&nightmarket=0');
     const t = await import('../src/worldwalk/terrain.js');
     expect(t.PAN_LAND).toBe(t.COAST);
     expect(t.groundH(200, 40)).toBeLessThan(0);
@@ -149,15 +149,16 @@ describe('Night Market on the maps: ?nightmarket=1', () => {
 });
 
 describe('Night Market on the maps: the switch', () => {
-  it('is on only with ?nightmarket=1 in a browser address, a forced value wins, off with no address bar', async () => {
+  it('is on in a browser address (no value, =1), off only with ?nightmarket=0, a forced value wins, off with no address bar', async () => {
     const { nightmarketOn, setNightmarket } = await import('../src/nightmarketflag.js');
     const at = (/** @type {string} */ q) => { vi.stubGlobal('location', { search: q }); return nightmarketOn(); };
     try {
-      expect(at('')).toBe(false);
+      expect(at('')).toBe(true);
+      expect(at('?other=1')).toBe(true);
       expect(at('?nightmarket=0')).toBe(false);
       expect(at('?nightmarket=1')).toBe(true);
       setNightmarket(false); expect(at('?nightmarket=1')).toBe(false);
-      setNightmarket(true); expect(at('')).toBe(true);
+      setNightmarket(true); expect(at('?nightmarket=0')).toBe(true);
     } finally { setNightmarket(null); vi.unstubAllGlobals(); }
     expect(nightmarketOn()).toBe(false);
   });
