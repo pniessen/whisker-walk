@@ -218,8 +218,8 @@ function openBadgeHtml(/** @type {{ canOpen?: boolean, camp?: unknown, x: number
   return `<g class="wm-open-badge" aria-hidden="true"><circle cx="${x}" cy="${y}" r="23"/><text x="${x}" y="${n(y + 9)}" text-anchor="middle">🔓</text></g>`;
 }
 
-// The world map's drawn box: the 1840 x 920 world, with the sky above it (the Moon's place, 240 units of it) so the Moon's
-// rock, the clouds and the stars are never clipped.
+// The world map's drawn box: the full frame (3600 x 2340) from -900 to 2700, -640 to 1700,
+// spanning six lands plus the World Tour atlas, so all landmarks and badges are never clipped.
 export const WORLD_VIEW = Object.freeze({ x: -900, y: -640, w: 3600, h: 2340 });
 
 const pt = ([x, y]) => `${n(x)} ${n(y)}`;
