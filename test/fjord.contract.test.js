@@ -1,7 +1,7 @@
 // The Fjord Harbour contract: every pass's guarantees in one file (docs/test-diet.md). A NEW PASS ADDS ROWS HERE, not a new test file.
 // Slice 1 (the layout): the plan's numbers (fjordharbourplan.js, written by the local Codex model and mended here), the walk (every free point reachable from the spawn,
 // the shelf never drops her, nothing solid stands on a path or in the water), the built place and its budget, the seams.
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, beforeAll } from 'vitest';
 import * as THREE from 'three';
 import { stubCanvasDocument } from './helpers/canvas.js';
 import { readSource } from './helpers/readsrc.js';
@@ -154,10 +154,10 @@ describe('Fjord Harbour: the seams', () => {
       expect(search('?granite=1')).toBe('granite');
     } finally { delete (/** @type {any} */ (globalThis)).location; }
   });
-  it('has no catalog row, map place, job, story or catalogue row; its walk count is reserved (src/reservedplaces.js); and the save is untouched', async () => {
+  it('has no catalog row, map place, job or catalogue row (its story, slice 3, is walk-scoped); its walk count is reserved (src/reservedplaces.js); and the save is untouched', async () => {
     const { readFileSync } = await import('node:fs');
     const row = JSON.parse(readFileSync(new URL('../features/worlds/fjord.json', import.meta.url), 'utf8')).row;
-    expect(row).toMatchObject({ budget: 'staged', gate: null, flag: null, storyPlace: false, storyRecord: null, walksKey: 'fjord', map: null, jobs: null });
+    expect(row).toMatchObject({ budget: 'staged', gate: null, flag: null, storyPlace: true, storyRecord: 'fjord', walksKey: 'fjord', map: null, jobs: null });
   });
   it('uses only its own names: no real fjord, village, flag or people in the place\'s files (the spec\'s section 2)', () => {
     const banned = /s[aá]mi|reindeer|lapland|norway|norwegian|sognefjord|geiranger|flam\b|bergen|flag\b/i;
@@ -246,5 +246,190 @@ describe('Fjord Harbour: the life (slice 2)', () => {
     expect(readSource('src/world/fjordlife.js')).not.toMatch(/innerHTML|fillText|speak|\bsay\(/);
     expect(readSource('src/world/fjord.js')).not.toMatch(/fjordlife\.js|fjordlifepose|fjordlifeplan/);
     expect(readSource('src/world/fjordstageb.js')).toMatch(/fjordlife\.js/);
+  });
+});
+
+// ---- slice 3: the story (The Drying Day, src/placestory/fjord/) -------------------------------------------------------------------------------------------------------------------
+describe('Fjord Harbour: the story (The Drying Day, slice 3)', () => {
+  /** @type {any} */ let FB, lines, startStory, hook, saveMod, cardsMod, cueMod;
+  beforeAll(async () => {
+    FB = await import('../src/placestory/fjord/beats.js');
+    ({ FJORD_LINES: lines } = await import('../src/placestory/fjord/words.js'));
+    ({ start: startStory } = await import('../src/placestory/fjord/index.js'));
+    hook = await import('../src/placestory/hook.js');
+    saveMod = await import('../src/placestory/save.js');
+    cardsMod = await import('../src/placestory/cards.js');
+    cueMod = await import('../src/placestory/fjord/cue.js');
+  });
+
+  /** A stand-in for the story host: records every way a story could write the save (there must be none), every line it says, and what lies in the world. */
+  function storyRig({ reducedMotion = true, otter = /** @type {{ x: number, z: number } | null} */ (null) } = {}) {
+    const sc = new THREE.Scene();
+    const cat = new THREE.Object3D();
+    /** @type {any[]} */ const writes = [], said = [], heard = [];
+    const items = new Map(), held = { id: /** @type {string | null} */ (null) };
+    const never = (/** @type {string} */ name) => (/** @type {any[]} */ ...args) => { writes.push([name, ...args]); return false; };
+    const host = {
+      place: 'fjord', resumed: false, marks: false, reducedMotion, scene: sc, cat, rng: () => 0.5, session: { fx: { burst() {} }, areaLife: otter ? { state: () => ({ otter }) } : undefined },
+      walk: { audio: { chime() { heard.push('chime'); }, findChime() { heard.push('findChime'); } } },
+      ground: G,
+      record: () => ({ step: 0, done: 0, flags: 0, keeps: 0, best: [0, 0, 0, 0], time: [0, 0, 0, 0], slot: [0, 0, 0, 0, 0, 0, 0, 0] }),
+      add: (/** @type {any} */ o) => { sc.add(o); return o; },
+      say: (/** @type {string} */ t) => { said.push(t); },
+      addCollider: () => {},
+      addItem: (/** @type {any} */ it) => { items.set(it.id, { x: it.x, z: it.z }); return true; },
+      removeItem: (/** @type {string} */ id) => { items.delete(id); if (held.id === id) held.id = null; },
+      holding: () => held.id,
+      advance: never('advance'), finish: never('finish'), part: never('part'), rank: never('rank'), setFlags: never('setFlags'), keep: never('keep'), best: never('best'), time: never('time'), setSlot: never('setSlot'),
+    };
+    let t = 0;
+    const story = startStory(/** @type {any} */ (host));
+    const frame = (dt = 0.1) => { story.update(dt, t, cat.position); t += dt; };
+    const rig = {
+      sc, cat, writes, said, items, held, heard, story, frame,
+      frames: (/** @type {number} */ secs, dt = 0.1) => { for (let i = 0; i < secs / dt; i++) frame(dt); },
+      at: (/** @type {{ x: number, z: number }} */ p) => { cat.position.set(p.x, G.y(p.x, p.z), p.z); frame(); },
+      pick(/** @type {string} */ id) { const it = items.get(id); cat.position.set(it.x, G.y(it.x, it.z), it.z); held.id = id; frame(); },
+      press() { const line = story.prompt(cat.position); if (line) { story.interact(); frame(); } return line; }, // (a press is seen by the next frame)
+      /** the whole story, by the player's own steps */
+      play() {
+        this.at({ x: FB.TANGLE.x + 1.5, z: FB.TANGLE.z - 1 }); this.press();
+        FB.FISH_SPOTS.forEach((_, i) => { this.pick(`fish${i}`); this.at(FB.RACK_STAND[i]); this.press(); });
+        FB.FLOAT_SPOTS.forEach((p) => { this.at(p); this.press(); });
+        this.at(FB.LEDGE_AT); this.frames(3);
+      },
+    };
+    return rig;
+  }
+
+  it('is registered like the other dev-switch stories, needs no new saved key (the reserved id), and writes nothing', () => {
+    expect(hook.storyRow('fjord')).toBeTruthy();
+    expect(saveMod.STORY_PLACE_IDS).toContain('fjord');
+    expect(Object.keys(saveMod.cleanPlaceStories({ fjord: { step: 2, flags: 1 } }))).toEqual(['fjord']);
+    const src = ['index', 'beats', 'props', 'cue', 'words'].map((f) => readSource(`src/placestory/fjord/${f}.js`)).join('\n');
+    expect(src).not.toMatch(/host\.(advance|finish|part|rank|setFlags|keep|best|time|setSlot)\b|savePlaceStory|writePlaceStory/);
+    expect(src).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(/);
+    expect(readSource('src/placestory/fjord/beats.js')).not.toMatch(/from 'three'/);
+    expect(cardsMod.STORY_CARDS.fjord.title).toBe('The Drying Day');
+  });
+  it('has every spot dry, reachable on foot and clear of every collider, the floats off the shelf path\'s lip, the ledge up and the splash on the water', () => {
+    const spots = { tangle: FB.TANGLE, ...Object.fromEntries(FB.FISH_SPOTS.map((p, i) => [`fish${i}`, p])), ...Object.fromEntries(FB.RACK_STAND.map((p, i) => [`stand${i}`, p])), ...Object.fromEntries(FB.FLOAT_SPOTS.map((p, i) => [`float${i}`, p])), ledge: FB.LEDGE_AT };
+    for (const [name, p] of Object.entries(spots)) {
+      expect(P.inWater(p.x, p.z), `${name} dry`).toBe(false);
+      expect(walked.some((w) => Math.hypot(w.x - p.x, w.z - p.z) <= 0.25), `${name} reached`).toBe(true);
+      for (const c of colliders) expect(Math.hypot(p.x - c.x, p.z - c.z) - c.r, `${name} clear of ${c.x},${c.z}`).toBeGreaterThan(0.3);
+    }
+    expect(G.y(FB.LEDGE_AT.x, FB.LEDGE_AT.z)).toBeGreaterThan(FB.LEDGE_UP);
+    expect(G.y(FB.TANGLE.x, FB.TANGLE.z)).toBeLessThan(1);
+    expect(P.inChannel(FB.ECHO_AT.x, FB.ECHO_AT.z)).toBe(true); // (the rings spread on water)
+    for (const r of FB.RACK_AT) expect(Math.hypot(r.x - FB.RACK_STAND[FB.RACK_AT.indexOf(r)].x, r.z - FB.RACK_STAND[FB.RACK_AT.indexOf(r)].z)).toBeLessThan(FB.RACK_REACH);
+  });
+  it('plays whole, in the story\'s order, with no save write and an answer in the world for each press', async () => {
+    const { getLedger } = await import('../src/answers/index.js');
+    const rig = storyRig();
+    const before = getLedger()?.count ?? 0;
+    expect(rig.said[0]).toBe(lines['fjord.story.look']);
+    expect(rig.story.beat).toBe(FB.BEAT.HELLO);
+    rig.at(FB.LEDGE_AT);
+    expect(rig.story.state.echoed).toBe(false); // (Tangle comes first)
+    rig.play();
+    expect(rig.story.beat).toBe(FB.BEAT.TOLD);
+    expect(rig.story.state).toMatchObject({ met: true, hung: 3, floats: 3, echoed: true });
+    expect(rig.writes).toEqual([]);
+    expect(rig.said).toEqual(expect.arrayContaining(['look', 'floats', 'told'].map((k) => lines[`fjord.story.${k}`])));
+    expect(getLedger().count - before).toBeGreaterThanOrEqual(8); // (hello, three fish, three floats, the echo)
+    expect(rig.heard).toContain('findChime');
+    expect(rig.items.size).toBe(0); // (every fish is on a rack)
+    expect(rig.story.prompt(rig.cat.position)).toBeNull();
+    expect(rig.story.cue()).toBeNull();
+    for (const n of ['fjord-story:hung', 'fjord-story:rail', 'fjord-story:rings', 'fjord-story:bubble']) expect(rig.sc.getObjectByName(n), n).toBeTruthy();
+    expect(rig.sc.getObjectByName('fjord-story:rings').visible).toBe(true);
+  });
+  it('says what to press at each thing, and never before the thing is ready', () => {
+    const rig = storyRig();
+    rig.at(FB.FLOAT_SPOTS[0]);
+    expect(rig.story.prompt(rig.cat.position)).toBeNull();
+    rig.at({ x: FB.TANGLE.x + 1.5, z: FB.TANGLE.z - 1 });
+    expect(rig.story.prompt(rig.cat.position)).toBe(lines['fjord.prompt.greet']);
+    rig.press();
+    expect(rig.story.prompt(rig.cat.position)).toBeNull(); // (said hello once)
+    expect(rig.story.beat).toBe(FB.BEAT.FISH);
+    expect(rig.items.size).toBe(3);
+    rig.at(FB.RACK_STAND[0]);
+    expect(rig.story.prompt(rig.cat.position)).toBeNull(); // (no fish in her mouth: nothing to hang)
+    rig.pick('fish0'); rig.at(FB.RACK_STAND[0]);
+    expect(rig.story.prompt(rig.cat.position)).toBe(lines['fjord.prompt.fish']);
+    rig.press();
+    expect(rig.story.state.hung).toBe(1);
+    expect(rig.story.prompt(rig.cat.position)).toBeNull();
+    rig.pick('fish1'); rig.at(FB.RACK_STAND[0]);
+    expect(rig.story.prompt(rig.cat.position)).toBeNull(); // (that rack is full: a fish waits for an empty one)
+    rig.at(FB.RACK_STAND[1]); rig.press(); rig.pick('fish2'); rig.at(FB.RACK_STAND[2]); rig.press();
+    expect(rig.story.beat).toBe(FB.BEAT.FLOATS);
+    rig.at(FB.FLOAT_SPOTS[1]);
+    expect(rig.story.prompt(rig.cat.position)).toBe(lines['fjord.prompt.float']);
+    for (const [id, line] of Object.entries(lines)) { if (id.includes('prompt')) expect(line, id).toMatch(/^E — /); }
+  });
+  it('counts the ledge only when she is up on it, not on the bank below, and asks the life where Tangle stands', () => {
+    const rig = storyRig({ otter: { x: -11, z: 53.9 } });
+    rig.at({ x: -11 + 1.5, z: 53.9 - 1 });
+    expect(rig.story.prompt(rig.cat.position)).toBe(lines['fjord.prompt.greet']); // (the otter has strolled from its door)
+    rig.at(FB.TANGLE);
+    expect(rig.story.prompt(rig.cat.position)).toBeNull();
+    const walk = storyRig();
+    walk.at({ x: FB.TANGLE.x + 1.5, z: FB.TANGLE.z - 1 }); walk.press();
+    for (const p of FB.FISH_SPOTS.map((_, i) => i)) { walk.pick(`fish${p}`); walk.at(FB.RACK_STAND[p]); walk.press(); }
+    for (const p of FB.FLOAT_SPOTS) { walk.at(p); walk.press(); }
+    expect(walk.story.beat).toBe(FB.BEAT.LEDGE);
+    walk.at({ x: -13, z: 10 }); // (the shelf path's foot, still low)
+    expect(walk.story.state.echoed).toBe(false);
+    walk.at(FB.LEDGE_AT);
+    expect(walk.story.state.echoed).toBe(true);
+  });
+  it('cannot stall: 90 s of doing nothing takes each next step, to the day told', () => {
+    const rig = storyRig();
+    rig.at(FB.TANGLE);
+    rig.frames(FB.NUDGE_S * 12, 0.25);
+    expect(rig.story.beat).toBe(FB.BEAT.TOLD);
+    expect(rig.writes).toEqual([]);
+    expect(rig.story.state).toMatchObject({ hung: 3, floats: 3, echoed: true });
+    expect(rig.items.size).toBe(0);
+  });
+  it('gives the cue marks a goal at every beat, Tangle as the caller, a thing to take, and none once it is told', () => {
+    const rig = storyRig();
+    expect(rig.story.cue().goal).toEqual(FB.TANGLE);
+    rig.at({ x: FB.TANGLE.x + 1.5, z: FB.TANGLE.z - 1 }); rig.press(); rig.frame();
+    expect(rig.story.cue().take.map((t) => t.id)).toEqual(['fish0', 'fish1', 'fish2']);
+    rig.pick('fish0');
+    expect(rig.story.cue().goal).toEqual(FB.RACK_STAND[0]);
+    rig.at(FB.RACK_STAND[0]); rig.press();
+    expect(rig.story.cue().take.map((t) => t.id)).toEqual(['fish1', 'fish2']);
+    rig.pick('fish1'); rig.at(FB.RACK_STAND[1]); rig.press(); rig.pick('fish2'); rig.at(FB.RACK_STAND[2]); rig.press();
+    expect(rig.story.cue().goal).toEqual(FB.FLOAT_SPOTS[0]);
+    for (const p of FB.FLOAT_SPOTS) { rig.at(p); rig.press(); }
+    expect(rig.story.cue().goal).toEqual(FB.LEDGE_AT);
+    rig.at(FB.LEDGE_AT); rig.frames(3);
+    expect(rig.story.cue()).toBeNull();
+    expect(cueMod.fjordCue({ beat: FB.BEAT.TOLD, tangle: FB.TANGLE, holding: null, hung: [], floats: [], fishOut: [] })).toBeNull();
+  });
+  it('shows the splash whole under reduced motion, and spreads it over time otherwise', () => {
+    const still = storyRig({ reducedMotion: true });
+    still.play();
+    expect(still.sc.getObjectByName('fjord-story:rings').children[0].scale.x).toBeCloseTo(1.8, 5); // (whole at once)
+    const move = storyRig({ reducedMotion: false });
+    const rings = move.sc.getObjectByName('fjord-story:rings');
+    move.at(FB.LEDGE_AT); // (nothing to hear before Tangle: the beat is hello)
+    expect(rings.visible).toBe(false);
+    move.play();
+    expect(rings.visible).toBe(true);
+    expect(rings.children[0].scale.x).toBeGreaterThan(0.4);
+  });
+  it('keeps its words plain: both word sets read the same, none names the series, and no foreign word or name stands in them', async () => {
+    const { phrase } = await import('../src/clanphrases.js');
+    for (const [id, line] of Object.entries(lines)) {
+      expect(phrase(id), id).toBe(line);
+      expect(line, id).not.toMatch(/\b(clan|warrior|apprentice|leader|medicine|kittypet)\b/i);
+    }
+    expect(readSource('src/placestory/fjord/words.js')).not.toMatch(/innerHTML/);
   });
 });

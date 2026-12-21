@@ -195,6 +195,12 @@ export const STORY_CARDS = {
     preview: 'Rusk, a little bighorn lamb, calls from the fins. The herd has gone up to wait for rain, and the pools are dry.',
     done: ['The pools are full, the herd has had a drink, and the sun shines through the arch.'],
   },
+  // The Drying Day (Fjord Harbour, ?fjord=1): walk-scoped, so the card is the same at every start.
+  fjord: {
+    title: 'The Drying Day',
+    preview: 'Tangle, the otter by the boathouse, points at the empty drying racks. The morning boat has come in.',
+    done: ['The racks are full, the floats shine on the rail, and the fjord answers.'],
+  },
   // The Jar in the Thread Garden (Silverleaf, ?silverleaf=1): walk-scoped, so the card is the same at every start.
   silverleaf: {
     title: 'The Jar in the Thread Garden',
