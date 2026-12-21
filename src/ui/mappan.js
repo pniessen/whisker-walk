@@ -19,8 +19,10 @@ import './wherenextring.css';
 import './worldmap.css';
 import { keepNamesIn } from './mapnames.js';
 import { WORLD_VIEW } from './territorymap.js';
+import { badgesHtml } from './mapbadges.js';
+import { MAPLANDS } from '../maplands.js';
 import { pagePoint } from '../touchinput.js';
-import { MIN_TARGET_PX, floorScale, minScaleFor, clampView, startView, viewBoxAttr, WORLD_TIER_SCALE, LAND_TIER_SCALE, worldTierScale, landTierScale } from './mapframe.js';
+import { MIN_TARGET_PX, floorScale, minScaleFor, clampView, startView, viewBoxAttr, WORLD_TIER_SCALE, LAND_TIER_SCALE, worldTierScale, landTierScale, homeFloor } from './mapframe.js';
 export { MIN_TARGET_PX, minScaleFor, clampView, startView, viewBoxAttr, WORLD_TIER_SCALE, LAND_TIER_SCALE, worldTierScale, landTierScale };
 
 // The page may be turned around (html.flipped, the Board console): fingers and the map's box are then read in the
@@ -33,7 +35,7 @@ export const MAX_ZOOM = 4;
 export const ZOOM_STEP = 1.25;
 
 // Tier calculation: determine which tier (world, land, place) we're at based on scale.
-export const tierOf = (scale, worldScale, landScale) => {
+export const tierOf = (/** @type {number} */ scale, /** @type {number} */ worldScale, /** @type {number} */ landScale) => {
   if (scale <= worldScale * 1.1) return 'world';
   if (scale <= landScale * 1.1) return 'land';
   return 'place';
@@ -49,6 +51,14 @@ const finite = (v) => v && [v.x, v.y, v.w, v.h].every(Number.isFinite) && v.w > 
 const same = (a, b) => a.x === b.x && a.y === b.y && a.w === b.w && a.h === b.h;
 
 // A finger moving right moves the view left.
+// The six land badges, built on the first look from afar so today's map text is unchanged (the strings come from maplands.js, escaped).
+function drawBadges(/** @type {SVGElement} */ svg) {
+  const doc = svg.ownerDocument;
+  const parsed = new globalThis.DOMParser().parseFromString(`<svg xmlns="http://www.w3.org/2000/svg">${badgesHtml()}</svg>`, 'image/svg+xml');
+  const g = parsed.documentElement.firstElementChild;
+  if (g) svg.appendChild(doc.importNode(g, true));
+}
+
 export function panView(view, dxPx, dyPx, box, world) {
   const scale = box.w / view.w;
   return clampView({ x: view.x - dxPx / scale, y: view.y - dyPx / scale, w: view.w, h: view.h }, world);
@@ -58,8 +68,10 @@ export function panView(view, dxPx, dyPx, box, world) {
 // stays under it, within the scale limits.
 export function zoomView(view, factor, [px, py], box, world, minScale) {
   const scale = box.w / view.w;
-  const lo = floorScale(world, box, minScale);
-  const next = clamp(scale * factor, lo, MAX_ZOOM * lo);
+  const landFloor = homeFloor(box, minScale);
+  const worldFloor = worldTierScale(world, box);
+  const lo = Math.min(landFloor, worldFloor);
+  const next = clamp(scale * factor, lo, MAX_ZOOM * landFloor);
   const bx = view.x + px / scale;
   const by = view.y + py / scale;
   return clampView({ x: bx - px / next, y: by - py / next, w: box.w / next, h: box.h / next }, world);
@@ -73,13 +85,14 @@ export function zoomView(view, factor, [px, py], box, world, minScale) {
 // new box's floor. Without it the scale is the view's width in this box.
 const shapedFor = (view, box) => Math.abs(view.w * box.h - view.h * box.w) <= 1e-6 * view.w * box.h;
 function refit(view, box, world, minScale, from = /** @type {{ w: number, h: number } | null} */ (null)) {
-  const lo = floorScale(world, box, minScale);
+  const home = homeFloor(box, minScale);
+  const lo = Math.min(home, worldTierScale(world, box));
   let scale = box.w / view.w;
-  if (shapedFor(view, box) && scale >= lo - 1e-9 && scale <= MAX_ZOOM * lo + 1e-9) return clampView(view, world);
+  if (shapedFor(view, box) && scale >= lo - 1e-9 && scale <= MAX_ZOOM * home + 1e-9) return clampView(view, world);
   if (from && from.w > 0 && from.h > 0 && shapedFor(view, from)) {
-    scale = lo * ((from.w / view.w) / floorScale(world, from, minScale));
+    scale = home * ((from.w / view.w) / homeFloor(from, minScale));
   }
-  const s = clamp(scale, lo, MAX_ZOOM * lo);
+  const s = clamp(scale, lo, MAX_ZOOM * home);
   const w = box.w / s;
   const h = box.h / s;
   return clampView({ x: view.x + view.w / 2 - w / 2, y: view.y + view.h / 2 - h / 2, w, h }, world);
@@ -122,6 +135,7 @@ export function attachMapPan(frame, { world = WORLD_VIEW, targets = [], focus = 
     if (newTier !== api.tier) {
       api.tier = newTier;
       svg.setAttribute?.('data-tier', newTier);
+      if (newTier === 'world' && !svg.querySelector?.('.wm-badges')) drawBadges(svg); // drawn on the first look from afar, so today's map text is unchanged
     }
     svg.setAttribute?.('viewBox', viewBoxAttr(v));
     names(v, boxPx);
@@ -252,12 +266,22 @@ export function attachMapPan(frame, { world = WORLD_VIEW, targets = [], focus = 
     change(zoomView(api.view, factor, [b.w / 2, b.h / 2], b, world, minScale));
   }
 
+  // A tap on a land's badge (world tier): the view comes in to that land at the land tier, centred on it.
+  function flyToLand(/** @type {string | null | undefined} */ key) {
+    const land = key ? /** @type {Record<string, { bounds: { x: number, y: number, w: number, h: number } }>} */ (MAPLANDS)[key] : null;
+    const b = readBox();
+    if (!land || !b) return;
+    const s = homeFloor(b, minScale);
+    const w = b.w / s;
+    const h = b.h / s;
+    change(clampView({ x: land.bounds.x + land.bounds.w / 2 - w / 2, y: land.bounds.y + land.bounds.h / 2 - h / 2, w, h }, world));
+  }
+
   function onFrameClick(e) {
-    const zoomBtn = e.target?.closest?.('[data-wm-zoom]');
-    if (zoomBtn) {
-      zoomStep(zoomBtn.dataset?.wmZoom ?? zoomBtn.getAttribute?.('data-wm-zoom'));
-      return;
-    }
+    const badge = e.target?.closest?.('.wm-badge');
+    if (badge) { flyToLand(badge.getAttribute?.('data-land')); return; }
+    const btn = e.target?.closest?.('[data-wm-zoom]');
+    if (btn) { zoomStep(btn.dataset?.wmZoom ?? btn.getAttribute?.('data-wm-zoom')); return; }
     const panBtn = e.target?.closest?.('[data-wm-pan]');
     if (!panBtn) return;
     panStep(panBtn.dataset?.wmPan ?? panBtn.getAttribute?.('data-wm-pan'));

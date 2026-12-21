@@ -207,10 +207,6 @@ export function createWorldScene({ reduced = false, createRenderer = () => new W
     const t = Math.tan((camera.fov * Math.PI) / 360);
     return Math.max(205 / (2 * t * camera.aspect), 112 / (2 * t)) * 1.02;
   }
-  // M2: world tier distance (farther out to see the entire frame: 3600x2340 map units = 360x234 scene units)
-  // When at this distance, landmarks are hidden and only badges appear. Other lands show as silhouettes.
-  // This is calculated to fit the frame width/height: distance = size / (2 * tan(fov/2))
-  const worldDist = () => Math.max(360 / (2 * Math.tan((camera.fov * Math.PI) / 360) * camera.aspect), 234 / (2 * Math.tan((camera.fov * Math.PI) / 360))) * 1.02;
   function fit() {
     const t = cam.wantTilt; // (a style frames along it: today's angle, or one held, the table's)
     const o = style?.overview?.(camera, new Vector3(0, Math.sin(t), Math.cos(t))); // the style's own whole-map framing (the board's), else the land's

@@ -7,9 +7,9 @@
 
 /* Badge styling (M1) */
 .wm-badges { display: none; }
-.wm-badge { pointer-events: none; }
-.wm-badge-bg { fill: rgba(200, 185, 143, 0.8); stroke: #8e8c68; stroke-width: 20; }
-.wm-badge-text { font-size: 120px; font-weight: 700; fill: #2d2d1f; }
+.wm-badge { cursor: pointer; }
+.wm-badge-bg { fill: rgba(200, 185, 143, 0.8); stroke: #8e8c68; stroke-width: 12; }
+.wm-badge-text { font-size: 150px; paint-order: stroke; stroke: #fff; stroke-width: 30px; stroke-linejoin: round; font-weight: 700; fill: #2d2d1f; }
 
 /* Change place's cues (ui/territorymap.js): a far place is quiet unexplored land; one she can open now glows gold. */
 .territory-map.world-map .tm-land.built.locked[data-far] { fill: #bfd097; stroke-dasharray: none; }
