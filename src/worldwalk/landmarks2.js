@@ -210,6 +210,17 @@ export const BOARD_LANDMARKS = {
     k.box(x - 2.8, y + 0.25, z + 2.6, 2.2, 0.8, 0.8, 0xc83a36); k.box(x - 2.7, y + 0.8, z + 2.6, 2, 0.5, 0.76, 0xe0524a); // (the bus)
     k.tree(x - 3.4, z - 2.4, 0.9, 0x6f8f56);
   },
+  souk(k) { // The Lantern Souk: a sandy lane between two walls of shops under striped awnings, the gate's arch, an eight-sided fountain and a string of lanterns
+    const { x, y, z } = k;
+    k.disc(x, y + 0.02, z + 0.4, 5, 0xe0c28a, 20);
+    for (const sx of [-1, 1]) {
+      k.box(x + sx * 2.9, y + 0.9, z - 0.4, 1.8, 1.8, 7.2, 0xd9926a); // (the walls of shops)
+      for (let i = 0; i < 3; i++) k.box(x + sx * 1.8, y + 1.7, z - 2.8 + i * 2.4, 0.9, 0.12, 1.5, i % 2 ? 0xf2e6cf : 0xb8433a); // (the awnings)
+    }
+    k.box(x - 1.5, y + 1.2, z + 3.6, 0.5, 2.4, 0.5, 0xc98a5a); k.box(x + 1.5, y + 1.2, z + 3.6, 0.5, 2.4, 0.5, 0xc98a5a); k.box(x, y + 2.5, z + 3.6, 3.5, 0.5, 0.5, 0xc98a5a); // (the gate's arch)
+    k.ball(x, y + 0.35, z - 1.8, 0.8, 0x4a9a9a, 3, 6, 0.5); // (the fountain)
+    for (let i = 0; i < 5; i++) k.ball(x - 2 + i, y + 2.3 - (i % 2) * 0.2, z + 0.6, 0.18, 0xf2b94a, 3, 4, 1); // (the lanterns)
+  },
   alpine(k) { // Alpine Village: a green meadow under a grey rock wall and snowy peaks, three chalets, a fountain, a cable-car pylon and a pasture with a cow
     const { x, y, z } = k;
     k.disc(x, y + 0.02, z + 0.6, 5, 0x8fc66a, 20);
