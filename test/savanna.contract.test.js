@@ -82,7 +82,7 @@ describe('Sunset Savanna: the built place', () => {
     expect(area.name).toBe('Sunset Savanna');
     expect(area.bounds).toEqual(P.SAVANNA_BOUNDS);
     expect(area.spawn).toEqual(P.SAVANNA_SPAWN);
-    expect(area.colliders).toEqual(P.savannaColliders());
+    expect(area.colliders.slice(0, P.savannaColliders().length)).toEqual(P.savannaColliders()); // (the decoration's colliders follow the plan's)
     expect(area.evening).toBe(true);
     expect(area.strayCap).toBe(0);
   });
@@ -905,11 +905,11 @@ describe('Sunset Savanna: decoration (data from savannadecorplan.js, drawn by sa
     for (const a of SAVANNA_DECOR) for (const b of SAVANNA_DECOR) if (a !== b && a.kind === b.kind) expect(Math.hypot(a.x - b.x, a.z - b.z)).toBeGreaterThanOrEqual(3);
   });
 
-  it('draws it in two merged meshes with no collider added', () => {
+  it('draws it in two merged meshes; only the solid-looking litter (mounds, logs, stones) gets a collider', () => {
     const scene = new THREE.Scene();
     const w = build(scene);
     expect(scene.getObjectByName('savanna:decor')).toBeTruthy();
     expect(scene.getObjectByName('savanna:decorsoft')).toBeTruthy();
-    expect(w.colliders).toEqual(P.savannaColliders());
+    expect(w.colliders.length - P.savannaColliders().length).toBe(19);
   });
 });

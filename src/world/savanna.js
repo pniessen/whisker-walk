@@ -16,7 +16,7 @@ import { createWater } from '../render/water.js';
 import { hash01 } from './hashmath.js';
 import * as P from './savannaplan.js';
 import * as K from './savannakit.js';
-import { addDecor } from './savannadecor.js';
+import { addDecor, decorColliders } from './savannadecor.js';
 import { ST } from './savannastages.js'; // the stage's slot (filled by its chunk, loaded with this one: areas.js)
 
 export { SAVANNA_NAME, SAVANNA_BOUNDS, SAVANNA_SPAWN } from './savannaplan.js';
@@ -90,7 +90,7 @@ export function build(/** @type {import('three').Scene} */ scene, /** @type {{ q
       name: P.SAVANNA_NAME,
       bounds: { ...P.SAVANNA_BOUNDS },
       spawn: { ...P.SAVANNA_SPAWN },
-      colliders: P.savannaColliders(),
+      colliders: [...P.savannaColliders(), ...decorColliders()],
       waters: [HOLE_WATER],
       waterFx: [hole],
       perches: P.savannaPerches(),

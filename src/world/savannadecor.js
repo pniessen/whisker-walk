@@ -44,3 +44,9 @@ export function addDecor(/** @type {Kit} */ kit, /** @type {Mats} */ M) {
     }
   }
 }
+
+/** Colliders for the solid-looking litter (mounds, logs, stones: the cat must not stand inside them); grass, reeds, bones and flowers are soft and have none. */
+export function decorColliders() {
+  const R = { 'termite-mound': 0.55, 'dry-log': 0.75, 'small-stone': 0.35 };
+  return SAVANNA_DECOR.filter((d) => d.kind in R).map((d) => ({ x: d.x, z: d.z, r: Math.round(R[/** @type {keyof typeof R} */ (d.kind)] * d.size * 100) / 100 }));
+}
