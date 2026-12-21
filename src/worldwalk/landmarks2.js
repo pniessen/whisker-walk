@@ -230,6 +230,15 @@ export const BOARD_LANDMARKS = {
     k.disc(x - 2.6, y + 0.04, z + 2.8, 1.6, 0x7fb3b8, 12); // (the pond)
     k.ball(x, y + 0.5, z - 0.6, 3.2, 0xdfe8e2, 3, 6, 0.3); // (a bank of mist)
   },
+  aurora(k) { // Aurora Ice Bay: a snowy shore round a frozen blue bay, an ice arch, a lookout deck, a few penguins and a green ribbon of northern lights
+    const { x, y, z } = k;
+    k.disc(x, y + 0.02, z + 0.4, 5, 0xd4e4f4, 20);
+    k.disc(x, y + 0.05, z - 0.8, 3.2, 0x86bce0, 16); // (the frozen bay)
+    k.box(x - 3, y + 0.9, z - 2.4, 1.2, 1.8, 0.8, 0xbfe0f4); k.box(x - 3, y + 1.9, z - 2.4, 2.4, 0.5, 0.8, 0xbfe0f4); k.box(x - 3, y + 0.8, z - 2.4, 0.5, 1.6, 0.5, 0x2a4a6a); // (the ice arch and its dark mouth)
+    k.box(x + 3, y + 0.35, z - 2.2, 1.8, 0.2, 1.4, 0x9a7a52); k.box(x + 3, y + 0.9, z - 2.8, 1.8, 0.5, 0.08, 0x7a5a3c); // (the lookout deck and its rail)
+    for (let i = 0; i < 3; i++) k.ball(x - 3.2 + i * 0.6, y + 0.35, z + 2.4 - (i % 2) * 0.5, 0.3, i % 2 ? 0x2a2f3c : 0x353b4a, 3, 6, 1.6); // (penguins)
+    for (let i = 0; i < 4; i++) k.quad([x - 3 + i * 2, y + 6, z - 3], [x - 2 + i * 2, y + 6, z - 3], [x - 2 + i * 2, y + 3.6, z - 3], [x - 3 + i * 2, y + 3.6, z - 3], i % 2 ? 0x6fe0a8 : 0x8fd0f0); // (the northern lights)
+  },
   greatwall(k) { // The Great Wall: a stone wall climbing a ridge, its gate arch, three beacon towers (the middle one lit) and pines on the shoulder
     const { x, y, z } = k;
     k.disc(x, y + 0.02, z + 0.8, 4.9, 0x8aa562, 20);

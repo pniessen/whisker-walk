@@ -29,6 +29,7 @@ import { polderOn } from '../polderflag.js';
 import { canallockOn } from '../canallockflag.js';
 import { alpineOn } from '../alpineflag.js';
 import { bambooOn } from '../bambooflag.js';
+import { auroraOn } from '../auroraflag.js';
 import { phrase } from '../clanphrases.js';
 
 const n = (v) => Math.round(v * 10) / 10;
@@ -111,7 +112,7 @@ export const STREET_ICON = {
   ...(polderOn() ? { polder: '🌷' } : {}),
   ...(alpineOn() ? { alpine: '🐄' } : {}),
   ...(canallockOn() ? { canallock: '🚣' } : {}),
-  ...(bambooOn() ? { bamboo: '🎍' } : {}),
+  ...(bambooOn() ? { bamboo: '🎍' } : {}), ...(auroraOn() ? { aurora: '🐧' } : {}),
   ...(castlehillOn() ? { castlehill: '🏰' } : {}),
   ...(archesOn() ? { arches: '🪨' } : {}),
   ...(canyonOn() ? { canyon: '🏜️' } : {}),
@@ -356,7 +357,7 @@ export function renderWorldMapHtml(model) {
   // the mainland, west of the coast
   const mainland = `M${LAND_BOX[0]} ${LAND_BOX[1]} L${pt(c0)}${chain} L${LAND_BOX[0]} ${n(south[1])} Z`;
 
-  const onLand = (r) => !r.afar;
+  const onLand = (r) => !r.afar && !(r.id === 'aurora'); // (Aurora Ice Bay's own ice island stands in the Cold North, beyond the coast: its patch is drawn as a blob, as the sky and sea places are)
   const patches = landPatches(m.regions.filter(onLand));
   const landClass = (r) => `tm-land ${(r.kind === 'street' || r.kind === 'town' || r.kind === 'gate' ? 'street ' : '') + (onLand(r) ? 'wm-cell ' : 'wm-afar ')}${stateClasses(r)}`;
   const fillOf = (r) => (r.kind === 'town' ? TOWN_LAND[r.id] : r.kind === 'street' ? STREET_LAND[r.id] ?? FLAG_LAND[r.id] : r.kind === 'gate' ? GATE_LAND[r.id] : LAND[r.id]) ?? '#c8b98f';

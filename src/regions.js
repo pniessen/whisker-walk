@@ -24,6 +24,7 @@ import { polderOn } from './polderflag.js';
 import { canallockOn } from './canallockflag.js';
 import { alpineOn } from './alpineflag.js';
 import { bambooOn } from './bambooflag.js';
+import { auroraOn } from './auroraflag.js';
 import { seriesMode, SERIES_ON, words } from './wordset.js'; // (the borrowed word comes through the word-table seam)
 
 export const REGION_LINES = Object.freeze({
@@ -65,6 +66,7 @@ export const REGIONS = Object.freeze([
     ...(bambooOn() ? ['bamboo'] : []),
     ...(archesOn() ? ['arches'] : []),
     ...(floatingmarketOn() ? ['floatingmarket'] : []),
+    ...(auroraOn() ? ['aurora'] : []),
   ] },
 ].map((r) => Object.freeze({ ...r, members: Object.freeze(r.members) })));
 
