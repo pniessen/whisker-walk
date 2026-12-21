@@ -1,5 +1,5 @@
 // Bonebrook Valley on the maps and its way in (the map step): the spot, road, icon, land, region, the River's signpost and the Valley's way back,
-// the 3-D map's stop. All exist only with ?bonebrook=1 in the address (the tables spread them in at load, as Dune Oasis's are),
+// the 3-D map's stop. All exist unless ?bonebrook=0 is in the address (on for everyone) (the tables spread them in at load, as Dune Oasis's are),
 // so each test imports fresh modules under its own address.
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
@@ -24,9 +24,9 @@ const save = (CATALOG, riverWalks) => ({
 beforeEach(() => { vi.unstubAllGlobals(); });
 afterEach(() => { vi.unstubAllGlobals(); });
 
-describe('Bonebrook Valley on the maps: switch off', () => {
+describe('Bonebrook Valley on the maps: ?bonebrook=0 (switched off)', () => {
   it('is in no table, road, sign, region or icon list', async () => {
-    const { gw, wm, CATALOG, regions, icons } = await load('');
+    const { gw, wm, CATALOG, regions, icons } = await load('?bonebrook=0');
     expect(gw.GATEWAY_ENDS.river?.map((e) => e.id) ?? []).not.toContain('river-bonebrook'); // (the River's table also holds Sunset Savanna's and Granite Valley's ends, always or by default; dunesmap.test.js does the same)
     expect(gw.GATEWAY_ENDS.bonebrook).toBeUndefined();
     expect(wm.LAYOUT.bonebrook).toBeUndefined();
@@ -39,7 +39,7 @@ describe('Bonebrook Valley on the maps: switch off', () => {
   });
 });
 
-describe('Bonebrook Valley on the maps: ?bonebrook=1', () => {
+describe('Bonebrook Valley on the maps: on for everyone', () => {
   it('has a spot clear of every place, a land colour, an icon, a region and a road from the River; open after two River walks', async () => {
     const { wm, CATALOG, regions, icons } = await load('?bonebrook=1&dunes=1');
     const [x, y] = wm.LAYOUT.bonebrook;

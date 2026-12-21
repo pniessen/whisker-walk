@@ -58,6 +58,9 @@ import { bonebrookOn } from './bonebrookflag.js';
 import { greatwallOn } from './greatwallflag.js';
 import { canyonOn } from './canyonflag.js';
 import { silverleafOn } from './silverleafflag.js';
+import { castlehillOn } from './castlehillflag.js';
+import { polderOn } from './polderflag.js';
+import { alpineOn } from './alpineflag.js';
 import { RESERVED_PLACE_IDS } from './reservedplaces.js';
 // The family build keeps its own save beside nothing else: another key, so a public save is never read
 // by it and the reverse (private edition; src/familyflag.js).
@@ -478,7 +481,7 @@ export const CATALOG = {
     lakefen: { name: 'Lantern Lake and Fen', price: 0, requires: { area: 'farm', walks: 2 }, flag: 'lakefen' },
     // Dune Oasis (map step, owner 2026-12-10): a street place at the river's west edge, free, after 2 River walks, entered by the River's west signpost (no gate, no teleport). `flag: 'dunes'` keeps it out of every card, map, signpost and walk when ?dunes=0 (src/edition.js areaShown, src/gateways.js liveEndsFor).
     dunes: { name: 'Dune Oasis', price: 0, requires: { area: 'river', walks: 2 }, flag: 'dunes' },
-    // Bonebrook Valley (map step): a free place of the Other region, after 2 River walks, entered by the River's south signpost. `flag: 'bonebrook'` keeps it out of every card, map circle and signpost unless ?bonebrook=1 (src/bonebrookflag.js, src/edition.js areaShown).
+    // Bonebrook Valley (map step): a free place of the Other region, after 2 River walks, entered by the River's south signpost. `flag: 'bonebrook'` keeps it out of every card, map circle and signpost when ?bonebrook=0 (src/bonebrookflag.js, src/edition.js areaShown).
     ...(bonebrookOn() ? { bonebrook: { name: 'Bonebrook Valley', price: 0, requires: { area: 'river', walks: 2 }, flag: 'bonebrook' } } : {}),
     // The Great Wall (map step, owner 2026-12-10; a World Tour stop, Juniper's balloon: src/tour/stops.js): free and open from the start (the balloon needs no walks), no road, no teleport pair. `flag: 'greatwall'` on for everyone since 2026-12-19; ?greatwall=0 turns it off (src/greatwallflag.js).
     // Rock Canyon (map step, owner 2026-12-10): free, after 2 Docks walks, entered by the Docks' south-west signpost. `flag: 'canyon'` keeps it out of every card, map circle and signpost until ?canyon=1 (src/canyonflag.js).
@@ -486,6 +489,12 @@ export const CATALOG = {
     ...(greatwallOn() ? { greatwall: { name: 'The Great Wall', price: 0, flag: 'greatwall' } } : {}),
     // Greece (map step, owner 2026-12-10; a World Tour stop, Juniper's balloon: src/tour/stops.js): free and open from the start, no road. `flag: 'silverleaf'` keeps it out of every card, map and walk until ?silverleaf=1.
     ...(silverleafOn() ? { silverleaf: { name: 'Silverleaf', price: 0, flag: 'silverleaf' } } : {}),
+    // Castle Hill (map step, owner 2026-12-10; a World Tour stop, Juniper's balloon: src/tour/stops.js): free and open from the start, no road. `flag: 'castlehill'` keeps it out of every card, map and walk until ?castlehill=1.
+    ...(castlehillOn() ? { castlehill: { name: 'Castle Hill', price: 0, flag: 'castlehill' } } : {}),
+    // Tulip Polder (map step, owner 2026-12-10; a World Tour stop, Juniper's balloon: src/tour/stops.js): free and open from the start, no road. `flag: 'polder'` keeps it out of every card, map and walk until ?polder=1.
+    ...(polderOn() ? { polder: { name: 'Tulip Polder', price: 0, flag: 'polder' } } : {}),
+    // Alpine Village (map step, owner 2026-12-10): a free place of the Other region, after 2 Snowville walks, entered by Snowville's west signpost (no gate, no teleport). `flag: 'alpine'` keeps it out of every card, map, signpost and walk until ?alpine=1.
+    ...(alpineOn() ? { alpine: { name: 'Alpine Village', price: 0, requires: { area: 'snowville', walks: 2 }, flag: 'alpine' } } : {}),
     // Andean Terraces (a World Tour stop, Juniper's balloon: src/tour/stops.js; behind the terraces flag, src/terracesflag.js): on the map and in the place list, free and open from the start (the balloon needs no walks), no teleport pair.
     terraces: { name: 'Andean Terraces', price: 0, flag: 'terraces' },
     // v18 Task 2.6 — the fourth walk area. The catalog is the ONLY place an
