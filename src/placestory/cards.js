@@ -159,6 +159,12 @@ export const STORY_CARDS = {
     preview: 'The mill has stood still all winter. Wiek, the mill\'s cat, points at a rope.',
     done: ['The storks are home on the new nest.'],
   },
+  // The Boat That Must Reach the Top (Canal Lock, only with ?canallock=1): walk-scoped, so the card is the same at every start.
+  canallock: {
+    title: 'The Boat That Must Reach the Top',
+    preview: 'The boat Wren is stuck below the lock. Tansy points at the reeds.',
+    done: ['The lanterns glow.'],
+  },
 };
 
 // The Long Dry: one card for all five territories, saying what is due on this walk (longdry/rules.js), or none. A chapter whose

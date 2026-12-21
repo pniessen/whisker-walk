@@ -1,0 +1,162 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Canal Lock slice 3: the story (The Boat That Must Reach the Top), from the cat's eye</title>
+<style>html,body{margin:0;overflow:hidden;background:#000}</style>
+<!-- Canal Lock slice 3 (the story). The built place with its life, and the REAL story started through src/placestory/hook.js and the story host, a scripted cat playing it (?canallock=1 is in the address):
+     Tansy's picture over her head, the red crank in the reeds, the windlass with it fitted, the water gauge rising, the steps up to the top, the three lanterns, Tansy's bowl at the cottage, and the story card.
+     Driven by tools/verify/canallock-story-shot.mjs: window.__shot(name) plays the script forward to the named moment (names in order), window.__stats(). Not the whole walk: no post effects, HUD or sound.
+     The walk's carry list is a small stand-in here (things lie where they are put and follow the cat's mouth). -->
+<script type="module">
+  import * as THREE from 'three';
+  import { setUpRenderer } from '/src/boot/rendersetup.js';
+  import { createSun, createFill } from '/src/render/rig.js';
+  import { buildCat } from '/src/cat/model.js';
+  import { loadCanallockStages } from '/src/world/canallockstages.js';
+  import { build } from '/src/world/canallock.js';
+  import { startPlaceStory, loadPlaceStory } from '/src/placestory/hook.js';
+  import { createStoryCard } from '/src/ui/storycard.js';
+  import * as SR from '/src/placestory/canallock/beats.js';
+
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  document.body.append(renderer.domElement);
+  const env = setUpRenderer(renderer, true);
+  renderer.setPixelRatio(1);
+  await loadCanallockStages();
+  const scene = new THREE.Scene();
+  const area = build(scene, {});
+  scene.environment = env;
+  scene.environmentIntensity = 0.45;
+  const sun = createSun();
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  Object.assign(sun.shadow.camera, { left: -45, right: 45, top: 45, bottom: -45, near: 1, far: 200 });
+  sun.position.setLength(60);
+  const fill = createFill(area.groundBounce);
+  scene.add(sun, fill);
+  const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.1, 300);
+  const cat = buildCat('tabby');
+  scene.add(cat);
+  const life = area.life({ reducedMotion: false });
+  const gy = (x, z) => area.ground.y(x, z);
+
+  // a small stand-in for the walk's carry list: things lie where they are put, and the held one follows the cat's mouth
+  const things = new Map();
+  const mouth = { held: null, grip: 0 };
+  const carry = {
+    mouth,
+    items: {
+      list: [],
+      addHidden(c) { const it = { ...c, story: false, onGround: false }; it.mesh.visible = false; scene.add(it.mesh); things.set(c.id, it); this.list.push(it); return it; },
+      placeAt(id, x, z) { const it = things.get(id); it.mesh.position.set(x, gy(x, z), z); it.mesh.visible = true; it.onGround = true; },
+      showAt() {}, hold() {},
+      take(id) { const it = things.get(id); if (!it) return; it.mesh.removeFromParent(); things.delete(id); this.list.splice(this.list.indexOf(it), 1); },
+    },
+  };
+
+  // the real story, through the register and the host
+  const state = { placeStories: {}, walks: { canallock: 0 } };
+  const toasts = [];
+  const walk = {
+    scene, areaData: area, ground: area.ground, reducedMotion: false, seed: 11, camera,
+    progression: { state, savePlaceStory: () => false },
+    hud: { toast: (text, pts, opts) => { toasts.push(text); opts?.onShown?.(); }, setToastHold() {} },
+    log: { awardOnce: () => 0 }, audio: {},
+  };
+  const session = { cat, carry, story: null, fx: { burst() {} }, pounceTime: 0, areaLife: life };
+  await loadPlaceStory('canallock', false);
+  startPlaceStory(session, { sessionStore: { isCurrent: () => true }, areaId: 'canallock', note: (where, err) => console.error(where, err), walk });
+  const story = session.story;
+  if (!story) throw new Error('no story for the canal lock');
+  const { running } = await import('/src/placestory/canallock/index.js');
+
+  let clock = 0, heading = 0, fixed = null;
+  const place = () => {
+    const c = cat.position;
+    if (fixed) { camera.position.set(fixed.at[0], fixed.at[1], fixed.at[2]); camera.lookAt(fixed.look[0], fixed.look[1], fixed.look[2]); return; }
+    const sx = Math.sin(heading), cz = Math.cos(heading);
+    camera.position.set(c.x - sx * 4.6 + cz * 1.2, c.y + 2.3, c.z - cz * 4.6 - sx * 1.2);
+    camera.lookAt(c.x + sx * 3, c.y + 0.8, c.z + cz * 3);
+  };
+  const frame = (dt) => {
+    for (const [id, it] of things) {
+      if (mouth.held?.id === id) it.mesh.position.set(cat.position.x + Math.sin(heading) * 0.55, cat.position.y + 0.3, cat.position.z + Math.cos(heading) * 0.55);
+    }
+    place();
+    life.update(dt, clock, { x: cat.position.x, z: cat.position.z }, camera);
+    story.update(dt, (clock += dt), cat.position);
+  };
+  const wait = (secs, until = () => false) => { for (let i = 0; i < secs * 30 && !until(); i++) frame(1 / 30); };
+  const toward = (p) => { heading = Math.atan2(p.x - cat.position.x, p.z - cat.position.z); cat.rotation.y = heading + Math.PI; }; // (the cat model faces -z at yaw 0)
+  const put = (p) => { cat.position.set(p.x, gy(p.x, p.z), p.z); };
+  const press = () => { story.offer({ cat: { position: cat.position }, prompt: null }, () => {}); story.interact(); };
+  const catAt = (p, face, secs = 0.6) => { put(p); toward(face); wait(secs); };
+  const cam = (at, lk, widen = true) => { const f = widen && innerWidth < 600 ? 1.5 : 1; fixed = { at: [lk[0] + (at[0] - lk[0]) * f, at[1] + (f - 1) * 0.8, lk[2] + (at[2] - lk[2]) * f], look: lk }; place(); };
+  const camG = (x, z, h, lk, widen = true) => cam([x, gy(x, z) + h, z], lk, widen); // (a camera `h` m over the ground at its own spot)
+  const carryCrank = () => { const it = [...things.values()][0]; put(it.mesh.position); mouth.held = { id: it.id }; wait(0.3); return it; };
+  const SHOTS = {
+    'arrival': () => { // the lower pound: the boat Wren moored, the red crank lying in the reeds beside it
+      fixed = null;
+      catAt({ x: SR.CRANK.x - 3, z: SR.CRANK.z + 3.4 }, SR.CRANK, 0.5);
+      cam([SR.CRANK.x - 3.5, 2.2, SR.CRANK.z + 6], [SR.CRANK.x + 2, 0.9, SR.CRANK.z - 1.5]);
+    },
+    'tansy': () => { // Tansy at the cottage garden gate with her crank picture over her head
+      fixed = null;
+      const t = life.state().tansy;
+      catAt({ x: t.x - 3, z: t.z - 3.4 }, { x: t.x, z: t.z }, 0.5);
+      camG(t.x - 4.2, t.z - 7.5, 2.4, [t.x + 0.5, gy(t.x, t.z) + 1.2, t.z]);
+    },
+    'crank-fitted': () => { // the crank fitted on the windlass post, the lock beyond
+      fixed = null;
+      carryCrank();
+      catAt({ x: SR.WINDLASS.x + 1.2, z: SR.WINDLASS.z + 1.3 }, SR.WINDLASS, 0.4);
+      press(); mouth.held = null; wait(0.6);
+      cam([SR.WINDLASS.x + 3.5, gy(SR.WINDLASS.x, SR.WINDLASS.z) + 2.2, SR.WINDLASS.z + 4.5], [SR.WINDLASS.x - 0.5, gy(SR.WINDLASS.x, SR.WINDLASS.z) + 1.1, SR.WINDLASS.z]);
+    },
+    'two-to-turn': () => { // the windlass wound; the beam's post next, with the two-hands picture
+      fixed = null;
+      catAt({ x: SR.WINDLASS.x + 1.2, z: SR.WINDLASS.z + 1.3 }, SR.WINDLASS, 0.3);
+      press(); wait(0.4);
+      catAt({ x: SR.BEAM.x + 1.2, z: SR.BEAM.z + 1.3 }, SR.BEAM, 0.3);
+      camG(SR.BEAM.x + 5, SR.BEAM.z - 3.4, 2.4, [SR.BEAM.x - 0.5, gy(SR.BEAM.x, SR.BEAM.z) + 1, SR.BEAM.z + 0.5]);
+    },
+    'gauge-rising': () => { // the beam pushed: the gauge climbs
+      fixed = null;
+      press(); wait(SR.RISE_S * 0.6);
+      cat.visible = true;
+      catAt({ x: SR.GAUGE.x - 1.6, z: SR.GAUGE.z + 1.8 }, SR.GAUGE, 0.2);
+      cam([SR.GAUGE.x - 3, gy(SR.GAUGE.x, SR.GAUGE.z) + 2, SR.GAUGE.z + 5], [SR.GAUGE.x + 0.3, gy(SR.GAUGE.x, SR.GAUGE.z) + 1.3, SR.GAUGE.z]);
+    },
+    'top-of-steps': () => { // up the stone steps to the top, the upper pound beyond
+      fixed = null;
+      wait(SR.RISE_S);
+      catAt({ x: SR.TOP.x, z: SR.TOP.z + 0.3 }, { x: SR.TOP.x + 10, z: SR.TOP.z - 2 }, 0.8);
+      cam([SR.TOP.x - 8, gy(SR.TOP.x, SR.TOP.z) + 3.2, SR.TOP.z + 6], [SR.TOP.x + 6, gy(SR.TOP.x, SR.TOP.z) + 0.8, SR.TOP.z - 2]);
+    },
+    'lanterns': () => { // all three lanterns lit along the towpath
+      fixed = null;
+      for (const l of SR.LANTERNS) { catAt({ x: l.x - 1.2, z: l.z + 0.2 }, l, 0.3); press(); }
+      wait(1.6);
+      cat.visible = true;
+      const l1 = SR.LANTERNS[1];
+      camG(SR.LANTERNS[0].x - 6, SR.LANTERNS[0].z - 2.2, 2.6, [l1.x, gy(l1.x, l1.z) + 1.4, l1.z]);
+    },
+    'supper': () => { // Tansy's bowl by the cottage, filled
+      fixed = null;
+      catAt({ x: SR.BOWL.x - 1.2, z: SR.BOWL.z + 0.8 }, SR.BOWL, 0.3);
+      press(); wait(1.2);
+      camG(SR.BOWL.x - 2.5, SR.BOWL.z - 4.2, 2.2, [SR.BOWL.x, gy(SR.BOWL.x, SR.BOWL.z) + 0.5, SR.BOWL.z]);
+    },
+  };
+  window.__spots = [...Object.keys(SHOTS), 'card'];
+  window.__shot = (name) => {
+    if (name === 'card') {
+      const card = createStoryCard({ place: 'canallock', progression: { state }, touch: innerWidth < 600 });
+      card.open();
+      document.title = 'card';
+    } else SHOTS[name]();
+    renderer.render(scene, camera);
+    return name;
+  };
+  window.__stats = () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, beat: running.now.beat, toasts: toasts.length, state: running.now.state });
+  window.__ready = true;
+</script>
