@@ -49,7 +49,7 @@ describe('Bamboo Mist on the maps: switch off (nothing changes)', () => {
 
 describe('Bamboo Mist on the maps: ?bamboo=1', () => {
   it('has a spot clear of every place, a land colour, an icon, a region and a road from Jungle Lodge; open after two Jungle Lodge walks', async () => {
-    const { wm, CATALOG, regions, icons } = await load('?bamboo=1');
+    const { wm, CATALOG, regions, icons } = await load('?bamboo=1&canallock=0');
     const [x, y] = wm.LAYOUT.bamboo;
     for (const [id, [px, py]] of Object.entries(wm.LAYOUT)) if (id !== 'bamboo' && id !== 'moon') expect(Math.hypot(x - px, y - py), id).toBeGreaterThanOrEqual(168);
     expect(Math.hypot(x - 100, y - 150), 'the fixture world of test/newworld.test.js').toBeGreaterThan(2 * 84);
@@ -68,7 +68,7 @@ describe('Bamboo Mist on the maps: ?bamboo=1', () => {
   });
 
   it('Jungle Lodge has a named signpost to it, the village a way back, both live, each on open ground inside its bounds', async () => {
-    const { gw, CATALOG } = await load('?bamboo=1');
+    const { gw, CATALOG } = await load('?bamboo=1&canallock=0');
     expect(gw.liveEndsFor('jungle', CATALOG).map((e) => e.id)).toContain('jungle-bamboo');
     expect(gw.liveEndsFor('jungle', CATALOG).find((e) => e.id === 'jungle-bamboo')).toMatchObject({ to: 'bamboo', look: 'signpost', sign: true, x: 0, z: -34.5, faces: 'north' });
     expect(gw.liveEndsFor('bamboo', CATALOG)).toMatchObject([{ id: 'bamboo-jungle', to: 'jungle', look: 'signpost', x: -34, z: 29.5, faces: 'south' }]);
@@ -88,7 +88,7 @@ describe('Bamboo Mist on the maps: ?bamboo=1', () => {
   });
 
   it('is a stop of the 3-D map joined to Jungle Lodge; the stick, the pad and a tap all go there and back', async () => {
-    const { CATALOG, model, graph } = await load('?bamboo=1');
+    const { CATALOG, model, graph } = await load('?bamboo=1&canallock=0');
     const m = model.walkMapModel(save(CATALOG, 2), CATALOG);
     const stop = m.stops.find((s) => s.id === 'bamboo');
     const snow = m.stops.find((s) => s.id === 'jungle');
@@ -105,7 +105,7 @@ describe('Bamboo Mist on the maps: ?bamboo=1', () => {
   });
 
   it('has its own small cheap landmark, not the signpost every unmodelled place gets', async () => {
-    await load('?bamboo=1');
+    await load('?bamboo=1&canallock=0');
     const { drawLandmark } = await import('../src/worldwalk/landmarks.js');
     const { Soup } = await import('../src/worldwalk/soup.js');
     const draw = (/** @type {string} */ id) => { const soup = new Soup(); drawLandmark(soup, { id, x: 0, z: 0, h: 0 }, () => [0.5, 0.5, 0.5]); return soup; };
