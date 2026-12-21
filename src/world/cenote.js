@@ -1,6 +1,6 @@
 // =============================================================================
 // CENOTE PUEBLO (slice 1: the place). A small hill village at noon, 90 x 100 m: a single ochre lane climbs a hillside from a round swimming sinkhole (the cenote) to a small paved plaza with a well and a bell post,
-// between fourteen whitewashed houses. Behind ?cenote=1 only: no catalog row, no map place, no gate, no walk count. Nothing alive yet (life, story and jobs are later slices). Every number is the plan's
+// between fourteen whitewashed houses. Behind ?cenote=1 only: no catalog row, no map place, no gate, no walk count. Slice 2 adds the animals only (cenotelife.js, lazy; no people: the spec's care rules); story and jobs are later slices. Every number is the plan's
 // (cenotepuebloplan.js, with the world's own layer in cenoteplan.js); the drawn village is the lazy stage (cenotestageb.js). Always a bright warm day (the walk's "evening" switch: no weather). Draws no random number
 // and reads no clock; builds in withLocalUuids.
 // =============================================================================
@@ -78,7 +78,7 @@ export function build(/** @type {import('three').Scene} */ scene, { water = {} }
       duskLight: { ...CENOTE_LIGHT },
       evening: true, // the walk's one switch for "no weather": a bright warm noon is the place's own light
       strayCap: 0,
-      life: () => ({ update() {}, dispose() {} }),
+      life: (/** @type {Record<string, unknown>} */ ctx) => ST.b?.life?.({ scene, reducedMotion: !!ctx?.reducedMotion, audio: ctx?.audio, tier: ctx?.tier }) ?? { update() {}, dispose() {} },
     };
   });
 }
