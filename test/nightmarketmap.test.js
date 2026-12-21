@@ -51,7 +51,7 @@ describe('Night Market on the maps: ?nightmarket=0 (switched off, nothing change
   });
 
   it('the land is the grid and the pan outline it was (no island, no spur)', async () => {
-    await load('?aurora=0&nightmarket=0&cenote=0&fjord=0&windisle=0');
+    await load('?aurora=0&nightmarket=0&cenote=0&fjord=0&windisle=0&sunreed=0');
     const t = await import('../src/worldwalk/terrain.js');
     expect(t.PAN_LAND).toBe(t.COAST);
     expect(t.groundH(200, 40)).toBeLessThan(0);
@@ -128,7 +128,7 @@ describe('Night Market on the maps: ?nightmarket=1', () => {
   });
 
   it('the island lifts it out of the sea, with a causeway to it; the pan outline reaches east to it and stays a simple loop', async () => {
-    await load('?nightmarket=1&aurora=0&cenote=0&fjord=0&windisle=0');
+    await load('?nightmarket=1&aurora=0&cenote=0&fjord=0&windisle=0&sunreed=0');
     const t = await import('../src/worldwalk/terrain.js');
     expect(t.groundH(200, 40)).toBeGreaterThan(0.3);
     expect(t.groundH(188, 39)).toBeGreaterThan(0.3); // (the causeway, over the water between the coast and the island)
