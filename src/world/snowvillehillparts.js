@@ -13,6 +13,8 @@ import { COL, lines, snowColour, paint, box, cyl, ball, gable, firParts, hot } f
 import { peakGeometry } from './snowvillebeauty.js';
 import { mulberry32 } from '../rng.js';
 import { drawLift } from './snowvilleliftparts.js';
+import { nearTrail, onTrail } from './snowvilletrailsplan.js';
+import { drawTrails } from './snowvilletrailsparts.js';
 
 /** @typedef {ReturnType<typeof import('./snowvilleparts.js').createKit>} Kit */
 /** @typedef {ReturnType<typeof import('./snowvilleparts.js').snowvilleMaterials>} Mats */
@@ -72,6 +74,9 @@ function hillColour(/** @type {number} */ x, /** @type {number} */ z, /** @type 
     _c.lerp(_d.setHex(0xf2e8ee), 0.14 * north * fall(Math.abs(x - 14), 24)); // a rosy light on the east side
     const g = -C.pathGap(x, z); // inside a path (metres in from its edge): groomed, paler, a little blue
     if (g > -0.6) _c.lerp(_d.setHex(0xe4eef9), 0.7 * clamp01((g + 0.6) / 1.2));
+    const tr = nearTrail(x, z); // a ski trail's lane: packed, pale, with a breath of its colour (the lane's edge is soft, at this ground's 2 m)
+    if (tr.d < 1.4) { const k = clamp01((1.4 - tr.d) / 1.6); _c.lerp(_d.setHex(0xffffff), 0.95 * k); _c.lerp(_d.setHex(tr.t.hex), 0.2 * k * clamp01(1 - Math.abs(tr.d + 1.2) / 2.2)); }
+    if (tr.d > 0.9 && tr.d < 3.4) _c.lerp(_d.setHex(0x86a0cc), 0.5 * Math.sin(Math.PI * (tr.d - 0.9) / 2.5) * north); // a soft blue shoulder just outside the lane, so its edge reads
     for (const f of firs) {
       const dd = Math.hypot(x - f.x, z - f.z);
       if (dd < 3.4) { _c.lerp(_d.setHex(0xa9bbd0), 0.4 * fall(dd, 3.4)); _c.lerp(_d.setHex(0x8f9fa0), 0.3 * fall(dd, 1.1)); }
@@ -168,9 +173,9 @@ function drawDrifts(/** @type {Kit} */ kit, /** @type {Mats} */ M) {
   const rng = mulberry32(0x68647266);
   const solid = C.catskiareacolliders();
   let n = 0; let tries = 0;
-  while (n < 22 && tries++ < 600) {
+  while (n < 15 && tries++ < 600) {
     const x = -37 + rng() * 74; const z = -40 - rng() * 52; const s = 0.7 + rng() * 1.1; const yaw = rng() * 3.14;
-    if (C.pathGap(x, z) < s * 1.6 + 0.8 || solid.some((c) => Math.hypot(x - c.x, z - c.z) < c.r + s * 1.8)) continue;
+    if (C.pathGap(x, z) < s * 1.6 + 0.8 || onTrail(x, z, s * 1.7 + 0.4) || solid.some((c) => Math.hypot(x - c.x, z - c.z) < c.r + s * 1.8)) continue;
     kit.put('paint', M.paint, paint(at(ball(s, 7, 4).scale(1.7, 0.36, 1), x, z, -0.06, yaw), n % 3 ? COL.snowBright : COL.snow, Math.sin(n * 2.3)), { noCast: true });
     n++;
   }
@@ -250,6 +255,7 @@ export function drawHill(/** @type {Kit} */ kit, /** @type {Mats} */ M, /** @typ
   drawHut(kit, M);
   drawFirs(kit, M, low);
   drawDrifts(kit, M);
+  drawTrails(kit, M, { low }); // the ski trails (slices 3 and 4): stakes, gates, Hop Hill's bumps, the three signs
   drawLift(kit, M); // the chairlift's cables, towers, wheels, cabins and the red mat (the chairs themselves are the lift's live)
   for (const k of H.hillRidge()) kit.put('ridge', M.paint, peakGeometry(k), { noCast: true }); // behind the summit, so the hut reads against the far peaks
 }
