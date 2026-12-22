@@ -496,11 +496,11 @@ describe('Lavender Valley: the painted ground (beauty pass; the shared nature ki
     expect(earth.material).not.toBeInstanceOf(K.PaintedGroundMaterial);
     expect(sc.getObjectByName('natureground:dressing')).toBeUndefined();
   });
-  it('keeps the cart track calm (the clearest strip), the open terraces patterned, and the stream\'s bed stony', () => {
+  it('keeps the cart track calm (the clearest strip), the open terraces patterned, and no cobble line along the stream\'s bed', () => {
     const mode = (/** @type {number} */ x, /** @type {number} */ z) => at(x, z)[3] / 255;
     for (const [ax, az, bx, bz] of P.PATHS[0].segs) expect(mode((ax + bx) / 2, (az + bz) / 2), `track ${ax},${az}`).toBeLessThan(0.3);
     expect(mode(-30, 30)).toBeGreaterThan(0.2); // open grass in the south-west
-    expect(mode(0, 30)).toBeGreaterThan(0.6); // the dry bed: bedded cobbles
+    expect(mode(0, 30)).toBeLessThan(0.3); // the dry bed: no cobble strip (it read as a blue-grey line across the lawn)
   });
   it('strews pebbles, stones and dry tufts the same every time, in one mesh: inside the walk, clear of paths, ramps, the bridge, colliders, risers and the lavender rows, level ground only, capped, LOW about half, LITE none', () => {
     const a = LG.lavenderDressingPlacements(), b = LG.lavenderDressingPlacements();

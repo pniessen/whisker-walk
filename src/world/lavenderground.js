@@ -1,7 +1,7 @@
 // Lavender Valley: the painted ground (the shared nature kit's ground, src/world/natureground*.js; docs/nature-kit/ground.md). The terraces' flat tops, the cart track, the ramps and the dry
 // stream's bed are one merged mesh ('lavender:earthflat', lavenderstageb.js); its material is swapped for the kit's painted meadow, read by world x and z, so it lies on every terrace, ramp and
 // cascade with no new draw: pale chalky soil between the lavender rows (the rows' own strips stay green), dry straw-gold patches and fresher green ones, the upper terraces drier, scree at the
-// foot of every dry-stone riser, grey cobbles in the dry stream's bed, needle and leaf litter at the cypress and olive feet, and the cart track's calm pale sand with a worn, dry verge.
+// foot of every dry-stone riser, needle and leaf litter at the cypress and olive feet, and the cart track's calm pale sand with a worn, dry verge.
 // Then a few half-sunk limestone pebbles and dry tufts in the life (thicker at the path edges and the wall feet). Nature is true: this is the pale limestone and gravel of a lavender
 // terrace in Provence-like hill country: chalky soil, dry grass, flint and limestone fragments, a dry cobbled stream bed, litter under olives and cypresses.
 // The paint is made at build (no tier is known yet, so HIGH); the life sets the tier (LOW: one grain sample and half the dressing; LITE: the colours only, no dressing).
@@ -15,7 +15,7 @@ import { makePaintedGround, makeGroundDressing, dressingPlacements, pathGap } fr
 const B = P.LAVENDER_BOUNDS;
 const GROUND = P.createLavenderGround();
 const SOLIDS = P.lavenderColliders();
-const TRACK_SAND = 0xc9b788;
+const TRACK_SAND = 0xe2d4aa; // as pale and warm as the track on main (about 202,195,170 lit), so it stands clear of the grass
 const PITCH = P.ROW_PITCH * 3, PIECE = 3;
 
 /** The lavender rows' centre lines, as lavenderland.js's drawRows lays them (the same contour curve, the same clear places): one group per row, pieces of 3 m. */
@@ -54,8 +54,6 @@ export const LAVENDER_TREES = Object.freeze([
 
 /** Distance to the nearest dry-stone riser's low side (negative on the wall); the upper side is far, so the scree lies at the foot only. */
 const riserFoot = (/** @type {number} */ x, /** @type {number} */ z) => Math.min(...P.RISERS.map((w) => (z >= w.z ? z - w.z - 0.1 : w.z - z + 2.5))); // the wall's own thickness is behind its face
-/** The dry stream's bed edge: negative inside. */
-const bedEdge = (/** @type {number} */ x) => Math.abs(x) - P.BED_HW;
 
 /** The recipe: the terraces' whole 100 x 90 m box, edge to edge. */
 export const LAVENDER_GROUND_RECIPE = Object.freeze({
@@ -69,16 +67,15 @@ export const LAVENDER_GROUND_RECIPE = Object.freeze({
   trees: LAVENDER_TREES,
   defaults: false,
   zones: /** @type {Zone[]} */ ([
-    { near: () => -1, within: 1, colour: 0xd0c498, amount: 0.4, modeAmount: 0.25 }, // the pale chalky soil under it all
+    { near: () => -1, within: 1, colour: 0xd0c498, amount: 0.18, modeAmount: 0.25 }, // the pale chalky soil under it all
     { near: 'noise', scale: 9, within: 0.6, ground: 'straw', amount: 0.62, modeAmount: 0 }, // sun-dried gold patches
     { near: 'noise', scale: 5, within: 0.7, colour: 0x7ea84c, amount: 0.5, modeAmount: 0 }, // fresher green tufts of grass
     { near: (x, z) => z + 10, from: 0, within: 12, ground: 'straw', amount: 0.3, modeAmount: 0, wobble: 5 }, // the upper terraces are drier
     { near: ROWS, from: 0.5, within: 1.4, colour: 0x7a9a4a, amount: 0.7, modeAmount: 0, wobble: 0.3 }, // grass and leaf litter under each lavender row; the pale soil shows between
-    { near: (x) => bedEdge(x), from: -0.1, within: 0.25, ground: 'shingle', amount: 0.8, wobble: 0.35 }, // the dry stream's bed: cobbles
     { near: 'wall', within: 2.4, ground: 'scree', amount: 0.55, wobble: 1.1 }, // limestone scree at the foot of each riser
     { near: 'tree', within: 1.0, ground: 'litter', amount: 0.38, wobble: 0.5 }, // needles and leaves round the cypress and olive feet
-    { near: 'path', from: 0.05, within: 0.7, ground: 'straw', amount: 0.3, wobble: 0.35 }, // the track's dry, worn verge
-    { near: 'path', from: -0.3, within: 0.08, colour: TRACK_SAND, amount: 0.97, mode: 0.14, wobble: 0.15 }, // the cart track: calm pale sand, the clearest strip
+    { near: 'path', from: 0.05, within: 0.4, ground: 'straw', amount: 0.14, wobble: 0.35 }, // the track's dry, worn verge
+    { near: 'path', from: -0.3, within: 0.05, colour: TRACK_SAND, amount: 1, mode: 0.14, wobble: 0.1 }, // the cart track: calm pale sand, the clearest strip
   ]),
   key: 'lavender',
 });
