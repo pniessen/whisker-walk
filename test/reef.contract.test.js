@@ -27,6 +27,8 @@ const m_reefparts = await import('../src/world/reefparts.js');
 const m_reefplan = await import('../src/world/reefplan.js');
 const m_reefsound = await import('../src/world/reefsound.js');
 const m_reefdivers = await import('../src/world/reefdivers.js');
+const m_undergrowth = await import('../src/world/reefundergrowth.js');
+const { meadowPlacements } = await import('../src/world/natureplantmeadow.js');
 const S = m_reefsound;
 const P = m_reefplan;
 const V = m_reefdivers;
@@ -50,7 +52,7 @@ afterEach(() => { vi.useRealTimers(); });
 
 // ---------- the frame ----------
 // Ceilings: every mesh is a draw (test/helpers/lifebudget.js).
-const CEILING = { build: { meshes: 23, casters: 1, triangles: 43705 }, whole: { meshes: 96, casters: 1, triangles: 71195 } };
+const CEILING = { build: { meshes: 23, casters: 1, triangles: 43705 }, whole: { meshes: 98, casters: 1, triangles: 71250 } };
 const FRAMES = [
   ['the real clock', null],
 ];
@@ -888,3 +890,40 @@ describe('people pass: the reef divers', () => {
   });
 });
 }
+
+describe('beauty pass: the undergrowth (seagrass drifts at the arch)', () => {
+  const U = m_undergrowth;
+  const spots = (tier) => meadowPlacements(U.meadowOptions(tier));
+  const mk = (tier, reducedMotion = false) => { const scene = new THREE.Scene(); return { scene, g: U.createReefUndergrowth({ scene, tier, reducedMotion }) }; };
+  it('the same seed gives the same tufts, and they stand at kit size', () => {
+    expect(spots('high')).toEqual(spots('high'));
+    for (const p of spots('high')) expect(p.scale).toBeLessThan(1.6);
+  });
+  it('every tuft and weed is inside a drift, off the doorway lane, the pillars and the ladder foot, and clear of every collider', () => {
+    const cols = P.reefColliders();
+    const all = [...spots('high'), ...U.weedSpots()];
+    expect(spots('high').length).toBeGreaterThan(30);
+    for (const p of all) {
+      expect(U.undergrowthOk(p.x, p.z) || U.weedSpots().includes(p)).toBe(true);
+      expect(Math.abs(p.x) > U.UG.laneHalf || p.z < 26).toBe(true);
+      expect(Math.hypot(p.x - U.UG.ladderFoot[0], p.z - U.UG.ladderFoot[1])).toBeGreaterThan(U.UG.ladderClear - 0.01);
+      for (const c of cols) expect(Math.hypot(p.x - c.x, p.z - c.z)).toBeGreaterThan((c.r ?? 0.5) + 0.25);
+    }
+  });
+  it('is two draw calls and at most 2,500 triangles on HIGH, LOW draws at most half the triangles, LITE draws nothing', () => {
+    const hi = mk('high'); const lo = mk('low'); const li = mk('lite');
+    const tris = (g) => g.stats.tris;
+    expect(hi.g.stats.calls).toBe(2); expect(tris(hi.g)).toBeLessThanOrEqual(2500); expect(tris(hi.g)).toBeGreaterThan(1500);
+    expect(lo.g.stats.calls).toBeLessThanOrEqual(2); expect(tris(lo.g)).toBeLessThanOrEqual(tris(hi.g) / 2);
+    expect(li.g.objects.length).toBe(0); expect(tris(li.g)).toBe(0);
+    for (const x of [hi, lo, li]) { x.g.update(1, { x: 0, z: 36 }); x.g.dispose(); expect(x.scene.children.length).toBe(0); }
+  });
+  it('reduced motion holds one still frame whatever the time', () => {
+    const a = mk('high', true); const b = mk('high', true);
+    const pos = (g) => g.objects.map((o) => o.children[0]?.geometry?.attributes?.position?.array?.length ?? 0);
+    a.g.update(1, { x: 0, z: 36 }); b.g.update(77, { x: -3, z: 33 });
+    const mat = (g) => g.objects.map((o) => Array.from(o.children[0]?.instanceMatrix?.array ?? []).join());
+    expect(mat(a.g)).toEqual(mat(b.g)); expect(pos(a.g)).toEqual(pos(b.g));
+    a.g.dispose(); b.g.dispose();
+  });
+});
