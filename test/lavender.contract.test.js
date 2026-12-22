@@ -413,6 +413,98 @@ describe('Lavender Valley: the story (The Slow Afternoon, slice 3)', () => {
   });
 });
 
+describe('Lavender Valley: the landmark and walls beauty pass (the farmhouse and barn roof rebuilt, the terrace walls and bridge in stone courses)', async () => {
+  const W = await import('../src/world/lavenderwalls.js');
+  const Hs = await import('../src/world/lavenderhouse.js');
+  const geoSig = (/** @type {THREE.BufferGeometry | null} */ g) => (g ? Array.from(/** @type {Float32Array} */ (g.attributes.position.array)).map((v) => Math.round(v * 1000)).join(',') : '');
+  const tris = (/** @type {THREE.BufferGeometry | null} */ g) => (g ? g.attributes.position.count / 3 : 0);
+  /** What the farmhouse and the barn's roof put in the kit: [bucket, geometry]. */
+  const drawn = (/** @type {'house' | 'barn'} */ which) => {
+    /** @type {[string, THREE.BufferGeometry][]} */ const out = [];
+    const kit = { put: (/** @type {string} */ k, /** @type {unknown} */ _m, /** @type {THREE.BufferGeometry} */ g) => { out.push([k, g]); }, meshes: () => [] };
+    const flatGround = { y: () => 0 };
+    if (which === 'house') Hs.drawFarmhouse(/** @type {never} */ (kit), /** @type {never} */ ({ paint: null }), flatGround);
+    else Hs.drawBarnRoof(/** @type {never} */ (kit), /** @type {never} */ ({ paint: null }), P.BARN.x, 3.6, P.BARN.z, P.BARN.w, P.BARN.d, 2.2);
+    return out;
+  };
+
+  it('lays the same wall stones every time (seeded: no random number, no clock), and the same farmhouse', () => {
+    expect(geoSig(W.wallsGeometry(1))).toBe(geoSig(W.wallsGeometry(1)));
+    expect(geoSig(W.wallsGeometry(0.5))).toBe(geoSig(W.wallsGeometry(0.5)));
+    expect(drawn('house').map(([k, g]) => k + geoSig(g)).join('|')).toBe(drawn('house').map(([k, g]) => k + geoSig(g)).join('|'));
+    for (const f of ['lavenderfacets', 'lavenderwalls', 'lavenderhouse']) {
+      const src = readSource(`src/world/${f}.js`);
+      expect(src, f).not.toMatch(/Math\.random|performance\.now|Date\.now|requestAnimationFrame/); // nothing moves: reduced motion is the same still frame
+    }
+  });
+  it('keeps the stones on the wall faces: inside the walk, off every ramp and the stream, on the risers and the bridge only', () => {
+    const g = /** @type {THREE.BufferGeometry} */ (W.wallsGeometry(1));
+    const pos = g.attributes.position, B = P.LAVENDER_BOUNDS, D = P.BRIDGE_DECK;
+    const rz = P.RISERS.map((r) => r.z);
+    for (let i = 0; i < pos.count; i++) {
+      const x = pos.getX(i), z = pos.getZ(i);
+      expect(x >= B.minX - 0.01 && x <= B.maxX + 0.01, `x ${x}`).toBe(true);
+      const onRiser = rz.some((w) => z >= w - 0.001 && z <= w + 0.12), onBridge = z >= D.minZ - 0.2 && z <= D.maxZ + 0.2 && Math.abs(x) <= P.BED_HW + 0.3;
+      expect(onRiser || onBridge, `a stone off the walls at ${x}, ${z}`).toBe(true);
+      if (onRiser && !onBridge) {
+        expect(Math.abs(x) > P.BED_HW + 0.3, `stone in the stream at ${x}`).toBe(true);
+        for (const c of P.CROSSINGS) if (Math.abs(c.z - z) < 0.2) expect(Math.abs(x - c.x) >= P.RAMP_W / 2 + 0.2, `stone on the ramp at ${c.x}`).toBe(true);
+      }
+    }
+  });
+  it('adds no collider and stays clear of every solid', () => {
+    expect(area.colliders.length).toBe(P.lavenderColliders().length);
+    const g = /** @type {THREE.BufferGeometry} */ (W.wallsGeometry(1)), pos = g.attributes.position;
+    for (const c of P.lavenderColliders()) for (let i = 0; i < pos.count; i += 7) expect(Math.hypot(pos.getX(i) - c.x, pos.getZ(i) - c.z), `a wall stone inside a collider at ${c.x}, ${c.z}`).toBeGreaterThan(c.r - 0.05);
+  });
+  it('is capped: the walls at most 850 triangles, LOW at most half of them, LITE none, and the rebuilt shapes add at most 1,500 net triangles with them', () => {
+    const full = tris(W.wallsGeometry(1)), low = tris(W.wallsGeometry(0.5));
+    expect(full).toBeGreaterThan(300);
+    expect(full).toBeLessThanOrEqual(850);
+    expect(low).toBeLessThanOrEqual(full / 2);
+    expect(low).toBeGreaterThan(0);
+    expect(W.wallsGeometry(0)).toBeNull();
+    const house = drawn('house').reduce((n, [, g]) => n + tris(g), 0), barn = drawn('barn').reduce((n, [, g]) => n + tris(g), 0);
+    expect(house).toBeLessThanOrEqual(1200);
+    expect(barn).toBeLessThanOrEqual(240); // 200 in round one; round two adds the gable's planks (the net 1,500 below still holds)
+    expect(full + (house - 614) + (barn - 12)).toBeLessThanOrEqual(1500); // 614 and 12: what the plain farmhouse (with its courtyard) and the barn's plain roof drew
+  });
+  it('lays the courses by tier: all of them by default, half on LOW, none on LITE, once only, one mesh and no light', () => {
+    const run = (/** @type {Parameters<typeof W.applyWalls>[1]} */ tier) => { const s = new THREE.Scene(); const added = W.applyWalls(s, tier); const again = W.applyWalls(s, tier); return { s, added, again }; };
+    const full = run(null), low = run({ name: 'low', rung: 3 }), lite = run({ name: 'lite', bare: true, rung: 7 });
+    expect(full.added.length).toBe(1);
+    expect(full.again.length).toBe(0);
+    expect(full.added[0].name).toBe(W.WALLS_MESH);
+    expect(full.added[0].castShadow).toBe(false);
+    expect(full.s.children.some((o) => /** @type {{ isLight?: boolean }} */ (o).isLight)).toBe(false);
+    expect(tris(low.added[0].geometry)).toBeLessThanOrEqual(tris(full.added[0].geometry) / 2);
+    expect(lite.added.length).toBe(0);
+    expect(lite.s.children.length).toBe(0);
+  });
+  it('keeps the farmhouse and the barn roof where they were: inside the old footprints, never a hole on any tier (they are drawn with the place, not by tier)', () => {
+    const F = P.FARMHOUSE, parts = drawn('house');
+    expect(parts.length).toBeGreaterThan(5);
+    for (const [, g] of parts.filter(([k, q]) => (k === 'flat' || k === 'solid') && tris(q) > 200)) { // the shell's own big geometries (the roof core and the detail), not the courtyard's pieces
+      g.computeBoundingBox();
+      const bb = /** @type {THREE.Box3} */ (g.boundingBox);
+      expect(bb.min.x).toBeGreaterThanOrEqual(F.x - 3.2);
+      expect(bb.max.x).toBeLessThanOrEqual(F.x + 3.2);
+      expect(bb.min.z).toBeGreaterThanOrEqual(F.z - 2.5);
+      expect(bb.max.z).toBeLessThanOrEqual(F.z + 2.5);
+      expect(bb.min.y).toBeGreaterThanOrEqual(-0.05);
+      expect(bb.max.y).toBeLessThanOrEqual(5.4);
+    }
+    for (const [, g] of drawn('barn')) {
+      g.computeBoundingBox();
+      const bb = /** @type {THREE.Box3} */ (g.boundingBox), b = P.BARN;
+      expect(bb.min.x).toBeGreaterThanOrEqual(b.x - b.w / 2 - 0.9);
+      expect(bb.max.x).toBeLessThanOrEqual(b.x + b.w / 2 + 0.9);
+      expect(bb.min.z).toBeGreaterThanOrEqual(b.z - b.d / 2 - 1.1);
+      expect(bb.max.z).toBeLessThanOrEqual(b.z + b.d / 2 + 1.1);
+    }
+  });
+});
+
 // ---- the far view and the air (beauty pass): src/world/lavenderfar.js -----------------------------------------------------------------------------------------------------------------------
 describe('Lavender Valley: the far view and the air (beauty pass)', () => {
   const mkFar = (opts = {}) => {
