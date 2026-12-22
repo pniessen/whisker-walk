@@ -34,7 +34,7 @@ export const BIRDS = /** @type {readonly Bird[]} */ (freeze([
   { kind: 'crow', x: 12, z: -18, y: YARD_Y, yaw: -2, scale: 1.8, look: JACKDAW },
   { kind: 'crow', x: -6, z: -22.5, y: YARD_Y, yaw: 2.4, scale: 1.8, look: JACKDAW },
   { kind: 'crow', x: 10, z: -5, y: YARD_Y, yaw: -0.5, scale: 1.8, look: JACKDAW },
-  { kind: 'crow', x: -3.5, z: 30.5, y: 0, yaw: 0.8, scale: 2.1, look: BLACKBIRD },
+  { kind: 'crow', x: -6.5, z: 30.5, y: 0, yaw: 0.8, scale: 2.1, look: BLACKBIRD },
   { kind: 'songbird', x: 4.5, z: 15.7, y: 0, yaw: -2.3, scale: 2.1, look: ROBIN },
   { kind: 'crow', x: -15, z: -17, y: YARD_Y, yaw: 1.4, scale: 1.8, look: JACKDAW }, // the fifth and sixth jackdaws (the life's old six, all back)
   { kind: 'crow', x: 16, z: -23, y: YARD_Y, yaw: -1.1, scale: 1.8, look: JACKDAW },

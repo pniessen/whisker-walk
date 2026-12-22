@@ -23,7 +23,7 @@ const SUN_LIGHT = Object.freeze({
   lawnTint: Object.freeze({ desat: 0, dark: 1, cool: Object.freeze([1, 1, 1]) }),
 });
 
-export function build(/** @type {import('three').Scene} */ scene) {
+export function build(/** @type {import('three').Scene} */ scene, /** @type {{ water?: { quality?: { bare?: boolean, rung?: number, name?: string } | null } }} */ opts = {}) {
   return withLocalUuids('dunes-build', () => {
     b.applySky(scene, SKY.top, SKY.horizon);
     if (scene.fog instanceof THREE.Fog) { scene.fog.near = P.LOOK.fogNear; scene.fog.far = P.LOOK.fogFar; } // warm haze: the far dunes and buttes melt into the horizon
@@ -37,7 +37,7 @@ export function build(/** @type {import('three').Scene} */ scene) {
       name: P.DUNES_NAME,
       bounds: { ...P.DUNES_BOUNDS },
       spawn: { ...P.DUNES_SPAWN },
-      colliders: [...P.dunesColliders(), ...(ST.b?.colliders?.() ?? [])].map((c) => ({ ...c })),
+      colliders: [...P.dunesColliders(), ...(ST.b?.colliders?.(((t) => (!t ? 'high' : t.bare || (t.rung ?? 0) >= 5 ? 'lite' : t.name === 'low' || (t.rung ?? 0) >= 3 ? 'low' : 'high'))(opts.water?.quality)) ?? [])].map((c) => ({ ...c })),
       ground: P.createDunesGround(), // the dunes: soft rises, never steeper than 0.55 (30 degrees), walkable everywhere
       waters: [], // no swimming in slice 1: the pool is shallow
       waterFx: [],
