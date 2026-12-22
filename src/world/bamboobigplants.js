@@ -11,7 +11,7 @@ import { hash01 } from './hashmath.js';
 import { mulberry32 } from '../rng.js';
 import { litMaterial } from '../render/materials.js';
 
-export const BP = Object.freeze({ sprayed: 30, clumps: 4, perClump: 3, shoots: 6, culms: 'bamboo-bp:culms', leaves: 'bamboo-bp:leaves' });
+export const BP = Object.freeze({ sprayed: 44, clumps: 4, perClump: 3, shoots: 6, culms: 'bamboo-bp:culms', leaves: 'bamboo-bp:leaves' });
 
 /** @type {{ x: number, z: number, h: number, r: number, colour: number, wall: boolean }[]} */ let stalks = [];
 /** Forget what the last draw noted (a new draw starts here). */
@@ -65,19 +65,19 @@ function spray(/** @type {Buf} */ leaves, /** @type {Buf} */ wood, /** @type {nu
   /** @type {(b: number[], phi: number, down: number, k: number) => void} */
   const one = (b, phi, down, k) => {
     const d = [Math.cos(phi) * 0.8, -down, Math.sin(phi) * 0.8], n = Math.hypot(d[0], d[1], d[2]), u = d.map((v) => v / n), an = Math.hypot(u[0], u[2]) || 1;
-    leaf(leaves, b, u, [-u[2] / an, 0, u[0] / an], size * (0.75 + 0.5 * hash01(b[0] + k, b[2], seed + 5)), 0.22, hex, 0.9 + 0.25 * hash01(b[2], b[0] + k, seed + 7));
+    leaf(leaves, b, u, [-u[2] / an, 0, u[0] / an], size * 0.5 * (0.75 + 0.5 * hash01(b[0] + k, b[2], seed + 5)), 0.13, hex, 0.9 + 0.25 * hash01(b[2], b[0] + k, seed + 7));
   };
   const mid = at(0.55);
-  one(mid, a + 1.3, 0.5, 1); one(mid, a - 1.3, 0.55, 2);
-  for (let i = 0; i < nLeaves; i++) one(p2, a + (i - (nLeaves - 1) / 2) * 0.62, 0.35 + 0.12 * Math.abs(i - (nLeaves - 1) / 2) + 0.1 * hash01(p2[0], p2[2], seed + i), 3 + i);
+  for (let j = 0; j < 4; j++) one(mid, a + (j < 2 ? 1 : -1) * (0.9 + 0.5 * (j % 2)), 0.5 + 0.05 * j, 1 + j);
+  for (let i = 0; i < nLeaves; i++) one(p2, a + (i - (nLeaves - 1) / 2) * 0.62, 0.35 + 0.12 * Math.abs(i - (nLeaves - 1) / 2) + 0.1 * hash01(p2[0], p2[2], seed + i), 7 + i);
 }
 
-/** A crown of leaves at a culm's tip: five leaves fanning out and drooping. */
+/** A crown of leaves at a culm's tip: seven leaves fanning out and drooping. */
 function crown(/** @type {Buf} */ leaves, /** @type {number[]} */ tip, /** @type {number} */ hex, /** @type {number} */ seed) {
   const a0 = hash01(tip[0], tip[2], seed) * Math.PI * 2;
-  for (let i = 0; i < 5; i++) {
-    const a = a0 + (i * Math.PI * 2) / 5, ox = Math.cos(a), oz = Math.sin(a), d = [ox * 0.8, 0.45, oz * 0.8], n = Math.hypot(d[0], d[1], d[2]);
-    leaf(leaves, [tip[0], tip[1] - 0.1, tip[2]], d.map((v) => v / n), [-oz, 0, ox], 1.0, 0.22, hex, 1);
+  for (let i = 0; i < 7; i++) {
+    const a = a0 + (i * Math.PI * 2) / 7, ox = Math.cos(a), oz = Math.sin(a), d = [ox * 0.8, 0.45, oz * 0.8], n = Math.hypot(d[0], d[1], d[2]);
+    leaf(leaves, [tip[0], tip[1] - 0.1, tip[2]], d.map((v) => v / n), [-oz, 0, ox], 0.5, 0.13, hex, 1);
   }
 }
 
@@ -156,7 +156,8 @@ export function sprayedStalks() {
       out.push(s); got++;
     }
   };
-  add(stalks.filter((s) => !s.wall).sort((p, q) => P.pathGap(p.x, p.z) - P.pathGap(q.x, q.z)), BP.sprayed - 19);
+  add(stalks.filter((s) => { const d = Math.hypot(s.x - P.BAMBOO_SPAWN.x, s.z - P.BAMBOO_SPAWN.z); return d > 6.5 && d < 18 && P.pathGap(s.x, s.z) > 3; }).sort((p, q) => Math.hypot(p.x - P.BAMBOO_SPAWN.x, p.z - P.BAMBOO_SPAWN.z) - Math.hypot(q.x - P.BAMBOO_SPAWN.x, q.z - P.BAMBOO_SPAWN.z)), 14); // the arrival view: the first thing a child sees
+  add(stalks.filter((s) => !s.wall).sort((p, q) => P.pathGap(p.x, p.z) - P.pathGap(q.x, q.z)), BP.sprayed - 33);
   for (const [fx, fz, n] of FOCUS) add(stalks.filter((s) => s.wall).sort((p, q) => Math.hypot(p.x - fx, p.z - fz) - Math.hypot(q.x - fx, q.z - fz)), n);
   return out;
 }
@@ -172,8 +173,8 @@ function make(level) {
     if (!keep(i, level)) return;
     const hex = green(s.x, s.z), a0 = s.wall ? Math.atan2(-s.z, -s.x) + (hash01(s.x, s.z, 202) - 0.5) * 1.4 : hash01(s.x, s.z, 202) * Math.PI * 2; // the wall's sprays lean in over the boards
     for (let k = 0; k < 2; k++) {
-      const f = 0.27 + k * 0.23, y = s.h * f, r = s.r * (1 - 0.2 * f), a = a0 + k * 2.4;
-      spray(leaves, wood, [s.x + Math.cos(a) * r, y, s.z + Math.sin(a) * r], a + (hash01(s.x, s.z, 203 + k) - 0.5) * 0.6, 1.3 + hash01(s.x, s.z, 205 + k) * 0.7, hex, 210 + k, 6);
+      const y = 3.2 + k * 1.7, f = y / s.h, r = s.r * (1 - 0.2 * f), a = a0 + k * 2.4;
+      spray(leaves, wood, [s.x + Math.cos(a) * r, y, s.z + Math.sin(a) * r], a + (hash01(s.x, s.z, 203 + k) - 0.5) * 0.6, 1.3 + hash01(s.x, s.z, 205 + k) * 0.7, hex, 210 + k, 10);
     }
     crown(leaves, [s.x, s.h, s.z], hex, 220);
   });
@@ -184,7 +185,7 @@ function make(level) {
       for (let n = 0; n <= 5; n++) { const t = n / 5; pts.push([c.x + ox * c.lean * t * t, c.h * t, c.z + oz * c.lean * t * t]); }
       culm(wood, pts.slice(0, 3), 0.07, 0.054, c.hex); culm(wood, pts.slice(2), 0.05, 0.028, c.hex); // two overlapping pieces: the foot stays a thin stem, the arching top is high above her reach (the solid-props test measures a piece from the ground up)
       const tip = pts[5], mid = pts[3];
-      spray(leaves, wood, [mid[0], mid[1], mid[2]], c.heading + 2.2 * (j % 2 ? 1 : -1), 1.4, c.hex === GOLD[0] || c.hex === GOLD[1] ? GREENS[1] : c.hex, 230 + j, 6);
+      spray(leaves, wood, [mid[0], mid[1], mid[2]], c.heading + 2.2 * (j % 2 ? 1 : -1), 1.4, c.hex === GOLD[0] || c.hex === GOLD[1] ? GREENS[1] : c.hex, 230 + j, 10);
       crown(leaves, tip, GREENS[(i + j) % GREENS.length], 240 + j);
     });
   });

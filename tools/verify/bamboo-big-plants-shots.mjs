@@ -12,6 +12,7 @@ const args = process.argv.slice(2);
 const i = args.indexOf('--size');
 const sizeArg = i < 0 ? '1280x800' : args.splice(i, 2)[1];
 const before = args.includes('--before'); if (before) args.splice(args.indexOf('--before'), 1);
+const low = args.includes('--low'); if (low) args.splice(args.indexOf('--low'), 1);
 const [out = 'tools/verify/bamboo-big-plants-pics', only] = args;
 const [w, h] = sizeArg.split('x').map(Number);
 const sleep = (/** @type {number} */ ms) => new Promise((r) => setTimeout(r, ms));
@@ -21,7 +22,7 @@ const server = await createServer({ root: ROOT, server: { port: 0, host: '127.0.
 await server.listen();
 const chrome = await launchChrome({ chrome: findChrome(process.env.WW_CHROME ?? (process.platform === 'darwin' ? `${process.env.HOME}/soak/chrome-headless-shell/chrome-headless-shell` : undefined)), headed: false, gpu: undefined, angle: null, audio: 'off', plant: null, w, h });
 try {
-  const tab = await openTab(chrome.port, `${server.resolvedUrls?.local[0]}tools/verify/verify-bamboo-big-plants.html${before ? '?before' : ''}`);
+  const tab = await openTab(chrome.port, `${server.resolvedUrls?.local[0]}tools/verify/verify-bamboo-big-plants.html${before ? '?before' : low ? '?low' : ''}`);
   const errors = /** @type {string[]} */ ([]);
   tab.on('Runtime.exceptionThrown', (/** @type {any} */ p) => errors.push(p.exceptionDetails?.exception?.description ?? p.exceptionDetails?.text));
   await tab.send('Runtime.enable');

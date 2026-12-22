@@ -490,7 +490,7 @@ describe('Bamboo Mist: big plants (beauty pass)', async () => {
     const ms = meshes(scene);
     expect(ms.map((m) => m.name).sort()).toEqual(['bamboo-bp:culms', 'bamboo-bp:leaves']);
     const tris = ms.reduce((n, m) => n + trisOf(m), 0);
-    expect(tris, `big plants triangles ${tris}`).toBeLessThanOrEqual(2500);
+    expect(tris, `big plants triangles ${tris}`).toBeLessThanOrEqual(5000);
     expect(tris).toBeGreaterThan(1500);
     for (const m of ms) expect(/** @type {THREE.Mesh} */ (m).castShadow).toBe(false);
     expect(area.colliders.length).toBe(P.bambooMistColliders().length + 5); // the five river boulders only (rock and bark); the bamboo stays soft
