@@ -141,7 +141,7 @@ describe('Clockbend: the life (slice 2)', () => {
     const build = await mk();
     const s = new THREE.Scene(), area = build(s), before = s.children.length, life = area.life({});
     expect(s.children.length).toBe(before + 1);
-    expect(life.group.children).toHaveLength(1 + L.RAVENS.length + L.SWANS.length + L.DUCKS.length + L.PASSENGERS.length);
+    expect(life.group.children).toHaveLength(1 + L.RAVENS.length + L.SWANS.length + L.DUCKS.length + L.PASSENGERS.length + 1); // (+1: the terrace smoke's one mesh)
     let meshes = 0;
     life.group.traverse((o) => { if (o.isMesh) meshes++; });
     expect(meshes).toBeLessThan(120);
@@ -391,6 +391,54 @@ describe('Clockbend: the story (The Quiet Clock, slice 3)', () => {
     expect(story.cue()).toMatchObject({ key: '4.hook', goal: SP.HOOK });
     r.story.dispose();
     r.life.dispose();
+  });
+  it('smokes from five terrace pots: placed on the drawn pots, deterministic, capped, half on low, none on lite, still under reduced motion, no light or collider, one draw', async () => {
+    const S = await import('../src/world/clockbendsmoke.js');
+    const T = P.TERRACE, pots = S.smokingPots();
+    expect(S.smokingPots()).toEqual(pots); // same every time
+    expect(pots).toHaveLength(5);
+    for (const p of pots) { // over the terrace's chimney row, above the roof, and in front of the north wall's far side
+      expect(p.x).toBeGreaterThan(T.minX); expect(p.x).toBeLessThan(T.maxX);
+      expect(p.z).toBeGreaterThan(T.minZ); expect(p.z).toBeLessThan(T.maxZ);
+      expect(p.y).toBeGreaterThan(8);
+    }
+    expect(new Set(pots.map((p) => p.x)).size).toBe(5);
+    for (const c of colliders()) for (const p of pots) expect(Math.hypot(p.x - c.x, p.z - c.z)).toBeGreaterThan(c.r); // no pot is a collider's neighbour: nothing was added
+    for (const p of pots) for (let t = 0; t < 40; t += 1.3) for (let i = 0; i < 6; i++) {
+      const a = S.terracePuffAt(p, i, 6, t);
+      expect(a.y).toBeGreaterThanOrEqual(p.y); expect(a.y).toBeLessThan(p.y + 4.5); // rises from the pot, never far
+      expect(Math.hypot(a.x - p.x, a.z - p.z)).toBeLessThan(4); // drifts a few metres only
+      expect(a.a).toBeGreaterThanOrEqual(0); expect(a.a).toBeLessThanOrEqual(1);
+    }
+    expect(S.terraceSmokePerChimney(null) * 5).toBeLessThanOrEqual(30);
+    expect(S.terraceSmokePerChimney({ name: 'low' }) * 5).toBeLessThanOrEqual(15);
+    expect(S.terraceSmokePerChimney({ rung: 3 })).toBe(S.terraceSmokePerChimney({ name: 'low' }));
+    expect(S.terraceSmokePerChimney({ name: 'lite' })).toBe(0);
+    expect(S.terraceSmokePerChimney({ bare: true })).toBe(0);
+    stubCanvasDocument();
+    await (await import('../src/world/clockbendstages.js')).loadClockbendStages();
+    const { build } = await import('../src/world/clockbend.js');
+    const count =(life) => life.group.children.find((o) => o.name === 'terraceSmoke')?.count ?? 0;
+    const lights = (s) => { let n = 0; s.traverse((o) => { if (o.isLight) n++; }); return n; };
+    const make = (ctx) => { const s = new THREE.Scene(), l = build(s).life(ctx); return { s, l }; };
+    const full = make({}), low = make({ tier: { name: 'low' } }), lite = make({ tier: { name: 'lite' } });
+    expect(count(full.l)).toBe(30); expect(count(low.l)).toBe(15); expect(count(lite.l)).toBe(0);
+    expect(lights(full.s)).toBe(0);
+    const smoke = full.l.group.getObjectByName('terraceSmoke');
+    expect(smoke.castShadow).toBe(false); expect(smoke.userData.noCast).toBe(true);
+    let draws = 0; full.l.group.traverse((o) => { if (o.name === 'terraceSmoke') draws++; });
+    expect(draws).toBe(1); // one InstancedMesh, one draw
+    expect(smoke.geometry.attributes.position.count / 3).toBe(20); // 20 triangles a puff (a detail-0 icosahedron: 60 vertices)
+    const a = smoke.instanceMatrix.array.slice(); full.l.update(1, 0, undefined); full.l.update(1, 0, undefined);
+    expect(Array.from(smoke.instanceMatrix.array)).not.toEqual(Array.from(a)); // it moves
+    for (const x of [full, low, lite]) x.l.dispose();
+    for (const reducedMotion of [true]) {
+      const still = make({ reducedMotion }), s2 = still.l.group.getObjectByName('terraceSmoke'), first = s2.instanceMatrix.array.slice();
+      for (let i = 0; i < 50; i++) still.l.update(0.1, i * 0.1, undefined);
+      expect(Array.from(s2.instanceMatrix.array)).toEqual(Array.from(first)); // the same frame every time
+      still.l.dispose();
+    }
+    expect(readSource('src/world/clockbendsmoke.js')).not.toMatch(/Math\.random\(|Date\.now\(|performance\.now\(|new THREE\.\w*Light/);
   });
   it('is on the editions list as part of the Clockbend line, behind ?clockbend', () => {
     const j = JSON.parse(readSource('features/worlds/clockbend.json'));
