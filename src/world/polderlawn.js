@@ -1,7 +1,7 @@
 // Tulip Polder, beauty pass (ground, round 2): the lawn is the shared nature kit's painted turf (src/world/natureground*.js, docs/nature-kit/ground.md). The lawn mesh the walk stands on keeps its
 // draw call; its material is swapped for the kit's, read by world x and z, so the whole 160 m floor, edge to edge, carries clumped turf and fine blades at the cat's feet, lusher and yellower
 // drifts across the polder, a damp green edge along every ditch and the canal, litter-brown round the tree feet, and the clay-and-sand farm tracks calm and clear. Then a few half-sunk flints and
-// pebbles (one draw) in the life, where the tier is known (LOW: half and a thinner grain; LITE: the colours only, nothing strewn). The wheel ruts, the track fringes, the tussocks and the mole hills are
+// pebbles (one draw) in the life, where the tier is known (LOW: half and a thinner grain; LITE: the colours only, nothing strewn). The wheel ruts, the tussocks and the mole hills are
 // polderground.js (round 1). Seeded only; nothing moves, so reduced motion is the same picture; no light, no collider, no see-through layer.
 import { makePaintedGround, makeGroundDressing, dressingPlacements } from './natureground.js';
 import * as P from './polderplan.js';

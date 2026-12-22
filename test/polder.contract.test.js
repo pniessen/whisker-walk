@@ -378,7 +378,7 @@ describe('Tulip Polder: the story (The Storks Come Home, slice 3)', () => {
   });
 });
 
-describe('Tulip Polder: beauty pass, the ground (ruts, track fringes, tussocks, flint, mole hills, dyke trods)', async () => {
+describe('Tulip Polder: beauty pass, the ground (ruts, tussocks, flint, mole hills, dyke trods)', async () => {
   const G = await import('../src/world/polderground.js');
   const { LADDER } = await import('../src/render/quality.js');
   const [HIGH_T, , , LOW_T, , LITE_T] = LADDER;

@@ -1,6 +1,6 @@
 // =============================================================================
 // TULIP POLDER, BEAUTY PASS: THE GROUND. The lawn, the tracks and the dyke were flat colour; this adds what a real polder's ground has, as ONE merged vertex-coloured mesh (one draw call,
-// no shadow, no collider, no light, no clock): the farm and entry tracks get two worn wheel ruts with a pale crown between them, every track edge a ragged fringe that melts the sand into the turf,
+// no shadow, no collider, no light, no clock): the farm and entry tracks get two worn wheel ruts with a pale crown between them, 
 // the lawn's own tint (polder.js) drifts lusher, yellower and bluer, grass tussocks stand along track edges, ditch and canal banks, round the tree feet and on the dyke's slope, flint and gravel lie
 // at the track edges, a few mole hills push up on the open lawn, and the dyke's slope carries two sheep trods (the narrow paths that sheep wear along a dyke), the top path darker at its edges.
 // What is true here: a clay-and-sand farm track with grass in its crown, mole hills, dyke trods and tussocks beside water are what Dutch polder land really has. Nothing sacred, no word, no brand.
@@ -129,25 +129,13 @@ const trackOk = (/** @type {number} */ x, /** @type {number} */ z) => mildWater(
 /** The pure plan: every list of the ground pass at a rung ('high' or 'low'). Same answer every time. */
 export function planPolderGround(/** @type {'high' | 'low'} */ rung = 'high') {
   const low = rung === 'low', k = low ? 2 : 1, half = /** @type {<T>(a: T[]) => T[]} */ ((a) => (low ? a.slice(0, Math.ceil(a.length / 2)) : a));
-  const dust = mix(PATH, rgb(0xe3d6aa), 0.25), earth = rgb(0x8c7c52), rut = rgb(0x8a7a52), crown = rgb(0xb7ae7c), turfEdge = mix(GRASS, rgb(0x6e8f4c), 0.5);
+  const rut = rgb(0x8a7a52), crown = rgb(0xb7ae7c), turfEdge = mix(GRASS, rgb(0x6e8f4c), 0.5);
   /** @type {Buf} */ const g = { pos: [], col: [], nrm: [] };
   /** @type {{ x: number, z: number, y: number }[]} */ const tufts = [];
   /** @type {{ x: number, z: number, y: number, r: number }[]} */ const stones = []; // (the flint and gravel are the shared kit's now: polderlawn.js)
-  const kinds = { ruts: 0, fringe: 0 };
+  const kinds = { ruts: 0 };
 
-  // 1. the track edges: a fringe from the track's own edge out into the turf (sand to earth to turf, ragged)
-  for (const gi of [0, 1, 2]) {
-    const pg = P.PATHS[gi];
-    pg.segs.forEach((seg, si) => {
-      for (const s of [1, -1]) {
-        const h = pg.w / 2, o = [s * (h - 0.28), s * (h + 0.0), s * (h + 0.2)];
-        const secs = fadeEnds(along(seg, 4 * k, o, [dust, earth, turfEdge], 0.032, 0.5, 10 + gi * 7 + si + (s > 0 ? 0 : 50), (x, z) => trackOk(x, z) && P.pathGap(x, z) > -0.32 && (gi !== 1 || z < 43)), 4 * k, [PATH, mix(PATH, LAWN, 0.5), LAWN], 10, false); // (a fringe fades where a bridge, a ditch or the mill breaks it, never at a corner)
-        const before = g.pos.length;
-        ribbon(g, secs);
-        kinds.fringe += (g.pos.length - before) / 9;
-      }
-    });
-  }
+  // 1. (the track-edge fringe strips are gone: the kit-painted lawn carries the sand-to-turf edge itself)
   // 2. the wheel ruts and the crown between them: along the long straight of the farm track and the whole entry track
   for (const [gi, si] of [[0, 4], [1, 0]]) {
     const seg = P.PATHS[gi].segs[si];
