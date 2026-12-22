@@ -13,7 +13,7 @@ import { createReefBeauty2 } from './reefbeauty2.js';
 import { createReefBeauty3 } from './reefbeauty3.js';
 import { createReefBeauty4 } from './reefbeauty4.js';
 import { createReefBeauty5, nightOn } from './reefbeauty5.js';
-import { createReefBeauty6 } from './reefbeauty6.js';
+import { createReefBeauty6 } from './reefbeauty6.js'; import { createReefWaterWeather } from './reefwaterweather.js'; // (beauty pass 8: the sand the current has combed)
 import { reefY } from './reefplan.js';
 import { placeBelow } from './guideroom.js';
 
@@ -47,7 +47,7 @@ export function createReefLife({ scene, reducedMotion = false, tier, audio, doc 
   const sound = createReefSound({ audio, night: dark }); // (R4) the hum and the bubbles' blips; nothing asked of the context while muted
   const kelp = scene.getObjectByName('reef:kelp');
   const kelpTime = kelp?.material?.userData?.kelpTime ?? null;
-  const causticTime = scene.getObjectByName('reef:ground')?.material?.userData?.causticTime ?? null;
+  const causticTime = scene.getObjectByName('reef:ground')?.material?.userData?.causticTime ?? null; const sandWW = tier?.bare || !pass6 ? null : createReefWaterWeather({ scene, reducedMotion, rung: critters.counts.rung });
   const tufts = scene.getObjectByName('reef:tufts'); // seabed decor: the lower rungs draw only the first half of everything
   const decor = scene.getObjectByName('reef:decor');
   if (lowTier && tufts) tufts.count = tufts.userData.baseCount;
@@ -87,7 +87,7 @@ export function createReefLife({ scene, reducedMotion = false, tier, audio, doc 
       tales?.update(dt, catPos ?? null, camera);
       nightlife?.update(dt, catPos ?? null, camera);
       voice?.update(dt, catPos ?? null, camera);
-      sound.update(dt);
+      sound.update(dt); sandWW?.update(dt * calm);
       if (kelpTime) kelpTime.value = reducedMotion ? 0 : clock;
       if (causticTime) causticTime.value = reducedMotion ? 1.7 : clock; // (frozen on a still net of light under reduced motion)
       if (kelpTime?.uCat && catPos && !reducedMotion) kelpTime.uCat.value.set(catPos.x, catPos.y, catPos.z);
@@ -105,7 +105,7 @@ export function createReefLife({ scene, reducedMotion = false, tier, audio, doc 
       react?.dispose();
       nightlife?.dispose();
       tales?.dispose();
-      sound.dispose();
+      sound.dispose(); sandWW?.dispose();
       gauge?.wrap.remove();
     },
   };

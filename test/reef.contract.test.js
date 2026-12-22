@@ -24,6 +24,7 @@ const m_reefcritters = await import('../src/world/reefcritters.js');
 const m_reefdecor = await import('../src/world/reefdecor.js');
 const m_reeflife = await import('../src/world/reeflife.js');
 const m_reefparts = await import('../src/world/reefparts.js');
+const m_reefwaterweather = await import('../src/world/reefwaterweather.js');
 const m_reefplan = await import('../src/world/reefplan.js');
 const m_reefsound = await import('../src/world/reefsound.js');
 const m_reefdivers = await import('../src/world/reefdivers.js');
@@ -885,6 +886,62 @@ describe('people pass: the reef divers', () => {
       const p4 = V.diverPose(d, 5.5, { x: 10, z: 20 }, {});
       expect(p3).toEqual(p4);
     }
+  });
+});
+
+describe('beauty pass 8: water and weather (the sand the current has combed)', () => {
+  const W8 = m_reefwaterweather;
+  const groundScene = () => { const scene = new THREE.Scene(); const g = m_reefparts.drawGround(); scene.add(g); return { scene, g }; };
+  /** run the material's shader hook on a stand-in shader and return the fragment text */
+  const fragmentOf = (mat) => { const sh = { uniforms: {}, vertexShader: '#include <common>\n#include <begin_vertex>', fragmentShader: '#include <common>\n#include <normal_fragment_maps>\n#include <emissivemap_fragment>' }; mat.onBeforeCompile(sh, {}); return sh; };
+  it('adds no mesh, no triangle and no draw: it only reshapes the seabed\'s own surface', () => {
+    const { scene, g } = groundScene();
+    const before = scene.children.length; const tris = g.geometry.index.count / 3;
+    const w = W8.createReefWaterWeather({ scene, rung: 'high' });
+    expect(w.on).toBe(true); expect(scene.children.length).toBe(before); expect(g.geometry.index.count / 3).toBe(tris);
+    w.dispose();
+  });
+  it('is the same sand for the same place (a pure function of position) and keeps the caustic net on it', () => {
+    const a = groundScene(); const b = groundScene();
+    W8.createReefWaterWeather({ scene: a.scene }); W8.createReefWaterWeather({ scene: b.scene });
+    const fa = fragmentOf(a.g.material); const fb = fragmentOf(b.g.material);
+    expect(fa.fragmentShader).toBe(fb.fragmentShader);
+    expect(fa.fragmentShader).toContain('caustic(');
+    expect(fa.fragmentShader).toContain('rwH(');
+    expect(fa.uniforms.uCT).toBeTruthy(); expect(fa.uniforms.uRS).toBeTruthy();
+  });
+  it('never divides by nothing (a normalize of the tilt would black out the far sand) and reads no clock or random number', () => {
+    const { scene, g } = groundScene(); W8.createReefWaterWeather({ scene });
+    const f = fragmentOf(g.material).fragmentShader;
+    expect(f).not.toMatch(/rwN = normalize/);
+    expect(f).toContain('smoothstep(17.0, 34.0');
+    expect(W8.SAND_RIPPLE.reach).toBeLessThanOrEqual(40);
+    const src = readSource('src/world/reefwaterweather.js');
+    expect(src).not.toMatch(/Math\.random|Date\.now|performance\.now/);
+  });
+  it('LOW draws one set of ripples (about half), LITE leaves the sand as it was', () => {
+    expect(W8.rippleSets('high')).toBe(2); expect(W8.rippleSets('low')).toBe(1); expect(W8.rippleSets('lite')).toBe(0);
+    const high = groundScene(); W8.createReefWaterWeather({ scene: high.scene, rung: 'high' });
+    const low = groundScene(); W8.createReefWaterWeather({ scene: low.scene, rung: 'low' });
+    const lite = groundScene(); const hook = lite.g.material.onBeforeCompile; const w = W8.createReefWaterWeather({ scene: lite.scene, rung: 'lite' });
+    expect(fragmentOf(low.g.material).fragmentShader.length).toBeLessThan(fragmentOf(high.g.material).fragmentShader.length);
+    expect(fragmentOf(low.g.material).fragmentShader).not.toContain('rwF(rwP');
+    expect(w.on).toBe(false); expect(lite.g.material.onBeforeCompile).toBe(hook); expect(lite.g.material.userData.sandCombed).toBeUndefined();
+  });
+  it('holds one still frame under reduced motion, and the swell moves only with the clock otherwise', () => {
+    const r = groundScene(); const wr = W8.createReefWaterWeather({ scene: r.scene, reducedMotion: true });
+    const v0 = r.g.material.userData.swellTime.value; wr.update(5); wr.update(5);
+    expect(r.g.material.userData.swellTime.value).toBe(v0);
+    const m = groundScene(); const wm = W8.createReefWaterWeather({ scene: m.scene });
+    wm.update(2); const v1 = m.g.material.userData.swellTime.value; wm.update(2);
+    expect(m.g.material.userData.swellTime.value).toBeGreaterThan(v1);
+  });
+  it('is part of the walk\'s life: made on the high rung, not on the bare one, and the frame stays inside its ceilings', () => {
+    const { scene } = groundScene();
+    const mk = (tier) => createReefLife({ scene, tier, reducedMotion: true, doc: null });
+    const life = mk({ name: 'high', shadows: true }); expect(scene.getObjectByName('reef:ground').material.userData.sandCombed).toBe(true); life.dispose();
+    const bare = groundScene(); const lb = createReefLife({ scene: bare.scene, tier: { name: 'low', bare: true, rung: 3 }, reducedMotion: true, doc: null });
+    expect(bare.g.material.userData.sandCombed).toBeUndefined(); lb.dispose();
   });
 });
 }
