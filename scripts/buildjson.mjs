@@ -156,6 +156,7 @@ export const STAGED_AREAS = Object.freeze([
     ['snowvilleb', 'b', ['src/world/snowvillestageb.js']],
     ['snowvillec', 'c', ['src/world/snowvillestagec.js']],
     ['snowvillestory', 'story', ['src/world/snowvillestagestory.js']], // the village's life side (wonder, living, weather, vista, reactions, alive, sound): out of the landing
+    ['snowvillehill', 'hill', ['src/world/snowvillestagehill.js']], // the ski hill (cat ski area, slice 1): fetched only with ?skihill=1
   ] },
   { id: 'jungle', label: 'jungle stages ', stageCeiling: 65, totalCeiling: 150, stages: [
     ['jungleb', 'b', ['src/world/junglestageb.js']],

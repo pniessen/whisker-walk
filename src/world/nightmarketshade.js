@@ -73,7 +73,7 @@ export function shadePieces() {
     const tx = f.nz, tz = -f.nx, hidden = f.id === 'temple-back' && f.nz > 0; // (the temple's own wall stands in front of its back wall's face from x 22 on)
     const at = (/** @type {number} */ u, /** @type {number} */ off) => /** @type {[number, number]} */ ([f.sx + tx * u + f.nx * off, f.sz + tz * u + f.nz * off]);
     const flat = (/** @type {number} */ u) => Math.abs(gy(...at(u + 0.5, 0.6)) - gy(...at(u, 0.6))) < 0.02 && Math.abs(gy(...at(u, FLOOR_OUT)) - gy(...at(u, 0))) < 0.02 && Math.abs(gy(...at(u + 0.5, FLOOR_OUT)) - gy(...at(u, FLOOR_OUT))) < 0.02; // (a ramp or stair gets no strip: it would lie on a slope)
-    const ok = (/** @type {number} */ u) => { const [x, z] = at(u, 0.4); return flat(u) && u > 0.15 && u < f.L - 0.15 && !(hidden && x > P.TEMPLE.xMin - 0.3) && !P.onPath(...at(u, 0.05)) && !P.onPath(x, z) && lookedAt(...at(u, 1.2)); };
+    const ok = (/** @type {number} */ u) => { const [x, z] = at(u, 0.4); return flat(u) && u > 0.3 && u < f.L - 0.3 && !(hidden && x > P.TEMPLE.xMin - 0.3) && !P.onPath(...at(u, 0.05)) && !P.onPath(x, z) && lookedAt(...at(u, 1.2)); };
     const top = Math.min(WALL_UP, f.h * 0.9), wa = WALL_A * (1 - top / WALL_UP);
     // runs of wall a lane looks at, in pieces of at most 8 m
     for (let u = 0; u < f.L;) {
@@ -81,10 +81,8 @@ export function shadePieces() {
       let u1 = u;
       while (u1 < f.L && u1 - u < 30 && ok(u1 + 0.05)) u1 += 0.5;
       if (u1 - u < 3) { u = u1 + 0.5; continue; }
-      // the columns along the run: a run that stops mid-wall (at a lane's mouth) fades out over 0.8 m, one that meets a corner stays full
-      const tp = Math.min(0.8, (u1 - u) / 3), cols = [[u, u > 0.6 ? 0 : 1]];
-      if (u > 0.6) cols.push([u + tp, 1]);
-      if (u1 < f.L - 0.6) cols.push([u1 - tp, 1], [u1, 0]); else cols.push([u1, 1]);
+      // the columns along the run: every run fades out to nothing over 0.8 m at both ends, a corner's too, so the sheet never shows past a house corner or leaves a bar on the paving beside it
+      const tp = Math.min(0.8, (u1 - u) / 3), cols = [[u, 0], [u + tp, 1], [u1 - tp, 1], [u1, 0]];
       const mid = at((u + u1) / 2, 0), near = Math.min(...strings.map((st) => Math.hypot(st.x - mid[0], st.z - mid[1]))), glowK = Math.min(1, Math.max(0.35, 1.25 - near / 10)); // (a run near a lantern string is warmer)
       const e = 0.035, wall = (/** @type {number} */ q) => at(q, 0.115), floor = (/** @type {number} */ q) => at(q, FLOOR_OUT), foot = (/** @type {number} */ q) => at(q, 0);
       const [xa, za] = foot(cols[0][0]), [xb, zb] = foot(cols[cols.length - 1][0]), p = piece('wallfoot', (xa + xb) / 2, gy(xa, za), (za + zb) / 2, out);
