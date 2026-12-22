@@ -7,11 +7,14 @@
 // One mesh for the birds, one for the insects, one for the flowers: three draw calls, no light, no collider, no shadow pass, nothing see-through, no glowing dots. Seeded placement only (mulberry32), the
 // walk's own clock (never Date.now), reduced motion holds the kit's one pleasant frame, LOW draws about half, LITE none. Nothing here is solid and nothing is caught or hurt.
 // =============================================================================
+import * as THREE from 'three';
 import { mulberry32 } from '../rng.js';
 import { makeBirds, birdTier } from './naturebirds.js';
 import { makeInsects } from './natureinsects.js';
 import * as P from './silverleafplan.js';
 import { greeceY } from './silverleafheight.js';
+import { makeSilverleafAnimals } from './silverleafanimals.js';
+import { ST } from './silverleafstages.js'; // ST.c: the nature kit's ground animals, their own stage (silverleafstagec.js)
 import { makeFlowers, flowerSites, flowerClumps, clearAt, LIFE_SEED } from './silverleafflowers.js';
 
 export const LIFE_SPEC = Object.freeze({ birds: 4, insects: 3, draws: 3, soarHeight: 9, triCap: 4000 });
@@ -68,21 +71,22 @@ export function createSilverleafLife(/** @type {{ scene: import('three').Scene, 
   const birds = makeBirds({ birds: spaced, seed: 31, quality: quality === 'lite' ? 'lite' : 'low', reducedMotion: still, ground: greeceY, ok, name: 'silverleaf:birds' });
   const butterfly = insectPlaces(all);
   const insects = makeInsects({ insects: quality === 'low' ? butterfly.slice(0, 1) : butterfly, sites, seed: 17, quality, reducedMotion: still, name: 'silverleaf:insects' });
-  ctx.scene.add(flowers.object, birds.object, insects.object);
+  const wild = ST.c ? makeSilverleafAnimals(ST.c, { reducedMotion: still, rung: ctx.tier?.rung ?? 0, bare: !!ctx.tier?.bare }) : { object: new THREE.Group(), update() {}, dispose() {}, info: Object.freeze({ count: 0, triangles: 0, drawCalls: 0 }) }; // the tortoise, the lizard and the crab (silverleafanimals.js)
+  ctx.scene.add(flowers.object, birds.object, insects.object, wild.object);
   let T = 0, disposed = false;
   return {
     update(/** @type {number} */ dt, /** @type {number} */ _t, /** @type {{ x: number, z: number } | undefined} */ cat) {
       if (disposed) return;
       if (!still) T += Math.min(dt, 0.1);
-      birds.update(T, cat); insects.update(T, cat); flowers.update(T, cat);
+      birds.update(T, cat); wild.update(T, cat); insects.update(T, cat); flowers.update(T, cat);
     },
     dispose() {
       if (disposed) return;
       disposed = true;
-      ctx.scene.remove(flowers.object, birds.object, insects.object);
-      birds.dispose(); insects.dispose(); flowers.dispose();
+      ctx.scene.remove(flowers.object, birds.object, insects.object, wild.object);
+      wild.dispose(); birds.dispose(); insects.dispose(); flowers.dispose();
     },
     info: Object.freeze({ birds: birds.info, insects: insects.info, flowers: { triangles: flowers.triangles, drawCalls: flowers.drawCalls } }),
-    birds, insects, flowers,
+    birds, insects, flowers, wild,
   };
 }
