@@ -36,12 +36,13 @@ export const ARCHES_GROUND_RECIPE = Object.freeze({
   defaults: false,
   paths: ARCHES_PATH_GROUPS,
   zones: /** @type {Zone[]} */ ([
+    { near: () => -1, within: 1, colour: 0xbf6c46, amount: 0, mode: 0.12, wobble: 0 }, // the base is smooth red sand (clods and ripples turned down everywhere; the zones below bring a little back)
     { near: 'noise', scale: 24, within: 0.45, colour: 0x80402a, amount: 0.3, modeAmount: 0.4 }, // iron-stained, darker red in broad belts
-    { near: 'noise', scale: 11, within: 0.55, ground: 'sand', amount: 0.3, modeAmount: 0.4, wobble: 2 }, // pale wind-laid sand pooled in the hollows, rippled
-    { near: 'noise', scale: 17, within: 0.5, colour: 0xa85c3e, amount: 0.06, mode: 0.26, wobble: 3 }, // smoother bare slickrock between the cracked patches (the clod pattern fades out)
+    { near: 'noise', scale: 11, within: 0.55, ground: 'sand', amount: 0.3, mode: 0.16, modeAmount: 0.8, wobble: 2 }, // pale wind-laid sand pooled in the hollows, smooth
+    { near: 'noise', scale: 13, within: 0.8, colour: 0x9a5338, amount: 0.12, mode: 0.5, modeAmount: 0.55, wobble: 2 }, // a few dry hollows with faint cracks (the only place the clod pattern shows)
     { near: 'noise', scale: 5, within: 0.3, colour: 0xb07450, amount: 0.25, modeAmount: 0.2 }, // small lighter bare-rock patches
-    { near: (x, z) => finGap(x, z), from: 0.3, within: 3.2, ground: 'sand', amount: 0.4, modeAmount: 0.5, wobble: 1.4 }, // sand drifted against the fins' feet
-    { near: (x, z) => wallGap(x, z), from: 0.4, within: 5, ground: 'scree', amount: 0.45, modeAmount: 0.8, wobble: 1.5 }, // rubble at the foot of the north wall and the rims
+    { near: (x, z) => finGap(x, z), from: 0.3, within: 3.2, ground: 'sand', amount: 0.4, mode: 0.18, modeAmount: 0.8, wobble: 1.4 }, // sand drifted against the fins' feet
+    { near: (x, z) => wallGap(x, z), from: 0.4, within: 5, colour: 0x9c5a3e, amount: 0.55, mode: 0.75, modeAmount: 0.8, wobble: 1.5 }, // red rubble at the foot of the north wall and the rims (fallen sandstone, not grey scree)
     { near: (x, z) => slickGap(x, z), from: 0, within: 2.4, colour: dim(P.LOOK.slickrock, 0.82), amount: 0.65, mode: 0.3, wobble: 0.9 }, // the landing shelf and the bowl floor: light, smooth slickrock
     { near: (x, z) => potGap(x, z), from: 0.2, within: 1.1, colour: 0xb88a68, amount: 0.55, mode: 0.3, wobble: 0.4 }, // a pale silt halo round each pothole
     { near: (x, z) => gardenGap(x, z), from: 0.2, within: 1.2, colour: P.LOOK.crust, amount: 0.55, modeAmount: 0.6, wobble: 0.6 }, // the dark crust, a little wider than its drawn patch
