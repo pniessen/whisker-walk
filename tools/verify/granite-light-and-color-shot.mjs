@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-// Venice beauty pass 1: takes the pictures of verify-granite-light-and-color.html on its own dev server, in headless Chrome (never a desktop screenshot).
-//   node tools/verify/venice-beauty-shot.mjs <out-dir> [spot,spot]
+// Granite Valley beauty pass (light and colour): takes the pictures of verify-granite-light-and-color.html on its own dev server, in headless Chrome (never a desktop screenshot).
+//   node tools/verify/granite-light-and-color-shot.mjs <out-dir> [spot,spot] [WxH]
 // Same spots before and after. The pictures are gitignored. Software GL (SwiftShader) where there is no graphics card.
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join, dirname, resolve } from 'node:path';

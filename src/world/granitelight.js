@@ -1,5 +1,5 @@
 // =============================================================================
-// GRANITE VALLEY, BEAUTY PASS: LIGHT AND COLOUR OF THE NEAR WORLD. A high-Sierra valley in the clear light of a late morning: the sun low and to the west-north-west (the game's sun, rig.js), so
+// GRANITE VALLEY, BEAUTY PASS: LIGHT AND COLOUR OF THE NEAR WORLD. A granite valley on the mid mountain slopes, in the clear light of a late morning: the sun low and to the west-north-west (the game's sun, rig.js), so
 //   every tree, boulder and the foot of the great wall wants a soft cool shade on the meadow beside it, and the open grass wants warm sunlit patches and, under the big incense-cedar-and-pine giants, dappled leaf light.
 // Two parts, both from this file, neither one a collider, a light or a shadow map:
 //   1. litShade(geo): the pine and giant crowns and trunks get their light BAKED into their vertex colours (brighter tops, deeper hollows underneath, warm sun side, cool shaded side). No triangle added, on every setting.
@@ -14,7 +14,7 @@ import { hash01 } from './hashmath.js';
 /** Which way the sun's light runs on the ground (rig.js: the sun stands at -x, -z; so shade falls towards +x, +z) and the unit vector towards the sun. */
 const SUN = Object.freeze({ x: -36 / Math.hypot(36, 24), z: -24 / Math.hypot(36, 24) });
 const B = P.GRANITE_BOUNDS;
-const LIGHT_KINDS = ['sun', 'hollow', 'dapple'];
+const LIGHT_KINDS = ['sun', 'dapple'];
 const LIFT = 0.11; // above the path ribbon's crown (0.08), so a decal never sinks into the path
 /** The most decals one build may draw (a cap the contract pins). */
 export const MAX_DECALS = 220;
@@ -62,7 +62,7 @@ function makeTexture() {
   return t;
 }
 
-/** @typedef {{ kind: 'shade' | 'contact' | 'wall' | 'sun' | 'hollow' | 'dapple' | 'pathsun' | 'pathshade', x: number, z: number, r: number, ry: number, yaw: number, rgb: number, a: number, dapple: boolean }} Decal */
+/** @typedef {{ kind: 'shade' | 'contact' | 'wall' | 'sun' | 'dapple' | 'pathsun', x: number, z: number, r: number, ry: number, yaw: number, rgb: number, a: number, dapple: boolean }} Decal */
 
 /** True where a flat decal of radius r sits on level ground: the centre and four points round it are on the meadow's own plane. */
 function levelAt(/** @type {(x: number, z: number) => number} */ gy, /** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ r) {
@@ -74,7 +74,7 @@ export function planGraniteLight(/** @type {(x: number, z: number) => number} */
   /** @type {Decal[]} */ const out = [];
   const solids = P.graniteColliders(); // light patches keep off every collider (a patch of light is never a thing to walk round)
   const add = (/** @type {Decal} */ d) => { if (out.length < MAX_DECALS && (!LIGHT_KINDS.includes(d.kind) || !solids.some((c) => Math.hypot(d.x - c.x, d.z - c.z) < c.r + 0.3)) && d.x > B.minX + 0.5 && d.x < B.maxX - 0.5 && d.z > B.minZ + 0.5 && d.z < B.maxZ - 0.5 && levelAt(gy, d.x, d.z, Math.min(d.r, d.ry) * 0.6)) out.push(d); };
-  const SHADE = 0x1c3b3c, DEEP = 0x12262a, WARM = 0xffd978, LEAF = 0xfff0b8, HOLLOW = 0x2a6a58;
+  const SHADE = 0x1c3b3c, DEEP = 0x12262a, WARM = 0xffd978, LEAF = 0xfff0b8;
   const tilt = Math.atan2(SUN.x, -SUN.z); // so a decal's long side lies along the line of the sun
   const trees = P.pines().map((t) => ({ t, gap: P.pathGap(t.x, t.z) })).sort((p, q) => p.gap - q.gap).slice(0, 40).map((e) => e.t); // the 40 pines nearest a path: the ones a child walks by
   for (const t of trees) {
@@ -107,21 +107,11 @@ export function planGraniteLight(/** @type {(x: number, z: number) => number} */
     }
   };
   patches('sun', 12, 331, -6, 36, WARM, 0.4, 5.2); // sun on the open meadow
-  patches('hollow', 9, 351, -20, 50, HOLLOW, 0.34, 5.6); // the cool, deeper green of the hollows between
   const segs = P.PATHS.flatMap((g) => g.segs.map(([ax, az, bx, bz]) => ({ ax, az, bx, bz, w: g.w })));
   for (let i = 0; i < 12; i++) { // sun lying on the path (a warm patch on the sand, an ellipse along the way)
     const sg = segs[Math.floor(hash01(i, 6, 361) * segs.length)], t = 0.15 + hash01(i, 7, 362) * 0.7;
     add({ kind: 'pathsun', x: sg.ax + (sg.bx - sg.ax) * t, z: sg.az + (sg.bz - sg.az) * t, r: sg.w * 1.1, ry: sg.w * 1.1, yaw: Math.atan2(sg.bx - sg.ax, -(sg.bz - sg.az)), rgb: WARM, a: 0.34, dapple: false });
   }
-  const near = P.pines().map((t) => ({ t, gap: P.pathGap(t.x, t.z) })).filter((e) => e.gap < 5.5).sort((p, q) => p.gap - q.gap).slice(0, 8);
-  near.forEach(({ t }) => { // a pine's shade falling across the path beside it
-    let bx = 0, bz = 0, best = Infinity;
-    for (let k = 0; k < 24; k++) {
-      const a = (k / 24) * Math.PI * 2, d = (1.6 + (k % 3)) * t.s, px = t.x + Math.cos(a) * d, pz = t.z + Math.sin(a) * d, g = P.pathGap(px, pz);
-      if (g < best) { best = g; bx = px; bz = pz; }
-    }
-    if (best < 2.2) add({ kind: 'pathshade', x: bx, z: bz, r: 2.4 * t.s, ry: 1.8 * t.s, yaw: tilt, rgb: SHADE, a: 0.34, dapple: false });
-  });
   return out;
 }
 

@@ -8,6 +8,7 @@ import * as K from './hollowkit.js';
 import { graniteMaterials, addKit } from './granitewall.js';
 import { hash01 } from './hashmath.js';
 import { graniteBoulder, graniteRockMaterial } from './graniterock.js'; import { litShade } from './granitelight.js';
+import { drawWallFace } from './granitewallface.js';
 
 const SAND = 0xb09f84, WOOD = 0x7a5430;
 const PINE = [0x2f6b3b, 0x3a7a43, 0x2a5e36, 0x44854b];
@@ -177,4 +178,5 @@ ST.b = Object.freeze({
     addKit(scene, kit);
   },
   colliders: () => [],
+  wall: drawWallFace, // the great wall's rock (granitewallface.js); granitewall.js's drawWall hands over to it
 });
