@@ -430,3 +430,37 @@ describe('Red Rock Desert: the four jobs', async () => {
     expect(text.toLowerCase()).not.toMatch(/hunt|prey|chase|catch|scare|feed|fed |kill|hurt|storm|flood|danger|afraid/);
   });
 });
+
+describe('Red Rock Desert: the landmark stone (beauty pass)', async () => {
+  const S = await import('../src/world/redrockdesertstone.js');
+  const K = await import('../src/world/hollowkit.js');
+  const drawn = () => {
+    const kit = K.createKit('rrtest');
+    S.drawStone(kit, K.hollowMaterials());
+    return kit.meshes();
+  };
+  const tris = (/** @type {any[]} */ ms) => ms.reduce((s, x) => s + x.geometry.attributes.position.count / 3, 0);
+  it('places the fallen blocks the same way twice, near a landmark foot, and capped', () => {
+    const a = S.rubblePlan();
+    expect(S.rubblePlan()).toEqual(a);
+    expect(a.length).toBeGreaterThan(10);
+    expect(a.length).toBeLessThanOrEqual(40);
+    const hosts = [...P.BUTTES, ...P.FREESTANDING_ARCH.legs, ...P.LONG_SPAN.legs, ...P.DOUBLE_ARCH.legs, P.BALANCED_ROCK];
+    for (const r of a) expect(hosts.some((h) => Math.hypot(r.x - h.x, r.z - h.z) <= h.r + 1.1), `${r.x},${r.z}`).toBe(true);
+  });
+  it('keeps every block off the paths and low, or inside its host collider (nothing the cat could stand under)', () => {
+    for (const r of S.rubblePlan()) {
+      expect(P.pathGap(r.x, r.z), `${r.x},${r.z}`).toBeGreaterThanOrEqual(0.7);
+      expect(r.h * 1.4, `${r.x},${r.z} is low enough to walk over`).toBeLessThan(0.3);
+    }
+  });
+  it('draws at most four merged meshes, the same triangles twice, within the budget, with no random number and no plant or grass barrel', () => {
+    const m = drawn();
+    expect(m.length).toBeLessThanOrEqual(4);
+    expect(tris(m)).toBe(tris(drawn()));
+    expect(tris(m)).toBeLessThanOrEqual(3700);
+    const src = readSource('src/world/redrockdesertstone.js');
+    expect(src).not.toMatch(/Math\.random|Date\.now|performance\.now/);
+    expect(src).not.toMatch(/natureplant|render\/grass|naturewater/);
+  });
+});
