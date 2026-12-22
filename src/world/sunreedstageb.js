@@ -8,7 +8,7 @@ import { box, solid, flat } from './sunreedparts.js';
 import { ST } from './sunreedstages.js';
 import { createSunreedLife } from './sunreedlife.js';
 import { drawBeanRows, drawStallCloth } from './sunreedfirst.js'; // beauty pass: the first view
-import { withFarView } from './sunreedfar.js'; // beauty pass: the far view and the air
+import { withFarView } from './sunreedfar.js'; import { withSunreedLight } from './sunreedlight.js'; // beauty passes: the far view and the air; light and colour
 import { paintSunreedGround, withSunreedGround } from './sunreedground.js'; // beauty pass: the painted ground
 
 /** @type {WeakMap<THREE.Scene, NonNullable<ReturnType<typeof paintSunreedGround>>>} */ const painted = new WeakMap(); // each build's painted lawn, tiered and dressed by that scene's life
@@ -128,5 +128,5 @@ ST.b = Object.freeze({
     addKit(scene, kit);
   },
   colliders: () => [], // the solid things are the plan's own circles (sunreed.js)
-  life: (/** @type {Parameters<typeof createSunreedLife>[0]} */ ctx) => withSunreedGround(withFarView(createSunreedLife(ctx), ctx), ctx, painted.get(ctx.scene) ?? null),
+  life: (/** @type {Parameters<typeof createSunreedLife>[0]} */ ctx) => withSunreedGround(withSunreedLight(withFarView(createSunreedLife(ctx), ctx), ctx), ctx, painted.get(ctx.scene) ?? null),
 });

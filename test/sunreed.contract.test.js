@@ -624,6 +624,66 @@ describe('Sunreed: the date palms (big-plants pass)', async () => {
   });
 });
 
+// Light and colour (beauty pass): the soft shade decals of src/world/sunreedlight.js, one mesh, one draw call, seated under what stands there.
+describe('Sunreed: light and colour (the soft decals)', async () => {
+  const { makeSunreedLight, lightDecals, withSunreedLight, LIGHT_MAX_TRIANGLES, LIGHT_SIDES } = await import('../src/world/sunreedlight.js');
+  const { createSunreedLife } = await import('../src/world/sunreedlife.js');
+
+  it('draws the same decals for the same seed, each one under a thing the plan stands there, round (12 sides or more)', () => {
+    expect(lightDecals()).toEqual(lightDecals());
+    expect(LIGHT_SIDES).toBeGreaterThanOrEqual(12);
+    const things = [...PP.palms(), ...PP.STORES, ...PP.STALLS, PP.WELL, PP.SHADE, PP.BENCH];
+    for (const d of lightDecals()) {
+      expect(things.some((t) => Math.hypot(t.x - d.x, t.z - d.z) < 3.5), `a decal at ${d.x.toFixed(1)},${d.z.toFixed(1)} sits under something`).toBe(true);
+      expect(d.x).toBeGreaterThan(P.SUNREED_BOUNDS.minX);
+      expect(d.x).toBeLessThan(P.SUNREED_BOUNDS.maxX);
+      expect(d.alpha).toBeLessThanOrEqual(0.6); // faint, never a black patch
+      expect(PP.inWater(d.x, d.z)).toBe(false);
+    }
+  });
+  it('is one draw call and at most 500 triangles; LOW draws at most half and LITE (or the bare rung) none', () => {
+    const hi = makeSunreedLight(), lo = makeSunreedLight({ tier: { rung: 3 } }), lite = makeSunreedLight({ tier: { rung: 5 } }), bare = makeSunreedLight({ tier: { bare: true } });
+    expect(hi?.stats.draws).toBe(1);
+    expect(hi?.stats.triangles).toBeLessThanOrEqual(LIGHT_MAX_TRIANGLES);
+    expect(hi?.stats.triangles).toBeGreaterThan(300); // a real seating, not a dot
+    expect(/** @type {number} */ (lo?.stats.triangles)).toBeLessThanOrEqual(/** @type {number} */ (hi?.stats.triangles) / 2);
+    expect(lo?.stats.triangles).toBeGreaterThan(0);
+    expect(lite).toBeNull();
+    expect(bare).toBeNull();
+    for (const l of [hi, lo]) l?.dispose();
+  });
+  it('is a flat unlit transparent layer above the ground: no collider, no light, no shadow, nothing random, no clock', () => {
+    const l = /** @type {NonNullable<ReturnType<typeof makeSunreedLight>>} */ (makeSunreedLight());
+    const mesh = /** @type {THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>} */ (l.object);
+    expect(mesh.castShadow).toBe(false);
+    expect(mesh.material.depthWrite).toBe(false);
+    expect(mesh.material.transparent).toBe(true);
+    const y = mesh.geometry.attributes.position;
+    for (let i = 0; i < y.count; i++) { expect(y.getY(i)).toBeGreaterThan(PP.sandY(y.getX(i)) + 0.03); expect(y.getY(i)).toBeLessThan(PP.sandY(y.getX(i)) + 0.1); }
+    expect(readSource('src/world/sunreedlight.js')).not.toMatch(/Math\.random|Date\.now|performance\.now|colliders|new THREE\.\w*Light\(/);
+    l.dispose();
+  });
+  it('goes with the life, holds the same still frame under reduced motion, and leaves the area\'s own meshes alone', () => {
+    const scene = new THREE.Scene();
+    const a = build(scene);
+    const rest = () => scene.children.filter((c) => c.name !== 'sunreedb:palms').length; // (the life takes the stage's cone palms out for good)
+    const before = rest();
+    const life = a.life({ reducedMotion: true, tier: null });
+    expect(scene.getObjectByName('sunreed:light')).toBeTruthy();
+    const snap = () => Array.from(/** @type {THREE.Mesh} */ (scene.getObjectByName('sunreed:light')).geometry.attributes.position.array).join();
+    const s0 = snap();
+    for (let i = 0; i < 20; i++) life.update(0.1, i * 0.1, undefined);
+    expect(snap()).toBe(s0);
+    life.dispose();
+    expect(scene.getObjectByName('sunreed:light')).toBeFalsy();
+    expect(rest()).toBe(before);
+    const lite = createSunreedLife({ scene, tier: { rung: 7 } });
+    expect(scene.getObjectByName('sunreed:light')).toBeFalsy();
+    expect(typeof withSunreedLight).toBe('function');
+    lite.dispose();
+  });
+});
+
 // Beauty pass: rock and bark (sunreedrock.js). Palm trunks with leaf-base scars, the wall's courses and capstones, plastered clay stores, more courses on the monuments. Two meshes, still, seeded.
 describe('Sunreed: rock and bark (beauty pass)', async () => {
   const { createSunreedRock, rockLevel } = await import('../src/world/sunreedrock.js');
