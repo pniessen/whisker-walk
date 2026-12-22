@@ -13,5 +13,5 @@ ST.b = Object.freeze({
     for (const m of K.farSkyline()) scene.add(m);
   },
   colliders: () => [],
-  life: (/** @type {Parameters<typeof createTerracesMistSway>[0]} */ ctx) => { RB.apply(ctx.scene, ctx.tier); return createTerracesMistSway(ctx); },
+  life: (/** @type {Parameters<typeof createTerracesMistSway>[0]} */ ctx) => { RB.apply(/** @type {import('three').Scene} */ (ctx.scene), ctx.tier); return createTerracesMistSway(ctx); },
 });
