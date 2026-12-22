@@ -68,7 +68,7 @@ export function moorGroundRecipe(w, grown = false) {
 export function paintMoorGround(lawn, scene, w, tier, grown = false) {
   const old = lawn.material;
   const paint = makePaintedGround({ ...moorGroundRecipe(w, grown), onto: lawn, grain: 0.5, tier: /** @type {import('./naturegroundmat.js').TierLike} */ (tier) });
-  for (const c of scene.children) if (c !== lawn && /** @type {import('three').Mesh} */ (c).isMesh && c.userData.ground && /** @type {import('three').Mesh} */ (c).material === old) /** @type {import('three').Mesh} */ (c).material = lawn.material;
+  for (const c of scene.children ?? []) if (c !== lawn && /** @type {import('three').Mesh} */ (c).isMesh && c.userData.ground && /** @type {import('three').Mesh} */ (c).material === old) /** @type {import('three').Mesh} */ (c).material = lawn.material;
   return paint;
 }
 
