@@ -14,14 +14,14 @@ import { quad, frame, pt, plate, tone, mul, rockLevel } from './clockbendrock.js
 /** @typedef {{ pos: number[], nor: number[], col: number[], parts: Record<string, number> }} Sheet */
 /** @typedef {import('./clockbendrock.js').Frame} Frame */
 
-const CREAM = 0xd9d3bf, QUOIN = 0xd2c8aa, QUOIN_SHORT = 0xb9af93, SLATE_A = 0x4f5a62, SLATE_B = 0x626d74, LEAD = 0x8d979b, IRON = 0x2f3a40;
+const CREAM = 0xd9d3bf, QUOIN = 0xd2c8aa, QUOIN_SHORT = 0xc6bca2, SLATE_A = 0x4f5a62, SLATE_B = 0x626d74, LEAD = 0x8d979b, IRON = 0x2f3a40;
 const LEVEL = rockLevel;
 export { LEVEL as landmarkLevel };
 
 /** A box standing out from a face: its front, its top, and (above eye height) its underside and both ends, `d0` to `d1` out of the face. */
 function fbox(/** @type {Sheet} */ s, /** @type {Frame} */ F, /** @type {number} */ u0, /** @type {number} */ u1, /** @type {number} */ y0, /** @type {number} */ y1, /** @type {number} */ d0, /** @type {number} */ d1, /** @type {THREE.Color} */ c, ends = true, under = true) {
   plate(s, F, u0, u1, y0, y1, d1, c, mul(c, 1.04));
-  const top = mul(c, 1.14), low = mul(c, 0.6);
+  const top = mul(c, 1.14), low = mul(c, 1.4);
   quad(s, [pt(F, u0, y1, d0), pt(F, u1, y1, d0), pt(F, u1, y1, d1), pt(F, u0, y1, d1)], [top, top, top, top], [0, 1, 0]);
   if (under && y0 > 1.5) quad(s, [pt(F, u0, y0, d0), pt(F, u1, y0, d0), pt(F, u1, y0, d1), pt(F, u0, y0, d1)], [low, low, low, low], [0, -1, 0]);
   if (ends) for (const [u, sg] of [[u0, -1], [u1, 1]]) {
@@ -77,7 +77,7 @@ function tower(/** @type {Sheet} */ s, /** @type {number} */ lvl) {
     // the cornice above the belfry
     fbox(s, F, -B - 0.28, B + 0.28, 14.72, 15.0, B, B + 0.28, tone(0xcfc8b2));
     // the dial: a dark bezel ring and twelve hour ticks (the dial and the hands are the town's own)
-    const off = h + 0.32 + 0.05, ring = fine ? 16 : 6, ro = 1.42, ri = 1.24;
+    const off = h + 0.32 + 0.05, ring = fine ? 16 : 6, ro = 1.52, ri = 1.22;
     const bez = tone(0x4d4538);
     for (let q = 0; q < ring; q++) {
       const a0 = (q / ring) * Math.PI * 2, a1 = ((q + 1) / ring) * Math.PI * 2;
@@ -97,13 +97,13 @@ function tower(/** @type {Sheet} */ s, /** @type {number} */ lvl) {
     if (fine) quad(s, [[xo, 12.2, zi], [xo, 12.2, zo], [xo, 14.72, zo], [xo, 14.72, zi]], [mul(c, 0.85), mul(c, 0.85), c, c], [sx, 0, 0]);
     if (fine) quad(s, [[xi, 12.2, zo], [xo, 12.2, zo], [xo, 14.72, zo], [xi, 14.72, zo]], [mul(c, 0.85), mul(c, 0.85), c, c], [0, 0, sz]);
     // a pinnacle on the cornice's corner: a small square shaft and a pyramid cap
-    const px = x + sx * (B + 0.1), pz = z + sz * (B + 0.1), r = 0.17, pc = tone(0xd6cfb8);
+    const px = x + sx * (B + 0.1), pz = z + sz * (B + 0.1), r = 0.25, pc = tone(0xd6cfb8);
     const sh = [[-1, -1], [1, -1], [1, 1], [-1, 1]];
     for (let q = 0; q < 4; q++) {
       const [ax, az] = sh[q], [bx2, bz2] = sh[(q + 1) % 4], nx = (ax + bx2) / 2, nz = (az + bz2) / 2;
-      quad(s, [[px + ax * r, 15.0, pz + az * r], [px + bx2 * r, 15.0, pz + bz2 * r], [px + bx2 * r, 15.55, pz + bz2 * r], [px + ax * r, 15.55, pz + az * r]], [mul(pc, 0.8), mul(pc, 0.8), pc, pc], [nx, 0, nz]);
+      quad(s, [[px + ax * r, 14.9, pz + az * r], [px + bx2 * r, 14.9, pz + bz2 * r], [px + bx2 * r, 16.0, pz + bz2 * r], [px + ax * r, 16.0, pz + az * r]], [mul(pc, 0.8), mul(pc, 0.8), pc, pc], [nx, 0, nz]);
       const nrm = /** @type {V3} */ ([nx * 0.7, 0.7, nz * 0.7]);
-      quad(s, [[px + ax * r, 15.55, pz + az * r], [px + bx2 * r, 15.55, pz + bz2 * r], [px, 16.15, pz], [px, 16.15, pz]], [pc, pc, mul(pc, 1.1), mul(pc, 1.1)], nrm);
+      quad(s, [[px + ax * r, 16.0, pz + az * r], [px + bx2 * r, 16.0, pz + bz2 * r], [px, 16.9, pz], [px, 16.9, pz]], [pc, pc, mul(pc, 1.1), mul(pc, 1.1)], nrm);
     }
   }
   // the roof: slate courses and four lead hips, laid just off the pyramid's faces (its base half-width is the belfry's, its height 3.4)
