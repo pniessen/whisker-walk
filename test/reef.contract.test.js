@@ -49,8 +49,8 @@ const B7 = m_reefbeauty7;
 afterEach(() => { vi.useRealTimers(); });
 
 // ---------- the frame ----------
-// Ceilings: every mesh is a draw (test/helpers/lifebudget.js).
-const CEILING = { build: { meshes: 23, casters: 1, triangles: 43705 }, whole: { meshes: 96, casters: 1, triangles: 71195 } };
+// Ceilings: every mesh is a draw (test/helpers/lifebudget.js). The wild animals pass (reefwild.js) added ONE mesh and 1,712 triangles to `whole` (the brief allows up to 3 draws and 2,500 triangles).
+const CEILING = { build: { meshes: 23, casters: 1, triangles: 43705 }, whole: { meshes: 97, casters: 1, triangles: 71195 + 1712 } };
 const FRAMES = [
   ['the real clock', null],
 ];
@@ -664,6 +664,51 @@ describe('pass 7', () => {
       const run = (y, m, d, h, reduced) => { vi.useFakeTimers(); vi.setSystemTime(new Date(y, m - 1, d, h, 0)); const b = mk({ now: null, reducedMotion: reduced }); const s = B7.starSpots(); for (const p of s.slice(0, 3)) { b.update(0.2, at(p)); b.update(0.2, at(p)); } b.sea.force('glass'); for (let i = 0; i < 80; i++) b.update(0.1, at(s[2])); const a = alphas(b).map((v) => +v.toFixed(3)); const st = { ...b.sea.state, lit: 0, on: 0 }; b.dispose(); vi.useRealTimers(); return { a, st }; };
       for (const reduced of [false, true]) { const d = run(2026, 12, 24, 12, reduced); const n = run(2026, 12, 24, 22, reduced); const j = run(2026, 7, 10, 3, reduced); expect(n.st).toEqual(d.st); expect(j.st).toEqual(d.st); }
     });
+  });
+});
+
+// ---------- the wild animals (reefwild.js): a sea turtle and a crab from the nature kit ----------
+const WILD = await import('../src/world/reefwild.js');
+const m_reefstory = await import('../src/world/reefstory.js');
+describe('reef wild animals: a turtle and a crab from the nature kit', () => {
+  const made = (o = {}) => { const scene = new THREE.Scene(); const w = WILD.createReefWild({ scene, ...o }); return { scene, w }; };
+  const tri = (w) => w.info.triangles;
+  it('the same animals every time (a fixed table and one seed), inside the Reef, in two kinds, one draw call', () => {
+    const a = made(); const b = made();
+    expect(a.w.wild.animals.map((n) => [n.x, n.z])).toEqual(b.w.wild.animals.map((n) => [n.x, n.z]));
+    expect(WILD.HOMES.map((h) => h.kind).sort()).toEqual(['crab', 'turtle']);
+    for (const h of WILD.HOMES) { expect(h.x).toBeGreaterThan(P.REEF_BOUNDS.minX + 3); expect(h.x).toBeLessThan(P.REEF_BOUNDS.maxX - 3); expect(h.z).toBeGreaterThan(P.REEF_BOUNDS.minZ + 3); expect(h.z).toBeLessThan(P.REEF_BOUNDS.maxZ - 3); }
+    expect(a.w.info.drawCalls).toBe(1); expect(a.w.info.count).toBe(2);
+    expect(a.scene.getObjectByName('reef:wild')).toBeTruthy(); a.w.dispose(); b.w.dispose();
+  });
+  it('they stand clear of every collider, coral, kelp, story point and the ladder and arch, and a few metres from the swim up the middle', () => {
+    const story = [...P.reefColliders(), ...m_reefstory.storyColliders()];
+    for (const h of WILD.HOMES) {
+      for (const c of story) expect(Math.hypot(h.x - c.x, h.z - c.z), `${h.kind} / collider`).toBeGreaterThan(c.r + WILD.ROAM + 0.5);
+      for (const k of P.scatterCoral()) expect(Math.hypot(h.x - k.x, h.z - k.z), `${h.kind} / coral`).toBeGreaterThan(k.s + WILD.ROAM);
+      for (const k of P.scatterKelp()) expect(Math.hypot(h.x - k.x, h.z - k.z), `${h.kind} / kelp`).toBeGreaterThan(WILD.ROAM + 0.5);
+      for (const p of [P.LADDER_FOOT, P.LADDER, ...m_reefstory.POCKETS, ...m_reefstory.SHELLS]) expect(Math.hypot(h.x - p.x, h.z - p.z), `${h.kind} / ${p.x}`).toBeGreaterThan(WILD.ROAM + 0.6);
+      expect(Math.abs(h.x), `${h.kind} off the middle swim`).toBeGreaterThanOrEqual(0.9); expect(Math.abs(h.x)).toBeLessThanOrEqual(4);
+    }
+    for (let i = 0; i < 200; i++) { const x = -6 + (i % 20) * 0.6; const z = 22 + Math.floor(i / 20) * 1.5; if (WILD.wildFree(x, z)) expect(WILD.HOMES.some((h) => Math.hypot(x - h.x, z - h.z) <= WILD.ROAM)).toBe(true); }
+  });
+  it('2,500 triangles at most on the high rung, LOW draws at most half, LITE and bare draw none', () => {
+    const hi = made(); const lo = made({ tier: { rung: 3 } }); const lite = made({ tier: { rung: 6 } }); const bare = made({ tier: { bare: true, rung: 0 } });
+    expect(tri(hi.w)).toBeGreaterThan(0); expect(tri(hi.w)).toBeLessThanOrEqual(WILD.MAX_TRIANGLES);
+    expect(tri(lo.w)).toBeGreaterThan(0); expect(tri(lo.w)).toBeLessThanOrEqual(tri(hi.w) / 2);
+    expect(tri(lite.w)).toBe(0); expect(tri(bare.w)).toBe(0);
+    for (const x of [hi, lo, lite, bare]) x.w.dispose();
+  });
+  it('they move calmly and stay in their round; under reduced motion one still frame, the same on every step', () => {
+    const { w } = made(); const spots = new Set();
+    for (let i = 0; i < 600; i++) { w.update(i / 10, { x: 0, z: 36 }); for (const n of w.wild.animals) { const h = WILD.HOMES.find((q) => Math.hypot(n.x - q.x, n.z - q.z) <= WILD.ROAM + 0.3); expect(h, 'stays near home').toBeTruthy(); } }
+    w.dispose();
+    const r = made({ reducedMotion: true }).w; r.update(0, null); const a = r.wild.object.children[0].geometry.attributes.position.array.slice(); r.update(40, { x: 1, z: 34 }); r.update(80, null);
+    expect(Array.from(r.wild.object.children[0].geometry.attributes.position.array)).toEqual(Array.from(a)); r.dispose();
+  });
+  it('it reads no clock and no random number, and the walk\'s life makes it in the story stage', () => {
+    const text = readSource('src/world/reefwild.js').replace(/\/\/.*$/gm, ''); expect(text).not.toMatch(/Math\.random|Date\.now|new Date|performance\.now|PointLight|new THREE\.Mesh\b/);
+    expect(readSource('src/world/reefstorylife.js')).toMatch(/createReefWild/);
   });
 });
 

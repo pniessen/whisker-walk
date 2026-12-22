@@ -127,7 +127,7 @@ export const STAGED_AREAS = Object.freeze([
   { id: 'lighthouse', label: 'lighthouse stages ', stageCeiling: 65, totalCeiling: 150, stages: [
     ['lighthousestory', 'story', ['src/world/lighthousestagestory.js']], // the sound, the weather, the vistas, the alive creatures, the find looks and the keeper's cats: the headland's life side, out of the landing
   ] },
-  { id: 'reef', label: 'reef stages   ', stageCeiling: 65, totalCeiling: 150, stages: [
+  { id: 'reef', label: 'reef stages   ', stageCeiling: 67, totalCeiling: 162, stages: [ // 65 and 150 until the wild animals (reefwild.js): the shared nature kit's bodies are about 19 kB gzipped, in the story stage (a background download, never start-up)
     ['reeflab', 'lab', ['src/world/reefstagelab.js']],
     ['reefwreck', 'wreck', ['src/world/reefstagewreck.js']],
     ['reefride', 'ride', ['src/world/reefstageride.js']],

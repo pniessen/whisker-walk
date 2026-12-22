@@ -18,10 +18,11 @@ import { createReefLife } from './reeflife.js';
 import { createMarlo } from './reefmarlo.js';
 import { createHousewarming } from './reefhouse.js';
 import { createErrandLive } from './reeferrandlive.js';
+import { createReefWild } from './reefwild.js'; // the seabed animals (the nature kit)
 
 // createReefStoryLife(ctx) -> the place's life, plus { marlo, promptAt, interact, credit }; ctx is walk.js's life context.
 export function createReefStoryLife(ctx) {
-  const life = createReefLife(ctx);
+  const life = createReefLife(ctx); const wild = createReefWild(ctx);
   const { audio, player, progression, scene, reducedMotion = false, log = null, tier = null } = ctx;
   let house = /** @type {ReturnType<typeof createHousewarming>} */ (/** @type {unknown} */ (null)); // chapters 2 and 3's lanterns and parade (milestone R5), made just after Marlo (he needs them to start it, they need him to apply a step)
   const marlo = createMarlo({
@@ -71,7 +72,7 @@ export function createReefStoryLife(ctx) {
     // a parade begun by anyone in the room starts ours (the shared T0); every other step is Marlo's, credited in order
     credit: (ev) => (ev?.kind === 'parade' && Number.isFinite(ev.elapsed) ? house.credit(ev) : marlo.credit(ev)),
     update(dt, t, catPos, camera, session) {
-      life.update(dt, t, catPos, camera);
+      life.update(dt, t, catPos, camera); wild.update(t, ctx.reducedMotion ? null : catPos);
       marlo.update(dt, t, catPos, camera, session, player?.floatY ?? 0);
       house.update(dt, t, catPos);
       errand.update(dt, t, catPos, camera, session);
@@ -80,7 +81,7 @@ export function createReefStoryLife(ctx) {
       errand.dispose();
       house.dispose();
       marlo.dispose();
-      life.dispose();
+      life.dispose(); wild.dispose();
       if (hooks && scene.userData.reefJob === hooks) delete scene.userData.reefJob;
     },
   };
