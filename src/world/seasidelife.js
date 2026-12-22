@@ -20,6 +20,7 @@ import { litMaterial } from '../render/materials.js';
 import { withLocalUuids } from './localuuids.js';
 import { addSeasideWind } from './seasidewind.js';
 import { makeSeasideCorners } from './seasidecorners.js';
+import { createSeasideNature } from './seasidenature.js';
 
 // THE WALK'S OWN GULLS (critters.js 'seagull', the ones she can chase) wear the same gull here as the rest of the beach: wings folded, one mesh in place of the
 // two plain ones. Their group still moves and turns as it did. (critters.js rides in start-up, so the better model is put on here, from the Seaside's chunk.)
@@ -63,6 +64,7 @@ export function createSeasideLife(ctx = {}) {
   const own = /** @type {{ noUndergrowth?: boolean, tier?: unknown }} */ (ctx);
   const plants = createUndergrowth({ scene: own.noUndergrowth ? null : scene, tier: own.tier, reducedMotion }); // the dune plants by the kerb (seasideundergrowth.js)
   const wind = addSeasideWind({ .../** @type {Parameters<typeof addSeasideWind>[0]} */ (ctx), scene, reducedMotion }); // the breeze: marram, boats, sails, canopies and a few blown blades (seasidewind.js)
+  const nature = scene ? createSeasideNature({ scene, tier: { rung }, reducedMotion }) : null; // the oystercatchers on the wet sand and the butterflies over the holly (seasidenature.js; lazy)
   let gone = false;
   /** @type {{ update: (dt: number, cat?: { x: number, z: number } | null) => void, dispose: () => void } | null} */ let wild = null;
   if (scene) import('./seasidewild.js').then((/** @type {typeof import('./seasidewild.js')} */ m) => { if (gone) return; const w = m.createSeasideWild({ reducedMotion, tier: { rung } }); if (w.object) scene.add(w.object); wild = w; }, () => {}); // the nature kit's crabs (a lazy file)
@@ -79,6 +81,7 @@ export function createSeasideLife(ctx = {}) {
       plants.update(t, catPos);
       corners?.update(t, catPos);
       wild?.update(dt, catPos);
+      nature?.update(t, catPos);
     },
     dispose() {
       if (gone) return;
@@ -89,6 +92,7 @@ export function createSeasideLife(ctx = {}) {
       gulls.dispose();
       wind.dispose();
       corners?.dispose();
+      nature?.dispose();
       undress();
     },
   };

@@ -397,8 +397,8 @@ function bridgeLeaves(/** @type {{ x: number, z: number, i: number }[]} */ spots
 // Builds the island's landmarks and bushes into the scene, and returns their
 // colliders and perches for pines.js to append to its own. Every mesh a test
 // looks for is named.
-export function buildIsland(/** @type {THREE.Scene} */ scene, { wind } = /** @type {{ wind?: NonNullable<Parameters<typeof b.bush>[2]>['wind'] }} */ ({})) {
-  const colliders = [];
+export function buildIsland(/** @type {THREE.Scene} */ scene, { wind, tier } = /** @type {{ wind?: NonNullable<Parameters<typeof b.bush>[2]>['wind'], tier?: unknown }} */ ({})) {
+  const colliders = /** @type {{ x: number, z: number, r: number }[]} */ ([]);
   const perches = ISLAND_PERCHES.map((/** @type {{ x: number, z: number, y: number, kind: string, label?: string, vantage?: boolean }} */ p) => ({ ...p }));
 
   // The Old Ash, and the limb the golden mouse sits out on. The limb is a
@@ -487,5 +487,5 @@ export function buildIsland(/** @type {THREE.Scene} */ scene, { wind } = /** @ty
     add(bridgeLeaves(ISLAND_BEAUTY.bridgeLeaves), 'islandBridgeLeaves');
   });
 
-  return { colliders, perches };
+  import('./islandground.js').then((m) => m.paintIslandGround(scene, { land: ISLAND_LAND, deck: BRIDGE_DECK, ring: MEETING_STONES, ash: OLD_ASH, watch: WATCH_ROCK, solid: colliders, records: [...ISLAND_RECORDS, ...ISLAND_DRESSING.ferns, ...ISLAND_DRESSING.toadstools, ISLAND_DRESSING.log, ...ISLAND_DRESSING.reeds] }, tier)).catch(() => {}); /* the ground: its own lazy chunk (islandground.js), like riverwild.js */ return { colliders, perches };
 }
