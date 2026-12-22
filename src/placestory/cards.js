@@ -249,6 +249,12 @@ export const STORY_CARDS = {
     preview: 'Evening on the quay, and a plate is waiting by the water. The ferry\'s kitten has gone off to find a warm wall.',
     done: ['The kitten is home on the deck, and the lamps are lit.'],
   },
+  // Light the Hill (the Star Observatory, ?starobservatory=1): walk-scoped, so the card is the same at every start.
+  starobservatory: {
+    title: 'Light the Hill',
+    preview: 'An owl keeps the old star house on the hill, and the path up to it is dark. He nods at the first lamp stone.',
+    done: ['The lamps are lit, three stars shine, and the Moon blinks back.'],
+  },
   // The Jar in the Thread Garden (Silverleaf, ?silverleaf=1): walk-scoped, so the card is the same at every start.
   silverleaf: {
     title: 'The Jar in the Thread Garden',
@@ -278,6 +284,12 @@ export const STORY_CARDS = {
     preview: 'Berrin the balloon keeper waits by the launch field. One basket still has its red lines lying loose.',
     done: ['The lines are tied, the balloon floats, and you have seen the valley from low down.'],
   },
+  // The Lantern Walk (Mangrove Boardwalk, ?mangroveboardwalk=1): walk-scoped, so the card is the same at every start.
+  mangroveboardwalk: {
+    title: 'The Lantern Walk',
+    preview: 'Brine, the lantern cat, hums beside a dark lantern on the boardwalk. The lanterns have all gone out.',
+    done: ['Every lantern glows, the fireflies fill the roots, and Brine is curled up in her hammock.'],
+  },
   // The Ticket Cat (Hazel Halt, ?railwayhalt=1): walk-scoped, so the card is the same at every start.
   railwayhalt: {
     title: 'The Ticket Cat',
@@ -295,6 +307,12 @@ export const STORY_CARDS = {
     title: 'Four Floats',
     preview: 'Pumice, an old grey cat, waits on the jetty. A windy night blew four cork floats off her boat.',
     done: ['The net is out, the floats bob in the cove, and the supper boat can sail.'],
+  },
+  // Button's New House (Tidepool Cove, ?tidepoolcove=1): walk-scoped, so the card is the same at every start.
+  tidepoolcove: {
+    title: 'Button’s New House',
+    preview: 'Button, a hermit crab, waits by his rock pool. His shell has got too tight.',
+    done: ['Button has a new house, and a tiny crab has his old one.'],
   },
 };
 

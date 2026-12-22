@@ -106,32 +106,6 @@ function stone(/** @type {Buf} */ B, /** @type {number} */ x, /** @type {number}
   g.dispose();
 }
 
-/** One bark ridge up a trunk: a V of two strips standing proud of it, darker along its crest, wider at the root. `r(ly)` is the trunk's radius at local height `ly`. */
-function ridge(/** @type {Buf} */ B, /** @type {number} */ ang, /** @type {number} */ ly0, /** @type {number} */ ly1, /** @type {(ly: number) => number} */ r, /** @type {number} */ s, /** @type {number} */ seed, /** @type {(p: number[]) => number[]} */ move) {
-  const sx = Math.sin(ang), cz = Math.cos(ang), step = (2 * Math.PI) / 7, rel = ((ang % step) + step) % step - step / 2, poly = Math.cos(Math.PI / 7) / Math.cos(rel); // the 7-sided trunk's own radius at this angle
-  const dark = new THREE.Color(0x4a3220), mid = new THREE.Color(0x6e4d31), light = new THREE.Color(0x8a6844);
-  const pt = (/** @type {number} */ ly, /** @type {number} */ lat, /** @type {number} */ bulge) => {
-    const rr = r(ly) * poly + bulge, px = sx * rr + cz * lat, pz = cz * rr - sx * lat;
-    return move([px, ly, pz]);
-  };
-  const wd0 = (0.05 + 0.02 * hash01(seed, 1, 31)) * s, wd1 = wd0 * 0.3, bul = (0.022 + 0.018 * hash01(seed, 2, 31)) * s, out = [sx, 0, cz];
-  const lean = 0;
-  const A = [pt(ly0, -wd0, -0.005 * s), pt(ly0, 0, bul * 1.3), pt(ly0, wd0, -0.005 * s)], T = [pt(ly1, -wd1 + lean, -0.005 * s), pt(ly1, lean, bul * 0.15), pt(ly1, wd1 + lean, -0.005 * s)];
-  quad(B, [A[0], A[1], T[1], T[0]], [mid, dark, dark, mid], out);
-  quad(B, [A[1], A[2], T[2], T[1]], [dark, light, light, dark], out);
-}
-
-/** A tree's bark: six ridges of different heights round the trunk (the same trunk as castlehillparts.js's `tree`: radius 0.32 s at the foot, 0.2 s at 2.4 s up, tilted by hash01 of its place). */
-function bark(/** @type {Buf} */ B, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number} */ s) {
-  const roll = (hash01(x, z, 7) - 0.5) * 0.12, cr = Math.cos(roll), sr = Math.sin(roll);
-  const move = (/** @type {number[]} */ p) => [x + p[0] * cr - p[1] * sr, y + 1.2 * s + p[0] * sr + p[1] * cr, z + p[2]];
-  const r = (/** @type {number} */ ly) => 0.26 * s - 0.05 * ly;
-  for (let k = 0; k < 6; k++) {
-    const ang = (k * 2 * Math.PI) / 6 + (hash01(x + k, z, 32) - 0.5) * 0.4, lo = -1.2 * s - 0.01, hi = lo + (1.2 + 1.2 * hash01(x + k, z, 34)) * s;
-    ridge(B, ang, lo, Math.min(hi, 1.1 * s), r, s, Math.round(x * 31 + z * 17 + k), move);
-  }
-}
-
 /** Where the fallen stones lie: a handful along the outer feet of the walls, off every path and collider, on the hill's flat top. */
 export function stonePlan() {
   const R = P.WALL.ring, out = /** @type {{ x: number, z: number, r: number, c: number }[]} */ ([]), cols = P.castleHillColliders();
@@ -200,11 +174,6 @@ export function rockGeometry(/** @type {Level} */ level = 'high', /** @type {rea
     }
   }
   if (parts.includes('stones')) for (const s of stonePlan()) stone(B, s.x, P.HILL.y + s.r * 0.15, s.z, s.r, Math.round(s.x * 10 + s.z * 7), STONES[s.c]);
-  if (level === 'high' && parts.includes('bark')) {
-    const A = P.APPLE_TREE;
-    bark(B, A.x, P.HILL.y, A.z, A.s);
-    for (const t of P.meadowTrees()) bark(B, t.x, 0, t.z, t.s);
-  }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(B.pos, 3));
   g.setAttribute('color', new THREE.Float32BufferAttribute(B.col, 3));

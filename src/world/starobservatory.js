@@ -1,7 +1,7 @@
 // =============================================================================
 // STAR OBSERVATORY (slice 1: the place). Behind ?starobservatory=1 only: no catalog row, no map place, no gate, no walk count, no save key. The landing (this file) holds the sky and
 // its light, the hill, the paths and the mirror pond; the dome, the lamp stones, the gate, the hut, the chart table, the hedge and the trees are the lazy stage (starobservatorystageb.js).
-// Walkable and quiet: no life, no story, no jobs. Draws no random number and reads no clock; builds in withLocalUuids. The numbers are starobservatoryplan.js.
+// Walkable, with its ambient life (slice 2, lazy: starobservatorylife.js): no story, no jobs. Draws no random number and reads no clock; builds in withLocalUuids. The numbers are starobservatoryplan.js.
 // =============================================================================
 
 import * as THREE from 'three';
@@ -56,7 +56,7 @@ export function build(/** @type {import('three').Scene} */ scene, { water = /** 
       duskLight: { ...NIGHT_LIGHT },
       evening: true,
       strayCap: 0,
-      life: () => ({ update() {}, dispose() {} }),
+      life: (/** @type {Record<string, unknown>} */ ctx) => ST.b?.life?.({ scene, reducedMotion: !!ctx?.reducedMotion, audio: ctx?.audio, tier: ctx?.tier }) ?? { update() {}, dispose() {} }, // slice 2: Quill, fireflies, moths, hedgehog, shooting star, cloud, sound spots (starobservatorylife.js, lazy)
     };
   });
 }
