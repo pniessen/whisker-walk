@@ -399,3 +399,72 @@ describe('Clockbend: the story (The Quiet Clock, slice 3)', () => {
     expect(j.edition.desc).toMatch(/story/);
   });
 });
+
+// Beauty pass: shallow drizzle puddles lie on the embankment and riverside paths (drawn only: the area's puddles list stays empty).
+describe('Clockbend: path puddles (beauty pass)', () => {
+  const PZ = async () => import('../src/world/clockbendpuddles.js');
+  const mk = async () => {
+    stubCanvasDocument();
+    await (await import('../src/world/clockbendstages.js')).loadClockbendStages();
+    return (await import('../src/world/clockbend.js')).build;
+  };
+  const rimPoints = (g) => { const p = g.getAttribute('position'), out = []; for (let i = 0; i < p.count; i++) out.push([p.getX(i), p.getZ(i)]); return out; };
+  it('places eight to ten puddles, the same every time, wholly on a path, clear of colliders, decks, steps and the spawn', async () => {
+    const Q = await PZ();
+    expect(Q.PUDDLES.length).toBeGreaterThanOrEqual(8);
+    expect(Q.PUDDLES.length).toBeLessThanOrEqual(10);
+    const a = rimPoints(Q.puddleGeometry()), b = rimPoints(Q.puddleGeometry());
+    expect(a).toEqual(b);
+    for (const [x, z] of a) {
+      expect(inside(x, z) && !P.inWater(x, z)).toBe(true);
+      expect(P.pathGap(x, z)).toBeLessThanOrEqual(-0.05);
+      for (const d of Object.values(P.DECKS)) expect(x > d.minX - 0.3 && x < d.maxX + 0.3 && z > d.minZ - 0.3 && z < d.maxZ + 0.3).toBe(false);
+      expect(x > P.LANDING.x - 3.3 && x < P.LANDING.x + 3.3 && z > P.LANDING.z - 1.5 && z < P.LANDING.z + 1.5).toBe(false);
+      for (const c of colliders()) expect(Math.hypot(x - c.x, z - c.z)).toBeGreaterThan(c.r + 0.1);
+      expect(Math.hypot(x - P.CLOCKBEND_SPAWN.x, z - P.CLOCKBEND_SPAWN.z)).toBeGreaterThan(1.5);
+    }
+  });
+  it('keeps the geometry under 600 triangles, flat and just over the path, and draws half on LOW and none on LITE', async () => {
+    const Q = await PZ();
+    const g = Q.puddleGeometry();
+    expect(g.getAttribute('position').count / 3).toBe(Q.PUDDLES.length * Q.TRIS_PER_PUDDLE);
+    expect(g.getAttribute('position').count / 3).toBeLessThan(600);
+    for (let i = 0; i < g.getAttribute('position').count; i++) expect(g.getAttribute('position').getY(i)).toBeCloseTo(0.045, 5);
+    const n = Q.PUDDLES.length;
+    expect(Q.puddleCount(null)).toBe(n);
+    expect(Q.puddleCount({ name: 'high', rung: 1 })).toBe(n);
+    for (const t of [{ name: 'low' }, { shadows: false }, { rung: 3 }]) expect(Q.puddleCount(t)).toBeLessThanOrEqual(n / 2);
+    for (const t of [{ bare: true }, { rung: 7 }, { name: 'lite' }]) expect(Q.puddleCount(t)).toBe(0);
+  });
+  it('adds one non-casting mesh, no light and no collider, keeps the life members, leaves puddles empty, freezes the same under reduced motion, and cleans up', async () => {
+    const build = await mk();
+    const frame = (reducedMotion, tier) => {
+      const s = new THREE.Scene(), area = build(s), before = s.children.length, cols = area.colliders.length;
+      const life = area.life({ reducedMotion, tier });
+      expect(area.puddles).toEqual([]);
+      expect(area.colliders.length).toBe(cols);
+      expect(typeof life.update).toBe('function');
+      expect(typeof life.state).toBe('function');
+      let meshes = 0, lights = 0, shadowy = 0;
+      s.getObjectByName('clockbend:puddles') && s.getObjectByName('clockbend:puddles').traverse((o) => { if (o.isMesh) { meshes++; if (o.castShadow || o.receiveShadow) shadowy++; } });
+      s.traverse((o) => { if (o.isLight) lights++; });
+      for (let i = 0; i < 30; i++) life.update(0.1, i * 0.1, { x: 40, z: 30 });
+      const pos = s.getObjectByName('clockbend:puddles')?.geometry.getAttribute('position').array.join(',') ?? '';
+      const kids = s.children.length - before;
+      life.dispose(); life.dispose();
+      expect(s.children.length).toBe(before);
+      return { meshes, lights, shadowy, pos, kids };
+    };
+    const a = frame(true), b = frame(true), low = frame(true, { name: 'low' }), lite = frame(false, { bare: true });
+    expect(a).toEqual(b);
+    expect(a.meshes).toBe(1); expect(a.shadowy).toBe(0); expect(a.kids).toBe(1);
+    expect(a.lights).toBe(0);
+    expect(low.meshes).toBe(1);
+    expect(low.pos.split(',').length).toBeLessThanOrEqual(a.pos.split(',').length / 2 + 1);
+    expect(lite.meshes).toBe(0);
+    expect(lite.kids).toBe(1);
+  });
+  it('draws no random number and no clock', () => {
+    expect(readSource('src/world/clockbendpuddles.js')).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(/);
+  });
+});

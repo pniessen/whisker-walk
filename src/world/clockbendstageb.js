@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { ST } from './clockbendstages.js';
 import { createClockbendLife } from './clockbendlife.js';
 import * as P from './clockbendplan.js';
+import { withPuddles } from './clockbendpuddles.js';
 import * as K from './hollowkit.js';
 import { litMaterial } from '../render/materials.js';
 import { hash01 } from './hashmath.js';
@@ -148,5 +149,5 @@ ST.b = Object.freeze({
     for (const m of kit.meshes()) scene.add(m);
   },
   colliders: () => [],
-  life: createClockbendLife,
+  life: (/** @type {Parameters<typeof createClockbendLife>[0]} */ ctx) => withPuddles(createClockbendLife(ctx), ctx),
 });
