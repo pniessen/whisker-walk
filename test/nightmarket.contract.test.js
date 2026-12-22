@@ -328,16 +328,16 @@ describe('Night Market: the life (slice 2)', () => {
     expect(R.triCount(a)).toBeLessThanOrEqual(R.ROCKBARK_MAX_TRIS); // counts capped
     expect(R.triCount(a)).toBeGreaterThan(1500); // rich, not one dot
     const kinds = new Set(a.map((p) => p.kind));
-    for (const k of ['stone', 'moss', 'chip', 'tone', 'frame', 'sill', 'streak', 'patch', 'seam', 'joint', 'crack', 'nosing']) expect(kinds.has(k), k).toBe(true);
+    for (const k of ['stone', 'moss', 'chip', 'tone', 'frame', 'sill', 'streak', 'patch', 'seam', 'bed', 'slab', 'nosing']) expect(kinds.has(k), k).toBe(true);
     const solids = P.nightMarketColliders().filter((c) => !P.BLOCKS.some((bl) => c.x > bl.x0 - 0.5 && c.x < bl.x1 + 0.5 && c.z > bl.z0 - 0.5 && c.z < bl.z1 + 0.5)); // the freestanding solids (the walls are circles beside the block faces)
     for (const p of a) {
       expect(p.x >= B.minX - 0.5 && p.x <= B.maxX + 0.5 && p.z >= B.minZ - 0.5 && p.z <= B.maxZ + 0.5, `${p.kind} ${p.x},${p.z}`).toBe(true); // inside the place
       expect(p.y).toBeGreaterThanOrEqual(0);
       expect(p.y).toBeLessThan(6);
-      const flat = ['joint', 'crack', 'nosing', 'worn', 'chip', 'lichen'].includes(p.kind) || (p.kind === 'moss' && p.y > 1);
+      const flat = ['nosing', 'worn', 'chip', 'lichen'].includes(p.kind) || (p.kind === 'moss' && p.y > 1);
       if (flat && p.y > 0.5 && p.kind !== 'chip') expect(P.onPath(p.x, p.z), `${p.kind} on a path ${p.x},${p.z}`).toBe(false); // the floor's lines stay off the lanes (the temple's floor beside the alley's end)
       if (p.kind === 'stone' || p.kind === 'moss' || p.kind === 'tone') expect(P.onPath(p.x, p.z), `${p.kind} ${p.x},${p.z}`).toBe(false); // wall wear is on the wall faces, never the lane
-      if (p.kind === "joint" || p.kind === "crack") for (const c of solids) expect(Math.hypot(p.x - c.x, p.z - c.z), `${p.kind} under a solid`).toBeGreaterThan(c.r * 0.5);
+      if (p.kind === 'bed') for (const c of solids) expect(Math.hypot(p.x - c.x, p.z - c.z), `${p.kind} under a solid`).toBeGreaterThan(c.r * 0.5);
     }
     const draw = (/** @type {any} */ tier, /** @type {boolean} */ reducedMotion = false) => {
       const s = new THREE.Scene();

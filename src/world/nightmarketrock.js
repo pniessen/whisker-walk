@@ -161,9 +161,8 @@ function wearWall(/** @type {ReturnType<typeof createOut>} */ out, /** @type {()
   }
   for (let u = 1.2; u < L - 1.2; u += 5.5 + rnd() * 3) {
     if (!ok(u)) continue;
-    const hi = rnd() < 0.5, cv = hi ? h - 0.75 - rnd() * 0.3 : 1.05 + rnd() * 0.25, ru = 0.3 + rnd() * 0.25, rv = 0.22 + rnd() * 0.15, b = col(BRICK[Math.floor(rnd() * 3)], 0.8 + rnd() * 0.3);
-    out.poly("patch", f, u, cv, ru, rv, 0.012, b, 6, b.clone().multiplyScalar(0.75));
-    for (const dv of [0.03]) out.quad('course', f, u - ru * 0.8, cv + dv - 0.008, u + ru * 0.8, cv + dv + 0.008, 0.018, b.clone().multiplyScalar(0.55));
+    const hi = rnd() < 0.5, cv = hi ? h - 0.75 - rnd() * 0.3 : 1.05 + rnd() * 0.25, ru = 0.45 + rnd() * 0.3, rv = 0.32 + rnd() * 0.2, b = mix(wall, col(BRICK[Math.floor(rnd() * 3)], 0.85 + rnd() * 0.2), 0.3);
+    out.poly('patch', f, u, cv, ru, rv, 0.012, b, 8, wall); // where the plaster thinned: a faint brick warmth that fades into the wall's own colour at the rim (no hard patch)
   }
 }
 
@@ -196,34 +195,32 @@ function wearStalls(/** @type {ReturnType<typeof createOut>} */ out, /** @type {
   });
 }
 
-/** The temple step: flagstone joints in a running bond, cracks with moss, worn and chipped treads, and its back wall. */
+/** The temple step: complete flagstones in a running bond with soft joints, moss, worn and chipped treads, and its back wall. */
 function wearTemple(/** @type {ReturnType<typeof createOut>} */ out, /** @type {() => number} */ rnd) {
-  const T = P.TEMPLE, E = P.TEMPLE_RAMP, y = T.up + 0.012, joint = col(0x3a3438), free = (/** @type {number} */ x, /** @type {number} */ z) => !P.onPath(x, z) && Math.hypot(x - 25.5, z + 24.4) > 0.9 && Math.hypot(x - 30, z + 25.3) > 0.8;
+  const T = P.TEMPLE, E = P.TEMPLE_RAMP, y = T.up + 0.012;
+  // the floor: one soft dark bed under the whole step, then complete flagstones laid edge to edge in a running bond (each its own size and tone, a hair apart so the joints read as soft dark seams); no loose line, no crack
+  out.floor('bed', T.xMin, T.zMin + 0.1, T.xMax, T.zMax, y, col(0x4e464a));
+  const tones = [0xa49a92, 0x9a908c, 0xaa9c90, 0x9a908e, 0xa09690, 0x9e9488], gap = 0.03;
   let row = 0;
-  for (let z = T.zMin + 0.9; z < T.zMax - 0.5; z += 1.3, row++) {
-    for (let x = T.xMin + 0.2 + (row % 2) * 0.9; x < T.xMax - 0.2;) {
-      const x1 = Math.min(x + 1.4 + rnd() * 0.9, T.xMax - 0.1);
-      if (free((x + x1) / 2, z) && free(x, z) && free(x1, z)) out.floor('joint', x, z - 0.012, x1, z + 0.012, y, joint);
-      if (free(x1, z + 0.65)) out.floor('joint', x1 - 0.012, z, x1 + 0.012, z + 1.3, y, joint);
-      x = x1;
+  for (let z0 = T.zMin + 0.1; z0 < T.zMax - 0.05; row++) {
+    const z1 = Math.min(z0 + 1.1 + rnd() * 0.5, T.zMax), last = T.zMax - z1 < 0.5 ? T.zMax : z1;
+    for (let x = T.xMin - (row % 2) * (0.5 + rnd() * 0.9); x < T.xMax - 0.05;) {
+      const xe = Math.min(x + 1.5 + rnd() * 1.1, T.xMax), xr = T.xMax - xe < 0.7 ? T.xMax : xe;
+      const xa = Math.max(x, T.xMin) + (x > T.xMin ? gap : 0.0), xb = xr - (xr < T.xMax ? gap : 0.0), za = z0 + gap, zb = last - (last < T.zMax ? gap : 0.0);
+      const k = 0.88 + rnd() * 0.2, c = col(tones[Math.floor(rnd() * tones.length)], k), c2 = c.clone().multiplyScalar(0.94 + rnd() * 0.1);
+      if (xb > xa + 0.2) out.floor('slab', xa, za, xb, zb, y + 0.004, c, c2);
+      x = xr;
     }
+    z0 = last;
   }
-  for (let k = 0; k < 5; k++) { // cracks that wander across a few stones, and moss where they run
-    let x = T.xMin + 1 + rnd() * (T.xMax - T.xMin - 2), zz = T.zMin + 1 + rnd() * 6;
-    for (let s = 0; s < 4; s++) {
-      const nx = x + (rnd() - 0.3) * 0.7, nz = zz + 0.35 + rnd() * 0.35;
-      if (free(x, zz) && free(nx, nz) && nz < T.zMax - 0.3) out.floorLine('crack', x, zz, nx, nz, y + 0.002, 0.035, col(0x2c262a));
-      x = nx; zz = nz;
-    }
-    if (free(x, zz)) out.floorPoly('moss', x, zz, 0.25 + rnd() * 0.15, 0.2, y + 0.003, col(MOSS[k % 3], 1), 5);
-  }
+  for (let k = 0; k < 4; k++) out.floorPoly('moss', T.xMin + 1 + rnd() * (T.xMax - T.xMin - 2), T.zMin + 1 + rnd() * 3, 0.22 + rnd() * 0.12, 0.16, y + 0.006, col(MOSS[k % 3], 0.9), 5); // moss in the joints near the back wall
   for (let i = 0; i < 12; i++) { // the treads: a dark worn nosing, a pale worn middle, a chipped corner, lichen on a few
     const x0 = E.x0 + (i * (E.x1 - E.x0)) / 12, x1 = E.x0 + ((i + 1) * (E.x1 - E.x0)) / 12, top = (T.up * (i + 0.5)) / 12 + 0.012, z0 = E.z - E.w / 2, z1 = E.z + E.w / 2;
     out.floor('nosing', x0 + 0.01, z0, x0 + 0.07, z1, top, col(0x5a5058));
     out.floor('worn', x0 + 0.1, E.z - 1.6, x1 - 0.04, E.z + 1.6, top + 0.002, col(0xa49a92), col(0x9a9088));
     const cz = z0 + 0.3 + rnd() * (E.w - 0.6);
     out.floor('chip', x0 + 0.01, cz, x0 + 0.2, cz + 0.12, top + 0.003, col(0x4a4248));
-    if (i % 4 === 1) out.floorPoly('lichen', x0 + 0.3, z0 + 0.5 + rnd() * (E.w - 1), 0.15, 0.12, top + 0.004, col(0x6c7a5c, 0.9), 5);
+    if (i % 4 === 1) { const lz = z0 + 0.5 + rnd() * (E.w - 1); if (!P.onPath(x0 + 0.3, lz)) out.floorPoly('lichen', x0 + 0.3, lz, 0.15, 0.12, top + 0.004, col(0x6c7a5c, 0.9), 5); } // (only beside the way, as the test holds)
   }
   const door = (/** @type {number} */ u) => u > 28.6 - T.xMin && u < 31.4 - T.xMin; // the closed doors and their frame stay clean
   wearWall(out, rnd, frame(T.xMin, T.zMin + 0.1, 0, 1, T.up), { L: T.xMax - T.xMin, h: 4.2 - T.up, wall: col(WALL[2]), shaded: true, ok: (u) => !door(u), windows: [] }); // the back wall's face (normal +z, u grows with x)
