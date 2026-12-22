@@ -543,9 +543,11 @@ describe('Fjord Harbour: rock and bark (beauty pass)', async () => {
   it('keeps the walkable edge bare of anything big: nothing stands out of the walls below 2.3 m', () => {
     for (const [x, y] of pts(R.rockBarkGeometry('high'))) if (Math.abs(x) > 34.2 && Math.abs(x) < 34.9) expect(y).toBeGreaterThanOrEqual(2.3);
   });
-  it('puts a moss crown only on the shore boulders the stage draws, and none under the jetty', () => {
-    const drawn = new Set(P.shoreChain().map((c, i) => (i % 2 ? null : `${c.x},${c.z}`)).filter(Boolean));
-    for (const r of R.mossRocks()) { expect(drawn.has(`${r.x},${r.z}`)).toBe(true); expect(Math.abs(r.x) < 2.6 && r.z > 40).toBe(false); }
+  it('draws no moss crowns on the shore boulders (they floated above the stones): the shore group is the driftwood only', () => {
+    expect(R.mossRocks).toBeUndefined();
+    const logs = R.driftwoodPlan();
+    R.rockBarkGeometry('high');
+    expect(R.counts.shore).toBe(logs.length * 24);
   });
   it('draws about half on LOW and nothing on LITE; reduced motion holds the same still frame', () => {
     const high = trisOf(R.rockBarkGeometry('high')), low = trisOf(R.rockBarkGeometry('low'));
