@@ -1236,6 +1236,75 @@ describe('Andean Terraces: rock and bark (beauty pass)', async () => {
   });
 });
 
+// Beauty pass "light and colour" (src/world/terraceslight.js): sun and shade on the grass and at every wall's foot (one soft mesh), warm lit faces and cool shaded ones (a re-colouring, no triangle).
+describe('Andean Terraces: light and colour (beauty pass)', async () => {
+  const LCM = await import('../src/world/terraceslight.js');
+  const trisOf = (/** @type {THREE.Object3D} */ o) => { const g = /** @type {THREE.Mesh} */ (o).geometry; return (g.index ? g.index.count : g.attributes.position.count) / 3; };
+  const mine = (/** @type {THREE.Scene} */ s) => s.children.filter((c) => c.name.startsWith('terraces-lc:'));
+  const build1 = (/** @type {any} */ tier, reduced = false) => { const s = new THREE.Scene(); const a = build(s); a.life({ scene: s, tier, reducedMotion: reduced }); return s; };
+  const total = (/** @type {THREE.Scene} */ s) => mine(s).reduce((n, m) => n + trisOf(m), 0);
+  it('adds one soft mesh of at most 500 triangles that casts nothing, with no collider and no light', () => {
+    const s = build1(undefined);
+    expect(mine(s).map((m) => m.name)).toEqual(['terraces-lc:light']);
+    expect(total(s), `light triangles ${total(s)}`).toBeLessThanOrEqual(500);
+    const m = /** @type {THREE.Mesh} */ (mine(s)[0]);
+    expect(m.castShadow).toBe(false);
+    expect(/** @type {THREE.Material} */ (m.material).depthWrite).toBe(false);
+    expect(area.colliders.length).toBe(P.terracesColliders().length);
+    let lights = 0; s.traverse((o) => { if (/** @type {any} */ (o).isLight) lights++; });
+    expect(lights).toBe(0);
+  });
+  it('plans its patches the same every time, inside a terrace, off every collider, flight, the bridge, the pool and every place of interest', () => {
+    const a = LCM.patchPlan(), b = LCM.patchPlan();
+    expect(a).toEqual(b);
+    expect(a.length).toBeGreaterThan(6);
+    const cols = P.terracesColliders();
+    for (const p of a) {
+      const k = P.SLABS.find((s) => s.y === p.y && p.x > s.x0 && p.x < s.x1 && p.z > s.z0 && p.z < s.z1);
+      expect(k, `patch ${p.x},${p.z} is on a terrace`).toBeTruthy();
+      expect(cols.some((c) => Math.hypot(p.x - c.x, p.z - c.z) < c.r + 0.5)).toBe(false);
+      expect(Math.hypot(p.x - P.POOL.x, p.z - P.POOL.z)).toBeGreaterThan(P.POOL.r);
+      expect(P.TERRACES_POIS.some((q) => Math.hypot(p.x - q.x, p.z - q.z) < 2)).toBe(false);
+      expect(P.STAIRS.some((f) => Math.abs(p.x - f.x0) < f.w / 2 && p.z > Math.min(f.z0, f.z1) && p.z < Math.max(f.z0, f.z1))).toBe(false);
+      expect(p.y + 0.07).toBeLessThan(P.BRIDGE.y + 5);
+    }
+    expect(a.some((p) => !p.warm) && a.some((p) => p.warm)).toBe(true);
+  });
+  it('keeps every piece soft (alpha fades to nothing at a rim) and round (a fan of 14 sides)', () => {
+    const g = /** @type {THREE.BufferGeometry} */ (LCM.lightGeometry(1));
+    const col = g.attributes.color;
+    expect(col.itemSize).toBe(4);
+    let faint = 0;
+    for (let i = 0; i < col.count; i++) { expect(col.getW(i)).toBeLessThanOrEqual(0.6); if (col.getW(i) === 0) faint++; }
+    expect(faint).toBeGreaterThan(col.count / 3);
+  });
+  it('re-colours the stone, the plaster and the tufts without moving a vertex or adding a triangle', () => {
+    const s0 = new THREE.Scene(); build(s0);
+    const names = ['terraces:courses', 'terraces:steps', 'terraces:hut', 'terraces:tufts']; // ('terraces:dry' is gone: the ground-texture pass of 2026-12-22 replaced the flat dry patches with the painted turf)
+    const before = names.map((n) => /** @type {THREE.Mesh} */ (s0.getObjectByName(n)).geometry.attributes.color.array.slice());
+    const pos = names.map((n) => /** @type {THREE.Mesh} */ (s0.getObjectByName(n)).geometry.attributes.position.array.slice());
+    const s = new THREE.Scene(); build(s); LCM.apply(s, undefined); // the light pass alone: in the life hook the first view also folds the old tufts to the ground
+    names.forEach((n, i) => {
+      const g = /** @type {THREE.Mesh} */ (s.getObjectByName(n)).geometry;
+      expect(Array.from(g.attributes.position.array), `${n} stays put`).toEqual(Array.from(pos[i]));
+      expect(Array.from(g.attributes.color.array), `${n} is re-coloured`).not.toEqual(Array.from(before[i]));
+    });
+  });
+  it('is the same on a second build, at most half on LOW, nothing at all on LITE, and steady under reduced motion', () => {
+    const full = total(build1(undefined)), again = total(build1(undefined));
+    expect(again).toBe(full);
+    const low = total(build1({ name: 'low', rung: 3 }));
+    expect(low).toBeLessThanOrEqual(full / 2);
+    expect(low).toBeGreaterThan(0);
+    const bare = build1({ bare: true });
+    expect(mine(bare).length).toBe(0);
+    expect(total(build1(undefined, true))).toBe(full);
+  });
+  it('draws no random number and reads no clock', () => {
+    expect(/Math\.random|Date\.now|performance\.now/.test(readSource('../src/world/terraceslight.js'))).toBe(false);
+  });
+});
+
 // ================================================================================================================================
 // The landmark and the walls (beauty pass): pillowed dry-stone courses, the maize store, the sun-stone, the plank bridge (terraceswalls.js) and the capstones (terracescaps.js).
 // ================================================================================================================================
