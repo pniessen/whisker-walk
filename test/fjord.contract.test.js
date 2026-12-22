@@ -575,3 +575,56 @@ describe('Fjord Harbour: rock and bark (beauty pass)', async () => {
     expect(P.fjordHarbourColliders()).toHaveLength(colliders.length);
   });
 });
+
+describe('Fjord Harbour: the big plants (beauty pass, spruce groves beside the paths)', () => {
+  /** @type {any} */ let T;
+  /** @type {any} */ let createFjordLife;
+  beforeAll(async () => { T = await import('../src/world/fjordtrees.js'); ({ createFjordLife } = await import('../src/world/fjordlife.js')); });
+  const lifeOf = (tier, reducedMotion = false) => {
+    const scene = new THREE.Scene();
+    const trees = T.drawFjordTrees(scene, { water: { quality: tier, reducedMotion } }), life = T.withFjordTrees(createFjordLife({ scene, tier, reducedMotion }), trees);
+    return { scene, life, trees: trees.object.children.filter((c) => c.isInstancedMesh), standIn: trees.standIn.children.filter((c) => c.isInstancedMesh) };
+  };
+  const tri = (m) => ((m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count) / 3) * m.count;
+  it('plans the same trees every time, 18 at most, in groups: each inside the box, off every path, the water and the colliders, each trunk a collider itself', () => {
+    const a = P.fjordTreePlan();
+    expect(JSON.stringify(P.fjordTreePlan())).toBe(JSON.stringify(a));
+    expect(a.length).toBeGreaterThanOrEqual(16);
+    expect(a.length).toBeLessThanOrEqual(18);
+    expect(new Set(a.map((s) => s.scale)).size).toBeGreaterThan(10); // several sizes and ages, not copies
+    expect(Math.max(...a.map((s) => s.scale))).toBeLessThanOrEqual(2.3);
+    const trunks = P.treeColliders(), others = colliders.filter((c) => !trunks.some((t) => t.x === c.x && t.z === c.z && t.r === c.r)); // the walk's own proofs above already run with the trunks in
+    expect(trunks).toHaveLength(a.length);
+    for (const t of trunks) expect(colliders.some((c) => c.x === t.x && c.z === t.z && c.r === t.r), 'a trunk the cat can reach is a collider').toBe(true);
+    for (const s of a) {
+      expect(inside(s.x, s.z, 1.5), `${s.x},${s.z}`).toBe(true);
+      expect(P.pathGap(s.x, s.z)).toBeGreaterThan(1.2);
+      expect(P.inChannel(s.x, s.z)).toBe(false);
+      for (const c of others) expect(Math.hypot(s.x - c.x, s.z - c.z), `${s.x},${s.z}`).toBeGreaterThan(c.r + 0.5);
+      for (const p of P.FJORDHARBOUR_POIS) expect(Math.hypot(s.x - p.x, s.z - p.z)).toBeGreaterThan(3);
+    }
+    // the groves stand where the walk looks: a trio beside the landing (the signpost side stays clear), groves beside the shelf path and the east shore path
+    expect(a.filter((s) => s.z > 44 && s.x < -4 && s.x > -10).length).toBeGreaterThanOrEqual(3);
+    expect(a.filter((s) => s.x < -20 && s.z > 10 && s.z < 40).length).toBeGreaterThanOrEqual(7);
+    expect(a.filter((s) => s.x > 20 && s.z > 28 && s.z < 45).length).toBeGreaterThanOrEqual(6);
+  });
+  it('is one kit draw under the triangle budget; LOW draws half the kit crowns and a stand-in for the rest, LITE only stand-ins; every trunk keeps a crown; reduced motion holds still', () => {
+    const high = lifeOf('high'), low = lifeOf('low'), lite = lifeOf('lite'), n = P.fjordTreePlan().length;
+    expect(high.trees).toHaveLength(1);
+    expect(high.standIn).toHaveLength(0);
+    expect(tri(high.trees[0])).toBeLessThanOrEqual(5000);
+    expect(high.trees[0].count).toBe(n);
+    expect(low.trees[0]?.count ?? 0).toBeLessThanOrEqual(Math.ceil(n * 0.6)); // the kit keeps about half, by a hash of each place
+    expect(lite.trees.reduce((c, m) => c + m.count, 0)).toBe(0);
+    for (const x of [high, low, lite]) expect(x.trees.reduce((c, m) => c + m.count, 0) + x.standIn.reduce((c, m) => c + m.count, 0), 'a crown on every trunk').toBe(n);
+    expect(low.standIn[0].count).toBeGreaterThan(0);
+    expect(tri(low.standIn[0]) + tri(low.trees[0])).toBeLessThanOrEqual(tri(high.trees[0]) * 0.75); // LOW draws well under the high triangles
+    expect(tri(lite.standIn[0])).toBeLessThanOrEqual(n * 52);
+    const still = lifeOf('high', true), cat = { x: 0, z: 46 };
+    const before = Array.from(still.trees[0].instanceMatrix.array).join();
+    still.life.update(1 / 30, 1, cat); still.life.update(1 / 30, 9, cat);
+    expect(Array.from(still.trees[0].instanceMatrix.array).join()).toBe(before);
+    for (const x of [high, low, lite, still]) x.life.dispose();
+    expect(still.scene.children).toHaveLength(2); // the trees' two groups stay, as the place's own pieces do
+  });
+});

@@ -249,6 +249,12 @@ export const STORY_CARDS = {
     preview: 'Saffron, the harbour cat, waits on the quay. A little jar has rolled into the garden maze.',
     done: ['The old stone lamp is lit, and the hill glows.'],
   },
+  // Moss Sees the Koi (Temple Garden, ?templegarden=1): walk-scoped, so the card is the same at every start.
+  templegarden: {
+    title: 'Moss Sees the Koi',
+    preview: 'Moss, a small turtle, has never seen the pond. The path is long for a turtle, and a grey heron stands by the water.',
+    done: ['Moss rode a leaf among the koi, and now she is asleep on the veranda.'],
+  },
   // The Slow Afternoon (Lavender Valley, ?lavender=1): walk-scoped, so the card is the same at every start.
   lavender: {
     title: 'The Slow Afternoon',
