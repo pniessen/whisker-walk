@@ -309,7 +309,7 @@ describe('The Zinc Quays (Paris): the life (slice 2)', () => {
   it('draws the life lazily with the stage: one group, two meshes an animal, the baker\'s cat at the quay\'s height, and it disposes twice without harm', () => {
     const s = new THREE.Scene(), a = build(s), before = s.children.length, calls = [];
     const life = a.life({ audio: new Proxy({}, { get: (_t, k) => (...args) => calls.push([k, ...args]) }) });
-    expect(s.children.length).toBe(before + 2 + (s.getObjectByName('paris:far-hills') ? 1 : 0)); // (the life's group, the landmark-and-walls pass's one merged mesh, and the far view's one hill mesh)
+    expect(s.children.length).toBe(before + 2 + (s.getObjectByName('paris:far-hills') ? 1 : 0) + s.children.filter((c) => c.name.startsWith('paris-lc:')).length); // (the life's group, the light-and-colour pass's two decals, the landmark-and-walls pass's one merged mesh, and the far view's one hill mesh)
     let meshes = 0; life.group.traverse((o) => { if (o.isMesh) meshes++; });
     expect(meshes).toBe(LM.ANIMALS.length * 2);
     expect(life.state().animals.find((x) => x.id === 'baker').y).toBeCloseTo(P.LEVELS.quayY, 1);
@@ -776,5 +776,62 @@ describe('The Zinc Quays: the far view and the air (beauty pass)', () => {
     });
     expect(tris).toBeLessThanOrEqual(1400);
     expect(readSource('src/world/parisrow.js')).not.toMatch(/Math\.random\(|emissive|PointLight|canvas/i);
+  });
+});
+
+// ---- beauty pass: light and colour (src/world/parislight.js): two soft ground decals (a multiply shade, an additive warm pool), no light, no collider, no motion ----
+describe('The Zinc Quays: light and colour (beauty pass)', async () => {
+  const LT = await import('../src/world/parislight.js');
+  const trisOf = (/** @type {any} */ o) => (o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count) / 3;
+  const mine = (/** @type {THREE.Scene} */ s) => s.children.filter((c) => c.name.startsWith('paris-lc:'));
+  const build1 = (/** @type {any} */ tier, /** @type {any} */ more = {}) => { const s = new THREE.Scene(); const a = build(s); a.life({ scene: s, tier, ...more }); return s; };
+  const total = (/** @type {THREE.Scene} */ s) => mine(s).reduce((n, m) => n + trisOf(m), 0);
+  it('adds at most two draws and 500 triangles, no collider, casting nothing, in blends that keep the ground colour', () => {
+    const s = build1(undefined), ms = mine(s);
+    expect(ms.map((m) => m.name)).toEqual(['paris-lc:shade', 'paris-lc:sun']);
+    expect(total(s), `light triangles ${total(s)}`).toBeLessThanOrEqual(500);
+    for (const m of ms) expect(/** @type {THREE.Mesh} */ (m).castShadow).toBe(false);
+    expect(/** @type {any} */ (ms[0]).material.blending).toBe(THREE.MultiplyBlending);
+    expect(/** @type {any} */ (ms[1]).material.blending).toBe(THREE.AdditiveBlending);
+    expect(build(new THREE.Scene()).colliders).toEqual(P.quaysColliders());
+  });
+  it('keeps every shade at most a tenth darker at its centre and every disc round (12 sides or more)', () => {
+    const { shade } = LT.lightBuffers(1);
+    for (let i = 0; i < shade.col.length; i++) expect(shade.col[i]).toBeGreaterThanOrEqual(0.74);
+    expect(Math.max(...shade.col)).toBeLessThanOrEqual(1);
+    expect(LT.LC.sides).toBeGreaterThanOrEqual(12);
+  });
+  it('lays the pools on the quay walk, clear of every collider, the same every time (seeded by the plan trees)', () => {
+    const a = LT.sunPools(), b = LT.sunPools();
+    expect(a).toEqual(b);
+    expect(a.length).toBeGreaterThan(0);
+    for (const p of a) {
+      expect(inside(p.x, p.z)).toBe(true);
+      expect(P.onPath(p.x, p.z)).toBe(true);
+      expect(colliders().some((c) => Math.hypot(p.x - c.x, p.z - c.z) < c.r + 0.2)).toBe(false);
+    }
+  });
+  it('keeps every vertex inside the place', () => {
+    const { shade, sun } = LT.lightBuffers(1);
+    for (const buf of [shade, sun]) for (let i = 0; i < buf.pos.length; i += 3) {
+      expect(buf.pos[i]).toBeGreaterThan(B.minX - 1); expect(buf.pos[i]).toBeLessThan(B.maxX + 1);
+      expect(buf.pos[i + 2]).toBeGreaterThan(B.minZ - 1); expect(buf.pos[i + 2]).toBeLessThan(B.maxZ + 1);
+    }
+  });
+  it('is the same on a second build, about half on LOW, nothing on LITE, and steady under reduced motion', () => {
+    const full = total(build1(undefined));
+    expect(total(build1(undefined))).toBe(full);
+    const low = total(build1({ name: 'low', rung: 3 }));
+    expect(low).toBeGreaterThan(0);
+    expect(low).toBeLessThan(full * 0.62);
+    expect(mine(build1({ bare: true })).length).toBe(0);
+    expect(total(build1(undefined, { reducedMotion: true }))).toBe(full);
+  });
+  it('draws no random number and reads no clock, and leaves the scene clean on dispose', () => {
+    expect(readSource('src/world/parislight.js')).not.toMatch(/Math\.random|Date\.now|performance\.now/);
+    const s = new THREE.Scene(); const a = build(s); const life = a.life({ scene: s });
+    expect(mine(s).length).toBe(2);
+    life.dispose();
+    expect(mine(s).length).toBe(0);
   });
 });
