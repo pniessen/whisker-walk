@@ -1,0 +1,98 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Venice wind and motion: pictures from the cat's eye</title>
+<style>html,body{margin:0;overflow:hidden;background:#000}</style>
+<!-- Venice beauty pass (wind and motion). The built place with its life, drawn with the game's renderer settings, sun, sky, water, cat and follow camera, one frame per picture. ?before=1 zeroes the sway and hides the leaves (the same tree as main, for the before pictures); ?still=1 is reduced motion. Driven by tools/verify/venice-wind-shot.mjs: window.__shot(name, seconds), window.__strip(name), window.__stats(). -->
+<script type="module">
+  import * as THREE from 'three';
+  import { setUpRenderer } from '/src/boot/rendersetup.js';
+  import { createSun, createFill } from '/src/render/rig.js';
+  import { createPlayer } from '/src/player.js';
+  import { buildCat } from '/src/cat/model.js';
+  import { loadVeniceStages } from '/src/world/venicestages.js';
+  import { build } from '/src/world/venice.js';
+  import { applyDusk, createLampPools } from '/src/render/dusk.js';
+  import { eveningWater } from '/src/render/water.js';
+
+  const size = new URLSearchParams(location.search);
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  document.body.append(renderer.domElement);
+  const env = setUpRenderer(renderer, true);
+  renderer.setPixelRatio(1);
+  if (size.get('w')) renderer.setSize(+size.get('w'), +size.get('h'));
+  await loadVeniceStages();
+  const scene = new THREE.Scene();
+  const still = !!size.get('still');
+  const area = build(scene, { water: { reducedMotion: still } });
+  scene.environment = env;
+  scene.environmentIntensity = 0.45;
+  const sun = createSun();
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  Object.assign(sun.shadow.camera, { left: -45, right: 45, top: 45, bottom: -45, near: 1, far: 160 });
+  sun.position.setLength(60);
+  const fill = createFill(area.groundBounce);
+  scene.add(sun, fill);
+  if (area.evening) {
+    const look = applyDusk({ scene, sun, fill, areaData: area });
+    scene.environmentIntensity = 0.45 * look.envScale;
+    createLampPools(scene);
+    eveningWater(area.waterFx, 'dusk');
+  }
+  const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.1, 300);
+  const player = createPlayer(camera, null, { headless: true });
+  const cat = buildCat('tabby');
+  scene.add(cat);
+
+  const N = 0, E = -90, S = 180, W = 90; // view yaw in degrees (0 looks north, -z)
+  const SPOTS = {
+    arrival: [0, 24, N], lane: [0, 16, N], 'square-front': [0, -6, N], 'square-masts': [1, -10, N], 'grand-west': [-8, 12.5, N], 'west-lane': [-20, 23, N],
+    'south-quay': [-15, 12, -55], 'close-washing': [-1, 21.5, N], 'close-boat': [-6, 11.5, 20], 'close-flag': [3.5, -13, N], 'cat-lane': [0, 18.5, N], 'cat-square': [3, -11, 10],
+  };
+  const life = area.life({ scene, ground: area.ground, reducedMotion: still });
+  if (size.get('before')) { // the before pictures: the same place with the sway zeroed and no leaves
+    const wm = scene.getObjectByName('venice:boats');
+    wm.geometry.attributes.aSway.array.fill(0); wm.geometry.attributes.aBoat.array.fill(0);
+    if (life.wind.object) life.wind.object.visible = false;
+    for (const m of scene.children.filter((c) => c.name === 'venice:boats' || c.name === 'venice:trim')) { // the new bunting is not on main: lift it away
+      const p = m.geometry.attributes.position;
+      const hit = (i) => Math.abs(p.getZ(i) - 18.2) < 0.03 && p.getY(i) > 3 && p.getY(i) < 3.8 && Math.abs(p.getX(i)) < 4.6;
+      for (let i = 0; i + 2 < p.count; i += 3) if (hit(i) || hit(i + 1) || hit(i + 2)) for (let k = 0; k < 3; k++) p.setY(i + k, -50 + k * 1e-3);
+      p.needsUpdate = true;
+    }
+  }
+  let clock = 0;
+  window.__spots = Object.keys(SPOTS);
+  window.__shot = (name, seconds = 4) => {
+    const [x, z, deg] = SPOTS[name];
+    player.setAvatar(cat, 3.5);
+    cat.position.set(x, area.ground.y(x, z), z);
+    cat.rotation.y = (deg * Math.PI) / 180 + Math.PI;
+    player.setViewYaw((deg * Math.PI) / 180);
+    player.enable();
+    for (let i = 0; i < 30 * seconds; i++) {
+      player.update(1 / 30, area.colliders, area.bounds, area.waters);
+      cat.position.y = area.ground.y(cat.position.x, cat.position.z);
+      clock += 1 / 30;
+      life.update(1 / 30, clock, cat.position, camera, null);
+    }
+    for (const w of area.waterFx) w.update?.(2);
+    renderer.render(scene, camera);
+    return name;
+  };
+  window.__strip = (name) => { // four frames, a second apart, in one picture (2 x 2)
+    window.__shot(name, 4);
+    const W = renderer.domElement.width, H = renderer.domElement.height;
+    renderer.setScissorTest(true);
+    for (let k = 0; k < 4; k++) {
+      for (let i = 0; i < 30; i++) { clock += 1 / 30; life.update(1 / 30, clock, cat.position, camera, null); }
+      const x = (k % 2) * W / 2, y = (1 - Math.floor(k / 2)) * H / 2;
+      renderer.setViewport(x, y, W / 2, H / 2); renderer.setScissor(x, y, W / 2, H / 2);
+      renderer.render(scene, camera);
+    }
+    renderer.setScissorTest(false); renderer.setViewport(0, 0, W, H);
+    return name;
+  };
+  window.__stats = () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, cam: camera.position.toArray().map((v) => Math.round(v * 10) / 10) });
+  window.__ready = true;
+</script>

@@ -6,6 +6,7 @@ import { createTerracesMistSway } from './terracessway.js';
 import { drawGround, applyGroundTier } from './terracesground.js';
 import { createTerracesQuinoa } from './terracesquinoa.js';
 import { createTerracesFirstView } from './terracesfirstview.js';
+import { createTerracesWind } from './terraceswind.js';
 import * as RB from './terracesrockbark.js'; import * as LC from './terraceslight.js'; // RB: the rock-and-bark beauty pass; LC: the light-and-colour one
 import { createTerracesCaps } from './terracescaps.js';
 
@@ -22,7 +23,8 @@ ST.b = Object.freeze({
   life(/** @type {Parameters<typeof createTerracesMistSway>[0]} */ ctx) {
     applyGroundTier(ctx);
     RB.apply(/** @type {import('three').Scene} */ (ctx.scene), ctx.tier); LC.apply(/** @type {import('three').Scene} */ (ctx.scene), ctx.tier); // the light-and-colour pass goes after the rock-and-bark one
-    const mist = createTerracesMistSway(ctx), quinoa = createTerracesQuinoa(ctx), caps = createTerracesCaps(ctx), first = createTerracesFirstView(ctx); // the quinoa rows, the capstones and the first view's tussocks are static: they only join the mist's dispose
-    return { ...mist, dispose() { mist.dispose(); quinoa.dispose(); caps.dispose(); first.dispose(); } };
+    const mist = createTerracesMistSway(ctx), quinoa = createTerracesQuinoa(ctx), caps = createTerracesCaps(ctx), first = createTerracesFirstView(ctx), wind = createTerracesWind(ctx); // the quinoa rows, the capstones and the first view's tussocks are static: they only join the mist's dispose; the wind (quinoa, ropes, cloths, leaves) moves what stands there, so it comes after
+    const update = mist.update;
+    return { ...mist, update(/** @type {number} */ dt, /** @type {number} */ t, /** @type {{ x: number, z: number } | undefined} */ cat) { update(dt, t, cat); wind.update(dt, t); }, dispose() { mist.dispose(); quinoa.dispose(); caps.dispose(); first.dispose(); wind.dispose(); } };
   },
 });
