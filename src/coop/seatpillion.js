@@ -5,7 +5,7 @@ import { phrase } from '../clanphrases.js';
 import './words.js';
 import { createRideLeap } from '../game/rideleap.js';
 
-export const PILLION_RIDES = Object.freeze(['crystal-boat', 'crystal-cart', 'snow-sled', 'snow-skis', 'snow-mobile', 'moon-sled', 'venice-gondola']);
+export const PILLION_RIDES = Object.freeze(['crystal-boat', 'crystal-cart', 'snow-sled', 'snow-skis', 'snow-mobile', 'moon-sled', 'venice-gondola', 'snow-chair']);
 export const PILLION = Object.freeze({ reach: 3.2, side: 0.45, setDown: 0.9 });
 
 export function createSeat(/** @type {import('../types/coop.js').SeatHost} */ host) {
