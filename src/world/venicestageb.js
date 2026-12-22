@@ -14,6 +14,7 @@ import { createGondolaLive } from './venicegondola.js';
 import { drawSquare } from './venicesquare.js';
 import { createPigeons } from './venicepigeons.js';
 import { drawDistance, drawFleet, drawLampGlow } from './venicedistance.js';
+import { farDetail, drawFarSolids, drawFarHaze } from './venicefarview.js';
 
 /** @typedef {import('./venicekit.js').Kit} Kit */
 
@@ -154,7 +155,8 @@ function life(/** @type {Parameters<typeof createGondolaLive>[0]} */ ctx) {
 
 ST.b = Object.freeze({
   life,
-  draw(/** @type {THREE.Scene} */ scene, /** @type {{ reducedMotion?: boolean }} */ { reducedMotion = false } = {}) {
+  draw(/** @type {THREE.Scene} */ scene, /** @type {{ reducedMotion?: boolean, quality?: Parameters<typeof farDetail>[0] }} */ { reducedMotion = false, quality } = {}) {
+    const detail = farDetail(quality);
     const kit = createKit();
     drawWaterside(kit);
     drawHouses(kit);
@@ -166,9 +168,11 @@ ST.b = Object.freeze({
     drawWaterBus(kit);
     for (const boat of [{ x: 39, z: 5.4, yaw: 0 }, { x: -43, z: 7.8, yaw: 0 }]) drawBoat(kit, boat); // further along the canal, past the town
     drawDistance(kit);
+    drawFarSolids(kit, detail);
     for (const m of kit.meshes()) scene.add(m);
     drawReflections(scene, reducedMotion);
     drawFleet(scene, reducedMotion);
+    drawFarHaze(scene, reducedMotion, detail);
     drawLampGlow(scene);
   },
   colliders: () => [],
