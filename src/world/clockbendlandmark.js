@@ -77,16 +77,16 @@ function tower(/** @type {Sheet} */ s, /** @type {number} */ lvl) {
     // the cornice above the belfry
     fbox(s, F, -B - 0.28, B + 0.28, 14.72, 15.0, B, B + 0.28, tone(0xcfc8b2));
     // the dial: a dark bezel ring and twelve hour ticks (the dial and the hands are the town's own)
-    const off = h + 0.32 + 0.11, ring = fine ? 16 : 6, ro = 1.52, ri = 1.22;
+    const off = h + 0.32 + 0.11, ring = fine ? 16 : 6, ro = 1.27, ri = 1.04;
     const bez = tone(0x4d4538);
     for (let q = 0; q < ring; q++) {
       const a0 = (q / ring) * Math.PI * 2, a1 = ((q + 1) / ring) * Math.PI * 2;
-      quad(s, [pt(F, Math.sin(a0) * ri, 13.6 + Math.cos(a0) * ri, off), pt(F, Math.sin(a1) * ri, 13.6 + Math.cos(a1) * ri, off), pt(F, Math.sin(a1) * ro, 13.6 + Math.cos(a1) * ro, off), pt(F, Math.sin(a0) * ro, 13.6 + Math.cos(a0) * ro, off)], [bez, bez, mul(bez, 1.25), mul(bez, 1.25)], [F.nx, 0, F.nz]);
+      quad(s, [pt(F, Math.sin(a0) * ri, 13.45 + Math.cos(a0) * ri, off), pt(F, Math.sin(a1) * ri, 13.45 + Math.cos(a1) * ri, off), pt(F, Math.sin(a1) * ro, 13.45 + Math.cos(a1) * ro, off), pt(F, Math.sin(a0) * ro, 13.45 + Math.cos(a0) * ro, off)], [bez, bez, mul(bez, 1.25), mul(bez, 1.25)], [F.nx, 0, F.nz]);
     }
     for (let q = 0; q < 12; q += fine ? 1 : 3) {
-      const a = (q / 12) * Math.PI * 2, big = q % 3 === 0, r0 = big ? 0.88 : 1.0, r1 = 1.16, hw = big ? 0.055 : 0.035, sa = Math.sin(a), ca = Math.cos(a);
+      const a = (q / 12) * Math.PI * 2, big = q % 3 === 0, r0 = big ? 0.74 : 0.84, r1 = 1.0, hw = big ? 0.055 : 0.035, sa = Math.sin(a), ca = Math.cos(a);
       const tk = tone(IRON);
-      quad(s, [pt(F, sa * r0 - ca * hw, 13.6 + ca * r0 + sa * hw, off - 0.005), pt(F, sa * r0 + ca * hw, 13.6 + ca * r0 - sa * hw, off - 0.005), pt(F, sa * r1 + ca * hw, 13.6 + ca * r1 - sa * hw, off - 0.005), pt(F, sa * r1 - ca * hw, 13.6 + ca * r1 + sa * hw, off - 0.005)], [tk, tk, tk, tk], [F.nx, 0, F.nz]);
+      quad(s, [pt(F, sa * r0 - ca * hw, 13.45 + ca * r0 + sa * hw, off - 0.005), pt(F, sa * r0 + ca * hw, 13.45 + ca * r0 - sa * hw, off - 0.005), pt(F, sa * r1 + ca * hw, 13.45 + ca * r1 - sa * hw, off - 0.005), pt(F, sa * r1 - ca * hw, 13.45 + ca * r1 + sa * hw, off - 0.005)], [tk, tk, tk, tk], [F.nx, 0, F.nz]);
     }
     // soot from under the cornice and rain-stained streaks down the belfry
     if (fine) for (let q = 0; q < 3; q++) { const u = -B + 0.5 + q * ((2 * B - 1) / 2) + hash01(q, k, 1120) * 0.3; plate(s, F, u, u + 0.12 + hash01(q, k, 1121) * 0.12, 12.4, 14.7, B + 0.025, mul(tone(0xd2ccb6), 0.8), mul(tone(0xd2ccb6), 0.62)); }

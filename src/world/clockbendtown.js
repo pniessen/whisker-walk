@@ -23,9 +23,9 @@ export function drawTower(/** @type {Ink} */ ink) {
   bx(ink, 'tower', x - h - 0.45, x + h + 0.45, 11.9, 12.2, z - h - 0.45, z + h + 0.45, WALL, 0);
   for (let k = 0; k < 4; k++) {
     const yaw = (k * Math.PI) / 2, sx = Math.sin(yaw), sz = Math.cos(yaw), off = h + 0.32;
-    dial(ink, 'dial', x + sx * (off + 0.08), 13.6, z + sz * (off + 0.08), 1.25, 0xefece0, yaw);
-    dial(ink, 'dark', x + sx * (off + 0.10), 13.6, z + sz * (off + 0.10), 0.1, IRON, yaw);
-    const hand = (/** @type {number} */ w, /** @type {number} */ h, /** @type {number} */ lx, /** @type {number} */ ly) => ink.kit.put('dark', ink.M.paint, K.paint(K.place(new THREE.BoxGeometry(w, h, 0.02).translate(lx, ly, 0), x + sx * (off + 0.14), 13.6, z + sz * (off + 0.14), { yaw }), IRON, 0), { noCast: true });
+    dial(ink, 'dial', x + sx * (off + 0.08), 13.45, z + sz * (off + 0.08), 1.1, 0xefece0, yaw);
+    dial(ink, 'dark', x + sx * (off + 0.10), 13.45, z + sz * (off + 0.10), 0.1, IRON, yaw);
+    const hand = (/** @type {number} */ w, /** @type {number} */ h, /** @type {number} */ lx, /** @type {number} */ ly) => ink.kit.put('dark', ink.M.paint, K.paint(K.place(new THREE.BoxGeometry(w, h, 0.02).translate(lx, ly, 0), x + sx * (off + 0.14), 13.45, z + sz * (off + 0.14), { yaw }), IRON, 0), { noCast: true });
     hand(0.6, 0.12, 0.3, 0); // the hour hand, at three, the hour the clock stopped at (a later slice moves them)
     hand(0.08, 1.0, 0, 0.5); // the minute hand, straight up
   }
