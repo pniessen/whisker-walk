@@ -21,7 +21,6 @@ import { createGrowLife } from './gardengrow.js'; import { addFarView } from './
 import { buildFountain } from './gardenfountain.js';
 import { makeGardenWater } from './gardenwater.js';
 import { paintGardenGround, withGardenGround } from './gardenground.js';
-import { createGardenTrees } from './gardentrees.js'; // every tree is the nature kit's (beauty pass: big plants)
 import { addRockAndBark } from './gardenrockbark.js'; // the weathering painted on the walls, trees, gate and fountain (one mesh, in the life so the tier reaches it)
 
 // ---------------------------------------------------------------------------
@@ -232,6 +231,20 @@ function roseArch(/** @type {{ x: number, z: number, rot: number }} */ a) {
 
 const fountain = () => { const g = buildFountain(FOUNTAIN.r); g.position.set(FOUNTAIN.x, 0, FOUNTAIN.z); return g; }; // the rebuilt fountain (gardenfountain.js); its playing water is the life's (gardenwater.js)
 
+function appleTree(/** @type {{ x: number, z: number, s: number }} */ t, /** @type {object | null | undefined} */ wind) {
+  const tree = b.tree(t.x, t.z, t.s, { wind });
+  const g = new THREE.Group();
+  g.add(tree);
+  // fruit: small red and gold dots in the lower canopy
+  for (let i = 0; i < 6; i++) {
+    const a = i * 1.1;
+    const fruit = ball(0.09, i % 2 ? 0xd8483a : 0xf0b43a, undefined, 5);
+    fruit.position.set(t.x + Math.cos(a) * 0.9 * t.s, 1.7 * t.s + (i % 3) * 0.25, t.z + Math.sin(a) * 0.9 * t.s);
+    g.add(fruit);
+  }
+  return g;
+}
+
 function bed(/** @type {{ x: number, z: number }} */ bd, /** @type {object | null | undefined} */ wind) {
   const g = new THREE.Group();
   const frame = b.surfBox(2.4, 0.26, 1.3, 0x9a6a50, 'brick', 2.4, 0.26);
@@ -318,11 +331,12 @@ function flapBack(/** @type {THREE.Scene} */ scene) {
   scene.add(ivy);
 }
 
-function outside(/** @type {THREE.Scene} */ scene) {
+function outside(/** @type {THREE.Scene} */ scene, /** @type {object | null | undefined} */ wind) {
   // beyond the kerb: a meadow and a hedge, so the open south side reads as a view and not a void
   const meadow = b.ground(60, 0x7aa65a, { surface: 'grass' });
   meadow.position.set(0, -0.04, 18);
   scene.add(meadow);
+  for (let i = 0; i < 5; i++) scene.add(b.tree(-14 + i * 7, 20 + (i % 2) * 3, 1.1 + (i % 3) * 0.15, { wind }));
 }
 
 // ---------------------------------------------------------------------------
@@ -336,9 +350,8 @@ function pointsOf(/** @type {number} */ n, /** @type {number} */ size, /** @type
   return pts;
 }
 
-/** @param {{ trees?: ReturnType<typeof createGardenTrees>, scene: THREE.Scene, tier?: Parameters<typeof makeGardenWater>[0]["tier"], progression?: Parameters<typeof createGrowLife>[0]["progression"], reducedMotion?: boolean, dusk?: boolean, hop?: (o: { via: string, hopPlan: object }) => unknown }} ctx */
+/** @param {{ scene: THREE.Scene, tier?: Parameters<typeof makeGardenWater>[0]["tier"], progression?: Parameters<typeof createGrowLife>[0]["progression"], reducedMotion?: boolean, dusk?: boolean, hop?: (o: { via: string, hopPlan: object }) => unknown }} ctx */
 export function createGardenLife(ctx) {
-  const trees = ctx.trees;
   const scene = ctx.scene;
   const still = !!ctx.reducedMotion;
   const dusk = !!ctx.dusk;
@@ -385,7 +398,6 @@ export function createGardenLife(ctx) {
       move(t);
       water?.update(t);
       grow?.update(dt, t, pos);
-      trees?.update(t, pos);
       if (!hopped && pos && inFlap(GARDEN_FLAP, pos.x, pos.z)) {
         hopped = true;
         Promise.resolve(ctx.hop?.({ via: GARDEN_HOP.via, hopPlan: GARDEN_HOP })).then((r) => { if (r !== 'walked') hopped = false; }); // refused or failed: she can try again
@@ -396,7 +408,6 @@ export function createGardenLife(ctx) {
     dispose() {
       grow?.dispose();
       if (water) { scene.remove(water.object); water.dispose(); }
-      trees?.dispose();
       rockbark.dispose();
       for (const p of [sparkles, flies]) {
         if (!p) continue;
@@ -408,8 +419,8 @@ export function createGardenLife(ctx) {
   };
 }
 
-/** @param {THREE.Scene} scene @param {{ wind?: object | null, water?: { quality?: unknown, reducedMotion?: boolean } }} [opts] */
-export function build(scene, { wind, water } = {}) {
+/** @param {THREE.Scene} scene @param {{ wind?: object | null }} [opts] */
+export function build(scene, { wind } = {}) {
   b.applySky(scene, SKY.top, SKY.horizon);
   const lawn = b.ground(WALL * 2 + 2, 0x6fa052, { surface: 'grass' });
   lawn.name = 'garden:ground';
@@ -419,15 +430,17 @@ export function build(scene, { wind, water } = {}) {
   walls(scene);
   gate(scene);
   flapBack(scene);
-  outside(scene);
+  outside(scene, wind);
   scene.add(fountain());
   for (const a of ARCHES) scene.add(roseArch(a));
+  for (const t of TREES) scene.add(appleTree(t, wind));
   for (const bd of BEDS) scene.add(bed(bd, wind));
   for (const f of GIANTS) scene.add(giantFlower(f));
   scene.add(toadstools());
   const bench = b.bench(BENCH.x, BENCH.z, 0);
   scene.add(bench);
-  const trees = createGardenTrees({ scene, tier: water?.quality, reducedMotion: !!water?.reducedMotion }); // the apple trees, the young quince on the west wall and the tall trees over the walls
+  // a few bushes along the east wall and a rose hedge by the landing, under the camera's height rule
+  for (const [x, z] of [[8.2, -0.8], [-8.4, -5.6]]) scene.add(b.bush(x, z, { wind }));
 
   const colliders = GARDEN_COLLIDERS.map((c) => ({ ...c }));
   const ymdOf = () => new Date().toISOString().slice(0, 10);
@@ -449,6 +462,6 @@ export function build(scene, { wind, water } = {}) {
     skyDusk: SKY_DUSK,
     // her other cats, resting here today: game/walkprops.js builds them with dencats.js
     hideaway: (/** @type {Parameters<typeof hideawayCats>[0]} */ state, /** @type {Parameters<typeof hideawayCats>[1]} */ catalog, ymd = ymdOf()) => hideawayPlan(hideawayCats(state, catalog), ymd),
-    life: (/** @type {Parameters<typeof createGardenLife>[0] & { tier?: unknown }} */ ctx) => { const s = ctx?.scene ?? scene; return addFarView(withGardenGround(createGardenLife({ ...ctx, scene: s, trees }), { scene: s, reducedMotion: ctx?.reducedMotion, tier: ctx?.tier }, painted.get(s) ?? null, GROUND_PLAN), { ...ctx, scene: s, tier: /** @type {Parameters<typeof addFarView>[1]['tier']} */ (ctx?.tier) }); },
+    life: (/** @type {Parameters<typeof createGardenLife>[0] & { tier?: unknown }} */ ctx) => { const s = ctx?.scene ?? scene; return addFarView(withGardenGround(createGardenLife({ ...ctx, scene: s }), { scene: s, reducedMotion: ctx?.reducedMotion, tier: ctx?.tier }, painted.get(s) ?? null, GROUND_PLAN), { ...ctx, scene: s, tier: /** @type {Parameters<typeof addFarView>[1]['tier']} */ (ctx?.tier) }); },
   };
 }
