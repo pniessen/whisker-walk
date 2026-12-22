@@ -557,3 +557,58 @@ describe('cut scenes: the Seaside (opening only: the story has no finish yet)', 
     }
   });
 });
+
+// ---- Seaside beauty pass: the undergrowth (src/world/seasideundergrowth.js): two dune-plant drifts by the boardwalk's west kerb, the nature kit's meadow and sea hollies ----
+const U = await import('../src/world/seasideundergrowth.js');
+const KIT = await import('../src/world/natureplant.js');
+describe('the undergrowth drifts', () => {
+  const triangles = (/** @type {THREE.Object3D} */ o) => { let n = 0; o.traverse((m) => { const g = /** @type {THREE.Mesh} */ (m).geometry; if (g) n += (g.index ? g.index.count : g.attributes.position.count) / 3; }); return n; };
+  const meadowOpts = (/** @type {string} */ tier) => ({ area: { minX: 14.9, maxX: 17.5, minZ: 24, maxZ: 43.8 }, ok: U.inDrift, count: 50, edge: 0.7, flowers: 0.6, height: 0.76, seed: U.SEED, tier, reducedMotion: false, grass: U.COLOURS.grass });
+  it('the same seed gives the same plants', () => {
+    const a = KIT.meadowPlacements(meadowOpts('high')), b = KIT.meadowPlacements(meadowOpts('high'));
+    expect(a.length).toBeGreaterThan(30);
+    expect(a).toEqual(b);
+    expect(U.hollyPlaces()).toEqual(U.hollyPlaces());
+  });
+  it('every plant stands inside a drift, clear of the kerb, the boardwalk, the billboard and the props', () => {
+    const area = build(new THREE.Scene(), {});
+    const spots = [...KIT.meadowPlacements(meadowOpts('high')), ...U.hollyPlaces()];
+    for (const p of spots) {
+      expect(U.inDrift(p.x, p.z)).toBe(true);
+      expect(p.x).toBeLessThan(17.6); // the boardwalk's kerb is at x 18
+      for (const c of area.colliders) expect(Math.hypot(p.x - c.x, p.z - c.z)).toBeGreaterThan(c.r);
+      for (const q of [...area.pois, ...area.collectibles, ...area.boxes, ...area.perches]) expect(Math.hypot(p.x - q.x, p.z - q.z)).toBeGreaterThan(0.9);
+      expect(Math.hypot(p.x - area.spawn.x, p.z - area.spawn.z)).toBeGreaterThan(2);
+    }
+  });
+  it('the counts are capped, tufts are never enlarged, and the whole pass stays within 2,500 triangles', () => {
+    const all = KIT.meadowPlacements(meadowOpts('high'));
+    expect(all.length).toBeLessThanOrEqual(50);
+    for (const p of all) expect(p.scale ?? 1).toBeLessThanOrEqual(1.05);
+    expect(U.hollyPlaces().length).toBeLessThanOrEqual(3);
+    const m = KIT.makeMeadow(meadowOpts('high')), h = KIT.makeFlowers({ head: 'thistle', placements: U.hollyPlaces(), colours: [...U.COLOURS.holly], seed: U.SEED, tier: 'high' });
+    expect(triangles(m.object) + triangles(h.object)).toBeLessThanOrEqual(2500);
+    m.dispose(); h.dispose();
+  });
+  it('is two draw calls, LOW draws about half, LITE nothing, and reduced motion holds one still frame', async () => {
+    const run = async (/** @type {unknown} */ tier, /** @type {boolean} */ still) => {
+      const scene = new THREE.Scene(), u = U.createUndergrowth({ scene, tier, reducedMotion: still });
+      await u.ready;
+      const tris = triangles(scene), calls = scene.children.length;
+      u.update(1, { x: 17, z: 40 }); u.update(5, { x: 17, z: 40 });
+      u.dispose();
+      return { tris, calls, left: scene.children.length };
+    };
+    const hi = await run('high', false), lo = await run('low', false), lite = await run('lite', false), still = await run('high', true);
+    expect(hi.calls).toBe(2);
+    expect(lo.tris).toBeLessThanOrEqual(hi.tris * 0.75);
+    expect(lite.tris).toBe(0); expect(lite.calls).toBe(0);
+    expect(still.tris).toBe(hi.tris);
+    expect(hi.left).toBe(0);
+  });
+  it('the Seaside life asks for it, and no random number is used', async () => {
+    const { readSource } = await import('./helpers/readsrc.js');
+    expect(readSource('src/world/seasidelife.js')).toMatch(/createUndergrowth/);
+    expect(readSource('src/world/seasideundergrowth.js')).not.toMatch(/Math\.random/);
+  });
+});
