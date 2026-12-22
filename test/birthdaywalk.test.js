@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeAll, beforeEach, afterEach, vi } from 'vitest';
 import { walkHarness, areas, fakeDocument, memStorage } from './helpers/walkharness.js';
+import { BIRTHDAY_EVENT, setEventWindow } from '../src/giftevents.js';
 import { setBdaySwitch, BDAY_START, noteCandlesBlown } from '../src/birthday.js';
 import { mulberry32 } from '../src/rng.js';
 
@@ -10,12 +11,13 @@ import { mulberry32 } from '../src/rng.js';
 
 const WALK_MS = 90_000;
 
+beforeAll(() => setEventWindow(BIRTHDAY_EVENT, [2000, 1, 2]));
 beforeAll(() => areas.ensureAll(['neighborhood', 'pines']), WALK_MS);
 
 beforeEach(() => {
   globalThis.document = fakeDocument();
-  vi.useFakeTimers({ toFake: ['Date', 'setTimeout', 'clearTimeout'], now: new Date('2026-11-21T15:00:00Z') });
-  const stream = mulberry32(20261121);
+  vi.useFakeTimers({ toFake: ['Date', 'setTimeout', 'clearTimeout'], now: new Date('2000-01-01T15:00:00Z') });
+  const stream = mulberry32(20000101);
   vi.spyOn(Math, 'random').mockImplementation(() => stream());
 });
 afterEach(() => {

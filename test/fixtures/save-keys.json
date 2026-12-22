@@ -1460,7 +1460,7 @@
  },
  "idSets": {
   "10": {
-   "fingerprint": "e4d1190cdbae4f7a",
+   "fingerprint": "55a0faec24dd6d34",
    "sets": {
     "cats": [
      "black",
@@ -2716,7 +2716,7 @@
      "side"
     ],
     "giftEvents": [
-     "bday-2026-11-21"
+     "bday-party"
     ],
     "holidays": [
      "christmas",
@@ -2812,6 +2812,7 @@
      "2"
     ],
     "idShapes": [
+     "giftEvent ^bday-\\d{4}-\\d{2}-\\d{2}$",
      "golden ^gm-[a-z]{1,24}-[1-9]$",
      "holidayKey ^(winter|christmas|hanukkah|harvest|spring|summer|valentine|masquerade)(20\\d\\d)$",
      "job ^[a-z]+-[a-z0-9-]{1,20}$",
@@ -2823,7 +2824,7 @@
    }
   },
   "12": {
-   "fingerprint": "e4d1190cdbae4f7a",
+   "fingerprint": "55a0faec24dd6d34",
    "sets": {
     "cats": [
      "black",
@@ -4079,7 +4080,7 @@
      "side"
     ],
     "giftEvents": [
-     "bday-2026-11-21"
+     "bday-party"
     ],
     "holidays": [
      "christmas",
@@ -4175,6 +4176,7 @@
      "2"
     ],
     "idShapes": [
+     "giftEvent ^bday-\\d{4}-\\d{2}-\\d{2}$",
      "golden ^gm-[a-z]{1,24}-[1-9]$",
      "holidayKey ^(winter|christmas|hanukkah|harvest|spring|summer|valentine|masquerade)(20\\d\\d)$",
      "job ^[a-z]+-[a-z0-9-]{1,20}$",
@@ -4186,7 +4188,7 @@
    }
   },
   "15": {
-   "fingerprint": "21f9f1843f6259ff",
+   "fingerprint": "d50074c0a59beb0a",
    "sets": {
     "cats": [
      "black",
@@ -5513,7 +5515,7 @@
      "side"
     ],
     "giftEvents": [
-     "bday-2026-11-21"
+     "bday-party"
     ],
     "holidays": [
      "christmas",
@@ -5609,6 +5611,7 @@
      "2"
     ],
     "idShapes": [
+     "giftEvent ^bday-\\d{4}-\\d{2}-\\d{2}$",
      "golden ^gm-[a-z]{1,24}-[1-9]$",
      "holidayKey ^(winter|christmas|hanukkah|harvest|spring|summer|valentine|masquerade)(20\\d\\d)$",
      "job ^[a-z]+-[a-z0-9-]{1,20}$",
@@ -5620,7 +5623,7 @@
    }
   },
   "17": {
-   "fingerprint": "7c6e3a10bff98d42",
+   "fingerprint": "80f1dd2543825ade",
    "sets": {
     "cats": [
      "black",
@@ -7005,7 +7008,7 @@
      "side"
     ],
     "giftEvents": [
-     "bday-2026-11-21"
+     "bday-party"
     ],
     "holidays": [
      "christmas",
@@ -7101,6 +7104,7 @@
      "2"
     ],
     "idShapes": [
+     "giftEvent ^bday-\\d{4}-\\d{2}-\\d{2}$",
      "golden ^gm-[a-z]{1,24}-[1-9]$",
      "holidayKey ^(winter|christmas|hanukkah|harvest|spring|summer|valentine|masquerade)(20\\d\\d)$",
      "job ^[a-z]+-[a-z0-9-]{1,20}$",
@@ -7112,7 +7116,7 @@
    }
   },
   "18": {
-   "fingerprint": "01a6c0417191362e",
+   "fingerprint": "c6f5c0fcf85f299f",
    "sets": {
     "cats": [
      "black",
@@ -8517,7 +8521,7 @@
      "side"
     ],
     "giftEvents": [
-     "bday-2026-11-21"
+     "bday-party"
     ],
     "holidays": [
      "christmas",
@@ -8613,6 +8617,7 @@
      "2"
     ],
     "idShapes": [
+     "giftEvent ^bday-\\d{4}-\\d{2}-\\d{2}$",
      "golden ^gm-[a-z]{1,24}-[1-9]$",
      "holidayKey ^(winter|christmas|hanukkah|harvest|spring|summer|valentine|masquerade)(20\\d\\d)$",
      "job ^[a-z]+-[a-z0-9-]{1,20}$",
@@ -8624,7 +8629,7 @@
    }
   },
   "19": {
-   "fingerprint": "897d868333c20a36",
+   "fingerprint": "1d43a43342e88d7b",
    "sets": {
     "cats": [
      "black",
@@ -10089,7 +10094,7 @@
      "side"
     ],
     "giftEvents": [
-     "bday-2026-11-21"
+     "bday-party"
     ],
     "holidays": [
      "christmas",
@@ -10185,6 +10190,7 @@
      "2"
     ],
     "idShapes": [
+     "giftEvent ^bday-\\d{4}-\\d{2}-\\d{2}$",
      "golden ^gm-[a-z]{1,24}-[1-9]$",
      "holidayKey ^(winter|christmas|hanukkah|harvest|spring|summer|valentine|masquerade)(20\\d\\d)$",
      "job ^[a-z]+-[a-z0-9-]{1,20}$",
@@ -10196,7 +10202,7 @@
    }
   },
   "20": {
-   "fingerprint": "61001e68c9099870",
+   "fingerprint": "86a11c230f4c4b90",
    "sets": {
     "cats": [
      "black",
@@ -11665,7 +11671,7 @@
      "side"
     ],
     "giftEvents": [
-     "bday-2026-11-21"
+     "bday-party"
     ],
     "holidays": [
      "christmas",
@@ -11761,6 +11767,7 @@
      "2"
     ],
     "idShapes": [
+     "giftEvent ^bday-\\d{4}-\\d{2}-\\d{2}$",
      "golden ^gm-[a-z]{1,24}-[1-9]$",
      "holidayKey ^(winter|christmas|hanukkah|harvest|spring|summer|valentine|masquerade)(20\\d\\d)$",
      "job ^[a-z]+-[a-z0-9-]{1,20}$",
@@ -11772,7 +11779,7 @@
    }
   },
   "21": {
-   "fingerprint": "76cc2eed6f05e3e0",
+   "fingerprint": "f5e55fbeca9e64eb",
    "sets": {
     "cats": [
      "black",
@@ -13277,7 +13284,7 @@
      "side"
     ],
     "giftEvents": [
-     "bday-2026-11-21"
+     "bday-party"
     ],
     "holidays": [
      "christmas",
@@ -13373,6 +13380,7 @@
      "2"
     ],
     "idShapes": [
+     "giftEvent ^bday-\\d{4}-\\d{2}-\\d{2}$",
      "golden ^gm-[a-z]{1,24}-[1-9]$",
      "holidayKey ^(winter|christmas|hanukkah|harvest|spring|summer|valentine|masquerade)(20\\d\\d)$",
      "job ^[a-z]+-[a-z0-9-]{1,20}$",
