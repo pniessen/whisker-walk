@@ -94,7 +94,7 @@ describe('gift outfits: the catalog', () => {
   });
 });
 
-describe('the Birthday Hat stands straight (the owner, 2026-11-21)', () => {
+describe('the Birthday Hat stands straight (the owner)', () => {
   // The cone's axis, head-local: from the middle of its foot (its lowest
   // vertices) to the middle of the pom-pom (its highest). The head's up is +y,
   // its front -z, so a sideways lean shows in x and a rake in z.
