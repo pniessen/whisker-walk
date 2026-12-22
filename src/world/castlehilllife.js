@@ -37,7 +37,7 @@ function birdGeos(/** @type {number} */ top, /** @type {number} */ belly, /** @t
     cone(0.03 * s, 0.09 * s, 0, 0.07 * s, 0.25 * s, 0x2a2a2a, { pitch: Math.PI / 2 }),
     K.paint(K.place(new THREE.BoxGeometry(0.1 * s, 0.015, 0.2 * s), 0, 0, -0.26 * s), top, 0),
     ...(forked ? [K.paint(K.place(new THREE.BoxGeometry(0.02 * s, 0.015, 0.16 * s), -0.06 * s, 0, -0.38 * s, { yaw: 0.2 }), top, 0), K.paint(K.place(new THREE.BoxGeometry(0.02 * s, 0.015, 0.16 * s), 0.06 * s, 0, -0.38 * s, { yaw: -0.2 }), top, 0)] : [])]);
-  const wings = merged([K.paint(K.place(new THREE.BoxGeometry(0.5 * s, 0.015, 0.16 * s), 0, 0.05 * s, -0.02 * s), top, 0)]);
+  const wings = merged([-1, 1].map((d) => K.paint(K.place(new THREE.BoxGeometry(0.3 * s, 0.015, 0.11 * s), d * 0.14 * s, 0.05 * s, -0.04 * s, { yaw: d * 0.55 }), top, 0))); // two wings swept back, not a plank across
   return { body, wings };
 }
 /** The gardener: a long coat, a round head, a wide hat, a broom (its own piece, swings) and a raised arm (its own piece, waves). */
