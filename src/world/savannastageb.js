@@ -3,15 +3,17 @@
 import * as THREE from 'three';
 import { ST } from './savannastages.js';
 import { createSavannaLife } from './savannalife.js';
+import { drawLight } from './savannalight.js';
 import { addSway, windUniforms, createSavannaWind } from './savannawind.js';
 import * as First from './savannafirst.js'; // the first-view pass: grass clumps along the arrival track and rebuilt logs (drawn into the landing's own buckets)
 
 ST.b = Object.freeze({
   first: First,
-  /** Gives the crowns, tufts, reeds and cloth their sway (a vertex shader patch on meshes the landing already drew: no draw, no triangle). */
+  /** Gives the crowns, tufts, reeds and cloth their sway (a vertex shader patch on meshes the landing already drew: no draw, no triangle), then lays the soft ground shade (savannalight.js). */
   draw(/** @type {THREE.Scene} */ scene) {
     const u = windUniforms();
     for (const n of ['savanna:leaf', 'savanna:tuft', 'savanna:decorsoft', 'savanna:pole']) { const m = scene.getObjectByName(n); if (m instanceof THREE.Mesh && addSway(m, u) && n === 'savanna:pole') m.receiveShadow = false; } // (the cloth is thin and double-faced: no shadow acne on it)
+    drawLight(scene);
   },
   life(/** @type {Parameters<typeof createSavannaLife>[0]} */ ctx) {
     const herds = createSavannaLife(ctx), wind = createSavannaWind(ctx);

@@ -87,7 +87,7 @@ export function build(/** @type {import('three').Scene} */ scene, /** @type {{ q
     addDecor(kit, M, FV?.skipDecor);
     FV?.drawFirstView(kit, M, tier);
     for (const m of kit.meshes()) { if (!m.castShadow) m.userData.noCast = true; scene.add(m); } // (the budget test leaves non-casting meshes out of its caster count)
-    ST.b?.draw?.(scene);
+    ST.b?.draw?.(scene, kopjeRung(opts.water?.quality ?? opts.quality)); // (the soft ground shade, savannalight.js)
 
     return {
       name: P.SAVANNA_NAME,
