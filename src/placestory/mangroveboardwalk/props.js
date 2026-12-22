@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { FIREFLY_MAX } from './spots.js';
 
 export const GLOW = 0xffd9a0; // the world's lantern colour (world/mangroveboardwalkplan.js LOOK.lantern)
-const WOOD = 0x6e5236, METAL = 0x4a4038;
+const WOOD = 0x6e5236, METAL = 0x4a4038, HEAD_Y = 0.5, TAIL_Y = 0.3; // (Brine's head and tail heights on her own body)
 const noShadow = (/** @type {THREE.Object3D} */ o) => { o.castShadow = false; o.receiveShadow = false; o.userData.noCast = true; o.userData.noMerge = true; return o; };
 const mesh = (/** @type {THREE.BufferGeometry} */ g, /** @type {THREE.Material} */ m, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {THREE.Object3D} */ into) => {
   const o = noShadow(new THREE.Mesh(g, m));
@@ -57,7 +57,7 @@ export function brine() {
   mesh(new THREE.SphereGeometry(0.2, 10, 8), lit(0x7e8fa0), 0, 0.28, 0, body).scale.set(0.9, 0.95, 1.5);
   mesh(new THREE.SphereGeometry(0.12, 8, 6), lit(0xf0e6d2), 0, 0.26, 0.2, body).scale.set(0.85, 0.9, 0.6); // the chest
   const head = new THREE.Group();
-  head.position.set(0, 0.5, 0.3);
+  head.position.set(0, HEAD_Y, 0.3);
   body.add(head);
   mesh(new THREE.SphereGeometry(0.15, 10, 8), lit(0x7e8fa0), 0, 0, 0, head).scale.set(1.1, 1, 1);
   for (const sx of [-1, 1]) {
@@ -68,7 +68,7 @@ export function brine() {
   mesh(new THREE.TorusGeometry(0.13, 0.025, 5, 12), lit(0xc85a3c), 0, -0.1, 0.02, head).rotation.x = Math.PI / 2; // the scarf
   mesh(new THREE.SphereGeometry(0.03, 6, 5), lit(0xd8c07a), 0, -0.14, 0.14, head); // the bell
   const tail = new THREE.Group();
-  tail.position.set(0, 0.3, -0.3);
+  tail.position.set(0, TAIL_Y, -0.3);
   body.add(tail);
   mesh(new THREE.CylinderGeometry(0.035, 0.05, 0.4, 6), lit(0x6c7c8c), 0, 0.15, -0.05, tail).rotation.x = -0.6;
   for (const [sx, sz] of [[-1, 0.12], [1, 0.12], [-1, -0.12], [1, -0.12]]) mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.2, 5), lit(0x6c7c8c), sx * 0.1, 0.1, sz, body);
@@ -81,7 +81,7 @@ export function brine() {
       head.rotation.z = reduced ? 0 : Math.sin(t * 1.2) * 0.06;
     },
     /** lies down in the hammock (k 1) or stands (0) */
-    lie(/** @type {number} */ k) { body.scale.y = 1 - 0.35 * k; head.position.y = 0.5 - 0.17 * k; },
+    lie(/** @type {number} */ k) { body.scale.y = 1 - 0.35 * k; head.position.y = HEAD_Y - 0.17 * k; },
   };
 }
 
