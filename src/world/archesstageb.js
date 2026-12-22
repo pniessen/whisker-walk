@@ -3,7 +3,7 @@
 // Fills ST.b when it loads (archesstages.js); arches.js calls draw(scene) inside its own withLocalUuids. Every number is archesplan.js's; plain geometry merged by colour into a few meshes.
 import * as THREE from 'three';
 import { ST } from './archesstages.js';
-import * as P from './archesplan.js';
+import * as P from './archesplan.js'; import { cornerColliders } from './archescornerplan.js';
 import * as K from './hollowkit.js';
 import { hash01 } from './hashmath.js';
 import { createArchesLife } from './archeslife.js';
@@ -137,6 +137,6 @@ ST.b = Object.freeze({
     lightArches(scene); // the stone's warm and cool sides, the ground's drifts and foot shade (colours only)
     const paint = paintArchesGround(scene); if (paint) painted.set(scene, paint);
   },
-  colliders: () => [],
+  colliders: () => cornerColliders(),
   life: withArchesGround(withFirstView(withWind(withBigPlants(createArchesLife))), painted),
 });

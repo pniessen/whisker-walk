@@ -54,3 +54,14 @@ export function cornerClear(/** @type {Corner} */ c) {
   for (const d of P.potholes()) if (Math.hypot(c.x - d.x, c.z - d.z) < d.across / 2 + reach) return false;
   return true;
 }
+
+/** The small solid circles (HQ, round two): the log (three along its length, local x -0.9, 0.3, 1.5) and the dead juniper's stump, so a child cannot walk through them. The midden leans on a fin that is solid already. */
+export function cornerColliders() {
+  const out = /** @type {{ x: number, z: number, r: number }[]} */ ([]);
+  for (const c of CORNERS) {
+    if (c.id === 'midden') continue;
+    const cs = Math.cos(c.yaw), sn = Math.sin(c.yaw);
+    for (const d of c.id === 'log' ? [-0.9, 0.3, 1.5] : [0]) out.push({ x: round2(c.x + cs * d), z: round2(c.z - sn * d), r: c.id === 'log' ? 0.3 : 0.35 });
+  }
+  return out;
+}

@@ -10,6 +10,7 @@ import * as Q from '../src/world/archeslifepose.js';
 import * as SH from '../src/world/archesshade.js';
 import { cliffWall } from '../src/world/archeswall.js';
 import { layeredFin, layeredColumn, pedestalColumn, weather } from '../src/world/archesrock.js';
+import { cornerColliders } from '../src/world/archescornerplan.js';
 
 stubCanvasDocument();
 const { loadArchesStages } = await import('../src/world/archesstages.js');
@@ -23,6 +24,7 @@ const B = P.ARCHES_BOUNDS;
 const S = P.ARCHES_SPAWN;
 const inside = (x, z) => x >= B.minX && x <= B.maxX && z >= B.minZ && z <= B.maxZ;
 let cached; // built once: rebuilding the lists for each cell of the flood is slow on CI
+const withCorners = () => [...P.archesColliders(), ...cornerColliders()]; // the area's own list: the plan's plus the log's and the dead juniper's small circles (round two)
 const colliders = () => (cached ??= P.archesColliders());
 const hit = (x, z, pad = CAT_R) => colliders().find((c) => Math.hypot(x - c.x, z - c.z) < c.r + pad);
 const walkable = (x, z) => inside(x, z) && (!P.inWater(x, z) || P.onPath(x, z)) && !hit(x, z);
@@ -104,7 +106,7 @@ describe('Arches: the layout (slice 1)', () => {
     expect(area.name).toBe(P.ARCHES_NAME);
     expect(area.bounds).toEqual(B);
     expect(area.spawn).toEqual(S);
-    expect(area.colliders).toEqual(P.archesColliders());
+    expect(area.colliders).toEqual(withCorners());
     expect(area.pois).toEqual(P.ARCHES_POIS.map((p) => ({ ...p })));
     expect(area.evening).toBe(true);
     expect(area.strayCap).toBe(0);
@@ -516,7 +518,7 @@ describe('Arches: the big plants', () => {
     const scene = new THREE.Scene();
     const area = build(scene);
     const before = area.colliders.length;
-    expect(before).toBe(P.archesColliders().length);
+    expect(before).toBe(withCorners().length);
     const life = area.life({ reducedMotion: false, tier: 'high' });
     expect(life.group.children.some((c) => c.children.some((k) => k.name === 'natureplant:arches-plants'))).toBe(true);
     life.update(0.1, 1, { x: 0, z: 0 });
@@ -629,7 +631,7 @@ describe('Arches beauty pass: rock and bark (layered stone, worn colour; static,
     const life = area.life({ tier: 'high', reducedMotion: true });
     const shade = life.group.children.find((c) => c.name === 'arches:shade');
     expect(shade?.children.length).toBe(1);
-    expect(area.colliders).toEqual(P.archesColliders());
+    expect(area.colliders).toEqual(withCorners());
     life.dispose();
     expect(life.group.children.find((c) => c.name === 'arches:shade')).toBeUndefined();
     const lite = area.life({ tier: 'lite' });
@@ -698,7 +700,7 @@ describe('Arches beauty pass: wind and motion (ricegrass that nods, crowns that 
   it('rides in the life group with the plants, adds no collider, light or random number, and goes with the life', () => {
     const scene = new THREE.Scene();
     const area = build(scene);
-    expect(area.colliders.length).toBe(P.archesColliders().length);
+    expect(area.colliders.length).toBe(withCorners().length);
     const life = area.life({ reducedMotion: false, tier: 'high' });
     expect(life.group.children.some((c) => c.children.some((k) => k.name === 'natureplant:arches-ricegrass'))).toBe(true);
     expect(life.group.children.some((c) => c.children.some((k) => k.name === 'natureplant:arches-plants'))).toBe(true);
@@ -863,8 +865,11 @@ describe('Arches: the nature corners', () => {
     }
     for (const t of CP.cornerTufts()) { expect(inside(t.x, t.z)).toBe(true); expect(P.pathGap(t.x, t.z)).toBeGreaterThan(0.8); }
   });
-  it('adds no collider, and the soft corners (log, nest) stand clear of every solid thing while the midden leans on a fin', () => {
-    expect(P.archesColliders().length).toBe(colliders().length);
+  it('gives the log and the dead juniper small colliders of their own (round two), clear of every path and of the other solids, and the midden leans on a fin', () => {
+    const cc = CP.cornerColliders();
+    expect(cc.length).toBe(4);
+    expect(CP.cornerColliders()).toEqual(cc);
+    for (const c of cc) { expect(c.r).toBeLessThanOrEqual(0.4); expect(P.pathGap(c.x, c.z)).toBeGreaterThan(c.r + 0.3); expect(hit(c.x, c.z, c.r)).toBeUndefined(); }
     for (const c of CP.CORNERS.filter((k) => k.id !== 'midden')) expect(hit(c.x, c.z, CP.CORNER_REACH[c.id]), c.id).toBeUndefined();
     const m = CP.CORNERS.find((k) => k.id === 'midden');
     expect(P.FINS.some((f) => Math.abs(m.x - (f.x - f.r)) < 0.4 && m.z > f.z0 && m.z < f.z1)).toBe(true);
@@ -947,7 +952,7 @@ describe('Arches beauty pass: first view (flagstone drifts and pothole plates, o
     a.dispose(); b.dispose();
     const scene = new THREE.Scene();
     const area = build(scene);
-    expect(area.colliders.length).toBe(P.archesColliders().length);
+    expect(area.colliders.length).toBe(withCorners().length);
     const life = area.life({ reducedMotion: false, tier: 'high' });
     expect(life.group.children.some((c) => c.name === 'archesfirstview')).toBe(true);
     life.dispose();
