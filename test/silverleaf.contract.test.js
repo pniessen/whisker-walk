@@ -5,6 +5,7 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 import * as THREE from 'three';
 import { stubCanvasDocument } from './helpers/canvas.js';
+import { readSource } from './helpers/readsrc.js';
 
 stubCanvasDocument({ pointerLock: true });
 
@@ -151,7 +152,7 @@ describe('Greece: the layout (slice 1)', () => {
     for (const k of ['silverleaf:ground', 'silverleaf:tiers', 'silverleaf:sea', 'silverleaf:island', 'silverleaf:rail', 'silverleaf:boat', 'silverleaf:water', 'silverleaf:white', 'silverleaf:blue', 'silverleaf:olive', 'silverleaf:cypress', 'silverleaf:wall', 'silverleaf:marble', 'silverleaf:drum', 'silverleaf:roof']) expect(names, k).toContain(k);
     let tris = 0;
     scene.traverse((o) => { const m = /** @type {THREE.Mesh} */ (o); if (m.isMesh) tris += (m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count) / 3; });
-    expect(tris, `triangles ${tris}`).toBeLessThan(40000);
+    expect(tris, `triangles ${tris}`).toBeLessThan(43800); // (was 40000: the rock-and-bark pass and the ground beauty pass of 2026-12-22 together measure 43,397)
     expect(scene.children.length).toBeLessThan(40);
   });
 });
@@ -336,5 +337,138 @@ describe('Greece: the story (The Jar in the Thread Garden, slice 3)', () => {
       expect(line, id).not.toMatch(/[^\x20-\x7e—’]/); // (plain letters; the one dash of a prompt)
       expect(line, id).not.toMatch(/\b(god|goddess|hero|monster|zeus|athena|athens|greece|greek|parthenon)\b/i);
     }
+  });
+});
+
+// ---- beauty pass: the ground (src/world/silverleafgroundtex.js) -------------------------------------------------------------------------------------------------------------------
+describe('Silverleaf: the ground beauty pass (tufts, stones, tile and colour)', () => {
+  /** @type {any} */ let G;
+  beforeAll(async () => { G = await import('../src/world/silverleafgroundtex.js'); });
+  const trisOf = (/** @type {THREE.Object3D | undefined} */ o) => { const g = /** @type {THREE.Mesh} */ (o).geometry; return g.attributes.position.count / 3; };
+
+  it('draws two small meshes (tufts and stones) under the triangle and draw-call budget, with no collider, light or shadow caster of their own', () => {
+    const t = scene.getObjectByName('silverleaf:tufts'), s = scene.getObjectByName('silverleaf:stones');
+    expect(t && s).toBeTruthy();
+    expect(trisOf(t) + trisOf(s)).toBeLessThanOrEqual(G.GROUND_DETAIL.triCap);
+    for (const m of [t, s]) { expect(/** @type {THREE.Mesh} */ (m).castShadow).toBe(false); expect(m?.userData.noMerge).toBe(true); }
+    expect(area.colliders.length).toBe(P.greeceColliders().length);
+    let lights = 0; scene.traverse((o) => { if (/** @type {THREE.Light} */ (o).isLight) lights++; });
+    expect(lights).toBe(0);
+    expect(G.GROUND_DETAIL.draws).toBe(2);
+  });
+  it('places the same tufts and stones every time, inside the hill, off every path, collider, story spot and paved place, with the counts capped', () => {
+    const a = G.groundSpots(1), b = G.groundSpots(1);
+    expect(a).toEqual(b);
+    expect(a.tufts.length).toBeGreaterThan(80);
+    expect(a.tufts.length).toBeLessThanOrEqual(G.GROUND_DETAIL.tufts);
+    expect(a.stones.length).toBeGreaterThan(50);
+    expect(a.stones.length).toBeLessThanOrEqual(G.GROUND_DETAIL.stones);
+    const solid = P.greeceColliders();
+    for (const p of [...a.tufts, ...a.stones]) {
+      expect(p.x).toBeGreaterThan(B.minX); expect(p.x).toBeLessThan(B.maxX); expect(p.z).toBeGreaterThan(B.minZ); expect(p.z).toBeLessThan(B.maxZ);
+      expect(P.pathGap(p.x, p.z), `${p.x}, ${p.z} off the paths`).toBeGreaterThan(0.3);
+      expect(solid.every((c) => Math.hypot(p.x - c.x, p.z - c.z) > c.r), `${p.x}, ${p.z} off a collider`).toBe(true);
+      expect(G.isPaved(p.x, p.z)).toBe(false);
+      expect(P.GREECE_POIS.every((q) => Math.hypot(p.x - q.x, p.z - q.z) > 1.5)).toBe(true);
+    }
+  });
+  it('draws half on LOW and none on LITE (the colour stays, it is free)', () => {
+    expect(G.detailShare(0)).toBe(1); expect(G.detailShare(2)).toBe(1);
+    expect(G.detailShare(3)).toBe(0.5); expect(G.detailShare(4)).toBe(0.5);
+    expect(G.detailShare(5)).toBe(0);
+    const full = G.groundSpots(1), half = G.groundSpots(0.5);
+    expect(half.tufts.length).toBeLessThanOrEqual(Math.ceil(full.tufts.length / 2));
+    expect(half.stones.length).toBeLessThanOrEqual(Math.ceil(full.stones.length / 2));
+    expect(G.groundSpots(0)).toEqual({ tufts: [], stones: [] });
+    const lite = new THREE.Scene();
+    G.dressGround(lite, 5);
+    expect(lite.getObjectByName('silverleaf:tufts')).toBeUndefined();
+    expect(lite.getObjectByName('silverleaf:stones')).toBeUndefined();
+    const low = new THREE.Scene();
+    G.dressGround(low, 3);
+    const both = (/** @type {THREE.Scene} */ sc) => trisOf(sc.getObjectByName('silverleaf:tufts')) + trisOf(sc.getObjectByName('silverleaf:stones'));
+    expect(both(low)).toBeLessThanOrEqual(both(scene) / 2 + 24);
+  });
+  it('is the same stuff on every build and stands still: no clock, no random number, no per-frame work, so reduced motion shows the same frame', async () => {
+    const { readSource } = await import('./helpers/readsrc.js');
+    const src = readSource('src/world/silverleafgroundtex.js');
+    expect(src).not.toMatch(/Math\.random\(|Date\.now\(|performance\.now\(|requestAnimationFrame|\.update\s*=/);
+    const x = G.tuftData(G.groundSpots(1).tufts), y = G.tuftData(G.groundSpots(1).tufts);
+    expect(x.p).toEqual(y.p);
+    const s1 = G.stoneData(G.groundSpots(1).stones), s2 = G.stoneData(G.groundSpots(1).stones);
+    expect(s1.p).toEqual(s2.p);
+    expect(s1.p.every(Number.isFinite) && x.p.every(Number.isFinite)).toBe(true);
+  });
+  it('tints the hill (the open turf is no longer one colour) without moving a vertex or leaving the colour range', () => {
+    const g = /** @type {THREE.Mesh} */ (scene.getObjectByName('silverleaf:ground')).geometry;
+    const col = g.getAttribute('color'), pos = g.getAttribute('position');
+    expect(g.getAttribute('wild')).toBeTruthy();
+    let lo = 1, hi = 0, n = 0;
+    for (let k = 0; k < col.count; k++) {
+      expect(col.getX(k) >= 0 && col.getX(k) <= 1 && col.getY(k) >= 0 && col.getY(k) <= 1 && col.getZ(k) >= 0 && col.getZ(k) <= 1).toBe(true);
+      const x = pos.getX(k), z = pos.getZ(k);
+      if (x > -12 && x < 12 && z > 2 && z < 28 && P.pathGap(x, z) > 1.5 && !G.isPaved(x, z)) { lo = Math.min(lo, col.getY(k)); hi = Math.max(hi, col.getY(k)); n++; }
+    }
+    expect(n).toBeGreaterThan(50);
+    expect(hi - lo, 'the open turf is no longer one flat colour').toBeGreaterThan(0.05);
+  });
+});
+
+// ---- the beauty pass: rock and bark (src/world/silverleafweather.js, silverleafrock.js, silverleafweathkit.js) ----------------------------------------------------------------------
+describe('Greece: rock and bark (the weathered stone, plaster and bark)', () => {
+  /** @type {typeof import('../src/world/silverleafweather.js')} */ let weather;
+  /** @type {typeof import('../src/world/silverleafrock.js')} */ let rock;
+  const trisOf = (/** @type {THREE.BufferGeometry[]} */ gs) => gs.reduce((n, g) => n + (g.index ? g.index.count : g.attributes.position.count) / 3, 0);
+  const fingerprint = (/** @type {THREE.BufferGeometry[]} */ gs) => gs.map((g) => `${g.attributes.position.count}:${Array.from(g.attributes.position.array.slice(0, 9)).map((v) => v.toFixed(4)).join(',')}`).join('|');
+  const boulders = () => { const out = []; for (let z = -38; z <= 30; z += 6) out.push(...rock.outcrop(B.maxX + 1.5, H.surfaceY(B.maxX + 1.5, z), z, 2.4, 70 + z)); return out; };
+  beforeAll(async () => { weather = await import('../src/world/silverleafweather.js'); rock = await import('../src/world/silverleafrock.js'); });
+
+  it('is the same every time (hash01 of the place, no random draw, no clock), so reduced motion has nothing to hold still', () => {
+    const a = weather.buildRockAndBark('high'), b = weather.buildRockAndBark('high');
+    expect(fingerprint(a.weather)).toBe(fingerprint(b.weather));
+    expect(fingerprint(a.rock)).toBe(fingerprint(b.rock));
+    expect(a.anchors).toEqual(b.anchors);
+    const calm = new THREE.Scene(), loud = new THREE.Scene();
+    build(calm, { water: { quality: null, reducedMotion: true } }); build(loud);
+    const sig = (/** @type {THREE.Scene} */ sc) => sc.children.filter((c) => c.name.startsWith('silverleaf:')).map((c) => `${c.name}:${/** @type {THREE.Mesh} */ (c).geometry.attributes.position.count}`).join();
+    expect(sig(calm)).toBe(sig(loud));
+    for (const f of ['silverleafweather', 'silverleafrock', 'silverleafweathkit']) expect(readSource(`src/world/${f}.js`), f).not.toMatch(/Math\.random|Date\.now|performance\.now|requestAnimationFrame|setTimeout/);
+  });
+  it('stays inside the place and its east face, off every path, and adds no collider', () => {
+    const a = weather.buildRockAndBark('high');
+    expect(a.anchors.length).toBeGreaterThan(40);
+    for (const p of a.anchors) {
+      expect(p.x, `x ${p.x}`).toBeGreaterThan(B.minX - 1);
+      expect(p.x, `x ${p.x}`).toBeLessThan(B.maxX + 8);
+      expect(p.z, `z ${p.z}`).toBeGreaterThan(B.minZ - 1);
+      expect(p.z, `z ${p.z}`).toBeLessThan(B.maxZ + 1);
+      if (p.x < B.maxX) expect(P.onPath(p.x, p.z), `on a path at ${p.x}, ${p.z}`).toBe(false);
+    }
+    expect(area.colliders.length).toBe(P.greeceColliders().length); // (the stage adds none, and this pass moved none)
+  });
+  it('keeps its triangles under 2,500 (the boulders, which replace the old ones, counted in), and LOW draws at most half of HIGH, LITE nothing', () => {
+    const hi = weather.buildRockAndBark('high'), lo = weather.buildRockAndBark('low'), lite = weather.buildRockAndBark('lite');
+    const high = trisOf(hi.weather) + trisOf(hi.rock), low = trisOf(lo.weather) + trisOf(lo.rock);
+    expect(high + trisOf(boulders()), `high ${high}`).toBeLessThanOrEqual(2500);
+    expect(low, `low ${low} of ${high}`).toBeLessThanOrEqual(high / 2);
+    expect(lite.weather.length + lite.rock.length + lite.anchors.length).toBe(0);
+    expect(weather.weatherLevel(null)).toBe('high');
+    expect(weather.weatherLevel({ name: 'low' })).toBe('low');
+    expect(weather.weatherLevel({ rung: 3 })).toBe('low');
+    expect(weather.weatherLevel({ bare: true })).toBe('lite');
+    expect(weather.weatherLevel({ rung: 7 })).toBe('lite');
+  });
+  it('is one new draw call (one skin mesh that does not cast, the solid rock in the rock mesh that was there), and the tiers change what is drawn', () => {
+    const skin = scene.children.filter((c) => c.name === 'silverleaf:weather');
+    expect(skin.length).toBe(1);
+    expect(/** @type {THREE.Mesh} */ (skin[0]).castShadow).toBe(false);
+    const lowScene = new THREE.Scene(), liteScene = new THREE.Scene();
+    build(lowScene, { water: { quality: { name: 'low', shadows: false, rung: 3 } } });
+    build(liteScene, { water: { quality: { bare: true, rung: 8 } } });
+    const count = (/** @type {THREE.Scene} */ sc) => /** @type {THREE.Mesh | undefined} */ (sc.children.find((c) => c.name === 'silverleaf:weather'))?.geometry.attributes.position.count ?? 0;
+    expect(count(liteScene)).toBe(0);
+    expect(count(lowScene)).toBeGreaterThan(0);
+    expect(count(lowScene)).toBeLessThanOrEqual(count(scene) / 2);
+    expect(liteScene.children.length).toBeLessThan(scene.children.length);
   });
 });

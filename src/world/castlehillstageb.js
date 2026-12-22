@@ -3,6 +3,7 @@ import { ST } from './castlehillstages.js';
 import { createKit, hollowMaterials } from './hollowkit.js';
 import * as K from './castlehillparts.js';
 import { createCastleHillLife } from './castlehilllife.js';
+import { addRockAndBark } from './castlehillrock.js';
 
 ST.b = Object.freeze({
   draw(/** @type {import('three').Scene} */ scene) {
@@ -22,5 +23,5 @@ ST.b = Object.freeze({
     for (const m of kit.meshes()) scene.add(m);
   },
   colliders: () => [],
-  life: createCastleHillLife,
+  life: (/** @type {Parameters<typeof createCastleHillLife>[0]} */ ctx) => addRockAndBark(createCastleHillLife(ctx), ctx), // the life, plus the worn stone and bark (castlehillrock.js)
 });
