@@ -80,16 +80,17 @@ export function insectPlaces(sites = flowerSites()) {
 
 /** @typedef {{ x: number, z: number } | null | undefined} CatSpot */
 /** `ctx` = { scene, tier, reducedMotion }. Returns { birds, insects, ready, update(t, cat), dispose() }; the kit loads lazily, so birds and insects are null until `ready` resolves; LITE draws none. */
+/** @param {{ scene: import('three').Scene, tier?: string | { bare?: boolean, rung?: number }, reducedMotion?: boolean }} ctx */
 export function createJungleWings({ scene, tier, reducedMotion = false }) {
   const rung = !tier ? 0 : typeof tier === 'string' ? (tier === 'lite' ? 7 : tier === 'low' ? 3 : 0) : tier.bare ? 7 : (tier.rung ?? 0);
-  const self = /** @type {{ birds: any, insects: any, ready: Promise<void>, update: (t: number, cat?: CatSpot) => void, dispose: () => void }} */ ({ birds: null, insects: null, ready: Promise.resolve(), update() {}, dispose() {} });
+  const self = /** @type {{ birds: ReturnType<typeof import('./naturebirds.js').makeBirds> | null, insects: ReturnType<typeof import('./natureinsects.js').makeInsects> | null, ready: Promise<void>, update: (t: number, cat?: CatSpot) => void, dispose: () => void }} */ ({ birds: null, insects: null, ready: Promise.resolve(), update() {}, dispose() {} });
   if (rung >= 6) return self;
   let gone = false;
   self.ready = Promise.all([import('./naturebirds.js'), import('./natureinsects.js')]).then(([{ makeBirds, birdTier }, { makeInsects }]) => {
     if (gone) return;
     const quality = birdTier(rung);
     const solid = P.jungleColliders();
-    const birds = makeBirds({ birds: /** @type {any} */ (birdPlaces(solid)), seed: 41, quality, lean: true, reducedMotion, ground: P.jungleY, ok: (x, z) => birdOk(x, z, solid), name: 'jungle:birds' });
+    const birds = makeBirds({ birds: /** @type {never} */ (birdPlaces(solid)), seed: 41, quality, lean: true, reducedMotion, ground: P.jungleY, ok: (x, z) => birdOk(x, z, solid), name: 'jungle:birds' });
     const sites = flowerSites(solid);
     const insects = makeInsects({ insects: insectPlaces(sites), sites, seed: 23, quality, reducedMotion, name: 'jungle:insects' });
     scene.add(birds.object, insects.object); self.birds = birds; self.insects = insects;
