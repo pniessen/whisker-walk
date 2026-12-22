@@ -128,5 +128,5 @@ ST.b = Object.freeze({
     addKit(scene, kit);
   },
   colliders: () => [], // the solid things are the plan's own circles (sunreed.js)
-  life: (/** @type {Parameters<typeof createSunreedLife>[0]} */ ctx) => withUndergrowth(withSunreedGround(withSunreedLight(withFarView(createSunreedLife(ctx), ctx), ctx), ctx, painted.get(ctx.scene) ?? null), ctx),
+  life: (/** @type {Parameters<typeof createSunreedLife>[0]} */ ctx) => withUndergrowth(withSunreedGround((ST.c?.nature ?? ((/** @type {unknown} */ l) => l))(withSunreedLight(withFarView(createSunreedLife(ctx), ctx), ctx), ctx), ctx, painted.get(ctx.scene) ?? null), ctx),
 });

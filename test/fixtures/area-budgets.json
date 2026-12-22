@@ -68,8 +68,8 @@
       "name": "moor",
       "meshes": 450,
       "casters": 380,
-      "triangles": 70000,
-      "note": ""
+      "triangles": 71500,
+      "note": "2026-12-22: the far ridges (moorfar.js, +1,296) raised 70,000 to 71,500 (measured 70,746 with the holiday decor, +1%)."
     },
     {
       "name": "pines",
