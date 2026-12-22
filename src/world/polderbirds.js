@@ -21,8 +21,8 @@ export const LAPWING = Object.freeze({ size: 0.95, beak: { len: 0.045, depth: 0.
 export const LAPWING_HOMES = Object.freeze([{ x: 42.4, z: 21.4, yaw: 2.2 }, { x: 43.2, z: 23.4, yaw: 3.6 }, { x: 41.6, z: 24.2, yaw: 1.4 }]);
 /** The grass they may feed on (the kit keeps them inside it): clear of the paths, the ditches, the pole and the barn. */
 export const LAPWING_GROUND = Object.freeze({ minX: 37.5, maxX: 44.8, minZ: 18.2, maxZ: 29.5 });
-/** The insects' homes, on the white-and-red field's east edge (F4), within sight of the entry track: three butterflies and a bee. Each [kind, x, z, colour index]. */
-export const INSECT_HOMES = Object.freeze([['butterfly', 43.0, 11.5, 1]]);
+/** The insects' homes, on the white-and-red field's east edge (F4), within sight of the entry track: three butterflies and a bee. Each { kind, x, z, colour } (an index into the palette below, or -1 for the kit's own). */
+export const INSECT_HOMES = Object.freeze([/** @type {{ kind: 'butterfly' | 'bee', x: number, z: number, colour: number }} */ ({ kind: 'butterfly', x: 43.0, z: 11.5, colour: 1 })]);
 /** The east-edge tulips an insect may visit: [x, bloom height, z]; a seeded handful of the field's flowers within 3.5 m of its edge. */
 export function insectSites() {
   const F4 = FIELDS.find((f) => f.id === 'F4');
@@ -49,7 +49,7 @@ export function createPolderWings(ctx) {
   });
   const sites = insectSites();
   const insects = makeInsects({
-    insects: INSECT_HOMES.map(([kind, x, z, c]) => ({ kind: /** @type {'butterfly' | 'bee'} */ (kind), x, z, y: 0.03 + 0.4, scale: kind === 'bee' ? 1.5 : 2.1, ...(c >= 0 ? { colours: PALETTE[c] } : {}) })),
+    insects: INSECT_HOMES.map(({ kind, x, z, colour }) => ({ kind, x, z, y: 0.03 + 0.4, scale: kind === 'bee' ? 1.5 : 2.1, ...(colour >= 0 ? { colours: PALETTE[colour] } : {}) })),
     sites, seed: 9, quality, reducedMotion: still, near: 13, name: 'polder:insects',
   });
   const object = new Group();

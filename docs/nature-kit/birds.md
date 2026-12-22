@@ -25,6 +25,7 @@ must be before anything moves or draws, 24 m by default). Both return `{ object,
 | `birds` / `insects` | placements: `x`, `z`, `y` (the ground's height; a soaring bird: how high it flies), `yaw`, `scale`, `kind`, `look` |
 | `seed` | same seed, same flock, always (no `Math.random`) |
 | `quality` | `'high'`, `'low'` (about half of them, and a leaner body), `'lite'` (none). `birdTier(rung)` turns the game's rung into one |
+| `lean` | birds only: the LOW body (about 450 triangles) at any tier, for a world whose triangle cap is tight (the Polder's lapwings) |
 | `reducedMotion` | one pleasant frame (standing and looking, a butterfly perched, a bee on its flower) and no movement at all |
 | `ground(x, z)`, `water`, `ok(x, z)` | birds only: how the ground slopes, the level a duck floats on, where a bird may land |
 

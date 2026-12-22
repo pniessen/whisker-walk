@@ -446,7 +446,7 @@ describe('Tulip Polder: the birds and insects (beauty pass)', async () => {
       expect(P.inWater(x, z)).toBe(false);
       expect(y).toBeGreaterThan(0.25); expect(y).toBeLessThan(0.55);
     }
-    for (const [, x, z] of W.INSECT_HOMES) { expect(P.pathGap(x, z)).toBeGreaterThan(3); expect(P.inWater(x, z)).toBe(false); }
+    for (const { x, z } of W.INSECT_HOMES) { expect(P.pathGap(x, z)).toBeGreaterThan(3); expect(P.inWater(x, z)).toBe(false); }
   });
   it('draws about half on LOW and nothing on LITE, and holds one still frame under reduced motion', () => {
     const hi = W.createPolderWings({ tier: tier(0) }), lo = W.createPolderWings({ tier: tier(3) }), lite = W.createPolderWings({ tier: tier(6) }), bare = W.createPolderWings({ tier: { bare: true } });
