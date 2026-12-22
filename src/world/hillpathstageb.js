@@ -11,6 +11,7 @@ import { terrainY } from './hillpathground.js';
 import { litMaterial } from '../render/materials.js';
 import { createHillpathLife } from './hillpathlife.js';
 import { addRockAndBark } from './hillpathrock.js'; // the weathering painted on the posts, cedars, rocks and tea house (one mesh, in the life slot so the tier reaches it)
+import { addBigPlants, bigCedars, stalkLook } from './hillpathplants.js'; // the kit's cedar crowns and the jointed bamboo (the life slot too); the stalk's look is shared so the two agree
 
 const WOOD = 0x7a5a3c, DARK_WOOD = 0x4a3426, PLASTER = 0xe3d8bf, SLATE = 0x4f5558, BRONZE = 0x6f5430;
 const Y = new THREE.Vector3(0, 1, 0);
@@ -61,18 +62,17 @@ function drawBamboo(/** @type {THREE.Scene} */ scene) {
   const parts = [K.paint(K.place(new THREE.CylinderGeometry(0.0055, 0.0085, 1, 5, 1, true), 0, 0.5, 0), P.LOOK.bamboo)];
   for (let k = 0; k < 6; k++) { // a loose tuft of narrow leaves in the top third
     const yaw = k * 1.05, y = 0.7 + k * 0.045, tone = [0x8dbb6c, 0x72a057, 0x7fae62][k % 3];
-    parts.push(K.paint(K.place(leaf(), 0.07 * Math.cos(yaw), y, 0.07 * Math.sin(yaw), { sx: 0.1, sy: 0.05, yaw: -yaw, roll: 0.45 }), tone));
+    parts.push(K.paint(K.place(leaf(), 0.07 * Math.cos(yaw), y, 0.07 * Math.sin(yaw), { sx: 0.078, sy: 0.026, yaw: -yaw, roll: 0.5 }), tone)); // narrow, drooping leaves (they were broad flat triangles)
   }
   const geo = mergeGeometries(parts);
   const mesh = new THREE.InstancedMesh(geo, litMaterial(0xffffff, { vertexColors: true, roughness: 0.9, side: THREE.DoubleSide }), stalks.length);
   const m = new THREE.Matrix4(), q = new THREE.Quaternion(), v = new THREE.Vector3(), sc = new THREE.Vector3(), col = new THREE.Color();
   stalks.forEach((s, i) => {
-    q.setFromAxisAngle(Y, hash01(s.x, s.z, 5) * Math.PI * 2);
-    const h = 4.4 * s.s;
+    const look = stalkLook(s), h = look.h; // the yaw, the height and the tone (some older culms golden) come from the plants module, so the jointed stalks over these agree
+    q.setFromAxisAngle(Y, look.yaw);
     m.compose(v.set(s.x, terrainY(s.x, s.z) - 0.05, s.z), q, sc.set(h, h, h));
     mesh.setMatrixAt(i, m);
-    const t = 0.88 + hash01(s.x, s.z, 6) * 0.22;
-    mesh.setColorAt(i, col.setRGB(t, t * 1.02, t * 0.96));
+    mesh.setColorAt(i, col.setRGB(...look.rgb));
   });
   mesh.name = 'hillpath:bamboo';
   mesh.castShadow = false;
@@ -83,11 +83,12 @@ function drawBamboo(/** @type {THREE.Scene} */ scene) {
 
 // ---- the cedars and the mossy rocks -----------------------------------------------------------------------------------------------------------------------------------------------------------
 function drawCedars(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M) {
+  const crowned = new Set(bigCedars().map((c) => `${c.x},${c.z}`)); // these four carry the kit's crown (hillpathplants.js): the cone stack stays under it as a narrow dark core
   for (const t of P.hillTrees()) {
-    const y = terrainY(t.x, t.z), s = t.s, j = hash01(t.x, t.z, 2) * 2 - 1;
+    const y = terrainY(t.x, t.z), s = t.s, j = hash01(t.x, t.z, 2) * 2 - 1, core = crowned.has(`${t.x},${t.z}`) ? 0.5 : 1;
     put(kit, M, 'bark', K.place(new THREE.CylinderGeometry(0.2 * s, 0.3 * s, 2.6 * s, 7, 1), t.x, y + 1.3 * s, t.z), 0x5b4332, j);
     [[1.9, 1.5, 2.3], [3.1, 1.15, 2.1], [4.2, 0.8, 1.9]].forEach(([dy, r, h], k) => {
-      put(kit, M, 'cedar', K.place(new THREE.ConeGeometry(r * s, h * s, 7, 1), t.x, y + (dy + h / 2) * s, t.z, { yaw: k + t.x }), t.colour, j * (1 + k * 0.5));
+      put(kit, M, 'cedar', K.place(new THREE.ConeGeometry(r * s * core, h * s, 7, 1), t.x, y + (dy + h / 2) * s, t.z, { yaw: k + t.x }), t.colour, j * (1 + k * 0.5));
     });
   }
 }
@@ -146,5 +147,5 @@ ST.b = Object.freeze({
     drawBamboo(scene);
   },
   colliders: () => [],
-  life: (/** @type {Parameters<typeof createHillpathLife>[0]} */ ctx) => addRockAndBark(createHillpathLife(ctx), ctx),
+  life: (/** @type {Parameters<typeof createHillpathLife>[0]} */ ctx) => addBigPlants(addRockAndBark(createHillpathLife(ctx), ctx), ctx), // the animals, the weathering, then the big plants (kit cedar crowns, jointed bamboo)
 });

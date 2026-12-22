@@ -177,7 +177,7 @@ describe('The Long Hill: the built place', () => {
       const m = /** @type {THREE.InstancedMesh} */ (o);
       if (m.isMesh) tris += ((m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count) / 3) * (m.isInstancedMesh ? m.count : 1);
     });
-    expect(tris).toBeLessThan(32500); // 30000 until the rock-and-bark pass (2026-12-22): its one mesh of about 2,400 triangles is in the life slot, which this scene holds (limit 1.25 x 30000)
+    expect(tris).toBeLessThan(35000); // 30000 until the rock-and-bark pass (32500: its one mesh of about 2,400 triangles in the life slot), then 35000 for the big-plants pass (2026-12-22: kit cedar crowns and jointed bamboo, about 2,400 triangles in two draws); never above 1.25 x 30000 = 37500
     expect(scene.children.length).toBeLessThan(30);
     expect(/** @type {THREE.InstancedMesh} */ (scene.getObjectByName('hillpath:posts')).count).toBe(P.gates().length);
     expect(/** @type {THREE.InstancedMesh} */ (scene.getObjectByName('hillpath:bamboo')).count).toBe(P.bambooStalks().length);
@@ -564,5 +564,81 @@ describe('The Long Hill: rock and bark (beauty pass)', () => {
     };
     const [a, b] = frame(true), [c, d] = frame(true), [e, f] = frame(false);
     for (const x of [b, c, d, e, f]) expect(x).toBe(a);
+  });
+});
+
+// ---- the big plants beauty pass (src/world/hillpathplants.js): the kit's cedar crowns and the jointed bamboo ---------------------------------------------------------------------------------
+describe('The Long Hill: big plants (beauty pass)', () => {
+  const trisOf = (/** @type {any} */ r) => r.stats.count * r.stats.trianglesEach;
+  /** @type {any} */ let W;
+  const load = async () => (W ??= await import('../src/world/hillpathplants.js'));
+  const lifeOf = (/** @type {any} */ tier, rm = true) => { const s = new THREE.Scene(); const life = /** @type {any} */ (build(s).life({ reducedMotion: rm, tier })); return { s, life }; };
+  it('picks its cedars and stalks from the plan, the same every time, inside the hill and off the paths and colliders', async () => {
+    const W = await load();
+    const c = W.bigCedars(), b = W.bigBamboo(), plan = W.bigPlantsPlan();
+    expect(W.bigCedars()).toEqual(c);
+    expect(W.bigBamboo()).toEqual(b);
+    expect(plan).toEqual(W.bigPlantsPlan());
+    expect(c.length).toBeGreaterThan(0);
+    expect(c.length).toBeLessThanOrEqual(4);
+    expect(b.length).toBeGreaterThan(0);
+    expect(b.length).toBeLessThanOrEqual(30);
+    const all = P.hillTrees().map((t) => `${t.x},${t.z}`);
+    for (const t of c) expect(all, 'a cedar the plan already has (so its trunk already has a collider)').toContain(`${t.x},${t.z}`);
+    const stalks = P.bambooStalks().map((s) => `${s.x},${s.z}`);
+    for (const s of b) {
+      expect(stalks).toContain(`${s.x},${s.z}`);
+      expect(inside(s.x, s.z)).toBe(true);
+      expect(P.pathGap(s.x, s.z), 'a stalk off the path').toBeGreaterThan(0.5);
+      for (const k of colliders()) expect(Math.hypot(s.x - k.x, s.z - k.z), 'a stalk off every collider').toBeGreaterThan(k.r);
+    }
+    for (const sp of [...plan.cedars, ...plan.bamboo]) expect(inside(sp.x, sp.z)).toBe(true);
+    for (const sp of plan.bamboo) expect(sp.y).toBeCloseTo(G.terrainY(sp.x, sp.z) - 0.05, 5);
+  });
+  it('draws two kit meshes at HIGH, about half at LOW, none at LITE, under the 2,500 triangle budget', async () => {
+    const W = await load();
+    const hi = W.makeBigPlants({ tier: null, reducedMotion: true }), lo = W.makeBigPlants({ tier: { name: 'low' }, reducedMotion: true }), lite = W.makeBigPlants({ tier: { bare: true }, reducedMotion: true });
+    const sum = (/** @type {any} */ r) => trisOf(r.cedars) + trisOf(r.bamboo);
+    expect(sum(hi), 'under the 2,500 triangle budget').toBeLessThanOrEqual(2500);
+    expect(sum(hi)).toBeGreaterThan(1500);
+    expect(hi.cedars.stats.draws + hi.bamboo.stats.draws, 'at most two new draws').toBe(2);
+    expect(trisOf(lo.cedars)).toBeLessThanOrEqual(trisOf(hi.cedars) / 2 + hi.cedars.stats.trianglesEach);
+    expect(trisOf(lo.bamboo)).toBeLessThanOrEqual(trisOf(hi.bamboo) / 2 + hi.bamboo.stats.trianglesEach * 3);
+    expect(sum(lo)).toBeLessThan(sum(hi));
+    expect(sum(lite)).toBe(0);
+    expect(lite.cedars.object.children.length + lite.bamboo.object.children.length).toBe(0);
+    for (const r of [hi, lo, lite]) { r.cedars.dispose(); r.bamboo.dispose(); }
+  });
+  it('is two non-casting meshes in the life slot with no light and no collider, gone at LITE, and freed on dispose', async () => {
+    const hi = lifeOf(null), lo = lifeOf({ name: 'low' }), lite = lifeOf({ bare: true });
+    const kit = (/** @type {THREE.Object3D} */ root) => { let n = 0; root.traverse((o) => { if (/** @type {THREE.Mesh} */ (o).isMesh && /natureplant/.test(o.name)) n++; }); return n; };
+    expect(kit(hi.s), 'two new draws').toBe(2);
+    expect(kit(lo.s)).toBe(2);
+    expect(kit(lite.s)).toBe(0);
+    expect(lite.life.bigplants.cedars.stats.draws).toBe(0);
+    hi.s.traverse((o) => { if (/** @type {any} */ (o).isLight) throw new Error('a light'); if (/** @type {THREE.Mesh} */ (o).isMesh && /natureplant/.test(o.name)) expect(/** @type {THREE.Mesh} */ (o).castShadow).toBe(false); });
+    expect(build(new THREE.Scene()).colliders).toEqual(P.hillPathColliders());
+    for (const r of [hi, lo, lite]) { r.life.dispose(); r.life.dispose(); }
+    expect(hi.s.children.filter((o) => /natureplant/.test(o.name))).toHaveLength(0);
+  });
+  it('moves with the walk\'s clock and holds one still frame under reduced motion', async () => {
+    const frame = (/** @type {boolean} */ rm, /** @type {number} */ t) => {
+      const { life } = lifeOf(null, rm);
+      life.update(0.1, t, { x: 0, z: 60 });
+      const out = [life.bigplants.cedars.object, life.bigplants.bamboo.object].map((/** @type {any} */ g) => g.children[0]?.material?.userData?.plantUniforms?.uTime?.value);
+      life.dispose();
+      return out.join();
+    };
+    expect(frame(true, 1)).toBe(frame(true, 5));
+    expect(frame(false, 1)).not.toBe(frame(false, 5));
+    expect(frame(true, 1)).toBe(frame(true, 1));
+  });
+  it('has the same geometry every time, builds from the kit and reads no clock or random number', async () => {
+    const W = await load();
+    const key = () => Array.from(W.bambooGeometry().attributes.position.array).join();
+    expect(key()).toBe(key());
+    const src = readSource('src/world/hillpathplants.js');
+    expect(src).toMatch(/natureplantwoody\.js/);
+    expect(src).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(|canvas|fillText|shrine|sacred|temple|torii/i);
   });
 });
