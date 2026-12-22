@@ -13,6 +13,7 @@ import { createCast } from './granitecast.js';
 import { drawLockerDoor, drawLifter, drawPuffer, drawPitcher, drawPulley, drawDrone } from './granitegadgets.js';
 import { createFallsLife } from './granitefalls.js';
 import { createRaftLive } from './graniteraft.js';
+import { createGiantCrowns } from './granitegiantlife.js';
 
 export const LINES = Object.freeze({ latch: 'Lift the latch', plate: 'Read the plate' });
 export const PLATE = Object.freeze({ x: P.LOCKER.x + 0.9, z: P.LOCKER.z + 0.1, reach: 0.9 }); // the maker's plate on the locker's east side
@@ -49,6 +50,8 @@ export function createGraniteLife(ctx, area) {
   const say = createSay(ctx.doc ?? globalThis.document);
   const falls = createFallsLife({ scene, reducedMotion: reduced, dusk: !!ctx.dusk, low, bare: !!ctx.tier && (ctx.tier.bare === true || (ctx.tier.rung ?? 0) >= 7) });
   const cast = createCast({ group, gy, reduced });
+  const crowns = createGiantCrowns({ tier: ctx.tier && (ctx.tier.bare === true || (ctx.tier.rung ?? 0) >= 5) ? 'lite' : low ? 'low' : 'high', reducedMotion: reduced }); // the grove giants' crowns (the nature kit's conifer)
+  scene.add(crowns.object);
   const locker = drawLockerDoor();
   const lifter = drawLifter(), puffer = drawPuffer(), pitcher = drawPitcher(), pulley = drawPulley(), drone = drawDrone();
   group.add(locker.root, lifter.root, puffer.root, pitcher.root, pulley.root, drone.root);
@@ -160,12 +163,15 @@ export function createGraniteLife(ctx, area) {
       applyLocker();
       applyGadgets(clock);
       falls.update(clock);
+      crowns.update(clock, catPos ?? undefined);
       say.tick(d);
       raft.update(d, clock, catPos, camera, session);
     },
     dispose() {
       raft.dispose();
       falls.dispose();
+      scene.remove(crowns.object);
+      crowns.dispose();
       say.dispose();
       cast.dispose();
       scene.remove(group);
