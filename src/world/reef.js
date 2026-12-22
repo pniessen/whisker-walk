@@ -72,7 +72,7 @@ export function build(scene, opts) {
     ST.wreck.draw?.(kit, M, { paint: K.paint, COL: K.COL, THREE, low: opts?.water?.quality?.name === 'low' }); // the galleon (R16, the wreck stage): hull, deck, cabin, mast, cannons and the brass suit, into the same buckets
     const rideKit = { THREE: K.T3, mergeGeometries: K.mergeGeometries };
     ST.ride.buildRacks(scene, rideKit, P.reefY, opts?.water?.quality); // the two mounts' racks and the mounts on them (R12, stage 'ride')
-    for (const m of kit.meshes()) scene.add(m);
+    ST.wreck.rockBark?.(kit, M, opts?.water?.quality); for (const m of kit.meshes()) scene.add(m); // beauty pass "rock and bark" (reefrockbark.js): layered rock on the cave walls and the rocks, planking on the galleon, no new draw call
     const door = createDoorLight(M.glow, archDoor(P.ARCH)); // the way home's sheet of light steps aside for her (doorlight.js)
     const kelp = K.drawKelp();
     scene.add(kelp);

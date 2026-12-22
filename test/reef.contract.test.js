@@ -50,7 +50,7 @@ afterEach(() => { vi.useRealTimers(); });
 
 // ---------- the frame ----------
 // Ceilings: every mesh is a draw (test/helpers/lifebudget.js).
-const CEILING = { build: { meshes: 23, casters: 1, triangles: 43705 }, whole: { meshes: 96, casters: 1, triangles: 71195 } };
+const CEILING = { build: { meshes: 23, casters: 1, triangles: 45800 }, whole: { meshes: 96, casters: 1, triangles: 73300 } }; // triangles +2,095 for the rock-and-bark pass (reefrockbark.js, 2,500 allowed, no new mesh): 1.05 times the 2026-12-21 figures, far under the 1.25 limit
 const FRAMES = [
   ['the real clock', null],
 ];
@@ -888,3 +888,53 @@ describe('people pass: the reef divers', () => {
   });
 });
 }
+
+describe('beauty pass: rock and bark (reefrockbark.js)', () => {
+  const RBK = async () => await import('../src/world/reefrockbark.js');
+  const tris = (/** @type {THREE.BufferGeometry} */ g) => g.attributes.position.count / 3;
+  const built = () => { const s = new THREE.Scene(); m_reef.build(s, { water: { quality: { name: 'high', shadows: true } } }); return s; }; // (build installs the galleon's ground the strakes stand on)
+  it('is seeded: the same plan and the same triangles every time, no clock and no random number', async () => {
+    const M = await RBK();
+    built();
+    expect(JSON.stringify(M.rockBarkPlan())).toBe(JSON.stringify(M.rockBarkPlan()));
+    const a = Array.from(M.rockBarkGeometry(M.rockBarkPlan()).attributes.position.array.slice(0, 900));
+    const b = Array.from(M.rockBarkGeometry(M.rockBarkPlan()).attributes.position.array.slice(0, 900));
+    expect(a).toEqual(b);
+    expect(readSource('src/world/reefrockbark.js')).not.toMatch(/Math\.random\(|Date\.now\(|performance\.now\(|new Date\(|requestAnimationFrame/);
+  });
+  it('stands only on what is already there: the Glow Cave walls and their outcrop, the big rock clumps, the galleon stern and low rail', async () => {
+    const M = await RBK();
+    const D = await import('../src/world/reefdeep.js');
+    const P = await import('../src/world/reefplan.js');
+    const rocks = P.scatterCoral().filter((k) => k.kind === 'rock');
+    for (const p of M.rockBarkPlan()) {
+      if (p.t === 'pillar') expect(D.WALLS.some((w) => w.x === p.x && w.z === p.z), `pillar ${p.x},${p.z}`).toBe(true);
+      else if (p.t === 'mass') expect(rocks.some((k) => k.x === p.x && k.z === p.z), `rock ${p.x},${p.z}`).toBe(true);
+      else if (p.t === 'spire') expect(p.x).toBeLessThan(-40); // inside the Deep's rocks
+      else expect([1, 2]).toContain(p.side); // a strake: the stern or the south side, never the deck or a path
+    }
+    for (const p of M.rockBarkPlan().filter((q) => q.t === 'mass')) {
+      expect(P.REEF_POIS.every((q) => Math.hypot(q.x - p.x, q.z - p.z) > 1.4), 'off the wanderers spots').toBe(true);
+    }
+  });
+  it('is capped: 2,500 triangles, NO new mesh (it pours into the kit\'s paint bucket), LOW at most 0.6 of it, LITE none', async () => {
+    const M = await RBK();
+    built();
+    expect(M.planTris(M.rockBarkPlan())).toBeLessThanOrEqual(M.RB.maxTris);
+    const kit = () => { const got = []; return { got, put(key, mat, geo) { got.push([key, geo]); } }; };
+    const full = kit(); const low = kit(); const lite = kit(); const mat = { paint: {} };
+    const nFull = M.drawReefRockBark(full, mat, { name: 'high', shadows: true });
+    expect(nFull).toBeGreaterThan(1500);
+    expect(nFull).toBeLessThanOrEqual(M.RB.maxTris);
+    expect(full.got).toHaveLength(1); // one geometry, into the existing paint bucket
+    expect(full.got[0][0]).toBe('paint');
+    expect(M.drawReefRockBark(low, mat, { name: 'low', rung: 3 })).toBeLessThanOrEqual(nFull * M.RB.lowShare);
+    expect(M.drawReefRockBark(lite, mat, { name: 'lite', rung: 4, shadows: false })).toBe(0);
+    expect(lite.got).toHaveLength(0);
+    const s = built();
+    expect(s.children.some((o) => o.name === 'reef:rockbark')).toBe(false); // no mesh of its own
+  });
+  it('is still: nothing moves, so reduced motion shows the same frame (no update, no animation hook)', () => {
+    expect(readSource('src/world/reefrockbark.js')).not.toMatch(/update\(|onBeforeCompile|uTime|requestAnimationFrame/);
+  });
+});
