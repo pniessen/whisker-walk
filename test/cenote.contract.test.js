@@ -223,7 +223,7 @@ describe('Cenote Pueblo: the life (slice 2)', () => {
     let draws = 0;
     life.group.traverse((o) => { if (o.isMesh) draws++; });
     expect(draws).toBeLessThanOrEqual(8);
-    expect(s.children.length).toBe(before + 1 + 2); // the life's group, plus the birds' and the insects' own groups (cenotewings.js: two draw calls, beside the group, as in Alpine Village)
+    expect(s.children.length).toBe(before + 1 + 2 + 1); // the life's group, plus the birds' and the insects' own groups (cenotewings.js: two draw calls, beside the group, as in Alpine Village), plus the wind's falling leaves (cenotewind.js: one instanced mesh)
     expect(() => { life.update(0.016, 0, at(0, 36)); life.dispose(); life.dispose(); life.update(0.016, 0, undefined); }).not.toThrow();
     expect(s.children.length).toBe(before);
   });
@@ -586,5 +586,80 @@ describe('Cenote Pueblo beauty pass: birds and insects (cenotewings.js, the natu
   it('is part of the life (one update, one dispose) and reads no random number and no clock', async () => {
     expect(readSource('src/world/cenotewings.js')).not.toMatch(/Math\.random|Date\.now|performance\.now/);
     expect(readSource('src/world/cenotestageb.js')).toMatch(/withWings\(createCenoteLife\)/);
+  });
+});
+
+const WD = await import('../src/world/cenotewind.js');
+describe('Cenote Pueblo beauty pass: wind and motion (cenotewind.js)', () => {
+  const built = (/** @type {string} */ quality, reducedMotion = false) => { const scene = new THREE.Scene(); const area = build(scene, { water: { quality, reducedMotion } }); return { scene, area }; };
+  const cloth = (/** @type {THREE.Scene} */ s) => /** @type {THREE.Mesh | undefined} */ (s.children.find((c) => c.name === 'cenote:wind-cloth'));
+  const tris = (/** @type {THREE.Mesh} */ m) => m.geometry.attributes.position.count / 3;
+  it('is seeded: the same leaves and the same washing every time, the leaves let go inside the place and land on open ground (off paths, solids, points of interest)', () => {
+    expect(WD.leafPlan()).toEqual(WD.leafPlan());
+    expect(WD.clothPlan()).toEqual(WD.clothPlan());
+    const plan = WD.leafPlan();
+    expect(plan.length).toBeGreaterThan(5); expect(plan.length).toBeLessThanOrEqual(WD.WIND.leaves);
+    for (const l of plan) {
+      expect(inside(l.x, l.z)).toBe(true); expect(inside(l.landing.x, l.landing.z)).toBe(true);
+      expect(WD.openGround(l.landing.x, l.landing.z, 1)).toBe(true);
+      expect(hit(l.landing.x, l.landing.z, 0.8)).toBeUndefined();
+      expect(Q.pathGap(l.landing.x, l.landing.z)).toBeGreaterThan(0.5);
+      expect(l.fall).toBeGreaterThan(2); expect(l.fall).toBeLessThan(10); // a crown's height, not a mountain's
+    }
+    const lines = WD.clothPlan();
+    expect(lines.length).toBeGreaterThanOrEqual(4); expect(lines.length).toBeLessThanOrEqual(WD.WIND.clothHouses);
+    for (const L of lines) { // a cord from a hook in a lane-side wall (beside the door) to a slim post on open ground; the cloths hang within it and clear above the cat
+      const h = Q.HOUSES.find((q) => Math.abs(q.x + L.face * (q.w / 2) - (L.hookX - L.face * 0.03)) < 1e-6 && Math.abs(L.z - (q.z - 1.6)) < 1e-6);
+      expect(h).toBeDefined();
+      if (!h) continue;
+      expect(L.face).toBe(h.x < 0 ? 1 : -1); // the wall that looks to the lane
+      expect(Math.abs(L.z - h.z)).toBeGreaterThan(1); // not over the door
+      expect(WD.openGround(L.poleX, L.z, 0.8)).toBe(true); expect(hit(L.poleX, L.z, 0.3)).toBeUndefined(); expect(Q.pathGap(L.poleX, L.z)).toBeGreaterThan(0.4);
+      expect(L.reach).toBeGreaterThanOrEqual(1.1); expect(L.reach).toBeLessThanOrEqual(2);
+      expect(L.y - P.hillY(L.z)).toBeGreaterThan(2.2);
+      for (const c of L.cloths) { expect(c.u).toBeGreaterThan(0.1); expect(c.u + c.w).toBeLessThan(L.reach); expect(c.w).toBeGreaterThan(0.3); expect(c.w).toBeLessThan(1.2); expect(c.h).toBeLessThan(1.3); expect(L.y - c.h - 0.1 - P.hillY(L.z)).toBeGreaterThan(1.2); }
+    }
+  });
+  it('real sizes: a leaf is 12 to 15 cm long', () => {
+    const g = WD.createLeaves('high').mesh.geometry, p = g.attributes.position;
+    let lo = 9, hi = -9; for (let i = 0; i < p.count; i++) { lo = Math.min(lo, p.getX(i)); hi = Math.max(hi, p.getX(i)); }
+    expect(hi - lo).toBeGreaterThanOrEqual(0.12); expect(hi - lo).toBeLessThanOrEqual(0.15);
+  });
+  it('adds at most 500 triangles in two draw calls; LOW at most half; LITE none (and no sway); no light, no collider', () => {
+    const count = (/** @type {'high' | 'low' | 'lite'} */ q) => { const { scene } = built(q), c = cloth(scene), lv = WD.createLeaves(q); return { tris: (c ? tris(c) : 0) + lv.count * lv.trianglesEach, draws: (c ? 1 : 0) + (lv.count ? 1 : 0), swayed: scene.children.filter((o) => /** @type {any} */ (o).material?.userData?.cenoteWind).length, scene }; };
+    const hi = count('high'), lo = count('low'), lite = count('lite');
+    expect(hi.tris).toBeLessThanOrEqual(WD.WIND.maxTriangles); expect(hi.tris).toBeGreaterThan(100);
+    expect(hi.draws).toBeLessThanOrEqual(WD.WIND.drawCalls);
+    expect(lo.tris).toBeLessThanOrEqual(hi.tris / 2); expect(lo.tris).toBeGreaterThan(0);
+    expect(lite.tris).toBe(0); expect(lite.draws).toBe(0); expect(lite.swayed).toBe(0);
+    expect(hi.swayed).toBeGreaterThanOrEqual(3);
+    expect(hi.scene.children.filter((c) => /** @type {any} */ (c).isLight).length).toBe(0);
+    expect(build(new THREE.Scene()).colliders).toEqual(P.cenoteColliders());
+  });
+  it('sways only what grows or hangs: the crowns above two metres, blooms a little, roots from their tops, tufts at the tip; never the trunks, walls or stones', () => {
+    const { scene } = built('high');
+    const w = (/** @type {string} */ n) => /** @type {THREE.Mesh} */ (scene.children.find((c) => c.name === n));
+    for (const n of ['cenoteb:leaves', 'cenoteb:bloom', 'cenoteb:roots', 'cenoteground:bits']) { const m = w(n); expect(m, n).toBeDefined(); const a = m.geometry.attributes.aSway; expect(a.count).toBe(m.geometry.attributes.position.count); for (let i = 0; i < a.count; i++) { expect(a.getX(i)).toBeGreaterThanOrEqual(0); expect(a.getX(i)).toBeLessThanOrEqual(1); } }
+    for (const n of ['cenoteb:bark', 'cenoteb:walls', 'cenoteb:stone', 'cenoteb:limestone', 'cenoteb:roofs']) { const m = w(n); if (m) expect(m.geometry.attributes.aSway, n).toBeUndefined(); }
+    const lv = w('cenoteb:leaves'), p = lv.geometry.attributes.position, a = lv.geometry.attributes.aSway;
+    let top = 0; for (let i = 0; i < a.count; i++) { if (p.getY(i) - P.hillY(p.getZ(i)) < 2) expect(a.getX(i)).toBe(0); top = Math.max(top, a.getX(i)); }
+    expect(top).toBeGreaterThan(0.8);
+    const bits = w('cenoteground:bits').geometry.attributes; let moving = 0, most = 0;
+    for (let i = 0; i < bits.aSway.count; i++) { if (bits.aSway.getX(i) > 0) moving++; most = Math.max(most, bits.aSway.getX(i)); }
+    expect(moving).toBeGreaterThan(300); expect(moving).toBeLessThan(bits.aSway.count / 2); // tufts only: stones, leaves and moss on the ground hold still
+    expect(most).toBeLessThanOrEqual(0.55 + 1e-6);
+  });
+  it('holds one still frame under reduced motion: the leaves are hidden (nothing hangs in mid-air), and LITE draws none', () => {
+    const a = WD.createCenoteWind({ scene: new THREE.Scene(), reducedMotion: true }), b = WD.createCenoteWind({ scene: new THREE.Scene(), reducedMotion: false });
+    expect(a.leaves.mesh.visible).toBe(false); expect(b.leaves.mesh.visible).toBe(true);
+    const lite = WD.createCenoteWind({ scene: new THREE.Scene(), tier: { bare: true } });
+    expect(lite.leaves.count).toBe(0); expect(lite.leaves.mesh.visible).toBe(false);
+    for (let i = 0; i < 50; i++) a.update(0.1);
+    a.dispose(); b.update(0.1); b.dispose(); lite.dispose();
+  });
+  it('is part of the life and the stage, reads no random number and no clock', () => {
+    expect(readSource('src/world/cenotewind.js')).not.toMatch(/Math\.random|Date\.now|performance\.now/);
+    expect(readSource('src/world/cenotestageb.js')).toMatch(/withWind\(withWings\(createCenoteLife\)\)/);
+    expect(readSource('src/world/cenotestageb.js')).toMatch(/addWind\(scene, water\.quality\)/);
   });
 });
