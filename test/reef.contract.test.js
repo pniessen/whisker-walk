@@ -52,7 +52,7 @@ afterEach(() => { vi.useRealTimers(); });
 
 // ---------- the frame ----------
 // Ceilings: every mesh is a draw (test/helpers/lifebudget.js). The wind-and-motion pass raised meshes by ONE (build 23 to 24, whole 96 to 97): reef:wind, its allowed extra draw call.
-const CEILING = { build: { meshes: 24, casters: 1, triangles: 43705 }, whole: { meshes: 98, casters: 1, triangles: 72510 } }; // wind: reef:wind, +1 build mesh; first-view pass: meshes +1 again (98 together) (its one still mesh) and triangles 71195 -> 72510 (+1,311, under 1,500; far under 1.25 x 71195)
+const CEILING = { build: { meshes: 24, casters: 1, triangles: 44900 /* the arch pass, 44,557 measured with the wind pass */ }, whole: { meshes: 98, casters: 1, triangles: 73700 /* and its arch */ } }; // wind: reef:wind, +1 build mesh; first-view pass: meshes +1 again (98 together) (its one still mesh) and triangles 71195 -> 72510 (+1,311, under 1,500; far under 1.25 x 71195)
 const FRAMES = [
   ['the real clock', null],
 ];

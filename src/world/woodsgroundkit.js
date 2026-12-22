@@ -2,6 +2,7 @@
 // the kit's painted floor, read by world x and z: mossy turf under the canopy in three greens, a sunnier lawn in the clearing, dark leaf litter round every trunk, damp moss and a wet edge at the lake, the
 // pond and the two rivers, a trodden earth strip along each path. Then one merged mesh of a few tufts, half-sunk stones and pebbles (thicker at the paths and the tree feet). Seeded, no light, no
 // collider, nothing moves, nothing unseeded. The tier comes from the build's water.quality (the Woods has no life): LOW keeps the pattern with less grain and half the dressing, LITE the colours only.
+import { withLocalUuids } from './localuuids.js';
 import { makePaintedGround, makeGroundDressing, dressingPlacements } from './natureground.js';
 
 /** @typedef {import('./naturegroundpaint.js').Zone} Zone */
@@ -65,7 +66,7 @@ export function addWoodsDressing(/** @type {import('three').Scene} */ scene, /**
 export const painted = new WeakMap();
 /** The whole pass in one call, from build(): paints the ground mesh, adds the dressing, and remembers both (for the pictures and the tests). */
 export function dressWoods(/** @type {import('three').Scene} */ scene, /** @type {import('three').Mesh} */ ground, /** @type {Parameters<typeof woodsDressingPlacements>[0]} */ plan, /** @type {{ quality?: unknown, reducedMotion?: boolean }} */ water) {
-  const paint = paintWoodsGround(ground, plan, water.quality);
-  const dress = addWoodsDressing(scene, plan, water.quality, !!water.reducedMotion);
+  const paint = withLocalUuids('woods-ground', () => paintWoodsGround(ground, plan, water.quality));
+  const dress = withLocalUuids('woods-dressing', () => addWoodsDressing(scene, plan, water.quality, !!water.reducedMotion));
   painted.set(scene, { paint, dress });
 }
