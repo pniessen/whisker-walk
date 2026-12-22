@@ -25,22 +25,22 @@ export function stoneLevel(/** @type {Tier} */ tier) {
 }
 
 const _a = new THREE.Color(), _b = new THREE.Color();
-const mix = (/** @type {number} */ a, /** @type {number} */ b, /** @type {number} */ t) => _a.setHex(a).lerp(_b.setHex(b), Math.max(0, Math.min(1, t))).getHex();
-const shade = (/** @type {number} */ hex, /** @type {number} */ k) => _a.setHex(hex).multiplyScalar(k).getHex();
-const smooth = (/** @type {number} */ a, /** @type {number} */ b, /** @type {number} */ x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
-const pick = (/** @type {number[]} */ list, /** @type {number} */ a, /** @type {number} */ b, /** @type {number} */ s) => list[Math.floor(hash01(a, b, s) * list.length)];
+export const mix = (/** @type {number} */ a, /** @type {number} */ b, /** @type {number} */ t) => _a.setHex(a).lerp(_b.setHex(b), Math.max(0, Math.min(1, t))).getHex();
+export const shade = (/** @type {number} */ hex, /** @type {number} */ k) => _a.setHex(hex).multiplyScalar(k).getHex();
+export const smooth = (/** @type {number} */ a, /** @type {number} */ b, /** @type {number} */ x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+export const pick = (/** @type {number[]} */ list, /** @type {number} */ a, /** @type {number} */ b, /** @type {number} */ s) => list[Math.floor(hash01(a, b, s) * list.length)];
 
 /** One face of a house or wall: a point `out` metres out from (x, z) the way `yaw` looks, `u` along it, `y` up. (venicekit.js `on`, with the height in the right place.) */
-const spot = (/** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ yaw, /** @type {number} */ u, /** @type {number} */ y, /** @type {number} */ out) =>
+export const spot = (/** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ yaw, /** @type {number} */ u, /** @type {number} */ y, /** @type {number} */ out) =>
   /** @type {V3} */ ([x + Math.sin(yaw) * out + Math.cos(yaw) * u, y, z + Math.cos(yaw) * out - Math.sin(yaw) * u]);
-const normal = (/** @type {number} */ yaw) => /** @type {V3} */ ([Math.sin(yaw), 0, Math.cos(yaw)]);
+export const normal = (/** @type {number} */ yaw) => /** @type {V3} */ ([Math.sin(yaw), 0, Math.cos(yaw)]);
 
 /** @param {Poly[]} out @param {string} kind @param {V3} n @param {V3[]} pts @param {number[]} cols */
-function put(out, kind, n, pts, cols) { out.push({ pts, cols, n, kind }); }
+export function put(out, kind, n, pts, cols) { out.push({ pts, cols, n, kind }); }
 
 /** Running-bond blocks over a strip. `at(s, t)` maps a point of the strip (s along 0..1 of its length, t up 0..1) to the world; `rows` is how many courses, `len` the block length as a fraction of the strip,
  *  `cuts` places where a block must end (a kink in the strip). Each block is inset by the joint, has its own tone, lighter at its top edge and darker at its bottom, and a few lose a corner. */
-function bond(/** @type {Poly[]} */ out, /** @type {string} */ kind, /** @type {V3} */ n, /** @type {(s: number, t: number) => V3} */ at, /** @type {number} */ rows, /** @type {number} */ len, /** @type {number} */ seed,
+export function bond(/** @type {Poly[]} */ out, /** @type {string} */ kind, /** @type {V3} */ n, /** @type {(s: number, t: number) => V3} */ at, /** @type {number} */ rows, /** @type {number} */ len, /** @type {number} */ seed,
   /** @type {number[]} */ pal, /** @type {(s: number, t: number) => number} */ stain, joint = 0.012, cuts = /** @type {number[]} */ ([])) {
   for (let r = 0; r < rows; r++) {
     const stops = [0], t0 = r / rows, t1 = (r + 1) / rows;
@@ -98,7 +98,7 @@ function houseFaces() {
 }
 
 /** A skin of coarse cells over a plane, its corner colours from `colour(u, y)`; `rows` are the heights where a row ends, `cell` the widest a cell may be. */
-function skin(/** @type {Poly[]} */ out, /** @type {string} */ kind, /** @type {V3} */ n, /** @type {(u: number, y: number) => V3} */ at, /** @type {number} */ u0, /** @type {number} */ u1, /** @type {number[]} */ rows, /** @type {number} */ cell,
+export function skin(/** @type {Poly[]} */ out, /** @type {string} */ kind, /** @type {V3} */ n, /** @type {(u: number, y: number) => V3} */ at, /** @type {number} */ u0, /** @type {number} */ u1, /** @type {number[]} */ rows, /** @type {number} */ cell,
   /** @type {(u: number, y: number) => number} */ colour) {
   const cols = Math.max(1, Math.ceil((u1 - u0) / cell));
   for (let i = 0; i < cols; i++) for (let j = 0; j + 1 < rows.length; j++) {
