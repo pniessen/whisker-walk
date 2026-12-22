@@ -5,6 +5,7 @@ import { litMaterial } from '../render/materials.js';
 import { hash01 } from './hashmath.js';
 import { paint, place, blob } from './hollowkit.js';
 import * as P from './greatwallplan.js';
+import { shoulderTint } from './greatwallground.js';
 
 const L = P.LOOK;
 const box = (/** @type {number} */ w, /** @type {number} */ h, /** @type {number} */ d) => new THREE.BoxGeometry(w, h, d);
@@ -27,11 +28,7 @@ export function terrainMesh(/** @type {Mats} */ M) {
     const wob = hash01(x, z, 3) - 0.5;
     if (z < -8) c.set(L.rock).offsetHSL(0, 0, wob * 0.05);
     else if (z > 28) c.set(L.pine).lerp(tmp.set(L.pineLight), 0.4 + wob).offsetHSL(0, 0, -0.02);
-    else {
-      c.set(L.grass).lerp(tmp.set(L.grassDry), 0.5 + wob);
-      const pathT = Math.max(0, 1 - Math.abs(z - 16.5) / 2.6); // the worn path along the shoulder
-      c.lerp(tmp.set(L.path), pathT * 0.85);
-    }
+    else shoulderTint(c, x, z, tmp); // greatwallground.js: lush hollows, bare loess, the worn path, scree under the wall, needles under the pines
     col.set([c.r, c.g, c.b], k * 3);
   }));
   const idx = [];
@@ -161,7 +158,7 @@ export function court(/** @type {Kit} */ kit, /** @type {Mats} */ M) {
   g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(v.flatMap(([x, z]) => [x, y(x), z])), 3));
   g.setIndex([0, 2, 1, 1, 2, 3]);
   g.computeVertexNormals();
-  kit.put('court', M.paint, paint(g, L.stoneLight, 0), { noCast: true });
+  kit.put('court', M.paint, paint(g, L.stone, 0), { noCast: true });
   const pondY = y(C.pond.x) + 0.02;
   kit.put('water', M.paint, paint(place(new THREE.CylinderGeometry(C.pond.r, C.pond.r, 0.05, 20), C.pond.x, pondY, C.pond.z), L.water, 0), { noCast: true });
   for (let i = 0; i < 14; i++) {

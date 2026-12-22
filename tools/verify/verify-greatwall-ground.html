@@ -1,0 +1,76 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>The Great Wall: ground pass pictures</title>
+<style>html,body{margin:0;overflow:hidden;background:#000}</style>
+<!-- The Great Wall ground beauty pass: the built place under the game's renderer settings, sun, sky and fog, from the walk camera (a spot with six numbers is a free close-up camera instead).
+     Driven by tools/verify/greatwall-ground-shot.mjs: window.__shot(name). Not the whole walk: no post effects, HUD or sound. -->
+<script type="module">
+  import * as THREE from 'three';
+  import { setUpRenderer } from '/src/boot/rendersetup.js';
+  import { createSun, createFill } from '/src/render/rig.js';
+  import { createPlayer } from '/src/player.js';
+  import { buildCat } from '/src/cat/model.js';
+  import { loadGreatwallStages } from '/src/world/greatwallstages.js';
+  import { build } from '/src/world/greatwall.js';
+
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  document.body.append(renderer.domElement);
+  const env = setUpRenderer(renderer, true);
+  renderer.setPixelRatio(1);
+  await loadGreatwallStages();
+  const scene = new THREE.Scene();
+  const area = build(scene);
+  scene.environment = env;
+  scene.environmentIntensity = 0.5;
+  const sun = createSun();
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  Object.assign(sun.shadow.camera, { left: -40, right: 40, top: 40, bottom: -40, near: 1, far: 160 });
+  const fill = createFill(area.groundBounce);
+  scene.add(sun, fill);
+  const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.1, 300);
+  const player = createPlayer(camera, null, { headless: true });
+  const cat = buildCat('tabby');
+  scene.add(cat);
+  const tierName = new URLSearchParams(location.search).get('tier'); // ?tier=low | lite: the smaller rungs
+  const tier = tierName === 'low' ? { name: 'low', rung: 3, shadows: false } : tierName === 'lite' ? { name: 'low', rung: 7, bare: true, shadows: false } : null;
+  area.life({ player, scene, tier });
+  const N = 0, E = -90, S = 180, W = 90; // view yaw in degrees (0 looks north, -z)
+  // [x, z, yaw] the cat's spot, or [x, z, yaw, camX, camY, camZ, lookX, lookY, lookZ] a free camera with the cat at x, z
+  const SPOTS = {
+    'path-west': [-44, 16.5, E],
+    'path-mid': [-14, 17, E],
+    'path-east': [22, 16.5, E],
+    'gate-stair': [-48, 6, N],
+    'deck-east': [-30, -4, E],
+    'court': [14, 9, E],
+    'close-path': [-6, 16.5, E, -8.6, 0.55, 18.1, -3, -0.1, 16.5],
+    'close-deck': [4, -4, E, 1.6, 4.5, -2.6, 6, 4.2, -4],
+  };
+  window.__spots = Object.keys(SPOTS);
+  window.__shot = (name) => {
+    const [x, z, deg, cx, cy, cz, lx, ly, lz] = SPOTS[name];
+    const y = area.ground.y(x, z);
+    player.setAvatar(cat, 3.5);
+    player.setGround(area.ground);
+    cat.position.set(x, y, z);
+    cat.rotation.y = (deg * Math.PI) / 180 + Math.PI;
+    player.setViewYaw((deg * Math.PI) / 180);
+    player.enable();
+    for (let i = 0; i < 120; i++) {
+      player.update(1 / 30, area.colliders, area.bounds, area.waters);
+      cat.position.set(x, y, z);
+    }
+    camera.aspect = innerWidth / innerHeight;
+    if (cx !== undefined) {
+      camera.position.set(cx, y + cy - (area.ground.y(x, z) - y), cz);
+      camera.lookAt(lx, y + ly, lz);
+    }
+    camera.updateProjectionMatrix();
+    renderer.setSize(innerWidth, innerHeight);
+    renderer.render(scene, camera);
+    return name;
+  };
+  window.__stats = () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles });
+  window.__ready = true;
+</script>
