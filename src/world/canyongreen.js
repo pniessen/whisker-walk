@@ -1,6 +1,6 @@
 // Rock Canyon: the green of the first view. What a sandstone wadi with a spring really has, and what grows together there (the Levant's wadis: oleander, common reed, wormwood; the oleanders are canyonplants.js's):
-//   - common reed stands in clumps round the spring and along the first of the channel (tall blades leaning out, a feathery brown plume on some),
-//   - grey-green wormwood mounds (a hub of fine upright stems, pale seed heads) sit along the walk's verges and the wall feet, so the middle distance has something between the cat and the bend.
+//   - common reed stands in clumps round the spring and along the first of the channel (tall blades leaning out; no loose seed heads, which read as thorns in the air),
+//   - grey-green wormwood mounds (a hub of fine upright stems) sit along the walk's verges and the wall feet, so the middle distance has something between the cat and the bend.
 // One merged mesh (one draw call), double-sided, coloured per vertex, seeded (a stream and hash01, never a random number); nothing is higher than 2 m and nothing is solid (blades only), so there is no
 // collider; clear of the paths, the water, the colliders and the story's spots (stoneRoom). Still: it holds one pleasant frame (the plants do not move). LOW draws about half, a LITE tier none.
 // Part of the lazy stage (canyonlife.js owns it).
@@ -12,8 +12,8 @@ import { hash01 } from './hashmath.js';
 import { stoneRoom, stoneShare } from './canyonstones.js';
 
 export const GREEN = Object.freeze({ reeds: 14, brush: 32, maxTris: 1500, maxHeight: 2.0 });
-const REED = Object.freeze([0x9aa356, 0xa8ae62, 0x8a9650]), PLUME = 0xb39a6e;
-const WORM = Object.freeze([0x9aa388, 0x8e9a7c, 0xa4a98f]), WORM_HEAD = 0xcfc58f;
+const REED = Object.freeze([0x9aa356, 0xa8ae62, 0x8a9650]);
+const WORM = Object.freeze([0x9aa388, 0x8e9a7c, 0xa4a98f]);
 
 /** @typedef {{ g: number, kind: 'reed' | 'brush', x: number, z: number, s: number, yaw: number, salt: number }} Plant */
 
@@ -63,12 +63,6 @@ function blade(/** @type {Sink} */ k, /** @type {number[]} */ base, /** @type {n
   return tip;
 }
 
-/** A tetrahedron of a seed head or a tuft: a little four-sided spike from a base point up and a bit sideways. */
-function spike(/** @type {Sink} */ k, /** @type {number[]} */ b, /** @type {number} */ r, /** @type {number} */ h, /** @type {number[]} */ lean, /** @type {number} */ hex) {
-  const tip = add3(b, [lean[0], h, lean[1]]), p = [[r, 0], [-r * 0.5, r * 0.87], [-r * 0.5, -r * 0.87]].map(([a, c]) => [b[0] + a, b[1], b[2] + c]);
-  k.tri(p[0], p[1], tip, shade(hex, 0.8), shade(hex, 0.8), hex); k.tri(p[1], p[2], tip, shade(hex, 0.8), shade(hex, 0.8), hex); k.tri(p[2], p[0], tip, shade(hex, 0.8), shade(hex, 0.8), hex);
-}
-
 /** One plant, built where it stands. */
 function drawPlant(/** @type {Sink} */ k, /** @type {Plant} */ p) {
   const y0 = P.relief(p.x, p.z), at = (/** @type {number} */ dx, /** @type {number} */ dy, /** @type {number} */ dz) => [p.x + dx, y0 + dy, p.z + dz];
@@ -77,15 +71,13 @@ function drawPlant(/** @type {Sink} */ k, /** @type {Plant} */ p) {
     const n = 8;
     for (let i = 0; i < n; i++) {
       const a = p.yaw + (i / n) * 6.283 + h(i) * 0.6, r0 = 0.05 + 0.1 * h(i + 1), ox = Math.cos(a), oz = Math.sin(a), len = (1.0 + 0.55 * h(i + 2)) * p.s, tall = i < 3;
-      const tip = blade(k, at(ox * r0, 0, oz * r0), ox, oz, len, 0.022 * p.s + 0.008, tall ? 1.2 : 0.95, 0.55 + 0.3 * h(i + 4), REED[i % 3], shade(REED[i % 3], 1.12));
-      if (tall && i < 2) spike(k, [tip[0], tip[1] - 0.05, tip[2]], 0.03 * p.s, 0.2 * p.s, [ox * 0.07, oz * 0.07], PLUME); // the plume at the blade's own tip
+      blade(k, at(ox * r0, 0, oz * r0), ox, oz, len, 0.022 * p.s + 0.008, tall ? 1.2 : 0.95, 0.55 + 0.3 * h(i + 4), REED[i % 3], shade(REED[i % 3], 1.12));
     }
   } else {
     const n = 7;
-    for (let i = 0; i < n; i++) { // a hub of fine stems fanning up and out, a pale seed head on every other one
+    for (let i = 0; i < n; i++) { // a hub of fine stems fanning up and out
       const a = p.yaw + (i / n) * 6.283 + h(i) * 0.5, ox = Math.cos(a), oz = Math.sin(a), len = (0.6 + 0.35 * h(i + 2)) * p.s, r0 = 0.04 + 0.08 * h(i + 7);
-      const tip = blade(k, at(ox * r0, 0, oz * r0), ox, oz, len, 0.045 * p.s, 1.0 + 0.4 * h(i + 3), 0.45 + 0.4 * h(i + 4), WORM[i % 3], shade(WORM[i % 3], 1.15));
-      if (i % 2 === 0) spike(k, [tip[0], tip[1] - 0.03, tip[2]], 0.02 * p.s, 0.09 * p.s, [ox * 0.03, oz * 0.03], WORM_HEAD);
+      blade(k, at(ox * r0, 0, oz * r0), ox, oz, len, 0.045 * p.s, 1.0 + 0.4 * h(i + 3), 0.45 + 0.4 * h(i + 4), WORM[i % 3], shade(WORM[i % 3], 1.15));
     }
   }
 }
