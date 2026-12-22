@@ -110,12 +110,12 @@ function drawMarsh(/** @type {Kit} */ kit, /** @type {number} */ detail) {
     if (detail < 1 && n % 2) continue;
     const far = (z - 60) / 25;
     const grass = new THREE.Color(0x7a7a4e).lerp(HAZE, 0.2 + far * 0.3), reed = new THREE.Color(0x8f8c4c).lerp(HAZE, 0.2 + far * 0.3);
-    kit.own('skyline', sunShade(new THREE.CylinderGeometry(r * 0.62, r, 0.55, 9, 1).scale(1.5, 1, 1).translate(x, 0.2, z), grass.getHex()));
+    kit.own('skyline', sunShade(new THREE.CylinderGeometry(r * 0.62, r, 0.55, 8, 1).scale(1.5, 1, 1).translate(x, 0.2, z), grass.getHex()));
     // the reed bed: a low rounded band round the mound (no blades, so nothing points up at the sky), and a few soft clumps of salt-grass on top
-    kit.own('skyline', sunShade(new THREE.CylinderGeometry(r * 0.95, r * 1.12, 0.5, 10, 1).scale(1.5, 1, 1).translate(x, 0.45, z), reed.getHex()));
-    for (let i = 0; i < 5; i++) {
+    kit.own('skyline', sunShade(new THREE.CylinderGeometry(r * 0.95, r * 1.12, 0.5, 8, 1).scale(1.5, 1, 1).translate(x, 0.45, z), reed.getHex()));
+    for (let i = 0; i < 4; i++) {
       const a = hash01(i, n, 321) * Math.PI * 2, d = Math.sqrt(hash01(i, n, 322)) * r * 0.7, s = 0.7 + hash01(i, n, 323) * 0.6;
-      kit.own('skyline', sunShade(new THREE.SphereGeometry(s, 7, 4, 0, Math.PI * 2, 0, Math.PI / 2).scale(1.6, 0.7, 1.1).translate(x + Math.cos(a) * d * 1.4, 0.7, z + Math.sin(a) * d), grass.getHex()));
+      kit.own('skyline', sunShade(new THREE.SphereGeometry(s, 6, 2, 0, Math.PI * 2, 0, Math.PI / 2).scale(1.6, 0.7, 1.1).translate(x + Math.cos(a) * d * 1.4, 0.7, z + Math.sin(a) * d), grass.getHex()));
     }
   }
 }
