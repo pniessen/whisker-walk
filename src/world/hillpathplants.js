@@ -16,7 +16,7 @@ import { hash01 } from './hashmath.js';
 /** @typedef {import('./natureplantbase.js').TierLike} TierLike */
 /** @typedef {{ x: number, z: number, y: number, scale: number, yaw: number }} Spot */
 
-const CEDAR_COUNT = 3, BAMBOO_COUNT = 20;
+const CEDAR_COUNT = 3, BAMBOO_COUNT = 26;
 const CROWN_SCALE = 1.2; // the kit's conifer is 5 m at scale 1: the hill's cedars stand about 6 x their own size, so 1.2 x s gives the same height as the old cone stack
 const STALK_H = 4.4; // the stage's bamboo stalk is 4.4 m at s 1 (hillpathstageb.js drawBamboo): the unit geometry below is scaled by this and the stalk's own s
 
@@ -33,19 +33,19 @@ export function bigBamboo() {
 
 /** The stalk's own pose, as the stage draws it (hillpathstageb.js): the yaw, the height and the colour tone (golden older culms among the green). */
 export function stalkLook(/** @type {{ x: number, z: number, s: number }} */ s) {
-  const gold = hash01(s.x, s.z, 7) > 0.8 ? 1 : 0, t = 0.88 + hash01(s.x, s.z, 6) * 0.22;
-  return { yaw: hash01(s.x, s.z, 5) * Math.PI * 2, h: STALK_H * s.s, rgb: /** @type {[number, number, number]} */ ([t * (1 + 0.28 * gold), t * (1.02 - 0.08 * gold), t * (0.96 - 0.28 * gold)]), gold };
+  const o = hash01(s.x, s.z, 7), gold = o > 0.82 ? 1 : 0, deep = o < 0.22 ? 1 : 0, t = 0.88 + hash01(s.x, s.z, 6) * 0.22; // about one in five an older golden culm, one in five a deeper blue-green one
+  return { yaw: hash01(s.x, s.z, 5) * Math.PI * 2, h: STALK_H * s.s, rgb: /** @type {[number, number, number]} */ ([t * (1 + 0.3 * gold - 0.12 * deep), t * (1.02 - 0.08 * gold - 0.04 * deep), t * (0.96 - 0.3 * gold + 0.1 * deep)]), gold };
 }
 
 /** One bamboo stalk at unit height (the stage's stalk: radius 0.0085 at the foot, 0.0055 at the top): dark swollen joints, then a crown of fine drooping leaves in whorls. Rigid joints, leaves that bend. */
 export function bambooGeometry() {
   const m = createMesher(), r = (/** @type {number} */ y) => 0.0085 - 0.003 * y;
   const joint = rgb(0x4d6b3a), jointHi = rgb(0x6f8f50);
-  for (const y of [0.05, 0.12, 0.2, 0.29, 0.39]) { // the joints: close together low, further apart higher
+  for (const y of [0.06, 0.15, 0.25, 0.37]) { // the joints: close together low, further apart higher
     m.tube([[0, y - 0.005, 0], [0, y + 0.006, 0]], () => r(y) * 1.2 + 0.0008, 5, joint, jointHi, 0); // a short swollen collar round the stalk
   }
   const leafTones = [rgb(0x6f9c53), rgb(0x84b266), rgb(0x5f8c47)], bend = (/** @type {number} */ _x, /** @type {number} */ y) => Math.min(1, Math.max(0.25, (y - 0.5) * 2));
-  /** @type {[number, number, number][]} */ const whorls = [[0.8, 5, 0.066], [0.88, 5, 0.058], [0.95, 4, 0.052]];
+  /** @type {[number, number, number][]} */ const whorls = [[0.82, 5, 0.066], [0.92, 5, 0.056]];
   whorls.forEach(([y, n, len], w) => {
     for (let k = 0; k < n; k++) {
       const a = k * 2.399 + w * 0.9, dx = Math.cos(a), dz = Math.sin(a), lift = 0.014 - w * 0.004, L = len * (0.85 + 0.3 * hash01(k, w, 91)), c = leafTones[(k + w) % 3];
