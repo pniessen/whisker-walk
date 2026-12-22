@@ -493,7 +493,7 @@ describe('Arches beauty pass: rock and bark (layered stone, worn colour; static,
     const scene = new THREE.Scene(); build(scene);
     let tris = 0;
     scene.traverse((o) => { if (o.isMesh) tris += triOf(o.geometry); });
-    expect(tris).toBeLessThan(32100);
+    expect(tris).toBeLessThan(32600); // was 32100: the globemallow mounds of the birds-and-insects pass add about 400 triangles to the 'dry' mesh
     expect(scene.children.filter((c) => c.name.startsWith('archesb:')).length).toBe(11);
   });
 });

@@ -40,7 +40,7 @@ export function bloomSites() {
 export function drawBloom(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M) {
   bloomSites().slice(0, 3).forEach((s, i) => {
     const k = 1 + hash01(i, 5, 72) * 0.3;
-    for (const [dx, dz, rr] of [[0, 0, 0.5], [0.38, 0.12, 0.3]]) kit.put('dry', M.paint, K.paint(K.place(new THREE.IcosahedronGeometry(rr * k, 0), s.x + dx * k, 0.05, s.z + dz * k, { sy: 0.9, yaw: i + dx * 5 }), MOUND, 0.7 + dx), { noCast: true }); // two overlapping leafy domes
+    for (const [dx, dz, rr] of [[0, 0, 0.5], [0.38, 0.12, 0.3]]) kit.put('dry', M.paint, K.paint(K.place(new THREE.IcosahedronGeometry(rr * k, 0), s.x + dx * k, 0.03, s.z + dz * k, { sy: 0.4, yaw: i + dx * 5 }), MOUND, 0.7 + dx), { noCast: true }); // two overlapping leafy domes
     for (let b = 0; b < 3; b++) { // three flower spikes: a thin stem, and three orange blossoms up its top third, the lowest the biggest
       const a = hash01(i, b, 73) * Math.PI * 2, r = Math.sqrt(hash01(i, b, 74)) * 0.3 * k, h = 0.6 + hash01(i, b, 76) * 0.35, x = s.x + Math.cos(a) * r, z = s.z + Math.sin(a) * r;
       kit.put('dry', M.paint, K.paint(K.place(new THREE.CylinderGeometry(0.012, 0.022, h, 3), x, h / 2, z), 0x7d8c62, 0.3), { noCast: true });
