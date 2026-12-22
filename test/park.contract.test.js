@@ -107,8 +107,9 @@ describe('City Park — the v20 visual pass', () => {
         .filter((m) => m.geometry.parameters.width === 120);
       expect(lawn.material.roughness).toBe(surfaceProps('grass').roughness);
       const tiles = 120 / tileMetres('grass');
-      expect(lawn.material.map.repeat.x).toBe(Math.round(tiles));
-      expect(lawn.material.map.repeat.y).toBe(Math.round(tiles));
+      // ground texture (parkground.js): the lawn's material is the kit's painted turf, read by world x and z, so it has no tile repeat of its own any more
+      expect(lawn.material.name).toBe('natureground:turf');
+      expect(tiles).toBeGreaterThan(0);
       // builder.ground compensates grass's 0.955 mean itself, so the lawn on
       // screen lands on the hex park.js authored rather than 4.5% under it —
       // which means the material's own colour must be LIFTED off PARK_LAWN
@@ -517,13 +518,14 @@ describe('City Park — the two-tier fountain (polish-park2)', async () => {
   // beauty-next3: + 5,313 for parkbeauty.js (bench detail, lamp caps, fountain
   // beds, pond edge, tree feet, meadow flowers; one mesh). Row stays 40k.
   // PRK-2: + about 800 for parkdapple.js (leaf-light spots, one flat noCast mesh; 35,181 measured). Raised on purpose, 34,400 -> 35,600.
-  it('keeps the Park under 35,600 triangles', () => {
+  // ground texture (parkground.js, the nature kit): + 2,430 for the merged tufts, stones and pebbles (one mesh; 37,541 measured). Raised on purpose, 35,600 -> 38,000 (under 1.25 times the 2026-12-21 cap).
+  it('keeps the Park under 38,000 triangles', () => {
     const { scene } = built();
     let total = 0;
     let fountain = 0;
     scene.traverse((o) => { if (o.isMesh) total += tris(o.geometry); });
     fountainOf(scene).traverse((o) => { if (o.isMesh) fountain += tris(o.geometry); });
-    expect(total).toBeLessThanOrEqual(35600);
+    expect(total).toBeLessThanOrEqual(38000);
     expect(fountain).toBeLessThan(6000);
   });
 });
@@ -584,7 +586,8 @@ describe('City Park — dappled light under the trees (PRK-2)', async () => {
     // also exclude the PRK-4 picnic (folded into parkBeauty, so counted by tier) and parkGlint, which aren't part of dapple
     const own = (s, tier) => {
       const glintTris = s.children.filter((o) => o.name === 'parkGlint').reduce((n, o) => n + o.geometry.index.count / 3, 0);
-      return triCount(s) - glintTris - picnicTriangles(tier);
+      const dressTris = s.children.filter((o) => o.name === 'natureground:dressing').reduce((n, o) => n + (o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count) / 3, 0); // the ground kit's dressing (parkground.js) is not part of dapple either
+      return triCount(s) - glintTris - dressTris - picnicTriangles(tier);
     };
     expect(own(scene, undefined) - own(bare.scene, low.water.quality)).toBe(dappleSpots(dappleTrees(scene)).length * DAPPLE_TRIS);
   });
@@ -941,7 +944,7 @@ describe('City Park — stone courses on the fountain and the seat wall (landmar
   };
   const tris = (scene) => {
     let n = 0;
-    scene.traverse((o) => { if (o.isMesh) n += (o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count) / 3; });
+    scene.traverse((o) => { if (o.isMesh && o.name !== 'natureground:dressing' /* the ground pass's tufts and stones: its own tier count */) n += (o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count) / 3; });
     return n;
   };
 
@@ -1145,5 +1148,56 @@ describe('City Park — the pond\'s water and weather dressing', async () => {
     expect(scene.getObjectByName('naturewater:plants')).toBeUndefined();
     expect(area.colliders.length).toBe(built().area.colliders.length);
     expect(area.waters[0]).toMatchObject({ id: 'pond', kind: 'circle', x: -14, z: 2, r: 7 }); // the record parkwater.js copies
+  });
+});
+
+// ---------- the painted ground (beauty pass: ground texture; src/world/parkground.js, the nature kit) ----------
+describe('the painted ground', () => {
+  const buildAt = (tier, reducedMotion = false) => built({ water: { quality: tier, reducedMotion } });
+  const dressOf = (scene) => scene.children.find((c) => c.name === 'natureground:dressing');
+  const tris = (m) => (m?.geometry ? (m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count) / 3 : 0);
+  const HIGH = buildAt('high');
+
+  it('paints the lawn itself (no new draw) and adds one merged dressing mesh', () => {
+    const ground = HIGH.scene.children.find((c) => c.userData.ground);
+    expect(ground.material.name).toBe('natureground:turf');
+    expect(HIGH.scene.children.filter((c) => c.name === 'natureground:dressing').length).toBe(1);
+  });
+
+  it('keeps the dressing under the triangle cap, the same every build', () => {
+    const t = tris(dressOf(HIGH.scene));
+    expect(t).toBeGreaterThan(300);
+    expect(t).toBeLessThanOrEqual(2500);
+    expect(tris(dressOf(buildAt('high').scene))).toBe(t);
+  });
+
+  it('draws about half on LOW and none on LITE', () => {
+    const t = tris(dressOf(HIGH.scene));
+    const low = tris(dressOf(buildAt({ name: 'low', rung: 3 }).scene));
+    expect(low).toBeLessThanOrEqual(Math.ceil(t * 0.62));
+    expect(low).toBeGreaterThan(0);
+    expect(tris(dressOf(buildAt({ bare: true, rung: 7 }).scene))).toBe(0);
+  });
+
+  it('keeps every piece inside the lawn, off the walks, out of the pond and the colliders', async () => {
+    const { PARK_PATHS } = await import('../src/world/park.js');
+    const pos = dressOf(HIGH.scene).geometry.attributes.position;
+    const onPath = (x, z) => PARK_PATHS.some((s) => {
+      const dx = s[2] - s[0], dz = s[3] - s[1], t = Math.max(0, Math.min(1, ((x - s[0]) * dx + (z - s[1]) * dz) / (dx * dx + dz * dz)));
+      return Math.hypot(x - (s[0] + t * dx), z - (s[1] + t * dz)) < 1.3;
+    });
+    let bad = 0;
+    for (let i = 0; i < pos.count; i += 3) {
+      const x = pos.getX(i), z = pos.getZ(i);
+      if (Math.abs(x) > 54 || Math.abs(z) > 54) bad++;
+      if (onPath(x, z)) bad += 1000;
+      if (Math.hypot(x + 14, z - 2) < 6.9) bad++; // the pond
+      for (const c of HIGH.area.colliders) if (Math.hypot(x - c.x, z - c.z) < c.r - 0.05) bad++;
+    }
+    expect(bad).toBe(0);
+  });
+
+  it('holds still: reduced motion builds the same picture (nothing moves)', () => {
+    expect(tris(dressOf(buildAt('high', true).scene))).toBe(tris(dressOf(HIGH.scene)));
   });
 });
