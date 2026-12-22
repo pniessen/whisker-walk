@@ -21,6 +21,7 @@ import { marshMist, dragonflies, riverDragonflyHomes, createMarshLife } from './
 import { phrase } from '../clanphrases.js';
 import { growOn } from '../grow.js';
 import { dropHiddenBottoms, weatherStones } from './riverbeauty.js';
+import { addRiverRocks } from './riverrocks.js';
 import { addCloudShade } from './moorshade.js';
 import * as west from './riverwest.js';
 import * as south from './riversouth.js';
@@ -683,6 +684,7 @@ export function build(/** @type {THREE.Scene} */ scene, { water = {}, wind } = /
   willow.add(limb);
   scene.add(willow);
   addC(W.x, W.z, W.r);
+  addRiverRocks(scene); // the tall layered rock (riverrocks.js), where the plain pillar stood
   const mossy = litMaterial(MOSSY, surfaceProps('cobble'));
   for (const { x, z, r } of CHAIN_ROCKS) {
     scene.add(mossyBoulder(x, z, mossy));
@@ -692,12 +694,6 @@ export function build(/** @type {THREE.Scene} */ scene, { water = {}, wind } = /
   // colliders is narrower than a cat, so one more collider closes it rather
   // than leave a dead-end notch.
   addC(WILLOW_ROOT.x, WILLOW_ROOT.z, WILLOW_ROOT.r);
-  const warm = new THREE.Mesh(
-    new THREE.CylinderGeometry(WARM_TOP.rTop, WARM_TOP.rBottom, WARM_TOP.y, 7),
-    litMaterial(0x9a9288, surfaceProps('cobble')),
-  );
-  warm.position.set(WARM_TOP.x, WARM_TOP.y / 2, WARM_TOP.z);
-  scene.add(warm);
   addC(WARM_TOP.x, WARM_TOP.z, WARM_TOP.r);
   perches.push(...CHAIN_PERCHES.map((p) => ({ ...p })));
 
