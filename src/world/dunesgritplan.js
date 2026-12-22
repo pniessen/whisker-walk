@@ -71,7 +71,7 @@ export function ridges() {
 
 /** Hoof prints of the caravan along the trodden tracks: left and right in turn, the way a walking camel puts them. x, z, yaw (the way the camel was going), size. */
 export function prints() {
-  const out = [];
+  /** @type {{ x: number, z: number, yaw: number, s: number }[]} */ const out = [];
   let side = 1; let n = 0;
   for (const line of TRACKS) {
     let carry = 0;
@@ -97,12 +97,12 @@ export function prints() {
 
 /** Plates of dried mud round the pool's shore, where the water has drawn back: x, z, radius, turn, and a few angles for the corners. Not on the open beach the walk comes down by. */
 export function plates() {
-  const out = [];
+  /** @type {{ x: number, z: number, r: number, turn: number }[]} */ const out = [];
   const step = 0.95;
   for (let gx = -12; gx <= 12; gx += step) {
     for (let gz = -9; gz <= 9; gz += step) {
-      const k = out.length + gx * 7 + gz * 13;
-      const x = P.POOL.x + gx + (hash01(k, 1, 2) - 0.5) * 0.5; const z = P.POOL.z + gz + (hash01(k, 3, 4) - 0.5) * 0.5;
+      const k = /** @type {number} */ (out.length + gx * 7 + gz * 13);
+      const x = /** @type {number} */ (P.POOL.x + gx + (hash01(k, 1, 2) - 0.5) * 0.5); const z = P.POOL.z + gz + (hash01(k, 3, 4) - 0.5) * 0.5;
       const d = P.POOL.rx > 0 ? edge(x, z) : 0; // metres out from the water's edge
       if (d < 0.35 || d > 1.9 || P.inPool(x, z, 0.3)) continue;
       if (hash01(k, 5, 6) < 0.18 + 0.3 * (d / 1.9)) continue; // thinning out away from the water
@@ -122,7 +122,7 @@ function edge(/** @type {number} */ x, /** @type {number} */ z) {
 
 /** Dry date-palm fronds fallen on the sand under the palms: x, z, yaw, length. */
 export function fronds() {
-  const out = [];
+  /** @type {{ x: number, z: number, yaw: number, len: number }[]} */ const out = [];
   P.PALMS.forEach((p, i) => {
     for (let k = 0; k < 3; k++) {
       const a = hash01(i, k, 21) * TAU; const d = 0.9 + hash01(i, k, 22) * 1.5;
@@ -137,7 +137,7 @@ export function fronds() {
 
 /** Sandstone fragments: a skirt round each rock, a strew beside the tracks, a lag of them on the gate's apron and a few on the pool's shore. x, z, size (the radius, m), yaw, tint index. */
 export function stones() {
-  const out = [];
+  /** @type {{ x: number, z: number, s: number, yaw: number, tint: number }[]} */ const out = [];
   const add = (/** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ s, /** @type {number} */ k) => {
     if (clearAt(x, z, s)) out.push({ x, z, s, yaw: hash01(k, 4, 4) * TAU, tint: Math.floor(hash01(k, 5, 5) * 6) });
   };

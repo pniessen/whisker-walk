@@ -14,7 +14,7 @@ const _c = new THREE.Color();
 
 /** A tiny merged-mesh writer: vertices with colours, triangles by index. */
 function writer() {
-  /** @type {number[]} */ const pos = []; /** @type {number[]} */ const col = []; /** @type {number[]} */ const idx = [];
+  const pos = /** @type {number[]} */ ([]); const col = /** @type {number[]} */ ([]); const idx = /** @type {number[]} */ ([]);
   return {
     v(/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number[]} */ rgb) { pos.push(x, y, z); col.push(rgb[0], rgb[1], rgb[2]); return pos.length / 3 - 1; },
     t(/** @type {number} */ a, /** @type {number} */ b, /** @type {number} */ c) { idx.push(a, b, c); },
@@ -35,7 +35,7 @@ const hex = (/** @type {number} */ h, /** @type {number} */ k = 1) => { _c.setHe
 /** One ripple ridge: a long low crest, steep on the lee (east) side, gentle on the windward one, tapering to the sand at both ends. Four triangles a segment. */
 function ridge(/** @type {ReturnType<typeof writer>} */ w, /** @type {G.Pt[]} */ line, /** @type {number} */ seed) {
   const m = line.length; const h = 0.09 + hash01(seed, 1, 1) * 0.04;
-  let prev = null;
+  let prev = /** @type {number[] | null} */ (null);
   for (let i = 0; i < m; i++) {
     const p = line[i]; const u = i / (m - 1); const env = Math.pow(Math.sin(Math.PI * u), 0.7);
     const a = line[Math.max(0, i - 1)]; const b = line[Math.min(m - 1, i + 1)];
@@ -109,7 +109,8 @@ const STONE_TINTS = Object.freeze([0xb48d68, 0xa4805e, 0xc2a07c, 0x9a8d80, 0xcdb
 export function createGrit(/** @type {import('./duneslife.js').LifeCtx} */ ctx) {
   const rung = lifeRung(ctx.tier);
   if (rung === 'lite') return null;
-  const keep = (/** @type {any[]} */ list) => (rung === 'low' ? list.filter((_, i) => i % 2 === 0) : list);
+  /** @template T @param {T[]} list @returns {T[]} */
+  const keep = (list) => (rung === 'low' ? list.filter((_, i) => i % 2 === 0) : list);
   const group = new THREE.Group();
   group.name = 'dunes:grit';
   const w = writer();
