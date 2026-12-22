@@ -15,9 +15,9 @@ const PAD_X = 2;
  * @param {{ session: { areaLife: unknown, scene: { add(o: import('three').Object3D): unknown }, cat: { visible: boolean, position: { x: number, z: number } },
  *     areaData: { colliders?: { x: number, z: number, r: number }[] }, ground?: { y(x: number, z: number): number }, prompt?: unknown },
  *   stop: import('./stops.js').Stop, words: ReturnType<typeof import('./words.js').tourWords>, doc: Document, reduced: boolean,
- *   toast: (line: string) => void, engaged: () => boolean, onHome: () => void, build?: typeof buildBalloon }} o
+ *   toast: (line: string) => void, engaged: () => boolean, onHome: () => void, build?: typeof buildBalloon, down?: boolean }} o (down: already set down, the balloon view's landing)
  */
-export function landBalloon({ session, stop, words, doc, reduced, toast, engaged, onHome, build = buildBalloon }) {
+export function landBalloon({ session, stop, words, doc, reduced, toast, engaged, onHome, build = buildBalloon, down = false }) {
   const win = /** @type {Window & typeof globalThis} */ (doc.defaultView ?? globalThis);
   const balloon = build();
   const { x, z } = stop.balloon;
@@ -50,7 +50,7 @@ export function landBalloon({ session, stop, words, doc, reduced, toast, engaged
     if (gone) return;
     clock += dt > 0 ? dt : 0;
     if (!landed) {
-      const k = reduced ? 1 : Math.min(1, clock / DROP_SECS);
+      const k = reduced || down ? 1 : Math.min(1, clock / DROP_SECS);
       session.cat.visible = false; // still in the basket
       balloon.mesh.position.y = floor + DROP_M * (1 - k) ** 2;
       if (k >= 1) arrive();

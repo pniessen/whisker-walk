@@ -7,9 +7,11 @@ import { createMesher, stream, rgb, lerp3 } from './natureplantgeo.js';
 import * as P from './mangroveboardwalkplan.js';
 import * as G from './mangroveboardwalkground.js';
 import { lineGap, treeBlocked } from './mangroveboardwalktrees.js';
+import { waterMap, waterMaterial } from './mangroveboardwalkwaterlook.js';
+/** @typedef {import('./mangroveboardwalkwaterlook.js').Spot} Spot */
 
 const WATER_Y = P.WATER.low, FLAT_Y = P.MUD_FLAT.y;
-export const WATER_LOOK = Object.freeze({ deep: 0x26331f, murk: 0x3a3320, open: 0x4a4a3a });
+export const WATER_LOOK = Object.freeze({ deep: 0x2c3420, murk: 0x55583a, open: 0xf2cfa2 }); // under the trees, close by the walk, and out in the open mirroring the sky (mangroveboardwalkwaterlook.js draws it)
 export const BANK_FLAT = G.RIBBON_W / 2 + 1.1; // m: the bank is level this far from the ribbon's line (her ground, and a margin past it)
 const BANK_REACH = 6.5;
 const MUD_DRY = rgb(0x7d6a4c), MUD_WET = rgb(0x3b3022), MUD_EDGE = rgb(0x2a2219), HOLE = rgb(0x1c1610), PENCIL = rgb(0x5a4a38);
@@ -32,21 +34,13 @@ const mudAt = (/** @type {number} */ y, /** @type {number} */ x, /** @type {numb
   return y > WATER_Y ? lerp3(MUD_WET, dry, (y - WATER_Y) / 0.3) : MUD_EDGE;
 };
 
-/** The calm water: one big plane, coloured murkier by the walk and the bank and clearer to the open east, lit so it mirrors the sky and takes shadows. */
-function water() {
-  const N = 26, S = 260, g = new THREE.PlaneGeometry(S, S, N, N);
+/** The calm water: one flat plane under the sunset-water shader (mangroveboardwalkwaterlook.js), which mirrors the sky, the trees in `crowns` and `roots` and the lamps in `lamps`. @param {Spot[]} crowns @param {Spot[]} roots @param {[number, number, number][]} lamps */
+function water(crowns, roots, lamps) {
+  const g = new THREE.PlaneGeometry(260, 260, 6, 6);
   g.rotateX(-Math.PI / 2);
-  const pos = g.attributes.position, col = [], deep = rgb(WATER_LOOK.deep), murk = rgb(WATER_LOOK.murk), open = rgb(WATER_LOOK.open);
-  for (let i = 0; i < pos.count; i++) {
-    const x = pos.getX(i), z = pos.getZ(i), near = Math.max(0, 1 - Math.min(P.pathGap(x, z), lineGap(x, z, P.MUD_FLAT.ribbon)) / 14);
-    const c = lerp3(lerp3(deep, open, Math.max(0, Math.min(1, (x - 30) / 50))), murk, near * 0.8);
-    col.push(c[0], c[1], c[2]);
-  }
-  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
-  const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true })); // matte: the scene sky would turn a glossy sheet grey at grazing angles; the lanterns and the haze give its light
+  const m = new THREE.Mesh(g, waterMaterial(waterMap(crowns, roots), lamps));
   m.position.y = WATER_Y;
   m.name = 'mangroveboardwalk:water';
-  m.receiveShadow = true;
   m.userData.noCast = true;
   m.userData.noMerge = true;
   return m;
@@ -130,16 +124,19 @@ function pencils(m, spots) {
   }
 }
 
-/** The far shore: rings of mangrove tops round the whole world, the further the paler into the haze, open to the east over the sea. */
+/** The little lit lamps on the far shore (huts and posts among the far mangroves, west, north and south): each is doubled in the water. @type {readonly [number, number][]} */
+export const FAR_LAMPS = Object.freeze([[-74, 18], [-66, -30], [-30, 52], [12, -55], [34, 48], [-48, 42], [52, -44]].map(([x, z]) => /** @type {[number, number]} */ ([x, z])));
+
+/** The far shore: rings of mangrove crowns round the whole world (a lumpy line of rounded tops, not a cut-out), the further the paler into the haze, open to the east over the sea, with its small lamps. */
 function farShore() {
-  const m = createMesher(), r = stream(0xfa7), haze = rgb(P.LOOK.water);
-  const rings = [[82, 62, 6.5, 0x2c3a24, 0.15], [108, 86, 9, 0x4a5a40, 0.45], [134, 112, 12, 0x7a8468, 0.7]];
+  const m = createMesher(), r = stream(0xfa7), haze = rgb(P.LOOK.horizon);
+  const rings = [[82, 62, 7, 0x24301d, 0.2], [104, 82, 9, 0x56604a, 0.5], [130, 108, 12, 0x9a9474, 0.74]];
   rings.forEach(([rx, rz, h, hex, fade], ring) => {
-    const c = lerp3(rgb(hex), haze, fade), foot = lerp3(c, rgb(0x1a2016), 0.3), n = 64;
+    const c = lerp3(rgb(hex), haze, fade), foot = lerp3(c, rgb(0x14180f), 0.45 - ring * 0.12), n = ring === 0 ? 150 : 90;
     let prev = /** @type {[number, number, number] | null} */ (null);
     for (let i = 0; i <= n; i++) {
-      const a = (i / n) * Math.PI * 2, open = ring === 0 && Math.abs(Math.atan2(Math.sin(a), Math.cos(a))) < 0.42;
-      const top = open ? WATER_Y + 0.3 : h * (0.75 + 0.35 * r() + 0.15 * Math.sin(i * 0.9 + ring));
+      const a = (i / n) * Math.PI * 2, open = Math.abs(Math.atan2(Math.sin(a), Math.cos(a))) < 0.42 - ring * 0.12, lump = Math.abs(Math.sin(i * (ring === 0 ? 1.1 : 0.8) + r() * 0.6));
+      const top = open ? WATER_Y + 0.25 : h * (0.6 + 0.3 * Math.sin(i * 0.13 + ring * 2) ** 2 + 0.28 * Math.sqrt(lump));
       const cur = /** @type {[number, number, number]} */ ([Math.cos(a) * rx, top, Math.sin(a) * rz]);
       if (prev) {
         const p0 = /** @type {[number, number, number]} */ ([prev[0], WATER_Y - 0.5, prev[2]]), c0 = /** @type {[number, number, number]} */ ([cur[0], WATER_Y - 0.5, cur[2]]);
@@ -149,14 +146,35 @@ function farShore() {
       prev = cur;
     }
   });
+  const lit = rgb(P.LOOK.lantern, 1.25);
+  for (const [x, z] of FAR_LAMPS) { const k = 1 - 1.5 / Math.hypot(x, z), s = 0.35; m.tri([x * k - s, 2.5, z * k], [x * k + s, 2.5, z * k], [x * k, 2.5 + s * 1.6, z * k], lit, lit, lit, 0); m.tri([x * k - s, 2.5, z * k], [x * k, 2.5 - s * 1.6, z * k], [x * k + s, 2.5, z * k], lit, lit, lit, 0); }
   const mesh = new THREE.Mesh(m.build(), new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide }));
   mesh.name = 'mangroveboardwalk:far-shore';
   mesh.userData.noCast = true;
   return mesh;
 }
 
+/** The haze and the low mist: soft bands (pale at the water, gone above) in front of each far ring, and one low over the water nearer in, so the far shore melts into the sunset instead of standing as a cut-out. */
+function farHaze() {
+  const pos = /** @type {number[]} */ ([]), col = /** @type {number[]} */ ([]), haze = rgb(P.LOOK.horizon), n = 72;
+  for (const [rx, rz, h, a0] of [[66, 50, 2.2, 0.55], [80, 60, 5, 0.5], [102, 80, 8, 0.6], [128, 106, 13, 0.7]]) for (let i = 0; i < n; i++) {
+    const a = (i / n) * Math.PI * 2, b = ((i + 1) / n) * Math.PI * 2, A = [Math.cos(a) * rx, Math.sin(a) * rz], B = [Math.cos(b) * rx, Math.sin(b) * rz];
+    pos.push(A[0], WATER_Y + 0.02, A[1], B[0], WATER_Y + 0.02, B[1], B[0], h, B[1], A[0], WATER_Y + 0.02, A[1], B[0], h, B[1], A[0], h, A[1]);
+    for (const k of [a0, a0, 0, a0, 0, 0]) col.push(haze[0], haze[1], haze[2], k);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 4));
+  const mesh = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: false }));
+  mesh.name = 'mangroveboardwalk:far-haze';
+  mesh.userData.noCast = true;
+  mesh.userData.noMerge = true;
+  mesh.renderOrder = 2;
+  return mesh;
+}
+
 /** The water, the bank and its shoals, and the far shore into the scene. Returns where shoots should grow (on the bank and the shoals), for the mangroves to draw. */
-export function drawWaterAndBank(/** @type {THREE.Scene} */ scene, /** @type {{ x: number, z: number }[]} */ trees) {
+export function drawWaterAndBank(/** @type {THREE.Scene} */ scene, /** @type {{ x: number, z: number, lx: number, lz: number, lean: number, s: number }[]} */ trees) {
   const mud = createMesher();
   bank(mud);
   const onShoals = shoals(mud, trees), r = stream(0x8b1), R = P.MUD_FLAT.ribbon, onBank = /** @type {[number, number, number][]} */ ([]);
@@ -167,10 +185,13 @@ export function drawWaterAndBank(/** @type {THREE.Scene} */ scene, /** @type {{ 
     if (y > WATER_Y - 0.05 && P.pathGap(x, z) > 1) onBank.push([x, y, z]);
   }
   pencils(mud, [...onBank.filter((_, i) => i % 2 === 0), ...onShoals]);
+  const crowns = trees.map((t) => ({ x: t.x + t.lx * t.lean, z: t.z + t.lz * t.lean, r: 2.9 * t.s }));
+  const roots = [...trees.map((t) => ({ x: t.x, z: t.z, r: 2.4 * t.s, k: 0.9 })), ...onShoals.map(([x, , z]) => ({ x, z, r: 1.6, k: 0.6 }))];
+  const lamps = /** @type {[number, number, number][]} */ ([...litLanterns().map(([x, z]) => [x, z, 1.9]), ...FAR_LAMPS.map(([x, z]) => [x, z, 2.5])]);
   const bankMesh = new THREE.Mesh(mud.build(), new THREE.MeshLambertMaterial({ vertexColors: true }));
   bankMesh.name = 'mangroveboardwalk:mud-bank';
   bankMesh.receiveShadow = true;
   bankMesh.userData.noCast = true;
-  scene.add(bankMesh, water(), lanternPools(), farShore());
+  scene.add(bankMesh, water(crowns, roots, lamps), lanternPools(), farShore(), farHaze());
   return [...onBank.filter((_, i) => i % 2 === 1), ...onShoals];
 }
