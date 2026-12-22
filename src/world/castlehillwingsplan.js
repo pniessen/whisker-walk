@@ -13,7 +13,7 @@ export const BLACKBIRD = freeze({ size: 0.72, beak: freeze({ len: 0.056, depth: 
 /** The robin: brown back, an orange face and breast. */
 export const ROBIN = freeze({ size: 1.25, roam: 1, colours: freeze([0x7b5b3d, 0xd9672c, 0xd9672c, 0x5a4330]), beakColour: 0x3a2e24, legColour: 0x6e5646 });
 
-/** @typedef {{ kind: 'songbird' | 'crow', x: number, z: number, y: number, yaw: number, scale: number, look: object }} Bird */
+/** @typedef {{ kind: 'songbird' | 'crow' | 'soarer', x: number, z: number, y: number, yaw: number, scale: number, look: object }} Bird */
 const YARD_Y = P.HILL.y;
 
 /** The courtyard's floor where a jackdaw may feed: 2.5 m in from the walls, 1.5 m off every path, 1 m off any solid and 1.4 m off the leaf piles. */
@@ -36,7 +36,14 @@ export const BIRDS = /** @type {readonly Bird[]} */ (freeze([
   { kind: 'crow', x: 10, z: -5, y: YARD_Y, yaw: -0.5, scale: 1.8, look: JACKDAW },
   { kind: 'crow', x: -3.5, z: 30.5, y: 0, yaw: 0.8, scale: 2.1, look: BLACKBIRD },
   { kind: 'songbird', x: 4.5, z: 15.7, y: 0, yaw: -2.3, scale: 2.1, look: ROBIN },
+  { kind: 'crow', x: -15, z: -17, y: YARD_Y, yaw: 1.4, scale: 1.8, look: JACKDAW }, // the fifth and sixth jackdaws (the life's old six, all back)
+  { kind: 'crow', x: 16, z: -23, y: YARD_Y, yaw: -1.1, scale: 1.8, look: JACKDAW },
 ].map((b) => freeze(b))));
+
+/** The swallow: the kit's soarer drawn slim and swept: long narrow wings, a deeply forked tail, a small flat beak, blue-black above, cream below, a rust-red throat. */
+export const SWALLOW = freeze({ size: 0.5, span: 0.95, roam: 4, speed: 5.5, rate: 15, beak: freeze({ len: 0.03, depth: 0.012, curve: 0.1, wide: 1 }), tail: freeze({ len: 0.34, fork: 0.55, width: 0.1 }), legLen: 0.04, colours: freeze([0x1f2f52, 0xf0e6d6, 0x9a4a30, 0x141c33]), beakColour: 0x1c1c1e, legColour: 0x2a2a2e });
+/** The four swallows over the courtyard, as the life's own: a home each (the life's spots) and the height above the floor they circle at (the fourth low, by the gate arch). `y` is the ABSOLUTE height they fly at. */
+export const SWALLOWS = /** @type {readonly Bird[]} */ (freeze([[0, -10, 8.4], [-8, -14, 8.7], [8, -18, 8.2], [0, -2.5, 7.6]].map((/** @type {number[]} */ [x, z, y], i) => freeze({ kind: 'soarer', x, z, y, yaw: i * 1.7, scale: 1.7, look: i === 3 ? freeze({ ...SWALLOW, roam: 2.6 }) : SWALLOW }))));
 
 /** The ditch's flowers as the stage draws them (castlehillparts.js growth(): the same hash), as [x, bloom height, z]: the sites the butterflies and the bee visit. */
 export function flowerSites() {

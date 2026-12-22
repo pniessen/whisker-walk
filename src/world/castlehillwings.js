@@ -26,9 +26,9 @@ export function addBirdsAndInsects(life, ctx) {
   if (level === 'lite' || !life.group) return life;
   const still = !!ctx?.reducedMotion;
   // the boxy jackdaws and the glowing critter dots give way (their poses still run: the chirp reads them)
-  life.group.traverse((o) => { if (/^castlehill:jackdaw:\d$/.test(o.name)) for (const c of o.children) c.visible = false; if (o.name === 'castlehill:critters') o.visible = false; });
+  life.group.traverse((o) => { if (/^castlehill:(jackdaw|swallow):\d$/.test(o.name)) for (const c of o.children) c.visible = false; if (o.name === 'castlehill:critters') o.visible = false; });
   // the kit's lean body ('low') at every tier: six birds fit the budget that way; LOW draws half of them
-  const mine = (/** @type {boolean} */ yard) => { const all = W.BIRDS.filter((b) => (b.y > 0) === yard); return spread(level === 'low' ? all.filter((_, i) => i % 2 === 0) : all); };
+  const mine = (/** @type {boolean} */ yard) => { const all = yard ? W.BIRDS.filter((b) => b.y > 0) : [...W.BIRDS.filter((b) => b.y === 0), ...W.SWALLOWS]; return spread(level === 'low' ? all.filter((_, i) => i % 2 === 0) : all); }; // the swallows ride in the lawn's group (ground 0, so their y is their height)
   const yard = makeBirds({ birds: mine(true), seed: 41, quality: 'low', reducedMotion: still, ground: () => YARD_Y, ok: W.onYard, name: 'castlehill:jackdaws' });
   const lawn = makeBirds({ birds: mine(false), seed: 42, quality: 'low', reducedMotion: still, ground: () => 0, ok: W.onLawn, name: 'castlehill:lawnbirds' });
   const insects = makeInsects({ insects: W.insectHomes(), sites: W.flowerSites(), seed: 43, quality: level, reducedMotion: still, near: 30, name: 'castlehill:insects' });

@@ -578,6 +578,8 @@ describe('Castle Hill: birds and insects', async () => {
       for (const c of cols) expect(Math.hypot(b.x - c.x, b.z - c.z), `${b.x},${b.z} against ${c.x},${c.z}`).toBeGreaterThan(c.r + 0.5);
       if (b.y === 0) expect(P.pathGap(b.x, b.z)).toBeGreaterThan(2);
     }
+    for (const w of W.SWALLOWS) { expect(inside(w.x, w.z)).toBe(true); expect(w.y).toBeGreaterThan(7); expect(w.kind).toBe('soarer'); }
+    expect(W.BIRDS.filter((b) => b.look === W.JACKDAW)).toHaveLength(6);
     for (const h of W.insectHomes()) { expect(inside(h.x, h.z)).toBe(true); expect(Math.abs(h.x)).toBeGreaterThan(1.8); }
     expect(B.minX).toBeLessThan(0);
     const { life } = mk();
@@ -592,7 +594,7 @@ describe('Castle Hill: birds and insects', async () => {
         // on its round a bird is on its own ground; after a flutter from the cat the kit may land it a hop past the plan's margin (reported in the PR), but never out of the courtyard or off the meadow
         const C = P.COURTYARD;
         for (const s2 of life.yard.birds) if (s2.mode !== 1 && s2.mode !== 3) { const ok = s2.mode === 0 ? W.onYard(s2.x, s2.z) : s2.x > C.minX + 1 && s2.x < C.maxX - 1 && s2.z > C.minZ + 1.2 && s2.z < C.maxZ - 1; expect(ok, `a jackdaw (mode ${s2.mode}) at ${s2.x.toFixed(2)},${s2.z.toFixed(2)}`).toBe(true); }
-        for (const s2 of life.lawn.birds) if (s2.mode !== 1 && s2.mode !== 3) { const ok = s2.mode === 0 ? W.onLawn(s2.x, s2.z) : Math.abs(s2.x) < B.maxX - 2 && s2.z > 12 && s2.z < B.maxZ - 2; expect(ok, `a lawn bird (mode ${s2.mode}) at ${s2.x.toFixed(2)},${s2.z.toFixed(2)}`).toBe(true); }
+        for (const s2 of life.lawn.birds) if (s2.sp.move !== 'soar' && s2.mode !== 1 && s2.mode !== 3) { const ok = s2.mode === 0 ? W.onLawn(s2.x, s2.z) : Math.abs(s2.x) < B.maxX - 2 && s2.z > 12 && s2.z < B.maxZ - 2; expect(ok, `a lawn bird (mode ${s2.mode}) at ${s2.x.toFixed(2)},${s2.z.toFixed(2)}`).toBe(true); }
       }
     }
     life.dispose();
@@ -601,12 +603,13 @@ describe('Castle Hill: birds and insects', async () => {
     const hi = mk().life, low = mk({ tier: { rung: 4 } }).life, lite = mk({ tier: { bare: true } }).life, lite6 = mk({ tier: { rung: 6 } }).life;
     const t = tris(new THREE.Group().add(...kit(hi)));
     expect(t.draws).toBe(3);
-    const old = hi.group.children.filter((o) => /jackdaw/.test(o.name));
+    const old = hi.group.children.filter((o) => /jackdaw|swallow/.test(o.name));
     const oldTris = tris(new THREE.Group().add(...old.map((o) => o.clone()))).n;
-    expect(t.n - oldTris).toBeLessThanOrEqual(2500);
-    expect(hi.yard.info.count + hi.lawn.info.count).toBe(6);
+    expect(t.n - oldTris).toBeLessThanOrEqual(3650); // round two: all six jackdaws and four swallows in the kit's 452-triangle bodies (round one alone was under 2,500)
+    expect(hi.yard.info.count).toBe(6); // all six jackdaws
+    expect(hi.lawn.info.count).toBe(6); // blackbird, robin and the four swallows (the kit's soarer)
     expect(hi.insects.info.count).toBe(4);
-    expect(low.yard.info.count + low.lawn.info.count).toBeLessThanOrEqual(3);
+    expect(low.yard.info.count + low.lawn.info.count).toBeLessThanOrEqual(6);
     expect(low.insects.info.count).toBeLessThanOrEqual(2);
     expect(wingsLevel({ rung: 7 })).toBe('lite');
     expect(wingsLevel(null)).toBe('high');
@@ -615,7 +618,7 @@ describe('Castle Hill: birds and insects', async () => {
   });
   it('hides the boxy jackdaws and the dots, never removing them (their poses still drive the chirp), and under reduced motion holds one steady frame', () => {
     const { life } = mk();
-    life.group.traverse((o) => { if (/^castlehill:jackdaw:\d$/.test(o.name)) expect(o.children.every((c) => c.visible === false)).toBe(true); if (o.name === 'castlehill:critters') expect(o.visible).toBe(false); });
+    life.group.traverse((o) => { if (/^castlehill:(jackdaw|swallow):\d$/.test(o.name)) expect(o.children.every((c) => c.visible === false)).toBe(true); if (o.name === 'castlehill:critters') expect(o.visible).toBe(false); });
     const held = mk({ reducedMotion: true }).life;
     const snap = () => JSON.stringify([...held.yard.birds, ...held.lawn.birds, ...held.insects.insects].map((s) => [s.x, s.y, s.z]));
     const a = snap();
@@ -631,7 +634,7 @@ describe('Castle Hill: birds and insects', async () => {
     const w = life.yard.birds.map((s) => s.mode);
     run(life, 6, { x: 15, z: 30, y: 0 });
     expect(life.yard.birds.map((s) => s.alert)).toEqual(life.yard.birds.map(() => 0));
-    expect(w.length).toBe(4);
+    expect(w.length).toBe(6);
     expect(() => { life.dispose(); life.dispose(); }).not.toThrow();
     let kitLeft = 0;
     scene.traverse((o) => { if (/castlehill:(jackdaws|lawnbirds|insects)/.test(o.name)) kitLeft++; });
