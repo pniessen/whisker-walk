@@ -67,7 +67,7 @@ export function riserPieces() {
     const hi = P.TERRACES[i + 1].y, lo = P.TERRACES[i].y;
     const gaps = [[-P.BED_HW - 0.45, P.BED_HW + 0.45], ...P.CROSSINGS.filter((c) => c.z === w.z).map((c) => [c.x - P.RAMP_W / 2 - 0.25, c.x + P.RAMP_W / 2 + 0.25])].sort((p, q) => p[0] - q[0]);
     const spans = /** @type {number[][]} */ ([]);
-    let from = B.minX;
+    /** @type {number} */ let from = B.minX;
     for (const [g0, g1] of gaps) { if (g0 > from) spans.push([from, g0]); from = Math.max(from, g1); }
     spans.push([from, B.maxX]);
     for (const [s0, s1] of spans) {
@@ -88,17 +88,17 @@ function stoneColour(/** @type {THREE.Color} */ base, /** @type {number} */ f, /
 function drawRiser(A, pc, level) {
   const { x0, x1, z, lo, hi } = pc, H = hi - lo, key = Math.round(x0 * 7 + z), moss = 0.35 + 0.5 * hash01(key, 1, 732), uo = hash01(key, 2, 733) * 3;
   const col = (/** @type {number} */ k) => (/** @type {number} */ _s, /** @type {number} */ y) => stoneColour(mix(RISER, WASH_OFF, 0.25 * hash01(key, k, 734)), (y - lo) / H, moss, key + k);
-  if (level < 1) { // the plain half: one face, one cap
-    face(A, { ox: 0, oz: z, nx: 0, nz: 1, s0: x0, s1: x1, y0: lo - 0.06, y1: hi, off0: 0.03, off1: 0.03, nu: 1, nv: 1, u0: x0 / 2.4 + uo, u1: x1 / 2.4 + uo, v0: -0.06 / H, v1: 1, col: col(0) });
-    topQuad(A, x0 + 0.05, x1 - 0.05, z - 0.7, z + 0.1, hi + 0.106, CAP, [x0 / 2.4, 0.38, x1 / 2.4, 0.62]);
+  const cap = mix(CAP, WASH_OFF, 0.2 * hash01(key, 5, 736)), u0 = x0 / 2.4 + uo, u1 = x1 / 2.4 + uo;
+  if (level < 1) { // the plain half: one face leaning out a little to its coping, and the coping's top
+    face(A, { ox: 0, oz: z, nx: 0, nz: 1, s0: x0, s1: x1, y0: lo - 0.06, y1: hi + 0.106, off0: 0.04, off1: 0.1, nu: 1, nv: 1, u0, u1, v0: -0.06 / H, v1: 1.08, col: col(0) });
+    topQuad(A, x0, x1, z - 0.7, z + 0.1, hi + 0.106, cap, [u0, 0.38, u1, 0.62]);
     return;
   }
-  for (let k = 0; k < 3; k++) { // three courses, each set back a little from the one under it, so the face has a stepped, layered shape
-    const o = 0.055 - 0.02 * k + (hash01(key, k, 735) - 0.5) * 0.02, ya = k === 0 ? lo - 0.06 : lo + (k * H) / 3 - 0.04, yb = lo + ((k + 1) * H) / 3;
-    face(A, { ox: 0, oz: z, nx: 0, nz: 1, s0: x0, s1: x1, y0: ya, y1: yb, off0: o, off1: o - 0.01, nu: 1, nv: 1, u0: x0 / 2.4 + uo, u1: x1 / 2.4 + uo, v0: k / 3 + (ya - (lo + (k * H) / 3)) / H, v1: (k + 1) / 3, col: col(k) });
-  }
-  const cap = mix(CAP, WASH_OFF, 0.2 * hash01(key, 5, 736));
-  topQuad(A, x0 + 0.05, x1 - 0.05, z - 0.7, z + 0.1, hi + 0.106, cap, [x0 / 2.4 + uo, 0.38, x1 / 2.4 + uo, 0.62]);
+  // three courses, one surface from the foot to the coping (the courses share their edges, so the wall is one piece and nothing can show between them): each course leans a little differently, so the face is faceted and layered
+  const p = [0.05, 0.036, 0.052, 0.034].map((v, k) => v + (hash01(key, k, 735) - 0.5) * 0.024);
+  for (let k = 0; k < 3; k++) face(A, { ox: 0, oz: z, nx: 0, nz: 1, s0: x0, s1: x1, y0: k === 0 ? lo - 0.06 : lo + (k * H) / 3, y1: lo + ((k + 1) * H) / 3, off0: p[k], off1: p[k + 1], nu: 1, nv: 1, u0, u1, v0: k === 0 ? -0.06 / H : k / 3, v1: (k + 1) / 3, col: col(k) });
+  face(A, { ox: 0, oz: z, nx: 0, nz: 1, s0: x0, s1: x1, y0: hi, y1: hi + 0.106, off0: p[3], off1: 0.1, nu: 1, nv: 1, u0, u1, v0: 0.7, v1: 0.9, col: () => cap }); // the coping's lip, standing out over the top course
+  topQuad(A, x0, x1, z - 0.7, z + 0.1, hi + 0.106, cap, [u0, 0.38, u1, 0.62]);
 }
 
 /** The trench's two banks, as lavenderland.js draws them: for each terrace rectangle that touches the stream, a face from the bed up to the grass. */
@@ -264,7 +264,7 @@ function drawLowWall(/** @type {Acc} */ A, /** @type {{ y: (x: number, z: number
 /** A tree's own skin: one round tube, a hair outside the plain trunk, ribbed and fissured, flaring into the ground, in the bark's own colours. Smooth-shaded, the seam welded.
  * @param {{ x: number, y: number, z: number, h: number, around: number, rings: number, r0: number, r1: number, roll?: number, seed: number, flare?: number, ridge?: number, twist?: number, urep: number, vscale: number, colour: (th: number, hh: number, furrow: boolean) => THREE.Color, hug?: number }} o */
 export function tube(o) {
-  const cols = o.around + 1, pos = [], col = [], uv = [], idx = [], lobes = 4 + Math.floor(hash01(o.seed, 1, 771) * 3), lobeAt = hash01(o.seed, 2, 772) * Math.PI * 2, H = [];
+  const cols = o.around + 1, pos = /** @type {number[]} */ ([]), col = /** @type {number[]} */ ([]), uv = /** @type {number[]} */ ([]), idx = /** @type {number[]} */ ([]), lobes = 4 + Math.floor(hash01(o.seed, 1, 771) * 3), lobeAt = hash01(o.seed, 2, 772) * Math.PI * 2, H = /** @type {number[]} */ ([]);
   for (let j = 0; j <= o.rings; j++) H.push(-0.14 + (o.h + 0.14) * Math.pow(j / o.rings, 1.3));
   H.forEach((hh, j) => {
     const t = Math.max(0, hh) / o.h, shift = hash01(Math.floor(hh * 3), o.seed, 773) < 0.5 ? 0 : 1;
