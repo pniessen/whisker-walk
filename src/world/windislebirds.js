@@ -26,7 +26,7 @@ const TROPIC = Object.freeze({ size: 0.5, beak: { len: 0.07, depth: 0.02, curve:
 /** The loose group of gulls (5 to 8 m off the loop, on the open shore west of the jetty's foot), then the two tropicbirds over the lookout (the plan's perches). */
 export const GULL_SPOTS = Object.freeze([{ x: -5.5, z: 22.5 }, { x: -7.2, z: 21.5 }, { x: -4.5, z: 24.5 }]);
 export const TROPIC_SPOTS = Object.freeze([{ x: 29, z: -17 }, { x: 30.5, z: -16 }]);
-/** Sea thrift: four cushions on dry ground 1.5 to 6 m beside the loop, away from the water, the hut, the lookout, the hill and every tree. */
+/** Sea thrift: four patches of three tufts on dry ground 1.5 to 6 m beside the loop, away from the water, the hut, the lookout, the hill and every tree. */
 export const THRIFT = Object.freeze([{ x: 8, z: 14 }, { x: 31, z: -9 }, { x: 22, z: -14 }, { x: 14, z: 24 }]);
 const BUTTERFLY_HOMES = Object.freeze([{ x: 8.6, z: 14.6 }, { x: 22.6, z: -13.4 }]);
 
@@ -34,18 +34,29 @@ const BUTTERFLY_HOMES = Object.freeze([{ x: 8.6, z: 14.6 }, { x: 22.6, z: -13.4 
 const free = (/** @type {number} */ x, /** @type {number} */ z) => !P.inSea(x, z) && !P.inWater(x, z) && P.pathGap(x, z) > 1;
 const groundY = (/** @type {number} */ x, /** @type {number} */ z) => P.WINDISLE_GROUND.y(x, z);
 
-/** One thrift cushion: a green dome with a ring of pink pompon heads on thin stalks standing out of it. */
-function cushion(/** @type {THREE.BufferGeometry[]} */ out, /** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ k) {
+/** A thin leaning stalk (a three-sided cone of height h, its foot at the origin) tilted by `lean` and turned by `yaw`, placed at (x, y, z). */
+function stalk(/** @type {number} */ r, /** @type {number} */ h, /** @type {number} */ lean, /** @type {number} */ yaw, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z) {
+  const g = new THREE.ConeGeometry(r, h, 3, 1, true);
+  g.translate(0, h / 2, 0);
+  return place(g, x, y, z, { roll: -lean, yaw });
+}
+/** One thrift tuft, as the real plant grows: a low tussock of thin grassy leaves fanning out of one point, and short thin bare stems standing out of it, each with one round pink head. */
+function cushion(/** @type {THREE.BufferGeometry[]} */ out, /** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ k, nLeaves = 8, nStems = 3) {
   const y = groundY(x, z);
-  out.push(paint(place(new THREE.SphereGeometry(1, 6, 2, 0, Math.PI * 2, 0, Math.PI / 2), x, y, z, { sx: 0.62, sy: 0.28, sz: 0.58 }), 0x5f8a4a, k * 2 - 1));
-  for (let i = 0; i < 6; i++) { // pompon heads sitting on the dome (no stalks drawn: the dome's tufts hide them)
-    const a = (i / 6) * Math.PI * 2 + k * 6, r = i === 0 ? 0 : 0.17 + hash01(x, z, 30 + i) * 0.2, top = 0.28 * Math.sqrt(Math.max(0, 1 - (r / 0.61) ** 2)) + (i === 0 ? 0.08 : 0.03);
-    out.push(paint(place(new THREE.OctahedronGeometry(0.1, 0), x + Math.cos(a) * r, y + top + 0.04, z + Math.sin(a) * r, { sy: 0.85 }), i % 3 === 0 ? 0xf2a0c0 : 0xe2689a, hash01(x, i, 50) * 2 - 1));
+  for (let i = 0; i < nLeaves; i++) { // the leaves: thin, grey-green, arching out all round
+    const a = (i / nLeaves) * Math.PI * 2 + k * 5, h = 0.26 + hash01(x, z, 10 + i) * 0.16;
+    out.push(paint(stalk(0.016, h, 0.35 + hash01(x, z, 60 + i) * 0.5, a, x, y, z), i % 2 ? 0x5f8f4c : 0x4f7d44, hash01(x, i, 12) * 2 - 1));
+  }
+  for (let i = 0; i < nStems; i++) { // the flower stems, 35 to 50 cm, each ending in a round head
+    const a = (i / nStems) * Math.PI * 2 + k * 3 + hash01(x, z, 20 + i), lean = i === 0 ? 0.05 : 0.22 + hash01(x, z, 40 + i) * 0.2, h = 0.36 + hash01(x, z, 30 + i) * 0.14;
+    out.push(paint(stalk(0.007, h, lean, a, x, y, z), 0x6a8f4a));
+    const tx = x + Math.sin(lean) * h * Math.cos(a), tz = z - Math.sin(lean) * h * Math.sin(a);
+    out.push(paint(place(new THREE.IcosahedronGeometry(0.056, 0), tx, y + Math.cos(lean) * h + 0.02, tz), i % 3 === 0 ? 0xf2a0c0 : 0xe2689a, hash01(x, i, 50) * 2 - 1));
   }
 }
 export function thriftGeometry() {
   /** @type {THREE.BufferGeometry[]} */ const parts = [];
-  THRIFT.forEach((t, i) => cushion(parts, t.x, t.z, hash01(t.x, t.z, 7 + i)));
+  THRIFT.forEach((t, i) => { cushion(parts, t.x, t.z, hash01(t.x, t.z, 7 + i)); cushion(parts, t.x + 0.5, t.z + 0.15, hash01(t.x, t.z, 16 + i), 6, 1); }); // a big tuft and a small one to a patch
   const g = mergeGeometries(parts) ?? new THREE.BufferGeometry();
   for (const p of parts) p.dispose();
   return g;
@@ -71,8 +82,8 @@ export function addBirdsAndInsects(life, ctx) {
     ],
     seed: 31, quality: level, reducedMotion: still, ground: groundY, ok: free, name: 'windisle:birds',
   });
-  const sites = THRIFT.map((t) => [t.x, groundY(t.x, t.z) + 0.45, t.z]);
-  const insects = makeInsects({ insects: BUTTERFLY_HOMES.map((h) => ({ kind: /** @type {const} */ ('butterfly'), x: h.x, z: h.z, y: groundY(h.x, h.z) + 0.45, scale: 1.4 })), sites, seed: 9, quality: level, reducedMotion: still, name: 'windisle:butterflies' });
+  const sites = THRIFT.map((t) => [t.x, groundY(t.x, t.z) + 0.4, t.z]);
+  const insects = makeInsects({ insects: BUTTERFLY_HOMES.map((h) => ({ kind: /** @type {const} */ ('butterfly'), x: h.x, z: h.z, y: groundY(h.x, h.z) + 0.5, scale: 1.4 })), sites, seed: 9, quality: level, reducedMotion: still, name: 'windisle:butterflies' });
   const geo = thriftGeometry(), mat = litMaterial(0xffffff, { vertexColors: true, roughness: 0.95 });
   const thrift = new THREE.Mesh(geo, mat);
   thrift.name = 'windisle:thrift';
