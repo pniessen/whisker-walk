@@ -3,7 +3,7 @@
 //   WHAT: (1) the village's own vertex colours are re-lit once, when it is drawn (no new triangle, no draw call): the sunny sides of walls, crowns and trunks go warm, the shaded sides cool and a little deeper, tops are brighter and the
 //   foot of every wall, trunk and stone is deeper, the underside of a fig or tamarind crown is a shady green and its top a sunlit yellow-green. The sun is the game's own (rig.js SUN_POSITION), low in the west-north, so the shaded
 //   sides are the ones that look east and south.  (2) ONE small mesh of soft, round, faint pools laid on the ground: a cool shade under each fig and tamarind (thrown away from the sun, where its crown really would shade the ground),
-//   a soft dark touch at the shaded foot of each house, the well, the bell post, the bench and the bougainvillea walls, and a few warm sun patches on the lane where the sun comes through the leaves.
+//   a soft dark touch at the well, the bell post, the bench and the bougainvillea walls, and a few warm sun patches on the lane where the sun comes through the leaves.
 //   WHY THIS: in a dry-forest hill village on karst the whitewash and limestone are bright, so the shaded side and the ground under a broad fig are the strong contrast; the lane's packed earth shows its warmth in patches of light.
 // HOW: no new light, shadow map or collider; ONE draw call (pools: 12-sided fans with a colour and an alpha at each corner, faint, soft-edged, depth-write off); seeded (hash01), no clock, no random number, nothing moves, so
 // reduced motion is the same still frame. LOW draws half the pools (the re-lighting of colours costs nothing, so LOW keeps it); LITE changes nothing at all. Lazy: cenotestageb.js calls addLight inside its draw.
@@ -28,9 +28,10 @@ const WARM = [1.1, 1.04, 0.88], COOL = [0.68, 0.82, 1.0]; // the sunny side, the
 const LEAF_WARM = [1.2, 1.12, 0.8], LEAF_COOL = [0.58, 0.78, 0.95];
 /** Per bucket: how deep the foot is (ao: the multiplier at the bottom, rising to 1.05 by `to` metres above the ground, from `from`). */
 const FOOT = /** @type {Record<string, { lo: number, from: number, to: number }>} */ ({
-  walls: { lo: 0.5, from: -0.6, to: 3.6 }, limestone: { lo: 0.6, from: -0.2, to: 2.6 }, stone: { lo: 0.72, from: -0.1, to: 1.2 }, trim: { lo: 0.95, from: 0, to: 1 }, bark: { lo: 0.74, from: 0, to: 2.4 },
+  walls: { lo: 0.74, from: -0.6, to: 3.0 }, limestone: { lo: 0.78, from: -0.2, to: 2.2 }, stone: { lo: 0.72, from: -0.1, to: 1.2 }, trim: { lo: 0.95, from: 0, to: 1 }, bark: { lo: 0.74, from: 0, to: 2.4 },
   wood: { lo: 0.8, from: 0, to: 2.6 }, leaves: { lo: 0.55, from: 1.4, to: 5 }, roofs: { lo: 0.9, from: 3, to: 5 }, bloom: { lo: 0.82, from: 0.2, to: 1.4 }, pots: { lo: 0.85, from: 0, to: 0.5 },
 });
+const MILD = new Set(['walls', 'wear', 'limestone', 'trim', 'roofs', 'bloom']);
 const SKIP = new Set(['cenoteb:dark', 'cenoteb:roots']);
 
 /** Re-lights one piece's colours (a vertex at a time) from its normal and its height above the ground. Returns the number of vertices changed.
@@ -38,8 +39,9 @@ const SKIP = new Set(['cenoteb:dark', 'cenoteb:roots']);
 export function relight(g, bucket) {
   const pos = g.attributes.position, nor = g.attributes.normal, col = g.attributes.color;
   if (!pos || !nor || !col || col.itemSize < 3) return 0;
-  const foot = FOOT[bucket === 'wear' ? 'walls' : bucket] ?? { lo: 0.88, from: 0, to: 2 }, leafy = bucket === 'leaves' || bucket === 'bloom';
-  const warm = leafy ? LEAF_WARM : WARM, cool = leafy ? LEAF_COOL : COOL;
+  const foot = FOOT[bucket === 'wear' ? 'walls' : bucket] ?? { lo: 0.88, from: 0, to: 2 }, leafy = bucket === 'leaves';
+  const mild = MILD.has(bucket); // round 2: walls, roofs and flowers keep their own paint (a pink wall stays pink): half the cool side, a gentler warm side
+  const warm = leafy ? LEAF_WARM : mild ? WARM.map((v) => 1 + (v - 1) * 0.6) : WARM, cool = leafy ? LEAF_COOL : mild ? COOL.map((v) => 1 + (v - 1) * 0.5) : COOL;
   for (let i = 0; i < pos.count; i++) {
     const nx = nor.getX(i), ny = nor.getY(i), nz = nor.getZ(i);
     const side = sstep(-0.45, 0.55, (nx * HX + nz * HZ) / Math.max(0.2, Math.hypot(nx, nz))); // 1 on the face that looks at the sun, 0 on the one that turns away
@@ -62,17 +64,13 @@ export function relight(g, bucket) {
 const SHADE = [0.09, 0.11, 0.03], WALL_SHADE = [0.11, 0.10, 0.06], SUNNY = [1, 0.9, 0.62];
 const SHX = -HX, SHZ = -HZ; // the way a shade is thrown
 
-/** Every pool of the place, most important first (the big crowns, then the houses, then the props, last the sun patches). Seeded, so the same list every time. */
+/** Every pool of the place, most important first (the big crowns, then the props, last the sun patches). Seeded, so the same list every time. */
 export function lightPlan() {
   /** @type {Pool[]} */ const out = [];
   const yawOf = (/** @type {number} */ dx, /** @type {number} */ dz) => Math.atan2(dx, dz);
   for (const t of Q.figTamarindRows()) { // under the crown, thrown away from the sun
     const d = 0.7 * t.s;
-    out.push({ kind: 'tree', x: t.x + SHX * d, z: t.z + SHZ * d, along: 2.5 * t.s, across: 1.9 * t.s, a: 0.62, rgb: SHADE, yaw: yawOf(SHX, SHZ) });
-  }
-  for (const h of Q.HOUSES) { // the shaded foot: the wall that turns from the sun (east or south, whichever sticks out more)
-    const along = h.w / 2, deep = (h.w * 0.9) / 2;
-    out.push({ kind: 'house', x: h.x + along + 0.35, z: h.z + 0.2, along: 1.35, across: deep * 0.86, a: 0.55, rgb: WALL_SHADE, yaw: 0 });
+    out.push({ kind: 'tree', x: t.x + SHX * d, z: t.z + SHZ * d, along: 2.5 * t.s, across: 1.9 * t.s, a: 0.5, rgb: SHADE, yaw: yawOf(SHX, SHZ) });
   }
   const L = Q.PLAZA, y = L.z;
   out.push({ kind: 'prop', x: L.x - 4 + SHX * 0.6, z: y + SHZ * 0.6, along: 1.9, across: 1.7, a: 0.55, rgb: WALL_SHADE, yaw: 0 }); // the well
