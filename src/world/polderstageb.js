@@ -6,7 +6,7 @@ import { createKit } from './hollowkit.js';
 import * as K from './polderland.js';
 import * as S from './polderparts.js';
 import * as P from './polderplan.js';
-import { drawRockAndBark } from './polderrock.js';
+import { drawRockAndBark } from './polderrock.js'; import { createPolderLight } from './polderlight.js';
 import { drawLandmark } from './polderlandmark.js';
 import { createPolderLife } from './polderlife.js';
 import { createPolderFar } from './polderfar.js';
@@ -61,7 +61,7 @@ ST.b = Object.freeze({
     S.drawTrees(kit, M);
     drawRockAndBark(kit, M, quality);
     drawLandmark(kit, M, quality);
-    for (const m of kit.meshes()) scene.add(m);
+    for (const m of [...kit.meshes(), createPolderLight(quality)]) if (m) scene.add(m); // (the last is the light and colour pass's one soft decal mesh)
     const far = createPolderFar({ scene }); // the far land and the sky: two draws, beyond the walk
     FARS.set(scene, far);
     scene.add(far.group);
