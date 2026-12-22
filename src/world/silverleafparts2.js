@@ -89,7 +89,7 @@ function drawTemple(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M) {
     box(kit, M, 'marble', 0.85, 0.2, 0.85, x, y + 3.12, z, 0xe6e0d0);
   }
   box(kit, M, 'marble', T.w + 0.4, 0.45, T.d + 0.4, T.x, y + 3.32, T.z, 0xeae4d4); // the architrave: one plain band, no frieze
-  for (const s of [-1, 1]) kit.put('roof', M.paint, K.paint(K.place(new THREE.BoxGeometry(T.w + 1.0, 0.18, (T.d + 1.0) / 2 / Math.cos(0.2)), T.x, y + 4.0 + 0.3, T.z + s * (T.d + 1) / 4, { roll: 0, pitch: -s * 0.2 }), 0xc9b9a0)); // a low roof: two shallow pitches
+  for (const s of [-1, 1]) kit.put('roof', M.paint, K.paint(K.place(new THREE.BoxGeometry(T.w + 1.0, 0.18, (T.d + 1.0) / 2 / Math.cos(0.2)), T.x, y + 4.0 + 0.3, T.z + s * (T.d + 1) / 4, { roll: 0, pitch: s * 0.2 }), 0xc9b9a0)); // a low roof: two shallow pitches, the eaves low and the ridge high (they were turned the other way, a valley)
   box(kit, M, 'roof', T.w + 1.0, 0.26, 0.2, T.x, y + 4.0 + 0.5, T.z, 0xbdad94); // the ridge
 }
 
