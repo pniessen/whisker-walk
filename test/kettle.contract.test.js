@@ -197,3 +197,173 @@ describe('Geyser Basin: the life (slice 2)', () => {
     for (const f of ['src/world/kettlelifepose.js', 'src/world/kettlelife.js']) for (const m of readSource(f).matchAll(/'([^']{3,})'/g)) expect(m[1], `${f}: ${m[1]}`).not.toMatch(banned);
   });
 });
+
+// ---- slice 3: the story (Three Hellos, src/placestory/kettle/) ----------------------------------------------------------------------------------------------------------------------------
+describe('Geyser Basin: the story (Three Hellos, slice 3)', () => {
+  /** @type {any} */ let SR, lines, startStory, phraseOf, hook, saveMod;
+  const rngOf = (/** @type {number} */ seed) => { let s = seed; return () => { s = (s * 1664525 + 1013904223) % 4294967296; return s / 4294967296; }; };
+  const free = (/** @type {{ x: number, z: number }} */ q) => !hit(q.x, q.z, 0.1);
+  it('loads the story modules', async () => {
+    SR = await import('../src/placestory/kettle/beats.js');
+    ({ KETTLE_LINES: lines } = await import('../src/placestory/kettle/words.js'));
+    ({ start: startStory } = await import('../src/placestory/kettle/index.js'));
+    ({ phrase: phraseOf } = await import('../src/clanphrases.js'));
+    hook = await import('../src/placestory/hook.js');
+    saveMod = await import('../src/placestory/save.js');
+  });
+  /** A stand-in for the story host (nothing it could write to the save is allowed to happen). */
+  function storyRig({ reducedMotion = true, seed = 5 } = {}) {
+    const sc = new THREE.Scene();
+    const cat = new THREE.Object3D();
+    /** @type {any[]} */ const writes = [], said = [], heard = [], bursts = [];
+    const never = (/** @type {string} */ name) => (/** @type {any[]} */ ...args) => { writes.push([name, ...args]); return false; };
+    const session = { fx: { burst(/** @type {any} */ p, /** @type {number} */ c, /** @type {number} */ n) { bursts.push({ p, c, n }); } } };
+    const host = {
+      place: 'kettle', resumed: false, marks: false, reducedMotion, scene: sc, cat, rng: rngOf(seed), session,
+      walk: { audio: { trill() { heard.push('trill'); }, chime() { heard.push('chime'); }, findChime() { heard.push('findChime'); } } },
+      ground: { y: () => 0 },
+      record: () => ({ step: 0, done: 0, flags: 0, keeps: 0, best: [0, 0, 0, 0], time: [0, 0, 0, 0], slot: [0, 0, 0, 0, 0, 0, 0, 0] }),
+      add: (/** @type {any} */ o) => { sc.add(o); return o; },
+      say: (/** @type {string} */ t) => { said.push(t); },
+      addCollider: () => {}, addItem: () => true, removeItem: () => {}, holding: () => null,
+      advance: never('advance'), finish: never('finish'), part: never('part'), rank: never('rank'), setFlags: never('setFlags'), keep: never('keep'), best: never('best'), time: never('time'), setSlot: never('setSlot'),
+    };
+    let t = 0;
+    const story = startStory(/** @type {any} */ (host));
+    const frame = (dt = 0.1) => { story.update(dt, t, cat.position); t += dt; };
+    return {
+      sc, cat, writes, said, heard, bursts, story, frame,
+      frames(/** @type {number} */ secs, dt = 0.1) { for (let i = 0; i < secs / dt; i++) frame(dt); },
+      at(/** @type {{ x: number, z: number }} */ p) { cat.position.set(p.x, 0, p.z); frame(); },
+      press() { const line = story.prompt(cat.position); if (line) { story.interact(); frame(); } return line; },
+      /** the whole story, by the player's own steps */
+      play() {
+        this.at({ x: SR.IVY_AT.x + 1, z: SR.IVY_AT.z - 1 }); this.press();
+        for (const s of SR.HELLO_SPOTS) { this.at(s.plate); this.frames(SR.PUFF_S + 0.5); }
+        this.at(SR.DECK_AT); this.frames(SR.GEYSER_TOTAL + 1);
+        this.at({ x: SR.DECK_RANGER_AT.x - 1, z: SR.DECK_RANGER_AT.z + 1 }); this.press(); this.frames(1);
+      },
+    };
+  }
+
+  it('is registered like the other dev-switch stories, needs no new saved key (the reserved id), and writes nothing', () => {
+    expect(hook.storyRow('kettle')).toBeTruthy();
+    expect(saveMod.STORY_PLACE_IDS).toContain('kettle');
+    expect(Object.keys(saveMod.cleanPlaceStories({ kettle: { step: 2, flags: 1 } }))).toEqual(['kettle']);
+    const src = ['index', 'beats', 'props', 'cue', 'words'].map((f) => readSource(`src/placestory/kettle/${f}.js`)).join('\n');
+    expect(src).not.toMatch(/host\.(advance|finish|part|rank|setFlags|keep|best|time|setSlot)\b|savePlaceStory|writePlaceStory/);
+    expect(src).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(/);
+    expect(readSource('src/placestory/kettle/beats.js')).not.toMatch(/from 'three'/);
+    expect(src).not.toMatch(/new THREE\.Points|new Points|createWeatherFx/); // the steam is the walk's own burst: no new Points, no extra draw
+  });
+  it('keeps every spot on ground she can reach and clear of every collider: Ivy, the plates, the deck, the deck ranger, the map sign', () => {
+    const spots = [SR.IVY_AT, SR.DECK_RANGER_AT, SR.SIGN_AT, SR.DECK_AT, ...SR.HELLO_SPOTS.map((s) => s.plate)];
+    for (const q of spots) { expect(free(q), `${q.x}, ${q.z} is clear`).toBe(true); expect(reached(q.x, q.z, 1), `${q.x}, ${q.z} is reached`).toBe(true); }
+    for (let x = P.DECK.x0 + 1; x <= P.DECK.x1 - 1; x += 1) for (let z = P.DECK.z0 + 1; z <= P.DECK.z1 - 1; z += 1) if (SR.onDeck({ x, z }) && free({ x, z })) expect(reached(x, z, 0.5), `deck ${x}, ${z}`).toBe(true);
+    for (const s of SR.HELLO_SPOTS) expect(SR.plateAt(s.plate)).toBe(SR.HELLO_SPOTS.indexOf(s));
+    expect(SR.plateAt(SR.IVY_AT)).toBe(-1);
+  });
+  it('gives the vents beats of 6 to 9 s and the plume a rise, a hang and a settle, as pure functions: the same stream, the same beats', () => {
+    for (let seed = 1; seed < 30; seed++) for (const b of SR.ventBeats(rngOf(seed))) { expect(b).toBeGreaterThanOrEqual(6); expect(b).toBeLessThanOrEqual(9); }
+    expect(SR.ventBeats(rngOf(7))).toEqual(SR.ventBeats(rngOf(7)));
+    expect(new Set(Array.from({ length: 30 }, (_, i) => SR.ventBeats(rngOf(i + 1))[0].toFixed(3))).size).toBeGreaterThan(10); // a different walk, a different timetable
+    for (let seed = 1; seed < 30; seed++) expect([...SR.helloOrder(rngOf(seed))].sort()).toEqual([0, 1, 2]);
+    expect(SR.plumeAt(0)).toBe(0);
+    expect(SR.plumeAt(SR.GEYSER_S.up)).toBeCloseTo(1, 5);
+    expect(SR.plumeAt(SR.GEYSER_S.up + SR.GEYSER_S.hang / 2)).toBe(1);
+    expect(SR.plumeAt(SR.GEYSER_TOTAL)).toBe(0);
+    expect(SR.plumeAt(SR.GEYSER_S.up / 2)).toBeLessThan(SR.plumeAt(SR.GEYSER_S.up * 0.9));
+  });
+  it('plays whole, in the story\'s order, with no save write and an answer in the world for each press', () => {
+    const rig = storyRig();
+    expect(rig.said[0]).toBe(lines['kettle.story.look']);
+    expect(rig.story.beat).toBe(SR.BEAT.HUT);
+    rig.play();
+    expect(rig.story.beat).toBe(SR.BEAT.TOLD);
+    expect(rig.story.state).toMatchObject({ greeted: true, hellos: 3, geyserDone: true, stamped: true });
+    expect(rig.writes).toEqual([]);
+    expect(rig.said).toEqual(expect.arrayContaining(['look', 'greeted', 'plate', 'hello1', 'hello2', 'hello3', 'horn', 'deck', 'cheer', 'told'].map((k) => lines[`kettle.story.${k}`])));
+    expect(rig.heard).toContain('findChime');
+    expect(rig.bursts.length).toBeGreaterThan(10);
+    expect(rig.story.cue()).toBeNull();
+    for (let i = 0; i < 3; i++) expect(/** @type {any} */ (rig.sc.getObjectByName(`kettle-story:plate${i}`)).visible).toBe(true);
+    rig.story.dispose();
+  });
+  it('has Ivy\'s press, the map sign\'s press and the stamp\'s press each say what to press, and nothing else is offered on the way', () => {
+    const rig = storyRig();
+    rig.at({ x: 0, z: 20 });
+    expect(rig.story.prompt(rig.cat.position)).toBeNull();
+    rig.at({ x: SR.IVY_AT.x + 1, z: SR.IVY_AT.z - 1 });
+    expect(rig.story.prompt(rig.cat.position)).toBe(lines['kettle.prompt.greet']);
+    rig.press();
+    expect(rig.story.beat).toBe(SR.BEAT.HELLOS);
+    expect(rig.story.prompt(rig.cat.position)).toBeNull();
+    rig.at({ x: SR.SIGN_AT.x + 1, z: SR.SIGN_AT.z });
+    expect(rig.story.prompt(rig.cat.position)).toBe(lines['kettle.prompt.sign']);
+    const before = rig.said.length;
+    rig.press();
+    expect(rig.said.length).toBe(before + 1);
+    expect(rig.said.at(-1)).toBe(lines['kettle.story.sign']);
+  });
+  it('lets a plate wait: stepping off pauses the puff and nothing resets; any order works', () => {
+    const rig = storyRig();
+    rig.at({ x: SR.IVY_AT.x + 1, z: SR.IVY_AT.z - 1 }); rig.press();
+    const [a, b] = [SR.HELLO_SPOTS[2], SR.HELLO_SPOTS[0]];
+    rig.at(a.plate); rig.frames(4);
+    expect(rig.story.state.held[2]).toBeGreaterThan(3.5);
+    rig.at(SR.IVY_AT); rig.frames(30);
+    expect(rig.story.state.held[2]).toBeGreaterThan(3.5); // (it waits, undiminished)
+    expect(rig.said).toContain(lines['kettle.story.pause']);
+    rig.at(b.plate); rig.frames(SR.PUFF_S + 0.5);
+    expect(rig.story.state.lit).toEqual([true, false, false]);
+    rig.at(a.plate); rig.frames(3);
+    expect(rig.story.state.lit).toEqual([true, false, true]);
+    expect(rig.story.state.hellos).toBe(2);
+    expect(rig.story.beat).toBe(SR.BEAT.HELLOS);
+  });
+  it('keeps the big one waiting for her: it does not go before three hellos, goes when she stands on the deck, and runs again whenever she likes', () => {
+    const rig = storyRig();
+    rig.at(SR.DECK_AT); rig.frames(5);
+    expect(rig.story.state.geyserT).toBe(-1); // (the big one waits until the three small ones have said hello)
+    rig.at({ x: SR.IVY_AT.x + 1, z: SR.IVY_AT.z - 1 }); rig.press();
+    for (const s of SR.HELLO_SPOTS) { rig.at(s.plate); rig.frames(SR.PUFF_S + 0.5); }
+    expect(rig.story.beat).toBe(SR.BEAT.BIG);
+    expect(rig.story.cue().key).toBe('3.deck');
+    rig.at(SR.DECK_AT); rig.frame();
+    expect(rig.story.state.geyserT).toBeGreaterThanOrEqual(0);
+    rig.frames(SR.GEYSER_TOTAL + 1);
+    expect(rig.story.state.geyserDone).toBe(true);
+    expect(rig.story.cue().key).toBe('3.stamp');
+    rig.at({ x: SR.DECK_RANGER_AT.x - 1, z: SR.DECK_RANGER_AT.z + 1 });
+    expect(rig.story.prompt(rig.cat.position)).toBe(lines['kettle.prompt.stamp']);
+    rig.press();
+    expect(rig.story.beat).toBe(SR.BEAT.TOLD);
+    rig.at({ x: 0, z: 0 }); rig.at(SR.DECK_AT); rig.frame();
+    expect(rig.story.state.geyserT).toBeGreaterThanOrEqual(0); // (again, when she likes)
+  });
+  it('cannot stall: 90 s of doing nothing and the story takes each step itself, to the end', () => {
+    const rig = storyRig();
+    rig.at({ x: 0, z: 20 });
+    for (let i = 0; i < 12 && rig.story.beat !== SR.BEAT.TOLD; i++) rig.frames(SR.NUDGE_S + 2 + SR.GEYSER_TOTAL);
+    expect(rig.story.beat).toBe(SR.BEAT.TOLD);
+    expect(rig.writes).toEqual([]);
+  });
+  it('plays the same under full motion, and a fake-clock walk makes the same beats twice (the same seed) and different beats for another', () => {
+    const run = (/** @type {number} */ seed) => { const r = storyRig({ reducedMotion: false, seed }); r.play(); return { beat: r.story.beat, periods: r.story.state.periods, order: r.story.state.order, n: r.bursts.length }; };
+    const a = run(3), b = run(3), c = run(9);
+    expect(a.beat).toBe(SR.BEAT.TOLD);
+    expect(a).toEqual(b);
+    expect(c.periods).not.toEqual(a.periods);
+  });
+  it('keeps every line in plain words in both word sets: no foreign word, no real name, no heat or harm, a prompt that says what to press', () => {
+    const banned = /\b(scary|dark|lost|trapped|hurt|dead|grave|haunted|fight|burn|scald|drown|sting|thirst|hot|boiling|danger|warning|keep out|chase|australia|yellowstone|old faithful)\b/i;
+    for (const [id, line] of Object.entries(lines)) {
+      expect(typeof line).toBe('string');
+      expect(phraseOf(id), id).toBe(line);
+      expect(line, id).not.toMatch(/[^\x20-\x7e—’]/);
+      expect(line, id).not.toMatch(banned);
+    }
+    for (const id of Object.keys(lines).filter((k) => k.includes('.prompt.'))) expect(lines[id]).toMatch(/^E — /);
+    expect(readSource('src/placestory/kettle/index.js')).not.toMatch(/host\.say\(\s*['`"]/); // (every line the story says comes from words.js)
+  });
+});
