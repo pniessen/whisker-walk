@@ -1,0 +1,72 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Aurora Ice Bay beauty pass: wind and motion</title>
+<style>html,body{margin:0;overflow:hidden;background:#000}</style>
+<!-- The built place with its stage-d life (spruce, colony, cloth, blowing snow), one frame per picture at a given walk time ("name-t3" = 3 s in); a "nowind" query hides the new cloth and flakes for the before pictures. Driven by tools/verify/aurora-slide-shot.mjs (page name as its 6th argument). -->
+<script type="module">
+  import * as THREE from 'three';
+  import { setUpRenderer } from '/src/boot/rendersetup.js';
+  import { createSun, createFill } from '/src/render/rig.js';
+  import { buildCat } from '/src/cat/model.js';
+  import { animateCat } from '/src/cat/animator.js';
+  import { loadAuroraStages, ST } from '/src/world/aurorastages.js';
+  import { build } from '/src/world/aurora.js';
+
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  document.body.append(renderer.domElement);
+  const env = setUpRenderer(renderer, true);
+  renderer.setPixelRatio(1);
+  await loadAuroraStages();
+  const scene = new THREE.Scene();
+  const area = build(scene);
+  scene.environment = env;
+  scene.environmentIntensity = 0.45;
+  const L = area.duskLight;
+  scene.fog = new THREE.Fog(area.skyDusk.horizon, L.fogNear, L.fogFar);
+  const sun = createSun();
+  sun.color.setHex(L.sunColor);
+  sun.intensity = L.sunIntensity;
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  Object.assign(sun.shadow.camera, { left: -45, right: 45, top: 45, bottom: -45, near: 1, far: 160 });
+  sun.position.setLength(60);
+  const fill = createFill(area.groundBounce);
+  scene.add(sun, fill);
+  const phone = innerWidth < 600;
+  const camera = new THREE.PerspectiveCamera(phone ? 62 : 55, innerWidth / innerHeight, 0.1, 300);
+  const cat = buildCat('tabby');
+  scene.add(cat);
+
+  const nowind = location.search.includes('nowind');
+  const life = ST.d.life({ scene, reducedMotion: false, tier: null });
+  const wind = scene.getObjectByName('aurorawind:cloth');
+  if (wind && nowind) wind.visible = false;
+  const at = (x, y, z, tx, ty, tz) => { camera.position.set(x, y, z); camera.lookAt(tx, ty, tz); };
+  const place = (x, z, yaw) => { cat.position.set(x, 0, z); cat.rotation.y = yaw; animateCat(cat, 'follow', 10, 0); };
+  const run = (to) => { life.update(1 / 30, to, null, camera, null); };
+  const SPOTS = {
+    // the first view: up the arrival trail, from the cat's eye height, the lamps and the two stands
+    arrival: () => { place(0, 27.5, Math.PI); at(0.4, 0.75, 30.5, 0, 1.9, 18); },
+    // the same from a little further up, between the stands
+    stands: () => { place(0.4, 17, Math.PI); at(0.8, 0.8, 19.5, 6, 2.2, 10); },
+    // the crossroads, looking east to the slide's start posts
+    start: () => { place(9, 12.8, -Math.PI / 2); at(11.5, 0.8, 12.6, 22, 2.6, 14); },
+    // the colony's flag from the west trail
+    flag: () => { place(-12, 0.5, Math.PI); at(-12.6, 0.8, -1.6, -15.4, 2.6, 2); },
+    // the lookout's lamp post from the north trail
+    lookout: () => { place(10, -19, -Math.PI / 2); at(13, 0.8, -18.6, 19, 1.8, -19); },
+    // close: a lamp post's pennant, with the cat beside it
+    close: () => { place(1.1, 24.6, Math.PI); at(0.2, 1.1, 26.4, 2.3, 2.5, 22); },
+  };
+  window.__spots = Object.keys(SPOTS);
+  window.__shot = (name) => {
+    const m = /^(.*)-t(\d+(?:\.\d+)?)$/.exec(name);
+    const key = m ? m[1] : name;
+    SPOTS[key]();
+    run(m ? Number(m[2]) : 1);
+    renderer.render(scene, camera);
+    return name;
+  };
+  window.__stats = () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, meshes: scene.children.length });
+  window.__ready = true;
+</script>

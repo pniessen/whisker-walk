@@ -858,3 +858,55 @@ describe('Aurora Ice Bay beauty pass: light and colour (aurorashade.js)', () => 
     expect(pos()).toEqual(pos());
   });
 });
+
+// ---- beauty pass: wind and motion (aurorawind.js: pennants, streamers and a string of bunting) ------------------------------------------
+describe('Aurora Ice Bay beauty pass: wind and motion (aurorawind.js)', () => {
+  const WM = async () => await import('../src/world/aurorawind.js');
+  const windLife = (tier, reducedMotion = false) => {
+    const scene = new THREE.Scene();
+    const life = build(scene).life({ reducedMotion, tier });
+    return { scene, life, mesh: scene.getObjectByName('aurorawind:cloth') };
+  };
+  it('is the same every time, hangs from places that already stand, with the triangles capped', async () => {
+    const M = await WM();
+    const plan = M.windPlan();
+    expect(JSON.stringify(M.windPlan())).toBe(JSON.stringify(plan));
+    expect(plan.length).toBeGreaterThan(10);
+    expect(M.windTris(plan)).toBeLessThanOrEqual(M.WD.maxTris);
+    for (const p of plan) expect(inside(p.x, p.z, -1), `${p.x},${p.z}`).toBe(true);
+    expect(readSource('src/world/aurorawind.js')).not.toMatch(/Math\.random\(|Date\.now\(|performance\.now\(/);
+  });
+  it('is one mesh and one draw, adds no collider, half on LOW, none on LITE, and is removed with the life', () => {
+    const colliders = JSON.stringify(P.auroraColliders());
+    const full = windLife(null), low = windLife({ name: 'low' }), lite = windLife({ rung: 7 }), bare = windLife({ bare: true });
+    const tris = (m) => (m ? m.geometry.index.count / 3 : 0);
+    expect(tris(full.mesh)).toBeGreaterThan(100);
+    expect(tris(full.mesh)).toBeLessThanOrEqual(500);
+    expect(tris(low.mesh)).toBeGreaterThan(0);
+    expect(tris(low.mesh)).toBeLessThanOrEqual(tris(full.mesh) * 0.75);
+    expect(lite.mesh).toBeFalsy();
+    expect(bare.mesh).toBeFalsy();
+    expect(full.mesh.castShadow).toBe(false);
+    expect(full.scene.children.filter((o) => o.isLight)).toHaveLength(0);
+    expect(JSON.stringify(P.auroraColliders())).toBe(colliders);
+    full.life.dispose();
+    expect(full.scene.getObjectByName('aurorawind:cloth')).toBeFalsy();
+  });
+  it('moves with the walk clock, travels as a gust, and holds one still frame under reduced motion', async () => {
+    const M = await WM();
+    const live = windLife(null);
+    const snap = () => Array.from(live.mesh.geometry.attributes.position.array);
+    live.life.update(0.03, 0, null, null, null);
+    const a = snap();
+    live.life.update(0.03, 2.5, null, null, null);
+    expect(snap()).not.toEqual(a);
+    live.life.update(0.03, 0, null, null, null);
+    expect(snap()).toEqual(a); // a pure function of the clock
+    const still = windLife(null, true);
+    const s0 = Array.from(still.mesh.geometry.attributes.position.array);
+    still.life.update(0.03, 9, null, null, null);
+    expect(Array.from(still.mesh.geometry.attributes.position.array)).toEqual(s0);
+    expect(M.gustAt(0, 0, 0)).not.toBe(M.gustAt(10, 0, 0)); // the wave travels across the bay
+    for (let t = 0; t < 30; t += 0.7) { const g = M.gustAt(3, 5, t); expect(g).toBeGreaterThanOrEqual(0); expect(g).toBeLessThanOrEqual(1); }
+  });
+});
