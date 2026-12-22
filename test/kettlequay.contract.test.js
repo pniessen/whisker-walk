@@ -157,7 +157,7 @@ describe('Kettle Quay: the layout (slice 1)', () => {
   });
 });
 
-describe('Kettle Quay: the life (slice 2: cats, birds, boats, sounds; no person)', () => {
+describe('Kettle Quay: the life (slice 2: cats, birds, boats, sounds)', () => {
   const mk = (/** @type {Record<string, unknown>} */ o = {}) => { const sc = new THREE.Scene(), a = build(sc); return { sc, life: a.life({ ...o }) }; };
   it('draws at most twelve strays, each at the plan\'s own spot, on walkable ground', () => {
     expect(Q.CATS.length).toBeLessThanOrEqual(LP.LIFE_COUNTS.strayCap);
@@ -183,7 +183,7 @@ describe('Kettle Quay: the life (slice 2: cats, birds, boats, sounds; no person)
     for (const b of Q.BIRDS) expect(b.spot.z, b.name).toBeLessThan(R.RAIL.z);
     for (const s of LP.SOUND_SPOTS) expect(F.reachesWithin(s.x, s.z, 1), `${s.x}, ${s.z}`).toBe(true);
   });
-  it('draws no person: the six doorway spots and the plates stay unused (the gate, spec section 12, D1) and nothing in the life names a person or a word', () => {
+  it('keeps the animals\' own files free of any person, word or toast (the shopkeepers are kettlequayfolk.js, the rows below)', () => {
     const src = readSource('src/world/kettlequaylife.js') + readSource('src/world/kettlequaylifepose.js');
     expect(src).not.toMatch(/L\.PEOPLE_SPOTS|createPeople|toast\(|say\(/);
     const { life } = mk();
@@ -234,5 +234,155 @@ describe('Kettle Quay: the life (slice 2: cats, birds, boats, sounds; no person)
     expect(draws).toBeLessThan(520);
     expect(() => { life.update(0.016, 0, { x: 0, z: 20 }); life.dispose(); life.dispose(); life.update(0.016, 0, undefined); }).not.toThrow();
     expect(sc.getObjectByName('kettlequay:life')).toBeUndefined();
+  });
+});
+
+// Slice 2b: the six shopkeepers and the round of doors (docs/superpowers/specs/2026-12-10-istanbul-cats-design.md sections 5 and 6; the native reader's confirmed table, owner 2026-12-21).
+const { createPeopleKit, lodNearFor } = await import('../src/people/index.js');
+const { bus } = await import('../src/events.js');
+const FD = await import('../src/world/kettlequayfolkdata.js');
+const { FOLK_SOUNDS } = await import('../src/world/kettlequayfolk.js');
+const { createRound } = await import('../src/world/kettlequayround.js');
+const { REST_PROMPTS } = await import('../src/rests.js');
+const { readFileSync } = await import('node:fs');
+
+describe('Kettle Quay: the shopkeepers and the round of doors (slice 2b)', () => {
+  const people = (/** @type {Record<string, unknown>} */ o) => createPeopleKit({ reducedMotion: !!o.reducedMotion, lodNear: () => lodNearFor(0) });
+  const mk = (/** @type {Record<string, unknown>} */ o = {}) => { const sc = new THREE.Scene(), a = build(sc); return { sc, life: a.life({ people, ...o }) }; };
+  const at = (/** @type {string} */ id) => { const p = FD.PLATES.find((q) => q.id === id); return { x: p.x, z: p.z }; };
+  const specRows = readFileSync('docs/superpowers/specs/2026-12-10-istanbul-cats-design.md', 'utf8').split('\n').map((l) => /^\| \*\*(\S+)\*\* \| (.+?) \| (.+?) \| "(.+)" \|$/.exec(l)).filter(Boolean);
+
+  it('shows exactly the confirmed six names and lines of the spec\'s table (spellings, the diacritic and apostrophes included), in one constant list', () => {
+    expect(specRows).toHaveLength(6);
+    expect(FD.FOLK.map((f) => [f.name, f.job, f.habit, f.line])).toEqual(specRows.map((m) => [m[1], m[2], m[3], m[4]]));
+    expect(FD.FOLK_NAMES).toEqual(['Hatice', 'Selim', 'Mehmet', 'Kemal', 'Zeynep', 'Barış']); // a dotless i and an s with a cedilla, as the reader wrote it
+  });
+  it('writes every shown line from that list: a plate\'s toast is the keeper\'s name and own line, nothing else, and never a point', () => {
+    const { life } = mk(), seen = /** @type {{ label: string, points: number, type: string }[]} */ ([]);
+    const off = bus.on('discovery', (/** @type {{ label: string, points: number, type: string }} */ e) => seen.push(e));
+    for (const f of FD.FOLK) { life.promptAt(at(f.id)); life.interact(); }
+    off();
+    expect(seen.map((e) => e.label)).toEqual(FD.FOLK.map((f) => `${f.name}: ${f.line}`));
+    for (const e of seen) { expect(e.points).toBe(0); expect(e.type).toBe('kettlequaynote'); }
+    const src = ['kettlequayfolk.js', 'kettlequayround.js'].map((f) => readSource(`src/world/${f}`)).join('\n');
+    for (const n of FD.FOLK_NAMES) expect(src, n).not.toContain(n);
+    expect((src.match(/bus\.emit\(/g) ?? []).length).toBe(1);
+    expect(readSource('src/ui/hud.js')).toContain("type === 'kettlequaynote'");
+    life.dispose();
+  });
+  it('stays OFF by default: ?kettlequay=1 only, the flag says so beside it, and no edition status changed', async () => {
+    expect(readSource('src/kettlequayflag.js').split('\n')[0]).toMatch(/DEFAULT: OFF until the owner has seen the pictures/);
+    const { kettlequayOn, setKettlequay } = await import('../src/kettlequayflag.js');
+    setKettlequay(null);
+    expect(kettlequayOn()).toBe(false);
+    const card = JSON.parse(readFileSync('features/worlds/kettlequay.json', 'utf8'));
+    expect(card.edition.default).toMatch(/^off/);
+    expect(card.edition.status).toEqual({ web: 'flag', ios: 'flag', android: 'flag', board: 'flag', family: 'flag', swift: 'missing' });
+  });
+  it('dresses nobody in a costume or anything on the head, and draws only the people kit\'s own figures', () => {
+    for (const f of FD.FOLK) { const l = FD.LOOK[f.id]; expect(l.hat, f.id).toBeNull(); expect(l, f.id).not.toHaveProperty('scarf'); expect(['coat', 'jumper', 'tshirt']).toContain(l.top.kind); expect(['trousers', 'skirt']).toContain(l.bottom.kind); }
+    const { life } = mk();
+    expect(life.folk.keepers).toHaveLength(6);
+    for (const k of life.folk.keepers) { expect(k.person.look.hat, k.id).toBeNull(); expect(k.person.look.scarf, k.id).toBeUndefined(); expect(k.person.look.carry, k.id).toBeNull(); }
+    life.dispose();
+  });
+  it('puts only cat-safe food on a plate (no onion, garlic, chocolate, spice, sweets, raisin, grape, coffee, tea)', () => {
+    for (const f of FD.FOLK) { for (const w of FD.NOT_FOR_CATS) expect(f.food, `${f.id} ${w}`).not.toContain(w); expect(FD.FOOD_LOOK[f.food], f.id).toBeTypeOf('number'); }
+  });
+  it('draws never more than three people at once, wherever she stands, and none far away', () => {
+    const { life } = mk();
+    let most = 0;
+    for (const [x, z] of [[-10, 22], [-13, 24], [0, 33], [-24, 33], [20, 33], [30, 8], [-13, 6], [-10, 14], [22, 30]]) {
+      life.update(0.1, 0, { x, z });
+      const drawn = life.folk.keepers.filter((k) => k.group.visible).length;
+      expect(drawn).toBeLessThanOrEqual(3);
+      expect(life.folk.state().shown.length).toBe(drawn);
+      most = Math.max(most, drawn);
+    }
+    expect(most).toBe(3);
+    life.update(0.1, 0, { x: -45, z: -30 });
+    expect(life.folk.keepers.filter((k) => k.group.visible)).toHaveLength(0);
+    life.dispose();
+  });
+  it('offers a plate only close by and only while it is full: E there makes the cat eat (the walk\'s own eat pose), empties the plate and lights the door\'s lamp', () => {
+    const { life } = mk();
+    expect(life.promptAt({ x: -45, z: -30 })).toBeNull();
+    const p = at('d3');
+    expect(life.promptAt({ x: p.x + 0.5, z: p.z })).toBe(REST_PROMPTS.eat);
+    expect(life.interact()).toBe('eat');
+    const s = life.folk.state();
+    expect(s.taken).toEqual(['d3']);
+    expect(s.lit).toEqual(['d3']);
+    expect(life.promptAt({ x: p.x, z: p.z })).toBeNull(); // a taken plate stays taken for this walk
+    expect(life.interact()).toBeNull();
+    expect(readSource('src/game/interacthandle.js')).toContain("interact?.() === 'eat' && !s.rest) s.rest = startRest('eat')");
+    life.dispose();
+  });
+  it('makes a round of any four (in any order), plays the short tune once with the deck lamp and gangway, and takes more plates after without a second tune; no paws, no fail', () => {
+    const rung = /** @type {string[]} */ ([]);
+    const audio = new Proxy({}, { get: (_t, k) => () => rung.push(String(k)) });
+    const { sc, life } = mk({ audio });
+    ['d5', 'd2', 'd6', 'd1', 'd4', 'd3'].forEach((id, i) => {
+      life.promptAt(at(id)); life.interact();
+      const s = life.folk.state();
+      expect(s.count).toBe(i + 1);
+      expect(s.deckLit, id).toBe(i >= 3);
+    });
+    expect(rung.filter((r) => r === FOLK_SOUNDS.tune)).toHaveLength(1);
+    expect(sc.getObjectByName('kettlequay:decklamp')?.visible).toBe(true);
+    expect(life.folk.state().done).toBe(true);
+    life.dispose();
+    const r = createRound();
+    expect([r.take('d1').justDone, r.take('d1').ok, r.take('nope').ok]).toEqual([false, false, false]);
+  });
+  it('rings only EXISTING sounds for its rewards and tune, and no worship sound', () => {
+    const src = readSource('src/audiosounds.js') + readSource('src/audionoise.js');
+    for (const n of Object.values(FOLK_SOUNDS)) { expect(src, n).toMatch(new RegExp(`\\b${n}\\(`)); expect(n).not.toMatch(/bell|rideBell|playTune|bark|moo|bleat/i); }
+    expect(FOLK_SOUNDS.tune).not.toBe('fanfare');
+  });
+  it('gives each door its reward: the gull steps to the fish plate and back, the garden\'s strays turn to her', () => {
+    const { life } = mk();
+    life.update(0.1, 0, { x: 30, z: 6 });
+    life.promptAt(at('d4')); life.interact();
+    expect(life.folk.fx.heads()).toBe(1);
+    life.promptAt(at('d3')); life.interact();
+    for (let i = 0; i < 15; i++) life.update(0.1, 0, { x: 20, z: 33 });
+    expect(life.folk.fx.gull()).toBeGreaterThan(0.2);
+    for (let i = 0; i < 40; i++) life.update(0.1, 0, { x: 20, z: 33 });
+    expect(life.folk.fx.gull()).toBe(0);
+    life.dispose();
+  });
+  it('is walk-scoped: nothing is saved, no paws are paid, and nothing in these files touches the save, the network or the clock', () => {
+    for (const f of ['kettlequayfolk.js', 'kettlequayfolkdata.js', 'kettlequayround.js']) {
+      expect(readSource(`src/world/${f}`), f).not.toMatch(/Math\.random\(|Date\.now\(|performance\.now\(|localStorage|progression|\.award\(|awardOnce|sendEvent|setPoints|addPoints/);
+    }
+  });
+  it('two cats: a second dish shows while cat two is in the walk and goes when she leaves; either cat\'s plate counts on the one shared counter; promptAt and interact answer for any position, so the lent seat can serve her once the world is made ready for couch play', () => {
+    const { life } = mk();
+    life.update(0.1, 0, { x: -13, z: 24 });
+    expect(life.folk.state().two).toBe(false);
+    life.second({ x: -6, z: 20 }); life.update(0.1, 0, { x: -13, z: 24 });
+    expect(life.folk.state().two).toBe(true);
+    life.promptAt(at('d1')); life.interact(); // cat one
+    life.promptAt(at('d2')); life.interact(); // cat two (the lent seat asks the same life for her position)
+    expect(life.folk.state().taken).toEqual(['d1', 'd2']);
+    for (let i = 0; i < 20; i++) life.update(0.1, 0, { x: -13, z: 24 });
+    expect(life.folk.state().two).toBe(false);
+    life.dispose();
+  });
+  it('holds everyone still under reduced motion (posed once), and moves them otherwise', () => {
+    const snap = (/** @type {boolean} */ rm) => { const { life } = mk({ reducedMotion: rm }); /** @type {string[]} */ const out = []; for (let i = 0; i < 40; i++) { life.update(0.1, i * 0.1, { x: -10, z: 22 }); if (i === 5 || i === 39) out.push(life.folk.keepers.map((k) => k.person.skeleton.bones.map((b) => b.rotation.x.toFixed(3)).join()).join('|')); } life.dispose(); return out; };
+    const still = snap(true), moving = snap(false);
+    expect(still[0]).toBe(still[1]);
+    expect(moving[0]).not.toBe(moving[1]);
+  });
+  it('builds with no people kit (the plain tests and picture pages) as plates only, disposes twice cleanly and leaves no scene child', () => {
+    const sc = new THREE.Scene(), a = build(sc), life = a.life({});
+    expect(life.folk.state().people).toBe(0);
+    life.update(0.1, 0, { x: -13, z: 24 });
+    expect(life.folk.state().shown).toEqual([]);
+    life.promptAt(at('d1')); expect(life.interact()).toBe('eat');
+    expect(() => { life.dispose(); life.dispose(); life.update(0.1, 0, undefined); }).not.toThrow();
+    expect(sc.getObjectByName('kettlequay:round')).toBeUndefined();
   });
 });

@@ -8,6 +8,7 @@ import * as P from './templegardenplan.js';
 import * as K from './hollowkit.js';
 import { drawTeaHouse } from './templegardenhouse.js';
 import { hash01 } from './hashmath.js';
+import { createTemplegardenLife } from './templegardenlife.js';
 
 const L = P.LOOK;
 const B = P.TEMPLEGARDEN_BOUNDS;
@@ -146,4 +147,5 @@ ST.b = Object.freeze({
     for (const m of kit.meshes()) scene.add(m);
   },
   colliders: () => [],
+  life: createTemplegardenLife,
 });
