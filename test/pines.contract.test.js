@@ -5,6 +5,7 @@
 import { describe, it, expect, vi, beforeAll, afterAll } from 'vitest';
 import * as THREE from 'three';
 import { createHash } from 'node:crypto';
+import { readSource } from './helpers/readsrc.js';
 import { stubCanvasDocument } from './helpers/canvas.js';
 import { canvasStub, buildRiver as buildArea } from './helpers/growriver.js';
 
@@ -413,5 +414,79 @@ describe('the needle litter', () => {
     for (let x = 4; x < 9; x += 0.7) seen.add(tint(x, 0.3).map((v) => v.toFixed(2)).join());
     expect(seen.size).toBeGreaterThan(2);
     expect(tint(60, 0)).toEqual([1, 1, 1]);
+  });
+});
+
+// ---------- rock and bark (beauty pass, pinesstone.js) ----------
+const stone = await import('../src/world/pinesstone.js');
+const { PINES_PATHS } = await import('../src/world/pinespaths.js');
+const { segDist } = await import('../src/segdist.js');
+
+describe('the Pines: rock and bark (pinesstone.js)', () => {
+  const trees = pines.pinesTrees().near;
+  const count = (plan) => plan.pos.length / 9;
+  const named = (scene, name) => { const out = []; scene.traverse((o) => { if (o.name === name) out.push(o); }); return out; };
+
+  it('lays the same bark and stone every time (plain numbers, no random draw, no clock)', () => {
+    const a = stone.stonePlan(trees, 'high'), c = stone.stonePlan(trees, 'high');
+    expect(count(a)).toBeGreaterThan(1500);
+    expect(c).toEqual(a);
+    expect(Array.from(stone.stoneGeometry(a).attributes.position.array)).toEqual(Array.from(stone.stoneGeometry(c).attributes.position.array));
+    expect(readSource('src/world/pinesstone.js')).not.toMatch(/Math.random|Date.now|performance.now|requestAnimationFrame|clock/i);
+  });
+
+  it('keeps counts capped (at most 2,500 triangles), LOW at most half, LITE none', () => {
+    const high = count(stone.stonePlan(trees, 'high')), low = count(stone.stonePlan(trees, 'low'));
+    expect(high).toBeLessThanOrEqual(2500);
+    expect(low).toBeGreaterThan(0);
+    expect(low).toBeLessThanOrEqual(high / 2);
+    expect(stone.stonePlan(trees, 'lite').pos).toEqual([]);
+    expect(stone.stoneLevel(null)).toBe('high');
+    expect(stone.stoneLevel({ name: 'low' })).toBe('low');
+    expect(stone.stoneLevel({ shadows: false })).toBe('low');
+    expect(stone.stoneLevel({ rung: 3 })).toBe('low');
+    expect(stone.stoneLevel({ bare: true })).toBe('lite');
+    expect(stone.stoneLevel({ rung: 7 })).toBe('lite');
+  });
+
+  it('lies on what it dresses: the bark on the trunks it names, off every path; the stone round the built landmarks', () => {
+    const plan = stone.stonePlan(trees, 'high'), pos = plan.pos, S = stone.STONES;
+    const feature = [...trees.map((t) => ({ x: t.x, z: t.z, r: 0.34 * t.scale + 0.02, bark: true })), ...S.truce.map((t) => ({ ...t, r: 1.2 })), { ...S.stump, r: 1.3 }, { ...S.frog, r: 1.3 }, ...S.boulders.map((b) => ({ ...b, r: 0.9 })), { x: S.log.x, z: S.log.z, r: 3 }];
+    for (let i = 0; i < pos.length; i += 3) {
+      const x = pos[i], y = pos[i + 1], z = pos[i + 2];
+      const on = feature.find((f) => Math.hypot(x - f.x, z - f.z) <= f.r);
+      expect(on, `${x},${z} lies on something it dresses`).toBeTruthy();
+      expect(y, "nothing hangs below the ground by more than a cushion's rim").toBeGreaterThanOrEqual(-0.03);
+      if (on.bark) for (const p of PINES_PATHS) expect(segDist(x, z, p[0], p[1], p[2], p[3]), 'a trunk is off the path').toBeGreaterThan(1.5);
+    }
+    // the table above is the built scene's (a landmark that moved would leave its dress behind)
+    const scene = new THREE.Scene();
+    pines.build(scene);
+    const at = (name) => named(scene, name)[0].position;
+    expect([at('lightningStump').x, at('lightningStump').z]).toEqual([S.stump.x, S.stump.z]);
+    expect([at('frogStone').x, at('frogStone').z]).toEqual([S.frog.x, S.frog.z]);
+    S.boulders.forEach((r, i) => expect([named(scene, ['lightningStumpRock', 'frogStoneRock'][i])[0].position.x, named(scene, ['lightningStumpRock', 'frogStoneRock'][i])[0].position.z, named(scene, ['lightningStumpRock', 'frogStoneRock'][i])[0].position.y]).toEqual([r.x, r.z, S.boulderY]));
+    named(scene, 'truceStones')[0].children.forEach((m, i) => expect([m.position.x, m.position.z]).toEqual([S.truce[i].x, S.truce[i].z]));
+    const log = named(scene, 'fallenPine')[0];
+    expect([log.position.x, log.position.z, log.rotation.y]).toEqual([S.log.x, S.log.z, S.log.yaw]);
+  });
+
+  it('is laid by the build as one non-casting mesh with no light, nothing moving (reduced motion shows the same frame); LITE lays none', () => {
+    const lights = (root) => { let n = 0; root.traverse((o) => { if (o.isLight) n++; }); return n; };
+    const scene = new THREE.Scene();
+    pines.build(scene, { water: { quality: null, reducedMotion: true } });
+    const meshes = named(scene, 'pines:rockbark');
+    expect(meshes).toHaveLength(1);
+    expect(meshes[0].castShadow).toBe(false);
+    expect(meshes[0].children).toHaveLength(0);
+    expect(meshes[0].onBeforeRender === THREE.Object3D.prototype.onBeforeRender).toBe(true);
+    expect(lights(meshes[0])).toBe(0);
+    const before = Array.from(meshes[0].geometry.attributes.position.array.slice(0, 300));
+    const again = new THREE.Scene();
+    pines.build(again, { water: { quality: null, reducedMotion: false } });
+    expect(Array.from(named(again, 'pines:rockbark')[0].geometry.attributes.position.array.slice(0, 300))).toEqual(before);
+    const lite = new THREE.Scene();
+    pines.build(lite, { water: { quality: { bare: true }, reducedMotion: false } });
+    expect(named(lite, 'pines:rockbark')).toHaveLength(0);
   });
 });

@@ -21,7 +21,7 @@ import { withLocalUuids } from './localuuids.js';
 import { DISCS } from '../rivalclans.js';
 import { tintGround, once } from './dressing.js';
 import { addPinesShafts, pinesShaftPlan } from './pinesshafts.js';
-import { pinesBeauty } from './pinesbeauty.js';
+import { pinesBeauty } from './pinesbeauty.js'; import { addPinesStone } from './pinesstone.js';
 import { forestFloorMesh, pinesFloorTint, pinesMossField, canopyShade } from './forestfloor.js';
 import { standingStoneData, lightningStumpData, frogStoneData, fillGeometry } from './pineslandmarks.js';
 import { growOn } from '../grow.js';
@@ -997,7 +997,7 @@ export function build(/** @type {THREE.Scene} */ scene, { water = {}, wind } = /
   }
   const standMesh = b.pineStand(stand, seedFromCode('pines-stand'));
   standMesh.name = 'pineStand';
-  scene.add(standMesh);
+  scene.add(standMesh); withLocalUuids('pines-rockbark', () => addPinesStone(scene, near, water.quality)); // the rock-and-bark layer (pinesstone.js)
   for (const { x, z, scale } of [...near, ...stand]) addC(x, z, r2(0.4 * scale));
 
   // --- the beds ---------------------------------------------------------------

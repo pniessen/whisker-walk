@@ -1,0 +1,83 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>The Pines rock and bark: pictures from the cat's eye</title>
+<style>html,body{margin:0;overflow:hidden;background:#000}</style>
+<!-- The Pines, drawn with the game's renderer settings, sun, cat and follow camera (src/player.js), one frame per picture.
+     Driven by tools/verify/pines-rock-and-bark-shot.mjs: window.__shot(name), window.__stats(). ?before=1 hides the rock-and-bark layer. -->
+<script type="module">
+  import * as THREE from 'three';
+  import { setUpRenderer } from '/src/boot/rendersetup.js';
+  import { createSun, createFill } from '/src/render/rig.js';
+  import { createPlayer } from '/src/player.js';
+  import { buildCat } from '/src/cat/model.js';
+  import { build, pinesTrees } from '/src/world/pines.js';
+
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  document.body.append(renderer.domElement);
+  const env = setUpRenderer(renderer, true);
+  renderer.setPixelRatio(1);
+  const scene = new THREE.Scene();
+  const area = build(scene, {});
+  scene.environment = env;
+  scene.environmentIntensity = 0.45;
+  const sun = createSun();
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  Object.assign(sun.shadow.camera, { left: -55, right: 55, top: 55, bottom: -55, near: 1, far: 200 });
+  sun.position.setLength(60);
+  const fill = createFill(area.groundBounce);
+  scene.add(sun, fill);
+  const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.1, 300);
+  const player = createPlayer(camera, null, { headless: true });
+  const cat = buildCat('tabby');
+  scene.add(cat);
+
+  // [cat x, cat z, view yaw in degrees (0 looks north, -z; negative turns east)]
+  const SPOTS = {
+    spawn: [-26, 44, 0], 'truce-1': [-24, 30, -40], 'truce-2': [-12, 17, -20], 'pine-path': [-5, -2, 15], 'east-path': [6, -22, 70],
+    stump: [8, -22, 35], frog: [-41, -5, -15], fallen: [-22, 40, -90], 'swamp-path': [-33, 10, 15], 'bridge-foot': [2, 3, -90],
+  };
+  const CAMS = { // [camera x, y, z, look x, y, z]
+    'stump-close': [6.5, 1.3, -26, 3, 1.0, -29], 'frog-close': [-39.8, 1.2, -13.5, -38, 0.9, -16], 'fallen-close': [-17.5, 1.1, 40.5, -14, 0.5, 42],
+    'boulder-close': [2.6, 0.9, -26.2, 4, 0.4, -28], 'over-all': [0, 70, 55, 0, 0, -5],
+  };
+
+  // a swaying pine by the first bend of the truce path, and one by the east path: close to the foot of the trunk
+  const nearest = (x, z) => pinesTrees().near.reduce((a, t) => (Math.hypot(t.x - x, t.z - z) < Math.hypot(a.x - x, a.z - z) ? t : a));
+  for (const [name, [x, z]] of Object.entries({ 'trunk-close': [-24, 28], 'trunk-close-2': [12, -16] })) { const t = nearest(x, z); CAMS[name] = [t.x + 1.5, 1.0, t.z + 1.2, t.x, 0.6, t.z]; }
+  const gy = (x, z) => (area.ground ? area.ground.y(x, z) : 0);
+  if (new URLSearchParams(location.search).get('before')) scene.traverse((o) => { if (o.name === 'pines:rockbark') o.visible = false; }); // ?before=1: without the rock-and-bark layer
+  const life = area.life ? area.life({}) : { update() {} };
+  let clock = 0;
+  window.__spots = [...Object.keys(SPOTS), ...Object.keys(CAMS)];
+  const render = () => { renderer.render(scene, camera); };
+  window.__trees = (x, z, r) => (window.__near || []).filter((t) => Math.hypot(t.x - x, t.z - z) < r);
+  window.__shot = (name) => {
+    if (CAMS[name]) {
+      const [cx, cy, cz, lx, ly, lz] = CAMS[name];
+      cat.position.set(cx + (lx - cx) * 0.6, gy(lx, lz), cz + (lz - cz) * 0.6);
+      if (name.startsWith('trunk-close')) cat.position.set(0, -50, 0);
+      camera.position.set(cx, cy, cz);
+      camera.lookAt(lx, ly, lz);
+      render();
+      return name;
+    }
+    const [x, z, deg] = SPOTS[name];
+    player.setAvatar(cat, 3.5);
+    player.setGround(area.ground ?? null);
+    cat.position.set(x, gy(x, z), z);
+    cat.rotation.y = (deg * Math.PI) / 180;
+    player.setViewYaw((deg * Math.PI) / 180);
+    player.enable();
+    for (let i = 0; i < 120; i++) {
+      player.update(1 / 30, area.colliders, area.bounds, area.waters);
+      cat.position.y = gy(cat.position.x, cat.position.z);
+      clock += 1 / 30;
+      life.update?.(1 / 30, clock, cat.position, camera, null);
+    }
+    render();
+    return name;
+  };
+  window.__stats = () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles });
+  window.__ready = true;
+</script>
