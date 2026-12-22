@@ -7,6 +7,8 @@ import { readSource } from './helpers/readsrc.js';
 import * as P from '../src/world/archesplan.js';
 import * as LP from '../src/world/archeslifeplan.js';
 import * as Q from '../src/world/archeslifepose.js';
+import * as SH from '../src/world/archesshade.js';
+import { cliffWall } from '../src/world/archeswall.js';
 import { layeredFin, layeredColumn, pedestalColumn, weather } from '../src/world/archesrock.js';
 
 stubCanvasDocument();
@@ -562,12 +564,77 @@ describe('Arches beauty pass: rock and bark (layered stone, worn colour; static,
     expect(max).toBeLessThan(0.95); expect(min).toBeGreaterThan(0.01);
     expect(triOf(g)).toBeLessThan(900);
   });
-  it('spends at most 2,500 triangles more than the smooth stone did (about 29,600 triangles in all before this pass) and adds no mesh', () => {
+  it('builds the north wall as one continuous cliff of beds: south of nothing, five beds high, in a few thousand triangles, the same every time', () => {
+    const a = cliffWall(-66, 66, B.minZ - 0.6, 5, 0.88, 12), c = cliffWall(-66, 66, B.minZ - 0.6, 5, 0.88, 12);
+    expect(Array.from(a.attributes.position.array)).toEqual(Array.from(c.attributes.position.array));
+    const bb = box(a);
+    expect(bb.max.z).toBeLessThanOrEqual(B.minZ - 0.6 + 0.001); // the toe never stands inside the walkable bounds
+    expect(bb.max.y).toBeGreaterThan(4.3); expect(bb.max.y).toBeLessThan(5);
+    expect(bb.min.y).toBeGreaterThan(-0.2);
+    expect(triOf(a)).toBeLessThan(4200);
+    const col = weather(a, 0xb5623e, 0x8f4a30, 12, { band: 0.88 }).attributes.color;
+    for (let i = 0; i < col.array.length; i++) expect(Number.isFinite(col.array[i])).toBe(true);
+  });
+  it('spends at most 3,200 triangles more than the smooth stone did (about 29,600 triangles in all before this pass; the layered north wall costs most of it) and adds no mesh', () => {
     const scene = new THREE.Scene(); build(scene);
     let tris = 0;
     scene.traverse((o) => { if (o.isMesh) tris += triOf(o.geometry); });
-    expect(tris).toBeLessThan(32100); // the globemallow mounds that once raised this to 32600 are gone: the birds-and-insects pass now draws its plants from the nature kit, in the life stage
+    expect(tris).toBeLessThan(32800); // bundle 18 (2026-12-22): 32,100 -> 32,800, measured 32,758 with the light pass's shade patches (HQ summed rule; floor is the M1 iPad Air); the globemallow mounds that once raised this to 32600 are gone: the birds-and-insects pass now draws its plants from the nature kit, in the life stage
+    expect(tris).toBeLessThan(32800);
     expect(scene.children.filter((c) => c.name.startsWith('archesb:')).length).toBe(11);
+  });
+  it('light and colour: the soft shade spots are seeded, capped, on open ground and clear of every path', () => {
+    const a = SH.shadeSpots(), b = SH.shadeSpots();
+    expect(a).toEqual(b);
+    expect(a.length).toBeGreaterThan(10);
+    expect(a.length).toBeLessThanOrEqual(30);
+    for (const s of a) { expect(inside(s.x, s.z)).toBe(true); expect(s.a).toBeLessThan(0.45); expect(P.pathGap(s.x, s.z)).toBeGreaterThan(-0.1 - s.r * 0.2); }
+  });
+  it('light and colour: one extra draw of at most 500 triangles; LOW keeps at most half, LITE none; the same still shape every time', () => {
+    const hi = SH.makeShade({ tier: 'high' }), lo = SH.makeShade({ tier: 'low' }), lite = SH.makeShade({ tier: 'lite' });
+    expect(hi.stats.draws).toBe(1);
+    expect(hi.stats.triangles).toBeLessThanOrEqual(500);
+    expect(lo.stats.count).toBeLessThanOrEqual(Math.floor(hi.stats.count / 2));
+    expect(lo.stats.count).toBeGreaterThan(0);
+    expect(lite.stats.count).toBe(0);
+    expect(lite.object.children.length).toBe(0);
+    const g1 = SH.shadeGeometry(SH.shadeSpots()), g2 = SH.shadeGeometry(SH.shadeSpots());
+    expect(Array.from(g1.attributes.position.array)).toEqual(Array.from(g2.attributes.position.array));
+    expect(g1.attributes.position.count / 3).toBe(hi.stats.triangles);
+    for (const o of [hi, lo, lite]) o.dispose();
+  });
+  it('light and colour: the shade discs fade to nothing at the rim, round (14 sides) and faint (never above 0.45)', () => {
+    const c = SH.shadeGeometry(SH.shadeSpots().slice(0, 1)).attributes.color;
+    let max = 0, rim = 0;
+    for (let i = 0; i < c.count; i++) { max = Math.max(max, c.getW(i)); if (i % 3) rim = Math.max(rim, c.getW(i)); }
+    expect(max).toBeLessThan(0.45);
+    expect(rim).toBe(0);
+    expect(c.count / 3).toBe(14);
+  });
+  it('light and colour: the ground tint is finite, warm-leaning, shaded at a fin foot and the north wall but never black', () => {
+    for (let x = -50; x <= 50; x += 7) for (let z = -40; z <= 40; z += 7) for (const v of SH.lightTint(x, z)) { expect(Number.isFinite(v)).toBe(true); expect(v).toBeGreaterThan(0.5); expect(v).toBeLessThan(1.25); }
+    const f = P.FINS[0], foot = SH.lightTint(f.x + f.r + 0.3, 0)[0], open = SH.lightTint(-20, 25)[0];
+    expect(foot).toBeLessThan(open);
+    expect(SH.lightTint(0, B.minZ + 0.2)[0]).toBeLessThan(SH.lightTint(0, B.minZ + 8)[0]);
+  });
+  it('light and colour: grading the stone keeps every colour finite and does not change the shape or triangle count', () => {
+    const g = weather(layeredFin(6, -12, 10, 2.2, 2.4, 1), 0xb5623e, 0x8f4a30, 3), tris = triOf(g), pos = Array.from(g.attributes.position.array);
+    SH.gradeStone(new THREE.Mesh(g));
+    for (const v of g.attributes.color.array) { expect(Number.isFinite(v)).toBe(true); expect(v).toBeGreaterThan(0); }
+    expect(triOf(g)).toBe(tris);
+    expect(Array.from(g.attributes.position.array)).toEqual(pos);
+  });
+  it('light and colour: the life carries the one shade mesh, adds no collider, and disposes it', () => {
+    const area = build(new THREE.Scene());
+    const life = area.life({ tier: 'high', reducedMotion: true });
+    const shade = life.group.children.find((c) => c.name === 'arches:shade');
+    expect(shade?.children.length).toBe(1);
+    expect(area.colliders).toEqual(P.archesColliders());
+    life.dispose();
+    expect(life.group.children.find((c) => c.name === 'arches:shade')).toBeUndefined();
+    const lite = area.life({ tier: 'lite' });
+    expect(lite.group.children.find((c) => c.name === 'arches:shade')?.children.length).toBe(0);
+    lite.dispose();
   });
 });
 

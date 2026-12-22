@@ -1,0 +1,186 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tidepool Cove: the story (Button's New House), from the cat's eye</title>
+<style>html,body{margin:0;overflow:hidden;background:#000}#cap{position:fixed;left:0;right:0;bottom:0;padding:10px 14px;font:600 15px/1.35 system-ui,sans-serif;color:#fff;background:rgba(20,30,40,.62);text-align:center}#cap b{color:#ffe08a}</style>
+<div id="cap"></div>
+<!-- Tidepool Cove slice 3 (Button's New House). The built place with its life (as verify-tidepoolcove-life.html) and the REAL story started through src/placestory/hook.js and the story host, a scripted cat playing it:
+     the arrival, standing still at the rim (the peek), the three shells on the dry sand, the cue marks' Pillar after a wait, the three try-ons (too big, too wobbly, just right), the fitting and the end.
+     ?level=0..1 fixes the tide (0 low water, 1 high). The caption at the foot is the page's own stand-in for the walk's prompt and toast line (the first line shown is the prompt the walk would offer, the second the last story line).
+     Driven by tools/verify/tidepoolcove-story-shot.mjs: window.__shot(name) plays the script forward to the named moment (names in order), window.__stats(). Not the whole walk: no post effects, HUD or sound.
+     The walk's carry list is a small stand-in here (things lie where they are put and follow the cat's mouth). -->
+<script type="module">
+  import * as THREE from 'three';
+  import { setUpRenderer } from '/src/boot/rendersetup.js';
+  import { createSun, createFill } from '/src/render/rig.js';
+  import { buildCat } from '/src/cat/model.js';
+  import { loadTidepoolcoveStages } from '/src/world/tidepoolcovestages.js';
+  import { build } from '/src/world/tidepoolcove.js';
+  import { startPlaceStory, loadPlaceStory } from '/src/placestory/hook.js';
+  import * as SR from '/src/placestory/tidepoolcove/beats.js';
+
+  const level = Number(new URLSearchParams(location.search).get('level') ?? 0.5);
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  document.body.append(renderer.domElement);
+  const env = setUpRenderer(renderer, true);
+  renderer.setPixelRatio(1);
+  await loadTidepoolcoveStages();
+  const scene = new THREE.Scene();
+  const area = build(scene, { tide: { level } });
+  scene.environment = env;
+  scene.environmentIntensity = 0.45;
+  const sun = createSun();
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  Object.assign(sun.shadow.camera, { left: -45, right: 45, top: 45, bottom: -45, near: 1, far: 160 });
+  sun.position.setLength(60);
+  const fill = createFill(area.groundBounce);
+  scene.add(sun, fill);
+  const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.1, 300);
+  const cat = buildCat('tabby');
+  scene.add(cat);
+  const life = area.life({ reducedMotion: false, tier: { bare: false } });
+
+  // a small stand-in for the walk's carry list: things lie where they are put, and the held one follows the cat's mouth
+  const things = new Map();
+  const mouth = { held: null, grip: 0 };
+  const carry = {
+    mouth,
+    items: {
+      list: [],
+      addHidden(c) { const it = { ...c, story: false, onGround: false }; it.mesh.visible = false; scene.add(it.mesh); things.set(c.id, it); this.list.push(it); return it; },
+      placeAt(id, x, z) { const it = things.get(id); it.mesh.position.set(x, 0, z); it.mesh.visible = true; it.onGround = true; },
+      showAt() {}, hold() {},
+      take(id) { const it = things.get(id); if (!it) return; it.mesh.removeFromParent(); things.delete(id); this.list.splice(this.list.indexOf(it), 1); },
+    },
+  };
+
+  // the real story, through the register and the host
+  const state = { placeStories: {}, walks: { tidepoolcove: 0 } };
+  const toasts = [];
+  const walk = {
+    scene, areaData: area, ground: { y: () => 0 }, reducedMotion: false, seed: 11, camera,
+    progression: { state, savePlaceStory: () => false },
+    hud: { toast: (text, pts, opts) => { toasts.push(text); opts?.onShown?.(); }, setToastHold() {} },
+    log: { awardOnce: () => 0 }, audio: {},
+  };
+  const session = { cat, carry, story: null, fx: { burst() {} }, pounceTime: 0, areaLife: life };
+  await loadPlaceStory('tidepoolcove', false);
+  startPlaceStory(session, { sessionStore: { isCurrent: () => true }, areaId: 'tidepoolcove', note: (where, err) => console.error(where, err), walk });
+  const story = session.story;
+  if (!story) throw new Error('no story started');
+  const { running } = await import('/src/placestory/tidepoolcove/index.js');
+
+  // The camera: the walk's follow view (behind and a little above the cat), or fixed for one picture.
+  let clock = 0, heading = 0, fixed = null;
+  const cap = document.getElementById('cap');
+  const place = () => {
+    const c = cat.position;
+    if (fixed) { camera.position.set(fixed.at[0], fixed.at[1], fixed.at[2]); camera.lookAt(fixed.look[0], fixed.look[1], fixed.look[2]); return; }
+    const sx = Math.sin(heading), cz = Math.cos(heading);
+    camera.position.set(c.x - sx * 4.6 + cz * 1.2, c.y + 2.3, c.z - cz * 4.6 - sx * 1.2);
+    camera.lookAt(c.x + sx * 3, c.y + 0.8, c.z + cz * 3);
+  };
+  const frame = (dt) => {
+    for (const [id, it] of things) {
+      if (mouth.held?.id === id) it.mesh.position.set(cat.position.x + Math.sin(heading) * 0.55, 0.3, cat.position.z + Math.cos(heading) * 0.55);
+    }
+    place();
+    life.update(dt, clock, cat.position, camera);
+    story.update(dt, (clock += dt), cat.position);
+  };
+  const wait = (secs, until = () => false) => { for (let i = 0; i < secs * 30 && !until(); i++) frame(1 / 30); };
+  const toward = (p) => { heading = Math.atan2(p.x - cat.position.x, p.z - cat.position.z); cat.rotation.y = heading + Math.PI; }; // (the cat model faces -z at yaw 0)
+  const put = (p) => { cat.position.set(p.x, 0, p.z); };
+  let prompt = null;
+  const offer = () => { let line = null; session.prompt = null; story.offer({ cat: { position: cat.position }, prompt: null }, (t) => { line = t; }); prompt = line; return line; };
+  const press = () => { offer(); story.interact(); };
+  const full = (id) => `story-tidepoolcove-${id}`;
+  const BUTTON = SR.BUTTON_STAND;
+  const nearButton = { x: BUTTON.x, z: BUTTON.z - 0.8 };
+  const catAt = (p, face, secs = 0.6) => { put(p); toward(face); wait(secs); };
+  const bring = (id) => {
+    const k = full(id), it = things.get(k);
+    if (!it) return;
+    put(it.mesh.position); toward(BUTTON); mouth.held = { id: k }; wait(0.3);
+    put({ x: BUTTON.x + 0.4, z: BUTTON.z - 1.4 }); toward(BUTTON); wait(0.3);
+    offer();
+  };
+  const finishPress = () => { story.interact(); mouth.held = null; };
+  const closeOnButton = () => { fixed = { at: [BUTTON.x - 2.2, 1.35, BUTTON.z + 3.3], look: [BUTTON.x + 0.2, 0.55, BUTTON.z] }; }; // (from the pool's side, so the cat stands behind him)
+
+  const SHOTS = {
+    'arrival': () => { // she arrives on the shingle top: Button waits by his pool, the shell in his picture
+      catAt({ x: 0, z: -18 }, BUTTON, 2);
+      fixed = null;
+      wait(0.2);
+    },
+    'rim': () => { // she comes to the rim: the walk offers E to peek (standing still a moment does it too)
+      fixed = null;
+      catAt(nearButton, { x: 0, z: -12 }, 0.3);
+    },
+    'peek': () => { // she stands still at the rim of his pool: a squeak, the shell is too tight
+      wait(1.5, () => running.now.beat !== SR.BEAT.MEET);
+      closeOnButton();
+      wait(0.4);
+    },
+    'shells-on-the-sand': () => { // the three shells lie on the dry sand, each with its Twinkle
+      fixed = null;
+      const first = [...running.now.state.lying].map((id) => things.get(full(id)).mesh.position)[0];
+      const to = { x: first.x, z: first.z - 3.2 };
+      catAt(to, first, 0.8);
+      wait(1.2);
+    },
+    'the-pillar': () => { // she waits and wonders: after a while the help ladder lights the way (the Pillar over the next shell)
+      fixed = null;
+      const first = [...running.now.state.lying].map((id) => things.get(full(id)).mesh.position)[0];
+      catAt({ x: first.x, z: first.z - 8 }, first, 22);
+    },
+    'carrying': () => { // a shell in her mouth, and the prompt at Button
+      fixed = null;
+      bring('shell0');
+      wait(0.1);
+    },
+    'try-big': () => { // too big: the shell swallows him
+      finishPress();
+      closeOnButton();
+      wait(1.3);
+    },
+    'try-wobbly': () => { // too wobbly: it rocks about on him
+      fixed = null;
+      wait(SR.TRY_S, () => running.now.state.trying === null);
+      bring('shell1'); finishPress();
+      closeOnButton();
+      wait(0.55);
+    },
+    'try-right': () => { // just right: it fits, and he hops
+      fixed = null;
+      wait(SR.TRY_S, () => running.now.state.trying === null);
+      bring('shell2'); finishPress();
+      closeOnButton();
+      wait(0.9);
+    },
+    'new-house': () => { // he steps into his new house; the old shell stays in the pool, and a tiny crab moves in
+      fixed = innerWidth < 600 ? { at: [BUTTON.x + 0.8, 2.8, BUTTON.z + 7.6], look: [BUTTON.x + 0.5, 0.2, BUTTON.z + 1.9] } : { at: [BUTTON.x + 3.4, 2.1, BUTTON.z - 1.4], look: [BUTTON.x + 0.6, 0.3, BUTTON.z + 1.8] }; // (a narrow phone screen needs the camera further back to hold both shells)
+      wait(SR.FIT_S + 0.5, () => running.now.beat === SR.BEAT.TOLD);
+      wait(0.4);
+    },
+    'told': () => { // the end: the house in his picture
+      closeOnButton();
+      fixed.at = [BUTTON.x - 3.2, 1.7, BUTTON.z + 4.4];
+      wait(1);
+    },
+  };
+  window.__spots = Object.keys(SHOTS);
+  window.__shot = (name) => {
+    SHOTS[name]();
+    offer(); // (what the walk would offer her now, so the caption is never stale)
+    renderer.render(scene, camera);
+    cap.innerHTML = '';
+    const p = document.createElement('div'); p.textContent = prompt ? `[ ${prompt} ]` : ''; cap.append(p);
+    const t = document.createElement('div'); t.textContent = toasts[toasts.length - 1] ?? ''; cap.append(t);
+    return name;
+  };
+  window.__stats = () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, beat: running.now.beat, toasts: toasts.length, state: running.now.state.brought + ' ' + (running.now.state.trying ?? '-'), bubble: life.state().bubble, button: life.state().button, cam: camera.position.toArray().map((v) => Math.round(v * 10) / 10), level, shore: area.tide.shore });
+  window.__ready = true;
+</script>
