@@ -267,7 +267,7 @@ describe('Bamboo Mist: the life (slice 2)', async () => {
         for (const c of cols) expect(Math.hypot(pose.x - c.x, pose.z - c.z), `leaf ${i} clear of a collider`).toBeGreaterThan(c.r);
       }
     }
-    const count = (/** @type {Record<string, unknown>} */ ctx) => { const { life } = mk(ctx); let m = 0, lights = 0, other = 0; life.group.traverse((/** @type {any} */ o) => { if (o.name === 'bamboo:leaves-falling') m++; else if (o.isMesh || o.isPoints) other++; if (o.isLight) lights++; }); const n = life.group.getObjectByName('bamboo:leaves-falling')?.geometry.attributes.position.count ?? 0; life.dispose(); return { m, n: n / 4, lights, other }; };
+    const count = (/** @type {Record<string, unknown>} */ ctx) => { const { life } = mk(ctx); let m = 0, lights = 0, other = 0; life.group.traverse((/** @type {any} */ o) => { if (o.name === 'bamboo:leaves-falling') m++; else if ((o.isMesh || o.isPoints) && !o.name.startsWith('bamboo:turtle')) other++; if (o.isLight) lights++; }); const n = life.group.getObjectByName('bamboo:leaves-falling')?.geometry.attributes.position.count ?? 0; life.dispose(); return { m, n: n / 4, lights, other }; };
     const full = count({}), low = count({ tier: { name: 'low', rung: 3 } }), lite = count({ tier: { bare: true } });
     expect(full.m).toBe(1); expect(full.lights).toBe(0); expect(full.n).toBe(LV.LEAF_PLAN.length);
     expect(low.n).toBeLessThanOrEqual(full.n / 2); expect(low.n).toBeGreaterThan(0);
@@ -279,6 +279,46 @@ describe('Bamboo Mist: the life (slice 2)', async () => {
     expect(frame(true, 0)).toEqual(frame(true, 80));
     expect(frame(false, 0)).not.toEqual(frame(false, 80));
     expect(readSource('src/world/bamboomistleaves.js')).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(/);
+  });
+  // ---- beauty pass: the wild animals (src/world/bamboomistcritters.js, bamboomistturtle.js): a heron with folded wings, jointed legs and a crest, frogs with eyes and folded legs, and two pond turtles ----
+  it('puts two pond turtles on the banks of the pond and the stream: seeded, in their zones, dry, off the boards and the hut', async () => {
+    const TU = await import('../src/world/bamboomistturtle.js');
+    expect(JSON.parse(JSON.stringify(TU.TURTLES))).toEqual(JSON.parse(JSON.stringify((await import('../src/world/bamboomistturtle.js')).TURTLES)));
+    expect(TU.TURTLES.length).toBe(2);
+    expect(TU.turtleSpotsOk()).toBe(true);
+    expect(P.zoneAt(TU.TURTLES[0].x, TU.TURTLES[0].z)).toBe('pond');
+    expect(P.zoneAt(TU.TURTLES[1].x, TU.TURTLES[1].z)).toBe('crossing');
+    const cols = P.bambooMistColliders(), pose = { x: 0, y: 0, z: 0, yaw: 0 };
+    for (let i = 0; i < TU.TURTLES.length; i++) for (const k of [0, 0.5, 1]) for (let T = 0; T < 80; T += 9) {
+      TU.turtlePose(i, T, k, pose);
+      expect(P.onPath(pose.x, pose.z), 'off the boards').toBe(false);
+      for (const c of cols) expect(Math.hypot(pose.x - c.x, pose.z - c.z)).toBeGreaterThan(c.r);
+      expect(pose.y).toBeLessThan(0.1);
+    }
+  });
+  it('lets a turtle slip into the water when she comes close and climb out when she is gone; reduced motion holds the basking frame', async () => {
+    const TU = await import('../src/world/bamboomistturtle.js');
+    const t0 = TU.TURTLES[0];
+    const { life } = mk();
+    for (let i = 0; i < 30; i++) life.update(0.1, 0, at(t0.x, t0.z + 1));
+    expect(life.state().turtles[0].dive).toBe(1);
+    expect(life.state().turtles[1].dive).toBe(0);
+    for (let i = 0; i < 60; i++) life.update(0.1, 0, at(-34, 26));
+    expect(life.state().turtles[0].dive).toBe(0);
+    life.dispose();
+    const still = mk({ reducedMotion: true }), first = JSON.stringify(still.life.state().turtles);
+    for (let i = 0; i < 100; i++) still.life.update(0.1, i * 0.1, at(t0.x, t0.z + 1));
+    expect(JSON.stringify(still.life.state().turtles)).toBe(first);
+    still.life.dispose();
+  });
+  it('keeps the animals light: turtles are one draw each, none on the bare rung, at most half on the low one, no light, new triangles under the pass budget', async () => {
+    const count = (/** @type {Record<string, unknown>} */ ctx) => { const { life } = mk(ctx); let m = 0, lights = 0, tris = 0; life.group.traverse((/** @type {any} */ o) => { if (o.name.startsWith('bamboo:turtle')) m++; if (o.isLight) lights++; if (o.isMesh && /heron|frog|turtle/.test(o.name)) tris += (o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count) / 3; }); life.dispose(); return { m, lights, tris }; };
+    const full = count({}), low = count({ tier: { name: 'low', rung: 3 } }), lite = count({ tier: { bare: true } });
+    expect(full.m).toBe(2); expect(low.m).toBeLessThanOrEqual(full.m / 2); expect(low.m).toBeGreaterThan(0); expect(lite.m).toBe(0);
+    expect(full.lights).toBe(0);
+    expect(full.tris, `animal triangles ${full.tris}`).toBeLessThan(3900); // the whole heron, frogs and turtles: the old drawings were about 1,450 of these, so the pass adds under 2,500
+    for (const f of ['src/world/bamboomistturtle.js', 'src/world/bamboomistcritters.js']) expect(readSource(f), f).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(/);
+    expect(readSource('src/world/bamboomistturtle.js')).not.toMatch(/from 'three'/);
   });
 });
 

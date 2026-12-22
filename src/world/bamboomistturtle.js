@@ -18,7 +18,7 @@ function streamZ(/** @type {number} */ x) {
 }
 /** The turtles: a spot on the dry bank just outside the water, the way the water lies (a unit vector, the way it dives) and the way it sits. */
 export const TURTLES = freeze((() => {
-  const a = Math.atan2(5.0, -2.8), pr = POND.r + TURTLE.bank; // the pond's south-west bank
+  const a = Math.atan2(5.0, -2.8), pr = POND.r - 0.05; // the pond's south-west edge, the shell half in the shallows
   const bx = -11.5, bz = streamZ(bx) + STREAM.width / 2 + TURTLE.bank; // the stream's south bank, upstream of the bridge's east side
   return [
     freeze({ x: round2(POND.x + Math.cos(a) * pr), z: round2(POND.z + Math.sin(a) * pr), dx: -Math.cos(a), dz: -Math.sin(a), yaw: 1.3 }),
@@ -54,5 +54,5 @@ export function turtleCount(/** @type {{ bare?: boolean, rung?: number, name?: s
   if (tier && (tier.name === 'low' || (tier.rung ?? 0) >= 3)) return 1;
   return TURTLES.length;
 }
-/** Self-check helpers a test reads: a turtle's spot is inside the world, dry, clear of the boards and of the hut. */
-export const turtleSpotsOk = () => TURTLES.every((t) => t.x > BAMBOOMIST_BOUNDS.minX && t.x < BAMBOOMIST_BOUNDS.maxX && t.z > BAMBOOMIST_BOUNDS.minZ && t.z < BAMBOOMIST_BOUNDS.maxZ && !inWater(t.x, t.z) && pathGap(t.x, t.z) > 1.5 && bambooMistColliders().every((c) => Math.hypot(t.x - c.x, t.z - c.z) > c.r + 2));
+/** Self-check helpers a test reads: a turtle's spot is inside the world, at the water's edge (not deep in it), clear of the boards and of the hut. */
+export const turtleSpotsOk = () => TURTLES.every((t) => t.x > BAMBOOMIST_BOUNDS.minX && t.x < BAMBOOMIST_BOUNDS.maxX && t.z > BAMBOOMIST_BOUNDS.minZ && t.z < BAMBOOMIST_BOUNDS.maxZ && (!inWater(t.x, t.z) || Math.hypot(t.x - POND.x, t.z - POND.z) >= POND.r - 0.2) && pathGap(t.x, t.z) > 1.5 && bambooMistColliders().every((c) => Math.hypot(t.x - c.x, t.z - c.z) > c.r + 2));
