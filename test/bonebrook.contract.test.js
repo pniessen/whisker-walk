@@ -946,3 +946,40 @@ describe('Bonebrook Valley: the landmark and the walls (beauty pass)', () => {
     a.life.dispose(); b.life.dispose();
   });
 });
+
+// ---- the first view: ferns beside the first stretch of the trail and round the ford (bonebrookfirstview.js) ----
+const FV = await import('../src/world/bonebrookfirstview.js');
+describe('Bonebrook Valley: the first view', () => {
+  const mk = (tier, reducedMotion = false) => { const sc = new THREE.Scene(), a = build(sc), life = a.life({ reducedMotion, tier }); return { sc, life }; };
+  it('plans seeded ferns inside the valley, off the paths, the water and the colliders, clear of the cat\'s first step', () => {
+    const plan = FV.firstViewPlan();
+    expect(FV.firstViewPlan()).toEqual(plan);
+    expect(plan.ferns).toHaveLength(FV.FIRST_VIEW.ferns);
+    for (const f of plan.ferns) {
+      expect(inside(f.x, f.z, 3), `inside at ${f.x},${f.z}`).toBe(true);
+      expect(P.pathGap(f.x, f.z) - f.scale * 0.45, `fern on the path at ${f.x},${f.z}`).toBeGreaterThan(0.2);
+      expect(P.brookGap(f.x, f.z), `fern in the water at ${f.x},${f.z}`).toBeGreaterThan(0.2);
+      expect(Math.hypot(f.x - P.BONEBROOK_SPAWN.x, f.z - P.BONEBROOK_SPAWN.z)).toBeGreaterThan(3);
+      for (const c of P.bonebrookColliders()) expect(Math.hypot(c.x - f.x, c.z - f.z) - c.r).toBeGreaterThan(0.3);
+    }
+  });
+  it('draws one instanced mesh with no light and no new collider, at most 1,500 triangles, LOW at most half, LITE none, one steady frame under reduced motion', () => {
+    const full = mk(null), low = mk({ name: 'low', rung: 3 }), lite = mk({ bare: true, rung: 7 }), still = mk(null, true);
+    const i = full.life.firstView.info();
+    expect(i.draws).toBe(1);
+    expect(i.triangles).toBeLessThanOrEqual(FV.FIRST_VIEW.maxTriangles);
+    expect(low.life.firstView.info().triangles).toBeLessThanOrEqual(i.triangles / 2);
+    expect(low.life.firstView.info().triangles).toBeGreaterThan(0);
+    expect(lite.life.firstView).toBeUndefined();
+    expect(lite.sc.getObjectByName('bonebrook:first-view-ferns')).toBeUndefined();
+    const lights = [];
+    full.sc.traverse((o) => { if (o.isLight) lights.push(o); });
+    expect(lights).toHaveLength(0);
+    const mesh = still.sc.getObjectByName('bonebrook:first-view-ferns').children[0] ?? still.sc.getObjectByName('bonebrook:first-view-ferns');
+    still.life.update(0.1, 3, { x: 0, z: 25 });
+    const a = [...mesh.instanceMatrix.array]; still.life.update(0.1, 90, { x: 0, z: 25 });
+    expect([...mesh.instanceMatrix.array]).toEqual(a);
+    expect(readSource('src/world/bonebrookfirstview.js')).not.toMatch(/Math\.random\(|Date\.now\(|performance\.now\(/);
+    for (const m of [full, low, lite, still]) m.life.dispose();
+  });
+});
