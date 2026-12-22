@@ -131,7 +131,7 @@ export function tree(/** @type {number} */ x, /** @type {number} */ z, scale = 1
   if (!treesOld()) {
     // the real trunk (treetrunks.js): its radius from 0.45 m up is the old cylinder's, so the cat's height and the colliders are as they were
     const bark = surfMat(kind === 'birch' ? 0xe6e1d4 : kind === 'old' ? 0x6e4a2c : 0x7a5230, 'bark');
-    bark.vertexColors = true;
+    bark.vertexColors = kind === 'birch'; // the birch's pale runs and dark marks; the other barks are the material's own colour (see treetrunks.js)
     trunk = new THREE.Mesh(barkTrunkGeometry(x, z, /** @type {string} */ (kind), lowTier()), bark);
   } else if (kind === 'birch') {
     const bark = surfMat(0xe6e1d4, 'bark');
@@ -725,8 +725,8 @@ export { reedBed, fernBed, brambleBed, heatherBed, gorseBed, HEATHER_BASE } from
 export function willow(/** @type {number} */ x, /** @type {number} */ z, scale = 1, { wind, curtainFloor = 1.2 } = /** @type {any} */ ({})) {
   const g = new THREE.Group();
   const fresh = !treesOld() && !lowTier(); // the leafy willow: a real trunk, a dome of leaf lumps, a curtain of broad fronds (treewillow.js); LOW keeps the old one
-  const bark = surfMat(fresh ? 0x5f4b38 : 0x7a5230, 'bark');
-  bark.vertexColors = fresh;
+  const bark = surfMat(0x7a5230, 'bark');
+  bark.vertexColors = false;
   const trunk = new THREE.Mesh(fresh ? barkTrunkGeometry(x, z, 'oak') : new THREE.CylinderGeometry(0.25, 0.35, 2, TRUNK_SIDES), bark);
   trunk.position.y = 1;
   g.add(trunk);

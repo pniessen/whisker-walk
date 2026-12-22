@@ -21,17 +21,19 @@ export function trunkRadius(kind, y) {
 /** @param {number} x @param {number} z @param {string} kind 'oak' | 'birch' | 'round' | 'old' @param {boolean} [low] */
 export function barkTrunkGeometry(x, z, kind, low = false) {
   const birch = kind === 'birch', old = kind === 'old';
-  const S = birch ? (low ? 5 : 6) : low ? 6 : 7;
+  const S = birch ? (low ? 5 : 7) : low ? 6 : 8;
   const ys = low ? [0, 0.3, 0.6, 1.3, 2.0] : [0, 0.2, 0.45, 1.0, 1.55, 2.0];
   const turn = hash01(x, z, 4202) * TAU, bendA = hash01(x, z, 4203) * TAU;
   const ridge = (/** @type {number} */ k) => k === 0 || hash01(x, z, 4210 + k) > 0.4;
-  const pos = /** @type {number[]} */ ([]), nor = /** @type {number[]} */ ([]), col = /** @type {number[]} */ ([]);
-  /** One triangle, wound to face the way its normals point. @param {number[][]} p @param {number[][]} n @param {number[][]} c */
-  const tri = (p, n, c) => {
-    const e1 = [p[1][0] - p[0][0], p[1][1] - p[0][1], p[1][2] - p[0][2]], e2 = [p[2][0] - p[0][0], p[2][1] - p[0][1], p[2][2] - p[0][2]];
+  const pos = /** @type {number[]} */ ([]), nor = /** @type {number[]} */ ([]), col = /** @type {number[]} */ ([]), idx = /** @type {number[]} */ ([]);
+  /** A vertex into the pool (the mesh sits at y 1, so the foot is local -1), its index. @param {number[]} p @param {number[]} n @param {number[]} c */
+  const vert = (p, n, c) => { pos.push(p[0], p[1] - 1, p[2]); nor.push(n[0], n[1], n[2]); col.push(c[0], c[1], c[2]); return pos.length / 3 - 1; };
+  /** One triangle of pool vertices, wound to face the way their normals point. @param {number} a @param {number} b @param {number} c */
+  const tri = (a, b, c) => {
+    const P = (/** @type {number} */ i, /** @type {number} */ k) => pos[i * 3 + k], N = (/** @type {number} */ k) => nor[a * 3 + k] + nor[b * 3 + k] + nor[c * 3 + k];
+    const e1 = [P(b, 0) - P(a, 0), P(b, 1) - P(a, 1), P(b, 2) - P(a, 2)], e2 = [P(c, 0) - P(a, 0), P(c, 1) - P(a, 1), P(c, 2) - P(a, 2)];
     const g = [e1[1] * e2[2] - e1[2] * e2[1], e1[2] * e2[0] - e1[0] * e2[2], e1[0] * e2[1] - e1[1] * e2[0]];
-    const flip = g[0] * (n[0][0] + n[1][0] + n[2][0]) + g[1] * (n[0][1] + n[1][1] + n[2][1]) + g[2] * (n[0][2] + n[1][2] + n[2][2]) < 0;
-    for (const i of flip ? [0, 2, 1] : [0, 1, 2]) { pos.push(p[i][0], p[i][1] - 1, p[i][2]); nor.push(...n[i]); col.push(...c[i]); }
+    if (g[0] * N(0) + g[1] * N(1) + g[2] * N(2) < 0) idx.push(a, c, b); else idx.push(a, b, c);
   };
   /** The trunk's axis at height y: a slight lean that starts above the cat's height. */
   const axis = (/** @type {number} */ y) => { const s = 0.03 * Math.min(1, Math.max(0, (y - 0.5) / 1.5)); return [Math.cos(bendA) * s, Math.sin(bendA) * s]; };
@@ -50,14 +52,15 @@ export function barkTrunkGeometry(x, z, kind, low = false) {
     const lobe = Math.max(0, 1 - y / 0.45), a = axis(y);
     return Array.from({ length: S }, (_, k) => {
       const ang = turn + (k / S) * TAU, r = trunkRadius(kind, y) * (1 - (ridge(k) ? 0 : 0.34) * lobe) * (birch ? 1 : 1 - 0.04 * lobe);
-      return { p: [a[0] + Math.cos(ang) * r, y, a[1] + Math.sin(ang) * r], n: norm3([Math.cos(ang), 0.15 * (1 - row / ys.length), Math.sin(ang)]), c: bark(row, k) };
+      const p = [a[0] + Math.cos(ang) * r, y, a[1] + Math.sin(ang) * r];
+      return vert(p, norm3([Math.cos(ang), 0.15 * (1 - row / ys.length), Math.sin(ang)]), bark(row, k));
     });
   });
   for (let i = 0; i < rings.length - 1; i++) {
     for (let k = 0; k < S; k++) {
       const a = rings[i][k], b = rings[i][(k + 1) % S], c = rings[i + 1][k], d = rings[i + 1][(k + 1) % S];
-      tri([a.p, c.p, b.p], [a.n, c.n, b.n], [a.c, c.c, b.c]);
-      tri([b.p, c.p, d.p], [b.n, c.n, d.n], [b.c, c.c, d.c]);
+      tri(a, c, b);
+      tri(b, c, d);
     }
   }
   // limbs: leave the trunk under the crown and reach out and up into it (inside the crown's occluder, so the fight camera needs no change)
@@ -73,21 +76,23 @@ export function barkTrunkGeometry(x, z, kind, low = false) {
       return Array.from({ length: sides }, (_, k) => {
         const q = (k / sides) * TAU, cs = Math.cos(q), sn = Math.sin(q), nn = [u[0] * cs + w[0] * sn, u[1] * cs + w[1] * sn, u[2] * cs + w[2] * sn];
         const g = 0.72 + 0.1 * t;
-        return { p: [p[0] + nn[0] * r, p[1] + nn[1] * r, p[2] + nn[2] * r], n: nn, c: [g, g, g] };
+        return vert([p[0] + nn[0] * r, p[1] + nn[1] * r, p[2] + nn[2] * r], nn, [g, g, g]);
       });
     });
     for (let j = 0; j < lr.length - 1; j++) {
       for (let k = 0; k < sides; k++) {
         const a1 = lr[j][k], b1 = lr[j][(k + 1) % sides], c1 = lr[j + 1][k], d1 = lr[j + 1][(k + 1) % sides];
-        tri([a1.p, c1.p, b1.p], [a1.n, c1.n, b1.n], [a1.c, c1.c, b1.c]);
-        tri([b1.p, c1.p, d1.p], [b1.n, c1.n, d1.n], [b1.c, c1.c, d1.c]);
+        tri(a1, c1, b1);
+        tri(b1, c1, d1);
       }
     }
   }
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   geo.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
-  geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  if (birch) geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); // only the birch is vertex-coloured, as before: the bark of the others is the material's, so the limb a world adds beside a trunk (the Moor's hawthorn) merges with it as it did (mergeprops.js)
+  geo.setAttribute('uv', new THREE.Float32BufferAttribute(new Array((pos.length / 3) * 2).fill(0), 2));
+  geo.setIndex(idx);
   geo.computeBoundingSphere();
   geo.computeBoundingBox();
   return geo;

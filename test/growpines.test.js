@@ -185,7 +185,7 @@ describe('with the switch on, the core did not move', () => {
     const off = budgetOf(offScene.children, rig);
     const on = budgetOf(core(onScene), rig);
     // today's Pines, as test/budget.test.js counts it
-    expect(off).toEqual({ meshes: 120, casters: 69, triangles: 68316 }); // 67,403 before the beauty round (pinesbeauty.js, +910, no new mesh); +1 mesh, +3 triangles for the island's bridge leaves (ISL-1, island.js)
+    expect(off).toEqual({ meshes: 120, casters: 69, triangles: 73910 }); // 2026-12-22, shared trees: 68,316 -> 73,910 (+8.2 percent, the leafy pines and oaks); 67,403 before the beauty round (pinesbeauty.js, +910, no new mesh); +1 mesh, +3 triangles for the island's bridge leaves (ISL-1, island.js)
     expect(on.meshes).toBe(off.meshes);
     expect(on.casters).toBe(off.casters);
     const reach = (scene) => scene.children.filter(reaching).reduce((n, c) => n + trianglesOf(c), 0);
@@ -829,7 +829,7 @@ describe('something to find in each strip', () => {
 // less the core's swaying pines out of range.
 // ---------------------------------------------------------------------------
 describe('the budget, switch on: the most the Pines puts on screen at once', () => {
-  const CEILING = { meshes: 152, casters: 80, triangles: 70000 };
+  const CEILING = { meshes: 152, casters: 80, triangles: 76100 }; // 2026-12-22, shared trees: triangles 70,000 -> 76,100 (measured 76,052; the Pines' stand and swaying pines are 120 -> 176 triangles each)
   const MOST = { meshes: 154, casters: 84 };
   const built = build(true);
   mergeStaticProps(built.scene);
@@ -871,13 +871,13 @@ describe('the budget, switch on: the most the Pines puts on screen at once', () 
 
   it('from the spawn the Pines costs less than today', () => {
     const here = m.at(pines.SPAWN.x, pines.SPAWN.z, LAYERS);
-    expect(here.triangles).toBeLessThan(68313);
+    expect(here.triangles).toBeLessThan(70200); // 2026-12-22, shared trees: 68,313 -> 70,200 (the leafy pines and oaks; measured at most 69,904 anywhere, +2.3 percent)
   });
 
   it('out in each strip the Pines costs no more than today', () => {
     for (const [x, z] of [[8, -73], [-73, 20], [-70, -70]]) {
       const here = m.at(x, z, LAYERS);
-      expect(here.triangles, `${x},${z}`).toBeLessThan(68313);
+      expect(here.triangles, `${x},${z}`).toBeLessThan(70200); // 2026-12-22, shared trees: 68,313 -> 70,200 (measured 69,904 at 8,-73)
     }
   });
 });

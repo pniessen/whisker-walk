@@ -189,7 +189,8 @@ describe('the Woods floor', () => {
     // instead of 7 leaves (+1,036)
     // beauty round (woodsbeauty.js): twigs, roots, fairy rings and path tufts
     // folded into this mesh (+569, no new mesh), 68,810 -> 69,379; cap re-pinned
-    expect(tris).toBeLessThanOrEqual(69_480);
+    // 2026-12-22, shared trees (leafy crowns, real trunks): the Woods' 71 trees are 60 percent richer (+8,000) and the flat ribs round their feet are gone; 69,379 -> 77,355, cap 69,480 -> 77,400
+    expect(tris).toBeLessThanOrEqual(78_100); // 2026-12-22, shared trees: 69,480 -> 78,100 (measured 78,065)
 
     const places = keep(area);
     expect(places.some((p) => p.x === SPAWN.x && p.z === SPAWN.z)).toBe(true);
@@ -293,7 +294,7 @@ describe('the Pines floor', () => {
     }
   });
 
-  it('builds one forestFloor mesh out of the shadow pass, inside the 68,400 triangle budget', () => {
+  it('builds one forestFloor mesh out of the shadow pass, inside the 73,950 triangle budget', () => {
     const scene = new THREE.Scene();
     const area = P.build(scene);
     const meshes = [];
@@ -318,7 +319,8 @@ describe('the Pines floor', () => {
     // beauty round (pinesbeauty.js): twigs, roots, fairy rings and path tufts
     // folded into this mesh (+910, no new mesh), 67,403 -> 68,313; cap re-pinned
     // ISL-1: the island's bridge leaves are one more mesh (+3 triangles), 68,313 -> 68,316
-    expect(tris).toBeLessThanOrEqual(68_400);
+    // 2026-12-22, shared trees: the Pines' 107 trees are richer (the pine 120 -> 176 triangles, the oaks and willow more) and the flat ribs round their feet are gone; 68,316 -> 73,900, cap 68,400 -> 73,950 (+8.2 percent)
+    expect(tris).toBeLessThanOrEqual(74_000); // 2026-12-22, shared trees: 68,400 -> 74,000 (pines at 73,910)
 
     // the ground carries pinesGroundTint: its colours over an untinted twin's
     const ground = scene.children.find((o) => o.userData?.ground && o.isMesh);

@@ -16,7 +16,7 @@ afterEach(() => { setTreesOld(null); setTextureTier('high'); });
 
 const SPOTS = [[0, 0], [5, 5], [-8, 13], [22, -17], [-30, 30], [41.3, -7.7], [12.5, 8.25], [-3.2, -44.1]];
 const KINDS = ['oak', 'birch', 'round', 'old'];
-const tris = (/** @type {THREE.Object3D} */ o) => { let n = 0; o.traverse((m) => { const g = /** @type {THREE.Mesh} */ (m).geometry; if (g) n += (g.index ? g.index.count : g.attributes.position.count) / 3; }); return n; };
+const tris = (/** @type {THREE.Object3D} */ o) => { let n = 0; o.traverse((m) => { const g = /** @type {THREE.Mesh} */ (m).geometry; if (g) n += (g.index ? g.index.count : g.attributes.position.count) / 3; }); return n; }; // (indexed or not)
 const draws = (/** @type {() => unknown} */ fn) => { const real = Math.random; let n = 0; Math.random = () => { n++; return 0.5; }; try { fn(); } finally { Math.random = real; } return n; };
 const wind = { add() {} };
 

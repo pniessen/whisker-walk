@@ -160,7 +160,7 @@ describe('with the switch on, the core did not move', () => {
     // today's Moor, as test/budget.test.js counts it
     // MOR-3 (cairns, stone ring, minus the far tors' fallen rocks): 64,870 -> 64,890
     // beauty-moor: 64,120 -> 64,870 (+750: flowers, cotton-grass, wool, hoof prints, bog and moss patches, folded into the two dressing meshes)
-    expect(off).toEqual({ meshes: 87, casters: 47, triangles: 64890 });
+    expect(off).toEqual({ meshes: 87, casters: 47, triangles: 66588 }); // 2026-12-22, shared trees: 64,890 -> 66,588 (+2.4 percent, the Moor's few trees and pines)
     expect(on.meshes).toBe(off.meshes);
     expect(on.casters).toBe(off.casters);
     const reach = (scene) => scene.children.filter((c) => REACHING.includes(c.name)).reduce((n, c) => n + trianglesOf(c), 0);
@@ -670,7 +670,7 @@ describe('something to find', () => {
 // territories' 70,000, the meshes and casters about 5% over the measure.
 // ---------------------------------------------------------------------------
 describe('the budget, switch on: the most the Moor puts on screen at once', () => {
-  const CEILING = { meshes: 119, casters: 55, triangles: 70000 };
+  const CEILING = { meshes: 119, casters: 56, triangles: 72300 }; // 2026-12-22, shared trees: triangles 70,000 -> 72,300 (measured 72,018 with 8-sided trunks; 71,868 before at (5, -55), +2.9 percent over main's 69,834 at the same spot), casters 55 -> 56 (the worst spot is now (5, -55), a spot main also draws with 118 meshes and 56 casters; per spot meshes and casters are unchanged)
   const built = buildMoor(true);
   mergeStaticProps(built.scene);
   rig.assignShadowCasters(built.scene);
@@ -695,7 +695,7 @@ describe('the budget, switch on: the most the Moor puts on screen at once', () =
         const s = m.at(x, z, LAYERS);
         expect(s.meshes, `${x},${z}`).toBeLessThanOrEqual(125);
         expect(s.casters, `${x},${z}`).toBeLessThanOrEqual(59);
-        expect(s.triangles, `${x},${z}`).toBeLessThanOrEqual(70000);
+        expect(s.triangles, `${x},${z}`).toBeLessThanOrEqual(72300); // 2026-12-22, shared trees: 70,000 -> 72,300, the same as the worst-spot ceiling above (the grid's spots measured 70,705 to 71,364+; each 1.02x of the old 70,000)
       }
     }
   });

@@ -158,9 +158,9 @@ describe('canopy kinds', () => {
       darkest = Math.min(darkest, c);
     }
     const lum = (c) => (c.r + c.g + c.b) / 3;
-    expect(lum(birch.material.color) * (sum / col.count)).toBeGreaterThan(lum(oak.material.color) * 0.75); // the oak's bark is vertex-coloured too now (furrows)
+    expect(lum(birch.material.color) * (sum / col.count)).toBeGreaterThan(lum(oak.material.color));
     expect(darkest).toBeLessThan(0.5); // it has dark marks
-    expect(oak.geometry.attributes.color).toBeTruthy(); // furrows and a darker foot, by kind
+    expect(oak.geometry.attributes.color).toBeUndefined(); // the bark of the others is the material's own (so a limb a world adds beside a trunk still merges with it)
     for (const kind of KINDS) {
       const t = trunkOf(b.tree(5, 5, 1, { kind }));
       t.geometry.computeBoundingBox();
@@ -261,9 +261,9 @@ describe('soft foliage (polish-foliage)', () => {
 
   it('a bark trunk has no flat cap at its top inside the crown or its foot', () => {
     for (const kind of ['oak', 'round', 'old', 'birch']) {
-      const p = trunkOf(b.tree(3, 4, 1, { kind })).geometry.attributes.position;
-      for (let f = 0; f < p.count; f += 3) {
-        const ys = [0, 1, 2].map((k) => p.getY(f + k));
+      const geo = trunkOf(b.tree(3, 4, 1, { kind })).geometry, p = geo.attributes.position, ix = geo.index;
+      for (let f = 0; f < (ix ? ix.count : p.count); f += 3) {
+        const ys = [0, 1, 2].map((k) => p.getY(ix ? ix.getX(f + k) : f + k));
         const flat = ys.every((y) => Math.abs(y - ys[0]) < 1e-6) && (Math.abs(ys[0] - 1) < 1e-6 || Math.abs(ys[0] + 1) < 1e-6);
         expect(flat, kind).toBe(false);
       }

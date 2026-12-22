@@ -166,8 +166,8 @@ describe('with the switch on, the core did not move', () => {
     // 2026-12-05, the bank clumps (RIV-2): 64,154 -> 64,126 (reeds, pads and lilies in
     // the dressing mesh, paid for by never-seen triangles in the same mesh).
     // 2026-12-18, the thicker west reedbed (REED_GRID 1.12, REED_KEEP 0.91): 64,126 -> 64,166.
-    expect(built.triangles).toBe(64166);
-    expect(off).toEqual({ meshes: 170, casters: 133, triangles: 64166 });
+    expect(built.triangles).toBe(72350); // 2026-12-22, shared trees: 64,166 -> 72,350 (+12.8 percent: the River's 49 trees are leafier; its willows 357 -> 584 triangles)
+    expect(off).toEqual({ meshes: 170, casters: 133, triangles: 72350 });
     expect(on.meshes).toBe(off.meshes);
     expect(on.casters).toBe(off.casters);
     // all of the difference in triangles is in the three objects that reach

@@ -186,8 +186,9 @@ describe('River contract: riverdress.js marsh dressing', () => {
     // polish-bushes: the 3 hidden-mouse bushes wear leaf cards (+544)
     // 2026-11-27, the River beauty round: +600 foam and ripple triangles in the
     // dressing, -224 hidden stone bottoms (net +376): 63,150 -> 63,500, 64,044 -> 64,200
-    expect(stats.triangles - life).toBeLessThanOrEqual(63500);
-    expect(stats.triangles).toBeLessThanOrEqual(64200);
+    // 2026-12-22, shared trees (leafy crowns, real trunks; the River's willows 357 -> ~590 each): 63,500 -> 71,800 and 64,200 -> 72,500 (measured 71,678 net of life; main's 63,4xx plus 12.9 percent)
+    expect(stats.triangles - life).toBeLessThanOrEqual(71800);
+    expect(stats.triangles).toBeLessThanOrEqual(72500);
   }, 120_000);
 
   it('the flower cups are lit from the side the camera sees (inside, from above)', () => {

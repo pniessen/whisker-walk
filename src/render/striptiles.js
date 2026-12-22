@@ -50,8 +50,9 @@ export const CHUNK = 800; // triangles of small things written in one step
 export const RISE = 0.7; // seconds a new tile's things take to grow in
 
 // What one tree costs in triangles, for the frame budget (measured: a willow
-// is 356, builder.tree 172 to 220 by canopy kind).
-export const TREE_COST = Object.freeze({ willow: 356, alder: 220 });
+// is 356, builder.tree 172 to 220 by canopy kind; 2026-12-22 leafy crowns: an
+// alder is 326 to 386 on HIGH, so the cost is 390; the willow's tier-0 crown is 584).
+export const TREE_COST = Object.freeze({ willow: 600, alder: 390 });
 
 // --- the small things -------------------------------------------------------------
 // Each kind: how many triangles one item is, and how to write it. `w` is the

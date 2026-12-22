@@ -238,7 +238,7 @@ describe('the Moor dressing', () => {
     // +500 for polish-pines2's tiered pines (+319) and polish-camps5's Highrock (+174)
     // polish-bushes: the 3 hidden-mouse bushes wear leaf cards (+506)
     // beauty-moor: +750 (64,120 -> 64,870)
-    expect(stats.triangles).toBeLessThanOrEqual(65056);
+    expect(stats.triangles).toBeLessThanOrEqual(66700); // 2026-12-22, shared trees: 65,056 -> 66,700 (measured 66,588)
     expect(stats.meshes).toBe(85 + 2 + 1); // +1: polish-paths' one pathTrail mesh (the hidden path strips were already counted)
     expect(stats.casters).toBe(48);
   }, 120_000);

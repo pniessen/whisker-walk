@@ -45,7 +45,7 @@ const tris = (geo) => geo.index.count / 3;
 const lum = (c, i) => 0.2126 * c.getX(i) + 0.7152 * c.getY(i) + 0.0722 * c.getZ(i);
 
 describe('tiered pines (polish-pines2)', () => {
-  it('a pine is two indexed, vertex-coloured meshes of 90-130 triangles', () => {
+  it('a pine is two indexed, vertex-coloured meshes of 90-190 triangles', () => {
     for (const [x, z] of SPOTS) {
       const g = b.pine(x, z);
       const ms = meshesOf(g);
@@ -58,7 +58,7 @@ describe('tiered pines (polish-pines2)', () => {
         t += tris(m.geometry);
       }
       expect(t).toBeGreaterThanOrEqual(90);
-      expect(t).toBeLessThanOrEqual(130);
+      expect(t).toBeLessThanOrEqual(190); // 2026-12-22, shared trees: 130 -> 190 (the shaggy boughs make it 176; LOW and ?trees=old keep 120)
     }
   });
 

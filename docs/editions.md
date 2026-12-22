@@ -16,7 +16,7 @@ The tables are features/editions.json. A world in the registry keeps its own lin
 | android | 0 | 27 | 0 |
 | board | 0 | 27 | 0 |
 | family | 0 | 31 | 0 |
-| swift | 64 | 0 | 4 |
+| swift | 65 | 0 | 4 |
 
 ## All entries
 
@@ -36,6 +36,7 @@ The tables are features/editions.json. A world in the registry keeps its own lin
 | place-reef | ?reef (on; ?reef=0 turns it off) | on | on | on | on | on | on |
 | place-moon | ?moon (on; ?moon=0 turns it off) | on | on | on | on | on | on |
 | place-crystal | ?crystal (on; ?crystal=0 turns it off) | on | on | on | on | on | on |
+| feature-leafy-trees | ?trees (on (leafy trees); ?trees=old shows the old trees) | on | on | on | on | on | missing |
 | feature-tour-balloon | ?tour (on for everyone (the balloon on the world map); ?tour=0 turns it off) | on | on | on | on | on | missing |
 | place-snowville | ?snowville (on; ?snowville=0 turns it off) | on | on | on | on | on | on |
 | place-jungle | ?jungle (on; ?jungle=0 turns it off) | on | on | on | on | on | on |

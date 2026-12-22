@@ -200,8 +200,14 @@ describe('builder — round-primitive segment counts (Wave 4.2)', () => {
   };
 
   it('gives the tree trunk enough sides to read as round at a metre', () => {
-    const p = sides(b.tree(3, 4), (o) => o.geometry.type === 'CylinderGeometry');
-    expect(p.radialSegments).toBe(10);
+    // 2026-12-22: the trunk is a ringed bark mesh now (treetrunks.js), no longer a CylinderGeometry: count the ring at 0.45 m
+    let n = 0;
+    b.tree(3, 4).traverse((o) => {
+      if (n || !o.isMesh || o.geometry.getAttribute('aBend')) return;
+      const pos = o.geometry.getAttribute('position');
+      for (let i = 0; i < pos.count; i++) if (Math.abs(pos.getY(i) - -0.55) < 1e-4) n++;
+    });
+    expect(n).toBeGreaterThanOrEqual(8);
   });
 
   it('raises the props the plan names by name — bollard, barrel, lamp globe', () => {
