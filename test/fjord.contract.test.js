@@ -643,7 +643,7 @@ describe('Fjord Harbour: wind and motion (beauty pass, one mesh moved by the bre
     expect(hashOf(meshOf(built(undefined)))).toBe(hashOf(meshOf(built(undefined))));
     expect(readSource('src/world/fjordwind.js')).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(|requestAnimationFrame|new THREE\.Clock/);
   });
-  it('stands each grass clump inside the box, off the paths, the water, the colliders and the story and life spots; the cloth hangs on the racks; the dinghy lies on the water clear of the jetty and every collider', () => {
+  it('stands each grass clump inside the box, off the paths, the water, the colliders and the story and life spots; the cloth hangs on the racks', () => {
     const plan = W.windPlan();
     expect(plan.grass.length).toBeGreaterThanOrEqual(8);
     for (const g of plan.grass) {
@@ -654,10 +654,6 @@ describe('Fjord Harbour: wind and motion (beauty pass, one mesh moved by the bre
       for (const q of LP.LIFE_POINTS) expect(Math.hypot(g.x - q.x, g.z - q.z)).toBeGreaterThan(1.5);
     }
     for (const k of plan.cloths) { expect(k.x).toBeGreaterThan(P.RACKS.minX); expect(k.x).toBeLessThan(P.RACKS.maxX + 2); expect(k.z).toBeCloseTo(P.RACKS.minZ + 3, 5); }
-    const b = plan.boat;
-    for (const [dx, dz] of [[0, 0], [0, b.len / 2], [0, -b.len / 2], [b.wide / 2, 0], [-b.wide / 2, 0]]) expect(P.inChannel(b.x + dx, b.z + dz), 'the dinghy is on the water').toBe(true);
-    expect(Math.abs(b.x - P.JETTY.x)).toBeGreaterThan(b.wide / 2 + 1.4); // clear of the deck
-    for (const c of colliders) expect(Math.hypot(b.x - c.x, b.z - c.z), 'a collider under the dinghy').toBeGreaterThan(c.r + b.len / 2);
     for (const l of plan.leaves) expect(inside(l.x, l.z, 1), `${l.x},${l.z}`).toBe(true);
   });
   it('is ONE draw under 500 triangles, every list within its cap, nothing solid and no light', () => {
@@ -675,12 +671,12 @@ describe('Fjord Harbour: wind and motion (beauty pass, one mesh moved by the bre
     expect(lights).toBe(0);
     expect(build(new THREE.Scene()).colliders).toHaveLength(colliders.length); // the pass added no collider
   });
-  it('draws about half on LOW (no dinghy), nothing on LITE', () => {
+  it('draws about half on LOW, nothing on LITE', () => {
     const full = trisOf(meshOf(built(undefined))), low = trisOf(meshOf(built({ water: { quality: { name: 'low' } } })));
     expect(low).toBeGreaterThan(0);
     expect(low).toBeLessThanOrEqual(full / 2 + 1);
     expect(meshOf(built({ water: { quality: { name: 'lite', rung: 5 } } }))).toBeUndefined();
-    expect(W.windCounts({ name: 'lite' }, false)).toMatchObject({ grass: 0, cloths: 0, leaves: 0, pennant: 0, boat: 0 });
+    expect(W.windCounts({ name: 'lite' }, false)).toMatchObject({ grass: 0, cloths: 0, leaves: 0, pennant: 0 });
   });
   it('moves with the walk\'s clock, and holds one steady frame under reduced motion (and hangs no leaf in the air)', () => {
     const run = (reducedMotion) => {

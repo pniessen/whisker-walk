@@ -2,7 +2,7 @@
 // with the same gust that the spruce feel (render/grass.js's WIND_DIR, a wave that travels across the meadow, tips leading, roots fixed):
 //   tall grass: ten big clumps of reed canary grass and sea lyme grass (blades 1 to 1.7 m, bowed, dark at the root and pale at the tip) beside the paths, where a fjord's open meadow and shingle bank really grow them;
 //   cloth: six pieces of washing and sailcloth hung from the three drying racks' crossbars, swinging and rippling; a red pennant at the jetty's lamp post, flying down the wind;
-//   a little clinker dinghy moored off the jetty, rocking on the water; and six birch leaves (13 cm) drifting down past the paths, one after another.
+//   and six birch leaves (13 cm) drifting down past the paths, one after another.
 // Nothing here is solid and nothing is a job, a perch, a hint or a collider: it is drawn only, and every standing piece is placed by the ground pass's own standOk (off paths, colliders, water, story and life spots).
 // Seeded (an integer hash and mulberry32), no random number and no clock of its own: the walk's time comes in through update. Reduced motion holds one pleasant still frame (the gust frozen mid-breeze) and draws nothing that
 // would hang in the air (no leaves). LOW draws about half of what it adds, LITE none. Lazy: the fjord's stage (fjordstageb.js) draws it; nothing runs at start-up.
@@ -19,14 +19,13 @@ import { standOk, groundScale } from './fjordground.js';
 
 export const WIND_CAPS = Object.freeze({ grass: 10, cloth: 6, leaves: 6, triangles: 500 });
 const STILL_T = 7.3; // the frozen frame under reduced motion: a mid-breeze lean, held
-const KIND = Object.freeze({ sway: 0, boat: 1, leaf: 2 });
+const KIND = Object.freeze({ sway: 0, leaf: 2 });
 
 // ---- the plan: pure data ------------------------------------------------------------------------------------------------------------------------------------------------------------
 const GRASS_TIPS = [0xb6bf7c, 0xc9c68a, 0x9dbb86, 0xa8b89a];
 const CLOTHS = [0xe6e8e4, 0x8fb0d4, 0xd6a54a, 0xa94a3c, 0xe9dcbf, 0x9cc08a]; // linen, faded blue, ochre, barn red, oat, pale green: the village's paints
 /** Where the walk's first views start (the jetty, the shelf path's foot, the lane, the racks' side, the east bank): no clump grows within 4 m of the cat's camera there. */
 const VIEW_STARTS = [[0, 46.5], [-18, 41], [-6, 53.4], [10, 53.5], [18, 36]];
-const BOAT = Object.freeze({ x: -3.7, z: 37.6, yaw: -0.15, len: 3.4, wide: 1.4 }); // moored off the jetty's end, on the water (the shore chain keeps her out of it)
 
 /** The grass clumps: { x, z, s }. Beside the paths where she walks first (the arrival, the lane, the shelf's foot, the east bank), 0.9 to 2.6 m off a path, never closer than 4.5 m to each other. */
 export function windPlan() {
@@ -44,7 +43,7 @@ export function windPlan() {
   const cloths = racks.flatMap((r, i) => [{ x: r.x - 0.6, z: r.z, w: 1.0, h: 1.15, c: CLOTHS[(i * 2) % 6] }, { x: r.x + 0.65, z: r.z, w: 0.9, h: 0.85, c: CLOTHS[(i * 2 + 1) % 6] }]);
   /** Where the leaves start, up the wind of the paths a child walks (they drift down and along it, 8 m, in 11 to 18 s). */
   const leaves = [[-1.5, 36, 3.2], [-7, 50, 3.0], [-21, 33, 3.4], [12, 33, 2.8], [-14, 44, 3.1], [6, 52, 2.9]].map(([x, z, y], i) => ({ x, z, y, r: hash01(x, z, 77 + i) }));
-  return { grass, cloths, leaves, pennant: { x: P.JETTY.x + 1.0, y: 1.78, z: P.JETTY.z + 1.2 }, boat: BOAT };
+  return { grass, cloths, leaves, pennant: { x: P.JETTY.x + 1.0, y: 1.78, z: P.JETTY.z + 1.2 } };
 }
 
 // ---- the geometry: one accumulator --------------------------------------------------------------------------------------------------------------------------------------------------
@@ -117,25 +116,6 @@ function pennant(/** @type {ReturnType<typeof accumulator>} */ A, /** @type {{ x
   A.tri(c0, c1, e, [dark, dark, dark], piv, [0.8, 0.8, 1], KIND.sway, 0.55);
 }
 
-/** The dinghy: a half-egg hull, a pale gunwale ring and two thwarts, all rocking about the waterline under the shader's boat rule. */
-function boat(/** @type {ReturnType<typeof accumulator>} */ A, /** @type {typeof BOAT} */ B) {
-  const piv = [B.x, 0.05, B.z], hull = new THREE.SphereGeometry(1, 8, 3, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2).toNonIndexed();
-  const cs = Math.cos(B.yaw), sn = Math.sin(B.yaw), pos = hull.attributes.position;
-  /** @param {number} x @param {number} y @param {number} z @returns {V3} */
-  const world = (x, y, z) => [B.x + x * cs + z * sn, 0.05 + y, B.z - x * sn + z * cs];
-  for (let i = 0; i < pos.count; i += 3) {
-    const v = [0, 1, 2].map((k) => world(pos.getX(i + k) * B.wide * 0.5, 0.34 + pos.getY(i + k) * 0.5, pos.getZ(i + k) * B.len * 0.5));
-    const rim = [0, 1, 2].map((k) => pos.getY(i + k) > -0.1);
-    A.tri(v[0], v[1], v[2], rim.map((r) => (r ? 0xe9dcbf : 0xa94a3c)), piv, [0, 0, 0], KIND.boat, 0);
-  }
-  hull.dispose();
-  for (const z of [-0.45, 0.4]) { // two thwarts (seats)
-    const y = 0.16, hw = B.wide * 0.34, t = 0.11, q = (/** @type {number} */ x, /** @type {number} */ zz) => world(x, y, zz);
-    A.tri(q(-hw, z - t), q(hw, z - t), q(-hw, z + t), [0x9b7a52, 0x9b7a52, 0x9b7a52], piv, [0, 0, 0], KIND.boat, 0);
-    A.tri(q(hw, z - t), q(hw, z + t), q(-hw, z + t), [0x9b7a52, 0x9b7a52, 0x9b7a52], piv, [0, 0, 0], KIND.boat, 0);
-  }
-}
-
 /** A leaf (13 cm, two triangles, a pale mid-rib side): drawn at the origin of its own drift; the shader carries it. */
 function leaf(/** @type {ReturnType<typeof accumulator>} */ A, /** @type {{ x: number, z: number, y: number, r: number }} */ l) {
   const piv = [l.x, l.y, l.z], s = 0.065, col = mix(0xd8c060, 0x9aa83e, l.r);
@@ -167,8 +147,6 @@ vec2 fjRot(vec2 p, float a) { float c = cos(a), s = sin(a); return vec2(c * p.x 
     vec2 off = uWind * (gust * aMove.z * w) + side * (fl * aMove.z * 0.2 * w);
     transformed.xz += off;
     transformed.y -= length(off) * 0.42 * w + abs(fl) * aMove.z * 0.06 * w;
-  } else if (aMove.y < 1.5) {
-    // the dinghy lies still (round two: her rocking showed water inside the hull)
   } else {
     float r = aMove.z, u = fract(uTime / (11.0 + 7.0 * r) + r * 3.7);
     vec3 c = pv;
@@ -185,20 +163,19 @@ vec2 fjRot(vec2 p, float a) { float c = cos(a), s = sin(a); return vec2(c * p.x 
   return material;
 }
 
-/** What a tier gets: how many of each list (about half on LOW, none on LITE; the dinghy only on the full set, under reduced motion no smoke and no leaves). */
+/** What a tier gets: how many of each list (about half on LOW, none on LITE; the pennant only on the full set; under reduced motion no smoke and no leaves). */
 export function windCounts(/** @type {Tier} */ tier, /** @type {boolean} */ still) {
   const k = groundScale(tier), plan = windPlan(), n = (/** @type {number} */ len) => Math.round(len * k);
-  return { grass: n(plan.grass.length), cloths: n(plan.cloths.length), leaves: still ? 0 : n(plan.leaves.length), pennant: k > 0 ? 1 : 0, boat: k === 1 ? 1 : 0 };
+  return { grass: n(plan.grass.length), cloths: n(plan.cloths.length), leaves: still ? 0 : n(plan.leaves.length), pennant: k === 1 ? 1 : 0 };
 }
 
 /** The place's one wind mesh, hung on `host`; `update(t)` is the walk's clock; `dispose()` takes it away. On LITE nothing is drawn (the result is still whole, with nothing in it). */
 export function drawFjordWind(/** @type {import('three').Scene} */ scene, /** @type {{ water?: { quality?: Tier, reducedMotion?: boolean } } | undefined} */ ctx) {
   const still = !!ctx?.water?.reducedMotion, n = windCounts(ctx?.water?.quality, still), plan = windPlan(), A = accumulator();
-  if (!n.grass && !n.cloths && !n.pennant && !n.boat) return { object: null, triangles: 0, update() {}, dispose() {} };
+  if (!n.grass && !n.cloths && !n.pennant) return { object: null, triangles: 0, update() {}, dispose() {} };
   plan.grass.slice(0, n.grass).forEach((g) => clump(A, g, 14));
   plan.cloths.filter((_, i) => i < n.cloths).forEach((k) => cloth(A, k));
   if (n.pennant) pennant(A, plan.pennant);
-  if (n.boat) boat(A, plan.boat);
   plan.leaves.slice(0, n.leaves).forEach((l) => leaf(A, l));
   const geometry = A.geometry(), material = windMaterial(), uni = material.userData.windUniforms;
   const mesh = new THREE.Mesh(geometry, material);
