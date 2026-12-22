@@ -11,8 +11,8 @@ import { hash01 } from './hashmath.js';
 /** The triangle ceiling for the whole mesh (a test holds it). */
 export const SHADE_MAX_TRIS = 500;
 const COOL = [0.006, 0.004, 0.016]; // the shade's colour: a deep blue-violet near black (vertex colours are linear: this is a dark that does not lighten the wall)
-const WALL_A = 0.3, FLOOR_A = 0.28, DISC_A = 0.45; // the deepest alpha of the wall's foot, the stones beside it, and a disc's middle
-const WARM = [1, 0.4, 0.1], GLOW_A = 0.42, GLOW_FROM = 1.5; // the lanterns' light on a wall: warm orange (linear), its deepest alpha (at the eaves), and the height it starts to climb from
+const WALL_A = 0.22, FLOOR_A = 0.2, DISC_A = 0.4; // the deepest alpha of the wall's foot, the stones beside it, and a disc's middle
+const WARM = [1, 0.4, 0.1], GLOW_A = 0.15, GLOW_FROM = 1.5; // the lanterns' light on a wall: warm orange (linear), its deepest alpha (at the eaves), and the height it starts to climb from
 const WALL_UP = 2.4, FLOOR_OUT = 1.3; // how far up the wall and out across the floor the shade reaches
 const LOOK = 6; // how far from a lane (m) a wall still counts as looked at (the square is wide)
 const SIDES = 12; // every disc is round (12 sides)
@@ -80,7 +80,7 @@ export function shadePieces() {
       if (!ok(u + 0.05)) { u += 0.5; continue; }
       let u1 = u;
       while (u1 < f.L && u1 - u < 30 && ok(u1 + 0.05)) u1 += 0.5;
-      if (u1 - u < 3) { u = u1 + 0.5; continue; }
+      if (u1 - u < 4.5) { u = u1 + 0.5; continue; }
       // the columns along the run: every run fades out to nothing over 0.8 m at both ends, a corner's too, so the sheet never shows past a house corner or leaves a bar on the paving beside it
       const tp = Math.min(0.8, (u1 - u) / 3), cols = [[u, 0], [u + tp, 1], [u1 - tp, 1], [u1, 0]];
       const mid = at((u + u1) / 2, 0), near = Math.min(...strings.map((st) => Math.hypot(st.x - mid[0], st.z - mid[1]))), glowK = Math.min(1, Math.max(0.35, 1.25 - near / 10)); // (a run near a lantern string is warmer)
