@@ -4,7 +4,7 @@
 import { addPhrases } from '../../clanphrases.js';
 
 export const KETTLEQUAY_LINES = Object.freeze({
-  'kettlequay.story.look': 'Dusk on the quay. The lamps are coming on, the last ferry is tied up at the end, and a plate is waiting for you by the fish corner.',
+  'kettlequay.story.look': 'Evening on the quay. The lamps are coming on, the last ferry is tied up at the end, and a plate is waiting for you by the fish corner.',
   'kettlequay.story.plate': 'Good. The quay looks after its cats. More plates are out at the other doors, so take any three more, in any order you like.',
   'kettlequay.story.round': 'Four plates, and every door lamp is warm. The ferry\'s kitten has wandered off the deck to find a warm wall. The tea garden has the warmest walls.',
   'kettlequay.story.nearer': 'A warm wall in the tea garden, up the path on the east side of the quay.',

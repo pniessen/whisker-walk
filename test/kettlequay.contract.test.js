@@ -556,6 +556,13 @@ describe('Kettle Quay: the story (Last Boat Home, slice 3)', () => {
     }
     expect(src).not.toMatch(/postcard\(|new THREE\.CanvasTexture|toDataURL|fillText/);
   });
+  it('says nothing from the series in either word set (the words lint: the same plain lines in both)', async () => {
+    const { withOffWords, bannedIn } = await import('./helpers/offwords.js');
+    const mine = () => [...Object.keys(lines).map((id) => phraseOf(id)), ...['kettlequay'].flatMap((p) => { const c = cardsMod.STORY_CARDS[p]; return [c.title, c.preview, ...c.done]; })];
+    const cardsMod = await import('../src/placestory/cards.js');
+    expect(mine().map((t) => bannedIn(t)).filter(Boolean)).toEqual([]);
+    withOffWords(() => { expect(mine().map((t) => bannedIn(t)).filter(Boolean)).toEqual([]); });
+  });
   it('two cats: the second cat\'s plate counts, so the story reads one shared count', () => {
     const rig = storyRig();
     rig.life.second({ x: -6, z: 20 });
