@@ -34,7 +34,7 @@ const lerpHex = (/** @type {THREE.Color} */ c, /** @type {number} */ hex, /** @t
 /**
  * One granite rock: sheeted, jointed, stained and lichened, standing from y0 up to y0 + H, painted per vertex. `ball` closes the bottom too (a capstone, a jamb).
  * @param {number} x @param {number} z @param {number} R @param {number} H
- * @param {{ y0?: number, salt?: number, base?: number, n?: number, prof?: [number, number][], ax?: number, az?: number, yaw?: number, ball?: boolean, joints?: number, rough?: number, plain?: boolean }} [o]
+ * @param {{ y0?: number, salt?: number, base?: number, n?: number, prof?: [number, number][], ax?: number, az?: number, yaw?: number, ball?: boolean, joints?: number, rough?: number, plain?: boolean, lean?: number }} [o]
  */
 export function tor(x, z, R, H, o = {}) {
   const { y0 = -0.15, salt = 1, base = C.tan, n = 14, prof = DOME_HI, ball = false } = o;
@@ -44,8 +44,9 @@ export function tor(x, z, R, H, o = {}) {
   const joint = Array.from({ length: n }, (_, j) => seg[j] > 1 - (o.joints ?? 0.12));
   const hv = (/** @type {number} */ k, /** @type {number} */ j) => hash01(salt + 7, (((j % n) + n) % n) * 5 + 1, Math.max(0, k) + 11);
   const lich = (/** @type {number} */ k, /** @type {number} */ j) => (hv(k, j) * 2 + hv(k - 1, j) + hv(k + 1, j) + hv(k, j - 1) + hv(k, j + 1)) / 6; // soft blotches, smooth both ways round
-  const lean = [(hash01(x, z, salt + 3) - 0.5) * 0.5 * R, (hash01(x, z, salt + 4) - 0.5) * 0.5 * R];
-  /** @type {number[][]} */ const vp = []; /** @type {number[][]} */ const vc = [];
+  const lean = [(hash01(x, z, salt + 3) - 0.5) * (o.lean ?? 0.5) * R, (hash01(x, z, salt + 4) - 0.5) * (o.lean ?? 0.5) * R];
+  const vp = /** @type {number[][]} */ ([]);
+  const vc = /** @type {number[][]} */ ([]);
   for (let k = 0; k < rows; k++) {
     const [t, rr] = prof[k]; vp.push([]); vc.push([]);
     for (let j = 0; j < n; j++) {
@@ -65,7 +66,8 @@ export function tor(x, z, R, H, o = {}) {
       vc[k].push(_a.r, _a.g, _a.b);
     }
   }
-  /** @type {number[]} */ const pos = []; /** @type {number[]} */ const col = [];
+  const pos = /** @type {number[]} */ ([]);
+  const col = /** @type {number[]} */ ([]);
   /** @param {number} k @param {number} j */ const V = (k, j) => [vp[k][(j % n) * 3], vp[k][(j % n) * 3 + 1], vp[k][(j % n) * 3 + 2], vc[k][(j % n) * 3], vc[k][(j % n) * 3 + 1], vc[k][(j % n) * 3 + 2]];
   /** @param {number[][]} vs */ const tri = (vs) => { for (const v of vs) { pos.push(v[0], v[1], v[2]); col.push(v[3], v[4], v[5]); } };
   for (let k = 0; k < rows - 1; k++) {
@@ -93,7 +95,7 @@ export function tor(x, z, R, H, o = {}) {
 const MOUND = /** @type {[number, number][]} */ ([[0, 1], [0.08, 0.8], [0.25, 0.7], [0.5, 0.64], [0.75, 0.53], [0.92, 0.38], [1, 0.16]]);
 /** A termite mound (a cathedral of dust-brown earth: a broad skirt, then ribs and flutes tapering to a blunt chimney) of size `s` (0.6 s across at the foot, about 1.15 s tall). */
 export function termiteMound(/** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ s, /** @type {number} */ base) {
-  return tor(x, z, 0.6 * s, 1.15 * s + 0.1, { y0: -0.1, salt: 83, n: 12, prof: MOUND, base, rough: 0.5, plain: true, joints: 0.35, ax: 1, az: 1 });
+  return tor(x, z, 0.55 * s, 1.15 * s + 0.1, { y0: -0.1, salt: 83, n: 12, prof: MOUND, base, rough: 0.34, lean: 0.1, plain: true, joints: 0.35, ax: 1, az: 1 });
 }
 
 /** Fallen blocks at the kopje's foot: [dx from the middle of the rocks, dz, radius, height]. Paw-high (under 0.3 m): the cat walks over them, no collider. */
@@ -122,11 +124,11 @@ export function addKopje(/** @type {Kit} */ kit, /** @type {Mats} */ M, /** @typ
   // the additions
   const frame = { n: hi ? 8 : 7, prof: BALL };
   const s2 = Math.SQRT1_2;
-  for (const k of [-1, 1]) rock(tor(D.x + k * 0.9 * s2, D.z - k * 0.9 * s2, 0.5, 1.0, { ...frame, salt: 41 + k, y0: -0.1 })); // the jamb stones
+  for (const k of [-1, 1]) rock(tor(D.x + k * 0.55 * s2, D.z - k * 0.55 * s2, 0.4, 1.0, { ...frame, salt: 41 + k, y0: -0.1 })); // the jamb stones
   rock(tor(D.x - 0.05, D.z - 0.05, 0.95, 0.5, { ...frame, salt: 44, y0: 0.62, ax: 1.25, az: 0.9, yaw: -Math.PI / 4, base: C.dark })); // the lintel slab over the mouth
   rock(tor(B.x - 0.2, B.z - 0.1, 1.1, 1.05, { ...frame, salt: 46, y0: B.h - 0.4 })); // the capstone on the boulder
   if (!hi) return;
   const mx = (B.x + big.x) / 2, mz = (B.z + big.z) / 2;
-  rock(tor(mx, mz, 1.15, 2.0, { n: 10, prof: DOME_LO, salt: 51, ax: 1.2, az: 0.85, yaw: Math.atan2(big.z - B.z, big.x - B.x), base: C.dark })); // the whaleback joining the two
+  rock(tor(mx + 1.4, mz - 0.5, 0.9, 1.8, { n: 10, prof: DOME_LO, salt: 51, ax: 1.2, az: 0.85, yaw: Math.atan2(big.z - B.z, big.x - B.x), base: C.dark })); // the whaleback joining the two
   SCREE.forEach(([x, z, r, h], i) => rock(tor(x, z, r, h + 0.1, { n: 6, prof: DOME_LO, salt: 61 + i })));
 }
