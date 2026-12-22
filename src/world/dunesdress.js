@@ -1,9 +1,9 @@
 // =============================================================================
-// DUNE OASIS beauty pass: landmark and walls, the dressing. What the built things gain on top of their plain shapes, all in ONE extra merged bucket ('dress', one draw call):
+// DUNE OASIS beauty pass: landmark and walls, the dressing. What the built things gain on top of their plain shapes, all at the END of the stage's merged 'solid' bucket (no mesh more, no draw call more):
 //   - the tents' seam piping (a rope sewn along every seam, wall and roof) and their scalloped eave valance,
 //   - the awning's front and back beams and its scalloped valance,
 //   - the ruined gate's back wall: coursed blocks (running bond, chipped corners) either side of the doorway, tall by the pillar and broken down toward the door, and the sand drifted at its foot.
-// The stage draws it all (it has no tier); the place's life trims the SAME mesh by a draw range: LOW shows the first group (about half), LITE none. Nothing moves, so reduced motion is the same.
+// The stage draws it all (it has no tier); the place's life trims the 'solid' mesh's draw range from its end: LOW shows the first group (at most half), LITE none. Nothing moves, so reduced motion is the same.
 // Pieces are ordered whole groups first (piping, beams) then the rest, so a draw range never cuts a piece in two. The wall stands on the gate platform's back edge (inside the platform's own circles).
 // Nature: sun-bleached canvas on a rope-sewn frame, dust gathered at the foot; sandstone ashlar laid in courses, windblown sand banked against the lee of a wall.
 // Seeded by hash01 of each piece's own place; no random number, no clock, no collider, no light.
@@ -159,7 +159,7 @@ export function drawDress(kit, M) {
   const half = all / 2;
   // the first group is what LOW shows: it must be at most half (move whole pieces from it to the second group until it is)
   while (low > half && one.length) { const g = /** @type {THREE.BufferGeometry} */ (one.pop()); two.unshift(g); low -= count(g); }
-  for (const g of [...one, ...two]) kit.put('dress', M.paint, g);
+  for (const g of [...one, ...two]) kit.put('solid', M.paint, g); // (the end of the solid bucket)
   DRESS.low = low; DRESS.all = all;
 }
 
@@ -167,13 +167,12 @@ export function drawDress(kit, M) {
 /** @param {'high' | 'low' | 'lite'} rung */
 export function dressShown(rung) { return rung === 'lite' ? 0 : rung === 'low' ? DRESS.low : DRESS.all; }
 
-/** Trims the drawn dressing for the rung (the same mesh: no new draw). */
+/** Trims the drawn dressing for the rung: the dressing is the END of the 'solid' mesh, so the draw range stops short of the part the rung hides (the same mesh: no new draw). */
 /** @param {THREE.Object3D} scene @param {'high' | 'low' | 'lite'} rung */
 export function trimDress(scene, rung) {
-  const m = /** @type {THREE.Mesh | undefined} */ (scene.getObjectByName('dunes:dress'));
+  const m = /** @type {THREE.Mesh | undefined} */ (scene.getObjectByName('dunes:solid'));
   if (!m) return 0;
   const n = dressShown(rung);
-  m.geometry.setDrawRange(0, n * 3);
-  m.visible = n > 0;
+  m.geometry.setDrawRange(0, (m.geometry.attributes.position.count / 3 - (DRESS.all - n)) * 3);
   return n;
 }

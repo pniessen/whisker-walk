@@ -19,7 +19,7 @@ export function tentPoint(t, n, j, row) {
   const wallH = t.h * 0.34;
   if (row <= 2) { // the wall: it billows between the seams, a little at the foot, most at the middle
     const y = (wallH * row) / 2;
-    const rr = t.r * (1 + (odd ? [0.012, 0.03, 0.016][row] : 0));
+    const rr = t.r * (1 + (odd ? [0.012, 0.03, 0.016][row] : 0)) * (j === 4 ? [0.93, 0.93, 0.96][row] : 1); // (the door's seam, j 4, is set back: the door stands in the notch)
     return [Math.cos(a) * rr, y, Math.sin(a) * rr];
   }
   const q = (row - 3) / 3; // 0 at the eave .. 1 at the peak

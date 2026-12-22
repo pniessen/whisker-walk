@@ -11,7 +11,6 @@ import * as P from './dunesplan.js';
 import { drawGate, drawBoulders, drawButtes } from './dunesrock.js'; // the stone (the beauty pass)
 import { drawPalmBig } from './dunespalms.js'; // the palms (the big-plants pass)
 import { tentCloth } from './dunescanvas.js'; // the tents' cloth (the landmark-and-walls pass)
-import { drawDress } from './dunesdress.js'; // piping, valances, the gate's back wall (one extra bucket, trimmed by the life)
 
 /** @typedef {K.Kit} Kit */
 /** @typedef {K.Mats} Mats */
@@ -74,7 +73,7 @@ function drawTentDoor(kit, M, t) {
   const y0 = ground(t.x, t.z);
   const c = Math.cos(t.yaw); const s = Math.sin(t.yaw);
   const at = (/** @type {number} */ lx, /** @type {number} */ lz) => [t.x + lx * c + lz * s, t.z - lx * s + lz * c];
-  const [dx, dz] = at(0, t.r * 1.045); const [fx, fz] = at(0.68, t.r * 1.05); // (in front of the billowing cloth)
+  const [dx, dz] = at(0, t.r * 0.95); const [fx, fz] = at(0.68, t.r * 0.95); // (in the notch the cloth leaves at the door's seam)
   solid(kit, M, K.place(new THREE.BoxGeometry(0.95, 1.5, 0.08), dx, y0 + 0.75, dz, { yaw: t.yaw }), 0x3a2a22);
   solid(kit, M, K.place(new THREE.BoxGeometry(0.42, 1.45, 0.07), fx, y0 + 0.75, fz, { yaw: t.yaw }), t.b);
 }
@@ -158,7 +157,7 @@ function drawFlora(kit, M) {
     const y0 = ground(t.x, t.z);
     for (let k = 0; k < 4; k++) {
       const a = t.yaw + k * 1.6;
-      const g = new THREE.ConeGeometry(0.05 * t.s, 0.65 * t.s, 3); g.translate(0, 0.32 * t.s, 0); g.rotateZ(0.14 + 0.05 * k); g.rotateY(a);
+      const g = new THREE.ConeGeometry(0.05 * t.s, 0.65 * t.s, 3, 1, true); g.translate(0, 0.32 * t.s, 0); g.rotateZ(0.14 + 0.05 * k); g.rotateY(a);
       soft(kit, M, K.place(g, t.x, y0 - 0.02, t.z), k % 2 ? 0xb4a458 : 0x9d9248, k);
     }
   }
@@ -166,7 +165,7 @@ function drawFlora(kit, M) {
     const y0 = ground(r.x, r.z);
     for (let k = 0; k < 5; k++) {
       const a = k * 1.3 + r.x;
-      const g = new THREE.ConeGeometry(0.045 * r.s, 1.2 * r.s, 3); g.translate(0, 0.6 * r.s, 0); g.rotateZ(0.03 + 0.02 * k); g.rotateY(a);
+      const g = new THREE.ConeGeometry(0.045 * r.s, 1.2 * r.s, 3, 1, true); g.translate(0, 0.6 * r.s, 0); g.rotateZ(0.03 + 0.02 * k); g.rotateY(a);
       soft(kit, M, K.place(g, r.x, y0 - 0.02, r.z), k % 2 ? 0x5c8f45 : 0x6fa04f, k);
     }
   }
@@ -185,5 +184,4 @@ export function drawStage(kit, M) {
   drawBoulders(kit, M);
   drawFlora(kit, M);
   drawButtes(kit, M);
-  drawDress(kit, M);
 }

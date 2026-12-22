@@ -9,7 +9,7 @@ import { createBoardLive, createDunesPrompts } from './dunesboardlive.js';
 import { createDunesLife, lifeRung } from './duneslife.js';
 import { drawPrints, trimPrints } from './dunesprints.js';
 import { addSway } from './dunessway.js';
-import { trimDress } from './dunesdress.js';
+import { drawDress, trimDress } from './dunesdress.js';
 import { createShrubs } from './dunesshrubs.js'; // the oasis shrubs (the big-plants pass: the nature kit's makeShrub)
 import { ST } from './dunesstages.js';
 
@@ -18,7 +18,7 @@ ST.b = Object.freeze({
     const M = K.hollowMaterials();
     const kit = K.createKit('dunes');
     drawStage(kit, M);
-    drawSlide(kit, M);
+    drawSlide(kit, M); drawDress(kit, M); // (the dressing goes in last: the end of the 'solid' bucket, so the life can trim it by a draw range, dunesdress.js)
     drawPrints(kit); // the camels' round prints (dunesprints.js; the life trims them on the lower rungs)
     for (const m of kit.meshes()) { if (m.name === 'dunes:track' || m.name === 'dunes:prints') m.userData.noCast = true; if (m.name === 'dunes:soft') addSway(m); scene.add(m); } // (the slide's ribbons are flat on the sand: the shadow pass skips them; the soft bucket leans in the wind, dunessway.js)
   },
