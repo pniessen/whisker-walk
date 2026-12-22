@@ -543,3 +543,70 @@ describe('The Great Wall: rock and bark (beauty pass, greatwallstone.js)', () =>
     expect(meshesNamed(scene, 'greatwall:rockbark')).toHaveLength(0);
   });
 });
+
+const F = await import('../src/world/greatwallfar.js');
+
+describe('The Great Wall: the far view and the air (beauty pass, greatwallfar.js)', () => {
+  const tris = (/** @type {THREE.BufferGeometry} */ g) => (g.index ? g.index.count : g.attributes.position.count) / 3;
+  const meshesNamed = (/** @type {THREE.Object3D} */ root, /** @type {string} */ name) => { const out = /** @type {THREE.Object3D[]} */ ([]); root.traverse((o) => { if (o.name === name) out.push(o); }); return out; };
+
+  it('lays the same far view every time (plain numbers, no random draw, no clock) and the same geometry', () => {
+    const a = F.farPlan('high'), b = F.farPlan('high');
+    expect(b).toEqual(a);
+    expect(Array.from(F.ridgeGeometry(a).attributes.position.array)).toEqual(Array.from(F.ridgeGeometry(b).attributes.position.array));
+    expect(Array.from(F.cloudGeometry(a).attributes.color.array)).toEqual(Array.from(F.cloudGeometry(b).attributes.color.array));
+    expect(readSource('src/world/greatwallfar.js')).not.toMatch(/Math\.random|Date\.now|performance\.now|requestAnimationFrame|new THREE\.Clock/);
+  });
+
+  it('keeps the ridges far off the walk and its colliders, and the cloud shadows over the shoulder and the deck only', () => {
+    const B = P.GREATWALL_BOUNDS;
+    for (const r of F.RIDGES) expect(r.z < B.minZ - 40 || r.z > B.maxZ + 40, 'ridge well outside the play area').toBe(true);
+    for (const c of area.colliders) for (const r of F.RIDGES) expect(Math.abs(c.z - r.z)).toBeGreaterThan(30);
+    for (const [, z, hu, hz, deck] of F.farPlan('high').blobs) {
+      if (deck) expect(Math.abs(z - P.DECK.z) + hz, 'on the deck').toBeLessThanOrEqual(P.DECK.w / 2 + 0.9);
+      else { expect(z - hz * 1.15).toBeGreaterThanOrEqual(-1); expect(z + hz * 1.15).toBeLessThanOrEqual(P.SHOULDER.z1 + 0.5); }
+      expect(hu).toBeLessThanOrEqual(16);
+    }
+    const g = F.ridgeGeometry(F.farPlan('high')).attributes.position;
+    for (let i = 0; i < g.count; i++) expect(Number.isFinite(g.getY(i))).toBe(true);
+  });
+
+  it('keeps counts capped (under 2,500 triangles, two meshes, two draws), LOW at most half, LITE none', () => {
+    const count = (/** @type {string} */ lv) => { const p = F.farPlan(lv); return tris(F.ridgeGeometry(p)) + tris(F.cloudGeometry(p)); };
+    expect(count('high')).toBeLessThanOrEqual(2500);
+    expect(count('low')).toBeGreaterThan(0);
+    expect(count('low')).toBeLessThanOrEqual(count('high') / 2);
+    expect(F.farPlan('lite').ridges).toEqual([]);
+    expect(F.farPlan('lite').blobs).toEqual([]);
+    for (const lv of ['high', 'low']) for (const x of F.farPlan(lv).ridges.flatMap((r) => r.xs)) expect(Math.abs(x)).toBeLessThanOrEqual(360);
+  });
+
+  it('is laid by the life stage as two non-casting meshes with no light, drifts on the walk\'s own dt, holds one still frame in reduced motion, and goes with the walk; LITE lays none', async () => {
+    const { loadGreatwallStages } = await import('../src/world/greatwallstages.js');
+    await loadGreatwallStages();
+    const lights = (/** @type {THREE.Object3D} */ root) => { let n = 0; root.traverse((o) => { if (/** @type {any} */ (o).isLight) n++; }); return n; };
+    for (const reducedMotion of [false, true]) {
+      const scene = new THREE.Scene(), a = build(scene);
+      const lightsBefore = lights(scene);
+      const life = a.life(/** @type {any} */ ({ scene, ground: a.ground, reducedMotion, tier: null, audio: null }));
+      const far = meshesNamed(scene, 'greatwall:farview'), shade = meshesNamed(scene, 'greatwall:cloudshade');
+      expect(far).toHaveLength(1);
+      expect(shade).toHaveLength(1);
+      for (const m of [far[0], shade[0]]) { expect(/** @type {THREE.Mesh} */ (m).castShadow).toBe(false); expect(m.children.length).toBe(0); }
+      expect(lights(scene), 'no new light').toBe(lightsBefore);
+      const x0 = shade[0].position.x;
+      for (let i = 0; i < 90; i++) life.update(1 / 30, i / 30, { x: -48, z: 15 }, null, undefined);
+      if (reducedMotion) expect(shade[0].position.x, 'the still frame').toBe(x0);
+      else expect(shade[0].position.x, 'the shadows drift east').toBeGreaterThan(x0);
+      expect(far[0].position.length(), 'the ridges stand still').toBe(0);
+      life.dispose();
+      expect(meshesNamed(scene, 'greatwall:farview')).toHaveLength(0);
+      expect(meshesNamed(scene, 'greatwall:cloudshade')).toHaveLength(0);
+    }
+    const scene = new THREE.Scene(), a = build(scene);
+    a.life(/** @type {any} */ ({ scene, ground: a.ground, reducedMotion: false, tier: { bare: true }, audio: null })).dispose();
+    expect(meshesNamed(scene, 'greatwall:farview')).toHaveLength(0);
+    expect(F.cloudSlide(null)).toBe(F.CLOUD.still);
+    expect(F.cloudSlide(1e6)).toBeLessThan(F.CLOUD.period);
+  });
+});
