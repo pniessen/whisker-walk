@@ -1,0 +1,169 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Lavender Valley slice 3: the story (The Slow Afternoon), from the cat's eye</title>
+<style>html,body{margin:0;overflow:hidden;background:#000}</style>
+<!-- Lavender Valley slice 3 (the story). The built place with its own light and its life (apprentice, bees), and the REAL story started through src/placestory/hook.js and the story host, a scripted cat playing it:
+     the bunch picture over the basket, the bunch at the barn's rack, the lead bee and its stops, the hollow olive, the sit on the marked row and the bee on her paw, the view bench.
+     Driven by tools/verify/lavender-story-shot.mjs: window.__shot(name) plays the script forward to the named moment (names in order), window.__stats(). Not the whole walk: no post effects, HUD or sound.
+     The walk's carry list is a small stand-in here (things lie where they are put and follow the cat's mouth). -->
+<script type="module">
+  import * as THREE from 'three';
+  import { setUpRenderer } from '/src/boot/rendersetup.js';
+  import { createSun, createFill } from '/src/render/rig.js';
+  import { applyDusk } from '/src/render/dusk.js';
+  import { buildCat } from '/src/cat/model.js';
+  import { loadLavenderStages } from '/src/world/lavenderstages.js';
+  import { build } from '/src/world/lavender.js';
+  import { startPlaceStory, loadPlaceStory } from '/src/placestory/hook.js';
+  import * as SR from '/src/placestory/lavender/beats.js';
+
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  document.body.append(renderer.domElement);
+  const env = setUpRenderer(renderer, true);
+  renderer.setPixelRatio(1);
+  await loadLavenderStages();
+  const scene = new THREE.Scene();
+  const area = build(scene, {});
+  scene.environment = env;
+  const sun = createSun();
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  Object.assign(sun.shadow.camera, { left: -60, right: 60, top: 60, bottom: -60, near: 1, far: 200 });
+  sun.position.setLength(70);
+  const fill = createFill(area.groundBounce);
+  scene.add(sun, fill);
+  const look = applyDusk({ scene, sun, fill, areaData: area });
+  scene.environmentIntensity = look.envScale;
+  const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.1, 400);
+  const cat = buildCat('tabby');
+  scene.add(cat);
+  const life = area.life({ reducedMotion: false });
+  const gy = (x, z) => area.ground.y(x, z);
+
+  const things = new Map();
+  const mouth = { held: null };
+  const carry = {
+    mouth,
+    items: {
+      list: [],
+      addHidden(c) { const it = { ...c, story: false, onGround: false }; it.mesh.visible = false; scene.add(it.mesh); things.set(c.id, it); this.list.push(it); return it; },
+      placeAt(id, x, z) { const it = things.get(id); it.mesh.position.set(x, gy(x, z), z); it.mesh.visible = true; it.onGround = true; },
+      showAt() {}, hold() {},
+      take(id) { const it = things.get(id); if (!it) return; it.mesh.removeFromParent(); things.delete(id); this.list.splice(this.list.indexOf(it), 1); },
+    },
+  };
+
+  const state = { placeStories: {}, walks: { lavender: 0 } };
+  const toasts = [];
+  const walk = {
+    scene, areaData: area, ground: area.ground, reducedMotion: false, seed: 11, camera,
+    progression: { state, savePlaceStory: () => false },
+    hud: { toast: (text, pts, opts) => { toasts.push(text); opts?.onShown?.(); }, setToastHold() {} },
+    log: { awardOnce: () => 0 }, audio: {},
+  };
+  const session = { cat, carry, story: null, fx: { burst() {} }, pounceTime: 0, areaLife: life };
+  await loadPlaceStory('lavender', false);
+  startPlaceStory(session, { sessionStore: { isCurrent: () => true }, areaId: 'lavender', note: (where, err) => console.error(where, err), walk });
+  const story = session.story;
+  if (!story) throw new Error('no story for lavender');
+  const { running } = await import('/src/placestory/lavender/index.js');
+
+  let clock = 0, heading = 0, fixed = null;
+  const place = () => {
+    const c = cat.position;
+    if (fixed) { camera.position.set(fixed.at[0], fixed.at[1], fixed.at[2]); camera.lookAt(fixed.look[0], fixed.look[1], fixed.look[2]); return; }
+    const sx = Math.sin(heading), cz = Math.cos(heading);
+    camera.position.set(c.x - sx * 4.6 + cz * 1.2, c.y + 2.3, c.z - cz * 4.6 - sx * 1.2);
+    camera.lookAt(c.x + sx * 3, c.y + 0.8, c.z + cz * 3);
+  };
+  const frame = (dt) => {
+    for (const [id, it] of things) {
+      if (mouth.held?.id === id) it.mesh.position.set(cat.position.x + Math.sin(heading) * 0.55, cat.position.y + 0.3, cat.position.z + Math.cos(heading) * 0.55);
+    }
+    place();
+    life.update(dt, clock, cat.position);
+    story.update(dt, (clock += dt), cat.position);
+  };
+  const wait = (secs, until = () => false) => { for (let i = 0; i < secs * 30 && !until(); i++) frame(1 / 30); };
+  const toward = (p) => { heading = Math.atan2(p.x - cat.position.x, p.z - cat.position.z); cat.rotation.y = heading + Math.PI; };
+  const put = (p) => { cat.position.set(p.x, gy(p.x, p.z), p.z); };
+  const press = () => { story.offer({ cat: { position: cat.position }, prompt: null }, () => {}); story.interact(); };
+  const catAt = (p, face, secs = 0.6) => { put(p); toward(face); wait(secs); };
+  const cam = (at, lk, widen = true) => { const f = widen && innerWidth < 600 ? 1.6 : 1; fixed = { at: [lk[0] + (at[0] - lk[0]) * f, at[1] + (f - 1) * 1.2, lk[2] + (at[2] - lk[2]) * f], look: lk }; place(); };
+  const bee = () => running.now.bee;
+  const SHOTS = {
+    'arrival': () => { // the basket of cut bunches by the apprentice, the bunch picture over it
+      fixed = null;
+      catAt({ x: SR.BASKET.x + 3.2, z: SR.BASKET.z + 3.4 }, SR.BASKET, 0.5);
+      cam([SR.BASKET.x + 5.2, gy(SR.BASKET.x, SR.BASKET.z) + 2.6, SR.BASKET.z + 6.2], [SR.BASKET.x - 1.5, gy(SR.BASKET.x, SR.BASKET.z) + 1.0, SR.BASKET.z - 0.5]);
+    },
+    'carry': () => { // the bunch in her mouth, on the way to the barn
+      fixed = null;
+      const it = [...things.values()][0];
+      put(it.mesh.position); mouth.held = { id: it.id }; toward(SR.RACK); wait(0.5);
+      catAt({ x: SR.RACK.x + 4, z: SR.RACK.z + 3 }, SR.RACK, 0.5);
+    },
+    'rack': () => { // at the barn's racks: what to press, and the bunch hung
+      fixed = null;
+      catAt({ x: SR.RACK.x + 1.5, z: SR.RACK.z + 0.5 }, SR.BARN ?? { x: SR.RACK.x - 5, z: SR.RACK.z }, 0.4);
+      cam([SR.RACK.x + 6, gy(SR.RACK.x, SR.RACK.z) + 3.0, SR.RACK.z + 6.5], [SR.RACK.x - 2, gy(SR.RACK.x, SR.RACK.z) + 1.5, SR.RACK.z - 1]);
+      press(); mouth.held = null; wait(1.0);
+    },
+    'lead-bee': () => { // the lead bee waits at its first stop, the bee picture over it
+      fixed = null;
+      const b = bee();
+      catAt({ x: b.x - 2.6, z: b.z + 2.4 }, b, 0.5);
+      cam([b.x - 5.4, gy(b.x, b.z) + 2.4, b.z + 5.0], [b.x + 0.5, gy(b.x, b.z) + 1.3, b.z]);
+    },
+    'follow': () => { // part way along the rows, the bee a few steps ahead
+      fixed = null;
+      const s = SR.ROUTE[2];
+      catAt({ x: s.x + 3, z: s.z - 2 }, s, 0.5);
+      for (let i = 0; i < 12; i++) { put({ x: cat.position.x - 0.2, z: cat.position.z + 0.1 }); wait(0.2); }
+      const b = bee();
+      cam([b.x + 4.5, gy(b.x, b.z) + 3.0, b.z + 6], [b.x - 1.0, gy(b.x, b.z) + 1.0, b.z - 0.5]);
+    },
+    'hollow': () => { // at the hollow olive by the hive: the bees are home
+      fixed = null;
+      for (const s of SR.ROUTE) { put(s); wait(8); }
+      catAt({ x: SR.HOLLOW.x + 2.4, z: SR.HOLLOW.z - 1.8 }, { x: -44, z: 36 }, 1.5);
+      cam([SR.HOLLOW.x + 6, gy(SR.HOLLOW.x, SR.HOLLOW.z) + 2.8, SR.HOLLOW.z - 5], [-43, gy(-44, 36) + 1.4, 36.5]);
+    },
+    'sit-row': () => { // at the marked row: what to press
+      fixed = null;
+      catAt({ x: SR.ROW.x + 1.2, z: SR.ROW.z + 0.4 }, { x: SR.ROW.x - 6, z: SR.ROW.z - 3 }, 0.5);
+      cam([SR.ROW.x + 5.5, gy(SR.ROW.x, SR.ROW.z) + 2.6, SR.ROW.z + 5.2], [SR.ROW.x - 1.5, gy(SR.ROW.x, SR.ROW.z) + 0.9, SR.ROW.z - 1]);
+    },
+    'sit-still': () => { // sitting: the hum comes closer
+      fixed = null;
+      press(); wait(3.5);
+      cam([SR.ROW.x + 4.2, gy(SR.ROW.x, SR.ROW.z) + 1.9, SR.ROW.z + 4.4], [SR.ROW.x - 0.8, gy(SR.ROW.x, SR.ROW.z) + 0.7, SR.ROW.z - 0.6]);
+    },
+    'bee-on-paw': () => { // the bees have settled: one tiny bee on her paw
+      fixed = null;
+      wait(3.0);
+      cam([SR.ROW.x + 2.6, gy(SR.ROW.x, SR.ROW.z) + 1.5, SR.ROW.z + 3.0], [SR.ROW.x + 0.1, gy(SR.ROW.x, SR.ROW.z) + 0.55, SR.ROW.z + 0.3]);
+    },
+    'bench': () => { // up on the top terrace at the view bench, the village over the hill
+      fixed = null;
+      catAt({ x: SR.VIEW.x + 0.3, z: SR.VIEW.z + 5 }, SR.VIEW, 0.5);
+      wait(0.6);
+      cam([SR.VIEW.x - 2.6, gy(SR.VIEW.x, SR.VIEW.z) + 2.4, SR.VIEW.z + 9.5], [SR.VIEW.x + 1.6, gy(SR.VIEW.x, SR.VIEW.z) + 1.0, SR.VIEW.z + 0.5]);
+    },
+    'told': () => { // the bell has rung, the bees have gone home
+      fixed = null;
+      catAt({ x: SR.VIEW.x, z: SR.VIEW.z - 0.5 }, { x: SR.VIEW.x, z: SR.VIEW.z - 10 }, 3);
+    },
+  };
+  window.__spots = Object.keys(SHOTS);
+  window.__shot = (name) => {
+    camera.aspect = innerWidth / innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(innerWidth, innerHeight);
+    SHOTS[name]();
+    renderer.render(scene, camera);
+    return name;
+  };
+  window.__stats = () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, beat: running.now.beat, toasts: toasts.length, state: running.now.state, bee: running.now.bee });
+  window.__ready = true;
+</script>
