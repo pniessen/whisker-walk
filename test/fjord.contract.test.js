@@ -541,6 +541,8 @@ describe('Fjord Harbour: birds and insects (beauty pass)', () => {
     for (const m of [...meshes(w.birds.object), ...meshes(w.insects.object)]) expect([m.castShadow, m.receiveShadow]).toEqual([false, false]);
     w.dispose();
     expect(s.children.length).toBe(0);
+  });
+});
 
 describe('Fjord Harbour: rock and bark (beauty pass)', async () => {
   const R = await import('../src/world/fjordrock.js');

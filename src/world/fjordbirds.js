@@ -41,7 +41,7 @@ export function createFjordWild(/** @type {Ctx} */ ctx) {
   });
   const sites = flowerSites(), s0 = sites[0];
   const insects = makeInsects({
-    insects: [...BUTTERFLY_SPOTS.map(([i, y], k) => ({ kind: 'butterfly', x: sites[i][0], z: sites[i][2], y, scale: 3, colours: [...BUTTERFLY_COLOURS[k ? 3 : 0]] })), { kind: 'bee', x: s0[0], z: s0[2], y: s0[1], scale: 3 }],
+    insects: [...BUTTERFLY_SPOTS.map(([i, y], k) => ({ kind: /** @type {const} */ ('butterfly'), x: sites[i][0], z: sites[i][2], y, scale: 3, colours: [...BUTTERFLY_COLOURS[k ? 3 : 0]] })), { kind: /** @type {const} */ ('bee'), x: s0[0], z: s0[2], y: s0[1], scale: 3 }],
     sites, seed: 7, quality, reducedMotion: still, near: 30, name: 'fjord:insects',
   });
   const group = new Group(); group.name = 'fjord:wild'; group.add(birds.object, insects.object); ctx.scene.add(group);
