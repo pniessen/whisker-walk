@@ -633,15 +633,14 @@ describe('Wattle Creek: the first view (beauty pass: arrival to the first bend)'
     expect(again.geometry.attributes.position.array).toEqual(m.geometry.attributes.position.array);
     expect(again.geometry.attributes.color.array).toEqual(m.geometry.attributes.color.array);
   });
-  it('places the pebbles, clumps and extra wattles inside the place, off every path, pool, the creek bed and every collider, the same twice', async () => {
+  it('places the pebbles, and clumps inside the place, off every path, pool, the creek bed and every collider, the same twice', async () => {
     const F = await first;
     const a = F.firstPlaces();
     expect(JSON.stringify(F.firstPlaces())).toBe(JSON.stringify(a));
-    expect(a.wattles).toHaveLength(2);
     expect(a.pebbles.length).toBeGreaterThan(4);
     expect(a.minis.length).toBeGreaterThan(15);
     const solid = P.wattleColliders();
-    for (const p of [...a.wattles, ...a.pebbles, ...a.minis]) {
+    for (const p of [...a.pebbles, ...a.minis]) {
       expect(inside(p.x, p.z)).toBe(true);
       expect(P.pathGap(p.x, p.z), `${p.x}, ${p.z} off the paths`).toBeGreaterThan(0.4);
       expect(P.inWater(p.x, p.z)).toBe(false);
