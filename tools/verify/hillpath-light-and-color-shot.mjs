@@ -18,9 +18,10 @@ const size = { w, h };
 const sleep = (/** @type {number} */ ms) => new Promise((r) => setTimeout(r, ms));
 mkdirSync(out, { recursive: true });
 
-const server = await createServer({ root: ROOT, server: { port: 0, host: '127.0.0.1' }, logLevel: 'error' });
+const alias = mode === 'before' ? [{ find: /^.*\/hillpathlight\.js$/, replacement: join(ROOT, 'tools/verify/hillpath-light-and-color-stub.js') }] : [];
+const server = await createServer({ root: ROOT, resolve: { alias }, server: { port: 0, host: '127.0.0.1' }, logLevel: 'error' });
 await server.listen();
-const url = `${server.resolvedUrls?.local[0]}tools/verify/verify-hillpath-light-and-color.html${mode === 'before' ? '?off=1' : ''}`;
+const url = `${server.resolvedUrls?.local[0]}tools/verify/verify-hillpath-light-and-color.html`;
 const chrome = await launchChrome({ chrome: findChrome(process.env.WW_CHROME ?? (existsSync(SHELL) ? SHELL : undefined)), headed: false, gpu: undefined, angle: null, audio: 'off', plant: null, ...size });
 try {
   const tab = await openTab(chrome.port, url);
@@ -38,7 +39,7 @@ try {
   for (const name of only && only !== 'all' ? only.split(',') : await evalIn(tab, 'window.__spots')) {
     await evalIn(tab, `window.__shot(${JSON.stringify(name)})`);
     const shot = await tab.send('Page.captureScreenshot', { format: 'png' });
-    writeFileSync(join(out, `${name}-${mode}-${dims}.png`), Buffer.from(shot.data, 'base64'));
+    writeFileSync(join(out, `${name}-${dims}.png`), Buffer.from(shot.data, 'base64'));
     console.log(`shot ${name} ${JSON.stringify(await evalIn(tab, 'window.__stats()'))}`);
   }
   if (errors.length) console.log(`page errors:\n${errors.slice(0, 5).join('\n')}`);

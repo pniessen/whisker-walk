@@ -18,7 +18,7 @@ import { hash01 } from './hashmath.js';
 
 const SUN_H = Object.freeze({ x: -0.8321, z: -0.5547 }); // the sun's horizontal direction (the rig puts it at -36, 15, -24): toward it is the lit side
 const SUN3 = Object.freeze({ x: -0.7987, y: 0.3328, z: -0.5325 }); // the unit vector toward the sun
-const WARM = Object.freeze([1.2, 1.1, 0.78]), COOL = Object.freeze([0.74, 0.88, 1.12]);
+const WARM = Object.freeze([1.14, 1.07, 0.86]), COOL = Object.freeze([0.87, 0.94, 1.06]);
 const clamp01 = (/** @type {number} */ v) => (v < 0 ? 0 : v > 1 ? 1 : v);
 
 /** 'lite' (bare or rung 7+): no added mesh; 'low' (name low, no shadows, rung 3+): half; else 'high'. */
@@ -50,13 +50,13 @@ export function groundLight(/** @type {number} */ x, /** @type {number} */ z) {
   const gx = (meshY(x + H, z) - meshY(x - H, z)) / (2 * H), gz = (meshY(x, z + H) - meshY(x, z - H)) / (2 * H), il = 1 / Math.hypot(gx, 1, gz);
   const lit = clamp01(0.5 + (-gx * il * SUN3.x + il * SUN3.y - gz * il * SUN3.z - 0.31) * 2.6); // 0 turned away, 1 turned to the sun (a flat spot: 0.5)
   mix3(_s, COOL, WARM, 0.15 + 0.85 * lit);
-  let level = 0.8 + 0.4 * lit;
+  let level = 0.98 + 0.2 * lit;
   // hollows are deeper and bluer, crests brighter and yellower: the height against the mean of a ring round it
   let mean = 0;
   for (let k = 0; k < 8; k++) { const a = k * 0.7854; mean += meshY(x + Math.cos(a) * 3.6, z + Math.sin(a) * 3.6); }
   const d = y0 - mean / 8, hollow = clamp01(-d / 0.5), crest = clamp01(d / 0.5);
-  level *= 1 - 0.36 * hollow + 0.1 * crest;
-  for (let i = 0; i < 3; i++) _s[i] *= 1 + (COOL[i] - 1) * 0.6 * hollow + (WARM[i] - 1) * 0.3 * crest;
+  level *= 1 - 0.1 * hollow + 0.06 * crest;
+  for (let i = 0; i < 3; i++) _s[i] *= 1 + (COOL[i] - 1) * 0.5 * hollow + (WARM[i] - 1) * 0.3 * crest;
   // big soft patches of meadow: yellower and drier on one, bluer and damper on the next (a few metres across, gone far out)
   const near = 1 - smoothstep(16, 40, P.pathGap(x, z));
   const meadow = (vnoise(x * 0.11, z * 0.11, 61) - 0.5) * 2, fleck = (vnoise(x * 0.42, z * 0.42, 62) - 0.5) * 2;
@@ -67,27 +67,27 @@ export function groundLight(/** @type {number} */ x, /** @type {number} */ z) {
   const { trees, rocks } = stuff();
   for (const t of trees) {
     const dx = x - (t.x - SUN_H.x * 1.1 * t.s), dz = z - (t.z - SUN_H.z * 1.1 * t.s);
-    if (dx * dx + dz * dz < 36) pool = Math.max(pool, 0.55 * (1 - smoothstep(0.8 * t.s, 2.7 * t.s, Math.hypot(dx, dz))));
+    if (dx * dx + dz * dz < 36) pool = Math.max(pool, 0.22 * (1 - smoothstep(0.8 * t.s, 2.7 * t.s, Math.hypot(dx, dz))));
   }
   for (const k of rocks) {
     const dx = x - (k.x - SUN_H.x * 0.5 * k.r), dz = z - (k.z - SUN_H.z * 0.5 * k.r);
-    if (dx * dx + dz * dz < 9) pool = Math.max(pool, 0.46 * (1 - smoothstep(k.r * 0.9, k.r * 2.6, Math.hypot(dx, dz))));
+    if (dx * dx + dz * dz < 9) pool = Math.max(pool, 0.16 * (1 - smoothstep(k.r * 0.9, k.r * 2.6, Math.hypot(dx, dz))));
   }
   const G = P.VISIBLE_GROVE, gv = 1 - smoothstep(0, 2.5, Math.max(G.minX - x, x - G.maxX, G.minZ - z, z - G.maxZ)), H2 = P.HIDDEN_GROVE, hv = 1 - smoothstep(H2.r - 1.5, H2.r + 1.5, Math.hypot(x - H2.x, z - H2.z));
-  pool = Math.max(pool, Math.max(gv, hv) * (0.3 + 0.24 * vnoise(x * 0.9, z * 0.9, 63))); // dapple under the canes
+  pool = Math.max(pool, Math.max(gv, hv) * (0.15 + 0.12 * vnoise(x * 0.9, z * 0.9, 63))); // dapple under the canes
   const T = P.TEAHOUSE, td = Math.max(Math.abs(x - T.x) - (T.w / 2 + 0.2), Math.abs(z - T.z) - (T.d / 2 + 0.2)); // dark where the plinth meets the earth
-  pool = Math.max(pool, 0.45 * (1 - smoothstep(0, 1.8, td)));
+  pool = Math.max(pool, 0.22 * (1 - smoothstep(0, 1.8, td)));
   level *= 1 - pool;
-  for (let i = 0; i < 3; i++) _m[i] = _s[i] * level * (1 + (COOL[i] - 1) * pool * 0.9);
+  for (let i = 0; i < 3; i++) _m[i] = _s[i] * level * (1 + (COOL[i] - 1) * pool * 0.5);
   return _m;
 }
 
 /** The colour factors on the packed-earth path at a point: patches of sun and of cool shade along it, and a warmer face to the sun. Reads one shared array. */
 export function pathLight(/** @type {number} */ x, /** @type {number} */ z) {
   const a = vnoise(x * 0.5 + 3, z * 0.5 - 5, 71), b = vnoise(x * 0.9, z * 0.9, 72);
-  const sun = smoothstep(0.45, 0.72, a), shade = 1 - smoothstep(0.3, 0.55, a);
+  const sun = smoothstep(0.45, 0.72, a);
   const spots = 1 + 0.05 * (b - 0.5);
-  _m[0] = (1 + 0.2 * sun - 0.36 * shade) * spots; _m[1] = (1 + 0.12 * sun - 0.3 * shade) * spots; _m[2] = (1 - 0.16 * sun - 0.1 * shade) * spots;
+  _m[0] = (1 + 0.12 * sun) * spots; _m[1] = (1 + 0.07 * sun) * spots; _m[2] = (1 - 0.09 * sun) * spots; // the sunlit patches stay; no grey shade patches on the open path (the real shadows of the gates are enough)
   return _m;
 }
 
@@ -133,7 +133,7 @@ function bakeCedars(/** @type {THREE.Object3D | undefined} */ obj) {
     }
     const side = sideOf(p.x - best.x, p.z - best.z) * clamp01(rho / (0.5 * s)), lit = 0.5 + 0.5 * side;
     mix3(tmp, COOL, WARM, lit);
-    const up = 0.52 + 0.7 * f + 0.2 * lit; // the underside of each tier is in the shade of the one above it; the tip catches the sun
+    const up = 0.78 + 0.35 * f + 0.1 * lit; // the underside of each tier is in the shade of the one above it; the tip catches the sun
     tmp[0] *= up * 1.04; tmp[1] *= up * 1.06; tmp[2] *= up * (f > 0.7 ? 0.92 : 1.06);
     return tmp;
   });
@@ -147,7 +147,7 @@ function bakeTrunks(/** @type {THREE.Object3D | undefined} */ obj) {
     for (const t of trees) { const d = (p.x - t.x) ** 2 + (p.z - t.z) ** 2; if (d < bd) { bd = d; best = t; } }
     if (!best || bd > 1) return null;
     mix3(tmp, COOL, WARM, 0.5 + 0.5 * sideOf(p.x - best.x, p.z - best.z));
-    const k = 0.55 + 0.6 * clamp01((p.y - terrainY(best.x, best.z)) / (2.4 * best.s));
+    const k = 0.78 + 0.3 * clamp01((p.y - terrainY(best.x, best.z)) / (2.4 * best.s));
     tmp[0] *= k; tmp[1] *= k; tmp[2] *= k;
     return tmp;
   });
@@ -162,7 +162,7 @@ function bakeRocks(/** @type {THREE.Object3D | undefined} */ stone, /** @type {T
     const rel = clamp01((p.y - terrainY(best.x, best.z) + 0.1) / (best.r * 1.0)); // 0 at the foot, 1 at the crown
     const lit = clamp01(0.5 + 0.5 * sideOf(p.x - best.x, p.z - best.z) * 0.7 + 0.35 * (n.y - 0.2));
     mix3(tmp, COOL, WARM, lit);
-    const k = 0.5 + 0.62 * rel * (2 - rel) - 0.1 * mossy; // dark where it stands in the earth, pale on the crown
+    const k = 0.75 + 0.31 * rel * (2 - rel) - 0.05 * mossy; // dark where it stands in the earth, pale on the crown
     tmp[0] *= k; tmp[1] *= k; tmp[2] *= k;
     return tmp;
   };
@@ -175,13 +175,13 @@ function bakeGates(/** @type {THREE.Object3D | undefined} */ obj) {
   bake(obj, (p, n, c) => {
     if (Math.abs(c.r - stone.r) + Math.abs(c.g - stone.g) + Math.abs(c.b - stone.b) < 1e-3) { // the foot stones: dark where they sit in the ground, pale and warm on top
       const t = clamp01(p.y / 0.12);
-      mix3(tmp, [0.62, 0.7, 0.86], [1.06, 1.03, 0.94], t * t);
+      mix3(tmp, [0.81, 0.85, 0.93], [1.03, 1.02, 0.97], t * t);
       return tmp;
     }
-    if (n.y > 0.5) { mix3(tmp, [1, 1, 1], WARM, 0.55); return tmp; } // the tops of the lintels catch the sun
-    if (n.y < -0.5) { tmp[0] = 0.82; tmp[1] = 0.82; tmp[2] = 0.86; return tmp; }
+    if (n.y > 0.5) { mix3(tmp, [1, 1, 1], WARM, 0.4); return tmp; } // the tops of the lintels catch the sun
+    if (n.y < -0.5) { tmp[0] = 0.91; tmp[1] = 0.91; tmp[2] = 0.93; return tmp; }
     const up = clamp01(p.y); // the posts: a touch deeper at the foot, warm toward the top
-    mix3(tmp, [0.92, 0.9, 0.92], [1.03, 1.0, 0.97], up);
+    mix3(tmp, [0.96, 0.95, 0.96], [1.02, 1.0, 0.98], up);
     return tmp;
   }, false);
 }
@@ -189,14 +189,14 @@ function bakeGates(/** @type {THREE.Object3D | undefined} */ obj) {
 function bakeBamboo(/** @type {THREE.Object3D | undefined} */ obj) {
   bake(obj, (p) => {
     const up = clamp01(p.y); // a shaded foot, brighter and yellower tips
-    mix3(tmp, [0.62, 0.72, 0.62], [1.12, 1.1, 0.9], up);
+    mix3(tmp, [0.81, 0.86, 0.81], [1.06, 1.05, 0.95], up);
     return tmp;
   }, false);
 }
 
 function bakeHouse(/** @type {THREE.Object3D | undefined} */ plaster, /** @type {THREE.Object3D | undefined} */ stone) {
-  bake(plaster, (p) => { mix3(tmp, [0.76, 0.8, 0.88], [1.04, 1.02, 0.98], clamp01((p.y - 0.35) / 1.9)); return tmp; });
-  bake(stone, (p) => { mix3(tmp, [0.64, 0.7, 0.82], [1.04, 1.02, 0.96], clamp01(p.y / 0.35)); return tmp; });
+  bake(plaster, (p) => { mix3(tmp, [0.88, 0.9, 0.94], [1.02, 1.01, 0.99], clamp01((p.y - 0.35) / 1.9)); return tmp; });
+  bake(stone, (p) => { mix3(tmp, [0.82, 0.85, 0.91], [1.02, 1.01, 0.98], clamp01(p.y / 0.35)); return tmp; });
 }
 
 /** Bakes the light into everything drawn so far. Called once from the stage's draw, after the ground, the paths, the kit's pieces and the instanced gates and bamboo are in the scene. */
@@ -221,7 +221,7 @@ export function lightPlan(/** @type {string} */ level = 'high') {
 }
 
 const SEG = 10;
-const POOL = Object.freeze([0.05, 0.1, 0.09]); // a cool, deep green-black, laid on the grass with a soft alpha (zero at the rim: no edge)
+const POOL = Object.freeze([0.1, 0.14, 0.1]); // a cool, deep green-black, laid on the grass with a soft alpha (zero at the rim: no edge)
 /** The pools as one geometry (vertex colours with alpha): per rock a fan of SEG triangles, dark at the heart and clear at the rim, stretched away from the sun. */
 export function lightGeometry(/** @type {ReturnType<typeof lightPlan>} */ plan) {
   /** @type {number[]} */ const pos = [], col = [], nor = [];
@@ -239,7 +239,7 @@ export function lightGeometry(/** @type {ReturnType<typeof lightPlan>} */ plan) 
     for (let i = 0; i < SEG; i++) {
       const p = rim[i], q = rim[(i + 1) % SEG];
       pos.push(cx, yc, cz, q.x, q.y, q.z, p.x, p.y, p.z); // wound to face up
-      col.push(...POOL, 0.8, ...POOL, 0, ...POOL, 0);
+      col.push(...POOL, 0.4, ...POOL, 0, ...POOL, 0);
       nor.push(...up(cx, cz), ...up(q.x, q.z), ...up(p.x, p.z));
     }
   }
