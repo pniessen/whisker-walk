@@ -677,6 +677,14 @@ describe('Clockbend: the painted ground (beauty pass, second round)', () => {
     for (const x of [hi, lo, lite, still]) x.life.dispose();
     expect(hi.scene.getObjectByName('natureground:dressing')).toBeUndefined();
   });
+  it('keeps the foreshore beach (and its ramp) drawn above the river, for the Low-Tide Box job', () => {
+    const shore = readSource('src/world/clockbendstageb.js').match(/function drawShore[\s\S]*?\n}\n/)[0];
+    const sands = [...shore.matchAll(/flat\(ink, 'sand', ([^;]*?)\);/g)].map((m) => m[1]);
+    expect(sands.length).toBe(2); // the strip and the ramp
+    expect(sands[0]).toContain('F.minX, F.maxX, F.minZ, F.maxZ');
+    expect(readSource('src/world/clockbend.js')).toMatch(/y: 0\.03,/); // the river's surface
+    for (const a of sands) expect(Number(a.split(',')[4])).toBeGreaterThan(0.03);
+  });
   it('reads no clock or random number', () => {
     expect(readSource('src/world/clockbendground.js')).not.toMatch(/Math\.random|Date\.now|performance\.now|requestAnimationFrame/);
   });

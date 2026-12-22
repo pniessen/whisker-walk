@@ -47,7 +47,8 @@ function drawBridge(/** @type {Ink} */ ink, /** @type {typeof P.DECKS.footbridge
 
 /** The Landing steps (flat paving with the tread lines drawn on it), the foreshore strip and its ramp: sand and pebbles at the foot of the wall. */
 function drawShore(/** @type {Ink} */ ink) {
-  const L = P.LANDING, F = P.FORESHORE;
+  const L = P.LANDING, F = P.FORESHORE, r = F.ramp; // the foreshore's sand stands above the water (y 0.05; the river is at 0.03): the Low-Tide Box job needs the beach dry
+  flat(ink, 'sand', F.minX, F.maxX, F.minZ, F.maxZ, 0.05, 0xc9bb98, 0.3); flat(ink, 'sand', r.x - 1.4, r.x + 1.4, r.toZ, r.fromZ, 0.05, 0xbdb08f, 0.2); // the strip and its ramp
   flat(ink, 'steps', L.x - L.w / 2, L.x + L.w / 2, L.z - L.d / 2, L.z + L.d / 2, 0.03, 0xcfcab9, 0);
   for (let i = 0; i < 4; i++) flat(ink, 'lines', L.x - L.w / 2, L.x + L.w / 2, L.z - L.d / 2 + 0.2 + i * 0.6, L.z - L.d / 2 + 0.3 + i * 0.6, 0.035, 0x8e8a80, 0);
   for (let i = 0; i < 70; i++) {
