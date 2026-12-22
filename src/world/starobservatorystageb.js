@@ -6,11 +6,12 @@ import * as P from './starobservatoryplan.js';
 import { createKit, place } from './starobservatorykit.js';
 import { createStarobservatoryLife } from './starobservatorylife.js';
 import { buildNightSky, points, softDot } from './starobservatorynight.js';
+import { ridges, skyDome, villageLights } from './starobservatoryhorizon.js';
 import { paintMeadow, withMeadow } from './starobservatorymeadow.js';
 import { mulberry32 } from '../rng.js';
 
 const L = P.LOOK;
-const BRASS = 0xd9b25f, STONE_TOP = 0xb8b0d0, WOOD_DARK = 0x7a5a3a, ROOF = 0x6a5a8a, HEDGE = [0x4d8089, 0x58909a], LEAF = [0x4d8089, 0x5f93a0], BARK = 0x7a6272, CHART = 0x2f3f86;
+const BRASS = 0xd9b25f, STONE_TOP = 0xb8b0d0, WOOD_DARK = 0x7a5a3a, ROOF = 0x6a5a8a, HEDGE = [0x2f4f34, 0x37583a], LEAF = [0x34563f, 0x41664a], BARK = 0x7a6272, CHART = 0x2f3f86, LANTERN = 0xffc879;
 const BASE = 0.05; // the dome stands on the hill (no plinth: the spiral's last stone is at its foot)
 
 /** @typedef {ReturnType<typeof createKit>} Kit */
@@ -55,9 +56,12 @@ function drawStones(/** @type {Kit} */ kit) {
 
 function drawGate(/** @type {Kit} */ kit) {
   const { x, z, w } = P.GATE;
-  for (const sx of [-1, 1]) {
-    kit.add('stone', place(new THREE.BoxGeometry(0.42, 3.2, 0.42), x + sx * w / 2, 1.6, z), L.stone);
-    kit.add('stonetop', place(new THREE.BoxGeometry(0.58, 0.16, 0.58), x + sx * w / 2, 3.25, z), STONE_TOP);
+  for (const sx of [-1, 1]) { // two straight slim posts on a stone foot, each with a small lantern hung on its inner side
+    kit.add('stone', place(new THREE.BoxGeometry(0.62, 0.35, 0.62), x + sx * w / 2, 0.17, z), STONE_TOP, { noCast: true });
+    kit.add('stone', place(new THREE.BoxGeometry(0.32, 3.2, 0.32), x + sx * w / 2, 1.6, z), L.stone);
+    kit.add('stonetop', place(new THREE.BoxGeometry(0.46, 0.14, 0.46), x + sx * w / 2, 3.25, z), STONE_TOP);
+    kit.add('brass', place(new THREE.BoxGeometry(0.36, 0.04, 0.04), x + sx * (w / 2 - 0.3), 2.5, z), BRASS, { noCast: true });
+    kit.add('glow', place(new THREE.BoxGeometry(0.2, 0.28, 0.2), x + sx * (w / 2 - 0.42), 2.3, z), LANTERN, { glow: true, noCast: true });
   }
   kit.add('brass', place(new THREE.TorusGeometry(w / 2, 0.12, 5, 18, Math.PI), x, 3.3, z, { sy: 0.32 }), BRASS); // a thin high arch: above the camera, so the first view is the cat, the lamps and the dome
 }
@@ -118,22 +122,42 @@ function pondStars() {
 
 /** A clipped hedge block: a box cut into a few faces, its corners pushed in and out by a fixed wobble of where they stand (neighbouring blocks share the wobble, so the rows read as one lumpy clipped hedge). */
 function hedgeBlock(/** @type {number} */ cx, /** @type {number} */ cz, /** @type {number} */ len, /** @type {boolean} */ horizontal) {
-  const g = place(new THREE.BoxGeometry(horizontal ? len : 1.5, 1.6, horizontal ? 1.5 : len, 5, 2, 2), cx, 0.8, cz);
+  const g = place(new THREE.BoxGeometry(horizontal ? len : 1.5, 1.7, horizontal ? 1.5 : len, 6, 3, 2), cx, 0.85, cz);
   const p = g.getAttribute('position');
   for (let i = 0; i < p.count; i++) {
-    const x = p.getX(i), y = p.getY(i), z = p.getZ(i), w = Math.sin(x * 1.9 + z * 0.7) * 0.5 + Math.sin(x * 0.6 - z * 2.3) * 0.5;
-    const top = y > 1.5 ? 0.82 : 1; // the clipped top's edge is rounded in a little
-    const ox = horizontal ? 0 : (x - cx) * (top - 1) + w * 0.14, oz = horizontal ? (z - cz) * (top - 1) + w * 0.14 : 0;
-    p.setXYZ(i, x + ox, y > 0.05 ? y + w * 0.16 : y, z + oz);
+    const x = p.getX(i), y = p.getY(i), z = p.getZ(i), w = Math.sin(x * 1.9 + z * 0.7) * 0.5 + Math.sin(x * 0.6 - z * 2.3) * 0.5 + Math.sin(x * 4.1 + z * 3.7 + y * 2) * 0.35;
+    const top = y > 1.6 ? 0.7 : y > 0.5 && y < 1.2 ? 1.12 : 1; // a rounded top and a little belly, so the hedge reads as grown and clipped, never a box
+    const ox = horizontal ? 0 : (x - cx) * (top - 1) + w * 0.22, oz = horizontal ? (z - cz) * (top - 1) + w * 0.22 : 0;
+    p.setXYZ(i, x + ox, y > 0.05 ? y + w * 0.28 : y, z + oz);
   }
   g.computeVertexNormals();
   return g;
 }
 
-/** The far hills: low blue-green humps beyond the hedge, fading into the night's haze. */
-function drawHills(/** @type {Kit} */ kit) {
-  const HILLS = [[-70, -95, 46, 13], [5, -110, 58, 17], [80, -92, 44, 12], [112, -20, 40, 11], [-110, -25, 42, 12], [-95, 70, 46, 10], [95, 78, 44, 10], [0, 118, 60, 12]];
-  HILLS.forEach(([x, z, r, h], i) => kit.add(i % 2 ? 'hillb' : 'hill', place(new THREE.SphereGeometry(1, 14, 5, 0, Math.PI * 2, 0, Math.PI / 2), x, -0.5, z, { sx: r, sy: h, sz: r * 0.6, yaw: i * 0.7 }), i % 2 ? 0x4f7f86 : 0x56868a, { noCast: true }));
+/** Warm lanterns on short posts: two pairs beside the gate path, and one outward of every third lamp stone up the spiral, leading the eye to the dome. Never on a path or in a collider. */
+function lanternSpots() {
+  const out = /** @type {{ x: number, z: number }[]} */ ([]), cols = P.starobservatoryColliders();
+  const free = (/** @type {number} */ x, /** @type {number} */ z) => !P.onPath(x, z) && !cols.some((c) => Math.hypot(x - c.x, z - c.z) < c.r + 0.6);
+  for (const zz of [30.4, 33.8]) for (const sx of [-1, 1]) out.push({ x: P.GATE.x + sx * 2.3, z: zz });
+  for (let k = 2; k < P.LAMP_STONES.length - 2; k += 3) {
+    const s = P.LAMP_STONES[k], dx = s.x - P.DOME.x, dz = s.z - P.DOME.z, d = Math.hypot(dx, dz);
+    out.push({ x: s.x + (dx / d) * 1.5, z: s.z + (dz / d) * 1.5 });
+  }
+  return out.filter((p) => free(p.x, p.z));
+}
+
+function drawLanterns(/** @type {Kit} */ kit) {
+  const pos = /** @type {number[]} */ ([]), col = /** @type {number[]} */ ([]);
+  for (const { x, z } of lanternSpots()) {
+    kit.add('wood', place(new THREE.CylinderGeometry(0.05, 0.07, 1.3, 5, 1, true), x, 0.65, z), WOOD_DARK, { noCast: true });
+    kit.add('glow', place(new THREE.BoxGeometry(0.22, 0.26, 0.22), x, 1.42, z), LANTERN, { glow: true, noCast: true });
+    kit.add('brass', place(new THREE.ConeGeometry(0.2, 0.16, 4), x, 1.63, z, { yaw: Math.PI / 4 }), BRASS, { noCast: true });
+    pos.push(x, 1.42, z); col.push(0.55, 0.36, 0.16);
+  }
+  for (const sx of [-1, 1]) { pos.push(P.GATE.x + sx * (P.GATE.w / 2 - 0.42), 2.3, P.GATE.z); col.push(0.55, 0.36, 0.16); }
+  const halo = points(pos, col, softDot(32, 0), 1.7, true, 'starobservatory-lanterns');
+  halo.renderOrder = 1; halo.userData.sky = false;
+  return halo;
 }
 
 /** The hedge: the plan's circles (hillEdge) drawn as clipped blocks, one per run of up to 5 circles along a side, in two tones. The gate's gap is the plan's own (the south row is two runs). */
@@ -173,8 +197,9 @@ ST.b = Object.freeze({
     const pm = paintMeadow(scene);
     if (pm) painted.set(scene, pm);
     const kit = createKit('starobservatory');
-    drawDome(kit); drawStones(kit); drawGate(kit); drawHut(kit); drawTable(kit); drawPond(kit); drawHedge(kit); drawTrees(kit); drawHills(kit);
+    drawDome(kit); drawStones(kit); drawGate(kit); drawHut(kit); drawTable(kit); drawPond(kit); drawHedge(kit); drawTrees(kit); const lanterns = drawLanterns(kit);
     for (const m of kit.meshes()) scene.add(m);
+    scene.add(skyDome(), ridges(), villageLights(), lanterns);
     scene.add(pondStars());
     for (const o of buildNightSky()) scene.add(o);
   },

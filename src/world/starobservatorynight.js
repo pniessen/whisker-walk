@@ -17,7 +17,7 @@ export function softDot(/** @type {number} */ n = 32, /** @type {number} */ hard
     const k = (j * n + i) * 4; data[k] = data[k + 1] = data[k + 2] = 255; data[k + 3] = Math.round(255 * a);
   }
   const t = new THREE.DataTexture(data, n, n, THREE.RGBAFormat);
-  t.needsUpdate = true;
+  t.needsUpdate = true; t.magFilter = t.minFilter = THREE.LinearFilter; // smooth, never square pixels
   return t;
 }
 
@@ -42,6 +42,9 @@ function bandPlace(/** @type {number} */ u, /** @type {number} */ off) {
   [x, y] = [x * Math.cos(turn) - y * Math.sin(turn), x * Math.sin(turn) + y * Math.cos(turn)];
   return { b: ((Math.atan2(x, y) / r) + 360) % 360, e: Math.asin(Math.max(-1, Math.min(1, z))) / r };
 }
+
+/** The pole of the Milky Way's great circle, as a sky place (the sky dome paints the band round it). */
+export const bandPole = () => bandPlace(0, 90);
 
 const push = (/** @type {number[]} */ pos, /** @type {number[]} */ col, /** @type {{ x: number, y: number, z: number }} */ p, /** @type {THREE.Color} */ c, /** @type {number} */ k) => { pos.push(p.x, p.y, p.z); col.push(c.r * k, c.g * k, c.b * k); };
 
@@ -68,10 +71,22 @@ export function thinCloud() {
   return { group, dispose: () => { map.dispose(); mat.dispose(); } };
 }
 
+/** The Moon's halo: a smooth radial fall-off, bright near the middle and long and faint outward (no hard rim). */
+function halo() {
+  const n = 128, data = new Uint8Array(n * n * 4);
+  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+    const d = Math.hypot(i + 0.5 - n / 2, j + 0.5 - n / 2) / (n / 2), a = d >= 1 ? 0 : (0.55 * Math.exp(-d * d * 18) + 0.45 * Math.exp(-d * d * 4)) * (1 - d * d);
+    const k = (j * n + i) * 4; data[k] = data[k + 1] = data[k + 2] = 255; data[k + 3] = Math.round(255 * a);
+  }
+  const t = new THREE.DataTexture(data, n, n, THREE.RGBAFormat);
+  t.needsUpdate = true; t.magFilter = t.minFilter = THREE.LinearFilter;
+  return t;
+}
+
 /** The whole night sky: returns the objects to add to the scene (all Points, LineSegments or Sprites: no meshes, no triangles). */
 export function buildNightSky() {
-  const rand = mulberry32(0x5ab0b5), dot = softDot(32, 0.18), haze = softDot(32, 0), c = new THREE.Color();
-  const tiers = [{ n: 520, size: 3.2, k: [0.45, 0.8] }, { n: 170, size: 5, k: [0.6, 0.95] }, { n: 34, size: 8.5, k: [0.85, 1] }];
+  const rand = mulberry32(0x5ab0b5), dot = softDot(32, 0.18), c = new THREE.Color();
+  const tiers = [{ n: 2600, size: 2.2, k: [0.25, 0.6] }, { n: 700, size: 3.2, k: [0.45, 0.85] }, { n: 160, size: 5, k: [0.6, 0.95] }, { n: 30, size: 8, k: [0.85, 1] }];
   const out = /** @type {THREE.Object3D[]} */ ([]);
   tiers.forEach((t, ti) => {
     const pos = /** @type {number[]} */ ([]), col = /** @type {number[]} */ ([]);
@@ -83,21 +98,16 @@ export function buildNightSky() {
     }
     out.push(points(pos, col, dot, t.size, false, `starobservatory-sky:stars${ti}`));
   });
-  { // the Milky Way: a dust of tiny stars crowded on the band, and broad faint haze over it
-    const pos = /** @type {number[]} */ ([]), col = /** @type {number[]} */ ([]), hp = /** @type {number[]} */ ([]), hc = /** @type {number[]} */ ([]);
-    for (let i = 0; i < 900; i++) {
-      const s = bandPlace(rand() * 360, (rand() + rand() + rand() - 1.5) * 9);
+  { // the Milky Way: a dust of tiny stars crowded on the band
+    const pos = /** @type {number[]} */ ([]), col = /** @type {number[]} */ ([]);
+    for (let i = 0; i < 2600; i++) {
+      const u = rand() * 360, s = bandPlace(u, (rand() + rand() + rand() - 1.5) * (4 + 5 * (0.5 + 0.5 * Math.sin(u * 0.05)))); // wider and narrower along its length
+      if (rand() > 0.45 + 0.55 * Math.abs(Math.sin(u * 0.09 + 1))) continue; // clumps and gaps, never an even string
       if (s.e < 2) continue;
       c.setHex(STAR_WHITE[Math.floor(rand() * STAR_WHITE.length)]);
-      push(pos, col, skyAt(s, FIELD_R - 1), c, 0.3 + 0.4 * rand());
+      push(pos, col, skyAt(s, FIELD_R - 1), c, 0.2 + 0.4 * rand());
     }
-    for (let i = 0; i < 120; i++) {
-      const s = bandPlace(i * 3 + rand() * 3, (rand() + rand() - 1) * 6);
-      if (s.e < 1) continue;
-      c.setHex(i % 3 === 0 ? 0xb9a8e0 : 0x9fb0e8);
-      push(hp, hc, skyAt(s, FIELD_R + 1), c, 0.09 + 0.05 * rand());
-    }
-    out.push(points(pos, col, dot, 2.6, false, 'starobservatory-sky:milkyway'), points(hp, hc, haze, 34, true, 'starobservatory-sky:milkyhaze'));
+    out.push(points(pos, col, dot, 2, false, 'starobservatory-sky:milkyway')); // its glow is painted on the sky dome (starobservatoryhorizon.js)
   }
   { // the Moon's five pictures: bright stars, and thin faint lines a child can follow
     const pos = /** @type {number[]} */ ([]), col = /** @type {number[]} */ ([]), lp = /** @type {number[]} */ ([]);
@@ -118,10 +128,10 @@ export function buildNightSky() {
     out.push(lines);
   }
   { // a soft glow round the story's Moon (the story draws the disc itself), a little behind it
-    const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: haze, color: 0xe8e6ff, transparent: true, opacity: 0.55, depthWrite: false, fog: false, blending: THREE.AdditiveBlending }));
+    const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: halo(), color: 0xdcdcff, transparent: true, opacity: 0.5, depthWrite: false, fog: false, blending: THREE.AdditiveBlending }));
     const p = skyAt({ b: MOON.b, e: Math.min(MOON.e, 38) }, SKY_R + 3);
     glow.position.set(p.x, p.y, p.z);
-    glow.scale.setScalar(34);
+    glow.scale.setScalar(48);
     glow.name = 'starobservatory-sky:moonglow';
     glow.renderOrder = -1;
     Object.assign(glow.userData, { noMerge: true, noCast: true, noContactShadow: true, sky: true });
