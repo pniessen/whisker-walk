@@ -59,7 +59,7 @@ export function tor(x, z, R, H, o = {}) {
       if (k <= 1) lerpHex(_a, C.dust, 0.34 - 0.2 * k); // dust gathers at the foot
       if (k === 0) lerpHex(_a, C.dust, 0.2);
       const l = lich(k, j);
-      if (!o.plain && k >= 2 && t < 0.99 && l > 0.52) lerpHex(_a, hash01(salt, j >> 2, 12) > 0.5 ? C.lichen : C.lichenGrey, Math.min(0.72, (l - 0.52) * 4 * (0.4 + t))); // lichen, thicker up top
+      if (!o.plain && k >= 2 && t < 0.99 && l > 0.52) lerpHex(_a, hash01(salt, j >> 2, 12) > 0.5 ? C.lichen : C.lichenGrey, Math.min(0.4, (l - 0.52) * 3 * (0.4 + t))); // lichen, thicker up top
       if (!o.plain && seg[j] > 0.84 && k >= 2) lerpHex(_a, C.stain, 0.22 * (1 - t * 0.6)); // a small, soft, matt rain streak (no hard dark stripes)
       if (edge && joint[j]) _a.multiplyScalar(0.8);
       vc[k].push(_a.r, _a.g, _a.b);
