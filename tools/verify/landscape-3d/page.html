@@ -1,0 +1,50 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Landscape map, the walk-around 3-D map</title>
+<style>html,body{margin:0;background:#1c2431;font:15px system-ui;color:#f1e0c2}#host{position:relative;width:100vw;height:100vh;box-sizing:border-box}</style>
+<div id="host" class="wm-frame wwm-host" data-wwm-host></div>
+<script>window.addEventListener('error', (e) => { document.body.insertAdjacentHTML('beforeend', '<pre style="position:fixed;top:0;color:#f88;white-space:pre-wrap">' + String(e.message) + '</pre>'); window.__ready = true; });</script>
+<script type="module">
+// The real walk-around map (src/worldwalk/) over a made-up mid-game save, with the landscape chunk installed as the door does
+// with ?landscape=1 (without it: today's map). tools/verify/landscape-3d/shots.mjs takes its pictures.
+import { CATALOG } from '/src/progression.js';
+import { buildCat } from '/src/cat/model.js';
+import { createWalkMap } from '/src/worldwalk/index.js';
+import { drawLandmark } from '/src/worldwalk/places.js';
+import { createWorldScene } from '/src/worldwalk/scene.js';
+import { WebGLRenderer } from 'three';
+import { landscapeOn } from '/src/landscapeflag.js';
+import { PLACES } from '/src/mapregions.js';
+
+const q = new URLSearchParams(location.search);
+if (landscapeOn()) (await import('/src/worldwalk/landscape/index.js')).install();
+const ids = Object.keys(CATALOG.areas);
+const state = {
+  edition: 'canon', points: 300, area: q.get('area') ?? 'neighborhood',
+  walks: Object.fromEntries(ids.map((id, i) => [id, i % 3 ? 3 : 0])),
+  unlocked: { cats: ['tabby'], accessories: [], areas: ids.filter((_, i) => i % 4 !== 3) },
+  equipped: { cat: 'tabby' }, jobs: { done: { 'park-picnic': 2 }, last: {}, album: {} }, placeStories: {},
+};
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+const map = createWalkMap({
+  state, catalog: CATALOG, landmarks: drawLandmark, reduced: () => true, getIsTouch: () => q.get('touch') === '1',
+  makeCat: () => buildCat('tabby', {}), picture: (id) => `/places/${id}.jpg`, createScene: (o) => (window.__scene = createWorldScene({ ...o, createRenderer: () => (window.__renderer = new WebGLRenderer({ antialias: true })) })),
+});
+map.attach(document.getElementById('host'));
+window.__map = map;
+wait(1500).then(() => { window.__ready = true; });
+window.addEventListener('unhandledrejection', (e) => { document.body.insertAdjacentHTML('beforeend', '<pre style="color:#f88">' + String(e.reason?.stack ?? e.reason) + '</pre>'); window.__ready = true; });
+const click = (sel) => document.querySelector(sel)?.click();
+window.__shot = async (name) => {
+  const c = window.__scene?.cam;
+  if (name === 'overview') { click('[data-wwm-whole]'); await wait(1500); }
+  else if (name.startsWith('region-')) {
+    const r = name.slice(7), mine = Object.values(PLACES).filter((p) => p[0] === r);
+    const x = mine.reduce((n, p) => n + p[1], 0) / mine.length / 10, z = mine.reduce((n, p) => n + p[2], 0) / mine.length / 10;
+    c?.lookAtPoint(x, z, 150); window.__map.update(state); await wait(1500);
+  } else await wait(1500);
+  const r = window.__renderer?.info.render;
+  window.__info = r ? { calls: r.calls, triangles: r.triangles } : null;
+  return name;
+};
+</script>

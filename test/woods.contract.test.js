@@ -230,3 +230,179 @@ describe('Woods landmark and walls: the fallen log', () => {
   });
 });
 }
+
+{
+stubCanvasDocument();
+
+const woods = await import('../src/world/woods.js');
+const W = await import('../src/world/woodswind.js');
+const { TREE_LIGHTS } = await import('../src/world/holidayspots.js');
+
+// Woods contract rows (one row per beauty pass; the other themes add theirs here).
+
+const built = (water = {}) => { const scene = new THREE.Scene(); const area = woods.build(scene, { water }); return { scene, area }; };
+const crownsAll = (scene) => { const out = []; scene.traverse((o) => { if (o.userData?.canopy) out.push({ g: o, m: o.children.find((m) => m.isMesh && m.position.y > 1.5) }); }); return out; };
+const isLit = (g) => TREE_LIGHTS.woods.some((t) => Math.hypot(t.x - g.position.x, t.z - g.position.z) < 1);
+const crowns = (scene) => crownsAll(scene).filter((c) => !isLit(c.g)).map((c) => c.m); // the crowns that sway
+const trisOf = (m) => (m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count) / 3;
+
+describe('Woods wind and motion', () => {
+  const trees = woods.woodsTreeSpots();
+  const { area } = built();
+  const ctx = { colliders: area.colliders, paths: woods.WOODS_PATHS, waters: woods.WOODS_WATERS, decks: [{ minX: -5.4, maxX: -3.6, minZ: -15.5, maxZ: -7.5 }, { minX: 16.5, maxX: 24.5, minZ: -29.75, maxZ: -28.25 }], trees };
+  const cams = [[40, 9.5, -1, 0], [14, 8.6, -1, 0], [9.6, 30, 0, -1], [-30, -3, -1, 0], [0, 0, 1, 0], [-20, 20, 0, 1]];
+
+  it('the same seed gives the same leaf spot', () => {
+    for (let slot = 0; slot < W.LEAVES; slot++) for (let n = 0; n < 6; n++) {
+      expect(W.leafSpot(slot, n, 14, 8.6, -1, 0, ctx)).toEqual(W.leafSpot(slot, n, 14, 8.6, -1, 0, ctx));
+    }
+  });
+
+  it('every leaf lets go inside the wood and lands inside it, off colliders, water, decks and paths', () => {
+    let found = 0;
+    for (const [cx, cz, dx, dz] of cams) for (let slot = 0; slot < W.LEAVES; slot++) for (let n = 0; n < 8; n++) {
+      const s = W.leafSpot(slot, n, cx, cz, dx, dz, ctx);
+      if (!s) continue;
+      found++;
+      expect(W.leafLands(s.x1, s.z1, ctx)).toBe(true);
+      expect(Math.abs(s.x0) <= 50 && Math.abs(s.z0) <= 50).toBe(true);
+      expect(s.y0).toBeGreaterThan(2.5); expect(s.y0).toBeLessThan(6);
+      expect(ctx.colliders.every((c) => Math.hypot(s.x1 - c.x, s.z1 - c.z) >= c.r)).toBe(true);
+      expect(Math.hypot(s.x1 - s.x0, s.z1 - s.z0)).toBeGreaterThan(2); expect(Math.hypot(s.x1 - s.x0, s.z1 - s.z0)).toBeLessThan(6.6);
+    }
+    expect(found).toBeGreaterThan(cams.length * W.LEAVES * 8 * 0.5); // most cycles find a crown and a clear landing
+  });
+
+  it('counts are capped: 20 leaves, 10 on LOW, none on LITE and none under reduced motion; at most 500 triangles', () => {
+    expect(W.leafCount('high')).toBe(20); expect(W.leafCount("low")).toBe(10); expect(W.leafCount('lite')).toBe(0); expect(W.leafCount('high', true)).toBe(0);
+    expect(W.LEAVES * W.LEAF_TRIS).toBeLessThanOrEqual(500);
+  });
+
+  it('the build adds one leaf mesh of 10 triangles a leaf, gives crowns and beds their sway, and LOW and LITE and reduced motion get less', () => {
+    const find = (scene) => scene.getObjectByName('woods:leaves');
+    const hi = built({ quality: 'high' }); const lo = built({ quality: 'low' }); const lite = built({ quality: 'lite' }); const still = built({ quality: 'high', reducedMotion: true });
+    expect(trisOf(find(hi.scene))).toBe(20 * 10);
+    expect(trisOf(find(lo.scene))).toBe(10 * 10);
+    expect(find(lite.scene)).toBeUndefined();
+    expect(find(still.scene)).toBeUndefined();
+    expect(crowns(hi.scene).every((c) => c.geometry.attributes.aSway)).toBe(true);
+    expect(crowns(still.scene).every((c) => !c.geometry.attributes.aSway)).toBe(true); // reduced motion: nothing is patched, the still frame
+    expect(crowns(lite.scene).every((c) => !c.geometry.attributes.aSway)).toBe(true);
+  });
+
+  it('a crown holds where it meets its trunk and no sway weight leaves 0..1; beds hold at the ground', () => {
+    const { scene } = built({ quality: 'high' });
+    for (const c of crowns(scene)) {
+      const w = c.geometry.attributes.aSway.array;
+      expect(Math.min(...w)).toBeGreaterThanOrEqual(0); expect(Math.max(...w)).toBeLessThanOrEqual(1);
+      const p = c.geometry.attributes.position;
+      for (let i = 0; i < p.count; i++) if (Math.hypot(p.getX(i), p.getZ(i)) < 0.2 && p.getY(i) < c.geometry.boundingBox.min.y + 0.3) expect(w[i]).toBeLessThan(0.1);
+    }
+    const reeds = scene.children.filter((o) => o.isMesh && o.geometry.attributes.aSway);
+    expect(reeds.length).toBeGreaterThanOrEqual(3);
+    for (const m of reeds) { const p = m.geometry.attributes.position; const w = m.geometry.attributes.aSway.array; for (let i = 0; i < p.count; i++) if (p.getY(i) < 0.03) expect(w[i]).toBe(0); }
+  });
+
+  it('the crowns that carry Winter Lights bulbs (TREE_LIGHTS.woods) stay still: no sway weights, no patched shader', () => {
+    const { scene } = built({ quality: 'high' });
+    const all = crownsAll(scene);
+    const litCrowns = all.filter((c) => isLit(c.g));
+    expect(litCrowns.length).toBe(TREE_LIGHTS.woods.length); // each lit tree has its crown in the scene
+    for (const c of litCrowns) { expect(c.m.geometry.attributes.aSway).toBeUndefined(); expect(c.m.onBeforeRender).toBe(THREE.Mesh.prototype.onBeforeRender); }
+    expect(all.length - litCrowns.length).toBeGreaterThan(0);
+    for (const c of all.filter((x) => !isLit(x.g))) expect(c.m.geometry.attributes.aSway).toBeDefined();
+  });
+
+  it('the build is the same twice (same seed, same leaves, same sway weights)', () => {
+    const a = built({ quality: 'high' }); const b = built({ quality: 'high' });
+    expect(Array.from(a.scene.getObjectByName('woods:leaves').geometry.attributes.position.array)).toEqual(Array.from(b.scene.getObjectByName('woods:leaves').geometry.attributes.position.array));
+    expect(Array.from(crowns(a.scene)[0].geometry.attributes.aSway.array)).toEqual(Array.from(crowns(b.scene)[0].geometry.attributes.aSway.array));
+  });
+});
+}
+
+{
+// The Woods contract: every beauty pass's guarantees in one file (docs/test-diet.md). A NEW PASS ADDS ROWS HERE, not a new test file.
+
+stubCanvasDocument();
+const woods = await import('../src/world/woods.js');
+const RB = await import('../src/world/woodsrockbark.js');
+
+const built = (/** @type {unknown} */ quality) => { const scene = new THREE.Scene(); const area = woods.build(scene, quality === undefined ? {} : { water: { quality } }); return { scene, area }; };
+const tris = (/** @type {THREE.Scene} */ scene) => { let n = 0; scene.traverse((o) => { if (o instanceof THREE.Mesh && o.name !== 'woods:leaves' /* the wind pass's falling leaves: not on LITE, not this pass's */) n += (o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count) / 3; }); return n; };
+const painted = (/** @type {THREE.Scene} */ scene) => { /** @type {THREE.Mesh[]} */ const out = []; scene.traverse((o) => { if (o instanceof THREE.Mesh && o.userData.barkPainted) out.push(o); }); return out; };
+const meshes = (/** @type {THREE.Scene} */ scene) => { let n = 0; scene.traverse((o) => { if (o instanceof THREE.Mesh && o.name !== 'woods:leaves' /* the wind pass's falling leaves: not on LITE, not this pass's */) n++; }); return n; };
+
+describe('The Woods beauty pass: rock and bark, round two (woodsrockbark.js): bark painted into the oak trunks', () => {
+  const full = built(undefined), low = built({ name: 'low' }), lite = built({ name: 'lite' }), bare = built({ bare: true });
+
+  it('is seeded: the same build paints the same map, and nothing draws Math.random in the source', () => {
+    const a = RB.barkPixels(), b = RB.barkPixels();
+    expect(Buffer.from(a.d).equals(Buffer.from(b.d))).toBe(true);
+    expect(readSource('src/world/woodsrockbark.js')).not.toMatch(/Math\.random\(|Date\.now\(|performance\.now\(/);
+  });
+
+  it('paints every oak trunk and no birch, with no new mesh, triangle, collider, perch or light', () => {
+    const trunks = painted(full.scene);
+    expect(trunks.length).toBeGreaterThan(20);
+    for (const t of trunks) {
+      expect(t.geometry).toBeInstanceOf(THREE.CylinderGeometry);
+      expect(/** @type {THREE.MeshStandardMaterial} */ (t.material).vertexColors).toBe(false); // a birch's own vertex-coloured bark is left alone
+      expect(/** @type {THREE.MeshStandardMaterial} */ (t.material).map).toBeTruthy();
+    }
+    expect(RB.oakTrunks(full.scene.children)).toHaveLength(0); // none left unpainted
+    expect(tris(full.scene)).toBe(tris(lite.scene));
+    expect(meshes(full.scene)).toBe(meshes(lite.scene));
+    expect(full.scene.children.some((o) => o instanceof THREE.Light && o.name.startsWith('woods-rb'))).toBe(false);
+    expect(full.area.colliders).toEqual(lite.area.colliders);
+    expect(full.area.perches).toEqual(lite.area.perches);
+  });
+
+  it('keeps the trunk as bright as before: the colour is lifted by the map\'s own mean light', () => {
+    const { mean } = RB.barkPixels();
+    expect(mean).toBeGreaterThan(0.2);
+    expect(mean).toBeLessThan(1);
+    const plain = lite.scene.children.find((o) => o.userData.canopy);
+    const dressed = full.scene.children.find((o) => o.userData.canopy);
+    const m0 = /** @type {THREE.MeshStandardMaterial} */ (/** @type {THREE.Mesh} */ (plain?.children[0]).material), m1 = /** @type {THREE.MeshStandardMaterial} */ (/** @type {THREE.Mesh} */ (dressed?.children[0]).material);
+    const lum = (/** @type {THREE.Color} */ c) => 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b;
+    expect(Math.abs(lum(m1.color) * mean / lum(m0.color) - 1)).toBeLessThan(0.02);
+  });
+
+  it('LOW paints too (it costs nothing), LITE and bare paint none, and the tiers read the quality the way the fireflies do', () => {
+    expect(painted(low.scene).length).toBe(painted(full.scene).length);
+    expect(painted(lite.scene)).toHaveLength(0);
+    expect(painted(bare.scene)).toHaveLength(0);
+    expect(RB.rockBarkLevel({ rung: 7 })).toBe(0);
+    expect(RB.rockBarkLevel({ rung: 3 })).toBe(1);
+    expect(RB.rockBarkLevel(null)).toBe(1);
+  });
+
+  it('paints the south strip\'s oaks (z 50 to 90) with the same map and lift, a birch never, and none on LITE, at the same triangle count', async () => {
+    const south = await import('../src/world/woodssouth.js');
+    const oaks = south.southTrees().filter((t) => t.kind !== 'birch');
+    expect(oaks.length).toBeGreaterThan(5);
+    expect(oaks.every((t) => t.z >= 50 && t.z <= 90)).toBe(true);
+    built(undefined); // a full tier: the strip follows it
+    const tr = (/** @type {any} */ t) => /** @type {THREE.Mesh} */ (south.buildSouthTree(t, {}).children[0]);
+    const core = painted(full.scene)[0], mat = (/** @type {THREE.Mesh} */ m) => /** @type {THREE.MeshStandardMaterial} */ (m.material);
+    const first = tr(oaks[0]), other = tr(oaks[1]);
+    expect(mat(first).map).toBe(mat(core).map); // one shared map: no new texture, no new upload
+    expect(mat(other).map).toBe(mat(first).map);
+    expect(first.userData.barkPainted).toBe(core.userData.barkPainted);
+    const tri = (/** @type {THREE.Mesh} */ m) => m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count;
+    const paintedTris = tri(first);
+    built({ name: 'lite' }); // LITE: nothing painted
+    const bare = tr(oaks[0]);
+    expect(mat(bare).map).toBeFalsy();
+    expect(tri(bare)).toBe(paintedTris);
+    built(undefined); // leave the strip as a full tier finds it
+  });
+
+  it('is still: nothing moves or is clocked, so reduced motion shows the same frame', () => {
+    const src = readSource('src/world/woodsrockbark.js');
+    expect(src).not.toMatch(/requestAnimationFrame|clock|\.update\s*=|onBeforeRender|reducedMotion/);
+    for (const t of painted(full.scene)) expect(t.userData.update).toBeUndefined();
+  });
+});
+}
