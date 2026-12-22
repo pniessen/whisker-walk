@@ -725,7 +725,7 @@ describe('Tulip Polder: the birds and insects (beauty pass)', async () => {
     expect(seen.size).toBeGreaterThan(1);
     const life = build(new THREE.Scene()).life({});
     expect(life.group.children.map((c) => c.name)).toEqual(expect.arrayContaining(['polder:storks', 'polder:stork-wings', 'polder:ducks', 'polder:wings']));
-    expect(LP.LIFE_COUNTS.lifeTris).toBeLessThanOrEqual(5000); // (1.25 times the 4,000 of 2026-12-21)
+    expect(LP.LIFE_COUNTS.lifeTris).toBeLessThanOrEqual(7500); // (1.25 times the 4,000 of 2026-12-21, then the wild animals pass: the kit's hares and otter, 2,442 triangles, 5,000 to 7,500)
     life.dispose();
   });
 });
@@ -820,5 +820,49 @@ describe('Tulip Polder: light and colour (beauty pass)', async () => {
     let lights = 0;
     scene.traverse((o) => { if (/** @type {any} */ (o).isLight) lights++; });
     expect(lights).toBe(0);
+  });
+});
+
+// Wild animals (a beauty pass): two hares and an otter from the shared animals kit, by the entry track (src/world/polderwild.js, stage c).
+describe('Tulip Polder: the wild animals (beauty pass)', async () => {
+  const W = await import('../src/world/polderwild.js');
+  const { loadPolderStages } = await import('../src/world/polderstages.js');
+  await loadPolderStages();
+  const tier = (/** @type {number} */ rung) => ({ rung });
+  const posOf = (/** @type {ReturnType<typeof W.createPolderWild>} */ w) => Array.from(/** @type {THREE.Mesh} */ (w.object.children[0].children[0]).geometry.attributes.position.array);
+  it('draws the same animals for the same seed, in one draw, under 2,600 triangles', () => {
+    const a = W.createPolderWild({}), b = W.createPolderWild({});
+    expect(posOf(a)).toEqual(posOf(b));
+    expect(a.info.count).toBe(3);
+    expect(a.info.drawCalls).toBe(1);
+    expect(a.info.triangles).toBeLessThan(2600);
+    a.dispose(); b.dispose();
+  });
+  it('stands each one 1 to 4 m from the entry track\'s edge, off the paths, the water and every collider, and keeps them there while they move', () => {
+    const circles = P.polderColliders();
+    for (const h of W.WILD_HOMES) {
+      expect(W.wildOk(h.x, h.z, circles), `home ${h.x},${h.z}`).toBe(true);
+      expect(P.pathGap(h.x, h.z)).toBeGreaterThanOrEqual(0.99); expect(P.pathGap(h.x, h.z)).toBeLessThan(4);
+    }
+    const w = W.createPolderWild({}), cat = { x: 50, z: 30 };
+    for (let t = 0; t < 120; t += 0.25) {
+      w.update(t, t > 40 && t < 80 ? cat : null);
+      for (const a of w.animals) expect(W.wildOk(a.x, a.z, circles), `${a.x},${a.z} at ${t}`).toBe(true);
+    }
+    w.dispose();
+  });
+  it('draws about half on LOW and nothing on LITE or bare; reduced motion holds one frame; disposes twice', () => {
+    const hi = W.createPolderWild({}), lo = W.createPolderWild({ tier: tier(3) }), lite = W.createPolderWild({ tier: tier(6) }), bare = W.createPolderWild({ tier: { bare: true } });
+    expect(lo.info.count).toBeLessThan(hi.info.count); expect(lo.info.triangles).toBeLessThanOrEqual(Math.ceil(hi.info.triangles * 0.75));
+    expect(lite.info.count).toBe(0); expect(bare.info.count).toBe(0);
+    const still = W.createPolderWild({ reducedMotion: true }), first = posOf(still);
+    for (let t = 1; t < 30; t += 0.5) still.update(t, { x: 50, z: 30 });
+    expect(posOf(still)).toEqual(first);
+    for (const w of [hi, lo, lite, bare, still]) expect(() => { w.dispose(); w.dispose(); }).not.toThrow();
+  });
+  it('is part of the life of the place, so it goes and comes with it', () => {
+    const life = build(new THREE.Scene()).life({});
+    expect(life.group.children.some((c) => c.name === 'polder:wild-group')).toBe(true);
+    life.dispose();
   });
 });
