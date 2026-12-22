@@ -317,7 +317,7 @@ describe("Redwood Fog: the story, The Ranger's Lantern (slice 3)", async () => {
   /** Walks the first three beats: the jay's stops, the five slugs, the lantern in her mouth. */
   const toCarry = (rig) => { for (const p of SB.JAY_ROUTE) { rig.at(p); rig.at(p); } for (const s of SB.SLUGS) rig.at(s); rig.pick('lantern'); };
 
-  it('is registered like the other dev-switch stories, writes nothing, needs no new saved key, and keeps its sources plain', () => {
+  it('is registered like the other dev-switch stories, writes nothing, needs no new saved key, and keeps its sources plain', async () => {
     expect(hook.storyRow('redwoodfog')).toBeTruthy();
     expect(saveMod.STORY_PLACE_IDS).toContain('redwoodfog');
     const src = files.map((f) => readSource(`src/placestory/redwoodfog/${f}.js`)).join('\n');
@@ -326,6 +326,9 @@ describe("Redwood Fog: the story, The Ranger's Lantern (slice 3)", async () => {
     expect(readSource('src/placestory/redwoodfog/beats.js')).not.toMatch(/from 'three'/);
     expect(readSource('src/placestory/redwoodfog/cue.js')).not.toMatch(/pillar\(|twinkle\(|callRings\(/); // the shared marks are cuestory.js's: this file only says what is wanted
     expect(readSource('src/placestory/list.js')).toMatch(/load: \(\) => import\('\.\/redwoodfog\/index\.js'\)/); // (a lazy chunk: nothing of it in the start-up code)
+    const { STORY_CARDS } = await import('../src/placestory/cards.js');
+    const card = STORY_CARDS.redwoodfog;
+    expect([card.title, card.preview, ...card.done].every((t) => typeof t === 'string' && !BANNED.test(t))).toBe(true); // (a card with a title, a hook and an end, in the same plain words)
   });
   it('says every line in plain words, the same in both word sets: no danger, no names, no foreign words, no series words, and every prompt starts with E', () => {
     for (const [key, text] of Object.entries(REDWOODFOG_LINES)) { expect([key, BANNED.test(text)]).toEqual([key, false]); expect(phrase(key)).toBe(text); }
