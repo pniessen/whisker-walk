@@ -1,0 +1,23 @@
+// What Hazel Halt's story wants of her, for the cue marks (?cues=1; placestory/cuestory.js): the goal is where she goes next, and the stationmaster is who calls. No arrows in the world: the shared marks only.
+import { BEAT, TICKET_AT, MASTER_AT, POST_AT, BENCH_AT } from './beats.js';
+
+/** @typedef {import('../cuestory.js').Cue} Cue */
+
+/**
+ * @param {{ beat: number, holding: string | null }} n what the story is doing now
+ * @returns {Cue | null}
+ */
+export function railwayhaltCue(n) {
+  const caller = { x: MASTER_AT.x, z: MASTER_AT.z };
+  if (n.beat === BEAT.TICKET) {
+    if (n.holding === 'ticket') return { key: '1.master', goal: caller, caller, cueText: 'The stationmaster, on the platform' };
+    return { key: '1.ticket', goal: { x: TICKET_AT.x, z: TICKET_AT.z }, caller, take: [{ x: TICKET_AT.x, z: TICKET_AT.z, id: 'ticket' }], cueText: 'A paper ticket under the shelter bench' };
+  }
+  if (n.beat === BEAT.FAREND) {
+    if (n.holding === 'stamped') return { key: '2.post', goal: { x: POST_AT.x, z: POST_AT.z }, caller, cueText: 'The ticket post at Far End, along the footpath' };
+    return { key: '2.stamped', goal: caller, caller, take: [{ x: MASTER_AT.x, z: MASTER_AT.z, id: 'stamped' }], cueText: 'The stamped ticket, by the stationmaster' };
+  }
+  if (n.beat === BEAT.POND) return { key: '3.bench', goal: { x: BENCH_AT.x, z: BENCH_AT.z }, caller, cueText: 'The bench at Far End: sit and watch the pond' };
+  if (n.beat === BEAT.HOME) return { key: '4.home', goal: caller, caller, cueText: 'Back to the stationmaster on the platform' };
+  return null;
+}
