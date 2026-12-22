@@ -1,0 +1,83 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>The Long Hill, birds and insects beauty pass: pictures from the cat's eye</title>
+<style>html,body{margin:0;overflow:hidden;background:#000}</style>
+<!-- The built place drawn with the game's renderer settings, the pale daylight, sky, cat and follow camera (src/player.js), one frame per picture; the "air-" spots and "close-" spots are a free camera.
+     ?off=1 hides the birds and insects (the "before" pictures); ?rm=0 lets them move. Driven by tools/verify/hillpath-birds-and-insects-shot.mjs: window.__shot(name), window.__stats(). -->
+<script type="module">
+  import * as THREE from 'three';
+  import { setUpRenderer } from '/src/boot/rendersetup.js';
+  import { createSun, createFill } from '/src/render/rig.js';
+  import { createPlayer } from '/src/player.js';
+  import { buildCat } from '/src/cat/model.js';
+  import { loadHillpathStages } from '/src/world/hillpathstages.js';
+  import { build } from '/src/world/hillpath.js';
+
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  document.body.append(renderer.domElement);
+  const env = setUpRenderer(renderer, true);
+  renderer.setPixelRatio(1);
+  await loadHillpathStages();
+  const scene = new THREE.Scene();
+  const area = build(scene, {});
+  const q = new URLSearchParams(location.search);
+  const life = area.life({ reducedMotion: q.get('rm') !== '0', tier: null });
+  if (q.has('off')) { life.birds.object.visible = false; life.insects.object.visible = false; }
+  scene.environment = env;
+  scene.environmentIntensity = 0.45;
+  const sun = createSun();
+  sun.color.setHex(area.duskLight.sunColor);
+  sun.intensity = area.duskLight.sunIntensity * 2.2;
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  Object.assign(sun.shadow.camera, { left: -50, right: 50, top: 50, bottom: -50, near: 1, far: 200 });
+  sun.position.setLength(70);
+  const fill = createFill(area.groundBounce);
+  scene.add(sun, fill);
+  const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.1, 400);
+  const player = createPlayer(camera, null, { headless: true });
+  const cat = buildCat('tabby');
+  scene.add(cat);
+
+  const W = 90, E = -90, N = 0, S = 180; // view yaw in degrees (0 looks north, -z)
+  const SPOTS = {
+    arrival: [2.7, 61, N], 'yard-west': [1, 60, W], 'climb-east': [7.5, 58.5, E], 'climb-1': [12, 49, N], 'bamboo-west': [14, 41, W], 'bend-south': [-12, 27, S], 'bend-east': [-14, 28, E], 'side-track': [-19.5, 24, N],
+    'close-crow': { near: [-3, 58, 1.6, 1.4, 0.35] }, 'close-bulbul': { near: [11.46, 56.63, 1.5, 1.2, 0.3] }, 'close-butterfly': { near: [12.65, 53.76, 1.3, 1.3, 0.4] }, // [x, z, eye offset x, z, eye height] over the ground at the bird
+    'air-south': { eye: [0, 40, 125], at: [0, 8, 0] }, 'air-east': { eye: [70, 34, 30], at: [-5, 10, 0] },
+  };
+
+  window.__spots = Object.keys(SPOTS);
+  window.__step = (secs) => { for (let i = 0; i < secs * 30; i++) life.update(1 / 30, 0, { x: cat.position.x, z: cat.position.z }); };
+  window.__shot = (name) => {
+    const s = SPOTS[name];
+    if (!Array.isArray(s)) {
+      cat.visible = false;
+      if (s.near) { // a close view: the eye a little off the bird, low, looking at it (heights follow the hill)
+        const [bx, bz, ox, oz, h] = s.near, gy = area.ground.y(bx, bz);
+        camera.position.set(bx + ox, area.ground.y(bx + ox, bz + oz) + h, bz + oz); camera.lookAt(bx, gy + 0.15, bz);
+      } else { camera.position.set(...s.eye); camera.lookAt(...s.at); }
+      renderer.render(scene, camera);
+      return name;
+    }
+    cat.visible = true;
+    const [x, z, deg, up] = s;
+    player.setAvatar(cat, 3.5);
+    player.setGround(area.ground);
+    cat.position.set(x, area.ground.y(x, z), z);
+    cat.rotation.y = (deg * Math.PI) / 180;
+    player.setViewYaw((deg * Math.PI) / 180);
+    player.enable();
+    for (let i = 0; i < 120; i++) {
+      player.update(1 / 30, area.colliders, area.bounds, area.waters);
+      cat.position.y = area.ground.y(cat.position.x, cat.position.z);
+    }
+    if (up !== undefined) {
+      const d = new THREE.Vector3(); camera.getWorldDirection(d); d.y = 0; d.normalize();
+      camera.lookAt(camera.position.x + d.x * 10, camera.position.y + Math.tan(up) * 10, camera.position.z + d.z * 10);
+    }
+    renderer.render(scene, camera);
+    return name;
+  };
+  window.__stats = () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles });
+  window.__ready = true;
+</script>

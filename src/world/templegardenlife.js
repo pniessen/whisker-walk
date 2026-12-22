@@ -12,6 +12,7 @@ import * as K from './hollowkit.js';
 import { hash01 } from './hashmath.js';
 import * as M from './templegardenmove.js';
 import { SOUND_SPOTS, TIMING, LIFE_COUNTS } from './templegardenlifeplan.js';
+import { HERON_ROCK } from './templegardenplan.js';
 
 const KOI_COLOURS = Object.freeze([0xe8672a, 0xf2efe6, 0xe3b53a]); // orange, white, gold
 const KOI_Y = 0.06; // m: just over the water's surface (0.02), as the Greenhouse's koi are
@@ -114,6 +115,10 @@ export function createTemplegardenLife(/** @type {{ scene: import('three').Scene
   let T = M.STILL_T, g = 0, drawn = 0, disposed = false, soundT = 0, lastX = NaN, lastZ = NaN, restS = 0;
   const nextAt = SOUND_SPOTS.map((_, i) => 3 + hash01(i, 0, 11) * 6);
   let heard = 0;
+  // The story's hold (src/placestory/templegarden): where it leads Moss (null: she goes her own round), whether the heron stands on its rock, and the one point the school gathers at. Nothing here is saved.
+  /** @type {{ moss?: { x: number, z: number, y?: number, yaw: number, head?: number, walking?: boolean, sleep?: boolean } | null, heron?: boolean, koiAt?: { x: number, z: number } | null } | null} */
+  let hold = null;
+  let rockK = 0;
 
   /** The sound spots: a soft kettle tick, a bamboo creak, a drop at the bank, each at its own seeded pace while the cat is near and the game is not muted. Existing sounds only; sound is not motion, so reduced motion keeps it. */
   function sounds(/** @type {number} */ dt, /** @type {{ x: number, z: number } | undefined} */ cat) {
@@ -136,15 +141,20 @@ export function createTemplegardenLife(/** @type {{ scene: import('three').Scene
     restS = sit ? restS + dt : 0;
     drawn++;
     M.mossPose(T, cat, mp);
-    moss.position.set(mp.x, mp.walking && !still ? Math.abs(Math.sin(T * 3)) * 0.015 : 0, mp.z);
+    if (hold?.moss) Object.assign(mp, { head: 0, y: 0, walking: false }, hold.moss);
+    moss.position.set(mp.x, mp.y + (mp.walking && !still ? Math.abs(Math.sin(T * 3)) * 0.015 : 0), mp.z);
     moss.rotation.y = mp.yaw;
     mossHeadMesh.rotation.y = mp.head;
+    mossHeadMesh.visible = !hold?.moss?.sleep; // (asleep: the head tucked in)
     M.heronPose(T, cat, hp);
+    rockK = Math.max(0, Math.min(1, rockK + (hold?.heron ? dt : -dt) / 3));
+    if (rockK > 0) { hp.x += (HERON_ROCK.x - hp.x) * rockK; hp.z += (HERON_ROCK.z - hp.z) * rockK; hp.y += (M.HERON_STAND_Y - hp.y) * rockK; hp.walking = hp.walking && rockK < 1; }
     heron.position.set(hp.x, hp.y + (hp.walking && !still ? Math.abs(Math.sin(T * 2.4)) * 0.04 : 0), hp.z);
     heron.rotation.y = hp.yaw;
     heronNeck.rotation.y = hp.head;
     const low = !still && (!!ctx.player?.stalking || restS >= M.NEAR.sit);
-    const aim = still ? null : M.koiTarget(cat, low, target);
+    if (hold?.koiAt) { target.x = hold.koiAt.x; target.z = hold.koiAt.z; }
+    const aim = still ? null : hold?.koiAt ? target : M.koiTarget(cat, low, target);
     g = still ? 0 : Math.max(0, Math.min(1, g + (aim ? 1 : -1) * dt / TIMING.koiGatherS));
     for (let i = 0; i < LIFE_COUNTS.koi; i++) {
       M.koiPose(i, T, g, aim ?? (g > 0 ? target : null), kp);
@@ -164,6 +174,8 @@ export function createTemplegardenLife(/** @type {{ scene: import('three').Scene
   return {
     update,
     group,
+    /** The story's hold on Moss, the heron and the school (null lets them go): see `hold` above. */
+    setStory(/** @type {typeof hold} */ h) { hold = h; },
     /** What the last frame shows (a test and the picture sheet read it). */
     state: () => ({ frames: drawn, gather: g, heard, moss: { x: mp.x, z: mp.z }, heron: { x: hp.x, z: hp.z }, koi: LIFE_COUNTS.koi }),
     dispose() {
