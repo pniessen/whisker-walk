@@ -55,7 +55,8 @@ const _m = new THREE.Matrix4(), _e = new THREE.Euler(), _v = new THREE.Vector3()
  */
 function ell(m, at, r, w, h, tone, rot = [0, 0, 0]) {
   _m.makeRotationFromEuler(_e.set(rot[0], rot[1], rot[2]));
-  /** @type {THREE.Vector3[][]} */ const P3 = [], N3 = [];
+  /** @type {THREE.Vector3[][]} */ const P3 = [];
+  /** @type {THREE.Vector3[][]} */ const N3 = [];
   /** @type {number[][]} */ const T = [];
   for (let j = 0; j <= h; j++) {
     P3.push([]); N3.push([]); T.push([]);
@@ -202,7 +203,7 @@ const KINDS = {
     size: 2.0, rough: 0.95, reach: CRITTER_NOTICE.squirrel,
     pose(a, T, c, cat) {
       shuttle(T + a.i * 9.1, 5, 7, sh);
-      const q = squirrelAt(c, sh.u), th = q.th, x = q.x, z = q.z;
+      const q = squirrelAt(/** @type {{ tx: number, tz: number, R: number, sweep: number }} */ (/** @type {unknown} */ (c)), sh.u), th = q.th, x = q.x, z = q.z;
       a.w = closeness(x, z, cat, CRITTER_NOTICE.squirrel); a.move = sh.move; a.sit = a.w;
       a.x = x; a.z = z; a.y = 0;
       const tangent = Math.atan2(Math.cos(th) * sh.dir, -Math.sin(th) * sh.dir), want = cat ? Math.atan2(cat.x - x, cat.z - z) : th;
