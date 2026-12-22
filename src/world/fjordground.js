@@ -16,7 +16,7 @@ import { GT, groundMapBytes, detailBytes } from './fjordgroundtex.js';
 /** @typedef {{ x: number, z: number, r: number }} Circle */
 /** @typedef {{ x: number, z: number, s: number, yaw: number, colour: number, k: number }} Piece */
 
-export const GROUND_CAPS = Object.freeze({ tufts: 135, cushions: 8, stones: 30, pebbles: 22, triangles: 2500 });
+export const GROUND_CAPS = Object.freeze({ tufts: 120, cushions: 8, stones: 30, pebbles: 22, triangles: 2500 });
 const B = P.FJORDHARBOUR_BOUNDS;
 const FLOOR_Y = 0.006; // the map lies over the lawn (0) and under the paths' ribbon (0.01) and the water (0.05)
 
@@ -67,12 +67,13 @@ export function groundPlan() { return (memo ??= makePlan()); }
 function makePlan() {
   const rnd = mulberry32(0x6f6a2c);
   /** @type {Piece[]} */ const tufts = [];
-  for (let i = 0; i < 6000 && tufts.length < GROUND_CAPS.tufts; i++) {
+  for (let i = 0; i < 6000 && tufts.length < GROUND_CAPS.tufts + 15; i++) {
     const x = -33 + rnd() * 66, z = -67 + rnd() * 134, s = 0.8 + rnd() * 0.7;
     if (rnd() > (P.pathGap(x, z) < 3.5 ? 1 : 0.5)) continue; // the edges of the paths, where she walks, get the most
     if (!standOk(x, z, 0.2 * s) || tufts.some((p) => Math.hypot(x - p.x, z - p.z) < 1.3)) continue;
     tufts.push({ x: r2(x), z: r2(z), s: r2(s), yaw: r2(rnd() * 6.28), colour: GRASS[Math.floor(rnd() * (rnd() < 0.3 ? GRASS.length : 3))], k: 0 });
   }
+  tufts.length = Math.min(tufts.length, GROUND_CAPS.tufts); // fifteen are found and not kept: the world is under its triangle ceiling, and every other piece keeps its seeded place
   /** @type {Piece[]} */ const cushions = [];
   for (let i = 0; i < 1500 && cushions.length < GROUND_CAPS.cushions; i++) {
     const z = -60 + rnd() * 100, side = rnd() < 0.5 ? -1 : 1, x = side * (P.halfWidth(z) + 2.2 + rnd() * 6);
