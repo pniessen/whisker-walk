@@ -825,3 +825,53 @@ describe('Alpine Village: the landmark and walls pass (fountain courses, quoins,
     expect(WL.createAlpineWalls({ scene: new THREE.Scene(), tier: { shadows: false } }).triangles).toBe(0);
   });
 });
+
+describe('Alpine Village: the nature corners (a fallen spruce, a cut stump and a mossy boulder with a nest; src/world/alpinecorners.js)', async () => {
+  const C = await import('../src/world/alpinecorners.js');
+  const mk = (/** @type {any} */ tier, /** @type {boolean} */ reducedMotion) => { const scene = new THREE.Scene(), life = /** @type {any} */ (build(scene).life({ reducedMotion, tier })); return { scene, life, mesh: /** @type {THREE.Mesh | undefined} */ (scene.getObjectByName('alpine:corners')) }; };
+  const own = (/** @type {THREE.Mesh | undefined} */ m) => (m ? m.geometry.attributes.position.count / 3 : 0);
+  const fernTris = (/** @type {any} */ life) => (life.cornerFerns ? life.cornerFerns.stats.count * life.cornerFerns.stats.trianglesEach : 0);
+  it('is the same every time (seeded, no clock) and is two draws: one merged mesh of our own and one call to the kit\'s fern', () => {
+    const a = mk(null, false), b = mk(null, false);
+    expect(a.scene.children.filter((c) => c.name === 'alpine:corners')).toHaveLength(1);
+    expect(Array.from(/** @type {THREE.Mesh} */ (a.mesh).geometry.attributes.position.array)).toEqual(Array.from(/** @type {THREE.Mesh} */ (b.mesh).geometry.attributes.position.array));
+    expect(a.life.cornerFerns.stats.draws).toBe(1);
+    expect(a.life.cornerFerns.object.parent).toBe(a.scene);
+    expect(readSource('src/world/alpinecorners.js') + readSource('src/world/alpinecornerlathe.js')).not.toMatch(/Math\.random\(|Date\.now\(|performance\.now\(/);
+    a.life.dispose(); b.life.dispose();
+  });
+  it('stays inside the place, 1 to 3 m off every path, and off every collider; adds no collider; at most 2,500 triangles (own mesh plus ferns)', () => {
+    const { mesh, life } = mk(null, false), p = /** @type {THREE.Mesh} */ (mesh).geometry.attributes.position;
+    for (let i = 0; i < p.count; i++) {
+      const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
+      expect(x > B.minX && x < B.maxX && z > B.minZ && z < B.maxZ, `${x}, ${z}`).toBe(true);
+      if (y < P.slopeY(x, z) + 0.3) expect(P.pathGap(x, z), `low piece at ${x}, ${z} lies on a path`).toBeGreaterThan(0);
+      expect(colliders.some((k) => Math.hypot(x - k.x, z - k.z) < k.r), `piece at ${x}, ${z} is inside a collider`).toBe(false);
+    }
+    for (const f of C.cornerFootprints()) { expect(f.gap, 'a big piece stands clear of the path').toBeGreaterThan(0.7); expect(f.gap).toBeLessThan(3.2); }
+    for (const f of C.FERNS) { expect(P.pathGap(f.x, f.z)).toBeGreaterThan(0.9); expect(colliders.every((k) => Math.hypot(f.x - k.x, f.z - k.z) > k.r + 0.3)).toBe(true); }
+    expect(own(mesh) + fernTris(life)).toBeLessThanOrEqual(2500);
+    expect(own(mesh)).toBeGreaterThan(900);
+    expect(P.alpineVillageColliders()).toEqual(build(new THREE.Scene()).colliders);
+    life.dispose();
+  });
+  it('LOW draws at most about half of what HIGH adds (and every big thing is still there), LITE none', () => {
+    const hi = mk(null, false), lo = mk({ name: 'low' }, false), lite = mk({ shadows: false, bare: true }, false);
+    expect(own(lo.mesh) + fernTris(lo.life)).toBeLessThanOrEqual((own(hi.mesh) + fernTris(hi.life)) * 0.55);
+    expect(own(lo.mesh)).toBeGreaterThan(300);
+    expect(lite.mesh).toBeUndefined();
+    expect(lite.life.cornerFerns).toBeUndefined();
+    expect(C.cornersFerns('lite')).toEqual([]);
+    hi.life.dispose(); lo.life.dispose(); lite.life.dispose();
+  });
+  it('holds one still frame under reduced motion and takes everything away on dispose', () => {
+    const { scene, life, mesh } = mk(null, true), before = Array.from(/** @type {THREE.Mesh} */ (mesh).geometry.attributes.position.array);
+    const uni = () => life.cornerFerns.object.children[0].material.userData.plantUniforms.uTime.value, t0 = uni();
+    for (let i = 0; i < 20; i++) life.update(1 / 30, i / 3, { x: 3, z: 36 });
+    expect(Array.from(/** @type {THREE.Mesh} */ (mesh).geometry.attributes.position.array)).toEqual(before);
+    expect(uni()).toBe(t0);
+    life.dispose();
+    expect(scene.getObjectByName('alpine:corners')).toBeUndefined();
+    expect(life.cornerFerns.object.parent).toBeNull();
+  });
+});
