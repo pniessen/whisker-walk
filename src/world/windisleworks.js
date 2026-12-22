@@ -55,13 +55,14 @@ function stone(/** @type {Soup} */ s, /** @type {number} */ x, /** @type {number
     if (!jit.has(key)) jit.set(key, [0.82 + hash01(seed * 31 + p.getX(i), p.getY(i) * 7, 81 + p.getZ(i)) * 0.36, 0.8 + hash01(seed * 17 + p.getY(i), p.getZ(i) * 5, 82) * 0.4]);
     const [jr, jy] = jit.get(key);
     const lx = p.getX(i) * r * jr, lz = p.getZ(i) * r * jr * 0.88;
-    return /** @type {V3} */ ([x + lx * ca - lz * sa, y + p.getY(i) * h * jy, z + lx * sa + lz * ca]);
+    const wx = x + lx * ca - lz * sa, wz = z + lx * sa + lz * ca, g0 = hillY(wx, wz); // the stone leans with the slope, and no corner goes under the turf's face: what is below the ground is buried, never shown
+    return /** @type {V3} */ ([wx, Math.max(y + p.getY(i) * h * jy + (g0 - hillY(x, z)) * 0.95, g0 - 0.02), wz]);
   };
   const lichen = hash01(seed, 3, 83) > 0.55;
   for (let f = 0; f < p.count / 3; f++) {
     const v = [vert(f * 3), vert(f * 3 + 1), vert(f * 3 + 2)];
     const cy = (v[0][1] + v[1][1] + v[2][1]) / 3, top = Math.max(0, Math.min(1, (cy - y) / h + 0.5));
-    const tone = 0.7 + top * 0.5 + hash01(seed, f, 84) * 0.14, cols = v.map((q) => rgb(hex, tone * (0.7 + 0.5 * Math.max(0, Math.min(1, (q[1] - (y - h * 0.5)) / h))), lichen && top > 0.55 && hash01(seed, f, 85) > 0.5 ? LICHEN : MOSS, top > 0.55 && lichen ? 0.35 : hash01(seed, f, 86) * 0.1));
+    const tone = 0.82 + top * 0.4 + hash01(seed, f, 84) * 0.14, cols = v.map((q) => { const lowt = Math.max(0, 1 - (q[1] - hillY(q[0], q[2])) / (h * 0.5)); return rgb(hex, tone * (0.86 + 0.34 * Math.max(0, Math.min(1, (q[1] - (y - h * 0.5)) / h))), lowt > 0 ? 0x5d8a42 : lichen && top > 0.55 && hash01(seed, f, 85) > 0.5 ? LICHEN : MOSS, lowt > 0 ? lowt * 0.45 : top > 0.55 && lichen ? 0.35 : hash01(seed, f, 86) * 0.1); }); // the foot takes the turf's green, so no dark seam shows
     s.tri(v[0], v[1], v[2], cols[0], cols[1], cols[2], [(v[0][0] + v[1][0] + v[2][0]) / 3 - x, cy - y, (v[0][2] + v[1][2] + v[2][2]) / 3 - z]);
   }
   g.dispose();
@@ -75,7 +76,7 @@ const clear = (/** @type {number} */ x, /** @type {number} */ z, /** @type {numb
 /** A cushion of sea thrift (it grows in the cracks of seabird rock): a low green dome, its crown a mat of pink flower heads. */
 function cushion(/** @type {Soup} */ s, /** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ r, /** @type {number} */ seed) {
   const g = new THREE.IcosahedronGeometry(1, 1).toNonIndexed(), p = g.attributes.position, y0 = hillY(x, z) - 0.04;
-  const pt = (/** @type {number} */ i) => /** @type {V3} */ ([x + p.getX(i) * r * (1 + (hash01(seed, Math.round(p.getX(i) * 40), 130) - 0.5) * 0.14), y0 + Math.max(0, p.getY(i)) * r * 0.85, z + p.getZ(i) * r]);
+  const pt = (/** @type {number} */ i) => { const px = x + p.getX(i) * r * (1 + (hash01(seed, Math.round(p.getX(i) * 40), 130) - 0.5) * 0.14), pz = z + p.getZ(i) * r, g0 = hillY(px, pz); return /** @type {V3} */ ([px, Math.max(y0 + (g0 - hillY(x, z)) + Math.max(0, p.getY(i)) * r * 0.85 - 0.03, g0 - 0.03), pz]); }; // the dome follows the slope and its rim goes into the turf
   for (let f = 0; f < p.count / 3; f++) {
     if ((p.getY(f * 3) + p.getY(f * 3 + 1) + p.getY(f * 3 + 2)) / 3 < 0.02) continue;
     const v = [pt(f * 3), pt(f * 3 + 1), pt(f * 3 + 2)];
@@ -97,7 +98,7 @@ function hill(/** @type {Soup} */ s, /** @type {boolean} */ full) {
       const a = hash01(gx, gz + i, 92) * 6.28, d = i === 0 ? 0 : 0.5 + hash01(gx + i, gz, 93) * 1.1, x = gx + Math.cos(a) * d, z = gz + Math.sin(a) * d;
       if (!clear(x, z, 1.3)) continue;
       const r = (i === 0 ? 0.85 : 0.5) + hash01(x, z, 94) * 0.3, h = (i === 0 ? 0.55 : 0.34) + hash01(z, x, 95) * 0.12;
-      stone(s, x, hillY(x, z) + h * 0.12, z, r, h, ++n + hash01(x, z, 96), [0x55504b, 0x6a6258, 0x4a4745][i % 3]);
+      stone(s, x, hillY(x, z) + h * 0.02, z, r, h, ++n + hash01(x, z, 96), [0x55504b, 0x6a6258, 0x4a4745][i % 3]);
       if (full && i % 2 === 1) { const cx = x + Math.cos(a + 2) * (r + 0.25), cz = z + Math.sin(a + 2) * (r + 0.25); if (clear(cx, cz, 1.2)) cushion(s, cx, cz, 0.3 + hash01(cx, cz, 133) * 0.12, n); } // thrift in the crack beside a stone
     }
   }
