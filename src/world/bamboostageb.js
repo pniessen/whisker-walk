@@ -7,7 +7,7 @@ import * as P from './bambooplan.js';
 import * as K from './hollowkit.js';
 import { hash01 } from './hashmath.js';
 import { createBambooLife } from './bamboomistlife.js';
-import * as RB from './bamboorockbark.js'; // the rock-and-bark beauty pass (texture of the culms, boards, hut and stones)
+import * as RB from './bamboorockbark.js'; import * as LW from './bamboolandmark.js'; // the beauty passes: rock-and-bark (texture of the culms, boards, hut and stones), landmark-and-walls (board seams, the hut's build, the bridge logs)
 
 const BEAM = 0x6d5841;
 const ROPE = 0xb59d74;
@@ -74,7 +74,7 @@ function drawHut(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M) {
   drawPad(kit, M, H.x, H.z, d.w, d.d);
   const room = P.bambooMistColliders()[0]; // the room sits on the deck's east side
   kit.put('walls', M.paint, K.paint(K.place(new THREE.BoxGeometry(H.room.w, 2.1, H.room.d), room.x + 0.2, Y + 1.05, room.z), 0x9a8566));
-  kit.put('walls', M.paint, K.paint(K.place(new THREE.BoxGeometry(0.9, 1.5, 0.05), room.x - H.room.w / 2 + 0.2, Y + 0.85, room.z + H.room.d / 2 + 0.03), 0x4a3a2c)); // a dark doorway on the veranda side
+  kit.put('walls', M.paint, K.paint(K.place(new THREE.BoxGeometry(0.9, 1.5, 0.05), room.x - H.room.w / 2 + 0.95, Y + 0.85, room.z + H.room.d / 2 + 0.03), 0x4a3a2c)); // a dark doorway on the veranda side
   for (const { x, z } of P.bambooMistColliders().slice(1)) kit.put('posts', M.paint, K.paint(K.place(new THREE.CylinderGeometry(0.1, 0.12, 2.9, 6), x, Y + 1.45, z), P.LOOK.wood)); // the four stilt feet, standing up as the veranda's roof posts
   const roof = new THREE.CylinderGeometry(0.15, 3.9, 1.1, 4, 1);
   roof.rotateY(Math.PI / 4);
@@ -132,7 +132,7 @@ function draw(scene) {
   drawBamboo(kit, M);
   drawWet(kit, M);
   for (const m of kit.meshes()) { if (!m.castShadow) m.userData.noCast = true; scene.add(m); }
-  RB.draw(scene);
+  RB.draw(scene); LW.draw(scene);
 }
 
-ST.b = Object.freeze({ draw, colliders: () => RB.stoneColliders(), life: (/** @type {Parameters<typeof createBambooLife>[0]} */ ctx) => { RB.thin(ctx.scene, ctx.tier); return createBambooLife(ctx); } });
+ST.b = Object.freeze({ draw, colliders: () => RB.stoneColliders(), life: (/** @type {Parameters<typeof createBambooLife>[0]} */ ctx) => { RB.thin(ctx.scene, ctx.tier); LW.thin(ctx.scene, ctx.tier); return createBambooLife(ctx); } });
