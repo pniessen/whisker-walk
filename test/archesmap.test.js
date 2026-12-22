@@ -1,6 +1,7 @@
 // Arches on the maps, unless ?arches=0 is in the address (src/archesflag.js): the 2-D map, the walkable map and the Pines' signpost.
 // The tables spread it in at load, so each half imports fresh modules under its own address (as test/castlehillmap.test.js).
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { alone } from './helpers/alone.js';
 
 vi.stubGlobal('document', {
   createElement: () => ({ width: 0, height: 0, getContext: () => new Proxy({}, { get: (_t, k) => (k === 'getImageData' ? (/** @type {number} */ _x, /** @type {number} */ _y, /** @type {number} */ w, /** @type {number} */ h) => ({ data: new Uint8ClampedArray(w * h * 4) }) : k === 'createLinearGradient' || k === 'createRadialGradient' ? () => ({ addColorStop() {} }) : () => {}), set: () => true }) }),
@@ -32,7 +33,7 @@ afterEach(() => { vi.unstubAllGlobals(); });
 
 describe('Arches on the maps: ?arches=0 (switched off, nothing changes)', () => {
   it('is in no table, road, sign, region, icon list, map model or tour', async () => {
-    const { wm, CATALOG, gw, regions, icons, model, stops } = await load('?arches=0');
+    const { wm, CATALOG, gw, regions, icons, model, stops } = await load(alone('?arches=0'));
     expect(wm.LAYOUT.arches).toBeUndefined();
     expect(wm.STREET_PLACES.map((p) => p.id)).not.toContain('arches');
     expect(wm.STREET_LAND.arches).toBeUndefined();
@@ -51,7 +52,7 @@ describe('Arches on the maps: ?arches=0 (switched off, nothing changes)', () => 
 
 describe('Arches on the maps: ?arches=1', () => {
   it('has a spot clear of every place, a land colour, an icon, a catalog row with its flag and a region', async () => {
-    const { wm, CATALOG, regions, icons } = await load('?arches=1');
+    const { wm, CATALOG, regions, icons } = await load(alone('?arches=1'));
     const [x, y] = wm.LAYOUT.arches;
     for (const [id, [px, py]] of Object.entries(wm.LAYOUT)) if (id !== 'arches' && id !== 'moon') expect(Math.hypot(x - px, y - py), id).toBeGreaterThanOrEqual(168);
     expect(Math.hypot(x - 370, y - 360), 'the fixture world of test/newworld.test.js').toBeGreaterThan(2 * 84);
@@ -62,7 +63,7 @@ describe('Arches on the maps: ?arches=1', () => {
   });
 
   it('shows on the 2-D map and in the place list, open after two Pines walks, shut before, with a road to the Pines', async () => {
-    const { wm, CATALOG, icons } = await load('?arches=1');
+    const { wm, CATALOG, icons } = await load(alone('?arches=1'));
     const open = wm.worldMapModel(save(CATALOG, 2), CATALOG).regions.find((r) => r.id === 'arches');
     expect(open).toMatchObject({ kind: 'street', areaId: 'arches', name: 'Arches', status: 'built' });
     expect(open?.locked).toBeFalsy();
@@ -77,7 +78,7 @@ describe('Arches on the maps: ?arches=1', () => {
   });
 
   it('is a stop of the 3-D map joined to the Pines, and the stick, the pad and a tap all go there and back', async () => {
-    const { CATALOG, model, graph } = await load('?arches=1');
+    const { CATALOG, model, graph } = await load(alone('?arches=1'));
     const m = model.walkMapModel(save(CATALOG, 3), CATALOG);
     const stop = /** @type {NonNullable<ReturnType<typeof m.stops.find>>} */ (m.stops.find((s) => s.id === 'arches'));
     expect(stop).toMatchObject({ name: 'Arches', open: true });
@@ -99,7 +100,7 @@ describe('Arches on the maps: ?arches=1', () => {
   });
 
   it('stands behind a gate on the map while she has not walked the Pines twice', async () => {
-    const { CATALOG, model } = await load('?arches=1');
+    const { CATALOG, model } = await load(alone('?arches=1'));
     const s = save(CATALOG, 0);
     s.unlocked.areas = ['neighborhood', 'park', 'pines'];
     const m = model.walkMapModel(s, CATALOG);
@@ -108,7 +109,7 @@ describe('Arches on the maps: ?arches=1', () => {
   });
 
   it('has a signpost at each end that points at the other, a name board on the Pines\', and the way back lands inside', async () => {
-    const { CATALOG, gw } = await load('?arches=1');
+    const { CATALOG, gw } = await load(alone('?arches=1'));
     const out = gw.liveEndsFor('pines', CATALOG);
     expect(out.map((e) => e.id)).toEqual(['pines-arches']);
     expect(out[0]).toMatchObject({ to: 'arches', twin: 'arches-pines', sign: true });
@@ -124,7 +125,7 @@ describe('Arches on the maps: ?arches=1', () => {
   });
 
   it('has its own small cheap landmark, not the signpost every unmodelled place gets', async () => {
-    await load('?arches=1');
+    await load(alone('?arches=1'));
     const { drawLandmark } = await import('../src/worldwalk/landmarks.js');
     const { Soup } = await import('../src/worldwalk/soup.js');
     const draw = (/** @type {string} */ id) => { const soup = new Soup(); drawLandmark(soup, { id, x: 0, z: 0, h: 0 }, () => [0.5, 0.5, 0.5]); return soup; };

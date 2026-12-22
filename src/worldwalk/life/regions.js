@@ -78,6 +78,7 @@ export const REGIONS = Object.freeze({
     'reef',
     'chimneyvale',
     'canyon',
+    'kettlequay',
     'sunreed',
     'cenote',
   ],
