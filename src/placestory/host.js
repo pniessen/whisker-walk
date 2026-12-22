@@ -231,6 +231,7 @@ export function createPlaceStory(story, { place, session, resumed, note, walk, c
     // what the jump button would do by one of the story's things, for the paw's badge (game/tips.js), else null
     paw: () => (on() ? safe(() => live?.paw?.() ?? null, null) : null),
     cueOpen: () => !!cues?.open,
+    live: () => live, // (read only by the play-test seam, src/playtestseam.js: the open step's cue and the story's state)
     dispose,
   };
   return api;

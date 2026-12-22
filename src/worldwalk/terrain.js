@@ -19,6 +19,7 @@ import { kettlequayOn } from '../kettlequayflag.js';
 import { chimneyvaleOn } from '../chimneyvaleflag.js';
 import { windisleOn } from '../windisleflag.js';
 import { lavenderOn } from '../lavenderflag.js';
+import { tinytownOn } from '../tinytownflag.js';
 import { railwayhaltOn } from '../railwayhaltflag.js';
 import { parisOn } from '../parisflag.js';
 import { hillpathOn } from '../hillpathflag.js';
@@ -56,12 +57,14 @@ const LAVENDER_AT = lavenderOn() && LAYOUT.lavender ? /** @type {[number, number
 const RAILWAYHALT_AT = railwayhaltOn() && LAYOUT.railwayhalt ? /** @type {[number, number]} */ ([LAYOUT.railwayhalt[0] * S, LAYOUT.railwayhalt[1] * S]) : null;
 // The Zinc Quays' map step (?paris=1 at load): its slot is a free East Sea position south-east of the Reef, so the land grid reaches east to it and a small island lifts it out of the sea. It has no road (Juniper's balloon is its way in); the graph's own join links it. Switch off: nothing changes.
 const PARIS_AT = parisOn() && LAYOUT.paris ? /** @type {[number, number]} */ ([LAYOUT.paris[0] * S, LAYOUT.paris[1] * S]) : null;
+// Tiny Town's map step (?tinytown=1 at load): its slot is a free East Sea position south-west of Gull Crater Isle's, so the land grid reaches east to it (x 250) and a small island lifts it out of the sea (a causeway from Lake and Fen is its road). Switch off: nothing changes.
+const TINY_AT = tinytownOn() && LAYOUT.tinytown ? /** @type {[number, number]} */ ([LAYOUT.tinytown[0] * S, LAYOUT.tinytown[1] * S]) : null;
 // Kettle Quay's map step (?kettlequay=1 at load): its slot is a free position out at sea in the middle of the Sunlands (x 78, z 134), between Sunreed's island and Cenote Pueblo's, so the grid reaches south to it (z 152) and a small sandy island lifts it out of the sea (a causeway is its road, east of Sunreed's).
 const KETTLE_AT = kettlequayOn() && LAYOUT.kettlequay ? /** @type {[number, number]} */ ([LAYOUT.kettlequay[0] * S, LAYOUT.kettlequay[1] * S]) : null;
 /** The pan outline: an East Sea spur over the causeways (Night Market's, ?nightmarket=1, replaces one coast point, COAST[4], with a loop out to its island and back; Gull Crater Isle's, ?windisle=1, reaches further east along the north of Night Market's island), and in the Sunlands Cenote Pueblo's (?cenote=1), Sunreed's (?sunreed=1) and Kettle Quay's (?kettlequay=1, x 58 to 96 where Sunreed's does not already cover it) south over the water. */
 export const PAN_LAND = (() => {
-  /** @type {number[][]} */ let out = NIGHT_AT || WINDISLE_AT ? PAN_BASE.flatMap((p) => {
-    if (p === COAST[3]) return [p, ...(WINDISLE_AT ? [[192, 8], [272, 8], [272, NIGHT_AT ? 62 : 52]] : [[226, 18], [226, 62]]), ...(NIGHT_AT ? [[178, 62]] : [[181, 40]])];
+  /** @type {number[][]} */ let out = NIGHT_AT || WINDISLE_AT || TINY_AT ? PAN_BASE.flatMap((p) => {
+    if (p === COAST[3]) return [p, ...(WINDISLE_AT ? [[192, 8], [272, 8], [272, NIGHT_AT ? 62 : 52]] : TINY_AT ? [[226, 18], [226, 47], [252, 47], [252, 64], [226, 64]] : [[226, 18], [226, 62]]), ...(NIGHT_AT || TINY_AT ? [[178, 62]] : [[181, 40]])]; // (Tiny Town's rectangle runs out east from Night Market's spur, past its south-east corner, over Gull Crater Isle's when that is on too)
     return p === COAST[4] && NIGHT_AT ? [] : [p];
   }) : PAN_BASE;
   if (PARIS_AT) out = out.flatMap((p) => (p === COAST[12] ? [p, [238, 66], [238, 92], ...(CHIMNEYVALE_AT ? [[188, 92], [188, 150], [150, 150]] : []), [150, 92]] : COAST.slice(13, 17).includes(p) ? [] : [p])); // (The Zinc Quays' spur: a rectangle out east over the water, in place of the four shore points from (157, 70) to (148, 88), joining the south shore at (140, 91)) With Chimney Valley on too, its spur leaves the Quays' south edge instead (the shore point it starts from is one of the four).
@@ -150,6 +153,7 @@ function shaped(x, z) {
   if (CHIMNEYVALE_AT) land = Math.max(land, -2.4 + 3.3 * (1 - smooth(10, 18, Math.hypot(x - CHIMNEYVALE_AT[0], z - CHIMNEYVALE_AT[1])))); // (Chimney Valley's island)
   if (CENOTE_AT) land = Math.max(land, -2.4 + 3.3 * (1 - smooth(10, 18, Math.hypot(x - CENOTE_AT[0], z - CENOTE_AT[1])))); // (Cenote Pueblo's island)
   if (KETTLE_AT) land = Math.max(land, -2.4 + 3.3 * (1 - smooth(10, 18, Math.hypot(x - KETTLE_AT[0], z - KETTLE_AT[1])))); // (Kettle Quay's island)
+  if (TINY_AT) land = Math.max(land, -2.4 + 3.3 * (1 - smooth(10, 18, Math.hypot(x - TINY_AT[0], z - TINY_AT[1])))); // (Tiny Town's island)
   if (PARIS_AT) land = Math.max(land, -2.4 + 3.1 * (1 - smooth(9, 17, Math.hypot(x - PARIS_AT[0], z - PARIS_AT[1])))); // (The Zinc Quays' island)
   if (WINDISLE_AT) land = Math.max(land, -2.4 + 3.1 * (1 - smooth(9, 17, Math.hypot(x - WINDISLE_AT[0], z - WINDISLE_AT[1])))); // (Gull Crater Isle's island)
   if (LAVENDER_AT) land = Math.max(land, -2.4 + 3.3 * (1 - smooth(10, 18, Math.hypot(x - LAVENDER_AT[0], z - LAVENDER_AT[1])))); // (Lavender Valley's island)
@@ -175,7 +179,7 @@ function fieldH(x, z) {
 
 // The land's grid: its corners' heights, worked out once. Every height on the map is read from these triangles, so the roads,
 // the plazas, the scenery and the cat stand exactly on the land that is drawn.
-const X0 = HILLPATH_AT || RAILWAYHALT_AT ? -84 : LAVENDER_AT ? -50 : SUNREED_AT ? -10 : 2, Z0 = FAR_NORTH ? -64 : -8, NX = (2 + 2 * (WINDISLE_AT ? 138 : PARIS_AT ? 118 : NIGHT_AT ? 112 : 97) - X0) / STEP, NZ = ((CENOTE_AT || SUNREED_AT || CHIMNEYVALE_AT || KETTLE_AT ? 152 : 106) - Z0) / STEP; // (the far edges: z 106, or 152 with a Sunlands island; x 226 with Night Market's island, x 238 with the Zinc Quays', x 278 with Gull Crater Isle's; Sunreed's island also reaches west to x -10, Kettle Quay's needs z 152 too, Lavender Valley's to x -50, The Long Hill's to x -84)
+const X0 = HILLPATH_AT || RAILWAYHALT_AT ? -84 : LAVENDER_AT ? -50 : SUNREED_AT ? -10 : 2, Z0 = FAR_NORTH ? -64 : -8, NX = (2 + 2 * (WINDISLE_AT ? 138 : TINY_AT ? 126 : PARIS_AT ? 118 : NIGHT_AT ? 112 : 97) - X0) / STEP, NZ = ((CENOTE_AT || SUNREED_AT || CHIMNEYVALE_AT || KETTLE_AT ? 152 : 106) - Z0) / STEP; // (the far edges: z 106, or 152 with a Sunlands island; x 226 with Night Market's island, x 238 with the Zinc Quays', x 278 with Gull Crater Isle's; Sunreed's island also reaches west to x -10, Kettle Quay's needs z 152 too, Lavender Valley's to x -50, The Long Hill's to x -84)
 /** @type {Float64Array | null} */ let grid = null;
 /** @type {Float64Array | null} */ let normals = null; // (each corner's smooth normal, from the shaped land)
 /** @type {(x: number, z: number, e: number) => number[]} */
