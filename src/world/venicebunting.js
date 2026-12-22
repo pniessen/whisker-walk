@@ -18,10 +18,18 @@ export function drawBunting(/** @type {Kit} */ kit) {
     const a = i / 6, c = (i + 1) / 6, run = (x2 - x1) / 6, drop = sag(c) - sag(a);
     kit.put('trim', box(Math.hypot(run, drop), 0.02, 0.02), BLACK, [x1 + (x2 - x1) * ((a + c) / 2), (sag(a) + sag(c)) / 2, z], { roll: Math.atan2(drop, run) });
   }
-  const tri = new THREE.Shape([new THREE.Vector2(-0.14, 0), new THREE.Vector2(0.14, 0), new THREE.Vector2(0, -0.34)]);
-  const n = 15;
+  const onString = (/** @type {number} */ wx) => { // the height of the straight string at world x (the six runs, not the curve), so a pennon's top edge lies on it
+    const u = Math.min(6 - 1e-9, Math.max(0, ((wx - x1) / (x2 - x1)) * 6)), k = Math.floor(u);
+    return sag(k / 6) + (sag((k + 1) / 6) - sag(k / 6)) * (u - k);
+  };
+  const n = 15, half = 0.14;
   for (let i = 0; i < n; i++) {
-    const t = (i + 0.5) / n, x = x1 + t * (x2 - x1), hex = COLOURS[Math.floor(hash01(x, z, 81) * COLOURS.length)];
-    for (const yaw of [0, Math.PI]) kit.put('wind', tagWind(new THREE.ShapeGeometry(tri, 1), { sway: clothHang(0.4) }), hex, [x, sag(t), z + (yaw ? -0.006 : 0.006)], { yaw });
+    const t = (i + 0.5) / n, x = x1 + t * (x2 - x1), hex = COLOURS[Math.floor(hash01(x, z, 81) * COLOURS.length)], y0 = onString(x);
+    const dl = onString(x - half) - y0, dr = onString(x + half) - y0; // the string's rise to each corner, world left and right
+    for (const yaw of [0, Math.PI]) { // turned round, local left is world right
+      const a = yaw ? dr : dl, b = yaw ? dl : dr;
+      const tri = new THREE.Shape([new THREE.Vector2(-half, a), new THREE.Vector2(half, b), new THREE.Vector2(0, -0.34)]);
+      kit.put('wind', tagWind(new THREE.ShapeGeometry(tri, 1), { sway: clothHang(0.4) }), hex, [x, y0, z + (yaw ? -0.006 : 0.006)], { yaw });
+    }
   }
 }

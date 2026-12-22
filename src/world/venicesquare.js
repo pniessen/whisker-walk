@@ -67,7 +67,7 @@ function drawTower(/** @type {Kit} */ kit) {
   kit.put('tower', box(s + 0.6, 0.7, s + 0.6), STONE, [x, 0.35, z]);
   kit.put('tower', box(s, shaft, s), BRICK, [x, shaft / 2, z]);
   for (const yaw of SIDES) {
-    for (const u of [-h + 0.14, -0.6, 0.6, h - 0.14]) kit.put('tower', box(0.28, shaft - 0.7, 0.14), BRICK, on(x, shaft / 2 + 0.35, z, yaw, h + 0.05, u), { yaw, tone: 1.4 });
+    for (const u of [-0.6, 0.6]) kit.put('tower', box(0.28, shaft - 0.7, 0.14), BRICK, on(x, shaft / 2 + 0.35, z, yaw, h + 0.05, u), { yaw, tone: 1.4 });
     for (const u of [-1.08, 0, 1.08]) ring(kit, 'tower', 0xc87a5c, on(x, shaft - 1.1, z, yaw, h + 0.07, u), yaw, 0.38, 0.5, 0.09);
     for (const y of [5.4, 8, 10.4]) arch(kit, GLASS, on(x, y, z, yaw, h + 0.02), yaw, 0.28, 0.75);
     // the belfry: dark inside, three arches on slim columns
