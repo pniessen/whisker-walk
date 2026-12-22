@@ -54,8 +54,12 @@ function fountain(/** @type {Ctx} */ c) {
   post(c, 'stone', STONE, F.r, top - g0, F.x, g0, F.z, 18); // the basin
   post(c, 'water', 0x6fb8d6, F.r - 0.28, 0.04, F.x, top - 0.02, F.z, 18); // its water, a hand under the rim
   post(c, 'stone', STONE, 0.2, 1.3, F.x, top - 0.02, F.z, 8, 0.28); // the pillar
-  post(c, 'stone', STONE, 0.5, 0.18, F.x, top + 1.2, F.z, 10, 0.2); // the bowl
-  c.kit.put('spray', c.M.paint, K.paint(K.place(new THREE.ConeGeometry(0.17, 0.5, 6), F.x, top + 1.65, F.z), 0xcfeaf2, 0));
+  post(c, 'stone', STONE, 0.3, 0.32, F.x, top + 1.18, F.z, 14, 0.66); // the cup: a flared bowl wider at the lip, where the water spills
+  post(c, 'stone', 0xb4b0a4, 0.7, 0.07, F.x, top + 1.46, F.z, 14, 0.62); // its lip ring
+  post(c, 'water', 0x7fc4e0, 0.58, 0.03, F.x, top + 1.5, F.z, 14); // the water in the cup
+  post(c, 'stone', 0xb4b0a4, 1.56, 0.1, F.x, top - 0.12, F.z, 18, 1.48); // the basin's coping, a wider darker ring on the rim
+  for (let k = 0; k < 14; k++) { const a = (k / 14) * Math.PI * 2; lump(c, 'rimstone', k % 2 ? 0xa8a498 : 0xb9b5a8, F.x + Math.cos(a) * 1.35, top - 0.03, F.z + Math.sin(a) * 1.35, 0.15, 40 + k, { detail: 1 }); } // the rim's stones: small and rounded
+  c.kit.put('spray', c.M.paint, K.paint(K.place(new THREE.ConeGeometry(0.1, 0.62, 8), F.x, top + 1.8, F.z), 0xcfeaf2, 0)); // the spout's tip
 }
 
 /** The pasture's fence: the plan's posts, two rails between neighbours, and the open gate (two taller gate posts and a leaf swung back on each side). */

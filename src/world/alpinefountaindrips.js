@@ -7,13 +7,14 @@
 import * as THREE from 'three';
 import { hash01 } from './hashmath.js';
 import { FOUNTAIN, slopeY } from './alpinevillageplan.js';
+import { createFountainJets, CUP_R, LAND_R as JET_LAND } from './alpinefountainjets.js';
 
 export const DRIP_SLOTS = { high: 24, low: 12, lite: 0 };
 /** How many slots a tier draws: LITE and a bare tier none, LOW half, otherwise all. */
 export const dripSlots = (/** @type {{ name?: string, shadows?: boolean, rung?: number, bare?: boolean } | null | undefined} */ tier) => (!tier ? DRIP_SLOTS.high : tier.bare || tier.shadows === false || tier.name === 'lite' ? DRIP_SLOTS.lite : tier.name === 'low' || (tier.rung ?? 0) >= 3 ? DRIP_SLOTS.low : DRIP_SLOTS.high);
 
 const PERIOD = 1.5, FALL = 0.62, FROZEN_T = 2.6; // seconds per drop; the share of that spent falling; the frame reduced motion holds
-const LIP_R = 0.52, LAND_R = 0.78; // the bowl's lower lip, and where the drop lands (inside the basin water's radius, outside the pillar)
+const LIP_R = CUP_R, LAND_R = JET_LAND; // the bowl's lower lip, and where the drop lands (inside the basin water's radius, outside the pillar)
 
 /** The drops' own places: slot k of n, round the lip, with its phase. Pure and deterministic. */
 export function dripSpots(/** @type {number} */ drops) {
@@ -31,7 +32,7 @@ export function dripAt(/** @type {{ a: number, ph: number, per: number }} */ s, 
 export function createFountainDrips(/** @type {{ scene: THREE.Object3D, tier?: { name?: string, shadows?: boolean, rung?: number, bare?: boolean } | null, reducedMotion?: boolean }} */ { scene, tier = null, reducedMotion = false }) {
   const n = dripSlots(tier), drops = n >> 1;
   const spots = dripSpots(drops);
-  const top = slopeY(FOUNTAIN.x, FOUNTAIN.z) + 0.55, yLip = top + 1.2, yWater = top + 0.03; // as alpinebuildings.js draws the basin, the bowl's lower lip and the water
+  const top = slopeY(FOUNTAIN.x, FOUNTAIN.z) + 0.55, yLip = top + 1.5, yWater = top + 0.03; // as alpinebuildings.js draws the basin, the bowl's lower lip and the water
   const pos = new Float32Array(Math.max(1, n) * 3), col = new Float32Array(Math.max(1, n) * 4), size = new Float32Array(Math.max(1, n));
   for (let i = 0; i < n; i++) pos[i * 3 + 1] = -50;
   const geo = new THREE.BufferGeometry();
@@ -42,6 +43,7 @@ export function createFountainDrips(/** @type {{ scene: THREE.Object3D, tier?: {
     sh.vertexShader = sh.vertexShader.replace('void main() {', 'attribute float aSize;\nattribute vec4 aCol;\nvarying vec4 vCol;\nvoid main() {\n vCol = aCol;').replace('gl_PointSize = size;', 'gl_PointSize = size * aSize;');
     sh.fragmentShader = sh.fragmentShader.replace('void main() {', 'varying vec4 vCol;\nvoid main() {\n float d = length(gl_PointCoord - 0.5); if (d > 0.5) discard;').replace('#include <color_fragment>', 'diffuseColor = vec4(vCol.rgb, vCol.a * (1.0 - smoothstep(0.3, 0.5, d)));');
   };
+  const jets = createFountainJets({ scene, arcs: drops, yLip, yWater, reducedMotion, frozenT: FROZEN_T }); // the water as real shapes: arcs, streaks, ring
   const pts = new THREE.Points(geo, mat);
   pts.name = 'alpine:fountaindrips'; pts.frustumCulled = false; pts.renderOrder = 3; pts.visible = n > 0;
   Object.assign(pts.userData, { noCast: true, noContactShadow: true, noMerge: true });
@@ -58,7 +60,7 @@ export function createFountainDrips(/** @type {{ scene: THREE.Object3D, tier?: {
   let T = 0;
   return {
     pts, count: n,
-    update(/** @type {number} */ dt) { if (!n || reducedMotion) return; T += Math.min(dt, 0.1); frame(T); },
-    dispose() { scene.remove(pts); geo.dispose(); mat.dispose(); },
+    update(/** @type {number} */ dt) { jets.update(dt); if (!n || reducedMotion) return; T += Math.min(dt, 0.1); frame(T); },
+    dispose() { jets.dispose(); scene.remove(pts); geo.dispose(); mat.dispose(); },
   };
 }
