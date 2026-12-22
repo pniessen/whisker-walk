@@ -13,6 +13,7 @@ import { litMaterial } from '../render/materials.js';
 import * as K from './hollowkit.js';
 import * as L from './tidepoolcovelifeplan.js';
 import * as Q from './tidepoolcovelifepose.js';
+import { makeBubble } from './tidepoolcovebubble.js';
 
 const TAU = Math.PI * 2;
 /** @template {THREE.Object3D} T @param {T} o @returns {T} */
@@ -158,6 +159,26 @@ export function createTidepoolcoveLife(/** @type {{ scene: import('three').Scene
   jelly.rotation.y = 0.35;
   group.add(jelly);
 
+  // ---- what the story asks of the life (src/placestory/tidepoolcove/): where Button waits, his picture over his head, and the swap of his shell for a new one (his old shell stays in the pool, a tiny crab in it).
+  // All of it is made on first use, so a walk without the story draws none of it. -------------------------------------------------------------------
+  /** @type {{ x: number, z: number, yaw: number } | undefined} */ let standAt;
+  /** @type {keyof typeof import('./tidepoolcovebubble.js').BUBBLE_ICON | null} */ let icon = null;
+  /** @type {ReturnType<typeof makeBubble> | null} */ let bubble = null;
+  /** @type {{ old: THREE.Mesh, tiny: THREE.Mesh } | null} */ let moved = null;
+  let fade = 0;
+  const shellMesh = /** @type {THREE.Mesh} */ (button.children[0]);
+  function swapShell(/** @type {number | null} */ tint) {
+    if (tint === null) return;
+    const home = L.BUTTON_SPOT, k = 2.3;
+    const old = mesh(buttonShellGeo(), body, 'button:oldshell'), tiny = mesh(crabGeo(), body, 'button:tiny');
+    old.position.set(home.x + 0.9, 0.03, -11.2); old.scale.setScalar(k); old.rotation.y = -0.6; // in his pool, at its rim
+    tiny.position.set(home.x + 0.9, 0.05, -10.85); tiny.scale.setScalar(1.4); tiny.rotation.y = Math.PI;
+    group.add(old, tiny);
+    moved = { old, tiny };
+    const mine = lit({ color: tint });
+    shellMesh.material = mine; shellMesh.scale.setScalar(1.35); // his new house: bigger than the old one, in the colour of the shell she brought
+  }
+
   // ---- per frame --------------------------------------------------------------------------------------------------------------------------
   const cp = { x: 0, z: 0, yaw: 0, w: 0 }, fp = { x: 0, z: 0 }, bp = { x: 0, z: 0, yaw: 0, go: false }, gp = { x: 0, y: 0, z: 0, yaw: 0, air: 0, flap: 0 };
   /** @type {number[]} */ const beat = L.SOUND_SPOTS.map(() => -1);
@@ -186,11 +207,21 @@ export function createTidepoolcoveLife(/** @type {{ scene: import('three').Scene
     }
     // Button: waits, then walks his short wander (the cat only changes where he looks and how far he peeks out)
     Q.routePose(Q.BUTTON_PATH, Q.SPEED.button, T, bp);
+    if (standAt) { bp.x = standAt.x; bp.z = standAt.z; bp.yaw = standAt.yaw; bp.go = false; } // (the story has him wait where she can find him)
     const bw = Q.notice(bp.x, bp.z, cat, Q.NOTICE.button);
     peek = still ? 0 : peek + (bw - peek) * Math.min(1, step * 3);
     button.position.set(bp.x, 0, bp.z);
     button.rotation.y = cat && bw > 0 ? Q.turnToward(bp.yaw, Math.atan2(cat.x - bp.x, cat.z - bp.z), bw * 0.7) : bp.yaw;
     bodyMesh.position.z = 0.05 * peek; bodyMesh.scale.set(1, 1 + 0.12 * peek, 1 + 0.2 * peek);
+    if (bubble) { // his picture shows once she is near, and fades in and out
+      const want = icon && bw > 0 ? 1 : 0;
+      if (icon) bubble.show(icon);
+      fade = still ? want : fade + Math.sign(want - fade) * Math.min(Math.abs(want - fade), step * 3);
+      bubble.sprite.visible = fade > 0.01;
+      bubble.sprite.material.opacity = fade;
+      bubble.sprite.position.set(bp.x, 1.5 + (still ? 0 : Math.sin(T * 3) * 0.03), bp.z);
+    }
+    if (moved && !still) moved.tiny.position.y = 0.05 + Math.abs(Math.sin(T * 2.2)) * 0.015; // the tiny crab fidgets in its new house
     gulls.forEach((gl, i) => {
       Q.gullPose(i, T, gp);
       gl.g.position.set(gp.x, gp.y, gp.z);
@@ -214,12 +245,20 @@ export function createTidepoolcoveLife(/** @type {{ scene: import('three').Scene
   return {
     update,
     group,
+    /** The story's hooks: where Button waits (or undefined: his own wander), his picture (or null), and his new shell (a tint: the old shell stays in the pool, a tiny crab in it; once only). */
+    story: {
+      stand(/** @type {typeof standAt} */ at) { standAt = at; },
+      icon(/** @type {typeof icon} */ name) { icon = name; if (name && !bubble) { bubble = makeBubble(); group.add(bubble.sprite); } },
+      swap(/** @type {number | null} */ tint) { if (!moved) swapShell(tint); },
+      bare(/** @type {boolean} */ on) { shellMesh.visible = !on; }, // (his own shell off him while he tries another on)
+    },
     /** What the last frame shows (a test and the picture sheet read it). */
     state: () => ({
       frames, counts: { anemones: anemones.count, starfish: stars.length, crabs: crabs.count, fish: fishN, gulls: gulls.length, button: 1, jellyfish: 1 },
       button: { x: button.position.x, z: button.position.z, yaw: button.rotation.y, peek },
       gulls: gulls.map((gl) => ({ x: gl.g.position.x, y: gl.g.position.y, z: gl.g.position.z })),
       jelly: { x: jelly.position.x, z: jelly.position.z },
+      bubble: bubble && bubble.sprite.visible ? icon : null, moved: !!moved,
     }),
     dispose() {
       if (disposed) return;
@@ -228,6 +267,7 @@ export function createTidepoolcoveLife(/** @type {{ scene: import('three').Scene
       for (const im of instanced) im.dispose();
       for (const g of geos.splice(0)) g.dispose();
       for (const m of mats.splice(0)) m.dispose();
+      bubble?.dispose();
     },
   };
 }
