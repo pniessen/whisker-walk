@@ -2,7 +2,6 @@ import { createStandFade } from './pinesstrips.js';
 import { createFirstView } from './pinesfirstview.js';
 import { addWind } from './pineswind.js';
 import { createPinesWater } from './pineswater.js';
-import { pinesWild } from './pineswild.js';
 
 // The Pines' area life: the stand fade's and the sun shafts' (Beauty PIN-1: LOW/LITE hide the shafts, reduced motion holds them), and, while a place job
 // runs (src/jobs/places/pines.js), the quiet the job asks for. Not a start-up file: the Pines' own download carries it.
@@ -16,9 +15,9 @@ const BACK_AFTER_DONE = 6;
 /** @typedef {{ update?: (...a: unknown[]) => void, dispose?: () => void }} Life */
 
 /** @param {{ scene: import('three').Scene, standFade: Parameters<typeof createStandFade>[1] | null | undefined, shafts: ReturnType<typeof import('./pinesshafts.js').addPinesShafts> | null | undefined, moments: { id: string }[], fits?: (x: number, z: number) => boolean, waters?: readonly unknown[], drifts?: ((ctx: LifeCtx) => Life) | null }} o */
-export function pinesLife({ scene, standFade, shafts, moments, fits, waters, drifts = null }, /** @type {import('./pineswind.js').LeafRules | undefined} */ leaf, /** @type {Omit<Parameters<typeof pinesWild>[0], 'scene' | 'ctx'> | undefined} */ wild = undefined) {
-  const base = standFade || shafts || fits || drifts || waters || wild ? (/** @type {LifeCtx} */ ctx) => {
-    const parts = /** @type {Life[]} */ (/** @type {unknown[]} */ ([standFade ? createStandFade(scene, standFade, { reducedMotion: ctx?.reducedMotion }) : null, shafts ? shafts.life(ctx) : null, fits ? createFirstView({ scene, fits, tier: ctx?.tier, reducedMotion: ctx?.reducedMotion }) : null, drifts ? drifts(ctx) : null, waters && ctx?.nature !== false ? createPinesWater({ scene, waters, reducedMotion: ctx?.reducedMotion, tier: ctx?.tier }) : null, wild ? pinesWild({ scene, ...wild, ctx }) : null].filter(Boolean)));
+export function pinesLife({ scene, standFade, shafts, moments, fits, waters, drifts = null }, /** @type {import('./pineswind.js').LeafRules | undefined} */ leaf) {
+  const base = standFade || shafts || fits || drifts || waters ? (/** @type {LifeCtx} */ ctx) => {
+    const parts = /** @type {Life[]} */ (/** @type {unknown[]} */ ([standFade ? createStandFade(scene, standFade, { reducedMotion: ctx?.reducedMotion }) : null, shafts ? shafts.life(ctx) : null, fits ? createFirstView({ scene, fits, tier: ctx?.tier, reducedMotion: ctx?.reducedMotion }) : null, drifts ? drifts(ctx) : null, waters && ctx?.nature !== false ? createPinesWater({ scene, waters, reducedMotion: ctx?.reducedMotion, tier: ctx?.tier }) : null].filter(Boolean)));
     return {
       ...Object.assign({}, ...parts),
       update: (/** @type {unknown[]} */ ...a) => { for (const p of parts) p.update?.(...a); },
