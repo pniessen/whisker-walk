@@ -1208,7 +1208,7 @@ describe('Venice: far view pass (ridges, mooring poles, marsh, haze and clouds)'
   });
 });
 
-describe('Venice: first view pass (lemon trees, creeper and pots at the lane\'s mouth)', async () => {
+describe('Venice: first view pass (lemon trees and pots at the lane\'s mouth)', async () => {
   const V = await import('../src/world/venicefirstview.js');
   const { createKit } = await import('../src/world/venicekit.js');
   const tris = (/** @type {THREE.BufferGeometry} */ g) => (g.index ? g.index.count : g.attributes.position.count) / 3;
@@ -1230,8 +1230,7 @@ describe('Venice: first view pass (lemon trees, creeper and pots at the lane\'s 
       expect(P.pathGap(p.x, p.z), `on a path at (${p.x}, ${p.z})`).toBeGreaterThan(0.4);
       for (const c of free) expect(Math.hypot(c.x - p.x, c.z - p.z), `inside a collider at (${p.x}, ${p.z})`).toBeGreaterThan(c.r * 0.5);
     }
-    expect(plan.vines).toHaveLength(4);
-    for (const v of plan.vines) expect(P.HOUSES.some((h) => Math.abs(Math.abs(v.x - h.x) - h.w / 2) < 0.01), `a creeper at (${v.x}, ${v.z}) is on no house corner`).toBe(true);
+    expect(plan).not.toHaveProperty('vines'); // no hand-modelled creeper: it read as loose diamonds across the windows
   });
   it('adds at most 1,500 triangles and no new draw call (it joins the walls and trim meshes)', () => {
     expect(total(1)).toBeLessThanOrEqual(1500);
@@ -1245,7 +1244,7 @@ describe('Venice: first view pass (lemon trees, creeper and pots at the lane\'s 
     expect(total(0.5)).toBeLessThanOrEqual(total(1) * 0.6);
     expect(total(0.5)).toBeGreaterThan(0);
     expect(total(0)).toBe(0);
-    expect(V.firstViewPlan(0)).toEqual({ trees: [], vines: [], pots: [] });
+    expect(V.firstViewPlan(0)).toEqual({ trees: [], pots: [] });
   });
   it('stands still: nothing in it moves, so reduced motion is the same frame', () => {
     expect(readSource('src/world/venicefirstview.js')).not.toMatch(/onBeforeRender|update\(|clock/);

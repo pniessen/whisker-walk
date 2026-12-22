@@ -1,6 +1,5 @@
 // Venice's first view (beauty pass: first view): what a child sees in the first ten seconds, from the jetty's head to the lane's first bend. Three things in real canal-town
-// style, all against walls that are already solid: a lemon tree in a big terracotta pot on each side of the lane's mouth (potted citrus is the canal towns' own), Virginia creeper and
-// ivy climbing the four corners of the two houses that frame the lane (deep green, a few russet leaves in the evening), and low pots of oleander and rosemary along the promenade's
+// style, all against walls that are already solid: a lemon tree in a big terracotta pot on each side of the lane's mouth (potted citrus is the canal towns' own), and low pots of oleander and rosemary along the promenade's
 // house fronts. They join the kit's existing buckets ('walls' for the clay, 'trim' for the leaves), so there is no new draw call. Still: nothing moves, so reduced motion is the same
 // frame. Every number is hash01 of the piece's own place (no random draw, no time). LOW draws about half, LITE (detail 0) nothing.
 import * as THREE from 'three';
@@ -9,7 +8,7 @@ import { hash01 } from './hashmath.js';
 import { WOOD } from './venicekit.js';
 
 /** @typedef {import('./venicekit.js').Kit} Kit */
-const CLAY = 0xb8613f, SOIL = 0x4a3524, LEAF = [0x3f7238, 0x59903f, 0x76a847, 0x92b650], RUSSET = [0xb8472c, 0xd0702f], LEMON = 0xf0d23c, PINK = 0xe6709a, WHITE = 0xf4efe4;
+const CLAY = 0xb8613f, SOIL = 0x4a3524, LEAF = [0x3f7238, 0x59903f, 0x76a847, 0x92b650], LEMON = 0xf0d23c, PINK = 0xe6709a, WHITE = 0xf4efe4;
 const MOUTH = 4.6; // the lane's mouth: the houses either side stand at |x| >= this
 
 /** A leaf mass: a flattened rough ball. */
@@ -17,22 +16,11 @@ const blob = (/** @type {number} */ r, /** @type {number} */ sx = 1, /** @type {
 
 /** Where everything stands: pure numbers. `detail` is 1 (high), 0.5 (low) or 0 (lite). */
 export function firstViewPlan(/** @type {number} */ detail) {
-  if (detail <= 0) return { trees: [], vines: [], pots: [] };
+  if (detail <= 0) return { trees: [], pots: [] };
   const lane = P.HOUSES.filter((h) => h.z > 10 && Math.abs(h.x) < 10 && Math.abs(Math.abs(h.x) - h.w / 2 - 4.6) < 0.2);
-  const units = P.houseUnits();
-  /** The height of the house unit standing at a corner (so the creeper stops under its cornice). */
-  const heightAt = (/** @type {number} */ cx, /** @type {number} */ cz) => {
-    const u = units.filter((q) => Math.abs(q.x - cx) <= q.w / 2 + 0.01 && Math.abs(q.z - cz) <= q.d / 2 + 0.01);
-    return u.length ? Math.min(...u.map((q) => q.h)) : 4.5;
-  };
   const trees = lane.map((h) => {
     const s = h.x < 0 ? 1 : -1; // towards the lane
     return { x: Math.round((h.x + s * (h.w / 2 + 0.38)) * 100) / 100, z: 19.3, side: s, wall: h.x + s * (h.w / 2) };
-  });
-  const vines = lane.flatMap((h) => {
-    const s = h.x < 0 ? 1 : -1;
-    const cx = h.x + s * (h.w / 2);
-    return [h.z + h.d / 2, h.z - h.d / 2].map((cz) => ({ x: cx, z: cz, sx: s, sz: cz > h.z ? 1 : -1, top: heightAt(cx - s * 0.1, cz + (cz > h.z ? -0.1 : 0.1)) * 0.8 }));
   });
   const lamps = P.LAMPS;
   const row = P.HOUSES.filter((h) => h.z > 10 && Math.abs(h.x) < 18 && Math.abs(Math.abs(h.x) - h.w / 2 - MOUTH) > 0.2);
@@ -41,7 +29,6 @@ export function firstViewPlan(/** @type {number} */ detail) {
   const pots = all.filter((_, i) => detail >= 1 || i % 2 === 0);
   return {
     trees: trees.map((t) => ({ ...t })),
-    vines: vines.map((v, i) => ({ ...v, n: detail >= 1 ? 9 : 4, i })),
     pots,
   };
 }
@@ -72,25 +59,9 @@ function drawShrub(/** @type {Kit} */ kit, /** @type {{ x: number, z: number }} 
   if (k % 3 !== 2) for (let i = 0; i < 4; i++) kit.put('trim', new THREE.OctahedronGeometry(0.11), k % 3 ? WHITE : PINK, [x + (i - 1.5) * 0.2, 1.05 + (i % 2) * 0.22, z + 0.3]);
 }
 
-/** A sheet of creeper up one corner, on both faces of it: wall-hugging leaf masses (thin away from the wall), overlapping and wandering a little side to side, dark at the foot, lighter higher up, a few russet. */
-function drawVine(/** @type {Kit} */ kit, /** @type {{ x: number, z: number, sx: number, sz: number, top: number, n: number, i: number }} */ v) {
-  for (const face of [0, 1]) {
-    for (let j = 0; j < v.n; j++) {
-      const f = (j + hash01(v.x + face, v.z + j, 113) * 0.6) / v.n, y = 0.5 + f * (v.top - 0.9);
-      const side = (hash01(v.x + j, v.z + face, 111) - 0.3) * 0.9; // along the face, mostly away from the corner
-      const hx = hash01(v.x, v.z + j * 3 + face, 110), r = 0.3 + hx * 0.16 - f * 0.06;
-      const colour = hash01(v.x + j, v.z + face, 112) < 0.2 ? RUSSET[(j + face) % 2] : LEAF[Math.min(3, Math.floor(f * 2.5 + hx * 1.5))];
-      const geo = new THREE.OctahedronGeometry(r).scale(face ? 0.4 : 1.2, 1, face ? 1.2 : 0.4); // thin through the wall, broad along it
-      const at = face ? [v.x + v.sx * 0.1, y, v.z - v.sz * side] : [v.x - v.sx * side, y, v.z + v.sz * 0.1];
-      kit.put('trim', geo, colour, at, { yaw: (hx - 0.5) * 0.5, roll: (hx - 0.5) * 0.4 });
-    }
-  }
-}
-
 /** Draws the first view's plants into the kit. */
 export function drawFirstView(/** @type {Kit} */ kit, /** @type {number} */ detail) {
   const plan = firstViewPlan(detail);
   for (const t of plan.trees) drawLemon(kit, t, detail < 1);
-  for (const v of plan.vines) drawVine(kit, v);
   plan.pots.forEach((p, i) => drawShrub(kit, p, i));
 }
