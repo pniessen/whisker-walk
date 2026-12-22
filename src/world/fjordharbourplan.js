@@ -222,10 +222,10 @@ export function shoreStones() {
 }
 
 // ---- the spruce groves (big-plants pass, round 2): four full groups, drawn by fjordtrees.js, solid trunks here so the walk and the proof both know them --------------------------------------------
-/** Two spruce each side of the jetty's landing (the arrival's frame), then three groves on the banks along the shelf path and the east shore path, big old trees in the middle and young ones at the edge. */
+/** Three spruce on the west side of the jetty's landing (the arrival's frame), then three groves on the banks along the shelf path and the east shore path, big old trees in the middle and young ones at the edge. */
 const GROVES = freeze([
-  { x: -6.4, z: 46.2, r: 1.8, n: 2, big: 1.45, small: 1.0 }, { x: 6.6, z: 46.2, r: 1.8, n: 2, big: 1.3, small: 0.95 },
-  { x: -27, z: 34, r: 5.4, n: 5, big: 2.2, small: 1.1 }, { x: -27, z: 17, r: 4.6, n: 3, big: 2.0, small: 1.1 }, { x: 26.5, z: 37, r: 5.2, n: 6, big: 2.2, small: 1.1 },
+  { x: -7.4, z: 47.6, r: 3.0, n: 3, big: 1.45, small: 0.95 }, // (the east side of the landing keeps the signpost to Snowville, at 6, 50)
+  { x: -27, z: 34, r: 5.4, n: 5, big: 2.2, small: 1.1 }, { x: -27, z: 17, r: 4.6, n: 3, big: 2.0, small: 1.1 }, { x: 26.5, z: 37, r: 5.6, n: 7, big: 2.2, small: 1.1 },
 ]);
 /** Every spruce: { x, z, scale, yaw }, scale 1 = a 5 m tree. Seeded (the same list every call), young to old, each clear of paths, water, houses and the rest (room), and 1.6 m or more from its neighbours. */
 export function fjordTreePlan() {
@@ -234,7 +234,7 @@ export function fjordTreePlan() {
   const spruce = [];
   GROVES.forEach((g) => {
     for (let i = 0, tries = 0, placed = 0; placed < g.n && tries < 80; tries++, i++) {
-      const a = (placed * 2.4 + rnd() * 1.4), d = g.n === 2 ? (placed ? 1 : 0) * g.r + rnd() * 0.4 : g.r * Math.sqrt((placed + 0.3) / g.n) * (0.8 + rnd() * 0.4);
+      const a = (placed * 2.4 + rnd() * 1.4), d = g.n <= 3 && g.r < 3 ? (placed ? 0.6 + 0.4 * placed : 0) * g.r + rnd() * 0.3 : g.r * Math.sqrt((placed + 0.3) / g.n) * (0.8 + rnd() * 0.4);
       const x = g.x + Math.cos(a) * d, z = g.z + Math.sin(a) * d * 0.9, scale = g.big - (d / g.r) * (g.big - g.small) * 0.9 + (rnd() - 0.5) * 0.25;
       if (!room(x, z, 0.5 + 0.35 * scale) || spruce.some((s) => Math.hypot(s.x - x, s.z - z) < 1.6 + 0.3 * Math.min(scale, s.scale))) continue;
       spruce.push(freeze({ x: round2(x), z: round2(z), scale: round2(Math.max(0.8, scale)), yaw: round2(rnd() * 6.283) }));

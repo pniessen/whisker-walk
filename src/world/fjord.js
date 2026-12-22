@@ -41,7 +41,7 @@ export function fjordGroundTint(/** @type {number} */ x, /** @type {number} */ z
   return _g;
 }
 
-export function build(/** @type {import('three').Scene} */ scene, /** @type {{ water?: { quality?: unknown, reducedMotion?: boolean } } | undefined} */ ctx) {
+export function build(/** @type {import('three').Scene} */ scene, /** @type {{ water?: { quality?: { name?: string } | null, reducedMotion?: boolean } }} */ opts = {}) {
   return withLocalUuids('fjord-build', () => {
     b.applySky(scene, SKY.top, SKY.horizon);
     if (scene.fog instanceof THREE.Fog) { scene.fog.near = 55; scene.fog.far = 200; } // a long view between the walls: hazed by distance, not washed out
@@ -57,7 +57,7 @@ export function build(/** @type {import('three').Scene} */ scene, /** @type {{ w
     drawFalls(kit, M);
     drawRidges(kit, M);
     addKit(scene, kit);
-    ST.b?.draw?.(scene, ctx);
+    ST.b?.draw?.(scene, opts?.water?.quality, opts?.water);
     return {
       name: P.FJORDHARBOUR_NAME,
       bounds: { ...P.FJORDHARBOUR_BOUNDS },

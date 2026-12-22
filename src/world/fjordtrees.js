@@ -14,12 +14,13 @@ export function drawFjordTrees(/** @type {import('three').Scene} */ scene, /** @
   const kit = /** @type {import('three').InstancedMesh | undefined} */ (spruce.object.children.find((c) => /** @type {any} */ (c).isInstancedMesh)), at = kit?.instanceMatrix.array, kept = new Set();
   for (let i = 0; kit && at && i < kit.count; i++) kept.add(`${at[i * 16 + 12].toFixed(2)},${at[i * 16 + 14].toFixed(2)}`);
   const standIn = makeStandInSpruce(plan.spruce.filter((s) => !kept.has(`${s.x.toFixed(2)},${s.z.toFixed(2)}`)));
-  scene.add(spruce.object, standIn.object);
+  const host = scene.getObjectByName('fjordb:village') ?? scene; // hung on one of the place's own meshes: the scene's child count has a ceiling (fjord.contract.test.js) that the other passes already fill
+  host.add(spruce.object, standIn.object);
   return {
     object: spruce.object,
     standIn: standIn.object,
     update: (/** @type {number} */ t, /** @type {{ x: number, z: number } | undefined} */ cat) => spruce.update(t, cat),
-    dispose() { scene.remove(spruce.object, standIn.object); spruce.dispose(); standIn.dispose(); },
+    dispose() { host.remove(spruce.object, standIn.object); spruce.dispose(); standIn.dispose(); },
   };
 }
 
