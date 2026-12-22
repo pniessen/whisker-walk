@@ -2293,7 +2293,7 @@ describe('wind and motion: the breeze over what already stands', () => {
   const HIGH = { name: 'high', shadows: true };
   const LOW = { name: 'low', rung: 3, shadows: true };
   const LITE = { name: 'low', rung: 5, shadows: false };
-  const MESHES = ['jungle:tree', 'jungle:treeBackSoft', 'jungle:paintSoft', 'jungle:paint'];
+  const MESHES = ['jungle:paintSoft', 'jungle:paint'];
   const load = async () => import('../src/world/junglewind.js');
   const built = () => { const scene = new __s0.Scene(); __d5.build(scene); return scene; };
   const make = async (tier, reducedMotion = false) => { const M = await load(); const scene = built(); const w = M.createJungleWind({ scene, tier, reducedMotion }); await w.ready; return { M, scene, w }; };
@@ -2316,14 +2316,13 @@ describe('wind and motion: the breeze over what already stands', () => {
     const lite = await make(LITE); expect(lite.w.info).toEqual({ triangles: 0, drawCalls: 0, leaves: 0, swayed: 0 }); expect(M.leafSites('lite')).toEqual([]);
     for (const x of [hi, lo, lite]) x.w.dispose();
   });
-  it('moves what stands there and nothing else: the four meshes get a weight, the foot of a trunk and the stills do not move, the new mesh is the leaves', async () => {
+  it('moves what stands there and nothing else: the clump, fern and leaf meshes get a weight, the crowns none, the foot of a trunk and the stills do not move, the new mesh is the leaves', async () => {
     const { M, scene, w } = await make(HIGH);
     for (const n of MESHES) { const a = scene.getObjectByName(n).geometry.attributes.aSway; expect(a, n).toBeTruthy(); expect(Math.max(...a.array)).toBeGreaterThan(0.1); expect(Math.max(...a.array)).toBeLessThanOrEqual(1.1001); expect(Math.min(...a.array)).toBe(0); }
     expect(scene.getObjectByName('jungle:wind:leaves').isMesh).toBe(true); expect(w.info.swayed).toBeGreaterThan(20000);
-    const P = __d3; const tree = P.scatterTrees().find((k) => !k.rim && k.top > 9 && !M.STILL_PLACES.some((s) => Math.hypot(k.x - s[0], k.z - s[1]) < s[2]));
-    const gy = P.jungleY(tree.x, tree.z);
-    expect(M.swayWeight('jungle:tree', tree.x + 0.3, gy + 1, tree.z)).toBe(0); expect(M.swayWeight('jungle:tree', tree.x, gy + 0.95 * tree.top, tree.z)).toBeGreaterThan(0.4);
-    expect(M.swayWeight('jungle:tree', tree.x, gy + 0.95 * tree.top, tree.z)).toEqual(M.swayWeight('jungle:tree', tree.x, gy + 0.95 * tree.top, tree.z));
+    const P = __d3; const tree = P.scatterTrees().find((k) => !k.rim && k.top > 9 && !M.STILL_PLACES.some((s) => Math.hypot(k.x - s[0], k.z - s[1]) < s[2])); const gy = P.jungleY(tree.x, tree.z);
+    expect(scene.getObjectByName('jungle:tree').geometry.attributes.aSway).toBeUndefined(); expect(scene.getObjectByName('jungle:treeBackSoft').geometry.attributes.aSway).toBeUndefined(); // crowns stand still
+    expect(M.swayWeight('jungle:tree', tree.x, gy + 0.95 * tree.top, tree.z)).toBe(0);
     for (const k of M.STILL_PLACES) for (const m of MESHES) expect(M.swayWeight(m, k[0], 1, k[1])).toBe(0);
     expect(M.swayWeight('jungle:ground', tree.x, gy + 9, tree.z)).toBe(0); expect(M.swayWeight('jungle:glow', tree.x, gy + 9, tree.z)).toBe(0);
     w.dispose();

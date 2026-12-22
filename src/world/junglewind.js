@@ -1,6 +1,6 @@
 // =============================================================================
 // THE JUNGLE LODGE: BEAUTY PASS, WIND AND MOTION. A warm breeze comes over the place from the west in slow gusts that TRAVEL (the far crowns lean a moment after the near ones), and what already stands there moves:
-//   - the tree CROWNS (and the vines that hang from them) lean and ripple, more at the tops than at the trunks,
+//   - (the tree crowns stand still: perched birds and crown blossoms are drawn by other files and would stay put),
 //   - the banana, elephant-ear, fern, ginger, palm and monstera CLUMPS and the low ferns bend, their tips most, the stalk's foot not at all,
 //   - the giant leaves held out over her head from the trunks, and the vines that hang from their tips, nod (a vine's top moves exactly as much as the leaf it hangs from),
 //   - the eight big shelter leaves nod a little on their stalks,
@@ -37,7 +37,7 @@ export const STILL_PLACES = Object.freeze([[24, -24, 14.5], [-34.4, -15.2, 6], [
 const stillHere = (/** @type {number} */ x, /** @type {number} */ z) => STILL_PLACES.some((k) => Math.hypot(x - k[0], z - k[1]) < k[2]);
 
 // ---- the sites: what stands there, and how far it may swing -------------------------------------------------------------------------
-/** @typedef {{ kind: 'tree' | 'clump' | 'fern' | 'over' | 'vine', x: number, z: number, gy: number, r: number, [k: string]: number | string }} Site */
+/** @typedef {{ kind: 'clump' | 'fern' | 'over' | 'vine', x: number, z: number, gy: number, r: number, [k: string]: number | string }} Site */
 const CELL = 7;
 /** @type {{ sites: Site[], grid: Map<number, Site[]> } | null} */ let memo = null;
 /** The foliage plan, fetched when the wind starts (stage b already has it, so it costs this stage nothing to download). @type {(() => ReturnType<typeof import('./junglefoliage.js').foliagePlan>) | null} */ let foliage = null;
@@ -46,12 +46,6 @@ const key = (/** @type {number} */ i, /** @type {number} */ j) => (i + 512) * 40
 
 function build() {
   /** @type {Site[]} */ const sites = [];
-  for (const k of P.scatterTrees()) {
-    if (stillHere(k.x, k.z)) continue;
-    const palm = k.kind === 'palm';
-    const H = /** @type {{ top?: number }} */ (k).top ?? (palm ? 6.4 + 1.8 : 7.6) * k.s;
-    sites.push({ kind: 'tree', x: k.x, z: k.z, gy: P.jungleY(k.x, k.z), r: (palm ? 3.4 : 4.6) * k.s, H, amp: Math.min(1.1, Math.max(0.5, 0.09 * H)) });
-  }
   const { clumps, overhead, vines } = foliage ? foliage() : { clumps: [], overhead: [], vines: [] };
   for (const c of clumps) if (!stillHere(c.x, c.z)) sites.push({ kind: 'clump', x: c.x, z: c.z, gy: P.jungleY(c.x, c.z), r: 2.7 * c.s, s: c.s });
   for (const f of P.scatterFerns()) if (!stillHere(f.x, f.z)) sites.push({ kind: 'fern', x: f.x, z: f.z, gy: P.jungleY(f.x, f.z), r: 1.25 * f.s, s: f.s });
@@ -68,14 +62,6 @@ let memoFoliage = false;
 const index = () => { if (!memo || memoFoliage !== !!foliage) { memoFoliage = !!foliage; memo = build(); } return memo; };
 const near = (/** @type {number} */ x, /** @type {number} */ z) => index().grid.get(key(Math.floor(x / CELL), Math.floor(z / CELL))) ?? [];
 
-/** The crown's sway at (x, y, z), metres at the strongest gust: the trunk's lower half is fixed, the top moves most. 0 where no tree is. */
-function treeWeight(/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z) {
-  /** @type {Site | null} */ let best = null; let bd = 9;
-  for (const s of near(x, z)) { if (s.kind !== 'tree') continue; const d = Math.hypot(x - s.x, z - s.z) / s.r; if (d < 1 && d < bd) { bd = d; best = s; } }
-  if (!best) return 0;
-  const H = /** @type {number} */ (best.H), lo = best.gy + 0.5 * H;
-  return sst((y - lo) / (0.5 * H)) * /** @type {number} */ (best.amp);
-}
 /** An overhead leaf's sway at (x, y, z): none at the trunk, most at the tip. -1 when no overhead leaf is there. */
 function overWeight(/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z) {
   for (const s of near(x, z)) {
@@ -88,15 +74,14 @@ function overWeight(/** @type {number} */ x, /** @type {number} */ y, /** @type 
 /** What a vine hangs from moves by this at its top (the leaf it hangs from, or else the crown). */
 function hostWeight(/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z) {
   const o = overWeight(x, y + 0.5, z);
-  return o >= 0 ? o : treeWeight(x, y, z);
+  return o >= 0 ? o : 0; // a crown stands still, so what hangs from it does too
 }
 
 /**
  * How far (metres) the vertex (x, y, z) of the named mesh may swing in a full gust: 0 where it is fixed. Pure; depends only on where the vertex is, so pieces that meet move together.
- * 'jungle:tree' and 'jungle:treeBackSoft' crowns; 'jungle:paintSoft' the clumps, ferns, overhead leaves and vines; 'jungle:paint' the eight big shelter leaves.
+ * 'jungle:paintSoft' the clumps, ferns, overhead leaves and vines; 'jungle:paint' the eight big shelter leaves.
  */
 export function swayWeight(/** @type {string} */ mesh, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z) {
-  if (mesh === 'jungle:tree' || mesh === 'jungle:treeBackSoft') return treeWeight(x, y, z);
   if (mesh === 'jungle:paint') {
     for (const l of P.LEAVES) { // a shelter leaf: its cone nods on the stalk's top, the stalk (a hand's width) not at all
       const d = Math.hypot(x - l.x, z - l.z);
@@ -117,7 +102,7 @@ export function swayWeight(/** @type {string} */ mesh, /** @type {number} */ x, 
     if (s.kind === 'clump' && d < s.r && h > -0.2 && h < 2.7 * /** @type {number} */ (s.s)) { const k = /** @type {number} */ (s.s); return (0.65 * sst(h / (2.0 * k)) + 0.35 * sst(d / (2.2 * k))) * 0.6 * k; }
     if (s.kind === 'fern' && d < s.r && h > -0.2 && h < 1.4 * /** @type {number} */ (s.s)) { const k = /** @type {number} */ (s.s); return sst(h / (0.9 * k)) * 0.4 * k; }
   }
-  return treeWeight(x, y, z); // the vines under the crowns
+  return 0;
 }
 
 // ---- the leaves --------------------------------------------------------------------------------------------------------------------
@@ -223,7 +208,7 @@ export function createJungleWind(/** @type {{ scene: THREE.Object3D, tier?: Tier
   /** @type {Set<THREE.Material>} */ const done = new Set();
   let swayed = 0, gone = false;
   const apply = () => {
-  for (const name of ['jungle:tree', 'jungle:treeBackSoft', 'jungle:paintSoft', 'jungle:paint']) { // the meshes that already draw the crowns, clumps, ferns, vines and shelter leaves
+  for (const name of ['jungle:paintSoft', 'jungle:paint']) { // the meshes that already draw the clumps, ferns, vines and shelter leaves (the crowns stand still: perched birds and blossoms are drawn by other files)
     const mesh = /** @type {THREE.Mesh | undefined} */ (scene.getObjectByName(name));
     if (!mesh || Array.isArray(mesh.material)) continue;
     const pos = mesh.geometry.attributes.position, w = new Float32Array(pos.count);
