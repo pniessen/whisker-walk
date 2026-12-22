@@ -12,6 +12,7 @@ import * as P from './alpineplan.js';
 import { slopeY } from './alpinevillageplan.js';
 import { alpineDressingPlacements } from './alpineground.js';
 
+const COLLIDERS = P.ALPINE_COLLIDERS();
 const clamp01 = (/** @type {number} */ v) => (v < 0 ? 0 : v > 1 ? 1 : v);
 const AMP = 0.3; // metres a weight of 1 moves in the strongest gust (the breeze is gentle; the weights below are the real size of each thing's motion)
 const GRASS_CLUMPS = 38, BLADES = 9;
@@ -73,7 +74,7 @@ function bunting(/** @type {Acc} */ a, /** @type {boolean} */ low) {
 
 /** Clumps of long grass: 7 blades a clump, each one tapering triangle leaning out from the root, the foot dark green, the tip pale, a few gold. 7 triangles a clump. */
 function grass(/** @type {Acc} */ a, /** @type {boolean} */ low) {
-  const spots = alpineDressingPlacements({ seed: 53, tufts: GRASS_CLUMPS, stones: 0, pebbles: 0 }).filter((p) => p.kind === 'tuft');
+  const spots = alpineDressingPlacements({ seed: 53, tufts: GRASS_CLUMPS + 12, stones: 0, pebbles: 0 }).filter((p) => p.kind === 'tuft' && P.pathGap(p.x, p.z) > 0.9 && COLLIDERS.every((k) => Math.hypot(p.x - k.x, p.z - k.z) > k.r + 0.6)).slice(0, GRASS_CLUMPS); // a blade leans up to 0.45 m: its clump keeps that far from a path and a collider
   spots.forEach((p, i) => {
     if (low && i % 2) return;
     const pal = GRASS[Math.floor(hash01(p.x, p.z, 7) * GRASS.length) % GRASS.length], y0 = slopeY(p.x, p.z) - 0.02;
