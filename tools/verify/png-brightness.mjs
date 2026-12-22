@@ -1,36 +1,46 @@
 #!/usr/bin/env node
-// Mean brightness (Rec.709 luma of sRGB values, 0..255) of PNG pictures, to compare before and after:
-//   node tools/verify/png-brightness.mjs <before-dir> <after-dir>   (same file names in both)
-import { readFileSync, readdirSync } from 'node:fs';
+// A node twin of ~/tripq/brightness.py (for a machine with no Python imaging): compares <dir>/before/X with <dir>/after/X, prints each view's change in mean brightness (limit 2 %).
+//   node tools/verify/png-brightness.mjs <pics-dir>
+import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { inflateSync } from 'node:zlib';
 import { join } from 'node:path';
 
-function luma(/** @type {string} */ file) {
-  const b = readFileSync(file);
-  let o = 8, w = 0, h = 0, ct = 0; /** @type {Buffer[]} */ const idat = [];
-  while (o < b.length) {
-    const len = b.readUInt32BE(o), type = b.toString('ascii', o + 4, o + 8), d = b.subarray(o + 8, o + 8 + len);
-    if (type === 'IHDR') { w = d.readUInt32BE(0); h = d.readUInt32BE(4); ct = d[9]; } else if (type === 'IDAT') idat.push(d);
-    o += 12 + len;
+/** @param {string} file @returns {{ w: number, h: number, px: Uint8Array, ch: number }} */
+function decode(file) {
+  const buf = readFileSync(file);
+  let pos = 8, w = 0, h = 0, ch = 4;
+  const idat = /** @type {Buffer[]} */ ([]);
+  while (pos < buf.length) {
+    const len = buf.readUInt32BE(pos), type = buf.toString('latin1', pos + 4, pos + 8), data = buf.subarray(pos + 8, pos + 8 + len);
+    if (type === 'IHDR') { w = data.readUInt32BE(0); h = data.readUInt32BE(4); ch = data[9] === 6 ? 4 : data[9] === 2 ? 3 : 1; }
+    if (type === 'IDAT') idat.push(data);
+    pos += 12 + len;
   }
-  const bpp = ct === 6 ? 4 : 3, raw = inflateSync(Buffer.concat(idat)), stride = w * bpp;
-  let prev = Buffer.alloc(stride), pos = 0, sum = 0;
+  const raw = inflateSync(Buffer.concat(idat)), stride = w * ch, px = new Uint8Array(w * h * ch);
   for (let y = 0; y < h; y++) {
-    const f = raw[pos++], cur = Buffer.from(raw.subarray(pos, pos + stride)); pos += stride;
+    const f = raw[y * (stride + 1)], row = y * stride;
     for (let i = 0; i < stride; i++) {
-      const a = i >= bpp ? cur[i - bpp] : 0, up = prev[i], c = i >= bpp ? prev[i - bpp] : 0;
-      let v = cur[i];
-      if (f === 1) v += a; else if (f === 2) v += up; else if (f === 3) v += (a + up) >> 1;
-      else if (f === 4) { const p = a + up - c, pa = Math.abs(p - a), pb = Math.abs(p - up), pc = Math.abs(p - c); v += pa <= pb && pa <= pc ? a : pb <= pc ? up : c; }
-      cur[i] = v & 255;
+      const x = raw[y * (stride + 1) + 1 + i], a = i >= ch ? px[row + i - ch] : 0, b = y ? px[row - stride + i] : 0, c = y && i >= ch ? px[row - stride + i - ch] : 0;
+      const p = a + b - c, pa = Math.abs(p - a), pb = Math.abs(p - b), pc = Math.abs(p - c);
+      px[row + i] = (x + (f === 0 ? 0 : f === 1 ? a : f === 2 ? b : f === 3 ? (a + b) >> 1 : pa <= pb && pa <= pc ? a : pb <= pc ? b : c)) & 255;
     }
-    for (let x = 0; x < w; x++) sum += 0.2126 * cur[x * bpp] + 0.7152 * cur[x * bpp + 1] + 0.0722 * cur[x * bpp + 2];
-    prev = cur;
   }
-  return sum / (w * h);
+  return { w, h, px, ch };
 }
-
-const [a, b] = process.argv.slice(2);
-for (const f of readdirSync(a).filter((n) => n.endsWith('.png'))) {
-  try { const x = luma(join(a, f)), y = luma(join(b, f)); console.log(`${f}  before ${x.toFixed(1)}  after ${y.toFixed(1)}  ${(((y - x) / x) * 100).toFixed(1)}%`); } catch (e) { console.log(f, 'n/a'); }
+/** Mean luma (the image is a box-averaged whole, so equal to the mean of its pixels). @param {ReturnType<typeof decode>} im */
+function mean(im) {
+  let s = 0;
+  for (let i = 0; i < im.w * im.h; i++) { const o = i * im.ch; s += im.ch === 1 ? im.px[o] : 0.299 * im.px[o] + 0.587 * im.px[o + 1] + 0.114 * im.px[o + 2]; }
+  return s / (im.w * im.h);
 }
+const dir = process.argv[2];
+let n = 0, bad = 0;
+for (const name of readdirSync(join(dir, 'after')).sort()) {
+  const a = join(dir, 'after', name), b = join(dir, 'before', name);
+  if (!name.endsWith('.png') || !existsSync(b)) continue;
+  const m = [mean(decode(b)), mean(decode(a))], c = (100 * (m[1] - m[0])) / Math.max(m[0], 1), f = Math.abs(c) > 2;
+  n++; if (f) bad++;
+  console.log(`${c >= 0 ? '+' : ''}${c.toFixed(1).padStart(4)}%  ${f ? 'TOO MUCH' : 'ok      '} ${name}`);
+}
+console.log(n ? `${n} views, ${bad} over 2%` : 'NO MATCHING PAIRS');
+process.exit(bad || !n ? 1 : 0);
