@@ -17,12 +17,12 @@ const MOSS_A = -Math.PI / 2; // the mossy side (the side facing -z, away from th
 const RIDGE = 0x9a6c50, FURROW = 0x4e2a1c, CHAR = 0x2b211c, MOSS = 0x5d7d44, NEEDLE = 0x3d5a36;
 const _c = new THREE.Color(), _r = new THREE.Color(), _f = new THREE.Color(), _m = new THREE.Color(), _k = new THREE.Color(), _n = new THREE.Color();
 
-/** @typedef {{ hollow?: number | null, lobes?: number, fog?: [number, number] }} TrunkOpts */
+/** @typedef {{ hollow?: number | null, lobes?: number, fog?: [number, number], door?: { a: number, k: number } | null }} TrunkOpts */
 /**
  * One redwood's column (non-indexed, painted, ready for the kit). `hollow`: the angle a burnt hollow faces (null for none). Radius r at the foot.
  * @param {number} x @param {number} z @param {number} r @param {number} salt @param {{ sides: number, rings: number[] }} spec @param {TrunkOpts} opts
  */
-export function trunkGeometry(x, z, r, salt, spec, { hollow = null, lobes = 5, fog = [4, 24] } = {}) {
+export function trunkGeometry(x, z, r, salt, spec, { hollow = null, lobes = 5, fog = [4, 24], door = null } = {}) {
   const { sides, rings } = spec;
   const pos = new Float32Array(sides * rings.length * 3), col = new Float32Array(sides * rings.length * 3);
   const lobe0 = hash01(x, z, salt + 1) * TAU, twist = (hash01(x, z, salt + 2) - 0.5) * 0.25;
@@ -30,12 +30,13 @@ export function trunkGeometry(x, z, r, salt, spec, { hollow = null, lobes = 5, f
   const charred = hollow !== null || hash01(x, z, salt + 3) < 0.3; // fire scars: the hollow trees, and a few more
   rings.forEach((y, j) => {
     const up = Math.max(0, y);
-    const taper = 1 - 0.22 * Math.min(1, up / H), flare = 0.3 * Math.exp(-up / 1.4), buttress = 0.42 * Math.exp(-up / 1.1);
+    const taper = 1 - 0.22 * Math.min(1, up / H), flare = 0.16 * Math.exp(-up / 1.4), buttress = 0.3 * Math.exp(-up / 1.1); // the foot stays inside the tree's collider
     for (let i = 0; i < sides; i++) {
       const a = (i / sides) * TAU + twist * (up / H);
       const furrow = i % 2 ? 0.07 + 0.06 * hash01(i, salt, 7) : -0.02 * hash01(i, salt, 8); // long ridges: the odd columns sink, the full height
       const lb = Math.max(0, Math.cos(lobes * (a - lobe0))) ** 4; // the buttress lobes swelling the foot
       let k = taper * (1 + flare + buttress * lb - furrow * (1 + flare));
+      if (door) k = Math.max(k, door.k * smoothstep(0.7, 0.3, Math.abs(Math.atan2(Math.sin(a - door.a), Math.cos(a - door.a)))) * smoothstep(1.9, 1.3, up)); // a swell of bark the little door sits in
       let burn = 0;
       if (hollow !== null) { // a burnt hollow: the wall pushed deep in, below 2.6 m, on the side it faces
         const da = Math.atan2(Math.sin(a - hollow), Math.cos(a - hollow));
@@ -80,6 +81,8 @@ function roots(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M, /** @type {num
     g.translate(r * 0.86 + len / 2, 0.06, 0);
     g.rotateY(-a);
     g.translate(x, 0, z);
+    g.computeBoundingBox();
+    g.translate(0, 0.28 - (g.boundingBox?.max.y ?? 0), 0); // sunk so its back stays paw-high: a ridge she steps over, not a log she stands in
     kit.put('trunks', M.paint, K.paint(g, k % 3 ? FURROW : 0x6a4a30, hash01(k, salt, 23) * 2 - 1), { noCast: true });
   }
 }
@@ -107,8 +110,8 @@ function branch(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M, /** @type {nu
 }
 
 /** A near trunk (one she walks round): the fine column, its roots, and now and then a low branch. */
-export function nearTrunk(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M, /** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ r, /** @type {number} */ salt, /** @type {number | null} */ hollow = null) {
-  kit.put('trunks', M.paint, trunkGeometry(x, z, r * 0.95, salt, NEAR, { hollow }));
+export function nearTrunk(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M, /** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ r, /** @type {number} */ salt, /** @type {number | null} */ hollow = null, /** @type {number | null} */ doorA = null) {
+  kit.put('trunks', M.paint, trunkGeometry(x, z, r * 0.76, salt, NEAR, { hollow, door: doorA === null ? null : { a: doorA, k: 1 / 0.76 } })); // drawn thinner than her collider, so the buttressed foot reaches it and never past it
   roots(kit, M, x, z, r, salt);
   if (hash01(x, z, salt + 40) < 0.5) branch(kit, M, x, z, r * 0.82, 6 + hash01(x, z, salt + 41) * 3, hash01(x, z, salt + 42) * TAU, salt);
 }

@@ -33,7 +33,7 @@ function tone(/** @type {THREE.BufferGeometry} */ geo, /** @type {number} */ x, 
 /** The five Big Trees (two with a burnt hollow facing the middle of the grove), the door tree, the two stumps, a ring of far trunks past every edge and the family rings (the grove goes on; none of those is inside the bounds, so none needs a collider). The trunks themselves are redwoodfogtrees.js's. */
 export function drawTrunks(/** @type {K.Kit} */ kit, /** @type {Mats} */ M) {
   P.BIG_TREES.spots.forEach((t, i) => T.nearTrunk(kit, M, t.x, t.z, t.s, 100 + i * 7, i === 1 || i === 3 ? Math.atan2(-t.z, -t.x) : null));
-  T.nearTrunk(kit, M, P.DOOR_TREE.x, P.DOOR_TREE.z, P.DOOR_TREE.s, 160);
+  T.nearTrunk(kit, M, P.DOOR_TREE.x, P.DOOR_TREE.z, P.DOOR_TREE.s, 160, null, Math.PI / 4); // the bark swells out to her collider where the story hangs the little door (beats.js FACE: the door faces +x +z)
   T.familyRings(kit, M);
   for (const s of P.STUMPS) {
     kit.put('trunks', M.paint, K.paint(K.place(new THREE.CylinderGeometry(s.r * 0.92, s.r, 0.75, 9, 1), s.x, 0.375, s.z), 0x7b5236, hash01(s.x, s.z, 4)));

@@ -465,6 +465,14 @@ describe('Redwood Fog: the look', async () => {
     expect(Math.max(...mid) / Math.min(...mid)).toBeGreaterThan(1.05); // ridges and furrows
     expect(mean(foot)).toBeGreaterThan(mean(mid) * 1.1); // the flare
   });
+  it('keeps a near trunk inside its collider, and swells the door tree\'s bark out to the door', () => {
+    const t = P.DOOR_TREE, rad = (g, y) => { const p = g.attributes.position, out = []; for (let i = 0; i < p.count; i++) if (Math.abs(p.getY(i) - y) < 1e-3) out.push([Math.atan2(p.getZ(i) - t.z, p.getX(i) - t.x), Math.hypot(p.getX(i) - t.x, p.getZ(i) - t.z)]); return out; };
+    const spec = { sides: 24, rings: [0, 0.6, 4] };
+    const plain = T.trunkGeometry(t.x, t.z, t.s * 0.76, 1, spec), door = T.trunkGeometry(t.x, t.z, t.s * 0.76, 1, spec, { door: { a: Math.PI / 4, k: 1 / 0.76 } });
+    expect(Math.max(...rad(plain, 0).map((v) => v[1]))).toBeLessThan(t.s * 1.15); // the buttressed foot reaches the collider (radius s), hardly past it
+    const toward = rad(door, 0.6).filter(([a]) => Math.abs(a - Math.PI / 4) < 0.2).map((v) => v[1]);
+    expect(Math.min(...toward)).toBeGreaterThan(t.s - 0.05); // the door (hung at s + 0.1) sits against bark, not in the air
+  });
   it('stands the family rings outside the walk\'s bounds', () => {
     for (const f of T.FAMILY_RINGS) for (let k = 0; k < 16; k++) { const a = (k * Math.PI) / 8, r = f.r * 1.2; expect(inside(f.x + Math.cos(a) * r, f.z + Math.sin(a) * r), JSON.stringify(f)).toBe(false); }
   });
