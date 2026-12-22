@@ -1,8 +1,9 @@
-// NATURE KIT, PLANTS: THE SOFT ONES. makeGrassClump, makeFlowers (tulip, daisy, bell, spike heads), makeReeds, makeFern. Each takes { placements, colours, seed, tier, reducedMotion } and returns
+// NATURE KIT, PLANTS: THE SOFT ONES. makeGrassClump, makeFlowers (tulip, bell, spike heads here; the wildflower heads in natureplantheads.js), makeReeds, makeFern. Each takes { placements, colours, seed, tier, reducedMotion } and returns
 // { object, update(t, cat), dispose() } (natureplantbase.js); each is ONE instanced draw. The prototype plant is built once from the seed; every placement is that plant moved, turned and scaled.
 // How to call them, the triangle cost and the species each suits: docs/nature-kit/plants.md.
 import { createMesher, rgb, lerp3, stream, byHeight, arc } from './natureplantgeo.js';
 import { assemble, tierName } from './natureplantbase.js';
+import { drawWild, HEAD_HEIGHT } from './natureplantheads.js';
 
 /** @typedef {import('./natureplantbase.js').PlantOptions} PlantOptions */
 /** @typedef {import('./natureplantgeo.js').V3} V3 */
@@ -43,16 +44,19 @@ function petal(m, c, a, len, wid, out, tilt, base, tip, h, segs = 3) {
 }
 
 /**
- * Flowers on a bending stem with leaves, one head kind per call: 'tulip' (a cupped bloom of six petals), 'daisy' (a yellow eye in a ring of white rays, facing the sky and tilting a little), 'bell' (a nodding stem hung
- * with bells), 'spike' (a tall column of small florets, a lupin, foxglove or lavender). `colours` colour the heads (the placement's own `colour` wins). Scale 1: tulip 0.42 m, daisy 0.32, bell 0.38, spike 0.62.
- * @param {PlantOptions & { head?: 'tulip' | 'daisy' | 'bell' | 'spike', leaf?: number }} o
+ * Flowers on a bending stem with leaves, one head kind per call: 'tulip' (a cupped bloom of six petals), 'bell' (a nodding stem hung
+ * with bells), 'spike' (a tall column of small florets, a lupin, foxglove or lavender). `colours` colour the heads (the placement's own `colour` wins). Scale 1: tulip 0.42 m, bell 0.38, spike 0.62, open 0.24, daisy 0.3, sprig 0.4, clover 0.2, thistle 0.62.
+ * Wildflowers (natureplantheads.js): 'open' (5 or 6 round petals and an eye: buttercup, poppy, saxifrage; `petals`, `eye`), 'daisy' (white rays, a golden eye), 'sprig' (a tuft of small spikes: lavender,
+ * heather), 'clover' (a round head over trefoil leaves) and 'thistle' (a coloured brush on a spiny bulb); each carries two heads facing different ways, tilted so they read from the side.
+ * @param {PlantOptions & { head?: 'tulip' | 'daisy' | 'bell' | 'spike' | 'open' | 'sprig' | 'clover' | 'thistle', leaf?: number, petals?: 5 | 6, eye?: number }} o
  */
 export function makeFlowers(o) {
   const head = o.head ?? 'tulip', hi = tierName(o.tier) === 'high', rnd = stream((o.seed ?? 1) * 11 + 3), m = createMesher();
   const green = rgb(o.leaf ?? 0x4f8f3e), stemC = rgb(0x5a9444, 0.9), white = /** @type {V3} */ ([1, 1, 1]), shade = /** @type {V3} */ ([0.78, 0.74, 0.74]);
-  const H = { tulip: 0.42, daisy: 0.32, bell: 0.38, spike: 0.62 }[head];
+  const H = head === 'tulip' || head === 'bell' || head === 'spike' ? { tulip: 0.42, bell: 0.38, spike: 0.62 }[head] : HEAD_HEIGHT[head];
   const lean = H * 0.12, la = rnd() * TAU, [lx, lz] = dir(la), top = /** @type {V3} */ ([lx * lean, H, lz * lean]);
-  if (head === 'tulip') {
+  if (head !== 'tulip' && head !== 'bell' && head !== 'spike') drawWild(head, { m, hi, rnd, green, stemC, H, la, petals: o.petals, eye: o.eye });
+  else if (head === 'tulip') {
     m.tube(arc(H * 0.82, lean * 0.9, lx, lz, 3), (t) => 0.011 - 0.003 * t, 3, stemC, stemC, byHeight(H));
     leaves(m, H, [], 2, green, rnd, 0.62, 3, 0);
     m.tint = 1;
@@ -60,15 +64,6 @@ export function makeFlowers(o) {
     for (let i = 0; i < n; i++) petal(m, c, (i / n) * TAU + 0.3, 0.21, 0.09, 0.42, 1.25, shade, white, H, 2);
     m.tint = 0;
     m.tri([c[0] - 0.02, c[1] + 0.005, c[2]], [c[0] + 0.02, c[1] + 0.005, c[2]], [c[0], c[1] + 0.02, c[2] + 0.02], rgb(0x3a3a2a));
-  } else if (head === 'daisy') {
-    m.tube(arc(H * 0.9, lean, lx, lz, 4), (t) => 0.007 - 0.002 * t, 3, stemC, stemC, byHeight(H));
-    leaves(m, H, [], hi ? 5 : 3, green, rnd, 0.45);
-    const c = /** @type {V3} */ ([lx * lean * 0.9, H * 0.9, lz * lean * 0.9]), n = hi ? 12 : 8;
-    m.tint = 1;
-    for (let i = 0; i < n; i++) petal(m, c, (i / n) * TAU, 0.1, 0.034, 1, 0.2, shade, white, H);
-    m.tint = 0;
-    const gold = rgb(0xf0b820), dark = rgb(0xc88a10), s = 0.04;
-    for (let i = 0; i < 6; i++) { const a = (i / 6) * TAU, b = ((i + 1) / 6) * TAU; m.tri([c[0], c[1] + 0.022, c[2]], [c[0] + Math.cos(a) * s, c[1] + 0.006, c[2] + Math.sin(a) * s], [c[0] + Math.cos(b) * s, c[1] + 0.006, c[2] + Math.sin(b) * s], gold, dark, dark, byHeight(H)); }
   } else if (head === 'bell') {
     const stem = arc(H, H * 0.55, lx, lz, 6);
     m.tube(stem, (t) => 0.007 - 0.0035 * t, 3, stemC, stemC, byHeight(H));
