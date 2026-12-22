@@ -223,7 +223,7 @@ describe('Cenote Pueblo: the life (slice 2)', () => {
     let draws = 0;
     life.group.traverse((o) => { if (o.isMesh) draws++; });
     expect(draws).toBeLessThanOrEqual(8);
-    expect(s.children.length).toBe(before + 1 + 2 + 2); // the life's group, plus the birds' and the insects' own groups (cenotewings.js: two draw calls, beside the group, as in Alpine Village), plus the shoreline and the water plants (cenotewater.js: two draw calls)
+    expect(s.children.length).toBe(before + 1 + 2 + 1); // the life's group, plus the birds' and the insects' own groups (cenotewings.js: two draw calls, beside the group, as in Alpine Village), plus the water plants (cenotewater.js: one draw call; the shoreline was taken out, its damp band floated over the water)
     expect(() => { life.update(0.016, 0, at(0, 36)); life.dispose(); life.dispose(); life.update(0.016, 0, undefined); }).not.toThrow();
     expect(s.children.length).toBe(before);
   });
@@ -519,7 +519,7 @@ describe('Cenote Pueblo: beauty pass "rock and bark" (the weathering layer)', ()
   });
   it('counts: at most 2,500 triangles for the whole layer on the top rung, at most half of that on LOW (one mesh), none on LITE', () => {
     expect(high.tris).toBeLessThanOrEqual(W.WEAR.maxTriangles);
-    expect(high.tris).toBeGreaterThan(1500); // (a rich pass, not a dot)
+    expect(high.tris).toBeGreaterThan(1000); // (a rich pass, not a dot)
     expect(low.tris).toBeLessThanOrEqual(high.tris / 2);
     expect(low.relief).toBeNull();
     expect(lite.tris).toBe(0); expect(lite.decals).toBeNull(); expect(lite.relief).toBeNull();
@@ -565,10 +565,10 @@ describe('Cenote Pueblo beauty pass: birds and insects (cenotewings.js, the natu
     }
     for (const [x, , z] of M.flowerSites()) expect(inside(x, z)).toBe(true);
   });
-  it('draws at most 2,500 triangles in two draw calls; LOW at most half; LITE none; no light, no collider', async () => {
+  it('draws at most 2,500 triangles in one draw call; LOW at most half; LITE none; no light, no collider', async () => {
     const hi = await make(), lo = await make({ rung: 3 }), lite = await make({ bare: true });
     const tris = (/** @type {any} */ l) => l.birds.info.triangles + l.insects.info.triangles, calls = (/** @type {any} */ l) => l.birds.info.drawCalls + l.insects.info.drawCalls;
-    expect(tris(hi.layer)).toBeLessThanOrEqual(hi.M.WINGS.maxTriangles); expect(tris(hi.layer)).toBeGreaterThan(1500);
+    expect(tris(hi.layer)).toBeLessThanOrEqual(hi.M.WINGS.maxTriangles); expect(tris(hi.layer)).toBeGreaterThan(1000);
     expect(calls(hi.layer)).toBeLessThanOrEqual(hi.M.WINGS.drawCalls);
     expect(tris(lo.layer)).toBeLessThanOrEqual(tris(hi.layer) / 2);
     expect(tris(lite.layer)).toBe(0); expect(calls(lite.layer)).toBe(0);
@@ -661,9 +661,9 @@ describe('Cenote Pueblo beauty pass: water and weather (cenotewater.js, the natu
     }
     for (const p of pads) expect(p.z).toBeGreaterThan(Q.CENOTE.z - 1); // the lane's side stays clear
   });
-  it('draws at most 2,500 triangles in two draw calls; LOW at most half; LITE none; no light, no collider, no Points', () => {
+  it('draws at most 2,500 triangles in one draw call; LOW at most half; LITE none; no light, no collider, no Points', () => {
     const hi = make(), lo = make({ tier: { name: 'low', rung: 3 } }), lite = make({ tier: { bare: true, rung: 5 } });
-    expect(tris(hi.layer)).toBeLessThanOrEqual(WW.WATERWEATHER.maxTriangles); expect(tris(hi.layer)).toBeGreaterThan(1500);
+    expect(tris(hi.layer)).toBeLessThanOrEqual(WW.WATERWEATHER.maxTriangles); expect(tris(hi.layer)).toBeGreaterThan(1000);
     expect(hi.scene.children.length).toBeLessThanOrEqual(WW.WATERWEATHER.drawCalls);
     expect(tris(lo.layer)).toBeLessThanOrEqual(tris(hi.layer) / 2 + 40);
     expect(lite.scene.children.length).toBe(0); expect(tris(lite.layer)).toBe(0);

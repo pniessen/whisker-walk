@@ -1,25 +1,23 @@
 // =============================================================================
-// CENOTE PUEBLO beauty pass: WATER AND WEATHER (lazy, joined to the life's chunk: cenotestageb.js; nothing here runs at start-up). Built from the shared nature kit (docs/nature-kit/water.md), two draw calls:
-//   1) the shoreline (`makeShoreline`): the limestone apron darkens where the pool wets it, fading out over half a metre with an uneven edge, and a few short, broken wisps of foam ride the water along the
-//      rim (a still, sheltered sinkhole: calm strength, never a line);
-//   2) the water plants (`makeWaterPlants`): lily pads, one in four in flower, on the far (south) half of the pool under the rim where the water is stillest and the shade falls, with a few ribbons of
+// CENOTE PUEBLO beauty pass: WATER AND WEATHER (lazy, joined to the life's chunk: cenotestageb.js; nothing here runs at start-up). Built from the shared nature kit (docs/nature-kit/water.md), one draw call:
+//   the water plants (`makeWaterPlants`) (the shoreline was taken out in round two: its damp band floated over the water): lily pads, one in four in flower, on the far (south) half of the pool under the rim where the water is stillest and the shade falls, with a few ribbons of
 //      pondweed trailing along the surface in the shallow band.
 //   WHY THESE: real karst sinkholes in the warm lowlands hold still, clear, cool water; the lime-rich stone is wet at the edge and stained dark by it; water lilies (Nymphaea) and pondweed (Potamogeton)
 //   grow in exactly such pools, in the shallows where the light reaches, away from where people step in. Nothing sacred, no sign, no figure (the design's care rules).
-// WEATHER: the place is always a bright still noon (`evening: true`, no weather), so the weather here is the water's own: the wet apron, the breathing foam, the pads' bob and drift.
+// WEATHER: the place is always a bright still noon (`evening: true`, no weather), so the weather here is the water's own: the pads' bob and drift.
 // Seeded only (the kit's streams, hash01); no collider, no light, no Points; the clock is the walk's own (summed from `dt`, held still in reduced motion). Pads and weed stay on the south half of the pool and off
 // the north apron where the lane arrives, so the way in is clear. LOW draws about half, LITE nothing.
 // =============================================================================
 
-import { makeShoreline, makeWaterPlants, shallowSpots } from './naturewater.js';
+import { makeWaterPlants, shallowSpots } from './naturewater.js';
 import * as P from './cenoteplan.js';
 import * as Q from './cenotepuebloplan.js';
 
 export const WATER_SEED = 0x5ce7;
 /** The most this layer ever draws (a test reads it): 2,500 triangles in two draw calls on the top rung. */
-export const WATERWEATHER = Object.freeze({ maxTriangles: 2500, drawCalls: 2, pads: 14, weed: 8 });
+export const WATERWEATHER = Object.freeze({ maxTriangles: 2500, drawCalls: 1, pads: 14, weed: 8 });
 const WATERS = Object.freeze([P.CENOTE_WATER]);
-const WATER_Y = 0.02, APRON_Y = 0.14; // the pool's surface; the top of the apron's flagstones (cenoteground.js lays them at 0.04 and they bulge a little)
+const WATER_Y = 0.02; // the pool's surface
 
 /** The pool's seeded places: lily pads on the south half (z beyond the centre), 0.5 to 3 m in from the bank; pondweed clumps in the band's first metre-and-a-half, anywhere but the north. */
 export function waterSpots() {
@@ -39,9 +37,8 @@ export function waterSpots() {
 export function createCenoteWater(/** @type {{ scene: import('three').Scene, reducedMotion?: boolean, tier?: { name?: string, bare?: boolean, rung?: number } | null, water?: boolean }} */ ctx) {
   const base = { seed: WATER_SEED, tier: ctx.tier, reducedMotion: !!ctx.reducedMotion };
   const { pads, weed } = waterSpots();
-  const shore = makeShoreline({ ...base, waters: WATERS, y: WATER_Y, ground: APRON_Y, water: Q.LOOK.water, light: 0xe3edf2, wet: 0x2c2a22, wetWidth: 1.1, strength: 0.9 }); // damp limestone: a darker, greyer stone, not a stain
   const plants = makeWaterPlants({ ...base, weed, pads, y: WATER_Y, bed: -0.2, weedColor: 0x4f8a50, padColor: 0x59a04e, flowerColor: 0xf7ecf0 });
-  const pieces = ctx.water === false ? [] : [shore, plants];
+  const pieces = ctx.water === false ? [] : [plants];
   for (const p of pieces) { if (!(/** @type {import('three').Mesh} */ (p.object).isMesh)) continue; p.object.userData.noMerge = true; ctx.scene.add(p.object); }
   let S = 0, disposed = false;
   return {
