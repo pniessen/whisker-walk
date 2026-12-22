@@ -1,0 +1,82 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Gorge wild animals: pictures</title>
+<style>html,body{margin:0;overflow:hidden;background:#000}</style>
+<!-- The Gorge's wild animals (src/world/gorgewild.js) drawn with the game's renderer, sun and cat, from the walk camera. Driven by tools/verify/gorge-animals-shot.mjs:
+     window.__spots, window.__shot(name, tier). tier 'lite' draws the Gorge as main does (no animals): the "before" pictures. Not the whole walk (no post effects, HUD or sound). -->
+<script type="module">
+  import * as THREE from 'three';
+  import { setUpRenderer } from '/src/boot/rendersetup.js';
+  import { createSun, createFill } from '/src/render/rig.js';
+  import { buildCat, CAT_LOOK_Y } from '/src/cat/model.js';
+  import { cameraOffset } from '/src/catcam.js';
+  import { DEFAULT_PITCH } from '/src/player.js';
+  import { ZOOM_STEPS, DEFAULT_ZOOM_STEP } from '/src/camzoom.js';
+  import { build } from '/src/world/gorge.js';
+
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  document.body.append(renderer.domElement);
+  const env = setUpRenderer(renderer, true);
+  renderer.setPixelRatio(1);
+  const scene = new THREE.Scene();
+  scene.environment = env; scene.environmentIntensity = 0.45;
+  const tierObj = { name: 'high', envIntensity: 0.45 };
+  const area = build(scene, { water: { quality: tierObj, reducedMotion: true } });
+  scene.background = new THREE.Color(0x86bde6);
+  const sun = createSun(); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
+  Object.assign(sun.shadow.camera, { left: -30, right: 30, top: 30, bottom: -30, near: 1, far: 200 });
+  const fill = createFill(area.groundBounce);
+  scene.add(sun, fill);
+  const camera = new THREE.PerspectiveCamera(70, 1, 0.05, 400);
+  const cat = buildCat('tabby');
+  scene.add(cat);
+  let life = null;
+  const light0 = [sun.intensity, fill.intensity, scene.environmentIntensity];
+  const G = area.ground;
+
+  // the walk's own views: [cat x, z, nose yaw (rotation.y; 0 north, pi south, -pi/2 east)]
+  const VIEWS = {
+    'narrows': [-44, -11, -Math.PI / 2],
+    'narrows2': [-41, -11, -Math.PI / 2],
+    'narrows3': [-41, -11, -Math.PI / 2],
+    'floor-s0': [-5.2, -4, Math.PI],
+    'floor-s1': [-3.9, 1.5, Math.PI],
+    'floor-s2': [-2.4, 16, Math.PI],
+    'floor-s3': [0.5, 33, Math.PI],
+    'floor-n': [-5.2, -17, 0],
+  };
+  const CLOSE = { 'close': null };
+  window.__spots = [...Object.keys(VIEWS), 'cat-on-path', 'close', 'wide'];
+
+  window.__shot = (name, tier = 'high', still = false, cx, cz) => {
+    renderer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
+    if (life) { life.dispose?.(); life = null; }
+    [sun.intensity, fill.intensity, scene.environmentIntensity] = light0;
+    const rung = tier === 'lite' ? 6 : tier === 'low' ? 3 : 0;
+    life = area.life({ scene, sun, fill, ground: G, reducedMotion: still, audio: null, weather: null, dusk: false, tier: { bare: tier === 'lite', rung, name: tier } });
+    const v = VIEWS[name] ?? VIEWS['floor-s1'];
+    let [x, z, ry] = v;
+    if (name === 'close' || name === 'wide') { [x, z, ry] = [...(window.__catAt ?? [-5, -1]), Math.PI]; }
+    cat.position.set(x, G.y(x, z), z); cat.rotation.y = ry;
+        for (let i = 0; i < 90; i++) life.update(1 / 30, (i + 1) / 30, { x, y: G.y(x, z), z }, camera, null); // three seconds of walk
+    if (name === 'close') {
+      const [qx, qz, d, hgt] = window.__closeAt, an = [...(life.wild?.animals ?? [])].sort((a, b) => Math.hypot(a.x - qx, a.z - qz) - Math.hypot(b.x - qx, b.z - qz))[0] ?? { x: qx, z: qz }, tx = an.x, tz = an.z;
+      camera.position.set(tx + d * Math.sin(window.__cy), G.y(tx, tz) + hgt, tz + d * Math.cos(window.__cy));
+      camera.lookAt(tx, G.y(tx, tz) + 0.2, tz);
+    } else if (name === 'wide') {
+      camera.position.set(x + 5, 6, z - 9); camera.lookAt(x, 0.6, z + 6);
+    } else {
+      const zm = ZOOM_STEPS[DEFAULT_ZOOM_STEP];
+      camera.position.copy(cat.position).add(cameraOffset(ry, DEFAULT_PITCH, zm.dist, zm.height));
+      camera.lookAt(cat.position.x, cat.position.y + CAT_LOOK_Y, cat.position.z);
+    }
+    sun.position.copy(cat.position).add(new THREE.Vector3(20, 40, 15)); sun.target.position.copy(cat.position); sun.target.updateMatrixWorld();
+    scene.updateMatrixWorld(true);
+    renderer.render(scene, camera);
+    return JSON.stringify((life.wild?.animals ?? []).map((a) => [Math.round(a.x * 100) / 100, Math.round(a.z * 100) / 100]));
+  };
+  window.__info = () => ({ animals: scene.getObjectsByProperty ? scene.children.filter((c) => /wild/.test(c.name)).map((c) => c.name) : [] });
+  window.__ray = (x, z) => { const r = new THREE.Raycaster(new THREE.Vector3(x, 5, z), new THREE.Vector3(0, -1, 0)); return r.intersectObjects(scene.children, true).slice(0, 4).map((h) => [h.object.name || h.object.parent?.name || h.object.type, Math.round(h.point.y * 1000) / 1000]); };
+  window.__scene = scene; window.__area = area;
+  window.__ready = true;
+</script>
