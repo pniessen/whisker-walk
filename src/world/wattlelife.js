@@ -11,6 +11,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { litMaterial } from '../render/materials.js';
 import * as L from './australialifeplan.js';
 import * as Q from './wattlelifepose.js';
+import { createWattleBirds } from './wattlebirds.js';
 
 const mark = (/** @type {THREE.Object3D} */ o) => { o.castShadow = false; o.receiveShadow = false; Object.assign(o.userData, { noMerge: true, noCast: true, noContactShadow: true }); return o; };
 /** @typedef {{ root: THREE.Group, head: THREE.Object3D }} Figure */
@@ -119,6 +120,7 @@ export function createWattleLife(/** @type {{ scene: import('three').Scene, redu
   const koalas = Array.from({ length: L.LIFE_COUNTS.koalas }, (_v, i) => { const f = put(koala()), s = Q.koalaFork(i); f.root.position.set(s.x, s.y, s.z); f.root.rotation.y = s.yaw; return f; });
   const bird = put(kookaburra());
   const cows = L.COWS.map((s, i) => { const f = put(cow(i)); f.root.position.set(s.x, 0, s.z); f.root.rotation.y = i ? -2.2 : 0.9; return f; });
+  const flock = createWattleBirds(ctx); // the beauty pass: a magpie and a galah on the plain, butterflies and a bee at the billabong shrubs (the nature kit)
   const cowYaw = L.COWS.map((_s, i) => (i ? -2.2 : 0.9));
 
   // ---- per frame ----------------------------------------------------------------------------------------------------------------------------
@@ -130,6 +132,7 @@ export function createWattleLife(/** @type {{ scene: import('three').Scene, redu
     if (disposed) return;
     if (!still) { T += Math.min(dt, 0.1); S += Math.min(dt, 0.1); }
     frames++;
+    flock.update(T, cat);
     const bobOf = (/** @type {Q.Pose} */ p, /** @type {number} */ w) => (still || !p.go ? 0 : Math.abs(Math.sin(T * 3 + w)) * 0.05); // a soft walking bob, nothing like a leap
     const look = (/** @type {Figure} */ f, /** @type {Q.Pose} */ p, /** @type {number} */ reach, /** @type {number} */ w, /** @type {string} */ name) => {
       const n = noticed[name] = Q.notice(p.x, p.z, cat, reach);
@@ -171,10 +174,11 @@ export function createWattleLife(/** @type {{ scene: import('three').Scene, redu
     /** The story's hooks: `lead(dusty, mob)` takes the cast by the hand, `lead(null, null)` gives it back. */
     story: { lead(/** @type {typeof led.dusty} */ dusty, /** @type {typeof led.mob} */ mob) { led.dusty = dusty; led.mob = mob; if (!mob) for (const h of held) { h.x = NaN; h.z = NaN; } } },
     /** What the last frame shows (a test and the picture sheet read it). */
-    state: () => ({ frames, noticed: { ...noticed }, dusty: { x: dusty.root.position.x, z: dusty.root.position.z }, mob: mob.map((f) => ({ x: f.root.position.x, z: f.root.position.z })), koalas: koalas.map((f) => ({ x: f.root.position.x, y: f.root.position.y, z: f.root.position.z })), bird: { x: bird.root.position.x, z: bird.root.position.z }, cows: cows.map((f) => ({ x: f.root.position.x, z: f.root.position.z })) }),
+    state: () => ({ frames, birds: flock.positions(), noticed: { ...noticed }, dusty: { x: dusty.root.position.x, z: dusty.root.position.z }, mob: mob.map((f) => ({ x: f.root.position.x, z: f.root.position.z })), koalas: koalas.map((f) => ({ x: f.root.position.x, y: f.root.position.y, z: f.root.position.z })), bird: { x: bird.root.position.x, z: bird.root.position.z }, cows: cows.map((f) => ({ x: f.root.position.x, z: f.root.position.z })) }),
     dispose() {
       if (disposed) return;
       disposed = true;
+      flock.dispose();
       scene.remove(group);
       for (const g of geos.splice(0)) g.dispose();
       for (const m of mats.values()) m.dispose();

@@ -15,8 +15,8 @@ import { normals, outward, join, empty } from './gullshape.js';
 /** @typedef {{ len: number, depth: number, curve: number, wide: number }} BeakSpec */
 /** @typedef {{ len: number, fork: number, width: number }} TailSpec */
 /** @typedef {'hop' | 'walk' | 'swim' | 'soar'} MoveKind */
-/** @typedef {{ len: number, girth: number, legLen: number, neck: number, neckFwd: number, head: number, lean: number, rx: number, ry: number, span: number, chord: number, tip: number, beak: BeakSpec, tail: TailSpec, colours: number[], beakColour: number, legColour: number, webbed: boolean, move: MoveKind, rate: number, speed: number, roam: number, peck: number }} Spec */
-/** @typedef {{ size?: number, len?: number, girth?: number, legLen?: number, neck?: number, head?: number, span?: number, tip?: number, beak?: Partial<BeakSpec>, tail?: Partial<TailSpec>, colours?: number[], beakColour?: number, legColour?: number, webbed?: boolean, move?: MoveKind }} Look */
+/** @typedef {{ len: number, girth: number, legLen: number, neck: number, neckFwd: number, head: number, lean: number, rx: number, ry: number, span: number, chord: number, tip: number, beak: BeakSpec, tail: TailSpec, colours: number[], mark?: number, beakColour: number, legColour: number, webbed: boolean, move: MoveKind, rate: number, speed: number, roam: number, peck: number }} Spec */
+/** @typedef {{ size?: number, len?: number, girth?: number, legLen?: number, neck?: number, head?: number, span?: number, tip?: number, beak?: Partial<BeakSpec>, tail?: Partial<TailSpec>, colours?: number[], mark?: number, beakColour?: number, legColour?: number, webbed?: boolean, move?: MoveKind }} Look */
 /** @typedef {{ pieces: Piece[], wake: Piece | null, joints: { head: number[], wingR: number[], wingL: number[], legR: number[], legL: number[] }, triangles: number, height: number }} Template */
 
 /** The five kits of bird. Metres. `len` is the trunk (without tail, neck and beak), `girth` its radius. */
@@ -116,7 +116,7 @@ function tailMesh(/** @type {Spec} */ sp, /** @type {Knot[]} */ path, /** @type 
       for (let c = 0; c < cols; c++) {
         const cc = (c / (cols - 1)) * 2 - 1;
         m.pos.push(cc * hw, root.y - f * T.len * 0.16 + (under ? -0.004 : 0.004) * sp.girth / 0.05, root.z + 0.07 * sp.len - f * T.len + T.fork * T.len * (1 - Math.abs(cc)) * f * f * f);
-        const tone = lerpHex(sp.colours[0], sp.colours[3], ss(0.35, 1, f));
+        const tone = sp.mark === undefined ? lerpHex(sp.colours[0], sp.colours[3], ss(0.35, 1, f)) : lerpHex(sp.mark, sp.colours[3], ss(0.5, 0.8, f)); // `mark`: a pale tail base
         m.hex.push(under ? lerpHex(tone, 0x000000, 0.12) : tone);
       }
     }
@@ -142,7 +142,7 @@ function headMesh(/** @type {Spec} */ sp, /** @type {Knot[]} */ path, /** @type 
     const t = k / nn, r = g * 0.6 + (hd * (sp.neck > 0.2 ? 0.7 : 0.88) - g * 0.6) * t;
     neckKnots.push({ y: by + (hy - by) * t, z: bz + (hz - bz) * t - (sp.neck > 0.2 ? sp.neck * 0.22 * Math.sin(Math.PI * t) : 0), rx: r * 0.9, rn: r });
   }
-  const neckCol = (/** @type {number} */ k) => lerpHex(sp.neck > 0.2 ? belly : back, headC, ss(0.1, 0.9, k / nn));
+  const neckCol = (/** @type {number} */ k) => (sp.mark !== undefined && sp.neck <= 0.2 && k > 0 && k < nn ? sp.mark : lerpHex(sp.neck > 0.2 ? belly : back, headC, ss(0.1, 0.9, k / nn))); // `mark`: a pale nape
   const m = tube(neckKnots, sides, (_x, _y, _z, k) => neckCol(k));
   const hk = [[-0.95, 0.42], [-0.55, 0.9], [0, 1], [0.5, 0.82], [0.95, 0.44]].map(([dz, r]) => ({ y: hy + (dz > 0.6 ? -hd * 0.06 : 0), z: hz + dz * hd, rx: hd * r, rn: hd * r * 0.95 }));
   join(m, tube(hk, sides, headC));
@@ -182,7 +182,7 @@ function wingMeshes(/** @type {Spec} */ sp, /** @type {Knot[]} */ path, /** @typ
     const base = open.pos.length / 3;
     for (let i = 0; i < 6; i++) {
       const u = WU[i], lead = sz + 0.35 * c - u ** 1.6 * sp.span * 0.3 * sp.tip, trail = lead - c * chm(i);
-      const tone = i <= 3 ? back : lerpHex(back, accent, i === 4 ? 0.5 : 1), pale = i <= 3 ? belly : accent;
+      const tone = sp.mark !== undefined && i <= 1 ? sp.mark : i <= 3 ? back : lerpHex(back, accent, i === 4 ? 0.5 : 1), pale = i <= 3 ? belly : accent;
       for (let j = 0; j < J; j++) {
         const v = j / (J - 1), arch = Math.sin(Math.PI * v), th = under ? 0 : 0.05 * c * arch * (1 - 0.8 * u);
         open.pos.push(s * (sx + u * sp.span), sy + sp.span * (0.07 * Math.sin(Math.PI * u * 0.85) - 0.03 * u * u) + th, lead + (trail - lead) * v);
