@@ -270,6 +270,17 @@ describe('Alpine Village: the life (slice 2)', () => {
     expect(still.a).toBe(run(null, true).a); // the same frame every time
     expect(hi.lights + lo.lights + still.lights).toBe(0);
   });
+  it('keeps the fountain\'s water cheap: one merged mesh of 1728 triangles (4-sided tubes) plus the one Points, so two new draws; the rim stones are 20-faced', () => {
+    const s = new THREE.Scene(), life = build(s).life({ reducedMotion: false, tier: null });
+    const water = [], pts = [];
+    s.traverse((o) => { if (o instanceof THREE.Mesh && o.name.startsWith('alpine:fountain')) water.push(o); if (o instanceof THREE.Points && o.name === 'alpine:fountaindrips') pts.push(o); });
+    expect(water.map((m) => m.name)).toEqual(['alpine:fountainwater']); // arcs, plume, streaks and rings in one draw
+    const g = water[0].geometry;
+    expect((g.index ? g.index.count : g.attributes.position.count) / 3).toBe(1728); // 12 arcs 8x4, 6 plume 6x4, 48 streaks of 8, 12 rings of 24
+    expect(water.length + pts.length).toBe(2);
+    life.dispose();
+    expect(readSource('src/world/alpinebuildings.js')).toMatch(/lump\(c, 'stone'[^\n]*\{ detail: 0 \}/);
+  });
 });
 
 describe('Alpine Village: firewood stacked at the chalets (beauty pass)', () => {

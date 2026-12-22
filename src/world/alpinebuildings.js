@@ -58,7 +58,7 @@ function fountain(/** @type {Ctx} */ c) {
   post(c, 'stone', 0xb4b0a4, 0.7, 0.07, F.x, top + 1.46, F.z, 14, 0.62); // its lip ring
   post(c, 'water', 0x7fc4e0, 0.58, 0.03, F.x, top + 1.5, F.z, 14); // the water in the cup
   post(c, 'stone', 0xb4b0a4, 1.56, 0.1, F.x, top - 0.12, F.z, 18, 1.48); // the basin's coping, a wider darker ring on the rim
-  for (let k = 0; k < 14; k++) { const a = (k / 14) * Math.PI * 2; lump(c, 'rimstone', k % 2 ? 0xa8a498 : 0xb9b5a8, F.x + Math.cos(a) * 1.35, top - 0.03, F.z + Math.sin(a) * 1.35, 0.15, 40 + k, { detail: 1 }); } // the rim's stones: small and rounded
+  for (let k = 0; k < 14; k++) { const a = (k / 14) * Math.PI * 2; lump(c, 'stone', k % 2 ? 0xa8a498 : 0xb9b5a8, F.x + Math.cos(a) * 1.35, top - 0.03, F.z + Math.sin(a) * 1.35, 0.15, 40 + k, { detail: 0 }); } // the rim's stones: small, rounded, 20 faces each, in the stone draw
   c.kit.put('spray', c.M.paint, K.paint(K.place(new THREE.ConeGeometry(0.1, 0.62, 8), F.x, top + 1.8, F.z), 0xcfeaf2, 0)); // the spout's tip
 }
 
