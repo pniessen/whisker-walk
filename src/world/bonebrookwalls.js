@@ -1,10 +1,11 @@
-// Bonebrook Valley: the landmark and the walls. A real sandstone cliff of this kind (a river-flat valley under banded mudstone and sandstone, the dinosaur country of the American West) is not smooth: its
-// beds weather at different speeds, so the hard ones stand out as shelves with dusty tops and rust-stained lips and the soft ones step back under them, and scree slides to the foot. This adds, on the tall
-// dig cliff and the north cliff (and every other bed of the low east and west walls): shelves at the seams between the three strata, a bench at the foot and one high up; heaps of scree along the foot; and,
-// at the great skeleton, the lumpy matrix the bones lie in (it REBUILDS the seven flat six-sided patches of stage b, which stay only on a LITE tier), the neural spines on its back, a lower jaw, a brow
-// over the eye and the knobbed elbows and feet of the ribs. Two merged meshes (two draw calls), no light, no collider. Seeded (hash01 only, never a random number or a clock): the same cliff every
-// walk; nothing moves, so reduced motion changes nothing. LOW draws about half of what it ADDS (the matrix is a rebuild and stays whole); LITE draws none of it and keeps the plain patches.
-// Part of the lazy stage (bonebrooklife.js owns it).
+// Bonebrook Valley: the landmark and the walls. A real cliff of this kind (a river-flat valley under banded mudstone and sandstone, the dinosaur country of the American West) is built of beds that weather at different
+// speeds: the hard ones stand out as stepped courses that run the whole width of the face, the soft ones are worn back to the face between them, and the broken rock slides to the foot as a talus apron with a few fallen
+// blocks in it. This adds, on every bed of the tall dig cliff and north cliff (and three on the low east and west walls): full-width stepped rock layers that follow the rock pass's own skin (each layer's foot hugs the skin
+// and its top stands out by its own hardness, uneven along the wall, tapering to nothing at the ends and at the great skeleton), a continuous scree apron along the foot of the two tall cliffs with half-buried blocks,
+// and, at the great skeleton, the lumpy matrix the bones lie in (it REBUILDS the seven flat six-sided patches of stage b, which stay only on a LITE tier), the neural spines on its back, a lower jaw, a brow over the eye
+// and the knobbed elbows and feet of the ribs. Two merged meshes (two draw calls), no light, no collider; everything stands inside the walls' own colliders, where the cat cannot go. Seeded (hash01 only, never a random
+// number or a clock): the same cliff every walk; nothing moves, so reduced motion changes nothing. LOW draws about half of what it ADDS (the matrix is a rebuild and stays whole); LITE draws none of it and keeps the
+// plain patches. Part of the lazy stage (bonebrooklife.js owns it).
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { litMaterial } from '../render/materials.js';
@@ -12,43 +13,98 @@ import * as P from './bonebrookplan.js';
 import * as K from './hollowkit.js';
 import { hash01 } from './hashmath.js';
 import { groundShare } from './bonebrookstones.js';
+import { rockPlan, digFade, rockGrain } from './bonebrookrock.js';
 
 export const WALL_DETAIL = Object.freeze({ maxTris: 2400, tall: Object.freeze(['dig', 'north']) });
 const BONE = P.LOOK.bone;
-const DUST = 0xdcc8a0, RUST = 0x9a6a48, GREEN = 0x9fa07c, SHADE = 0x6e5236;
+const RUST = 0x9a6a48, LIT = 0xf0e4c4, SOIL = 0xb99566;
+const BEDS = Object.freeze([0xe6d3a4, 0xdaae76, 0xeadfbd, 0xc08550, 0xb0a981, 0xdaae76, 0xe6d3a4, 0xb07858]); // cream, buff, chalk, ochre, sage, buff, cream, rosy mudstone (as the rock pass's strata)
 const SCREE = Object.freeze([0xcdb48a, 0xbf9f70, 0xd9c49b, 0xa88c64, 0xb9ab8e]);
 const MATRIX = Object.freeze([0xb08d62, 0xa6825a, 0xbb9a6e, 0x9d7b55]);
+/** Per wall: the gap between the layers' sample points, how many beds, and how hard the hardest stands out at most. */
+const SPEC = /** @type {Record<string, { gap: number, beds: number, out: number }>} */ (Object.freeze({
+  dig: { gap: 1.5, beds: 6, out: 0.62 }, north: { gap: 1.5, beds: 5, out: 0.6 }, west: { gap: 2.4, beds: 3, out: 0.5 }, east: { gap: 2.4, beds: 3, out: 0.5 },
+}));
 
-/** @typedef {{ g: number, x: number, y: number, z: number, yaw: number, span: number, reach: number, t: number, s0: number, s1: number, top: number, lip: number, salt: number }} Ledge */
-/** @typedef {{ g: number, x: number, z: number, r: number, hex: number, salt: number }} Heap */
+/** @typedef {{ x: number, z: number, nx: number, nz: number, yb: number, tb: number, yt: number, tt: number, tl: number }} Node one place along a bed: the face line's point, the way out, the bed's foot and top heights, how far out its foot, its top edge and its ledge's back stand */
+/** @typedef {{ g: number, wall: string, k: number, a: Node, b: Node, hex: number, tone: number, rust: number }} Layer */
+/** @typedef {{ g: number, x: number, z: number, nx: number, nz: number, t0: number, y0: number, tm: number, ym: number, t1: number, hex: number, salt: number }} Apron */
+/** @typedef {{ g: number, x: number, y: number, z: number, r: number, hex: number, salt: number }} Block */
 /** @typedef {{ x: number, y: number, r: number, hex: number, salt: number }} Lump */
 
-/** Every ledge, heap and matrix lump as plain data: the same lists every time. */
+const smooth = (/** @type {number} */ a, /** @type {number} */ b, /** @type {number} */ v) => { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
+/** Smooth 1D noise in [0, 1]. */
+const sn = (/** @type {number} */ x, /** @type {number} */ seed) => { const i = Math.floor(x), f = x - i, u = f * f * (3 - 2 * f); return hash01(i, seed, 5) * (1 - u) + hash01(i + 1, seed, 5) * u; };
+
+/** How far out the rock pass's own skin stands at height `y`, `s` along the wall (its rows are read straight, so a layer can hug it). */
+function skinOut(/** @type {ReturnType<typeof rockPlan>[number]} */ skin, /** @type {number} */ s, /** @type {number} */ y) {
+  const q = skin.samples, at = (/** @type {typeof q[number]} */ smp) => {
+    const r = smp.rows;
+    if (y <= r[0].y) return r[0].t;
+    for (let i = 1; i < r.length; i++) if (y <= r[i].y) return r[i - 1].t + ((r[i].t - r[i - 1].t) * (y - r[i - 1].y)) / Math.max(1e-6, r[i].y - r[i - 1].y);
+    return r[r.length - 1].t;
+  };
+  if (s <= q[0].s) return at(q[0]);
+  for (let i = 1; i < q.length; i++) if (s <= q[i].s) { const f = (s - q[i - 1].s) / Math.max(1e-6, q[i].s - q[i - 1].s); return at(q[i - 1]) * (1 - f) + at(q[i]) * f; }
+  return at(q[q.length - 1]);
+}
+/** The height of the skin's top at `s`. */
+const skinTop = (/** @type {ReturnType<typeof rockPlan>[number]} */ skin, /** @type {number} */ s) => { const q = skin.samples; let b = q[0]; for (const m of q) if (Math.abs(m.s - s) < Math.abs(b.s - s)) b = m; return b.h; };
+
+/** Every layer, apron stretch, fallen block and matrix lump as plain data: the same lists every time. */
 export function wallPlan() {
-  const ledges = /** @type {Ledge[]} */ ([]), heaps = /** @type {Heap[]} */ ([]);
-  P.wallColumns().forEach((c, i) => {
-    const w = P.WALLS.find((q) => q.id === c.wall) ?? P.WALLS[0];
-    if (w.id.startsWith('south')) return;
-    const tall = WALL_DETAIL.tall.includes(w.id), yaw = Math.atan2(w.nx, w.nz);
-    const bands = [0, w.h * 0.34, w.h * 0.62, c.h], t = 0.36 + 0.04 * w.h;
-    const add = (/** @type {number} */ y, /** @type {number} */ g, /** @type {number} */ k, /** @type {number} */ salt) => {
-      if (Math.abs(y - P.SKELETON.y) < 2.4 && c.x > P.SKELETON.x - 3.5 && c.x < P.SKELETON.x + 14.5 && w.id === 'dig') return; // (the matrix of the great skeleton lies there)
-      const reach = 0.45 + 0.4 * hash01(c.x, c.z, salt) + (c.alongX ? 0 : 0.25);
-      const lipHex = (i + k) % 5 === 0 ? RUST : (i + k) % 5 === 2 ? GREEN : P.LOOK.stone[Math.min(2, k)];
-      ledges.push({
-        g, x: c.x + w.nx * c.d * 0.5, y, z: c.z + w.nz * c.d * 0.5, yaw, span: c.w * (c.alongX ? 0.62 + 0.14 * hash01(c.z, c.x, salt + 1) : 0.36), reach, t: t * (0.8 + 0.4 * hash01(c.x, c.z, salt + 2)),
-        s0: 0.5 + 0.4 * hash01(c.x, c.z, salt + 3), s1: 0.55 + 0.45 * hash01(c.x, c.z, salt + 4), top: DUST, lip: lipHex, salt,
-      });
-    };
-    if (tall) { add(bands[1], 0, 0, 11); add(bands[2], 0, 1, 12); add(c.h * 0.13, 1, 0, 13); add(c.h * 0.84, 1, 2, 14); }
-    else if (w.id === 'west' || w.id === 'east') { if (i % 4 === 0) add(bands[1], (i / 4) % 2, 0, 15); }
-    if (tall && i % 2 === 0) heaps.push({ g: (i / 2) % 2, x: c.x + w.nx * (c.d * 0.5 - 0.1), z: c.z + w.nz * (c.d * 0.5 - 0.1), r: 1.05 + 0.6 * hash01(c.x, c.z, 21), hex: SCREE[i % SCREE.length], salt: 40 + i });
+  const layers = /** @type {Layer[]} */ ([]), apron = /** @type {Apron[]} */ ([]), blocks = /** @type {Block[]} */ ([]);
+  const skins = rockPlan(false);
+  P.WALLS.forEach((w, wi) => {
+    const sp = SPEC[w.id];
+    if (!sp) return;
+    const skin = skins[wi], len = skin.len, nodes = Math.max(2, Math.round(len / sp.gap));
+    const at = Array.from({ length: nodes + 1 }, (_, i) => (i === 0 ? 0 : i === nodes ? len : (len * (i + (hash01(wi, i, 91) - 0.5) * 0.5)) / nodes));
+    const wts = Array.from({ length: sp.beds }, (_, k) => 0.7 + hash01(wi, k, 92) * 0.8), sum = wts.reduce((a, b) => a + b, 0);
+    const cum = [0]; wts.forEach((v) => cum.push(cum[cum.length - 1] + v / sum));
+    const hard = Array.from({ length: sp.beds }, (_, k) => (hash01(wi, k, 93) < 0.3 ? 0.14 : 0.45 + 0.55 * hash01(wi, k, 94))); // a few soft beds, worn back
+    const tone = Array.from({ length: sp.beds }, (_, k) => BEDS[Math.floor(hash01(wi, k, 95) * BEDS.length)]);
+    /** @type {Node[][]} */ const col = [];
+    at.forEach((s, i) => {
+      const x = skin.x1 + skin.ax * s, z = skin.z1 + skin.az * s, top = skinTop(skin, s) * 0.94, ends = smooth(0, 1.6, s) * smooth(0, 1.6, len - s);
+      const Y = cum.map((c, k) => (k === 0 ? 0.35 : k === sp.beds ? top : 0.35 + (top - 0.35) * c + (sn(s * 0.17, 100 + k + wi * 9) - 0.5) * 0.5));
+      col.push(Y.slice(0, -1).map((yb, k) => {
+        const yt = Y[k + 1], fade = w.id === 'dig' ? digFade(x, (yb + yt) / 2) : 1;
+        let r = sp.out * hard[k] * (0.45 + 0.9 * sn(s * 0.2 + k * 9, 110 + wi)) * fade * ends;
+        if (r < 0.1) r = 0; // (worn right back to the face)
+        const tb = skinOut(skin, s, yb + 0.02) + 0.04, tl = skinOut(skin, s, yt - 0.02) + 0.04;
+        return { x, z, nx: skin.nx, nz: skin.nz, yb, tb, yt, tt: tl + r, tl };
+      }));
+    });
+    for (let i = 0; i + 1 < col.length; i++) for (let k = 0; k < sp.beds; k++) {
+      const a = col[i][k], b = col[i + 1][k];
+      if (a.tt - a.tl < 0.1 && b.tt - b.tl < 0.1) continue;
+      layers.push({ g: k % 2, wall: w.id, k, a, b, hex: tone[k], tone: 0.93 + 0.14 * sn(at[i] * 0.5 + k * 3, 120 + wi), rust: (k + i) % 6 === 2 ? 0.45 : 0 });
+    }
+    if (!WALL_DETAIL.tall.includes(w.id)) return;
+    // the scree apron along the foot: one stretch per sample, its top against the face, its edge on the ground; and a fallen block at some of them
+    const S = P.SKELETON;
+    at.forEach((s, i) => {
+      if (i === 0 || i === at.length - 1) return;
+      const x = skin.x1 + skin.ax * s, z = skin.z1 + skin.az * s, near = w.id === 'dig' && x > S.x - 3 && x < S.x + 13;
+      const t0 = skinOut(skin, s, 0.9) + 0.02, want = (1.0 + 0.8 * sn(s * 0.4, 130 + wi)) * (near ? 0.55 : 1);
+      let edge = want; // (never over a path)
+      while (edge > 0.3 && P.pathGap(x + skin.nx * (t0 + edge), z + skin.nz * (t0 + edge)) < 0.8) edge -= 0.2;
+      const hTop = (0.75 + 0.55 * sn(s * 0.5, 131 + wi)) * (near ? 0.5 : 1);
+      apron.push({ g: i % 2, x, z, nx: skin.nx, nz: skin.nz, t0, y0: hTop, tm: t0 + edge * 0.5, ym: hTop * (0.4 + 0.15 * hash01(wi, i, 132)), t1: t0 + edge, hex: SCREE[(i + wi) % SCREE.length], salt: 140 + i + wi * 50 });
+      if (i % 3 === 1 && !near) {
+        const r = 0.3 + 0.28 * hash01(wi, i, 133), out = t0 + edge * (0.55 + 0.4 * hash01(wi, i, 134)), sShift = (hash01(wi, i, 135) - 0.5) * 0.8;
+        const bx = x + skin.ax * sShift + skin.nx * out, bz = z + skin.az * sShift + skin.nz * out, f = (out - t0) / Math.max(0.01, edge);
+        const ground = f < 0.5 ? hTop + (hTop * 0.5 - hTop) * (f / 0.5) : hTop * 0.5 * (1 - (f - 0.5) / 0.5) - 0.05 * ((f - 0.5) / 0.5); // (the apron's own height there: the block sits in it)
+        if (P.pathGap(bx, bz) > 1) blocks.push({ g: blocks.length % 2, x: bx, y: Math.max(0, ground), z: bz, r, hex: SCREE[(i * 2 + wi) % SCREE.length], salt: 160 + i + wi * 50 });
+      }
+    });
   });
   // the matrix the great skeleton lies in: lumpy beds of darker earth, standing a little out of the cliff (the plain patches of stage b, rebuilt)
   const S = P.SKELETON;
   const lumps = /** @type {Lump[]} */ ([[-1, -0.4, 2.1], [1.6, -0.5, 2.3], [3.9, 0.6, 2.5], [6.8, 0.9, 2.6], [9.4, -0.1, 2.4], [11.5, -1.2, 1.9], [5, -1.2, 2.3]]
     .map(([dx, dy, r], i) => ({ x: S.x + dx, y: S.y + dy, r, hex: MATRIX[i % MATRIX.length], salt: 70 + i })));
-  return { ledges, heaps, lumps };
+  return { layers, apron, blocks, lumps };
 }
 
 /** The skeleton's extra bones as data: neural spines on the back, a lower jaw with teeth, a brow, a knob at each rib's foot. `g` splits them for LOW. */
@@ -66,6 +122,7 @@ export function boneExtras() {
 }
 
 // ---- the pieces ------------------------------------------------------------------------------------------------------------------------
+const tone = (/** @type {number} */ hex, /** @type {number} */ k) => new THREE.Color(hex).multiplyScalar(k);
 /** Gives a plain triangle soup its own flat colour per triangle (`cols` is one colour per triangle) and the attributes the other pieces have. */
 function colour(/** @type {THREE.BufferGeometry} */ g, /** @type {THREE.Color[]} */ cols) {
   const n = g.attributes.position.count, a = new Float32Array(n * 3);
@@ -74,44 +131,69 @@ function colour(/** @type {THREE.BufferGeometry} */ g, /** @type {THREE.Color[]}
   if (!g.attributes.uv) g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(n * 2), 2));
   return g;
 }
-const tone = (/** @type {number} */ hex, /** @type {number} */ k) => new THREE.Color(hex).multiplyScalar(k);
 
-/** One shelf of hard rock standing out of the face: a wedge along the wall, its dusty top sloping out, its rust-stained lip, its dark underside, tapering at both ends. Built facing +z, then turned. */
-function ledgeGeo(/** @type {Ledge} */ L) {
-  const e = 0.6, t = L.t, p = L.reach, h = L.span / 2;
-  const prof = (/** @type {number} */ s, /** @type {number} */ side) => { // back-top, front-top, front-bottom, back-bottom, scaled about the embedded back
-    const j = 0.8 + 0.4 * hash01(L.salt, side, L.x * 3 + L.z);
-    const pts = [[-e, t], [p * j, t * 0.3], [p * 0.7 * j, -t * 0.45], [-e, -t * 0.4]];
-    return pts.map(([z, y]) => [h * side, y * s, -e + (z + e) * s, z]);
+/** A triangle soup that turns every triangle to face `hint` and keeps a colour per vertex. */
+function soup() {
+  const pos = /** @type {number[]} */ ([]), col = /** @type {number[]} */ ([]);
+  /** @typedef {{ p: number[], c: THREE.Color }} V */
+  const tri = (/** @type {V} */ a, /** @type {V} */ b, /** @type {V} */ c, /** @type {number[]} */ hint) => {
+    const u = [b.p[0] - a.p[0], b.p[1] - a.p[1], b.p[2] - a.p[2]], v = [c.p[0] - a.p[0], c.p[1] - a.p[1], c.p[2] - a.p[2]];
+    const n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
+    const [p, q] = n[0] * hint[0] + n[1] * hint[1] + n[2] * hint[2] >= 0 ? [b, c] : [c, b];
+    for (const m of [a, p, q]) { pos.push(...m.p); col.push(m.c.r, m.c.g, m.c.b); }
   };
-  const A = prof(L.s0, -1).map((q) => [q[0], q[1], q[2]]), B = prof(L.s1, 1).map((q) => [q[0], q[1], q[2]]);
-  const pos = /** @type {number[]} */ ([]);
-  const tri = (/** @type {number[]} */ a, /** @type {number[]} */ b, /** @type {number[]} */ c) => pos.push(...a, ...c, ...b); // (wound so every face looks outward)
-  const quad = (/** @type {number[]} */ a, /** @type {number[]} */ b, /** @type {number[]} */ c, /** @type {number[]} */ d) => { tri(a, b, c); tri(a, c, d); };
-  quad(A[0], B[0], B[1], A[1]); // the top (sloping out and down)
-  quad(A[1], B[1], B[2], A[2]); // the lip
-  quad(A[2], B[2], B[3], A[3]); // the underside
-  tri(A[0], A[1], A[2]); tri(A[0], A[2], A[3]); // the left end
-  tri(B[0], B[2], B[1]); tri(B[0], B[3], B[2]); // the right end
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  g.computeVertexNormals();
-  const j = 0.92 + 0.16 * hash01(L.salt, L.x, L.z);
-  colour(g, [tone(L.top, j), tone(L.top, j), tone(L.lip, j * 0.95), tone(L.lip, j * 0.95), tone(SHADE, 0.9), tone(SHADE, 0.9), tone(L.lip, 0.8), tone(L.lip, 0.8), tone(L.lip, 0.8), tone(L.lip, 0.8)]);
-  g.rotateY(L.yaw);
-  g.translate(L.x, L.y, L.z);
-  return g;
+  const quad = (/** @type {V} */ a, /** @type {V} */ b, /** @type {V} */ c, /** @type {V} */ d, /** @type {number[]} */ hint) => { tri(a, b, c, hint); tri(a, c, d, hint); };
+  const done = () => {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+    g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array((pos.length / 3) * 2), 2));
+    g.computeVertexNormals();
+    return g;
+  };
+  return { quad, done };
 }
 
-/** A heap of scree: a lumpy squashed blob, darker where it meets the ground. */
-function heapGeo(/** @type {Heap} */ H) {
-  const g = K.blob(0, 0, 0, H.r, H.salt, { detail: 0, squash: 0.5 });
-  g.scale(1.5, 1, 0.9); // (the tall walls both run along x)
-  g.translate(H.x, H.r * 0.12, H.z);
+/** All the full-width layers (kept ones) as one geometry: for each stretch between two samples, the sloped face from the skin up to the bed's top edge, and the ledge on top of it, back to the skin. */
+function layersGeo(/** @type {Layer[]} */ list) {
+  const s = soup();
+  for (const L of list) {
+    const dust = tone(LIT, 1), base = tone(L.hex, L.tone).lerp(tone(RUST, 1), L.rust);
+    const pt = (/** @type {Node} */ n, /** @type {number} */ y, /** @type {number} */ t, /** @type {THREE.Color} */ c) => ({ p: [n.x + n.nx * t, y, n.z + n.nz * t], c });
+    const foot = base.clone().multiplyScalar(0.78), head = base.clone(), ledge = base.clone().lerp(dust, 0.25), back = base.clone().multiplyScalar(0.9);
+    const out = [L.a.nx, 0, L.a.nz];
+    s.quad(pt(L.a, L.a.yb, L.a.tb, foot), pt(L.b, L.b.yb, L.b.tb, foot), pt(L.b, L.b.yt, L.b.tt, head), pt(L.a, L.a.yt, L.a.tt, head), out);
+    s.quad(pt(L.a, L.a.yt, L.a.tt, ledge), pt(L.b, L.b.yt, L.b.tt, ledge), pt(L.b, L.b.yt, L.b.tl, back), pt(L.a, L.a.yt, L.a.tl, back), [0, 1, 0]);
+  }
+  return s.done();
+}
+
+/** The scree apron as one geometry: a ribbon of three rows (against the face, the middle, the edge in the soil), flat-shaded. */
+function apronGeo(/** @type {Apron[]} */ list) {
+  const s = soup(), rows = (/** @type {Apron} */ a) => {
+    const c0 = tone(a.hex, 1.05 * (0.94 + 0.12 * hash01(a.salt, 1, 2))), cm = tone(a.hex, 0.9 * (0.94 + 0.12 * hash01(a.salt, 2, 2))), c1 = tone(a.hex, 0.7).lerp(tone(SOIL, 0.8), 0.4);
+    return [{ t: a.t0, y: a.y0, c: c0 }, { t: a.tm, y: a.ym, c: cm }, { t: a.t1, y: -0.05, c: c1 }];
+  };
+  for (let i = 0; i + 1 < list.length; i++) {
+    const A = list[i], B = list[i + 1];
+    if (Math.hypot(A.x - B.x, A.z - B.z) > 3.2) continue; // (not across the pass)
+    const ra = rows(A), rb = rows(B);
+    for (let r = 0; r < 2; r++) {
+      const v = (/** @type {Apron} */ n, /** @type {{ t: number, y: number, c: THREE.Color }} */ q) => ({ p: [n.x + n.nx * q.t, q.y, n.z + n.nz * q.t], c: q.c });
+      s.quad(v(A, ra[r]), v(B, rb[r]), v(B, rb[r + 1]), v(A, ra[r + 1]), [A.nx, 1.2, A.nz]);
+    }
+  }
+  return s.done();
+}
+
+/** A fallen block: a lumpy squashed blob, half sunk, darker where it meets the ground. */
+function blockGeo(/** @type {Block} */ H) {
+  const g = K.blob(0, 0, 0, H.r, H.salt, { detail: 0, squash: 0.78 });
+  g.translate(H.x, H.y + H.r * 0.15, H.z);
   const p = g.attributes.position, n = p.count, cols = /** @type {THREE.Color[]} */ ([]);
   for (let f = 0; f < n / 3; f++) {
-    const y = (p.getY(f * 3) + p.getY(f * 3 + 1) + p.getY(f * 3 + 2)) / 3, up = Math.min(1, Math.max(0, y / (H.r * 0.5)));
-    cols.push(tone(H.hex, (0.62 + 0.5 * up) * (0.92 + 0.16 * hash01(f, H.salt, 5))));
+    const y = (p.getY(f * 3) + p.getY(f * 3 + 1) + p.getY(f * 3 + 2)) / 3, up = Math.min(1, Math.max(0, y / (H.r * 0.8)));
+    cols.push(tone(H.hex, (0.66 + 0.45 * up) * (0.92 + 0.16 * hash01(f, H.salt, 5))));
   }
   return colour(g, cols);
 }
@@ -143,12 +225,19 @@ function boneGeo(/** @type {ReturnType<typeof boneExtras>[number]} */ b) {
   return colour(out, cols);
 }
 
-/** How many triangles the tier gets of the wall detail, as a pure count over the plan (a test reads it). */
+/** The rock pass's own grain, laid on the same way (8 m along, 4 m up), along whichever axis the face runs. */
+function grainUv(/** @type {THREE.BufferGeometry} */ g) {
+  const p = g.attributes.position, nr = g.attributes.normal, uv = new Float32Array(p.count * 2);
+  for (let i = 0; i < p.count; i++) { uv[i * 2] = (Math.abs(nr.getZ(i)) >= Math.abs(nr.getX(i)) ? p.getX(i) : p.getZ(i)) / 8; uv[i * 2 + 1] = p.getY(i) / 4; }
+  g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+}
+
+/** How much of the wall detail the tier gets, as a pure count over the plan (a test reads it). */
 export function wallCounts(/** @type {Parameters<typeof groundShare>[0]} */ tier) {
   const share = groundShare(tier);
-  if (share === 0) return { ledges: 0, heaps: 0, lumps: 0, bones: 0 };
+  if (share === 0) return { layers: 0, apron: 0, blocks: 0, lumps: 0, bones: 0 };
   const plan = wallPlan(), keep = (/** @type {{ g: number }} */ s) => share === 1 || s.g % 2 === 0;
-  return { ledges: plan.ledges.filter(keep).length, heaps: plan.heaps.filter(keep).length, lumps: plan.lumps.length, bones: boneExtras().filter(keep).length };
+  return { layers: plan.layers.filter(keep).length, apron: plan.apron.filter(keep).length, blocks: plan.blocks.filter(keep).length, lumps: plan.lumps.length, bones: boneExtras().filter(keep).length };
 }
 
 /** The rock and the bone as two meshes in `scene` (null on a LITE tier, which keeps stage b's plain patches). */
@@ -157,11 +246,12 @@ export function createWallDetail(/** @type {{ scene: THREE.Scene, parent?: THREE
   if (share === 0) return null;
   const keep = (/** @type {{ g: number }} */ s) => share === 1 || s.g % 2 === 0;
   const plan = wallPlan();
-  const rockParts = [...plan.ledges.filter(keep).map(ledgeGeo), ...plan.heaps.filter(keep).map(heapGeo), ...plan.lumps.map(lumpGeo)];
+  const rockParts = [layersGeo(plan.layers.filter(keep)), apronGeo(plan.apron.filter(keep)), ...plan.blocks.filter(keep).map(blockGeo), ...plan.lumps.map(lumpGeo)];
   const boneParts = boneExtras().filter(keep).map(boneGeo);
   const rockGeo = mergeGeometries(rockParts) ?? new THREE.BufferGeometry(), boneGeoAll = mergeGeometries(boneParts) ?? new THREE.BufferGeometry();
   for (const p of [...rockParts, ...boneParts]) p.dispose();
-  const rockMat = litMaterial(0xffffff, { vertexColors: true, roughness: 0.92 }), boneMat = litMaterial(0xffffff, { vertexColors: true, roughness: 0.8 });
+  grainUv(rockGeo);
+  const rockMat = litMaterial(0xffffff, { vertexColors: true, roughness: 0.92, map: rockGrain() }), boneMat = litMaterial(0xffffff, { vertexColors: true, roughness: 0.8 });
   const rock = new THREE.Mesh(rockGeo, rockMat), bones = new THREE.Mesh(boneGeoAll, boneMat);
   rock.name = 'bonebrook:wall-detail'; bones.name = 'bonebrook:bone-detail';
   for (const m of [rock, bones]) {
@@ -176,7 +266,7 @@ export function createWallDetail(/** @type {{ scene: THREE.Scene, parent?: THREE
   const tris = (/** @type {THREE.BufferGeometry} */ g) => g.attributes.position.count / 3;
   return {
     rock, bones, triangles: tris(rockGeo) + tris(boneGeoAll), rockTriangles: tris(rockGeo), boneTriangles: tris(boneGeoAll),
-    counts: { ledges: plan.ledges.filter(keep).length, heaps: plan.heaps.filter(keep).length, lumps: plan.lumps.length, bones: boneParts.length },
+    counts: { layers: plan.layers.filter(keep).length, apron: plan.apron.filter(keep).length, blocks: plan.blocks.filter(keep).length, lumps: plan.lumps.length, bones: boneParts.length },
     dispose() {
       if (disposed) return; disposed = true;
       rock.removeFromParent(); bones.removeFromParent(); rockGeo.dispose(); boneGeoAll.dispose(); rockMat.dispose(); boneMat.dispose();

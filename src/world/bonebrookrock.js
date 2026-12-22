@@ -72,7 +72,7 @@ export function rockGrain() {
 export const rockRung = (/** @type {{ shadows?: boolean, name?: string, rung?: number } | null | undefined} */ tier) => (tier && tier.shadows === false ? 'lite' : tier && (tier.name === 'low' || (tier.rung ?? 0) >= 3) ? 'low' : 'high');
 
 /** How far (x, y) on the dig wall is from the bones' dug face (the skeleton, its patches, the bone ends): 0 on it, growing out to 1 clear of it. The skin lies flat there. */
-function digFade(/** @type {number} */ x, /** @type {number} */ y) {
+export function digFade(/** @type {number} */ x, /** @type {number} */ y) {
   const S = P.SKELETON;
   const dx = Math.max(S.x - 3.3 - x, 0, x - (S.x + 14), 0), dy = Math.max(-1 - y, 0, y - 7.1);
   let d = Math.hypot(dx, dy);

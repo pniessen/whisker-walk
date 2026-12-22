@@ -784,18 +784,22 @@ describe('Bonebrook Valley: the beauty pass (ground texture)', () => {
 const W = await import('../src/world/bonebrookwalls.js');
 describe('Bonebrook Valley: the landmark and the walls (beauty pass)', () => {
   const mk = (tier, reducedMotion = false) => { const sc = new THREE.Scene(), a = build(sc), life = a.life({ reducedMotion, tier }); return { sc, life }; };
-  it('plans shelves, scree, matrix and bones that are seeded, on the cliffs, off the paths, clear of the skeleton and capped', () => {
+  it('plans full-width rock layers, a scree apron, fallen blocks, matrix and bones that are seeded, on the cliffs, off the paths, clear of the skeleton and capped', () => {
     const plan = W.wallPlan();
     expect(W.wallPlan()).toEqual(plan);
     expect(W.boneExtras()).toEqual(W.boneExtras());
-    expect(plan.ledges.length).toBeGreaterThan(60); expect(plan.heaps.length).toBeGreaterThan(5); expect(plan.lumps).toHaveLength(7);
-    for (const l of plan.ledges) {
-      expect(inside(l.x, l.z, 0), `inside at ${l.x},${l.z}`).toBe(true);
-      expect(P.pathGap(l.x, l.z), `on a path at ${l.x},${l.z}`).toBeGreaterThan(1);
-      expect(P.WALLS.some((w) => Math.abs((l.x - w.x1) * w.nx + (l.z - w.z1) * w.nz) < 3.5), `off every wall at ${l.x},${l.z}`).toBe(true);
-      if (l.x > P.SKELETON.x - 3.5 && l.x < P.SKELETON.x + 14.5 && l.z < -26) expect(Math.abs(l.y - P.SKELETON.y), 'a shelf through the matrix').toBeGreaterThan(2.4);
+    expect(plan.layers.length).toBeGreaterThan(60); expect(plan.apron.length).toBeGreaterThan(20); expect(plan.blocks.length).toBeGreaterThan(5); expect(plan.lumps).toHaveLength(7);
+    for (const l of plan.layers) for (const n of [l.a, l.b]) {
+      const x = n.x + n.nx * n.tt, z = n.z + n.nz * n.tt;
+      expect(inside(x, z, 0), `inside at ${x},${z}`).toBe(true);
+      expect(P.pathGap(x, z), `on a path at ${x},${z}`).toBeGreaterThan(1);
+      expect(n.tt - n.tl, 'a bed never stands further out than the walls colliders allow').toBeLessThan(0.8);
+      expect(n.tt, 'out of reach of the cat').toBeLessThan(1.6);
+      expect(n.yt, 'a bed is taller than nothing').toBeGreaterThan(n.yb);
+      if (l.wall === 'dig' && n.x > P.SKELETON.x - 3 && n.x < P.SKELETON.x + 13.5) expect(n.yb > 7.3 || n.tt - n.tl < 0.25, 'a bed through the matrix').toBe(true);
     }
-    for (const h of plan.heaps) { expect(inside(h.x, h.z, 0)).toBe(true); expect(P.pathGap(h.x, h.z)).toBeGreaterThan(1); expect(h.r).toBeLessThan(1.8); }
+    for (const h of plan.apron) { expect(inside(h.x + h.nx * h.t1, h.z + h.nz * h.t1, 0)).toBe(true); expect(P.pathGap(h.x + h.nx * h.t1, h.z + h.nz * h.t1)).toBeGreaterThan(0.5); expect(h.y0).toBeLessThan(1.4); expect(h.t1 - h.t0).toBeLessThan(2); }
+    for (const h of plan.blocks) { expect(inside(h.x, h.z, 0)).toBe(true); expect(P.pathGap(h.x, h.z)).toBeGreaterThan(1); expect(h.r).toBeLessThan(0.7); }
   });
   it('draws two meshes with no light and no shadow, at most 1,700 new triangles (net of the seven plain patches it rebuilds), LOW about half of what it adds, LITE none', () => {
     const tris = (/** @type {any} */ life) => life.walls.triangles;
