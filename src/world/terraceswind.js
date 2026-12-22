@@ -94,7 +94,7 @@ export function clothPlan(low = false) {
     for (const x of [-2.8, -1.0, 1.0, 2.8]) {
       if (low && ((k++) % 2)) continue;
       /** @type {number} */ const i = out.length;
-      out.push({ x: x + (hash01(x, s, 301) - 0.5) * 0.2, z: B.z + s * B.railZ, y: B.y + 0.9 - ropeSag(x) + 0.02, w: 0.7 + hash01(x, s, 302) * 0.18, h: 0.4 + hash01(x, s, 303) * 0.08, yaw: (i % 2 ? 1 : -1) * (0.5 + hash01(x, s, 306) * 0.4), bands: [i % PALETTE.length, (i + 1 + Math.floor(hash01(x, s, 304) * 3)) % PALETTE.length, (i + 3) % PALETTE.length], phase: hash01(x, s, 305) * 6.28 });
+      out.push({ x: x + (hash01(x, s, 301) - 0.5) * 0.2, z: B.z + s * B.railZ, y: B.y + 0.9 - ropeSag(x) + 0.02, w: 0.7 + hash01(x, s, 302) * 0.18, h: 0.4 + hash01(x, s, 303) * 0.08, yaw: 0, bands: [i % PALETTE.length, (i + 1 + Math.floor(hash01(x, s, 304) * 3)) % PALETTE.length, (i + 3) % PALETTE.length], phase: hash01(x, s, 305) * 6.28 });
     }
   }
   return out;
@@ -108,7 +108,8 @@ function clothGeometry(/** @type {ReturnType<typeof clothPlan>} */ plan) {
     const cols = 3, rows = 3, base = pos.length / 3;
     for (let r = 0; r <= rows; r++) for (let q = 0; q <= cols; q++) {
       const u = q / cols - 0.5, v = r / rows;
-      pos.push(p.x + u * p.w * Math.cos(p.yaw), p.y - v * p.h + Math.sin(u * 5 + p.phase) * 0.01 * v, p.z + u * p.w * Math.sin(p.yaw) + v * 0.02);
+      const px = p.x + u * p.w * Math.cos(p.yaw), top = p.y + ropeSag(p.x) - ropeSag(px); // the whole top edge touches the rope: it follows the rope's sag
+      pos.push(px, top - v * p.h + Math.sin(u * 5 + p.phase) * 0.01 * v, p.z + u * p.w * Math.sin(p.yaw) + v * 0.02);
       sway.push(v * v); phase.push(p.phase);
       c.set(PALETTE[p.bands[Math.min(2, Math.floor(v * 3 - 1e-6))]]);
       col.push(c.r, c.g, c.b);

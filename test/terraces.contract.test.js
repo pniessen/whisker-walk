@@ -1174,6 +1174,7 @@ describe('Andean Terraces: wind and motion (beauty pass)', () => {
     for (const c of WN.clothPlan()) {
       expect(c.x).toBeGreaterThan(B.x0); expect(c.x).toBeLessThan(B.x1);
       expect(Math.abs(c.z - B.z)).toBeCloseTo(B.railZ, 5);
+      expect(c.yaw).toBe(0); // along the rope, never turned across it: the whole top edge touches the rope
     }
     for (const L of WN.leafPlan()) {
       const k = P.slabOf(L.slab);
