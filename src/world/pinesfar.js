@@ -2,7 +2,7 @@
 // like this): each paler, bluer and lower in contrast than the one in front, each faded into the sky's haze at its foot (the colours are painted in: the game's fog is too short to reach them). The nearest is dark conifer
 // green, the middle blue-green, the far one a pale slate; their crests are long soft swells with a little broken texture, never spikes. A few flat-bottomed round clouds ride above the ridges, and their shadows (a soft cool
 // patch, about a third of the ground) drift over the forest floor with the life's clock. Look only: TWO merged non-casting meshes (the ridges, the clouds), no collider, no light, no texture, no words; every ridge lies more than
-// 100 m beyond the grown 140 x 140 m walk, so none sits on a path, a job spot or a story point. The shadows are no mesh: the ground's own materials take one soft moving brightness pattern. Seeded by hash01 only.
+// 25 m beyond the grown walk's rectangle (and over 80 m beyond its edge on the compass points), so none sits on a path, a job spot or a story point. The shadows are no mesh: the ground's own materials take one soft moving brightness pattern. Seeded by hash01 only.
 // Reduced motion holds one pleasant frame. LOW keeps the middle ridge and half the clouds, LITE (bare, rung 7 or more) none of it.
 // Not a start-up file: the Pines' own download carries it (pinesjob.js adds it to the area life).
 import * as THREE from 'three';
@@ -12,9 +12,9 @@ import { hash01 } from './hashmath.js';
 
 /** The three ridges, nearest first: ring radius (m), crest range above the ground (m), how far toward the haze each is painted, its colour and its seed. */
 export const RIDGES = Object.freeze([
-  Object.freeze({ r: 150, lo: 12, hi: 24, haze: 0.08, hex: 0x3f6652, seed: 91 }),
-  Object.freeze({ r: 192, lo: 17, hi: 30, haze: 0.24, hex: 0x58797a, seed: 97 }),
-  Object.freeze({ r: 236, lo: 22, hi: 38, haze: 0.42, hex: 0x7592a2, seed: 103 }),
+  Object.freeze({ r: 150, lo: 12, hi: 24, haze: 0.08, hex: 0x4b7360, seed: 91 }),
+  Object.freeze({ r: 192, lo: 17, hi: 30, haze: 0.24, hex: 0x678684, seed: 97 }),
+  Object.freeze({ r: 236, lo: 22, hi: 38, haze: 0.42, hex: 0x829cab, seed: 103 }),
 ]);
 export const SEGS = 72; // 5 degrees a step round the ring
 export const BASE_DROP = 14; // each ridge's foot is sunk this far below the ground
@@ -93,7 +93,7 @@ export function cloudPlan(/** @type {string} */ level) {
     const a = (i / 4) * TAU + 0.5 + hash01(i, 3, 181) * 0.7, r = 215 + (i % 2) * 16;
     const { x, z } = ringAt({ r }, a);
     const len = 34 + hash01(i, 7, 183) * 22;
-    const puffs = [-0.4, 0, 0.4].map((u, k) => ({ u: u * len, rise: [0.7, 1.7, 0.8][k] * (1 + hash01(i, k, 184) * 0.3), s: [9, 14, 9.5][k] * (0.85 + hash01(i, k, 185) * 0.3) }));
+    const puffs = [-0.4, 0, 0.4].map((u, k) => ({ u: u * len, rise: [0.7, 1.7, 0.8][k] * (1 + hash01(i, k, 184) * 0.3), s: [11, 17.5, 12][k] * (0.85 + hash01(i, k, 185) * 0.3) }));
     out.push({ a, r, x, z, y: 27 + hash01(i, 6, 182) * 9, puffs });
   }
   return level === 'low' ? out.filter((_, i) => i % 2 === 0) : out;

@@ -415,3 +415,75 @@ describe('the needle litter', () => {
     expect(tint(60, 0)).toEqual([1, 1, 1]);
   });
 });
+
+// ---------- the far view and the air (beauty pass): src/world/pinesfar.js ----------
+// Three hazed conifer ridges and four round clouds (two merged non-casting meshes), and cloud shadows on the ground's own material.
+describe('the Pines far view and the air (beauty pass)', () => {
+  let ON, F;
+  beforeAll(async () => {
+    vi.stubGlobal('document', canvasStub);
+    F = await import('../src/world/pinesfar.js');
+    buildShafts(false);
+    ON = buildShafts(true);
+  });
+  afterAll(() => { vi.unstubAllGlobals(); });
+  const farOf = (sc) => sc.children.filter((o) => o.name === 'pines:far-ridges' || o.name === 'pines:far-clouds');
+  const trisOf = (o) => (o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count) / 3;
+  const live = (opts = {}) => ({ life: ON.area.life({ reducedMotion: false, ...opts }) });
+
+  it('draws the same ridges and clouds every time (seeded), in two merged meshes within the triangle budget', () => {
+    const sig = () => farOf(ON.scene).map((o) => Array.from(o.geometry.attributes.position.array.slice(0, 600)).join(',')).join('|');
+    const a = live(); const s1 = sig(); a.life.dispose();
+    const c = live(); const s2 = sig();
+    expect(s1).toBe(s2);
+    expect(farOf(ON.scene)).toHaveLength(2);
+    expect(farOf(ON.scene).reduce((s, o) => s + trisOf(o), 0)).toBeLessThanOrEqual(2500);
+    for (const o of farOf(ON.scene)) { expect(o.castShadow).toBe(false); expect(o.material.map ?? null).toBeNull(); expect(o.userData.noCast).toBe(true); expect(o.userData.noContactShadow).toBe(true); }
+    c.life.dispose();
+    expect(farOf(ON.scene)).toHaveLength(0);
+  });
+
+  it('keeps every ridge and cloud far outside the grown walk: off the paths, the colliders and every story point', () => {
+    const { life } = live();
+    const bnd = ON.area.bounds;
+    for (const o of farOf(ON.scene)) {
+      const p = o.geometry.attributes.position;
+      let m = Infinity;
+      for (let i = 0; i < p.count; i++) m = Math.min(m, Math.hypot(Math.max(0, Math.abs(p.getX(i)) - Math.max(bnd.maxX, -bnd.minX)), Math.max(0, Math.abs(p.getZ(i)) - Math.max(bnd.maxZ, -bnd.minZ))));
+      expect(m, o.name).toBeGreaterThan(25);
+    }
+    for (const h of F.RIDGES) for (let k = 0; k < 72; k++) expect(F.crestAt(h, (k / 72) * Math.PI * 2), 'soft crest').toBeLessThanOrEqual(h.hi);
+    life.dispose();
+  });
+
+  it('is capped by the tier: LOW draws at most half, LITE none', () => {
+    const sum = (l) => farOf(ON.scene).reduce((s, o) => s + trisOf(o), 0);
+    const full = live(); const nFull = sum(); full.life.dispose();
+    const low = live({ tier: { name: 'low', rung: 3 } }); const nLow = sum(); low.life.dispose();
+    const lite = live({ tier: { bare: true, rung: 7 } }); const nLite = sum();
+    expect(nLow).toBeLessThanOrEqual(nFull / 2 + 1);
+    expect(nLow).toBeGreaterThan(0);
+    expect(nLite).toBe(0);
+    expect(lite.life.far.level).toBe('lite');
+    lite.life.dispose();
+  });
+
+  it('holds one steady frame under reduced motion, and drifts the clouds and their shadows with the clock otherwise', () => {
+    const still = live({ reducedMotion: true }), moving = live();
+    const t0 = still.life.far.t, s0 = moving.life.far.t;
+    for (let i = 0; i < 60; i++) { still.life.update(1 / 30, i / 30); moving.life.update(1 / 30, i / 30); }
+    expect(still.life.far.t).toBe(t0);
+    expect(still.life.far.spin).toBe(0);
+    expect(moving.life.far.t).toBeGreaterThan(s0);
+    expect(moving.life.far.spin).toBeGreaterThan(0);
+    still.life.dispose(); moving.life.dispose();
+  });
+
+  it('keeps the respect rules: plain colours, no text, no light, nothing glowing, no clock or random number in the drawing', async () => {
+    const { readSource } = await import('./helpers/readsrc.js');
+    expect(readSource('src/world/pinesfar.js')).not.toMatch(/canvas|CanvasTexture|fillText|TextGeometry|Math\.random\(|Date\.now\(|performance\.now\(|PointLight|emissive|sacred/i);
+    const { life } = live();
+    ON.scene.traverse((o) => { if (o.name.startsWith('pines:far')) expect(o.isLight, o.name).toBeFalsy(); });
+    life.dispose();
+  });
+});

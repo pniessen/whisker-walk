@@ -79,7 +79,7 @@ async function run({ w, h, tag, mobile }) {
         for (let i = 0; i < 4 && (await skip()); i++) await sleep(2500);
         await stand(x, z, tx, tz);
         await picture(name, 2500);
-        if (arg('--ab', '')) { await ev(`${S}.scene.children.filter((c) => /far-/.test(c.name)).forEach((c) => { c.visible = false; })`); mkdirSync(join(OUT, '..', 'hidden'), { recursive: true }); await shoot(cdp, join(OUT, '..', 'hidden', `${name}-${tag}.png`)); await ev(`${S}.scene.children.filter((c) => /far-/.test(c.name)).forEach((c) => { c.visible = true; })`); } // the same moment with the ridges and clouds hidden: a fair brightness comparison
+        if (arg('--ab', '')) { await ev(`${S}.scene.children.filter((c) => /far-/.test(c.name)).forEach((c) => { c.visible = false; })`); mkdirSync(join(OUT, '..', 'hidden'), { recursive: true }); await shoot(cdp, join(OUT, '..', 'hidden', `${name}-${tag}.png`)); if (arg('--top', '')) { const r = await cdp.send('Page.captureScreenshot', { format: 'png', clip: { x: 0, y: 0, width: w, height: Math.round(h * 0.28), scale: 2 } }); writeFileSync(join(OUT, '..', 'hidden', `${name}-${tag}-top.png`), Buffer.from(r.data, 'base64')); } await ev(`${S}.scene.children.filter((c) => /far-/.test(c.name)).forEach((c) => { c.visible = true; })`); } // the same moment with the ridges and clouds hidden: a fair brightness comparison
       }
     }
   } finally {
