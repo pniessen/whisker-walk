@@ -7,7 +7,7 @@ import * as P from './archesplan.js';
 import * as K from './hollowkit.js';
 import { hash01 } from './hashmath.js';
 import { createArchesLife } from './archeslife.js';
-import { withBigPlants } from './archesplants.js';
+import { withBigPlants } from './archesplants.js'; import { paintArchesGround, withArchesGround } from './archesgroundkit.js'; /** @type {WeakMap<THREE.Scene, NonNullable<ReturnType<typeof paintArchesGround>>>} */ const painted = new WeakMap(); // each build's painted red earth, tiered and dressed by that scene's life
 import { archGeometry, rockBlob, disc, cairn, offPath } from './archesparts.js';
 import { weather, layeredFin, layeredColumn, pedestalColumn, chipRock, roughArch } from './archesrock.js';
 
@@ -137,7 +137,8 @@ ST.b = Object.freeze({
     drawEdges(kit, M);
     drawHorizon(kit, M);
     for (const m of kit.meshes()) scene.add(m);
+    const paint = paintArchesGround(scene); if (paint) painted.set(scene, paint);
   },
   colliders: () => [],
-  life: withBigPlants(createArchesLife),
+  life: withArchesGround(withBigPlants(createArchesLife), painted),
 });
