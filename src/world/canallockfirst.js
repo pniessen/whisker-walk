@@ -1,7 +1,7 @@
 // Canal Lock, beauty pass "first view": what a child sees in the first ten seconds, from the arrival meadow to the first bend of the towpath. The old picture was a bare green lawn (about three fifths of the screen)
 // with a blunt path stub in it. This lays a hay meadow over it, the way a wet English meadow by a canal really grows: clumps of tall cocksfoot and fescue grass (bent blades, dark at the foot and bright at the tip),
-// a longer grass fringe along both edges of the meadow path and the towpath so the way in is plain, drifts of ox-eye daisies and meadow buttercups in the open, and cow parsley (white umbels on tall stems) where the grass is rank
-// by the hedge-side willows and the water. Nothing sacred, nothing named. Plain triangles merged into one bucket of their own, 'meadow' (one new draw call), no light, nothing solid, no collider.
+// a longer grass fringe along both edges of the meadow path and the towpath so the way in is plain, drifts of ox-eye daisies and meadow buttercups in the open.
+// Nothing sacred, nothing named. Plain triangles merged into one bucket of their own, 'meadow' (one new draw call), no light, nothing solid, no collider.
 // Seeded only (hash01 of the piece's own place; no random number, no clock). Nothing moves, so reduced motion is the same still picture.
 // Rungs: HIGH all of it; LOW about half (every other clump); LITE (no shadows, or rung 5 and below) nothing. Part of the lazy stage (canallockstageb.js).
 import * as THREE from 'three';
@@ -86,42 +86,6 @@ function flower(/** @type {Heap} */ h, /** @type {number} */ x, /** @type {numbe
   }
 }
 
-/** One umbellet: a small closed cluster of florets (a squat bipyramid on three uneven points: white on top, cream-green below), solid from every side, so it never shows as a flat paper triangle from the cat's low eye. */
-function umbellet(/** @type {Heap} */ h, /** @type {number} */ cx, /** @type {number} */ cy, /** @type {number} */ cz, /** @type {number} */ rad, /** @type {number} */ salt) {
-  const q = hash01(cx, cz, salt) * 6.2832, top = /** @type {V3} */ ([cx, cy + rad * 0.55, cz]), bot = /** @type {V3} */ ([cx, cy - rad * 0.45, cz]);
-  /** @type {V3[]} */ const eq = [];
-  for (let i = 0; i < 3; i++) {
-    const a = q + (i / 3) * 6.2832 + (hash01(i, cx, salt + 1) - 0.5) * 0.6, r = rad * (0.8 + 0.4 * hash01(cz, i, salt + 2));
-    eq.push([cx + Math.cos(a) * r, cy, cz + Math.sin(a) * r]);
-  }
-  for (let i = 0; i < 3; i++) {
-    const p = eq[i], r = eq[(i + 1) % 3], mx = (p[0] + r[0]) / 2 - cx, mz = (p[2] + r[2]) / 2 - cz;
-    h.tri(top, p, r, [mx, 0.8, mz], [mx * 0.3, 1, mz * 0.3], 0xfdfbf2, i % 2 ? 0xe9eedc : 0xf3f4e6, 0xe4ead2);
-    h.tri(bot, p, r, [mx, -0.8, mz], [mx * 0.3, 0.6, mz * 0.3], 0xcfd9b4, 0xe4ead2, 0xf0f2e0);
-  }
-}
-
-/** Cow parsley (a hedge-bank umbellifer): two lacy leaves at the foot, a thin stem, and a flat-topped umbel: 7 thin rays fanning from the stem's top, each ending in an umbellet of six florets (about 55 triangles a plant). */
-function parsley(/** @type {Heap} */ h, /** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ ht, /** @type {number} */ salt) {
-  const y = gy(x, z) - 0.02, up = /** @type {V3} */ ([0, 1, 0]), STEM = 0x587a3e;
-  for (let i = 0; i < 2; i++) { // lacy basal leaves: low, wide, pale green at the tip
-    const a = (i / 2) * 6.2832 + hash01(x, z, salt) * 6;
-    blade(h, x + Math.cos(a) * 0.03, y, z + Math.sin(a) * 0.03, a, 0.34 + 0.1 * hash01(i, x, salt + 1), 0.3, 0.1, 0x3c5a30, 0x7aa65a);
-  }
-  const lean = (hash01(x, z, salt + 2) - 0.5) * 0.12, la = hash01(z, x, salt + 3) * 6.2832, tx = x + Math.cos(la) * lean, tz = z + Math.sin(la) * lean, ty = y + ht;
-  h.tri([x - 0.012, y, z], [x + 0.012, y, z + 0.004], [tx, ty, tz], [0, 0, 1], up, 0x4a6a38, 0x4a6a38, STEM);
-  const rays = 8, r0 = hash01(x, z, salt + 4) * 6.2832;
-  for (let k = 0; k < rays; k++) {
-    const a = r0 + (k / rays) * 6.2832 + (hash01(k, x, salt + 5) - 0.5) * 0.4, reach = 0.085 + 0.045 * hash01(k, z, salt + 6);
-    const ex = tx + Math.cos(a) * reach, ez = tz + Math.sin(a) * reach, ey = ty + 0.05 - reach * 0.3 + (hash01(k, x + z, salt + 7) - 0.5) * 0.02;
-    const sx = -Math.sin(a) * 0.004, sz = Math.cos(a) * 0.004;
-    h.tri([tx - sx, ty - 0.01, tz - sz], [tx + sx, ty - 0.01, tz + sz], [ex, ey, ez], [Math.cos(a), 0.2, Math.sin(a)], up, STEM, STEM, 0x7a9a58);
-    umbellet(h, ex, ey, ez, 0.075, salt + 10 + k);
-  }
-  umbellet(h, tx, ty + 0.06, tz, 0.08, salt + 30); // the middle of the head, a little raised so the whole umbel domes
-  blade(h, x, y + ht * 0.35, z, la + 2.2, 0.2, 0.17, 0.05, 0x4a6a38, 0x7aa65a); // one stem leaf
-}
-
 /** Is (x, z) a place the dressing may stand: inside the zone, off the path, clear of the spawn, the water, the cottage and the willows' trunks? */
 export function firstRoom(/** @type {number} */ x, /** @type {number} */ z, gap = 0.45) {
   const Z = FIRST_ZONE;
@@ -171,16 +135,6 @@ function build(/** @type {number} */ amount) {
       if (!ok(x, z, 0.7) || fl++ % every) continue;
       if (kind === 0) flower(h, x, z, 0.36 + hash01(x, z, 653) * 0.25, 0.15, 0xf8f6ee, 0xf0c63a, 654 + i, 6);
       else flower(h, x, z, 0.3 + hash01(x, z, 655) * 0.2, 0.12, 0xf6d02a, 0xe8a81c, 656 + i, 5);
-    }
-  });
-  // 4. cow parsley where the grass is rank: the foot of the willows and the bank by the water on the far side of the way in
-  // two small stands, one each side of the way in, where the path-side eye falls; a few stems each, close but not touching
-  const stands = [[-49.4, 23.5], [-55.2, 17.5], [-48.8, 12.5]];
-  stands.forEach(([cx, cz], si) => {
-    for (let i = 0; i < 2; i++) {
-      const a = hash01(si, i, 661) * 6.2832, d = 0.15 + hash01(i, si, 662) * 0.9, x = cx + Math.cos(a) * d, z = cz + Math.sin(a) * d;
-      if (!ok(x, z, 0.8) || i % every) continue;
-      parsley(h, x, z, 0.7 + hash01(x, z, 663) * 0.3, 670 + si * 7 + i);
     }
   });
   return h;

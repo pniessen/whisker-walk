@@ -20,6 +20,7 @@
   await loadCanallockStages();
   const scene = new THREE.Scene();
   const area = build(scene, {});
+  if (location.search.includes('before')) scene.getObjectByName('canallock:meadow')?.removeFromParent(); // the world as on main: no first-view meadow
   scene.environment = env;
   scene.environmentIntensity = 0.45;
   const sun = createSun();
