@@ -946,3 +946,61 @@ describe('Bonebrook Valley: the landmark and the walls (beauty pass)', () => {
     a.life.dispose(); b.life.dispose();
   });
 });
+
+const NC = await import('../src/world/bonebrookcorners.js');
+describe('Bonebrook Valley: the beauty pass, nature corners (a mossy log with brackets, a fossil slab by a boulder, a mossy stump; bonebrookcorners.js)', () => {
+  const make = (ctx = {}) => { const scene = new THREE.Scene(); const life = build(scene).life({ reducedMotion: false, ...ctx }); return { scene, life }; };
+  const meshes = (scene) => { const out = []; scene.traverse((o) => { if (o.isMesh && (o.name.startsWith('bonebrook:corners:') || o.parent?.name === 'bonebrook:corners:ferns')) out.push(o); }); return out; };
+  const painted = (scene) => meshes(scene).find((m) => m.name === 'bonebrook:corners:mesh');
+  it('keeps every corner inside the walls, off the paths and clear of every collider and the story points', () => {
+    for (const c of NC.CORNERS) {
+      expect(inside(c.x, c.z, 4), `${c.id} inside`).toBe(true);
+      expect(P.pathGap(c.x, c.z), `${c.id} off the path`).toBeGreaterThan(NC.CORNER_REACH * 0.5);
+      expect(P.brookGap(c.x, c.z), `${c.id} off the water`).toBeGreaterThan(NC.CORNER_REACH);
+      for (const k of P.bonebrookColliders()) expect(Math.hypot(c.x - k.x, c.z - k.z), `${c.id} near collider ${k.x},${k.z}`).toBeGreaterThan(k.r + NC.CORNER_REACH * 0.6);
+      for (const s of [SP.DIG_SPOT, SP.BONE_SPOT, ...SP.PRINTS]) expect(Math.hypot(c.x - s.x, c.z - s.z), `${c.id} near a story point`).toBeGreaterThan(NC.CORNER_REACH);
+    }
+    for (const f of NC.fernSpots()) {
+      expect(P.onPath(f.x, f.z), 'a fern on a path').toBe(false);
+      expect(f.scale, 'a kit fern is never enlarged').toBeLessThanOrEqual(1);
+      expect(inside(f.x, f.z, 3)).toBe(true);
+    }
+  });
+  it('draws one painted mesh and one fern draw (two calls) in at most 2,500 triangles, the same every walk, and every painted piece stays on the ground side of the path', () => {
+    const a = make(), b = make();
+    expect(meshes(a.scene)).toHaveLength(2);
+    const info = a.life.corners.info();
+    expect(info.drawCalls).toBe(2);
+    expect(info.triangles).toBeLessThanOrEqual(2500);
+    expect(info.triangles).toBeGreaterThan(1500);
+    const geo = painted(a.scene).geometry, p = geo.attributes.position;
+    expect([...p.array]).toEqual([...painted(b.scene).geometry.attributes.position.array]);
+    expect(Array.from(p.array).every(Number.isFinite)).toBe(true);
+    for (let i = 0; i < p.count; i++) {
+      expect(p.getY(i), 'nothing floats: the highest point is a boulder or a log, under 1.2 m').toBeLessThan(1.2);
+      expect(P.onPath(p.getX(i), p.getZ(i)), 'a vertex on a path').toBe(false);
+    }
+    expect(painted(a.scene).userData.noMerge).toBe(true);
+    a.life.dispose(); b.life.dispose();
+  });
+  it('draws about half on LOW, nothing on LITE, and takes everything out on dispose', () => {
+    const full = make(), low = make({ tier: { rung: 3 } }), lite = make({ tier: { rung: 6 } }), bare = make({ tier: { bare: true } });
+    expect(low.life.corners.info().triangles).toBeLessThanOrEqual(full.life.corners.info().triangles * 0.5);
+    expect(low.life.corners.info().triangles).toBeGreaterThan(0);
+    expect(lite.life.corners.info().triangles).toBe(0);
+    expect(bare.life.corners.info().triangles).toBe(0);
+    expect(meshes(lite.scene)).toHaveLength(0);
+    low.life.dispose();
+    expect(meshes(low.scene)).toHaveLength(0);
+    full.life.dispose(); lite.life.dispose(); bare.life.dispose();
+  });
+  it('holds one steady frame under reduced motion, and the source draws no random number or clock', () => {
+    const still = make({ reducedMotion: true }), live = make();
+    const frame = (s) => JSON.stringify(meshes(s).map((m) => m.isInstancedMesh ? Array.from(m.instanceMatrix.array.slice(0, 64)) : Array.from(m.geometry.attributes.position.array.slice(0, 300))));
+    const s0 = frame(still.scene);
+    for (let i = 0; i < 90; i++) { still.life.update(1 / 30, i / 30, { x: 0, z: 25 }); live.life.update(1 / 30, i / 30, { x: -3, z: 18 }); }
+    expect(frame(still.scene)).toBe(s0);
+    expect(readSource('src/world/bonebrookcorners.js')).not.toMatch(/Math\.random\(|Date\.now\(|performance\.now\(/);
+    still.life.dispose(); live.life.dispose();
+  });
+});
