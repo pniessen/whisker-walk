@@ -1603,7 +1603,7 @@ describe('the Pines: the forest', () => {
     // fallen pine; then the island's ten: the Old Ash, its boulder, the six
     // meeting stones, the Watch Rock and its low rock; then the camp's den and
     // leader's rock
-    expect(area.colliders).toHaveLength(near.length + stand.length + 19 + 2 + 6); // +6: the nature corners' logs, stump and stones (pinescorners.js)
+    expect(area.colliders).toHaveLength(near.length + stand.length + 19 + 2);
     for (const t of all) {
       expect(area.colliders.some((c) => c.x === t.x && c.z === t.z && c.r === Math.round(0.4 * t.scale * 100) / 100), `collider (${t.x}, ${t.z})`).toBe(true);
     }

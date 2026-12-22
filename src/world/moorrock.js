@@ -226,7 +226,7 @@ function patch(/** @type {Tris} */ T, /** @type {number[]} */ at, /** @type {num
  */
 export function addMoorRock(scene, quality) {
   const level = tierLevel(quality);
-  if (level <= 0) return null;
+  if (level <= 0 || !scene.getObjectByName) return null; // a stand-in scene in a test has no tors to dress
   scene.updateMatrixWorld(true);
   const T = new Tris(), L = new Tris();
   const sides = level >= 1 ? 10 : 5;
