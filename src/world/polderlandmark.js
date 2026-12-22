@@ -1,6 +1,6 @@
 // TULIP POLDER, LANDMARK AND WALLS (beauty pass). The built things the arrival view is made of, dressed the way a real farm is: the bulb barn's big door (two leaves of uneven vertical planks on strap hinges and a Z-brace, a timber frame),
 // louvred vents in timber frames, farm windows with stone sills, lintels and shutters in the side walls, a hay hoist (beam, brace, pulley, rope that forks into a sling, a bale) on each gable; the lifting bridge's rails
-// (balusters and a mid rail), the stub posts that tie its top beams to its towers, knee braces, the hoist ropes that fork from the cross beams to the deck, and stone footings; every plank bridge's deck as uneven boards of their own tone with dark seams; and the
+// (balusters and a mid rail), the stub posts that tie its top beams to its towers, knee braces, the hoist ropes that fork from the cross beams to the deck; every plank bridge's deck as uneven boards of their own tone with dark seams; and the
 // windmill's gallery: a weathered rim board round its edge and a baluster between each pair of posts. One merged geometry of flat-shaded, vertex-coloured faces in the stage's flat bucket (no new draw call, no collider, no light).
 // No random number, no clock: hash01 of each piece's own place. Static (reduced motion changes nothing). Detail steps with the quality rung (rockDetail): full on high, about half on the low rungs, nothing on lite and bare.
 import * as THREE from 'three';
@@ -170,9 +170,9 @@ function millDoor(/** @type {Soup} */ S, /** @type {number} */ k) {
   S.quad([x + 0.38, 1.85, Z + 0.025], [x + 0.46, 1.85, Z + 0.025], [x + 0.46, 2.0, Z + 0.025], [x + 0.38, 2.0, Z + 0.025], iron, iron, out); // the ring's plate
 }
 
-/** The lifting bridge: a baluster and a mid rail along both sides of the deck, stub posts that carry the top beams on the towers, knee braces, the hoist ropes that fork down to the deck, and stone footings. */
+/** The lifting bridge: a baluster and a mid rail along both sides of the deck, stub posts that carry the top beams on the towers, knee braces, the hoist ropes that fork down to the deck. */
 function liftBridge(/** @type {Soup} */ S, /** @type {number} */ k) {
-  const d = P.LIFT_BRIDGE.deck, DT = P.DECK_TOP, wh = C(0xf4f1e8), shade = C(0xcfc9b8), stone = C(0x948e82);
+  const d = P.LIFT_BRIDGE.deck, DT = P.DECK_TOP, wh = C(0xf4f1e8), shade = C(0xcfc9b8);
   const zs = [d.minZ + 0.05, d.maxZ - 0.05], zc = (d.minZ + d.maxZ) / 2;
   for (const z of zs) {
     for (let i = 0; i < 6; i += k === 1 ? 1 : 2) { const bx = d.minX + 0.2 + i * ((d.maxX - d.minX - 0.4) / 5); tube(S, [bx, DT - 0.02, z], [bx, DT + 0.7, z], 0.045, 0.04, 4, shade, wh); }
@@ -185,8 +185,6 @@ function liftBridge(/** @type {Soup} */ S, /** @type {number} */ k) {
       tube(S, [x, h + 0.1, z], [x, h + 0.35, z], 0.13, 0.13, 4, shade, wh); // the stub that carries the top beam on the tower
       const toward = z < zc ? 1 : -1;
       if (k === 1) tube(S, [x, h - 0.75, z], [x, h - 0.12, z + toward * 0.7], 0.06, 0.06, 4, shade, wh); // the knee brace
-      const out = z < zc ? -1 : 1, fz = z + out * 0.16; // the stone footing, set back of the track's edge
-      if (k === 1 && inward > 0) S.block(x - 0.24, x + 0.24, 0, 0.36, fz - 0.24, fz + 0.24, mix(stone, BLACK, hash01(x, z, 409) * 0.1));
     }
     const fx = x + inward * 0.35, fork = /** @type {V3} */ ([fx, 2.75, zc]), top = /** @type {V3} */ ([x, h - 0.12, zc]), wr = C(0xb8a888);
     tube(S, top, fork, 0.05, 0.04, 4, wr, mix(wr, BLACK, 0.15)); // one stout rope from the beam...
