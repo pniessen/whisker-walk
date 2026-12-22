@@ -1,4 +1,5 @@
 import { createStandFade } from './pinesstrips.js';
+import { createPinesWater } from './pineswater.js';
 
 // The Pines' area life: the stand fade's and the sun shafts' (Beauty PIN-1: LOW/LITE hide the shafts, reduced motion holds them), and, while a place job
 // runs (src/jobs/places/pines.js), the quiet the job asks for. Not a start-up file: the Pines' own download carries it.
@@ -8,12 +9,12 @@ import { createStandFade } from './pinesstrips.js';
 // they are back a few seconds after the job is done (its finish scene is over), and always with the life's end.
 const BACK_AFTER_DONE = 6;
 /** @typedef {{ type: string, hidden?: boolean, spottable?: boolean, group: { visible: boolean } }} Critter */
-/** @typedef {{ critters?: { list: Critter[] }, reducedMotion?: boolean }} LifeCtx */
+/** @typedef {{ critters?: { list: Critter[] }, reducedMotion?: boolean, tier?: { name?: string, bare?: boolean, rung?: number } | null, nature?: boolean }} LifeCtx */
 /** @typedef {{ update?: (...a: unknown[]) => void, dispose?: () => void }} Life */
 
-export function pinesLife({ scene, standFade, shafts, moments }) {
+export function pinesLife({ scene, standFade, shafts, moments, waters }) {
   const base = standFade || shafts ? (/** @type {LifeCtx} */ ctx) => {
-    const parts = [standFade ? createStandFade(scene, standFade, { reducedMotion: ctx?.reducedMotion }) : null, shafts ? shafts.life(ctx) : null].filter(Boolean);
+    const parts = [standFade ? createStandFade(scene, standFade, { reducedMotion: ctx?.reducedMotion }) : null, shafts ? shafts.life(ctx) : null, waters && ctx?.nature !== false ? createPinesWater({ scene, waters, reducedMotion: ctx?.reducedMotion, tier: ctx?.tier }) : null].filter(Boolean);
     return {
       ...Object.assign({}, ...parts),
       update: (/** @type {unknown[]} */ ...a) => { for (const p of parts) p.update?.(...a); },
