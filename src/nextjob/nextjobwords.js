@@ -44,6 +44,7 @@ export const STORY_HOOKS = Object.freeze({
   hillpath: 'a tea-house cat points up a long hill at a young fox', // The Tea Tray
   kettle: 'a ranger waves from a hut by a boardwalk of puffing vents', // (a dev-switch world: nothing points here yet; Three Hellos, ?kettle=1)
   silverleaf: 'a harbour cat points up the hill at a garden maze', // The Jar in the Thread Garden
+  templegarden: 'a small turtle in the moss garden looks at the far pond', // (a dev-switch world: nothing points here yet; Moss Sees the Koi, ?templegarden=1)
   lavender: 'a picker waves from the rows and the bees have wandered off', // The Slow Afternoon
   windisle: 'an old grey cat points up the windy hill, looking for four floats', // Four Floats
   cenote: 'a village cat sits by a bell with no rope', // The Bell Has No Rope
