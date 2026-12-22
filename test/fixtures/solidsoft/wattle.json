@@ -1,4 +1,4 @@
 {
-  "names": ["wattle:soft"],
-  "reason": "Wattle Creek's soft bucket: the north edge's tall dry grass, the tussocks and the dry shrubs (thin spikes and brittle scrub she walks through; the plan gives them no collider)"
+  "names": ["wattle:soft", "wattlefirst:soft"],
+  "reason": "Wattle Creek's soft buckets: the north edge's tall dry grass (wattle:soft), and the first-view mesh (wattlefirst:soft): the tussocks, the dry shrubs and wattle bushes, thin blades and brittle scrub she walks through (the plan gives them no collider), with flat pebbles and wheel ruts"
 }
