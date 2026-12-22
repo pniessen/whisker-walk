@@ -36,7 +36,7 @@ const onHill = (/** @type {number} */ x, /** @type {number} */ z) => P.hillHeigh
 /** One flat stone: a squashed rough rock sunk into the ground (never above 0.3 m). */
 function stone(/** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ r, /** @type {number} */ k, /** @type {number} */ hex) {
   const y = groundY(x, z); // its middle at ground level, so only the upper half shows and no dark underside hovers
-  return K.paint(K.place(new THREE.IcosahedronGeometry(r, 0), x, y, z, { sx: 1.1 + k * 0.4, sy: 0.34 + k * 0.14, sz: 0.9 + (1 - k) * 0.3, yaw: k * 9 }), hex, k * 2 - 1);
+  return K.paint(K.place(new THREE.IcosahedronGeometry(r, 0), x, y + Math.max(0, r * (0.34 + k * 0.14) - 0.09), z, { sx: 1.1 + k * 0.4, sy: 0.34 + k * 0.14, sz: 0.9 + (1 - k) * 0.3, yaw: k * 9 }), hex, k * 2 - 1);
 }
 
 /** The strand: a quad per slice of the ring, wet nearest the water and dry beyond, each slice its own tone so it does not read as a stripe. */
