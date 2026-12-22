@@ -1146,3 +1146,56 @@ describe('Lake and Fen at Dusk: the first view (tussocks beside the arrival trai
     expect(readSource('src/world/lakefenfirstview.js')).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(/);
   });
 });
+
+const A = await import('../src/world/lakefenanimals.js');
+describe('Lake and Fen at Dusk: wild animals (beauty pass, 2026-12-22)', () => {
+  const made = (/** @type {object} */ ctx = {}) => { const scene = new THREE.Scene(), life = build(scene).life({ scene, ...ctx }); return { scene, life, wild: /** @type {any} */ (life).wild }; };
+  const nearPath = (/** @type {{ x: number, z: number }} */ a) => P.pathGap(a.x, a.z);
+  it('stands two otters and a toad on dry ground, 1 to 4 m from a path, clear of water, paths and everything solid', () => {
+    expect(A.ANIMAL_PLACES.map((p) => p.kind).sort()).toEqual(['otter', 'otter', 'toad']);
+    for (const a of A.ANIMAL_PLACES) {
+      expect(inside(a.x, a.z, 2), `${a.kind} inside`).toBe(true);
+      expect(nearPath(a), `${a.kind} off the path`).toBeGreaterThan(1);
+      expect(nearPath(a), `${a.kind} near the path`).toBeLessThan(4);
+      expect(waterClearance(P.lakefenWaters(), a.x, a.z), `${a.kind} out of the water`).toBeGreaterThan(0.6);
+      expect(A.animalFree(a.x, a.z), `${a.kind} free`).toBe(true);
+      for (const c of P.lakefenColliders()) expect(Math.hypot(a.x - c.x, a.z - c.z), `${a.kind} off a collider`).toBeGreaterThan(c.r + 0.4);
+    }
+  });
+  it('draws one group (one draw call) of at most 2,500 triangles, the same every time, and takes it away on dispose (twice)', () => {
+    const one = made(), two = made();
+    expect(one.wild.info.drawCalls).toBe(1);
+    expect(one.wild.info.count).toBe(3);
+    expect(one.wild.info.triangles).toBeLessThanOrEqual(A.ANIMALS_TRI_CAP);
+    const pos = (/** @type {any} */ w) => Array.from(w.object.children[0]?.geometry?.attributes?.position?.array ?? w.object.geometry?.attributes?.position?.array ?? []);
+    expect(pos(one.wild).length).toBeGreaterThan(0);
+    expect(pos(one.wild)).toEqual(pos(two.wild));
+    for (const a of one.wild.animals) expect(A.animalFree(a.x, a.z)).toBe(true);
+    one.life.dispose();
+    expect(one.scene.getObjectByName('lakefen:animals')).toBeUndefined();
+    expect(() => one.life.dispose()).not.toThrow();
+    two.life.dispose();
+  });
+  it('draws about half on LOW, none on LITE, and holds one still frame under reduced motion', () => {
+    const hi = made(), lo = made({ tier: { name: 'low', rung: 3 } }), lite = made({ tier: { name: 'low', rung: 6 } }), bare = made({ tier: { bare: true } });
+    expect(lo.wild.info.count).toBeLessThanOrEqual(Math.ceil(hi.wild.info.count / 2));
+    expect(lo.wild.info.triangles).toBeLessThan(hi.wild.info.triangles * 0.75);
+    expect(lite.wild).toBeUndefined();
+    expect(bare.wild).toBeUndefined();
+    expect(lite.scene.getObjectByName('lakefen:animals')).toBeUndefined();
+    const still = made({ reducedMotion: true }), at = () => JSON.stringify(still.wild.animals.map((a) => [a.x, a.z, a.yaw]));
+    const was = at();
+    for (let k = 0; k < 40; k++) still.life.update(0.5, k, { x: 27, z: 5 }, undefined);
+    expect(at()).toBe(was);
+    for (const m of [hi, lo, lite, bare, still]) m.life.dispose();
+  });
+  it('keeps walking animals off paths and water while the cat comes close, and reads no random number or clock', () => {
+    const m = made();
+    for (let k = 0; k < 120; k++) {
+      m.life.update(0.1, k, { x: 29 - Math.min(3, k * 0.05), z: 5 }, undefined);
+      for (const a of m.wild.animals) expect(A.animalFree(a.x, a.z), `step ${k}`).toBe(true);
+    }
+    m.life.dispose();
+    expect(readSource('src/world/lakefenanimals.js')).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(/);
+  });
+});
