@@ -44,15 +44,15 @@ function clearOf(/** @type {number} */ x, /** @type {number} */ z, /** @type {nu
 /** The sea (deepening outwards) and its foam: a lacy white edge at the waterline fading into the shallows, then two fainter broken bands further out. */
 function drawSea(/** @type {Kit} */ kit, /** @type {THREE.Material} */ M) {
   const z0 = P.WATERS[0].maxZ, out = [0, 0.6, 1.4, 2.5, 4, 6, 9, 13, 19, 28, 42, 70, 120, 202];
-  kit.put('sea', M, strip(span(-200, 200, 50), out.length, (_, j) => z0 - out[j], () => 0.04, (x, z) => seaAt(x, z0 - z)), { noCast: true });
+  kit.put('props', M, strip(span(-200, 200, 50), out.length, (_, j) => z0 - out[j], () => 0.04, (x, z) => seaAt(x, z0 - z)), { noCast: true });
   const fx = span(-110, 110, 176), edge = (/** @type {number} */ x) => z0 + 0.3 + 0.22 * Math.sin(x * 0.9) + 0.14 * Math.sin(x * 2.3 + 1.7) + 0.12 * Math.sin(x * 0.27);
   const lace = [0, 0.16, 0.5, 1.7]; // the waterline's foam: white at its lacy front (on the wet sand), thinning into the shallows' colour 1.7 m out
-  kit.put('sea', M, strip(fx, lace.length, (x, j) => edge(x) - lace[j], () => 0.055, (x, z, j) => {
+  kit.put('props', M, strip(fx, lace.length, (x, j) => edge(x) - lace[j], () => 0.055, (x, z, j) => {
     const holes = 0.5 + 0.5 * Math.sin(x * 3.1 + Math.sin(x * 0.7) * 2);
     return mix(FOAM, seaAt(x, Math.max(0, z0 - z)), j === 0 ? 0 : j === 1 ? 0.08 + holes * 0.25 : j === 2 ? 0.45 + holes * 0.3 : 1);
   }), { noCast: true });
   for (const [o, k, salt] of [[2.4, 0.55, 1], [5, 0.35, 2]]) { // two fainter broken bands: pale where a wave's crest is, gone between
-    kit.put('sea', M, strip(fx, 3, (x, j) => z0 - o - 0.12 * Math.sin(x * 0.4 + salt) - j * 0.35, () => 0.048, (x, z, j) => {
+    kit.put('props', M, strip(fx, 3, (x, j) => z0 - o - 0.12 * Math.sin(x * 0.4 + salt) - j * 0.35, () => 0.048, (x, z, j) => {
       const crest = Math.max(0, Math.sin(x * 0.33 + salt * 2 + Math.sin(x * 0.11) * 2));
       return mix(seaAt(x, z0 - z), FOAM, j === 1 ? k * crest : 0);
     }), { noCast: true });
