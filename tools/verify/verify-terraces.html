@@ -62,6 +62,14 @@
     'stack-from-side': { eye: [-44, 9, 12], look: [0, 2, -6] },
   };
   if (location.search.includes('nofv')) scene.getObjectByName('terraces:firstview')?.removeFromParent(); // the "before" pictures of the first-view pass
+  const { cornerPlan } = await import('/src/world/terracescorners.js'); // nature-corners pass: a close view of each corner, from the path side and a little to one side (and a wider one)
+  for (const c of cornerPlan()) {
+    const dx = Math.sin(c.yaw), dz = Math.cos(c.yaw);
+    SPOTS[`corner-${c.kind}`] = { eye: [c.x + dx * 1.7 - dz * 0.35, c.y + 0.5, c.z + dz * 1.7 + dx * 0.35], look: [c.x, c.y + 0.07, c.z] };
+    SPOTS[`corner-${c.kind}-wide`] = { eye: [c.x + dx * 3.2 - dz * 0.6, c.y + 0.6, c.z + dz * 3.2 + dx * 0.6], look: [c.x, c.y + 0.1, c.z] };
+  }
+  console.log('corners', JSON.stringify(cornerPlan().map((c) => [c.kind, +c.x.toFixed(2), +c.z.toFixed(2)])));
+  if (location.search.includes('nonc')) for (const n of ['terraces:corners', 'terraces:corners-grass']) scene.getObjectByName(n)?.removeFromParent(); // the "before" pictures of the nature-corners pass
   window.__spots =Object.keys(SPOTS);
   window.__shot = (name) => {
     const s = SPOTS[name];

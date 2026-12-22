@@ -4,7 +4,7 @@
 // is there; the stones are a different material and stay still. Moved by the walk's clock (update), so it costs nothing per frame beyond one uniform. Under reduced motion the clock is
 // never advanced: the tussocks hold one gentle mid-breeze lean and nothing is in mid-air. No light, no collider, nothing a cat could bump moves (the grass is soft).
 import * as THREE from 'three';
-import { WIND_DIR } from '../render/grass.js';
+import { WIND_DIR } from '../render/winddir.js';
 
 const SWAY_FREQ = 1.9; // the kit's pace (rad/s)
 const STILL_T = 7.3; // the frozen frame under reduced motion
