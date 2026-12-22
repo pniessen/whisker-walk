@@ -1038,3 +1038,78 @@ describe('Andean Terraces: rock and bark (beauty pass)', async () => {
     expect(/Math\.random|Date\.now|performance\.now/.test(src)).toBe(false);
   });
 });
+
+// ================================================================================================================================
+// The first view (beauty pass): ichu tussocks, flagstones and edge stones on the water terrace and the first path (terracesfirstview.js).
+// ================================================================================================================================
+const FVM = await import('../src/world/terracesfirstview.js');
+describe('Andean Terraces beauty pass: the first view', () => {
+  const make = (/** @type {any} */ tier, reducedMotion = false) => {
+    const s = new THREE.Scene();
+    const built = build(s);
+    const life = /** @type {any} */ (built.life({ scene: s, reducedMotion, tier }));
+    return { s, life };
+  };
+  const mesh = (/** @type {THREE.Scene} */ s) => /** @type {THREE.Mesh | undefined} */ (s.getObjectByName('terraces:firstview'));
+  const tri = (/** @type {THREE.Scene} */ s) => { const m = mesh(s); return m ? m.geometry.attributes.position.count / 3 : 0; };
+  it('places the same pieces every time, on the two terraces, off every collider, path, flight, the pool and the places of interest, and caps the counts', () => {
+    const a = FVM.firstViewPlan(), b = FVM.firstViewPlan();
+    expect(JSON.stringify(a)).toBe(JSON.stringify(b));
+    expect(a.clumps.length).toBeGreaterThan(20);
+    expect(a.clumps.length).toBeLessThanOrEqual(40);
+    expect(a.pavers.length).toBeLessThanOrEqual(14);
+    expect(a.edge.length).toBeLessThanOrEqual(10);
+    const cols = P.terracesColliders();
+    for (const c of a.clumps) {
+      expect(Math.abs(ground.y(c.x, c.z) - c.y), 'on the ground').toBeLessThan(0.05);
+      expect([0, 1.2]).toContain(c.y);
+      expect(FVM.blocked(c.x, c.z, 1.2), `clump ${c.x},${c.z}`).toBe(false);
+      for (const q of cols) expect(Math.hypot(c.x - q.x, c.z - q.z)).toBeGreaterThan(q.r + 0.5);
+      for (const q of P.TERRACES_POIS) expect(Math.hypot(c.x - q.x, c.z - q.z)).toBeGreaterThan(1);
+    }
+    for (const p of [...a.pavers, ...a.edge]) for (const q of cols) expect(Math.hypot(p.x - q.x, p.z - q.z), 'off the colliders').toBeGreaterThan(q.r + 0.3);
+  });
+  it('is one merged, non-casting mesh under 1,500 triangles with no light: one more draw, and the old cones it replaces keep their triangle count', () => {
+    const plain = new THREE.Scene(); build(plain);
+    const oldTris = (/** @type {THREE.Scene} */ s) => /** @type {THREE.Mesh} */ (s.getObjectByName('terraces:tufts')).geometry.attributes.position.count;
+    const before = oldTris(plain);
+    const { s, life } = make(null);
+    const m = /** @type {THREE.Mesh} */ (mesh(s));
+    expect(m.isMesh).toBe(true);
+    expect(m.castShadow).toBe(false);
+    expect(tri(s)).toBeGreaterThan(900);
+    expect(tri(s)).toBeLessThan(1500);
+    expect(m.geometry.attributes.color).toBeTruthy();
+    s.traverse((o) => expect(/** @type {any} */ (o).isLight).toBeFalsy());
+    expect(oldTris(s)).toBe(before);
+    expect(build(new THREE.Scene()).colliders.length).toBe(P.terracesColliders().length);
+    life.dispose();
+    expect(mesh(s)).toBeUndefined();
+    life.dispose();
+  });
+  it('folds away the old sparse cones where the tussocks stand, and only there', () => {
+    const pos = (/** @type {THREE.Scene} */ s) => Array.from(/** @type {THREE.Mesh} */ (s.getObjectByName('terraces:tufts')).geometry.attributes.position.array);
+    const plain = new THREE.Scene(); build(plain);
+    const a = pos(plain), { s } = make(null), b = pos(s);
+    let moved = 0;
+    for (let i = 0; i < a.length; i += 27) if (a.slice(i, i + 27).some((v, k) => v !== b[i + k])) moved++;
+    expect(moved).toBeGreaterThan(0);
+    expect(moved).toBeLessThan(a.length / 27);
+    const bare = make({ bare: true });
+    expect(pos(bare.s)).toEqual(a);
+  });
+  it('draws at most half on the lower tiers, none on the bare tier, and the same still frame under reduced motion', () => {
+    const full = tri(make(null).s);
+    for (const tier of [{ name: 'low' }, { shadows: false }, { rung: 3 }]) {
+      const t = tri(make(tier).s);
+      expect(t, JSON.stringify(tier)).toBeGreaterThan(0);
+      expect(t, JSON.stringify(tier)).toBeLessThanOrEqual(full / 2);
+    }
+    for (const tier of [{ bare: true }, { rung: 7 }]) expect(mesh(make(tier).s)).toBeUndefined();
+    const arr = (/** @type {boolean} */ rm) => [.../** @type {THREE.Mesh} */ (mesh(make(null, rm).s)).geometry.attributes.position.array].join(',');
+    expect(arr(true)).toBe(arr(false));
+  });
+  it('draws no random number and reads no clock', () => {
+    expect(/Math\.random|Date\.now|performance\.now/.test(readSource('../src/world/terracesfirstview.js'))).toBe(false);
+  });
+});
