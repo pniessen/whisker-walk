@@ -9,7 +9,7 @@
 // drifting leaf (it would hang in mid-air); LOW draws about half of what this adds, LITE none of the additions (the old pieces stay, they are the same shapes on every setting).
 import * as THREE from 'three';
 import { litMaterial } from '../render/materials.js';
-import { WIND_DIR } from '../render/grass.js';
+import { WIND_DIR } from '../render/winddir.js';
 import { makeReeds } from './natureplant.js';
 import { tierName } from './natureplantbase.js';
 import { hash01 } from './hashmath.js';

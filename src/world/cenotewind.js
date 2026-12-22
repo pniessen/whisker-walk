@@ -12,7 +12,7 @@
 // =============================================================================
 import * as THREE from 'three';
 import { litMaterial } from '../render/materials.js';
-import { WIND_DIR } from '../render/grass.js';
+import { WIND_DIR } from '../render/winddir.js';
 import { hash01 } from './hashmath.js';
 import * as P from './cenoteplan.js';
 import * as Q from './cenotepuebloplan.js';

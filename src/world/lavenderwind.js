@@ -4,7 +4,7 @@
 // The walk's time comes in through tickWind (lavenderlife.js). Reduced motion holds the rows at one mid-breeze lean and draws no leaves (nothing hangs in mid-air). LOW keeps half the leaves; LITE draws none and leaves the rows alone.
 // Seeded placement only (hash01), no random number. Part of the lazy stage (lavenderstageb.js).
 import * as THREE from 'three';
-import { WIND_DIR } from '../render/grass.js';
+import { WIND_DIR } from '../render/winddir.js';
 import { hash01 } from './hashmath.js';
 import * as P from './lavenderplan.js';
 
