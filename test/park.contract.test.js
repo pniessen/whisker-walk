@@ -928,3 +928,77 @@ describe('cut scenes: Park', () => {
     }
   });
 });
+
+// ---------------------------------------------------------------------------
+// Beauty pass: nature corners (src/world/parkcorners.js). A fallen log and a mossy stump close beside the south walk, with ferns, in the Park's life stage.
+// One painted mesh plus the kit's fern (2 draws), at most 2,500 triangles in all; LOW at most half; LITE nothing; reduced motion holds still.
+// ---------------------------------------------------------------------------
+describe('City Park, nature corners', () => {
+  const loaded = import('../src/world/parkcorners.js');
+  const make = async (/** @type {any} */ tier, still = false) => {
+    const m = await loaded, scene = new THREE.Scene(), c = m.createParkCorners({ scene, tier, reducedMotion: still });
+    return { m, scene, c };
+  };
+  // the mesh's triangles plus every fern instance's
+  const tris = (/** @type {any} */ c) => c.triangles() + c.ferns.object.children.reduce((/** @type {number} */ n, /** @type {any} */ o) => n + (o.isMesh ? ((o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count) / 3) * o.count : 0), 0);
+  const verts = (/** @type {any} */ c) => { const p = c.mesh.geometry.attributes.position, out = []; for (let i = 0; i < p.count; i++) out.push([p.getX(i), p.getY(i), p.getZ(i)]); return out; };
+
+  it('builds the same result from the same seed', async () => {
+    const a = await make(null), b = await make(null);
+    expect(Array.from(a.c.mesh.geometry.attributes.position.array)).toEqual(Array.from(b.c.mesh.geometry.attributes.position.array));
+    expect(Array.from(a.c.mesh.geometry.attributes.color.array)).toEqual(Array.from(b.c.mesh.geometry.attributes.color.array));
+    expect(a.m.fernPlacements()).toEqual(b.m.fernPlacements());
+  });
+  it('stays inside its own zone (3.5 m of the log or the stump) and clear of the walks, colliders and every spot the game points at', async () => {
+    const { m, c } = await make(null), { PARK_PATHS: paths } = await import('../src/world/park.js');
+    const area = build(new THREE.Scene());
+    const near = (/** @type {number} */ x, /** @type {number} */ z, /** @type {{ x: number, z: number }} */ k, /** @type {number} */ r) => Math.hypot(x - k.x, z - k.z) <= r;
+    const segDist = (/** @type {number} */ px, /** @type {number} */ pz, /** @type {readonly number[]} */ [x1, z1, x2, z2]) => {
+      const dx = x2 - x1, dz = z2 - z1, t = Math.max(0, Math.min(1, ((px - x1) * dx + (pz - z1) * dz) / (dx * dx + dz * dz)));
+      return Math.hypot(px - (x1 + t * dx), pz - (z1 + t * dz));
+    };
+    const pts = [...verts(c).map((v) => [v[0], v[2]]), ...m.fernPlacements().map((/** @type {any} */ p) => [p.x, p.z])];
+    const spots = [...area.pois, ...area.collectibles, ...area.scenics, ...area.boxes, ...area.tippables, ...area.puddles];
+    for (const [x, z] of pts) {
+      expect(near(x, z, m.CORNERS.log, 3.5) || near(x, z, m.CORNERS.stump, 3.5)).toBe(true);
+      for (const seg of paths) expect(segDist(x, z, seg)).toBeGreaterThan(1.6); // the walks are 3 m wide
+      for (const col of area.colliders) expect(Math.hypot(x - col.x, z - col.z)).toBeGreaterThan(col.r);
+      for (const s of spots) expect(Math.hypot(x - s.x, z - s.z)).toBeGreaterThan(0.9);
+    }
+  });
+  it('is one painted mesh and one fern call (2 draws), 2,500 triangles at most, and LOW draws at most half of HIGH', async () => {
+    const hi = await make(null), lo = await make({ name: 'low', rung: 3 });
+    expect(hi.c.group.children.length).toBe(2);
+    expect(hi.c.group.children[0].isMesh).toBe(true);
+    expect(tris(hi.c)).toBeLessThanOrEqual(2500);
+    expect(tris(lo.c)).toBeLessThanOrEqual(tris(hi.c) / 2);
+  });
+  it('LITE draws none of it, and a bare life call (no scene) adds nothing', async () => {
+    const m = await loaded, scene = new THREE.Scene();
+    expect(m.createParkCorners({ scene, tier: { bare: true, rung: 7 } })).toBeNull();
+    expect(scene.children.length).toBe(0);
+    const base = { update() {}, dispose() {} };
+    expect(m.parkCornerLife(undefined, base)).toBe(base);
+  });
+  it('the Park life carries them, and takes them away again', () => {
+    const scene = new THREE.Scene(), area = build(scene), before = scene.children.length;
+    const life = area.life({ scene, reducedMotion: false, tier: null });
+    expect(scene.children.length).toBe(before + 1);
+    expect(life.jobQuiet).toBeTypeOf('function');
+    life.update(0.1, 0.1, { x: 0, z: 40 }, null, null);
+    life.dispose();
+    expect(scene.children.length).toBe(before);
+  });
+  it('reduced motion holds one still frame: the ferns ignore the clock and the cat', async () => {
+    const { c } = await make(null, true), u = /** @type {any} */ (c.ferns.object.children[0].material).userData.plantUniforms;
+    c.update(1, { x: 0, z: 40 });
+    const t1 = u.uTime.value;
+    c.update(9, { x: -2, z: 37 });
+    expect(u.uTime.value).toBe(t1);
+    const { c: moving } = await make(null, false), um = /** @type {any} */ (moving.ferns.object.children[0].material).userData.plantUniforms;
+    moving.update(1, null);
+    const a = um.uTime.value;
+    moving.update(9, null);
+    expect(um.uTime.value).not.toBe(a);
+  });
+});
