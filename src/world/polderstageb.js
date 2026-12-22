@@ -6,6 +6,10 @@ import * as K from './polderland.js';
 import * as S from './polderparts.js';
 import * as P from './polderplan.js';
 import { createPolderLife } from './polderlife.js';
+import { createPolderFar } from './polderfar.js';
+
+/** The far view of each scene (drawn with the place; the life tunes it). */
+const FARS = /** @type {WeakMap<object, ReturnType<typeof createPolderFar>>} */ (new WeakMap());
 
 ST.b = Object.freeze({
   draw(/** @type {import('three').Scene} */ scene) {
@@ -28,7 +32,14 @@ ST.b = Object.freeze({
     S.drawBarn(kit, M);
     S.drawTrees(kit, M);
     for (const m of kit.meshes()) scene.add(m);
+    const far = createPolderFar({ scene }); // the far land and the sky: two draws, beyond the walk
+    FARS.set(scene, far);
+    scene.add(far.group);
   },
   colliders: () => [],
-  life: createPolderLife,
+  life: (/** @type {Parameters<typeof createPolderLife>[0]} */ ctx) => { // the life; and the scene's far view and air (polderfar.js) is set to its tier and its motion
+    const life = createPolderLife(ctx), far = FARS.get(ctx.scene);
+    far?.tune(ctx.tier, !!ctx.reducedMotion);
+    return { ...life, update(/** @type {number} */ dt, /** @type {number} */ t, /** @type {{ x: number, z: number } | undefined} */ cat) { life.update(dt, t, cat); far?.update(dt); } };
+  },
 });
