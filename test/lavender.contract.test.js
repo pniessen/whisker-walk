@@ -664,3 +664,54 @@ describe('Lavender Valley: the first view (beauty pass)', () => {
     expect(readSource('src/world/lavenderfirst.js')).not.toMatch(/canvas|CanvasTexture|fillText|TextGeometry|Math\.random\(|Date\.now\(|performance\.now\(|PointLight|emissive|sacred/i);
   });
 });
+
+// ---- the undergrowth (beauty pass): src/world/lavenderundergrowth.js ----------------------------------------------------------------------------------------------------------------------
+describe('Lavender Valley: the undergrowth (beauty pass)', () => {
+  const mk = (opts = {}) => { const sc = new THREE.Scene(); const a = build(sc); const life = a.life({ scene: sc, reducedMotion: false, ...opts }); return { sc, life, a }; };
+  const parts = (/** @type {THREE.Scene} */ sc) => sc.children.filter((o) => o.name === 'lavender:undergrowth');
+  const mesh = (/** @type {THREE.Object3D} */ o) => /** @type {any} */ (o.children[0] ?? o);
+  const tris = (/** @type {THREE.Scene} */ sc) => parts(sc).reduce((n, o) => n + (mesh(o).geometry.attributes.position.count / 3) * (mesh(o).isInstancedMesh ? mesh(o).count : 1), 0);
+  const sig = (/** @type {THREE.Scene} */ sc) => parts(sc).map((o) => Array.from(mesh(o).instanceMatrix.array.slice(0, 120)).join(',')).join('|');
+
+  it('draws the same drifts every time (seeded) in two draw calls within the triangle budget', async () => {
+    const U = await import('../src/world/lavenderundergrowth.js');
+    const a = mk(), b = mk();
+    expect(parts(a.sc).length).toBe(2);
+    expect(sig(a.sc)).toBe(sig(b.sc));
+    expect(tris(a.sc)).toBeLessThanOrEqual(U.MAX_TRIANGLES);
+    expect(tris(a.sc)).toBeGreaterThan(1200);
+    expect(JSON.stringify(U.undergrowthSpots())).toBe(JSON.stringify(U.undergrowthSpots()));
+    a.life.dispose(); b.life.dispose();
+  });
+  it('stands on the valley floor, off every path, collider, stream and the spawn', async () => {
+    const U = await import('../src/world/lavenderundergrowth.js');
+    const g = P.createLavenderGround(), sol = P.lavenderColliders(), { tufts, daisies } = U.undergrowthSpots();
+    expect(tufts.length).toBeGreaterThan(25);
+    expect(daisies.length).toBeGreaterThan(3);
+    for (const p of [...tufts, ...daisies]) {
+      expect(g.y(p.x, p.z), 'on the valley floor').toBe(0);
+      expect(P.pathGap(p.x, p.z), 'off the paths').toBeGreaterThan(0.4);
+      expect(P.inStream(p.x, p.z)).toBe(false);
+      expect(Math.hypot(p.x - P.LAVENDER_SPAWN.x, p.z - P.LAVENDER_SPAWN.z), 'off the spawn').toBeGreaterThan(3);
+      for (const c of sol) expect(Math.hypot(p.x - c.x, p.z - c.z), 'off the colliders').toBeGreaterThan(c.r + 0.5);
+    }
+  });
+  it('is capped by the tier: LOW at most half of the triangles it adds (plus a margin), LITE none', () => {
+    const full = mk(), low = mk({ tier: { name: 'low', rung: 3 } }), lite = mk({ tier: { bare: true, rung: 7 } });
+    expect(tris(low.sc)).toBeLessThanOrEqual(tris(full.sc) / 2 + 100);
+    expect(tris(low.sc)).toBeGreaterThan(0);
+    expect(parts(lite.sc).length).toBe(0);
+    for (const x of [full, low, lite]) x.life.dispose();
+  });
+  it('holds one still frame under reduced motion, and disposes cleanly', () => {
+    const still = mk({ reducedMotion: true }), live = mk();
+    const before = sig(still.sc);
+    for (let i = 0; i < 60; i++) { still.life.update(1 / 30, i / 30, { x: 30, z: 38 }); live.life.update(1 / 30, i / 30, undefined); }
+    expect(sig(still.sc)).toBe(before);
+    still.life.dispose(); live.life.dispose();
+    expect(parts(still.sc).length).toBe(0);
+  });
+  it('keeps the respect rules: no text, no light, no clock or random number in the drawing', () => {
+    expect(readSource('src/world/lavenderundergrowth.js')).not.toMatch(/canvas|CanvasTexture|fillText|TextGeometry|Math\.random\(|Date\.now\(|performance\.now\(|PointLight|emissive|sacred/i);
+  });
+});
