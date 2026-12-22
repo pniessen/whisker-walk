@@ -16,6 +16,7 @@ import { hash01 } from './hashmath.js';
 import { litMaterial } from '../render/materials.js';
 import { makeFern } from './natureplant.js';
 import { tierLevel } from './bamboorockbark.js';
+import { clumpPlan } from './bamboofirstview.js'; // the first-view pass's fern clumps (kept clear of)
 import { col, mix, ss, vh, skin, trim, rod, bracket, toadstool, snail, strand, Soup } from './bamboocornergeo.js';
 
 export const NC = Object.freeze({ name: 'bamboo-nc:corners', fernSeed: 5, maxTriangles: 2500 });
@@ -40,8 +41,8 @@ function toBoards(x, z) {
 
 /** The corners: where each stands (the centre) and how far its parts reach, for the placement tests. */
 export const CORNERS = Object.freeze([
-  Object.freeze({ id: 'log', x: -37.0, z: 22.0, reach: 2.0 }),
-  Object.freeze({ id: 'stumps', x: -35.5, z: 18.8, reach: 1.4 }),
+  Object.freeze({ id: 'log', x: -37.3, z: 19.6, reach: 2.0 }),
+  Object.freeze({ id: 'stumps', x: -33.3, z: 13.5, reach: 1.4 }),
   Object.freeze({ id: 'nest', x: 11.2, z: 22.4, reach: 1.1 }),
   Object.freeze({ id: 'driftwood', x: -17.8, z: 6.5, reach: 1.8 }),
 ]);
@@ -58,11 +59,12 @@ function logFrame() {
 /** The kit ferns' places, [{ x, z, scale }]: at the log's two ends and behind it, one behind the stumps. Scale about 1: the kit's own size. */
 export function fernPlan() {
   const f = logFrame(), st = at('stumps'), tb = toBoards(st.x, st.z);
+  const first = clumpPlan(); // the first-view pass's fern clumps: ours keep a clump's width away from them
   return [
     { x: f.x - f.ax[0] * 1.4 - f.n[0] * 0.3, z: f.z - f.ax[1] * 1.4 - f.n[1] * 0.3, scale: 1 },
     { x: f.x + f.ax[0] * 1.4 - f.n[0] * 0.25, z: f.z + f.ax[1] * 1.4 - f.n[1] * 0.25, scale: 1 },
     { x: st.x - tb[0] * 0.8 + 0.2, z: st.z - tb[1] * 0.8 - 0.15, scale: 1 },
-  ].map((p) => ({ x: Math.round(p.x * 100) / 100, z: Math.round(p.z * 100) / 100, scale: p.scale }));
+  ].map((p) => ({ x: Math.round(p.x * 100) / 100, z: Math.round(p.z * 100) / 100, scale: p.scale })).filter((p) => !first.some((c) => Math.hypot(p.x - c.x, p.z - c.z) < 1.5));
 }
 
 const keep = (/** @type {number} */ i, /** @type {number} */ level) => level >= 1 || (i % 2 === 0 && level > 0);
@@ -124,13 +126,13 @@ function stump(sx, sz, h, r, seed) {
 /** Corner 2: the old cut culms. @param {THREE.BufferGeometry[]} out @param {number} level */
 function drawStumps(out, level) {
   const c = at('stumps'), tb = toBoards(c.x, c.z), phi = Math.atan2(tb[1], tb[0]);
-  const set = [[0, 0, 0.62, 0.095], [0.3, 0.12, 0.42, 0.085], [-0.24, 0.22, 0.8, 0.1], [0.12, -0.32, 0.3, 0.075]];
+  const set = [[0, 0, 0.9, 0.11], [0.36, 0.14, 0.62, 0.1], [-0.3, 0.26, 1.05, 0.115], [0.16, -0.38, 0.42, 0.09]];
   set.forEach(([dx, dz, h, r], i) => { if (keep(i, level) || i === 2) out.push(...stump(c.x + dx, c.z + dz, h, r, 40 + i)); });
-  out.push(bracket(c.x - 0.24 + tb[0] * 0.09, 0.4, c.z + 0.22 + tb[1] * 0.09, phi, 0.075, 50)); // on the tallest, on the side the boards are
-  if (level >= 1) out.push(bracket(c.x - 0.24 + tb[0] * 0.1, 0.27, c.z + 0.22 + tb[1] * 0.1, phi + 0.3, 0.055, 51));
+  out.push(bracket(c.x - 0.3 + tb[0] * 0.1, 0.5, c.z + 0.26 + tb[1] * 0.1, phi, 0.09, 50)); // on the tallest, on the side the boards are
+  if (level >= 1) out.push(bracket(c.x - 0.3 + tb[0] * 0.115, 0.3, c.z + 0.26 + tb[1] * 0.115, phi + 0.3, 0.065, 51));
   if (level < 1) return;
-  [[0.42, -0.08, 0.03], [0.5, -0.02, 0.022], [0.47, -0.16, 0.026]].forEach(([dx, dz, r], i) => out.push(...toadstool(c.x + dx, c.z + dz, 0, r, 55 + i)));
-  out.push(...snail(c.x + 0.05, 0.0, c.z + 0.34, 2.2, 0.03));
+  [[0.62, -0.08, 0.03], [0.7, -0.02, 0.022], [0.66, -0.16, 0.026]].forEach(([dx, dz, r], i) => out.push(...toadstool(c.x + dx, c.z + dz, 0, r, 55 + i)));
+  out.push(...snail(c.x + 0.1, 0.0, c.z + 0.5, 2.2, 0.03));
 }
 
 /** Corner 3: the nest, its eggs and the reeds. @param {THREE.BufferGeometry[]} out @param {number} level */
@@ -163,7 +165,7 @@ function drawNest(out, level) {
 
 /** A clump of reed blades from one root a few centimetres wide: seven slim arching strips. @param {number} x @param {number} z @param {number} seed */
 function reedClump(x, z, seed) {
-  const s = new Soup(), base = [0.04, 0.0, 0.0];
+  const s = new Soup();
   for (let i = 0; i < 7; i++) {
     const a = (i / 7) * Math.PI * 2 + hash01(x, z, seed + i), lean = 0.12 + 0.2 * hash01(x, z, seed + 10 + i), hh = 0.7 + 0.35 * hash01(x, z, seed + 20 + i), w = 0.016;
     const px = Math.cos(a), pz = Math.sin(a), sx = -pz, sz = px;
@@ -173,7 +175,6 @@ function reedClump(x, z, seed) {
       s.quad([pts[k][0] - sx * w0, pts[k][1], pts[k][2] - sz * w0], [pts[k][0] + sx * w0, pts[k][1], pts[k][2] + sz * w0], [pts[k + 1][0] + sx * w1, pts[k + 1][1], pts[k + 1][2] + sz * w1], [pts[k + 1][0] - sx * w1, pts[k + 1][1], pts[k + 1][2] - sz * w1]);
     }
   }
-  void base;
   const lo = col(0x44602e), hi = col(0x91a95a);
   return skin(s.geo(), (_x, y) => mix(lo, hi, ss(0.03, 1.0, y)));
 }

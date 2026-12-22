@@ -488,6 +488,7 @@ describe('Bamboo Mist: birds and insects (beauty pass)', async () => {
 // Beauty pass "nature corners" (src/world/bamboocorners.js, bamboocornergeo.js): a fallen log, old cut culms, a grebe's nest and driftwood, close beside the boards. One painted mesh plus the kit's ferns (two draws), no collider, no light.
 describe('Bamboo Mist: nature corners (beauty pass)', async () => {
   const NCM = await import('../src/world/bamboocorners.js');
+  const FVW = await import('../src/world/bamboofirstview.js');
   const RBK = await import('../src/world/bamboorockbark.js');
   const { readSource } = await import('./helpers/readsrc.js');
   const withLife = (/** @type {Record<string, unknown>} */ ctx = {}) => { const s = new THREE.Scene(); const life = /** @type {any} */ (build(s).life)(ctx); return { s, life, g: /** @type {THREE.Object3D} */ (s.getObjectByName(NCM.NC.name)) }; };
@@ -523,6 +524,11 @@ describe('Bamboo Mist: nature corners (beauty pass)', async () => {
     const nest = NCM.CORNERS.find((c) => c.id === 'nest');
     expect(P.pathGap(/** @type {any} */ (nest).x, /** @type {any} */ (nest).z), 'the nest is a stride from the boards').toBeLessThan(3);
     expect(JSON.stringify(NCM.fernPlan())).toBe(JSON.stringify(NCM.fernPlan()));
+    expect(NCM.fernPlan().length, 'ferns at the log and the stumps').toBeGreaterThanOrEqual(2);
+    for (const k of FVW.clumpPlan()) { // the first-view pass's fern clumps: no corner stands in one, and our ferns keep clear of them
+      for (const c of NCM.CORNERS) expect(Math.hypot(c.x - k.x, c.z - k.z), `${c.id} off a first-view fern`).toBeGreaterThan(1.6);
+      for (const f of NCM.fernPlan()) expect(Math.hypot(f.x - k.x, f.z - k.z), 'fern off a first-view fern').toBeGreaterThan(1.4);
+    }
   });
   it('keeps every vertex near its own corner, above the ground and below knee-and-a-half height, none on the boards', () => {
     const { g, life } = withLife();
