@@ -14,7 +14,7 @@ const sleep = (/** @type {number} */ ms) => new Promise((r) => setTimeout(r, ms)
 mkdirSync(out, { recursive: true });
 const server = await createServer({ root: ROOT, server: { port: 0, host: '127.0.0.1' }, logLevel: 'error' });
 await server.listen();
-const url = `${server.resolvedUrls?.local[0]}tools/verify/verify-clockbend-tower.html${mode === 'before' ? '?before' : ''}`;
+const url = `${server.resolvedUrls?.local[0]}tools/verify/verify-clockbend-tower-r2.html`; // for "before", check out origin/main's src first (git checkout origin/main -- src), then put it back
 const chrome = await launchChrome({ chrome: findChrome(process.env.WW_CHROME ?? `${process.env.HOME}/soak/chrome-headless-shell/chrome-headless-shell`), headed: false, gpu: undefined, angle: null, audio: 'off', plant: null, w, h });
 try {
   const tab = await openTab(chrome.port, url);
