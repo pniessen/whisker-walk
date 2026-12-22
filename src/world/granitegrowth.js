@@ -29,7 +29,7 @@ const OPTS = { area: AREA, ok, count: 64, edge: 0.6, flowers: 0.55, colours: WIL
 
 /** The tufts' places (the same every time). */
 export const growthTufts = () => meadowPlacements(OPTS);
-/** Adds the undergrowth to the scene and wraps the life's update and dispose. @template {{ dispose: () => void, update?: (...a: any[]) => any }} T */
+/** Adds the undergrowth to the scene and wraps the life's update and dispose. @template {{ dispose: () => void, update?: (dt: number, clock: number, cat: { x: number, z: number } | null, ...rest: never[]) => unknown }} T */
 export function withGrowth(/** @type {T} */ life, /** @type {{ scene: import('three').Scene, reducedMotion?: boolean, tier?: unknown }} */ ctx) {
   const tier = /** @type {import('./naturegroundmat.js').TierLike} */ (ctx.tier);
   if (tierName(tier) === 'lite') return life; // LITE: none
@@ -39,12 +39,10 @@ export function withGrowth(/** @type {T} */ life, /** @type {{ scene: import('th
   ctx.scene.add(meadow.object);
   const done = life.dispose, step = life.update;
   if (step) {
-    life.update = (/** @type {any[]} */ ...a) => {
-      const cat = a[2] ?? undefined;
-      const t = typeof a[1] === 'number' ? a[1] : 0;
-      meadow.update(t, cat);
-      return step.apply(life, a);
-    };
+    life.update = /** @type {typeof step} */ ((dt, clock, cat, ...rest) => {
+      meadow.update(clock, cat ?? undefined);
+      return step.call(life, dt, clock, cat, ...rest);
+    });
   }
   life.dispose = () => { ctx.scene.remove(meadow.object); meadow.dispose(); done.call(life); };
   return life;
