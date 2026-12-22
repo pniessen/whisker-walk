@@ -11,13 +11,13 @@ const at = (/** @type {{ x: number, z: number }} */ p) => ({ x: p.x, z: p.z });
  * @returns {Cue | null}
  */
 export function dunesCue({ beat, held, given, mounds }) {
-  if (beat === BEAT.CRACK) return { key: 'dunes-prints', goal: at(SPRINGS[0]), caller: at(SAHAR), beat: false };
-  if (beat === BEAT.SHADOW) return { key: 'dunes-shadow', goal: at(SPRINGS[1]), caller: at(SAHAR), take: [at(STONE)], beat: false };
-  if (beat === BEAT.STAR) return { key: 'dunes-star', goal: at(SPRINGS[2]), caller: at(SAHAR), beat: false };
+  if (beat === BEAT.CRACK) return { key: 'dunes-prints', goal: at(SPRINGS[0]), caller: at(SAHAR), beat: false, cueText: 'Follow the small paw prints from the tents to the water' };
+  if (beat === BEAT.SHADOW) return { key: 'dunes-shadow', goal: at(SPRINGS[1]), caller: at(SAHAR), take: [at(STONE)], beat: false, cueText: 'Walk the way the tall stone’s long shadow points' };
+  if (beat === BEAT.STAR) return { key: 'dunes-star', goal: at(SPRINGS[2]), caller: at(SAHAR), beat: false, cueText: 'Walk towards the bright star in the sky' };
   if (beat === BEAT.MEND && given < 3) {
-    if (held > 0) return { key: `dunes-give${given}`, goal: at(SAHAR), caller: at(SAHAR), n: given };
+    if (held > 0) return { key: `dunes-give${given}`, goal: at(SAHAR), caller: at(SAHAR), n: given, cueText: 'Take the jar pieces to Sahar, by the fire' };
     const left = mounds.map((id) => at(MOUND_AT[RUNS.indexOf(id)]));
-    return left.length ? { key: `dunes-dig${given}`, goal: left[0], take: left, n: given } : null;
+    return left.length ? { key: `dunes-dig${given}`, goal: left[0], take: left, n: given, cueText: 'Slide down a dune, then dig at the bottom for a jar piece' } : null;
   }
   return null;
 }
