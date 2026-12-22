@@ -17,7 +17,7 @@ mkdirSync(out, { recursive: true });
 
 const server = await createServer({ root: ROOT, server: { port: 0, host: '127.0.0.1' }, logLevel: 'error' });
 await server.listen();
-const url = `${server.resolvedUrls?.local[0]}tools/verify/verify-canyon-wind-and-motion.html?still=0`;
+const url = `${server.resolvedUrls?.local[0]}tools/verify/verify-canyon-wind-and-motion.html?v=1`;
 const chrome = await launchChrome({ chrome: findChrome(process.env.WW_CHROME ?? `${process.env.HOME}/soak/chrome-headless-shell/chrome-headless-shell`), headed: false, gpu: undefined, angle: null, audio: 'off', plant: null, ...size });
 try {
   const tab = await openTab(chrome.port, url);
@@ -40,7 +40,7 @@ try {
     console.log(`shot ${name} ${JSON.stringify(await evalIn(tab, 'window.__stats()'))}`);
   }
   for (let i = 0; i < 4; i++) { // the strip: four frames, one second apart (the same view each time)
-    await evalIn(tab, 'window.__shot("tree-wide")');
+    await evalIn(tab, 'window.__shot("reed-close")');
     const shot = await tab.send('Page.captureScreenshot', { format: 'png' });
     writeFileSync(join(out, `strip-${i + 1}.png`), Buffer.from(shot.data, 'base64'));
     await evalIn(tab, 'window.__advance(1)');

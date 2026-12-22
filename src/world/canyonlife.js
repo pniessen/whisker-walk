@@ -134,7 +134,7 @@ export function createCanyonLife(/** @type {{ scene: import('three').Scene, redu
   function update(/** @type {number} */ dt, /** @type {number} */ t, /** @type {Z.Pt | undefined} */ cat) {
     if (disposed) return;
     if (!still) T += Math.min(dt, 0.1);
-    drawn++; rings?.update(T); plants?.update(T, cat); birds?.update(T, cat); wind?.update(T, cat); green?.update(T);
+    drawn++; rings?.update(T); plants?.update(T, cat); birds?.update(T, cat); wind?.update(); green?.update(T);
     Z.kitPose(T, cat, kp);
     const bob = still || !kp.moving ? 0 : Math.abs(Math.sin(T * 9)) * 0.03;
     kit.position.set(kp.x, canyonY(kp.x, kp.z) + bob, kp.z);
