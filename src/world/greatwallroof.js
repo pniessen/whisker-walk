@@ -1,6 +1,6 @@
 // THE GREAT WALL: THE TILED ROOFS (a beauty pass: the landmark). The Gate's roof and the towers' corner roofs were plain boxes and cones; here each is a real hip roof of the old kind: eaves that sweep out past the walls
 // and curl up at the corners, a concave slope (flat at the eave, steeper to the ridge), a painted fascia under the edge, a dark soffit, a ridge cap with curled ends. One tile colour; the thin seams are laid on
-// by greatwalllandmark.js. These REBUILD what was there (the old boxes are gone), so they stay on every setting. Plain numbers and hash01 of a place: no random draw, no clock, nothing moves.
+// by greatwalllandmark.js. These REBUILD what was there (the old boxes are gone), so they stay on every setting. Plain numbers and hash01 of a place: no random draw, nothing timed, nothing moves.
 import * as THREE from 'three';
 import { hash01 } from './hashmath.js';
 

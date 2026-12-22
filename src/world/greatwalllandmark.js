@@ -1,5 +1,5 @@
 // THE GREAT WALL: THE LANDMARK AND THE WALLS (a beauty pass). The Gate was two plain posts under a flat beam; the wall's south parapet was one blank pale band (the biggest unbuilt face in the arrival view); the towers' parapets,
-// corner posts and the Gate's wing blocks were plain boxes. Here they are built the way such a thing is: the Gate gets plinths, post caps, a painted lintel (red borders, a teal field, gilded diamonds), a tie beam, stepped
+// corner posts and the Gate's wing blocks were plain boxes. Here they are built the way such a thing is: the Gate gets plinths, post caps, a painted lintel (red borders, a teal field, gilded diamonds), stepped
 // brackets under deep eaves and thin dark seams down its tiled roof (the roof itself is greatwallroof.js, rebuilt in the place). The wall's parapet face gets full courses of cut stone in its own colours with a string course
 // under it, a stone cap on every merlon, loopholes with a dressed surround and a rain stain under each sill, and stone spouts with a drip stain on the body below. The towers' parapets, the slab under them and their corner
 // posts get courses; the Gate's wing blocks get courses and a capstone. True to the place: limestone and granite masonry, lime-washed trim, weathered teal tile and red lacquer, as on an old hill-ridge wall.
@@ -23,15 +23,13 @@ const flat = (/** @type {V3[]} */ pts, /** @type {number} */ top, bottom = top, 
 /** Stairs' x of the Gate and the towers: the parapet is not skinned where a stair joins it. */
 const stairXs = () => [P.GATE.x, ...P.TOWER_XS];
 
-/** The Gate: plinths, caps, lintel panels, tie beam, bracket clusters and roof seams. */
+/** The Gate: plinths, caps, lintel panels, bracket clusters and roof seams. */
 function gate(/** @type {Poly[]} */ polys, /** @type {Soup} */ soup, /** @type {number} */ coarse) {
   const G = P.GATE, x = G.x, y0 = P.shoulderY(x), z = G.zFoot + 0.4;
   for (const s of [-1, 1]) {
     soup.box(x + s * 2.5, y0 + 0.2, z, 1.1, 0.5, 1.1, 0x8d8068, 0xa99c80); // a plinth under each post
-    soup.box(x + s * 2.5, y0 + 4.05, z, 1.1, 0.2, 1.1, 0xc9bd9f, 0xe0d6bb); // and a cap on it
+    if (coarse === 1) soup.box(x + s * 2.5, y0 + 4.05, z, 1.1, 0.2, 1.1, 0xc9bd9f, 0xe0d6bb); // and a cap on it
   }
-  soup.box(x, y0 + 3.55, z, 4.2, 0.28, 0.5, RED, shade(RED, 1.15)); // the tie beam between the posts
-  for (const s of [-1, 1]) soup.box(x + s * 1.9, y0 + 3.55, z, 0.22, 0.4, 0.62, GOLD); // gilded bands at its ends
   soup.box(x, y0 + 5.05, z, 6.6, 0.3, 0.9, 0x2d3f3c); // the dark beam on the lintel the brackets carry
   for (const s of [-1, 1]) {
     for (let k = -2.4; k <= 2.4; k += 1.2 * coarse) { // stepped brackets: a short one, a long one
@@ -98,10 +96,12 @@ function towers(/** @type {Poly[]} */ polys, /** @type {number} */ coarse) {
     course(polys, 'tower', rows, 0, 5.5, (s, v) => [cx - 2.75 + s, v, zS + L], sd, pal, -99, 2);
     course(polys, 'tower', rows, 0, 5.5, (s, v) => [cx - 2.8 - L, v, T.platZ1 + 0.25 - s], sd + 5, pal, -99, 2);
     course(polys, 'tower', rows, 0, 5.5, (s, v) => [cx + 2.8 + L, v, T.platZ0 - 0.25 + s], sd + 10, pal, -99, 2);
+    if (coarse === 1) {
     const edge = [[py, py - 0.3]], zE = zc + (T.platZ1 - T.platZ0 + 0.5 + 0.3) / 2;
     course(polys, 'slab', edge, 0, 5.8, (s, v) => [cx - 2.9 + s, v, zE + L], sd + 15, pal, -99, 2);
     course(polys, 'slab', edge, 0, 6.2, (s, v) => [cx - 2.9 - L, v, zE - s], sd + 20, pal, -99, 2);
     course(polys, 'slab', edge, 0, 6.2, (s, v) => [cx + 2.9 + L, v, zE - 6.2 + s], sd + 25, pal, -99, 2);
+    }
     if (coarse > 1) return;
     const postRows = [[py + 2.5, py + 1.67], [py + 1.67, py + 0.83], [py + 0.83, py]];
     for (const sx of [-1, 1]) for (const [sz, face] of [[T.platZ1 + 0.05, 1]]) {
