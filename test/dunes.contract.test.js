@@ -1334,6 +1334,60 @@ describe('Dune Oasis: the switch (on for everyone; ?dunes=0 turns it off)', () =
   });
 });
 
+describe('Dune Oasis beauty pass: rock and bark (src/world/dunesrock.js)', () => {
+  const makeKit = () => { const geos = []; return { geos, kit: { put: (key, mat, g) => geos.push({ key, g }) } }; };
+  const tris = (geos) => geos.reduce((a, { g }) => a + g.attributes.position.count / 3, 0);
+  const drawAll = async () => {
+    const R = await import('../src/world/dunesrock.js');
+    const { geos, kit } = makeKit();
+    R.drawButtes(kit, { paint: null }); R.drawBoulders(kit, { paint: null }); R.drawGate(kit, { paint: null });
+    R.palmBark(kit, { paint: null }, { x: 1, z: 2 }, Array.from({ length: 9 }, (_, i) => [1 + i * 0.05, i * 0.7, 2]));
+    return geos;
+  };
+  it('draws the same stone every time (same seed, same triangles, same colours)', async () => {
+    const a = await drawAll(); const b = await drawAll();
+    expect(a.length).toBe(b.length);
+    for (let i = 0; i < a.length; i++) {
+      expect(Array.from(a[i].g.attributes.position.array)).toEqual(Array.from(b[i].g.attributes.position.array));
+      expect(Array.from(a[i].g.attributes.color.array)).toEqual(Array.from(b[i].g.attributes.color.array));
+    }
+  });
+  it('stays small, adds no mesh of its own (kit buckets only), and every piece merges (position, normal, uv, colour)', async () => {
+    const geos = await drawAll();
+    expect(tris(geos)).toBeLessThan(5200); // gross: it replaces the old buttes (about 1,600), boulders (about 2,400) and gate boxes, so the scene grows by under 1,600
+    for (const { key, g } of geos) {
+      expect(['solid', 'soft']).toContain(key);
+      for (const k of ['position', 'normal', 'uv', 'color']) expect(g.attributes[k], k).toBeTruthy();
+      for (const v of g.attributes.position.array) expect(Number.isFinite(v)).toBe(true);
+      for (const v of g.attributes.color.array) expect(v).toBeLessThanOrEqual(1.11);
+    }
+    expect(scene.children.map((c) => c.name).filter((n) => n.startsWith('dunes:')).sort()).toEqual(['dunes:ground', 'dunes:prints', 'dunes:soft', 'dunes:solid', 'dunes:track', 'dunes:water']); // the five as before this pass, and main's camel prints
+  });
+  it('keeps each boulder inside its own old footprint, the buttes as tall as before and beyond the walk, and the gate on its platform', async () => {
+    const R = await import('../src/world/dunesrock.js');
+    P.ROCKS.forEach((r, i) => {
+      const { geo } = R.strata(r.x, 0, r.z, r.s * 0.7, r.s * 0.95, [[0, 1.1, 0xffffff, 0.3], [0.5, 1, 0xffffff, 0.3], [1, 0.3, 0xffffff, 0.2]], 7, 500 + i, { rib: 0.3, ax: 1.12, az: 0.9 });
+      geo.computeBoundingBox();
+      expect(geo.boundingBox.min.x, `rock ${i}`).toBeGreaterThan(r.x - r.s * 1.0);
+      expect(geo.boundingBox.max.x).toBeLessThan(r.x + r.s * 1.0);
+      expect(inside(r.x, r.z)).toBe(true);
+    });
+    const k1 = makeKit(); R.drawButtes(k1.kit, { paint: null });
+    expect(k1.geos.length).toBe(P.BUTTES.length);
+    k1.geos.forEach(({ g }, i) => { g.computeBoundingBox(); const b = P.BUTTES[i]; expect(Math.hypot(b.x, b.z)).toBeGreaterThan(50); expect(g.boundingBox.max.y - g.boundingBox.min.y).toBeLessThanOrEqual(b.h * 1.02); });
+    const k2 = makeKit(); R.drawGate(k2.kit, { paint: null });
+    const bb = new THREE.Box3(); for (const { g } of k2.geos) { g.computeBoundingBox(); bb.union(g.boundingBox); }
+    const [gx, gz] = P.gateToWorld(0, 0);
+    expect(Math.hypot((bb.min.x + bb.max.x) / 2 - gx, (bb.min.z + bb.max.z) / 2 - gz)).toBeLessThan(6);
+    expect(bb.max.y - bb.min.y).toBeLessThan(8);
+  });
+  it('is still: no clock, no random number, no light, no collider, nothing that moves', () => {
+    const src = readSource('src/world/dunesrock.js');
+    expect(src).not.toMatch(/Math\.random|performance\.now|Date\.now|requestAnimationFrame/);
+    expect(src).not.toMatch(/Light\(|colliders|InstancedMesh|Points\(/);
+  });
+});
+
 describe('Dune Oasis: the camels\' round prints (beauty pass)', async () => {
   const PR = await import('../src/world/dunesprints.js');
   const CMs = await import('../src/world/dunescamel.js');
