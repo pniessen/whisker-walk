@@ -31,20 +31,20 @@ export const ARCHES_GROUND_RECIPE = Object.freeze({
   box: Object.freeze({ minX: -H, maxX: H, minZ: -H, maxZ: H }),
   size: 512, // 23 cm a texel over 120 m: the zones are metres wide; the clods and the grit are the repeating tile's
   seed: 41,
-  colours: Object.freeze([dim(P.LOOK.rock, 0.77), dim(0xbf6c46, 0.77), dim(0xa65a3a, 0.77), dim(0xc27650, 0.77)]),
+  colours: Object.freeze([dim(P.LOOK.rock, 0.87), dim(0xbf6c46, 0.87), dim(0xa65a3a, 0.87), dim(0xc27650, 0.87)]),
   angle: 0.35, // the drifts' ripple crests run across the westerly wind
   defaults: false,
   paths: ARCHES_PATH_GROUPS,
   zones: /** @type {Zone[]} */ ([
-    { near: () => -1, within: 1, colour: 0xbf6c46, amount: 0, mode: 0.12, wobble: 0 }, // the base is smooth red sand (clods and ripples turned down everywhere; the zones below bring a little back)
-    { near: 'noise', scale: 24, within: 0.45, colour: 0x80402a, amount: 0.3, modeAmount: 0.4 }, // iron-stained, darker red in broad belts
-    { near: 'noise', scale: 11, within: 0.55, ground: 'sand', amount: 0.3, mode: 0.16, modeAmount: 0.8, wobble: 2 }, // pale wind-laid sand pooled in the hollows, smooth
-    { near: 'noise', scale: 13, within: 0.8, colour: 0x9a5338, amount: 0.12, mode: 0.5, modeAmount: 0.55, wobble: 2 }, // a few dry hollows with faint cracks (the only place the clod pattern shows)
-    { near: 'noise', scale: 5, within: 0.3, colour: 0xb07450, amount: 0.25, modeAmount: 0.2 }, // small lighter bare-rock patches
-    { near: (x, z) => finGap(x, z), from: 0.3, within: 3.2, ground: 'sand', amount: 0.4, mode: 0.18, modeAmount: 0.8, wobble: 1.4 }, // sand drifted against the fins' feet
-    { near: (x, z) => wallGap(x, z), from: 0.4, within: 5, colour: 0x9c5a3e, amount: 0.55, mode: 0.75, modeAmount: 0.8, wobble: 1.5 }, // red rubble at the foot of the north wall and the rims (fallen sandstone, not grey scree)
-    { near: (x, z) => slickGap(x, z), from: 0, within: 2.4, colour: dim(P.LOOK.slickrock, 0.82), amount: 0.65, mode: 0.3, wobble: 0.9 }, // the landing shelf and the bowl floor: light, smooth slickrock
-    { near: (x, z) => potGap(x, z), from: 0.2, within: 1.1, colour: 0xb88a68, amount: 0.55, mode: 0.3, wobble: 0.4 }, // a pale silt halo round each pothole
+    { near: () => -1, within: 1, colour: 0xbf6c46, amount: 0, mode: 0.08, wobble: 0 }, // the base is smooth red sand (clods and ripples turned down everywhere; the zones below bring a little back)
+    { near: 'noise', scale: 24, within: 0.45, colour: 0x80402a, amount: 0.3, mode: 0.1, modeAmount: 0.4 }, // iron-stained, darker red in broad belts
+    { near: 'noise', scale: 11, within: 0.55, colour: 0xb06846, amount: 0.3, mode: 0.08, modeAmount: 0.8, wobble: 2 }, // pale wind-laid sand pooled in the hollows, smooth
+    { near: 'noise', scale: 9, within: 0.84, colour: 0x9a5338, amount: 0.12, mode: 0.45, modeAmount: 0.5, wobble: 2 }, // a few dry hollows with faint cracks (the only place the clod pattern shows)
+    { near: 'noise', scale: 5, within: 0.3, colour: 0xb07450, amount: 0.25, mode: 0.1, modeAmount: 0.4 }, // small lighter bare-rock patches
+    { near: (x, z) => finGap(x, z), from: 0.3, within: 3.2, colour: 0xb86f4b, amount: 0.4, mode: 0.08, modeAmount: 0.8, wobble: 1.4 }, // sand drifted against the fins' feet
+    { near: (x, z) => wallGap(x, z), from: 0.4, within: 5, colour: 0x9c5a3e, amount: 0.5, mode: 1, modeAmount: 0.65, wobble: 1.5 }, // red rubble at the foot of the north wall and the rims (fallen sandstone, not grey scree)
+    { near: (x, z) => slickGap(x, z), from: 0, within: 2.4, colour: dim(P.LOOK.slickrock, 0.82), amount: 0.65, mode: 0.1, wobble: 0.9 }, // the landing shelf and the bowl floor: light, smooth slickrock
+    { near: (x, z) => potGap(x, z), from: 0.2, within: 1.1, colour: 0xb88a68, amount: 0.55, mode: 0.1, wobble: 0.4 }, // a pale silt halo round each pothole
     { near: (x, z) => gardenGap(x, z), from: 0.2, within: 1.2, colour: P.LOOK.crust, amount: 0.55, modeAmount: 0.6, wobble: 0.6 }, // the dark crust, a little wider than its drawn patch
     { near: 'path', from: 0.2, within: 1.6, colour: 0xa8744e, amount: 0.4, mode: 0.2, wobble: 0.5 }, // the worn verge beside the slickrock lines
     { near: 'path', from: -0.1, within: 0.8, colour: dim(P.LOOK.path, 0.9), amount: 0.8, mode: 0.14, wobble: 0.3 }, // the lines: trodden dry sand, calm and clear
