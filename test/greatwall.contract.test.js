@@ -818,9 +818,11 @@ describe('The Great Wall: wind and motion (beauty pass, greatwallwind.js)', () =
     const { loadGreatwallStages } = await import('../src/world/greatwallstages.js');
     await loadGreatwallStages();
     const a = lay(null), amps = /** @type {number[]} */ ([]);
-    a.scene.traverse((o) => { const u = /** @type {any} */ (o).material?.userData?.plantUniforms; if (u && o.name.startsWith('natureplant:crown-')) amps.push(u.uAmp.value); });
-    expect(amps.length).toBeGreaterThan(0);
-    for (const v of amps) expect(v).toBe(WD.CROWN_AMP);
+    const oaks = /** @type {number[]} */ ([]);
+    a.scene.traverse((o) => { const u = /** @type {any} */ (o).material?.userData?.plantUniforms; if (u && o.name.startsWith('natureplant:crown-')) (o.name.includes('broadleaf') ? oaks : amps).push(u.uAmp.value); });
+    expect(oaks.length).toBeGreaterThan(0);
+    for (const v of oaks) expect(v).toBe(WD.CROWN_AMP); // only the oak leans further; the conifers keep the kit's 0.2 so trunks never poke through their tops
+    for (const v of amps) expect(v).toBe(0.2);
     expect(WD.CROWN_AMP).toBeGreaterThan(0.2);
     const blossom = /** @type {THREE.Mesh} */ (a.scene.getObjectByName('greatwall:blossom'));
     expect(/** @type {THREE.Material} */ (blossom.material).onBeforeCompile.toString()).toMatch(/uWTime/);

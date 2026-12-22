@@ -153,7 +153,7 @@ export function addWind(scene, tier, reducedMotion = false) {
   scene.traverse((o) => {
     const mat = /** @type {{ material?: { userData?: { plantUniforms?: { uAmp: { value: number } } } } }} */ (o).material;
     const u = o.name.startsWith('natureplant:crown-') ? mat?.userData?.plantUniforms : null;
-    if (u) { u.uAmp.value = CROWN_AMP; amps.push(u.uAmp); }
+    if (u) { u.uAmp.value = o.name.includes('broadleaf') ? CROWN_AMP : 0.2; amps.push(u.uAmp); } // conifers stay at the kit's 0.2 so the trunks never show through the tops
   });
   const plan = leafPlan(level);
   const geo = leafGeometry();
