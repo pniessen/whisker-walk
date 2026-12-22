@@ -1,4 +1,4 @@
-// GRANITE VALLEY, BIG PLANTS: the six giants of the grove (big, red-barked conifers of the Sierra's mid slopes, in the way of a giant sequoia: a thick fluted trunk, bare for half its height, a dark crown on top).
+// GRANITE VALLEY, BIG PLANTS: the six giants of the grove (big, red-barked conifers of high mountain slopes, in the way of a giant sequoia: a thick fluted trunk, bare for half its height, a dark crown on top).
 // The trunk (giantTrunk, drawn by granitestageb.js with the rest of the place) is a fluted, furrowed shaft that flares at the foot; the crown is the shared nature kit's conifer, placed and
 // coloured and placed in granitegiantlife.js (loaded with the life stage, so the kit never joins the place alone). Seeded only (hash01), no collider and no light of its own: the trunks keep the grove's colliders (graniteplan.js).
 import * as THREE from 'three';
