@@ -10,6 +10,7 @@ import { createBambooLife } from './bamboomistlife.js';
 import * as RB from './bamboorockbark.js'; // the rock-and-bark beauty pass (texture of the culms, boards, hut and stones)
 import * as BP from './bamboobigplants.js'; // the big-plants beauty pass (leaf sprays, arching clumps, young shoots)
 import * as LW from './bamboolandmark.js'; // the landmark-and-walls beauty pass (board seams, the hut's build, the bridge logs)
+import * as LL from './bamboolight.js'; // the light-and-color beauty pass (soft shade and sun decals, warm and cool baked into the colours)
 
 const BEAM = 0x6d5841;
 const ROPE = 0xb59d74;
@@ -134,7 +135,7 @@ function draw(scene) {
   drawBamboo(kit, M);
   drawWet(kit, M);
   for (const m of kit.meshes()) { if (!m.castShadow) m.userData.noCast = true; scene.add(m); }
-  RB.draw(scene); BP.draw(scene); LW.draw(scene);
+  RB.draw(scene); BP.draw(scene); LW.draw(scene); LL.draw(scene);
 }
 
-ST.b = Object.freeze({ draw, colliders: () => RB.stoneColliders(), life: (/** @type {Parameters<typeof createBambooLife>[0]} */ ctx) => { RB.thin(ctx.scene, ctx.tier); BP.thin(ctx.scene, RB.tierLevel(ctx.tier)); LW.thin(ctx.scene, ctx.tier); return createBambooLife(ctx); } });
+ST.b = Object.freeze({ draw, colliders: () => RB.stoneColliders(), life: (/** @type {Parameters<typeof createBambooLife>[0]} */ ctx) => { RB.thin(ctx.scene, ctx.tier); BP.thin(ctx.scene, RB.tierLevel(ctx.tier)); LW.thin(ctx.scene, ctx.tier); LL.thin(ctx.scene, RB.tierLevel(ctx.tier)); return createBambooLife(ctx); } });
