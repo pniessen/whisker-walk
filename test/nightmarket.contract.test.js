@@ -264,7 +264,7 @@ describe('Night Market: the life (slice 2)', () => {
       return out;
     };
     const live = run(false), still = run(true);
-    expect(live.draws).toBeLessThanOrEqual(10); // 8 before the birds-and-insects pass, which adds two draws (sparrows, moths) inside the life's group
+    expect(live.draws).toBeLessThanOrEqual(9); // 8 before the birds-and-insects pass, which adds one draw (the moths) inside the life's group
     expect(live.moved).toBe(true);
     expect(live.calls).toBeGreaterThan(0);
     for (const k of live.kinds) expect(['peep', 'creak']).toContain(k);
@@ -628,27 +628,19 @@ describe('Night Market: birds and insects (beauty pass, the nature kit)', () => 
     const scene = new THREE.Scene();
     return { scene, wings: createNightmarketBirds({ scene, reducedMotion, tier }) };
   };
-  it('plans the same sparrows and moths every time, inside the place, off the paths, colliders and block walls', async () => {
+  it('plans the same moths every time, over the main lane, at lantern height, with their lantern sites',async()=>{
     const { birdPlan, BIRDS } = await BP();
     const a = birdPlan(), b = birdPlan();
     expect(a).toEqual(b); // same seed, same result
-    expect(a.sparrows.length).toBe(BIRDS.sparrows);
+    expect(a.sparrows).toBeUndefined(); // the first round's sparrows are gone
     expect(a.moths.length).toBe(BIRDS.moths);
-    const cols = P.nightMarketColliders();
-    for (const s of a.sparrows) {
-      expect(inside(s.x, s.z)).toBe(true);
-      expect(P.onPath(s.x, s.z), `sparrow ${s.x},${s.z} on a lane`).toBe(false);
-      expect(cols.every((c) => Math.hypot(s.x - c.x, s.z - c.z) >= c.r + 0.1)).toBe(true);
-      expect(P.BLOCKS.some((bl) => s.x > bl.x0 && s.x < bl.x1 && s.z > bl.z0 && s.z < bl.z1)).toBe(false);
-      expect(walk().near(s.x, s.z, 0.6), 'reachable').toBe(true);
-    }
-    for (const m of a.moths) { expect(inside(m.x, m.z)).toBe(true); expect(m.y).toBeGreaterThan(2); expect(m.y).toBeLessThan(3.4); } // over a lane, at lantern height
-    for (const [x, , z] of a.sites) expect(inside(x, z)).toBe(true);
+    for (const m of a.moths) { expect(inside(m.x, m.z)).toBe(true); expect(Math.abs(m.z - 6)).toBeLessThan(2.5); expect(P.pathGap(m.x, m.z)).toBeLessThanOrEqual(0); expect(m.y).toBeGreaterThan(2.5); expect(m.y).toBeLessThan(3.8); expect(m.scale).toBeGreaterThanOrEqual(6); }
+    for (const [x, y, z] of a.sites) { expect(inside(x, z)).toBe(true); expect(y).toBeCloseTo(3.0, 1); }
   });
-  it('caps the cost: two draw calls, 2,500 triangles at most, LOW about half, LITE none', async () => {
+  it('caps the cost: one draw call, 2,500 triangles at most, LOW about half, LITE none', async () => {
     const full = await rig(null), low = await rig({ name: 'low' }), lowRung = await rig({ rung: 3 }), lite = await rig({ bare: true }), top = await rig({ rung: 7 });
     const f = full.wings.info(), l = low.wings.info();
-    expect(f.drawCalls).toBe(2); expect(f.triangles).toBeGreaterThan(1500); expect(f.triangles).toBeLessThanOrEqual(2500);
+    expect(f.drawCalls).toBe(1); expect(f.triangles).toBeGreaterThan(1500); expect(f.triangles).toBeLessThanOrEqual(2500);
     expect(l.triangles).toBeLessThanOrEqual(f.triangles / 2 + 40); expect(lowRung.wings.info().triangles).toBe(l.triangles);
     expect(lite.wings.info().triangles).toBe(0); expect(top.wings.info().triangles).toBe(0);
     for (const r of [full, low, lowRung, lite, top]) r.wings.dispose();
