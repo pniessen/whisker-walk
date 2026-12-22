@@ -860,3 +860,46 @@ describe('Lake and Fen at Dusk: the big plants (every spruce)', () => {
     expect(readSource('src/world/lakefenplants.js')).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(/);
   });
 });
+
+const NC = await import('../src/world/lakefencorners.js');
+describe('Lake and Fen at Dusk: nature corners (fallen log, stump, granite erratic, nest)', () => {
+  const colliders = P.lakefenColliders();
+  it('is the same every time, and every corner lies inside the zone, off the paths, the water and every collider', () => {
+    expect(JSON.stringify(NC.cornersPlan())).toBe(JSON.stringify(NC.cornersPlan()));
+    for (const c of NC.CORNERS) {
+      expect(Math.abs(c.x) < 37 && Math.abs(c.z) < 37, c.id).toBe(true);
+      expect(P.pathGap(c.x, c.z) - c.r * 0.6, `${c.id} off the paths`).toBeGreaterThan(0.3);
+      expect(waterClearance(P.lakefenWaters(), c.x, c.z), `${c.id} on dry ground`).toBeGreaterThan(0.5);
+      for (const k of colliders) expect(Math.hypot(c.x - k.x, c.z - k.z), `${c.id} clear of a collider`).toBeGreaterThan(k.r + 0.5);
+    }
+    for (const f of NC.FERNS) { expect(P.pathGap(f.x, f.z)).toBeGreaterThan(0.6); expect(f.scale).toBe(1); }
+  });
+  it('keeps its own triangles plus the kit ferns under 2,500, LOW at most half of its own, LITE none', () => {
+    const high = NC.planTriangles(NC.cornersPlan('high')), low = NC.planTriangles(NC.cornersPlan('low'));
+    expect(high + NC.FERNS.length * 210).toBeLessThanOrEqual(NC.CORNERS_TRI_CAP);
+    expect(low).toBeLessThanOrEqual(high / 2);
+    expect(NC.planTriangles(NC.cornersPlan('lite'))).toBe(0);
+    expect(NC.cornersPlan('lite').ferns).toHaveLength(0);
+  });
+  it('adds one merged mesh (never casting) and the kit ferns to the life, takes them away again; LITE adds nothing; reduced motion draws the same', () => {
+    const sc = new THREE.Scene();
+    const life = build(sc).life({ reducedMotion: false });
+    const found = [];
+    sc.traverse((o) => { if (o.name === 'lakefen:corners') found.push(o); });
+    expect(found).toHaveLength(1);
+    expect(/** @type {THREE.Mesh} */ (found[0]).castShadow).toBe(false);
+    life.update(0.016, 0, { x: 4, z: 30 }, undefined);
+    life.dispose(); life.dispose();
+    expect(sc.getObjectByName('lakefen:corners')).toBeUndefined();
+    const still = build(sc).life({ reducedMotion: true });
+    expect(sc.getObjectByName('lakefen:corners')).toBeDefined();
+    still.dispose();
+    const sc2 = new THREE.Scene();
+    const lite = build(sc2).life({ tier: { bare: true } });
+    expect(sc2.getObjectByName('lakefen:corners')).toBeUndefined();
+    lite.dispose();
+  });
+  it('reads no clock and no random number', () => {
+    for (const f of ['lakefencorners', 'lakefencornerparts']) expect(readSource(`src/world/${f}.js`)).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(/);
+  });
+});
