@@ -9,6 +9,7 @@
 import * as THREE from 'three';
 import { createMesher, rgb, lerp3, stream, clamp } from './natureplantgeo.js';
 import { assemble, tierName } from './natureplantbase.js';
+import { makeVine } from './natureplantvine.js';
 import { hash01 } from './hashmath.js';
 import { litMaterial } from '../render/materials.js';
 import * as P from './soukplan.js';
@@ -25,25 +26,14 @@ export const PALMS = /** @type {readonly Palm[]} */ (Object.freeze([
   Object.freeze({ x: 14.4, z: -24.4, h: 4.8, lean: -0.5, yaw: 3.7 }), // a young one beside it
 ]));
 
-/** The bougainvillea over the arcade beams and the north beam: lumps { x, y, z, r, magenta } (a green lump under, a magenta one on top, gaps where hash01 says so, a lower layer of bracts in the thick bays). */
-export function vineLumps() {
-  /** @type {{ x: number, y: number, z: number, r: number, kind: 'mat' | 'crest', ns: boolean, magenta: boolean }[]} */
-  const out = [];
-  const bay = (/** @type {number} */ u, /** @type {number} */ z, /** @type {number} */ s, /** @type {boolean} */ ns) => { // u: the run's across coordinate, z: along it, s: toward the courtyard
-    const h = hash01(u, z, 71), g = hash01(z, u, 72);
-    if (h < 0.2) return; // a gap: bare beam
-    const r = 0.6 + g * 0.2;
-    const at = (/** @type {number} */ along, /** @type {number} */ across, /** @type {number} */ y, /** @type {number} */ rr, /** @type {'mat' | 'crest'} */ kind) => out.push({ x: ns ? along : across, y, z: ns ? across : along, r: rr, kind, ns, magenta: kind !== 'mat' });
-    at(z, u, 3.66, r, 'mat');
-    at(z + (g - 0.5) * 0.7, u + s * 0.18, 3.98 + g * 0.08, r * 0.9, 'crest');
-    if (h > 0.62) at(z + 1.0 * (g - 0.5), u + s * 0.3, 3.42, r * 0.8, 'crest'); // a second, lower layer of bracts where the vine is old and thick
-  };
-  for (const s of [-1, 1]) for (let z = -11.5; z > -28; z -= 3) bay(s * 10.8, z + (hash01(s, z, 70) - 0.5) * 0.6, -s, false);
-  for (let x = -7.5; x <= 8; x += 3) bay(-28.4, x + (hash01(x, 3, 70) - 0.5) * 0.6, 1, true);
-  return out;
-}
+/** The bougainvillea (the kit's hanging vine, makeVine): each one's stem foot against the arcade's back wall (east and west, between the blue doors) and the north wall (between the posts), its face turned out into the courtyard. Overhead: the mass hangs from the wall top to about 2 m, so the cat walks under it. */
+export const VINES = /** @type {readonly { x: number, z: number, yaw: number, scale: number }[]} */ (Object.freeze([
+  Object.freeze({ x: 11.55, z: -14.5, yaw: -Math.PI / 2, scale: 1 }), Object.freeze({ x: 11.55, z: -24.5, yaw: -Math.PI / 2, scale: 1.08 }),
+  Object.freeze({ x: -11.55, z: -19.5, yaw: Math.PI / 2, scale: 1.05 }),
+  Object.freeze({ x: -4.5, z: -29.0, yaw: 0, scale: 1.05 }), Object.freeze({ x: 3.0, z: -29.0, yaw: 0, scale: 1 }),
+]));
 
-const MAGENTA = [0xc4206c, 0xd23a7e, 0xb01860], LEAF = [0x3e7a38, 0x4d8a3b, 0x366f35];
+const LEAF = [0x3e7a38, 0x4d8a3b, 0x366f35];
 
 /** One orange tree in its pot at the plan's spot: the crown has more lumps and more fruit with age. @param {ReturnType<typeof createMesher>} m @param {{ x: number, z: number, s: number }} t @param {number} i @param {boolean} lo */
 function orange(m, t, i, lo) {
@@ -101,26 +91,26 @@ function palm(m, p, i, lo) {
   m.tint = 0;
 }
 
-/** The bougainvillea into the mesher. @param {ReturnType<typeof createMesher>} m @param {boolean} lo */
-function vines(m, lo) {
-  vineLumps().forEach((v, i) => {
-    if (lo && hash01(v.x, v.z, 79) < 0.65) return;
-    const hex = v.magenta ? MAGENTA[i % 3] : LEAF[i % 3], r = v.r;
-    const [al, up, ac] = v.kind === 'mat' ? [r * 2.0, r * 0.55, r * 0.8] : [r * 1.55, r * 0.55, r * 0.75]; // along the beam, up, across
-    m.blob([v.x, v.y, v.z], v.ns ? [al, up, ac] : [ac, up, al], 120 + i, rgb(hex, v.magenta ? 1.25 : 1.15), rgb(hex, 0.42), () => 0.45, { detail: 0, jitter: 0.3, lowest: 0.6 });
-  });
+/** The shade stand-ins (the kit's rule, docs/nature-kit/plants.md: a closed low lump on a 3-sided post, 20 to 26 triangles a tree, drawn only into the shadow map): the orange crowns, and the palms' crowns. @param {boolean} palms */
+function shade(palms) {
+  const m = createMesher(), k = /** @type {V3} */ ([0, 0, 0]);
+  if (!palms) for (const t of P.orangeTrees()) { m.tube([[t.x, 0, t.z], [t.x, 1.7 * t.s, t.z]], () => 0.09 * t.s, 3, k, k, 0); m.blob([t.x, 2.0 * t.s, t.z], [0.95 * t.s, 0.8 * t.s, 0.95 * t.s], 66, k, k, 0, { jitter: 0, lowest: 0.8 }); }
+  else for (const p of PALMS) {
+    const sc = 1.0 + p.h / 30, tx = p.x + Math.cos(p.yaw) * p.lean, tz = p.z + Math.sin(p.yaw) * p.lean;
+    m.tube([[p.x, 0, p.z], [tx, p.h, tz]], () => 0.16, 3, k, k, 0); m.blob([tx, p.h + 0.2, tz], [2.3 * sc, 0.7 * sc, 2.3 * sc], 67, k, k, 0, { jitter: 0, lowest: 1 });
+  }
+  return m.build();
 }
 
-/** The two baked meshes' geometry for a tier ('low' = about half). Returns triangle counts too (a test reads them). @param {boolean} lo */
+/** The palms' and oranges' baked geometry for a tier ('low' = about half), with the shade stand-ins. Returns triangle counts too (a test reads them). @param {boolean} lo */
 export function soukPlantGeometry(lo) {
   const a = createMesher(), b = createMesher();
   P.orangeTrees().forEach((t, i) => orange(a, t, i, lo));
   PALMS.forEach((p, i) => palm(b, p, i, lo));
-  vines(b, lo);
-  return { oranges: a.build(), garden: b.build() };
+  return { oranges: a.build(), garden: b.build(), orangeShade: shade(false), palmShade: shade(true) };
 }
 
-/** The old plain orange tree (a trunk and one lump), kept for LITE. @param {THREE.Scene} scene */
+/** The old plain orange tree (a trunk and one lump), kept for LITE, and a plain palm (a post and a flat crown) for each of ours: every tree is drawn on every setting, and its crown casts. @param {THREE.Scene} scene */
 function plainOranges(scene) {
   const mat = litMaterial(0xffffff, { vertexColors: true, roughness: 0.9 }), parts = /** @type {THREE.Mesh[]} */ ([]);
   const col = (/** @type {THREE.BufferGeometry} */ g, /** @type {number} */ hex) => { const c = new THREE.Color(hex), n = g.attributes.position.count, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) { a[i * 3] = c.r; a[i * 3 + 1] = c.g; a[i * 3 + 2] = c.b; } g.setAttribute('color', new THREE.BufferAttribute(a, 3)); return g; };
@@ -128,6 +118,13 @@ function plainOranges(scene) {
     const trunk = new THREE.Mesh(col(new THREE.CylinderGeometry(0.07 * t.s, 0.1 * t.s, 1.4 * t.s, 6), 0x7a5430), mat), crown = new THREE.Mesh(col(new THREE.IcosahedronGeometry(0.95 * t.s, 1), 0x4f8a3c), mat);
     trunk.position.set(t.x, 1.2 * t.s, t.z); crown.position.set(t.x, 2.1 * t.s, t.z);
     for (const o of [trunk, crown]) { Object.assign(o.userData, { noMerge: true, noContactShadow: true }); parts.push(o); scene.add(o); }
+    crown.castShadow = true;
+  }
+  for (const p of PALMS) {
+    const trunk = new THREE.Mesh(col(new THREE.CylinderGeometry(0.14, 0.2, p.h, 5), 0x7a6548), mat), crown = new THREE.Mesh(col(new THREE.IcosahedronGeometry(1, 0), 0x5f9340), mat), sc = 1.0 + p.h / 30;
+    trunk.position.set(p.x + Math.cos(p.yaw) * p.lean * 0.3, p.h / 2, p.z + Math.sin(p.yaw) * p.lean * 0.3); crown.position.set(p.x + Math.cos(p.yaw) * p.lean, p.h + 0.2, p.z + Math.sin(p.yaw) * p.lean); crown.scale.set(2.2 * sc, 0.6 * sc, 2.2 * sc);
+    for (const o of [trunk, crown]) { Object.assign(o.userData, { noMerge: true, noContactShadow: true }); parts.push(o); scene.add(o); }
+    crown.castShadow = true;
   }
   return { dispose() { for (const o of parts) { scene.remove(o); o.geometry.dispose(); } mat.dispose(); } };
 }
@@ -139,15 +136,16 @@ function plainOranges(scene) {
 export function createSoukPlants(ctx) {
   const tier = tierName(ctx.tier);
   if (tier === 'lite') { const plain = plainOranges(ctx.scene); return { update() {}, dispose: plain.dispose, stats: { triangles: 0, draws: 0 } }; }
-  const { oranges, garden } = soukPlantGeometry(tier === 'low');
-  const opts = { placements: [{ x: 0, z: 0, yaw: 0, scale: 1 }], tier: 'high', reducedMotion: !!ctx.reducedMotion, seed: 11 };
-  const o = assemble({ ...opts, kind: 'souk-oranges', geometry: oranges, colours: [0xe8a13c], amp: 0.16, push: 0, reach: 0 });
-  const g = assemble({ ...opts, kind: 'souk-garden', geometry: garden, colours: [0x8a4a22], amp: 0.3, push: 0, reach: 0 });
-  ctx.scene.add(o.object, g.object);
+  const { oranges, garden, orangeShade, palmShade } = soukPlantGeometry(tier === 'low');
+  const opts = { placements: [{ x: 0, z: 0, yaw: 0, scale: 1 }], tier: 'high', reducedMotion: !!ctx.reducedMotion, seed: 11, shadow: /** @type {const} */ (true) };
+  const o = assemble({ ...opts, kind: 'souk-oranges', geometry: oranges, colours: [0xe8a13c], amp: 0.16, push: 0, reach: 0, shadowGeometry: orangeShade });
+  const g = assemble({ ...opts, kind: 'souk-garden', geometry: garden, colours: [0x8a4a22], amp: 0.3, push: 0, reach: 0, shadowGeometry: palmShade });
+  const v = makeVine({ placements: VINES.map((p) => ({ x: p.x, z: p.z, yaw: p.yaw, scale: p.scale })), colours: [0xd0338c, 0xc4206c, 0xdc4a92], seed: 5, tier: ctx.tier, reducedMotion: !!ctx.reducedMotion, width: 3.2, height: 2.8, shadow: true });
+  ctx.scene.add(o.object, g.object, v.object);
   let done = false;
   return {
-    update(/** @type {number} */ t, /** @type {{ x: number, z: number } | undefined} */ cat) { if (done) return; o.update(t, cat); g.update(t, cat); },
-    dispose() { if (done) return; done = true; ctx.scene.remove(o.object, g.object); o.dispose(); g.dispose(); },
-    stats: { triangles: o.stats.trianglesEach + g.stats.trianglesEach, draws: o.stats.draws + g.stats.draws },
+    update(/** @type {number} */ t, /** @type {{ x: number, z: number } | undefined} */ cat) { if (done) return; o.update(t, cat); g.update(t, cat); v.update(t, cat); },
+    dispose() { if (done) return; done = true; ctx.scene.remove(o.object, g.object, v.object); o.dispose(); g.dispose(); v.dispose(); },
+    stats: { triangles: o.stats.trianglesEach + g.stats.trianglesEach + v.stats.trianglesEach * v.stats.count, draws: o.stats.draws + g.stats.draws + v.stats.draws },
   };
 }

@@ -1,0 +1,89 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Star Observatory slice 2: the life, from the cat's eye</title>
+<style>html,body{margin:0;overflow:hidden;background:#000}</style>
+<!-- Star Observatory slice 2 (the life). The built place with Quill, the fireflies, moths, hedgehog, shooting star and cloud, drawn with the game's renderer settings, its own night light, cat and follow camera,
+     one frame per picture. Driven by tools/verify/starobservatory-life-shot.mjs: window.__shot(name), window.__stats(). Not the whole walk: no post effects, weather, HUD or sound. -->
+<script type="module">
+  import * as THREE from 'three';
+  import { setUpRenderer } from '/src/boot/rendersetup.js';
+  import { createSun, createFill } from '/src/render/rig.js';
+  import { createPlayer } from '/src/player.js';
+  import { buildCat } from '/src/cat/model.js';
+  import { loadStarobservatoryStages } from '/src/world/starobservatorystages.js';
+  import { build } from '/src/world/starobservatory.js';
+  import { mothCentres } from '/src/world/starobservatorylifeplan.js';
+
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  document.body.append(renderer.domElement);
+  const env = setUpRenderer(renderer, true);
+  renderer.setPixelRatio(1);
+  await loadStarobservatoryStages();
+  const scene = new THREE.Scene();
+  const area = build(scene, {});
+  scene.environment = env;
+  scene.environmentIntensity = 0.45;
+  const L = area.duskLight;
+  scene.fog = new THREE.Fog(area.skyDusk.horizon, L.fogNear, L.fogFar);
+  const sun = createSun();
+  sun.color.setHex(L.sunColor);
+  sun.intensity = L.sunIntensity;
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  Object.assign(sun.shadow.camera, { left: -45, right: 45, top: 45, bottom: -45, near: 1, far: 160 });
+  sun.position.setLength(60);
+  const fill = createFill(area.groundBounce);
+  scene.add(sun, fill);
+  const camera = new THREE.PerspectiveCamera(innerWidth < 600 ? 70 : 62, innerWidth / innerHeight, 0.1, 300);
+  const player = createPlayer(camera, null, { headless: true });
+  const cat = buildCat('tabby');
+  scene.add(cat);
+  const life = area.life({});
+  const mc = mothCentres()[0];
+
+  const N = 0, E = -90, S = 180, W = 90; // view yaw in degrees (0 looks north, -z)
+  // [x, z, view yaw, look up (radians), wait until] ; 'hog' puts her 5 m inside the hill from the hedgehog, facing it; 'star' waits for the streak
+  const SPOTS = {
+    quill: [-25, -1, N, 0.32], 'quill-near': [-25, -3.2, N, 0.38], 'fireflies-pond': [-23, 9.5, S, 0.04], 'fireflies-path': [4, 27, N, 0.08], moths: [mc.x, mc.z + 3.2, N, 0.12],
+    hedgehog: ['hog'], 'shooting-star': [0, 31, N, 0.5, 'star'],
+  };
+  const CAMS = { overview: [0, 95, 62, 0, 0, -4], 'overview-north': [0, 70, -75, 0, 0, 5] };
+
+  let clock = 0;
+  const tick = () => { clock += 0.1; life.update(0.1, clock, cat.position, camera, null); };
+  window.__spots = [...Object.keys(SPOTS), ...Object.keys(CAMS)];
+  window.__shot = (name) => {
+    if (CAMS[name]) {
+      const [px, py, pz, tx, ty, tz] = CAMS[name];
+      camera.position.set(px, py, pz); camera.lookAt(tx, ty, tz);
+      scene.fog.far = 2000;
+      cat.position.set(-100, 0, -100);
+      for (let i = 0; i < 20; i++) tick();
+    } else {
+      let [x, z, deg, up, wait] = SPOTS[name];
+      scene.fog.far = L.fogFar;
+      if (x === 'hog') {
+        for (let i = 0; i < 300; i++) tick(); // the clock runs on; find the hedgehog where it is now
+        const h = life.state().hedgehog, d = Math.hypot(h.x, h.z) || 1;
+        x = h.x - (h.x / d) * 5; z = h.z - (h.z / d) * 5; deg = (Math.atan2(h.x - x, -(h.z - z)) * 180) / Math.PI * -1; up = 0.08;
+      }
+      if (wait === 'star') { let n = 0; while (!life.state().star && n++ < 2000) tick(); for (let i = 0; i < 4; i++) tick(); }
+      player.setAvatar(cat, 3.5);
+      cat.position.set(x, 0, z);
+      cat.rotation.y = (deg * Math.PI) / 180;
+      player.setViewYaw((deg * Math.PI) / 180);
+      player.enable();
+      for (let i = 0; i < 120; i++) player.update(1 / 30, area.colliders, area.bounds, area.waters);
+      if (wait !== 'star') for (let i = 0; i < 10; i++) tick();
+      if (up !== undefined) {
+        const d = new THREE.Vector3(); camera.getWorldDirection(d); d.y = 0; d.normalize();
+        camera.lookAt(camera.position.x + d.x * 10, camera.position.y + Math.tan(up) * 10, camera.position.z + d.z * 10);
+      }
+    }
+    for (const w of area.waterFx) w.update?.(2);
+    renderer.render(scene, camera);
+    return name;
+  };
+  window.__stats = () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles });
+  window.__ready = true;
+</script>
