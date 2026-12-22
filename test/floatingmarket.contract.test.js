@@ -686,7 +686,7 @@ describe('Floating Market: nature corners (beauty pass)', () => {
     await loadFloatingmarketStages();
     build = (await import('../src/world/floatingmarket.js')).build;
   });
-  const life = (tier, rm = false) => { const s = new THREE.Scene(), l = build(s).life({ reducedMotion: rm, tier }); return { s, l }; };
+  const life = async (tier, rm = false) => { const s = new THREE.Scene(), l = build(s).life({ reducedMotion: rm, tier }); await l.natureReady; return { s, l }; };
   const pos = (level) => N.natureGeometry(level).geometry.attributes.position;
   const fernTris = (level) => N.fernSpots(level).length * N.FERN_TRIS[level];
   const boats = () => [...P.allPads(), ...P.sceneryBoats()].map((b) => ({ x: b.x, z: b.z, hw: (b.w ?? P.BOAT.w) / 2 + 0.5, hd: (b.d ?? P.BOAT.d) / 2 + 0.1 }));
@@ -719,10 +719,10 @@ describe('Floating Market: nature corners (beauty pass)', () => {
     }
     for (const f of N.fernSpots('high')) { expect(P.pathGap(f.x, f.z)).toBeGreaterThan(0.3); expect(P.inWater(f.x, f.z)).toBe(false); expect(inCollider(f.x, f.z, 0.1)).toBe(false); }
   });
-  it('stays under 2,500 new triangles in two new draws, no collider, no light, no shadow cast, and takes everything away on dispose', () => {
+  it('stays under 2,500 new triangles in two new draws, no collider, no light, no shadow cast, and takes everything away on dispose', async () => {
     expect(N.natureGeometry('high').triangles + fernTris('high')).toBeLessThanOrEqual(N.NATURE_LIMITS.triangles);
     expect(build(new THREE.Scene()).colliders).toEqual(P.floatingMarketColliders());
-    const { s, l } = life(null);
+    const { s, l } = await life(null);
     const mesh = s.children.filter((o) => o.name === 'floatingmarket:nature');
     expect(mesh.length).toBe(1); expect(mesh[0].castShadow).toBe(false);
     expect(l.natureStats.drawCalls).toBe(N.NATURE_LIMITS.draws);
@@ -731,11 +731,11 @@ describe('Floating Market: nature corners (beauty pass)', () => {
     expect(lights).toBe(0);
     l.dispose(); l.dispose();
     expect(s.children.some((o) => o.name === 'floatingmarket:nature')).toBe(false);
-    const lite = life({ bare: true }); expect(lite.s.children.some((o) => o.name === 'floatingmarket:nature')).toBe(false); lite.l.dispose();
+    const lite = await life({ bare: true }); expect(lite.s.children.some((o) => o.name === 'floatingmarket:nature')).toBe(false); lite.l.dispose();
   });
-  it('holds one steady frame under reduced motion, and draws no random number and no clock', () => {
-    const snap = (rm) => { const { s, l } = life(null, rm); const m = s.children.find((o) => o.name === 'floatingmarket:nature'); const a = Array.from(m.geometry.attributes.position.array).join(); for (let i = 0; i < 20; i++) l.update(0.1, i, { x: 0, z: 12 }); const b = Array.from(m.geometry.attributes.position.array).join(); l.dispose(); return [a, b]; };
-    const [a, b] = snap(true), [c] = snap(false);
+  it('holds one steady frame under reduced motion, and draws no random number and no clock', async () => {
+    const snap = async (rm) => { const { s, l } = await life(null, rm); const m = s.children.find((o) => o.name === 'floatingmarket:nature'); const a = Array.from(m.geometry.attributes.position.array).join(); for (let i = 0; i < 20; i++) l.update(0.1, i, { x: 0, z: 12 }); const b = Array.from(m.geometry.attributes.position.array).join(); l.dispose(); return [a, b]; };
+    const [a, b] = await snap(true), [c] = await snap(false);
     expect(b).toBe(a); expect(c).toBe(a);
     expect(readSource('src/world/floatingmarketnature.js')).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(/);
   });

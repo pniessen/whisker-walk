@@ -6,7 +6,15 @@ import { ST } from './floatingmarketstages.js';
 import * as P from './floatingmarketplan.js';
 import * as K from './hollowkit.js';
 import { hash01 } from './hashmath.js';
-import { createFloatingMarketLife } from './floatingmarketlife.js'; import { addBark } from './floatingmarketbark.js'; import { addBirds } from './floatingmarketbirds.js'; import { addLandmark } from './floatingmarketlandmark.js'; import { addWind } from './floatingmarketwind.js'; import { addGroundCover } from './floatingmarketground.js'; import { addLight } from './floatingmarketlight.js'; import { addUndergrowth } from './floatingmarketundergrowth.js'; import { addNature } from './floatingmarketnature.js'; // (the worn wood and bark: one extra mesh, lazy)
+import { createFloatingMarketLife } from './floatingmarketlife.js'; import { addBark } from './floatingmarketbark.js'; import { addBirds } from './floatingmarketbirds.js'; import { addLandmark } from './floatingmarketlandmark.js'; import { addWind } from './floatingmarketwind.js'; import { addGroundCover } from './floatingmarketground.js'; import { addLight } from './floatingmarketlight.js'; import { addUndergrowth } from './floatingmarketundergrowth.js'; // (the worn wood and bark: one extra mesh, lazy)
+/** The nature corners come in a lazy chunk of their own (this stage stays under its size ceiling): until it lands the life runs on as it was; `natureReady` settles when the corners are in. */
+const withNature = (/** @type {ReturnType<typeof createFloatingMarketLife>} */ life, /** @type {Parameters<typeof createFloatingMarketLife>[0]} */ ctx) => {
+  let dead = false;
+  /** @type {ReturnType<typeof createFloatingMarketLife> & { natureReady?: Promise<void> }} */
+  const out = { ...life, dispose() { dead = true; life.dispose(); } };
+  out.natureReady = import('./floatingmarketnature.js').then(({ addNature }) => { if (!dead) Object.assign(out, addNature(life, ctx)); }).catch(() => {});
+  return out;
+};
 
 const WOOD = 0x7a5c3e, DARK = 0x5a4630, STRAW = 0xe0c88a, SEAT = 0xc9694a;
 const MATS = [0xd9a441, 0xc9694a, 0xe4c04e, 0x7fae8c, 0xd98aa0]; // route pads' mats, one bright tone each
@@ -123,5 +131,5 @@ ST.b = Object.freeze({
     for (const m of kit.meshes()) { if (!m.castShadow) m.userData.noCast = true; if (m.name === 'floatingmarketb:deck') m.userData.ground = true; scene.add(m); } // the deck is the walk's raised ground
   },
   colliders: () => [],
-  life: (/** @type {Parameters<typeof createFloatingMarketLife>[0]} */ ctx) => addNature(addUndergrowth(addLight(addGroundCover(addWind(addBirds(addLandmark(addBark(createFloatingMarketLife(ctx), ctx), ctx), ctx), ctx), ctx), ctx), ctx), ctx),
+  life: (/** @type {Parameters<typeof createFloatingMarketLife>[0]} */ ctx) => withNature(addUndergrowth(addLight(addGroundCover(addWind(addBirds(addLandmark(addBark(createFloatingMarketLife(ctx), ctx), ctx), ctx), ctx), ctx), ctx), ctx), ctx),
 });
