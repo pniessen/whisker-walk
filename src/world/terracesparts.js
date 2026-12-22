@@ -16,13 +16,6 @@ export function terraceMaterials() {
   return { paint: litMaterial(0xffffff, { vertexColors: true, roughness: 0.94 }) };
 }
 const BOTTOM = P.PIT - 2;
-const flat = (/** @type {number} */ w, /** @type {number} */ d) => new THREE.PlaneGeometry(w, d).rotateX(-Math.PI / 2);
-
-/** A flat quad from (x0, z0) to (x1, z1), `w` wide, lying on a level at `y` (a worn path). */
-function pathQuad(/** @type {number} */ x0, /** @type {number} */ z0, /** @type {number} */ x1, /** @type {number} */ z1, /** @type {number} */ w, /** @type {number} */ y) {
-  const len = Math.hypot(x1 - x0, z1 - z0);
-  return place(flat(w, len), (x0 + x1) / 2, y, (z0 + z1) / 2, { yaw: Math.atan2(x1 - x0, z1 - z0) });
-}
 
 /** Dry-stone courses along a straight face: blocks of a metre or so, each course a little out of line. `axis` x runs the face along x (its normal is z). `out` is the normal's sign. */
 function courses(/** @type {Kit} */ kit, /** @type {Mats} */ M, /** @type {'x' | 'z'} */ axis, /** @type {number} */ at, /** @type {number} */ from, /** @type {number} */ to, /** @type {number} */ yTop, /** @type {number} */ n, /** @type {number} */ out) {
@@ -48,11 +41,7 @@ function drawSlabs(/** @type {Kit} */ kit, /** @type {Mats} */ M) {
     const w = k.x1 - k.x0, d = k.z1 - k.z0, cx = (k.x0 + k.x1) / 2, cz = (k.z0 + k.z1) / 2;
     const ext = k.id === 't1' ? 2 : 0; // the water terrace's body runs on past the walk's edge, so the edge never shows its end
     kit.put('body', M.paint, paint(place(box(w + 2 * ext, k.y - BOTTOM, d + 2 * ext), cx, (k.y + BOTTOM) / 2, cz), L.stoneDark, 0));
-    kit.put('top', M.paint, paint(place(flat(w + 2 * ext, d + 2 * ext), cx, k.y + 0.02, cz), L.grass, hash01(cx, cz, 1) - 0.5), { noCast: true });
-    for (let i = 0; i < 7; i++) { // patches of drier grass
-      const x = k.x0 + 2 + hash01(i, k.y, 21) * (w - 4), z = k.z0 + 2 + hash01(i, k.y, 22) * (d - 4), r = 1.5 + hash01(i, k.y, 23) * 2.2;
-      kit.put('dry', M.paint, paint(place(new THREE.CircleGeometry(r, 9).rotateX(-Math.PI / 2), x, k.y + 0.03 + i * 0.001, z, { sx: 1.4 }), L.grassDry, hash01(i, k.y, 24) - 0.5), { noCast: true });
-    }
+    // (the top, its patches of drier grass and the worn paths are terracesground.js's: a coloured, lumpy turf with the trails trodden into it)
     // the dry-stone courses: the south face you climb (three high), and the sides (two high)
     if (k.id !== 't1') {
       courses(kit, M, 'x', k.z1, k.x0 + 0.3, k.x1 - 0.3, k.y, 3, 1);
@@ -60,14 +49,6 @@ function drawSlabs(/** @type {Kit} */ kit, /** @type {Mats} */ M) {
       courses(kit, M, 'z', k.x1, k.z0 + 0.3, k.z1 - 0.3, k.y, k.x1 === P.GAP.x0 ? 5 : 2, 1);
     }
   }
-  // worn stone paths: the spawn to the first flight, flight to flight, the bridge to its east flight
-  const [f1, f2, f3, f4] = P.STAIRS;
-  const path = (/** @type {number} */ x0, /** @type {number} */ z0, /** @type {number} */ x1, /** @type {number} */ z1, /** @type {number} */ y) => kit.put('path', M.paint, paint(pathQuad(x0, z0, x1, z1, 1.7, y + 0.04), L.stoneLight, hash01(x0, z0, 3) - 0.5), { noCast: true });
-  path(P.TERRACES_SPAWN.x, P.TERRACES_SPAWN.z, f1.x0, f1.z0, 0);
-  path(f1.x1, f1.z1 - 0.2, f2.x0, f2.z0, 1.2);
-  path(f2.x1, f2.z1 - 0.2, P.BRIDGE.x0, P.BRIDGE.z, 2.4);
-  path(P.BRIDGE.x1, P.BRIDGE.z, f3.x0, f3.z0, 2.4);
-  path(f3.x1, f3.z1 - 0.2, f4.x0, f4.z0, 3.6);
 }
 
 /** The low wall along every open edge (one rough block at each collider of the plan's coping, so what she is stopped by is what she sees). */

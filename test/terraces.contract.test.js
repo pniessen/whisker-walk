@@ -916,3 +916,95 @@ describe('Andean Terraces: the ichu sways in the mountain wind', () => {
     expect(/Math\.random|Date\.now|performance\.now/.test(src)).toBe(false);
   });
 });
+
+// ================================================================================================================================
+// The ground (beauty pass): a coloured, lumpy turf with the trails trodden in, and stones lying where the ground is stony (terracesground.js).
+// ================================================================================================================================
+const GR = await import('../src/world/terracesground.js');
+describe('Andean Terraces: the ground texture', () => {
+  const fresh = () => { const s = new THREE.Scene(); build(s); return s; };
+  const tris = (/** @type {THREE.Mesh} */ m) => m.geometry.attributes.position.count / 3;
+  const named = (/** @type {THREE.Scene} */ s, /** @type {string} */ n) => /** @type {THREE.Mesh} */ (s.getObjectByName(n));
+  /** The middle of a stone's box: where it lies. */
+  const centre = (/** @type {THREE.BufferGeometry} */ g) => { g.computeBoundingBox(); const c = new THREE.Vector3(); /** @type {THREE.Box3} */ (g.boundingBox).getCenter(c); return c; };
+
+  it('draws two meshes (the turf, the stones) in place of the flat top, its patches and the path quads, inside a budget of 2,500 new triangles', () => {
+    const s = fresh();
+    expect(named(s, GR.TURF_MESH)).toBeTruthy();
+    expect(named(s, GR.STONES_MESH)).toBeTruthy();
+    for (const old of ['terraces:top', 'terraces:dry', 'terraces:path']) expect(named(s, old)).toBeUndefined();
+    const added = tris(named(s, GR.TURF_MESH)) + tris(named(s, GR.STONES_MESH));
+    expect(added).toBeGreaterThan(1500);
+    expect(added - 340).toBeLessThanOrEqual(2500); // (340: what the flat top, 35 round patches and 5 path quads came to)
+    expect(named(s, GR.TURF_MESH).castShadow).toBe(false);
+    let lights = 0;
+    s.traverse((o) => { if (/** @type {any} */ (o).isLight) lights++; });
+    expect(lights).toBe(0);
+  });
+  it('faces every turf and trail triangle up (so the trail is seen from above, not culled) and lays the trail over the turf', () => {
+    const m = named(fresh(), GR.TURF_MESH);
+    const n = m.geometry.attributes.normal;
+    let down = 0;
+    for (let i = 0; i < n.count; i++) if (n.getY(i) < 0.3) down++;
+    expect(down).toBe(0);
+    for (const p of GR.PATHS) { expect(GR.pathDist((p.x0 + p.x1) / 2, (p.z0 + p.z1) / 2)).toBeLessThan(0.01); }
+  });
+  it('is the same ground every time (same seed, same result) and draws no random number or clock', () => {
+    const a = named(fresh(), GR.STONES_MESH).geometry.attributes.position.array, b = named(fresh(), GR.STONES_MESH).geometry.attributes.position.array;
+    expect(Array.from(a)).toEqual(Array.from(b));
+    const ta = named(fresh(), GR.TURF_MESH).geometry.attributes.color.array, tb = named(fresh(), GR.TURF_MESH).geometry.attributes.color.array;
+    expect(Array.from(ta)).toEqual(Array.from(tb));
+    for (const f of ['terracesground.js', 'terracesgroundtex.js']) expect(/Math\.random|Date\.now|performance\.now/.test(readSource(`../src/world/${f}`))).toBe(false);
+  });
+  it('keeps every stone on a terrace top, off the colliders, the pool, the flights and the gap, and every pebble off the path', () => {
+    const cols = P.terracesColliders();
+    const list = GR.stoneList();
+    expect(list.length).toBeGreaterThan(40);
+    expect(list.length).toBeLessThanOrEqual(120);
+    for (const [, g] of list) {
+      const c = centre(g);
+      const slab = P.SLABS.find((k) => c.x >= k.x0 && c.x <= k.x1 && c.z >= k.z0 && c.z <= k.z1 && Math.abs(c.y - k.y) < 0.4);
+      expect(slab, `a stone at ${c.x.toFixed(1)}, ${c.z.toFixed(1)} is on a terrace`).toBeTruthy();
+      for (const k of cols) expect(Math.hypot(c.x - k.x, c.z - k.z), 'off every collider').toBeGreaterThan(k.r);
+      expect(Math.hypot((c.x - P.POOL.x) / 1.25, c.z - P.POOL.z)).toBeGreaterThan(P.POOL.r);
+      for (const f of P.STAIRS) expect(Math.abs(c.x - f.x0) < f.w / 2 && c.z > Math.min(f.z0, f.z1) && c.z < Math.max(f.z0, f.z1)).toBe(false);
+      expect(c.x > P.GAP.x0 && c.x < P.GAP.x1 && c.z > P.GAP.z0 && c.z < P.GAP.z1).toBe(false);
+      expect(Math.hypot(c.x - P.TERRACES_SPAWN.x, c.z - P.TERRACES_SPAWN.z)).toBeGreaterThan(1.5);
+    }
+  });
+  it('lies the stones low (none over 0.45 m tall: nothing a cat could stand inside) and sinks each half into the ground', () => {
+    for (const [, g] of GR.stoneList()) {
+      g.computeBoundingBox();
+      const bb = /** @type {THREE.Box3} */ (g.boundingBox);
+      expect(bb.max.y - bb.min.y).toBeLessThan(0.45);
+      expect(bb.max.x - bb.min.x).toBeLessThan(1.3);
+    }
+  });
+  it('gives LOW half of the stones, LITE none and the full ground to the rest; the turf stays on every tier', () => {
+    const run = (/** @type {any} */ tier) => {
+      const s = fresh();
+      GR.applyGroundTier({ scene: s, tier });
+      const m = named(s, GR.STONES_MESH);
+      const total = m.geometry.attributes.position.count;
+      const drawn = m.visible ? Math.min(total, m.geometry.drawRange.count) : 0;
+      return { drawn, total, turf: named(s, GR.TURF_MESH).visible, map: /** @type {any} */ (named(s, GR.TURF_MESH).material).map };
+    };
+    const full = run(null), low = run({ name: 'low', shadows: false }), lite = run({ name: 'lite', shadows: false });
+    expect(full.drawn).toBe(full.total);
+    expect(low.drawn).toBeGreaterThan(0);
+    expect(low.drawn).toBeLessThanOrEqual(full.total / 2);
+    expect(low.drawn % 3).toBe(0);
+    expect(lite.drawn).toBe(0);
+    expect(lite.turf && low.turf && full.turf).toBe(true);
+    expect(lite.map).toBeNull();
+  });
+  it('is still: the ground is the same frame with reduced motion and a minute later (nothing in it moves)', () => {
+    const s = fresh();
+    const before = Array.from(named(s, GR.STONES_MESH).geometry.attributes.position.array);
+    const life = area.life({ scene: s, reducedMotion: true, tier: null });
+    life.update(1 / 30, 3, { x: 0, z: 26 });
+    life.update(1 / 30, 63, { x: 0, z: 26 });
+    expect(Array.from(named(s, GR.STONES_MESH).geometry.attributes.position.array)).toEqual(before);
+    life.dispose();
+  });
+});

@@ -3,6 +3,7 @@ import { ST } from './terracesstages.js';
 import { createKit } from './hollowkit.js';
 import * as K from './terracesparts.js';
 import { createTerracesMistSway } from './terracessway.js';
+import { drawGround, applyGroundTier } from './terracesground.js';
 
 ST.b = Object.freeze({
   draw(/** @type {import('three').Scene} */ scene) {
@@ -11,7 +12,8 @@ ST.b = Object.freeze({
     K.drawAll(kit, M);
     for (const m of kit.meshes()) scene.add(m);
     for (const m of K.farSkyline()) scene.add(m);
+    drawGround(scene, M.paint);
   },
   colliders: () => [],
-  life: createTerracesMistSway,
+  life: (/** @type {Parameters<typeof createTerracesMistSway>[0]} */ o) => { applyGroundTier(o); return createTerracesMistSway(o); },
 });
