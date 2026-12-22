@@ -32,7 +32,7 @@ export function createPolderWater(/** @type {{ tier?: { name?: string, bare?: bo
   const canalSpots = shallowSpots({ waters: WATERS, ids: ['canal'], count: 40, seed: SEED, near: 0.3, far: 1.0, clump: 2 }).filter(clearOfWorks);
   const ditchSpots = shallowSpots({ waters: WATERS, ids: [...NEAR_FIELDS], count: 12, seed: SEED + 1, near: 0.4, far: 0.75, clump: 2 });
   const padSpots = [...canalSpots.filter((_, i) => i % 2 === 0).slice(0, 5), ...ditchSpots.slice(0, 4)];
-  const plants = makeWaterPlants({ ...base, tier, weed: canalSpots.filter((_, i) => i % 2 === 1).slice(0, 4), pads: padSpots.map((s, i) => ({ x: s.x, z: s.z, r: 0.3 + 0.1 * ((s.scale ?? 1) - 0.7), flower: i % 4 === 1, yaw: s.yaw })), y: WATER_Y, bed: 0, weedColor: LOOK.weed, padColor: LOOK.pad, flowerColor: LOOK.flower });
+  const plants = makeWaterPlants({ ...base, tier, weed: [], pads: padSpots.map((s, i) => ({ x: s.x, z: s.z, r: 0.3 + 0.1 * ((s.scale ?? 1) - 0.7), flower: i % 4 === 1, yaw: s.yaw })), y: WATER_Y, bed: 0, weedColor: LOOK.weed, padColor: LOOK.pad, flowerColor: LOOK.flower });
   const parts = [shore, plants];
   for (const p of parts) { p.object.userData.noMerge = true; group.add(p.object); }
   const info = { shore: shore.info.samples, pads: plants.counts.pads, weed: plants.counts.weed };

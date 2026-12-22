@@ -628,7 +628,7 @@ describe('Tulip Polder: the birds and insects (beauty pass)', async () => {
   });
 });
 
-// Water and weather (a beauty pass): the canal's damp banks, its weed, and pond-lily pads on the canal and the near ditches, all from the nature kit (src/world/polderwater.js).
+// Water and weather (a beauty pass): the canal's damp banks, and pond-lily pads on the canal and the near ditches, all from the nature kit (src/world/polderwater.js).
 describe('Tulip Polder: water and weather (beauty pass)', async () => {
   const { createPolderWater } = await import('../src/world/polderwater.js');
   const tris = (/** @type {THREE.Object3D} */ o) => { let n = 0, d = 0; o.traverse((/** @type {any} */ c) => { if (c.isMesh) { d++; n += (c.geometry.index ? c.geometry.index.count : c.geometry.attributes.position.count) / 3; } }); return { n, d }; };
@@ -643,9 +643,9 @@ describe('Tulip Polder: water and weather (beauty pass)', async () => {
     expect(lights).toBe(0);
     a.dispose(); b.dispose();
   });
-  it('keeps every pad and weed clump in the canal or a ditch, off the paths, decks and the bridge', () => {
+  it('keeps every pad in the canal or a ditch, off the paths, decks and the bridge', () => {
     const w = createPolderWater({ tier: { rung: 0 } });
-    expect(w.info.pads).toBeGreaterThan(4); expect(w.info.weed).toBeGreaterThan(1);
+    expect(w.info.pads).toBeGreaterThan(4); expect(w.info.weed).toBe(0);
     const mesh = /** @type {THREE.Mesh} */ (w.object.children[1]);
     const p = mesh.geometry.attributes.position;
     for (let i = 0; i < p.count; i += 7) {
