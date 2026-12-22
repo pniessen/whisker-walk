@@ -737,3 +737,48 @@ describe('Gull Crater Isle: birds and insects (beauty pass)', () => {
     expect(readSource('src/world/windislebirds.js')).not.toMatch(/Math\.random\(|Date\.now\(|performance\.now\(/);
   });
 });
+
+describe('Gull Crater Isle: wild animals (beauty pass)', () => {
+  const animalsOf = async (tier, rm = false) => { await world(); const { build } = await import('../src/world/windisle.js'); const s = new THREE.Scene(), a = build(s), life = a.life({ tier, reducedMotion: rm }); return { s, a, life }; };
+  const snap = (w) => Array.from(w.object.children[0].geometry.attributes.position.array).map((v) => Math.round(v * 1000)).join();
+  it('puts the turtle and the crab on the dry west beach: inside the island, 1 to 4 m off the loop, out of the water, off every collider and job spot', async () => {
+    const W = await import('../src/world/windisleanimals.js'), LP = await import('../src/world/easterislandlifeplan.js');
+    expect(W.WILD_SPOTS.map((s) => s.kind).sort()).toEqual(['crab', 'turtle']);
+    const solid = rocks.filter((c) => c.r > 0.3);
+    for (const s of W.WILD_SPOTS) {
+      expect(P.inSea(s.x, s.z)).toBe(false);
+      expect(P.inWater(s.x, s.z)).toBe(false);
+      expect(W.beachFree(s.x, s.z), `${s.x},${s.z}`).toBe(true);
+      expect(P.pathGap(s.x, s.z)).toBeGreaterThanOrEqual(1.2);
+      expect(P.pathGap(s.x, s.z)).toBeLessThanOrEqual(4);
+      expect(solid.some((c) => Math.hypot(s.x - c.x, s.z - c.z) < c.r + 0.8), `${s.x},${s.z} collider`).toBe(false);
+      for (const j of [LP.JOB_BASKET, LP.JOB_TAIL, LP.JOB_SLIP]) for (const p of [j.start, j.via, j.end]) if (p) expect(Math.hypot(s.x - p.x, s.z - p.z)).toBeGreaterThan(3);
+      expect(Math.hypot(s.x - P.LAKE.x, s.z - P.LAKE.z)).toBeGreaterThan(P.LAKE.rimR + 2);
+    }
+  });
+  it('is the same every time, and holds one steady frame under reduced motion', async () => {
+    const run = async () => { const x = await animalsOf(null, false); for (let i = 0; i < 90; i++) x.life.update(0.1, i * 0.1, { x: -35, z: -4 }); const out = snap(x.life.wild); x.life.dispose(); return out; };
+    expect(await run()).toBe(await run());
+    const h = await animalsOf(null, true), before = snap(h.life.wild);
+    for (let i = 0; i < 60; i++) h.life.update(0.1, i * 0.1, { x: -36, z: -4 });
+    expect(snap(h.life.wild)).toBe(before);
+    h.life.dispose();
+  });
+  it('is one draw call under 2,500 triangles, LOW at most half, LITE none, no light, no new collider', async () => {
+    const H = await animalsOf(null), L = await animalsOf({ name: 'low' }), N = await animalsOf({ bare: true });
+    expect(H.life.wild.info.count).toBe(2);
+    expect(H.life.wild.info.drawCalls).toBe(1);
+    expect(H.life.wild.info.triangles).toBeLessThanOrEqual(2500);
+    expect(L.life.wild.info.triangles).toBeLessThanOrEqual(H.life.wild.info.triangles / 2 + 400);
+    expect(L.life.wild.info.count).toBeLessThanOrEqual(1);
+    expect(N.life.wild).toBeUndefined();
+    let lights = 0; H.s.traverse((o) => { if (o.isLight) lights++; });
+    expect(lights).toBe(0);
+    expect(H.a.colliders).toEqual(P.islandColliders());
+    for (const r of [H, L, N]) { r.life.dispose(); r.life.dispose(); }
+  });
+  it('draws no random number and no clock', async () => {
+    const { readSource } = await import('./helpers/readsrc.js');
+    expect(readSource('src/world/windisleanimals.js')).not.toMatch(/Math\.random\(|Date\.now\(|performance\.now\(/);
+  });
+});
