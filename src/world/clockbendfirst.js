@@ -8,7 +8,7 @@ import * as THREE from 'three';
 import * as P from './clockbendplan.js';
 import { hash01 } from './hashmath.js';
 import { litMaterial } from '../render/materials.js';
-import { makeTreeCrown } from './natureplant.js';
+import { makeTreeCrown } from './natureplantwoody.js'; // the exact kit module, not the kit's door (which pulls every plant)
 import { rockLevel } from './clockbendrock.js';
 
 /** @typedef {{ x: number, z: number, w: number, d: number, hex: number }} Slab */

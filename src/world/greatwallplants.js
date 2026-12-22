@@ -4,7 +4,7 @@
 // of the stones. The trees stand on the plan's own pines (greatwallplantspots.js: they already have colliders), so no collider, light or path is added, and the old cone pines are hidden while this layer lives. Three draws
 // (full pines, far pines, oak). Only the HIGH tier draws it: on LOW and LITE every old pine stays, so each tree keeps a crown and none is a bare post (the kit would drop half of them on LOW); the wind moves leaves and
 // crown tips only (the kit), and reduced motion holds one still frame. Part of the lazy life stage (greatwallstagelife.js).
-import { makeTreeCrown } from './natureplant.js';
+import { makeTreeCrown } from './natureplantwoody.js'; // the tree module itself, not the kit's door (which pulls every plant)
 import { tierName } from './natureplantbase.js';
 import * as P from './greatwallplan.js';
 import { BIG_SPOTS, FAR_SEED } from './greatwallplantspots.js';

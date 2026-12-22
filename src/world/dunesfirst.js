@@ -14,7 +14,8 @@ import * as K from './hollowkit.js';
 import { hash01 } from './hashmath.js';
 import * as P from './dunesplan.js';
 import { TRACKS, trackDist } from './dunesground.js';
-import { makeGrassClump, tierName } from './natureplant.js';
+import { makeGrassClump } from './natureplantflora.js'; // the grass module itself, not the kit's door (which pulls every plant)
+import { tierName } from './natureplantbase.js';
 
 /** The straw-gold of dry tussock: pale at the tip, a little greener at the root (the kit darkens the root). */
 export const TUSSOCK = Object.freeze([0xb9aa62, 0xc7b878, 0xa89c58]);

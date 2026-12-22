@@ -7,7 +7,7 @@
 import * as THREE from 'three';
 import { makeBirds, birdTier } from './naturebirds.js';
 import { makeInsects, BUTTERFLY_COLOURS } from './natureinsects.js';
-import { makeGrassClump, makeFlowers } from './natureplant.js';
+import { makeGrassClump, makeFlowers } from './natureplantflora.js'; // the exact kit module, not the kit's door (which pulls every plant)
 import { hash01 } from './hashmath.js';
 import * as P from './archesplan.js';
 import * as LP from './archeslifeplan.js';
