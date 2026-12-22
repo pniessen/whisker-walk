@@ -2726,3 +2726,63 @@ describe('Lighthouse Point: the painted ground (lighthousegroundkit.js)', async 
     expect(CUTS_LIGHTHOUSE_read('src/world/lighthousegroundkit.js')).not.toMatch(/Math\.random|Date\.now|performance\.now/);
   });
 });
+
+// ---- undergrowth pass (2026-12-22): dune grass and sea holly drifts from the nature kit (src/world/lighthouseundergrowth.js). Rows, not a new file. ----
+import * as UNDER from '../src/world/lighthouseundergrowth.js';
+describe('undergrowth: the drifts', () => {
+  const ground = __s11.lighthouseGround();
+  const tris = (/** @type {any} */ u) => u.parts.reduce((/** @type {number} */ n, /** @type {any} */ p) => n + p.stats.count * p.stats.trianglesEach, 0);
+  const make = (/** @type {object} */ o = {}) => UNDER.createLighthouseUndergrowth({ ground, tier: 'high', ...o });
+  it('the same seed grows the same drifts', () => {
+    expect(UNDER.grassSpots(ground)).toEqual(UNDER.grassSpots(ground));
+    expect(UNDER.hollySpots(ground)).toEqual(UNDER.hollySpots(ground));
+    expect(UNDER.grassSpots(ground).length).toBeGreaterThan(30);
+  });
+  it('every plant stands inside a drift, on the sand, off every path, collider, perch, pool, job spot and animal', () => {
+    const all = [...UNDER.grassSpots(ground), ...UNDER.hollySpots(ground)];
+    expect(all.length).toBeGreaterThan(30);
+    const f1 = __s11.CLIFF_PATH.f1;
+    for (const p of all) {
+      expect(UNDER.inDrift(p.x, p.z)).toBe(true);
+      expect(UNDER.undergrowthOk(ground, p.x, p.z)).toBe(true);
+      expect(Math.abs(ground.y(p.x, p.z))).toBeLessThan(0.02);
+      for (const k of __s11.LIGHTHOUSE_COLLIDERS) expect(Math.hypot(p.x - k.x, p.z - k.z)).toBeGreaterThan(k.r);
+      for (const w of __s11.POOLS) expect(Math.hypot(p.x - w.x, p.z - w.z)).toBeGreaterThan(w.shallow);
+      expect(Math.abs(p.z - f1.z0) > __s11.CLIFF_PATH.width / 2 || p.x > f1.x0 + 1 || p.x < f1.x1 - 2).toBe(true);
+      expect(Math.hypot(p.x - __s11.LIGHTHOUSE_SPAWN.x, p.z - __s11.LIGHTHOUSE_SPAWN.z)).toBeGreaterThan(3);
+      for (const a of [...__s11.LIGHTHOUSE_CRITTERS, ...__s11.KITTEN_SPOTS]) expect(Math.hypot(p.x - a.x, p.z - a.z)).toBeGreaterThan(2);
+    }
+  });
+  it('is capped: 2 draws, at most 2,500 triangles, tufts at the kit size (never enlarged), sea holly under its natural size', () => {
+    const u = make();
+    expect(u.stats.draws).toBe(2);
+    expect(tris(u)).toBeLessThanOrEqual(2500);
+    expect(Math.max(...UNDER.hollySpots(ground).map((p) => p.scale ?? 1))).toBeLessThanOrEqual(1);
+    expect(UNDER.meadowOptions(ground).height).toBe(1);
+    u.dispose();
+  });
+  it('LOW draws at most half the triangles and LITE draws nothing', () => {
+    const hi = make(), lo = make({ tier: 'low' }), lite = make({ tier: { rung: 5 } });
+    expect(tris(lo)).toBeLessThanOrEqual(tris(hi) / 2);
+    expect(lite.stats.draws).toBe(0);
+    expect(lite.parts.length).toBe(0);
+    for (const u of [hi, lo, lite]) u.dispose();
+  });
+  it('reduced motion holds a steady frame, and update never throws, with or without the cat', () => {
+    const scene = new __s0.Scene();
+    const u = make({ scene, reducedMotion: true });
+    const meshes = [];
+    u.parts[0].object.traverse((/** @type {any} */ c) => { if (c.isInstancedMesh) meshes.push(c); });
+    const snap = () => JSON.stringify(Array.from(/** @type {any} */ (meshes[0]).instanceMatrix.array).slice(0, 64));
+    const before = snap();
+    u.update(1, { x: 9, z: 26 }); u.update(40, null); u.update(77.7);
+    expect(snap()).toBe(before);
+    u.dispose();
+    expect(scene.children.length).toBe(0);
+  });
+  it('is part of the lazy story stage, never the start-up, and uses no random number or clock of its own', () => {
+    expect(CUTS_LIGHTHOUSE_read('src/world/lighthouseundergrowth.js')).not.toMatch(/Math\.random|Date\.now|performance\.now/);
+    expect(CUTS_LIGHTHOUSE_read('src/world/lighthousestageundergrowth.js')).toMatch(/lighthouseundergrowth\.js/);
+    expect(CUTS_LIGHTHOUSE_read('src/world/lighthouse.js')).not.toMatch(/from '\.\/lighthouseundergrowth\.js'|natureplant/);
+  });
+});

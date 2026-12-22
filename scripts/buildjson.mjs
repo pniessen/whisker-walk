@@ -127,6 +127,7 @@ export const STAGED_AREAS = Object.freeze([
   { id: 'lighthouse', label: 'lighthouse stages ', stageCeiling: 65, totalCeiling: 150, stages: [
     ['lighthousestory', 'story', ['src/world/lighthousestagestory.js']], // the sound, the weather, the vistas, the alive creatures, the find looks and the keeper's cats: the headland's life side, out of the landing
     ['lighthouseground', 'ground', ['src/world/lighthousestageground.js']], // the nature kit's painted ground (sand, turf, stones and tufts): about 10 kB of the kit's code, a stage of its own
+    ['lighthouseundergrowth', 'undergrowth', ['src/world/lighthousestageundergrowth.js']], // the undergrowth pass's dune grass and sea holly drifts: the nature kit's code, out of the landing and out of the story stage
   ] },
   { id: 'reef', label: 'reef stages   ', stageCeiling: 65, totalCeiling: 151 /* 12-22: the first-view and landmark-and-walls passes, 150.1 measured (HQ allows up to 154) */, stages: [
     ['reeflab', 'lab', ['src/world/reefstagelab.js']],

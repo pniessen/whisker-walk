@@ -196,6 +196,7 @@
   "houseFurniture:cellar>houseFurniture:cellar-crates": 1
  },
  "lighthouse": {
+  "natureplant:meadow>natureplant:meadow": 403,
   "lighthousePlace>lighthouse:flora": 19,
   "lighthouse:thrift": 117,
   "lighthousePlace>lighthouse:wood": 737,
