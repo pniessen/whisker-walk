@@ -606,3 +606,54 @@ describe('Bamboo Mist: big plants (beauty pass)', async () => {
     expect(readSource('src/world/bamboobigplants.js')).not.toMatch(/Math\.random|Date\.now|performance\.now/);
   });
 });
+
+// Beauty pass "light and color" (src/world/bamboolight.js): soft shade and sun decals (two meshes), warm and cool baked into the stage's own colours. No collider, no light, no motion.
+describe('Bamboo Mist: light and color (beauty pass)', async () => {
+  const LLM = await import('../src/world/bamboolight.js');
+  const { readSource } = await import('./helpers/readsrc.js');
+  const trisOf = (/** @type {THREE.Object3D} */ o) => { const g = /** @type {THREE.Mesh} */ (o).geometry; return (g.index ? g.index.count : g.attributes.position.count) / 3; };
+  const meshes = (/** @type {THREE.Scene} */ s) => s.children.filter((c) => c.name.startsWith('bamboo-ll:'));
+  const build1 = (/** @type {any} */ tier) => { const s = new THREE.Scene(); const a = build(s); a.life({ tier }); return s; };
+  const sum = (/** @type {number[]} */ a) => a.reduce((x, y) => x + y, 0);
+  it('adds two soft decal meshes of at most 500 triangles, not casting, no collider added', () => {
+    const ms = meshes(scene);
+    expect(ms.map((m) => m.name).sort()).toEqual(['bamboo-ll:shade', 'bamboo-ll:sun']);
+    const tris = sum(ms.map(trisOf));
+    expect(tris, `light triangles ${tris}`).toBeLessThanOrEqual(500);
+    expect(tris).toBeGreaterThan(200);
+    for (const m of ms) { const mm = /** @type {THREE.Mesh} */ (m); expect(mm.castShadow).toBe(false); expect(mm.geometry.attributes.color.itemSize).toBe(4); }
+    expect(area.colliders.length).toBe(P.bambooMistColliders().length + 5); // the five river boulders only (rock and bark)
+  });
+  it('plans the same spots every time, round (12 sides or more), inside the place, the sun clear of the water', () => {
+    expect(JSON.stringify(LLM.lightPlan())).toBe(JSON.stringify(LLM.lightPlan()));
+    expect(LLM.LL.sides).toBeGreaterThanOrEqual(12);
+    const plan = LLM.lightPlan();
+    expect(plan.feet.length).toBeGreaterThan(6);
+    expect(plan.dapples.length).toBeGreaterThan(5);
+    const inside = (/** @type {{ x: number, z: number }} */ p) => p.x > B.minX && p.x < B.maxX && p.z > B.minZ && p.z < B.maxZ;
+    for (const p of [...plan.feet, ...plan.pools, ...plan.stones, ...plan.glades, ...plan.dapples, plan.hut]) expect(inside(p), 'inside').toBe(true);
+    for (const g of plan.glades) { expect(P.streamGap(g.x, g.z)).toBeGreaterThan(3); expect(P.pathGap(g.x, g.z)).toBeGreaterThan(0.5); }
+    const grass = plan.dapples.filter((d) => d.y < P.BOARD_Y);
+    for (const d of grass) { expect(P.pathGap(d.x, d.z)).toBeGreaterThan(1.4); expect(P.streamGap(d.x, d.z)).toBeGreaterThan(1.6); }
+    for (const d of plan.dapples.filter((q) => q.y >= P.BOARD_Y)) expect(P.pathGap(d.x, d.z), 'on the boards').toBeLessThan(0);
+  });
+  it('is the same on a second build, half on LOW, none on LITE, steady under reduced motion', () => {
+    const full = meshes(build1(undefined)).map(trisOf), again = meshes(build1(undefined)).map(trisOf);
+    expect(again).toEqual(full);
+    const low = sum(meshes(build1({ name: 'low', rung: 3 })).map(trisOf));
+    expect(low).toBeLessThan(sum(full) * 0.7);
+    expect(low).toBeGreaterThan(0);
+    expect(meshes(build1({ bare: true })).length).toBe(0);
+    const s = new THREE.Scene(); const a = build(s); a.life({ reducedMotion: true });
+    expect(meshes(s).map(trisOf)).toEqual(full);
+  });
+  it('bakes warm and cool into the culms once (a deep foot, a bright top) and draws no random number and reads no clock', () => {
+    const culms = /** @type {THREE.Mesh} */ (scene.children.find((c) => c.name === 'bamboo:culms'));
+    expect(culms.geometry.userData.llBaked).toBe(true);
+    const pos = culms.geometry.attributes.position, col = culms.geometry.attributes.color;
+    let lo = 0, nlo = 0, hi = 0, nhi = 0;
+    for (let i = 0; i < pos.count; i++) { const l = col.getY(i); if (pos.getY(i) < 0.01) { lo += l; nlo++; } else if (pos.getY(i) > 8) { hi += l; nhi++; } }
+    expect(hi / nhi, 'tops brighter than feet').toBeGreaterThan((lo / nlo) * 1.2);
+    expect(readSource('src/world/bamboolight.js')).not.toMatch(/Math\.random|Date\.now|performance\.now/);
+  });
+});

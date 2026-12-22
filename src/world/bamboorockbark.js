@@ -19,6 +19,7 @@ export const RB = Object.freeze({ stalks: 9, wallStalks: 19, nodes: 4, boulders:
 export function begin() { stalks = []; planks = []; }
 /** A bamboo stalk the stage drew (inner or wall). */
 export function noteStalk(/** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ h, /** @type {number} */ r, /** @type {number} */ colour, wall = false) { stalks.push({ x, z, h, r, colour, wall }); }
+/** Every stalk noted so far (the light-and-color pass reads it). */ export const allStalks = () => stalks;
 /** A plank the stage drew: `g` long along the grain, `a` across it, turned by `yaw`. */
 export function notePlank(/** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ g, /** @type {number} */ a, /** @type {number} */ yaw) { planks.push({ x, z, g, a, yaw }); }
 
