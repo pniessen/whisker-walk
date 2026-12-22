@@ -384,32 +384,24 @@ describe('light and color (skyreachlight.js)', () => {
   });
 });
 
-// Row 5: water and weather (src/world/skyreachweather.js): wet cloud wisps lying on the grass lip and the spruce's winged seeds, made with the nature kit, two draws.
+// Row 5: water and weather (src/world/skyreachweather.js): the spruce's winged seeds, made with the nature kit, one draw.
 const WX = await import('../src/world/skyreachweather.js');
 describe('water and weather (skyreachweather.js)', () => {
-  const pieces = (/** @type {THREE.Object3D} */ root) => { /** @type {THREE.Mesh[]} */ const out = []; root.traverse((o) => { if ((o.name === 'naturewater:mist' || o.name === 'naturewater:drift') && /** @type {THREE.Mesh} */ (o).isMesh) out.push(/** @type {THREE.Mesh} */ (o)); }); return out; };
+  const pieces = (/** @type {THREE.Object3D} */ root) => { /** @type {THREE.Mesh[]} */ const out = []; root.traverse((o) => { if ((o.name === 'naturewater:drift') && /** @type {THREE.Mesh} */ (o).isMesh) out.push(/** @type {THREE.Mesh} */ (o)); }); return out; };
   const tris = (/** @type {THREE.Object3D} */ root) => pieces(root).reduce((n, m) => n + (m.geometry.index ? m.geometry.index.count : m.geometry.getAttribute('position').count) / 3, 0);
 
-  it('same seed, same result; two draw calls, at most 2,500 triangles, no light', () => {
+  it('same seed, same result; one draw call, at most 2,500 triangles, no light', () => {
     const a = walk(), b = walk();
-    expect(pieces(a.scene)).toHaveLength(2);
-    expect(WX.WEATHER_CAPS.drawCalls).toBe(2);
-    expect(tris(a.scene)).toBeGreaterThan(600);
+    expect(pieces(a.scene)).toHaveLength(1);
+    expect(WX.WEATHER_CAPS.drawCalls).toBe(1);
+    expect(tris(a.scene)).toBeGreaterThan(100);
     expect(tris(a.scene)).toBeLessThanOrEqual(WX.WEATHER_CAPS.triangles);
     expect(pieces(a.scene).map((m) => Array.from(m.geometry.getAttribute('position').array).join())).toEqual(pieces(b.scene).map((m) => Array.from(m.geometry.getAttribute('position').array).join()));
-    expect(WX.weatherPatches()).toEqual(WX.weatherPatches());
     let lights = 0; a.scene.traverse((o) => { if (/** @type {THREE.Light} */ (o).isLight) lights++; });
     expect(lights).toBe(0);
   });
 
-  it('wisps lie inside the islands, off the path, pads and story spots; the seeds come from over the grass', () => {
-    const patches = WX.weatherPatches();
-    expect(patches.length).toBeLessThanOrEqual(6);
-    for (const p of patches) {
-      expect(P.islandAt(p.x, p.z), 'over an island').not.toBeNull();
-      expect(Math.abs(p.z) < 2.5 && p.x > P.SKYREACH_SPAWN.x && p.x < P.PAD_A.x + 3, 'off the path').toBe(false);
-      for (const k of [...P.PADS, ...P.FLOWER_SPOTS, P.BELL_SPOT, P.WISP_SPOT, P.CUSHION_SPOT]) expect(Math.hypot(p.x - k.x, p.z - k.z)).toBeGreaterThan(p.r * 0.5);
-    }
+  it('the seeds come from over the grass, and no collider is added', () => {
     const src = WX.weatherSources();
     expect(src.length).toBeGreaterThan(3);
     for (const s of src) expect(P.ISLANDS.some((i) => ((s.x - i.x) / i.rx) ** 2 + ((s.z - i.z) / i.rz) ** 2 < 1.2), 'at an island').toBe(true);

@@ -12,7 +12,7 @@ const arg = (name, fallback) => { const i = process.argv.indexOf(name); return i
 const PORT = arg('--port', '5437');
 const BASE = `http://localhost:${PORT}`;
 const SET = arg('--set', 'after');
-const OUT = resolve(`tools/verify/skyreach-water-and-weather-pics/${SET}`);
+const OUT = resolve(arg('--out', `tools/verify/skyreach-water-and-weather-r2-pics`), SET);
 const CHROME = pickChrome();
 if (CHROME === APP_CHROME || !existsSync(CHROME)) throw new Error(`no headless shell at ${CHROME}: set WW_CHROME`);
 mkdirSync(OUT, { recursive: true });
