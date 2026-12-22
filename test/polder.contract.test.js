@@ -601,7 +601,11 @@ describe('Tulip Polder: the verge of the first view (beauty pass)', async () => 
     const v = V.createPolderVerge({});
     expect(v.info.drawCalls).toBe(2);
     let worst = 0;
-    for (const [x, z] of [[50, 44], [50, 36], [50, 30], [50, 20], [50, 10], [50, 0], [50, -8], [48, -15], [40, -15], [30, -15], [20, -15]]) { v.update(0, { x, z }); worst = Math.max(worst, v.drawnTriangles()); }
+    const walk = /** @type {number[][]} */ ([]);
+    for (let z = 45; z >= -16; z -= 1) walk.push([50, z]);
+    for (let x = 50; x >= 14; x -= 1) walk.push([x, -15]);
+    for (let z = 44; z >= 17; z -= 1) walk.push([47, z]);
+    for (const [x, z] of walk) { v.update(0, { x, z }); worst = Math.max(worst, v.drawnTriangles()); }
     expect(worst).toBeGreaterThan(500); expect(worst).toBeLessThanOrEqual(V.VERGE_TRIANGLE_CAP);
     v.dispose();
   });

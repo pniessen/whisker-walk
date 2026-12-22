@@ -97,7 +97,7 @@ export function vergePlacements() {
       if (!vergeOk(x, z, 0.12)) continue;
       const d = Math.max(0, P.pathGap(x, z)), y = ground.y(x, z);
       for (const kind of /** @type {const} */ (['grass', 'parsley'])) {
-        const reach = kind === 'grass' ? 1.1 : 2.6, bias = kind === 'grass' ? 1.1 : 0.58, s = kind === 'grass' ? 0 : 2.1;
+        const reach = kind === 'grass' ? 1.1 : 2.6, bias = kind === 'grass' ? 0.98 : 0.5, s = kind === 'grass' ? 0 : 2.1;
         const want = bias * Math.exp(-d / reach) * (0.35 + 0.9 * drift(x, z, s) ** 2);
         if (kind === 'parsley' && d < 0.6) continue;
         if (hash01(x, z, SALT[kind]) >= want) continue;
