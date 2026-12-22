@@ -8,7 +8,7 @@
 import * as THREE from 'three';
 import { litMaterial } from '../render/materials.js';
 import { hash01 } from './hashmath.js';
-import * as P from './greatwallplan.js';
+import * as P from './greatwallplan.js'; import { isBigSpot } from './greatwallplantspots.js';
 
 /** @typedef {{ name?: string, shadows?: boolean, rung?: number, bare?: boolean } | null | undefined} Tier */
 /** @typedef {[number, number, number]} V3 */
@@ -218,7 +218,7 @@ function boulder(/** @type {{ x: number, z: number, r: number, i: number }} */ b
 export function barkPlan() {
   const out = /** @type {Poly[]} */ ([]);
   [...P.PINES, ...P.FACE_PINES].forEach((t, n) => {
-    const y = P.terrainY(t.x, t.z), s = t.s;
+    if (isBigSpot(t.x, t.z)) return; const y = P.terrainY(t.x, t.z), s = t.s; // a taller tree stands at a big spot (greatwallplants.js)
     for (let j = 0; j < 1; j += 2) {
       const ang = ((j + 0.5) / 5) * Math.PI * 2, ap = Math.cos(Math.PI / 5), at = (/** @type {number} */ h, /** @type {number} */ side) => {
         const r = (0.2 - (0.08 * h) / 1.4) * s * ap + 0.008, tx = Math.cos(ang), tz = -Math.sin(ang), w = (0.03 + 0.025 * hash01(n, j, 31)) * s * (side);
