@@ -1,0 +1,6 @@
+[{"name":"path-lodge","x":0,"z":31,"toward":[-2,18]},
+{"name":"path-trees","x":3,"z":25,"toward":[8,17]},
+{"name":"path-fork","x":-14,"z":7,"toward":[-14,0]},
+{"name":"path-broad","x":19,"z":4,"toward":[25,4.5]},
+{"name":"close-stone","x":-7.5,"z":23,"toward":[-8.9,25.7]},
+{"name":"close-wall","x":-6,"z":8,"toward":[-6,14]}]

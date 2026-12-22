@@ -2287,3 +2287,40 @@ describe('pass 24', () => {
     for (const w of ['moonflow', 'great oak', 'bark', 'hiss']) expect(src.toLowerCase().includes(w), w).toBe(false);
   });
 });
+
+// Jungle Lodge beauty pass 25: light and colour of the near ground. ONE merged mesh of soft round shade discs (black, fading alpha: the same factor in red, green and blue); no light, no collider.
+describe('pass 25', () => {
+  const { readFileSync } = __s19;
+  const HIGH = { name: 'high', shadows: true };
+  const LOW = { name: 'low', rung: 3, shadows: true };
+  const LITE = { name: 'low', rung: 5, shadows: false };
+  const load = () => import('../src/world/junglebeauty25.js');
+  it('the plan is seeded and costs at most 480 triangles', async () => {
+    const M = await load(); expect(M.shadePlan()).toEqual(M.shadePlan()); expect(M.tris25(M.shadePlan())).toBeLessThanOrEqual(M.V25.maxTris);
+    const g = M.shadeGeometry(M.shadePlan()); expect(g.index.count / 3).toBe(M.tris25(M.shadePlan()));
+  });
+  it('every disc sits at a tree, stone or the lodge, is round (12 sides or more), faint, and off the river', async () => {
+    const M = await load(); const P = await import('../src/world/jungleplan.js');
+    const things = [...P.scatterTrees().filter((k) => !k.rim), ...P.scatterStones(), ...P.RING_STONES, { x: -6, z: 14 }];
+    for (const d of M.shadePlan()) {
+      expect(d.sides).toBeGreaterThanOrEqual(12); expect(d.a).toBeLessThanOrEqual(0.25); expect(d.a).toBeGreaterThan(0.1);
+      expect(things.some((k) => Math.hypot(k.x - d.x, k.z - d.z) < 0.6)).toBe(true);
+      if (d.kind !== 'lodge') expect(P.riverDist(d.x, d.z)).toBeGreaterThan(P.RIVER_W - 0.5);
+    }
+  });
+  it('is black at every vertex (the same factor in red, green and blue) and fades to nothing at the rim', async () => {
+    const M = await load(); const c = M.shadeGeometry(M.shadePlan()).attributes.color;
+    let zero = 0; for (let i = 0; i < c.count; i++) { expect(c.getX(i)).toBe(0); expect(c.getY(i)).toBe(0); expect(c.getZ(i)).toBe(0); if (c.getW(i) === 0) zero++; }
+    expect(zero).toBeGreaterThan(c.count / 2);
+  });
+  it('one mesh, no caster; low draws fewer, lite none; nothing moves, so reduced motion is the same', async () => {
+    const M = await load(); const mk = (tier, rm = false) => { const scene = new __s0.Scene(); const s = M.createShade({ scene, tier, reducedMotion: rm }); return { scene, s }; };
+    const h = mk(HIGH); expect(h.scene.children).toHaveLength(1); expect(h.scene.children[0].isMesh).toBe(true); expect(h.scene.children[0].userData.noCast).toBe(true); expect(h.scene.children[0].castShadow).toBe(false);
+    const l = mk(LOW); const t = mk(LITE); const r = mk(HIGH, true);
+    expect(l.s.count).toBeLessThanOrEqual(h.s.count * 0.75); expect(l.s.count).toBeGreaterThan(0); expect(t.s.count).toBe(0); expect(t.scene.children).toHaveLength(0); expect(r.s.count).toBe(h.s.count);
+    h.s.dispose(); expect(h.scene.children).toHaveLength(0);
+  });
+  it('adds no light, collider, random number or clock', async () => {
+    const src = readFileSync('src/world/junglebeauty25.js', 'utf8').replace(/\/\/.*$/gm, ''); expect(src).not.toMatch(/Date\.now|new Date|Math\.random|performance\.now|Light\(|collider|keepClear/);
+  });
+});
