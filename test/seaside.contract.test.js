@@ -481,6 +481,54 @@ describe('pier wear (SEA-2)', () => {
   });
 });
 
+describe('the pier and boardwalk (landmark and walls pass)', async () => {
+  const { seasidePierParts, PIER_PARTS_MAX } = await import('../src/world/seasidepier.js');
+  const { PIER_DECK, SEASIDE_POSTS } = await import('../src/world/seasideplan.js');
+  const parts = seasidePierParts();
+  const tris = parts.reduce((n, g) => n + g.attributes.position.count / 3, 0);
+  const box = new THREE.Box3();
+  for (const g of parts) { g.computeBoundingBox(); if (g.boundingBox.min.x > 21.9) box.union(g.boundingBox); } // the boardwalk's joints (x 18..22) are the other zone
+
+  it('is the same on every build, and stays under its triangle cap', () => {
+    const again = seasidePierParts();
+    expect(again.length).toBe(parts.length);
+    for (let i = 0; i < parts.length; i++) expect(Array.from(again[i].attributes.position.array)).toEqual(Array.from(parts[i].attributes.position.array));
+    expect(tris).toBeGreaterThan(300);
+    expect(tris).toBeLessThanOrEqual(PIER_PARTS_MAX);
+  });
+
+  it('stays in the pier\'s zone, and the pier\'s walking top is never raised (rim and piles end under it)', () => {
+    expect(box.min.x).toBeGreaterThanOrEqual(PIER_DECK.minX - 0.1);
+    expect(box.max.x).toBeLessThanOrEqual(PIER_DECK.maxX + 0.3);
+    for (const g of parts) {
+      const p = g.attributes.position;
+      const boardwalk = g.boundingBox.min.x >= 17.9 && g.boundingBox.max.x <= 22.1 && g.boundingBox.max.y < 0.1;
+      const flatSeam = g.boundingBox.max.y - g.boundingBox.min.y < 1e-6;
+      if (boardwalk) continue;
+      if (flatSeam) { expect(g.boundingBox.max.y).toBeLessThanOrEqual(0.2545); continue; }
+      expect(g.boundingBox.max.y).toBeLessThanOrEqual(0.2451);
+      expect(p.count).toBeGreaterThan(0);
+    }
+  });
+
+  it('keeps off the deck lanes\' open water edge: nothing stands in the cat\'s walkway or on the old gull posts', () => {
+    for (const g of parts) {
+      const bb = g.boundingBox;
+      if (bb.max.y - bb.min.y < 1e-6) continue;
+      const inside = bb.min.z > PIER_DECK.minZ + 0.01 && bb.max.z < PIER_DECK.maxZ - 0.01;
+      expect(inside).toBe(false);
+      for (const p of SEASIDE_POSTS) expect(bb.max.y > 0.3 && Math.hypot((bb.min.x + bb.max.x) / 2 - p.x, (bb.min.z + bb.max.z) / 2 - p.z) < 0.2).toBe(false);
+    }
+  });
+
+  it('is geometry only: folded into the sand mesh, no mesh of its own, the same under reduced motion', () => {
+    const scene = new THREE.Scene();
+    build(scene, { reducedMotion: true });
+    expect(scene.getObjectByName('seasideSandwork')).toBeTruthy();
+    expect(scene.getObjectByName('seasidePier')).toBeUndefined();
+  });
+});
+
 // The gull (owner 2026-12-10, "boxy, angular"): one smooth shared shape (src/world/gullshape.js) for every Seaside gull.
 const { gullPieces, gullGeometry } = await import('../src/world/gullshape.js');
 const { dressCritterGulls } = await import('../src/world/seasidelife.js');
