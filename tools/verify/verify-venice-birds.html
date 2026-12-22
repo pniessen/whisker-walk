@@ -51,6 +51,7 @@
     'close-pole': [-8, 1, 204], 'perch-close': [-3.4, 15, 7], 'pole-lane': [-4, 14, -20], 'close-square': [-1, -2.5, 190],
   };
   const life = area.life({ scene, ground: area.ground });
+  if (size.get('nobirds')) life.birds.birds.object.visible = false; // the "before" pictures: the same tree without the birds
   let clock = 0;
   window.__spots = Object.keys(SPOTS);
   window.__shot = (name, seconds = 4) => {

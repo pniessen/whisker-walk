@@ -9,14 +9,14 @@ import { createServer } from 'vite';
 import { findChrome, launchChrome, openTab, evalIn } from '../../scripts/soak/chrome.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
-const [out = 'tools/verify/venice-birds-and-insects-pics/after', only, w = '1180', h = '820'] = process.argv.slice(2);
+const [out = 'tools/verify/venice-birds-and-insects-pics/after', only, w = '1180', h = '820', nobirds = ''] = process.argv.slice(2); // a fifth word, "nobirds", draws the place without them (the before pictures)
 const size = { w: +w, h: +h };
 const sleep = (/** @type {number} */ ms) => new Promise((r) => setTimeout(r, ms));
 mkdirSync(out, { recursive: true });
 
 const server = await createServer({ root: ROOT, server: { port: 0, host: '127.0.0.1' }, logLevel: 'error' });
 await server.listen();
-const url = `${server.resolvedUrls?.local[0]}tools/verify/verify-venice-birds.html?w=${size.w}&h=${size.h}`;
+const url = `${server.resolvedUrls?.local[0]}tools/verify/verify-venice-birds.html?w=${size.w}&h=${size.h}${nobirds ? '&nobirds=1' : ''}`;
 const chrome = await launchChrome({ chrome: findChrome(process.env.WW_CHROME), headed: false, gpu: undefined, angle: null, audio: 'off', plant: null, ...size });
 try {
   const tab = await openTab(chrome.port, url);
