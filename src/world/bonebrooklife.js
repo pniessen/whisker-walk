@@ -13,18 +13,20 @@ import * as H from './bonebrookherd.js';
 import * as D from './bonebrookdino.js';
 import { TENT } from './bonebrookplan.js';
 import { makeBubble } from './bonebrookbubble.js';
+import { createGroundStones } from './bonebrookstones.js';
 
 /** Where Digby stands: in front of the tent's mouth, just off the east path, looking west down it until the cat comes. */
 export const DIGBY = Object.freeze({ x: TENT.x - 2.7, z: TENT.z + 1.6, yaw: -1.66, near: 10, turnMax: 1.2 });
 const HEAD_Y = 0.92, FOOT_NEAR = 14;
 const wrap = (/** @type {number} */ a) => Math.atan2(Math.sin(a), Math.cos(a));
 
-/** @typedef {{ scene: import('three').Scene, reducedMotion?: boolean, audio?: { landThump?: () => void } | null }} Ctx */
+/** @typedef {{ scene: import('three').Scene, reducedMotion?: boolean, tier?: { bare?: boolean, rung?: number, name?: string, shadows?: boolean } | null, audio?: { landThump?: () => void } | null }} Ctx */
 export function createBonebrookLife(/** @type {Ctx} */ ctx) {
   const { scene } = ctx, still = !!ctx.reducedMotion;
   const group = new THREE.Group();
   group.name = 'bonebrook:life';
   scene.add(group);
+  const stones = createGroundStones({ scene: group, tier: ctx.tier }); // the loose stones and tufts on the ground (bonebrookstones.js; null on a LITE tier)
   const mat = litMaterial(0xffffff, { vertexColors: true, roughness: 0.9 });
   /** @template {THREE.Mesh} M @param {M} m @param {string} name */
   const flag = (m, name) => { m.name = name; m.castShadow = false; m.receiveShadow = false; m.frustumCulled = false; m.userData.noMerge = true; m.userData.noCast = true; m.userData.noContactShadow = true; return m; };
@@ -132,7 +134,9 @@ export function createBonebrookLife(/** @type {Ctx} */ ctx) {
     clockT: () => T,
     /** Triangles the life costs this frame. */
     triangles: () => (bodyGeo.attributes.position.count / 3) * n + (neckGeo.attributes.position.count / 3) * n + [digbyBodyGeo, digbyHeadGeo, digbyEyesGeo].reduce((s, g) => s + g.attributes.position.count / 3, 0),
+    stones,
     dispose() {
+      stones?.dispose();
       scene.remove(group);
       for (const g of [bodyGeo, neckGeo, digbyBodyGeo, digbyHeadGeo, digbyEyesGeo]) g.dispose();
       mat.dispose();

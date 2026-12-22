@@ -5,6 +5,7 @@ import * as K from './hollowkit.js';
 import { drawHarbourAndGrove } from './silverleafparts.js';
 import { drawGardenCourtAndEdges } from './silverleafparts2.js';
 import { drawRockAndBark, weatherLevel } from './silverleafweather.js';
+import { dressGround } from './silverleafgroundtex.js';
 
 /** @param {import('three').Scene} scene @param {{ water?: { quality?: import('./silverleafweathkit.js').Tier } } | undefined} [ctx] */
 function draw(scene, ctx) {
@@ -13,6 +14,7 @@ function draw(scene, ctx) {
   drawGardenCourtAndEdges(kit, M);
   drawRockAndBark(kit, M, weatherLevel(ctx?.water?.quality)); // the weathered stone and bark (silverleafweather.js): LOW half, LITE none
   for (const m of kit.meshes()) { if (!m.castShadow) m.userData.noCast = true; scene.add(m); }
+  dressGround(scene); // the ground beauty pass: colour, tile, tufts and stones (silverleafgroundtex.js)
 }
 
 ST.b = Object.freeze({ draw, colliders: () => [] });
