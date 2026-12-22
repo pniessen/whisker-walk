@@ -2757,6 +2757,11 @@ describe('the damp forest floor (puddles and drifting oak leaves)', () => {
       expect(M_treehouseplan.TREEHOUSE_GROUND.y(p.x, p.z)).toBe(0);
     }
   });
+  it('no puddle lies over a plant or a prop: every spot keeps its wet bank clear of each grass tuft, flower, fern, shrub, stump, log, mushroom, the table and the post box', async () => {
+    await mk('high'); const plants = D.plantDiscs(); const spots = D.puddleSpots();
+    expect(plants.length).toBeGreaterThan(0);
+    for (const p of spots) for (const q of plants) expect(Math.hypot(p.x - q.x, p.z - q.z)).toBeGreaterThan(q.r + Math.max(p.rx, p.rz) * 1.6 + 0.1);
+  });
   it('two draw calls, at most 2,500 triangles, the bank lies lower than the water, no light', async () => {
     const { scene, damp } = await mk('high'); const ms = meshesOf(scene);
     expect(ms).toHaveLength(2);

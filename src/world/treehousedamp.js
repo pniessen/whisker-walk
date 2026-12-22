@@ -8,6 +8,10 @@ import * as THREE from 'three';
 import { makeDrift, tierOf } from './naturewater.js';
 import { streamOf } from './naturewatercore.js';
 import * as P from './treehouseplan.js';
+import { planGrass } from './treehousegrass.js';
+import { planBeauty } from './treehousebeauty.js';
+import { planDetail } from './treehousedetail.js';
+import { planProps } from './treehouseprops.js';
 
 const SEED = 0x7e11;
 /** Where the canopy lets go (the great oak and the near friends): { x, z, r (spread), height }. */
@@ -24,18 +28,48 @@ const WATER = Object.freeze({ mid: 0x9ab0c6, rim: 0x566c84 }); // the dusk sky i
 /** @typedef {{ x: number, z: number, rx: number, rz: number, yaw: number }} Puddle */
 
 /**
+ * Every ground plant and prop of the village, as a disc { x, z, r } (a puddle keeps clear of each): the grass patches, tufts and specks, the beauty and detail planters
+ * (patches, clumps, mushrooms, stumps, logs, tufts), the ferns and shrubs (the same places), the little table and the post box. Loose stones and fallen leaves are not plants: they are not counted.
+ * Pure plans, so the same village gives the same discs.
+ * @returns {{ x: number, z: number, r: number }[]}
+ */
+export function plantDiscs() {
+  /** @type {{ x: number, z: number, r: number }[]} */ const out = [];
+  const add = (/** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ r) => { out.push({ x, z, r }); };
+  // (the coloured earth of a grass or moss patch is ground, not a plant: only what stands up or flowers counts)
+  const g = planGrass();
+  for (const t of g.tufts) add(t.x, t.z, 0.3);
+  for (const t of g.specks) add(t.x, t.z, 0.3);
+  const b = planBeauty();
+  for (const c of b.clumps) add(c.x, c.z, 0.45 * c.s + 0.3);
+  for (const m of b.mushrooms) add(m.x, m.z, 0.4 * m.s + 0.2);
+  for (const s of b.stumps) add(s.x, s.z, s.r + 0.2);
+  for (const l of b.logs) for (const turn of [0, Math.PI / 2]) for (const f of [-0.5, 0, 0.5]) add(l.x + Math.cos(l.yaw + turn) * f * l.len, l.z + Math.sin(l.yaw + turn) * f * l.len, l.r + 0.3 + l.len * 0.25);
+  const d = planDetail();
+  for (const p of d.patches) for (const f of p.daisies) add(f.x, f.z, 0.12);
+  for (const t of d.tufts) add(t.x, t.z, 0.4);
+  for (const f of P.scatterFerns()) add(f.x, f.z, 0.9 * f.s + 0.2);
+  const pr = planProps();
+  add(pr.table.x, pr.table.z, Math.max(pr.table.w, pr.table.d) / 2 + 0.2);
+  add(pr.post.x, pr.post.z, 0.35);
+  return out;
+}
+
+/**
  * Seeded places for the puddles: on open ground the plan gives (flat, no deck, stair or bridge under any part of one), clear of every collider and wanderer spot, of the spawn,
- * and of each other. The same seed gives the same places.
+ * of every plant and prop (plantDiscs: the wet bank reaches out past the water, so the check counts that reach), and of each other. The same seed gives the same places.
  * @param {number} [seed]
  * @returns {Puddle[]}
  */
 export function puddleSpots(seed = SEED) {
-  const rnd = streamOf(seed, 3), cols = P.treehouseColliders(), out = /** @type {Puddle[]} */ ([]);
+  const rnd = streamOf(seed, 3), cols = P.treehouseColliders(), out = /** @type {Puddle[]} */ ([]), plants = plantDiscs();
   /** @type {readonly { x: number, z: number }[]} */ const keep = [...P.TREEHOUSE_POIS, P.TREEHOUSE_SPAWN, ...P.TREEHOUSE_SCENICS];
-  for (let tries = 0; tries < 900 && out.length < PUDDLES; tries++) {
-    const x = -15 + rnd() * 30, z = 1 + rnd() * 27, big = out.length % 3 === 0, rx = (big ? 1.5 : 0.95) + rnd() * 0.5, rz = rx * (0.6 + rnd() * 0.3), yaw = rnd() * Math.PI, R = rx + 0.45;
+  for (let tries = 0; tries < 4000 && out.length < PUDDLES; tries++) {
+    const x = -22 + rnd() * 44, z = -6 + rnd() * 34, big = out.length % 3 === 0, rx = (big ? 1.5 : 0.95) + rnd() * 0.5, rz = rx * (0.6 + rnd() * 0.3), yaw = rnd() * Math.PI, R = rx + 0.45;
     if (cols.some((c) => Math.hypot(x - c.x, z - c.z) < c.r + R + 0.5)) continue;
     if (keep.some((k) => Math.hypot(x - k.x, z - k.z) < R + (k === P.TREEHOUSE_SPAWN ? 1.2 : 0.9))) continue;
+    const reach = Math.max(rx, rz) * 1.6 + 0.1;
+    if (plants.some((q) => Math.hypot(x - q.x, z - q.z) < q.r + reach)) continue;
     if (out.some((o) => Math.hypot(x - o.x, z - o.z) < R + Math.max(o.rx, o.rz) + 2.4)) continue;
     let flat = true; for (let a = 0; a < 8 && flat; a++) flat = Math.abs(P.TREEHOUSE_GROUND.y(x + Math.cos(a * 0.785) * R, z + Math.sin(a * 0.785) * R)) < 0.001;
     if (!flat || Math.abs(P.TREEHOUSE_GROUND.y(x, z)) > 0.001) continue;
