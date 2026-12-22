@@ -12,7 +12,7 @@ import { paintCanalLockGround } from './canallockgroundkit.js';
 import { dirtLevel } from './canallockdirtplan.js';
 import { windKit, addWindKit, drawCloth, drawReeds, holdReedsStill, drawLeaves, disposeLeaves, tickWind } from './canallockwind.js'; // beauty pass: wind and motion
 import { drawCorners, drawCornerFerns, holdCornerFernsStill, tickCornerFerns } from './canallockcorners.js';
-import { drawTrees, tickTrees, holdTreesStill } from './canallockplants.js'; // the nature kit's willows and alders (beauty pass: big plants)
+import { drawTrees, tickTrees, holdTreesStill } from './canallockplants.js'; import { createCanalLockWild } from './canallockwild.js'; // the nature kit's willows and alders (beauty pass: big plants)
 
 /** @type {WeakMap<import('three').Scene, ReturnType<typeof paintCanalLockGround>>} */ const painted = new WeakMap(); // each build's painted floor, tiered and torn down by that scene's life
 const withPainted = (/** @type {ReturnType<typeof createCanalLockLife>} */ life, /** @type {{ scene: import('three').Scene, tier?: unknown }} */ ctx) => {
@@ -25,10 +25,10 @@ const withPainted = (/** @type {ReturnType<typeof createCanalLockLife>} */ life,
 
 /** The life, with the kit's trees moving on its clock (the trees stand in the scene from draw; under reduced motion they are rebuilt once as the kit's still frame). */
 function createLifeAndTrees(/** @type {Parameters<typeof createCanalLockLife>[0]} */ ctx) {
-  const life = createCanalLockLife(ctx);
+  const life = createCanalLockLife(ctx), wild = createCanalLockWild(ctx); ctx.scene.add(wild.object);
   if (ctx.reducedMotion) { holdTreesStill(ctx.scene); holdReedsStill(ctx.scene); holdCornerFernsStill(ctx.scene); }
   drawLeaves(life.group, ctx.tier, !!ctx.reducedMotion);
-  return { ...life, dispose() { life.dispose(); disposeLeaves(); }, update(/** @type {number} */ dt, /** @type {number} */ t, /** @type {{ x: number, z: number } | undefined} */ cat) { life.update(dt, t, cat); tickTrees(t, cat); tickCornerFerns(t, cat); if (!ctx.reducedMotion) tickWind(t, cat); } };
+  return { ...life, dispose() { ctx.scene.remove(wild.object); wild.dispose(); life.dispose(); disposeLeaves(); }, update(/** @type {number} */ dt, /** @type {number} */ t, /** @type {{ x: number, z: number } | undefined} */ cat) { life.update(dt, t, cat); tickTrees(t, cat); tickCornerFerns(t, cat); if (!ctx.reducedMotion) tickWind(t, cat); wild.update(t, cat ?? null); } };
 }
 
 ST.b = Object.freeze({
