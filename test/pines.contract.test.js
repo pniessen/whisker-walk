@@ -415,3 +415,99 @@ describe('the needle litter', () => {
     expect(tint(60, 0)).toEqual([1, 1, 1]);
   });
 });
+
+// ---------- landmark and walls (beauty pass: the truce stones in layers, the island bridge with piles and a rope rail) ----------
+// Static, seeded, no motion: reduced motion has the same still frame as any other. LOW draws about half, LITE none.
+const { truceStoneData } = await import('../src/world/pinesstones.js');
+const { bridgeDressPlan, bridgeDressData, bridgeLevel, BRIDGE_DRESS_CAP } = await import('../src/world/pinesbridge.js');
+const { BRIDGE_DECK } = await import('../src/world/island.js');
+const { segDist } = await import('../src/segdist.js');
+
+describe('landmark and walls: the truce stones', () => {
+  const stone = (k) => truceStoneData(k, TRUCE_R, TRUCE_H);
+  it('is seeded, finite, and the two stones differ', () => {
+    for (const k of ['truce-0', 'truce-1']) {
+      expect(Array.from(stone(k).position)).toEqual(Array.from(stone(k).position));
+      expect(Array.from(stone(k).position).every(Number.isFinite)).toBe(true);
+    }
+    expect(Array.from(stone('truce-0').position)).not.toEqual(Array.from(stone('truce-1').position));
+  });
+  it('keeps the old foot and height: inside the collider below 0.3 m, about 1.25 m tall, flat on the ground', () => {
+    for (const k of ['truce-0', 'truce-1']) {
+      const v = verts(stone(k));
+      for (const [x, y, z] of v) {
+        const h = Math.hypot(x, z);
+        if (y < 0.3) expect(h, `${k} foot at y ${y}`).toBeLessThanOrEqual(TRUCE_R + 0.02);
+        expect(h, `${k} at y ${y}`).toBeLessThanOrEqual(TRUCE_R + 0.08);
+      }
+      const top = Math.max(...v.map((p) => p[1]));
+      expect(top).toBeGreaterThanOrEqual(1.1);
+      expect(top).toBeLessThanOrEqual(1.35);
+      expect(Math.min(...v.map((p) => p[1]))).toBeCloseTo(0, 6);
+    }
+  });
+  it('is built in beds: many distinct tones, and a capped triangle count', () => {
+    const d = stone('truce-0');
+    const tones = new Set();
+    for (let i = 0; i < d.color.length; i += 3) tones.add(`${d.color[i].toFixed(2)},${d.color[i + 1].toFixed(2)},${d.color[i + 2].toFixed(2)}`);
+    expect(tones.size).toBeGreaterThan(12);
+    expect(d.index.length / 3).toBeLessThanOrEqual(330);
+  });
+  it('the Pines draws it: two layered meshes and the same two colliders', () => {
+    const scene = new THREE.Scene();
+    const area = pines.build(scene);
+    const truce = scene.getObjectByName('truceStones');
+    for (const s of truce.children) expect(s.geometry.index.count / 3).toBeGreaterThan(200);
+    expect(area.colliders.filter((c) => Math.hypot(c.x - 9, c.z - 3.6) < 0.01 || Math.hypot(c.x - 12.2, c.z - 3.6) < 0.01)).toHaveLength(2);
+  });
+});
+
+describe('landmark and walls: the island bridge dress', () => {
+  const triCount = (level) => bridgeDressData(bridgeDressPlan(level)).index.length / 3;
+  it('is seeded: the same plan and the same triangles every time', () => {
+    expect(bridgeDressPlan('high')).toEqual(bridgeDressPlan('high'));
+    expect(Array.from(bridgeDressData(bridgeDressPlan('high')).position)).toEqual(Array.from(bridgeDressData(bridgeDressPlan('high')).position));
+  });
+  it('stays off the deck: piles and stones stand outside the walkable strip, nothing rises above the planks across it', () => {
+    const P = bridgeDressPlan('high');
+    for (const p of P.posts) expect(Math.abs(p.t) - p.r * 1.1).toBeGreaterThan(BRIDGE_DECK.halfW + 0.05);
+    for (const s of P.stones) expect(Math.abs(s.t) - s.r * 1.2).toBeGreaterThan(BRIDGE_DECK.halfW + 0.05);
+    const d = bridgeDressData(P);
+    const nx = P.uz, nz = -P.ux;
+    for (let i = 0; i < d.position.length; i += 3) {
+      const t = (d.position[i] - P.land.x) * nx + (d.position[i + 2] - P.land.z) * nz;
+      if (Math.abs(t) < BRIDGE_DECK.halfW) expect(d.position[i + 1], 'a board seam is level with the deck top (0.12 + 4 mm)').toBeLessThanOrEqual(0.1241);
+    }
+  });
+  it('keeps clear of the paths and the truce stones', () => {
+    const P = bridgeDressPlan('high');
+    for (const s of P.stones) {
+      const x = P.land.x + P.ux * s.s + P.uz * s.t, z = P.land.z + P.uz * s.s - P.ux * s.t;
+      for (const [x1, z1, x2, z2] of pines.PINES_PATHS) expect(segDist(x, z, x1, z1, x2, z2) + s.r).toBeGreaterThan(0.5);
+      for (const [sx, sz] of [[9, 3.6], [12.2, 3.6]]) expect(Math.hypot(x - sx, z - sz)).toBeGreaterThan(0.9);
+    }
+  });
+  it('counts are capped; LOW is at most about half; LITE draws none; the mesh is one merged non-casting draw', () => {
+    expect(triCount('high')).toBeLessThanOrEqual(BRIDGE_DRESS_CAP);
+    expect(triCount('low')).toBeLessThanOrEqual(Math.ceil(triCount('high') * 0.6));
+    expect(bridgeLevel({ name: 'low' })).toBe('low');
+    expect(bridgeLevel({ bare: true })).toBe('lite');
+    const lite = new THREE.Scene();
+    pines.build(lite, { water: { quality: { bare: true } } });
+    expect(lite.getObjectByName('pines:bridgeDress')).toBeUndefined();
+    const high = new THREE.Scene();
+    pines.build(high);
+    const m = high.getObjectByName('pines:bridgeDress');
+    expect(m.material.vertexColors).toBe(true);
+    expect(m.userData.noCast).toBe(true);
+    expect(m.geometry.index.count / 3).toBe(triCount('high'));
+  });
+  it('holds one still frame under reduced motion: it has no life and no animated part', () => {
+    const scene = new THREE.Scene();
+    const area = pines.build(scene);
+    const m = scene.getObjectByName('pines:bridgeDress');
+    expect(m.userData.life).toBeUndefined();
+    expect(m.material.onBeforeCompile.toString()).toBe(new THREE.MeshStandardMaterial().onBeforeCompile.toString());
+    expect(JSON.stringify(area.pois)).not.toContain('bridgeDress');
+  });
+});
