@@ -4,7 +4,7 @@ import { ST } from './wattlestages.js';
 import { createKit, hollowMaterials } from './hollowkit.js';
 import { drawFences, drawFar } from './wattleland.js';
 import { createWattleLife } from './wattlelife.js';
-import { addBark } from './wattlebark.js';
+import { addBark } from './wattlebark.js'; import { addWalls } from './wattlewalls.js';
 import * as P from './wattleplan.js';
 import { drawRock, drawTrees, drawScatter, drawStation } from './wattleparts.js';
 
@@ -25,5 +25,5 @@ ST.b = Object.freeze({
     for (const m of kit.meshes()) scene.add(m);
   },
   colliders: () => [],
-  life: (/** @type {Parameters<typeof createWattleLife>[0]} */ ctx) => addBark(createWattleLife(ctx), ctx, [...P.ghostGums()], [...P.groveGums()]), // the life, plus the bark that hangs off the gums (wattlebark.js; LOW half, LITE none)
+  life: (/** @type {Parameters<typeof createWattleLife>[0]} */ ctx) => addWalls(addBark(createWattleLife(ctx), ctx, [...P.ghostGums()], [...P.groveGums()]), ctx), // the life, plus the bark that hangs off the gums (wattlebark.js) and the stone and walls (wattlewalls.js; LOW half, LITE none)
 });
