@@ -4,5 +4,5 @@
   "gaps": {"catalog":"mapstep","region":"mapstep","map":"mapstep","layout":"mapstep","land":"mapstep","icon":"mapstep","jobplaces":"devswitch","jobloader":"devswitch"},
   "coop": false,
   "life": true,
-  "staged": {"label":"kettlequay stages","stageCeiling":65,"totalCeiling":150,"stages":[["kettlequayb","b",["src/world/kettlequaystageb.js"],"the drawn pieces: out of the landing"]]}
+  "staged": {"label":"kettlequay stages","stageCeiling":65,"totalCeiling":150,"stages":[["kettlequayb","b",["src/world/kettlequaystageb.js"],"the drawn pieces: out of the landing"],["kettlequayc","c",["src/world/kettlequaystagec.js"],"the birds and insects (the nature kit)"]]}
 }
