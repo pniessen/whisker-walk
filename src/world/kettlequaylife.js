@@ -12,13 +12,15 @@ import { litMaterial } from '../render/materials.js';
 import * as P from './kettlequayplan.js';
 import * as L from './istanbulcatslifeplan.js';
 import * as Q from './kettlequaylifepose.js';
-import { createKettlequayFolk } from './kettlequayfolk.js';
+import { createKettlequayFolk } from './kettlequayfolk.js'; import { tickCrowns } from './kettlequaytrees.js'; // (the plane trees' sway: the walk's clock)
 import { createKettlequayWild } from './kettlequaywild.js';
+import { createKettlequayUndergrowth } from './kettlequayundergrowth.js';
+import { createKettlequayRock } from './kettlequayrock.js'; // the rock-and-bark beauty pass (null on a LITE tier)
 
 const mark = (/** @type {THREE.Object3D} */ o) => { o.castShadow = false; o.receiveShadow = false; Object.assign(o.userData, { noMerge: true, noCast: true, noContactShadow: true }); return o; };
 /** @typedef {{ root: THREE.Group, head: THREE.Object3D, tail?: THREE.Object3D }} Figure */
 
-export function createKettlequayLife(/** @type {{ scene: import('three').Scene, reducedMotion?: boolean, audio?: Record<string, ((volume?: number, pitch?: number) => void) | undefined> | null, tier?: { bare?: boolean, rung?: number } | null, people?: unknown, lodNear?: () => number }} */ ctx) {
+export function createKettlequayLife(/** @type {{ scene: import('three').Scene, reducedMotion?: boolean, audio?: Record<string, ((volume?: number, pitch?: number) => void) | undefined> | null, tier?: { bare?: boolean, rung?: number, name?: string, shadows?: boolean } | null, people?: unknown, lodNear?: () => number }} */ ctx) {
   const { scene } = ctx, still = !!ctx.reducedMotion, audio = ctx.audio ?? null;
   const bare = !!ctx.tier && (ctx.tier.bare === true || (ctx.tier.rung ?? 0) >= 7);
   const ground = P.createKettlequayGround();
@@ -94,9 +96,11 @@ export function createKettlequayLife(/** @type {{ scene: import('three').Scene, 
   const swifts = bare ? [] : Array.from({ length: Q.SWIFTS }, (_, i) => { const r = swift(); r.name = 'kettlequay:swift' + i; group.add(r); return r; });
 
   // the six shopkeepers and the round of doors (kettlequayfolk.js): the people only when the walk hands the people kit
+  const rock = createKettlequayRock(ctx);
   const folk = createKettlequayFolk({ scene, people: ctx.people, lodNear: ctx.lodNear, reducedMotion: still, audio, ground });
   const wild = createKettlequayWild({ ground: ground.y, reducedMotion: still, tier: ctx.tier }); // the hedgehogs and the lizard (the nature kit; kettlequaywild.js)
   group.add(wild.object);
+  const under = createKettlequayUndergrowth({ scene, tier: ctx.tier, reducedMotion: still }); // the weeds at the railing's foot, the garden entry and the plane trees, the pots' flowers (kettlequayundergrowth.js)
   const pose = { x: 0, z: 0, yaw: 0, go: false }, bp = { x: 0, z: 0, yaw: 0 }, sp = { x: 0, y: 0, z: 0, yaw: 0 };
   /** @type {number[]} */ const beat = L.SOUND_SPOTS.map(() => -1);
   /** @type {Record<string, number>} */ const noticed = {};
@@ -107,7 +111,7 @@ export function createKettlequayLife(/** @type {{ scene: import('three').Scene, 
     const step = Math.min(dt, 0.1);
     S += step;
     if (!still) T += step;
-    frames++;
+    frames++; tickCrowns(T, catAt);
     cats.forEach(({ c, f }, i) => {
       if (c.route) Q.routePose(c.route, 0.35, T, i, pose); else { pose.x = c.spot.x; pose.z = c.spot.z; pose.yaw = 0.4 + i; pose.go = false; }
       const w = noticed[c.name] = Math.max(Q.notice(pose.x, pose.z, catAt, Q.NOTICE.cat), c.name.startsWith('garden') ? folk.fx.heads() : 0); // (the tea keeper's plate: the wall's strays turn to her)
@@ -137,7 +141,7 @@ export function createKettlequayLife(/** @type {{ scene: import('three').Scene, 
       const flap = still ? 0.05 : Math.sin(T * 14 + i) * 0.4;
       (r.children[1]?.children ?? []).forEach((w, k) => { w.rotation.z = flap * (k ? -1 : 1); });
     });
-    folk.update(dt, _t, catAt);
+    folk.update(dt, _t, catAt); under.update(_t, catAt);
     wild.update(still ? 0 : S, catAt ?? null);
     const near = new Set(Q.soundsNear(catAt));
     L.SOUND_SPOTS.forEach((_s, i) => {
@@ -163,8 +167,9 @@ export function createKettlequayLife(/** @type {{ scene: import('three').Scene, 
     dispose() {
       if (disposed) return;
       disposed = true;
-      folk.dispose();
+      folk.dispose(); under.dispose();
       wild.dispose();
+      rock?.dispose();
       scene.remove(group);
       for (const g of geos.splice(0)) g.dispose();
       for (const m of mats.values()) m.dispose();

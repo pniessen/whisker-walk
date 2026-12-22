@@ -10,6 +10,7 @@ import { phrase, addPhrases } from '../clanphrases.js';
 import { placeName } from '../edition.js';
 import { sheets, lateSheetHtml } from './sheetseam.js';
 import { note } from '../diagnostics.js';
+import { postcardsOn } from '../postcardsflag.js';
 import { tvState } from '../tvseam.js';
 
 export function createHomeCloudSheets(ctx) {
@@ -56,9 +57,12 @@ export function createHomeCloudSheets(ctx) {
   // The Journal's passport page (src/passport.js) is a lazy chunk: it draws on the next render once it has come.
   let passport = /** @type {typeof import('../passport.js') | null} */ (null);
   let passportP = /** @type {Promise<void> | null} */ (null);
+  // With ?postcards=1 the postcard chunk (src/postcards.js) comes with it and each stamp opens into its card.
+  let postcards = /** @type {typeof import('../postcards.js') | null} */ (null);
   function passportHtml(s) {
-    if (passport) return passport.renderPassportHtml(s, { icons: { ...ICON, ...STREET_ICON }, name: (id) => placeName(id, s.edition, CATALOG), esc: escapeHtml });
-    passportP ??= import('../passport.js').then((m) => { passport = m; if (S.openSheet === 'journal') H.render(); }).catch((err) => { passportP = null; note('ui', err); });
+    const cards = postcardsOn();
+    if (passport && (!cards || postcards)) return passport.renderPassportHtml(s, { icons: { ...ICON, ...STREET_ICON }, name: (id) => placeName(id, s.edition, CATALOG), esc: escapeHtml, cards: cards ? postcards : undefined });
+    passportP ??= Promise.all([import('../passport.js'), cards ? import('../postcards.js') : null]).then(([m, c]) => { passport = m; postcards = c; if (S.openSheet === 'journal') H.render(); }).catch((err) => { passportP = null; note('ui', err); });
     return '';
   }
 

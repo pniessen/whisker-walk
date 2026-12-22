@@ -144,10 +144,10 @@ function dropFloors(/** @type {THREE.BufferGeometry} */ geo) {
 export function createKit(/** @type {string} */ prefix) {
   const buckets = /** @type {Map<string, { key: string, mat: THREE.Material, noCast: boolean, geos: THREE.BufferGeometry[] }>} */ (new Map());
   return {
-    put(/** @type {string} */ key, /** @type {THREE.Material} */ mat, /** @type {THREE.BufferGeometry} */ geo, /** @type {{ noCast?: boolean }} */ { noCast = false } = {}) {
+    put(/** @type {string} */ key, /** @type {THREE.Material} */ mat, /** @type {THREE.BufferGeometry} */ geo, /** @type {{ noCast?: boolean, keepUv?: boolean }} */ { noCast = false, keepUv = false } = {}) {
       let b = buckets.get(key);
       if (!b) buckets.set(key, (b = { key, mat, noCast, geos: [] }));
-      b.geos.push(geo);
+      b.geos.push(keepUv ? geo : (geo.attributes.uv?.array.fill(0), geo)); // (a piece of the rock-and-bark pass keeps its uv: the paint material's map is its painted atlas, and texel 0, 0 is white)
     },
     meshes(/** @type {((mesh: THREE.Mesh, pieces: THREE.BufferGeometry[]) => void) | undefined} */ mark = undefined) {
       return [...buckets.values()].map((b) => {
@@ -386,8 +386,8 @@ export function drawSquare(/** @type {Kit} */ kit, /** @type {Mats} */ M) {
 export function drawDrifts(/** @type {Kit} */ kit, /** @type {Mats} */ M) {
   P.scatterDrifts().forEach((k, i) => kit.put('paint', M.paint, paint(stand(ball(k.s, 8, 5).scale(1.6, 0.4, 1), k.x, k.z, -0.08, k.yaw), i % 3 ? COL.snowBright : COL.snow, Math.sin(i * 2.3)), { noCast: true }));
 }
-export function drawRocks(/** @type {Kit} */ kit, /** @type {Mats} */ M) {
-  P.scatterRocks().forEach((k, i) => {
+export function drawRocks(/** @type {Kit} */ kit, /** @type {Mats} */ M, /** @type {((i: number) => boolean) | null | undefined} */ skip = null) { // (skip: the rocks the rock-and-bark pass redraws, snowvillerock.js)
+  P.scatterRocks().forEach((k, i) => { if (skip?.(i)) return;
     kit.put('paint', M.paint, paint(stand(new THREE.DodecahedronGeometry(k.s, 0).scale(1, 0.75, 1).translate(0, k.s * 0.3, 0), k.x, k.z, 0, k.yaw), COL.rock, Math.sin(i * 2.7)));
     kit.put('paint', M.paint, paint(stand(ball(k.s * 0.8, 7, 4).scale(1, 0.4, 1).translate(0, k.s * 0.78, 0), k.x, k.z, 0, k.yaw), COL.snowBright), { noCast: true });
   });

@@ -1,0 +1,79 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Kettle Quay beauty pass: big plants, pictures</title>
+<style>html,body{margin:0;overflow:hidden;background:#000}</style>
+<!-- Kettle Quay beauty pass "big plants". The built place at dusk, with the plane trees of the tea garden and of the quay, drawn from the
+     arrival spawn and the promenade, a close view of one trunk, and one view with the cat. One frame per picture.
+     Driven by tools/verify/kettlequay-big-plants-shot.mjs: window.__shot(name), window.__stats(), window.__spots, window.__ready.
+     Not the whole walk: no post effects, HUD or sound. -->
+<script type="module">
+  import * as THREE from 'three';
+  import { setUpRenderer } from '/src/boot/rendersetup.js';
+  import { createSun, createFill } from '/src/render/rig.js';
+  import { buildCat } from '/src/cat/model.js';
+  import { loadKettlequayStages } from '/src/world/kettlequaystages.js';
+  import { build } from '/src/world/kettlequay.js';
+  import { ISTANBULCATS_SPAWN, PLANE_TREES } from '/src/world/istanbulcatsplan.js';
+
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  document.body.append(renderer.domElement);
+  const env = setUpRenderer(renderer, true);
+  renderer.setPixelRatio(1);
+  await loadKettlequayStages();
+  const scene = new THREE.Scene();
+  const area = build(scene, {});
+  scene.environment = env;
+  scene.environmentIntensity = 0.45;
+  const sun = createSun();
+  sun.color.setHex(area.duskLight.sunColor);
+  sun.intensity = area.duskLight.sunIntensity * 2.2;
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  Object.assign(sun.shadow.camera, { left: -60, right: 60, top: 60, bottom: -60, near: 1, far: 220 });
+  sun.position.setLength(80);
+  const fill = createFill(area.groundBounce);
+  scene.add(sun, fill);
+  const camera = new THREE.PerspectiveCamera(60, innerWidth / innerHeight, 0.1, 400);
+  if (innerWidth < innerHeight) { camera.fov = 80; camera.updateProjectionMatrix(); }
+  const cat = buildCat('tabby');
+  scene.add(cat);
+  const ground = area.ground;
+  const gy = (x, z) => ground.y(x, z);
+  const put = (x, z, yaw) => { cat.position.set(x, gy(x, z), z); cat.rotation.y = yaw; };
+  const cam = (eye, look) => {
+    camera.position.set(eye[0], gy(eye[0], eye[2]) + eye[1], eye[2]);
+    camera.lookAt(look[0], gy(look[0], look[2]) + look[1], look[2]);
+  };
+  const SPOTS = ['arrival', 'promenade', 'garden', 'trunk', 'cat', 'aerial'];
+  window.__spots = SPOTS;
+  window.__shot = (name) => {
+    const s = ISTANBULCATS_SPAWN;
+    if (name === 'arrival') {
+      // the arrival: from the spawn, eye height, looking west-north at the quay's three trees
+      cam([s.x + 1.5, 1.7, s.z - 0.4], [12, 4, 28.6]);
+    } else if (name === 'promenade') {
+      // the promenade: along the quay from the east end, looking west past the trees
+      cam([30, 1.7, 33.2], [-6, 3, 28]);
+    } else if (name === 'garden') {
+      // the tea garden from its south entry, looking north up the rows of plane trees
+      cam([30, 2.2, 24.5], [27, 4, 1]);
+    } else if (name === 'trunk') {
+      // close: one garden trunk at arm's length, the bark and the crown above
+      const t = PLANE_TREES[1];
+      cam([t.x - 2.6, 1.6, t.z + 3.4], [t.x, 2.4, t.z]);
+    } else if (name === 'cat') {
+      // the cat on the quay with the quay tree behind her
+      // fixed spot (the quay's middle tree's place), so the same camera serves main, which has no quay trees
+      const t = { x: 26.5, z: 28.4 };
+      put(t.x - 2.2, t.z + 2.6, Math.PI * 0.85);
+      cam([t.x + 1.2, 2.0, t.z + 5.4], [t.x - 1.4, 1.0, t.z + 0.4]);
+    } else {
+      // an aerial view over the garden and the quay
+      cam([26, 30, 42], [24, 0, 12]);
+    }
+    renderer.render(scene, camera);
+    return name;
+  };
+  window.__stats = () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles });
+  window.__ready = true;
+</script>
