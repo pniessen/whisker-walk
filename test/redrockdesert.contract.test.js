@@ -147,41 +147,35 @@ describe('Red Rock Desert: the life (slice 2)', () => {
   });
 });
 
-// ---- Beauty pass: big plants (the kit's pinyons and bunchgrass on the old trees' and sagebrush's spots) ----
+// ---- Beauty pass: big plants (the kit's bunchgrass tufts on the old sagebrush spots; the old trees stay) ----
 import * as RP from '../src/world/redrockdesertplants.js';
 
 describe('Red Rock Desert: big plants (beauty pass)', () => {
-  const draw = (tier, still = true) => { const s = new THREE.Scene(); RP.drawPlants(s, tier, still); const out = RP.livePlants().map((p) => ({ count: p.stats.count, each: p.stats.trianglesEach, tris: p.stats.count * p.stats.trianglesEach, object: p.object })); return out; };
-  const trees = () => RP.pinyonPlan(), tufts = () => RP.tuftPlan();
-  it('plants the same trees and tufts from the same seed, every time', () => {
-    expect(RP.pinyonPlan()).toEqual(RP.pinyonPlan());
+  const draw = (tier, still = true) => { const s = new THREE.Scene(); RP.drawPlants(s, tier, still); return RP.livePlants().map((p) => ({ count: p.stats.count, each: p.stats.trianglesEach, tris: p.stats.count * p.stats.trianglesEach })); };
+  const tufts = () => RP.tuftPlan();
+  it('plants the same tufts from the same seed, every time', () => {
     expect(RP.tuftPlan()).toEqual(RP.tuftPlan());
-    const a = draw('high').map((p) => [p.count, p.each]), b = draw('high').map((p) => [p.count, p.each]);
-    expect(a).toEqual(b);
+    expect(draw('high').map((p) => [p.count, p.each])).toEqual(draw('high').map((p) => [p.count, p.each]));
   });
-  it('stands every pinyon on, or within reach of, a collider of the plan (no new collider) and every tuft inside its zone, off the paths', () => {
-    for (const t of trees()) { expect(inside(t.x, t.z)).toBe(true); expect(colliders().some((c) => Math.hypot(t.x - c.x, t.z - c.z) < c.r + 0.3), `${t.x},${t.z}`).toBe(true); }
-    for (const t of tufts()) { expect(inside(t.x, t.z)).toBe(true); expect(P.pathGap(t.x, t.z), `${t.x},${t.z}`).toBeGreaterThan(0.5); expect(P.inWater(t.x, t.z)).toBe(false); }
-    for (const t of [...trees(), ...tufts()]) expect(t.scale).toBeLessThanOrEqual(1.4);
+  it('stands every tuft inside its zone, off the paths, never in water, at kit size', () => {
+    for (const t of tufts()) { expect(inside(t.x, t.z)).toBe(true); expect(P.pathGap(t.x, t.z), `${t.x},${t.z}`).toBeGreaterThan(0.5); expect(P.inWater(t.x, t.z)).toBe(false); expect(t.scale).toBeLessThanOrEqual(1.4); }
   });
-  it('keeps the counts capped (9,300 triangles at most on HIGH (the old lumps drew about 4,300: the pass adds under 5,000 net)), trees on every setting, tufts joined at a few centimetres', () => {
-    const hi = draw('high'), low = draw('low'), lite = draw('lite');
-    expect(hi[0].count).toBe(trees().length);
-    expect(hi.reduce((n, p) => n + p.tris, 0)).toBeLessThanOrEqual(9300);
-    expect(low[0].count).toBe(trees().length); // keep: 'all': no collider is ever left bare
-    expect(lite[0].count).toBe(trees().length);
-    expect(low.reduce((n, p) => n + p.tris, 0)).toBeLessThanOrEqual(hi.reduce((n, p) => n + p.tris, 0)); // the trees and tufts use the kit's cheap shape on HIGH too (the broadleaf's full 832 would not fit), so LOW draws the same
-    expect(lite.reduce((n, p) => n + p.tris, 0)).toBeLessThan(low.reduce((n, p) => n + p.tris, 0));
+  it('keeps the count capped (one mesh, 5,000 triangles at most), the same on every setting, joined at a few centimetres', () => {
+    const hi = draw('high'), low = draw('low');
+    expect(hi.length).toBe(1);
+    expect(hi[0].count).toBe(tufts().length);
+    expect(hi[0].tris).toBeLessThanOrEqual(5000);
+    expect(low[0].count).toBe(hi[0].count);
     for (const t of tufts()) { const near = tufts().filter((o) => Math.hypot(o.x - t.x, o.z - t.z) < 0.5).length; expect(near).toBeGreaterThanOrEqual(1); }
   });
-  it('leaves no old lump behind: the stage draws no hand-made tree or bush and uses none of the kit\'s shrub, vine, fern or willow', () => {
-    const stage = readSource('src/world/redrockdesertstageb.js'), mine = readSource('src/world/redrockdesertplants.js');
-    expect(stage).not.toMatch(/'sage'|P\.LOOK\.juniper|flatsScatter|windowsScatter/);
-    expect(mine.replace(/\/\/.*$/gm, '')).not.toMatch(/makeShrub|makeVine|makeFern|willow|Math\.random|Date\.now|performance\.now/);
+  it('leaves no old sagebrush blob behind and uses none of the kit\'s shrub, vine, fern or willow, nor a barrel import', () => {
+    const stage = readSource('src/world/redrockdesertstageb.js'), mine = readSource('src/world/redrockdesertplants.js').replace(/\/\/.*$/gm, '');
+    expect(stage).not.toMatch(/'sage'/);
+    expect(mine).not.toMatch(/makeShrub|makeVine|makeFern|willow|Math\.random|Date\.now|performance\.now|natureplant\.js|grass\.js/);
   });
   it('holds one still frame under reduced motion and sways otherwise; the life takes the plants away with it', () => {
     const s = new THREE.Scene(), area = build(s, { water: { quality: 'high', reducedMotion: true } });
-    const grass = () => RP.livePlants()[1].object.children[0];
+    const grass = () => RP.livePlants()[0].object.children[0];
     const life = area.life({ scene: s, reducedMotion: true }), before = JSON.stringify(grass().material.userData.plantUniforms?.uTime ?? 0);
     for (let i = 0; i < 20; i++) life.update(0.1, i * 0.1, { x: 0, z: 30 });
     expect(JSON.stringify(grass().material.userData.plantUniforms?.uTime ?? 0)).toBe(before);
