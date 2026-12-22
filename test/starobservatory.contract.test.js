@@ -390,3 +390,46 @@ describe('Star Observatory: the look (the night pass)', () => {
     life.dispose?.();
   });
 });
+
+describe('Star Observatory: the look, pass 2 (sky, meadow, hills, gate, pond)', () => {
+  it('grades the sky on one back-facing dome that ignores fog and depth, rose at the hills to blue-black overhead', async () => {
+    const Hz = await import('../src/world/starobservatoryhorizon.js'), dome = Hz.skyDome(), mat = /** @type {any} */ (dome.material);
+    expect(mat.side).toBe(THREE.BackSide); expect(mat.fog).toBe(false); expect(mat.depthWrite).toBe(false);
+    const lum = (/** @type {number} */ h) => new THREE.Color(h).getHSL({ h: 0, s: 0, l: 0 }).l;
+    expect(lum(Hz.SKY_STOPS[0][1])).toBeGreaterThan(lum(Hz.SKY_STOPS[Hz.SKY_STOPS.length - 1][1]));
+    const hills = Hz.ridges();
+    expect(hills.userData.noCast).toBe(true);
+    expect(/** @type {any} */ (Hz.villageLights()).geometry.attributes.position.count).toBeGreaterThan(5);
+  });
+  it('stands the gate ahead of the spawn so it is seen whole, lines the path with lanterns, and finds the astronomer a corner', async () => {
+    expect(P.GATE.z).toBeLessThan(S.z);
+    const D = await import('../src/world/starobservatorydress.js');
+    expect(readSource('src/world/starobservatorystageb.js')).toMatch(/drawLanterns\(kit\)/);
+    expect(D.astronomerSpot()).toBeTruthy();
+  });
+  it('dresses the meadow only where it is free: off the paths, the solids, the water and the story\'s places', async () => {
+    const D = await import('../src/world/starobservatorydress.js');
+    let free = 0;
+    for (let x = -32; x <= 32; x += 1.5) for (let z = -32; z <= 32; z += 1.5) {
+      if (!D.dressFree(x, z, 0.8, [])) continue;
+      free++;
+      expect(P.onPath(x, z), `${x},${z}`).toBe(false); expect(hit(x, z, 0.8), `${x},${z}`).toBeUndefined(); expect(P.inWater(x, z)).toBe(false);
+    }
+    expect(free).toBeGreaterThan(40);
+    const a = D.astronomerSpot();
+    expect(a && Math.hypot(a.x - P.CHART_TABLE.x, a.z - P.CHART_TABLE.z)).toBeGreaterThanOrEqual(6.5);
+  });
+  it('keeps the pond dark and still and the fireflies tiny, fading almost out between flashes', () => {
+    expect(new THREE.Color(P.LOOK.water).getHSL({ h: 0, s: 0, l: 0 }).l).toBeLessThan(0.4);
+    const f = { x: 0, y: 0, z: 0, glow: 0 };
+    let lo = 1;
+    for (let T = 0; T < 20; T += 0.05) { Q.fireflyPose(0, T, f); lo = Math.min(lo, f.glow); }
+    expect(lo).toBeLessThan(0.1);
+    const sc = new THREE.Scene(), life = build(sc).life({});
+    const core = /** @type {any} */ (sc.getObjectByName('starobservatory:fireflies')), halo = /** @type {any} */ (sc.getObjectByName('starobservatory:firefly-glow'));
+    core.geometry.computeBoundingSphere();
+    expect(core.geometry.boundingSphere.radius).toBeLessThan(0.08);
+    expect(halo?.isPoints).toBe(true);
+    life.dispose?.();
+  });
+});
