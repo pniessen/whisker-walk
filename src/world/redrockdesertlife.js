@@ -12,6 +12,7 @@ import { litMaterial } from '../render/materials.js';
 import * as K from './hollowkit.js';
 import * as M from './redrockdesertlifemove.js';
 import { LIFE_COUNTS } from './redrockdesertlifeplan.js';
+import { createRedrockdesertWild } from './redrockdesertwild.js'; // the nature kit's lizard and cottontails (stage c)
 
 const mark = (/** @type {THREE.Object3D} */ o) => { o.castShadow = false; o.receiveShadow = false; Object.assign(o.userData, { noMerge: true, noCast: true, noContactShadow: true }); return o; };
 const merged = (/** @type {THREE.BufferGeometry[]} */ parts) => { const g = mergeGeometries(parts) ?? new THREE.BufferGeometry(); for (const p of parts) p.dispose(); return g; };
@@ -56,7 +57,7 @@ const SPECIES = {
 
 /** @typedef {keyof typeof SPECIES} Kind */
 
-export function createRedrockdesertLife(/** @type {{ scene: import('three').Scene, reducedMotion?: boolean, tier?: { bare?: boolean, rung?: number } | null, audio?: Record<string, ((v?: number) => void) | undefined> | null }} */ ctx) {
+export function createRedrockdesertLife(/** @type {{ scene: import('three').Scene, reducedMotion?: boolean, tier?: { bare?: boolean, rung?: number, name?: string } | null, audio?: Record<string, ((v?: number) => void) | undefined> | null }} */ ctx) {
   const { scene } = ctx, still = !!ctx.reducedMotion;
   const bare = !!ctx.tier && (ctx.tier.bare === true || (ctx.tier.rung ?? 0) >= 7);
   const group = new THREE.Group();
@@ -76,6 +77,8 @@ export function createRedrockdesertLife(/** @type {{ scene: import('three').Scen
     group.add(root);
     return { id, kind, root, head, tail, where, pose: /** @type {M.Pose} */ ({ x: 0, y: 0, z: 0, yaw: 0, head: 0, walking: false, watching: false, step: 0 }), phase: id.length * 1.7 + id.charCodeAt(id.length - 1) };
   };
+  const wild = createRedrockdesertWild({ reducedMotion: still, tier: ctx.tier });
+  scene.add(wild.object); // in the scene beside the life's group (the group's own children are the older cast)
   const cast = [
     make('mosey', 'tortoise', (T, cat, o) => M.poseAt(M.MOSEY_LOOP, T, cat, o)),
     make('skitter', 'roadrunner', (T, cat, o) => M.poseAt(M.SKITTER_LOOP, T, cat, o)),
@@ -94,6 +97,7 @@ export function createRedrockdesertLife(/** @type {{ scene: import('three').Scen
     if (disposed) return;
     if (!still) T += Math.min(dt, 0.1);
     drawn++;
+    wild.update(still ? 0 : T, cat ?? null);
     for (const a of cast) {
       const p = a.where(T, cat, a.pose);
       const hop = a.kind === 'jackrabbit' ? (p.walking ? Math.abs(Math.sin(p.step * 1.1)) * 0.28 : 0) : p.walking ? Math.abs(Math.sin(p.step)) * 0.02 : 0;
@@ -122,12 +126,14 @@ export function createRedrockdesertLife(/** @type {{ scene: import('three').Scen
   return {
     update,
     group,
+    wild, // the kit's lizard and cottontails (a test and the picture page read them)
     /** What the last frame shows (a test and the picture sheet read it). */
     state: () => ({ frames: drawn, T, count: cast.length, counts: { ...LIFE_COUNTS }, sounds: { ...played }, animals: Object.fromEntries(cast.map((a) => [a.id, { x: a.pose.x, y: a.pose.y, z: a.pose.z, yaw: a.pose.yaw, head: a.pose.head, walking: a.pose.walking }])) }),
     dispose() {
       if (disposed) return;
       disposed = true;
       scene.remove(group);
+      scene.remove(wild.object); wild.dispose();
       for (const g of geos) g.dispose();
       mat.dispose();
     },

@@ -146,3 +146,44 @@ describe('Red Rock Desert: the life (slice 2)', () => {
     expect(() => { life.update(0.016, 0, { x: 0, z: 20 }); life.dispose(); life.dispose(); life.update(0.016, 0, undefined); }).not.toThrow();
   });
 });
+
+// ---- Beauty pass: the wild animals (a collared lizard and two cottontails, the nature kit's bodies; redrockdesertwild.js, stage c) ----
+import * as W from '../src/world/redrockdesertwild.js';
+describe('Red Rock Desert: the wild animals (beauty pass)', () => {
+  const wildOf = (opts) => build(new THREE.Scene()).life(opts).wild;
+  it('places one lizard and two cottontails inside the zone, off every path, collider, spot and the pool, 1 to 4 m from a path', () => {
+    expect(W.WILD.map((a) => a.kind)).toEqual(['lizard', 'rabbit', 'rabbit']);
+    const others = [LP.MOSEY_SPOT, LP.LIZARD_SPOT, LP.WREN_SPOT, ...LP.RAVEN_SPOTS, ...LP.JACKRABBIT_SPOTS];
+    for (const a of W.WILD) {
+      expect([a.kind, a.x, a.z, inside(a.x, a.z), hit(a.x, a.z, 0.8), P.inWater(a.x, a.z)]).toEqual([a.kind, a.x, a.z, true, undefined, false]);
+      const gap = P.pathGap(a.x, a.z);
+      expect([a.x, a.z, gap >= 1 && gap <= 4]).toEqual([a.x, a.z, true]);
+      for (const o of others) expect(Math.hypot(a.x - o.x, a.z - o.z)).toBeGreaterThan(4);
+    }
+  });
+  it('is the same every time, counts capped, at most 2,500 triangles in one draw call, LOW at most half, LITE none', () => {
+    const tri = (w) => w.info.triangles, a = wildOf({}), again = wildOf({});
+    expect(a.info).toEqual(again.info);
+    expect(a.info.count).toBe(3); expect(a.info.drawCalls).toBe(1); expect(tri(a)).toBeLessThanOrEqual(2500);
+    const low = wildOf({ tier: { name: 'low', rung: 0 } }), lite = wildOf({ tier: { bare: true } });
+    expect(low.info.count).toBeLessThanOrEqual(Math.ceil(a.info.count / 2)); expect(tri(low)).toBeLessThanOrEqual(tri(a) / 2 + 400);
+    expect(lite.info.count).toBe(0); expect(lite.info.drawCalls).toBe(0);
+    expect(wildOf({ tier: { rung: 6 } }).info.count).toBe(0);
+  });
+  it('holds one steady frame under reduced motion and never steps onto a path or collider while moving', () => {
+    const run = (reducedMotion) => { const s = new THREE.Scene(), life = build(s).life({ reducedMotion }); const pos = () => life.wild.object.children[0]?.geometry?.attributes.position.array.slice(0, 600).join(','); const first = pos(); for (let i = 0; i < 400; i++) life.update(0.1, i * 0.1, { x: 0, z: 22 }); const last = pos(); life.dispose(); return [first, last]; };
+    const still = run(true), live = run(false);
+    expect(still[0]).toBe(still[1]);
+    expect(live[0]).not.toBe(live[1]);
+    const life = build(new THREE.Scene()).life({});
+    for (let i = 0; i < 600; i++) { life.update(0.1, i * 0.1, { x: 3, z: 19 }); for (const an of life.wild.animals) expect([an.x, an.z, W.wildFree(an.x, an.z)]).toEqual([an.x, an.z, true]); }
+    life.dispose();
+  });
+  it('reads the kit only from its lazy stage, draws no random number, and names no coyote, fox or people', () => {
+    const src = readSource('src/world/redrockdesertwild.js');
+    expect(src).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(/);
+    expect(src.replace(/\/\/.*$/gm, '')).not.toMatch(/coyote|fox|person|people|child|human|petroglyph|pictograph/i);
+    expect(readSource('src/world/redrockdesertstageb.js') + readSource('src/world/redrockdesert.js')).not.toMatch(/natureanimals/);
+    expect(readSource('src/world/redrockdesertstagec.js')).toMatch(/natureanimals\.js/);
+  });
+});
