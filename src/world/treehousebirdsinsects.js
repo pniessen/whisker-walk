@@ -16,7 +16,7 @@ const FLOCK = Object.freeze([
 
 // the daisy bed: four heads, a loose cluster on the east side of the path
 const BED = Object.freeze([
-  { x: 7.4, z: 11.2, yaw: 0.2 }, { x: 8.1, z: 11.9, yaw: 1.4, scale: 1.1 }, { x: 7.8, z: 12.8, yaw: 2.7 }, { x: 8.6, z: 10.9, yaw: -0.8, scale: 0.92 },
+  { x: 7.4, z: 11.2, yaw: 0.2, scale: 1.8 }, { x: 8.1, z: 11.9, yaw: 1.4, scale: 2 }, { x: 7.8, z: 12.8, yaw: 2.7, scale: 1.8 }, { x: 8.6, z: 10.9, yaw: -0.8, scale: 1.6 },
 ]);
 
 /**
