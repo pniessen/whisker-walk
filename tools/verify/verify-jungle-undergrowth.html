@@ -27,7 +27,7 @@
   let under = null;
   if (!q.has('before')) {
     const m = await import('/src/world/jungleundergrowth.js').then((x) => x, () => null);
-    if (m) under = await m.createUndergrowth({ scene, tier, reducedMotion: reduced });
+    if (m) { under = m.createUndergrowth({ scene, tier, reducedMotion: reduced }); await under.ready; }
   }
   const fog = scene.fog;
   scene.environment = env;

@@ -2241,7 +2241,7 @@ describe('clarity: the Rain Supper is seen from the way in', () => {
 // The Jungle lodge, beauty pass: the undergrowth (kit meadow drifts and wildflowers beside the arrival). Two draw calls, no collider, no light.
 describe('Jungle undergrowth', () => {
   const tris = (/** @type {any} */ o) => { let n = 0; o.traverse((/** @type {any} */ m) => { if (m.isMesh) n += ((m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count) / 3) * (m.isInstancedMesh ? m.count : 1); }); return n; };
-  const make = async (/** @type {any} */ tier, reducedMotion = false) => { const M = await import('../src/world/jungleundergrowth.js'); const scene = new __s0.Scene(); const u = M.createUndergrowth({ scene, tier, reducedMotion }); return { M, scene, u }; };
+  const make = async (/** @type {any} */ tier, reducedMotion = false) => { const M = await import('../src/world/jungleundergrowth.js'); const scene = new __s0.Scene(); const u = M.createUndergrowth({ scene, tier, reducedMotion }); await u.ready; return { M, scene, u }; };
   it('makes the same plants for the same seed, and exactly two draw calls on high', async () => {
     const a = await make('high'); const b = await make('high');
     expect(a.M.flowerSpots()).toEqual(a.M.flowerSpots()); expect(tris(a.u.meadow.object)).toBe(tris(b.u.meadow.object));

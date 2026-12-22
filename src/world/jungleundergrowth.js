@@ -4,9 +4,6 @@
 // the ground they stand on, never a lawn green. Two new draw calls (the meadow, the flowers), about 2,400 triangles on the high setting. Lives in the lazy story stage (junglestagestory.js).
 // Seeded only (the kit's own seeds); no collider, no light, no mesh of its own. LOW draws about half (the kit thins it: not halved again here), LITE draws none; reduced motion holds the kit's still frame.
 // =============================================================================
-import { makeMeadow } from './natureplantmeadow.js';
-import { makeFlowers } from './natureplantflora.js';
-import { tierName } from './natureplantbase.js';
 import { mulberry32 } from '../rng.js';
 import * as P from './jungleplan.js';
 
@@ -36,29 +33,39 @@ export function undergrowthOk(/** @type {number} */ x, /** @type {number} */ z, 
 
 /** The wildflowers' places: seeded, inside the drifts, a little apart. Pure. */
 export function flowerSpots(n = UNDER.flowers, solid = P.jungleColliders()) {
-  const rnd = mulberry32(UNDER.seed ^ 0x77); /** @type {{ x: number, z: number, y: number, scale: number }[]} */ const out = [];
+  const rnd = mulberry32(UNDER.seed ^ 0x77);
+  /** @type {{ x: number, z: number, y: number, scale: number }[]} */
+  const out = [];
   for (let i = 0; i < n * 60 && out.length < n; i++) {
-    const d = DRIFTS[out.length % DRIFTS.length]; const a = rnd() * Math.PI * 2; const r = Math.sqrt(rnd()) * d.r * 0.85; const x = d.x + Math.cos(a) * r; const z = d.z + Math.sin(a) * r;
+    /** @type {{ x: number, z: number, r: number }} */ const d = DRIFTS[out.length % DRIFTS.length]; /** @type {number} */ const a = rnd() * Math.PI * 2; /** @type {number} */ const r = Math.sqrt(rnd()) * d.r * 0.85; /** @type {number} */ const x = d.x + Math.cos(a) * r; /** @type {number} */ const z = d.z + Math.sin(a) * r;
     if (!undergrowthOk(x, z, solid) || out.some((o) => Math.hypot(o.x - x, o.z - z) < 0.55)) continue;
     out.push({ x, z, y: P.jungleY(x, z), scale: 0.9 + rnd() * 0.1 });
   }
   return out;
 }
 
-/** `ctx` = { scene, tier, reducedMotion }. Returns { meadow, flowers, update(t, cat), dispose() }; on LITE nothing is drawn. */
-export function createUndergrowth(/** @type {{ scene: { add: (o: object) => void, remove: (o: object) => void }, tier?: unknown, reducedMotion?: boolean }} */ { scene, tier = 'high', reducedMotion = false }) {
-  const solid = P.jungleColliders(); const rung = tierName(tier);
-  if (rung === 'lite') return { meadow: null, flowers: null, update() {}, dispose() {} };
-  const xs = DRIFTS.map((d) => d.x); const zs = DRIFTS.map((d) => d.z); const R = Math.max(...DRIFTS.map((d) => d.r));
-  const meadow = makeMeadow({
-    area: { minX: Math.min(...xs) - R, maxX: Math.max(...xs) + R, minZ: Math.min(...zs) - R, maxZ: Math.max(...zs) + R }, ok: (x, z) => undergrowthOk(x, z, solid), count: UNDER.tufts, edge: 0.9, back: [0, -1],
-    flowers: 0.3, colours: UNDER.petals, grass: UNDER.grass, seedColours: [...UNDER.seeds], height: 1, y: P.jungleY, seed: UNDER.seed, tier: rung, reducedMotion,
+/** @typedef {{ object: import('three').Object3D, update: (t: number, cat?: { x: number, z: number }) => void, dispose: () => void }} KitPlants */
+/** The kit's own tier words from the world's tier (the lite rung, 5 and up or bare, draws none). */
+const rungOf = (/** @type {string | { name?: string, rung?: number, bare?: boolean } | null | undefined} */ tier) => (!tier ? 'high' : typeof tier === 'string' ? (tier === 'lite' || tier === 'low' ? tier : 'high') : tier.bare || (tier.rung ?? 0) >= 5 ? 'lite' : tier.name === 'low' || (tier.rung ?? 0) >= 3 ? 'low' : 'high');
+
+/** `ctx` = { scene, tier, reducedMotion }. Returns { meadow, flowers, ready, update(t, cat), dispose() }; the kit loads lazily (its own chunk), so meadow and flowers are null until `ready` resolves; on LITE nothing is ever drawn. */
+export function createUndergrowth(/** @type {{ scene: { add: (o: object) => void, remove: (o: object) => void }, tier?: string | { name?: string, rung?: number, bare?: boolean } | null, reducedMotion?: boolean }} */ { scene, tier = 'high', reducedMotion = false }) {
+  const rung = rungOf(tier);
+  /** @type {{ meadow: KitPlants | null, flowers: KitPlants | null, ready: Promise<void>, update: (t: number, cat?: { x: number, z: number }) => void, dispose: () => void }} */
+  const self = { meadow: null, flowers: null, ready: Promise.resolve(), update() {}, dispose() {} };
+  if (rung === 'lite') return self;
+  let gone = false;
+  self.ready = import('./natureplant.js').then(({ makeMeadow, makeFlowers }) => {
+    if (gone) return;
+    const solid = P.jungleColliders(); const xs = DRIFTS.map((d) => d.x); const zs = DRIFTS.map((d) => d.z); const R = Math.max(...DRIFTS.map((d) => d.r));
+    const meadow = makeMeadow({
+      area: { minX: Math.min(...xs) - R, maxX: Math.max(...xs) + R, minZ: Math.min(...zs) - R, maxZ: Math.max(...zs) + R }, ok: (x, z) => undergrowthOk(x, z, solid), count: UNDER.tufts, edge: 0.9, back: [0, -1],
+      flowers: 0.3, colours: UNDER.petals, grass: UNDER.grass, seedColours: [...UNDER.seeds], height: 1, y: P.jungleY, seed: UNDER.seed, tier: rung, reducedMotion,
+    });
+    const flowers = makeFlowers({ head: 'open', placements: flowerSpots(UNDER.flowers, solid), colours: [...UNDER.petals], seed: UNDER.seed + 5, tier: rung, reducedMotion });
+    scene.add(meadow.object); scene.add(flowers.object); self.meadow = meadow; self.flowers = flowers;
   });
-  const flowers = makeFlowers({ head: 'open', placements: flowerSpots(UNDER.flowers, solid), colours: [...UNDER.petals], seed: UNDER.seed + 5, tier: rung, reducedMotion });
-  scene.add(meadow.object); scene.add(flowers.object);
-  return {
-    meadow, flowers,
-    update(/** @type {number} */ t, /** @type {{ x: number, z: number } | undefined} */ cat) { meadow.update(t, cat); flowers.update(t, cat); },
-    dispose() { scene.remove(meadow.object); scene.remove(flowers.object); meadow.dispose(); flowers.dispose(); },
-  };
+  self.update = (t, cat) => { self.meadow?.update(t, cat); self.flowers?.update(t, cat); };
+  self.dispose = () => { gone = true; for (const k of [self.meadow, self.flowers]) if (k) { scene.remove(k.object); k.dispose(); } self.meadow = null; self.flowers = null; };
+  return self;
 }
