@@ -6,7 +6,8 @@ import * as THREE from 'three';
 import { mulberry32 } from '../rng.js';
 import * as L from './graniteliveplan.js';
 import { drawPika, drawDeer, drawJay, drawMarmot, drawTrout } from './granitecritters.js';
-import { drawBramwell, setSmile } from './granitebear.js';
+import { drawBramwell } from './granitebear.js';
+import { createBearPoser } from './granitebearlife.js';
 
 const TAU = Math.PI * 2;
 const NAP_SEAT = [1.21, 1.33, 1.03]; // how high each pika sits at the picnic nap: on the napping bear's top there (his big body is measured by a contract row), not inside him
@@ -60,27 +61,16 @@ export function createCast({ group, gy, reduced }) {
   /** The jar's carrier: Nib's place during the gag (set by update, read by granitelive.js). */
   const nibCarry = { on: false, x: 0, y: 0, z: 0 };
 
-  function poseBear(/** @type {number} */ t, /** @type {number} */ lift) {
-    const s = bear.state, r = B.root, head = B.head;
-    const sway = reduced ? 0 : 1;
-    r.position.set(s.x, gy(s.x, s.z) + lift, s.z);
-    r.rotation.set(0, s.yaw, 0);
-    head.rotation.set(0, 0, 0);
-    B.hat.visible = false; // the paw over his eyes: only for the gag
-    B.brow.position.y = 0;
-    setSmile(B.mouth, false);
-    B.eyes.scale.y = 1;
-    B.eyes.visible = true;
-    B.body.scale.y = 1 + 0.015 * Math.sin(t * 1.6) * sway;
-    switch (s.pose) {
-      case 'nap': r.rotation.x = -0.25; head.rotation.x = 0.42; B.eyes.scale.y = 0.12; B.brow.position.y = -0.02; break;
-      case 'tug': r.rotation.z = Math.sin(t * 5) * 0.06 * sway; head.rotation.x = 0.15; B.eyes.scale.y = 0.7; B.brow.position.y = -0.02; break;
-      case 'walk': r.rotation.z = Math.sin(t * 4) * 0.05 * sway; r.position.y += Math.abs(Math.sin(t * 4)) * 0.025 * sway; break;
-      case 'sigh': head.rotation.x = 0.5; B.body.scale.y = 0.97; B.eyes.scale.y = 0.45; B.brow.position.y = -0.035; break;
-      case 'laugh': r.position.y += Math.abs(Math.sin(t * 14)) * 0.04 * sway; head.rotation.x = -0.3; B.eyes.scale.y = 0.12; B.brow.position.y = 0.05 + 0.008 * Math.sin(t * 14) * sway; setSmile(B.mouth, true); break;
-      case 'hat': B.hat.visible = true; B.eyes.visible = false; head.rotation.x = 0.1; break; // a paw drawn over his eyes (the pose keeps its old name)
-      default: head.rotation.y = 0.15 * Math.sin(t * 0.5) * sway; B.eyes.scale.y = reduced || (t * 0.37) % 1 < 0.94 ? 1 : 0.15; break; // sits, now and then a slow blink
-    }
+  const poser = createBearPoser(B, reduced);
+  const look = { kind: '', x: 0, z: 0 };
+  function poseBear(/** @type {number} */ t, /** @type {number} */ lift, /** @type {{ x: number, z: number } | null} */ cat) {
+    const s = bear.state;
+    let who = null; // whom he glances at: the cat within 9 m, else a pika hopping within 3.5 m
+    if (cat && Math.hypot(cat.x - s.x, cat.z - s.z) < 9) { look.kind = 'cat'; look.x = cat.x; look.z = cat.z; who = look; }
+    else for (const p of pikas) if (p.m.root.visible && Math.hypot(p.x - s.x, p.z - s.z) < 3.5) { look.kind = 'pika'; look.x = p.x; look.z = p.z; who = look; break; }
+    B.root.position.set(s.x, gy(s.x, s.z) + lift, s.z);
+    B.root.rotation.set(0, s.yaw, 0);
+    B.root.position.y += poser(s, t, who);
   }
 
   function hopTo(/** @type {(typeof pikas)[number]} */ p, /** @type {number} */ j, /** @type {number} */ speed) {
@@ -225,7 +215,7 @@ export function createCast({ group, gy, reduced }) {
     update(/** @type {number} */ dt, /** @type {number} */ t, /** @type {{ x: number, z: number } | null} */ cat, /** @type {{ gagT: number | null, puff: number, lift: number }} */ st) {
       nibCarry.on = false;
       bear.update(dt, cat);
-      poseBear(t, st.lift);
+      poseBear(t, st.lift, cat);
       const alarm = updatePikas(dt, t, cat, st);
       updateDeer(dt, t, cat);
       updateJays(dt, t, alarm);

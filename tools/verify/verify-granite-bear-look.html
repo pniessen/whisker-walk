@@ -36,21 +36,24 @@
   // [pose, distance from the bear, camera height, cat beside (1/0), look-at height]
   const SPOTS = {
     'laugh-near': ['laugh', 2.6, 1.0, 1, 1.1],
-    'laugh-6m': ['laugh', 6, 0.8, 1, 1.0],
+    'sit-close': ['sit', 1.7, 0.9, 0, 1.3, 0.3],
+    'nap-close': ['nap', 1.9, 0.9, 0, 1.0, 0.3],
+    'sit-side': ['sit', 4, 0.9, 1, 1.0, -0.9],
+    'laugh-6m': ['laugh', 6, 0.8, 1, 1.0, -0.55],
     'nap-near': ['nap', 2.8, 1.0, 0, 0.9],
-    'nap-6m': ['nap', 6, 0.8, 0, 0.9],
+    'nap-6m': ['nap', 6, 0.8, 0, 0.9, -0.55],
     'sit-near': ['sit', 2.6, 1.0, 1, 1.1],
-    'sit-6m': ['sit', 6, 0.8, 1, 1.0],
+    'sit-6m': ['sit', 6, 0.8, 1, 1.0, -0.55],
     'paw-near': ['hat', 2.6, 1.0, 0, 1.1],
-    'paw-6m': ['hat', 6, 0.8, 0, 1.0],
+    'paw-6m': ['hat', 6, 0.8, 0, 1.0, -0.55],
     'tug-near': ['tug', 2.8, 1.0, 0, 1.0],
-    'tug-6m': ['tug', 6, 0.8, 0, 1.0],
+    'tug-6m': ['tug', 6, 0.8, 0, 1.0, -0.55],
   };
   const SPOT = { x: -24, z: 13.6 };
   window.__spots = Object.keys(SPOTS);
   window.__shot = (name) => {
-    const [pose, dist, camH, withCat, lookH] = SPOTS[name];
-    const yaw = 0.5; // the bear faces +z; look at him a little from his right
+    const [pose, dist, camH, withCat, lookH, yaw = 0.5] = SPOTS[name];
+     // the bear faces +z; look at him a little from his right
     life.cast.bear.pin({ x: SPOT.x, z: SPOT.z, yaw: 0 }, pose);
     for (let i = 0; i < 20; i++) life.update(1 / 30, 1 + i / 30, null, camera, null);
     const bx = SPOT.x, bz = SPOT.z, by = area.ground.y(bx, bz);

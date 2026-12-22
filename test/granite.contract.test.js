@@ -294,10 +294,10 @@ describe('Granite Valley life: Bramwell is never scary (the design\'s rule)', ()
   it('draws him with no hat and no tie: nothing teal round the neck, the old gag hat is a paw, and he costs at most 550 triangles more than the old 1,346', () => {
     const { B } = bearIn('sit');
     const names = []; B.root.traverse((c) => { if (c.isMesh) names.push(c.name); });
-    expect(names.sort()).toEqual(['granite:bear-body', 'granite:bear-brow', 'granite:bear-eyes', 'granite:bear-head', 'granite:bear-mouth', 'granite:bear-paw']);
+    expect(names.sort()).toEqual(['granite:bear-body', 'granite:bear-brow', 'granite:bear-eyes', 'granite:bear-head', 'granite:bear-mouth', 'granite:bear-nose', 'granite:bear-paw']);
     expect(B.hat.name).toBe('granite:bear-paw'); // the pose keeps its old name ('hat'), the part is a paw
-    expect(tris(B.root)).toBeLessThanOrEqual(1346 + 550);
-    expect(tris(B.root)).toBeGreaterThan(1346 + 200); // and it is really bigger and shaggier, not the old bear
+    expect(tris(B.root), 'the second pass (Bramwell, 2026-12-22) adds at most 800 to the first pass\'s 1,860').toBeLessThanOrEqual(1860 + 800);
+    expect(tris(B.root)).toBeGreaterThan(1860 + 400); // and it is really bigger and shaggier, not the old bear
     const col = B.body.geometry.attributes.color, teal = new THREE.Color(0x2a8c8a);
     let loop = 0;
     for (let i = 0; i < col.count; i++) if (Math.abs(col.getX(i) - teal.r) < 0.01 && Math.abs(col.getY(i) - teal.g) < 0.01 && Math.abs(col.getZ(i) - teal.b) < 0.01) loop++;
@@ -641,11 +641,11 @@ describe('Granite Valley life: the faint rainbow in the spray at the foot of the
 });
 
 describe('Granite Valley life: the whole frame, the clean-up and the rules of the files', () => {
-  it('draws the cast, the gadgets, the raft and the glow in under 46 meshes and 10,200 triangles (measured 9,070 +12%: the design estimated 6,900; the built place is 18,500 of its 39,000 row, so the whole frame stays far under it)', () => {
+  it('draws the cast, the gadgets, the raft and the glow in under 46 meshes and 10,500 triangles (measured 9,070 +12%: the design estimated 6,900; the built place is 18,500 of its 39,000 row, so the whole frame stays far under it)', () => {
     const { scene, base } = makeLife({ dusk: true });
     let tris = 0, meshes = 0;
     for (const child of scene.children.slice(base)) child.traverse((o) => { const m = /** @type {THREE.Mesh} */ (o); if (m.isMesh) { meshes++; const n = (m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count) / 3; tris += m.isInstancedMesh ? n * m.count : n; } });
-    expect(tris, `measured life triangles ${tris}, meshes ${meshes}`).toBeLessThan(10200);
+    expect(tris, `measured life triangles ${tris}, meshes ${meshes}`).toBeLessThan(10500); // raised from 10,200 (2026-12-22): the bear pass adds at most 800 triangles, well under 1.25 times the old cap
     expect(meshes).toBeLessThan(46 + 2);
     expect(scene.children.length).toBe(base + 3); // the life's group, the raft and the glow's streaks
   });
