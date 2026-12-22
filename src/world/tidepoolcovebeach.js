@@ -71,10 +71,10 @@ function drawWrack(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M, /** @type 
   }
 }
 
-/** The stone families: a low boulder (a squashed rock), and three to five smaller stones huddled on its lee side, smallest farthest. */
+/** The stone families: a low boulder (a squashed, half-sunk rock under 0.3 m, so she steps over it), and three to five smaller stones huddled on its lee side, smallest farthest. */
 function drawFamilies(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M, /** @type {ReturnType<typeof stoneFamilies>} */ fams) {
   fams.forEach((f, i) => {
-    kit.put('rock', M.paint, K.paint(K.blob(f.x, f.r * 0.25, f.z, f.r, 930 + i, { detail: 1, squash: 0.55 }), BOULDER[i % 4], hash01(f.x, f.z, 931) * 2 - 1));
+    kit.put('rock', M.paint, K.paint(K.blob(f.x, -f.r * 0.05, f.z, f.r, 930 + i, { detail: 1, squash: 0.46 }), BOULDER[i % 4], hash01(f.x, f.z, 931) * 2 - 1));
     const n = 3 + Math.floor(hash01(f.x, f.z, 932) * 3);
     for (let k = 0; k < n; k++) {
       const a = f.lee + (hash01(k, f.x, 933) - 0.5) * 1.6, d = f.r * (1.1 + k * 0.45), s = f.r * (0.55 - k * 0.08);

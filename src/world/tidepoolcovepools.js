@@ -98,14 +98,14 @@ export function drawPools(kit, M, cove, scene, opts = {}) {
     kit.put('poolwater', M.water, waterGeo(p, edge, isOpen), { noCast: true });
     kit.put('poolshelf', M.paint, bandGeo(p, edge, 0.97, 1.12, 0.03, 0x4a4a44, 0x7d776a), { noCast: true }); // wet dark rock just under the edge
     kit.put('poolshelf', M.paint, bandGeo(p, edge, 1.1, 1.3, 0.014, 0x8f7f62, 0xa8977a), { noCast: true }); // and the damp sand round it
-    // the rim: rocks of every size round the edge, some in a family, with gaps (and never on a path)
+    // the rim: low, half-sunk rocks (under 0.3 m: she steps over them) of every size round the edge, some in a family, with gaps (and never on a path)
     for (let a = h(0, 40) * 6.28, end = a + Math.PI * 2, k = 0; a < end; k++) {
-      const big = h(k, 41) < 0.22, s = big ? 0.32 + h(k, 42) * 0.3 : 0.1 + h(k, 42) ** 1.6 * 0.24;
+      const big = h(k, 41) < 0.22, s = big ? 0.32 + h(k, 42) * 0.22 : 0.1 + h(k, 42) ** 1.6 * 0.24;
       const d = edge(a) * (1.02 + h(k, 43) * 0.06) + s * 0.35, x = p.x + Math.cos(a) * d, z = p.z + Math.sin(a) * d;
       a += (s * 1.6 + 0.08 + h(k, 44) * 0.25) / edge(a);
       if (P.pathGap(x, z) < 0.45 + s || h(k, 45) < 0.12) continue; // the path stays clear; now and then a gap
       const tone = ROCK[Math.floor(h(k, 46) * ROCK.length) % ROCK.length];
-      kit.put('rim', M.paint, K.paint(K.blob(x, s * 0.25, z, s, 300 + pi * 50 + k, { detail: big ? 1 : 0, squash: 0.55 + h(k, 47) * 0.3 }), tone, h(k, 48) * 2 - 1));
+      kit.put('rim', M.paint, K.paint(K.blob(x, -s * 0.08, z, s, 300 + pi * 50 + k, { detail: big ? 1 : 0, squash: 0.4 + h(k, 47) * 0.14 }), tone, h(k, 48) * 2 - 1));
       if (isOpen && big && h(k, 49) < 0.7) kit.put('poolbits', M.paint, K.paint(K.place(new THREE.SphereGeometry(0.06, 6, 3, 0, Math.PI * 2, 0, Math.PI / 2), x - Math.cos(a) * s * 0.85, WATER_Y, z - Math.sin(a) * s * 0.85), 0xb02c36, 0), { noCast: true }); // a red beadlet at its foot
     }
     if (!isOpen) return;
