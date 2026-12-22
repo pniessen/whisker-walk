@@ -12,8 +12,8 @@ function life(/** @type {{ scene: import('three').Scene, slide?: SlideLive | nul
   const colony = createColony({ ...ctx, slide });
   const rocks = createRockBark({ scene: ctx.scene, tier: ctx.tier });
   const shade = createShade({ scene: ctx.scene, tier: ctx.tier }); // the light and colour beauty pass
-  const plants = createBigPlants({ scene: ctx.scene, tier: ctx.tier, reducedMotion: ctx.reducedMotion }); // the big plants beauty pass
-  const sea = createWaterWeather({ scene: ctx.scene, tier: ctx.tier, reducedMotion: ctx.reducedMotion }); /** @type {{ interact: () => string | null }} */ let asked = colony;
+  const plants = createBigPlants({ scene: ctx.scene, tier: ctx.tier, reducedMotion: ctx.reducedMotion }); const sea = createWaterWeather({ scene: ctx.scene, tier: ctx.tier, reducedMotion: ctx.reducedMotion }); // the big plants beauty pass, and the water and weather one
+  /** @type {{ interact: () => string | null }} */ let asked = colony;
   return {
     colony,
     update(/** @type {number} */ dt = 0, /** @type {number} */ t = 0, /** @type {import('./auroraslidelive.js').CatPos | null} */ catPos = null, /** @type {import('three').Camera | null} */ camera = null, /** @type {import('./auroraslidelive.js').SSession | null} */ session = null) {

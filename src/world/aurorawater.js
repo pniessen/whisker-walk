@@ -60,7 +60,8 @@ function plateGeometry() {
     outer.push([Math.cos(a) * wob, Math.sin(a) * wob]);
     rim.push([Math.cos(a) * wob * 0.84, Math.sin(a) * wob * 0.84]);
   }
-  /** @type {number[]} */ const pos = [], col = [];
+  /** @type {number[]} */ const pos = [];
+  /** @type {number[]} */ const col = [];
   const foot = new THREE.Color(0x4f6b86), crest = new THREE.Color(0xdfeaf3), flat = new THREE.Color(0x7d9ab5);
   const tri = (/** @type {number[][]} */ pts, /** @type {THREE.Color[]} */ cs) => pts.forEach((p, k) => { pos.push(p[0], p[1], p[2]); col.push(cs[k].r, cs[k].g, cs[k].b); });
   for (let i = 0; i < SIDES; i++) {
