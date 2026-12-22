@@ -182,7 +182,7 @@ export function createLighthouseLife(ctx = {}) {
     return { beam, core, halo, glow, patch, all };
   });
   for (const m of parts.all) scene?.add(m);
-  const { createLighthouseSound, createLighthouseWeather, createLighthouseVistas, createLighthouseAlive, createFindLooks, createKeeperCats, createLighthouseVoice, createLighthouseTide, createLighthouseSeasons, createLighthouseUndergrowth } = ST.story;
+  const { createLighthouseSound, createLighthouseWeather, createLighthouseVistas, createLighthouseAlive, createFindLooks, createKeeperCats, createLighthouseVoice, createLighthouseTide, createLighthouseSeasons } = ST.story;
   const sound = createLighthouseSound(audio);
   // the weather as events (lighthouseweather.js, beauty pass 6): storm, fog, the golden sunset, a starry night; its state is read by the beam and the sea
   const wx = withLocalUuids('lighthouse-weather', () => createLighthouseWeather({ scene, sun: ctx.sun ?? null, fill: ctx.fill ?? null, waterFx: ctx.waterFx ?? [], weather: ctx.weather ?? null, hour: ctx.hour, night: ctx.night ?? 0, seed, reducedMotion: !!ctx.reducedMotion, lite: lowTier, force: ctx.wx ?? (ctx.hour === undefined ? 'off' : null), waters: ctx.waters ?? [] }));
@@ -192,7 +192,7 @@ export function createLighthouseLife(ctx = {}) {
   const tide = withLocalUuids('lighthouse-tide', () => createLighthouseTide({ scene, ground, sound, hour: ctx.hour, clock: ctx.hour === undefined || ctx.wx === 'off' ? 'off' : (ctx.clock ?? null), tide: ctx.tide ?? null, wx: wx.state, shoot: ctx.shoot ?? null, whale: ctx.whale ?? null, turtle: ctx.turtle ?? null, balloon: ctx.balloon ?? null, heron: ctx.heron ?? null, otter: ctx.otter ?? null, rabbit: ctx.rabbit ?? null, mend: ctx.mend ?? null, ship: ctx.ship ?? null, kite: ctx.kite ?? null, duel: ctx.duel ?? null, post: ctx.post ?? null, aurora: ctx.aurora ?? null, puffin: ctx.puffin ?? null, pup: ctx.pup ?? null, surf: ctx.surf ?? null, mist: ctx.mist ?? null, sailor: ctx.sailor ?? null, tern: ctx.tern ?? null, buoy: ctx.buoy ?? null, boat: ctx.boat ?? null, plankton: ctx.plankton ?? null, dog: ctx.dog ?? null, geese: ctx.geese ?? null, gullchip: ctx.gullchip ?? null, fish: ctx.fish ?? null, trail: ctx.trail ?? null, drops: ctx.drops ?? null, climber: ctx.climber ?? null, cluster: ctx.cluster ?? null, paper: ctx.paper ?? null, web: ctx.web ?? null, duck: ctx.duck ?? null, hog: ctx.hog ?? null, owl: ctx.owl ?? null, snail: ctx.snail ?? null, dragon: ctx.dragon ?? null, robin: ctx.robin ?? null, frog: ctx.frog ?? null, lady: ctx.lady ?? null, feed: ctx.feed ?? null, shells: ctx.shells ?? null, prints: ctx.prints ?? null, swallows: ctx.swallows ?? null, heat: ctx.heat ?? null, chicks: ctx.chicks ?? null, fledge: ctx.fledge ?? null, bottle: ctx.bottle ?? null, season: getSeason(), seed, reducedMotion: !!ctx.reducedMotion, lite: lowTier }));
   // the date's season, the dolphins and the rainbow (lighthouseseasons.js, beauty pass 12): pooled points, read-only on the weather
   const seasons = withLocalUuids('lighthouse-seasons', () => createLighthouseSeasons({ scene, ground, sound, wx: wx.state, season: getSeason(), flowers: SEASONS.spring.flowers, hour: ctx.hour, clock: ctx.hour === undefined || ctx.wx === 'off' ? 'off' : (ctx.clock ?? null), dolphins: ctx.dolphins ?? null, rainbow: ctx.rainbow ?? null, regatta: ctx.regatta ?? null, fest: ctx.fest, holidayDecor: ctx.holidayDecor, now: ctx.now, seed, reducedMotion: !!ctx.reducedMotion, lite: lowTier }));
-  const undergrowth = createLighthouseUndergrowth({ scene, ground, tier, reducedMotion: !!ctx.reducedMotion }); // undergrowth pass: dune grass and thrift drifts (lighthouseundergrowth.js), two kit draws, none on LITE
+  const undergrowth = /** @type {{ update: (t: number, cat: unknown) => void, dispose: () => void } | null} */ (ctx.undergrowth ?? null); // undergrowth pass: the dune grass and sea holly drifts (lighthouseundergrowth.js), made with the place by lighthouse.js
   const alive = withLocalUuids('lighthouse-alive', () => createLighthouseAlive({ scene, reducedMotion: !!ctx.reducedMotion, tier, sound, seed, wonder: ctx.wonder ?? null, tone: ctx.tone ?? null, night: ctx.night ?? 0, wx: wx.state, tideRef: tide.ref }));
   const voice = withLocalUuids('lighthouse-voice', () => createLighthouseVoice({ scene, ground, audio, sound, crit: alive.critters, reducedMotion: !!ctx.reducedMotion, lite: lowTier })); // beauty pass 9: the coast answers her voice and moves
   const looks = createFindLooks({ scene, ground, reducedMotion: !!ctx.reducedMotion });
@@ -371,7 +371,7 @@ export function createLighthouseLife(ctx = {}) {
       voice.update(dt, t, catPos, camera, session);
       tide.update(dt, t, { beam: beamAngle(t, seed), lit: glowK, cam: camera?.position ?? null });
       seasons.update(dt, t);
-      undergrowth.update(t, catPos);
+      undergrowth?.update(t, catPos);
 
       if (shipDue !== null && !shipDone && t >= shipDue) {
         shipDone = true;
@@ -408,7 +408,7 @@ export function createLighthouseLife(ctx = {}) {
       voice.dispose();
       tide.dispose();
       seasons.dispose();
-      undergrowth.dispose();
+      undergrowth?.dispose();
       wx.dispose();
       offMeow?.();
       looks.dispose();

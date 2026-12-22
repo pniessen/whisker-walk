@@ -2726,7 +2726,7 @@ describe('undergrowth: the drifts', () => {
   });
   it('is part of the lazy story stage, never the start-up, and uses no random number or clock of its own', () => {
     expect(CUTS_LIGHTHOUSE_read('src/world/lighthouseundergrowth.js')).not.toMatch(/Math\.random|Date\.now|performance\.now/);
-    expect(CUTS_LIGHTHOUSE_read('src/world/lighthousestagestory.js')).toMatch(/lighthouseundergrowth\.js/);
-    expect(CUTS_LIGHTHOUSE_read('src/world/lighthouse.js')).not.toMatch(/lighthouseundergrowth/);
+    expect(CUTS_LIGHTHOUSE_read('src/world/lighthousestageundergrowth.js')).toMatch(/lighthouseundergrowth\.js/);
+    expect(CUTS_LIGHTHOUSE_read('src/world/lighthouse.js')).not.toMatch(/from '\.\/lighthouseundergrowth\.js'|natureplant/);
   });
 });

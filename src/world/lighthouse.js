@@ -30,6 +30,8 @@ import { drawThrift } from './lighthousethrift.js';
 import { setSeason, seasonData, frostMeshes } from './lighthouseseason.js';
 import { hourLook, hourNow } from './lighthouseday.js';
 import { createLighthouseLife } from './lighthouselife.js';
+import { ST, loadLighthouseUndergrowthStage } from './lighthousestages.js';
+if (import.meta.env?.VITEST) await loadLighthouseUndergrowthStage(); // (a build under vitest has the undergrowth stage too; the game's loader awaits it with this chunk)
 import './lighthousewords.js';
 import { phrase } from '../clanphrases.js';
 
@@ -101,7 +103,7 @@ export function build(scene, { water = {}, wind, season, hour } = /** @type {any
     for (const m of placed) place.add(m);
     place.add(lamp.glass, lamp.roof);
     scene.add(place);
-    drawThrift(scene, plan.ground, { wind, quality: water.quality }); // LGT-2: sea thrift and wind-bent grass, one instanced mesh
+    drawThrift(scene, plan.ground, { wind, quality: water.quality }); const undergrowth = ST.undergrowth?.createLighthouseUndergrowth({ scene, ground: plan.ground, tier: water.quality, reducedMotion: water.reducedMotion ?? false }); // LGT-2: sea thrift and wind-bent grass, one instanced mesh; undergrowth pass: the kit's dune grass and sea holly drifts (lighthouseundergrowth.js, the lazy story stage; the life moves and frees them)
     scene.add(K.createBell());
 
     // the bench on the plateau (a perch), and the beach plants (marram and sea holly)
@@ -153,7 +155,7 @@ export function build(scene, { water = {}, wind, season, hour } = /** @type {any
       ground: plan.ground,
       traversal: plan.traversal,
       // the lamp: lit by the lever, a beam that turns, the ship's horn (world/lighthouselife.js)
-      life: (ctx) => createLighthouseLife({ ...ctx, colliders: plan.colliders, waters: plan.waters, tone: LOOK.tone, night: LOOK.night, hour: HOUR, waterFx: [seaEast, seaWest] }),
+      life: (ctx) => createLighthouseLife({ ...ctx, undergrowth, colliders: plan.colliders, waters: plan.waters, tone: LOOK.tone, night: LOOK.night, hour: HOUR, waterFx: [seaEast, seaWest] }),
     };
   });
 }
