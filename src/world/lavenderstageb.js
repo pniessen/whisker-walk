@@ -5,7 +5,7 @@ import { createKit } from './hollowkit.js';
 import * as K from './lavenderland.js';
 import * as S from './lavenderparts.js';
 import * as P from './lavenderplan.js';
-import { createLavenderLife } from './lavenderlife.js'; import { addFarView } from './lavenderfar.js'; // the far ridges, clouds and cloud shadows
+import { createLavenderLife } from './lavenderlife.js'; import { addFarView } from './lavenderfar.js'; import { addFirstView } from './lavenderfirst.js'; // the far ridges, clouds and cloud shadows; the first view's verge
 
 import { paintLavenderGround, withLavenderGround } from './lavenderground.js';
 /** @type {WeakMap<import('three').Scene, NonNullable<ReturnType<typeof paintLavenderGround>>>} */ const painted = new WeakMap(); // each build's painted earth, tiered and dressed by that scene's life
@@ -39,5 +39,5 @@ ST.b = Object.freeze({
     }
   },
   colliders: () => [],
-  life: (/** @type {Parameters<typeof createLavenderLife>[0]} */ ctx) => withLavenderGround(addFarView(/** @type {ReturnType<typeof createLavenderLife>} */ (createLavenderLife(ctx)), ctx), ctx, painted.get(ctx.scene) ?? null),
+  life: (/** @type {Parameters<typeof createLavenderLife>[0]} */ ctx) => withLavenderGround(addFirstView(addFarView(/** @type {ReturnType<typeof createLavenderLife>} */ (createLavenderLife(ctx)), ctx), ctx), ctx, painted.get(ctx.scene) ?? null),
 });
