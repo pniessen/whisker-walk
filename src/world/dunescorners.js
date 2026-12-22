@@ -13,7 +13,8 @@ import { litMaterial } from '../render/materials.js';
 import * as P from './dunesplan.js';
 import { meshY, trackDist } from './dunesground.js';
 import { createMeshBuilder, slabAndNest, deadStump } from './dunescornerparts.js';
-import { makeGrassClump, tierName } from './natureplant.js';
+import { makeGrassClump } from './natureplantflora.js';
+import { tierName } from './natureplantbase.js';
 
 /** The three corners' places (all on or beside the arrival court's flat sand, 1.5 to 3 m from a track). */
 export const CORNER_PLAN = Object.freeze({
