@@ -65,7 +65,7 @@ function figureFor(/** @type {M.Animal} */ a) {
   return { body: birdBody(0x9a7550, 0x6a4a30, 1), head: birdHead(0xa88058, 0xc9a84a, 1), neck: [0, 0.2, 0.1], scale: 1 };
 }
 
-export function createParisLife(/** @type {{ scene: import('three').Scene, reducedMotion?: boolean, audio?: Record<string, ((volume?: number, pitch?: number) => void) | undefined> | null, tier?: { bare?: boolean, rung?: number } | null }} */ ctx) {
+export function createParisLife(/** @type {{ scene: import('three').Scene, reducedMotion?: boolean, audio?: Record<string, ((volume?: number, pitch?: number) => void) | undefined> | null, tier?: { bare?: boolean, rung?: number } | null, onFrame?: (t: number, cat?: { x: number, z: number }) => void }} */ ctx) {
   const { scene } = ctx, still = !!ctx.reducedMotion, audio = ctx.audio ?? null;
   const bare = !!ctx.tier && (ctx.tier.bare === true || (ctx.tier.rung ?? 0) >= 7);
   const group = new THREE.Group();
@@ -90,7 +90,7 @@ export function createParisLife(/** @type {{ scene: import('three').Scene, reduc
   function update(/** @type {number} */ dt, /** @type {number} */ _t, /** @type {{ x: number, z: number } | undefined} */ cat) {
     if (disposed) return;
     if (!still) { T += Math.min(dt, 0.1); S += Math.min(dt, 0.1); }
-    frames++;
+    frames++; ctx.onFrame?.(T, cat);
     for (const c of cast) {
       M.animalPose(c.a, T, cat, pose, still);
       const hop = !still && pose.walk > 0 && c.a.kind === 'sparrow' ? Math.abs(Math.sin(T * 9 + c.a.offset)) * 0.07 : 0;

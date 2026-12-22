@@ -2,7 +2,7 @@
 // TEMPLE GARDEN (in the game: Stillwater Garden), slice 1: the place. Behind ?templegarden=1 only: no catalog row, no map place, no gate, no walk count. A calm walled garden in a still
 // afternoon: this landing holds the sky, the ground (gravel court, raked sand and moss painted into it), the paths, the koi pond with its stone crossing, the veranda's raised ground and the
 // painted hills; the wall, the bamboo, the lanterns, the tea house, the moss garden, the sand and the trees are the lazy stage (templegardenstageb.js). Every number is templegardenplan.js's.
-// Draws no random number and reads no clock; builds in withLocalUuids. Nothing is alive here yet: the koi, the heron, the leaves and the story are later slices.
+// Draws no random number and reads no clock; builds in withLocalUuids. Slice 2 adds the ambient life (templegardenlife.js, lazy); the story, jobs and map step are later slices.
 // =============================================================================
 
 import * as b from './builder.js';
@@ -76,7 +76,7 @@ export function build(/** @type {import('three').Scene} */ scene, { water = {} }
       groundBounce: P.LOOK.ground,
       skyDusk: { ...SKY },
       skySunset: { ...SKY },
-      life: () => ({ update() {}, dispose() {} }),
+      life: (/** @type {Record<string, unknown>} */ ctx) => ST.b?.life?.({ scene, reducedMotion: !!ctx?.reducedMotion, tier: ctx?.tier, audio: ctx?.audio, player: ctx?.player }) ?? { update() {}, dispose() {} },
     };
   });
 }

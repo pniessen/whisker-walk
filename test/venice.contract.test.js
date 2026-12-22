@@ -960,3 +960,250 @@ describe('cut scenes, slice 2: the journal Watch again buttons, and a seen-only 
     expect(readSource('src/ui/homebase.js')).toContain("e.code === 'KeyE'");
   });
 });
+
+describe('Venice: beauty pass (birds and insects)', () => {
+  const make = async (extra = {}) => { const VB = await import('../src/world/venicebirds.js'); const scene = new THREE.Scene(); return { VB, scene, b: VB.createVeniceBirds({ scene, ...extra }) }; };
+  const state = (b) => b.birds.birds.map((s) => [s.x, s.y, s.z].map((v) => Math.round(v * 1e4) / 1e4));
+  const run = async (extra, steps = 240) => { const { b } = await make(extra); for (let i = 0; i < steps; i++) b.update(1 / 30, { x: 0, z: 24 }); const out = { s: state(b), info: b.info }; b.dispose(); return out; };
+  it('draws three birds (a swan, a gull in the air, a gull on a pole) as one mesh, one draw call, under 2,500 triangles', async () => {
+    const { scene, b } = await make();
+    expect(b.info.count).toBe(3);
+    expect(b.info.drawCalls).toBe(1);
+    expect(b.info.triangles).toBeLessThanOrEqual(2500);
+    expect(scene.children.map((o) => o.name)).toEqual(['venice:birds']);
+    b.dispose();
+    expect(scene.children).toHaveLength(0);
+  });
+  it('is the same birds for the same seed, and a still frame under reduced motion that does not move', async () => {
+    expect(await run({})).toEqual(await run({}));
+    const a = await run({ reducedMotion: true }, 1), c = await run({ reducedMotion: true }, 300);
+    expect(a.s).toEqual(c.s);
+  });
+  it('keeps the swan on open water, the flier high above ground, and the perched gull on its pole\'s cap, all clear of paths and colliders', async () => {
+    const { VB } = await make();
+    const { s } = await run({}, 600);
+    const swan = s[0], perch = VB.capTop(VB.PERCH_POLE);
+    expect(swan[1]).toBeLessThan(0.1);
+    expect(VB.swanOk(VB.SWAN_AT.x, VB.SWAN_AT.z)).toBe(true);
+    expect(P.WATERS.some((w) => w.id === 'grandwater' && swan[0] > w.minX && swan[0] < w.maxX && swan[2] > w.minZ && swan[2] < w.maxZ)).toBe(true);
+    expect(P.pathGap(swan[0], swan[2])).toBeGreaterThan(0.5);
+    expect(s[1][1]).toBeGreaterThan(2.5);
+    expect(Math.hypot(s[2][0] - perch.x, s[2][2] - perch.z)).toBeLessThan(0.2);
+    expect(Math.abs(s[2][1] - perch.y)).toBeLessThan(0.3);
+    for (const c of P.veniceColliders()) expect(Math.hypot(c.x - VB.SWAN_AT.x, c.z - VB.SWAN_AT.z) - c.r, 'swan start').toBeGreaterThan(0.1);
+    for (let x = 2.9; x <= 5.7; x += 0.2) for (let z = 4.5; z <= 8.5; z += 0.2) if (VB.swanOk(x, z)) expect(P.pathGap(x, z), `(${x}, ${z})`).toBeGreaterThan(0.2);
+    expect(P.POLES).toContain(VB.PERCH_POLE);
+  });
+  it('draws about half on LOW, nothing on LITE', async () => {
+    const high = (await make()).b.info.triangles, low = await make({ tier: { rung: 3 } }), lite = await make({ tier: { rung: 6 } }), bare = await make({ tier: { bare: true } });
+    expect(low.b.info.triangles).toBeLessThanOrEqual(high / 2);
+    expect(lite.b.info.count).toBe(0);
+    expect(lite.b.info.triangles).toBe(0);
+    expect(bare.b.info.count).toBe(0);
+  });
+  it('is part of the place\'s life on a walk and goes with it', () => {
+    const scene = new THREE.Scene(), life = town.life({ scene });
+    expect(scene.getObjectByName('venice:birds')).toBeDefined();
+    expect(() => life.update(1 / 30, 1, { x: 0, y: 0, z: 24 })).not.toThrow();
+    life.dispose();
+    expect(scene.getObjectByName('venice:birds')).toBeUndefined();
+  });
+});
+
+const VG = await import('../src/world/veniceground.js');
+const VGT = await import('../src/world/venicegroundtex.js');
+describe('Venice: beauty pass "ground texture" (slab, brick and the weather\'s work on them)', () => {
+  const pts = (/** @type {THREE.BufferGeometry | null} */ g, a = 'position') => Array.from(/** @type {ArrayLike<number>} */ (g ? g.attributes[a].array : []));
+  const each = (/** @type {number[]} */ p, /** @type {(x: number, y: number, z: number) => void} */ f) => { for (let i = 0; i < p.length; i += 3) f(p[i], p[i + 1], p[i + 2]); };
+  const high = VG.buildGround('high'), low = VG.buildGround('low'), lite = VG.buildGround('lite');
+  const inWater = (/** @type {number} */ x, /** @type {number} */ z) => P.WATERS.some((w) => x > w.minX && x < w.maxX && z > w.minZ && z < w.maxZ);
+  const layer = (/** @type {THREE.Scene} */ s) => s.children.filter((c) => c.name === 'venice:paving' || c.name === 'venice:weather');
+  it('is the same every time (seeded, no clock, no random number)', () => {
+    const again = VG.buildGround('high');
+    expect(again.tris).toBe(high.tris);
+    for (const k of /** @type {const} */ (['paving', 'weather'])) for (const a of ['position', 'color', 'uv']) expect(pts(again[k], a)).toEqual(pts(high[k], a));
+    expect(again.placed).toEqual(high.placed);
+    const src = readSource('src/world/veniceground.js') + readSource('src/world/venicegroundtex.js');
+    expect(src).not.toMatch(/Math\.random\(|Date\.now\(|performance\.now\(/);
+  });
+  it('stays inside its zone, on dry ground (never on the canals or the decks), and below the square\'s inlay', () => {
+    const Z = VG.ZONE;
+    let n = 0;
+    each(pts(high.paving), (x, y, z) => {
+      n++;
+      expect(x).toBeGreaterThanOrEqual(Z.minX - 1e-6); expect(x).toBeLessThanOrEqual(Z.maxX + 1e-6);
+      expect(z).toBeGreaterThanOrEqual(Z.minZ - 1e-6); expect(z).toBeLessThanOrEqual(Z.maxZ + 1e-6);
+      expect(y).toBeGreaterThan(0); expect(y).toBeLessThan(P.PAVING_Y);
+      expect(VG.waterDist(x, z), `${x},${z} in the water`).toBeGreaterThanOrEqual(-1e-6);
+      expect(inWater(x, z), `${x},${z}`).toBe(false);
+    });
+    expect(n).toBeGreaterThan(1500);
+    for (const q of high.placed) { expect(Math.abs(q.x)).toBeLessThanOrEqual(40); expect(q.z).toBeGreaterThan(-36); expect(q.z).toBeLessThan(28); expect(VG.onDeck(q.x, q.z), `${q.kind} ${q.x},${q.z}`).toBe(false); expect(VG.waterDist(q.x, q.z)).toBeGreaterThan(0); }
+  });
+  it('keeps the scattered small stones, grit and plants off the walks, the solid things and the places she is sent to', () => {
+    const specks = high.placed.filter((q) => ['pebbles', 'sprigs', 'grit'].includes(q.kind));
+    expect(specks.length).toBeGreaterThan(80);
+    const special = [...P.VENICE_POIS, ...P.SCENICS, ...P.FINDS, P.LAMP_HOOK, P.PARCEL_PICKUP];
+    for (const q of specks) {
+      expect(P.pathGap(q.x, q.z), `${q.kind} on a path at ${q.x},${q.z}`).toBeGreaterThan(0.3);
+      for (const c of P.veniceColliders()) expect(Math.hypot(q.x - c.x, q.z - c.z), `${q.kind} in a collider at ${q.x},${q.z}`).toBeGreaterThan(c.r);
+      for (const s of special) expect(Math.hypot(q.x - s.x, q.z - s.z), `${q.kind} on a place at ${q.x},${q.z}`).toBeGreaterThan(1.2);
+    }
+    for (const kind of ['fringe', 'foot', 'pebbles', 'sprigs', 'grit']) expect(high.placed.some((q) => q.kind === kind), kind).toBe(true);
+    expect(high.placed.some((q) => q.kind === 'stain'), 'round two: no large stains lie on the square or the walks').toBe(false);
+  });
+  it('adds no collider, light or motion: the colliders are the plan\'s, and the layer is two meshes that do not cast and have no update', () => {
+    const s = new THREE.Scene(), area = build(s);
+    expect(area.colliders).toEqual(P.veniceColliders());
+    const mine = layer(s);
+    expect(mine.map((m) => m.name).sort()).toEqual(['venice:paving', 'venice:weather']);
+    expect(VG.GROUND.drawCalls).toBe(2);
+    expect(s.children.filter((c) => /** @type {any} */ (c).isLight).length).toBe(0);
+    for (const m of mine) { expect(/** @type {THREE.Mesh} */ (m).castShadow).toBe(false); expect(m.userData.noMerge).toBe(true); expect(/** @type {any} */ (m).update).toBeUndefined(); }
+  });
+  it('counts: a rich layer of at most 2,500 triangles, at most half of that on LOW, none on LITE', () => {
+    expect(high.tris).toBeLessThanOrEqual(VG.GROUND.maxTriangles);
+    expect(high.tris).toBeGreaterThan(1800);
+    expect(low.tris).toBeLessThanOrEqual(high.tris / 2);
+    expect(low.tris).toBeGreaterThan(0);
+    expect(lite.tris).toBe(0); expect(lite.paving).toBeNull(); expect(lite.weather).toBeNull();
+    const l = new THREE.Scene(); build(l, { water: { quality: 'lite' } });
+    expect(layer(l)).toHaveLength(0);
+    const lo = new THREE.Scene(); build(lo, { water: { quality: 'low' } });
+    expect(layer(lo)).toHaveLength(2);
+    expect(VG.groundRung({ name: 'low' })).toBe('low'); expect(VG.groundRung({ shadows: false })).toBe('lite'); expect(VG.groundRung(null)).toBe('high'); expect(VG.groundRung('high')).toBe('high');
+  });
+  it('holds one still frame: reduced motion draws exactly the same geometry as full motion', () => {
+    const a = new THREE.Scene(), b = new THREE.Scene();
+    build(a, { water: { quality: 'high', reducedMotion: false } }); build(b, { water: { quality: 'high', reducedMotion: true } });
+    const get = (/** @type {THREE.Scene} */ s) => layer(s).map((m) => pts(/** @type {THREE.Mesh} */ (m).geometry).join());
+    expect(get(a)).toHaveLength(2); expect(get(a)).toEqual(get(b));
+  });
+  it('paints atlases whose every uv lies inside them, and whose tiles fit their canvases', () => {
+    for (const k of /** @type {const} */ (['paving', 'weather'])) for (const v of pts(high[k], 'uv')) { expect(v).toBeGreaterThanOrEqual(0); expect(v).toBeLessThanOrEqual(1); }
+    for (const [tiles, size] of /** @type {const} */ ([[VGT.TILES_A, VGT.ATLAS_A], [VGT.TILES_B, VGT.ATLAS_B]])) for (const t of Object.values(tiles)) { expect(t.x + t.w).toBeLessThanOrEqual(size.w); expect(t.y + t.h).toBeLessThanOrEqual(size.h); }
+    expect(VGT.pavingAtlas(1)).not.toBeNull(); expect(VGT.weatherAtlas(1)).not.toBeNull();
+  });
+  it('covers the walks in brick and edges them in pale stone (the band lies a hair above the brick)', () => {
+    const quads = pts(high.paving).length / 18;
+    expect(quads).toBeGreaterThan(300);
+    // the band lies 0.2 m wide along each walk: no band vertex is inside another walk's middle
+    const band = [];
+    each(pts(high.paving), (x, y, z) => { if (Math.abs(y - 0.018) < 1e-6) band.push([x, z]); });
+    expect(band.length).toBeGreaterThan(100);
+  });
+});
+
+const S = await import('../src/world/venicestone.js');
+
+describe('Venice: rock and bark, second round (beauty pass, venicestone.js)', () => {
+  const tris = (/** @type {THREE.BufferGeometry} */ g) => (g.index ? g.index.count : g.attributes.position.count) / 3;
+  const named = (/** @type {THREE.Object3D} */ root, /** @type {string} */ name) => { const out = /** @type {THREE.Object3D[]} */ ([]); root.traverse((o) => { if (o.name === name) out.push(o); }); return out; };
+
+  it('lays the same stone every time (plain numbers, no random draw, no clock) and the same geometry', () => {
+    const a = S.stonePlan('high'), b = S.stonePlan('high');
+    expect(a.polys.length).toBeGreaterThan(500);
+    expect(b).toEqual(a);
+    expect(Array.from(S.stoneGeometry(a).attributes.position.array)).toEqual(Array.from(S.stoneGeometry(b).attributes.position.array));
+    expect(readSource('src/world/venicestone.js')).not.toMatch(/Math\.random|Date\.now|performance\.now|requestAnimationFrame|clock/i);
+    for (const kind of ['plaster', 'foot', 'cap', 'step', 'sill', 'parapet', 'coping']) expect(a.polys.some((q) => q.kind === kind), kind).toBe(true);
+  });
+
+  it('stays inside the place and its steps stand clear of the middle of every path', () => {
+    const plan = S.stonePlan('high'), pts = pathPoints();
+    for (const q of plan.polys) for (const [x, y, z] of q.pts) {
+      expect(inside(x, z, -4), `${q.kind} ${x},${z}`).toBe(true);
+      expect(y).toBeGreaterThanOrEqual(0);
+      expect(y).toBeLessThan(11);
+    }
+    for (const q of plan.polys.filter((p) => p.kind === 'step')) for (const [x, , z] of q.pts) {
+      expect(Math.min(...pts.map((p) => Math.hypot(p.x - x, p.z - z))), `a step at ${x.toFixed(1)},${z.toFixed(1)} is off the path's middle`).toBeGreaterThan(0.2);
+    }
+  });
+
+  it('keeps counts capped (at most 2,500 triangles, one mesh), LOW at most half, LITE none', () => {
+    const high = S.stoneGeometry(S.stonePlan('high')), low = S.stoneGeometry(S.stonePlan('low'));
+    expect(tris(high)).toBeLessThanOrEqual(2500);
+    expect(tris(low)).toBeGreaterThan(0);
+    expect(tris(low)).toBeLessThanOrEqual(tris(high) / 2);
+    expect(S.stonePlan('lite').polys).toEqual([]);
+    expect(S.stoneLevel(null)).toBe('high');
+    expect(S.stoneLevel({ name: 'low' })).toBe('low');
+    expect(S.stoneLevel({ shadows: false })).toBe('low');
+    expect(S.stoneLevel({ rung: 3 })).toBe('low');
+    expect(S.stoneLevel({ bare: true })).toBe('lite');
+    expect(S.stoneLevel({ rung: 7 })).toBe('lite');
+  });
+
+  it('is laid by the life as one non-casting mesh with no light, nothing moving (reduced motion shows the same frame), goes with the walk, and LITE lays none', () => {
+    const lights = (/** @type {THREE.Object3D} */ root) => { let n = 0; root.traverse((o) => { if (/** @type {any} */ (o).isLight) n++; }); return n; };
+    const frames = [false, true].map((reducedMotion) => {
+      const scene = new THREE.Scene(), a = build(scene), before = lights(scene);
+      const life = a.life(/** @type {any} */ ({ scene, ground: a.ground, reducedMotion, tier: null }));
+      const mesh = /** @type {THREE.Mesh} */ (named(scene, 'venice:rockbark')[0]);
+      expect(mesh).toBeTruthy();
+      expect(named(scene, 'venice:rockbark')).toHaveLength(1);
+      expect(mesh.castShadow).toBe(false);
+      expect(lights(scene)).toBe(before);
+      const first = Array.from(mesh.geometry.attributes.position.array);
+      life.update(1 / 30, 5, null, null, null);
+      expect(Array.from(mesh.geometry.attributes.position.array)).toEqual(first);
+      life.dispose();
+      expect(named(scene, 'venice:rockbark')).toEqual([]);
+      return first;
+    });
+    expect(frames[0]).toEqual(frames[1]);
+    const scene = new THREE.Scene(), a = build(scene), life = a.life(/** @type {any} */ ({ scene, ground: a.ground, tier: { bare: true } }));
+    expect(named(scene, 'venice:rockbark')).toEqual([]);
+    life.dispose();
+  });
+});
+
+// ---- beauty pass: the far view and the air (venicefarview.js) ----------------------------------------------------------------------------------------------
+describe('Venice: far view pass (ridges, mooring poles, marsh, haze and clouds)', async () => {
+  const F = await import('../src/world/venicefarview.js');
+  const { createKit } = await import('../src/world/venicekit.js');
+  const tris = (/** @type {THREE.BufferGeometry} */ g) => (g.index ? g.index.count : g.attributes.position.count) / 3;
+  const solids = (detail) => { const kit = createKit(); F.drawFarSolids(kit, detail); return kit.meshes().reduce((n, m) => n + tris(m.geometry), 0); };
+  const hazeScene = (still, detail = 1) => { const s = new THREE.Scene(); F.drawFarHaze(s, still, detail); return s; };
+  const hazeTris = (detail) => { const m = hazeScene(true, detail).getObjectByName('venice:farhaze'); return m ? tris(m.geometry) : 0; };
+
+  it('is the same every time (the ridges, the haze and the clouds)', () => {
+    expect(F.ridgeHeights(144, 30, 7)).toEqual(F.ridgeHeights(144, 30, 7));
+    expect(Array.from(F.buildFarHaze().geo.attributes.position.array)).toEqual(Array.from(F.buildFarHaze().geo.attributes.position.array));
+    expect(solids(1)).toBe(solids(1));
+  });
+  it('keeps every crest in its height and every piece past the bounds, off the paths and the colliders', () => {
+    expect(Math.max(...F.ridgeHeights(144, 13, 7))).toBeLessThanOrEqual(13); // round two: ridges stay low, under the rooftops, so the evening glow shows
+    for (const [x, z] of [...F.POLES, ...F.MARSH.map(([mx, mz]) => [mx, mz])]) expect(inside(x, z, -3), `(${x}, ${z})`).toBe(false);
+    const pos = F.buildFarHaze().geo.attributes.position;
+    for (let i = 0; i < pos.count; i++) expect(inside(pos.getX(i), pos.getZ(i)), `haze at ${pos.getX(i)},${pos.getZ(i)}`).toBe(false);
+    for (const [x, z] of F.POLES) expect(isWalkableAt({ bounds: B, colliders: P.veniceColliders() }, x, z), `a pole at (${x}, ${z}) is not on walkable ground`).toBe(false);
+  });
+  it('stays under 2,500 triangles and adds one draw call (the solid pieces join the skyline mesh)', () => {
+    expect(solids(1) + hazeTris(1)).toBeLessThanOrEqual(2500);
+    const s = new THREE.Scene();
+    build(s);
+    expect(s.children.filter((c) => c.name === 'venice:farhaze')).toHaveLength(1);
+    expect(s.children.filter((c) => c.name === 'venice:skyline')).toHaveLength(1);
+  });
+  it('draws about half on LOW and nothing on LITE', () => {
+    expect(F.farDetail('high')).toBe(1);
+    expect(F.farDetail({ name: 'low', rung: 3 })).toBe(0.5);
+    expect(F.farDetail({ name: 'high', rung: 5 })).toBe(0);
+    expect(solids(0.5)).toBeLessThanOrEqual(solids(1) / 2 + 60); // the cypress isle stays whole
+    expect(hazeTris(0.5)).toBeLessThanOrEqual(hazeTris(1) / 2 + 40); // the haze ring stays whole
+    expect(solids(0)).toBe(0);
+    expect(hazeTris(0)).toBe(0);
+    const lite = new THREE.Scene();
+    build(lite, { water: { quality: { name: 'high', rung: 5 } } });
+    expect(lite.getObjectByName('venice:farhaze')).toBeUndefined();
+  });
+  it('drifts with the clock, and holds one pleasant still frame under reduced motion', () => {
+    const live = hazeScene(false).getObjectByName('venice:farhaze'), still = hazeScene(true).getObjectByName('venice:farhaze');
+    expect(live.onBeforeRender).not.toBe(THREE.Mesh.prototype.onBeforeRender);
+    expect(still.onBeforeRender).toBe(THREE.Mesh.prototype.onBeforeRender);
+    expect(still.position.x).toBe(0);
+    expect(live.material.transparent && !live.material.depthWrite && !live.castShadow && live.userData.noCast).toBe(true);
+  });
+});

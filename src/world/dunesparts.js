@@ -8,6 +8,9 @@ import * as THREE from 'three';
 import * as K from './hollowkit.js';
 import { hash01 } from './hashmath.js';
 import * as P from './dunesplan.js';
+import { drawGate, drawBoulders, drawButtes } from './dunesrock.js'; // the stone (the beauty pass)
+import { drawPalmBig } from './dunespalms.js'; // the palms (the big-plants pass)
+import { tentCloth } from './dunescanvas.js'; // the tents' cloth (the landmark-and-walls pass)
 
 /** @typedef {K.Kit} Kit */
 /** @typedef {K.Mats} Mats */
@@ -35,60 +38,9 @@ function twoSided(g) {
   r.computeVertexNormals();
   return r;
 }
-/** A strip through a list of [x, y, z, halfWidth] points (width across x of the local frame), turned to face `yaw`. */
-/** @param {number[][]} pts @param {number} yaw */
-function strip(pts, yaw) {
-  const pos = /** @type {number[]} */ ([]);
-  const c = Math.cos(yaw); const s = Math.sin(yaw);
-  /** @param {number[]} p @param {number} side */
-  const at = (p, side) => { const wx = side * p[3]; return [p[0] + wx * c, p[1] + (p[3] > 0.01 ? 0.1 * p[3] : 0), p[2] - wx * s]; };
-  for (let i = 0; i < pts.length - 1; i++) {
-    const a = at(pts[i], -1); const b = at(pts[i], 1); const d = at(pts[i + 1], -1); const e = at(pts[i + 1], 1);
-    pos.push(...a, ...d, ...b, ...b, ...d, ...e);
-  }
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(pos), 3));
-  return twoSided(g);
-}
-
-// ---- palms -----------------------------------------------------------------------------------------------------------------
+// ---- palms: dunespalms.js (the beauty pass) ----
 /** @param {Kit} kit @param {Mats} M @param {{ x: number, z: number, h: number, lean: number, dir: number }} p */
-export function drawPalm(kit, M, p) {
-  const y0 = ground(p.x, p.z) - 0.1;
-  const dx = Math.cos(p.dir); const dz = Math.sin(p.dir);
-  const segs = 8;
-  const up = new THREE.Vector3(0, 1, 0);
-  /** @type {number[][]} */ const spine = [];
-  for (let i = 0; i <= segs; i++) { const t = i / segs; const off = p.lean * p.h * t * t * P.LEAN_K; spine.push([p.x + dx * off, y0 + p.h * t, p.z + dz * off]); }
-  for (let i = 0; i < segs; i++) {
-    const a = spine[i]; const b = spine[i + 1];
-    const v = new THREE.Vector3(b[0] - a[0], b[1] - a[1], b[2] - a[2]);
-    const len = v.length();
-    const g = new THREE.CylinderGeometry(0.17 - 0.05 * ((i + 1) / segs), 0.22 - 0.05 * (i / segs), len, 6, 1);
-    g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(up, v.normalize()));
-    g.translate((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2);
-    solid(kit, M, g, i % 2 ? 0x7d5f40 : 0x8d6c48, hash01(p.x, p.z, i));
-  }
-  const top = spine[segs];
-  // a swelling of dead frond bases under the crown, and a bunch of dates
-  solid(kit, M, K.blob(top[0], top[1] - 0.15, top[2], 0.34, 51, { detail: 0, squash: 0.9 }), 0x6e5438);
-  for (let k = 0; k < 3; k++) soft(kit, M, K.blob(top[0] + Math.cos(k * 2.1) * 0.28, top[1] - 0.42, top[2] + Math.sin(k * 2.1) * 0.28, 0.1, 60 + k, { detail: 0, squash: 1 }), 0xc9741f);
-  const n = 11;
-  for (let f = 0; f < n; f++) {
-    const a = (f / n) * TAU + hash01(p.x, p.z, 80 + f) * 0.4;
-    const L = (0.55 + 0.1 * hash01(p.x, p.z, 90 + f)) * (2.3 + 0.12 * p.h) * (f % 2 ? 0.9 : 1.05);
-    const lift = f % 3 === 0 ? 0.9 : f % 3 === 1 ? 0.45 : 0.1; // some fronds still stand up, some arch over, some hang
-    /** @type {number[][]} */ const pts = [];
-    for (let i = 0; i <= 6; i++) {
-      const t = i / 6;
-      const run = L * t; const rise = L * (lift * t * 0.9 - 0.75 * t * t + 0.1 * t);
-      pts.push([top[0] + Math.cos(a) * run, top[1] + 0.1 + rise, top[2] + Math.sin(a) * run, 0.5 * Math.sin(Math.PI * Math.min(1, 0.12 + t * 0.95)) * (1 - 0.25 * t)]);
-    }
-    const dry = f === 4 && hash01(p.x, p.z, 7) > 0.4;
-    // the strip's width runs across the direction the frond points
-    soft(kit, M, strip(pts.map((q) => [q[0], q[1], q[2], q[3]]), -a + Math.PI / 2), dry ? 0x9a9a46 : f % 2 ? 0x4f8c3c : 0x5f9c46, hash01(p.x + f, p.z, 3) * 1.5);
-  }
-}
+export const drawPalm = drawPalmBig;
 
 // ---- the pool ---------------------------------------------------------------------------------------------------------------
 /** A flat ellipse of the pool, grown by `k`, at height y. */
@@ -110,20 +62,7 @@ export function drawPool(kit, M) {
 /** @param {Kit} kit @param {Mats} M @param {typeof P.TENTS[number]} t */
 function drawTent(kit, M, t) {
   const y0 = ground(t.x, t.z);
-  const segs = 8; const wallH = t.h * 0.34;
-  for (let k = 0; k < segs; k++) {
-    const a0 = (k / segs) * TAU; const a1 = ((k + 1) / segs) * TAU;
-    const hex = k % 2 ? t.b : t.a;
-    const p = (/** @type {number} */ a, /** @type {number} */ r, /** @type {number} */ y) => [Math.cos(a) * r, y, Math.sin(a) * r];
-    const wall = [p(a0, t.r, 0), p(a1, t.r, 0), p(a0, t.r, wallH), p(a1, t.r, 0), p(a1, t.r, wallH), p(a0, t.r, wallH)];
-    const roof = [p(a0, t.r * 1.06, wallH), p(a1, t.r * 1.06, wallH), [0, t.h, 0]];
-    for (const [tri, color] of /** @type {[number[][], number][]} */ ([[wall.slice(0, 3), hex], [wall.slice(3), hex], [roof, hex]])) {
-      const g = new THREE.BufferGeometry();
-      g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(tri.flat()), 3));
-      K.place(g, t.x, y0, t.z, { yaw: t.yaw });
-      solid(kit, M, twoSided(g), color, hash01(t.x, t.z, k));
-    }
-  }
+  kit.put('solid', M.paint, tentCloth(t, y0).geo); // the cloth: sagging panels, a dusted foot, a bleached roof (dunescanvas.js)
   // (the door is drawn by drawTentDoor, already turned)
   solid(kit, M, K.blob(t.x, y0 + t.h + 0.1, t.z, 0.13, 21, { detail: 0, squash: 1 }), 0x6e4a2a);
   solid(kit, M, K.place(new THREE.CylinderGeometry(0.04, 0.04, 0.5, 5), t.x, y0 + t.h + 0.35, t.z), 0x4e3722);
@@ -134,9 +73,19 @@ function drawTentDoor(kit, M, t) {
   const y0 = ground(t.x, t.z);
   const c = Math.cos(t.yaw); const s = Math.sin(t.yaw);
   const at = (/** @type {number} */ lx, /** @type {number} */ lz) => [t.x + lx * c + lz * s, t.z - lx * s + lz * c];
-  const [dx, dz] = at(0, t.r * 0.95); const [fx, fz] = at(0.68, t.r * 0.95);
-  solid(kit, M, K.place(new THREE.BoxGeometry(0.95, 1.5, 0.08), dx, y0 + 0.75, dz, { yaw: t.yaw }), 0x3a2a22);
-  solid(kit, M, K.place(new THREE.BoxGeometry(0.42, 1.45, 0.07), fx, y0 + 0.75, fz, { yaw: t.yaw }), t.b);
+  const [dx, dz] = at(0, t.r * 0.95); // (in the notch the cloth leaves at the door's seam)
+  const dh = t.h * 0.34 * 0.9; // one doorway, wholly under the eave (the wall is 0.34 of the tent's height)
+  solid(kit, M, K.place(new THREE.BoxGeometry(0.85, dh, 0.08), dx, y0 + dh / 2, dz, { yaw: t.yaw }), 0x3a2a22);
+  // the flap, tied back to the right: cloth hung from the top of the doorway, gathered at a cord, fanning to the hem
+  const flat = (/** @type {number[][]} */ pts, /** @type {number} */ hex) => {
+    const arr = pts.flatMap(([lx, ly]) => { const [wx, wz] = at(lx, t.r * 0.95 + 0.05); return [wx, y0 + ly * dh, wz]; });
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(arr), 3));
+    solid(kit, M, twoSided(g), hex);
+  };
+  flat([[-0.38, 1], [0.4, 0.46], [0.5, 1]], t.b); // the swag above the cord
+  flat([[0.3, 0.46], [0.26, 0.02], [0.52, 0.46], [0.52, 0.46], [0.26, 0.02], [0.6, 0.02]], t.b); // the hanging fall below it
+  flat([[0.28, 0.5], [0.28, 0.42], [0.54, 0.5], [0.54, 0.5], [0.28, 0.42], [0.54, 0.42]], 0x6e4a2a); // the tie-back cord
 }
 
 /** @param {Kit} kit @param {Mats} M */
@@ -194,55 +143,9 @@ function drawJars(kit, M) {
   solid(kit, M, K.blob(T.x - 1.3, ty + 0.2, T.z + 0.3, 0.55, 11, { detail: 1, squash: 0.45 }), 0xd9bd5a);
 }
 
-// ---- the ruined gate ---------------------------------------------------------------------------------------------------------
-/** @param {Kit} kit @param {Mats} M */
-function drawGate(kit, M) {
-  const G = P.GATE; const Pf = P.GATE_PLATFORM; const St = P.GATE_STEPS;
-  const [cx, cz] = P.gateToWorld(0, 0); const y0 = ground(cx, cz);
-  /** A box in the gate's frame: centre (lx, ly above the sand, lz), size, extra roll/pitch. */
-  const box = (/** @type {number} */ lx, /** @type {number} */ ly, /** @type {number} */ lz, /** @type {number} */ w, /** @type {number} */ h, /** @type {number} */ d, /** @type {number} */ hex, /** @type {number} */ jit = 0, /** @type {{ roll?: number, pitch?: number, yaw?: number }} */ o = {}) => {
-    const [wx, wz] = P.gateToWorld(lx, lz);
-    solid(kit, M, K.place(new THREE.BoxGeometry(w, h, d), wx, y0 + ly, wz, { yaw: G.yaw + (o.yaw ?? 0), roll: o.roll ?? 0, pitch: o.pitch ?? 0 }), hex, ((jit * 7) % 5) / 5 - 0.4);
-  };
-  box(0, Pf.h / 2 - 0.1, 0, Pf.w + 0.5, Pf.h + 0.2, Pf.d + 0.5, SAND.stoneDark, 1); // the foundation course, a little wider
-  box(0, Pf.h - 0.05, 0, Pf.w, 0.12, Pf.d, SAND.stoneLight, 2); // the paved top
-  for (let i = 0; i < 3; i++) box(-Pf.w / 2 + 1.1 + i * 2.1, Pf.h + 0.04, -0.2, 0.05, 0.05, Pf.d - 0.4, SAND.stoneDark, 0); // flagstone seams
-  // the broken stair: 0.25 m risers from the sand to the platform, the third tread cracked and tilted, a tread's corner gone
-  for (let i = 0; i < St.n; i++) {
-    const h = Pf.h - St.rise * (i + 1);
-    const lz = Pf.d / 2 + 0.25 + St.tread * (i + 0.5);
-    const w = i === 2 ? St.w * 0.62 : St.w;
-    box(i === 2 ? -0.6 : 0, h / 2, lz, w, h, St.tread, i % 2 ? SAND.stone : SAND.stoneLight, i, i === 1 ? { roll: 0.05 } : {});
-  }
-  box(1.3, 0.2, Pf.d / 2 + 0.25 + St.tread * 2.5, 0.8, 0.4, 0.6, SAND.stoneDark, 5, { yaw: 0.6, roll: 0.2 }); // the third tread's fallen corner
-  // the tall pillar (west) with a capital and a short lintel still on it; the broken pillar (east)
-  const pillar = (/** @type {number} */ lx, /** @type {number} */ h, /** @type {number} */ k) => {
-    box(lx, Pf.h + 0.2, -0.9, 1.6, 0.4, 1.6, SAND.stoneDark, k);
-    box(lx, Pf.h + 0.4 + (h - 0.4) / 2, -0.9, 1.1, h - 0.4, 1.1, SAND.stone, k + 1);
-  };
-  pillar(-2.3, 4.2, 10);
-  box(-2.3, Pf.h + 4.4, -0.9, 1.7, 0.4, 1.7, SAND.stoneLight, 12); // the capital
-  box(-1.0, Pf.h + 4.85, -0.9, 2.8, 0.55, 1.0, SAND.stone, 13); // a lintel stub reaching out, snapped at its end
-  for (let i = 0; i < 3; i++) box(-2.3, Pf.h + 1 + i * 1.1, -0.9, 1.18, 0.1, 1.18, SAND.stoneDark, 14 + i); // carved bands
-  pillar(2.3, 2.1, 20);
-  box(2.3, Pf.h + 2.5, -0.9, 1.1, 0.5, 1.1, SAND.stone, 22, { roll: 0.28 }); // the jagged break
-  box(3.3, Pf.h + 0.4, 0.5, 0.9, 0.55, 0.7, SAND.stone, 23, { yaw: 0.7 }); // rubble on the platform
-  box(1.0, Pf.h + 0.25, 0.7, 1.4, 0.4, 0.8, SAND.stoneLight, 24, { yaw: -0.4 }); // the lintel's other half, fallen
-  box(-5.2, 0.35, 3.6, 1.7, 0.7, 0.9, SAND.stone, 25, { yaw: 0.9, roll: 0.1 }); // a fallen stone out on the sand
-  box(-4.4, 0.13, 4.6, 0.7, 0.26, 0.6, SAND.stoneDark, 26, { yaw: 0.2 });
-}
-
 // ---- rocks, tufts, reeds, the far buttes, the arrival ---------------------------------------------------------------------------
 /** @param {Kit} kit @param {Mats} M */
 function drawRocks(kit, M) {
-  P.ROCKS.forEach((r, i) => {
-    const y0 = ground(r.x, r.z);
-    const tiers = [[0, 0, 0.9, 0.55], [0.15, 0.05, 0.7, 0.5], [-0.1, 0.1, 0.5, 0.4]];
-    tiers.forEach(([dx, dz, k, sq], t) => {
-      const yy = y0 + r.s * (0.2 + 0.32 * t);
-      solid(kit, M, K.blob(r.x + dx * r.s * Math.cos(r.yaw), yy, r.z + dz * r.s * Math.sin(r.yaw) + dx * 0.2, r.s * 0.8 * k, 100 + i * 3 + t, { detail: 1, squash: sq }), SAND.rock[(i + t) % 3], 0.3 * t - 0.3);
-    });
-  });
   // the waymark cairns at the arrival, stacked flat stones, and a line of pennants between them
   P.CAIRNS.forEach((c, i) => {
     const y0 = ground(c.x, c.z);
@@ -264,7 +167,7 @@ function drawFlora(kit, M) {
     const y0 = ground(t.x, t.z);
     for (let k = 0; k < 4; k++) {
       const a = t.yaw + k * 1.6;
-      const g = new THREE.ConeGeometry(0.05 * t.s, 0.65 * t.s, 3); g.translate(0, 0.32 * t.s, 0); g.rotateZ(0.14 + 0.05 * k); g.rotateY(a);
+      const g = new THREE.ConeGeometry(0.05 * t.s, 0.65 * t.s, 3, 1, true); g.translate(0, 0.32 * t.s, 0); g.rotateZ(0.14 + 0.05 * k); g.rotateY(a);
       soft(kit, M, K.place(g, t.x, y0 - 0.02, t.z), k % 2 ? 0xb4a458 : 0x9d9248, k);
     }
   }
@@ -272,27 +175,10 @@ function drawFlora(kit, M) {
     const y0 = ground(r.x, r.z);
     for (let k = 0; k < 5; k++) {
       const a = k * 1.3 + r.x;
-      const g = new THREE.ConeGeometry(0.045 * r.s, 1.2 * r.s, 3); g.translate(0, 0.6 * r.s, 0); g.rotateZ(0.03 + 0.02 * k); g.rotateY(a);
+      const g = new THREE.ConeGeometry(0.045 * r.s, 1.2 * r.s, 3, 1, true); g.translate(0, 0.6 * r.s, 0); g.rotateZ(0.03 + 0.02 * k); g.rotateY(a);
       soft(kit, M, K.place(g, r.x, y0 - 0.02, r.z), k % 2 ? 0x5c8f45 : 0x6fa04f, k);
     }
   }
-}
-
-/** The horizon's flat-topped buttes: three tiers of banded sandstone, their feet buried in the far dunes. */
-/** @param {Kit} kit @param {Mats} M */
-function drawButtes(kit, M) {
-  P.BUTTES.forEach((b, i) => {
-    const y0 = ground(b.x, b.z) - 2;
-    const tiers = [[1.0, 0.82, 0.42, 0xb97b52], [0.82, 0.74, 0.28, 0xc98e5e], [0.92, 0.92, 0.3, 0xd7a672]];
-    soft(kit, M, K.place(new THREE.CylinderGeometry(b.r * 0.95, b.r * 1.7, b.h * 0.3, 9, 1), b.x, y0 + b.h * 0.12, b.z, { yaw: i }), 0xd2a679); // the scree skirt
-    let y = y0 + b.h * 0.1;
-    tiers.forEach(([rb, rt, hk, hex], t) => {
-      const h = b.h * hk;
-      soft(kit, M, K.place(new THREE.CylinderGeometry(b.r * rt, b.r * rb, h, 9, 1), b.x, y + h / 2, b.z, { yaw: i + t * 0.4 }), hex, t);
-      y += h;
-    });
-    soft(kit, M, K.place(new THREE.CylinderGeometry(b.r * 0.9, b.r * 0.9, 0.2, 9), b.x, y + 0.1, b.z, { yaw: i }), 0xe3bd88); // the sunlit top
-  });
 }
 
 /** Everything the stage draws: the palms, the camp, the gate, the rocks and cairns, the flora, the buttes. */
@@ -305,6 +191,7 @@ export function drawStage(kit, M) {
   drawJars(kit, M);
   drawGate(kit, M);
   drawRocks(kit, M);
+  drawBoulders(kit, M);
   drawFlora(kit, M);
   drawButtes(kit, M);
 }

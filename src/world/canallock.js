@@ -47,7 +47,7 @@ export function build(/** @type {import('three').Scene} */ scene, { water = /** 
       scene.add(fx.mesh);
       return fx;
     });
-    ST.b?.draw?.(scene);
+    ST.b?.draw?.(scene, water.quality);
     return {
       name: P.CANALLOCK_NAME,
       bounds: { ...P.CANALLOCK_BOUNDS },

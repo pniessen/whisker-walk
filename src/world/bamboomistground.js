@@ -9,9 +9,9 @@ import * as THREE from 'three';
 import { litMaterial } from '../render/materials.js';
 import { hash01 } from './hashmath.js';
 import { smoothField, smoothstep } from './dressing.js';
-import { POND, HUT, STREAM, PATHS, BAMBOOMIST_BOUNDS as B, BAMBOOMIST_SPAWN, pathGap, streamGap, bambooStalks, bambooMistColliders } from './bamboomistplan.js';
+import { POND, HUT, PATHS, BAMBOOMIST_BOUNDS as B, BAMBOOMIST_SPAWN, pathGap, streamGap, bambooStalks, bambooMistColliders } from './bamboomistplan.js';
 
-export const GROUND = Object.freeze({ drifts: 18, leavesPer: 14, strays: 90, moss: 8, stones: 18, pebbles: 6, maxTop: 0.25, pathStep: 2.4 });
+export const GROUND = Object.freeze({ drifts: 18, leavesPer: 14, strays: 90, moss: 8, stones: 18, pebbles: 6, maxTop: 0.25 });
 
 const rnd = (/** @type {number} */ i, /** @type {number} */ k, /** @type {number} */ salt) => hash01(i, k, salt);
 const round2 = (/** @type {number} */ v) => Math.round(v * 100) / 100;
@@ -35,11 +35,11 @@ export function groundTint2(/** @type {number} */ x, /** @type {number} */ z) {
   const f1 = smoothField(x, z, 311, 15), f2 = smoothField(x, z, 333, 6.5);
   let brown = Math.max(0, Math.min(1, (f1 - 0.02) * 2.4)), moss = Math.max(0, Math.min(1, (-f1 - 0.08) * 2.2)), soil = Math.max(0, Math.min(1, (f2 - 0.25) * 2.5)) * (0.4 + brown);
   for (const s of STALKS) { const d = Math.hypot(x - s.x, z - s.z); if (d < 2.2) brown = Math.max(brown, 1 - d / 2.2); } // litter piles under the stalks
-  const wet = 1 - smoothstep(0, 4.5, waterGap(x, z));
-  moss = Math.max(moss, wet * 0.55 * (0.5 + 0.5 * f2)); soil = Math.max(soil, wet * 0.5);
-  _t[0] = (1 + 0.32 * brown + 0.14 * soil - 0.1 * moss) * (1 - 0.16 * wet);
-  _t[1] = (1 - 0.1 * brown - 0.12 * soil + 0.08 * moss) * (1 - 0.14 * wet);
-  _t[2] = (1 - 0.2 * brown - 0.28 * soil - 0.1 * moss) * (1 - 0.1 * wet);
+  const wet = 1 - smoothstep(0, 5.5, waterGap(x, z)), bank = 1 - smoothstep(0.5, 3, waterGap(x, z)), trod = (1 - smoothstep(0.9, 3.4, pathGap(x, z))) * (0.65 + 0.35 * f2); // trodden mud beside the boards, a dark wet bank: all in the lawn's own colour, no sheet
+  moss = Math.max(moss, wet * 0.55 * (0.5 + 0.5 * f2)); soil = Math.max(soil, wet * 0.5, trod * 0.8, bank * 0.9);
+  _t[0] = (1 + 0.32 * brown + 0.14 * soil - 0.1 * moss) * (1 - 0.16 * wet) * (1 - 0.1 * bank);
+  _t[1] = (1 - 0.1 * brown - 0.12 * soil + 0.08 * moss) * (1 - 0.14 * wet) * (1 - 0.12 * bank);
+  _t[2] = (1 - 0.2 * brown - 0.28 * soil - 0.1 * moss) * (1 - 0.1 * wet) * (1 - 0.1 * bank);
   return _t;
 }
 
@@ -105,7 +105,7 @@ export function strayPlan() {
 }
 export const GROUND_PLAN = Object.freeze({ strays: Object.freeze(strayPlan()), drifts: Object.freeze(driftPlan()), moss: Object.freeze(mossPlan()), stones: Object.freeze(stonePlan()), pebbles: Object.freeze(pebblePlan()) });
 
-/** What a tier draws: 'full', 'low' (about half the pieces and every second strip step) or 'none' (the bare rung). */
+/** What a tier draws: 'full', 'low' (about half the pieces) or 'none' (the bare rung). */
 export function groundKind(/** @type {{ bare?: boolean, rung?: number, name?: string } | null | undefined} */ tier) {
   if (tier && (tier.bare === true || (tier.rung ?? 0) >= 7)) return 'none';
   if (tier && (tier.name === 'low' || (tier.rung ?? 0) >= 3)) return 'low';
@@ -113,8 +113,7 @@ export function groundKind(/** @type {{ bare?: boolean, rung?: number, name?: st
 }
 
 // ---- the drawing -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
-const MUD = [0x3e3226, 0x4a3b2b, 0x36302a], LITTER = [0x8a6f3e, 0x73622f, 0x5e4a2c, 0x9a8450, 0x6b5a34], MOSS = [0x55693a, 0x4b5f36, 0x66703f, 0x3f5232], STONE = [0x7c8078, 0x686e66, 0x8a8c80, 0x5c645c], SOIL = [0x5a4836, 0x4b3d30];
-const WARM = new THREE.Color(0x55704a); // where a strip fades into the lawn
+const LITTER = [0x8a6f3e, 0x73622f, 0x5e4a2c, 0x9a8450, 0x6b5a34], MOSS = [0x55693a, 0x4b5f36, 0x66703f, 0x3f5232], STONE = [0x7c8078, 0x686e66, 0x8a8c80, 0x5c645c], SOIL = [0x5a4836, 0x4b3d30];
 
 /** A growing set of triangles with per-vertex colours; `mesh()` makes the one mesh. */
 function bucket(/** @type {string} */ name, /** @type {boolean} */ cast) {
@@ -144,50 +143,6 @@ function bucket(/** @type {string} */ name, /** @type {boolean} */ cast) {
 }
 const pick = (/** @type {number[]} */ list, /** @type {number} */ k) => list[Math.floor(k * list.length) % list.length];
 const shade = (/** @type {THREE.Color} */ c, /** @type {number} */ k) => c.multiplyScalar(k);
-
-/** A strip along a stretch of ground: the inner edge dark and trodden, the outer one ragged and fading into the lawn's own colour. */
-function strip(/** @type {ReturnType<typeof bucket>} */ b, /** @type {number} */ x0, /** @type {number} */ z0, /** @type {number} */ x1, /** @type {number} */ z1, /** @type {number} */ side, /** @type {number} */ inner, /** @type {number} */ w0, /** @type {number} */ w1, /** @type {number} */ y, /** @type {number} */ seed) {
-  const len = Math.hypot(x1 - x0, z1 - z0), nx = (-(z1 - z0) / len) * side, nz = ((x1 - x0) / len) * side;
-  const pt = (/** @type {number} */ px, /** @type {number} */ pz, /** @type {number} */ d) => [px + nx * d, y + (d - inner) * 0.004, pz + nz * d];
-  const a = new THREE.Color(pick(MUD, rnd(seed, 1, 441))), edge = WARM.clone().lerp(new THREE.Color(pick(LITTER, rnd(seed, 2, 442))), 0.1);
-  shade(a, 0.9 + rnd(seed, 3, 443) * 0.2);
-  b.up(pt(x0, z0, inner), pt(x1, z1, inner), pt(x0, z0, inner + w0), a, a, edge);
-  b.up(pt(x1, z1, inner), pt(x1, z1, inner + w1), pt(x0, z0, inner + w0), a, edge, edge);
-}
-
-/** Worn earth along the boards (both sides), the stream's two banks and the pond's rim. `step` is the spacing in metres. */
-function wornEdges(/** @type {ReturnType<typeof bucket>} */ earth, /** @type {number} */ step) {
-  let n = 0;
-  for (const g of PATHS) {
-    if (g.w > 2) continue; // the landing is short and wide
-    for (const [x0, z0, x1, z1] of g.segs) {
-      const len = Math.hypot(x1 - x0, z1 - z0), cnt = Math.max(1, Math.round(len / step));
-      for (let k = 0; k < cnt; k++) {
-        const ax = x0 + ((x1 - x0) * k) / cnt, az = z0 + ((z1 - z0) * k) / cnt, bx = x0 + ((x1 - x0) * (k + 1)) / cnt, bz = z0 + ((z1 - z0) * (k + 1)) / cnt;
-        if (streamGap((ax + bx) / 2, (az + bz) / 2) < 0.4 || pondGap((ax + bx) / 2, (az + bz) / 2) < 1) continue; // over the water the boards are bridge
-        for (const side of [-1, 1]) { n++; strip(earth, ax, az, bx, bz, side, g.w / 2 - 0.05, 0.3 + rnd(n, 1, 451) * 0.4, 0.3 + rnd(n, 2, 452) * 0.4, 0.022, n); }
-      }
-    }
-  }
-  const P = STREAM.points;
-  for (let i = 0; i < P.length - 1; i++) { // the banks: mud at the water's edge, litter beyond
-    const [ax, az] = P[i], [bx, bz] = P[i + 1], len = Math.hypot(bx - ax, bz - az), cnt = Math.round(len / (step * 0.8));
-    for (let k = 0; k < cnt; k++) {
-      const px = ax + ((bx - ax) * k) / cnt, pz = az + ((bz - az) * k) / cnt, qx = ax + ((bx - ax) * (k + 1)) / cnt, qz = az + ((bz - az) * (k + 1)) / cnt;
-      if (pathGap((px + qx) / 2, (pz + qz) / 2) < 0.5) continue;
-      for (const side of [-1, 1]) { n++; strip(earth, px, pz, qx, qz, side, STREAM.width / 2 - 0.2, 0.5 + rnd(n, 3, 453) * 0.6, 0.5 + rnd(n, 4, 454) * 0.6, 0.03, n + 77); }
-    }
-  }
-  const segs = Math.round(26 / (step / 2.4)); // the pond's rim, a ring of mud
-  for (let k = 0; k < segs; k++) {
-    const a0 = (k / segs) * Math.PI * 2, a1 = ((k + 1) / segs) * Math.PI * 2, rr = POND.r + 0.3;
-    const mx = POND.x + Math.cos((a0 + a1) / 2) * (POND.r + 1);
-    if (pathGap(mx, POND.z + Math.sin((a0 + a1) / 2) * (POND.r + 1)) < 0.3) continue;
-    const m = new THREE.Color(pick(MUD, rnd(k, 5, 455))), e = WARM.clone().lerp(new THREE.Color(pick(LITTER, rnd(k, 6, 456))), 0.1);
-    const w = 0.5 + rnd(k, 7, 457) * 0.6, o = (/** @type {number} */ a, /** @type {number} */ d) => [POND.x + Math.cos(a) * (rr + d), 0.03 + d * 0.004, POND.z + Math.sin(a) * (rr + d)];
-    earth.up(o(a0, 0), o(a1, 0), o(a0, w), m, m, e); earth.up(o(a1, 0), o(a1, w), o(a0, w), m, e, e);
-  }
-}
 
 /** One narrow lance-shaped bamboo leaf lying on the ground: a tip, a base and two shoulders (two triangles). */
 function leaf(/** @type {ReturnType<typeof bucket>} */ earth, /** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ y, /** @type {number} */ yaw, /** @type {number} */ len, /** @type {number} */ wd, /** @type {THREE.Color} */ lc) {
@@ -233,9 +188,8 @@ export function createGroundDetail(/** @type {'full' | 'low' | 'none'} */ kind) 
   if (kind === 'none') return { meshes: [], dispose() {}, tris: () => 0 };
   const low = kind === 'low', keep = (/** @type {{ i: number }} */ p) => !low || p.i % 2 === 0;
   const earth = bucket('bamboo-ground:earth', false), hard = bucket('bamboo-ground:stones', true);
-  wornEdges(earth, GROUND.pathStep * (low ? 2.4 : 1));
   for (const p of GROUND_PLAN.strays) if (keep(p)) leaf(earth, p.x, p.z, 0.03, rnd(p.i, 1, 511) * 6.28, 0.22 + rnd(p.i, 2, 512) * 0.18, 0.022 + rnd(p.i, 3, 513) * 0.012, new THREE.Color(pick(LITTER, rnd(p.i, 4, 514))).multiplyScalar(0.8 + rnd(p.i, 5, 515) * 0.5));
-  for (const d of GROUND_PLAN.drifts) if (keep(d)) drift(earth, d, GROUND.leavesPer);
+  for (const d of GROUND_PLAN.drifts) if (keep(d)) drift(earth, d, low ? 9 : GROUND.leavesPer);
   for (const m of GROUND_PLAN.moss) {
     if (!keep(m)) continue;
     for (let k = 0; k < 2; k++) { // a clump of two cushions
