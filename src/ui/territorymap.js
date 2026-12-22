@@ -37,6 +37,7 @@ import { fjordOn } from '../fjordflag.js';
 import { sunreedOn } from '../sunreedflag.js';
 import { cenoteOn } from '../cenoteflag.js';
 import { windisleOn } from '../windisleflag.js';
+import { lavenderOn } from '../lavenderflag.js';
 import { parisOn } from '../parisflag.js';
 import { hillpathOn } from '../hillpathflag.js';
 import { soukOn } from '../soukflag.js';
@@ -129,6 +130,7 @@ export const STREET_ICON = {
   ...(sunreedOn() ? { sunreed: '🐪' } : {}),
   ...(cenoteOn() ? { cenote: '🦎' } : {}),
   ...(windisleOn() ? { windisle: '🪶' } : {}),
+  ...(lavenderOn() ? { lavender: '💜' } : {}),
   ...(parisOn() ? { paris: '🥐' } : {}),
   ...(hillpathOn() ? { hillpath: '🍵' } : {}),
   ...(bambooOn() ? { bamboo: '🎍' } : {}),
@@ -378,7 +380,7 @@ export function renderWorldMapHtml(model) {
   // the mainland, west of the coast
   const mainland = `M${LAND_BOX[0]} ${LAND_BOX[1]} L${pt(c0)}${chain} L${LAND_BOX[0]} ${n(south[1])} Z`;
 
-  const onLand = (r) => !r.afar && !(r.id === 'aurora' || r.id === 'fjord' || r.id === 'nightmarket' || r.id === 'cenote' || r.id === 'windisle' || r.id === 'sunreed' || r.id === 'chimneyvale' || r.id === 'paris' || r.id === 'hillpath'); // (Chimney Valley's and Night Market's own islands stand out in the East Sea, beyond the east coast, drawn as a blob too, as are Gull Crater Isle's further east and the Zinc Quays' to the south, as is Cenote Pueblo's in the Sunlands, as is The Long Hill's out west in the Wilds; Aurora Ice Bay's own ice island stands in the Cold North, beyond the coast: its patch is drawn as a blob, as the sky and sea places are)
+  const onLand = (r) => !r.afar && !(r.id === 'aurora' || r.id === 'fjord' || r.id === 'nightmarket' || r.id === 'cenote' || r.id === 'windisle' || r.id === 'sunreed' || r.id === 'chimneyvale' || r.id === 'paris' || r.id === 'hillpath' || r.id === 'lavender'); // (Chimney Valley's and Night Market's own islands stand out in the East Sea, beyond the east coast, drawn as a blob too, as are Gull Crater Isle's further east, the Zinc Quays' to the south and Lavender Valley's out west, as is Cenote Pueblo's in the Sunlands, as is The Long Hill's out west in the Wilds; Aurora Ice Bay's own ice island stands in the Cold North, beyond the coast: its patch is drawn as a blob, as the sky and sea places are)
   const patches = landPatches(m.regions.filter(onLand));
   const landClass = (r) => `tm-land ${(r.kind === 'street' || r.kind === 'town' || r.kind === 'gate' ? 'street ' : '') + (onLand(r) ? 'wm-cell ' : 'wm-afar ')}${stateClasses(r)}`;
   const fillOf = (r) => (r.kind === 'town' ? TOWN_LAND[r.id] : r.kind === 'street' ? STREET_LAND[r.id] ?? FLAG_LAND[r.id] : r.kind === 'gate' ? GATE_LAND[r.id] : LAND[r.id]) ?? '#c8b98f';

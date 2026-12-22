@@ -74,6 +74,7 @@ import { fjordOn } from './fjordflag.js';
 import { sunreedOn } from './sunreedflag.js';
 import { cenoteOn } from './cenoteflag.js';
 import { windisleOn } from './windisleflag.js';
+import { lavenderOn } from './lavenderflag.js';
 import { parisOn } from './parisflag.js';
 import { hillpathOn } from './hillpathflag.js';
 import { soukOn } from './soukflag.js';
@@ -539,6 +540,8 @@ export const CATALOG = {
     // The Zinc Quays (Paris; map step, owner 2026-12-10; its own island slot in the East Sea, 2026-12-21): a World Tour stop (Juniper's balloon: src/tour/stops.js), free and open from the start, no road. `flag: 'paris'` keeps it out of every card, map circle and walk until ?paris=1.
     ...(parisOn() ? { paris: { name: 'Paris', price: 0, flag: 'paris' } } : {}),
     ...(windisleOn() ? { windisle: { name: 'Gull Crater Isle', price: 0, requires: { area: 'lakefen', walks: 2 }, flag: 'windisle' } } : {}),
+    // Lavender Valley (map step, owner 2026-12-10; its own spot in the Wilds, 2026-12-21): a free place of the Other region, after 2 Granite Valley walks, entered by Granite Valley's west signpost (no gate, no teleport). `flag: 'lavender'` keeps it out of every card, map, signpost and walk until ?lavender=1.
+    ...(lavenderOn() ? { lavender: { name: 'Lavender Valley', price: 0, requires: { area: 'granite', walks: 2 }, flag: 'lavender' } } : {}),
     // The Long Hill (Hill Path; map step, owner 2026-12-10; its own spot in the Wilds, 2026-12-21): a free place of the Other region, after 2 Harvest Hollow walks, entered by the Hollow's west signpost (no gate, no teleport). `flag: 'hillpath'` keeps it out of every card, map, signpost and walk until ?hillpath=1.
     ...(hillpathOn() ? { hillpath: { name: 'The Long Hill', price: 0, requires: { area: 'hollow', walks: 2 }, flag: 'hillpath' } } : {}),
     // The Lantern Souk (map step, owner 2026-12-10): a free place of the Urban region, after 2 Market Square walks, entered by the Square's east signpost (no gate, no teleport). `flag: 'souk'` keeps it out of every card, map, signpost and walk until ?souk=1.
