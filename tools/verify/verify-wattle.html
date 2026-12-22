@@ -21,6 +21,8 @@
   await loadWattleStages();
   const scene = new THREE.Scene();
   const area = build(scene);
+  const { createWattleGround } = await import('/src/world/wattleground.js');
+  if (!location.search.includes('before')) window.__ground = createWattleGround({ scene, tier: null, reducedMotion: true }); // the ground-texture pass (the walk starts it with the life); ?before leaves it out
   const fog = scene.fog;
   scene.environment = env;
   scene.environmentIntensity = 0.5;
@@ -51,7 +53,8 @@
     'billabong-dawn': [-14, 30, W],
     'from-above': { eye: [55, 62, 75], look: [-5, 0, 0] },
     'rock-vs-dome': { eye: [-25, 4, 14], look: [-23, 8, -28] },
-    'plan-view': { eye: [0, 150, 8], look: [0, 0, 0] },
+    'ground-close': { eye: [-30, 0.45, 5.2], look: [-26, 0.1, 3.4] },
+    'plan-view':{ eye: [0, 150, 8], look: [0, 0, 0] },
   };
   window.__spots = Object.keys(SPOTS);
   window.__shot = (name) => {

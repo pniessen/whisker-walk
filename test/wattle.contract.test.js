@@ -396,3 +396,55 @@ describe('Wattle Creek: the story (The Creek Runs, slice 3)', () => {
     for (const id of Object.keys(lines).filter((k) => k.includes('.prompt.'))) expect(lines[id]).toMatch(/^E — /);
   });
 });
+
+// ---- beauty pass: the ground's texture (src/world/wattleground.js, started with the life) --------------------------------------------------------------------------------------------
+describe('Wattle Creek: the ground texture (beauty pass)', () => {
+  /** @type {any} */ let G;
+  const verts = (/** @type {THREE.Mesh} */ m) => { const p = m.geometry.attributes.position; return Array.from({ length: p.count }, (_, i) => [p.getX(i), p.getY(i), p.getZ(i)]); };
+  const make = (/** @type {any} */ tier, reducedMotion = false) => { const s = new THREE.Scene(); return { s, g: G.createWattleGround({ scene: s, tier, reducedMotion }) }; };
+  beforeAll(async () => { G = await import('../src/world/wattleground.js'); });
+  it('draws the same ground every time (a seeded stream, no clock, no random number), and the same under reduced motion (nothing moves)', () => {
+    const a = make(null), b = make(null, true);
+    expect(a.g.tris).toBe(b.g.tris);
+    expect(a.g.meshes.map((m) => verts(m))).toEqual(b.g.meshes.map((m) => verts(m)));
+    expect(readSource('src/world/wattleground.js')).not.toMatch(/Math\.random\(|Date\.now\(|performance\.now\(/);
+    a.g.dispose(); b.g.dispose();
+  });
+  it('stays inside its triangle cap and two draw calls, and casts nothing', () => {
+    const { g } = make(null);
+    expect(g.meshes.length).toBe(2);
+    expect(g.tris).toBeGreaterThan(1200);
+    expect(g.tris).toBeLessThanOrEqual(G.GROUND_TRI_CAP);
+    for (const m of g.meshes) { expect(m.castShadow).toBe(false); expect(m.userData.noMerge).toBe(true); }
+    g.dispose();
+  });
+  it('keeps every stone and flake inside the place, off every path and every collider, and clear of the pools', () => {
+    const { g } = make(null);
+    const stones = g.meshes.find((m) => m.name === 'wattle:groundstones');
+    expect(stones).toBeTruthy();
+    for (const [x, y, z] of verts(/** @type {THREE.Mesh} */ (stones))) {
+      expect(x).toBeGreaterThan(B.minX + 1); expect(x).toBeLessThan(B.maxX - 1); expect(z).toBeGreaterThan(B.minZ + 1); expect(z).toBeLessThan(B.maxZ - 1);
+      expect(y).toBeLessThan(0.45); // paw-high litter: walked over, never a wall (test/solidprops.test.js)
+      expect(P.pathGap(x, z)).toBeGreaterThan(0);
+      for (const c of P.wattleColliders()) expect(Math.hypot(x - c.x, z - c.z)).toBeGreaterThan(c.r);
+      expect(P.inWater(x, z)).toBe(false);
+    }
+    const soil = /** @type {THREE.Mesh} */ (g.meshes.find((m) => m.name === 'wattle:groundsoil'));
+    for (const [x, , z] of verts(soil)) { expect(x).toBeGreaterThan(B.minX); expect(x).toBeLessThan(B.maxX); expect(z).toBeGreaterThan(B.minZ); expect(z).toBeLessThan(B.maxZ); }
+    g.dispose();
+  });
+  it('draws about half on LOW, nothing on LITE, and the bare rung counts as LITE', () => {
+    const hi = make(null).g, low = make({ name: 'low' }).g, lite = make({ shadows: false }).g, bare = make({ bare: true }).g;
+    expect(low.rung).toBe('low'); expect(lite.rung).toBe('lite'); expect(bare.rung).toBe('lite');
+    expect(low.tris).toBeGreaterThan(0);
+    expect(low.tris).toBeLessThanOrEqual(hi.tris * 0.55);
+    expect(lite.tris).toBe(0); expect(lite.meshes.length).toBe(0); expect(bare.meshes.length).toBe(0);
+    for (const x of [hi, low, lite, bare]) x.dispose();
+  });
+  it('comes and goes with the life: the walk starts it, and disposing the life takes it away (twice is fine)', () => {
+    const s = new THREE.Scene(), life = build(s).life({ tier: null });
+    expect(s.getObjectByName('wattle:ground')).toBeTruthy();
+    life.dispose(); life.dispose();
+    expect(s.getObjectByName('wattle:ground')).toBeUndefined();
+  });
+});
