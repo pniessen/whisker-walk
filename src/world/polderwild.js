@@ -14,9 +14,9 @@ import { pathGap, inWater, TULIPPOLDER_BOUNDS as B } from './tulippolderplan.js'
 
 /** Where each one stands: { kind, x, z, yaw, scale }. Hare, otter, hare (LOW keeps the first and the last). */
 export const WILD_HOMES = Object.freeze([
-  Object.freeze({ kind: 'hare', x: 52.9, z: 27.5, yaw: 4.2, scale: 1.8 }),
+  Object.freeze({ kind: 'hare', x: 52.9, z: 27.5, yaw: 4.2, look: { size: 1.5 } }),
   Object.freeze({ kind: 'otter', x: 47.4, z: 8.6, yaw: 1.2, scale: 1.8 }),
-  Object.freeze({ kind: 'hare', x: 47.5, z: 33.5, yaw: 2.4, scale: 1.8 }),
+  Object.freeze({ kind: 'hare', x: 47.5, z: 33.5, yaw: 2.4, look: { size: 1.5 } }),
 ]);
 /** The grass they may stand on: east of the field ditches, clear of the track, the water, the poplar row and every collider. */
 export function wildOk(/** @type {number} */ x, /** @type {number} */ z, circles = polderColliders()) {
