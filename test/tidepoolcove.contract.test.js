@@ -137,3 +137,39 @@ describe('Tidepool Cove: the layout', () => {
     }
   });
 });
+
+// The look pass (pools, beach, cliffs): drawing only, the plan untouched.
+describe('Tidepool Cove: the look', () => {
+  it('gathers the beach stones in families clear of paths and pools, and draws a loose pebble only beside one', async () => {
+    const { stoneFamilies, keepPebble } = await import('../src/world/tidepoolcovebeach.js');
+    const fams = stoneFamilies();
+    expect(fams.length).toBeGreaterThanOrEqual(8);
+    for (const f of fams) { expect(P.scatterGap(f.x, f.z) - f.r).toBeGreaterThan(1); expect(inside(f.x, f.z)).toBe(true); }
+    for (let i = 0; i < fams.length; i++) for (let j = i + 1; j < fams.length; j++) expect(Math.hypot(fams[i].x - fams[j].x, fams[i].z - fams[j].z)).toBeGreaterThanOrEqual(6);
+    expect(stoneFamilies()).toEqual(fams); // seeded: the same every walk
+    const { pebbles } = P.tidepoolcoveScatter(), kept = pebbles.filter((p) => keepPebble(fams, p.x, p.z));
+    expect(kept.length).toBeGreaterThan(20);
+    expect(kept.length).toBeLessThan(pebbles.length); // the even dotting is thinned
+  });
+  it('carves the headland with a sea arch and keeps the pools, ripples and wrack drawn at every tide', async () => {
+    const { loadTidepoolcoveStages } = await import('../src/world/tidepoolcovestages.js');
+    await loadTidepoolcoveStages();
+    const { build } = await import('../src/world/tidepoolcove.js');
+    for (const level of [0, 0.5, 1]) {
+      const scene = new THREE.Scene();
+      build(scene, { tide: { level } });
+      const tris = (n) => { const m = scene.children.find((c) => c.name === n); return m ? m.geometry.attributes.position.count / 3 : 0; };
+      for (const n of ['tidepoolcove:poolwater', 'tidepoolcove:poolshelf', 'tidepoolcove:weed', 'tidepoolcove:poolbits', 'tidepoolcove:grass']) expect(tris(n), level + ' ' + n).toBeGreaterThan(50);
+      expect(tris('tidepoolcove:headland')).toBeLessThan(8000); // layered slabs, not a heap of blobs
+      const pos = scene.children.find((c) => c.name === 'tidepoolcove:headland').geometry.attributes.position;
+      let lintel = false, under = false; // the arch: stone high over (25, 28), open between its legs
+      for (let i = 0; i < pos.count; i++) {
+        const near = Math.abs(pos.getX(i) - 25) < 1 && Math.abs(pos.getZ(i) - 28) < 0.6;
+        if (near && pos.getY(i) > 6) lintel = true;
+        if (Math.abs(pos.getX(i) - 24.9) < 0.3 && Math.abs(pos.getZ(i) - 28) < 0.3 && pos.getY(i) > 1 && pos.getY(i) < 4) under = true;
+      }
+      expect(lintel).toBe(true);
+      expect(under).toBe(false);
+    }
+  });
+});
