@@ -25,7 +25,7 @@ export function graniteCue(st, now) {
     if (now.holding === 'basket') return { key: '3.supper', goal: SUPPER, caller: BEAR_SPOTS.camp, cueText: 'Supper at the campsite' };
     if (st.caught) return { key: '3.basket', goal: BASKET_AT, caller: BASKET_AT, take: [{ x: BASKET_AT.x, z: BASKET_AT.z, id: 'basket' }], cueText: 'Bramwell\'s fish basket' };
     const next = RIPPLES.find((_, i) => !(st.ripples & (1 << i))) ?? RIPPLES[0];
-    return { key: `3.ripples.${n}`, goal: next, caller: next, n, cueText: 'A ripple in the falls pool' };
+    return { key: `3.ripples.${n}`, goal: next, caller: next, take: [{ x: next.x, z: next.z }], n, cueText: 'A ripple in the falls pool' };
   }
   if (!now.atLookout) return { key: '4.climb', goal: LOOKOUT, caller: PIKAS[0].spots[0], cueText: 'The lookout, up the ledges' };
   return { key: '4.rope', goal: ROPE, caller: ROPE, paused: !now.rope, cueText: 'The pulley rope' };

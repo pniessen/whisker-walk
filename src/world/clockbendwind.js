@@ -9,7 +9,7 @@ import { hash01 } from './hashmath.js';
 import { crownPlan, crownKit } from './clockbendtrees.js';
 import { makeReeds } from './natureplantflora.js';
 import { rockLevel } from './clockbendrock.js';
-import { WIND_DIR } from '../render/grass.js';
+import { WIND_DIR } from '../render/winddir.js';
 
 /** @typedef {{ x: number, z: number, scale: number, yaw: number }} Stand */
 /** @typedef {{ x0: number, z0: number, y0: number, x1: number, z1: number, yaw: number, spin: number, life: number, phase: number, colour: number }} Leaf */

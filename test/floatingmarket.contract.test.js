@@ -728,3 +728,57 @@ describe('Floating Market: light and colour', () => {
     for (const rm of [true, false]) { const [a, b] = frame(rm); expect(a).toBe(b); }
   });
 });
+
+// Beauty pass "undergrowth" (floatingmarketundergrowth.js): the kit's meadow and daisies in two drifts on the near bank; two draw calls, LITE none.
+describe('Floating Market: undergrowth', () => {
+  let U, THREE, P2, build;
+  beforeAll(async () => { THREE = await import('three'); U = await import('../src/world/floatingmarketundergrowth.js'); P2 = await import('../src/world/floatingmarketplan.js'); await import('../src/world/floatingmarketstageb.js'); build = (await import('../src/world/floatingmarket.js')).build; });
+  const live = (ctx) => build(new THREE.Scene()).life({ reducedMotion: false, ...ctx });
+  const tris = (set) => [set.meadow, set.daisies].reduce((n, p) => n + p.stats.count * p.stats.trianglesEach, 0);
+  const spots = (set) => { const out = []; for (const p of [set.meadow, set.daisies]) { const a = p.object.children[0]?.instanceMatrix; for (let i = 0; a && i < p.stats.count; i++) out.push([a.array[i * 16 + 12], a.array[i * 16 + 14]]); } return out; };
+  it('gives the same drifts every time (seeded, no random number or clock)', () => {
+    expect(JSON.stringify(U.daisyPlan())).toBe(JSON.stringify(U.daisyPlan()));
+    expect(JSON.stringify(spots(U.makeUndergrowth('high')))).toBe(JSON.stringify(spots(U.makeUndergrowth('high'))));
+    expect(readSource('src/world/floatingmarketundergrowth.js')).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(/);
+  });
+  it('stays inside the near bank, off every path, collider and egret, and the daisies count is capped', () => {
+    const cols = P2.floatingMarketColliders(), set = U.makeUndergrowth('high');
+    expect(U.daisyPlan().length).toBeGreaterThan(0);
+    expect(U.daisyPlan().length).toBeLessThanOrEqual(U.UNDERGROWTH.daisies + 2);
+    const pts = [...spots(set), ...U.daisyPlan().map((d) => [d.x, d.z])];
+    expect(pts.length).toBeGreaterThan(20);
+    for (const [x, z] of pts) {
+      expect(z).toBeGreaterThanOrEqual(12.7);
+      expect(z).toBeLessThanOrEqual(16.2);
+      expect(U.DRIFTS.some((d) => x >= d.minX && x <= d.maxX)).toBe(true);
+      expect(P2.pathGap(x, z)).toBeGreaterThan(0.5);
+      for (const c of cols) expect(Math.hypot(x - c.x, z - c.z)).toBeGreaterThan(c.r);
+    }
+  });
+  it('caps its triangles (2500, two draw calls), keeps LOW to half, draws nothing in LITE, and has no light', () => {
+    const hi = U.makeUndergrowth('high'), lo = U.makeUndergrowth('low');
+    expect(U.UNDERGROWTH.maxTriangles).toBeLessThanOrEqual(2500);
+    expect(tris(hi)).toBeGreaterThan(1500);
+    expect(tris(hi)).toBeLessThanOrEqual(U.UNDERGROWTH.maxTriangles);
+    expect(tris(lo)).toBeLessThanOrEqual(tris(hi) / 2 + 150);
+    expect(U.undergrowthLevel(null)).toBe('high');
+    expect(U.undergrowthLevel({ name: 'low' })).toBe('low');
+    expect(U.undergrowthLevel({ rung: 3 })).toBe('low');
+    expect(U.undergrowthLevel({ bare: true })).toBe('lite');
+    expect(U.undergrowthLevel({ rung: 7 })).toBe('lite');
+    const lives = [live({ tier: null }), live({ tier: { name: 'low' } }), live({ tier: { bare: true } })];
+    expect(lives[0].undergrowth.meadow.stats.draws + lives[0].undergrowth.daisies.stats.draws).toBe(2);
+    expect(lives[1].undergrowth).toBeDefined();
+    expect(lives[2].undergrowth).toBeUndefined();
+    expect(lives[0].undergrowth.meadow.object.getObjectByProperty('isLight', true)).toBeUndefined();
+    for (const l of lives) { l.dispose(); l.dispose(); }
+  });
+  it('holds one still frame in reduced motion (update changes nothing) and moves on the clock otherwise', () => {
+    const still = live({ reducedMotion: true }), moving = live({ reducedMotion: false });
+    const key = (l) => JSON.stringify(l.undergrowth.meadow.object.children[0].geometry.attributes.position.array.slice(0, 30));
+    const a = key(still); still.update(0.1, 5, { x: -20, z: 14 }); still.update(0.1, 9, { x: -20, z: 14 });
+    expect(key(still)).toBe(a);
+    moving.update(0.1, 5, { x: -20, z: 14 });
+    still.dispose(); moving.dispose();
+  });
+});

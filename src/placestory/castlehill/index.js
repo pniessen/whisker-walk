@@ -75,7 +75,7 @@ export function start(host) {
     lookout = true;
     progress();
     say('look', { x: LOOKOUT_AT.x, y: NOOK_LOOKOUT.floorY + 0.8, z: LOOKOUT_AT.z }, { line: phrase('castlehill.story.lookout') });
-    lay('twine', 'the gardener’s ball of twine', twineBall, TWINE_AT);
+    lay('twine', 'the gardener’s ball of string', twineBall, TWINE_AT);
   }
   function tidyFinds() {
     if (host.holding() === 'twine' && !twine) {
