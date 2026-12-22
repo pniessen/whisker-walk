@@ -8,7 +8,7 @@
 // the kit's tree stands (HIGH: both buckets; LOW: the bucket of the places the kit keeps; LITE: none). The groups' trunks have colliders (groupColliders, added by the stage).
 import * as P from './castlehillplan.js';
 import { hash01 } from './hashmath.js';
-import { makeTreeCrown } from './natureplant.js';
+import { makeTreeCrown } from './natureplantwoody.js'; // the tree module itself, not the kit's door (which pulls every plant)
 import { createKit, hollowMaterials } from './hollowkit.js';
 
 /** @typedef {{ x: number, z: number, y: number, s: number, kind: 'oak' | 'poplar', group: string }} Tree */
