@@ -93,6 +93,17 @@ describe("Tidepool Cove: the life (slice 2)", () => {
     expect(Math.abs(Math.sin(life.state().button.yaw - Math.PI / 2))).toBeLessThan(0.99); // turned some way toward +x
     life.dispose();
   });
+  it("draws Button as one small crab: a spiral shell taller than wide, a body whose feet touch the sand and whose eyes stand on stalks above it", () => {
+    const { life } = mk();
+    const box = (n) => new THREE.Box3().setFromBufferAttribute(life.group.getObjectByName("tidepoolcove:" + n).geometry.attributes.position);
+    const shell = box("button:shell"), body = box("button:body");
+    expect(shell.max.y - shell.min.y).toBeGreaterThan(shell.max.x - shell.min.x); // the spiral climbs
+    expect(body.min.y).toBeGreaterThanOrEqual(-0.01); expect(body.min.y).toBeLessThan(0.02); // the feet stand on the sand, not in it or above it
+    expect(body.max.y).toBeGreaterThan(0.2); // the eyes stand up on their stalks
+    expect(body.max.z).toBeGreaterThan(shell.max.z); expect(body.min.z).toBeLessThan(shell.max.z); // the body comes out of the shell's mouth, joined to it
+    expect(Math.max(shell.max.x - shell.min.x, body.max.x - body.min.x)).toBeLessThan(0.6); // small
+    life.dispose();
+  });
   it("holds everything still under reduced motion", () => {
     const { life } = mk({ reducedMotion: true });
     const first = JSON.stringify(life.state());

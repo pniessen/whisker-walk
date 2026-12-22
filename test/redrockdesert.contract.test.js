@@ -146,3 +146,355 @@ describe('Red Rock Desert: the life (slice 2)', () => {
     expect(() => { life.update(0.016, 0, { x: 0, z: 20 }); life.dispose(); life.dispose(); life.update(0.016, 0, undefined); }).not.toThrow();
   });
 });
+
+// ---- Slice 4: the story (The First Water, three chapters, walk-scoped: nothing stored) and its four jobs ----------------------------------------------------------------------
+describe('Red Rock Desert: the story (The First Water)', async () => {
+  const { readFileSync } = await import('node:fs');
+  const { STORY_PLACE_IDS, cleanPlaceStories } = await import('../src/placestory/save.js');
+  const { PLACE_STORIES } = await import('../src/placestory/list.js');
+  const { storyRow } = await import('../src/placestory/hook.js');
+  const { phrase } = await import('../src/clanphrases.js');
+  const { withOffWords, withPublicWords, bannedIn } = await import('./helpers/offwords.js');
+  const { REDROCKDESERT_LINES } = await import('../src/placestory/redrockdesert/words.js');
+  const { start, running } = await import('../src/placestory/redrockdesert/index.js');
+  const SP = await import('../src/placestory/redrockdesert/spots.js');
+  const BT = await import('../src/placestory/redrockdesert/beats.js');
+  const { redrockCue } = await import('../src/placestory/redrockdesert/cue.js');
+  const { BEAT } = BT;
+
+  /** a stand-in for the life's story hook: who the story holds, and where */
+  function fakeLife() {
+    const held = new Map(), calls = [];
+    return { held, calls, stand(id, at) { calls.push([id, !!at]); if (at) held.set(id, { x: at.x, z: at.z }); else held.delete(id); }, where: (id) => held.get(id) ?? { x: 18.5, z: 26.5 } };
+  }
+  /** a stand-in for the story host: every way a story could write the save (there must be none), every line said, what stands in the world */
+  function rig({ reducedMotion = false } = {}) {
+    const scene = new THREE.Scene(), writes = [], said = [], answers = [], life = fakeLife();
+    const cat = new THREE.Object3D(), never = (name) => (...a) => { writes.push([name, ...a]); return false; };
+    const host = {
+      place: 'redrockdesert', resumed: false, marks: false, reducedMotion, scene, cat, rng: () => 0.5, session: { fx: { burst() {} }, areaLife: { story: life } },
+      walk: { audio: { chime() {}, trill() {}, findChime() {}, peep() {} } }, ground: { y: () => 0 },
+      record: () => ({ step: 0, done: 0, flags: 0, keeps: 0, best: [0, 0, 0, 0], time: [0, 0, 0, 0], slot: [0, 0, 0, 0, 0, 0, 0, 0] }),
+      add: (o) => { scene.add(o); return o; }, say: (t) => { said.push(t); }, addCollider: never('addCollider'), addItem: never('addItem'), removeItem() {}, holding: () => null,
+      advance: never('advance'), finish: never('finish'), part: never('part'), rank: never('rank'), setFlags: never('setFlags'), keep: never('keep'), best: never('best'), time: never('time'), setSlot: never('setSlot'),
+    };
+    const story = start(host);
+    const frame = (dt = 0.1) => story.update(dt, 0, cat.position);
+    return { host, scene, cat, writes, said, answers, life, story, frame, frames: (secs) => { for (let i = 0; i < secs / 0.1; i++) frame(0.1); }, at: (p) => cat.position.set(p.x, 0, p.z), press() { const line = story.prompt(cat.position); if (line) story.interact(); return line; } };
+  }
+  /** plays the cat through the story the way a young reader would, step by step; `until` stops it when that beat opens */
+  function play(r, until = BEAT.TOLD, onBeat = null) {
+    const seen = [r.story.beat], lines = [];
+    const note = () => { const b = r.story.beat; if (b !== seen.at(-1)) { seen.push(b); onBeat?.(b); } };
+    const follow = (who, end, max = 6000) => { for (let i = 0; i < max && !r.story.state.guideDone && r.story.state.beat === seen.at(-1); i++) { const p = r.story.state[who]; r.at({ x: p.x + 0.8, z: p.z }); r.frame(); } r.at(end); r.frame(); note(); };
+    const press = (expect_) => { const t = r.press(); lines.push(t); if (expect_) expect(t).toBe(phrase(expect_)); note(); };
+    const steps = [
+      () => { r.at({ x: SP.MOSEY_HOME.x - 1.5, z: SP.MOSEY_HOME.z }); r.frame(); press('redrockdesert.prompt.hello'); },
+      () => follow('mosey', SP.POOL_SPOT),
+      () => { r.at(SP.POOL_SPOT); r.frame(); press('redrockdesert.prompt.look'); r.frames(5); note(); },
+      () => follow('skitter', SP.HEAD_SPOT),
+      () => { r.at(SP.SHADE); r.frame(); press('redrockdesert.prompt.sit'); },
+      () => { r.at(SP.SHADE); r.frames(SP.SIT_S + 2); note(); },
+      () => { r.at(SP.SHADE); r.frames(SP.BOW_S + 2); note(); },
+      () => { // the run: she runs the high bank beside the water, never in the wash
+        r.at(SP.HEAD_SPOT); r.frame();
+        const len = BT.routeLength(SP.BANK);
+        for (let i = 0; i < 4000 && r.story.state.beat === BEAT.RUN; i++) { const k = r.story.state.frontS / r.story.state.frontTotal, b = BT.routePoint(SP.BANK, Math.min(1, k + 0.02) * len); r.at(b); r.frame(); if (r.story.state.frontStarted) expect(BT.inBed(SP.WASH, SP.BED_R, r.cat.position)).toBe(false); }
+        note();
+      },
+      () => { r.at(SP.POOL_SPOT); r.frame(); press('redrockdesert.prompt.splash'); },
+      () => follow('skitter', SP.LANDING),
+      () => { const p = r.story.state.rusk; r.at({ x: p.x - 1.2, z: p.z }); r.frame(); press('redrockdesert.prompt.rusk'); },
+      () => follow('rusk', SP.WREN),
+      () => { r.at(SP.WREN); r.frame(); press('redrockdesert.prompt.wren'); },
+      () => follow('rusk', SP.PEEK_SPOT),
+      () => { r.at(SP.PEEK_SPOT); r.frame(); press('redrockdesert.prompt.peek'); r.frames(5); note(); },
+      () => follow('rusk', SP.POTHOLE_SPOT),
+      () => { r.at(SP.POTHOLE_SPOT); r.frame(); press('redrockdesert.prompt.pothole'); r.frames(SP.SIT_POTHOLE_S + 2); note(); },
+      () => { r.at(SP.FRAME_SPOT); r.frame(); press('redrockdesert.prompt.frame'); },
+      () => { r.at(SP.FRAME_SPOT); r.frames(BT.DUSK_S + 6); note(); },
+    ];
+    for (const s of steps) { if (r.story.beat >= until) break; s(); }
+    return { seen, lines };
+  }
+
+  it('is registered like the Hollow and Granite stories, behind the world\'s own switch, and writes nothing: the reserved id already holds its record, so no SAVE_FORMAT step', () => {
+    expect(PLACE_STORIES.redrockdesert.module).toBe('src/placestory/redrockdesert/index.js');
+    expect(storyRow('redrockdesert')).toBeTruthy();
+    expect(STORY_PLACE_IDS).toContain('redrockdesert');
+    expect(Object.keys(cleanPlaceStories({ redrockdesert: { step: 2, flags: 1 } }))).toEqual(['redrockdesert']);
+    const card = JSON.parse(readFileSync(new URL('../features/worlds/redrockdesert.json', import.meta.url), 'utf8'));
+    expect(card.row).toMatchObject({ flag: null, gate: null, map: null, storyPlace: true, storyRecord: 'redrockdesert', walksKey: 'redrockdesert', jobs: 'src/jobs/places/redrockdesert.js' });
+    expect(card.edition.switches).toEqual(['?redrockdesert']);
+    expect(card.edition.default).toMatch(/^off; \?redrockdesert=1/);
+    const src = ['index', 'beats', 'props', 'cue', 'spots', 'words', 'actors'].map((f) => readSource(`src/placestory/redrockdesert/${f}.js`)).join('\n');
+    expect(src).not.toMatch(/host\.(advance|finish|part|rank|setFlags|keep|best|time|setSlot)\b|savePlaceStory|writePlaceStory/);
+    expect(src).not.toMatch(/Math\.random\(|performance\.now\(|Date\.now\(/);
+    expect(readSource('src/placestory/redrockdesert/beats.js')).not.toMatch(/from 'three'/);
+    expect(readSource('src/placestory/list.js')).toMatch(/import\('\.\/redrockdesert\/index\.js'\)/); // (lazy: not in the start-up bundle)
+  });
+
+  it('opens its first step by itself on a new save: Mosey is held in the shade, her words are said, a goal is named, and the cue marks have a step', () => {
+    const r = rig();
+    expect(r.story.beat).toBe(BEAT.MEET);
+    expect(r.said).toEqual([phrase('redrockdesert.story.look')]);
+    expect(r.life.held.get('mosey')).toEqual({ x: SP.MOSEY_HOME.x, z: SP.MOSEY_HOME.z });
+    expect(r.story.targets()).toEqual([{ x: SP.MOSEY_HOME.x, z: SP.MOSEY_HOME.z }]);
+    r.frame();
+    const c = r.story.cue();
+    expect(c.goal).toEqual({ x: SP.MOSEY_HOME.x, z: SP.MOSEY_HOME.z });
+    expect(c.caller).toBeTruthy();
+    expect(c.cueText).toBeTruthy();
+    expect(r.writes).toEqual([]);
+    expect(running.now).toBe(r.story);
+    r.story.dispose();
+  });
+
+  it('shows every step\'s words, in order, and says what to press at every press: all sixteen steps, three chapters, nothing written', () => {
+    for (const reducedMotion of [false, true]) {
+      const r = rig({ reducedMotion });
+      const { seen, lines } = play(r);
+      expect(seen, `reducedMotion ${reducedMotion}`).toEqual(Array.from({ length: 17 }, (_, i) => i));
+      expect(r.story.beat).toBe(BEAT.TOLD);
+      const OPEN = ['look', 'hello', 'pool', 'skitter', 'head', 'rain', 'bow', 'run', 'full', 'gap', 'landing', 'rusk', 'slot', 'potholes', 'frame', 'sun', 'told']; // (the words each step opens with, by step number)
+      for (const beat of Object.values(BEAT)) expect(r.said, 'step ' + beat + ' has its words').toContain(phrase('redrockdesert.story.' + OPEN[beat]));
+      expect(lines.filter(Boolean).length).toBe(9);
+      for (const t of lines.filter(Boolean)) expect(t).toMatch(/^E — [a-z]/);
+      expect(r.writes).toEqual([]);
+      expect(r.story.cue()).toBeNull();
+      expect(r.story.state.stars).toBe(1);
+      expect(r.story.state.dusk).toBe(1);
+      r.story.dispose();
+      expect(running.now).toBeNull();
+      expect(r.life.held.size).toBe(0); // (Mosey and Skitter go back to their own way)
+    }
+  });
+
+  it('gives every step a goal the cue marks can lead her to (camera look, pillar after a wait), one new key per step, and none at the end', () => {
+    const r = rig({ reducedMotion: true });
+    const keys = [], first = r.story.cue();
+    expect(first.goal).toBeTruthy();
+    keys.push(first.key);
+    play(r, BEAT.TOLD, (b) => { const c = r.story.cue(); if (b === BEAT.TOLD) { expect(c).toBeNull(); return; } expect(c, 'step ' + b).toBeTruthy(); expect(c.goal).toBeTruthy(); expect(c.cueText).toBeTruthy(); keys.push(c.key); });
+    expect(keys.length).toBe(16);
+    expect(new Set(keys).size).toBe(keys.length);
+    expect(redrockCue({ beat: BEAT.TOLD, goal: null, caller: null, n: 0 })).toBeNull();
+  });
+
+  it('keeps her out of the wash: the water front waits while she stands in the dry bed (and Mosey calls "Up on the bank!"), and while she is far behind, and never goes by her', () => {
+    const r = rig();
+    play(r, BEAT.RUN);
+    expect(r.story.beat).toBe(BEAT.RUN);
+    r.at(SP.HEAD_SPOT); r.frames(2);
+    expect(r.story.state.frontStarted).toBe(true);
+    const start = r.said.length;
+    r.at({ x: SP.BANK[2].x - 3.6, z: SP.BANK[2].z - 3.6 }); // into the bed (the wash's line is 5.5 m from the bank)
+    const mid = BT.routePoint(SP.WASH, 20);
+    r.at(mid); r.frames(1);
+    const held = r.story.state.frontS;
+    r.frames(10);
+    expect(BT.inBed(SP.WASH, SP.BED_R, r.cat.position)).toBe(true);
+    expect(r.story.state.frontS).toBe(held);
+    expect(r.said.slice(start)).toContain(phrase('redrockdesert.story.bank'));
+    expect(phrase('redrockdesert.story.bank')).toContain('"Up on the bank!"');
+    r.at({ x: SP.HEAD_SPOT.x, z: SP.HEAD_SPOT.z + 30 }); // far behind: it waits for her
+    r.frames(5);
+    expect(r.story.state.frontS).toBe(held);
+    const bank = BT.routePoint(SP.BANK, 12);
+    r.at(bank); r.frames(3); // up on the bank and near: it goes on
+    expect(r.story.state.frontS).toBeGreaterThan(held);
+    r.story.dispose();
+  });
+
+  it('pure rules: the front, the guides, the bed and the sky behave', () => {
+    expect(BT.frontStep(10, 1, 70, 3, { inBed: true, gap: 0 }, 15)).toBe(10);
+    expect(BT.frontStep(10, 1, 70, 3, { inBed: false, gap: 16 }, 15)).toBe(10);
+    expect(BT.frontStep(10, 1, 70, 3, { inBed: false, gap: 5 }, 15)).toBe(13);
+    expect(BT.frontStep(69, 5, 70, 3, { inBed: false, gap: 5 }, 15)).toBe(70);
+    expect(BT.frontStep(0, 1, 70, 3, { inBed: true, gap: 99 }, 15, true)).toBe(70);
+    expect(BT.guideStep(5, 1, 40, 1.7, 3, 6)).toBeCloseTo(6.7);
+    expect(BT.guideStep(5, 1, 40, 1.7, 9, 6)).toBe(5);
+    expect(BT.guideStep(5, 1, 40, 1.7, 99, 6, true)).toBe(40);
+    expect(BT.inBed(SP.WASH, SP.BED_R, BT.routePoint(SP.WASH, 30))).toBe(true);
+    for (const p of SP.BANK) expect(BT.inBed(SP.WASH, SP.BED_R, p), `${p.x},${p.z}`).toBe(false);
+    expect(BT.duskTwelfths(0.5)).toBe(0.5); expect(BT.duskTwelfths(0.51)).toBe(0.5); expect(BT.duskTwelfths(2)).toBe(1);
+    expect(BT.mix(0x000000, 0xffffff, 0.5)).toBe(0x808080);
+    expect(BT.chapterOf(BEAT.MEET)).toBe(1); expect(BT.chapterOf(BEAT.RUN)).toBe(2); expect(BT.chapterOf(BEAT.TOLD)).toBe(3);
+  });
+
+  it('puts every spot, route point and goal inside the bounds, off every collider and off the water, and lets her reach each on foot', () => {
+    const { near } = flood();
+    const all = [SP.SHADE, SP.MOSEY_HOME, ...SP.MOSEY_ROUTE, SP.POOL_SPOT, ...SP.BANK, SP.HEAD_SPOT, ...SP.SKITTER_ROUTE, SP.LANDING, ...SP.GAP_TRAIL, SP.RUSK_AT, ...SP.RUSK_ROUTE, SP.WREN, ...SP.PEEK_ROUTE, SP.PEEK_SPOT, SP.PEEK_ARCH, ...SP.POTHOLE_ROUTE, SP.POTHOLE_SPOT, SP.FRAME_SPOT, SP.RUSK_FRAME, SP.RUSK_END];
+    for (const p of all) expect([p.x, p.z, inside(p.x, p.z), hit(p.x, p.z), P.inWater(p.x, p.z) && p !== SP.POOL_SPOT]).toEqual([p.x, p.z, true, undefined, false]);
+    for (const p of [SP.SHADE, SP.MOSEY_HOME, SP.POOL_SPOT, SP.HEAD_SPOT, SP.LANDING, SP.RUSK_AT, SP.WREN, SP.PEEK_SPOT, SP.POTHOLE_SPOT, SP.FRAME_SPOT, ...SP.BANK]) expect([p.x, p.z, near(p.x, p.z, 0.6)]).toEqual([p.x, p.z, true]);
+    expect(SP.SHADOWS.length).toBe(2);
+  });
+
+  it('keeps the wash\'s line where the world paints it, and the pothole dishes where the world paints them, and stays 0.5 m clear of the living crust', () => {
+    expect(SP.WASH[0]).toEqual({ x: P.DRY_WASH.from.x, z: P.DRY_WASH.from.z });
+    expect(SP.WASH.at(-1)).toEqual({ x: P.DRY_WASH.to.x, z: P.DRY_WASH.to.z });
+    expect(SP.POTHOLE_DISHES.length).toBe(P.POTHOLES.count);
+    for (const d of SP.POTHOLE_DISHES) expect(Math.hypot(d.x - P.POTHOLES.x, d.z - P.POTHOLES.z)).toBeLessThanOrEqual(P.POTHOLES.r);
+    for (const p of [...SP.RUSK_ROUTE, ...SP.POTHOLE_ROUTE, ...SP.PEEK_ROUTE, SP.FRAME_SPOT, SP.POTHOLE_SPOT]) expect(Math.hypot(p.x - P.CRUST.x, p.z - P.CRUST.z)).toBeGreaterThan(P.CRUST.r + 0.5);
+    expect(SP.POOL_SPOT.x).toBeGreaterThan(P.ROCK_POOL.maxX); // she looks in from the bank, never from the pool itself
+  });
+
+  it('is animals only, with no spire or winged rock, no coyote, no rock art, no ruin, no people, no real place name, and no foreign word, in the story and the jobs', () => {
+    const files = [...['index', 'beats', 'props', 'cue', 'spots', 'words', 'actors'].map((f) => `src/placestory/redrockdesert/${f}.js`), 'src/jobs/places/redrockdesert.js', 'src/jobs/places/redrockdesertacts.js', 'src/jobs/places/redrockdesertdata.js', 'src/jobs/places/redrockdesertjobs.js'];
+    for (const f of files) {
+      const src = readSource(f).replace(/\/\/.*$/gm, '').replace(/\/\*[\s\S]*?\*\//g, '');
+      expect(src, f).not.toMatch(/coyote|spire|pinnacle|petroglyph|pictograph|rock art|\bruins?\b|dwelling|\bpeople\b|person|human|\bowl\b|shiprock|navajo|din[eé]|hopi|zuni|monument|canyonlands|arches national|zion|sedona|moab|utah|arizona/i);
+    }
+    const text = [...Object.values(REDROCKDESERT_LINES)].join(' ');
+    expect(text).not.toMatch(/[^\x00-\x7F—’]/); // (plain letters, and the dash and apostrophe)
+  });
+
+  it('says its lines in plain words that are the same in both word sets, with nothing from the series, and nothing foreign or frightening', () => {
+    const ids = Object.keys(REDROCKDESERT_LINES);
+    expect(ids.length).toBeGreaterThanOrEqual(33);
+    const family = ids.map((id) => phrase(id));
+    expect(withOffWords(() => ids.map((id) => phrase(id)))).toEqual(family);
+    expect(withPublicWords(() => ids.map((id) => phrase(id)))).toEqual(family);
+    for (const text of family) {
+      expect(bannedIn(text), text).toBeNull();
+      expect(text.toLowerCase()).not.toMatch(/predator|prey|kill|blood|hurt|afraid|scared|danger|chase|catch|hunt|fish|drown|storm|lost|late|hurry|timer|miss|flood/);
+      expect(text).toMatch(/^(E — )?[A-Z]/);
+    }
+    for (const id of ids.filter((i) => i.includes('.story.'))) expect(phrase(id).length, id).toBeLessThanOrEqual(150);
+  });
+
+  it('puts the weather and the pictures back as it found them when the walk ends', () => {
+    const r = rig();
+    const bg = r.scene.background;
+    r.story.dispose();
+    expect(r.scene.background).toBe(bg);
+  });
+});
+
+describe('Red Rock Desert: the four jobs', async () => {
+  const { validateJob } = await import('../src/jobs/recipe.js');
+  const { checkRecipeHooks } = await import('./helpers/recipehooks.js');
+  await import('./helpers/jobtools.js');
+  const { loadPlace, RECIPES_BY_PLACE, PLACE_LOADERS } = await import('../src/jobs/places/registry.js');
+  const jobflag = await import('../src/jobs/jobflag.js');
+  const jobset = await import('../src/jobs/jobset.js');
+  const SP = await import('../src/placestory/redrockdesert/spots.js');
+  const D = await import('../src/jobs/places/redrockdesertdata.js');
+  const { phrase } = await import('../src/clanphrases.js');
+  await loadPlace('redrockdesert');
+  const recipes = RECIPES_BY_PLACE.redrockdesert;
+
+  it('are registered as a dev-switch job place, with the four recipes of the spec and one row each', () => {
+    expect(PLACE_LOADERS.redrockdesert).toBeTypeOf('function');
+    expect(jobflag.isJobPlace('redrockdesert')).toBe(true);
+    expect(jobflag.DEV_JOB_PLACES).toContain('redrockdesert');
+    expect(jobflag.JOB_PLACES).not.toContain('redrockdesert'); // (a world joins the save's list with its save step)
+    expect(recipes.map((r) => r.id)).toEqual(['redrockdesert-run', 'redrockdesert-wash', 'redrockdesert-window', 'redrockdesert-pools']);
+    expect(jobset.jobsFor('redrockdesert').map((r) => r.id).sort()).toEqual(recipes.map((r) => r.id).sort());
+    for (const r of recipes) { expect(validateJob(r), r.id).toEqual([]); expect(checkRecipeHooks(r), r.id).toEqual([]); expect(r.place).toBe('redrockdesert'); expect(phrase(r.premise).length).toBeLessThanOrEqual(90); expect(phrase(r.finish).length).toBeLessThanOrEqual(90); }
+  });
+
+  it('puts every step on ground she can reach, inside the bounds, off every collider, and never inside the living crust\'s ring', () => {
+    const { near } = flood();
+    const pts = (r) => [...r.steps.flatMap((s) => [s.where, s.itemAt, ...(s.items ?? []), s.retry, ...(s.mover?.path ?? [])]), ...(r.cast ?? []).map((c) => c.at)].filter(Boolean);
+    for (const r of recipes) for (const p of pts(r)) {
+      expect([r.id, p.x, p.z, inside(p.x, p.z), hit(p.x, p.z, 0), P.inWater(p.x, p.z)]).toEqual([r.id, p.x, p.z, true, undefined, false]);
+      expect([r.id, p.x, p.z, near(p.x, p.z, 0.8)]).toEqual([r.id, p.x, p.z, true]);
+      expect(Math.hypot(p.x - P.CRUST.x, p.z - P.CRUST.z), r.id).toBeGreaterThan(P.CRUST.r + 0.5);
+    }
+  });
+
+  it('offers no job at the spot of an open story step: every step of every job stands clear of every goal the story ever names, and of Rusk\'s, Skitter\'s and Mosey\'s own places', () => {
+    const goals = [[SP.MOSEY_HOME, SP.MEET_R], [SP.POOL_SPOT, SP.POOL_R], [SP.SHADE, SP.SHELTER_R], [SP.HEAD_SPOT, SP.HEAD_R], [SP.POOL_SPOT, SP.SPLASH_R], [SP.LANDING, SP.LANDING_R], [SP.RUSK_AT, SP.MEET_R], [SP.WREN, SP.WREN_R], [SP.PEEK_SPOT, SP.PEEK_R], [SP.POTHOLE_SPOT, SP.POTHOLE_R], [SP.FRAME_SPOT, SP.FRAME_R]];
+    for (const r of recipes) for (const [i, s] of r.steps.entries()) {
+      const spots = [[s.where, s.where.r], ...(s.items ?? []).map((p) => [p, 0.6]), ...(s.itemAt ? [[s.itemAt, 1.2]] : []), ...(s.handoff?.at ? [[s.handoff.at, 0]] : [])];
+      for (const [p, pr] of spots) for (const [g, gr] of goals) expect(Math.hypot(p.x - g.x, p.z - g.z), `${r.id} step ${i + 1} vs a story step at ${g.x},${g.z}`).toBeGreaterThan(pr + gr + 1.5);
+    }
+  });
+
+  it('keeps the wash job out of the story\'s water: its branch lies in the bed, its drop on the high bank, and the front waits for a cat in the bed, so there is nothing to lose', () => {
+    expect(BT_inBed(D.BRANCH_AT)).toBe(true);
+    expect(BT_inBed(D.BANK_DROP)).toBe(false);
+    function BT_inBed(p) { const a = SP.WASH; for (let i = 1; i < a.length; i++) { const l2 = (a[i].x - a[i - 1].x) ** 2 + (a[i].z - a[i - 1].z) ** 2, t = Math.max(0, Math.min(1, ((p.x - a[i - 1].x) * (a[i].x - a[i - 1].x) + (p.z - a[i - 1].z) * (a[i].z - a[i - 1].z)) / l2)); if (Math.hypot(p.x - (a[i - 1].x + (a[i].x - a[i - 1].x) * t), p.z - (a[i - 1].z + (a[i].z - a[i - 1].z) * t)) < SP.BED_R) return true; } return false; }
+  });
+
+  it('reads the pothole dishes exactly as the world paints them, and uses only the east ones', () => {
+    const want = [8, 3, 5].map((i) => SP.POTHOLE_DISHES[i]);
+    D.POOL_DISHES.forEach((d, k) => { expect(d.x).toBeCloseTo(want[k].x, 1); expect(d.z).toBeCloseTo(want[k].z, 1); });
+    for (const d of D.POOL_DISHES) expect(d.x).toBeGreaterThan(P.POTHOLES.x);
+  });
+
+  it('has no words on a step, is animals only, and never hunts, scares or feeds anything', () => {
+    for (const r of recipes) for (const s of r.steps) for (const k of ['text', 'line', 'hint', 'label', 'say', 'toast', 'title', 'words', 'caption']) expect(s, `${r.id} ${k}`).not.toHaveProperty(k);
+    const text = recipes.flatMap((r) => [phrase(r.premise), phrase(r.finish)]).join(' ');
+    expect(text.toLowerCase()).not.toMatch(/hunt|prey|chase|catch|scare|feed|fed |kill|hurt|storm|flood|danger|afraid/);
+  });
+});
+
+// ---- The water and weather pass (the rock pool, the dry wash's stones, the damp bank and the rings; src/world/redrockdesertwater.js) ----
+import * as K from '../src/world/hollowkit.js';
+import { drawRedrockWater, createRedrockWater, washStones, POOL_WATER } from '../src/world/redrockdesertwater.js';
+import { inspect } from '../src/world/naturewater.js';
+
+const paintedKit = () => { const kit = K.createKit('t'); drawRedrockWater(kit, K.hollowMaterials()); return kit.meshes(); };
+const trisOf = (meshes) => meshes.reduce((n, m) => n + m.geometry.attributes.position.count / 3, 0);
+const waterPass = (tier, reducedMotion = false) => { const scene = new THREE.Scene(), w = createRedrockWater({ scene, tier, reducedMotion }); return { scene, w }; };
+
+describe('Red Rock Desert: the water and weather pass', () => {
+  it('draws the same pool and stones for the same seed, in the place\'s own paint and water buckets (no new draw call)', () => {
+    const a = paintedKit(), b = paintedKit();
+    expect(a.map((m) => m.name).sort()).toEqual(['t:paint', 't:water']);
+    expect(a.map((m) => Array.from(m.geometry.attributes.position.array))).toEqual(b.map((m) => Array.from(m.geometry.attributes.position.array)));
+    expect(washStones()).toEqual(washStones());
+  });
+  it('keeps the water inside the plan\'s pool square and the wet lip flat and below it', () => {
+    const w = paintedKit().find((m) => m.name === 't:water'), p = w.geometry.attributes.position;
+    for (let i = 0; i < p.count; i++) { expect(p.getX(i)).toBeGreaterThanOrEqual(P.ROCK_POOL.minX); expect(p.getX(i)).toBeLessThanOrEqual(P.ROCK_POOL.maxX); expect(p.getZ(i)).toBeGreaterThanOrEqual(P.ROCK_POOL.minZ); expect(p.getZ(i)).toBeLessThanOrEqual(P.ROCK_POOL.maxZ); expect(p.getY(i)).toBeCloseTo(0.05, 5); }
+    const paint = paintedKit().find((m) => m.name === 't:paint'), q = paint.geometry.attributes.position;
+    let tall = 0;
+    for (let i = 0; i < q.count; i++) tall = Math.max(tall, q.getY(i));
+    expect(tall).toBeLessThan(1.1); // rushes the tallest; boulders stay under 0.3 so none needs a collider
+  });
+  it('puts every wash stone inside the bounds, off every path, collider and the pool', () => {
+    const stones = washStones();
+    expect(stones.length).toBeGreaterThan(12);
+    expect(stones.length).toBeLessThanOrEqual(30);
+    for (const s of stones) {
+      expect([inside(s.x, s.z), P.pathGap(s.x, s.z) > 0.6, hit(s.x, s.z, 0), Math.hypot(s.x - POOL_WATER.x, s.z - POOL_WATER.z) > POOL_WATER.r + 1]).toEqual([true, true, undefined, true]);
+      expect(s.r).toBeLessThanOrEqual(0.42);
+    }
+  });
+  it('caps the pass at 2500 triangles and 2 new draw calls (the painted pieces, the damp bank and the rings)', () => {
+    const { scene, w } = waterPass('high');
+    const kit = inspect(scene);
+    expect(kit.draws).toBe(2);
+    expect(trisOf(paintedKit()) + kit.tris).toBeLessThanOrEqual(2500);
+    w.dispose();
+  });
+  it('draws about half at LOW and nothing at LITE', () => {
+    const hi = inspect(waterPass('high').scene).tris, lo = inspect(waterPass('low').scene).tris;
+    expect(lo).toBeLessThanOrEqual(Math.ceil(hi * 0.6));
+    const lite = waterPass('lite');
+    expect(inspect(lite.scene)).toEqual({ tris: 0, draws: 0 });
+    expect(() => { lite.w.update(1, { x: -26, z: 17 }); lite.w.dispose(); }).not.toThrow();
+  });
+  it('is the same for the same seed, holds one still frame in reduced motion, and disposes twice', () => {
+    const snap = (/** @type {any} */ scene) => { const out = []; scene.traverse((o) => { if (o.isMesh) out.push(...o.geometry.attributes.position.array, ...o.geometry.attributes.color.array); }); return out; };
+    const a = waterPass('high'), b = waterPass('high');
+    a.w.update(3, undefined); b.w.update(3, undefined);
+    expect(snap(a.scene)).toEqual(snap(b.scene));
+    const still = waterPass('high', true);
+    still.w.update(0, undefined);
+    const first = snap(still.scene);
+    still.w.update(40, { x: -26.5, z: 17.5 });
+    expect(snap(still.scene)).toEqual(first);
+    expect(() => { still.w.dispose(); still.w.dispose(); }).not.toThrow();
+  });
+  it('has no foam on its still water, reads no clock or random number, and stays in the lazy stage', () => {
+    const src = readSource('src/world/redrockdesertwater.js');
+    expect(src).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(/);
+    expect(src).toMatch(/strength: 0,/);
+    expect(readSource('src/world/redrockdesert.js')).not.toMatch(/import[^\n]*(redrockdesertwater|naturewater)/);
+    expect(readSource('src/world/redrockdesertstageb.js')).toMatch(/redrockdesertwater\.js/);
+  });
+});

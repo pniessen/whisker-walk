@@ -3,6 +3,7 @@
 // that turns in the wind, the picture board (a gull and a paw), a gull on the rope rail, and the gull's icon bubble (a map, or a cross with one, two or three dots). Warm and round; nothing sharp: a young reader's place.
 import * as THREE from 'three';
 import { X_SPOTS } from './beats.js';
+import { crewGull, GULL_NECK } from '../../world/piratecovegull.js';
 import { PIRATECOVE_BOUNDS as B, SHIP, GULL_STACK, LOOKOUT_STACK, BENCH, DINGHY_DOCK, TIDE_POOLS } from '../../world/piratecoveplan.js';
 
 const lit = (/** @type {number} */ color, roughness = 0.9) => new THREE.MeshStandardMaterial({ color, roughness });
@@ -152,17 +153,12 @@ export function railGull() {
   g.name = 'piratecove-story:railgull';
   const body = new THREE.Group();
   g.add(body);
-  mesh(new THREE.SphereGeometry(0.2, 8, 6).scale(1, 0.9, 1.6), lit(WHITE, 0.8), 0, 0.3, 0, body);
-  mesh(new THREE.BoxGeometry(0.34, 0.05, 0.4), lit(0x9aa4ad), 0, 0.42, -0.05, body);
-  mesh(new THREE.BoxGeometry(0.04, 0.12, 0.04), lit(0xe69a3a), -0.07, 0.06, 0.02, body);
-  mesh(new THREE.BoxGeometry(0.04, 0.12, 0.04), lit(0xe69a3a), 0.07, 0.06, 0.02, body);
+  const shape = crewGull(), m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85 }); // the crew's own gull, real size, folded wings and a paper hat
+  mesh(shape.body, m, 0, 0, 0, body);
   const head = new THREE.Group();
-  head.position.fromArray([0, 0.52, 0.2]);
+  head.position.fromArray(GULL_NECK);
   body.add(head);
-  mesh(new THREE.SphereGeometry(0.11, 8, 6), lit(WHITE, 0.8), 0, 0, 0.02, head);
-  mesh(new THREE.ConeGeometry(0.04, 0.2, 5).rotateX(Math.PI / 2), lit(BEAK, 0.6), 0, -0.01, 0.17, head);
-  mesh(new THREE.ConeGeometry(0.1, 0.12, 6), lit(0xf4ead0, 0.8), 0, 0.16, 0, head); // the paper hat
-  g.scale.setScalar(1.7);
+  mesh(shape.head, m, 0, 0, 0, head);
   return { group: g, head };
 }
 

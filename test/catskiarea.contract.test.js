@@ -125,7 +125,7 @@ describe('Snowville with the ski hill: the ground', () => {
     const scene = new THREE.Scene(); build(scene);
     const grounds = scene.children.filter((m) => m.userData?.ground);
     expect(grounds.length).toBe(1);
-    expect(grounds[0].material.map).toBeTruthy();
+    expect(grounds[0].material.name).toBe('natureground:snow'); // the grain is the kit's painted snow (snowvilleground.js), which keeps its picture in its own uniforms, not in material.map
     expect(grounds[0].geometry.attributes.uv.count).toBe(grounds[0].geometry.attributes.position.count);
     const meshes = scene.children.filter((m) => m.isMesh);
     const off = (() => { setSkihill(false); const s = new THREE.Scene(); build(s); return s.children.filter((m) => m.isMesh); })();

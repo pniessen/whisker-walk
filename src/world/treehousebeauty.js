@@ -134,20 +134,7 @@ export function planBeauty() {
   return { patches, clumps, mushrooms, stumps, logs, vines, leaves, shafts };
 }
 
-// The ground's tones, drawn as thin slabs just over the floor (layered by height, so none flickers over another).
-/** @param {Kit} kit @param {Mats} M @param {Plan} plan */
-function drawGround(kit, M, plan) {
-  /** @param {number} x @param {number} z @param {number} sx @param {number} sz @param {number} y @param {number} hex @param {number} [jit] @param {number} [yaw] */
-  const flat = (x, z, sx, sz, y, hex, jit = 0, yaw = 0) => kit.put('paint', M.paint, paint(placed(pad(14), x, y + 0.006, z, { sx, sz, yaw }), hex, jit));
-  for (const p of plan.patches) flat(p.x, p.z, p.sx, p.sz, p.y, p.hex, p.tone, p.yaw);
-  for (const k of P.DECKS) flat(k.x, k.z, k.w * 0.62, k.d * 0.62, 0.021, 0x3d6636, 0); // the shade under each deck
-  flat(P.OAK.x, P.OAK.z, P.OAK.r + 2.8, P.OAK.r + 2.8, 0.022, 0x4a7038, 0); // the shade at the oak's foot
-  TRACK.forEach(([x, z], i) => { // the worn track: dirt, a darker edge ring under it
-    const w = 1.1 + (i % 3) * 0.12;
-    flat(x, z, w + 0.2, w + 0.2, 0.024, 0x86714a, 0, i);
-    flat(x, z, w, w, 0.027 + (i % 3) * 0.0006, i % 2 ? 0x8f7a50 : 0x977f55, (i % 4) * 0.4, i * 1.7);
-  });
-}
+// (The ground's tones, the shade under the decks and the worn track are painted into the floor itself now: treehousegroundkit.js.)
 
 /** @param {Kit} kit @param {Mats} M @param {Plan} plan */
 function drawClutter(kit, M, plan) {
@@ -158,7 +145,7 @@ function drawClutter(kit, M, plan) {
       kit.put('leaves', M.leaves, post(x, z, 0, h, 0.012, 0.012, L.leafDark, 4), { noCast: true });
       kit.put('leaves', M.leaves, paint(placed(new THREE.IcosahedronGeometry(1, 0), x, h + 0.02, z, { sx: 0.07 * c.s, sy: 0.05 * c.s, sz: 0.07 * c.s }), c.hex, i * 0.6), { noCast: true });
     }
-    kit.put('leaves', M.leaves, blob(c.x, 0.1, c.z, 0.38 * c.s, L.leaf, c.n, 0, 0.35), { noCast: true }); // the leaves the flowers stand in
+    kit.put('leaves', M.leaves, blob(c.x, 0.06, c.z, 0.22 * c.s, L.leafDark, c.n, 0, 0.6), { noCast: true }); // the leaves the flowers stand in
   }
   for (const m of plan.mushrooms) {
     for (let i = 0; i < m.n; i++) {
@@ -251,7 +238,6 @@ function shaftGeometry(s) {
 /** @param {Kit} kit @param {Mats} M */
 export function drawBeauty(kit, M) {
   const plan = planBeauty();
-  drawGround(kit, M, plan);
   drawClutter(kit, M, plan);
   drawAccents(kit, M, plan);
   for (const s of plan.shafts) kit.put('shafts', shaftMaterial(), shaftGeometry(s), { noCast: true });

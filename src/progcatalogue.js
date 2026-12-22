@@ -78,7 +78,18 @@ import { cenoteOn } from './cenoteflag.js';
 import { windisleOn } from './windisleflag.js';
 import { lavenderOn } from './lavenderflag.js';
 import { tinytownOn } from './tinytownflag.js';
+import { templegardenOn } from './templegardenflag.js';
 import { railwayhaltOn } from './railwayhaltflag.js';
+import { piratecoveOn } from './piratecoveflag.js';
+import { redrockdesertOn } from './redrockdesertflag.js';
+import { tumblefordOn } from './tumblefordflag.js';
+import { steppeOn } from './steppeflag.js';
+import { scottishhighlandsOn } from './scottishhighlandsflag.js';
+import { himalayantrailOn } from './himalayantrailflag.js';
+import { redwoodfogOn } from './redwoodfogflag.js';
+import { starobservatoryOn } from './starobservatoryflag.js';
+import { mangroveboardwalkOn } from './mangroveboardwalkflag.js';
+import { tidepoolcoveOn } from './tidepoolcoveflag.js';
 import { parisOn } from './parisflag.js';
 import { hillpathOn } from './hillpathflag.js';
 import { soukOn } from './soukflag.js';
@@ -554,8 +565,30 @@ export const CATALOG = {
     ...(lavenderOn() ? { lavender: { name: 'Lavender Valley', price: 0, requires: { area: 'granite', walks: 2 }, flag: 'lavender' } } : {}),
     // Hazel Halt, Railway Halt (map step, owner 2026-12-10; its own spot in the Wilds, 2026-12-22): a free place of the Other region, after 2 Dune Oasis walks, entered by the dunes' west signpost (no gate, no teleport). `flag: 'railwayhalt'` keeps it out of every card, map, signpost and walk until ?railwayhalt=1.
     ...(railwayhaltOn() ? { railwayhalt: { name: 'Hazel Halt', price: 0, requires: { area: 'dunes', walks: 2 }, flag: 'railwayhalt' } } : {}),
+    // Pirate Cove (map step, owner 2026-12-10; its own spot in the Sunlands' far west sea, 2026-12-22): a free place of the Other region, after 2 Dune Oasis walks, entered by the dunes' west signpost (no gate, no teleport). `flag: 'piratecove'` keeps it out of every card, map, signpost and walk until ?piratecove=1.
+    ...(piratecoveOn() ? { piratecove: { name: 'Pirate Cove', price: 0, requires: { area: 'dunes', walks: 2 }, flag: 'piratecove' } } : {}),
+    // Long Shadow Flats (map step, owner 2026-12-10; the Sunlands' south-east, across the water from Cenote Pueblo, 2026-12-22): a free place of the Other region, after 2 Cenote Pueblo walks, entered by its signpost (no gate, no teleport). `flag: 'redrockdesert'` keeps it out of every card, map, signpost and walk until ?redrockdesert=1.
+    ...(redrockdesertOn() ? { redrockdesert: { name: 'Long Shadow Flats', price: 0, requires: { area: 'cenote', walks: 2 }, flag: 'redrockdesert' } } : {}),
+    // The Redwood Hollow (map step, owner 2026-12-10; the Wilds' north-west sea, west of Harvest Hollow, 2026-12-22): a free place of the Other region, after 2 Harvest Hollow walks, entered by its signpost (no gate, no teleport). `flag: 'redwoodfog'` keeps it out of every card, map, signpost and walk until ?redwoodfog=1.
+    ...(redwoodfogOn() ? { redwoodfog: { name: 'The Redwood Hollow', price: 0, requires: { area: 'hollow', walks: 2 }, flag: 'redwoodfog' } } : {}),
+    // The Star Observatory (map step, owner 2026-12-10; The Sky's north-east, north of Bamboo Mist, 2026-12-22): a free place of the Other region, after 2 Bamboo Mist walks, entered by its signpost (no gate, no teleport). `flag: 'starobservatory'` keeps it out of every card, map, signpost and walk until ?starobservatory=1.
+    ...(starobservatoryOn() ? { starobservatory: { name: 'The Star Observatory', price: 0, requires: { area: 'bamboo', walks: 2 }, flag: 'starobservatory' } } : {}),
+    // Mangrove Boardwalk (map step, owner 2026-12-10; the Sunlands' south sea, south of Kettle Quay, 2026-12-22): a free place of the Other region, after 2 Kettle Quay walks, entered by its signpost (no gate, no teleport). `flag: 'mangroveboardwalk'` keeps it out of every card, map, signpost and walk until ?mangroveboardwalk=1.
+    ...(mangroveboardwalkOn() ? { mangroveboardwalk: { name: 'Mangrove Boardwalk', price: 0, requires: { area: 'kettlequay', walks: 2 }, flag: 'mangroveboardwalk' } } : {}),
+    // Tidepool Cove (map step, owner 2026-12-10; the Sunlands' south-east sea, south of Chimney Valley, 2026-12-22): a free place of the Other region, after 2 Chimney Valley walks, entered by its signpost (no gate, no teleport). `flag: 'tidepoolcove'` keeps it out of every card, map, signpost and walk until ?tidepoolcove=1.
+    ...(tidepoolcoveOn() ? { tidepoolcove: { name: 'Tidepool Cove', price: 0, requires: { area: 'chimneyvale', walks: 2 }, flag: 'tidepoolcove' } } : {}),
+    // Tumbleford (map step, owner 2026-12-10; the Sunlands' south edge, south-west of Cenote Pueblo, 2026-12-22): a free place of the Other region, after 2 Cenote Pueblo walks, entered by its signpost (no gate, no teleport). `flag: 'tumbleford'` keeps it out of every card, map, signpost and walk until ?tumbleford=1.
+    ...(tumblefordOn() ? { tumbleford: { name: 'Tumbleford', price: 0, requires: { area: 'cenote', walks: 2 }, flag: 'tumbleford' } } : {}),
+    // The Steppe (map step, owner 2026-12-10; the Sunlands' south edge, south-east of Sunreed, 2026-12-22): a free place of the Other region, after 2 Sunreed walks, entered by its signpost (no gate, no teleport). `flag: 'steppe'` keeps it out of every card, map, signpost and walk until ?steppe=1.
+    ...(steppeOn() ? { steppe: { name: 'The Steppe', price: 0, requires: { area: 'sunreed', walks: 2 }, flag: 'steppe' } } : {}),
+    // Scottish Highlands (map step, owner 2026-12-10; the Sunlands' south-west sea, south-west of Sunreed, 2026-12-22): a free place of the Other region, after 2 Sunreed walks, entered by its signpost (no gate, no teleport). `flag: 'scottishhighlands'` keeps it out of every card, map, signpost and walk until ?scottishhighlands=1.
+    ...(scottishhighlandsOn() ? { scottishhighlands: { name: 'Scottish Highlands', price: 0, requires: { area: 'sunreed', walks: 2 }, flag: 'scottishhighlands' } } : {}),
+    // Himalayan Trail (map step, owner 2026-12-10; the Cold North, west of Aurora Ice Bay, 2026-12-22): a free place of the Other region, after 2 Aurora Ice Bay walks, entered by its signpost (no gate, no teleport). `flag: 'himalayantrail'` keeps it out of every card, map, signpost and walk until ?himalayantrail=1.
+    ...(himalayantrailOn() ? { himalayantrail: { name: 'Himalayan Trail', price: 0, requires: { area: 'aurora', walks: 2 }, flag: 'himalayantrail' } } : {}),
     // The Long Hill (Hill Path; map step, owner 2026-12-10; its own spot in the Wilds, 2026-12-21): a free place of the Other region, after 2 Harvest Hollow walks, entered by the Hollow's west signpost (no gate, no teleport). `flag: 'hillpath'` keeps it out of every card, map, signpost and walk until ?hillpath=1.
     ...(hillpathOn() ? { hillpath: { name: 'The Long Hill', price: 0, requires: { area: 'hollow', walks: 2 }, flag: 'hillpath' } } : {}),
+    // Stillwater Garden (Temple Garden; map step, owner 2026-12-10; its own spot in the Wilds, 2026-12-21): a free place of the Other region, after 2 The Long Hill walks, entered by the hill's south signpost (no gate, no teleport; not a World Tour stop). `flag: 'templegarden'` keeps it out of every card, map, signpost and walk until ?templegarden=1.
+    ...(templegardenOn() ? { templegarden: { name: 'Stillwater Garden', price: 0, requires: { area: 'hillpath', walks: 2 }, flag: 'templegarden' } } : {}),
     // The Lantern Souk (map step, owner 2026-12-10): a free place of the Urban region, after 2 Market Square walks, entered by the Square's east signpost (no gate, no teleport). `flag: 'souk'` keeps it out of every card, map, signpost and walk until ?souk=1.
     ...(soukOn() ? { souk: { name: 'The Lantern Souk', price: 0, requires: { area: 'market', walks: 2 }, flag: 'souk' } } : {}),
     // Andean Terraces (a World Tour stop, Juniper's balloon: src/tour/stops.js; behind the terraces flag, src/terracesflag.js): on the map and in the place list, free and open from the start (the balloon needs no walks), no teleport pair.

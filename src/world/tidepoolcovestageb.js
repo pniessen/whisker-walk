@@ -7,39 +7,15 @@ import * as P from './tidepoolcoveplan.js';
 import * as K from './hollowkit.js'; // the painted-and-merged drawing kit (shared with the Hollow and the Granite Valley)
 import { hash01 } from './hashmath.js';
 import { createTidepoolcoveLife } from './tidepoolcovelife.js';
+import { drawPools } from './tidepoolcovepools.js';
+import { drawHeadlands } from './tidepoolcovecliffs.js';
+import { drawBeach, stoneFamilies, keepPebble } from './tidepoolcovebeach.js';
+import { litMaterial } from '../render/materials.js';
 
 const WEED = P.LOOK.weed;
 const ROCK = [0x8c8a85, 0x77746f, 0x9d9a91]; // cooler greys than the plan's warm start colour: lit by the sun they read as rock, not as more sand
 const GRASS_CAP = 0x78a050;
 const SHELL = [0xf3dfcf, 0xe9c9b4, 0xf6ecdc];
-
-/** @param {K.Kit} kit @param {K.Mats} M */
-function drawHeadlands(kit, M) {
-  // Rock masses just OUTSIDE the walkable bounds (each blob's widest reach stays past the edge, so none needs a collider): the cat is held in by the bounds, the rock closes the view.
-  const B = P.TIDEPOOLCOVE_BOUNDS, put = (/** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ r, /** @type {number} */ i, /** @type {number} */ detail) => {
-    const tone = hash01(x, z, 11);
-    const hex = ROCK[Math.floor(tone * 3) % 3];
-    const y = r * 0.35 + hash01(x, z, 12) * r * 0.25;
-    kit.put('headland', M.paint, K.paint(K.blob(x, y, z, r, 40 + i, { detail, squash: 1.1 + hash01(x, z, 13) * 0.5 }), hex, tone * 2 - 1));
-    kit.put('headland', M.paint, K.paint(K.blob(x + (hash01(x, z, 14) - 0.5) * r, y + r * 0.85, z + (hash01(x, z, 15) - 0.5) * r, r * 0.55, 80 + i, { detail: 1, squash: 0.9 }), 0xa9a69c, 0.4)); // a paler shoulder
-  };
-  let i = 0;
-  const reach = (/** @type {number} */ r) => r * 1.16 + 0.3; // how far a blob may reach past its centre
-  for (let z = B.minZ - 6; z <= B.maxZ + 22; z += 5.2) { // west and east, running on south past the open sea (it frames the view)
-    for (const side of /** @type {const} */ ([-1, 1])) {
-      const r = 3.6 + hash01(side * 10, z, 2) * 2.2;
-      const edge = side < 0 ? B.minX : B.maxX;
-      put(edge + side * (reach(r) + hash01(side, z, 3) * 1.5), z, r, i++, 2);
-      if (z > B.maxZ - 2) put(side * (26 + hash01(side, z, 4) * 4), z + 3, 3.6 + hash01(side, z, 5) * 1.6, i++, 1); // the tips, past the walk's south edge
-      put(edge + side * (reach(r) + 7 + hash01(side, z, 6) * 4), z + 2, r + 1.5, i++, 1); // a second rank behind
-    }
-  }
-  for (let x = B.minX - 3; x <= B.maxX + 3; x += 5.2) { // the north: a ridge that closes the top of the shingle
-    const r = 3.8 + hash01(x, 7, 2) * 2.4;
-    put(x, B.minZ - reach(r) - hash01(x, 7, 3) * 1.2, r, i++, 2);
-    put(x + 2, B.minZ - reach(r) - 8, r + 2, i++, 1);
-  }
-}
 
 /** @param {K.Kit} kit @param {K.Mats} M */
 function drawSkerry(kit, M) {
@@ -57,25 +33,6 @@ function drawSkerry(kit, M) {
   }
 }
 
-/** @param {K.Kit} kit @param {K.Mats} M @param {ReturnType<typeof import('./tidepoolcovetide.js').coveAtTide>} cove */
-function drawPools(kit, M, cove) {
-  const open = new Set(cove.openPools.map((p) => p.id));
-  for (const p of P.POOLS) {
-    const disc = (/** @type {number} */ r, /** @type {number} */ y, /** @type {number} */ hex) => kit.put('poolwater', M.paint, K.paint(K.place(new THREE.CircleGeometry(r, 22), p.x, y, p.z, { pitch: -Math.PI / 2 }), hex), { noCast: true });
-    disc(p.r + 0.45, 0.012, P.LOOK.wet); // the wet sand ring round it
-    disc(p.r, 0.04, open.has(p.id) ? 0x9fbcb8 : 0x7f9a9a); // the water (a covered pool's is seen through the sea)
-    disc(p.r * 0.55, 0.046, open.has(p.id) ? 0x7fa6a6 : 0x6c8a8c); // deeper in the middle
-    const n = Math.ceil((Math.PI * 2 * (p.r + 0.2)) / 0.62);
-    for (let k = 0; k < (open.has(p.id) ? n : 0); k++) { // the rim (a pool the sea covers shows no rim above the water): a ring of small low stones, none on a path
-      const a = (k / n) * 6.28 + hash01(p.x, p.z, 30) * 6, d = p.r + 0.12 + hash01(k, p.z, 31) * 0.18;
-      const x = p.x + Math.cos(a) * d, z = p.z + Math.sin(a) * d;
-      if (P.pathGap(x, z) < 0.35) continue;
-      const s = 0.14 + hash01(k, p.x, 32) * 0.12;
-      kit.put('rim', M.paint, K.paint(K.place(new THREE.IcosahedronGeometry(s, 0), x, s * 0.35, z, { sy: 0.65, yaw: a }), hash01(k, p.z, 33) < 0.5 ? ROCK[0] : ROCK[1], hash01(k, p.x, 34) * 2 - 1));
-    }
-  }
-}
-
 /** @param {K.Kit} kit @param {K.Mats} M */
 function drawStones(kit, M) {
   P.TALL_STONES.forEach((s, i) => { // tops 0.35 m: dry at every tide
@@ -87,9 +44,9 @@ function drawStones(kit, M) {
 }
 
 /** @param {K.Kit} kit @param {K.Mats} M @param {{ shore: number }} cove */
-function drawScatter(kit, M, cove) {
+function drawScatter(kit, M, cove, fams = stoneFamilies()) {
   const { pebbles, shells } = P.tidepoolcoveScatter();
-  for (const p of pebbles) kit.put('pebbles', M.paint, K.paint(K.place(new THREE.IcosahedronGeometry(p.r, 0), p.x, p.r * 0.3, p.z, { sy: 0.55, yaw: p.tone * 6 }), p.tone < 0.4 ? 0x77746f : p.tone < 0.75 ? 0x9d9a91 : 0xb8b3a4, p.tone * 2 - 1));
+  for (const p of pebbles) if (keepPebble(fams, p.x, p.z)) kit.put('pebbles', M.paint, K.paint(K.place(new THREE.IcosahedronGeometry(p.r, 0), p.x, p.r * 0.3, p.z, { sy: 0.55, yaw: p.tone * 6 }), p.tone < 0.4 ? 0x77746f : p.tone < 0.75 ? 0x9d9a91 : 0xb8b3a4, p.tone * 2 - 1));
   for (const s of shells) kit.put('shells', M.paint, K.paint(K.place(new THREE.ConeGeometry(s.r, s.r * 1.3, 6), s.x, s.r * 0.2, s.z, { sy: 0.55, yaw: s.yaw, pitch: Math.PI / 2 - 0.2 }), SHELL[Math.floor(s.tone * SHELL.length) % SHELL.length], 0));
   // the driftwood the jellyfish job will use (slice 2), lying where the sea's edge is today (z = shore - 1.5)
   const J = P.JELLY_SPOT, z = cove.shore - 1.5;
@@ -98,14 +55,14 @@ function drawScatter(kit, M, cove) {
 }
 
 ST.b = Object.freeze({
-  /** Draws the stage into `scene`. @param {import('three').Scene} scene @param {ReturnType<typeof import('./tidepoolcovetide.js').coveAtTide>} cove */
-  draw(scene, cove) {
-    const M = K.hollowMaterials(), kit = K.createKit('tidepoolcove');
+  /** Draws the stage into `scene`. @param {import('three').Scene} scene @param {ReturnType<typeof import('./tidepoolcovetide.js').coveAtTide>} cove @param {{ quality?: unknown }} [opts] */
+  draw(scene, cove, opts = {}) {
+    const M = { ...K.hollowMaterials(), water: litMaterial(0xffffff, { vertexColors: true, roughness: 0.55 }) }, kit = K.createKit('tidepoolcove');
     drawHeadlands(kit, M);
     drawSkerry(kit, M);
-    drawPools(kit, M, cove);
+    drawPools(kit, M, cove, scene, opts);
     drawStones(kit, M);
-    drawScatter(kit, M, cove);
+    const fams = stoneFamilies(); drawScatter(kit, M, cove, fams); drawBeach(kit, M, cove, fams);
     for (const m of kit.meshes()) scene.add(m);
   },
   life: createTidepoolcoveLife, // slice 2: the ambient life (tidepoolcovelife.js), built once a walk by the world's `life` hook

@@ -119,21 +119,3 @@ export function drawBarn(/** @type {Kit} */ kit, /** @type {Mats} */ M) {
   kit.put('pole', M.paint, paint(place(new THREE.CylinderGeometry(0.9, 0.9, 0.1, 10), S.x, S.h, S.z), WOOD));
   kit.put('pole', M.paint, paint(place(new THREE.IcosahedronGeometry(0.85, 1), S.x, S.h + 0.35, S.z, { sy: 0.45 }), 0x8a7650, 0.5));
 }
-
-/** The poplar rows and the pollard willows: the plan's seeded scatter, each trunk as wide as its collider. */
-export function drawTrees(/** @type {Kit} */ kit, /** @type {Mats} */ M) {
-  for (const t of P.poplars()) {
-    const j = hash01(t.x, t.z, 71) - 0.5;
-    kit.put('trunk', M.paint, paint(place(new THREE.CylinderGeometry(0.2 * t.s, 0.3 * t.s, 2.6 * t.s, 6), t.x, 1.3 * t.s, t.z), 0x6a5a48));
-    kit.put('crown', M.paint, paint(place(new THREE.IcosahedronGeometry(1, 1), t.x, 3.9 * t.s, t.z, { sx: 0.75 * t.s, sy: 2.5 * t.s, sz: 0.75 * t.s }), t.colour, j * 1.5));
-  }
-  for (const t of P.willows()) {
-    const j = hash01(t.x, t.z, 72) - 0.5;
-    kit.put('trunk', M.paint, paint(place(new THREE.CylinderGeometry(0.27 * t.s, 0.34 * t.s, 1.7 * t.s, 7), t.x, 0.85 * t.s, t.z), 0x7a6a56));
-    for (let k = 0; k < 7; k++) { // the shoots that grow from the pollard's head
-      const a = (k / 7) * Math.PI * 2 + j, lean = 0.45;
-      kit.put('crown', M.paint, paint(place(new THREE.ConeGeometry(0.09 * t.s, 1.5 * t.s, 4), t.x + Math.sin(a) * 0.35 * t.s, 2.35 * t.s, t.z + Math.cos(a) * 0.35 * t.s, { roll: Math.cos(a) * lean, pitch: -Math.sin(a) * lean }), t.colour, j + k * 0.1));
-    }
-    kit.put('crown', M.paint, paint(place(new THREE.IcosahedronGeometry(0.75, 1), t.x, 2.1 * t.s, t.z, { sx: t.s, sy: 0.6 * t.s, sz: t.s }), t.colour, j));
-  }
-}
