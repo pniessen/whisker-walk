@@ -35,7 +35,7 @@ export function undergrowthPlan(/** @type {string} */ level = 'high') {
   if (level === 'lite') return { level, meadow: null, asters: [] };
   const blockers = hard();
   const ok = (/** @type {number} */ x, /** @type {number} */ z) => undergrowthOk(x, z, blockers);
-  const opts = { area: AREA, ok, count: 33, edge: 0.7, flowers: 0.6, colours: [...COLOURS], height: 1.25, back: /** @type {[number, number]} */ ([0, -1]), y: terrainY, seed: SEED };
+  const opts = { area: AREA, ok, count: 33, edge: 0.7, flowers: 0.6, colours: [...COLOURS], height: 1, back: /** @type {[number, number]} */ ([0, -1]), y: terrainY, seed: SEED };
   const meadow = meadowPlacements(opts);
   const bloom = meadow.filter((p) => p.colour !== undefined && !SEEDS.includes(p.colour));
   /** @type {{ x: number, z: number, y: number, scale: number }[]} */ const asters = [];
