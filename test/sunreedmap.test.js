@@ -33,7 +33,7 @@ afterEach(() => { vi.unstubAllGlobals(); });
 
 describe('Sunreed on the maps: ?sunreed=0 (switched off, nothing changes)', () => {
   it('is in no table, road, sign, region, icon, land or map model', async () => {
-    const { gw, wm, CATALOG, regions, icons, model, lands } = await load('?cenote=0&sunreed=0');
+    const { gw, wm, CATALOG, regions, icons, model, lands } = await load('?cenote=0&sunreed=0&lavender=0');
     expect(gw.GATEWAY_ENDS.sunreed).toBeUndefined();
     expect((gw.GATEWAY_ENDS.docks ?? []).map((e) => e.id)).not.toContain('docks-sunreed');
     expect(wm.LAYOUT.sunreed).toBeUndefined();
@@ -209,7 +209,7 @@ describe('Sunreed on the maps: ?sunreed=1', () => {
   });
 
   it('with the switch off the pan outline is the coast itself', async () => {
-    await load('?aurora=0&nightmarket=0&cenote=0&fjord=0&windisle=0&sunreed=0'); // (Aurora Ice Bay, Night Market, Cenote Pueblo, Fjord Harbour, Gull Crater Isle and Sunreed are on for everyone; their spurs are a separate thing)
+    await load('?aurora=0&nightmarket=0&cenote=0&fjord=0&windisle=0&sunreed=0&lavender=0'); // (Aurora Ice Bay, Night Market, Cenote Pueblo, Fjord Harbour, Gull Crater Isle and Sunreed are on for everyone; their spurs are a separate thing)
     const t = await import('../src/worldwalk/terrain.js');
     expect(t.PAN_LAND).toBe(t.COAST);
   });
