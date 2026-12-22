@@ -1009,3 +1009,68 @@ describe('Venice: beauty pass (birds and insects)', () => {
     expect(scene.getObjectByName('venice:birds')).toBeUndefined();
   });
 });
+
+const S = await import('../src/world/venicestone.js');
+
+describe('Venice: rock and bark, second round (beauty pass, venicestone.js)', () => {
+  const tris = (/** @type {THREE.BufferGeometry} */ g) => (g.index ? g.index.count : g.attributes.position.count) / 3;
+  const named = (/** @type {THREE.Object3D} */ root, /** @type {string} */ name) => { const out = /** @type {THREE.Object3D[]} */ ([]); root.traverse((o) => { if (o.name === name) out.push(o); }); return out; };
+
+  it('lays the same stone every time (plain numbers, no random draw, no clock) and the same geometry', () => {
+    const a = S.stonePlan('high'), b = S.stonePlan('high');
+    expect(a.polys.length).toBeGreaterThan(500);
+    expect(b).toEqual(a);
+    expect(Array.from(S.stoneGeometry(a).attributes.position.array)).toEqual(Array.from(S.stoneGeometry(b).attributes.position.array));
+    expect(readSource('src/world/venicestone.js')).not.toMatch(/Math\.random|Date\.now|performance\.now|requestAnimationFrame|clock/i);
+    for (const kind of ['plaster', 'foot', 'cap', 'step', 'sill', 'parapet', 'coping']) expect(a.polys.some((q) => q.kind === kind), kind).toBe(true);
+  });
+
+  it('stays inside the place and its steps stand clear of the middle of every path', () => {
+    const plan = S.stonePlan('high'), pts = pathPoints();
+    for (const q of plan.polys) for (const [x, y, z] of q.pts) {
+      expect(inside(x, z, -4), `${q.kind} ${x},${z}`).toBe(true);
+      expect(y).toBeGreaterThanOrEqual(0);
+      expect(y).toBeLessThan(11);
+    }
+    for (const q of plan.polys.filter((p) => p.kind === 'step')) for (const [x, , z] of q.pts) {
+      expect(Math.min(...pts.map((p) => Math.hypot(p.x - x, p.z - z))), `a step at ${x.toFixed(1)},${z.toFixed(1)} is off the path's middle`).toBeGreaterThan(0.2);
+    }
+  });
+
+  it('keeps counts capped (at most 2,500 triangles, one mesh), LOW at most half, LITE none', () => {
+    const high = S.stoneGeometry(S.stonePlan('high')), low = S.stoneGeometry(S.stonePlan('low'));
+    expect(tris(high)).toBeLessThanOrEqual(2500);
+    expect(tris(low)).toBeGreaterThan(0);
+    expect(tris(low)).toBeLessThanOrEqual(tris(high) / 2);
+    expect(S.stonePlan('lite').polys).toEqual([]);
+    expect(S.stoneLevel(null)).toBe('high');
+    expect(S.stoneLevel({ name: 'low' })).toBe('low');
+    expect(S.stoneLevel({ shadows: false })).toBe('low');
+    expect(S.stoneLevel({ rung: 3 })).toBe('low');
+    expect(S.stoneLevel({ bare: true })).toBe('lite');
+    expect(S.stoneLevel({ rung: 7 })).toBe('lite');
+  });
+
+  it('is laid by the life as one non-casting mesh with no light, nothing moving (reduced motion shows the same frame), goes with the walk, and LITE lays none', () => {
+    const lights = (/** @type {THREE.Object3D} */ root) => { let n = 0; root.traverse((o) => { if (/** @type {any} */ (o).isLight) n++; }); return n; };
+    const frames = [false, true].map((reducedMotion) => {
+      const scene = new THREE.Scene(), a = build(scene), before = lights(scene);
+      const life = a.life(/** @type {any} */ ({ scene, ground: a.ground, reducedMotion, tier: null }));
+      const mesh = /** @type {THREE.Mesh} */ (named(scene, 'venice:rockbark')[0]);
+      expect(mesh).toBeTruthy();
+      expect(named(scene, 'venice:rockbark')).toHaveLength(1);
+      expect(mesh.castShadow).toBe(false);
+      expect(lights(scene)).toBe(before);
+      const first = Array.from(mesh.geometry.attributes.position.array);
+      life.update(1 / 30, 5, null, null, null);
+      expect(Array.from(mesh.geometry.attributes.position.array)).toEqual(first);
+      life.dispose();
+      expect(named(scene, 'venice:rockbark')).toEqual([]);
+      return first;
+    });
+    expect(frames[0]).toEqual(frames[1]);
+    const scene = new THREE.Scene(), a = build(scene), life = a.life(/** @type {any} */ ({ scene, ground: a.ground, tier: { bare: true } }));
+    expect(named(scene, 'venice:rockbark')).toEqual([]);
+    life.dispose();
+  });
+});
