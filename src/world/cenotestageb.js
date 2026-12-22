@@ -9,7 +9,7 @@ import { paint, place, createKit, blob } from './hollowkit.js';
 import { hash01 } from './hashmath.js'; import { drawGround } from './cenoteground.js';
 import { litMaterial } from '../render/materials.js';
 import { createWater, PARK_POND_LOOK } from '../render/water.js';
-import { createCenoteLife } from './cenotelife.js'; import { withWings } from './cenotewings.js'; import { addWeathering } from './cenotebeauty.js';
+import { createCenoteLife } from './cenotelife.js'; import { withWings } from './cenotewings.js'; import { addWeathering } from './cenotebeauty.js'; import { withFirstView, replacesBloom, viewRung } from './cenotefirstview.js';
 
 const WALL = { whitewash: Q.LOOK.whitewash, ochre: Q.LOOK.ochre, palepink: 0xe6c4c0, paleblue: 0xc4d4e0 };
 const ROOF = { terracotta: Q.LOOK.terracotta };
@@ -29,7 +29,7 @@ function drawHouses(/** @type {Kit} */ kit, /** @type {THREE.Material} */ m) {
     if (h.roof === 'terracotta') kit.put('roofs', m, paint(place(new THREE.ConeGeometry(h.w * 0.78, 1.1, 4), h.x, gy + H + 0.55, h.z, { yaw: Math.PI / 4, sz: d / h.w }), ROOF.terracotta, hash01(h.z, h.x, 2) * 2 - 1));
     else box(kit, m, 'trim', h.x, gy + H, h.z, h.w + 0.3, h.roof === 'low' ? 0.5 : 0.3, d + 0.3, h.roof === 'low' ? Q.LOOK.terracotta : STONE);
     box(kit, m, 'doors', h.x + face * (h.w / 2 + 0.03), gy, h.z, 0.1, 1.9, 1.0, i === 4 ? DOOR : 0x7a5638); // a door on the lane side
-    box(kit, m, 'shutters', h.x + face * (h.w / 2 + 0.03), gy + 1.6, h.z + 1.6, 0.1, 0.9, 0.7, i === 2 ? SHUTTER : 0x8a6a4a); // a window; one shutter is yellow
+    box(kit, m, 'doors', h.x + face * (h.w / 2 + 0.03), gy + 1.6, h.z + 1.6, 0.1, 0.9, 0.7, i === 2 ? SHUTTER : 0x8a6a4a); // a window; one shutter is yellow
   });
 }
 
@@ -38,11 +38,11 @@ function drawPlaza(/** @type {Kit} */ kit, /** @type {THREE.Material} */ m) {
   box(kit, m, 'paving', L.x, y - 0.3, L.z - 0.5, L.w, 0.32, L.d - 1, STONE); // z -32 and north: the flat top of the hill
   const wx = L.x - 4;
   kit.put('stone', m, paint(place(new THREE.CylinderGeometry(1.2, 1.3, 0.95, 14), wx, y + 0.45, L.z), LIMESTONE, 0.3));
-  kit.put('dark', m, paint(place(new THREE.CircleGeometry(0.95, 14), wx, y + 0.93, L.z, { pitch: -Math.PI / 2 }), 0x20343a));
+  kit.put('wood', m, paint(place(new THREE.CircleGeometry(0.95, 14), wx, y + 0.93, L.z, { pitch: -Math.PI / 2 }), 0x20343a));
   const bx = L.x + 3, bz = L.z - 2; // the bell post: no rope, no cross
   box(kit, m, 'wood', bx, y, bz, 0.22, 2.7, 0.22, 0x6b4a2e);
   box(kit, m, 'wood', bx, y + 2.5, bz, 1.2, 0.14, 0.14, 0x6b4a2e);
-  kit.put('bell', m, paint(place(new THREE.ConeGeometry(0.3, 0.45, 10), bx, y + 2.2, bz), 0xc89a3a));
+  kit.put('wood', m, paint(place(new THREE.ConeGeometry(0.3, 0.45, 10), bx, y + 2.2, bz), 0xc89a3a));
   const b = P.BENCH;
   box(kit, m, 'stone', b.x, y, b.z, 1.8, 0.45, 0.6, LIMESTONE);
   P.PLAZA_TREES.forEach((t, i) => tree(kit, m, t.x, t.z, 1.5, i ? Q.LOOK.pink ? 0x7d9c64 : 0 : 0x6f8f56, y));
@@ -73,7 +73,7 @@ function drawCenote(/** @type {Kit} */ kit, /** @type {THREE.Material} */ m, /**
   P.rimBlocks().forEach((b, i) => box(kit, m, 'limestone', b.x, -0.3, b.z, b.d, b.h + 0.3, b.w, LIMESTONE, b.yaw, hash01(b.x, b.z, 9 + (i % 3)) * 2 - 1)); // limestone blocks, 2 to 3.5 m, in three steps (local x is the radial way)
   for (let a = P.RIM.from; a <= P.RIM.to; a += 4) { // hanging roots over the inner face
     const h = 1.2 + hash01(a, 5, 6) * 1.6, r = P.RIM.inner - 0.05;
-    kit.put('roots', m, paint(place(new THREE.CylinderGeometry(0.04, 0.07, h, 5), C.x + Math.cos(rad(a)) * r, 2 + hash01(a, 4, 7) * 1.4 - h / 2, C.z + Math.sin(rad(a)) * r), 0x5a4630, 0));
+    kit.put('wood', m, paint(place(new THREE.CylinderGeometry(0.04, 0.07, h, 5), C.x + Math.cos(rad(a)) * r, 2 + hash01(a, 4, 7) * 1.4 - h / 2, C.z + Math.sin(rad(a)) * r), 0x5a4630, 0));
   }
   const pond = createWater({ ...P.CENOTE_WATER }, { y: 0.02, ...PARK_POND_LOOK, color: Q.LOOK.water, quality: water.quality ?? 'high', reducedMotion: water.reducedMotion ?? false, foamStrength: 0.25 });
   scene.add(pond.mesh);
@@ -86,16 +86,17 @@ function drawEdges(/** @type {Kit} */ kit, /** @type {THREE.Material} */ m) {
   for (const sx of [B.minX - 0.3, B.maxX + 0.3]) for (let z = B.minZ; z < B.maxZ; z += 3) box(kit, m, 'walls', sx, P.hillY(z + 1.5) - 0.7, z + 1.5, 0.6, 2.6, 3, hash01(z, sx, 3) < 0.5 ? WALL.whitewash : WALL.ochre, 0, hash01(z, 2, 4) * 2 - 1);
 }
 
-function drawScatter(/** @type {Kit} */ kit, /** @type {THREE.Material} */ m) {
+function drawScatter(/** @type {Kit} */ kit, /** @type {THREE.Material} */ m, /** @type {unknown} */ tier) {
+  const rebuilt = viewRung(tier) === 'high'; // the first view's bougainvillea are real shrubs on the top rung (cenotefirstview.js); the old blob stays on LOW and LITE
   for (const t of Q.figTamarindRows()) tree(kit, m, t.x, t.z, t.s, t.colour);
   for (const b of Q.bougainvillea()) {
     const y = P.hillY(b.z);
     box(kit, m, 'walls', b.x, y - 0.2, b.z, 1.6 * b.s, 1 * b.s + 0.2, 0.4, WALL.whitewash); // a low wall with the pink spilling over it
-    kit.put('bloom', m, paint(blob(b.x, y + 1.05 * b.s, b.z, 0.8 * b.s, 71), b.colour, hash01(b.x, b.z, 2) * 2 - 1));
+    if (!(rebuilt && replacesBloom(b))) kit.put('bloom', m, paint(blob(b.x, y + 1.05 * b.s, b.z, 0.8 * b.s, 71), b.colour, hash01(b.x, b.z, 2) * 2 - 1));
   }
   for (const g of Q.geraniums()) {
     const y = P.hillY(g.z);
-    kit.put('pots', m, paint(place(new THREE.CylinderGeometry(0.3 * g.s * 2, 0.22 * g.s * 2, 0.5 * g.s * 2, 8), g.x, y + 0.25 * g.s * 2, g.z), Q.LOOK.terracotta));
+    kit.put('roofs', m, paint(place(new THREE.CylinderGeometry(0.3 * g.s * 2, 0.22 * g.s * 2, 0.5 * g.s * 2, 8), g.x, y + 0.25 * g.s * 2, g.z), Q.LOOK.terracotta));
     kit.put('bloom', m, paint(blob(g.x, y + 0.65 * g.s * 2, g.z, 0.28 * g.s * 2, 81), g.colour));
   }
 }
@@ -111,10 +112,10 @@ ST.b = Object.freeze({
     drawIguanaWall(kit, m);
     const pond = drawCenote(kit, m, scene, water);
     drawEdges(kit, m);
-    drawScatter(kit, m); drawGround(scene, water);
+    drawScatter(kit, m, water.quality); drawGround(scene, water);
     for (const mesh of kit.meshes()) scene.add(mesh); addWeathering(scene, water.quality);
     return pond;
   },
   colliders: () => [],
-  life: withWings(createCenoteLife),
+  life: withFirstView(withWings(createCenoteLife)),
 });
