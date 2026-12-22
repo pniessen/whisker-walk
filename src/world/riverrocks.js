@@ -147,27 +147,18 @@ export function rockGeometry(spec) {
 
 /** The tall rock of the Sun-warmed Rocks: 1.9 m, footprint inside its 0.9 m collider. */
 export const WARM_ROCK = Object.freeze({ x: 33, z: -27, rBase: 0.84, rTop: 0.62, top: 1.9, strata: 5, sides: 11, salt: 4101 });
-/** The low rocks: one beside the Warm Rocks' foot, one at the Old Willow's, both 0.72 m. */
-export const LOW_ROCKS = Object.freeze([
-  Object.freeze({ x: -14, z: -24.5, rBase: 0.64, rTop: 0.52, top: 0.72, strata: 3, sides: 10, salt: 4102 }),
-  Object.freeze({ x: 34, z: -26, rBase: 0.64, rTop: 0.52, top: 0.72, strata: 3, sides: 10, salt: 4103 }),
-]);
 
 /**
- * The three rocks, built once and added to the scene root (the name says
- * which). They share one material.
+ * The tall rock, built once and added to the scene root. Both faces draw, so
+ * no near face is ever missing from close by.
  * @param {THREE.Scene} scene
  */
 export function addRiverRocks(scene) {
   const material = litMaterial(0xffffff, { ...surfaceProps('cobble'), vertexColors: true });
-  /** @param {RockSpec} spec @param {string} name */
-  const one = (spec, name) => {
-    const m = new THREE.Mesh(rockGeometry(spec), material);
-    m.name = name;
-    if (spec.top < 1) m.userData.noCast = true; // the low rocks cast no shadow of their own, as the boulders they replace did not
-    m.position.set(spec.x, 0, spec.z);
-    scene.add(m);
-    return m;
-  };
-  return [one(WARM_ROCK, 'warmRock'), ...LOW_ROCKS.map((s, i) => one(s, i ? 'warmStepRock' : 'willowRock'))];
+  material.side = THREE.DoubleSide;
+  const m = new THREE.Mesh(rockGeometry(WARM_ROCK), material);
+  m.name = 'warmRock';
+  m.position.set(WARM_ROCK.x, 0, WARM_ROCK.z);
+  scene.add(m);
+  return [m];
 }

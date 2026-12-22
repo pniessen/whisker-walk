@@ -1958,7 +1958,7 @@ describe('River contract: riverrocks.js layered rocks (landmark and walls pass)'
   const R = await import('../src/world/riverrocks.js');
   const { build: buildRiver } = await import('../src/world/river.js');
   const tris = (g) => g.attributes.position.count / 3;
-  const all = [R.WARM_ROCK, ...R.LOW_ROCKS];
+  const all = [R.WARM_ROCK];
   const sceneOf = () => { const s = new THREE.Scene(); R.addRiverRocks(s); return s; };
 
   it('builds the same rocks for the same seed, byte for byte', () => {
@@ -1980,11 +1980,20 @@ describe('River contract: riverrocks.js layered rocks (landmark and walls pass)'
     }
   });
 
-  it('adds three meshes and under 800 triangles, and no collider or perch of its own', () => {
+  it('adds one double-sided mesh and under 400 triangles, and no collider or perch of its own', () => {
     const s = sceneOf();
-    expect(s.children.length).toBe(3);
+    expect(s.children.length).toBe(1);
     expect(s.children.every((m) => m.isMesh)).toBe(true);
-    expect(s.children.reduce((t, m) => t + tris(m.geometry), 0)).toBeLessThanOrEqual(800);
+    expect(s.children[0].material.side).toBe(THREE.DoubleSide);
+    expect(s.children.reduce((t, m) => t + tris(m.geometry), 0)).toBeLessThanOrEqual(400);
+  });
+
+  it('leaves the two chain boulders as they were: plain dodecahedra sharing one material', () => {
+    const s = new THREE.Scene();
+    buildRiver(s);
+    const boulders = [[-14, -24.5], [34, -26]].map(([x, z]) => s.children.find((o) => o.position.x === x && o.position.z === z && o.geometry?.type === 'DodecahedronGeometry'));
+    for (const m of boulders) expect(m).toBeTruthy();
+    expect(boulders[0].material).toBe(boulders[1].material);
   });
 
   it('is still: LOW, LITE and reduced motion draw the same rocks and the same colliders', () => {
