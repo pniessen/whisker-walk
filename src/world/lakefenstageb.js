@@ -6,6 +6,9 @@ import * as P from './lakefenplan.js';
 import * as K from './lakefenkit.js';
 import { hash01 } from './hashmath.js';
 import { createLakefenLife } from './lakefenlife.js';
+import { drawBigPlants } from './lakefenplants.js';
+
+/** @type {ReturnType<typeof drawBigPlants> | null} */ let plants = null; // the kit's trees (lakefenplants.js), drawn with the place, moved by its life
 
 const WOOD = 0x6a4c36, STONE = 0x8c8a94, LIT = 0xffd488, DARK_PAPER = 0xb9b0c4, REED = 0x8fa064, HEAD = 0x6b432c, PAD = 0x4e8a55;
 const PATCHES = [0xb45a64, 0x5f7fb4, 0xd2a85a, 0x6c9a6a, 0x8a6ab0, 0xd8d0bc];
@@ -90,7 +93,8 @@ function drawFen(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M) {
 }
 
 ST.b = Object.freeze({
-  draw(/** @type {THREE.Scene} */ scene) {
+  draw(/** @type {THREE.Scene} */ scene, /** @type {{ cap?: number, reducedMotion?: boolean }} */ o = {}) {
+    plants = drawBigPlants(scene, o);
     const M = K.lakefenMaterials();
     const kit = K.createKit('lakefenb');
     drawCamp(kit, M);
@@ -105,5 +109,9 @@ ST.b = Object.freeze({
     }
   },
   colliders: () => [],
-  life: createLakefenLife,
+  life(/** @type {Parameters<typeof createLakefenLife>[0]} */ ctx) { // the trees' wind rides on the life's own update and goes with it
+    const l = createLakefenLife(ctx), mine = plants;
+    let T = 0;
+    return { ...l, update(/** @type {number} */ dt, /** @type {number} */ t, /** @type {any} */ cat, /** @type {any} */ cam) { T += Math.min(dt, 0.1); l.update(dt, t, cat, cam); mine?.update(T, cat); }, dispose() { l.dispose(); mine?.dispose(); if (plants === mine) plants = null; } };
+  },
 });

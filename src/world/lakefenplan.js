@@ -111,7 +111,23 @@ export function ringTrees() {
     add((c / k) * d, (s / k) * d, 1 + rnd() * 0.7);
   }
   for (let i = 0; i < 40; i++) add((rnd() - 0.5) * 70, 14 + rnd() * 22, 0.8 + rnd() * 0.5);
-  return out;
+  // The trees the walk looks at most get the nature kit's fuller crowns (hero 1 is the first picked). Round and round the places the cat stands (arrival, camp, shores, jetty, fen), each takes its
+  // nearest tree not yet taken, so they spread round the whole place instead of crowding one corner; at most HEROES_WILLOW willows (they cost twice a spruce), eighteen in all.
+  const seen = [[4, 33], [11, 26], [-4, 26], [29, 5], [-33, 0], [0, -20], [4, 8], [-18, -20], [29, -12], [-30, 22], [30, 24], [-8, -24], [14, -21], [36, -12], [-36, 12], [-12, 27], [20, 29], [-20, -30]], hero = new Map(), left = { pine: HEROES - HEROES_WILLOW, willow: HEROES_WILLOW };
+  for (let round = 0; round < 4 && hero.size < HEROES; round++) {
+    for (const [x, z] of seen) {
+      let best = -1, bd = 1e9;
+      out.forEach((t, i) => { const d = Math.hypot(t.x - x, t.z - z); if (!hero.has(i) && left[t.kind] > 0 && d < bd) { bd = d; best = i; } });
+      if (best >= 0 && hero.size < HEROES) { left[out[best].kind]--; hero.set(best, hero.size + 1); }
+    }
+  }
+  return out.map((t, i) => Object.freeze({ ...t, hero: hero.get(i) ?? 0 }));
+}
+const HEROES = 18, HEROES_WILLOW = 3;
+/** How many of the nearest trees draw as the kit's fuller crowns at this quality: all eighteen, nine on LOW, none on LITE (their plain cone-and-ball trees stay). */
+export function heroCap(/** @type {string | { bare?: boolean, rung?: number, name?: string } | null | undefined} */ q) {
+  const lite = typeof q === 'string' ? q === 'lite' : !!q && (!!q.bare || (q.rung ?? 0) >= 5), low = typeof q === 'string' ? q === 'low' : !!q && (q.name === 'low' || (q.rung ?? 0) >= 3);
+  return lite ? 0 : low ? 9 : HEROES;
 }
 
 // ---- reeds and lily pads ------------------------------------------------------------------------------------------------------------------
