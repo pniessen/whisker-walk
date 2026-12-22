@@ -77,6 +77,8 @@ import { lavenderOn } from './lavenderflag.js';
 const LAVENDER = lavenderOn(); // Lavender Valley's map step: its spot, place, land and road exist only while ?lavender=1 is in the address (its spare Wilds slot, src/maplands.js)
 import { railwayhaltOn } from './railwayhaltflag.js';
 const RAILWAYHALT = railwayhaltOn(); // Hazel Halt's (Railway Halt) map step: its spot, place, land and road exist only while ?railwayhalt=1 is in the address (its own free position in the Wilds' south-west sea, src/maplands.js)
+import { piratecoveOn } from './piratecoveflag.js';
+const PIRATECOVE = piratecoveOn(); // Pirate Cove's map step: its spot, place, land and road exist only while ?piratecove=1 is in the address (its own free position in the Sunlands' far-west sea, src/maplands.js)
 import { hillpathOn } from './hillpathflag.js';
 const HILLPATH = hillpathOn(); // The Long Hill's map step: its spot, place, land and road exist only while ?hillpath=1 is in the address (its reserved Wilds slot, src/maplands.js)
 const ALPINE = alpineOn(); // Alpine Village's map step: its spot, place, land and road exist unless ?alpine=0 is in the address (on for everyone)
@@ -135,6 +137,7 @@ export const LAYOUT = Object.freeze({
   ...(WINDISLE ? { windisle: [2500, 300] } : {}), // Gull Crater Isle (?windisle=1 at load: the map step), in the East Sea's second island slot, out over the water past Night Market's island (src/maplands.js, docs/superpowers/specs/2026-12-10-world-map-expansion-design.md)
   ...(LAVENDER ? { lavender: [-280, 500] } : {}), // Lavender Valley (?lavender=1 at load: the map step), in the Wilds' first spare slot out west over the water past Granite Valley (src/maplands.js, docs/superpowers/specs/2026-12-10-world-map-expansion-design.md)
   ...(RAILWAYHALT ? { railwayhalt: [-440, 830] } : {}), // Hazel Halt, Railway Halt (?railwayhalt=1 at load: the map step), on a free position in the Wilds' south-west sea (the spares were taken or too near The Long Hill's), a causeway west from Dune Oasis (src/maplands.js, docs/superpowers/specs/2026-12-10-world-map-expansion-design.md)
+  ...(PIRATECOVE ? { piratecove: [-560, 1100] } : {}), // Pirate Cove (?piratecove=1 at load: the map step), on a free position in the Sunlands' far-west sea (the Wilds' west is taken), south-west of Hazel Halt's island, a causeway south-west from Dune Oasis (src/maplands.js, docs/superpowers/specs/2026-12-10-world-map-expansion-design.md)
   ...(PARIS ? { paris: [2150, 760] } : {}), // The Zinc Quays, Paris (?paris=1 at load: the map step), on a free island position in the East Sea south of Night Market's slot (nobody claimed it), out over the water east of the Reef; Juniper's balloon is its way in (src/maplands.js)
   ...(HILLPATH ? { hillpath: [-640, 250] } : {}), // The Long Hill (?hillpath=1 at load: the map step), in the Wilds' reserved Hill Path slot, out west over the water past Harvest Hollow (src/maplands.js, docs/superpowers/specs/2026-12-10-world-map-expansion-design.md)
   ...(SOUK ? { souk: [1000, 650] } : {}), // The Lantern Souk (?souk=1 at load: the map step), in the open ground between the Park, the Town and the Market Square (177 from each); it moves when the bigger map lands
@@ -220,6 +223,8 @@ export const STREET_PLACES = freezeAll([
   ...(LAVENDER ? [{ id: 'lavender', areaId: 'lavender', ...at('lavender') }] : []),
   // Hazel Halt (the map step): only with ?railwayhalt=1 (the row's `flag: 'railwayhalt'`), in the Wilds, reached by Dune Oasis's west signpost.
   ...(RAILWAYHALT ? [{ id: 'railwayhalt', areaId: 'railwayhalt', ...at('railwayhalt') }] : []),
+  // Pirate Cove (the map step): only with ?piratecove=1 (the row's `flag: 'piratecove'`), in the Sunlands' far west, reached by Dune Oasis's west signpost.
+  ...(PIRATECOVE ? [{ id: 'piratecove', areaId: 'piratecove', ...at('piratecove') }] : []),
   // The Zinc Quays, Paris (the map step): only with ?paris=1 (the row's `flag: 'paris'`), in the East Sea; Juniper's balloon is its way in, so no road of its own.
   ...(PARIS ? [{ id: 'paris', areaId: 'paris', ...at('paris') }] : []),
   // The Long Hill (the map step): only with ?hillpath=1 (the row's `flag: 'hillpath'`), in the Wilds, reached by Harvest Hollow's west signpost.
@@ -259,6 +264,7 @@ export const STREET_LAND = Object.freeze({
   ...(WINDISLE ? { windisle: '#bcd9a6' } : {}),
   ...(LAVENDER ? { lavender: '#cdbfe0' } : {}),
   ...(RAILWAYHALT ? { railwayhalt: '#c9d6a8' } : {}),
+  ...(PIRATECOVE ? { piratecove: '#e6d5a3' } : {}),
   ...(PARIS ? { paris: '#d3c9d9' } : {}),
   ...(HILLPATH ? { hillpath: '#b7cf9a' } : {}),
   ...(SOUK ? { souk: '#e3c08c' } : {}),
@@ -368,6 +374,8 @@ export const GATEWAYS = Object.freeze([
   ...(LAVENDER ? [{ id: 'granite-lavender', from: 'granite', to: 'lavender', road: [[-10, 491], [-90, 488], [-170, 505], [-244, 500]] }] : []),
   // Dune Oasis to Hazel Halt (behind ?railwayhalt=1): west from the dunes' edge over the water to the Wilds' south-west island.
   ...(RAILWAYHALT ? [{ id: 'dunes-railwayhalt', from: 'dunes', to: 'railwayhalt', road: [[46, 662], [-60, 720], [-190, 790], [-356, 828]] }] : []),
+  // Dune Oasis to Pirate Cove (behind ?piratecove=1): south-west from the dunes' edge over the water to the far-west island.
+  ...(PIRATECOVE ? [{ id: 'dunes-piratecove', from: 'dunes', to: 'piratecove', road: [[60, 705], [-90, 880], [-300, 1040], [-476, 1090]] }] : []),
   // Harvest Hollow to The Long Hill (behind ?hillpath=1): west from the Hollow's edge over the water to the Wilds' island.
   ...(HILLPATH ? [{ id: 'hollow-hillpath', from: 'hollow', to: 'hillpath', road: [[40, 100], [-120, 150], [-400, 215], [-600, 245]] }] : []),
   // Market Square to The Lantern Souk (behind ?souk=1: the model and the walkable map keep only the roads whose two places are shown).
