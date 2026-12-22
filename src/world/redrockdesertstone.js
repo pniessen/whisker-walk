@@ -8,11 +8,15 @@ import * as P from './redrockdesertplan.js';
 import * as K from './hollowkit.js';
 import { hash01 } from './hashmath.js';
 
-const BEDS = [0xb85f3e, 0xa84e38, 0xc87648, 0x9a4634, 0xd08c60, 0xb05a3c, 0xc06a44, 0xa04c36]; // the sandstone beds: red-brown, rust, a paler orange bed, a deep maroon one
-const CREAM = 0xdcb08a; // the bleached cap and the pale bed
+const BEDS = [0x9a4634, 0xa04c36, 0xa84e38, 0xb05a3c, 0xb85f3e, 0xc06a44, 0xc87648, 0xd08c60]; // the sandstone beds, darkest to palest: a narrow ladder from red-brown to a paler orange
 const _c = new THREE.Color();
 const rgb = (/** @type {number} */ hex, m = 1) => { _c.setHex(hex); return [_c.r * m, _c.g * m, _c.b * m]; };
-const bed = (/** @type {number} */ k, /** @type {number} */ salt) => BEDS[Math.floor(hash01(k, salt, 41) * BEDS.length)];
+/** The colour of bed `k` (0 at the foot): a walk along the ladder, one rung down, level or one or two up, so neighbouring strata differ only a little in lightness and never jump from dark to pale. */
+const bed = (/** @type {number} */ k, /** @type {number} */ salt) => {
+  let r = 1 + Math.floor(hash01(0, salt, 41) * 4);
+  for (let i = 1; i <= k; i++) { const u = hash01(i, salt, 43); r = Math.max(0, Math.min(BEDS.length - 2, r + (u < 0.25 ? -1 : u < 0.55 ? 0 : u < 0.85 ? 1 : 2))); }
+  return BEDS[r];
+};
 
 /** @typedef {[number, number, number]} V3 */
 
@@ -111,14 +115,13 @@ function mass(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M, /** @type {stri
   const colourOf = (/** @type {number} */ s, /** @type {number} */ i) => {
     const { band, ledge } = meta[s];
     let m = (0.9 + 0.2 * hash01(i, s, salt + 5)) * (0.9 + 0.2 * flute[i] * 0.5 - 0.1); // faces vary a little; the column's tone runs the full height: a varnish streak
-    if (i === cleft || i === (cleft + sides - 1) % sides) m *= 0.62; // the cleft is in shadow
-    if (band === 0) m *= 0.86; // the foot is stained dark by the rain run-off
-    if (ledge) m *= 1.12;
-    const hex = band === bands - 1 ? (hash01(salt, band, 2) < 0.5 ? CREAM : bed(band, salt)) : bed(band, salt);
-    return rgb(hex, m);
+    if (i === cleft || i === (cleft + sides - 1) % sides) m *= 0.8; // the cleft is in shadow
+    if (band === 0) m *= 0.92; // the foot is stained a little darker by the rain run-off
+    if (ledge) m *= 1.08;
+    return rgb(bed(band, salt), band === bands - 1 ? m * 1.06 : m); // the cap bed only a little paler than the one below
   };
-  const top = rgb(CREAM, 0.95);
-  kit.put(key, M.paint, build(rings, colourOf, { flip, caps: { top, ...(bottom ? { bottom: rgb(BEDS[1]) } : {}) } }));
+  const top = rgb(bed(bands - 1, salt), 1.08);
+  kit.put(key, M.paint, build(rings, colourOf, { flip, caps: { top, ...(bottom ? { bottom: rgb(BEDS[2]) } : {}) } }));
 }
 
 /** The arch as one swept band along a half ellipse and down its two legs: thick, broad and uneven at the feet, thin and worn across the span; strata colours by height, so the beds stay level. */
@@ -143,11 +146,11 @@ function sweep(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M, /** @type {str
   });
   const beds = 0.55;
   const colourOf = (/** @type {number} */ k, /** @type {number} */ i, /** @type {number} */ y) => {
-    const band = Math.floor((y + hash01(k >> 1, salt, 9) * 0.2) / beds);
+    const band = Math.max(0, Math.floor((y + 0.25 + hash01(k >> 1, salt, 9) * 0.2) / beds));
     let m = 0.95 + 0.1 * hash01(i, band, salt + 3);
     if (i === 1 || i === 2) m *= 1.1; // the lit upper flank is a little bleached
     if (i === 5 || i === 6) m *= 0.84; // the soffit, in shade and rain-stained
-    return rgb(band > 1 && hash01(band, salt, 8) < 0.07 ? CREAM : BEDS[(band + salt) % 3 + (hash01(band, salt, 8) < 0.5 ? 0 : 5)], m);
+    return rgb(bed(band, salt), m);
   };
   // three pieces (two legs, one crown, the crown a hair slimmer so it sits inside the leg tops), so each leg stands in its own footprint
   const crown = rings.slice(4, 5 + n).map((r) => { const cx = r.reduce((s, v) => s + v[0], 0) / r.length, cy = r.reduce((s, v) => s + v[1], 0) / r.length, cz = r.reduce((s, v) => s + v[2], 0) / r.length; return /** @type {V3[]} */ (r.map((v) => [cx + (v[0] - cx) * 0.97, cy + (v[1] - cy) * 0.97, cz + (v[2] - cz) * 0.97])); });

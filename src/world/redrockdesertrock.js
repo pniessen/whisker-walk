@@ -13,7 +13,7 @@ const TAU = Math.PI * 2;
 const _c = new THREE.Color();
 
 /** The beds' colours: rust, maroon (soft), brick, pale salmon (hard), cream (hard), and the buff of the scree and the caprock. */
-export const BEDS = Object.freeze({ rust: 0xb0563a, maroon: 0x8e4232, brick: 0xa44a34, salmon: 0xc77a54, cream: 0xd6ab86, scree: 0xb08462, cap: 0xcf9468, dark: 0x7c3a2c });
+export const BEDS = Object.freeze({ rust: 0xb0563a, maroon: 0x8e4232, brick: 0xa44a34, salmon: 0xc77a54, cream: 0xd6ab86, scree: 0xb08462, cap: 0xcf9468, dark: 0x7c3a2c, mid1: 0xb05a3c, mid2: 0xb8643f, mid3: 0xc06f48, mid4: 0xc87a52 });
 
 /**
  * Lofts closed rings (each `n` points in plan, clockwise seen from above) into a painted solid: row k joins ring k to ring k+1, in the colour `hexes[k]`; the last ring is closed by a flat cap.
@@ -81,8 +81,8 @@ export function fin(x, cz, w, len, h, salt) {
   const B = BEDS; const S = 2; // 3 points down each side
   /** @type {Step[]} */ const steps = [
     [0, 1.03, B.scree], [0.1, 0.9, B.scree],
-    [0.1, 0.99, B.maroon], [0.36, 0.97, B.salmon], [0.36, 0.89, B.brick], [0.56, 0.91, B.rust],
-    [0.56, 0.99, B.cream], [0.76, 0.97, B.cream], [0.76, 0.9, B.maroon], [0.9, 0.92, B.salmon], [0.9, 0.99, B.cap], [1, 0.99, B.cap],
+    [0.1, 0.99, B.mid1], [0.36, 0.97, B.mid2], [0.36, 0.89, B.mid1], [0.5, 0.91, B.mid3],
+    [0.5, 0.99, B.mid2], [0.76, 0.97, B.mid4], [0.76, 0.9, B.mid2], [0.9, 0.92, B.mid3], [0.9, 0.99, B.cap], [1, 0.99, B.cap],
   ];
   const side = hash01(x, salt, 3);
   const rings = steps.map(([, s], k) => {
@@ -102,5 +102,5 @@ export function fin(x, cz, w, len, h, salt) {
 
 /** The knoll: a low mound of rounded courses. */
 export const KNOLL = /** @type {Step[]} */ ([
-  [0, 1.05, BEDS.scree], [0.18, 0.95, BEDS.scree], [0.18, 1.0, BEDS.rust], [0.5, 0.88, BEDS.salmon], [0.5, 0.84, BEDS.brick], [0.78, 0.66, BEDS.rust], [1, 0.4, BEDS.cap],
+  [0, 1.05, BEDS.scree], [0.18, 0.95, BEDS.scree], [0.18, 1.0, BEDS.mid1], [0.5, 0.88, BEDS.mid3], [0.5, 0.84, BEDS.mid2], [0.78, 0.66, BEDS.mid3], [1, 0.4, BEDS.cap],
 ]);
