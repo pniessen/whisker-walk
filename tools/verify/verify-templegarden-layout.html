@@ -1,0 +1,70 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Temple Garden slice 1: pictures from the cat's eye</title>
+<style>html,body{margin:0;overflow:hidden;background:#000}</style>
+<!-- Temple Garden slice 1 (the layout). The built place drawn with the game's renderer settings, sun, sky, cat and follow camera (src/player.js), one frame per picture.
+     Driven by tools/verify/templegarden-layout-shot.mjs: window.__shot(name), window.__stats(). Not the whole walk: no post effects, weather, HUD or sound. -->
+<script type="module">
+  import * as THREE from 'three';
+  import { setUpRenderer } from '/src/boot/rendersetup.js';
+  import { createSun, createFill } from '/src/render/rig.js';
+  import { createPlayer } from '/src/player.js';
+  import { buildCat } from '/src/cat/model.js';
+  import { loadTemplegardenStages } from '/src/world/templegardenstages.js';
+  import { build } from '/src/world/templegarden.js';
+
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  document.body.append(renderer.domElement);
+  const env = setUpRenderer(renderer, true);
+  renderer.setPixelRatio(1);
+  await loadTemplegardenStages();
+  const scene = new THREE.Scene();
+  const area = build(scene, {});
+  scene.environment = env;
+  scene.environmentIntensity = 0.45;
+  const sun = createSun();
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  Object.assign(sun.shadow.camera, { left: -45, right: 45, top: 45, bottom: -45, near: 1, far: 160 });
+  sun.position.setLength(60);
+  const fill = createFill(area.groundBounce);
+  scene.add(sun, fill);
+  const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.1, 300);
+  const player = createPlayer(camera, null, { headless: true });
+  const cat = buildCat('tabby');
+  scene.add(cat);
+
+  // [x, z, view yaw in degrees (0 looks north, -z; 90 west; 180 south; -90 east), look up in radians]
+  const SPOTS = {
+    arrival: [0, 22, 0], gate: [0, 12, 180], 'pond-south': [-4, 9.4, 0], crossing: [-0.2, 1, 0], 'crossing-up': [-0.2, 1, 0, 0.2], 'pond-east': [14.6, 1, 90],
+    lanterns: [3.6, -7.1, -63], veranda: [17, -7.4, 0], 'veranda-top': [17, -11, 0], 'tea-house': [15, -2, 0, 0.1], moss: [18.5, -1, -90], sand: [13, 20, -90],
+    grove: [-14, 6, 23], 'grove-deep': [-19, -8, 0], bench: [-19, -15.5, 0], heron: [-12.4, 3, 0],
+  };
+
+  let clock = 0;
+  window.__spots = Object.keys(SPOTS);
+  const render = () => { renderer.render(scene, camera); };
+  window.__shot = (name) => {
+    const [x, z, deg, up] = SPOTS[name];
+    player.setAvatar(cat, 3.5);
+    player.setGround(area.ground);
+    cat.position.set(x, area.ground.y(x, z), z);
+    cat.rotation.y = (deg * Math.PI) / 180;
+    player.setViewYaw((deg * Math.PI) / 180);
+    player.enable();
+    for (let i = 0; i < 120; i++) {
+      player.update(1 / 30, area.colliders, area.bounds, area.waters);
+      cat.position.y = area.ground.y(cat.position.x, cat.position.z);
+      clock += 1 / 30;
+    }
+    if (up !== undefined) { // look up by `up` radians from the follow camera's own view: a child dragging the view up
+      const d = new THREE.Vector3(); camera.getWorldDirection(d); d.y = 0; d.normalize();
+      camera.lookAt(camera.position.x + d.x * 10, camera.position.y + Math.tan(up) * 10, camera.position.z + d.z * 10);
+    }
+    for (const w of area.waterFx) w.update?.(2);
+    render();
+    return name;
+  };
+  window.__stats = () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles });
+  window.__ready = true;
+</script>
