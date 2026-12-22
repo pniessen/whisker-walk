@@ -37,7 +37,7 @@
   const N = 0, E = -90, S = 180, W = 90; // view yaw in degrees (0 looks north, -z)
   const SPOTS = {
     arrival: [0, 31.4, 0], 'arrival-water': [0, 31.4, 180], 'lane-low': [0, 20, 0], 'lane-mid': [0, 0, 0], 'lane-down': [0, -10, 180], doorway: [-16, -8, 90], iguana: [14, -22, -90],
-    plaza: [0, -33, 0], 'plaza-down': [0, -41, 180], 'cenote-east': [13, 40, 90], 'cenote-west': [-13, 40, -90], 'cenote-south': [0, 48, 0],
+    plaza: [0, -33, 0], close: [1.7, 10, 0, -0.45], 'close-plaza': [-6, -36, 90, -0.45], 'plaza-down': [0, -41, 180], 'cenote-east': [13, 40, 90], 'cenote-west': [-13, 40, -90], 'cenote-south': [0, 48, 0],
   };
 
   const life = area.life({ scene, ground: area.ground });
