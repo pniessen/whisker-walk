@@ -412,6 +412,17 @@ describe('Fjord Harbour: the story (The Drying Day, slice 3)', () => {
     expect(rig.story.cue()).toBeNull();
     expect(cueMod.fjordCue({ beat: FB.BEAT.TOLD, tangle: FB.TANGLE, holding: null, hung: [], floats: [], fishOut: [] })).toBeNull();
   });
+  it('says what to do at every open step (play-test 2026-12-22), and shows the end: state.told', () => {
+    const base = { tangle: FB.TANGLE, holding: null, hung: [false, false, false], floats: [false, false, false], fishOut: [true, true, true] };
+    for (const o of [{ beat: FB.BEAT.HELLO }, { beat: FB.BEAT.FISH }, { beat: FB.BEAT.FISH, holding: 'fish0' }, { beat: FB.BEAT.FLOATS }, { beat: FB.BEAT.LEDGE }]) {
+      expect(cueMod.fjordCue({ ...base, ...o }).cueText, JSON.stringify(o)).toMatch(/^(Say|Pick|Hang|Climb)\b.{12,}/);
+    }
+    const rig = storyRig();
+    expect(rig.story.state.told).toBe(false);
+    rig.at(FB.TANGLE);
+    rig.frames(FB.NUDGE_S * 12, 0.25);
+    expect(rig.story.state.told).toBe(true);
+  });
   it('shows the splash whole under reduced motion, and spreads it over time otherwise', () => {
     const still = storyRig({ reducedMotion: true });
     still.play();

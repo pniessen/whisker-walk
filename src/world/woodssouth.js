@@ -12,7 +12,7 @@ import { cutTiles, tileSeed, TILE_SIZE } from './strips.js';
 import { woodsFloorTint, forestFloorMesh } from './forestfloor.js';
 import { streamSmall } from './streamcore.js';
 import { phrase } from '../clanphrases.js';
-import { addStumpBeauty } from './woodssouthbeauty.js';
+import { addStumpBeauty } from './woodssouthbeauty.js'; import { paintOakBark } from './woodsrockbark.js';
 // =============================================================================
 // The Woods' south strip (bigger areas, step 3).
 //
@@ -320,7 +320,7 @@ export const southTreePerches = () => southTrees().map(({ x, z, scale }) => sure
 
 // One strip tree as the core builds its own (builder.tree, the same crown).
 export function buildSouthTree(/** @type {{ x: number, z: number, scale: number, kind: string, r: number }} */ t, { wind } = /** @type {any} */ ({})) {
-  return b.tree(t.x, t.z, t.scale, { wind, kind: t.kind });
+  return paintOakBark(b.tree(t.x, t.z, t.scale, { wind, kind: t.kind })); // the core oaks' bark map, painted into the trunk (woodsrockbark.js, 0 triangles)
 }
 
 // The strip, as render/striptiles.js streams it.

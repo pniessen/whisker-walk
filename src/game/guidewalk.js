@@ -24,7 +24,7 @@ import { createTutorial, guidedStart, STEP } from '../tutorial.js';
 import { yawToward } from '../leadwait.js';
 import { pointAlong } from '../pathfind.js';
 import { bus } from '../events.js';
-import { goalRows } from '../goals.js';
+import { goalRows, storyOpen } from '../goals.js';
 import { track } from '../diagnostics.js';
 import { isWalkableAt } from '../player.js';
 import { GUIDE_AHEAD_M, CAMP_AHEAD_M, loadCues } from './guidewalkkit.js';
@@ -148,7 +148,7 @@ export function createGuideWalk({
     if (!L || !L.heldGoals || session.goals) return;
     session.goals = L.heldGoals;
     L.heldGoals = null;
-    hud.setGoals(goalRows(session.goals, session.errandRows));
+    hud.setGoals(goalRows(session.goals, session.errandRows, storyOpen(session)));
   }
 
   const first = createFirstWalk(player, progression, hud, audio, bubble, touchUI, getIsTouch, canFeedStray, onLessonChange, reduced, switchOff, switchOn, showGoals, camera);
