@@ -597,3 +597,81 @@ describe('Lake and Fen at Dusk: the shared nature kit (shore, shallows, willow l
     expect(near({ x: -12.06, z: 32.61 })).toBe(true); // the drift's source is a willow of the plan
   });
 });
+
+const G = await import('../src/world/lakefenground.js');
+const T = await import('../src/world/lakefenturf.js');
+describe('Lake and Fen at Dusk: the ground texture pass (turf shader, cobbles, twigs, sedge hummocks)', () => {
+  const tris = (/** @type {THREE.BufferGeometry} */ g) => g.attributes.position.count / 3;
+  const all = (/** @type {ReturnType<typeof G.groundPlan>} */ p) => [...p.hummocks, ...p.stones, ...p.twigs];
+
+  it('is the same every time, and every piece lies inside the zone, off the paths, the water and every collider', () => {
+    expect(JSON.stringify(G.groundPlan())).toBe(JSON.stringify(G.groundPlan()));
+    const plan = G.groundPlan();
+    expect(plan.hummocks.length).toBeGreaterThan(10);
+    expect(plan.stones.length).toBeGreaterThan(30);
+    expect(plan.twigs.length).toBeGreaterThan(10);
+    for (const p of all(plan)) {
+      expect(inside(p.x, p.z, 1), `${p.x},${p.z}`).toBe(true);
+      expect(P.pathGap(p.x, p.z), `path at ${p.x},${p.z}`).toBeGreaterThan(0.3);
+      expect(waterClearance(P.lakefenWaters(), p.x, p.z), `water at ${p.x},${p.z}`).toBeGreaterThan(0.1);
+      for (const c of P.lakefenColliders()) expect(Math.hypot(c.x - p.x, c.z - p.z) - c.r, `collider ${c.x},${c.z} at ${p.x},${p.z}`).toBeGreaterThan(0);
+    }
+    for (const h of plan.hummocks) expect(h.z, 'sedge stands in the fen').toBeLessThan(-21);
+    for (const s of plan.stones) expect(s.h, 'a cobble is walked over, never into').toBeLessThan(0.3);
+  });
+  it('keeps its triangles under 2,500 (the pass\'s whole budget), LOW at most half of them, LITE none', () => {
+    const high = G.planTriangles(G.groundPlan('high')), low = G.planTriangles(G.groundPlan('low'));
+    expect(high).toBeLessThanOrEqual(2500);
+    expect(low).toBeLessThanOrEqual(Math.ceil(high / 2) + 45);
+    expect(low).toBeGreaterThan(0);
+    expect(G.planTriangles(G.groundPlan('lite'))).toBe(0);
+    expect(G.groundLevel(null)).toBe('high');
+    expect(G.groundLevel({ name: 'low' })).toBe('low');
+    expect(G.groundLevel({ bare: true })).toBe('lite');
+    expect(G.groundLevel({ rung: 7 })).toBe('lite');
+    const geo = G.groundGeometry(G.groundPlan('high'), (x, z, out) => out.set(0x4f7a52));
+    expect(tris(geo)).toBeLessThanOrEqual(G.GROUND_TRI_CAP);
+    expect(tris(geo)).toBe(high);
+    geo.dispose();
+  });
+  it('adds ONE draw (one merged mesh, never casting) to the life, on the lawn\'s own material, and takes it away again; LITE adds nothing; reduced motion draws the same', () => {
+    const sc = new THREE.Scene();
+    const area2 = build(sc);
+    const lawn = G.findLawn(sc);
+    expect(lawn).toBeDefined();
+    const mat = /** @type {THREE.MeshStandardMaterial} */ (lawn?.material);
+    const before = mat.onBeforeCompile;
+    const life = area2.life({ reducedMotion: false });
+    const meshes = [];
+    sc.traverse((o) => { if (o.name === 'lakefen:ground') meshes.push(o); });
+    expect(meshes).toHaveLength(1);
+    expect(/** @type {THREE.Mesh} */ (meshes[0]).castShadow).toBe(false);
+    expect(mat.onBeforeCompile).not.toBe(before);
+    life.update(0.016, 0, { x: 0, z: -20 }, undefined);
+    life.dispose(); life.dispose();
+    expect(sc.getObjectByName('lakefen:ground')).toBeUndefined();
+    expect(mat.onBeforeCompile).toBe(before);
+    const still = area2.life({ reducedMotion: true });
+    expect(sc.getObjectByName('lakefen:ground')).toBeDefined();
+    still.dispose();
+    const sc2 = new THREE.Scene();
+    const lite = build(sc2).life({ tier: { bare: true } });
+    expect(sc2.getObjectByName('lakefen:ground')).toBeUndefined();
+    expect(/** @type {THREE.MeshStandardMaterial} */ (G.findLawn(sc2)?.material).onBeforeCompile).toBe(THREE.Material.prototype.onBeforeCompile);
+    lite.dispose();
+  });
+  it('the turf shader hooks the lawn\'s own shader with plain-number uniforms, reads no clock, and fits the trail count', () => {
+    const m = new THREE.MeshStandardMaterial();
+    const u = T.installTurf(m, 1);
+    const shader = { uniforms: {}, vertexShader: '#include <common>\n#include <begin_vertex>', fragmentShader: '#include <common>\n#include <color_fragment>' };
+    m.onBeforeCompile(/** @type {any} */ (shader), /** @type {any} */ (null));
+    expect(shader.fragmentShader).toContain('uSegs');
+    expect(shader.vertexShader).toContain('vTurfXZ');
+    expect(Object.keys(shader.uniforms).sort()).toEqual(Object.keys(u).sort());
+    expect(u.uSegs.value).toHaveLength(T.TURF_SEGMENTS);
+    expect(P.PATHS.reduce((n, g) => n + g.segs.length, 0)).toBe(T.TURF_SEGMENTS);
+    expect(u.uPools.value).toHaveLength(P.POOLS.length);
+    expect(readSource('src/world/lakefenturf.js')).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(|uTime/);
+    expect(readSource('src/world/lakefenground.js')).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(/);
+  });
+});

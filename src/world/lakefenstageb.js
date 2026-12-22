@@ -7,6 +7,7 @@ import * as K from './lakefenkit.js';
 import { hash01 } from './hashmath.js';
 import { createLakefenLife } from './lakefenlife.js';
 import { createLakefenNature } from './lakefennature.js';
+import { addGround } from './lakefenground.js';
 
 const WOOD = 0x6a4c36, STONE = 0x8c8a94, LIT = 0xffd488, DARK_PAPER = 0xb9b0c4, REED = 0x8fa064, HEAD = 0x6b432c, PAD = 0x4e8a55;
 const PATCHES = [0xb45a64, 0x5f7fb4, 0xd2a85a, 0x6c9a6a, 0x8a6ab0, 0xd8d0bc];
@@ -106,7 +107,7 @@ ST.b = Object.freeze({
     }
   },
   colliders: () => [],
-  life: createLakefenLifeWithNature,
+  life: (/** @type {Parameters<typeof createLakefenLifeWithNature>[0]} */ ctx) => addGround(createLakefenLifeWithNature(ctx), ctx), // the life, the nature kit's dressing, then the ground pass (turf, cobbles, twigs, hummocks)
 });
 
 /** The life (slice 2) and the shared nature kit's dressing (lakefennature.js: shore foam, pebbles and weed, willow leaves) as one thing to update and dispose. `nature: false` leaves the kit out (the "before" pictures). */

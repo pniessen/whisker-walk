@@ -23,12 +23,12 @@ const SUN_LIGHT = Object.freeze({
   lawnTint: Object.freeze({ desat: 0, dark: 1, cool: Object.freeze([1, 1, 1]) }),
 });
 
-export function build(/** @type {import('three').Scene} */ scene) {
+export function build(/** @type {import('three').Scene} */ scene, /** @type {{ water?: { quality?: import('./silverleafweathkit.js').Tier } } | undefined} */ ctx = undefined) {
   return withLocalUuids('silverleaf-build', () => {
     b.applySky(scene, SKY.top, SKY.horizon);
     if (scene.fog instanceof THREE.Fog) { scene.fog.near = SUN_LIGHT.fogNear; scene.fog.far = SUN_LIGHT.fogFar; } // a clear bright haze: the islands and the far ridge melt into it
     drawGround(scene);
-    ST.b?.draw?.(scene);
+    ST.b?.draw?.(scene, ctx);
     return {
       name: P.SILVERLEAF_NAME,
       bounds: { ...P.SILVERLEAF_BOUNDS },
