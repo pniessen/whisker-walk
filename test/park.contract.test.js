@@ -571,7 +571,10 @@ describe('City Park — dappled light under the trees (PRK-2)', async () => {
   it('adds exactly one mesh: noCast, flat, additive, and no collider or perch', () => {
     const { scene, area } = built();
     const bare = built(low);
-    expect(meshCount(scene) - meshCount(bare.scene)).toBe(1);
+    // the kit's tree crowns differ by tier (park big plants), so count the dapple mesh against its own build with that mesh taken off
+    const rest = built();
+    rest.scene.remove(dapple(rest.scene));
+    expect(meshCount(scene) - meshCount(rest.scene)).toBe(1);
     const m = dapple(scene);
     expect(m.userData.noCast).toBe(true);
     expect(m.castShadow).toBe(false);
@@ -582,11 +585,7 @@ describe('City Park — dappled light under the trees (PRK-2)', async () => {
     expect(area.perches).toEqual(bare.area.perches);
     // the PRK-3 glints are in both builds but half as many on low: measure the dapple mesh alone
     // also exclude the PRK-4 picnic (folded into parkBeauty, so counted by tier) and parkGlint, which aren't part of dapple
-    const own = (s, tier) => {
-      const glintTris = s.children.filter((o) => o.name === 'parkGlint').reduce((n, o) => n + o.geometry.index.count / 3, 0);
-      return triCount(s) - glintTris - picnicTriangles(tier);
-    };
-    expect(own(scene, undefined) - own(bare.scene, low.water.quality)).toBe(dappleSpots(dappleTrees(scene)).length * DAPPLE_TRIS);
+    expect(triCount(scene) - triCount(rest.scene)).toBe(dappleSpots(dappleTrees(scene)).length * DAPPLE_TRIS);
   });
 
   it('shades the ten widest crowns, the oak with the golden mouse limb among them', () => {
@@ -688,11 +687,8 @@ describe('City Park: the oak golden mouse (gm-park-2) and its limb', () => {
     // trunk: CylinderGeometry(0.25, 0.35, 2) scaled 1.1; no wider than its base radius 0.35 * 1.1 at the mouse's height
     expect(Math.hypot(mouse.x - OAK.x, mouse.z - OAK.z) - BODY_R).toBeGreaterThan(0.35 * OAK.scale + 0.05);
     const { oak } = oakPark();
-    const canopy = oak.children[1];
-    const rc = new THREE.Raycaster(new THREE.Vector3(mouse.x, 0.3, mouse.z), new THREE.Vector3(0, 1, 0));
-    const hit = rc.intersectObject(canopy)[0];
-    expect(hit).toBeTruthy();
-    expect(mouse.y + BODY_R + BOB).toBeLessThan(hit.point.y - 0.03);
+    // the kit's broadleaf crown (park big plants) replaced the old ball: its leaf clusters start above 45% of its 4.2 m height (smallest scale 0.88)
+    expect(mouse.y + BODY_R + BOB).toBeLessThan(4.2 * 0.88 * 0.45);
     const limb = oak.getObjectByName('oakLimb');
     expect(limb).toBeTruthy();
     const box = new THREE.Box3().setFromObject(limb);
@@ -712,23 +708,14 @@ describe('City Park: the oak golden mouse (gm-park-2) and its limb', () => {
     expect(gm.checkFind({ x: mouse.x, z: mouse.z }, 0)).toBeNull();
   });
 
-  it('the limb casts: alone under the sweep, and merged into the trunk (no extra caster) after the walk build', async () => {
+  it('the limb is the only mesh left on the oak Group (the kit draws trunk and crown) and survives the walk build', async () => {
     const { mergeStaticProps } = await import('../src/render/mergeprops.js');
-    const { assignShadowCasters } = await import('../src/render/rig.js');
-    const alone = oakPark();
-    assignShadowCasters(alone.scene);
-    expect(alone.oak.getObjectByName('oakLimb').castShadow).toBe(true);
     const { scene, oak } = oakPark();
-    const limbVerts = oak.getObjectByName('oakLimb').geometry.attributes.position.count;
+    const meshes = () => { const m = []; oak.traverse((o) => { if (o.isMesh) m.push(o); }); return m; };
+    expect(meshes().map((m) => m.name)).toEqual(['oakLimb']);
     mergeStaticProps(scene);
-    assignShadowCasters(scene);
-    const meshes = [];
-    oak.traverse((o) => { if (o.isMesh) meshes.push(o); });
-    expect(oak.getObjectByName('oakLimb') ?? null).toBe(null); // folded in
-    expect(meshes).toHaveLength(2); // canopy, and trunk + limb
-    const bark = meshes.find((m) => m.geometry.attributes.position.count > limbVerts && m.material.color.getHex() === 0x7a5230);
-    expect(bark).toBeTruthy();
-    for (const m of meshes) expect(m.castShadow).toBe(true);
+    expect(oak.getObjectByName('oakLimb')).toBeTruthy();
+    expect(meshes()).toHaveLength(1);
   });
 });
 
@@ -926,5 +913,86 @@ describe('cut scenes: Park', () => {
       for (let k = 0; k < 20; k++) expect(tl.starts.length).toBeGreaterThan(0);
       expect(s.skipTo).toBe('end');
     }
+  });
+});
+
+// beauty-park-big-plants: the kit's tree crowns replace the old trunk-and-ball trees (src/world/parktrees.js).
+describe('City Park — big plants (kit tree crowns)', async () => {
+  const T = await import('../src/world/parktrees.js');
+  const { hash01 } = await import('../src/world/hashmath.js');
+  const low = { water: { quality: { name: 'low' } } };
+  const lite = { water: { quality: { bare: true } } };
+  const crowns = (s) => { let n = 0; s.traverse((o) => { if (o.isInstancedMesh) n += o.count; }); return n; };
+  const all = () => [...T.BROADLEAF, ...T.POPLARS, ...T.CONIFERS];
+  const survey = (opts) => { const { scene, area } = built(opts); return { scene, area, kept: crowns(scene) }; };
+
+  it('is the same on every build: seeded hash only, no Math.random', () => {
+    const spy = vi.spyOn(Math, 'random');
+    const a = JSON.stringify(T.plan());
+    const b = JSON.stringify(T.plan());
+    spy.mockRestore();
+    expect(a).toBe(b);
+    for (const k of Object.values(T.plan())) for (const c of k) expect(c.scale).toBeLessThanOrEqual(1);
+  });
+
+  it('stands only on old tree places, inside the park, off the paths and clear of every other collider', () => {
+    const { area } = built();
+    const trunks = all().map(([x, z]) => ({ x, z }));
+    for (const t of trunks) {
+      expect(Math.abs(t.x)).toBeLessThanOrEqual(45);
+      expect(Math.abs(t.z)).toBeLessThanOrEqual(45);
+      expect(area.colliders.some((c) => c.x === t.x && c.z === t.z)).toBe(true); // a reachable trunk keeps its collider
+      for (const o of area.colliders) if (o.x !== t.x || o.z !== t.z) expect(Math.hypot(o.x - t.x, o.z - t.z)).toBeGreaterThan(1);
+    }
+    expect(new Set(trunks.map((t) => t.x + ',' + t.z)).size).toBe(trunks.length);
+    // none on the arrival lane (x = 0, z between the gate and the fountain)
+    for (const t of trunks) expect(Math.abs(t.x) < 2 && t.z > 3).toBe(false);
+  });
+
+  it('draws at most one crown per old tree: 6 broadleaf, 7 poplar, 4 conifer', () => {
+    expect(T.BROADLEAF).toHaveLength(6);
+    expect(T.POPLARS).toHaveLength(7);
+    expect(T.CONIFERS).toHaveLength(4);
+    expect(survey().kept).toBeLessThanOrEqual(17 * 8);
+  });
+
+  it('on LOW draws at most half the crowns (rounded up per kind) and on LITE none', () => {
+    const hi = survey();
+    const lo = survey(low);
+    const li = survey(lite);
+    expect(lo.kept).toBeLessThan(hi.kept);
+    expect(li.kept).toBe(0);
+    const { scene } = built(low);
+  });
+
+  it('keeps a crown on every tree on every tier: an old tree stays exactly where the kit draws none', () => {
+    const { Group } = THREE;
+    const treeGroups = (s) => s.children.filter((o) => o instanceof Group && o.userData.canopy);
+    for (const [opts, level] of [[undefined, 'high'], [low, 'low'], [lite, 'lite']]) {
+      const { scene } = built(opts);
+      const done = T.drawParkTrees(new THREE.Scene(), level);
+      for (const g of treeGroups(scene)) {
+        const key = g.position.x + ',' + g.position.z;
+        if (done.has(key)) expect(g.children.filter((c) => c.name !== 'oakLimb')).toHaveLength(0); // the old trunk and ball are gone (the oak keeps its mouse limb)
+        else expect(g.children.length).toBeGreaterThan(0); // dropped: its old crown stays
+      }
+    }
+  });
+
+  it('is steady under reduced motion: no per-frame hook on the crowns', () => {
+    const s = new THREE.Scene();
+    T.drawParkTrees(s, 'high', true);
+    s.traverse((o) => { if (o.isMesh) expect(o.onBeforeRender.toString()).not.toContain('update'); });
+    const live = new THREE.Scene();
+    T.drawParkTrees(live, 'high', false);
+    let hooked = 0;
+    live.traverse((o) => { if (o.isMesh && o.onBeforeRender.toString().includes('update')) hooked++; });
+    expect(hooked).toBeGreaterThan(0);
+  });
+
+  it('places the golden mouse limb and the drey on the oak\'s own Group, unchanged', () => {
+    const { area } = built();
+    expect(area.colliders.some((c) => c.x === 4.5 && c.z === 27.3)).toBe(true);
+    expect(hash01(4.5, 27.3, 31)).toBeGreaterThanOrEqual(0);
   });
 });

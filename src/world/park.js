@@ -10,6 +10,7 @@ import { addParkBeauty } from './parkbeauty.js';
 import { addParkDapple } from './parkdapple.js';
 import { addParkGlint } from './parkglint.js';
 import { picnicParts } from './parkpicnic.js';
+import { drawParkTrees, dress, levelOf } from './parktrees.js';
 import { tintGround } from './dressing.js';
 import { lawnMottle } from './lawnmottle.js';
 
@@ -331,7 +332,8 @@ export function build(scene, { water = {}, wind } = /** @type {any} */ ({})) {
   });
   scene.add(pond.mesh);
 
-  // big trees ring the lawns
+  // big trees ring the lawns; the kit's crowns stand where it draws them (parktrees.js), the old trunk and ball stay only where it draws none
+  const crowned = drawParkTrees(scene, levelOf(water.quality), !!water.reducedMotion);
   const treeSpots = [[-24, 30], [-30, 10], [-26, -14], [-16, -34], [8, -38], [22, -22],
     [28, 0], [24, 24], [12, 36], [-6, 34], [6, -8], [16, -6]];
   for (const [x, z] of treeSpots) {
@@ -347,7 +349,7 @@ export function build(scene, { water = {}, wind } = /** @type {any} */ ({})) {
     // little more than an ordinary tree and still stay inside a few degrees at
     // the rain-gust peak — and `g.position.x/z` never moves, so the collider on
     // the next line and the Sure Claws fork on the one after are untouched.
-    scene.add(b.tree(x, z, scale, { wind }));
+    scene.add(dress(b.tree(x, z, scale, { wind }), crowned));
     addC(x, z, 0.7);
     clawPerches.push(sureClawsTreePerch(x, z, scale));
   }
@@ -359,7 +361,7 @@ export function build(scene, { water = {}, wind } = /** @type {any} */ ({})) {
   // extra trees in the far lawn corners (with colliders) + leaves beneath three of them
   const scatterTrees = [[-40, -40], [40, 40], [-40, 40], [40, -40]];
   for (const [x, z] of scatterTrees) {
-    scene.add(b.tree(x, z, 1.1, { wind }));
+    scene.add(dress(b.tree(x, z, 1.1, { wind }), crowned));
     addC(x, z, 0.6);
     clawPerches.push(sureClawsTreePerch(x, z, 1.1));
   }
@@ -377,7 +379,7 @@ export function build(scene, { water = {}, wind } = /** @type {any} */ ({})) {
   // feather-5 — is a record in `perches` at a fixed (x, z, y), and wind only
   // rotates the Group about its own trunk axis.
   // An oak by name and by crown (canopy kinds): never a birch under its limb.
-  const oak = b.tree(4.5, 27.3, 1.1, { wind, kind: 'oak' });
+  const oak = dress(b.tree(4.5, 27.3, 1.1, { wind, kind: 'oak' }), crowned);
   // The low limb golden mouse gm-park-2 sits out on (src/goldmice.js). The
   // mouse used to sit on the branch perch's own (x, z), the trunk's axis,
   // inside the trunk and the canopy and hidden from every side. The limb
