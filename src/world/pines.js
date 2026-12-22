@@ -1032,7 +1032,7 @@ export function build(/** @type {THREE.Scene} */ scene, { water = {}, wind } = /
   // on it. On the island stand the Old Ash, the Meeting Ring and the Watch
   // Rock (island.js), their colliders and perches appended to the Pines'.
   scene.add(islandBridgePlank('pines'));
-  const isle = buildIsland(scene, { wind });
+  const isle = buildIsland(scene, { wind, tier: water.quality });
   colliders.push(...isle.colliders);
   perches.push(...isle.perches);
 
