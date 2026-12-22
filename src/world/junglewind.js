@@ -13,7 +13,6 @@
 // =============================================================================
 import * as THREE from 'three';
 import * as P from './jungleplan.js';
-import { foliagePlan } from './junglefoliage.js';
 import { hash01 } from './hashmath.js';
 import { rungOf } from './junglesparkle.js';
 
@@ -41,6 +40,8 @@ const stillHere = (/** @type {number} */ x, /** @type {number} */ z) => STILL_PL
 /** @typedef {{ kind: 'tree' | 'clump' | 'fern' | 'over' | 'vine', x: number, z: number, gy: number, r: number, [k: string]: number | string }} Site */
 const CELL = 7;
 /** @type {{ sites: Site[], grid: Map<number, Site[]> } | null} */ let memo = null;
+/** The foliage plan, fetched when the wind starts (stage b already has it, so it costs this stage nothing to download). @type {(() => ReturnType<typeof import('./junglefoliage.js').foliagePlan>) | null} */ let foliage = null;
+const loadFoliage = async () => { foliage ??= (await import('./junglefoliage.js')).foliagePlan; };
 const key = (/** @type {number} */ i, /** @type {number} */ j) => (i + 512) * 4096 + (j + 512);
 
 function build() {
@@ -51,7 +52,7 @@ function build() {
     const H = /** @type {{ top?: number }} */ (k).top ?? (palm ? 6.4 + 1.8 : 7.6) * k.s;
     sites.push({ kind: 'tree', x: k.x, z: k.z, gy: P.jungleY(k.x, k.z), r: (palm ? 3.4 : 4.6) * k.s, H, amp: Math.min(1.1, Math.max(0.5, 0.09 * H)) });
   }
-  const { clumps, overhead, vines } = foliagePlan();
+  const { clumps, overhead, vines } = foliage ? foliage() : { clumps: [], overhead: [], vines: [] };
   for (const c of clumps) if (!stillHere(c.x, c.z)) sites.push({ kind: 'clump', x: c.x, z: c.z, gy: P.jungleY(c.x, c.z), r: 2.7 * c.s, s: c.s });
   for (const f of P.scatterFerns()) if (!stillHere(f.x, f.z)) sites.push({ kind: 'fern', x: f.x, z: f.z, gy: P.jungleY(f.x, f.z), r: 1.25 * f.s, s: f.s });
   for (const o of overhead) if (!stillHere(o.x, o.z)) sites.push({ kind: 'over', x: o.x, z: o.z, gy: o.y, r: o.len + 1.7, len: o.len });
@@ -63,12 +64,13 @@ function build() {
   }
   return { sites, grid };
 }
-const index = () => (memo ??= build());
+let memoFoliage = false;
+const index = () => { if (!memo || memoFoliage !== !!foliage) { memoFoliage = !!foliage; memo = build(); } return memo; };
 const near = (/** @type {number} */ x, /** @type {number} */ z) => index().grid.get(key(Math.floor(x / CELL), Math.floor(z / CELL))) ?? [];
 
 /** The crown's sway at (x, y, z), metres at the strongest gust: the trunk's lower half is fixed, the top moves most. 0 where no tree is. */
 function treeWeight(/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z) {
-  let best = null, bd = 9;
+  /** @type {Site | null} */ let best = null; let bd = 9;
   for (const s of near(x, z)) { if (s.kind !== 'tree') continue; const d = Math.hypot(x - s.x, z - s.z) / s.r; if (d < 1 && d < bd) { bd = d; best = s; } }
   if (!best) return 0;
   const H = /** @type {number} */ (best.H), lo = best.gy + 0.5 * H;
@@ -214,12 +216,13 @@ export function createJungleWind(/** @type {{ scene: THREE.Object3D, tier?: Tier
   const level = windLevel(tier);
   const still = !!reducedMotion;
   const uni = { uWindT: { value: STILL_T }, uWindAmp: { value: 0 }, uStill: { value: still ? 1 : 0 } };
-  if (level === 'lite') return { level, uniforms: uni, info: Object.freeze({ triangles: 0, drawCalls: 0, leaves: 0, swayed: 0 }), update() {}, dispose() {}, enable() {} };
+  if (level === 'lite') return { level, uniforms: uni, info: Object.freeze({ triangles: 0, drawCalls: 0, leaves: 0, swayed: 0 }), ready: Promise.resolve(), update() {}, dispose() {}, enable() {} };
   const scale = level === 'low' ? 0.5 : 1;
   /** @type {(() => void)[]} */ const undo = [];
   /** @type {THREE.BufferGeometry[]} */ const weighted = [];
   /** @type {Set<THREE.Material>} */ const done = new Set();
-  let swayed = 0;
+  let swayed = 0, gone = false;
+  const apply = () => {
   for (const name of ['jungle:tree', 'jungle:treeBackSoft', 'jungle:paintSoft', 'jungle:paint']) { // the meshes that already draw the crowns, clumps, ferns, vines and shelter leaves
     const mesh = /** @type {THREE.Mesh | undefined} */ (scene.getObjectByName(name));
     if (!mesh || Array.isArray(mesh.material)) continue;
@@ -229,6 +232,8 @@ export function createJungleWind(/** @type {{ scene: THREE.Object3D, tier?: Tier
     weighted.push(mesh.geometry);
     if (!done.has(mesh.material)) { done.add(mesh.material); undo.push(patchInPlace(mesh.material, 'jungle-sway', uni, 'attribute float aSway;', SWAY)); }
   }
+  };
+  const ready = loadFoliage().then(() => { if (!gone) apply(); });
   const leaves = leafSites(level);
   /** @type {THREE.Mesh | null} */ let leafMesh = null;
   if (leaves.length) {
@@ -245,10 +250,12 @@ export function createJungleWind(/** @type {{ scene: THREE.Object3D, tier?: Tier
   const tris = leafMesh ? leafMesh.geometry.attributes.position.count / 3 : 0;
   return {
     level, uniforms: uni, leafMesh,
-    info: Object.freeze({ triangles: tris, drawCalls: leafMesh ? 1 : 0, leaves: leaves.length, swayed }),
+    ready,
+    info: Object.freeze({ triangles: tris, drawCalls: leafMesh ? 1 : 0, leaves: leaves.length, get swayed() { return swayed; } }),
     enable(/** @type {boolean} */ v) { on = v; drive(uni.uWindT.value); },
     update(/** @type {number} */ _dt, /** @type {number} */ t) { if (!still) drive(t); },
     dispose() {
+      gone = true;
       for (const u of undo) u();
       for (const g of weighted) g.deleteAttribute('aSway');
       if (leafMesh) { scene.remove(leafMesh); leafMesh.geometry.dispose(); /** @type {THREE.Material} */ (leafMesh.material).dispose(); leafMesh = null; }

@@ -2296,7 +2296,7 @@ describe('wind and motion: the breeze over what already stands', () => {
   const MESHES = ['jungle:tree', 'jungle:treeBackSoft', 'jungle:paintSoft', 'jungle:paint'];
   const load = async () => import('../src/world/junglewind.js');
   const built = () => { const scene = new __s0.Scene(); __d5.build(scene); return scene; };
-  const make = async (tier, reducedMotion = false) => { const M = await load(); const scene = built(); return { M, scene, w: M.createJungleWind({ scene, tier, reducedMotion }) }; };
+  const make = async (tier, reducedMotion = false) => { const M = await load(); const scene = built(); const w = M.createJungleWind({ scene, tier, reducedMotion }); await w.ready; return { M, scene, w }; };
   it('plans the same leaves every time, inside the walk and clear of every collider, the river and the story places', async () => {
     const M = await load(); const P = __d3;
     expect(M.leafSites('high')).toEqual(M.leafSites('high'));
@@ -2330,7 +2330,7 @@ describe('wind and motion: the breeze over what already stands', () => {
   });
   it('patches the existing materials in place and puts everything back on dispose', async () => {
     const scene = built(); const M = await load(); const mat = scene.getObjectByName('jungle:tree').material; const before = mat.onBeforeCompile; const key = mat.customProgramCacheKey();
-    const w = M.createJungleWind({ scene, tier: HIGH, reducedMotion: false });
+    const w = M.createJungleWind({ scene, tier: HIGH, reducedMotion: false }); await w.ready;
     expect(scene.getObjectByName('jungle:tree').material).toBe(mat); expect(mat.onBeforeCompile).not.toBe(before); expect(mat.customProgramCacheKey()).toContain('jungle-sway');
     w.dispose(); expect(mat.onBeforeCompile).toBe(before); expect(mat.customProgramCacheKey()).toBe(key); expect(scene.getObjectByName('jungle:wind:leaves')).toBeUndefined(); expect(scene.getObjectByName('jungle:tree').geometry.attributes.aSway).toBeUndefined();
   });
