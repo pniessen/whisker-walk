@@ -90,5 +90,5 @@ ST.b = Object.freeze({
     for (const m of c.kit.meshes()) scene.add(m);
   },
   colliders: () => [],
-  life: (/** @type {any} */ ctx) => addWoodpiles(createAlpineLife(ctx), ctx, P.CHALETS), // the life, plus the firewood stacked at the chalets' side walls (alpinewoodpile.js)
+  life: (/** @type {Parameters<typeof createAlpineLife>[0]} */ ctx) => addWoodpiles(createAlpineLife(ctx), ctx, P.CHALETS), // the life, plus the firewood stacked at the chalets' side walls (alpinewoodpile.js)
 });

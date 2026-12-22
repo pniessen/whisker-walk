@@ -8,6 +8,7 @@ import { litMaterial } from '../render/materials.js';
 import * as K from './hollowkit.js';
 import { hash01 } from './hashmath.js';
 import { slopeY } from './alpinevillageplan.js';
+/** @typedef {ReturnType<typeof import('./alpinelife.js').createAlpineLife>} AlpineLife */
 
 /** @typedef {{ name?: string, shadows?: boolean, rung?: number, bare?: boolean } | null | undefined} Tier */
 export const PILE = Object.freeze({ wall: 3.2, outer: 3.45, r: 0.15, pitch: 0.3, rowRise: 0.26, base: 0.17, rowsOf: Object.freeze([6, 5, 6]) });
@@ -59,7 +60,7 @@ export function woodpileGeometry(/** @type {ReturnType<typeof woodpilePlan>} */ 
 }
 
 /** Adds the piles to a life object (alpinelife.js's) by chaining dispose onto it and keeping every other member. LITE adds nothing. */
-export function addWoodpiles(/** @type {any} */ life, /** @type {{ tier?: Tier } | undefined} */ ctx, /** @type {readonly { x: number, z: number }[]} */ chalets) {
+export function addWoodpiles(/** @type {AlpineLife & { woodpiles?: THREE.Mesh }} */ life, /** @type {{ tier?: Tier } | undefined} */ ctx, /** @type {readonly { x: number, z: number }[]} */ chalets) {
   const plan = woodpilePlan(chalets, woodpileLevel(ctx?.tier));
   if (!plan.length || !life.group) return life;
   const geo = woodpileGeometry(plan), mat = litMaterial(0xffffff, { vertexColors: true, roughness: 0.92 });
