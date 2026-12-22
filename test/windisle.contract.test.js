@@ -428,7 +428,7 @@ describe('Gull Crater Isle: rock and bark (beauty pass)', () => {
       const hut = Math.abs(x - P.HUT.x) <= 3.4 && Math.abs(z - P.HUT.z) <= 3.2;
       const tree = trees.some((t) => Math.hypot(x - t.x, z - t.z) <= 0.75 * t.s + 0.1);
       expect(rim || hut || tree, `${x},${z}`).toBe(true);
-      if (rim) expect(y).toBeLessThanOrEqual(2.9);
+      if (rim) expect(y).toBeLessThanOrEqual(3.05); // the turf lip reaches 3.02, the wall is 3 m
     }
     for (const t of trees) expect(P.pathGap(t.x, t.z)).toBeGreaterThan(0);
   });

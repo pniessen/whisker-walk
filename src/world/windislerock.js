@@ -1,7 +1,7 @@
 // GULL CRATER ISLE: ROCK AND BARK (a beauty pass on the texture of what stands there). Look only: ONE merged vertex-coloured mesh (one draw), no collider, no light, no words, no random draw
 // (hash01 of the place), nothing moves, so reduced motion shows the same frame. It dresses the biggest things in the view and changes their outline, not just their colour:
-//  - the crater's rim: the flat green panels get a mantle of layered volcanic rock (dark basalt below, brown tuff, rusty scoria on top) whose strata step out in ledges, with a ragged top, shading that
-//    darkens toward each foot, moss on the faces that look north (the shaded side), orange lichen and white gull droppings on the ledges (a seabird island: Xanthoria lichen and guano are what a real
+//  - the crater's rim: the flat green panels get ONE continuous skin of layered volcanic rock from the foot to the turf (dark basalt below, brown tuff, rusty scoria on top) whose hard layers jut and step back,
+//    a lip of turf overhanging its top, shading that darkens toward each foot, moss on the faces that look north (the shaded side), orange lichen and white gull droppings on the ledges (a seabird island: Xanthoria lichen and guano are what a real
 //    gull rock carries); the lake side gets the same, so no side is plain;
 //  - the boat hut: overlapping weatherboards and roof courses that poke out at their lower edge, a stone plinth, corner posts, a door frame and doorstep, a window sill and lintel;
 //  - the little trees: bark ridges up each trunk and three roots spreading at the foot.
@@ -60,46 +60,45 @@ const rgb = (/** @type {number} */ hex, k = 1, toward = 0, mix = 0) => {
   return [Math.min(1, _c.r * k), Math.min(1, _c.g * k), Math.min(1, _c.b * k)];
 };
 
-/** One face of the crater's rim, in the chord's own frame (x outward across the wall, z along it, y up from the ground): three strata, each a battered face then a ledge, two blocks along. */
-function rimFace(/** @type {Soup} */ s, /** @type {{ mx: number, mz: number, am: number, len: number }} */ c, /** @type {number} */ side) {
-  const SEG = 2, L = c.len * 1.04;
-  const ny = side * Math.sin(c.am); // the face looks north when this is below 0: shaded, so mossy
-  const shade = Math.max(0, -ny);
-  const H = [-0.04, 0.8, 0.88, 1.62, 1.7, 2.5]; // B0 T0 B1 T1 B2 T2
-  const surf = (/** @type {number} */ y) => 1.34 - (0.24 * y) / 2.6;
-  /** @type {V3[][]} */ const row = [];
-  for (let r = 0; r < 6; r++) {
-    row.push([]);
-    for (let i = 0; i <= SEG; i++) {
-      const j = hash01(c.mx + i * 0.37, c.mz + r * 0.71, 61 + side), j2 = hash01(c.mx - i, c.mz + r, 62 + side);
-      const z = -L / 2 + (L * i) / SEG + (i > 0 && i < SEG ? (j - 0.5) * 0.3 : 0);
-      const isTop = r % 2 === 1;
-      let y = H[r] + (r === 5 ? (j2 - 0.5) * 0.7 : (j2 - 0.5) * 0.2); // the top edge is ragged
-      if (r === 0) y = -0.04;
-      const off = isTop ? 0.06 + j * 0.05 : 0.15 + j * 0.1; // each stratum is battered in going up and steps out again at its ledge
-      row[r].push([side * (surf(y) + off), y, z]);
+/** The rows of a rim face, bottom to top: height, how far it stands out of the wall, which stratum it belongs to (0 basalt, 1 tuff, 2 scoria), a darkness, and whether it is a hard layer's ledge (it juts, then steps back in just above). */
+const ROWS = [
+  { y: -0.04, off: 0.06, s: 0, k: 0.6 }, { y: 0.55, off: 0.12, s: 0, k: 0.82 }, { y: 0.98, off: 0.2, s: 0, k: 1, ledge: 1 }, { y: 1.08, off: 0.07, s: 1, k: 0.8, ledge: 2 },
+  { y: 1.55, off: 0.13, s: 1, k: 0.96 }, { y: 1.98, off: 0.21, s: 1, k: 1.04, ledge: 1 }, { y: 2.08, off: 0.07, s: 2, k: 0.82, ledge: 2 }, { y: 2.5, off: 0.12, s: 2, k: 1 }, { y: 2.86, off: 0.1, s: 2, k: 0.66 },
+];
+
+/** One face of the crater's rim, in the chord's own frame (x outward across the wall, z along it, y up from the ground): ONE continuous skin from the foot to the turf (every row shares its vertices with the row below, and the two chords at a joint agree), strata in bands, hard layers that jut and step back, and a lip of turf that overhangs it. */
+function rimFace(/** @type {Soup} */ s, /** @type {{ mx: number, mz: number, am: number, len: number, a0: number, a1: number }} */ c, /** @type {number} */ side) {
+  const L = c.len * 1.04, H = 3;
+  const shade = Math.max(0, -side * Math.sin(c.am)); // the face looks north when this is above 0: shaded, so mossy
+  const surf = (/** @type {number} */ y) => 1.35 - (0.25 * y) / (H - 0.12); // the wall's own half-width at height y (windisle.js drawRim)
+  const ang = (/** @type {number} */ i) => (i === 0 ? c.a0 : c.a1) * 10;
+  /** @type {V3[][]} */ const pts = [];
+  /** @type {number[][][]} */ const cols = [];
+  ROWS.forEach((r, ri) => {
+    const pair = ri === 3 || ri === 6 ? ri - 1 : ri; // the two rows of a ledge move together, so it keeps its thickness
+    pts.push([]); cols.push([]);
+    for (let i = 0; i < 2; i++) {
+      const j = hash01(ang(i), pair, 61 + side), j2 = hash01(ang(i), pair, 62 + side), j3 = hash01(ang(i), ri, 65 + side);
+      const y = ri === 0 ? r.y : r.y + (j2 - 0.5) * (ri === ROWS.length - 1 ? 0.06 : 0.14);
+      pts[ri].push([side * (surf(y) + r.off + (j - 0.5) * 0.09), y, -L / 2 + L * i]);
+      const base = STRATA[r.s], moss = Math.min(0.85, shade * (r.s === 0 ? 1.15 : r.s === 1 ? 0.5 : 0.18) * (0.45 + j3) * (1.2 - ri * 0.08));
+      let col = rgb(base, r.k * (0.88 + j3 * 0.26), MOSS, moss);
+      if (r.ledge) { const g = hash01(ang(i), r.s, 64 + side), pale = g > 0.8 ? rgb(GUANO, 0.9) : g > 0.5 ? rgb(LICHEN, 0.9, LEDGE, 0.3) : rgb(LEDGE, 0.8 + j3 * 0.2, MOSS, shade * 0.4); col = col.map((v, q) => v * 0.55 + pale[q] * 0.45); }
+      else if (r.s === 2 && j3 > 0.7 && ri === 7) col = rgb(base, 1.05, LICHEN, 0.5);
+      cols[ri].push(col);
     }
+  });
+  const out = /** @type {V3} */ ([side, 0.15, 0]);
+  for (let r = 0; r + 1 < ROWS.length; r++) s.quad(pts[r][0], pts[r][1], pts[r + 1][1], pts[r + 1][0], cols[r][0], cols[r][1], cols[r + 1][1], cols[r + 1][0], out);
+  // the turf: a lip of grass over the top row that hangs out past the rock and a little down its face, ragged along its lower edge
+  const lo = [], hi = [], gl = [], gh = [];
+  for (let i = 0; i < 2; i++) {
+    const j = hash01(ang(i), 9, 66 + side), y0 = 2.62 + (j - 0.5) * 0.2;
+    lo.push(/** @type {V3} */ ([side * (surf(y0) + 0.3 + j * 0.06), y0, -L / 2 + L * i]));
+    hi.push(/** @type {V3} */ ([side * 1.05, 3.02, -L / 2 + L * i]));
+    gl.push(rgb(0x5d8a42, 0.7 + j * 0.2, 0x3a2a1a, 0.18)); gh.push(rgb(0x86b060, 1 + j * 0.08));
   }
-  const out = /** @type {V3} */ ([side, 0, 0]), up = /** @type {V3} */ ([0, 1, 0]);
-  for (let r = 0; r < 6; r++) {
-    const stratum = r >> 1, isFace = r % 2 === 0;
-    if (!isFace) continue; // r = B (even) with T (r + 1) makes the face; T (odd) with the next B makes the ledge
-    for (let i = 0; i < SEG; i++) {
-      const k = hash01(c.mx + i, c.mz + stratum, 63 + side);
-      const base = STRATA[stratum], tone = 0.86 + k * 0.26;
-      const mossy = Math.min(0.85, shade * (stratum === 0 ? 1.1 : stratum === 1 ? 0.45 : 0.15) * (0.4 + k));
-      const lo = rgb(base, tone * 0.72, MOSS, mossy), hi = rgb(base, tone * 1.1, MOSS, mossy * 0.6);
-      const lichen = k > 0.62 ? rgb(base, 1, LICHEN, 0.45) : hi;
-      const a = row[r][i], b = row[r][i + 1], t1 = row[r + 1][i + 1], t0 = row[r + 1][i];
-      s.quad(a, b, t1, t0, lo, lo, k > 0.62 && stratum === 2 ? lichen : hi, hi, out);
-      if (r + 2 < 6) { // the ledge up to the next stratum's foot: pale, with lichen or droppings on some
-        const n0 = row[r + 2][i], n1 = row[r + 2][i + 1];
-        const g = hash01(c.mx + i * 2, c.mz + stratum, 64 + side);
-        const top = g > 0.7 ? rgb(GUANO, 1) : g > 0.4 ? rgb(LICHEN, 0.9, LEDGE, 0.35) : rgb(LEDGE, 0.9 + k * 0.2, MOSS, shade * 0.4);
-        s.quad(t0, t1, n1, n0, hi, hi, top, top, up);
-      }
-    }
-  }
+  s.quad(lo[0], lo[1], hi[1], hi[0], gl[0], gl[1], gh[1], gh[0], /** @type {V3} */ ([side, 0.9, 0]));
 }
 
 /** The crater's rim: a mantle of rock on both faces of every chord that stands (the same chords the ground's wall is made of). `inner` leaves the lake side out (LOW). */
@@ -109,8 +108,8 @@ function rimMantle(inner = true) {
     const am = (c.a0 + c.a1) / 2, len = Math.hypot(c.x1 - c.x0, c.z1 - c.z0) * 1.08;
     const mx = (c.x0 + c.x1) / 2, mz = (c.z0 + c.z1) / 2;
     const sub = soup();
-    rimFace(sub, { mx, mz, am, len }, 1);
-    if (inner) rimFace(sub, { mx, mz, am, len }, -1);
+    rimFace(sub, { mx, mz, am, len, a0: c.a0, a1: c.a1 }, 1);
+    if (inner) rimFace(sub, { mx, mz, am, len, a0: c.a0, a1: c.a1 }, -1);
     const g = sub.done();
     g.rotateY(-am);
     g.translate(mx, 0, mz);
