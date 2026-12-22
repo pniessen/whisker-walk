@@ -14,7 +14,7 @@ import { withLocalUuids } from './localuuids.js';
 import {
   addMoorDressing, moorGroundTint, moorGrass, moorClitter, moorBoulders, moorShoreStones, fitsMoor, MOOR_RULES, sheepPathLines,
 } from './moordress.js';
-import { addCloudShade, shadeProps, shadeGrass } from './moorshade.js'; import { paintMoorGround, dressMoorGround } from './moorground.js'; import { addFarView } from './moorfar.js'; // the far ridges (moorfar.js)
+import { addCloudShade, shadeProps, shadeGrass } from './moorshade.js'; import { addMoorRock } from './moorrock.js'; import { paintMoorGround, dressMoorGround } from './moorground.js'; import { addFarView } from './moorfar.js'; // the far ridges (moorfar.js)
 import { growOn } from '../grow.js'; import { addUndergrowth } from './moorundergrowth.js';
 import * as north from './moornorth.js';
 import { coreStreams, streamTree, streamSmall } from './streamcore.js';
@@ -674,6 +674,7 @@ export function build(/** @type {THREE.Scene} */ scene, { water = {}, wind } = /
     addC(x, z, r);
     perches.push({ x, z, y: h, kind: 'stone' });
   });
+  const rockSkin = withLocalUuids('moor-rock', () => addMoorRock(scene, water.quality ?? 'high')); if (rockSkin) shaded.push(rockSkin); // rock and bark pass (moorrock.js): slabs, moss, lichen over the tors
 
   // --- the trees ----------------------------------------------------------------
   // A thorn has a low fork (Sure Claws); a pine has none.

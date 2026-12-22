@@ -333,6 +333,9 @@ export function createWalkMap(deps) {
   return api;
 }
 
+/** The World Tour's balloon view (src/tour/view/, ?balloonview=1) takes the landscape from here (and the miniatures through it), so they stay this chunk's. */
+export const balloonViewParts = () => import('./landscape/index.js');
+
 /** The cat on the map: the one she is walking as, built as the dressing room builds her. */
 export function heroCat(/** @type {State} */ state, /** @type {typeof CATALOG} */ catalog) {
   const m = buildDressingModel(state, catalog, {});

@@ -1,0 +1,17 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Balloon view: frame strip</title>
+<style>html,body{margin:0;background:#111;font:12px system-ui;color:#eee}.g{display:grid;gap:4px}figure{margin:0;position:relative}img{display:block;object-fit:cover}figcaption{position:absolute;left:3px;top:3px;background:#000a;padding:1px 5px;border-radius:4px}</style>
+<div class="g" id="g"></div>
+<script type="module">
+// The frames film.mjs took (?dir=r1&files=a.jpg,b.jpg&w=&h=&cols=), in order, each with its name: one contact sheet.
+const q = new URLSearchParams(location.search), dir = q.get('dir') ?? '', g = document.getElementById('g');
+const w = Number(q.get('w') ?? 384), h = Number(q.get('h') ?? 240), cols = Number(q.get('cols') ?? 5);
+g.style.gridTemplateColumns = `repeat(${cols}, ${w}px)`;
+for (const f of (q.get('files') ?? '').split(',').filter((x) => /^[\w.-]+\.jpg$/.test(x))) {
+  const fig = document.createElement('figure'), img = document.createElement('img'), cap = document.createElement('figcaption');
+  img.src = `./${encodeURIComponent(dir)}/${f}`; img.width = w; img.height = h; cap.textContent = f.replace(/\.jpg$/, '').replace(/^\d+x\d+-/, '');
+  fig.append(img, cap); g.append(fig);
+}
+Promise.all([...document.images].map((i) => i.decode().catch(() => {}))).then(() => { window.__ready = true; });
+</script>
