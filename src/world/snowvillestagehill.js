@@ -5,6 +5,7 @@ import * as H from './snowvillehillplan.js';
 import { drawHill, drawHillGround } from './snowvillehillparts.js';
 import { createHillLive } from './snowvillehilllive.js';
 import { createLiftLive } from './snowvilleliftlive.js';
+import { createTrailsLive } from './snowvilletrailslive.js';
 
 Object.assign(ST, {
   hill: Object.freeze({
@@ -17,6 +18,7 @@ Object.assign(ST, {
     pois: H.hillPois,
     hidesHill: H.hidesHill,
     live: createHillLive,
+    trails: createTrailsLive, // the Meadow Way, the Fir Twist and Hop Hill (slices 3 and 4): three signs at the top, skis down each
     lift: createLiftLive, // the chairlift (slice 2): chairs on the cable, the ride up, the way back to the lodge
   }),
 });
