@@ -2,5 +2,6 @@
 // The animals, their routes and their drawings are all here and in savannaherd.js, savannaanimals.js and savannalife.js; none of it is in the landing chunk.
 import { ST } from './savannastages.js';
 import { createSavannaLife } from './savannalife.js';
+import { putCrowns } from './savannacrowns.js';
 
-ST.b = Object.freeze({ life: createSavannaLife });
+ST.b = Object.freeze({ life: createSavannaLife, crowns: putCrowns });

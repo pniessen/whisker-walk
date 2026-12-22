@@ -913,3 +913,61 @@ describe('Sunset Savanna: decoration (data from savannadecor2plan.js, drawn by s
     expect(w.colliders.length - P.savannaColliders().length).toBe(27);
   });
 });
+
+describe('Sunset Savanna: the big plants (crowns of the 28 trees)', () => {
+  const crowns = async () => await import('../src/world/savannacrowns.js');
+  const positions = (/** @type {import('three').BufferGeometry} */ g) => Array.from(g.attributes.position.array);
+
+  it('draws the same crowns every time (seeded by each tree\'s place) and keeps them under 2,500 triangles on HIGH', async () => {
+    const C = await crowns();
+    const a = C.crownGeometry(P.ACACIAS), b = C.crownGeometry(P.ACACIAS);
+    expect(positions(a.geometry)).toEqual(positions(b.geometry));
+    expect(a.triangles).toBeGreaterThan(1500);
+    expect(a.triangles).toBeLessThanOrEqual(2500);
+  });
+
+  it('keeps every crown inside the bounds, above the cat (nothing lower than 2 m), and within 6 m of its own trunk', async () => {
+    const C = await crowns();
+    for (const t of P.ACACIAS) {
+      const p = C.crownGeometry([t]).geometry.attributes.position;
+      for (let i = 0; i < p.count; i++) {
+        expect(p.getY(i), 'height').toBeGreaterThan(2);
+        expect(Math.hypot(p.getX(i) - t.x, p.getZ(i) - t.z), 'reach').toBeLessThan(6);
+      }
+    }
+    const p = C.crownGeometry(P.ACACIAS).geometry.attributes.position;
+    for (let i = 0; i < p.count; i++) expect(inside(p.getX(i), p.getZ(i), -5)).toBe(true);
+  });
+
+  it('adds no collider: the trunks stay where the plan put them, off the trail', () => {
+    const w = build(new THREE.Scene(), {});
+    expect(w.colliders.length - P.savannaColliders().length).toBe(27);
+    expect(P.ACACIAS.every((a) => P.trailDistance(a.x, a.z) > 4)).toBe(true);
+  });
+
+  it('has several kinds and sizes of crown, not copies', async () => {
+    const C = await crowns();
+    expect(new Set(P.ACACIAS.map((t) => C.crownKind(t))).size).toBeGreaterThanOrEqual(3);
+    expect(new Set(P.ACACIAS.map((t) => t.s)).size).toBeGreaterThan(10);
+  });
+
+  it('LOW draws at most half the triangles, LITE none (the landing keeps its old lumps), and nothing moves, so reduced motion is the same still frame', async () => {
+    const C = await crowns();
+    const full = C.crownGeometry(P.ACACIAS).triangles, low = C.crownGeometry(P.ACACIAS, true).triangles;
+    expect(low).toBeLessThanOrEqual(full / 2);
+    const put = (/** @type {string} */ q) => { /** @type {unknown[][]} */ const seen = []; const kit = /** @type {any} */ ({ put: (/** @type {unknown[]} */ ...a) => seen.push(a) }); return { n: C.putCrowns(kit, /** @type {any} */ ({}), q), seen }; };
+    expect(put('lite')).toEqual({ n: 0, seen: [] });
+    expect(put('high').seen).toHaveLength(1);
+    expect(Object.keys(C).sort()).toEqual(['crownBase', 'crownGeometry', 'crownKind', 'putCrowns']); // no update(), no clock
+  });
+
+  it('merges the crowns into the landing\'s leaf mesh (no new draw call), with fewer triangles than the three lumps per tree they replace', () => {
+    const scene = new THREE.Scene();
+    build(scene, {});
+    expect(scene.children.filter((m) => m.name === 'savanna:leaf')).toHaveLength(1);
+    const lite = new THREE.Scene();
+    build(lite, { water: { quality: 'lite' } });
+    const tris = (/** @type {import('three').Scene} */ sc) => /** @type {import('three').Mesh} */ (sc.getObjectByName('savanna:leaf')).geometry.attributes.position.count / 3;
+    expect(tris(scene)).toBeLessThan(tris(lite));
+  });
+});

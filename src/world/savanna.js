@@ -51,7 +51,7 @@ function addTufts(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M) {
   }
 }
 
-export function build(/** @type {import('three').Scene} */ scene, /** @type {{ quality?: string, reducedMotion?: boolean }} */ water = {}) {
+export function build(/** @type {import('three').Scene} */ scene, /** @type {{ quality?: string, reducedMotion?: boolean, water?: { quality?: string } }} */ water = {}) {
   return withLocalUuids('savanna-build', () => {
     b.applySky(scene, SKY.top, SKY.horizon);
     const M = K.savannaMaterials();
@@ -69,7 +69,9 @@ export function build(/** @type {import('three').Scene} */ scene, /** @type {{ q
     addTrails(scene, P.TRAIL_PATHS.map((g) => ({ w: g.w, segs: g.segs })), { surface: 'sand', color: 0xd9b98a }, 'savanna', { edge: P.SAVANNA_BOUNDS.maxX, extend: 14 });
 
     const kit = K.createKit('savanna');
-    P.ACACIAS.forEach((a) => K.acacia(kit, M, a.x, a.z, a.s));
+    const tier = water.water?.quality ?? water.quality; // the stage draws the finer crowns (savannacrowns.js); LITE and a build with no stage keep the old lumps
+    P.ACACIAS.forEach((a) => K.acacia(kit, M, a.x, a.z, a.s, tier === 'lite' || !ST.b?.crowns));
+    ST.b?.crowns?.(kit, M, tier);
     // the kopje: three rock tops stepping up to the lookout, the big boulder behind them, and a few stones about its foot
     P.KOPJE.tiers.forEach((t, i) => K.rockTop(kit, M, t.x, t.z, t.r, t.y, 11 + i * 5));
     K.boulder(kit, M, P.KOPJE.back.x, P.KOPJE.back.z, P.KOPJE.back.r * 1.0, P.KOPJE.back.h, 31);

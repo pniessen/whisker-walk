@@ -15,13 +15,14 @@ export function savannaMaterials() {
 /** @typedef {ReturnType<typeof savannaMaterials>} Mats */
 
 /** A flat-topped acacia: a leaning forked trunk and a wide, flat crown in three lumps. `s` is the size (1 is about 4 m tall). */
-export function acacia(/** @type {Kit} */ kit, /** @type {Mats} */ M, /** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ s) {
+export function acacia(/** @type {Kit} */ kit, /** @type {Mats} */ M, /** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ s, /** @type {boolean} */ oldCrown = true) {
   const lean = (hash01(x, z, 5) - 0.5) * 0.3, yaw = hash01(x, z, 6) * 6.28;
   const dx = Math.sin(lean) * 2.4 * s;
   kit.put('bark', M.paint, paint(place(new THREE.CylinderGeometry(0.13 * s, 0.26 * s, 2.7 * s, 6, 1), x + dx * 0.5, 1.35 * s, z, { roll: -lean }), P.LOOK.bark, hash01(x, z, 7)));
   for (const k of [-1, 1]) { // the fork
     kit.put('bark', M.paint, paint(place(new THREE.CylinderGeometry(0.08 * s, 0.14 * s, 1.5 * s, 5, 1), x + dx + k * 0.55 * s, 3.2 * s, z, { roll: k * 0.55 }), P.LOOK.bark, hash01(x, z, 8)));
   }
+  if (!oldCrown) return; // the stage draws the finer crowns (savannacrowns.js); LITE and a build with no stage keep these three lumps
   const cx = x + dx, hue = hash01(x, z, 9) * 2 - 1;
   kit.put('leaf', M.paint, paint(blob(cx, 3.75 * s, z, 2.9 * s, 41, { detail: 1, squash: 0.2 }), P.LOOK.leaf, hue));
   kit.put('leaf', M.paint, paint(blob(cx + 0.9 * s * Math.cos(yaw), 4.05 * s, z + 0.9 * s * Math.sin(yaw), 2.0 * s, 43, { detail: 1, squash: 0.22 }), P.LOOK.leafLight, hue));
