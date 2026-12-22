@@ -211,7 +211,7 @@ export function cornersGeometry(ground, { low = false } = {}) {
     const { x, z, yaw } = CORNERS.log, gy = ground.y(x, z);
     const R = 0.25, LEN = 2.9, SEG = low ? 6 : 10, RINGS = low ? 4 : 8, CY = gy + R * 0.7;
     const ca = Math.cos(yaw), sa = Math.sin(yaw);
-    const bleach = lin(0xd0b98f), grey = lin(0x8a7458), crack = lin(0x3a2f26), fresh = lin(0xdcc79c), lichen = lin(0x93a066), damp = lin(0x5f5446), bark = lin(0x6a5238), barkDark = lin(0x3b2e20);
+    const bleach = lin(0xd0b98f), grey = lin(0x8a7458), crack = lin(0x3a2f26), fresh = lin(0xdcc79c), lichen = lin(0x93a066), damp = lin(0x7a6d5a), bark = lin(0x6a5238), barkDark = lin(0x3b2e20);
     tube(out, {
       x, y: CY, z, yaw, len: LEN, rings: RINGS, segs: SEG,
       // thicker at the root end (west), which flares into buttress lobes, thinning to the crown; the surface is lumpy, never a pipe
@@ -235,7 +235,7 @@ export function cornersGeometry(ground, { low = false } = {}) {
       // lichen and moss in soft patches on the upper side of the damper, west half
       const up = smooth(0.0, 0.7, ny), patch = smooth(0.56, 0.66, noise3(lx * 1.8, ang * 2.5, 11, SEED + 26));
       c = mix(c, mix(lichen, lin(0x55692f), 0.6 * fine), up * patch * smooth(0.2, -0.9, lx / LEN * 2 - 0.2) * 0.85);
-      return mix(c, damp, smooth(0.1, -0.55, ny) * 0.7);
+      return mix(c, damp, smooth(0.1, -0.55, ny) * 0.4);
     }, (px, py, pz) => [((px - x) * ca + (pz - z) * sa) * 0.1, Math.atan2(-(px - x) * sa + (pz - z) * ca, py - CY) / 6.2832 * 3]);
     // three bracket fungi on the path side (+z): shelves stepping up the flank
     [[-0.5, -0.05, 0.1], [0.45, 0.04, 0.08]].forEach(([along, lift, r], i) => {
@@ -266,7 +266,7 @@ export function cornersGeometry(ground, { low = false } = {}) {
   // ---------------------------------------------------------------- B: the seep boulder
   {
     const { x, z, yaw } = CORNERS.boulder, gy = ground.y(x, z), ca = Math.cos(yaw), sa = Math.sin(yaw);
-    const stoneCol = lin(0xb0946e), wet = lin(0x4a3a2c), moss = lin(0x435a26), mossLight = lin(0x62772f);
+    const stoneCol = lin(0xbca27c), wet = lin(0x4a3a2c), moss = lin(0x435a26), mossLight = lin(0x62772f);
     /** @param {number} cx @param {number} cz @param {number} s */
     const boulderPaint = (cx, cz, s) => (/** @type {number} */ px, /** @type {number} */ py, /** @type {number} */ pz, /** @type {number} */ nx, /** @type {number} */ ny, /** @type {number} */ nz) => {
       // sandstone with bedding bands (the canyon's own layers, small) and grain
