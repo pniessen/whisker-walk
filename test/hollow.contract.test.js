@@ -856,7 +856,7 @@ describe('Harvest Hollow: wind and motion', () => {
       life.dispose();
       return out;
     };
-    for (const name of ['hollow:leaves', 'hollowb:leaves', 'hollowb:cloth', 'hollowb:straw', W.WIND.grassName, 'hollow-lm:all']) {
+    for (const name of ['hollow:leaves', 'hollowb:leaves', 'hollowb:apples', 'hollowb:cloth', 'hollowb:straw', W.WIND.grassName, 'hollow-lm:all']) {
       const live = probe({}, name);
       expect(live.amp, name).toBeGreaterThan(0);
       expect(live.free, `${name} has free vertices`).toBeGreaterThan(0);
@@ -865,6 +865,19 @@ describe('Harvest Hollow: wind and motion', () => {
     expect(probe({}, 'hollow:leaves').colliders).toBe(JSON.stringify(P.hollowColliders()));
     expect(W.crownWeight(P.GREAT_OAK.x, 0.5, P.GREAT_OAK.z), 'the foot of a trunk is fixed').toBe(0);
     expect(W.crownWeight(P.GREAT_OAK.x, 9, P.GREAT_OAK.z), 'the top of the oak moves most').toBeGreaterThan(1);
+  });
+  it('draws the leaves and the grass unlit (no black back faces), fine blades rooted within 3 cm of the clump place', () => {
+    const s = new THREE.Scene(), life = build(s).life({});
+    const g = /** @type {THREE.Mesh} */ (s.getObjectByName(W.WIND.grassName)), lf = /** @type {THREE.Mesh} */ (life.group.getObjectByName('hollow:leaves-falling'));
+    expect(/** @type {THREE.Material} */ (g.material).type).toBe('MeshBasicMaterial');
+    expect(/** @type {THREE.Material} */ (lf.material).type).toBe('MeshBasicMaterial');
+    const p = g.geometry.attributes.position.array, plan = W.grassPlan();
+    for (let t = 0; t < p.length / 9; t++) {
+      const c = plan[Math.floor(t / W.WIND.blades)], o = t * 9;
+      expect(Math.hypot((p[o] + p[o + 3]) / 2 - c.x, (p[o + 2] + p[o + 5]) / 2 - c.z), 'root near the clump').toBeLessThan(0.031);
+      expect(Math.hypot(p[o] - p[o + 3], p[o + 2] - p[o + 5]), 'blade width').toBeLessThan(0.101);
+    }
+    life.dispose();
   });
   it('draws no random number and reads no clock', () => {
     expect(readSource('src/world/hollowwind.js')).not.toMatch(/Math\.random|Date\.now|performance\.now/);

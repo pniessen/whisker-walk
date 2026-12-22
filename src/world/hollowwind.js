@@ -7,7 +7,6 @@
 // Part of the lazy stage (hollowstageb.js, hollowlife.js).
 // =============================================================================
 import * as THREE from 'three';
-import { litMaterial } from '../render/materials.js';
 import { hash01 } from './hashmath.js';
 import * as P from './hollowplan.js';
 import * as L from './hollowlifeplan.js';
@@ -101,8 +100,8 @@ function makeGrass(/** @type {number} */ level) {
   let v = 0;
   plan.forEach((g, ci) => {
     for (let b = 0; b < nb; b++) {
-      const a = (b / nb) * Math.PI * 2 + hash01(ci, b, 810) * 1.0, r0 = 0.03 + hash01(ci, b, 811) * 0.1, h = g.h * (0.6 + hash01(ci, b, 812) * 0.5), lean = 0.12 + hash01(ci, b, 813) * 0.3;
-      const bx = g.x + Math.cos(a) * r0, bz = g.z + Math.sin(a) * r0, w = 0.06 + hash01(ci, b, 814) * 0.04, ta = a + (hash01(ci, b, 815) - 0.5) * 0.8;
+      const a = (b / nb) * Math.PI * 2 + hash01(ci, b, 810) * 1.0, r0 = hash01(ci, b, 811) * 0.03, h = g.h * (0.6 + hash01(ci, b, 812) * 0.5), lean = 0.12 + hash01(ci, b, 813) * 0.3;
+      const bx = g.x + Math.cos(a) * r0, bz = g.z + Math.sin(a) * r0, w = 0.03 + hash01(ci, b, 814) * 0.02, ta = a + (hash01(ci, b, 815) - 0.5) * 0.8;
       const tx = bx + Math.cos(ta) * lean * h, tz = bz + Math.sin(ta) * lean * h, px = -Math.sin(ta) * w, pz = Math.cos(ta) * w;
       const tri = [[bx - px, 0, bz - pz], [bx + px, 0, bz + pz], [tx, h, tz]];
       const lo = _c.setHex(g.tone < 0.5 ? 0x8a8a38 : 0xa08a3c).clone(), hi = _c.setHex(g.tone < 0.5 ? 0xd8c46a : 0xe6cf80).clone();
@@ -118,8 +117,8 @@ function makeGrass(/** @type {number} */ level) {
   geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
   geo.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
   geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
-  const mesh = new THREE.Mesh(geo, litMaterial(0xffffff, { vertexColors: true, roughness: 0.9, side: THREE.DoubleSide }));
-  mesh.name = WIND.grassName; mesh.castShadow = false; mesh.receiveShadow = true;
+  const mesh = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide })); // unlit, as the old points were: a single-triangle blade never goes dark on its back
+  mesh.name = WIND.grassName; mesh.castShadow = false; mesh.receiveShadow = false;
   Object.assign(mesh.userData, { noMerge: true, noCast: true, noContactShadow: true });
   return mesh;
 }
@@ -151,7 +150,7 @@ export function createLeafFall(/** @type {number} */ n, /** @type {boolean} */ s
   geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
   geo.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
   geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
-  const mat = litMaterial(0xffffff, { vertexColors: true, roughness: 0.85, side: THREE.DoubleSide });
+  const mat = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide }); // unlit: the back faces are never black
   const mesh = new THREE.Mesh(geo, mat);
   mesh.name = WIND.leafName; mesh.castShadow = false; mesh.receiveShadow = false; mesh.frustumCulled = false;
   Object.assign(mesh.userData, { noMerge: true, noCast: true, noContactShadow: true });
@@ -192,7 +191,7 @@ export function createWind(/** @type {{ scene: THREE.Scene, reducedMotion?: bool
       const m = /** @type {THREE.Mesh} */ (o);
       if (!m.isMesh || !m.geometry?.attributes?.position || m.geometry.attributes.aSway) return;
       const amp = still ? 0 : 1;
-      if (m.name === 'hollow:leaves' || m.name === 'hollowb:leaves') hooks.push(addSway(m, crownWeight, amp * WIND.crownAmp));
+      if (m.name === 'hollow:leaves' || m.name === 'hollowb:leaves' || m.name === 'hollowb:apples') hooks.push(addSway(m, crownWeight, amp * WIND.crownAmp));
       else if (m.name === 'hollowb:cloth' || m.name === 'hollowb:straw') { const b = m.name.slice(8); hooks.push(addSway(m, (x, y, z) => [scarecrowWeight(b, x, y, z), 1], amp * 0.16)); }
       else if (m.name === LM.LM.name) hooks.push(addSway(m, landmarkWeight, amp * WIND.crownAmp));
       else if (m.name === WIND.grassName) hooks.push(addSway(m, grassWeight, amp * 0.13));
