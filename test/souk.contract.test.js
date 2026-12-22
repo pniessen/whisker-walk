@@ -793,7 +793,7 @@ describe('Marrakech Souk: the landmark and the walls (beauty pass)', () => {
     expect(low.tris).toBeLessThanOrEqual(high.tris * 0.55);
     expect(low.tris).toBeGreaterThan(lite.tris); // LOW still has the walls, plainer
     expect(lite.tris).toBeGreaterThan(50); // the gate is rebuilt on every setting, never a hole
-    expect(lite.tris).toBeLessThanOrEqual(220); // 26 a tree, the kit's own figure
+    expect(lite.tris).toBeLessThanOrEqual(150);
     for (const q of ['high', 'low', 'lite']) {
       const sc = new THREE.Scene(), m = W.addSoukWalls(sc, q);
       expect(sc.children.length, q).toBe(1);
