@@ -36,7 +36,7 @@ export function farLevel(/** @type {Tier} */ tier) {
 export const hillsFor = (/** @type {string} */ level) => (level === 'lite' ? [] : level === 'low' ? HILLS.filter((_, i) => i % 2 === 1) : [...HILLS]);
 
 /** A hill's ring point at an angle: x east, z south (the ring is longer north and south). */
-export const ringAt = (/** @type {typeof HILLS[number]} */ h, /** @type {number} */ a) => ({ x: Math.sin(a) * h.r, z: -Math.cos(a) * (h.r + STRETCH) });
+export const ringAt = (/** @type {{ r: number }} */ h, /** @type {number} */ a) => ({ x: Math.sin(a) * h.r, z: -Math.cos(a) * (h.r + STRETCH) });
 
 /** The crest's height (m, above the ground) of one hill at an angle: a slow swell and two quicker ones, never the same twice (each hill has its seed). */
 export function crestAt(/** @type {typeof HILLS[number]} */ h, /** @type {number} */ a) {
@@ -140,7 +140,7 @@ export function takeCloudShade(/** @type {THREE.Material} */ mat, /** @type {{ v
   mat.needsUpdate = true;
 }
 
-/** @typedef {{ update: (dt: number, t?: number, cat?: { x: number, z: number }) => void, dispose: () => void } & Record<string, any>} Life */
+/** @typedef {{ update: (dt: number, t: number, cat: { x: number, z: number } | undefined) => void, dispose: () => void } & Record<string, any>} Life */
 /** Adds the far view to the hill's life: the hills and clouds into the scene, the shadows onto the ground and the path, and their clock into the life's update. Returns the same life, grown. */
 export function addFarView(/** @type {Life} */ life, /** @type {{ scene?: THREE.Scene, reducedMotion?: boolean, tier?: Tier }} */ ctx) {
   const scene = ctx?.scene, level = farLevel(ctx?.tier);
@@ -172,8 +172,8 @@ export function addFarView(/** @type {Life} */ life, /** @type {{ scene?: THREE.
   }
   const base = life.update;
   /** Moves the clouds' ring and the shadows' drift by the life's own clock; held still under reduced motion. */
-  function update(/** @type {number} */ dt, /** @type {number | undefined} */ t, /** @type {{ x: number, z: number } | undefined} */ cat) {
-    base(dt, /** @type {number} */ (t), cat);
+  function update(/** @type {number} */ dt, /** @type {number} */ t, /** @type {{ x: number, z: number } | undefined} */ cat) {
+    base(dt, t, cat);
     if (!still && level !== 'lite') {
       clock.value += Math.min(dt, 0.1);
       state.spin = (clock.value - STILL_T) * 0.0025;
