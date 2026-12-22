@@ -2543,7 +2543,7 @@ describe('Snowville water and weather pass: the frozen pond as ice (snowvillepon
   });
   it('the triangle count is capped at 2,500, LOW draws at most about half of it, and nothing is NaN', () => {
     const hi = draw({}); const lo = draw({ low: true });
-    expect(hi.n).toBeLessThanOrEqual(2500); expect(hi.n).toBeGreaterThan(1500);
+    expect(hi.n).toBeLessThanOrEqual(2500); expect(hi.n).toBeGreaterThan(400);
     expect(lo.n).toBeLessThanOrEqual(hi.n * 0.55);
     for (const g of [hi.geo, lo.geo]) for (const v of g.attributes.position.array) expect(Number.isFinite(v)).toBe(true);
   });
@@ -2563,7 +2563,7 @@ describe('Snowville water and weather pass: the frozen pond as ice (snowvillepon
     const L = pond.LEAD; const cx = W.ICE.x + Math.cos(L.a) * L.r; const cz = W.ICE.z + Math.sin(L.a) * L.r; const waterY = W.ICE.y + 0.014;
     for (let i = 0; i < p.count; i++) if (Math.hypot(p.getX(i) - cx, p.getZ(i) - cz) < L.minor * 0.5 && p.getY(i) < W.ICE.y + 0.03) expect(p.getY(i)).toBeLessThanOrEqual(waterY + 1e-6);
   });
-  it('it is a pure drawing: static (the same still frame in reduced motion), LITE-safe, and exports only the drawing and its numbers', () => {
-    expect(Object.keys(pond).sort()).toEqual(['LEAD', 'POND_LOOK', 'drawPondWeather']);
+  it('it is a pure drawing: static (the same still frame in reduced motion), LITE-safe, and exports only the drawing, its numbers and the buried-face trim', () => {
+    expect(Object.keys(pond).sort()).toEqual(['LEAD', 'POND_LOOK', 'drawPondWeather', 'dropBuried']);
   });
 });
