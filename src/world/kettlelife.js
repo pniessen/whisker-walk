@@ -10,6 +10,7 @@ import * as THREE from 'three';
 import { litMaterial } from '../render/materials.js';
 import * as L from './geyserbasinlifeplan.js';
 import * as Q from './kettlelifepose.js';
+import { createPlume } from './kettleplume.js';
 
 const mark = (/** @type {THREE.Object3D} */ o) => { o.castShadow = false; o.receiveShadow = false; Object.assign(o.userData, { noMerge: true, noCast: true, noContactShadow: true }); return o; };
 /** @typedef {{ root: THREE.Group, head: THREE.Object3D, extra?: THREE.Object3D, arms?: THREE.Object3D[] }} Figure */
@@ -87,6 +88,7 @@ export function createKettleLife(/** @type {{ scene: import('three').Scene, redu
     return /** @type {Figure} */ ({ root, head });
   }
 
+  const plume = createPlume(group, { still, tier: ctx.tier });
   const bare = !!ctx.tier && (ctx.tier.bare === true || (ctx.tier.rung ?? 0) >= 7);
   const nSmall = bare ? 1 : L.SMALL_BIRDS.length;
   const cats = L.BASIN_CATS.map((_, i) => ({ fig: basinCat(), name: 'kettle:cat' + i, i }));
@@ -109,6 +111,7 @@ export function createKettleLife(/** @type {{ scene: import('three').Scene, redu
     if (disposed) return;
     const step = Math.min(dt, 0.1);
     S += step;
+    plume.update(dt);
     if (!still) T += step;
     frames++;
     for (const c of cats) {
@@ -179,6 +182,7 @@ export function createKettleLife(/** @type {{ scene: import('three').Scene, redu
     dispose() {
       if (disposed) return;
       disposed = true;
+      plume.dispose();
       scene.remove(group);
       for (const g of geos.splice(0)) g.dispose();
       for (const m of mats.values()) m.dispose();
