@@ -1,0 +1,81 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>The Island far view: pictures from the cat's eye</title>
+<style>html,body{margin:0;overflow:hidden;background:#000}</style>
+<!-- The Pines with its island (src/world/island.js) drawn with the game's renderer settings, sun, sky and the cat: one frame per picture, the follow camera's own offset (src/catcam.js); the "air-" spots are a free camera.
+     Driven by tools/verify/island-far-view-shot.mjs: window.__shot(name), window.__stats(). ?still holds the reduced-motion frame, ?rung=7 draws the world without the far view (the before pictures: LITE draws none), ?low a LOW tier.
+     Not the whole walk: no post effects, weather, HUD or sound. -->
+<script type="module">
+  import * as THREE from 'three';
+  import { setUpRenderer } from '/src/boot/rendersetup.js';
+  import { createSun, createFill } from '/src/render/rig.js';
+  import { createWind } from '/src/render/wind.js';
+  import { waterRig } from '/src/render/water.js';
+  import { cameraOffset } from '/src/catcam.js';
+  import { buildCat } from '/src/cat/model.js';
+  import { build } from '/src/world/pines.js';
+
+  const qs = new URLSearchParams(location.search);
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  document.body.append(renderer.domElement);
+  const env = setUpRenderer(renderer, true);
+  renderer.setPixelRatio(1);
+  const quality = qs.has('low') ? { name: 'low', shadows: false, rung: 3 } : qs.get('rung') ? { name: 'high', rung: Number(qs.get('rung')) } : { name: 'high' };
+  const scene = new THREE.Scene();
+  const wind = createWind({ reducedMotion: qs.has('still') });
+  const area = build(scene, { water: { quality, reducedMotion: qs.has('still') }, wind });
+  scene.environment = env;
+  scene.environmentIntensity = 0.45;
+  const sun = createSun();
+  const fill = createFill(area.groundBounce);
+  scene.add(sun, fill);
+  const waters = waterRig(area.waterFx ?? []);
+  sun.castShadow = !qs.has('low');
+  sun.shadow.mapSize.set(2048, 2048);
+  Object.assign(sun.shadow.camera, { left: -45, right: 45, top: 45, bottom: -45, near: 1, far: 200 });
+  sun.position.setLength(70); sun.position.add(new THREE.Vector3(28, 0, 28)); sun.target.position.set(28, 0, 28); scene.add(sun.target);
+  renderer.shadowMap.enabled = sun.castShadow;
+  scene.traverse((o) => { if (o.isMesh && !o.userData.noCast) { o.castShadow = true; o.receiveShadow = true; } });
+  const shadowFit = { update() {} };
+  const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.1, 400);
+  const cat = buildCat('tabby');
+  scene.add(cat);
+
+  // [x, z, look-at x, look-at z] for a cat spot; { eye, at } for a free camera. Pines metres (x east, z south). The island is the disc at (28, 28), 13 m across its radius.
+  const SPOTS = {
+    'bridge-end': [22, 20.5, 28, 28], ring: [30.5, 25.5, 80, 25.5], 'ring-north': [30.5, 25.5, 30, -40], 'lake-view': [35.5, 36, 90, 46],
+    south: [25, 37, 25, 120], north: [28, 18, 28, -60], bridge: [16, 10.5, 0, 2], west: [20, 30, -60, 30], watch: [34, 29, 28, 28],
+    close: { eye: [35, 0.45, 31], at: [60, 2, 31], nocat: true }, 'close-ash': { eye: [24, 0.5, 33], at: [28, 3, 28], nocat: true },
+    'air-east': { eye: [20, 5, 28], at: [110, 4, 28], nocat: true }, 'air-north': { eye: [28, 6, 22], at: [28, 6, -70], nocat: true }, 'air-top': { eye: [60, 40, 90], at: [28, 0, 28], nocat: true }, 'air-ground': { eye: [28, 55, 36], at: [28, 0, 28], nocat: true },
+  };
+  window.__spots = Object.keys(SPOTS);
+  window.__shot = (name) => {
+    const s = SPOTS[name];
+    shadowFit.update(scene.children);
+    if (!Array.isArray(s)) {
+      cat.visible = !s.nocat && false;
+      camera.position.set(...s.eye); camera.lookAt(...s.at);
+    } else {
+      cat.visible = true;
+      const [x, z, tx, tz] = s;
+      const yaw = Math.atan2(-(tx - x), -(tz - z));
+      cat.position.set(x, 0, z); cat.rotation.y = yaw;
+      const off = cameraOffset(yaw, 0.18, 4.5, 2.2);
+      camera.position.set(x + off.x, off.y, z + off.z);
+      camera.lookAt(x, 0.6, z);
+    }
+    waters.update?.(0, 12);
+    renderer.render(scene, camera);
+    return name;
+  };
+  // the mean sRGB brightness (0 to 255) of the last frame, to compare a view with and without the far view
+  window.__mean = () => {
+    const c = document.createElement('canvas'); c.width = renderer.domElement.width; c.height = renderer.domElement.height;
+    const g = c.getContext('2d'); g.drawImage(renderer.domElement, 0, 0);
+    const d = g.getImageData(0, 0, c.width, c.height).data; let s = 0;
+    for (let i = 0; i < d.length; i += 4) s += 0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2];
+    return s / (d.length / 4);
+  };
+  window.__stats =() => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles });
+  window.__ready = true;
+</script>
