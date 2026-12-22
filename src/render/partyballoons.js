@@ -3,7 +3,7 @@ import { FLAT_GROUND } from '../ground.js';
 import { underCeiling } from '../caves.js';
 
 // ---------------------------------------------------------------------------
-// THE BIRTHDAY BALLOONS (2026-11-21; src/ui/party.js birthdayPartyOn): while
+// THE BIRTHDAY BALLOONS (src/ui/party.js birthdayPartyOn): while
 // the party is on, two balloons bob along behind her cat on soft strings,
 // like a gentle tail. Pure decoration on this device only: no collider, no
 // wire event, no walkRng or Math.random (the bob is a function of time).
