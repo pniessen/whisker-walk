@@ -780,3 +780,51 @@ describe('Alpine Village: the landmark and walls pass (fountain courses, quoins,
     expect(WL.createAlpineWalls({ scene: new THREE.Scene(), tier: { shadows: false } }).triangles).toBe(0);
   });
 });
+
+describe('Alpine Village: the water and weather pass (morning mist and spruce seed, the nature kit; alpineweather.js)', async () => {
+  const WX = await import('../src/world/alpineweather.js');
+  const weather = (/** @type {Record<string, unknown>} */ ctx) => {
+    const scene = new THREE.Scene();
+    const life = build(scene).life({ reducedMotion: false, ...ctx });
+    const mist = /** @type {THREE.Mesh | undefined} */ (scene.getObjectByName('naturewater:mist')), drift = /** @type {THREE.Mesh | undefined} */ (scene.getObjectByName('naturewater:drift'));
+    return { scene, life, mist, drift };
+  };
+  const tris = (/** @type {THREE.Mesh | undefined} */ m) => (m?.isMesh ? (m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count) / 3 : 0);
+  const pos = (/** @type {THREE.Mesh | undefined} */ m) => Array.from(/** @type {THREE.Mesh} */ (m).geometry.attributes.position.array);
+  it('is two kit meshes (two draws), at most 2,500 triangles, and the same every time (seeded, no clock)', () => {
+    const a = weather({}), b = weather({});
+    expect(a.scene.children.filter((c) => c.name === 'naturewater:mist' || c.name === 'naturewater:drift')).toHaveLength(2);
+    expect(tris(a.mist) + tris(a.drift)).toBeGreaterThan(300);
+    expect(tris(a.mist) + tris(a.drift)).toBeLessThanOrEqual(2500);
+    expect(pos(a.mist)).toEqual(pos(b.mist));
+    expect(pos(a.drift)).toEqual(pos(b.drift));
+    expect(WX.alpineMistPatches().length).toBeLessThanOrEqual(6);
+    expect(readSource('src/world/alpineweather.js')).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(/);
+  });
+  it('lies inside the place, mist off every path and collider, seeds coming off real spruces of the plan', () => {
+    for (const m of WX.alpineMistPatches()) {
+      expect(m.x > B.minX && m.x < B.maxX && m.z > B.minZ && m.z < B.maxZ, `${m.x}, ${m.z}`).toBe(true);
+      expect(P.pathGap(m.x, m.z), `mist ${m.x}, ${m.z} lies on a path`).toBeGreaterThan(0);
+      expect(colliders.every((c) => Math.hypot(m.x - c.x, m.z - c.z) > c.r), `mist ${m.x}, ${m.z} is on a collider`).toBe(true);
+    }
+    const trees = P.slopeTrees();
+    const src = WX.alpineSeedSources();
+    expect(src.length).toBeGreaterThan(0);
+    for (const s of src) expect(trees.some((t) => t.x === s.x && t.z === s.z)).toBe(true);
+  });
+  it('LOW draws at most about half, LITE none; reduced motion is the same still picture; dispose takes it away', () => {
+    const high = weather({}), low = weather({ tier: { name: 'low', rung: 3 } }), lite = weather({ tier: { shadows: false } }), bare = weather({ tier: { bare: true } });
+    expect(tris(low.mist) + tris(low.drift)).toBeLessThanOrEqual((tris(high.mist) + tris(high.drift)) * 0.6);
+    expect(tris(low.mist) + tris(low.drift)).toBeGreaterThan(0);
+    for (const l of [lite, bare]) { expect(l.mist).toBeUndefined(); expect(l.drift).toBeUndefined(); }
+    const still = weather({ reducedMotion: true }), before = [pos(still.mist), pos(still.drift)];
+    for (let i = 0; i < 20; i++) still.life.update(1 / 30, i / 30, { x: 0, z: 30 });
+    expect([pos(still.mist), pos(still.drift)]).toEqual(before);
+    const moving = weather({}), first = pos(moving.drift);
+    for (let i = 0; i < 90; i++) moving.life.update(1 / 30, i / 30, { x: 0, z: 30 });
+    expect(pos(moving.drift)).not.toEqual(first);
+    high.life.dispose();
+    expect(high.scene.getObjectByName('naturewater:mist')).toBeUndefined();
+    expect(high.scene.getObjectByName('naturewater:drift')).toBeUndefined();
+  });
+});
