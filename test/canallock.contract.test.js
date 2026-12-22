@@ -941,3 +941,90 @@ describe('Canal Lock: light and color', async () => {
     expect(lit).toBeGreaterThan(dark);
     expect(area.colliders).toEqual(GR.canalLockSolids());  });
 });
+
+// ---------------------------------------------------------------------------------------------------------------------------------------------------------------------
+// Beauty pass "nature corners" (canallockcorners.js): a fallen willow log with bracket fungi, a mossy stump, a fairy ring round a fallen stone. One merged mesh of its own (canallock:corners) plus the kit's ferns (one
+// instanced draw), no collider, nothing solid. Seeded; the ferns breathe on the walk's clock and hold one still frame under reduced motion; LOW at most half; LITE none.
+// ---------------------------------------------------------------------------------------------------------------------------------------------------------------------
+describe('Canal Lock: nature corners (log, stump, fairy ring)', async () => {
+  const C = await import('../src/world/canallockcorners.js');
+  const { ST: STAGE } = await import('../src/world/canallockstages.js');
+  const LOW = { name: 'low', rung: 3, shadows: true }, LITE = { name: 'low', rung: 5, shadows: false };
+  const make = (/** @type {unknown} */ tier) => {
+    /** @type {THREE.BufferGeometry[]} */ const got = [];
+    const n = C.drawCorners(/** @type {any} */ ({ put: (/** @type {string} */ k, /** @type {unknown} */ _m, /** @type {THREE.BufferGeometry} */ g) => { expect(k).toBe('corners'); got.push(g); } }), /** @type {any} */ ({ paint: null }), tier);
+    return { n, got };
+  };
+  const ferns = (/** @type {THREE.Scene} */ scene) => /** @type {any[]} */ (scene.children.filter((o) => o.name === 'natureplant:fern'));
+  it('lays the same corners every time (seeded, no random number, no clock)', () => {
+    const a = make(null), b = make(null);
+    expect(a.got).toHaveLength(1);
+    expect(Array.from(a.got[0].attributes.position.array)).toEqual(Array.from(b.got[0].attributes.position.array));
+    expect(Array.from(a.got[0].attributes.color.array)).toEqual(Array.from(b.got[0].attributes.color.array));
+    expect(C.fernPlacements()).toEqual(C.fernPlacements());
+    expect(readSource('src/world/canallockcorners.js')).not.toMatch(/Math\.random|performance\.now|Date\.now/);
+  });
+  it('stands 1.5 to 3 m beside the way, clear of every path, the water, the spawn, the willows and every collider', () => {
+    const solids = GR.canalLockSolids();
+    for (const c of C.CORNERS) {
+      expect(P.pathGap(c.x, c.z)).toBeGreaterThan(1.2); expect(P.pathGap(c.x, c.z)).toBeLessThan(3.2);
+      expect(P.inWater(c.x, c.z)).toBe(false);
+      expect(Math.hypot(c.x - P.CANALLOCK_SPAWN.x, c.z - P.CANALLOCK_SPAWN.z)).toBeGreaterThan(4);
+      for (const t of P.willows()) expect(Math.hypot(c.x - t.x, c.z - t.z)).toBeGreaterThan(0.7 * t.s + c.r);
+      for (const s of solids) expect(Math.hypot(c.x - s.x, c.z - s.z)).toBeGreaterThan(s.r + c.r);
+    }
+    for (const f of C.fernPlacements()) { expect(P.pathGap(f.x, f.z)).toBeGreaterThan(0.8); expect(P.inWater(f.x, f.z)).toBe(false); expect(inside(f.x, f.z)).toBe(true); }
+    const p = make(null).got[0].attributes.position;
+    for (let i = 0; i < p.count; i++) { // every vertex is at a corner, near the ground: nothing hovers, nothing strays onto a path
+      expect(P.pathGap(p.getX(i), p.getZ(i))).toBeGreaterThan(0.5);
+      expect(p.getY(i)).toBeGreaterThan(-0.35); expect(p.getY(i)).toBeLessThan(1.0);
+      expect(C.CORNERS.some((c) => Math.hypot(p.getX(i) - c.x, p.getZ(i) - c.z) < 2.2)).toBe(true);
+    }
+  });
+  it('keeps to the triangle cap (geometry and ferns together), LOW at most half, LITE none', () => {
+    const scene = new THREE.Scene(), lowScene = new THREE.Scene(), liteScene = new THREE.Scene();
+    const hi = make(null), lo = make(LOW), lite = make(LITE);
+    C.drawCornerFerns(scene, null); const hiFern = C.fernTriangles();
+    C.drawCornerFerns(lowScene, LOW); const loFern = C.fernTriangles();
+    C.drawCornerFerns(liteScene, LITE); const liteFern = C.fernTriangles();
+    expect(hi.n).toBeGreaterThan(900);
+    expect(hi.n + hiFern).toBeLessThanOrEqual(2500);
+    expect(lo.n + loFern).toBeLessThanOrEqual((hi.n + hiFern) / 2 + 1);
+    expect(lo.n).toBeGreaterThan(0);
+    expect(lite.n).toBe(0); expect(lite.got).toHaveLength(0); expect(liteFern).toBe(0);
+    expect(hiFern).toBeGreaterThan(0);
+    expect(ferns(scene)).toHaveLength(1); expect(ferns(liteScene)).toHaveLength(0);
+    expect(C.cornersTriangles(null)).toBe(hi.n);
+    C.drawCornerFerns(new THREE.Scene(), LITE);
+  });
+  it('is in the built place as one more mesh and one more instanced draw, with no new collider', () => {
+    const scene = new THREE.Scene(), area = build(scene, {});
+    const mesh = /** @type {THREE.Mesh} */ (scene.children.find((o) => o.name === 'canallock:corners'));
+    expect(scene.children.filter((o) => o.name === 'canallock:corners')).toHaveLength(1);
+    expect(mesh.geometry.attributes.position.count / 3).toBe(C.cornersTriangles(null));
+    expect(mesh.castShadow).toBe(false);
+    expect(ferns(scene)).toHaveLength(1);
+    expect(area.colliders).toEqual(GR.canalLockSolids());
+    expect(STAGE.b.colliders()).toEqual([]);
+    const lite = new THREE.Scene();
+    build(lite, { water: { quality: LITE } });
+    expect(lite.children.filter((o) => o.name === 'canallock:corners')).toHaveLength(0);
+    expect(ferns(lite)).toHaveLength(0);
+    const low = new THREE.Scene();
+    build(low, { water: { quality: LOW } });
+    expect(low.children.filter((o) => o.name === 'canallock:corners')).toHaveLength(1); // the log and the stump stay on LOW (plainer), never a hole
+  });
+  it('moves the ferns with the walk\'s clock and holds one still frame under reduced motion', () => {
+    const uni = (/** @type {THREE.Scene} */ scene) => { /** @type {any} */ let m; scene.traverse((/** @type {any} */ o) => { if (o.isInstancedMesh && o.name === 'natureplant:fern' && !m) m = o; }); return m.material.userData.plantUniforms; };
+    const live = new THREE.Scene(), a = build(live, {}), l = a.life({ reducedMotion: false });
+    l.update(0.1, 2, { x: -52, z: 28 }); l.update(0.1, 9, { x: -52, z: 27 });
+    expect(uni(live).uTime.value).toBe(9);
+    l.dispose();
+    const held = new THREE.Scene(), b = build(held, {}), h = b.life({ reducedMotion: true });
+    h.update(0.1, 2, { x: -52, z: 28 });
+    const still = uni(held).uTime.value;
+    h.update(0.1, 9, { x: -52, z: 27 });
+    expect(uni(held).uTime.value).toBe(still);
+    h.dispose();
+  });
+});
