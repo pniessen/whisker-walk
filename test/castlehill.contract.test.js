@@ -1031,3 +1031,18 @@ describe('Castle Hill: landmark and walls', async () => {
     }
   });
 });
+
+describe('Castle Hill: plain words and no doubled article (play-test 2026-12-22)', () => {
+  it('uses no "nook", "twine", "jackdaws" or "broken corner" in what a child reads', async () => {
+    const { readSource } = await import('./helpers/readsrc.js');
+    const { CASTLEHILL_LINES } = await import('../src/placestory/castlehill/words.js');
+    const text = [...Object.values(CASTLEHILL_LINES), ...[...readSource('src/placestory/castlehill/cue.js').matchAll(/cueText: '([^']+)'/g)].map((m) => m[1]), ...[...readSource('src/placestory/castlehill/index.js').matchAll(/lay\('twine', '([^']+)'/g)].map((m) => m[1])].join(' | ');
+    expect(text).not.toMatch(/nook|twine|jackdaw|broken corner/i);
+    expect(text).toMatch(/string/);
+  });
+  it('the carry prompt does not say "the the"', async () => {
+    const { bare } = await import('../src/game/interactprompts.js');
+    expect(`E — pick up the ${bare('the gardener’s ball of string')}`).toBe('E — pick up the gardener’s ball of string');
+    expect(bare('sock')).toBe('sock');
+  });
+});

@@ -53,7 +53,7 @@ export function createStoryCues(host) {
   scene.add(rings.obj);
   let cueCard = /** @type {HTMLElement | null} */ (null);
   let cueMarker = /** @type {HTMLElement | null} */ (null);
-  let cueFadeOut = 0;
+  let cueShown = ''; // the words on screen now: a step's words stay up until the step is over, whatever the camera does (play-test 2026-12-22)
   // The Twinkles. `x`, `z`, `level`: the spot (of a point with no id) that last gave this key, so the same spot next frame needs no new string.
   /** @type {{ key: string, x: number, z: number, level: number | undefined, t: ReturnType<typeof twinkle>, seen: number }[]} */ const stars = [];
   let sweep = 0;
@@ -69,12 +69,13 @@ export function createStoryCues(host) {
     if (doc.getElementById(id)) return;
     const st = doc.createElement('style');
     st.id = id;
-    st.textContent = '#hud-story-cue{position:absolute;left:50%;top:calc(max(16px,env(safe-area-inset-top))+64px);transform:translateX(-50%);width:max-content;max-width:min(520px,calc(100vw - 48px));text-align:center;pointer-events:none;background:rgba(20,26,38,0.6);border-radius:12px;padding:8px 14px;font-size:18px;font-weight:700;text-shadow:0 1px 1px rgba(0,0,0,0.6);overflow-wrap:anywhere;opacity:0;transition:opacity 0.5s ease}#hud-story-cue.on{opacity:1}#hud-story-cue.reduced{transition:none}html.tv #hud-story-cue{top:calc(var(--tv-s,1)*76px);font-size:calc(32px*var(--tv-s,1));max-width:calc(900px*var(--tv-s,1));padding:calc(10px*var(--tv-s,1))calc(22px*var(--tv-s,1));border-radius:calc(16px*var(--tv-s,1))}';
+    st.textContent = '#hud-story-cue{position:absolute;left:50%;top:calc(max(16px,env(safe-area-inset-top)) + 64px);transform:translateX(-50%);width:max-content;max-width:min(520px,calc(100vw - 48px));text-align:center;pointer-events:none;background:rgba(20,26,38,0.6);border-radius:12px;padding:8px 14px;font-size:18px;font-weight:700;text-shadow:0 1px 1px rgba(0,0,0,0.6);overflow-wrap:anywhere;opacity:0;transition:opacity 0.5s ease}#hud-story-cue.on{opacity:1}@media (max-width:600px){#hud-story-cue{top:calc(max(16px,env(safe-area-inset-top)) + 240px);font-size:16px}}#hud-story-cue.reduced{transition:none}html.tv #hud-story-cue{top:calc(var(--tv-s,1)*76px);font-size:calc(32px*var(--tv-s,1));max-width:calc(900px*var(--tv-s,1));padding:calc(10px*var(--tv-s,1))calc(22px*var(--tv-s,1));border-radius:calc(16px*var(--tv-s,1))}';
     (doc.head ?? doc.documentElement).appendChild(st);
   };
   const closeCueCard = () => {
     if (cueCard) { cueCard.remove(); cueCard = null; }
     if (cueMarker) { cueMarker.remove(); cueMarker = null; }
+    cueShown = '';
   };
   function closeStep() {
     if (!cur) return;
@@ -99,7 +100,9 @@ export function createStoryCues(host) {
     console.warn(what, err);
   }
   function showCueCard(/** @type {string} */ text) {
+    if (text === cueShown && cueCard?.isConnected !== false && cueCard) return;
     closeCueCard();
+    cueShown = text;
     const doc = typeof globalThis.document !== 'undefined' ? globalThis.document : null;
     if (!doc) return;
     ensureCueCardStyle();
@@ -219,7 +222,9 @@ export function createStoryCues(host) {
     if (aim && me.setAt && !near(aim, me.setAt, MOVED)) { me.setAt = at(aim); if (event) me.h.setTarget(me.setAt); else me.h.moveTarget(me.setAt); } // (a walking goal keeps the help clock: review 2026-12-09, finding 7)
     if (aim && me.col) { me.col.obj.position.set(aim.x, gy(aim), aim.z); }
     if (!card || card.isConnected === false) card = globalThis.document?.querySelector?.('[data-story-card]');
-    const paused = !!(c.paused || ses.rest|| ses.chasing || ses.glimpseHold || ses.fair?.riding || (card && /** @type {HTMLElement} */ (card).style.display !== 'none'));
+    const cardUp = !!(card && /** @type {HTMLElement} */ (card).style.display !== 'none');
+    if (c.cueText && !cardUp && c.cueText !== cueShown) showCueCard(c.cueText); // (every step, near or far, in a nook or after the game took a step: one quiet line, no second box)
+    const paused = !!(c.paused || ses.rest|| ses.chasing || ses.glimpseHold || ses.fair?.riding || cardUp);
     frame.event = event; frame.paused = paused;
     me.h.update(dt, cat, frame);
     me.col?.update(dt, cat);
@@ -244,15 +249,7 @@ export function createStoryCues(host) {
       if (!beat || broken) return;
       try {
         beat.update(dt);
-        if (!beat.active) {
-          stopBeat();
-          cueFadeOut = reduced ? 0 : 0.5;
-        }
-        if (cueCard && cueFadeOut > 0) {
-          cueFadeOut -= dt;
-          if (cueFadeOut <= 0) closeCueCard();
-          else if (!reduced) cueCard.classList.add('on');
-        }
+        if (!beat.active) stopBeat(); // (the words stay: they go with the step, closeStep)
       } catch (err) { breakMarks('cue beat off:', err); }
     },
     get open() { return cur?.key ?? null; },

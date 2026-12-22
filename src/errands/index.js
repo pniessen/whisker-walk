@@ -20,6 +20,7 @@ import { note } from '../diagnostics.js';
 import { ERRAND_REPEAT, AWARDS } from '../discoveries.js';
 import { phrase } from '../clanphrases.js';
 import { answer } from '../answers/index.js';
+import { startLine, startRow } from './startline.js';
 
 export { ERRAND_SPOTS, errandsFor };
 import { errandKey } from './pay.js';
@@ -135,6 +136,22 @@ export function createWalkErrands(
     }
     if (changed) o.onRows?.();
   }
+  // Where a start is, said in words (startline.js): a kind waits when it is idle, nothing blocks it and it is not done on this walk.
+  const waiting = (/** @type {string} */ kind) => { const e = kinds[/** @type {keyof typeof kinds} */ (kind)]; return !!e && e.state === 'idle' && !blocked() && o.log.count(errandKey(kind)) === 0; };
+  const nameLine = (/** @type {{ x: number, z: number }} */ at) => {
+    const line = startLine(place, at, waiting);
+    return line ? { line, note: true, again: () => answer('notyet', { x: session.cat.position.x, z: session.cat.position.z }, { fx: session.fx, audio: o.audio, scene, ground, reduced: !!o.reducedMotion, line: null }) } : null;
+  };
+  let rowIn = 0;
+  function syncStartRow(/** @type {number} */ dt) {
+    if (!rows || (rowIn -= dt) > 0) return;
+    rowIn = 0.5;
+    const running = rowKeys.some(([kind]) => kinds[kind]?.state === 'running');
+    const want = running ? null : startRow(place, session.cat.position, waiting);
+    const had = /** @type {{ start?: ListRow | null }} */ (rows).start ?? null;
+    if (!want) { if (had) { /** @type {{ start?: ListRow | null }} */ (rows).start = null; o.onRows?.(); } } // (kept beside the started rows, never among them: goals.js goalRows adds it last)
+    else if (!had || had.text !== want.text) { /** @type {{ start?: ListRow | null }} */ (rows).start = { ...want, type: 'errand', target: 1, progress: 0, done: false }; o.onRows?.(); }
+  }
   // ?cues=1: the one look for all six (cueerrands.js)
   let cue = cuesOn() ? createCueErrands(/** @type {never} */ (session), kinds, { scene, ground, log: o.log, reducedMotion: o.reducedMotion }) : null;
   return {
@@ -146,7 +163,7 @@ export function createWalkErrands(
     stalk,
     brave,
     // what the button says by a start she is by (game/starpress.js), or null: { line, run } E takes it; { line, note, again } it cannot be taken now (and says why). A start that runs is answered by answered() (accept), as every press is.
-    offer: (/** @type {unknown} */ _at = undefined) => answered(lend?.offer() ?? stalk?.offer() ?? null),
+    offer: (/** @type {unknown} */ _at = session.cat.position) => answered(lend?.offer() ?? stalk?.offer() ?? nameLine(/** @type {{ x: number, z: number }} */ (_at))),
     // an errand under way and what it is about in reach (game/stepnear.js); a race or a hop course is all one step, but E does nothing in them (button)
     near(/** @type {{ x: number, z: number }} */ at, button = false) {
       const on = (/** @type {{ state?: string } | null} */ e) => e?.state === 'running';
@@ -155,7 +172,7 @@ export function createWalkErrands(
         || (on(stalk) && nearAny(at, [spots.stalk?.to ?? spots.stalk])) || (on(brave) && nearAny(at, [brave?.goal.position]));
     },
     // a cue mark that throws is noted once and its marks taken down: the errands and the rows carry on without it
-    update(/** @type {number} */ dt, /** @type {number | undefined} */ t = undefined) { for (const e of others) e?.update(dt); if (cue) { try { cue.update(dt, t); } catch (err) { note('errand', err); try { cue.dispose(); } catch { /* dropped anyway */ } cue = null; } } syncRows(); },
+    update(/** @type {number} */ dt, /** @type {number | undefined} */ t = undefined) { for (const e of others) e?.update(dt); if (cue) { try { cue.update(dt, t); } catch (err) { note('errand', err); try { cue.dispose(); } catch { /* dropped anyway */ } cue = null; } } syncRows(); syncStartRow(dt); },
     dispose() { cue?.dispose(); for (const e of others) e?.dispose(); },
   };
 }
