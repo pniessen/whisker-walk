@@ -86,7 +86,7 @@ export function itemGeometry(/** @type {Item} */ it) {
     g.push(K.paint(K.place(new THREE.BoxGeometry(0.12, 0.08, len), x + inward * 0.02, 0.075, (J.minZ + J.maxZ) / 2), RIM)); // the rim board
     /** @type {number[][]} */ const tops = [];
     for (let z = J.minZ + 0.2; z < J.maxZ - 1; z += 2.4) {
-      g.push(K.paint(K.place(new THREE.CylinderGeometry(0.1, 0.1, 0.5, 6, 1, true), x, 0.72, z), 0x5c4433)); // the post, taller than the old stump
+      g.push(K.paint(K.place(new THREE.CylinderGeometry(0.1, 0.092, 1.02, 6, 1, true), x, 0.46, z), 0x5c4433)); // the post: from below the water, through the old stump, up past it
       g.push(K.paint(K.place(new THREE.ConeGeometry(0.125, 0.1, 6), x, 1.0, z), 0x6f5a46)); // its weathered cap
       tops.push(at(x, 0.86, z));
     }
