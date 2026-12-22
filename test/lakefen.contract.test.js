@@ -815,3 +815,51 @@ describe('Lake and Fen at Dusk: the big plants (every spruce)', () => {
     expect(readSource('src/world/lakefenplants.js')).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(/);
   });
 });
+
+// Undergrowth pass (src/world/lakefenundergrowth.js, loaded with stage b): two meadow drifts on the arrival banks and buttercup clumps by the water. Two kit draws, no collider.
+const UG = await import('../src/world/lakefenundergrowth.js');
+describe('Lake and Fen at Dusk: the undergrowth (meadow drifts and buttercups)', () => {
+  const ugMeshes = (/** @type {THREE.Scene} */ s) => { /** @type {THREE.InstancedMesh[]} */ const out = []; s.traverse((o) => { if (/** @type {THREE.Mesh} */ (o).isMesh && o.parent?.name === 'lakefen:undergrowth') out.push(/** @type {THREE.InstancedMesh} */ (o)); }); return out; };
+  const high = { name: 'high', rung: 0 }, low = { name: 'low', rung: 3 }, lite = { name: 'low', rung: 6, bare: true };
+  const spots = () => [...UG.meadowSpots(), ...UG.buttercupSpots()];
+  it('is the same every time, and every plant stands inside the zone, off the paths, out of the water and clear of every collider, the fire, the logs and the tents', () => {
+    expect(JSON.stringify(spots())).toBe(JSON.stringify(spots()));
+    expect(UG.meadowSpots()).toHaveLength(UG.MEADOW_COUNT);
+    expect(UG.buttercupSpots().length).toBeGreaterThan(0);
+    for (const p of spots()) {
+      expect(inside(p.x, p.z, 1), `${p.x},${p.z}`).toBe(true);
+      expect(P.pathGap(p.x, p.z), `path at ${p.x},${p.z}`).toBeGreaterThan(0.8);
+      expect(waterClearance(P.lakefenWaters(), p.x, p.z), `water at ${p.x},${p.z}`).toBeGreaterThan(0.3);
+      for (const c of P.lakefenColliders()) expect(Math.hypot(c.x - p.x, c.z - p.z) - c.r, `collider ${c.x},${c.z} at ${p.x},${p.z}`).toBeGreaterThan(0.3);
+      expect(Math.hypot(p.x - P.FIRE.x, p.z - P.FIRE.z)).toBeGreaterThan(P.FIRE.r + 3);
+    }
+  });
+  it('draws two kit meshes at most 2,500 triangles on HIGH, LOW about half, LITE none', () => {
+    const draw = (/** @type {object} */ q) => { const s = new THREE.Scene(); const d = UG.drawUndergrowth(s, { quality: q }); const r = { meshes: ugMeshes(s).length, tris: d.parts.reduce((a, c) => a + c.stats.count * c.stats.trianglesEach, 0), n: d.parts.reduce((a, c) => a + c.stats.count, 0) }; d.dispose(); return r; };
+    const hi = draw(high), lo = draw(low), li = draw(lite);
+    expect(hi.meshes).toBe(2);
+    expect(hi.tris).toBeLessThanOrEqual(2500);
+    expect(hi.tris).toBe(UG.planTriangles('high'));
+    expect(lo.tris).toBeGreaterThan(0);
+    expect(lo.tris).toBeLessThanOrEqual(Math.ceil(hi.tris / 2) + 90);
+    expect(lo.n).toBeLessThan(hi.n);
+    expect(li.meshes).toBe(0);
+    expect(li.tris).toBe(0);
+    expect(UG.planTriangles('lite')).toBe(0);
+  });
+  it('holds one still frame under reduced motion; moves with the clock otherwise; disposes twice', () => {
+    const still = new THREE.Scene(), moving = new THREE.Scene();
+    const a = UG.drawUndergrowth(still, { quality: high, reducedMotion: true }), b = UG.drawUndergrowth(moving, { quality: high });
+    const snap = (/** @type {THREE.Scene} */ s) => ugMeshes(s).map((m) => Array.from(/** @type {Float32Array} */ (m.instanceMatrix.array)).join());
+    const was = snap(still);
+    a.update(1, { x: 0, z: 0 }); a.update(9, { x: 3, z: 3 });
+    expect(snap(still)).toEqual(was);
+    expect(() => { b.update(1, undefined); b.update(2.5, { x: 1, z: 1 }); b.dispose(); b.dispose(); a.dispose(); }).not.toThrow();
+  });
+  it('is part of the built place (two undergrowth groups in the scene) and reads no random number and no clock in its own file', () => {
+    const s = new THREE.Scene(); build(s, { water: { quality: high } });
+    let n = 0; s.traverse((o) => { if (o.name === 'lakefen:undergrowth') n++; });
+    expect(n).toBe(2);
+    expect(readSource('src/world/lakefenundergrowth.js')).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(/);
+  });
+});

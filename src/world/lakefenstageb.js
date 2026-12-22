@@ -11,7 +11,9 @@ import { addGround } from './lakefenground.js';
 import { addLandmark } from './lakefenlandmark.js';
 import { drawTent, drawLog, blanketGeometry } from './lakefencamp.js';
 import { drawBigPlants } from './lakefenplants.js';
+import { drawUndergrowth } from './lakefenundergrowth.js';
 
+/** @type {ReturnType<typeof drawUndergrowth> | null} */ let under = null; // the meadow drifts and buttercups (lakefenundergrowth.js)
 /** @type {ReturnType<typeof drawBigPlants> | null} */ let plants = null; // the kit's spruces (lakefenplants.js), drawn with the place, moved by its life
 
 const WOOD = 0x6a4c36, STONE = 0x8c8a94, LIT = 0xffd488, DARK_PAPER = 0xb9b0c4, REED = 0x8fa064, HEAD = 0x6b432c, PAD = 0x4e8a55;
@@ -91,6 +93,7 @@ function drawFen(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M) {
 ST.b = Object.freeze({
   draw(/** @type {THREE.Scene} */ scene, /** @type {string | undefined} */ tier, reducedMotion = false) {
     plants = drawBigPlants(scene, { quality: tier, reducedMotion });
+    under = drawUndergrowth(scene, { quality: tier, reducedMotion });
     const M = K.lakefenMaterials(tier);
     const kit = K.createKit('lakefenb');
     drawCamp(kit, M);
@@ -108,8 +111,8 @@ ST.b = Object.freeze({
   },
   colliders: () => [],
   life(/** @type {Parameters<typeof createLakefenLife>[0]} */ ctx) { // the spruces' wind rides on the life's own update and goes with it
-    const l = addLandmark(addGround(createLakefenLife(ctx), ctx), ctx), mine = plants;
+    const l = addLandmark(addGround(createLakefenLife(ctx), ctx), ctx), mine = plants, flora = under;
     let T = 0;
-    return { ...l, update(/** @type {number} */ dt, /** @type {number} */ t, /** @type {{ x: number, z: number } | undefined} */ cat, /** @type {{ position: { x: number, z: number } } | undefined} */ cam) { T += Math.min(dt, 0.1); l.update(dt, t, cat, cam); mine?.update(T, cat); }, dispose() { l.dispose(); mine?.dispose(); if (plants === mine) plants = null; } };
+    return { ...l, update(/** @type {number} */ dt, /** @type {number} */ t, /** @type {{ x: number, z: number } | undefined} */ cat, /** @type {{ position: { x: number, z: number } } | undefined} */ cam) { T += Math.min(dt, 0.1); l.update(dt, t, cat, cam); mine?.update(T, cat); flora?.update(T, cat); }, dispose() { l.dispose(); mine?.dispose(); flora?.dispose(); if (under === flora) under = null; if (plants === mine) plants = null; } };
   },
 });
