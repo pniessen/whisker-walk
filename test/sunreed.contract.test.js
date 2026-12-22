@@ -724,3 +724,74 @@ describe('Sunreed: the first view (beauty pass)', async () => {
     expect(names.has('sunreed:solid') && names.has('sunreedb:solid')).toBe(true);
   });
 });
+
+describe('Sunreed: the painted ground (the shared nature kit, src/world/natureground*.js; sunreedground.js)', async () => {
+  const K = await import('../src/world/natureground.js');
+  const SG = await import('../src/world/sunreedground.js');
+  const isLawn = (/** @type {THREE.Object3D} */ c) => /** @type {THREE.Mesh<THREE.PlaneGeometry>} */ (c).isMesh && c.userData.ground && /** @type {THREE.Mesh<THREE.PlaneGeometry>} */ (c).geometry.parameters?.width === 120;
+  const scene = new THREE.Scene();
+  build(scene);
+  const lawn = /** @type {THREE.Mesh} */ (scene.children.find(isLawn));
+  const bytes = K.paintBytes(SG.SUNREED_GROUND_RECIPE);
+  const R = SG.SUNREED_GROUND_RECIPE.box;
+  const at = (/** @type {number} */ x, /** @type {number} */ z) => { const i = Math.floor(((x - R.minX) / (R.maxX - R.minX)) * bytes.w), j = Math.floor(((z - R.minZ) / (R.maxZ - R.minZ)) * bytes.h), o = (j * bytes.w + i) * 4; return [...bytes.data.slice(o, o + 4)]; };
+  it('paints the 120 m lawn itself, edge to edge (the kit\'s material, read by world x and z), with no new mesh, no strips laid on the paths and the same ground for the same seed', () => {
+    expect(lawn.material).toBeInstanceOf(K.PaintedGroundMaterial);
+    expect(R).toEqual({ minX: -60, maxX: 60, minZ: -60, maxZ: 60 });
+    expect(scene.children.filter((c) => c.name.startsWith('natureground'))).toEqual([]);
+    expect(Math.max(bytes.w, bytes.h)).toBeLessThanOrEqual(1024);
+    expect(K.paintBytes({ ...SG.SUNREED_GROUND_RECIPE, key: undefined }).data).toEqual(bytes.data);
+  });
+  it('paints green on the bank, sand in the west and the paths calm (the clearest strip)', () => {
+    const g = at(14, -12), s = at(-30, 20);
+    expect(g[1]).toBeGreaterThan(g[2] + 20);
+    expect(s[0]).toBeGreaterThan(s[2] + 40);
+    expect(s[0]).toBeGreaterThan(g[0]);
+    for (const g2 of PP.PATHS) for (const [ax, az, bx, bz] of g2.segs) expect(at((ax + bx) / 2, (az + bz) / 2)[3] / 255, `path ${ax},${az}`).toBeLessThan(0.25);
+  });
+  it('strews stones, pebbles and dry tufts in the life: one mesh within 2,500 triangles, about half on LOW, none on LITE, off the paths, colliders, fields, yard, river and decks, and gives the old lawn back on dispose', () => {
+    const counts = /** @type {Record<string, number>} */ ({});
+    for (const [name, tier] of /** @type {[string, unknown][]} */ ([['high', null], ['low', { name: 'low', rung: 3 }], ['lite', { name: 'low', label: 'lite', rung: 5 }]])) {
+      const s2 = new THREE.Scene();
+      const life = /** @type {{ dispose: () => void }} */ (build(s2).life({ tier }));
+      const d = /** @type {THREE.Mesh} */ (s2.getObjectByName('natureground:dressing'));
+      counts[name] = d?.isMesh ? d.geometry.attributes.position.count / 3 : 0;
+      const turf = /** @type {THREE.Mesh} */ (s2.children.find(isLawn));
+      expect(turf.material).toBeInstanceOf(K.PaintedGroundMaterial);
+      life.dispose();
+      expect(s2.getObjectByName('natureground:dressing')).toBeUndefined();
+      expect(turf.material).not.toBeInstanceOf(K.PaintedGroundMaterial);
+    }
+    expect(counts.high).toBeGreaterThan(1200);
+    expect(counts.high).toBeLessThanOrEqual(2500);
+    expect(counts.low / counts.high).toBeGreaterThan(0.3);
+    expect(counts.low / counts.high).toBeLessThan(0.7);
+    expect(counts.lite).toBe(0);
+    const solid = PP.pyramidsColliders();
+    const places = SG.sunreedDressingPlacements();
+    expect(SG.sunreedDressingPlacements()).toEqual(places);
+    expect(places.length).toBeGreaterThan(50);
+    for (const p of places) {
+      expect(PP.pathGap(p.x, p.z), `${p.kind} ${p.x},${p.z}`).toBeGreaterThan(0);
+      expect(solid.every((c) => Math.hypot(p.x - c.x, p.z - c.z) >= c.r), `${p.kind} ${p.x},${p.z}`).toBe(true);
+      expect(PP.inWater(p.x, p.z)).toBe(false);
+      expect(PP.BEAN_FIELDS.some((f) => p.x > f.minX && p.x < f.maxX && p.z > f.minZ && p.z < f.maxZ)).toBe(false);
+      expect(Math.hypot(p.x - PP.GRAIN_YARD.x, p.z - PP.GRAIN_YARD.z)).toBeGreaterThan(PP.GRAIN_YARD.r);
+      expect(p.x).toBeGreaterThan(B.minX); expect(p.x).toBeLessThan(PP.RIVER.minX); expect(p.z).toBeGreaterThan(B.minZ); expect(p.z).toBeLessThan(B.maxZ);
+    }
+  });
+  it('holds still: no clock or random number in the ground, and the stones do not move, under reduced motion or not', () => {
+    expect(readSource('src/world/sunreedground.js')).not.toMatch(/Math\.random\(|Date\.now\(|performance\.now\(/);
+    const mk = (/** @type {boolean} */ reducedMotion) => {
+      const s2 = new THREE.Scene(), life = /** @type {any} */ (build(s2).life({ reducedMotion })), d = /** @type {THREE.Mesh} */ (s2.getObjectByName('natureground:dressing'));
+      const a = [...d.geometry.attributes.position.array.slice(0, 90)];
+      life.update(0.1, 5, { x: 10, z: 10 }); life.update(0.1, 9, { x: 10, z: 10 });
+      return { a, b: [...d.geometry.attributes.position.array.slice(0, 90)], life };
+    };
+    const still = mk(true), live = mk(false);
+    expect(still.b).toEqual(still.a);
+    expect(live.b).toEqual(live.a);
+    expect(still.a).toEqual(live.a);
+    still.life.dispose(); live.life.dispose();
+  });
+});
