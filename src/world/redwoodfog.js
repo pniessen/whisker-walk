@@ -1,7 +1,7 @@
 // =============================================================================
 // REDWOOD FOG (slice 1: the place). Behind ?redwoodfog=1 only: no catalog row, no map place, no gate, no story, no jobs, nothing alive. Draws no random number and reads no clock; builds in
 // withLocalUuids. The plan's numbers are redwoodfogplan.js (the paths, the creek, the logs, the colliders, the ground she can climb); the drawn grove is the lazy stage (redwoodfogstageb.js).
-// The fog is fixed at its mid value here: the slow rise and fall (design section 4) needs a frame update, which belongs to the life slice.
+// The fog is set at its mid value here; the slow rise and fall (design section 4) is the life's (slice 2: redwoodfoglife.js, lazy: a jay, five slugs, the fog, the sound spots).
 // =============================================================================
 
 import * as THREE from 'three';
@@ -56,7 +56,7 @@ export function build(/** @type {import('three').Scene} */ scene) {
       puddles: [],
       groundBounce: P.LOOK.fern,
       skyDusk: { top: 0x2b3a5c, horizon: 0x8a6a70 },
-      life: () => ({ update() {}, dispose() {} }),
+      life: (/** @type {Record<string, unknown>} */ ctx) => ST.b?.life?.({ scene, reducedMotion: !!ctx?.reducedMotion, audio: ctx?.audio, tier: ctx?.tier }) ?? { update() {}, dispose() {} },
     };
   });
 }

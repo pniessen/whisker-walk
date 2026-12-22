@@ -188,3 +188,89 @@ describe('Redwood Fog: the built world', async () => {
     expect(fade).not.toBeNull();
   });
 });
+
+// Slice 2 (the life): a jay, five slugs, the fog's slow cycle and the sound spots, all a pure function of one clock.
+describe('Redwood Fog: the life (slice 2)', async () => {
+  const LP = await import('../src/world/redwoodfoglifeplan.js');
+  const Q = await import('../src/world/redwoodfoglifepose.js');
+  const { readSource } = await import('./helpers/readsrc.js');
+  const { AREA_LOADERS } = await import('../src/world/areas.js');
+  const pack = await AREA_LOADERS.redwoodfog();
+  const build = () => { const s = new THREE.Scene(); return { s, area: pack.world.build(s, {}) }; };
+  it('builds a life that disposes cleanly, twice', () => {
+    const { s, area } = build();
+    const life = area.life({});
+    expect(() => { life.update(0.016, 0, { x: 0, z: 20 }); life.dispose(); life.dispose(); life.update(0.016, 0, undefined); }).not.toThrow();
+    expect(s.getObjectByName('redwoodfog:life')).toBeUndefined();
+  });
+  it('draws one jay and the plan\'s slugs, at their own spots', () => {
+    const { s, area } = build();
+    const life = area.life({});
+    expect(life.group.children.map((c) => c.name).sort()).toEqual(['redwoodfog:jay', ...LP.SLUG_SPOTS.map((_p, i) => 'redwoodfog:slug' + i)].sort());
+    expect(life.state().slugs).toBe(LP.LIFE_COUNTS.slugs);
+    const jay = life.group.getObjectByName('redwoodfog:jay');
+    expect([jay.position.x, jay.position.z]).toEqual([LP.JAY_PORCH.x, LP.JAY_PORCH.z]);
+    life.dispose();
+    expect(s.children.some((c) => c.name === 'redwoodfog:life')).toBe(false);
+  });
+  it('flies the jay between its two spots no faster than a walk, and it is a pure function of T', () => {
+    const a = {}, b = {};
+    let prev = null;
+    for (let T = 0; T < 200; T += 0.1) {
+      Q.jayPose(T, a);
+      if (prev) expect(Math.hypot(a.x - prev.x, a.z - prev.z) / 0.1).toBeLessThanOrEqual(Q.JAY_SPEED + 1e-6);
+      prev = { x: a.x, z: a.z };
+    }
+    Q.jayPose(5, a); Q.jayPose(5, b);
+    expect(a).toEqual(b);
+    Q.jayPose(Q.JAY_REST + Q.FLIGHT_S + 1, a);
+    expect([a.x, a.z]).toEqual([LP.JAY_TRAIL.x, LP.JAY_TRAIL.z]);
+  });
+  it('keeps each slug within a metre of its hiding spot', () => {
+    const o = {};
+    LP.SLUG_SPOTS.forEach((s, i) => { for (let T = 0; T < 300; T += 7) { Q.slugPose(i, T, o); expect(Math.hypot(o.x - s.x, o.z - s.z)).toBeLessThan(1); } });
+  });
+  it('keeps the fog soft and never under the plan\'s floors, and half-way when still', () => {
+    const f = {};
+    for (let T = 0; T <= LP.FOG.cycleS; T += 1.5) { Q.fogAt(T, f); expect(f.near).toBeGreaterThanOrEqual(LP.FOG.nearFloorM); expect(f.far).toBeGreaterThanOrEqual(LP.FOG.farFloorM); }
+    const { s, area } = build();
+    const life = area.life({ reducedMotion: false });
+    for (let i = 0; i < 400; i++) life.update(0.1, i * 0.1, undefined);
+    expect(s.fog.far).toBeGreaterThanOrEqual(LP.FOG.farFloorM);
+    expect(s.fog.far).not.toBe(Q.fogAt(0, {}, true).far);
+    life.dispose();
+  });
+  it('holds everything still under reduced motion', () => {
+    const run = (reducedMotion) => { const { s, area } = build(), life = area.life({ reducedMotion }); for (let i = 0; i < 60; i++) life.update(0.1, i * 0.1, { x: -6, z: 14 }); const o = { j: life.state().jay, f: s.fog.far }; life.dispose(); return o; };
+    const a = run(true), b = run(true);
+    expect(a).toEqual(b);
+    expect(a.j.flying).toBe(false);
+    expect([a.j.x, a.j.z]).toEqual([LP.JAY_PORCH.x, LP.JAY_PORCH.z]);
+  });
+  it('turns the jay to the cat when she is near the porch, and not when she is far', () => {
+    const { area } = build(), life = area.life({});
+    life.update(0.1, 0, { x: LP.JAY_PORCH.x - 3, z: LP.JAY_PORCH.z });
+    expect(life.state().jay.notice).toBeGreaterThan(0.9);
+    life.update(0.1, 0.1, { x: -40, z: 30 });
+    expect(life.state().jay.notice).toBe(0);
+    life.dispose();
+  });
+  it('rings only existing sounds, one by one, and only near a sound spot', () => {
+    const { area } = build(), rung = [];
+    const audio = new Proxy({}, { get: (_t, name) => (v) => rung.push([name, v]) });
+    const life = area.life({ audio });
+    life.update(0.1, 0, { x: -40, z: 30 });
+    expect(rung).toEqual([]);
+    for (let i = 0; i < 300; i++) life.update(0.1, i * 0.1, { x: LP.SOUND_SPOTS[1].x, z: LP.SOUND_SPOTS[1].z });
+    const names = new Set(rung.map((r) => r[0]));
+    const sounds = readSource('src/audiosounds.js');
+    for (const n of Object.values(Q.SOUND_OF).map((p) => p[0])) expect(sounds, n).toMatch(new RegExp('\\b' + n + '\\('));
+    expect(names.size).toBeGreaterThan(0);
+    for (const [, v] of rung) expect(v).toBeLessThanOrEqual(1);
+    life.dispose();
+  });
+  it('reads no clock and draws no random number, and the pose file holds no THREE', () => {
+    for (const f of ['src/world/redwoodfoglifeplan.js', 'src/world/redwoodfoglifepose.js', 'src/world/redwoodfoglife.js']) expect(readSource(f), f).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(/);
+    expect(readSource('src/world/redwoodfoglifepose.js')).not.toMatch(/from 'three'/);
+  });
+});

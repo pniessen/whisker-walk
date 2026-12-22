@@ -4,6 +4,7 @@ import { ST } from './redwoodfogstages.js';
 import * as K from './hollowkit.js';
 import { redwoodfogMaterials, drawTrunks, drawFarCards, drawCreek, drawFootbridge, drawLogs, drawCabin, drawFerns, drawLanding } from './redwoodfogdraw.js';
 import { createRedwoodfogFade } from './redwoodfogfade.js';
+import { createRedwoodfogLife } from './redwoodfoglife.js';
 
 ST.b = Object.freeze({
   draw(/** @type {import('three').Scene} */ scene) {
@@ -22,4 +23,5 @@ ST.b = Object.freeze({
     fade.attach();
   },
   colliders: () => [],
+  life: createRedwoodfogLife,
 });
