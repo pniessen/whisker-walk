@@ -875,3 +875,42 @@ describe('Alpine Village: the landmark and walls pass (fountain courses, quoins,
     expect(WL.createAlpineWalls({ scene: new THREE.Scene(), tier: { shadows: false } }).triangles).toBe(0);
   });
 });
+
+describe('Alpine Village: the first view (tussock grass and harebells by the arrival lane, src/world/alpinefirstview.js)', async () => {
+  const F = await import('../src/world/alpinefirstview.js');
+  const mk = (/** @type {any} */ tier, /** @type {boolean} */ reducedMotion) => { const scene = new THREE.Scene(), life = /** @type {any} */ (build(scene).life({ reducedMotion, tier })); return { scene, life }; };
+  const tris = (/** @type {any} */ x) => x.life.firstView.reduce((/** @type {number} */ n, /** @type {any} */ p) => n + p.stats.count * p.stats.trianglesEach, 0);
+  const draws = (/** @type {any} */ x) => x.life.firstView.reduce((/** @type {number} */ n, /** @type {any} */ p) => n + p.stats.draws, 0);
+  it('is the same plan every time, inside its zone, off every path and collider, on the ground, the sprays sharing a stand\'s root, counts capped', () => {
+    const a = F.standPlan(), z = F.FIRST_VIEW_ZONE;
+    expect(F.standPlan()).toEqual(a);
+    expect(a).toHaveLength(F.STANDS);
+    expect(F.sprayPlan().length).toBeLessThanOrEqual(a.length);
+    for (const s of [...a, ...F.sprayPlan()]) {
+      expect(s.x >= z.minX - 0.3 && s.x <= z.maxX + 0.3 && s.z >= z.minZ - 0.3 && s.z <= z.maxZ + 0.3, `${s.x},${s.z} in the zone`).toBe(true);
+      expect(P.pathGap(s.x, s.z), `${s.x},${s.z} off the paths`).toBeGreaterThan(1);
+      expect(s.y).toBeCloseTo(P.slopeY(s.x, s.z), 5);
+      expect(colliders.every((c) => Math.hypot(s.x - c.x, s.z - c.z) >= c.r + 0.3), `${s.x},${s.z} clear of colliders`).toBe(true);
+    }
+    for (const s of F.sprayPlan()) expect(a.some((g) => Math.hypot(g.x - s.x, g.z - s.z) < 0.3), 'a spray rises from a stand\'s root').toBe(true);
+    expect(readSource('src/world/alpinefirstview.js')).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(/);
+  });
+  it('is two draws and under 1,500 triangles on HIGH, about half on LOW, nothing on LITE, adds no collider, and holds one still frame under reduced motion', () => {
+    const hi = mk(null, false), lo = mk({ name: 'low' }, false), lite = mk({ shadows: false, bare: true }, false);
+    expect(draws(hi)).toBe(2);
+    expect(tris(hi)).toBeGreaterThan(700);
+    expect(F.standPlan().every((s) => s.scale >= 1 && s.scale <= 1.5)).toBe(true); // the kit's natural size, never a boulder
+    expect(tris(hi)).toBeLessThanOrEqual(1500);
+    expect(tris(lo)).toBeGreaterThan(0);
+    expect(tris(lo)).toBeLessThanOrEqual(tris(hi) / 2 + 150);
+    expect(tris(lite)).toBe(0);
+    expect(P.alpineVillageColliders()).toEqual(build(new THREE.Scene()).colliders);
+    const still = mk(null, true), uni = () => still.life.firstView.map((/** @type {any} */ p) => p.object.children[0].material.userData.plantUniforms.uTime.value);
+    const before = uni();
+    for (let i = 0; i < 20; i++) still.life.update(1 / 30, i / 3, { x: 3, z: 34 });
+    expect(uni()).toEqual(before);
+    still.life.dispose();
+    expect(still.life.firstView[0].object.parent).toBeNull();
+    for (const x of [hi, lo, lite]) x.life.dispose();
+  });
+});
