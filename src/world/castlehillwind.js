@@ -12,7 +12,7 @@ import * as P from './castlehillplan.js';
 
 /** @typedef {{ name?: string, shadows?: boolean, rung?: number, bare?: boolean } | null | undefined} Tier */
 const clamp01 = (/** @type {number} */ v) => (v < 0 ? 0 : v > 1 ? 1 : v);
-export const WIND_MESHES = Object.freeze(['castlehill:leaves', 'castlehill:hedge', 'castlehill:tufts', 'castlehill:tuft', 'castlehill:cloth']);
+export const WIND_MESHES = Object.freeze(['castlehill:treeA', 'castlehill:treeB', 'castlehill:leaves:grove','castlehill:hedge', 'castlehill:tufts', 'castlehill:tuft', 'castlehill:cloth']);
 export const DRIFT_MESH = 'castlehill:breeze';
 export const STILL_T = 4, STILL_AMP = 0.5; // reduced motion: one fixed, pleasant lean
 export const DIR = Object.freeze({ x: 0.83, z: 0.55 }); // the way the air goes (the sun lies the other way)
@@ -35,7 +35,7 @@ const POLES = [P.NOOK_GATE, P.NOOK_LOOKOUT].map((n) => ({ x: n.x + (n.x < 0 ? -1
 export function swayWeight(/** @type {string} */ mesh, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z) {
   const g = P.hillY(x, z);
   switch (mesh) {
-    case 'castlehill:leaves': return clamp01((y - g - 1.2) / 3.4); // a crown: the low leaves hold, the top and the outer lumps move
+    case 'castlehill:treeA': case 'castlehill:treeB': case 'castlehill:leaves': case 'castlehill:leaves:grove': return clamp01((y - g - 1.2) / 3.4); // a crown: the low leaves hold, the top and the outer lumps move
     case 'castlehill:hedge': return 0.55 * clamp01((y - 0.2) / 2.6); // the hedge's top rolls a little
     case 'castlehill:tufts': return 0.55 * clamp01((y - g - 0.03) / 0.85) ** 1.2; // cocksfoot: the blade tips nod, the root stays
     case 'castlehill:tuft': return 0.5 * clamp01((y - g) / 1.2) ** 1.3;
