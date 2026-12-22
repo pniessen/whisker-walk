@@ -3,7 +3,7 @@ import { ST } from './aurorastages.js';
 import { createColony } from './auroracolony.js';
 import { createRockBark } from './aurorarockbark.js'; // the rock and bark beauty pass
 import { createShade } from './aurorashade.js'; // the light and colour beauty pass
-import { createBigPlants } from './aurorabigplants.js'; // the big plants beauty pass (kit spruce and scrub)
+import { createBigPlants } from './aurorabigplants.js'; import { createWaterWeather } from './aurorawater.js'; // the big plants (kit spruce and scrub) and the water and weather (pancake ice, the ice edge) beauty passes
 
 /** @typedef {ReturnType<typeof import('./auroraslidelive.js').createSlideLive>} SlideLive */
 /** The life of the place: the slide's own life (stage c) and the colony's, answering the one button between them (the slide first: "Hop off" is always the offer while she slides). */
@@ -13,13 +13,13 @@ function life(/** @type {{ scene: import('three').Scene, slide?: SlideLive | nul
   const rocks = createRockBark({ scene: ctx.scene, tier: ctx.tier });
   const shade = createShade({ scene: ctx.scene, tier: ctx.tier }); // the light and colour beauty pass
   const plants = createBigPlants({ scene: ctx.scene, tier: ctx.tier, reducedMotion: ctx.reducedMotion }); // the big plants beauty pass
-  /** @type {{ interact: () => string | null }} */ let asked = colony;
+  const sea = createWaterWeather({ scene: ctx.scene, tier: ctx.tier, reducedMotion: ctx.reducedMotion }); /** @type {{ interact: () => string | null }} */ let asked = colony;
   return {
     colony,
     update(/** @type {number} */ dt = 0, /** @type {number} */ t = 0, /** @type {import('./auroraslidelive.js').CatPos | null} */ catPos = null, /** @type {import('three').Camera | null} */ camera = null, /** @type {import('./auroraslidelive.js').SSession | null} */ session = null) {
       slide?.frame(dt, t, catPos, camera, session);
       colony.frame(dt, t, catPos, camera, session);
-      plants.update(t, catPos);
+      plants.update(t, catPos); sea.update(t, catPos);
     },
     promptAt(/** @type {import('./auroraslidelive.js').CatPos | null} */ catPos) {
       const line = slide?.promptAt(catPos);
@@ -28,7 +28,7 @@ function life(/** @type {{ scene: import('three').Scene, slide?: SlideLive | nul
       return colony.promptAt(catPos);
     },
     interact: () => asked.interact(),
-    dispose() { slide?.dispose(); colony.dispose(); rocks.dispose(); shade.dispose(); plants.dispose(); },
+    dispose() { slide?.dispose(); colony.dispose(); rocks.dispose(); shade.dispose(); plants.dispose(); sea.dispose(); },
   };
 }
 

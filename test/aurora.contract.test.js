@@ -858,3 +858,55 @@ describe('Aurora Ice Bay beauty pass: light and colour (aurorashade.js)', () => 
     expect(pos()).toEqual(pos());
   });
 });
+
+// ---- beauty pass: water and weather (aurorawater.js) ------------------------------------------------------------------------------------
+describe('Aurora Ice Bay beauty pass: water and weather (aurorawater.js)', () => {
+  const WM = async () => await import('../src/world/aurorawater.js');
+  const drawn = (/** @type {THREE.Scene} */ s) => { let tris = 0, draws = 0; s.traverse((o) => { const m = /** @type {THREE.Mesh} */ (o); if (!m.isMesh) return; draws++; tris += (m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count) / 3; }); return { tris, draws }; };
+  it('is the same every time, in the sea past the north edge, clear of the floes, with the triangles capped', async () => {
+    const M = await WM();
+    const plan = M.waterPlan();
+    expect(JSON.stringify(M.waterPlan())).toBe(JSON.stringify(plan));
+    expect(plan.plates.length).toBeGreaterThanOrEqual(40);
+    expect(M.planTris(plan)).toBeLessThanOrEqual(M.AW.maxTris);
+    for (const p of plan.plates) {
+      expect(p.z + p.r, `${p.x},${p.z} lies in the water, past the ice edge`).toBeLessThan(P.SHORE_Z);
+      expect(p.z - p.r).toBeGreaterThan(M.AW.zone.minZ);
+      expect(p.x).toBeGreaterThan(M.AW.zone.minX);
+      expect(p.x).toBeLessThan(M.AW.zone.maxX);
+      expect(p.z, 'out of the walk: no path, collider or story point is in the sea').toBeLessThan(B.minZ);
+      expect(p.r, 'a plate is a size a child notices').toBeGreaterThan(0.5);
+      for (const f of P.FLOES) expect(Math.hypot(f.x - p.x, f.z - p.z), 'not on a floe').toBeGreaterThan(f.r + p.r);
+    }
+    expect(readSource('src/world/aurorawater.js')).not.toMatch(/Math\.random\(|Date\.now\(|performance\.now\(/);
+  });
+  it('draws at most two meshes and 2,500 triangles, about half on the low rung, nothing on the bare one, and the colliders and waters are untouched', async () => {
+    const M = await WM();
+    const full = new THREE.Scene(), low = new THREE.Scene(), bare = new THREE.Scene();
+    const a = M.createWaterWeather({ scene: full }), b = M.createWaterWeather({ scene: low, tier: { name: 'low' } }), c = M.createWaterWeather({ scene: bare, tier: { bare: true } });
+    const F = drawn(full), L = drawn(low);
+    expect(F.draws).toBeLessThanOrEqual(2);
+    expect(F.tris).toBeLessThanOrEqual(2500);
+    expect(L.tris).toBeLessThanOrEqual(F.tris * 0.6);
+    expect(L.tris).toBeGreaterThan(F.tris * 0.3);
+    expect(bare.children).toHaveLength(0);
+    const area = build(new THREE.Scene());
+    expect(area.waters, 'the world has no wading water: the pass only draws').toEqual([]);
+    expect(P.auroraColliders()).toEqual(area.colliders);
+    a.dispose(); b.dispose(); c.dispose();
+    expect(full.children).toHaveLength(0);
+  });
+  it('moves on the clock and holds one still frame in reduced motion', async () => {
+    const M = await WM();
+    const snap = (/** @type {boolean} */ still, /** @type {number} */ t) => {
+      const s = new THREE.Scene(), w = M.createWaterWeather({ scene: s, reducedMotion: still });
+      w.update(t, { x: 0, z: 0 });
+      const out = s.children.map((o) => { const m = /** @type {THREE.InstancedMesh} */ (o); return m.isInstancedMesh ? Array.from(m.instanceMatrix.array) : Array.from(m.geometry.attributes.position.array); });
+      w.dispose();
+      return JSON.stringify(out);
+    };
+    expect(snap(true, 5)).toBe(snap(true, 50));
+    expect(snap(false, 5)).toBe(snap(false, 5));
+    expect(snap(false, 5)).not.toBe(snap(false, 50));
+  });
+});
