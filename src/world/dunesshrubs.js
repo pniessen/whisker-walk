@@ -12,7 +12,7 @@ import { makeShrub, tierName } from './natureplant.js';
 const TAMARISK = Object.freeze([0x6d8f60, 0x7d9c6c, 0x5c7f52]);
 const OLEANDER = Object.freeze([0x4f7d48, 0x5f8e50, 0x44703f]);
 const BLOSSOM = Object.freeze([0xeaa6b8, 0xf3c5cf, 0xe38aa2]);
-const CLUMPS = 4;
+const CLUMPS = 3;
 
 /** The shrubs' places: { x, z, scale, kind } (kind 'tamarisk' | 'oleander'). Pure and seeded; clumps of one to three round the pool. */
 export function shrubPlan() {
@@ -41,7 +41,7 @@ export function shrubPlan() {
 }
 
 /** Both shrub meshes in one group, ready to add to the scene: { object, update(t, cat), dispose(), plan }. `tier` is the walk's tier, `reducedMotion` holds the still frame. */
-export function createShrubs(/** @type {{ tier?: any, reducedMotion?: boolean }} */ o = {}) {
+export function createShrubs(/** @type {{ tier?: import('./natureplantbase.js').TierLike, reducedMotion?: boolean }} */ o = {}) {
   const plan = shrubPlan();
   const mk = (/** @type {'tamarisk' | 'oleander'} */ kind) => {
     const low = tierName(o.tier) === 'low'; // (LOW keeps every other one first, so it is at most half before the kit thins it again)

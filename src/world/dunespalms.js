@@ -51,7 +51,7 @@ export function palmTrunk(p, spine) {
       const diamond = (s + k) % 2 ? 0.8 : 1.06; // the pattern of the leaf bases
       const foot = 0.74 + 0.26 * Math.min(1, t * 8); // sand-worn at the foot
       const crown = t > 0.93 ? 0.62 : 1;
-      _c.setHex(k % 2 ? 0xa88458 : 0x8c6a44).multiplyScalar(bark * diamond * foot * crown);
+      _c.setHex(k % 2 ? 0xb89462 : 0x74532f).multiplyScalar(bark * diamond * foot * crown);
       col.push(_c.r, _c.g, _c.b);
     }
   }
@@ -127,7 +127,7 @@ export function drawPalmBig(kit, M, p) {
     const L = reach * (0.85 + 0.3 * hash01(p.x, p.z, 90 + f));
     const lift = young ? [0.8, 0.6, 0.4][f % 3] : [0.65, 0.45, 0.2, 0.05][f % 4]; // the young stand up; the old arch and hang
     const dry = f === 5 && hash01(p.x, p.z, 7) > 0.35;
-    kit.put('soft', M.paint, frondGeo(top, a, L, lift, dry ? 0x7c7a3a : f % 2 ? 0x2f6a34 : 0x3a7a3a, dry ? 0xb4ad5c : f % 2 ? 0x7cb258 : 0x8cc062, 9, 1.05), { noCast: true });
+    kit.put('soft', M.paint, frondGeo(top, a, L, lift, dry ? 0x7c7a3a : f % 2 ? 0x2f6a34 : 0x3a7a3a, dry ? 0xb4ad5c : f % 2 ? 0x7cb258 : 0x8cc062, 8, 1.05), { noCast: true });
   }
   if (!young) { // the dead skirt: four old fronds hanging straight down round the shaft, brown
     for (let f = 0; f < 3; f++) {
