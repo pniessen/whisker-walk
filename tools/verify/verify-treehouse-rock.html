@@ -1,0 +1,69 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Treehouse: rock and bark pictures</title>
+<style>html,body{margin:0;overflow:hidden;background:#000}</style>
+<!-- The built village (no life), the walk's renderer rig, a clear-day sun, the cat and the play camera (7 m behind, 3.8 m up). Driven by tools/verify/treehouse-rock-shot.mjs: window.__shot(name). -->
+<script type="module">
+  import * as THREE from 'three';
+  import { setUpRenderer } from '/src/boot/rendersetup.js';
+  import { createSun, createFill } from '/src/render/rig.js';
+  import { buildCat } from '/src/cat/model.js';
+  import { facingYaw } from '/src/traversal.js';
+  import { loadTreehouseStages } from '/src/world/treehousestages.js';
+  import { build } from '/src/world/treehouse.js';
+
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  document.body.append(renderer.domElement);
+  const env = setUpRenderer(renderer, true);
+  renderer.setPixelRatio(1);
+  await loadTreehouseStages();
+  const scene = new THREE.Scene();
+  const area = build(scene);
+  scene.environment = env;
+  scene.environmentIntensity = 0.5;
+  const sun = createSun();
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  Object.assign(sun.shadow.camera, { left: -45, right: 45, top: 45, bottom: -45, near: 1, far: 200 });
+  const fill = createFill(area.groundBounce);
+  scene.add(sun, fill);
+  const camera = new THREE.PerspectiveCamera(62, innerWidth / innerHeight, 0.1, 300);
+  const cat = buildCat('tabby');
+  scene.add(cat);
+  const SPOTS = {
+    // [cat x, z, facing dx, dz] : the play camera behind her
+    'path-spawn': [0, 24, 0, -1],
+    'path-oak': [-1.5, 13, 0.1, -1],
+    'path-bakery': [-5.4, 15.8, -0.8, -0.5],
+    'path-bridge': [-1.5, 6.3, 0.9, -0.5],
+    'path-books': [4.5, 4, 1, -0.4],
+    // a free camera: { eye, look }
+    'oak-close': { eye: [-3, 1.0, 2.5], look: [0, 1.8, -4], cat: false },
+    'trunk-close': { eye: [2.5, 1.0, 0.5], look: [0, 1.2, -5], cat: false },
+    'hut-close': { eye: [-6.5, 1.0, 13.5], look: [-9.6, 2.2, 7.5], cat: false },
+    'cat-oak': { eye: [-3.5, 1.2, 1.2], look: [0, 1.0, -4], cat: [-1.4, -0.5, 0.4, -1] },
+    'overview': { eye: [0, 30, 42], look: [0, 4, -4], cat: false },
+  };
+  window.__spots = Object.keys(SPOTS);
+  window.__shot = (name) => {
+    const s = SPOTS[name];
+    camera.aspect = innerWidth / innerHeight;
+    renderer.setSize(innerWidth, innerHeight);
+    const put = (x, z, dx, dz) => { cat.position.set(x, area.ground.y(x, z), z); cat.rotation.set(0, facingYaw(dx, dz), 0); cat.visible = true; };
+    if (Array.isArray(s)) {
+      const [x, z, dx, dz] = s; const n = Math.hypot(dx, dz); const ux = dx / n; const uz = dz / n; const gy = area.ground.y(x, z);
+      put(x, z, dx, dz);
+      camera.fov = 62; camera.updateProjectionMatrix();
+      camera.position.set(x - ux * 7, gy + 3.8, z - uz * 7);
+      camera.lookAt(x + ux * 2, gy + 0.8, z + uz * 2);
+    } else {
+      if (s.cat) { const [x, z, dx, dz] = s.cat; put(x, z, dx, dz); } else cat.visible = false;
+      camera.fov = 62; camera.updateProjectionMatrix();
+      camera.position.set(...s.eye); camera.lookAt(...s.look);
+    }
+    renderer.render(scene, camera);
+    return name;
+  };
+  window.__stats = () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles });
+  window.__ready = true;
+</script>
