@@ -577,3 +577,69 @@ describe('Kettle Quay: the story (Last Boat Home, slice 3)', () => {
     expect(moving[0]).not.toBe(moving[1]);
   });
 });
+
+describe('Kettle Quay: the painted ground (beauty pass, ground texture)', () => {
+  /** @type {any} */ let G, NG;
+  beforeAll(async () => {
+    G = await import('../src/world/kettlequayground.js');
+    NG = await import('../src/world/natureground.js');
+  });
+  const lifeOf = (/** @type {Record<string, unknown>} */ o = {}) => { const sc = new THREE.Scene(), a = build(sc), life = a.life({ ...o }); return { sc, a, life, dress: () => /** @type {any} */ (sc.getObjectByName('natureground:dressing')) }; };
+  const countOf = (/** @type {any} */ mesh) => (mesh ? mesh.geometry.attributes.position.count / 3 : 0);
+
+  it('paints the lawn and the stage\'s ground sheets with one painted material (no new draw), and gives the old ones back on dispose', () => {
+    const sc = new THREE.Scene(), a = build(sc);
+    const meshes = sc.children.filter((c) => /** @type {any} */ (c).isMesh && c.userData.ground);
+    const lawn = /** @type {any} */ (meshes.find((m) => !m.name.startsWith('kettlequay:'))), sheets = /** @type {any} */ (meshes.find((m) => m.name === 'kettlequay:ground'));
+    expect(lawn.material.isPaintedGround).toBe(true);
+    expect(sheets.material).toBe(lawn.material);
+    const life = a.life({});
+    life.dispose();
+    expect(lawn.material.isPaintedGround).not.toBe(true);
+    expect(sheets.material.isPaintedGround).not.toBe(true);
+  });
+  it('paints the same bytes every time from its seed, with the open floor\'s pattern faint and the roofs, paths and garden calm', () => {
+    const r = { ...G.KETTLEQUAY_GROUND_RECIPE, size: 160 };
+    const a = NG.paintBytes(r), b = NG.paintBytes(r);
+    expect(Buffer.from(a.data).equals(Buffer.from(b.data))).toBe(true);
+    const at = (/** @type {number} */ x, /** @type {number} */ z) => { const i = Math.floor(((x - r.box.minX) / (r.box.maxX - r.box.minX)) * a.w), j = Math.floor(((z - r.box.minZ) / (r.box.maxZ - r.box.minZ)) * a.h); return a.data[(j * a.w + i) * 4 + 3] / 255; };
+    expect(at(-10, 14), 'a street: only a faint flagstone').toBeLessThanOrEqual(0.4);
+    expect(at(-20, -26), 'a roof: no pattern').toBeLessThan(0.05);
+    expect(at(-30, 20), 'a path: calm').toBeLessThan(0.05);
+    expect(at(36, 0), 'the tea garden: calm').toBeLessThan(0.15);
+  });
+  it('strews the same pieces every time, inside the walk, off every path, collider, plate and riser, with its triangles capped at 2,500', () => {
+    const p = G.kettlequayDressingPlacements(), again = G.kettlequayDressingPlacements();
+    expect(p).toEqual(again);
+    const solid = R.istanbulCatsColliders(), tris = p.reduce((/** @type {number} */ n, /** @type {any} */ q) => n + NG.DRESS_TRIANGLES[q.kind], 0);
+    expect(tris).toBeLessThanOrEqual(2500);
+    expect(p.length).toBeGreaterThan(60);
+    for (const q of p) {
+      expect(q.x > B.minX + 1 && q.x < B.maxX - 1 && q.z > B.minZ + 1 && q.z < R.QUAY.maxZ - 1, 'inside the walk, short of the water').toBe(true);
+      expect(R.pathGap(q.x, q.z), 'off the paths').toBeGreaterThan(0.1);
+      expect(solid.some((c) => Math.hypot(q.x - c.x, q.z - c.z) < c.r + 0.1), 'off the colliders').toBe(false);
+      expect(FD.PLATES.some((pl) => Math.hypot(q.x - pl.x, q.z - pl.z) < 1), 'off the plates').toBe(false);
+      expect(Math.abs(ground.y(q.x + 0.5, q.z) - ground.y(q.x - 0.5, q.z)) < 0.06 && Math.abs(ground.y(q.x, q.z + 0.5) - ground.y(q.x, q.z - 0.5)) < 0.06, 'not on a riser').toBe(true);
+    }
+  });
+  it('is one draw call on HIGH, about half on LOW, none on LITE, and the same picture under reduced motion', () => {
+    const high = lifeOf({ tier: null }), low = lifeOf({ tier: { name: 'low', rung: 3 } }), lite = lifeOf({ tier: { label: 'lite', rung: 5 } });
+    const h = countOf(high.dress()), l = countOf(low.dress());
+    expect(h).toBeGreaterThan(0);
+    expect(h).toBeLessThanOrEqual(2500);
+    expect(l).toBeGreaterThan(0);
+    expect(l).toBeLessThanOrEqual(h * 0.65);
+    expect(lite.dress()?.geometry, 'LITE: no dressing mesh').toBeUndefined();
+    const still = lifeOf({ reducedMotion: true }), moving = lifeOf({ reducedMotion: false });
+    expect(Array.from(still.dress().geometry.attributes.position.array)).toEqual(Array.from(moving.dress().geometry.attributes.position.array));
+    const first = Array.from(moving.dress().geometry.attributes.position.array.slice(0, 90));
+    moving.life.update(0.5, 3, { x: 0, z: 30 });
+    expect(Array.from(moving.dress().geometry.attributes.position.array.slice(0, 90))).toEqual(first);
+  });
+  it('takes the dressing away with the life', () => {
+    const x = lifeOf({});
+    expect(x.dress()).toBeDefined();
+    x.life.dispose();
+    expect(x.sc.getObjectByName('natureground:dressing')).toBeUndefined();
+  });
+});
