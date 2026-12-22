@@ -79,14 +79,15 @@ const tint = (/** @type {number} */ hex, /** @type {number} */ k) => new THREE.C
 function strata(/** @type {ReturnType<typeof createAcc>} */ A, /** @type {Face} */ f, /** @type {(i: number) => boolean} */ keep) {
   // the row edges: edge k is its own slow wave (period 22 to 45 m, 0.4 to 0.9 m high) laid on a base height; the foot course's top is flat (the cat walks beside it)
   /** @type {number[]} */ const base = [f.y0 + 0.5, f.ledgeY];
-  for (let r = 0; base[base.length - 1] < f.y1 - 1.2; r++) base.push(base[base.length - 1] + lerp(f.rowH[0], f.rowH[1], h1(r, f.salt + 1)));
+  for (let r = 0; base[base.length - 1] < f.y1 - 1.2; r++) base.push(base[base.length - 1] + lerp(f.rowH[0], f.rowH[1], h1(r, (f.rowSalt ?? f.salt) + 1)));
   if (base[base.length - 1] > f.y1 - 0.9) base[base.length - 1] = f.y1; else base.push(f.y1);
   const rows = base.length - 1;
-  const edge = (/** @type {number} */ k, /** @type {number} */ u) => {
+  const edge = (/** @type {number} */ k, /** @type {number} */ u0) => {
+    const u = f.wave ? f.wave(u0) : u0; // a face that turns a corner takes its wave from the run along both, so the courses meet at the corner
     if (k === 0) return f.y0 + 0.5; // the first half metre stays bare: nothing the cat could stand in
-    if (k === rows) return f.y1 - 0.5 * (0.5 + 0.5 * Math.sin(u / 3.1 + f.salt)) - 0.2 * h1(Math.floor(u / 2.5), f.salt + 2); // the broken top line
+    if (k === rows) return f.y1 - 0.5 * (0.5 + 0.5 * Math.sin(u / 3.1 + (f.rowSalt ?? f.salt))) - 0.2 * h1(Math.floor(u / 2.5), (f.rowSalt ?? f.salt) + 2); // the broken top line
     if (k === 1) return base[1];
-    return base[k] + 0.8 * Math.sin(u / lerp(3.5, 7, h1(k, f.salt + 3)) + h1(k, f.salt + 4) * 6.3) * 0.55 + 0.3 * Math.sin(u / 2.6 + k);
+    return base[k] + 0.8 * Math.sin(u / lerp(3.5, 7, h1(k, (f.rowSalt ?? f.salt) + 3)) + h1(k, (f.rowSalt ?? f.salt) + 4) * 6.3) * 0.55 + 0.3 * Math.sin(u / 2.6 + k);
   };
   let id = 0;
   for (let r = 0; r < rows; r++) {
@@ -95,17 +96,17 @@ function strata(/** @type {ReturnType<typeof createAcc>} */ A, /** @type {Face} 
     while (u < f.u1) {
       const len = foot ? lerp(5, 11, h1(id, f.salt + 7)) : lerp(f.blockL[0], f.blockL[1], h1(id, f.salt + 7) ** 1.3);
       const joint = 0.07 + 0.08 * h1(id, f.salt + 8);
-      const ua = Math.max(u, f.u0), ub = Math.min(u + len - joint, f.u1);
-      let skipTo = -1;
-      for (const [a, b] of f.skip) if (ub > a && ua < b) skipTo = Math.max(skipTo, b);
+      let ua = Math.max(u, f.u0), ub = Math.min(u + len - joint, f.u1), next = u + len;
+      for (const [a, b] of f.skip) { // a block that meets a gap (the fall) is cut square at its edge, so the courses run up to the water and not short of it
+        if (ub > a && ua < b) { if (ua < a) { if (ub > b) next = b + 0.1; ub = a; } else ua = Math.min(ub, b + 0.1); }
+      }
       const idx = id++;
-      u += len;
-      if (skipTo >= 0) { u = Math.max(u, skipTo); continue; }
-      if (ub - ua < 0.6 || !keep(idx)) continue;
+      u = next;
+      if (ub - ua < (f.fill ? 0.25 : 0.6) || !keep(idx)) continue;
       const k = idx + r * 31, hexBase = h1(k, f.salt + 9) < 0.07 ? pick(WARM, h1(k, f.salt + 10)) : pick(TONE, h1(k, f.salt + 11));
       const pr = foot ? p0 : Math.min(0.65, Math.max(0.1, p0 * (0.7 + 0.6 * h1(k, f.salt + 12)))) * f.pscale, pt = pr * (foot ? 1 : 0.5); // the front leans back going up
       const nextP = foot ? lerp(0.14, 0.62, h1(1, f.salt + 5)) * f.pscale : pr * 0.35;
-      const lift = foot ? 0 : (h1(k, f.salt + 13) - 0.5) * 0.7; // each block's own height: some stand higher than their neighbours, some sit low
+      const lift = foot ? 0 : f.fill ? h1(k, f.salt + 13) * 0.9 - 0.08 : (h1(k, f.salt + 13) - 0.5) * 0.7; // each block's own height: some stand higher than their neighbours, some sit low (on a `fill` face none sits low enough to bare the face)
       const sk = (/** @type {number} */ j) => (foot ? 0 : (h1(j + r * 977, f.salt + 19) - 0.5) * 1.5), ta = Math.max(f.u0, ua + sk(idx)), tb = Math.min(f.u1, ub + sk(idx + 1)); // the joints lean: a joint is slanted the same for the two blocks that meet at it
       const topY = (/** @type {number} */ u) => edge(r + 1, u) + (r + 1 < rows ? lift : 0);
       const tone = 0.86 + 0.28 * h1(k, f.salt + 20), under = foot ? 0.9 : 0.5 + 0.12 * h1(k, f.salt + 14);
@@ -129,11 +130,14 @@ function drawFaces(/** @type {ReturnType<typeof createAcc>} */ A, /** @type {(i:
   /** @type {Face[]} */ const faces = [
     face('x', -B.maxX, 1, B.minZ - 0.5, B.maxZ - 0.2, 0, 18, { salt: 100 }),
     face('x', B.maxX, -1, B.minZ - 0.5, B.maxZ - 0.2, 0, 18, { salt: 200 }),
-    face('z', B.minZ - 0.3, 1, -34, 34, 0, 18, { salt: 300, skip: [[-14, 14]] }),
-    face('z', N.maxZ + 0.8, 1, -23.8, -15.7, 0, 13, { salt: 400, pscale: 0.5, rowH: [2.6, 3.6], blockL: [1.8, 4.5] }),
-    face('x', N.backX, 1, N.minZ + 0.6, N.maxZ - 0.6, 5.2, 13, { salt: 500, ledgeY: 7, pscale: 0.5, rowH: [2.2, 3.2], blockL: [1.8, 4.5] }),
-    face('x', K.faceX + 0.1, -1, K.minZ + 0.2, K.maxZ - 0.2, 0, 15, { salt: 600, skip: [[P.THREAD_FALL.z - 1.1, P.THREAD_FALL.z + 1.1]], pscale: 0.5, rowH: [2.6, 3.6], blockL: [1.8, 4.5] }),
-    face('z', K.maxZ + 0.0, 1, K.faceX + 0.1 + 0.15, K.faceX + 3.3 + 0.1 - 0.15, 0, 15, { salt: 700, pscale: 0.5, rowH: [2.6, 3.6], blockL: [1.5, 3.2] }),
+    face('z', B.minZ - 0.3, 1, -34, 34, 0, 18, { salt: 300, skip: [[-13.5, 13.5]], fill: true }),
+    face('z', N.maxZ + 0.8, 1, -23.8, -15.7, 0, 10, { salt: 400, pscale: 0.5, rowH: [2, 4.2], blockL: [1.2, 5.6], fill: true }), // the north wing's outside
+    face('x', N.backX, 1, N.minZ + 0.4, N.maxZ - 0.4, 5.2, 10, { salt: 500, ledgeY: 7, pscale: 0.5, rowH: [2, 4], blockL: [1.2, 5.6], fill: true }), // the niche's back wall, edge to edge
+    face('z', N.minZ + 0.4, 1, N.backX, N.frontX - 0.5, 5.2, 10, { salt: 510, rowSalt: 500, ledgeY: 7, pscale: 0.5, rowH: [2, 4], blockL: [1.2, 5.6], fill: true }), // the two wings' inner faces run on from the back wall
+    face('z', N.maxZ - 0.4, -1, N.backX, N.frontX - 0.5, 5.2, 10, { salt: 520, rowSalt: 500, ledgeY: 7, pscale: 0.5, rowH: [2, 4], blockL: [1.2, 5.6], fill: true }),
+    face('x', K.faceX + 0.1, -1, K.minZ, K.maxZ, 0, 15.8, { salt: 600, skip: [[P.THREAD_FALL.z - 0.95, P.THREAD_FALL.z + 0.95]], pscale: 0.5, rowH: [2, 4.2], blockL: [1.2, 5.6], fill: true }),
+    face('z', K.maxZ + 0.0, 1, K.faceX + 0.1 + 0.15, K.faceX + 3.3 + 0.1 - 0.15, 0, 15.8, { salt: 700, rowSalt: 600, pscale: 0.5, rowH: [2, 4.2], blockL: [1.2, 5], fill: true, wave: (/** @type {number} */ u) => K.maxZ + (u - K.faceX - 0.1) }),
+    face('z', K.minZ + 0.0, -1, K.faceX + 0.1 + 0.15, K.faceX + 3.3 + 0.1 - 0.15, 0, 15.8, { salt: 800, rowSalt: 600, pscale: 0.5, rowH: [2, 4.2], blockL: [1.2, 5], fill: true, wave: (/** @type {number} */ u) => K.minZ - (u - K.faceX - 0.1) }),
   ];
   for (const f of faces) strata(A, f, keep);
 }
