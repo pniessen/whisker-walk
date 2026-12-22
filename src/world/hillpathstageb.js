@@ -11,6 +11,8 @@ import { terrainY } from './hillpathground.js';
 import { litMaterial } from '../render/materials.js';
 import { createHillpathLife } from './hillpathlife.js';
 import { addRockAndBark } from './hillpathrock.js'; // the weathering painted on the posts, cedars, rocks and tea house (one mesh, in the life slot so the tier reaches it)
+import { gateGeometry } from './hillpathgate.js'; // the gate: sagging black-capped top beam, tie beam through the posts, strut
+import { addWalls } from './hillpathwalls.js'; // the tea house's timber frame, lattice, deck boards and stone courses (one mesh, same slot)
 import { addFarView } from './hillpathfar.js'; // the far hills, clouds and cloud shadows
 
 const WOOD = 0x7a5a3c, DARK_WOOD = 0x4a3426, PLASTER = 0xe3d8bf, SLATE = 0x4f5558, BRONZE = 0x6f5430;
@@ -20,20 +22,7 @@ const box = (/** @type {number} */ w, /** @type {number} */ h, /** @type {number
 const put = (/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M, /** @type {string} */ key, /** @type {THREE.BufferGeometry} */ geo, /** @type {number} */ hex, j = 0) => kit.put(key, M.paint, K.paint(geo, hex, j));
 
 // ---- the red posts: one geometry, instanced -----------------------------------------------------------------------------------------------------------------------------------------------------
-/** One gate at unit height: two six-sided posts on foot stones, a straight lintel and a straight tie beam. Plain matte red, no ornament, nothing written. About 100 triangles. */
-function gateGeometry() {
-  const off = P.POSTS.off, r = P.POSTS.r;
-  const parts = [];
-  for (const sx of [-1, 1]) {
-    parts.push(K.paint(K.place(new THREE.CylinderGeometry(r * 0.85, r, 1, 6, 1, true), sx * off, 0.5, 0), P.LOOK.red));
-    parts.push(K.paint(K.place(new THREE.CylinderGeometry(r * 1.7, r * 2, 0.12, 6), sx * off, 0.06, 0), P.LOOK.stone));
-  }
-  parts.push(K.paint(box(2 * off + 0.8, 0.05, 0.26, 0, 1.0, 0), P.LOOK.red)); // the lintel, flat
-  parts.push(K.paint(box(2 * off, 0.04, 0.12, 0, 0.8, 0), P.LOOK.red)); // the tie beam
-  const g = mergeGeometries(parts);
-  for (const p of parts) p.dispose();
-  return g;
-}
+// (the gate itself: hillpathgate.js)
 
 function drawGates(/** @type {THREE.Scene} */ scene) {
   const gates = P.gates();
@@ -147,5 +136,5 @@ ST.b = Object.freeze({
     drawBamboo(scene);
   },
   colliders: () => [],
-  life: (/** @type {Parameters<typeof createHillpathLife>[0]} */ ctx) => addFarView(/** @type {ReturnType<typeof createHillpathLife>} */ (addRockAndBark(createHillpathLife(ctx), ctx)), ctx),
+  life: (/** @type {Parameters<typeof createHillpathLife>[0]} */ ctx) => addFarView(/** @type {ReturnType<typeof createHillpathLife>} */ (addWalls(addRockAndBark(createHillpathLife(ctx), ctx), ctx)), ctx),
 });
