@@ -1,7 +1,7 @@
 // NATURE KIT, PLANTS: THE SHARED BASE. One patched material (wind, the cat's push, the near-fade) and one assembler every plant builder calls: a list of placements becomes ONE InstancedMesh (one draw call),
 // returned as { object, update(t, cat), dispose() }. The wind is src/render/grass.js's own direction (WIND_DIR) and roughly its pace; a gust wave travels across the field along it, roots stay put and tips lead
 // (the per-vertex aBend weight, squared). Rigid parts (trunks, anything the cat can bump) carry aBend 0, so what is seen matches the colliders (src/render/wind.js's rule). Soft low plants part a little where
-// the cat walks and spring back (the cat's position is eased, so a teleport never snaps them). LITE draws nothing, LOW draws about half, reduced motion holds one pleasant still frame.
+// the cat walks and spring back (the cat's position is eased, so a teleport never snaps them). LITE draws nothing, LOW draws about half (keep: 'all' draws every one), reduced motion holds one pleasant still frame. A shadow stand-in (shadow: true) casts for a group.
 // Seeded only (hash01 of the position), no random number, no clock of its own (the walk's time comes in through update). The mesh must stay at the world origin (the shader reads the instance's own place).
 import * as THREE from 'three';
 import { litMaterial } from '../render/materials.js';
@@ -11,8 +11,8 @@ import { hash01 } from './hashmath.js';
 /** @typedef {{ x: number, z: number, y?: number, yaw?: number, scale?: number, colour?: number }} Placement */
 /** @typedef {{ x: number, z: number } | null | undefined} CatSpot */
 /** @typedef {{ name?: string, rung?: number, bare?: boolean } | string | null | undefined} TierLike */
-/** @typedef {{ placements: Placement[], colours?: number[], seed?: number, tier?: TierLike, reducedMotion?: boolean, near?: number }} PlantOptions */
-/** @typedef {{ object: THREE.Group, update: (t: number, cat?: CatSpot) => void, dispose: () => void, stats: { count: number, trianglesEach: number, draws: number } }} PlantResult */
+/** @typedef {{ placements: Placement[], colours?: number[], seed?: number, tier?: TierLike, reducedMotion?: boolean, near?: number, keep?: 'all', shadow?: boolean | 'all' }} PlantOptions */
+/** @typedef {{ object: THREE.Group, update: (t: number, cat?: CatSpot) => void, dispose: () => void, stats: { count: number, trianglesEach: number, draws: number, shadowTriangles: number } }} PlantResult */
 
 /** The quality tier as 'high' | 'low' | 'lite' (a name, or quality.js's tier object). @param {TierLike} tier @returns {'high' | 'low' | 'lite'} */
 export function tierName(tier) {
@@ -80,22 +80,30 @@ function setMatrix(a, o, x, y, z, yaw, s) {
 
 const CELL = 6; // metres: the grid the near-ring picks plants from
 
+/** Does a shadow stand-in cast on this tier? `shadow: true` casts on HIGH only, `'all'` on every tier. @param {PlantOptions['shadow']} shadow @param {'high' | 'low' | 'lite'} tier */
+export const castsOn = (shadow, tier) => shadow === 'all' || (shadow === true && tier === 'high');
+
 /**
  * Turns placements and one prototype plant into the kit's result. `geometry` is the one plant (a merged BufferGeometry from natureplantgeo.js); `kind` names the mesh; `amp` is the tip's lean in metres at a gust
  * peak for a plant of scale 1; `push` how far the cat parts it (metres at the tip); `reach` the radius of the cat's push. With `near` (metres) only plants within that distance of the cat are drawn, shrinking away
- * at the edge (a whole field costs the draw of its nearest part); without it every plant is drawn.
- * @param {PlantOptions & { kind: string, geometry: THREE.BufferGeometry, amp: number, push?: number, reach?: number }} o @returns {PlantResult}
+ * at the edge (a whole field costs the draw of its nearest part); without it every plant is drawn. `keep: 'all'` draws every placement on every tier (a tree with a collider is never invisible; the
+ * builder picks its cheap shape). `shadowGeometry` (with `shadow`, see castsOn) is a simple low stand-in that casts for the whole group: one more instanced mesh sharing the plants' own instance matrices,
+ * writing no colour and no depth on screen, drawn only into the shadow map.
+ * @param {PlantOptions & { kind: string, geometry: THREE.BufferGeometry, amp: number, push?: number, reach?: number, shadowGeometry?: THREE.BufferGeometry | null }} o @returns {PlantResult}
  */
 export function assemble(o) {
   const tier = tierName(o.tier), seed = o.seed ?? 1, still = !!o.reducedMotion;
   const group = new THREE.Group();
   group.name = `natureplant:${o.kind}`;
   const trianglesEach = o.geometry.attributes.position.count / 3;
-  // LOW keeps about half (deterministic: hash01 of the plant's own place), LITE none.
-  const keep = tier === 'lite' ? [] : o.placements.filter((p) => tier === 'high' || hash01(p.x, p.z, seed + 91) < 0.5);
+  // LOW keeps about half (deterministic: hash01 of the plant's own place), LITE none; keep: 'all' keeps every one on every tier.
+  const keep = o.keep === 'all' ? o.placements : tier === 'lite' ? [] : o.placements.filter((p) => tier === 'high' || hash01(p.x, p.z, seed + 91) < 0.5);
+  const shadowGeo = o.shadowGeometry && castsOn(o.shadow, tier) ? o.shadowGeometry : null;
+  if (o.shadowGeometry && !shadowGeo) o.shadowGeometry.dispose();
   if (!keep.length) {
     o.geometry.dispose();
-    return { object: group, update() {}, dispose() { group.clear(); }, stats: { count: 0, trianglesEach, draws: 0 } };
+    shadowGeo?.dispose();
+    return { object: group, update() {}, dispose() { group.clear(); }, stats: { count: 0, trianglesEach, draws: 0, shadowTriangles: 0 } };
   }
   const palette = o.colours && o.colours.length ? o.colours : [0xffffff];
   const near = o.near && o.near > 0 ? (tier === 'low' ? o.near * 0.7 : o.near) : 0;
@@ -136,6 +144,17 @@ export function assemble(o) {
   Object.assign(mesh.userData, { noMerge: true, noCast: true, noContactShadow: true });
   mesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(capacity * 3), 3);
   const im = /** @type {Float32Array} */ (mesh.instanceMatrix.array), ic = /** @type {Float32Array} */ (mesh.instanceColor.array);
+  // The shadow stand-in: the same instances (it shares the matrix attribute), a material that writes nothing on screen, castShadow on.
+  const proxyMat = shadowGeo ? new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false }) : null;
+  const proxy = shadowGeo && proxyMat ? new THREE.InstancedMesh(shadowGeo, proxyMat, capacity) : null;
+  if (proxy) {
+    proxy.name = `natureplant:${o.kind}:shadow`;
+    proxy.instanceMatrix = mesh.instanceMatrix;
+    proxy.castShadow = true;
+    proxy.receiveShadow = false;
+    proxy.frustumCulled = false;
+    Object.assign(proxy.userData, { noMerge: true, noContactShadow: true, plantShadow: true });
+  }
   /** @param {number} src @param {number} dst */
   const copy = (src, dst) => {
     for (let k = 0; k < 16; k++) im[dst * 16 + k] = mats[src * 16 + k];
@@ -158,6 +177,7 @@ export function assemble(o) {
       }
     }
     mesh.count = m;
+    if (proxy) proxy.count = m;
     mesh.instanceMatrix.needsUpdate = true;
     mesh.instanceColor && (mesh.instanceColor.needsUpdate = true);
     bx = x; bz = z; built = true;
@@ -171,6 +191,7 @@ export function assemble(o) {
   }
   if (still) uni.uTime.value = STILL_T;
   group.add(mesh);
+  if (proxy) { proxy.count = mesh.count; group.add(proxy); }
 
   /** The walk's time (seconds) and the cat's spot. Reduced motion changes nothing. Allocates nothing. @param {number} t @param {CatSpot} [spot] */
   function update(t, spot) {
@@ -190,6 +211,7 @@ export function assemble(o) {
     mesh.geometry.dispose();
     material.dispose();
     mesh.dispose();
+    if (proxy) { group.remove(proxy); proxy.geometry.dispose(); proxyMat?.dispose(); }
   }
-  return { object: group, update, dispose, stats: { count: n, trianglesEach, draws: 1 } };
+  return { object: group, update, dispose, stats: { count: n, trianglesEach, draws: proxy ? 2 : 1, shadowTriangles: shadowGeo ? shadowGeo.attributes.position.count / 3 : 0 } };
 }
