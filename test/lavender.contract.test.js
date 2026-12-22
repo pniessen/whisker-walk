@@ -411,3 +411,65 @@ describe('Lavender Valley: the story (The Slow Afternoon, slice 3)', () => {
     }
   });
 });
+
+// ---- the far view and the air (beauty pass): src/world/lavenderfar.js -----------------------------------------------------------------------------------------------------------------------
+describe('Lavender Valley: the far view and the air (beauty pass)', () => {
+  const mkFar = (opts = {}) => {
+    const sc = new THREE.Scene();
+    const a = build(sc);
+    const life = a.life({ reducedMotion: false, ...opts });
+    return { sc, life };
+  };
+  const tris = (/** @type {any} */ o) => { const g = o.geometry; return (g.index ? g.index.count : g.attributes.position.count) / 3; };
+  const far = (/** @type {THREE.Scene} */ sc) => ['lavender:far-ridges', 'lavender:far-clouds'].map((n) => sc.getObjectByName(n)).filter(Boolean);
+  const sig = (/** @type {THREE.Scene} */ sc) => far(sc).map((/** @type {any} */ o) => Array.from(o.geometry.attributes.position.array.slice(0, 600)).join(',')).join('|');
+
+  it('draws the same ridges and clouds every time (seeded), in two merged meshes, within the triangle budget', async () => {
+    const F = await import('../src/world/lavenderfar.js');
+    const a = mkFar(), b = mkFar();
+    expect(sig(a.sc)).toBe(sig(b.sc));
+    expect(far(a.sc)).toHaveLength(2);
+    expect(far(a.sc).reduce((s, o) => s + tris(o), 0)).toBeLessThanOrEqual(2500);
+    expect(/** @type {any} */ (a.life).far.ridges).toBe(F.RIDGES.length);
+    for (const o of /** @type {any[]} */ (far(a.sc))) { expect(o.castShadow).toBe(false); expect(o.material.map ?? null).toBeNull(); expect(o.userData.noCast).toBe(true); expect(o.userData.noContactShadow).toBe(true); }
+    a.life.dispose(); b.life.dispose();
+  });
+  it('keeps every ridge and cloud far outside the walk: off the paths, the colliders and every story point, and the village hill keeps its sky', async () => {
+    const F = await import('../src/world/lavenderfar.js');
+    const { sc, life } = mkFar();
+    for (const o of /** @type {any[]} */ (far(sc))) {
+      const p = o.geometry.attributes.position;
+      let m = Infinity;
+      for (let i = 0; i < p.count; i++) m = Math.min(m, Math.hypot(Math.max(0, Math.abs(p.getX(i)) - B.maxX), Math.max(0, Math.abs(p.getZ(i)) - B.maxZ)));
+      expect(m, o.name).toBeGreaterThan(70);
+    }
+    for (const h of F.RIDGES) expect(F.crestAt(h, 0), 'low to the north').toBeLessThanOrEqual(h.lo);
+    life.dispose();
+  });
+  it('is capped by the tier: LOW draws at most half, LITE (bare or rung 7) none', () => {
+    const full = mkFar(), low = mkFar({ tier: { name: 'low', rung: 3 } }), lite = mkFar({ tier: { bare: true, rung: 7 } });
+    const sum = (/** @type {{ sc: THREE.Scene }} */ x) => far(x.sc).reduce((s, o) => s + tris(o), 0);
+    expect(sum(low)).toBeLessThanOrEqual(sum(full) / 2 + 1);
+    expect(sum(low)).toBeGreaterThan(0);
+    expect(far(lite.sc)).toHaveLength(0);
+    expect(/** @type {any} */ (lite.life).far.level).toBe('lite');
+    for (const x of [full, low, lite]) x.life.dispose();
+  });
+  it('holds one steady frame under reduced motion, and drifts the clouds and their shadows with the clock otherwise', () => {
+    const still = mkFar({ reducedMotion: true }), live = mkFar();
+    const fs = /** @type {any} */ (still.life).far, fl = /** @type {any} */ (live.life).far;
+    const t0 = fs.t, s0 = fl.t;
+    for (let i = 0; i < 60; i++) { still.life.update(1 / 30, i / 30, undefined); live.life.update(1 / 30, i / 30, undefined); }
+    expect(fs.t).toBe(t0);
+    expect(fs.spin).toBe(0);
+    expect(fl.t).toBeGreaterThan(s0);
+    expect(fl.spin).toBeGreaterThan(0);
+    still.life.dispose(); live.life.dispose();
+  });
+  it('keeps the respect rules: plain colours, no text, no light, nothing glowing, no clock or random number in the drawing', () => {
+    expect(readSource('src/world/lavenderfar.js')).not.toMatch(/canvas|CanvasTexture|fillText|TextGeometry|Math\.random\(|Date\.now\(|performance\.now\(|PointLight|emissive|sacred/i);
+    const { sc, life } = mkFar();
+    sc.traverse((o) => expect(/** @type {any} */ (o).isLight, o.name).toBeFalsy());
+    life.dispose();
+  });
+});

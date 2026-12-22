@@ -7,6 +7,8 @@ import * as P from './graniteplan.js';
 import * as K from './hollowkit.js';
 import { graniteMaterials, addKit } from './granitewall.js';
 import { hash01 } from './hashmath.js';
+import { graniteBoulder, graniteRockMaterial } from './graniterock.js';
+import { giantTrunk } from './granitegiants.js';
 
 const SAND = 0xb09f84, WOOD = 0x7a5430;
 const PINE = [0x2f6b3b, 0x3a7a43, 0x2a5e36, 0x44854b];
@@ -75,10 +77,10 @@ function drawBridge(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M) {
   for (const s of [-1, 1]) kit.put('rocks', M.paint, K.paint(K.place(new THREE.CylinderGeometry(0.1, 0.1, len + 0.6, 6), B.x + s * (B.w / 2 + 0.05), B.y + 0.05, cz, { pitch: Math.PI / 2 }), 0x6b4a2e, s * 0.2));
 }
 
-function drawCamp(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M) {
+function drawCamp(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M, /** @type {THREE.Material} */ rock) {
   const N = P.NAP_ROCK, Lk = P.LOCKER;
-  kit.put('camp', M.paint, K.paint(K.blob(N.x, 0.1, N.z, N.r, 301, { detail: 1, squash: 0.62 }), 0x9a8f80, 0.2)); // his nap rock: a warm flat boulder
-  kit.put('camp', M.paint, K.paint(K.blob(N.x + 0.2, N.h * 0.7, N.z - 0.1, N.r * 0.55, 302, { detail: 1, squash: 0.4 }), 0xa89d8c, 0.3));
+  kit.put('stone', rock, graniteBoulder(N.x, 0.1, N.z, N.r, 301, { hex: 0x9a8f80, tone: 0.2, detail: 2, squash: 0.62, cracks: 2 }), { noCast: true }); // his nap rock: a warm flat boulder
+  kit.put('stone', rock, graniteBoulder(N.x + 0.2, N.h * 0.7, N.z - 0.1, N.r * 0.55, 302, { hex: 0xa89d8c, tone: 0.3, detail: 1, squash: 0.4, cracks: 1 }), { noCast: true });
   kit.put('camp', M.paint, K.paint(K.place(new THREE.BoxGeometry(Lk.w, Lk.h, Lk.d), Lk.x, Lk.h / 2, Lk.z, { yaw: 0.25 }), 0x6e4a2c, 0)); // the food locker
   kit.put('camp', M.paint, K.paint(K.place(new THREE.BoxGeometry(Lk.w + 0.12, 0.14, Lk.d + 0.12), Lk.x, Lk.h + 0.07, Lk.z, { yaw: 0.25 }), 0x4a3320, 0));
   kit.put('camp', M.paint, K.paint(K.place(new THREE.BoxGeometry(0.22, 0.3, 0.06), Lk.x + 0.05, Lk.h * 0.62, Lk.z + 0.5, { yaw: 0.25 }), 0xb8b2a4, 0)); // the latch
@@ -97,11 +99,8 @@ function drawCamp(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M) {
 
 function drawGrove(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M) {
   P.GROVE.forEach((g, i) => {
-    const mid = g.h * 0.5;
-    kit.put('trees', M.paint, K.paint(K.place(new THREE.CylinderGeometry(g.r * 1.0, g.r * 1.28, mid, 9, 1, true), g.x, mid / 2, g.z), 0x8c4a30, hash01(g.x, g.z, 3) - 0.5));
-    kit.put('trees', M.paint, K.paint(K.place(new THREE.CylinderGeometry(g.r * 0.62, g.r * 1.0, g.h - mid, 9, 1, true), g.x, mid + (g.h - mid) / 2, g.z), 0x9a5a3a, hash01(g.x, g.z, 4) - 0.5));
-    kit.put('trees', M.paint, K.paint(K.place(new THREE.CylinderGeometry(g.r * 1.28, g.r * 1.45, 1.4, 9, 1, true), g.x, 0.7, g.z), 0x7a3f2a, 0)); // the root flare
-    [[g.h - 1.5, 4.4, 8], [g.h + 3.2, 3.3, 7], [g.h + 7, 2.1, 6]].forEach(([y, r, h], k) => kit.put('trees', M.paint, K.paint(K.place(new THREE.ConeGeometry(r, h, 8, 1, true), g.x, y, g.z), 0x2d5a36, i * 0.2 + k * 0.15)));
+    kit.put('trees', M.paint, giantTrunk(g)); // the fluted trunk (granitegiants.js); the crown is the nature kit's conifer in the life stage
+    kit.put('trees', M.paint, K.paint(K.place(new THREE.ConeGeometry(1.2, 5, 6, 1, true), g.x, g.h + 2.5, g.z), 0x2d5a36, i * 0.2)); // a leader at the top, the whole crown where the life stage is off (LITE)
   });
 }
 
@@ -121,8 +120,8 @@ function drawTrees(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M) {
   }
 }
 
-function drawStones(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M) {
-  P.boulders().forEach((b, i) => kit.put('rocks', M.paint, K.paint(K.blob(b.x, b.r * 0.3, b.z, b.r, 400 + i, { detail: 0, squash: 0.78 }), P.LOOK.rock[1 + (i % 3)], b.tone - 0.5)));
+function drawStones(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M, /** @type {THREE.Material} */ rock) {
+  P.boulders().forEach((b, i) => b.r >= 0.3 ? kit.put('stone', rock, graniteBoulder(b.x, b.r * 0.3, b.z, b.r, 400 + i, { hex: P.LOOK.rock[1 + (i % 3)], tone: b.tone - 0.5, detail: b.r >= 1.3 ? 2 : 1, cracks: b.r >= 1 ? 2 : 1 }), { noCast: true }) : kit.put('rocks', M.paint, K.paint(K.blob(b.x, b.r * 0.3, b.z, b.r, 400 + i, { detail: 0, squash: 0.78 }), P.LOOK.rock[1 + (i % 3)], b.tone - 0.5)));
 }
 
 /** Slice 2's solid rocks: the three hop stones at the wall's foot (a flat pale cap to hop onto, a crack across it) and the marmot's warm rock. Each is a perch, so each is drawn where the perch stands. */
@@ -165,10 +164,11 @@ ST.b = Object.freeze({
     drawOverlook(kit, M);
     drawClimb(kit, M);
     drawBridge(kit, M);
-    drawCamp(kit, M);
+    const rock = graniteRockMaterial();
+    drawCamp(kit, M, rock);
     drawGrove(kit, M);
     drawTrees(kit, M);
-    drawStones(kit, M);
+    drawStones(kit, M, rock);
     drawHopStones(kit, M);
     drawFlora(kit, M);
     drawFar(kit, M);
