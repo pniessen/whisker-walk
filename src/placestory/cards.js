@@ -249,6 +249,12 @@ export const STORY_CARDS = {
     preview: 'Evening on the quay, and a plate is waiting by the water. The ferry\'s kitten has gone off to find a warm wall.',
     done: ['The kitten is home on the deck, and the lamps are lit.'],
   },
+  // Light the Hill (the Star Observatory, ?starobservatory=1): walk-scoped, so the card is the same at every start.
+  starobservatory: {
+    title: 'Light the Hill',
+    preview: 'An owl keeps the old star house on the hill, and the path up to it is dark. He nods at the first lamp stone.',
+    done: ['The lamps are lit, three stars shine, and the Moon blinks back.'],
+  },
   // The Jar in the Thread Garden (Silverleaf, ?silverleaf=1): walk-scoped, so the card is the same at every start.
   silverleaf: {
     title: 'The Jar in the Thread Garden',
@@ -278,11 +284,23 @@ export const STORY_CARDS = {
     preview: 'Berrin the balloon keeper waits by the launch field. One basket still has its red lines lying loose.',
     done: ['The lines are tied, the balloon floats, and you have seen the valley from low down.'],
   },
+  // The Lantern Walk (Mangrove Boardwalk, ?mangroveboardwalk=1): walk-scoped, so the card is the same at every start.
+  mangroveboardwalk: {
+    title: 'The Lantern Walk',
+    preview: 'Brine, the lantern cat, hums beside a dark lantern on the boardwalk. The lanterns have all gone out.',
+    done: ['Every lantern glows, the fireflies fill the roots, and Brine is curled up in her hammock.'],
+  },
   // The Ticket Cat (Hazel Halt, ?railwayhalt=1): walk-scoped, so the card is the same at every start.
   railwayhalt: {
     title: 'The Ticket Cat',
     preview: 'The stationmaster has dropped a little paper ticket. It blew under the shelter bench.',
     done: ['The ticket is stamped and posted, the hen has seen the pond, and the flag is green.'],
+  },
+  // The Ranger's Lantern (Redwood Fog, ?redwoodfog=1): walk-scoped, so the card is the same at every start.
+  redwoodfog: {
+    title: 'The Ranger\'s Lantern',
+    preview: 'A little blue jay waits by the creek landing. The hook by the cabin door is empty, and the jay wants to show you something.',
+    done: ['The lantern hangs on its hook, the fog glows gold, and the tree has a little green door.'],
   },
   // Zinc's Postcards (The Zinc Quays, ?paris=1): walk-scoped, so the card is the same at every start.
   paris: {

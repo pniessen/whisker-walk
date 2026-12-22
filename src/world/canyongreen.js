@@ -1,0 +1,106 @@
+// Rock Canyon: the green of the first view. What a sandstone wadi with a spring really has, and what grows together there (the Levant's wadis: oleander, common reed, wormwood; the oleanders are canyonplants.js's):
+//   - common reed stands in clumps round the spring and along the first of the channel (tall blades leaning out; no loose seed heads, which read as thorns in the air),
+//   - grey-green wormwood mounds (a hub of fine upright stems) sit along the walk's verges and the wall feet, so the middle distance has something between the cat and the bend.
+// One merged mesh (one draw call), double-sided, coloured per vertex, seeded (a stream and hash01, never a random number); nothing is higher than 2 m and nothing is solid (blades only), so there is no
+// collider; clear of the paths, the water, the colliders and the story's spots (stoneRoom). Still: it holds one pleasant frame (the plants do not move). LOW draws about half, a LITE tier none.
+// Part of the lazy stage (canyonlife.js owns it).
+import * as THREE from 'three';
+import { litMaterial } from '../render/materials.js';
+import { mulberry32 } from '../rng.js';
+import * as P from './canyonplan.js';
+import { hash01 } from './hashmath.js';
+import { stoneRoom, stoneShare } from './canyonstones.js';
+
+export const GREEN = Object.freeze({ reeds: 14, brush: 32, maxTris: 1500, maxHeight: 2.0 });
+const REED = Object.freeze([0x9aa356, 0xa8ae62, 0x8a9650]);
+const WORM = Object.freeze([0x9aa388, 0x8e9a7c, 0xa4a98f]);
+
+/** @typedef {{ g: number, kind: 'reed' | 'brush', x: number, z: number, s: number, yaw: number, salt: number }} Plant */
+
+/** Every plant of the pass as plain data: the same list every time. `g` is its group, so LOW can keep every other plant whole. */
+export function greenPlan() {
+  const rnd = mulberry32(0x9ee17), out = /** @type {Plant[]} */ ([]);
+  let g = 0;
+  const add = (/** @type {Plant['kind']} */ kind, /** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ s) => out.push({ g: g++, kind, x: Math.round(x * 100) / 100, z: Math.round(z * 100) / 100, s: Math.round(s * 100) / 100, yaw: rnd() * 6.283, salt: out.length * 5 + 1 });
+  const ch = P.CHANNEL.pts, S = P.SPRING;
+  for (let k = 0, tries = 0; k < GREEN.reeds && tries < 600; tries++) { // reed: on the damp ground round the spring first, then along the head of the channel
+    const near = k < 7, at = near ? [S.x, S.z] : ch[1 + Math.floor(rnd() * 4)], a = rnd() * 6.283, d = (near ? S.r + 0.9 : 0.9) + rnd() * (near ? 1.9 : 1.1);
+    const x = at[0] + Math.cos(a) * d, z = at[1] + Math.sin(a) * d, s = 0.75 + rnd() * 0.5;
+    if (!stoneRoom(x, z, 0.4 * s + 0.15, 0.5)) continue;
+    add('reed', x, z, s); k++;
+  }
+  for (let k = 0, tries = 0; k < GREEN.brush && tries < 900; tries++) { // wormwood: the verges of the first bends, a little off the walk, never on it
+    const s0 = P.PATHS[0].segs[Math.floor(rnd() * 3)], t = rnd(), len = Math.hypot(s0[2] - s0[0], s0[3] - s0[1]), side = rnd() < 0.5 ? -1 : 1, off = P.PATHS[0].w / 2 + 1.0 + rnd() * 3.6;
+    const x = s0[0] + (s0[2] - s0[0]) * t - ((s0[3] - s0[1]) / len) * off * side, z = s0[1] + (s0[3] - s0[1]) * t + ((s0[2] - s0[0]) / len) * off * side, s = 1.0 + rnd() * 0.5;
+    if (!stoneRoom(x, z, 0.5 * s + 0.1, 0.7)) continue;
+    add('brush', x, z, s); k++;
+  }
+  return out;
+}
+
+const _c = new THREE.Color();
+/** Accumulates triangles (flat colours per vertex) into plain arrays. */
+function sink() {
+  const pos = /** @type {number[]} */ ([]), col = /** @type {number[]} */ ([]);
+  const tri = (/** @type {number[]} */ a, /** @type {number[]} */ b, /** @type {number[]} */ c, /** @type {number} */ ha, hb = ha, hc = ha) => {
+    pos.push(...a, ...b, ...c);
+    for (const h of [ha, hb, hc]) { _c.setHex(h); col.push(_c.r, _c.g, _c.b); }
+  };
+  return { pos, col, tri };
+}
+/** @typedef {ReturnType<typeof sink>} Sink */
+const add3 = (/** @type {number[]} */ a, /** @type {number[]} */ b, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k];
+const shade = (/** @type {number} */ hex, /** @type {number} */ k) => { _c.setHex(hex).multiplyScalar(k); return _c.getHex(); };
+
+/** One blade: three triangles, base to a widest middle to a tip, leaning out along (ox, oz) at `rise` radians above flat and drooping by `droop` toward the tip. */
+function blade(/** @type {Sink} */ k, /** @type {number[]} */ base, /** @type {number} */ ox, /** @type {number} */ oz, /** @type {number} */ len, /** @type {number} */ wid, /** @type {number} */ rise, /** @type {number} */ droop, /** @type {number} */ hex, /** @type {number} */ tipHex) {
+  const half = len / 2, w = [-oz * wid, 0, ox * wid], wb = [-oz * wid * 0.3, 0, ox * wid * 0.3];
+  const mid = add3(base, [ox * Math.cos(rise) * half, Math.sin(rise) * half, oz * Math.cos(rise) * half]);
+  const r1 = rise - droop, tip = add3(mid, [ox * Math.cos(r1) * half, Math.sin(r1) * half, oz * Math.cos(r1) * half]);
+  const bl = add3(base, wb, -1), br = add3(base, wb), ml = add3(mid, w, -1), mr = add3(mid, w);
+  const dark = shade(hex, 0.78);
+  k.tri(bl, br, mr, dark, dark, hex); k.tri(bl, mr, ml, dark, hex, hex); k.tri(ml, mr, tip, hex, hex, tipHex);
+  return tip;
+}
+
+/** One plant, built where it stands. */
+function drawPlant(/** @type {Sink} */ k, /** @type {Plant} */ p) {
+  const y0 = P.relief(p.x, p.z), at = (/** @type {number} */ dx, /** @type {number} */ dy, /** @type {number} */ dz) => [p.x + dx, y0 + dy, p.z + dz];
+  const h = (/** @type {number} */ i, /** @type {number} */ m = 1) => hash01(p.salt * 3 + i * m, p.x * 7, p.z * 5 + i);
+  if (p.kind === 'reed') {
+    const n = 8;
+    for (let i = 0; i < n; i++) {
+      const a = p.yaw + (i / n) * 6.283 + h(i) * 0.6, r0 = 0.05 + 0.1 * h(i + 1), ox = Math.cos(a), oz = Math.sin(a), len = (1.0 + 0.55 * h(i + 2)) * p.s, tall = i < 3;
+      blade(k, at(ox * r0, 0, oz * r0), ox, oz, len, 0.022 * p.s + 0.008, tall ? 1.2 : 0.95, 0.55 + 0.3 * h(i + 4), REED[i % 3], shade(REED[i % 3], 1.12));
+    }
+  } else {
+    const n = 7;
+    for (let i = 0; i < n; i++) { // a hub of fine stems fanning up and out
+      const a = p.yaw + (i / n) * 6.283 + h(i) * 0.5, ox = Math.cos(a), oz = Math.sin(a), len = (0.6 + 0.35 * h(i + 2)) * p.s, r0 = 0.04 + 0.08 * h(i + 7);
+      blade(k, at(ox * r0, 0, oz * r0), ox, oz, len, 0.045 * p.s, 1.0 + 0.4 * h(i + 3), 0.45 + 0.4 * h(i + 4), WORM[i % 3], shade(WORM[i % 3], 1.15));
+    }
+  }
+}
+
+/** The plants as one mesh in `scene` (null on a LITE tier). */
+export function createCanyonGreen(/** @type {{ scene: THREE.Object3D, tier?: { bare?: boolean, rung?: number, name?: string, shadows?: boolean } | null }} */ ctx) {
+  const share = stoneShare(ctx.tier);
+  if (share === 0) return null;
+  const plan = greenPlan().filter((p) => share === 1 || p.g % 2 === 0);
+  const k = sink();
+  for (const p of plan) drawPlant(k, p);
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(k.pos, 3));
+  geo.setAttribute('color', new THREE.Float32BufferAttribute(k.col, 3));
+  geo.computeVertexNormals();
+  geo.setAttribute('uv', new THREE.BufferAttribute(new Float32Array((k.pos.length / 3) * 2), 2));
+  const mat = litMaterial(0xffffff, { vertexColors: true, roughness: 0.9 });
+  mat.side = THREE.DoubleSide;
+  const mesh = new THREE.Mesh(geo, mat);
+  mesh.name = 'canyon:green';
+  mesh.castShadow = false; mesh.receiveShadow = false;
+  Object.assign(mesh.userData, { noMerge: true, noCast: true, noContactShadow: true });
+  ctx.scene.add(mesh);
+  let disposed = false;
+  return { mesh, count: plan.length, triangles: k.pos.length / 9, dispose() { if (disposed) return; disposed = true; ctx.scene.remove(mesh); geo.dispose(); mat.dispose(); } };
+}

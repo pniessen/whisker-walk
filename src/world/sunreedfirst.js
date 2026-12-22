@@ -20,11 +20,17 @@ const rgb = (/** @type {number} */ hex) => { _c.setHex(hex); return /** @type {V
 const mix = (/** @type {V3} */ a, /** @type {V3} */ b, /** @type {number} */ t) => /** @type {V3} */ ([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]);
 
 /** Growing lists of triangles with a colour each corner. */
-function soup() {
+function soup(withMove = false) {
   /** @type {number[]} */ const pos = [];
   /** @type {number[]} */ const col = [];
-  const v = (/** @type {V3} */ p, /** @type {V3} */ c) => { pos.push(p[0], p[1], p[2]); col.push(c[0], c[1], c[2]); };
+  /** @type {number[]} */ const mov = [];
+  let m = [0, 0]; // the wind's share of the next corner (sunreedwind.js moves the cloth's vertices by it): [sideways, up and down]
+  const v = (/** @type {V3} */ p, /** @type {V3} */ c) => { pos.push(p[0], p[1], p[2]); col.push(c[0], c[1], c[2]); mov.push(m[0], m[1]); };
   const api = {
+    /** A cloth triangle seen from both sides, each corner with its own wind share. */
+    sway(/** @type {V3} */ a, /** @type {V3} */ b, /** @type {V3} */ c, /** @type {V3} */ col3, /** @type {number[]} */ ma, /** @type {number[]} */ mb, /** @type {number[]} */ mc) {
+      m = ma; v(a, col3); m = mb; v(b, col3); m = mc; v(c, col3); m = ma; v(a, col3); m = mc; v(c, col3); m = mb; v(b, col3); m = [0, 0];
+    },
     tri(/** @type {V3} */ a, /** @type {V3} */ b, /** @type {V3} */ c, /** @type {V3} */ ca, /** @type {V3} */ cb = ca, /** @type {V3} */ cc = ca) { v(a, ca); v(b, cb); v(c, cc); },
     /** A triangle seen from both sides (a blade, a cloth). */
     two(/** @type {V3} */ a, /** @type {V3} */ b, /** @type {V3} */ c, /** @type {V3} */ ca, /** @type {V3} */ cb = ca, /** @type {V3} */ cc = ca) { v(a, ca); v(b, cb); v(c, cc); v(a, ca); v(c, cc); v(b, cb); },
@@ -33,6 +39,7 @@ function soup() {
       const g = new THREE.BufferGeometry();
       g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(pos), 3));
       g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(col), 3));
+      if (withMove) g.setAttribute('aMove', new THREE.BufferAttribute(new Float32Array(mov), 2));
       g.computeVertexNormals();
       g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array((pos.length / 3) * 2), 2));
       return g;
@@ -144,7 +151,7 @@ export function drawReedBank(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M) 
 const CREAM = rgb(0xe9ddbd);
 /** A stall's cloth over its four poles (1.5 m square, 2 m up, the old slab's tilt): four stripes in the stall's colour and cream, a belly between the poles, a pointed edge along both long sides. Returns its triangles. */
 export function drawStallCloth(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M, /** @type {{ x: number, z: number }} */ st, /** @type {number} */ face, /** @type {number} */ hex) {
-  const s = soup(), col = rgb(hex), roll = -face * 0.12, cr = Math.cos(roll), sr = Math.sin(roll);
+  const s = soup(true), col = rgb(hex), roll = -face * 0.12, cr = Math.cos(roll), sr = Math.sin(roll);
   const W = 1.5, NS = 4, NX = 2;
   const at = (/** @type {number} */ u, /** @type {number} */ v) => { // u across (x), v along (z); a belly in the middle
     const lx = (u - 0.5) * W, ly = 0.03 - 0.075 * (1 - (2 * u - 1) ** 2) * (1 - (2 * v - 1) ** 2) + 0.012 * Math.sin(v * 9 + st.z);
@@ -154,13 +161,24 @@ export function drawStallCloth(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M
     const c = i % 2 ? CREAM : col;
     for (let k = 0; k < NX; k++) {
       const a = at(k / NX, i / NS), b = at((k + 1) / NX, i / NS), d = at(k / NX, (i + 1) / NS), e = at((k + 1) / NX, (i + 1) / NS);
-      s.two(a, d, e, c); s.two(a, e, b, c);
+      const q = (/** @type {number} */ u, /** @type {number} */ v) => { const w = Math.sin(u * Math.PI) * Math.sin(v * Math.PI); return [0.1 * w, w]; }; // the wind lifts the middle of the cloth; its poles and its top edges stay still
+      s.sway(a, d, e, c, q(k / NX, i / NS), q(k / NX, (i + 1) / NS), q((k + 1) / NX, (i + 1) / NS)); s.sway(a, e, b, c, q(k / NX, i / NS), q((k + 1) / NX, (i + 1) / NS), q((k + 1) / NX, i / NS));
     }
     for (const u of [0, 1]) { // the pointed edge hanging from each long side
       const a = at(u, i / NS), b = at(u, (i + 1) / NS), mid = at(u, (i + 0.5) / NS);
-      s.two(a, b, /** @type {V3} */ ([mid[0], mid[1] - 0.17, mid[2]]), c);
+      s.sway(a, b, /** @type {V3} */ ([mid[0], mid[1] - 0.17, mid[2]]), c, [0, 0], [0, 0], [1, 0]); // the top edge is still; the point swings
     }
   }
-  kit.put('solid', M.paint, s.geometry());
+  kit.put('solid', M.paint, s.geometry()); // carries its wind share (aMove): sunreedwind.js moves it where there is a breeze (LITE leaves it still)
   return s.count();
+}
+
+/** Gives every piece put in the kit's solid bucket a wind share (none, for most), so one merged mesh can carry the swaying cloths without a mesh of their own (the draw-call budget). Returns the kit. */
+export function swayReady(/** @type {K.Kit} */ kit) {
+  const put = kit.put;
+  kit.put = (key, mat, geo, o) => {
+    if (key === 'solid' && !geo.attributes.aMove) geo.setAttribute('aMove', new THREE.BufferAttribute(new Float32Array(geo.attributes.position.count * 2), 2));
+    put(key, mat, geo, o);
+  };
+  return kit;
 }

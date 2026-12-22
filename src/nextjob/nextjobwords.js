@@ -50,7 +50,9 @@ export const STORY_HOOKS = Object.freeze({
   windisle: 'an old grey cat points up the windy hill, looking for four floats', // (on for everyone; ?windisle=0 turns it off; Four Floats)
   cenote: 'a village cat sits by a bell with no rope', // (on for everyone; ?cenote=0 turns it off; The Bell Has No Rope)
   chimneyvale: 'a balloon keeper has one basket still waiting, with its red lines lying loose', // (on for everyone; ?chimneyvale=0 turns it off; The Balloon Morning)
+  mangroveboardwalk: 'a lantern cat points at a dark lantern on a boardwalk', // (a dev-switch world: ?mangroveboardwalk=1; The Lantern Walk)
   piratecove: 'gulls in paper hats all look at an old ship, where a map is waiting', // (a dev-switch world: nothing points here yet; Old Marrow's Map, ?piratecove=1)
+  redwoodfog: 'a little blue jay waits by a lantern hook in the fog', // (behind ?redwoodfog=1; The Ranger's Lantern: nothing points here yet)
   railwayhalt: 'a stationmaster has a paper ticket to stamp, and it blew under the bench', // (a dev-switch world: ?railwayhalt=1; The Ticket Cat)
   paris: 'a booksellers\' cat looks for postcards the wind blew away', // (on for everyone; ?paris=0 turns it off; Zinc\'s Postcards)
   floatingmarket: 'a grandmother on the far walk would like one mango', // (a dev-switch world: nothing points here yet; A Lunch for Gran, ?floatingmarket=1)
@@ -60,6 +62,7 @@ export const STORY_HOOKS = Object.freeze({
   bonebrook: 'a mole squints at a map of old bones', // (Dottie Finds Her Herd, ?bonebrook=1)
   greatwall: 'three beacons on a misty wall have gone cold', // (no catalog row, so nothing points here yet; Momo and the Cold Beacons; on for everyone since 2026-12-19, src/greatwallflag.js; ?greatwall=0 turns it off)
   kettlequay: 'the last boat is waiting for its kitten', // (a dev-switch world: nothing points here yet; Last Boat Home, ?kettlequay=1)
+  starobservatory: 'an owl nods at the first dark lamp on the hill', // (a dev-switch world: nothing points here yet; Light the Hill, ?starobservatory=1)
   tidepoolcove: 'a hermit crab has outgrown his shell', // (a dev-switch world: nothing points here yet; Button's New House, ?tidepoolcove=1)
 });
 
