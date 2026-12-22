@@ -1,0 +1,81 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Night Market wind and motion pictures</title>
+<style>html,body{margin:0;overflow:hidden;background:#000}</style>
+<!-- The built Night Market drawn with the game's renderer settings and always-evening grade, cat and follow camera, one frame per picture.
+     Driven by tools/verify/nightmarket-wind-and-motion-shot.mjs: window.__shot(name, extraSeconds), window.__stats(). Not the whole walk: no post effects, weather, HUD or sound. -->
+<script type="module">
+  import * as THREE from 'three';
+  import { setUpRenderer } from '/src/boot/rendersetup.js';
+  import { createSun, createFill } from '/src/render/rig.js';
+  import { applyDusk } from '/src/render/dusk.js';
+  import { createPlayer } from '/src/player.js';
+  import { buildCat } from '/src/cat/model.js';
+  import { loadNightmarketStages } from '/src/world/nightmarketstages.js';
+  import { build } from '/src/world/nightmarket.js';
+
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  document.body.append(renderer.domElement);
+  const env = setUpRenderer(renderer, true);
+  renderer.setPixelRatio(1);
+  await loadNightmarketStages();
+  const scene = new THREE.Scene();
+  const area = build(scene, {});
+  const life = area.life({ reducedMotion: new URLSearchParams(location.search).has('still'), tier: null });
+  if (new URLSearchParams(location.search).has('nowind')) scene.getObjectByName('nightmarket:leaves')?.removeFromParent(); // the before pictures of the leaves
+  scene.environment = env;
+  const sun = createSun();
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  Object.assign(sun.shadow.camera, { left: -45, right: 45, top: 45, bottom: -45, near: 1, far: 160 });
+  sun.position.setLength(60);
+  const fill = createFill(area.groundBounce);
+  scene.add(sun, fill);
+  const look = applyDusk({ scene, sun, fill, areaData: area });
+  scene.environmentIntensity = look.envScale;
+  const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.1, 300);
+  const player = createPlayer(camera, null, { headless: true });
+  const cat = buildCat('tabby');
+  scene.add(cat);
+
+  const N = 0, E = -90, S = 180, W = 90; // view yaw in degrees (0 looks north, -z)
+  // [x, z, yaw] = the walk camera behind the cat; { cam: [x,y,z], at: [x,y,z], cat: [x,z,yaw] } = a close view
+  const SPOTS = {
+    'main-east': [-6, 6, E], 'gate-lane': [0, 24, N], 'steam-lane': [-14, 2, N], 'tea-alley': [16, 5, N], 'square': [-8, 8, W],
+    'cat-lanterns': [-1, 6, E],
+    'close-lantern': { cam: [-6.4, 2.2, 7.4], at: [-4.75, 3.0, 6], cat: [-1, 6, E] },
+    'close-awning': { cam: [5.6, 2.1, 5.2], at: [4.1, 2.3, 3.6], cat: [-1, 6, E] },
+    'leaf-air': { leaf: 'air', cat: [-1, 6, E] },
+    'close-leaves': { cam: [16.2, 0.6, 7.7], at: [18.3, 0.1, 6.5], cat: [17.6, 6.4, E] },
+  };
+
+  let clock = 0;
+  window.__spots = Object.keys(SPOTS);
+  window.__shot = (name, extra = 0) => {
+    const s = SPOTS[name], close = !Array.isArray(s);
+    const [x, z, deg] = close ? s.cat : s;
+    player.setAvatar(cat, 3.5);
+    player.setGround(area.ground);
+    cat.position.set(x, area.ground.y(x, z), z);
+    cat.rotation.y = (deg * Math.PI) / 180;
+    player.setViewYaw((deg * Math.PI) / 180);
+    player.enable();
+    const frames = extra < 0 ? Math.round(-extra * 30) : 120 + Math.round(extra * 30); // a negative `extra`: just that many seconds on, for the strip
+    for (let i = 0; i < frames; i++) {
+      player.update(1 / 30, area.colliders, area.bounds, area.waters);
+      cat.position.y = area.ground.y(cat.position.x, cat.position.z);
+      clock += 1 / 30;
+      life?.update(1 / 30, clock, { x: cat.position.x, z: cat.position.z });
+    }
+    if (close && s.leaf) { // the airborne leaf nearest the cat, seen from 2 m on the cat's side
+      const m = new THREE.Matrix4(), p = new THREE.Vector3(), q = new THREE.Quaternion(), sc = new THREE.Vector3(); let best = null, bd = 1e9;
+      const L = life.wind.leaves.mesh;
+      for (let i = 0; i < L.count; i++) { L.getMatrixAt(i, m); m.decompose(p, q, sc); const d = Math.hypot(p.x - x, p.z - z); if (p.y > 0.5 && p.y < 2.6 && sc.x > 0.5 && d < bd) { bd = d; best = p.clone(); } }
+      if (best) { camera.position.set(best.x - 1.6, Math.max(0.5, best.y), best.z + 1.4); camera.lookAt(best); window.__leaf = best.toArray().map((v) => +v.toFixed(2)); camera.updateMatrixWorld(); window.__leaf.push(...best.clone().project(camera).toArray().map((v) => +v.toFixed(2))); }
+    } else if (close) { camera.position.set(...s.cam); camera.lookAt(...s.at); }
+    renderer.render(scene, camera);
+    return name;
+  };
+  window.__stats = () => ({  calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, meshes: scene.children.length, t: +clock.toFixed(1), leaf: window.__leaf });
+  window.__ready = true;
+</script>

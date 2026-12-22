@@ -264,7 +264,7 @@ describe('Night Market: the life (slice 2)', () => {
       return out;
     };
     const live = run(false), still = run(true);
-    expect(live.draws).toBeLessThanOrEqual(9); // 8 before the birds-and-insects pass, which adds one draw (the moths) inside the life's group
+    expect(live.draws).toBeLessThanOrEqual(10); // 8 before the birds-and-insects pass, which adds one draw (the moths), and the wind pass one more (the leaves), inside the life's group
     expect(live.moved).toBe(true);
     expect(live.calls).toBeGreaterThan(0);
     for (const k of live.kinds) expect(['peep', 'creak']).toContain(k);
@@ -654,5 +654,117 @@ describe('Night Market: birds and insects (beauty pass, the nature kit)', () => 
     expect(snap(live)).not.toBe(l0); // clock-driven
     for (const r of [still, live]) { r.scene.traverse((o) => { if (o.isMesh) expect(o.castShadow).toBe(false); }); r.wings.dispose(); expect(() => r.wings.dispose()).not.toThrow(); }
     expect(readSource('src/world/nightmarketbirds.js')).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(/);
+  });
+});
+
+describe('Night Market: wind and motion (beauty pass)', () => {
+  const WM = () => import('../src/world/nightmarketwind.js');
+  const lit = async (opts) => {
+    const THREE = await import('three');
+    const { loadNightmarketStages } = await import('../src/world/nightmarketstages.js');
+    await loadNightmarketStages();
+    const { build } = await import('../src/world/nightmarket.js');
+    const scene = new THREE.Scene(), area = build(scene), life = area.life(opts);
+    return { THREE, scene, life };
+  };
+  it('has one travelling gust: pure, between 0 and 1, and a different value a few metres downwind', async () => {
+    const W = await WM();
+    let lo = 1, hi = 0;
+    for (let t = 0; t < 60; t += 0.5) for (const x of [-20, 0, 20]) { const g = W.gust(x, 6, t); lo = Math.min(lo, g); hi = Math.max(hi, g); expect(g).toBe(W.gust(x, 6, t)); }
+    expect(lo).toBeGreaterThanOrEqual(0); expect(hi).toBeLessThanOrEqual(1); expect(hi - lo).toBeGreaterThan(0.5); // lulls and gusts
+    expect(W.gust(0, 6, 3)).not.toBe(W.gust(9, 6, 3)); // it travels
+    expect(W.gust(0, 6, 3)).toBeCloseTo(W.gust(0 + 9 * W.WIND.x * 0, 6, 3), 9);
+  });
+  it('lays the same leaves every time, inside their lane, off every collider, on the ground when they lie, 12 to 15 cm, 500 triangles at most', async () => {
+    const W = await WM();
+    const o = { x: 0, y: 0, z: 0, rx: 0, ry: 0, rz: 0, s: 1 }, o2 = { ...o };
+    const colliders = P.nightMarketColliders();
+    expect(W.LEAF.count * 16).toBeLessThanOrEqual(500);
+    let lying = 0, air = 0;
+    for (let i = 0; i < W.LEAF.count; i++) {
+      for (let t = 0; t < 120; t += 0.7) {
+        W.leafPose(i, t, false, o); W.leafPose(i, t, false, o2);
+        expect(o).toEqual(o2); // same seed, same result
+        expect(inside(o.x, o.z), `leaf ${i} at ${t}`).toBe(true);
+        expect(P.pathGap(o.x, o.z), `leaf ${i} at ${t}`).toBeLessThanOrEqual(0); // always over a lane
+        if (o.y < 0.6) for (const c of colliders) expect(Math.hypot(o.x - c.x, o.z - c.z), `leaf ${i} at ${t}`).toBeGreaterThanOrEqual(c.r * 0.5);
+        expect(o.y).toBeGreaterThanOrEqual(0.04 - 1e-9); expect(o.y).toBeLessThan(4.6);
+        if (o.y < 0.2) lying++; else air++;
+      }
+      W.leafPose(i, 0, true, o); // reduced motion: lying on the ground, whatever the time
+      expect(o.y).toBeCloseTo(0.04, 6); expect(o.rx).toBe(0); expect(o.rz).toBe(0); expect(o.s).toBeGreaterThan(0.85);
+      W.leafPose(i, 77, true, o2); expect(o2).toEqual(o);
+    }
+    expect(lying).toBeGreaterThan(0); expect(air).toBeGreaterThan(0);
+    const g = W.leafGeometry(); g.computeBoundingBox();
+    const len = g.boundingBox.max.z - g.boundingBox.min.z;
+    expect(len * 0.9).toBeGreaterThanOrEqual(0.12); expect(len * 1.07).toBeLessThanOrEqual(0.15); // the instance scale runs 0.9 to 1.07
+    expect(g.index.count / 3).toBe(16);
+  });
+  it('moves only what stands there: awning cloth lifts at its front edge, never its posts, counters, goods or back edge; the pivots of the lanterns stay', async () => {
+    const W = await WM();
+    const { scene } = await lit({ reducedMotion: false });
+    const stalls = scene.getObjectByName('nightmarket:stalls'), a = stalls.geometry.attributes.aCloth, p = stalls.geometry.attributes.position;
+    expect(a).toBeDefined();
+    let moving = 0;
+    for (let i = 0; i < p.count; i++) {
+      const w = a.getX(i);
+      expect(w).toBeCloseTo(W.clothWeight(p.getX(i), p.getY(i), p.getZ(i)), 4);
+      if (w > 0) { moving++; expect(p.getY(i), 'only the awning and its valance (over 2 m)').toBeGreaterThan(2.0); }
+    }
+    expect(moving).toBeGreaterThan(P.STALLS.length * 8); expect(moving).toBeLessThanOrEqual(P.STALLS.length * 72); // an awning and a valance, 36 vertices each
+    for (const s of P.STALLS) { // the counter, a post and the goods at every stall: still
+      const [fx, fz] = { N: [0, 1], S: [0, -1], W: [1, 0], E: [-1, 0] }[s.side];
+      const at = (lx, lz) => [s.x + lx * fz + lz * fx, s.z - lx * fx + lz * fz];
+      expect(W.clothWeight(...[at(0, 0.1)[0], 0.5, at(0, 0.1)[1]])).toBe(0); // the counter
+      expect(W.clothWeight(...[at(0.7, 0.5)[0], 2.3, at(0.7, 0.5)[1]])).toBe(0); // a front post's top
+      expect(W.clothWeight(...[at(0.7, -0.55)[0], 2.5, at(0.7, -0.55)[1]])).toBe(0); // a back post's top
+      expect(W.clothWeight(...[at(0, -0.74)[0], 2.55 + 0.12 * 0.74, at(0, -0.74)[1]])).toBeLessThan(0.05); // the awning's back edge
+      expect(W.clothWeight(...[at(0, 0.74)[0], 2.55 - 0.12 * 0.74, at(0, 0.74)[1]])).toBeGreaterThan(0.9); // its front edge
+      expect(W.clothWeight(...[at(0, 0.78)[0], 2.1, at(0, 0.78)[1]])).toBe(1); // the valance moves as the front edge does
+    }
+    const lant = scene.getObjectByName('nightmarket:lanterns'), THREE = await import('three');
+    const before = Array.from(lant.instanceMatrix.array);
+    const sway = W.createLanternSway(lant), m = new THREE.Matrix4(), v = new THREE.Vector3(), q = new THREE.Quaternion(), sc = new THREE.Vector3();
+    expect(sway.count).toBeGreaterThan(60);
+    sway.update(7, 1);
+    let moved = 0, still = 0;
+    for (let i = 0; i < lant.count; i++) {
+      const base = new THREE.Matrix4().fromArray(before, i * 16); const b = new THREE.Vector3(), bs = new THREE.Vector3();
+      base.decompose(b, q, bs); lant.getMatrixAt(i, m); m.decompose(v, q, sc);
+      expect(sc.x).toBeCloseTo(bs.x, 6); expect(sc.y).toBeCloseTo(bs.y, 6); // size never changes
+      const top = new THREE.Vector3(0, bs.y, 0).applyQuaternion(q).add(v); // the lantern's top: the cord end stays within a hand of where it hung
+      if (b.y > 2) { moved += v.distanceTo(b) > 0.001 ? 1 : 0; expect(Math.hypot(top.x - b.x, top.z - b.z, top.y - (b.y + bs.y)), 'the top stays at its cord').toBeLessThan(0.12); expect(v.distanceTo(b)).toBeLessThan(0.2); }
+      else { still += v.distanceTo(b) === 0 ? 1 : 0; } // the paper-lantern goods on a counter stand still
+    }
+    expect(moved).toBeGreaterThan(60); expect(still).toBeGreaterThan(0);
+  });
+  it('holds still under reduced motion (leaves lying), draws half the leaves on LOW and none on LITE, in one draw and no new light or collider', async () => {
+    const W = await WM();
+    const count = async (opts) => { const { scene, life } = await lit(opts); const n = life.wind.leaves?.mesh.count ?? 0; life.update(0.1, 0, undefined); const out = { n, cloth: !!scene.getObjectByName('nightmarket:stalls').userData.cloth, lights: 0 }; scene.traverse((o) => { if (o.isLight) out.lights++; }); life.dispose(); return out; };
+    const full = await count({ reducedMotion: false }), low = await count({ reducedMotion: false, tier: { name: 'low', rung: 3 } }), lite = await count({ reducedMotion: false, tier: { bare: true } }), still = await count({ reducedMotion: true });
+    expect(full.n).toBe(W.LEAF.count); expect(low.n).toBe(Math.ceil(W.LEAF.count / 2)); expect(lite.n).toBe(0); expect(still.n).toBe(W.LEAF.count);
+    expect(full.cloth).toBe(true); expect(low.cloth).toBe(true); expect(lite.cloth).toBe(false); expect(still.cloth).toBe(false);
+    expect(full.lights + low.lights + lite.lights + still.lights).toBe(0);
+    const { scene, life } = await lit({ reducedMotion: true });
+    const sig = () => [...scene.getObjectByName('nightmarket:lanterns').instanceMatrix.array, ...life.wind.leaves.mesh.instanceMatrix.array].join();
+    const first = sig();
+    for (let i = 0; i < 100; i++) life.update(0.1, i * 0.1, undefined);
+    expect(sig()).toBe(first);
+    const o = {}; const ground = P.NIGHTMARKET_GROUND;
+    for (let i = 0; i < W.LEAF.count; i++) { W.leafPose(i, 0, true, o); expect(ground.y(o.x, o.z)).toBeCloseTo(0, 6); }
+    life.dispose();
+    const live = await lit({ reducedMotion: false }), lsig = () => live.life.wind.leaves.mesh.instanceMatrix.array.join(), l0 = lsig();
+    for (let i = 0; i < 100; i++) live.life.update(0.1, i * 0.1, undefined);
+    expect(lsig()).not.toBe(l0);
+    live.life.dispose();
+  });
+  it('leans the steam downwind with height, still under reduced motion, and reads no clock or random number', async () => {
+    const W = await WM();
+    const o = { x: 0, z: 0 };
+    W.steamLean(3, 3, 1.25, 5, 1, o); expect([o.x, o.z]).toEqual([0, 0]); // no lean at the base
+    W.steamLean(3, 3, 2.7, 5, 1, o); expect(o.x).toBeGreaterThan(0); expect(Math.hypot(o.x, o.z)).toBeLessThan(0.9); expect(o.x / o.z).toBeCloseTo(W.WIND.x / W.WIND.z, 6);
+    expect([W.windStrength(null), W.windStrength({ name: 'low' }), W.windStrength({ bare: true })]).toEqual([1, 0.5, 0]);
+    expect(readSource('src/world/nightmarketwind.js')).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(/);
   });
 });
