@@ -4,6 +4,7 @@ import { ST } from './silverleafstages.js';
 import * as K from './hollowkit.js';
 import { drawHarbourAndGrove } from './silverleafparts.js';
 import { drawGardenCourtAndEdges } from './silverleafparts2.js';
+import { dressGround } from './silverleafgroundtex.js';
 
 /** @param {import('three').Scene} scene */
 function draw(scene) {
@@ -12,6 +13,7 @@ function draw(scene) {
   drawHarbourAndGrove(kit, M);
   drawGardenCourtAndEdges(kit, M);
   for (const m of kit.meshes()) { if (!m.castShadow) m.userData.noCast = true; scene.add(m); }
+  dressGround(scene); // the ground beauty pass: colour, tile, tufts and stones (silverleafgroundtex.js)
 }
 
 ST.b = Object.freeze({ draw, colliders: () => [] });
