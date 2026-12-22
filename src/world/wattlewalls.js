@@ -90,25 +90,9 @@ function stone(/** @type {number} */ x, /** @type {number} */ y, /** @type {numb
 /** The landmark's pieces: knobs of harder stone standing out from the lips of the layers, taller stacks down the south face, and the fallen blocks half sunk at its foot. */
 function rockPieces() {
   const R = P.LEANING_ROCK, src = /** @type {Float32Array} */ (bluffGeo(R).attributes.position.array), out = /** @type {Piece[]} */ ([]);
-  const tb = [0, 0.1, 0.2, 0.31, 0.41, 0.53, 0.64, 0.76, 0.87, 1], cleftA = Math.PI / 2 + 0.5;
+  const cleftA = Math.PI / 2 + 0.5;
   const away = (/** @type {number} */ a) => Math.abs(Math.atan2(Math.sin(a - cleftA), Math.cos(a - cleftA))) > 0.5; // the cleft stays open
-  const yawOf = (/** @type {Anchor} */ A) => Math.atan2(A.nx, A.nz); // local z along the outward direction
-  // knobs on the lips of the layers: a rounded ledge end that stands out of the face (two or three side by side, a run of rounded sandstone)
-  for (let i = 0; i < 22; i++) {
-    const a = 0.15 + ((i * 0.618) % 1) * (Math.PI - 0.6), L = 1 + Math.floor(h(i, 5, 81) * 5);
-    if (!away(a)) continue;
-    const A = anchorAt(src, a, tb[L] * R.h);
-    if (!A) continue;
-    const w = 0.8 + 0.9 * h(i, 6, 81), hh = 0.28 + 0.2 * h(i, 7, 81), d = 0.6 + 0.4 * h(i, 8, 81);
-    out.push({ kind: 'knob', geo: () => stone(A.x - A.nx * (0.1 * d), A.y + 0.1, A.z - A.nz * (0.1 * d), w, hh, d, yawOf(A), 120 + i, BLUFF_PAL[L % 9], 0, 0.3) });
-  }
-  // taller stacks of stone, a few, down the south face (round, leaning a little: no boards, no plates)
-  for (let i = 0; i < 5; i++) {
-    const a = 0.2 + (i + h(i, 1, 81) * 0.6) * (Math.PI - 0.5) / 5;
-    if (!away(a)) continue;
-    const A = anchorAt(src, a, 1.2 + 1.2 * h(i, 2, 81));
-    if (A) out.push({ kind: 'stack', geo: () => stone(A.x - A.nx * 0.2, A.y + 1.0, A.z - A.nz * 0.2, 0.8 + 0.4 * h(i, 3, 81), 1.1 + 0.5 * h(i, 4, 81), 0.75, yawOf(A), 90 + i, BLUFF_PAL[(i % 3) * 3], 0, 0.34) });
-  }
+  // nothing stands on the face any more (round two): only the fallen blocks at the foot are added; the face is the bluff's own surface
   // the fallen blocks at the foot
   const hw = R.w / 2 + 0.4 - 0.5, hd = R.d / 2 + 0.4 - 0.5;
   for (let i = 0; i < 9; i++) {
