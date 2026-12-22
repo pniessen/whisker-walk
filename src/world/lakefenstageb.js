@@ -112,6 +112,6 @@ ST.b = Object.freeze({
   life(/** @type {Parameters<typeof createLakefenLife>[0]} */ ctx) { // the trees' wind rides on the life's own update and goes with it
     const l = createLakefenLife(ctx), mine = plants;
     let T = 0;
-    return { ...l, update(/** @type {number} */ dt, /** @type {number} */ t, /** @type {any} */ cat, /** @type {any} */ cam) { T += Math.min(dt, 0.1); l.update(dt, t, cat, cam); mine?.update(T, cat); }, dispose() { l.dispose(); mine?.dispose(); if (plants === mine) plants = null; } };
+    return { ...l, update(/** @type {number} */ dt, /** @type {number} */ t, /** @type {{ x: number, z: number } | undefined} */ cat, /** @type {{ position: { x: number, z: number } } | undefined} */ cam) { T += Math.min(dt, 0.1); l.update(dt, t, cat, cam); mine?.update(T, cat); }, dispose() { l.dispose(); mine?.dispose(); if (plants === mine) plants = null; } };
   },
 });
