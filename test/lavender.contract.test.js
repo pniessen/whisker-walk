@@ -820,3 +820,55 @@ describe('Lavender Valley: the first view (beauty pass)', () => {
     expect(readSource('src/world/lavenderfirst.js')).not.toMatch(/canvas|CanvasTexture|fillText|TextGeometry|Math\.random\(|Date\.now\(|performance\.now\(|PointLight|emissive|sacred/i);
   });
 });
+
+// ---- the wild animals (beauty pass): src/world/lavenderwild.js, the nature kit's hares and hedgehog --------------------------------------------------------------------------------------------
+describe('Lavender Valley: the wild animals (beauty pass)', () => {
+  const mk = (opts = {}) => { const sc = new THREE.Scene(); const a = build(sc); const life = /** @type {any} */ (a.life({ reducedMotion: false, ...opts })); return { sc, life }; };
+  const pose = (/** @type {any} */ l) => JSON.stringify(l.wild.animals.map((/** @type {any} */ a) => [a.x, a.z, a.yaw].map((v) => Math.round(v * 1000))));
+  it('stands the same animals every time, two kinds, three in all, inside the valley floor, 1 to 4 m off the paths, clear of colliders, rows and the spawn', async () => {
+    const W = await import('../src/world/lavenderwild.js');
+    expect(JSON.stringify(W.wildSites())).toBe(JSON.stringify(W.wildSites()));
+    const sites = W.wildSites(), g = P.createLavenderGround(), sol = P.lavenderColliders();
+    expect(sites.length).toBe(3);
+    expect(new Set(sites.map((s) => s.kind)).size).toBe(2);
+    for (const p of sites) {
+      expect(g.y(p.x, p.z), 'on the flat valley floor').toBe(0);
+      expect(P.pathGap(p.x, p.z), 'off the paths, within sight of one').toBeGreaterThanOrEqual(1);
+      expect(P.pathGap(p.x, p.z)).toBeLessThanOrEqual(4);
+      expect(P.inStream(p.x, p.z)).toBe(false);
+      expect(Math.hypot(p.x - P.LAVENDER_SPAWN.x, p.z - P.LAVENDER_SPAWN.z)).toBeGreaterThan(3);
+      for (const c of sol) expect(Math.hypot(p.x - c.x, p.z - c.z), 'off the colliders').toBeGreaterThan(c.r + 0.5);
+      expect(W.wildFree(p.x, p.z)).toBe(true);
+    }
+    const a = mk(), b = mk();
+    expect(pose(a.life)).toBe(pose(b.life));
+    for (const l of [a, b]) l.life.dispose();
+  });
+  it('draws one mesh within the budget, LOW at most half the triangles, LITE none', () => {
+    const hi = mk(), low = mk({ tier: { name: 'low', rung: 3 } }), lite = mk({ tier: { bare: true, rung: 7 } });
+    expect(hi.life.wild.info.drawCalls).toBe(1);
+    expect(hi.life.wild.info.count).toBe(3);
+    expect(hi.life.wild.info.triangles).toBeLessThanOrEqual(2500);
+    expect(low.life.wild.info.triangles).toBeGreaterThan(0);
+    expect(low.life.wild.info.triangles).toBeLessThanOrEqual(hi.life.wild.info.triangles / 2);
+    expect(lite.life.wild).toBeNull();
+    expect(lite.sc.getObjectByName('lavender:wild')).toBeUndefined();
+    for (const l of [hi, low, lite]) l.life.dispose();
+  });
+  it('keeps off the paths and rows while they move, looks up and goes a little way off when the cat comes near, and holds still under reduced motion', async () => {
+    const W = await import('../src/world/lavenderwild.js');
+    const live = mk(), held = mk({ reducedMotion: true });
+    const first = pose(held.life);
+    const cat = { x: W.wildSites()[0].x + 1.5, z: W.wildSites()[0].z + 1 };
+    for (let i = 0; i < 300; i++) { live.life.update(1 / 30, i / 30, i < 150 ? undefined : cat); held.life.update(1 / 30, i / 30, cat); for (const an of live.life.wild.animals) expect(W.wildFree(an.x, an.z)).toBe(true); }
+    expect(pose(held.life)).toBe(first);
+    expect(pose(live.life)).not.toBe(first);
+    for (const l of [live, held]) l.life.dispose();
+    expect(live.sc.getObjectByName('lavender:wild')).toBeUndefined();
+  });
+  it('keeps the respect rules: the kit stays out of the start-up chunk and nothing here uses a random number, a clock or a light', () => {
+    expect(readSource('src/world/lavenderwild.js')).not.toMatch(/Math\.random\(|Date\.now\(|performance\.now\(|PointLight|emissive/);
+    expect(readSource('src/world/lavender.js')).not.toMatch(/natureanimals|lavenderwild/);
+    expect(readSource('src/world/lavenderstagec.js')).toMatch(/natureanimals/);
+  });
+});

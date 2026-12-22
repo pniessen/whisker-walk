@@ -23,7 +23,7 @@ const LEGS = Object.freeze([[0, 4], [5, 3]]);
 /** @typedef {{ x: number, z: number, kind: keyof typeof CAPS, s: number }} Site */
 
 /** True where a row of the drawn lavender runs (the valley floor's rows, lavenderland.js: z0 = minZ + 2.4 + k * 3.6, a gentle curve): a clump must not stand on one. */
-function onRow(/** @type {number} */ x, /** @type {number} */ z, /** @type {Parameters<typeof rowClear>[2]} */ ground, /** @type {Parameters<typeof rowClear>[3]} */ solids) {
+export function onRow(/** @type {number} */ x, /** @type {number} */ z, /** @type {Parameters<typeof rowClear>[2]} */ ground, /** @type {Parameters<typeof rowClear>[3]} */ solids) {
   const t = P.TERRACES[0];
   for (let k = 0, z0 = t.minZ + 2.4; z0 < t.maxZ - 1.5; k++, z0 += P.ROW_PITCH * 3) {
     const rz = z0 + (1.1 + 0.8 * hash01(k, t.y, 18)) * Math.sin(x * 0.06 + hash01(k, t.y, 17) * 6);
