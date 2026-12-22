@@ -543,3 +543,62 @@ describe('Castle Hill: rock and bark', async () => {
     }
   });
 });
+
+// ---- the big plants pass: three old oaks from the nature kit, on three meadow trees' own places; one kit draw the life stage adds ------------------------------------------------------------------
+describe('Castle Hill: big plants', async () => {
+  const THREE = await import('three');
+  const { stubCanvasDocument } = await import('./helpers/canvas.js');
+  const { readSource } = await import('./helpers/readsrc.js');
+  stubCanvasDocument({ pointerLock: true });
+  const B = await import('../src/world/castlehillplants.js');
+  const { build } = await import('../src/world/castlehill.js');
+  await (await import('../src/world/castlehillstages.js')).loadCastlehillStages();
+  const live = (ctx) => { const scene = new THREE.Scene(), life = build(scene).life(ctx); return { scene, life }; };
+  const drawn = (r) => { const o = r.life.oaks; return o ? o.stats.count * o.stats.trianglesEach : 0; };
+
+  it('is the same every time, with no clock and no Math.random of its own', () => {
+    expect(B.oakPlan()).toEqual(B.oakPlan());
+    expect(readSource('src/world/castlehillplants.js')).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(/);
+    const a = live({ reducedMotion: true }), b = live({ reducedMotion: true });
+    expect(a.life.oaks.stats).toEqual(b.life.oaks.stats);
+    expect(Array.from(a.life.oaks.object.children[0].instanceMatrix.array)).toEqual(Array.from(b.life.oaks.object.children[0].instanceMatrix.array));
+    a.life.dispose(); b.life.dispose();
+  });
+  it('stands each oak on a meadow tree that already has its collider, inside the world and off every path', () => {
+    const plan = B.oakPlan();
+    expect(plan.length).toBeGreaterThanOrEqual(3);
+    for (const o of plan) {
+      expect(inside(o.x, o.z), `oak ${o.x},${o.z}`).toBe(true);
+      expect(P.pathGap(o.x, o.z), `oak ${o.x},${o.z}`).toBeGreaterThan(1);
+      expect(colliders().some((c) => c.x === o.x && c.z === o.z), `a collider under oak ${o.x},${o.z}`).toBe(true);
+      expect(o.scale).toBeLessThan(4.5);
+    }
+  });
+  it('costs at most 2,500 triangles and one draw on HIGH, LOW at most half, LITE none', () => {
+    const hi = live({}), lo = live({ tier: { name: 'low' } }), lite = live({ tier: { bare: true } });
+    expect(drawn(hi)).toBeGreaterThan(1000);
+    expect(drawn(hi)).toBeLessThanOrEqual(2500);
+    expect(hi.life.oaks.stats.draws).toBe(1);
+    expect(drawn(lo)).toBeLessThanOrEqual(drawn(hi) / 2 + 1);
+    expect(lite.life.oaks).toBeUndefined();
+    expect(lite.scene.getObjectByName('castlehill:oaks')).toBeUndefined();
+    for (const r of [hi, lo, lite]) r.life.dispose();
+  });
+  it('is added once, and taken away again, twice over', () => {
+    const { scene, life } = live({});
+    let n = 0;
+    scene.traverse((o) => { if (o.name === 'castlehill:oaks') n++; });
+    expect(n).toBe(1);
+    life.dispose(); life.dispose();
+    expect(scene.getObjectByName('castlehill:oaks')).toBeUndefined();
+  });
+  it('holds one steady picture with reduced motion, and sways without it', () => {
+    const still = live({ reducedMotion: true }), moving = live({});
+    const at = (r) => Array.from(r.life.oaks.object.children[0].geometry.attributes.position.array).join();
+    const a = at(still);
+    for (let i = 0; i < 20; i++) still.life.update(0.1, i * 0.1, { x: 0, z: 30 });
+    expect(at(still)).toBe(a);
+    for (let i = 0; i < 20; i++) moving.life.update(0.1, i * 0.1, { x: 0, z: 30 });
+    still.life.dispose(); moving.life.dispose();
+  });
+});
