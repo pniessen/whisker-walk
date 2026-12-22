@@ -8,9 +8,10 @@ import { foundPairs, addTunnelEdges } from './tunnels.js';
 import { groundH } from './terrain.js';
 import { campSites } from './geography.js';
 import { FLAG_LAND, SKY_H } from '../flagplaces.js';
+import { seam } from './lsseam.js';
 
 /** @type {Record<string, string>} */
-const LANDS = { ...LAND, ...STREET_LAND, ...GATE_LAND, ...TOWN_LAND, ...FLAG_LAND };
+export const LANDS = { ...LAND, ...STREET_LAND, ...GATE_LAND, ...TOWN_LAND, ...FLAG_LAND };
 
 // Can she walk to this place now? A place she owns, today's place, or a free one that is open. Everything else (a gate
 // still shut, one that costs paws, one not built yet) stands behind a gate on its road.
@@ -39,6 +40,9 @@ export function progressMarks(/** @type {import('../types/save.js').State | null
  * @returns the stops, links and graph; `start` is the id of the stop the cat stands at (today's place)
  */
 export function walkMapModel(/** @type {import('../types/save.js').State | null | undefined} */ state, /** @type {typeof import('../progression.js').CATALOG} */ catalog, { touch = false } = /** @type {{ touch?: boolean }} */ ({})) {
+  return seam.parts ? /** @type {ReturnType<typeof todayModel>} */ (seam.parts.walkMapModel(state, catalog, { touch })) : todayModel(state, catalog, touch); // (the landscape map, ?landscape=1)
+}
+function todayModel(/** @type {import('../types/save.js').State | null | undefined} */ state, /** @type {typeof import('../progression.js').CATALOG} */ catalog, /** @type {boolean} */ touch) {
   const wm = worldMapModel(state, catalog, { touch });
   const stops = wm.regions.map((r) => ({
     id: r.areaId, regionId: r.id, name: r.name, kind: r.kind,

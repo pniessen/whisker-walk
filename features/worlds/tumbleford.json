@@ -1,7 +1,7 @@
 {
   "row": {"budget":"staged","flag":null,"gate":null,"id":"tumbleford","jobs":"src/jobs/places/tumbleford.js","map":null,"modules":["src/world/tumbleford.js"],"nameKey":null,"region":null,"storyPlace":true,"storyRecord":"tumbleford","walksKey":"tumbleford"},
   "edition": {"id":"world-tumbleford","kind":"feature","desc":"Tumbleford (a frontier town behind a dev switch: the place, its animals, the story The Jammed Windmill and three jobs; walk-scoped, nothing saved)","switches":["?tumbleford"],"default":"off; ?tumbleford=1 starts a solo walk there (a dev switch, not in the menu)","status":{"web":"flag","ios":"flag","android":"flag","board":"flag","family":"flag","swift":"missing"},"note":"swift: not built"},
-  "gaps": {"catalog":"devswitch","region":"devswitch","map":"devswitch","layout":"devswitch","land":"devswitch","icon":"devswitch","picture":"devswitch","thumb":"devswitch"},
+  "gaps": {"catalog":"mapstep","region":"mapstep","map":"mapstep","layout":"mapstep","land":"mapstep","icon":"mapstep"},
   "coop": false,
   "life": true,
   "staged": {"label":"tumbleford stages","stageCeiling":65,"totalCeiling":150,"stages":[["tumblefordb","b",["src/world/tumblefordstageb.js"],"the drawn pieces: out of the landing"]]},

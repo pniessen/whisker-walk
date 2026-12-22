@@ -38,10 +38,7 @@ function drawGroundPaint(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M) {
   const bed = [[W.from.x, W.from.z], [(W.from.x + W.to.x) / 2 + 3, (W.from.z + W.to.z) / 2 - 2], [W.to.x, W.to.z]];
   kit.put('paint', M.paint, K.paint(K.place(ribbon(bed, 3.2, { salt: 31, wobble: 0.1 }), 0, 0.02, 0), P.LOOK.wash), { noCast: true }); // the dry bed: pale pebbly sand
   kit.put('paint', M.paint, K.paint(K.place(ribbon(bed, 1.2, { salt: 37, wobble: 0.12 }), 0, 0.028, 0), 0xb89572), { noCast: true }); // its channel, a shade darker
-  const R = P.ROCK_POOL, cx = (R.minX + R.maxX) / 2, cz = (R.minZ + R.maxZ) / 2;
-  kit.put('paint', M.paint, K.paint(K.place(new THREE.PlaneGeometry(R.maxX - R.minX + 1.2, R.maxZ - R.minZ + 1.2), cx, 0.03, cz, { pitch: -Math.PI / 2 }), 0xa88866), { noCast: true }); // a wet rim of stone round it
-  for (const w of P.WATERS) kit.put('water', M.paint, K.paint(K.place(new THREE.PlaneGeometry(w.maxX - w.minX, w.maxZ - w.minZ), (w.minX + w.maxX) / 2, 0.05, (w.minZ + w.maxZ) / 2, { pitch: -Math.PI / 2 }), P.LOOK.water), { noCast: true });
-  kit.put('water', M.paint, K.paint(K.place(new THREE.PlaneGeometry(R.maxX - R.minX - 3, R.maxZ - R.minZ - 3), cx, 0.056, cz, { pitch: -Math.PI / 2 }), 0x86b5c4), { noCast: true }); // the deeper middle, paler where the sky shows
+  ST.b?.water?.(kit, M); // the rock pool (uneven, a wet lip, boulders, pebbles, rushes) and the wash's cobbles: src/world/redrockdesertwater.js, drawn with the lazy stage
   const H = P.POTHOLES; // nine shallow dishes (0.8 to 2.5 m across), dry until rain: dark floors on a pale lip
   for (let i = 0; i < H.count; i++) {
     const a = i * 2.39996, d = H.r * Math.sqrt((i + 0.5) / H.count), across = 0.8 + ((i * 5) % 9) * 0.2125, x = H.x + Math.cos(a) * d, z = H.z + Math.sin(a) * d;

@@ -223,7 +223,7 @@ describe('Cenote Pueblo: the life (slice 2)', () => {
     let draws = 0;
     life.group.traverse((o) => { if (o.isMesh) draws++; });
     expect(draws).toBeLessThanOrEqual(8);
-    expect(s.children.length).toBe(before + 1 + 1 + 2 + 1); // the life's group, plus the first view's ferns, plus the birds' and the insects' own groups (cenotewings.js: two draw calls, beside the group, as in Alpine Village) plus the wind's falling leaves (cenotewind.js: one instanced mesh)
+    expect(s.children.length).toBe(before + 1 + 1 + 2 + 1 + 1); // the life's group, plus the first view's ferns, plus the birds' and the insects' own groups (cenotewings.js: two draw calls, beside the group, as in Alpine Village) plus the wind's falling leaves (cenotewind.js: one instanced mesh), plus the nature corners' group
     expect(() => { life.update(0.016, 0, at(0, 36)); life.dispose(); life.dispose(); life.update(0.016, 0, undefined); }).not.toThrow();
     expect(s.children.length).toBe(before);
   });
@@ -811,5 +811,66 @@ describe('Cenote Pueblo beauty pass: wind and motion (cenotewind.js)', () => {
     expect(readSource('src/world/cenotewind.js')).not.toMatch(/Math\.random|Date\.now|performance\.now/);
     expect(readSource('src/world/cenotestageb.js')).toMatch(/withFirstView\(withWind\(withWings\(createCenoteLife\)\)\)/);
     expect(readSource('src/world/cenotestageb.js')).toMatch(/addWind\(scene, water\.quality\)/);
+  });
+});
+
+describe('Cenote Pueblo beauty pass: nature corners (cenotecorners.js, the nature kit)', () => {
+  /** @param {{ reducedMotion?: boolean, rung?: number, bare?: boolean }} o */
+  const make = async (o = {}) => {
+    const M = await import('../src/world/cenotecorners.js');
+    const scene = new THREE.Scene();
+    const layer = M.createCenoteCorners({ scene, reducedMotion: !!o.reducedMotion, tier: { rung: o.rung ?? 0, bare: !!o.bare, name: o.bare ? 'lite' : undefined } });
+    return { M, scene, layer };
+  };
+  const xyz = (/** @type {any} */ l) => Array.from(l.object.children[0].geometry.attributes.position.array);
+  it('is seeded: the same corners every time, each inside the place, off every path, solid and point of interest', async () => {
+    const M = await import('../src/world/cenotecorners.js');
+    expect(Array.from(M.cornerGeometry('high').attributes.position.array)).toEqual(Array.from(M.cornerGeometry('high').attributes.position.array));
+    expect(M.fernPlaces('high')).toEqual(M.fernPlaces('high'));
+    expect(M.SITES.length).toBeGreaterThanOrEqual(3);
+    for (const s of [...M.SITES, ...M.fernPlaces('high')]) {
+      expect(inside(s.x, s.z)).toBe(true);
+      expect(M.siteClear(s.x, s.z, 0.9)).toBe(true);
+      expect(colliders.filter((c) => !P.CORNER_COLLIDERS.includes(c) && !P.CORNER_COLLIDERS.some((k) => k.x === c.x && k.z === c.z)).find((c) => Math.hypot(s.x - c.x, s.z - c.z) < c.r + 0.3)).toBeUndefined();
+    }
+    for (const s of M.SITES) expect(Q.pathGap(s.x, s.z)).toBeLessThan(3.2); // close beside the lane, where a child sees it
+    expect(readSource('src/world/cenotecorners.js')).not.toMatch(/Math\.random|Date\.now|performance\.now/);
+  });
+  it('the outcrop (0.7 m high) and the west branch (0.55 m) are solid with a small circle each, clear of every path', () => {
+    expect(P.CORNER_COLLIDERS.length).toBe(2);
+    for (const k of P.CORNER_COLLIDERS) {
+      expect(P.cenoteColliders().some((c) => c.x === k.x && c.z === k.z && c.r === k.r)).toBe(true);
+      expect(k.r).toBeLessThanOrEqual(0.7);
+      expect(Q.pathGap(k.x, k.z) - k.r, `${k.x},${k.z}`).toBeGreaterThan(0.9);
+    }
+  });
+  it('draws at most 2,500 triangles in two draw calls; LOW at most half; LITE none; no light; the ground is untouched', async () => {
+    const hi = await make(), lo = await make({ rung: 3 }), lite = await make({ bare: true });
+    expect(hi.layer.info.triangles).toBeLessThanOrEqual(hi.M.CORNERS.maxTriangles); expect(hi.layer.info.triangles).toBeGreaterThan(1200);
+    expect(hi.layer.info.drawCalls).toBeLessThanOrEqual(hi.M.CORNERS.drawCalls);
+    expect(lo.layer.info.triangles).toBeLessThanOrEqual(hi.layer.info.triangles / 2); expect(lo.layer.info.triangles).toBeGreaterThan(0);
+    expect(lite.layer.info.triangles).toBe(0); expect(lite.layer.info.drawCalls).toBe(0);
+    expect(hi.scene.children.length).toBe(1);
+    let lights = 0; hi.layer.object.traverse((o) => { if (/** @type {any} */ (o).isLight) lights++; });
+    expect(lights).toBe(0);
+    expect(build(new THREE.Scene()).colliders).toEqual(P.cenoteColliders());
+  });
+  it('lies on the hill: every piece sits on or just above the ground under it, none floats', async () => {
+    const M = await import('../src/world/cenotecorners.js');
+    const p = M.cornerGeometry('high').attributes.position;
+    let low = Infinity;
+    for (let i = 0; i < p.count; i++) low = Math.min(low, p.getY(i) - P.hillY(p.getZ(i)));
+    expect(low).toBeGreaterThan(-0.2); expect(low).toBeLessThan(0.02);
+  });
+  it('holds one still frame under reduced motion and disposes cleanly twice', async () => {
+    const a = await make({ reducedMotion: true }), before = xyz(a.layer);
+    for (let i = 0; i < 50; i++) a.layer.update(0.1, i * 0.1, { x: 0, z: 26 });
+    expect(xyz(a.layer)).toEqual(before);
+    const n = a.scene.children.length;
+    expect(() => { a.layer.dispose(); a.layer.dispose(); a.layer.update(0.1, 0, undefined); }).not.toThrow();
+    expect(a.scene.children.length).toBe(n - 1);
+  });
+  it('is part of the life (one update, one dispose)', () => {
+    expect(readSource('src/world/cenotestageb.js')).toMatch(/withCorners\(withFirstView\(withWind\(withWings\(createCenoteLife\)\)\)\)/);
   });
 });

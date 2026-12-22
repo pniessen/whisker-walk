@@ -6,6 +6,7 @@ import { groundH } from './terrain.js';
 import { buildBalloon } from '../tour/balloon.js';
 import { MAP_SPOT } from '../tour/stops.js';
 import { tourWords } from '../tour/words.js';
+import { seam } from './lsseam.js';
 
 const SIZE = 2.3; // the map's landmarks are about 9 units tall; the balloon is 4.6 before this
 const FLOAT = 5;
@@ -14,6 +15,7 @@ const FLOAT = 5;
 export function mapSpot(/** @type {Pick<import('./sceneapi.js').WorldSceneApi, 'style' | 'anchorOf'>} */ scene) {
   const fair = scene.style ? scene.anchorOf('fair') : null;
   if (fair) return { x: fair.x - 6, z: fair.z - 6, h: fair.h + FLOAT };
+  if (seam.parts) return seam.parts.balloonSpot(); // (the landscape map, ?landscape=1)
   const x = MAP_SPOT.x * SCALE, z = MAP_SPOT.y * SCALE;
   return { x, z, h: groundH(x, z) + FLOAT };
 }
