@@ -134,8 +134,8 @@ export const SAVANNA_POIS = Object.freeze([
 
 // ---- Ground tint: golden swells of paler and deeper grass, pale earth round the hole, the tall patch ---------------------------------
 export function savannaGroundTint(/** @type {number} */ x, /** @type {number} */ z) {
-  const m = 0.92 + 0.11 * Math.sin(x * 0.11 + Math.sin(z * 0.09) * 2) * Math.cos(z * 0.13 - x * 0.05) + 0.03 * Math.sin(x * 0.7 + z * 0.5);
-  const c = [m, m * 0.99, m * 0.9];
+  const m = 0.92 + 0.11 * Math.sin(x * 0.11 + Math.sin(z * 0.09) * 2) * Math.cos(z * 0.13 - x * 0.05) + 0.07 * Math.sin(x * 0.85 + z * 0.3) * Math.sin(z * 0.9 - x * 0.2);
+  const w = Math.sin(x * 0.23 + 1.7) * Math.cos(z * 0.19 - 0.6) + 0.5 * Math.sin(x * 0.41 - z * 0.37), c = [m * (1 + 0.1 * w), m * (0.99 + 0.07 * w), m * (0.9 - 0.16 * w)]; // (w: swells of olive-green grass and of dry ochre earth, about 25 m across)
   const d = Math.hypot(x - HOLE.cx, z - HOLE.cz);
   if (d < HOLE.mudR + 3) { // the earth round the hole fades out into the grass
     const k = Math.max(0, Math.min(1, (HOLE.mudR + 3 - d) / 4)) * 0.7;
