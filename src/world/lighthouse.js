@@ -33,6 +33,7 @@ import { createLighthouseLife } from './lighthouselife.js';
 import { ST, loadLighthouseUndergrowthStage } from './lighthousestages.js';
 if (import.meta.env?.VITEST) await loadLighthouseUndergrowthStage(); // (a build under vitest has the undergrowth stage too; the game's loader awaits it with this chunk)
 import './lighthousewords.js';
+import { lighthouseTreeColliders } from './lighthouseplants.js';
 import { phrase } from '../clanphrases.js';
 
 export { LIGHTHOUSE_BOUNDS, LIGHTHOUSE_SPAWN } from './lighthouseplan.js';
@@ -133,7 +134,7 @@ export function build(scene, { water = {}, wind, season, hour } = /** @type {any
       name: plan.name,
       bounds: plan.bounds,
       spawn: plan.spawn,
-      colliders: solidWalls(plan.colliders, lighthouseSolids()),
+      colliders: [...solidWalls(plan.colliders, lighthouseSolids()), ...lighthouseTreeColliders()], // the trees' trunks (lighthouseplants.js)
       waters: plan.waters,
       waterFx: [seaEast, seaWest],
       perches: named(plan.perches, PERCH_WORDS, (o) => o.label),

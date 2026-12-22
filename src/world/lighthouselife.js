@@ -11,6 +11,7 @@ import { findAt, noteLighthouseFind } from './lighthousefinds.js';
 import { ST, loadLighthouseStoryStage, loadLighthouseGroundStage } from './lighthousestages.js'; // the story stage's slot (filled by its chunk, loaded with this one: areas.js)
 import { LIGHTHOUSE_JOB_PAGES } from '../lighthousepages.js';
 import { noteFinish } from '../jobs/jobsave.js';
+import { createLighthousePlants } from './lighthouseplants.js';
 
 // Under vitest the story stage loads here (the headland's life side: the sound, the weather, the vistas, the alive creatures, the find looks and the keeper's cats), so every test that imports this file gets it.
 // (The flag is undefined in a build, so this line and its top-level await are dropped; the game's own loader awaits the stage with this chunk.)
@@ -194,6 +195,7 @@ export function createLighthouseLife(ctx = {}) {
   // the date's season, the dolphins and the rainbow (lighthouseseasons.js, beauty pass 12): pooled points, read-only on the weather
   const seasons = withLocalUuids('lighthouse-seasons', () => createLighthouseSeasons({ scene, ground, sound, wx: wx.state, season: getSeason(), flowers: SEASONS.spring.flowers, hour: ctx.hour, clock: ctx.hour === undefined || ctx.wx === 'off' ? 'off' : (ctx.clock ?? null), dolphins: ctx.dolphins ?? null, rainbow: ctx.rainbow ?? null, regatta: ctx.regatta ?? null, fest: ctx.fest, holidayDecor: ctx.holidayDecor, now: ctx.now, seed, reducedMotion: !!ctx.reducedMotion, lite: lowTier }));
   const undergrowth = /** @type {{ update: (t: number, cat: unknown) => void, dispose: () => void } | null} */ (ctx.undergrowth ?? null); // undergrowth pass: the dune grass and sea holly drifts (lighthouseundergrowth.js), made with the place by lighthouse.js
+  const plants = createLighthousePlants({ scene: /** @type {import('three').Scene} */ (scene), tier, reducedMotion: !!ctx.reducedMotion }); // the windbreak trees (lighthouseplants.js, the nature kit)
   const alive = withLocalUuids('lighthouse-alive', () => createLighthouseAlive({ scene, reducedMotion: !!ctx.reducedMotion, tier, sound, seed, wonder: ctx.wonder ?? null, tone: ctx.tone ?? null, night: ctx.night ?? 0, wx: wx.state, tideRef: tide.ref }));
   const voice = withLocalUuids('lighthouse-voice', () => createLighthouseVoice({ scene, ground, audio, sound, crit: alive.critters, reducedMotion: !!ctx.reducedMotion, lite: lowTier })); // beauty pass 9: the coast answers her voice and moves
   const looks = createFindLooks({ scene, ground, reducedMotion: !!ctx.reducedMotion });
@@ -373,6 +375,7 @@ export function createLighthouseLife(ctx = {}) {
       tide.update(dt, t, { beam: beamAngle(t, seed), lit: glowK, cam: camera?.position ?? null });
       seasons.update(dt, t);
       undergrowth?.update(t, catPos);
+      plants.update(dt, catPos);
 
       if (shipDue !== null && !shipDone && t >= shipDue) {
         shipDone = true;
@@ -411,6 +414,7 @@ export function createLighthouseLife(ctx = {}) {
       seasons.dispose();
       floor?.dispose();
       undergrowth?.dispose();
+      plants.dispose();
       wx.dispose();
       offMeow?.();
       looks.dispose();
