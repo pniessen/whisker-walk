@@ -9,6 +9,7 @@ import * as K from './hollowkit.js';
 import { hash01 } from './hashmath.js';
 import { litMaterial } from '../render/materials.js';
 import { createRedrockdesertLife } from './redrockdesertlife.js'; // the ambient animals (lazy, with this stage)
+import { drawStones as drawFirstStones, withFirstView } from './redrockdesertfirst.js'; // the first view's stones and bunchgrass
 
 const STRATA = [0x9a4a32, 0xb0563a, 0xc06a44, 0xa8503a, 0xbd6a46]; // the rock's bands, dark foot to pale top
 const MESA = [0xd2a597, 0xc79a8d, 0xbf9290, 0xcdb0a4]; // far mesas in haze
@@ -125,11 +126,11 @@ ST.b = Object.freeze({
     drawFins(kit, M);
     drawArches(kit, M);
     drawStones(kit, M);
-    drawCairns(kit, M);
+    drawCairns(kit, M); drawFirstStones(kit, M);
     drawPlants(kit, M);
     drawFar(kit);
     for (const m of kit.meshes()) { if (!m.castShadow) m.userData.noCast = true; scene.add(m); }
   },
   colliders: () => [],
-  life: (/** @type {Parameters<typeof createRedrockdesertLife>[0]} */ ctx) => createRedrockdesertLife(ctx),
+  life: (/** @type {Parameters<typeof createRedrockdesertLife>[0]} */ ctx) => withFirstView(createRedrockdesertLife(ctx), ctx),
 });

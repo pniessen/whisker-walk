@@ -146,3 +146,52 @@ describe('Red Rock Desert: the life (slice 2)', () => {
     expect(() => { life.update(0.016, 0, { x: 0, z: 20 }); life.dispose(); life.dispose(); life.update(0.016, 0, undefined); }).not.toThrow();
   });
 });
+
+// ---- First-view beauty pass (bunchgrass and sandstone stones beside the road; src/world/redrockdesertfirst.js) ----
+const F = await import('../src/world/redrockdesertfirst.js');
+const firstScene = () => { const s = new THREE.Scene(); build(s); return s; };
+
+describe('Red Rock Desert: the first view (beauty pass)', () => {
+  it('gives the same plan every time (a pure function of the plan, no clock, no random number)', () => {
+    expect(JSON.stringify(F.stonePlan())).toBe(JSON.stringify(F.stonePlan()));
+    expect(JSON.stringify(F.grassPlan())).toBe(JSON.stringify(F.grassPlan()));
+    expect(readSource('src/world/redrockdesertfirst.js')).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(/);
+  });
+  it('keeps every stone and clump inside the first stretch of the walk, off the paths, the pool, the colliders, the spawn and every place of interest', () => {
+    const all = [...F.stonePlan().map((s) => ({ ...s, pad: s.r })), ...F.grassPlan().map((g) => ({ ...g, pad: 0.3 }))];
+    expect(all.length).toBeGreaterThan(15);
+    for (const p of all) {
+      expect([p.x, p.z, inside(p.x, p.z), p.z > 0, P.inWater(p.x, p.z)]).toEqual([p.x, p.z, true, true, false]);
+      expect([p.x, p.z, P.pathGap(p.x, p.z) > p.pad, hit(p.x, p.z, p.pad)]).toEqual([p.x, p.z, true, undefined]);
+      expect(Math.hypot(p.x - S.x, p.z - S.z)).toBeGreaterThan(3);
+      for (const q of P.REDROCKDESERT_POIS) expect(Math.hypot(p.x - q.x, p.z - q.z)).toBeGreaterThan(1.6);
+    }
+  });
+  it('caps the new triangles (stones and grass) at 1,500, with two new draws and every stone paw-high (under 0.3 m)', () => {
+    const scene = firstScene(), rocks = scene.getObjectByName(F.STONES_MESH);
+    rocks.geometry.computeBoundingBox();
+    expect(rocks.geometry.boundingBox.max.y).toBeLessThan(0.3);
+    const grass = F.createFirstGrass({});
+    expect(rocks.geometry.attributes.position.count / 3 + grass.stats.count * grass.stats.trianglesEach).toBeLessThanOrEqual(1500);
+    expect(grass.stats.draws).toBe(1);
+    expect(F.grassPlan().length).toBeLessThanOrEqual(5);
+    grass.dispose();
+  });
+  it('draws about half on LOW and none on LITE', () => {
+    const drawn = (rung) => { const s = firstScene(), n = F.trimStones(s, rung), g = F.createFirstGrass({ tier: rung }), c = g.stats.count; g.dispose(); return [n, c]; };
+    const [high, low, lite] = ['high', 'low', 'lite'].map(drawn);
+    expect(low[0]).toBeLessThanOrEqual(high[0] / 2 + 1);
+    expect(low[0]).toBeGreaterThan(high[0] / 4);
+    expect(low[1]).toBeLessThan(high[1]);
+    expect(lite).toEqual([0, 0]);
+  });
+  it('holds the grass still under reduced motion and lets it sway otherwise, and cleans up with the life', () => {
+    const uTime = (reducedMotion, t) => { const g = F.createFirstGrass({ reducedMotion }); g.update(t, { x: 0, z: 30 }); const v = g.object.children[0].material.userData.plantUniforms.uTime.value; g.dispose(); return v; };
+    expect(uTime(true, 1)).toBe(uTime(true, 9));
+    expect(uTime(false, 1)).not.toBe(uTime(false, 9));
+    const scene = new THREE.Scene(), life = build(scene).life({ scene });
+    expect(scene.getObjectByName('redrockdesert:bunchgrass')).toBeDefined();
+    life.dispose(); life.dispose();
+    expect(scene.getObjectByName('redrockdesert:bunchgrass')).toBeUndefined();
+  });
+});
