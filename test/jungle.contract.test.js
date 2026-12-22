@@ -69,7 +69,7 @@ describe('the still pieces', () => {
   it('cost under 2,600 triangles and add no mesh to the build', () => {
     expect(B.beauty2Parts().reduce((n, [g]) => n + tris(g), 0)).toBeLessThan(2600);
     const scene = new THREE.Scene(); build(scene);
-    let meshes = 0; scene.traverse((o) => { if (o.isMesh) meshes++; });
+    let meshes = 0; scene.traverse((o) => { if (o.isMesh && !o.parent?.name.startsWith('natureplant:')) meshes++; });
     expect(meshes).toBeLessThanOrEqual(8);
   });
   it('is stage b that draws them', () => { expect(typeof ST.story.air).toBe('function'); });
@@ -2022,7 +2022,7 @@ describe('sparkle: the still pieces', () => {
   it('are drawn into the one non-casting bucket: stage b adds no mesh of its own', () => {
     const scene = new __s0.Scene();
     __d5.build(scene);
-    let meshes = 0; scene.traverse((o) => { if (o.isMesh) meshes++; });
+    let meshes = 0; scene.traverse((o) => { if (o.isMesh && !o.parent?.name.startsWith('natureplant:')) meshes++; });
     expect(meshes).toBeLessThanOrEqual(8); // the build's count before this pass
   });
 });

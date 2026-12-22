@@ -17,7 +17,7 @@ import { createMesher, rgb, clamp, stream } from './natureplantgeo.js';
 /** @typedef {[number, number, number]} V3 */
 
 export const SEEDS = Object.freeze({ emergent: 31, broad: 37, lean: 41 });
-export const LEAVES = Object.freeze([0x3f8a3e, 0x4f9a42, 0x6ab04a, 0x2f7438]); // the world's leaf, a lighter one, leafLight and a deeper one
+export const LEAVES = [0x3f8a3e, 0x4f9a42, 0x6ab04a, 0x2f7438]; // the world's leaf, a lighter one, leafLight and a deeper one
 const BARK = 0x7a5a3a;
 const SHAPE_KIND = /** @type {Record<string, 'emergent' | 'broad' | 'lean'>} */ ({ emergent: 'emergent', broad: 'broad', lean: 'lean', fork: 'lean' });
 const TAU = Math.PI * 2;
