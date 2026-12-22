@@ -264,7 +264,7 @@ describe('Night Market: the life (slice 2)', () => {
       return out;
     };
     const live = run(false), still = run(true);
-    expect(live.draws).toBeLessThanOrEqual(8);
+    expect(live.draws).toBeLessThanOrEqual(9); // 8 before the birds-and-insects pass, which adds one draw (the moths) inside the life's group
     expect(live.moved).toBe(true);
     expect(live.calls).toBeGreaterThan(0);
     for (const k of live.kinds) expect(['peep', 'creak']).toContain(k);
@@ -617,5 +617,42 @@ describe('Night Market: the ground texture (beauty pass)', () => {
     expect(a.kids).toEqual([['nightmarket:paving', false, true], ['nightmarket:wet', false, true]]);
     expect(grab(false, { bare: true }).visible).toBe(false);
     expect(grab(false, { name: 'low' }).range).toBeLessThan(a.range);
+  });
+});
+
+describe('Night Market: birds and insects (beauty pass, the nature kit)', () => {
+  const BP = () => import('../src/world/nightmarketbirds.js');
+  const rig = async (tier, reducedMotion = false) => {
+    const THREE = await import('three');
+    const { createNightmarketBirds } = await BP();
+    const scene = new THREE.Scene();
+    return { scene, wings: createNightmarketBirds({ scene, reducedMotion, tier }) };
+  };
+  it('plans the same moths every time, over the main lane, at lantern height, with their lantern sites',async()=>{
+    const { birdPlan, BIRDS } = await BP();
+    const a = birdPlan(), b = birdPlan();
+    expect(a).toEqual(b); // same seed, same result
+    expect(a.sparrows).toBeUndefined(); // the first round's sparrows are gone
+    expect(a.moths.length).toBe(BIRDS.moths);
+    for (const m of a.moths) { expect(inside(m.x, m.z)).toBe(true); expect(Math.abs(m.z - 6)).toBeLessThan(2.5); expect(P.pathGap(m.x, m.z)).toBeLessThanOrEqual(0); expect(m.y).toBeGreaterThan(2.0); expect(m.y).toBeLessThan(2.6); expect(m.scale).toBeGreaterThanOrEqual(3.5); expect(m.scale).toBeLessThanOrEqual(4); }
+    for (const [x, y, z] of a.sites) { expect(inside(x, z)).toBe(true); expect(y).toBeLessThan(2.6); expect(y).toBeGreaterThan(2.0); }
+  });
+  it('caps the cost: one draw call, 2,500 triangles at most, LOW about half, LITE none', async () => {
+    const full = await rig(null), low = await rig({ name: 'low' }), lowRung = await rig({ rung: 3 }), lite = await rig({ bare: true }), top = await rig({ rung: 7 });
+    const f = full.wings.info(), l = low.wings.info();
+    expect(f.drawCalls).toBe(1); expect(f.triangles).toBeGreaterThan(1500); expect(f.triangles).toBeLessThanOrEqual(2500);
+    expect(l.triangles).toBeLessThanOrEqual(f.triangles / 2 + 40); expect(lowRung.wings.info().triangles).toBe(l.triangles);
+    expect(lite.wings.info().triangles).toBe(0); expect(top.wings.info().triangles).toBe(0);
+    for (const r of [full, low, lowRung, lite, top]) r.wings.dispose();
+  });
+  it('holds one still frame under reduced motion, moves with the clock otherwise, casts nothing and disposes twice', async () => {
+    const still = await rig(null, true), live = await rig(null, false);
+    const snap = (r) => r.scene.children.map((o) => o.children.map((m) => Array.from(m.geometry.attributes.position.array).slice(0, 60).join()).join('|')).join('#');
+    const s0 = snap(still); still.wings.update(3, { x: 0, z: 20 }); still.wings.update(9, { x: 0, z: 20 });
+    expect(snap(still)).toBe(s0); // steady
+    const l0 = snap(live); live.wings.update(0, undefined); live.wings.update(2.5, undefined);
+    expect(snap(live)).not.toBe(l0); // clock-driven
+    for (const r of [still, live]) { r.scene.traverse((o) => { if (o.isMesh) expect(o.castShadow).toBe(false); }); r.wings.dispose(); expect(() => r.wings.dispose()).not.toThrow(); }
+    expect(readSource('src/world/nightmarketbirds.js')).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(/);
   });
 });
