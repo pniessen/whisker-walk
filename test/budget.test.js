@@ -531,11 +531,11 @@ describe('The ski hill: Snowville with ?skihill=1 has its own row', () => {
     setSkihill(true);
     try { const scene = new THREE.Scene(); buildSnowville(scene); return budgetStats(scene); } finally { setSkihill(null); }
   };
-  it('stays under 6 meshes, 3 casters and 56,000 triangles', () => {
+  it('stays under 6 meshes, 3 casters and 56,750 triangles', () => {
     const { meshes, casters, triangles } = stats();
     expect(meshes).toBeLessThanOrEqual(6);
     expect(casters).toBeLessThanOrEqual(3);
-    expect(triangles).toBeLessThanOrEqual(56000);
+    expect(triangles).toBeLessThanOrEqual(56750); // 12-22: the rock-and-bark pass with the ground pass, 56,181 measured +1%
   });
   it('merged, stays under the village\'s own merged ceilings', () => {
     setSkihill(true);
