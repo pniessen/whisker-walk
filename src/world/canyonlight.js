@@ -38,13 +38,12 @@ export function lightPlan() {
   for (const k of P.canyonRocks()) pools.push({ x: k.x, z: k.z, r: 0.55 * k.s * 3.6, a: 0.78, hole: 0 });
   for (const o of P.oleanders()) pools.push({ x: o.x, z: o.z, r: 0.5 * o.s * 3.8, a: 0.85, hole: 0 });
   pools.push({ x: P.CISTERN.x, z: P.CISTERN.z, r: P.CISTERN.r + 1.4, a: 0.5, hole: P.CISTERN.r });
-  const runs = /** @type {{ ax: number, az: number, bx: number, bz: number, nx: number, nz: number, n: number, openA: boolean, openB: boolean }[]} */ ([]);
+  const runs = /** @type {{ ax: number, az: number, bx: number, bz: number, nx: number, nz: number, n: number }[]} */ ([]);
   const loop = P.outline();
-  const kept = (/** @type {number} */ i) => { const a = loop[(i + loop.length) % loop.length], b = loop[(i + 1 + loop.length) % loop.length]; return Math.hypot(b.x - a.x, b.z - a.z) >= 4 && !inRect(P.STAIR_RECT, (a.x + b.x) / 2, (a.z + b.z) / 2, 1.5); };
   loop.forEach((a, i) => {
     const b = loop[(i + 1) % loop.length], len = Math.hypot(b.x - a.x, b.z - a.z);
-    if (!kept(i)) return;
-    runs.push({ ax: a.x, az: a.z, bx: b.x, bz: b.z, nx: a.nx, nz: a.nz, n: Math.max(2, Math.round(len / LIGHT.step)), openA: !kept(i - 1), openB: !kept(i + 1) }); // an open end has no wall run joining it: it fades out
+    if (len < 4 || inRect(P.STAIR_RECT, (a.x + b.x) / 2, (a.z + b.z) / 2, 1.5)) return;
+    runs.push({ ax: a.x, az: a.z, bx: b.x, bz: b.z, nx: a.nx, nz: a.nz, n: Math.max(2, Math.round(len / LIGHT.step)) });
   });
   return { pools, runs };
 }
@@ -81,8 +80,8 @@ export function createLight(/** @type {{ scene: THREE.Object3D, tier?: { bare?: 
     for (let s = 0; s < r.n; s++) {
       const pt = [0, 1].map((e) => {
         const u = (s + e) / r.n, x = r.ax + (r.bx - r.ax) * u, z = r.az + (r.bz - r.az) * u, w = LIGHT.foot * (0.65 + 0.6 * hash01(Math.round(x * 2), Math.round(z * 2), 29 + k));
-        const end = Math.min(r.openA ? u * r.n : 9, r.openB ? (1 - u) * r.n : 9), sp = Math.hypot(x - P.SPRING.x, z - P.SPRING.z) - P.SPRING.r; // steps from an open end; metres from the water
-        const soft = Math.min(1, Math.max(0, end / 1.5)), wet = Math.min(1, Math.max(0, (sp - 0.5) / 5));
+        const end = Math.min(u, 1 - u) * r.n, sp = Math.hypot(x - P.SPRING.x, z - P.SPRING.z) - P.SPRING.r; // steps from the nearer end (every end fades, so no strip is cut off square); metres from the water
+        const soft = Math.min(1, Math.max(0, end)), wet = Math.min(1, Math.max(0, (sp - 0.5) / 5));
         const a = (0.3 + 0.18 * hash01(Math.round(x * 3), Math.round(z * 3), 41 + k)) * soft * soft * (3 - 2 * soft) * wet;
         const fy = ground(x - r.nx * 0.1, z - r.nz * 0.1, last), ix = x - r.nx * w, iz = z - r.nz * w;
         last = fy;
