@@ -101,15 +101,7 @@ function drawStairs(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M) {
   }
 }
 
-function drawMudFlat(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M) {
-  const R = P.MUD_FLAT.ribbon, bottom = -0.35;
-  for (let i = 0; i + 1 < R.length; i++) {
-    const [ax, az] = R[i], [bx, bz] = R[i + 1], L = Math.hypot(bx - ax, bz - az);
-    kit.put('mud', M.paint, K.paint(box(L + G.RIBBON_W * 0.5, P.MUD_FLAT.y - bottom, G.RIBBON_W, (ax + bx) / 2, (P.MUD_FLAT.y + bottom) / 2, (az + bz) / 2, { yaw: yawOf(bx - ax, bz - az) }), P.LOOK.mud, (i % 2) - 0.5), { noCast: true });
-  }
-}
-
-/** The boardwalk, its stairs and the mud-flat ribbon, into `kit`. `glow` is the lanterns' own (unlit) material. */
+/** The boardwalk and its stairs, into `kit` (the mud bank under the ribbon is mangroveboardwalkwater.js). `glow` is the lanterns' own (unlit) material. */
 export function drawBoardwalk(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M, /** @type {THREE.Material} */ glow) {
-  drawPlanks(kit, M); drawPiles(kit, M); drawRails(kit, M); drawGapEdges(kit, M, glow); drawStairs(kit, M); drawMudFlat(kit, M);
+  drawPlanks(kit, M); drawPiles(kit, M); drawRails(kit, M); drawGapEdges(kit, M, glow); drawStairs(kit, M);
 }
