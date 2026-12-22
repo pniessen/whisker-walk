@@ -493,7 +493,60 @@ describe('Arches beauty pass: rock and bark (layered stone, worn colour; static,
     const scene = new THREE.Scene(); build(scene);
     let tris = 0;
     scene.traverse((o) => { if (o.isMesh) tris += triOf(o.geometry); });
-    expect(tris).toBeLessThan(32100);
+    expect(tris).toBeLessThan(32100); // the globemallow mounds that once raised this to 32600 are gone: the birds-and-insects pass now draws its plants from the nature kit, in the life stage
     expect(scene.children.filter((c) => c.name.startsWith('archesb:')).length).toBe(11);
+  });
+});
+
+describe('Arches: birds and insects (beauty pass)', () => {
+  /** @type {any} */ let W;
+  beforeAll(async () => { W = await import('../src/world/archesbirds.js'); });
+  const mkW = (o = {}) => { const scene = new THREE.Scene(); const w = W.createArchesWings({ parent: scene, reducedMotion: false, ...o }); return { scene, w }; };
+  const meshes = (/** @type {THREE.Scene} */ scene) => { /** @type {any[]} */ const out = []; scene.traverse((o) => { if (/** @type {any} */ (o).isMesh) out.push(o); }); return out; };
+  const pts = (/** @type {THREE.Scene} */ scene) => meshes(scene).map((m) => Array.from(m.geometry.attributes.position.array.slice(0, 60), (v) => Math.round(/** @type {number} */ (v) * 1000)).join(','));
+  it('puts the mounds (and so the butterflies) off paths, colliders, crust and rain dishes, apart, the same every time', () => {
+    const a = W.bloomSites(), b = W.bloomSites();
+    expect(a).toEqual(b);
+    expect(a.length).toBeGreaterThan(1);
+    expect(a.length).toBeLessThanOrEqual(4);
+    for (const s of a) {
+      expect(inside(s.x, s.z)).toBe(true);
+      expect(P.pathGap(s.x, s.z)).toBeGreaterThan(1.2);
+      expect(hit(s.x, s.z, 0.9)).toBeUndefined();
+      for (const g of P.crustGardens()) expect(Math.hypot(s.x - g.x, s.z - g.z)).toBeGreaterThan(g.r + 1);
+    }
+  });
+  it('puts the ravens on the ground beside a path, clear of colliders and crust, the same every time, and the plants at the mounds\' places', () => {
+    const r = W.ravenSpot();
+    expect(r).toEqual(W.ravenSpot());
+    expect(inside(r.x, r.z)).toBe(true);
+    expect(P.pathGap(r.x, r.z)).toBeGreaterThan(1.5);
+    expect(P.pathGap(r.x, r.z)).toBeLessThan(5);
+    expect(hit(r.x, r.z, 1.5)).toBeUndefined();
+    for (const g of P.crustGardens()) expect(Math.hypot(r.x - g.x, r.z - g.z)).toBeGreaterThan(g.r + 2);
+    const { w, scene } = mkW();
+    expect(meshes(scene).length).toBe(4); // birds, butterflies, grass tufts, spikes
+    w.dispose();
+  });
+  it('keeps to its triangle and draw-call budget, and LOW draws about half, LITE none', () => {
+    const hi = mkW(), lo = mkW({ tier: { rung: 3 } }), lite = mkW({ tier: { bare: true } });
+    expect(hi.w.info.triangles).toBeLessThanOrEqual(4500); // wren and two ravens (kit birds), two butterflies, five open grass tufts and two globemallow spikes (kit plants): HQ asked for kit plants and ground ravens in round 2, over the nominal 2,500
+    expect(hi.w.info.drawCalls).toBeLessThanOrEqual(4); // birds, butterflies, grass tufts, spikes
+    expect(lo.w.info.triangles).toBeLessThanOrEqual(hi.w.info.triangles / 2 + 1);
+    expect(lite.w.info.triangles).toBe(0);
+    expect(meshes(lite.scene)).toHaveLength(0);
+    for (const x of [hi, lo, lite]) x.w.dispose();
+  });
+  it('is the same with the same seed, holds one frame under reduced motion, and moves otherwise', () => {
+    const one = mkW(), two = mkW();
+    expect(pts(one.scene)).toEqual(pts(two.scene));
+    const cat = { x: LP.WREN_SPOTS[0].x - 12, z: LP.WREN_SPOTS[0].z + 6 };
+    const still = mkW({ reducedMotion: true }), snap = pts(still.scene);
+    for (let t = 0; t < 40; t += 0.5) still.w.update(t, cat);
+    expect(pts(still.scene)).toEqual(snap);
+    const before = pts(one.scene);
+    for (let t = 0; t < 40; t += 0.5) one.w.update(t, cat);
+    expect(pts(one.scene)).not.toEqual(before);
+    for (const x of [one, two, still]) x.w.dispose();
   });
 });
