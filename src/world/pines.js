@@ -1046,7 +1046,7 @@ export function build(/** @type {THREE.Scene} */ scene, { water = {}, wind } = /
   // After everything of the core, so the core's objects, colliders and
   // perches keep their order; wholly under local uuids, so the build's
   // Math.random draws are the same with the switch on.
-  let standFade = null; let drifts = /** @type {((ctx: any) => { update(dt: number, t: number, cat: any): void, dispose(): void }) | null} */ (null);
+  let standFade = null; let drifts = /** @type {((ctx: { tier?: unknown, reducedMotion?: boolean } | undefined) => { update?: (...a: unknown[]) => void, dispose?: () => void }) | null} */ (null);
   let shafts = /** @type {ReturnType<typeof addPinesShafts> | null} */ (null);
   if (G) {
     // The core's scatter, tagged to stream (world/streamcore.js): the swaying

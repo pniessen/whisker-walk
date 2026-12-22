@@ -86,7 +86,7 @@ export function drawDrifts({ scene, drifts, trees, fits, tier, reducedMotion = f
   }
   return {
     count: () => parts.length,
-    update(/** @type {number} */ _dt, /** @type {number} */ t, /** @type {{ x: number, z: number } | undefined} */ cat) { for (const p of parts) p.update(t, cat); },
+    update(/** @type {unknown[]} */ ...a) { const [, t, cat] = /** @type {[unknown, number, { x: number, z: number } | undefined]} */ (a); for (const p of parts) p.update(t, cat); }, // (dt, t, cat) as the walk calls a life
     dispose() { for (const p of parts) { scene.remove(p.object); p.dispose(); } parts.length = 0; },
   };
 }
