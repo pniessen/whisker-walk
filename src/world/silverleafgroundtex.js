@@ -141,7 +141,7 @@ const TIP = [0xd9c682, 0xe3d49a, 0xc4b46c, 0xaebb74];
 const BASE = [0x6e6a3a, 0x7a6e3e, 0x5f6a3a];
 /** The tufts' mesh data: nine tapered blades each, leaning outward, dark at the root and gold at the tip, lit from above (up normals, so no blade has a black back). */
 export function tuftData(/** @type {Spot[]} */ list) {
-  /** @type {number[]} */ const p = [], c = [], n = [];
+  /** @type {number[]} */ const p = [], /** @type {number[]} */ c = [], /** @type {number[]} */ n = [];
   for (const t of list) {
     const y0 = H.greeceY(t.x, t.z) - 0.02;
     const tip = TIP[Math.floor(t.k * TIP.length) % TIP.length], root = BASE[Math.floor(t.k * 97) % BASE.length];
@@ -161,7 +161,7 @@ export function tuftData(/** @type {Spot[]} */ list) {
 const ROCK = [0xa89c84, 0x978c76, 0x8a806b, 0xb3a58a];
 /** The stones' mesh data: a low dome of twelve faces (an apex, a ring of four near the top, a ring of four at the foot), jittered and squashed, half buried; lighter on top, warmer in the lee. */
 export function stoneData(/** @type {Spot[]} */ list) {
-  /** @type {number[]} */ const p = [], c = [];
+  /** @type {number[]} */ const p = [], /** @type {number[]} */ c = [];
   for (const t of list) {
     const r = 0.16 * t.s * (1 + 0.5 * hash01(t.x, t.z, 21)), y0 = H.greeceY(t.x, t.z) - 0.35 * r;
     const flat = 0.8 + 0.35 * hash01(t.x, t.z, 22), stretch = 1 + 0.5 * hash01(t.x, t.z, 23), ca = Math.cos(t.a), sa = Math.sin(t.a);

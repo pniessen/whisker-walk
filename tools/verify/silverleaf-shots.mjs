@@ -37,7 +37,7 @@ try {
   for (const name of only ? only.split(',') : await evalIn(tab, 'window.__spots')) {
     await evalIn(tab, `window.__shot(${JSON.stringify(name)})`);
     const shot = await tab.send('Page.captureScreenshot', { format: 'png' });
-    writeFileSync(join(dir, `${name}.png`), Buffer.from(shot.data, 'base64'));
+    writeFileSync(join(dir, `${name}${flat && w < 600 ? '-phone' : ''}.png`), Buffer.from(shot.data, 'base64'));
     console.log(`shot ${name} ${JSON.stringify(await evalIn(tab, 'window.__stats()'))}`);
   }
   if (errors.length) console.log(`page errors:\n${errors.slice(0, 5).join('\n')}`);
