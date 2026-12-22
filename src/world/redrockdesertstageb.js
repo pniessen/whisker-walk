@@ -1,5 +1,5 @@
 // Red Rock Desert, stage b: the drawn pieces of the place that are not flat paint: the low rock rim and its Gap, the two buttes, the six fins, the freestanding arch, the Long Span, Balanced Rock,
-// the Double Arch, the knoll, the frame stone, the cairns round the living crust and on the landing shelf, the mile post, the sagebrush and junipers, and the far flat-topped mesas (drawn without fog,
+// the Double Arch, the knoll, the frame stone, the cairns round the living crust and on the landing shelf, the mile post, the sagebrush and junipers, and the far ranges (redrockdesertfar.js: drawn without fog,
 // their haze painted in). Rock to look at, never to climb: no ledge, perch or collider on any top. Fills ST.b when it loads (redrockdesertstages.js); redrockdesert.js calls draw(scene) inside its own
 // withLocalUuids. Plain geometry painted one colour each and merged by bucket into a handful of meshes. Every number is the plan's; no random number.
 import * as THREE from 'three';
@@ -7,11 +7,10 @@ import { ST } from './redrockdesertstages.js';
 import * as P from './redrockdesertplan.js';
 import * as K from './hollowkit.js';
 import { hash01 } from './hashmath.js';
-import { litMaterial } from '../render/materials.js';
+import { createRanges, addCloudShadows } from './redrockdesertfar.js'; // the layered far ranges and the drifting cloud shadows (the far-view pass)
 import { createRedrockdesertLife } from './redrockdesertlife.js'; // the ambient animals (lazy, with this stage)
 
 const STRATA = [0x9a4a32, 0xb0563a, 0xc06a44, 0xa8503a, 0xbd6a46]; // the rock's bands, dark foot to pale top
-const MESA = [0xd2a597, 0xc79a8d, 0xbf9290, 0xcdb0a4]; // far mesas in haze
 
 /** A stack of tapering bands (a butte, a pedestal): `bands` painted drums from the foot up, the last a wider flat cap. */
 function drum(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M, /** @type {string} */ key, /** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ r, /** @type {number} */ h, /** @type {number} */ bands, /** @type {number} */ salt, { noCast = false, sides = 9, cap = 1.0 } = {}) {
@@ -101,21 +100,6 @@ function drawPlants(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M) {
   kit.put('plants', M.paint, K.paint(K.place(new THREE.CircleGeometry(2.6, 10, 0, Math.PI * 2), J.x, 0.035, J.z, { pitch: -Math.PI / 2 }), 0xb68f66), { noCast: true }); // the shade on the ground
 }
 
-/** The far skyline: flat-topped mesas only, ringed round the place beyond its edges, in haze (fog is off on these: the haze is painted). No spire, no pinnacle. */
-function drawFar(/** @type {K.Kit} */ kit) {
-  const far = litMaterial(0xffffff, { vertexColors: true, roughness: 1 });
-  far.fog = false;
-  // [x, z, radius at the foot, height] east and west of the Flats, to the north behind the Long Span, and far to the south
-  const mesas = [[-96, 20, 22, 20], [-88, -30, 28, 26], [-100, -85, 24, 22], [-70, -150, 30, 24], [-20, -165, 36, 28], [40, -160, 30, 22], [90, -140, 32, 26], [100, -80, 26, 20], [96, -25, 30, 24], [92, 30, 22, 18], [30, 85, 30, 18], [-50, 90, 34, 22], [-110, 70, 26, 16]];
-  const M = { paint: far };
-  mesas.forEach(([x, z, r, h], i) => {
-    for (let k = 0; k < 3; k++) {
-      const y0 = (h * k) / 3, y1 = (h * (k + 1)) / 3, f = (/** @type {number} */ v) => r * (1 - 0.28 * (v / h));
-      kit.put('far', M.paint, K.paint(K.place(new THREE.CylinderGeometry(k === 2 ? r * 0.74 : f(y1), f(y0), y1 - y0, 8), x, (y0 + y1) / 2, z, { yaw: i }), MESA[(i + k) % MESA.length], 0), { noCast: true });
-    }
-  });
-}
-
 ST.b = Object.freeze({
   draw(/** @type {THREE.Scene} */ scene) {
     const M = K.hollowMaterials();
@@ -127,9 +111,13 @@ ST.b = Object.freeze({
     drawStones(kit, M);
     drawCairns(kit, M);
     drawPlants(kit, M);
-    drawFar(kit);
     for (const m of kit.meshes()) { if (!m.castShadow) m.userData.noCast = true; scene.add(m); }
+    scene.add(createRanges()); // the far skyline: three hazy ranges (redrockdesertfar.js)
   },
   colliders: () => [],
-  life: (/** @type {Parameters<typeof createRedrockdesertLife>[0]} */ ctx) => createRedrockdesertLife(ctx),
+  life: (/** @type {Parameters<typeof createRedrockdesertLife>[0]} */ ctx) => {
+    const life = createRedrockdesertLife(ctx), sky = addCloudShadows(ctx.scene, ctx.tier, !!ctx.reducedMotion);
+    if (!sky) return life;
+    return { ...life, update(/** @type {number} */ dt, /** @type {number} */ t, /** @type {{ x: number, z: number } | undefined} */ cat) { life.update(dt, t, cat); sky.update(dt); }, dispose() { life.dispose(); sky.dispose(); } };
+  },
 });
