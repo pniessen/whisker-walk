@@ -1,8 +1,8 @@
 // FLOATING MARKET: THE GROUND (beauty pass). The banks were one flat green sheet. This pass paints the lawn's own surface (the nature kit's painted ground, no sheet laid on top) like a real tropical canal bank: lush, sun-dried and bare earth that softens into the lawn, a worn
 // earth edge along both plank walks, leaf litter under every palm, a trodden track from each stilt-house ladder to the far walk,
 // then (standing up, so the cat sees them from the path) clumps of long lalang-type grass in three greens and straw, river stones in the colours of a canal bed (grey-green, tan, slate) along the walk edges,
-// and fallen dry palm fronds beside the palms. Nature is true: a canal bank in warm wet country is trodden earth, tall grass, river stones and palm litter, not mown turf.
-// Look only: TWO new draws (the standing clumps, stones and fronds, and the kit's tufts, stones and pebbles; the painted lawn is no new draw), no collider (nothing is taller than 1.1 m, long grass the cat walks through and every piece lies off the walks and clear of every
+// beside the walks. Nature is true: a canal bank in warm wet country is trodden earth, tall grass, river stones and palm litter, not mown turf.
+// Look only: TWO new draws (the standing clumps and stones, and the kit's tufts, stones and pebbles; the painted lawn is no new draw), no collider (nothing is taller than 1.1 m, long grass the cat walks through and every piece lies off the walks and clear of every
 // collider), no light, no words, no random draw (seeded streams, the same every walk), nothing moves, so reduced motion shows the same frame. LOW keeps every other piece (about half the triangles), LITE (bare, rung 7
 // or more) none. Lazy: part of the stage (floatingmarketstageb.js wraps the life slot with addGroundCover); nothing here runs at start-up.
 import * as THREE from 'three';
@@ -18,7 +18,6 @@ const GRASS = 0x609a48; // the lawn as it renders (measured on the pictures: the
 const EARTH = [0xa88460, 0x9c6f48, 0xb59468], LOAM = 0x5d4a30, LUSH = 0x3f7a30, DRY = 0xc4b45a;
 const TUFT = [0x4f9040, 0x6aa850, 0x86b04e, 0xc6b872];
 const STONE = [0x6c7168, 0x85775e, 0x50564f, 0x767b70];
-const FROND = [0x8a6a35, 0xa38645, 0x6a8a3a];
 const r2 = (/** @type {number} */ v) => Math.round(v * 100) / 100;
 
 /** 'lite' (bare or rung 7+): none; 'low' (name low, no shadows, rung 3+): half; else 'high'. */
@@ -31,8 +30,7 @@ export function groundLevel(/** @type {Tier} */ tier) {
 /** @typedef {{ x: number, z: number, yaw: number, len: number, seed: number }} Track */
 /** @typedef {{ x: number, z: number, s: number, tone: number, yaw: number, blades: number }} Tuft */
 /** @typedef {{ x: number, z: number, s: number, tone: number, yaw: number }} Stone */
-/** @typedef {{ x: number, z: number, yaw: number, len: number, tone: number }} Frond */
-/** @typedef {{ palms: { x: number, z: number, r: number }[], tracks: Track[], tufts: Tuft[], stones: Stone[], fronds: Frond[] }} GroundPlan */
+/** @typedef {{ palms: { x: number, z: number, r: number }[], tracks: Track[], tufts: Tuft[], stones: Stone[] }} GroundPlan */
 
 /** @type {{ x: number, z: number, r: number }[] | null} */ let colliderCache = null;
 const colliders = () => (colliderCache ??= P.floatingMarketColliders());
@@ -47,7 +45,7 @@ export function groundFree(/** @type {number} */ x, /** @type {number} */ z, /**
 /** Every piece's place, as plain numbers. `level` 'high' is all, 'low' every other piece (and the edge ribbons at twice the step), 'lite' nothing. */
 export function groundPlan(level = 'high') {
   /** @type {GroundPlan} */
-  const out = { palms: [], tracks: [], tufts: [], stones: [], fronds: [] };
+  const out = { palms: [], tracks: [], tufts: [], stones: [] };
   if (level === 'lite') return out;
   /** @type {<T>(a: T[]) => T[]} */ const half = (a) => (level === 'low' ? a.filter((_, i) => i % 2 === 0) : a);
   const rnd = mulberry32(0x6a31);
@@ -80,17 +78,6 @@ export function groundPlan(level = 'high') {
     }
   }
   out.stones = half(out.stones.slice(0, 22));
-  // fallen palm fronds: up to two beside each palm, lying flat, both ends clear of the walks and every collider
-  for (const t of P.palms()) {
-    for (let k = 0; k < 2; k++) {
-      const a = hash01(t.x, t.z, 41 + k) * Math.PI * 2, d = 0.8 + hash01(t.x, t.z, 43 + k) * 1.1, len = 1.1 + hash01(t.x, t.z, 45 + k) * 0.7;
-      const x = t.x + Math.cos(a) * d, z = t.z + Math.sin(a) * d, yaw = hash01(t.x, t.z, 47 + k) * Math.PI;
-      const ends = [-0.5, 0.5].map((q) => [x + Math.cos(yaw) * len * q, z + Math.sin(yaw) * len * q]);
-      if (!groundFree(x, z, 0.2) || !ends.every(([ex, ez]) => groundFree(ex, ez, 0.1))) continue;
-      out.fronds.push({ x: r2(x), z: r2(z), yaw, len: r2(len), tone: (k + Math.floor(hash01(t.x, t.z, 49) * 3)) % 3 });
-    }
-  }
-  out.fronds = half(out.fronds.slice(0, 18));
   return out;
 }
 
@@ -148,28 +135,11 @@ function stone(/** @type {Soup} */ s, /** @type {Stone} */ t) {
   g.dispose();
 }
 
-/** One fallen palm frond: a spine and a pointed leaf shape either side, lying flat and a little arched, darker along the spine. */
-function frond(/** @type {Soup} */ s, /** @type {Frond} */ f) {
-  const hex = FROND[f.tone], cy = Math.cos(f.yaw), sy = Math.sin(f.yaw), W = [0.03, 0.2, 0.17, 0], T = [-0.5, -0.17, 0.17, 0.5];
-  const pt = (/** @type {number} */ i, /** @type {number} */ side) => {
-    const along = T[i] * f.len, wide = side * W[i] * (f.len / 1.4);
-    return [f.x + cy * along - sy * wide, 0.03 + 0.05 * Math.sin((i / 3) * Math.PI) + (side ? 0 : 0.015), f.z + sy * along + cy * wide];
-  };
-  const v = (/** @type {number[]} */ p, /** @type {number} */ edge) => s.v(p[0], p[1], p[2], hex, 0x3a2a14, edge ? 0 : 0.35, [0, 1, 0]);
-  for (let i = 0; i < 3; i++) {
-    const a = pt(i, -1), b = pt(i, 1), c = pt(i + 1, -1), d = pt(i + 1, 1), m = pt(i, 0), n = pt(i + 1, 0);
-    v(a, 1); v(m, 0); v(n, 0);
-    v(m, 0); v(b, 1); v(n, 0);
-    if (i < 2) { v(a, 1); v(n, 0); v(c, 1); v(n, 0); v(b, 1); v(d, 1); }
-  }
-}
-
-/** The standing pieces: clumps, stones, fronds. */
+/** The standing pieces: clumps and stones. */
 export function detailGeometry(/** @type {GroundPlan} */ plan) {
   const s = soup();
   for (const t of plan.tufts) clump(s, t);
   for (const t of plan.stones) stone(s, t);
-  for (const f of plan.fronds) frond(s, f);
   return s.geometry();
 }
 

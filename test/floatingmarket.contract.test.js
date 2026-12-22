@@ -500,7 +500,7 @@ describe('Floating Market: landmark and walls', () => {
   });
 });
 
-// ---- the ground (beauty pass): the lawn itself painted edge to edge (the nature kit), plus long grass, river stones and fallen fronds (src/world/floatingmarketground.js) ------------------------------
+// ---- the ground (beauty pass): the lawn itself painted edge to edge (the nature kit), plus long grass, and river stones (src/world/floatingmarketground.js) ------------------------------
 describe('Floating Market: the ground (beauty pass)', () => {
   let G, THREE, build;
   beforeAll(async () => {
@@ -515,7 +515,7 @@ describe('Floating Market: the ground (beauty pass)', () => {
   it('gives the same plan every time, and LOW keeps at most half of every kind of piece, LITE none', () => {
     const hi = G.groundPlan('high'), lo = G.groundPlan('low');
     expect(G.groundPlan('high')).toEqual(hi);
-    for (const k of ['palms', 'tracks', 'tufts', 'stones', 'fronds']) {
+    for (const k of ['palms', 'tracks', 'tufts', 'stones']) {
       expect(hi[k].length, k).toBeGreaterThan(0);
       expect(lo[k].length, k).toBeLessThanOrEqual(Math.ceil(hi[k].length / 2));
       expect(G.groundPlan('lite')[k]).toEqual([]);
@@ -528,7 +528,7 @@ describe('Floating Market: the ground (beauty pass)', () => {
   });
   it('keeps every standing piece and every dressing spot inside the place, off the walks, the water and every collider', () => {
     const hi = G.groundPlan('high');
-    for (const t of [...hi.tufts, ...hi.stones, ...hi.fronds]) {
+    for (const t of [...hi.tufts, ...hi.stones]) {
       expect(inside(t.x, t.z), JSON.stringify(t)).toBe(true);
       expect(P.inWater(t.x, t.z)).toBe(false);
       expect(P.pathGap(t.x, t.z), JSON.stringify(t)).toBeGreaterThanOrEqual(0);
