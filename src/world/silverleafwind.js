@@ -124,11 +124,11 @@ export function leafPlan(/** @type {number} */ n) {
   return out;
 }
 
-/** One olive leaf: a narrow lance of four triangles folded along its midrib, 1 m long and 0.24 m wide (scaled per leaf to 13 to 15 cm), silver-green above the rib and paler at the edge. */
+/** One olive leaf: a narrow lance of four triangles folded along its midrib, 1 m long and 0.24 m wide (scaled per leaf to 13 to 15 cm), dark olive green, darker still along the rib. */
 export function leafGeometry() {
   const V = [[0, 0.012, -0.5], [0.12, 0.05, -0.16], [0.12, 0.05, 0.14], [0, 0.012, 0.5], [-0.12, 0.05, 0.14], [-0.12, 0.05, -0.16]];
   const idx = [0, 1, 2, 0, 2, 3, 0, 3, 4, 0, 4, 5];
-  const col = idx.flatMap((i) => (i === 0 || i === 3 ? [0.30, 0.42, 0.24] : [0.62, 0.74, 0.50]));
+  const col = idx.flatMap((i) => (i === 0 || i === 3 ? [0.1, 0.15, 0.07] : [0.2, 0.27, 0.13]));
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(idx.flatMap((i) => V[i]), 3));
   g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
