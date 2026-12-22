@@ -8,7 +8,7 @@ import * as P from './soukplan.js';
 import * as K from './hollowkit.js';
 import { litMaterial } from '../render/materials.js';
 import { hash01 } from './hashmath.js';
-import { createSoukLife } from './souklife.js';
+import { createSoukLife } from './souklife.js'; import { addRockAndBark } from './soukrock.js'; // the walls' rubble footing and plaster skin (soukrock.js)
 
 const WALL = [0xb9783f, 0xb06c3a, 0xc08a50], TERRA = 0xc4683a, CREAM = 0xefd9b0, BLUE = 0x2f6f9f, TILE = 0xe6d3a8, WOOD = 0x7a5430, BRASS = 0xc9a23a, LEAF = 0x4f8a3c;
 const FAR = [0xb98a5a, 0xa87a4c, 0xc29668];
@@ -43,9 +43,9 @@ function drawLane(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M) {
   box(kit, M, 'walls', 7.2, 1.1, 0.8, 0, 0.55, 26.2, WALL[2]); // the gate's end: low, so the follow camera behind her sees over it
   for (let k = 0; k < 9; k++) { // beams across the lane, and between them the slats of the roof, 3.6 m up (they cast nothing)
     const z = 25.2 - k * 4;
-    box(kit, M, 'slats', 7.2, 0.18, 0.22, 0, 3.7, z, WOOD);
+    box(kit, M, 'slats', 7.2, 0.18, 0.22, 0, 3.7, z, WOOD, { jit: ((k * 3) % 5) - 2 }); // each beam its own weathering
   }
-  for (let z = 25.5, i = 0; z > -7.5; z -= 0.95, i++) box(kit, M, 'slats', 7.2, 0.06, 0.4, 0, 3.6, z, i % 2 ? 0x8a6038 : 0x7a5430);
+  for (let z = 25.5, i = 0; z > -7.5; z -= 0.95, i++) box(kit, M, 'slats', 7.2, 0.06, 0.4, 0, 3.6, z, i % 2 ? 0x8a6038 : 0x7a5430, { jit: ((i * 7) % 5) - 2 }); // slats sun-bleached or darkened one by one
 }
 
 function drawGate(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M) {
@@ -176,4 +176,4 @@ function draw(/** @type {THREE.Scene} */ scene) {
   addKit(scene, kit);
 }
 
-ST.b = Object.freeze({ draw, life: createSoukLife });
+ST.b = Object.freeze({ draw, life: (/** @type {Parameters<typeof addRockAndBark>[1] & Parameters<typeof createSoukLife>[0]} */ ctx) => addRockAndBark(createSoukLife(ctx), ctx) });
