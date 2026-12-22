@@ -68,7 +68,7 @@ export function brainCoral(lod = 1) {
 }
 /** One Christmas-tree worm: two spiral whorls of cones on a short stalk, in its own pair of colours (a single closed shape rooted in the coral). */
 export function treeWorm(/** @type {number} */ hex, /** @type {number} */ hex2, /** @type {number} */ s) {
-  const parts = [];
+  const parts = /** @type {THREE.BufferGeometry[]} */ ([]);
   const tier = (/** @type {number} */ r, /** @type {number} */ h, /** @type {number} */ y, /** @type {number} */ col) => parts.push(paint(new THREE.ConeGeometry(r * s, h * s, 6, 1, true).translate(0, y * s + (h * s) / 2, 0), col));
   tier(0.05, 0.055, -0.01, hex); tier(0.04, 0.05, 0.04, hex2); tier(0.03, 0.045, 0.085, hex); tier(0.018, 0.04, 0.125, hex2);
   return parts;
