@@ -29,7 +29,7 @@ import { CARRY_KINDS, PROP_ID } from '../../src/propsets.js';
 import { SCAR_SITES } from '../../src/scars.js';
 import { HINT_IDS } from '../../src/hints.js';
 import { KEPT_OFFERS } from '../../src/areaoffer.js';
-import { EVENT_IDS } from '../../src/giftevents.js';
+import { EVENT_IDS, OLD_BIRTHDAY_ID_RE } from '../../src/giftevents.js';
 import { SAVE_HOLIDAYS } from '../../src/foundwear/holidaywear.js';
 import { MONTHLY_EVENTS } from '../../src/monthly.js';
 import { monthlyFindId } from '../../src/monthlysave.js';
@@ -104,6 +104,7 @@ const sets = () => {
     moonStamps: inSource('src/progfields.js', /stamp: \[([^\]]*)\]\.includes\(v\?\.stamp\)/),
     // Ids checked by shape, not by list: a change of shape is a change of what is accepted.
     idShapes: [
+      `giftEvent ${OLD_BIRTHDAY_ID_RE.source}`,
       `golden ${GOLD_ID_PATTERN.source}`,
       `job ${JOB_ID_RE.source}`,
       `prop ${PROP_ID.source}`,

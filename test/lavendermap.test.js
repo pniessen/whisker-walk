@@ -1,5 +1,5 @@
 // Lavender Valley on the maps and its way in (the map step): its spare Wilds slot, road, icon, land, catalog row, region, Granite Valley's west signpost and the valley's own,
-// the 3-D map's stop, landmark and way (stick, pad and tap). All exist only with ?lavender=1 in the address (the tables spread them in at load),
+// the 3-D map's stop, landmark and way (stick, pad and tap). All exist unless ?lavender=0 is in the address (the tables spread them in at load),
 // so each test imports fresh modules under its own address.
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { alone } from './helpers/alone.js';
@@ -160,5 +160,21 @@ describe('Lavender Valley on the maps: ?lavender=1', () => {
     expect(valley.tris).toBeGreaterThan(draw('nowhere').tris);
     expect(valley.tris).toBeLessThan(1500);
     expect(valley.p.every(Number.isFinite)).toBe(true);
+  });
+});
+
+describe('Lavender Valley on the maps: the switch', () => {
+  it('is on in a browser address (no value, =1), off only with ?lavender=0, a forced value wins, off with no address bar', async () => {
+    const { lavenderOn, setLavender } = await import('../src/lavenderflag.js');
+    const at = (/** @type {string} */ q) => { vi.stubGlobal('location', { search: q }); return lavenderOn(); };
+    try {
+      expect(at('')).toBe(true);
+      expect(at('?other=1')).toBe(true);
+      expect(at('?lavender=0')).toBe(false);
+      expect(at('?lavender=1')).toBe(true);
+      setLavender(false); expect(at('?lavender=1')).toBe(false);
+      setLavender(true); expect(at('?lavender=0')).toBe(true);
+    } finally { setLavender(null); vi.unstubAllGlobals(); }
+    expect(lavenderOn()).toBe(false);
   });
 });
