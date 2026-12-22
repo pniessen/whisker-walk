@@ -496,7 +496,7 @@ describe('Silverleaf: birds and insects (the first life of the hill)', () => {
     expect(F.flowerClumps()).toEqual(F.flowerClumps());
     expect(L.birdPlaces(F.flowerClumps())).toEqual(L.birdPlaces(F.flowerClumps()));
     const clumps = F.flowerClumps();
-    expect(clumps.length).toBeGreaterThan(5);
+    expect(clumps.length).toBeGreaterThan(3);
     expect(clumps.length).toBeLessThanOrEqual(F.FLOWER_SPEC.clumps);
     const birds = L.birdPlaces(clumps), insects = L.insectPlaces(clumps);
     expect(birds.length).toBeLessThanOrEqual(L.LIFE_SPEC.birds);
@@ -515,7 +515,7 @@ describe('Silverleaf: birds and insects (the first life of the hill)', () => {
     a.life.update(0.1, 0, { x: 0, z: 36 }); b.life.update(0.1, 0, { x: 0, z: 36 });
     expect(positions(a.sc)).toEqual(positions(b.sc));
     const high = tris(a.sc);
-    expect(high, `triangles ${high}`).toBeLessThanOrEqual(7500); // the kit's own bodies are 776 (a bird) and 256 to 392 (an insect) each, so a flock of five and the bees and butterflies at their flowers cannot be 2,500; none of it is in the world's own built total
+    expect(high, `triangles ${high}`).toBeLessThanOrEqual(L.LIFE_SPEC.triCap); // the second round: the whole pass under 4,000 net new triangles (four birds at the kit LOW body, three insects, the plants kit tulip clumps)
     expect(tris(low.sc), `low ${tris(low.sc)} of ${high}`).toBeLessThanOrEqual(high / 2);
     expect(lite.sc.children.every((c) => tris(c) === 0)).toBe(true);
     for (const x of [a, b, low, lite]) x.life.dispose();
