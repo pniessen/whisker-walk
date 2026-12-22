@@ -541,5 +541,79 @@ describe('Fjord Harbour: birds and insects (beauty pass)', () => {
     for (const m of [...meshes(w.birds.object), ...meshes(w.insects.object)]) expect([m.castShadow, m.receiveShadow]).toEqual([false, false]);
     w.dispose();
     expect(s.children.length).toBe(0);
+
+describe('Fjord Harbour: rock and bark (beauty pass)', async () => {
+  const R = await import('../src/world/fjordrock.js');
+  const trisOf = (g) => (g.attributes.position ? g.attributes.position.count / 3 : 0);
+  const pts = (g) => { const p = g.attributes.position, out = []; for (let i = 0; i < p.count; i++) out.push([p.getX(i), p.getY(i), p.getZ(i)]); return out; };
+  const withLife = (ctx) => { const s = new THREE.Scene(), area = build(s), life = area.life({ ...ctx }); return { s, life, mesh: s.getObjectByName('fjord:rockbark') }; };
+  it('draws the same geometry every time (no random number): same seed, same triangles', () => {
+    const a = R.rockBarkGeometry('high'), b = R.rockBarkGeometry('high');
+    expect(Array.from(a.attributes.position.array)).toEqual(Array.from(b.attributes.position.array));
+    expect(JSON.stringify(R.driftwoodPlan())).toBe(JSON.stringify(R.driftwoodPlan()));
+  });
+  it('is one non-casting mesh under the triangle cap, and every vertex is finite and inside the place', () => {
+    const { s, life, mesh } = withLife({});
+    expect(mesh).toBeTruthy();
+    expect(s.children.filter((c) => c.name === 'fjord:rockbark')).toHaveLength(1);
+    expect(mesh.castShadow).toBe(false);
+    expect(mesh.userData.noCast).toBe(true);
+    expect(trisOf(mesh.geometry)).toBeGreaterThan(1500);
+    expect(trisOf(mesh.geometry), JSON.stringify(R.counts)).toBeLessThanOrEqual(R.CAP);
+    for (const [x, y, z] of pts(mesh.geometry)) {
+      expect([x, y, z].every(Number.isFinite)).toBe(true);
+      expect(Math.abs(x)).toBeLessThanOrEqual(36);
+      expect(z).toBeGreaterThanOrEqual(B.minZ - 1);
+      expect(z).toBeLessThanOrEqual(B.maxZ + 1);
+      expect(y).toBeGreaterThanOrEqual(-0.01);
+      expect(y).toBeLessThanOrEqual(18);
+    }
+    life.dispose();
+    expect(s.getObjectByName('fjord:rockbark')).toBe(mesh); // (the place's own, like every kit mesh: the life does not take it away)
+  });
+  it('lays the driftwood off every path, out of the water and clear of every collider', () => {
+    const logs = R.driftwoodPlan();
+    expect(logs.length).toBeGreaterThanOrEqual(3);
+    expect(logs.length).toBeLessThanOrEqual(6);
+    for (const l of logs) {
+      expect(P.pathGap(l.x, l.z)).toBeGreaterThan(l.len / 2);
+      expect(P.inWater(l.x, l.z)).toBe(false);
+      expect(inside(l.x, l.z, 2)).toBe(true);
+      for (const c of colliders) expect(Math.hypot(l.x - c.x, l.z - c.z)).toBeGreaterThan(c.r + l.len / 2);
+    }
+  });
+  it('keeps the walkable edge bare of anything big: nothing stands out of the walls below 2.3 m', () => {
+    for (const [x, y] of pts(R.rockBarkGeometry('high'))) if (Math.abs(x) > 34.2 && Math.abs(x) < 34.9) expect(y).toBeGreaterThanOrEqual(2.3);
+  });
+  it('puts a moss crown only on the shore boulders the stage draws, and none under the jetty', () => {
+    const drawn = new Set(P.shoreChain().map((c, i) => (i % 2 ? null : `${c.x},${c.z}`)).filter(Boolean));
+    for (const r of R.mossRocks()) { expect(drawn.has(`${r.x},${r.z}`)).toBe(true); expect(Math.abs(r.x) < 2.6 && r.z > 40).toBe(false); }
+  });
+  it('draws about half on LOW and nothing on LITE; reduced motion holds the same still frame', () => {
+    const high = trisOf(R.rockBarkGeometry('high')), low = trisOf(R.rockBarkGeometry('low'));
+    expect(low).toBeLessThanOrEqual(high * 0.6);
+    expect(low).toBeGreaterThan(high * 0.3);
+    expect(trisOf(R.rockBarkGeometry('lite'))).toBe(0);
+    expect(R.rockBarkLevel({ bare: true })).toBe('lite');
+    expect(R.rockBarkLevel({ rung: 7 })).toBe('lite');
+    expect(R.rockBarkLevel({ name: 'low' })).toBe('low');
+    expect(withLife({ tier: { bare: true } }).mesh).toBeUndefined();
+    expect(trisOf(withLife({ tier: { name: 'low' } }).mesh.geometry)).toBe(low);
+    const still = withLife({ reducedMotion: true }), move = withLife({ reducedMotion: false });
+    still.life.update(5, 0, undefined); move.life.update(5, 0, undefined);
+    expect(Array.from(still.mesh.geometry.attributes.position.array)).toEqual(Array.from(move.mesh.geometry.attributes.position.array));
+  });
+  it('dresses the cliffs as layers that run along the face: the first half metre bare, nothing hung out more than 0.7 m, nothing over 18 m', () => {
+    const g = R.rockBarkGeometry('high');
+    R.rockBarkGeometry('high');
+    expect(R.counts.faces).toBeGreaterThan(900);
+    for (const [x, y] of pts(g)) if (Math.abs(x) > 34.2 && Math.abs(x) < 36) { expect(y).toBeGreaterThanOrEqual(0.45); expect(Math.abs(x)).toBeGreaterThan(34.3); }
+  });
+  it('adds no light and no collider', () => {
+    const { s } = withLife({});
+    let lights = 0;
+    s.traverse((o) => { if (o.isLight) lights++; });
+    expect(lights).toBe(0);
+    expect(P.fjordHarbourColliders()).toHaveLength(colliders.length);
   });
 });
