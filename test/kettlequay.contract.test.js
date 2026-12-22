@@ -1,10 +1,13 @@
 // The Kettle Quay (Istanbul Cats) contract: every pass's guarantees in one file (docs/test-diet.md). A NEW PASS ADDS ROWS HERE, not a new test file.
 // Slice 1 (the layout), design docs/superpowers/specs/2026-12-10-istanbul-cats-design.md: the walk flood over the real ground (every free point reachable from the spawn), the terraces' ramps and
 // the steps that never drop her, nothing standing on a path, no gap in the railing and the ferry's hull. The plan's own numbers are istanbulcatsplan.js.
+// Slice 2 (the life, cats, birds, boats and sound spots only; NO PERSON: spec section 12, D1): the life plan's spots, routes on walkable ground, reduced motion, the sounds, disposal.
 import { describe, it, expect } from 'vitest';
 import * as THREE from 'three';
 import { stubCanvasDocument } from './helpers/canvas.js';
 import { readSource } from './helpers/readsrc.js';
+import * as LP from '../src/world/istanbulcatslifeplan.js';
+import * as Q from '../src/world/kettlequaylifepose.js';
 
 stubCanvasDocument({ pointerLock: true });
 
@@ -63,7 +66,7 @@ describe('Kettle Quay: the plan', () => {
 });
 
 describe('Kettle Quay: the layout (slice 1)', () => {
-  it('is a dev-switch place (?kettlequay=1 only) with no life, no story, no jobs, no catalogue row and no save key of its own', () => {
+  it('is a dev-switch place (?kettlequay=1 only) with no people, no story, no jobs, no catalogue row and no save key of its own', () => {
     expect(DEV_WORLD_IDS).toContain('kettlequay');
     expect(area.ground.flat).toBe(false);
     expect(area.colliders).toEqual(R.istanbulCatsColliders());
@@ -74,7 +77,7 @@ describe('Kettle Quay: the layout (slice 1)', () => {
     expect(area.perches).toEqual([]);
     expect(area.collectibles).toEqual([]);
     expect(area.critterSpawns).toEqual([]);
-    expect(area.life).toBeUndefined(); // nothing alive (slice 2)
+    expect(area.life).toBeTypeOf('function'); // the animals and boats (slice 2, the rows below); no person
     expect(area.evening).toBe(true);
   });
   it('stands on a finite ground whose strips are no steeper than 1 in 3', () => {
@@ -151,5 +154,85 @@ describe('Kettle Quay: the layout (slice 1)', () => {
   });
   it('reads no clock and draws no random number', () => {
     for (const f of ['kettlequay.js', 'kettlequayplan.js', 'kettlequayland.js', 'kettlequayparts.js', 'kettlequaystageb.js', 'istanbulcatsplan.js']) expect(readSource(`src/world/${f}`)).not.toMatch(/Math\.random\(|Date\.now\(|performance\.now\(/);
+  });
+});
+
+describe('Kettle Quay: the life (slice 2: cats, birds, boats, sounds; no person)', () => {
+  const mk = (/** @type {Record<string, unknown>} */ o = {}) => { const sc = new THREE.Scene(), a = build(sc); return { sc, life: a.life({ ...o }) }; };
+  it('draws at most twelve strays, each at the plan\'s own spot, on walkable ground', () => {
+    expect(Q.CATS.length).toBeLessThanOrEqual(LP.LIFE_COUNTS.strayCap);
+    expect(Q.CATS.length).toBe(LP.LIFE_COUNTS.straySpots);
+    const { life } = mk();
+    life.update(0.1, 0, undefined);
+    for (const c of life.state().cats) {
+      const want = Q.CATS.find((k) => k.name === c.name);
+      if (c.name === 'ferry') expect(Math.abs(c.x - R.FERRY_DECK.x) < R.FERRY_DECK.w / 2 && Math.abs(c.z - R.FERRY_DECK.z) < R.FERRY_DECK.d / 2, 'on the ferry\'s deck, at its rail (the hull\'s rim is solid, so she cannot stand there)').toBe(true);
+      else expect(standable(c.x, c.z), c.name).toBe(true);
+      expect(c.y, c.name).toBeCloseTo(ground.y(c.x, c.z), 1);
+      if (!want.route) expect([c.x, c.z]).toEqual([want.spot.x, want.spot.z]);
+    }
+    expect(life.state().birds).toBe(LP.GULLS.length + LP.PIGEONS.length);
+    life.dispose();
+  });
+  it('keeps every stroll on free, reachable ground, all the way along (sampled), and every bird\'s perch and sound spot standable or off the walk by design', () => {
+    for (const c of Q.CATS) {
+      if (!c.route) { if (c.name !== 'ferry') expect(standable(c.spot.x, c.spot.z), c.name).toBe(true); continue; }
+      const o = { x: 0, z: 0, yaw: 0, go: false };
+      for (let t = 0; t < 400; t += 1.5) { Q.routePose(c.route, 0.35, t, 0, o); expect(standable(o.x, o.z), `${c.name} ${t}`).toBe(true); expect(F.reachesWithin(o.x, o.z, 0.75), `${c.name} ${t}`).toBe(true); }
+    }
+    for (const b of Q.BIRDS) expect(b.spot.z, b.name).toBeLessThan(R.RAIL.z);
+    for (const s of LP.SOUND_SPOTS) expect(F.reachesWithin(s.x, s.z, 1), `${s.x}, ${s.z}`).toBe(true);
+  });
+  it('draws no person: the six doorway spots and the plates stay unused (the gate, spec section 12, D1) and nothing in the life names a person or a word', () => {
+    const src = readSource('src/world/kettlequaylife.js') + readSource('src/world/kettlequaylifepose.js');
+    expect(src).not.toMatch(/L\.PEOPLE_SPOTS|createPeople|toast\(|say\(/);
+    const { life } = mk();
+    life.group.traverse((o) => expect(o.name).not.toMatch(/person|people|baker|fishmonger|keeper|deckhand/i));
+    life.dispose();
+  });
+  it('holds every creature and boat still under reduced motion, and moves the boats otherwise', () => {
+    const snap = (/** @type {boolean} */ reducedMotion) => { const { sc, life } = mk({ reducedMotion }); const out = []; for (let i = 0; i < 60; i++) { life.update(0.1, i * 0.1, { x: 0, z: 0 }); if (i % 59 === 0) out.push(JSON.stringify(life.state().cats) + sc.getObjectByName('kettlequay:boat0').position.toArray().join()); } life.dispose(); return out; };
+    const still = snap(true), live = snap(false);
+    expect(still[0]).toBe(still[1]);
+    expect(live[0]).not.toBe(live[1]);
+  });
+  it('is a pure function of the clock: the same time gives the same poses, and the boats stay on the strait, behind the railing', () => {
+    const a = { x: 0, z: 0, yaw: 0 }, b = { x: 0, z: 0, yaw: 0 };
+    for (let i = 0; i < Q.BOATS.length; i++) for (let t = 0; t < 1200; t += 7) { Q.boatPose(i, t, a); Q.boatPose(i, t, b); expect(a).toEqual(b); expect(a.z).toBeGreaterThan(R.RAIL.z + 10); expect(Math.abs(a.x)).toBeLessThan(150); }
+    for (const f of ['kettlequaylife.js', 'kettlequaylifepose.js', 'istanbulcatslifeplan.js']) expect(readSource(`src/world/${f}`), f).not.toMatch(/Math\.random\(|Date\.now\(|performance\.now\(/);
+    expect(readSource('src/world/kettlequaylifepose.js')).not.toMatch(/from 'three'/);
+  });
+  it('turns the strays\' heads toward the cat when she is near, and neither moves them toward her nor frightens them', () => {
+    const { life } = mk({ reducedMotion: true });
+    const c = life.state().cats.find((k) => k.name === 'bench');
+    life.update(0.1, 0, { x: c.x + 3, z: c.z });
+    expect(life.state().noticed.bench).toBeGreaterThan(0.5);
+    const after = life.state().cats.find((k) => k.name === 'bench');
+    expect([after.x, after.z]).toEqual([c.x, c.z]);
+    life.update(0.1, 0, { x: c.x + 60, z: c.z });
+    expect(life.state().noticed.bench).toBe(0);
+    life.dispose();
+  });
+  it('rings only EXISTING sounds (no call to prayer, no bell), only near a spot, softly, never with the cat far away', () => {
+    const src = readSource('src/audiosounds.js');
+    expect(Q.SOUND_OF).toHaveLength(LP.SOUND_SPOTS.length);
+    for (const pick of Q.SOUND_OF) { expect(pick).not.toBeNull(); expect(src).toMatch(new RegExp(`\\b${pick[0]}\\(`)); expect(pick[1]).toBeLessThanOrEqual(1); expect(pick[0]).not.toMatch(/bell|rideBell|playTune|fanfare|bark|moo|bleat/); }
+    /** @type {string[]} */ const rung = [];
+    const audio = new Proxy({}, { get: (_t, k) => () => rung.push(String(k)) });
+    const { life } = mk({ audio });
+    for (let i = 0; i < 400; i++) life.update(0.1, 0, { x: -45, z: -30 });
+    expect(rung).toEqual([]);
+    const s = LP.SOUND_SPOTS[1];
+    for (let i = 0; i < 400; i++) life.update(0.1, 0, { x: s.x + 1, z: s.z });
+    expect(rung).toContain('tick');
+    life.dispose();
+  });
+  it('disposes cleanly, twice, leaves no scene child, and draws within a small budget', () => {
+    const { sc, life } = mk();
+    let draws = 0;
+    life.group.traverse((o) => { if (/** @type {THREE.Mesh} */ (o).isMesh) draws++; });
+    expect(draws).toBeLessThan(520);
+    expect(() => { life.update(0.016, 0, { x: 0, z: 20 }); life.dispose(); life.dispose(); life.update(0.016, 0, undefined); }).not.toThrow();
+    expect(sc.getObjectByName('kettlequay:life')).toBeUndefined();
   });
 });
