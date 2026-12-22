@@ -5,6 +5,7 @@ import { ST } from './bonebrookstages.js';
 import * as P from './bonebrookplan.js';
 import * as K from './hollowkit.js';
 import { createBonebrookLife } from './bonebrooklife.js';
+import { createBonebrookBirds } from './bonebrookbirds.js';
 
 const BONE = P.LOOK.bone, WOOD = 0x8a6038, DARK = 0x4a3626, CANVAS = 0xefdcae, RED = 0xc05a3a, PRINT = 0x5e432c;
 /** @typedef {(key: string, geo: THREE.BufferGeometry, hex: number, tone?: number) => void} Put */
@@ -172,5 +173,14 @@ ST.b = Object.freeze({
     for (const m of kit.meshes()) scene.add(m);
   },
   colliders: () => [],
-  life: createBonebrookLife, // slice 2: the herd and Digby (bonebrooklife.js)
+  life: (/** @type {Parameters<typeof createBonebrookLife>[0] & { tier?: { bare?: boolean, rung?: number } | null }} */ ctx) => withBirds(createBonebrookLife(ctx), ctx), // slice 2: the herd and Digby (bonebrooklife.js), plus the birds and insects (bonebrookbirds.js)
 });
+
+/** The raven, the soarer and the dragonflies ride on the life: they move with its update and go with its dispose. */
+function withBirds(/** @type {ReturnType<typeof createBonebrookLife>} */ life, /** @type {Parameters<typeof createBonebrookBirds>[0]} */ ctx) {
+  const birds = createBonebrookBirds({ ...ctx, scene: life.group }), update = life.update, done = life.dispose;
+  let clock = 0;
+  life.update = (dt, t, cat) => { update(dt, t, cat); clock += Math.min(dt, 0.1); birds.update(clock, cat); };
+  life.dispose = () => { birds.dispose(); done.call(life); };
+  return Object.assign(life, { birds });
+}
