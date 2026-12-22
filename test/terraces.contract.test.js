@@ -916,3 +916,69 @@ describe('Andean Terraces: the ichu sways in the mountain wind', () => {
     expect(/Math\.random|Date\.now|performance\.now/.test(src)).toBe(false);
   });
 });
+
+// Beauty pass "rock and bark" (src/world/terracesrockbark.js): the stone, plaster, thatch and planks re-coloured (no triangle), ledges along the stone cliffs and the store's footing, door frame and straw ribs (one merged mesh).
+describe('Andean Terraces: rock and bark (beauty pass)', async () => {
+  const RBK = await import('../src/world/terracesrockbark.js');
+  const trisOf = (/** @type {THREE.Object3D} */ o) => { const g = /** @type {THREE.Mesh} */ (o).geometry; return (g.index ? g.index.count : g.attributes.position.count) / 3; };
+  const mine = (/** @type {THREE.Scene} */ s) => s.children.filter((c) => c.name.startsWith('terraces-rb:'));
+  const build1 = (/** @type {any} */ tier, reduced = false) => { const s = new THREE.Scene(); const a = build(s); a.life({ scene: s, tier, reducedMotion: reduced }); return s; };
+  const total = (/** @type {THREE.Scene} */ s) => mine(s).reduce((n, m) => n + trisOf(m), 0);
+  const hillsOf = (/** @type {THREE.Scene} */ s) => /** @type {THREE.Mesh} */ (s.getObjectByName('terraces:hills'));
+  it('adds one merged mesh of at most 2,500 triangles that casts nothing, with no collider and no light', () => {
+    const s = build1(undefined);
+    const ms = mine(s);
+    expect(ms.map((m) => m.name)).toEqual(['terraces-rb:rock']);
+    expect(total(s), `rock and bark triangles ${total(s)}`).toBeLessThanOrEqual(2500);
+    expect(total(s)).toBeGreaterThan(1200);
+    expect(/** @type {THREE.Mesh} */ (ms[0]).castShadow).toBe(false);
+    expect(area.colliders.length).toBe(P.terracesColliders().length);
+    let lights = 0; s.traverse((o) => { if (/** @type {any} */ (o).isLight) lights++; });
+    expect(lights).toBe(0);
+  });
+  it('plants the same ledges every time, all on the cliffs beyond the terraces: inside the place, never over a terrace, a flight, the bridge or a collider', () => {
+    const s = new THREE.Scene(); build(s);
+    const a = JSON.stringify(RBK.ledgePlan(hillsOf(s))), b = JSON.stringify(RBK.ledgePlan(hillsOf(s)));
+    expect(a).toBe(b);
+    const plan = RBK.ledgePlan(hillsOf(s));
+    expect(plan.length).toBeGreaterThanOrEqual(8);
+    expect(plan.length).toBeLessThanOrEqual(60);
+    for (const l of plan) for (const p of l.pts) {
+      for (const q of [p, { x: p.x + p.nx * p.off, z: p.z + p.nz * p.off }]) {
+        expect(Math.abs(q.x) < 75 && q.z > -80 && q.z < -20, 'inside the place').toBe(true);
+        for (const k of P.SLABS) expect(q.x > k.x0 - 1 && q.x < k.x1 + 1 && q.z > k.z0 - 1 && q.z < k.z1 + 1, `off terrace ${k.id}`).toBe(false);
+        expect(ground.y(q.x, q.z), 'over the pit').toBeLessThan(P.PIT + 0.5);
+        for (const c of area.colliders) expect(Math.hypot(q.x - c.x, q.z - c.z), 'off the colliders').toBeGreaterThan(c.r);
+      }
+    }
+  });
+  it('re-colours the stone, the plaster, the thatch and the planks without moving a vertex or adding a triangle, and the store keeps its collider', () => {
+    const s0 = new THREE.Scene(); build(s0);
+    const names = ['terraces:courses', 'terraces:coping', 'terraces:hut', 'terraces:thatch', 'terraces:wood', 'terraces:hills'];
+    const before = names.map((n) => /** @type {THREE.Mesh} */ (s0.getObjectByName(n)).geometry.attributes.color.array.slice());
+    const pos = names.map((n) => /** @type {THREE.Mesh} */ (s0.getObjectByName(n)).geometry.attributes.position.array.slice());
+    const s = build1(undefined);
+    names.forEach((n, i) => {
+      const g = /** @type {THREE.Mesh} */ (s.getObjectByName(n)).geometry;
+      expect(Array.from(g.attributes.position.array), `${n} stays put`).toEqual(Array.from(pos[i]));
+      expect(Array.from(g.attributes.color.array), `${n} is re-coloured`).not.toEqual(Array.from(before[i]));
+    });
+    expect(area.colliders.some((c) => c.x === P.STORE.x && c.z === P.STORE.z && c.r === P.STORE.r)).toBe(true);
+  });
+  it('is the same on a second build, about half on LOW, nothing at all on LITE, and steady under reduced motion', () => {
+    const full = total(build1(undefined)), again = total(build1(undefined));
+    expect(again).toBe(full);
+    const low = total(build1({ name: 'low', rung: 3 }));
+    expect(low).toBeLessThan(full * 0.62);
+    expect(low).toBeGreaterThan(0);
+    const bare = build1({ bare: true });
+    expect(mine(bare).length).toBe(0);
+    const plain = new THREE.Scene(); build(plain);
+    expect(Array.from(/** @type {THREE.Mesh} */ (bare.getObjectByName('terraces:courses')).geometry.attributes.color.array)).toEqual(Array.from(/** @type {THREE.Mesh} */ (plain.getObjectByName('terraces:courses')).geometry.attributes.color.array));
+    expect(total(build1(undefined, true))).toBe(full);
+  });
+  it('draws no random number and reads no clock', () => {
+    const src = readSource('../src/world/terracesrockbark.js');
+    expect(/Math\.random|Date\.now|performance\.now/.test(src)).toBe(false);
+  });
+});
