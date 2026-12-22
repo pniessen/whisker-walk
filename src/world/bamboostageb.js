@@ -13,7 +13,7 @@ import { dressLawn } from './bamboomistsoil.js';
 import * as RB from './bamboorockbark.js'; // the rock-and-bark beauty pass (texture of the culms, boards, hut and stones)
 import * as BP from './bamboobigplants.js'; // the big-plants beauty pass (leaf sprays, arching clumps, young shoots)
 import { createWind } from './bamboowind.js'; // the wind-and-motion beauty pass (a small vertex sway on the standing grove)
-import * as LW from './bamboolandmark.js'; // the landmark-and-walls beauty pass (board seams, the hut's build, the bridge logs)
+import * as FV from './bamboofirstview.js'; import * as LW from './bamboolandmark.js'; // the landmark-and-walls beauty pass (board seams, the hut's build, the bridge logs)
 import * as LL from './bamboolight.js'; // the light-and-color beauty pass (soft shade and sun decals, warm and cool baked into the colours)
 
 const BEAM = 0x6d5841;
@@ -140,7 +140,7 @@ function draw(scene) {
   drawWet(kit, M);
   const lawn = /** @type {THREE.Mesh | undefined} */ (scene.children.find((c) => c.userData.ground)); if (lawn) { tintGround(lawn, groundTint2); dressLawn(lawn); } // the lawn's richer tint and painted soil (bamboomistground.js, bamboomistsoil.js)
   for (const m of kit.meshes()) { if (!m.castShadow) m.userData.noCast = true; scene.add(m); }
-  RB.draw(scene); BP.draw(scene); LW.draw(scene); LL.draw(scene);
+  RB.draw(scene); BP.draw(scene); LW.draw(scene); LL.draw(scene); FV.draw(scene);
 }
 
 /** Gives the life the wind: the sway is put on the standing meshes (none on LITE) and runs on the life's own frames. */
@@ -149,4 +149,4 @@ function withWind(/** @type {Parameters<typeof createBambooLife>[0]} */ ctx, /**
   return { ...life, update(/** @type {Parameters<typeof life.update>} */ ...a) { life.update(...a); wind.update(a[0]); }, dispose() { life.dispose(); wind.dispose(); } };
 }
 
-ST.b = Object.freeze({ draw, colliders: () => RB.stoneColliders(), life: (/** @type {Parameters<typeof createBambooLife>[0]} */ ctx) => { RB.thin(ctx.scene, ctx.tier); BP.thin(ctx.scene, RB.tierLevel(ctx.tier)); LW.thin(ctx.scene, ctx.tier); LL.thin(ctx.scene, RB.tierLevel(ctx.tier)); return withWind(ctx, createBambooLife(ctx)); } });
+ST.b = Object.freeze({ draw, colliders: () => RB.stoneColliders(), life: (/** @type {Parameters<typeof createBambooLife>[0]} */ ctx) => { RB.thin(ctx.scene, ctx.tier); BP.thin(ctx.scene, RB.tierLevel(ctx.tier)); LW.thin(ctx.scene, ctx.tier); LL.thin(ctx.scene, RB.tierLevel(ctx.tier)); FV.thin(ctx.scene, RB.tierLevel(ctx.tier)); return withWind(ctx, createBambooLife(ctx)); } });
