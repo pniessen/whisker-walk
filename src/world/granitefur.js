@@ -1,67 +1,103 @@
-// Granite Valley: fur for Bramwell, made of flat locks. Each lock is a small six-cornered shingle (four triangles) whose root is sunk into the body and whose far end lies along it, lifted a little so the next
-// row overlaps it like roof tiles: the coat lies ALONG the body (down the arms and legs, back from the crown, forward along the cheeks), and only where `lift` is raised (cheeks, elbows, nape, belly edge, seat) does a tip
-// stand free. Colour is by vertex (root dark, tip light, all shades of his one brown). Our own coat; no random number (hash01), no clock.
+// Granite Valley: fur for Bramwell, second try. His coat is SMOOTH: round, soft-shaded body pieces whose fur is painted into the surface (a texture of many short fine strokes in lighter and darker brown, laid down
+// the body: down the back, out along the arms, round the belly), a vertex-colour grade that makes the back darker and the belly lighter, and only a few soft real tufts (three-sided, drooping, blended into the body's
+// shading) that break the outline at the cheeks, elbows, nape, crown and seat. Our own coat; no random number (hash01), no clock.
 import * as THREE from 'three';
+import { litMaterial } from '../render/materials.js';
 import { hash01 } from './hashmath.js';
 
-const _c = new THREE.Color(), _n = new THREE.Vector3(), _t = new THREE.Vector3(), _s = new THREE.Vector3(), _f = new THREE.Vector3(), _a = new THREE.Vector3(), _b = new THREE.Vector3();
-const DOWN = [0, -1, 0], SINK = 0.025; // a lock's root is sunk this far, so the flat facets of the body under it never show through
+const _c = new THREE.Color(), _d = new THREE.Color();
+const W = 1024, H = 512, PLAIN = 0.006; // the stroke picture; its top-left corner stays plain white, where the eyes, pads and tufts point their uv
 
-/** @typedef {{ rows: [number, number], az?: [number, number], len: number, wid: number, lift: number, dir?: number[], drift?: number[], cols: number[], seed: number, gap?: number, liftTop?: number }} Coat */
+/** The fur picture: warm mid-brown-grey ground, thousands of short fine strokes (light and dark), most of them running down the picture (down the body). Same every time. Null where there is no canvas (tests). */
+export function furTexture() {
+  if (typeof document === 'undefined') return null;
+  const cv = document.createElement('canvas');
+  cv.width = W; cv.height = H;
+  const g = cv.getContext('2d');
+  if (!g) return null;
+  g.fillStyle = 'rgb(222,208,196)';
+  g.fillRect(0, 0, W, H);
+  g.lineCap = 'round';
+  for (let i = 0; i < 9000; i++) {
+    const x = hash01(i, 1, 11) * W, y = hash01(i, 2, 12) * H, len = 14 + hash01(i, 3, 13) * 34, lean = (hash01(i, 4, 14) - 0.5) * 0.5, bend = (hash01(i, 5, 15) - 0.5) * 10;
+    const light = hash01(i, 6, 16) < 0.45, tone = hash01(i, 7, 17);
+    g.strokeStyle = light ? `rgba(255,${238 + tone * 14 | 0},${205 + tone * 30 | 0},${0.35 + tone * 0.35})` : `rgba(${70 + tone * 40 | 0},${40 + tone * 22 | 0},${28 + tone * 16 | 0},${0.3 + tone * 0.4})`;
+    g.lineWidth = 0.9 + hash01(i, 8, 18) * 1.7;
+    for (const dx of [-W, 0, W]) { // wraps round the body
+      g.beginPath(); g.moveTo(x + dx, y); g.quadraticCurveTo(x + dx + bend, y + len / 2, x + dx + lean * len, y + len); g.stroke();
+    }
+  }
+  g.fillStyle = '#fff';
+  g.fillRect(0, 0, 14, 10);
+  const t = new THREE.CanvasTexture(cv);
+  t.colorSpace = THREE.SRGBColorSpace; t.wrapS = THREE.RepeatWrapping; t.wrapT = THREE.ClampToEdgeWrapping; t.anisotropy = 4;
+  return t;
+}
 
-/** One lock: root at p (sunk), lying along `flow` on a surface with normal n. Returns a non-indexed geometry with position, normal, uv and colour. */
-function lock(/** @type {number[]} */ c, /** @type {number[]} */ r, /** @type {THREE.Vector3} */ p, /** @type {THREE.Vector3} */ n, /** @type {THREE.Vector3} */ flow, /** @type {number} */ len, /** @type {number} */ wid, /** @type {number} */ lift, /** @type {number} */ hex, /** @type {number} */ shade) {
-  _t.copy(flow).addScaledVector(n, -flow.dot(n));
-  if (_t.lengthSq() < 1e-6) _t.set(0, -1, 0).addScaledVector(n, n.y);
-  _t.normalize();
-  _s.crossVectors(n, _t).normalize(); // sideways across the lock
-  // each corner is laid flat, then pressed back onto the ellipsoid and raised by its height h along the surface normal there: a lock follows the curve of the body instead of sticking out of it
-  const at = (/** @type {number} */ u, /** @type {number} */ v, /** @type {number} */ h) => {
-    _a.copy(p).addScaledVector(_t, u * len).addScaledVector(_s, v * wid);
-    const dx = (_a.x - c[0]) / r[0], dy = (_a.y - c[1]) / r[1], dz = (_a.z - c[2]) / r[2], l = Math.hypot(dx, dy, dz) || 1;
-    _b.set(dx / l, dy / l, dz / l);
-    _a.set(c[0] + r[0] * _b.x, c[1] + r[1] * _b.y, c[2] + r[2] * _b.z);
-    _b.set(_b.x / r[0], _b.y / r[1], _b.z / r[2]).normalize();
-    return _a.addScaledVector(_b, h - SINK).toArray();
-  };
-  // root pair, widest pair, the blunt end pair: a six-cornered shingle, four triangles fanned from the first corner (wound to face outward, shaded by the surface normal there)
-  const P = [at(0, -0.3, 0), at(0, 0.3, 0), at(0.45, 0.5, lift * 0.55), at(0.95, 0.24, lift), at(0.95, -0.24, lift), at(0.45, -0.5, lift * 0.55)];
-  const shadeAt = [0.78, 0.78, 0.92, 1, 1, 0.92], T = [[0, 1, 2], [0, 2, 3], [0, 3, 4], [0, 4, 5]];
-  _a.fromArray(P[0]); _b.fromArray(P[1]); _f.fromArray(P[2]);
-  const flip = _b.sub(_a).cross(_f.sub(_a)).dot(n) < 0, pos = new Float32Array(36), nor = new Float32Array(36), col = new Float32Array(36);
-  _c.setHex(hex);
-  T.forEach((tri, i) => (flip ? [tri[0], tri[2], tri[1]] : tri).forEach((k, j) => {
-    const o = i * 9 + j * 3, w = shadeAt[k] * shade;
-    pos.set(P[k], o); nor.set(n.toArray(), o);
-    col[o] = Math.min(1, _c.r * w); col[o + 1] = Math.min(1, _c.g * w); col[o + 2] = Math.min(1, _c.b * w);
-  }));
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-  g.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
-  g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(24), 2));
-  g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+let _mat = /** @type {THREE.Material | null} */ (null);
+/** Bramwell's one lit material: vertex colours times the stroke picture (where there is a canvas). */
+export const furMaterial = () => (_mat ??= litMaterial(0xffffff, { vertexColors: true, roughness: 0.95, map: furTexture() }));
+
+/** Points every uv of a piece at the plain corner of the picture (eyes, pads, soles, nose, tufts): no strokes on them. Returns it. */
+export function plain(/** @type {THREE.BufferGeometry} */ g) {
+  const n = g.attributes.position.count, uv = new Float32Array(n * 2);
+  for (let i = 0; i < n; i++) { uv[i * 2] = PLAIN; uv[i * 2 + 1] = 1 - PLAIN; }
+  g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
   return g;
 }
 
-/** A coat of locks over an ellipsoid (centre c, radii r): rows from elevation rows[0] to rows[1] (rad), round the azimuth range az (0 faces +z, 1.57 is +x), flowing along `dir` (default down) with an optional `drift`.
- *  The rows are spaced by 0.55 of a lock's length, so each row overlaps the next. */
-export function coat(/** @type {number[]} */ c, /** @type {number[]} */ r, /** @type {Coat} */ o) {
-  const out = [], [e0, e1] = o.rows, [a0, a1] = o.az ?? [-Math.PI, Math.PI], rm = (r[0] + r[1] + r[2]) / 3;
-  const rowStep = (o.len * 0.5) / rm, flow = new THREE.Vector3(...(o.dir ?? DOWN)), drift = o.drift ?? [0, 0, 0];
-  let row = 0;
-  for (let el = e0; el <= e1 + 1e-6; el += rowStep, row++) {
-    const ring = Math.sqrt((r[0] * r[0] + r[2] * r[2]) / 2) * Math.max(0.25, Math.cos(el)) * Math.abs(a1 - a0);
-    const count = Math.max(1, Math.round(ring / (o.wid * (o.gap ?? 0.72)))), da = (a1 - a0) / count, stag = (row % 2) * 0.5;
-    for (let i = 0; i < count; i++) {
-      const jx = hash01(row + o.seed, i, 1), jy = hash01(row, i + o.seed, 2), jz = hash01(i, row + o.seed * 3, 3);
-      const az = a0 + (i + stag + (jx - 0.5) * 0.5) * da, ph = el + (jy - 0.5) * rowStep * 0.5;
-      const nx = Math.cos(ph) * Math.sin(az), ny = Math.sin(ph), nz = Math.cos(ph) * Math.cos(az);
-      _n.set(nx / r[0], ny / r[1], nz / r[2]).normalize();
-      const f = _t.set(flow.x + drift[0], flow.y + drift[1], flow.z + drift[2]).clone();
-      const top = e1 > e0 ? (ph - e0) / (e1 - e0) : 0;
-      const sz = 0.85 + jz * 0.35;
-      out.push(lock(c, r, new THREE.Vector3(c[0] + r[0] * nx, c[1] + r[1] * ny, c[2] + r[2] * nz), _n.clone(), f, o.len * sz, o.wid * (0.9 + jx * 0.25), Math.max(0.012, o.lift * (0.7 + jy * 0.6) + (o.liftTop ?? 0) * top), o.cols[Math.floor(jz * 7.7 + jx * 3) % o.cols.length], 0.92 + jy * 0.14));
-    }
+/** Grades a painted piece by where its surface faces: `top` where it faces up, `bottom` where it faces down (the belly), with a little of `bottom` forward as well (the chest). In place; returns it. */
+export function grade(/** @type {THREE.BufferGeometry} */ g, /** @type {number} */ top, /** @type {number} */ bottom, fore = 0.25) {
+  const nor = g.attributes.normal, col = g.attributes.color;
+  _c.setHex(top); _d.setHex(bottom);
+  for (let i = 0; i < col.count; i++) {
+    const k = Math.min(1, Math.max(0, (nor.getY(i) * 0.9 - nor.getZ(i) * fore + 0.3) / 1.0)), s = k * k * (3 - 2 * k);
+    col.setXYZ(i, _d.r + (_c.r - _d.r) * s, _d.g + (_c.g - _d.g) * s, _d.b + (_c.b - _d.b) * s);
   }
-  return out;
+  return g;
 }
+
+/** @typedef {{ az: number, el: number, len: number, flow: number[], hex: number }} Tuft */
+/** Soft tufts on an ellipsoid (centre c, radii r): each a three-sided, drooping lock of nine triangles, its root sunk in the body, its shading blended with the body's normal there so it melts into the surface.
+ *  `az` 0 faces +z, 1.57 is +x; `el` is the elevation; `flow` is the way it leans (plus a little droop). One non-indexed geometry. */
+export function tufts(/** @type {number[]} */ c, /** @type {number[]} */ r, /** @type {Tuft[]} */ list) {
+  const pos = [], nor = [], col = [], tmp = new THREE.Vector3();
+  list.forEach((t, k) => {
+    const nx = Math.cos(t.el) * Math.sin(t.az), ny = Math.sin(t.el), nz = Math.cos(t.el) * Math.cos(t.az);
+    const n = new THREE.Vector3(nx / r[0], ny / r[1], nz / r[2]).normalize();
+    const p = new THREE.Vector3(c[0] + r[0] * nx, c[1] + r[1] * ny, c[2] + r[2] * nz).addScaledVector(n, -0.04);
+    const d = new THREE.Vector3(...t.flow).normalize().addScaledVector(n, 0.45).normalize();
+    const s = new THREE.Vector3().crossVectors(n, d); if (s.lengthSq() < 1e-6) s.set(1, 0, 0); s.normalize();
+    const q = new THREE.Vector3().crossVectors(d, s).normalize(); // thickness axis
+    const wid = t.len * (0.4 + hash01(k, 1, 31) * 0.12), len = t.len * (0.85 + hash01(k, 2, 32) * 0.3);
+    const mid = p.clone().addScaledVector(d, len * 0.5), tip = p.clone().addScaledVector(d, len).addScaledVector(DROOP, len * 0.3);
+    const ring = (/** @type {THREE.Vector3} */ o, /** @type {number} */ w) => [0, 1, 2].map((j) => { const a = j * 2.094 + 0.5; return o.clone().addScaledVector(s, Math.cos(a) * w).addScaledVector(q, Math.sin(a) * w * 0.55); });
+    const V = [...ring(p, wid), ...ring(mid.addScaledVector(DROOP, len * 0.1), wid * 0.66)], T = tip;
+    // 3 base verts (0-2) and 3 mid verts (3-5): a tapered tube whose mid ring closes into the tip
+    const faces = [[0, 1, 4], [0, 4, 3], [1, 2, 5], [1, 5, 4], [2, 0, 3], [2, 3, 5]];
+    _c.setHex(t.hex);
+    const put = (/** @type {THREE.Vector3} */ v, /** @type {number} */ shade, /** @type {THREE.Vector3} */ rad) => {
+      pos.push(v.x, v.y, v.z);
+      tmp.copy(rad).multiplyScalar(0.35).addScaledVector(n, 0.75).addScaledVector(d, 0.2).normalize(); nor.push(tmp.x, tmp.y, tmp.z);
+      col.push(Math.min(1, _c.r * shade), Math.min(1, _c.g * shade), Math.min(1, _c.b * shade));
+    };
+    const radial = V.map((v, i) => v.clone().sub(i < 3 ? p : mid).normalize());
+    const out = (/** @type {number[]} */ f) => { // wind each face to look outward (away from the root axis)
+      const a = V[f[0]], b = V[f[1]], e = V[f[2]], cn = new THREE.Vector3().crossVectors(b.clone().sub(a), e.clone().sub(a)), ctr = a.clone().add(b).add(e).multiplyScalar(1 / 3).sub(p);
+      return cn.dot(ctr) < 0 ? [f[0], f[2], f[1]] : f;
+    };
+    faces.forEach((f) => out(f).forEach((i) => put(V[i], i < 3 ? 0.9 : 1.04, radial[i])));
+    [[3, 4], [4, 5], [5, 3]].forEach(([a, b]) => {
+      const cn = new THREE.Vector3().crossVectors(V[a].clone().sub(T), V[b].clone().sub(T)), flip = cn.dot(V[a].clone().add(V[b]).multiplyScalar(0.5).sub(mid)) < 0;
+      [flip ? b : a, flip ? a : b].forEach((i) => put(V[i], 1.04, radial[i]));
+      put(T, 1.16, d);
+    });
+  });
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(pos.length / 3 * 2), 2));
+  return plain(g);
+}
+const DROOP = new THREE.Vector3(0, -1, 0);
