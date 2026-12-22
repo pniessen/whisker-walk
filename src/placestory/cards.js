@@ -242,6 +242,12 @@ export const STORY_CARDS = {
     preview: 'Miel, the old village cat, sits by the bell on its post. The bell has lost its rope.',
     done: ['The bell has its cord, and it rings.'],
   },
+  // Zinc's Postcards (The Zinc Quays, ?paris=1): walk-scoped, so the card is the same at every start.
+  paris: {
+    title: 'Zinc\'s Postcards',
+    preview: 'Zinc, the booksellers\' cat, wakes by the last green box. The wind has blown the day\'s postcards away.',
+    done: ['The postcards are home, the lamps are lit, and Zinc has stamped your card.'],
+  },
   // Four Floats (Gull Crater Isle, ?windisle=1): walk-scoped, so the card is the same at every start.
   windisle: {
     title: 'Four Floats',
