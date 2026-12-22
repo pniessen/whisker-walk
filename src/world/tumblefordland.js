@@ -3,6 +3,7 @@
 // Nothing here is climbable and nothing is a hazard: the cacti are rounded green shapes, the mesas are far cards.
 import * as THREE from 'three';
 import * as P from './tumblefordplan.js';
+import { PRAIRIE_DOG_SPOTS, SOUND_SPOTS } from './tumblefordlifeplan.js';
 import { box, pole, run, blob, paint, place } from './tumblefordkit.js';
 import { paintGeo, tilted } from './tumblefordtown.js';
 import { hash01 } from './hashmath.js';
@@ -98,7 +99,8 @@ function drawArroyo(/** @type {Ctx} */ c) {
 /** Scrub on the flats and loose stones, seeded: never on a path, a collider, the spawn or a point of interest, never beyond the plain. */
 function drawScatter(/** @type {Ctx} */ c) {
   const solid = P.tumblefordColliders();
-  const free = (/** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ r) => x > B.minX + 2 && x < B.maxX - 2 && z > B.minZ + 3 && z < B.maxZ - 2 && P.pathGap(x, z) > r + 0.4 && !solid.some((k) => Math.hypot(x - k.x, z - k.z) < k.r + r + 0.4) && P.BUILDINGS.every((b) => Math.abs(x - b.x) > b.w / 2 + 1 || Math.abs(z - b.z) > b.d / 2 + 2.5) && Math.hypot(x - P.DEPOT.x, z - P.DEPOT.z) > 5 && !P.TUMBLEFORD_POIS.some((p) => Math.hypot(x - p.x, z - p.z) < r + 1.5) && !(z > P.CORRAL.z - P.CORRAL.d / 2 - 1 && z < P.CORRAL.z + P.CORRAL.d / 2 + 1 && x > P.CORRAL.x - P.CORRAL.w / 2 - 1 && x < P.CORRAL.x + P.CORRAL.w / 2 + 1);
+  const homes = [...PRAIRIE_DOG_SPOTS, ...SOUND_SPOTS.filter((s) => s.id === 'calf-bleat')]; // the burrows and the calf stand clear of the scrub (slice 2)
+  const free = (/** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ r) => !homes.some((h) => Math.hypot(x - h.x, z - h.z) < r * 1.6 + 1) && x > B.minX + 2 &&x < B.maxX - 2 && z > B.minZ + 3 && z < B.maxZ - 2 && P.pathGap(x, z) > r + 0.4 && !solid.some((k) => Math.hypot(x - k.x, z - k.z) < k.r + r + 0.4) && P.BUILDINGS.every((b) => Math.abs(x - b.x) > b.w / 2 + 1 || Math.abs(z - b.z) > b.d / 2 + 2.5) && Math.hypot(x - P.DEPOT.x, z - P.DEPOT.z) > 5 && !P.TUMBLEFORD_POIS.some((p) => Math.hypot(x - p.x, z - p.z) < r + 1.5) && !(z > P.CORRAL.z - P.CORRAL.d / 2 - 1 && z < P.CORRAL.z + P.CORRAL.d / 2 + 1 && x > P.CORRAL.x - P.CORRAL.w / 2 - 1 && x < P.CORRAL.x + P.CORRAL.w / 2 + 1);
   const dry = [0x9a9a5a, 0x8a8a52, 0xa89a62];
   for (let i = 0, placed = 0; i < 400 && placed < 34; i++) {
     const x = B.minX + hash01(i, 1, 301) * (B.maxX - B.minX), z = B.minZ + hash01(i, 2, 302) * (B.maxZ - B.minZ), s = 0.4 + hash01(i, 3, 303) * 0.45;

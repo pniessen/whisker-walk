@@ -175,9 +175,9 @@ describe('Tinytown: the built place', () => {
     expect(area.scenics).toEqual([]);
   });
   it('starts a fresh walk looking east down the table, not into the Depot hall, and dresses every hall with boards, windows and a painted sign', () => {
-    expect(area.spawnYaw).toBe(P.TINYTOWN_SPAWN_YAW);
+    expect(area.spawnFace).toBe(P.TINYTOWN_SPAWN_YAW);
     expect(-Math.sin(P.TINYTOWN_SPAWN_YAW)).toBeGreaterThan(0.9); // the walk faces (-sin, -cos): east
-    expect(readSource('src/game/walkstart.js')).toMatch(/areaData\.spawnYaw/);
+    expect(readSource('src/game/walkself.js')).toMatch(/areaData\.spawnFace/);
     expect(readSource('src/world/tinytownparts.js')).toMatch(/dressHall\(kit, m, hx, hz, col, face\)/);
     const hall = readSource('src/world/tinytownhall.js');
     for (const k of ['glazed(', 'sign(']) expect(hall, k).toContain(k);

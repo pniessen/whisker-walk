@@ -136,8 +136,15 @@ export const penStones = () => Array.from({ length: PEN.stones }, (_, i) => {
   const a = Math.PI / 2 + PEN.gap / 2 + (i * (2 * Math.PI - PEN.gap)) / (PEN.stones - 1); // from the gap's west side all the way round to its east side
   return Object.freeze({ x: r2(PEN.x + Math.cos(a) * PEN.r), z: r2(PEN.z + Math.sin(a) * PEN.r), r: 0.4 });
 });
+/** The groves (terracesbigplants.js draws them): three little stands of queñua and eucalyptus in the soil 2 to 4 m behind a wall, each trunk a collider. */
+export const GROVES = Object.freeze([
+  ['quenua', 't2', 6.8, 8.6, 1.0], ['gum', 't2', 8.8, 9.3, 1.0], ['quenua', 't2', 9.6, 7.9, 0.78], ['gum', 't2', 5.2, 7.3, 0.72],
+  ['gum', 't2', -6.4, 8.9, 1.0], ['quenua', 't2', -4.4, 9.3, 0.86], ['gum', 't2', -7.9, 7.4, 0.76],
+  ['quenua', 't5', -9.2, -23.4, 1.0], ['gum', 't5', -6.8, -23.1, 0.92], ['gum', 't5', -11.2, -22.9, 0.7],
+].map(([kind, slab, x, z, scale]) => Object.freeze({ kind: /** @type {'quenua' | 'gum'} */ (kind), slab: String(slab), x: Number(x), z: Number(z), scale: Number(scale) })));
+export const TREE_R = 0.3;
 export function terracesColliders() {
-  const cols = [...copingColliders(), ...bridgeColliders()];
+  const cols = [...copingColliders(), ...bridgeColliders(), ...GROVES.map((g) => ({ x: g.x, z: g.z, r: TREE_R }))];
   for (const k of STAIRS) cols.push(...railColliders(k));
   cols.push({ x: STORE.x, z: STORE.z, r: STORE.r }, { x: STANDING_STONE.x, z: STANDING_STONE.z, r: STANDING_STONE.r });
   cols.push(...penStones());

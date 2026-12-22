@@ -271,14 +271,14 @@ describe('Kettle Quay: the shopkeepers and the round of doors (slice 2b)', () =>
     expect(readSource('src/ui/hud.js')).toContain("type === 'kettlequaynote'");
     life.dispose();
   });
-  it('stays OFF by default: ?kettlequay=1 only, the flag says so beside it, and no edition status changed', async () => {
-    expect(readSource('src/kettlequayflag.js').split('\n')[0]).toMatch(/DEFAULT: OFF until the owner has seen the pictures/);
+  it('is ON by default: ?kettlequay=0 turns it off, the flag says so beside it, and the edition card says on', async () => {
+    expect(readSource('src/kettlequayflag.js').split('\n')[0]).toMatch(/DEFAULT: ON for everyone in a browser; \?kettlequay=0 turns it off/);
     const { kettlequayOn, setKettlequay } = await import('../src/kettlequayflag.js');
     setKettlequay(null);
     expect(kettlequayOn()).toBe(false);
     const card = JSON.parse(readFileSync('features/worlds/kettlequay.json', 'utf8'));
-    expect(card.edition.default).toMatch(/^off/);
-    expect(card.edition.status).toEqual({ web: 'flag', ios: 'flag', android: 'flag', board: 'flag', family: 'flag', swift: 'missing' });
+    expect(card.edition.default).toMatch(/^on for everyone/);
+    expect(card.edition.status).toEqual({ web: 'on', ios: 'on', android: 'on', board: 'on', family: 'on', swift: 'missing' });
   });
   it('dresses nobody in a costume or anything on the head, and draws only the people kit\'s own figures', () => {
     for (const f of FD.FOLK) { const l = FD.LOOK[f.id]; expect(l.hat, f.id).toBeNull(); expect(l, f.id).not.toHaveProperty('scarf'); expect(['coat', 'jumper', 'tshirt']).toContain(l.top.kind); expect(['trousers', 'skirt']).toContain(l.bottom.kind); }
@@ -461,13 +461,13 @@ describe('Kettle Quay: the story (Last Boat Home, slice 3)', () => {
     expect(srcOf()).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(/);
     expect(readSource('src/placestory/kettlequay/beats.js')).not.toMatch(/from 'three'/);
   });
-  it('stays OFF by default: the story rides the same ?kettlequay=1 switch, its row says so, and no edition status changed', async () => {
+  it('is ON by default: the story rides the same ?kettlequay switch, its row says so, and the edition status is on', async () => {
     const { kettlequayOn, setKettlequay } = await import('../src/kettlequayflag.js');
     setKettlequay(null);
     expect(kettlequayOn()).toBe(false);
     expect(readSource('src/placestory/list.js')).toMatch(/Last Boat Home \(Kettle Quay, a dev-switch world: \?kettlequay=1; the world stays OFF by default/);
     expect(readSource('src/placestory/kettlequay/index.js')).toMatch(/OFF by default until the native reader has seen the pictures/);
-    expect(JSON.parse(readFileSync('features/worlds/kettlequay.json', 'utf8')).edition.status).toEqual({ web: 'flag', ios: 'flag', android: 'flag', board: 'flag', family: 'flag', swift: 'missing' });
+    expect(JSON.parse(readFileSync('features/worlds/kettlequay.json', 'utf8')).edition.status).toEqual({ web: 'on', ios: 'on', android: 'on', board: 'on', family: 'on', swift: 'missing' });
   });
   it('keeps the kitten, her place beside it and the deck on ground she can reach, clear of the world\'s colliders', () => {
     for (const q of [SR.KITTEN_AT, SR.DECK_AT]) {

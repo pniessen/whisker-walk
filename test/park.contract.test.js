@@ -519,13 +519,13 @@ describe('City Park — the two-tier fountain (polish-park2)', async () => {
   // beds, pond edge, tree feet, meadow flowers; one mesh). Row stays 40k.
   // PRK-2: + about 800 for parkdapple.js (leaf-light spots, one flat noCast mesh; 35,181 measured). Raised on purpose, 34,400 -> 35,600.
   // ground texture (parkground.js, the nature kit): + 2,430 for the merged tufts, stones and pebbles (one mesh; 37,541 measured). Raised on purpose, 35,600 -> 38,000 (under 1.25 times the 2026-12-21 cap).
-  it('keeps the Park under 38,000 triangles', () => {
+  it('keeps the Park under 39,350 triangles', () => {
     const { scene } = built();
     let total = 0;
     let fountain = 0;
     scene.traverse((o) => { if (o.isMesh) total += tris(o.geometry); });
     fountainOf(scene).traverse((o) => { if (o.isMesh) fountain += tris(o.geometry); });
-    expect(total).toBeLessThanOrEqual(38000);
+    expect(total).toBeLessThanOrEqual(39350); // 12-22: with the rock-and-bark trunks, 38,923 measured + 1%
     expect(fountain).toBeLessThan(6000);
   });
 });
@@ -588,7 +588,7 @@ describe('City Park — dappled light under the trees (PRK-2)', async () => {
       const glintTris = s.children.filter((o) => o.name === 'parkGlint').reduce((n, o) => n + o.geometry.index.count / 3, 0);
       const dressTris = s.children.filter((o) => o.name === 'natureground:dressing').reduce((n, o) => n + (o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count) / 3, 0); // the ground kit's dressing (parkground.js) is not part of dapple either
       const shadeTris = s.children.filter((o) => o.name === 'parkShade').reduce((n, o) => n + o.geometry.index.count / 3, 0);
-      return triCount(s) - glintTris - dressTris - shadeTris - picnicTriangles(tier);
+      return triCount(s) - glintTris - dressTris - shadeTris - picnicTriangles(tier) - (s.userData.rockBarkTris ?? 0); // the rock-and-bark pass's own share differs by tier too
     };
     expect(own(scene, undefined) - own(bare.scene, low.water.quality)).toBe(dappleSpots(dappleTrees(scene)).length * DAPPLE_TRIS);
   });
@@ -958,7 +958,8 @@ describe('City Park — stone courses on the fountain and the seat wall (landmar
   });
 
   it('adds no triangle: the same scene with the low tier has the same shapes', () => {
-    const hiTris = tris(built().scene), loTris = tris(built(low).scene);
+    const own = (sc) => tris(sc) - (sc.userData.rockBarkTris ?? 0); // the rock-and-bark trunks count their own share, which differs by tier
+    const hiTris = own(built().scene), loTris = own(built(low).scene);
     expect(hiTris - loTris).toBeLessThan(2000); // the low tier drops other passes only (glints, dapples, kite)
     const hi = built().scene, lo = built(low).scene;
     for (const name of ['fountainBasin', 'fountainSpire']) {

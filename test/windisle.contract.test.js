@@ -1025,3 +1025,55 @@ describe('Gull Crater Isle: water and weather (beauty pass)', () => {
     expect(readSource('src/world/windislewater.js')).not.toMatch(/Math\.random\(|Date\.now\(|performance\.now\(/);
   });
 });
+
+describe('Gull Crater Isle: nature corners (beauty pass)', () => {
+  const tris = (g) => (g.index ? g.index.count : g.attributes.position.count) / 3;
+  const cornersOf = async (tier, rm = false) => { await world(); const { build } = await import('../src/world/windisle.js'); const s = new THREE.Scene(), a = build(s), life = a.life({ tier, reducedMotion: rm }); return { s, a, life }; };
+  const total = (r) => tris(r.life.corners.geometry) + r.life.cornerGrass.stats.count * r.life.cornerGrass.stats.trianglesEach;
+  const snap = (r) => Array.from(r.life.corners.geometry.attributes.position.array).map((v) => Math.round(v * 1000)).join();
+  it('puts every corner and tuft inside the island, on dry flat ground, beside the path but never on it, and off the colliders and the hill', async () => {
+    const W = await import('../src/world/windislecorners.js');
+    const solid = rocks.filter((c) => c.r > 0.3 && Math.abs(Math.hypot(c.x / 42, c.z / 34) - 1) > 0.02);
+    expect(W.CORNERS.length).toBeLessThanOrEqual(8);
+    for (const s of [...W.CORNERS, ...W.CORNER_TUFTS]) {
+      expect(P.inSea(s.x, s.z), `${s.x},${s.z} sea`).toBe(false);
+      expect(P.inWater(s.x, s.z)).toBe(false);
+      expect(P.pathGap(s.x, s.z), `${s.x},${s.z} path`).toBeGreaterThan(1.4);
+      expect(solid.some((c) => Math.hypot(s.x - c.x, s.z - c.z) < c.r + 0.6), `${s.x},${s.z} collider`).toBe(false);
+      expect(Math.hypot(s.x - P.HILL.x, s.z - P.HILL.z)).toBeGreaterThan(P.HILL.r);
+      expect(Math.hypot(s.x - P.LAKE.x, s.z - P.LAKE.z)).toBeGreaterThan(P.LAKE.rimR + 2);
+      expect(Math.max(Math.abs(s.x - P.HUT.x) - P.HUT.w / 2, Math.abs(s.z - P.HUT.z) - P.HUT.d / 2)).toBeGreaterThan(0.8); // clear of the hut's walls
+      expect(G.y(s.x, s.z)).toBeLessThan(0.05);
+    }
+    for (const s of W.CORNERS) expect(P.pathGap(s.x, s.z)).toBeLessThanOrEqual(3.2); // beside the path: a child sees them
+    const g = W.cornersGeometry('high'), b = new THREE.Box3().setFromBufferAttribute(g.attributes.position);
+    expect(b.max.y).toBeLessThan(0.45); // all of it lies low: a cat steps over, so no collider is needed
+    for (let i = 0; i < g.attributes.position.count; i += 7) expect(P.pathGap(g.attributes.position.getX(i), g.attributes.position.getZ(i)), 'a piece on the path').toBeGreaterThan(0.6);
+  });
+  it('is the same every time, and holds one steady frame under reduced motion', async () => {
+    const W = await import('../src/world/windislecorners.js');
+    expect(Array.from(W.cornersGeometry().attributes.position.array)).toEqual(Array.from(W.cornersGeometry().attributes.position.array));
+    const run = async () => { const x = await cornersOf(null, false); for (let i = 0; i < 60; i++) x.life.update(0.1, i * 0.1, { x: 0, z: 30 }); const out = snap(x); x.life.dispose(); return out; };
+    expect(await run()).toBe(await run());
+    const h = await cornersOf(null, true), grassBefore = Array.from(h.life.cornerGrass.object.children[0].matrixWorld.elements).join();
+    for (let i = 0; i < 40; i++) h.life.update(0.1, i * 0.1, { x: -3, z: 21 });
+    expect(Array.from(h.life.cornerGrass.object.children[0].matrixWorld.elements).join()).toBe(grassBefore);
+    h.life.dispose();
+  });
+  it('is one painted mesh and one tuft draw, capped at 2,500 triangles, LOW at most half, LITE none, no light, no new collider', async () => {
+    const H = await cornersOf(null), L = await cornersOf({ name: 'low' }), N = await cornersOf({ bare: true });
+    expect(total(H)).toBeLessThanOrEqual(2500);
+    expect(total(L)).toBeGreaterThan(0);
+    expect(total(L)).toBeLessThanOrEqual(total(H) / 2);
+    expect(N.life.corners).toBeUndefined();
+    let named = 0, lights = 0; H.s.traverse((o) => { if (o.name === 'windisle:corners' || o.name === 'windisle:cornergrass') named++; if (o.isLight) lights++; });
+    expect(named).toBe(2); // two new draws
+    expect(lights).toBe(0);
+    expect(H.a.colliders).toEqual(P.islandColliders());
+    for (const r of [H, L, N]) { r.life.dispose(); r.life.dispose(); }
+  });
+  it('draws no random number and no clock', async () => {
+    const { readSource } = await import('./helpers/readsrc.js');
+    expect(readSource('src/world/windislecorners.js')).not.toMatch(/Math\.random\(|Date\.now\(|performance\.now\(/);
+  });
+});
