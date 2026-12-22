@@ -16,6 +16,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { seasideBeautyParts } from './seasidebeauty.js';
 import { kiteParts } from './seasidekite.js';
+import { seasidePierParts } from './seasidepier.js';
 import { withLocalUuids } from './localuuids.js';
 import { litMaterial } from '../render/materials.js';
 import {
@@ -227,6 +228,7 @@ export function dressSeasideLife(scene, { sandTint, standTint }) {
     for (const v of SEASIDE_VENDORS) patch(v.vendorAt.x, v.vendorAt.z, 0.34, sand);
     for (const g of seasideBeautyParts()) sand.push(g);
     for (const g of kiteParts(part)) sand.push(g); // SEA-2
+    for (const g of seasidePierParts()) sand.push(g); // landmark and walls: the pier's rim and piles, joints
     /** @type {THREE.BufferGeometry[]} */
     const stands = [];
     beachUmbrella(SEASIDE_UMBRELLA, stands);

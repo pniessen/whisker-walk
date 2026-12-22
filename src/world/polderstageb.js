@@ -13,6 +13,7 @@ import { drawPolderGround } from './polderground.js';
 import { paintPolderLawn, dressPolderLawn, withPolderLawn } from './polderlawn.js';
 import { createPolderFar } from './polderfar.js';
 import { makeFlowers } from './natureplantflora.js';
+import { makePolderTrees } from './polderbigplants.js'; // the big plants: the kit's poplars and willows, a trunk at every distance
 import { createPolderWings } from './polderbirds.js'; import { createPolderVerge } from './polderverge.js';
 import { createPolderWind } from './polderwind.js';
 import { createPolderUndergrowth, undergrowthSlot } from './polderundergrowth.js';
@@ -28,6 +29,9 @@ const WINDS = /** @type {WeakMap<object, ReturnType<typeof createPolderWind>>} *
 function createPolderLifeAndTulips(/** @type {Parameters<typeof createPolderLife>[0]} */ ctx) {
   const life = createPolderLife(ctx);
   const tulips = makeFlowers({ head: 'tulip', placements: K.tulipPlacements(), seed: 3, tier: ctx.tier, reducedMotion: !!ctx.reducedMotion, near: 10 });
+  // The big plants (polderbigplants.js): every tree on every setting. They hang under the place's own flat mesh, not in the life's group (its mesh and triangle ceilings are the animals'): they come and go with the life.
+  const trees = makePolderTrees(ctx), host = ctx.scene.getObjectByName('polder:flat') ?? ctx.scene;
+  host.add(trees.object);
   life.group.add(tulips.object); // one more draw in the life's own group: it goes and comes with the life
   const wings = createPolderWings(ctx), verge = createPolderVerge(ctx); // the lapwings and the tulip-field insects (polderbirds.js): two more draws; the verge's tall grass (polderverge.js): one more
   life.group.add(wings.object, verge.object);
@@ -40,10 +44,12 @@ function createPolderLifeAndTulips(/** @type {Parameters<typeof createPolderLife
     update(/** @type {number} */ dt, /** @type {number} */ t, /** @type {{ x: number, z: number } | undefined} */ cat) {
       life.update(dt, t, cat);
       tulips.update(t, cat);
-      wings.update(t, cat); verge.update(t, cat); wild.update(t, cat); water.update(t, cat);
+      wings.update(t, cat); verge.update(t, cat); wild.update(t, cat); water.update(t, cat); trees.update(t, cat);
     },
     dispose() {
       water.dispose();
+        host.remove(trees.object);
+        trees.dispose();
       life.group.remove(tulips.object, wings.object);
       wild.dispose(); wings.dispose(); verge.dispose();
       tulips.dispose();
@@ -72,7 +78,6 @@ ST.b = Object.freeze({
     S.drawLanding(kit, M);
     S.drawMill(kit, M);
     S.drawBarn(kit, M);
-    S.drawTrees(kit, M);
     drawRockAndBark(kit, M, quality);
     drawLandmark(kit, M, quality);
     for (const m of [...kit.meshes(), createPolderLight(quality), drawPolderGround(quality)]) if (m) scene.add(m); // (the light and colour pass's one soft decal mesh and the ground pass's one mesh; neither on LITE)
