@@ -172,4 +172,51 @@ describe('Tidepool Cove: the look', () => {
       expect(under).toBe(false);
     }
   });
+  it('curves the sea edge (never more than 0.3 m short of the tide line) and draws one see-through shore band of foam, wet sand and shallows', async () => {
+    const { seaEdge } = await import('../src/world/tidepoolcovetide.js');
+    const xs = []; for (let x = -20; x <= 20; x += 1) xs.push(seaEdge(x, 0));
+    expect(Math.min(...xs)).toBeGreaterThanOrEqual(-0.3);
+    expect(Math.max(...xs) - Math.min(...xs)).toBeGreaterThan(1); // a curving shoreline, not a ruler line
+    expect(seaEdge(3, 5)).toBeCloseTo(seaEdge(3, 0) + 5); // it moves with the tide
+    const { loadTidepoolcoveStages } = await import('../src/world/tidepoolcovestages.js');
+    await loadTidepoolcoveStages();
+    const { build } = await import('../src/world/tidepoolcove.js');
+    for (const level of [0, 1]) {
+      const scene = new THREE.Scene();
+      build(scene, { tide: { level } });
+      const shore = scene.children.find((c) => c.name === 'tidepoolcove:shore');
+      expect(shore, 'shore at ' + level).toBeTruthy();
+      expect(shore.material.transparent).toBe(true);
+      expect(shore.geometry.attributes.color.itemSize).toBe(4); // per-vertex alpha: clear shallows over the sand
+    }
+  });
+  it('stands the cliffs on a weed-and-barnacle foot with damp streaks, not a black strip', async () => {
+    const { slab, streak } = await import('../src/world/tidepoolcovecliffs.js');
+    const K = await import('../src/world/hollowkit.js');
+    const plain = K.paint(slab(0, 0, 0, 2, 2, 1, 7), 0x8a8478, 0), wet = streak(K.paint(slab(0, 0, 0, 2, 2, 1, 7), 0x8a8478, 0), 7, 1, 1);
+    let darker = 0; for (let i = 0; i < plain.attributes.color.count; i++) if (wet.attributes.color.getX(i) < plain.attributes.color.getX(i) - 1e-6) darker++;
+    expect(darker).toBeGreaterThan(10);
+    const { build } = await import('../src/world/tidepoolcove.js');
+    const scene = new THREE.Scene();
+    build(scene, { tide: { level: 0 } });
+    const col = scene.children.find((c) => c.name === 'tidepoolcove:headland').geometry.attributes.color;
+    let black = 0; for (let i = 0; i < col.count; i++) if (col.getX(i) + col.getY(i) + col.getZ(i) < 0.02) black++;
+    expect(black / col.count).toBeLessThan(0.02);
+  });
+  it('fills the first step: near rocks with little pools by the spawn, off the path, and a weed line of strands at the high-water mark', async () => {
+    const { build } = await import('../src/world/tidepoolcove.js');
+    const scene = new THREE.Scene();
+    build(scene, { tide: { level: 0 } });
+    const rock = scene.children.find((c) => c.name === 'tidepoolcove:rock').geometry, pos = rock.attributes.position, col = rock.attributes.color;
+    const teal = new THREE.Color(0x5aa6a0), teal2 = new THREE.Color(0x4f9a98);
+    const same = (i, c) => Math.abs(col.getX(i) - c.r) + Math.abs(col.getY(i) - c.g) + Math.abs(col.getZ(i) - c.b) < 1e-3;
+    const pools = new Set();
+    for (let i = 0; i < pos.count; i++) if (same(i, teal) || same(i, teal2)) {
+      const x = pos.getX(i), z = pos.getZ(i);
+      if (Math.hypot(x - S.x, z - S.z) < 10) { pools.add(Math.round(x) + ',' + Math.round(z)); expect(P.onPath(x, z), x + ',' + z).toBe(false); }
+    }
+    expect(pools.size).toBeGreaterThanOrEqual(4);
+    const { strandGeo } = await import('../src/world/tidepoolcovebeach.js');
+    expect(strandGeo(0, 0, 0, 1, 0.1, 0.3).attributes.position.count).toBeGreaterThan(6); // a strand is a bent ribbon
+  });
 });

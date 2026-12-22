@@ -12,13 +12,13 @@ import { tintGround, smoothstep, lin } from './dressing.js';
 import { createWater, WATER_TUNING } from '../render/water.js';
 import { tideLevelAt, cleanLevel } from '../tide.js';
 import * as P from './tidepoolcoveplan.js';
-import { coveAtTide, SEA_X } from './tidepoolcovetide.js';
+import { coveAtTide, seaEdge, SEA_X } from './tidepoolcovetide.js';
 import { ST } from './tidepoolcovestages.js'; // the stage's slot (filled by its chunk, loaded with this one: areas.js)
 
 export { TIDEPOOLCOVE_NAME, TIDEPOOLCOVE_BOUNDS, TIDEPOOLCOVE_SPAWN } from './tidepoolcoveplan.js';
 
 const SKY = Object.freeze({ top: 0x8fc3e6, horizon: 0xe2ebe6 });
-const PATH_COLOR = 0xe2d2a6;
+const PATH_COLOR = 0xcfb98c; // a shade off the sand's own: the trodden way reads as a soft track, not as pale blots
 const ROCKY = lin(P.LOOK.rock).map((v, i) => v / lin(P.LOOK.sand)[i]); // what the sand's colour is multiplied by to read as rock (the headlands and the shingle top)
 const WET = lin(P.LOOK.wet).map((v, i) => v / lin(P.LOOK.sand)[i]); // ...and as wet sand at the sea's edge
 const _g = [1, 1, 1];
@@ -28,7 +28,7 @@ export function tidepoolcoveGroundTint(/** @type {number} */ x, /** @type {numbe
   const m = 0.94 + 0.06 * Math.sin(x * 0.9 + Math.sin(z * 0.7) * 2) * Math.cos(z * 0.8 - x * 0.5) + 0.04 * Math.sin(x * 2.3 + z * 1.9);
   const shingle = 1 - smoothstep(-12, -8, z); // the top band is stones, greyer than sand
   const rock = Math.max(smoothstep(19.5, 23.5, Math.abs(x)), 1 - smoothstep(-23, -19, z)); // the headlands' feet
-  const wet = smoothstep(-7, -0.4, z - shore) * (0.55 + 0.45 * smoothstep(-2.5, -0.4, z - shore)) + (z > shore ? 0.35 : 0); // the sand darkens as it nears the water, darkest at its edge (and the seabed under it)
+  const d = z - seaEdge(x, shore), wet = smoothstep(-7, -0.4, d) * (0.55 + 0.45 * smoothstep(-2.5, -0.4, d)) + 0.35 * smoothstep(-0.4, 0.6, d); // the sand darkens as it nears the drawn water's curving edge, darkest at it (and the seabed under it)
   const k = Math.min(1, Math.max(shingle * 1.0, rock));
   for (let i = 0; i < 3; i++) _g[i] = m * (1 + (ROCKY[i] - 1) * k) * (1 + (WET[i] - 1) * Math.min(1, wet));
   return _g;
@@ -45,11 +45,14 @@ export function build(/** @type {import('three').Scene} */ scene, { water = {}, 
     tintGround(sand, (x, z) => tidepoolcoveGroundTint(x, z, cove.shore));
     scene.add(sand);
     addTrails(scene, P.PATHS.map((g) => ({ w: g.w, segs: g.segs })), { surface: 'sand', color: PATH_COLOR }, 'tidepoolcove');
-    // the sea: drawn from its record, straight into the scene (the Lighthouse's way); it ends at the headlands, so only its north edge is a shore. It is wadeable everywhere (shallow 90),
-    // so it is drawn as what it is: clear shallow water over sand (a long shelf, the sand's colour seen through it, a soft glare), deepening only far out past the Skerry
-    const sea = createWater(cove.waters[0], { y: 0.05, color: P.LOOK.water, style: 'sea', glare: WATER_TUNING.GLARE_SEA * 0.3, shelf: 16, foam: 1.1, colors: { shallow: [178, 190, 160], deep: [92, 138, 146] }, quality: water.quality ?? 'high', reducedMotion: water.reducedMotion ?? false, shores: ['minZ'] });
+    // the sea: the record (cove.waters) is what the game walks on; what one sees is the stage's shore (clear shallows over the sand, foam, the wet band: tidepoolcoveshore.js) and,
+    // past it, this open sea: a footprint of its own that starts under the shallows' deep end, a touch below them, deep blue-green
+    const rec = cove.waters[0], minZ = cove.shore + 11.5, skerry = P.SKERRY.z - P.SKERRY.r >= minZ;
+    const view = { kind: rec.kind, minX: rec.minX, maxX: rec.maxX, minZ, maxZ: Math.max(rec.maxZ, minZ + 20), shallow: rec.shallow, ...(skerry ? { islands: [{ x: P.SKERRY.x, z: P.SKERRY.z, r: P.SKERRY.r }] } : {}) };
+    const sea = createWater(/** @type {typeof rec} */ (view), { y: 0.035, color: P.LOOK.water, style: 'sea', glare: WATER_TUNING.GLARE_SEA * 0.5, shelf: 6, foam: 0, colors: { shallow: [35, 95, 116], deep: [24, 68, 92] }, quality: water.quality ?? 'high', reducedMotion: water.reducedMotion ?? false, shores: ['minZ'] });
     scene.add(sea.mesh);
-    ST.b?.draw?.(scene, cove, { quality: water.quality });
+    const shore = ST.b?.draw?.(scene, cove, { quality: water.quality, reducedMotion: water.reducedMotion ?? false });
+    if (shore) { const up = sea.update.bind(sea), off = sea.dispose.bind(sea); Object.assign(sea, { update: (/** @type {number} */ dt) => { up(dt); shore.update(dt); }, dispose: () => { off(); shore.dispose(); } }); }
     return {
       name: P.TIDEPOOLCOVE_NAME,
       bounds: { ...P.TIDEPOOLCOVE_BOUNDS },
