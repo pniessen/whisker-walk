@@ -85,11 +85,8 @@ export function rimPuffs(isl, spacing = PUFF_SPACING) {
   return out;
 }
 
-/** The nature corners' solid parts (skyreachcorners.js): three circles along the fallen spruce, two on the lichen boulder. */
-const CORNER_COLLIDERS = freeze([[-8.25, -2.72, 0.35], [-7.2, -2.52, 0.35], [-6.15, -2.33, 0.35], [-3.9, 2.9, 0.5], [-2.9, 2.9, 0.5]].map(([x, z, r]) => freeze({ x, z, r })));
-
-/** The walk's colliders: every rim puff of both islands, the bell arch's two posts, and the corners' log and boulder. */
-export const SKYREACH_COLLIDERS = freeze([...ISLANDS.flatMap((isl) => rimPuffs(isl).map((p) => freeze({ x: p.x, z: p.z, r: p.r }))), ...BELL_POSTS, ...CORNER_COLLIDERS]);
+/** The walk's colliders: every rim puff of both islands, and the bell arch's two posts. */
+export const SKYREACH_COLLIDERS = freeze([...ISLANDS.flatMap((isl) => rimPuffs(isl).map((p) => freeze({ x: p.x, z: p.z, r: p.r }))), ...BELL_POSTS]);
 
 /** True inside an island's rim oval (the grass; the rim's own width is inside it). @param {Island} isl */
 export const insideIsland = (isl, /** @type {number} */ x, /** @type {number} */ z) => ((x - isl.x) / isl.rx) ** 2 + ((z - isl.z) / isl.rz) ** 2 <= 1;
