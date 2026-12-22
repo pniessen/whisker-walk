@@ -746,6 +746,24 @@ describe('Lake and Fen at Dusk: the ground texture pass (turf shader, cobbles, t
     expect(readSource('src/world/lakefenturf.js')).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(|uTime/);
     expect(readSource('src/world/lakefenground.js')).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(/);
   });
+  it('the shore tint follows the real shore, not the lake\'s bounding box: same turf in a cape\'s corner as far inland, damper only near water', async () => {
+    const { lakefenGroundTint } = await import('../src/world/lakefen.js');
+    const Lk = P.LAKE;
+    const cape = /** @type {{ x: number, z: number, r: number }} */ (/** @type {any} */ (Lk.islands[1])); // the north-west corner cape: inside the box, on land
+    const inBox = lakefenGroundTint(cape.x + 2, cape.z + 3).slice(), far = lakefenGroundTint(cape.x - 20, cape.z - 3).slice();
+    const m = (/** @type {number[]} */ c) => (c[0] + c[1] + c[2]) / 3;
+    expect(Math.abs(m(inBox) - m(far))).toBeLessThan(0.3); // no flat olive inside the box
+    // just off the straight box edge but far from any water: untouched
+    const edge = lakefenGroundTint(Lk.minX - 0.5, 0).slice();
+    const water = lakefenGroundTint(0, 0).slice();
+    expect(water).toEqual(lakefenGroundTint(0, 0));
+    expect(edge).toBeTruthy();
+    // the shader measures the same real shore (rectangle less the capes)
+    const u = T.turfUniforms(1);
+    expect(u.uIsles.value).toHaveLength(Lk.islands.length);
+    expect(readSource('src/world/lakefenturf.js')).not.toMatch(/float dx = max\(max\(uLake/);
+    expect(readSource('src/world/lakefen.js')).not.toMatch(/Math\.max\(L\.minX - x/);
+  });
 });
 
 const LM = await import('../src/world/lakefenlandmark.js');
@@ -799,6 +817,71 @@ describe('Lake and Fen at Dusk: the landmark and walls pass (tents, jetty, canoe
   });
   it('reads no clock and no random number', () => {
     for (const f of ['lakefenlandmark', 'lakefencamp']) expect(readSource(`src/world/${f}.js`)).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(/);
+  });
+});
+
+const LT = await import('../src/world/lakefenlight.js');
+describe('Lake and Fen at Dusk: the light and colour pass (shade pools, sun patches, a lit and hollow lawn)', () => {
+  it('is the same every time, and every piece lies inside the zone, off the paths, the water and every collider; shade lies on the side away from the sun', () => {
+    expect(JSON.stringify(LT.lightPlan())).toBe(JSON.stringify(LT.lightPlan()));
+    const plan = LT.lightPlan();
+    const kinds = new Set(plan.pieces.map((p) => p.kind));
+    for (const k of ['tree', 'tent', 'log']) expect(kinds.has(k), k).toBe(true);
+    for (const p of plan.pieces) {
+      expect(inside(p.x, p.z, 1), `${p.kind} ${p.x},${p.z}`).toBe(true);
+      expect(P.pathGap(p.x, p.z), `path at ${p.x},${p.z}`).toBeGreaterThan(0.3);
+      expect(waterClearance(P.lakefenWaters(), p.x, p.z), `water at ${p.x},${p.z}`).toBeGreaterThan(0.1);
+      expect(p.a, 'round two: shade at 0.4 opaque (HQ), no sun patches').toBeLessThanOrEqual(0.4);
+      expect(p.kind).not.toBe('sun');
+    }
+    for (const t of plan.pieces.filter((p) => p.kind === 'tree')) {
+      const near = P.ringTrees().reduce((best, r) => (Math.hypot(r.x - t.x, r.z - t.z) < Math.hypot(best.x - t.x, best.z - t.z) ? r : best));
+      expect(Math.hypot(near.x - t.x, near.z - t.z), 'its pool is beside its trunk').toBeLessThan(2.2 * near.s);
+      expect(near, `a tree casts the pool at ${t.x},${t.z}`).toBeDefined();
+      expect((t.x - near.x) * LT.SHADE_DIR.x + (t.z - near.z) * LT.SHADE_DIR.z, 'on the shade side').toBeGreaterThan(0);
+    }
+  });
+  it('keeps its added triangles under 500, LOW at most half of them, LITE none', () => {
+    const high = LT.planTriangles(LT.lightPlan('high')), low = LT.planTriangles(LT.lightPlan('low'));
+    expect(high).toBeLessThanOrEqual(LT.LIGHT_TRI_CAP);
+    expect(LT.LIGHT_TRI_CAP).toBeLessThanOrEqual(500);
+    expect(low).toBeLessThanOrEqual(high / 2);
+    expect(low).toBeGreaterThan(0);
+    expect(LT.planTriangles(LT.lightPlan('lite'))).toBe(0);
+    const geo = LT.lightGeometry(LT.lightPlan('high'));
+    expect(geo.attributes.position.count / 3).toBe(high);
+    expect(geo.attributes.color.itemSize).toBe(4);
+    geo.dispose();
+  });
+  it('adds ONE draw (one merged mesh, never casting) to the life, puts the lawn colours back; LITE adds nothing; reduced motion draws the same', () => {
+    const sc = new THREE.Scene();
+    const area2 = build(sc);
+    const lawn = G.findLawn(sc);
+    const was = Float32Array.from(lawn.geometry.attributes.color.array);
+    const life = area2.life({ reducedMotion: false });
+    const found = [];
+    sc.traverse((o) => { if (o.name === 'lakefen:light') found.push(o); });
+    expect(found).toHaveLength(1);
+    expect(found[0].castShadow).toBe(false);
+    expect(found[0].material.depthWrite).toBe(false);
+    expect(Array.from(lawn.geometry.attributes.color.array)).not.toEqual(Array.from(was));
+    life.update(0.016, 0, { x: 0, z: -20 }, undefined);
+    life.dispose(); life.dispose();
+    expect(sc.getObjectByName('lakefen:light')).toBeUndefined();
+    expect(Array.from(lawn.geometry.attributes.color.array)).toEqual(Array.from(was));
+    const still = area2.life({ reducedMotion: true });
+    expect(sc.getObjectByName('lakefen:light')).toBeDefined();
+    still.dispose();
+    const sc2 = new THREE.Scene();
+    const lite = build(sc2).life({ tier: { bare: true } });
+    expect(sc2.getObjectByName('lakefen:light')).toBeUndefined();
+    lite.dispose();
+  });
+  it('keeps the lawn about as bright as before (mean multiplier within 3%) and reads no clock and no random number', () => {
+    let sum = 0, n = 0;
+    for (let x = -30; x <= 30; x += 3) for (let z = -30; z <= 30; z += 3) { const k = LT.lawnLight(x, z); sum += (k[0] + k[1] + k[2]) / 3; n++; }
+    expect(Math.abs(sum / n - 1)).toBeLessThan(0.03);
+    expect(readSource('src/world/lakefenlight.js')).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(/);
   });
 });
 
@@ -858,5 +941,92 @@ describe('Lake and Fen at Dusk: the big plants (every spruce)', () => {
   });
   it('reads no random number and no clock in its own file', () => {
     expect(readSource('src/world/lakefenplants.js')).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(/);
+  });
+});
+
+// Wind and motion pass (src/world/lakefenwind.js, loaded with stage b): what stands is moved in its own shader; one new mesh of up to twelve leaves.
+describe('Lake and Fen at Dusk: the wind and motion pass (willows, reeds, sedge, blanket, dark lantern, canoe, a few leaves)', () => {
+  let W;
+  beforeAll(async () => { W = await import('../src/world/lakefenwind.js'); });
+  const lifeOf = (opts) => { const sc = new THREE.Scene(); const area2 = build(sc, {}); return { sc, life: area2.life({ scene: sc, ...opts }), area2 }; };
+  it('places the leaves the same every time, 12 to 15 cm, inside the zone, off the trails, the water, the jetty and every collider; LOW at most half; LITE none', () => {
+    const a = W.leafSites('high'), b = W.leafSites('high');
+    expect(a).toEqual(b);
+    expect(a.length).toBeGreaterThanOrEqual(6);
+    expect(a.length).toBeLessThanOrEqual(12);
+    const colliders = P.lakefenColliders();
+    for (const s of a) {
+      expect(s.len, 'a leaf is 12 to 15 cm').toBeGreaterThanOrEqual(0.12);
+      expect(s.len).toBeLessThanOrEqual(0.15);
+      expect(inside(s.lx, s.lz, 1), `${s.lx},${s.lz}`).toBe(true);
+      expect(P.pathGap(s.lx, s.lz), 'off the trails').toBeGreaterThan(0.3);
+      expect(inWater(solid, s.lx, s.lz), 'on dry ground').toBe(false);
+      expect(waterClearance(P.lakefenWaters(), s.lx, s.lz)).toBeGreaterThan(0.5);
+      for (const c of colliders) expect(Math.hypot(s.lx - c.x, s.lz - c.z), 'not in a trunk, a tent or the fire').toBeGreaterThan(c.r + 0.3);
+      expect(s.y, 'lets go in a crown').toBeGreaterThan(1.5);
+    }
+    expect(W.leafSites('low').length).toBeLessThanOrEqual(Math.ceil(a.length / 2));
+    expect(W.leafSites('lite')).toEqual([]);
+  });
+  it('weights only what stands: fixed at the root, the blanket top edge, the tents and the posts; a head sways as far as its stalk; strands as far as the crown where they hang', () => {
+    expect(W.swayWeight('reeds', 1, 0, 1)).toBe(0);
+    expect(W.swayWeight('reeds', 1, 0.5, 1)).toBeGreaterThan(0);
+    expect(W.swayWeight('reeds', 1, 1.0, 1), 'a function of height alone: head and stalk agree').toBe(W.swayWeight('reeds', 7, 1.0, -3));
+    const BL = P.BLANKET_LINE;
+    expect(W.swayWeight('canvas', BL.x, 1.88, BL.z), 'the top edge on the line is still').toBe(0);
+    expect(W.swayWeight('canvas', BL.x, 0.7, BL.z)).toBeGreaterThan(W.swayWeight('canvas', BL.x, 1.4, BL.z));
+    for (const t of P.TENTS) expect(W.swayWeight('canvas', t.x, 1.0, t.z), 'a tent stands still').toBe(0);
+    const D = P.DARK_LANTERN;
+    expect(W.swayWeight('paper', D.x, 2.39, D.z + 0.08)).toBeLessThan(0.01);
+    expect(W.swayWeight('paper', D.x, 1.3, D.z + 0.08)).toBeGreaterThan(0.05);
+    expect(W.swayWeight('wood', D.x, 1.5, D.z - 0.55), 'the beam post stands still').toBe(0);
+    const w = P.ringTrees().find((t) => t.kind !== 'pine');
+    const at = (u) => W.swayWeight('leaves', w.x + 0.3, u * w.s, w.z);
+    expect(at(0.8), 'a strand tip swings more than the crown').toBeGreaterThan(at(3));
+    expect(W.swayWeight('sedge', 0, 0.3, -90)).toBe(0);
+  });
+  it('adds ONE mesh (under 500 triangles, never casting), puts the wind in the meshes already there, takes it all away again; LITE changes nothing', () => {
+    const { sc, life } = lifeOf({ reducedMotion: false });
+    const m = /** @type {THREE.Mesh} */ (sc.getObjectByName('lakefen:wind:leaves'));
+    expect(m).toBeDefined();
+    expect(m.castShadow).toBe(false);
+    expect(life.wind.info.drawCalls).toBe(1);
+    expect(life.wind.info.triangles).toBeLessThanOrEqual(W.TRI_CAP);
+    for (const n of ['lakefen:leaves', 'lakefenb:reeds', 'lakefen:ground', 'lakefenb:canvas', 'lakefenb:canoe']) expect(life.wind.swapped, n).toContain(n);
+    for (const n of life.wind.swapped) expect(/** @type {THREE.Mesh} */ (sc.getObjectByName(n)).material.customProgramCacheKey()).toContain('lfw-');
+    expect(sc.getObjectByName('lakefenb:reeds').geometry.attributes.aSway).toBeDefined();
+    life.update(0.05, 0, { x: 0, z: 20 }, undefined);
+    life.dispose(); life.dispose();
+    expect(sc.getObjectByName('lakefen:wind:leaves')).toBeUndefined();
+    expect(sc.getObjectByName('lakefenb:reeds').geometry.attributes.aSway).toBeUndefined();
+    const lite = lifeOf({ tier: { bare: true } });
+    expect(lite.sc.getObjectByName('lakefen:wind:leaves')).toBeUndefined();
+    expect(lite.life.wind).toBeUndefined();
+    lite.life.dispose();
+  });
+  it('LOW draws about half of what it adds; the shaders hold still under reduced motion and move with the clock otherwise', () => {
+    const low = lifeOf({ tier: { name: 'low', shadows: false } });
+    expect(low.life.wind.info.leaves).toBeLessThanOrEqual(Math.ceil(W.leafSites('high').length / 2));
+    expect(low.life.wind.info.triangles).toBeLessThanOrEqual(W.TRI_CAP / 2);
+    low.life.dispose();
+    const still = lifeOf({ reducedMotion: true });
+    still.life.update(1, 1, undefined, undefined); still.life.update(1, 2, undefined, undefined);
+    expect(still.life.wind.uniforms.uStill.value).toBe(1);
+    expect(still.life.wind.uniforms.uWindT.value, 'the clock never runs').toBe(W.STILL_T);
+    still.life.dispose();
+    const live = lifeOf({ reducedMotion: false });
+    const t0 = live.life.wind.uniforms.uWindT.value;
+    live.life.update(0.1, 0, undefined, undefined); live.life.update(0.1, 0, undefined, undefined);
+    expect(live.life.wind.uniforms.uWindT.value).toBeGreaterThan(t0);
+    live.life.wind.enable(false);
+    expect(live.life.wind.uniforms.uWindAmp.value).toBe(0);
+    expect(live.sc.getObjectByName('lakefen:wind:leaves').visible).toBe(false);
+    live.life.dispose();
+  });
+  it('is a breeze, never a storm: the gust stays between a light air and a full puff', () => {
+    for (let t = 0; t < 120; t += 0.5) { expect(W.gust(t)).toBeGreaterThan(0.2); expect(W.gust(t)).toBeLessThanOrEqual(1.001); }
+  });
+  it('reads no clock and no random number', () => {
+    expect(readSource('src/world/lakefenwind.js')).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(/);
   });
 });

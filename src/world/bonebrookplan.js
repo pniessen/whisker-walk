@@ -167,7 +167,7 @@ export const FOOTPRINTS = Object.freeze([[3.8, -4.9], [4.2, -7.8], [7.2, -9], [7
 
 // ---- everything solid -----------------------------------------------------------------------------------------------------------------
 /** The nature corners' big things (bonebrookcorners.js CORNERS): the fallen log (five small circles along its 3.6 m), the boulder and the stump. Pure data, so the start-up walk knows them before the lazy stage draws them. */
-export const CORNER_SOLIDS = Object.freeze([[-2.8, 16.13, 0.3], [-2.95, 16.87, 0.3], [-3.1, 17.6, 0.3], [-3.25, 18.34, 0.3], [-3.4, 19.07, 0.3], [4.55, 17.4, 0.8], [-11.4, 2.3, 0.42]]
+export const CORNER_SOLIDS = Object.freeze([[-2.8, 16.13, 0.3], [-2.95, 16.87, 0.3], [-3.1, 17.6, 0.3], [-3.25, 18.34, 0.3], [-3.4, 19.07, 0.3], [4.6, 17.4, 0.65], [-11.4, 2.3, 0.42]]
   .map(([x, z, r]) => Object.freeze({ x, z, r })));
 /** The walls, tree ferns, tent, frame, rib feet, nest and lookout as { x, z, r } circles (the walk's colliders). Ferns, stones and footprints are not solid. */
 export function bonebrookColliders() {
