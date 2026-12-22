@@ -957,7 +957,17 @@ describe('Bonebrook Valley: the beauty pass, nature corners (a mossy log with br
       expect(inside(c.x, c.z, 4), `${c.id} inside`).toBe(true);
       expect(P.pathGap(c.x, c.z), `${c.id} off the path`).toBeGreaterThan(NC.CORNER_REACH * 0.5);
       expect(P.brookGap(c.x, c.z), `${c.id} off the water`).toBeGreaterThan(NC.CORNER_REACH);
-      for (const k of P.bonebrookColliders()) expect(Math.hypot(c.x - k.x, c.z - k.z), `${c.id} near collider ${k.x},${k.z}`).toBeGreaterThan(k.r + NC.CORNER_REACH * 0.6);
+      for (const k of P.bonebrookColliders().filter((q) => !P.CORNER_SOLIDS.some((s) => s.x === q.x && s.z === q.z))) expect(Math.hypot(c.x - k.x, c.z - k.z), `${c.id} near collider ${k.x},${k.z}`).toBeGreaterThan(k.r + NC.CORNER_REACH * 0.6);
+    }
+    // the log, boulder and stump are solid (small circles that sit on them); the fossil slab and the ferns are not
+    expect(P.CORNER_SOLIDS.length).toBeGreaterThanOrEqual(3);
+    for (const s of P.CORNER_SOLIDS) {
+      expect(s.r, 'small').toBeLessThanOrEqual(0.85);
+      expect(Math.min(...NC.CORNERS.map((c) => Math.hypot(c.x - s.x, c.z - s.z))), `solid ${s.x},${s.z} sits on a corner`).toBeLessThan(2);
+      expect(P.onPath(s.x, s.z), 'a solid on a path').toBe(false);
+      expect(P.pathGap(s.x, s.z) - s.r, 'a path stays clear of it').toBeGreaterThan(0.35);
+    }
+    for (const c of NC.CORNERS) {
       for (const s of [SP.DIG_SPOT, SP.BONE_SPOT, ...SP.PRINTS]) expect(Math.hypot(c.x - s.x, c.z - s.z), `${c.id} near a story point`).toBeGreaterThan(NC.CORNER_REACH);
     }
     for (const f of NC.fernSpots()) {
