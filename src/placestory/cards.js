@@ -254,6 +254,12 @@ export const STORY_CARDS = {
     preview: 'Berrin the balloon keeper waits by the launch field. One basket still has its red lines lying loose.',
     done: ['The lines are tied, the balloon floats, and you have seen the valley from low down.'],
   },
+  // The Ticket Cat (Hazel Halt, ?railwayhalt=1): walk-scoped, so the card is the same at every start.
+  railwayhalt: {
+    title: 'The Ticket Cat',
+    preview: 'The stationmaster has dropped a little paper ticket. It blew under the shelter bench.',
+    done: ['The ticket is stamped and posted, the hen has seen the pond, and the flag is green.'],
+  },
   // Zinc's Postcards (The Zinc Quays, ?paris=1): walk-scoped, so the card is the same at every start.
   paris: {
     title: 'Zinc\'s Postcards',
