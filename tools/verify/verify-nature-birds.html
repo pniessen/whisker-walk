@@ -1,0 +1,225 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Nature kit, birds and insects: pictures</title>
+<style>html,body{margin:0;overflow:hidden;background:#000}</style>
+<!-- The nature kit's birds and insects (src/world/naturebirds.js, natureinsects.js), drawn with the game's renderer settings, sun, sky and cat. Driven by
+     tools/verify/nature-birds-shot.mjs: window.__spots, window.__shot(name), window.__stats().
+       lineup-near / lineup-12m / insects-near / insects-12m : every builder in a row beside the cat, near and from 12 m
+       strip-<name>                                         : six frames of one motion (a 3 x 2 sheet)
+       <spot>-after / <spot>-before                         : Alpine Village from the cat's eye and wide, with the kit and without it
+     Not the whole walk: no post effects, weather, HUD or sound. -->
+<script type="module">
+  import * as THREE from 'three';
+  import { setUpRenderer } from '/src/boot/rendersetup.js';
+  import { createSun, createFill } from '/src/render/rig.js';
+  import { createPlayer } from '/src/player.js';
+  import { buildCat } from '/src/cat/model.js';
+  import { makeBirds } from '/src/world/naturebirds.js';
+  import { makeInsects } from '/src/world/natureinsects.js';
+  import '/src/world/alpinestageb.js';
+  import { build } from '/src/world/alpine.js';
+
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  document.body.append(renderer.domElement);
+  const env = setUpRenderer(renderer, true);
+  renderer.setPixelRatio(1);
+  const sunFor = (scene, groundBounce) => {
+    scene.environment = env; scene.environmentIntensity = 0.45;
+    const sun = createSun(); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
+    Object.assign(sun.shadow.camera, { left: -30, right: 30, top: 30, bottom: -30, near: 1, far: 200 });
+    sun.position.setLength(60);
+    scene.add(sun, createFill(groundBounce));
+  };
+  const camera = new THREE.PerspectiveCamera(60, 1, 0.05, 300);
+  const size = () => { renderer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); };
+
+  // ---- the stage: a lawn, a pond, the cat, and whatever each picture puts on it -------------------------------------------------------------------------
+  const stage = new THREE.Scene();
+  stage.background = new THREE.Color(0xa9cfea);
+  stage.fog = new THREE.Fog(0xcfe3ee, 40, 160);
+  const lawn = new THREE.Mesh(new THREE.PlaneGeometry(300, 300), new THREE.MeshStandardMaterial({ color: 0x7a9f55, roughness: 1 }));
+  lawn.rotation.x = -Math.PI / 2; lawn.receiveShadow = true; stage.add(lawn);
+  const pond = new THREE.Mesh(new THREE.CircleGeometry(1.5, 32), new THREE.MeshStandardMaterial({ color: 0x4f86a8, roughness: 0.25 }));
+  pond.rotation.x = -Math.PI / 2; pond.position.set(3.6, 0.012, 0); stage.add(pond);
+  sunFor(stage, 0x7a9f55);
+  const stageCat = buildCat('tabby');
+  stage.add(stageCat);
+  /** @type {{ dispose(): void }[]} */ let live = [];
+  const clear = () => { for (const l of live) l.dispose(); live = []; };
+
+  const CHOUGH = { size: 1, beak: { len: 0.05, depth: 0.0125, curve: 0.38, wide: 0.85 }, tail: { len: 0.14, width: 0.055 }, colours: [0x1c1d23, 0x2d2e36, 0x1c1d23, 0x111217], beakColour: 0xf2c230, legColour: 0xd2392b };
+  const STAND = { move: 'walk' }; // a soarer shown standing, wings folded
+  // the row: each kind (and the chough) standing, a little apart, turned three quarters to the camera
+  const ROW = [
+    { kind: 'songbird' }, { kind: 'crow', look: CHOUGH }, { kind: 'crow' }, { kind: 'duck', pond: true }, { kind: 'wader' }, { kind: 'soarer', look: STAND },
+  ];
+  const flowerSites = [];
+  function lineup() {
+    clear(); stage.children.filter((c) => c.userData.prop).forEach((c) => stage.remove(c));
+    stageCat.position.set(-1.1, 0, 0); stageCat.rotation.y = 0.5;
+    const birds = ROW.map((r, i) => ({ kind: r.kind, x: 0.2 + i * 0.95 + (r.kind === 'duck' ? 0.1 : 0), z: 0, yaw: 0.9, look: r.look, move: r.move }));
+    const b = makeBirds({ birds, seed: 4, reducedMotion: true, water: 0.016 });
+    stage.add(b.object); live.push(b);
+    return b;
+  }
+  function insectsRow() {
+    clear(); stage.children.filter((c) => c.userData.prop).forEach((c) => stage.remove(c));
+    stageCat.position.set(-1.1, 0, 0); stageCat.rotation.y = 0.5;
+    // three little posts with a bloom each: the insects perch / hover above them
+    const kinds = ['butterfly', 'butterfly', 'butterfly', 'dragonfly', 'bee', 'bee'];
+    const colours = [undefined, [0xf3d84a, 0x6b5a1e, 0xe8742a], [0x5b8fe0, 0x23283a, 0xf4efe0], undefined, undefined, undefined];
+    const items = kinds.map((k, i) => ({ kind: k, x: 0.2 + i * 0.5, z: 0, y: 0.32, colours: colours[i] }));
+    const sites = items.map((it) => [it.x, 0.32, it.z]);
+    for (const [x, , z] of sites) {
+      const stalk = new THREE.Mesh(new THREE.CylinderGeometry(0.004, 0.005, 0.3, 5), new THREE.MeshStandardMaterial({ color: 0x4f7a3c }));
+      stalk.position.set(x, 0.15, z); stalk.userData.prop = true; stage.add(stalk);
+      const bloom = new THREE.Mesh(new THREE.SphereGeometry(0.03, 8, 6), new THREE.MeshStandardMaterial({ color: 0xd8b7d8 }));
+      bloom.position.set(x, 0.3, z); bloom.scale.y = 0.6; bloom.userData.prop = true; stage.add(bloom);
+    }
+    const b = makeInsects({ insects: items, sites: items.map((it) => [it.x, 0.3, it.z]), seed: 4, reducedMotion: true });
+    // the stage cat's own pose is whatever buildCat gives; the insects at their still frame
+    stage.add(b.object); live.push(b);
+    return b;
+  }
+  const look = (x, y, z, tx, ty, tz) => { camera.position.set(x, y, z); camera.lookAt(tx, ty, tz); };
+
+  // ---- motion strips: six frames of one motion --------------------------------------------------------------------------------------------------------------------
+  // Each: how to build, when the strip starts (a trigger on the first one), the step between frames, and the camera (distance, height, side).
+  const STRIPS = {
+    'songbird-hop': { make: () => makeBirds({ birds: [{ kind: 'songbird', x: 0, z: 0 }], seed: 8 }), trig: (s) => s.mv > 0 && s.mprog > 0.12, dt: 0.1, dist: 0.7, h: 0.07, scale: 'bird' },
+    'crow-walk-peck': { make: () => makeBirds({ birds: [{ kind: 'crow', x: 0, z: 0 }], seed: 5 }), trig: (s) => s.pk > 0.2, dt: 0.16, dist: 1.2, h: 0.2, scale: 'bird' },
+    'chough-flush': { make: () => makeBirds({ birds: [{ kind: 'crow', x: 0, z: 0, look: CHOUGH }], seed: 2 }), cat: (t) => ({ x: Math.max(2.4, 9 - (t - 1) * 2.2), z: 0.2 }), trig: (s) => s.mode === 1, dt: 0.36, dist: 3.2, h: 0.5, scale: 'bird', back: 0.2 },
+    'duck-paddle-dip': { make: () => makeBirds({ birds: [{ kind: 'duck', x: 0, z: 0 }], seed: 6, water: 0.02 }), trig: (s) => s.pk > 0.3, dt: 0.3, dist: 1.5, h: 0.12, scale: 'bird' },
+    'wader-stalk': { make: () => makeBirds({ birds: [{ kind: 'wader', x: 0, z: 0 }], seed: 3 }), trig: (s) => s.mv > 0 && s.mprog > 0.1, dt: 0.5, dist: 2.6, h: 0.5, scale: 'bird' },
+    'soarer-flap-glide': { make: () => makeBirds({ birds: [{ kind: 'soarer', x: 0, z: 0, y: 3 }], seed: 1 }), trig: (s) => Math.abs(s.flap) > 0.45, dt: 0.1, dist: 3.4, h: 0, scale: 'bird', side: 0 },
+    butterfly: { make: () => makeInsects({ insects: [{ kind: 'butterfly', x: 0, z: 0, y: 0.4 }], sites: [[0, 0.4, 0], [1.2, 0.5, 0.6], [2, 0.4, -0.4], [0.8, 0.45, -1.4]], seed: 3 }), trig: (s) => s.perch === 0, dt: 0.1, dist: 0.9, h: 0, side: 1, scale: 'bug' },
+    dragonfly: { make: () => makeInsects({ insects: [{ kind: 'dragonfly', x: 0, z: 0, y: 0.3 }], sites: [[0, 0, 0], [2, 0, 0.6], [1, 0, -2], [-1, 0, -1]], seed: 3 }), trig: (s, p) => p && Math.hypot(s.x - p.x, s.z - p.z) > 0.05, dt: 0.075, dist: 1.1, h: 0, side: 1, scale: 'bug' },
+    bee: { make: () => makeInsects({ insects: [{ kind: 'bee', x: 0, z: 0, y: 0.3 }], sites: [[0, 0.3, 0]], seed: 3 }), trig: () => true, dt: 0.5, dist: 0.9, h: 0, side: 1, scale: 'bug', t0: 2 },
+  };
+  function strip(name) {
+    const S = STRIPS[name];
+    clear(); stage.children.filter((c) => c.userData.prop).forEach((c) => stage.remove(c));
+    stageCat.position.set(-30, 0, 0);
+    const b = S.make(); stage.add(b.object); live.push(b);
+    const states = b.birds ?? b.insects, s = states[0];
+    let t = 0, prev = null;
+    const catAt = S.cat ? S.cat : () => null;
+    if (S.cat) { stageCat.position.set(0, 0, 0); }
+    const step = () => { b.update(t, catAt(t)); const p = { x: s.x, z: s.z }; t += 1 / 30; return p; };
+    for (let i = 0; i < 30 * 40 && !(t > (S.t0 ?? 1) && S.trig(s, prev)); i++) prev = step();
+    const w = innerWidth, h = innerHeight, cw = w / 3, ch = h / 2;
+    camera.aspect = cw / ch; camera.updateProjectionMatrix();
+    renderer.setScissorTest(true);
+    renderer.setClearColor(0xa9cfea); renderer.setViewport(0, 0, w, h); renderer.setScissor(0, 0, w, h); renderer.clear();
+    const yaw = s.yaw, side = S.side ?? 1, baseY = s.y + (S.h ?? 0);
+    // frames: back up a little first, if asked (so the build-up shows), then each dt apart
+    for (let f = 0; f < 6; f++) {
+      const until = t + S.dt;
+      while (t < until) prev = step();
+      const cx = Math.cos(yaw), cz = -Math.sin(yaw); // the bird's right-hand side in the world: a side view
+      const px = s.x, py = baseY, pz = s.z; // follows it along the ground, not up and down: the hop and the flutter show
+      camera.position.set(px + Math.sin(yaw + Math.PI / 2 * (side || 1)) * S.dist, py + S.dist * 0.18, pz + Math.cos(yaw + Math.PI / 2 * (side || 1)) * S.dist);
+      void cx; void cz;
+      camera.lookAt(px, py, pz);
+      if (S.cat) stageCat.position.set(catAt(t).x, 0, catAt(t).z);
+      const col = f % 3, row = 1 - Math.floor(f / 3);
+      renderer.setViewport(col * cw, row * ch, cw, ch); renderer.setScissor(col * cw, row * ch, cw, ch);
+      renderer.render(stage, camera);
+    }
+    renderer.setScissorTest(false); renderer.setViewport(0, 0, w, h);
+    camera.aspect = w / h; camera.updateProjectionMatrix();
+  }
+
+  // ---- Alpine Village, with the kit and without it -----------------------------------------------------------------------------------------------------------------
+  const alpine = new THREE.Scene();
+  const area = build(alpine);
+  sunFor(alpine, area.groundBounce);
+  const life = area.life({ reducedMotion: false, tier: { rung: 0 } });
+  const aCat = buildCat('tabby');
+  alpine.add(aCat);
+  const player = createPlayer(camera, null, { headless: true });
+  let clock = 0;
+  // [cat x, z, view yaw in degrees (0 looks north, -z), look up (rad), optional approach: [from x, from z, steps to walk, steps to hold]]
+  const SPOTS = {
+    'chough-eye': [31, -3.8, 0, 0.03], 'chough-near': [31.5, -5.4, 0, 0.03], 'chough-flush': [31, -6.2, 0, 0.02, [31, 3, 90, 36]],
+    'butterflies-east': [30, -2.2, 0, 0.06], 'butterflies-mid': [-8, -13.5, 0, 0.06],
+  };
+  // [camera x, height above the ground, z, look x, height above the ground, z]
+  const CAMS = { 'wide-east': [42, 3.5, 2, 31, 0.3, -9], 'wide-meadow': [24, 5, 0, 31, 0.2, -8] };
+  const names = { stage: ['close-songbird', 'close-chough', 'close-crow', 'close-duck', 'close-wader', 'close-soarer', 'close-songbird-open', 'close-crow-open', 'close-duck-open', 'close-soarer-open', 'close-butterfly', 'close-dragonfly', 'close-bee', 'duck-wake', 'lineup-near', 'lineup-12m', 'insects-near', 'insects-12m', ...Object.keys(STRIPS).map((k) => `strip-${k}`)] };
+  window.__spots = [...names.stage, ...[...Object.keys(SPOTS), ...Object.keys(CAMS)].flatMap((k) => [`${k}-after`, `${k}-before`])];
+  const kit = (on) => { life.choughs.object.visible = on; life.butterflies.object.visible = on && life.butterflies.object.visible; };
+  window.__shot = (name) => {
+    size();
+    if (name === 'lineup-near' || name === 'lineup-12m') {
+      lineup(); renderer.setClearColor(0xa9cfea);
+      if (name === 'lineup-near') look(1.8, 0.6, 4.6, 1.8, 0.3, 0); else look(1.8, 1.3, 12.5, 1.8, 0.3, 0);
+      renderer.render(stage, camera); return name;
+    }
+    if (name === 'insects-near' || name === 'insects-12m') {
+      insectsRow();
+      if (name === 'insects-near') look(1.45, 0.75, 2.3, 1.45, 0.62, 0); else look(1.45, 1.2, 12, 1.45, 0.62, 0);
+      renderer.render(stage, camera); return name;
+    }
+    if (name.startsWith('close-')) { // one bird alone, three quarters on: folded, or (-open) its wings spread
+      const [, kind, open] = name.split('-');
+      if (['butterfly', 'dragonfly', 'bee'].includes(kind)) { // an insect alone, from above and in front, at its still frame
+        clear(); stage.children.filter((c) => c.userData.prop).forEach((c) => stage.remove(c));
+        stageCat.position.set(-30, 0, 0);
+        const b = makeInsects({ insects: [{ kind, x: 0, z: 0, y: 0.3, colours: kind === 'butterfly' ? [0xe8742a, 0x2a1810, 0xf4efe0] : undefined }], sites: [[0, 0.3, 0]], seed: 2, reducedMotion: true });
+        stage.add(b.object); live.push(b);
+        const s = b.insects[0], d = kind === 'dragonfly' ? 0.55 : kind === 'bee' ? 0.22 : 0.4;
+        look(s.x + Math.sin(s.yaw + 2.2) * d, s.y + d * 0.75, s.z + Math.cos(s.yaw + 2.2) * d, s.x, s.y, s.z);
+        renderer.render(stage, camera); return name;
+      }
+      clear(); stage.children.filter((c) => c.userData.prop).forEach((c) => stage.remove(c));
+      stageCat.position.set(-30, 0, 0);
+      const chough = kind === 'chough';
+      const b = makeBirds({ birds: [{ kind: chough ? 'crow' : kind, x: 0, z: 0, y: open ? 0.9 : 0, yaw: 0.9, look: { ...(chough ? CHOUGH : {}), ...(open ? { move: 'soar' } : {}) } }], seed: 4, reducedMotion: true, water: 0.016 });
+      stage.add(b.object); live.push(b);
+      const s = b.birds[0], hgt = Math.max(0.2, s.sp.legLen + s.sp.len * 0.6 + s.sp.neck), d = Math.max(0.7, (open ? s.sp.span * 2.4 : s.sp.len * 3.2) + hgt * 0.8);
+      const yaw = s.yaw;
+      look(s.x + Math.sin(yaw + 1.0) * d, s.y + hgt * 0.7 + d * (open ? 0.55 : 0.1), s.z + Math.cos(yaw + 1.0) * d, s.x, s.y + hgt * 0.5, s.z);
+      renderer.render(stage, camera); return name;
+    }
+    if (name === 'duck-wake') { // a duck under way on a wide pond, from behind and above: the wake lies on the water
+      clear(); stage.children.filter((c) => c.userData.prop).forEach((c) => stage.remove(c));
+      stageCat.position.set(-30, 0, 0); pond.scale.set(3.2, 3.2, 1); pond.position.set(0, 0.012, 0);
+      const b = makeBirds({ birds: [{ kind: 'duck', x: 0, z: 0 }, { kind: 'duck', x: 1.4, z: 1, look: { colours: [0x6a5a48, 0xb9aa8a, 0x6a5a48, 0x2c5ab0] } }], seed: 6, water: 0.02 });
+      stage.add(b.object); live.push(b);
+      const s = b.birds[0]; let t = 0;
+      for (let i = 0; i < 30 * 60 && !(t > 1 && s.mv && s.mprog > 0.35); i++, t += 1 / 30) b.update(t, null);
+      look(s.x - Math.sin(s.yaw) * 1.6 + 0.4, 0.9, s.z - Math.cos(s.yaw) * 1.6, s.x, 0.02, s.z);
+      renderer.render(stage, camera); pond.scale.set(1, 1, 1); pond.position.set(3.6, 0.012, 0); return name;
+    }
+    if (name.startsWith('strip-')) { strip(name.slice(6)); return name; }
+    const m = /^(.+)-(after|before)$/.exec(name), spot = m[1], on = m[2] === 'after';
+    kit(on);
+    if (CAMS[spot]) {
+      const [cx, cy, cz, lx, ly, lz] = CAMS[spot];
+      aCat.position.set(31, area.ground.y(31, -4.2), -4.2); aCat.rotation.y = Math.PI;
+      for (let i = 0; i < 120; i++) { clock += 1 / 30; life.update(1 / 30, clock, { x: 31, z: -4.2 }); }
+      camera.position.set(cx, area.ground.y(cx, cz) + cy, cz); camera.lookAt(lx, area.ground.y(lx, lz) + ly, lz);
+      renderer.render(alpine, camera); return name;
+    }
+    const [x, z, deg, up, walk] = SPOTS[spot];
+    player.setAvatar(aCat, 3.5); player.setGround(area.ground);
+    aCat.position.set(walk ? walk[0] : x, 0, walk ? walk[1] : z); aCat.rotation.y = (deg * Math.PI) / 180;
+    player.setViewYaw((deg * Math.PI) / 180); player.enable();
+    const total = walk ? walk[2] + walk[3] : 90, from = walk ?? [x, z, 0, 0];
+    for (let i = 0; i < 90 + total; i++) {
+      if (walk && i >= 90) { const k = Math.min(1, (i - 90) / walk[2]); aCat.position.x = walk[0] + (x - walk[0]) * k; aCat.position.z = walk[1] + (z - walk[1]) * k; }
+      player.update(1 / 30, area.colliders, area.bounds, area.waters);
+      aCat.position.y = area.ground.y(aCat.position.x, aCat.position.z);
+      clock += 1 / 30;
+      life.update(1 / 30, clock, aCat.position);
+    }
+    void from;
+    const d = new THREE.Vector3(); camera.getWorldDirection(d); d.y = 0; d.normalize();
+    camera.lookAt(camera.position.x + d.x * 10, camera.position.y + Math.tan(up) * 10, camera.position.z + d.z * 10);
+    renderer.render(alpine, camera);
+    return name;
+  };
+  window.__stats = () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles });
+  window.__ready = true;
+</script>
