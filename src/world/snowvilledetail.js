@@ -230,14 +230,14 @@ function lane(/** @type {Kit} */ kit, /** @type {Mats} */ M) { // snow banked al
   }
 }
 
-export function drawDetail(/** @type {Kit} */ kit, /** @type {Mats} */ M, /** @type {{ low?: boolean, crowned?: boolean }} */ { low = false, crowned = false } = {}) {
+export function drawDetail(/** @type {Kit} */ kit, /** @type {Mats} */ M, /** @type {{ low?: boolean }} */ { low = false } = {}) {
   LOW = !!low;
   P.COTTAGES.forEach((c, i) => houseDetail(kit, M, c, i));
   if (!LOW) { P.COTTAGES.forEach((c, i) => frost(kit, M, c, i)); lane(kit, M); }
   const by = (/** @type {string} */ id) => /** @type {Cottage} */ (P.COTTAGES.find((c) => c.id === id));
   for (const id of D.EXTRA_WOODPILES) woodpile(kit, M, by(id));
   for (const s of D.LEANING_SLEDS) leaningSled(kit, M, by(s.id), s.hue);
-  if (!crowned) firClumps(kit, M); // (the big-plants stage draws the firs with the kit: no snow lumps on cones that are not there)
+  firClumps(kit, M);
   D.birches().forEach((b, i) => birch(kit, M, b, i));
   D.stumps().forEach((s, i) => stump(kit, M, s, i));
   D.NOTICES.forEach((n, i) => notice(kit, M, n, i));

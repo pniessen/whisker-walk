@@ -10,7 +10,6 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { litMaterial } from '../render/materials.js';
 import * as P from './snowvilleplan.js';
 import * as BP from './snowvillebeautyplan.js';
-import { spiral } from './snowvillefirskin.js';
 
 export const COL = Object.freeze({
   snow: 0xdfe7f2, snowBright: 0xeaf0f8, roofSnow: 0xd9e4f3, roofShade: 0x9fb3d0, shade: 0xbccfe6, wood: 0x8a6244, woodDark: 0x5a3e2a, iron: 0x3a3f4a, fir: 0x2f5a46, firLight: 0x4a7a5c, rock: 0x8a909c,
@@ -336,22 +335,20 @@ function putFir(/** @type {Kit} */ kit, /** @type {Mats} */ M, /** @type {{ s: n
     kit.put(noCast ? 'treeBack' : 'tree', M.paint, stand(g.scale(wf, hf, wf), k.x, k.z, -0.1, k.x * 7), { noCast });
   }
 }
-export function drawFirs(/** @type {Kit} */ kit, /** @type {Mats} */ M, /** @type {boolean} */ crowned = false) { // (crowned: the big-plants stage draws every fir with the nature kit instead)
-  if (!crowned) P.scatterFirs().forEach((k, i) => putFir(kit, M, k, k.rim, i));
+export function drawFirs(/** @type {Kit} */ kit, /** @type {Mats} */ M) {
+  P.scatterFirs().forEach((k, i) => putFir(kit, M, k, k.rim, i));
 }
 
-export function drawSquare(/** @type {Kit} */ kit, /** @type {Mats} */ M, /** @type {boolean} */ crowned = false) { // (crowned: the village fir is the nature kit's crown, and the baubles lie on its tiers)
+export function drawSquare(/** @type {Kit} */ kit, /** @type {Mats} */ M) {
   // the village fir: a tall fir with baubles and a gold star, and snow at its foot
   const F = P.SQUARE_FIR;
-  if (!crowned) for (const [geo, hex] of firParts(F.h / 4.5, 5)) kit.put('paint', M.paint, stand(hex === null ? geo : paint(geo, hex), F.x, F.z, -0.05));
-  const onKit = crowned ? spiral(F.x, F.z, F.h / 5, 24, 0.3, 0.1, 0.8) : null;
+  for (const [geo, hex] of firParts(F.h / 4.5, 5)) kit.put('paint', M.paint, stand(hex === null ? geo : paint(geo, hex), F.x, F.z, -0.05));
   BAUBLES.forEach((hex, i) => {
     for (let n = 0; n < 4; n++) {
       const f = (i * 4 + n) / 24;
       const a = (i * 4 + n) * 2.4;
       const r = (1.5 - 1.1 * (0.15 + 0.7 * f)) * (F.h / 4.5) * 0.8;
-      const q = onKit?.[i * 4 + n]; // (on the kit crown: its own spot on the tiers)
-      kit.put('glow', M.glow, hot(paint(stand(ball(0.1, 5, 4), q ? q.x : F.x + Math.cos(a) * r, q ? q.z : F.z + Math.sin(a) * r, q ? q.dy : F.h * (0.22 + 0.62 * f)), hex), 1.5), { noCast: true });
+      kit.put('glow', M.glow, hot(paint(stand(ball(0.1, 5, 4), F.x + Math.cos(a) * r, F.z + Math.sin(a) * r, F.h * (0.22 + 0.62 * f)), hex), 1.5), { noCast: true });
     }
   });
   kit.put('glow', M.glow, hot(paint(stand(new THREE.OctahedronGeometry(0.28, 0), F.x, F.z, F.h + 0.12), 0xffd45a), 2), { noCast: true });
