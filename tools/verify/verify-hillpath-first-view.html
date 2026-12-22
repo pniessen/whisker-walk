@@ -21,7 +21,7 @@
   const scene = new THREE.Scene();
   const area = build(scene, {});
   const life = new URLSearchParams(location.search).has('off') && false ? null : area.life({ reducedMotion: true, tier: null }); // ?off=1: the world as it was (no first-view mesh)
-  if (life?.firstView && new URLSearchParams(location.search).has('before')) life.firstView.visible = false;
+  if (life?.firstView && new URLSearchParams(location.search).has('before')) { life.firstView.visible = false; if (life.firstShrubs) life.firstShrubs.object.visible = false; }
   scene.environment = env;
   scene.environmentIntensity = 0.45;
   const sun = createSun();

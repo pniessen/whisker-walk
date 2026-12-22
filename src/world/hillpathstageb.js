@@ -16,6 +16,7 @@ import { gateGeometry } from './hillpathgate.js'; // the gate: sagging black-cap
 import { addWalls } from './hillpathwalls.js'; // the tea house's timber frame, lattice, deck boards and stone courses (one mesh, same slot)
 import { addFarView } from './hillpathfar.js'; // the far hills, clouds and cloud shadows
 import { addFirstView } from './hillpathfirst.js'; // the first view: hydrangeas, silver grass and stepping stones
+import { bakeLight, addLight } from './hillpathlight.js'; // the sun's warm and cool sides baked into the colours, and a soft pool at every rock's foot
 
 const WOOD = 0x7a5a3c, DARK_WOOD = 0x4a3426, PLASTER = 0xe3d8bf, SLATE = 0x4f5558, BRONZE = 0x6f5430;
 const Y = new THREE.Vector3(0, 1, 0);
@@ -136,7 +137,8 @@ ST.b = Object.freeze({
     for (const mesh of kit.meshes()) scene.add(mesh);
     drawGates(scene);
     drawBamboo(scene);
+    bakeLight(scene);
   },
   colliders: () => [],
-  life: (/** @type {Parameters<typeof createHillpathLife>[0]} */ ctx) => addFarView(/** @type {ReturnType<typeof createHillpathLife>} */ (addFirstView(addBirdsAndInsects(addWalls(addRockAndBark(createHillpathLife(ctx), ctx), ctx), ctx), ctx)), ctx),
+  life: (/** @type {Parameters<typeof createHillpathLife>[0]} */ ctx) => addFarView(/** @type {ReturnType<typeof createHillpathLife>} */ (addFirstView(addBirdsAndInsects(addWalls(addLight(addRockAndBark(createHillpathLife(ctx), ctx), ctx), ctx), ctx), ctx)), ctx),
 });
