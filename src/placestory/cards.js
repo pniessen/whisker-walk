@@ -249,6 +249,12 @@ export const STORY_CARDS = {
     preview: 'Saffron, the harbour cat, waits on the quay. A little jar has rolled into the garden maze.',
     done: ['The old stone lamp is lit, and the hill glows.'],
   },
+  // Moss Sees the Koi (Temple Garden, ?templegarden=1): walk-scoped, so the card is the same at every start.
+  templegarden: {
+    title: 'Moss Sees the Koi',
+    preview: 'Moss, a small turtle, has never seen the pond. The path is long for a turtle, and a grey heron stands by the water.',
+    done: ['Moss rode a leaf among the koi, and now she is asleep on the veranda.'],
+  },
   // The Slow Afternoon (Lavender Valley, ?lavender=1): walk-scoped, so the card is the same at every start.
   lavender: {
     title: 'The Slow Afternoon',
@@ -265,6 +271,12 @@ export const STORY_CARDS = {
     title: 'The Balloon Morning',
     preview: 'Berrin the balloon keeper waits by the launch field. One basket still has its red lines lying loose.',
     done: ['The lines are tied, the balloon floats, and you have seen the valley from low down.'],
+  },
+  // The Ticket Cat (Hazel Halt, ?railwayhalt=1): walk-scoped, so the card is the same at every start.
+  railwayhalt: {
+    title: 'The Ticket Cat',
+    preview: 'The stationmaster has dropped a little paper ticket. It blew under the shelter bench.',
+    done: ['The ticket is stamped and posted, the hen has seen the pond, and the flag is green.'],
   },
   // Zinc's Postcards (The Zinc Quays, ?paris=1): walk-scoped, so the card is the same at every start.
   paris: {
