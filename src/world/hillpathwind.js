@@ -2,9 +2,9 @@
 // THE LONG HILL: WIND AND MOTION (beauty pass). A breeze, never a storm: gusts travel up the hill (about 4 m a second, from the south-west) and everything that stands there leans into them, each in its own time.
 //   the bamboo grove (320 stalks, one instanced mesh) bends from its foot to its leafy top; the cedars' three crowns sway above their still trunks; both by a small vertex shift in the shader (each vertex carries `aSway`, 0 where it is fixed
 //   and 1 at a free tip), so neither costs a triangle or a draw. No collider, perch, post or hint moves: only what is drawn.
-//   clumps of tall silver-grass (Miscanthus sinensis, the susuki of Japanese hill verges and path edges: arching blades, straw-gold at the tip): 36 clumps along the whole climb, one instanced mesh, 432 triangles
+//   the silver-grass tufts of the first-view pass (hillpathfirst.js, one mesh with the stepping stones) lean too: their blade tips move, their feet and the stones do not; no new plant is added
 //   a few bamboo and cedar leaves (12 to 15 cm, tan and olive) drifting past on the gusts along the slope: one small instanced mesh whose whole flight is the shader's, from the clock
-// Why these: a hill of cedars, bamboo and a tea house is the setting of a Japanese hill village; silver-grass is the tall grass of such verges, and bamboo and cedar are the trees whose leaves fall there all year.
+// Why these: a hill of cedars, bamboo and a tea house is the setting of a Japanese hill village; silver-grass (susuki) is the tall grass of such verges, and bamboo and cedar are the trees whose leaves fall there all year.
 // Seeded placement only (hash01 of the place; no random draw), clear of the paths, colliders, groves and the spawn; no light, no collider. Clock-driven; reduced motion holds one pleasant, leaning frame and hides the leaves (they
 // would hang in mid-air); LOW draws half of what it adds and sways at half strength; LITE draws and moves none of it. Part of the lazy stage (hillpathstageb.js wraps the life slot with addWind); nothing runs at start-up.
 // =============================================================================
@@ -14,17 +14,16 @@ import { terrainY } from './hillpathground.js';
 import { hash01 } from './hashmath.js';
 import { litMaterial } from '../render/materials.js';
 import { birdLevel, birdsOk } from './hillpathbirds.js';
+import { firstViewPlan } from './hillpathfirst.js';
 
 /** @typedef {{ name?: string, shadows?: boolean, rung?: number, bare?: boolean } | null | undefined} Tier */
-/** @typedef {{ x: number, z: number, s: number, yaw: number, tone: number }} Tuft */
 /** @typedef {{ x: number, z: number, yaw: number, period: number, colour: number }} Leaf */
 
 export const STILL_T = 3; // reduced motion: the clock stays here, so the lean is one fixed, gentle one
 const STILL_LEAN = 0.5; // ... at half the gust's reach
-export const TUFTS = 36;
 export const LEAVES = 12;
 const WIND = Object.freeze({ x: 0.8, z: 0.6 }); // the way the breeze blows (toward the north-east, up the hill)
-const AMP = Object.freeze({ bamboo: 0.5, cedar: 0.26, grass: 0.3 }); // metres a free tip reaches in a full gust
+const AMP = Object.freeze({ bamboo: 0.5, cedar: 0.26, grass: 0.22 }); // metres a free tip reaches in a full gust
 const SPAN = 16; // metres a leaf drifts from its start to where it fades
 const LEAF = Object.freeze({ len: 0.15, half: 0.025 }); // 15 cm by 5 cm: a bamboo leaf
 
@@ -54,21 +53,10 @@ function alongPath(/** @type {ReturnType<typeof pathRuns>} */ pr, /** @type {num
   return { x: r.ax + r.dx * d + r.dz * side, z: r.az + r.dz * d - r.dx * side };
 }
 
-/** The plan: where each clump and each leaf is. Pure data; the same every time. HIGH all, LOW every second one, LITE none. */
+/** The plan: where each leaf is. Pure data; the same every time. HIGH all, LOW every second one, LITE none. */
 export function windPlan(/** @type {string} */ level = 'high') {
-  if (level === 'lite') return { level, tufts: /** @type {Tuft[]} */ ([]), leaves: /** @type {Leaf[]} */ ([]) };
+  if (level === 'lite') return { level, leaves: /** @type {Leaf[]} */ ([]) };
   const hard = P.hillPathColliders(), pr = pathRuns();
-  /** @type {Tuft[]} */ const tufts = [];
-  for (let i = 0; i < TUFTS; i++) {
-    for (let k = 0; k < 8; k++) { // the stratified spot along the climb, nudged until it is clear
-      const u = ((i + 0.5 + (hash01(i, k, 71) - 0.5) * 0.7) / TUFTS) * pr.total;
-      const side = (hash01(i, 5 + (k >> 1), 72) < 0.5 ? -1 : 1) * (P.PATHS[0].w / 2 + 1.1 + hash01(i, k, 73) * 2.2);
-      const { x, z } = alongPath(pr, u, side);
-      if (!birdsOk(x, z, hard) || P.pathGap(x, z) < 1.1) continue;
-      tufts.push({ x: Math.round(x * 100) / 100, z: Math.round(z * 100) / 100, s: 1.55 + hash01(i, k, 74) * 0.6, yaw: hash01(i, k, 75) * Math.PI * 2, tone: 0.9 + hash01(i, k, 76) * 0.2 });
-      break;
-    }
-  }
   /** @type {Leaf[]} */ const leaves = [];
   const COLOURS = [0xc9a24a, 0xa8742f, 0x9aa04a, 0xd8b86a];
   for (let i = 0; i < LEAVES; i++) {
@@ -81,8 +69,8 @@ export function windPlan(/** @type {string} */ level = 'high') {
       break;
     }
   }
-  if (level === 'low') return { level, tufts: tufts.filter((_, i) => i % 2 === 0), leaves: leaves.filter((_, i) => i % 2 === 0) };
-  return { level, tufts, leaves };
+  if (level === 'low') return { level, leaves: leaves.filter((_, i) => i % 2 === 0) };
+  return { level, leaves };
 }
 
 /** The yaw of a leaf's flight: along the slope's contour (so it keeps its height over the ground), the way that goes with the breeze. */
@@ -95,27 +83,6 @@ function contourYaw(/** @type {number} */ x, /** @type {number} */ z) {
 }
 
 // ---- the shapes --------------------------------------------------------------------------------------------------------------------------------------------------------------------
-/** One clump of silver-grass: four arching blades (three triangles each: a base, a bend, a tip), dark green at the foot, straw at the tip. Unit scale about 0.9 m tall. `aSway` is 0 at the root, 1 at the top. */
-export function tuftGeometry() {
-  const H = [0.95, 0.74, 0.86, 0.66], OUT = [0.3, 0.5, 0.22, 0.44];
-  const foot = new THREE.Color(0x4a6a34), mid = new THREE.Color(0x86a04c), tip = new THREE.Color(0xcdbf7c);
-  /** @type {number[]} */ const pos = [];
-  /** @type {number[]} */ const col = [];
-  /** @type {number[]} */ const sway = [];
-  const push = (/** @type {number[]} */ p, /** @type {THREE.Color} */ c) => { pos.push(...p); col.push(c.r, c.g, c.b); sway.push(clamp01(p[1] / 0.9) ** 1.4); };
-  for (let i = 0; i < H.length; i++) {
-    const a = i * 2.4 + 0.3, ux = Math.cos(a), uz = Math.sin(a), tx = -uz, tz = ux, r0 = 0.06, w0 = 0.18, w1 = 0.13;
-    const at = (/** @type {number} */ r, /** @type {number} */ y, /** @type {number} */ w) => [ux * r + tx * w, y, uz * r + tz * w];
-    const bL = at(r0, 0, -w0 / 2), bR = at(r0, 0, w0 / 2), mL = at(r0 + OUT[i] * 0.3, H[i] * 0.62, -w1 / 2), mR = at(r0 + OUT[i] * 0.3, H[i] * 0.62, w1 / 2), tp = at(r0 + OUT[i], H[i] * 0.92, 0);
-    for (const [p, c] of /** @type {[number[], THREE.Color][]} */ ([[bL, foot], [bR, foot], [mR, mid], [bL, foot], [mR, mid], [mL, mid], [mL, mid], [mR, mid], [tp, tip]])) push(p, c);
-  }
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
-  g.setAttribute('aSway', new THREE.Float32BufferAttribute(sway, 1));
-  g.computeVertexNormals();
-  return g;
-}
 /** One drifting leaf: a flat kite 15 cm long and 5 cm wide (two triangles), darker toward its stalk. */
 export function leafGeometry() {
   const { len, half } = LEAF, d = new THREE.Color(0xb0a070), l = new THREE.Color(0xffffff);
@@ -131,6 +98,18 @@ export function leafGeometry() {
 export function bambooWeights(/** @type {THREE.BufferGeometry} */ geo) {
   const p = geo.attributes.position, w = new Float32Array(p.count);
   for (let i = 0; i < p.count; i++) w[i] = clamp01(p.getY(i)) ** 1.7;
+  geo.setAttribute('aSway', new THREE.BufferAttribute(w, 1));
+}
+/** Gives the first view's mesh (silver-grass tufts and stepping stones) its `aSway`: 0 on every stone and at each blade's foot, rising to 1 at its tip. */
+export function grassWeights(/** @type {THREE.BufferGeometry} */ geo) {
+  const p = geo.attributes.position, w = new Float32Array(p.count), items = firstViewPlan('high').items;
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i), z = p.getZ(i);
+    let best = /** @type {typeof items[number] | null} */ (null), bd = Infinity;
+    for (const o of items) { const d = Math.hypot(x - o.x, z - o.z); if (d < bd) { bd = d; best = o; } }
+    if (!best || best.kind !== 'tuft') continue;
+    w[i] = clamp01((p.getY(i) - terrainY(best.x, best.z) - 0.06) / (0.6 * best.size)) ** 1.4;
+  }
   geo.setAttribute('aSway', new THREE.BufferAttribute(w, 1));
 }
 /** Gives the cedars' merged mesh its `aSway`: 0 on every trunk and on a crown's lowest rim, rising to 1 at the top of its tree. */
@@ -214,12 +193,12 @@ function takeLeafFlight(/** @type {THREE.Material} */ mat, /** @type {{ t: { val
 
 // ---- the life slot -----------------------------------------------------------------------------------------------------------------------------------------------------------------------
 /** @typedef {{ update: (dt: number, t: number, cat: { x: number, z: number } | undefined) => void, dispose: () => void } & Record<string, any>} Life */
-/** Adds the wind to the hill's life: the bamboo and the cedars sway, silver-grass clumps and drifting leaves are added. Returns the same life, grown (`life.wind`). */
+/** Adds the wind to the hill's life: the bamboo, the cedars and the first view's silver grass sway, drifting leaves are added. Returns the same life, grown (`life.wind`). */
 export function addWind(/** @type {Life} */ life, /** @type {{ scene?: THREE.Scene, reducedMotion?: boolean, tier?: Tier }} */ ctx) {
   const scene = ctx?.scene, level = windLevel(ctx?.tier), still = !!ctx?.reducedMotion, scale = swayScale(level);
   const clock = makeClock();
   const amps = { bamboo: { value: 0 }, cedar: { value: 0 }, grass: { value: 0 } };
-  const state = { level, tufts: 0, leaves: 0, triangles: 0, drawCalls: 0, t: STILL_T, swaying: /** @type {string[]} */ ([]) };
+  const state = { level, leaves: 0, triangles: 0, drawCalls: 0, t: STILL_T, swaying: /** @type {string[]} */ ([]) };
   const made = /** @type {THREE.InstancedMesh[]} */ ([]);
   /** @type {{ mesh: THREE.Mesh, orig: THREE.Material }[]} */ const swapped = [];
   const tick = still ? 0 : 1;
@@ -242,7 +221,14 @@ export function addWind(/** @type {Life} */ life, /** @type {{ scene?: THREE.Sce
       swapped.push({ mesh: cedar, orig });
       state.swaying.push('cedar');
     }
-    // what is added: the grass and the leaves
+    // the first view's silver grass (its own material, patched; the stones in the same mesh have weight 0)
+    const first = /** @type {THREE.Mesh | undefined} */ (scene.getObjectByName('hillpath:firstview'));
+    if (first && !first.geometry.attributes.aSway) {
+      grassWeights(first.geometry);
+      takeWind(/** @type {THREE.Material} */ (first.material), clock, amps.grass);
+      state.swaying.push('grass');
+    }
+    // what is added: the leaves
     const plan = windPlan(level), m = new THREE.Matrix4(), q = new THREE.Quaternion(), v = new THREE.Vector3(), sc = new THREE.Vector3(), col = new THREE.Color(), Y = new THREE.Vector3(0, 1, 0);
     const mk = (/** @type {string} */ name, /** @type {THREE.BufferGeometry} */ geo, /** @type {THREE.Material} */ mat, /** @type {number} */ n) => {
       const mesh = new THREE.InstancedMesh(geo, mat, Math.max(1, n));
@@ -256,18 +242,6 @@ export function addWind(/** @type {Life} */ life, /** @type {{ scene?: THREE.Sce
       state.drawCalls++;
       return mesh;
     };
-    if (plan.tufts.length) {
-      const grassMat = litMaterial(0xffffff, { vertexColors: true, roughness: 0.9, side: THREE.DoubleSide });
-      takeWind(grassMat, clock, amps.grass);
-      const mesh = mk('hillpath:windgrass', tuftGeometry(), grassMat, plan.tufts.length);
-      plan.tufts.forEach((t, i) => {
-        q.setFromAxisAngle(Y, t.yaw);
-        m.compose(v.set(t.x, terrainY(t.x, t.z) - 0.03, t.z), q, sc.set(t.s, t.s * (0.9 + 0.2 * hash01(t.x, t.z, 9)), t.s));
-        mesh.setMatrixAt(i, m);
-        mesh.setColorAt(i, col.setRGB(t.tone, t.tone, t.tone * 0.96));
-      });
-      state.tufts = plan.tufts.length;
-    }
     if (plan.leaves.length) {
       const leafMat = litMaterial(0xffffff, { vertexColors: true, roughness: 0.85, side: THREE.DoubleSide });
       takeLeafFlight(leafMat, clock);
