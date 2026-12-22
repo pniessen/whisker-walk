@@ -34,6 +34,7 @@ export function terracesBirdPlan() {
   const sites = plants.map((p) => [p.x, P.TERRACE_LEVELS[4] + p.h, p.z]);
   const at = (/** @type {number} */ k) => plants[Math.floor(hash01(k, 4, 302) * plants.length)];
   const b = at(0), e = at(1);
+  /** @type {import('./natureinsects.js').InsectOptions['insects']} */
   const insects = [
     { kind: 'butterfly', x: b.x, z: b.z, y: P.TERRACE_LEVELS[4] + b.h, colours: [0xf3efd8, 0x4a4635, 0xf0c338], scale: 2.6 },
     { kind: 'butterfly', x: at(2).x, z: at(2).z, y: P.TERRACE_LEVELS[4] + at(2).h, colours: [0xf1d54a, 0x5a4a22, 0xe9e2c8], scale: 2.6 },
