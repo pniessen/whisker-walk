@@ -31,6 +31,7 @@ import * as THREE from 'three';
 import { startStopCat } from './startstop.js';
 import { turnLegs } from './turn.js';
 import { strideLift } from './stride.js';
+import { slopeBegin, slopeEnd } from './slope.js';
 
 export const PLANT = Object.freeze({
   fade: 0.05, step: 0.12, stepBend: 0.55, lead: 0.15, // s: a let-go paw's fade, a step's length; the step's lift (the stride's bend), and how far ahead of her turn it lands (s)
@@ -268,9 +269,11 @@ function reachPaw(leg, L, x, z, walking) {
 export function startStopPlant(cat, state, t, moveSpeed, reducedMotion) {
   startStopCat(cat, state, t, moveSpeed, reducedMotion);
   plantBegin(cat, state, t, moveSpeed, reducedMotion);
+  slopeBegin(cat, state, t, moveSpeed, reducedMotion); // a hill's posture (cat/slope.js), before the stride
 }
 /** @param {THREE.Object3D} cat */
 export function turnLegsPlant(cat) {
   turnLegs(cat);
   plantEnd(cat);
+  slopeEnd(cat); // each paw on the ground under it
 }
