@@ -7,6 +7,7 @@ import { hash01 } from './hashmath.js';
 
 const _c = new THREE.Color();
 const BARK = 0x4e3d34, PINE = 0x2f5a4e, WILLOW = 0x6c8c58, PLANK = 0x8a6a4a, POST = 0x5c4433;
+const PLANKS = [0x8a6a4a, 0x7a5f44, 0x967a58, 0x705a48, 0x84725c, 0x7a6a58];
 
 export function lakefenMaterials() {
   return {
@@ -85,8 +86,12 @@ export function willow(/** @type {Kit} */ kit, /** @type {Mats} */ M, /** @type 
 /** The jetty: plank by plank on posts, over the declared deck. */
 export function jetty(/** @type {Kit} */ kit, /** @type {Mats} */ M, /** @type {{ minX: number, maxX: number, minZ: number, maxZ: number }} */ J) {
   const w = J.maxX - J.minX, cx = (J.minX + J.maxX) / 2;
-  for (let z = J.minZ + 0.2, i = 0; z < J.maxZ; z += 0.42, i++) {
-    kit.put('planks', M.paint, paint(place(new THREE.BoxGeometry(w, 0.09, 0.36), cx, 0.06, z), PLANK, hash01(i, 3, 11) * 2 - 1), { noCast: true });
+  for (let z = J.minZ + 0.2, i = 0; z < J.maxZ; i++) { // boards of uneven width, grey and silvered or warm and new, a few short of the edge and a few over it
+    const d = 0.28 + hash01(i, 9, 12) * 0.16, wet = Math.max(0, 1 - (z - J.minZ) / 5); // the lake end is wetter and darker
+    const tone = new THREE.Color(PLANKS[Math.floor(hash01(i, 4, 13) * PLANKS.length)]).multiplyScalar(0.86 + 0.2 * hash01(i, 3, 11) - 0.16 * wet);
+    const sw = w + (hash01(i, 8, 14) - 0.6) * 0.14;
+    kit.put('planks', M.paint, paint(place(new THREE.BoxGeometry(sw, 0.09, d), cx + (hash01(i, 2, 15) - 0.5) * 0.05, 0.06, z + d / 2 - 0.18, { yaw: (hash01(i, 7, 16) - 0.5) * 0.03 }), tone.getHex()), { noCast: true });
+    z += d + 0.06;
   }
   for (let z = J.minZ + 0.2; z < J.maxZ - 1; z += 2.4) {
     for (const x of [J.minX, J.maxX]) kit.put('posts', M.paint, paint(place(new THREE.CylinderGeometry(0.1, 0.1, 0.7, 6), x, 0.12, z), POST));
@@ -95,7 +100,9 @@ export function jetty(/** @type {Kit} */ kit, /** @type {Mats} */ M, /** @type {
 
 /** The fen's boardwalk: weathered planks, a little crooked. */
 export function boardwalk(/** @type {Kit} */ kit, /** @type {Mats} */ M, /** @type {{ x: number, minZ: number, maxZ: number, w: number }} */ W) {
-  for (let z = W.minZ, i = 0; z <= W.maxZ; z += 0.45, i++) {
-    kit.put('planks', M.paint, paint(place(new THREE.BoxGeometry(W.w, 0.07, 0.38), W.x + (hash01(i, 5, 21) - 0.5) * 0.14, 0.05, z, { yaw: (hash01(i, 6, 22) - 0.5) * 0.1 }), PLANK, hash01(i, 7, 23) * 2 - 1), { noCast: true });
+  for (let z = W.minZ, i = 0; z <= W.maxZ; i++) { // damp boards of uneven width and tone, the wet ones nearly black
+    const d = 0.3 + hash01(i, 9, 24) * 0.14, tone = new THREE.Color(PLANKS[Math.floor(hash01(i, 4, 25) * PLANKS.length)]).multiplyScalar(0.7 + 0.2 * hash01(i, 3, 26));
+    kit.put('planks', M.paint, paint(place(new THREE.BoxGeometry(W.w + (hash01(i, 8, 27) - 0.5) * 0.12, 0.07, d), W.x + (hash01(i, 5, 21) - 0.5) * 0.14, 0.05, z + d / 2, { yaw: (hash01(i, 6, 22) - 0.5) * 0.1 }), tone.getHex()), { noCast: true });
+    z += d + 0.07;
   }
 }

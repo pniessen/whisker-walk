@@ -7,9 +7,10 @@ import * as K from './lakefenkit.js';
 import { hash01 } from './hashmath.js';
 import { createLakefenLife } from './lakefenlife.js';
 import { addGround } from './lakefenground.js';
+import { addLandmark } from './lakefenlandmark.js';
+import { drawTent, drawLog, blanketGeometry } from './lakefencamp.js';
 
 const WOOD = 0x6a4c36, STONE = 0x8c8a94, LIT = 0xffd488, DARK_PAPER = 0xb9b0c4, REED = 0x8fa064, HEAD = 0x6b432c, PAD = 0x4e8a55;
-const PATCHES = [0xb45a64, 0x5f7fb4, 0xd2a85a, 0x6c9a6a, 0x8a6ab0, 0xd8d0bc];
 
 /** A paper lantern on a post: lit ones glow, unlit ones are pale paper. */
 function post(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M, /** @type {{ x: number, z: number }} */ p, /** @type {boolean} */ lit) {
@@ -33,19 +34,12 @@ function drawCamp(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M) {
   for (const [r, h, y, c, dx, dz] of [[0.28, 0.9, 0.7, 0xff8a2c, -0.14, 0.05], [0.24, 1.05, 0.78, 0xffb43c, 0.12, -0.08], [0.16, 0.7, 0.62, 0xffe48a, 0.05, 0.2]]) {
     kit.put('glow', M.glow, K.paint(K.place(new THREE.ConeGeometry(r, h, 7), F.x + dx, y, F.z + dz), c), { noCast: true });
   }
-  for (const l of P.LOGS) kit.put('wood', M.paint, K.paint(K.place(new THREE.CylinderGeometry(0.27, 0.27, 1.9, 9), l.x, 0.27, l.z, { roll: Math.PI / 2, yaw: l.yaw }), WOOD, 0.8));
-  for (const t of P.TENTS) {
-    const s = Math.sin(t.yaw), c = Math.cos(t.yaw);
-    kit.put('canvas', M.paint, K.paint(K.place(new THREE.CylinderGeometry(1.5, 1.5, 2.6, 3, 1), t.x, 0.75, t.z, { pitch: -Math.PI / 2, yaw: t.yaw }), t.colour)); // a ridge tent: a prism, point up
-    kit.put('dark', M.paint, K.paint(K.place(new THREE.CircleGeometry(0.9, 3, Math.PI / 2), t.x + s * 1.32, 0.45, t.z + c * 1.32, { yaw: t.yaw }), 0x2a2230)); // the open flap
-    kit.put('wood', M.paint, K.paint(K.place(new THREE.CylinderGeometry(0.04, 0.04, 2.45, 5), t.x + s * 1.36, 1.22, t.z + c * 1.36), WOOD));
-  }
+  for (const l of P.LOGS) drawLog(kit, M, l);
+  for (const t of P.TENTS) drawTent(kit, M, t);
   const B = P.BLANKET_LINE;
   for (const k of [-1, 1]) kit.put('wood', M.paint, K.paint(K.place(new THREE.CylinderGeometry(0.06, 0.08, 2, 6), B.x + k * B.half, 1, B.z), WOOD));
   kit.put('wood', M.paint, K.paint(K.place(new THREE.CylinderGeometry(0.02, 0.02, B.half * 2, 4), B.x, 1.9, B.z, { roll: Math.PI / 2 }), 0xcfc4b0));
-  for (let i = 0; i < 5; i++) {
-    for (let j = 0; j < 3; j++) kit.put('canvas', M.paint, K.paint(K.place(new THREE.BoxGeometry(0.62, 0.44, 0.05), B.x - 1.24 + i * 0.62, 1.64 - j * 0.44, B.z), PATCHES[(i + j * 2) % PATCHES.length]));
-  }
+  kit.put('canvas', M.paint, blanketGeometry(B));
   for (const p of P.CAMP_LANTERNS) post(kit, M, p, true);
   for (const p of P.JETTY_LANTERNS) post(kit, M, p, true);
 }
@@ -106,5 +100,5 @@ ST.b = Object.freeze({
     }
   },
   colliders: () => [],
-  life: (/** @type {Parameters<typeof createLakefenLife>[0]} */ ctx) => addGround(createLakefenLife(ctx), ctx),
+  life: (/** @type {Parameters<typeof createLakefenLife>[0]} */ ctx) => addLandmark(addGround(createLakefenLife(ctx), ctx), ctx),
 });

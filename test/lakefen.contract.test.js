@@ -630,3 +630,57 @@ describe('Lake and Fen at Dusk: the ground texture pass (turf shader, cobbles, t
     expect(readSource('src/world/lakefenground.js')).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(/);
   });
 });
+
+const LM = await import('../src/world/lakefenlandmark.js');
+describe('Lake and Fen at Dusk: the landmark and walls pass (tents, jetty, canoe line, log seats, lantern caps, pegs)', () => {
+  it('is the same every time, and every item hangs on the thing it dresses, inside the zone', () => {
+    expect(JSON.stringify(LM.landmarkPlan())).toBe(JSON.stringify(LM.landmarkPlan()));
+    const plan = LM.landmarkPlan();
+    const kinds = new Set(plan.items.map((it) => it.kind));
+    for (const k of ['tent', 'jetty-side', 'mooring', 'log', 'posts', 'pegs']) expect(kinds.has(k), k).toBe(true);
+    expect(plan.items.filter((it) => it.kind === 'tent')).toHaveLength(P.TENTS.length);
+    for (const it of plan.items) expect(inside(it.x, it.z, 1), `${it.kind} ${it.x},${it.z}`).toBe(true);
+    for (const it of plan.items.filter((i) => i.kind === 'tent')) {
+      const g = LM.itemGeometry(it), p = g.attributes.position;
+      for (let i = 0; i < p.count; i++) {
+        const d = Math.hypot(p.getX(i) - it.x, p.getZ(i) - it.z);
+        expect(d, 'a tent piece stays within 3 m of its tent').toBeLessThan(3);
+        if (p.getY(i) < 0.05 && d > 1.9) expect(P.pathGap(p.getX(i), p.getZ(i)), 'pegs are off the paths').toBeGreaterThan(0.3);
+      }
+      g.dispose();
+    }
+  });
+  it('keeps its added triangles under 1,500, LOW at most half of them, LITE none', () => {
+    const high = LM.planTriangles(LM.landmarkPlan('high')), low = LM.planTriangles(LM.landmarkPlan('low'));
+    expect(high).toBeLessThanOrEqual(1500);
+    expect(low).toBeLessThanOrEqual(high / 2);
+    expect(low).toBeGreaterThan(0);
+    expect(LM.planTriangles(LM.landmarkPlan('lite'))).toBe(0);
+    const geo = LM.landmarkGeometry(LM.landmarkPlan('high'));
+    expect(geo.attributes.position.count / 3).toBe(high);
+    geo.dispose();
+  });
+  it('adds ONE draw (one merged mesh, never casting) to the life, takes it away again; LITE adds nothing; reduced motion draws the same; the rebuilt shapes stay on every setting', () => {
+    const sc = new THREE.Scene();
+    const area2 = build(sc);
+    const life = area2.life({ reducedMotion: false });
+    const found = [];
+    sc.traverse((o) => { if (o.name === 'lakefen:landmark') found.push(o); });
+    expect(found).toHaveLength(1);
+    expect(/** @type {THREE.Mesh} */ (found[0]).castShadow).toBe(false);
+    life.update(0.016, 0, { x: 0, z: -20 }, undefined);
+    life.dispose(); life.dispose();
+    expect(sc.getObjectByName('lakefen:landmark')).toBeUndefined();
+    const still = area2.life({ reducedMotion: true });
+    expect(sc.getObjectByName('lakefen:landmark')).toBeDefined();
+    still.dispose();
+    const sc2 = new THREE.Scene();
+    const lite = build(sc2).life({ tier: { bare: true } });
+    expect(sc2.getObjectByName('lakefen:landmark')).toBeUndefined();
+    expect(sc2.getObjectByName('lakefenb:canvas'), 'the tents and blanket are in the build itself').toBeDefined();
+    lite.dispose();
+  });
+  it('reads no clock and no random number', () => {
+    for (const f of ['lakefenlandmark', 'lakefencamp']) expect(readSource(`src/world/${f}.js`)).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(/);
+  });
+});
