@@ -1,0 +1,114 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Nature kit, plants: every builder beside the cat</title>
+<style>html,body{margin:0;overflow:hidden;background:#000}.tag{position:absolute;font:600 13px/1 system-ui,sans-serif;color:#fff;background:#0007;padding:2px 6px;border-radius:4px;transform:translate(-50%,0);white-space:nowrap;pointer-events:none}</style>
+<!-- The nature kit's plants (src/world/natureplant*.js), each builder in a row beside the cat for size, near and at 12 m, the four tree crowns, and motion as a strip of 6 frames
+     (a gust travelling and the cat walking through). Driven by tools/verify/nature-plants-shot.mjs: window.__shot(name). Not the walk: no post effects, HUD or sound. -->
+<script type="module">
+  import * as THREE from 'three';
+  import { setUpRenderer } from '/src/boot/rendersetup.js';
+  import { createSun, createFill } from '/src/render/rig.js';
+  import { buildCat } from '/src/cat/model.js';
+  import * as K from '/src/world/natureplant.js';
+
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  document.body.append(renderer.domElement);
+  const env = setUpRenderer(renderer, true);
+  renderer.setPixelRatio(1);
+  renderer.setScissorTest(true);
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0xbfdcef);
+  scene.fog = new THREE.Fog(0xbfdcef, 30, 90);
+  scene.environment = env;
+  scene.environmentIntensity = 0.5;
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(200, 200).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x6cb058, roughness: 0.95 }));
+  ground.receiveShadow = true;
+  scene.add(ground);
+  const sun = createSun();
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  Object.assign(sun.shadow.camera, { left: -20, right: 20, top: 20, bottom: -20, near: 1, far: 200 });
+  scene.add(sun, createFill(0x6cb058));
+  const cat = buildCat('tabby');
+  scene.add(cat);
+
+  const tier = new URLSearchParams(location.search).get('tier') ?? 'high';
+  /** A little patch: n placements scattered inside radius r about (cx, cz), seeded by index. */
+  const patch = (cx, cz, n, r, s = 1) => Array.from({ length: n }, (_, i) => { const a = i * 2.39996, d = r * Math.sqrt((i + 0.5) / n); return { x: cx + Math.cos(a) * d, z: cz + Math.sin(a) * d, scale: s * (0.88 + 0.24 * ((i * 7) % 5) / 4) }; });
+  const SMALL = [
+    ['grass', (p) => K.makeGrassClump({ placements: p, seed: 1, tier }), 5, 0.4],
+    ['tulip', (p) => K.makeFlowers({ placements: p, head: 'tulip', colours: [0xc0392b, 0xe8c33a, 0xe58aa5], seed: 2, tier }), 9, 0.35],
+    ['daisy', (p) => K.makeFlowers({ placements: p, head: 'daisy', colours: [0xffffff, 0xfff4c8], seed: 3, tier }), 9, 0.35],
+    ['bell', (p) => K.makeFlowers({ placements: p, head: 'bell', colours: [0x6a7fd8, 0x8a6cc8], seed: 4, tier }), 8, 0.35],
+    ['spike', (p) => K.makeFlowers({ placements: p, head: 'spike', colours: [0x8a5bc4, 0xd06aa0, 0x5a7ad8], seed: 5, tier }), 6, 0.35],
+    ['fern', (p) => K.makeFern({ placements: p, seed: 6, tier }), 2, 0.4],
+    ['reeds', (p) => K.makeReeds({ placements: p, seed: 7, tier }), 3, 0.45],
+    ['shrub', (p) => K.makeShrub({ placements: p, seed: 8, blossom: true, colours: [0x4f8a3e, 0x5d9a48, 0x3f7a35], colour: 0xfff0f4, tier }), 1, 0],
+  ];
+  const BIG = [['broadleaf', 'broadleaf'], ['poplar', 'poplar'], ['conifer', 'conifer'], ['willow', 'willow']];
+  const built = [];
+  const tags = [];
+  const tag = (text, x, y, z) => { const d = document.createElement('div'); d.className = 'tag'; d.textContent = text; document.body.append(d); tags.push([d, new THREE.Vector3(x, y, z)]); };
+  const X0 = -1.7, DX = 1.55;
+  SMALL.forEach(([name, make, n, r], i) => {
+    const x = X0 + i * DX, b = make(patch(x, 0, n, r));
+    scene.add(b.object); built.push(b); tag(name, x, 0.05, 0.5);
+  });
+  BIG.forEach(([name, kind], i) => {
+    const x = 40 + i * 4.2, z = -14;
+    const b = K.makeTreeCrown({ placements: [{ x, z }], kind, seed: 10 + i, tier, colours: kind === 'conifer' ? [0x2f6a3e, 0x3b7a47] : undefined });
+    scene.add(b.object); built.push(b); tag(kind, x, 0.05, z + 1.1);
+  });
+  const MZ = 8; // the motion set: grass, tulips, bells and reeds in a row the cat walks across
+  [['grass', (p) => K.makeGrassClump({ placements: p, seed: 21, tier })], ['tulip', (p) => K.makeFlowers({ placements: p, head: 'tulip', colours: [0xc0392b, 0xe8c33a], seed: 22, tier })], ['bell', (p) => K.makeFlowers({ placements: p, head: 'bell', colours: [0x6a7fd8], seed: 23, tier })], ['reeds', (p) => K.makeReeds({ placements: p, seed: 24, tier })]].forEach(([, make], i) => {
+    const b = make(patch(-1.2 + i * 1.05, MZ, i === 3 ? 3 : 7, i === 3 ? 0.3 : 0.38)); scene.add(b.object); built.push(b);
+  });
+  const camera = new THREE.PerspectiveCamera(42, 1, 0.05, 300);
+  const rows = (t, catSpot) => { for (const b of built) b.update(t, catSpot); };
+
+  const VIEWS = {
+    'row-near-a': { at: [-0.3, 0.3, 0], from: [-0.4, 0.7, 3.4], cat: [-2.6, 0] },
+    'row-near-b': { at: [5.4, 0.35, 0], from: [5.4, 0.7, 3.6], cat: [3.2, 0.6] },
+    'row-12m': { at: [3.4, 0.3, 0], from: [3.4, 2.4, 12.4], cat: [-2.6, 0] },
+    'row-eye': { at: [2.4, 0.3, 0], from: [-4.2, 0.4, 2.6], cat: [-2.6, 0] },
+    'trees-near': { at: [46.3, 2, -14], from: [46.3, 1.6, -5], cat: [41.5, -11.5], tree: true },
+    'trees-12m': { at: [46.3, 2, -14], from: [46.3, 2.4, -1.5], cat: [41.5, -11.5], tree: true },
+    'trees-eye': { at: [46, 2.2, -14], from: [37, 0.5, -8], cat: [38.5, -10.5], tree: true },
+  };
+  window.__spots = [...Object.keys(VIEWS), 'motion'];
+  const place = (cx, cz, yaw) => { cat.position.set(cx, 0, cz); cat.rotation.y = yaw; cat.visible = true; };
+  const aim = (v) => { camera.position.set(...v.from); camera.lookAt(...v.at); camera.updateMatrixWorld(); };
+  const showTags = (on, rect) => { for (const [d, p] of tags) { const q = p.clone().project(camera); const ok = on && q.z < 1 && Math.abs(q.x) < 1; d.style.display = ok ? 'block' : 'none'; d.style.left = rect.x + (q.x * 0.5 + 0.5) * rect.w + 'px'; d.style.top = rect.y + (0.5 - q.y * 0.5) * rect.h + 'px'; } };
+  window.__shot = (name) => {
+    renderer.setSize(innerWidth, innerHeight);
+    renderer.setViewport(0, 0, innerWidth, innerHeight); renderer.setScissor(0, 0, innerWidth, innerHeight);
+    camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
+    if (name === 'motion') {
+      // six frames of one close-up: a gust travels left to right along the wind while the cat walks through the patch (tiles 3 x 2).
+      const cols = innerWidth < 600 ? 2 : 3, rowsN = 6 / cols, w = innerWidth / cols, h = innerHeight / rowsN;
+      camera.aspect = w / h; camera.updateProjectionMatrix();
+      for (let i = 0; i < 6; i++) {
+        const t = 20 + i * 0.55, cx = -1.9 + i * 0.95, cz = MZ + 0.2;
+        place(cx, cz, -Math.PI / 2);
+        for (let k = 0; k < 40; k++) rows(t - 0.5 + k * 0.0125, { x: cx, z: cz }); // settle the cat's follow, then land on t
+        rows(t, { x: cx, z: cz });
+        const col = i % cols, row = Math.floor(i / cols), px = col * w, py = innerHeight - (row + 1) * h;
+        renderer.setViewport(px, py, w, h); renderer.setScissor(px, py, w, h);
+        aim({ from: [0.4, 0.55, MZ + 3.1], at: [0.4, 0.4, MZ] });
+        renderer.render(scene, camera);
+      }
+      showTags(false, { x: 0, y: 0, w: 1, h: 1 });
+      return name;
+    }
+    const v = VIEWS[name], t = 21.3;
+    place(v.cat[0], v.cat[1], v.tree ? 0.4 : -Math.PI / 2);
+    for (let k = 0; k < 40; k++) rows(t - 0.5 + k * 0.0125, { x: v.cat[0], z: v.cat[1] });
+    rows(t, { x: v.cat[0], z: v.cat[1] });
+    aim(v);
+    renderer.render(scene, camera);
+    showTags(true, { x: 0, y: 0, w: innerWidth, h: innerHeight });
+    return name;
+  };
+  window.__stats = () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles });
+  window.__ready = true;
+</script>
