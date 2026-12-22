@@ -12,6 +12,7 @@
   import { buildCat } from '/src/cat/model.js';
   import { loadClockbendStages } from '/src/world/clockbendstages.js';
   import { build } from '/src/world/clockbend.js';
+  import * as U from '/src/world/clockbendundergrowth.js';
   import { applyDusk } from '/src/render/dusk.js';
 
   const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
@@ -21,7 +22,7 @@
   await loadClockbendStages();
   const scene = new THREE.Scene();
   const area = build(scene, {});
-  try { const u = await import(/* @vite-ignore */ ['/src/world', 'clockbendundergrowth.js'].join('/')); window.__tick = (t) => u.tickUndergrowth(t, null); } catch { window.__tick = () => {}; }
+  { const u = U; window.__strip = () => { if (location.search.includes('before')) u.drawUndergrowth(scene, 'lite'); }; window.__tick = (t) => u.tickUndergrowth(t, null); window.__ug = () => u.undergrowthTriangles(); }
   scene.environment = env;
   scene.environmentIntensity = 0.45;
   const sun = createSun();
@@ -47,6 +48,7 @@
   };
   window.__spots = Object.keys(SPOTS);
   window.__shot = (name) => {
+    window.__strip?.();
     const [x, z, deg, h] = SPOTS[name];
     if (deg === 'plan') {
       cat.visible = false;
@@ -70,6 +72,6 @@
     window.__tick(0); renderer.render(scene, camera);
     return name;
   };
-  window.__stats = () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles });
+  window.__stats = () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, undergrowth: window.__ug?.() });
   window.__ready = true;
 </script>
