@@ -8,6 +8,7 @@ import * as THREE from 'three';
 import { hash01 } from './hashmath.js';
 import { makeDrift } from './naturewater.js';
 import * as P from './castlehillplan.js';
+import { wildPlan } from './castlehillwildplan.js';
 
 /** @typedef {{ name?: string, shadows?: boolean, rung?: number, bare?: boolean } | null | undefined} Tier */
 export const WEATHER_TRI_CAP = 2500;
@@ -31,6 +32,8 @@ function fits(/** @type {number} */ x, /** @type {number} */ z, /** @type {numbe
   for (let k = 0; k < 8; k++) if (Math.abs(GROUND.y(x + Math.cos(k * 0.785) * r * 2.2, z + Math.sin(k * 0.785) * r * 2.2)) > 0.02) return false; // level turf all round
   if (z < P.DITCH.maxZ + 6) return false;
   if (COLLIDERS.some((c) => Math.hypot(x - c.x, z - c.z) < c.r + r * 2.2 + 0.6)) return false;
+  const w = wildPlan(), spots = [...w.rabbits, ...w.rabbits.map((q) => q.to), w.mound, w.hog, w.toad]; // the wild animals' own ground (round two): keep a puddle off every one of their spots
+  if (spots.some((q) => Math.hypot(x - q.x, z - q.z) < r * 1.5 + 1.4)) return false;
   return Math.hypot(x - P.BENCH.x, z - P.BENCH.z) > r * 2.2 + 1.2 && Math.hypot(x - P.CASTLEHILL_SPAWN.x, z - P.CASTLEHILL_SPAWN.z) > r * 2.2 + 2.2;
 }
 
