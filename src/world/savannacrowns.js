@@ -50,8 +50,8 @@ function limb(/** @type {ReturnType<typeof sink>} */ o, x0, y0, z0, x1, y1, z1, 
   const b = [[x1 + px * r1, y1, z1 + pz * r1], [x1 + pz * r1, y1, z1 - px * r1], [x1 - px * r1, y1, z1 - pz * r1], [x1 - pz * r1, y1, z1 + px * r1]];
   for (let i = 0; i < 4; i++) {
     const m = (i + 1) % 4;
-    o.tri(a[i], a[m], b[m], C.limb, C.limb, C.limb);
-    o.tri(a[i], b[m], b[i], C.limb, C.limb, C.limb);
+    o.tri(a[i], b[m], a[m], C.limb, C.limb, C.limb);
+    o.tri(a[i], b[i], b[m], C.limb, C.limb, C.limb);
   }
 }
 
@@ -78,7 +78,7 @@ export function crownGeometry(/** @type {readonly Tree[]} */ trees, half = false
       const a = yaw + k * (2.1 + hash01(t.x, t.z, 30 + k) * 1.2), d = (1.2 + 0.6 * hash01(t.x, t.z, 33 + k)) * s * spread * (kind === 'broad' ? 0.6 : 1);
       const px = b.x + Math.cos(a) * d, pz = b.z + Math.sin(a) * d, py = cy + (hash01(t.x, t.z, 36 + k) - 0.3) * 0.9 * s;
       const r2 = R * (0.6 + 0.2 * hash01(t.x, t.z, 39 + k));
-      limb(o, b.x, b.y * lift - 0.55 * s, b.z, px, py - 0.25 * r2, pz, 0.24 * s, 0.2 * s);
+      limb(o, b.x + (px < b.x ? -0.55 : 0.55) * s, 3.2 * s, b.z, px, py - 0.25 * r2, pz, 0.14 * s, 0.12 * s); // grows out of the middle of a fork arm
       pad(o, px, py, pz, r2, flat * r2, (kind === 'broad' ? 0.2 : 0.09) * r2, 5, 50 + k * 7, hash01(t.x, t.z, 42 + k) > 0.5 ? lit : C.mid);
     }
     if (kind === 'tall') limb(o, b.x, 2.4 * s, b.z, b.x, cy, b.z, 0.2 * s, 0.1 * s); // a taller trunk reaches the lifted crown
