@@ -300,6 +300,69 @@ describe('Alpine Village: firewood stacked at the chalets (beauty pass)', () => 
   });
 });
 
+const WP = await import('../src/world/alpinewildplan.js');
+const WG = await import('../src/world/alpinewildgeo.js');
+const WS = await import('../src/placestory/alpine/spots.js');
+describe('Alpine Village: wild marmots and mountain hares (beauty pass)', () => {
+  const high = WP.wildPlan('high'), low = WP.wildPlan('low');
+  const solids = P.alpineVillageColliders();
+  const mk = (/** @type {any} */ tier, /** @type {boolean} */ reducedMotion) => { const s = new THREE.Scene(), life = build(s).life({ scene: s, reducedMotion, tier }); return { s, life }; };
+  const meshesIn = (/** @type {THREE.Object3D} */ root) => { let n = 0; root.traverse((o) => { if (/** @type {any} */ (o).isMesh) n++; }); return n; };
+  it('keeps three marmots and two hares at seeded homes, the same every time, inside the walk and off every path', () => {
+    expect(high.filter((w) => w.kind === 'marmot').length).toBe(3);
+    expect(high.filter((w) => w.kind === 'hare').length).toBe(2);
+    expect(WP.wildPlan('high')).toEqual(high);
+    for (const w of high) {
+      expect(w.x).toBeGreaterThan(B.minX + 3); expect(w.x).toBeLessThan(B.maxX - 3);
+      expect(w.z).toBeGreaterThan(B.minZ + 6); expect(w.z).toBeLessThan(B.maxZ - 4);
+      expect(P.pathGap(w.x, w.z), `${w.kind} ${w.x},${w.z} off the path`).toBeGreaterThan(2);
+      expect(P.pathGap(w.home.x + 0.7, w.home.z), 'a hop stays off the path').toBeGreaterThan(1.5);
+    }
+  });
+  it('stands clear of every collider, the story points and the other animals, so needs no new collider', () => {
+    for (const w of high) {
+      for (const c of solids) expect(Math.hypot(w.x - c.x, w.z - c.z), `${w.x},${w.z}`).toBeGreaterThan(c.r + 1);
+      for (const a of WS.ANIMALS) expect(Math.hypot(w.x - a.at.x, w.z - a.at.z)).toBeGreaterThan(4);
+      for (const p of [WS.BELL_POST, WS.CHEESE, WS.HOME]) expect(Math.hypot(w.x - p.x, w.z - p.z)).toBeGreaterThan(4);
+      for (const p of P.ALPINE_POIS) expect(Math.hypot(w.x - p.x, w.z - p.z)).toBeGreaterThan(3);
+    }
+    expect(build(new THREE.Scene()).colliders).toEqual(P.alpineVillageColliders());
+  });
+  it('draws under 2,500 triangles in three draws, LOW at most half the animals, LITE none, with no light', () => {
+    const g = [WG.marmotGeometry(), WG.hareGeometry(), WG.homesGeometry(WP.wildHomes())];
+    const drawn = (/** @type {typeof high} */ plan) => plan.reduce((n, w) => n + WG.triCount(w.kind === 'marmot' ? g[0] : g[1]), 0);
+    expect(drawn(high) + WG.triCount(g[2])).toBeLessThanOrEqual(2500);
+    expect(low.length).toBeLessThanOrEqual(high.length / 2);
+    expect(drawn(low)).toBeLessThanOrEqual(drawn(high) / 2);
+    expect(WP.wildPlan('lite')).toEqual([]);
+    for (const x of g) x.dispose();
+    const hi = mk(null, false), lo = mk({ name: 'low' }, false), lite = mk({ bare: true }, false);
+    expect(hi.s.getObjectByName('alpine:wild')).toBeDefined();
+    expect(meshesIn(hi.s.getObjectByName('alpine:wild') ?? hi.s), 'three draws').toBe(3);
+    expect(lite.s.getObjectByName('alpine:wild')).toBeUndefined();
+    expect(lo.life.wild.marmots.count + lo.life.wild.hares.count).toBe(low.length);
+    let lights = 0; hi.s.traverse((o) => { if (/** @type {any} */ (o).isLight) lights++; });
+    expect(lights).toBe(0);
+    expect(hi.life.wild.marmots.castShadow).toBe(false);
+    for (const r of [hi, lo, lite]) { r.life.dispose(); r.life.dispose(); }
+  });
+  it('holds the same sitting frame under reduced motion, moves with the clock otherwise, and looks at the cat without fleeing', () => {
+    const frame = (/** @type {boolean} */ rm) => { const { life } = mk(null, rm); const a = JSON.stringify(life.wild.poses()); for (let i = 0; i < 40; i++) life.update(0.25, i, { x: high[0].x + 2, z: high[0].z + 2 }); const b = JSON.stringify(life.wild.poses()); life.dispose(); return [a, b]; };
+    const [a, b] = frame(true), [c, d] = frame(false);
+    expect(b).toBe(a); expect(c).toBe(a); expect(d).not.toBe(a);
+    const pose = WP.newWildPose(), w = high[0];
+    WP.wildPose(w, 5, { x: w.x, z: w.z + 3 }, pose);
+    expect(pose.look).toBeGreaterThan(0.9);
+    expect(Math.hypot(pose.x - w.x, pose.z - w.z), 'it stays where it sits').toBeLessThan(0.01);
+    expect(pose.yaw).toBeCloseTo(0, 1); // turned to her (she is due south, +z)
+    for (let t = 0; t < 60; t += 0.5) { const q = WP.wildPose(high[3], t, undefined, WP.newWildPose()); expect(Math.hypot(q.x - high[3].x, q.z - high[3].z)).toBeLessThan(0.8); expect(P.pathGap(q.x, q.z)).toBeGreaterThan(1.5); }
+  });
+  it('draws no random number, no clock, and no words', () => {
+    for (const f of ['alpinewild', 'alpinewildplan', 'alpinewildgeo']) expect(readSource(`src/world/${f}.js`), f).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(/);
+    expect(readSource('src/world/alpinewildplan.js')).not.toMatch(/from 'three'/);
+  });
+});
+
 // ---- slice 4: the story (The Bells of the Village, src/placestory/alpine/) -----------------------------------------------------------------------------------------------------------------------
 const { storyRow } = await import('../src/placestory/hook.js');
 const { STORY_PLACE_IDS, cleanPlaceStories } = await import('../src/placestory/save.js');
