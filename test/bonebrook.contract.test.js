@@ -620,6 +620,111 @@ describe('Bonebrook Valley: the story (Dottie Finds Her Herd, stages 1 and 2)', 
   });
 });
 
+describe('Bonebrook Valley beauty pass: rock and bark (bonebrookrock.js)', () => {
+  const RK = async () => await import('../src/world/bonebrookrock.js');
+  /** How far (x, z) is out from the wall's face line (negative: inside the rock). */
+  const faceDistance = (w, x, z) => (x - w.x1) * w.nx + (z - w.z1) * w.nz;
+  it('is the same every time, with a capped count, and draws no random number and reads no clock', async () => {
+    const M = await RK();
+    const plan = M.rockPlan();
+    expect(JSON.stringify(M.rockPlan())).toBe(JSON.stringify(plan));
+    expect(M.planTris(plan)).toBeGreaterThan(1500);
+    expect(M.planTris(plan)).toBeLessThanOrEqual(M.RB.maxTris);
+    expect(plan.map((w) => w.id)).toEqual(P.WALLS.map((w) => w.id));
+    expect(readSource('src/world/bonebrookrock.js')).not.toMatch(/Math\.random\(|Date\.now\(|performance\.now\(/);
+  });
+  it('lies on the valley walls: inside the place, never further out than the walls own colliders, off every path and clear of the tent, the frame, the nest, the lookout, the ribs and the tree ferns', async () => {
+    const M = await RK();
+    const plan = M.rockPlan(), others = [
+      ...P.treeFerns().map((t) => ({ x: t.x, z: t.z, r: 0.3 * t.s })), { x: P.TENT.x, z: P.TENT.z, r: 2.5 }, { x: P.FRAME.x, z: P.FRAME.z, r: 2.5 }, { x: P.NEST.x, z: P.NEST.z, r: P.NEST.r }, { x: P.LOOKOUT.x, z: P.LOOKOUT.z, r: P.LOOKOUT.r },
+      ...P.ribArches().map((a) => ({ x: a.x, z: a.z, r: 0.3 })),
+    ];
+    plan.forEach((w, i) => {
+      const wall = P.WALLS[i];
+      for (const q of w.samples) for (const r of q.rows) {
+        const x = w.x1 + w.ax * q.s + w.nx * r.t, z = w.z1 + w.az * q.s + w.nz * r.t;
+        expect(faceDistance(wall, x, z), `${w.id} ${q.s}`).toBeLessThanOrEqual(0.6); // the collider line reaches 0.3 out and the cat 0.3 more
+        expect(x >= P.BONEBROOK_BOUNDS.minX && x <= P.BONEBROOK_BOUNDS.maxX && z >= P.BONEBROOK_BOUNDS.minZ && z <= P.BONEBROOK_BOUNDS.maxZ, `${w.id} ${x},${z} inside`).toBe(true);
+        expect(P.pathGap(x, z), `${w.id} ${x},${z} off the paths`).toBeGreaterThan(0.3);
+        for (const c of others) expect(Math.hypot(x - c.x, z - c.z), `${w.id} ${x},${z} clear of ${c.x},${c.z}`).toBeGreaterThan(c.r);
+        expect(r.y).toBeGreaterThan(-0.2);
+        expect(r.y).toBeLessThan(wall.h * 1.2 + 0.2);
+      }
+    });
+  });
+  it('is real layered rock: six or more layers that run level along the wall, one continuous profile (no loose slabs), a spread of tones, the dug face left flat', async () => {
+    const M = await RK(), plan = M.rockPlan(), dig = plan[0];
+    expect(dig.samples.every((q) => q.rows.length === dig.samples[0].rows.length)).toBe(true);
+    expect(dig.samples[0].rows.length).toBeGreaterThanOrEqual(11);
+    const lay = dig.samples.map((q) => q.rows[2].y); // the first layer's top, along the whole wall: level to a hand's width or two
+    expect(Math.max(...lay) - Math.min(...lay)).toBeLessThan(0.7);
+    const geo = M.rockGeometry(plan);
+    expect(geo.attributes.color.count).toBe(geo.attributes.position.count);
+    expect(geo.attributes.uv.count).toBe(geo.attributes.position.count);
+    const col = geo.attributes.color;
+    let lo = 9, hi = 0;
+    for (let i = 0; i < col.count; i++) { const l = col.getX(i) + col.getY(i) + col.getZ(i); lo = Math.min(lo, l); hi = Math.max(hi, l); }
+    expect(hi / lo).toBeGreaterThan(1.8); // pale cream to dark varnish and red mudstone: not one tint
+    const S = P.SKELETON, flat = dig.samples.filter((q) => { const x = dig.x1 + dig.ax * q.s; return x > S.x - 1 && x < S.x + 10; });
+    expect(flat.length).toBeGreaterThan(4);
+    for (const q of flat) for (const r of q.rows) expect(r.t, `x ${dig.x1 + dig.ax * q.s}`).toBeLessThan(0.45); // the bones and their patches stand clear of it
+  });
+  it('draws one mesh, about half on the low rung, none on the lite one, comes and goes with the life, and the colliders are untouched', async () => {
+    const M = await RK();
+    const tris = (/** @type {THREE.Scene} */ s) => s.children.reduce((n, o) => n + (/** @type {THREE.Mesh} */ (o).geometry?.attributes.position.count ?? 0) / 3, 0);
+    const full = new THREE.Scene(), low = new THREE.Scene(), lite = new THREE.Scene();
+    const a = M.createRock({ scene: full }), b = M.createRock({ scene: low, tier: { name: 'low' } }), c = M.createRock({ scene: lite, tier: { shadows: false } });
+    expect(full.children).toHaveLength(1);
+    expect(tris(full)).toBeLessThanOrEqual(2500);
+    expect(tris(low)).toBeLessThanOrEqual(tris(full) * 0.55);
+    expect(tris(low)).toBeGreaterThan(tris(full) * 0.3);
+    expect(lite.children).toHaveLength(0);
+    const colliders = JSON.stringify(P.bonebrookColliders());
+    const scene = new THREE.Scene(), area = build(scene);
+    expect(JSON.stringify(area.colliders)).toBe(colliders);
+    const before = scene.children.length, life = area.life({ reducedMotion: false });
+    expect(scene.getObjectByName('bonebrook:rock')).toBeDefined();
+    expect(scene.children.length).toBe(before + 1); // inside the life's own group: the scene gains the one group, as before
+    expect(scene.getObjectByName('bonebrook:life').children).toContain(scene.getObjectByName('bonebrook:rock'));
+    life.dispose();
+    expect(scene.getObjectByName('bonebrook:rock')).toBeUndefined();
+    const liteScene = new THREE.Scene(), liteLife = build(liteScene).life({ tier: { shadows: false } });
+    expect(liteScene.getObjectByName('bonebrook:rock')).toBeUndefined();
+    liteLife.dispose();
+    a.dispose(); b.dispose(); c.dispose();
+    expect(full.children).toHaveLength(0);
+  });
+  it('carries the layers round the two wall ends that face each other across the ribs gap: same every time, level with the wall layers, inside the colliders, off the path, within the budget', async () => {
+    const M = await RK(), ends = M.rockEnds(), plan = M.rockPlan();
+    expect(JSON.stringify(M.rockEnds())).toBe(JSON.stringify(ends));
+    expect(ends.map((e) => e.id)).toEqual(['dig-end', 'north-end']);
+    expect(M.planTris([...plan, ...ends])).toBeLessThanOrEqual(M.RB.maxTris);
+    const colliders = P.bonebrookColliders();
+    ends.forEach((e, k) => {
+      const wall = plan[k]; // (dig, north)
+      const mine = wall.samples[k ? 0 : wall.samples.length - 1].rows.map((r) => r.y), here = e.samples[1].rows.map((r) => r.y);
+      expect(here.length).toBe(mine.length);
+      mine.forEach((y, i) => { if (i > 0 && i < mine.length - 1) expect(Math.abs(y - here[i]), `layer ${i}`).toBeLessThan(0.45); }); // the same strata, level round the corner
+      for (const q of e.samples) for (const r of q.rows) {
+        const x = e.x1 + e.ax * q.s + e.nx * r.t, z = e.z1 + e.az * q.s + e.nz * r.t;
+        expect(P.pathGap(x, z), `${e.id} ${x},${z}`).toBeGreaterThan(1.5);
+        expect(x >= P.BONEBROOK_BOUNDS.minX && x <= P.BONEBROOK_BOUNDS.maxX && z >= P.BONEBROOK_BOUNDS.minZ && z <= P.BONEBROOK_BOUNDS.maxZ).toBe(true);
+        expect(colliders.some((c) => Math.hypot(x - c.x, z - c.z) < c.r + 0.35), `${e.id} ${x},${z} within a collider`).toBe(true); // the cat cannot stand inside it
+      }
+    });
+    expect(M.planTris(M.rockEnds(true))).toBeLessThanOrEqual(M.planTris(ends) * 0.6);
+  });
+  it('holds one still picture: nothing moves, so reduced motion and full motion are the same geometry', async () => {
+    const M = await RK();
+    const pos = () => Array.from(M.rockGeometry(M.rockPlan()).attributes.position.array.slice(0, 900));
+    expect(pos()).toEqual(pos());
+    const scene = new THREE.Scene(), a = M.createRock({ scene }), before = Array.from(a.mesh.geometry.attributes.position.array.slice(0, 300));
+    a.update(1 / 30, 10);
+    expect(Array.from(a.mesh.geometry.attributes.position.array.slice(0, 300))).toEqual(before);
+    a.dispose();
+  });
+});
+
 describe('Bonebrook Valley: the beauty pass (ground texture)', () => {
   it('dresses the lawn with a grain map, a bump and a patch map (the lawn\'s own material, no extra draw call), the same every time', async () => {
     const S = await import('../src/world/bonebrooksoil.js');

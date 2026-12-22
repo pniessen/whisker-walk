@@ -1,6 +1,6 @@
 // The Lake and Fen at Dusk contract: every pass's guarantees in one file (docs/test-diet.md). A NEW PASS ADDS ROWS HERE, not a new test file.
 // Slice 1 (the place): the plan's numbers, that the cat's arrival is on a path, that no path runs into the water, and that the built place is what the plan says.
-import { describe, it, expect, afterEach } from 'vitest';
+import { describe, it, expect, afterEach, beforeAll } from 'vitest';
 import * as THREE from 'three';
 import { readFileSync } from 'node:fs';
 import { stubCanvasDocument } from './helpers/canvas.js';
@@ -550,6 +550,73 @@ describe('Lake and Fen at Dusk: the story (Glim\'s Light, stages 1 and 2)', () =
     expect(story.scene.glowNow().every((v) => v > SR.GLOW.floor)).toBe(true); // (the whole boardwalk glows)
     story.dispose();
     expect(rig.scene.getObjectByName('lakefen-story')).toBeUndefined();
+  });
+});
+
+describe('Lake and Fen at Dusk: rock and bark (beauty pass, 2026-12-21)', () => {
+  const kitMesh = (/** @type {string} */ quality) => {
+    const sc = new THREE.Scene();
+    build(sc, { water: { quality } });
+    let tris = 0;
+    /** @type {Record<string, number>} */ const names = {};
+    sc.traverse((o) => {
+      const m = /** @type {THREE.Mesh} */ (o);
+      if (m.isMesh && m.name.startsWith('lakefen')) { tris += m.geometry.attributes.position.count / 3; names[m.name] = (names[m.name] ?? 0) + 1; }
+    });
+    return { sc, tris, names };
+  };
+  /** @type {any} */ let Bk;
+  /** @type {ReturnType<typeof kitMesh>} */ let high, low, lite;
+  beforeAll(async () => {
+    Bk = await import('../src/world/lakefenbark.js');
+    high = kitMesh('high'); low = kitMesh('low'); lite = kitMesh('lite');
+  });
+  it('draws the same seeded result every time (the same triangles, corner for corner)', () => {
+    const one = () => { const s = Bk.soup(); Bk.rock(s, { x: 1, y: 0, z: 2, r: 0.4, hex: 0x8c8a94, seed: 7 }); return Bk.toGeometry(s); };
+    const a = one(), b = one();
+    expect(Array.from(a.attributes.position.array)).toEqual(Array.from(b.attributes.position.array));
+    expect(Array.from(a.attributes.color.array)).toEqual(Array.from(b.attributes.color.array));
+    expect(Bk.shoreStones()).toEqual(Bk.shoreStones());
+    expect(high.tris).toBe(kitMesh('high').tris);
+  });
+  it('puts the shore stones in the lake\'s edge water: inside the bounds, off every path, the jetty, the canoe and every collider, never on land', () => {
+    const stones = Bk.shoreStones();
+    expect(stones.length).toBeGreaterThan(6);
+    expect(stones.length).toBeLessThanOrEqual(15);
+    for (const s of stones) {
+      expect(inside(s.x, s.z, 1), `${s.x},${s.z}`).toBe(true);
+      expect(inWater(solid, s.x, s.z), `${s.x},${s.z} is in the lake`).toBe(true);
+      expect(P.pathGap(s.x, s.z), `${s.x},${s.z} off the paths`).toBeGreaterThan(0.5);
+      expect(Math.hypot(s.x - P.CANOE.x, s.z - P.CANOE.z)).toBeGreaterThan(2.5);
+      expect(s.r).toBeLessThan(0.8);
+      for (const c of P.lakefenColliders()) expect(Math.hypot(s.x - c.x, s.z - c.z), 'clear of a collider').toBeGreaterThan(c.r + s.r);
+      expect(s.x > P.JETTY.minX - 1 && s.x < P.JETTY.maxX + 1 && s.z > P.JETTY.minZ - 1 && s.z < P.JETTY.maxZ + 1).toBe(false);
+    }
+  });
+  it('adds no mesh and no draw call (it goes into the buckets the place already had), and no light', () => {
+    expect(Object.keys(high.names).sort()).toEqual(Object.keys(lite.names).sort());
+    let lights = 0;
+    high.sc.traverse((o) => { if (/** @type {THREE.Light} */ (o).isLight) lights++; });
+    expect(lights).toBe(0);
+  });
+  it('stays under 2,500 new triangles on high, at most half of that on low, and none on lite', () => {
+    const added = high.tris - lite.tris, addedLow = low.tris - lite.tris;
+    expect(added).toBeGreaterThan(500);
+    expect(added).toBeLessThanOrEqual(2500);
+    expect(addedLow).toBeGreaterThan(0);
+    expect(addedLow).toBeLessThanOrEqual(added / 2);
+    expect(Bk.barkLevel('lite')).toBe(0);
+    expect(Bk.barkLevel('bare')).toBe(0);
+    expect(Bk.barkLevel('low')).toBe(0.5);
+    expect(Bk.barkLevel('high')).toBe(1);
+    expect(Bk.stageBark(0)).toBeNull();
+  });
+  it('is a still picture: no clock, no Math.random, nothing that moves (so reduced motion holds the same frame)', () => {
+    const src = readSource('src/world/lakefenbark.js');
+    expect(src).not.toMatch(/Math\.random|performance\.now|Date\.now|requestAnimationFrame|\bclock\b/i);
+  });
+  it('keeps every collider exactly as the plan has it', () => {
+    expect(build(new THREE.Scene(), { water: { quality: 'high' } }).colliders).toEqual(P.lakefenColliders());
   });
 });
 
