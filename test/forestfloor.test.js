@@ -318,7 +318,8 @@ describe('the Pines floor', () => {
     // beauty round (pinesbeauty.js): twigs, roots, fairy rings and path tufts
     // folded into this mesh (+910, no new mesh), 67,403 -> 68,313; cap re-pinned
     // ISL-1: the island's bridge leaves are one more mesh (+3 triangles), 68,313 -> 68,316
-    expect(tris).toBeLessThanOrEqual(68_400);
+    // Island far view (islandfar.js): the ridges and the clouds are two more meshes, +1,272 triangles, 68,316 -> 69,588; cap raised to 69,700 (1.02 times the 68,316 of 2026-12-21, under the 1.25 limit)
+    expect(tris).toBeLessThanOrEqual(69_700);
 
     // the ground carries pinesGroundTint: its colours over an untinted twin's
     const ground = scene.children.find((o) => o.userData?.ground && o.isMesh);

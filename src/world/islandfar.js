@@ -16,7 +16,7 @@ export const RIDGES = Object.freeze([
   Object.freeze({ r: 215, lo: 13, hi: 22, haze: 0.34, seed: 67 }),
   Object.freeze({ r: 260, lo: 16, hi: 27, haze: 0.54, seed: 71 }),
 ]);
-export const SEGS = 64; // 5.6 degrees a step round the ring
+export const SEGS = 56; // 6.4 degrees a step round the ring
 export const BASE_DROP = 14; // each ridge's foot is sunk this far below the ground
 export const STILL_T = 25; // the held moment under reduced motion
 export const HAZE = 0xc8d0c4; // the Pines' sky horizon (pines.js applySky): the colour every foot fades into
@@ -65,7 +65,7 @@ function countryAt(/** @type {number} */ a, /** @type {THREE.Color} */ out) {
   return out.lerp(_blue.setHex(0x8199b6), 0.45);
 }
 
-/** The ridges as one geometry (vertex colours): per ring a crest row (the lit, paler scrub), an upper row (a third down), a lower row (darker conifer slope, then the haze) and a foot row sunk in the haze. */
+/** The ridges as one geometry (vertex colours): per ring a crest row (the lit, paler top), a slope row (half way down, the haze coming in) and a foot row sunk in the haze. */
 export function ridgeGeometry(/** @type {readonly typeof RIDGES[number][]} */ ridges, /** @type {number} */ horizon = HAZE) {
   _haze.setHex(horizon);
   _warm.setHex(0xfff0d8);
@@ -78,15 +78,14 @@ export function ridgeGeometry(/** @type {readonly typeof RIDGES[number][]} */ ri
       const sunward = Math.max(0, (x * SUN.x + z * SUN.z) / (Math.hypot(x, z) * Math.hypot(SUN.x, SUN.z)));
       countryAt(a, _t);
       _a.copy(_t).multiplyScalar(patch * 1.12).lerp(_haze, h.haze).lerp(_warm, sunward * 0.16); // the crest: the paler top, hazed, then the low sun's rim
-      _b.copy(_t).multiplyScalar(patch * 0.98).lerp(_haze, h.haze + 0.2); // the upper slope
-      _c.copy(_t).multiplyScalar(patch * 0.82).lerp(_haze, h.haze * 0.6 + 0.5); // the lower slope: conifer, a little darker, the haze coming in
+      _b.copy(_t).multiplyScalar(patch * 0.9).lerp(_haze, h.haze * 0.7 + 0.35); // the slope: a little darker, the haze coming in
       _d.copy(_haze); // the foot is the haze itself
-      pos.push(x, crest, z, x, crest * 0.68, z, x, crest * 0.28, z, x, -BASE_DROP, z);
-      col.push(_a.r, _a.g, _a.b, _b.r, _b.g, _b.b, _c.r, _c.g, _c.b, _d.r, _d.g, _d.b);
+      pos.push(x, crest, z, x, crest * 0.5, z, x, -BASE_DROP, z);
+      col.push(_a.r, _a.g, _a.b, _b.r, _b.g, _b.b, _d.r, _d.g, _d.b);
     }
     for (let i = 0; i < SEGS; i++) {
-      const c = first + i * 4, n = c + 4;
-      for (let k = 0; k < 3; k++) idx.push(c + k, n + k, c + k + 1, n + k, n + k + 1, c + k + 1);
+      const c = first + i * 3, n = c + 3;
+      for (let k = 0; k < 2; k++) idx.push(c + k, n + k, c + k + 1, n + k, n + k + 1, c + k + 1);
     }
   }
   const g = new THREE.BufferGeometry();
@@ -104,7 +103,7 @@ export function cloudPlan(/** @type {string} */ level) {
     const a = (i / 4) * TAU + 0.5 + hash01(i, 3, 81) * 0.7, r = 225 + (i % 2) * 14;
     const { x, z } = ringAt({ r }, a);
     const len = 40 + hash01(i, 7, 83) * 24;
-    const puffs = [-0.5, -0.17, 0.17, 0.5].map((u, k) => ({ u: u * len, s: [8, 12.5, 14, 9][k] * (0.85 + hash01(i, k, 85) * 0.3) }));
+    const puffs = [-0.3, 0, 0.3].map((u, k) => ({ u: u * len, s: [10, 15, 11][k] * (0.85 + hash01(i, k, 85) * 0.3) }));
     out.push({ a, r, x, z, y: 17 + hash01(i, 6, 82) * 9, puffs });
   }
   return level === 'low' ? out.filter((_, i) => i % 2 === 0) : out;
@@ -117,7 +116,7 @@ export function cloudGeometry(/** @type {ReturnType<typeof cloudPlan>} */ plan) 
   for (const c of plan) {
     const cos = Math.cos(c.a), sin = Math.sin(c.a);
     for (const p of c.puffs) {
-      const g = new THREE.SphereGeometry(1, 10, 4, 0, TAU, 0, Math.PI / 2).toNonIndexed(), q = g.attributes.position;
+      const g = new THREE.SphereGeometry(1, 10, 3, 0, TAU, 0, Math.PI / 2).toNonIndexed(), q = g.attributes.position;
       for (let i = 0; i < q.count; i++) {
         const lx = q.getX(i) * p.s * 1.35, ly = q.getY(i) * p.s * 0.95, lz = q.getZ(i) * p.s * 0.9; // wide and round, a flat underside
         const t = Math.min(1, ly / (0.95 * p.s));

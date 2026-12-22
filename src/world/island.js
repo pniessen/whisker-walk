@@ -397,7 +397,7 @@ function bridgeLeaves(/** @type {{ x: number, z: number, i: number }[]} */ spots
 // Builds the island's landmarks and bushes into the scene, and returns their
 // colliders and perches for pines.js to append to its own. Every mesh a test
 // looks for is named.
-export function buildIsland(/** @type {THREE.Scene} */ scene, { wind, tier, still } = /** @type {{ wind?: NonNullable<Parameters<typeof b.bush>[2]>['wind'], tier?: Parameters<typeof addIslandFar>[1]['tier'], still?: boolean }} */ ({})) {
+export function buildIsland(/** @type {THREE.Scene} */ scene, { wind, tier, still } = /** @type {{ wind?: NonNullable<Parameters<typeof b.bush>[2]>['wind'], tier?: import('./islandfar.js').Tier, still?: boolean }} */ ({})) {
   const colliders = [];
   const perches = ISLAND_PERCHES.map((/** @type {{ x: number, z: number, y: number, kind: string, label?: string, vantage?: boolean }} */ p) => ({ ...p }));
 
