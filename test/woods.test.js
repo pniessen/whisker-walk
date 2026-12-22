@@ -605,8 +605,8 @@ describe('Woods dusk fireflies (WDS-4): one pooled Points, no mesh, no light', (
     const a = build(sc, { water: { quality, reducedMotion } });
     return { sc, a, pts: sc.children.filter((o) => o.isPoints && o.name === 'woods:fireflies') };
   };
-  const tris = (sc) => { let n = 0; sc.traverse((o) => { if (o.isMesh) n += (o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count) / 3; }); return n; };
-  const meshes = (sc) => { let n = 0; sc.traverse((o) => { if (o.isMesh) n++; }); return n; };
+  const tris = (sc) => { let n = 0; sc.traverse((o) => { if (o.isMesh && !o.name.startsWith('woods:far')) n += (o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count) / 3; }); return n; };
+  const meshes = (sc) => { let n = 0; sc.traverse((o) => { if (o.isMesh && !o.name.startsWith('woods:far')) n++; }); return n; };
   const count = (sc, test) => { let n = 0; sc.traverse((o) => { if (test(o)) n++; }); return n; };
   const hi = buildWith('high');
   const lite = buildWith({ name: 'lite', rung: 5 });
@@ -683,5 +683,70 @@ describe('Woods dusk fireflies (WDS-4): one pooled Points, no mesh, no light', (
     expect(Math.min(...glow)).toBeGreaterThan(0);
     const q = hi.pts[0]; const a0 = Array.from(q.geometry.attributes.position.array); q.userData.fireflies.update(20);
     expect(Array.from(q.geometry.attributes.position.array)).not.toEqual(a0);
+  });
+});
+
+// ---- the far view (beauty pass): src/world/woodsfar.js ----------------------------------------------------------------------------------------------------------------------------
+const FAR = await import('../src/world/woodsfar.js');
+const { readSource } = await import('./helpers/readsrc.js');
+describe('The Woods: the far view (beauty pass)', () => {
+  const mk = (quality, reducedMotion = false) => { const sc = new THREE.Scene(); const a = build(sc, { water: { quality, reducedMotion } }); return { sc, a }; };
+  const ridges = (sc) => sc.getObjectByName('woods:far-ridges');
+  const tris = (o) => (o ? (o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count) / 3 : 0);
+  const sig = (o) => Array.from(o.geometry.attributes.position.array.slice(0, 900)).join(',') + '|' + Array.from(o.geometry.attributes.color.array.slice(0, 900)).join(',');
+
+  it('draws the same ridges every time (seeded), as one merged mesh within the triangle budget', () => {
+    const a = mk(), b = mk();
+    expect(sig(ridges(a.sc))).toBe(sig(ridges(b.sc)));
+    const r = ridges(a.sc);
+    expect(a.sc.children.filter((o) => o.name === 'woods:far-ridges')).toHaveLength(1);
+    expect(tris(r)).toBeGreaterThan(0);
+    expect(tris(r)).toBeLessThanOrEqual(2500);
+    expect(r.castShadow).toBe(false); expect(r.receiveShadow).toBe(false);
+    expect(r.userData.noCast).toBe(true); expect(r.userData.noContactShadow).toBe(true);
+    expect(r.material.map ?? null).toBeNull();
+  });
+
+  it('keeps every ridge far outside the walk (the grown strip too): off the paths, the colliders and every story point', () => {
+    const { sc, a } = mk();
+    const p = ridges(sc).geometry.attributes.position;
+    const grown = { minX: -50, maxX: 50, minZ: -50, maxZ: 90 };
+    let m = Infinity;
+    for (let i = 0; i < p.count; i++) m = Math.min(m, rectDist(grown, p.getX(i), p.getZ(i)));
+    expect(m).toBeGreaterThan(45);
+    for (const c of a.colliders) expect(Math.hypot(c.x - FAR.CENTRE.x, c.z - FAR.CENTRE.z)).toBeLessThan(FAR.RIDGES[0].r - 20);
+  });
+
+  it('keeps the lake side (the island and its tree) and the cottage side low, so they keep their sky', () => {
+    for (const h of FAR.RIDGES) {
+      const lake = FAR.crestAt(h, (315 * Math.PI) / 180), east = FAR.crestAt(h, (100 * Math.PI) / 180), south = FAR.crestAt(h, Math.PI);
+      expect(lake).toBeLessThanOrEqual(h.lo * 0.7);
+      expect(east).toBeLessThan(h.hi * 0.8);
+      expect(south).toBeGreaterThanOrEqual(h.lo * 0.9);
+    }
+  });
+
+  it('is capped by the tier: LOW draws at most half, LITE none', () => {
+    const full = tris(ridges(mk('high').sc)), low = tris(ridges(mk({ name: 'low', rung: 3 }).sc)), lite = ridges(mk({ bare: true, rung: 7 }).sc);
+    expect(low).toBeGreaterThan(0);
+    expect(low).toBeLessThanOrEqual(full / 2 + 1);
+    expect(lite).toBeUndefined();
+  });
+
+  it('never moves: the same under reduced motion, and its colours follow the sky\'s own horizon colour', () => {
+    const still = mk('high', true), live = mk('high', false);
+    expect(sig(ridges(still.sc))).toBe(sig(ridges(live.sc)));
+    const r = ridges(still.sc), c = r.geometry.attributes.color;
+    for (let i = 0; i < c.count; i++) expect(Math.max(c.getX(i), c.getY(i), c.getZ(i))).toBeLessThanOrEqual(1.0001); // a ratio of the horizon colour: never brighter than the sky
+    r.material.color.setHex(0x000000);
+    const dusk = new THREE.Scene(); dusk.fog = new THREE.Fog(0x5f5a72, 40, 130);
+    r.onBeforeRender(null, dusk);
+    expect(r.material.color.getHex()).toBe(0x5f5a72); // at dusk the ridges take the dusk horizon
+  });
+
+  it('keeps the respect rules: plain colours, no text, no light, nothing glowing, no clock or random number in the drawing', () => {
+    expect(readSource('src/world/woodsfar.js')).not.toMatch(/canvas|CanvasTexture|fillText|TextGeometry|Math\.random\(|Date\.now\(|performance\.now\(|PointLight|emissive|sacred/i);
+    const { sc } = mk();
+    sc.traverse((o) => { if (o.name.startsWith('woods:far')) expect(o.isLight).toBeFalsy(); });
   });
 });
