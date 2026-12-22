@@ -15,11 +15,12 @@ import * as Q from './kettlequaylifepose.js';
 import { createKettlequayFolk } from './kettlequayfolk.js'; import { tickCrowns } from './kettlequaytrees.js'; // (the plane trees' sway: the walk's clock)
 import { createKettlequayWild } from './kettlequaywild.js';
 import { createKettlequayUndergrowth } from './kettlequayundergrowth.js';
+import { createKettlequayRock } from './kettlequayrock.js'; // the rock-and-bark beauty pass (null on a LITE tier)
 
 const mark = (/** @type {THREE.Object3D} */ o) => { o.castShadow = false; o.receiveShadow = false; Object.assign(o.userData, { noMerge: true, noCast: true, noContactShadow: true }); return o; };
 /** @typedef {{ root: THREE.Group, head: THREE.Object3D, tail?: THREE.Object3D }} Figure */
 
-export function createKettlequayLife(/** @type {{ scene: import('three').Scene, reducedMotion?: boolean, audio?: Record<string, ((volume?: number, pitch?: number) => void) | undefined> | null, tier?: { bare?: boolean, rung?: number } | null, people?: unknown, lodNear?: () => number }} */ ctx) {
+export function createKettlequayLife(/** @type {{ scene: import('three').Scene, reducedMotion?: boolean, audio?: Record<string, ((volume?: number, pitch?: number) => void) | undefined> | null, tier?: { bare?: boolean, rung?: number, name?: string, shadows?: boolean } | null, people?: unknown, lodNear?: () => number }} */ ctx) {
   const { scene } = ctx, still = !!ctx.reducedMotion, audio = ctx.audio ?? null;
   const bare = !!ctx.tier && (ctx.tier.bare === true || (ctx.tier.rung ?? 0) >= 7);
   const ground = P.createKettlequayGround();
@@ -95,6 +96,7 @@ export function createKettlequayLife(/** @type {{ scene: import('three').Scene, 
   const swifts = bare ? [] : Array.from({ length: Q.SWIFTS }, (_, i) => { const r = swift(); r.name = 'kettlequay:swift' + i; group.add(r); return r; });
 
   // the six shopkeepers and the round of doors (kettlequayfolk.js): the people only when the walk hands the people kit
+  const rock = createKettlequayRock(ctx);
   const folk = createKettlequayFolk({ scene, people: ctx.people, lodNear: ctx.lodNear, reducedMotion: still, audio, ground });
   const wild = createKettlequayWild({ ground: ground.y, reducedMotion: still, tier: ctx.tier }); // the hedgehogs and the lizard (the nature kit; kettlequaywild.js)
   group.add(wild.object);
@@ -167,6 +169,7 @@ export function createKettlequayLife(/** @type {{ scene: import('three').Scene, 
       disposed = true;
       folk.dispose(); under.dispose();
       wild.dispose();
+      rock?.dispose();
       scene.remove(group);
       for (const g of geos.splice(0)) g.dispose();
       for (const m of mats.values()) m.dispose();
