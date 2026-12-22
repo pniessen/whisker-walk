@@ -1,0 +1,83 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Lake and Fen at Dusk, water and weather: pictures from the cat's eye</title>
+<style>html,body{margin:0;overflow:hidden;background:#000}</style>
+<!-- Lake and Fen at Dusk, water-and-weather pass (dusk mist, rising fish). The built place and its life with the place's own dusk light, the cat and the follow camera, one frame per picture.
+     ?before=1 hides the pass's two meshes (naturewater:mist, naturewater:ripples) for the "before" pictures; ?reduced=1 holds one still frame. Driven by tools/verify/lakefen-weather-shot.mjs. -->
+<script type="module">
+  import * as THREE from 'three';
+  import { setUpRenderer } from '/src/boot/rendersetup.js';
+  import { createSun, createFill } from '/src/render/rig.js';
+  import { createPlayer } from '/src/player.js';
+  import { buildCat } from '/src/cat/model.js';
+  import { loadLakefenStages } from '/src/world/lakefenstages.js';
+  import { build } from '/src/world/lakefen.js';
+
+  const q = new URLSearchParams(location.search);
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  document.body.append(renderer.domElement);
+  const env = setUpRenderer(renderer, true);
+  renderer.setPixelRatio(1);
+  await loadLakefenStages();
+  const scene = new THREE.Scene();
+  const tier = { name: 'high', rung: 0 };
+  const reduced = q.get('reduced') === '1';
+  const area = build(scene, { water: { quality: tier, reducedMotion: reduced } });
+  const D = area.duskLight;
+  scene.environment = env;
+  scene.environmentIntensity = D.envScale;
+  scene.fog = new THREE.Fog(area.skyDusk.horizon, D.fogNear, D.fogFar);
+  const sun = createSun();
+  sun.color.set(D.sunColor);
+  sun.intensity = D.sunIntensity;
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  Object.assign(sun.shadow.camera, { left: -45, right: 45, top: 45, bottom: -45, near: 1, far: 160 });
+  sun.position.setLength(60);
+  const fill = createFill(area.groundBounce);
+  const hemi = new THREE.HemisphereLight(D.hemiSky, area.groundBounce, D.hemiIntensity * 0.5);
+  scene.add(sun, fill, hemi);
+  const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.1, 300);
+  const player = createPlayer(camera, null, { headless: true });
+  const cat = buildCat('tabby');
+  scene.add(cat);
+
+  const N = 0, E = -90, S = 180, W = 90; // view yaw in degrees (0 looks north, -z)
+  const SPOTS = {
+    'camp-lake': [-6, 19.5, N], 'east-way': [29, 6, W + 10], 'fen-walk': [0, -20, N], 'fen-west': [-24, -19.8, N + 15], 'west-way': [-33, 4, N - 25],
+    'close-fish': { cam: [-6, 0.45, 12.5, -6, 0.1, 6] }, 'close-mist': { cam: [-12.5, 0.9, -20.5, -16, 0.4, -27] }, 'cat-fen': { cam: [-18, 1.0, -21, -16, 0.4, -27.5], cat: [-17.2, -22.5] },
+  };
+  const life = area.life({ reducedMotion: reduced, tier });
+  if (q.get('before') === '1') for (const n of ['naturewater:mist', 'naturewater:ripples']) { const o = scene.getObjectByName(n); if (o) o.visible = false; }
+  window.__life = life;
+  window.__spots = Object.keys(SPOTS);
+  let clock = 20;
+  window.__shot = (name) => {
+    const spot = SPOTS[name];
+    if (!Array.isArray(spot)) {
+      const [px, py, pz, lx, ly, lz] = spot.cam;
+      camera.position.set(px, py, pz); camera.up.set(0, 1, 0); camera.lookAt(lx, ly, lz);
+      if (spot.cat) { cat.position.set(spot.cat[0], 0, spot.cat[1]); cat.rotation.y = 0.4; } else cat.position.set(0, -50, 0);
+      life.update(0.01, clock, { x: px, z: pz }, camera);
+      for (const w of area.waterFx) w.update?.(2);
+      renderer.render(scene, camera);
+      return name;
+    }
+    const [x, z, deg] = spot;
+    player.setAvatar(cat, 3.5);
+    cat.position.set(x, 0, z);
+    cat.rotation.y = (deg * Math.PI) / 180;
+    player.setViewYaw((deg * Math.PI) / 180);
+    player.enable();
+    for (let i = 0; i < 60; i++) {
+      player.update(1 / 30, area.colliders, area.bounds, area.waters);
+      clock += 1 / 30;
+      life.update(1 / 30, clock, { x: cat.position.x, z: cat.position.z }, camera);
+    }
+    for (const w of area.waterFx) w.update?.(2);
+    renderer.render(scene, camera);
+    return name;
+  };
+  window.__stats = () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles });
+  window.__ready = true;
+</script>
