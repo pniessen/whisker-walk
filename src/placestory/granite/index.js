@@ -45,6 +45,7 @@ export function start(host) {
     st = { ...st, step: n, flags: st.flags | flag };
     save();
     host.advance(n);
+    showRipples(); // (the pool's rings come up the moment stage 3 opens, not at the first one she happens on)
     if (n === 4) host.finish('the nap');
     walk.audio?.chime?.();
     host.say(line);

@@ -12,15 +12,16 @@ import { segDist } from '../segdist.js';
 import { GOLD_MICE } from '../goldmice.js';
 import { addIslandView, fromWoodsDisc, islandKeepLow } from './lake.js';
 import { addCamp } from './camp.js';
-import { tintGround } from './dressing.js';
+import { tintGround } from './dressing.js'; import { paintRiverGround, withRiverGround, painted } from './riverground.js';
 import { withLocalUuids } from './localuuids.js';
 import {
-  addRiverDressing, riverGroundTint, riverTussocks, riverCattails, riverShrubs, riverExtraPads, riverFlowers, riverBankClumps,
+  addRiverDressing, riverGroundTint, riverTussocks, riverCattails, riverShrubs, riverExtraPads, riverFlowers, riverBankClumps, riverSwaySpots,
 } from './riverdress.js';
-import { marshMist, dragonflies, riverDragonflyHomes, createMarshLife } from './marshlife.js';
+import { marshMist, dragonflies, riverDragonflyHomes, createMarshLife } from './marshlife.js'; import { addFarView } from './riverfar.js'; // the far ridges and clouds (a beauty pass)
 import { phrase } from '../clanphrases.js';
 import { growOn } from '../grow.js';
-import { dropHiddenBottoms, weatherStones } from './riverbeauty.js';
+import { dropHiddenBottoms, weatherStones } from './riverbeauty.js'; import { addRiverWind } from './riverwind.js';
+import { addRiverRocks } from './riverrocks.js';
 import { addCloudShade } from './moorshade.js';
 import * as west from './riverwest.js';
 import * as south from './riversouth.js';
@@ -583,7 +584,7 @@ export function build(/** @type {THREE.Scene} */ scene, { water = {}, wind } = /
   b.applySky(scene, 0xa9d4e0, 0xdde8dc);
   // The ground, tinted where the marsh is wet, peaty or dry (riverdress.js).
   const groundMesh = b.ground(120, RIVER_GROUND, { surface: 'grass' });
-  tintGround(groundMesh, riverGroundTint);
+  tintGround(groundMesh, riverGroundTint); const gw = { waters: RIVER_WATERS, paths: RIVER_PATHS, trees: riverTrees(), reed: REEDBED }, paint = withLocalUuids('river-ground', () => paintRiverGround(groundMesh, gw)); painted.set(scene, paint); // the kit's painted floor (riverground.js), before the cloud shade is patched on
   scene.add(groundMesh);
 
   // The horizon. Hills all round, each side tinted for the neighbour over it:
@@ -683,6 +684,7 @@ export function build(/** @type {THREE.Scene} */ scene, { water = {}, wind } = /
   willow.add(limb);
   scene.add(willow);
   addC(W.x, W.z, W.r);
+  addRiverRocks(scene); // the tall layered rock (riverrocks.js), where the plain pillar stood
   const mossy = litMaterial(MOSSY, surfaceProps('cobble'));
   for (const { x, z, r } of CHAIN_ROCKS) {
     scene.add(mossyBoulder(x, z, mossy));
@@ -692,12 +694,6 @@ export function build(/** @type {THREE.Scene} */ scene, { water = {}, wind } = /
   // colliders is narrower than a cat, so one more collider closes it rather
   // than leave a dead-end notch.
   addC(WILLOW_ROOT.x, WILLOW_ROOT.z, WILLOW_ROOT.r);
-  const warm = new THREE.Mesh(
-    new THREE.CylinderGeometry(WARM_TOP.rTop, WARM_TOP.rBottom, WARM_TOP.y, 7),
-    litMaterial(0x9a9288, surfaceProps('cobble')),
-  );
-  warm.position.set(WARM_TOP.x, WARM_TOP.y / 2, WARM_TOP.z);
-  scene.add(warm);
   addC(WARM_TOP.x, WARM_TOP.z, WARM_TOP.r);
   perches.push(...CHAIN_PERCHES.map((p) => ({ ...p })));
 
@@ -789,9 +785,10 @@ export function build(/** @type {THREE.Scene} */ scene, { water = {}, wind } = /
     skyDusk: { top: 0x283652, horizon: 0x6a6478 },
     perches,
     // The mist and the dragonflies, run by walk.js once a walk.
-    life: (/** @type {{ dusk?: boolean, weather?: { condition?: string, isRaining?: () => boolean } | null, reducedMotion?: boolean }} */ ctx) => {
-      const marsh = createMarshLife({ ...ctx, ...life, quality: water.quality ?? 'high' });
-      return Object.assign(marsh, { jobQuiet(/** @type {boolean} */ on) { const at = moments.indexOf(parade); if (on && at >= 0) moments.splice(at, 1); else if (!on && at < 0) moments.unshift(parade); } });
+    life: (/** @type {{ dusk?: boolean, weather?: { condition?: string, isRaining?: () => boolean } | null, reducedMotion?: boolean, scene?: THREE.Scene, tier?: { name?: string, shadows?: boolean, rung?: number, bare?: boolean } | null }} */ ctx) => {
+      const marsh = addFarView(createMarshLife({ ...ctx, ...life, quality: water.quality ?? 'high' }), ctx); const t = riverTrees(); // (the wind, riverwind.js: the crowns, reeds and cattails lean, a few leaves fall)
+      const floored = withRiverGround(Object.assign(marsh, { jobQuiet(/** @type {boolean} */ on) { const at = moments.indexOf(parade); if (on && at >= 0) moments.splice(at, 1); else if (!on && at < 0) moments.unshift(parade); } }), /** @type {Parameters<typeof withRiverGround>[1]} */ (ctx), paint, { ...gw, solid: colliders, keep: RIVER_KEEP_CLEAR, decks: DECKS }); // + the painted floor's tier and stones
+        return addRiverWind(floored, ctx, { trees: [...t.willows, ...t.alders], waters, colliders, spots: riverSwaySpots(), pathDist: (x, z) => Math.min(...RIVER_PATHS.map((s) => segDist(x, z, ...s))) });
     },
   };
 }
