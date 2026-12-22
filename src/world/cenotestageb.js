@@ -9,7 +9,7 @@ import { paint, place, createKit, blob } from './hollowkit.js';
 import { hash01 } from './hashmath.js';
 import { litMaterial } from '../render/materials.js';
 import { createWater, PARK_POND_LOOK } from '../render/water.js';
-import { createCenoteLife } from './cenotelife.js'; import { addWeathering } from './cenotebeauty.js';
+import { createCenoteLife } from './cenotelife.js'; import { addWeathering } from './cenotebeauty.js'; import { drawBigPlants, crownCovers, withBigPlants, bougainvilleaParts } from './cenoteplants.js';
 
 const WALL = { whitewash: Q.LOOK.whitewash, ochre: Q.LOOK.ochre, palepink: 0xe6c4c0, paleblue: 0xc4d4e0 };
 const ROOF = { terracotta: Q.LOOK.terracotta };
@@ -50,7 +50,7 @@ function drawPlaza(/** @type {Kit} */ kit, /** @type {THREE.Material} */ m) {
 
 function tree(/** @type {Kit} */ kit, /** @type {THREE.Material} */ m, /** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ s, /** @type {number} */ hex, y = P.hillY(z)) {
   kit.put('bark', m, paint(place(new THREE.CylinderGeometry(0.2 * s, 0.34 * s, 2.6 * s, 7), x, y + 1.3 * s, z), 0x7a5a42, hash01(x, z, 4)));
-  [[0, 3.4, 0, 1.7], [0.9, 2.9, 0.4, 1.2], [-0.9, 3.0, -0.5, 1.3], [0.2, 2.7, -1.0, 1.0]].forEach(([dx, dy, dz, r], i) => kit.put('leaves', m, paint(blob(x + dx * s, y + dy * s, z + dz * s, r * s, 31 + i), hex, hash01(x, z, i) * 2 - 1)));
+  if (!crownCovers(x, z)) [[0, 3.4, 0, 1.7], [0.9, 2.9, 0.4, 1.2], [-0.9, 3.0, -0.5, 1.3], [0.2, 2.7, -1.0, 1.0]].forEach(([dx, dy, dz, r], i) => kit.put('leaves', m, paint(blob(x + dx * s, y + dy * s, z + dz * s, r * s, 31 + i), hex, hash01(x, z, i) * 2 - 1)));
 }
 
 function drawDoorway(/** @type {Kit} */ kit, /** @type {THREE.Material} */ m) {
@@ -91,7 +91,7 @@ function drawScatter(/** @type {Kit} */ kit, /** @type {THREE.Material} */ m) {
   for (const b of Q.bougainvillea()) {
     const y = P.hillY(b.z);
     box(kit, m, 'walls', b.x, y - 0.2, b.z, 1.6 * b.s, 1 * b.s + 0.2, 0.4, WALL.whitewash); // a low wall with the pink spilling over it
-    kit.put('bloom', m, paint(blob(b.x, y + 1.05 * b.s, b.z, 0.8 * b.s, 71), b.colour, hash01(b.x, b.z, 2) * 2 - 1));
+    for (const [k, g] of bougainvilleaParts(b, y)) kit.put(k, m, g);
   }
   for (const g of Q.geraniums()) {
     const y = P.hillY(g.z);
@@ -104,7 +104,7 @@ ST.b = Object.freeze({
   /** Draws the village and returns the cenote's water (the walk updates it as a waterFx). */
   draw(/** @type {THREE.Scene} */ scene, /** @type {{ quality?: string, reducedMotion?: boolean }} */ water = {}) {
     const m = litMaterial(0xffffff, { vertexColors: true, roughness: 0.9 });
-    const kit = createKit('cenoteb');
+    const kit = createKit('cenoteb'); drawBigPlants(scene, water.quality, water.reducedMotion);
     drawHouses(kit, m);
     drawPlaza(kit, m);
     drawDoorway(kit, m);
@@ -116,5 +116,5 @@ ST.b = Object.freeze({
     return pond;
   },
   colliders: () => [],
-  life: createCenoteLife,
+  life: (/** @type {Parameters<typeof createCenoteLife>[0]} */ ctx) => withBigPlants(createCenoteLife(ctx)),
 });
