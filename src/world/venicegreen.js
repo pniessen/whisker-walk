@@ -40,10 +40,10 @@ export function drawPlanters(kit) {
 
 /**
  * The living greens: the two trees and the two tubs. Same seed, same plants.
- * @param {{ scene: THREE.Scene, tier?: unknown, reducedMotion?: boolean }} ctx
+ * @param {{ scene: THREE.Scene, tier?: import('./natureplantbase.js').PlantOptions['tier'], reducedMotion?: boolean }} ctx
  */
 export function createGreenery({ scene, tier, reducedMotion = false }) {
-  const common = { seed: SEED, tier: /** @type {any} */ (tier), reducedMotion: !!reducedMotion };
+  const common = { seed: SEED, tier, reducedMotion: !!reducedMotion };
   const trees = makeTreeCrown({ ...common, kind: 'broadleaf', colours: LEAF, trunk: 0x9a9080, placements: TREES.map(({ x, z, scale, yaw }) => ({ x, z, scale, yaw })) });
   const tubs = makeShrub({ ...common, colours: BAY, placements: TUBS.map((t) => ({ x: t.x, z: t.z, y: t.h * 0.6, scale: t.scale, yaw: t.yaw })) });
   const parts = [trees, tubs];
