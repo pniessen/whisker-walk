@@ -86,9 +86,11 @@ describe.each(BUILDERS)('nature kit: %s', (_name, make, cap) => {
   it('allocates nothing in update', () => {
     const r = make(opts({ near: 6 })), cat = { x: 0, z: 0 };
     for (let i = 0; i < 50; i++) { cat.x += 0.05; r.update(i * 0.016, cat); } // warm up (the first calls build the near ring)
-    const before = process.memoryUsage().heapUsed;
-    for (let i = 50; i < 20050; i++) { cat.x += 0.0001; r.update(i * 0.016, cat); }
-    expect(process.memoryUsage().heapUsed - before).toBeLessThan(3_000_000); // a new object every frame would be megabytes more than this
+    // Five rounds and the middle reading: one busy moment elsewhere in the process spoils one round, a new object every frame spoils all five.
+    const grown = [];
+    for (let k = 0, i = 50; k < 5; k++) { const before = process.memoryUsage().heapUsed; for (const end = i + 20000; i < end; i++) { cat.x += 0.0001; r.update(i * 0.016, cat); } grown.push(process.memoryUsage().heapUsed - before); }
+    const real = grown.filter((g) => g >= 0).sort((a, b) => a - b); // a round with a memory clean-up in it reads below zero and says nothing
+    expect(real[real.length >> 1]).toBeLessThan(3_000_000); // a new object every frame would be megabytes more than this
     r.dispose();
   });
 });
