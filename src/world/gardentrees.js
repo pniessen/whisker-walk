@@ -36,7 +36,7 @@ export function createGardenTrees(/** @type {{ scene: import('three').Scene, tie
   const kit = (/** @type {'broadleaf' | 'poplar'} */ kind, /** @type {readonly Spot[]} */ list, /** @type {number} */ seed) => makeTreeCrown({ kind, placements: put([...list]), colours: kind === 'poplar' ? POPLAR : LEAF, trunk: kind === 'poplar' ? POPLAR_BARK : BARK, seed, tier: name, reducedMotion, keep: 'all', shadow: kind === 'broadleaf' });
   const plants = [kit('broadleaf', GARDEN_TREE_PLAN.west, SEED.west), kit('broadleaf', GARDEN_TREE_PLAN.east, SEED.east), kit('poplar', GARDEN_TREE_PLAN.poplar, SEED.poplar)];
   for (const p of plants) scene.add(p.object);
-  const at = (/** @type {Spot[]} */ l, /** @type {number[]} */ ix) => put(ix.map((i) => l[i]));
+  const at = (/** @type {readonly Spot[]} */ l, /** @type {number[]} */ ix) => put(ix.map((i) => l[i]));
   const apples = createApples({ scene, tier: name, groups: [{ spots: at(GARDEN_TREE_PLAN.west, [0]), seed: SEED.west }, { spots: at(GARDEN_TREE_PLAN.east, [0, 1]), seed: SEED.east }] });
   return {
     update(/** @type {number} */ t, /** @type {{ x: number, z: number } | undefined} */ cat) { for (const p of plants) p.update(t, cat); },
