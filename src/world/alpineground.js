@@ -40,11 +40,11 @@ export function paintAlpineGround(/** @type {import('three').Scene} */ scene) {
 
 const SOLID = P.ALPINE_COLLIDERS();
 /** The dressing's places: tufts, stones and pebbles on the walk, never on a path, a collider, the village core or the fountain. Same every time. */
-export function alpineDressingPlacements() {
+export function alpineDressingPlacements(/** @type {Record<string, number>} */ over = {}) { // `over` (the wind pass's long grass) changes the seed and counts only
   const B = P.ALPINE_BOUNDS;
   return dressingPlacements({
     box: { minX: B.minX + 1.5, maxX: B.maxX - 1.5, minZ: B.minZ + 1, maxZ: B.maxZ - 1.5 },
-    seed: 29, tufts: 220, stones: 50, pebbles: 110,
+    seed: 29, tufts: 220, stones: 50, pebbles: 110, ...over,
     paths: P.PATHS, walls: ALPINE_GROUND_RECIPE.walls, trees: TREES, heightAt: P.slopeY,
     avoid: (x, z, r) => SOLID.some((c) => Math.hypot(x - c.x, z - c.z) < c.r + r + 0.3) || rectGap(P.VILLAGE, x, z) < 0.5 || BUILDINGS.some((b) => footGap(b, x, z) < r + 0.6),
   });
