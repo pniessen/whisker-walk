@@ -56,7 +56,9 @@ const dot = (/** @type {V3} */ a, /** @type {V3} */ b) => a[0] * b[0] + a[1] * b
  */
 export function tube(b, pts, radius, sides, tint, o = {}) {
   const n = pts.length;
-  /** @type {V3[]} */ const U = []; /** @type {V3[]} */ const W = []; /** @type {V3[]} */ const T = [];
+  /** @type {V3[]} */ const U = [];
+  /** @type {V3[]} */ const W = [];
+  /** @type {V3[]} */ const T = [];
   let u = /** @type {V3} */ ([0, 0, 0]);
   for (let i = 0; i < n; i++) {
     const t = norm(sub(pts[Math.min(n - 1, i + 1)], pts[Math.max(0, i - 1)]));

@@ -10,7 +10,7 @@ import { createDunesLife, lifeRung } from './duneslife.js';
 import { drawPrints, trimPrints } from './dunesprints.js';
 import { addSway } from './dunessway.js';
 import { drawDress, trimDress } from './dunesdress.js';
-import { createShrubs } from './dunesshrubs.js'; import { createCorners } from './dunescorners.js'; // the oasis shrubs (the big-plants pass: the nature kit's makeShrub); the nature corners (a fallen palm, a slab with a nest, a dead stump)
+import { createShrubs } from './dunesshrubs.js'; // the oasis shrubs (the big-plants pass: the nature kit's makeShrub)
 import { ST } from './dunesstages.js';
 import { paintDunesGround, withDunesGround } from './dunesgroundkit.js';
 
@@ -32,14 +32,14 @@ ST.b = Object.freeze({
   life(/** @type {import('./dunesboardlive.js').BoardCtx} */ ctx) {
     const board = createBoardLive({ scene: ctx.scene, reducedMotion: ctx.reducedMotion, tier: ctx.tier });
     const prompts = createDunesPrompts(board); trimPrints(ctx.scene, lifeRung(ctx.tier)); trimDress(ctx.scene, lifeRung(ctx.tier));
-    const life = createDunesLife(ctx); const shrubs = createShrubs(ctx); ctx.scene.add(shrubs.object); const corners = createCorners(ctx); ctx.scene.add(corners.object); // slice 3's camels, wind and glints (nothing to press); the oasis shrubs
+    const life = createDunesLife(ctx); const shrubs = createShrubs(ctx); ctx.scene.add(shrubs.object); let corners = /** @type {{ object: THREE.Object3D, update(t: number, cat: { x: number, z: number } | null | undefined): void, dispose(): void } | null} */ (null); let gone = false; import('./dunescorners.js').then((m) => { if (!gone) { corners = m.createCorners(ctx); ctx.scene.add(corners.object); } }); // (the nature corners: their own small chunk, so this stage stays under its size ceiling) slice 3's camels, wind and glints (nothing to press); the oasis shrubs
     return withDunesGround({
       board,
       life,
       promptAt: (/** @type {{ x: number, y?: number, z: number }} */ catPos) => prompts.promptAt(catPos),
       interact: () => prompts.interact(),
-      update(/** @type {number} */ dt, /** @type {number} */ t, /** @type {{ x: number, y?: number, z: number }} */ catPos, /** @type {THREE.Camera} */ camera, /** @type {import('./dunesboardlive.js').BoardSession | null} */ session) { board.frame(dt, t, catPos, camera, session); life.update(dt, t, catPos); shrubs.update(t, catPos); corners.update(t, catPos); },
-      dispose() { ctx.scene.remove(shrubs.object); shrubs.dispose(); ctx.scene.remove(corners.object); corners.dispose(); life.dispose(); board.dispose(); },
+      update(/** @type {number} */ dt, /** @type {number} */ t, /** @type {{ x: number, y?: number, z: number }} */ catPos, /** @type {THREE.Camera} */ camera, /** @type {import('./dunesboardlive.js').BoardSession | null} */ session) { board.frame(dt, t, catPos, camera, session); life.update(dt, t, catPos); shrubs.update(t, catPos); corners?.update(t, catPos); },
+      dispose() { ctx.scene.remove(shrubs.object); shrubs.dispose(); gone = true; if (corners) { ctx.scene.remove(corners.object); corners.dispose(); } life.dispose(); board.dispose(); },
     }, ctx, painted.get(ctx.scene) ?? null); // (plus the painted ground's tier and its stones and tufts, dunesgroundkit.js)
   },
 });

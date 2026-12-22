@@ -1733,8 +1733,13 @@ describe('Dune Oasis beauty pass: nature corners', () => {
     expect(snap()).toBe(first);
     for (const c of [hi, lo, lite, still]) c.dispose();
   });
-  it('is part of the walk\'s life (added with the shrubs), reads no clock and no random number', () => {
-    expect(readSource('src/world/dunesstageb.js')).toMatch(/createCorners/);
+  it('arrives in the walk\'s life as its own lazy chunk (the stage keeps its size), reads no clock and no random number', async () => {
+    expect(readSource('src/world/dunesstageb.js')).toMatch(/import\('\.\/dunescorners\.js'\)/);
+    const sc = new THREE.Scene(); const l = area.life({ scene: sc, reducedMotion: false, tier: null });
+    await new Promise((r) => setTimeout(r, 300));
+    expect(sc.getObjectByName('dunes:corners')).toBeTruthy();
+    l.dispose();
+    expect(sc.children.length).toBe(0);
     for (const f of ['dunescorners', 'dunescornerparts']) expect(readSource(`src/world/${f}.js`)).not.toMatch(/Math\.random|performance\.now|Date\.now/);
   });
 });
