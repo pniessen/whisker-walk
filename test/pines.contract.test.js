@@ -17,6 +17,8 @@ const { pinesFloorTint } = await import('../src/world/forestfloor.js');
 const {
   standingStoneData, lightningStumpData, frogStoneData, fillGeometry,
 } = await import('../src/world/pineslandmarks.js');
+const { planDrifts, anemonePlacements, inDrift, DRIFT_RULE } = await import('../src/world/pinesdrifts.js');
+const { segDist } = await import('../src/segdist.js');
 const { PINE_CONES, PINE_TRUNK, PINE_OCCLUDER } = b;
 const buildShafts = (on) => buildArea(pines, setGrow, on);
 
@@ -413,5 +415,71 @@ describe('the needle litter', () => {
     for (let x = 4; x < 9; x += 0.7) seen.add(tint(x, 0.3).map((v) => v.toFixed(2)).join());
     expect(seen.size).toBeGreaterThan(2);
     expect(tint(60, 0)).toEqual([1, 1, 1]);
+  });
+});
+
+// ---------- undergrowth drifts (beauty pass: undergrowth, pinesdrifts.js) ----------
+// Three tight drifts of wild grass and wood anemones on the banks beside the arrival and the first bend, from the nature kit: two instanced draws, drawn by the area's life (strips on).
+describe('the Pines undergrowth drifts', () => {
+  let ON;
+  const mine = (scene) => scene.children.filter((c) => c.name === 'pines:undergrowth');
+  const meshesIn = (scene) => mine(scene).flatMap((g) => { const out = []; g.traverse((o) => { if (o.isMesh) out.push(o); }); return out; });
+  const trisOf = (scene) => meshesIn(scene).reduce((n, m) => n + (m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count) / 3 * (m.count ?? 1), 0);
+  const life = (tier, reducedMotion = false) => ON.area.life({ tier: tier === 'lite' ? { name: 'low', rung: 5, bare: true } : { name: tier }, reducedMotion });
+  const uniforms = (m) => m.material.userData.plantUniforms;
+  beforeAll(() => { vi.stubGlobal('document', canvasStub); ON = buildShafts(true); });
+  afterAll(() => { vi.unstubAllGlobals(); });
+
+  it('the plan is seeded: the same drifts and the same anemones every time, one drift per bank of the rule', () => {
+    const a = planDrifts(pines.PINES_PATHS);
+    expect(a).toEqual(planDrifts(pines.PINES_PATHS));
+    expect(a).toHaveLength(DRIFT_RULE.banks.length);
+    expect(anemonePlacements(a, () => true)).toEqual(anemonePlacements(a, () => true));
+  });
+
+  it('every plant is inside a drift, off every path and every collider, and the counts are capped', () => {
+    const drifts = planDrifts(pines.PINES_PATHS);
+    const pathD = (x, z) => Math.min(...pines.PINES_PATHS.map((s) => segDist(x, z, ...s)));
+    const fits = (x, z) => pathD(x, z) >= 2.3 && ON.area.colliders.every((c) => Math.hypot(x - c.x, z - c.z) >= (c.r ?? 0.5) + 0.2);
+    const an = anemonePlacements(drifts, inDrift(drifts, [], fits));
+    expect(an.length).toBeGreaterThan(0);
+    expect(an.length).toBeLessThanOrEqual(DRIFT_RULE.anemones);
+    for (const p of an) {
+      expect(drifts.some((d) => segDist(p.x, p.z, d.ax, d.az, d.bx, d.bz) <= d.r), `${p.x},${p.z}`).toBe(true);
+      expect(pathD(p.x, p.z)).toBeGreaterThanOrEqual(2.3);
+      expect(p.scale).toBeLessThanOrEqual(1);
+    }
+  });
+
+  it('HIGH is two draws within 2,500 triangles; LOW draws at most about half; LITE none', () => {
+    const hi = life('high');
+    expect(meshesIn(ON.scene)).toHaveLength(2);
+    const t = trisOf(ON.scene);
+    expect(t).toBeGreaterThan(300);
+    expect(t).toBeLessThanOrEqual(2500);
+    hi.dispose();
+    expect(mine(ON.scene)).toHaveLength(0);
+    const lo = life('low');
+    expect(trisOf(ON.scene)).toBeGreaterThan(0);
+    expect(trisOf(ON.scene)).toBeLessThanOrEqual(t * 0.6);
+    lo.dispose();
+    const lite = life('lite');
+    expect(mine(ON.scene)).toHaveLength(0);
+    expect(() => { lite.update(0.016, 3, { x: 0, z: 0 }); lite.dispose(); }).not.toThrow();
+  });
+
+  it('reduced motion holds one still frame; otherwise the walk\'s clock moves the plants', () => {
+    const rm = life('high', true);
+    const u = uniforms(meshesIn(ON.scene)[0]);
+    rm.update(0.1, 1, { x: -26, z: 40 });
+    const before = u.uTime.value;
+    rm.update(0.1, 9, { x: -26, z: 40 });
+    expect(u.uTime.value).toBe(before);
+    rm.dispose();
+    const live = life('high');
+    const v = uniforms(meshesIn(ON.scene)[0]);
+    live.update(0.1, 2.5, { x: -26, z: 40 });
+    expect(v.uTime.value).toBe(2.5);
+    live.dispose();
   });
 });
