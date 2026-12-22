@@ -367,6 +367,60 @@ describe('Night Market: the life (slice 2)', () => {
     expect(src).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(/);
     expect(src).not.toMatch(/new THREE\.(?:Point|Spot|Directional|Ambient)Light/);
   });
+  it('big plants (the lantern tree\'s crown, kumquat bushes): seeded, in the place, off paths, stalls and spots, against a wall, capped, two draws, LOW half, LITE none, reduced motion steady', async () => {
+    const PL = await import('../src/world/nightmarketplants.js');
+    const { loadNightmarketStages } = await import('../src/world/nightmarketstages.js');
+    await loadNightmarketStages();
+    const THREE = await import('three');
+    const { build } = await import('../src/world/nightmarket.js');
+    expect(PL.bigPlantPlan()).toEqual(PL.bigPlantPlan()); // same seed, same plan
+    expect(PL.TREE.x).toBe(P.LANTERN_TREE.x); // the crown stands on the pole's own collider
+    expect(PL.TREE.z).toBe(P.LANTERN_TREE.z);
+    expect(P.nightMarketColliders().some((c) => c.x === PL.TREE.x && c.z === PL.TREE.z)).toBe(true);
+    expect(new Set(PL.BUSHES.map((p) => p.scale)).size).toBe(PL.BUSHES.length); // no two alike
+    for (const p of PL.BUSHES) {
+      expect(inside(p.x, p.z)).toBe(true);
+      expect(P.pathGap(p.x, p.z), `bush ${p.x},${p.z} on a path`).toBeGreaterThan(0.5);
+      for (const s of P.STALLS) expect(Math.hypot(p.x - s.x, p.z - s.z), `bush ${p.x},${p.z} at a stall`).toBeGreaterThan(1.6);
+      for (const q of P.NIGHTMARKET_POIS) expect(Math.hypot(p.x - q.x, p.z - q.z), `bush ${p.x},${p.z} on a spot`).toBeGreaterThan(1.5);
+      expect(P.BLOCKS.some((bl) => p.x > bl.x0 - 0.6 && p.x < bl.x1 + 0.6 && p.z > bl.z0 - 0.6 && p.z < bl.z1 + 0.6), `bush ${p.x},${p.z} against no wall`).toBe(true);
+    }
+    const draw = (/** @type {any} */ tier, /** @type {boolean} */ reducedMotion = false) => {
+      const s = new THREE.Scene();
+      const area = build(s, {});
+      const before = s.children.length;
+      const life = area.life({ reducedMotion, tier });
+      const shown = [];
+      s.traverse((o) => { if (o.name.startsWith('nightmarket:bigtree') || o.name.startsWith('nightmarket:bushes')) { let v = true; for (let p = o; p; p = p.parent) v = v && p.visible; if (v) shown.push(o); } });
+      const meshes = shown.map((o) => o.children[0]);
+      const sig = () => meshes.map((m) => m.instanceMatrix.array.join()).join('|') + meshes.map((m) => m.material.userData.plantUniforms.uTime.value).join(); // the wind is in the shader: its clock is what moves
+      const out = { draws: meshes.length, counts: meshes.map((m) => m.count), tris: meshes.reduce((n, m) => n + (m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count) / 3 * m.count, 0), sig: sig(), lights: 0, colliders: area.colliders.length, casts: meshes.some((m) => m.castShadow), added: s.children.length - before };
+      s.traverse((o) => { if (o.isLight) out.lights++; });
+      for (let i = 0; i < 20; i++) life.update(0.1, i * 0.1, { x: -14, z: 6 });
+      out.after = sig();
+      life.dispose();
+      return out;
+    };
+    const full = draw(null), low = draw({ name: 'low' }), lite = draw({ bare: true }), still = draw(null, true), still2 = draw(null, true);
+    expect(full.draws).toBe(2); // two draws
+    expect(low.draws).toBe(2);
+    expect(lite.draws).toBe(0); // LITE draws none
+    expect(full.tris).toBeLessThanOrEqual(PL.BIGPLANTS_MAX_TRIS); // counts capped
+    expect(full.tris).toBeGreaterThan(1500); // rich, not one dot
+    expect(low.tris).toBeLessThanOrEqual(full.tris * 0.6); // LOW draws about half
+    expect(low.tris).toBeGreaterThan(0);
+    expect(full.counts).toEqual([1, PL.BUSHES.length]);
+    expect(still.after).toBe(still2.after); // reduced motion: the same still frame
+    expect(still.after).toBe(still.sig); // and it does not move with the clock
+    expect(full.after).not.toBe(full.sig); // the breeze moves the leaves
+    expect(full.lights).toBe(0);
+    expect(full.casts).toBe(false);
+    expect(full.added).toBe(1); // the life adds its one group; the plants were drawn with the place
+    expect(full.colliders).toBe(lite.colliders); // no collider added
+    const src = readSource('src/world/nightmarketplants.js') + readSource('src/world/nightmarketplantlife.js');
+    expect(src).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(/);
+    expect(src).not.toMatch(/new THREE\.(?:Point|Spot|Directional|Ambient)Light/);
+  });
 });
 
 // ---- slice 3: the story (Kumquat's Bell, src/placestory/nightmarket/) -------------------------------------------------------------------------------------------------------------
