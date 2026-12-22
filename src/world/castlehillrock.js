@@ -212,8 +212,11 @@ export function rockGeometry(/** @type {Level} */ level = 'high', /** @type {rea
   return g;
 }
 
-/** Adds the stone and bark to the life object (castlehilllife.js's) by chaining dispose onto it and keeping every other member. LITE adds nothing. */
-export function addRockAndBark(/** @type {any} */ life, /** @type {{ tier?: Tier } | undefined} */ ctx) {
+/**
+ * Adds the stone and bark to the life object (castlehilllife.js's) by chaining dispose onto it and keeping every other member. LITE adds nothing.
+ * @template {{ group: THREE.Object3D, dispose: () => void }} L
+ */
+export function addRockAndBark(/** @type {L} */ life, /** @type {{ tier?: Tier } | undefined} */ ctx) {
   const level = rockLevel(ctx?.tier);
   if (level === 'lite' || !life.group) return life;
   const geo = rockGeometry(level), mat = litMaterial(0xffffff, { vertexColors: true, roughness: 0.93 });
