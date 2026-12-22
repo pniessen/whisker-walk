@@ -34,7 +34,7 @@ afterEach(() => { vi.unstubAllGlobals(); });
 
 describe('Lavender Valley on the maps: switch off (nothing changes)', () => {
   it('is in no table, road, sign, region, icon, land or map model, and the land grid is the old size', async () => {
-    const { gw, wm, CATALOG, regions, icons, model, lands, terrain } = await load('?aurora=0&nightmarket=0&cenote=0&fjord=0&windisle=0&sunreed=0&lavender=0'); // (Aurora Ice Bay, Night Market, Cenote Pueblo, Fjord Harbour, Gull Crater Isle and Sunreed are on for everyone: off here, so only the valley's absence is judged)
+    const { gw, wm, CATALOG, regions, icons, model, lands, terrain } = await load('?aurora=0&nightmarket=0&cenote=0&fjord=0&windisle=0&sunreed=0&hillpath=0&lavender=0'); // (Aurora Ice Bay, Night Market, Cenote Pueblo, Fjord Harbour, Gull Crater Isle and Sunreed are on for everyone: off here, so only the valley's absence is judged)
     expect(gw.GATEWAY_ENDS.lavender).toBeUndefined();
     expect((gw.GATEWAY_ENDS.granite ?? []).map((e) => e.id)).toEqual(['granite-river']);
     expect(wm.LAYOUT.lavender).toBeUndefined();
@@ -53,7 +53,7 @@ describe('Lavender Valley on the maps: switch off (nothing changes)', () => {
 
 describe('Lavender Valley on the maps: ?lavender=1', () => {
   it('takes the Wilds\' reserved Lavender Valley slot, clear of every place, with a land colour, an icon, a region and a road from Granite Valley; open after two Granite walks', async () => {
-    const { wm, CATALOG, regions, icons, lands } = await load('?lavender=1');
+    const { wm, CATALOG, regions, icons, lands } = await load('?lavender=1&hillpath=0');
     const [x, y] = wm.LAYOUT.lavender;
     expect([x, y]).toEqual(lands.MAPLANDS.wilds.slots[4]);
     expect(lands.MAPLANDS.wilds.ids).toEqual(['lavender']);
@@ -77,7 +77,7 @@ describe('Lavender Valley on the maps: ?lavender=1', () => {
   });
 
   it('Granite Valley has a named signpost to it (beside the River\'s way back), the valley a way back, both live, each on open ground inside its bounds', async () => {
-    const { gw, CATALOG } = await load('?lavender=1');
+    const { gw, CATALOG } = await load('?lavender=1&hillpath=0');
     expect(gw.liveEndsFor('granite', CATALOG).map((e) => e.id).sort()).toEqual(['granite-lavender', 'granite-river']);
     expect(gw.liveEndsFor('granite', CATALOG).find((e) => e.id === 'granite-lavender')).toMatchObject({ to: 'lavender', look: 'signpost', sign: true, x: -53.4, z: -14, faces: 'west' });
     expect(gw.liveEndsFor('lavender', CATALOG)).toMatchObject([{ id: 'lavender-granite', to: 'granite', look: 'signpost', x: 47.5, z: 30, faces: 'east' }]);
@@ -100,7 +100,7 @@ describe('Lavender Valley on the maps: ?lavender=1', () => {
   });
 
   it('is a stop of the 3-D map joined to Granite Valley on a raised island; the stick, the pad and a tap all go there and back', async () => {
-    const { CATALOG, model, graph, terrain, wm } = await load('?lavender=1');
+    const { CATALOG, model, graph, terrain, wm } = await load('?lavender=1&hillpath=0');
     const m = model.walkMapModel(save(CATALOG, 2), CATALOG);
     const stop = m.stops.find((s) => s.id === 'lavender');
     if (!stop) throw new Error('missing stop');
@@ -122,7 +122,7 @@ describe('Lavender Valley on the maps: ?lavender=1', () => {
   });
 
   it('the land grid reaches the west island and the pan outline has its spur; the whole road stands over land', async () => {
-    const { terrain, wm } = await load('?lavender=1');
+    const { terrain, wm } = await load('?lavender=1&hillpath=0');
     expect(terrain.PAN_LAND.some((p) => p[0] <= -44)).toBe(true);
     const road = wm.GATEWAYS.find((g) => g.id === 'granite-lavender').road;
     for (let k = 4; k <= 40; k++) {
@@ -151,7 +151,7 @@ describe('Lavender Valley on the maps: ?lavender=1', () => {
   });
 
   it('has its own small cheap landmark, not the signpost every unmodelled place gets', async () => {
-    await load('?lavender=1');
+    await load('?lavender=1&hillpath=0');
     const { drawLandmark } = await import('../src/worldwalk/landmarks.js');
     const { Soup } = await import('../src/worldwalk/soup.js');
     const draw = (/** @type {string} */ id) => { const soup = new Soup(); drawLandmark(soup, { id, x: 0, z: 0, h: 0 }, () => [0.5, 0.5, 0.5]); return soup; };
