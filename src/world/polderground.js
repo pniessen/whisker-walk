@@ -38,8 +38,9 @@ const mix = (/** @type {number[]} */ a, /** @type {number[]} */ b, /** @type {nu
 const GRASS = rgb(L.grass, 0.9), PATH = rgb(L.path);
 
 // ---- where things may stand ---------------------------------------------------------------------------------------------------------------
-const ditchRects = P.WATERS.filter((w) => w.id !== 'river');
-const rects = [...ditchRects, ...P.WATERS.flatMap((w) => w.decks)];
+/** @typedef {{ minX: number, maxX: number, minZ: number, maxZ: number }} Rect */
+/** @type {Rect[]} */ const ditchRects = P.WATERS.filter((w) => w.id !== 'river');
+/** @type {Rect[]} */ const rects = [...ditchRects, ...P.WATERS.flatMap((w) => [...w.decks])];
 const keep = /** @type {Pt[]} */ ([
   ...P.POLDER_POIS,
   ...LP.LAMBS.map((l) => l.spot), ...LP.EWES.map((l) => l.spot), ...LP.DUCK_PAIRS.map((l) => l.spot), LP.WIEK.spot, LP.STORK_NEST,
@@ -50,7 +51,7 @@ const keep = /** @type {Pt[]} */ ([
 const colliders = P.polderColliders();
 const inRect = (/** @type {{ minX: number, maxX: number, minZ: number, maxZ: number }} */ r, /** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ pad) => x > r.minX - pad && x < r.maxX + pad && z > r.minZ - pad && z < r.maxZ + pad;
 /** True where a thing of radius `r` may sit: inside the bounds, off water, bridges, fields (`field` pad), tracks (`gap` metres past the edge), colliders, story points and the buildings. */
-export function isClear(/** @type {number} */ x, /** @type {number} */ z, r, gap = 0.1, field = 0.3) {
+export function isClear(/** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ r, /** @type {number} */ gap = 0.1, /** @type {number} */ field = 0.3) {
   const B = P.POLDER_BOUNDS;
   if (x < B.minX + 1 || x > B.maxX - 1 || z < B.minZ + 1 || z > B.maxZ - 1) return false;
   if (rects.some((w) => inRect(w, x, z, r + 0.15))) return false;
@@ -100,7 +101,7 @@ function ribbon(/** @type {Buf} */ g, /** @type {({ p: number[], c: number[] }[]
 
 // ---- the pieces ---------------------------------------------------------------------------------------------------------------------------
 /** The ground's own wear along track segment (ax,az)-(bx,bz) of width `w`: sections every `step` metres across `offs` (metres from the centre; colours `cols`), a ragged edge via `jit`. */
-function along(/** @type {number[]} */ seg, /** @type {number} */ step, /** @type {number[]} */ offs, /** @type {number[][]} */ cols, /** @type {number} */ y, /** @type {number} */ jit, /** @type {number} */ salt, /** @type {(x: number, z: number) => boolean} */ ok) {
+function along(/** @type {readonly number[]} */ seg, /** @type {number} */ step, /** @type {number[]} */ offs, /** @type {number[][]} */ cols, /** @type {number} */ y, /** @type {number} */ jit, /** @type {number} */ salt, /** @type {(x: number, z: number) => boolean} */ ok) {
   const [ax, az, bx, bz] = seg, len = Math.hypot(bx - ax, bz - az), n = Math.max(1, Math.round(len / step)), nx = -(bz - az) / len, nz = (bx - ax) / len;
   return Array.from({ length: n + 1 }, (_, i) => {
     const px = ax + ((bx - ax) * i) / n, pz = az + ((bz - az) * i) / n;
@@ -115,7 +116,7 @@ const trackOk = (/** @type {number} */ x, /** @type {number} */ z) => mildWater(
 
 /** The pure plan: every list of the ground pass at a rung ('high' or 'low'). Same answer every time. */
 export function planPolderGround(/** @type {'high' | 'low'} */ rung = 'high') {
-  const low = rung === 'low', k = low ? 2 : 1, half = (/** @type {any[]} */ a) => (low ? a.slice(0, Math.ceil(a.length / 2)) : a);
+  const low = rung === 'low', k = low ? 2 : 1, half = /** @type {<T>(a: T[]) => T[]} */ ((a) => (low ? a.slice(0, Math.ceil(a.length / 2)) : a));
   const dust = mix(PATH, rgb(0xe3d6aa), 0.25), earth = rgb(0x8c7c52), rut = rgb(0x8a7a52), crown = rgb(0xb7ae7c), turfEdge = mix(GRASS, rgb(0x6e8f4c), 0.5);
   /** @type {Buf} */ const g = { pos: [], col: [], nrm: [] };
   /** @type {{ x: number, z: number, y: number }[]} */ const tufts = [];
@@ -267,7 +268,7 @@ export function drawPolderGround(/** @type {unknown} */ tier) {
   geo.setAttribute('normal', new THREE.Float32BufferAttribute(buf.nrm, 3));
   const mat = litMaterial(0xffffff, { vertexColors: true, roughness: 0.96 });
   const mesh = new THREE.Mesh(geo, mat);
-  mesh.name = 'polder-ground';
+  mesh.name = 'polder:ground';
   mesh.castShadow = false;
   mesh.receiveShadow = true;
   mesh.userData.noMerge = true;

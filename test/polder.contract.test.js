@@ -377,3 +377,56 @@ describe('Tulip Polder: the story (The Storks Come Home, slice 3)', () => {
     expect(() => { rig.story.dispose(); rig.story.dispose(); rig.story.update(0.1, 0, rig.cat.position); }).not.toThrow();
   });
 });
+
+describe('Tulip Polder: beauty pass, the ground (ruts, track fringes, tussocks, flint, mole hills, dyke trods)', async () => {
+  const G = await import('../src/world/polderground.js');
+  const { LADDER } = await import('../src/render/quality.js');
+  const [HIGH_T, , , LOW_T, , LITE_T] = LADDER;
+  const grounds = (/** @type {THREE.Scene} */ s) => /** @type {THREE.Mesh[]} */ (s.children.filter((c) => c.name === 'polder:ground'));
+  const tris = (/** @type {THREE.BufferGeometry} */ g) => g.attributes.position.count / 3;
+  const high = G.planPolderGround('high'), low = G.planPolderGround('low');
+  it('is the same every time (seeded: same plan, same bytes)', () => {
+    const again = G.planPolderGround('high');
+    expect(again.tris).toBe(high.tris);
+    expect(again.buf.pos).toEqual(high.buf.pos);
+    expect(again.buf.col).toEqual(high.buf.col);
+  });
+  it('stays inside the bounds and keeps its loose pieces off the tracks, the water, the fields and every solid thing', () => {
+    const pieces = [...high.tufts, ...high.stones, ...high.hills];
+    expect(pieces.length).toBeGreaterThan(100);
+    for (const p of pieces) {
+      expect(p.x).toBeGreaterThan(B.minX); expect(p.x).toBeLessThan(B.maxX); expect(p.z).toBeGreaterThan(B.minZ); expect(p.z).toBeLessThan(B.maxZ);
+      expect(P.inWater(p.x, p.z), `(${p.x}, ${p.z}) in water`).toBe(false);
+      expect(P.FIELDS.some((f) => p.x > f.minX && p.x < f.maxX && p.z > f.minZ && p.z < f.maxZ), `(${p.x}, ${p.z}) in a field`).toBe(false);
+      if (p.x > P.FLOOR_X0) {
+        expect(P.pathGap(p.x, p.z), `(${p.x}, ${p.z}) on a track`).toBeGreaterThan(0.05);
+        for (const c of P.polderColliders()) expect(Math.hypot(p.x - c.x, p.z - c.z), `(${p.x}, ${p.z}) in a collider`).toBeGreaterThan(c.r);
+        for (const q of P.POLDER_POIS) expect(Math.hypot(p.x - q.x, p.z - q.z)).toBeGreaterThan(1.5);
+      }
+    }
+  });
+  it('counts are capped: at most 2,500 triangles on high, about half on LOW, none on LITE, one draw, no shadow', () => {
+    expect(high.tris).toBeLessThanOrEqual(2500);
+    expect(low.tris).toBeLessThanOrEqual(high.tris * 0.55);
+    expect(G.groundRung(HIGH_T)).toBe('high'); expect(G.groundRung(LOW_T)).toBe('low'); expect(G.groundRung(LITE_T)).toBe('none');
+    expect(G.drawPolderGround(LITE_T)).toBeNull();
+    const s = new THREE.Scene(), sl = new THREE.Scene(), sn = new THREE.Scene();
+    build(s, { water: { quality: HIGH_T } }); build(sl, { water: { quality: LOW_T } }); build(sn, { water: { quality: LITE_T } });
+    expect(grounds(s).length).toBe(1); expect(grounds(sl).length).toBe(1); expect(grounds(sn).length).toBe(0);
+    expect(tris(grounds(s)[0].geometry)).toBe(high.tris);
+    expect(tris(grounds(sl)[0].geometry)).toBe(low.tris);
+    expect(grounds(s)[0].castShadow).toBe(false);
+    expect(s.children.length - sn.children.length).toBe(1);
+  });
+  it('holds one still frame: nothing in it moves or reads the clock, reduced motion or not', () => {
+    const a = new THREE.Scene(), b2 = new THREE.Scene();
+    build(a, { water: { reducedMotion: true } }); build(b2, { water: { reducedMotion: false } });
+    expect(Array.from(grounds(a)[0].geometry.attributes.position.array)).toEqual(Array.from(grounds(b2)[0].geometry.attributes.position.array));
+    expect(readSource('src/world/polderground.js')).not.toMatch(/Math\.random|performance\.now|Date\.now|requestAnimationFrame/);
+  });
+  it('lies on the ground it is for: no lower than a half-sunk stone, no higher than the dyke top', () => {
+    const ys = high.buf.pos.filter((_, i) => i % 3 === 1);
+    expect(Math.min(...ys)).toBeGreaterThan(-0.06);
+    expect(Math.max(...ys)).toBeLessThan(P.DYKE.topY + 0.1);
+  });
+});
