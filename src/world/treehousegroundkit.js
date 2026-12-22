@@ -23,15 +23,15 @@ export const TREEHOUSE_GROUND_RECIPE = Object.freeze({
   box: GROUND_BOX,
   size: 1024,
   seed: 57,
-  colours: [0x69934c, 0x5a8644, 0x719a4e, 0x628f48], // the floor's own green (0x5f8a45) in four near tones
+  colours: [0x63904a, 0x558242, 0x6b954c, 0x5d8a46], // the floor's own green (0x5f8a45) in four near tones
   paths: TREEHOUSE_PATHS,
   trees: TREES,
   zones: /** @type {Zone[]} */ ([
     { near: 'noise', scale: 7, within: 0.62, ground: 'meadow', amount: 0.4, modeAmount: 0, wobble: 3 }, // sunnier, drier clearings of long grass
-    { near: 'noise', scale: 5, within: 0.45, ground: 'moss', amount: 0.35, modeAmount: 0.2, wobble: 2 }, // damp moss in the hollows
-    { near: deckGap, from: 0, within: 2.2, colour: 0x3f6a38, amount: 0.5, modeAmount: 0.2, wobble: 1.2 }, // the cool shade under each deck
-    { near: (x, z) => Math.hypot(x - P.OAK.x, z - P.OAK.z) - P.OAK.r - 2, within: 5, ground: 'litter', amount: 0.5, modeAmount: 0.4, wobble: 2 }, // the great oak's carpet of leaves
-    { near: 'path', from: -0.3, within: 0.55, colour: 0xa07c4c, amount: 0.45, modeAmount: 0, wobble: 0.3 }, // the track's own warm clay, a shade deeper
+    { near: 'noise', scale: 5, within: 0.45, ground: 'moss', amount: 0.25, modeAmount: 0.2, wobble: 2 }, // damp moss in the hollows
+    { near: deckGap, from: 0, within: 2.2, colour: 0x3f6a38, amount: 0.3, modeAmount: 0.2, wobble: 1.2 }, // the cool shade under each deck
+    { near: (x, z) => Math.hypot(x - P.OAK.x, z - P.OAK.z) - P.OAK.r - 2, within: 5, ground: 'litter', amount: 0.18, modeAmount: 0.4, wobble: 2 }, // the great oak's carpet of leaves
+    { near: 'path', from: -0.3, within: 0.55, colour: 0xa07c4c, amount: 0.3, modeAmount: 0, wobble: 0.3 }, // the track's own warm clay, a shade deeper
   ]),
   key: 'treehouse',
 });
