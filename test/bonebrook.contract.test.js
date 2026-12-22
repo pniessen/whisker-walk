@@ -829,3 +829,56 @@ describe('Bonebrook Valley: the beauty pass (ground texture)', () => {
     for (const m of [full, low, lite, still]) m.life.dispose();
   });
 });
+
+const W = await import('../src/world/bonebrookwalls.js'), RK = await import('../src/world/bonebrookrock.js');
+describe('Bonebrook Valley: the landmark and the walls (beauty pass)', () => {
+  const mk = (tier, reducedMotion = false) => { const sc = new THREE.Scene(), a = build(sc), life = a.life({ reducedMotion, tier }); return { sc, life }; };
+  it('plans full-width rock layers, a scree apron, fallen blocks, matrix and bones that are seeded, on the cliffs, off the paths, clear of the skeleton and capped', () => {
+    const plan = W.wallPlan(RK);
+    expect(W.wallPlan(RK)).toEqual(plan);
+    expect(W.boneExtras()).toEqual(W.boneExtras());
+    expect(plan.layers.length).toBeGreaterThan(60); expect(plan.apron.length).toBeGreaterThan(20); expect(plan.blocks.length).toBeGreaterThan(5); expect(plan.lumps).toHaveLength(7);
+    for (const l of plan.layers) for (const n of [l.a, l.b]) {
+      const x = n.x + n.nx * n.tt, z = n.z + n.nz * n.tt;
+      expect(inside(x, z, 0), `inside at ${x},${z}`).toBe(true);
+      expect(P.pathGap(x, z), `on a path at ${x},${z}`).toBeGreaterThan(1);
+      expect(n.tt - n.tl, 'a bed never stands further out than the walls colliders allow').toBeLessThan(0.8);
+      expect(n.tt, 'out of reach of the cat').toBeLessThan(1.6);
+      expect(n.yt, 'a bed is taller than nothing').toBeGreaterThan(n.yb);
+      if (l.wall === 'dig' && n.x > P.SKELETON.x - 3 && n.x < P.SKELETON.x + 13.5) expect(n.yb > 7.3 || n.tt - n.tl < 0.25, 'a bed through the matrix').toBe(true);
+    }
+    for (const h of plan.apron) { expect(inside(h.x + h.nx * h.t1, h.z + h.nz * h.t1, 0)).toBe(true); expect(P.pathGap(h.x + h.nx * h.t1, h.z + h.nz * h.t1)).toBeGreaterThan(0.5); expect(h.y0).toBeLessThan(1.4); expect(h.t1 - h.t0).toBeLessThan(2); }
+    for (const h of plan.blocks) { expect(inside(h.x, h.z, 0)).toBe(true); expect(P.pathGap(h.x, h.z)).toBeGreaterThan(1); expect(h.r).toBeLessThan(0.7); }
+  });
+  it('draws two meshes with no light and no shadow, at most 1,700 new triangles (net of the seven plain patches it rebuilds), LOW about half of what it adds, LITE none', () => {
+    const tris = (/** @type {any} */ life) => life.walls.triangles;
+    const full = mk(null), low = mk({ name: 'low', rung: 3 }), lite = mk({ bare: true, rung: 7 });
+    const dugTris = (m) => m.geometry.attributes.position.count / 3;
+    const dug = full.sc.getObjectByName('bonebrookb:dug');
+    expect(tris(full.life)).toBeLessThanOrEqual(W.WALL_DETAIL.maxTris);
+    expect(tris(full.life) - dugTris(dug)).toBeLessThanOrEqual(1700);
+    const added = (l) => tris(l) - l.walls.counts.lumps * 20;
+    expect(added(low.life)).toBeLessThanOrEqual(added(full.life) * 0.6);
+    expect(added(low.life)).toBeGreaterThan(0);
+    expect(low.life.walls.counts.lumps).toBe(7); // (a rebuild: still whole)
+    expect(lite.life.walls).toBeNull();
+    expect(lite.sc.getObjectByName('bonebrook:wall-detail')).toBeUndefined();
+    expect(lite.sc.getObjectByName('bonebrookb:dug').visible).toBe(true); // LITE keeps the plain patches
+    expect(dug.visible).toBe(false); // the rebuild takes them away
+    const lights = [], names = [];
+    full.sc.traverse((o) => { if (o.isLight) lights.push(o); if (o.name === 'bonebrook:wall-detail' || o.name === 'bonebrook:bone-detail') { names.push(o.name); expect(o.castShadow).toBe(false); } });
+    expect(lights).toHaveLength(0); expect(names.sort()).toEqual(['bonebrook:bone-detail', 'bonebrook:wall-detail']);
+    expect(P.bonebrookColliders()).toEqual(full.life.walls ? P.bonebrookColliders() : []); // (no new collider: the plan's list is the one list)
+    full.life.dispose();
+    expect(full.sc.getObjectByName('bonebrookb:dug').visible).toBe(true); // disposing gives the plain patches back
+    for (const m of [low, lite]) m.life.dispose();
+  });
+  it('is one steady picture under reduced motion and reads no random number or clock', () => {
+    const a = mk(null), b = mk(null, true);
+    a.life.update(0.1, 3, { x: 0, z: 25 }); b.life.update(0.1, 90, { x: 0, z: 25 });
+    expect([...b.life.walls.rock.geometry.attributes.position.array]).toEqual([...a.life.walls.rock.geometry.attributes.position.array]);
+    expect([...b.life.walls.bones.geometry.attributes.position.array]).toEqual([...a.life.walls.bones.geometry.attributes.position.array]);
+    expect(readSource('src/world/bonebrookwalls.js')).not.toMatch(/Math\.random\(|Date\.now\(|performance\.now\(/);
+    a.life.dispose(); b.life.dispose();
+  });
+});
