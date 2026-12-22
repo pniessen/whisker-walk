@@ -601,21 +601,11 @@ describe('Fjord Harbour: the landmark and the walls (beauty pass)', async () => 
       expect(p.getY(i)).toBeLessThanOrEqual(25);
     }
   });
-  it('paints the Great Fall\'s streaks into the sheet: none rises above the lip of the column it hangs in', () => {
+  it('leaves the Great Fall and its pool as they are: nothing on the head wall\'s face, nothing over the plunge pool, no collider', () => {
     const p = L.landmarkGeometry('high').attributes.position, zf = B.minZ - 0.05;
-    let streaks = 0;
     for (let i = 0; i < p.count; i++) {
-      if (Math.abs(p.getZ(i) - zf) > 0.01 || p.getY(i) < 3) continue;
-      streaks++;
-      expect(p.getY(i), `${p.getX(i)}`).toBeLessThanOrEqual(L.lipAt(p.getX(i)));
-    }
-    expect(streaks).toBeGreaterThan(100);
-  });
-  it('keeps the pool dressing over the pool (water), and adds no collider', () => {
-    const p = L.landmarkGeometry('high').attributes.position;
-    for (let i = 0; i < p.count; i++) {
-      const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
-      if (y < 0.5 && z < -62 && z > -69) expect(P.inWater(x, z) || z < -67.5, `${x},${z}`).toBe(true);
+      expect(Math.abs(p.getZ(i) - zf) > 0.5 || p.getY(i) < 3, `${p.getX(i)},${p.getY(i)}`).toBe(true);
+      expect(p.getZ(i) > -69 && p.getZ(i) < -62 && p.getY(i) < 0.5 && Math.abs(p.getX(i)) < 11, `pool ${p.getX(i)},${p.getZ(i)}`).toBe(false);
     }
     expect(P.fjordHarbourColliders()).toHaveLength(colliders.length);
   });

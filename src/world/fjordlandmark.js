@@ -1,5 +1,4 @@
-// FJORD HARBOUR: THE LANDMARK AND THE WALLS. One merged non-casting mesh (one draw call), no collider, no light, no words, no random draw (hash01 of the place):
-//   the Great Fall: soft streaks painted into the sheet, each starting at its column's lip and swelling and thinning down to the foot, foam and boulders in the plunge pool;
+// FJORD HARBOUR: THE WALLS (the Great Fall is left as it is). One merged non-casting mesh (one draw call), no collider, no light, no words, no random draw (hash01 of the place):
 //   the houses: eave boards, framed windows with shutters, rain stains under the sills, a window and lap boards on the end walls, a framed door with its stone step;
 //   the boathouse: a framed door of planks with a brace and straps, a step, battens on the end walls; the jetty: boards of uneven length with seams and nails, rim boards, weed on the piles, rope round the bollards.
 // A Nordic harbour's real look: a river falling over stepped gneiss ledges into a pool; clapboard cottages with painted shutters; tarred pile jetties greened at the waterline. Nothing moves; reduced motion shows the same frame.
@@ -16,7 +15,6 @@ import { createAcc, box, rockBarkLevel } from './fjordrock.js';
 export const CAP = 1500; // the triangle ceiling for the whole mesh (HIGH)
 
 const h = (/** @type {number} */ i, /** @type {number} */ s) => hash01(i * 1.37 + 0.2, s * 0.71, 911 + s);
-const lerp = (/** @type {number} */ a, /** @type {number} */ b, /** @type {number} */ t) => a + (b - a) * t;
 const shade = (/** @type {number} */ hex, /** @type {number} */ k) => new THREE.Color(hex).multiplyScalar(k).getHex();
 
 /** A flat quad on a vertical plane: axis 'z' (the plane z = at, u runs along x) or 'x' (x = at, u runs along z); `s` is the side it faces. */
@@ -28,50 +26,6 @@ function fq(/** @type {Acc} */ A, /** @type {'x' | 'z'} */ axis, /** @type {numb
 function frame(/** @type {Acc} */ A, /** @type {'x' | 'z'} */ axis, /** @type {number} */ at, /** @type {number} */ u0, /** @type {number} */ u1, /** @type {number} */ y0, /** @type {number} */ y1, /** @type {number} */ t, /** @type {number} */ hex, /** @type {number} */ s) {
   fq(A, axis, at, u0, u0 + t, y0, y1, hex, s); fq(A, axis, at, u1 - t, u1, y0, y1, hex, s);
   fq(A, axis, at, u0 + t, u1 - t, y1 - t, y1, hex, s); fq(A, axis, at, u0 + t, u1 - t, y0, y0 + t, hex, s);
-}
-
-/** A low squashed boulder (20 triangles) at (x, z) on the surface y, `r` wide. */
-function boulder(/** @type {Acc} */ A, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number} */ r, /** @type {number} */ i, /** @type {number} */ hex) {
-  const g = new THREE.IcosahedronGeometry(1, 0).toNonIndexed(), p = g.attributes.position;
-  const v = (/** @type {number} */ k) => { const j = 0.78 + 0.44 * h(i * 13 + Math.round((p.getX(k) + 2) * 7 + (p.getY(k) + 2) * 31 + (p.getZ(k) + 2) * 57), 5); return [x + p.getX(k) * r * j, y + Math.max(0, p.getY(k)) * r * 0.62 * j, z + p.getZ(k) * r * 0.85 * j]; };
-  for (let t = 0; t < p.count; t += 3) {
-    const a = v(t), b = v(t + 1), c = v(t + 2), top = (a[1] + b[1] + c[1]) / 3 - y > r * 0.3;
-    A.tri(a, b, c, top ? shade(hex, 1.3) : shade(hex, 0.8 + 0.3 * h(i + t, 6)), [(a[0] + b[0] + c[0]) / 3 - x, (a[1] + b[1] + c[1]) / 3 - y + 0.2, (a[2] + b[2] + c[2]) / 3 - z]);
-  }
-  g.dispose();
-}
-
-// ---- the Great Fall ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
-/** The height of the sheet's lip at `x`: fjordwall.js's fall() hangs one column per 1.6 m, each shorter by 0.4 m for every column from the middle. */
-export function lipAt(/** @type {number} */ x) {
-  const w = P.GREAT_FALL.wide, cols = Math.max(3, Math.round(w / 1.6)), i = Math.min(cols - 1, Math.max(0, Math.floor(((x + w / 2) / w) * cols)));
-  return P.EDGES.wallHeightMax - Math.abs(i - (cols - 1) / 2) * 0.4;
-}
-function greatFall(/** @type {Acc} */ A, /** @type {() => boolean} */ ok) {
-  const zf = P.FJORDHARBOUR_BOUNDS.minZ - 0.3, fh = P.GREAT_FALL.wide / 2, cols = Math.max(3, Math.round(P.GREAT_FALL.wide / 1.6)), cw = P.GREAT_FALL.wide / cols; // zf: the head's wall face
-  // soft streaks painted into the sheet: each starts at its column's own lip (a hair under it, never above), a thread at the top, swelling into a plume, thinning to the foot; the colour steps from the sheet's own white or pale blue toward a bluer or whiter tone and back, so no edge is hard
-  const SHEET = [0xf4f8fb, 0xcfe4f0], TONE = [0xffffff, 0x86a9c2, 0xffffff, 0x7c9fb8], N = 5;
-  for (let c = 0; c < cols; c++) for (let m = 0; m < (c % 8 ? 1 : 2); m++) {
-    if (!ok()) continue;
-    const k = c * 2 + m, cx = -fh + cw * (c + 0.5) + (m ? 0.3 : -0.25) * (h(k, 35) - 0.2), wmax = lerp(0.5, 0.95, h(k, 36)), lean = (h(k, 38) - 0.5) * 0.5;
-    const top = lipAt(cx) - 0.12, foot = lerp(0.4, 3.2, h(k, 39)), tone = TONE[(c + m) % 4], base = SHEET[(c + m) % 2], len = top - foot;
-    for (let j = 0; j < N; j++) {
-      const t0 = j / N, t1 = (j + 1) / N, wd = (/** @type {number} */ t) => wmax * (0.18 + 0.82 * Math.sin(Math.PI * Math.min(1, 0.12 + t * 0.95))) * (t > 0.7 ? 1 - (t - 0.7) * 0.9 : 1);
-      const x0 = cx + lean * t0, x1 = cx + lean * t1, w0 = wd(t0), w1 = wd(t1), mix = Math.sin(Math.PI * (t0 + t1) / 2) * 0.85 + 0.1;
-      const hex = new THREE.Color(base).lerp(new THREE.Color(tone), mix).getHex();
-      fq(A, 'z', zf + 0.25, x1 - w1 / 2, x1 + w1 / 2, top - len * t1, top - len * t0, hex, 1, x0 - w0 / 2, x0 + w0 / 2);
-    }
-  }
-  // the plunge pool: foam in broken patches on the water, boulders the water breaks on
-  for (let i = 0; i < 9; i++) {
-    if (!ok()) continue;
-    const cx = lerp(-10.5, 10.5, (i + 0.5 * h(i, 28)) / 9), cz = -66.4 + h(i, 29) * 2.6, r = lerp(1.2, 2.3, h(i, 30)), hex = i % 2 ? 0xe9f2f6 : 0xc9e0ec, n = 7;
-    for (let j = 0; j < n; j++) {
-      const a0 = (j / n) * Math.PI * 2, a1 = ((j + 1) / n) * Math.PI * 2, q0 = 0.8 + 0.4 * h(i * 7 + j, 31), q1 = 0.8 + 0.4 * h(i * 7 + j + 1, 31);
-      A.tri([cx, 0.078, cz], [cx + Math.cos(a0) * r * q0, 0.078, cz + Math.sin(a0) * r * q0 * 0.45], [cx + Math.cos(a1) * r * q1, 0.078, cz + Math.sin(a1) * r * q1 * 0.45], hex, [0, 1, 0]);
-    }
-  }
-  for (let i = 0; i < 5; i++) if (ok()) boulder(A, lerp(-9, 9, (i + 0.4 * h(i, 32)) / 5), 0.03, -65.2 + h(i, 33) * 1.6, lerp(0.8, 1.3, h(i, 34)), i, 0x4a525e);
 }
 
 // ---- the houses ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
@@ -164,7 +118,7 @@ function jetty(/** @type {Acc} */ A, /** @type {() => boolean} */ ok) {
 }
 
 /** The triangle counts of the last geometry made, by group (a test and the picture sheet read it). */
-export const counts = { fall: 0, houses: 0, boathouse: 0, jetty: 0 };
+export const counts = { houses: 0, boathouse: 0, jetty: 0 };
 
 /** Everything as one merged geometry (position, normal, uv, colour). `level` 'high' every piece, 'low' every other piece, 'lite' none. */
 export function landmarkGeometry(level = 'high') {
@@ -172,10 +126,9 @@ export function landmarkGeometry(level = 'high') {
   if (level === 'lite') return geo;
   let n = 0;
   const ok = () => level !== 'low' || n++ % 2 === 0;
-  greatFall(A, ok); counts.fall = A.count();
-  houses(A, ok); counts.houses = A.count() - counts.fall;
-  boathouse(A, ok); counts.boathouse = A.count() - counts.fall - counts.houses;
-  jetty(A, ok); counts.jetty = A.count() - counts.fall - counts.houses - counts.boathouse;
+  houses(A, ok); counts.houses = A.count();
+  boathouse(A, ok); counts.boathouse = A.count() - counts.houses;
+  jetty(A, ok); counts.jetty = A.count() - counts.houses - counts.boathouse;
   geo.setAttribute('position', new THREE.Float32BufferAttribute(A.pos, 3));
   geo.setAttribute('color', new THREE.Float32BufferAttribute(A.col, 3));
   geo.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array((A.pos.length / 3) * 2), 2));
