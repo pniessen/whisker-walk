@@ -20,6 +20,7 @@
   await loadCastlehillStages();
   const scene = new THREE.Scene();
   const area = build(scene, {});
+  if (location.search.includes('before')) scene.children.filter((o) => o.name === 'castlehill:firstview').forEach((o) => scene.remove(o)); // ?before: the world as on main
   scene.environment = env;
   scene.environmentIntensity = 0.45;
   const sun = createSun();

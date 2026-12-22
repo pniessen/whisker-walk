@@ -44,14 +44,14 @@ function frame(cx, cy, cz, tilt, yaw) {
   };
 }
 
-/** A stem: a thin leaning strip from the ground to the head, with two leaves at its foot. Returns where the head sits. @param {Out} out @param {number} x @param {number} y @param {number} z @param {number} h @param {number} salt */
-function stem(out, x, y, z, h, salt) {
-  const a = hash01(x, z, salt) * 6.283, lean = 0.05 + hash01(z, x, salt + 1) * 0.12, tx = x + Math.cos(a) * lean * h, tz = z + Math.sin(a) * lean * h;
-  const mx = x + Math.cos(a) * lean * h * 0.3, mz = z + Math.sin(a) * lean * h * 0.3, w = 0.024, px = -Math.sin(a) * w, pz = Math.cos(a) * w;
-  tri(out, [x - px, y, z - pz], [x + px, y, z + pz], [mx + px * 0.7, y + h * 0.5, mz + pz * 0.7], STEM[0], STEM[0], STEM[1]);
-  tri(out, [x - px, y, z - pz], [mx + px * 0.7, y + h * 0.5, mz + pz * 0.7], [mx - px * 0.7, y + h * 0.5, mz - pz * 0.7], STEM[0], STEM[1], STEM[1]);
-  tri(out, [mx - px * 0.7, y + h * 0.5, mz - pz * 0.7], [mx + px * 0.7, y + h * 0.5, mz + pz * 0.7], [tx, y + h, tz], STEM[1], STEM[1], STEM[1]);
-  for (let k = 0; k < 1; k++) blade(out, x, y, z, a + 2.2 * (k ? 1 : -1) + hash01(x, z, salt + 3 + k), 0.4 + hash01(x + k, z, salt + 5) * 0.2, 0.7, 0.06, LEAF);
+/** A stem: a strip of ONE width from the root to the head (it keeps its width right up into the flower), leaning outward so the clump's stalks fan apart above a single root. Returns where the head sits. @param {Out} out @param {number} x @param {number} y @param {number} z @param {number} h @param {number} salt @param {number} a the lean's direction */
+function stem(out, x, y, z, h, salt, a) {
+  const lean = 0.1 + hash01(z, x, salt + 1) * 0.22, tx = x + Math.cos(a) * lean * h, tz = z + Math.sin(a) * lean * h;
+  const mx = x + Math.cos(a) * lean * h * 0.3, mz = z + Math.sin(a) * lean * h * 0.3, w = 0.014, px = -Math.sin(a) * w, pz = Math.cos(a) * w;
+  tri(out, [x - px, y, z - pz], [x + px, y, z + pz], [mx + px, y + h * 0.5, mz + pz], STEM[0], STEM[0], STEM[1]);
+  tri(out, [x - px, y, z - pz], [mx + px, y + h * 0.5, mz + pz], [mx - px, y + h * 0.5, mz - pz], STEM[0], STEM[1], STEM[1]);
+  tri(out, [mx - px, y + h * 0.5, mz - pz], [mx + px, y + h * 0.5, mz + pz], [tx + px, y + h, tz + pz], STEM[1], STEM[1], STEM[1]);
+  tri(out, [mx - px, y + h * 0.5, mz - pz], [tx + px, y + h, tz + pz], [tx - px, y + h, tz - pz], STEM[1], STEM[1], STEM[1]);
   return [tx, y + h, tz];
 }
 
@@ -82,18 +82,18 @@ function knapHead(out, at, r, salt) {
   }
 }
 
-/** One clump: three to five flowers of one kind at different heights, its own leaves, and a ring of grass blades. @param {Out} out @param {number} x @param {number} y @param {number} z @param {number} kind @param {number} salt */
+/** One clump: two to four stalks and a ring of blades, ALL starting within about 4 cm of one root, so the stalks fan out from a single tuft. @param {Out} out @param {number} x @param {number} y @param {number} z @param {number} kind @param {number} salt */
 function clump(out, x, y, z, kind, salt) {
-  const n = 2 + Math.floor(hash01(x, z, salt) * 1.99);
+  const n = 2 + Math.floor(hash01(x, z, salt) * 2.99);
   for (let k = 0; k < n; k++) {
-    const a = (k / n) * 6.283 + hash01(x, z, salt + k) * 1.5, d = 0.16 + hash01(z, x, salt + k) * 0.45, fx = x + Math.cos(a) * d, fz = z + Math.sin(a) * d;
-    const h = (kind === 2 ? 0.6 : 0.5) + hash01(fx, fz, salt + 9) * (kind === 2 ? 0.55 : 0.5), at = stem(out, fx, y, fz, h, salt + k * 7);
+    const a = (k / n) * 6.283 + hash01(x, z, salt + k) * 1.2, fx = x + Math.cos(a) * 0.03, fz = z + Math.sin(a) * 0.03; // the root: 3 cm off the clump's centre
+    const h = (kind === 2 ? 0.6 : 0.5) + hash01(fx, fz, salt + 9) * (kind === 2 ? 0.5 : 0.45), at = stem(out, fx, y, fz, h, salt + k * 7, a);
     if (kind === 2) knapHead(out, at, 0.22 + hash01(fx, fz, salt + 11) * 0.05, salt + k);
     else daisyHead(out, at, (kind === 0 ? 0.23 : 0.19) + hash01(fx, fz, salt + 11) * 0.05, salt + k, kind === 0 ? DAISY : HAWK, kind === 0 ? 8 : 9);
   }
-  for (let b = 0; b < 6; b++) { // meadow-grass blades round the foot
-    const a = (b / 6) * 6.283 + hash01(x, z, salt + 20 + b), d = 0.1 + hash01(z, x, salt + 30 + b) * 0.35;
-    blade(out, x + Math.cos(a) * d, y, z + Math.sin(a) * d, a, 0.6 + hash01(x + b, z, salt) * 0.6, 0.3 + hash01(z + b, x, salt) * 0.4, 0.055, [0x4f7a38, [0xc2cf7c, 0xa8c670, 0xd5d58a][b % 3]]);
+  for (let b = 0; b < 7; b++) { // grass and leaf blades from the same root, leaning outward
+    const a = (b / 7) * 6.283 + hash01(x, z, salt + 20 + b) * 0.8, d = 0.02 + hash01(z, x, salt + 30 + b) * 0.025;
+    blade(out, x + Math.cos(a) * d, y, z + Math.sin(a) * d, a, 0.35 + hash01(x + b, z, salt) * 0.55, 0.35 + hash01(z + b, x, salt) * 0.4, 0.05, b < 3 ? LEAF : [0x4f7a38, [0xc2cf7c, 0xa8c670, 0xd5d58a][b % 3]]);
   }
 }
 
@@ -101,7 +101,7 @@ function clump(out, x, y, z, kind, salt) {
 function fits(x, z, gap) {
   const B = P.CASTLEHILL_BOUNDS;
   if (x < B.minX + 4 || x > B.maxX - 4 || z < P.DITCH.maxZ + 0.8 || z > B.maxZ - 3) return false;
-  if (P.pathGap(x, z) < gap) return false;
+  if (P.pathGap(x, z) < Math.max(gap, 0.9)) return false; // off the tan gravel, with room
   if (GROUND.y(x, z) > P.HILL.y - 0.5) return false;
   if (COLLIDERS.some((c) => Math.hypot(x - c.x, z - c.z) < c.r + 0.8)) return false;
   return Math.hypot(x - P.BENCH.x, z - P.BENCH.z) > 1.8 && Math.hypot(x - P.CASTLEHILL_SPAWN.x, z - P.CASTLEHILL_SPAWN.z) > 2.2;
@@ -120,7 +120,7 @@ export function firstPlan() {
   for (const [ax, az, bx, bz, lo, hi] of [[0, 36, 18, 28, 0.06, 0.98], [18, 28, -14, 20, 0.04, 0.7]]) { // the path's edges: leg one then leg two
     const len = Math.hypot(bx - ax, bz - az), nx = -(bz - az) / len, nz = (bx - ax) / len;
     for (let d = lo * len; d < hi * len; d += 3.4 + rnd() * 1.4) {
-      const t = d / len, side = i % 2 ? 1 : -1, off = w / 2 + 0.25 + rnd() * 1.9; // the tan is the bank, 6 m wide: the clumps stand on its edge and at its foot
+      const t = d / len, side = i % 2 ? 1 : -1, off = w / 2 + 1.0 + rnd() * 1.6; // the tan is the bank, 6 m wide: the clumps stand on its edge and at its foot
       if (add(ax + (bx - ax) * t + nx * off * side, az + (bz - az) * t + nz * off * side, 0.2, i % 3)) i++;
     }
   }
