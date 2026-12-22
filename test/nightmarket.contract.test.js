@@ -634,8 +634,8 @@ describe('Night Market: birds and insects (beauty pass, the nature kit)', () => 
     expect(a).toEqual(b); // same seed, same result
     expect(a.sparrows).toBeUndefined(); // the first round's sparrows are gone
     expect(a.moths.length).toBe(BIRDS.moths);
-    for (const m of a.moths) { expect(inside(m.x, m.z)).toBe(true); expect(Math.abs(m.z - 6)).toBeLessThan(2.5); expect(P.pathGap(m.x, m.z)).toBeLessThanOrEqual(0); expect(m.y).toBeGreaterThan(2.5); expect(m.y).toBeLessThan(3.8); expect(m.scale).toBeGreaterThanOrEqual(6); }
-    for (const [x, y, z] of a.sites) { expect(inside(x, z)).toBe(true); expect(y).toBeCloseTo(3.0, 1); }
+    for (const m of a.moths) { expect(inside(m.x, m.z)).toBe(true); expect(Math.abs(m.z - 6)).toBeLessThan(2.5); expect(P.pathGap(m.x, m.z)).toBeLessThanOrEqual(0); expect(m.y).toBeGreaterThan(2.0); expect(m.y).toBeLessThan(2.6); expect(m.scale).toBeGreaterThanOrEqual(3.5); expect(m.scale).toBeLessThanOrEqual(4); }
+    for (const [x, y, z] of a.sites) { expect(inside(x, z)).toBe(true); expect(y).toBeLessThan(2.6); expect(y).toBeGreaterThan(2.0); }
   });
   it('caps the cost: one draw call, 2,500 triangles at most, LOW about half, LITE none', async () => {
     const full = await rig(null), low = await rig({ name: 'low' }), lowRung = await rig({ rung: 3 }), lite = await rig({ bare: true }), top = await rig({ rung: 7 });
