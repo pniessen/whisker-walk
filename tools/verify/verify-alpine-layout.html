@@ -36,12 +36,13 @@
 
   const N = 0, E = -90, S = 180, W = 90; // view yaw in degrees (0 looks north, -z)
   const SPOTS = {
-    arrival: [0, 38, 0], 'arrival-up': [0, 38, 0, 0.2], village: [0, 31, 0, 0.1], fountain: [7, 27, -70], chalets: [-8, 29, 25, 0.1], dairy: [-10, 26, 90, 0.05], pasture: [-3, 33, 90],
+    arrival: [0, 38, 0], 'arrival-up': [0, 38, 0, 0.2], village: [0, 31, 0, 0.1], fountain: [7, 27, -70], 'fountain-close': [2.9, 25.2, 75, 0.05], 'fountain-eye': [4.5, 27.5, 60], chalets: [-8, 29, 25, 0.1], dairy: [-10, 26, 90, 0.05], pasture: [-3, 33, 90],
     west: [-30, 8, 20], huts: [-27, -8, 0, 0.05], mid: [-2, -18, 0, 0.05], east: [28, -8, 0, 0.05], spur: [22, -20, 0, 0.1], hut: [23, -25, 0, 0.12], wall: [8, -34, 0, 0.35], valley: [-16, 24, 90, 0.05],
     'plan-south': { cam: [0, 70, 85, 0, 4, -5] }, 'plan-north': { cam: [0, 48, -85, 0, 2, 20] }, 'plan-top': { cam: [0, 150, 4, 0, 0, 0] },
   };
 
   const life = area.life({ scene, ground: area.ground });
+  if (location.search.includes('nodrips')) scene.traverse((o) => { if (o.name === 'alpine:fountaindrips') o.visible = false; });
   let clock = 0;
   window.__spots = Object.keys(SPOTS);
   const render = () => { renderer.render(scene, camera); };
