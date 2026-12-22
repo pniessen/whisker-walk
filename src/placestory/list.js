@@ -287,6 +287,11 @@ export const PLACE_STORIES = {
     module: 'src/placestory/railwayhalt/index.js',
     load: () => import('./railwayhalt/index.js'),
   },
+  // The Ranger's Lantern (Redwood Fog, a dev-switch world: ?redwoodfog=1). Five beats, walk-scoped: nothing is saved (the reserved id's record is never written). No journal page, no keepsake, no postcard (a later slice).
+  redwoodfog: {
+    module: 'src/placestory/redwoodfog/index.js',
+    load: () => import('./redwoodfog/index.js'),
+  },
   woods: {
     ...longDry('woods', () => import('./longdry/woods.js')),
     // (the one page of the five: how many clans trust her, and after the ceremony the title and stick)
