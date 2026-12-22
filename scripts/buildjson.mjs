@@ -241,7 +241,7 @@ export function walkmapDownloads(manifest) {
 // The map's places as miniatures (src/worldwalk/landmarks.js and landmarks2.js; 2026-12-10, to make room for new places): their own
 // lazy chunk, fetched by the map's door before the first picture. Without it the map opens with bare plazas. A new place's miniature goes here.
 export const MAPLANDMARK_ENTRY_MODULES = { maplandmarks: ['src/worldwalk/places.js'] };
-export const MAPLANDMARK_GZIP_CEILING_KB = 14;
+export const MAPLANDMARK_GZIP_CEILING_KB = 14.1; // 2026-12-22: 14.001 kB measured (main 13.994) from the split of the nature kits into separate modules, not from new content
 
 // The world map's board-game style (src/worldwalk/boardstyle.js, ?mapstyle=board) is its own lazy chunk on top of the map's,
 // fetched only when that style is chosen, so the default map does not carry it. Its own small ceiling.
