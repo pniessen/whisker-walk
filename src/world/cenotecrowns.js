@@ -26,6 +26,19 @@ function kitCrown(/** @type {number} */ hex, /** @type {number} */ variant, /** 
   return g;
 }
 
+/** Metres the crown sits higher on a longer trunk: the lowest leaf is then about 3 m up, above the walk camera near a path (a low crown filled the picture and hid the cat). */
+export const CROWN_LIFT = 1.6;
+
+/** Stretches the trunk between 0.9 and 2.4 m (kit height at scale 1) so everything above it, the whole crown, rises by CROWN_LIFT; the trunk keeps its width, the branches keep their shape. */
+function liftCrown(/** @type {THREE.BufferGeometry} */ g) {
+  const p = g.getAttribute('position');
+  for (let i = 0; i < p.count; i++) {
+    const t = Math.min(1, Math.max(0, (p.getY(i) - 0.9) / 1.5));
+    p.setY(i, p.getY(i) + CROWN_LIFT * t * t * (3 - 2 * t));
+  }
+  p.needsUpdate = true;
+}
+
 /**
  * One tree's geometry at (x, y, z): the kit's size (a little under it for the young ones, never above), a seeded turn, in `hex`. `near` is the metres to the arrival spot, `rung` the quality rung.
  * @param {number} x @param {number} y @param {number} z @param {number} hex @param {string} rung @param {number} near
@@ -33,6 +46,7 @@ function kitCrown(/** @type {number} */ hex, /** @type {number} */ variant, /** 
 export function villageCrown(x, y, z, hex, rung, near) {
   const shape = rung === 'lite' ? 'far' : rung === 'high' && near < NEAR_FULL ? 'full' : 'keep';
   const g = kitCrown(hex, Math.floor(hash01(x, z, 8) * 3), shape).clone();
+  liftCrown(g);
   const sc = 0.85 + 0.15 * hash01(x, z, 9);
   g.scale(sc, sc, sc);
   g.rotateY(hash01(x, z, 10) * Math.PI * 2);

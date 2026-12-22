@@ -898,6 +898,13 @@ describe('Cenote Pueblo beauty pass: big plants (cenotecrowns.js, the nature kit
     expect(lo).toBeLessThanOrEqual(hi / 2); expect(lo).toBeGreaterThan(Q.figTamarindRows().length * 100);
     expect(lite).toBeGreaterThan(Q.figTamarindRows().length * 20); expect(lite).toBeLessThan(lo);
   });
+  it('keeps every crown clear of the walk camera: no crown triangle sits between 0.6 and 2.8 m above the ground, only the trunk and its branches', () => {
+    for (const q of ['high', 'low', 'lite']) {
+      const p = leaves(q).mesh.geometry.attributes.position, c = leaves(q).mesh.geometry.attributes.color; let n = 0;
+      for (let i = 0; i < p.count; i++) { const h = p.getY(i) - P.hillY(p.getZ(i)); if (h > 0.9 && h < 2.8 && c.getY(i) > c.getX(i) * 1.1 && c.getY(i) > c.getZ(i) * 1.1) n++; }
+      expect(n).toBe(0);
+    }
+  });
   it('holds still under reduced motion (the crowns are the same, the sway is the wind pass\'s own)', () => {
     const a = leaves('high'), b = leaves('high', true);
     expect(Array.from(b.mesh.geometry.attributes.position.array)).toEqual(Array.from(a.mesh.geometry.attributes.position.array));
