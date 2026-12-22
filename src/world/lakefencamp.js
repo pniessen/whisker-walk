@@ -1,7 +1,7 @@
 // LAKE AND FEN AT DUSK: THE CAMP, REBUILT (landmark and walls pass). The things the camp is made of, drawn again with the build of a real one, in the same places and about the same size:
 //   * a ridge tent of canvas panels: damp, dirty hem fading up to a sun-faded ridge, a recessed door with a dark inside, a ridge beam, two poles;
 //   * Marn's blanket as cloth that hangs and folds on its line (both sides, a ragged hem, stitched patches);
-//   * the log seats with a pale cut end (growth ring and all), a darker damp underside and a worn, paler top.
+//   * the log seats' plain shape (only where the rock-and-bark pass, lakefenbark.js, is not drawn: LITE): a pale cut end, a darker damp underside and a worn, paler top.
 // Plain vertex-coloured triangles, merged into the stage's existing buckets (no new draw call). They are the same on every setting (LOW and LITE keep them: they replace shapes that were
 // there before). The extra detail that is tier-gated is lakefenlandmark.js. No random draw, no clock.
 import * as THREE from 'three';
@@ -99,15 +99,15 @@ export function drawTent(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M, /** 
 }
 
 const SQUARES = [0xb45a64, 0x5f7fb4, 0xd2a85a, 0x6c9a6a, 0x8a6ab0, 0xd8d0bc];
-export const BLANKET = Object.freeze({ cols: 5, rows: 3, cw: 0.62, ch: 0.44, top: 1.88, split: 2 });
+export const BLANKET = Object.freeze({ cols: 5, rows: 3, cw: 0.62, ch: 0.43, top: 1.88, split: 2 });
 /** Marn's blanket as cloth (both faces): it hangs from the line, folds in waves, and each patch has its own tone and a ragged hem. */
 export function blanketGeometry(/** @type {{ x: number, z: number, half: number }} */ B) {
   const { cols, rows, cw, ch, top, split } = BLANKET, tb = triBuilder(), nx = cols * split;
   const X = (/** @type {number} */ i) => B.x - (cols * cw) / 2 + (i / split) * cw;
   const wave = (/** @type {number} */ x, /** @type {number} */ v) => B.z + (0.045 + 0.05 * v) * Math.sin(x * 5.4 + 0.7) + 0.02 * Math.sin(x * 13.1) * v;
   const Y = (/** @type {number} */ i, /** @type {number} */ j) => {
-    const v = j / rows, hem = j === rows ? -0.07 * hash01(i, 3, 41) - 0.03 * Math.sin(i * 1.7) : 0; // a ragged hem
-    return top - v * rows * ch + hem - 0.04 * Math.sin((i / nx) * Math.PI) * v; // it sags a little between the posts
+    const v = j / rows, hem = j === rows ? -0.045 * hash01(i, 3, 41) - 0.02 * Math.abs(Math.sin(i * 1.7)) : 0; // a ragged hem
+    return top - v * rows * ch + hem - 0.025 * Math.sin((i / nx) * Math.PI) * v; // it sags a little between the posts
   };
   const pt = (/** @type {number} */ i, /** @type {number} */ j) => [X(i), Y(i, j), wave(X(i), j / rows)];
   for (let j = 0; j < rows; j++) {

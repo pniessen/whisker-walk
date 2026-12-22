@@ -699,12 +699,12 @@ describe('Lake and Fen at Dusk: the ground texture pass (turf shader, cobbles, t
 });
 
 const LM = await import('../src/world/lakefenlandmark.js');
-describe('Lake and Fen at Dusk: the landmark and walls pass (tents, jetty, canoe line, log seats, lantern caps, pegs)', () => {
+describe('Lake and Fen at Dusk: the landmark and walls pass (tents, jetty, canoe line, lantern caps, pegs)', () => {
   it('is the same every time, and every item hangs on the thing it dresses, inside the zone', () => {
     expect(JSON.stringify(LM.landmarkPlan())).toBe(JSON.stringify(LM.landmarkPlan()));
     const plan = LM.landmarkPlan();
     const kinds = new Set(plan.items.map((it) => it.kind));
-    for (const k of ['tent', 'jetty-side', 'mooring', 'log', 'posts', 'pegs']) expect(kinds.has(k), k).toBe(true);
+    for (const k of ['tent', 'jetty-side', 'mooring', 'posts', 'pegs']) expect(kinds.has(k), k).toBe(true);
     expect(plan.items.filter((it) => it.kind === 'tent')).toHaveLength(P.TENTS.length);
     for (const it of plan.items) expect(inside(it.x, it.z, 1), `${it.kind} ${it.x},${it.z}`).toBe(true);
     for (const it of plan.items.filter((i) => i.kind === 'tent')) {

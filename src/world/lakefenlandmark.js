@@ -1,10 +1,10 @@
-// LAKE AND FEN AT DUSK: THE LANDMARK AND THE WALLS (a beauty pass). The camp's tents, the jetty with its moored canoe, the log seats and the lantern posts were plain shapes. Two parts:
-//   * the rebuilt shapes (lakefencamp.js, lakefenkit.js): canvas tents with a dirty hem, a ridge beam and a dark recessed door; Marn's blanket as cloth that hangs; log seats with a cut end; jetty boards of
-//     uneven width and tone. Same on every setting.
+// LAKE AND FEN AT DUSK: THE LANDMARK AND THE WALLS (a beauty pass). The camp's tents, the jetty with its moored canoe, and the lantern posts were plain shapes. Two parts:
+//   * the rebuilt shapes (lakefencamp.js, lakefenkit.js): canvas tents with a dirty hem, a ridge beam and a dark recessed door; Marn's blanket as cloth that hangs (the log seats, planks and
+//     posts are the rock-and-bark pass's, lakefenbark.js: built on, not over). Same on every setting.
 //   * the detail laid on them (here): ONE merged vertex-coloured mesh (one draw, no alpha, no collider, no light, never casting): tent panel seams, door piping, guy lines on pegs and a bedroll in the door;
-//     the jetty's rim boards, tall edge posts with caps and a sagging rope between them, the canoe's mooring line and its upturned ends; branch stubs and dark bark fissures on the log seats; a pointed cap on
+//     the jetty's rim boards, tall edge posts with caps and a sagging rope between them, the canoe's mooring line; a pointed cap on
 //     every lantern post; clothes pegs on Marn's line.
-// Nature: a lakeside camp. Canvas darkens where it stands damp in grass, rope is hemp-coloured, a log seat is fissured bark with the stubs of limbs the camper cut off. Nothing here moves (reduced motion shows the
+// Nature: a lakeside camp. Canvas darkens where it stands damp in grass, rope is hemp-coloured, a tent is pegged out with guy lines. Nothing here moves (reduced motion shows the
 // same frame). No random draw, no clock. LOW draws about half of the pieces, LITE (bare, rung 7+) none. Part of the lazy stage (lakefenstageb.js chains addLandmark onto the life slot).
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -16,7 +16,6 @@ import { TENT, triBuilder, line, BLANKET } from './lakefencamp.js';
 
 export const LANDMARK_TRI_CAP = 1500;
 const ROPE = 0xcfbf9c, WOODD = 0x4a3226, RIM = 0x4e3f34, PEG = 0xb48a54;
-const LOG_R = 0.27;
 
 /** @typedef {{ kind: string, x: number, z: number, i: number }} Item */
 
@@ -28,7 +27,6 @@ export function landmarkPlan(level = 'high') {
   P.TENTS.forEach((t, i) => items.push({ kind: 'tent', x: t.x, z: t.z, i }));
   for (const side of [0, 1]) items.push({ kind: 'jetty-side', x: side ? J.maxX : J.minX, z: (J.minZ + J.maxZ) / 2, i: side });
   items.push({ kind: 'mooring', x: P.CANOE.x, z: P.CANOE.z, i: 0 });
-  P.LOGS.forEach((l, i) => items.push({ kind: 'log', x: l.x, z: l.z, i }));
   items.push({ kind: 'posts', x: P.CAMP_LANTERNS[0].x, z: P.CAMP_LANTERNS[0].z, i: 0 });
   items.push({ kind: 'pegs', x: P.BLANKET_LINE.x, z: P.BLANKET_LINE.z, i: 0 });
   if (level === 'high') return { items };
@@ -97,18 +95,6 @@ export function itemGeometry(/** @type {Item} */ it) {
     const J = P.JETTY, C = P.CANOE, top = at(J.maxX, 0.62, J.minZ + 0.2), s = Math.sin(C.yaw), c = Math.cos(C.yaw);
     const cleat = at(C.x + s * -1.72, 0.4, C.z + c * -1.72);
     g.push(...sag(top, cleat, 0.016, 0.14, ROPE));
-  } else if (it.kind === 'log') {
-    const l = P.LOGS[it.i], dx = Math.cos(l.yaw), dz = -Math.sin(l.yaw), px = Math.sin(l.yaw), pz = Math.cos(l.yaw);
-    for (const [t, side] of [[0.45, 1], [-0.3, -1]]) { // the stubs of cut branches
-      const a = 0.9, nx = px * side * Math.cos(a), nz = pz * side * Math.cos(a), ny = Math.sin(a);
-      const b = at(l.x + dx * t + nx * LOG_R * 0.92, LOG_R + ny * LOG_R * 0.92, l.z + dz * t + nz * LOG_R * 0.92);
-      g.push(line(b, at(b[0] + nx * 0.14, b[1] + ny * 0.14, b[2] + nz * 0.14), 0.045, 0x5a4230, 6));
-    }
-    for (const [a, t0, t1] of [[0.5, -0.8, 0.7], [1.25, -0.5, 0.85], [2.3, -0.85, 0.3]]) { // dark fissures in the bark, running along the log
-      const c = Math.cos(a) * 0.262, y = LOG_R + Math.sin(a) * 0.262, side = it.i % 2 ? -1 : 1;
-      const at2 = (/** @type {number} */ t) => at(l.x + dx * t + px * c * side, y, l.z + dz * t + pz * c * side);
-      g.push(line(at2(t0 + it.i * 0.07), at2(t1 - it.i * 0.05), 0.014, 0x2e2018, 4));
-    }
   } else if (it.kind === 'posts') {
     for (const p of [...P.CAMP_LANTERNS, ...P.JETTY_LANTERNS, ...P.FEN_LANTERNS]) g.push(K.paint(K.place(new THREE.ConeGeometry(0.16, 0.22, 6), p.x, 2.05, p.z), WOODD)); // a pointed cap over each lantern
   } else if (it.kind === 'pegs') {
