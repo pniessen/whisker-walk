@@ -19,7 +19,12 @@
 // Pure: the catalog is a parameter; the road table is mapregions.js (data only).
 
 import { landscapeOn } from './landscapeflag.js';
-import { openFrom, SECRET_IDS } from './mapregions.js';
+
+/** @type {typeof import('./mapregions.js') | null} */
+let roads = null;
+/** The road table is a lazy chunk (start-up must not grow): fetched once, and only when the switch is on. */
+export const loadLandscapeRoads = () => import('./mapregions.js').then((m) => { roads = m; return m; });
+if (landscapeOn()) loadLandscapeRoads().catch(() => {});
 
 export const KEPT_OFFERS = Object.freeze({
   seaside: Object.freeze({ requires: Object.freeze({ area: 'park', walks: 2 }), price: 100 }),
@@ -41,14 +46,14 @@ export function areaOffer(state, catalog, id) {
   const r = item.requires;
   const today = r ? { area: r.area, walks: r.walks } : null;
   const price = wholeNonNeg(item.price);
-  if (!landscapeOn() || price !== 0 || !today) return { requires: today, price };
-  const near = openFrom(id, (o) => Object.hasOwn(areas, o));
+  if (!landscapeOn() || !roads || price !== 0 || !today) return { requires: today, price };
+  const near = roads.openFrom(id, (o) => Object.hasOwn(areas, o));
   const options = [today, ...near.filter((o) => o !== today.area).map((o) => ({ area: o, walks: today.walks }))];
   const walked = (/** @type {string} */ a) => wholeNonNeg(state?.walks?.[a]);
   const met = options.find((o) => walked(o.area) >= o.walks);
   if (met) return { requires: { ...met }, price, options };
   // the hint: the nearest neighbour she can already walk in (home, or one she has walked), else today's
-  const named = options.filter((o) => !SECRET_IDS.includes(o.area));
+  const named = options.filter((o) => !roads.SECRET_IDS.includes(o.area));
   const hint = named.find((o) => o.area === 'neighborhood' || walked(o.area) > 0) ?? named[0] ?? options[0];
   return { requires: { ...hint }, price, options };
 }

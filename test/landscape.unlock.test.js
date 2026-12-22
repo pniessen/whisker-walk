@@ -1,6 +1,6 @@
 // Landscape map slice 4 (docs/superpowers/plans/2026-12-22-landscape-roads.md): the unlock rule behind ?landscape=1.
 import { describe, it, expect, afterEach } from 'vitest';
-import { areaOffer } from '../src/areaoffer.js';
+import { areaOffer, loadLandscapeRoads } from '../src/areaoffer.js';
 import { setLandscape } from '../src/landscapeflag.js';
 import { CATALOG } from '../src/progcatalogue.js';
 import { SECRET_IDS, TOUR_IDS, TODAY_ONLY } from '../src/mapregions.js';
@@ -19,6 +19,7 @@ const cat = { areas: {
   hollow: { price: 0, requires: { area: 'river', walks: 2 } },
 } };
 const save = (walks = {}, unlocked = []) => ({ walks, unlocked: { areas: unlocked } });
+await loadLandscapeRoads();
 afterEach(() => setLandscape(null));
 
 describe('areaOffer with the landscape switch', () => {
