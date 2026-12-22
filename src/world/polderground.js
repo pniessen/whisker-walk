@@ -35,7 +35,7 @@ const _c = new THREE.Color();
 /** A hex colour as the linear [r, g, b] a vertex colour wants (the same conversion the materials use). */
 const rgb = (/** @type {number} */ hex, k = 1) => { _c.set(hex); return [_c.r * k, _c.g * k, _c.b * k]; };
 const mix = (/** @type {number[]} */ a, /** @type {number[]} */ b, /** @type {number} */ t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
-const GRASS = rgb(L.grass, 0.9), PATH = rgb(L.path);
+const GRASS = rgb(L.grass, 0.9), PATH = rgb(L.path), LAWN = rgb(0x93b86d); // (LAWN: the painted lawn's mean colour, polderlawn.js)
 
 // ---- where things may stand ---------------------------------------------------------------------------------------------------------------
 /** @typedef {{ minX: number, maxX: number, minZ: number, maxZ: number }} Rect */
@@ -110,6 +110,18 @@ function along(/** @type {readonly number[]} */ seg, /** @type {number} */ step,
     return pts.every((q) => ok(q.p[0], q.p[2])) ? pts : null;
   });
 }
+/** Fades a run of sections into `bed` (the ground it lies on) over `span` metres from each end and from every break, so a wheel rut grows out of the track and never starts in a sawn-off end. */
+function fadeEnds(/** @type {({ p: number[], c: number[] }[] | null)[]} */ secs, /** @type {number} */ step, /** @type {number[] | number[][]} */ bed, span = 8, ends = true) {
+  const n = secs.length;
+  return secs.map((s, i) => {
+    if (!s) return s;
+    let d = Infinity; // metres to the nearest break or end (a missing section, or the run's first or last)
+    for (let j = 0; j < n; j++) if (!secs[j]) d = Math.min(d, (Math.abs(j - i) - 1) * step); // (a section beside a break is the run's real end: no fade left)
+    if (ends) d = Math.min(d, i * step, (n - 1 - i) * step);
+    const t = Math.min(1, Math.max(0, d / span)), k = t * t * (3 - 2 * t);
+    return s.map((q, qi) => ({ p: q.p, c: mix(Array.isArray(bed[0]) ? /** @type {number[][]} */ (bed)[qi] : /** @type {number[]} */ (bed), q.c, k) }));
+  });
+}
 const mildWater = (/** @type {number} */ x, /** @type {number} */ z) => !rects.some((w) => inRect(w, x, z, 0.35));
 const onRamp = (/** @type {number} */ x, /** @type {number} */ z) => P.DYKE.ramps.some((r) => x < -36 && x > -54 && Math.abs(z - r.z) < r.w / 2 + 1.2);
 const trackOk = (/** @type {number} */ x, /** @type {number} */ z) => mildWater(x, z) && !onRamp(x, z) && Math.hypot(x - P.MILL.x, z - P.MILL.z) > P.MILL.moundR + 0.3;
@@ -120,7 +132,7 @@ export function planPolderGround(/** @type {'high' | 'low'} */ rung = 'high') {
   const dust = mix(PATH, rgb(0xe3d6aa), 0.25), earth = rgb(0x8c7c52), rut = rgb(0x8a7a52), crown = rgb(0xb7ae7c), turfEdge = mix(GRASS, rgb(0x6e8f4c), 0.5);
   /** @type {Buf} */ const g = { pos: [], col: [], nrm: [] };
   /** @type {{ x: number, z: number, y: number }[]} */ const tufts = [];
-  /** @type {{ x: number, z: number, y: number, r: number }[]} */ const stones = [];
+  /** @type {{ x: number, z: number, y: number, r: number }[]} */ const stones = []; // (the flint and gravel are the shared kit's now: polderlawn.js)
   const kinds = { ruts: 0, fringe: 0 };
 
   // 1. the track edges: a fringe from the track's own edge out into the turf (sand to earth to turf, ragged)
@@ -129,7 +141,7 @@ export function planPolderGround(/** @type {'high' | 'low'} */ rung = 'high') {
     pg.segs.forEach((seg, si) => {
       for (const s of [1, -1]) {
         const h = pg.w / 2, o = [s * (h - 0.28), s * (h + 0.0), s * (h + 0.2)];
-        const secs = along(seg, 4 * k, o, [dust, earth, turfEdge], 0.032, 0.5, 10 + gi * 7 + si + (s > 0 ? 0 : 50), (x, z) => trackOk(x, z) && P.pathGap(x, z) > -0.32 && (gi !== 1 || z < 43));
+        const secs = fadeEnds(along(seg, 4 * k, o, [dust, earth, turfEdge], 0.032, 0.5, 10 + gi * 7 + si + (s > 0 ? 0 : 50), (x, z) => trackOk(x, z) && P.pathGap(x, z) > -0.32 && (gi !== 1 || z < 43)), 4 * k, [PATH, mix(PATH, LAWN, 0.5), LAWN], 10, false); // (a fringe fades where a bridge, a ditch or the mill breaks it, never at a corner)
         const before = g.pos.length;
         ribbon(g, secs);
         kinds.fringe += (g.pos.length - before) / 9;
@@ -140,12 +152,12 @@ export function planPolderGround(/** @type {'high' | 'low'} */ rung = 'high') {
   for (const [gi, si] of [[0, 4], [1, 0]]) {
     const seg = P.PATHS[gi].segs[si];
     for (const s of [1, -1]) {
-      const secs = along(seg, 4 * k, [s * 0.42, s * 0.6, s * 0.8], [crown, rut, crown], 0.036, 0.16, 90 + gi * 9 + (s > 0 ? 0 : 30), (x, z) => trackOk(x, z) && Math.abs(x - 50) + Math.abs(z + 15) > 3 && (gi !== 1 || z < 44.5));
+      const secs = fadeEnds(along(seg, 3 * k, [s * 0.42, s * 0.6, s * 0.8], [crown, rut, crown], 0.036, 0.16, 90 + gi * 9 + (s > 0 ? 0 : 30), (x, z) => trackOk(x, z) && Math.abs(x - 50) + Math.abs(z + 15) > 3 && (gi !== 1 || z < 44.5)), 3 * k, PATH);
       const before = g.pos.length;
       ribbon(g, secs);
       kinds.ruts += (g.pos.length - before) / 9;
     }
-    const mid = along(seg, 4 * k, [-0.3, 0, 0.3], [crown, mix(crown, rgb(0xd6cc9a), 0.8), crown], 0.034, 0.1, 130 + gi, (x, z) => trackOk(x, z) && Math.abs(x - 50) + Math.abs(z + 15) > 3 && (gi !== 1 || z < 44.5));
+    const mid = fadeEnds(along(seg, 3 * k, [-0.3, 0, 0.3], [crown, mix(crown, rgb(0xd6cc9a), 0.8), crown], 0.034, 0.1, 130 + gi, (x, z) => trackOk(x, z) && Math.abs(x - 50) + Math.abs(z + 15) > 3 && (gi !== 1 || z < 44.5)), 3 * k, PATH);
     ribbon(g, mid);
   }
   // 3. the dyke's top path: its edges worn dark where the grass leans in
@@ -231,25 +243,6 @@ export function planPolderGround(/** @type {'high' | 'low'} */ rung = 'high') {
     tufts.push({ x: t.x, z: t.z, y: t.y });
   }
 
-  // 8. flint and gravel at the track edges (low faceted lumps, half sunk in the earth)
-  const rs = mulberry32(0x3b9);
-  /** @type {{ x: number, z: number, y: number, r: number, c: number[] }[]} */ const stoneList = [];
-  const hues = [0x8c8a80, 0xa39d8a, 0x6e6c66, 0xb7ae94, 0x7d7566];
-  for (let i = 0, tries = 0; i < 40 && tries < 600; tries++) {
-    const { s, w } = trackSegs[Math.floor(rs() * trackSegs.length)], t = rs(), side = rs() < 0.5 ? 1 : -1, len = Math.hypot(s[2] - s[0], s[3] - s[1]);
-    const off = side * (w / 2 + 0.12 + rs() * 0.5), x = s[0] + (s[2] - s[0]) * t - ((s[3] - s[1]) / len) * off, z = s[1] + (s[3] - s[1]) * t + ((s[2] - s[0]) / len) * off;
-    if (!isClear(x, z, 0.1, 0.1, 0.2)) continue;
-    stoneList.push({ x, z, y: 0, r: 0.07 + rs() * 0.08, c: rgb(hues[i % hues.length]) }); i++;
-  }
-  for (const st of half(stoneList)) {
-    const rx = st.r * (1 + 0.5 * hash01(Math.round(st.x * 9), Math.round(st.z * 9), 230)), ry = st.r * 0.62, rz = st.r * (0.8 + 0.4 * hash01(Math.round(st.z * 9), Math.round(st.x * 9), 231));
-    const j = (/** @type {number} */ n) => 0.8 + 0.4 * hash01(Math.round(st.x * 13), Math.round(st.z * 13), 240 + n);
-    const px = [st.x + rx * j(0), st.y + ry * 0.2, st.z], nx = [st.x - rx * j(1), st.y + ry * 0.2, st.z], py = [st.x + rx * 0.1, st.y + ry * j(2), st.z - rz * 0.1], pz = [st.x, st.y + ry * 0.2, st.z + rz * j(3)], mz = [st.x, st.y + ry * 0.2, st.z - rz * j(4)], bot = [st.x, st.y - ry * 0.4, st.z];
-    const lit = (/** @type {number} */ k2) => mix(st.c, rgb(0xe9e4d0), k2);
-    tri(g, px, py, pz, st.c, lit(0.3), st.c); tri(g, pz, py, nx, st.c, lit(0.3), st.c); tri(g, nx, py, mz, st.c, lit(0.3), st.c); tri(g, mz, py, px, st.c, lit(0.3), st.c);
-    tri(g, px, pz, bot, st.c, st.c, mix(st.c, rgb(0x3a3224), 0.5)); tri(g, pz, nx, bot, st.c, st.c, mix(st.c, rgb(0x3a3224), 0.5)); tri(g, nx, mz, bot, st.c, st.c, mix(st.c, rgb(0x3a3224), 0.5)); tri(g, mz, px, bot, st.c, st.c, mix(st.c, rgb(0x3a3224), 0.5));
-    stones.push({ x: st.x, z: st.z, y: st.y, r: st.r });
-  }
   return { buf: g, rung, tris: g.pos.length / 9, tufts, stones, hills: half(hills), parts: { strips, ...kinds } };
 }
 /** A tree foot's tuft may sit closer to the trunk than isClear allows (its collider is the trunk): clear of everything else. */

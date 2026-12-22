@@ -1,15 +1,47 @@
 // Tulip Polder, stage b (the drawn pieces): fills ST.b when it loads (polderstages.js). The plan's numbers are polderplan.js (tulippolderplan.js); the dyke, fields, ditches, paths and fences are
-// polderland.js; the mill, barn, bridges, barge and trees are polderparts.js.
+// polderland.js; the mill, barn, bridges, barge and trees are polderparts.js. The tulips are the nature kit's makeFlowers (natureplantflora.js, docs/nature-kit/plants.md): one instanced draw, only the
+// ones near the cat, swaying and parting as she walks; they are made with the life (which knows the quality tier) and move with its clock.
 import { ST } from './polderstages.js';
 import { createKit } from './hollowkit.js';
 import * as K from './polderland.js';
 import * as S from './polderparts.js';
 import * as P from './polderplan.js';
+import { drawRockAndBark } from './polderrock.js';
 import { createPolderLife } from './polderlife.js';
 import { drawPolderGround } from './polderground.js';
+import { paintPolderLawn, dressPolderLawn, withPolderLawn } from './polderlawn.js';
+import { createPolderFar } from './polderfar.js';
+import { makeFlowers } from './natureplantflora.js';
+import { createPolderWings } from './polderbirds.js';
+
+/** The far view of each scene (drawn with the place; the life tunes it). */
+const FARS = /** @type {WeakMap<object, ReturnType<typeof createPolderFar>>} */ (new WeakMap());
+
+/** The polder's life and its tulips as one. */
+function createPolderLifeAndTulips(/** @type {Parameters<typeof createPolderLife>[0]} */ ctx) {
+  const life = createPolderLife(ctx);
+  const tulips = makeFlowers({ head: 'tulip', placements: K.tulipPlacements(), seed: 3, tier: ctx.tier, reducedMotion: !!ctx.reducedMotion, near: 10 });
+  life.group.add(tulips.object); // one more draw in the life's own group: it goes and comes with the life
+  const wings = createPolderWings(ctx); // the lapwings and the tulip-field insects (polderbirds.js): two more draws, in the same group
+  life.group.add(wings.object);
+  return {
+    ...life,
+    update(/** @type {number} */ dt, /** @type {number} */ t, /** @type {{ x: number, z: number } | undefined} */ cat) {
+      life.update(dt, t, cat);
+      tulips.update(t, cat);
+      wings.update(t, cat);
+    },
+    dispose() {
+      life.group.remove(tulips.object, wings.object);
+      wings.dispose();
+      tulips.dispose();
+      life.dispose();
+    },
+  };
+}
 
 ST.b = Object.freeze({
-  draw(/** @type {import('three').Scene} */ scene, /** @type {unknown} */ tier) {
+  draw(/** @type {import('three').Scene} */ scene, /** @type {unknown} */ quality = 'high') {
     const M = K.polderMaterials();
     const base = createKit('polder');
     // two buckets only (the place's draw count is the scarce thing): what casts a shadow, and the flat painted detail that does not (the pieces name their own parts for readability)
@@ -28,8 +60,18 @@ ST.b = Object.freeze({
     S.drawMill(kit, M);
     S.drawBarn(kit, M);
     S.drawTrees(kit, M);
-    for (const m of [...kit.meshes(), drawPolderGround(tier)]) if (m) scene.add(m); // the ground pass: one mesh, none on LITE
+    drawRockAndBark(kit, M, quality);
+    for (const m of [...kit.meshes(), drawPolderGround(quality)]) if (m) scene.add(m); // the ground pass: one mesh, none on LITE
+    paintPolderLawn(scene, quality); // the kit's painted turf on the lawn itself (no new draw)
+    dressPolderLawn(scene, quality); // and a few flints and pebbles on it: one draw, none on LITE
+    const far = createPolderFar({ scene }); // the far land and the sky: two draws, beyond the walk
+    FARS.set(scene, far);
+    scene.add(far.group);
   },
   colliders: () => [],
-  life: createPolderLife,
+  life: (/** @type {Parameters<typeof createPolderLife>[0]} */ ctx) => { // the life; and the scene's far view and air (polderfar.js) is set to its tier and its motion
+    const life = createPolderLifeAndTulips(ctx), far = FARS.get(ctx.scene);
+    far?.tune(ctx.tier, !!ctx.reducedMotion);
+    return withPolderLawn({ ...life, update(/** @type {number} */ dt, /** @type {number} */ t, /** @type {{ x: number, z: number } | undefined} */ cat) { life.update(dt, t, cat); far?.update(dt); } }, ctx);
+  },
 });

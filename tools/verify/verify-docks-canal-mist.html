@@ -1,0 +1,70 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Docks: canal mist at dusk, from the cat's eye</title>
+<style> body { margin: 0; background: #1c2431; } canvas { display: block; } </style>
+<!-- Driven by tools/verify/docks-canal-mist-shot.mjs: window.__shot(name), window.__stats(). ?before=1 leaves the mist out; the walk's own dusk always. -->
+<script type="module">
+  import * as THREE from 'three';
+  import { buildEnvMap } from '/src/render/materials.js';
+  import { setTextureTier } from '/src/render/textures.js';
+  import { createWind } from '/src/render/wind.js';
+  import { createSun, createFill, SUN_BIAS, assignShadowCasters } from '/src/render/rig.js';
+  import { createShadowFit } from '/src/render/shadowfit.js';
+  import { applyDusk, createLampPools, duskEnv } from '/src/render/dusk.js';
+  import { buildCat } from '/src/cat/model.js';
+  import { build } from '/src/world/docks.js';
+  import { mistHomes } from '/src/world/docksmist.js';
+
+  const q = new URLSearchParams(location.search);
+  const W = innerWidth, H = innerHeight;
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  renderer.setSize(W, H);
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFShadowMap;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.1;
+  document.body.appendChild(renderer.domElement);
+  const tier = { name: 'high', envIntensity: 0.45 };
+  setTextureTier(tier);
+  const scene = new THREE.Scene();
+  scene.environment = buildEnvMap(renderer);
+  scene.environmentIntensity = tier.envIntensity;
+  const sun = createSun();
+  scene.add(sun);
+  const area = build(scene, { water: { quality: tier, reducedMotion: true }, wind: createWind({ reducedMotion: true }) });
+  const fill = createFill(area.groundBounce);
+  scene.add(fill);
+  const look = applyDusk({ scene, sun, fill, areaData: area });
+  scene.environmentIntensity = duskEnv(scene.environmentIntensity, look);
+  if (q.has('before')) scene.traverse((o) => { if (o.name && o.name.startsWith('docks:mist')) o.visible = false; });
+  const camera = new THREE.PerspectiveCamera(W < H ? 68 : 60, W / H, 0.1, 300);
+  const shadows = createShadowFit(sun, camera, { radius: 20, mapSize: 2048 });
+  sun.shadow.bias = SUN_BIAS;
+  const cat = buildCat('tabby');
+  scene.add(cat);
+  assignShadowCasters(scene);
+  createLampPools(scene);
+
+  // cam, look, cat (null = hidden). Eye height is the cat's, about 0.55 m.
+  const SHOTS = {
+    eye: { cam: [-8, 0.6, 3.2], look: [-2, 0.3, 0.6], cat: null },
+    eye2: { cam: [14, 0.6, -3.4], look: [6, 0.3, -0.4], cat: null },
+    chase: { cam: [-6, 2.9, 6.5], look: [-3, 0.6, 2.2], cat: [-4.2, 3.2] },
+    close: { cam: [0, 0.5, 3.1], look: [0, 0.4, 0], cat: null }, // aimed below at the nearest bank home
+  };
+  { const h = mistHomes(10).sort((a, b) => Math.abs(a.x) - Math.abs(b.x))[0]; SHOTS.close.cam = [h.x - 2.5, 0.5, 3.1]; SHOTS.close.look = [h.x + 1, 0.45, h.z]; }
+  window.__spots = Object.keys(SHOTS);
+  window.__shot = (name) => {
+    const s = SHOTS[name];
+    camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
+    camera.position.set(...s.cam);
+    camera.lookAt(...s.look);
+    cat.visible = !!s.cat;
+    if (s.cat) { cat.position.set(s.cat[0], 0, s.cat[1]); cat.rotation.y = Math.atan2(s.cat[0] - s.look[0], s.cat[1] - s.look[2]); }
+    shadows.update();
+    renderer.render(scene, camera);
+    return name;
+  };
+  window.__stats = () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles });
+  window.__ready = true;
+</script>
