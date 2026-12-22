@@ -8,7 +8,7 @@ import * as K from './hollowkit.js';
 import { hash01 } from './hashmath.js';
 import { createArchesLife } from './archeslife.js';
 import { withBigPlants } from './archesplants.js';
-import { lightArches, withLightShade } from './archesshade.js';
+import { lightArches } from './archesshade.js';
 import { archGeometry, rockBlob, disc, cairn, offPath } from './archesparts.js';
 import { weather, layeredFin, layeredColumn, pedestalColumn, chipRock, roughArch } from './archesrock.js';
 
@@ -141,5 +141,5 @@ ST.b = Object.freeze({
     lightArches(scene); // the stone's warm and cool sides, the ground's drifts and foot shade (colours only)
   },
   colliders: () => [],
-  life: withLightShade(withBigPlants(createArchesLife)),
+  life: withBigPlants(createArchesLife),
 });

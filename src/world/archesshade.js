@@ -112,7 +112,7 @@ export function lightArches(/** @type {THREE.Scene} */ scene) {
   scene.traverse((o) => {
     const m = /** @type {THREE.Mesh} */ (o);
     if (m.isMesh && STONE_MESHES.some((k) => m.name === `archesb:${k}`)) gradeStone(m);
-    else if (m.isMesh && m.userData.ground && m.geometry.attributes.color && m.geometry.parameters?.width === 120) tintGround(m, lightTint);
+    else if (m.isMesh && m.userData.ground && m.geometry.attributes.color && /** @type {{ parameters?: { width?: number } }} */ (m.geometry).parameters?.width === 120) tintGround(m, lightTint);
   });
 }
 
