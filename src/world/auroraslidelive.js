@@ -26,7 +26,7 @@ const say = (/** @type {string} */ key, /** @type {string} */ label) => bus.emit
 const dist = (/** @type {{ x: number, z: number }} */ a, /** @type {{ x: number, z: number }} */ b) => Math.hypot(a.x - b.x, a.z - b.z);
 /** @typedef {{ cat?: THREE.Object3D, perched?: unknown, perchHold?: unknown, idleTime?: number, leaping?: boolean, reducedMotion?: boolean, ground?: { y: (x: number, z: number) => number }, fx?: { burst?: (at: THREE.Vector3, color: number, n: number) => void }, fair?: { update?: unknown, riding?: unknown } | null }} SSession @typedef {{ perchY?: number, inputActive?: boolean, inputDirection: () => { x: number, z: number }, halt?: () => void }} SPlayer @typedef {{ x: number, y?: number, z: number }} CatPos @typedef {{ cat: THREE.Object3D, player: SPlayer, session: SSession }} HookArgs */
 
-/** @typedef {{ reducedMotion?: boolean, audio?: { chime?: () => void, fanfare?: () => void } | null }} SlideCtx */
+/** @typedef {{ reducedMotion?: boolean, audio?: { chime?: () => void, fanfare?: () => void } | null, tier?: { bare?: boolean, rung?: number, name?: string } | null }} SlideCtx */
 /** createSlideLive({ reducedMotion, audio }) -> { promptAt, interact, frame, hooks, install, riding, state, dispose }. */
 export function createSlideLive(/** @type {SlideCtx} */ ctx) {
   const { reducedMotion = false, audio = null } = ctx;

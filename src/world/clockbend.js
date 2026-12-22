@@ -37,7 +37,7 @@ export function build(/** @type {import('three').Scene} */ scene, { water = /** 
       scene.add(reach);
     }
     scene.add(b.horizonBand({ kind: 'skyline', inner: 50, outer: 112, height: 11, wavelength: 46, blocks: 52, color: 0x8d969b, salt: 29 }));
-    ST.b?.draw?.(scene);
+    ST.b?.draw?.(scene, water.quality);
     return {
       name: P.CLOCKBEND_NAME,
       bounds: { ...P.CLOCKBEND_BOUNDS },

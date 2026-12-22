@@ -4,16 +4,17 @@ import * as THREE from 'three';
 import * as P from './canyonplan.js';
 import * as K from './hollowkit.js';
 import { hash01 } from './hashmath.js';
+import { soilColour, soilUv, createSoilMaterial } from './canyonsoil.js';
 
 const _c = new THREE.Color();
 /** A triangle soup from flat arrays, coloured per vertex (hex, with `tone` brightening it), uv-less, ready to merge. */
-function soup(/** @type {number[]} */ pos, /** @type {number[]} */ hex, /** @type {number[]} */ tone, /** @type {number[] | null} */ normals = null) {
+function soup(/** @type {number[]} */ pos, /** @type {number[]} */ hex, /** @type {number[]} */ tone, /** @type {number[] | null} */ normals = null, /** @type {number[] | null} */ uvs = null) {
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   const col = new Float32Array(hex.length * 3);
   hex.forEach((h, i) => { _c.setHex(h); if (tone[i]) _c.offsetHSL(0, 0, tone[i]); col[i * 3] = _c.r; col[i * 3 + 1] = _c.g; col[i * 3 + 2] = _c.b; });
   g.setAttribute('color', new THREE.BufferAttribute(col, 3));
-  g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(hex.length * 2), 2));
+  g.setAttribute('uv', new THREE.BufferAttribute(uvs ? new Float32Array(uvs) : new Float32Array(hex.length * 2), 2));
   if (normals) g.setAttribute('normal', new THREE.Float32BufferAttribute(normals, 3));
   else g.computeVertexNormals();
   return g;
@@ -29,9 +30,9 @@ function groundColour(/** @type {number} */ x, /** @type {number} */ z, /** @typ
 
 /** The floor: 1 m cells over the chain (and one cell beyond, tucked under the walls), heights from the plan's roll. */
 function drawFloor(/** @type {import('./hollowkit.js').Kit} */ kit, /** @type {import('./hollowkit.js').Mats} */ M) {
-  const pos = /** @type {number[]} */ ([]), hex = /** @type {number[]} */ ([]), tone = /** @type {number[]} */ ([]), nrm = /** @type {number[]} */ ([]);
+  const pos = /** @type {number[]} */ ([]), hex = /** @type {number[]} */ ([]), tone = /** @type {number[]} */ ([]), nrm = /** @type {number[]} */ ([]), uvs = /** @type {number[]} */ ([]);
   const B = P.CANYON_BOUNDS;
-  const v = (/** @type {number} */ x, /** @type {number} */ z) => { const y = P.relief(x, z); const c = groundColour(x, z, y); pos.push(x, y, z); hex.push(c.hex); tone.push(c.tone); const gx = (P.relief(x + 0.25, z) - P.relief(x - 0.25, z)) / 0.5, gz = (P.relief(x, z + 0.25) - P.relief(x, z - 0.25)) / 0.5, l = Math.hypot(gx, 1, gz); nrm.push(-gx / l, 1 / l, -gz / l); };
+  const v = (/** @type {number} */ x, /** @type {number} */ z) => { const y = P.relief(x, z); pos.push(x, y, z); hex.push(soilColour(x, z, y)); tone.push(0); uvs.push(...soilUv(x, z)); const gx = (P.relief(x + 0.25, z) - P.relief(x - 0.25, z)) / 0.5, gz = (P.relief(x, z + 0.25) - P.relief(x, z - 0.25)) / 0.5, l = Math.hypot(gx, 1, gz); nrm.push(-gx / l, 1 / l, -gz / l); };
   for (let x = B.minX; x < B.maxX; x++) {
     for (let z = B.minZ; z < B.maxZ; z++) {
       if (![[0.5, 0.5], [-0.5, -0.5], [1.5, 1.5], [-0.5, 1.5], [1.5, -0.5]].some(([a, b]) => P.onFloor(x + a, z + b))) continue;
@@ -39,7 +40,7 @@ function drawFloor(/** @type {import('./hollowkit.js').Kit} */ kit, /** @type {i
       v(x + 1, z); v(x, z + 1); v(x + 1, z + 1);
     }
   }
-  kit.put('floor', M.paint, soup(pos, hex, tone, nrm), { noCast: true });
+  kit.put('floor', createSoilMaterial(), soup(pos, hex, tone, nrm, uvs), { noCast: true }); // the floor's own material: the grain map and its bump (canyonsoil.js)
 }
 
 /** The carved stair: one block of stone whose top is the walked profile (a worn nose up each 0.2 m riser, then level), light on top, shaded on its sides. */

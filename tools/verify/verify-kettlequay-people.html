@@ -1,0 +1,86 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Kettle Quay slice 2b: the shopkeepers and the round of doors, pictures</title>
+<style>html,body{margin:0;overflow:hidden;background:#000}</style>
+<!-- Kettle Quay slice 2b. The built place with its life and the walk's people kit, drawn with the game's renderer settings at dusk; one frame per picture: a close view of each of the six shopkeepers,
+     the lane, the round half-made (four plates taken, the lamps and the deck lit) and the two-dish plate. Driven by tools/verify/kettlequay-people-shots.mjs: window.__shot(name), window.__stats().
+     Not the whole walk: no post effects, HUD or sound. -->
+<script type="module">
+  import * as THREE from 'three';
+  import { setUpRenderer } from '/src/boot/rendersetup.js';
+  import { createSun, createFill } from '/src/render/rig.js';
+  import { createPlayer } from '/src/player.js';
+  import { buildCat } from '/src/cat/model.js';
+  import { createPeopleKit, lodNearFor } from '/src/people/index.js';
+  import { loadKettlequayStages } from '/src/world/kettlequaystages.js';
+  import { build } from '/src/world/kettlequay.js';
+  import { FOLK, STAND, PLATES } from '/src/world/kettlequayfolkdata.js';
+
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  document.body.append(renderer.domElement);
+  const env = setUpRenderer(renderer, true);
+  renderer.setPixelRatio(1);
+  await loadKettlequayStages();
+  const scene = new THREE.Scene();
+  const area = build(scene, {});
+  const life = area.life({ reducedMotion: false, tier: null, audio: null, people: createPeopleKit, lodNear: () => lodNearFor(0) });
+  scene.environment = env;
+  scene.environmentIntensity = 0.45;
+  const sun = createSun();
+  sun.color.setHex(area.duskLight.sunColor);
+  sun.intensity = area.duskLight.sunIntensity * 2.2;
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  Object.assign(sun.shadow.camera, { left: -60, right: 60, top: 60, bottom: -60, near: 1, far: 220 });
+  sun.position.setLength(80);
+  const fill = createFill(area.groundBounce);
+  scene.add(sun, fill);
+  const camera = new THREE.PerspectiveCamera(60, innerWidth / innerHeight, 0.1, 400);
+  if (innerWidth < innerHeight) { camera.fov = 88; camera.updateProjectionMatrix(); } // (a phone held upright: a wider view, so the lane's width still shows)
+  const player = createPlayer(camera, null, { headless: true });
+  const cat = buildCat('tabby');
+  scene.add(cat);
+  const ground = area.ground;
+
+  let two = false;
+  const run = (seconds, at) => { for (let t = 0; t < seconds; t += 0.1) { if (two) life.second(at); life.update(0.1, 0, at); } };
+  const close = {};
+  FOLK.forEach((f, i) => { close['person-' + f.id] = { person: i }; });
+  const SPOTS = {
+    ...close,
+    'lane': { wide: [-10, 2.4, 29.5], at: [-10, 1.5, 14], cat: [-10, 24.5] },
+    'lane-round': { wide: [-10, 2.4, 29.5], at: [-10, 1.5, 14], cat: [-10, 24.5], take: ['d1', 'd2', 'd5', 'd4'] },
+    'quay-round': { wide: [-2, 3.4, 40], at: [-14, 1.2, 31], cat: [-17, 33], take: ['d1', 'd2', 'd6', 'd4'] },
+    'plate-two': { person: 2, second: true, plateOnly: true },
+  };
+  window.__spots = Object.keys(SPOTS);
+  let taken = false;
+  window.__shot = (name) => {
+    const s = SPOTS[name];
+    two = false;
+    if (s.take && !taken) { taken = true; for (const id of s.take) { const p = PLATES.find((q) => q.id === id); life.promptAt({ x: p.x, z: p.z }); life.interact(); } }
+    let catAt;
+    if (s.person !== undefined) {
+      const st = STAND[s.person], p = PLATES[s.person];
+      const dx = Math.sin(st.yaw), dz = Math.cos(st.yaw), px = dz, pz = -dx; // in front of them, and their side
+      const side = s.plateOnly ? -1.1 : 0.7;
+      catAt = { x: p.x + px * side, z: p.z + pz * side };
+      two = !!s.second;
+      const eye = s.plateOnly ? [p.x + dx * 1.7 - px * 0.3, ground.y(p.x, p.z) + 1.7, p.z + dz * 1.7 - pz * 0.3] : [st.x + dx * 2.5 + px * 0.9, ground.y(st.x, st.z) + 1.35, st.z + dz * 2.5 + pz * 0.9];
+      run(6 + s.person * 1.7, catAt);
+      cat.visible = true; cat.position.set(catAt.x, ground.y(catAt.x, catAt.z), catAt.z); cat.rotation.y = Math.atan2(p.x - catAt.x, p.z - catAt.z);
+      camera.position.set(...eye);
+      if (s.plateOnly) camera.lookAt(p.x, ground.y(p.x, p.z) + 0.1, p.z); else camera.lookAt(st.x, ground.y(st.x, st.z) + 1.2, st.z);
+    } else {
+      catAt = { x: s.cat[0], z: s.cat[1] };
+      run(8, catAt);
+      cat.visible = true; cat.position.set(catAt.x, ground.y(catAt.x, catAt.z), catAt.z); cat.rotation.y = Math.PI;
+      camera.position.set(...s.wide); camera.lookAt(...s.at);
+    }
+    life.update(0.1, 0, catAt);
+    renderer.render(scene, camera);
+    return name;
+  };
+  window.__stats = () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, folk: life.folk.state() });
+  window.__ready = true;
+</script>

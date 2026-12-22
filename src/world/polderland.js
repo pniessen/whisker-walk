@@ -49,19 +49,35 @@ export function drawDyke(/** @type {Kit} */ kit, /** @type {Mats} */ M) {
   }
 }
 
-/** The four fields: a soil bed each, and on it the rows (a green leaf strip and a low ridge of heads, in pieces of about 7 m), a band of three rows of each stripe colour in turn. */
+/** The four fields: a soil bed each, and on it the rows (a green leaf strip and a low ridge in the row's tulip colour, which is what shows beyond the near ring; the tulips themselves are the nature kit's, see tulipPlacements), a band of three rows of each stripe colour in turn. */
 export function drawFields(/** @type {Kit} */ kit, /** @type {Mats} */ M) {
   for (const f of P.FIELDS) {
     kit.put('soil', M.paint, paint(place(flat(f.maxX - f.minX, f.maxZ - f.minZ), (f.minX + f.maxX) / 2, 0.012, (f.minZ + f.maxZ) / 2), 0x5b4533, hash01(f.minX, f.minZ, 1) - 0.5), { noCast: true });
     for (const row of P.fieldRows(f)) {
-      const n = Math.max(1, Math.round((row.x1 - row.x0) / 7)), seg = (row.x1 - row.x0) / n;
       kit.put('leaf', M.paint, paint(place(flat(row.x1 - row.x0, 0.46), (row.x0 + row.x1) / 2, 0.03, row.z), 0x4f8a45, hash01(row.z, f.minX, 2) - 0.5), { noCast: true });
-      for (let i = 0; i < n; i++) {
+      const n = Math.max(1, Math.round((row.x1 - row.x0) / 7)), seg = (row.x1 - row.x0) / n;
+      for (let i = 0; i < n; i++) { // the far colour: a low ridge in the row's colour (the near tulips stand in it)
         const cx = row.x0 + (i + 0.5) * seg, j = hash01(cx, row.z, 3);
-        kit.put('heads', M.paint, paint(place(new THREE.CylinderGeometry(0.11, 0.11, seg * 0.98, 4, 1).rotateZ(Math.PI / 2), cx, 0.14 + 0.04 * j, row.z), L.tulips[/** @type {keyof typeof L.tulips} */ (row.colour)], (j - 0.5) * 1.2), { noCast: true });
+        kit.put('heads', M.paint, paint(place(new THREE.CylinderGeometry(0.075, 0.075, seg * 0.98, 4, 1).rotateZ(Math.PI / 2), cx, 0.07 + 0.02 * j, row.z), L.tulips[/** @type {keyof typeof L.tulips} */ (row.colour)], (j - 0.5) * 1.2 - 0.3), { noCast: true });
       }
     }
   }
+}
+
+/** Where every tulip stands: along each row about every 0.34 m (nudged by hash01 of its own place), in the row's colour: the same places and colours the old ridge had, now one flower each (nature kit, makeFlowers). */
+export function tulipPlacements() {
+  /** @type {{ x: number, z: number, yaw: number, scale: number, colour: number }[]} */
+  const out = [];
+  for (const f of P.FIELDS) {
+    for (const row of P.fieldRows(f)) {
+      const colour = L.tulips[/** @type {keyof typeof L.tulips} */ (row.colour)];
+      for (let x = row.x0 + 0.15; x < row.x1 - 0.1; x += 0.34) {
+        const j = hash01(x, row.z, 4), k = hash01(row.z, x, 5);
+        out.push({ x: x + (j - 0.5) * 0.12, z: row.z + (k - 0.5) * 0.14, yaw: j * 6.283, scale: 0.78 + k * 0.3, colour });
+      }
+    }
+  }
+  return out;
 }
 
 /** The ditches and their dark banks: painted pieces on the soil (the sixteen rings are not water meshes, so the place keeps its draw count), with the canal's bank steps (stone slabs a hand under the water). */

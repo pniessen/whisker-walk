@@ -71,7 +71,7 @@ export function build(/** @type {import('three').Scene} */ scene, { water = {} }
       duskLight: { ...DUSK },
       evening: true, // the walk's one switch for "no weather": the dusk is the place's own light
       strayCap: 0,
-      life: (/** @type {Record<string, unknown>} */ ctx) => ST.b?.life?.({ scene, reducedMotion: !!ctx?.reducedMotion, audio: ctx?.audio, tier: ctx?.tier }) ?? { update() {}, dispose() {} },
+      life: (/** @type {Record<string, unknown>} */ ctx) => ST.b?.life?.({ scene, reducedMotion: !!ctx?.reducedMotion, audio: ctx?.audio, tier: ctx?.tier, people: ctx?.people, lodNear: ctx?.lodNear }) ?? { update() {}, dispose() {} },
     };
   });
 }

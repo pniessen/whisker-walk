@@ -143,10 +143,10 @@ const HAY = Object.freeze({
       kidSays: 'Walk to the hay box. Tuft is squeaking.',
       actors: [{ who: 'tuft', type: 'granite-tuft', at: { x: HAY_BOX.x + 0.9, z: HAY_BOX.z + 0.6 }, yaw: 0 }],
     },
-    { // 2. creep past the sleeping bear to his hay: a woken bear only pulls his hat down
+    { // 2. creep past the sleeping bear to his hay: a woken bear only puts a paw over his eyes
       kind: 'sneak', where: { x: BUNDLE_AT.x, z: BUNDLE_AT.z, r: BUNDLE_R }, retry: at2(SNEAK_RETRY),
       watcher: { at: at2(BEAR_NAP), yaws: BEAR_YAWS.slice(), hold: [3, 5], depth: 6, half: 0.6, hides: NAP_HIDES.map((h) => ({ ...h })), actor: { type: 'granite-ward', who: 'ward', of: 'bear' } },
-      handoff: { sight: 'The big bear sleeps against his rock with his hat over his eyes, and now and then turns his head a little; a pale cone on the ground shows where he looks', at: at2(BEAR_NAP), sound: 'call', actor: { who: 'ward', act: 'call' } },
+      handoff: { sight: 'The big bear sleeps against his rock with a paw over his eyes, and now and then turns his head a little; a pale cone on the ground shows where he looks', at: at2(BEAR_NAP), sound: 'call', actor: { who: 'ward', act: 'call' } },
       beacon: { sight: 'twinkles on the hay lying on the far side of the rock, away from where the bear looks', at: at2(BUNDLE_AT) },
       notice: { x: BEAR_NAP.x, y: 0.8, z: BEAR_NAP.z }, state: 'she is beside the hay and the bear never woke', stamp: '🤫',
       kidSays: 'Creep to the hay while the bear looks away.',
