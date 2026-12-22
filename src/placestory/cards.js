@@ -248,6 +248,12 @@ export const STORY_CARDS = {
     preview: 'Miel, the old village cat, sits by the bell on its post. The bell has lost its rope.',
     done: ['The bell has its cord, and it rings.'],
   },
+  // The Balloon Morning (Chimney Valley, ?chimneyvale=1): walk-scoped, so the card is the same at every start.
+  chimneyvale: {
+    title: 'The Balloon Morning',
+    preview: 'Berrin the balloon keeper waits by the launch field. One basket still has its red lines lying loose.',
+    done: ['The lines are tied, the balloon floats, and you have seen the valley from low down.'],
+  },
   // Zinc's Postcards (The Zinc Quays, ?paris=1): walk-scoped, so the card is the same at every start.
   paris: {
     title: 'Zinc\'s Postcards',

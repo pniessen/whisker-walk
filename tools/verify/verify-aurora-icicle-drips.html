@@ -1,0 +1,67 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Aurora Ice Bay beauty pass: the ice cave icicles drip</title>
+<style>html,body{margin:0;overflow:hidden;background:#000}</style>
+<!-- The built place with the cave's drips (auroradrips.js), one frame per picture; a "nolife" query leaves them out for the before pictures. Driven by tools/verify/aurora-slide-shot.mjs (page name as its 6th argument). -->
+<script type="module">
+  import * as THREE from 'three';
+  import { setUpRenderer } from '/src/boot/rendersetup.js';
+  import { createSun, createFill } from '/src/render/rig.js';
+  import { buildCat } from '/src/cat/model.js';
+  import { animateCat } from '/src/cat/animator.js';
+  import { loadAuroraStages, ST } from '/src/world/aurorastages.js';
+  import { build } from '/src/world/aurora.js';
+
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  document.body.append(renderer.domElement);
+  const env = setUpRenderer(renderer, true);
+  renderer.setPixelRatio(1);
+  await loadAuroraStages();
+  const scene = new THREE.Scene();
+  const area = build(scene);
+  scene.environment = env;
+  scene.environmentIntensity = 0.45;
+  const L = area.duskLight;
+  scene.fog = new THREE.Fog(area.skyDusk.horizon, L.fogNear, L.fogFar);
+  const sun = createSun();
+  sun.color.setHex(L.sunColor);
+  sun.intensity = L.sunIntensity;
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  Object.assign(sun.shadow.camera, { left: -45, right: 45, top: 45, bottom: -45, near: 1, far: 160 });
+  sun.position.setLength(60);
+  const fill = createFill(area.groundBounce);
+  scene.add(sun, fill);
+  const phone = innerWidth < 600;
+  const camera = new THREE.PerspectiveCamera(phone ? 62 : 55, innerWidth / innerHeight, 0.1, 300);
+  const cat = buildCat('tabby');
+  scene.add(cat);
+
+  const DT = 1 / 30;
+  const C = { x: -21, z: -26 };
+  const nodrips = location.search.includes('nolife');
+  const at = (x, y, z, tx, ty, tz) => { camera.position.set(x, y, z); camera.lookAt(tx, ty, tz); };
+  let drips = null;
+  const run = (secs) => { for (let i = 0; i < Math.round(secs * 30); i++) drips?.update(DT); };
+  const place = (x, z, yaw) => { cat.position.set(x, 0, z); cat.rotation.y = yaw; animateCat(cat, 'follow', 10, 0); };
+  const SPOTS = {
+    // the cave from the path, a bead swelling on the first tip
+    'wide-bead': () => { place(-21, -17, Math.PI); at(-18.5, 1.5, -15.5, C.x, 1.6, C.z + 0.8); run(0.6); },
+    // a drop in the air
+    'wide-fall': () => { place(-21, -17, Math.PI); at(-18.5, 1.5, -15.5, C.x, 1.6, C.z + 0.8); run(0.95); },
+    // from the cat's own eye height, close: the first drip at the splash
+    'close-splash': () => { place(-22.2, -22.8, Math.PI); at(-21.3, 0.5, -23.2, -22.2, 0.2, -25.2); run(1.34); },
+    'close-bead': () => { place(-22.2, -22.8, Math.PI); at(-21.4, 0.9, -23.0, -22.2, 1.6, -25.2); run(0.7); },
+    'overview': () => { place(0, 29, Math.PI); at(-12, 6, -12, C.x, 1.4, C.z); run(0.7); },
+  };
+  window.__spots = Object.keys(SPOTS);
+  window.__shot = (name) => {
+    drips?.dispose();
+    drips = nodrips ? null : ST.b.drips({ scene, reducedMotion: false, tier: null });
+    SPOTS[name]();
+    renderer.render(scene, camera);
+    return name;
+  };
+  window.__stats = () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, meshes: scene.children.length });
+  window.__ready = true;
+</script>

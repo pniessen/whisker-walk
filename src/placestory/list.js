@@ -262,6 +262,11 @@ export const PLACE_STORIES = {
     module: 'src/placestory/sunreed/index.js',
     load: () => import('./sunreed/index.js'),
   },
+  // The Balloon Morning (Chimney Valley, a dev-switch world: ?chimneyvale=1). Three steps, walk-scoped: nothing is saved (the reserved id's record is never written). No journal page, no keepsake.
+  chimneyvale: {
+    module: 'src/placestory/chimneyvale/index.js',
+    load: () => import('./chimneyvale/index.js'),
+  },
   woods: {
     ...longDry('woods', () => import('./longdry/woods.js')),
     // (the one page of the five: how many clans trust her, and after the ceremony the title and stick)
