@@ -10,7 +10,7 @@ import * as P from './parisplan.js';
 import { parisMaterials } from './pariskit.js';
 import { hash01 } from './hashmath.js';
 
-export const RB = Object.freeze({ trees: 16, boxes: 8, bark: 'paris-rb:bark', dress: 'paris-rb:dress', around: 10, wallSeg: 3 });
+export const RB = Object.freeze({ trees: 16, boxes: 8, bark: 'paris-rb:bark', dress: 'paris-rb:dress', around: 10, wallSeg: 4 });
 
 const QY = P.LEVELS.quayY;
 const yAt = (/** @type {number} */ z) => (z > P.LEVELS.quayEdgeZ ? QY : 0);
@@ -246,7 +246,7 @@ function drawBoxes(/** @type {ReturnType<typeof soup>} */ sp, /** @type {number}
     if (!keep(i, level)) return;
     const y0 = top + 0.07, hh = body - 0.07, sa = o.x * 3 + o.z, hw = 0.95;
     planks(sp, [o.x - hw, y0, o.z + 0.43], [0, 1, 0], [0, 0, 1], 2 * hw, hh, 4, sa, green); // front (the side seen from the towpath and the quay)
-    planks(sp, [o.x + hw, top, o.z - 0.43], [0, 1, 0], [0, 0, -1], 2 * hw, body, 4, sa + 1, green); // back
+    planks(sp, [o.x + hw, top, o.z - 0.43], [0, 1, 0], [0, 0, -1], 2 * hw, body, 2, sa + 1, green); // back (two boards: the side seen least)
     planks(sp, [o.x + hw, top, o.z + 0.43], [0, 1, 0], [1, 0, 0], 0.86, body, 2, sa + 2, green); // ends: two boards each, top and bottom
     planks(sp, [o.x - hw, top, o.z - 0.43], [0, 1, 0], [-1, 0, 0], 0.86, body, 2, sa + 3, green);
     const rise = 0.22, run = 0.5, sl = Math.hypot(rise, run); // the lid's two slopes, three boards each, running along the box
