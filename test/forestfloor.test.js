@@ -293,7 +293,7 @@ describe('the Pines floor', () => {
     }
   });
 
-  it('builds one forestFloor mesh out of the shadow pass, inside the 69,800 triangle budget', () => {
+  it('builds one forestFloor mesh out of the shadow pass, inside the 68,400 triangle budget', () => {
     const scene = new THREE.Scene();
     const area = P.build(scene);
     const meshes = [];
@@ -318,7 +318,7 @@ describe('the Pines floor', () => {
     // beauty round (pinesbeauty.js): twigs, roots, fairy rings and path tufts
     // folded into this mesh (+910, no new mesh), 67,403 -> 68,313; cap re-pinned
     // ISL-1: the island's bridge leaves are one more mesh (+3 triangles), 68,313 -> 68,316
-    expect(tris).toBeLessThanOrEqual(69_800); // ground texture (pinesground.js): the merged tufts, stones and pebbles, +1,452 triangles (the area row's 70,000 ceiling is unchanged)
+    expect(tris).toBeLessThanOrEqual(68_400);
 
     // the ground carries pinesGroundTint: its colours over an untinted twin's
     const ground = scene.children.find((o) => o.userData?.ground && o.isMesh);

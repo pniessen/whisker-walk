@@ -29,7 +29,7 @@ import { coreStreams, streamTree, streamSmall } from './streamcore.js';
 import * as grow from './pinesstrips.js';
 import * as north from './pinesnorth.js';
 import * as west from './pineswest.js';
-import { pinesLife } from './pinesjob.js'; import { paintPinesGround, dressPinesGround } from './pinesground.js';
+import { pinesLife } from './pinesjob.js';
 import { jobsOn } from '../jobs/jobflag.js';
 
 // =============================================================================
@@ -913,7 +913,8 @@ export function build(/** @type {THREE.Scene} */ scene, { water = {}, wind } = /
   bridge.name = 'logBridge';
   scene.add(bridge);
   const stones = b.steppingStones(STONES_X, -12, STONES_X, -5, STONES.n, STONES);
-  stones.name = 'steppingStones'; scene.add(stones);
+  stones.name = 'steppingStones';
+  scene.add(stones);
 
   // --- the paths --------------------------------------------------------------
   // PINES_PATHS, then the trail over the Moor border, in the same sand, 2 m
@@ -1040,7 +1041,7 @@ export function build(/** @type {THREE.Scene} */ scene, { water = {}, wind } = /
   // pines (camp.js), well off the truce path. Every device draws it, whatever
   // the picks, and Legacy draws it too.
   addCamp(scene, { colliders }, 'pines');
-  const groundWorld = { trees: [...pinesTrees().near, ...pinesTrees().stand], water: waterDist, solid: colliders, keepClear: PINES_KEEP_CLEAR, camp: PINES_CAMP, island: ISLAND_LAND, trail: PINES_TRAIL, trailW: TRAIL_W, pathW: PATH_W, box: G ? grow.GROWN_GROUND : undefined }; dressPinesGround(scene, groundWorld, water.quality); // the tufts, stones and pebbles come before the strips, so the core's objects keep their order
+
   // --- the strips (bigger areas) ----------------------------------------------
   // After everything of the core, so the core's objects, colliders and
   // perches keep their order; wholly under local uuids, so the build's
@@ -1073,11 +1074,11 @@ export function build(/** @type {THREE.Scene} */ scene, { water = {}, wind } = /
     perches.push(...north.NORTH_PERCHES, ...west.WEST_PERCHES);
   }
 
-  paintPinesGround(scene, groundMesh, groundWorld, water.quality).reach(scene); // the painted floor (pinesground.js), made for the tier the walk builds at: the Pines has no life of its own to do it later; the strips' ground takes it too
   const moments = [
     { id: 'frog-plop', type: 'frog', label: 'a frog hopping for the bog', x: FROG_HIDES[0].x, z: FROG_HIDES[0].z, from: { x: -30, z: 22 } },
     ...ISLAND_MOMENTS.map((/** @type {(typeof ISLAND_MOMENTS)[number]} */ m) => ({ ...m, from: { ...m.from } })),
   ];
+
   return {
     name: 'The Pines and Swamp',
     colliders,
