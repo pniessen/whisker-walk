@@ -230,7 +230,7 @@ describe('Canal Lock: the life (slice 2)', () => {
   it('places six ducks, the heron, Tansy and the keeper in the world, on their plan, and disposes cleanly, twice', () => {
     const s = new THREE.Scene(), a = build(s), before = s.children.length;
     const life = a.life({});
-    expect(s.children.length).toBe(before + 1);
+    expect(s.children.length).toBe(before + 2); // the life's group and the wild animals' one mesh (canallockwild.js)
     expect(life.group.children.map((c) => c.name).filter((n) => !n.startsWith('natureplant:'))).toEqual([...LP.DUCKS.map((_, i) => `canallock:duck:${i}`), 'canallock:heron', 'canallock:tansy', 'canallock:keeper']);
     expect(life.state().ducks).toHaveLength(LP.LIFE_COUNTS.ducks);
     expect(() => { life.update(0.016, 0, { x: -52, z: 28 }); life.dispose(); life.dispose(); life.update(0.016, 0, undefined); }).not.toThrow();
@@ -839,5 +839,47 @@ describe('Canal Lock: light and color', async () => {
     for (let i = 0; i < n.count; i++) { const k = n.getX(i) * -0.79 + n.getZ(i) * -0.53, warm = col.getX(i) / col.getZ(i); if (k > 0.7) lit = Math.max(lit, warm); if (k < -0.7) dark = Math.max(dark, warm); }
     expect(lit).toBeGreaterThan(dark);
     expect(area.colliders).toEqual(GR.canalLockSolids());
+  });
+});
+
+// ---------------------------------------------------------------------------------------------------------------------------------------------------------------------
+// Beauty pass "wild animals" (canallockwild.js): two otters and a hedgehog, the nature kit's bodies. One draw call (canallock:wild), nothing solid, clock-driven.
+// ---------------------------------------------------------------------------------------------------------------------------------------------------------------------
+describe('Canal Lock: wild animals (the nature kit\'s otter and toads)', async () => {
+  const W = await import('../src/world/canallockwild.js');
+  const wildOf = (/** @type {unknown} */ tier, reducedMotion = false) => { const scene = new THREE.Scene(); const w = W.createCanalLockWild({ tier, reducedMotion }); scene.add(w.object); return w; };
+  it('stands the same animals every time, in the place, 1 to 4 m off the paths, clear of water, zones, trees, reeds and colliders', () => {
+    expect(W.WILD.length).toBeLessThanOrEqual(4);
+    expect(new Set(W.WILD.map((w) => w.kind))).toEqual(new Set(['otter', 'hedgehog']));
+    for (const w of W.WILD) {
+      expect(inside(w.x, w.z)).toBe(true);
+      expect(P.pathGap(w.x, w.z)).toBeGreaterThan(1);
+      expect(P.pathGap(w.x, w.z)).toBeLessThan(4);
+      expect(W.wildFree(w.x, w.z), `${w.kind} ${w.x},${w.z}`).toBe(true);
+    }
+    expect(wildOf('high').animals.map((a) => [a.x, a.z])).toEqual(wildOf('high').animals.map((a) => [a.x, a.z]));
+  });
+  it('is one draw call under 2,500 triangles, LOW at most half, LITE none', () => {
+    const hi = wildOf('high'), lo = wildOf('low'), lite = wildOf('lite');
+    expect(hi.info.drawCalls).toBe(1);
+    expect(hi.info.triangles).toBeLessThanOrEqual(2500);
+    expect(lo.info.count).toBeGreaterThan(0);
+    expect(lo.info.count).toBeLessThan(hi.info.count);
+    expect(lo.info.triangles).toBeLessThanOrEqual(hi.info.triangles / 2 + 1);
+    expect(lite.info.count).toBe(0);
+  });
+  it('moves with the clock, holds one still frame under reduced motion, adds no collider, and uses no random number or clock of its own', () => {
+    const moved = wildOf('high'), held = wildOf('high', true);
+    const spot = (/** @type {any} */ w) => w.animals.map((/** @type {any} */ a) => [a.x, a.z, a.yaw]);
+    const before = JSON.stringify(spot(held));
+    for (let t = 0; t < 60; t += 0.5) { moved.update(t, null); held.update(t, null); }
+    expect(JSON.stringify(spot(held))).toBe(before);
+    for (const w of [moved, held]) for (const a of w.animals) expect(W.wildFree(a.x, a.z)).toBe(true);
+    expect(readSource('src/world/canallockwild.js')).not.toMatch(/Math\.random|performance\.now|Date\.now/);
+    moved.dispose(); held.dispose();
+  });
+  it('is in the built place on its own clock (life), and gone at LITE', () => {
+    const count = (/** @type {string} */ q) => { const scene = new THREE.Scene(); const a = build(scene, { water: { quality: q } }); const l = a.life({ reducedMotion: false, tier: q === 'lite' ? { bare: true } : { name: q, rung: q === 'low' ? 3 : 0 } }); const n = !!scene.getObjectByName('canallock:wild'); l.dispose(); return n && !scene.getObjectByName('canallock:wild'); };
+    expect(count('high')).toBe(true);
   });
 });

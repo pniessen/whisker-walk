@@ -10,7 +10,7 @@ import { bakeLight, drawShade } from './canallocklight.js';
 import { addGroundTexture } from './canallockdirt.js';
 import { paintCanalLockGround } from './canallockgroundkit.js';
 import { dirtLevel } from './canallockdirtplan.js';
-import { drawTrees, tickTrees, holdTreesStill } from './canallockplants.js'; // the nature kit's willows and alders (beauty pass: big plants)
+import { drawTrees, tickTrees, holdTreesStill } from './canallockplants.js'; import { createCanalLockWild } from './canallockwild.js'; // the nature kit's willows and alders (big plants), and its otter and toads (wild animals)
 
 /** @type {WeakMap<import('three').Scene, ReturnType<typeof paintCanalLockGround>>} */ const painted = new WeakMap(); // each build's painted floor, tiered and torn down by that scene's life
 const withPainted = (/** @type {ReturnType<typeof createCanalLockLife>} */ life, /** @type {{ scene: import('three').Scene, tier?: unknown }} */ ctx) => {
@@ -23,9 +23,9 @@ const withPainted = (/** @type {ReturnType<typeof createCanalLockLife>} */ life,
 
 /** The life, with the kit's trees moving on its clock (the trees stand in the scene from draw; under reduced motion they are rebuilt once as the kit's still frame). */
 function createLifeAndTrees(/** @type {Parameters<typeof createCanalLockLife>[0]} */ ctx) {
-  const life = createCanalLockLife(ctx);
+  const life = createCanalLockLife(ctx), wild = createCanalLockWild(ctx); ctx.scene.add(wild.object);
   if (ctx.reducedMotion) holdTreesStill(ctx.scene);
-  return { ...life, update(/** @type {number} */ dt, /** @type {number} */ t, /** @type {{ x: number, z: number } | undefined} */ cat) { life.update(dt, t, cat); tickTrees(t, cat); } };
+  return { ...life, dispose() { ctx.scene.remove(wild.object); wild.dispose(); life.dispose(); }, update(/** @type {number} */ dt, /** @type {number} */ t, /** @type {{ x: number, z: number } | undefined} */ cat) { life.update(dt, t, cat); tickTrees(t, cat); wild.update(t, cat ?? null); } };
 }
 
 ST.b = Object.freeze({
