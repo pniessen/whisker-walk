@@ -1361,7 +1361,7 @@ describe('Dune Oasis beauty pass: rock and bark (src/world/dunesrock.js)', () =>
       for (const v of g.attributes.position.array) expect(Number.isFinite(v)).toBe(true);
       for (const v of g.attributes.color.array) expect(v).toBeLessThanOrEqual(1.11);
     }
-    expect(scene.children.map((c) => c.name).filter((n) => n.startsWith('dunes:')).sort()).toEqual(['dunes:ground', 'dunes:prints', 'dunes:soft', 'dunes:solid', 'dunes:track', 'dunes:water']); // the five as before this pass, and main's camel prints
+    expect(scene.children.map((c) => c.name).filter((n) => n.startsWith('dunes:')).sort()).toEqual(['dunes:ground', 'dunes:prints', 'dunes:soft', 'dunes:solid', 'dunes:track', 'dunes:water']); // the five as before this pass, main's camel prints
   });
   it('keeps each boulder inside its own old footprint, the buttes as tall as before and beyond the walk, and the gate on its platform', async () => {
     const R = await import('../src/world/dunesrock.js');
@@ -1551,6 +1551,69 @@ describe('Dune Oasis beauty pass: birds and insects', () => {
     const src = readSource('src/world/dunesfauna.js');
     expect(src).toMatch(/from '\.\/naturebirds\.js'/); expect(src).toMatch(/from '\.\/natureinsects\.js'/);
     expect(src).not.toMatch(/Math\.random|Date\.now|performance\.now|Audio|playSound/);
+  });
+});
+
+describe('Dune Oasis: the landmark and the walls (beauty pass)', async () => {
+  const DR = await import('../src/world/dunesdress.js');
+  const CV = await import('../src/world/dunescanvas.js');
+  const solidOf = (sc) => /** @type {THREE.Mesh} */ (sc.getObjectByName('dunes:solid'));
+  const triOf = (g) => g.attributes.position.count / 3;
+  it('the tent cloth is the same every time, about as tall and wide as the old tent, and sits on the sand', () => {
+    for (const t of P.TENTS) {
+      const y0 = P.duneY(t.x, t.z);
+      const a = CV.tentCloth(t, y0); const b = CV.tentCloth(t, y0);
+      expect(Array.from(a.geo.attributes.position.array)).toEqual(Array.from(b.geo.attributes.position.array));
+      expect(Array.from(a.geo.attributes.color.array)).toEqual(Array.from(b.geo.attributes.color.array));
+      a.geo.computeBoundingBox();
+      const bb = a.geo.boundingBox;
+      expect(bb.max.y - y0).toBeCloseTo(t.h, 1);
+      expect(bb.min.y - y0).toBeGreaterThanOrEqual(-0.001);
+      expect(bb.max.x - bb.min.x).toBeLessThan(t.r * 2.3);
+      expect(bb.max.x - bb.min.x).toBeGreaterThan(t.r * 1.9);
+      for (const k of ['position', 'normal', 'uv', 'color']) expect(a.geo.attributes[k], k).toBeTruthy();
+      expect(a.tris).toBeLessThan(180);
+    }
+  });
+  it('the dressing adds no mesh (it is the end of the solid bucket), is drawn the same every time, stays inside the place and the gate\'s platform, and is capped', () => {
+    const sc2 = new THREE.Scene(); build(sc2);
+    expect(Array.from(solidOf(sc2).geometry.attributes.position.array)).toEqual(Array.from(solidOf(scene).geometry.attributes.position.array));
+    expect(scene.children.map((c) => c.name).filter((n) => n.startsWith('dunes:') && n !== 'dunes:solid').includes('dunes:dress')).toBe(false);
+    expect(DR.DRESS.all).toBeGreaterThan(500);
+    expect(DR.DRESS.all).toBeLessThan(1100);
+    expect(DR.DRESS.low).toBeLessThanOrEqual(DR.DRESS.all / 2);
+    const pos = solidOf(scene).geometry.attributes.position;
+    const from = pos.count - DR.DRESS.all * 3; // the dressing is the last of the bucket
+    const [gx, gz] = P.gateToWorld(0, 0);
+    for (let i = from; i < pos.count; i += 3) {
+      const x = pos.getX(i); const z = pos.getZ(i);
+      expect(inside(x, z)).toBe(true);
+      expect(P.inPool(x, z)).toBe(false);
+      expect(Number.isFinite(pos.getY(i))).toBe(true);
+    }
+    expect(area.colliders.filter((c) => Math.hypot(c.x - gx, c.z - gz) < 5).length).toBeGreaterThan(5); // the wall stands in the platform's own circles
+  });
+  it('LOW shows the first group (at most half), LITE none, HIGH and reduced motion all; nothing moves', () => {
+    const draws = (tier, reducedMotion = false) => { const sc = new THREE.Scene(); const a = build(sc); const l = a.life({ scene: sc, reducedMotion, tier }); const m = solidOf(sc); const o = { n: triOf(m.geometry) - (m.geometry.drawRange.count === Infinity ? 0 : triOf(m.geometry) - m.geometry.drawRange.count / 3), total: triOf(m.geometry), pos: Array.from(m.geometry.attributes.position.array.slice(0, 60)) }; l.update(0.03, 1, new THREE.Vector3(0, 0, 30), new THREE.PerspectiveCamera(), null); l.dispose(); return { ...o, after: Array.from(m.geometry.attributes.position.array.slice(0, 60)) }; };
+    const all = DR.DRESS.all;
+    const hi = draws(null);
+    expect(hi.n).toBe(hi.total);
+    const lo = draws({ name: 'low' });
+    expect(hi.total - lo.n).toBe(all - DR.DRESS.low); // LOW hides the second group
+    expect(all - (hi.total - lo.n)).toBeLessThanOrEqual(all / 2);
+    const lite = draws({ name: 'lite', shadows: false });
+    expect(hi.total - lite.n).toBe(all); // LITE hides all of it, and nothing else
+    expect(DR.dressShown('lite')).toBe(0);
+    const rm = draws(null, true);
+    expect(rm.n).toBe(hi.n); expect(rm.pos).toEqual(hi.pos); expect(rm.after).toEqual(rm.pos); expect(hi.after).toEqual(hi.pos);
+  });
+  it('the whole pass reads no clock and no random number, adds no light, no collider, no instanced mesh, no points', () => {
+    for (const f of ['dunescanvas', 'dunesdress']) {
+      const src = readSource(`src/world/${f}.js`);
+      expect(src, f).not.toMatch(/Math\.random|performance\.now|Date\.now|requestAnimationFrame/);
+      expect(src, f).not.toMatch(/Light\(|colliders|InstancedMesh|Points\(/);
+    }
+    expect(area.colliders).toEqual([...P.dunesColliders(), ...BP.boardColliders()]);
   });
 });
 
