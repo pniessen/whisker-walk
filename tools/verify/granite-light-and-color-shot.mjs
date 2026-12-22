@@ -36,7 +36,7 @@ try {
     await evalIn(tab, `window.__shot(${JSON.stringify(name)})`);
     const shot = await tab.send('Page.captureScreenshot', { format: 'png' });
     writeFileSync(join(out, `${name}-${dims}.png`), Buffer.from(shot.data, 'base64'));
-    console.log(`shot ${name} ${JSON.stringify(await evalIn(tab, 'window.__stats()'))}`);
+    console.log(`shot ${name} bright ${await evalIn(tab, 'window.__bright()')} ${JSON.stringify(await evalIn(tab, 'window.__stats()'))}`);
   }
   if (errors.length) console.log(`page errors:\n${errors.slice(0, 5).join('\n')}`);
   tab.close();

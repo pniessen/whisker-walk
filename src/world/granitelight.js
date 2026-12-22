@@ -78,12 +78,12 @@ export function planGraniteLight(/** @type {(x: number, z: number) => number} */
   const tilt = Math.atan2(SUN.x, -SUN.z); // so a decal's long side lies along the line of the sun
   const trees = P.pines().map((t) => ({ t, gap: P.pathGap(t.x, t.z) })).sort((p, q) => p.gap - q.gap).slice(0, 40).map((e) => e.t); // the 40 pines nearest a path: the ones a child walks by
   for (const t of trees) {
-    add({ kind: 'shade', x: t.x - SUN.x * 0.9 * t.s, z: t.z - SUN.z * 0.9 * t.s, r: 2.6 * t.s, ry: 3.4 * t.s, yaw: tilt, rgb: SHADE, a: 0.5, dapple: false });
+    add({ kind: 'shade', x: t.x - SUN.x * 0.9 * t.s, z: t.z - SUN.z * 0.9 * t.s, r: 2.6 * t.s, ry: 3.4 * t.s, yaw: tilt, rgb: SHADE, a: 0.36, dapple: false });
     add({ kind: 'contact', x: t.x - SUN.x * 0.25 * t.s, z: t.z - SUN.z * 0.25 * t.s, r: 1.0 * t.s, ry: 1.0 * t.s, yaw: 0, rgb: DEEP, a: 0.7, dapple: false });
   }
   P.GROVE.forEach((g, i) => {
-    add({ kind: 'shade', x: g.x - SUN.x * 2.6, z: g.z - SUN.z * 2.6, r: 6.8, ry: 9, yaw: tilt, rgb: SHADE, a: 0.5, dapple: false });
-    add({ kind: 'contact', x: g.x - SUN.x * 0.6, z: g.z - SUN.z * 0.6, r: g.r * 2.6, ry: g.r * 2.6, yaw: 0, rgb: DEEP, a: 0.72, dapple: false });
+    add({ kind: 'shade', x: g.x - SUN.x * 2.6, z: g.z - SUN.z * 2.6, r: 5.6, ry: 7.4, yaw: tilt, rgb: SHADE, a: 0.26, dapple: false });
+    add({ kind: 'contact', x: g.x - SUN.x * 0.6, z: g.z - SUN.z * 0.6, r: g.r * 2.1, ry: g.r * 2.1, yaw: 0, rgb: DEEP, a: 0.5, dapple: false });
     for (let k = 0; k < 4; k++) { // light through the needles, lying in the shade
       const a = hash01(i, k, 311) * Math.PI * 2, d = 2.6 + hash01(i, k, 312) * 4.4, s = 1.5 + hash01(i, k, 313) * 1.1;
       add({ kind: 'dapple', x: g.x - SUN.x * 2.4 + Math.cos(a) * d, z: g.z - SUN.z * 2.4 + Math.sin(a) * d, r: s * 1.6, ry: s * 1.3, yaw: a, rgb: LEAF, a: 0.6, dapple: true });

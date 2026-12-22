@@ -109,7 +109,7 @@ function drawGrove(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M) {
 function pine(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M, /** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ s, /** @type {number} */ tone) {
   const col = PINE[Math.floor(tone * PINE.length) % PINE.length];
   kit.put('trees', M.paint, K.paint(K.place(new THREE.CylinderGeometry(0.2 * s, 0.3 * s, 2.4 * s, 6, 1, true), x, 1.2 * s, z), 0x5a3f28, 0));
-  [[2.6, 1.8, 3.8], [4.5, 1.45, 3.4], [6.2, 1.0, 3]].forEach(([y, r, h], k) => kit.put('trees', M.paint, litShade(K.paint(K.place(new THREE.ConeGeometry(r * s, h * s, 7, 1, true), x, (y + h / 2 - 0.4) * s, z), col, (tone - 0.5) * 0.5 + k * 0.1), 0.52, 1.28, 0.22)));
+  [[2.6, 1.8, 3.8], [4.5, 1.45, 3.4], [6.2, 1.0, 3]].forEach(([y, r, h], k) => kit.put('trees', M.paint, litShade(K.paint(K.place(new THREE.ConeGeometry(r * s, h * s, 7, 1, true), x, (y + h / 2 - 0.4) * s, z), col, (tone - 0.5) * 0.5 + k * 0.1), 0.72, 1.26, 0.22)));
 }
 
 function drawTrees(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M) {

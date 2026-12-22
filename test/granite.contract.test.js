@@ -711,8 +711,8 @@ describe('Granite Valley life: the whole frame, the clean-up and the rules of th
     const { scene, base } = makeLife({ dusk: true });
     let tris = 0, meshes = 0;
     for (const child of scene.children.slice(base)) child.traverse((o) => { const m = /** @type {THREE.Mesh} */ (o); if (m.isMesh) { meshes++; const n = (m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count) / 3; tris += m.isInstancedMesh ? n * m.count : n; } });
-    expect(tris, `measured life triangles ${tris}, meshes ${meshes}`).toBeLessThan(13800); // both passes (2026-12-22): measured 13,730 and 49 meshes
-    expect(meshes).toBeLessThan(46 + 4);
+    expect(tris, `measured life triangles ${tris}, meshes ${meshes}`).toBeLessThan(14200); // three passes (2026-12-22): measured 14,032 and 50 meshes; the light and colour pass adds one decal mesh of 300 triangles; the whole frame stays under 40,000
+    expect(meshes).toBeLessThan(46 + 5); // plus the light and colour pass's one decal mesh
     expect(scene.children.length).toBe(base + 7); // the life's group, the raft, the glow's streaks, the birds and insects (two groups), the grove crowns, and the light and colour pass's one decal mesh
   });
   it('disposes cleanly: the scene goes back to the place alone and the falls and the mist are put back', () => {
