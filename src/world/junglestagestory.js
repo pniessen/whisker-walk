@@ -8,6 +8,7 @@ import { drawBeauty2, createJungleBeauty2 } from './junglebeauty2.js';
 import { drawBeauty4 } from './junglebeauty4.js';
 import { drawBeauty12, createJungleAfterRain } from './junglebeauty12.js';
 import { createJungleVisitors } from './junglebeauty13.js';
+import { drawLodgeWalls } from './junglelodgewalls.js'; // pass 25: the lodge's lap siding, frames, reed fringe and ridge cap
 import { createStoneLife } from './junglebeauty24.js'; // pass 24: the stepping stones' wet rims, ripples and a drifting leaf
 import { createRoomBeds } from './junglebeauty15.js';
 import { createSmallSounds } from './junglebeauty16.js';
@@ -17,7 +18,7 @@ Object.assign(ST, {
   story: Object.freeze({
     critters: createJungleCritters,
     errand: createJungleErrandLive, // Mossy's errand of the day and its leaf album (milestone J7)
-    drawBeauty: (kit, M) => { drawSparkle(kit, M); drawBeauty2(kit, M); drawBeauty4(kit, M); drawBeauty12(kit, M); }, // the beauty passes' drawing, called from stage b's draw after the carpet (same order, same merged buckets)
+    drawBeauty: (kit, M) => { drawSparkle(kit, M); drawBeauty2(kit, M); drawBeauty4(kit, M); drawBeauty12(kit, M); drawLodgeWalls(kit, M); }, // the beauty passes' drawing, called from stage b's draw after the carpet (same order, same merged buckets)
     air: (ctx) => { // beauty pass 1: butterflies and fireflies (junglesparkle.js); pass 2 and on: the swaying vines, banners and flock, the sun shafts and the motes, the weather, the vistas and the voice (junglebeauty2.js)
       const one = createJungleAir(ctx); const two = createJungleBeauty2(ctx);
       const three = createJungleAfterRain({ scene: ctx.scene, tier: ctx.tier, reducedMotion: ctx.reducedMotion, frogs: two.crit?.frogs ?? [], sing: two.sing }); // pass 12: the leaves let go of the shower, the frogs answer

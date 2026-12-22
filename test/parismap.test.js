@@ -46,7 +46,7 @@ describe('The Zinc Quays on the maps: switch off (nothing changes)', () => {
     expect(terrain.PAN_LAND).toBe(terrain.COAST);
     expect(wm.worldMapModel(save(CATALOG), CATALOG).regions.map((r) => r.id)).not.toContain('paris');
     expect(model.walkMapModel(save(CATALOG), CATALOG).stops.map((s) => s.id)).not.toContain('paris');
-    expect(stops.openStops({ paris: () => null }, '').map((s) => s.id)).not.toContain('paris');
+    expect(stops.openStops({ paris: () => null }, '?paris=0').map((s) => s.id)).not.toContain('paris');
   });
 });
 

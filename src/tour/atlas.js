@@ -1,28 +1,9 @@
-// The World Tour atlas page: 10 real places on a world map arranged by longitude and latitude.
-// SVG flat art: continents as soft shapes, an Europe inset for the 5 European stops.
+// The World Tour atlas page: the World Tour stops: two on a world map, the rest on a Europe inset (spots.js).
+// Names come from words.js only.
 // Opens when the balloon is clicked, closed by a back button or Escape.
 import { tourSeam } from '../tourflag.js';
 import { atlasArt } from './atlasart.js';
 import { tourWords } from './words.js';
-
-/** @typedef {{ lat: number, lon: number, name: string }} AtlasCoords */
-
-// Mapping of stop IDs to their real-world coordinates and display names.
-// Includes all 10 real places that go on the atlas.
-const ATLAS_COORDS = Object.freeze(/** @type {const} */ ({
-  terraces: { lat: -12, lon: -76, name: 'Andean Terraces' },
-  greatwall: { lat: 40.4, lon: 115.6, name: 'Great Wall' },
-  polder: { lat: 52.6, lon: 5, name: 'Tulip Polder' },
-  clockbend: { lat: 51.5, lon: -0.1, name: 'London' },
-  silverleaf: { lat: 48.9, lon: 2.4, name: 'Paris' },
-  paris: { lat: 48.85, lon: 2.35, name: 'Paris' },
-  // Placeholder IDs for not-yet-implemented places; real world coordinates
-  granitevalley: { lat: 37.9, lon: -120.5, name: 'Yosemite' },
-  eastisland: { lat: -27, lon: -109.4, name: 'Easter Island' },
-  pyramids: { lat: 29.9, lon: 31.1, name: 'Pyramids' },
-  fjord: { lat: 60.5, lon: 5, name: 'Fjord Harbour' },
-  venice: { lat: 45.4, lon: 12.3, name: 'Venice' },
-}));
 
 /** @param {Document} doc @param {string} tag @param {Record<string, string>} attrs @param {string} [css] @param {string} [text] */
 function make(doc, tag, attrs, css = '', text = '') {
@@ -48,17 +29,8 @@ export function openAtlas({ doc, words, stops, onPick }) {
   page.appendChild(title);
 
   // Map container with SVG
-  const mapContainer = make(doc, 'div', {}, 'position:relative;width:100%;margin-bottom:12px;border:3px solid #8b7355;border-radius:14px;background:#9fd0ee;overflow:auto;max-height:400px');
-  const atlasStops = stops.map((s) => {
-    const coords = Object.hasOwn(ATLAS_COORDS, s.id) ? ATLAS_COORDS[/** @type {keyof typeof ATLAS_COORDS} */ (s.id)] : undefined;
-    return {
-      ...s,
-      lat: coords?.lat ?? 0,
-      lon: coords?.lon ?? 0,
-      text: coords?.name ?? words.names?.[s.id] ?? s.id,
-    };
-  });
-  const svg = atlasArt(doc, { stops: atlasStops, onPick: (stopId) => {
+  const mapContainer = make(doc, 'div', {}, 'position:relative;width:100%;margin-bottom:12px;border:3px solid #8b7355;border-radius:14px;background:#9fd0ee;overflow:hidden');
+  const svg = atlasArt(doc, { stops, onPick: (stopId) => {
     const stop = stops.find((s) => s.id === stopId);
     if (stop) { close(); onPick(stop); }
   }, words });
@@ -68,8 +40,7 @@ export function openAtlas({ doc, words, stops, onPick }) {
   // Stop buttons below map
   const buttonsContainer = make(doc, 'div', {}, 'display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px');
   for (const stop of stops) {
-    const coords = Object.hasOwn(ATLAS_COORDS, stop.id) ? ATLAS_COORDS[/** @type {keyof typeof ATLAS_COORDS} */ (stop.id)] : undefined;
-    const name = coords?.name ?? words.names?.[stop.id] ?? stop.id;
+    const name = words.names[stop.id] ?? stop.id;
     const btn = make(doc, 'button', { type: 'button', 'data-tour-stop': stop.id }, 'font:inherit;font-weight:800;border:2px solid #8b7355;border-radius:10px;padding:10px;background:#ffe3a3;color:#33261c;cursor:pointer;min-height:44px');
     btn.textContent = name;
     btn.addEventListener('click', () => { close(); onPick(stop); });
