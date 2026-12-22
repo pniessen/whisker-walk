@@ -4,34 +4,37 @@ import * as THREE from 'three';
 import * as K from './hollowkit.js';
 import { hash01 } from './hashmath.js';
 import * as P from './pyramidsplan.js';
-import { box, solid, flat } from './sunreedparts.js';
+import { box, solid, flat, markOld } from './sunreedparts.js';
 import { ST } from './sunreedstages.js';
 import { createSunreedLife } from './sunreedlife.js';
-import { drawBeanRows, drawStallCloth } from './sunreedfirst.js'; // beauty pass: the first view
-import { withFarView } from './sunreedfar.js'; // beauty pass: the far view and the air
+import { drawBeanRows, drawStallCloth, swayReady } from './sunreedfirst.js'; // beauty pass: the first view
+import { withFarView } from './sunreedfar.js'; import { withSunreedLight } from './sunreedlight.js'; // beauty passes: the far view and the air; light and colour
+import { paintSunreedGround, withSunreedGround } from './sunreedground.js'; // beauty pass: the painted ground
+
+/** @type {WeakMap<THREE.Scene, NonNullable<ReturnType<typeof paintSunreedGround>>>} */ const painted = new WeakMap(); // each build's painted lawn, tiered and dressed by that scene's life
 
 /** The kit's meshes into the scene, the no-shadow ones tagged. */
-const addKit = (/** @type {THREE.Scene} */ scene, /** @type {K.Kit} */ kit) => { for (const m of kit.meshes()) { if (!m.castShadow) m.userData.noCast = true; scene.add(m); } };
+const addKit = (/** @type {THREE.Scene} */ scene, /** @type {K.Kit} */ kit) => { for (const m of kit.meshes(markOld)) { if (!m.castShadow) m.userData.noCast = true; scene.add(m); } };
 
 const CLAY = 0xc98f5a, CLAY_DARK = 0x9a6a3e, CLOTH = [0xc9553c, 0x3f7f8a, 0xd9a43a, 0x8a5a8c, 0x5a8f55, 0xc9553c];
 const y0 = (/** @type {number} */ x) => P.sandY(x);
 
 function drawStores(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M) {
   for (const s of P.STORES) {
-    solid(kit, M, K.place(new THREE.CylinderGeometry(s.r * 0.92, s.r, 1.5, 10, 1), s.x, 0.75, s.z), CLAY, hash01(s.x, s.z, 1));
-    solid(kit, M, K.place(new THREE.SphereGeometry(s.r * 0.95, 10, 5, 0, Math.PI * 2, 0, Math.PI / 2), s.x, 1.5, s.z, { sy: 0.55 }), CLAY, hash01(s.x, s.z, 2) - 0.4);
-    solid(kit, M, K.place(new THREE.CylinderGeometry(0.16, 0.2, 0.2, 6), s.x, s.h - 0.1, s.z), CLAY_DARK);
-    flat(kit, M, 'flat', K.place(new THREE.CircleGeometry(0.34, 8), s.x - s.r * 0.93, 0.38, s.z + 0.02, { yaw: -Math.PI / 2 }), 0x5a3d26);
+    solid(kit, M, K.place(new THREE.CylinderGeometry(s.r * 0.92, s.r, 1.5, 10, 1), s.x, 0.75, s.z), CLAY, hash01(s.x, s.z, 1), true);
+    solid(kit, M, K.place(new THREE.SphereGeometry(s.r * 0.95, 10, 5, 0, Math.PI * 2, 0, Math.PI / 2), s.x, 1.5, s.z, { sy: 0.55 }), CLAY, hash01(s.x, s.z, 2) - 0.4, true);
+    solid(kit, M, K.place(new THREE.CylinderGeometry(0.16, 0.2, 0.2, 6), s.x, s.h - 0.1, s.z), CLAY_DARK, 0, true);
+    flat(kit, M, 'flat', K.place(new THREE.CircleGeometry(0.34, 8), s.x - s.r * 0.93, 0.38, s.z + 0.02, { yaw: -Math.PI / 2 }), 0x5a3d26, 0, true);
   }
 }
 
 function drawStalls(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M) {
   P.STALLS.forEach((s, i) => {
     const face = s.x < P.MARKET.x ? 1 : -1; // the stall opens toward the lane
-    for (const [dx, dz] of [[-0.6, -0.55], [0.6, -0.55], [-0.6, 0.55], [0.6, 0.55]]) solid(kit, M, K.place(new THREE.CylinderGeometry(0.05, 0.05, 2, 5), s.x + dx, 1, s.z + dz), 0x6e5435);
-    drawStallCloth(kit, M, s, face, CLOTH[i]); // sunreedfirst.js: striped, with a belly and a pointed edge
-    solid(kit, M, box(0.7, 0.8, 1.1, s.x + face * 0.1, 0.4, s.z), 0x9b7a4e, hash01(s.x, s.z, 4)); // the counter
-    for (let k = 0; k < 3; k++) solid(kit, M, K.place(new THREE.CylinderGeometry(0.1, 0.13, 0.22, 7), s.x + face * 0.2, 0.91, s.z - 0.35 + k * 0.35), [0xb86a3c, 0xd9b36a, 0x8c5a3a][(i + k) % 3], hash01(i, k, 5)); // pots
+    for (const [dx, dz] of [[-0.6, -0.55], [0.6, -0.55], [-0.6, 0.55], [0.6, 0.55]]) solid(kit, M, K.place(new THREE.CylinderGeometry(0.05, 0.05, 2, 5), s.x + dx, 1, s.z + dz), 0x6e5435, 0, true);
+    drawStallCloth(kit, M, s, face, CLOTH[i]); // sunreedfirst.js: striped, with a belly and a pointed edge; NOT marked old, so it stays when sunreedbuilt.js rebuilds the rest
+    solid(kit, M, box(0.7, 0.8, 1.1, s.x + face * 0.1, 0.4, s.z), 0x9b7a4e, hash01(s.x, s.z, 4), true); // the counter
+    for (let k = 0; k < 3; k++) solid(kit, M, K.place(new THREE.CylinderGeometry(0.1, 0.13, 0.22, 7), s.x + face * 0.2, 0.91, s.z - 0.35 + k * 0.35), [0xb86a3c, 0xd9b36a, 0x8c5a3a][(i + k) % 3], hash01(i, k, 5), true); // pots
   });
 }
 
@@ -82,11 +85,11 @@ function drawMonuments(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M) {
     const n = 6, r = (p.base / 2) * Math.SQRT2; // a four-sided cone's radius runs corner to corner
     for (let i = 0; i < n; i++) {
       const rb = r * (1 - i / n), rt = r * (1 - (i + 1) / n);
-      flat(kit, M, 'far', K.place(new THREE.CylinderGeometry(rt, rb, p.h / n, 4, 1), p.x, base + ((i + 0.5) * p.h) / n, p.z, { yaw: Math.PI / 4 }), st, i % 2 ? -0.8 : 0.6); // courses: alternate tones, so the stones read at a distance
+      flat(kit, M, 'far', K.place(new THREE.CylinderGeometry(rt, rb, p.h / n, 4, 1), p.x, base + ((i + 0.5) * p.h) / n, p.z, { yaw: Math.PI / 4 }), st, i % 2 ? -0.8 : 0.6, true); // courses: alternate tones, so the stones read at a distance
     }
   }
   const S = P.SPHINX; // it faces east (+x): its back is west, its paws and face toward the village
-  const part = (/** @type {number} */ w, /** @type {number} */ h, /** @type {number} */ d, /** @type {number} */ dx, /** @type {number} */ y, /** @type {number} */ dz, hex = st, j = 0, o = {}) => flat(kit, M, 'far', box(w, h, d, S.x + dx, base + y, S.z + dz, o), hex, j);
+  const part = (/** @type {number} */ w, /** @type {number} */ h, /** @type {number} */ d, /** @type {number} */ dx, /** @type {number} */ y, /** @type {number} */ dz, hex = st, j = 0, o = {}) => flat(kit, M, 'far', box(w, h, d, S.x + dx, base + y, S.z + dz, o), hex, j, true);
   part(18, 1.2, 8, -2, 0.6, 0, 0xc2a064, -0.3); // the rock it rests on
   part(12, 3, 4.4, -3, 2.7, 0, st, 0.3); // the lion's body
   part(4.2, 3.6, 4.8, -8, 3, 0, st, 0.8); // the haunch
@@ -112,8 +115,10 @@ function drawFarBank(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M) {
 
 ST.b = Object.freeze({
   draw(/** @type {THREE.Scene} */ scene) {
+    const paint = paintSunreedGround(scene);
+    if (paint) painted.set(scene, paint);
     const M = K.hollowMaterials();
-    const kit = K.createKit('sunreedb');
+    const kit = swayReady(K.createKit('sunreedb'));
     drawStores(kit, M);
     drawStalls(kit, M);
     drawVillageBits(kit, M);
@@ -123,5 +128,5 @@ ST.b = Object.freeze({
     addKit(scene, kit);
   },
   colliders: () => [], // the solid things are the plan's own circles (sunreed.js)
-  life: (/** @type {Parameters<typeof createSunreedLife>[0]} */ ctx) => withFarView(createSunreedLife(ctx), ctx),
+  life: (/** @type {Parameters<typeof createSunreedLife>[0]} */ ctx) => withSunreedGround(withSunreedLight(withFarView(createSunreedLife(ctx), ctx), ctx), ctx, painted.get(ctx.scene) ?? null),
 });
