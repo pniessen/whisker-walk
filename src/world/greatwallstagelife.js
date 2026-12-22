@@ -6,12 +6,13 @@ import { addStone } from './greatwallstone.js';
 import { addFar } from './greatwallfar.js';
 import { addWings } from './greatwallwings.js';
 import { addPlants } from './greatwallplants.js';
+import { addLandmark } from './greatwalllandmark.js';
 
 ST.life = Object.freeze({
   create(/** @type {Parameters<typeof createGreatwallLive>[0]} */ ctx, /** @type {Parameters<typeof createGreatwallLive>[1]} */ area) {
-    const live = createGreatwallLive(ctx, area), stone = addStone(ctx.scene, ctx.tier), far = addFar(ctx.scene, ctx.tier, !!ctx.reducedMotion), wings = addWings(ctx.scene, ctx.tier, !!ctx.reducedMotion), plants = addPlants(ctx.scene, ctx.tier, !!ctx.reducedMotion), end = live.dispose, step = live.update;
+    const live = createGreatwallLive(ctx, area), stone = addStone(ctx.scene, ctx.tier), landmark = addLandmark(ctx.scene, ctx.tier), far = addFar(ctx.scene, ctx.tier, !!ctx.reducedMotion), wings = addWings(ctx.scene, ctx.tier, !!ctx.reducedMotion), plants = addPlants(ctx.scene, ctx.tier, !!ctx.reducedMotion), end = live.dispose, step = live.update;
     live.update = /** @type {typeof step} */ ((dt, t, cat, camera, session) => { far?.update(dt); plants?.update(t, cat); step(dt, t, cat, camera, session); wings.update(dt, cat); });
-    live.dispose = () => { wings.dispose(); plants?.dispose(); stone?.dispose(); far?.dispose(); end(); };
+    live.dispose = () => { wings.dispose(); plants?.dispose(); stone?.dispose(); landmark?.dispose(); far?.dispose(); end(); };
     return live;
   },
 });
