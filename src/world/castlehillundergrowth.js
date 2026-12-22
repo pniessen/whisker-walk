@@ -5,7 +5,7 @@
 //   WHAT: ONE kit meadow call (one draw call, about 38 triangles a tuft, at most 2,500 triangles on HIGH, about half on LOW, none on LITE). Seeded (the kit's stream and hash01), clear of every path (0.9 m past its
 //   edge), collider, the bench, the hop-downs, the spawn, the rabbits' ground and the hedgehog's line; no collider, no light. The kit moves it with the wind and parts it round the cat; reduced motion holds its
 //   still frame (the kit builds that and nothing is updated).
-import { makeMeadow, meadowPlacements } from './natureplant.js';
+import { makeMeadow, meadowPlacements } from './natureplantmeadow.js';
 import { createCastleHillGround } from './castlehillplan.js';
 import * as P from './castlehillplan.js';
 
