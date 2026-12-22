@@ -6,6 +6,7 @@ import { drawHarbourAndGrove } from './silverleafparts.js';
 import { drawGardenCourtAndEdges } from './silverleafparts2.js';
 import { drawRockAndBark, weatherLevel } from './silverleafweather.js';
 import { dressGround } from './silverleafgroundtex.js';
+import { createSilverleafLife } from './silverleaflife.js';
 
 /** @param {import('three').Scene} scene @param {{ water?: { quality?: import('./silverleafweathkit.js').Tier } } | undefined} [ctx] */
 function draw(scene, ctx) {
@@ -17,4 +18,4 @@ function draw(scene, ctx) {
   dressGround(scene); // the ground beauty pass: colour, tile, tufts and stones (silverleafgroundtex.js)
 }
 
-ST.b = Object.freeze({ draw, colliders: () => [] });
+ST.b = Object.freeze({ draw, colliders: () => [], life: createSilverleafLife });

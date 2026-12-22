@@ -36,7 +36,7 @@ export function build(/** @type {import('three').Scene} */ scene, /** @type {{ w
       colliders: [...P.greeceColliders(), ...(ST.b?.colliders?.() ?? [])].map((c) => ({ ...c })),
       ground: GREECE_GROUND, // the hill: 7 m from the quay to the court, the Overlook's 2 m, the bowl's nine tiers, walkable everywhere a path or the open hill goes
       waters: [], // the cove and the slip are shallows she wades: no swimming
-      waterFx: [],
+      waterFx: [], life: (/** @type {Record<string, unknown> | undefined} */ c) => ST.b?.life?.({ scene, reducedMotion: !!c?.reducedMotion, tier: /** @type {any} */ (c?.tier) }) ?? { update() {}, dispose() {} }, // the birds and insects (silverleaflife.js), lazy
       perches: [],
       pois: P.SILVERLEAF_POIS.map((p) => ({ ...p })),
       collectibles: [],
