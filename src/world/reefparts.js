@@ -260,18 +260,7 @@ const cyl = (/** @type {number} */ rt, /** @type {number} */ rb, /** @type {numb
 
 export function drawSpawn(/** @type {ReturnType<typeof createKit>} */ kit, /** @type {ReturnType<typeof reefMaterials>} */ M) {
   const A = P.ARCH;
-  const px = A.w / 2 - 0.35;
-  for (const sx of [-1, 1]) {
-    kit.put('paint', M.paint, paint(at(cyl(0.5, 0.65, A.h, 8), A.x + sx * px, A.z, A.h / 2, 0, -sx * 0.05), sx > 0 ? STONES[1] : STONES[3]));
-    kit.put('paint', M.paint, paint(at(new THREE.SphereGeometry(0.62, 7, 5), A.x + sx * px, A.z, 0.2), COL.stoneLight));
-  }
-  kit.put('paint', M.paint, paint(at(box(A.w + 0.8, 0.6, A.depth), A.x, A.z, A.h + 0.1), COL.stone));
-  kit.put('paint', M.paint, paint(at(box(A.w - 0.6, 0.18, A.depth + 0.12), A.x, A.z, A.h - 0.25), COL.stoneLight));
-  // a little coral on the lintel, so the arch is the Reef's own
-  for (let i = 0; i < 5; i++) {
-    const x = A.x - 1.6 + i * 0.8;
-    kit.put('paint', M.paint, paint(at(cyl(0.06, 0.16, 0.5 + (i % 2) * 0.25, 6), x, A.z, A.h + 0.65), COL.coral[i % 4]));
-  }
+  // the pillars, the lintel and the coral on it: world/reefarch.js (the story stage, ST.story.drawArch)
   // the door's soft light (the view through the arch)
   kit.put('glow', M.glow, paint(at(new THREE.PlaneGeometry(A.w - 1.2, A.h - 0.7), A.x, A.z + 0.02, (A.h - 0.7) / 2 + 0.15), COL.glow), { noCast: true });
 
