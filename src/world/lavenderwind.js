@@ -14,7 +14,7 @@ import { rowClear } from './lavenderland.js';
 export const TUFT_MAX = 78, STALKS = 3, LEAF_MAX = 12, NEAR_PATH = 9, STILL_T = 7.3;
 const PIECE = 3, SALT = 131;
 const STEM = new THREE.Color(0x7d8f6a), HEAD = new THREE.Color(0x6a46aa), TIP = new THREE.Color(0x8a62c4);
-const LEAF_A = new THREE.Color(0x66802c), LEAF_B = new THREE.Color(0x4f6c26);
+const LEAF_A = new THREE.Color(0xb8a23c), LEAF_B = new THREE.Color(0x8c9a38);
 
 /** @typedef {{ x: number, z: number, y: number, h: number }} Tuft */
 
@@ -62,12 +62,13 @@ export function stalkGeometry(tufts) {
   return g;
 }
 
-/** The leaves as one non-indexed geometry: a leaf is a folded quad (2 triangles), 13 cm long, centred on the origin; aLeaf carries where its fall starts (x, z, height) and its own phase. @param {{ x: number, z: number, y: number }} tree */
+/** The leaves as one non-indexed geometry: a leaf is a folded quad (2 triangles), 13 cm long, centred on the origin; aLeaf carries where its fall starts (x, z, height) and its own phase. @param {{ x: number, z: number }} tree */
 export function leafGeometry(tree, count = LEAF_MAX) {
+  const gy = P.createLavenderGround().y(tree.x, tree.z);
   const pos = /** @type {number[]} */ ([]), col = /** @type {number[]} */ ([]), info = /** @type {number[]} */ ([]);
   for (let i = 0; i < count; i++) {
     const seed = (i + hash01(i, 3, SALT + 7) * 0.8) / count, c = LEAF_A.clone().lerp(LEAF_B, hash01(i, 5, SALT + 8));
-    const ox = tree.x + (hash01(i, 6, SALT + 9) - 0.5) * 2.6, oz = tree.z + (hash01(i, 7, SALT + 10) - 0.5) * 2.6, oy = tree.y + 2.6 + hash01(i, 8, SALT + 11) * 0.8;
+    const ox = tree.x + (hash01(i, 6, SALT + 9) - 0.5) * 3.6, oz = tree.z + (hash01(i, 7, SALT + 10) - 0.5) * 3.6, oy = gy + 3.4 + hash01(i, 8, SALT + 11) * 2.2;
     const L = 0.065, W = 0.058, fold = 0.012; // half length, half width, how far the two halves rise along the midrib
     const v = [[-L, 0, 0], [0, fold, -W], [0, fold, W], [L, 0, 0]];
     for (const tr of [[0, 1, 2], [1, 3, 2]]) for (const j of tr) { pos.push(...v[j]); col.push(c.r, c.g, c.b); info.push(ox, oz, oy, seed); }

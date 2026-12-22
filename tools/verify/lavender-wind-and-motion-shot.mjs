@@ -24,6 +24,7 @@ try {
   const tab = await openTab(chrome.port, url);
   const errors = /** @type {string[]} */ ([]);
   tab.on('Runtime.exceptionThrown', (/** @type {any} */ p) => errors.push(p.exceptionDetails?.exception?.description ?? p.exceptionDetails?.text));
+  tab.on('Runtime.consoleAPICalled', (/** @type {any} */ p) => { if (p.type === 'error' || p.type === 'warning') errors.push(p.args.map((/** @type {any} */ a) => a.value ?? a.description).join(' ').slice(0, 600)); });
   await tab.send('Runtime.enable');
   await tab.send('Page.enable');
   await tab.send('Emulation.setDeviceMetricsOverride', { width: size.w, height: size.h, deviceScaleFactor: 1, mobile: size.w < 500 });
