@@ -13,7 +13,7 @@ import { withLocalUuids } from './localuuids.js';
 import { DISCS } from '../rivalclans.js';
 import { tintGround, once } from './dressing.js';
 import { forestFloorMesh, woodsFloorTint } from './forestfloor.js';
-import { woodsBeauty } from './woodsbeauty.js'; import { addFireflies } from './woodsfireflies.js';
+import { woodsBeauty } from './woodsbeauty.js'; import { addFireflies } from './woodsfireflies.js'; import { crownPlan, drawCrowns } from './woodstrees.js';
 import { phrase } from '../clanphrases.js';
 import { growOn } from '../grow.js';
 import { coreStreams, streamTree, streamSmall } from './streamcore.js';
@@ -822,7 +822,7 @@ export function build(/** @type {import('three').Scene} */ scene, { water = {}, 
     scatterTrees.push(t);
     addC(x, z, r2(0.5 * scale));
   }
-
+  drawCrowns(scene, water.quality ?? 'high', water.reducedMotion ?? false, scatterTrees, crownPlan(treeSpots, oldOaks, [SPAWN, CLEARING, GREAT_OAK, { x: 26, z: 6 }]), treeSpots); // big plants: the kit's crowns replace every tree's old drawing (woodstrees.js); Group, collider and tags stay
   // --- the fallen log -----------------------------------------------------------
   // Three colliders 1.6 m apart along it, so a cat walks round it rather than
   // through it, and a perch on top at its middle.

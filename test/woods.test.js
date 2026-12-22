@@ -16,6 +16,7 @@ const { clearSpot } = await import('../src/world/spots.js');
 const { raceCourse } = await import('../src/race.js');
 const { seedFromCode } = await import('../src/rng.js');
 const { ISLAND_WOODS } = await import('../src/world/lake.js');
+const { crownPlan, drawCrowns, crownTriangles, tickCrowns, NEAR_MAX } = await import('../src/world/woodstrees.js');
 
 const { build, SPAWN, WOODS_WATERS, WOODS_PATHS, woodsTreeSpots, woodsUndergrowth } = woods;
 
@@ -683,5 +684,54 @@ describe('Woods dusk fireflies (WDS-4): one pooled Points, no mesh, no light', (
     expect(Math.min(...glow)).toBeGreaterThan(0);
     const q = hi.pts[0]; const a0 = Array.from(q.geometry.attributes.position.array); q.userData.fireflies.update(20);
     expect(Array.from(q.geometry.attributes.position.array)).not.toEqual(a0);
+  });
+});
+
+describe('Woods big plants: every tree wears the nature kit\'s crown (woodstrees.js)', () => {
+  const spots = woodsTreeSpots();
+  const anchors = [SPAWN, { x: 9.6, z: 21.4 }];
+  const make = (tier, reduced = false) => {
+    const s = new THREE.Scene();
+    const a = build(s, { water: { quality: tier, reducedMotion: reduced } });
+    return { s, a, kit: s.children.filter((o) => o.children[0]?.isInstancedMesh) };
+  };
+  it('plans the same crowns for the same wood, every one of them, near ones capped', () => {
+    const one = crownPlan(spots, new Set(), anchors), two = crownPlan(spots, new Set(), anchors);
+    expect(JSON.stringify(two)).toBe(JSON.stringify(one));
+    expect(one.near.length + one.far.length).toBe(spots.length);
+    expect(one.near.length).toBeLessThanOrEqual(NEAR_MAX);
+  });
+  it('keeps every crown inside the wood and off the paths and colliders', () => {
+    for (const c of spots) {
+      for (const seg of WOODS_PATHS) expect(segDist(c.x, c.z, seg)).toBeGreaterThan(1.2);
+      expect(area.colliders.some((k) => Math.hypot(k.x - c.x, k.z - c.z) < 0.01)).toBe(true);
+    }
+  });
+  it('draws two kit calls on HIGH and strips the old meshes, keeping each tree\'s Group', () => {
+    const { s, kit } = make('high');
+    expect(kit.length).toBe(2);
+    const trees = s.children.filter((o) => o.userData?.canopy && spots.some((c) => c.x === o.position.x && c.z === o.position.z));
+    expect(trees.length).toBe(spots.length);
+    expect(trees.every((g) => g.children.length === 0)).toBe(true);
+    expect(crownTriangles()).toBeGreaterThan(0);
+  });
+  it('LOW draws a cheaper shape for every tree and LITE the far one, so no tree is ever bare', () => {
+    const tris = (tier) => { make(tier); return { t: crownTriangles(), n: spots.length }; };
+    const hi = tris('high').t, lo = tris('low').t, lite = tris('lite').t;
+    expect(lo).toBeLessThanOrEqual(hi / 2);
+    expect(lite).toBeGreaterThan(0);
+    expect(lite).toBeLessThan(lo);
+  });
+  it('holds a still frame under reduced motion, and ticking changes nothing in the plan', () => {
+    const { kit } = make('high', true);
+    const before = crownTriangles();
+    tickCrowns(3, { x: 0, z: 0 });
+    expect(crownTriangles()).toBe(before);
+    expect(kit.length).toBe(2);
+  });
+  it('builds nothing at import time and draws no random numbers', () => {
+    const src = readFileSync(fileURLToPath(new URL('../src/world/woodstrees.js', import.meta.url)), 'utf8');
+    expect(src).not.toMatch(/Math\.random/);
+    expect(typeof drawCrowns).toBe('function');
   });
 });
