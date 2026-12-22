@@ -752,3 +752,70 @@ describe('The Great Wall: big plants (beauty pass, greatwallplants.js)', () => {
     function lay2(/** @type {boolean} */ reducedMotion) { const scene = new THREE.Scene(), ar = build(scene); return { scene, life: ar.life(/** @type {any} */ ({ scene, ground: ar.ground, reducedMotion, tier: null, audio: null })) }; }
   });
 });
+
+const LM = await import('../src/world/greatwalllandmark.js');
+const RF = await import('../src/world/greatwallroof.js');
+
+describe('The Great Wall: the landmark and the walls (beauty pass, greatwalllandmark.js and greatwallroof.js)', () => {
+  const tris = (/** @type {THREE.BufferGeometry} */ g) => (g.index ? g.index.count : g.attributes.position.count) / 3;
+  const meshesNamed = (/** @type {THREE.Object3D} */ root, /** @type {string} */ name) => { const out = /** @type {THREE.Object3D[]} */ ([]); root.traverse((o) => { if (o.name === name) out.push(o); }); return out; };
+  const layerTris = (/** @type {'high' | 'low' | 'lite'} */ lv) => tris(LM.landmarkGeometry(LM.landmarkPlan(lv)));
+
+  it('lays the same landmark every time (plain numbers, no random draw, no clock)', () => {
+    const a = LM.landmarkPlan('high'), b = LM.landmarkPlan('high');
+    expect(a.polys.length).toBeGreaterThan(300);
+    expect(b.polys).toEqual(a.polys);
+    expect(Array.from(LM.landmarkGeometry(a).attributes.position.array)).toEqual(Array.from(LM.landmarkGeometry(b).attributes.position.array));
+    expect(Array.from(RF.gateRoofSoup(1, 2, 3).geometry().attributes.position.array)).toEqual(Array.from(RF.gateRoofSoup(1, 2, 3).geometry().attributes.position.array));
+    for (const f of ['src/world/greatwalllandmark.js', 'src/world/greatwallroof.js']) expect(readSource(f)).not.toMatch(/Math\.random|Date\.now|performance\.now|requestAnimationFrame|clock/i);
+  });
+
+  it('stays inside the place, bare where a stair joins the parapet, and every solid stands on a thing that has its own collider (a post, a wing block, the wall)', () => {
+    const B = P.GREATWALL_BOUNDS, plan = LM.landmarkPlan('high'), pos = LM.landmarkGeometry(plan).attributes.position;
+    for (let i = 0; i < pos.count; i++) {
+      expect(pos.getX(i)).toBeGreaterThanOrEqual(B.minX - 8); expect(pos.getX(i)).toBeLessThanOrEqual(B.maxX + 8);
+      expect(pos.getZ(i)).toBeGreaterThanOrEqual(-6.7); expect(pos.getZ(i)).toBeLessThanOrEqual(B.maxZ);
+    }
+    for (const q of plan.polys.filter((p) => ['parapet', 'frame', 'slit'].includes(p.kind))) for (const [x] of q.pts) for (const sx of [P.GATE.x, ...P.TOWER_XS]) expect(Math.abs(x - sx), 'the parapet is left bare where a stair joins it').toBeGreaterThan(1.7);
+    for (const q of plan.polys.filter((p) => p.kind === 'parapet')) for (const [, , z] of q.pts) expect(Math.abs(z + 1.5), 'parapet courses lie on the face').toBeLessThan(0.03);
+    const solid = (/** @type {number} */ x, /** @type {number} */ z) => area.colliders.some((c) => Math.hypot(x - c.x, z - c.z) <= c.r + 0.6) || (z > -6.7 && z < -1.0); // near a collider, or on the wall's own body
+    const sp = plan.soup.pos;
+    for (let i = 0; i < sp.length; i += 3) if (sp[i + 1] - P.shoulderY(sp[i]) < 3) expect(solid(sp[i], sp[i + 2]), `a solid at ${sp[i]}, ${sp[i + 2]} stands on something solid`).toBe(true);
+  });
+
+  it('keeps counts capped (net 1,500 triangles against what it replaces, one mesh, one draw), LOW at most half, LITE none', () => {
+    const roofs = tris(RF.gateRoofSoup(0, 0, 0).geometry()) + 12 * tris(RF.cornerRoof(0, 0, 0, 0.85, 1.1).geometry());
+    const replaced = 36 + 12 * 20; // the gate's three tile boxes and the towers' twelve cones and caps
+    expect(layerTris('high') + roofs - replaced, 'net new triangles').toBeLessThanOrEqual(1500);
+    expect(layerTris('low')).toBeGreaterThan(0);
+    expect(layerTris('low')).toBeLessThanOrEqual(layerTris('high') / 2);
+    expect(LM.landmarkPlan('lite').polys).toEqual([]);
+    expect(LM.landmarkPlan('lite').soup.tris).toEqual([]);
+  });
+
+  it('is laid by the life stage as one non-casting mesh with no light, nothing moving (reduced motion shows the same frame), and goes when the walk does; LITE lays none but the roofs stay', async () => {
+    const { loadGreatwallStages } = await import('../src/world/greatwallstages.js');
+    await loadGreatwallStages();
+    for (const reducedMotion of [false, true]) {
+      const scene = new THREE.Scene(), a = build(scene);
+      const life = a.life(/** @type {any} */ ({ scene, ground: a.ground, reducedMotion, tier: null, audio: null }));
+      const mesh = /** @type {THREE.Mesh} */ (meshesNamed(scene, 'greatwall:landmark')[0]);
+      expect(mesh).toBeTruthy();
+      expect(meshesNamed(scene, 'greatwall:landmark')).toHaveLength(1);
+      expect(mesh.castShadow).toBe(false);
+      const snap = Array.from(mesh.geometry.attributes.position.array.slice(0, 600));
+      life.update(1 / 30, 3, { x: -48, z: 15 }, null, undefined);
+      life.update(1 / 30, 9, { x: -48, z: 15 }, null, undefined);
+      expect(Array.from(mesh.geometry.attributes.position.array.slice(0, 600))).toEqual(snap);
+      expect(mesh.children.length, 'no light hangs on the layer').toBe(0);
+      life.dispose();
+      expect(meshesNamed(scene, 'greatwall:landmark')).toHaveLength(0);
+    }
+    const scene = new THREE.Scene(), a = build(scene);
+    a.life(/** @type {any} */ ({ scene, ground: a.ground, reducedMotion: false, tier: { bare: true }, audio: null })).dispose();
+    expect(meshesNamed(scene, 'greatwall:landmark')).toHaveLength(0);
+    const roof = /** @type {THREE.Mesh} */ (meshesNamed(scene, 'greatwall:tile')[0]);
+    roof.geometry.computeBoundingBox();
+    expect(/** @type {THREE.Box3} */ (roof.geometry.boundingBox).max.y, 'the Gate\'s hip roof is there with nothing else laid').toBeGreaterThan(P.shoulderY(P.GATE.x) + 6.3);
+  });
+});

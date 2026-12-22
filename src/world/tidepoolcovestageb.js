@@ -6,6 +6,7 @@ import { ST } from './tidepoolcovestages.js';
 import * as P from './tidepoolcoveplan.js';
 import * as K from './hollowkit.js'; // the painted-and-merged drawing kit (shared with the Hollow and the Granite Valley)
 import { hash01 } from './hashmath.js';
+import { createTidepoolcoveLife } from './tidepoolcovelife.js';
 
 const WEED = P.LOOK.weed;
 const ROCK = [0x8c8a85, 0x77746f, 0x9d9a91]; // cooler greys than the plan's warm start colour: lit by the sun they read as rock, not as more sand
@@ -107,5 +108,6 @@ ST.b = Object.freeze({
     drawScatter(kit, M, cove);
     for (const m of kit.meshes()) scene.add(m);
   },
+  life: createTidepoolcoveLife, // slice 2: the ambient life (tidepoolcovelife.js), built once a walk by the world's `life` hook
   colliders: () => [], // the Skerry's collider is the plan's (tidepoolcove.js reads it): nothing else here is solid
 });
