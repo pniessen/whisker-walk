@@ -12,6 +12,7 @@ import * as K from './hollowkit.js';
 import * as L from './bamboomistlifeplan.js';
 import * as M from './bamboomistlifemove.js';
 import { BOARD_Y, HERON_POST } from './bamboomistplan.js';
+import * as LV from './bamboomistleaves.js';
 
 const mark = (/** @type {THREE.Object3D} */ o) => { o.castShadow = false; o.receiveShadow = false; Object.assign(o.userData, { noMerge: true, noCast: true, noContactShadow: true }); return o; };
 const merged = (/** @type {THREE.BufferGeometry[]} */ parts) => { const g = mergeGeometries(parts) ?? new THREE.BufferGeometry(); for (const p of parts) p.dispose(); return g; };
@@ -109,6 +110,8 @@ export function createBambooLife(/** @type {{ scene: import('three').Scene, redu
   wisps.name = 'bamboo:wisps'; wisps.frustumCulled = false;
   group.add(wisps);
 
+  const nLeaves = LV.leafCount(ctx.tier), leaves = nLeaves ? LV.createLeaves(nLeaves, still) : null; // falling bamboo leaves (bamboomistleaves.js): one merged mesh, none on the bare rung
+  if (leaves) group.add(leaves.mesh);
   // ---- per frame ----
   const hp = { x: 0, y: 0, z: 0, yaw: 0, neck: 0, head: 0, near: false }, tp = { breathe: 0, ear: 0, tail: 0, near: false }, wp = { x: 0, y: 0, z: 0 };
   // the story's hooks (src/placestory/bamboo/): where it has put the heron and the tabby (null: their own spots), and the tabby's stretch 0..1
@@ -145,7 +148,7 @@ export function createBambooLife(/** @type {{ scene: import('three').Scene, redu
     ear.rotation.z = -tp.ear; ear.rotation.y = tp.near ? 0.5 : 0;
     tail.position.z = 0.3 + tp.tail;
     for (let i = 0; i < nW; i++) { M.wispPose(i, T, wp); wPos[i * 3] = wp.x; wPos[i * 3 + 1] = wp.y; wPos[i * 3 + 2] = wp.z; }
-    wispGeo.attributes.position.needsUpdate = true;
+    wispGeo.attributes.position.needsUpdate = true; leaves?.update(T);
     if (!still) { // the sound spots: the game's own calls, quiet, and only when she is within earshot
       const c = M.croakIndex(T), p = M.peepIndex(T);
       if (c !== lastCroak) { lastCroak = c; if (c >= 0 && M.croakOk(cat)) { ctx.audio?.creak?.(0.8); croaks++; } }
@@ -169,7 +172,7 @@ export function createBambooLife(/** @type {{ scene: import('three').Scene, redu
       disposed = true;
       scene.remove(group);
       for (const g of [...geos, frogGeo, wispGeo]) g.dispose();
-      for (const m of [mat, wispMat]) m.dispose();
+      for (const m of [mat, wispMat]) m.dispose(); leaves?.dispose();
     },
   };
 }

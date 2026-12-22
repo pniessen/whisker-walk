@@ -4,12 +4,12 @@
 import * as THREE from 'three';
 import * as K from './hollowkit.js';
 import * as P from './clockbendplan.js';
-import { hash01 } from './hashmath.js';
+import { hash01 } from './hashmath.js'; import { terracePot } from './clockbendsmoke.js';
 import { bx, flat, cyl, face, dial, STONE, WALL, IRON, CREAM, SLATE, GLASS } from './clockbenddraw.js';
 
 /** @typedef {import('./clockbenddraw.js').Ink} Ink */
 
-const HEDGE = 0x4f7a47, BRICK = [0xcbbfa6, 0xb9a98c, 0xd3c9b2, 0xa89a82, 0xc4b69a, 0xbfb6a6];
+const HEDGE = 0x4f7a47; export const BRICK = [0xcbbfa6, 0xb9a98c, 0xd3c9b2, 0xa89a82, 0xc4b69a, 0xbfb6a6];
 
 /** The clock tower: a plain square cream shaft, a belfry with a round dial on each face, a pyramid roof and a spike; Clock Court's paving at its foot. */
 export function drawTower(/** @type {Ink} */ ink) {
@@ -81,7 +81,7 @@ export function drawTerrace(/** @type {Ink} */ ink) {
     }
     face(ink, 'window', cx, 1.05, zf + 0.012, 1.1, 2.1, 0x5a3a2c, 0); // the front door
     bx(ink, 'stack', cx - 0.7, cx + 0.7, ht + 0.4, ht + 1.5, T.minZ + 0.9, T.minZ + 1.5, BRICK[(i + 2) % BRICK.length], 0.3);
-    for (let k = 0; k < 5; k++) cyl(ink, 'pot', cx - 0.55 + k * 0.275, T.minZ + 1.2, 0.07, 0.09, ht + 1.5, 0.45 + hash01(i, k, 913) * 0.2, 0xa5503a, 6, hash01(i, k, 914) - 0.5);
+    for (let k = 0; k < 5; k++) { const p = terracePot(i, k); cyl(ink, 'pot', p.x, p.z, 0.07, 0.09, p.y, p.h, 0xa5503a, 6, hash01(i, k, 914) - 0.5); }
   }
 }
 

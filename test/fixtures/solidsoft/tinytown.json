@@ -1,0 +1,4 @@
+{
+  "names": ["tinytown:tunnelhill"],
+  "reason": "Tinytown's Hill has a real tunnel the spur path runs through: its two sides are solid (colliders), the way between them is open on purpose, and the test sees only the loaf's box"
+}

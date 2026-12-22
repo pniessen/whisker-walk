@@ -5,6 +5,7 @@ import { ST } from './aurorastages.js';
 import * as P from './auroraplan.js';
 import { createKit } from './aurorakit.js';
 import { hash01 } from './hashmath.js';
+import { icicleSpecs, createDrips } from './auroradrips.js';
 
 /** @typedef {ReturnType<typeof createKit>} Kit */
 const box = (/** @type {number} */ w, /** @type {number} */ h, /** @type {number} */ d, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, yaw = 0) =>
@@ -94,9 +95,8 @@ function drawCave(/** @type {Kit} */ kit) {
   }
   kit.add('glow', new THREE.CircleGeometry(C.mouth, 16, 0, Math.PI).translate(C.x, 0.02, C.z + 0.7), 0x14486e, { glow: true });
   kit.add('glow', new THREE.CircleGeometry(C.mouth * 0.5, 14, 0, Math.PI).translate(C.x, 0.02, C.z + 0.73), 0x45c6d8, { glow: true });
-  for (let i = 0; i < 7; i++) { // icicles over the mouth
-    const x = C.x - 1.8 + i * 0.6, len = 0.5 + hash01(i, 3, 9) * 0.6, top = 0.4 + Math.sqrt(1 - ((x - C.x) / C.r) ** 2) * C.r * 0.95 - 0.7;
-    kit.add('glow', new THREE.ConeGeometry(0.1, len, 5).rotateX(Math.PI).translate(x, top - len / 2, C.z + 0.8), 0xd4f4ff, { glow: true });
+  for (const { x, z, len, top } of icicleSpecs()) { // icicles over the mouth (the drips hang from the same tips: auroradrips.js)
+    kit.add('glow', new THREE.ConeGeometry(0.1, len, 5).rotateX(Math.PI).translate(x, top - len / 2, z), 0xd4f4ff, { glow: true });
   }
 }
 
@@ -164,5 +164,6 @@ ST.b = Object.freeze({
     drawStars(scene);
   },
   colliders: () => [],
+  drips: createDrips, // the cave's dripping icicles (aurora.js's life chains them on)
   ribbon: drawRibbon, // for the lookout's rose ribbon (auroracolony.js reaches it here, so this file stays its own chunk)
 });
