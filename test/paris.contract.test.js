@@ -547,3 +547,55 @@ describe("The Zinc Quays (Paris): the story (Zinc's Postcards, slice 3)", () => 
     expect(Object.keys(lines).every((id) => id.startsWith('paris.'))).toBe(true);
   });
 });
+
+// Beauty pass "rock and bark", round two (src/world/parisrockbark.js): the plane-tree trunks' mottled bark, the planks of the eight boxes and the garden wall's courses. Two merged meshes, no collider, no motion.
+describe('The Zinc Quays: rock and bark (beauty pass)', async () => {
+  const RBK = await import('../src/world/parisrockbark.js');
+  const trisOf = (/** @type {THREE.Object3D} */ o) => { const g = /** @type {THREE.Mesh} */ (o).geometry; return (g.index ? g.index.count : g.attributes.position.count) / 3; };
+  const meshes = (/** @type {THREE.Scene} */ s) => s.children.filter((c) => c.name.startsWith('paris-rb:'));
+  const build1 = (/** @type {any} */ tier) => { const s = new THREE.Scene(); const a = build(s); a.life({ tier }); return s; };
+  const sum = (/** @type {number[]} */ a) => a.reduce((x, y) => x + y, 0);
+  it('adds two meshes of at most 2,500 triangles, not casting, and no collider', () => {
+    const s = new THREE.Scene(), a = build(s), ms = meshes(s);
+    expect(ms.map((m) => m.name).sort()).toEqual(['paris-rb:bark', 'paris-rb:dress']);
+    const tris = sum(ms.map(trisOf));
+    expect(tris, `rock and bark triangles ${tris}`).toBeLessThanOrEqual(2500);
+    for (const m of ms) expect(/** @type {THREE.Mesh} */ (m).castShadow).toBe(false);
+    expect(a.colliders).toEqual(P.quaysColliders());
+  });
+  it('skins only the plan own trees, inside the place and off the paths, in a capped number', () => {
+    const ch = RBK.chosenTrunks();
+    expect(ch.length).toBeGreaterThan(8);
+    expect(ch.length).toBeLessThanOrEqual(RBK.RB.trees);
+    expect(JSON.stringify(RBK.chosenTrunks())).toBe(JSON.stringify(ch)); // seeded: the same every time
+    for (const t of ch) {
+      expect(t.x >= B.minX && t.x <= B.maxX && t.z >= B.minZ && t.z <= B.maxZ, 'inside').toBe(true);
+      expect(P.pathGap(t.x, t.z), 'off the paths').toBeGreaterThan(0.5);
+    }
+  });
+  it('keeps every vertex of the dress mesh on the boxes or the garden wall, and of the bark mesh on a trunk', () => {
+    const s = new THREE.Scene(); build(s);
+    const dress = /** @type {THREE.Mesh} */ (s.children.find((c) => c.name === 'paris-rb:dress')).geometry.attributes.position;
+    for (let i = 0; i < dress.count; i++) {
+      const x = dress.getX(i), y = dress.getY(i), z = dress.getZ(i);
+      const onBox = P.BOXES.some((o) => Math.abs(x - o.x) < 1.1 && Math.abs(z - o.z) < 0.6 && y >= P.SHELF.h - 0.01 && y < P.SHELF.h + 1.1);
+      const onWall = Math.abs(z - P.NORTH_WALL.z) < 0.42 && y >= -0.01 && y <= 1.01;
+      expect(onBox || onWall, `vertex ${i} (${x.toFixed(2)}, ${y.toFixed(2)}, ${z.toFixed(2)})`).toBe(true);
+    }
+    const bark = /** @type {THREE.Mesh} */ (s.children.find((c) => c.name === 'paris-rb:bark')).geometry.attributes.position, tr = RBK.chosenTrunks();
+    for (let i = 0; i < bark.count; i += 7) expect(tr.some((t) => Math.hypot(bark.getX(i) - t.x, bark.getZ(i) - t.z) < 1.0 * t.s), `bark vertex ${i}`).toBe(true);
+  });
+  it('is the same on a second build, about half on LOW, nothing on LITE, and steady under reduced motion', () => {
+    const full = meshes(build1(undefined)).map(trisOf), again = meshes(build1(undefined)).map(trisOf);
+    expect(again).toEqual(full);
+    const low = sum(meshes(build1({ name: 'low', rung: 3 })).map(trisOf));
+    expect(low).toBeLessThan(sum(full) * 0.62);
+    expect(low).toBeGreaterThan(0);
+    expect(meshes(build1({ bare: true })).length).toBe(0);
+    const s = new THREE.Scene(); const a = build(s); a.life({ reducedMotion: true });
+    expect(meshes(s).map(trisOf)).toEqual(full);
+  });
+  it('draws no random number and reads no clock', () => {
+    expect(readSource('src/world/parisrockbark.js')).not.toMatch(/Math\.random|Date\.now|performance\.now/);
+  });
+});

@@ -284,7 +284,7 @@ function drawWall(/** @type {ReturnType<typeof soup>} */ sp, /** @type {number} 
       }
     }
     // the ends at the gap: the face that looks into it (the wall's cut end)
-    const endX = a < 0 ? b : a, sign = a < 0 ? 1 : -1, F = frame([endX, ground, z + half], [0, 1, 0], [sign, 0, 0]);
+    const endX = a < 0 ? b : a, sign = a < 0 ? 1 : -1, F = frame([endX, ground, z + half * sign], [0, 1, 0], [sign, 0, 0]);
     sp.quad([F.at(0, 0, t), F.at(0.8, 0, t), F.at(0.8, topY, t), F.at(0, topY, t)], [[0, vLo], [0.4, vLo], [0.4, vHi], [0, vHi]], [colAt(endX, 0, 0), colAt(endX, 0, 0), colAt(endX, topY, 0), colAt(endX, topY, 0)]);
   }
 }
