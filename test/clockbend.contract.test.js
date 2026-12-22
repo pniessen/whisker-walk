@@ -607,7 +607,7 @@ describe('Clockbend: big plants (beauty pass)', () => {
     for (const m of meshesOf(scene)) { expect(m.isInstancedMesh).toBe(true); expect(m.castShadow).toBe(false); }
     scene.traverse((o) => expect(o.isLight).toBeFalsy());
     const src = readSource('src/world/clockbendtrees.js');
-    expect(src).toMatch(/from '\.\/natureplant\.js'/);
+    expect(src).toMatch(/from '\.\/natureplantwoody\.js'/);
     expect(src).not.toMatch(/Math\.random\(|Date\.now\(|performance\.now\(|new THREE\.\w*Light|clockbendColliders/);
   });
   it('sways with the walk clock, and holds one still frame under reduced motion', async () => {
