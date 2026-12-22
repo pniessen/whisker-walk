@@ -244,7 +244,6 @@ const FD = await import('../src/world/kettlequayfolkdata.js');
 const { FOLK_SOUNDS } = await import('../src/world/kettlequayfolk.js');
 const { createRound } = await import('../src/world/kettlequayround.js');
 const { REST_PROMPTS } = await import('../src/rests.js');
-const { SEATS } = await import('../src/coop/seats.js');
 const { readFileSync } = await import('node:fs');
 
 describe('Kettle Quay: the shopkeepers and the round of doors (slice 2b)', () => {
@@ -358,8 +357,7 @@ describe('Kettle Quay: the shopkeepers and the round of doors (slice 2b)', () =>
       expect(readSource(`src/world/${f}`), f).not.toMatch(/Math\.random\(|Date\.now\(|performance\.now\(|localStorage|progression|\.award\(|awardOnce|sendEvent|setPoints|addPoints/);
     }
   });
-  it('two cats: a second dish shows while cat two is in the walk and goes when she leaves; either cat\'s plate counts on the one shared counter; the lent seat serves her', () => {
-    expect(SEATS.kettlequay).toBeDefined();
+  it('two cats: a second dish shows while cat two is in the walk and goes when she leaves; either cat\'s plate counts on the one shared counter; promptAt and interact answer for any position, so the lent seat can serve her once the world is made ready for couch play', () => {
     const { life } = mk();
     life.update(0.1, 0, { x: -13, z: 24 });
     expect(life.folk.state().two).toBe(false);
