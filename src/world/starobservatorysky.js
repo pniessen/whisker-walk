@@ -18,20 +18,6 @@ export function skyPoint(/** @type {{ b: number, e: number }} */ s) {
   const d = skyDir(s.b, Math.min(s.e, DRAW_E_MAX));
   return { x: DOME.x + d.x * SKY_R, y: d.y * SKY_R, z: DOME.z + d.z * SKY_R };
 }
-/** One of the Moon's five pictures as the hill's sky draws it: its stars' sky places (moved down as a whole, so its first star sits where `skyPoint` puts the story's star) and its lines ([from, to] pairs). */
-export function pictureSky(/** @type {number} */ ci) {
-  const c = CONSTELLATIONS[ci], drop = Math.max(0, starSky(c, 0).e - DRAW_E_MAX), lines = /** @type {[number, number][]} */ ([]);
-  const pts = c.pts.map((_, i) => { const s = starSky(c, i); return { b: s.b, e: s.e - drop }; });
-  for (let i = 1; i < pts.length; i++) if (!c.gaps.includes(i)) lines.push([i - 1, i]);
-  for (const [a, b] of c.join) lines.push([a, b]);
-  return { pts, lines };
-}
-export const PICTURE_COUNT = CONSTELLATIONS.length;
-/** A sky place as a point at any distance from the dome's middle (no clamp: the backdrop's stars and the pictures). */
-export function skyAt(/** @type {{ b: number, e: number }} */ s, /** @type {number} */ r) {
-  const d = skyDir(s.b, s.e);
-  return { x: DOME.x + d.x * r, y: d.y * r, z: DOME.z + d.z * r };
-}
 /** Where she stands to look at a sky place: on the ring walk, under it (a bearing from the dome's middle; north is -z). */
 export function sightAt(/** @type {{ b: number, e: number }} */ s) {
   const r = RING_WALK.r, rad = (s.b * Math.PI) / 180;
