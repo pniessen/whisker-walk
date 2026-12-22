@@ -29,7 +29,7 @@ export function shingle(/** @type {number[]} */ at, /** @type {number[]} */ dir,
 
 /** Rows of shingles on an ellipsoid (centre c, radii r). Each row [elevation, count, azimuth from, azimuth to, length, colour, tip colour]: azimuth 0 faces +z, 1.57 is +x. `flow` bends the lie (default straight down). */
 export function rows(/** @type {number[]} */ c, /** @type {number[]} */ r, /** @type {(number)[][]} */ list, /** @type {number[]} */ flow = [0, -1, 0], seed = 1) {
-  const out = [];
+  /** @type {THREE.BufferGeometry[]} */ const out = [];
   list.forEach(([ph, n, a0, a1, len, hex, tip], ri) => {
     for (let i = 0; i < n; i++) {
       const j = hash(seed * 31 + ri * 17 + i * 3.7), th = a0 + (a1 - a0) * ((i + (ri % 2 ? 0.5 : 0.1) + (j - 0.5) * 0.3) / n), el = ph + (hash(seed + ri * 5 + i) - 0.5) * 0.12;

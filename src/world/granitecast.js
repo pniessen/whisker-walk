@@ -65,7 +65,7 @@ export function createCast({ group, gy, reduced }) {
   const look = { kind: '', x: 0, z: 0 };
   function poseBear(/** @type {number} */ t, /** @type {number} */ lift, /** @type {{ x: number, z: number } | null} */ cat) {
     const s = bear.state;
-    let who = null; // whom he glances at: the cat within 9 m, else a pika hopping within 3.5 m
+    /** @type {typeof look | null} */ let who = null; // whom he glances at: the cat within 9 m, else a pika hopping within 3.5 m
     if (cat && Math.hypot(cat.x - s.x, cat.z - s.z) < 9) { look.kind = 'cat'; look.x = cat.x; look.z = cat.z; who = look; }
     else for (const p of pikas) if (p.m.root.visible && Math.hypot(p.x - s.x, p.z - s.z) < 3.5) { look.kind = 'pika'; look.x = p.x; look.z = p.z; who = look; break; }
     B.root.position.set(s.x, gy(s.x, s.z) + lift, s.z);
