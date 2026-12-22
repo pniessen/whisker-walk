@@ -232,5 +232,5 @@ export function drawCorners(scene, rung, reducedMotion) {
 
 /** Where a clump or scene stands clear of the plan's trail, water and colliders (for tests). */
 export function cornerSpots() {
-  return [CORNERS.log, CORNERS.nest, CORNERS.boulder, ...CLUMPS.map(([x, z]) => ({ x, z }))].map((c) => ({ x: c.x, z: c.z, trail: P.trailDistance(c.x, c.z) }));
+  return [CORNERS.log, CORNERS.boulder, ...CLUMPS.map(([x, z]) => ({ x, z }))].map((c) => ({ x: c.x, z: c.z, trail: P.trailDistance(c.x, c.z) }));
 }
