@@ -70,6 +70,7 @@ export const REGIONS = Object.freeze({
     'floatingmarket',
     'lavender',
     'railwayhalt',
+    'piratecove',
   ],
   shore: [
     'docks',

@@ -75,8 +75,8 @@
       "name": "pines",
       "meshes": 450,
       "casters": 380,
-      "triangles": 70000,
-      "note": ""
+      "triangles": 71400,
+      "note": "bundle 27 (2026-12-22): ground texture, big plants and first view together measure 70,633, plus 1% (HQ allows Pines up to 72,500). "
     },
     {
       "name": "gorge",

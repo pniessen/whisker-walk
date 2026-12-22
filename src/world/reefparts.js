@@ -16,6 +16,7 @@ import { litMaterial } from '../render/materials.js';
 import { mulberry32 } from '../rng.js';
 import * as P from './reefplan.js';
 import { sandPatch } from './reefdecor.js';
+import { GUST_FN, WIND } from './reefwind.js';
 
 // The Reef's lazy stages (the Sealab, R13) draw with the same three and the same merge, handed on from here (reef.js gives them to the stage): a stage chunk that
 // imported three itself would pull three out of the start-up file into a chunk of its own (a build rule, test/lazybuild.test.js).
@@ -284,12 +285,7 @@ export function drawSpawn(/** @type {ReturnType<typeof createKit>} */ kit, /** @
     const y = 0.25 + (i * (len - 0.5)) / (L.rungs - 1);
     kit.put('paint', M.paint, paint(at(cyl(0.025, 0.025, L.width, 5).rotateZ(Math.PI / 2), L.x, L.z, y), COL.brass), { noCast: true });
   }
-  // the ring buoy hangs on the ladder's front: four red and white arcs
-  const R = P.RING_BUOY;
-  for (let i = 0; i < 4; i++) {
-    const arc = new THREE.TorusGeometry(R.r, 0.1, 6, 8, Math.PI / 2).rotateZ((i * Math.PI) / 2);
-    kit.put('paint', M.paint, paint(at(arc, R.x, R.z, R.y), i % 2 ? COL.white : COL.red), { noCast: true });
-  }
+  // the ring buoy on the ladder's front is drawn in reefdecorparts.js (buoyParts), with the other things the current moves (reefwind.js)
 }
 
 // ---- the coral ----------------------------------------------------------------------------------------------------------------
@@ -383,9 +379,9 @@ export function kelpMaterial(/** @type {{ value: number, uCat?: { value: THREE.V
     sh.uniforms.uReefT = time;
     sh.uniforms.uCat = cat;
     sh.vertexShader = sh.vertexShader
-      .replace('#include <common>', '#include <common>\nuniform float uReefT;\nuniform vec3 uCat;')
+      .replace('#include <common>', `#include <common>\nuniform float uReefT;\nuniform vec3 uCat;\n${GUST_FN}`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>
-      float sw = position.y * position.y;
+      float sw = pow(max(position.y, 0.0), 1.3); // (was y squared: from her eye only the stiff foot of a blade shows; now it bends from lower down, the tip as before)
       vec2 ip = vec2(instanceMatrix[3].x, instanceMatrix[3].z);
       float ph = ip.x * 0.7 + ip.y * 0.5;
       float vr = 0.8 + 0.4 * fract(sin(ip.x * 12.9898 + ip.y * 78.233) * 43758.5453); // beauty pass 1: each plant sways at its own pace and reach
@@ -400,6 +396,10 @@ export function kelpMaterial(/** @type {{ value: number, uCat?: { value: THREE.V
       #ifdef USE_COLOR
         vColor.rgb *= 1.0 + ${WAVE.glow.toFixed(2)} * max(wv, 0.0) * position.y;
       #endif
+      // the gust: a slow front through the whole garden (reefwind.js), every blade leaning into it together
+      float gu = reefGust(ip, uReefT) * ${WIND.kelpGust.toFixed(2)} * clamp(length(instanceMatrix[1].xyz) / 3.0, 0.15, 1.0); // (a short tuft leans a little, a tall blade a lot: about the same angle)
+      transformed.x += dot(wd, ax) * gu * sw;
+      transformed.z += dot(wd, az) * gu * sw;
       // and the cat: the plants within 2.6 m lean away from her (a push that grows toward her and toward the tips)
       vec2 away = ip - uCat.xz; float ad = max(length(away), 0.001);
       float push = smoothstep(2.6, 0.3, ad);
