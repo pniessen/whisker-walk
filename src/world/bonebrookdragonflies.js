@@ -55,7 +55,8 @@ export function dragonflyAt(/** @type {number} */ i, /** @type {number} */ T, st
 
 /** One dragonfly, 22 triangles, nose to +z: a green thorax (8), a blue tapering tail (6), four pale wings (8). Vertex colours; wings are one-sided quads (the material draws both sides). */
 export function dragonflyGeometry() {
-  /** @type {number[]} */ const pos = [], col = [];
+  /** @type {number[]} */ const pos = [];
+  /** @type {number[]} */ const col = [];
   const tri = (/** @type {number[]} */ a, /** @type {number[]} */ b, /** @type {number[]} */ c, /** @type {number[]} */ rgb) => { pos.push(...a, ...b, ...c); for (let n = 0; n < 3; n++) col.push(...rgb); };
   const GREEN = [0.1, 0.7, 0.3], DEEP = [0.35, 0.95, 0.5], BLUE = [0.04, 0.25, 0.85], WING = [0.55, 0.88, 1];
   // the thorax and head: a squat double pyramid at z = 0.08
