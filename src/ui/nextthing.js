@@ -106,7 +106,7 @@ export function nextThing(state, { catalog = CATALOG, present = false, toldNow =
   // 1. A present is waiting to be opened.
   if (present) return say(1, 'home.present', '🎁', {}, 'present');
 
-  // The birthday (2026-11-21, src/birthday.js): the Gathering is waiting. Rule
+  // The birthday (src/birthday.js): the Gathering is waiting. Rule
   // 0, after a present: one small line, the home banner being the big thing.
   // The words are the word set's (clanphrases 'bday.home').
   if (birthday === true) return { rule: 0, id: 'bday.home', pic: '🎉', text: phrase('bday.home'), action: 'start' };
