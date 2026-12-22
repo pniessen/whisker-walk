@@ -547,3 +547,47 @@ describe("The Zinc Quays (Paris): the story (Zinc's Postcards, slice 3)", () => 
     expect(Object.keys(lines).every((id) => id.startsWith('paris.'))).toBe(true);
   });
 });
+
+// Beauty pass "rock and bark" (src/world/parisrockbark.js): stone courses on the bakery, the mansard block and the three long walls, standing seams on the zinc roofs, plane-tree bark plates and moss, plank seams on the boxes.
+// Two merged meshes, no collider, no light, no motion; every piece sits on an existing face, so nothing new stands in the cat's way.
+describe('The Zinc Quays (Paris): rock and bark (beauty pass)', async () => {
+  const RBK = await import('../src/world/parisrockbark.js');
+  const trisOf = (/** @type {THREE.Object3D} */ o) => { const g = /** @type {THREE.Mesh} */ (o).geometry; return (g.index ? g.index.count : g.attributes.position.count) / 3; };
+  const meshes = (/** @type {THREE.Scene} */ s) => s.children.filter((c) => c.name.startsWith('paris-rb:'));
+  const build1 = (/** @type {any} */ tier, /** @type {any} */ ctx = {}) => { const s = new THREE.Scene(); const a = build(s); a.life({ tier, ...ctx }); return s; };
+  const sum = (/** @type {number[]} */ a) => a.reduce((x, y) => x + y, 0);
+  const full = build1(undefined);
+  it('adds two meshes of at most 2,500 triangles, not casting, with no collider added', () => {
+    const ms = meshes(full);
+    expect(ms.map((m) => m.name).sort()).toEqual([RBK.RB.bark, RBK.RB.stone]);
+    const tris = sum(ms.map(trisOf));
+    expect(tris, `rock and bark triangles ${tris}`).toBeLessThanOrEqual(2500);
+    expect(tris).toBeGreaterThan(1200);
+    for (const m of ms) { expect(/** @type {THREE.Mesh} */ (m).castShadow).toBe(false); expect(m.userData.noCast).toBe(true); }
+    expect(build(new THREE.Scene()).colliders).toEqual(P.quaysColliders());
+  });
+  it('keeps every piece inside the place and on the faces it dresses: nothing under the ground, nothing out past the walls, no bark on a path', () => {
+    for (const m of meshes(full)) {
+      const p = /** @type {THREE.Mesh} */ (m).geometry.attributes.position;
+      for (let i = 0; i < p.count; i += 3) {
+        const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
+        expect(x > B.minX - 3 && x < B.maxX + 3 && z > B.minZ - 8 && z < B.maxZ + 1, `inside ${x},${z}`).toBe(true);
+        expect(y, 'above the floor').toBeGreaterThan(-0.06);
+        if (m.name === RBK.RB.bark) expect(P.pathGap(x, z), `the bark is off every path ${x},${z}`).toBeGreaterThan(-0.05); // (the walls' stone is a hand's depth on faces the paths only end at)
+      }
+    }
+  });
+  it('is the same on a second build, half on LOW at most, nothing on LITE, and steady under reduced motion', () => {
+    const a = meshes(full).map(trisOf);
+    expect(meshes(build1(undefined)).map(trisOf)).toEqual(a);
+    const low = sum(meshes(build1({ name: 'low', rung: 3 })).map(trisOf));
+    expect(low).toBeLessThanOrEqual(sum(a) * 0.5);
+    expect(low).toBeGreaterThan(0);
+    expect(meshes(build1({ bare: true })).length).toBe(0);
+    expect(meshes(build1(undefined, { reducedMotion: true })).map(trisOf)).toEqual(a);
+    expect(RBK.tierLevel({ name: 'lite' })).toBe(0);
+  });
+  it('draws no random number and reads no clock, and the stage spends no line on it', () => {
+    expect(readSource('src/world/parisrockbark.js')).not.toMatch(/Math\.random|Date\.now|performance\.now/);
+  });
+});
