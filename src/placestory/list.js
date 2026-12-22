@@ -172,6 +172,11 @@ export const PLACE_STORIES = {
     load: () => import('./granite/index.js'),
     quiet: ['granite-hay'], // (Hay Day borrows stage 2's hay and the sleeping bear: it waits until the story is told)
   },
+  // Button's New House (Tidepool Cove, a dev-switch world: ?tidepoolcove=1). Three steps, walk-scoped: nothing is saved (the reserved id's record is never written). No journal page, no keepsake, no card. The tide picks where the shells lie.
+  tidepoolcove: {
+    module: 'src/placestory/tidepoolcove/index.js',
+    load: () => import('./tidepoolcove/index.js'),
+  },
   // The Slow Afternoon (Lavender Valley, a dev-switch world: ?lavender=1). Four beats, walk-scoped: nothing is saved (the reserved id's record is never written). No journal page, no keepsake.
   lavender: {
     module: 'src/placestory/lavender/index.js',

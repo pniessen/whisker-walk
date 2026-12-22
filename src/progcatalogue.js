@@ -77,6 +77,7 @@ import { sunreedOn } from './sunreedflag.js';
 import { cenoteOn } from './cenoteflag.js';
 import { windisleOn } from './windisleflag.js';
 import { lavenderOn } from './lavenderflag.js';
+import { railwayhaltOn } from './railwayhaltflag.js';
 import { parisOn } from './parisflag.js';
 import { hillpathOn } from './hillpathflag.js';
 import { soukOn } from './soukflag.js';
@@ -548,6 +549,8 @@ export const CATALOG = {
     ...(windisleOn() ? { windisle: { name: 'Gull Crater Isle', price: 0, requires: { area: 'lakefen', walks: 2 }, flag: 'windisle' } } : {}),
     // Lavender Valley (map step, owner 2026-12-10; its own spot in the Wilds, 2026-12-21): a free place of the Other region, after 2 Granite Valley walks, entered by Granite Valley's west signpost (no gate, no teleport). `flag: 'lavender'` keeps it out of every card, map, signpost and walk until ?lavender=1.
     ...(lavenderOn() ? { lavender: { name: 'Lavender Valley', price: 0, requires: { area: 'granite', walks: 2 }, flag: 'lavender' } } : {}),
+    // Hazel Halt, Railway Halt (map step, owner 2026-12-10; its own spot in the Wilds, 2026-12-22): a free place of the Other region, after 2 Dune Oasis walks, entered by the dunes' west signpost (no gate, no teleport). `flag: 'railwayhalt'` keeps it out of every card, map, signpost and walk until ?railwayhalt=1.
+    ...(railwayhaltOn() ? { railwayhalt: { name: 'Hazel Halt', price: 0, requires: { area: 'dunes', walks: 2 }, flag: 'railwayhalt' } } : {}),
     // The Long Hill (Hill Path; map step, owner 2026-12-10; its own spot in the Wilds, 2026-12-21): a free place of the Other region, after 2 Harvest Hollow walks, entered by the Hollow's west signpost (no gate, no teleport). `flag: 'hillpath'` keeps it out of every card, map, signpost and walk until ?hillpath=1.
     ...(hillpathOn() ? { hillpath: { name: 'The Long Hill', price: 0, requires: { area: 'hollow', walks: 2 }, flag: 'hillpath' } } : {}),
     // The Lantern Souk (map step, owner 2026-12-10): a free place of the Urban region, after 2 Market Square walks, entered by the Square's east signpost (no gate, no teleport). `flag: 'souk'` keeps it out of every card, map, signpost and walk until ?souk=1.

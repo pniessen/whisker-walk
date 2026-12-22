@@ -819,3 +819,72 @@ describe('Marrakech Souk: the landmark and the walls (beauty pass)', () => {
     expect(readSource('src/world/soukstageb.js')).not.toMatch(/TorusGeometry\(G\.wide/);
   });
 });
+
+describe('Marrakech Souk: the first view (beauty pass)', () => {
+  const load = async () => { const F = await import('../src/world/soukfirst.js'); return { F, high: F.buildFirstView('high'), low: F.buildFirstView('low'), lite: F.buildFirstView('lite') }; };
+  it('builds the same pieces every time, with no bad number, inside the lane', async () => {
+    const { F, high } = await load();
+    const again = F.buildFirstView('high');
+    expect(again.pos.length).toBe(high.pos.length);
+    expect(again.pos.every((v, i) => v === high.pos[i])).toBe(true);
+    expect(high.pos.concat(high.col).every(Number.isFinite)).toBe(true);
+    for (let i = 0; i < high.pos.length; i += 3) {
+      const x = high.pos[i], y = high.pos[i + 1], z = high.pos[i + 2];
+      expect(y, `${x},${z}`).toBeGreaterThanOrEqual(0);
+      expect(y, `${x},${z}`).toBeLessThan(3.7);
+      expect(inRect(x, z, -3.4, 3.4, -8, 26), `${x},${z}`).toBe(true);
+    }
+  });
+  it('keeps everything low against a wall and everything over the walk above the cat: nothing stands where she can stand', async () => {
+    const { high } = await load();
+    const solid = P.marrakechSoukColliders();
+    for (let i = 0; i < high.pos.length; i += 3) {
+      const x = high.pos[i], y = high.pos[i + 1], z = high.pos[i + 2];
+      if (y > 2.3 || P.pathGap(x, z) >= 0) continue; // overhead, or off every path
+      expect(solid.some((c) => Math.hypot(x - c.x, z - c.z) < c.r + CAT_R), `${x},${y},${z}`).toBe(true);
+    }
+  });
+  it('hangs the rugs clear of the windows, shop mouths and the alley, and the awnings over the shops', async () => {
+    const { F } = await load();
+    const W = await import('../src/world/soukwalls.js');
+    const slots = F.rugSlots();
+    expect(slots.length).toBeGreaterThanOrEqual(6);
+    for (const r of slots) {
+      for (const [f, wz] of W.WINDOWS) if (-f.nx === r.sd) expect(Math.abs(wz - r.z), `window at ${wz}`).toBeGreaterThan(r.w / 2 + 0.5);
+      for (const k of P.SHOPS) if ((k.side === 'W' ? -1 : 1) === r.sd) expect(Math.abs(k.z - r.z), k.id).toBeGreaterThan(r.w / 2 + 1.2);
+      if (r.sd < 0) expect(Math.abs(r.z - 11)).toBeGreaterThan(1.6 + r.w / 2);
+    }
+    expect(F.awningSpots().map((a) => a.z).sort()).toEqual(P.SHOPS.map((k) => k.z).sort());
+  });
+  it('stays within the budget: 1,500 triangles at most, one draw call, LOW at most half, LITE none', async () => {
+    const { F, high, low, lite } = await load();
+    const THREE = await import('three');
+    expect(high.tris).toBeLessThanOrEqual(F.TRI_CAP);
+    expect(F.TRI_CAP).toBeLessThanOrEqual(1500);
+    expect(high.tris).toBeGreaterThan(900);
+    expect(low.tris).toBeLessThanOrEqual(high.tris * 0.5);
+    expect(low.tris).toBeGreaterThan(0);
+    expect(lite.tris).toBe(0);
+    for (const q of ['high', 'low', 'lite']) {
+      const sc = new THREE.Scene(), m = F.addSoukFirstView(sc, q);
+      expect(sc.children.length, q).toBe(q === 'lite' ? 0 : 1);
+      if (m) { expect(m.castShadow).toBe(false); expect(m.geometry.attributes.position.count / 3, q).toBe({ high, low }[q].tris); }
+    }
+  });
+  it('holds one still frame whatever the motion setting: no clock, no random number, nothing moves', () => {
+    const src = readSource('src/world/soukfirst.js');
+    expect(src).not.toMatch(/Math\.random|Date\.now|performance\.now|requestAnimationFrame|onBeforeRender|clock/);
+    expect(src).toMatch(/hash01/);
+  });
+  it('is drawn once by the built place (not on LITE), and adds no collider', async () => {
+    const { loadSoukStages } = await import('../src/world/soukstages.js');
+    await loadSoukStages();
+    const THREE = await import('three');
+    const { build } = await import('../src/world/souk.js');
+    for (const quality of ['high', 'low', 'lite']) {
+      const scene = new THREE.Scene();
+      build(scene, { water: { quality, reducedMotion: quality === 'low' } });
+      expect(scene.getObjectsByProperty('name', 'souk:first').length, quality).toBe(quality === 'lite' ? 0 : 1);
+    }
+  });
+});
