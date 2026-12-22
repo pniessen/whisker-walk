@@ -822,3 +822,104 @@ describe('Tulip Polder: light and colour (beauty pass)', async () => {
     expect(lights).toBe(0);
   });
 });
+
+describe('Tulip Polder: wind and motion (beauty pass)', async () => {
+  const WN = await import('../src/world/polderwind.js');
+  const make = (/** @type {Record<string, unknown>} */ ctx = {}) => {
+    const scene = new THREE.Scene(), area = build(scene), life = area.life({ ...ctx });
+    const sway = /** @type {THREE.Mesh} */ (scene.getObjectByName('polder:sway'));
+    return { scene, area, life, sway, clock: () => sway.material.userData.windUniforms.uTime.value };
+  };
+  it('sways the crowns and reeds: one more draw, the same pieces and the same seed every time; the mill\'s sails stay still', () => {
+    const a = make(), b = make();
+    expect(a.sway).toBeTruthy();
+    expect(a.scene.getObjectByName('polder:sails')).toBeUndefined(); // the story says the mill has stood still all winter
+    expect(Array.from(a.sway.geometry.attributes.position.array)).toEqual(Array.from(b.sway.geometry.attributes.position.array));
+    expect(Array.from(a.sway.geometry.attributes.aBend.array)).toEqual(Array.from(b.sway.geometry.attributes.aBend.array));
+    expect(a.sway.geometry.attributes.position.count / 3).toBeLessThan(6000); // the pieces that were already there, handed over: nothing is added
+    a.life.dispose(); b.life.dispose();
+  });
+  it('leans only the crowns and the reeds, tips most, roots and trunks none, never more than the stated lean', () => {
+    const { sway } = make();
+    const b = sway.geometry.attributes.aBend, p = sway.geometry.attributes.position;
+    let max = 0, still = 0;
+    for (let i = 0; i < b.count; i++) { max = Math.max(max, b.getX(i)); if (b.getX(i) === 0) still++; expect(b.getX(i)).toBeGreaterThanOrEqual(0); }
+    expect(max).toBeLessThanOrEqual(WN.LEAN.crown + 1e-6); expect(max).toBeGreaterThan(WN.LEAN.reeds);
+    expect(still).toBeGreaterThan(0); expect(still).toBeLessThan(b.count / 3);
+    expect(p.count).toBe(b.count);
+  });
+  it('moves with the clock, and holds one still frame under reduced motion and on the lite rung', () => {
+    const live = make();
+    live.life.update(0.1, 12, { x: 40, z: 10 });
+    expect(live.clock()).toBe(12);
+    for (const ctx of [{ reducedMotion: true }, { tier: { bare: true } }, { tier: { rung: 6 } }]) {
+      const w = make(ctx), first = w.clock();
+      for (let t = 0; t < 40; t += 0.7) w.life.update(0.7, t, { x: 45, z: 20 });
+      expect(w.clock(), JSON.stringify(ctx)).toBe(first);
+      expect(w.clock()).toBe(WN.STILL_T);
+      w.life.dispose();
+    }
+    live.life.dispose();
+  });
+  it('adds no collider, light or perch: the walk\'s solids are the plan\'s', () => {
+    const { area, scene } = make();
+    expect(area.colliders).toEqual(P.polderColliders());
+    expect(area.perches).toEqual([]);
+    const lights = []; scene.traverse((o) => { if (/** @type {any} */ (o).isLight) lights.push(o); });
+    expect(lights).toEqual([]);
+    expect(WN.LEAN.crown).toBeLessThan(1); // a breeze, never a storm
+  });
+});
+
+// Undergrowth (a beauty pass): two drifts of the kit's meadow, long grass with wildflowers, on the arrival bank and the farm track's ditch verges (src/world/polderundergrowth.js).
+describe('Tulip Polder: the undergrowth (beauty pass)', async () => {
+  const U = await import('../src/world/polderundergrowth.js');
+  const { meadowPlacements } = await import('../src/world/natureplantmeadow.js');
+  const circles = P.polderColliders();
+  const pos = (/** @type {ReturnType<typeof U.createPolderUndergrowth>} */ u) => u.parts.map((p) => Array.from(/** @type {THREE.InstancedMesh} */ (p.object.children[0]).instanceMatrix.array).join()).join('|');
+  const tier = (/** @type {number} */ rung) => ({ rung });
+  it('is the same for the same seed, in two draws, under 2,500 triangles', () => {
+    const a = U.createPolderUndergrowth({}), b = U.createPolderUndergrowth({});
+    expect(pos(a)).toBe(pos(b));
+    expect(a.info.drawCalls).toBe(2);
+    expect(a.info.count).toBeGreaterThan(40);
+    expect(a.info.count).toBeLessThanOrEqual(U.MAX_TUFTS);
+    expect(a.info.triangles).toBeLessThanOrEqual(U.MAX_TRIANGLES);
+    a.dispose(); b.dispose();
+  });
+  it('keeps every tuft inside its drift, off the paths, the water and every collider, and away from the spawn', () => {
+    for (const d of U.DRIFTS) {
+      const spots = meadowPlacements({ area: U.boxOf(d), ok: (x, z) => U.driftOk(d, x, z, circles), count: d.count, edge: 0.5, seed: d.seed });
+      expect(spots.length, d.id).toBeGreaterThan(10);
+      for (const s of spots) {
+        expect(d.rects.some((r) => s.x >= r.minX && s.x <= r.maxX && s.z >= r.minZ && s.z <= r.maxZ), d.id).toBe(true);
+        expect(P.pathGap(s.x, s.z)).toBeGreaterThanOrEqual(1);
+        expect(P.inWater(s.x, s.z)).toBe(false);
+        for (const c of circles) expect(Math.hypot(s.x - c.x, s.z - c.z)).toBeGreaterThan(c.r);
+        expect(Math.hypot(s.x - P.POLDER_SPAWN.x, s.z - P.POLDER_SPAWN.z)).toBeGreaterThan(3);
+      }
+    }
+  });
+  it('draws about half on LOW and nothing on LITE or bare, and holds one still frame under reduced motion', () => {
+    const hi = U.createPolderUndergrowth({ tier: tier(0) }), lo = U.createPolderUndergrowth({ tier: tier(3) }), lite = U.createPolderUndergrowth({ tier: tier(6) }), bare = U.createPolderUndergrowth({ tier: { bare: true } });
+    expect(lo.info.count).toBeLessThanOrEqual(Math.ceil(hi.info.count / 2) + 2);
+    expect(lo.info.triangles).toBeLessThanOrEqual(hi.info.triangles / 2 + 100);
+    expect(lite.info.drawCalls).toBe(0); expect(bare.info.drawCalls).toBe(0);
+    const still = U.createPolderUndergrowth({ reducedMotion: true }), first = pos(still), uTime = () => /** @type {any} */ (/** @type {THREE.Mesh} */ (still.parts[0].object.children[0]).material).userData.plantUniforms.uTime.value;
+    const t0 = uTime();
+    for (let t = 0; t < 30; t += 0.5) still.update(t, { x: 45, z: 40 });
+    expect(pos(still)).toBe(first);
+    expect(uTime()).toBe(t0);
+    for (const w of [hi, lo, lite, bare, still]) expect(() => { w.dispose(); w.dispose(); }).not.toThrow();
+  });
+  it('is mounted in the scene\'s own slot (not the life\'s group, which keeps its budget), and goes with the life', () => {
+    const slot = scene.children.find((c) => c.name === 'polder:undergrowth-slot');
+    expect(slot).toBeTruthy();
+    expect(slot?.children.length).toBe(0);
+    const life = area.life({});
+    expect(slot?.children.map((c) => c.name)).toEqual(['polder:undergrowth']);
+    expect(life.group.children.some((c) => c.name === 'polder:undergrowth')).toBe(false);
+    life.dispose();
+    expect(slot?.children.length).toBe(0);
+  });
+});
