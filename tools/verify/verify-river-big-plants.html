@@ -1,0 +1,83 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>The River, big plants: pictures from the cat's eye</title>
+<style>html,body{margin:0;overflow:hidden;background:#000}</style>
+<!-- The River's built place and its life (which carries the kit's alders and pines), in plain day light, the cat and the follow camera, one frame per picture.
+     ?tier=lite / ?tier=low pick the quality, ?reduced=1 holds one still frame. Driven by tools/verify/river-big-plants-shot.mjs. -->
+<script type="module">
+  import * as THREE from 'three';
+  import { setUpRenderer } from '/src/boot/rendersetup.js';
+  import { createSun, createFill } from '/src/render/rig.js';
+  import { createPlayer } from '/src/player.js';
+  import { buildCat } from '/src/cat/model.js';
+  import { build, riverTrees } from '/src/world/river.js';
+
+  const q = new URLSearchParams(location.search);
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  document.body.append(renderer.domElement);
+  const env = setUpRenderer(renderer, true);
+  renderer.setPixelRatio(1);
+  const scene = new THREE.Scene();
+  const tierQ = q.get('tier');
+  const tier = tierQ === 'lite' ? { name: 'low', rung: 5, bare: true } : tierQ === 'low' ? { name: 'low', rung: 3 } : { name: 'high', rung: 0 };
+  const reduced = q.get('reduced') === '1';
+  const area = build(scene, { water: { quality: tier, reducedMotion: reduced } });
+  scene.environment = env;
+  scene.environmentIntensity = 0.6;
+  scene.fog = new THREE.Fog(0xdde8dc, 40, 140);
+  const sun = createSun();
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  Object.assign(sun.shadow.camera, { left: -45, right: 45, top: 45, bottom: -45, near: 1, far: 160 });
+  sun.position.setLength(60);
+  const fill = createFill(area.groundBounce);
+  const hemi = new THREE.HemisphereLight(0xcfe6f0, area.groundBounce, 0.5);
+  scene.add(sun, fill, hemi);
+  const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.1, 300);
+  const player = createPlayer(camera, null, { headless: true });
+  const cat = buildCat('tabby');
+  scene.add(cat);
+
+  const N = 0, E = -90, S = 180, W = 90; // view yaw in degrees (0 looks north, -z)
+  const trees = riverTrees();
+  const A = trees.alders[0], P = trees.pines[0];
+  const SPOTS = {
+    'arrive-spawn': [44, 40, N - 20], 'arrive-west': [44, 40, W - 40], 'south-east': [30, 30, N + 30],
+    'alders-near': [20, 22, N + 20], 'pines-path': [8, -30, N - 10], 'pines-wide': [4, -26, N],
+    'close-alder': { cam: [A.x + 2.6, 1.0, A.z + 2.6, A.x, 2.4, A.z] },
+    'close-pine': { cam: [P.x + 2.4, 1.0, P.z + 2.4, P.x, 2.6, P.z] },
+    'wide-alders': { cam: [44, 8, 50, 20, 2, 22] },
+  };
+  const life = area.life({ reducedMotion: reduced, tier });
+  window.__life = life;
+  window.__spots = Object.keys(SPOTS);
+  window.__trees = { alders: trees.alders, pines: trees.pines };
+  let clock = 0;
+  window.__shot = (name) => {
+    const spot = SPOTS[name];
+    if (!Array.isArray(spot)) {
+      const [px, py, pz, lx, ly, lz] = spot.cam;
+      camera.position.set(px, py, pz); camera.up.set(0, 1, 0); camera.lookAt(lx, ly, lz); cat.position.set(spot.cat?.[0] ?? 0, -50, spot.cat?.[1] ?? 0);
+      life.update(0.01, clock, { x: px, z: pz }, camera);
+      for (const w of area.waterFx) w.update?.(2);
+      renderer.render(scene, camera);
+      return name;
+    }
+    const [x, z, deg] = spot;
+    player.setAvatar(cat, 3.5);
+    cat.position.set(x, 0, z);
+    cat.rotation.y = (deg * Math.PI) / 180;
+    player.setViewYaw((deg * Math.PI) / 180);
+    player.enable();
+    for (let i = 0; i < 60; i++) {
+      player.update(1 / 30, area.colliders, area.bounds, area.waters);
+      clock += 1 / 30;
+      life.update(1 / 30, clock, { x: cat.position.x, z: cat.position.z }, camera);
+    }
+    for (const w of area.waterFx) w.update?.(2);
+    renderer.render(scene, camera);
+    return name;
+  };
+  window.__stats = () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles });
+  window.__ready = true;
+</script>

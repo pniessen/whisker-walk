@@ -20,7 +20,7 @@ import {
 import { marshMist, dragonflies, riverDragonflyHomes, createMarshLife } from './marshlife.js';
 import { phrase } from '../clanphrases.js';
 import { growOn } from '../grow.js';
-import { dropHiddenBottoms, weatherStones } from './riverbeauty.js';
+import { dropHiddenBottoms, weatherStones } from './riverbeauty.js'; import { kitTrees, drawBigPlants } from './riverplants.js';
 import { addCloudShade } from './moorshade.js';
 import * as west from './riverwest.js';
 import * as south from './riversouth.js';
@@ -640,22 +640,21 @@ export function build(/** @type {THREE.Scene} */ scene, { water = {}, wind } = /
   // Bigger areas: with the switch on, each is tagged to be drawn only near
   // the cat (world/streamcore.js); built, placed and collided all the same.
   const { willows, alders, pines } = riverTrees();
-  const scatterTrees = [];
-  const plantTree = (/** @type {THREE.Object3D} */ g) => { scene.add(g); return g; };
+  const scatterTrees = []; const plantTree =(/** @type {THREE.Object3D} */ g) => { scene.add(g); return g; };
+  const kits = kitTrees({ alders, pines }, RIVER_PATHS, water.quality), kitted = new Set(kits.map((k) => k.at)); // big plants (riverplants.js): the kit's trees replace these, colliders and forks stay
   for (const { x, z, scale } of willows) {
     scatterTrees.push(plantTree(b.willow(x, z, scale, { wind })));
-    addC(x, z, r2(0.5 * scale));
-    perches.push(sureClawsTreePerch(x, z, scale));
+    addC(x, z, r2(0.5 * scale)); perches.push(sureClawsTreePerch(x, z, scale));
   }
-  for (const { x, z, scale } of alders) {
-    scatterTrees.push(plantTree(b.tree(x, z, scale, { wind })));
-    addC(x, z, r2(0.5 * scale));
-    perches.push(sureClawsTreePerch(x, z, scale));
+  for (const t of alders) {
+    if (!kitted.has(t)) scatterTrees.push(plantTree(b.tree(t.x, t.z, t.scale, { wind })));
+    addC(t.x, t.z, r2(0.5 * t.scale)); perches.push(sureClawsTreePerch(t.x, t.z, t.scale));
   }
-  for (const { x, z, scale } of pines) {
-    scatterTrees.push(plantTree(b.pine(x, z, scale, { wind })));
-    addC(x, z, r2(0.4 * scale));
+  for (const t of pines) {
+    if (!kitted.has(t)) scatterTrees.push(plantTree(b.pine(t.x, t.z, t.scale, { wind })));
+    addC(t.x, t.z, r2(0.4 * t.scale));
   }
+  const bigPlants = drawBigPlants(scene, kits, { quality: water.quality, reducedMotion: water.reducedMotion });
 
   // --- the fallen log -----------------------------------------------------------
   scene.add(b.fallenLog(FALLEN_LOG.x, FALLEN_LOG.z, FALLEN_LOG.length, FALLEN_LOG.yaw));
@@ -790,7 +789,8 @@ export function build(/** @type {THREE.Scene} */ scene, { water = {}, wind } = /
     perches,
     // The mist and the dragonflies, run by walk.js once a walk.
     life: (/** @type {{ dusk?: boolean, weather?: { condition?: string, isRaining?: () => boolean } | null, reducedMotion?: boolean }} */ ctx) => {
-      const marsh = createMarshLife({ ...ctx, ...life, quality: water.quality ?? 'high' });
+      const marsh = createMarshLife({ ...ctx, ...life, quality: water.quality ?? 'high' }), marshStep = marsh.update, marshEnd = marsh.dispose;
+      Object.assign(marsh, { update: (/** @type {number} */ dt, /** @type {number} */ t, /** @type {{ x: number, z: number } | undefined} */ cat) => { marshStep(dt); bigPlants.update(t, cat); }, dispose: () => { marshEnd(); bigPlants.dispose(); } });
       return Object.assign(marsh, { jobQuiet(/** @type {boolean} */ on) { const at = moments.indexOf(parade); if (on && at >= 0) moments.splice(at, 1); else if (!on && at < 0) moments.unshift(parade); } });
     },
   };

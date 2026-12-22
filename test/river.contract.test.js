@@ -7,6 +7,7 @@ import { describe, it, expect, vi } from 'vitest';
 import * as THREE from 'three';
 import { createHash } from 'node:crypto';
 import { stubCanvasDocument } from './helpers/canvas.js';
+import { readSource } from './helpers/readsrc.js';
 
 stubCanvasDocument({ measureText: 10, pointerLock: true });
 
@@ -1908,7 +1909,8 @@ describe('River contract: cloud shadows (G-2)', async () => {
   it('only the ground wears the patch, and it adds no mesh, no draw and no triangle', () => {
     const hi = built({ quality: 'high' });
     const lo = built({ quality: 'low' });
-    const counts = (s) => { let meshes = 0, tris = 0; s.traverse((o) => { if (!o.isMesh) return; meshes++; tris += (o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count) / 3; }); return { meshes, tris }; };
+    // (the trees are left out: on LOW the kit draws about half of the alders and pines, so their meshes differ by tier; riverplants.js's own rows count them)
+    const counts = (s) => { let meshes = 0, tris = 0; s.traverse((o) => { if (!o.isMesh || o.name.startsWith('natureplant:crown') || (o.parent?.isGroup && !o.parent.name && o.parent.parent === s)) return; meshes++; tris += (o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count) / 3; }); return { meshes, tris }; };
     expect(counts(hi.s).meshes).toBe(counts(lo.s).meshes); // (the water's own triangles differ by tier, so the ground's are compared on their own)
     expect(counts(hi.g).tris).toBe(counts(lo.g).tris);
     expect(hi.g.userData.cloudShade).toBeTruthy();
@@ -1948,5 +1950,82 @@ describe('River contract: cloud shadows (G-2)', async () => {
     const shader = { uniforms: {}, vertexShader: '#include <common>\n#include <begin_vertex>', fragmentShader: '#include <common>\n#include <color_fragment>' };
     g.material.clone().onBeforeCompile(shader, {});
     expect(shader.uniforms.uShade).toBeTruthy();
+  });
+});
+
+// Big plants pass: every alder and every pine is the nature kit's crown (src/world/riverplants.js), at the same spots, with the same colliders and forks as the plain trees they replace.
+describe('River contract: riverplants.js big plants (every alder and pine)', async () => {
+  const P = await import('../src/world/riverplants.js');
+  const river = await import('../src/world/river.js'), { RIVER_PATHS } = river;
+  const segDist = (x, z, [x1, z1, x2, z2]) => { const dx = x2 - x1, dz = z2 - z1, t = Math.max(0, Math.min(1, ((x - x1) * dx + (z - z1) * dz) / (dx * dx + dz * dz))); return Math.hypot(x - (x1 + t * dx), z - (z1 + t * dz)); };
+  const high = { name: 'high', rung: 0 }, low = { name: 'low', rung: 3 }, lite = { name: 'low', rung: 6, bare: true };
+  const trees = river.riverTrees();
+  const kitMeshes = (s) => { const out = []; s.traverse((o) => { if (o.name.startsWith('river:bigplants') || o.name.startsWith('natureplant:crown')) if (o.geometry) out.push(o); }); return out; };
+  const trisOfMesh = (m) => ((m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count) / 3) * (m.count ?? 1);
+  const kitTris = (s) => { let n = 0; s.traverse((o) => { if (o.name.startsWith('natureplant:crown') && o.geometry) n += trisOfMesh(o); }); return n; };
+  const allTris = (s) => { let n = 0; s.traverse((o) => { if (o.isMesh && !o.name.startsWith('natureplant:crown')) n += trisOfMesh(o); }); return n; };
+  const world = (quality, reducedMotion = false) => { const s = new THREE.Scene(); const a = river.build(s, { water: { quality, reducedMotion } }); return { s, a }; };
+
+  it('changes every alder and pine, the same ones every time: the nearest to the paths in the full shape, the rest in the LOW shape', () => {
+    const kits = P.kitTrees(trees, RIVER_PATHS, high);
+    expect(kits.filter((k) => k.kind === 'alder')).toHaveLength(trees.alders.length);
+    expect(kits.filter((k) => k.kind === 'pine')).toHaveLength(trees.pines.length);
+    expect(kits.filter((k) => k.kind === 'alder' && k.set === 'near')).toHaveLength(P.NEAR_COUNT.alder);
+    expect(kits.filter((k) => k.kind === 'pine' && k.set === 'near')).toHaveLength(P.NEAR_COUNT.pine);
+    expect(JSON.stringify(P.kitTrees(trees, RIVER_PATHS, high))).toBe(JSON.stringify(kits));
+    for (const k of kits) expect(k.scale, 'never above the kit’s own size').toBeLessThanOrEqual(1);
+  });
+
+  it('stands each crown at an old tree’s spot (a hair’s nudge at most), inside the map, off the paths, on a collider', () => {
+    const { a } = world(high);
+    for (const k of P.kitTrees(trees, RIVER_PATHS, high)) {
+      expect(Math.hypot(k.x - k.at.x, k.z - k.at.z)).toBeLessThan(0.1);
+      expect(Math.abs(k.at.x) <= 50 && Math.abs(k.at.z) <= 50).toBe(true);
+      expect(Math.min(...RIVER_PATHS.map((s) => segDist(k.at.x, k.at.z, s)))).toBeGreaterThan(1.5 + 0.5 * k.at.scale * 0 + 0.4);
+      expect(a.colliders.some((c) => c.x === k.at.x && c.z === k.at.z), `collider at ${k.at.x},${k.at.z}`).toBe(true);
+    }
+    expect(a.colliders.length).toBe(world(lite).a.colliders.length);
+  });
+
+  it('draws at most four kit meshes: every tree on HIGH, about half on LOW (the rest keep their plain crown), none on LITE', () => {
+    const count = (q) => { const { s } = world(q); return { meshes: kitMeshes(s).length, n: P.kitTrees(trees, RIVER_PATHS, q).length, tris: kitTris(s) }; };
+    const total = trees.alders.length + trees.pines.length;
+    const hi = count(high), lo = count(low), li = count(lite);
+    expect(hi.meshes).toBeLessThanOrEqual(4);
+    expect(hi.n).toBe(total);
+    expect(lo.n).toBeGreaterThan(0);
+    expect(lo.n).toBeLessThanOrEqual(Math.ceil(total * 0.7));
+    expect(li.n).toBe(0);
+    expect(li.tris).toBe(0);
+    expect(lo.tris).toBeLessThan(hi.tris);
+    // no tree is bare: the plain ones are dropped exactly where a kit crown stands
+    const plain = (q) => { let n = 0; const { s } = world(q); s.traverse((o) => { if (o.isGroup && !o.name && o.parent === s) n += 1; }); return n; };
+    expect(plain(lite) - plain(high)).toBe(total);
+    expect(plain(lite) - plain(low)).toBe(lo.n);
+  });
+
+  it('adds at most 5,000 net triangles on HIGH (the kit crowns, less the plain alders and pines they replace)', () => {
+    const hi = world(high), li = world(lite);
+    const net = kitTris(hi.s) + allTris(hi.s) - allTris(li.s);
+    expect(net).toBeLessThanOrEqual(5000);
+    expect(net).toBeGreaterThan(0);
+  });
+
+  it('holds one still frame under reduced motion and disposes twice', () => {
+    const still = new THREE.Scene(), moving = new THREE.Scene();
+    const kits = P.kitTrees(trees, RIVER_PATHS, high);
+    const a = P.drawBigPlants(still, kits, { quality: high, reducedMotion: true }), b = P.drawBigPlants(moving, kits, { quality: high });
+    const snap = (s) => kitMeshes(s).map((m) => Array.from(m.instanceMatrix.array).join());
+    const was = snap(still);
+    a.update(1, { x: 0, z: 0 }); a.update(9, { x: 3, z: 3 });
+    expect(snap(still)).toEqual(was);
+    expect(() => { b.update(1, undefined); b.update(2.5, { x: 1, z: 1 }); b.dispose(); b.dispose(); a.dispose(); }).not.toThrow();
+    const { a: area } = world(high);
+    const life = area.life({ reducedMotion: true });
+    expect(() => { life.update(0.02, 1, { x: 0, z: 0 }); life.dispose(); }).not.toThrow();
+  });
+
+  it('reads no random number and no clock in its own file', () => {
+    expect(readSource('src/world/riverplants.js')).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(/);
   });
 });
