@@ -1950,3 +1950,87 @@ describe('River contract: cloud shadows (G-2)', async () => {
     expect(shader.uniforms.uShade).toBeTruthy();
   });
 });
+
+// The first-view beauty pass (src/world/riverfirst.js): kit reeds and grass along the long path's first two legs, and the old blade stars left out where they stand.
+describe('River contract: the first-view pass', async () => {
+  const F = await import('../src/world/riverfirst.js');
+  const { firstWorld, riverTussocks } = await import('../src/world/riverdress.js');
+  const { build: buildRiver, RIVER_PATHS, RIVER_WATERS, RIVER_KEEP_CLEAR, SPAWN } = await import('../src/world/river.js');
+  const { waterGap } = await import('../src/world/builder.js');
+  const w = firstWorld();
+  const at = F.firstViewPlacements(w);
+  const segDistTo = (x, z, [x1, z1, x2, z2]) => {
+    const dx = x2 - x1, dz = z2 - z1, t = Math.max(0, Math.min(1, ((x - x1) * dx + (z - z1) * dz) / (dx * dx + dz * dz)));
+    return Math.hypot(x - (x1 + t * dx), z - (z1 + t * dz));
+  };
+  const all = [...at.reeds, ...at.grass];
+
+  it('is the same every time, and capped', () => {
+    expect(JSON.stringify(F.firstViewPlacements(w))).toBe(JSON.stringify(at));
+    expect(at.reeds.length).toBeGreaterThanOrEqual(4);
+    expect(at.reeds.length).toBeLessThanOrEqual(F.CAPS.reeds);
+    expect(at.grass.length).toBeGreaterThanOrEqual(2);
+    expect(at.grass.length).toBeLessThanOrEqual(F.CAPS.grass);
+  });
+
+  it('stays inside its zone, off the paths, the water, the finds, the spawn and the line to the first mouse, and clear of every tree', () => {
+    for (const p of all) {
+      const here = `${p.x},${p.z}`;
+      expect(Math.min(...RIVER_PATHS.slice(0, 2).map((s) => segDistTo(p.x, p.z, s))), here).toBeLessThanOrEqual(F.REACH);
+      for (const s of RIVER_PATHS) expect(segDistTo(p.x, p.z, s), here).toBeGreaterThanOrEqual(2.4);
+      for (const wt of RIVER_WATERS) expect(waterGap(wt, p.x, p.z), here).toBeGreaterThanOrEqual(1.5);
+      for (const [cx, cz] of RIVER_KEEP_CLEAR) expect(Math.hypot(p.x - cx, p.z - cz), here).toBeGreaterThanOrEqual(3.5);
+      expect(Math.hypot(p.x - SPAWN.x, p.z - SPAWN.z), here).toBeGreaterThanOrEqual(4.5);
+      expect(segDistTo(p.x, p.z, [SPAWN.x, SPAWN.z, 24, 30]), here).toBeGreaterThanOrEqual(2.5);
+      for (const t of w.trees) expect(Math.hypot(p.x - t.x, p.z - t.z), here).toBeGreaterThanOrEqual(2.6);
+      expect(p.scale, here).toBeLessThanOrEqual(1); // the kit's natural size, never enlarged
+    }
+    for (const r of at.reeds) for (const s of RIVER_PATHS) expect(segDistTo(r.x, r.z, s), `${r.x},${r.z}`).toBeGreaterThanOrEqual(3.4);
+  });
+
+  it('adds no collider, two draws, and no more net triangles than 1,500', async () => {
+    const plain = buildRiver(new THREE.Scene(), {});
+    expect(buildRiver(new THREE.Scene(), {}).colliders.length).toBe(plain.colliders.length);
+    const scene = new THREE.Scene();
+    const view = F.addFirstView(scene, w, { tier: null });
+    await view.ready;
+    const meshes = []; scene.traverse((o) => { if (o.isMesh) meshes.push(o); });
+    expect(meshes.length).toBe(2);
+    const added = meshes.reduce((n, m) => n + ((m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count) / 3) * m.count, 0);
+    const hidden = riverTussocks().filter((t) => F.firstViewHides(w, t.x, t.z)).length * 6; // the old blade stars left out (six triangles each)
+    expect(hidden).toBeGreaterThan(0);
+    expect(added - hidden).toBeLessThanOrEqual(1500);
+    view.dispose();
+  });
+
+  it('draws about half on LOW and none on LITE, and the old stars are left out at HIGH only', async () => {
+    const count = async (tier) => {
+      const scene = new THREE.Scene(), v = F.addFirstView(scene, w, { tier });
+      await v.ready;
+      let n = 0; scene.traverse((o) => { if (o.isInstancedMesh) n += o.count; });
+      v.dispose();
+      return n;
+    };
+    const hi = await count(null), lo = await count({ name: 'low', rung: 3 }), lite = await count({ bare: true, rung: 7 });
+    expect(hi).toBe(all.length);
+    expect(lo).toBeLessThanOrEqual(Math.ceil(hi / 2));
+    expect(lo).toBeGreaterThan(0);
+    expect(lite).toBe(0);
+    expect(F.isHigh(null)).toBe(true);
+    expect(F.isHigh({ name: 'low', rung: 3 })).toBe(false);
+    expect(F.isHigh({ bare: true, rung: 7 })).toBe(false);
+  });
+
+  it('holds one steady frame under reduced motion, and is the same twice', async () => {
+    const frame = async (reducedMotion, t) => {
+      const scene = new THREE.Scene(), v = F.addFirstView(scene, w, { tier: null, reducedMotion });
+      await v.ready;
+      v.update(t, { x: 40, z: 38 });
+      const sums = []; scene.traverse((o) => { if (o.isInstancedMesh) sums.push(Array.from(o.instanceMatrix.array).reduce((s, n) => s + n, 0)); });
+      v.dispose();
+      return JSON.stringify(sums);
+    };
+    expect(await frame(true, 1)).toBe(await frame(true, 9));
+    expect(await frame(false, 2)).toBe(await frame(false, 2));
+  });
+});

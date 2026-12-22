@@ -11,6 +11,7 @@ import {
   RIVER_MEADOW, RIVER_REEDBED, RIVER_FALLEN_LOG, SPAWN, WATER_LOOK, riverTrees, riverLilyPads,
 } from './river.js';
 import { riverBeautyParts } from './riverbeauty.js';
+import { firstViewHides, isHigh } from './riverfirst.js';
 import { riverClumps, riverClumpParts, dropHidden, buried, facesDown } from './riverclumps.js';
 
 // =============================================================================
@@ -138,6 +139,12 @@ function ringSamples(/** @type {number} */ step, /** @type {number} */ off) {
   }
   return out;
 }
+
+/** The River's own records, as the first-view pass (riverfirst.js, a leaf) wants them. */
+export const firstWorld = once(() => ({
+  paths: RIVER_PATHS, waterDist, keepClear: RIVER_KEEP_CLEAR, decks: RIVER_DECKS, spawn: SPAWN, log: RIVER_FALLEN_LOG,
+  trees: (() => { const t = riverTrees(); return [...t.willows, ...t.alders, ...t.pines]; })(),
+}));
 
 // --- tussocks -------------------------------------------------------------------
 // Clumps of two to four tussocks over the open ground, the wet meadow too.
@@ -327,8 +334,9 @@ export function riverGroundTint(/** @type {number} */ x, /** @type {number} */ z
 // the root to straw at the tip.
 const T_ROOT = lin(0x6f7f3e);
 const T_TIP = lin(0xb8b070);
-function addTussocks(/** @type {TrisT} */ tris) {
+function addTussocks(/** @type {TrisT} */ tris, /** @type {boolean} */ firstView) {
   for (const t of riverTussocks()) {
+    if (firstView && firstViewHides(firstWorld(), t.x, t.z)) continue; // the first-view pass (riverfirst.js) stands real grass here
     const tone = 0.82 + 0.22 * hash01(t.x, t.z, 479);
     const root = scale3(T_ROOT, tone);
     const tip = scale3(T_TIP, tone);
@@ -589,7 +597,7 @@ export function addRiverDressing(/** @type {import('three').Object3D} */ scene, 
   // the low tier draws every other bank clump
   const clumps = low ? riverBankClumps().filter((/** @type {unknown} */ _, /** @type {number} */ i) => i % 2 === 0) : riverBankClumps();
   const tris = new Tris();
-  addTussocks(tris);
+  addTussocks(tris, isHigh(quality));
   addCattails(tris);
   // the beauty round (riverbeauty.js): foam and ripples, in this same mesh
   riverBeautyParts(tris);

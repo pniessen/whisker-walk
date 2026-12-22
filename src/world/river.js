@@ -15,13 +15,13 @@ import { addCamp } from './camp.js';
 import { tintGround } from './dressing.js';
 import { withLocalUuids } from './localuuids.js';
 import {
-  addRiverDressing, riverGroundTint, riverTussocks, riverCattails, riverShrubs, riverExtraPads, riverFlowers, riverBankClumps,
+  addRiverDressing, riverGroundTint, riverTussocks, riverCattails, riverShrubs, riverExtraPads, riverFlowers, riverBankClumps, firstWorld,
 } from './riverdress.js';
 import { marshMist, dragonflies, riverDragonflyHomes, createMarshLife } from './marshlife.js';
 import { phrase } from '../clanphrases.js';
 import { growOn } from '../grow.js';
 import { dropHiddenBottoms, weatherStones } from './riverbeauty.js';
-import { addCloudShade } from './moorshade.js';
+import { addCloudShade } from './moorshade.js'; import { addFirstView, joinLife } from './riverfirst.js';
 import * as west from './riverwest.js';
 import * as south from './riversouth.js';
 import { coreStreams, streamTree, streamSmall } from './streamcore.js';
@@ -789,8 +789,8 @@ export function build(/** @type {THREE.Scene} */ scene, { water = {}, wind } = /
     skyDusk: { top: 0x283652, horizon: 0x6a6478 },
     perches,
     // The mist and the dragonflies, run by walk.js once a walk.
-    life: (/** @type {{ dusk?: boolean, weather?: { condition?: string, isRaining?: () => boolean } | null, reducedMotion?: boolean }} */ ctx) => {
-      const marsh = createMarshLife({ ...ctx, ...life, quality: water.quality ?? 'high' });
+    life: (/** @type {{ dusk?: boolean, weather?: { condition?: string, isRaining?: () => boolean } | null, reducedMotion?: boolean, tier?: unknown }} */ ctx) => {
+      const marsh = joinLife(createMarshLife({ ...ctx, ...life, quality: water.quality ?? 'high' }), addFirstView(scene, firstWorld(), ctx)); // + the first-view reeds and grass (riverfirst.js)
       return Object.assign(marsh, { jobQuiet(/** @type {boolean} */ on) { const at = moments.indexOf(parade); if (on && at >= 0) moments.splice(at, 1); else if (!on && at < 0) moments.unshift(parade); } });
     },
   };
