@@ -102,7 +102,7 @@ const DAMP = new THREE.Color(0x5a3223), FOAM = new THREE.Color(0xeee6d2), SILT =
 /**
  * makeWaterEdge({ seed, tier, reducedMotion }) — the billabong's and the pool's damp bank and foam wisps, and the creek bed's two braids, as ONE transparent unlit mesh (vertex colours with alpha, no texture,
  * no Points). `update(t)` breathes the foam (the still frame at reduced motion). About 800 triangles at HIGH, half at LOW; LITE nothing.
- * @param {{ tier?: unknown, reducedMotion?: boolean }} o
+ * @param {{ tier?: { name?: string, bare?: boolean, rung?: number } | string | null, reducedMotion?: boolean }} o
  */
 export function makeWaterEdge(o) {
   const tier = tierOf(o), group = new THREE.Group();
@@ -110,7 +110,7 @@ export function makeWaterEdge(o) {
   const low = tier === 'low', still = !!o.reducedMotion;
   /** @type {{ rows: [number, number, number][], s: Sample[], closed: boolean, y: number, rgb: THREE.Color, foam: boolean }[]} */ const strips = [];
   // rows: [offset along the normal as a fraction of the sample's reach (damp) or in metres (foam), height, alpha]
-  const ring = (/** @type {typeof P.BILLABONG} */ w, /** @type {number} */ n, /** @type {number} */ salt) => {
+  const ring = (/** @type {{ x: number, z: number, rx: number, rz: number }} */ w, /** @type {number} */ n, /** @type {number} */ salt) => {
     const s = ringSamples(w, low ? Math.ceil(n / 2) : n, salt);
     strips.push({ s, closed: true, y: GROUND_Y, rgb: DAMP, foam: false, rows: [[-0.1, 0, 0.42], [0.3, 0, 0.28], [1, 0, 0]] });
     strips.push({ s, closed: true, y: WATER_Y + 0.006, rgb: FOAM, foam: true, rows: [[0, 0, 0], [-0.16, 0, 1], [-0.55, 0, 0]] });
