@@ -182,6 +182,11 @@ export const PLACE_STORIES = {
     module: 'src/placestory/kettlequay/index.js',
     load: () => import('./kettlequay/index.js'),
   },
+  // Light the Hill (the Star Observatory, a dev-switch world: ?starobservatory=1). Three steps, walk-scoped: nothing is saved (the reserved id's record is never written). No journal page, no keepsake, no postcard.
+  starobservatory: {
+    module: 'src/placestory/starobservatory/index.js',
+    load: () => import('./starobservatory/index.js'),
+  },
   // The Creek Runs (Wattle Creek, a dev-switch world: ?wattle=1). Four beats, walk-scoped: nothing is saved (the reserved id's record is never written). No journal page, no keepsake, no card.
   wattle: {
     module: 'src/placestory/wattle/index.js',
