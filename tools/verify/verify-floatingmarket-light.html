@@ -1,0 +1,86 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Floating Market light and colour: pictures from the cat's eye</title>
+<style>html,body{margin:0;overflow:hidden;background:#000}</style>
+<!-- Floating Market light and colour. The built place drawn with the game's renderer settings, sun, sky, cat and follow camera (src/player.js), one frame per picture.
+     Driven by tools/verify/floatingmarket-light-shot.mjs: window.__shot(name), window.__stats(). ?before hides the light layer (floatingmarketlight.js), which is the same as main. -->
+<script type="module">
+  import * as THREE from 'three';
+  import { setUpRenderer } from '/src/boot/rendersetup.js';
+  import { createSun, createFill } from '/src/render/rig.js';
+  import { createPlayer } from '/src/player.js';
+  import { buildCat } from '/src/cat/model.js';
+  import { loadFloatingmarketStages } from '/src/world/floatingmarketstages.js';
+  import { build } from '/src/world/floatingmarket.js';
+  import * as P from '/src/world/floatingmarketplan.js';
+
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  document.body.append(renderer.domElement);
+  const env = setUpRenderer(renderer, true);
+  renderer.setPixelRatio(1);
+  await loadFloatingmarketStages();
+  const scene = new THREE.Scene();
+  const area = build(scene, {});
+  scene.environment = env;
+  scene.environmentIntensity = 0.45;
+  const sun = createSun();
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  Object.assign(sun.shadow.camera, { left: -45, right: 45, top: 45, bottom: -45, near: 1, far: 160 });
+  sun.position.setLength(60);
+  const fill = createFill(area.groundBounce);
+  scene.add(sun, fill);
+  const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.4, 300);
+  const player = createPlayer(camera, null, { headless: true });
+  const cat = buildCat('tabby');
+  scene.add(cat);
+
+  // view yaw in degrees (0 looks north, -z): east -90, south 180, west 90
+  const SPOTS = {
+    'walk-arrival': [-24, 10.5, -90], 'walk-mid': [-3, 10.5, -90], 'walk-bridge': [-2, 10.5, -90, 0.05],
+    'lawn-south': [-8, 13.5, 180], 'lawn-palms': [14, 15, 150], 'far-walk': [-14, -11, 180], 'far-walk-west': [22, -11, 90],
+    'close-palm': { air: [P.palms()[2].x - 3, 1.2, P.palms()[2].z - 5, P.palms()[2].x, 1.0, P.palms()[2].z] }, 'close-boat': { air: [-6, 1.0, 11, -4, 0.3, 6] },
+    'aerial': { air: [-8, 22, 30, -8, 0, 4] },
+  };
+
+  const life = area.life({ scene, ground: area.ground });
+  if (location.search.includes('before')) { const m = life.group.getObjectByName('floatingmarket:light'); if (m) m.visible = false; }
+  let clock = 0;
+  window.__spots = Object.keys(SPOTS);
+  const render = () => { renderer.render(scene, camera); };
+  window.__shot = (name) => {
+    if (!Array.isArray(SPOTS[name])) { // an aerial or close view: [camera x, y, z, look x, y, z]
+      const [cx, cy, cz, lx, ly, lz] = SPOTS[name].air;
+      cat.position.set(lx + 1.2, 0, lz + 1.2);
+      camera.position.set(cx, cy, cz);
+      camera.lookAt(lx, ly, lz);
+      render();
+      return name;
+    }
+    const [x, z, deg, up] = SPOTS[name];
+    player.setAvatar(cat, 3.5);
+    player.setGround(area.ground);
+    cat.position.set(x, area.ground.y(x, z), z);
+    cat.rotation.y = (deg * Math.PI) / 180;
+    player.setViewYaw((deg * Math.PI) / 180);
+    player.enable();
+    for (let i = 0; i < 120; i++) {
+      player.update(1 / 30, area.colliders, area.bounds, area.waters);
+      cat.position.y = area.ground.y(cat.position.x, cat.position.z);
+      clock += 1 / 30;
+      life.update(1 / 30, clock, cat.position, camera, null);
+    }
+    if (up !== undefined) {
+      const d = new THREE.Vector3(); camera.getWorldDirection(d); d.y = 0; d.normalize();
+      camera.lookAt(camera.position.x + d.x * 10, camera.position.y + Math.tan(up) * 10, camera.position.z + d.z * 10);
+    }
+    for (const w of area.waterFx) w.update?.(2);
+    render();
+    return name;
+  };
+  // the mean brightness of the picture as brightness.py reads it (320 x 200, luma), in per cent of white
+  window.__mean = () => { const c = document.createElement('canvas'); c.width = 320; c.height = 200; const x = c.getContext('2d'); x.drawImage(renderer.domElement, 0, 0, 320, 200); const d = x.getImageData(0, 0, 320, 200).data; let s = 0; for (let i = 0; i < d.length; i += 4) s += 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2]; return s / (d.length / 4); };
+  window.__stats =() => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles });
+  window.__scene = scene; window.__THREE = THREE;
+  window.__ready = true;
+</script>

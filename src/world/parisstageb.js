@@ -7,11 +7,12 @@ import * as P from './parisplan.js';
 import * as K from './hollowkit.js';
 import { parisMaterials, box, lamp, planeTree, addKit } from './pariskit.js';
 import { drawFar } from './parisfar.js';
-import { createParisLife } from './parislife.js'; import { addAir } from './parisair.js'; import * as RB from './parisrockbark.js'; import { addNature } from './parisnature.js'; // the rock-and-bark and nature-corners beauty passes
+import { createParisLife } from './parislife.js'; import { addAir } from './parisair.js'; import * as RB from './parisrockbark.js'; import { addParisLight } from './parislight.js'; import { addNature } from './parisnature.js'; // the rock-and-bark, nature-corners and light-and-colour beauty passes
 import { addParisDetail } from './parisdetail.js';
 import { drawCrowns, limeWall, tickCrowns } from './parisplants.js';
 import { paintParisGround, withGround } from './parisground.js';
 import { addFirstView } from './parisfirst.js';
+import { addWind } from './pariswind.js';
 
 const QY = P.LEVELS.quayY;
 const CREAM = 0xe3d3ae, ZINC = P.LOOK.zinc, IRON = 0x3b4a44, GREEN = 0x2f6b4a, PINK = 0xe9b8bd, WHITE = 0xf3eee0, WOOD = 0x8a6a48;
@@ -180,5 +181,5 @@ ST.b = Object.freeze({
     addKit(scene, kit); RB.draw(scene);
   },
   colliders: () => [], // every solid thing is parisplan.js's quaysColliders(), which paris.js hands the walk
-  life: (/** @type {Parameters<typeof createParisLife>[0]} */ ctx) => { RB.thin(ctx.scene, ctx.tier); return addNature(withGround(addAir(addFirstView(/** @type {ReturnType<typeof createParisLife>} */ (addParisDetail(createParisLife({ ...ctx, onFrame: tickCrowns }), ctx)), ctx), ctx), ctx, painted.get(ctx.scene) ?? null), ctx); }, // the landmark-and-walls detail, the far view's cloud shadows, and the painted ground's tier and stones (parisground.js); the trees' clock is handed in (the story reads parislife.js, so it is not imported there)
+  life: (/** @type {Parameters<typeof createParisLife>[0]} */ ctx) => { RB.thin(ctx.scene, ctx.tier); return addParisLight(addNature(withGround(addAir(addFirstView(/** @type {ReturnType<typeof createParisLife>} */ (/** @type {unknown} */ (addWind(/** @type {Parameters<typeof addWind>[0]} */ (addParisDetail(createParisLife({ ...ctx, onFrame: tickCrowns }), ctx)), ctx))), ctx), ctx), ctx, painted.get(ctx.scene) ?? null), ctx), ctx); }, // the landmark-and-walls detail, the breeze, the far view's cloud shadows, and the painted ground's tier and stones (parisground.js); the trees' clock is handed in (the story reads parislife.js, so it is not imported there)
 });

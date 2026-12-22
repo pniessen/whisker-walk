@@ -284,6 +284,12 @@ export const STORY_CARDS = {
     preview: 'Berrin the balloon keeper waits by the launch field. One basket still has its red lines lying loose.',
     done: ['The lines are tied, the balloon floats, and you have seen the valley from low down.'],
   },
+  // The Lantern Walk (Mangrove Boardwalk, ?mangroveboardwalk=1): walk-scoped, so the card is the same at every start.
+  mangroveboardwalk: {
+    title: 'The Lantern Walk',
+    preview: 'Brine, the lantern cat, hums beside a dark lantern on the boardwalk. The lanterns have all gone out.',
+    done: ['Every lantern glows, the fireflies fill the roots, and Brine is curled up in her hammock.'],
+  },
   // The Ticket Cat (Hazel Halt, ?railwayhalt=1): walk-scoped, so the card is the same at every start.
   railwayhalt: {
     title: 'The Ticket Cat',
