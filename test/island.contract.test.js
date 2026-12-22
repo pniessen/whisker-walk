@@ -8,6 +8,7 @@ stubCanvasDocument();
 const I = await import('../src/world/island.js');
 const { segDist } = await import('../src/segdist.js');
 const { ISLAND_DRESSING, ISLAND_LAND, BRIDGE_DECK, ISLAND_BEAUTY, ISLAND_PUDDLES } = I;
+const F = await import('../src/world/islandfar.js');
 
 const records = [
   ...I.ISLAND_POIS, ...I.ISLAND_SCENICS, ...I.ISLAND_COLLECTIBLES, ...I.ISLAND_GOLD, ...I.ISLAND_PERCHES,
@@ -111,5 +112,111 @@ describe('island dressing meshes', () => {
       expect(pa).toEqual(pb);
     }
     expect(total).toBeLessThanOrEqual(1500);
+  });
+});
+
+describe('the far view and the air (src/world/islandfar.js)', () => {
+  const WALK = { minX: -50, maxX: 50, minZ: -50, maxZ: 50 }; // the Pines' walk (pines.js BOUNDS)
+  const trisOf = (m) => (m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count) / 3;
+  const withGround = () => {
+    const scene = new THREE.Scene();
+    const g = new THREE.Mesh(new THREE.PlaneGeometry(10, 10), new THREE.MeshStandardMaterial());
+    g.userData.ground = true;
+    scene.add(g);
+    return { scene, g };
+  };
+  const draw = (tier, still = false) => { const { scene, g } = withGround(); const state = F.addIslandFar(scene, { tier, still }); return { scene, g, state }; };
+  const far = (scene) => scene.children.filter((o) => o.name.startsWith('island:far-'));
+
+  it('levels: high by default, low for the low tier, lite for a bare or very low rung', () => {
+    expect(F.farLevel(null)).toBe('high');
+    expect(F.farLevel('high')).toBe('high');
+    expect(F.farLevel('low')).toBe('low');
+    expect(F.farLevel({ name: 'high' })).toBe('high');
+    expect(F.farLevel({ name: 'low' })).toBe('low');
+    expect(F.farLevel({ name: 'high', rung: 3 })).toBe('low');
+    expect(F.farLevel({ name: 'high', rung: 7 })).toBe('lite');
+    expect(F.farLevel({ bare: true })).toBe('lite');
+  });
+  it('is the same every time (same seed, same result)', () => {
+    const a = F.ridgeGeometry(F.RIDGES), b2 = F.ridgeGeometry(F.RIDGES);
+    expect(Array.from(a.attributes.position.array)).toEqual(Array.from(b2.attributes.position.array));
+    expect(Array.from(a.attributes.color.array)).toEqual(Array.from(b2.attributes.color.array));
+    expect(F.cloudPlan('high')).toEqual(F.cloudPlan('high'));
+    const c = F.cloudGeometry(F.cloudPlan('high')), d = F.cloudGeometry(F.cloudPlan('high'));
+    expect(Array.from(c.attributes.position.array)).toEqual(Array.from(d.attributes.position.array));
+  });
+  it('lies far outside the walk: every ridge and cloud point is at least 95 m from its edge, so none is on a path, a job spot or a story point', () => {
+    const away = (x, z) => Math.hypot(Math.max(WALK.minX - x, 0, x - WALK.maxX), Math.max(WALK.minZ - z, 0, z - WALK.maxZ));
+    for (const geo of [F.ridgeGeometry(F.RIDGES), F.cloudGeometry(F.cloudPlan('high'))]) {
+      const p = geo.attributes.position;
+      for (let i = 0; i < p.count; i++) expect(away(p.getX(i), p.getZ(i))).toBeGreaterThanOrEqual(95);
+    }
+    for (const rec of records) expect(Math.hypot(rec.x, rec.z)).toBeLessThan(F.RIDGES[0].r - 95);
+  });
+  it("keeps the island's big tree its sky: the ridge toward the south-east is lower than the rest", () => {
+    for (const h of F.RIDGES) {
+      let max = 0;
+      for (let i = 0; i < 360; i++) max = Math.max(max, F.crestAt(h, (i / 360) * Math.PI * 2));
+      expect(F.crestAt(h, 2.4)).toBeLessThan(max * 0.8);
+      expect(max).toBeLessThanOrEqual(h.hi);
+    }
+  });
+  it('is two non-casting meshes, under 2,500 triangles, with no light', () => {
+    const { scene, state } = draw('high');
+    const meshes = far(scene);
+    expect(meshes.map((m) => m.name)).toEqual(['island:far-ridges', 'island:far-clouds']);
+    expect(state.ridges).toBe(3);
+    expect(state.clouds).toBe(4);
+    let total = 0;
+    for (const m of meshes) {
+      expect(m.castShadow).toBe(false);
+      expect(m.receiveShadow).toBe(false);
+      expect(m.userData.noCast).toBe(true);
+      total += trisOf(m);
+    }
+    expect(total).toBeLessThanOrEqual(2500);
+    expect(state.triangles).toBe(total);
+    scene.traverse((o) => expect(o.isLight).toBeFalsy());
+  });
+  it('LOW draws at most half, LITE draws none', () => {
+    const hi = draw('high').state.triangles;
+    const low = draw('low');
+    expect(low.state.triangles).toBeLessThanOrEqual(hi / 2);
+    expect(far(low.scene).length).toBe(2);
+    const lite = draw({ name: 'high', rung: 7 });
+    expect(far(lite.scene).length).toBe(0);
+    expect(lite.state.triangles).toBe(0);
+  });
+  it('gives the ground its moving cloud shadow, and holds still under reduced motion', () => {
+    const { scene, g, state } = draw('high');
+    expect(g.material.customProgramCacheKey()).toContain('island-cloudshade');
+    const sky = scene.getObjectByName('island:far-clouds');
+    sky.onBeforeRender();
+    expect(sky.rotation.y).toBeGreaterThanOrEqual(0);
+    expect(state.clock.value).toBeGreaterThanOrEqual(F.STILL_T);
+    const still = draw('high', true);
+    const clouds = still.scene.getObjectByName('island:far-clouds');
+    clouds.onBeforeRender();
+    expect(still.state.clock.value).toBe(F.STILL_T);
+    expect(clouds.rotation.y).toBe(0);
+  });
+  it("never glows: the ridges follow the fog's brightness and are never brighter than the day", () => {
+    const { scene } = draw('high');
+    const ridges = scene.getObjectByName('island:far-ridges');
+    scene.fog = new THREE.Fog(0xc8d0c4, 40, 130);
+    ridges.onBeforeRender();
+    expect(ridges.material.color.r).toBeCloseTo(1, 2);
+    scene.fog = new THREE.Fog(0x1a2030, 40, 130);
+    ridges.onBeforeRender();
+    expect(ridges.material.color.r).toBeLessThan(0.5);
+  });
+  it('buildIsland draws it by tier and adds no collider or perch', () => {
+    const on = new THREE.Scene(), off = new THREE.Scene();
+    const a = I.buildIsland(on, { tier: { name: 'high' } }), c = I.buildIsland(off, { tier: { name: 'high', rung: 7 } });
+    expect(on.getObjectByName('island:far-ridges')).toBeTruthy();
+    expect(off.getObjectByName('island:far-ridges')).toBeFalsy();
+    expect(a.colliders).toEqual(c.colliders);
+    expect(a.perches).toEqual(c.perches);
   });
 });

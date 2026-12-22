@@ -7,7 +7,7 @@ import { mulberry32, seedFromCode } from '../rng.js';
 import { segDist } from '../segdist.js';
 import { withLocalUuids } from './localuuids.js';
 import { BRIDGE_PLANK, ISLAND_WOODS, bridgeEnds, fromWoods } from './lake.js';
-import { phrase } from '../clanphrases.js';
+import { phrase } from '../clanphrases.js'; import { addIslandFar } from './islandfar.js'; // the far ridges, clouds and cloud shadows
 
 // The island in the Pines' lake, and the bridge to it, as ground a cat walks
 // on. Everything here is in Pines coordinates (metres, x east, z south) and is
@@ -397,7 +397,7 @@ function bridgeLeaves(/** @type {{ x: number, z: number, i: number }[]} */ spots
 // Builds the island's landmarks and bushes into the scene, and returns their
 // colliders and perches for pines.js to append to its own. Every mesh a test
 // looks for is named.
-export function buildIsland(/** @type {THREE.Scene} */ scene, { wind } = /** @type {{ wind?: NonNullable<Parameters<typeof b.bush>[2]>['wind'] }} */ ({})) {
+export function buildIsland(/** @type {THREE.Scene} */ scene, { wind, tier, still } = /** @type {{ wind?: NonNullable<Parameters<typeof b.bush>[2]>['wind'], tier?: Parameters<typeof addIslandFar>[1]['tier'], still?: boolean }} */ ({})) {
   const colliders = [];
   const perches = ISLAND_PERCHES.map((/** @type {{ x: number, z: number, y: number, kind: string, label?: string, vantage?: boolean }} */ p) => ({ ...p }));
 
@@ -484,7 +484,7 @@ export function buildIsland(/** @type {THREE.Scene} */ scene, { wind } = /** @ty
     add(b.fallenLog(log.x, log.z, log.length, log.yaw), 'islandLog');
     add(b.reedBed(reeds, seedFromCode('island-reeds2')), 'islandReeds2');
     // ISL-1: bridge leaves and needles caught in the deck
-    add(bridgeLeaves(ISLAND_BEAUTY.bridgeLeaves), 'islandBridgeLeaves');
+    add(bridgeLeaves(ISLAND_BEAUTY.bridgeLeaves), 'islandBridgeLeaves'); addIslandFar(scene, { tier, still }); // the far view (islandfar.js)
   });
 
   return { colliders, perches };
