@@ -249,6 +249,12 @@ export const STORY_CARDS = {
     preview: 'Evening on the quay, and a plate is waiting by the water. The ferry\'s kitten has gone off to find a warm wall.',
     done: ['The kitten is home on the deck, and the lamps are lit.'],
   },
+  // Light the Hill (the Star Observatory, ?starobservatory=1): walk-scoped, so the card is the same at every start.
+  starobservatory: {
+    title: 'Light the Hill',
+    preview: 'An owl keeps the old star house on the hill, and the path up to it is dark. He nods at the first lamp stone.',
+    done: ['The lamps are lit, three stars shine, and the Moon blinks back.'],
+  },
   // The Jar in the Thread Garden (Silverleaf, ?silverleaf=1): walk-scoped, so the card is the same at every start.
   silverleaf: {
     title: 'The Jar in the Thread Garden',
