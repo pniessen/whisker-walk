@@ -1,5 +1,5 @@
 // The Zinc Quays: the painted ground (the shared nature kit's ground, src/world/natureground*.js; docs/nature-kit/ground.md). The lawn (paris.js: the garden, the towpath, the river bed) keeps its mesh; its
-// material is swapped for the kit's painted floor, read by world x and z, so it costs no new draw: raked warm gravel in the carousel garden (oval pebbles of many tones, a few grass-tufted patches), edge-to-edge
+// material is swapped for the kit's painted floor, read by world x and z, so it costs no new draw: raked warm gravel in the carousel garden (fine and calm, no big pebbles, a few grass-tufted patches), edge-to-edge
 // flagstones on the towpath with damp green at the river wall and the parapet's foot, a damp mossy ring and wet stones round the pond, leaf litter under the plane trees (a plane sheds big pale leaves and bark
 // flakes onto gravel), scree at the wall feet, trodden earth at the path edges. Then ONE merged mesh of a few tufts, half-sunk stones and pebbles in the life (thicker at the path edges, the wall feet and the
 // tree feet; warm limestone tones, not grey), about 2,300 triangles. The paint is made at build (no tier is known yet: HIGH); the life sets the tier (LOW: half the dressing; LITE: colours only, none).
@@ -18,7 +18,7 @@ const toTowpath = (/** @type {number} */ x, /** @type {number} */ z) => Math.max
 
 /** The recipe: the lawn's whole 120 m square, edge to edge. */
 export const PARIS_GROUND_RECIPE = Object.freeze({
-  ground: /** @type {const} */ ('shingle'),
+  ground: /** @type {const} */ ('packedEarth'), // fine, calm gravel: the pattern is faint grit, no big pebbles
   box: BOX,
   size: 768, // 16 cm a texel
   seed: 41,
@@ -28,6 +28,7 @@ export const PARIS_GROUND_RECIPE = Object.freeze({
   water: (/** @type {number} */ x, /** @type {number} */ z) => Math.min(Math.max(P.RIVER.minZ - z, z - P.RIVER.maxZ), Math.hypot(x - P.POND.x, z - P.POND.z) - P.POND.r), // the river and the pond
   trees: TREES,
   zones: /** @type {Zone[]} */ ([
+    { near: () => -5, within: 1, colour: GRAVEL[0], amount: 0, mode: 0.03, modeAmount: 1 }, // the raking is calm all over: grit only, no cracks (the zones below set their own texture)
     { near: 'noise', scale: 7, within: 0.62, ground: 'meadow', amount: 0.4, modeAmount: 0.3 }, // the grass that has crept into the gravel
     { near: 'noise', scale: 3.4, within: 0.7, colour: 0xc6b58a, amount: 0.3, modeAmount: 0 }, // darker, damper raking
     { near: toTowpath, within: 0.6, ground: 'slabs', amount: 0.9, wobble: 0.2 }, // the towpath: cobbled stone edge to edge
