@@ -4,7 +4,7 @@ import { litMaterial } from '../render/materials.js';
 import { createWater } from '../render/water.js';
 import { SURE_CLAWS_ID } from '../climbing.js';
 import { dressDocks, CLUSTERS, radiusOf } from './docksdressing.js';
-import { skateRecord } from '../skateflag.js';
+import { skateRecord } from '../skateflag.js'; import { addCanalMist } from './docksmist.js';
 import { addDadShow } from './dadshow.js';
 import { solidWalls } from './solidwalls.js';
 
@@ -611,6 +611,6 @@ export function build(scene, { water = {} } = /** @type {any} */ ({})) {
   // polish-docks: the harbour dressing — crates, barrels, nets, rope and
   // lobster pots, on their own local uuid stream and adding no record. Last,
   // so its meshes are the scene's last children. See world/docksdressing.js.
-  dressDocks(scene, area, { reducedMotion: water.reducedMotion ?? false, quality: water.quality });
+  addCanalMist(scene, { reducedMotion: water.reducedMotion ?? false, quality: water.quality }); dressDocks(scene, area, { reducedMotion: water.reducedMotion ?? false, quality: water.quality });
   return skateRecord('docks', area); // the found boards (skateflag.js)
 }

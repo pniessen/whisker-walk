@@ -10,8 +10,13 @@ import { hash01 } from './hashmath.js';
 import { terrainY } from './hillpathground.js';
 import { litMaterial } from '../render/materials.js';
 import { createHillpathLife } from './hillpathlife.js';
+import { addBirdsAndInsects } from './hillpathbirds.js'; // the birds and insects (the nature kit's two meshes, in the scene beside the life)
 import { addRockAndBark } from './hillpathrock.js'; // the weathering painted on the posts, cedars, rocks and tea house (one mesh, in the life slot so the tier reaches it)
-import { addBigPlants, bigCedars, stalkLook } from './hillpathplants.js'; // the kit's cedar crowns and the jointed bamboo (the life slot too); the stalk's look is shared so the two agree
+import { gateGeometry } from './hillpathgate.js'; // the gate: sagging black-capped top beam, tie beam through the posts, strut
+import { addWalls } from './hillpathwalls.js'; // the tea house's timber frame, lattice, deck boards and stone courses (one mesh, same slot)
+import { addFarView } from './hillpathfar.js'; // the far hills, clouds and cloud shadows
+import { bakeLight, addLight } from './hillpathlight.js'; // the sun's warm and cool sides baked into the colours, and a soft pool at every rock's foot
+import { addBigPlants, bigCedars, stalkLook } from './hillpathplants.js'; // the kit's cedar trees and the jointed bamboo (the life slot too); the stalk's look is shared so the two agree
 
 const WOOD = 0x7a5a3c, DARK_WOOD = 0x4a3426, PLASTER = 0xe3d8bf, SLATE = 0x4f5558, BRONZE = 0x6f5430;
 const Y = new THREE.Vector3(0, 1, 0);
@@ -20,20 +25,7 @@ const box = (/** @type {number} */ w, /** @type {number} */ h, /** @type {number
 const put = (/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M, /** @type {string} */ key, /** @type {THREE.BufferGeometry} */ geo, /** @type {number} */ hex, j = 0) => kit.put(key, M.paint, K.paint(geo, hex, j));
 
 // ---- the red posts: one geometry, instanced -----------------------------------------------------------------------------------------------------------------------------------------------------
-/** One gate at unit height: two six-sided posts on foot stones, a straight lintel and a straight tie beam. Plain matte red, no ornament, nothing written. About 100 triangles. */
-function gateGeometry() {
-  const off = P.POSTS.off, r = P.POSTS.r;
-  const parts = [];
-  for (const sx of [-1, 1]) {
-    parts.push(K.paint(K.place(new THREE.CylinderGeometry(r * 0.85, r, 1, 6, 1, true), sx * off, 0.5, 0), P.LOOK.red));
-    parts.push(K.paint(K.place(new THREE.CylinderGeometry(r * 1.7, r * 2, 0.12, 6), sx * off, 0.06, 0), P.LOOK.stone));
-  }
-  parts.push(K.paint(box(2 * off + 0.8, 0.05, 0.26, 0, 1.0, 0), P.LOOK.red)); // the lintel, flat
-  parts.push(K.paint(box(2 * off, 0.04, 0.12, 0, 0.8, 0), P.LOOK.red)); // the tie beam
-  const g = mergeGeometries(parts);
-  for (const p of parts) p.dispose();
-  return g;
-}
+// (the gate itself: hillpathgate.js)
 
 function drawGates(/** @type {THREE.Scene} */ scene) {
   const gates = P.gates();
@@ -85,9 +77,9 @@ function drawBamboo(/** @type {THREE.Scene} */ scene) {
 function drawCedars(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M) {
   const crowned = new Set(bigCedars().map((c) => `${c.x},${c.z}`)); // these four carry the kit's crown (hillpathplants.js): the cone stack stays under it as a narrow dark core
   for (const t of P.hillTrees()) {
-    const y = terrainY(t.x, t.z), s = t.s, j = hash01(t.x, t.z, 2) * 2 - 1, core = crowned.has(`${t.x},${t.z}`) ? 0.5 : 1;
-    put(kit, M, 'bark', K.place(new THREE.CylinderGeometry(0.2 * s, 0.3 * s, 2.6 * s, 7, 1), t.x, y + 1.3 * s, t.z), 0x5b4332, j);
-    [[1.9, 1.5, 2.3], [3.1, 1.15, 2.1], [4.2, 0.8, 1.9]].forEach(([dy, r, h], k) => {
+    const y = terrainY(t.x, t.z), s = t.s, j = hash01(t.x, t.z, 2) * 2 - 1, core = crowned.has(`${t.x},${t.z}`) ? 0.5 : 0; // the far cedars carry the kit's cheap crown alone (no cones under it)
+    put(kit, M, 'bark', K.place(new THREE.CylinderGeometry(0.2 * s, 0.3 * s, 2.6 * s, 7, 1, true), t.x, y + 1.3 * s, t.z), 0x5b4332, j);
+    if (core) [[1.9, 1.5, 2.3], [3.1, 1.15, 2.1], [4.2, 0.8, 1.9]].forEach(([dy, r, h], k) => {
       put(kit, M, 'cedar', K.place(new THREE.ConeGeometry(r * s * core, h * s, 7, 1), t.x, y + (dy + h / 2) * s, t.z, { yaw: k + t.x }), t.colour, j * (1 + k * 0.5));
     });
   }
@@ -145,7 +137,8 @@ ST.b = Object.freeze({
     for (const mesh of kit.meshes()) scene.add(mesh);
     drawGates(scene);
     drawBamboo(scene);
+    bakeLight(scene);
   },
   colliders: () => [],
-  life: (/** @type {Parameters<typeof createHillpathLife>[0]} */ ctx) => addBigPlants(addRockAndBark(createHillpathLife(ctx), ctx), ctx), // the animals, the weathering, then the big plants (kit cedar crowns, jointed bamboo)
+  life: (/** @type {Parameters<typeof createHillpathLife>[0]} */ ctx) => addBigPlants(/** @type {Parameters<typeof addBigPlants>[0]} */ (/** @type {unknown} */ (addFarView(/** @type {ReturnType<typeof createHillpathLife>} */ (addBirdsAndInsects(addWalls(addLight(addRockAndBark(createHillpathLife(ctx), ctx), ctx), ctx), ctx)), ctx))), ctx), // ... then the big plants last (kit cedar trees, jointed bamboo)
 });

@@ -367,3 +367,92 @@ describe('Geyser Basin: the story (Three Hellos, slice 3)', () => {
     expect(readSource('src/placestory/kettle/index.js')).not.toMatch(/host\.say\(\s*['`"]/); // (every line the story says comes from words.js)
   });
 });
+
+describe('Geyser Basin: the big geyser beauty pass (the eruption and the mound)', () => {
+  const make = async (/** @type {Record<string, unknown>} */ o = {}) => { const m = await import('../src/world/kettleplume.js'); const g = new THREE.Group(); return { m, g, p: m.createPlume(g, /** @type {any} */ (o)) }; };
+  const E = async () => (await import('../src/world/kettleerupt.js')).erupt;
+  const tris = (/** @type {THREE.InstancedMesh | null} */ mesh) => (mesh ? mesh.count * (mesh.geometry.index ? mesh.geometry.index.count : mesh.geometry.attributes.position.count) / 3 : 0);
+  const run = (/** @type {any} */ p, /** @type {number} */ n, dt = 0.1) => { for (let i = 0; i < n; i++) p.update(dt); return JSON.stringify(p.pose()); };
+  const atVent = (/** @type {number} */ px, /** @type {number} */ pz) => P.VENTS.some((v) => Math.hypot(px - v.x, pz - v.z) < 3.5);
+  it('draws the mound the same every walk, and tops it at the crater', async () => {
+    await loadKettleStages();
+    const pick = () => { const s = new THREE.Scene(); build(s); return s.children.filter((c) => c.name === 'kettle:solid').map((c) => /** @type {any} */ (c).geometry.attributes.position.array.slice()); };
+    const a = pick(), b = pick();
+    expect(a.length).toBe(1);
+    expect(b[0]).toEqual(a[0]);
+    const G = P.GEYSER, M = await import('../src/world/kettlemound.js'), pos = a[0];
+    let top = 0;
+    for (let i = 0; i < pos.length; i += 3) if (Math.hypot((pos[i] - G.x) / (G.w / 2), (pos[i + 2] - G.z) / (G.d / 2)) < 0.5) top = Math.max(top, pos[i + 1]);
+    expect(top).toBeGreaterThan(M.CRATER_Y - 0.01);
+    expect(top).toBeLessThan(M.CRATER_Y + 0.2);
+  });
+  it('draws the plume as two instanced meshes, the water and the steam: same clock, same puffs; every puff inside the geyser zone, above the ground and clear of the boards', async () => {
+    const e = await E();
+    let seen = 0;
+    for (const level of [0, 0.5, 1]) {
+      e.level = level;
+      const x = await make(), y = await make();
+      expect(run(x.p, 60)).toBe(run(y.p, 60));
+      expect(x.g.children.length).toBe(2);
+      for (const [px, py, pz, size] of x.p.pose()) {
+        if (size < 0.05) continue; // (a puff that is hidden: scale about nothing)
+        seen++;
+        expect(py, `${px},${py},${pz}`).toBeGreaterThan(0);
+        expect(py).toBeLessThan(x.m.TOP * 2.5 + 3);
+        expect(Math.hypot(px - P.GEYSER.x, pz - P.GEYSER.z) < 14 || atVent(px, pz), `${px},${pz}`).toBe(true);
+        if (py < 2.5 && !atVent(px, pz)) expect(P.onPath(px, pz), `low puff on a board ${px},${pz}`).toBe(false);
+      }
+      x.p.dispose(); y.p.dispose();
+    }
+    e.level = 0;
+    expect(seen).toBeGreaterThan(30);
+  });
+  it('keeps the counts capped: two draws, 1,600 triangles at the most, LOW about half, LITE none', async () => {
+    const hi = await make({}), low = await make({ tier: { rung: 3 } }), lite = await make({ tier: { bare: true } });
+    expect(hi.p.mesh?.isInstancedMesh).toBe(true);
+    expect(hi.g.children.length).toBe(2);
+    expect(tris(hi.p.mesh) + tris(hi.p.jet)).toBeLessThanOrEqual(1600);
+    expect(low.p.count).toBeLessThanOrEqual(Math.ceil(hi.p.count / 2));
+    expect(low.p.count).toBeGreaterThanOrEqual(Math.floor(hi.p.count / 2) - 1);
+    expect(lite.p.mesh).toBeNull();
+    expect(lite.g.children.length).toBe(0);
+    expect(() => { lite.p.update(0.1); lite.p.dispose(); }).not.toThrow();
+    for (const x of [hi, low]) x.p.dispose();
+  });
+  it('follows the story\'s eruption: a column over the cone while it goes, a low wisp otherwise, the cloud lingering after it falls', async () => {
+    const e = await E(), { m, p } = await make(), CY = (await import('../src/world/kettlemound.js')).CRATER_Y;
+    const topOf = () => Math.max(...p.pose().filter((q) => q[3] > 0.2).map((q) => q[1]));
+    run(p, 30); const idle = topOf();
+    e.level = 1; run(p, 60); const full = topOf(), fume = p.state().fume;
+    e.level = 0; run(p, 10); const after = p.state().fume;
+    run(p, 200); const gone = p.state().fume;
+    expect(idle).toBeLessThan(CY + m.TOP * 0.5);
+    expect(full).toBeGreaterThan(CY + m.TOP * 0.75);
+    expect(fume).toBeGreaterThan(0.5);
+    expect(after).toBeGreaterThan(0.05); expect(after).toBeLessThan(fume);
+    expect(gone).toBeLessThan(0.05);
+    p.dispose();
+  });
+  it('holds one still frame under reduced motion, whatever the clock; and moves when it may', async () => {
+    const e = await E(); e.level = 1;
+    const still = await make({ still: true }), live = await make();
+    const first = JSON.stringify(still.p.pose()), firstLive = JSON.stringify(live.p.pose());
+    expect(run(still.p, 80)).toBe(first);
+    expect(run(live.p, 15)).not.toBe(firstLive);
+    e.level = 0; still.p.dispose(); live.p.dispose();
+  });
+  it('keeps the story\'s timing: the plume is the story\'s own curve, no taller than its 12 m, and reads no clock or random number', async () => {
+    const SRB = await import('../src/placestory/kettle/beats.js'), pl = await import('../src/world/kettleplume.js');
+    expect(pl.TOP).toBeLessThanOrEqual(SRB.GEYSER_TOP);
+    expect(readSource('src/placestory/kettle/index.js')).toMatch(/erupt\.level = plumeAt\(geyserT\)/);
+    for (const f of ['src/world/kettleplume.js', 'src/world/kettlemound.js', 'src/world/kettleerupt.js']) expect(readSource(f), f).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(|new THREE\.Points|new Points/);
+  });
+  it('draws the plume inside the life group (LITE leaves it out) and leaves the scene as it found it', async () => {
+    await loadKettleStages();
+    const s = new THREE.Scene(), a = build(s), before = s.children.length, lite = /** @type {any} */ (a).life({ tier: { bare: true } }), hi = /** @type {any} */ (a).life({});
+    expect(lite.group.children.some((/** @type {any} */ c) => c.name === 'kettle:plume')).toBe(false);
+    expect(hi.group.children.filter((/** @type {any} */ c) => c.name === 'kettle:plume').length).toBe(1);
+    lite.dispose(); hi.dispose();
+    expect(s.children.length).toBe(before);
+  });
+});

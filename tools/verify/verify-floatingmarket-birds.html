@@ -1,0 +1,85 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Floating Market birds and insects: pictures from the cat's eye</title>
+<style>html,body{margin:0;overflow:hidden;background:#000}</style>
+<!-- Floating Market birds and insects. The built place drawn with the game's renderer settings, sun, sky, cat and follow camera (src/player.js), one frame per picture.
+     Driven by tools/verify/floatingmarket-birds-shot.mjs: window.__shot(name), window.__stats(). ?before hides the kit's egrets and dragonflies and shows the old egrets. -->
+<script type="module">
+  import * as THREE from 'three';
+  import { setUpRenderer } from '/src/boot/rendersetup.js';
+  import { createSun, createFill } from '/src/render/rig.js';
+  import { createPlayer } from '/src/player.js';
+  import { buildCat } from '/src/cat/model.js';
+  import { loadFloatingmarketStages } from '/src/world/floatingmarketstages.js';
+  import { build } from '/src/world/floatingmarket.js';
+
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  document.body.append(renderer.domElement);
+  const env = setUpRenderer(renderer, true);
+  renderer.setPixelRatio(1);
+  await loadFloatingmarketStages();
+  const scene = new THREE.Scene();
+  const area = build(scene, {});
+  scene.environment = env;
+  scene.environmentIntensity = 0.45;
+  const sun = createSun();
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  Object.assign(sun.shadow.camera, { left: -45, right: 45, top: 45, bottom: -45, near: 1, far: 160 });
+  sun.position.setLength(60);
+  const fill = createFill(area.groundBounce);
+  scene.add(sun, fill);
+  const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.1, 300);
+  const player = createPlayer(camera, null, { headless: true });
+  const cat = buildCat('tabby');
+  scene.add(cat);
+
+  // view yaw in degrees (0 looks north, -z): east -90, south 180, west 90
+  const SPOTS = {
+    'close-egret': { air: [-19.2, 1.5, 12.8, -17, 1.0, 16] }, 'close-dragonfly': { air: [-13, 2.4, 9.4, -13, 2.0, 6.8] },
+    arrival: [-24, 10.5, -90], 'walk-egret0': [-22.5, 10.5, -90], 'walk-egret1': [-3.5, 10.5, -90], 'north-dragonflies': [-12, 10.5, 0, 0.1], 'across-canal': [-8, 10.5, -40, 0.05],
+    'bridge-foot': [6, 11, 0], 'far-walk': [-14, -11, 180],
+    'air-all': { air: [0, 40, 30, 0, 0, 2] },
+  };
+
+  const life = area.life({ scene, ground: area.ground });
+  if (location.search.includes('before') && life.flock) { // a before picture: the old tube egrets and no dragonflies
+    life.flock.object.visible = false; life.bugs.object.visible = false;
+    for (const i of [0, 1]) { const o = life.group.getObjectByName('floatingmarket:egret:' + i); if (o) o.visible = true; }
+  }
+  let clock = 0;
+  window.__spots = Object.keys(SPOTS);
+  const render = () => { renderer.render(scene, camera); };
+  window.__shot = (name) => {
+    if (!Array.isArray(SPOTS[name])) { // an aerial or close view: [camera x, y, z, look x, y, z]
+      const [cx, cy, cz, lx, ly, lz] = SPOTS[name].air;
+      cat.position.set(-24, 0, 10.5);
+      camera.position.set(cx, cy, cz);
+      camera.lookAt(lx, ly, lz);
+      render();
+      return name;
+    }
+    const [x, z, deg, up] = SPOTS[name];
+    player.setAvatar(cat, 3.5);
+    player.setGround(area.ground);
+    cat.position.set(x, area.ground.y(x, z), z);
+    cat.rotation.y = (deg * Math.PI) / 180;
+    player.setViewYaw((deg * Math.PI) / 180);
+    player.enable();
+    for (let i = 0; i < 120; i++) {
+      player.update(1 / 30, area.colliders, area.bounds, area.waters);
+      cat.position.y = area.ground.y(cat.position.x, cat.position.z);
+      clock += 1 / 30;
+      life.update(1 / 30, clock, cat.position, camera, null);
+    }
+    if (up !== undefined) {
+      const d = new THREE.Vector3(); camera.getWorldDirection(d); d.y = 0; d.normalize();
+      camera.lookAt(camera.position.x + d.x * 10, camera.position.y + Math.tan(up) * 10, camera.position.z + d.z * 10);
+    }
+    for (const w of area.waterFx) w.update?.(2);
+    render();
+    return name;
+  };
+  window.__stats = () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles });
+  window.__ready = true;
+</script>

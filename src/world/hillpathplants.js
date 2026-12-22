@@ -16,13 +16,18 @@ import { hash01 } from './hashmath.js';
 /** @typedef {import('./natureplantbase.js').TierLike} TierLike */
 /** @typedef {{ x: number, z: number, y: number, scale: number, yaw: number }} Spot */
 
-const CEDAR_COUNT = 3, BAMBOO_COUNT = 26;
+const CEDAR_COUNT = 5, BAMBOO_COUNT = 14; // five full crowns where the climb looks; every other cedar of the hill carries the kit's cheap crown
 const CROWN_SCALE = 1.2; // the kit's conifer is 5 m at scale 1: the hill's cedars stand about 6 x their own size, so 1.2 x s gives the same height as the old cone stack
 const STALK_H = 4.4; // the stage's bamboo stalk is 4.4 m at s 1 (hillpathstageb.js drawBamboo): the unit geometry below is scaled by this and the stalk's own s
 
-/** The cedars that get a kit crown: the ones standing nearest the climb (the top edge, where the path ends, is left to the far view), in the plan's own order of nearness. */
+/** The cedars that get the full kit crown: the ones standing nearest the climb, in the plan's own order of nearness. */
 export function bigCedars() {
-  return P.hillTrees().filter((t) => t.z > 0).map((t) => ({ t, gap: P.pathGap(t.x, t.z) })).sort((a, b) => a.gap - b.gap).slice(0, CEDAR_COUNT).map((e) => e.t);
+  return P.hillTrees().map((t) => ({ t, gap: P.pathGap(t.x, t.z) })).sort((a, b) => a.gap - b.gap).slice(0, CEDAR_COUNT).map((e) => e.t);
+}
+/** The rest of the hill's cedars (the plan's own order): they carry the kit's cheap crown (a few cones on a trunk), so every cedar is drawn on every setting. */
+export function farCedars() {
+  const near = new Set(bigCedars().map((t) => t.x + ',' + t.z));
+  return P.hillTrees().filter((t) => !near.has(t.x + ',' + t.z));
 }
 
 /** The bamboo stalks that get joints and a crown of leaves: the ones of the visible grove nearest the path (the plan's own stalks), nearest first. */
@@ -40,9 +45,9 @@ export function stalkLook(/** @type {{ x: number, z: number, s: number }} */ s) 
 /** One bamboo stalk at unit height (the stage's stalk: radius 0.0085 at the foot, 0.0055 at the top): dark swollen joints, then a crown of fine drooping leaves in whorls. Rigid joints, leaves that bend. */
 export function bambooGeometry() {
   const m = createMesher(), r = (/** @type {number} */ y) => 0.0085 - 0.003 * y;
-  const joint = rgb(0x4d6b3a), jointHi = rgb(0x6f8f50);
-  for (const y of [0.06, 0.15, 0.25, 0.37]) { // the joints: close together low, further apart higher
-    m.tube([[0, y - 0.005, 0], [0, y + 0.006, 0]], () => r(y) * 1.2 + 0.0008, 5, joint, jointHi, 0); // a short swollen collar round the stalk
+  const joint = rgb(0x6a8a4c), jointHi = rgb(0x7a9a5a);
+  for (const y of [0.1, 0.22, 0.36]) { // the joints: a little closer together low, further apart higher; a thin ridge only just wider than the stalk, in the stalk's own colour family
+    m.tube([[0, y - 0.003, 0], [0, y + 0.003, 0]], () => r(y) * 1.07 + 0.0002, 5, joint, jointHi, 0);
   }
   const leafTones = [rgb(0x6f9c53), rgb(0x84b266), rgb(0x5f8c47)], bend = (/** @type {number} */ _x, /** @type {number} */ y) => Math.min(1, Math.max(0.25, (y - 0.5) * 2));
   /** @type {[number, number, number][]} */ const whorls = [[0.82, 5, 0.066], [0.92, 5, 0.056]];
@@ -66,9 +71,10 @@ export function bambooGeometry() {
 
 /** The plan: which cedars and which stalks, as the kit's placements. Pure: the same every time. */
 export function bigPlantsPlan() {
-  const cedars = bigCedars().map((t) => /** @type {Spot} */ ({ x: t.x, z: t.z, y: terrainY(t.x, t.z), scale: CROWN_SCALE * t.s, yaw: hash01(t.x, t.z, 12) * Math.PI * 2 }));
+  const spot = (/** @type {{ x: number, z: number, s: number }} */ t) => /** @type {Spot} */ ({ x: t.x, z: t.z, y: terrainY(t.x, t.z), scale: CROWN_SCALE * t.s, yaw: hash01(t.x, t.z, 12) * Math.PI * 2 });
+  const cedars = bigCedars().map(spot), far = farCedars().map(spot);
   const bamboo = bigBamboo().map((s) => /** @type {Spot} */ ({ x: s.x, z: s.z, y: terrainY(s.x, s.z) - 0.05, scale: stalkLook(s).h, yaw: stalkLook(s).yaw }));
-  return { cedars, bamboo };
+  return { cedars, far, bamboo };
 }
 
 /**
@@ -77,15 +83,17 @@ export function bigPlantsPlan() {
  */
 export function makeBigPlants(o) {
   const plan = bigPlantsPlan();
-  const cedars = makeTreeCrown({ kind: 'conifer', placements: plan.cedars, colours: [0x4e6b4f, 0x587a55, 0x476249], trunk: 0x4a3426, seed: 31, tier: o.tier, reducedMotion: o.reducedMotion });
+  const colours = [0x4e6b4f, 0x587a55, 0x476249];
+  const cedars = makeTreeCrown({ kind: 'conifer', placements: plan.cedars, colours, trunk: 0x4a3426, seed: 31, tier: o.tier, reducedMotion: o.reducedMotion, keep: 'all', shadow: true }); // every tree drawn on every setting; the crowns cast shade (HIGH)
+  const far = makeTreeCrown({ kind: 'conifer', placements: plan.far, colours, trunk: 0x4a3426, seed: 33, tier: 'lite', reducedMotion: o.reducedMotion, keep: 'all' }); // the kit's cheapest shape (about 40 triangles) further back, on every setting
   const bamboo = assemble({ kind: 'hillpath-bamboo', placements: plan.bamboo, seed: 37, tier: o.tier, reducedMotion: o.reducedMotion, geometry: bambooGeometry(), amp: 0.045, push: 0, reach: 0 });
-  return { cedars, bamboo, plan };
+  return { cedars, far, bamboo, plan };
 }
 
 /** Adds the two to a life object (hillpathlife.js's): the kit's results go into the scene (the life's own group stays the animals and the weathering), its update runs them on the walk's clock, its dispose frees them. */
 export function addBigPlants(/** @type {{ group: import('three').Group, update?: (dt: number, t: number, cat: { x: number, z: number } | undefined, ...rest: unknown[]) => void, dispose: () => void }} */ life, /** @type {{ scene?: import('three').Scene, tier?: TierLike, reducedMotion?: boolean } | undefined} */ ctx) {
   const made = makeBigPlants({ tier: ctx?.tier, reducedMotion: ctx?.reducedMotion });
-  const parts = [made.cedars, made.bamboo], home = ctx?.scene ?? life.group;
+  const parts = [made.cedars, made.far, made.bamboo], home = ctx?.scene ?? life.group;
   for (const p of parts) home.add(p.object);
   let done = false;
   return {
