@@ -75,7 +75,7 @@ const qualityOf = (tier) => (tier && (tier.bare === true || (tier.rung ?? 0) >= 
 /** Builds the pass: { group, update(t, cat), dispose(), info() }. `ctx.tier` is the life's own tier ({ bare, rung, name }). LITE builds nothing. */
 export function createNightmarketUndergrowth(/** @type {{ scene: import('three').Object3D, reducedMotion?: boolean, tier?: { bare?: boolean, rung?: number, name?: string } | null }} */ ctx) {
   const quality = qualityOf(ctx.tier ?? null), still = !!ctx.reducedMotion;
-  /** @type {{ object: import('three').Object3D, update: (t: number, cat?: { x: number, z: number } | null) => void, dispose: () => void, stats?: any }[]} */
+  /** @type {{ object: import('three').Object3D, update: (t: number, cat?: { x: number, z: number } | null) => void, dispose: () => void, stats?: { count: number, trianglesEach: number } }[]} */
   const parts = [];
   if (quality !== 'lite') {
     parts.push(makeMeadow({ area: AREA, ok: meadowOk, ...MEADOW, colours: [...MEADOW.colours], tier: quality, reducedMotion: still }));
