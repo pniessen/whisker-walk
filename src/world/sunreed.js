@@ -11,7 +11,7 @@ import { tintGround } from './dressing.js';
 import { createGround } from '../ground.js';
 import * as P from './sunreedplan.js';
 import * as K from './hollowkit.js'; // the painted-and-merged drawing kit (shared with the Hollow)
-import { drawPaths, drawWater, drawReeds, drawRail, drawJetties, drawWall, drawSkirts, riseGround, sunreedGroundTint } from './sunreedparts.js';
+import { drawWater, drawReeds, drawRail, drawJetties, drawWall, drawSkirts, riseGround, sunreedGroundTint, markOld } from './sunreedparts.js';
 import { ST } from './sunreedstages.js'; // the stage's slot (filled by its chunk, loaded with this one: areas.js)
 
 export { SUNREED_NAME, SUNREED_BOUNDS, SUNREED_SPAWN } from './sunreedplan.js';
@@ -36,12 +36,11 @@ export function build(/** @type {import('three').Scene} */ scene) {
     const kit = K.createKit('sunreed');
     drawSkirts(kit, M);
     drawWater(kit, M);
-    drawPaths(kit, M);
     drawReeds(kit, M);
     drawRail(kit, M);
     drawJetties(kit, M);
     drawWall(kit, M);
-    for (const m of kit.meshes()) {
+    for (const m of kit.meshes(markOld)) {
       if (!m.castShadow) m.userData.noCast = true;
       if (m.name === 'sunreed:flat') m.userData.ground = true; // the river, the paths and the floor are laid on the ground (the paths climb the sand's slope: not props)
       scene.add(m);
