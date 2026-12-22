@@ -14,6 +14,7 @@ import { createReefBeauty3 } from './reefbeauty3.js';
 import { createReefBeauty4 } from './reefbeauty4.js';
 import { createReefBeauty5, nightOn } from './reefbeauty5.js';
 import { createReefBeauty6 } from './reefbeauty6.js';
+import { createReefFirstView } from './reeffirstview.js';
 import { reefY } from './reefplan.js';
 import { placeBelow } from './guideroom.js';
 
@@ -44,6 +45,7 @@ export function createReefLife({ scene, reducedMotion = false, tier, audio, doc 
   const dark = nightOn({ night, force, now }); // beauty pass 5: after dark by the real clock (8 pm to 5 am), or the walk's own say
   const nightlife = tier?.bare ? null : createReefBeauty5({ scene, reducedMotion, rung: critters.counts.rung, night, force, now, weights: tales?.weights ?? null, sun, fill, turtle: !lowTier }); // beauty pass 5: the night, a stronger season, winter curtains, the sleeping turtle (nothing on the bare rung)
   const voice = tier?.bare || !pass6 ? null : createReefBeauty6({ scene, reducedMotion, rung: critters.counts.rung, audio, now, weather: reefWeather, holidayDecor, sun, fill, beauty, critters, react, nightlife }); // beauty pass 6: her voice and moves, the weather above, festive evenings (nothing on the bare rung)
+  const firstView = createReefFirstView({ scene, rung: critters.counts.rung }); // the first view's one still mesh: the arch grown over, the way framed (nothing on the lite rung)
   const sound = createReefSound({ audio, night: dark }); // (R4) the hum and the bubbles' blips; nothing asked of the context while muted
   const kelp = scene.getObjectByName('reef:kelp');
   const kelpTime = kelp?.material?.userData?.kelpTime ?? null;
@@ -102,6 +104,7 @@ export function createReefLife({ scene, reducedMotion = false, tier, audio, doc 
       critters.dispose();
       beauty.dispose();
       voice?.dispose(); // (before pass 5: it puts the ceiling's shader hooks back in turn)
+      firstView.dispose();
       react?.dispose();
       nightlife?.dispose();
       tales?.dispose();
