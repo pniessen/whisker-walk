@@ -653,6 +653,13 @@ describe('Castle Hill: landmark and walls', async () => {
     expect(lite.scene.getObjectByName('castlehill:landmark')).toBeUndefined();
     for (const r of [hi, lo, lite]) { r.life.dispose(); r.life.dispose(); expect(r.scene.getObjectByName('castlehill:landmark')).toBeUndefined(); }
   });
+  it('moves no stone ring into the sky: both gate rings are their own copy of the torus (place() moves what it is given), and no stonelight piece stands over the span', () => {
+    expect(readSource('src/world/castlehillparts.js')).not.toMatch(/place\(arch,/);
+    const { scene } = live({});
+    const box = new THREE.Box3();
+    scene.traverse((o) => { if (o.name === 'castlehill:stonelight' && o.geometry) { o.geometry.computeBoundingBox(); const b = o.geometry.boundingBox; const pos = o.geometry.attributes.position; for (let i = 0; i < pos.count; i++) if (Math.abs(pos.getX(i)) < 3 && pos.getZ(i) > 0 && pos.getZ(i) < 6 && pos.getY(i) > P.WALL.y + 1.3) box.expandByPoint(new THREE.Vector3(pos.getX(i), pos.getY(i), pos.getZ(i))); void b; } });
+    expect(box.isEmpty(), 'no stone ring hangs in the open over the gate').toBe(true);
+  });
   it('holds one steady picture: nothing in it moves, with reduced motion or without', () => {
     for (const reducedMotion of [true, false]) {
       const { scene, life } = live({ reducedMotion });

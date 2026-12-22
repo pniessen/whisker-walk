@@ -15,7 +15,7 @@ import { rockLevel } from './castlehillrock.js';
 /** @typedef {{ ox: number, oz: number, ux: number, uz: number, nx: number, nz: number }} Face */
 const K = (/** @type {number} */ h) => new THREE.Color(h);
 const STONES = [0xcbbfa5, 0xbfb298, 0xd2c7ae, 0xc2b59a, 0xb6a98f, 0xd6ccb4].map(K);
-const LIGHT = K(0xded5c0), JOINT = K(0x8a7f6b), DARK = K(0x3a362f), WOOD = K(0x7a5a3a), WOODD = K(0x5a4128), IRON = K(0x45444a), CLOTH = K(0xc2503c);
+const LIGHT = K(0xded5c0), JOINT = K(0x8a7f6b), DARK = K(0x3a362f), WOOD = K(0x7a5a3a), WOODD = K(0x5a4128), CLOTH = K(0xc2503c);
 const TILES = [0xb4573c, 0xa84f37, 0xbf6240, 0xb05a3c, 0xc36c47].map(K), MOSSY = K(0x7d8a4c), PALE = K(0xcfa27c);
 const Y0 = P.HILL.y, TOP = P.WALL.y;
 
@@ -73,16 +73,6 @@ function dressed(/** @type {Buf} */ B, /** @type {Face} */ f, /** @type {number}
   }
 }
 
-/** A thin bar between two points, the cross-section `w` by `h` (a chain's link seen edge-on or flat). */
-function bar(/** @type {Buf} */ B, /** @type {number[]} */ p, /** @type {number[]} */ q, /** @type {number} */ w, /** @type {number} */ h, /** @type {THREE.Color} */ c) {
-  const d = new THREE.Vector3(q[0] - p[0], q[1] - p[1], q[2] - p[2]).normalize(), s = new THREE.Vector3().crossVectors(d, new THREE.Vector3(0, 1, 0)).normalize(), u = new THREE.Vector3().crossVectors(s, d);
-  const corner = (/** @type {number[]} */ e, /** @type {number} */ i, /** @type {number} */ j) => [e[0] + s.x * w * i + u.x * h * j, e[1] + s.y * w * i + u.y * h * j, e[2] + s.z * w * i + u.z * h * j];
-  const k = [[-1, -1], [1, -1], [1, 1], [-1, 1]];
-  for (let i = 0; i < 4; i++) {
-    const [i0, j0] = k[i], [i1, j1] = k[(i + 1) % 4];
-    poly(B, [corner(p, i0, j0), corner(q, i0, j0), corner(q, i1, j1), corner(p, i1, j1)], [shade(c, 0.9), shade(c, 0.9), shade(c, 0.9), shade(c, 0.9)], [(s.x * (i0 + i1) + u.x * (j0 + j1)), (s.y * (i0 + i1) + u.y * (j0 + j1)), (s.z * (i0 + i1) + u.z * (j0 + j1))]);
-  }
-}
 
 const SPANX = 2.45, ZF = 3.1, ZB = 0.9; // the gate span's half width and its two faces (castlehillparts.js's gate(): 4.9 wide, 2.2 deep, centred on z 2)
 const ROOM = { y0: 10.0, y1: 12.1 };
@@ -198,7 +188,7 @@ function* outerFaces(/** @type {Level} */ level) {
 
 /** The cornice under the parapet: corbels in a row with a ledge on top, an arrow slit or two with a dressed surround and sill, and rain streaks from the corbels and sills. */
 function walls(/** @type {Buf} */ B, /** @type {Level} */ level) {
-  const step = level === 'low' ? 3.8 : 1.9;
+  const step = level === 'low' ? 3.8 : 2.15;
   for (const { f, a0, a1, seed } of outerFaces(level)) {
     block(B, f, a0 - 0.1, a1 + 0.1, TOP - 0.2, TOP - 0.04, 0.36, LIGHT, true); // the ledge on the corbels: its underside is the dark line the eye reads
     for (let a = a0 + 0.3, n = 0; a < a1 - 0.2; a += step * (0.9 + 0.2 * hash01(seed, n, 101)), n++) {
@@ -216,14 +206,35 @@ function walls(/** @type {Buf} */ B, /** @type {Level} */ level) {
   }
 }
 
-/** The drawbridge's two chains: from the post at the outer end of each rail up to the ring beside the arch, sagging a little, links turned a quarter in turn. */
+const IRONS = [0x6a6a70, 0x5e5d63, 0x74706b, 0x66584d].map(K);
+/** One iron link centred on `c`, lying along `d` and across `e` (both unit, at right angles): a ring of four flat strips (a hole to see through), or with `solid` a flat diamond (the link seen edge-on from the side). Drawn on both faces. */
+function link(/** @type {Buf} */ B, /** @type {number[]} */ c, /** @type {number[]} */ d, /** @type {number[]} */ e, /** @type {number} */ hl, /** @type {number} */ hw, /** @type {number} */ w, /** @type {THREE.Color} */ col, solid = false) {
+  const at3 = (/** @type {number} */ x, /** @type {number} */ y) => [c[0] + d[0] * x + e[0] * y, c[1] + d[1] * x + e[1] * y, c[2] + d[2] * x + e[2] * y];
+  const O = [at3(hl, 0), at3(0, hw), at3(-hl, 0), at3(0, -hw)], I = [at3(hl - w * 2.4, 0), at3(0, hw - w), at3(-hl + w * 2.4, 0), at3(0, -hw + w)];
+  const n = [d[1] * e[2] - d[2] * e[1], d[2] * e[0] - d[0] * e[2], d[0] * e[1] - d[1] * e[0]];
+  for (const sgn of [1, -1]) {
+    const out = [n[0] * sgn, n[1] * sgn, n[2] * sgn];
+    if (solid) { poly(B, O, [shade(col, 1.1), shade(col, 0.9), shade(col, 1.1), shade(col, 0.9)], out); continue; }
+    for (let i = 0; i < 4; i++) poly(B, [O[i], O[(i + 1) % 4], I[(i + 1) % 4], I[i]], [shade(col, 1.15), shade(col, 1.15), shade(col, 0.6), shade(col, 0.6)], out);
+  }
+}
+
+/** The drawbridge's two chains, each a run of linked iron links (rings and flat ones in turn) from an iron ring on the top of the outer end post up to a ring set in the pier beside the arch, sagging a little. */
 function chains(/** @type {Buf} */ B) {
-  const D = P.DRAWBRIDGE, n = 9;
+  const D = P.DRAWBRIDGE, n = 14, up = [0, 1, 0];
   for (const s of [-1, 1]) {
-    const a = [D.x + s * (D.w / 2 - 0.06), D.y + 1.08, D.z + D.d / 2 - 0.1], b = [s * 2.15, TOP + 0.1, ZF + 0.12];
-    const pos = (/** @type {number} */ t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t - 0.45 * 4 * t * (1 - t), a[2] + (b[2] - a[2]) * t];
-    for (let i = 0; i < n; i++) bar(B, pos(i / n + 0.005), pos((i + 1) / n - 0.005), i % 2 ? 0.045 : 0.02, i % 2 ? 0.02 : 0.045, IRON);
-    bar(B, [b[0], b[1] - 0.14, b[2] - 0.12], [b[0], b[1] + 0.14, b[2] - 0.12], 0.05, 0.05, IRON); // the ring in the wall
+    const post = [D.x + s * (D.w / 2 - 0.06), D.y + 1.0 + 0.19, D.z + D.d / 2 - 0.1], wall = [s * 2.15, TOP + 0.15, ZF + 0.2];
+    const along = [0, 1, 0], across = [0, 0, 1]; // both rings stand in the plane the chain pulls in (up and along the bridge)
+    link(B, post, along, across, 0.17, 0.13, 0.06, IRONS[0]);
+    link(B, wall, along, across, 0.17, 0.13, 0.06, IRONS[1]);
+    const a = [post[0], post[1] + 0.08, post[2]], b = [wall[0], wall[1] - 0.08, wall[2]];
+    const pos = (/** @type {number} */ t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t - 0.38 * 4 * t * (1 - t), a[2] + (b[2] - a[2]) * t];
+    for (let i = 0; i < n; i++) {
+      const t = (i + 0.5) / n, p0 = pos(t - 0.01), p1 = pos(t + 0.01), d = new THREE.Vector3(p1[0] - p0[0], p1[1] - p0[1], p1[2] - p0[2]).normalize();
+      const side = new THREE.Vector3().crossVectors(d, new THREE.Vector3(...up)).normalize(), top = new THREE.Vector3().crossVectors(side, d);
+      const c = pos(t), e = i % 2 ? side : top; // a ring in the plane of the chain's rise, a flat link across it
+      link(B, c, [d.x, d.y, d.z], [e.x, e.y, e.z], 0.4, 0.14, 0.06, IRONS[i % IRONS.length], i % 2 === 1);
+    }
   }
 }
 
