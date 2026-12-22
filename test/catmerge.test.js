@@ -271,7 +271,7 @@ describe('the trimmed base', () => {
   it('is small and holds only the keys the merge needs', () => {
     const t = trimBase(fresh({ points: 5, journal: { mouse: 2 } }));
     expect(Object.keys(t).sort()).toEqual([...BASE_KEYS].sort());
-    expect(JSON.stringify(t).length).toBeLessThan(2000);
+    expect(JSON.stringify(t).length).toBeLessThan(2500); // 2000 until format 21: `walks` holds a zero per reserved place id (47 now)
   });
 });
 
