@@ -71,7 +71,7 @@ function iceColour(/** @type {number} */ x, /** @type {number} */ z, /** @type {
 /** The skin: rings x segments of a disc, a hair over the old ice. */
 function skin(/** @type {Soup} */ s, /** @type {number} */ rings, /** @type {number} */ segs) {
   const R = ICE.r + 0.02; const y = ICE.y + 0.008;
-  const vert = (/** @type {number} */ i, /** @type {number} */ j) => { const a = (j % segs) / segs * TAU; const r = (i / rings) * R * (i === rings ? 1 + 0.015 * Math.sin(j * 5.3) : 1); const p = polar(r, a, y); return { p, c: iceColour(p[0], p[2], i / rings) }; };
+  const vert = (/** @type {number} */ i, /** @type {number} */ j0) => { const j = j0 % segs; const a = j / segs * TAU; const r = (i / rings) * R * (i === rings ? 1 + 0.015 * Math.sin(j * 5.3) : 1); const p = polar(r, a, y); return { p, c: iceColour(p[0], p[2], i / rings) }; };
   for (let j = 0; j < segs; j++) {
     const o = vert(0, j); const a1 = vert(1, j); const b1 = vert(1, j + 1);
     s.tri(o.p, a1.p, b1.p, o.c, a1.c, b1.c, UP);
@@ -81,8 +81,8 @@ function skin(/** @type {Soup} */ s, /** @type {number} */ rings, /** @type {num
 
 /** The heaved lip round the rim: a three-point section (outer foot, crest, inner foot) whose width and height wander. */
 function lip(/** @type {Soup} */ s, /** @type {number} */ segs) {
-  const sec = (/** @type {number} */ j) => {
-    const a = (j % segs) / segs * TAU; const w = 0.13 + 0.09 * hash(j * 1.7); const h = 0.045 + 0.05 * hash(j * 2.3 + 5); const r = ICE.r + 0.05 + 0.06 * Math.sin(j * 1.9);
+  const sec = (/** @type {number} */ j0) => {
+    const j = j0 % segs; const a = j / segs * TAU; const w = 0.13 + 0.09 * hash(j * 1.7); const h = 0.045 + 0.05 * hash(j * 2.3 + 5); const r = ICE.r + 0.05 + 0.06 * Math.sin(j * 1.9);
     return { out: polar(r + w, a, ICE.y - 0.02), s1: polar(r, a, ICE.y + h), inn: polar(r - w * 1.4, a, ICE.y + 0.008), a };
   };
   const cOut = mix(POND_LOOK.lipShade, POND_LOOK.damp, 0.3); const cTop = mix(POND_LOOK.lip, POND_LOOK.iceFrost, 0.4); const cIn = mix(POND_LOOK.iceMid, POND_LOOK.iceFrost, 0.5);
@@ -96,8 +96,8 @@ function lip(/** @type {Soup} */ s, /** @type {number} */ segs) {
 /** The damp bank on the snow just outside the ice: dark cold blue against the lip, fading to snow over 0.5 to 1.1 m with an uneven edge. Lower than the ice. */
 function damp(/** @type {Soup} */ s, /** @type {number} */ segs) {
   const rows = [0, 1.2];
-  const at = (/** @type {number} */ j, /** @type {number} */ i) => {
-    const a = (j % segs) / segs * TAU; const reach = 0.7 + 0.6 * (0.5 + 0.5 * Math.sin(j * 2.1 + 0.7)) * (0.6 + 0.4 * hash(j * 3.1));
+  const at = (/** @type {number} */ j0, /** @type {number} */ i) => {
+    const j = j0 % segs; const a = j / segs * TAU; const reach = 0.7 + 0.6 * (0.5 + 0.5 * Math.sin(j * 2.1 + 0.7)) * (0.6 + 0.4 * hash(j * 3.1));
     const r = ICE.r + 0.12 + rows[i] * reach; const p = polar(r, a, 0); p[1] = P.snowY(p[0], p[2]) + 0.012;
     return { p, c: mix(POND_LOOK.damp, POND_LOOK.snow, i) };
   };
@@ -108,7 +108,7 @@ function damp(/** @type {Soup} */ s, /** @type {number} */ segs) {
 export const LEAD = Object.freeze({ a: Math.PI * 0.58, r: 6.1, major: 1.5, minor: 0.85 });
 function lead(/** @type {Soup} */ s, /** @type {number} */ segs) {
   const cx = ICE.x + Math.cos(LEAD.a) * LEAD.r; const cz = ICE.z + Math.sin(LEAD.a) * LEAD.r; const tx = -Math.sin(LEAD.a); const tz = Math.cos(LEAD.a);
-  const pt = (/** @type {number} */ j, /** @type {number} */ k, /** @type {number} */ y) => { const a = (j % segs) / segs * TAU; const wob = 1 + 0.14 * Math.sin(j * 2.7 + 1) + 0.08 * Math.sin(j * 5.1); const u = Math.cos(a) * LEAD.major * k * wob; const v = Math.sin(a) * LEAD.minor * k * wob; return /** @type {V3} */ ([cx + tx * u - tz * v, y, cz + tz * u + tx * v]); };
+  const pt = (/** @type {number} */ j0, /** @type {number} */ k, /** @type {number} */ y) => { const j = j0 % segs; const a = j / segs * TAU; const wob = 1 + 0.14 * Math.sin(j * 2.7 + 1) + 0.08 * Math.sin(j * 5.1); const u = Math.cos(a) * LEAD.major * k * wob; const v = Math.sin(a) * LEAD.minor * k * wob; return /** @type {V3} */ ([cx + tx * u - tz * v, y, cz + tz * u + tx * v]); };
   const wy = ICE.y + 0.014; const dark = mix(POND_LOOK.water, POND_LOOK.waterEdge, 0); const edge = mix(POND_LOOK.water, POND_LOOK.waterEdge, 1);
   const cOut = mix(POND_LOOK.lip, POND_LOOK.iceFrost, 0.5); const cIn = mix(POND_LOOK.lipShade, POND_LOOK.water, 0.45);
   for (let j = 0; j < segs; j++) {
@@ -127,7 +127,7 @@ function reeds(/** @type {Soup} */ s, /** @type {number} */ blades, /** @type {n
       const seed = i * 31 + k * 7.3; const ang = hash(seed) * TAU; const d = 0.05 + 0.34 * hash(seed + 1) ** 0.8;
       const x = cx + Math.cos(ang) * d; const z = cz + Math.sin(ang) * d; if (Math.hypot(x - W.POND_LANTERN.x, z - W.POND_LANTERN.z) < 0.55) continue; // keep the lantern post clear
       const y = P.snowY(x, z) - 0.02;
-      const h = 0.75 + 1.0 * hash(seed + 2) * (1 - 0.45 * d); const lean = 0.18 + 0.5 * hash(seed + 3); const la = ang + (hash(seed + 4) - 0.5) * 1.2; const fa = hash(seed + 5) * Math.PI; const w0 = 0.05 + 0.03 * hash(seed + 6);
+      const h = 0.75 + 1.0 * hash(seed + 2) * (1 - 0.45 * d); const lean = 0.18 + 0.5 * hash(seed + 3); const la = ang + (hash(seed + 4) - 0.5) * 1.2; const fa = hash(seed + 5) * Math.PI; const w0 = 0.5 * (0.05 + 0.03 * hash(seed + 6));
       const lx = Math.cos(la) * lean; const lz = Math.sin(la) * lean; const wx = Math.cos(fa); const wz = Math.sin(fa); const snowy = hash(seed + 8) > 0.45;
       const at = (/** @type {number} */ q, /** @type {number} */ side) => { const bend = q * q * h; const w = w0 * (1 - 0.88 * q) * side; return /** @type {V3} */ ([x + lx * bend + wx * w, y + h * q * (1 - 0.18 * q), z + lz * bend + wz * w]); };
       const col = (/** @type {number} */ q) => (snowy && q > 0.74 ? mix(POND_LOOK.reedHigh, POND_LOOK.reedSnow, 0.8) : mix(POND_LOOK.reedLow, POND_LOOK.reedHigh, q * (0.7 + 0.3 * hash(seed + 9))));
