@@ -231,7 +231,7 @@ describe('Canal Lock: the life (slice 2)', () => {
     const s = new THREE.Scene(), a = build(s), before = s.children.length;
     const life = a.life({});
     expect(s.children.length).toBe(before + 1);
-    expect(life.group.children.map((c) => c.name)).toEqual([...LP.DUCKS.map((_, i) => `canallock:duck:${i}`), 'canallock:heron', 'canallock:tansy', 'canallock:keeper']);
+    expect(life.group.children.map((c) => c.name)).toEqual([...LP.DUCKS.map((_, i) => `canallock:duck:${i}`), 'canallock:heron', 'canallock:tansy', 'canallock:keeper', 'canallock:gateleaks']);
     expect(life.state().ducks).toHaveLength(LP.LIFE_COUNTS.ducks);
     expect(() => { life.update(0.016, 0, { x: -52, z: 28 }); life.dispose(); life.dispose(); life.update(0.016, 0, undefined); }).not.toThrow();
     expect(s.children.length).toBe(before);
@@ -433,5 +433,51 @@ describe('Canal Lock: the story (The Boat That Must Reach the Top, slice 3)', ()
     const rig = storyRig();
     expect(() => { rig.story.dispose(); rig.story.dispose(); rig.story.update(0.1, 0, rig.cat.position); }).not.toThrow();
     setCanallock(null);
+  });
+});
+
+// ---- Beauty pass: the old lower gate leaks (src/world/canallockleaks.js) ----
+import * as LK from '../src/world/canallockleaks.js';
+
+describe('Canal Lock: the old lower gate leaks (one pooled Points)', () => {
+  const make = (ctx) => { const s = new THREE.Scene(), life = build(s).life(ctx), pts = life.group.getObjectByName('canallock:gateleaks'); return { s, life, pts }; };
+  const xyz = (pts) => Array.from(pts.geometry.attributes.position.array);
+  it('places the same spots every time, on the lower gate\'s west face, above the water and clear of every collider', () => {
+    expect(JSON.stringify(LK.leakSpots('full'))).toBe(JSON.stringify(LK.leakSpots('full')));
+    const S = LK.leakSpots('full'), ch = (P.POUNDS.upper.minZ + P.POUNDS.upper.maxZ) / 2, half = P.LOCK.chamberW / 2, cols = build(new THREE.Scene()).colliders ?? [];
+    expect(S.trickles.length).toBeGreaterThanOrEqual(2);
+    for (const f of S.foam) expect(f.x).toBeLessThan(GR.BLOCK.minX); // the flecks lie on the lower pound's water (the chamber itself holds none)
+    for (const k of [...S.trickles, ...S.foam]) {
+      expect(k.x).toBeGreaterThan(GR.BLOCK.minX - 1); expect(k.x).toBeLessThan(GR.BLOCK.minX + 0.6); // on the west (downstream) side of the lower pair
+      expect(Math.abs(k.z - ch)).toBeLessThan(half); // between the chamber walls
+      expect(P.inWater(k.x, k.z)).toBe(true);
+      for (const c of cols) if (c.minX !== undefined) expect(k.x >= c.minX && k.x <= c.maxX && k.z >= c.minZ && k.z <= c.maxZ).toBe(false);
+    }
+  });
+  it('is one Points under the cap: at most 40 at full, at most half at LOW, none on lite and bare; no light, mesh or collider added', () => {
+    const full = make({}), low = make({ tier: { rung: 3 } });
+    expect(full.pts.isPoints).toBe(true);
+    expect(full.pts.geometry.attributes.position.count).toBeLessThanOrEqual(LK.LEAK_MAX);
+    expect(low.pts.geometry.attributes.position.count).toBeLessThanOrEqual(LK.LEAK_MAX / 2);
+    for (const tier of [{ rung: 5 }, { rung: 6 }, { lite: true }, { bare: true }, { rung: 7 }]) expect(make({ tier }).pts, JSON.stringify(tier)).toBeUndefined();
+    let lights = 0, meshes = 0; full.life.group.traverse((o) => { if (o.isLight) lights++; if (o.isMesh && o.name.startsWith('canallock:gateleaks')) meshes++; });
+    expect([lights, meshes]).toEqual([0, 0]);
+    expect(full.pts.castShadow).toBe(false);
+    for (const x of [full, low]) x.life.dispose();
+  });
+  it('moves with time, and under reduced motion shows the same frame every time', () => {
+    const a = make({ reducedMotion: true }), b = make({ reducedMotion: true }), m = make({});
+    const first = xyz(a.pts);
+    for (let i = 0; i < 50; i++) { a.life.update(0.1, i * 0.1, undefined); m.life.update(0.1, i * 0.1, undefined); }
+    expect(xyz(a.pts)).toEqual(first);
+    expect(xyz(b.pts)).toEqual(first);
+    expect(xyz(m.pts)).not.toEqual(first);
+    for (const x of [a, b, m]) x.life.dispose();
+  });
+  it('draws no random number or clock, and disposes cleanly', () => {
+    expect(readSource('src/world/canallockleaks.js')).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(/);
+    const { s, life } = make({}), n = s.children.length;
+    life.dispose(); life.dispose();
+    expect(s.children.length).toBe(n - 1);
   });
 });

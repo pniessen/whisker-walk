@@ -11,6 +11,7 @@ import * as K from './hollowkit.js';
 import * as L from './canallocklifeplan.js';
 import * as Q from './canallocklifepose.js';
 import { CANALLOCK_GROUND } from './canallockground.js';
+import { createGateLeaks } from './canallockleaks.js';
 
 const mark = (/** @type {THREE.Object3D} */ o) => { o.castShadow = false; o.receiveShadow = false; Object.assign(o.userData, { noMerge: true, noCast: true, noContactShadow: true }); return o; };
 const merged = (/** @type {THREE.BufferGeometry[]} */ parts) => { const g = mergeGeometries(parts) ?? new THREE.BufferGeometry(); for (const p of parts) p.dispose(); return g; };
@@ -50,6 +51,7 @@ export function createCanalLockLife(/** @type {{ scene: import('three').Scene, r
   const keeper = figure('canallock:keeper'); part(keeperBody(), keeper);
   const arm = mark(new THREE.Group()); arm.position.set(0.27, 1.45, 0); keeper.add(arm); part(keeperArm(), arm);
 
+  const leaks = createGateLeaks({ scene: group, reducedMotion: still, tier: ctx.tier }); // the old lower gate's trickles: one pooled Points inside the life's group (none on the lite and bare rungs)
   const dp = { x: 0, z: 0, yaw: 0, moving: false, near: false, d: Infinity };
   const hp = { ...dp, sway: 0, freeze: 0 }, tp = { ...dp, tail: 0 }, kp = { ...dp, wave: 0 };
   let T = Q.STILL_T, drawn = 0, disposed = false;
@@ -67,6 +69,7 @@ export function createCanalLockLife(/** @type {{ scene: import('three').Scene, r
     tHead.rotation.y = 0;
     Q.keeperPose(T, cat, kp); put(keeper, kp);
     arm.rotation.z = still ? 0 : -kp.wave * 2.4; // a hand lifted out to the side
+    leaks?.update(dt);
     drawn++;
   }
   update(0, 0, undefined); // the first frame is already drawn
@@ -80,6 +83,7 @@ export function createCanalLockLife(/** @type {{ scene: import('three').Scene, r
       if (disposed) return;
       disposed = true;
       scene.remove(group);
+      leaks?.dispose();
       for (const g of geos) g.dispose();
       mat.dispose();
     },
