@@ -274,3 +274,168 @@ describe('Redwood Fog: the life (slice 2)', async () => {
     expect(readSource('src/world/redwoodfoglifepose.js')).not.toMatch(/from 'three'/);
   });
 });
+
+// ---- slice 3, the story: The Ranger's Lantern (src/placestory/redwoodfog/), walk-scoped ------------------------------------------------------------------------------------------------
+describe("Redwood Fog: the story, The Ranger's Lantern (slice 3)", async () => {
+  const SB = await import('../src/placestory/redwoodfog/beats.js');
+  const { REDWOODFOG_LINES } = await import('../src/placestory/redwoodfog/words.js');
+  const { start: startStory } = await import('../src/placestory/redwoodfog/index.js');
+  const { redwoodfogCue } = await import('../src/placestory/redwoodfog/cue.js');
+  const hook = await import('../src/placestory/hook.js');
+  const saveMod = await import('../src/placestory/save.js');
+  const { readSource } = await import('./helpers/readsrc.js');
+  const { phrase } = await import('../src/clanphrases.js');
+  const BANNED = /\b(scary|dark|lost|trapped|hurt|dead|haunted|fight|fall|falls|falling|drop|dropped|tumble|crash|danger|late|hurry|miss|missed|broken|adrift|spider|bear|thunder|night|warning)\b/i;
+  const files = ['index', 'beats', 'props', 'cue', 'words'];
+  function storyRig({ reducedMotion = true } = {}) {
+    const sc = new THREE.Scene(), cat = new THREE.Object3D();
+    sc.fog = new THREE.Fog(0xc9d6dc, 20, 80);
+    const writes = [], said = [], heard = [], items = new Map(), held = { id: null };
+    const never = (name) => (...args) => { writes.push([name, ...args]); return false; };
+    const session = { fx: { burst() {} } };
+    const host = {
+      place: 'redwoodfog', resumed: false, marks: false, reducedMotion, scene: sc, cat, rng: () => 0.5, session,
+      walk: { audio: { chime() { heard.push('chime'); }, findChime() { heard.push('findChime'); }, trill() { heard.push('trill'); } } },
+      ground: G, record: () => ({ step: 0, done: 0, flags: 0, keeps: 0, best: [0, 0, 0, 0], time: [0, 0, 0, 0], slot: [0, 0, 0, 0, 0, 0, 0, 0] }),
+      add: (o) => { sc.add(o); return o; }, say: (t) => { said.push(t); }, addCollider: () => {},
+      addItem: (it) => { items.set(it.id, { x: it.x, z: it.z }); return true; },
+      removeItem: (id) => { items.delete(id); if (held.id === id) held.id = null; },
+      holding: () => held.id, hold: (id) => { if (!items.has(id)) return false; held.id = id; return true; },
+      advance: never('advance'), finish: never('finish'), part: never('part'), rank: never('rank'), setFlags: never('setFlags'), keep: never('keep'), best: never('best'), time: never('time'), setSlot: never('setSlot'),
+    };
+    let t = 0;
+    const story = startStory(host);
+    const frame = (dt = 0.1) => { story.update(dt, t, cat.position); t += dt; };
+    return {
+      cat, writes, said, items, held, story, frame, heard, sc,
+      frames(secs, dt = 0.1) { for (let i = 0; i < secs / dt; i++) frame(dt); },
+      at(p) { cat.position.set(p.x, G.y(p.x, p.z), p.z); frame(); },
+      pick(id) { const it = items.get(id); cat.position.set(it.x, G.y(it.x, it.z), it.z); held.id = id; frame(); },
+      press() { const line = story.prompt(cat.position); if (line) { story.interact(); frame(); } return line; },
+    };
+  }
+  /** Walks the first three beats: the jay's stops, the five slugs, the lantern in her mouth. */
+  const toCarry = (rig) => { for (const p of SB.JAY_ROUTE) { rig.at(p); rig.at(p); } for (const s of SB.SLUGS) rig.at(s); rig.pick('lantern'); };
+
+  it('is registered like the other dev-switch stories, writes nothing, needs no new saved key, and keeps its sources plain', async () => {
+    expect(hook.storyRow('redwoodfog')).toBeTruthy();
+    expect(saveMod.STORY_PLACE_IDS).toContain('redwoodfog');
+    const src = files.map((f) => readSource(`src/placestory/redwoodfog/${f}.js`)).join('\n');
+    expect(src).not.toMatch(/host\.(advance|finish|part|rank|setFlags|keep|best|time|setSlot)\b|savePlaceStory|writePlaceStory|localStorage/);
+    expect(src).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(/);
+    expect(readSource('src/placestory/redwoodfog/beats.js')).not.toMatch(/from 'three'/);
+    expect(readSource('src/placestory/redwoodfog/cue.js')).not.toMatch(/pillar\(|twinkle\(|callRings\(/); // the shared marks are cuestory.js's: this file only says what is wanted
+    expect(readSource('src/placestory/list.js')).toMatch(/load: \(\) => import\('\.\/redwoodfog\/index\.js'\)/); // (a lazy chunk: nothing of it in the start-up code)
+    const { STORY_CARDS } = await import('../src/placestory/cards.js');
+    const card = STORY_CARDS.redwoodfog;
+    expect([card.title, card.preview, ...card.done].every((t) => typeof t === 'string' && !BANNED.test(t))).toBe(true); // (a card with a title, a hook and an end, in the same plain words)
+  });
+  it('says every line in plain words, the same in both word sets: no danger, no names, no foreign words, no series words, and every prompt starts with E', () => {
+    for (const [key, text] of Object.entries(REDWOODFOG_LINES)) { expect([key, BANNED.test(text)]).toEqual([key, false]); expect(phrase(key)).toBe(text); }
+    expect(Object.values(REDWOODFOG_LINES).join(' ').match(/\b[A-Z][a-z]{3,}\b/g)?.filter((n) => !['Follow', 'Look', 'Inside', 'Something', 'Yellow', 'Another', 'All'].includes(n)) ?? []).toEqual([]);
+    expect(REDWOODFOG_LINES['redwoodfog.prompt.hang']).toMatch(/^E — /);
+    expect(Object.values(REDWOODFOG_LINES).join(' ')).not.toMatch(/\b(clan|warrior|apprentice|leader|medicine|kittypet|starclan|gathering)\b/i);
+  });
+  it('puts every story spot on ground she can reach on foot, off every collider and out of the water', () => {
+    const { near } = flood();
+    for (const [name, p] of Object.entries(SB.SPOTS)) {
+      expect([name, !hit(p.x, p.z) && !wet(p.x, p.z)]).toEqual([name, true]);
+      expect([name, near(p.x, p.z, 0.5)]).toEqual([name, true]);
+    }
+    // the hook and the door are on a wall: she is asked to stand within reach, and the spot she stands at is free and reached
+    expect(Math.hypot(SB.HOOK_STAND.x - SB.HOOK_AT.x, SB.HOOK_STAND.z - SB.HOOK_AT.z)).toBeLessThanOrEqual(SB.REACH.hook);
+    expect(Math.hypot(SB.DOOR_STAND.x - SB.DOOR_AT.x, SB.DOOR_STAND.z - SB.DOOR_AT.z)).toBeLessThanOrEqual(SB.REACH.door);
+    for (const s of SB.SLUGS) expect(Math.hypot(s.x - P.SLUG_MEADOW.x, s.z - P.SLUG_MEADOW.z)).toBeLessThanOrEqual(P.SLUG_MEADOW.r);
+  });
+  it('lets the jay lead no faster than she can walk, in legs she can follow, from the landing to the meadow', () => {
+    expect(SB.JAY_SPEED).toBeLessThan(4);
+    expect(Math.hypot(SB.JAY_ROUTE[0].x - S.x, SB.JAY_ROUTE[0].z - S.z)).toBeLessThanOrEqual(SB.JAY_WAIT_R);
+    for (let i = 1; i < SB.JAY_ROUTE.length; i++) expect(Math.hypot(SB.JAY_ROUTE[i].x - SB.JAY_ROUTE[i - 1].x, SB.JAY_ROUTE[i].z - SB.JAY_ROUTE[i - 1].z), `leg ${i}`).toBeLessThan(2 * SB.JAY_WAIT_R);
+  });
+  it('plays the five beats in order, any pace, with every press answered and nothing saved', () => {
+    const rig = storyRig();
+    expect(rig.said[0]).toBe(REDWOODFOG_LINES['redwoodfog.story.look']);
+    expect(rig.story.beat).toBe(SB.BEAT.JAY);
+    expect(rig.story.cue()).toMatchObject({ key: expect.stringMatching(/^1\.jay/) });
+    expect(rig.press()).toBeNull(); // (nothing to press yet)
+    for (const p of SB.JAY_ROUTE) { rig.at(p); rig.at(p); } // she follows the jay stop by stop
+    expect(rig.story.beat).toBe(SB.BEAT.SLUGS);
+    SB.SLUGS.forEach((s, i) => { expect(rig.story.beat).toBe(SB.BEAT.SLUGS); expect(rig.story.cue()).toMatchObject({ key: `2.slug.${i}` }); rig.at(s); });
+    expect(rig.story.beat).toBe(SB.BEAT.LANTERN);
+    expect(rig.story.cue()).toMatchObject({ key: '3.lantern', take: [expect.objectContaining({ id: 'lantern' })] });
+    rig.pick('lantern');
+    expect(rig.story.beat).toBe(SB.BEAT.CARRY);
+    expect(rig.story.cue()).toMatchObject({ key: '4.hook' });
+    rig.at({ x: SB.LANTERN_AT.x, z: SB.LANTERN_AT.z });
+    expect(rig.story.prompt(rig.cat.position)).toBeNull(); // (not at the hook)
+    rig.at(SB.HOOK_STAND);
+    expect(rig.press()).toBe(REDWOODFOG_LINES['redwoodfog.prompt.hang']);
+    expect(rig.story.beat).toBe(SB.BEAT.DOOR);
+    expect(rig.story.state.hung).toBe(true);
+    expect(rig.story.cue()).toMatchObject({ key: '5.door' });
+    rig.at(SB.DOOR_STAND);
+    expect(rig.story.beat).toBe(SB.BEAT.TOLD);
+    expect(rig.story.state.opened).toBe(true);
+    expect(rig.story.cue()).toBeNull();
+    expect(rig.said).toEqual(expect.arrayContaining(['meadow', 'slugs', 'carry', 'hung', 'door', 'told'].map((k) => REDWOODFOG_LINES[`redwoodfog.story.${k}`])));
+    expect(rig.writes).toEqual([]);
+  });
+  it('points back to the lantern where she set it down', () => {
+    const rig = storyRig();
+    toCarry(rig);
+    rig.at({ x: -20, z: -15 }); // she walks off with it, then lets go
+    rig.held.id = null;
+    rig.frame();
+    expect(rig.story.beat).toBe(SB.BEAT.CARRY);
+    expect(rig.story.cue()).toMatchObject({ key: '4.again', take: [expect.objectContaining({ id: 'lantern' })] });
+  });
+  it('cannot stall: ninety seconds with nothing done takes the next step, from any beat, and the story ends told', () => {
+    const rig = storyRig();
+    rig.at({ x: -30, z: 20 });
+    const seen = new Set();
+    for (let i = 0; i < 12 && rig.story.beat !== SB.BEAT.TOLD; i++) { seen.add(rig.story.beat); rig.frames(SB.NUDGE_S + 1); }
+    expect(rig.story.beat).toBe(SB.BEAT.TOLD);
+    expect([...seen].sort()).toEqual([1, 2, 3, 4, 5]);
+    expect(rig.writes).toEqual([]);
+  });
+  it('turns the fog golden for a minute once the lantern hangs, never dark, and gives the colour back', () => {
+    const rig = storyRig({ reducedMotion: false });
+    const was = rig.sc.fog.color.getHex();
+    rig.at(SB.JAY_ROUTE[0]);
+    for (let i = 0; i < 12 && rig.story.beat < SB.BEAT.CARRY; i++) rig.frames(SB.NUDGE_S + 1);
+    rig.at(SB.HOOK_STAND);
+    expect(rig.press()).toBe(REDWOODFOG_LINES['redwoodfog.prompt.hang']);
+    rig.frames(SB.GOLD_S / 2);
+    const mid = rig.sc.fog.color;
+    expect(mid.getHex()).not.toBe(was);
+    expect(mid.r + mid.g + mid.b).toBeGreaterThan(1.5); // (still bright)
+    rig.frames(SB.GOLD_S);
+    expect(rig.sc.fog.color.getHex()).toBe(was);
+    rig.story.dispose();
+  });
+  it('shows each beat in the world: a glow on the next goal, a bubble picture, a door that opens, and a cue with a caller', () => {
+    const rig = storyRig({ reducedMotion: false });
+    rig.frames(1);
+    const glows = () => rig.sc.children.filter((c) => c.name === 'redwoodfog-story:halo' && c.visible).length;
+    const bubble = () => rig.sc.children.find((c) => c.name === 'redwoodfog-story:bubble');
+    const door = () => rig.sc.children.find((c) => c.name === 'redwoodfog-story:door');
+    expect(bubble().visible).toBe(true);
+    expect(door().visible).toBe(false);
+    rig.at(SB.JAY_ROUTE[0]);
+    for (let i = 0; i < 400 && rig.story.beat === SB.BEAT.JAY; i++) { rig.at(rig.story.state.jay); rig.frames(1); } // she follows where the jay is
+    expect(rig.story.beat).toBe(SB.BEAT.SLUGS);
+    expect(glows()).toBe(1);
+    for (const s of SB.SLUGS) rig.at(s);
+    expect(glows()).toBe(1); // the lantern's
+    rig.pick('lantern'); rig.frames(1);
+    expect(glows()).toBe(1); // the hook's
+    rig.at(SB.HOOK_STAND); rig.press(); rig.frames(1);
+    expect(door().visible).toBe(true);
+    rig.at(SB.DOOR_STAND); rig.frames(2);
+    expect(door().children.some((c) => c.isGroup && c.visible)).toBe(true); // the tiny lit room shows
+    for (const n of [{ beat: 1 }, { beat: 2, slugs: 2 }, { beat: 3 }, { beat: 4, holding: 'lantern' }, { beat: 4, holding: null }, { beat: 5 }]) {
+      const c = redwoodfogCue({ holding: null, jay: { x: 0, z: 0 }, wp: 1, slugs: 0, lastHeld: { x: 1, z: 1 }, ...n });
+      expect(c, JSON.stringify(n)).toMatchObject({ goal: expect.any(Object), caller: expect.any(Object), cueText: expect.any(String) });
+    }
+  });
+});
