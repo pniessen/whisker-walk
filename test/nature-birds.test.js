@@ -3,9 +3,10 @@
 import { describe, it, expect } from 'vitest';
 import v8 from 'node:v8';
 import vm from 'node:vm';
-import { makeBirds, BIRD_CAPS, birdTier } from '../src/world/naturebirds.js';
+import { readFileSync } from 'node:fs';
+import { makeBirds, BIRD_CAPS, birdTier, lowPick, fullBodies } from '../src/world/naturebirds.js';
 import { makeInsects, INSECT_CAPS } from '../src/world/natureinsects.js';
-import { KINDS, birdSpec, birdPieces } from '../src/world/naturebirdshape.js';
+import { KINDS, birdSpec, birdPieces, floatLine, RECIPES } from '../src/world/naturebirdshape.js';
 import { insectPieces } from '../src/world/natureinsectshape.js';
 import { NOTICE_R, FLUSH_R } from '../src/world/naturebirdmove.js';
 import { readSource } from './helpers/readsrc.js';
@@ -44,7 +45,7 @@ describe('nature kit: birds', () => {
     expect(lite.info.count).toBe(0);
     expect(lite.info.drawCalls).toBe(0);
     expect(lite.object.children.length).toBe(0);
-    const six = flock(6);
+    const six = /** @type {Place[]} */ (Array.from({ length: 6 }, (_, i) => ({ kind: 'songbird', x: i * 0.5, z: 0 })));
     expect(makeBirds({ birds: six, quality: 'low' }).info.count).toBe(3);
     expect(makeBirds({ birds: six, quality: 'low' }).info.triangles).toBeLessThan(makeBirds({ birds: six, quality: 'high' }).info.triangles / 2 + 1);
     expect([birdTier(0), birdTier(3), birdTier(5), birdTier(6), birdTier(7)]).toEqual(['high', 'low', 'low', 'lite', 'lite']);
@@ -84,6 +85,99 @@ describe('nature kit: birds', () => {
     expect(s.mode).toBe(0); // it came back to its round
     expect(Math.hypot(s.x - from.x, s.z - from.z)).toBeLessThan(5);
     b.dispose();
+  });
+  it('floats a duck sunk to a third of its belly, legs under water and the wake from the breast; ashore it stands on its feet', () => {
+    const sp = birdSpec('duck'), t = birdPieces(sp), wl = floatLine(sp), W = 0.5;
+    const body = t.pieces[0].pos, ys = Array.from(body.filter((_, i) => i % 3 === 1)), lo = Math.min(...ys);
+    const belly = sp.girth * sp.ry * 2; // the trunk's depth at its widest
+    expect((wl - lo) / belly).toBeGreaterThan(0.28); expect((wl - lo) / belly).toBeLessThan(0.4);
+    for (const leg of [t.pieces[4], t.pieces[5]]) for (let i = 1; i < leg.pos.length; i += 3) expect(leg.pos[i]).toBeLessThan(wl + sp.girth * 0.05); // legs and feet under the water (the thigh tucked into the belly)
+    const wz = /** @type {NonNullable<typeof t.wake>} */ (t.wake).pos.filter((_, i) => i % 3 === 2);
+    expect(Math.max(...wz)).toBeGreaterThan(0.4); // the V opens at the breast (unit length: the breast is at +0.5)
+    const swim = makeBirds({ birds: [{ kind: 'duck', x: 0, z: 0, scale: 2 }], seed: 6, water: W, ground: () => 0 });
+    const s = swim.birds[0];
+    for (let i = 0; i < 300; i++) { swim.update(i / 20, null); expect(s.afloat).toBe(1); expect(s.y + wl * 2).toBeCloseTo(W, 2); }
+    swim.dispose();
+    const ashore = makeBirds({ birds: [{ kind: 'duck', x: 0, z: 0 }], seed: 6, water: W, ground: () => 1 });
+    const a = ashore.birds[0];
+    for (let i = 0; i < 300; i++) { ashore.update(i / 20, null); expect(a.afloat).toBe(0); expect(a.y).toBeGreaterThanOrEqual(1); expect(a.wake).toBe(0); }
+    ashore.dispose();
+  });
+  it('keeps `ok`: never walks or lands where it says no, and with nowhere to go circles and comes back down on its own spot', () => {
+    const fence = (/** @type {number} */ x) => x < 0.6; // a fence just east of home: half of every round's points are refused
+    const b = makeBirds({ birds: [{ kind: 'crow', x: 0, z: 0 }, { kind: 'songbird', x: -1, z: 0.5 }], seed: 3, ok: fence });
+    let flights = 0;
+    for (let i = 0; i < 1600; i++) {
+      const t = i / 20, cat = i % 400 > 300 ? { x: b.birds[0].x + 2, z: b.birds[0].z + 0.3 } : null; // now and then she comes close from the east
+      b.update(t, cat);
+      for (const s of b.birds) if (s.mode === 0 || s.mode === 2) expect(fence(s.x), `${s.sp.move} at ${s.x.toFixed(2)}`).toBe(true);
+      flights += b.birds[0].mode === 1 ? 1 : 0;
+    }
+    expect(flights).toBeGreaterThan(0);
+    b.dispose();
+    const pen = (/** @type {number} */ x, /** @type {number} */ z) => Math.hypot(x, z) < 0.5; // nowhere it may land but where it stands
+    const c = makeBirds({ birds: [{ kind: 'crow', x: 0, z: 0 }], seed: 3, ok: pen });
+    const s = c.birds[0];
+    for (let i = 0; i < 40; i++) c.update(i / 20, null);
+    const from = { x: s.x, z: s.z };
+    c.update(2.05, { x: s.x + 2, z: s.z });
+    expect(s.mode).toBe(1);
+    expect(s.loop).toBe(1);
+    let wide = 0, up = 0;
+    for (let i = 2; s.mode === 1 && i < 200; i++) { c.update(2 + i / 20, { x: from.x + 2, z: from.z }); wide = Math.max(wide, Math.hypot(s.x - from.x, s.z - from.z)); up = Math.max(up, s.y); }
+    expect(wide).toBeGreaterThan(1.5); // a real circle
+    expect(up).toBeGreaterThan(0.3);
+    expect(s.mode).toBe(2);
+    expect(Math.hypot(s.x - from.x, s.z - from.z)).toBeLessThan(0.01); // back on its own spot
+    c.dispose();
+  });
+  it('folds the wings onto the back, the tips together over the tail (not raised apart like scissors)', () => {
+    for (const k of KINDS) {
+      const sp = birdSpec(k, k === 'soarer' ? { move: 'walk' } : {}), w = birdPieces(sp).pieces[2].shut?.pos ?? new Float32Array();
+      const rootY = sp.legLen + sp.girth * 0.8 - sp.len * sp.lean * 0.5, rootZ = -sp.len / 2;
+      const tailTop = (/** @type {number} */ z) => rootY - Math.min(1, Math.max(0, (rootZ + 0.07 * sp.len - z) / sp.tail.len)) * sp.tail.len * 0.16 + 0.004 * sp.girth / 0.05;
+      let n = 0;
+      for (let i = 0; i < w.length; i += 3) {
+        if (w[i + 2] > rootZ - 0.1 * sp.len) continue; // behind the rump only
+        n++;
+        expect(Math.abs(w[i]) / sp.girth, k).toBeLessThan(0.12); // over the tail's middle, the two tips together
+        const over = (w[i + 1] - tailTop(w[i + 2])) / sp.girth;
+        expect(over, k).toBeGreaterThan(0.05); expect(over, k).toBeLessThan(0.3); // lying on it, not standing up
+      }
+      expect(n, k).toBeGreaterThan(0);
+    }
+  });
+  it('LOW never draws none of a kind, and a kind of two or more keeps two', () => {
+    const P = (/** @type {string} */ kind, /** @type {number} */ x) => /** @type {Place} */ ({ kind, x, z: 0 });
+    expect(lowPick([P('duck', 0), P('wader', 1)]).map((p) => p.kind)).toEqual(['duck', 'wader']);
+    expect(lowPick([P('crow', 0)]).length).toBe(1);
+    expect(lowPick([P('crow', 0), P('crow', 1)]).length).toBe(2);
+    expect(lowPick([P('crow', 0), P('crow', 1), P('crow', 2)]).length).toBe(2);
+    expect(lowPick([0, 1, 2, 3, 4].map((x) => P('crow', x))).length).toBe(3);
+    const chough = { kind: 'crow', x: 5, z: 0, look: { legColour: 0xd2392b } }; // another look is another kind
+    expect(lowPick([P('crow', 0), P('crow', 1), P('crow', 2), chough])).toContain(chough);
+    expect(makeBirds({ birds: [P('duck', 0), P('wader', 1)], quality: 'low' }).info.count).toBe(2);
+  });
+  it('draws a group of three or more lean beyond the first of each kind: five cost about 2,500 triangles', () => {
+    const crows = (/** @type {number} */ n) => /** @type {Place[]} */ (Array.from({ length: n }, (_, i) => ({ kind: 'crow', x: i, z: 0 })));
+    const full = birdPieces(birdSpec('crow')).triangles, lean = birdPieces(birdSpec('crow'), { low: true }).triangles;
+    expect(lean).toBeLessThan(500);
+    expect(makeBirds({ birds: crows(2) }).info.triangles).toBe(2 * full);
+    const five = makeBirds({ birds: crows(5) }).info.triangles;
+    expect(five).toBe(full + 4 * lean);
+    expect(five).toBeGreaterThan(2200); expect(five).toBeLessThan(2700);
+    expect(fullBodies([...crows(2), { kind: 'wader', x: 9, z: 0 }])).toEqual([true, false, true]); // a lone heron in a group keeps its full body
+  });
+  it('has the words for a round ground bird: a deep belly, a small head and a short tail (the guineafowl recipe)', () => {
+    const g = RECIPES.guineafowl, sp = birdSpec(g.kind, g.look), crow = birdSpec('crow');
+    expect(sp.ry / sp.rx).toBeGreaterThan(1.5 * crow.ry / crow.rx); // deep, round body
+    expect(sp.head / sp.girth).toBeLessThan(0.6 * crow.head / crow.girth); // small head
+    expect(sp.tail.len / sp.len).toBeLessThan(0.5 * crow.tail.len / crow.len); // short tail
+    const t = birdPieces(sp), legs = t.pieces[4].pos, body = t.pieces[0].pos;
+    expect(Math.min(...Array.from(legs.filter((_, i) => i % 3 === 1)))).toBeLessThan(0.005); // the feet still on the ground
+    expect(Math.min(...Array.from(body.filter((_, i) => i % 3 === 1)))).toBeGreaterThan(sp.legLen * 0.5); // the belly clear of it
+    expect(t.triangles).toBeLessThanOrEqual(birdPieces(crow).triangles);
+    expect(readFileSync('docs/nature-kit/birds.md', 'utf8')).toMatch(/white bird on snow/i);
   });
   it('keeps a group a body apart and never in step', () => {
     const birds = /** @type {Place[]} */ (Array.from({ length: 6 }, () => ({ kind: 'songbird', x: 0, z: 0 })));
