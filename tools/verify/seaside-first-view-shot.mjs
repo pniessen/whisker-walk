@@ -12,7 +12,7 @@ const BASE = arg('--base', 'http://localhost:5433');
 const FOLDER = arg('--folder', 'after');
 const ONLY = arg('--only', 'arrive,path1,path2,cat,close').split(',');
 const SIZES = arg('--sizes', 'desktop,phone').split(',');
-const OUT = resolve(`tools/verify/seaside-first-view-pics/${FOLDER}`);
+const OUT = resolve(`tools/verify/seaside-first-view-r2-r2-r2-pics/${FOLDER}`);
 const CHROME = pickChrome();
 if (CHROME === APP_CHROME) throw new Error('no headless shell: set WW_CHROME');
 mkdirSync(OUT, { recursive: true });
