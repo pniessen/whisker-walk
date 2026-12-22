@@ -1268,15 +1268,14 @@ describe('Venice: landmark and walls (beauty pass, venicelandmark.js)', () => {
 });
 
 const VW = await import('../src/world/venicewaterlife.js');
-describe('Venice: beauty pass "water and weather" (weed along the quay, rings round the poles and where the cat wades)', () => {
+describe('Venice: beauty pass "water and weather" (rings round the poles and where the cat wades)', () => {
   const make = (extra = {}) => { const scene = new THREE.Scene(); return { scene, w: VW.createVeniceWaterLife({ scene, ...extra }) }; };
   const tris = (w) => w.info.triangles();
-  const snap = (w) => [...w.weed.object.geometry.attributes.position.array.slice(0, 60), ...w.rings.object.geometry.attributes.position.array.slice(0, 60)].map((v) => Math.round(v * 1e4) / 1e4);
-  it('is two draw calls and at most 2,500 triangles at the top rung, and goes with the life', () => {
+  const snap = (w) => [...w.rings.object.geometry.attributes.position.array.slice(0, 60)].map((v) => Math.round(v * 1e4) / 1e4);
+  it('is one draw call and at most 2,500 triangles at the top rung, and goes with the life', () => {
     const { scene, w } = make();
-    expect(scene.children).toHaveLength(2);
+    expect(scene.children).toHaveLength(1);
     expect(tris(w)).toBeLessThanOrEqual(2500);
-    expect(w.weed.counts.weed).toBeGreaterThanOrEqual(8);
     w.dispose();
     expect(scene.children).toHaveLength(0);
     const life = town.life({ scene: new THREE.Scene() });
@@ -1284,18 +1283,8 @@ describe('Venice: beauty pass "water and weather" (weed along the quay, rings ro
     expect(() => life.update(1 / 30, 1, { x: 0, y: 0, z: 24 })).not.toThrow();
     life.dispose();
   });
-  it('is the same weed for the same seed, and every clump is in open water, off the decks, the poles, the boats, the paths and the colliders', () => {
-    expect(VW.weedSpots()).toEqual(VW.weedSpots());
-    const spots = VW.weedSpots();
-    expect(spots.length).toBeGreaterThanOrEqual(8);
-    expect(spots.length).toBeLessThanOrEqual(VW.WEED_MAX);
-    for (const s of spots) {
-      expect(waterClearance(P.WATERS, s.x, s.z), 'in water').toBeLessThan(0);
-      expect(onAnyDeck(P.WATERS, s.x, s.z), 'no deck').toBe(false);
-      expect(P.pathGap(s.x, s.z), 'off the paths').toBeGreaterThan(0);
-      expect(Math.abs(s.x)).toBeLessThanOrEqual(P.VENICE_BOUNDS.maxX);
-      for (const c of P.veniceColliders()) expect(Math.hypot(c.x - s.x, c.z - s.z) - c.r, 'off colliders').toBeGreaterThan(0);
-    }
+  it('puts its rings only on poles standing in open water, the same every time', () => {
+    expect(VW.ringSpots()).toEqual(VW.ringSpots());
     for (const r of VW.ringSpots()) expect(waterClearance(P.WATERS, r.x, r.z)).toBeLessThan(0);
   });
   it('holds one still frame under reduced motion, and moves with the clock otherwise', () => {
