@@ -9,7 +9,7 @@
 import * as THREE from 'three';
 import { litMaterial } from '../render/materials.js';
 import { hash01 } from './hashmath.js';
-import * as P from './veniceplan.js';
+import * as P from './veniceplan.js'; import { bakeLight } from './venicelight.js';
 
 /** @typedef {{ name?: string, shadows?: boolean, rung?: number, bare?: boolean } | null | undefined} Tier */
 /** @typedef {[number, number, number]} V3 */
@@ -76,7 +76,7 @@ function plaster(/** @type {{ x: number, z: number, wall: number, h: number }} *
   hex = mix(hex, DAMP, damp * (0.3 + 0.5 * n4)); // rising damp: greyer, greener, darker, patchy
   hex = mix(hex, SALT, smooth(1.8, 3.2, y) * damp * 0.25 * n2); // and the pale salt line above it
   hex = mix(hex, SOOT, smooth(unit.h - 1.4, unit.h, y) * (0.12 + 0.18 * n3)); // soot and rain under the cornice
-  return hex;
+  return bakeLight(hex, yaw, y, unit.h); // the evening's warm and cool sides (venicelight.js)
 }
 
 /** The faces of the lane's houses worth dressing: the ones in the lane quarter (z over SKIN.laneZ) and not turned toward a party wall. */
@@ -164,7 +164,7 @@ function arcadePlan(/** @type {Poly[]} */ out) {
     const k = u * 3.3, n1 = hash01(k, y, 71), n2 = hash01(k, y, 72), c = new THREE.Color(WALL), hsl = { h: 0, s: 0, l: 0 };
     c.getHSL(hsl);
     c.setHSL(hsl.h + (n2 - 0.5) * 0.025, Math.max(0, hsl.s + (n2 - 0.5) * 0.24), Math.max(0, hsl.l + (n1 - 0.5) * 0.24));
-    return mix(mix(mix(c.getHex(), DAMP, (1 - smooth(0.5, 2.6, y)) * (0.25 + 0.45 * n1)), SALT, smooth(1.5, 2.8, y) * (1 - smooth(2.8, 3.6, y)) * 0.18 * n2), SOOT, smooth(2.9, 3.98, y) * 0.3);
+    return bakeLight(mix(mix(mix(c.getHex(), DAMP, (1 - smooth(0.5, 2.6, y)) * (0.25 + 0.45 * n1)), SALT, smooth(1.5, 2.8, y) * (1 - smooth(2.8, 3.6, y)) * 0.18 * n2), SOOT, smooth(2.9, 3.98, y) * 0.3), yaw, y, 3.98);
   };
   skin(out, 'plaster', n, (u, y) => spot(x, mid, yaw, -u, y, SKIN.lift), -len / 2, len / 2, [0, 0.9, 2.0, 3.0, 3.98], 1.9, colour);
 }
