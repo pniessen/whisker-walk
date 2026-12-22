@@ -1,4 +1,5 @@
 // The Geyser Basin contract: every pass's guarantees in one file (docs/test-diet.md). A NEW PASS ADDS ROWS HERE, not a new test file.
+// Slice 2 (the life): the life is built from the life plan's spots, moves as a pure function of one clock, holds still under reduced motion, rings only existing sounds.
 // Slice 1 (the place): the build uses the plan's numbers; every free point is reachable from the spawn; the pools and the geyser are walled; nothing stands on a board.
 import { describe, it, expect } from 'vitest';
 import * as P from '../src/world/kettleplan.js';
@@ -6,6 +7,10 @@ import { build } from '../src/world/kettle.js';
 import { ST } from '../src/world/kettlestages.js';
 import { loadKettleStages } from '../src/world/kettlestages.js';
 import { devWorldShortcut } from '../src/devworlds.js';
+import * as THREE from 'three';
+import { readSource } from './helpers/readsrc.js';
+import * as LP from '../src/world/geyserbasinlifeplan.js';
+import * as Q from '../src/world/kettlelifepose.js';
 
 const CAT_R = 0.35; // CAT_RADIUS (src/playermove.js)
 const B = P.KETTLE_BOUNDS;
@@ -90,5 +95,105 @@ describe('Geyser Basin: the layout (slice 1)', () => {
   });
   it('keeps the scatters clear of the boards and the pools', () => {
     for (const c of [...P.crustLedges(), ...P.dryShrubs()]) { expect(P.pathGap(c.x, c.z)).toBeGreaterThan(0.8); expect(P.inWater(c.x, c.z)).toBe(false); }
+  });
+});
+
+describe('Geyser Basin: the life (slice 2)', () => {
+  const at = (/** @type {number} */ x, /** @type {number} */ z) => ({ x, z });
+  const lifeOf = async (/** @type {Record<string, unknown>} */ ctx = {}) => { await loadKettleStages(); const s = new THREE.Scene(); return { s, life: /** @type {any} */ (build(s)).life(ctx) }; };
+  const everyone = () => [...LP.BASIN_CATS.flatMap((c) => [c.spot, ...c.route]), LP.RANGER_HUT_SPOT, LP.RANGER_DECK_SPOT, ...LP.RAVENS, ...LP.SMALL_BIRDS, ...LP.GROUND_BIRDS, ...LP.SOUND_SPOTS];
+  it('keeps the life plan inside the bounds, off every solid thing, reachable on foot, with the counts the spec names', () => {
+    expect(LP.LIFE_COUNTS).toEqual({ basinCats: 2, rangers: 2, ravens: 2, smallBirds: 2, groundBirds: 2 });
+    for (const p of everyone()) { expect(inside(p.x, p.z), `${p.x},${p.z}`).toBe(true); expect(P.inWater(p.x, p.z) && !P.onPath(p.x, p.z), `${p.x},${p.z}`).toBe(false); }
+    for (const p of [...LP.BASIN_CATS.map((c) => c.spot), LP.RANGER_HUT_SPOT, LP.RANGER_DECK_SPOT, ...LP.SMALL_BIRDS]) expect(reached(p.x, p.z, 1), `${p.x},${p.z}`).toBe(true);
+  });
+  it('keeps the plans plain: no clock, no Math.random, no THREE in the pose file, no words in the life files', () => {
+    for (const f of ['src/world/kettlelifepose.js', 'src/world/kettlelife.js']) expect(readSource(f), f).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(/);
+    expect(readSource('src/world/kettlelifepose.js')).not.toMatch(/from 'three'/);
+    expect(readSource('src/world/kettlelife.js')).not.toMatch(/\.(textContent|innerHTML)|new SpriteMaterial|CanvasTexture/); // nothing is written or labelled: no words
+  });
+  it('walks a basin cat along her route and back as a pure function of T: same T, same pose; always on or between her route points', () => {
+    for (let i = 0; i < 2; i++) {
+      const route = Q.catRoute(i), xs = route.map((p) => p.x), zs = route.map((p) => p.z), moved = new Set();
+      for (let T = 0; T < 200; T += 1.3) {
+        const a = Q.routePose(route, Q.SPEED.cat, T, i, { x: 0, z: 0, yaw: 0, go: false }), b = Q.routePose(route, Q.SPEED.cat, T, i, { x: 9, z: 9, yaw: 9, go: true });
+        expect(a).toEqual(b);
+        expect(a.x).toBeGreaterThanOrEqual(Math.min(...xs) - 1e-9); expect(a.x).toBeLessThanOrEqual(Math.max(...xs) + 1e-9);
+        expect(a.z).toBeGreaterThanOrEqual(Math.min(...zs) - 1e-9); expect(a.z).toBeLessThanOrEqual(Math.max(...zs) + 1e-9);
+        moved.add(a.x.toFixed(2));
+      }
+      expect(moved.size).toBeGreaterThan(3);
+    }
+  });
+  it('keeps the small birds on their rail and the ravens on their perch, lifting only a little and settling', () => {
+    const o = { x: 0, y: 0, z: 0, yaw: 0 }, r = { y: 0, lift: 0, yaw: 0 };
+    for (let T = 0; T < 120; T += 0.7) LP.SMALL_BIRDS.forEach((s, i) => { Q.smallBirdPose(i, T, o); expect(Math.abs(o.x - s.x)).toBeLessThanOrEqual(1.11); expect(o.z).toBe(s.z); expect(o.y).toBeLessThan(0.1); });
+    let lifted = false, settled = false;
+    for (let T = 0; T < 30; T += 0.1) { Q.ravenPose(0, T, 1, r); expect(r.y).toBeLessThan(Q.RAIL_Y + 0.3); if (r.lift > 0.5) lifted = true; if (r.lift === 0) settled = true; }
+    expect(lifted && settled).toBe(true);
+    Q.ravenPose(0, 5, 0, r);
+    expect(r.y).toBe(Q.RAIL_Y);
+  });
+  it('notices the cat only within the radius, and gently: nothing is noticed from far away', () => {
+    expect(Q.notice(0, 0, at(40, 0), Q.NOTICE.cat)).toBe(0);
+    expect(Q.notice(0, 0, at(0, 0), Q.NOTICE.cat)).toBe(1);
+    expect(Q.notice(0, 0, undefined, Q.NOTICE.cat)).toBe(0);
+  });
+  it('rings only existing sounds, at the two sound spots, and only while the cat is near and a beat comes round', async () => {
+    const rung = /** @type {string[]} */ ([]);
+    const names = ['tick', 'trill', 'chime'];
+    const audio = Object.fromEntries(names.map((n) => [n, () => rung.push(n)]));
+    expect(readSource('src/audiosounds.js')).toMatch(/\btick\(/);
+    expect(readSource('src/audiosounds.js')).toMatch(/\btrill\(/);
+    for (const pick of Q.SOUND_OF) if (pick) expect(['tick', 'trill']).toContain(pick[0]);
+    const { life } = await lifeOf({ audio });
+    for (let i = 0; i < 400; i++) life.update(0.1, i * 0.1, at(60, 60)); // far: silence
+    expect(rung).toEqual([]);
+    for (let i = 0; i < 400; i++) life.update(0.1, i * 0.1, at(LP.SOUND_SPOTS[0].x, LP.SOUND_SPOTS[0].z));
+    expect(rung).toContain('tick');
+    expect(rung).not.toContain('trill');
+    for (let i = 0; i < 400; i++) life.update(0.1, i * 0.1, at(LP.SOUND_SPOTS[1].x, LP.SOUND_SPOTS[1].z));
+    expect(rung).toContain('trill');
+    life.dispose();
+  });
+  it('draws the cast, moves with the clock and holds still under reduced motion (the cat in view or not)', async () => {
+    const run = async (/** @type {boolean} */ reducedMotion) => {
+      const { life } = await lifeOf({ reducedMotion });
+      const pic = () => JSON.stringify({ ...life.state(), frames: 0 });
+      const first = pic();
+      for (let i = 0; i < 300; i++) life.update(0.1, i * 0.1, undefined);
+      const out = { first, last: pic(), names: life.group.children.map((c) => c.name) };
+      life.dispose();
+      return out;
+    };
+    const live = await run(false), held = await run(true);
+    for (const k of ['kettle:cat0', 'kettle:cat1', 'kettle:ranger-hut', 'kettle:ranger-deck', 'kettle:raven0', 'kettle:raven1', 'kettle:small0', 'kettle:small1', 'kettle:ground0', 'kettle:ground1']) expect(live.names, k).toContain(k);
+    expect(live.last).not.toBe(live.first);
+    expect(held.last).toBe(held.first);
+  });
+  it('has the rangers turn to the cat within their radius and the ground birds stay put (they never come at her)', async () => {
+    const { life } = await lifeOf({});
+    life.update(0.1, 0, at(LP.RANGER_HUT_SPOT.x + 3, LP.RANGER_HUT_SPOT.z));
+    expect(life.state().noticed['kettle:ranger-hut']).toBe(1);
+    expect(life.state().rangers[0].yaw).toBeCloseTo(Math.PI / 2, 1);
+    for (let i = 0; i < 300; i++) life.update(0.1, i * 0.1, at(LP.GROUND_BIRDS[0].x + 1, LP.GROUND_BIRDS[0].z + 1));
+    expect(life.state().groundBirds.map((b) => [b.x, b.z])).toEqual(LP.GROUND_BIRDS.map((b) => [b.x, b.z]));
+    for (const r of life.state().rangers) expect(Math.hypot(r.x, r.z)).toBeGreaterThan(0);
+    life.dispose();
+  });
+  it('disposes cleanly, twice, and leaves the scene as it found it; the cast is a handful of cheap draws', async () => {
+    await loadKettleStages();
+    const s = new THREE.Scene(), a = build(s), before = s.children.length;
+    const life = /** @type {any} */ (a).life({});
+    expect(s.children.length).toBe(before + 1);
+    let draws = 0;
+    life.group.traverse((/** @type {any} */ o) => { if (o.isMesh) draws++; });
+    expect(draws).toBeLessThan(200);
+    expect(() => { life.update(0.016, 0, at(0, 20)); life.dispose(); life.dispose(); life.update(0.016, 0, undefined); }).not.toThrow();
+    expect(s.children.length).toBe(before);
+  });
+  it('words: no string in the life files names heat or harm (both word sets)', () => {
+    const banned = /\b(scary|dark|lost|trapped|hurt|dead|grave|haunted|fight|burn|scald|drown|sting|thirst|hot|boiling|danger|warning|keep out)\b/i;
+    for (const f of ['src/world/kettlelifepose.js', 'src/world/kettlelife.js']) for (const m of readSource(f).matchAll(/'([^']{3,})'/g)) expect(m[1], `${f}: ${m[1]}`).not.toMatch(banned);
   });
 });
