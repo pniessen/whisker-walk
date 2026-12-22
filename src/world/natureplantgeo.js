@@ -33,7 +33,7 @@ export const clamp = (v, lo, hi) => (v < lo ? lo : v > hi ? hi : v);
 /** The default bend: the plant's height as a share of `h`, so the root holds and the tip leads. @param {number} h @returns {Bend} */
 export const byHeight = (h) => (/** @type {number} */ _x, /** @type {number} */ y) => clamp(y / h, 0, 1);
 
-const ICO = [new THREE.IcosahedronGeometry(1, 0), new THREE.IcosahedronGeometry(1, 1)];
+/** @type {THREE.BufferGeometry[]} */ const ICO = []; // made on first use: building a geometry draws an id, and loading a module must draw none (test/areaimport.test.js)
 
 export function createMesher() {
   /** @type {number[]} */ const pos = [];
@@ -122,7 +122,7 @@ export function createMesher() {
      * @param {V3} at @param {V3} radii @param {number} salt @param {V3} top @param {V3} under @param {Bend} bend @param {{ detail?: number, jitter?: number, lowest?: number }} [opts]
      */
     blob(at, radii, salt, top, under, bend, { detail = 0, jitter = 0.24, lowest = 0.45 } = {}) {
-      const g = ICO[detail === 1 ? 1 : 0], p = g.attributes.position;
+      const d = detail === 1 ? 1 : 0, g = (ICO[d] ??= new THREE.IcosahedronGeometry(1, d)), p = g.attributes.position;
       /** @type {V3[]} */ const v = [];
       const yaw = hash01(at[0], at[2], salt) * 6.283, cy = Math.cos(yaw), sy = Math.sin(yaw);
       for (let i = 0; i < p.count; i++) {
