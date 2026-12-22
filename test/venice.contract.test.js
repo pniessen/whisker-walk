@@ -1266,3 +1266,56 @@ describe('Venice: landmark and walls (beauty pass, venicelandmark.js)', () => {
     life.dispose();
   });
 });
+
+const VU = await import('../src/world/veniceundergrowth.js');
+describe('Venice: beauty pass "undergrowth" (wall-foot grass and wall flowers beside the arrival path)', () => {
+  const make = (extra = {}) => { const scene = new THREE.Scene(); return { scene, u: VU.addUndergrowth({ scene, ...extra }) }; };
+  const tris = (u) => u.parts.reduce((n, p) => n + p.stats.count * p.stats.trianglesEach, 0);
+  const spots = () => [...VU.tuftPlacements().list, ...VU.daisyPlacements()];
+  const pos = (u) => u.parts.map((p) => { const out = []; p.object.traverse((o) => { if (o.isInstancedMesh) out.push(Array.from(o.instanceMatrix.array)); }); return out; });
+  it('is two instanced meshes (two draw calls) under 2,500 triangles, and goes away with dispose', () => {
+    const { scene, u } = make();
+    expect(scene.children.map((o) => o.name)).toEqual(['venice:undergrowth-grass', 'venice:undergrowth-daisies']);
+    expect(u.parts.reduce((n, p) => n + p.stats.draws, 0)).toBe(2);
+    expect(tris(u)).toBeLessThanOrEqual(2500);
+    u.dispose();
+    expect(scene.children).toHaveLength(0);
+  });
+  it('is the same plants for the same seed, and a still frame under reduced motion', () => {
+    expect(spots()).toEqual(spots());
+    const a = make({ reducedMotion: true }), b = make({ reducedMotion: true });
+    a.u.update(1, { x: 0, z: 24 }); b.u.update(50, { x: 0, z: 24 });
+    expect(pos(a.u)).toEqual(pos(b.u));
+  });
+  it('stays inside its drifts, off every path and every collider, clear of the finds, and keeps the grass at the kit\'s own size', () => {
+    const list = spots();
+    expect(VU.tuftPlacements().list.length).toBeGreaterThan(30);
+    expect(VU.daisyPlacements()).toHaveLength(VU.DAISIES);
+    for (const s of list) {
+      expect(VU.DRIFTS.some((d) => s.x >= d.minX && s.x <= d.maxX && s.z >= d.minZ && s.z <= d.maxZ), `(${s.x}, ${s.z}) in a drift`).toBe(true);
+      expect(P.pathGap(s.x, s.z), `(${s.x}, ${s.z}) off paths`).toBeGreaterThanOrEqual(0.5);
+      for (const c of P.veniceColliders()) expect(Math.hypot(s.x - c.x, s.z - c.z) - c.r, `(${s.x}, ${s.z}) off colliders`).toBeGreaterThan(0.3);
+      expect(VU.undergrowthOk(s.x, s.z)).toBe(true);
+    }
+    for (const d of VU.DRIFTS) expect(inside(d.minX, d.minZ) && inside(d.maxX, d.maxZ)).toBe(true);
+    for (const d of VU.DRIFTS) for (const s of [...P.FINDS, ...P.SCENICS]) expect(s.x < d.minX || s.x > d.maxX || s.z < d.minZ || s.z > d.maxZ).toBe(true);
+  });
+  it('takes the grass colour from the stone: olive and straw, never a lawn green', () => {
+    const r = (c) => (c >> 16) & 255, g = (c) => (c >> 8) & 255, b = (c) => c & 255;
+    for (const c of [VU.OLIVE, ...VU.STRAW]) { expect(r(c)).toBeGreaterThan(b(c) + 40); expect(g(c) - r(c)).toBeLessThan(25); }
+  });
+  it('draws about half on LOW (the kit\'s own halving, not halved again) and nothing on LITE', () => {
+    const high = tris(make().u), low = tris(make({ tier: { rung: 3 } }).u), lite = make({ tier: { rung: 6 } }), bare = make({ tier: { bare: true } });
+    expect(low).toBeLessThanOrEqual(high / 2 + 1);
+    expect(lite.u.parts).toHaveLength(0);
+    expect(lite.scene.children).toHaveLength(0);
+    expect(bare.u.parts).toHaveLength(0);
+  });
+  it('is part of the place\'s life on a walk and goes with it', () => {
+    const scene = new THREE.Scene(), life = town.life({ scene });
+    expect(scene.getObjectByName('venice:undergrowth-grass')).toBeDefined();
+    expect(() => life.update(1 / 30, 1, { x: 0, y: 0, z: 24 })).not.toThrow();
+    life.dispose();
+    expect(scene.getObjectByName('venice:undergrowth-grass')).toBeUndefined();
+  });
+});
