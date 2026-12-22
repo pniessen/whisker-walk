@@ -41,7 +41,8 @@ describe('Seaside — surfaces', () => {
     build(scene);
     const g = groundOf(scene);
     expect(g).toBeTruthy();
-    expect(g.material.roughness).toBe(surfaceProps('sand').roughness);
+    expect(g.material.name).toBe('natureground:sand'); // the nature kit's painted sand (seasidegroundkit.js): its own roughness, the old speckle map kept under it
+    expect(g.material.roughness).toBe(0.95);
     expect(g.material.metalness).toBe(0);
     expect(g.material.map?.name).toBe('surface:sand');
     // 140m of beach at the sand tile's 0.8m. A hand-picked repeat is exactly
@@ -60,7 +61,8 @@ describe('Seaside — surfaces', () => {
     const scene = new THREE.Scene();
     build(scene);
     expect(BEACH).toBe(0xdcc28e);
-    expect(groundOf(scene).material.color.getHex()).toBe(BEACH);
+    // the painted sand carries its colour in the kit's map (the beach's own warm tones), so the material's multiplier is plain white: nothing lifts or dims it
+    expect(groundOf(scene).material.color.getHex()).toBe(0xffffff);
   });
 
   it('planks the boardwalk and the pier in the same timber at the same scale', () => {
@@ -102,7 +104,7 @@ describe('Seaside — surfaces', () => {
       build(scene);
       const g = groundOf(scene);
       expect(g.material.map).toBeNull();                                  // zero bytes on a phone
-      expect(g.material.roughness).toBe(surfaceProps('sand').roughness);  // two floats are free
+      expect(g.material.roughness).toBe(0.95);                            // two floats are free (the painted sand's)
     } finally {
       setTextureTier(before);
     }
@@ -304,7 +306,7 @@ describe('Seaside — the dunes’ edge and the boardwalk’s end', () => {
       const g = o.geometry;
       tris += (g.index ? g.index.count : g.attributes.position.count) / 3;
     });
-    expect(tris).toBeLessThanOrEqual(34900); // 30000 until seaside-life's holiday decor (test/budget.test.js)
+    expect(tris).toBeLessThanOrEqual(36000); // 34900 before the pier pass (2026-12-22), 30000 until seaside-life's holiday decor (test/budget.test.js)
     expect(meshes).toBeLessThanOrEqual(85);
   });
 
@@ -326,7 +328,7 @@ describe('Seaside — the dunes’ edge and the boardwalk’s end', () => {
     // (sha256 of their JSON, recorded off the build before this pass).
     expect(rec.colliders.some((c) => Math.hypot(c.x - 20, c.z - 45.3) < 3)).toBe(false);
     const { createHash } = await import('node:crypto');
-    expect(rec.colliders).toHaveLength(31); // the 19 shipped ones, unchanged, then 7 boulders' and 5 sand castles' (solid now)
+    expect(rec.colliders).toHaveLength(32); // the 19 shipped ones, unchanged, then 7 boulders' and 5 sand castles' (solid now), then the corner stump's
     expect(createHash('sha256').update(JSON.stringify(rec.colliders.slice(0, 19))).digest('hex'))
       .toBe('0154feefb1d696b2352c5bd7d8079002ef44d958d0ffd89af6c31c0e6880d6d4');
   });

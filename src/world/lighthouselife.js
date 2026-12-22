@@ -8,13 +8,14 @@ import './lighthousewords.js';
 import { TOWER, GALLERY_Y, LAMP_ROOM, LEVER, LEVER_KIND, BELL_KIND, BELL, GULL_ROCK, POOLS } from './lighthouseplan.js';
 import { getSeason, SEASONS } from './lighthouseseason.js';
 import { findAt, noteLighthouseFind } from './lighthousefinds.js';
-import { ST, loadLighthouseStoryStage } from './lighthousestages.js'; // the story stage's slot (filled by its chunk, loaded with this one: areas.js)
+import { ST, loadLighthouseStoryStage, loadLighthouseGroundStage } from './lighthousestages.js'; // the story stage's slot (filled by its chunk, loaded with this one: areas.js)
 import { LIGHTHOUSE_JOB_PAGES } from '../lighthousepages.js';
 import { noteFinish } from '../jobs/jobsave.js';
+import { createLighthousePlants } from './lighthouseplants.js';
 
 // Under vitest the story stage loads here (the headland's life side: the sound, the weather, the vistas, the alive creatures, the find looks and the keeper's cats), so every test that imports this file gets it.
 // (The flag is undefined in a build, so this line and its top-level await are dropped; the game's own loader awaits the stage with this chunk.)
-if (import.meta.env?.VITEST) await loadLighthouseStoryStage();
+if (import.meta.env?.VITEST) await Promise.all([loadLighthouseStoryStage(), loadLighthouseGroundStage()]);
 
 // =============================================================================
 // THE LIGHTHOUSE'S LIFE (milestone 2: the lamp). Made once a walk by walk.js from the area's `life`
@@ -183,6 +184,7 @@ export function createLighthouseLife(ctx = {}) {
   });
   for (const m of parts.all) scene?.add(m);
   const { createLighthouseSound, createLighthouseWeather, createLighthouseVistas, createLighthouseAlive, createFindLooks, createKeeperCats, createLighthouseVoice, createLighthouseTide, createLighthouseSeasons } = ST.story;
+  const floor = scene && ground ? withLocalUuids('lighthouse-ground', () => ST.ground.createLighthouseGround({ scene, ground, tier, reducedMotion: !!ctx.reducedMotion, season: getSeason() })) : null; // the painted sand and turf, and the stones and tufts on them (lighthousegroundkit.js)
   const sound = createLighthouseSound(audio);
   // the weather as events (lighthouseweather.js, beauty pass 6): storm, fog, the golden sunset, a starry night; its state is read by the beam and the sea
   const wx = withLocalUuids('lighthouse-weather', () => createLighthouseWeather({ scene, sun: ctx.sun ?? null, fill: ctx.fill ?? null, waterFx: ctx.waterFx ?? [], weather: ctx.weather ?? null, hour: ctx.hour, night: ctx.night ?? 0, seed, reducedMotion: !!ctx.reducedMotion, lite: lowTier, force: ctx.wx ?? (ctx.hour === undefined ? 'off' : null), waters: ctx.waters ?? [] }));
@@ -192,6 +194,8 @@ export function createLighthouseLife(ctx = {}) {
   const tide = withLocalUuids('lighthouse-tide', () => createLighthouseTide({ scene, ground, sound, hour: ctx.hour, clock: ctx.hour === undefined || ctx.wx === 'off' ? 'off' : (ctx.clock ?? null), tide: ctx.tide ?? null, wx: wx.state, shoot: ctx.shoot ?? null, whale: ctx.whale ?? null, turtle: ctx.turtle ?? null, balloon: ctx.balloon ?? null, heron: ctx.heron ?? null, otter: ctx.otter ?? null, rabbit: ctx.rabbit ?? null, mend: ctx.mend ?? null, ship: ctx.ship ?? null, kite: ctx.kite ?? null, duel: ctx.duel ?? null, post: ctx.post ?? null, aurora: ctx.aurora ?? null, puffin: ctx.puffin ?? null, pup: ctx.pup ?? null, surf: ctx.surf ?? null, mist: ctx.mist ?? null, sailor: ctx.sailor ?? null, tern: ctx.tern ?? null, buoy: ctx.buoy ?? null, boat: ctx.boat ?? null, plankton: ctx.plankton ?? null, dog: ctx.dog ?? null, geese: ctx.geese ?? null, gullchip: ctx.gullchip ?? null, fish: ctx.fish ?? null, trail: ctx.trail ?? null, drops: ctx.drops ?? null, climber: ctx.climber ?? null, cluster: ctx.cluster ?? null, paper: ctx.paper ?? null, web: ctx.web ?? null, duck: ctx.duck ?? null, hog: ctx.hog ?? null, owl: ctx.owl ?? null, snail: ctx.snail ?? null, dragon: ctx.dragon ?? null, robin: ctx.robin ?? null, frog: ctx.frog ?? null, lady: ctx.lady ?? null, feed: ctx.feed ?? null, shells: ctx.shells ?? null, prints: ctx.prints ?? null, swallows: ctx.swallows ?? null, heat: ctx.heat ?? null, chicks: ctx.chicks ?? null, fledge: ctx.fledge ?? null, bottle: ctx.bottle ?? null, season: getSeason(), seed, reducedMotion: !!ctx.reducedMotion, lite: lowTier }));
   // the date's season, the dolphins and the rainbow (lighthouseseasons.js, beauty pass 12): pooled points, read-only on the weather
   const seasons = withLocalUuids('lighthouse-seasons', () => createLighthouseSeasons({ scene, ground, sound, wx: wx.state, season: getSeason(), flowers: SEASONS.spring.flowers, hour: ctx.hour, clock: ctx.hour === undefined || ctx.wx === 'off' ? 'off' : (ctx.clock ?? null), dolphins: ctx.dolphins ?? null, rainbow: ctx.rainbow ?? null, regatta: ctx.regatta ?? null, fest: ctx.fest, holidayDecor: ctx.holidayDecor, now: ctx.now, seed, reducedMotion: !!ctx.reducedMotion, lite: lowTier }));
+  const undergrowth = /** @type {{ update: (t: number, cat: unknown) => void, dispose: () => void } | null} */ (ctx.undergrowth ?? null); // undergrowth pass: the dune grass and sea holly drifts (lighthouseundergrowth.js), made with the place by lighthouse.js
+  const plants = createLighthousePlants({ scene: /** @type {import('three').Scene} */ (scene), tier, reducedMotion: !!ctx.reducedMotion }); // the windbreak trees (lighthouseplants.js, the nature kit)
   const alive = withLocalUuids('lighthouse-alive', () => createLighthouseAlive({ scene, reducedMotion: !!ctx.reducedMotion, tier, sound, seed, wonder: ctx.wonder ?? null, tone: ctx.tone ?? null, night: ctx.night ?? 0, wx: wx.state, tideRef: tide.ref }));
   const voice = withLocalUuids('lighthouse-voice', () => createLighthouseVoice({ scene, ground, audio, sound, crit: alive.critters, reducedMotion: !!ctx.reducedMotion, lite: lowTier })); // beauty pass 9: the coast answers her voice and moves
   const looks = createFindLooks({ scene, ground, reducedMotion: !!ctx.reducedMotion });
@@ -370,6 +374,8 @@ export function createLighthouseLife(ctx = {}) {
       voice.update(dt, t, catPos, camera, session);
       tide.update(dt, t, { beam: beamAngle(t, seed), lit: glowK, cam: camera?.position ?? null });
       seasons.update(dt, t);
+      undergrowth?.update(t, catPos);
+      plants.update(dt, catPos);
 
       if (shipDue !== null && !shipDone && t >= shipDue) {
         shipDone = true;
@@ -406,6 +412,9 @@ export function createLighthouseLife(ctx = {}) {
       voice.dispose();
       tide.dispose();
       seasons.dispose();
+      floor?.dispose();
+      undergrowth?.dispose();
+      plants.dispose();
       wx.dispose();
       offMeow?.();
       looks.dispose();

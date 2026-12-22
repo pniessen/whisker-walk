@@ -40,13 +40,13 @@ export function build(/** @type {import('three').Scene} */ scene, { water = {} }
     lawn.updateMatrix();
     tintGround(lawn, groundTint);
     scene.add(lawn);
-    const strait = createWater(STRAIT_FX, { quality: water.quality ?? 'high', reducedMotion: water.reducedMotion ?? false, waters: [STRAIT_FX], ...PARK_POND_LOOK, color: L.water, y: 0.04 });
+    const strait = createWater(STRAIT_FX, { quality: water.quality ?? 'high', reducedMotion: water.reducedMotion ?? false, waters: [STRAIT_FX], ...PARK_POND_LOOK, color: L.water, y: 0.04, foam: 0.3, foamStrength: 0.2 }); // (the quay's edge: a hint of pale at the kerb, not a white bar)
     scene.add(strait.mesh);
     const band = b.horizonBand({ kind: 'skyline', inner: 62, outer: 125, height: 12, wavelength: 46, blocks: 40, color: 0x7a6f8a, salt: 29, windowGap: 2, avoid: [STRAIT_FX] });
     band.userData.noCast = true;
     band.traverse((m) => { /** @type {import('three').Mesh} */ (m).castShadow = false; });
     scene.add(band);
-    ST.b?.draw?.(scene);
+    ST.b?.draw?.(scene, water);
     return {
       name: P.KETTLEQUAY_NAME,
       bounds: { ...P.KETTLEQUAY_BOUNDS },

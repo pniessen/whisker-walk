@@ -321,6 +321,22 @@ describe('Floating Market: the story (A Lunch for Gran, slice 3)', () => {
     expect(rig.story.beat).toBe(SR.BEAT.TOLD);
     expect(rig.sc.getObjectByName('floatingmarket-story:cushion').visible).toBe(true);
   });
+  it('says what to do at every open step (play-test 2026-12-22), and shows the end: state.told', () => {
+    const rig = storyRig({ reducedMotion: true });
+    const say = () => rig.story.cue().cueText;
+    const action = /^(Pick|Give|Put)\b.{12,}/;
+    expect(rig.story.state.told).toBe(false);
+    expect(say()).toMatch(action);
+    rig.pick('fruit'); expect(say()).toMatch(action);
+    rig.at(SR.SELLERS.gran); rig.press(); expect(say()).toMatch(action);
+    rig.pick('herbs'); expect(say()).toMatch(action);
+    rig.at(SR.SELLERS.noodles); rig.press(); expect(say()).toMatch(action);
+    rig.pick('bowl'); expect(say()).toMatch(/^Put the bowl/);
+    rig.at(SR.MAT); rig.press(); expect(say()).toMatch(/^Pick up the posy/);
+    rig.pick('posy'); expect(say()).toMatch(/^Put the flowers/);
+    rig.at(SR.MAT); rig.press();
+    expect(rig.story.state.told).toBe(true);
+  });
   it('has every line in the phrase table (no series words, no foreign word, none from the banned list) and disposes twice', () => {
     for (const id of Object.keys(lines)) expect(phraseOf(id), id).toBe(lines[id]);
     const all = Object.values(lines).join(' ');
@@ -500,6 +516,50 @@ describe('Floating Market: landmark and walls', () => {
   });
 });
 
+// Beauty pass "first view" (floatingmarketfirstview.js): three clumps of two or three kit-size ferns on the lawn behind the near walkway; one merged mesh, look only.
+describe('Floating Market: first view', () => {
+  let FV, THREE, build;
+  beforeAll(async () => { THREE = await import('three'); FV = await import('../src/world/floatingmarketfirstview.js'); await import('../src/world/floatingmarketstageb.js'); build = (await import('../src/world/floatingmarket.js')).build; });
+  it('gives the same clumps every time (seeded, no random number or clock)', () => {
+    expect(FV.firstViewPlan()).toEqual(FV.firstViewPlan());
+    expect(readSource('src/world/floatingmarketfirstview.js')).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(/);
+  });
+  it('stands inside the bounds, off every path, the water and every collider; each fern shares a root with a neighbour', async () => {
+    const plan = FV.firstViewPlan(), cols = P.floatingMarketColliders();
+    for (const p of plan.ferns) {
+      expect(inside(p.x, p.z)).toBe(true);
+      expect(FV.firstViewOk(p.x, p.z), `${p.x},${p.z}`).toBe(true);
+      expect(P.onPath(p.x, p.z)).toBe(false);
+      expect(cols.some((c) => Math.hypot(p.x - c.x, p.z - c.z) < c.r + 0.3), 'in a collider').toBe(false);
+    }
+    plan.ferns.forEach((f) => expect(plan.ferns.some((b) => b !== f && Math.hypot(f.x - b.x, f.z - b.z) < 1.6), 'a fern shares a root with a neighbour').toBe(true));
+    expect(plan.ferns.length).toBeGreaterThanOrEqual(6);
+    for (const b of plan.ferns) expect(b.scale).toBeLessThanOrEqual(1);
+    expect(readSource('src/world/floatingmarketfirstview.js')).not.toMatch(/makeShrub|makeVine/);
+    for (const b of plan.ferns) for (const e of (await import('../src/world/floatingmarketbirds.js')).birdsPlan().egrets) expect(b.z > e.z + 1.5 || Math.abs(b.x - e.x) > 4, 'a bush between the walk and an egret').toBe(true);
+  });
+  it('caps its triangles (1500, one draw call), keeps LOW to half, draws nothing in LITE, and has no light', () => {
+    const hi = FV.makeFirstView('high'), lo = FV.makeFirstView('low'), lite = FV.makeFirstView('lite');
+    expect(FV.FIRSTVIEW.maxTriangles).toBeLessThanOrEqual(1500);
+    expect(hi.triangles).toBeGreaterThan(0);
+    expect(hi.triangles).toBeLessThanOrEqual(FV.FIRSTVIEW.maxTriangles);
+    expect(hi.drawCalls).toBe(1);
+    expect(lo.triangles).toBeLessThanOrEqual(hi.triangles / 2 + 1);
+    expect(lite.triangles).toBe(0);
+    expect(lite.drawCalls).toBe(0);
+    for (const s of [hi, lo, lite]) { expect(s.ferns.object.getObjectByProperty('isLight', true)).toBeUndefined(); s.ferns.dispose(); }
+  });
+  it('is wired into the life: LITE has none, reduced motion holds one frame, dispose twice is safe', () => {
+    const lives = [{ tier: null }, { tier: { bare: true } }, { tier: null, reducedMotion: true }].map((c) => build(new THREE.Scene()).life({ reducedMotion: false, ...c }));
+    expect(lives[0].group.getObjectByName('floatingmarket:firstview:ferns')).toBeTruthy();
+    expect(lives[1].group.getObjectByName('floatingmarket:firstview:ferns')).toBeUndefined();
+    const snap = (l) => JSON.stringify(l.group.getObjectByName('floatingmarket:firstview:ferns').matrixWorld.elements);
+    const a = snap(lives[2]); for (let i = 0; i < 50; i++) lives[2].update(0.1, i, { x: -20, z: 12 });
+    expect(snap(lives[2])).toEqual(a);
+    for (const l of lives) { l.dispose(); l.dispose(); }
+  });
+});
+
 // Beauty pass "wind and motion" (floatingmarketwind.js): the crowns, the roofs' cloth and the scenery boats move in the vertex shader; one new merged mesh of tall grass and six drifting leaves.
 describe('Floating Market: wind and motion', () => {
   let W, THREE, build;
@@ -673,6 +733,71 @@ describe('Floating Market: the ground (beauty pass)', () => {
     const [a, b] = snap(true), [c] = snap(false);
     expect(b).toBe(a); expect(c).toBe(a);
     expect(readSource('src/world/floatingmarketground.js')).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(/);
+  });
+});
+
+// ---- nature corners (beauty pass): a drift log and hyacinth mat in the water, a fallen palm, a stump and a coconut hollow on the lawn (src/world/floatingmarketnature.js) ------------------------------
+describe('Floating Market: nature corners (beauty pass)', () => {
+  let N, THREE, build;
+  beforeAll(async () => {
+    N = await import('../src/world/floatingmarketnature.js');
+    THREE = await import('three');
+    const { loadFloatingmarketStages } = await import('../src/world/floatingmarketstages.js');
+    await loadFloatingmarketStages();
+    build = (await import('../src/world/floatingmarket.js')).build;
+  });
+  const life = async (tier, rm = false) => { const s = new THREE.Scene(), l = build(s).life({ reducedMotion: rm, tier }); await l.natureReady; return { s, l }; };
+  const pos = (level) => N.natureGeometry(level).geometry.attributes.position;
+  const fernTris = (level) => N.fernSpots(level).length * N.FERN_TRIS[level];
+  const boats = () => [...P.allPads(), ...P.sceneryBoats()].map((b) => ({ x: b.x, z: b.z, hw: (b.w ?? P.BOAT.w) / 2 + 0.5, hd: (b.d ?? P.BOAT.d) / 2 + 0.1 }));
+  it('gives the same pieces every time, LOW at most half of what HIGH adds, LITE none', () => {
+    const hi = N.natureGeometry('high'), lo = N.natureGeometry('low');
+    expect(Array.from(N.natureGeometry('high').geometry.attributes.position.array)).toEqual(Array.from(hi.geometry.attributes.position.array));
+    expect(hi.triangles).toBeGreaterThan(900);
+    expect(lo.triangles + fernTris('low')).toBeLessThanOrEqual((hi.triangles + fernTris('high')) / 2 + 1);
+    expect(N.fernSpots('lite')).toEqual([]);
+    expect(N.natureLevel(null)).toBe('high'); expect(N.natureLevel({ name: 'low' })).toBe('low'); expect(N.natureLevel({ rung: 3 })).toBe('low'); expect(N.natureLevel({ bare: true })).toBe('lite');
+    expect(N.CORNERS.length).toBeLessThanOrEqual(8);
+    expect(N.fernSpots('high')).toEqual(N.fernSpots('high'));
+  });
+  it('keeps every piece inside the place, off the walks, every collider, the steps and the boats; the land pieces on the lawn, the water pieces in the canal', () => {
+    for (const level of ['high', 'low']) {
+      const p = pos(level);
+      for (let i = 0; i < p.count; i++) {
+        const x = p.getX(i), z = p.getZ(i), y = p.getY(i);
+        const c = N.CORNERS.reduce((a, b) => (Math.hypot(x - a.x, z - a.z) < Math.hypot(x - b.x, z - b.z) ? a : b));
+        expect(inside(x, z), `${c.id} in the place`).toBe(true);
+        expect(P.pathGap(x, z), `${c.id} off the walks (${x}, ${z})`).toBeGreaterThan(0.05);
+        expect(inCollider(x, z, 0), `${c.id} off colliders`).toBe(false);
+        expect(y, `${c.id} not far under the ground`).toBeGreaterThanOrEqual(c.zone === 'lawn' ? -0.12 : -0.3);
+        if (c.zone === 'lawn') expect(P.inWater(x, z), `${c.id} on land (${x}, ${z})`).toBe(false);
+        else {
+          expect(P.inWater(x, z), `${c.id} in the canal`).toBe(true);
+          expect(boats().some((b) => Math.abs(x - b.x) < b.hw && Math.abs(z - b.z) < b.hd), `${c.id} clear of the boats (${x}, ${z})`).toBe(false);
+        }
+      }
+    }
+    for (const f of N.fernSpots('high')) { expect(P.pathGap(f.x, f.z)).toBeGreaterThan(0.3); expect(P.inWater(f.x, f.z)).toBe(false); expect(inCollider(f.x, f.z, 0.1)).toBe(false); }
+  });
+  it('stays under 2,500 new triangles in two new draws, no collider, no light, no shadow cast, and takes everything away on dispose', async () => {
+    expect(N.natureGeometry('high').triangles + fernTris('high')).toBeLessThanOrEqual(N.NATURE_LIMITS.triangles);
+    expect(build(new THREE.Scene()).colliders).toEqual(P.floatingMarketColliders());
+    const { s, l } = await life(null);
+    const mesh = s.children.filter((o) => o.name === 'floatingmarket:nature');
+    expect(mesh.length).toBe(1); expect(mesh[0].castShadow).toBe(false);
+    expect(l.natureStats.drawCalls).toBe(N.NATURE_LIMITS.draws);
+    expect(l.natureStats.triangles).toBeLessThanOrEqual(N.NATURE_LIMITS.triangles);
+    let lights = 0; s.traverse((o) => { if (o.isLight) lights++; });
+    expect(lights).toBe(0);
+    l.dispose(); l.dispose();
+    expect(s.children.some((o) => o.name === 'floatingmarket:nature')).toBe(false);
+    const lite = await life({ bare: true }); expect(lite.s.children.some((o) => o.name === 'floatingmarket:nature')).toBe(false); lite.l.dispose();
+  });
+  it('holds one steady frame under reduced motion, and draws no random number and no clock', async () => {
+    const snap = async (rm) => { const { s, l } = await life(null, rm); const m = s.children.find((o) => o.name === 'floatingmarket:nature'); const a = Array.from(m.geometry.attributes.position.array).join(); for (let i = 0; i < 20; i++) l.update(0.1, i, { x: 0, z: 12 }); const b = Array.from(m.geometry.attributes.position.array).join(); l.dispose(); return [a, b]; };
+    const [a, b] = await snap(true), [c] = await snap(false);
+    expect(b).toBe(a); expect(c).toBe(a);
+    expect(readSource('src/world/floatingmarketnature.js')).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(/);
   });
 });
 

@@ -13,11 +13,12 @@ import { withLocalUuids } from './localuuids.js';
 import { DISCS } from '../rivalclans.js';
 import { tintGround, once } from './dressing.js';
 import { forestFloorMesh, woodsFloorTint } from './forestfloor.js';
-import { woodsBeauty } from './woodsbeauty.js'; import { addFireflies } from './woodsfireflies.js';
+import { dressWoods } from './woodsgroundkit.js';
+import { woodsBeauty } from './woodsbeauty.js'; import { addFireflies } from './woodsfireflies.js'; import { addUndergrowth } from './woodsundergrowth.js'; import { addWoodsLeaves, addWoodsSway } from './woodswind.js'; import { addRockBark } from './woodsrockbark.js';
 import { phrase } from '../clanphrases.js';
 import { growOn } from '../grow.js';
 import { coreStreams, streamTree, streamSmall } from './streamcore.js';
-import * as south from './woodssouth.js';
+import * as south from './woodssouth.js'; import { dressGreatOak, dressFallenLog } from './woodslandmark.js';
 
 // =============================================================================
 // The Woods.
@@ -729,10 +730,7 @@ export function build(/** @type {import('three').Scene} */ scene, { water = {}, 
   const G = growOn() ? grownWoods() : null;
   grownTint = G ? southTint() : null;
   b.applySky(scene, 0xa8d8c0, 0xd0ead8);
-  // The ground, shaded under the trees, with leaf litter and moss patches
-  // (forestfloor.js); the clearing stays sunny. A shade deeper and less blue
-  // than the park's lawn green it used to share (0x5f9a4a, still the
-  // groundBounce below).
+  // The ground, shaded under the trees (forestfloor.js); the clearing stays sunny. Painted by woodsgroundkit.js below.
   const groundMesh = b.ground(120, 0x547f3e, { surface: 'grass' });
   tintGround(groundMesh, woodsGroundTint);
   scene.add(groundMesh);
@@ -826,7 +824,7 @@ export function build(/** @type {import('three').Scene} */ scene, { water = {}, 
   // --- the fallen log -----------------------------------------------------------
   // Three colliders 1.6 m apart along it, so a cat walks round it rather than
   // through it, and a perch on top at its middle.
-  scene.add(b.fallenLog(FALLEN_LOG.x, FALLEN_LOG.z, FALLEN_LOG.length, FALLEN_LOG.yaw));
+  scene.add(dressFallenLog(b.fallenLog(FALLEN_LOG.x, FALLEN_LOG.z, FALLEN_LOG.length, FALLEN_LOG.yaw), FALLEN_LOG.length, { quality: water.quality }));
   for (const k of [-1, 0, 1]) {
     addC(r2(FALLEN_LOG.x + k * 1.6 * Math.sin(FALLEN_LOG.yaw)), r2(FALLEN_LOG.z + k * 1.6 * Math.cos(FALLEN_LOG.yaw)), 0.4);
   }
@@ -848,7 +846,7 @@ export function build(/** @type {import('three').Scene} */ scene, { water = {}, 
   );
   limb.rotation.z = Math.PI / 2;
   limb.position.set(-0.6 / s, 1.9 / s, 0);
-  oak.add(limb);
+  oak.add(limb); dressGreatOak(oak, { quality: water.quality }); // the grown trunk and limb (woodslandmark.js)
   scene.add(oak);
   addC(GREAT_OAK.x, GREAT_OAK.z, GREAT_OAK.r);
   for (const { x, z, r } of CHAIN_ROCKS) {
@@ -891,7 +889,8 @@ export function build(/** @type {import('three').Scene} */ scene, { water = {}, 
   // The clan's den and the leader's rock, in the camp disc (camp.js). Every
   // device draws it, Legacy too, whatever the picks.
   addCamp(scene, { colliders }, 'woods');
-  addFireflies(scene, { colliders, paths: WOODS_PATHS, clearing: CLEARING, waters: WOODS_WATERS, quality: water.quality, reducedMotion: water.reducedMotion }); // dusk fireflies: one Points, 0 triangles (woodsfireflies.js)
+  addFireflies(scene, { colliders, paths: WOODS_PATHS, clearing: CLEARING, waters: WOODS_WATERS, quality: water.quality, reducedMotion: water.reducedMotion }); addRockBark(scene, { quality: water.quality }); addUndergrowth(scene, { colliders, paths: WOODS_PATHS, keep: KEEP_CLEAR, quality: water.quality, reducedMotion: water.reducedMotion }); addWoodsLeaves(scene, { colliders, paths: WOODS_PATHS, waters: WOODS_WATERS, decks: DECKS, trees: treeSpots }, water.quality, water.reducedMotion); // dusk fireflies (woodsfireflies.js); the undergrowth drifts (woodsundergrowth.js, the kit loads lazily)
+  dressWoods(scene, groundMesh, { paths: WOODS_PATHS, trees: beautyTrees, colliders }, water); // the painted floor and its few stones and tufts (woodsgroundkit.js)
   // --- the south strip (bigger areas) -----------------------------------------------
   // After everything of the core, so the core's objects, colliders and
   // perches keep their order; wholly under local uuids, so the build's
@@ -913,7 +912,7 @@ export function build(/** @type {import('three').Scene} */ scene, { water = {}, 
     perches.push(...south.southTreePerches(), ...south.SOUTH_PERCHES);
   }
 
-  return {
+  addWoodsSway(scene, { quality: water.quality, reducedMotion: water.reducedMotion, beds: [{ mesh: reedMesh, amp: 0.3, top: 1 }, { mesh: fernMesh, amp: 0.14, top: 0.5 }, { mesh: brambleMesh, amp: 0.07, top: 0.9 }] }); return {
     name: 'The Woods',
     colliders,
     bounds: { ...(G ? G.bounds : BOUNDS) },
