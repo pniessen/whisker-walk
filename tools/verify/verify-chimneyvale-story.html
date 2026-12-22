@@ -1,0 +1,166 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Chimney Valley slice 3: the story (The Balloon Morning) and the balloon ride, from the cat's eye</title>
+<style>html,body{margin:0;overflow:hidden;background:#000}</style>
+<!-- Chimney Valley slice 3 (the story). The built place with its life and the first-light look, and the REAL story started through src/placestory/hook.js and the story host, a scripted cat playing it: the bun by the baker's bench,
+     the waiting basket with its loose red lines and their glow, a line carried to the lit stake and tied, the balloon filling, the step, and the ride (the ride kit's own camera, session.fair driven as the walk does) rising, floating and coming down.
+     Driven by tools/verify/chimneyvale-story-shot.mjs: window.__shot(name) plays the script forward to the named moment (names in order), window.__stats(). Not the whole walk: no post effects, HUD or sound.
+     The walk's carry list is a small stand-in here (things lie where they are put and follow the cat's mouth). ?seed=N picks the walk's seed (so which ring waits). -->
+<script type="module">
+  import * as THREE from 'three';
+  import { setUpRenderer } from '/src/boot/rendersetup.js';
+  import { createSun, createFill } from '/src/render/rig.js';
+  import { applyDusk } from '/src/render/dusk.js';
+  import { buildCat } from '/src/cat/model.js';
+  import { loadChimneyvaleStages } from '/src/world/chimneyvalestages.js';
+  import { build } from '/src/world/chimneyvale.js';
+  import { createPeopleKit, lodNearFor } from '/src/people/index.js';
+  import { startPlaceStory, loadPlaceStory } from '/src/placestory/hook.js';
+  import * as SR from '/src/placestory/chimneyvale/beats.js';
+  import { RINGS } from '/src/world/chimneyvaleplan.js';
+
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  document.body.append(renderer.domElement);
+  const env = setUpRenderer(renderer, true);
+  renderer.setPixelRatio(1);
+  await loadChimneyvaleStages();
+  const scene = new THREE.Scene();
+  const area = build(scene);
+  scene.environment = env;
+  scene.environmentIntensity = 0.5;
+  const sun = createSun();
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  Object.assign(sun.shadow.camera, { left: -45, right: 45, top: 45, bottom: -45, near: 1, far: 200 });
+  const fill = createFill(area.groundBounce);
+  scene.add(sun, fill);
+  if (area.evening) applyDusk({ scene, sun, fill, areaData: area });
+  const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.1, 300);
+  const cat = buildCat('tabby');
+  scene.add(cat);
+  const gy = (x, z) => area.ground.y(x, z);
+  const life = area.life({ people: createPeopleKit, lodNear: () => lodNearFor(0), ground: area.ground, reducedMotion: false });
+
+  const things = new Map();
+  const mouth = { held: null };
+  const carry = {
+    mouth,
+    items: {
+      list: [],
+      addHidden(c) { const it = { ...c, story: false, onGround: false }; it.mesh.visible = false; scene.add(it.mesh); things.set(c.id, it); this.list.push(it); return it; },
+      placeAt(id, x, z) { const it = things.get(id); it.mesh.position.set(x, gy(x, z), z); it.mesh.visible = true; it.onGround = true; },
+      showAt() {}, hold() {},
+      take(id) { const it = things.get(id); if (!it) return; it.mesh.removeFromParent(); things.delete(id); this.list.splice(this.list.indexOf(it), 1); },
+    },
+  };
+
+  const state = { placeStories: {}, walks: { chimneyvale: 0 } };
+  const toasts = [];
+  const seed = Number(new URLSearchParams(location.search).get('seed') ?? 11); // (the host draws the waiting ring from the walk's seed)
+  const walk = {
+    scene, areaData: area, ground: area.ground, reducedMotion: false, seed, camera,
+    progression: { state, savePlaceStory: () => false },
+    hud: { toast: (text, pts, opts) => { toasts.push(text); opts?.onShown?.(); }, setToastHold() {} },
+    log: { awardOnce: () => 0 }, audio: {},
+    player: { perchY: 0, inputActive: false, inputDirection: () => ({ x: 0, z: 0 }) },
+  };
+  const session = { cat, carry, story: null, fx: { burst() {} }, pounceTime: 0, perched: null, leaping: false, fair: null, idleTime: 0 };
+  walk.session = session;
+  await loadPlaceStory('chimneyvale', false);
+  startPlaceStory(session, { sessionStore: { isCurrent: () => true }, areaId: 'chimneyvale', note: (where, err) => console.error(where, err), walk });
+  const story = session.story;
+  if (!story) throw new Error('no story for chimneyvale');
+  const { running } = await import('/src/placestory/chimneyvale/index.js');
+  const ring = running.now.ring;
+  const home = RINGS[ring], stakes = SR.stakesFor(ring), stool = SR.stoolFor(ring), linesAt = SR.linesFor(ring);
+
+  let clock = 0, heading = 0, fixed = null;
+  const riding = () => !!running.now?.ride?.riding;
+  const place = () => {
+    if (riding()) return; // the ride kit places the camera while she is in the basket
+    const c = cat.position;
+    if (fixed) { camera.position.set(fixed.at[0], fixed.at[1], fixed.at[2]); camera.lookAt(fixed.look[0], fixed.look[1], fixed.look[2]); return; }
+    const sx = Math.sin(heading), cz = Math.cos(heading);
+    camera.position.set(c.x - sx * 4.6 + cz * 1.2, c.y + 2.3, c.z - cz * 4.6 - sx * 1.2);
+    camera.lookAt(c.x + sx * 3, c.y + 0.8, c.z + cz * 3);
+  };
+  const frame = (dt) => {
+    for (const [id, it] of things) {
+      if (mouth.held?.id === id) it.mesh.position.set(cat.position.x + Math.sin(heading) * 0.55, cat.position.y + 0.3, cat.position.z + Math.cos(heading) * 0.55);
+    }
+    place();
+    clock += dt;
+    session.fair?.update?.(dt, clock, { cat, player: walk.player, session });
+    story.update(dt, clock, cat.position);
+    life.update(dt, clock, cat.position, camera, session);
+  };
+  const wait = (secs, until = () => false) => { for (let i = 0; i < secs * 30 && !until(); i++) frame(1 / 30); };
+  const toward = (p) => { heading = Math.atan2(p.x - cat.position.x, p.z - cat.position.z); cat.rotation.y = heading + Math.PI; };
+  const put = (p) => { cat.position.set(p.x, gy(p.x, p.z), p.z); };
+  const press = () => { story.offer({ cat: { position: cat.position }, prompt: null }, () => {}); story.interact(); };
+  const catAt = (p, face, secs = 0.6) => { put(p); toward(face); wait(secs); };
+  const cam = (at, lk, widen = true) => { const f = widen && innerWidth < 600 ? 1.6 : 1; fixed = { at: [lk[0] + (at[0] - lk[0]) * f, at[1] + (f - 1) * 1.2, lk[2] + (at[2] - lk[2]) * f], look: lk }; place(); };
+  const carryTo = (name, p) => { const id = `story-chimneyvale-${name}`, it = things.get(id); put(it.mesh.position); mouth.held = { id }; toward(p); wait(0.3); };
+  const tie = (i) => { carryTo(`line${i}`, stakes[i]); catAt({ x: stakes[i].x + 0.9, z: stakes[i].z + 0.4 }, stakes[i], 0.3); press(); mouth.held = null; wait(0.4); };
+  const baker = { x: -23.5, z: 11.8 };
+  const south = ring < 3 ? 1 : -1; // the way the field opens (toward the lines)
+  const SHOTS = {
+    'bun': () => { // the baker's bench: the warm bun on the ground in front of it, the bun picture over it
+      fixed = null;
+      catAt({ x: baker.x + 2.2, z: baker.z - 3.4 }, SR.BUN_AT, 0.6);
+      cam([baker.x + 4.2, gy(baker.x, baker.z) + 2.4, baker.z - 5.4], [baker.x - 0.6, gy(baker.x, baker.z) + 0.9, baker.z + 0.6]);
+    },
+    'field': () => { // the field from the lane's end: five balloons in the sky and the one that waits
+      fixed = null;
+      catAt({ x: home.x - 3.2, z: home.z + south * 9.4 }, home, 0.8);
+      cam([home.x - 6.4, gy(home.x, home.z) + 3.4, home.z + south * 13.6], [home.x - 0.5, gy(home.x, home.z) + 2.4, home.z - south * 1]);
+    },
+    'lines': () => { // the loose red lines, their glow, the bubble, the lit stake
+      fixed = null;
+      catAt({ x: linesAt[1].x - 1.6, z: linesAt[1].z + south * 1.4 }, linesAt[1], 0.6);
+      cam([linesAt[1].x - 5.2, gy(home.x, home.z) + 2.2, linesAt[1].z + south * 2.6], [home.x + 0.4, gy(home.x, home.z) + 1.0, home.z + south * 2.4]);
+    },
+    'tie-1': () => { // the first line tied: the yellow bow, the tether, the next stake glowing
+      fixed = null; tie(0);
+      cam([home.x - 5.4, gy(home.x, home.z) + 2.6, home.z + south * 5.6], [home.x, gy(home.x, home.z) + 1, home.z]);
+    },
+    'tie-3': () => { // all three tied: the balloon fills and stands over the basket on its ropes
+      fixed = null; tie(1); tie(2);
+      wait(1.6);
+      cam([home.x - 5.8, gy(home.x, home.z) + 3.2, home.z + south * 9.4], [home.x, gy(home.x, home.z) + 2.6, home.z]);
+    },
+    'step': () => { // the filled balloon, the basket on its tethers, the step and the "step in" picture
+      fixed = null; wait(2.4);
+      catAt({ x: stool.x - 1.6, z: stool.z + south * 0.8 }, stool, 0.5);
+      cam([stool.x - 5.0, gy(home.x, home.z) + 2.4, stool.z + south * 4.6], [home.x, gy(home.x, home.z) + 1.6, home.z + 0.4]);
+    },
+    'ride-up': () => { // she has stepped in: the basket floats up (the ride kit's camera)
+      fixed = null; put({ x: stool.x, z: stool.z }); toward(home); wait(0.3);
+      press(); wait(1.6); wait(2.6);
+    },
+    'ride-top': () => { // floating at the top: the level camera over the field, the valley and the five balloons
+      wait(8);
+    },
+    'ride-lap': () => { // a quarter of a lap later, another way round
+      wait(14);
+    },
+    'ride-down': () => { // "Come down": half way down
+      press(); wait(2.0);
+    },
+    'landed': () => { // set down by the step; the balloon stays tied
+      wait(4); fixed = null;
+      cam([home.x - 6.0, gy(home.x, home.z) + 3.0, stool.z + south * 6.4], [home.x, gy(home.x, home.z) + 2.6, home.z]);
+    },
+  };
+  window.__spots = Object.keys(SHOTS);
+  window.__shot = (name) => {
+    camera.aspect = innerWidth / innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(innerWidth, innerHeight);
+    SHOTS[name]();
+    renderer.render(scene, camera);
+    return name;
+  };
+  window.__stats = () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, ring, beat: running.now.beat, toasts: toasts.length, state: running.now.state, riding: riding() });
+  window.__ready = true;
+</script>
