@@ -5,7 +5,7 @@ import { ST } from './lakefenstages.js';
 import * as P from './lakefenplan.js';
 import * as K from './lakefenkit.js';
 import { hash01 } from './hashmath.js';
-import { createLakefenLife } from './lakefenlife.js';
+import { createLakefenLife } from './lakefenlife.js'; import { addWind } from './lakefenwind.js'; // addWind: the breeze (lakefenwind.js)
 import { stageBark, toGeometry } from './lakefenbark.js';
 import { addGround } from './lakefenground.js';
 import { addLandmark } from './lakefenlandmark.js';
@@ -108,7 +108,7 @@ ST.b = Object.freeze({
   },
   colliders: () => [],
   life(/** @type {Parameters<typeof createLakefenLife>[0]} */ ctx) { // the spruces' wind rides on the life's own update and goes with it
-    const l = addLandmark(addGround(createLakefenLife(ctx), ctx), ctx), mine = plants;
+    const l = addWind(addLandmark(addGround(createLakefenLife(ctx), ctx), ctx), ctx), mine = plants;
     let T = 0;
     return { ...l, update(/** @type {number} */ dt, /** @type {number} */ t, /** @type {{ x: number, z: number } | undefined} */ cat, /** @type {{ position: { x: number, z: number } } | undefined} */ cam) { T += Math.min(dt, 0.1); l.update(dt, t, cat, cam); mine?.update(T, cat); }, dispose() { l.dispose(); mine?.dispose(); if (plants === mine) plants = null; } };
   },
