@@ -1,0 +1,17 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Landscape 3-D map: contact sheet</title>
+<style>html,body{margin:0;background:#111;font:13px system-ui;color:#eee}.g{display:grid;grid-template-columns:repeat(4,480px)}figure{margin:0;position:relative}img{width:480px;height:300px;object-fit:cover;display:block}figcaption{position:absolute;left:4px;top:4px;background:#000a;padding:1px 6px;border-radius:4px}</style>
+<div class="g" id="g"></div>
+<script type="module">
+// A contact sheet of the pictures shots.mjs took (?dir=r1&files=a.png,b.png): four across, each with its name.
+const q = new URLSearchParams(location.search), dir = q.get('dir') ?? '', g = document.getElementById('g');
+const files = (q.get('files') ?? '').split(',').filter((f) => /^[\w.-]+\.png$/.test(f));
+for (const f of files) {
+  const fig = document.createElement('figure'), img = document.createElement('img'), cap = document.createElement('figcaption');
+  img.src = `./${encodeURIComponent(dir)}/${f}`; cap.textContent = f.replace(/\.png$/, '');
+  fig.append(img, cap); g.append(fig);
+}
+Promise.all([...document.images].map((i) => i.decode().catch(() => {}))).then(() => { window.__ready = true; });
+window.__shot = async (n) => n;
+</script>
