@@ -888,3 +888,51 @@ describe('people pass: the reef divers', () => {
   });
 });
 }
+
+// ---------- beauty pass 8: big plants (the Kelp Garden's kelp as plants; src/world/reefkelp.js) ----------
+
+describe('pass 8: the kelp plants', () => {
+  const KP = () => import('../src/world/reefkelp.js');
+  const dressed = async (tier) => { const scene = new THREE.Scene(); build(scene, {}); const kelp = scene.getObjectByName('reef:kelp'); const was = kelp.geometry.attributes.position.count / 3; const m0 = Array.from(kelp.instanceMatrix.array); const { dressKelp } = await KP(); const look = dressKelp({ scene, tier }); return { kelp, was, look, m0, tris: kelp.geometry.attributes.position.count / 3 }; };
+  it('HIGH: every plant is 66 triangles, the garden gains under 5,000 net, same mesh, same instances (so nothing near a path or collider moves)', async () => {
+    const { kelp, was, look, m0, tris } = await dressed({ name: 'high', shadows: true, rung: 0 });
+    expect(look).toBe('high'); expect(kelp.userData.kelpPlants).toBe('high');
+    expect(was).toBe(24); expect(tris).toBe(66);
+    expect((tris - was) * kelp.count).toBeLessThanOrEqual(5000);
+    expect(Array.from(kelp.instanceMatrix.array)).toEqual(m0); // no instance moved
+    expect(kelp.count).toBe(P.scatterKelp().length);
+    for (let i = 0; i < kelp.count; i++) for (const [kx, kz, kr] of P.KEEP_OUT) expect(Math.hypot(kelp.instanceMatrix.array[i * 16 + 12] - kx, kelp.instanceMatrix.array[i * 16 + 14] - kz)).toBeGreaterThanOrEqual(kr); // off the spawn, the ladder and the story's places
+  });
+  it('LOW draws about half (at most 34 of 66), LITE and the bare rung keep the old ribbons', async () => {
+    const low = await dressed({ name: 'low', shadows: false, rung: 3 });
+    expect(low.look).toBe('low'); expect(low.tris).toBeLessThanOrEqual(34); expect(low.tris * 2).toBeLessThanOrEqual(66 + 2);
+    for (const tier of [{ name: 'lite', shadows: false, rung: 5 }, { name: 'lite', shadows: false, rung: 7, bare: true }]) {
+      const lite = await dressed(tier);
+      expect(lite.look).toBeNull(); expect(lite.tris).toBe(24); expect(lite.kelp.userData.kelpPlants).toBeUndefined();
+    }
+  });
+  it('is the same every time, and a plant is one root: a holdfast under 0.2 m wide at the foot, stalks that keep 6 cm to the top, nothing loose', async () => {
+    const { kelpPlantGeometry } = await KP();
+    const a = kelpPlantGeometry('high'); const b = kelpPlantGeometry('high');
+    expect(Array.from(a.attributes.position.array)).toEqual(Array.from(b.attributes.position.array));
+    const p = a.attributes.position; let footW = 0; let top = 0; let outX = 0;
+    for (let i = 0; i < p.count; i++) {
+      if (p.getY(i) < 0.02) footW = Math.max(footW, Math.hypot(p.getX(i), p.getZ(i)) * 2);
+      if (p.getY(i) > 0.99) top = Math.max(top, Math.hypot(p.getX(i) - 0.04, p.getZ(i) - 0.03) * 2);
+      outX = Math.max(outX, Math.hypot(p.getX(i), p.getZ(i)));
+      expect(p.getY(i)).toBeGreaterThanOrEqual(-0.02); expect(p.getY(i)).toBeLessThanOrEqual(1.12); // (a blade may stand a little above the stalk tip)
+    }
+    expect(footW).toBeLessThanOrEqual(0.2); expect(footW).toBeGreaterThan(0.1); expect(top).toBeGreaterThanOrEqual(0.06); expect(outX).toBeLessThan(0.7);
+    for (let t = 0; t < p.count / 3; t++) { // no collapsed triangle
+      const v = [0, 1, 2].map((k) => [p.getX(t * 3 + k), p.getY(t * 3 + k), p.getZ(t * 3 + k)]);
+      const cross = [(v[1][1] - v[0][1]) * (v[2][2] - v[0][2]) - (v[1][2] - v[0][2]) * (v[2][1] - v[0][1]), (v[1][2] - v[0][2]) * (v[2][0] - v[0][0]) - (v[1][0] - v[0][0]) * (v[2][2] - v[0][2]), (v[1][0] - v[0][0]) * (v[2][1] - v[0][1]) - (v[1][1] - v[0][1]) * (v[2][0] - v[0][0])];
+      expect(Math.hypot(...cross)).toBeGreaterThan(1e-7);
+    }
+  });
+  it('dressing twice changes nothing more, and the sway stays the shader\'s (time 0 is the still frame reduced motion holds)', async () => {
+    const { kelp } = await dressed({ name: 'high', shadows: true, rung: 0 });
+    const geo = kelp.geometry; const scene = new THREE.Group(); scene.add(kelp); const { dressKelp } = await KP();
+    expect(dressKelp({ scene, tier: null })).toBeNull(); expect(kelp.geometry).toBe(geo);
+    expect(kelp.material.userData.kelpTime.value).toBe(0);
+  });
+});

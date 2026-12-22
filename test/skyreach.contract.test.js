@@ -317,6 +317,24 @@ describe('first view (skyreachfirst.js)', () => {
     w.life.dispose();
     expect(meshes(w.scene)).toHaveLength(0);
   });
+
+  // Row 4 (round two): wind and motion. The same tussocks sway in the kit's gusts through their material; nothing new is drawn.
+  it('wind: the tussocks sway with the clock, the pebbles do not, and reduced motion holds one still frame', () => {
+    const key = (/** @type {THREE.Scene} */ sc, /** @type {string} */ n) => /** @type {THREE.Mesh} */ (sc.getObjectByName(n)).material.customProgramCacheKey();
+    const step = (/** @type {any} */ w, /** @type {number} */ t) => w.life.update(1 / 30, t, { x: -9, z: 0 }, { position: { y: 2 } }, undefined);
+    const w = walk();
+    expect(key(w.scene, 'skyreach:tussocks')).toContain('grasswind');
+    expect(key(w.scene, 'skyreach:pebbles')).not.toContain('grasswind');
+    expect(meshes(w.scene)).toHaveLength(2); // no new draw call
+    const fv = /** @type {any} */ (w.life).firstView;
+    step(w, 1);
+    const t1 = fv.wind.uniforms.uTime.value;
+    step(w, 9);
+    expect(fv.wind.uniforms.uTime.value).not.toBe(t1);
+    const r = walk(null, true), rv = /** @type {any} */ (r.life).firstView, t0 = rv.wind.uniforms.uTime.value;
+    step(r, 1); step(r, 9);
+    expect(rv.wind.uniforms.uTime.value).toBe(t0);
+  });
 });
 
 describe('landmark and walls (skyreachlandmark.js)', () => {
