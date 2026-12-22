@@ -928,3 +928,68 @@ describe('cut scenes: Park', () => {
     }
   });
 });
+
+// Landmark and walls (src/world/parkstone.js): the fountain's basin and spire and the four seat-wall stones carry painted stone courses
+// (a fragment shader on a cloned material): no triangle, mesh, collider or perch is added; the low tier (and so lite) keeps the flat stone.
+describe('City Park — stone courses on the fountain and the seat wall (landmark and walls)', async () => {
+  const { SEAT_STONES, STONE_KEY, STONE_LOOKS } = await import('../src/world/parkstone.js');
+  const low = { water: { quality: { name: 'low' } } };
+  const painted = (scene) => {
+    const out = [];
+    scene.traverse((o) => { if (o.isMesh && o.material?.userData?.parkStone) out.push(o); });
+    return out;
+  };
+  const tris = (scene) => {
+    let n = 0;
+    scene.traverse((o) => { if (o.isMesh) n += (o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count) / 3; });
+    return n;
+  };
+
+  it('paints the basin, the spire and the four seat stones, and nothing else', () => {
+    const kinds = painted(built().scene).map((m) => m.material.userData.parkStone).sort();
+    expect(kinds).toEqual(['basin', 'seat', 'seat', 'seat', 'seat', 'spire']);
+    for (const m of painted(built().scene)) expect(m.material.customProgramCacheKey()).toBe(`${STONE_KEY}-${m.material.userData.parkStone}`);
+    expect(Object.keys(STONE_LOOKS).sort()).toEqual(['basin', 'seat', 'spire']);
+    expect(SEAT_STONES.length).toBe(4);
+  });
+
+  it('adds no triangle: the same scene with the low tier has the same shapes', () => {
+    const hiTris = tris(built().scene), loTris = tris(built(low).scene);
+    expect(hiTris - loTris).toBeLessThan(2000); // the low tier drops other passes only (glints, dapples, kite)
+    const hi = built().scene, lo = built(low).scene;
+    for (const name of ['fountainBasin', 'fountainSpire']) {
+      const a = hi.getObjectByName(name).geometry, b = lo.getObjectByName(name).geometry;
+      expect(a.attributes.position.count).toBe(b.attributes.position.count);
+    }
+  });
+
+  it('keeps the stone as it was on the low tier, and is the same on every build', () => {
+    expect(painted(built(low).scene).length).toBe(0);
+    const a = painted(built().scene).map((m) => [m.position.x, m.position.y, m.position.z, m.material.userData.parkStone]);
+    const b = painted(built().scene).map((m) => [m.position.x, m.position.y, m.position.z, m.material.userData.parkStone]);
+    expect(a).toEqual(b);
+  });
+
+  it('keeps the stones out of the merge, with their own material, colour and light response', () => {
+    const { scene } = built();
+    for (const m of painted(scene)) {
+      expect(m.userData.noMerge).toBe(true);
+      expect(m.material.map).toBeFalsy();
+    }
+    const basin = scene.getObjectByName('fountainBasin');
+    expect(basin.material.color.getHex()).toBe(FOUNTAIN_STONE.color);
+    expect(basin.material.roughness).toBe(FOUNTAIN_STONE.roughness);
+  });
+
+  it('puts the seat-stone shader on the same stones the trial climbs, with their own half heights', () => {
+    const { scene } = built();
+    const seats = painted(scene).filter((m) => m.material.userData.parkStone === 'seat');
+    for (const m of seats) {
+      expect(SEAT_STONES.some(([x, z]) => Math.abs(m.position.x - x) < 1e-6 && Math.abs(m.position.z - z) < 1e-6)).toBe(true);
+    }
+    const shader = { uniforms: {}, vertexShader: '#include <common>\n#include <begin_vertex>', fragmentShader: '#include <common>\n#include <color_fragment>' };
+    seats[0].material.onBeforeCompile(shader);
+    expect(shader.fragmentShader).toContain('stoneTone()');
+    expect(shader.uniforms.uStoneA.value.z).toBeGreaterThan(0.5); // the half of a 1.15 m or taller stone
+  });
+});
