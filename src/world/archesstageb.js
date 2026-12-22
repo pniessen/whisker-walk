@@ -8,7 +8,8 @@ import * as K from './hollowkit.js';
 import { hash01 } from './hashmath.js';
 import { createArchesLife } from './archeslife.js';
 import { withBigPlants } from './archesplants.js';
-import { strata, finGeometries, archGeometry, rockBlob, disc, cairn, offPath } from './archesparts.js';
+import { archGeometry, rockBlob, disc, cairn, offPath } from './archesparts.js';
+import { weather, layeredFin, layeredColumn, pedestalColumn, chipRock, roughArch } from './archesrock.js';
 
 const L = P.LOOK;
 const STONE = 0xc4764c; // the fallen blocks and cairns: a little lighter than the fins
@@ -17,23 +18,23 @@ const DRY = 0x9a6244, CRACK = 0x6a3e2a; // a dry pothole's floor, its cracks
 function drawFins(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M) {
   P.FINS.forEach((f, i) => {
     const h = P.FIN_MAZE.height * (0.92 + hash01(f.x, i, 11) * 0.16);
-    for (const g of finGeometries(f.x, f.z0, f.z1, f.r, h, i)) kit.put('fins', M.paint, strata(g, L.rock, L.rockShade, i * 1.7));
+    for (const g of [layeredFin(f.x, f.z0, f.z1, f.r, h, i)]) kit.put('fins', M.paint, weather(g, L.rock, L.rockShade, i * 1.7 + 3));
   });
 }
 
 function drawBalancedRock(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M) {
   const { x, z, boulder, pedestal } = P.BALANCED_ROCK;
-  const neck = new THREE.CylinderGeometry(0.85, 1.6, pedestal, 10, 4); // a tapering pedestal: wide foot, slim neck
-  kit.put('balance', M.paint, strata(K.place(neck, x, pedestal / 2, z), L.rock, L.rockShade, 4, 0.7));
-  kit.put('balance', M.paint, strata(K.place(new THREE.SphereGeometry(boulder / 2, 12, 8), x + 0.1, pedestal + boulder * 0.42, z, { sx: 1.05, sy: 0.9, sz: 1.0 }), 0xc26a44, L.rockShade, 9, 0.6)); // the 3 m boulder
+  const neck = pedestalColumn(x, z, 1.5, 0.82, pedestal, 4, { band: 0.55 }); // one uneven column, narrowing to the top, the rock beds cut into its surface
+  kit.put('balance', M.paint, weather(neck, L.rock, L.rockShade, 7, { band: 0.4, foot: 0 }));
+  kit.put('balance', M.paint, weather(layeredColumn(x + 0.1, z, 0.8, 0.7, boulder * 0.92, 9, { band: 0.6, amp: 0.1, sides: 12, y0: pedestal - 0.15, rx: 1.05, ctrl: 0.9, bulge: 0.78 }), 0xc26a44, L.rockShade, 9, { band: 0.45 })); // the 3 m boulder, in beds
 }
 
 function drawBowl(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M) {
   const B = P.BOWL;
-  P.bowlRim().forEach((r, i) => kit.put('rocks', M.paint, K.paint(rockBlob(r.x, r.z, r.r, 30 + i), L.rock, hash01(r.x, r.z, 5) * 2 - 1))); // the rim: a ring of low rocks round the pale bowl floor (the ground's tint), left open where a path comes in
+  P.bowlRim().forEach((r, i) => kit.put('rocks', M.paint, weather(chipRock(rockBlob(r.x, r.z, r.r, 30 + i), r.x, r.z, 30 + i), L.rock, L.rockShade, 30 + i, { band: 0.32 }))); // the rim: a ring of low rocks round the pale bowl floor (the ground's tint), left open where a path comes in
   const west = B.x - 7.5, mid = B.z - 1 - B.archWide / 2; // the freestanding arch: spans along z, its two legs on the west rim (the plan's colliders)
   putArch(kit, M, archGeometry(west, mid, B.archWide, B.archTall, 0.62, { depth: 1.5, yaw: Math.PI / 2 }), L.rock, 2);
-  kit.put('balance', M.paint, strata(K.place(new THREE.SphereGeometry(1, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2), B.x + 7.5, 0, B.z, { sx: 0.95, sy: 0.55, sz: 0.7 }), 0xd0865a, L.rockShade, 6, 0.3)); // the frame stone: worn, low, a seat
+  kit.put('balance', M.paint, weather(chipRock(K.place(new THREE.SphereGeometry(1, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2), B.x + 7.5, 0, B.z, { sx: 0.95, sy: 0.55, sz: 0.7 }), B.x + 7.5, B.z, 6, { band: 0.18, amp: 0.08 }), 0xd0865a, L.rockShade, 6, { band: 0.18 })); // the frame stone: worn, low, a seat
 }
 
 /** The Long Span (thin, along the north wall: its feet stand clear of the path, which runs beneath) and the Double Arch (two arches, one behind the other). */
@@ -52,7 +53,7 @@ function drawPeekWindow(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M) {
 
 /** An arch's pieces (a foot, the crown, a foot) into the kit, striped as sandstone. */
 function putArch(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M, /** @type {THREE.BufferGeometry[]} */ pieces, /** @type {number} */ hex, /** @type {number} */ salt, band = 0.55) {
-  for (const g of pieces) kit.put('arches', M.paint, strata(g, hex, L.rockShade, salt, band));
+  for (const g of pieces) kit.put('arches', M.paint, weather(roughArch(g, salt, { band }), hex, L.rockShade, salt, { band }));
 }
 
 function drawPotholes(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M) {
@@ -85,25 +86,25 @@ function drawLanding(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M) {
 }
 
 function drawStones(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M) {
-  P.stones().forEach((s, i) => kit.put('rocks', M.paint, K.paint(rockBlob(s.x, s.z, 0.56 * s.s, 150 + i, 0.8), STONE, hash01(s.x, s.z, 8) * 2 - 1)));
+  P.stones().forEach((s, i) => kit.put('rocks', M.paint, weather(chipRock(rockBlob(s.x, s.z, 0.56 * s.s, 150 + i, 0.8), s.x, s.z, 150 + i, { band: 0.2 }), STONE, L.rockShade, 150 + i, { band: 0.2 })));
 }
 
 /** The edges: a 4 m north wall, shoulder-high rim rocks along the south and east, a long gentle slope up the west. Each stands just outside the walkable bounds. */
 function drawEdges(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M) {
   const B = P.ARCHES_BOUNDS;
-  const wall = new THREE.CylinderGeometry(1, 1, 130, 14, 4, true, 0, Math.PI);
-  wall.rotateZ(Math.PI / 2);
-  K.place(wall, 0, 0, B.minZ - 4.4, { sy: 4, sz: 3.8 }); // the half cylinder runs along x: 4 m high, a rise at the foot, never a drop
-  kit.put('wall', M.paint, strata(wall.toNonIndexed(), L.rock, L.rockShade, 12, 0.9));
-  for (let x = -54; x <= 54; x += 4.6) kit.put('wall', M.paint, strata(K.place(new THREE.SphereGeometry(1, 9, 5, 0, Math.PI * 2, 0, Math.PI / 2), x, 0, B.minZ - 3.1, { sx: 2.6 + hash01(x, 1, 2), sy: 3.4 + hash01(x, 2, 2) * 1.4, sz: 2.2 }), L.rock, L.rockShade, 12 + x, 0.9)); // buttresses against the wall
-  for (let x = -52; x <= 52; x += 3.1) kit.put('rim', M.paint, K.paint(rockBlob(x, B.maxZ + 1.5 + hash01(x, 3, 4), 1.2 + hash01(x, 5, 6) * 0.7, 200 + x, 1.15), L.rock, hash01(x, 7, 8) * 2 - 1)); // south rim
-  for (let z = -38; z <= 38; z += 3.1) kit.put('rim', M.paint, K.paint(rockBlob(B.maxX + 1.5 + hash01(z, 3, 4), z, 1.2 + hash01(z, 5, 6) * 0.7, 300 + z, 1.15), L.rock, hash01(z, 7, 8) * 2 - 1)); // east rim
+  const wall = layeredFin(0, -65, 65, 3.8, 4, 12, { band: 0.8, amp: 0.14, one: true, step: 5 }); // the half-wall along x: 4 m high, in beds, a rise at the foot, never a drop
+  wall.rotateY(-Math.PI / 2); // its worn face toward the south
+  K.place(wall, 0, 0, B.minZ - 4.4);
+  kit.put('wall', M.paint, weather(wall, L.rock, L.rockShade, 12, { band: 0.8 }));
+  for (let x = -54; x <= 54; x += 6.9) kit.put('wall', M.paint, weather(layeredColumn(x, B.minZ - 3.1, 1, 0.5, 3.4 + hash01(x, 2, 2) * 1.4, 12 + x, { band: 1.5, amp: 0.12, sides: 8, rx: 2.7 + hash01(x, 1, 2), rz: 2.2, ctrl: 0.9 }), L.rock, L.rockShade, 12 + x, { band: 0.8 })); // buttresses against the wall, in beds
+  for (let x = -52; x <= 52; x += 3.1) { const rz = B.maxZ + 1.5 + hash01(x, 3, 4); kit.put('rim', M.paint, weather(chipRock(rockBlob(x, rz, 1.2 + hash01(x, 5, 6) * 0.7, 200 + x, 1.15), x, rz, 200 + x), L.rock, L.rockShade, 200 + x, { band: 0.4 })); } // south rim
+  for (let z = -38; z <= 38; z += 3.1) { const rx = B.maxX + 1.5 + hash01(z, 3, 4); kit.put('rim', M.paint, weather(chipRock(rockBlob(rx, z, 1.2 + hash01(z, 5, 6) * 0.7, 300 + z, 1.15), rx, z, 300 + z), L.rock, L.rockShade, 300 + z, { band: 0.4 })); } // east rim
   const slope = new THREE.PlaneGeometry(14, 100, 1, 1); // the west slope: a long gentle rise, about 11 degrees
   slope.rotateX(-Math.PI / 2);
   slope.rotateZ(-0.2);
   K.place(slope, B.minX - 7, 1.4, 0);
   kit.put('slope', M.paint, K.paint(slope.toNonIndexed(), 0xa95a38, 0));
-  for (let z = -40; z <= 40; z += 5.5) kit.put('slope', M.paint, K.paint(rockBlob(B.minX - 9 - hash01(z, 1, 7) * 4, z, 1.3 + hash01(z, 2, 7), 400 + z, 0.9), L.rock, hash01(z, 3, 7) * 2 - 1));
+  for (let z = -40; z <= 40; z += 5.5) { const rx = B.minX - 9 - hash01(z, 1, 7) * 4; kit.put('slope', M.paint, weather(chipRock(rockBlob(rx, z, 1.3 + hash01(z, 2, 7), 400 + z, 0.9), rx, z, 400 + z), L.rock, L.rockShade, 400 + z, { band: 0.4 })); }
 }
 
 /** Snow-topped mountains on the far north and a low mesa line round the rest: flat cards in fog, nothing to walk on. */

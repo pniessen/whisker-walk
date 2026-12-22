@@ -46,10 +46,11 @@ export function archesPlantSpots() {
   for (const [x, z, kind, s] of BEYOND) put(kind, x, z, x < P.ARCHES_BOUNDS.minX ? slopeY(x) - 0.2 : -0.1, s, true);
   const BR = P.BALANCED_ROCK;
   put('cliffrose', BR.x + 1.5, BR.z + 0.4, 0, 1.4); // a shrub at the pedestal's foot: inside its 1.6 m circle
-  P.bowlRim().filter((r) => r.z < P.BOWL.z - 3).sort((a, b) => b.r - a.r).slice(0, 2).forEach((r, i) => put(i ? 'pinyon' : 'juniper', r.x + 0.1, r.z - 0.1, 0, 1.3)); // the bowl's far rim: a rim rock's lee (inside its collider), seen across the bowl from the path
-  [...P.stones()].sort((a, b) => P.pathGap(a.x, a.z) - P.pathGap(b.x, b.z)).slice(0, LEE.length).forEach((s, i) => { // the lee of the three stones nearest a path: the trunk stands inside its collider (0.5 * s)
-    const kind = LEE[i % LEE.length], a = hash01(s.x, s.z, 24) * 6.283, d = 0.12 * s.s;
-    put(kind, s.x + Math.cos(a) * d, s.z + Math.sin(a) * d, 0, kind === 'yucca' ? 1.5 : kind === 'cliffrose' ? 1.5 : 1.1 + (i % 3) * 0.12);
+  const feet = P.plantFeet(); // each rooted in the sand BESIDE its rock (never on it), with a small collider of its own (archesplan.js)
+  feet.slice(3).forEach((f, i) => put(i ? 'pinyon' : 'juniper', f.x, f.z, 0, 1.3)); // the bowl's far rim: seen across the bowl from the path
+  feet.slice(0, 3).forEach((f, i) => { // the three stones nearest a path
+    const kind = LEE[i % LEE.length];
+    put(kind, f.x, f.z, 0, kind === 'yucca' ? 1.5 : kind === 'cliffrose' ? 1.5 : 1.1 + (i % 3) * 0.12);
   });
   return out;
 }
