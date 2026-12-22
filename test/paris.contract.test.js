@@ -309,7 +309,7 @@ describe('The Zinc Quays (Paris): the life (slice 2)', () => {
   it('draws the life lazily with the stage: one group, two meshes an animal, the baker\'s cat at the quay\'s height, and it disposes twice without harm', () => {
     const s = new THREE.Scene(), a = build(s), before = s.children.length, calls = [];
     const life = a.life({ audio: new Proxy({}, { get: (_t, k) => (...args) => calls.push([k, ...args]) }) });
-    expect(s.children.length).toBe(before + 2 + (s.getObjectByName('paris:far-hills') ? 1 : 0)); // (the life's group, the landmark-and-walls pass's one merged mesh, and the far view's one hill mesh)
+    expect(s.children.length).toBe(before + 2 + (s.getObjectByName('paris:far-hills') ? 1 : 0) + (s.getObjectByName('natureground:dressing') ? 1 : 0) + (s.getObjectByName('paris:first-view') ? 1 : 0)); // (the life's group, the landmark-and-walls pass's one merged mesh, the far view's one hill mesh, the ground's one dressing mesh, and the first view's one laid-on mesh)
     let meshes = 0; life.group.traverse((o) => { if (o.isMesh) meshes++; });
     expect(meshes).toBe(LM.ANIMALS.length * 2);
     expect(life.state().animals.find((x) => x.id === 'baker').y).toBeCloseTo(P.LEVELS.quayY, 1);
@@ -776,5 +776,111 @@ describe('The Zinc Quays: the far view and the air (beauty pass)', () => {
     });
     expect(tris).toBeLessThanOrEqual(1400);
     expect(readSource('src/world/parisrow.js')).not.toMatch(/Math\.random\(|emissive|PointLight|canvas/i);
+  });
+});
+
+describe('The Zinc Quays: the painted ground (beauty pass, the shared nature kit, parisground.js)', async () => {
+  const K = await import('../src/world/natureground.js');
+  const G = await import('../src/world/parisground.js');
+  const R = G.PARIS_GROUND_RECIPE;
+  const make = (ctx) => { const sc = new THREE.Scene(), a = build(sc), life = a.life({ scene: sc, ...ctx }); return { sc, life }; };
+  const lawnOf = (sc) => sc.children.find((c) => c.userData.ground && !c.userData.trail);
+  const bytes = K.paintBytes(R);
+  const at = (x, z) => { const i = Math.floor(((x - R.box.minX) / (R.box.maxX - R.box.minX)) * bytes.w), j = Math.floor(((z - R.box.minZ) / (R.box.maxZ - R.box.minZ)) * bytes.h), o = (j * bytes.w + i) * 4; return [...bytes.data.slice(o, o + 4)]; };
+  it("paints the lawn itself, edge to edge, with no new mesh, and keeps the kit's patch when the cloud shadows take the same material", () => {
+    const { sc, life } = make({});
+    const lawn = lawnOf(sc);
+    expect(lawn.material).toBeInstanceOf(K.PaintedGroundMaterial);
+    expect(R.box).toEqual({ minX: -60, maxX: 60, minZ: -60, maxZ: 60 }); // the lawn is builder.ground(120)
+    expect(sc.children.filter((c) => c.name.startsWith('natureground:floor'))).toEqual([]);
+    const sh = { uniforms: {}, vertexShader: '#include <common>\n#include <begin_vertex>', fragmentShader: '#include <common>\n#include <map_fragment>\n#include <color_fragment>' };
+    lawn.material.onBeforeCompile(sh, null);
+    expect(sh.fragmentShader).toMatch(/ngMap/); // the painted ground's shader patch survives the chain
+    expect(sh.fragmentShader).toMatch(/cloudShade/);
+    expect(Math.max(bytes.w, bytes.h)).toBeLessThanOrEqual(1024);
+    life.dispose();
+    expect(lawn.material).not.toBeInstanceOf(K.PaintedGroundMaterial);
+  });
+  it('paints the same bytes every time, calm on every path and stony round the garden (same seed, same result)', () => {
+    expect(Array.from(K.paintBytes(R).data.slice(0, 4000))).toEqual(Array.from(bytes.data.slice(0, 4000)));
+    for (const g of P.PATHS) for (const [ax, az, bx, bz] of g.segs) expect(at((ax + bx) / 2, (az + bz) / 2)[3] / 255, `path ${ax},${az}`).toBeLessThan(0.25);
+    expect(at(-30, -30)[3]).toBeGreaterThan(0.4);
+  });
+  it('strews at most 2,500 triangles in ONE draw: about half on LOW, none on LITE, inside the garden, off every path and collider, the same every time, still under reduced motion', () => {
+    const tris = (sc) => { const d = sc.getObjectByName('natureground:dressing'); return d?.isMesh ? d.geometry.attributes.position.count / 3 : 0; };
+    const high = make({ tier: null }), low = make({ tier: { name: 'low', rung: 3 } }), lite = make({ tier: { name: 'low', label: 'lite', rung: 5 } }), still = make({ tier: null, reducedMotion: true });
+    expect(tris(high.sc)).toBeGreaterThan(1500);
+    expect(tris(high.sc)).toBeLessThanOrEqual(2500);
+    expect(tris(low.sc) / tris(high.sc)).toBeGreaterThan(0.3);
+    expect(tris(low.sc) / tris(high.sc)).toBeLessThan(0.7);
+    expect(tris(lite.sc)).toBe(0);
+    expect(tris(still.sc)).toBe(tris(high.sc));
+    const sig = (sc) => Array.from(sc.getObjectByName('natureground:dressing').geometry.attributes.position.array.slice(0, 300)).join(',');
+    expect(sig(still.sc)).toBe(sig(high.sc));
+    expect(G.parisDressingPlacements()).toEqual(G.parisDressingPlacements());
+    const cs = colliders();
+    for (const p of G.parisDressingPlacements()) {
+      expect(p.x > -40 && p.x < 40 && p.z > -35 && p.z < -13, `${p.kind} ${p.x},${p.z} in the garden`).toBe(true);
+      expect(P.pathGap(p.x, p.z), `${p.kind} ${p.x},${p.z}`).toBeGreaterThan(0);
+      expect(cs.every((c) => Math.hypot(p.x - c.x, p.z - c.z) >= c.r), `${p.kind} ${p.x},${p.z}`).toBe(true);
+    }
+    for (const s of [high, low, lite, still]) s.life.dispose();
+    expect(high.sc.getObjectByName('natureground:dressing')).toBeUndefined();
+  });
+});
+
+describe('The Zinc Quays: the first view (beauty pass)', () => {
+  const tris = (gs) => gs.reduce((n, g) => n + g.attributes.position.count / 3, 0);
+  const make = (ctx) => { const sc = new THREE.Scene(), a = build(sc), life = a.life({ scene: sc, ...ctx }); return { sc, life }; };
+  const view = (sc) => sc.getObjectByName('paris:first-view');
+  it('lays the square, the house wall, the river wall and the boxes in ONE merged mesh of at most 1,500 triangles, unlit, uncast, textureless, the same every time', async () => {
+    const F = await import('../src/world/parisfirst.js');
+    const a = F.firstViewPieces('high'), b = F.firstViewPieces('high');
+    expect(a.length).toBe(b.length);
+    a.forEach((g, i) => expect(Array.from(g.attributes.position.array), 'piece ' + i).toEqual(Array.from(b[i].attributes.position.array)));
+    expect(tris(a)).toBeLessThanOrEqual(1500);
+    const m = make({});
+    const mesh = view(m.sc);
+    expect(mesh).toBeTruthy();
+    expect(mesh.castShadow).toBe(false); expect(mesh.userData.noCast).toBe(true); expect(mesh.material.map ?? null).toBeNull(); expect(mesh.geometry.attributes.position.count / 3).toBe(tris(a));
+    expect(m.sc.children.filter((o) => o.isLight)).toHaveLength(0);
+    expect(m.sc.children.filter((o) => o.name === 'paris:first-view')).toHaveLength(1);
+    m.life.dispose();
+    expect(view(m.sc)).toBeUndefined();
+  });
+  it('keeps every piece inside the walk and clear of the river, the flat stone inside the square, and nothing new solid', async () => {
+    const F = await import('../src/world/parisfirst.js');
+    const B = P.PARIS_BOUNDS;
+    for (const g of F.firstViewPieces('high')) {
+      g.computeBoundingBox();
+      const bb = g.boundingBox;
+      expect(bb.min.x).toBeGreaterThanOrEqual(B.minX - 0.01); expect(bb.max.x).toBeLessThanOrEqual(B.maxX); expect(bb.min.z).toBeGreaterThanOrEqual(B.minZ); expect(bb.max.z).toBeLessThanOrEqual(B.maxZ);
+      expect(bb.min.y).toBeGreaterThanOrEqual(0.01);
+    }
+    for (const g of F.squarePieces()) { // the flat laid stone: on the quay slab, inside the square's own disc, never over the river or the stairs
+      g.computeBoundingBox();
+      const c = g.boundingBox.getCenter(new THREE.Vector3());
+      expect(Math.hypot(c.x - P.SQUARE.x, c.z - P.SQUARE.z)).toBeLessThanOrEqual(8.1);
+      expect(c.z).toBeGreaterThan(P.LEVELS.quayEdgeZ + 8);
+      expect(P.inWater(c.x, c.z)).toBe(false);
+    }
+    for (const z of F.WINDOW_ZS) { const M = P.MANSARD; expect(z).toBeGreaterThan(M.z - M.d / 2 + 1); expect(z).toBeLessThan(M.z + M.d / 2 - 1); }
+    expect(P.quaysColliders().length).toBe(colliders().length); // the pieces lie on the house's own face and the stone's own top: the colliders are the plan's own
+  });
+  it('draws less on LOW, none on LITE, and nothing moves under reduced motion', async () => {
+    const F = await import('../src/world/parisfirst.js');
+    const hi = tris(F.firstViewPieces('high')), low = tris(F.firstViewPieces('low'));
+    expect(low).toBeLessThanOrEqual(hi / 2);
+    expect(low).toBeGreaterThan(0);
+    expect(F.firstViewPieces('lite')).toEqual([]);
+    expect(view(make({ tier: { bare: true } }).sc)).toBeUndefined();
+    expect(tris([view(make({ tier: { name: 'low', shadows: false, rung: 3 } }).sc).geometry])).toBe(low);
+    const still = make({ reducedMotion: true });
+    const before = Array.from(view(still.sc).geometry.attributes.position.array.slice(0, 300)).join(',');
+    for (let i = 0; i < 40; i++) still.life.update(0.1, i * 0.1, { x: 0, z: 31 });
+    expect(Array.from(view(still.sc).geometry.attributes.position.array.slice(0, 300)).join(',')).toBe(before);
+  });
+  it('keeps the first view\'s source plain: no random number, no clock, no canvas, nothing glowing, no light, no words', () => {
+    expect(readSource('src/world/parisfirst.js')).not.toMatch(/canvas|CanvasTexture|fillText|TextGeometry|Math\.random\(|Date\.now\(|performance\.now\(|PointLight|emissive|eiffel|seine|montmartre/i);
   });
 });
