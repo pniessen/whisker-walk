@@ -5,6 +5,7 @@ export const SPOTS = {
   'path-south': [40, 42, 92],
   'path-north': [46, 0, 2],
   'cat-in-view': [38, 10.5, 71, -0.05],
+  'path-back': [31, 7, -78],
   'close-log': [38.5, 9.2, 0, -0.12],
   'close-stump': [35.5, 9.5, 180, -0.1],
   // explicit camera [x, y, z] and look-at [x, y, z]: a cat's-eye close view of each corner

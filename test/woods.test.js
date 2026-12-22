@@ -702,10 +702,10 @@ describe('Woods nature corners', () => {
   const hi = withQuality('high'), lo = withQuality('low'), lite = withQuality('lite'), still = withQuality('high', true);
   const corners = (/** @type {THREE.Scene} */ s) => /** @type {THREE.Mesh} */ (s.getObjectByName('woodsCorners'));
 
-  it('draws one merged mesh and one fern draw, at most 2,500 triangles, and adds no collider', () => {
+  it('draws one merged mesh and one fern draw, at most 2,500 triangles (about 600 counted once, 750 drawn: the Woods is near its 70,000-triangle ceiling in test/budget.test.js), and adds no collider', () => {
     expect(corners(hi.s)).toBeTruthy();
     expect(['woodsCorners', 'woodsCornerFerns'].filter((n) => hi.s.getObjectByName(n)).length).toBe(2);
-    expect(trisOf(hi.s)).toBeGreaterThan(1500);
+    expect(trisOf(hi.s)).toBeGreaterThan(400);
     expect(trisOf(hi.s)).toBeLessThanOrEqual(2500);
     expect(hi.a.colliders.length).toBe(lite.a.colliders.length);
   });
@@ -718,7 +718,7 @@ describe('Woods nature corners', () => {
     const g = corners(hi.s).geometry.attributes.position;
     expect(new THREE.Box3().setFromBufferAttribute(g).max.y).toBeLessThan(1.3); // nothing tall: a log, a stump, a snail
     /** @type {{ x: number, z: number, kind: string }[]} */ const sites = corners(hi.s).userData.sites;
-    expect(sites.map((c) => c.kind)).toEqual(['log', 'stump', 'rotlog']);
+    expect(sites.map((c) => c.kind)).toEqual(['log', 'stump']);
     for (const { x, z } of sites) {
       const near = Math.min(...WOODS_PATHS.map((p) => segDist(x, z, p)));
       expect(near).toBeGreaterThan(1.9);
