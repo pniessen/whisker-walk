@@ -25,7 +25,6 @@ const PLANK_T = 0.07;
 const WOOD_A = new THREE.Color(0xb08655);
 const WOOD_B = new THREE.Color(0x82603c);
 const ROPE = new THREE.Color(0xd2b784);
-const KNOT = new THREE.Color(0xa08c62);
 const POST = new THREE.Color(0x5f4429);
 
 // Palette for worn planks: aged browns, greys, and two replacement planks
@@ -137,7 +136,6 @@ export function bridgeGeometry() {
     for (let k = 1; k <= HAND.ties; k++) {
       const x = BRIDGE.x0 + ((BRIDGE.x1 - BRIDGE.x0) * k) / (HAND.ties + 1);
       rope(ROPE, [x, bridgeY(x) - 0.09, Z + side * ROPE_Z], [x, bridgeY(x) + HAND.height, Z + side * HAND.z], 0.025);
-      rope(KNOT, [x, bridgeY(x) + HAND.height - 0.05, Z + side * HAND.z], [x, bridgeY(x) + HAND.height + 0.02, Z + side * HAND.z], 0.05); // the lashing where a tie meets the handrail
     }
     for (const p of ends) {
       /** @param {number} y */

@@ -5,7 +5,7 @@ import { mulberry32 } from '../rng.js';
 // Grain for the Gorge's rope bridge (gorgebridge.js draws the bridge; this file only
 // builds the pieces). Every plank is cut from boards laid along the walk: its top is three
 // boards of uneven width, each a little lighter or darker than the next (the mean stays the
-// plank's own colour, so the bridge is as bright as before), its two long sides in shade and
+// plank's own colour, so the bridge is as bright as before), its east side in shade and
 // its cut ends dark. The underside is gone (nobody sees it), which pays for the extra top
 // boards. Rope strands take three tones round the rope, swapped every length, so a rope reads
 // as twisted. All of it is vertex colour on the one bridge mesh: no new draw.
@@ -17,7 +17,7 @@ import { mulberry32 } from '../rng.js';
 const tint = new THREE.Color();
 
 /**
- * One plank: three boards on top, shaded sides, dark ends. 14 triangles, no underside.
+ * One plank: three boards on top, shaded sides, dark ends. 12 triangles (as many as the plain box it replaces), no underside.
  * The tops lie on the line from (w, yw) to (e, ye), the walked surface.
  * @param {Tris} tris @param {THREE.Color} base @param {number} idx
  * @param {number} w @param {number} e @param {number} yw @param {number} ye
@@ -40,8 +40,8 @@ export function plankTris(tris, base, idx, w, e, yw, ye, zN, zS, drop) {
   const b0 = [w, yw - drop, zN], b1 = [e, ye - drop, zN], b2 = [e, ye - drop, zS], b3 = [w, yw - drop, zS];
   tint.copy(base).multiplyScalar(0.72); // the cut ends (across the walk): dark end grain
   tris(tint, t0, t1, b1, t0, b1, b0, t2, t3, b3, t2, b3, b2);
-  tint.copy(base).multiplyScalar(0.84); // the long sides, in the gap's shade
-  tris(tint, t1, t2, b2, t1, b2, b1, t3, t0, b0, t3, b0, b3);
+  tint.copy(base).multiplyScalar(0.84); // the long side the walker sees across the gap, in its shade (the far one is hidden by the next plank)
+  tris(tint, t1, t2, b2, t1, b2, b1);
 }
 
 const STRAND = [1.2, 0.96, 0.8];

@@ -768,11 +768,11 @@ describe('bridge beauty pass (worn planks and aged ropes)', () => {
     expect(unique.size).toBeGreaterThan(1);
   });
 
-  it('stays under 1,240 triangles (Gorge budget: 1,000 raised once by the 2026-12-22 grain pass, 1.25 times)', () => {
+  it('stays under 1,000 triangles (Gorge budget)', () => {
     const geo = bridgeGeometry();
     const pos = geo.getAttribute('position');
     const tris = pos.count / 3;
-    expect(tris).toBeLessThan(1240);
+    expect(tris).toBeLessThan(1000);
   });
 });
 
@@ -800,7 +800,7 @@ describe('bridge grain pass (boards of uneven width, twisted rope)', () => {
   it('keeps the planks in a woody brightness range (the mean stays the plank palette)', () => {
     const col = bridgeGeometry().getAttribute('color').array;
     let sum = 0, n = 0;
-    for (let p = 0; p < 40; p++) for (let v = 0; v < 18; v++) { const i = (p * 42 + v) * 3; sum += col[i] + col[i + 1] + col[i + 2]; n++; }
+    for (let p = 0; p < 40; p++) for (let v = 0; v < 18; v++) { const i = (p * 36 + v) * 3; sum += col[i] + col[i + 1] + col[i + 2]; n++; }
     expect(n).toBe(720);
     expect(sum / n / 3).toBeGreaterThan(0.1);
     expect(sum / n / 3).toBeLessThan(0.4);
