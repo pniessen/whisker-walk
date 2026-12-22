@@ -1,0 +1,12 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>contact sheet</title>
+<!-- ?set=before|after: desktop a, b, cat (3 x 380 wide) over phone a, b, close (3 x 190 wide); shot "sheet" (pictures are gitignored). -->
+<style>body{margin:0;background:#222;width:1200px}div{display:flex;gap:4px;margin-bottom:4px}img{display:block}</style></head>
+<body><div id="r1"></div><div id="r2"></div>
+<script>
+  const set = new URLSearchParams(location.search).get('set') ?? 'after', base = '/tools/verify/woods-wild-animals-pics/' + set + '/';
+  const add = (row, file, w) => new Promise((ok) => { const i = new Image(); i.width = w; i.onload = i.onerror = ok; i.src = base + file; document.getElementById(row).append(i); });
+  window.__ready = false;
+  Promise.all([['desktop/a.png', 'desktop/b.png', 'desktop/cat.png'].map((f) => add('r1', f, 396)), ['phone/a.png', 'phone/b.png', 'phone/c.png', 'phone/cat.png', 'phone/close.png'].map((f) => add('r2', f, 236))].flat()).then(() => { window.__ready = true; });
+  window.__shot = async (n) => n;
+</script></body></html>
