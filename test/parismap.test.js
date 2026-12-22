@@ -131,3 +131,19 @@ describe('The Zinc Quays on the maps: ?paris=1', () => {
     expect(terrain.PAN_LAND.some((p) => p[0] >= 238)).toBe(true);
   });
 });
+
+describe('The Zinc Quays on the maps: the switch', () => {
+  it('is on in a browser address (no value, =1), off only with ?paris=0, a forced value wins, off with no address bar', async () => {
+    const { parisOn, setParis } = await import('../src/parisflag.js');
+    const at = (/** @type {string} */ q) => { vi.stubGlobal('location', { search: q }); return parisOn(); };
+    try {
+      expect(at('')).toBe(true);
+      expect(at('?other=1')).toBe(true);
+      expect(at('?paris=0')).toBe(false);
+      expect(at('?paris=1')).toBe(true);
+      setParis(false); expect(at('?paris=1')).toBe(false);
+      setParis(true); expect(at('?paris=0')).toBe(true);
+    } finally { setParis(null); vi.unstubAllGlobals(); }
+    expect(parisOn()).toBe(false);
+  });
+});

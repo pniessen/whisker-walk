@@ -22,6 +22,7 @@
 // =============================================================================
 
 import { mulberry32 } from '../rng.js';
+import { createGround } from '../ground.js';
 
 export const REDWOODFOG_NAME = 'The Redwood Hollow';
 export const REDWOODFOG_BOUNDS = Object.freeze({ minX: -50, maxX: 50, minZ: -40, maxZ: 40 }); // the spec's ~100 x 80 m box
@@ -39,7 +40,7 @@ function segPerp(/** @type {[number, number]} */ a, /** @type {[number, number]}
   return { px: -(b[1] - a[1]) / len, pz: (b[0] - a[0]) / len };
 }
 /** How close (x, z) is to the creek's middle line, and the half width there (negative: on the water). */
-function creekDist(/** @type {number} */ x, /** @type {number} */ z) {
+export function creekDist(/** @type {number} */ x, /** @type {number} */ z) {
   let best = Infinity;
   for (let i = 0; i + 1 < CREEK.pts.length; i++) {
     const [ax, az] = CREEK.pts[i], [bx, bz] = CREEK.pts[i + 1];
@@ -61,21 +62,34 @@ export function inWater(/** @type {number} */ x, /** @type {number} */ z) {
 export const LANDING = freeze({ x: -42, z: 34, mapPost: freeze({ x: -38.6, z: 30.6 }) }); // the creek landing: a flat spot with a post holding a faded picture map (no words)
 export const BIG_TREES = freeze({ spots: freeze(/** @type {{ x: number, z: number, s: number }[]} */ ([
   { x: -30, z: 22, s: 2.4 }, // the five giant trunks (s is the base radius in metres; the spec's 4 to 6 m across)
-  { x: -14, z: 16, s: 3.0 },
-  { x: -10, z: 4, s: 2.2 },
-  { x: -22, z: 12, s: 2.8 },
+  { x: -6, z: 19, s: 3.0 }, // (moved from -14,16: its trunk stood 1.37 m onto the trail)
+  { x: -9, z: 9, s: 2.2 }, // (moved from -10,4: its trunk stood 0.71 m in the creek)
+  { x: -22, z: 18, s: 2.8 }, // (moved from -22,12: its trunk stood 2.53 m in the creek)
   { x: 2, z: 12, s: 2.2 },
 ])) });
 export const SLUG_MEADOW = freeze({ x: -8, z: -14, r: 7 }); // the trail forks here, over ferns; the slug trail is later-slice life
 export const LOGS = freeze(/** @type {{ id: string, hollow: boolean, from: [number, number], to: [number, number], r: number }[]} */ ([
   freeze({ id: 'hollowA', hollow: true, from: [10, -25], to: [10, -39], r: 1.2 }), // 2.4 m across, about 14 m long, open at both ends, floor 1 m wide
-  freeze({ id: 'hollowB', hollow: true, from: [24, -20], to: [34, -28], r: 1.2 }), // the second walk-through log
+  freeze({ id: 'hollowB', hollow: true, from: [14, -36.5], to: [28, -36.5], r: 1.2 }), // the second walk-through log (moved from the creek's bend: its walls stood in the water and the cabin trail ran through them)
   freeze({ id: 'walkA', hollow: false, from: [14, -30], to: [28, -30], r: 0.8 }), // walk-along: a flat top about 1.2 m wide, a ramp of roots up to it
-  freeze({ id: 'walkB', hollow: false, from: [30, -32], to: [44, -32], r: 0.8 }), // the second walk-along log; its branch-stub rail is draw data
+  freeze({ id: 'walkB', hollow: false, from: [32, -36.5], to: [46, -36.5], r: 0.8 }), // the second walk-along log (moved north: it lay through the cabin's wall); its branch-stub rail is draw data
 ]));
-export const LOG_RAMP = freeze({ from: freeze({ x: 12.6, z: -29.4 }), to: freeze({ x: 14, z: -30 }), rise: 1.2 }); // the ramp of roots up to walkA's flat top
+export const LOG_TOP = 1.2; // the walk-along logs' flat tops stand this high
+/** The ramps of roots up to the walk-along logs, each coming up to its log's flat top from the south, near the west end. The old ramp (one, for walkA) rose 1.2 m in 1.5 m, a wall to the walk's own step rule; these rise 1.2 m in 3.6 m and more (1 in 3 or gentler, ground.js MAX_PATH_GRADE), and walkB has one. */
+export const LOG_RAMPS = freeze(/** @type {{ id: string, from: { x: number, z: number }, to: { x: number, z: number }, rise: number }[]} */ ([
+  freeze({ id: 'walkA', from: freeze({ x: 14.8, z: -25.7 }), to: freeze({ x: 14.8, z: -29.3 }), rise: LOG_TOP }), // ends flush on the south edge of the flat top (0.7 m off the log's axis)
+  freeze({ id: 'walkB', from: freeze({ x: 32.8, z: -32.2 }), to: freeze({ x: 32.8, z: -35.8 }), rise: LOG_TOP }),
+]));
 export const DOOR_TREE = freeze({ x: -16, z: -20, s: 2.4, door: freeze({ yaw: Math.PI }) }); // the one tree with a door (the reveal is a later slice; the trunk stands here)
-export const CABIN = freeze({ x: 38, z: -30, w: 5, d: 4, porch: freeze({ x: 35, z: -29, w: 1.6, d: 2.4 }), lanternHook: freeze({ x: 35.8, z: -29.2 }), walls: freeze([freeze({ x: 36.6, z: -30, r: 1.2 }), freeze({ x: 39.4, z: -30, r: 1.2 })]) }); // the ranger's cabin: a shell, an empty hook, no interior, no ranger
+/** Small circles every 1 m round the cabin's 5 x 4 footprint (x 35.5 to 40.5, z -32 to -28). */
+function cabinWalls() {
+  /** @type {{ x: number, z: number, r: number }[]} */ const out = [];
+  const add = (/** @type {number} */ x, /** @type {number} */ z) => out.push(freeze({ x, z, r: 0.55 }));
+  for (let i = 0; i <= 5; i++) { add(35.5 + i, -32); add(35.5 + i, -28); }
+  for (let k = 1; k <= 3; k++) { add(35.5, -32 + k); add(40.5, -32 + k); }
+  return freeze(out);
+}
+export const CABIN = freeze({ x: 38, z: -30, w: 5, d: 4, porch: freeze({ x: 35, z: -29, w: 1.6, d: 2.4 }), lanternHook: freeze({ x: 35.8, z: -29.2 }), walls: cabinWalls() }); // the ranger's cabin: a shell, an empty hook, no interior, no ranger (its two old wall circles left both corners of the 5 x 4 footprint open to the cat: now small circles round the footprint's edge)
 export const STUMPS = freeze(/** @type {{ x: number, z: number, r: number }[]} */ ([
   freeze({ x: -34, z: 6, r: 0.9 }), // old stumps on the fern floor (allowed props)
   freeze({ x: 16, z: -8, r: 1.0 }),
@@ -127,12 +141,13 @@ export const PATHS = freeze([
   group(2.4, TRAIL.slice(0, -1).map((p, i) => [p[0], p[1], TRAIL[i + 1][0], TRAIL[i + 1][1]])), // the trail: from the landing to the meadow
   group(2, [[-2, -8, -9, -13], [-9, -13, -14, -16]]), // the meadow's west fork, round its fern side
   group(2, [[4.2, -8.5, 4.2, -16.5]]), // the footbridge: over the creek's plank deck
-  group(2, [[4.2, -16.5, 12, -21], [12, -21, 20, -24], [20, -24, 30, -27], [30, -27, 35, -29]]), // the trail on past the bridge to the cabin's porch
+  group(2, [[4.2, -16.5, 12, -21], [12, -21, 20, -24], [20, -24, 30, -27], [30, -27, 33.9, -28.9]]), // the trail on past the bridge to the cabin's porch (it ended at x 35, 0.5 m inside the cabin's west wall)
   group(1.6, [[10, -19.8, 10, -24.3]]), // the spur: down to the first hollow log's north opening
-  group(1.6, [[24, -25.2, 24, -20.8]]), // the spur: up to the second hollow log's north-west opening
-  group(1.6, [[14, -21.6, 14, -29.3]]), // the spur: down to the first walk-along log's ramp end
-  group(1.6, [[30, -27, 30, -31.3]]), // the spur: down to the second walk-along log
-  group(1.6, [[-9, -13, -13.9, -17.9]]), // the side path: back to the door tree
+  group(1.6, [[32.8, -28.4, 32.8, -32.2]]), // the spur: up to the second walk-along log's ramp
+  group(1.6, [[30, -27.2, 29.4, -36.2]]), // the spur: on north to the second hollow log's east mouth
+  group(1.6, [[14.8, -22.05, 14.8, -25.7]]), // the spur: up to the first walk-along log's ramp
+  group(2, [[-2, -8, 4.2, -16.5]]), // the link: from the trail's end to the footbridge's north end (the trail and the bridge's path met nowhere)
+  group(1.6, [[-9, -13, -13.4, -17.4]]), // the side path: back to the door tree (it ended 0.23 m inside the trunk)
   ...BIG_TREES.spots.map(ringFor), // the Big Trees' ring paths, each with its joining spur
 ]);
 
@@ -162,6 +177,7 @@ function room(/** @type {number} */ x, /** @type {number} */ z, /** @type {numbe
   if (creekDist(x, z) < 1.2 + r) return false; // the creek's shallow bank
   for (const t of BIG_TREES.spots) if (Math.hypot(x - t.x, z - t.z) < t.s + 1 + r) return false;
   for (const l of LOGS) if (nearestOn([[l.from[0], l.from[1]], [l.to[0], l.to[1]]], x, z).d < l.r + 0.8 + r) return false;
+  for (const k of LOG_RAMPS) if (nearestOn([[k.from.x, k.from.z], [k.to.x, k.to.z]], x, z).d < 1.6 + r) return false;
   for (const s of STUMPS) if (Math.hypot(x - s.x, z - s.z) < s.r + 1 + r) return false;
   if (Math.hypot(x - DOOR_TREE.x, z - DOOR_TREE.z) < DOOR_TREE.s + 1 + r) return false;
   for (const w of CABIN.walls) if (Math.hypot(x - w.x, z - w.z) < 2.5 + r) return false;
@@ -191,7 +207,7 @@ export function farCards() {
   while (placed < 30 && tries < 400) {
     tries += 1;
     const x = -46 + rnd() * 92;
-    const z = -37 + rnd() * 6;
+    const z = -46 + rnd() * 5; // (was -37 to -31: inside the walk, over the logs and the cabin; now past the north edge, where far things stand)
     out.push(freeze({ x: round2(x), z: round2(z), s: round2(2 + rnd() * 2) }));
     placed += 1;
   }
@@ -199,7 +215,7 @@ export function farCards() {
 }
 
 // ---- everything solid -----------------------------------------------------------------------------------------------------------------
-/** The five giant trunks, the door tree, the cabin's two wall rows, the two stumps, the map post, the hollow logs' wall rows and the walk-along logs' bodies, as { x, z, r } circles (the walk's colliders). The hollow logs' passages are open between their wall rows; the logs' flat tops are ground at height (builder data, not colliders here). */
+/** The five giant trunks, the door tree, the cabin's wall ring, the two stumps, the map post, the hollow logs' wall rows, the creek's bank circles, the footbridge's rails and the fern tufts, as { x, z, r } circles (the walk's colliders). The hollow logs' passages are open between their wall rows. The walk-along logs have NO circles: their flat tops are ground at height (REDWOODFOG_GROUND) and the rim of that ground is their wall (the old row of circles stood in the way of the ramp's top). */
 export function redwoodfogColliders() {
   /** @type {{ x: number, z: number, r: number }[]} */ const out = [];
   const add = (/** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ r) => out.push(freeze({ x: round2(x), z: round2(z), r: round2(r) }));
@@ -219,14 +235,41 @@ export function redwoodfogColliders() {
         add(cx + px * off, cz + pz * off, 0.25);
         add(cx - px * off, cz - pz * off, 0.25);
       }
-    } else {
-      const n = Math.max(2, Math.round(len / 0.7)); // a solid row standing in for the walk-along log's body
-      for (let i = 0; i <= n; i++) add(a[0] + ((b[0] - a[0]) * i) / n, a[1] + ((b[1] - a[1]) * i) / n, 0.55);
     }
   }
+  for (const c of creekBanks()) add(c.x, c.z, c.r);
+  const d = DECKS.footbridge;
+  for (let z = d.minZ; z <= d.maxZ + 1e-9; z += 0.4) { add(d.minX, z, 0.1); add(d.maxX, z, 0.1); } // the footbridge's two log rails: she cannot step off its sides into the creek
   for (const t of fernTufts()) add(t.x, t.z, 0.12);
   return out;
 }
+/** The creek's stand-in for "no wading": small circles along its middle line, left out where a path crosses it (the ford) and round the footbridge. She walks the shallows only on a path. */
+export function creekBanks() {
+  /** @type {{ x: number, z: number, r: number }[]} */ const out = [];
+  const d = DECKS.footbridge;
+  for (let i = 0; i + 1 < CREEK.pts.length; i++) {
+    const [ax, az] = CREEK.pts[i], [bx, bz] = CREEK.pts[i + 1];
+    const len = Math.hypot(bx - ax, bz - az), n = Math.ceil(len / 0.9);
+    for (let k = 0; k < n; k++) {
+      const x = ax + ((bx - ax) * k) / n, z = az + ((bz - az) * k) / n;
+      if (pathGap(x, z) < 0.75) continue; // the ford (no circle overlaps a path)
+      if (x > d.minX - 1 && x < d.maxX + 1 && z > d.minZ - 1 && z < d.maxZ + 1) continue; // under and beside the footbridge
+      out.push(freeze({ x, z, r: 0.75 }));
+    }
+  }
+  return out;
+}
+
+// ---- the ground: the footbridge's deck and the walk-along logs (ramps of roots, then flat tops), strips the walk reads (src/ground.js) ----------------------------------
+export const DECK_Y = 0.1; // the plank deck stands this high over the floor (a step under STEP_MAX)
+export function redwoodfogGroundSpec() {
+  const d = DECKS.footbridge;
+  const strips = /** @type {{ x0: number, z0: number, x1: number, z1: number, width: number, y0?: number, y1?: number, y?: number }[]} */ ([{ x0: (d.minX + d.maxX) / 2, z0: d.minZ, x1: (d.minX + d.maxX) / 2, z1: d.maxZ, y: DECK_Y, width: d.maxX - d.minX }]);
+  for (const r of LOG_RAMPS) strips.push({ x0: r.from.x, z0: r.from.z, x1: r.to.x, z1: r.to.z, y0: 0, y1: r.rise, width: 1.2 });
+  for (const l of LOGS) if (!l.hollow) strips.push({ x0: l.from[0], z0: l.from[1], x1: l.to[0], z1: l.to[1], y: LOG_TOP, width: 1.4 });
+  return { base: 0, strips, discs: [], ceilings: [] };
+}
+export const REDWOODFOG_GROUND = createGround(redwoodfogGroundSpec());
 
 // ---- the look (start: a bright, soft morning; pale warm fog; fern green) ------------------------------------------------------------------------
 export const LOOK = freeze({
@@ -236,15 +279,20 @@ export const LOOK = freeze({
   water: 0x9ab8b0, deck: 0x9a7a4a, // the shallow creek; the plank deck
   path: 0xa89a72, // the packed-earth trail
 });
+/** Where she stands to look at a trunk: on its ring path, at the vertex that faces the trail (the walk needs every point of interest free of colliders; a point at a trunk's middle is inside it). */
+function atTrunk(/** @type {{ x: number, z: number, s: number }} */ t) {
+  const n = nearestOn(TRAIL, t.x, t.z), a = Math.atan2(n.z - t.z, n.x - t.x), r = t.s + 1.8;
+  return /** @type {[number, number]} */ ([round2(t.x + Math.cos(a) * r), round2(t.z + Math.sin(a) * r)]);
+}
 export const REDWOODFOG_POIS = freeze(/** @type {{ x: number, z: number }[]} */ ([
   [-42, 34], // the spawn, at the creek landing
-  [-38.6, 30.6], // the landing's picture-map post
-  [-30, 22], [-14, 16], [-10, 4], [-22, 12], [2, 12], // the five Big Trees, at their trunks
+  [-37.9, 30], // the landing's picture-map post (a step off its collider; the post itself is at -38.6, 30.6)
+  ...BIG_TREES.spots.map(atTrunk), // the five Big Trees, on their ring paths
   [-9, -13], // the slug meadow's fork
   [4.2, -8.5], [4.2, -16.5], // the footbridge's two ends
   [10, -32], // the first hollow log, in its passage
-  [29, -24], // the second hollow log, in its passage
-  [21, -30], [37, -32], // the walk-along logs, at their middles
-  [-16, -20], // the door tree
-  [35, -29], // the cabin's porch
+  [21, -36.5], // the second hollow log, in its passage
+  [21, -30], [39, -36.5], // the walk-along logs, at their middles (on their flat tops)
+  [-13.4, -17.4], // the door tree, at the end of the side path that comes to it
+  [34.3, -29], // the cabin's porch (a step off the west wall)
 ].map(([x, z]) => freeze({ x, z }))));
