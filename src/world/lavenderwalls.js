@@ -11,7 +11,7 @@ import { createFacets, stoneCourses } from './lavenderfacets.js';
 export const WALLS_MESH = 'lavender-walls:stone';
 /** The wall stones' tones: cream limestone, pale grey, warm ochre, dusty lavender grey, shaded grey, honey. */
 const TONES = [0xcfc7b4, 0xb9b2a4, 0xc9b995, 0xaaa3a6, 0x9c9588, 0xd2c3a0];
-const JOINT = 0x5f594f;
+const JOINT = 0x6a645a;
 
 /** The tier's share: LITE (bare) none, LOW half, else all. */
 export function tierLevel(/** @type {{ bare?: boolean, rung?: number, name?: string, shadows?: boolean } | null | undefined} */ tier) {

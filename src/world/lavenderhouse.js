@@ -134,7 +134,7 @@ export function drawFarmhouse(/** @type {Kit} */ kit, /** @type {Mats} */ M, /**
     const { map, hint, len } = face, h = len / 2, seed = Math.round(len * 10 + face.id.charCodeAt(0));
     f.quad(map(-h, 0.9, 0.008), map(h, 0.9, 0.008), map(h, 2.2, 0.008), map(-h, 2.2, 0.008), low, low, high, high, hint); // the lime wash: damp and old low down, bright higher up
     f.quad(map(-h, 2.2, 0.008), map(h, 2.2, 0.008), map(h, H, 0.008), map(-h, H, 0.008), high, high, shade, shade, hint); // and a little shaded under the eave
-    stoneCourses(f, map, hint, -h + 0.66, h - 0.66, 0, 1.05, { rows: 3, tones: ROCK, seed, level: 1, mortar: 0x6f665a, rag: 0.38, damp: [0.5, 0.15, 0], proud: 0.04, short: true });
+    stoneCourses(f, map, hint, -h + 0.66, h - 0.66, 0, 1.05, { rows: 3, tones: ROCK, seed, level: 1, mortar: 0x8c8270, rag: 0.38, damp: [0.5, 0.15, 0], proud: 0.04, short: true });
     for (const u of WINDOWS[face.id]) windowAt(f, face, u, seed + Math.round(u * 10), low, high);
     if (face.id === 'n') door(f, face);
   }
