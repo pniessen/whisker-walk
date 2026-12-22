@@ -4,7 +4,7 @@ import { ST } from './wattlestages.js';
 import { createKit, hollowMaterials } from './hollowkit.js';
 import { drawFences, drawFar } from './wattleland.js';
 import { createWattleLife } from './wattlelife.js';
-import { addBark } from './wattlebark.js';
+import { addBark } from './wattlebark.js'; import { addWalls } from './wattlewalls.js';
 import { addWind } from './wattlesway.js';
 import * as P from './wattleplan.js';
 import { drawRock, drawTrees, drawScatter, drawStation } from './wattleparts.js';
@@ -28,5 +28,5 @@ ST.b = Object.freeze({
     for (const m of kit.meshes()) scene.add(m);
   },
   colliders: () => [],
-  life: (/** @type {Parameters<typeof createWattleLife>[0] & { tier?: Parameters<typeof thinGums>[1] }} */ ctx) => { thinGums(ctx.scene, ctx.tier); return addWind(addBark(createWattleLife(ctx), ctx, [...P.ghostGums()], [...P.groveGums()]), ctx); }, // the life, plus the bark that hangs off the gums (wattlebark.js; LOW half, LITE none) and the wind (wattlesway.js)
+  life: (/** @type {Parameters<typeof createWattleLife>[0] & { tier?: Parameters<typeof thinGums>[1] }} */ ctx) => { thinGums(ctx.scene, ctx.tier); return addWind(addWalls(addBark(createWattleLife(ctx), ctx, [...P.ghostGums()], [...P.groveGums()]), ctx), ctx); }, // the life, plus the bark that hangs off the gums (wattlebark.js; LOW half, LITE none), the stone and walls (wattlewalls.js) and the wind (wattlesway.js)
 });
