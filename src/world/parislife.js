@@ -21,7 +21,7 @@ const cone = (/** @type {number} */ r, /** @type {number} */ h, /** @type {numbe
 const COATS = Object.freeze({ zinc: { fur: 0x7d8ea0, dark: 0x5f6f82, bib: 0xf2f0ea }, baker: { fur: 0xc79a62, dark: 0xa87c48, bib: 0xf0e2c8 } });
 
 /** A cat's body (facing +z): trunk, haunch, four paws and a tail curled along the ground; Zinc's also wears a white bib and a red ribbon with a brass key. */
-function catBody(/** @type {'zinc' | 'baker'} */ coat) {
+export function catBody(/** @type {'zinc' | 'baker'} */ coat) {
   const C = COATS[coat];
   const parts = [ball(0.17, 0, 0.22, 0, C.fur, { sy: 0.95, sz: 1.7 }), ball(0.16, 0, 0.2, -0.17, C.dark, { sz: 1.2 })];
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) parts.push(ball(0.05, sx * 0.09, 0.04, sz * 0.2, C.bib, { sy: 0.8, sz: 1.3 }));
@@ -34,7 +34,7 @@ function catBody(/** @type {'zinc' | 'baker'} */ coat) {
   return merged(parts);
 }
 /** A cat's head: face, two ears, two dark eyes and a pale muzzle; its own pivot is the neck. */
-function catHead(/** @type {'zinc' | 'baker'} */ coat) {
+export function catHead(/** @type {'zinc' | 'baker'} */ coat) {
   const C = COATS[coat];
   return merged([
     ball(0.12, 0, 0, 0.04, C.fur, { sz: 1.05 }), ball(0.05, 0, -0.03, 0.15, C.bib, { sz: 0.8 }),
