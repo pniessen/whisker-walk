@@ -1,0 +1,89 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Wattle Creek: wild animals, pictures from the cat's eye</title>
+<style>html,body{margin:0;overflow:hidden;background:#000}</style>
+<!-- Wattle Creek beauty pass, wild animals. The built place with the game's renderer settings, sun, fill, cat and follow camera (headless). ?before leaves the animals out.
+     Driven by tools/verify/wattle-animals-shot.mjs: window.__shot(name). A spot is [x, z, yaw degrees] or { eye, look } for a free camera. -->
+<script type="module">
+  import * as THREE from 'three';
+  import { setUpRenderer } from '/src/boot/rendersetup.js';
+  import { createSun, createFill } from '/src/render/rig.js';
+  import { createPlayer } from '/src/player.js';
+  import { buildCat } from '/src/cat/model.js';
+  import { loadWattleStages } from '/src/world/wattlestages.js';
+  import { build } from '/src/world/wattle.js';
+  import { addBark } from '/src/world/wattlebark.js';
+  import { withWattleGround } from '/src/world/wattleground.js';
+  import { addWalls } from '/src/world/wattlewalls.js';
+  import * as PL from '/src/world/wattleplan.js';
+  const before = new URLSearchParams(location.search).has('before');
+  const mod = before ? null : await import('/src/world/wattleanimals.js');
+
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  document.body.append(renderer.domElement);
+  const env = setUpRenderer(renderer, true);
+  renderer.setPixelRatio(1);
+  await loadWattleStages();
+  const scene = new THREE.Scene();
+  const area = build(scene);
+  addBark({ dispose() {} }, { scene }, PL.ghostGums(), PL.groveGums());
+  withWattleGround({ dispose() {} }, { scene }, null);
+  addWalls({ dispose() {} }, { scene });
+  const crit = mod?.createWattleAnimals({ scene });
+  const fog = scene.fog;
+  scene.environment = env;
+  scene.environmentIntensity = 0.5;
+  const sun = createSun();
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  Object.assign(sun.shadow.camera, { left: -45, right: 45, top: 45, bottom: -45, near: 1, far: 200 });
+  const fill = createFill(area.groundBounce);
+  scene.add(sun, fill);
+  const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.1, 300);
+  const player = createPlayer(camera, null, { headless: true });
+  const cat = buildCat('tabby');
+  scene.add(cat);
+  const N = 0, E = -90, S = 180, W = 90;
+  const P0 = crit ? crit.positions() : [];
+  const SPOTS = {
+    spawn: [-38, 4, E],
+    'track-west': [-30, 4, E],
+    'track-mid': [-18, 4, E],
+    'track-east': [-8, 4, E],
+    'creek-walk': [-16, 4, S],
+    'billabong-bank': [-17, 14, S],
+    'billabong-bank2': [-22, 17, S],
+    'lizard1-close': { eye: [-24, 0.5, 3.6], look: [-24, 0.1, 1.2] },
+    'frog-close': { eye: [-18.9, 0.35, 17.6], look: [-19.2, 0.05, 19.8] },
+    'with-cat': [-32, 3.4, E - 20],
+  };
+  window.__spots = Object.keys(SPOTS);
+  let T = 3;
+  window.__shot = (name) => {
+    const s = SPOTS[name];
+    scene.fog = fog;
+    camera.aspect = innerWidth / innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(innerWidth, innerHeight);
+    if (Array.isArray(s)) {
+      const [x, z, deg] = s;
+      player.setAvatar(cat, 3.5);
+      cat.position.set(x, 0, z);
+      cat.rotation.y = (deg * Math.PI) / 180 + Math.PI;
+      cat.visible = name === 'with-cat' || true;
+      player.setViewYaw((deg * Math.PI) / 180);
+      player.enable();
+      for (let i = 0; i < 120; i++) { player.update(1 / 30, area.colliders, area.bounds, area.waters); cat.position.set(x, 0, z); }
+      cat.visible = name === 'with-cat';
+      if (crit) { for (let i = 0; i < 30; i++) { T += 0.1; crit.update(T, { x: 999, z: 999 }); } }
+    } else {
+      cat.visible = false;
+      camera.position.set(...s.eye);
+      camera.lookAt(...s.look);
+    }
+    renderer.render(scene, camera);
+    return name;
+  };
+  window.__stats = () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, animals: crit ? crit.positions() : [] });
+  window.__ready = true;
+</script>
