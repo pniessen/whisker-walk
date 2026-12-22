@@ -7,6 +7,7 @@ import * as P from './archesplan.js';
 import * as K from './hollowkit.js';
 import { hash01 } from './hashmath.js';
 import { createArchesLife } from './archeslife.js';
+import { putFinStreaks } from './archesstreaks.js';
 import { strata, finGeometries, archGeometry, rockBlob, disc, cairn, offPath } from './archesparts.js';
 
 const L = P.LOOK;
@@ -17,6 +18,7 @@ function drawFins(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M) {
   P.FINS.forEach((f, i) => {
     const h = P.FIN_MAZE.height * (0.92 + hash01(f.x, i, 11) * 0.16);
     for (const g of finGeometries(f.x, f.z0, f.z1, f.r, h, i)) kit.put('fins', M.paint, strata(g, L.rock, L.rockShade, i * 1.7));
+    putFinStreaks(kit, M, f.x, f.z0, f.z1, f.r, h, i); // rain stains (archesstreaks.js)
   });
 }
 

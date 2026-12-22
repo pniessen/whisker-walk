@@ -7,6 +7,7 @@ import { readSource } from './helpers/readsrc.js';
 import * as P from '../src/world/archesplan.js';
 import * as LP from '../src/world/archeslifeplan.js';
 import * as Q from '../src/world/archeslifepose.js';
+import * as SK from '../src/world/archesstreaks.js';
 
 stubCanvasDocument();
 const { loadArchesStages } = await import('../src/world/archesstages.js');
@@ -123,6 +124,40 @@ describe('Arches: the layout (slice 1)', () => {
     const sig = () => { const s = new THREE.Scene(); build(s); return s.children.map((c) => c.name + ':' + (/** @type {THREE.Mesh} */ (c).geometry?.attributes.position.count ?? 0)).join('|'); };
     expect(sig()).toBe(sig());
     for (const f of ['arches', 'archesstageb', 'archesparts']) expect(readSource(`src/world/${f}.js`)).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(/);
+  });
+  it('rain stains on the fins: 4 to 8 a fin, LOW about half, LITE none, deterministic, on the flank and clear of every collider, no new mesh, light or collider', () => {
+    const mk = (tier) => P.FINS.map((f, i) => ({ f, i, plan: SK.streakPlan(i, f.z0, f.z1, tier) }));
+    for (const { f, i, plan } of mk('full')) {
+      expect(plan.length, `fin ${i}`).toBeGreaterThanOrEqual(4);
+      expect(plan.length).toBeLessThanOrEqual(8);
+      expect(SK.streakPlan(i, f.z0, f.z1)).toEqual(plan);
+      for (const s of plan) { expect(s.z).toBeGreaterThan(f.z0 + 2); expect(s.z).toBeLessThan(f.z1 - 2); expect(s.wide).toBeLessThan(1.05); }
+      const low = SK.streakPlan(i, f.z0, f.z1, 'low').length;
+      expect(low).toBeLessThanOrEqual(Math.ceil(plan.length / 2));
+      expect(low).toBeGreaterThanOrEqual(2);
+      expect(SK.streakPlan(i, f.z0, f.z1, 'lite')).toEqual([]);
+    }
+    let tris = 0;
+    for (const { f, i } of mk('full')) {
+      const h = P.FIN_MAZE.height * 1.08, a = SK.finStreaks(f.x, f.z0, f.z1, f.r, h, i), b = SK.finStreaks(f.x, f.z0, f.z1, f.r, h, i);
+      expect(a.map((g) => Array.from(g.attributes.position.array))).toEqual(b.map((g) => Array.from(g.attributes.position.array)));
+      for (const g of a) {
+        const p = g.attributes.position;
+        tris += p.count / 3;
+        for (let v = 0; v < p.count; v++) {
+          expect(Math.abs(p.getX(v) - f.x)).toBeLessThanOrEqual(f.r + 0.06); // on the fin's flank, never out in the slot
+          expect(p.getY(v)).toBeLessThan(h); expect(p.getY(v)).toBeGreaterThan(0);
+          expect(p.getZ(v)).toBeGreaterThan(f.z0 + 2); expect(p.getZ(v)).toBeLessThan(f.z1 - 2); // clear of the end caps
+          expect(colliders().filter((c) => !P.FINS.some((q) => q.x === c.x) && Math.hypot(p.getX(v) - c.x, p.getZ(v) - c.z) < c.r)).toEqual([]); // only the fins' own colliders are touched
+        }
+      }
+    }
+    expect(tris).toBeLessThan(800);
+    const sig = () => { const s = new THREE.Scene(); build(s); let lights = 0; s.traverse((o) => { if (/** @type {any} */ (o).isLight) lights++; }); return s.children.map((c) => c.name).join('|') + ':' + lights; };
+    expect(sig()).toBe(sig());
+    expect(sig()).not.toMatch(/streak|stain/);
+    expect(P.archesColliders().length).toBe(colliders().length);
+    expect(readSource('src/world/archesstreaks.js')).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(|PointLight|SpotLight|requestAnimationFrame/);
   });
   it('is its own lazy download behind ?arches=1 and nothing else', () => {
     expect(typeof AREA_LOADERS.arches).toBe('function');
