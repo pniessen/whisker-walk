@@ -16,6 +16,7 @@
   import { build } from '/src/world/dunes.js';
   import { CAMELS, drinkDip } from '/src/world/dunescamel.js';
   import { grainAt } from '/src/world/duneslife.js';
+  import { shrubPlan } from '/src/world/dunesshrubs.js';
 
   const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
   document.body.append(renderer.domElement);
@@ -67,6 +68,8 @@
     // the camp from above and behind: three signs of life at once (a camel at the trough, the flames and pennants lean, glints are out of frame)
     'camp-overview': () => { far(); clock += 2; tick(); look(-3, 9, 31, -17, 0.5, 16); },
     'oasis-overview': () => { far(); run(3); look(2, 7.5, 40, 20, 0.5, 17); },
+    // the oasis shrubs (the nature kit's makeShrub) close by, the cat beside the first clump for size
+    'shrubs-close': () => { const s = shrubPlan()[0]; standAt(s.x + 1.1, s.z + 0.9, 40); run(1); look(s.x + 2.4, 1.0, s.z + 2.6, s.x, 0.5, s.z); },
   };
   window.__spots = Object.keys(spots);
   window.__shot = (name, withLife = true) => {
