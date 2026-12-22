@@ -993,3 +993,74 @@ describe('City Park — stone courses on the fountain and the seat wall (landmar
     expect(shader.uniforms.uStoneA.value.z).toBeGreaterThan(0.5); // the half of a 1.15 m or taller stone
   });
 });
+
+// ---------- the undergrowth pass (src/world/parkundergrowth.js, parkundergrowthlife.js): two meadow drifts by the south walk, the kit's meadow and daisies ----------
+describe('City Park: the undergrowth (beauty pass)', async () => {
+  const U = await import('../src/world/parkundergrowth.js');
+  const { meadowPlacements } = await import('../src/world/natureplantmeadow.js');
+  const { nearWalk } = await import('../src/world/parkbeauty.js');
+  const HIGH = { name: 'high', rung: 0 }, LOW = { name: 'low', rung: 3 }, LITE = { name: 'low', rung: 5, bare: true };
+  const spots = () => meadowPlacements({ area: { minX: -6.8, maxX: 9.5, minZ: 29.4, maxZ: 40.2 }, ok: U.inDrift, count: U.COUNT, edge: 1.4, flowers: 0.45, colours: [...U.PALETTE], grass: U.GRASS, seed: U.UNDERGROWTH_SEED });
+  const draw = (tier, reducedMotion = false) => { const scene = new THREE.Scene(); const d = U.drawUndergrowth(scene, { tier, reducedMotion }); return { scene, d }; };
+  const instanced = (scene) => { const out = []; scene.traverse((o) => { if (o.isInstancedMesh) out.push(o); }); return out; };
+  const trisOf = (scene) => instanced(scene).reduce((n, m) => n + (m.geometry.attributes.position.count / 3) * m.count, 0);
+
+  it('stands the same every time (seeded) and the count is capped', () => {
+    expect(spots()).toEqual(spots());
+    expect(U.daisySpots()).toEqual(U.daisySpots());
+    expect(spots().length).toBeLessThanOrEqual(U.COUNT);
+    expect(spots().length).toBeGreaterThan(U.COUNT * 0.8);
+    expect(U.daisySpots().length).toBeLessThanOrEqual(U.DAISIES);
+  });
+  it('keeps every plant inside its drift, off the walks and off every collider, spot and story point', () => {
+    const { area } = built();
+    const keep = [...area.colliders.map((c) => [c.x, c.z, c.r + 0.3]), ...area.pois.map((p) => [p.x, p.z, 1]), ...area.scenics.map((p) => [p.x, p.z, 1]),
+      ...area.boxes.map((p) => [p.x, p.z, 0.8]), ...area.puddles.map((p) => [p.x, p.z, p.r]), ...area.tippables.map((p) => [p.x, p.z, 0.6]), ...area.critterSpawns.map((p) => [p.x, p.z, 0.5]),
+      ...area.collectibles.map((p) => [p.x, p.z, 0.6]), ...area.perches.map((p) => [p.x, p.z, 0.4])];
+    for (const p of [...spots(), ...U.daisySpots()]) {
+      expect(U.DRIFTS.some((d) => ((p.x - d.x) / d.rx) ** 2 + ((p.z - d.z) / d.rz) ** 2 <= 1)).toBe(true);
+      expect(nearWalk(p.x, p.z, 1.5 + 0.4)).toBe(false);
+      for (const [x, z, r] of keep) expect(Math.hypot(p.x - x, p.z - z)).toBeGreaterThanOrEqual(r);
+      expect(p.scale ?? 1).toBeLessThanOrEqual(1.6); // tufts stay kit size
+    }
+  });
+  it('draws two meshes and at most 2,500 triangles on HIGH, about half on LOW (not halved again), nothing on LITE', () => {
+    const hi = draw(HIGH), lo = draw(LOW), lite = draw(LITE);
+    expect(instanced(hi.scene).length).toBe(2);
+    expect(trisOf(hi.scene)).toBeLessThanOrEqual(U.TRIANGLES_MAX);
+    expect(trisOf(hi.scene)).toBeGreaterThan(1500);
+    expect(trisOf(lo.scene)).toBeLessThanOrEqual(trisOf(hi.scene) * 0.7);
+    expect(trisOf(lo.scene)).toBeGreaterThan(trisOf(hi.scene) * 0.3);
+    expect(instanced(lite.scene).length).toBe(0);
+    lite.d.update(1, { x: 0, z: 40 }); lite.d.dispose();
+    hi.d.dispose();
+    expect(instanced(hi.scene).length).toBe(0);
+  });
+  it('holds one still frame under reduced motion', () => {
+    const { scene, d } = draw(HIGH, true);
+    const uTime = () => instanced(scene).map((m) => m.material.userData.plantUniforms.uTime.value);
+    d.update(1, { x: 0, z: 40 });
+    const a = uTime();
+    d.update(9, { x: 0, z: 41 });
+    expect(uTime()).toEqual(a);
+    d.dispose();
+  });
+  it('the park life adds it only when it is given a scene, and a walk that ends first adds nothing', async () => {
+    const { area } = built();
+    const bare = area.life();
+    expect(typeof bare.update).toBe('function');
+    await bare.ready;
+    const scene = new THREE.Scene();
+    const life = area.life({ scene, tier: HIGH, reducedMotion: false });
+    await life.ready;
+    expect(instanced(scene).length).toBe(2);
+    life.update(0.02, 1, { x: 0, z: 40 });
+    life.dispose();
+    expect(instanced(scene).length).toBe(0);
+    const early = new THREE.Scene();
+    const gone = area.life({ scene: early, tier: HIGH });
+    gone.dispose();
+    await gone.ready;
+    expect(instanced(early).length).toBe(0);
+  });
+});
