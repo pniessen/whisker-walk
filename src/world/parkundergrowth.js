@@ -1,5 +1,5 @@
-// City Park beauty pass: the undergrowth. Two tight drifts of meadow grass with wild flowers (daisy, buttercup, clover) packed beside the arrival walk, where a mown park lets its edges go: round the foot of the oak
-// by the walk and along the bank of the south walk. Shared nature kit only (makeMeadow and makeFlowers 'daisy'), tufts at kit size, nothing on the walk, nothing on a collider, a job spot or a story point.
+// City Park beauty pass: the undergrowth. One tight drift of meadow grass with wild flowers (daisy, buttercup, clover) packed beside the arrival walk, where a mown park lets its edges go: round the foot of the oak
+// by the walk. Shared nature kit only (makeMeadow and makeFlowers 'daisy'), tufts at kit size, nothing on the walk, nothing on a collider, a job spot or a story point.
 // Two draw calls, about 2,400 triangles on HIGH; the kit itself draws about half on LOW and none on LITE (so nothing is halved again here). Seeded only. Lazy: loaded by park.js's life, never at start-up.
 import { makeMeadow, makeFlowers } from './natureplant.js';
 import { meadowPlacements } from './natureplantmeadow.js';
@@ -7,10 +7,9 @@ import { nearWalk } from './parkbeauty.js';
 import { tierName } from './natureplantbase.js';
 
 export const UNDERGROWTH_SEED = 4417;
-/** The two drifts: an ellipse each (centre, half-axes), west bank round the oak at (-6, 34), east bank by the sign. */
+/** The drift: an ellipse (centre, half-axes), the west bank round the foot of the oak at (-6, 34). (The east drift was taken out in round two.) */
 export const DRIFTS = Object.freeze([
   Object.freeze({ x: -4.4, z: 35.4, rx: 2.4, rz: 4.7 }),
-  Object.freeze({ x: 6.4, z: 32.4, rx: 3, rz: 2.8 }),
 ]);
 /** Things the drifts keep clear of: [x, z, radius] (the oaks' trunks, the sign, the lamp, the puddle, the box, the can). */
 const KEEP = Object.freeze([[-6, 34, 1.1], [12, 36, 1.1], [6, 38, 3.4], [2, 40, 1.6], [2, 32, 1.5], [5, 33, 1.3], [7, 29, 1.4], [4.5, 27.3, 2.2], [-3, 15, 1.4]]);
