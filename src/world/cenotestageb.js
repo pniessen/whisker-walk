@@ -9,7 +9,7 @@ import { paint, place, createKit, blob } from './hollowkit.js';
 import { hash01 } from './hashmath.js'; import { drawGround } from './cenoteground.js';
 import { litMaterial } from '../render/materials.js';
 import { createWater, PARK_POND_LOOK } from '../render/water.js';
-import { createCenoteLife } from './cenotelife.js'; import { withWings } from './cenotewings.js'; import { addWeathering } from './cenotebeauty.js'; import { withFirstView, replacesBloom, viewRung } from './cenotefirstview.js';
+import { createCenoteLife } from './cenotelife.js'; import { withWings } from './cenotewings.js'; import { addWeathering } from './cenotebeauty.js'; import { withFirstView } from './cenotefirstview.js';
 
 const WALL = { whitewash: Q.LOOK.whitewash, ochre: Q.LOOK.ochre, palepink: 0xe6c4c0, paleblue: 0xc4d4e0 };
 const ROOF = { terracotta: Q.LOOK.terracotta };
@@ -86,13 +86,12 @@ function drawEdges(/** @type {Kit} */ kit, /** @type {THREE.Material} */ m) {
   for (const sx of [B.minX - 0.3, B.maxX + 0.3]) for (let z = B.minZ; z < B.maxZ; z += 3) box(kit, m, 'walls', sx, P.hillY(z + 1.5) - 0.7, z + 1.5, 0.6, 2.6, 3, hash01(z, sx, 3) < 0.5 ? WALL.whitewash : WALL.ochre, 0, hash01(z, 2, 4) * 2 - 1);
 }
 
-function drawScatter(/** @type {Kit} */ kit, /** @type {THREE.Material} */ m, /** @type {unknown} */ tier) {
-  const rebuilt = viewRung(tier) === 'high'; // the first view's bougainvillea are real shrubs on the top rung (cenotefirstview.js); the old blob stays on LOW and LITE
+function drawScatter(/** @type {Kit} */ kit, /** @type {THREE.Material} */ m) {
   for (const t of Q.figTamarindRows()) tree(kit, m, t.x, t.z, t.s, t.colour);
   for (const b of Q.bougainvillea()) {
     const y = P.hillY(b.z);
     box(kit, m, 'walls', b.x, y - 0.2, b.z, 1.6 * b.s, 1 * b.s + 0.2, 0.4, WALL.whitewash); // a low wall with the pink spilling over it
-    if (!(rebuilt && replacesBloom(b))) kit.put('bloom', m, paint(blob(b.x, y + 1.05 * b.s, b.z, 0.8 * b.s, 71), b.colour, hash01(b.x, b.z, 2) * 2 - 1));
+    kit.put('bloom', m, paint(blob(b.x, y + 1.05 * b.s, b.z, 0.8 * b.s, 71), b.colour, hash01(b.x, b.z, 2) * 2 - 1));
   }
   for (const g of Q.geraniums()) {
     const y = P.hillY(g.z);
@@ -112,7 +111,7 @@ ST.b = Object.freeze({
     drawIguanaWall(kit, m);
     const pond = drawCenote(kit, m, scene, water);
     drawEdges(kit, m);
-    drawScatter(kit, m, water.quality); drawGround(scene, water);
+    drawScatter(kit, m); drawGround(scene, water);
     for (const mesh of kit.meshes()) scene.add(mesh); addWeathering(scene, water.quality);
     return pond;
   },
