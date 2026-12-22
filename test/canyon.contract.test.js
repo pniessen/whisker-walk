@@ -445,44 +445,56 @@ describe('Rock Canyon: the life (slice 2)', () => {
     expect(readSource('src/world/canyonbirds.js')).not.toMatch(/Math\.random\(|Date\.now\(|performance\.now\(/);
     for (const m of [full, low, lite, still]) m.life.dispose();
   });
-  it('wind and motion: dry grass tufts beside the way and a few drifting leaves, seeded, off paths, colliders and story spots, capped, LOW half, LITE none, leaves hidden and grass held under reduced motion, no light', async () => {
+  it('wind and motion: the crowns lean further in a gust, nothing added, LITE none, held under reduced motion; the reed and wormwood sway by their height, off the ground not at all', async () => {
     const W = await import('../src/world/canyonwind.js');
-    expect(W.tuftPlan()).toEqual(W.tuftPlan());
-    expect(W.leafPlan()).toEqual(W.leafPlan());
-    expect(W.tuftPlan().length).toBeGreaterThanOrEqual(6);
-    for (const t of W.tuftPlan()) {
-      expect(P.onFloor(t.x, t.z)).toBe(true);
-      expect(P.pathGap(t.x, t.z), `tuft on a path at ${t.x},${t.z}`).toBeGreaterThan(1);
-      expect(inCollider(t.x, t.z), `tuft in a collider at ${t.x},${t.z}`).toBe(false);
-      expect(W.tuftRoom(t.x, t.z)).toBe(true);
+    const mk = (tier, reducedMotion = false) => { const sc = new THREE.Scene(), life = build(sc).life({ reducedMotion, tier }); return { sc, life }; };
+    const full = mk(null), low = mk({ name: 'low', rung: 3 }), lite = mk({ bare: true, rung: 7 }), still = mk(null, true);
+    expect(full.life.wind.triangles).toBe(0); expect(full.life.wind.drawCalls).toBe(0);
+    expect(lite.life.wind).toBeNull();
+    for (const n of ['canyon:dry-grass', 'canyon:drift-leaves', 'natureplant:dry-grass']) expect(full.life.group.getObjectByName(n), n).toBeUndefined();
+    const amps = (m) => { const out = []; m.life.plants.parts.forEach((p) => p.object.traverse((o) => { const u = o.material?.userData?.plantUniforms; if (u) out.push(u.uAmp.value); })); return out; };
+    const a = amps(full), b = amps(still), c = amps(low);
+    expect(a.length).toBeGreaterThan(0);
+    a.forEach((v, i) => { expect(v).toBeGreaterThan(b[i] * 1.3); expect(c[i]).toBeLessThan(v); expect(c[i]).toBeGreaterThan(b[i]); }); // LOW leans less than HIGH; both more than the still frame
+    expect(W.CANYON_WIND.crownBoost).toBeLessThan(2.5);
+    const g = full.life.green.mesh.geometry, sw = g.attributes.aSway, pos = g.attributes.position, rt = g.attributes.aRoot;
+    let tip = 0;
+    for (let i = 0; i < sw.count; i++) {
+      expect(sw.getX(i)).toBeGreaterThanOrEqual(0); tip = Math.max(tip, sw.getX(i));
+      if (pos.getY(i) - P.relief(rt.getX(i), rt.getY(i)) < 1e-6) expect(sw.getX(i), 'a root never moves').toBe(0);
+    }
+    expect(tip).toBeGreaterThan(0.25); expect(tip).toBeLessThan(0.7); // seen from the path, never a storm
+    for (const m of [full, low, lite, still]) m.life.dispose();
+  });
+  it('first view: reed at the spring and wormwood on the verges are seeded, on the floor, off paths, water and colliders, capped, LOW about half, LITE none, steady, one draw, no light', async () => {
+    const G = await import('../src/world/canyongreen.js');
+    expect(G.greenPlan()).toEqual(G.greenPlan());
+    const kinds = new Set(G.greenPlan().map((p) => p.kind));
+    expect([...kinds].sort()).toEqual(['brush', 'reed']);
+    for (const p of G.greenPlan()) {
+      expect(P.onFloor(p.x, p.z)).toBe(true);
+      expect(P.pathGap(p.x, p.z), `${p.kind} on a path at ${p.x},${p.z}`).toBeGreaterThan(0.5);
+      expect(inCollider(p.x, p.z)).toBe(false);
     }
     const mk = (tier, reducedMotion = false) => { const s = new THREE.Scene(), life = build(s).life({ reducedMotion, tier }); return { s, life }; };
     const full = mk(null), low = mk({ name: 'low', rung: 3 }), lite = mk({ bare: true, rung: 7 }), still = mk(null, true);
-    expect(full.life.wind.triangles).toBeLessThanOrEqual(W.CANYON_WIND.maxTris);
-    expect(full.life.wind.triangles).toBeGreaterThan(200);
-    expect(full.life.wind.drawCalls).toBeLessThanOrEqual(2);
-    expect(low.life.wind.triangles).toBeLessThanOrEqual(full.life.wind.triangles * 0.6);
-    expect(low.life.wind.triangles).toBeGreaterThan(0);
-    expect(lite.life.wind).toBeNull();
-    expect(lite.life.group.getObjectByName('canyon:dry-grass')).toBeUndefined();
-    expect(lite.life.group.getObjectByName('canyon:drift-leaves')).toBeUndefined();
-    expect(still.life.wind.leaves).toBeNull(); // nothing hangs in the air when motion is reduced
-    expect(still.life.group.getObjectByName('canyon:drift-leaves')).toBeUndefined();
-    const arr = (m) => [...m.life.wind.grass.object.children[0]?.instanceMatrix.array ?? []];
-    const a = arr(still);
-    still.life.update(0.1, 3, { x: -40, z: -2 }); still.life.update(0.1, 90, { x: -40, z: -2 });
-    expect(arr(still)).toEqual(a);
-    const leaf = () => [...full.life.wind.leaves.instanceMatrix.array];
-    const l0 = leaf();
-    for (let t = 0; t < 40; t += 0.5) full.life.update(0.1, t, { x: -45, z: 0 });
-    expect(leaf()).not.toEqual(l0); // the leaves really drift
-    for (const v of leaf()) expect(Number.isFinite(v)).toBe(true);
-    const grounds = W.leafPlan().map((l) => P.relief(l.x, l.z));
-    for (let i = 0; i < grounds.length; i++) expect(leaf()[i * 16 + 13]).toBeGreaterThan(grounds[i] - 0.06); // never below the dust
-    let lights = 0, meshes = 0;
-    full.s.traverse((o) => { if (o.isLight) lights++; if (o.isMesh && /^canyon:(dry-grass|drift-leaves)|^natureplant:dry-grass/.test(o.name)) { meshes++; expect(o.castShadow).toBe(false); } });
-    expect(lights).toBe(0); expect(meshes).toBe(2);
-    expect(readSource('src/world/canyonwind.js')).not.toMatch(/Math\.random\(|Date\.now\(|performance\.now\(/);
+    expect(full.life.green.triangles).toBeGreaterThan(1000); // a rich pass, not one dot
+    expect(full.life.green.triangles).toBeLessThanOrEqual(G.GREEN.maxTris);
+    expect(low.life.green.triangles).toBeLessThanOrEqual(full.life.green.triangles * 0.6);
+    expect(low.life.green.triangles).toBeGreaterThan(0);
+    expect(lite.life.green).toBeNull();
+    expect(lite.life.group.getObjectByName('canyon:green')).toBeUndefined();
+    const arr = (m) => [...m.life.green.mesh.geometry.attributes.position.array];
+    expect(arr(still)).toEqual(arr(full));
+    still.life.update(0.1, 5, { x: -40, z: -2 }); still.life.update(0.1, 90, { x: -40, z: -2 });
+    expect(arr(still)).toEqual(arr(full));
+    let top = 0, lights = 0, meshes = 0;
+    full.s.traverse((o) => { if (o.isLight) lights++; if (o.name === 'canyon:green') { meshes++; expect(o.castShadow).toBe(false); } });
+    const pos = full.life.green.mesh.geometry.attributes.position; // nothing taller than the cap above its ground
+    for (let i = 0; i < pos.count; i++) { expect(Number.isFinite(pos.getY(i))).toBe(true); top = Math.max(top, pos.getY(i) - P.relief(pos.getX(i), pos.getZ(i))); }
+    expect(top).toBeLessThan(G.GREEN.maxHeight);
+    expect(lights).toBe(0); expect(meshes).toBe(1);
+    expect(readSource('src/world/canyongreen.js')).not.toMatch(/Math\.random\(|Date\.now\(|performance\.now\(/);
     for (const m of [full, low, lite, still]) m.life.dispose();
   });
   it('is pure: no clock, no random number, no THREE in the pose file, nothing frightening in the sources', () => {
