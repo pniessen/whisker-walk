@@ -98,10 +98,10 @@ describe('found outfits: the seam (wearkind.js, display.js)', () => {
     expect(['bell', 'heart', 'tag', 'sparklecollar', 'studded', 'glow', 'toString'].map(isCharmed)).toEqual([true, true, true, true, false, false, false]);
   });
   it('the dearest ground look still fits under the Woods\' ceiling', () => {
-    const WOODS_STATIC = 69984; // test/woodssouth.test.js pins the Woods build at exactly this (68,810 before the beauty round; 69,379 before the landmark pass)
+    const WOODS_STATIC = 70184; // test/woodssouth.test.js pins the Woods build at exactly this (68,810 before the beauty round; 69,379 before the landmark pass; + 200 for the wind pass's falling leaves)
     const dearest = Math.max(...FOUND_WEAR.map((r) => trisIn(buildFindDisplay({ kind: 'wear', id: r.id }))));
     // 70,000 -> 70,600 for the Woods only (landmark and walls pass, 2026-12-22: +605 triangles, the Great Oak and the fallen log rebuilt as grown shapes; the dearest ground look is 536, the Woods alone stays under 70,000 in test/budget.test.js)
-    expect(WOODS_STATIC + dearest).toBeLessThan(70600);
+    expect(WOODS_STATIC + dearest).toBeLessThan(70800); // 70,720 with the wind pass's falling leaves (HQ: Woods up to 74,500 for all its passes)
   });
   it('wornPieces: a hat comes out as one group of its one mesh; an unknown id gives null', () => {
     const g = wornPieces('acorncap');

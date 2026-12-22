@@ -278,3 +278,7 @@ html.tv .ls-map .ls-badge-name { font-size: calc(24px * var(--tv-s, 1)) !importa
 html.tv .ls-map[data-names] .ls-badge:not([data-ls-tour]) .ls-badge-name { font-size: calc(24px * var(--tv-s, 1)) !important; }
 html.tv .summary-more { font-size: calc(24px * var(--tv-s, 1)) !important; }
 html.tv .summary-body .best-line { font-size: calc(24px * var(--tv-s, 1)) !important; }
+html.tv .postcard-text { font-size: calc(24px * var(--tv-s, 1)) !important; }
+html.tv .postcard-postmark { font-size: calc(24px * var(--tv-s, 1)) !important; }
+html.tv .postcard-from { font-size: calc(24px * var(--tv-s, 1)) !important; }
+html.tv .postcard-blank > p { font-size: calc(24px * var(--tv-s, 1)) !important; }
