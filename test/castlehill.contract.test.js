@@ -473,3 +473,136 @@ describe('Castle Hill: the story (The Supper Bell, slice 3)', async () => {
     expect(castlehillCue({ beat: SR.BEAT.TOLD, merlon: m, holding: null, lying: [] })).toBeNull();
   });
 });
+
+// ---- beauty pass: the ground (castlehillground.js: painted turf and gravel on the existing meshes, plus one mesh of grass clumps and limestone) ------------------------------------------------
+describe('Castle Hill: the ground beauty pass', async () => {
+  const G = await import('../src/world/castlehillground.js');
+  const THREE = await import('three');
+  const high = G.buildGroundDetail('high'), low = G.buildGroundDetail('low'), lite = G.buildGroundDetail('lite');
+  const sample = (d) => d.positions.map(([x, z]) => `${x.toFixed(3)},${z.toFixed(3)}`);
+  it('is seeded: the same call gives the same things in the same places, to the float', () => {
+    const again = G.buildGroundDetail('high');
+    expect(sample(again)).toEqual(sample(high));
+    expect(Array.from(again.geometry.attributes.position.array)).toEqual(Array.from(high.geometry.attributes.position.array));
+  });
+  it('keeps every clump and stone inside the bounds, off every path, collider, the bench, the hop-downs and the spawn', () => {
+    expect(high.tufts).toBeGreaterThan(40);
+    expect(high.stones).toBeGreaterThan(30);
+    for (const [x, z] of high.positions) {
+      expect(inside(x, z), `${x},${z}`).toBe(true);
+      expect(P.pathGap(x, z), `on a path at ${x},${z}`).toBeGreaterThan(0.1);
+      for (const c of colliders()) expect(Math.hypot(x - c.x, z - c.z), `${x},${z} against ${c.x},${c.z}`).toBeGreaterThan(c.r + 0.5);
+      expect(Math.hypot(x - P.BENCH.x, z - P.BENCH.z)).toBeGreaterThan(1.5);
+      expect(Math.hypot(x - P.CASTLEHILL_SPAWN.x, z - P.CASTLEHILL_SPAWN.z)).toBeGreaterThan(2);
+      for (const h of P.HOP_DOWNS) expect(Math.hypot(x - h.x, z - h.z)).toBeGreaterThan(1.5);
+    }
+  });
+  it('is capped: at most 2,500 triangles on HIGH, at most half of that on LOW, nothing on LITE', () => {
+    expect(high.tris).toBeLessThanOrEqual(G.GROUND_TRI_CAP);
+    expect(high.tris).toBeGreaterThan(1000);
+    expect(low.tris).toBeLessThanOrEqual(high.tris / 2 + 40);
+    expect(lite.tris).toBe(0);
+    expect(lite.geometry).toBeNull(); // and so no mesh
+    expect(G.groundRung({ rung: 3 })).toBe('low');
+    expect(G.groundRung({ shadows: false })).toBe('lite');
+    expect(G.groundRung(undefined)).toBe('high');
+  });
+  it('adds two draw calls (a hard mesh and a soft one, no light) and none on LITE; nothing in it moves or reads a clock, so reduced motion is the same still frame', () => {
+    const scene = new THREE.Scene();
+    const mesh = G.addGroundDetail(scene, 'high');
+    expect(scene.children).toEqual(mesh);
+    expect(mesh).toHaveLength(2);
+    for (const m of mesh) { expect(m.isMesh).toBe(true); expect(m.castShadow).toBe(false); }
+    const bare = new THREE.Scene();
+    expect(G.addGroundDetail(bare, 'lite')).toEqual([]);
+    expect(bare.children).toHaveLength(0);
+    const a = new THREE.Scene(), b = new THREE.Scene();
+    G.addGroundDetail(a, 'low'); G.addGroundDetail(b, 'low');
+    expect(Array.from(a.children[1].geometry.attributes.position.array)).toEqual(Array.from(b.children[1].geometry.attributes.position.array));
+  });
+  it('gives the painted surfaces world-position coordinates and the built place carries the verge mesh', async () => {
+    const geo = new THREE.BoxGeometry(2, 1, 2).toNonIndexed();
+    G.worldUV(geo, 4);
+    const uv = geo.attributes.uv, pos = geo.attributes.position;
+    expect(uv.count).toBe(pos.count);
+    for (let i = 0; i < pos.count; i++) if (geo.attributes.normal.getY(i) === 1) { expect(uv.getX(i)).toBeCloseTo(pos.getX(i) / 4); expect(uv.getY(i)).toBeCloseTo(pos.getZ(i) / 4); }
+    await (await import('../src/world/castlehillstages.js')).loadCastlehillStages();
+    const { build } = await import('../src/world/castlehill.js');
+    const scene = new THREE.Scene();
+    build(scene, { water: { quality: 'high' } });
+    expect(scene.getObjectByName('castlehill:verge')).toBeTruthy();
+    const lite = new THREE.Scene();
+    build(lite, { water: { quality: 'lite' } });
+    expect(lite.getObjectByName('castlehill:verge')).toBeUndefined();
+  });
+});
+
+// ---- the rock and bark pass: worn stone on the walls, flags on the walk, fallen stones, bark ridges; one merged mesh the life stage adds ------------------------------------------------------------
+describe('Castle Hill: rock and bark', async () => {
+  const THREE = await import('three');
+  const { stubCanvasDocument } = await import('./helpers/canvas.js');
+  const { readSource } = await import('./helpers/readsrc.js');
+  stubCanvasDocument({ pointerLock: true });
+  const R = await import('../src/world/castlehillrock.js');
+  const { build } = await import('../src/world/castlehill.js');
+  await (await import('../src/world/castlehillstages.js')).loadCastlehillStages();
+  const tris = (g) => (g.attributes.position?.count ?? 0) / 3;
+  const live = (ctx) => { const scene = new THREE.Scene(), life = build(scene).life(ctx); return { scene, life }; };
+  const high = R.rockGeometry('high');
+
+  it('is the same every time (hash01 of the place), with no clock and no Math.random', () => {
+    expect(Array.from(R.rockGeometry('high').attributes.position.array)).toEqual(Array.from(high.attributes.position.array));
+    expect(R.stonePlan()).toEqual(R.stonePlan());
+    expect(readSource('src/world/castlehillrock.js')).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(/);
+  });
+  it('stays inside the world, never past the bounds or under the ground', () => {
+    const p = high.attributes.position;
+    for (let i = 0; i < p.count; i++) {
+      expect(inside(p.getX(i), p.getZ(i)), `vertex ${i}`).toBe(true);
+      expect(p.getY(i)).toBeGreaterThan(-0.05);
+    }
+  });
+  it('lays the fallen stones off every path and collider and clear of the gate, on the hill top', () => {
+    const plan = R.stonePlan();
+    expect(plan.length).toBeGreaterThan(5);
+    for (const s of plan) {
+      expect(P.pathGap(s.x, s.z), `stone ${s.x},${s.z}`).toBeGreaterThan(0.2);
+      expect(inRect(P.HILL.top, s.x, s.z)).toBe(true);
+      for (const c of colliders()) expect(Math.hypot(s.x - c.x, s.z - c.z), `stone ${s.x},${s.z} against ${c.x},${c.z}`).toBeGreaterThan(c.r + 0.35);
+      if (s.z > P.WALL.ring.maxZ) expect(Math.abs(s.x)).toBeGreaterThan(3.5);
+    }
+  });
+  it('is a few thousand triangles in one mesh: 2,500 at most, LOW at most half, LITE none', () => {
+    expect(tris(high)).toBeGreaterThan(1500);
+    expect(tris(high)).toBeLessThanOrEqual(2500);
+    expect(tris(R.rockGeometry('low'))).toBeLessThanOrEqual(tris(high) / 2 + 1);
+    expect(tris(R.rockGeometry('lite'))).toBe(0);
+    expect(R.rockLevel(null)).toBe('high');
+    expect(R.rockLevel({ name: 'low' })).toBe('low');
+    expect(R.rockLevel({ shadows: false })).toBe('low');
+    expect(R.rockLevel({ rung: 3 })).toBe('low');
+    expect(R.rockLevel({ bare: true })).toBe('lite');
+    expect(R.rockLevel({ rung: 7 })).toBe('lite');
+  });
+  it('adds one non-casting mesh through the life stage (none on LITE), and takes it away again, twice over', () => {
+    const hi = live({}), lo = live({ tier: { name: 'low' } }), lite = live({ tier: { bare: true } });
+    const m = hi.scene.getObjectByName('castlehill:rock');
+    expect(m).toBeTruthy();
+    expect(m.castShadow).toBe(false);
+    let n = 0;
+    hi.scene.traverse((o) => { if (o.name === 'castlehill:rock') n++; });
+    expect(n).toBe(1);
+    expect(tris(lo.scene.getObjectByName('castlehill:rock').geometry)).toBeLessThanOrEqual(tris(m.geometry) / 2 + 1);
+    expect(lite.scene.getObjectByName('castlehill:rock')).toBeUndefined();
+    for (const r of [hi, lo, lite]) { r.life.dispose(); r.life.dispose(); expect(r.scene.getObjectByName('castlehill:rock')).toBeUndefined(); }
+  });
+  it('holds one steady picture: nothing in it moves, with reduced motion or without', () => {
+    for (const reducedMotion of [true, false]) {
+      const { scene, life } = live({ reducedMotion });
+      const a = Array.from(scene.getObjectByName('castlehill:rock').geometry.attributes.position.array).join();
+      for (let i = 0; i < 20; i++) life.update(0.1, i * 0.1, { x: 0, z: 30 });
+      expect(Array.from(scene.getObjectByName('castlehill:rock').geometry.attributes.position.array).join()).toBe(a);
+      life.dispose();
+    }
+  });
+});

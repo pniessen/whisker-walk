@@ -12,6 +12,7 @@ import * as K from './hollowkit.js';
 import * as P from './nightmarketplan.js';
 import * as L from './nightmarketlifeplan.js';
 import { washStrength, washPose } from './nightmarketwash.js';
+import { trimGround } from './nightmarketground.js';
 
 /** @template {THREE.Object3D} T @param {T} o @returns {T} */
 const mark = (o) => { o.castShadow = false; o.receiveShadow = false; Object.assign(o.userData, { noMerge: true, noCast: true, noContactShadow: true }); return o; };
@@ -66,6 +67,7 @@ export function createNightmarketLife(/** @type {{ scene: import('three').Scene,
   const group = new THREE.Group();
   group.name = 'nightmarket:life';
   scene.add(group);
+  trimGround(scene.getObjectByName('nightmarket:ground'), ctx.tier); // the ground the stage drew (nightmarketground.js): all, half on LOW, none on LITE
   const mat = litMaterial(0xffffff, { vertexColors: true, roughness: 0.9, emissive: 0x3a2a30 });
   const ground = P.NIGHTMARKET_GROUND;
   const yAt = (/** @type {number} */ x, /** @type {number} */ z) => ground.y(x, z);

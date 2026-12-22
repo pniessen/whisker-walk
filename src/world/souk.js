@@ -16,13 +16,13 @@ export { SOUK_NAME, SOUK_BOUNDS, SOUK_SPAWN } from './soukplan.js';
 const PAVING = 0xcdb088; // dusty paving, warm
 const PATH = 0xe2c9a0; // the worn lane and walks
 
-export function build(/** @type {import('three').Scene} */ scene) {
+export function build(/** @type {import('three').Scene} */ scene, { water = {} } = /** @type {{ water?: { quality?: unknown } }} */ ({})) {
   return withLocalUuids('souk-build', () => {
     b.applySky(scene, 0x6fb3e0, 0xf1e6cf); // always a bright day
     if (scene.fog instanceof THREE.Fog) { scene.fog.near = 60; scene.fog.far = 200; } // a clear day: the far roofs are hazed, not washed out
     scene.add(b.ground(120, PAVING, { surface: 'sand' }));
     addTrails(scene, P.PATHS.map((g) => ({ w: g.w, segs: g.segs })), { surface: 'sand', color: PATH }, 'souk', { edge: P.SOUK_BOUNDS.maxZ, extend: 0 });
-    ST.b?.draw?.(scene);
+    ST.b?.draw?.(scene, water);
     return {
       name: P.SOUK_NAME,
       bounds: { ...P.SOUK_BOUNDS },
