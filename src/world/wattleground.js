@@ -4,7 +4,7 @@
 // billabong and the rock pool, scree at the bluff's foot, litter of bark and gum leaf under the gums, a trodden yard at the Station. Then ONE merged mesh of half-sunk ironstone stones, quartz
 // pebbles and a few dry tufts (the kit's dressing), thicker beside the track, never on a path, a collider, a pool, the bluff, the yard or a place of interest. True of dry Australian plain country:
 // gibber of ironstone on red loam, rounded quartz in a sandy creek bed, silt that dries and curls, ghost gums that shed bark and leaf.
-// Nothing moves (reduced motion is the same picture); no light, no collider, no see-through layer, no Math.random. Rungs: LOW half the dressing and less grain, LITE the colours only.
+// Nothing moves (reduced motion is the same picture); no light, no collider, no see-through layer, no random number. Rungs: LOW half the dressing and less grain, LITE the colours only.
 import * as P from './wattleplan.js';
 import { creekDist } from './wattleland.js';
 import { makePaintedGround, makeGroundDressing, dressingPlacements } from './natureground.js';
@@ -59,7 +59,7 @@ export function paintWattleGround(/** @type {import('three').Scene} */ scene) {
 }
 
 const SOLID = P.wattleColliders();
-const SPOTS = [...P.WATTLE_POIS, [P.WATTLE_SPAWN.x, P.WATTLE_SPAWN.z]];
+const SPOTS = [...P.WATTLE_POIS, P.WATTLE_SPAWN];
 /** The counts of the dressing on the high rung (the kit caps them, LOW halves them, LITE none): 60 stones x 21 + 80 pebbles x 6 + 10 tufts x 54 = 2,280 triangles, one draw. */
 export const WATTLE_DRESS = Object.freeze({ stones: 60, pebbles: 80, tufts: 10 });
 /** The dressing's places: seeded, thicker at the tracks' edges and the tree feet; never on a path, a collider, a pool, the bluff, the yard or a place of interest. Same every time. */
@@ -67,7 +67,7 @@ export function wattleDressingPlacements() {
   return dressingPlacements({
     box: { minX: B.minX + 1.5, maxX: B.maxX - 1.5, minZ: B.minZ + 1.5, maxZ: B.maxZ - 1.5 },
     seed: 53, ...WATTLE_DRESS, paths: P.PATHS, water: waterGap, trees: TREES, edge: 0.9,
-    avoid: (x, z, r) => SOLID.some((c) => Math.hypot(x - c.x, z - c.z) < c.r + r + 0.3) || rectGap(BLUFF, x, z) < 1 + r || rectGap(YARD, x, z) < 0.6 + r || SPOTS.some((s) => Math.hypot(x - s[0], z - s[1]) < 1.6),
+    avoid: (x, z, r) => SOLID.some((c) => Math.hypot(x - c.x, z - c.z) < c.r + r + 0.3) || rectGap(BLUFF, x, z) < 1 + r || rectGap(YARD, x, z) < 0.6 + r || SPOTS.some((s) => Math.hypot(x - s.x, z - s.z) < 1.6),
   });
 }
 export const IRONSTONE = Object.freeze([0x5e3b2d, 0x6e4636, 0x7a5040, 0x4e3226, 0x86604a, 0xc9b79a]); // dark ironstone and rust, one pale quartz in six
