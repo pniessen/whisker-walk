@@ -596,4 +596,22 @@ describe('The Zinc Quays: the far view and the air (beauty pass)', () => {
     for (const f of ['parisair', 'parisfar']) expect(readSource(`src/world/${f}.js`), f).not.toMatch(/canvas|CanvasTexture|fillText|TextGeometry|Math\.random\(|Date\.now\(|performance\.now\(|PointLight|montmartre|eiffel|seine/i);
     expect(readSource('src/world/parisair.js')).not.toMatch(/emissive/);
   });
+  it('stands the far row as separate tall houses: the same every time, far outside the walk, standing above the hills, about a thousand triangles, no randomness', async () => {
+    const { houseRow, HOUSES } = await import('../src/world/parisrow.js');
+    const a = houseRow(), b = houseRow();
+    expect(a.length).toBe(HOUSES);
+    let tris = 0;
+    a.forEach((g, i) => {
+      expect(Array.from(g.attributes.position.array), 'house ' + i).toEqual(Array.from(b[i].attributes.position.array));
+      g.computeBoundingBox();
+      const box = /** @type {THREE.Box3} */ (g.boundingBox);
+      expect(box.max.y, 'tall').toBeGreaterThan(17);
+      expect(box.min.y).toBeCloseTo(-1, 3);
+      for (const [x, z] of [[box.min.x, box.min.z], [box.max.x, box.max.z], [box.min.x, box.max.z], [box.max.x, box.min.z]]) expect(inside(x, z), 'house ' + i).toBe(false);
+      expect(Math.hypot((box.min.x + box.max.x) / 2, (box.min.z + box.max.z) / 2)).toBeLessThan(150); // inside the first hill ring, so it stands in front of the hills
+      tris += g.attributes.position.count / 3;
+    });
+    expect(tris).toBeLessThanOrEqual(1400);
+    expect(readSource('src/world/parisrow.js')).not.toMatch(/Math\.random\(|emissive|PointLight|canvas/i);
+  });
 });
