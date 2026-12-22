@@ -25,6 +25,10 @@ const FERNS = /** @type {const} */ ([['log', -1.95, 0.1, 1], ['log', 1.95, -0.2,
 /** @param {{ x: number, z: number, yaw: number }} c @param {number} lx @param {number} lz @returns {[number, number]} */
 const toWorld = (c, lx, lz) => [c.x + lx * Math.cos(c.yaw) + lz * Math.sin(c.yaw), c.z - lx * Math.sin(c.yaw) + lz * Math.cos(c.yaw)];
 
+/** The solid parts, so the cat walks round them, not through: three circles of 0.36 m along the log, one of 0.5 m on the stump (park.js adds them to its colliders). */
+export const CORNER_COLLIDERS = Object.freeze([-1.15, 0, 1.15].map((lx) => { const [x, z] = toWorld(CORNERS.log, lx, 0); return Object.freeze({ x, z, r: 0.36 }); })
+  .concat([Object.freeze({ x: CORNERS.stump.x, z: CORNERS.stump.z, r: 0.5 })]));
+
 /** The ferns' places, in the world. */
 export function fernPlacements() {
   return FERNS.map(([k, lx, lz, scale], i) => { const [x, z] = toWorld(CORNERS[k], lx, lz); return { x, z, scale, yaw: 1.1 + i * 2.1 }; });

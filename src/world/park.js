@@ -8,7 +8,7 @@ import { sureClawsTreePerch, SURE_CLAWS_ID } from '../climbing.js';
 import { addSteps, addNest, addDrey } from './trialsteps.js';
 import { addParkBeauty } from './parkbeauty.js';
 import { addParkDapple } from './parkdapple.js';
-import { addParkGlint } from './parkglint.js'; import { parkCornerLife } from './parkcorners.js';
+import { addParkGlint } from './parkglint.js'; import { parkCornerLife, CORNER_COLLIDERS } from './parkcorners.js';
 import { picnicParts } from './parkpicnic.js';
 import { tintGround } from './dressing.js';
 import { lawnMottle } from './lawnmottle.js';
@@ -409,7 +409,7 @@ export function build(scene, { water = {}, wind } = /** @type {any} */ ({})) {
     { x: 9.65, z: 27.9, top: 2.9, size: 1, color: 0xb0aea2, kind: 'furniture', requires: SURE_CLAWS_ID, label: 'the drey seat', vantage: true },
   ]);
   addDrey(scene, 9.9, 2.9, 27.9);
-  for (const c of wall.colliders) addC(c.x, c.z, c.r);
+  for (const c of [...wall.colliders, ...CORNER_COLLIDERS]) addC(c.x, c.z, c.r);
   scene.add(b.bench(-4, 14, 0.7));
   scene.add(b.bench(-10, -20, 2.2));
   // The meadow bench — the one bench in the park that never got a perch,

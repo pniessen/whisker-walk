@@ -962,7 +962,7 @@ describe('City Park, nature corners', () => {
     for (const [x, z] of pts) {
       expect(near(x, z, m.CORNERS.log, 3.5) || near(x, z, m.CORNERS.stump, 3.5)).toBe(true);
       for (const seg of paths) expect(segDist(x, z, seg)).toBeGreaterThan(1.6); // the walks are 3 m wide
-      for (const col of area.colliders) expect(Math.hypot(x - col.x, z - col.z)).toBeGreaterThan(col.r);
+      for (const col of area.colliders.filter((k) => !m.CORNER_COLLIDERS.some((o) => o.x === k.x && o.z === k.z))) expect(Math.hypot(x - col.x, z - col.z)).toBeGreaterThan(col.r);
       for (const s of spots) expect(Math.hypot(x - s.x, z - s.z)).toBeGreaterThan(0.9);
     }
   });
@@ -972,6 +972,16 @@ describe('City Park, nature corners', () => {
     expect(hi.c.group.children[0].isMesh).toBe(true);
     expect(tris(hi.c)).toBeLessThanOrEqual(2500);
     expect(tris(lo.c)).toBeLessThanOrEqual(tris(hi.c) / 2);
+  });
+  it('the log has three colliders of 0.36 m and the stump one of 0.5 m, all on their corner and off the walks, so the cat goes round them', async () => {
+    const m = await loaded, area = build(new THREE.Scene());
+    expect(m.CORNER_COLLIDERS.map((c) => c.r)).toEqual([0.36, 0.36, 0.36, 0.5]);
+    for (const c of m.CORNER_COLLIDERS) {
+      expect(area.colliders).toContainEqual({ x: c.x, z: c.z, r: c.r });
+      expect(Math.abs(c.x)).toBeGreaterThan(c.r + 1.5); // the south walk is 3 m wide
+    }
+    for (const c of m.CORNER_COLLIDERS.slice(0, 3)) expect(Math.hypot(c.x - m.CORNERS.log.x, c.z - m.CORNERS.log.z)).toBeLessThan(m.CORNERS.log.len / 2);
+    expect(Math.hypot(m.CORNER_COLLIDERS[3].x - m.CORNERS.stump.x, m.CORNER_COLLIDERS[3].z - m.CORNERS.stump.z)).toBe(0);
   });
   it('LITE draws none of it, and a bare life call (no scene) adds nothing', async () => {
     const m = await loaded, scene = new THREE.Scene();
